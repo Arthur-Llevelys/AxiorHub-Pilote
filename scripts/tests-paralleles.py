@@ -8,20 +8,38 @@ Même découverte que « python -m unittest discover -s tests -t tests », mais 
   python scripts/tests-paralleles.py -j 8            # huit processus
   python scripts/tests-paralleles.py test_v5662 test_v410
   python scripts/tests-paralleles.py --sortie resultats.json
+  python scripts/tests-paralleles.py --cibles origin/main   # seulement les tests concernés par les changements (5.6.113)
 
 Chaque processus a son propre dossier temporaire. Un module qui dépasse --delai est arrêté
 et compté en erreur, au lieu de bloquer toute la suite. Les durées mesurées sont gardées dans
 .durees-tests.json (non versionné) : les tâches longues partent en premier, et les modules
 de plus de --decoupe secondes sont découpés par classe de tests au passage suivant.
 
+5.6.113 (lot 0.2) : tests ciblés. Une suite complète enregistre au passage, avec sys.monitoring (Python 3.12 et
+plus, événement PY_START coupé après le premier passage de chaque fonction), quelles fonctions du produit chaque
+module de test exécute : c'est la carte .carte-tests.json (non versionnée, jamais livrée). « --cibles REF » lit
+« git diff -U0 REF » (changements validés et non validés), en déduit les fonctions touchées puis les modules de test
+qui les exécutent, y ajoute les tests qui citent un fichier modifié (fichiers statiques, scripts, documentation), les
+tests modifiés eux-mêmes et un socle toujours lancé (SOCLE). Repli sur la suite complète si un module central change
+(CENTRAUX) ou si la carte est absente, partielle ou périmée (enregistrée sur un commit qui n'est pas un ancêtre de HEAD).
+La comparaison part de merge-base(commit de la carte, REF) : un changement fait entre la carte et REF compte aussi.
+Ce que la carte ne voit pas (sys.monitoring ne relève que le processus des tests) :
+- données lues à l'exécution (DONNEES : catalogues agent/locales/*.json, openwebui-versions.json, scripts/carbon5689/*.json…) :
+  tests qui exécutent un fichier Python qui nomme le fichier ou un de ses dossiers (son lecteur), plus les tests qui le citent ;
+- code lancé seulement en sous-processus (scripts lancés par un test ou par le produit) : absent de la carte ; tests qui le
+  citent (un test qui lance un script nomme son chemin) et tests qui exécutent son lanceur ;
+- dans les deux cas, sans aucun test ni lecteur trouvé : suite complète.
+
 Le résumé final reprend la forme de unittest (« Ran N tests in S s », « OK » ou « FAILED (...) »),
 et le code de sortie vaut 1 en cas d'échec ou d'erreur.
 """
 import argparse
+import ast
 import concurrent.futures
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -35,6 +53,26 @@ from pathlib import Path
 RACINE = Path(__file__).resolve().parent.parent
 TESTS = RACINE / 'tests'
 DUREES = RACINE / '.durees-tests.json'
+CARTE = RACINE / '.carte-tests.json'          # 5.6.113 : carte « fonction du produit → modules de test » (non versionnée)
+VERSION_CARTE = 1
+# Changement d'un de ces fichiers : suite complète (chaque test en dépend, la carte ne départage rien).
+CENTRAUX = ('agent/desk.py', 'agent/common.py', 'agent/web.py', 'agent/shell501.py', 'agent/ui_helpers.py')
+CENTRAUX_DOSSIERS = ('agent/migrations/', 'agent/_vendor/')
+# Toujours lancés avec des tests ciblés : liste de livraison, paquet CSS, garde de confidentialité, catalogues i18n, garde SQLite.
+SOCLE = (
+    'test_v56103_outillage',
+    'test_v370.PublicPackage370', 'test_v5624.Release', 'test_v5634.Release',
+    'test_v520.Interface.test_single_stylesheet_everywhere_and_bundle_up_to_date',
+    'test_v5643.ProduireLisible.test_styles_sources_bundle_et_contrastes',
+    'test_v560.PublicRepository',
+    'test_v56107_langues.Cles',
+    'test_v56109_secours.Garde', 'test_v56109_integration_i1.GardeStatique',
+)
+NOMS_GENERIQUES = {'__init__.py', 'README.md', 'index.html', 'index.js', 'main.py', 'style.css', 'app.js'}
+# Données lues à l'exécution (hors carte) et emplacements qui n'en contiennent pas (documentation, licences, CI, tests).
+DONNEES = ('.json', '.yaml', '.yml', '.toml', '.csv', '.ini', '.cfg', '.txt', '.eml', '.xml')
+HORS_EXECUTION = ('docs/', 'LICENSES/', '.github/', 'tests/')
+DOSSIERS_GENERIQUES = {'agent', 'scripts', 'static', 'tests'}
 
 
 # --- côté processus de test ---------------------------------------------------------------
@@ -46,9 +84,47 @@ def _chemins():
     sys.path.insert(0, str(RACINE))
     sys.path.insert(0, str(TESTS))
 
-def _executer(nom, sortie):
-    """Exécute un module ou une classe (« test_vX » ou « test_vX.Classe ») et écrit un JSON."""
+def _enregistreur():
+    """5.6.113 : relève les fonctions du produit exécutées (une fois chacune : PY_START est coupé après le premier passage, le coût
+    reste négligeable). Rend une fonction d'arrêt qui donne l'ensemble {(fichier relatif, nom qualifié)}, ou None sans sys.monitoring."""
+    mon = getattr(sys, 'monitoring', None)
+    if mon is None:
+        return None
+    outil = next((i for i in (mon.COVERAGE_ID, 3, 4) if mon.get_tool(i) is None), None)
+    if outil is None:
+        return None
+    racine = os.path.normcase(str(RACINE)) + os.sep
+    exclus = tuple(os.path.normcase(str(RACINE / x)) for x in ('tests', 'agent/_vendor', 'scripts/tests-paralleles.py'))
+    vus = set()
+
+    def debut(code, decalage):
+        f = os.path.normcase(code.co_filename)
+        if f.startswith(racine) and not f.startswith(exclus):
+            vus.add((code.co_filename, code.co_qualname))
+        return mon.DISABLE
+
+    mon.use_tool_id(outil, 'axiorhub-carte-tests')
+    mon.register_callback(outil, mon.events.PY_START, debut)
+    mon.set_events(outil, mon.events.PY_START)
+
+    def arreter():
+        mon.set_events(outil, mon.events.NO_EVENTS)
+        mon.register_callback(outil, mon.events.PY_START, None)
+        mon.free_tool_id(outil)
+        releve = set()
+        for f, q in vus:
+            try:
+                releve.add((Path(f).resolve().relative_to(RACINE).as_posix(), q))
+            except (OSError, ValueError):
+                pass
+        return releve
+    return arreter
+
+
+def _executer(nom, sortie, carte=False):
+    """Exécute un module ou une classe (« test_vX » ou « test_vX.Classe ») et écrit un JSON (avec ``carte`` : fonctions exécutées)."""
     _chemins()
+    arreter = _enregistreur() if carte else None
     tampon = io.StringIO()
     resultat = {'nom': nom, 'tests': 0, 'echecs': [], 'erreurs': [], 'ignores': 0,
                 'echecs_attendus': 0, 'succes_inattendus': 0}
@@ -71,6 +147,8 @@ def _executer(nom, sortie):
         resultat['erreurs'].append((nom, traceback.format_exc()))
     finally:
         sys.stdout, sys.stderr = ancien_out, ancien_err
+        if arreter is not None:
+            resultat['fonctions'] = sorted(arreter())
     resultat['duree'] = round(time.monotonic() - debut, 2)
     resultat['journal'] = tampon.getvalue()[-20000:]
     Path(sortie).write_text(json.dumps(resultat, ensure_ascii=False), encoding='utf-8')
@@ -109,6 +187,235 @@ def _charger_durees():
         return json.loads(DUREES.read_text(encoding='utf-8'))
     except (OSError, ValueError):
         return {}
+
+
+# --- tests ciblés (5.6.113) ------------------------------------------------------------------
+
+def _git(*args):
+    r = subprocess.run(['git', '-c', 'core.quotepath=off'] + list(args), cwd=str(RACINE), stdout=subprocess.PIPE,
+                       stderr=subprocess.PIPE, stdin=subprocess.DEVNULL)
+    if r.returncode:
+        raise RuntimeError('git %s : %s' % (' '.join(args[:2]), r.stderr.decode('utf-8', 'replace').strip()[:300]))
+    return r.stdout.decode('utf-8', 'replace')
+
+
+def fonctions_du_source(source):
+    """Intervalles (début, fin, nom qualifié) des fonctions d'un source Python, noms au format de ``code.co_qualname``."""
+    intervalles = []
+
+    def visiter(noeud, prefixe):
+        for enfant in ast.iter_child_nodes(noeud):
+            if isinstance(enfant, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                nom = prefixe + enfant.name
+                intervalles.append((enfant.lineno, enfant.end_lineno or enfant.lineno, nom))
+                visiter(enfant, nom + '.<locals>.')
+            elif isinstance(enfant, ast.ClassDef):
+                visiter(enfant, prefixe + enfant.name + '.')
+            else:
+                visiter(enfant, prefixe)
+    visiter(ast.parse(source), '')
+    return intervalles
+
+
+def nom_de_ligne(intervalles, ligne):
+    """Fonction la plus intérieure qui contient la ligne ; « <module> » hors de toute fonction (corps de module ou de classe)."""
+    dedans = [(fin - debut, nom) for debut, fin, nom in intervalles if debut <= ligne <= fin]
+    return min(dedans)[1] if dedans else '<module>'
+
+
+def _noms_touches(source, lignes):
+    if source is None or not lignes:
+        return set()
+    intervalles = fonctions_du_source(source)
+    return {nom_de_ligne(intervalles, n) for n in lignes}
+
+
+def changements(ref):
+    """Fichiers modifiés depuis ``ref`` (validés, non validés, nouveaux non suivis) et, pour les sources Python, les fonctions touchées :
+    {chemin: ensemble de noms qualifiés, ou None si le fichier entier est concerné (nouveau, supprimé, illisible…)}."""
+    diff = _git('diff', '-U0', '--no-renames', '--no-ext-diff', '--no-color', '--src-prefix=a/', '--dst-prefix=b/', ref, '--')
+
+    def chemin_de(texte):
+        texte = texte.rstrip('	')
+        if texte == '/dev/null':
+            return None
+        if texte.startswith('"') and texte.endswith('"'):     # nom cité par git (caractères spéciaux)
+            texte = texte[1:-1].encode('latin-1', 'backslashreplace').decode('unicode_escape').encode('latin-1').decode('utf-8', 'replace')
+        return texte[2:]
+    fichiers, courant = {}, None
+    for ligne in diff.splitlines():
+        if ligne.startswith('diff --git '):
+            courant = {'ancien': None, 'nouveau': None, 'anciennes': [], 'nouvelles': [], 'points': []}
+        elif courant is not None and ligne.startswith('--- '):
+            courant['ancien'] = chemin_de(ligne[4:])
+        elif courant is not None and ligne.startswith('+++ '):
+            courant['nouveau'] = chemin_de(ligne[4:])
+            fichiers[courant['nouveau'] or courant['ancien']] = courant
+        elif courant is not None and ligne.startswith('@@'):
+            m = re.match(r'@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@', ligne)
+            if m:
+                a, b, c, d = int(m.group(1)), int(m.group(2) or 1), int(m.group(3)), int(m.group(4) or 1)
+                courant['anciennes'] += range(a, a + b)
+                courant['nouvelles'] += range(c, c + d)
+                if not d:
+                    courant['points'] += [c, c + 1]     # suppression pure : les lignes qui l'encadrent dans la version actuelle
+    for nouveau in _git('ls-files', '--others', '--exclude-standard').splitlines():
+        if nouveau.strip():
+            fichiers.setdefault(nouveau.strip(), {'ancien': None, 'nouveau': nouveau.strip(), 'anciennes': [], 'nouvelles': [], 'points': []})
+    resultat = {}
+    for chemin, f in fichiers.items():
+        if not chemin.endswith('.py') or f['nouveau'] is None or f['ancien'] is None:
+            resultat[chemin] = None
+            continue
+        try:
+            actuel = (RACINE / f['nouveau']).read_text(encoding='utf-8')
+            ancien = _git('show', '%s:%s' % (ref, f['ancien'])) if f['anciennes'] else None
+            resultat[chemin] = _noms_touches(actuel, f['nouvelles'] + f['points']) | _noms_touches(ancien, f['anciennes'])
+        except (OSError, SyntaxError, ValueError, RuntimeError):
+            resultat[chemin] = None
+    return resultat
+
+
+def lire_carte(chemin=None):
+    try:
+        carte = json.loads(Path(chemin or CARTE).read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return None
+    return carte if isinstance(carte, dict) and carte.get('version') == VERSION_CARTE else None
+
+
+def fusionner_carte(ancienne, releves, complete, commit):
+    """Carte mise à jour : ``releves`` = {module de test: [(fichier, nom qualifié), …]}. Une suite complète repart de zéro ; une suite
+    partielle remplace seulement les modules relevés et garde le commit (et l'état « partielle ») de l'ancienne carte."""
+    base = ancienne if (ancienne and not complete) else {'modules': [], 'fonctions': {}, 'commit': commit, 'complete': complete}
+    modules = list(base['modules'])
+    index = {m: i for i, m in enumerate(modules)}
+    masques = {f: {q: int(h, 16) for q, h in noms.items()} for f, noms in base['fonctions'].items()}
+    efface = 0
+    for m in releves:
+        if m not in index:
+            index[m] = len(modules)
+            modules.append(m)
+        efface |= 1 << index[m]
+    for noms in masques.values():
+        for q in noms:
+            noms[q] &= ~efface
+    for m, fonctions in releves.items():
+        bit = 1 << index[m]
+        for f, q in fonctions:
+            noms = masques.setdefault(f, {})
+            noms[q] = noms.get(q, 0) | bit
+    return {'version': VERSION_CARTE, 'commit': base.get('commit') or commit, 'complete': bool(base.get('complete')),
+            'cree': time.strftime('%Y-%m-%dT%H:%M:%S'), 'modules': modules,
+            'fonctions': {f: {q: format(v, 'x') for q, v in sorted(noms.items()) if v} for f, noms in sorted(masques.items())
+                          if any(noms.values())}}
+
+
+def _citants(chemin, sources, dans_carte):
+    """Modules de test dont le source cite le fichier (chemin relatif, nom du fichier, ou nom du module Python hors carte)."""
+    nom = Path(chemin).name
+    motifs = [re.escape(chemin)]
+    if nom not in NOMS_GENERIQUES:
+        motifs.append(r'(?<![\w.-])' + re.escape(nom) + r'(?![\w-])')
+        if chemin.endswith('.py') and not dans_carte and len(Path(chemin).stem) >= 5:
+            motifs.append(r'\b' + re.escape(Path(chemin).stem) + r'\b')
+    expression = re.compile('|'.join(motifs))
+    return {m for m, texte in sources.items() if expression.search(texte)}
+
+
+def _lecteurs(chemin, produits):
+    """Sources Python du produit qui nomment le fichier (nom) ou un de ses dossiers (composant de chemin entre guillemets ou barres) :
+    son lecteur (données) ou son lanceur (script en sous-processus)."""
+    p = Path(chemin)
+    motifs = [] if p.name in NOMS_GENERIQUES else [r'(?<![\w.-])' + re.escape(p.name) + r'(?![\w-])']
+    motifs += [r'''['"/\\]''' + re.escape(d) + r'''['"/\\]''' for d in p.parent.parts
+               if d not in DOSSIERS_GENERIQUES and len(d) >= 4]   # « en », « de » : trop courants pour désigner un dossier
+    if not motifs:
+        return set()
+    expression = re.compile('|'.join(motifs))
+    return {f for f, texte in produits.items() if f != chemin and expression.search(texte)}
+
+
+def selectionner(carte, modifies, sources, socle=SOCLE, produits=None):
+    """Tâches à lancer pour les changements ``modifies`` ({chemin: noms touchés | None}), ou (None, motif) pour la suite complète.
+    ``sources`` = {module de test: texte du source} ; ``produits`` = {chemin: texte} des sources Python du produit (lecteurs, lanceurs)."""
+    if not carte:
+        return None, 'carte des tests absente ou illisible (elle est enregistrée par une suite complète)'
+    if not carte.get('complete'):
+        return None, 'carte des tests partielle'
+    centraux = sorted(c for c in modifies if c in CENTRAUX or c.startswith(CENTRAUX_DOSSIERS))
+    if centraux:
+        return None, 'module central modifié : ' + ', '.join(centraux[:3])
+    modules = carte['modules']
+
+    def de_masque(h):
+        v = int(h, 16)
+        return {modules[i] for i in range(len(modules)) if v >> i & 1}
+    choisis = set()
+    for chemin, noms in modifies.items():
+        p = Path(chemin)
+        if chemin.startswith('tests/') and p.name.startswith('test_') and p.suffix == '.py':
+            if p.stem in sources:
+                choisis.add(p.stem)
+            continue
+        fonctions = carte['fonctions'].get(chemin)
+        citants = _citants(chemin, sources, fonctions is not None)
+        choisis |= citants
+        if fonctions is None:
+            if (p.suffix == '.py' or p.suffix.lower() in DONNEES) and not chemin.startswith(HORS_EXECUTION):
+                # donnée lue à l'exécution, ou code jamais exécuté dans le processus des tests (sous-processus) : la carte ne dit rien
+                par_lecteurs = set()
+                for lecteur in _lecteurs(chemin, produits or {}):
+                    if lecteur in carte['fonctions']:
+                        for h in carte['fonctions'][lecteur].values():
+                            par_lecteurs |= de_masque(h)
+                    else:                                  # lecteur lui-même lancé en sous-processus : tests qui le citent
+                        par_lecteurs |= _citants(lecteur, sources, False)
+                choisis |= par_lecteurs
+                if not citants and not par_lecteurs:
+                    return None, 'fichier hors de la carte (donnée ou sous-processus) sans test ni lecteur connu : ' + chemin
+            continue
+        for nom in (set(fonctions) if noms is None else noms):
+            if nom in fonctions:
+                choisis |= de_masque(fonctions[nom])
+            else:                                   # fonction nouvelle ou jamais exécutée par la carte : tous les tests du fichier
+                for h in fonctions.values():
+                    choisis |= de_masque(h)
+    choisis = {m for m in choisis if m in sources}
+    taches = sorted(choisis) + [s for s in socle if s.split('.')[0] not in choisis and s.split('.')[0] in sources]
+    return taches, '%d module(s) concerné(s) par %d fichier(s) modifié(s), plus le socle' % (len(choisis), len(modifies))
+
+
+def cibler(ref, carte_partielle=False):
+    """Tâches ciblées depuis ``ref`` ; (None, motif) pour la suite complète."""
+    carte = lire_carte()
+    if carte and carte_partielle:
+        carte = dict(carte, complete=True)
+    if carte:
+        try:
+            _git('merge-base', '--is-ancestor', carte['commit'], 'HEAD')
+        except RuntimeError:
+            return None, 'carte des tests périmée (enregistrée sur %s, qui n’est pas un ancêtre de HEAD)' % str(carte.get('commit'))[:12]
+    base = base_de_comparaison(carte, ref)
+    modifies = changements(base)
+    sources = {p.stem: p.read_text(encoding='utf-8', errors='replace') for p in TESTS.glob('test_*.py') if p.is_file()}
+    produits = {}
+    for chemin in _git('ls-files', '-co', '--exclude-standard', '--', '*.py').splitlines():
+        chemin = chemin.strip()
+        if chemin and not chemin.startswith(('tests/', 'agent/_vendor/')) and chemin != 'scripts/tests-paralleles.py' and (RACINE / chemin).is_file():
+            produits[chemin] = (RACINE / chemin).read_text(encoding='utf-8', errors='replace')
+    return selectionner(carte, modifies, sources, produits=produits)
+
+
+def base_de_comparaison(carte, ref):
+    """merge-base(commit de la carte, ``ref``) : la carte ne connaît que l'état de son commit ; ce qui a changé entre lui et ``ref``
+    (``ref`` plus récent que la carte) doit compter aussi. Sans carte : ``ref``."""
+    if not carte or not carte.get('commit'):
+        return ref
+    try:
+        return _git('merge-base', str(carte['commit']), ref).strip() or ref
+    except RuntimeError:
+        return ref
 
 
 def _arreter(proc):
@@ -177,12 +484,17 @@ def main(argv=None):
                    help='au-delà de cette durée mesurée (s), un module est découpé par classe')
     p.add_argument('--sortie', help='écrit le détail des résultats dans ce fichier JSON')
     p.add_argument('-v', '--verbeux', action='store_true', help='une ligne par tâche terminée')
+    p.add_argument('--cibles', metavar='REF', help='seulement les tests concernés par « git diff REF » (carte .carte-tests.json)')
+    p.add_argument('--carte', action='store_true',
+                   help='enregistrer la carte des tests même sur une partie de la suite (toujours fait par une suite complète)')
+    p.add_argument('--carte-partielle', action='store_true', help='avec --cibles : accepter une carte partielle (essai du mécanisme)')
     p.add_argument('--interne-executer', nargs=2, help=argparse.SUPPRESS)
+    p.add_argument('--interne-carte', action='store_true', help=argparse.SUPPRESS)
     p.add_argument('--interne-lister', nargs=2, help=argparse.SUPPRESS)
     a = p.parse_args(argv)
 
     if a.interne_executer:
-        _executer(*a.interne_executer)
+        _executer(*a.interne_executer, carte=a.interne_carte)
         return 0
     if a.interne_lister:
         _lister_classes(*a.interne_lister)
@@ -191,8 +503,23 @@ def main(argv=None):
     debut = time.monotonic()
     durees = _charger_durees()
     base = Path(tempfile.mkdtemp(prefix='axh-tests-'))
+    if a.cibles and a.modules:
+        p.error('--cibles choisit lui-même les modules')
     modules = a.modules or _modules(a.motif)
-    taches = _taches(modules, durees, a.decoupe, base, a.delai) if not a.modules else list(modules)
+    complete = not a.modules and a.motif == 'test_*.py'
+    choix = None
+    if a.cibles:
+        try:
+            choix, motif = cibler(a.cibles, a.carte_partielle)
+        except RuntimeError as exc:
+            print('Tests ciblés impossibles : %s' % exc, file=sys.stderr)
+            return 2
+        print(('Tests ciblés : %s.' if choix is not None else 'Suite complète : %s.') % motif, flush=True)
+    if choix is not None:
+        taches, complete = choix, False
+    else:
+        taches = _taches(modules, durees, a.decoupe, base, a.delai) if not a.modules else list(modules)
+    enregistrer = (complete or a.carte) and hasattr(sys, 'monitoring')
     total = len(taches)
     print('%d tâche(s) sur %d processus.' % (total, a.processus), flush=True)
 
@@ -202,7 +529,7 @@ def main(argv=None):
     def une(nom):
         d = Path(tempfile.mkdtemp(prefix='t-', dir=base))
         f = d / 'resultat.json'
-        code, sortie = _lancer(['--interne-executer', nom, str(f)], d, a.delai)
+        code, sortie = _lancer(['--interne-executer', nom, str(f)] + (['--interne-carte'] if enregistrer else []), d, a.delai)
         try:
             r = json.loads(f.read_text(encoding='utf-8'))
         except (OSError, ValueError):
@@ -238,6 +565,15 @@ def main(argv=None):
         DUREES.write_text(json.dumps(durees, indent=1, sort_keys=True), encoding='utf-8')
     except OSError:
         pass
+    if enregistrer:                              # 5.6.113 : carte des tests (fonctions exécutées par module de test)
+        releves = {}
+        for r in resultats:
+            releves.setdefault(r['nom'].split('.')[0], set()).update(tuple(x) for x in r.get('fonctions', ()))
+        try:
+            commit = _git('rev-parse', 'HEAD').strip()
+            CARTE.write_text(json.dumps(fusionner_carte(lire_carte(), releves, complete, commit), separators=(',', ':')), encoding='utf-8')
+        except (OSError, RuntimeError) as exc:
+            print('Carte des tests non enregistrée : %s' % exc, file=sys.stderr)
 
     tests = sum(r['tests'] for r in resultats)
     echecs = [e for r in resultats for e in r['echecs']]

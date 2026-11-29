@@ -50,6 +50,8 @@ def _get(url, limit=MAX_PDF):
     if parts.scheme != 'https' or parts.hostname not in HOSTS:
         raise Stop('formulaire_hote_refuse')
     opener = build_opener(_SameHosts)
+    from .passerelle5689 import presenter as _presenter113
+    _presenter113('GET', url)   # 5.6.113 (RGPD) : journal des envois vers l'extérieur
     try:
         with opener.open(Request(url, headers={'User-Agent': 'Mozilla/5.0 (AxiorHub Pilote)'}), timeout=40) as r:
             data = r.read(limit + 1)

@@ -89,6 +89,8 @@ MIGRATION = {
     'securite_serveur': 'Sécurité du serveur (5.6.101) → Toutes les fonctions › Sécurité, administrateur : veille de sécurité du serveur Linux',
     'fichiers': 'Fichiers (5.6.103) → Toutes les fonctions › Pièces et contentieux : explorateur Nextcloud à deux volets, disque local du poste (nouvelle fonction, aucun ancien lien)',   # 5.6.103 (lot F)
     'telephonie_bland': 'Téléphonie par IA, Bland (5.6.109) → Toutes les fonctions › Accueil téléphonique, onglet « Téléphonie par IA (Bland) » ; même carte dans Paramètres › Connexions API (nouvelle fonction, aucun ancien lien)',   # 5.6.109 (lot B, I2)
+    'reunions': 'Réunions (5.6.113) → Toutes les fonctions › Agenda et tâches, onglet « Réunions » (nouvelle fonction, aucun ancien lien)',
+    'traduction_directe': 'Traduction en direct, essai (5.6.113) → Toutes les fonctions › Visioconférence, visible une fois activée par l’administrateur (nouvelle fonction)',
     # 5.6.36 : fonctions nouvelles (aucun ancien lien à rediriger)
     'contacts_crm': 'Toutes les fonctions → Contacts & CRM ; bloc « Intervenants » dans le Dossier',
     'initiatives': 'Toutes les fonctions → Initiatives ; « Proposer un plan d’actions » depuis un courriel',

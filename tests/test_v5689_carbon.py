@@ -339,7 +339,7 @@ class Drapeaux(Base):
         avant = self.desk.db.execute('SELECT COUNT(*) FROM prepared_items5689').fetchone()[0]
         nouveau = self.page()
         self.assertIn('data-carbon="1"', nouveau)
-        self.assertRegex(nouveau, r'<html lang="\w+">')     # la racine reste telle quelle
+        self.assertRegex(nouveau, r'<html lang="\w+"( data-style="epure")?>')     # la racine reste telle quelle (5.6.113 : attribut du style « Épuré », par défaut)
         self.assertIn('id="a89-travail"', nouveau)
         dr.enregistrer(self.desk, {'theme': False, 'accueil': False})
         ancien = self.page()

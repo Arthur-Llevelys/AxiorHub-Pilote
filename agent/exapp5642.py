@@ -118,6 +118,8 @@ class OCS:
             headers['Content-Type'] = 'application/json'
         req = urllib.request.Request(url, data=body, method=method, headers=headers)
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        from .passerelle5689 import presenter as _presenter113
+        _presenter113(method, url, body)   # 5.6.113 (RGPD) : journal des envois (Nextcloud du cabinet)
         with opener.open(req, timeout=self.timeout) as r:
             raw = r.read(2_000_000)
         try:
@@ -285,6 +287,8 @@ class Gateway:
         public = urlsplit(self.s['nextcloud_url'])
         env['PATH_INFO'] = self.s['prefix'] + inner
         env['HTTP_AUTHORIZATION'] = 'Bearer ' + self.token
+        for cle in ('HTTP_X_OWUI_CHAT_ID', 'HTTP_X_OWUI_USER_EMAIL', 'HTTP_X_OWUI_TOOL'):   # 5.6.113 : jamais crus pour une session Nextcloud
+            env.pop(cle, None)
         env['HTTP_X_AXIORHUB_USER'] = user
         env['HTTP_X_AXIORHUB_ROLE'] = role
         env['HTTP_HOST'] = public.netloc

@@ -402,6 +402,11 @@ def exiger(config, outil, destination, **options):
     decision = evaluer(config, outil, destination, **options)
     if not decision['allowed']:
         raise Stop(decision['denial_reasons'][0].split(':')[0])
+    try:   # 5.6.113 (RGPD) : fonction et dossiers de l'envoi qui suit, pour le journal des envois (aucun contenu)
+        from .sorties56113 import memoriser
+        memoriser(outil, options.get('finalite') or '', options.get('dossiers') or (), bool(options.get('local')) or str(destination) in LOCAUX)
+    except Exception:   # noqa: BLE001
+        pass
     return decision
 
 

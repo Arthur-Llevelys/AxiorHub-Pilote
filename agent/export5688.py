@@ -161,7 +161,7 @@ TABLES = (
 )
 
 # 5.6.108 (lot C, B07) : modules qui déclarent eux-mêmes leurs tables (``EXPORT`` : mêmes quintuplets que ``TABLES`` ; ``EXPORT_EXCLUES`` : (table, motif)).
-MODULES_DECLARANTS = ('assistance35', 'export56108')   # 5.6.108 (lot X) : registre des tables métier restantes, rangées par module propriétaire
+MODULES_DECLARANTS = ('assistance35', 'export56108', 'reunions56113', 'traduction56113', 'notes56113', 'ordalie56113')   # 5.6.108 (lot X) : registre des tables métier restantes, rangées par module propriétaire
 _SECRETS = 'Comptes, connexions, secrets ou jetons : jamais dans un export (sauvegarde chiffrée seulement).'
 _TECHNIQUE = 'Suivi technique du logiciel (file de travaux, réglages, journaux, verrous, reçus d’idempotence), sans contenu propre au cabinet.'
 _CACHE = 'Cache ou projection recalculés depuis une source exportée ou externe.'
@@ -592,7 +592,9 @@ def _lisezmoi(meta, fichiers):
                '  contacts : contacts/contacts.vcf ; courriels archivés : correspondances/<dossier>/*.eml ; dictionnaire des données : dictionnaire/ ;',
                '  exclusions et éléments non inclus : rapports/exclusions.json. Ce n’est pas une sauvegarde de restauration (voir la sauvegarde chiffrée).',
                ] if meta.get('profil') == 'depart' else []) + ['',
-               'Absents par construction : mots de passe et leurs hachés, jetons, clés d’accès, coffre des secrets, journaux techniques, index de recherche.', ''] + _lisezmoi_perimetre(meta) + [
+               'Absents par construction : mots de passe et leurs hachés, jetons, clés d’accès, coffre des secrets, journaux techniques, index de recherche.', ''] + (
+               ['Pièces de notes non incluses : %d (fichier absent ou modifié depuis son dépôt ; liste dans MANIFEST.json, pieces_des_notes_non_incluses).'
+                % len(meta['pieces_des_notes_non_incluses']), ''] if meta.get('pieces_des_notes_non_incluses') else []) + _lisezmoi_perimetre(meta) + [
                '',
                'Ce fichier n’est pas chiffré et contient des données couvertes par le secret professionnel : conservez-le en lieu sûr et supprimez-le après usage.', '']
     return '\n'.join(lignes).encode('utf-8')
@@ -754,6 +756,9 @@ def construire(desk, chemin, options, verifier=None, progres=None):
             bilan = perimetre(db, exportees, comptes)   # 5.6.108 (B07) : attendu / exporté / exclu par domaine, tables non couvertes
             structure = {t: [(r[1], r[2] or '') for r in db.execute('PRAGMA table_info("%s")' % t.replace('"', '""'))] for t in comptes} if depart else {}
             depart_donnees = _depart_lire(db, net, reserves) if depart else None
+            from .notes56113 import pieces_a_exporter
+            pieces56113 = pieces_a_exporter(db, reserves)
+            pieces56113_absentes = []   # 5.6.113 (lot 8.3) : pièces des notes (audio, documents, images, schémas), lues dans l'instantané
             db.rollback()
         finally:
             db.close()
@@ -763,11 +768,17 @@ def construire(desk, chemin, options, verifier=None, progres=None):
             _documents(desk, paquet, rows, lambda texte: progres(texte, 80))
         colonnes = ['dossier', 'chemin', 'etag', 'modifie', 'erreur_lecture', 'nature', 'date_document', 'empreinte_texte_sha256', 'statut', 'sha256_fichier', 'dans_export']
         _ecrire_table(paquet, 'documents', 'inventaire', colonnes, lambda: iter(rows))
+        if pieces56113:   # 5.6.113 (lot 8.3) : fichiers des pièces des notes (notes/pieces/<note>/…), dossiers réservés exclus comme les tables
+            from .notes56113 import exporter_pieces
+            progres('Pièces des notes', 82)
+            pieces56113_absentes = exporter_pieces(desk, paquet, pieces56113, verifier)   # signalées au manifeste et au LISEZMOI, jamais passées sous silence
         rapports = _depart_ecrire(desk, paquet, depart_donnees, rows, reserves, verifier, progres) if depart else None
         progres('Manifeste', 92)
         meta = {'format': FORMAT, 'cree': desk.now(), 'version': __version__, 'documents_inclus': inclure,
                 'dossiers_reserves': {'traitement': 'inclus' if inclure_reserves else 'exclus', 'nombre': len(reserves_toutes)}, 'secrets_retires': net.retires,
-                'perimetre': bilan, 'profil': 'depart' if depart else 'integral'}
+                'perimetre': bilan, 'profil': 'depart' if depart else 'integral', 'pieces_des_notes_non_incluses': pieces56113_absentes}
+        if rapports is not None and pieces56113_absentes:
+            rapports['pieces_des_notes_non_incluses'] = pieces56113_absentes
         if depart:
             _depart_fin(paquet, meta, structure, exportees, rapports)
         with paquet.fichier('LISEZMOI.txt') as sortie:

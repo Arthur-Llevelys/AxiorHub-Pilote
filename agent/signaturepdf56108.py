@@ -227,6 +227,8 @@ def mode_effectif(desk):
 # ------------------------------------------------------------------------------------------------ échanges HTTP avec le service
 def _ouvrir(req, limite):
     opener = urllib.request.build_opener(NoRedirect)      # aucune redirection suivie (ni vers un autre hôte, ni vers HTTP)
+    from .passerelle5689 import presenter as _presenter113
+    _presenter113(req.get_method(), req.full_url, req.data)   # 5.6.113 (RGPD) : journal des envois (taille seulement)
     try:
         with opener.open(req, timeout=DELAI) as r:
             corps = r.read(limite + 1)

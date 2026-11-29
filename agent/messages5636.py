@@ -4,6 +4,10 @@ Chaque message dit ce qui bloque et comment le corriger, sans jargon. Ajoutés �
 """
 
 REASONS = {
+    # 5.6.113 (lot 1) : « Continuer ici » dans la fenêtre de l'agent
+    'conversation_invalide': 'Discussion introuvable : ouvrez une nouvelle discussion.',
+    'conversation_autre_contexte': 'Vous ne pouvez pas poursuivre cette discussion ici (autre dossier, autre contexte, ou discussion d’une autre personne). Ouvrez une nouvelle discussion.',
+    'conversation_supprimee': 'Cette discussion a été supprimée : ouvrez une nouvelle discussion.',
     # 5.6.88 : temps par personne, contribution, relances, accusés, relevé électronique
     'mois_invalide': 'Choisissez un mois valide (AAAA-MM).',
     'repartition_differente_de_100': 'La répartition doit totaliser exactement 100 %.',

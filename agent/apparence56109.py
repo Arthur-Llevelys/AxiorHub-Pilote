@@ -12,10 +12,19 @@
   nouveau, pose les variables par CSSOM (``style.setProperty``, permis par la CSP, aucun style en ligne écrit dans le HTML) et la classe
   ``ax-nav-custom``. Le contrôleur de thème de ``v320.js`` reste l'autorité du mode clair ou sombre. Seule la barre latérale change : boutons,
   alertes et pages gardent leurs couleurs.
+- **5.6.113 (lot 7) : style « Épuré » ou « Classique »** (schéma 2, champ ``style`` : ``None`` = comme le cabinet, ``epure``, ``classique``).
+  Défaut du cabinet : clé ``style56113:cabinet`` (administrateur, révisée) ; sans réglage : ``epure``. Le choix du compte l'emporte.
+  Route ``POST m56109/apparence/style`` (chacun pour son compte, révision lue, 409 si périmée, clé d'idempotence) et
+  ``POST m56109/apparence/style-cabinet`` (administrateur). À l'affichage, ``marquer_style`` pose ``<html data-style="epure">`` ;
+  en « Classique », AUCUN attribut : le HTML est celui de la 5.6.112. Lecture seule de la base, gardée cinq minutes, oubliée à
+  chaque écriture ; une lecture impossible rend le défaut (Épuré), jamais une page en erreur. Thème Carbon éteint : rien n'est posé.
 """
 from html import escape as e
 import json
 import re
+import secrets
+import threading
+import time
 
 from .common import Stop
 
@@ -27,10 +36,16 @@ MODES_LIBELLES = {'system': 'Automatique (réglage du système)', 'light': 'Clai
 PRESETS = (('#ffffff', 'Blanc'), ('#f4f4f4', 'Gris clair'), ('#183153', 'Bleu nuit'), ('#161616', 'Anthracite'), ('#1f4d3a', 'Vert sapin'),
            ('#5a2a3a', 'Bordeaux'))
 SEUIL_TEXTE, SEUIL_INDICATEUR = 4.5, 3.0
-DEFAUT = {'schema': 1, 'revision': 0, 'mode': 'system', 'sidebar': {'same_for_both': True, 'light': None, 'dark': None}, 'pin_ai_history': False}
+DEFAUT = {'schema': 2, 'revision': 0, 'mode': 'system', 'sidebar': {'same_for_both': True, 'light': None, 'dark': None}, 'pin_ai_history': False, 'style': None}
+STYLES = ('epure', 'classique')                     # 5.6.113 (lot 7)
+STYLE_DEFAUT = 'epure'
+STYLES_LIBELLES = {'epure': 'Épuré', 'classique': 'Classique'}
+CLE_STYLE_CABINET = 'style56113:cabinet'
+GARDE_STYLE_S = 300
 MESSAGES = {'couleur_hex_6_requise': 'Couleur invalide : saisissez un code #RRGGBB (6 chiffres hexadécimaux).',
             'preference_invalide': 'Réglage invalide.', 'contraste_insuffisant': 'Couleur refusée : le contraste calculé serait insuffisant.',
-            'conflit_de_revision': 'Ce réglage a été modifié entre-temps (autre onglet ou autre poste) : rechargez la page. Rien n’a été enregistré.'}
+            'conflit_de_revision': 'Ce réglage a été modifié entre-temps (autre onglet ou autre poste) : rechargez la page. Rien n’a été enregistré.',
+            'style_inconnu': 'Ce style d’affichage n’existe pas.', 'role_insuffisant': 'Réglage réservé à l’administrateur du cabinet.'}
 
 
 # ------------------------------------------------------------------------------------------------ calculs sRGB (référence du dossier)
@@ -105,7 +120,10 @@ def _cle(compte):
 
 def valider(valeur):
     """Champs fermés, types réels ; renvoie la valeur normalisée (sans révision)."""
-    if not isinstance(valeur, dict) or set(valeur) - {'mode', 'sidebar', 'pin_ai_history'}:
+    if not isinstance(valeur, dict) or set(valeur) - {'mode', 'sidebar', 'pin_ai_history', 'style'}:
+        raise Stop('preference_invalide')
+    style = valeur.get('style')
+    if style is not None and style not in STYLES:
         raise Stop('preference_invalide')
     mode = valeur.get('mode', 'system')
     pin = valeur.get('pin_ai_history', False)
@@ -120,7 +138,7 @@ def valider(valeur):
     for c in (clair, sombre):
         if c:
             controle_palette(c)
-    return {'schema': 1, 'mode': mode, 'sidebar': {'same_for_both': same, 'light': clair, 'dark': sombre}, 'pin_ai_history': pin}
+    return {'schema': 2, 'mode': mode, 'sidebar': {'same_for_both': same, 'light': clair, 'dark': sombre}, 'pin_ai_history': pin, 'style': style}
 
 
 def lire(desk, compte):
@@ -129,7 +147,7 @@ def lire(desk, compte):
     if not isinstance(brut, dict):
         return json.loads(json.dumps(DEFAUT))
     try:
-        v = valider({k: brut[k] for k in ('mode', 'sidebar', 'pin_ai_history') if k in brut})
+        v = valider({k: brut[k] for k in ('mode', 'sidebar', 'pin_ai_history', 'style') if k in brut})
     except Stop:
         return json.loads(json.dumps(DEFAUT))
     v['revision'] = brut.get('revision') if type(brut.get('revision')) is int else 0
@@ -142,11 +160,16 @@ def enregistrer(desk, qui, valeur, revision, cle):
     a = acces5697.acteur_de(qui)
     propre = valider(valeur)
 
+    garder_style = not (isinstance(valeur, dict) and 'style' in valeur)   # 5.6.113 : le formulaire des couleurs ne touche pas au style
+
     def faire():
         actuelle = lire(desk, a.compte)
         revision_attendue(actuelle['revision'], revision)
         propre['revision'] = actuelle['revision'] + 1
+        if garder_style:
+            propre['style'] = actuelle.get('style')
         desk.setting(_cle(a.compte), propre)
+        oublier_style(desk.c.get('state_dir', ''))
         return {'preference': propre}
     return executer(desk, a.compte, cle, 'apparence', {'v': propre, 'r': revision}, faire)
 
@@ -160,10 +183,172 @@ def reinitialiser(desk, qui, revision, cle):
     def faire():
         actuelle = lire(desk, a.compte)
         revision_attendue(actuelle['revision'], revision)
-        neuve = {**json.loads(json.dumps(DEFAUT)), 'revision': actuelle['revision'] + 1, 'pin_ai_history': actuelle['pin_ai_history']}
+        neuve = {**json.loads(json.dumps(DEFAUT)), 'revision': actuelle['revision'] + 1, 'pin_ai_history': actuelle['pin_ai_history'],
+                 'style': actuelle.get('style')}   # 5.6.113 : « Rétablir les couleurs » garde le style choisi
         desk.setting(_cle(a.compte), neuve)
         return {'preference': neuve}
     return executer(desk, a.compte, cle, 'apparence_reinit', {'r': revision}, faire)
+
+
+# ------------------------------------------------------------------------------------------------ 5.6.113 (lot 7) : style « Épuré » / « Classique »
+def style_cabinet(desk):
+    """Défaut du cabinet : {'style', 'revision'} ; sans réglage (ou valeur abîmée) : Épuré."""
+    brut = desk.settings(CLE_STYLE_CABINET, None)
+    revision = brut.get('revision') if isinstance(brut, dict) and type(brut.get('revision')) is int else 0
+    if not isinstance(brut, dict) or brut.get('style') not in STYLES:
+        return {'style': STYLE_DEFAUT, 'revision': revision}
+    return {'style': brut['style'], 'revision': revision}
+
+
+def style_de(desk, compte):
+    """Style effectif d'un compte : le choix personnel l'emporte sur le défaut du cabinet."""
+    propre = lire(desk, compte).get('style')
+    return propre if propre in STYLES else style_cabinet(desk)['style']
+
+
+def _revision_saisie(valeur):
+    """Révision lue à l'affichage : entier, ou chiffres d'un champ de formulaire (le traitement commun des formulaires envoie du texte)."""
+    if type(valeur) is int:
+        return valeur
+    if isinstance(valeur, str) and valeur.isdigit() and len(valeur) < 10:
+        return int(valeur)
+    return None
+
+
+def regler_style(desk, qui, choix, revision, cle):
+    """Choix de la personne, pour son compte seulement : ``cabinet`` (suit le cabinet), ``epure`` ou ``classique`` ; révision lue
+    (409 si un autre onglet ou poste a écrit entre-temps), clé d'idempotence (même clé, même effet)."""
+    from . import acces5697
+    from .discussions56109 import executer, revision_attendue
+    a = acces5697.acteur_de(qui)
+    if choix not in ('cabinet',) + STYLES:
+        raise Stop('style_inconnu')
+    voulu = None if choix == 'cabinet' else choix
+    attendue = _revision_saisie(revision)
+
+    def faire():
+        actuelle = lire(desk, a.compte)
+        revision_attendue(actuelle['revision'], attendue)
+        neuve = {k: v for k, v in actuelle.items() if k != 'revision'}
+        neuve.update({'schema': 2, 'style': voulu, 'revision': actuelle['revision'] + 1})
+        desk.setting(_cle(a.compte), neuve)
+        desk.audit('style56113_reglage', {'portee': 'compte', 'choix': choix})
+        oublier_style(desk.c.get('state_dir', ''))
+        effectif = voulu or style_cabinet(desk)['style']
+        return {'enregistre': True, 'style': voulu, 'effectif': effectif, 'revision': neuve['revision'],
+                'message': 'Style d’affichage enregistré : %s.' % STYLES_LIBELLES[effectif]}
+    return executer(desk, a.compte, cle, 'style113', {'c': choix, 'r': attendue}, faire)
+
+
+def regler_style_cabinet(desk, qui, choix, revision, cle):
+    """Défaut du cabinet (administrateur) ; un compte qui a fait son propre choix le garde."""
+    from . import acces5697
+    from .discussions56109 import executer, revision_attendue
+    a = acces5697.acteur_de(qui)
+    if a.role != 'administrateur':
+        raise Stop('role_insuffisant')
+    if choix not in STYLES:
+        raise Stop('style_inconnu')
+    attendue = _revision_saisie(revision)
+
+    def faire():
+        actuel = style_cabinet(desk)
+        revision_attendue(actuel['revision'], attendue)
+        neuf = {'style': choix, 'revision': actuel['revision'] + 1}
+        desk.setting(CLE_STYLE_CABINET, neuf)
+        desk.audit('style56113_reglage', {'portee': 'cabinet', 'choix': choix})
+        oublier_style(desk.c.get('state_dir', ''))
+        return {'enregistre': True, **neuf, 'message': 'Style du cabinet enregistré : %s.' % STYLES_LIBELLES[choix]}
+    return executer(desk, a.compte, cle, 'style113_cabinet', {'c': choix, 'r': attendue}, faire)
+
+
+_STYLES_GARDES = {}
+_VERROU_STYLE = threading.Lock()
+
+
+def oublier_style(state_dir=None):
+    """Valeurs gardées oubliées après une écriture (toutes celles de ce dossier d'état : le défaut du cabinet vaut pour chacun)."""
+    with _VERROU_STYLE:
+        for k in [k for k in _STYLES_GARDES if state_dir is None or k[0] == str(state_dir)]:
+            _STYLES_GARDES.pop(k, None)
+
+
+def style_effectif(cfg, owner):
+    """Style posé sur la page du compte : lecture seule de la base d'état (jamais d'écriture pendant un GET), gardée cinq minutes.
+    Une base absente, occupée ou illisible rend le défaut (Épuré)."""
+    state = str((cfg or {}).get('state_dir') or '')
+    cle = (state, str(owner or 'cabinet'))
+    with _VERROU_STYLE:
+        garde = _STYLES_GARDES.get(cle)
+    if garde and garde[1] > time.monotonic():
+        return garde[0]
+    try:
+        from .shell501 import _Desk53
+        valeur = style_de(_Desk53(cfg or {}), owner or 'cabinet')
+    except Exception:   # noqa: BLE001 — le style ne bloque jamais une page
+        valeur = STYLE_DEFAUT
+    with _VERROU_STYLE:
+        if len(_STYLES_GARDES) > 500:
+            _STYLES_GARDES.clear()
+        _STYLES_GARDES[cle] = (valeur, time.monotonic() + GARDE_STYLE_S)
+    return valeur
+
+
+def marquer_style(html, cfg=None, owner=None, carbon=True):
+    """Pose ``data-style="epure"`` sur ``<html>`` ; « Classique » (ou thème Carbon éteint) : aucun attribut, HTML de la 5.6.112."""
+    if not isinstance(html, str) or not carbon or re.search(r'<html[^>]*\sdata-style=', html[:800]):
+        return html
+    try:
+        if cfg is None:
+            from .shell501 import context
+            cfg = context() or {}
+        if owner is None:
+            from .affichage5696 import compte_courant
+            owner = compte_courant()
+        valeur = style_effectif(cfg, owner)
+    except Exception:   # noqa: BLE001 — le style ne bloque jamais une page
+        valeur = STYLE_DEFAUT
+    if valeur != 'epure':
+        return html
+    return re.sub(r'<html(\s[^>]*)?>', lambda m: '<html%s data-style="epure">' % (m.group(1) or ''), html, count=1)   # en dernier : les autres attributs restent à leur place
+
+
+def _radio_style(nom, valeur, libelle, coche, aide=''):
+    return ('<label class="i100-choix"><input type="radio" name="%s" value="%s"%s> <span>%s</span>%s</label>' % (
+        e(nom, quote=True), e(valeur, quote=True), ' checked' if coche else '', e(libelle), ('<small class="ax-muted">%s</small>' % e(aide)) if aide else ''))
+
+
+def section_style_compte(desk, owner, ident='s113-style'):
+    """Encadré « Style d'affichage » (Mon compte, Paramètres › Apparence) : le choix de la personne, ou « comme le cabinet »."""
+    p = lire(desk, owner)
+    propre = p.get('style')
+    cabinet = style_cabinet(desk)['style']
+    return ('<section class="ax-card s113-style" id="%s"><h2>Style d’affichage</h2>'
+            '<p class="ax-muted">Épuré : police Inter, gris neutres, boutons noir et blanc, angles arrondis. Classique : la présentation '
+            'des versions précédentes. Votre choix ne change que votre affichage.</p>'
+            '<form class="m5-form" data-api="m56109/apparence/style" data-reload><input type="hidden" name="revision" value="%d">'
+            '<input type="hidden" name="cle" value="%s">'
+            '<fieldset class="i100-choix-groupe"><legend>Style d’affichage</legend>%s%s%s</fieldset>'
+            '<button class="ax-btn" type="submit">Enregistrer</button><p role="status" class="m5-status"></p></form></section>') % (
+        e(ident, quote=True), p['revision'], secrets.token_hex(12),
+        _radio_style('choix', 'cabinet', 'Comme le cabinet', propre is None, 'actuellement : ' + STYLES_LIBELLES[cabinet]),
+        _radio_style('choix', 'epure', 'Épuré', propre == 'epure'), _radio_style('choix', 'classique', 'Classique', propre == 'classique'))
+
+
+def section_style_cabinet(desk, role):
+    """Paramètres › Interface : défaut du cabinet (administrateur) ; les autres rôles voient l'état et où faire leur propre choix."""
+    c = style_cabinet(desk)
+    if role != 'administrateur':
+        return ('<section class="ax-card s113-style" id="s113-style-cabinet"><h2>Style d’affichage du cabinet</h2><p class="ax-muted">Style du cabinet : %s, '
+                'réglé par l’administrateur. Votre propre choix se fait dans Mon compte.</p></section>') % e(STYLES_LIBELLES[c['style']])
+    return ('<section class="ax-card s113-style" id="s113-style-cabinet"><h2>Style d’affichage du cabinet</h2>'
+            '<p class="ax-muted">Style proposé à chaque compte qui n’a pas fait son propre choix (dans Mon compte). Le choix personnel l’emporte.</p>'
+            '<form class="m5-form" data-api="m56109/apparence/style-cabinet" data-reload><input type="hidden" name="revision" value="%d">'
+            '<input type="hidden" name="cle" value="%s">'
+            '<fieldset class="i100-choix-groupe"><legend>Pour tout le cabinet</legend>%s%s</fieldset>'
+            '<button class="ax-btn" type="submit">Enregistrer</button><p role="status" class="m5-status"></p></form></section>') % (
+        c['revision'], secrets.token_hex(12), _radio_style('choix', 'epure', 'Épuré (par défaut)', c['style'] == 'epure'),
+        _radio_style('choix', 'classique', 'Classique', c['style'] == 'classique'))
 
 
 # ------------------------------------------------------------------------------------------------ gabarit (lecture seule de la base d'état)
@@ -262,7 +447,9 @@ def allowed(role, method, api):
     reste = reste[len(PREFIXE):].strip('/') if reste.startswith(PREFIXE) else ''
     if method in ('GET', 'HEAD'):
         return reste == 'preference'
-    return method == 'POST' and reste in ('enregistrer', 'reinitialiser') and role in ('administrateur', 'avocat', 'assistant')
+    if method == 'POST' and reste == 'style-cabinet':   # 5.6.113 (lot 7) : défaut du cabinet
+        return role == 'administrateur'
+    return method == 'POST' and reste in ('enregistrer', 'reinitialiser', 'style') and role in ('administrateur', 'avocat', 'assistant')
 
 
 def api(env, desk, auth, prefix, name, args, method):
@@ -281,11 +468,16 @@ def api(env, desk, auth, prefix, name, args, method):
         d = check_post(env, auth)
         if reste == 'enregistrer':
             return _json(enregistrer(desk, qui, d.get('valeur'), d.get('revision'), d.get('cle')))
+        if reste == 'style':
+            return _json(regler_style(desk, qui, str(d.get('choix') or ''), d.get('revision'), d.get('cle')))
+        if reste == 'style-cabinet':
+            return _json(regler_style_cabinet(desk, qui, str(d.get('choix') or ''), d.get('revision'), d.get('cle')))
         return _json(reinitialiser(desk, qui, d.get('revision'), d.get('cle')))
     except Stop as ex:
         code = str(ex).split(':')[0]
         if code in MESSAGES:
-            return _json({'error': code, 'message': MESSAGES[code]}, '409 Conflict' if code == 'conflit_de_revision' else '422 Unprocessable Entity')
+            statut = {'conflit_de_revision': '409 Conflict', 'role_insuffisant': '403 Forbidden'}.get(code, '422 Unprocessable Entity')
+            return _json({'error': code, 'message': MESSAGES[code]}, statut)
         return erreur(code)
     except ValueError:
         return erreur('parametre_invalide')

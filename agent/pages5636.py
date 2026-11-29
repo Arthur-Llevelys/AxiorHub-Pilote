@@ -30,6 +30,10 @@ PAGES = {
     '/parametres/ia-visible': 'Ce que l’IA peut voir',   # 5.6.88 (administrateur)
     '/parametres/gouvernance': 'Données et budget de l’IA',   # 5.6.89 (administrateur)
     '/banc-essai': 'Banc d’essai et état des fonctions',   # 5.6.89 : hors de /parametres, un avocat y donne son avis de relecteur
+    '/reunions': 'Réunions',
+    '/traduction-directe': 'Traduction en direct (essai)',   # 5.6.113 (lot 10) : PolyTalk, page masquée (404) tant qu'elle n'est pas activée   # 5.6.113 (lot 9) : enregistrer, transcrire (local), compte rendu relu, rangé dans le dossier
+    '/donnees-personne': 'Données d’une personne',   # 5.6.113 (RGPD) : accès, rectification, effacement, portabilité (administrateur)
+    '/envois-externes': 'Envois vers l’extérieur',   # 5.6.113 (RGPD) : sous-traitants, transferts hors UE, journal des envois (administrateur)
     '/parametres/droits': 'Droits et accès',   # 5.6.50 (administrateur)   # 5.6.37 : page du menu « Toutes les fonctions » (interface affichée dans Nextcloud)
 }
 
@@ -58,6 +62,18 @@ def page(desk, auth, prefix, env, args, path, shell):
             raise Stop('role_insuffisant')
         from . import web5650
         body = web5650.droits_page(desk, auth, prefix, env, args)
+    elif path == '/donnees-personne':   # 5.6.113 (RGPD)
+        from . import personnes56113
+        body = personnes56113.page_html(desk, auth, prefix, env, args)
+    elif path == '/envois-externes':   # 5.6.113 (RGPD)
+        from . import sorties56113
+        body = sorties56113.page_html(desk, auth, prefix, env, args)
+    elif path == '/traduction-directe':   # 5.6.113 (lot 10)
+        from . import traduction56113
+        body = traduction56113.page_html(desk, auth, prefix, env, args)
+    elif path == '/reunions':   # 5.6.113 (lot 9)
+        from . import reunions56113
+        body = reunions56113.page_html(desk, auth, prefix, env, args)
     elif path == '/conversations-ia':   # 5.6.112
         from . import conversations56112
         body = conversations56112.page_html(desk, auth, prefix, env, args)
@@ -69,7 +85,7 @@ def page(desk, auth, prefix, env, args, path, shell):
         body = agenda5688.mes_taches_page(desk, auth, prefix, env, args)
     elif path == '/navigateur':   # 5.6.73
         from . import web5673
-        body = web5673.page_html(desk, prefix, args, env, auth)
+        body = web5673.page_html(desk, prefix, args, env, auth)   # 5.6.113 : Ordalie choisi dans le champ unique de la page (plus de carte séparée)
     elif path == '/savoir-faire':
         from . import web5659
         body = web5659.savoir_page(desk, auth, prefix, env, args)
@@ -145,7 +161,8 @@ def page(desk, auth, prefix, env, args, path, shell):
         return shell(title, '<div class="p5636">' + body + '</div>', prefix, auth['csrf'], path, head=head)
     if path == '/conversations-ia':   # 5.6.112 : ouverture de la conversation d'un dossier (?dossier=) après l'affichage
         from html import escape as _e112
-        return shell(title, '<div class="p5636">' + body + '</div>', prefix, auth['csrf'], path,
+        # 5.6.113 : pleine largeur (« p5636-large ») : le cadre d'Open WebUI ne garde pas la largeur de lecture (1 180 px) des autres pages
+        return shell(title, '<div class="p5636 p5636-large">' + body + '</div>', prefix, auth['csrf'], path,
                      head='<script defer src="%s/static/v56112-conversations.js"></script>' % _e112(prefix, quote=True))
     html = shell(title, '<div class="p5636">' + body + '</div>', prefix, auth['csrf'], path)
     if path == '/messagerie' and 'data-t103-config' in body:   # 5.6.103 (lot T) : tableau blanc ouvert dans cette page (img-src data: blob:, rien d'externe)

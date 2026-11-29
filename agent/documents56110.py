@@ -329,6 +329,8 @@ def _http(url, delai):
     import urllib.error
     import urllib.request
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    from .passerelle5689 import presenter as _presenter113
+    _presenter113('GET', url)   # 5.6.113 (RGPD) : journal des envois (adresse de bouclage : rien n'est relevé)
     try:
         with opener.open(urllib.request.Request(url, headers={'User-Agent': 'AxiorHub'}), timeout=delai) as r:
             return r.status, r.read(1000)

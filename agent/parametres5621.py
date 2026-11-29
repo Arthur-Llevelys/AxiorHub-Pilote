@@ -19,34 +19,40 @@ RUBRIQUES = (
     ('stockage', 'Stockage des documents', 'Nextcloud, Google Drive, SharePoint, OneDrive ou Dropbox : choix, copie, nommage et cloisonnement'),
     ('messagerie', 'Courriels et accueil', 'Adresses du cabinet, signature, police, copie cachée, règles de classement, envoi, accueil téléphonique et WhatsApp'),
     ('ia', 'Modèles d’IA', 'Profil des modèles, routage, régime économe, consommation, IA externe, fournisseurs, connecteurs'),
+    ('openwebui', 'Open WebUI', 'Conversations IA du cabinet : adresse et liaison, test de l’affichage, synchronisation, comptes, réglages, copie des instructions, mise à jour, mot de passe des administrateurs'),   # 5.6.113
     ('horaires', 'Horaires de fonctionnement', 'Pauses programmées de l’IA : plages, jours, fuseau du cabinet, dérogation temporaire'),
     ('voix', 'Voix', 'Synthèse, dictée, conversation, vitesse, mode discret, assistant, tests'),
     ('recherche', 'Recherche juridique et veille', 'Sources juridiques (JusticeLibre, OpenLegi, GoodLegal…), veille : thèmes, flux, fréquence, Tavily'),
     ('routines', 'Routines et automatismes', 'Heures, jours, signature, exclusions, briefing, rôles, automatismes, agents documentaires'),
     ('documents', 'Documents et procédure', 'Éditeur de documents, brouillons, avis de procédure, rôle par dossier, agendas, modèles Word'),
     ('cabinet', 'Cabinet, comptes et confidentialité', 'Comptes et mots de passe, cabinet et utilisateurs, confidentialité, droits et sécurité'),
+    ('donnees', 'Données et conservation', 'Durées de conservation indicatives, données à examiner, purge automatique facultative, documents RGPD du cabinet'),   # 5.6.113 (RGPD)
     ('poste', 'Confort et maintenance', 'Mobile, recherche, raccourcis clavier, sauvegarde et export, maintenance, diagnostic de l’agent'),
     ('interface', 'Interface', 'Présentation Carbon, nouvelle page Aujourd’hui, anciennes vues'),
     ('apparence', 'Apparence', 'Couleur du menu de gauche (clair et sombre), mode d’affichage, épingler Discussions IA'),   # 5.6.109 (lot H, F10)
 )
 FAMILIES = (('Démarrer', ('apercu', 'demarrage')), ('Connexions et courriels', ('connexions', 'stockage', 'messagerie')),
-            ('IA et automatisations', ('ia', 'horaires', 'voix', 'recherche')), ('Travail de l’agent', ('routines', 'documents')),
-            ('Cabinet', ('cabinet', 'poste', 'interface', 'apparence')))
+            ('IA et automatisations', ('ia', 'openwebui', 'horaires', 'voix', 'recherche')), ('Travail de l’agent', ('routines', 'documents')),
+            ('Cabinet', ('cabinet', 'donnees', 'poste', 'interface', 'apparence')))
 KEYWORDS = {'demarrage': 'assistant demarrage profil cabinet identite alias adresses propres qualification preuves preparation demonstration fictive hebergement',
             'stockage': 'stockage cloud nextcloud google drive sharepoint onedrive dropbox copie migration nommage rangement cloisonnement partage oauth',
             'connexions': 'imap smtp mot de passe serveur nextcloud webdav caldav agenda google outlook ollama invoice ninja talk api connexion',
             'messagerie': 'signature police bcc copie cachee regles tri envoyer envoi whatsapp telephone twilio identites adresses',
             'ia': 'modele profil temperature contexte mistral openai openrouter anthropic economie quota hybride externe pseudonymisation claude connecteur mcp',
+            'openwebui': 'open webui conversations ia chat comptes synchronisation outil reglages copie instructions mise a jour retour mot de passe administrateurs',   # 5.6.113
             'horaires': 'horaires pause programmee nuit plage fuseau derogation planning arret ia soir matin',
             'voix': 'dictee transcription synthese kokoro espeak whisper micro vitesse',
             'recherche': 'legifrance judilibre justicelibre openlegi goodlegal librejustice tavily flux rss themes veille jurisprudence internet recherche publique assistant',
             'routines': 'briefing matin bilan heures jours exclusions roles automatismes initiatives agents',
             'documents': 'word onlyoffice collabora brouillon versions procedure role dossier modeles agendas',
             'cabinet': 'compte administrateur identifiant mot de passe utilisateurs confidentialite droits acces securite',
+            'donnees': 'rgpd donnees conservation duree purge suppression anonymiser exporter examiner registre traitements aipd analyse impact clause lettre mission',   # 5.6.113
             'interface': 'theme carbon clair sombre accueil aujourdhui ancienne interface retour anciennes vues cockpit essentiel',
             'apparence': 'apparence couleur menu gauche barre laterale contraste clair sombre theme epingler discussions ia historique',   # 5.6.109 (lot H, F10)
             'poste': 'mobile telephone smartphone telephones associes qr appareil notification clavier raccourcis maintenance purge sauvegarde chiffree restauration phrase export reversibilite manifeste webdav s3 diagnostic blocage file etat systeme '
                      'charge serveur frequence surveillance documents requetes nextcloud'}
+# 5.6.113 : rubriques réservées à l'administrateur (absentes du menu des autres rôles, refusées par 403 ; web440 et ``refuse``)
+ADMIN_ONLY = ('openwebui', 'donnees')
 RUBRIQUE_ALIASES = {'sources': 'recherche', 'veille': 'recherche', 'comptes': 'cabinet'}   # anciennes rubriques fusionnées
 ALIASES = {'/parametres/connexions': 'connexions', '/parametres/assistant': 'voix', '/parametres/proactivite': 'routines',
            '/ia-externe': 'ia', '/confort': 'poste', '/atelier/reglages': 'documents', '/parametres/agendas': 'documents'}
@@ -84,6 +90,20 @@ def _section(html, title=None, strip=(), keep=None):
         return '<div class="p5621-section">' + html + '</div>'
     label = re.sub(r'<[^>]+>', '', m.group(2)).strip()
     html = html[:m.start()] + '<i class="p5660-h" aria-hidden="true"></i>' + html[m.start():]   # le titre d'origine reste intact, masqué en CSS
+    slug = 's-' + re.sub(r'[^a-z0-9]+', '-', re.sub(r'[̀-ͯ]', '', __import__('unicodedata').normalize('NFD', label.lower()))).strip('-')[:60]
+    return ('<details class="p5621-section p5660-sec" id="%s"><summary>%s</summary><div class="p5660-body">%s</div></details>'
+            % (e(slug, quote=True), e(label), html))
+
+
+def _repliee(html):
+    """5.6.113 : section repliée par défaut (``<details>`` fermé, titre cliquable) même quand son titre est un ``<h3>`` — ``_section`` ne replie
+    que les sections titrées ``<h2>`` ; contenu inchangé. Un lien vers une ancre intérieure l'ouvre (``v5660.js``)."""
+    html = html or ''
+    m = re.search(r'<h([23])(\s[^>]*)?>(.*?)</h\1>', html, flags=re.S)
+    if not m or m.start() > 400:
+        return _section(html)
+    label = re.sub(r'<[^>]+>', '', m.group(3)).strip()
+    html = html[:m.start()] + '<i class="p5660-h" aria-hidden="true"></i>' + html[m.start():]
     slug = 's-' + re.sub(r'[^a-z0-9]+', '-', re.sub(r'[̀-ͯ]', '', __import__('unicodedata').normalize('NFD', label.lower()))).strip('-')[:60]
     return ('<details class="p5621-section p5660-sec" id="%s"><summary>%s</summary><div class="p5660-body">%s</div></details>'
             % (e(slug, quote=True), e(label), html))
@@ -139,7 +159,7 @@ def _connexions(desk, auth, prefix, env, cap):
         _g103 = _section('<section class="ax-card" id="mise56103"><h2>Comptes Google et Microsoft</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
     try:   # 5.6.103 (lot M) : compte Microsoft par l'application intégrée (courrier, agenda, OneDrive) ; aucun appel à Microsoft au rendu
         from .microsoft_web56103 import section_html as _ms103
-        _g103 += _section(_ms103(desk, prefix, owner, env))
+        _g103 += _repliee(_ms103(desk, prefix, owner, env))   # 5.6.113 : repliée par défaut
     except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
         _g103 += _section('<section class="ax-card" id="microsoft56103"><h2>Compte Microsoft</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
     try:   # 5.6.106 (lot P) : adresse @avocat.fr (CNB), en tête des choix de messagerie : adresse proposée, mot de passe applicatif, test sans envoi
@@ -154,9 +174,37 @@ def _connexions(desk, auth, prefix, env, cap):
         _z108 = _section(_signature108(desk, prefix, role52, env.get('axiorhub.auth') if isinstance(env, dict) else None))
     except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
         _z108 = _section('<section class="ax-card" id="signaturepdf56108"><h2>SignaturePDF (signature par lien)</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
-    return (_g103 +_section(_gmail97(desk, prefix, owner, role52, _args52)) +_section(_connexions52(desk, prefix, owner, role52, _args52, _retour52)) + _z108 + (_section(_meteo96(desk, prefix, role52)) if role52 == 'administrateur' else '') +
-            _section(html) + _section(_app_nextcloud(desk, prefix, auth)) + _section(_talk(desk, owner, prefix)) + _section(_agenda97(desk, owner, role52, prefix)) + _section(_microsoft(desk, prefix, env)) +
+    return (_g103 +_section(_gmail97(desk, prefix, owner, role52, _args52)) +_section(_connexions52(desk, prefix, owner, role52, _args52, _retour52)) + _z108 + (_repliee(_meteo96(desk, prefix, role52)) if role52 == 'administrateur' else '') +
+            _section(html) + (_renvoi_openwebui(prefix) if role52 == 'administrateur' else '') + _section(_app_nextcloud(desk, prefix, auth)) + _repliee(_talk(desk, owner, prefix)) +
+            _section(_agenda97(desk, owner, role52, prefix)) + _repliee(_microsoft(desk, prefix, env)) +   # 5.6.113 : Talk et Agenda Microsoft 365 repliés par défaut
             _section(_links(prefix, (('/mise-en-service', 'Mise en service : contrôles des services réels'),)), 'Vérifier'))
+
+
+def _renvoi_openwebui(prefix):
+    """5.6.113 : renvoi court de Connexions vers la rubrique Open WebUI (administrateur)."""
+    return ('<div class="p5621-section" id="renvoi-openwebui"><p class="p5621-links">Open WebUI du cabinet (adresse et liaison, comptes, réglages, '
+            'copie des instructions, mise à jour) : <a class="ax-btn ghost" href="%s">Paramètres › Open WebUI</a></p></div>'
+            % e(prefix + '/parametres?rubrique=openwebui', quote=True))
+
+
+def _openwebui(desk, auth, prefix, env, cap):
+    """5.6.113 : rubrique Open WebUI (administrateur) — adresse de l'instance puis carte complète « Open WebUI du cabinet »."""
+    from .web567 import actor
+    if actor(env)[1] != 'administrateur':
+        return '<div class="p5621-section"><p class="ax-alert" role="alert">Rubrique réservée à l’administrateur du cabinet.</p></div>'
+    from .conversations56112 import adresse_html, carte_admin_html
+    _, form, _link = _helpers(prefix, auth['csrf'])
+    return ('<div class="p5621-section" id="openwebui-adresse">' + adresse_html(desk, prefix, form, 'openwebui') + '</div>'
+            '<div class="p5621-section" id="openwebui-carte">' + carte_admin_html(desk, prefix) + '</div>')
+
+
+def _donnees(desk, auth, prefix, env, cap):
+    """5.6.113 (RGPD) : rubrique « Données et conservation » (administrateur) — durées indicatives, données à examiner, documents."""
+    from .web567 import actor
+    if actor(env)[1] != 'administrateur':
+        return '<div class="p5621-section"><p class="ax-alert" role="alert">Rubrique réservée à l’administrateur du cabinet.</p></div>'
+    from .conservation56113 import section_html
+    return '<div class="p5621-section" id="donnees">' + section_html(desk, prefix, 'administrateur') + '</div>'
 
 
 def _stockage(desk, auth, prefix, env, cap):   # 5.6.88 : stockages cloud, copie, nommage, cloisonnement
@@ -211,6 +259,23 @@ def _ia(desk, auth, prefix, env, cap):
         body += _section(_decision109(desk, prefix, _actor109k(env)[1], _actor109k(env)[0]))
     except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
         body += _section('<section class="ax-card" id="decision56109"><h2>Organisation locale des demandes</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
+    try:   # 5.6.113 (lot 11) : socle de valeurs de l'IA, en tête de la consigne de tous les appels aux modèles et d'Open WebUI
+        from .valeurs56113 import reglage_html as _valeurs113
+        from .web567 import actor as _actor113v
+        body += _section(_valeurs113(desk, _actor113v(env)[1]))
+    except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
+        body += _section('<section class="ax-card" id="v113-valeurs"><h2>Valeurs et déontologie de l’IA</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
+    try:   # 5.6.113 : « Navigateur supervisé » (sites autorisés, Ordalie, modèle du navigateur, accès à ce poste), déplacés de la page du navigateur
+        from .web5673 import reglages_html as _navigateur113
+        body += _section(_navigateur113(desk, prefix, env, auth))
+    except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
+        body += _section('<section class="ax-card" id="navigateur-supervise"><h2>Navigateur supervisé</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
+    try:   # 5.6.113 (lot 10) : traduction en direct, essai PolyTalk (désactivée par défaut ; installation par commande d'administration)
+        from .traduction56113 import reglage_html as _traduction113
+        from .web567 import actor as _actor113t
+        body += _section(_traduction113(desk, _actor113t(env)[1]))
+    except Exception:   # noqa: BLE001 — la rubrique reste utilisable
+        pass
     try:   # 5.6.102 (lot M) : « Pilote dans la messagerie instantanée » (réglage du cabinet, activé par défaut)
         from .pilote_messagerie56102 import reglage_html as _pilote102
         from .web567 import actor as _actor102
@@ -461,7 +526,10 @@ def _apercu(desk, auth, prefix, env, cap):
     rows = ''.join('<tr><th scope="row">%s</th><td>%s</td><td><a href="%s">Régler</a></td></tr>' % (
         e(label), e(value), e(prefix + '/parametres?rubrique=' + key, quote=True)) for key, label, value in _status_rows(desk))
     cards = ''
+    from .web567 import actor as _actor113a
+    admin113 = _actor113a(env)[1] == 'administrateur'
     for family, keys in FAMILIES[1:]:
+        keys = tuple(k for k in keys if admin113 or k not in ADMIN_ONLY)   # 5.6.113 : rubriques de l'administrateur
         cards += '<section class="p5660-card"><h3>%s</h3><ul>%s</ul></section>' % (e(family), ''.join(
             '<li><a href="%s"><strong>%s</strong></a><span class="ax-muted">%s</span></li>' % (
                 e(prefix + '/parametres?rubrique=' + k, quote=True), e(dict((r[0], r[1]) for r in RUBRIQUES)[k]), e(dict((r[0], r[2]) for r in RUBRIQUES)[k]))
@@ -533,16 +601,18 @@ def _interface(desk, auth, prefix, env, cap):   # 5.6.89 : drapeaux de la nouvel
     from .ui_drapeaux5689 import anciennes_vues_html, reglages_html
     from .web567 import actor
     from .reactivite56100 import section_cabinet   # 5.6.100 (lot F) : nouvelle interface pour le cabinet (administrateur), le reste dans Mon compte
-    return section_cabinet(desk, prefix, actor(env)[1]) + reglages_html(desk, actor(env)[1] == 'administrateur') + anciennes_vues_html(prefix)
+    from .apparence56109 import section_style_cabinet   # 5.6.113 (lot 7) : style d'affichage proposé par le cabinet (Épuré par défaut)
+    return section_style_cabinet(desk, actor(env)[1]) + section_cabinet(desk, prefix, actor(env)[1]) + reglages_html(desk, actor(env)[1] == 'administrateur') + anciennes_vues_html(prefix)
 
 
 def _apparence(desk, auth, prefix, env, cap):   # 5.6.109 (lot H, F10) : couleur du menu de gauche, mode, épingle « Discussions IA » (préférence du compte)
-    from .apparence56109 import section_html
+    from .apparence56109 import section_html, section_style_compte
     from .web567 import actor
-    return '<details class="p5621-section p5660-sec" id="apparence"><summary>Couleur du menu et affichage</summary>' + section_html(desk, prefix, actor(env)[0]) + '</details>'
+    return ('<details open class="p5621-section p5660-sec" id="style-affichage"><summary>Style d’affichage</summary>' + section_style_compte(desk, actor(env)[0], 's113-style-p') + '</details>'   # 5.6.113 (lot 7)
+            '<details class="p5621-section p5660-sec" id="apparence"><summary>Couleur du menu et affichage</summary>' + section_html(desk, prefix, actor(env)[0]) + '</details>')
 
 
-BUILDERS = {'apercu': _apercu, 'interface': _interface, 'apparence': _apparence, 'demarrage': _demarrage, 'connexions': _connexions, 'stockage': _stockage, 'ia': _ia, 'horaires': _horaires, 'voix': _voix, 'routines': _routines, 'documents': _documents,
+BUILDERS = {'openwebui': _openwebui, 'donnees': _donnees, 'apercu': _apercu, 'interface': _interface, 'apparence': _apparence, 'demarrage': _demarrage, 'connexions': _connexions, 'stockage': _stockage, 'ia': _ia, 'horaires': _horaires, 'voix': _voix, 'routines': _routines, 'documents': _documents,
             'cabinet': _cabinet, 'poste': _poste, 'recherche': _recherche, 'messagerie': _messagerie}
 
 
@@ -554,11 +624,18 @@ def rubrique_for(path, args):
     return wanted if wanted in BUILDERS else 'connexions'
 
 
-def _sidebar(prefix, current):
+def refuse(env, path, args):
+    """5.6.113 : rubrique réservée à l'administrateur demandée par un autre rôle (web440 répond 403)."""
+    from .web567 import actor
+    return rubrique_for(path, args) in ADMIN_ONLY and actor(env)[1] != 'administrateur'
+
+
+def _sidebar(prefix, current, admin=True):
     """Menu latéral par familles, avec une recherche qui filtre les rubriques par mots-clés (libellé, description, mots usuels)."""
     labels = {k: (l, d) for k, l, d in RUBRIQUES}
     groups = ''
     for family, keys in FAMILIES:
+        keys = tuple(k for k in keys if admin or k not in ADMIN_ONLY)   # 5.6.113 : rubriques de l'administrateur absentes du menu des autres
         links = ''.join('<a href="%s"%s data-p5660-keys="%s" title="%s">%s</a>' % (
             e(prefix + '/parametres?rubrique=' + k, quote=True), ' aria-current="page"' if k == current else '',
             e((labels[k][0] + ' ' + labels[k][1] + ' ' + KEYWORDS.get(k, '')).lower(), quote=True), e(labels[k][1], quote=True), e(labels[k][0]))
@@ -603,7 +680,8 @@ def page(desk, auth, prefix, env, args, path='/parametres'):
     content = BUILDERS[current](desk, auth, prefix, env, cap)
     content = content.replace('<details class="p5621-section p5660-sec"', '<details open class="p5621-section p5660-sec"', 1)   # la première ouverte
     body += _toc(content.replace('<details open class=', '<details class=', 1)) + content
-    page_html = ('<h1>Paramètres</h1>' + guides + '<div class="p5660-layout">' + _sidebar(prefix, current) +
+    from .web567 import actor as _actor113
+    page_html = ('<h1>Paramètres</h1>' + guides + '<div class="p5660-layout">' + _sidebar(prefix, current, _actor113(env)[1] == 'administrateur') +
                  '<div class="p5660-main">' + body + '</div></div>')
     head = cap.head + '<script defer src="' + e(prefix, quote=True) + '/static/v5660.js"></script>'
     return shell('Paramètres · ' + label, page_html, prefix, auth['csrf'], '/parametres', head)

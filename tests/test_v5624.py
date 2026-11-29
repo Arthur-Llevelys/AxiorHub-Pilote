@@ -488,7 +488,7 @@ class Release(unittest.TestCase):
     def test_version_and_conformity_matrix(self):
         from agent import __version__
         self.assertGreaterEqual(tuple(map(int, __version__.split('.'))), (5, 6, 24))   # versions suivantes comprises
-        matrix = src('CONFORMITE-5.6.24.md')
+        matrix = src('docs/historique/conformite/CONFORMITE-5.6.24.md')   # 5.6.113 (lot 0.1) : rangée dans l'historique
         for n in range(1, 38):
             self.assertIn('F%02d' % n, matrix)
         self.assertIn('tests/test_v5624.py', src('RELEASE-FILES.json'))

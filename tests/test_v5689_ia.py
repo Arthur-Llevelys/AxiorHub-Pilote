@@ -293,7 +293,7 @@ class Fiches(Base):
         self.assertEqual(len(ids), 85)
         self.assertEqual(set(cap.FICHES), set(registre.INDEX))
         self.assertEqual(set(cap.FICHES) - ids, {'contentieux', 'livrables', 'gouvernance_ia', 'banc_essai', 'securite_serveur', 'a_relire', 'fichiers',
-                                                 'telephonie_bland'})   # 5.6.101 : page du lot S inscrite par le lot F ; 5.6.102 : À relire (lot N) ; 5.6.103 : Fichiers (lot F) ; 5.6.109 : téléphonie Bland (lot B, inscrite par I2)
+                                                 'telephonie_bland', 'reunions', 'traduction_directe'})   # 5.6.113 (lot 9) : Réunions ; 5.6.101 : page du lot S inscrite par le lot F ; 5.6.102 : À relire (lot N) ; 5.6.103 : Fichiers (lot F) ; 5.6.109 : téléphonie Bland (lot B, inscrite par I2)
         if not ANNEXE.is_file():
             return
         annexe = {x['id']: x for x in self.annexe()}
@@ -684,7 +684,7 @@ class Routes(Base):
 
     def test_capacites_filtrees_par_role_et_lecture_d_une_fiche(self):
         tout = json.loads(self.api('capacites', who=ADMIN)['body'])
-        self.assertEqual(tout['total'], len(registre.INDEX))
+        self.assertEqual(tout['total'], len(registre.INDEX) - len(registre.CONDITIONNELLES))   # 5.6.113 (lot 10) : traduction en direct masquée tant que désactivée
         reduit = json.loads(self.api('capacites', who=ASSISTANT)['body'])
         self.assertLess(reduit['total'], tout['total'])
         fiche = json.loads(self.api('capacites/courriels')['body'])

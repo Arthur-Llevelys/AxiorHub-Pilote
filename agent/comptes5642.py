@@ -90,6 +90,8 @@ def change(desk, auth, data, owner='administrateur'):
         except OSError:
             pass
     desk.audit('compte5642_modifie', {'auteur': owner, 'identifiant_change': username != auth.get('username')})
+    from .openwebui_comptes56113 import signaler   # 5.6.113 (lot 2) : mot de passe recopié dans Open WebUI (travail en file, jamais d'échec ici)
+    signaler(desk, 'cabinet', new)
     from . import connexion5648
     if connexion5648.enabled(auth):   # 5.6.48 : sessions de l'administrateur fermées (empreinte du mot de passe changée)
         return {'message': 'Accès de l’administrateur modifié (identifiant « %s »). Reconnectez-vous avec le nouveau mot de passe. Par sécurité, '

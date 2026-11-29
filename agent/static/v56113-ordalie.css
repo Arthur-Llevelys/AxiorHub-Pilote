@@ -1,0 +1,60 @@
+/* 5.6.113 (lot 12) : carte « Ordalie » du navigateur supervisé. Variables existantes seulement (--cds-*, --ws-*, --ax-*) : aucune couleur en dur. */
+.o113 form { display: flex; flex-direction: column; gap: var(--ax-espace-2, .5rem); }
+.o113 textarea { font: inherit; width: 100%; }
+.o113-statut { margin: var(--ax-espace-2, .5rem) 0; }
+.o113-statut:empty { display: none; }
+.o113-statut[data-erreur="1"] { color: var(--cds-text-error, var(--ws-ink)); font-weight: 600; }
+.o113-demande { border: 1px solid var(--cds-border-subtle-01, var(--ws-border)); border-radius: var(--ax-rayon, 4px); margin: var(--ax-espace-3, .75rem) 0;
+  padding: var(--ax-espace-3, .75rem); }
+.o113-demande h3 { font-size: var(--ui-taille-corps, .9375rem); margin: 0 0 var(--ax-espace-1, .25rem); }
+.o113-demande h4, .o113-demande h5 { font-size: var(--ui-taille-petit, .875rem); margin: var(--ax-espace-2, .5rem) 0 var(--ax-espace-1, .25rem); }
+.o113-envoi { background: var(--ws-surface-alt, var(--cds-layer-02, var(--ws-surface))); border-radius: var(--ax-rayon, 4px); padding: var(--ax-espace-2, .5rem) var(--ax-espace-3, .75rem); }
+.o113-envoi .ax-btn { margin: var(--ax-espace-2, .5rem) var(--ax-espace-2, .5rem) 0 0; }
+.o113-texte, .o113-reponse { max-height: 20rem; overflow: auto; overflow-wrap: anywhere; white-space: pre-wrap; }
+.o113-libelle { font-weight: 600; margin: var(--ax-espace-2, .5rem) 0 0; }
+.o113-question { color: var(--cds-text-secondary, var(--ws-muted)); margin: 0; overflow-wrap: anywhere; }
+.o113-sources, .o113-pieces { margin: 0; padding-inline-start: 1.25rem; }
+.o113-vigueur { color: var(--cds-text-secondary, var(--ws-muted)); }
+.o113-cote { display: grid; gap: var(--ax-espace-3, .75rem); grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.o113-colonne { border: 1px solid var(--cds-border-subtle-01, var(--ws-border)); border-radius: var(--ax-rayon, 4px); padding: var(--ax-espace-2, .5rem); }
+.o113-reglages { margin-top: var(--ax-espace-3, .75rem); }
+/* 29/11 (essai réel) : état de la mission en cours (carte, volet du Pilote, onglet du dossier), question d'Ordalie relayée, documents, étapes repliées */
+.o113-mission { border: 1px solid var(--cds-border-subtle-01, var(--ws-border)); border-radius: var(--ax-rayon, 4px); margin: 0 0 var(--ax-espace-3, .75rem);
+  padding: var(--ax-espace-2, .5rem) var(--ax-espace-3, .75rem); background: var(--ws-surface-alt, var(--cds-layer-02, var(--ws-surface))); }
+.o113-mission-titre { font-size: var(--ui-taille-corps, .9375rem); margin: 0 0 var(--ax-espace-1, .25rem); }
+.o113-mission-progression, .o113-mission-extrait { margin: 0 0 var(--ax-espace-1, .25rem); overflow-wrap: anywhere; }
+.o113-mission-extrait { white-space: pre-wrap; }
+.o113-mission-docs { margin: 0; padding-inline-start: 1.25rem; }
+.o113-mission-actions { display: flex; flex-wrap: wrap; gap: var(--ax-espace-2, .5rem); align-items: center; margin: var(--ax-espace-2, .5rem) 0 0; }
+.o113-q { border-top: 1px solid var(--cds-border-subtle-01, var(--ws-border)); margin-top: var(--ax-espace-2, .5rem); padding-top: var(--ax-espace-2, .5rem); }
+.o113-q-titre { font-weight: 600; margin: 0 0 var(--ax-espace-2, .5rem); overflow-wrap: anywhere; }
+.o113-q-options { display: flex; flex-direction: column; gap: var(--ax-espace-1, .25rem); }
+.o113-q-option { display: flex; flex-direction: column; align-items: flex-start; text-align: start; }
+.o113-q-option-detail { color: var(--cds-text-secondary, var(--ws-muted)); font-size: var(--ui-taille-petit, .875rem); }
+.o113-q-libre { display: flex; flex-direction: column; gap: var(--ax-espace-1, .25rem); margin: var(--ax-espace-2, .5rem) 0; }
+.o113-q-libre textarea { font: inherit; width: 100%; }
+.o113-q-statut:empty { display: none; }
+.o113-etapes { color: var(--cds-text-secondary, var(--ws-muted)); }
+/* 5.6.113 (refonte de la page du navigateur) : pastille de la fenêtre de l'agent (question en attente), réponse complète, commandes de séance */
+.o113-pastille { position: absolute; inset-block-start: 2px; inset-inline-end: 2px; inline-size: .75rem; block-size: .75rem; border-radius: 50%;
+  background: var(--cds-support-error, var(--ws-danger, currentColor)); border: 2px solid var(--ws-surface, var(--cds-background)); }
+.o113-mission-sous-titre { font-size: var(--ui-taille-petit, .875rem); margin: var(--ax-espace-2, .5rem) 0 var(--ax-espace-1, .25rem); }
+.o113-mission-tout summary { cursor: pointer; }
+.o113-seance-connexion { margin: var(--ax-espace-2, .5rem) 0 0; }
+.o113-reglages-form { display: flex; flex-direction: column; gap: var(--ax-espace-2, .5rem); align-items: flex-start; }
+.o113-reglages-form .m5-check { display: inline-flex; align-items: center; gap: var(--ax-espace-2, .5rem); }
+.o113-mission p, .o113-mission li { color: var(--cds-text-primary, var(--ws-ink, inherit)); }
+/* 2nd essai réel : documents rangés (nom, emplacement, « Ouvrir », « Afficher dans le dossier ») */
+.o113-docs { list-style: none; margin: var(--ax-espace-2, .5rem) 0; padding: 0; display: flex; flex-direction: column; gap: var(--ax-espace-2, .5rem); }
+.o113-doc { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ax-espace-1, .25rem) var(--ax-espace-2, .5rem); overflow-wrap: anywhere; }
+.o113-doc-nom { font-weight: 600; }
+.o113-doc-lieu { color: var(--cds-text-secondary, var(--ws-muted)); font-size: var(--ui-taille-petit, .875rem); flex-basis: 100%; }
+.o113-doc-actions { display: flex; flex-wrap: wrap; gap: var(--ax-espace-1, .25rem); }
+.o113-doc-statut:empty { display: none; }
+/* mission « réponses aux courriels par Ordalie » : liste, avancement, brouillon prêt ou motif */
+.o113-courriels { border-bottom: 1px solid var(--cds-border-subtle-01, var(--ws-border)); margin-bottom: var(--ax-espace-2, .5rem); padding-bottom: var(--ax-espace-2, .5rem); }
+.o113-courriels-liste { list-style: none; margin: var(--ax-espace-1, .25rem) 0; padding: 0; display: flex; flex-direction: column; gap: var(--ax-espace-1, .25rem); }
+.o113-courriel { overflow-wrap: anywhere; }
+.o113-courriel[data-etat="brouillon"] .o113-courriel-etat { font-weight: 600; }
+.o113-courriel-etat { color: var(--cds-text-secondary, var(--ws-muted)); }
+.o113-courriel .o113-mission-lien { margin-inline-start: var(--ax-espace-2, .5rem); }

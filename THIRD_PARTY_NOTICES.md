@@ -1,4 +1,4 @@
-# Composants tiers et compatibilité — AxiorHub 5.6.112
+# Composants tiers et compatibilité — AxiorHub 5.6.113
 
 Date de l’audit direct : 6 octobre 2026. Identifiant de licence du code
 AxiorHub : `AGPL-3.0-or-later`.
@@ -83,6 +83,7 @@ Fichiers construits avec esbuild à partir des paquets npm officiels, hébergés
 - `@floating-ui/dom` 1.8.0, `@floating-ui/core` 1.8.0, `@floating-ui/utils` 0.2.12 : MIT (`LICENSES/MIT-floating-ui.txt`).
 - `plex-sans-400.woff2`, `plex-sans-600.woff2` : IBM Plex Sans 1.1.0 (`@ibm/plex-sans`), sous-ensemble latin, SIL Open Font License 1.1 (`LICENSES/OFL-1.1-IBM-Plex.txt`).
 - `figtree-latin.woff2` (5.6.96, police par défaut de l'interface) : Figtree (The Figtree Project Authors, `github.com/erikdkennedy/figtree`, dernière version publiée 2.0.3), fichier variable (graisses 300 à 900) du sous-ensemble latin tel que Google Fonts le distribue (révision `v9`, téléchargé le 2026-11-09), copié tel quel dans l'arbre et servi par l'application (aucun CDN), SIL Open Font License 1.1 (`LICENSES/OFL-1.1-Figtree.txt`). sha256 `4ba7d3d096695818fe0686be4f1e82c6b05134e18a22260336130335027462dd`.
+- `inter-variable.woff2` (5.6.113, police du style « Épuré ») : Inter 4.1 (The Inter Project Authors, `github.com/rsms/inter`), fichier variable officiel `web/InterVariable.woff2` de la publication `v4.1` (graisses 100 à 900, jeu de caractères complet : le sous-ensemble latin n'a pas été produit), copié tel quel et servi par l'application (aucun CDN), SIL Open Font License 1.1 (`LICENSES/OFL-1.1-Inter.txt`). Empreinte vérifiée deux fois (archive de la publication et dépôt à l'étiquette `v4.1`), sha256 `693b77d4f32ee9b8bfc995589b5fad5e99adf2832738661f5402f9978429a8e3`. Le style « Épuré » s'inspire de l'interface d'Open WebUI (gris neutres, boutons noir et blanc) sans en reprendre le nom, le logo ni aucun fichier.
 
 Télémétrie : `@carbon/web-components` dépend de `@ibm/telemetry-js`, qui ne s'exécute qu'au script d'installation npm. La construction passe `--ignore-scripts` et pose `CARBON_TELEMETRY_DISABLED=1` et `IBM_TELEMETRY_DISABLED=true` : aucune mesure n'est émise, et ce paquet n'entre pas dans les fichiers servis.
 
@@ -174,3 +175,12 @@ Empreinte et taille de chaque fichier déclarées dans `agent/craft56109.py` (`R
 - Matériel tiers embarqué dans les modules WebAssembly, listé dans `NOTICE` (et `ATTRIBUTION.md` pour GridCraft) : polices sous **SIL Open Font License 1.1**, données sous **Unicode License v3** (GridCraft), composants sous **BSD-3-Clause** (PdfCraft) et **ISC** (DeckCraft), éléments sous **CC0-1.0**, Apache-2.0 ; aucune licence GPL, LGPL ni MPL relevée dans ces fichiers.
 - Modèles de reconnaissance de texte de PdfCraft, inchangés (`agent/static/pdfcraft-0.21.1/models/`), tels que décrits par `models/ATTRIBUTION.txt` : `text-detection.onnx` (« Ocrs text detection model ») et `text-recognition.onnx` (« Ocrs text recognition model »), « by Robert Knight (ocrs-models; trained on HierText, CC-BY-SA-4.0) », source https://github.com/robertknight/ocrs ; licence **CC-BY-SA-4.0** (Creative Commons Attribution-ShareAlike 4.0 International), texte complet dans `models/text-detection.onnx.LICENCE.txt` et `models/text-recognition.onnx.LICENCE.txt`. Distribués sans modification, avec leur attribution et leur licence.
 - Le nom, la marque et les logos ArtCraft ne sont pas couverts par la licence du code : ils restent tels quels, dans les éditeurs non modifiés, et ne désignent jamais AxiorHub.
+
+## Traduction en direct, essai PolyTalk (5.6.113, composant tiers non embarqué)
+
+PolyTalk CE (PolyTalkIO/polytalk, https://github.com/PolyTalkIO/polytalk, **AGPL-3.0-or-later**, BizzAppDev Systems) n'est pas
+incorporé à AxiorHub : ni son code, ni ses images, ni ses modèles (faster-whisper, voix Piper ou Supertonic). L'administrateur clone le
+dépôt sur le serveur et lance `install-polytalk.py`, qui construit les conteneurs depuis ce dépôt avec une surcharge (écoute sur 127.0.0.1,
+traduction par l'Ollama local, contexte visuel désactivé, audio produit en mémoire seulement). AxiorHub n'en est que le client, par
+sa WebSocket locale. Les licences de PolyTalk, de ses dépendances et de ses modèles s'appliquent à cette installation séparée ; une
+redistribution de PolyTalk modifié serait soumise à l'AGPL. Détail : `docs/POLYTALK-ESSAI.md`.

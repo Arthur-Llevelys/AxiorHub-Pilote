@@ -16,7 +16,7 @@ class Dock(unittest.TestCase):
         self.assertNotIn('id="ws-ai-dictate"', html)                       # la dictée est celle sous l'instruction (v310)
         self.assertEqual(html.count('id="ws-ai-send"'), 1); self.assertIn('Envoyer l’instruction', html)
         self.assertLess(html.index('id="ws-ai-send"'), html.index('Options de la mission'))   # envoi visible avant les options
-        self.assertIn('id="ws-ai-clear"', html); self.assertIn('Effacer la conversation', html)
+        self.assertIn('id="ws-ai-clear"', html); self.assertIn('Effacer l’affichage', html)   # 5.6.113 (lot 1) : distinct de « Supprimer »
         self.assertIn('id="ws-ai-talk"', html); self.assertIn('Écouter le briefing', html)
         self.assertNotIn('Démarrer la mission', html); self.assertNotIn('Confier une autre mission', html)
         js = (ROOT / 'agent' / 'static' / 'v567.js').read_text(encoding='utf-8')

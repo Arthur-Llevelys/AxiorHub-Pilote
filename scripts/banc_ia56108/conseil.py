@@ -43,7 +43,8 @@ class ModeleScripteConseil(chaine.ModeleScripte):
         self.grille = grille
 
     def _post(self, chemin, corps):
-        systeme = str((corps.get('messages') or [{}])[0].get('content') or '')
+        from agent.valeurs56113 import sans_socle   # 5.6.113 (lot 11) : l'étape se reconnaît après le socle de valeurs
+        systeme = sans_socle((corps.get('messages') or [{}])[0].get('content'))
         if self.echec and 'Tu es membre d’un conseil' in systeme:
             self.requetes.append(corps)
             raise OSError('modèle indisponible (essai)')

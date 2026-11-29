@@ -43,9 +43,11 @@ def _contexte_page(path, selected_matter):
     try:
         from .shell501 import _ctx
         args = getattr(_ctx, 'args', None) or {}
+        chemin = getattr(_ctx, 'chemin', '') or path   # 5.6.113 : adresse réellement servie (la page d'un dossier est rangée sous « Dossiers »)
     except Exception:   # noqa: BLE001 — hors requête : aucun contexte
-        args = {}
-    dossier = selected_matter or str(args.get('matter') or '') or (str(args.get('id') or '') if path in ('/matter', '/fiche', '/chronologie') else '')
+        args, chemin = {}, path
+    pages = ('/matter', '/fiche', '/chronologie', '/dossier')
+    dossier = selected_matter or str(args.get('matter') or '') or (str(args.get('id') or '') if path in pages or chemin in pages else '')
     courriel = bool(re.fullmatch(r'[0-9a-f]{64}', str(args.get('key') or '')))
     return dossier, courriel
 
@@ -134,7 +136,7 @@ def assistant_dock(prefix, csrf, matters, path, audio_enabled, selected_matter='
       '<option value="mission">Mission complexe (assignation, conclusions)</option><option value="facturation">Facturation Invoice Ninja (client, projet, devis)</option></select></label></div>'
       '<div class="ws-ai-context"><label>Échéance facultative<input id="ws-ai-due" type="date"></label>'
       '<label>Niveau d’autonomie<select id="ws-ai-autonomy"><option value="prepare">Préparer automatiquement</option><option value="suggest">Proposer seulement</option></select></label></div>'
-      '<div class="ws-ai-tools"><button type="button" id="ws-ai-clear" title="Effacer l’affichage de la conversation (les missions restent dans Outils › Missions)">Effacer la conversation</button></div>'
+      '<div class="ws-ai-tools"><button type="button" id="ws-ai-clear" title="Effacer l’affichage de la conversation : rien n’est supprimé (Historique et Outils › Missions gardent tout)">Effacer l’affichage</button></div>'
       '<div class="mission567-audio"><button type="button" data-briefing567>Écouter le briefing</button><button type="button" data-read567>Lire la réponse</button><button type="button" data-audio-pause567>Pause / reprise</button><button type="button" data-audio-stop567>Arrêter la lecture</button></div></details>'
       '</footer></aside>'
       '<script type="application/json" id="ws-ai-config">'+json.dumps({'prefix':prefix,'csrf':csrf,'path':path,'selected_matter':dossier,'mission_api':True,'ia5689':ia5689,'fonction':_fonction_page(path) if ia5689 else ''},ensure_ascii=False).replace('</','<\\/')+'</script>')
@@ -191,6 +193,7 @@ def enhance(html,prefix,csrf,audio_enabled,matters=None,path='',selected_matter=
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v5696-affichage.js"></script>'   # 5.6.96 (U01) : volet modal (focus, fond inerte, champ qui grandit, brouillon), avant v567.js
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v567.js"></script>'
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56108-accueil.js"></script>'   # 5.6.108 (lot A) : reçu des demandes, « Actuellement » sans faux zéro
+    head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56113-ordalie-agent.js"></script>'   # 5.6.113 (lot 12) : mission Ordalie en cours dans la fenêtre de l'agent (question, progression, résultat)
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56108-conseil.js"></script>'   # 5.6.108 (lot K) : « Demander l'avis du conseil » (volet, consultation), annonce puis confirmation
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v568.js"></script>'
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56106-vision.js"></script>'   # 5.6.106 (lot I) : « Joindre une image ou une page » dans l'assistant (après v567.js)
@@ -232,6 +235,8 @@ def enhance(html,prefix,csrf,audio_enabled,matters=None,path='',selected_matter=
     from .ui_drapeaux5689 import marquer as _marquer5689
     html=_marquer5689(html,_drapeaux5689())   # 5.6.89 : le thème entier tient à cet attribut
     html=_police5696(html)   # 5.6.96 (U03) : police choisie par la personne (Figtree par défaut, sans attribut)
+    from .apparence56109 import marquer_style as _style56113
+    html=_style56113(html,carbon=bool(_drapeaux5689().get('theme')))   # 5.6.113 (lot 7) : <html data-style="epure"> ; « Classique » : aucun attribut (HTML de la 5.6.112)
     from .identite56106 import marquer_densite as _densite56106
     html=_densite56106(html)   # 5.6.106 (lot D) : <body data-densite> d'après le réglage de la personne (compacte par défaut)
     from .live430 import enhance_forms,chrome

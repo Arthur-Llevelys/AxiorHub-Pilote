@@ -14,7 +14,12 @@
   ``DEFAULT_LOCALE=fr-FR``, ``ENABLE_API_KEYS=true`` (clés d'API pour « Conversations IA » et le réglage automatique).
 - Apache : site ``axiorhub-openwebui`` (HTTPS, WebSocket) pour le nom donné, avec le certificat Let's Encrypt de ce nom s'il existe ; sinon
   la commande certbot à lancer est donnée et rien n'est écrit. Un nom déjà servi par un autre site d'Apache n'est pas modifié.
-- Mise à jour : sauvegarde du volume (``/var/backups/axiorhub-openwebui``), nouveau conteneur ; s'il ne répond pas, l'ancien est remis.
+- Mise à jour : sauvegarde du volume (``/var/backups/axiorhub-openwebui``), nouveau conteneur ; s'il ne répond pas, la sauvegarde du volume
+  est restaurée (5.6.113 : la nouvelle version a pu migrer la base) et l'ancien conteneur est remis. Jamais de passage à une version plus
+  ancienne que celle installée (« Revenir à la version précédente » des Paramètres le fait, avec la sauvegarde correspondante).
+- 5.6.113 (lot 6) : pilotage depuis les Paramètres d'AxiorHub — lanceur root ``/usr/local/lib/axiorhub-mail-agent/openwebui-root.py``
+  (copié ici, hors du dossier du code), unités ``axiorhub-openwebui-demande.path/.service``, dossier des demandes
+  ``/var/lib/axiorhub-mail-agent/openwebui`` (au compte du service).
 Installation neuve, clé en main : le compte administrateur d'Open WebUI (premier compte) et sa clé d'API sont créés par ce script
 (mot de passe initial affiché une fois), puis Open WebUI est réglé d'après AxiorHub (``configure-openwebui.py``) et relié à AxiorHub, qui
 crée ensuite le compte de chacun et reporte ses réglages quand ils changent.
@@ -27,6 +32,7 @@ from pathlib import Path
 import re
 import secrets
 import socket
+import stat
 import subprocess
 import sys
 import time
@@ -48,6 +54,11 @@ SAUVEGARDES = Path('/var/backups/axiorhub-openwebui')
 SITE = Path('/etc/apache2/sites-available/axiorhub-openwebui.conf')
 MARQUE = '# AxiorHub Pilote — Open WebUI du cabinet (install-openwebui.py).'
 DELAI_DEMARRAGE = 420
+LANCEUR = Path('/usr/local/lib/axiorhub-mail-agent/openwebui-root.py')
+SYSTEMD = Path('/etc/systemd/system')
+UNITES = ('axiorhub-openwebui-demande.path', 'axiorhub-openwebui-demande.service')
+DEMANDES = Path('/var/lib/axiorhub-mail-agent/openwebui')
+SERVICE = 'axiorhub-mail'
 
 
 def lancer(args, delai=600, verifier=True):
@@ -112,9 +123,10 @@ def ecrire_prive(path, texte):
     os.replace(tmp, path)
 
 
-def arguments_run(port, image=None, env=None):
+def arguments_run(port, image=None, env=None, memoire_mo=None):
     image, env = image or IMAGE, env or ENV
-    return ['docker', 'run', '-d', '--name', NOM, '--label', ETIQUETTE, '--restart', 'unless-stopped', '--pull', 'never',
+    limite = ['--memory', '%dm' % int(memoire_mo)] if isinstance(memoire_mo, int) and 1024 <= memoire_mo <= 65536 else []   # 5.6.113 (lot 6)
+    return ['docker', 'run', '-d', '--name', NOM, '--label', ETIQUETTE, '--restart', 'unless-stopped', '--pull', 'never'] + limite + [
             '-p', '127.0.0.1:%d:8080' % port, '--add-host', 'host.docker.internal:host-gateway',
             '-v', VOLUME + ':/app/backend/data', '--env-file', str(env), image]
 
@@ -192,6 +204,130 @@ def publier(nom, port, sortie=print):
     return True
 
 
+def restaurer(sauvegarde, image_outil):
+    """5.6.113 : volume remis dans l'état de la sauvegarde (contenu effacé, archive extraite) avec l'image d'Open WebUI comme outil (tar, sh)."""
+    sauvegarde = Path(sauvegarde)
+    if not re.fullmatch(r'openwebui-\d{8}T\d{6}Z\.tar\.gz', sauvegarde.name):
+        raise RuntimeError('Sauvegarde du volume invalide : %s' % sauvegarde.name)
+    lancer(['docker', 'run', '--rm', '--pull', 'never', '-v', VOLUME + ':/donnees', '-v', '%s:/sauvegarde:ro' % sauvegarde.parent,
+            '--entrypoint', 'sh', image_outil, '-c', 'find /donnees -mindepth 1 -delete && tar xzf /sauvegarde/%s -C /donnees' % sauvegarde.name],
+           delai=3600)
+
+
+# ------------------------------------------------------------------------------------------------ dossiers sans suivre de lien (root)
+def ouvrir_dossier(chemin, creer=False, uid=None, gid=None, mode=None):
+    """5.6.113 (relecture de sécurité) : dossier ouvert SANS suivre de lien (``O_DIRECTORY|O_NOFOLLOW``), créé au besoin par ``mkdir`` (qui ne
+    suit pas un lien final), propriétaire et droits réglés SUR LE DESCRIPTEUR (``fchown``, ``fchmod``) : un lien ou un remplacement préparé par
+    un autre compte n'est jamais suivi. Rend le descripteur (``None`` sur une plateforme sans ouverture de dossier : essais sous Windows),
+    ou lève ``PermissionError('dossier_refuse')`` si le chemin n'est pas un vrai dossier."""
+    chemin = str(chemin)
+    if creer:
+        try:
+            os.mkdir(chemin, 0o700)
+        except FileExistsError:
+            pass
+    st = os.lstat(chemin)
+    if not stat.S_ISDIR(st.st_mode):
+        raise PermissionError('dossier_refuse')
+    if os.name == 'nt' or not hasattr(os, 'O_DIRECTORY'):
+        if mode is not None:
+            os.chmod(chemin, mode)
+        return None
+    fd = os.open(chemin, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        st2 = os.fstat(fd)
+        if not stat.S_ISDIR(st2.st_mode) or (st2.st_dev, st2.st_ino) != (st.st_dev, st.st_ino):
+            raise PermissionError('dossier_refuse')
+        if uid is not None or gid is not None:
+            os.fchown(fd, -1 if uid is None else uid, -1 if gid is None else gid)
+        if mode is not None:
+            os.fchmod(fd, mode)
+    except BaseException:
+        os.close(fd)
+        raise
+    return fd
+
+
+def _dans(dossier, dfd, nom):
+    """Nom relatif au descripteur du dossier (``dir_fd``), ou chemin complet sans descripteur (essais sous Windows)."""
+    return nom if dfd is not None else os.path.join(str(dossier), nom)
+
+
+def _vtuple(v):
+    return tuple(int(x) for x in str(v).split('.')) if re.fullmatch(r'\d{1,3}\.\d{1,3}\.\d{1,3}', str(v or '')) else None
+
+
+def _ecrire_root(cible, contenu, mode, sauvegardes, horodatage):
+    """Écrit ``contenu`` dans ``cible`` (root, ``mode``) s'il diffère ; l'ancien contenu est d'abord copié dans ``sauvegardes`` (0600).
+    Lien symbolique : arrêt sans écrasement. Rend (écrit, chemin de la copie ou '')."""
+    cible = Path(cible)
+    if cible.is_symlink():
+        raise RuntimeError('%s est un lien symbolique : arrêt sans écrasement.' % cible)
+    ancien = cible.read_bytes() if cible.is_file() else None
+    if ancien == contenu:
+        return False, ''
+    copie = ''
+    if ancien is not None and sauvegardes:
+        sauvegardes = Path(sauvegardes)
+        sauvegardes.mkdir(parents=True, exist_ok=True)
+        c = sauvegardes / ('%s-avant-%s' % (cible.name, horodatage))
+        fd = os.open(str(c), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, 'wb') as f:
+            f.write(ancien)
+        os.chmod(c, 0o600)
+        copie = str(c)
+    cible.parent.mkdir(parents=True, exist_ok=True)
+    tmp = cible.with_name('.' + cible.name + '.tmp')
+    tmp.write_bytes(contenu)
+    os.chmod(tmp, mode)
+    if hasattr(os, 'chown'):
+        try:
+            os.chown(tmp, 0, 0)
+        except OSError:
+            pass
+    os.replace(tmp, cible)
+    return True, copie
+
+
+def installer_pilotage(source=None, lanceur=None, systemd=None, demandes=None, sortie=print, activer=True, executer=None, sauvegardes=None):
+    """5.6.113 (lot 6) : lanceur root copié hors du dossier du code (root, 0755), unités de la demande (0644), dossier des demandes au compte du
+    service (0750), ``.path`` activé. Relancer remet à jour sans doublon ; un ancien fichier différent est d'abord copié dans ``sauvegardes``.
+    Appelé par l'installation d'Open WebUI ET par la mise à jour d'AxiorHub (``upgrade.installer_pilotage_openwebui``). Rend
+    ``{lanceur, ecrits, sauvegardes, active}`` ou ``False`` (pas de systemd)."""
+    source = Path(source or Path(__file__).resolve().parent)
+    lanceur, systemd, demandes = Path(lanceur or LANCEUR), Path(systemd or SYSTEMD), Path(demandes or DEMANDES)
+    executer = executer or (lambda args: lancer(args, delai=60, verifier=False))
+    if not systemd.is_dir():
+        sortie('systemd absent : pilotage depuis les Paramètres non installé.')
+        return False
+    horodatage = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+    ecrits, copies = [], []
+    for cible, contenu, mode in [(lanceur, (source / 'openwebui-root.py').read_bytes(), 0o755)] + [
+            (systemd / u, (source / 'deploy' / u).read_bytes(), 0o644) for u in UNITES]:
+        ecrit, copie = _ecrire_root(cible, contenu, mode, sauvegardes, horodatage)
+        if ecrit:
+            ecrits.append(str(cible))
+        if copie:
+            copies.append(copie)
+    # Dossier des demandes : root:<groupe du service> 1770 (le service y dépose sa demande ; il ne peut ni retirer l'état écrit par root ni
+    # faire suivre un lien à root) ; réglé sur le descripteur ouvert sans suivre de lien (relecture de sécurité 5.6.113).
+    try:
+        import grp
+        gid = grp.getgrnam(SERVICE).gr_gid
+    except (ImportError, KeyError):
+        gid = None
+    if not demandes.parent.is_dir():
+        demandes.parent.mkdir(parents=True, exist_ok=True)
+    fd = ouvrir_dossier(demandes, creer=True, uid=0 if gid is not None else None, gid=gid, mode=0o1770 if gid is not None else 0o750)
+    if fd is not None:
+        os.close(fd)
+    if activer:
+        executer(['systemctl', 'daemon-reload'])
+        executer(['systemctl', 'enable', '--now', UNITES[0]])
+    sortie('Pilotage d’Open WebUI depuis les Paramètres d’AxiorHub installé (mise à jour, retour, redémarrage, réglages).')
+    return {'lanceur': str(lanceur), 'ecrits': ecrits, 'sauvegardes': copies, 'active': bool(activer)}
+
+
 def sauvegarder(c, sortie=print):
     SAUVEGARDES.mkdir(parents=True, exist_ok=True, mode=0o700)
     nom = 'openwebui-%s.tar.gz' % datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
@@ -251,6 +387,10 @@ def main(argv=None, sortie=print, racine=None):
         sortie('Open WebUI est déjà installé (port %d). Pour poser la version de cette mise à jour d’AxiorHub : --mettre-a-jour.' % c['port'])
         if nom and not args.sans_apache:
             publier(nom, c['port'], sortie)
+        try:
+            installer_pilotage(sortie=sortie)   # 5.6.113 (lot 6) : instance existante : pilotage depuis les Paramètres ajouté
+        except (OSError, RuntimeError) as ex:
+            sortie('Pilotage depuis les Paramètres non installé (%s).' % ex)
         return 0
     if args.mettre_a_jour and not c:
         raise RuntimeError('Open WebUI n’est pas installé par AxiorHub sur ce serveur : lancez d’abord l’installation.')
@@ -258,31 +398,52 @@ def main(argv=None, sortie=print, racine=None):
         sortie('Téléchargement de l’image Open WebUI %s (plusieurs gigaoctets)…' % VERSION_OPENWEBUI)
         lancer(['docker', 'pull', IMAGE], delai=7200)
     ecrire_prive(ENV, contenu_env(secret_existant(), auth['origin'], ('https://' + nom) if nom else ''))
+    sauvegarde = None
     if c:
         if c['image_id'] and c['image_id'] == image_id() and c['marche']:   # même image (comparée par identifiant)
             sortie('Open WebUI est déjà à la version %s.' % VERSION_OPENWEBUI)
             return 0
-        sauvegarder(c, sortie)
+        installee, livree = _vtuple(etat.get('version')), _vtuple(VERSION_OPENWEBUI)
+        if installee and livree and installee > livree:   # 5.6.113 : jamais de retour à une version plus ancienne par ce chemin
+            raise RuntimeError('Open WebUI %s est installé, plus récent que la version %s livrée : rien n’est fait. Pour revenir à la version '
+                               'précédente : Paramètres › Connexions › Open WebUI du cabinet.' % (etat.get('version'), VERSION_OPENWEBUI))
+        sauvegarde = sauvegarder(c, sortie)
         port = c['port']
         lancer(['docker', 'stop', c['id']], delai=120)
         lancer(['docker', 'rename', c['id'], NOM + '-precedent'], delai=60)
     else:
         port = port_libre()
-    lancer(arguments_run(port), delai=300)
+    lancer(arguments_run(port, memoire_mo=etat.get('memoire_mo')), delai=300)
     if not sain(port):
-        if c:   # retour à l'ancien conteneur, données intactes (même volume)
+        if c:   # retour à l'ancien conteneur ; 5.6.113 : volume restauré (la nouvelle version a pu migrer la base avant d'échouer)
             nouveau = conteneur()
             if nouveau:
                 lancer(['docker', 'rm', '-f', nouveau['id']], delai=120, verifier=False)
-            lancer(['docker', 'rename', c['id'], NOM], delai=60)
-            lancer(['docker', 'start', c['id']], delai=120)
+            restauree = False
+            try:
+                if sauvegarde:
+                    restaurer(sauvegarde, c['image_id'] or c['image'])
+                restauree = True
+            except (RuntimeError, OSError, subprocess.TimeoutExpired):
+                restauree = False
+            finally:   # 5.6.113 (seconde relecture, F) : même si la restauration échoue, l'ancien conteneur reprend son nom et redémarre
+                lancer(['docker', 'rename', c['id'], NOM], delai=60, verifier=False)
+                lancer(['docker', 'start', c['id']], delai=120, verifier=False)
+            if not restauree:
+                raise RuntimeError('Restauration des données impossible : l’ancienne version est relancée ; vérifiez Open WebUI.')
             raise RuntimeError('La nouvelle version ne répond pas : l’ancienne est remise en service.')
         raise RuntimeError('Open WebUI ne répond pas après %d s : docker logs %s' % (DELAI_DEMARRAGE, NOM))
     if c:
         lancer(['docker', 'rm', c['id']], delai=120, verifier=False)
-    ETAT.write_text(json.dumps({'nom': nom, 'port': port, 'image': IMAGE, 'version': VERSION_OPENWEBUI,
-                                'installe': datetime.now(timezone.utc).isoformat()}, ensure_ascii=False) + '\n', encoding='utf-8')
+    neuf = dict(etat, nom=nom, port=port, image=IMAGE, version=VERSION_OPENWEBUI, installe=datetime.now(timezone.utc).isoformat())
+    if c and sauvegarde:   # 5.6.113 : « Revenir à la version précédente » possible depuis les Paramètres
+        neuf['precedent'] = {'version': etat.get('version', ''), 'image': c['image_id'] or c['image'], 'sauvegarde': str(sauvegarde)}
+    ETAT.write_text(json.dumps(neuf, ensure_ascii=False) + '\n', encoding='utf-8')
     os.chmod(ETAT, 0o600)
+    try:
+        installer_pilotage(sortie=sortie)
+    except (OSError, RuntimeError) as ex:
+        sortie('Pilotage depuis les Paramètres non installé (%s) : relancez ce script.' % ex)
     sortie('Open WebUI %s en service sur http://127.0.0.1:%d/.' % (VERSION_OPENWEBUI, port))
     publie = publier(nom, port, sortie) if (nom and not args.sans_apache) else False
     if publie:

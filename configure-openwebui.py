@@ -37,7 +37,7 @@ def _reglages(state_dir):
     db = sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True, timeout=5)
     try:
         for key, value in db.execute("SELECT key,value FROM settings WHERE key LIKE 'ai:provider:%' OR key LIKE 'ai:route:%' "
-                                     "OR key LIKE 'lawve:item:%' OR key='workstation:url:openwebui'"):
+                                     "OR key LIKE 'lawve:item:%' OR key='workstation:url:openwebui' OR key='valeurs56113:socle'"):
             try:
                 out[key] = json.loads(value)
             except (ValueError, TypeError):
@@ -73,6 +73,14 @@ def config_fusionnee(config, reglages):
     return cfg
 
 
+def socle_et_invite(reglages, invite):
+    """5.6.113 (lot 11) : socle de valeurs du cabinet (``valeurs56113:socle`` ; absent : texte par défaut) en tête de l'invite système."""
+    from agent import valeurs56113
+    r = reglages.get(valeurs56113.CLE)
+    socle = r['texte'] if isinstance(r, dict) and isinstance(r.get('texte'), str) else valeurs56113.DEFAUT
+    return valeurs56113.systeme_openwebui(socle, invite)
+
+
 def entrees(config, auth, jeton, reglages, base_code=None):
     """Données à transmettre, sans aucune clé (elles ne sont lues qu'après accord)."""
     from agent import openwebui_reglage56112 as R
@@ -86,7 +94,7 @@ def entrees(config, auth, jeton, reglages, base_code=None):
     except Exception:   # noqa: BLE001 — réglage illisible : dictée « équilibrée » par défaut
         dictee = {}
     return {'source': (base_code / 'integrations/openwebui/axiorhub_tool.py').read_text(encoding='utf-8'),
-            'systeme': (base_code / 'integrations/openwebui/SYSTEM-PROMPT-AXIORHUB.md').read_text(encoding='utf-8'),
+            'systeme': socle_et_invite(reglages, (base_code / 'integrations/openwebui/SYSTEM-PROMPT-AXIORHUB.md').read_text(encoding='utf-8')),
             'api_url': auth['origin'] + auth.get('prefix', '/agent-courriel') + '/api/v1', 'jeton': jeton, 'config': cfg, 'dictee': dictee,
             'fournisseurs': R.fournisseurs_compatibles(R.registre_fournisseurs(cfg)), 'connecteurs': connecteurs, 'ecartes_mcp': ecartes,
             'competences': R.competences_axiorhub(cfg.get('lawve_extensions') or {}),
@@ -111,8 +119,29 @@ def _oui(question, entree, defaut=False):
 
 
 def cle_admin_gardee(state_dir):
-    """Clé d'administrateur gardée par AxiorHub (mode --auto des mises à jour) ; root la lit dans le coffre du service."""
-    return _secret(str(Path(state_dir) / 'secrets' / 'openwebui56112' / 'administrateur.secret'))
+    """Clé d'administrateur gardée par AxiorHub (mode --auto des mises à jour) ; root la lit dans le coffre du service SANS suivre de lien
+    (5.6.113, relecture de sécurité : aucun composant du chemin ne peut être un lien préparé par le compte du service)."""
+    chemin = Path(state_dir) / 'secrets' / 'openwebui56112' / 'administrateur.secret'
+    if hasattr(os, 'geteuid') and os.geteuid() == 0:
+        for p in [chemin] + [x for x in chemin.parents if len(x.parts) > len(Path(state_dir).parts)]:
+            try:
+                if os.path.islink(p):
+                    return ''
+            except OSError:
+                return ''
+        try:
+            fd = os.open(str(chemin), os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0))
+            try:
+                import stat as _stat
+                if not _stat.S_ISREG(os.fstat(fd).st_mode):
+                    return ''
+            finally:
+                os.close(fd)
+        except OSError:
+            return ''
+        if os.path.islink(chemin.parent / '.master.key'):
+            return ''
+    return _secret(str(chemin))
 
 
 def garder(url, cle, accord, sortie=print, inscription_fermee=False):
@@ -141,7 +170,7 @@ def cle_par_connexion(url, courriel, mot, sortie=print):
     if not conf.get('ENABLE_API_KEYS'):
         conf = dict(conf)
         conf['ENABLE_API_KEYS'] = True
-        admin.exiger('POST', '/api/v1/auths/admin/config', conf)
+        admin.exiger('POST', '/api/v1/auths/admin/config', R.config_admin_a_ecrire(conf))   # double authentification jamais renvoyée
         sortie('Clés d’API activées dans Open WebUI.')
     statut, existante = admin.appel('GET', '/api/v1/auths/api_key')
     if statut == 200 and isinstance(existante, dict) and existante.get('api_key'):

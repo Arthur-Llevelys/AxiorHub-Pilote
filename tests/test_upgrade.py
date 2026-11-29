@@ -1285,6 +1285,21 @@ class UpgradeFilesystemTests(unittest.TestCase):
     def apply(self):
         upgrade.upgrade(self.source, self.base, self.config, self.state)
 
+    def test_reçu_mentionne_le_pilotage_d_open_webui_installe(self):   # 5.6.113 (lot 6) : chemin de production (install.sh et paquet Debian)
+        from unittest.mock import patch
+        systemd = Path(self.tmp.name)/'systemd'
+        systemd.mkdir()
+        vus = []
+
+        def installer(release, sd, lanceur, demandes, sauvegardes, **k):
+            vus.append((Path(release).name, sd))
+            return {'lanceur': str(lanceur), 'ecrits': [str(sd/'axiorhub-openwebui-demande.path')], 'sauvegardes': [], 'active': True}
+        with patch.object(upgrade, 'BASE', self.base), patch.object(upgrade, 'SYSTEMD', systemd),                 patch.object(upgrade, 'LAUNCHER', Path(self.tmp.name)/'absent'), patch.object(upgrade, 'OPENWEBUI_LAUNCHER', Path(self.tmp.name)/'absent2'),                 patch.object(upgrade, 'install_openwebui_control', installer), patch.object(upgrade.subprocess, 'run', lambda *a, **k: None):
+            self.apply()
+        receipt = json.loads(upgrade.receipt_path(self.base).read_text())
+        self.assertEqual(receipt['openwebui_control']['ecrits'], [str(systemd/'axiorhub-openwebui-demande.path')])
+        self.assertEqual(vus, [(upgrade.VERSION, systemd)])
+
     def test_round_trip_preserves_state_and_permissions(self):
         self.apply()
         self.assertEqual((self.base/'current').resolve().name, upgrade.VERSION)

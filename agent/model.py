@@ -1067,6 +1067,8 @@ class Model:
         _choisir56106(self)
         from .bouclier5659 import protect_messages   # 5.6.59 : sources nettoyées, alerte transmise au modèle, constats journalisés
         messages=protect_messages(self.cfg,messages,getattr(self,'_trace',('',None))[0])
+        from .valeurs56113 import appliquer as _socle56113, texte_de_config as _texte56113   # 5.6.113 (lot 11) : socle de valeurs en tête de la consigne système, tous fournisseurs, une seule fois
+        messages=_socle56113(messages,_texte56113(self.cfg))
         from .competences5632 import current_instructions   # 5.6.32 (R16) : seules les compétences retenues pour la tâche
         from .competences5643 import assemble   # 5.6.43 (§ 7.3) : un seul assemblage, sans doublon, dans un budget unique
         from .competences5683 import budget_chars   # 5.6.83 (SK03) : place réelle du modèle, messages et réponse réservés
@@ -1156,12 +1158,14 @@ class Model:
             self._pseudo56109=pseudo
             self._journal56109=log_transmission(self.cfg,pseudo,messages)
             _t56109.controler_schema(self,pseudo,json_schema)   # (P05) aucun fournisseur ne reçoit un schéma portant une identité
-            if self.provider_type=='anthropic':
-                content=self._anthropic(messages,temperature,max_tokens,json_schema)
-            elif self.provider_type=='chatgpt':   # 5.6.62 : API Responses, store false, flux ; pseudonymisé ci-dessus comme les autres
-                content=self._chatgpt(messages,json_schema)
-            else:
-                content=self._openai_compatible(messages,temperature,max_tokens,json_schema)
+            from .sorties56113 import contexte as _sortie113   # 5.6.113 (RGPD) : journal des envois : cet envoi est pseudonymisé
+            with _sortie113(pseudonymise=True):
+                if self.provider_type=='anthropic':
+                    content=self._anthropic(messages,temperature,max_tokens,json_schema)
+                elif self.provider_type=='chatgpt':   # 5.6.62 : API Responses, store false, flux ; pseudonymisé ci-dessus comme les autres
+                    content=self._chatgpt(messages,json_schema)
+                else:
+                    content=self._openai_compatible(messages,temperature,max_tokens,json_schema)
             # (P04) marqueur inconnu ou altéré : arrêt expliqué, rien n'est rendu (donc rien n'est déposé), aucun nom n'est deviné
             return _t56109.restituer(self,pseudo,content,json_schema is not None)
         if not isinstance(content,str) or not content.strip():raise Stop('reponse_ia_vide')

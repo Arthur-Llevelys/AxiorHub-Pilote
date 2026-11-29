@@ -2,7 +2,7 @@
    écran « Fonctions peu utilisées ». Aucune largeur fixe : rien ne défile horizontalement à 390 px ni à 200 %. */
 .f101-onglets{display:flex;flex-wrap:wrap;gap:8px;max-width:100%;margin:12px 0 14px}
 .f101-onglets a{max-width:100%;overflow-wrap:anywhere;text-decoration:none}
-.f101-onglets a:focus-visible{outline:3px solid #7b55cf;outline-offset:2px}
+.f101-onglets a:focus-visible{outline:3px solid var(--ep-7b55cf, #7b55cf);outline-offset:2px}
 .f5631-panel li[data-f101-famille] a small{overflow-wrap:anywhere}
 .h5631-section{margin:18px 0 8px}
 .h5631-section>h3{margin:0 0 6px;font-size:1.05rem}

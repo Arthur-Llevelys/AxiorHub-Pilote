@@ -30,13 +30,27 @@ MOTIFS = {'service_non_configure': 'Service non configuré', 'aucune_preuve_vali
           'version_incompatible': 'Version incompatible : à requalifier', 'preuve_du_cabinet_a_renouveler': 'Preuve du cabinet à renouveler', 'capacite_revoquee': 'Capacité révoquée'}
 # Version et date des essais automatiques de cette publication. 5.6.93 : tirées de la version publiée et de son VALIDATION ; en 5.6.92,
 # la valeur écrite à la main était restée à la version précédente et les fonctions internes s'affichaient « Déclarée ».
-def _preuve_de_publication():
+# 5.6.113 (lot 0.1) : les validations des versions passées sont rangées dans docs/historique/validations/ ; celle de la version
+# courante reste à la racine tant que la suivante n'est pas validée. On cherche à la racine, puis dans l'historique.
+DOSSIERS_VALIDATION = ('', 'docs/historique/validations')
+
+
+def _fichier_validation(version, racine=None):
+    racine = Path(racine) if racine else Path(__file__).resolve().parent.parent
+    for dossier in DOSSIERS_VALIDATION:
+        fichier = racine / dossier / ('VALIDATION-%s.json' % version)
+        if fichier.is_file():
+            return fichier
+    return None
+
+
+def _preuve_de_publication(racine=None):
     import json
     from . import __version__
-    fichier = Path(__file__).resolve().parent.parent / ('VALIDATION-%s.json' % __version__)
+    fichier = _fichier_validation(__version__, racine)
     try:
-        date = str(json.loads(fichier.read_text(encoding='utf-8')).get('date_utc') or '')[:10]
-    except (OSError, ValueError):
+        date = str(json.loads(fichier.read_text(encoding='utf-8')).get('date_utc') or '')[:10] if fichier else ''
+    except (OSError, ValueError, AttributeError):
         date = ''
     return __version__, date
 

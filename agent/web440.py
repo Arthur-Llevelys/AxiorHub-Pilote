@@ -45,6 +45,10 @@ STATIC.update({'/static/v56103-m.js': 'text/javascript'})   # 5.6.103 (lot M) : 
 STATIC.update({'/static/v56103-liaison.js': 'text/javascript', '/static/v56103-liaison.css': 'text/css'})   # 5.6.103 (lot L) : liaison entre postes (messagerie, Paramètres)
 STATIC.update({'/static/v56108-sync.js': 'text/javascript', '/static/v56108-sync.css': 'text/css'})   # 5.6.108 (lot S) : synchronisation des postes (indicateur)
 STATIC.update({'/static/v56103-fichiers.js': 'text/javascript', '/static/v56103-fichiers.css': 'text/css'})   # 5.6.103 (lot F) : page « Fichiers » (deux volets, onglets, versions)
+from .ordalie56113 import statiques as _statiques56113o   # noqa: E402 — 5.6.113 (lot 12) : carte « Ordalie » du navigateur supervisé
+STATIC.update(_statiques56113o())
+from .notes56113 import statiques as _statiques56113n   # noqa: E402 — 5.6.113 (lot 8) : fenêtre des notes d'Aujourd'hui, cadre du schéma
+STATIC.update(_statiques56113n())
 from .tableau56103 import statiques as _statiques56103t   # noqa: E402 — 5.6.103 (lot T) : volet « Tableau blanc », Excalidraw assemblé et ses polices (liste générée)
 STATIC.update(_statiques56103t())
 STATIC.update({'/static/v56106-redaction.js': 'text/javascript', '/static/v56106-redaction.css': 'text/css'})   # 5.6.106 (lot R) : rédaction d'un courriel
@@ -87,7 +91,12 @@ STATIC.update({'/static/v56110-dictee.js': 'text/javascript', '/static/v56110-di
 STATIC.update({'/static/v56110-google-poste.js': 'text/javascript'})   # 5.6.110 (lot G) : Google sur un poste (copier l'adresse de retour, attente du retour déposé)
 STATIC.update({'/static/v56110-documents.js': 'text/javascript', '/static/v56110-documents.css': 'text/css'})   # 5.6.110 (lot S) : carte « Serveur de documents sur ce poste » (suivi des étapes)
 STATIC.update({'/static/v56111-conversation.js': 'text/javascript', '/static/v56111-conversation.css': 'text/css'})
-STATIC.update({'/static/v56112-conversations.js': 'text/javascript', '/static/v56112.css': 'text/css'})   # 5.6.112 : Conversations IA (Open WebUI)   # 5.6.111 (lot F) : onglet « Conversation IA » du dossier
+STATIC.update({'/static/v56112-conversations.js': 'text/javascript', '/static/v56112.css': 'text/css'})
+STATIC.update({'/static/v56113-personnes.js': 'text/javascript', '/static/v56113-personnes.css': 'text/css'})   # 5.6.113 (RGPD) : page « Données d'une personne »
+STATIC.update({'/static/v56113-openwebui.js': 'text/javascript'})   # 5.6.113 (lot 3) : réglages d'Open WebUI dans les Paramètres   # 5.6.112 : Conversations IA (Open WebUI)   # 5.6.111 (lot F) : onglet « Conversation IA » du dossier
+STATIC.update({'/static/v56113-traduction.js': 'text/javascript', '/static/v56113-traduction.css': 'text/css'})   # 5.6.113 (lot 10)
+STATIC.update({'/static/v56113-conservation.js': 'text/javascript', '/static/v56113-conservation.css': 'text/css'})   # 5.6.113 (RGPD)
+STATIC.update({'/static/v56113-reunions.js': 'text/javascript', '/static/v56113-reunions.css': 'text/css', '/static/v56113-epure.css': 'text/css', '/static/v56113-volet.css': 'text/css'})   # 5.6.113 (lots 9, 7, 1)
 STATIC.update({'/static/v56111-portail.js': 'text/javascript', '/static/v56111-portail.css': 'text/css'})   # 5.6.111 (lot P) : envois préparés sur un portail (onglet Juridiction du dossier)
 STATIC.update({'/static/v56111-precontrole.js': 'text/javascript', '/static/v56111-envoi-relecture.js': 'text/javascript'})   # 5.6.111 (lot U) : carte « Précontrôle du poste » (B6, micro lu sans l'ouvrir) ; « Envoyer… » raccordé dans le lecteur d'À relire (U01)
 MAX_JSON = 260_000
@@ -419,6 +428,11 @@ def route(env, cfg, auth, prefix, path, args, method):
         from .shell501 import set_context
         set_context(cfg)
         return wordcraft56108.page_route(env, cfg, auth, prefix, path, args, shell)
+    if method == 'GET' and path == '/notes56113/schema':   # 5.6.113 (lot 8.5) : schéma d'une note (Excalidraw) dans un cadre, sa propre politique de sécurité (404 neutre)
+        from . import notes56113
+        from .shell501 import set_context
+        set_context(cfg)
+        return notes56113.page_schema(env, cfg, auth, prefix, args)
     if method == 'GET' and path == '/fichiers':   # 5.6.103 (lot F) : explorateur Nextcloud et disque local du poste (lecture seule à l'affichage)
         from . import fichiers_web56103
         return fichiers_web56103.page_route(env, cfg, auth, prefix, path, args, shell)
@@ -507,6 +521,10 @@ def route(env, cfg, auth, prefix, path, args, method):
             return page_out(shell('Alertes du cabinet', web5634.alerts_html(desk, prefix, state, auth['csrf']), prefix, auth['csrf'], '/surveillance'))
         from . import parametres5621   # 5.6.21 : concentrateur des réglages (une rubrique par sujet, chaque réglage à un seul endroit)
         if path == '/parametres' or path in parametres5621.ALIASES:
+            if parametres5621.refuse(env, path, args):   # 5.6.113 : rubrique de l'administrateur (Open WebUI) demandée par un autre rôle
+                return {'status': '403 Forbidden', 'kind': 'text/html; charset=utf-8',
+                        'body': shell('Paramètres', '<h1>Paramètres</h1><p class="ax-alert" role="alert">Cette rubrique est réservée à l’administrateur '
+                                      'du cabinet.</p>', prefix, auth['csrf'], '/parametres')}
             return page_out(parametres5621.page(desk, auth, prefix, env, args, path))
         if path in ('/parametres/agents','/parametres/agendas','/agents-documents'):
             from .web_rules568 import page
@@ -659,6 +677,12 @@ def api(env, desk, auth, prefix, name, args, method):
     if name.startswith('m56102/pilote/'):   # 5.6.102 (lot M) : Pilote dans la messagerie (présence, Résumer, Annuler, projet du volet, réglage ; 404 neutre, 409, no-store)
         from . import pilote_messagerie56102
         return pilote_messagerie56102.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56113/ordalie/'):   # 5.6.113 (lot 12) : Ordalie par le navigateur supervisé (préparer, autoriser, suivre ; réglages : administrateur ; 404 neutre, no-store, clé d'idempotence)
+        from . import ordalie56113
+        return ordalie56113.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56113/notes/'):   # 5.6.113 (lot 8) : notes d'Aujourd'hui (notes, versions, recherche, pièces, IA en tâche de fond ; 404 neutre, 409, no-store, clé d'idempotence)
+        from . import notes56113
+        return notes56113.api(env, desk, auth, prefix, name, args, method)
     if name.startswith('m56103/tableau/'):   # 5.6.103 (lot T) : tableau blanc de la messagerie (scène, versions, images, propositions de Pilote ; 404 neutre, 409, no-store, clé d'idempotence)
         from . import tableau56103
         return tableau56103.api(env, desk, auth, prefix, name, args, method)
@@ -1144,6 +1168,27 @@ def api(env, desk, auth, prefix, name, args, method):
     if name.startswith('m56111/portail/'):   # 5.6.111 (lot P) : envoi préparé sur un portail — envoi, envois du dossier, pièce relue, profils (GET) ; préparer, confirmer (garde commune), nouveau code, annuler, transmis, accusé, ouvrir, préremplir, constater, capacité (POST ; 403, 404 neutre, 409, no-store, clé d'idempotence ; aucun portail piloté sans adaptateur qualifié)
         from . import envoi_portail56111
         return envoi_portail56111.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56113/valeurs/'):   # 5.6.113 (lot 11) : socle de valeurs de l'IA — enregistrer, rétablir (administrateur, CSRF, révision 409, audit, no-store)
+        from . import valeurs56113
+        return valeurs56113.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56113/traduction/'):   # 5.6.113 (lot 10) : traduction en direct (essai) — séance (GET) ; phrase, ranger, effacer, réglage, tester (POST, CSRF, 404 tant que désactivée)
+        from . import traduction56113
+        return traduction56113.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56113/donnees/'):   # 5.6.113 (RGPD) : données et conservation — état, liste.csv, document (GET) ; reglage, action (POST, CSRF, 409) ; administrateur
+        from . import conservation56113
+        return conservation56113.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56113/reunions/'):   # 5.6.113 (lot 9) : réunions — liste, réunion (GET) ; créer, morceau, terminer, note, valider, ranger, supprimer (POST, CSRF, 404 neutre, 409, no-store)
+        from . import reunions56113
+        return reunions56113.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56113/personnes/'):   # 5.6.113 (RGPD) : données d'une personne — rechercher, exporter, aperçu, exécuter (POST, CSRF) ; télécharger, journal (GET) ; administrateur
+        from . import personnes56113
+        return personnes56113.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56113/sorties/'):   # 5.6.113 (RGPD) : journal des envois vers l'extérieur — CSV, lignes (GET) ; purge expresse (POST, CSRF) ; administrateur
+        from . import sorties56113
+        return sorties56113.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56113/openwebui/'):   # 5.6.113 (lots 2 et 3) : Open WebUI du cabinet — synchroniser les comptes ; réglages par l'API (administrateur, CSRF, clé d'idempotence, révision 409, no-store)
+        from . import openwebui_comptes56113
+        return openwebui_comptes56113.api(env, desk, auth, prefix, name, args, method)
     if name.startswith('m56112/conversations/'):   # 5.6.112 : Conversations IA (Open WebUI) — tester l'affichage, ouvrir la conversation du dossier, clé d'API de la personne (POST, trois rôles, CSRF, no-store ; dossier relu par le service)
         from . import conversations56112
         return conversations56112.api(env, desk, auth, prefix, name, args, method)

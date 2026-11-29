@@ -26,6 +26,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tarfile
@@ -85,7 +86,9 @@ def fetch(url, limit=MAX_BYTES, timeout=60):
 
 def latest(feed_bytes):
     """Dernière version publiée d'après le flux Atom des versions (balises ``vX.Y.Z``)."""
-    tags = re.findall(r'<title>v(\d+\.\d+\.\d+)</title>', feed_bytes.decode('utf-8', 'replace'))
+    # 5.6.113 : étiquette de la version (lien et identifiant), puis titre en repli : le titre de la page n'est plus seul déterminant.
+    texte = feed_bytes.decode('utf-8', 'replace')
+    tags = [a or b or c for a, b, c in re.findall(r'/releases/tag/v(\d+\.\d+\.\d+)"|<id>tag:github\.com,2008:Repository/\d+/v(\d+\.\d+\.\d+)</id>|<title>v(\d+\.\d+\.\d+)</title>', texte)]
     return max(tags, key=version_tuple) if tags else ''
 
 
@@ -117,20 +120,65 @@ def safe_extract(archive, dest):
     return roots[0]
 
 
+# ------------------------------------------------------------------------------------------------ dossiers sans suivre de lien (root)
+def ouvrir_dossier(chemin, creer=False, uid=None, gid=None, mode=None):
+    """5.6.113 (relecture de sécurité) : dossier ouvert SANS suivre de lien (``O_DIRECTORY|O_NOFOLLOW``), créé au besoin par ``mkdir`` (qui ne
+    suit pas un lien final), propriétaire et droits réglés SUR LE DESCRIPTEUR (``fchown``, ``fchmod``) : un lien ou un remplacement préparé par
+    un autre compte n'est jamais suivi. Rend le descripteur (``None`` sur une plateforme sans ouverture de dossier : essais sous Windows),
+    ou lève ``PermissionError('dossier_refuse')`` si le chemin n'est pas un vrai dossier."""
+    chemin = str(chemin)
+    if creer:
+        try:
+            os.mkdir(chemin, 0o700)
+        except FileExistsError:
+            pass
+    st = os.lstat(chemin)
+    if not stat.S_ISDIR(st.st_mode):
+        raise PermissionError('dossier_refuse')
+    if os.name == 'nt' or not hasattr(os, 'O_DIRECTORY'):
+        if mode is not None:
+            os.chmod(chemin, mode)
+        return None
+    fd = os.open(chemin, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        st2 = os.fstat(fd)
+        if not stat.S_ISDIR(st2.st_mode) or (st2.st_dev, st2.st_ino) != (st.st_dev, st.st_ino):
+            raise PermissionError('dossier_refuse')
+        if uid is not None or gid is not None:
+            os.fchown(fd, -1 if uid is None else uid, -1 if gid is None else gid)
+        if mode is not None:
+            os.fchmod(fd, mode)
+    except BaseException:
+        os.close(fd)
+        raise
+    return fd
+
+
+def _dans(dossier, dfd, nom):
+    """Nom relatif au descripteur du dossier (``dir_fd``), ou chemin complet sans descripteur (essais sous Windows)."""
+    return nom if dfd is not None else os.path.join(str(dossier), nom)
+
+
 def write_result(data):
     """Le dossier de la demande appartient au compte de service : fichier temporaire créé de façon exclusive (jamais un lien préparé
     à l'avance), puis renommé ; le renommage remplace un éventuel lien sans le suivre."""
-    REQUEST_DIR.mkdir(parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(prefix='.resultat-', dir=str(REQUEST_DIR))
+    # 5.6.113 (relecture de sécurité) : dossier ouvert sans suivre de lien ; propriétaire du résultat lu sur ce descripteur
+    dfd = ouvrir_dossier(REQUEST_DIR, creer=True)
     try:
-        st = REQUEST_DIR.stat()
-        os.fchown(fd, st.st_uid, st.st_gid)
-        os.fchmod(fd, 0o640)
-    except (OSError, AttributeError):   # AttributeError : plateforme sans fchown (essais sous Windows)
-        pass
-    with os.fdopen(fd, 'w', encoding='utf-8') as f:
-        f.write(json.dumps(data, ensure_ascii=False, indent=1))
-    os.replace(tmp, RESULT)
+        nom = '.resultat-%s' % os.urandom(6).hex()
+        fd = os.open(_dans(REQUEST_DIR, dfd, nom), os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_NOFOLLOW', 0), 0o640, dir_fd=dfd)
+        try:
+            st = os.fstat(dfd) if dfd is not None else os.lstat(REQUEST_DIR)
+            os.fchown(fd, st.st_uid, st.st_gid)
+            os.fchmod(fd, 0o640)
+        except (OSError, AttributeError):   # AttributeError : plateforme sans fchown (essais sous Windows)
+            pass
+        with os.fdopen(fd, 'w', encoding='utf-8') as f:
+            f.write(json.dumps(data, ensure_ascii=False, indent=1))
+        os.replace(_dans(REQUEST_DIR, dfd, nom), _dans(REQUEST_DIR, dfd, RESULT.name), src_dir_fd=dfd, dst_dir_fd=dfd)
+    finally:
+        if dfd is not None:
+            os.close(dfd)
 
 
 def services_ok(wait=25):
@@ -202,7 +250,53 @@ def installer_lanceur(release, lanceur=None):
             os.unlink(tmp)
 
 
-def execute():
+VERROU = Path('/run/lock/axiorhub-mail-agent-maj.lock')   # 5.6.113 : partagé avec openwebui-root.py (jamais deux opérations root à la fois)
+
+
+ATTENTE_VERROU = 600   # attente bornée, AVANT toute opération (l'unité laisse 50 min à la mise à jour ; Open WebUI peut tenir le verrou 60 min)
+TENU = 'AXIORHUB_VERROU_MAJ_TENU'   # transmis à install.sh → upgrade.py : le verrou est déjà tenu par cette mise à jour
+
+
+def prendre_verrou(fichier, attente=ATTENTE_VERROU, pause=5, horloge=time.monotonic, dormir=time.sleep):
+    """Verrou exclusif NON bloquant, réessayé pendant ``attente`` secondes au plus ; rend True s'il est pris."""
+    import fcntl
+    fin = horloge() + attente
+    while True:
+        try:
+            fcntl.flock(fichier, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return True
+        except BlockingIOError:
+            if horloge() >= fin:
+                return False
+            dormir(pause)
+
+
+def execute(attente=ATTENTE_VERROU):
+    """Traite la demande déposée par l'interface sous le verrou partagé avec ``openwebui-root.py`` : attente bornée avant toute opération ;
+    verrou toujours occupé (action longue sur Open WebUI) : rien n'est fait, la demande est retirée et le résultat le dit (à relancer)."""
+    if not VERROU.parent.is_dir():
+        return _execute()
+    with open(VERROU, 'a') as verrou:
+        try:
+            pris = prendre_verrou(verrou, attente)
+        except (ImportError, OSError):
+            pris = True   # plateforme sans verrou (essais) : comme avant
+        if not pris:
+            try:
+                REQUEST.unlink()
+            except OSError:
+                pass
+            write_result({'etat': 'echec', 'debut': now(), 'fin': now(), 'motif': 'autre_operation_en_cours',
+                          'etapes': ['Une action sur Open WebUI est en cours : relancez la mise à jour dans quelques minutes.']})
+            return 1
+        os.environ[TENU] = '1'
+        try:
+            return _execute()
+        finally:
+            os.environ.pop(TENU, None)
+
+
+def _execute():
     """Traite la demande déposée par l'interface. Ne renvoie jamais d'exception non rapportée."""
     if not REQUEST.is_file() or REQUEST.is_symlink():
         try:
@@ -322,11 +416,12 @@ def activate(key, release, auto=False):
     for unit in UNITS:
         shutil.copyfile(release / 'deploy' / unit, SYSTEMD / unit)
         os.chmod(SYSTEMD / unit, 0o644)
-    REQUEST_DIR.mkdir(parents=True, exist_ok=True)
     import grp
     import pwd
-    os.chown(REQUEST_DIR, pwd.getpwnam('axiorhub-mail').pw_uid, grp.getgrnam('axiorhub-mail').gr_gid)
-    os.chmod(REQUEST_DIR, 0o750)
+    REQUEST_DIR.parent.mkdir(parents=True, exist_ok=True)
+    fd = ouvrir_dossier(REQUEST_DIR, creer=True, uid=pwd.getpwnam('axiorhub-mail').pw_uid, gid=grp.getgrnam('axiorhub-mail').gr_gid, mode=0o750)
+    if fd is not None:   # 5.6.113 : propriétaire et droits réglés sur le descripteur, jamais en suivant un lien
+        os.close(fd)
     subprocess.run(['systemctl', 'daemon-reload'], check=True)
     subprocess.run(['systemctl', 'enable', '--now', UNITS[0]], check=True)
     if not auto:

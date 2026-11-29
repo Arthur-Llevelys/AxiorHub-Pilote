@@ -105,7 +105,7 @@ def p111f_conversation(banc, s):
     # 5.6.112 : l'onglet « Conversation IA » affiche Open WebUI ; la vue de la 5.6.111 s'ouvre par « Missions AxiorHub du dossier »
     s.aller('/dossier?id=DOS-001&vue=missions-ia')
     p.wait_for_selector('#c111')
-    p.wait_for_load_state('networkidle')
+    _nav().attendre_calme(p)
     verifier('Conversation IA' in p.inner_text('nav.d79-tabs a[aria-current="page"]'), 'onglet « Conversation IA » non marqué comme actif')
     for nom, vue in (('1920 × 1080', {'width': 1920, 'height': 1080}), ('125 %', {'width': 1536, 'height': 864})):
         p.set_viewport_size(vue)

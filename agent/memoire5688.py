@@ -167,25 +167,51 @@ def extraire(desk, args, model=None):
     row = desk.db.execute("SELECT content FROM assistant_messages WHERE id=? AND thread_id=? AND role='user'", (int(args.get('message') or 0), str(args.get('fil') or ''))).fetchone()
     if not row:
         return {'propositions': 0}
-    matter = str(args.get('matter') or '')
+    faites = []
+    extraire_texte(desk, str(args.get('auteur') or 'cabinet'), str(args.get('matter') or ''), row['content'], str(args.get('fil') or ''),
+                   int(args.get('message') or 0), model=model, nouvelles=faites)
+    return {'propositions': len(faites)}
+
+
+def extraire_texte(desk, auteur, matter, texte, fil='', message=0, model=None, origine='modele', avant_effet=None, cle='demande_de_la_personne',
+                   nouvelles=None):
+    """5.6.113 (lot 8.2) : repérage par le modèle sur un texte écrit par la personne (demande à l'assistant, note de réunion). Même consigne,
+    même schéma, même voie économe (``mail_triage``, pseudonymisée par ``model.py`` si le fournisseur est externe) ; rien n'est retenu ici :
+    des propositions seulement. ``avant_effet`` (arrêt, pause) est relu après l'appel et avant toute écriture. Rend les identifiants des
+    propositions valides (déjà connues comprises) ; ``nouvelles`` reçoit celles créées par cet appel."""
+    ensure_schema(desk)
+    matter = str(matter or '')
     if model is None:
         from .model import Model, routed_config
         cfg = routed_config(desk.c, 'mail_triage')
         cfg['external_context'] = {'matter': matter}
         model = Model(cfg)
-    payload = json.dumps({'demande_de_la_personne': row['content'][:4000], 'dossier_ouvert': bool(matter)}, ensure_ascii=False)
+    payload = json.dumps({cle: str(texte or '')[:4000], 'dossier_ouvert': bool(matter)}, ensure_ascii=False)
     raw = model.complete([{'role': 'system', 'content': CONSIGNE}, {'role': 'user', 'content': payload}], temperature=0, max_tokens=500, json_schema=SCHEMA_MODELE)
     try:
         data = json.loads(raw) if isinstance(raw, str) else raw
         rows = data.get('propositions') if isinstance(data, dict) else None
     except (ValueError, TypeError):
         rows = None
-    made = 0
+    if avant_effet:
+        avant_effet()
+    ids = []
     for p in (rows if isinstance(rows, list) else [])[:MAX_PAR_ECHANGE]:
-        if isinstance(p, dict) and proposer(desk, str(args.get('auteur') or 'cabinet'), matter, str(p.get('nature')), str(p.get('portee')), str(p.get('texte') or ''),
-                                            str(args.get('fil') or ''), int(args.get('message') or 0), 'modele'):
-            made += 1
-    return {'propositions': made}
+        if not isinstance(p, dict):
+            continue
+        nature, portee, corps = str(p.get('nature')), str(p.get('portee')), str(p.get('texte') or '')
+        ident = proposer(desk, auteur, matter, nature, portee, corps, fil, message, origine)
+        if ident:
+            ids.append(ident)
+            if nouvelles is not None:
+                nouvelles.append(ident)
+            continue
+        propre = re.sub(r'\s+', ' ', corps).strip()[:400]       # déjà proposée (ou décidée) : on la retrouve sans la recréer
+        if portee in PORTEES and nature in NATURES and len(propre) >= 8 and not (portee == 'dossier' and not matter) and not (nature == 'fait' and portee != 'dossier'):
+            connu = _ident(portee, auteur, matter, propre)
+            if desk.db.execute('SELECT 1 FROM memoire5688 WHERE id=?', (connu,)).fetchone() and connu not in ids:
+                ids.append(connu)
+    return ids
 
 
 def _fait_valide(desk, row, par):

@@ -90,6 +90,38 @@ def maintenance(desk, stamp=None):
             desk.db.rollback()
         except Exception:   # noqa: BLE001
             pass
+    try:   # 5.6.113 (lot 1) : purge définitive des discussions de l'assistant restées dans la corbeille au-delà du délai du cabinet
+        from . import discussions56109
+        discussions56109.maintenance(desk, stamp)
+    except Exception:   # noqa: BLE001 — la purge ne doit pas interrompre la maintenance
+        try:
+            desk.db.rollback()
+        except Exception:   # noqa: BLE001
+            pass
+    try:   # 5.6.113 (lot 10, RGPD) : phrases de la traduction en direct — purge seulement si l'administrateur l'a cochée (Données et conservation)
+        from . import traduction56113
+        traduction56113.maintenance(desk, stamp)
+    except Exception:   # noqa: BLE001 — la purge ne doit pas interrompre la maintenance
+        try:
+            desk.db.rollback()
+        except Exception:   # noqa: BLE001
+            pass
+    try:   # 5.6.113 (lot 9) : réunions — audio orphelin effacé
+        from . import reunions56113
+        reunions56113.maintenance(desk, stamp)
+    except Exception:   # noqa: BLE001 — le nettoyage ne doit pas interrompre la maintenance
+        try:
+            desk.db.rollback()
+        except Exception:   # noqa: BLE001
+            pass
+    try:   # 5.6.113 (RGPD) : purge à l'échéance SEULEMENT des catégories cochées par l'administrateur (aucune par défaut)
+        from . import conservation56113
+        conservation56113.maintenance(desk, stamp)
+    except Exception:   # noqa: BLE001 — la purge ne doit pas interrompre la maintenance
+        try:
+            desk.db.rollback()
+        except Exception:   # noqa: BLE001
+            pass
     try:   # 5.6.103 (lot F) : surveillance des dossiers du poste (une version à chaque changement ; plafond et durée), à l'intervalle réglé
         from . import fichiers56103
         fichiers56103.maintenance(desk, stamp)

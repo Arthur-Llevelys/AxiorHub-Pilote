@@ -3,6 +3,214 @@
 AxiorHub — créé par Timo RAINIO. Les notes détaillées des versions antérieures à la publication ouverte ne sont pas
 reprises ici ; seules les grandes étapes le sont.
 
+## 5.6.113 — Style « Épuré », notes et réunions, Open WebUI relié aux comptes et aux dossiers, valeurs de l'IA, Ordalie par le navigateur supervisé
+
+Demande du cabinet : une présentation plus sobre, inspirée d'Open WebUI ; prendre des notes depuis Aujourd'hui et enregistrer des
+réunions avec un compte rendu local ; relier Open WebUI aux comptes, aux dossiers et aux instructions données à l'agent, et le mettre à
+jour depuis les Paramètres ; supprimer et reprendre les discussions de la fenêtre de l'agent ; essayer la traduction en direct ; inscrire
+le serment de l'avocat en tête de toutes les IA ; interroger Ordalie par le navigateur supervisé. Deux relectures (sécurité, justesse) ont
+suivi ; leurs correctifs sont inclus.
+
+**Fondations**
+- Racine du dépôt rangée (de 206 à 57 entrées) : anciens rapports de validation, de conformité et de recette dans `docs/historique/` ;
+  vieux scripts de diagnostic et vestiges de la passerelle vocale retirés.
+- Tests et parcours plus rapides : préparation d'une base d'essai de 5,6 s à 0,7 s ; les parcours n'attendent plus le flux d'activité
+  (attente « réseau calme », comptée à partir de l'appel, avec un avertissement si elle s'arrête au délai maximum) ; hôtes externes
+  bloqués au lancement du navigateur, sans couper son cache.
+- Tests ciblés (`scripts/tests-paralleles.py --cibles REF`) : seuls les tests concernés par les changements sont lancés, d'après une
+  carte « fonction → tests » relevée pendant une suite complète (jamais livrée) ; données lues à l'exécution et scripts lancés en
+  sous-processus pris en compte ; suite complète en cas de doute.
+- Un seul client de l'API d'Open WebUI (réglage, comptes, conversations), qui consulte la passerelle des sorties avant chaque appel
+  (sans lui transmettre ni clé ni corps de requête).
+- Avis de nouvelle version : le numéro est lu dans l'étiquette de la version publiée (lien et identifiant du flux GitHub), plus seulement dans le titre de sa page ; une page intitulée autrement que « vX.Y.Z » rendait la version invisible aux serveurs.
+- Retours des testeurs : modèle de ticket GitHub « Signaler une anomalie » complété (description, étapes pour reproduire, résultat attendu et obtenu, fréquence, type d'installation, version, système et navigateur, paramètres utiles) et nouveau modèle « Signaler un blocage » (installation ou utilisation) ; tous deux rappellent d'utiliser des données fictives et de signaler une faille en privé.
+
+**Interface : style « Épuré »**
+- Nouveau style « Épuré », appliqué par défaut à tout le cabinet : police Inter servie localement, gris neutres, boutons noir et blanc,
+  angles arrondis, fond sombre #171717.
+- Chacun peut revenir à « Classique » (présentation de la 5.6.112, au pixel près) dans Mon compte ou Paramètres › Apparence ; le
+  cabinet règle le défaut dans Paramètres › Interface ; le choix personnel l'emporte.
+- 301 couleurs bleutées des écrans les plus vus passent par une variable : inchangées en Classique, gris de même luminance (même
+  contraste) en Épuré. Contrastes contrôlés (texte 4,5:1, contrôles et focus 3:1, clair et sombre) ; les pages nouvelles suivent les
+  tailles du style (texte 14 px, métadonnées 12 px).
+
+**Fenêtre de l'agent**
+- Historique : « Supprimer » une discussion (corbeille, confirmation ; refusé à un lecteur ou participant, refusé si un travail est en
+  cours) et « Corbeille » pour la restaurer ; purge définitive après le délai du cabinet.
+- Supprimer une discussion efface aussi sa mémoire dans le modèle (échanges désormais reliés à leur discussion, propositions « à
+  retenir » en attente). Les échanges plus anciens, sans lien, ne sont effacés que s'ils sont sûrement ceux de la discussion (même
+  portée, même question, enregistrés pendant l'échange) ; un échange qui peut appartenir à une autre personne est gardé ; la purge
+  n'efface que les échanges reliés.
+- « Continuer ici » reprend une ancienne discussion dans la fenêtre, avec le même dossier et les mêmes droits contrôlés par le serveur ;
+  choisir un autre dossier retire le bandeau « Suite de la discussion ».
+- « Effacer la conversation » devient « Effacer l'affichage » (rien n'est supprimé), distinct de « Supprimer ».
+
+**Notes depuis Aujourd'hui**
+- Icône « Notes » à côté de « Pause » : fenêtre flottante non bloquante, déplaçable (souris, doigt, Alt + flèches), redimensionnable,
+  position retrouvée par compte, plein écran sur téléphone.
+- Enregistrement automatique ; une écriture concurrente est refusée et le texte de l'autre personne présenté, rien n'est écrasé.
+- Rattachement à un dossier (droits et dossiers réservés appliqués) : note partagée avec le dossier par défaut, option « Note privée » ;
+  sans dossier, la note reste personnelle. Historique paginé, recherche sans tenir compte des accents, versions et retour à une version.
+- « Ranger dans le dossier » (Word), « Enregistrer en Markdown », « Ajouter à la note commune » du dossier.
+- Questions préenregistrées en tapant « / » (/résumer, /points à vérifier, /actions, /questions au client, /chronologie) : réponse de
+  l'IA insérée seulement sur clic ; « Lire par l'IA » (faits et préférences proposés, « Retenir » ou « Écarter ») ; « Écouter ».
+- Notes vocales (30 minutes, 12 Mo au plus), transcription facultative par la dictée existante ; documents et images joints (PNG, JPEG,
+  WebP, PDF, Word ; SVG refusé), texte extrait et cherchable, aucune image envoyée à une IA ; schémas Excalidraw dans un cadre isolé.
+- Pièces des notes dans la sauvegarde chiffrée et l'export de réversibilité (pièces absentes ou modifiées signalées au manifeste) ;
+  quota par compte (2 Go par défaut) et refus clair si le disque devient trop plein ; le texte reste toujours enregistrable.
+
+**Réunions**
+- Information des participants (RGPD, article 226-1 du Code pénal) : « Enregistrer » ou « Importer » reste inactif tant que la case « Les
+  participants ont été informés de l'enregistrement (et de sa transcription) » n'est pas cochée (refus aussi côté serveur) ; la réunion
+  garde qui l'a cochée et quand, et le compte rendu rangé commence par « Participants informés de l'enregistrement le … ». Même case,
+  obligatoire, avant une séance de traduction en direct ; facultative pour une note vocale d'une conversation. Aucune mention d'IA
+  sur le compte rendu.
+- Nouvelle page « Réunions » (Toutes les fonctions › Agenda et tâches) : enregistrer depuis le navigateur (micro, son d'un onglet en
+  option) ou importer un fichier audio, rattacher à un dossier, notes horodatées.
+- Transcription en tâche de fond par la transcription locale, morceau par morceau, avancement visible, reprise au premier morceau
+  restant ; un morceau perdu est renvoyé à « Terminer », il ne bloque plus la réunion.
+- Compte rendu (résumé, décisions, actions, échéances proposées) par le modèle local seulement ; relu, corrigé et validé, puis rangé dans
+  le dossier en document Word ; aucune échéance inscrite à l'agenda sans décision.
+- Réunions privées ; audio gardé jusqu'à « Supprimer l'audio » ; quota par compte (5 Go par défaut) ; réunion sans nouveau son depuis
+  7 jours « abandonnée » (transcription possible de ce qui a été reçu) ; son audio n'est jamais effacé seul : il est signalé « à
+  examiner » dans Données et conservation.
+
+**Données et conservation (RGPD)**
+- Paramètres › « Données et conservation » (administrateur) : un tableau des durées de conservation par catégorie (courriels analysés,
+  conversations et mémoire de l'agent, notes et pièces, audio des notes vocales, réunions, traduction en direct, journaux techniques,
+  copies vers Open WebUI, traces d'envoi vers Ordalie et autres services externes, dossiers), avec valeur par défaut et explication
+  d'une ligne ; « jusqu'à suppression » possible. Ces durées sont indicatives (registre, analyse d'impact, avertissements) : le module
+  ne supprime rien de lui-même.
+- À l'échéance, carte « Données à examiner » (nombre, identifiants, dates, dossier ; jamais le contenu) et rappel discret dans
+  Aujourd'hui pour l'administrateur. Par catégorie : « Examiner », « Exporter la liste », et « Anonymiser » ou « Supprimer » là où elles
+  ont un sens, chacune avec une confirmation qui nomme le nombre exact d'éléments et le caractère irréversible ; le serveur ne traite que
+  des éléments réellement échus. Journal : catégorie et nombre seulement.
+- « Purger automatiquement à l'échéance » : case par catégorie, décochée par défaut, administrateur seulement, avec avertissement ;
+  aperçu de la prochaine purge. Les dossiers et leurs pièces ne sont jamais proposés à la suppression (« à examiner » seulement).
+  Les phrases de la traduction en direct ne sont plus effacées après 24 h : durée indicative, signalées à examiner, purge seulement
+  si l'administrateur l'a cochée.
+- Documents pour le cabinet, téléchargeables depuis la même rubrique en Markdown ou en Word (générateur Word existant) et remplis au
+  moment du téléchargement avec les réglages du cabinet : fiche de registre des traitements (finalités, bases légales, personnes et
+  données, y compris sensibles ou pénales possibles, destinataires, services externes activés, transferts hors UE qui en découlent,
+  durées du tableau, mesures de sécurité réellement en place), trame d'analyse d'impact pour l'usage de l'IA sur des données de
+  clients, modèle facultatif de clause d'information pour la lettre de mission, note de confidentialité complétée. Modèles dans
+  `docs/` (sans donnée réelle), chacun ouvert par « aide à adapter et à valider par le cabinet, responsable du traitement » ; une
+  seule ligne sur l'IA : contenus relus et validés par l'avocat, sous sa responsabilité éditoriale ; aucune mention imposée sur les
+  documents remis aux clients.
+
+**Traduction en direct (essai PolyTalk)**
+- Essai encadré avec PolyTalk (AGPL-3.0, installé à part par `install-polytalk.py`, en root) : désactivé par défaut, page visible
+  seulement quand l'administrateur l'a activée et que PolyTalk est installé ; avertissement permanent « ne remplace pas un interprète ».
+- AxiorHub est le seul client de PolyTalk, sur 127.0.0.1 : le navigateur ne lui parle jamais ; traduction par l'Ollama local ;
+  services de PolyTalk sur un réseau Docker sans sortie, transcription forcée en local, audio en mémoire seulement.
+- Phrase rendue dès que la transcription et la traduction sont là, ce qui est reçu gardé au-delà de 30 s ; phrases gardées jusqu'au
+  rangement ou à « Effacer la séance » (durée indicative 24 h, puis signalées à examiner) ; trace bilingue rangée dans le dossier. Voir `docs/POLYTALK-ESSAI.md`.
+
+**Valeurs et déontologie de l'IA**
+- En tête de la consigne de toutes les IA d'AxiorHub (tous fournisseurs, navigateur supervisé compris) et du modèle « AxiorHub Avocat »
+  d'Open WebUI : le serment de l'avocat, cité exactement (« Je jure, comme avocat, d'exercer mes fonctions avec dignité, conscience,
+  indépendance, probité et humanité. »), ses cinq engagements, et la défense des intérêts du client du cabinet, jamais de l'adversaire.
+- L'IA n'« jure » pas : elle travaille au service d'un avocat tenu par ce serment. Pseudonymisation, gardes et formats de réponse
+  inchangés.
+- Texte modifiable par l'administrateur dans Paramètres › IA (« Valeurs et déontologie de l'IA », 2 000 caractères, « Rétablir le
+  texte par défaut », avertissement si le texte est vidé).
+
+**Open WebUI**
+- Page « Conversations IA » : le cadre d'Open WebUI prend toute la largeur de la page (il s'arrêtait à 1 180 px, laissant vide le reste
+  des grands écrans) ; mesuré à 1920 et 2560 px, en Classique et en Épuré.
+- Comptes liés : créer, changer de rôle, désactiver ou réactiver un compte d'AxiorHub fait de même dans Open WebUI (administrateur →
+  administrateur ; autres rôles → utilisateur ; désactivé → en attente, rien n'est supprimé), en file, nouveaux essais en cas de panne.
+- Mot de passe d'AxiorHub recopié quand il est saisi, sauf pour les administrateurs par défaut (Open WebUI n'a pas de second facteur) :
+  leur compte Open WebUI reçoit un mot de passe propre, montré une seule fois, et « Nouveau mot de passe Open WebUI ».
+- Clé d'API Open WebUI créée et gardée chiffrée pour chaque compte ; état des comptes et « Synchroniser les comptes » dans Paramètres ›
+  Connexions.
+- Réglages d'Open WebUI changés depuis les Paramètres, sur une liste fermée (inscription, rôle par défaut, clés d'API, partage, notes
+  sur les réponses, durée des sessions, droits par défaut, modèle par défaut, voix) ; un réglage changé dans Open WebUI entre-temps
+  n'est remplacé qu'avec « Remplacer la valeur d'Open WebUI ».
+- Un dossier Open WebUI par dossier AxiorHub et par personne (« référence - nom du client ») et un dossier « Général ». Conversations
+  rattachées aux dossiers (créées par AxiorHub, rangées dans le dossier ou ayant appelé l'outil pour ce dossier) ; une référence dans le
+  titre est seulement proposée ; « Pas ce dossier », « Rattacher à… » et rubrique « Non classées ».
+- Instructions données à l'agent AxiorHub et ses réponses recopiées dans Open WebUI, dans une conversation dédiée au dossier (sinon
+  dans « Général ») ; la réponse n'est jamais retardée ; « N échanges non reportés — Réessayer » si Open WebUI est injoignable.
+- Mise à jour d'Open WebUI par un bouton (versions essayées avec AxiorHub, ou plus récente après avertissement), sauvegarde, contrôle
+  et retour automatique ; « Revenir à la version précédente » ; redémarrage ; réglages par l'environnement (adresse, langue, accès des
+  administrateurs aux conversations, export, mode hors ligne, fuseau, mémoire, nouvelle clé de session). Voir `docs/OPEN-WEBUI-5.6.113.md`.
+- L'interface n'a aucun accès à Docker : un service root traite une liste fermée de demandes. La mise à jour d'AxiorHub installe ce
+  pilotage d'elle-même quand Open WebUI a été installé par AxiorHub.
+
+**Ordalie par le navigateur supervisé**
+- « Demande à Ordalie », « passe par Ordalie », « compare avec Ordalie », « vérifie avec Ordalie » ou une rédaction « avec Ordalie »,
+  dans la fenêtre de l'agent ou l'onglet du dossier : l'instruction explicite part directement, sans second clic (pseudonymisation
+  selon le réglage, pièces jointes seulement si l'instruction les demande) ; une trace de ce qui est parti (texte exact, pièces, heure,
+  conversation Ordalie) est rangée avec la réponse. Réglage « Confirmer avant chaque envoi vers Ordalie » (désactivé par défaut) pour
+  revoir la liste exacte de ce qui part et cliquer « Autoriser » avant chaque envoi.
+- Service externe désactivé par défaut (réglage du cabinet) ; jamais pour un dossier réservé ; projet Ordalie nommé par la seule
+  référence du dossier ; connexion, vérification anti-robot ou interface changée : la main revient à l'avocat, jamais de mot de passe saisi.
+- Réponse et sources (liens Légifrance) enregistrées dans une note du dossier et reportées dans la discussion ; comparaison avec la
+  réponse d'AxiorHub par le modèle local ; document produit rangé dans « Pièces récupérées/Ordalie », sans écrasement, à relire.
+  Voir `docs/ORDALIE.md`.
+- Connexion : par adresse e-mail dans la fenêtre pilotée, ou, pour Google qui refuse les navigateurs pilotés (page de refus détectée,
+  main rendue), « Se connecter dans une fenêtre normale » (navigateur supervisé et carte Ordalie) : même profil, sans pilotage, fermeture
+  détectée par le verrou du profil, puis « Reprendre » avec la session du site. Aucune protection contournée.
+- Ordalie, d'après l'essai réel : questions d'Ordalie (options, réponse libre, « Passer ») relayées dans la carte, la fenêtre de l'agent et
+  le panneau du navigateur, réponse rendue dans Ordalie, plusieurs questions de suite, séance gardée ouverte pendant l'attente (2 h, réglable).
+- Ordalie : attente guidée par l'activité (« Annuler », « Tâche en cours », étapes, texte qui grandit) ; délai global 15 min et délai
+  d'inactivité 3 min réglables ; jamais de « partielle » pendant qu'Ordalie travaille (« à reprendre », conversation gardée).
+- Ordalie : réponse lue sans les libellés techniques (étapes rangées à part, repliées en fin de note ; sources à part) ; tous les documents
+  d'une réponse téléchargés et rangés dans le dossier AxiorHub.
+- Ordalie : demandes en file au lieu de « une demande à la fois » ; séance libérée à la fin de chaque mission (délai, erreur, arrêt) ;
+  reconnexion DevTools au navigateur piloté resté ouvert, fermeture propre par Browser.close, profil et session conservés.
+- Ordalie : file consommée par le service du poste seul (fil démarré avec le service, réveillé en fin de séance), jamais par une page ni
+  une lecture (GET) ; reprise au redémarrage (demande déjà partie : « à reprendre », jamais renvoyée ; sinon remise en file ; mission
+  « courriels » reprise au courriel suivant).
+- Ordalie : formule d'appel retirée (« demande à Ordalie de rédiger… » part comme « Rédige… ») ; suite dans la même conversation Ordalie
+  (même discussion ou même dossier), « nouvelle conversation » sur demande ; état de la mission en haut de la carte et dans la fenêtre de
+  l'agent ; « Récupérer la dernière réponse d'Ordalie » après une intervention manuelle.
+- Navigateur supervisé : états des « Dernières séances » en mots ; une séance non finie qui n'est plus active est dite interrompue.
+- Ordalie (2nd essai réel) : toute demande dans la même discussion de l'agent continue la conversation Ordalie précédente, quelle que soit
+  la formulation ; à défaut, même dossier dans les 2 heures ; nouvelle conversation seulement sur demande ou si la précédente n'existe plus.
+- Ordalie (2nd essai réel) : sans dossier, documents rangés dans « Téléchargements/AxiorHub/Ordalie » (dossier visible, jamais l'état
+  interne) ; tout téléchargement de la séance renommé d'après le nom proposé (extension constatée au besoin), sans doublon par empreinte,
+  aucun fichier GUID laissé ; « Ouvrir » et « Afficher dans le dossier » pour chaque document.
+- Ordalie : délai d'inactivité effectif sous Linux (une attente infime était comptée comme une prise de main et l'effaçait à chaque tour).
+- Ordalie : mission « réponses aux courriels par Ordalie » : une phrase qui cite Ordalie et vos courriels n'est jamais transmise telle quelle
+  (Ordalie ne lit jamais votre messagerie) ; AxiorHub sélectionne les courriels du jour (ou d'hier, de la semaine) de vos clients, en
+  envoie un à la fois, pseudonymisé, dans la conversation du dossier, puis dépose la réponse ré-identifiée et mise au style du cabinet
+  (modèle local) en BROUILLON en réponse au courriel, jamais envoyée ; liste à décocher, « Lancer », « Arrêter », récapitulatif « 3/7 ».
+- Page « Navigateur supervisé » simplifiée (après l'essai réel) : un seul champ « Que doit faire l'agent ? » (un seul micro), le site
+  (Automatique, Ordalie, un site autorisé ; une phrase qui cite Ordalie le choisit), le dossier prérempli et « Envoyer » ; confirmations
+  et questions d'Ordalie au-dessus du champ ; mission en cours dans une seule carte ; missions récentes et « Tout l'historique » ;
+  « Détails techniques » replié. Tout l'essentiel tient dans 1366 × 768 sans défiler. Sites autorisés, réglages d'Ordalie, modèle du
+  navigateur et accès à ce poste : Paramètres › IA et automatisations › « Navigateur supervisé ».
+- Fenêtre de l'agent : le dossier de la page du dossier est repris (une demande à Ordalie y partait sans dossier) ; « demande à
+  Ordalie… » se suit jusqu'au résultat dans la fenêtre (carte de mission avec Reprendre, Prendre la main, Arrêter, fenêtre normale,
+  questions ; « Envoyée à Ordalie » au lieu de « Réponse prête » tant que rien n'est revenu ; réponse, sources et documents, aussi
+  après réouverture ; pastille sur l'icône quand une question attend ; « Ouvrir la note du dossier »).
+
+**Sécurité (correctifs des relectures)**
+- Correctif de la 5.6.112 repris : une session de navigateur n'est jamais prise pour le jeton de service (un « Bearer » ajouté par une
+  personne connectée donnait les droits de l'administrateur ; défaut présent depuis la 5.6.100).
+- Prise de contrôle d'un compte Open WebUI : une adresse ne peut plus servir à deux comptes du cabinet ; un compte qu'AxiorHub n'a pas
+  créé n'est jamais modifié ni relié sans « Relier ce compte existant » ; un administrateur d'Open WebUI n'est jamais rétrogradé
+  automatiquement ; plus de compte créé pour un membre Nextcloud sans compte local.
+- Élévation vers root : les actions root ouvrent leurs dossiers sans suivre de lien et écartent une demande remplacée par un lien, un
+  dossier ou un tube nommé ; le code exécuté par root doit appartenir à root ; contrôles de forme sans saut de ligne final ; verrou
+  partagé avec la mise à jour d'AxiorHub ; l'ancien conteneur Open WebUI repart même si la restauration échoue.
+- Outil AxiorHub d'Open WebUI : il agit avec les droits de la personne pour toute la requête ; ses en-têtes ne sont crus qu'avec le
+  jeton de service vérifié, jamais quand un frontal l'injecte pour une session.
+- Supprimer une discussion retire aussi ses copies dans Open WebUI ; un mot de passe saisi pendant une recopie est gardé pour la suivante.
+- Notes, réunions et traduction : reçus des notes sans contenu, aucun fichier orphelin après une suppression, quotas, nettoyages
+  techniques par la maintenance.
+
+**Limites et points non vérifiés**
+- Mise à jour d'Open WebUI par le bouton : non essayée avec un vrai Docker ; les réglages, le rattachement et la copie des instructions
+  ont été essayés contre une instance d'essai Open WebUI 0.13.5.
+- Traduction en direct : non essayée contre un vrai PolyTalk (serveur simulé).
+- Transcription et compte rendu des réunions : non essayés avec de vrais modèles (transcription et modèle simulés).
+- Ordalie : essayé sur une page simulée locale (tests et parcours P113o) ; le vrai site a seulement été relevé ; « Télécharger le
+  document » est supposé donner le fichier directement (la fenêtre « Exporter le document » et « Ouvrir dans l'éditeur » sont prévus en
+  repli).
+
 ## 5.6.112 — Open WebUI clé en main : page « Conversations IA », conversation propre à chaque dossier, réglages identiques à AxiorHub ; survol lisible
 
 Demande du cabinet : afficher l'Open WebUI du cabinet dans AxiorHub avec toutes ses fonctions (historique de toutes les conversations),

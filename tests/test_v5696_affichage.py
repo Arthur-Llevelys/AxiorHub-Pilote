@@ -373,7 +373,7 @@ class Cache(Base):
         self.assertRegex(html, r'href="/p/static/figtree-latin\.woff2\?v=[\d.]+"')
         jetons = (STATIC / 'v5689-carbon-jetons.css').read_text(encoding='utf-8')
         self.assertEqual(jetons, ui_tokens5689.feuille())                             # feuille générée à jour (build-css)
-        self.assertEqual(set(re.findall(r'url\(([^)?]+)\?v=', jetons)), {'figtree-latin.woff2', 'plex-sans-400.woff2', 'plex-sans-600.woff2'})
+        self.assertEqual(set(re.findall(r'url\(([^)?]+)\?v=', jetons)), {'figtree-latin.woff2', 'plex-sans-400.woff2', 'plex-sans-600.woff2', 'inter-variable.woff2'})   # 5.6.113 (lot 7) : Inter (style « Épuré »)
 
     def test_U07_html_authentifie_jamais_en_cache_partage(self):
         for chemin in ('/aujourdhui', '/dossiers'):

@@ -273,8 +273,19 @@ JOB_LABELS['delta56100']='Analyse de nouvelles écritures (note et proposition �
 JOB_LABELS['gmail5697_redaction']='Réponse Gmail préparée par le modèle local'   # 5.6.97 (lot gmail)
 JOB_LABELS['courrier5679']='Rédaction d’un courrier sur le modèle Word du cabinet'   # 5.6.79
 JOB_LABELS['pilote_messagerie56102']='Pilote : réponse dans la messagerie instantanée'   # 5.6.102 (lot M)
+JOB_LABELS['ordalie56113_comparer']='Ordalie : comparaison avec la réponse d’AxiorHub (modèle local)'   # 5.6.113 (lot 12)
+JOB_LABELS['notes56113_ia']='Notes : question ou lecture par l’IA'   # 5.6.113 (lot 8)
+JOB_LABELS['ordalie56113_courriels']='Ordalie : réponses aux courriels du jour (brouillons, jamais envoyés)'   # 5.6.113 (lot 12)
+JOB_LABELS['ordalie56113_courriels_suite']='Ordalie : suite de la mission « réponses aux courriels »'   # 5.6.113 (lot 12)
+JOB_LABELS['notes56113_ranger']='Notes : rangement dans le dossier (Word ou Markdown)'   # 5.6.113 (lot 8)
+JOB_LABELS['notes56113_extraire']='Notes : texte d’une pièce jointe'   # 5.6.113 (lot 8)
 JOB_LABELS['tableau56103_dessin']='Pilote : schéma pour le tableau blanc de la messagerie'   # 5.6.103 (lot T)
 JOB_LABELS['lecteur56106_resume']='Résumé par l’IA des courriels choisis'   # 5.6.106 (lot V)
+JOB_LABELS['openwebui_comptes56113']='Compte reporté dans Open WebUI'   # 5.6.113 (lot 2)
+JOB_LABELS['openwebui_miroir56113']='Échange avec l’agent AxiorHub recopié dans Open WebUI'   # 5.6.113 (lot 5)
+JOB_LABELS['openwebui_liens56113']='Conversations Open WebUI rattachées aux dossiers'   # 5.6.113 (lot 4)
+JOB_LABELS['reunions56113_transcrire']='Réunions : transcription locale de l’enregistrement'   # 5.6.113 (lot 9)
+JOB_LABELS['reunions56113_resumer']='Réunions : compte rendu proposé par le modèle local'   # 5.6.113 (lot 9)
 JOB_LABELS['fraude56106_avis']='Second avis de l’IA locale sur un courriel suspect'   # 5.6.106 (lot F)
 JOB_LABELS['routine_message56106']='Routine déclenchée par l’arrivée d’un courriel'   # 5.6.106 (lot O)
 JOB_LABELS['vision56106_lecture']='Lecture d’une page scannée par un modèle capable de voir'   # 5.6.106 (lot I)
@@ -696,8 +707,9 @@ class App:
                 with self.mutex:self.failures.append((time.time(),client))
             return found is not None
         if raw.startswith('Bearer ') and auth.get('api_token_sha256'):
-            return hmac.compare_digest(hashlib.sha256(raw[7:].encode()).hexdigest(),
-                                       auth['api_token_sha256'])
+            ok=hmac.compare_digest(hashlib.sha256(raw[7:].encode()).hexdigest(),auth['api_token_sha256'])
+            if ok:environ['axiorhub.jeton_service']=True   # 5.6.113 : seul ce jeton vérifié rend crédibles les en-têtes X-OWUI-* de l'outil
+            return ok
         try:
             if not raw.startswith('Basic '):
                 return False
@@ -1059,6 +1071,9 @@ class App:
                                 try:payload=json.loads(env['wsgi.input'].read(length).decode())
                                 except (ValueError,UnicodeError):raise Stop('json_invalide') from None
                                 if not isinstance(payload,dict):raise Stop('objet_json_requis')
+                        # 5.6.113 : outil AxiorHub d'Open WebUI — droits de la personne appliqués à toute la requête (jeton de service seulement)
+                        from .openwebui_liens56113 import controle_resultat as _resultat56113,garde_outil as _garde56113
+                        _personne56113=_garde56113(cfg,env,api_path,payload,args)
                         # Resolve the small set of path parameters without exposing
                         # a generic router or filesystem path.
                         if re.fullmatch(r'/matters/[A-Za-z0-9_-]{1,80}',api_path):
@@ -1075,6 +1090,7 @@ class App:
                         elif re.fullmatch(r'/jobs/\d+/cancel',api_path) and env['REQUEST_METHOD']=='POST':
                             result=Desk(cfg).cancel_job(api_path.split('/')[-2])
                         else:result=dispatch(Desk(cfg),api_path,env['REQUEST_METHOD'],payload,args)
+                        result=_resultat56113(cfg,_personne56113,result)
                     body=json.dumps(result,ensure_ascii=False)
                 elif env['REQUEST_METHOD']=='POST':
                     length=int(env.get('CONTENT_LENGTH','0') or 0)
@@ -1294,7 +1310,8 @@ class App:
                     elif action in ('save_workspace_mapping','link_invoice_client'):
                         target='/matter?'+urlencode({'id':form.get('matter','')})
                     elif action=='save_external_url':
-                        target='/parametres?tab=connexions' if form.get('back')=='settings' else '/administration'
+                        target=('/parametres?rubrique=openwebui' if form.get('back')=='openwebui' else   # 5.6.113 : rubrique Open WebUI
+                                '/parametres?tab=connexions' if form.get('back')=='settings' else '/administration')
                     elif action in ('associate','remove_contact') and form.get('back')=='contacts':
                         target='/contacts?'+urlencode({'job':job})
                     elif action=='sync_caldav_tasks':
@@ -1442,7 +1459,7 @@ class App:
                     # 5.6.9 : /favicon.ico est demandé d'office par les navigateurs ; 5.6.11 : vraies tailles d'icônes PWA (192, 512, maskable).
                     name='axiorhub-icon.png' if path=='/favicon.ico' else path.rsplit('/',1)[-1]
                     body=(Path(__file__).parent/'static'/name).read_bytes();kind='image/png'
-                elif path in ('/static/plex-sans-400.woff2','/static/plex-sans-600.woff2','/static/figtree-latin.woff2'):   # 5.6.89 : police de l'interface, servie par l'application ; 5.6.96 (U03) : Figtree
+                elif path in ('/static/plex-sans-400.woff2','/static/plex-sans-600.woff2','/static/figtree-latin.woff2','/static/inter-variable.woff2'):   # 5.6.89 : police de l'interface, servie par l'application ; 5.6.96 (U03) : Figtree ; 5.6.113 (lot 7) : Inter (style « Épuré »)
                     body=(Path(__file__).parent/'static'/path.rsplit('/',1)[-1]).read_bytes();kind='font/woff2'
                 else:
                     body=self.page(cfg,auth,path,args)
@@ -2708,6 +2725,11 @@ def serve(config_path,auth_path,port=8769,host='127.0.0.1'):
         from .secours56109 import declarer
         if declarer(_config,error,'interface') is None:raise
     passerelle5689.installer(_config)
+    try:   # 5.6.113 (lot 12) : envois à Ordalie demandés dans la fenêtre de l'agent (préparés par le worker) lancés ici, où vit le navigateur supervisé
+        from .ordalie56113 import demarrer_lanceur
+        demarrer_lanceur(config_path, auth_path)
+    except Exception:
+        pass
     # send_bytes=1 : chaque écriture part tout de suite (sinon Waitress retient ~18 Ko et les événements du flux SSE restent en attente).
     # 5.6.20 : port et hôte paramétrables (mode poste) ; l'écoute reste locale par défaut.
     waitress_serve(application,host=host,port=int(port),threads=24,send_bytes=1,

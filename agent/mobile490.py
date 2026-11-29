@@ -199,6 +199,8 @@ def unsubscribe(desk, endpoint='', everything=False):
 def _post(url, headers):
     req = urllib.request.Request(url, data=b'', method='POST', headers={**headers, 'Content-Length': '0'})
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    from .passerelle5689 import presenter as _presenter113
+    _presenter113('POST', url, volume=0)   # 5.6.113 (RGPD) : journal des envois vers l'extérieur
     try:
         with opener.open(req, timeout=10) as r:
             return r.status

@@ -239,6 +239,8 @@ def fetch_client_document(url):
             return None
     opener = urllib.request.build_opener(NoRedirect)
     request = urllib.request.Request(url, headers={'Accept': 'application/json', 'User-Agent': 'AxiorHub-Pilote'})
+    from .passerelle5689 import presenter as _presenter113
+    _presenter113('GET', url)   # 5.6.113 (RGPD) : journal des envois vers l'extérieur
     with opener.open(request, timeout=6) as response:
         if response.status != 200:
             raise Stop('document_client_illisible')

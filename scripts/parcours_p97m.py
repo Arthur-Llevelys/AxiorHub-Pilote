@@ -35,7 +35,7 @@ def _attendre(p, motif, clic, quoi, navigation=True):
     except Delai:
         nav.verifier(reponse is not None and reponse.ok, '%s : refusé (HTTP %s)' % (quoi, reponse.status if reponse else '?'))
         raise nav.Echec('%s : la page n’a pas suivi après l’envoi' % quoi) from None
-    p.wait_for_load_state('networkidle')
+    _nav().attendre_calme(p)
     return reponse
 
 
@@ -86,7 +86,7 @@ def p97m_documents_mission(banc, s):
     # conflit entre deux onglets ouverts sur la même version
     autre = s.context.new_page()
     autre.goto(url_doc, wait_until='load')
-    autre.wait_for_load_state('networkidle')
+    _nav().attendre_calme(autre)
     p.fill('#m97-texte', p.input_value('#m97-texte') + '\nTexte de l’onglet A')
     _attendre(p, 'creation/enregistrer', lambda: p.click('.m97-editeur button[type=submit]'), 'version 3 (onglet A)')
     autre.fill('#m97-texte', autre.input_value('#m97-texte') + '\nTexte de l’onglet B')
@@ -98,7 +98,7 @@ def p97m_documents_mission(banc, s):
     autre.screenshot(path=str(sortie / 'P97m-conflit.png'), full_page=True)
     with autre.expect_navigation(timeout=15000):
         autre.click('[data-m97-copie]')
-    autre.wait_for_load_state('networkidle')
+    _nav().attendre_calme(autre)
     verifier('Texte de l’onglet B' in autre.input_value('#m97-texte'), 'la copie ne garde pas le texte de l’onglet B')
     autre.close()
     with banc.desk() as d:

@@ -237,6 +237,14 @@ def answer_question(desk, args):
         route = routed_config(desk.c,purpose)
         route['timeout_seconds'] = rapide5680.deadline(desk.c,purpose,route.get('timeout_seconds',240))
         quick = rapide5680.small_talk_answer(row['content']) if rapide5680.conversation_only(args,matter,key,row['content']) else None   # 5.6.81
+        _ordalie = None
+        try:   # 5.6.113 (lot 12) : « demande à Ordalie », « compare avec Ordalie »… : envoi préparé, rien ne part sans « Autoriser »
+            from .ordalie56113 import depuis_l_agent as _ordalie56113
+            _ordalie = _ordalie56113(desk,str(args.get('auteur') or ''),'',row['content'],matter,row['thread_id'],message_id,args.get('page_context'))
+        except Exception:
+            _ordalie = None
+        if _ordalie and _ordalie['genre'] in ('question','redaction'):   # l'agent ne répond pas à la place d'Ordalie : il dit quoi vérifier et où autoriser
+            quick = {'answer':_ordalie['texte'],'sources':[],'proposed_actions':[],'conversation':True}
         if quick is None:   # 5.6.109 (I2) : « Crée un agent de prise de rendez-vous… » : chemin du parcours guidé, sans modèle, rien n'est créé
             from .bland56109 import reponse_intention
             quick = reponse_intention(desk, row['content'])
@@ -247,7 +255,8 @@ def answer_question(desk, args):
             result = quick or chat(desk, {'matter': matter, 'key': key, 'question': row['content'], 'societe5688': controle,
                                  'attachment_id':args.get('attachment_id',''),
                                  'attachment_ids':args.get('attachment_ids',[]), 'auteur':str(args.get('auteur') or ''),   # 5.6.96 (M04)
-                                 'page_context':_page_context(args.get('page_context'),matter),'rapide':True,'purpose':purpose},
+                                 'page_context':_page_context(args.get('page_context'),matter),'rapide':True,'purpose':purpose,
+                                 'fil113': row['thread_id']},   # 5.6.113 (lot 1) : mémoire du modèle reliée à la discussion
                           DAV(desk.c['nextcloud']) if matter else None,
                           _ModeleDiffere(Model,route), box, return_result=True)
         except Stop as error:
@@ -266,14 +275,25 @@ def answer_question(desk, args):
     desk.db.execute('UPDATE assistant_messages SET status=?,updated=? WHERE id=?',
                     ('done', desk.now(), message_id))
     # 5.6.97 (B09) : la réponse porte le travail de SA question : la mission retrouve sa réponse même si d'autres questions suivent dans le fil
-    desk.db.execute('''INSERT INTO assistant_messages
+    _reponse = desk.db.execute('''INSERT INTO assistant_messages
         (thread_id,role,content,status,sources,job_id,created,updated)
         VALUES (?,?,?,?,?,?,?,?)''',
         (row['thread_id'], 'assistant', result['answer'], 'done',
-         json.dumps(result.get('sources', []) + societe5688.sources_carte(controle), ensure_ascii=False), row['job_id'], desk.now(), desk.now()))
+         json.dumps(result.get('sources', []) + societe5688.sources_carte(controle), ensure_ascii=False), row['job_id'], desk.now(), desk.now())).lastrowid
     desk.db.execute('UPDATE assistant_threads SET updated=? WHERE id=?',
                     (desk.now(), row['thread_id']))
+    if _ordalie and _ordalie['genre'] in ('comparaison','verification'):   # 5.6.113 (lot 12) : la réponse d'AxiorHub d'abord, puis l'envoi à Ordalie à autoriser
+        desk.db.execute('INSERT INTO assistant_messages(thread_id,role,content,status,sources,job_id,created,updated) VALUES (?,?,?,?,?,?,?,?)',
+                        (row['thread_id'],'assistant',_ordalie['texte'],'done','[]',row['job_id'],desk.now(),desk.now()))
+    _miroir = None
+    try:   # 5.6.113 (lot 5) : échange mis en file pour Open WebUI dans CETTE transaction, sans réseau ; jamais d'effet sur la réponse
+        from .openwebui_miroir56113 import mettre_en_file as _miroir56113
+        _miroir = _miroir56113(desk, str(args.get('auteur') or ''), row['thread_id'], message_id, _reponse, matter, purpose)
+    except Exception:
+        _miroir = None
     desk.db.commit()
+    if _miroir:
+        desk.notify_queued(_miroir, {'reponse': _reponse})
     try:   # 5.6.88 : propositions à retenir (motifs, sans modèle par défaut) ; ne retarde ni n'empêche jamais la réponse
         from . import memoire5688
         if not result.get('connecteur'):   # 5.6.96 : une liste rendue par le connecteur ne contient aucune rédaction à retenir

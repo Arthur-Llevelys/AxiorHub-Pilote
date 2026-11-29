@@ -2085,14 +2085,14 @@
 "when": "Um einen Auszug, eine Entscheidung oder eine Bekanntmachung online abzurufen oder den Stand eines Verfahrens zu prüfen, ohne jeden Klick selbst zu machen.",
 "prerequisites": "Die App AxiorHub Pilote für Windows oder Ubuntu mit installiertem Microsoft Edge, Google Chrome oder Chromium.",
 "steps": [
-"Beschreiben Sie die Aufgabe, wählen Sie die Akte für die Unterlagen und klicken Sie auf „Lancer“.",
+"Schreiben Sie in „Was soll der Agent tun?“; wählen Sie die Website (oder „Automatisch“) und die Akte für die Unterlagen, dann „Senden“. Ein Satz, der Ordalie nennt („frage Ordalie…“), wählt Ordalie von selbst.",
 "Ein Browserfenster öffnet sich: Der Agent arbeitet darin Schritt für Schritt, Sie sehen jede Seite.",
 "Verlangt die Website eine Anmeldung, einen Code oder eine Bot-Prüfung, erledigen Sie dies selbst im Fenster und klicken dann auf „Reprendre“.",
 "Will der Agent bezahlen, senden, einreichen, unterschreiben oder löschen, antworten Sie mit „Autoriser“ oder „Refuser“.",
 "Jederzeit: „Prendre la main“, „Rendre la main“ oder „Arrêter“."
 ],
 "result": "Heruntergeladene Dateien und gespeicherte Seiten liegen im Ordner „Pièces récupérées“ der Akte; eine Zusammenfassung wird angezeigt.",
-"verify": "Die Sitzung erscheint unter „Dernières séances“ mit ihren Dateien; öffnen Sie die Akte, um die Unterlagen zu finden.",
+"verify": "Die laufende Mission erscheint unter dem Feld, danach unter „Letzte Missionen“ mit ihrem Ergebnis; öffnen Sie die Akte, um die Unterlagen zu finden.",
 "errors": [
 [
 "„Kein kompatibler Browser auf diesem Rechner“",
@@ -2368,6 +2368,59 @@
 "Tester la connexion",
 "Activer le connecteur"
 ],
+"version": "5.6.36"
+},
+"reunions": {
+"objective": "Eine Besprechung festhalten: Aufnahme, Transkription und geprüftes Protokoll, in der Akte abgelegt.",
+"when": "Für einen Mandantentermin, eine Teambesprechung oder ein Gespräch, für das Sie ein Protokoll möchten.",
+"prerequisites": "Diktat an diesem Arbeitsplatz (Einstellungen › Stimme) für die Transkription; ein lokales Modell für das Protokoll.",
+"steps": [
+"Geben Sie einen Titel ein und ordnen Sie die Besprechung möglichst einer Akte zu.",
+"Klicken Sie auf „Aufnehmen“ (Mikrofon, und Ton des Tabs, wenn angekreuzt) oder importieren Sie eine Audiodatei.",
+"Notieren Sie während der Aufnahme die wichtigen Punkte: jede Notiz erhält einen Zeitstempel.",
+"„Beenden“: die Transkription läuft auf dem Server, Stück für Stück.",
+"Prüfen und korrigieren Sie das vorgeschlagene Protokoll, dann „Bestätigen“ und „In der Akte ablegen“."
+],
+"result": "Ein Word-Dokument „Besprechungsprotokoll“ in der Akte; das Audio bleibt bis „Audio löschen“.",
+"verify": "Die Besprechung zeigt „In der Akte abgelegt“ und den Pfad des Dokuments.",
+"errors": [
+[
+"Keine lokale Transkription",
+"Aktivieren Sie das Diktat an diesem Arbeitsplatz unter Einstellungen › Stimme, dann „Fortsetzen“."
+],
+[
+"Transkription unterbrochen",
+"Bereits transkribierte Stücke bleiben erhalten: „Fortsetzen“ macht beim ersten verbleibenden Stück weiter."
+]
+],
+"example": "Termin mit Herrn DURAND in der Akte DOS-001: aufnehmen, „Einigung über den Zeitplan“ notieren, dann das Protokoll ablegen.",
+"buttons": [],
+"version": "5.6.36"
+},
+"traduction_directe": {
+"objective": "Die mündliche Übersetzung eines Gesprächs Satz für Satz testen, ohne dass etwas den Server der Kanzlei verlässt.",
+"when": "Um jemanden zu verstehen, der eine andere Sprache spricht, ergänzend zu einem Dolmetscher, nie an seiner Stelle.",
+"prerequisites": "PolyTalk vom Administrator auf dem Server installiert (install-polytalk.py) und die Seite unter Einstellungen › KI und Automatisierung aktiviert.",
+"steps": [
+"Wählen Sie die gesprochene Sprache und die Zielsprache.",
+"Klicken Sie auf „Sprechen“, sagen Sie einen Satz (höchstens 15 Sekunden), dann „Satz beenden“.",
+"Lesen Sie den erkannten Satz und seine Übersetzung nebeneinander; prüfen Sie sie.",
+"Um das Gespräch zu behalten, wählen Sie die Akte und dann „Zweisprachiges Protokoll in der Akte speichern“."
+],
+"result": "Ein Word-Dokument „Zweisprachiges Protokoll“ in der Akte; die Sätze der Sitzung werden danach gelöscht.",
+"verify": "Die Meldung zeigt den Pfad des Dokuments in der Akte.",
+"errors": [
+[
+"Der Übersetzungsdienst antwortet nicht",
+"Bitten Sie den Administrator, PolyTalk zu prüfen („PolyTalk testen“)."
+],
+[
+"Seite fehlt",
+"Der Test ist nicht aktiviert: nur der Administrator kann ihn aktivieren, sobald PolyTalk installiert ist."
+]
+],
+"example": "Fiktives Gespräch mit Herrn DURAND, auf Englisch, in der Akte DOS-001.",
+"buttons": [],
 "version": "5.6.36"
 }
 }

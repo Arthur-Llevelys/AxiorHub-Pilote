@@ -130,6 +130,12 @@ JOBS |= {'opportunites5676'}   # 5.6.76 : prospects repérés dans les courriels
 JOBS |= {'accord56102'}   # 5.6.102 (lot K) : accord du client détecté (modèle local), plan documents → projet de courriel (jamais d'envoi)
 JOBS |= {'pilote_messagerie56102'}   # 5.6.102 (lot M) : réponse de Pilote dans la messagerie instantanée (« @pilote », « Résumer »)
 USER_JOBS |= {'pilote_messagerie56102'}
+JOBS |= {'ordalie56113_comparer'}   # 5.6.113 (lot 12) : réponse d'AxiorHub et réponse d'Ordalie comparées par le modèle local
+USER_JOBS |= {'ordalie56113_comparer'}
+JOBS |= {'ordalie56113_courriels', 'ordalie56113_courriels_suite'}   # 5.6.113 (lot 12) : réponses aux courriels par Ordalie (courriel suivant ; brouillon déposé, jamais envoyé)
+USER_JOBS |= {'ordalie56113_courriels', 'ordalie56113_courriels_suite'}
+JOBS |= {'notes56113_ia', 'notes56113_ranger', 'notes56113_extraire'}   # 5.6.113 (lot 8) : notes d'Aujourd'hui — commandes « / » et lecture par l'IA, rangement dans le dossier, texte des pièces
+USER_JOBS |= {'notes56113_ia', 'notes56113_ranger', 'notes56113_extraire'}
 JOBS |= {'tableau56103_dessin'}   # 5.6.103 (lot T) : « @pilote dessine » → proposition de schéma (Mermaid) pour le tableau blanc de la discussion
 USER_JOBS |= {'tableau56103_dessin'}
 JOBS |= {'lecteur56106_resume'}   # 5.6.106 (lot V) : résumé par l'IA des courriels cochés (droits de la personne relus, jamais posté ni envoyé)
@@ -137,6 +143,9 @@ USER_JOBS |= {'lecteur56106_resume'}
 JOBS |= {'routine_message56106'}   # 5.6.106 (lot O) : routines « sur message » — courriels arrivés confrontés aux routines (travail automatique)
 JOBS |= {'vision56106_lecture'}   # 5.6.106 (lot I) : lecture d'une page par un modèle capable de voir (masquée avant tout envoi externe ; automatique : local seulement)
 USER_JOBS |= {'vision56106_lecture'}
+JOBS |= {'openwebui_miroir56113'}   # 5.6.113 (lot 5) : instruction et réponse de l'agent recopiées dans Open WebUI (clé de l'auteur, sans IA)
+JOBS |= {'openwebui_liens56113'}   # 5.6.113 (lot 4) : balayage des conversations Open WebUI d'une personne (sa clé), rattachement aux dossiers (sans IA)
+JOBS |= {'openwebui_comptes56113'}   # 5.6.113 (lot 2) : compte d'AxiorHub créé, modifié, désactivé ou réactivé → même chose dans Open WebUI (sans IA)
 JOBS |= {'fraude56106_avis'}   # 5.6.106 (lot F) : second avis d'un modèle LOCAL sur un courriel signalé (option désactivée par défaut ; travail automatique)
 JOBS |= {'synchro_livrables5689','controle_livrable5689','export_livrable5689','modifier_livrable5689'}   # 5.6.89 : registre des livrables, contrôles, export suivi, proposition assistée
 USER_JOBS |= {'export_livrable5689','modifier_livrable5689','controle_livrable5689'}
@@ -147,6 +156,8 @@ USER_JOBS |= {'assistance5689'}
 JOBS |= {'matrice_ia5689','rediger_acte5689','candidat_delai5689'}   # 5.6.89 : contentieux : propositions pour la matrice, rédaction d'un acte par section, événement de délai
 USER_JOBS |= {'matrice_ia5689','rediger_acte5689','candidat_delai5689'}
 JOBS |= {'delta56100'}   # 5.6.100 (lot G) : nouvelles conclusions → note et proposition sourcées (automatique, avec modèle : hors SANS_MODELE)
+JOBS |= {'reunions56113_transcrire','reunions56113_resumer'}   # 5.6.113 (lot 9) : transcription locale d'une réunion par morceaux, compte rendu par le modèle local
+USER_JOBS |= {'reunions56113_transcrire','reunions56113_resumer'}
 JOBS |= {'ranger_notes5666'}   # 5.6.66 : notes internes déposées en brouillon → documents Word des dossiers
 USER_JOBS |= {'ranger_notes5666'}
 JOBS |= {'maj_local5661'}   # 5.6.61 : mise à jour signée d'un poste (Windows, Ubuntu) depuis la page des versions
@@ -162,7 +173,7 @@ ANALYSIS_CAP = 6
 JOBS |= {'sauvegarde5688','export5688','controle5688'}   # 5.6.88 : sauvegarde chiffrée, export intégral, contrôle d'une archive (sans IA)
 CONTROL_JOBS = ('health','sauvegarde5688','export5688','controle5688')   # 5.6.88 : sans IA, leur propre verrou : ils ne bloquent pas les rédactions
 # Travaux qui n'attendent jamais le verrou général exclusif : ils ne peuvent pas « réserver » ce verrou (R09).
-NON_EXCLUSIVE_JOBS = frozenset(('live_calendar430','live_documents430','automation_setting','run','live_mail430')+CONSERVATION_JOBS+CONTROL_JOBS)
+NON_EXCLUSIVE_JOBS = frozenset(('live_calendar430','live_documents430','automation_setting','run','live_mail430','openwebui_comptes56113','openwebui_liens56113','openwebui_miroir56113')+CONSERVATION_JOBS+CONTROL_JOBS)
 USER_JOBS |= {'refresh_matter_graph380','start_playbook380','advance_playbook380',
               'complete_playbook_step380','prepare_ecosystem_action380','run_business_evaluation380'}
 USER_JOBS |= {'production_cycle390','advance_playbooks390'}
@@ -182,6 +193,7 @@ NORMAL_JOBS |= {'set_learning_rule392'}
 NORMAL_JOBS |= {'verify_deliverable420','snapshot_metrics420'}
 NORMAL_JOBS |= {'analyze_notice440','analyze_deadline450','extract_facts460','analyser_dossier5624','fiche_dossier5627'}
 NORMAL_JOBS |= {'search_index490'}
+NORMAL_JOBS |= {'openwebui_comptes56113'}   # 5.6.113 (lot 2) : hors plafonds des travaux automatiques
 
 
 AUTOMATIC_PRIORITY=30      # en deçà : demande de l'avocat ; au-delà : travail automatique (surveillance, indexation…)
@@ -385,7 +397,7 @@ class Desk:
             if handle is not None:
                 fcntl.flock(handle, fcntl.LOCK_EX)
             self._open(c)
-            self._prepare()
+            self._prepare_rapide()
         finally:
             if handle is not None:
                 try:
@@ -393,6 +405,30 @@ class Desk:
                 except OSError:
                     pass
                 handle.close()
+
+    def _prepare_rapide(self):
+        """5.6.113 (lot 0.2) : la préparation du schéma (une centaine de ``CREATE … IF NOT EXISTS`` validés chacun) tourne en
+        ``synchronous=NORMAL`` puis la connexion revient à son réglage d'avant (FULL par défaut) pour tout le reste de sa vie.
+        Sûr en journal WAL : une coupure de courant peut perdre les dernières validations, jamais corrompre la base ; or la
+        préparation est idempotente et rejouée à l'ouverture suivante, et la première écriture ordinaire (FULL) synchronise le
+        journal entier. Le réglage n'est abaissé que si la base est bien passée en WAL. ``state.py`` (FULL) n'est pas concerné."""
+        mode = self.db.execute('PRAGMA journal_mode=WAL').fetchone()
+        if not mode or str(mode[0]).lower() != 'wal':
+            self._prepare()
+            return
+        avant = int(self.db.execute('PRAGMA synchronous').fetchone()[0])
+        self.db.execute('PRAGMA synchronous=NORMAL')
+        try:
+            self._prepare()
+        except BaseException:
+            try:
+                self.db.execute('PRAGMA synchronous=%d' % avant)
+            except (sqlite3.Error, AttributeError):
+                pass   # transaction interrompue : _prepare_waiting l'annule et referme la connexion (réglage perdu avec elle)
+            raise
+        if self.db.in_transaction:
+            self.db.commit()   # SQLite refuse de changer le réglage dans une transaction ; la préparation valide déjà tout ce qu'elle écrit
+        self.db.execute('PRAGMA synchronous=%d' % avant)
 
     def _open(self, c):
         self.c = c
@@ -570,6 +606,8 @@ class Desk:
         ensure_sync56108_schema(self)
         from .fichiers56103 import ensure_schema as ensure_fichiers56103_schema   # 5.6.103 (lot F) : page « Fichiers » (commandes, notes et couleurs, verrous, versions du poste)
         ensure_fichiers56103_schema(self)
+        from .ordalie56113 import ensure_schema as ensure_ordalie56113_schema; ensure_ordalie56113_schema(self)   # 5.6.113 (lot 12) : demandes à Ordalie, projets des dossiers, reçus
+        from .notes56113 import ensure_schema as ensure_notes56113_schema; ensure_notes56113_schema(self)   # 5.6.113 (lot 8) : notes d'Aujourd'hui (notes, versions, index plein texte, pièces, lectures, rangements, fenêtres, reçus)
         from .tableau56103 import ensure_schema as ensure_tableau56103_schema   # 5.6.103 (lot T) : tableau blanc de la messagerie (scènes, versions, images, propositions de Pilote)
         ensure_tableau56103_schema(self)
         from .redaction56106 import ensure_schema as ensure_redaction56106_schema   # 5.6.106 (lot R) : modèles de réponse du cabinet (texte), reçus d'idempotence
@@ -619,6 +657,8 @@ class Desk:
         reprises56101(self)
         from .sources_publiques56109 import ensure_schema as ensure_sources56109_schema; ensure_sources56109_schema(self)   # 5.6.109 (lot S, F11) : sondes des sources publiques, préconfiguration des seules entrées manquantes (aucun réseau)
         from .international56109 import ensure_schema as ensure_international56109_schema; ensure_international56109_schema(self)   # 5.6.109 (lot S, G18-G19) : identités de registre étranger (contacts), documents publics classés, reçus
+        from .reunions56113 import ensure_schema as ensure_reunions56113_schema; ensure_reunions56113_schema(self)
+        from .traduction56113 import ensure_schema as ensure_traduction56113_schema; ensure_traduction56113_schema(self)   # 5.6.113 (lot 10) : phrases de séance (durée indicative 24 h), traces rangées   # 5.6.113 (lot 9) : réunions, morceaux transcrits, notes horodatées, reçus
         from .historique56109 import ensure_schema as ensure_historique56109_schema; ensure_historique56109_schema(self)   # 5.6.109 (lot H, F09) : propriétaires, participants, préférences, groupes, liens, contextes, brouillons et reçus des discussions de l'assistant
         from .poste56109 import ensure_schema as ensure_poste56109_schema; ensure_poste56109_schema(self)   # 5.6.109 (lot O, F12 et G13) : autorisations de mission sur le poste, reçus, postes associés, ordres signés et baux du compagnon
         from .decision56109 import ensure_schema as ensure_decision56109_schema; ensure_decision56109_schema(self)   # 5.6.109 (lot K, F07) : décisions locales (journal sans contenu), questions ciblées par mission, reçus
@@ -1118,6 +1158,9 @@ class Desk:
         if kind=='delta56100':   # 5.6.100 (lot G) : lecture vérifiée d'une pièce, puis analyse d'un événement de réception
             from .delta56100 import perform as _delta56100
             return _delta56100(self,kind,args)
+        if kind in ('reunions56113_transcrire','reunions56113_resumer'):   # 5.6.113 (lot 9)
+            from .reunions56113 import perform as _reunions56113
+            return _reunions56113(self,kind,args)
         if kind=='ranger_notes5666':
             from .notes5666 import file_drafts
             return file_drafts(self,args)
@@ -1142,6 +1185,12 @@ class Desk:
         if kind=='accord56102':   # 5.6.102 (lot K) : détection de l'accord du client, avancement d'un plan
             from .accord56102 import job as accord56102_job
             return accord56102_job(self,args)
+        if kind=='openwebui_miroir56113':   # 5.6.113 (lot 5) : échanges avec l'agent recopiés dans Open WebUI (aucun texte dans les arguments ni le résultat)
+            from .openwebui_miroir56113 import job as owui56113_miroir;return owui56113_miroir(self,args)
+        if kind=='openwebui_liens56113':   # 5.6.113 (lot 4) : rattachement des conversations Open WebUI aux dossiers (clé de la personne)
+            from .openwebui_liens56113 import job as owui56113_liens;return owui56113_liens(self,args)
+        if kind=='openwebui_comptes56113':   # 5.6.113 (lot 2) : compte d'AxiorHub reporté dans Open WebUI (aucun secret dans les arguments ni le résultat)
+            from .openwebui_comptes56113 import job as owui56113_job;return owui56113_job(self,args)
         if kind=='fraude56106_avis':   # 5.6.106 (lot F) : second avis d'un modèle local sur un courriel signalé (jamais externe)
             from .fraude56106 import job as fraude56106_job
             return fraude56106_job(self,args)
@@ -1152,6 +1201,18 @@ class Desk:
         if kind=='lecteur56106_resume':   # 5.6.106 (lot V) : résumé des courriels cochés (volet de droite de Courriels)
             from .lecteur56106 import job as lecteur56106_job
             return lecteur56106_job(self,args)
+        if kind=='ordalie56113_courriels':   # 5.6.113 (lot 12) : mission « réponses aux courriels par Ordalie » : courriel suivant
+            from .ordalie_courriels56113 import avancer as ordalie56113_avancer
+            return ordalie56113_avancer(self,args['mission'])
+        if kind=='ordalie56113_courriels_suite':   # 5.6.113 (lot 12) : réponse d'Ordalie revenue → brouillon déposé (jamais envoyé), courriel suivant
+            from .ordalie_courriels56113 import apres_demande as ordalie56113_apres
+            return ordalie56113_apres(self,args['demande']) or {'etat':'sans_suite'}
+        if kind=='ordalie56113_comparer':   # 5.6.113 (lot 12) : comparaison AxiorHub / Ordalie par le modèle local
+            from .ordalie56113 import comparer as ordalie56113_comparer
+            return ordalie56113_comparer(self,args)
+        if kind in ('notes56113_ia','notes56113_ranger','notes56113_extraire'):   # 5.6.113 (lot 8) : notes d'Aujourd'hui (droits de la personne relus)
+            from .notes56113 import executer as notes56113_executer
+            return notes56113_executer(self,kind,args)
         if kind=='tableau56103_dessin':   # 5.6.103 (lot T) : Pilote dessine un schéma pour le tableau blanc (droits de la personne qui l'a demandé)
             from .tableau56103 import job as tableau56103_job
             return tableau56103_job(self,args)

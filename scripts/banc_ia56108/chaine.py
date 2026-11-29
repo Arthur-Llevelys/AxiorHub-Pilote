@@ -116,7 +116,8 @@ class ModeleScripte:
 
     def _post(self, chemin, corps):
         self.requetes.append(corps)
-        systeme = str((corps.get('messages') or [{}])[0].get('content') or '')
+        from agent.valeurs56113 import sans_socle   # 5.6.113 (lot 11) : l'étape se reconnaît après le socle de valeurs
+        systeme = sans_socle((corps.get('messages') or [{}])[0].get('content'))
         if corps.get('format'):
             texte = self.besoins
         elif systeme.startswith('Tu relis un texte juridique'):

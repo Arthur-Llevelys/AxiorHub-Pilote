@@ -131,7 +131,7 @@ class Survol(unittest.TestCase):
         self.assertIn(':where(#ws-main nav) a:hover{background:var(--ui-marque-doux,#edf5ff)}', css)
         self.assertIn(':root body[data-carbon] .ws-topbar-actions > a:hover{color:var(--ui-marque-survol,#0043ce)}', css)
         self.assertNotIn(':root[data-theme=dark] :where', css)                   # préfixe de thème sous :where : spécificité nulle
-        self.assertEqual(shell501.BUNDLE[-1], 'v56112.css')                      # chargée en dernier : rien ne la recouvre par l'ordre
+        self.assertEqual(shell501.BUNDLE[-2:], ('v56112.css', 'v56113-epure.css'))   # chargée en dernier ; après elle, seulement le style « Épuré » (sous :root[data-style=epure])
         self.assertIn('/* ==== v56112.css ==== */', (ROOT / 'agent' / 'static' / 'app520.css').read_text(encoding='utf-8'))
 
 
@@ -150,10 +150,27 @@ class Page(Base):
         self.assertEqual(ordre[ordre.index('/messagerie') + 1], '/conversations-ia')
         self.assertIn('aria-current="page"', nav.split('/conversations-ia"')[1].split('>', 1)[0])
 
+    def test_page_en_pleine_largeur_les_autres_gardent_la_largeur_de_lecture(self):
+        """5.6.113 : le cadre d'Open WebUI prend toute la largeur de la zone de contenu (il s'arrêtait à 1 180 px, largeur de lecture
+        des pages ``p5636``) ; mesuré dans un vrai navigateur par le parcours P113s (1920 et 2560 px, Classique et Épuré)."""
+        from agent import pages5636
+        self.d.setting('workstation:url:openwebui', 'https://owui.example.test/')
+        coquille = lambda titre, corps, *a, **k: corps
+        env = {'HTTP_X_AXIORHUB_USER': DURAND[0], 'HTTP_X_AXIORHUB_ROLE': DURAND[1]}
+        with self.requete(DURAND):
+            html = pages5636.page(self.d, self.auth, PREFIX, env, {}, '/conversations-ia', coquille)
+        self.assertTrue(html.startswith('<div class="p5636 p5636-large">'), html[:80])
+        css = (ROOT / 'agent' / 'static' / 'v56112.css').read_text(encoding='utf-8')
+        self.assertIn('.p5636.p5636-large{max-width:none}', css)
+        self.assertIn('.p5636{max-width:1180px}', (ROOT / 'agent' / 'static' / 'v5636.css').read_text(encoding='utf-8'))   # les autres pages
+        bundle = (ROOT / 'agent' / 'static' / 'app520.css').read_text(encoding='utf-8')
+        self.assertIn('.p5636.p5636-large{max-width:none}', bundle)
+        self.assertEqual((ROOT / 'agent' / 'pages5636.py').read_text(encoding='utf-8').count('p5636-large'), 2)   # seulement Conversations IA
+
     def test_sans_adresse_la_page_explique_sans_cadre(self):
         html = self.page(ADMIN)
         self.assertNotIn('<iframe', html)
-        self.assertIn('Paramètres › Connexions', html)
+        self.assertIn('Paramètres › Open WebUI', html)                          # 5.6.113 : rubrique dédiée
         self.regler('https://ai.example.com/')                                   # adresse d'exemple : toujours « non réglée »
         self.assertNotIn('<iframe', self.page(ADMIN))
         self.assertIn('Demandez à l’administrateur', self.page(BERNARD))           # un assistant n'a pas accès aux Paramètres
@@ -382,6 +399,13 @@ class CleEnMain(Base):
     def setUp(self):
         super().setUp()
         self.regler()
+        # 5.6.113 (relecture de sécurité) : un compte Open WebUI n'est créé que pour un compte LOCAL d'AxiorHub (suivi à son départ)
+        from agent import connexion5648
+        db = connexion5648.connect(self.d.c['state_dir'])
+        try:
+            connexion5648.add_user(db, 'cabinet', {'ident': DURAND[0], 'role': 'avocat', 'password': 'Provisoire-Fictif-01'})
+        finally:
+            db.close()
 
     def relier(self, accord=False):
         FauxOpenWebUI.reponses[('GET', '/openai/config')] = (200, {'OPENAI_API_BASE_URLS': []}, [])

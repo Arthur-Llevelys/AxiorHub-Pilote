@@ -251,7 +251,16 @@ class Calculs(Cabinet):
         """Contenu d'Aujourd'hui (hors menu et volet communs à toutes les pages) : sous 80 ko ; il dépassait 230 ko avec 900 dossiers."""
         html = self.page()
         debut = html.index('<div class="c530 a89')
-        self.assertLess(len(html[debut:].encode('utf-8')), 80 * 1024)
+        contenu = html[debut:]
+        # 5.6.113 (lot 8) : la configuration de la fenêtre des notes (libellés traduits, limites, environ 12 ko) est de taille fixe, sans
+        # aucune donnée de dossier : elle est bornée à part ; le reste du contenu garde la limite de 80 ko qui protège de la croissance
+        # avec le nombre de dossiers.
+        config = re.search(r'<script type="application/json" data-n113-config>.*?</script>', contenu, re.S)
+        self.assertIsNotNone(config)
+        self.assertLess(len(config.group(0).encode('utf-8')), 16 * 1024)
+        self.assertNotIn(integ.VISIBLE, config.group(0))
+        self.assertNotIn('"dossiers": [', config.group(0))
+        self.assertLess(len((contenu[:config.start()] + contenu[config.end():]).encode('utf-8')), 80 * 1024)
 
 
 # =========================================================================================== P03, P04

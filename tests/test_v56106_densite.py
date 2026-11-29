@@ -156,7 +156,8 @@ class Feuille(unittest.TestCase):
 
     def test_D4_contraste_de_l_identite_en_clair_et_en_sombre(self):
         jetons = (ROOT / 'agent' / 'static' / 'v5689-carbon-jetons.css').read_text(encoding='utf-8')
-        fonds = set(re.findall(r'--ui-nav:(#[0-9a-f]{6})', jetons))
+        classique = [l for l in jetons.splitlines() if 'data-style=epure' not in l]
+        fonds = set(re.findall(r'--ui-nav:(#[0-9a-f]{6})', ' '.join(classique)))   # 5.6.113 : le style « Épuré » a son contrôle (test_v56113_epure)
         self.assertTrue(fonds)                                                        # barre latérale : graphite en clair et en sombre
         for fond in fonds:
             self.assertGreaterEqual(contraste('#ffffff', fond), 4.5, fond)          # nom du cabinet

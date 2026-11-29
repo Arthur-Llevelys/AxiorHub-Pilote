@@ -56,8 +56,13 @@ def installed_version():
     return __version__
 
 
+# 5.6.113 : le numéro est lu dans l'étiquette de chaque version (lien « /releases/tag/vX.Y.Z » et identifiant de l'entrée), plus
+# seulement dans son titre : une page de version intitulée autrement (« AxiorHub Pilote 5.6.112 ») rendait la version invisible.
+FEED_TAG_RX = re.compile(r'/releases/tag/v(\d+\.\d+\.\d+)"|<id>tag:github\.com,2008:Repository/\d+/v(\d+\.\d+\.\d+)</id>|<title>v(\d+\.\d+\.\d+)</title>')
+
+
 def latest_from(feed_text):
-    tags = re.findall(r'<title>v(\d+\.\d+\.\d+)</title>', feed_text or '')
+    tags = [a or b or c for a, b, c in FEED_TAG_RX.findall(feed_text or '')]
     return max(tags, key=_tuple) if tags else ''
 
 
@@ -231,6 +236,8 @@ def auto_tick(desk, now=None):
 def _download(url, dest, limit=MAX_BYTES):
     if not url.startswith('https://github.com/'):
         raise Stop('adresse_refusee')
+    from .passerelle5689 import presenter as _presenter113
+    _presenter113('GET', url, controler=True)   # 5.6.113 (RGPD) : passerelle des sorties (mise à jour, journal des envois)
     req = urllib.request.Request(url, headers={'User-Agent': 'AxiorHub-Pilote-maj'})
     size = 0
     with urllib.request.urlopen(req, timeout=60) as resp, open(dest, 'wb') as out:

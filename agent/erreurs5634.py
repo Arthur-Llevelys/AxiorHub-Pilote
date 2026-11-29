@@ -268,6 +268,9 @@ MESSAGES = {
     'mot_de_passe_trop_court_12': 'Le mot de passe doit compter 12 caractères au moins.',   # 5.6.48
     'adresse_recuperation_invalide': 'Adresse électronique de récupération invalide.',   # 5.6.48
     'compte_existe_deja': 'Un compte porte déjà cet identifiant.',   # 5.6.48
+    'personne_requise': 'L’outil AxiorHub d’Open WebUI doit transmettre la personne qui l’utilise : mettez l’outil à jour (sudo axiorhub-mail openwebui --auto).',   # 5.6.113
+    'personne_inconnue': 'Personne inconnue d’AxiorHub ou compte désactivé : l’outil AxiorHub lui est refusé.',   # 5.6.113
+    'adresse_deja_utilisee': 'Cette adresse électronique est déjà celle d’un autre compte du cabinet : choisissez-en une autre.',   # 5.6.113
     'role_invalide': 'Rôle invalide : administrateur, avocat ou assistant(e).',   # 5.6.48
     'action_compte_invalide': 'Action sur le compte invalide.',   # 5.6.48
     'compte_absent': 'Compte introuvable : rechargez la page.',   # 5.6.48

@@ -62,9 +62,15 @@ def api(env, desk, auth, prefix, name, args, method):
             if route == 'comptes/recuperation':
                 saved = connexion5648.set_admin_email(db48, data.get('email'))
                 return json_out({'message': ('Adresse de récupération enregistrée : %s.' % saved) if saved else 'Adresse de récupération retirée.'})
+            from . import openwebui_comptes56113 as owui   # 5.6.113 (lot 2) : même changement dans Open WebUI, par un travail en file
             if route == 'comptes/ajouter':
-                return json_out(connexion5648.add_user(db48, owner, data, delegated))
-            return json_out(connexion5648.update_user(db48, owner, data, delegated))
+                out = connexion5648.add_user(db48, owner, data, delegated)
+                owui.signaler(desk, str(data.get('ident') or '').strip(), str(data.get('password') or ''))
+                return json_out(out)
+            out = connexion5648.update_user(db48, owner, data, delegated)
+            owui.signaler(desk, owui.ident_du_compte(db48, data.get('id')),
+                          str(data.get('password') or '') if str(data.get('action') or '') == 'provisoire' else None)
+            return json_out(out)
         finally:
             db48.close()
     if route == 'compte/mot-de-passe':   # 5.6.42 : identifiant et mot de passe de l'interface (administrateur)

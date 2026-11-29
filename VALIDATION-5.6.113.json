@@ -1,0 +1,154 @@
+{
+  "version": "5.6.113",
+  "base": "5.6.112",
+  "date_utc": "2026-11-29T00:00:00+00:00",
+  "demande": "5.6.113 : comptes et conversations d’Open WebUI reliés à AxiorHub, réglages et mise à jour d’Open WebUI depuis les Paramètres, style « Épuré » par défaut, historique dans la fenêtre de l’agent, notes, réunions, traduction en direct (essai), serment de l’avocat dans la consigne de toutes les IA, Ordalie par le navigateur supervisé, dépôt rangé et validation plus courte.",
+  "regression": {
+    "command": "scripts/tests-paralleles.py, PYTHONUTF8=1, PYTHONPATH=shim",
+    "platform": "Windows 11, Python 3.12",
+    "total": 9906,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 31,
+    "remarque": "Suite Windows complète (9 906 tests, 3 processus) sur le code réuni : 3 défauts réels trouvés et corrigés (mission « réponses aux courriels » qui pouvait atteindre le module d'envoi, libellés de deux travaux, liste des parcours annoncés) ; les autres échecs venaient de l'environnement de l'essai (lancement sans PYTHONPATH=shim, port 8797 occupé par une copie d'essai) : 18 modules relancés avec shim et port libre, 749 tests, OK ; modules touchés ensuite (conservation, envois externes, parcours) relancés OK."
+  },
+  "lots": [
+    {
+      "id": "0",
+      "titre": "Fondations : rangement du dépôt, tests et parcours plus rapides, tests ciblés, client Open WebUI unique",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires ; parcours Edge en ~37 min cumulées au lieu de plusieurs heures"
+    },
+    {
+      "id": "1",
+      "titre": "Fenêtre de l’agent : corbeille, « Continuer ici », purge et mémoire",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires ; parcours Edge"
+    },
+    {
+      "id": "2",
+      "titre": "Comptes AxiorHub et Open WebUI liés",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires ; essai réel contre Open WebUI 0.13.5 fictif (connexions réelles)"
+    },
+    {
+      "id": "3",
+      "titre": "Réglages d’Open WebUI depuis les Paramètres (API)",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires ; essai réel contre Open WebUI 0.13.5"
+    },
+    {
+      "id": "4",
+      "titre": "Conversations rattachées aux dossiers, dossiers Open WebUI",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires ; essai réel contre Open WebUI 0.13.5"
+    },
+    {
+      "id": "5",
+      "titre": "Instructions de l’agent recopiées dans Open WebUI",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires ; essai réel contre Open WebUI 0.13.5"
+    },
+    {
+      "id": "6",
+      "titre": "Mise à jour d’Open WebUI par un bouton, réglages par l’environnement",
+      "etat": "partiel",
+      "verifie_avec": "tests unitaires (Docker simulé)",
+      "manque": "non essayé avec un vrai Docker"
+    },
+    {
+      "id": "7",
+      "titre": "Style « Épuré » par défaut, retour à « Classique »",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires ; parcours Edge et Chromium"
+    },
+    {
+      "id": "8",
+      "titre": "Notes depuis Aujourd’hui",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires ; parcours Edge P113n"
+    },
+    {
+      "id": "9",
+      "titre": "Réunions (transcription locale, compte rendu)",
+      "etat": "partiel",
+      "verifie_avec": "tests unitaires ; parcours Edge P113r (micro et transcription simulés)",
+      "manque": "transcription et compte rendu non essayés avec de vrais modèles"
+    },
+    {
+      "id": "10",
+      "titre": "Traduction en direct (essai PolyTalk)",
+      "etat": "partiel",
+      "verifie_avec": "tests unitaires (PolyTalk simulé)",
+      "manque": "non essayé contre un vrai PolyTalk"
+    },
+    {
+      "id": "11",
+      "titre": "Valeurs et déontologie de l’IA (serment de l’avocat)",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires sur chaque fournisseur ; Open WebUI"
+    },
+    {
+      "id": "RGPD-1",
+      "titre": "Participants informés avant tout enregistrement (réunions, traduction, notes vocales)",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires ; parcours Edge P113r"
+    },
+    {
+      "id": "RGPD-2",
+      "titre": "Données et conservation : durées indicatives, données à examiner, suppression seulement confirmée par l’administrateur",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires ; parcours Edge P113d"
+    },
+    {
+      "id": "RGPD-3",
+      "titre": "Documents pour le cabinet : registre, analyse d’impact, clause de lettre de mission",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires ; parcours Edge P113d (téléchargements)"
+    },
+    {
+      "id": "RGPD-4",
+      "titre": "Données d’une personne : recherche, export, effacement ou anonymisation après aperçu et confirmation expresse",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires ; parcours Edge P113p"
+    },
+    {
+      "id": "RGPD-5",
+      "titre": "Sous-traitants et journal des envois vers l’extérieur (sans contenu, sans purge automatique)",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires dont un audit du code (aucun envoi hors passerelle sans motif)"
+    },
+    {
+      "id": "12",
+      "titre": "Ordalie par le navigateur supervisé, page du navigateur simplifiée, mission « réponses aux courriels du jour »",
+      "etat": "partiel",
+      "verifie_avec": "tests unitaires ; parcours Edge P113o et P113m sur page simulée ; deux essais réels sur le vrai site avec l’avocat, défauts relevés corrigés",
+      "manque": "mission « réponses aux courriels » non encore essayée sur le vrai site"
+    }
+  ],
+  "linux": "Suite complète sous Linux (Docker python:3.12, hors Git, umask 022), en huit tranches d'un seul processus, quatre à la fois : 10 342 tests (1 314 + 1 267 + 1 266 + 1 257 + 1 325 + 1 025 + 1 349 + 1 539), 0 échec ; un seul échec au premier passage (liste des parcours annoncés sans P113p), corrigé, tranche 8 relancée sur l'arbre final : OK.",
+  "navigateur": "Edge, sur le code final : P02g (4 tranches), P113o (Ordalie), P113m (réponses aux courriels), P113n (notes), P113r (réunions et case « participants informés »), P113s (Épuré), P113w (rubrique Open WebUI), P113p (données d'une personne), P113d (Données et conservation) : 12/12 après adaptation de P113d à la treizième catégorie ; parcours précédents de la 5.6.113 (Edge 90 et Chromium 90) inchangés.",
+  "paquets": "Paquets construits depuis une copie exportée de la branche (2 713 fichiers), empreintes vérifiées ; essai du paquet Windows (installation, démarrage, pages dont Réunions, navigateur supervisé et Conversations IA, dictée locale, éditeurs intégrés, arrêt sans erreur) réussi ; essai .deb sous Ubuntu 24.04 : mise à niveau 5.6.112 → 5.6.113 réussie, configuration conservée, nouveaux modules (dont RGPD) chargés, poste installé puis retiré sans erreur ; archive ExApp 0.1.72 refaite.",
+  "changements_de_comportement": [
+    "Style « Épuré » appliqué à tous à la mise à jour ; chacun peut revenir à « Classique » dans ses paramètres personnels.",
+    "Comptes Open WebUI créés, modifiés et mis en attente avec ceux d’AxiorHub ; le mot de passe d’un administrateur n’est pas recopié par défaut.",
+    "Les instructions données à l’agent sont recopiées dans Open WebUI (conversation dédiée et conversation de travail) ; réglage pour le couper.",
+    "Supprimer une discussion de l’agent efface aussi sa mémoire et retire ses copies dans Open WebUI ; la corbeille est purgée à expiration.",
+    "Une consigne de valeurs (serment de l’avocat) précède la consigne système de toutes les IA ; modifiable par l’administrateur.",
+    "Ordalie, PolyTalk et la copie vers Open WebUI respectent les réglages du cabinet ; Ordalie et PolyTalk sont désactivés par défaut.",
+    "Réunions, traduction en direct : case obligatoire « participants informés » (art. 226-1 du code pénal) ; notes vocales : case facultative.",
+    "Paramètres › Données et conservation : durées indicatives et données à examiner ; aucune purge automatique par défaut ; dossiers jamais proposés à la suppression ; toute suppression demande la confirmation expresse de l’administrateur.",
+    "Modèles de registre des traitements, d’analyse d’impact et de clause de lettre de mission, remplis avec les réglages du cabinet (Markdown ou Word).",
+    "Données d’une personne (administrateur) : recherche dans toutes les données d’AxiorHub, export ZIP, effacement ou anonymisation seulement après aperçu et confirmation expresse ; journal d’audit et comptes jamais modifiés.",
+    "Tableau des sous-traitants et journal des envois vers l’extérieur (date, service, volume, dossier, jamais le contenu) ; durée indicative réglée dans Données et conservation, sans purge automatique.",
+    "Signalement des anomalies et des blocages par les « issues » GitHub, avec des modèles qui imposent des données fictives.",
+    "Historique des versions rangé sous docs/historique/ ; anciens scripts diagnostic-v* et vestiges de la passerelle vocale retirés."
+  ],
+  "limites": [
+    "Mise à jour d’Open WebUI par le bouton : non essayée avec un vrai Docker (tests avec Docker simulé).",
+    "PolyTalk : non essayé contre un vrai PolyTalk ; la traduction arrive phrase par phrase.",
+    "Réunions : transcription et compte rendu non essayés avec de vrais modèles.",
+    "Ordalie : deux essais réels sur le vrai site (questions, documents Word, suite de conversation) ; la mission « réponses aux courriels » n’a été essayée que sur une page simulée ; seule la question est pseudonymisée, les pièces partent telles quelles ; la connexion par un compte Google se fait dans une fenêtre normale, jamais dans le navigateur supervisé.",
+    "Open WebUI n’a pas de second facteur : un collaborateur dont le mot de passe AxiorHub est recopié l’utilise aussi dans Open WebUI."
+  ]
+}

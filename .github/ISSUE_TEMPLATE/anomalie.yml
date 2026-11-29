@@ -1,36 +1,98 @@
-name: Signaler une anomalie
-description: Un comportement inattendu d'AxiorHub Pilote (aucune donnée du cabinet, jamais).
+name: Signaler une anomalie (bogue)
+description: Un comportement inattendu d'AxiorHub Pilote. Données fictives uniquement — jamais de donnée du cabinet.
 labels: [anomalie]
 body:
   - type: markdown
     attributes:
       value: |
         **Ce ticket est public.** N'y mettez aucune donnée du cabinet : pas de nom de client ou de partie, pas d'objet ou de texte de
-        courriel, pas de capture d'écran d'une installation réelle, pas de pièce, pas de chemin de serveur, pas de journal brut.
+        courriel, pas de capture d'écran d'une installation réelle, pas de pièce, pas de chemin de serveur, pas d'adresse, pas de journal brut.
+        Reproduisez si possible le problème avec des **données fictives** (par exemple « DURAND », « MARTIN », dossier « DOS-001 »,
+        adresse « exemple@example.test »).
         Dans AxiorHub, « Pourquoi rien n'est produit ? » › « Préparer un signalement anonymisé » donne un texte sans ces données.
-        Une faille de sécurité se signale en privé (onglet Security › Report a vulnerability), jamais ici.
+        Une **faille de sécurité** se signale en privé (onglet Security › Report a vulnerability), jamais ici.
   - type: textarea
     id: quoi
     attributes:
-      label: Ce qui se passe
-      description: Ce que vous avez fait, ce que vous attendiez, ce qui s'est produit (avec des exemples fictifs si besoin).
+      label: Description du problème
+      description: En une ou deux phrases, ce qui ne va pas.
     validations:
       required: true
+  - type: textarea
+    id: comment
+    attributes:
+      label: Comment c'est arrivé (étapes pour le reproduire)
+      description: Les actions dans l'ordre, avec des données fictives.
+      placeholder: |
+        1. Ouvrir la page « Aujourd'hui »
+        2. Cliquer sur « Notes »
+        3. …
+    validations:
+      required: true
+  - type: textarea
+    id: attendu
+    attributes:
+      label: Résultat attendu
+    validations:
+      required: true
+  - type: textarea
+    id: obtenu
+    attributes:
+      label: Résultat obtenu
+      description: Ce qui s'est produit, avec le message d'erreur exact s'il y en a un (sans donnée réelle).
+    validations:
+      required: true
+  - type: dropdown
+    id: frequence
+    attributes:
+      label: Fréquence
+      options:
+        - À chaque fois
+        - Parfois
+        - Une seule fois
+  - type: dropdown
+    id: edition
+    attributes:
+      label: Version d'AxiorHub utilisée (type d'installation)
+      options:
+        - Windows 11 (installateur ou archive)
+        - Ubuntu 24.04 (paquet poste)
+        - Serveur Linux (paquet .deb ou archive)
+        - Serveur Docker / VPS
+        - Application Nextcloud (ExApp)
+        - Autre (préciser ci-dessous)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Numéro de version
+      description: Affiché en bas de la barre latérale (« Version 5.6.x »).
+      placeholder: 5.6.113
+    validations:
+      required: true
+  - type: input
+    id: systeme
+    attributes:
+      label: Système d'exploitation et navigateur
+      placeholder: Windows 11 24H2, Edge 131 / Ubuntu 24.04, Firefox 133
+  - type: textarea
+    id: parametres
+    attributes:
+      label: Paramètres utiles
+      description: |
+        Ce qui peut jouer, sans secret ni adresse réelle : mode de l'IA (locale, externe), fournisseur et modèle (ex. Ollama qwen3.5:9b),
+        style d'interface (Épuré ou Classique), langue, Open WebUI relié ou non, fonctions concernées (notes, réunions, Ordalie…).
   - type: textarea
     id: signalement
     attributes:
       label: Signalement anonymisé
       description: Collez ici le texte de « Préparer un signalement anonymisé » (relu).
       render: text
-  - type: input
-    id: version
-    attributes:
-      label: Version
-      placeholder: 5.6.36
   - type: checkboxes
     id: confidentialite
     attributes:
       label: Confidentialité
       options:
-        - label: Je confirme que ce ticket ne contient aucune donnée de client, de partie ou de dossier, ni capture d'une installation réelle.
+        - label: Je confirme que ce ticket ne contient aucune donnée de client, de partie ou de dossier, ni capture d'une installation réelle (données fictives uniquement).
           required: true

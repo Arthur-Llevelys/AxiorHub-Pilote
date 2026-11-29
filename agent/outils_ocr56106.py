@@ -289,6 +289,8 @@ def _ouvrir(url, timeout):
                 raise Stop('redirection_refusee')
             return super().redirect_request(req, fp, code, msg, headers, newurl)
     opener = urllib.request.build_opener(Redirection)
+    from .passerelle5689 import presenter as _presenter113
+    _presenter113('GET', url)   # 5.6.113 (RGPD) : journal des envois (téléchargement d'un outil)
     return opener.open(urllib.request.Request(url, headers={'User-Agent': 'AxiorHub'}), timeout=timeout)
 
 

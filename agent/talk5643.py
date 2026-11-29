@@ -221,6 +221,8 @@ def premiere_reponse(url):
     import ssl
     parts = urlsplit(url)
     items, status = [], ''
+    from .passerelle5689 import presenter as _presenter113
+    _presenter113('GET', url, controler=True)   # 5.6.113 (RGPD) : passerelle des sorties (politique, journal des envois)
     try:   # première réponse seulement : ses en-têtes de sécurité suffisent au diagnostic
         conn = http.client.HTTPSConnection(parts.hostname, parts.port or 443, timeout=15, context=ssl.create_default_context())
         try:

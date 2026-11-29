@@ -2085,14 +2085,14 @@
 "when": "To retrieve an extract, a decision or a notice online, or check the status of proceedings, without doing it click by click.",
 "prerequisites": "The AxiorHub Pilote app for Windows or Ubuntu, with Microsoft Edge, Google Chrome or Chromium installed.",
 "steps": [
-"Describe the task and choose the matter where documents should be filed, then click “Lancer”.",
+"Write in “What should the agent do?”; choose the site (or “Automatic”) and the matter where documents should be filed, then “Send”. A sentence that mentions Ordalie (“ask Ordalie…”) selects Ordalie automatically.",
 "A browser window opens: the agent works in it step by step and you see every page.",
 "When the site asks for a sign-in, a code or a bot check, do it yourself in the window, then “Reprendre”.",
 "When the agent wants to pay, send, file, sign or delete, answer “Autoriser” or “Refuser”.",
 "At any time: “Prendre la main”, “Rendre la main” or “Arrêter”."
 ],
 "result": "Downloaded files and saved pages are in the matter’s “Pièces récupérées” folder; a summary of what was found is shown.",
-"verify": "The session appears under “Dernières séances” with its files; open the matter to find the documents.",
+"verify": "The current mission is shown under the field, then in “Recent missions” with its result; open the matter to find the documents.",
 "errors": [
 [
 "“No compatible browser on this computer”",
@@ -2368,6 +2368,59 @@
 "Tester la connexion",
 "Activer le connecteur"
 ],
+"version": "5.6.36"
+},
+"reunions": {
+"objective": "Keep a record of a meeting: recording, transcription and reviewed minutes, filed in the case.",
+"when": "For a client appointment, a team meeting or a call you want minutes for.",
+"prerequisites": "Dictation on this workstation (Settings › Voice) for the transcription; a local model for the minutes.",
+"steps": [
+"Give a title and, if possible, link the meeting to a case.",
+"Click “Record” (microphone, and the tab sound if you tick it) or import an audio file.",
+"While recording, note the key points: each note is time-stamped.",
+"“Finish”: transcription runs on the server, piece by piece.",
+"Review and correct the proposed minutes, then “Validate” and “File in the case”."
+],
+"result": "A Word document “Meeting minutes” in the case; the audio stays until “Delete the audio”.",
+"verify": "The meeting shows “Filed in the case” and the path of the document.",
+"errors": [
+[
+"No local transcription",
+"Enable dictation on this workstation in Settings › Voice, then “Resume”."
+],
+[
+"Transcription interrupted",
+"Pieces already transcribed are kept: “Resume” continues at the first remaining piece."
+]
+],
+"example": "Appointment with Mr DURAND on case DOS-001: record, note “agreement on the timetable”, then file the minutes.",
+"buttons": [],
+"version": "5.6.36"
+},
+"traduction_directe": {
+"objective": "Try spoken translation of a conversation, sentence by sentence, with nothing leaving the firm’s server.",
+"when": "To understand someone speaking another language, alongside an interpreter, never instead of one.",
+"prerequisites": "PolyTalk installed on the server by the administrator (install-polytalk.py) and the page enabled in Settings › AI and automation.",
+"steps": [
+"Choose the spoken language and the target language.",
+"Click “Speak”, say one sentence (15 seconds at most), then “Finish the sentence”.",
+"Read the recognised sentence and its translation side by side; check them.",
+"To keep the exchange, choose the case then “Save the bilingual record in the case”."
+],
+"result": "A Word document “Bilingual record” in the case; the session’s sentences are then erased.",
+"verify": "The message shows the path of the document in the case.",
+"errors": [
+[
+"The translation service does not respond",
+"Ask the administrator to check PolyTalk (“Test PolyTalk”)."
+],
+[
+"Page missing",
+"The trial is not enabled: only the administrator can enable it, once PolyTalk is installed."
+]
+],
+"example": "Fictitious exchange with Mr DURAND, in English, on case DOS-001.",
+"buttons": [],
 "version": "5.6.36"
 }
 }

@@ -1175,7 +1175,7 @@ def page(desk, prefix, csrf='', owner='cabinet', queue=''):
         try:                      # 5.6.96 (U06) : rendue d'abord, sans construire l'ancienne page ; seuls les blocs affichés sont calculés
             # 5.6.101 (lot P, P01) : formulaires des routines et comptes rendus du briefing chargés à l'ouverture (mêmes fonctions, mêmes droits)
             from .aujourdhui56101 import attente
-            return _page5689(desk, prefix, owner, when, header, _banner5672(desk, prefix) + _banner5668(desk, prefix, owner=owner) + _banner5688(desk, prefix),
+            return _page5689(desk, prefix, owner, when, header, _banner5672(desk, prefix) + _banner5668(desk, prefix, owner=owner) + _banner5688(desk, prefix) + _donnees56113(desk, prefix),
                              routines_bar_html(desk, prefix, {'owner': owner}, compact=True, formulaires_differes=True), matin,
                              '<h2 class="c530-sr" id="c530-t-routines">Comptes rendus — Mes routines | Mes agents IA</h2>' + attente('briefing', prefix), queue)
         except Exception as ex:   # noqa: BLE001 — la page Aujourd'hui s'affiche toujours
@@ -1200,7 +1200,7 @@ def page(desk, prefix, csrf='', owner='cabinet', queue=''):
             '<div class="c5656-wide c5662-reprise">__REPRISE5657__</div><!--/b88:reprise--><!--/t88-bas-->'
             '<!--t88-panneau--><p class="c530-note"><a href="%s">Vue « essentiel du jour » (5.2)</a> · <a href="%s">Ancien cockpit</a></p>'
             '%s</div>') % (
-        e(prefix, quote=True), e(when), header, _securite56101(desk, prefix, owner) + _banner5672(desk, prefix) + _banner5668(desk, prefix, owner=owner) + _banner5688(desk, prefix) + routines_bar_html(desk, prefix, {'owner': owner}) + matin, routines, style_html(desk, prefix),
+        e(prefix, quote=True), e(when), header, _securite56101(desk, prefix, owner) + _banner5672(desk, prefix) + _banner5668(desk, prefix, owner=owner) + _banner5688(desk, prefix) + _donnees56113(desk, prefix) + routines_bar_html(desk, prefix, {'owner': owner}) + matin, routines, style_html(desk, prefix),
         COMPOSEUR % (thread_html(desk, prefix), options), '',
         feed_html(desk, prefix), day_html(desk, prefix),
         e(prefix + '/aujourdhui?vue=essentiel'), e(prefix + '/aujourdhui?vue=cockpit'), TIROIR)
@@ -1227,6 +1227,16 @@ def page(desk, prefix, csrf='', owner='cabinet', queue=''):
         actuellement = ''
     html = html.replace('__VEILLE5632__', veille).replace('__FILE5656__', queue or '').replace('__REPRISE5657__', reprise).replace('__ACTUELLEMENT5695__', actuellement)
     return _personnel5688(desk, prefix, html, owner) + panel_html(desk, prefix)
+
+
+def _donnees56113(desk, prefix):
+    """5.6.113 (RGPD) : rappel discret « Données à examiner » pour l'administrateur (durées de conservation dépassées ; rien n'est effacé)."""
+    try:
+        from .conservation56113 import bandeau_html
+        from .i18n5631 import role
+        return bandeau_html(desk, prefix, role())
+    except Exception:   # noqa: BLE001 — le rappel ne doit jamais empêcher l'affichage d'Aujourd'hui
+        return ''
 
 
 def _securite56101(desk, prefix, owner):

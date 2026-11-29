@@ -1,6 +1,6 @@
 /* AxiorHub 5.6.31 — menu « Toutes les fonctions », langue, guide d'installation pas à pas et guide d'utilisation. */
-:root{--g31-ink:#1f2a3a;--g31-mute:#5b6676;--g31-line:#dfe3e9;--g31-card:#fff;--g31-soft:#f4f7fd;--g31-accent:#1f4e9c;--g31-ok:#1e7a46;--g31-bad:#b42318;--g31-warn:#8a5a00}
-[data-theme=dark]{--g31-ink:#e8ecf2;--g31-mute:#9aa6b6;--g31-line:#2b3441;--g31-card:#1a2029;--g31-soft:#1f2937;--g31-accent:#6ea0f0;--g31-ok:#5cc47f;--g31-bad:#ff8a80;--g31-warn:#f0c060}
+:root{--g31-ink:var(--ep-1f2a3a, #1f2a3a);--g31-mute:var(--ep-5b6676, #5b6676);--g31-line:var(--ep-dfe3e9, #dfe3e9);--g31-card:#fff;--g31-soft:var(--ep-f4f7fd, #f4f7fd);--g31-accent:var(--ep-1f4e9c, #1f4e9c);--g31-ok:#1e7a46;--g31-bad:#b42318;--g31-warn:#8a5a00}
+[data-theme=dark]{--g31-ink:var(--ep-e8ecf2, #e8ecf2);--g31-mute:var(--ep-9aa6b6, #9aa6b6);--g31-line:var(--ep-2b3441, #2b3441);--g31-card:var(--ep-1a2029, #1a2029);--g31-soft:var(--ep-1f2937, #1f2937);--g31-accent:var(--ep-6ea0f0, #6ea0f0);--g31-ok:#5cc47f;--g31-bad:#ff8a80;--g31-warn:#f0c060}
 
 /* --- Toutes les fonctions (barre latérale) */
 aside .f5631-all{margin:10px 0 0!important;border:0!important;border-top:1px solid rgba(255,255,255,.18)!important;border-radius:0!important;padding:8px 0 0!important;background:transparent!important;box-shadow:none!important}

@@ -88,7 +88,14 @@ BUNDLE += ('v56111-activite.css',)   # 5.6.111 (lot C, L02) : indicateur d'activ
 BUNDLE += ('v56111-portail.css',)   # 5.6.111 (lot P) : « Envois sur le portail » (onglet Juridiction du dossier : préparation, code, récapitulatif, accusé)
 BUNDLE += ('v56111-ergonomie.css',)   # 5.6.111 (lot U) : écarts d'ergonomie mesurés (contrastes rendus, cibles de 24 px, 375 px) et carte « Précontrôle du poste »
 BUNDLE += ('v56111-conversation.css',)   # 5.6.111 (lot F) : onglet « Conversation IA » du dossier (grille, composeur, volet Document / Navigateur)
+BUNDLE += ('v56113-volet.css',)   # 5.6.113 (lot 1) : fenêtre de l'agent — Continuer ici, Supprimer, Corbeille (avant v56112.css, qui reste la dernière feuille sans condition)
+BUNDLE += ('v56113-traduction.css',)   # 5.6.113 (lot 10) : traduction en direct (essai)
+BUNDLE += ('v56113-reunions.css',)   # 5.6.113 (lot 9) : page « Réunions »
+BUNDLE += ('v56113-ordalie.css',)   # 5.6.113 (lot 12) : carte « Ordalie » du navigateur supervisé (variables existantes, sans couleur en dur)
+BUNDLE += ('v56113-notes.css',)   # 5.6.113 (lot 8) : bouton « Notes » d'Aujourd'hui et fenêtre flottante des notes (variables --ax-*, --ws-*, sans couleur en dur) ; avant v56112.css, qui reste la dernière (survol)
+BUNDLE += ('v56113-conservation.css',)   # 5.6.113 (RGPD) : Paramètres › Données et conservation, rappel « Données à examiner »
 BUNDLE += ('v56112.css',)   # 5.6.112 : survol lisible des onglets du contenu ; page « Conversations IA » et onglet du dossier (Open WebUI dans un cadre)
+BUNDLE += ('v56113-epure.css',)   # 5.6.113 (lot 7) : style « Épuré » (Inter, gris neutres, boutons noir et blanc), tout sous :root[data-style=epure] ; en dernier
 BUNDLE_FILE = 'app520.css'
 
 _ctx = threading.local()

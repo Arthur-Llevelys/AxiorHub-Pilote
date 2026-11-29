@@ -134,7 +134,7 @@ def p110s_documents(banc, s):
             except Exception:   # noqa: BLE001 — page rechargée pendant la capture : sans effet sur le contrôle
                 pass
         attendre(p, lambda t: 'Installation terminée' in t, 60)
-        p.wait_for_load_state('networkidle')
+        _nav().attendre_calme(p)
         p.wait_for_selector(CARTE, state='attached')
         texte = p.inner_text(CARTE)
         verifier('Serveur de documents : en marche et prêt.' in texte, 'après installation : %s' % texte[:400])
@@ -147,10 +147,10 @@ def p110s_documents(banc, s):
 
         p.click('%s form[data-api="m56110/documents/arreter"] button[type=submit]' % CARTE)
         attendre(p, lambda t: 'installé, arrêté' in t, 30)
-        p.wait_for_load_state('networkidle')
+        _nav().attendre_calme(p)
         p.click('%s form[data-api="m56110/documents/desinstaller"] button[type=submit]' % CARTE)
         attendre(p, lambda t: 'Désinstallation terminée' in t, 60)
-        p.wait_for_load_state('networkidle')
+        _nav().attendre_calme(p)
         texte = p.inner_text(CARTE)
         verifier('Serveur de documents : non installé.' in texte, 'après désinstallation : %s' % texte[:400])
         verifier(faux.conteneur is None, 'le faux conteneur n’a pas été retiré')

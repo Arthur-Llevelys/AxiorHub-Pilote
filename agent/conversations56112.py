@@ -3,8 +3,8 @@
 Page ``/conversations-ia`` (menu principal) et onglet « Conversation IA » de la fiche du dossier (il remplace celui de la 5.6.111, dont
 les missions restent ouvertes par ``vue=missions-ia``).
 
-- AxiorHub n'embarque pas Open WebUI : il affiche l'instance du cabinet (adresse HTTPS de Paramètres › Connexions › Raccourcis des
-  applications, clé ``openwebui``). Ses mises à jour s'appliquent sans nouvelle version d'AxiorHub ; son nom et son logo restent les siens
+- AxiorHub n'embarque pas Open WebUI : il affiche l'instance du cabinet (adresse HTTPS de Paramètres › Open WebUI — 5.6.113 —, clé
+  ``openwebui``). Ses mises à jour s'appliquent sans nouvelle version d'AxiorHub ; son nom et son logo restent les siens
   (licence d'Open WebUI). Aucun domaine n'est codé dans le logiciel ; une adresse d'exemple vaut « non configuré ».
 - Le cadre utilise la SESSION OPEN WEBUI DU NAVIGATEUR : aucun mot de passe ni en-tête d'identité n'est injecté dans le cadre (la
   connexion par en-tête de confiance d'Open WebUI permettrait, mal réglée, de se connecter à la place d'un autre ; elle n'est pas employée).
@@ -38,14 +38,14 @@ PREFIXE = 'm56112/conversations/'
 ECRITURES = ('tester', 'ouvrir', 'cle', 'synchroniser')
 ADMIN = ('synchroniser',)
 MAX_POST = 20_000
-REGLAGE = '/parametres?rubrique=connexions'
+REGLAGE = '/parametres?rubrique=openwebui'   # 5.6.113 : rubrique dédiée (administrateur)
 ROLES = ('administrateur', 'avocat', 'assistant')
 CLE_FORME = re.compile(r'[A-Za-z0-9._\-]{8,512}')
 ID_CONVERSATION = re.compile(r'[A-Za-z0-9\-]{8,80}')
 DELAI = 12
 TABLE = 'openwebui_conversations_v56112'
 MESSAGES = {'role_insuffisant': 'Votre rôle ne permet pas cette action.', 'introuvable': 'Dossier introuvable.',
-            'openwebui_non_configure': 'L’adresse d’Open WebUI n’est pas réglée (Paramètres › Connexions › Raccourcis des applications).',
+            'openwebui_non_configure': 'L’adresse d’Open WebUI n’est pas réglée (Paramètres › Open WebUI).',
             'requete_trop_longue': 'Demande trop longue.', 'cle_invalide': 'Cette clé n’a pas la forme d’une clé d’API Open WebUI.',
             'cle_refusee': 'Open WebUI refuse cette clé : vérifiez-la (Open WebUI › Réglages › Compte › Clés d’API).',
             'openwebui_injoignable': 'Open WebUI ne répond pas : vérifiez son adresse et réessayez.',
@@ -112,38 +112,16 @@ def cle_api(desk, owner):
     return valeur if CLE_FORME.fullmatch(valeur or '') else ''
 
 
-class _Garde:
-    local_only = False
+def client(base, cle, delai=DELAI):
+    """5.6.113 (lot 0.3) : le client unique d'Open WebUI (``openwebui_reglage56112.Client`` : HTTPS vérifié, passerelle des sorties, faux
+    Open WebUI des essais). Ses refus sont des ``Stop`` portant un code public."""
+    from .openwebui_reglage56112 import Client
+    return Client(base, cle, delai=delai)
 
 
 def _appel(base, cle, methode, chemin, corps=None):
-    """Appel HTTPS à l'API d'Open WebUI (certificat vérifié, sans redirection suivie) ; rend ``(statut, json ou None)``."""
-    import http.client
-    import ssl
-    from . import common
-    p = urlsplit(base)
-    if common.EGRESS_GUARD is not None:   # passerelle des appels sortants (compte des destinations, mode local strict) : refus en Stop
-        common.EGRESS_GUARD(_Garde(), methode, origine(base) + p.path.rstrip('/') + chemin.split('?', 1)[0], corps)
-    entetes = {'Authorization': 'Bearer ' + cle, 'Accept': 'application/json', 'User-Agent': 'AxiorHub-Pilote'}
-    donnees = None
-    if corps is not None:
-        donnees = json.dumps(corps, ensure_ascii=False).encode('utf-8')
-        entetes['Content-Type'] = 'application/json'
-    try:
-        conn = http.client.HTTPSConnection(p.hostname, p.port or 443, timeout=DELAI, context=ssl.create_default_context())
-        try:
-            conn.request(methode, p.path.rstrip('/') + chemin, body=donnees, headers=entetes)
-            r = conn.getresponse()
-            brut = r.read(2_000_000)
-            statut = r.status
-        finally:
-            conn.close()
-    except (OSError, http.client.HTTPException, ssl.SSLError):
-        raise Stop('openwebui_injoignable') from None
-    try:
-        return statut, json.loads(brut.decode('utf-8')) if brut else None
-    except ValueError:
-        return statut, None
+    """``(statut, json ou None)`` ; refus de la passerelle, adresse ou clé mal formée, panne : ``Stop`` (code public)."""
+    return client(base, cle).appel(methode, chemin, corps)
 
 
 def _cle_valide(base, cle):
@@ -215,38 +193,12 @@ def enregistrer_cle_admin(desk, cle, accord_cles=False, inscription_fermee=False
 
 
 def compte_automatique(desk, owner, base):
-    """Compte Open WebUI de la personne, à la même adresse que dans AxiorHub, créé avec la clé d'administrateur ; sa clé d'API est créée
-    avec la session rendue à la création (``/api/v1/auths/add``, essayé sur la 0.13.5) puis gardée chiffrée pour elle. Rend
-    ``{cle, identifiant, mot_de_passe}``, ``{existe: True}`` (compte déjà là : sa clé ne peut venir que de la personne) ou ``None``."""
-    admin = cle_admin(desk)
-    courriel = str(owner or '')
-    if not admin or not COURRIEL.fullmatch(courriel):
-        return None
-    statut, liste = _appel(base, admin, 'GET', '/api/v1/users/?query=' + quote(courriel, safe=''))
-    if statut != 200 or not isinstance(liste, dict):
-        return None
-    if any(str(u.get('email') or '').lower() == courriel.lower() for u in (liste.get('users') or []) if isinstance(u, dict)):
-        return {'existe': True}
-    import secrets as _secrets
-    mot = _secrets.token_urlsafe(12)
-    nom = courriel.split('@', 1)[0]
-    try:
-        from .membres5650 import directory
-        nom = str((directory(desk).get(courriel) or {}).get('name') or nom)
-    except Exception:   # noqa: BLE001 — annuaire illisible : la partie locale de l'adresse
-        pass
-    statut, cree = _appel(base, admin, 'POST', '/api/v1/auths/add', {'name': nom[:100], 'email': courriel, 'password': mot, 'role': 'user'})
-    jeton = str((cree or {}).get('token') or '') if isinstance(cree, dict) else ''
-    if statut != 200 or not jeton:
-        return None
-    statut, k = _appel(base, jeton, 'POST', '/api/v1/auths/api_key')
-    cle = str((k or {}).get('api_key') or '') if isinstance(k, dict) else ''
-    if statut != 200 or not CLE_FORME.fullmatch(cle):
-        return None
-    from .vault567 import write
-    write(_chemin_cle(desk, owner), cle, limit=512)
-    desk.audit('openwebui56112_compte_cree', {'owner': owner})
-    return {'cle': cle, 'identifiant': courriel, 'mot_de_passe': mot}
+    """Compte Open WebUI de la personne, à son adresse, créé avec la clé d'administrateur ; sa clé d'API est créée avec la session rendue à
+    la création puis gardée chiffrée pour elle. 5.6.113 (lot 2) : délégué à ``openwebui_comptes56113`` (rôle d'après le compte d'AxiorHub,
+    correspondance par identifiant Open WebUI, mot de passe d'AxiorHub recopié s'il vient d'être saisi). Rend ``{cle, identifiant[,
+    mot_de_passe]}``, ``{existe: True}`` (compte déjà là : sa clé ne peut venir que de la personne) ou ``None``."""
+    from .openwebui_comptes56113 import compte_pour_conversation
+    return compte_pour_conversation(desk, owner, base)
 
 
 def entrees_service(desk):
@@ -270,14 +222,22 @@ def entrees_service(desk):
     tts, stt, notes = R.voix_axiorhub(cfg, dictee56110.reglages_de(cfg.get('state_dir')), 1.0,
                                       secret(((cfg.get('speech568') or {}).get('api_key_file')) or ''))
     racine = Path(__file__).resolve().parents[1]
-    return {'config': cfg, 'systeme': (racine / 'integrations' / 'openwebui' / 'SYSTEM-PROMPT-AXIORHUB.md').read_text(encoding='utf-8'),
+    from . import valeurs56113   # 5.6.113 (lot 11) : même socle de valeurs en tête de l'invite d'« AxiorHub Avocat » (changé = empreinte changée = reporté)
+    invite = (racine / 'integrations' / 'openwebui' / 'SYSTEM-PROMPT-AXIORHUB.md').read_text(encoding='utf-8')
+    return {'config': cfg, 'systeme': valeurs56113.systeme_openwebui(valeurs56113.texte(desk), invite),
             'fournisseurs': fournisseurs, 'cles_fournisseurs': {f['id']: v for f in fournisseurs if (v := secret(f['secret_file']))},
             'ollama_url': R.vu_depuis_conteneur(str((cfg.get('ollama') or {}).get('url') or '')),
             'connecteurs': connecteurs, 'ecartes_mcp': ecartes,
             'cles_mcp': {c['id']: v for c in connecteurs if c['auth'] == 'bearer' and (v := secret(c['secret_file']))},
             'competences': R.competences_axiorhub(cfg.get('lawve_extensions') or {}),
             'modele_prefere': str(route.get('model') or '') if isinstance(route, dict) else '', 'tts': tts, 'stt': stt, 'notes_voix': notes,
-            'fermer_inscription': bool((desk.settings(ACCORD, {}) or {}).get('inscription_fermee'))}
+            'fermer_inscription': bool((desk.settings(ACCORD, {}) or {}).get('inscription_fermee')), 'choix_cabinet': _choix_cabinet(desk)}
+
+
+def _choix_cabinet(desk):
+    """5.6.113 (lot 3) : réglages appliqués depuis les Paramètres (jamais défaits par la synchronisation automatique)."""
+    from .openwebui_parametres56113 import choix_cabinet
+    return choix_cabinet(desk)
 
 
 def _empreinte(e):
@@ -291,24 +251,6 @@ def _empreinte(e):
     return hashlib.sha256(json.dumps(vue, ensure_ascii=False, sort_keys=True, default=str).encode('utf-8')).hexdigest()
 
 
-class _ClientService:
-    """Client du réglage (``openwebui_reglage56112``) passant par ``_appel`` : passerelle des sorties, HTTPS vérifié."""
-
-    def __init__(self, base, cle):
-        self.base, self.cle = base, cle
-
-    def appel(self, methode, chemin, corps=None):
-        try:
-            return _appel(self.base, self.cle, methode, chemin, corps)
-        except Stop as ex:
-            from .openwebui_reglage56112 import ErreurOpenWebUI
-            raise ErreurOpenWebUI(str(ex).split(':')[0]) from None
-
-    def exiger(self, methode, chemin, corps=None):
-        from .openwebui_reglage56112 import Client
-        return Client.exiger(self, methode, chemin, corps)
-
-
 def synchroniser(desk, journal=None):
     """Reporte dans Open WebUI les réglages d'AxiorHub (toutes les étapes sauf l'outil) ; rend les résultats et garde l'empreinte."""
     base, admin = adresse(desk), cle_admin(desk)
@@ -319,7 +261,7 @@ def synchroniser(desk, journal=None):
     from . import openwebui_reglage56112 as R
     e = entrees_service(desk)
     try:
-        resultats = R.regler(_ClientService(base, admin), e, tuple(x for x in R.ETAPES if x != 'outil'), journal=journal)
+        resultats = R.regler(client(base, admin, 60), e, tuple(x for x in R.ETAPES if x != 'outil'), journal=journal)
     except R.ErreurOpenWebUI as ex:
         raise Stop({'cle_admin_refusee': 'cle_refusee'}.get(str(ex), 'openwebui_injoignable')) from None
     desk.setting(EMPREINTE, {'empreinte': _empreinte(e), 'at': desk.now(), 'echecs': [r['etape'] for r in resultats if r['etat'] == 'echec']})
@@ -388,11 +330,22 @@ def _dossier_open_webui(desk, mid, base):
     return None
 
 
-def _creer(desk, base, cle, m):
+def _dossier_de_la_personne(desk, base, cle, owner, m):
+    """5.6.113 (lot 4) : dossier Open WebUI de la personne pour ce dossier, créé au besoin avec SA clé (« référence - nom du client »)."""
+    if not owner:
+        return None
+    try:
+        from .openwebui_liens56113 import dossier_owui, nom_dossier
+        return dossier_owui(desk, client(base, cle), owner, origine(base), str(m['id']), nom_dossier(m))
+    except Exception:   # noqa: BLE001 — dossier impossible à créer : conversation créée hors dossier
+        return None
+
+
+def _creer(desk, base, cle, m, owner=''):
     titre = ('Dossier ' + matter_display(m))[:200]
     conversation = {'title': titre, 'models': [], 'messages': [], 'history': {'messages': {}, 'currentId': None}, 'tags': [],
                     'params': {}, 'files': [], 'timestamp': int(time.time() * 1000)}
-    dossier = _dossier_open_webui(desk, str(m['id']), base)
+    dossier = _dossier_open_webui(desk, str(m['id']), base) or _dossier_de_la_personne(desk, base, cle, owner, m)
     statut, corps = _appel(base, cle, 'POST', '/api/v1/chats/new', {'chat': conversation, 'folder_id': dossier})
     if dossier and statut == 404:   # dossier Open WebUI supprimé ou non partagé : conversation créée hors dossier
         statut, corps = _appel(base, cle, 'POST', '/api/v1/chats/new', {'chat': conversation, 'folder_id': None})
@@ -404,8 +357,54 @@ def _creer(desk, base, cle, m):
     return ident
 
 
+def _lien(desk, owner, o, chat, mid, retirer=False):
+    try:
+        from . import openwebui_liens56113 as L
+        if retirer:
+            L.retirer(desk, owner, o, chat)
+        else:
+            L.lier(desk, owner, o, chat, mid, 'axiorhub', 'confirme', ('Dossier ' + mid)[:200])
+    except Exception:   # noqa: BLE001 — la conversation reste ouverte ; le balayage rattrapera le rattachement
+        pass
+
+
+def _miroir_html(desk, owner, reglage=False):
+    """5.6.113 (lot 5) : « N échanges non reportés — Réessayer » (page) ou réglage de la copie (carte des Paramètres)."""
+    try:
+        from . import openwebui_miroir56113 as M
+        return M.reglage_html(desk) if reglage else M.compteur_html(desk, owner)
+    except Exception:   # noqa: BLE001
+        return ''
+
+
+def _liens_html(desk, owner, m=None):
+    """5.6.113 (lot 4) : conversations rattachées (onglet du dossier) ou « Non classées » (page Conversations IA)."""
+    try:
+        from . import openwebui_liens56113 as L
+        return L.onglet_html(desk, owner, _role(), m) if m is not None else L.non_classees_html(desk, owner, _role())
+    except Exception:   # noqa: BLE001 — base illisible : la page reste affichée sans cette partie
+        return ''
+
+
 def ouvrir(desk, owner, m):
-    """Adresse à ouvrir dans le cadre pour le dossier ``m`` : sa conversation (retrouvée ou créée), sinon une saisie préremplie."""
+    """Adresse à ouvrir dans le cadre pour le dossier ``m`` : sa conversation (retrouvée ou créée), sinon une saisie préremplie.
+    5.6.113 : un compte créé par la réconciliation des comptes rend ici, une seule fois, son mot de passe initial à la personne."""
+    out = _ouvrir(desk, owner, m)
+    if 'compte' not in out:
+        try:
+            from .openwebui_comptes56113 import prendre_mot_de_passe_initial
+            initial = prendre_mot_de_passe_initial(desk, owner)
+        except Exception:   # noqa: BLE001 — coffre illisible : rien à montrer
+            initial = None
+        if initial:
+            out['compte'] = initial
+            out['message'] = (out.get('message', '') + ' Votre compte Open WebUI a été créé : identifiant %s, mot de passe initial %s. Connectez-vous '
+                              'dans le cadre ; votre mot de passe d’AxiorHub le remplacera à son prochain changement. Il ne sera plus affiché.'
+                              % (initial['identifiant'], initial['mot_de_passe'])).strip()
+    return out
+
+
+def _ouvrir(desk, owner, m):
     base = adresse(desk)
     if not base:
         raise Stop('openwebui_non_configure')
@@ -422,7 +421,9 @@ def ouvrir(desk, owner, m):
             except Stop:
                 auto = None
             if auto and auto.get('cle'):
-                cle, compte = auto['cle'], {'identifiant': auto['identifiant'], 'mot_de_passe': auto['mot_de_passe']}
+                cle = auto['cle']
+                if auto.get('mot_de_passe'):   # mot de passe d'AxiorHub recopié (5.6.113) : rien à montrer
+                    compte = {'identifiant': auto['identifiant'], 'mot_de_passe': auto['mot_de_passe']}
             else:
                 existe = bool(auto and auto.get('existe'))
                 return {'mode': 'saisie', 'url': saisie, 'cle': False,
@@ -444,7 +445,8 @@ def ouvrir(desk, owner, m):
                     raise Stop('openwebui_injoignable')
                 desk.db.execute('DELETE FROM %s WHERE owner=? AND matter=? AND origin=?' % TABLE, (owner, mid, o))
                 desk.db.commit()
-            ident = _creer(desk, base, cle, m)
+                _lien(desk, owner, o, row['chat_id'], mid, retirer=True)   # 5.6.113 (lot 4) : conversation supprimée, rattachement retiré
+            ident = _creer(desk, base, cle, m, owner)
         except Stop as ex:
             code = str(ex).split(':')[0]
             out = {'mode': 'saisie', 'url': saisie, 'cle': True, 'erreur': code,
@@ -456,6 +458,7 @@ def ouvrir(desk, owner, m):
             return out
         desk.db.execute('INSERT OR REPLACE INTO %s VALUES(?,?,?,?,?)' % TABLE, (owner, mid, o, ident, desk.now()))
         desk.db.commit()
+        _lien(desk, owner, o, ident, mid)   # 5.6.113 (lot 4) : créée par AxiorHub → rattachée (confirmée)
         desk.audit('openwebui56112_conversation_creee', {'owner': owner, 'matter': mid})
         out = {'mode': 'conversation', 'url': url_conversation(base, ident), 'cle': True, 'cree': True,
                'message': 'Conversation du dossier créée dans Open WebUI.'}
@@ -482,9 +485,9 @@ def _barre(prefix, titre, url, niveau='h1', extra=''):
 
 def _ou_regler(prefix):
     if _role() == 'administrateur':
-        return ('Indiquez-la dans <a href="' + e(prefix + REGLAGE, quote=True) + '">Paramètres › Connexions › Raccourcis des applications</a> '
-                '(ligne « Open WebUI », adresse HTTPS).')
-    return 'Demandez à l’administrateur du cabinet de la régler (Paramètres › Connexions › Raccourcis des applications).'
+        return ('Indiquez-la dans <a href="' + e(prefix + REGLAGE, quote=True) + '">Paramètres › Open WebUI</a> '
+                '(adresse HTTPS).')
+    return 'Demandez à l’administrateur du cabinet de la régler (Paramètres › Open WebUI).'
 
 
 def _cadre(url):
@@ -533,9 +536,24 @@ def page_html(desk, auth, prefix, env, args):
         return ('<section class="cv112" data-cv112 data-cv112-dossier="' + e(mid, quote=True) + '">' + _barre(prefix, 'Conversations IA', base) +
                 '<p class="cv112-dossier-etat" role="status" data-cv112-etat>Ouverture de la conversation du dossier ' + e(mid) + '…</p>' + _cadre('') +
                 _carte_cle(desk, owner) + '</section>')
-    return ('<section class="cv112" data-cv112>' + _barre(prefix, 'Conversations IA', base) + _cadre(base) +
+    return ('<section class="cv112" data-cv112>' + _barre(prefix, 'Conversations IA', base) + _compte_initial_html(desk, owner) + _cadre(base) +
             '<p class="cv112-aide">Open WebUI s’affiche avec votre session Open WebUI dans ce navigateur : connectez-vous une fois dans le cadre. '
-            'S’il reste vide, cliquez sur « Tester l’affichage ».</p>' + _carte_cle(desk, owner) + '</section>')
+            'S’il reste vide, cliquez sur « Tester l’affichage ».</p>' + _miroir_html(desk, owner) + _liens_html(desk, owner) + _carte_cle(desk, owner) +
+            '</section>')
+
+
+def _compte_initial_html(desk, owner):
+    """5.6.113 : mot de passe initial d'un compte créé par la réconciliation, montré une seule fois à la personne elle-même."""
+    try:
+        from .openwebui_comptes56113 import prendre_mot_de_passe_initial
+        initial = prendre_mot_de_passe_initial(desk, owner)
+    except Exception:   # noqa: BLE001
+        return ''
+    if not initial:
+        return ''
+    return ('<div class="cv112-aide cv113-compte" role="status"><p>Votre compte Open WebUI a été créé.</p><p><span>Identifiant :</span> <code>' +
+            e(initial['identifiant']) + '</code></p><p><span>Mot de passe initial :</span> <code>' + e(initial['mot_de_passe']) + '</code></p>'
+            '<p>Connectez-vous dans le cadre ci-dessous ; votre mot de passe d’AxiorHub le remplacera à son prochain changement. Il ne sera plus affiché.</p></div>')
 
 
 def page_dossier(desk, auth, prefix, args, shell, m, env=None):
@@ -559,18 +577,19 @@ def page_dossier(desk, auth, prefix, args, shell, m, env=None):
         contenu = ('<section class="cv112 cv112-dossier" data-cv112 data-cv112-dossier="' + e(str(m['id']), quote=True) + '">' +
                    _barre(prefix, 'Conversation IA du dossier', url_saisie(base, str(m['id'])), 'h2', missions) +
                    '<p class="cv112-dossier-etat" role="status" data-cv112-etat>Ouverture de la conversation du dossier…</p>' + _cadre('') +
-                   _carte_cle(desk, owner) + '</section>')
+                   _liens_html(desk, owner, m) + _carte_cle(desk, owner) + '</section>')
     body += '<div class="cv112-page">%s</div></div>' % contenu
     head = ''.join('<script defer src="%s/static/%s"></script>' % (e(prefix), n) for n in ('v5627.js', 'v5679.js', 'v56112-conversations.js'))
     return shell(matter_display(m), body, prefix, auth['csrf'], '/dossiers', head)
 
 
 def carte_admin_html(desk, prefix):
-    """Paramètres › Connexions (administrateur) : où en est Open WebUI et les deux commandes qui l'installent et le règlent."""
+    """Paramètres › Open WebUI (administrateur ; 5.6.113 : rubrique dédiée, renvoi depuis Connexions) : où en est Open WebUI et les deux
+    commandes qui l'installent et le règlent."""
     base = adresse(desk)
     etat = (('Adresse réglée : <a href="' + e(base, quote=True) + '" target="_blank" rel="noopener noreferrer">' + e(base) + '</a> · '
              '<a href="' + e(prefix + CHEMIN, quote=True) + '">Ouvrir « Conversations IA »</a>') if base else
-            'Adresse d’Open WebUI pas encore réglée (ligne « Open WebUI » ci-dessus, ou réglée par la commande de réglage).')
+            'Adresse d’Open WebUI pas encore réglée (champ « Adresse d’Open WebUI » ci-dessus, ou réglée par la commande de réglage).')
     return ('<section class="cv112-admin" id="cv112-openwebui"><h3>Open WebUI du cabinet</h3><p>' + etat + '</p>'
             '<p>Sur le serveur AxiorHub, en administrateur :</p><ol>'
             '<li><strong>Installer</strong> Open WebUI (Docker, version figée, publication HTTPS, affichage dans AxiorHub autorisé) : '
@@ -580,7 +599,50 @@ def carte_admin_html(desk, prefix):
             'modèle « AxiorHub Avocat », invites), avec une clé d’API d’administrateur d’Open WebUI : <code>sudo axiorhub-mail openwebui</code>. '
             'Les clés des fournisseurs ne sont transmises qu’après accord ; relancer met à jour sans doublon.</li></ol>'
             + (('<form class="m5-form cv112-test" data-api="' + PREFIXE + 'tester"><button class="ax-btn ghost" type="submit">Tester l’affichage dans AxiorHub</button></form>')
-               if base else '') + _etat_synchro(desk) + '</section>')
+               if base else '') + _etat_synchro(desk) + _comptes_html(desk) + (_miroir_html(desk, '', True) if base else '') + _parametres_html(desk, prefix) +
+            _maj_html(desk) + '</section>')
+
+
+def adresse_html(desk, prefix, form, retour):
+    """5.6.113 : adresse de l'instance dans la rubrique Open WebUI (administrateur). Une adresse posée par la configuration du serveur
+    (``interfaces.openwebui``, Connexions › Connexions et configuration › Interfaces) l'emporte : elle y est seulement rappelée."""
+    if 'openwebui' in (desk.c.get('interfaces') or {}):
+        return ('<section class="cv112-admin" id="cv113-adresse"><h3>Adresse d’Open WebUI</h3><p>Réglée par la configuration du serveur : '
+                '<a href="' + e(prefix + '/parametres?rubrique=connexions', quote=True) + '">Paramètres › Connexions</a>, « Connexions et '
+                'configuration › Interfaces », ligne « URL Open WebUI ».</p></section>')
+    from .workstation import _configured_url
+    actuelle = _configured_url(desk, 'openwebui') if adresse(desk) else ''
+    return ('<section class="cv112-admin" id="cv113-adresse"><h3>Adresse d’Open WebUI</h3>' +
+            form('save_external_url', 'Enregistrer l’adresse', {'key': 'openwebui', 'back': retour},
+                 '<label>Adresse d’Open WebUI — URL HTTPS<input type="url" name="value" maxlength="1000" value="' + e(actuelle, quote=True) +
+                 '" placeholder="https://ia.votre-domaine"></label>') + '</section>')
+
+
+def _maj_html(desk):
+    """5.6.113 (lot 6) : version d'Open WebUI, mise à jour par un bouton, retour, redémarrage, réglages par l'environnement."""
+    try:
+        from .openwebui_maj56113 import carte_html
+        return carte_html(desk)
+    except Exception:   # noqa: BLE001
+        return ''
+
+
+def _parametres_html(desk, prefix):
+    """5.6.113 (lot 3) : réglages d'Open WebUI changés par son API (zone remplie par le script après l'affichage)."""
+    try:
+        from .openwebui_parametres56113 import carte_html
+        return carte_html(desk, prefix)
+    except Exception:   # noqa: BLE001
+        return ''
+
+
+def _comptes_html(desk):
+    """5.6.113 (lot 2) : comptes AxiorHub ↔ Open WebUI (état et « Synchroniser les comptes »)."""
+    try:
+        from .openwebui_comptes56113 import carte_html
+        return carte_html(desk)
+    except Exception:   # noqa: BLE001 — base des comptes illisible : la carte reste affichée sans cette partie
+        return ''
 
 
 def _etat_synchro(desk):
@@ -612,7 +674,7 @@ def tester(desk, env=None):
     verdict = framing_verdict(items, origine(url), moi)
     conseil = _reglage_conseille(moi)
     if statut != 'joignable':
-        message = 'Open WebUI n’a pas répondu (%s) : vérifiez son adresse dans Paramètres › Connexions.' % statut
+        message = 'Open WebUI n’a pas répondu (%s) : vérifiez son adresse dans Paramètres › Open WebUI.' % statut
     elif verdict['blocked']:
         regle = ('X-Frame-Options: %s' % verdict['x_frame_options']) if verdict['rule'] == 'x-frame-options' else verdict['refusing']
         message = ('Open WebUI refuse d’être affiché dans AxiorHub (%s). Dans la configuration d’Open WebUI (variables d’environnement), '

@@ -497,6 +497,44 @@ class Statique(Base):
         self.assertNotIn('http://', js.replace('http://www.w3.org', ''))
         self.assertNotIn('https://', js)
 
+    def test_onglets_amenes_en_haut_apres_la_pose_de_la_hauteur(self):
+        """5.6.113 : le défilement vers les onglets attend la hauteur de la conversation (sinon coupé à la hauteur de repli de 640 px :
+        champ de saisie sous le bas de l'écran à 1920 × 1080, parcours P111f) ; l'action survit à une demande de hauteur qui remplace la
+        première avant l'image suivante (ResizeObserver, redimensionnement)."""
+        import re
+        import shutil
+        import subprocess
+        js = (ROOT / 'agent' / 'static' / 'v56111-conversation.js').read_text(encoding='utf-8')
+        demarrer = js[js.index('function demarrer()'):]
+        demarrer = demarrer[:demarrer.index('\n  }\n')]
+        self.assertIn('ajusterHauteur(amenerSurOnglets);', demarrer)
+        self.assertNotRegex(demarrer, r'\n\s*amenerSurOnglets\(\);')
+        if not shutil.which('node'):
+            self.skipTest('node absent')
+        bloc = js[js.index('  var apresHauteur = null;'):js.index('  window.addEventListener(\'resize\', ajusterHauteur);')]
+        script = '''
+var images = [], n = 0, scrollY = 0, hauteur = 640;
+function requestAnimationFrame(f) { images.push([++n, f]); return n; }
+function cancelAnimationFrame(id) { images = images.filter(x => x[0] !== id); }
+var window = { innerHeight: 1080, get scrollY() { return scrollY; }, location: { hash: '' },
+  scrollTo(x, y) { scrollY = Math.max(0, Math.min(y, 686 + hauteur + 12 - 1080)); } };   // page : en-tête, conversation, marge
+var racine = { getBoundingClientRect: () => ({ top: 686 - scrollY }), style: { setProperty: (k, v) => { hauteur = parseInt(v, 10); } } };
+var onglets = { getBoundingClientRect: () => ({ top: 626 - scrollY }) };
+function barreFixe() { return 0; } function mobile() { return false; }
+var demandeHauteur = 0;
+''' + bloc + '''
+ajusterHauteur(amenerSurOnglets);
+ajusterHauteur({});                       // ResizeObserver : remplace la demande avant l'image suivante
+while (images.length) { var f = images.shift()[1]; f(); }
+console.log(JSON.stringify({ scrollY: scrollY, hauteur: hauteur }));
+'''
+        r = subprocess.run(['node', '-e', script], capture_output=True, text=True, encoding='utf-8')
+        self.assertEqual(r.returncode, 0, r.stderr)
+        out = json.loads(r.stdout)
+        self.assertGreater(out['hauteur'], 640)
+        self.assertEqual(out['scrollY'], 626)                               # onglets en haut, comme en 5.6.112
+        self.assertTrue(re.search(r'var suite = apresHauteur;', js))
+
     def test_textes_traduits_en_de_es(self):
         from agent import ecrans5632 as E
         phrases = ('Conversation IA', 'Nouvelle discussion', 'Envoyer', 'Navigateur supervisé : non disponible sur ce serveur.',

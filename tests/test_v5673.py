@@ -301,7 +301,8 @@ class Routes(base.Base):
             self.assertTrue(nv.available())
             html = web5673.page_html(self.desk, '/p', {}, {})
         self.assertIn('data-n5673="lancer"', html)
-        self.assertIn('Sites autorisés', html)
+        self.assertNotIn('name="sites"', html)                       # 5.6.113 : liste des sites déplacée dans Paramètres › IA › Navigateur supervisé
+        self.assertIn('Sites autorisés', web5673.reglages_html(self.desk, '/p', {'HTTP_X_AXIORHUB_ROLE': 'avocat', 'HTTP_X_AXIORHUB_USER': OWNER}))
         # poste réel : ui-auth.json porte « poste », sans variable d'environnement
         with patch.dict(os.environ, {'AXIORHUB_POSTE_HOME': ''}), patch('agent.cdp5673.find_browser', return_value='/opt/chromium'):
             self.assertTrue(nv.available({'poste': True, 'csrf': 'x'}))

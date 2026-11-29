@@ -244,6 +244,10 @@ def _automation_tick_5642(desk):
         notes5688.scanner_taches(desk,now_ts)
         memoire5688.entretien(desk,now_ts)
     except Exception:pass   # une source illisible n'arrête jamais la boucle des automatismes
+    try:   # 5.6.113 (lot 8) : notes d'Aujourd'hui — reçus expirés purgés, dossiers de pièces orphelins retirés (une fois par heure au plus)
+        from . import notes56113
+        notes56113.entretien(desk,now_ts)
+    except Exception:pass   # une source illisible n'arrête jamais la boucle des automatismes
     try:   # 5.6.99 : répertoires de dépôt (« 09 - Scanner ») : travaux automatiques écartés, demandes en échec annulées (choix du cabinet)
         from . import bruit5668
         bruit5668.ecarter_depots(desk)

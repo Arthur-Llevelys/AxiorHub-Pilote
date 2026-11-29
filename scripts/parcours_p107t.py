@@ -210,7 +210,7 @@ def _p107t(banc, s, langue, restes_fr, sortie):
         for t in francais([message]):
             restes_fr.setdefault(t, set()).add('agenda, message après l’ajout (%s)' % langue)
     p.wait_for_timeout(2500)                                   # l'agenda se recharge après l'ajout
-    p.wait_for_load_state('networkidle')
+    _nav().attendre_calme(p)
     s.aller('/planning?vue=agenda&agenda=personnel')
     controler(s, 'agenda (après l’ajout)', langue, restes_fr=restes_fr)
     # synthèse du dossier (Parties et avocats, Pièces probantes, Prochaines dates)

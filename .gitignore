@@ -22,3 +22,6 @@ tests/preview_mt.py
 # Durées mesurées par les outils de test parallèles (5.6.103)
 .durees-tests.json
 .durees-parcours.json
+
+# Carte « fonction → modules de test » des tests ciblés (5.6.113, scripts/tests-paralleles.py --cibles)
+.carte-tests.json

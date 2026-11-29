@@ -729,7 +729,7 @@ class Web(unittest.TestCase):
             text = r['body'].decode()
             self.assertIn('v500.js', text)
             self.assertIn("script-src 'self'", r['headers']['Content-Security-Policy'])
-            self.assertNotRegex(text.replace('<script defer', '').replace('<script type="application/json"', ''), r'<script|onclick=|onsubmit=|style="')
+            self.assertNotRegex(text.replace('<script defer', '').replace('<script type="application/json"', ''), r'''<script|onclick=|onsubmit=|\sstyle=["']''')   # 5.6.113 : style en ligne (pas l'attribut data-style de <html>)
             self.assertNotIn('Traceback', text)
         self.assertIn('/cabinet', self.call('/courriels')['body'].decode())
         self.assertTrue(self.call('/static/v500.js')['body'].startswith(b'/* AxiorHub 5.0.0'))

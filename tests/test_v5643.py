@@ -695,6 +695,8 @@ class NavigationSansDoublons(unittest.TestCase):
         html = self.panel()
         reachable = set(re.findall(r'href="/agent-courriel([^"?]+)', html))
         for fid, group, route, aliases, needs in fonctions5631.FUNCTIONS:
+            if fid in fonctions5631.CONDITIONNELLES:   # 5.6.113 (lot 10) : masquée tant que désactivée (voulu)
+                continue
             kind = navigation5643.visibility(fid)
             if kind == 'primary':
                 continue

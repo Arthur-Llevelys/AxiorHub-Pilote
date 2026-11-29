@@ -77,7 +77,7 @@ def _dictee(banc, s):
     # ne répond jamais et bloquerait un script d'initialisation posé sur tout le contexte
     p.add_init_script(MICRO_SIMULE)
     p.reload(wait_until='load')
-    p.wait_for_load_state('networkidle')
+    _nav().attendre_calme(p)
     _ouvrir_champ(p, 'tribunal')
     envois = []
     p.on('request', lambda r: envois.append(r.url) if 'questionnaire/' in r.url and r.method == 'POST' else None)
@@ -107,7 +107,7 @@ def _dictee(banc, s):
     # dictée locale (mode confidentiel) désactivée sur le banc : bouton inactif, focusable, info-bulle explicite
     p.evaluate("() => sessionStorage.setItem('q108-local', '1')")
     p.reload(wait_until='load')
-    p.wait_for_load_state('networkidle')
+    _nav().attendre_calme(p)
     _ouvrir_groupe(p, 'parties')
     mic = _champ(p, 'client').locator('.ax108-dictee')
     verifier(mic.get_attribute('aria-disabled') == 'true' and 'désactivée' in (mic.get_attribute('title') or ''), 'micro indisponible non signalé : %s' % mic.get_attribute('title'))
@@ -127,7 +127,7 @@ def p108q_questionnaire(banc, s):
     carte.locator('select[name=dossier]').select_option('DOS-001')
     with p.expect_navigation():
         carte.locator('button[type=submit]').click()
-    p.wait_for_load_state('networkidle')
+    _nav().attendre_calme(p)
     verifier(p.locator('[data-q108]').count() == 1, 'le formulaire de l’acte ne s’est pas ouvert : ' + p.url)
     s.propre('ouverture du questionnaire')
     # formulaire et aperçu côte à côte, un seul groupe déplié
@@ -144,13 +144,13 @@ def p108q_questionnaire(banc, s):
     _ouvrir_champ(p, 'plafond')
     _champ(p, 'plafond').locator('button[data-statut=inconnu]').click()
     p.reload(wait_until='load')
-    p.wait_for_load_state('networkidle')
+    _nav().attendre_calme(p)
     verifier(p.locator('.q108-brouillon').is_visible(), 'avis « saisie restaurée » absent après rechargement')
     verifier(_champ(p, 'client').locator('input').input_value() == 'KERVILAC', 'saisie perdue au rechargement')
     verifier(_champ(p, 'plafond').locator('button[data-statut=inconnu]').get_attribute('aria-pressed') == 'true', '« Je ne sais pas » perdu au rechargement')
     with p.expect_navigation():
         p.click('.q108-form button[type=submit]')
-    p.wait_for_load_state('networkidle')
+    _nav().attendre_calme(p)
     texte = p.locator('.q108-apercu').inner_text()
     verifier('KERVILAC' in texte and 'ZORVAL' in texte, 'les parties ne sont pas dans l’aperçu')
     verifier(p.locator('.q108-section[data-section="art-confidentialite"][data-etat="redigee"]').count() == 1, 'section indépendante non rédigée')
@@ -160,12 +160,12 @@ def p108q_questionnaire(banc, s):
     # second onglet resté sur la révision 2 ; le premier enregistre d'abord
     autre = s.context.new_page()
     autre.goto(p.url, wait_until='load')
-    autre.wait_for_load_state('networkidle')
+    _nav().attendre_calme(autre)
     _ouvrir_champ(p, 'prestations')
     _champ(p, 'prestations').locator('input, textarea').first.fill('Maintenance fictive du site')
     with p.expect_navigation():
         p.click('.q108-form button[type=submit]')
-    p.wait_for_load_state('networkidle')
+    _nav().attendre_calme(p)
     _ouvrir_champ(autre, 'prestations')
     _champ(autre, 'prestations').locator('input, textarea').first.fill('Autre description fictive')
     with autre.expect_response(lambda r: 'questionnaire/repondre' in r.url) as attendu:
@@ -186,7 +186,7 @@ def p108q_questionnaire(banc, s):
     section.locator('textarea').fill('Chaque partie garde le secret pendant la durée fixée par l’avocat (correction fictive).')
     with p.expect_navigation():
         section.locator('.q108-enregistrer-correction').click()
-    p.wait_for_load_state('networkidle')
+    _nav().attendre_calme(p)
     verifier(p.locator('.q108-section[data-section="art-confidentialite"][data-etat="corrigee"]').count() == 1, 'correction manuelle non conservée')
     s.propre('brouillon et correction')
     # IA en pause : la demande l'annonce, le formulaire reste utilisable

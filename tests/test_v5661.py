@@ -94,6 +94,29 @@ FEED = ('<feed><title>Release notes from AxiorHub-Pilote</title><entry><title>v5
         '<entry><title>v5.6.59</title></entry></feed>')
 
 
+class AvisEtiquette(unittest.TestCase):
+    """5.6.113 : version lue dans l'étiquette, pas seulement dans le titre de la page de version (flux réel de GitHub)."""
+    FLUX = ('<feed><title>Release notes from AxiorHub-Pilote</title>'
+            '<entry><id>tag:github.com,2008:Repository/1/v9.9.10</id><link rel="alternate" type="text/html" '
+            'href="https://github.com/Arthur-Llevelys/AxiorHub-Pilote/releases/tag/v9.9.10"/><title>AxiorHub Pilote 9.9.10</title></entry>'
+            '<entry><id>tag:github.com,2008:Repository/1/v9.9.9r</id><link rel="alternate" type="text/html" '
+            'href="https://github.com/Arthur-Llevelys/AxiorHub-Pilote/releases/tag/v9.9.9r"/><title>v9.9.9r</title></entry>'
+            '<entry><title>v9.9.9</title></entry></feed>')
+
+    def test_titre_libre_la_version_reste_vue(self):
+        from agent import maj5661
+        self.assertEqual(maj5661.latest_from(self.FLUX), '9.9.10')
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('miseajour_5661_essai', pathlib.Path(__file__).resolve().parents[1] / 'miseajour.py')
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        self.assertEqual(mod.latest(self.FLUX.encode()), '9.9.10')
+
+    def test_etiquette_mal_formee_ignoree(self):
+        from agent import maj5661
+        self.assertEqual(maj5661.latest_from(self.FLUX.replace('v9.9.10', 'v9.9.10x')), '9.9.9')
+
+
 class Avis(base.Base):
     def test_avis_de_nouvelle_version(self):
         from agent import maj5661

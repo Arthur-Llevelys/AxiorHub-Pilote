@@ -77,7 +77,7 @@ def p108t_mobile(banc, s):
     s.propre('/mobile (ordinateur, sans téléphone)')
     # Paramètres › Confort et maintenance › Téléphones associés (lien profond : détail ouvert, bouton visible)
     p.locator('a', has_text='Configurer les téléphones associés').first.click()
-    p.wait_for_load_state('networkidle')
+    _nav().attendre_calme(p)
     p.wait_for_timeout(500)
     verifier('rubrique=poste' in p.url, 'le lien des réglages mène à %s' % p.url)
     bouton = p.locator('[data-ap74="inviter"]')
@@ -101,7 +101,7 @@ def p108t_mobile(banc, s):
         tp.fill('#ap74-nom', 'Téléphone fictif')
         with tp.expect_navigation():
             tp.click('form.cx48-form button[type=submit]')
-        tp.wait_for_load_state('networkidle')
+        _nav().attendre_calme(tp)
         verifier('/mobile' in tp.url, 'après l’association : %s' % tp.url)
         corps = tp.inner_text('body')
         verifier('Téléphone associé.' in corps, 'bandeau « Téléphone associé » absent après l’association')
@@ -184,7 +184,7 @@ def p108t_assistance(banc, s):
         tp.fill('input[name=source_url]', 'https://www.legifrance.gouv.fr/')
         tp.fill('input[name=source_reference]', 'Référence fictive à contrôler')
         tp.locator('a', has_text='Retour aux cinq parcours').first.click()
-        tp.wait_for_load_state('networkidle')
+        _nav().attendre_calme(tp)
         t.aller(cible)
         verifier(tp.input_value('input[name=days]') == '1' and tp.input_value('input[name=source_reference]') == 'Référence fictive à contrôler',
                  'saisie perdue après « Retour aux cinq parcours »')

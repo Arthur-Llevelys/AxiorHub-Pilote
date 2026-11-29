@@ -1,0 +1,21 @@
+/* AxiorHub 5.6.113 (RGPD) — Paramètres › « Données et conservation » et rappel discret dans Aujourd'hui (variables existantes, sans couleur en dur). */
+.cons113 .table { overflow-x: auto; }
+.cons113-table { width: 100%; border-collapse: collapse; }
+.cons113-table th, .cons113-table td { padding: 8px; vertical-align: top; text-align: left; border-bottom: 1px solid var(--ax-line, var(--cds-border-subtle, currentColor)); }
+.cons113-table th .ax-muted { font-weight: 400; }
+.cons113-table select { max-width: 100%; }
+.cons113-case { display: inline-flex; gap: 6px; align-items: flex-start; }
+.cons113-avertissement { margin: 12px 0; padding: 8px 12px; border-left: 3px solid var(--cds-support-warning, var(--ax-warn, currentColor)); }
+.cons113-carte { margin: 12px 0; padding: 12px; border: 1px solid var(--ax-line, var(--cds-border-subtle, currentColor)); border-radius: 6px; }
+.cons113-carte h4 { margin: 0 0 6px; }
+.cons113-apercu { margin: 0 0 8px; padding-left: 18px; font-variant-numeric: tabular-nums; }
+.cons113-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.cons113-fait { margin: 8px 0 0; font-weight: 600; }
+.cons113-documents li { margin: 4px 0; }
+.cons113-rappel { margin: 8px 0; font-size: 0.875rem; color: var(--cds-text-secondary, inherit); }
+.cons113-rappel a { margin-left: 6px; }
+@media (max-width: 480px) {
+  .cons113-table thead { display: none; }
+  .cons113-table tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--ax-line, var(--cds-border-subtle, currentColor)); }
+  .cons113-table th, .cons113-table td { display: block; border: 0; padding: 4px 0; }
+}

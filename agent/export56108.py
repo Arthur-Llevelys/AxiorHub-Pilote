@@ -112,7 +112,8 @@ EXPORT = (
        ('projets_de_pieces', 'pieces510_drafts', 'matter'), ('communications_de_pieces', 'pieces520_comms', 'matter'),   # pieces510, pieces520
        ('pieces_du_registre', 'exhibit_registry_v240', 'matter'),                                               # legal_research
        ('liens_espace_de_travail', 'matter_workspace_links_v310', 'matter'), ('liens_facturation', 'matter_invoice_links_v310', 'matter'),   # workstation
-       ('conversations_open_webui', 'openwebui_conversations_v56112', 'matter'),   # conversations56112 (5.6.112) : conversation Open WebUI de chaque dossier
+       ('conversations_open_webui', 'openwebui_conversations_v56112', 'matter'),
+       ('conversations_open_webui_rattachees', 'openwebui_liens_v56113', 'matter'),   # openwebui_liens56113 (5.6.113, lot 4) : rattachements et propositions   # conversations56112 (5.6.112) : conversation Open WebUI de chaque dossier
        ('engagements_suivis', 'commitments_v568', 'matter'),                                                   # followup568
        ('preparations_d_evenement', 'p57_preparations', 'matter'), ('mises_a_jour_client', 'p57_updates', 'matter'),   # parcours5657
        ('comptes_rendus_d_audition', 'transcript_reports_v290', 'matter'),                                      # cabinet_pilot
@@ -427,10 +428,16 @@ EXPORT_EXCLUES = (
        'legal_opinion_bruts56109') +   # 5.6.109 (intégration I1) : brut du projet d'avis hors export, ``data`` masqué dans ``legal_opinion_projects_v260``
     _x(_PERSO, 'assistant_thread_preferences109', 'assistant_groups109', 'assistant_drafts109') +   # 5.6.109 (lot H) : épingles, archives, groupes et brouillons propres à un compte
     _x(_T, 'assistant_ops109') +             # 5.6.109 (lot H) : reçus d'idempotence des actions sur les discussions et l'apparence
+    _x(_T, 'assistant_memoire113') +         # 5.6.113 (lot 1) : liens techniques échange de la mémoire du modèle → discussion (la mémoire elle-même, table conversations, a son propre motif)
     _x(_PERSO, 'fiche_preferences56109') +   # 5.6.109 (lot D) : ordre et cartes masquées de la fiche, propres à un compte (le modèle du cabinet, lui, est exporté)
     _x(_C, 'fiche_mentions56109') +          # 5.6.109 (lot D) : mentions relues dans les actes et contrats exportés (les décisions prises dessus sont exportées)
     _x(_TMP, 'poste56109_autorisations') +   # 5.6.109 (lot O, F12) : autorisations temporaires de mission sur un poste : jamais réactivées sur un autre appareil (les étapes sont au journal de la mission)
     _x(_T, 'poste56109_recus', 'poste56109_ordres', 'poste56109_baux') +   # 5.6.109 (lot O, F12, G13) : reçus d'idempotence des étapes, ordres signés et baux du compagnon (aucun contenu, aucun secret)
+    _x(_S, 'openwebui_comptes_v56113') +
+    _x(_T, 'openwebui_dossiers_v56113', 'openwebui_rejets_v56113') +
+    _x(_IA, 'sorties56113') +   # 5.6.113 (RGPD) : journal des envois vers l'extérieur (service, volume, sans contenu), consultable et exportable en CSV depuis sa page
+    _x(_SECU, 'personnes56113_demandes') +   # 5.6.113 (RGPD) : journal des demandes « Données d'une personne » (type, nombres, sans contenu)
+    _x(_T, 'openwebui_miroir_v56113', 'openwebui_dediees_v56113') +   # 5.6.113 (lot 5) : file des copies vers Open WebUI (identifiants seulement ; les échanges eux-mêmes sont exportés avec l'historique)   # 5.6.113 (lot 4) : identifiants des dossiers Open WebUI de chaque personne, rejets de rattachement (propres à l'instance)   # 5.6.113 (lot 2) : correspondance des comptes AxiorHub et Open WebUI (recalculée par « Synchroniser les comptes »)
     _x(_S, 'poste56109_postes') +            # 5.6.109 (lot O, G13) : postes associés (clés publiques) : un nouvel appairage est demandé après restauration
     _x(_T, 'fonds56109_ops', 'local56109_ops', 'local56109_inventaires', 'local56109_vus') +   # 5.6.109 (lot Q) : reçus d'idempotence, curseurs d'inventaire des emplacements locaux
     _x(_C, 'local56109_documents') +         # 5.6.109 (lot Q, F13) : versions lues des fichiers d'un emplacement local (recalculées depuis les fichiers du poste)

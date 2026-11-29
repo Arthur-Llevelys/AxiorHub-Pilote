@@ -37,7 +37,9 @@ PRODUCTION_VIEWS = {'resultats': '/production', 'rediger': '/studio', 'documents
 PANEL = ('facturation', 'contribution', 'cessions', 'recherche', 'navigateur', 'cabinet', 'contacts_crm', 'mon_style', 'corporate', 'assistance_metier', 'assistant',
          'guide_utilisation',
          'securite_serveur',   # 5.6.101 (lot S) : famille « Sécurité », visible des administrateurs sans recherche
-         'fichiers')   # 5.6.103 (lot F) : page « Fichiers », visible dans « Toutes les fonctions » sans passer par la recherche
+         'fichiers',   # 5.6.103 (lot F) : page « Fichiers », visible dans « Toutes les fonctions » sans passer par la recherche
+         'reunions',   # 5.6.113 (lot 9) : page « Réunions » (famille Agenda et tâches)
+         'traduction_directe')   # 5.6.113 (lot 10) : essai PolyTalk, visible seulement une fois activé (fonctions5631.CONDITIONNELLES)
 
 # Destination canonique des sous-sections (trouvées par la recherche ; leur page reste servie).
 PARENT = {

@@ -71,7 +71,7 @@ class Package381(unittest.TestCase):
         self.assertIn("'ai_roundcube_assistant.css'",installer)
         self.assertIn("public $task = 'mail|ai_assistant'",php)
         self.assertIn("Location: ?_task=mail",php)
-        self.assertTrue((root/'diagnostic-v381.py').is_file())
+        self.assertFalse((root/'diagnostic-v381.py').exists())   # 5.6.113 (lot 0.1) : diagnostic ponctuel retiré
 
 
 if __name__=='__main__':unittest.main()

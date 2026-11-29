@@ -738,6 +738,8 @@ def _poster(url, corps, delai=5):
 
     ouvreur = urllib.request.build_opener(urllib.request.ProxyHandler({}), _SansRedirection())
     requete = urllib.request.Request(url, data=corps, method='POST', headers={'Content-Type': 'application/json'})
+    from .passerelle5689 import presenter as _presenter113
+    _presenter113('POST', url, corps)   # 5.6.113 (RGPD) : journal des envois (taille seulement)
     with ouvreur.open(requete, timeout=delai) as reponse:
         return int(reponse.status)
 

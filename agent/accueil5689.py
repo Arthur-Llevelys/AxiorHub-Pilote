@@ -217,6 +217,17 @@ def pause_html(desk, prefix='', owner=None):
     return '<span class="p108-pauses" role="group" aria-label="Pause de l’IA et envois programmés">%s%s</span>' % (ia, envois)
 
 
+def _notes_html(desk, prefix, owner, role):
+    """5.6.113 (lot 8) : bouton « Notes » à côté de « Pause » ; une erreur ne cache jamais la page."""
+    try:
+        from .notes56113 import entete_html
+        return entete_html(desk, prefix, owner, role)
+    except Exception:   # noqa: BLE001 — l'accueil s'affiche toujours
+        import logging
+        logging.getLogger(__name__).exception('notes 5.6.113')
+        return ''
+
+
 def page(desk, prefix, owner, morceaux):
     """Assemble la page. ``morceaux`` vient de ``cockpit530.page`` : en-tête, bandeaux, blocs, composeur masqué, panneau, tiroir."""
     from . import tableau5688
@@ -257,7 +268,7 @@ def page(desk, prefix, owner, morceaux):
     col = ''.join(_item(k, blocs[k]) + (style + morceaux['composeur'] if k == 'routines' else '') for k in principal)
     if morceaux['composeur'] not in col:
         col = style + morceaux['composeur'] + col
-    pause = pause_html(desk, prefix, owner)
+    pause = pause_html(desk, prefix, owner) + _notes_html(desk, prefix, owner, role_courant())
     note = ('<p class="c530-note">%d bloc(s) masqué(s) sur cette page. Vous pouvez les rétablir dans « Personnaliser cette page ».</p>' % len(prefs['masques'])) if prefs['masques'] else ''
     bandeau, carte, accueil_js = entete_accueil(desk, prefix, owner, role_courant(), morceaux['date'])     # 5.6.96 (F01-F04, I01) : salutation, heure, météo
     from . import aujourdhui56101     # 5.6.101 (lot P) : bandeau de sécurité du serveur sous l'en-tête (lot S) ; blocs différés et leur script

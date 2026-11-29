@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ordalie (page simulée, essais AxiorHub)</title>
+<!-- Page Ordalie SIMULÉE pour les essais d'AxiorHub (5.6.113, lot 12) : même structure accessible que l'interface relevée le 28/11
+     (noms des boutons, régions, fenêtres), aucune donnée réelle, aucun appel au vrai site. Servie en local par le banc d'essai. -->
+<style>body{font-family:sans-serif;margin:1rem}[hidden]{display:none!important}dialog{border:1px solid #888}</style>
+</head>
+<body>
+<header>
+  <button type="button" id="menu-btn" aria-expanded="false">Afficher le menu</button>
+  <nav id="menu" aria-label="Menu" hidden>
+    <button type="button">Rechercher</button><button type="button">Récents</button><button type="button">Tous les projets</button>
+    <button type="button" id="nouveau-projet">Nouveau projet</button>
+    <ul id="projets" aria-label="Tous les projets"></ul>
+    <ul id="recents" aria-label="Récents"></ul>
+  </nav>
+</header>
+<main id="vue"></main>
+<dialog id="dlg-projet" aria-label="Nouveau projet">
+  <h2>Nouveau projet</h2>
+  <button type="button" id="fermer-projet">Fermer</button>
+  <label>Nom du projet <input type="text" id="nom-projet" placeholder="Nom du projet"></label>
+  <button type="button" id="prive">Privé</button>
+  <button type="button">Couleur</button>
+  <section role="region" aria-label="Importer des documents">
+    <p>Glissez vos premiers documents</p>
+    <p>PDF, Word, Excel, images</p>
+    <button type="button">Parcourir mes fichiers</button>
+    <button type="button">Depuis mon espace</button>
+    <p>ou glissez-déposez ici</p>
+  </section>
+  <button type="button" id="annuler-projet">Annuler</button>
+  <button type="button" id="creer-projet">Créer le projet</button>
+</dialog>
+<dialog id="dlg-pj" aria-label="Pièces jointes">
+  <h2>Pièces jointes</h2>
+  <button type="button" id="importer">Importer des documents</button>
+  <input type="file" id="fichiers" multiple hidden>
+  <ul id="importes" aria-label="Documents importés"></ul>
+  <button type="button" id="fermer-pj">Fermer</button>
+</dialog>
+<dialog id="dlg-export" aria-label="Exporter le document">
+  <h2>Exporter le document</h2>
+  <fieldset><legend>Format</legend>
+    <label><input type="radio" name="format" value="DOCX" checked aria-label="DOCX"> DOCX</label>
+    <label><input type="radio" name="format" value="PDF" aria-label="PDF"> PDF</label>
+  </fieldset>
+  <label><input type="checkbox" id="propre" aria-label="Version propre"> Version propre</label>
+  <label><input type="checkbox" id="anonymiser" aria-label="Anonymiser le document"> Anonymiser le document</label>
+  <button type="button" id="telecharger-docx">Télécharger DOCX</button>
+  <p id="export-etat" role="status"></p>
+</dialog>
+<script src="config.js"></script>
+<script src="ordalie.js"></script>
+</body>
+</html>

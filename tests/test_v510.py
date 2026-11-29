@@ -335,7 +335,7 @@ class Web(Base):
         self.assertIn('Pièces et bordereaux', body)
         self.assertIn('vf-table p5-table', body)
         self.assertIn('/static/v510.js', body)
-        self.assertNotRegex(body.replace('<script defer', '').replace('<script type="application/json"', ''), r'<script|onclick=|style="')
+        self.assertNotRegex(body.replace('<script defer', '').replace('<script type="application/json"', ''), r'''<script|onclick=|\sstyle=["']''')   # 5.6.113 : style en ligne (pas l'attribut data-style de <html>)
         home = self.request('/courriels')['body']
         self.assertIn('/agent-courriel/pieces', home)                                # lien « Outils » partout
         self.assertIn('/agent-courriel/pieces', self.request('/production')['body'])

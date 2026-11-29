@@ -400,12 +400,22 @@ class Presentation(unittest.TestCase):
         self.assertRegex(self.lcss, r'\.lx107-puce\{[^}]*min-height:24px')
         self.assertRegex(self.lcss, r'\.lx56106-bandeaux>:has\(details\[open\]\)\{flex-basis:100%')   # puce ouverte : toute la largeur
 
-    def couleurs(self, css, selecteur):
-        """(texte, fond) déclarés pour un sélecteur exact dans une règle."""
+    def couleurs(self, css, selecteur, style='classique'):
+        """(texte, fond) déclarés pour un sélecteur exact dans une règle. 5.6.113 : une couleur enveloppée par ``scripts/epure-couleurs.py``
+        (``var(--ep-RRGGBB, #RRGGBB)``) vaut son repli en Classique et, en Épuré, le gris réellement déclaré pour ``--ep-RRGGBB``."""
         m = re.search(re.escape(selecteur) + r'(?:,[^{]*)?\{([^}]*)\}', css)
         self.assertIsNotNone(m, selecteur)
         regle = m.group(1)
-        return re.search(r'(?<![-\w])color:(#[0-9a-fA-F]{3,6})', regle).group(1), re.search(r'background:(#[0-9a-fA-F]{3,6})', regle).group(1)
+        from agent import ui_tokens5689
+        epure = dict(x.split(':') for x in ui_tokens5689._variables_ep().split(';') if x)
+
+        def lire(propriete):
+            v = re.search(propriete + r':(?:var\(--ep-([0-9a-f]{6}), ?)?(#[0-9a-fA-F]{3,6})', regle)
+            self.assertIsNotNone(v, (selecteur, propriete))
+            if style == 'epure' and v.group(1):
+                return epure.get('--ep-' + v.group(1), v.group(2))    # variable non déclarée : le navigateur garde le repli
+            return v.group(2)
+        return lire(r'(?<![-\w])color'), lire('background')
 
     def test_F2_2_contraste_aa_clair_et_sombre(self):
         paires = [(self.css, '.fr107-ligne.fr106-attention'), (self.css, ':root[data-theme=dark] .fr107-ligne.fr106-attention'),
@@ -413,9 +423,12 @@ class Presentation(unittest.TestCase):
                   (self.lcss, '.lx107-puce'), (self.lcss, ':root[data-theme=dark] .lx107-puce'),
                   (self.lcss, '.lx107-puce.lx56106-alerte'), (self.lcss, ':root[data-theme=dark] .lx107-puce.lx56106-alerte')]
         for css, sel in paires:
-            with self.subTest(sel=sel):
-                texte, fond = self.couleurs(css, sel)
-                self.assertGreaterEqual(contraste(texte, fond), 4.5, (sel, texte, fond))
+            for style in ('classique', 'epure'):
+                with self.subTest(sel=sel, style=style):
+                    texte, fond = self.couleurs(css, sel, style)
+                    self.assertGreaterEqual(contraste(texte, fond), 4.5, (sel, style, texte, fond))
+        texte, fond = self.couleurs(self.lcss, '.lx107-puce', 'epure')
+        self.assertNotEqual((texte, fond), self.couleurs(self.lcss, '.lx107-puce'))   # la valeur Épuré est bien lue (gris équivalents)
 
     def test_F2_2_sombre_aussi_par_preference_du_systeme(self):
         for css in (self.css, self.lcss):

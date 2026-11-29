@@ -344,6 +344,22 @@ def _row(desk, ident, owner, admin=False):
     return dict(row)
 
 
+def _suite_de(desk, thread_id, matter, mail_key, owner):
+    """5.6.113 (lot 1) : discussion à poursuivre, contrôlée dès la création de la mission : même dossier et même contexte (portée), puis
+    propriétaire ou participant (``historique56109.controler_continuation``). Refus neutre, rien n'est enregistré."""
+    if not re.fullmatch(r'[a-f0-9]{32}', thread_id):
+        raise Stop('conversation_invalide')
+    t = desk.db.execute('SELECT scope, matter FROM assistant_threads WHERE id=?', (thread_id,)).fetchone()
+    if t is None or str(t['matter'] or '') != (matter['id'] if matter else ''):
+        raise Stop('conversation_autre_contexte')
+    from .workspace import chat_scope
+    if chat_scope(desk.c, {'matter': matter['id'] if matter else '', 'key': mail_key})[0] != t['scope']:
+        raise Stop('conversation_autre_contexte')
+    from . import historique56109
+    historique56109.controler_continuation(desk, thread_id, owner)
+    return thread_id
+
+
 def _context(desk, data, matter, owner='cabinet'):
     raw = data.get('context') or {}
     if not isinstance(raw, dict):
@@ -359,6 +375,8 @@ def _context(desk, data, matter, owner='cabinet'):
             recent = [previous['result']['text'][:4000]]
         if previous['kind']=='question' and previous['ref'].startswith('ask:'):
             thread_id = previous['ref'][4:]
+    if raw.get('thread_id') and 'parent_mission' not in raw:   # 5.6.113 (lot 1) : « Continuer ici » (volet) ; un contexte déjà enregistré n'est pas relu
+        thread_id = _suite_de(desk, str(raw.get('thread_id')), matter, str(raw.get('mail_key') or ''), owner)
     sources = raw.get('selected_documents') or []
     if not isinstance(sources, list) or len(sources) > 20:
         raise Stop('sources_mission_invalides')
@@ -465,6 +483,13 @@ def create(desk, data, owner='cabinet'):
     # jamais déduite d'un seul mot comme « contrat » ou « audience » ; une question ne crée plus de document.
     from .pilote5613 import resolve_intent, DELIVERABLES
     intent = resolve_intent(text, 'question' if cadre['perimetre'] == 'public' and requested == 'auto' else requested, ctx['mail_key'])
+    try:   # 5.6.113 (2nd essai réel) : « demande à Ordalie de rédiger une note Word… » part vers Ordalie (qui produit le document, dans la
+        # même conversation), jamais vers la rédaction locale : la demande suit le chemin des questions, où le crochet d'Ordalie la prend
+        from .ordalie56113 import detecter as _ord_detecter, reglages as _ord_reglages
+        if intent['intent'] in ('document', 'analysis', 'mail') and _ord_detecter(text) and _ord_reglages(desk)['actif']:   # « réponds aux mails … avec Ordalie » : mission composée
+            intent = dict(intent, intent='question')
+    except Exception:   # noqa: BLE001 — sans Ordalie, l'intention reste celle classée
+        pass
     if intent['intent'] == 'mission':      # 5.6.14 : mission complexe (parcours par tâches)
         from . import taches5614
         from .parcours5614 import detect
@@ -659,6 +684,15 @@ def etat_panneau(row):
             libelle, geste = 'Interrompue · reprendre', 'La préparation n’a pas abouti. Rien n’a été envoyé : « Reprendre » relance la même demande.'
         else:
             geste = 'Rien n’a été envoyé : consultez le motif puis « Relancer ».'
+    elif state == 'answered' and row.get('ordalie') and not row['ordalie'].get('texte'):
+        # 5.6.113 : envoyée à Ordalie, rien n'est encore revenu : jamais « Réponse prête » ; l'état en direct est dans la carte de mission
+        o = row['ordalie']
+        if o.get('fini'):
+            code, libelle, geste = 'interrompue', 'Ordalie : ' + str(o.get('message') or ''), 'Voir la carte de la mission Ordalie pour reprendre.'
+        else:
+            code, libelle, geste = 'en_cours', 'Envoyée à Ordalie', 'Ordalie : ' + str(o.get('message') or '') + '. La réponse arrivera ici.'
+    elif state == 'answered' and row.get('ordalie'):
+        libelle, geste = 'Réponse d’Ordalie prête', 'Lisez la réponse d’Ordalie, ses sources et ses documents ci-dessous (à relire).'
     elif state == 'answered':
         geste = 'Lisez la réponse et ses sources ci-dessous.'
     elif state in ('prepared', 'verified'):
@@ -734,6 +768,13 @@ def get(desk, ident, owner='cabinet', admin=False, prefix=''):
                     if answer:
                         state = 'answered'
                         row['result'] = {'text': answer['content'], 'sources': json.loads(answer['sources'] or '[]')}
+                        try:   # 5.6.113 : « demande à Ordalie… » : la carte suit la demande ; la réponse d'Ordalie, ses sources et ses documents y arrivent
+                            from .ordalie56113 import pour_mission
+                            row['ordalie'] = pour_mission(desk, row['ref'][4:], job['id'])
+                        except Exception:   # noqa: BLE001 — la carte garde la réponse d'AxiorHub
+                            row['ordalie'] = None
+                        if row['ordalie'] and row['ordalie']['texte']:
+                            row['result'] = {'text': row['ordalie']['texte'], 'sources': row['ordalie']['sources']}
             if row['state'] == 'cancel_requested' and job['status'] in ('done','error','cancelled'):
                 state = 'cancelled'
             row['job'] = {'id': job['id'], 'status': job['status'], 'progress': job['progress'] or '',

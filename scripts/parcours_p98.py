@@ -101,7 +101,7 @@ def p98_nouveau_dossier(banc, s):
     p.fill('#d97-nouveau [name=client]', 'KERVILAC')
     with p.expect_navigation(timeout=15000):
         p.locator('#d97-nouveau button[type=submit]').click()
-    p.wait_for_load_state('networkidle')
+    _nav().attendre_calme(p)
     verifier('/dossier' in p.url, 'la fiche ne s’est pas ouverte après la création : %s' % p.url)
     with banc.desk() as d:
         lignes = [dict(r) for r in d.db.execute("SELECT titre, chemin FROM dossiers5697 WHERE titre='KERVILAC - Conseil'")]

@@ -413,7 +413,8 @@ def _choix_application_html(desk, cfg):
     radio = lambda val, label, coche, actif: ('<label class="e5636-switch"><input type="radio" name="application" value="%s"%s%s> %s</label>'
                                               % (val, ' checked' if coche else '', '' if actif else ' disabled', e(label)))
     aide = ('' if dispo else '<p class="ax-muted" role="status">%s</p>' % e(m103.MESSAGE_INDISPONIBLE))
-    lien = ('<p class="ax-muted">Compte : section « Compte Microsoft » ci-dessus (autorisation « agenda »).</p>' if integree and dispo else '')
+    lien = ('<p class="ax-muted">Compte : <a href="#microsoft56103">section « Compte Microsoft » ci-dessus</a> (autorisation « agenda »).</p>'   # 5.6.113 : le lien ouvre la section repliée
+            if integree and dispo else '')
     return ('<form class="m5-form" data-api="m5636/microsoft/application" data-reload="1"><fieldset><legend>Application Microsoft utilisée par l’agenda</legend>%s%s%s%s'
             '<button class="ax-btn ghost" type="submit">Enregistrer le choix</button></fieldset></form>') % (
         radio('integree', 'Application intégrée d’AxiorHub (recommandée : rien à inscrire chez Microsoft)', integree and dispo, dispo),

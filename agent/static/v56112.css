@@ -12,6 +12,8 @@
 
 /* Page « Conversations IA » et onglet du dossier : Open WebUI dans un cadre, à pleine hauteur. */
 .cv112{display:flex;flex-direction:column;gap:.5rem}
+/* 5.6.113 : la page Conversations IA prend toute la largeur de la zone de contenu (les autres pages gardent 1 180 px de lecture) */
+.p5636.p5636-large{max-width:none}
 .cv112-barre{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
 .cv112-barre h1,.cv112-barre h2{margin:0 auto 0 0;font-size:var(--ui-taille-titre-2,1.25rem)}
 .cv112-test{display:inline-flex;gap:.5rem;align-items:center;margin:0}

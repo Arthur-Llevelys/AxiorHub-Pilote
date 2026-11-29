@@ -34,7 +34,7 @@ def _attendre(p, motif, clic, quoi, navigation=False):
                 clic()
     except Delai:
         raise nav.Echec('%s : aucune réponse ou la page n’a pas suivi' % quoi) from None
-    p.wait_for_load_state('networkidle')
+    _nav().attendre_calme(p)
     return attendu.value
 
 
@@ -63,19 +63,19 @@ def p97d_dossiers(banc, s):
     s.capture(sortie / 'P97d-dossiers-avant-import.png')
     s.propre('Dossiers (avant import)')
     p.locator('#d97 .d97-avis a').click()
-    p.wait_for_load_state('networkidle')
+    _nav().attendre_calme(p)
     verifier('3 dossier(s) à importer' in p.locator('main, #ax-main').first.inner_text(), 'simulation : décompte inattendu')
     verifier(not _registre(banc, 'SELECT id FROM dossiers5697'), 'la simulation a écrit dans le registre')
     _attendre(p, 'm57/dossiers/migration', lambda: p.locator('form[data-d97-api="m57/dossiers/migration"] button[type=submit]').click(), 'import')
     p.wait_for_timeout(800)
-    p.wait_for_load_state('networkidle')
+    _nav().attendre_calme(p)
     verifier(len(_registre(banc, 'SELECT id FROM dossiers5697')) == 3, 'import : trois dossiers attendus au registre')
     s.propre('Import')
 
     # ---------------------------------------------------------------- P97d2 : Nouveau dossier
     s.aller('/dossiers')
     p.locator('#d97 a.d97-nouveau').click()
-    p.wait_for_load_state('networkidle')
+    _nav().attendre_calme(p)
     verifier(p.locator('#d97-nouveau').count() == 1, 'formulaire « Nouveau dossier » absent')
     avant = sorted(x.name for x in (banc.cloud / 'Dossiers').iterdir())
     p.fill('#d97-nouveau [name=titre]', 'BERNARD c/ ORLANDEC')
@@ -121,14 +121,14 @@ def p97d_dossiers(banc, s):
     verifier('DOS-2026-777' in p.locator('.d97-fiche-tete').inner_text(), 'bandeau du registre absent de la fiche')
     for onglet, attendu in (('Parties', '#d98-parties'), ('Juridiction', '#d98-juridiction'), ('Fichiers', '#d98-fichiers')):
         p.locator('.d79-tabs a', has_text=onglet).click()
-        p.wait_for_load_state('networkidle')
+        _nav().attendre_calme(p)
         verifier(p.locator(attendu).count() == 1 and p.locator('.d79-warn').count() == 0, 'onglet %s absent ou en erreur' % onglet)
     p.locator('.d98-sousonglets a', has_text='Par répertoire').click()
-    p.wait_for_load_state('networkidle')
+    _nav().attendre_calme(p)
     verifier('CORRESPONDANCES' in p.locator('#d98-fichiers-panneau').inner_text(), 'sous-répertoires du dossier absents de « Par répertoire »')
     verifier(p.evaluate(SANS_DEFILEMENT), 'défilement horizontal dans l’onglet Fichiers')
     p.locator('.d79-tabs a', has_text='Agenda et tâches').click()
-    p.wait_for_load_state('networkidle')
+    _nav().attendre_calme(p)
     verifier(p.locator('#d97-agenda-t').count() == 1, 'section Agenda et tâches vide')
     s.capture(sortie / 'P97d-fiche.png')
     s.propre('Fiche')
@@ -140,7 +140,7 @@ def p97d_dossiers(banc, s):
     with p.expect_navigation():
         lien.click()
     p.go_back()
-    p.wait_for_load_state('networkidle')
+    _nav().attendre_calme(p)
     verifier('nature=contentieux' in p.url, 'filtre perdu au retour')
     verifier(p.locator('#d97 tr.d97-dernier[data-d97-ligne="%s"]' % cree['id']).count() == 1, 'sélection non restaurée au retour')
     s.propre('Retour à la liste')
@@ -159,7 +159,7 @@ def p97d_dossiers(banc, s):
     verifier(p.locator('#d97-gestion-t').count() == 1, 'onglet Gestion vide')
     s.propre('Gestion')
     p.locator('a.ax-btn', has_text='Préparer la clôture').click()   # bouton de l'onglet Gestion (l'entrée du menu « … » est repliée)
-    p.wait_for_load_state('networkidle')
+    _nav().attendre_calme(p)
     texte = p.locator('#g97-clo-t').locator('xpath=..').inner_text()
     verifier('Échéances ouvertes' in texte and 'Bloquant' in texte, 'points bloquants de la clôture non listés : %r' % texte[:300])
     formulaire = p.locator('form[data-api="m5689/gestion/cloture/cloturer"]')

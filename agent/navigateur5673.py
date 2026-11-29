@@ -68,6 +68,19 @@ CHALLENGE = re.compile(r'v[ée]rification de s[ée]curit[ée]|captcha|recaptcha|
                        r'[êe]tes-vous un (?:robot|humain)|are you (?:a )?(?:robot|human)|verify you are human|attention required', re.IGNORECASE)
 
 
+REFUS_GOOGLE = re.compile(r'impossible de vous connecter|couldn.t sign you in|ne sont peut-[êe]tre pas s[ée]curis[ée]s|may not be secure', re.IGNORECASE)
+MESSAGE_FENETRE_NORMALE = ('Google refuse les connexions dans un navigateur piloté. Connectez-vous au site avec votre adresse e-mail dans cette '
+                           'fenêtre (recommandé), ou utilisez « Se connecter dans une fenêtre normale » pour Google ; puis « Reprendre ».')
+GRACE_FENETRE = 8.0                      # secondes : le verrou du profil apparaît peu après le lancement
+
+
+def connexion_refusee(url, title='', plan=''):
+    """Page de refus de Google (« Ce navigateur ou cette application ne sont peut-être pas sécurisés ») : main à l'avocat, fenêtre normale."""
+    if re.search(r'accounts\.google\.[a-z.]+/(?:[^?#]*/)?signin/rejected', str(url or ''), re.IGNORECASE):
+        return True
+    return bool(REFUS_GOOGLE.search(str(title or '')) or REFUS_GOOGLE.search(str(plan or '')[:4000]))
+
+
 def challenge(title, plan):
     """Page de vérification anti-robots : l'avocat la fait lui-même, l'agent ne tente jamais de la contourner."""
     return bool(CHALLENGE.search(str(title or '')) or CHALLENGE.search(str(plan or '')[:3000]))
@@ -310,21 +323,22 @@ class Session:
         return {'id': self.id, 'etat': self.state, 'tache': self.task, 'dossier': self.matter, 'attente': self.pending, 'pas': self.steps[-25:],
                 'fichiers': self.files, 'resume': self.summary, 'erreur': self.error, 'adresse': nav.history_url(self.url), 'main': self.hold,
                 'main_acquittee': bool(self.hold and self.main_acquittee), 'main_etat': self.main_etat(), 'generation': self.epoch,
-                'motif': self.motif, 'modele': dict(self.modele), 'preuves': list(self.preuves), 'decisions_ecartees': self.ecartees}
+                'motif': self.motif, 'modele': dict(self.modele), 'preuves': list(self.preuves), 'decisions_ecartees': self.ecartees,
+                'fenetre_normale': self.manager.etat_normale()}
 
     def note(self, action, detail='', url=''):
         self.steps.append({'n': len(self.steps) + 1, 'a': action, 'd': str(detail)[:200], 'u': nav.history_url(url or self.url), 't': _now()[11:19]})
         self.manager.persist(self)
 
-    def wait(self, pending):
-        """Attente d'une décision de l'avocat (bornée à 30 minutes)."""
+    def wait(self, pending, delai=None):
+        """Attente d'une décision de l'avocat (bornée à 30 minutes, ou au délai donné : Ordalie, réglage « attente »)."""
         self.pending = pending
         self.answer = None
         self.event.clear()
         previous, self.state = self.state, {'consequence': 'validation', 'site': 'site_a_autoriser',
-                                            'blocage': 'besoin_utilisateur'}.get(pending['kind'], 'attente_avocat')
+                                            'blocage': 'besoin_utilisateur'}.get(pending['kind'], 'attente_avocat')   # « connexion » : attente de l'avocat (bouton mis en avant)
         self.manager.persist(self)
-        deadline = time.monotonic() + WAIT_SECONDS
+        deadline = time.monotonic() + (WAIT_SECONDS if delai is None else max(1, float(delai)))
         while not self.stop_flag and time.monotonic() < deadline:
             if self.event.wait(1.0):
                 # 5.6.109 (lot O) : une prise ou reprise de main réveille aussi la séance ; seule une réponse (ou l'arrêt) clôt l'attente
@@ -350,6 +364,8 @@ class Manager:
         self.thread = None
         self.lock = threading.Lock()
         self.factory = browser_factory
+        self.normale = None              # 5.6.113 : fenêtre normale (sans pilotage) ouverte pour une connexion faite par l'avocat
+        self.lanceur_normal = None       # essais : lanceur simulé (jamais un vrai navigateur)
 
     def _desk(self):
         from .desk import Desk
@@ -369,11 +385,81 @@ class Manager:
         except Exception:   # noqa: BLE001 — l'historique ne bloque jamais la séance
             pass
 
+    def profil(self):
+        return Path(self.cfg['state_dir']) / 'navigateur5673' / 'profil'
+
+    def etat_normale(self):
+        """Fenêtre normale : ouverte tant que le verrou du profil est posé (ou juste après le lancement) ; fermée ensuite."""
+        n = self.normale
+        if not n:
+            return None
+        from .cdp5673 import profil_occupe
+        if n['etat'] == 'fermee' or (self.browser is not None and self.browser.alive()):
+            # fermée une fois pour toutes ; le navigateur PILOTÉ relancé occupe ensuite le profil : ce n'est plus la fenêtre normale
+            n['etat'] = 'fermee'
+            return {'etat': 'fermee', 'adresse': nav.history_url(n['url'])}
+        ouverte = time.monotonic() - n['debut'] < GRACE_FENETRE or profil_occupe(self.profil())
+        if not ouverte and n['etat'] == 'ouverte':
+            n['etat'] = 'fermee'
+        return {'etat': n['etat'] if not ouverte else 'ouverte', 'adresse': nav.history_url(n['url'])}
+
+    def normale_ouverte(self):
+        e = self.etat_normale()
+        return bool(e and e['etat'] == 'ouverte')
+
+    def fenetre_normale(self, owner, role, url='', attente=15):
+        """« Se connecter dans une fenêtre normale » : la séance qui pilote est arrêtée proprement (une séance qui attend l'avocat reste en
+        attente, pour « Reprendre »), le navigateur piloté est fermé (un profil ne s'ouvre pas dans deux processus), puis le même
+        navigateur s'ouvre avec le même profil, sans aucun drapeau de pilotage, sur l'adresse où la main a été rendue. AxiorHub ne lit
+        ni ne saisit aucun mot de passe : l'avocat se connecte lui-même, puis ferme la fenêtre."""
+        from .cdp5673 import lancer_fenetre_normale, profil_occupe
+        with self.lock:
+            if self.normale_ouverte():
+                raise Stop('fenetre_normale_deja_ouverte')
+            s = self.session
+            arreter = None
+            if s is not None and s.state not in FINALS:
+                if str(owner) != s.owner and role != 'administrateur':
+                    raise Stop('aucune_seance')
+                if s.pending is None:      # elle pilote : arrêt propre (la commande en cours se termine)
+                    s.stop_flag = True
+                    s.event.set()
+                    arreter = self.thread
+            adresse = str(url or (s.url if s is not None else '') or '')
+        if not adresse.startswith(('https://', 'http://127.0.0.1:', 'http://localhost:')):
+            raise Stop('adresse_de_connexion_invalide')
+        if arreter is not None:
+            arreter.join(timeout=attente)
+        if self.browser is not None:
+            self.browser.stop()
+            self.browser = None
+        fin = time.monotonic() + attente
+        while profil_occupe(self.profil()) and time.monotonic() < fin:
+            time.sleep(0.2)
+        if profil_occupe(self.profil()):
+            raise Stop('profil_du_navigateur_occupe')
+        processus = (self.lanceur_normal or lancer_fenetre_normale)(self.profil(), adresse)
+        self.normale = {'processus': processus, 'debut': time.monotonic(), 'url': adresse, 'etat': 'ouverte', 'par': str(owner)[:120]}
+        if s is not None and s.pending is not None:
+            s.pending = dict(s.pending, fenetre_normale=True)
+            self.persist(s)
+        return {'ok': True, 'fenetre_normale': self.etat_normale(), 'seance': s.public() if s is not None else None}
+
     def _browser(self):
         if self.browser is not None and self.browser.alive():
             return self.browser
-        from .cdp5673 import Browser
+        if self.normale_ouverte():   # le profil est ouvert dans la fenêtre normale : on attend que l'avocat la ferme
+            raise Stop('fenetre_normale_ouverte')
+        from .cdp5673 import Browser, profil_occupe
         base = Path(self.cfg['state_dir']) / 'navigateur5673'
+        # 5.6.113 (essai réel) : navigateur piloté encore ouvert (connexion DevTools perdue après un délai, ou processus de lancement déjà
+        # sorti sous Windows) : on se RECONNECTE au même navigateur, même profil, session des sites conservée ; jamais un second lancement
+        # sur un profil occupé, jamais de profil temporaire.
+        if self.factory is None and profil_occupe(base / 'profil'):
+            ancien = self.browser or Browser(base / 'profil', downloads_dir=str(base / 'telechargements'))
+            if ancien.reconnecter():
+                self.browser = ancien
+                return self.browser
         if self.factory is not None:
             self.browser = self.factory(base / 'profil', downloads_dir=str(base / 'telechargements')).start()
         else:   # AXIORHUB_NAVIGATEUR_ESSAI=1 : sans fenêtre, pour les essais automatiques seulement
@@ -393,6 +479,8 @@ class Manager:
         with self.lock:
             if self.session is not None and self.session.state not in FINALS:
                 raise Stop('une_seance_est_deja_en_cours')
+            if self.normale_ouverte():
+                raise Stop('fenetre_normale_ouverte')
             s = Session(self, owner, task, str(matter or ''), role, preuves)
             self.session = s
             self.thread = threading.Thread(target=self._run, args=(s,), name='navigateur5673', daemon=True)
@@ -403,9 +491,12 @@ class Manager:
         s = self.session
         if s is None or s.id != session_id or s.pending is None:
             raise Stop('aucune_decision_attendue')
-        if choice not in ('autoriser', 'refuser', 'toujours', 'reprendre'):
+        ordalie = (s.pending or {}).get('kind') == 'ordalie_question'   # 5.6.113 : réponse à une question d'Ordalie (option, texte, « Passer »)
+        if choice not in ('autoriser', 'refuser', 'toujours', 'reprendre') + (('option', 'texte', 'passer') if ordalie else ()):
             raise Stop('choix_invalide')
-        s.answer = {'choix': choice, 'reponse': str(reply or '')[:1000]}
+        if choice == 'reprendre' and self.normale_ouverte():   # même profil : la séance pilotée ne repart qu'après la fermeture de la fenêtre normale
+            raise Stop('fenetre_normale_ouverte')
+        s.answer = {'choix': choice, 'reponse': str(reply or '')[:4000 if ordalie else 1000]}
         s.event.set()
         return s.public()
 
@@ -540,6 +631,12 @@ class Manager:
             progression, precedent = N.Progression(), None
             for _ in range(MAX_STEPS):
                 self._suspendu(desk, s, tab)
+                if not browser.alive():   # 5.6.113 : navigateur fermé pour une fenêtre normale : relancé avec le même profil (session du site gardée)
+                    browser = self._browser()
+                    tab = Tab(browser.cdp)
+                    if s.url:
+                        tab.navigate(s.url)
+                        tab.settle(20)
                 epoch = s.epoch
                 try:
                     with N.barriere(s, epoch, desk):
@@ -556,6 +653,16 @@ class Manager:
                         plan, _count = tab.plan()
                         obs = N.observer(tab, url, title, epoch)
                     s.url = url
+                    if connexion_refusee(url, title, plan):   # 5.6.113 : refus de Google dans un navigateur piloté : fenêtre normale, jamais de contournement
+                        s.wait({'kind': 'connexion', 'question': MESSAGE_FENETRE_NORMALE,
+                                'description': 'Connectez-vous avec votre adresse e-mail dans la fenêtre du navigateur (recommandé), ou cliquez '
+                                               '« Se connecter dans une fenêtre normale » pour Google : connectez-vous vous-même, fermez la fenêtre, '
+                                               'puis « Reprendre ». AxiorHub ne lit ni ne saisit aucun mot de passe.'})
+                        tab.refs.reset()
+                        s.note('Connexion', 'Faite par l’avocat dans une fenêtre normale')
+                        last = 'L’avocat s’est connecté lui-même dans une fenêtre normale.'
+                        precedent = None
+                        continue
                     if challenge(title, plan):   # jamais soumis au modèle : la vérification revient à l'avocat
                         s.wait({'kind': 'question', 'question': 'Vérification de sécurité du site : à faire par vous dans la fenêtre.',
                                 'description': 'Le site demande de prouver qu’un humain est présent. Faites-le dans la fenêtre du navigateur, puis « Reprendre ».'})
@@ -664,8 +771,9 @@ class Manager:
             role, name = described
             facts = tab.facts(ref)
             if action == 'saisir' and facts.get('secret'):
-                answer = s.wait({'kind': 'question', 'question': 'Saisie protégée (%s) : à faire par vous dans la fenêtre.' % facts['secret'],
-                                 'description': 'L’agent ne saisit jamais de mot de passe, de code ni de numéro de carte. Saisissez-le vous-même, puis « Reprendre ».'})
+                answer = s.wait({'kind': 'connexion', 'question': 'Saisie protégée (%s) : à faire par vous dans la fenêtre.' % facts['secret'],
+                                 'description': 'L’agent ne saisit jamais de mot de passe, de code ni de numéro de carte. Saisissez-le vous-même, ou '
+                                                '« Se connecter dans une fenêtre normale » si le site refuse (Google), puis « Reprendre ».'})
                 tab.refs.reset()
                 s.note('Saisie protégée', 'Faite par l’avocat')
                 return 'L’avocat a fait la saisie protégée lui-même.'
@@ -782,7 +890,8 @@ class Manager:
                     return
             except Stop as ex:
                 s.note('Rangement', 'Rangement dans le dossier impossible (%s) : fichier gardé sur le poste' % str(ex).split(':')[0])
-        local = Path(self.cfg['state_dir']) / 'navigateur5673' / 'recuperes'
+        from .cdp5673 import telechargements_utilisateur   # 5.6.113 : dossier visible de l'utilisateur, jamais l'état interne
+        local = telechargements_utilisateur() / 'AxiorHub' / 'Navigateur supervisé'
         local.mkdir(parents=True, exist_ok=True)
         path = local / name
         n = 1

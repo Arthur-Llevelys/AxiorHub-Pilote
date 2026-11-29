@@ -636,19 +636,4 @@ def _seuls_refuses(desk, recipients, fp, message_id, seuls, relance_de):
 
 
 # ---------------------------------------------------------------------------- alternative sans envoi
-def webmail_link(desk, uid, validity=''):
-    """Lien qui ouvre dans la messagerie le brouillon EXACT (même dossier, même UID). Jamais d'envoi."""
-    from .workstation import external_links
-    links = external_links(desk)
-    base = links.get('roundcube_drafts') or links.get('roundcube') or ''
-    uid = re.sub(r'\D', '', str(uid))[:12]
-    if not base or not uid:
-        return {'url': '', 'kind': 'absent'}
-    if '_mbox=' in base:
-        mbox = re.search(r'_mbox=([^&]+)', base).group(1)
-        root = base.split('?', 1)[0]
-        return {'url': '%s?_task=mail&_mbox=%s&_uid=%s&_action=edit' % (root, mbox, uid), 'kind': 'roundcube'}
-    root = base.split('?', 1)[0]
-    from urllib.parse import quote
-    return {'url': '%s?_task=mail&_mbox=%s&_uid=%s&_action=edit' % (root, quote(desk.c['mail']['drafts'], safe=''), uid),
-            'kind': 'roundcube'}
+from .lien_brouillon56113 import webmail_link   # noqa: E402,F401 — 5.6.113 : lien sans pouvoir d'envoi, gardé ici pour les appels existants

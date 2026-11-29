@@ -10,3 +10,31 @@
 .n5673-steps ol{margin:6px 0 0 18px;padding:0}
 .n5673-sites{margin:12px 0}
 html[data-theme="dark"] .n5673-ask,body.dark .n5673-ask{background:#3b2a06;color:#fde68a;border-color:#f59e0b}
+/* 5.6.113 (refonte validée par le cabinet) : champ unique en haut, ligne site / dossier / Envoyer, confirmations au-dessus, mission en cours
+   dessous, missions récentes compactes, détails techniques repliés ; tient dans 1366 × 768 sans défiler. */
+.n5673 h2{margin:0 0 8px}
+.n5673-alerte{margin:0 0 6px;padding:4px 10px;border-left:3px solid var(--cds-support-warning,#b45309);background:var(--ws-surface-alt,#fffbeb)}
+.n5673-confirmations>div:empty,.n5673-confirmations:empty{display:none}
+.n5673 .n5673-start>label{margin-top:0}
+.n5673-start textarea{min-height:3.2em;resize:vertical}
+.n5673-ligne{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;margin-top:8px}
+.n5673 .n5673-champ{display:flex;flex-direction:column;gap:2px;margin:0;font-weight:600;flex:0 1 13rem;min-width:9rem}
+.n5673 .n5673-champ-dossier{flex:1 1 16rem}
+.n5673-ordalie{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end}
+.n5673-ordalie[hidden]{display:none}
+.n5673 .n5673-case{display:inline-flex;align-items:center;gap:6px;margin:0 0 6px;font-weight:400;white-space:nowrap}
+.n5673 .n5673-case input{width:auto;margin:0;flex:0 0 auto}
+.n5673 .n5673-start .ax-btn{margin:0 0 0 auto;width:auto}
+.n5673-mission{margin:10px 0 0}
+.n5673-live:not(:empty){border:1px solid var(--ws-border,#cbd5e1);border-radius:10px;padding:8px 12px;margin:0 0 8px}
+.n5673-live .n5673-state{margin:0 0 4px}
+.n5673-file{margin:0 0 8px}
+.n5673-recentes h3{font-size:1rem;margin:12px 0 4px}
+.n5673-table th,.n5673-table td{padding:4px 8px;font-size:.875rem;vertical-align:top}
+.n5673-historique,.n5673-details{margin:8px 0 0}
+.n5673-historique summary,.n5673-details summary{cursor:pointer;font-weight:600}
+.n5673-normale{margin:8px 0}
+.n5673-normale .ax-btn{margin-top:6px}
+.n5673-reglages h3{margin:14px 0 6px;font-size:1rem}
+@media (max-width:640px){.n5673 .n5673-champ,.n5673 .n5673-champ-dossier{flex:1 1 100%}.n5673 .n5673-start .ax-btn{margin-left:0}.n5673-table th:nth-child(3),.n5673-table td:nth-child(3){display:none}}
+html[data-theme="dark"] .n5673-alerte,body.dark .n5673-alerte{background:#3b2a06;color:#fde68a}

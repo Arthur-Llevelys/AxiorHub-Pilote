@@ -1,0 +1,9 @@
+[Unit]
+Description=AxiorHub Pilote — demande d’action sur Open WebUI déposée depuis les Paramètres (mise à jour, retour, redémarrage, réglages)
+
+[Path]
+PathExists=/var/lib/axiorhub-mail-agent/openwebui/demande.json
+Unit=axiorhub-openwebui-demande.service
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,12 @@
+{
+  "_": "AxiorHub Pilote — catalogue des versions d'Open WebUI essayées avec AxiorHub (image officielle ghcr.io/open-webui/open-webui, figée par son empreinte). Lu par le lanceur root openwebui-root.py et par la carte Open WebUI des Paramètres. Une version absente de ce catalogue n'est installée qu'après avertissement explicite, depuis l'étiquette officielle vX.Y.Z du même dépôt.",
+  "depot": "ghcr.io/open-webui/open-webui",
+  "versions": [
+    {
+      "version": "0.13.5",
+      "empreinte": "sha256:e0dc5a8bf5c71cadf339d1e7b9408b357da75fb2854f82cad57a1609fadf2a22",
+      "essayee_avec": "5.6.112",
+      "notes": "Routes employées par AxiorHub relevées le 27/11/2026 : comptes, conversations, dossiers, réglages d'administration, voix ; 500 après enregistrement des réglages de voix si Whisper ne peut se charger (réglage relu)."
+    }
+  ]
+}

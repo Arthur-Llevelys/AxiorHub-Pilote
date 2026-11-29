@@ -14,7 +14,9 @@ UNITS = ('axiorhub-mail-agent.timer', 'axiorhub-mail-agent-cleanup.timer', 'axio
          'axiorhub-mail-desk-worker.service', 'axiorhub-mail-watch.service', 'axiorhub-mail-desk-worker@2.service',
          'axiorhub-mail-agent.service',
          # 5.6.101 (lot S) : veille de sécurité du serveur (minuteurs et service de demande)
-         'axiorhub-veille-securite-rapide.timer', 'axiorhub-veille-securite-complete.timer', 'axiorhub-veille-securite-demande.path')
+         'axiorhub-veille-securite-rapide.timer', 'axiorhub-veille-securite-complete.timer', 'axiorhub-veille-securite-demande.path',
+         # 5.6.113 (lot 6) : demandes d'action sur Open WebUI (installées par install-openwebui.py ; le conteneur et ses données restent)
+         'axiorhub-openwebui-demande.path')
 
 
 def main(argv):

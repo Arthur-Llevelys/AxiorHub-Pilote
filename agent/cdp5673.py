@@ -11,6 +11,7 @@ import json
 import os
 from pathlib import Path
 import queue
+import re
 import secrets
 import shutil
 import socket
@@ -270,7 +271,30 @@ class Browser:
         raise Stop('navigateur_demarrage_impossible')
 
     def alive(self):
-        return bool(self.process and self.process.poll() is None and self.cdp and not self.cdp.closed)
+        # 5.6.113 (essai réel) : sous Windows, msedge.exe lancé peut confier la fenêtre au navigateur déjà présent et sortir aussitôt ;
+        # seule la connexion DevTools dit si le navigateur piloté est là.
+        return bool(self.cdp and not self.cdp.closed)
+
+    def reconnecter(self, timeout=5):
+        """Reconnexion au navigateur piloté encore ouvert (fichier DevToolsActivePort du profil) : même profil, cookies conservés."""
+        marker = self.profile / 'DevToolsActivePort'
+        try:
+            lines = marker.read_text(encoding='utf-8', errors='replace').splitlines()
+            port, path = int(lines[0].strip()), lines[1].strip()
+        except (OSError, ValueError, IndexError):
+            return False
+        try:
+            if self.cdp is not None:
+                self.cdp.close()
+        except OSError:
+            pass
+        try:
+            self.cdp = CDP(WebSocket('ws://127.0.0.1:%d%s' % (port, path), timeout=timeout))
+            self.cdp.send('Browser.setDownloadBehavior', {'behavior': 'allowAndName', 'downloadPath': str(self.downloads), 'eventsEnabled': True})
+            return True
+        except (OSError, Stop, ValueError, ConnectionError):
+            self.cdp = None
+            return False
 
     def stop(self):
         if self.cdp is not None:
@@ -283,7 +307,8 @@ class Browser:
             deadline = time.monotonic() + 10   # le navigateur libère son profil (verrou supprimé à la sortie)
             while (self.profile / 'lockfile').exists() and time.monotonic() < deadline:
                 time.sleep(0.2)
-        if self.process is not None and self.process.poll() is None:
+        # fermeture propre par DevTools (Browser.close : profil et cookies écrits) ; terminate seulement si le navigateur ne s'est pas fermé
+        if self.process is not None and self.process.poll() is None and profil_occupe(self.profile):
             try:
                 self.process.terminate()
                 self.process.wait(timeout=5)
@@ -293,6 +318,96 @@ class Browser:
                 except OSError:
                     pass
         self.process = None
+
+
+TELECHARGEMENTS_ENV = 'AXIORHUB_TELECHARGEMENTS'   # essais seulement : dossier « Téléchargements » simulé (jamais celui de l'utilisateur)
+GUID = re.compile(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$')   # nom d'un téléchargement « allowAndName »
+
+
+def telechargements_utilisateur():
+    """5.6.113 (2nd essai réel) : dossier « Téléchargements » de l'utilisateur du système, que l'utilisateur sait retrouver (Windows :
+    dossier connu FOLDERID_Downloads ; Ubuntu : XDG_DOWNLOAD_DIR, sinon ~/Téléchargements ou ~/Downloads). Jamais l'état interne."""
+    essai = os.environ.get(TELECHARGEMENTS_ENV, '').strip()
+    if essai:
+        return Path(essai)
+    if os.name == 'nt':
+        try:
+            import ctypes
+            from ctypes import wintypes
+
+            class _GUID(ctypes.Structure):
+                _fields_ = [('Data1', wintypes.DWORD), ('Data2', wintypes.WORD), ('Data3', wintypes.WORD), ('Data4', ctypes.c_ubyte * 8)]
+            dossier = _GUID(0x374DE290, 0x123F, 0x4565, (ctypes.c_ubyte * 8)(0x91, 0x64, 0x39, 0xC4, 0x92, 0x5E, 0x46, 0x7B))
+            chemin = ctypes.c_wchar_p()
+            if ctypes.windll.shell32.SHGetKnownFolderPath(ctypes.byref(dossier), 0, None, ctypes.byref(chemin)) == 0 and chemin.value:
+                valeur = chemin.value
+                ctypes.windll.ole32.CoTaskMemFree(chemin)
+                return Path(valeur)
+        except (OSError, AttributeError, ValueError):
+            pass
+        return Path.home() / 'Downloads'
+    try:
+        conf = Path(os.environ.get('XDG_CONFIG_HOME') or (Path.home() / '.config')) / 'user-dirs.dirs'
+        for ligne in conf.read_text(encoding='utf-8').splitlines():
+            if ligne.strip().startswith('XDG_DOWNLOAD_DIR='):
+                valeur = ligne.split('=', 1)[1].strip().strip('"').replace('$HOME', str(Path.home()))
+                if valeur and valeur != str(Path.home()):
+                    return Path(valeur)
+    except OSError:
+        pass
+    for nom in ('Téléchargements', 'Downloads'):
+        if (Path.home() / nom).is_dir():
+            return Path.home() / nom
+    return Path.home() / 'Downloads'
+
+
+def extension_constatee(octets):
+    """Extension déduite de la signature du fichier : PK… → .docx / .xlsx / .pptx (selon le contenu), sinon .zip ; %PDF → .pdf."""
+    tete = bytes(octets[:8])
+    if tete.startswith(b'%PDF-'):
+        return '.pdf'
+    if tete.startswith(b'PK\x03\x04'):
+        import io
+        import zipfile
+        try:
+            noms = zipfile.ZipFile(io.BytesIO(octets)).namelist()
+        except (zipfile.BadZipFile, ValueError, OSError):
+            return '.zip'
+        for prefixe, ext in (('word/', '.docx'), ('xl/', '.xlsx'), ('ppt/', '.pptx')):
+            if any(n.startswith(prefixe) for n in noms):
+                return ext
+        return '.zip'
+    return ''
+
+
+def nom_telecharge(nom, octets, defaut='Document'):
+    """Nom d'un téléchargement : ``suggestedFilename`` (extension comprise) ; jamais un identifiant GUID ; extension déduite au besoin."""
+    nom = Path(str(nom or '').replace('\\', '/')).name
+    nom = re.sub(r'[\x00-\x1f<>:"|?*/\\]+', ' ', nom).strip(' .')[:120]
+    souche = Path(nom).stem if nom else ''
+    if not nom or GUID.fullmatch(souche or nom):
+        nom = '%s %s' % (defaut, time.strftime('%Y-%m-%d %Hh%M'))
+    if not Path(nom).suffix or GUID.fullmatch(Path(nom).stem):
+        nom += extension_constatee(octets)
+    return nom
+
+
+def lancer_fenetre_normale(profile_dir, url, executable=''):
+    """5.6.113 : même navigateur, MÊME profil AxiorHub, SANS port de débogage ni aucun drapeau de pilotage : une fenêtre ordinaire où
+    l'avocat se connecte lui-même (Google refuse les connexions dans un navigateur piloté ; aucune protection n'est contournée)."""
+    exe = executable or find_browser()
+    if not exe:
+        raise Stop('navigateur_absent_du_poste')
+    args = [exe, '--user-data-dir=' + str(Path(profile_dir)), '--no-first-run', '--no-default-browser-check', str(url)]
+    flags = 0x08000000 if os.name == 'nt' else 0
+    return subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=flags)
+
+
+def profil_occupe(profile_dir):
+    """Le profil est-il ouvert par un navigateur ? Verrou du profil (« lockfile » sous Windows, « SingletonLock » ailleurs), qui reste
+    posé tant qu'une fenêtre utilise ce profil, même quand le lanceur (msedge.exe) s'est déjà terminé."""
+    p = Path(profile_dir)
+    return (p / 'lockfile').exists() or os.path.lexists(str(p / 'SingletonLock'))
 
 
 def version_info(port):

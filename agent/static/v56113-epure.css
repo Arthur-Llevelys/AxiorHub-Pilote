@@ -1,0 +1,123 @@
+/* AxiorHub 5.6.113 (lot 7) — style « Épuré » : police Inter, gris neutres, boutons noir et blanc, angles arrondis et ombres légères.
+
+   ================================================================== CONTRAT ==================
+   Attribut : <html data-style="epure">, posé par le serveur (apparence56109.marquer_style, appelé par ui_helpers.enhance) d'après le
+   choix du compte (Mon compte › Style d'affichage) ou, à défaut, du cabinet (Paramètres › Interface). Défaut : Épuré.
+   - Style « Classique » : AUCUN attribut ; aucune règle de cette feuille ne s'applique (toutes commencent par :root[data-style=epure])
+     et les variables --ep-* des feuilles des pages n'existent pas : rendu de la 5.6.112.
+   - Couleurs : jetons de v5689-carbon-jetons.css (EPURE_CLAIR / EPURE_SOMBRE de ui_tokens5689), jamais une couleur écrite ici en dur,
+     sauf les ombres (noir transparent). Clair : fond blanc, texte gris-900 ; sombre : fond #171717, texte gris-50.
+   - Tailles (bureau, densité compacte) : contrôles 32 px, texte 14 px, petit 13 px, métadonnées 12 px, menu 13 px ; rayons 8 px
+     (petits éléments) et 12 px (cartes, volets) ; en mobile et au doigt, les cibles de 40 px de v56106-densite.css restent.
+   - Couleur du menu choisie par la personne (#ws-sidebar.ax-nav-custom, 5.6.109) et accent personnel (.c530[data-accent]) : prioritaires.
+   ============================================================================================================================= */
+
+/* ------------------------------------------------------------------ variables */
+:root[data-style=epure] body[data-carbon] {
+  --ax-rayon: 8px; --ax-rayon-carte: 12px; --ax-rayon-pastille: 999px;
+  --ax-ombre: 0 1px 2px rgba(0, 0, 0, .04), 0 1px 3px rgba(0, 0, 0, .05);
+  --ax-ombre-flottant: 0 10px 30px rgba(0, 0, 0, .10), 0 2px 8px rgba(0, 0, 0, .06);
+  --ax-texte-meta: 12px;
+  font-feature-settings: "cv11", "ss01";
+}
+:root[data-style=epure][data-theme=dark] body[data-carbon] { --ax-ombre: 0 1px 2px rgba(0, 0, 0, .35); --ax-ombre-flottant: 0 10px 30px rgba(0, 0, 0, .55), 0 2px 8px rgba(0, 0, 0, .4); }
+@media (prefers-color-scheme: dark) {
+  :root[data-style=epure]:not([data-theme=light]) body[data-carbon] { --ax-ombre: 0 1px 2px rgba(0, 0, 0, .35); --ax-ombre-flottant: 0 10px 30px rgba(0, 0, 0, .55), 0 2px 8px rgba(0, 0, 0, .4); }
+}
+@media (min-width: 53.2rem) and (pointer: fine) {
+  :root[data-style=epure] body[data-carbon][data-densite=compacte] { --ax-controle: 32px; --ax-controle-petit: 28px; --ax-menu-element: 32px; --ax-titre-page: 20px; --ax-titre-section: 15px; }
+}
+
+/* ------------------------------------------------------------------ socle */
+:root[data-style=epure] body[data-carbon] { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+:root[data-style=epure] body[data-carbon] h1, :root[data-style=epure] body[data-carbon] h2, :root[data-style=epure] body[data-carbon] h3 { letter-spacing: -.01em; }
+:root[data-style=epure] body[data-carbon] small, :root[data-style=epure] body[data-carbon] time, :root[data-style=epure] body[data-carbon] .h109-meta { font-size: var(--ax-texte-meta); }
+:root[data-style=epure] body[data-carbon] #ws-main :is(p, li, td, dd) > a:not([class]) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+:root[data-style=epure] body[data-carbon] :focus-visible { outline: 2px solid var(--cds-focus); outline-offset: 2px; }
+
+/* ------------------------------------------------------------------ boutons : noir sur blanc (inversés en sombre), arrondis */
+:root[data-style=epure] body[data-carbon] .ax-btn, :root[data-style=epure] body[data-carbon] #ws-main button:not([class]) {
+  border-radius: var(--ax-rayon); font-size: .875rem; font-weight: 500; min-height: var(--ax-controle, 2rem); padding: .3rem .875rem; }
+:root[data-style=epure] body[data-carbon] .ax-btn.ghost { border-color: var(--cds-border-subtle-02); color: var(--cds-text-primary); }
+:root[data-style=epure] body[data-carbon] .ax-btn.ghost:hover { background: var(--cds-layer-hover); border-color: var(--cds-border-subtle-02); color: var(--cds-text-primary); }
+:root[data-style=epure] body[data-carbon] .ax-btn.warn { border-radius: var(--ax-rayon); }
+/* « Confier une mission » : noir et blanc comme les autres boutons principaux ; le repère IA reste l'icône « AI » */
+:root[data-style=epure] body[data-carbon] .a89-mission, :root[data-style=epure] body[data-carbon] .a89-mission:hover { background: var(--ui-marque); border-color: var(--ui-marque); color: var(--ui-sur-marque); filter: none; }
+:root[data-style=epure] body[data-carbon] .a89-mission:hover { background: var(--ui-marque-survol); border-color: var(--ui-marque-survol); }
+:root[data-style=epure] body[data-carbon] #ws-main :is(input[type=submit], input[type=button]) { border-radius: var(--ax-rayon); }
+
+/* ------------------------------------------------------------------ champs : bord complet (3:1), arrondis */
+:root[data-style=epure] body[data-carbon] #ws-main input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]):not([type=range]),
+:root[data-style=epure] body[data-carbon] #ws-main select, :root[data-style=epure] body[data-carbon] #ws-main textarea,
+:root[data-style=epure] body[data-carbon] .m5-field :is(input, select, textarea), :root[data-style=epure] body[data-carbon] .ws-ai-dock :is(textarea, select, input[type=search]) {
+  background: var(--cds-field); border: 1px solid var(--cds-border-strong); border-radius: var(--ax-rayon); color: var(--cds-text-primary); }
+:root[data-style=epure] body[data-carbon] #ws-main :is(input, select, textarea):focus, :root[data-style=epure] body[data-carbon] .ws-ai-dock :is(textarea, select, input):focus {
+  border-color: var(--cds-focus); outline: 1px solid var(--cds-focus); outline-offset: 0; }
+:root[data-style=epure] body[data-carbon] #ws-main :is(input[type=checkbox], input[type=radio]) { accent-color: var(--cds-interactive); }
+
+/* ------------------------------------------------------------------ cartes, formulaires encadrés, avis */
+:root[data-style=epure] body[data-carbon] #ws-main :is(.ax-card, .card, .c530-card, .notice), :root[data-style=epure] body[data-carbon] .f5631-panel,
+:root[data-style=epure] body[data-carbon] #ws-main .m5-form:not(.m5-mini):not(.q51-inline):not(.r52-inline) {
+  border: 1px solid var(--cds-border-subtle-01); border-radius: var(--ax-rayon-carte); box-shadow: none; }
+:root[data-style=epure] body[data-carbon] #ws-main .ax-card .ax-card { border-radius: var(--ax-rayon); }
+:root[data-style=epure] body[data-carbon] .ui89-etat { border-radius: var(--ax-rayon); }
+:root[data-style=epure] body[data-carbon] #ws-main :is(.pill, .badge, .tag, .ax-pastille, [class$=-pastille], [class*=-puce]) { border-radius: var(--ax-rayon-pastille); }
+:root[data-style=epure] body[data-carbon] #ws-main details > summary { border-radius: var(--ax-rayon); }
+
+/* ------------------------------------------------------------------ tableaux */
+:root[data-style=epure] body[data-carbon] #ws-main table { border-collapse: separate; border-spacing: 0; }
+:root[data-style=epure] body[data-carbon] #ws-main th { color: var(--cds-text-secondary); font-size: var(--ax-texte-meta); font-weight: 500; }
+:root[data-style=epure] body[data-carbon] #ws-main :is(th, td) { border-color: var(--cds-border-subtle-01); }
+:root[data-style=epure] body[data-carbon] #ws-main .ax-table-wrap { border: 1px solid var(--cds-border-subtle-01); border-radius: var(--ax-rayon-carte); }
+
+/* ------------------------------------------------------------------ onglets : trait du texte, pas de bleu */
+:root[data-style=epure] body[data-carbon] .ws-tabs a[aria-current=page], :root[data-style=epure] body[data-carbon] .ws-tabs a[aria-selected=true],
+:root[data-style=epure] body[data-carbon] .ui89-onglets [role=tab][aria-selected=true], :root[data-style=epure] body[data-carbon] [role=tablist] [role=tab][aria-selected=true] {
+  border-bottom-color: var(--cds-text-primary); color: var(--cds-text-primary); font-weight: 600; }
+:root[data-style=epure] body[data-carbon] .ws-tabs a:hover, :root[data-style=epure] body[data-carbon] .ui89-onglets [role=tab]:hover { border-radius: var(--ax-rayon) var(--ax-rayon) 0 0; }
+
+/* ------------------------------------------------------------------ menu de gauche : gris-50 (clair), gris-950 (sombre), 13 px */
+:root[data-style=epure] body[data-carbon] #ws-sidebar:not(.ax-nav-custom) { border-right: 1px solid var(--ui-nav-bord); }
+:root[data-style=epure] body[data-carbon] #ws-sidebar .ws-primary a, :root[data-style=epure] body[data-carbon] #ws-sidebar .m82-settings,
+:root[data-style=epure] body[data-carbon] #ws-sidebar .f5631-all > summary { border-radius: var(--ax-rayon); font-size: .8125rem; }
+:root[data-style=epure] body[data-carbon] #ws-sidebar:not(.ax-nav-custom) a[aria-current=page] { box-shadow: none; font-weight: 600; }
+:root[data-style=epure] body[data-carbon] #ws-sidebar:not(.ax-nav-custom) :focus-visible { outline: 2px solid var(--ui-nav-texte); outline-offset: -2px; }
+:root[data-style=epure] body[data-carbon] #ws-sidebar:not(.ax-nav-custom) :is(.id106-nom, .ws-brand-name) { color: var(--ui-nav-texte); }
+:root[data-style=epure] body[data-carbon] #ws-sidebar:not(.ax-nav-custom) :is(.id106-axiorhub, .ws-brand-subtitle, .ws-about) { color: var(--cds-text-secondary); opacity: 1; }
+:root[data-style=epure] body[data-carbon] #ws-sidebar:not(.ax-nav-custom) .id106-initiales { background: var(--ui-marque); color: var(--ui-sur-marque); }
+:root[data-style=epure] body[data-carbon] #ws-sidebar:not(.ax-nav-custom) .f5631-all { border-top-color: var(--ui-nav-bord) !important; }
+:root[data-style=epure] body[data-carbon] .id106-marque { border-radius: var(--ax-rayon); }
+@media (max-width: 53.125rem) {
+  :root[data-style=epure].ws-collapsed body[data-carbon] #ws-sidebar:not(.ax-nav-custom) a[aria-current=page] { box-shadow: inset 0 -2px 0 var(--ui-nav-accent); }
+}
+
+/* ------------------------------------------------------------------ barre du haut */
+:root[data-style=epure] body[data-carbon] .ws-topbar { border-bottom: 1px solid var(--cds-border-subtle-01); box-shadow: none; }
+:root[data-style=epure] body[data-carbon] .ws-topbar .ws-icon-button { border-radius: var(--ax-rayon); }
+
+/* ------------------------------------------------------------------ assistant, volets, menus et fenêtres flottantes */
+:root[data-style=epure] body[data-carbon] .ws-ai-dock { border: 1px solid var(--cds-border-subtle-01); border-radius: var(--ax-rayon-carte); box-shadow: var(--ax-ombre-flottant); }
+:root[data-style=epure] body[data-carbon] #ws-ai-launcher { border: 1px solid var(--cds-border-subtle-01); border-radius: var(--ax-rayon-pastille); box-shadow: var(--ax-ombre-flottant); }
+:root[data-style=epure] body[data-carbon] .ws-ai-dock :is(.ws-ai-send, .ws-ai-example, .ws-ai-changer, .h109-tete-bouton, .ws-ai-general, .ws-ai-wave) { border-radius: var(--ax-rayon); }
+:root[data-style=epure] body[data-carbon] :is(dialog, #ws-command-palette, .c530-drawer, #ax-quick form, #ws-live-panel, .t88-panel) { border-radius: var(--ax-rayon-carte); box-shadow: var(--ax-ombre-flottant); }
+:root[data-style=epure] body[data-carbon] #ax-toast { border-radius: var(--ax-rayon); box-shadow: var(--ax-ombre-flottant); }
+
+/* ------------------------------------------------------------------ pages nouvelles de la 5.6.113 : tailles du style (variables, aucune taille en dur)
+   Réunions (.r113), Traduction en direct (.t113), fenêtre des notes (.n113-fenetre), cartes Open WebUI des Paramètres : texte courant
+   --ax-texte (14 px en densité compacte), métadonnées --ax-texte-meta (12 px), titres --ax-titre-page / --ax-titre-section. En Classique, rien. */
+:root[data-style=epure] body[data-carbon] :is(.r113, .t113, .n113-fenetre, [id=cv112-openwebui], .cv113-comptes) :is(p, li, label, span, legend, small, dd, dt, td, th, input, select, textarea, button, summary, a) {
+  font-size: var(--ax-texte, .875rem); }
+:root[data-style=epure] body[data-carbon] :is(.r113, .t113, .n113-fenetre, [id=cv112-openwebui], .cv113-comptes) :is(.r113-meta, .r113-note, .r113-vide, .r113-etat-moteur, .t113-etat, .cv112-aide, .n113-aide, .n113-etat, .n113-element-meta, .n113-element-extrait, .n113-courante, small) {
+  font-size: var(--ax-texte-meta, .75rem); }
+:root[data-style=epure] body[data-carbon] :is(.r113, .t113) h1 { font-size: var(--ax-titre-page, 1.375rem); }
+:root[data-style=epure] body[data-carbon] :is(.r113, .t113, [id=cv112-openwebui], .cv113-comptes) :is(h2, h3) { font-size: var(--ax-titre-section, 1rem); }
+:root[data-style=epure] body[data-carbon] :is(.r113, .t113) label { font-weight: 500; }
+
+/* ------------------------------------------------------------------ Mon compte : choix du style */
+:root[data-style=epure] body[data-carbon] .s113-style .i100-choix { border-radius: var(--ax-rayon); }
+
+/* ------------------------------------------------------------------ couleurs forcées (Windows) : bords visibles, rien de masqué */
+@media (forced-colors: active) {
+  :root[data-style=epure] body[data-carbon] :is(.ax-btn, .ws-ai-dock, #ws-ai-launcher, .ax-card) { border: 1px solid CanvasText; }
+  :root[data-style=epure] body[data-carbon] #ws-sidebar a[aria-current=page] { outline: 2px solid Highlight; }
+}

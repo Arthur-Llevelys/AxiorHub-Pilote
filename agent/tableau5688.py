@@ -179,6 +179,11 @@ def panneau_contenu(prefs, role='administrateur', desk=None):
     if role == 'administrateur' and desk is not None:
         from .memoire5688 import reglage_html
         memoire = reglage_html(desk)
+        try:   # 5.6.113 (lot 8) : quota des pièces des notes par compte
+            from .notes56113 import reglage_html as reglage_notes56113
+            memoire += reglage_notes56113(desk)
+        except Exception:   # noqa: BLE001 — le panneau s'affiche toujours
+            pass
     return ('<form class="m5-form t95-form" data-api="m5688/tableau/enregistrer" data-reload="1"><input type="hidden" name="ordre" id="t88-ordre" value="%s">'
             '<fieldset class="t95-blocs"><legend>%s</legend>'
             '<p class="ax-muted" id="t95-aide">Cochez les blocs à afficher. Monter et Descendre changent leur ordre ; à la souris, vous pouvez aussi les glisser.</p>'

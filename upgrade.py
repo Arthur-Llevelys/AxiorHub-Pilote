@@ -23,8 +23,8 @@ import uuid
 BASE = Path('/opt/axiorhub-mail-agent')
 CONFIG = Path('/etc/axiorhub-mail-agent/config.json')
 STATE = Path('/var/lib/axiorhub-mail-agent')
-VERSION = '5.6.112'
-SUPPORTED_PREVIOUS = ('3.5.0','3.5.1','3.6.0','3.6.1','3.6.2','3.6.3','3.6.4','3.6.5','3.7.0','3.8.0','3.8.1','3.9.0','3.9.1','3.9.2','3.9.3','4.0.0','4.1.0','4.1.1','4.2.0','4.3.0','4.3.1','4.4.0','4.5.0','4.6.0','4.7.0','4.8.0','4.9.0','5.0.0','5.0.1','5.1.0','5.2.0','5.2.1','5.3.0','5.4.0','5.5.0','5.6.0','5.6.1','5.6.2','5.6.3','5.6.4','5.6.5','5.6.6','5.6.7','5.6.8','5.6.9','5.6.10','5.6.11','5.6.12','5.6.13','5.6.14','5.6.15','5.6.16','5.6.17','5.6.18','5.6.19','5.6.20','5.6.21','5.6.22','5.6.23','5.6.24','5.6.25','5.6.26','5.6.27','5.6.28','5.6.29','5.6.30','5.6.31','5.6.32','5.6.33','5.6.34','5.6.35','5.6.36','5.6.37','5.6.38','5.6.39','5.6.40','5.6.41','5.6.42','5.6.43','5.6.44','5.6.45','5.6.46','5.6.47','5.6.48','5.6.49','5.6.50','5.6.51','5.6.52','5.6.53','5.6.54','5.6.55','5.6.56','5.6.57','5.6.58','5.6.59','5.6.60','5.6.61','5.6.62','5.6.63','5.6.64','5.6.65','5.6.66','5.6.67','5.6.68','5.6.69','5.6.70','5.6.71','5.6.72','5.6.73','5.6.74','5.6.75','5.6.76','5.6.77','5.6.78','5.6.79','5.6.80','5.6.81','5.6.82','5.6.83','5.6.84','5.6.85','5.6.86','5.6.87','5.6.88','5.6.89','5.6.90','5.6.91','5.6.92','5.6.93','5.6.94','5.6.95','5.6.96','5.6.97','5.6.98','5.6.99','5.6.100','5.6.101','5.6.102','5.6.103','5.6.104','5.6.105','5.6.106','5.6.107','5.6.108','5.6.109','5.6.110','5.6.111')
+VERSION = '5.6.113'
+SUPPORTED_PREVIOUS = ('3.5.0','3.5.1','3.6.0','3.6.1','3.6.2','3.6.3','3.6.4','3.6.5','3.7.0','3.8.0','3.8.1','3.9.0','3.9.1','3.9.2','3.9.3','4.0.0','4.1.0','4.1.1','4.2.0','4.3.0','4.3.1','4.4.0','4.5.0','4.6.0','4.7.0','4.8.0','4.9.0','5.0.0','5.0.1','5.1.0','5.2.0','5.2.1','5.3.0','5.4.0','5.5.0','5.6.0','5.6.1','5.6.2','5.6.3','5.6.4','5.6.5','5.6.6','5.6.7','5.6.8','5.6.9','5.6.10','5.6.11','5.6.12','5.6.13','5.6.14','5.6.15','5.6.16','5.6.17','5.6.18','5.6.19','5.6.20','5.6.21','5.6.22','5.6.23','5.6.24','5.6.25','5.6.26','5.6.27','5.6.28','5.6.29','5.6.30','5.6.31','5.6.32','5.6.33','5.6.34','5.6.35','5.6.36','5.6.37','5.6.38','5.6.39','5.6.40','5.6.41','5.6.42','5.6.43','5.6.44','5.6.45','5.6.46','5.6.47','5.6.48','5.6.49','5.6.50','5.6.51','5.6.52','5.6.53','5.6.54','5.6.55','5.6.56','5.6.57','5.6.58','5.6.59','5.6.60','5.6.61','5.6.62','5.6.63','5.6.64','5.6.65','5.6.66','5.6.67','5.6.68','5.6.69','5.6.70','5.6.71','5.6.72','5.6.73','5.6.74','5.6.75','5.6.76','5.6.77','5.6.78','5.6.79','5.6.80','5.6.81','5.6.82','5.6.83','5.6.84','5.6.85','5.6.86','5.6.87','5.6.88','5.6.89','5.6.90','5.6.91','5.6.92','5.6.93','5.6.94','5.6.95','5.6.96','5.6.97','5.6.98','5.6.99','5.6.100','5.6.101','5.6.102','5.6.103','5.6.104','5.6.105','5.6.106','5.6.107','5.6.108','5.6.109','5.6.110','5.6.111','5.6.112')
 
 
 def digest(data):
@@ -530,11 +530,22 @@ def upgrade(source, base=BASE, config=CONFIG, state=STATE, quiesce=None, systemd
         # 5.6.109 : les unités systemd déjà installées sont réécrites depuis la version livrée (redémarrage sans boucle, limites mémoire) ;
         # l'ancien contenu est gardé dans backups/. Sans cela, une mise à jour gardait les unités de la première installation.
         if systemd is None and Path(base)==BASE:systemd=SYSTEMD
-        receipt['unit_backups']=refresh_units(release,systemd,backup_dir) if systemd is not None else []
+        receipt['unit_backups']=refresh_units(release,systemd,backup_dir,MANAGED_UNITS) if systemd is not None else []
         # 5.6.112 : la commande axiorhub-mail est remise à jour avec la version (nouvelle sous-commande « openwebui ») ; sans cela, elle restait
         # celle de la première installation et « sudo axiorhub-mail openwebui » était refusée sur un serveur mis à jour.
         if launcher is None and Path(base)==BASE:launcher=LAUNCHER
         receipt['launcher_backup']=refresh_launcher(release,launcher,backup_dir) if launcher is not None else None
+        # 5.6.113 (lot 6) : pilotage d'Open WebUI (unités, lanceur root, installation clé en main si Open WebUI a été installé par AxiorHub),
+        # sous le verrou partagé avec une action root en cours sur Open WebUI (attente bornée ; occupé : reporté à la prochaine mise à jour)
+        with openwebui_lock() as held:
+            if held:
+                receipt['unit_backups']+=refresh_units(release,systemd,backup_dir,OPENWEBUI_UNITS) if systemd is not None else []
+                receipt['openwebui_launcher_backup']=refresh_openwebui_launcher(release,OPENWEBUI_LAUNCHER if Path(base)==BASE else None,backup_dir)
+                # chemin commun à install.sh et au paquet Debian (postinst appelle upgrade.upgrade)
+                receipt['openwebui_control']=install_openwebui_control(release,systemd,OPENWEBUI_LAUNCHER,OPENWEBUI_REQUESTS,backup_dir) if Path(base)==BASE else None
+            else:
+                receipt['openwebui_control']={'reporte':'verrou_occupe'}
+                print('Une action sur Open WebUI est en cours : son pilotage sera remis à jour à la prochaine mise à jour.')
         atomic(receipt_path(base),json.dumps(receipt).encode(),0,0,0o600)
         switch(base,release)
         print('Mise à jour directe %s → %s terminée. Configuration, secrets, dossiers, index et état conservés.' % (old.name, VERSION))
@@ -552,6 +563,84 @@ MANAGED_UNITS = ('axiorhub-mail-agent.service','axiorhub-mail-agent.timer','axio
 
 
 LAUNCHER = Path('/usr/local/bin/axiorhub-mail')
+# 5.6.113 (lot 6) : unités du pilotage d'Open WebUI, installées par install-openwebui.py (pas dans CORE_UNITS) ; réécrites si présentes
+OPENWEBUI_UNITS = ('axiorhub-openwebui-demande.path', 'axiorhub-openwebui-demande.service')
+OPENWEBUI_LAUNCHER = Path('/usr/local/lib/axiorhub-mail-agent/openwebui-root.py')
+OPENWEBUI_STATE = Path('/etc/axiorhub-mail-agent/openwebui.json')   # écrit par install-openwebui.py : Open WebUI installé par AxiorHub
+OPENWEBUI_REQUESTS = Path('/var/lib/axiorhub-mail-agent/openwebui')
+
+
+OPENWEBUI_LOCK = Path('/run/lock/axiorhub-mail-agent-maj.lock')   # partagé avec miseajour.py et openwebui-root.py
+
+
+@contextmanager
+def openwebui_lock(path=None, wait=600, pause=5):
+    """5.6.113 : écritures du pilotage d'Open WebUI (lanceur root, unités) sous le verrou partagé, attente bornée ; rend True s'il est tenu.
+    Déjà tenu par la mise à jour depuis l'interface (``AXIORHUB_VERROU_MAJ_TENU``) ou plateforme sans ``/run/lock`` : True sans attendre."""
+    path=Path(path or OPENWEBUI_LOCK)
+    if os.environ.get('AXIORHUB_VERROU_MAJ_TENU')=='1' or not path.parent.is_dir():
+        yield True;return
+    import time
+    with open(path,'a') as f:
+        try:
+            import fcntl
+        except ImportError:
+            yield True;return
+        end=time.monotonic()+wait
+        while True:
+            try:
+                fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB);held=True;break
+            except BlockingIOError:
+                if time.monotonic()>=end:held=False;break
+                time.sleep(pause)
+        yield held
+
+
+def openwebui_axiorhub(run=None):
+    """Conteneur ``axiorhub-openwebui`` présent ET portant l'étiquette ``axiorhub=openwebui`` (Docker absent ou arrêté : False)."""
+    run=run or (lambda args:subprocess.run(args,capture_output=True,text=True,timeout=30,check=False))
+    try:
+        r=run(['docker','container','inspect','axiorhub-openwebui'])
+        if r.returncode:return False
+        data=json.loads(r.stdout)[0]
+        return ((data.get('Config') or {}).get('Labels') or {}).get('axiorhub')=='openwebui'
+    except (OSError,subprocess.SubprocessError,ValueError,IndexError,KeyError,TypeError,AttributeError):
+        return False
+
+
+def install_openwebui_control(release, systemd, launcher, requests, backup_dir, state=None, inspect=None, run=None):
+    """5.6.113 (lot 6) : Open WebUI installé par AxiorHub (état présent, conteneur étiqueté) : pilotage depuis les Paramètres installé sans
+    commande à taper — lanceur root, dossier des demandes, unités ``axiorhub-openwebui-demande.path/.service``, ``.path`` activé — par le même
+    code qu'``install-openwebui.py`` (``installer_pilotage``) ; anciens fichiers copiés dans ``backup_dir``. Sinon : rien (None). Une panne
+    ici ne fait jamais échouer la mise à jour d'AxiorHub."""
+    state=Path(state or OPENWEBUI_STATE)
+    if systemd is None or not state.is_file() or not (inspect or openwebui_axiorhub)():
+        return None
+    try:
+        import importlib.util
+        spec=importlib.util.spec_from_file_location('install_openwebui_upgrade',str(Path(release)/'install-openwebui.py'))
+        ins=importlib.util.module_from_spec(spec);spec.loader.exec_module(ins)
+        run=run or (lambda args:subprocess.run(args,capture_output=True,text=True,timeout=60,check=False))
+        done=ins.installer_pilotage(release,launcher,systemd,requests,sortie=print,activer=True,executer=run,sauvegardes=backup_dir)
+        return done or None
+    except (OSError,RuntimeError,subprocess.SubprocessError) as exc:
+        print('Pilotage d’Open WebUI non installé (%s) : sudo python3 %s' % (type(exc).__name__,Path(release)/'install-openwebui.py'))
+        return {'erreur':type(exc).__name__}
+
+
+def refresh_openwebui_launcher(release, launcher, backup_dir):
+    """5.6.113 (lot 6) : réécrit ``openwebui-root.py`` déjà installé hors du dossier du code s'il diffère de la version livrée (root, 0755) ;
+    absent ou lien symbolique : rien. Rend le chemin de la copie de l'ancien contenu, ou None."""
+    if launcher is None:return None
+    target=Path(launcher);shipped=Path(release)/'openwebui-root.py'
+    if target.is_symlink() or not target.is_file() or not shipped.is_file():return None
+    before=target.read_bytes();after=shipped.read_bytes()
+    if before==after:return None
+    stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+    backup=Path(backup_dir)/('openwebui-root.py-before-'+VERSION+'-'+stamp)
+    atomic(backup,before,0,0,0o600)
+    atomic(target,after,0,0,0o755)
+    return str(backup)
 
 
 def refresh_launcher(release, launcher, backup_dir):
@@ -569,13 +658,13 @@ def refresh_launcher(release, launcher, backup_dir):
     return str(backup)
 
 
-def refresh_units(release, systemd, backup_dir):
+def refresh_units(release, systemd, backup_dir, units=None):
     """5.6.109 : réécrit, depuis ``release/deploy``, les unités gérées DÉJÀ PRÉSENTES dans ``systemd`` dont le contenu diffère ; aucune unité
     n'est ajoutée ni activée (l'installation de l'interface en reste maîtresse). L'ancien contenu est copié dans ``backup_dir`` (0600) ; un
     lien symbolique n'est jamais suivi ni remplacé. Rend [{'unit', 'backup'}]. L'appelant recharge systemd (``daemon-reload``) avant de relancer
     les services. Un retour arrière ne remet pas les anciennes unités : les nouvelles règlent seulement le redémarrage et la mémoire."""
     stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ');done=[]
-    for unit in MANAGED_UNITS:
+    for unit in (MANAGED_UNITS+OPENWEBUI_UNITS if units is None else units):
         target=Path(systemd)/unit;shipped=Path(release)/'deploy'/unit
         if target.is_symlink() or not target.is_file() or not shipped.is_file():continue
         before=target.read_bytes();after=shipped.read_bytes()

@@ -82,6 +82,8 @@ CREATE TABLE IF NOT EXISTS assistant_drafts109(cabinet_id TEXT NOT NULL, user_id
   revision INTEGER NOT NULL DEFAULT 1, maj_le TEXT NOT NULL, PRIMARY KEY(cabinet_id, user_id, contexte));
 CREATE TABLE IF NOT EXISTS assistant_ops109(acteur TEXT NOT NULL, cle TEXT NOT NULL, nature TEXT NOT NULL, empreinte TEXT NOT NULL,
   etat TEXT NOT NULL, resultat TEXT NOT NULL DEFAULT '{}', cree_le TEXT NOT NULL, maj_le TEXT NOT NULL, PRIMARY KEY(acteur, cle));
+CREATE TABLE IF NOT EXISTS assistant_memoire113(conversation_id INTEGER PRIMARY KEY, thread_id TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS assistant_memoire113_fil ON assistant_memoire113(thread_id);
 '''
 # colonnes d'une installation qui aurait appliqué le schéma indicatif du dossier technique (sans ces colonnes)
 COLONNES_OWNERS = (('deleted_at', 'TEXT'), ('deleted_by', "TEXT NOT NULL DEFAULT ''"), ('revision', 'INTEGER NOT NULL DEFAULT 1'),
@@ -126,6 +128,9 @@ def ensure_schema(desk):
     for nom, definition in COLONNES_OWNERS:
         if nom not in colonnes:
             desk.db.execute('ALTER TABLE assistant_thread_owners109 ADD COLUMN %s %s' % (nom, definition))
+    if desk.db.execute("SELECT 1 FROM settings WHERE key=?", (CLE_LIENS_MEMOIRE,)).fetchone() is None:
+        # 5.6.113 (lot 1) : date à partir de laquelle chaque échange de la mémoire du modèle est relié à sa discussion
+        desk.db.execute('INSERT OR IGNORE INTO settings VALUES(?,?)', (CLE_LIENS_MEMOIRE, json.dumps(datetime.now(timezone.utc).isoformat())))
     if desk.db.in_transaction:
         desk.db.commit()
     migrer_compte_unique(desk)
@@ -133,6 +138,7 @@ def ensure_schema(desk):
 
 # ------------------------------------------------------------------------------------------------ identité unique de l'installation (décision du cabinet)
 CLE_MIGRATION = 'historique109:migration_compte_unique'
+CLE_LIENS_MEMOIRE = 'historique113:liens_memoire_depuis'
 PREUVE_UNIQUE = 'identité unique de l’installation à la date de la migration (%s)'
 INFO_COMPTE_UNIQUE = ('Quand une seule identité peut être l’auteur des anciennes discussions (un seul compte, ou l’identité unique du serveur sans '
                       'compte de membre), elles lui sont attribuées d’office au démarrage, une seule fois, avec une trace au journal. Avec plusieurs '
@@ -309,6 +315,15 @@ def _role_annuaire(desk, compte):
         return (membres5650.directory(desk).get(compte) or {}).get('role') or 'assistant'
     except Exception:   # noqa: BLE001 — annuaire illisible : le rôle le plus restreint
         return 'assistant'
+
+
+def lier_memoire(desk, conversation_id, thread_id):
+    """5.6.113 (lot 1) : échange de la mémoire du modèle (table ``conversations``) relié à sa discussion, pour l'effacer avec elle
+    (``discussions56109.effacer_memoire``). Dans la transaction de l'appelant ; identifiant invalide ou table absente : rien."""
+    if not ID_FIL.match(str(thread_id or '')) or not isinstance(conversation_id, int):
+        return False
+    desk.db.execute('INSERT OR REPLACE INTO assistant_memoire113(conversation_id, thread_id) VALUES(?,?)', (conversation_id, thread_id))
+    return True
 
 
 # ------------------------------------------------------------------------------------------------ contrôles (droits actuels)

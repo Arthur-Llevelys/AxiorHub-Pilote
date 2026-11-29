@@ -72,6 +72,36 @@ durée et date ; jamais l'objet, le dossier, le contenu ni l'identifiant de l'é
 la seule personne concernée (ni des autres membres, ni des administrateurs), exportable en CSV et supprimable entièrement par elle.
 Rien n'est envoyé à l'extérieur.
 
+## Réunions, notes vocales et traduction en direct (5.6.113)
+
+Aucun enregistrement de réunion ni séance de traduction en direct ne commence sans la case « Les participants ont été informés de
+l'enregistrement (et de sa transcription) » (refus aussi côté serveur) ; la réunion garde qui l'a cochée et quand, et le compte rendu
+rangé le rappelle. Pour une note vocale prise pendant une conversation, la même case est proposée. Rappel : enregistrer une
+conversation privée à l'insu d'une personne peut constituer l'infraction de l'article 226-1 du Code pénal. La transcription et le
+compte rendu sont préparés par le modèle local ; ils sont relus et validés par l'avocat, sous sa responsabilité éditoriale. Aucune
+mention n'est ajoutée aux documents remis aux clients.
+
+## Données et conservation (5.6.113)
+
+*Paramètres › Données et conservation* (administrateur) présente, par catégorie de données, une durée de conservation indicative
+servant au registre des traitements, à l'analyse d'impact et aux avertissements. **AxiorHub ne supprime rien de lui-même** : à
+l'échéance, il signale les données à examiner (nombre, identifiants, dates, dossier ; jamais le contenu) et l'administrateur décide
+(« Examiner », « Exporter la liste », « Anonymiser » ou « Supprimer », chacune confirmée avec le nombre exact d'éléments). Une purge
+automatique peut être cochée par catégorie ; elle est décochée par défaut. Les dossiers et leurs pièces ne sont jamais proposés à la
+suppression.
+
+Effacements automatiques qui subsistent : la corbeille des discussions à l'expiration du délai réglé par le cabinet ; des nettoyages
+techniques sans contenu utile (reçus d'idempotence, fichiers d'une réunion ou d'une note déjà supprimée par son auteur). Les phrases de
+séance de la traduction en direct ont une durée indicative de 24 heures : au-delà, elles sont signalées à examiner, jamais effacées
+seules (sauf purge automatique cochée par l'administrateur) ; « Effacer la séance » et le rangement de la trace restent des décisions
+de l'utilisateur.
+
+La même rubrique propose des **documents pour le cabinet**, remplis au téléchargement avec ses réglages (services activés, transferts
+hors UE, durées, mesures de sécurité), en Markdown ou en Word : fiche de registre des traitements
+([modèle](RGPD-REGISTRE.md)), trame d'analyse d'impact ([modèle](RGPD-AIPD.md)), clause facultative d'information pour la lettre de
+mission ([modèle](RGPD-CLAUSE-LETTRE-MISSION.md)) et la présente note. Ce sont des aides à adapter et à valider par le cabinet,
+responsable du traitement.
+
 ## Recommandations d'exploitation
 
 - Serveur dédié au cabinet, mises à jour de sécurité automatiques (`unattended-upgrades`).

@@ -117,6 +117,10 @@ FUNCTIONS = (
                                           'Numéroter les pièces', 'Versions d’un fichier', 'Archive ZIP', 'Empreinte SHA-256', 'Deux volets'), ('storage',)),   # 5.6.103 (lot F)
     ('telephonie_bland', 'communiquer', '/accueil-administratif?vue=bland', ('Bland', 'Téléphonie par IA', 'Agent vocal', 'Agent de prise de rendez-vous',
                                                                        'Rappel de rendez-vous', 'SMS'), ()),   # 5.6.109 (lot B, intégration I2) : onglet de la famille Accueil téléphonique (carte Bland)
+    ('reunions', 'communiquer', '/reunions', ('Réunions', 'Compte rendu de réunion', 'Enregistrer une réunion', 'Transcription', 'Procès-verbal de réunion',
+                                              'Notes de réunion', 'Meeting', 'Minutes'), ()),   # 5.6.113 (lot 9) : enregistrer, transcrire et ranger le compte rendu (tout en local)
+    ('traduction_directe', 'communiquer', '/traduction-directe', ('Traduction en direct', 'Traduction orale', 'Interprète', 'PolyTalk', 'Traduire une conversation',
+                                                                 'Live translation'), ()),   # 5.6.113 (lot 10) : essai PolyTalk, visible seulement une fois activé
 )
 INDEX = {row[0]: row for row in FUNCTIONS}
 # 5.6.101 (lot F, F01) : famille de chaque fonction (annexe A du cahier, décision D4 : regroupement tel quel), dans l'ordre des onglets de
@@ -137,6 +141,8 @@ FAMILLE = {
     'aujourdhui': 'aujourdhui',
     'courriels': 'courriels', 'a_relire': 'courriels',   # 5.6.102 (lot N) : onglets « Courriels » et « À relire » (33 familles conservées)
     'planning': 'agenda_taches', 'taches': 'agenda_taches', 'mes_taches': 'agenda_taches', 'rendez_vous': 'agenda_taches', 'engagements': 'agenda_taches',
+    'reunions': 'agenda_taches',   # 5.6.113 (lot 9) : Réunions, dernier onglet de la famille Agenda et tâches
+    'traduction_directe': 'talk',   # 5.6.113 (lot 10) : Traduction en direct (essai), à côté de la visioconférence
     'talk': 'talk',
     'contacts': 'contacts', 'contacts_crm': 'contacts', 'associations': 'contacts',
     'assistant': 'assistant_missions', 'missions': 'assistant_missions', 'initiatives': 'assistant_missions', 'orchestrateur': 'assistant_missions',
@@ -160,11 +166,29 @@ FAMILLE = {
 # 5.6.101 : pages dont le service refuse lui-même les autres rôles (404 neutre) alors que la règle de route les laisserait passer.
 # Elles restent absentes du panneau, des onglets, du guide et de la palette pour ces rôles (F04).
 ROLES = {'securite_serveur': ('administrateur',)}
+# 5.6.113 (lot 10) : fonctions absentes du panneau, des onglets, du guide et de la palette tant que leur condition est fausse (pour tous les
+# rôles, administrateur compris) : la page « Traduction en direct (essai) » n'existe que si l'administrateur l'a activée et que PolyTalk est installé.
+CONDITIONNELLES = {'traduction_directe': ('traduction56113', 'active_contexte')}
+
+
+def _condition(fid):
+    import importlib
+    module, fonction = CONDITIONNELLES[fid]
+    try:
+        return bool(getattr(importlib.import_module('.' + module, __package__), fonction)())
+    except Exception:   # noqa: BLE001 — en cas de doute : masquée
+        return False
 # 5.6.102 (lot N) : accès principaux du menu servis hors du registre (aucune famille, aucun onglet) mais trouvables par Ctrl+K, sous leur
 # nom et leurs anciens noms : la messagerie interne (5.6.50), renommée « Messagerie instantanée ». Le registre figé n'est pas touché.
 HORS_REGISTRE = (('messagerie', '/messagerie', ('Messagerie', 'Messagerie du cabinet', 'Messages internes', 'Discussion interne', 'Chat',
                                                 'Instant messaging', 'Instant talk')),
-                ('conversations_ia', '/conversations-ia', ('Conversations IA', 'Conversation IA', 'Open WebUI', 'Chat IA', 'Discussions IA', 'AI conversations')),)   # 5.6.112
+                ('conversations_ia', '/conversations-ia', ('Conversations IA', 'Conversation IA', 'Open WebUI', 'Chat IA', 'Discussions IA', 'AI conversations')),   # 5.6.112
+                # 5.6.113 (RGPD) : pages de l'administrateur (refusées aux autres rôles par la règle de route), hors du registre figé ; aussi dans la
+                # rubrique « Données et conservation » des Paramètres (point d'extension ``donnees_extensions56113``)
+                ('donnees_personne', '/donnees-personne', ('Données d’une personne', 'Droit d’accès', 'Droit à l’effacement', 'Portabilité', 'Anonymiser',
+                                                           'RGPD', 'Demande d’une personne', 'Personal data')),
+                ('envois_externes', '/envois-externes', ('Envois vers l’extérieur', 'Sous-traitants', 'Transferts hors UE', 'RGPD', 'Journal des envois',
+                                                         'Prestataires', 'Data sent outside')),)
 # Étape du guide d'installation qui configure chaque capacité (NV04 : « Configurer » ouvre directement l'étape pertinente).
 GUIDE_STEP = {'storage': 'stockage', 'ai': 'ia', 'mail': 'messagerie', 'calendar': 'agenda', 'telephony': 'telephonie', 'invoice': 'facturation'}
 
@@ -190,9 +214,11 @@ def capabilities(cfg):
 
 
 def visible(role, route, fid=''):
+    fid = fid or next((row[0] for row in FUNCTIONS if row[2] == route), '')
+    if fid in CONDITIONNELLES and not _condition(fid):
+        return False
     if not role or role == 'administrateur':
         return True
-    fid = fid or next((row[0] for row in FUNCTIONS if row[2] == route), '')
     if fid in ROLES and role not in ROLES[fid]:
         return False
     from .standalone_auth import allowed

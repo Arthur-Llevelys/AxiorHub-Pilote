@@ -148,6 +148,8 @@ def http(method, url, data=None, headers=None, timeout=60, stream=False):
     """Requête vers auth.openai.com ou api.openai.com ; aucune redirection suivie ; erreur avec son code OpenAI (jamais le corps
     complet, jamais un jeton). ``stream`` : rend la réponse ouverte (événements du flux)."""
     _check_origin(url)
+    from .passerelle5689 import presenter as _presenter113
+    _presenter113(method, url, data, controler=True)   # 5.6.113 (RGPD) : passerelle des sorties (politique, journal des envois) comme ``common.HTTP``
     try:
         from .common import release_before_network
         release_before_network(urllib.parse.urlsplit(url).netloc)

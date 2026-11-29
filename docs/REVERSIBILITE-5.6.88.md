@@ -95,7 +95,7 @@ Depuis la 5.6.89, un démarrage sans erreur ne suffit pas à conclure. Sur une c
 python3 -m agent.reversibilite5689 comparer ETAT_SOURCE ETAT_RESTAURE
 ```
 
-La commande relit chaque table métier et contrôle que décisions, versions et références retrouvent leur cible. Voir aussi docs/EXPLOITATION-5.6.89.md, qui dit qui fait quoi selon l'hébergement.
+La commande relit chaque table métier et contrôle que décisions, versions et références retrouvent leur cible. Voir aussi docs/historique/EXPLOITATION-5.6.89.md, qui dit qui fait quoi selon l'hébergement.
 
 ### Base illisible
 

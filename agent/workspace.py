@@ -189,6 +189,16 @@ def chat_scope(c,args):
     return scope,matter,report
 
 
+def _lier_memoire113(desk,conversation_id,args):
+    """5.6.113 (lot 1) : l'échange enregistré pour le contexte du modèle est relié à la discussion de l'assistant (``fil113``, posé par
+    ``integration.answer_question``) : supprimer la discussion efface aussi sa mémoire. Ne bloque jamais la réponse."""
+    try:
+        from .historique56109 import lier_memoire
+        return lier_memoire(desk,conversation_id,(args or {}).get('fil113'))
+    except Exception:   # noqa: BLE001 — table absente (base ancienne) : l'échange reste, comme avant
+        return False
+
+
 def history(desk,scope):
     # 5.6.109 (lot H, F09) : lecture pure — l'ancienne purge à 90 jours exécutée à chaque ouverture de /assistant est retirée (R05) ;
     # la mémoire de contexte reste bornée par ``chat`` (100 derniers échanges par portée), jamais l'archive des discussions.
@@ -271,7 +281,8 @@ def chat(desk,args,dav,model,box=None,return_result=False):
         cabinet_sources,cabinet_access,_=acces5683.gather(desk,question,matter['id'] if matter else '',hidden,prev,voice,box,owner,just_headers=True)
         if cabinet_access.get('courriels'):
             result=acces5683.liste_answer(cabinet_sources,cabinet_access['courriels'],voice)
-            desk.db.execute('INSERT INTO conversations VALUES(NULL,?,?,?,?,?)',(scope,question,json.dumps(result),json.dumps(cabinet_sources),now()))
+            _cur113=desk.db.execute('INSERT INTO conversations VALUES(NULL,?,?,?,?,?)',(scope,question,json.dumps(result),json.dumps(cabinet_sources),now()))
+            _lier_memoire113(desk,_cur113.lastrowid,args)   # 5.6.113 (lot 1) : effacé avec sa discussion
             desk.db.commit()
             return result
     from . import societe5688   # 5.6.88 : sociétés citées : situation lue sans modèle, attente bornée, avant tout le reste
@@ -460,8 +471,9 @@ def chat(desk,args,dav,model,box=None,return_result=False):
                'Synthèse automatisée des sections ; vérifier le document original, notamment tableaux et images.'))
     # Check scope again before making any response visible after a long model call.
     if chat_scope(desk.c,args)[0]!=scope:raise Stop('dossier_modifie_pendant_la_discussion')
-    desk.db.execute('INSERT INTO conversations VALUES(NULL,?,?,?,?,?)',
+    _cur113=desk.db.execute('INSERT INTO conversations VALUES(NULL,?,?,?,?,?)',
         (scope,question,json.dumps(result),json.dumps(sources),now()))
+    _lier_memoire113(desk,_cur113.lastrowid,args)   # 5.6.113 (lot 1) : effacé avec sa discussion
     desk.db.execute('DELETE FROM conversations WHERE scope=? AND id NOT IN (SELECT id FROM conversations WHERE scope=? ORDER BY id DESC LIMIT 100)',(scope,scope))
     desk.db.commit()
     if return_result and unreadable and isinstance(result.get('answer'),str):

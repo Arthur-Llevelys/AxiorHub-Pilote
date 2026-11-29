@@ -1,0 +1,12 @@
+{
+  "original": {
+    "attribut_data_reload": false,
+    "destination": "/agent-courriel/facturation?document=docfictif",
+    "bouton_reactive": true
+  },
+  "controle_attribut_corrige": {
+    "attribut_data_reload": true,
+    "destination": "/agent-courriel/facturation?document=docfictif",
+    "bouton_reactive": true
+  }
+}

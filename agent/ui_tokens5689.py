@@ -47,7 +47,46 @@ POLICES = {'figtree': '"Figtree", ' + REPLI, 'plex': '"IBM Plex Sans", ' + REPLI
 POLICE_DEFAUT = 'figtree'
 TAILLES = {'corps': '.9375rem', 'petit': '.875rem', 'titre-1': '1.5rem', 'titre-2': '1.125rem', 'titre-3': '1rem', 'interligne': '1.5'}
 # (famille, graisses déclarées, fichier) : le fichier Figtree est variable (300 à 900) ; Plex a un fichier par graisse.
-FICHIERS_POLICE = (('Figtree', '300 900', 'figtree-latin.woff2'), ('IBM Plex Sans', '400', 'plex-sans-400.woff2'), ('IBM Plex Sans', '600', 'plex-sans-600.woff2'))
+FICHIERS_POLICE = (('Figtree', '300 900', 'figtree-latin.woff2'), ('IBM Plex Sans', '400', 'plex-sans-400.woff2'), ('IBM Plex Sans', '600', 'plex-sans-600.woff2'),
+                   ('Inter', '100 900', 'inter-variable.woff2'))   # 5.6.113 (lot 7) : Inter 4.1, fichier variable officiel (rsms/inter), style « Épuré »
+
+# 5.6.113 (lot 7) : style « Épuré », inspiré d'Open WebUI (dépôt public, src/app.css et src/tailwind.css : gris neutres, police Inter, boutons
+# noir et blanc). On reprend un style, jamais le nom, le logo ni des fichiers d'Open WebUI. Les jetons ci-dessous passent devant le thème
+# Carbon sous ``<html data-style="epure">`` (feuille générée) ; HERITAGE les diffuse vers les anciennes variables. Contrastes contrôlés par
+# ``tests/test_v56113_epure.py`` : texte 4,5:1 au moins, contrôles et focus 3:1 au moins, en clair et en sombre.
+GRIS = {'50': '#f8f8f8', '100': '#ebebeb', '200': '#e4e4e4', '300': '#cecece', '400': '#b4b4b4', '500': '#9b9b9b', '600': '#666666', '700': '#4d4d4d',
+        '800': '#333333', '850': '#262626', '900': '#161616', '950': '#0d0d0d'}
+POLICE_EPURE = '"Inter", ' + REPLI
+# Bord des champs : le gris-400 d'Open WebUI ne donne pas 3:1 sur blanc (2,0:1) ; #8a8a8a (3,4:1) et #6e6e6e sur #171717 (3,4:1) le donnent.
+EPURE_CLAIR = {
+    'background': '#ffffff', 'layer-01': '#ffffff', 'layer-02': GRIS['50'], 'layer-03': '#ffffff', 'layer-background-01': '#ffffff',
+    'layer-hover-01': GRIS['50'], 'layer-hover-02': GRIS['100'], 'layer-active-01': GRIS['200'], 'layer-selected-01': GRIS['100'],
+    'layer-selected-hover-01': GRIS['200'], 'layer-accent-01': GRIS['100'], 'field-01': '#ffffff', 'field-02': '#ffffff', 'field-hover-02': GRIS['50'],
+    'border-subtle': GRIS['100'], 'border-subtle-00': GRIS['100'], 'border-subtle-01': GRIS['100'], 'border-subtle-02': GRIS['200'], 'border-tile-01': GRIS['200'],
+    'border-strong': '#8a8a8a', 'border-strong-01': '#8a8a8a', 'border-strong-02': '#8a8a8a', 'border-interactive': GRIS['900'],
+    'text-primary': GRIS['900'], 'text-secondary': GRIS['600'], 'text-helper': GRIS['600'], 'text-placeholder': GRIS['600'],
+    'icon-primary': GRIS['900'], 'icon-secondary': GRIS['600'], 'interactive': GRIS['900'], 'link-primary': GRIS['900'], 'link-primary-hover': GRIS['700'],
+    'focus': GRIS['900'], 'button-primary': GRIS['900'], 'button-primary-hover': GRIS['800'], 'button-primary-active': GRIS['700'],
+    'notification-background-info': GRIS['50'], 'ui-action-doux': GRIS['50'],
+    'ui-nav': GRIS['50'], 'ui-nav-texte': GRIS['900'], 'ui-nav-actif': GRIS['100'], 'ui-nav-bord': GRIS['100'], 'ui-nav-accent': GRIS['900'], 'ui-sur-action': '#ffffff'}
+EPURE_SOMBRE = {
+    'background': '#171717', 'layer-01': '#171717', 'layer-02': GRIS['850'], 'layer-03': GRIS['800'], 'layer-background-01': '#171717',
+    'layer-hover-01': GRIS['850'], 'layer-hover-02': GRIS['800'], 'layer-active-01': GRIS['700'], 'layer-selected-01': GRIS['850'],
+    'layer-selected-hover-01': GRIS['800'], 'layer-accent-01': GRIS['800'], 'field-01': '#171717', 'field-02': '#171717', 'field-hover-02': GRIS['850'],
+    'border-subtle': GRIS['800'], 'border-subtle-00': GRIS['800'], 'border-subtle-01': GRIS['800'], 'border-subtle-02': GRIS['700'], 'border-tile-01': GRIS['800'],
+    'border-strong': '#6e6e6e', 'border-strong-01': '#6e6e6e', 'border-strong-02': '#6e6e6e', 'border-interactive': GRIS['50'],
+    'text-primary': GRIS['50'], 'text-secondary': GRIS['400'], 'text-helper': GRIS['400'], 'text-placeholder': GRIS['500'],
+    'icon-primary': GRIS['50'], 'icon-secondary': GRIS['400'], 'interactive': GRIS['50'], 'link-primary': GRIS['50'], 'link-primary-hover': GRIS['300'],
+    'focus': GRIS['50'], 'button-primary': GRIS['700'], 'button-primary-hover': GRIS['600'], 'button-primary-active': GRIS['800'],
+    'notification-background-info': GRIS['850'], 'ui-action-doux': GRIS['850'],
+    'ui-nav': GRIS['950'], 'ui-nav-texte': GRIS['50'], 'ui-nav-actif': GRIS['850'], 'ui-nav-bord': GRIS['850'], 'ui-nav-accent': GRIS['50'], 'ui-sur-action': GRIS['900']}
+# Feuilles des écrans les plus vus dont les couleurs bleutées écrites en dur passent par ``var(--ep-RRGGBB, #RRGGBB)`` (scripts/epure-couleurs.py) :
+# en Classique la variable n'existe pas et la valeur d'origine s'applique telle quelle ; en Épuré, elle vaut le gris de même luminance
+# (même contraste avec tout ce qui l'entoure, donc rien de moins lisible).
+FEUILLES_EPUREES = ('v320.css', 'v520.css', 'v530.css', 'v5625.css', 'v5628.css', 'v5631.css', 'v5651.css', 'v5653.css', 'v5695-aujourdhui.css', 'v5696-accueil.css',
+                    'v5696-courriels.css', 'v5696-affichage.css', 'v5697-dossiers.css', 'v5697-agenda.css', 'v56100-accueil.css', 'v56100-dossiers.css',
+                    'v56100-produire.css', 'v56101-aujourdhui.css', 'v56101-familles.css', 'v56101-volet.css', 'v56102-navigation.css', 'v56106-liste.css',
+                    'v56106-lecteur.css', 'v56108-accueil.css', 'v56108-agenda.css', 'v56109-produire.css', 'v56109-historique.css')
 
 
 def jetons(theme):
@@ -55,6 +94,58 @@ def jetons(theme):
     table = {**THEMES[theme], **CHARTE[theme]}
     table.update({k: table[v] for k, v in CONTEXTE.items()})
     return table
+
+
+def jetons_epure(theme):
+    """5.6.113 (lot 7) : thème Carbon, charte, puis les jetons « Épuré », puis les jetons de contexte recalculés."""
+    table = {**THEMES[theme], **CHARTE[theme], **(EPURE_CLAIR if theme == CLAIR else EPURE_SOMBRE)}
+    table.update({k: table[v] for k, v in CONTEXTE.items()})
+    return table
+
+
+def gris_equivalent(couleur):
+    """Gris neutre de même luminance relative (au plus près) : le contraste avec tout voisin reste celui de la couleur d'origine."""
+    cible = luminance(couleur)
+    v = min(range(256), key=lambda n: abs(luminance('#%02x%02x%02x' % (n, n, n)) - cible))
+    return '#%02x%02x%02x' % (v, v, v)
+
+
+def bleutee(couleur):
+    """Couleur « de marque » à neutraliser en Épuré : teinte entre 180 et 260 degrés (bleus, bleus-gris, ardoises) et saturation visible.
+    Les rouges, jaunes, verts et violets (erreur, attention, succès, IA) gardent leur sens et leur couleur."""
+    import colorsys
+    c = couleur.lstrip('#').lower()
+    if len(c) == 3:
+        c = ''.join(x * 2 for x in c)
+    if not re.fullmatch(r'[0-9a-f]{6}', c):
+        return False
+    h, l, s_ = colorsys.rgb_to_hls(*(int(c[i:i + 2], 16) / 255 for i in (0, 2, 4)))
+    return s_ >= .08 and 180 <= h * 360 <= 260 and 0 < l < 1
+
+
+def _variables_ep():
+    """Variables ``--ep-RRGGBB`` réellement employées par les feuilles épurées, avec leur gris équivalent."""
+    vues = set()
+    for nom in FEUILLES_EPUREES:
+        chemin = STATIC / nom
+        if chemin.is_file():
+            vues.update(re.findall(r'var\(--ep-([0-9a-f]{6}),', chemin.read_text(encoding='utf-8')))
+    return ';'.join('--ep-%s:%s' % (h, gris_equivalent('#' + h)) for h in sorted(vues))
+
+
+def feuille_epure(employes):
+    """Bloc « Épuré » de la feuille des jetons : clair, sombre (choix de la personne, sinon le système), gris des couleurs écrites en dur,
+    police Inter. Tout est sous ``:root[data-style=epure]`` : sans l'attribut (style Classique), aucune de ces règles ne s'applique."""
+    clair = _declarations(jetons_epure(CLAIR), employes)
+    sombre = _declarations(jetons_epure(SOMBRE), employes)
+    ep = _variables_ep()
+    fonds = (':root[data-style=epure]{background:%s}\n:root[data-style=epure][data-theme=dark]{background:%s}\n'   # sous le corps d'une page courte
+             '@media (prefers-color-scheme:dark){:root[data-style=epure]:not([data-theme=light]){background:%s}}\n') % (
+        EPURE_CLAIR['background'], EPURE_SOMBRE['background'], EPURE_SOMBRE['background'])
+    return ((':root[data-style=epure]{%s}\n' % ep if ep else '') + fonds +
+            ':root[data-style=epure] body[data-carbon]{--ui-police:' + POLICE_EPURE + ';' + clair + '}\n'
+            ':root[data-style=epure][data-theme=dark] body[data-carbon]{' + sombre + '}\n'
+            '@media (prefers-color-scheme:dark){:root[data-style=epure]:not([data-theme=light]) body[data-carbon]{' + sombre + '}}\n')
 
 
 def _canal(valeur):
@@ -126,7 +217,8 @@ def feuille():
     return ('/* 5.6.89 : fichier généré par scripts/build-css.py depuis agent/ui_tokens5689.py. Ne pas modifier : modifier le module. */\n' + faces +
             'body[data-carbon]{color-scheme:light;' + typo + '--ui-marque:var(--cds-interactive);--ui-marque-survol:var(--cds-link-primary-hover);--ui-marque-doux:var(--ui-action-doux);--ui-sur-marque:var(--ui-sur-action);' + clair + '}\n'
             ':root[data-theme=dark] body[data-carbon]{color-scheme:dark;' + sombre + '}\n'
-            '@media (prefers-color-scheme:dark){:root:not([data-theme=light]) body[data-carbon]{color-scheme:dark;' + sombre + '}}\n' + piles + '\n'.join(_accents()) + '\n')
+            '@media (prefers-color-scheme:dark){:root:not([data-theme=light]) body[data-carbon]{color-scheme:dark;' + sombre + '}}\n' +
+            feuille_epure(employes) + piles + '\n'.join(_accents()) + '\n')   # 5.6.113 (lot 7) : « Épuré » avant les choix personnels (police, accent)
 
 
 def version_fichier(nom):

@@ -46,7 +46,8 @@ def verifier(condition, message):
 def reponse_conseil(origine):
     """Faux Ollama : réponse selon le message système de l'étape du conseil ; tout le reste garde la réponse du banc."""
     def repondre(corps):
-        systeme = str(((corps.get('messages') or [{}])[0]).get('content') or '')
+        from agent.valeurs56113 import sans_socle   # 5.6.113 (lot 11) : l'étape se reconnaît après le socle de valeurs, posé en tête
+        systeme = sans_socle(((corps.get('messages') or [{}])[0]).get('content'))
         if 'Tu es membre d’un conseil' in systeme:
             return ('Position du membre %s : agir rapidement après mise en demeure. La date de réception de la mise en demeure n’est pas précisée.'
                     % corps.get('model', ''))

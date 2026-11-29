@@ -30,7 +30,8 @@ from email.message import EmailMessage
 from urllib.parse import parse_qs
 
 ROLES = {'administrateur': 'Administrateur (associé)', 'avocat': 'Avocat', 'assistant': 'Assistant(e)'}
-ADMIN_PATHS = ('/parametres', '/ia-externe', '/routage-hybride', '/administration', '/mcp', '/atelier/reglages', '/extensions', '/regles', '/guide-installation')
+ADMIN_PATHS = ('/parametres', '/ia-externe', '/routage-hybride', '/administration', '/mcp', '/atelier/reglages', '/extensions', '/regles', '/guide-installation',
+               '/envois-externes', '/donnees-personne')   # 5.6.113 (RGPD)
 ADMIN_API = ('m5689/gestion/reglages/', 'm5689/gestion/restauration/', 'm5689/routage/', 'm5689/accueil/reglage/', 'm5689/voix/reglages','m5689/ui/drapeaux', 'm5689/capacites/pertinence', 'm5689/politique/enregistrer', 'm5689/politique/prestataire', 'm5689/politique/flux', 'm5689/budget/', 'm5688cloud/', 'rev5688/', 'm5682/', 'm5681/', 'm5634/modeles/profil', 'm5634/modeles/restaurer', 'm5634/modeles/adopter', 'settings/', 'send/settings', 'send/options', 'sources/settings', 'autonomy/set', 'autonomy/prudent', 'templates/save',
              'm568/test/', 'm567/config/', 'm567/reception/settings', 'm540/', 'm520/queue/', 'm530/nextcloud', 'm550/settings', 'm510/profile', 'm510/template/', 'm500/time/bareme', 'm5631/guide/', 'm5632/admin/')
 ADMIN_ACTIONS = {'save_ai_provider', 'test_ai_provider', 'save_ai_route', 'save_hybrid_policy400', 'automation_setting', 'save_update_policy420',
@@ -208,6 +209,27 @@ def allowed(role, method, path, action=''):
     if api.startswith('m56111/portail/'):   # 5.6.111 (lot P) : envoi préparé sur un portail (préparer, nouveau code, annuler : trois rôles ; confirmer, transmis, accusé, ouvrir : avocat et administrateur ; capacité : administrateur ; dossier, envoi et droits relus par le service)
         from .envoi_portail56111 import allowed as allowed56111p
         return allowed56111p(role, method, api)
+    if api.startswith('m56113/valeurs/'):   # 5.6.113 (lot 11) : socle de valeurs de l'IA (administrateur seulement)
+        from .valeurs56113 import allowed as allowed56113v
+        return allowed56113v(role, method, api)
+    if api.startswith('m56113/traduction/'):   # 5.6.113 (lot 10) : traduction en direct (phrase, ranger, effacer : trois rôles ; réglage, tester : administrateur ; activation relue par le service)
+        from .traduction56113 import allowed as allowed56113t
+        return allowed56113t(role, method, api)
+    if api.startswith('m56113/donnees/'):   # 5.6.113 (RGPD) : données et conservation (administrateur seulement)
+        from .conservation56113 import allowed as allowed56113d
+        return allowed56113d(role, method, api)
+    if api.startswith('m56113/reunions/'):   # 5.6.113 (lot 9) : réunions (trois rôles ; propriétaire, dossier, révision et clé relus par le service)
+        from .reunions56113 import allowed as allowed56113r
+        return allowed56113r(role, method, api)
+    if api.startswith('m56113/personnes/'):   # 5.6.113 (RGPD) : données d'une personne (administrateur seulement)
+        from .personnes56113 import allowed as allowed56113p
+        return allowed56113p(role, method, api)
+    if api.startswith('m56113/sorties/'):   # 5.6.113 (RGPD) : journal des envois vers l'extérieur (administrateur seulement)
+        from .sorties56113 import allowed as allowed56113s
+        return allowed56113s(role, method, api)
+    if api.startswith('m56113/openwebui/'):   # 5.6.113 (lots 2 et 3) : comptes et réglages d'Open WebUI (administrateur seulement)
+        from .openwebui_comptes56113 import allowed as allowed56113o
+        return allowed56113o(role, method, api)
     if api.startswith('m56112/conversations/'):   # 5.6.112 : Conversations IA (trois rôles ; dossier relu par le service)
         from .conversations56112 import allowed as allowed56112c
         return allowed56112c(role, method, api)
@@ -235,6 +257,12 @@ def allowed(role, method, path, action=''):
     if api.startswith('m56103/assistant/'):   # 5.6.103 (lot G) : passer / reprendre ses propres étapes facultatives (tous les rôles)
         from .assistant56103 import allowed as allowed56103a
         return allowed56103a(role, method, api)
+    if api.startswith('m56113/ordalie/'):   # 5.6.113 (lot 12) : Ordalie (trois rôles ; réglages : administrateur ; dossier et demande relus par le service)
+        from .ordalie56113 import allowed as allowed56113o
+        return allowed56113o(role, method, api)
+    if api.startswith('m56113/notes/'):   # 5.6.113 (lot 8) : notes d'Aujourd'hui (trois rôles ; note, dossier et droits relus par le service)
+        from .notes56113 import allowed as allowed56113n
+        return allowed56113n(role, method, api)
     if api.startswith('m56103/tableau/'):   # 5.6.103 (lot T) : tableau blanc de la messagerie (tous les rôles ; discussion et droits relus par le service)
         from .tableau56103 import allowed as allowed56103t
         return allowed56103t(role, method, api)
@@ -693,6 +721,16 @@ class StandaloneAuth:
             recent or '<tr><td colspan="5" class="muted">Aucun indice.</td></tr>', allowed or '<tr><td colspan="3" class="muted">Aucune.</td></tr>', csrf)
         return self._respond(start, '200 OK', self._page('Sécurité des accès', body, wide=True))
 
+    def _open_webui(self, owner, password=None):
+        """5.6.113 (lot 2) : même changement dans Open WebUI, par un travail en file ; le mot de passe saisi y est recopié (gardé chiffré d'ici
+        là, jamais en file ni au journal). Jamais d'échec : le compte d'AxiorHub est déjà enregistré."""
+        try:
+            from .common import load_config
+            from .openwebui_comptes56113 import signaler_hors_requete
+            signaler_hors_requete(load_config(self.app.config_path), str(owner or '').strip().lower(), password)
+        except Exception:   # noqa: BLE001 — application interne sans configuration (essais), Open WebUI absent
+            pass
+
     def _account_action(self, user, form):
         op = form.get('op', '')
         if (user['role'] or 'avocat') != 'administrateur':   # 5.6.88 : droit « gérer les comptes » : jamais un administrateur
@@ -715,6 +753,7 @@ class StandaloneAuth:
             except sqlite3.IntegrityError:
                 return '<p class="warn">Ce compte existe déjà.</p>'
             self._log(user['email'], 'creation', email + ' (' + role + ')')
+            self._open_webui(email, temp)
             return ('<p class="ok">Compte créé pour %s. Mot de passe provisoire, à transmettre de vive voix ou par un canal sûr (affiché une seule fois) : '
                     '<strong><code>%s</code></strong></p>') % (escape(email), escape(temp))
         try:
@@ -733,6 +772,7 @@ class StandaloneAuth:
             self.db.execute('UPDATE users SET role=?, authz=authz+1 WHERE id=?', (role, target['id']))   # 5.6.37 (F02) : clés à revoir
             self.db.commit()
             self._log(user['email'], 'role', target['email'] + ' → ' + role)
+            self._open_webui(target['email'])
             return '<p class="ok">Rôle modifié.</p>'
         if op in ('disable', 'enable'):
             if op == 'disable' and last_admin:
@@ -743,6 +783,7 @@ class StandaloneAuth:
             self.db.commit()
             if op == 'disable':
                 self._revoke(target['id'])
+            self._open_webui(target['email'])
             return '<p class="ok">Compte %s.</p>' % ('activé' if op == 'enable' else 'désactivé')
         if op == 'reset':
             temp = secrets.token_urlsafe(12)
@@ -751,6 +792,7 @@ class StandaloneAuth:
             self._log(user['email'], 'mot_de_passe', target['email'])
             self.db.commit()
             self._revoke(target['id'])
+            self._open_webui(target['email'], temp)
             return '<p class="ok">Nouveau mot de passe provisoire pour %s (affiché une seule fois) : <strong><code>%s</code></strong></p>' % (escape(target['email']), escape(temp))
         return '<p class="warn">Action inconnue.</p>'
 
@@ -768,6 +810,7 @@ class StandaloneAuth:
                 self.db.commit()
                 self._revoke(user['id'], keep=user['session'])          # les autres appareils sont déconnectés
                 self._log(user['email'], 'mot_de_passe_change', user['email'])
+                self._open_webui(user['email'], form['password'])
                 return self._respond(start, '303 See Other', '', [('Location', '/')])
         body = (('<p class="warn">%s</p>' % escape(error)) if error else '<p class="notice">Choisissez votre mot de passe personnel.</p>') + (
             '<form method="post"><input type="hidden" name="csrf" value="%s"><label>Nouveau mot de passe<input name="password" type="password" minlength="12" required '
@@ -1002,6 +1045,8 @@ class StandaloneAuth:
         # L'application interne est authentifiée par son jeton privé ; l'identité du membre est transmise pour l'affichage.
         if not preserve_authorization:
             env['HTTP_AUTHORIZATION'] = 'Bearer ' + os.environ.get('AXIORHUB_INTERNAL_API_TOKEN', '')
+            for cle in ('HTTP_X_OWUI_CHAT_ID', 'HTTP_X_OWUI_USER_EMAIL', 'HTTP_X_OWUI_TOOL'):   # 5.6.113 : jamais crus pour une session
+                env.pop(cle, None)
         env['HTTP_HOST'] = self.public_url.split('://', 1)[-1].split('/', 1)[0]
         env['HTTP_X_FORWARDED_PROTO'] = 'https' if self.public_url.startswith('https://') else 'http'
         if user is None:
@@ -1170,6 +1215,9 @@ class StandaloneAuth:
                 self.db.commit()
                 self._revoke(row['user_id'])
                 self._log('lien', 'mot_de_passe_reinitialise', str(row['user_id']))
+                cible = self.db.execute('SELECT email FROM users WHERE id=?', (row['user_id'],)).fetchone()
+                if cible:
+                    self._open_webui(cible['email'], password)
                 return self._respond(start, '303 See Other', '', [('Location', '/login')])
         body = '<p>Lien invalide ou expiré.</p>' if not valid else (
             '<form method="post" action="/reset-password?token=' + escape(token, quote=True) + '"><label>Nouveau mot de passe<input name="password" type="password" '

@@ -84,7 +84,7 @@ def p108f_onglet(banc, s):
         verifier(_attendre(p, "document.querySelector('[data-f108-statut]').textContent.indexOf('1 fichier(s) ajouté(s) sur 1') >= 0", 5),
                  'P108f : compte rendu de l’ajout absent')
         s.capture(_sortie(banc) / 'P108f-ajout.png')
-    p.wait_for_load_state('networkidle')
+    _nav().attendre_calme(p)
     verifier((d / 'Formulaire fictif.pdf').is_file(), 'P108f : fichier ajouté absent du dossier')
     with p.expect_navigation(timeout=20000):
         with p.expect_response(lambda r: '/m56108/fichiers-dossier/ajouter' in r.url, timeout=20000) as rep:
@@ -98,7 +98,7 @@ def p108f_onglet(banc, s):
         verifier(rep.value.status == 200, 'P108f : glisser-déposer refusé (HTTP %d)' % rep.value.status)
         verifier(_attendre(p, "!!document.querySelector('.f108-envois .f108-ok')", 5), 'P108f : glisser-déposer sans compte rendu')
         s.capture(_sortie(banc) / 'P108f-depot.png')
-    p.wait_for_load_state('networkidle')
+    _nav().attendre_calme(p)
     verifier((d / 'Note deposee.txt').read_text(encoding='utf-8') == 'Note fictive pour DURAND', 'P108f : fichier déposé absent ou différent')
     s.capture(_sortie(banc) / 'P108f-liste-apres-ajout.png')
     verifier(p.locator('.d98-arbre >> text=Formulaire fictif.pdf').count() >= 1, 'P108f : fichier ajouté absent de la liste « Par répertoire »')

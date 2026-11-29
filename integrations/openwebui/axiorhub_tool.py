@@ -1,10 +1,13 @@
 """
 title: AxiorHub Avocat
 author: AxiorHub
-version: 5.6.112
+version: 5.6.113
 description: Cabinet opérant avec apprentissage métier explicite, banc juridique et routage local-first contrôlé.
 requirements: pydantic
 """
+import contextvars
+import functools
+import inspect
 import json
 import re
 import time
@@ -25,6 +28,34 @@ CONTRAT_STATUT={"pending":("en_file","En file",False),"running":("en_cours","En 
 ATTENTES={"attente_budget":"En attente : plafond de budget atteint","attente_fournisseur":"En attente : fournisseur d’IA indisponible ou limite d’abonnement",
           "attente_decision":"En attente d’une décision"}
 SUSPENSIONS={"pause":"pause manuelle de l’IA","pause_dossier":"dossier en pause","pause_horaire":"pause programmée"}
+
+
+# 5.6.113 (lot 4) : conversation et personne d'Open WebUI (``__metadata__['chat_id']``, ``__user__['email']``) transmises à AxiorHub dans deux
+# en-têtes ; le serveur revérifie que la personne a accès au dossier visé (refus neutre sinon) puis rattache la conversation au dossier.
+_CONTEXTE = contextvars.ContextVar("axiorhub_contexte_open_webui", default=None)
+_CHAT = re.compile(r"[A-Za-z0-9\-]{8,80}")
+_COURRIEL = re.compile(r"[^@\s/\\]{1,64}@[A-Za-z0-9.\-]{1,190}\.[A-Za-z]{2,}")
+
+
+def _avec_contexte(fn):
+    """Ajoute à une fonction de l'outil les paramètres réservés qu'Open WebUI remplit lui-même (jamais montrés au modèle)."""
+    signature = inspect.signature(fn)
+    if "__user__" in signature.parameters:
+        return fn
+
+    @functools.wraps(fn)
+    def enveloppe(self, *args, __user__=None, __metadata__=None, **kwargs):
+        chat = str((__metadata__ or {}).get("chat_id") or "") if isinstance(__metadata__, dict) else ""
+        courriel = str((__user__ or {}).get("email") or "") if isinstance(__user__, dict) else ""
+        jeton = _CONTEXTE.set({"chat": chat if _CHAT.fullmatch(chat) else "", "courriel": courriel if _COURRIEL.fullmatch(courriel) else ""})
+        try:
+            return fn(self, *args, **kwargs)
+        finally:
+            _CONTEXTE.reset(jeton)
+    enveloppe.__signature__ = signature.replace(parameters=list(signature.parameters.values()) + [
+        inspect.Parameter("__user__", inspect.Parameter.KEYWORD_ONLY, default=None),
+        inspect.Parameter("__metadata__", inspect.Parameter.KEYWORD_ONLY, default=None)])
+    return enveloppe
 
 
 class Tools:
@@ -51,11 +82,11 @@ class Tools:
             self.valves.AXIORHUB_API_URL.rstrip("/") + path,
             data=data,
             method=method,
-            headers={
+            headers=dict({
                 "Authorization": "Bearer " + self.valves.AXIORHUB_API_TOKEN,
                 "Content-Type": "application/json",
                 "Accept": "application/json",
-            },
+            }, **self._contexte()),
         )
         try:
             with urlopen(request, timeout=self.valves.TIMEOUT_SECONDS) as response:
@@ -128,6 +159,16 @@ class Tools:
     def _queued(self, result: dict) -> dict:
         if result.get("error") or not result.get("job_id"):return result
         return self._wait(result["job_id"])
+
+    def _contexte(self):
+        """5.6.113 : la personne d'Open WebUI accompagne chaque appel ; AxiorHub applique SES droits (sans elle, l'outil est refusé)."""
+        contexte = _CONTEXTE.get() or {}
+        out = {"X-OWUI-Tool": OUTIL_VERSION}
+        if contexte.get("courriel"):
+            out["X-OWUI-User-Email"] = contexte["courriel"]
+        if contexte.get("chat"):
+            out["X-OWUI-Chat-Id"] = contexte["chat"]
+        return out
 
     def _identifier(self, value: str, label: str = "identifiant"):
         value=str(value or "").strip()
@@ -1021,3 +1062,8 @@ class Tools:
     def afficher_le_banc_juridique(self) -> dict:
         """Affiche les scores du cabinet, les hallucinations, les délais, coûts et volumes de correction."""
         return self._call("/evaluations/legal")
+
+
+for _nom, _fonction in list(vars(Tools).items()):   # 5.6.113 (lot 4) : chaque fonction publique de l'outil reçoit le contexte d'Open WebUI
+    if callable(_fonction) and not _nom.startswith("_") and _nom != "Valves":
+        setattr(Tools, _nom, _avec_contexte(_fonction))

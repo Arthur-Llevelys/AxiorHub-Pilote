@@ -499,7 +499,7 @@ def p111u_relecture(banc, s):
     # retour : autre page puis Précédent
     s.aller('/aujourdhui')
     p.go_back(wait_until='load')
-    p.wait_for_load_state('networkidle')
+    _nav().attendre_calme(p)
     p.wait_for_timeout(500)
     retour = p.evaluate(ETAT_LISTE, zone)
     out['retour_arriere'] = retour
@@ -631,7 +631,7 @@ def p111u_precontrole(banc, s):
             carte.locator('button[type=submit]').click()
         verifier(rep.value.status == 200, 'P111u précontrôle : vérification refusée (%d)' % rep.value.status)
         p.wait_for_timeout(1500)                       # rechargement de la page par le traitement commun des formulaires (data-reload)
-        p.wait_for_load_state('networkidle')
+        _nav().attendre_calme(p)
         _deplier(p)
         texte = p.inner_text('#precontrole56111')
         out['texte'] = texte[:1500]

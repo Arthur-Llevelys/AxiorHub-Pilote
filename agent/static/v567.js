@@ -13,7 +13,7 @@
   const pageStatus = document.querySelector('#mission567-page-status');
   const q = new URLSearchParams(location.search);
   let selected = cfg.selected_matter || q.get('matter') || '';
-  if (!selected && ['/matter', '/fiche', '/chronologie'].includes(cfg.path)) selected = q.get('id') || '';
+  if (!selected && ['/matter', '/fiche', '/chronologie', '/dossier'].includes(cfg.path)) selected = q.get('id') || '';   // 5.6.113 : page du dossier comprise
   if ([...matter.options].some(o => o.value === selected)) matter.value = selected;
   let inputChannel = 'text';
   let currentMission = null, attachments = [], uploadBusy = false, sending = false, recorder = null, liveAudio = null;
@@ -93,6 +93,12 @@
     group('Dossiers récents', recent); group('Autres dossiers', others);
     if (kept && ![...matter.options].some(o => o.value === keep)) matter.append(new Option(kept.textContent, keep));
     if ([...matter.options].some(o => o.value === keep)) matter.value = keep; else if (f && rows.length === 1) matter.value = rows[0].id;
+    if (matter.value !== keep) suiteHorsDossier();   // dossier changé par la recherche, sans événement « change »
+  }
+  // 5.6.113 (lot 1, justesse) : « Continuer ici » ne vaut que pour le dossier de la discussion ; un autre dossier retire le bandeau
+  // « Suite de la discussion » (sinon il resterait affiché alors que thread_id n'est plus envoyé).
+  function suiteHorsDossier() {
+    if (dock.dataset.h113Fil && (dock.dataset.h113Dossier || '') !== matter.value) window.axh113ArreterSuite?.('La prochaine instruction ouvrira une nouvelle discussion.');
   }
   async function loadMatters() {
     if (mattersLoaded) return; mattersLoaded = true;
@@ -101,6 +107,7 @@
   search?.addEventListener('input', () => { loadMatters().then(() => rebuildMatters(search.value)); });
   search?.addEventListener('focus', loadMatters);
   matter.addEventListener('change', () => {
+    suiteHorsDossier();
     if (attachments.length) {attachments = []; file.value = ''; renderFiles(); note('Dossier changé : joignez à nouveau les documents pour ce contexte.');}
     schedulePlan();
   });
@@ -198,6 +205,7 @@
     if (lignes.depot) c.append(el('p', '✓ ' + lignes.depot, 'ws-ai-result-meta'));
     const r = m.result || {};
     if (r.text) {const d = el('details'); d.append(el('summary', 'Lire la réponse et ses sources'), el('pre', r.text)); c.append(d);}
+    if (m.ordalie?.documents?.length) window.AX113documents?.(m.ordalie.documents, m.ordalie.id, c);   // 5.6.113 : documents d'Ordalie : Ouvrir, Afficher dans le dossier
     (r.sources || []).filter(x => x && x.kind === 'situation_societe').forEach(x => c.append(societeCard(x)));   // 5.6.88 : contrôle posé par le logiciel
     if (m.choix_ia) {   // 5.6.82 : ce qui a été choisi et pourquoi, sans raisonnement interne
       const x = m.choix_ia, d = el('details', undefined, 'm82-choix');
@@ -334,6 +342,7 @@
       show(m);}
     catch { /* Un autre compte ne récupère pas cette mission. */ }
   }
+  window.axh567Suivre = refreshCurrent;   // 5.6.113 : la réponse d'Ordalie arrivée : la carte de la mission est relue tout de suite
   async function refreshList() {
     const list = document.querySelector('#mission567-list'); if (!list || document.hidden || refreshBusy) return;
     refreshBusy = true;
@@ -342,10 +351,11 @@
   function lireComposeur() {
     return {instruction: question.value.trim(), matter: matter.value, attachments: [...attachments], intent: intentSelect?.value || 'auto',
       autonomy:dock.querySelector('#ws-ai-autonomy').value, due: dock.querySelector('#ws-ai-due').value, context: {page: cfg.path || '/', selected_documents: selectedDocuments(), mission_id: currentMission?.matter === matter.value ? currentMission.id : '',
-      mail_key: q.get('key') || '', ui: window.axiorhubIa5689?.contexte(), images56106: window.axh56106vision ? window.axh56106vision.pourEnvoi() : []}, channel: inputChannel,   // 5.6.106 (lot I) : images ou pages jointes
+      mail_key: q.get('key') || '', ui: window.axiorhubIa5689?.contexte(), images56106: window.axh56106vision ? window.axh56106vision.pourEnvoi() : [],
+      thread_id: dock.dataset.h113Fil && (dock.dataset.h113Dossier || '') === matter.value ? dock.dataset.h113Fil : ''}, channel: inputChannel,   // 5.6.106 (lot I) : images ou pages jointes ; 5.6.113 (lot 1) : « Continuer ici »
       portee: dock.querySelector('#ws-ai-general')?.getAttribute('aria-pressed') === 'true' ? 'general' : ''};   // 5.6.96 (R01) : mode Général
   }
-  const empreinte = p => JSON.stringify([p.instruction, p.matter, p.attachments, p.intent, p.autonomy, p.due, p.channel, p.portee, p.context?.mail_key || '']);
+  const empreinte = p => JSON.stringify([p.instruction, p.matter, p.attachments, p.intent, p.autonomy, p.due, p.channel, p.portee, p.context?.mail_key || '', p.context?.thread_id || '']);   // 5.6.113 : suite d'une discussion ou nouvelle = deux envois distincts
   const gele = p => Object.freeze({...p, attachments: Object.freeze([...p.attachments]), context: Object.freeze({...p.context})});
   // 5.6.97 (B08) : « nouvelle » = le composeur, avec une NOUVELLE clé (sauf s'il est identique à la tentative incertaine : même clé, aucun doublon) ;
   // « reprendre » = l'ancienne tentative, inchangée, même clé. Un refus confirmé libère la clé ; un reçu incertain propose les deux gestes.
@@ -443,9 +453,10 @@
   dock.querySelector('[data-read567]').addEventListener('click', () => read(currentMission?.result?.text || current.textContent));
   dock.querySelector('[data-audio-pause567]').addEventListener('click', () => {if (window.axiorhubVoix?.speaking()) {window.axiorhubVoix.togglePause(); return;} if (liveAudio) liveAudio.paused ? liveAudio.play().catch(e => note(e.message)) : liveAudio.pause();});
   dock.querySelector('[data-audio-stop567]').addEventListener('click', stopAudio);
-  dock.querySelector('#ws-ai-clear')?.addEventListener('click', () => {   // 5.6.19 : effacer l'affichage, pas l'historique des missions
+  dock.querySelector('#ws-ai-clear')?.addEventListener('click', () => {   // 5.6.19 : effacer l'affichage, pas l'historique des missions ; 5.6.113 : « Supprimer » est dans Historique
     stopAudio(); current.replaceChildren(); history.replaceChildren(); currentMission = null; storage.set(''); shownStates = {}; revision++; provisoire = false; tentativeIncertaine = null; memoIncertaine.set(null);
-    note('Conversation effacée. Les missions restent consultables dans Outils › Missions.');
+    window.axh113ArreterSuite?.('');
+    note('Affichage effacé : rien n’est supprimé. La discussion reste dans Historique, les missions dans Outils › Missions.');
   });
   dock.querySelector('#ws-ai-dictate')?.addEventListener('click', async event => {
     const button = event.currentTarget; stopAudio();

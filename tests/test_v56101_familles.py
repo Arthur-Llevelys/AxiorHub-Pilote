@@ -73,7 +73,7 @@ class Registre(unittest.TestCase):
         self.assertEqual(reg.audit(), [])
         self.assertEqual(len(fam.FAMILLES), 33)
         self.assertEqual(set(reg.FAMILLE), {r[0] for r in reg.FUNCTIONS})
-        self.assertEqual(len(reg.FUNCTIONS), 93)                                # 89 historiques + securite_serveur + a_relire (5.6.102, lot N) + fichiers (5.6.103, lot F) + telephonie_bland (5.6.109, I2)
+        self.assertEqual(len(reg.FUNCTIONS), 95)                                # 89 historiques + securite_serveur + a_relire (5.6.102, lot N) + fichiers (5.6.103, lot F) + telephonie_bland (5.6.109, I2) + reunions (5.6.113, lot 9) + traduction_directe (lot 10)
         self.assertEqual(fam.membres('produire'), ['production', 'projets', 'livrables', 'agents_documents', 'studio', 'preparation'])
         self.assertEqual(fam.membres('rediger'), ['documents', 'missions_complexes', 'playbooks', 'formulaires'])
         self.assertEqual(fam.membres('securite'), ['securite_serveur', 'journal_audit'])
@@ -127,10 +127,10 @@ class Panneau(Base):
     def test_V101_07_toute_fonction_trouvable_dans_le_panneau_avec_sa_famille(self):
         html = reg.panel_html(PREFIX, '/aujourdhui', self.f.c)
         cachees = re.findall(r'<li hidden data-search-only data-search="([^"]*)"><a href="/agent-courriel([^"]+)"><strong>([^<]+)</strong>', html)
-        self.assertEqual(len(cachees), len(reg.FUNCTIONS))
+        self.assertEqual(len(cachees), len(reg.FUNCTIONS) - len(reg.CONDITIONNELLES))   # 5.6.113 (lot 10) : fonction conditionnelle masquée tant qu'elle est désactivée
         routes = {r for _, r, _ in cachees}
         for fid, group, route, aliases, needs in reg.FUNCTIONS:
-            if fid != 'tableau_de_bord':
+            if fid != 'tableau_de_bord' and fid not in reg.CONDITIONNELLES:
                 self.assertIn(route, routes, fid)
         pieces = next(x for x in cachees if x[1] == '/pieces')
         self.assertIn('préparer un bordereau', pieces[0])
@@ -150,6 +150,8 @@ class Palette(Base):
         d = self.desk()
         manquantes = []
         for fid, group, route, aliases, needs in reg.FUNCTIONS:
+            if fid in reg.CONDITIONNELLES:   # 5.6.113 (lot 10) : désactivée par défaut, donc introuvable (voulu)
+                continue
             trouve = False
             for mot in aliases:
                 if len(mot) < 2:
@@ -196,6 +198,8 @@ class Pages(Base):
                     sans_barre.append(fid)
         if 'securite_serveur' in resultats and resultats['securite_serveur'].endswith('404') and not hasattr(__import__('agent.securite56101', fromlist=['x']), 'page'):
             resultats.pop('securite_serveur')                                   # page du lot S pas encore servie dans cet arbre
+        for fid in reg.CONDITIONNELLES:   # 5.6.113 (lot 10) : page conditionnelle désactivée : 404 neutre voulu
+            self.assertEqual(resultats.pop(fid, '404'), '404')
         self.assertEqual({k: v for k, v in resultats.items() if not (v == '200' or v.endswith('>200'))}, {})
         self.assertEqual(sans_barre, [])
         self.assertGreaterEqual(len(resultats), 89)

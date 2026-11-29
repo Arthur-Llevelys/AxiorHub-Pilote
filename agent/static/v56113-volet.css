@@ -1,0 +1,11 @@
+/* AxiorHub 5.6.113 (lot 1) — fenêtre de l'agent : « Continuer ici », « Supprimer », « Corbeille » dans Historique.
+   Couleurs des jetons uniquement (thèmes clair et sombre, styles Épuré et Classique) ; aucun style en ligne. */
+#ws-ai-dock .h113-actions { align-items: center; display: flex; flex-wrap: wrap; gap: .5rem; margin: .5rem 0; }
+#ws-ai-dock .h113-actions .h109-continuer { margin: 0; }
+#ws-ai-dock .h113-supprimer { margin-left: auto; }
+#ws-ai-dock .h113-suite { align-items: center; background: var(--cds-layer-02, transparent); border-left: 3px solid var(--cds-border-strong, currentColor);
+  display: flex; flex-wrap: wrap; gap: .25rem; margin: 0 0 .5rem; padding: .375rem .625rem; }
+#ws-ai-dock .h113-suite[hidden], #ws-ai-dock .h113-corbeille-liste[hidden] { display: none; }
+#ws-ai-dock .h113-corbeille { margin: .25rem 0; }
+#ws-ai-dock .h113-corbeille-liste .h109-ligne { align-items: baseline; display: flex; flex-wrap: wrap; gap: .25rem .75rem; }
+@media (forced-colors: active) { #ws-ai-dock .h113-suite { border-left-color: CanvasText; } }

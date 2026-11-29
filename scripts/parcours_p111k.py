@@ -55,7 +55,7 @@ def p111k_matrice(banc, s):
     verifier(lien.count() >= 1, 'P111k matrice : lien absent de la bibliothèque')
     with p.expect_navigation():
         lien.first.click()
-    p.wait_for_load_state('networkidle')
+    _nav().attendre_calme(p)
     verifier(p.locator('table.b111-table caption').count() == 1, 'P111k matrice : tableau absent')
     lignes = p.locator('table.b111-table tbody tr').count()
     verifier(lignes == 16, 'P111k matrice : %d familles au lieu de 16' % lignes)
@@ -102,7 +102,7 @@ def _ouvrir_depuis(p, s, chemin, modele):
     carte.locator('select[name=modele]').select_option(modele)
     with p.expect_navigation(timeout=20000):
         carte.locator('button[type=submit]').click()
-    p.wait_for_load_state('networkidle')
+    _nav().attendre_calme(p)
     verifier('questionnaire=' in p.url, 'P111k : le questionnaire ne s’est pas ouvert depuis %s (%s)' % (chemin, p.url))
     return p.url.split('questionnaire=')[1].split('&')[0]
 
@@ -125,7 +125,7 @@ def p111k_questionnaire(banc, s):
     verifier(p.get_attribute('[data-q108-champ="loyer"] .q108-statut[data-statut="inconnu"]', 'aria-pressed') == 'true', 'P111k : « Je ne sais pas » non marqué')
     with p.expect_navigation(timeout=20000):
         p.click('.q108-form button[type=submit]')
-    p.wait_for_load_state('networkidle')
+    _nav().attendre_calme(p)
     etat = {c: [x.strip() for x in p.locator('[data-q108-champ="%s"] .q111-etat' % c).all_text_contents()] for c in ('bailleur', 'loyer')}
     MESURES['etats'] = etat
     verifier(etat['bailleur'] == ['Confirmé'] and etat['loyer'] == ['Inconnu'], 'P111k : états inattendus : %s' % etat)

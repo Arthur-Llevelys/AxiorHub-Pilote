@@ -1,0 +1,14 @@
+[Unit]
+Description=AxiorHub Pilote — applique la demande de l’interface sur Open WebUI (liste fermée : vérifier, mettre à jour, revenir, redémarrer, réglages)
+After=docker.service
+Wants=docker.service
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/usr/bin/python3 -I -B /usr/local/lib/axiorhub-mail-agent/openwebui-root.py --appliquer-demande
+TimeoutStartSec=60min
+UMask=0027
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes

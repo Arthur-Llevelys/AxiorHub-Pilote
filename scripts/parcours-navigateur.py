@@ -12,6 +12,15 @@ du cabinet, et n'entre dans aucun paquet.
   de messagerie, faux fournisseur de modèle (serveur de bouclage qui parle comme Ollama et compte ses appels).
 - Travaux : aucun travailleur de fond. Le banc exécute lui-même la file (``Desk.work_once``), au moment voulu par le parcours.
 - Réseau : toute requête du navigateur vers une autre adresse que le serveur du banc est bloquée et fait échouer le parcours.
+  5.6.113 (lot 0.2) : le blocage se fait au lancement du navigateur (``--host-resolver-rules`` : aucun nom ne se résout, sauf l'adresse
+  de bouclage) et non plus par une interception de toutes les requêtes (``context.route('**/*')``), qui coupait le cache HTTP : la
+  feuille de style et les scripts étaient rechargés à chaque page. Le relevé est inchangé : toute requête tentée vers une autre adresse
+  (``context.on('request')``) fait échouer le parcours.
+- Style : 5.6.113 (lot 7) : le style « Épuré » est le défaut des installations ; les parcours historiques, qui mesurent des hauteurs et
+  des lignes visibles (P106d, P106l, P107t…), tournent en « Classique » (rendu de la 5.6.112) : le banc pose ce défaut du cabinet au
+  démarrage (``Banc.poser_style``), avant toute connexion. P113s le retire et vérifie le style « Épuré ».
+- Attente : « réseau calme » (``attendre_calme``) = aucune requête en cours pendant 500 ms, SAUF le flux d'activité ``/live/events``
+  (EventSource que le serveur garde ouvert 25 s : l'attente « networkidle » de Playwright perdait ~25 s par page).
 
 Usage : ``python scripts/parcours-navigateur.py [--navigateur chromium|msedge] [--sortie DOSSIER] [--parcours P02a,P02b] [--voir]``.
 Code de sortie : 0 si tous les parcours réussissent, 1 au premier échec (capture d'écran et journal de la console dans le dossier de
@@ -38,10 +47,102 @@ ROOT = Path(__file__).resolve().parent.parent
 PREFIX = '/agent-courriel'
 MATTERS = (('DOS-001', 'DURAND', 'MARTIN'), ('DOS-002', 'MARTIN', 'BERNARD'), ('DOS-003', 'ZORVAL', 'KERVILAC'))
 CONSOLE_IGNOREE = ()   # motifs de console tolérés (aucun pour l'instant : toute erreur JavaScript fait échouer le parcours)
+FLUX_PERMANENTS = ('/live/events',)   # 5.6.113 : requêtes longues par nature (EventSource), ignorées par ``attendre_calme``
 
 
 class Echec(AssertionError):
     """Résultat métier différent de l'attendu."""
+
+
+def regles_resolution():
+    """5.6.113 (lot 0.2) : règles de résolution du navigateur d'essai : aucun nom d'hôte ne se résout (requête externe impossible,
+    sans interception ni perte du cache HTTP), sauf l'adresse de bouclage du banc et, si elle est indiquée, l'instance Open WebUI
+    d'essai du parcours P112 (``AXIORHUB_ESSAI_OPENWEBUI``, servie à côté du poste de développement)."""
+    exclus = ['127.0.0.1', 'localhost']
+    essai = urlsplit(os.environ.get('AXIORHUB_ESSAI_OPENWEBUI', '')).hostname
+    if essai and essai not in exclus:
+        exclus.append(essai)
+    return 'MAP * ~NOTFOUND, ' + ', '.join('EXCLUDE ' + h for h in exclus)
+
+
+class _Reseau:
+    """5.6.113 : requêtes en cours d'une page (événements ``request`` / ``requestfinished`` / ``requestfailed``), hors flux permanents."""
+
+    def __init__(self, page):
+        self.en_cours, self.dernier = set(), time.monotonic()
+        page.on('request', self._debut)
+        page.on('requestfinished', self._fin)
+        page.on('requestfailed', self._fin)
+
+    def _debut(self, requete):
+        if any(f in requete.url for f in FLUX_PERMANENTS):
+            return
+        self.en_cours.add(requete)
+        self.dernier = time.monotonic()
+
+    def _fin(self, requete):
+        if requete in self.en_cours:
+            self.en_cours.discard(requete)
+            self.dernier = time.monotonic()
+
+
+def routes_suivies(cible, traitees):
+    """Routes du parcours (``page.route`` / ``context.route``) enveloppées : chaque requête qu'elles traitent (réponse simulée, abandon,
+    poursuite) est notée dans ``traitees``. Même sémantique qu'en 5.6.112, où le filtre ``context.route('**/*')`` passait APRÈS les routes
+    du parcours : une requête servie par le parcours n'atteignait jamais le filtre et n'était pas une sortie. Toute autre requête vers une
+    autre adresse que le banc reste un échec."""
+    import inspect
+    origine, enveloppes = cible.route, {}
+
+    def route(url, handler, **options):
+        try:
+            deux = len(inspect.signature(handler).parameters) >= 2
+        except (TypeError, ValueError):
+            deux = False
+
+        def traiter(route_, requete=None):
+            traitees.add(route_.request)
+            return handler(route_, route_.request) if deux else handler(route_)
+        enveloppes[handler] = traiter
+        return origine(url, traiter, **options)
+    defaire = cible.unroute
+
+    def unroute(url, handler=None):
+        return defaire(url, enveloppes.pop(handler, handler)) if handler is not None else defaire(url)
+    cible.route, cible.unroute = route, unroute
+    return cible
+
+
+def suivre_reseau(page):
+    """Compteur de requêtes de la page (installé une fois ; une page ouverte hors ``Session`` est suivie à sa première attente)."""
+    reseau = getattr(page, '_axh_reseau', None)
+    if reseau is None:
+        reseau = _Reseau(page)
+        page._axh_reseau = reseau
+    return reseau
+
+
+def attendre_calme(page, calme=500, maximum=15000):
+    """5.6.113 (lot 0.2) : remplace l'attente « networkidle » de Playwright : page chargée, puis aucune requête en cours depuis ``calme``
+    millisecondes, le flux d'activité ``/live/events`` mis à part (il reste ouvert 25 s : « networkidle » attendait sa fin à chaque page).
+    Au-delà de ``maximum`` millisecondes d'activité continue, l'attente s'arrête sans erreur (avertissement sur la sortie d'erreur, avec
+    les requêtes encore en cours) : les vérifications qui suivent jugent.
+    Le calme se compte à partir de l'appel au plus tôt : une requête finie avant (page précédente) ne le rend pas acquis d'avance."""
+    reseau = suivre_reseau(page)
+    reseau.dernier = time.monotonic()
+    page.wait_for_load_state('load')
+    fin = time.monotonic() + maximum / 1000.0
+    while True:
+        page.wait_for_timeout(50)   # laisse Playwright distribuer les événements du réseau
+        maintenant = time.monotonic()
+        if not reseau.en_cours and (maintenant - reseau.dernier) * 1000 >= calme:
+            return
+        if maintenant >= fin:
+            restantes = sorted(urlsplit(getattr(r, 'url', '')).path for r in list(reseau.en_cours))[:5]
+            print('Avertissement : réseau jamais calme après %d ms (%s) ; requêtes en cours : %s'
+                  % (maximum, urlsplit(getattr(page, 'url', '') or '').path or '?', ', '.join(restantes) or 'aucune (activité continue)'),
+                  file=sys.stderr, flush=True)
+            return
 
 
 def verifier(condition, message):
@@ -203,6 +304,18 @@ class Banc:
         self.serveur = create_server(app, host='127.0.0.1', port=self.port, threads=8, send_bytes=1, max_request_body_size=20_100_000)
         threading.Thread(target=self.serveur.run, daemon=True, name='banc-waitress').start()
         self.url = self.origine + PREFIX
+        self.poser_style(os.environ.get('AXIORHUB_BANC_STYLE') or 'classique')   # 5.6.113 (lot 7) : parcours historiques en « Classique » (AXIORHUB_BANC_STYLE=epure pour les voir en Épuré) ; P113s rend le défaut
+
+    def poser_style(self, style):
+        """Défaut du cabinet pour le style d'affichage : ``classique``, ``epure``, ou ``None`` (aucun réglage : défaut du produit, Épuré)."""
+        from agent import apparence56109
+        with self.desk() as d:
+            if style is None:
+                d.db.execute('DELETE FROM settings WHERE key=?', (apparence56109.CLE_STYLE_CABINET,))
+                d.db.commit()
+            else:
+                d.setting(apparence56109.CLE_STYLE_CABINET, {'style': style, 'revision': 0})
+        apparence56109.oublier_style()
 
     def arreter(self):
         if self.serveur is not None:
@@ -265,17 +378,21 @@ class Session:
 
     def __init__(self, banc, context):
         self.banc, self.context = banc, context
-        self.erreurs, self.console, self.externes = [], [], []
+        self.erreurs, self.console, self._hors_banc, self._traitees = [], [], [], set()
         hote = urlsplit(banc.origine).netloc
 
-        def filtre(route):
-            netloc = urlsplit(route.request.url).netloc
-            if route.request.url.startswith(('data:', 'blob:')) or netloc == hote:
-                return route.continue_()
-            self.externes.append(route.request.url[:200])
-            return route.abort()
-        context.route('**/*', filtre)
+        def relever(requete):
+            # 5.6.113 (lot 0.2) : relevé sans interception (le cache HTTP reste actif) ; la requête elle-même échoue au navigateur
+            # (``regles_resolution``). Même règle qu'avant : seules l'adresse du banc et les adresses ``data:`` / ``blob:`` sont admises.
+            if requete.url.startswith(('data:', 'blob:')) or urlsplit(requete.url).netloc == hote:
+                return
+            self._hors_banc.append(requete)   # jugée au contrôle : une requête traitée par une route du parcours n'est pas une sortie
+        context.on('request', relever)
+        routes_suivies(context, self._traitees)
+        context.on('page', lambda page: routes_suivies(page, self._traitees))
+        context.on('page', suivre_reseau)   # toute page du contexte (onglet, fenêtre ouverte par un lien) a son compteur dès sa création
         self.page = context.new_page()
+        suivre_reseau(self.page)
         self.page.on('pageerror', self._erreur_js)
         self.page.on('console', self._console)
 
@@ -292,14 +409,20 @@ class Session:
 
     def aller(self, chemin):
         reponse = self.page.goto(self.banc.url + chemin, wait_until='load')
-        self.page.wait_for_load_state('networkidle')
+        attendre_calme(self.page)
         return reponse
+
+    @property
+    def externes(self):
+        """Requêtes sorties (ou tentées) vers une autre adresse que le banc depuis le dernier contrôle."""
+        return [r.url[:200] for r in list(self._hors_banc) if r not in self._traitees]
 
     def propre(self, lieu):
         """Aucune erreur JavaScript ni CSP, aucune requête externe depuis le dernier contrôle."""
-        erreurs, externes = list(self.erreurs), list(self.externes)
+        erreurs, externes = list(self.erreurs), self.externes
         self.erreurs.clear()
-        self.externes.clear()
+        self._hors_banc.clear()
+        self._traitees.clear()
         verifier(not externes, '%s : requête vers une autre adresse que le banc : %s' % (lieu, externes[:3]))
         verifier(not erreurs, '%s : %s' % (lieu, ' | '.join(erreurs[:5])))
 
@@ -310,7 +433,7 @@ class Session:
         p.fill('#cx48-pass', self.banc.mot_de_passe)
         with p.expect_navigation():
             p.click('form.cx48-form button[type=submit]')
-        p.wait_for_load_state('networkidle')
+        attendre_calme(p)
 
     def capture(self, chemin):
         """Capture d'écran sans l'identifiant du compte (bloc du compte et champs de connexion masqués)."""
@@ -332,7 +455,7 @@ def envoyer(p, motif, clic, quoi):
         verifier(reponse is not None and reponse.ok, '%s : refusé (HTTP %s)' % (quoi, reponse.status if reponse else '?'))
         raise Echec('%s : la page ne s’est pas rechargée après l’envoi' % quoi) from None
     verifier(reponse.ok, '%s : refusé (HTTP %d)' % (quoi, reponse.status))
-    p.wait_for_load_state('networkidle')
+    attendre_calme(p)
     return reponse
 
 
@@ -496,7 +619,7 @@ def p02f_livrable(banc, s):
     verifier(lien.count() == 1, 'le document fictif n’est pas dans la liste du registre')
     with p.expect_navigation():
         lien.click()
-    p.wait_for_load_state('networkidle')
+    attendre_calme(p)
     verifier(p.locator('h1', has_text='Contrat ' + MATTERS[0][1]).count() == 1, 'la page du document ne s’ouvre pas')
     with p.expect_download() as attendu:
         p.locator('a.ax-btn', has_text='Télécharger').click()
@@ -584,7 +707,8 @@ def p02h_charge_voix(banc, s):
     page.add_init_script(AUDIO_JS)
     page.on('pageerror', s._erreur_js)
     page.on('console', s._console)
-    page.goto(banc.url + '/parametres?rubrique=voix', wait_until='networkidle')
+    page.goto(banc.url + '/parametres?rubrique=voix', wait_until='load')
+    attendre_calme(page)
     verifier(page.locator('input[value=brindille], option[value=brindille]').count() >= 1, 'Brindille n’est pas proposée sur la page Voix')
     essai = page.locator('[data-v94-ecouter]')
     if not essai.count():
@@ -1000,7 +1124,7 @@ def p96c_courriels(banc, s):
     verifier('DURAND' in p.locator('.cx96-lignes').inner_text() or 'DOS-001' in p.locator('.cx96-lignes').inner_text(), 'le dossier n’est pas affiché')
     s.propre('liste')
     p.locator('.cx96-ligne').first.click()
-    p.wait_for_load_state('networkidle')
+    attendre_calme(p)
     verifier(p.locator('.cx96-detail h2').count() == 1, 'le détail du fil ne s’ouvre pas')
     p.locator('.cx96-pourquoi summary').click()
     p.locator('[data-cx96-lire="fil"]').click()
@@ -1020,7 +1144,7 @@ def p96c_courriels(banc, s):
     verifier(p.locator('.cx96-ligne').count() == 1, 'le fil reporté est resté dans « À traiter »')
     s.propre('report')
     p.locator('.cx96-ligne').first.click()
-    p.wait_for_load_state('networkidle')
+    attendre_calme(p)
     p.locator('.cx96-menu > summary').click()
     p.locator('.cx96-geste > summary', has_text='Écarter').click()
     p.wait_for_timeout(300)
@@ -1035,19 +1159,19 @@ def p96c_courriels(banc, s):
     s.aller('/courriels?vue=assistante&filtre=reportes')
     verifier(p.locator('.cx96-ligne').count() == 1, 'le filtre « Reportés » ne retrouve pas le fil')
     p.locator('.cx96-ligne').first.click()
-    p.wait_for_load_state('networkidle')
+    attendre_calme(p)
     with p.expect_navigation():
         p.locator('a.ui89-retour').click()
     verifier('filtre=reportes' in p.url and 'fil=' not in p.url, 'le retour ne rend pas la liste filtrée : %s' % p.url)
     s.propre('retour à la liste')
     p.set_viewport_size({'width': 390, 'height': 844})
     p.locator('.cx96-ligne').first.click()
-    p.wait_for_load_state('networkidle')
+    attendre_calme(p)
     verifier(not p.locator('.cx96-liste').is_visible() and p.locator('.cx96-retour').is_visible(), 'petite largeur : le détail ne remplace pas la liste')
     if getattr(banc, 'sortie', None):
         p.screenshot(path=str(Path(banc.sortie) / 'P96c-courriels-mobile.png'))
     p.locator('.cx96-retour').click()
-    p.wait_for_load_state('networkidle')
+    attendre_calme(p)
     verifier(p.locator('.cx96-liste').is_visible(), 'petite largeur : « Retour à la liste » ne rend pas la liste')
     s.propre('mobile')
     with banc.desk() as d:
@@ -1309,7 +1433,8 @@ def p96v_voix(banc, s):
     page.add_init_script(AUDIO_JS)
     page.on('pageerror', s._erreur_js)
     page.on('console', s._console)
-    page.goto(banc.url + '/parametres?rubrique=voix', wait_until='networkidle')
+    page.goto(banc.url + '/parametres?rubrique=voix', wait_until='load')
+    attendre_calme(page)
     choix = page.locator('select[name="voix_brindille"]')
     verifier(choix.count() == 1 and choix.input_value() == 'posee', 'le profil « Français posé » n’est pas proposé par défaut')
     page.locator('[data-v94-ecouter-profil]').click()
@@ -1683,7 +1808,7 @@ def p97g_gmail(banc, s):
         # 5.6.111 : sous Chromium sans carte graphique, le réseau ne devient pas toujours « inactif » en 30 s ; attendre le formulaire attendu.
         p.locator('.cx96-preparer textarea[name=texte]').wait_for(state='visible', timeout=60000)
         try:
-            p.wait_for_load_state('networkidle', timeout=20000)
+            attendre_calme(p, maximum=20000)
         except Exception:
             p.wait_for_load_state('load')
         s.propre('fil Gmail')
@@ -1708,7 +1833,7 @@ def p97g_gmail(banc, s):
         p.set_viewport_size({'width': 390, 'height': 844})
         p.locator('.cx96-ligne', has_text='Bordereau KERVILAC').click()
         try:
-            p.wait_for_load_state('networkidle', timeout=15000)
+            attendre_calme(p, maximum=15000)
         except Exception:
             p.wait_for_load_state('load')
         verifier(p.evaluate(SANS_DEFILEMENT_HORIZONTAL96), 'petite largeur : défilement horizontal')
@@ -1831,6 +1956,22 @@ import parcours_p111u   # noqa: E402 — 5.6.111 (lot U) : relecture, accueil, p
 PARCOURS = PARCOURS + tuple(p for p in parcours_p111u.PARCOURS_U if p[0] != 'P111u-mesures')
 import parcours_p112   # noqa: E402 — 5.6.112 : survol lisible (P112c, essai réel avec une vraie Open WebUI, se lance seul)
 PARCOURS = PARCOURS + tuple(p for p in parcours_p112.PARCOURS_112 if p[0] != 'P112c-openwebui')
+import parcours_p113s   # noqa: E402 — 5.6.113 (lot 7) : style « Épuré » (1920 et 390 px, clair et sombre, menu, bascule vers Classique)
+PARCOURS = PARCOURS + tuple(parcours_p113s.PARCOURS)
+import parcours_p113r   # noqa: E402 — 5.6.113 (lot 9) : Réunions (micro et transcription simulés)
+PARCOURS = PARCOURS + tuple(parcours_p113r.PARCOURS)
+import parcours_p113n   # noqa: E402 — 5.6.113 (lot 8) : notes d'Aujourd'hui (fenêtre flottante, saisie, dossier, commandes « / », pièces, 390 px)
+PARCOURS = PARCOURS + parcours_p113n.PARCOURS_113N
+import parcours_p113o   # noqa: E402 — 5.6.113 (lot 12) : Ordalie par le navigateur supervisé, contre une page Ordalie simulée locale
+PARCOURS = PARCOURS + parcours_p113o.PARCOURS_113O
+import parcours_p113w   # noqa: E402 — 5.6.113 : rubrique Paramètres › Open WebUI (depuis le menu des rubriques), sections repliées de Connexions
+PARCOURS = PARCOURS + parcours_p113w.PARCOURS
+import parcours_p113p   # noqa: E402 — 5.6.113 (RGPD) : « Données d'une personne » (recherche, export, aperçu, anonymisation confirmée)
+PARCOURS = PARCOURS + parcours_p113p.PARCOURS
+import parcours_p113m   # noqa: E402 — 5.6.113 (lot 12) : réponses aux courriels par Ordalie (messagerie IMAP et page Ordalie simulées)
+PARCOURS = PARCOURS + parcours_p113m.PARCOURS_113M
+import parcours_p113d   # noqa: E402 — 5.6.113 (RGPD) : Paramètres › Données et conservation
+PARCOURS = PARCOURS + parcours_p113d.PARCOURS
 
 # ------------------------------------------------------------------------------------------------ lancement
 def _tranche(ident):
@@ -1939,7 +2080,8 @@ def lancer(navigateur, sortie, choisis=(), voir=False, continuer=False):
     sortie.mkdir(parents=True, exist_ok=True)
     resultats = []
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(headless=not voir, **({'channel': 'msedge'} if navigateur == 'msedge' else {}))
+        browser = pw.chromium.launch(headless=not voir, args=['--host-resolver-rules=' + regles_resolution()],
+                                     **({'channel': 'msedge'} if navigateur == 'msedge' else {}))
         try:
             demandes = [_tranche(c) for c in choisis]
             connus = {i for i, _, _ in PARCOURS}

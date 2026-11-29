@@ -2085,14 +2085,14 @@
 "when": "Para obtener un extracto, una resolución o un anuncio en línea, o consultar el estado de un procedimiento, sin hacerlo clic a clic.",
 "prerequisites": "La aplicación AxiorHub Pilote para Windows o Ubuntu, con Microsoft Edge, Google Chrome o Chromium instalado.",
 "steps": [
-"Describa la tarea, elija el expediente donde guardar los documentos y haga clic en «Lancer».",
+"Escriba en «¿Qué debe hacer el agente?»; elija el sitio (o «Automático») y el expediente donde guardar los documentos, y luego «Enviar». Una frase que cita Ordalie («pregunta a Ordalie…») elige Ordalie automáticamente.",
 "Se abre una ventana del navegador: el agente trabaja en ella paso a paso y usted ve cada página.",
 "Cuando el sitio pida una conexión, un código o una verificación antirrobots, hágalo usted en la ventana y luego «Reprendre».",
 "Cuando el agente quiera pagar, enviar, presentar, firmar o eliminar, responda «Autoriser» o «Refuser».",
 "En cualquier momento: «Prendre la main», «Rendre la main» o «Arrêter»."
 ],
 "result": "Los archivos descargados y las páginas guardadas están en «Pièces récupérées» del expediente; se muestra un resumen de lo encontrado.",
-"verify": "La sesión aparece en «Dernières séances» con sus archivos; abra el expediente para encontrar los documentos.",
+"verify": "La misión en curso aparece bajo el campo y luego en «Misiones recientes» con su resultado; abra el expediente para encontrar los documentos.",
 "errors": [
 [
 "«No hay un navegador compatible en este equipo»",
@@ -2368,6 +2368,59 @@
 "Tester la connexion",
 "Activer le connecteur"
 ],
+"version": "5.6.36"
+},
+"reunions": {
+"objective": "Conservar constancia de una reunión: grabación, transcripción y acta revisada, archivada en el expediente.",
+"when": "Para una cita con un cliente, una reunión de equipo o una llamada de la que quiera un acta.",
+"prerequisites": "El dictado en este puesto (Ajustes › Voz) para la transcripción; un modelo local para el acta.",
+"steps": [
+"Indique un título y, si es posible, vincule la reunión a un expediente.",
+"Pulse «Grabar» (micrófono, y el sonido de la pestaña si lo marca) o importe un archivo de audio.",
+"Durante la grabación, anote los puntos importantes: cada nota lleva su hora.",
+"«Terminar»: la transcripción se hace en el servidor, fragmento a fragmento.",
+"Revise y corrija el acta propuesta, después «Validar» y «Archivar en el expediente»."
+],
+"result": "Un documento Word «Acta de reunión» en el expediente; el audio se conserva hasta «Eliminar el audio».",
+"verify": "La reunión muestra «Archivada en el expediente» y la ruta del documento.",
+"errors": [
+[
+"Sin transcripción local",
+"Active el dictado en este puesto en Ajustes › Voz y después «Reanudar»."
+],
+[
+"Transcripción interrumpida",
+"Los fragmentos ya transcritos se conservan: «Reanudar» continúa en el primer fragmento pendiente."
+]
+],
+"example": "Cita con el Sr. DURAND del expediente DOS-001: grabar, anotar «acuerdo sobre el calendario» y archivar el acta.",
+"buttons": [],
+"version": "5.6.36"
+},
+"traduction_directe": {
+"objective": "Probar la traducción oral de una conversación, frase a frase, sin que nada salga del servidor del despacho.",
+"when": "Para entender a alguien que habla otro idioma, junto a un intérprete, nunca en su lugar.",
+"prerequisites": "PolyTalk instalado en el servidor por el administrador (install-polytalk.py) y la página activada en Ajustes › IA y automatizaciones.",
+"steps": [
+"Elija el idioma hablado y el idioma de destino.",
+"Pulse «Hablar», diga una frase (15 segundos como máximo) y después «Terminar la frase».",
+"Lea la frase reconocida y su traducción, una junto a otra; verifíquelas.",
+"Para conservar el intercambio, elija el expediente y después «Guardar la traza bilingüe en el expediente»."
+],
+"result": "Un documento Word «Traza bilingüe» en el expediente; las frases de la sesión se borran después.",
+"verify": "El mensaje indica la ruta del documento en el expediente.",
+"errors": [
+[
+"El servicio de traducción no responde",
+"Pida al administrador que compruebe PolyTalk («Probar PolyTalk»)."
+],
+[
+"Página ausente",
+"La prueba no está activada: solo el administrador puede activarla, una vez instalado PolyTalk."
+]
+],
+"example": "Intercambio ficticio con el Sr. DURAND, en inglés, en el expediente DOS-001.",
+"buttons": [],
 "version": "5.6.36"
 }
 }

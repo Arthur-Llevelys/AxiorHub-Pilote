@@ -139,7 +139,7 @@ def p111p_portail(banc, s):
     p.fill('[data-p111-code-zone] input[name=code]', code)
     with p.expect_navigation(timeout=20000):
         p.click('[data-p111-code-zone] button[type=submit]')
-    p.wait_for_load_state('networkidle')
+    _nav().attendre_calme(p)
     envoi = p.locator('.p111-envoi').first
     verifier('Confirmé : à transmettre par vous dans le portail' in envoi.inner_text(), 'P111p : état « Confirmé » absent après le code')
     texte = envoi.locator('[data-p111-texte]').input_value()
@@ -160,7 +160,7 @@ def p111p_portail(banc, s):
         envoi.locator('.p111-accuse button[type=submit]').click()
     verifier(rep.value.status == 200, 'P111p : accusé refusé (%s)' % rep.value.text()[:300])
     p.wait_for_timeout(1200)
-    p.wait_for_load_state('networkidle')
+    _nav().attendre_calme(p)
     verifier('Accusé de dépôt enregistré' in p.locator('.p111-envoi').first.inner_text(), 'P111p : état « Accusé de dépôt enregistré » absent')
     deposes = [x for x in semis['dossier'].rglob('*') if x.is_file() and 'Accusé de dépôt' in x.name]
     verifier(len(deposes) == 1 and deposes[0].read_bytes() == accuse, 'P111p : accusé non déposé à l’identique : %s' % [x.name for x in deposes])

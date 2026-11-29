@@ -27,6 +27,8 @@ import json
 import re
 from urllib.parse import quote, urlsplit
 
+from .common import Stop
+
 OUTIL_ID = 'axiorhub'
 MODELE_ID = 'axiorhub-avocat'
 PUBLIC = [{'principal_type': 'user', 'principal_id': '*', 'permission': 'read'}]
@@ -45,12 +47,18 @@ INVITES = (
 ETATS = ('fait', 'a_jour', 'saute', 'echec')
 
 
-class ErreurOpenWebUI(Exception):
-    pass
+class ErreurOpenWebUI(Stop):
+    """Code d'erreur public (jamais la réponse d'Open WebUI). 5.6.113 : sous-classe de ``Stop`` — les pages d'AxiorHub la traitent comme
+    leurs autres refus (``str(ex)`` est le code)."""
 
 
 class Client:
-    """Client de l'API d'Open WebUI : HTTPS (certificat vérifié) ; HTTP seulement pour une adresse de bouclage (instance de ce serveur)."""
+    """Client UNIQUE de l'API d'Open WebUI (5.6.113, lot 0.3 : réglage, comptes, conversations) : HTTPS (certificat vérifié, aucune redirection
+    suivie) ; HTTP seulement pour une adresse de bouclage (instance de ce serveur). Chaque appel passe d'abord par la passerelle des sorties
+    du service (``common.EGRESS_GUARD`` : relevé des destinations, mode « local strict ») ; elle ne reçoit ni la clé, ni les paramètres de
+    l'adresse, ni le corps (un mot de passe ou une clé peuvent y être). ``transport`` (ou ``Client.TRANSPORT``, posé pour tout le processus) :
+    faux Open WebUI des essais, appelé ``transport(methode, chemin, corps)`` — avec la clé en quatrième argument s'il porte ``recoit_cle``."""
+    TRANSPORT = None
 
     def __init__(self, base, cle, delai=60, transport=None):
         p = urlsplit(str(base or '').strip())
@@ -59,10 +67,30 @@ class Client:
             raise ErreurOpenWebUI('adresse_openwebui_invalide')
         if not re.fullmatch(r'[A-Za-z0-9._\-]{8,512}', str(cle or '')):
             raise ErreurOpenWebUI('cle_admin_invalide')
-        self.p, self.cle, self.delai, self.transport = p, cle, delai, transport
+        self.p, self.cle, self.delai = p, cle, delai
+        self.transport = transport if transport is not None else Client.TRANSPORT
+
+    def _garde(self, methode, chemin, corps):
+        from . import common
+        if common.EGRESS_GUARD is None:   # hors processus de service (commande de root, essais) : aucune passerelle posée
+            return
+
+        class _Garde:
+            local_only = False
+            volume56113 = 0 if corps is None else len(json.dumps(corps, ensure_ascii=False).encode('utf-8'))   # 5.6.113 : journal des envois (taille seulement)
+        url = '%s://%s%s%s' % (self.p.scheme, self.p.netloc, self.p.path.rstrip('/'), chemin.split('?', 1)[0])
+        try:
+            common.EGRESS_GUARD(_Garde(), methode, url, None if corps is None else '[corps JSON non transmis à la passerelle]')
+        except ErreurOpenWebUI:
+            raise
+        except Stop as ex:
+            raise ErreurOpenWebUI(str(ex).split(':')[0]) from None
 
     def appel(self, methode, chemin, corps=None):
+        self._garde(methode, chemin, corps)
         if self.transport is not None:   # essais : faux Open WebUI
+            if getattr(self.transport, 'recoit_cle', False):
+                return self.transport(methode, chemin, corps, self.cle)
             return self.transport(methode, chemin, corps)
         import http.client
         import ssl
@@ -373,18 +401,33 @@ def permissions(client):
     return _resultat('permissions', 'fait', 'Clés d’API permises aux comptes du cabinet (conversation propre à chaque dossier).')
 
 
-def administration(client, fermer_inscription=False):
+# 5.6.113 (essai réel) : Open WebUI 0.13.5 refuse (403 « A human administrator session is required to change MFA settings ») toute écriture
+# de /api/v1/auths/admin/config faite avec une clé d'API dès que le corps contient un champ de la double authentification, même inchangé ;
+# un champ absent du corps n'est pas modifié. Ces champs ne sont donc jamais renvoyés : la double authentification reste l'affaire d'une
+# session d'administrateur dans Open WebUI.
+CHAMPS_MFA = ('ENABLE_MFA', 'MFA_ALLOW_OAUTH_BYPASS', 'MFA_ALLOW_TRUSTED_HEADER_BYPASS')
+
+
+def config_admin_a_ecrire(conf):
+    """Corps d'écriture de /api/v1/auths/admin/config : l'objet relu, sans les champs de la double authentification ni la réponse
+    ``sessions_revoked`` (jamais un réglage)."""
+    return {k: v for k, v in dict(conf or {}).items() if k not in CHAMPS_MFA and not str(k).startswith('MFA_') and k != 'sessions_revoked'}
+
+
+def administration(client, fermer_inscription=False, choix_cabinet=None):
     """Clés d'API activées (comptes créés par AxiorHub) ; inscription publique fermée si le cabinet l'a accepté (AxiorHub crée les comptes).
-    Lecture puis écriture du réglage complet : rien d'autre n'est changé."""
+    Lecture puis écriture du réglage complet : rien d'autre n'est changé. 5.6.113 : un réglage choisi depuis les Paramètres
+    (``choix_cabinet``, ``openwebui_parametres56113``) n'est jamais défait."""
     conf = client.exiger('GET', '/api/v1/auths/admin/config') or {}
     voulu = {'ENABLE_API_KEYS': True}
     if fermer_inscription:
         voulu['ENABLE_SIGNUP'] = False
+    voulu = {k: v for k, v in voulu.items() if k not in (choix_cabinet or {})}
     if all(conf.get(k) == v for k, v in voulu.items()):
         return _resultat('administration', 'a_jour', 'Réglages d’administration déjà conformes.')
     conf = dict(conf)
     conf.update(voulu)
-    client.exiger('POST', '/api/v1/auths/admin/config', conf)
+    client.exiger('POST', '/api/v1/auths/admin/config', config_admin_a_ecrire(conf))
     return _resultat('administration', 'fait', 'Clés d’API activées' + (' ; inscription publique fermée (AxiorHub crée les comptes du cabinet)'
                                                                      if fermer_inscription else '') + '.')
 
@@ -529,7 +572,7 @@ def regler(client, entrees, etapes=ETAPES, journal=None):
     for nom in etapes:
         try:
             if nom == 'administration':
-                r = administration(client, bool(entrees.get('fermer_inscription')))
+                r = administration(client, bool(entrees.get('fermer_inscription')), entrees.get('choix_cabinet'))
             elif nom == 'permissions':
                 r = permissions(client)
             elif nom == 'parametres':
@@ -537,7 +580,8 @@ def regler(client, entrees, etapes=ETAPES, journal=None):
             elif nom == 'voix':
                 if not entrees.get('tts'):
                     continue
-                r = voix(client, entrees['tts'], entrees['stt'], entrees.get('notes_voix') or ())
+                tts = {k: v for k, v in entrees['tts'].items() if 'tts.' + k not in (entrees.get('choix_cabinet') or {})}   # 5.6.113 : voix choisie dans les Paramètres gardée
+                r = voix(client, tts, entrees['stt'], entrees.get('notes_voix') or ())
             elif nom == 'outil':
                 r = outil(client, entrees['source'], entrees['api_url'], entrees['jeton'])
             elif nom == 'connexions':

@@ -308,10 +308,22 @@ def create_first_admin(db, state_dir, auth, data):
     return {**auth, **record}
 
 
+def adresse_prise(db, email, sauf_admin=False):
+    """5.6.113 : adresse déjà portée par un compte du cabinet (adresse ou identifiant, casse ignorée) ou par l'administrateur « cabinet »."""
+    e_ = str(email or '').strip().lower()
+    if not e_:
+        return False
+    if db.execute("SELECT 1 FROM users WHERE lower(email)=? OR (email='' AND lower(ident)=?)", (e_, e_)).fetchone():
+        return True
+    return not sauf_admin and _setting(db, 'admin_email').strip().lower() == e_
+
+
 def set_admin_email(db, email):
     email = str(email or '').strip()
     if email and not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', email):
         raise Stop('adresse_recuperation_invalide')
+    if email and adresse_prise(db, email, sauf_admin=True):
+        raise Stop('adresse_deja_utilisee')
     db.execute('INSERT OR REPLACE INTO settings VALUES(?,?)', ('admin_email', email))
     db.commit()
     return email
@@ -338,6 +350,10 @@ def add_user(db, actor, data, delegated=False):
     email = str(data.get('email') or (ident if '@' in ident else '')).strip()
     if email and not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', email):
         raise Stop('adresse_recuperation_invalide')
+    if db.execute('SELECT 1 FROM users WHERE ident=?', (ident,)).fetchone():
+        raise Stop('compte_existe_deja')
+    if email and adresse_prise(db, email):   # 5.6.113 : une adresse = un compte (elle identifie aussi le compte Open WebUI de la personne)
+        raise Stop('adresse_deja_utilisee')
     salt = secrets.token_hex(16)
     try:
         db.execute('INSERT INTO users(ident,email,name,role,salt,hash,active,must_change,created) VALUES(?,?,?,?,?,?,1,1,?)',
@@ -481,6 +497,7 @@ def reset_with_token(db, state_dir, auth, token, password, again):
     db.commit()
     revoke(db, row['user_id'])
     _log(db, str(row['user_id']), 'mot_de_passe_reinitialise')
+    return 'cabinet' if row['user_id'] == ADMIN_ID else user['ident']   # 5.6.113 : compte concerné (mot de passe recopié dans Open WebUI)
 
 
 # ------------------------------------------------------------------------------------------------ pages publiques
@@ -612,9 +629,9 @@ def handle(env, auth, cfg, prefix, path):
         if path == '/connexion/oubli':
             return _forgot(db, env, auth, cfg, prefix)
         if path == '/connexion/nouveau':
-            return _new_password(db, env, auth, state, prefix, query)
+            return _new_password(db, env, auth, state, prefix, query, cfg)
         if path == '/connexion/changer':
-            return _change(db, env, auth, prefix)
+            return _change(db, env, auth, prefix, cfg)
         if path == '/connexion/double-authentification':   # 5.6.88 : le code, entre le mot de passe et la session
             return _second_factor(db, env, auth, prefix, secure)
         if path == '/connexion/appareil':   # 5.6.74 : associer un téléphone (invitation à usage unique du QR code)
@@ -767,17 +784,25 @@ def _forgot(db, env, auth, cfg, prefix):
     return _html(_page(prefix, 'Mot de passe oublié', body, 'Un lien pour choisir un nouveau mot de passe sera envoyé à votre adresse de récupération.'))
 
 
-def _new_password(db, env, auth, state, prefix, query):
+def _vers_open_webui(cfg, owner, password):
+    """5.6.113 (lot 2) : mot de passe saisi en clair recopié dans Open WebUI par un travail en file (gardé chiffré d'ici là) ; jamais d'échec."""
+    if cfg and owner:
+        from .openwebui_comptes56113 import signaler_hors_requete
+        signaler_hors_requete(cfg, owner, password)
+
+
+def _new_password(db, env, auth, state, prefix, query, cfg=None):
     token = (query.get('jeton', [''])[0])[:200]
     error = ''
     if env.get('REQUEST_METHOD') == 'POST':
         form = _form_data(env)
         token = str(form.get('jeton') or '')[:200]
         try:
-            reset_with_token(db, state, auth, token, str(form.get('password') or ''), str(form.get('confirm') or ''))
+            owner = reset_with_token(db, state, auth, token, str(form.get('password') or ''), str(form.get('confirm') or ''))
         except Stop as ex:
             error = str(ex)
         else:
+            _vers_open_webui(cfg, owner, str(form.get('password') or ''))
             return _redirect(prefix + '/connexion?nouveau=1')
     row = db.execute('SELECT * FROM resets WHERE token_hash=? AND used=0', (_token_hash(token),)).fetchone() if token else None
     if not row or datetime.fromisoformat(row['expires']) <= _now():
@@ -794,7 +819,7 @@ def _new_password(db, env, auth, state, prefix, query):
     return _html(_page(prefix, 'Nouveau mot de passe', body))
 
 
-def _change(db, env, auth, prefix):
+def _change(db, env, auth, prefix, cfg=None):
     user = session_user(db, auth, cookie_value(env))
     if not user:
         return _redirect(prefix + '/connexion')
@@ -808,6 +833,7 @@ def _change(db, env, auth, prefix):
         except Stop as ex:
             error = str(ex)
         else:
+            _vers_open_webui(cfg, user['ident'], str(form.get('password') or ''))
             return _redirect(prefix + '/connexion?nouveau=1', [cookie_header(prefix, None, secure=str(auth.get('origin') or '').startswith('https://'))])
     body = (_notice(error) + '<form method="post" action="%s/connexion/changer" class="cx48-form">'
             '<label for="cx48-pass">Nouveau mot de passe (12 caractères au moins)</label>'

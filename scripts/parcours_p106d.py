@@ -87,7 +87,7 @@ def p106d_densite(banc, s):
     fichier.write_bytes(logo_fictif())
     with p.expect_navigation(timeout=15000):
         zone.locator('input[type=file]').set_input_files(str(fichier))
-    p.wait_for_load_state('networkidle')
+    _nav().attendre_calme(p)
     verifier(p.locator('#ws-sidebar img.id106-marque').count() == 1, 'logo absent de la barre latérale après le dépôt')
     s.propre('dépôt du logo')
     mesures = {}
@@ -156,7 +156,7 @@ def p106d_densite(banc, s):
     p.once('dialog', lambda d: d.accept())
     with p.expect_navigation(timeout=15000):
         p.locator('#d106-logo [data-d106-retirer]').click()
-    p.wait_for_load_state('networkidle')
+    _nav().attendre_calme(p)
     verifier(p.locator('#ws-sidebar .id106-initiales').count() == 1, 'pastille aux initiales absente après le retrait du logo')
     s.capture(sortie / 'P106d-sans-logo.png')
     s.propre('retrait du logo')

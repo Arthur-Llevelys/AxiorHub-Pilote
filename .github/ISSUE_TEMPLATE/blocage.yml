@@ -1,0 +1,63 @@
+name: Signaler un blocage (installation ou utilisation)
+description: Une étape où vous restez bloqué ou une fonction difficile à utiliser. Données fictives uniquement.
+labels: [blocage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Ce ticket est public.** N'y mettez aucune donnée du cabinet (clients, parties, dossiers, courriels, adresses, captures d'une
+        installation réelle). Si un exemple est utile, prenez des données fictives (« DURAND », « MARTIN », « DOS-001 »).
+        Merci : ces retours de confrères servent directement à améliorer AxiorHub Pilote.
+  - type: dropdown
+    id: moment
+    attributes:
+      label: Où êtes-vous bloqué ?
+      options:
+        - Téléchargement ou vérification des fichiers
+        - Installation
+        - Première mise en service (comptes, messagerie, Nextcloud, IA)
+        - Utilisation au quotidien
+        - Mise à jour
+        - Autre
+    validations:
+      required: true
+  - type: textarea
+    id: quoi
+    attributes:
+      label: Ce que vous cherchiez à faire et ce qui vous bloque
+    validations:
+      required: true
+  - type: textarea
+    id: essaye
+    attributes:
+      label: Ce que vous avez déjà essayé
+  - type: dropdown
+    id: edition
+    attributes:
+      label: Version d'AxiorHub utilisée (type d'installation)
+      options:
+        - Windows 11 (installateur ou archive)
+        - Ubuntu 24.04 (paquet poste)
+        - Serveur Linux (paquet .deb ou archive)
+        - Serveur Docker / VPS
+        - Application Nextcloud (ExApp)
+        - Autre (préciser ci-dessus)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Numéro de version
+      placeholder: 5.6.113
+  - type: input
+    id: systeme
+    attributes:
+      label: Système d'exploitation et navigateur
+      placeholder: Windows 11, Edge / Ubuntu 24.04, Firefox
+  - type: checkboxes
+    id: confidentialite
+    attributes:
+      label: Confidentialité
+      options:
+        - label: Je confirme que ce ticket ne contient aucune donnée de client, de partie ou de dossier (données fictives uniquement).
+          required: true

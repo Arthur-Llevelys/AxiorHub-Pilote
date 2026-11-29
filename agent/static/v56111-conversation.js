@@ -95,13 +95,18 @@
     }
     return bas;
   }
-  function ajusterHauteur() {
+  var apresHauteur = null;   // action à faire une fois la hauteur posée ; gardée même si un autre réglage de hauteur remplace la demande
+  function ajusterHauteur(ensuite) {
+    if (typeof ensuite === 'function') apresHauteur = ensuite;
     cancelAnimationFrame(demandeHauteur);
     demandeHauteur = requestAnimationFrame(function () {
       var vv = window.visualViewport, h = vv ? vv.height : window.innerHeight;
       var ecart = onglets ? Math.max(0, racine.getBoundingClientRect().top - onglets.getBoundingClientRect().top) : 0;
       var dispo = Math.floor(h - barreFixe() - ecart - 12);
       racine.style.setProperty('--conversation-hauteur-disponible', Math.max(mobile() ? 360 : 420, dispo) + 'px');
+      var suite = apresHauteur;
+      apresHauteur = null;
+      if (suite) suite();
     });
   }
   function amenerSurOnglets() {
@@ -555,7 +560,8 @@
     if (s.adresse) navEtat.appendChild(el('p', { 'class': 'ax-muted', translate: 'no', text: s.adresse }));
     if (s.attente) {
       var q = el('div', { 'class': 'c111-nav-attente', role: 'alert' }, [el('p', { translate: 'no', text: (s.attente.question || s.attente.description || 'Décision attendue') })]);
-      [['autoriser', 'Autoriser'], ['refuser', 'Refuser']].concat(s.attente.kind === 'site' ? [['toujours', 'Toujours autoriser ce site']] : [])
+      // 5.6.113 : une question d'Ordalie se répond dans le cadre « Ordalie » au-dessus de la discussion (options, réponse libre, « Passer »)
+      if (s.attente.kind !== 'ordalie_question') [['autoriser', 'Autoriser'], ['refuser', 'Refuser']].concat(s.attente.kind === 'site' ? [['toujours', 'Toujours autoriser ce site']] : [])
         .concat(s.attente.kind === 'blocage' ? [['reprendre', 'J’ai terminé : reprendre']] : []).forEach(function (c) {
           var b = el('button', { type: 'button', 'class': 'ax-btn ghost', text: c[1] });
           b.addEventListener('click', function () { api('m5673/decision', { id: s.id, choix: c[0] }).then(function (r) { toast(r.message); }, function (err) { toast(err.message, true); }).then(lireSeance); });
@@ -624,8 +630,9 @@
     if (fil) choisirFil(fil, 'proprietaire', ''); else { chargerBrouillon(); rafraichirSuivi(); }
     if (docCourant) rouvrirDocument(docCourant, etat.page || 1);
     surApercu();
-    ajusterHauteur();
-    amenerSurOnglets();
+    // 5.6.113 : les onglets sont amenés en haut APRÈS la pose de la hauteur de la conversation ; avant, la page n'avait encore que la
+    // hauteur de repli (640 px) et le défilement était coupé à mi-course, le champ de saisie restant sous le bas de l'écran.
+    ajusterHauteur(amenerSurOnglets);
   }
   // après TOUS les scripts différés (la dictée commune, v56106-redaction.js, est chargée par le gabarit, parfois après ce script)
   if (document.readyState === 'complete') demarrer();

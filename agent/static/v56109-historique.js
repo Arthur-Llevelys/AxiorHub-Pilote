@@ -5,6 +5,10 @@
      recopie le texte dans la zone de saisie, sans l'envoyer.
    - Retour : filtres (adresse), discussion choisie, position et état du volet restaurés pour l'onglet (sessionStorage : aucun contenu de
      discussion) ; brouillon de la vue agrandie gardé côté serveur, privé au compte (aucun localStorage).
+   5.6.113 (lot 1) : dans le volet, « Supprimer » (corbeille, confirmation, révision lue ; la mémoire du modèle de la discussion est
+   effacée), « Corbeille » (restaurer avant l'expiration ; ensuite, purge définitive par le serveur) et « Continuer ici » (le prochain
+   envoi poursuit la discussion, dans le même dossier : v567.js lit dock.dataset.h113Fil ; le serveur revérifie propriétaire ou
+   participant, dossier et contexte). « Effacer l'affichage » (v567.js) ne supprime rien.
    Texte inséré par textContent uniquement ; aucun HTML reçu n'est injecté. */
 (function () {
   'use strict';
@@ -22,6 +26,14 @@
     return fetch(API + chemin, { credentials: 'same-origin', headers: { Accept: 'application/json' } }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) { throw new Error(d.message || 'Demande refusée.'); } return d; });
     });
+  }
+  var D = prefix + '/api440/m56109/discussions/';
+  function cle113() { var a = new Uint8Array(12); if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(a); else for (var i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 256);
+    return 'h113-' + Array.prototype.map.call(a, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
+  function poster(action, corps) {   // 5.6.113 (lot 1) : actions sur une discussion (clé d'idempotence, CSRF) ; refus lisible, code conservé
+    corps.cle = cle113();
+    return fetch(D + action, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, body: JSON.stringify(corps) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) { var e = new Error(d.message || 'Demande refusée.'); e.code = d.error; throw e; } return d; }); });
   }
   function envoyer(chemin, corps, garder) {
     return fetch(API + chemin, { method: 'POST', credentials: 'same-origin', keepalive: !!garder,
@@ -55,9 +67,70 @@
     var suite = el('button', 'Discussions suivantes', 'h109-suite'); suite.type = 'button'; suite.hidden = true;
     var fil = el('div', null, 'h109-fil-volet'); fil.hidden = true;
     var statut = el('p', '', 'h109-statut'); statut.setAttribute('role', 'status');
-    panneau.append(recherche, statut, liste, suite, fil);
+    var bCorbeille = el('button', 'Corbeille', 'h109-bouton-lien h113-corbeille'); bCorbeille.type = 'button'; bCorbeille.id = 'h113-corbeille';
+    bCorbeille.setAttribute('aria-controls', 'h113-corbeille-liste'); bCorbeille.setAttribute('aria-expanded', 'false');
+    var corbeille = el('section', null, 'h113-corbeille-liste'); corbeille.id = 'h113-corbeille-liste'; corbeille.hidden = true;
+    corbeille.setAttribute('aria-label', 'Corbeille des discussions');
+    panneau.append(recherche, bCorbeille, statut, liste, suite, corbeille, fil);
     corps.insertBefore(panneau, corps.firstChild);
     var curseur = null;
+    var suiteFil = el('p', null, 'h113-suite'); suiteFil.hidden = true; suiteFil.setAttribute('role', 'status'); suiteFil.id = 'h113-suite';
+    corps.insertBefore(suiteFil, panneau.nextSibling);
+    function arreterSuite(message) {
+      delete dock.dataset.h113Fil; delete dock.dataset.h113Dossier; suiteFil.hidden = true; suiteFil.textContent = '';
+      if (message) statut.textContent = message;
+    }
+    window.axh113ArreterSuite = arreterSuite;
+    function continuerIci(thread) {
+      var dossier = dock.querySelector('#ws-ai-matter');
+      delete dock.dataset.h113Fil; delete dock.dataset.h113Dossier;   // la suite précédente cède la place sans message « nouvelle discussion »
+      if (dossier) {
+        if (thread.matter && !Array.prototype.some.call(dossier.options, function (o) { return o.value === thread.matter; })) dossier.append(new Option(thread.matter, thread.matter));
+        dossier.value = thread.matter || ''; dossier.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      dock.dataset.h113Fil = thread.id; dock.dataset.h113Dossier = thread.matter || '';
+      suiteFil.textContent = '';
+      var arret = el('button', 'Arrêter', 'h109-bouton-lien'); arret.type = 'button';
+      arret.addEventListener('click', function () { arreterSuite('La prochaine instruction ouvrira une nouvelle discussion.'); });
+      suiteFil.append(el('span', 'Suite de la discussion : ' + (thread.title || 'Discussion') + (thread.matter ? ' (dossier ' + thread.matter + ')' : '') + ' · '), arret);
+      suiteFil.hidden = false;
+      basculer(false);
+      var t = document.getElementById('ws-ai-question'); if (t) t.focus();
+    }
+    function chargerCorbeille() {
+      corbeille.textContent = ''; corbeille.append(el('p', 'Chargement…', 'h109-note'));
+      return obtenir('corbeille').then(function (d) {
+        corbeille.textContent = '';
+        corbeille.append(el('h3', 'Corbeille', 'h109-fil-titre'),
+          el('p', 'Discussions supprimées : restaurables pendant ' + d.jours + ' jours, puis effacées définitivement.', 'h109-note'));
+        var ul = el('ul', null, 'h109-fils');
+        (d.items || []).forEach(function (x) {
+          var li = el('li', null, 'h109-ligne');
+          li.append(el('span', x.title, 'h109-titre'), el('span', 'Supprimée le ' + dateLocale(x.deleted_at) + (x.matter ? ' · ' + x.matter : ''), 'h109-meta'));
+          if (x.restaurable) {
+            var r = el('button', 'Restaurer', 'h109-bouton-lien'); r.type = 'button';
+            r.addEventListener('click', function () {
+              r.disabled = true;
+              poster('restaurer', { id: x.id, revision: x.revision }).then(function () {
+                statut.textContent = 'Discussion restaurée.'; curseur = null; charger(false); chargerCorbeille();
+              }).catch(function (e) { r.disabled = false; statut.textContent = e.message + (e.code === 'conflit_de_revision' ? ' (Actualisez.)' : ''); });
+            });
+            li.append(r);
+          } else {
+            li.append(el('span', 'Délai de restauration dépassé', 'h109-meta'));
+          }
+          ul.append(li);
+        });
+        if (!(d.items || []).length) ul.append(el('li', 'La corbeille est vide.', 'h109-note'));
+        corbeille.append(ul);
+      }).catch(function (e) { corbeille.textContent = ''; corbeille.append(el('p', e.message || 'Corbeille indisponible.', 'h109-note')); });
+    }
+    bCorbeille.addEventListener('click', function () {
+      var ouvrir = corbeille.hidden;
+      corbeille.hidden = !ouvrir; liste.hidden = ouvrir; suite.hidden = ouvrir || !curseur; fil.hidden = true;
+      bCorbeille.setAttribute('aria-expanded', String(ouvrir)); bCorbeille.textContent = ouvrir ? '← Toutes les discussions' : 'Corbeille';
+      if (ouvrir) chargerCorbeille();
+    });
 
     function memoriser() { ecrire(CLE_VUE + ':volet', { ouvert: !panneau.hidden, fil: fil.hidden ? '' : (fil.dataset.fil || ''), q: recherche.value, y: corps.scrollTop }); }
     function ligne(x) {
@@ -79,13 +152,14 @@
       }).catch(function (e) { statut.textContent = e.message || 'Historique indisponible pour le moment.'; });
     }
     function ouvrirFil(id) {
-      fil.hidden = false; liste.hidden = true; suite.hidden = true; recherche.hidden = true; fil.dataset.fil = id; fil.textContent = '';
+      fil.hidden = false; liste.hidden = true; suite.hidden = true; recherche.hidden = true; bCorbeille.hidden = true; corbeille.hidden = true; fil.dataset.fil = id; fil.textContent = '';
       statut.textContent = 'Chargement…';
       grand.href = prefix + '/assistant?' + q({ vue: 'historique', thread: id });
       obtenir('messages?' + q({ id: id, limite: 50 })).then(function (d) {
         statut.textContent = '';
         var retour = el('button', '← Toutes les discussions', 'h109-retour'); retour.type = 'button';
-        retour.addEventListener('click', function () { fil.hidden = true; liste.hidden = false; recherche.hidden = false; suite.hidden = !curseur; grand.href = prefix + '/assistant?vue=historique'; memoriser(); });
+        function versListe() { fil.hidden = true; liste.hidden = false; recherche.hidden = false; bCorbeille.hidden = false; suite.hidden = !curseur; grand.href = prefix + '/assistant?vue=historique'; memoriser(); }
+        retour.addEventListener('click', versListe);
         fil.append(retour, el('h3', d.thread.title || 'Discussion', 'h109-fil-titre'),
           el('p', 'Rouvrir une discussion ne relance aucune instruction.', 'h109-note'));
         (d.items || []).forEach(function (m) {
@@ -98,8 +172,30 @@
           }
           fil.append(a);
         });
+        var actions = el('div', null, 'h113-actions'); actions.setAttribute('role', 'group'); actions.setAttribute('aria-label', 'Actions sur la discussion');
+        if (d.thread.peut_continuer) {
+          var ici = el('button', 'Continuer ici', 'ax-btn h113-continuer-ici'); ici.type = 'button';
+          ici.title = 'Votre prochaine instruction poursuit cette discussion, dans le même dossier.';
+          ici.addEventListener('click', function () { continuerIci(d.thread); });
+          actions.append(ici);
+        }
         var continuer = el('a', d.thread.peut_continuer ? 'Continuer cette discussion (vue agrandie)' : 'Ouvrir en grand', 'h109-continuer');
-        continuer.href = grand.href; fil.append(continuer);
+        continuer.href = grand.href; actions.append(continuer);
+        if (d.thread.proprietaire) {
+          var sup = el('button', 'Supprimer', 'ax-btn ghost h113-supprimer'); sup.type = 'button';
+          sup.title = 'Placer la discussion dans la corbeille et effacer sa mémoire dans le modèle';
+          sup.addEventListener('click', function () {
+            if (!window.confirm('Supprimer cette discussion pour tous les participants ? Elle va dans la corbeille (restaurable pendant le délai du cabinet, puis effacée définitivement). '
+              + 'Sa mémoire dans le modèle est effacée tout de suite. Aucune pièce, aucun courriel ni aucun document n’est supprimé.')) return;
+            sup.disabled = true;
+            poster('supprimer', { id: id, revision: d.thread.revision, confirmation: 'supprimer_pour_tous' }).then(function () {
+              if (dock.dataset.h113Fil === id) arreterSuite('');
+              versListe(); curseur = null; charger(false).then(function () { statut.textContent = 'Discussion placée dans la corbeille. Sa mémoire dans le modèle est effacée.'; });
+            }).catch(function (e) { sup.disabled = false; statut.textContent = e.message + (e.code === 'conflit_de_revision' ? ' (Actualisez la discussion.)' : ''); });
+          });
+          actions.append(sup);
+        }
+        fil.append(actions);
         memoriser();
       }).catch(function (e) { statut.textContent = e.message || 'Discussion introuvable.'; });
     }
@@ -112,7 +208,7 @@
     bouton.addEventListener('click', function () { basculer(panneau.hidden); });
     nouvelle.addEventListener('click', function () {
       // un fil vide : rien n'est supprimé ni relancé, le brouillon reste ; l'affichage du fil précédent est simplement replié
-      basculer(false);
+      basculer(false); arreterSuite('');
       var effacer = dock.querySelector('#ws-ai-clear'); if (effacer) effacer.click();
       var t = document.getElementById('ws-ai-question'); if (t) t.focus();
     });

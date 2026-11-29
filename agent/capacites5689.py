@@ -98,7 +98,7 @@ FAMILLES = {
 # Annexe (``function_capability_matrix_proposed``) : capacités de service proposées, par groupe du registre. Elles n'existent pas sous ces noms.
 PROPOSEES = {'communiquer': ('communication.read', 'communication.prepare'), 'dossier': ('matter.read', 'document.read', 'document.propose'), 'rechercher': ('search.authorized', 'source.read'),
              'temps': ('time.read', 'billing.prepare'), 'modeles': ('template.read', 'document.prepare'), 'regler': ('help.read', 'diagnostic.read')}
-AIDE_SEULE = ('mon_compte', 'journal_audit', 'vue_ia', 'administration', 'securite_serveur', 'fichiers', 'telephonie_bland')       # 5.6.103 (lot F) : Fichiers, aide seule ; 5.6.109 (I2) : téléphonie Bland, aide seule ; l'annexe les borne à l'aide : aucune lecture de secret ni changement autonome des droits
+AIDE_SEULE = ('mon_compte', 'journal_audit', 'vue_ia', 'administration', 'securite_serveur', 'fichiers', 'telephonie_bland', 'reunions', 'traduction_directe')       # 5.6.103 (lot F) : Fichiers, aide seule ; 5.6.109 (I2) : téléphonie Bland, aide seule ; l'annexe les borne à l'aide : aucune lecture de secret ni changement autonome des droits
 MANUEL_TALK = 'Talk est affiché dans un cadre : AxiorHub n’y lit rien et n’y écrit rien. Copiez le texte préparé et envoyez-le vous-même. Le salon d’une réunion peut être préparé par les automatismes du rendez-vous, si le cabinet les a activés.'
 MANUEL_DECK = 'Deck : seul le tableau de suivi des travaux de l’agent est synchronisé, si le cabinet l’a activé. Une carte demandée ici reste à créer à la main.'
 MANUEL_NOTES = 'Notes : lu par le point hebdomadaire seulement, rien n’y est écrit. Une note préparée ici reste à coller à la main.'
@@ -230,6 +230,12 @@ LIGNES = (
     # confirmé par l'avocat depuis l'interface, jamais déclenché par un modèle
     ('telephonie_bland', 'courriels', 'Expliquer la connexion Bland, les demandes à confirmer et le rappel de rendez-vous au client.', ('bland56109.vue',), ('expliquer',), (),
      ('Aucun appel, SMS ou agent n’est déclenché par l’IA : chaque action est confirmée par l’avocat.',)),
+    # 5.6.113 (lot 9) : Réunions — aide seulement : la transcription et le compte rendu sont des travaux locaux lancés par la personne depuis la page
+    ('reunions', 'courriels', 'Expliquer l’enregistrement, la transcription locale, le compte rendu à relire et son rangement dans le dossier.', ('reunions56113.detail',),
+     ('expliquer',), (), ('Aucun audio, aucune transcription ni aucun compte rendu n’est envoyé à un service externe.',)),
+    # 5.6.113 (lot 10) : Traduction en direct (essai) — aide seulement ; PolyTalk n'est joint que par AxiorHub, sur le serveur
+    ('traduction_directe', 'courriels', 'Expliquer l’essai de traduction en direct, ses limites et le rangement de la trace bilingue.', ('traduction56113.seance_lignes',),
+     ('expliquer',), (), ('Traduction automatique : elle ne remplace pas un interprète.',)),
 )
 FICHES = {}
 

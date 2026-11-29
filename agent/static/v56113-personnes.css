@@ -1,0 +1,6 @@
+/* AxiorHub 5.6.113 (RGPD) : page « Données d'une personne » — cases à cocher sur une ligne, modules non trouvés masqués. */
+.p113 label.p113-module,.p113 label.m50-check,.p113 fieldset label.p113-module{display:inline-flex;flex-direction:row;align-items:center;gap:8px;margin:2px 14px 2px 0;font-weight:400}
+.p113 fieldset label.p113-module[hidden],.p113 label.p113-module[hidden]{display:none}
+.p113 label.p113-module input[type=checkbox],.p113 label.m50-check input[type=checkbox]{width:18px;height:18px;margin:0;flex:0 0 auto}
+.p113-element q{display:block;margin:2px 0 6px}
+.p113-reserve{font-weight:600;margin:0 6px}

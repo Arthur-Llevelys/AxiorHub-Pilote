@@ -349,7 +349,7 @@ def _p107m(banc, s):
     avant = json.loads((banc.racine / demo56107.MARQUEUR).read_text(encoding='utf-8'))
     with p.expect_navigation(timeout=60000):
         p.locator('#demo107 [data-demo107-recommencer]').click()
-    p.wait_for_load_state('networkidle')
+    _nav().attendre_calme(p)
     apres = json.loads((banc.racine / demo56107.MARQUEUR).read_text(encoding='utf-8'))
     verifier(apres.get('reinitialise') and apres.get('reinitialise') != avant.get('reinitialise'), 'la démo n’a pas été remise à neuf')
     verifier('/aujourdhui' in p.url, 'retour sur Aujourd’hui attendu après « Recommencer »')

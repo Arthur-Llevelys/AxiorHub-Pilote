@@ -1,5 +1,10 @@
 /* AxiorHub 5.6.73 — page « Navigateur supervisé » : lancement, suivi de la séance, décisions (autoriser, refuser, reprendre),
-   prise en main, arrêt. Tout est construit ici en texte ; aucun HTML venant du serveur n'est injecté. */
+   prise en main, arrêt. Tout est construit ici en texte ; aucun HTML venant du serveur n'est injecté.
+   5.6.113 (refonte validée par le cabinet) : un seul champ « Que doit faire l'agent ? » ; le site (Automatique, Ordalie, un site autorisé)
+   et le dossier sur la ligne du dessous ; une phrase qui cite Ordalie choisit Ordalie toute seule (envoi par l'API d'Ordalie, inchangée) ;
+   les confirmations (conséquence, nouveau site) au-dessus du champ, toujours au même endroit ; la mission en cours dans une seule carte
+   sous le champ (connexion : « Se connecter dans une fenêtre normale » puis « Reprendre ») ; modèle, adresse et pas de l'agent dans
+   « Détails techniques ». Les questions d'Ordalie sont rendues par v56113-ordalie-agent.js dans la zone des confirmations. */
 (function () {
   'use strict';
   if (window.__axiorhub5673) return;
@@ -8,16 +13,24 @@
   if (!root) return;
   var meta = function (n) { return (document.querySelector('meta[name="' + n + '"]') || {}).content || ''; };
   var prefix = meta('axiorhub-prefix'), csrf = meta('axiorhub-csrf');
+  var cfg = {};
+  try { cfg = JSON.parse((document.getElementById('n5673-config') || {}).textContent || '{}'); } catch (e) { cfg = {}; }
+  var ordalie = cfg.ordalie || {};
   var live = document.getElementById('n5673-live');
+  var confirmations = document.getElementById('n5673-confirmations');
+  var technique = root.querySelector('[data-n5673-technique]');
   var timer = null;
   var shown = '';
   var form = root.querySelector('form[data-n5673="lancer"]');
+  var site = form ? form.querySelector('select[name=site]') : null;
+  var optionsOrdalie = form ? form.querySelector('[data-n5673-ordalie]') : null;
   var STATES = { demarrage: 'Démarrage…', en_cours: 'L’agent travaille', validation: 'Votre accord est demandé', site_a_autoriser: 'Nouveau site à autoriser',
     attente_avocat: 'L’agent vous attend', main_a_l_avocat: 'Vous avez la main', termine: 'Terminé', arrete: 'Arrêté', erreur: 'Interrompu',
     // 5.6.109 (lot O) : transfert non acquitté, pause, blocage, limite et fin sans preuve ne sont jamais présentés comme « terminé »
     transfert_de_controle: 'Transfert de la main en cours : attendez avant toute saisie', en_pause: 'IA en pause : l’agent attend',
     besoin_utilisateur: 'L’agent a besoin de vous', limite_atteinte: 'Limite atteinte : à reprendre', a_verifier: 'À vérifier : preuve attendue absente' };
   var FINALS = ['termine', 'arrete', 'erreur', 'limite_atteinte', 'a_verifier'];
+  var CONFIRMATIONS = ['consequence', 'site'];   // au-dessus du champ ; « ordalie_question » : v56113-ordalie-agent.js ; le reste : carte de mission
 
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
   function toast(message, bad) {
@@ -25,46 +38,91 @@
     if (!box) { box = el('div'); box.id = 'ax-toast'; box.setAttribute('role', 'status'); document.body.appendChild(box); }
     var t = el('div', 'ax-toast' + (bad ? ' bad' : ''), message); box.appendChild(t); setTimeout(function () { t.remove(); }, bad ? 9000 : 5000);
   }
+  function lire(r) {
+    return r.json().catch(function () { return { error: 'reponse_invalide', message: 'Réponse inattendue du serveur.' }; })
+      .then(function (d) { if ((d && d.error) || !r.ok) throw new Error((d && (d.message || d.error)) || ('HTTP ' + r.status)); return d; });
+  }
   function api(name, body) {
     var opts = body === undefined ? { credentials: 'same-origin' } : { method: 'POST', credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, body: JSON.stringify(body) };
-    return fetch(prefix + '/api440/m5673/' + name, opts).then(function (r) {
-      return r.json().catch(function () { return { error: 'reponse_invalide', message: 'Réponse inattendue du serveur.' }; });
-    }).then(function (d) { if (d && d.error) throw new Error(d.message || d.error); return d; });
+    return fetch(prefix + '/api440/m5673/' + name, opts).then(lire);
+  }
+  function cle() {
+    var t = new Uint8Array(16); window.crypto.getRandomValues(t);
+    return 'o113-' + Array.prototype.map.call(t, function (o) { return ('0' + o.toString(16)).slice(-2); }).join('');
+  }
+  function ordalieApi(route, corps) {
+    return fetch(ordalie.api + route, { method: 'POST', credentials: 'same-origin', cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, body: JSON.stringify(Object.assign({ cle: cle() }, corps)) }).then(lire);
   }
   function button(label, cls, onClick) { var b = el('button', 'ax-btn' + (cls ? ' ' + cls : ''), label); b.type = 'button'; b.addEventListener('click', onClick); return b; }
   function act(name, body) { return api(name, body).then(function (d) { if (d.message) toast(d.message); refresh(); }).catch(function (x) { toast(x.message, true); }); }
+  function signalerOrdalie() { document.dispatchEvent(new CustomEvent('ax113:rafraichir')); }
+
+  function zoneConfirmation() {
+    var z = confirmations && confirmations.querySelector('[data-n5673-confirmation]');
+    if (!z && confirmations) { z = el('div'); z.setAttribute('data-n5673-confirmation', ''); confirmations.insertBefore(z, confirmations.firstChild); }
+    return z;
+  }
+
+  function attenteBloc(s) {
+    var box = el('div', 'n5673-ask'); box.setAttribute('role', 'alert');
+    box.appendChild(el('p', 'n5673-ask-question', s.attente.question)); if (s.attente.description) box.appendChild(el('p', 'ax-muted', s.attente.description));
+    var bar = el('div', 'n5673-actions');
+    if (s.attente.kind === 'consequence') {
+      bar.appendChild(button('Autoriser', '', function () { act('decision', { id: s.id, choix: 'autoriser' }); }));
+      bar.appendChild(button('Refuser', 'ghost', function () { act('decision', { id: s.id, choix: 'refuser' }); }));
+    } else if (s.attente.kind === 'site') {
+      bar.appendChild(button('Autoriser une fois', '', function () { act('decision', { id: s.id, choix: 'autoriser' }); }));
+      bar.appendChild(button('Toujours autoriser', 'ghost', function () { act('decision', { id: s.id, choix: 'toujours' }); }));
+      bar.appendChild(button('Refuser', 'ghost', function () { act('decision', { id: s.id, choix: 'refuser' }); }));
+    } else if (s.attente.kind === 'ordalie_question') {
+      // repli si v56113-ordalie-agent.js n'est pas chargé : une option, une réponse libre ou « Passer »
+      (s.attente.options || []).forEach(function (o, i) {
+        bar.appendChild(button(o.titre + (o.detail ? ' — ' + o.detail : ''), 'ghost', function () { act('decision', { id: s.id, choix: 'option', reponse: String(i) }); }));
+      });
+      var libre = el('input'); libre.type = 'text'; libre.placeholder = 'Tapez votre réponse…'; libre.setAttribute('aria-label', 'Réponse à Ordalie');
+      bar.appendChild(libre);
+      bar.appendChild(button('Répondre', '', function () { if (libre.value.trim()) act('decision', { id: s.id, choix: 'texte', reponse: libre.value.trim() }); }));
+      bar.appendChild(button('Passer', 'ghost', function () { act('decision', { id: s.id, choix: 'passer' }); }));
+    } else {
+      // 5.6.113 : connexion refusée dans le navigateur piloté (Google) : fenêtre normale, même profil, sans pilotage ; Reprendre après sa fermeture
+      var normale = s.fenetre_normale && s.fenetre_normale.etat === 'ouverte';
+      if (s.attente.kind === 'connexion' || s.attente.kind === 'question') {
+        bar.appendChild(button('Se connecter dans une fenêtre normale', s.attente.kind === 'connexion' ? 'n5673-normale-btn' : 'ghost n5673-normale-btn',
+          function () { act('fenetre_normale', { id: s.id }); }));
+      }
+      if (normale) box.appendChild(el('p', 'n5673-normale-etat', 'Fenêtre normale ouverte : connectez-vous, puis fermez-la ; « Reprendre » sera possible ensuite.'));
+      else if (s.fenetre_normale && s.fenetre_normale.etat === 'fermee') box.appendChild(el('p', 'n5673-normale-etat', 'Fenêtre normale fermée : vous pouvez reprendre.'));
+      var input = el('input'); input.type = 'text'; input.placeholder = 'Réponse (facultatif)'; input.setAttribute('aria-label', 'Réponse à l’agent');
+      bar.appendChild(input);
+      var reprendre = button('Reprendre', '', function () { act('decision', { id: s.id, choix: 'reprendre', reponse: input.value }); });
+      reprendre.disabled = normale;
+      bar.appendChild(reprendre);
+    }
+    box.appendChild(bar);
+    return box;
+  }
 
   function render(s) {
     live.textContent = '';
-    if (!s) return;
-    var head = el('p', 'n5673-state'); head.appendChild(el('strong', '', STATES[s.etat] || s.etat));
-    if (s.adresse) head.appendChild(document.createTextNode(' · ' + s.adresse));
-    live.appendChild(head);
-    live.appendChild(el('p', 'ax-muted', 'Tâche : ' + s.tache));
-    if (s.modele && s.modele.modele) live.appendChild(el('p', 'ax-muted n56109-modele', 'Modèle : ' + s.modele.fournisseur + ' · ' + s.modele.modele + ' · ' + s.modele.qualification));
-    if (s.main) live.appendChild(el('p', s.main_acquittee ? 'n56109-main ok' : 'n56109-main', s.main_acquittee ? 'La main est à vous : plus aucune commande de l’agent n’est en cours.' : 'Transfert de la main en cours : attendez la confirmation avant toute saisie.'));
+    var conf = zoneConfirmation();
+    if (conf) conf.textContent = '';
+    if (technique) technique.textContent = '';
+    if (!s) { live.appendChild(el('p', 'ax-muted n5673-aucune', 'Aucune mission en cours : son état s’affichera ici.')); return; }
     var running = FINALS.indexOf(s.etat) < 0;
-    if (form) form.hidden = running;   // une séance à la fois : le formulaire revient à la fin
+    var head = el('p', 'n5673-state'); head.appendChild(el('strong', '', (STATES[s.etat] || s.etat) + ' — ')); head.appendChild(document.createTextNode(s.tache));
+    live.appendChild(head);
+    if (s.main) live.appendChild(el('p', s.main_acquittee ? 'n56109-main ok' : 'n56109-main', s.main_acquittee ? 'La main est à vous : plus aucune commande de l’agent n’est en cours.' : 'Transfert de la main en cours : attendez la confirmation avant toute saisie.'));
     if (s.attente) {
-      var box = el('div', 'n5673-ask'); box.setAttribute('role', 'alert');
-      box.appendChild(el('p', '', s.attente.question)); box.appendChild(el('p', 'ax-muted', s.attente.description || ''));
-      var bar = el('div', 'n5673-actions');
-      if (s.attente.kind === 'consequence') {
-        bar.appendChild(button('Autoriser', '', function () { act('decision', { id: s.id, choix: 'autoriser' }); }));
-        bar.appendChild(button('Refuser', 'ghost', function () { act('decision', { id: s.id, choix: 'refuser' }); }));
-      } else if (s.attente.kind === 'site') {
-        bar.appendChild(button('Autoriser une fois', '', function () { act('decision', { id: s.id, choix: 'autoriser' }); }));
-        bar.appendChild(button('Toujours autoriser', 'ghost', function () { act('decision', { id: s.id, choix: 'toujours' }); }));
-        bar.appendChild(button('Refuser', 'ghost', function () { act('decision', { id: s.id, choix: 'refuser' }); }));
-      } else {
-        var input = el('input'); input.type = 'text'; input.placeholder = 'Réponse (facultatif)'; input.setAttribute('aria-label', 'Réponse à l’agent');
-        bar.appendChild(input);
-        bar.appendChild(button('Reprendre', '', function () { act('decision', { id: s.id, choix: 'reprendre', reponse: input.value }); }));
+      var delegue = s.attente.kind === 'ordalie_question' && document.querySelector('[data-o113-question]') && window.__ax113agent;
+      if (!delegue) {
+        var box = attenteBloc(s);
+        if (CONFIRMATIONS.indexOf(s.attente.kind) >= 0 || s.attente.kind === 'ordalie_question') { if (conf) conf.appendChild(box); else live.appendChild(box); }
+        else live.appendChild(box);
+        var key = s.id + '|' + s.attente.question;
+        if (key !== shown) { shown = key; box.scrollIntoView({ block: 'nearest' }); }   // la question ne passe pas inaperçue
       }
-      box.appendChild(bar); live.appendChild(box);
-      var key = s.id + '|' + s.attente.question;
-      if (key !== shown) { shown = key; box.scrollIntoView({ block: 'center', behavior: 'smooth' }); }   // la question ne passe pas inaperçue
     }
     if (running) {
       var tools = el('div', 'n5673-actions');
@@ -72,20 +130,22 @@
         : button('Prendre la main', 'ghost', function () { act('main', { id: s.id, prendre: '1' }); }));
       tools.appendChild(button('Arrêter', 'ghost', function () { act('arreter', { id: s.id }); }));
       live.appendChild(tools);
-    } else {
-      live.appendChild(button('Fermer le navigateur', 'ghost', function () { act('fermer', {}); }));
     }
-    if (s.resume) { live.appendChild(el('h3', '', 'Résultat')); live.appendChild(el('p', 'n5673-summary', s.resume)); }
+    if (s.resume) { live.appendChild(el('p', 'n5673-summary', s.resume)); }
     if (s.erreur) live.appendChild(el('p', 'notice', 'Motif : ' + s.erreur));
     if (s.fichiers && s.fichiers.length) {
-      live.appendChild(el('h3', '', 'Fichiers récupérés'));
-      var ul = el('ul'); s.fichiers.forEach(function (f) { ul.appendChild(el('li', '', f.nom + (f.dossier ? ' (dossier ' + f.dossier + ')' : ' (sur ce poste)'))); });
+      var ul = el('ul', 'n5673-fichiers'); s.fichiers.forEach(function (f) { ul.appendChild(el('li', '', f.nom + (f.dossier ? ' (dossier ' + f.dossier + ', à relire)' : ' (sur ce poste)'))); });
       live.appendChild(ul);
     }
-    if (s.pas && s.pas.length) {
-      var d = el('details', 'n5673-steps'); d.appendChild(el('summary', '', 'Pas de l’agent (' + s.pas.length + ')'));
-      var ol = el('ol'); s.pas.forEach(function (p) { ol.appendChild(el('li', '', p.t + ' · ' + p.a + (p.d ? ' — ' + p.d : '') + (p.u ? ' · ' + p.u : ''))); });
-      d.appendChild(ol); live.appendChild(d);
+    if (!running) live.appendChild(button('Fermer le navigateur', 'ghost n5673-fermer', function () { act('fermer', {}); }));
+    if (technique) {   // « Détails techniques » : adresse, modèle et pas de l'agent
+      if (s.adresse) technique.appendChild(el('p', 'ax-muted', 'Page : ' + s.adresse));
+      if (s.modele && s.modele.modele) technique.appendChild(el('p', 'ax-muted n56109-modele', 'Modèle : ' + s.modele.fournisseur + ' · ' + s.modele.modele + ' · ' + s.modele.qualification));
+      if (s.pas && s.pas.length) {
+        technique.appendChild(el('p', 'n5673-pas-titre', 'Pas de l’agent (' + s.pas.length + ')'));
+        var ol = el('ol', 'n5673-steps'); s.pas.forEach(function (p) { ol.appendChild(el('li', '', p.t + ' · ' + p.a + (p.d ? ' — ' + p.d : '') + (p.u ? ' · ' + p.u : ''))); });
+        technique.appendChild(ol);
+      }
     }
     if (!running && timer) { clearInterval(timer); timer = null; }
   }
@@ -93,12 +153,53 @@
     api('etat').then(function (d) { render(d.seance); if (d.seance && FINALS.indexOf(d.seance.etat) < 0 && !timer) timer = setInterval(refresh, 1500); })
       .catch(function () {});
   }
+
+  // ------------------------------------------------------------------ champ unique : site, dossier, Ordalie choisi tout seul
+  function ordalieChoisi() { return !!(site && site.value === 'ordalie'); }
+  function majOrdalie() {
+    if (optionsOrdalie) optionsOrdalie.hidden = !ordalieChoisi();
+    var dossiers = form && form.elements.dossier;   // Ordalie : jamais pour un dossier réservé (le serveur le refuse aussi)
+    if (dossiers) Array.prototype.forEach.call(dossiers.options, function (o) {
+      if (!o.hasAttribute('data-reserve')) return;
+      o.disabled = ordalieChoisi();
+      if (o.disabled && o.selected) dossiers.value = '';
+    });
+  }
+  if (form && site) {
+    var auto = true;   // une phrase qui cite Ordalie le choisit, tant que la personne n'a pas choisi le site elle-même
+    site.addEventListener('change', function () { auto = false; majOrdalie(); });
+    form.elements.tache.addEventListener('input', function () {
+      if (!auto || !ordalie.actif) return;
+      var cite = /\bordalie\b/i.test(form.elements.tache.value);
+      site.value = cite ? 'ordalie' : ''; majOrdalie();
+    });
+    majOrdalie();
+  }
+  var formNormale = root.querySelector('form[data-n5673="fenetre_normale"]');
+  if (formNormale) formNormale.addEventListener('submit', function (ev) {   // 5.6.113 : connexion par l'avocat dans une fenêtre normale
+    ev.preventDefault();
+    api('fenetre_normale', { adresse: formNormale.elements.adresse.value }).then(function (d) { toast(d.message || 'Fenêtre ouverte.'); refresh(); })
+      .catch(function (x) { toast(x.message, true); });
+  });
   if (form) form.addEventListener('submit', function (ev) {
     ev.preventDefault();
     var b = form.querySelector('button[type="submit"]'); b.disabled = true;
-    api('lancer', { tache: form.elements.tache.value, dossier: form.elements.dossier.value }).then(function (d) {
-      toast(d.message || 'Lancé.'); refresh();
-    }).catch(function (x) { toast(x.message, true); }).then(function () { b.disabled = false; });
+    var texte = form.elements.tache.value, dossier = form.elements.dossier.value;
+    var envoi;
+    if (ordalie.actif && (ordalieChoisi() || (!site.value && /\bordalie\b/i.test(texte)))) {
+      var genre = form.querySelector('[name=genre]'), pseudo = form.querySelector('[name=pseudonymiser]'), nouvelle = form.querySelector('[name=nouvelle]');
+      envoi = ordalieApi('preparer', { genre: genre ? genre.value : '', dossier: dossier, question: texte, pseudonymiser: !!(pseudo && pseudo.checked),
+                                       nouvelle: !!(nouvelle && nouvelle.checked) }).then(function (d) {
+        toast(d.etat === 'a_autoriser' ? 'Envoi préparé : vérifiez ce qui part, au-dessus du champ.' : (d.message || 'Envoyé à Ordalie.'));
+        form.elements.tache.value = ''; signalerOrdalie(); refresh();
+      });
+    } else {
+      envoi = api('lancer', { tache: texte, dossier: dossier, site: site ? site.value : '' }).then(function (d) {
+        toast(d.message || 'Lancé.'); form.elements.tache.value = ''; refresh();
+      });
+    }
+    envoi.catch(function (x) { toast(x.message, true); }).then(function () { b.disabled = false; });
   });
+  document.addEventListener('ax113:seance', refresh);   // une réponse ou une reprise depuis la carte d'Ordalie
   refresh();
 })();

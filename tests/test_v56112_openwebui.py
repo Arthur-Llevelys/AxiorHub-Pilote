@@ -62,7 +62,8 @@ class FauxOpenWebUI:
         self.audio_500 = True          # 0.13.5 : réglage enregistré, puis 500 si Whisper ne peut se charger (essai réel hors ligne)
         self.proprietaires = {}
         self.utilisateurs = []
-        self.admin_config = {'ENABLE_SIGNUP': True, 'ENABLE_API_KEYS': False, 'DEFAULT_USER_ROLE': 'pending', 'JWT_EXPIRES_IN': '4w'}
+        self.admin_config = {'ENABLE_MFA': False, 'MFA_ALLOW_OAUTH_BYPASS': False, 'MFA_ALLOW_TRUSTED_HEADER_BYPASS': False,
+                             'ENABLE_SIGNUP': True, 'ENABLE_API_KEYS': False, 'DEFAULT_USER_ROLE': 'pending', 'JWT_EXPIRES_IN': '4w'}
 
     def __call__(self, methode, chemin, corps):
         if methode == 'POST':
@@ -92,8 +93,11 @@ class FauxOpenWebUI:
             return 200, {'data': [{'id': x, 'owned_by': self.proprietaires.get(x, 'openai')} for x in self.base]
                          + [{'id': k, 'owned_by': 'openai'} for k in self.modeles if k not in self.base]}
         if chemin == '/api/v1/auths/admin/config':
-            if methode == 'POST':
-                self.admin_config = corps
+            if methode == 'POST':   # 0.13.5 (essai réel du 28/11/2026) : un champ de double authentification dans le corps, même inchangé, est
+                mfa = ('ENABLE_MFA', 'MFA_ALLOW_OAUTH_BYPASS', 'MFA_ALLOW_TRUSTED_HEADER_BYPASS')   # refusé à une clé d'API ; absent : non modifié
+                if any(k in corps for k in mfa):
+                    return 403, {'detail': 'A human administrator session is required to change MFA settings.'}
+                self.admin_config = dict(corps, **{k: self.admin_config[k] for k in mfa if k in self.admin_config})
             return 200, dict(self.admin_config)
         if chemin == '/api/v1/tools/':
             return 200, [{'id': k, 'name': v.get('name')} for k, v in self.outils.items()]
@@ -208,7 +212,8 @@ class Reglage(unittest.TestCase):
                      ollama_url='http://host.docker.internal:11434', connecteurs=cons, cles_mcp={'sources': 'jeton-mcp-fictif'}, ecartes_mcp=ec,
                      competences=R.competences_axiorhub(ext), modele_prefere='mistral-large-latest')
         premier = {r['etape']: r['etat'] for r in R.regler(self.c, e)}
-        self.assertEqual(self.o.admin_config, {'ENABLE_SIGNUP': True, 'ENABLE_API_KEYS': True, 'DEFAULT_USER_ROLE': 'pending', 'JWT_EXPIRES_IN': '4w'})
+        self.assertEqual(self.o.admin_config, {'ENABLE_MFA': False, 'MFA_ALLOW_OAUTH_BYPASS': False, 'MFA_ALLOW_TRUSTED_HEADER_BYPASS': False,
+                                               'ENABLE_SIGNUP': True, 'ENABLE_API_KEYS': True, 'DEFAULT_USER_ROLE': 'pending', 'JWT_EXPIRES_IN': '4w'})
         self.assertEqual(premier, {'administration': 'fait', 'permissions': 'fait', 'outil': 'fait', 'connexions': 'fait', 'mcp': 'fait', 'competences': 'fait',
                                    'parametres': 'saute', 'modele': 'fait', 'invites': 'fait'})   # sans « config » : rien à aligner ; sans voix : étape absente
         # outil et ses réglages
@@ -396,6 +401,10 @@ class InstanceExistante(unittest.TestCase):
         self.assertFalse(self.o.admin_config['ENABLE_SIGNUP'])
         self.assertEqual(self.o.admin_config['JWT_EXPIRES_IN'], '4w')                       # le reste du réglage est gardé
         self.assertEqual(R.administration(self.c, True)['etat'], 'a_jour')
+        corps = [c for chemin, c in self.o.ecritures if chemin == '/api/v1/auths/admin/config']   # 0.13.5 : 403 sinon (clé d'API)
+        self.assertEqual(len(corps), 2)
+        self.assertFalse([k for c in corps for k in c if 'MFA' in k])
+        self.assertEqual(self.o.admin_config['ENABLE_MFA'], False)
 
     def test_connexion_de_l_administrateur_reprend_sa_cle(self):
         cmd = _module('configure_openwebui_cnx', 'configure-openwebui.py')

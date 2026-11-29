@@ -94,13 +94,13 @@ class Translation(Web):
 
     def test_page_language_comes_from_the_session_choice_or_the_saved_preference(self):
         body = self.request('/aujourdhui')['body']
-        self.assertIn('<html lang="fr">', body)
+        self.assertRegex(body, r'<html lang="fr"( data-style="epure")?>')   # 5.6.113 (lot 7) : style « Épuré » par défaut
         self.assertIn('Toutes les fonctions', body)
         r = self.json_request('/api440/m5631/langue', {'lang': 'de'})
         self.assertTrue(r['status'].startswith('200'), r)
         self.assertTrue(any(n == 'Set-Cookie' and 'axh_lang=de' in v for n, v in r['headers']))
         body = self.request('/aujourdhui')['body']                       # préférence enregistrée pour cet utilisateur
-        self.assertIn('<html lang="de">', body)
+        self.assertRegex(body, r'<html lang="de"( data-style="epure")?>')
         self.assertIn('Alle Funktionen', body)
         self.assertIn('id="l5631-lang"', body)
         self.assertIn('<option value="de" lang="de" selected>Deutsch</option>', body)
@@ -142,6 +142,8 @@ class Menu(Web):
     def test_every_registered_route_is_served(self):
         from agent import fonctions5631 as reg
         for fid, group, route, aliases, needs in reg.FUNCTIONS:
+            if fid in reg.CONDITIONNELLES:   # 5.6.113 (lot 10) : page conditionnelle (désactivée par défaut) : même 404 que l'absence
+                continue
             path, _, query = route.partition('?')
             r = self.request(path, query=query)
             self.assertTrue(r['status'].startswith('200'), (fid, route, r['status']))

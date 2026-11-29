@@ -169,16 +169,63 @@ def garde_http(client, methode, url, corps=None):
         etat = charger(state_dir)
     except PolitiqueIllisible:
         if categorie == 'service_cabinet':
+            _noter(config, client, methode, url, corps, 'admis')
             return                                   # le stockage du cabinet reste joignable : la barrière porte sur ce qui quitte le cabinet
         compter(state_dir, hote, categorie, 'refus')
+        _noter(config, client, methode, url, corps, 'refus')
         raise
     if etat['mode'] == 'local_strict' and etat['explicite'] and categorie == 'externe':
         mise_a_jour = hote in MISE_A_JOUR and str(methode).upper() in ('GET', 'HEAD') and not corps
         if not mise_a_jour and hote not in _admis(state_dir)[0]:
             compter(state_dir, hote, 'local_strict', 'refus')
+            _noter(config, client, methode, url, corps, 'refus')
             raise Stop('destination_non_autorisee')
         categorie = 'mise_a_jour' if mise_a_jour else 'source_publique'
     compter(state_dir, hote, categorie, 'admis')
+    _noter(config, client, methode, url, corps, 'admis')
+
+
+def _noter(config, client, methode, url, corps, decision):
+    """5.6.113 (RGPD) : journal des envois vers l'extérieur (``sorties56113``), au point unique de la passerelle ; sans contenu ; une panne
+    du journal ne bloque ni n'ouvre rien."""
+    try:
+        from .sorties56113 import noter
+        noter(config, client, methode, url, corps, decision)
+    except Exception:   # noqa: BLE001
+        pass
+
+
+def _locale(hote):
+    """Hôte de la machine ou du réseau du cabinet (aucun envoi hors du cabinet)."""
+    if hote in ('localhost', 'host.docker.internal') or hote.endswith('.local'):
+        return True
+    try:
+        ip = ipaddress.ip_address(hote)
+    except ValueError:
+        return False
+    return ip.is_loopback or ip.is_private or ip.is_link_local
+
+
+def presenter(methode, url, corps=None, volume=None, controler=False):
+    """5.6.113 (RGPD) : transport qui ne passe pas par ``common.HTTP`` (téléchargement d'un outil, service du cabinet, documents officiels,
+    notifications, traces…) : il se présente ici, au point unique de la passerelle, pour le journal des envois (sans contenu). ``controler``
+    applique aussi la politique des sorties (``common.EGRESS_GUARD``) ; sinon le transport garde ses propres listes d'hôtes, comme avant.
+    Hôte local ou du réseau du cabinet : rien à relever. Hors processus de service (aucune passerelle posée) : rien."""
+    from . import common
+    config = _etat['config']
+    hote = _hote_norme(url)[0]
+    if not config or not hote or _locale(hote):
+        return
+
+    class _Garde:
+        local_only = False
+        volume56113 = volume if volume is not None else (len(corps) if isinstance(corps, (bytes, bytearray, str)) else 0)
+    if controler and common.EGRESS_GUARD is not None:
+        common.EGRESS_GUARD(_Garde(), methode, url, corps)
+        return
+    categorie = 'service_cabinet' if hote in services_prives(config) else 'externe'
+    compter(config.get('state_dir'), hote, categorie, 'admis')
+    _noter(config, _Garde(), methode, url, corps, 'admis')
 
 
 def installer(config):

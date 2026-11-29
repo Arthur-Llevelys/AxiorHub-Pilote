@@ -36,6 +36,8 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ('web.py', 'manage.py', 'poste.py', 'standalone.py', 'localpaths.py', 'docker/bootstrap.py')
 DATA_DIRS = ('agent', 'templates', 'examples', 'docs', 'integrations/openwebui', 'windows', 'resources')
+# 5.6.113 (lot 0.1) : l'historique des versions (validations, conformités, recettes passées) reste dans le dépôt, pas dans l'application Windows
+DATA_EXCLUDED = ('docs/historique',)
 DATA_FILES = SCRIPTS + ('LICENSE', 'NOTICE', 'AUTHORS.md', 'THIRD_PARTY_NOTICES.md', 'LOGO-LICENSE.md', 'TRADEMARKS.md', 'README.md', 'README.en.md', 'README.de.md', 'README.es.md', 'CHANGELOG.md')
 THIRD_PARTY = ('waitress', 'cryptography', 'pypdf', 'tzdata', 'pypdfium2')   # 5.6.30 : pypdfium2 = rendu des pages sans Poppler
 EXCLUDES = ('gi', 'pytest', 'IPython', 'matplotlib', 'numpy', 'PIL', 'lxml', 'docx')
@@ -60,11 +62,16 @@ def script_imports():
     return sorted(n for n in names if n.split('.')[0] in std)
 
 
+def exclu(f):
+    rel = f.relative_to(ROOT).as_posix()
+    return any(rel == d or rel.startswith(d + '/') for d in DATA_EXCLUDED)
+
+
 def datas():
     out = []
     for rel in DATA_DIRS:
         for f in sorted((ROOT / rel).rglob('*')):
-            if f.is_file() and '__pycache__' not in f.parts and f.suffix not in ('.pyc',):
+            if f.is_file() and '__pycache__' not in f.parts and f.suffix not in ('.pyc',) and not exclu(f):
                 out.append((str(f), str(f.parent.relative_to(ROOT))))
     for rel in DATA_FILES:
         f = ROOT / rel

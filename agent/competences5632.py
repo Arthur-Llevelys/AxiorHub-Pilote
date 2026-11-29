@@ -619,7 +619,12 @@ def apercu_instructions(desk, kind, args=None, cfg=None):
     manual = args.get('skills') if isinstance(args.get('skills'), list) else None
     selection = select(desk, text, phase, owner, manual=[str(x) for x in manual] if manual else None, kind=kind) if (manual or text or phase) else []
     plan_budget = CHAT_BUDGET if kind == 'assistant_answer' else BUDGET
-    budget = int(cfg['budget_chars']) if cfg.get('budget_chars') else budget_chars(cfg, cfg.get('messages') or [], cfg.get('max_tokens') or 0)
+    if cfg.get('budget_chars'):
+        budget = int(cfg['budget_chars'])
+    else:   # 5.6.113 (lot 11) : comme ``model._feuille``, le socle de valeurs est déjà en tête des messages quand la place est mesurée
+        from .valeurs56113 import appliquer, texte as _socle
+        messages = appliquer(cfg.get('messages') or [], _socle(desk)) if cfg.get('messages') else []
+        budget = budget_chars(cfg, messages, cfg.get('max_tokens') or 0)
     contexte = _contexte(desk, kind, livrable, text, args.get('matter') or '')
     from .references56108 import petit_modele   # 5.6.108 (lot R) : même règle que l'appel réel (``petit_modele`` imposé, sinon lu dans ``cfg``)
     contexte['petit_modele'] = bool(cfg['petit_modele']) if 'petit_modele' in cfg else petit_modele(cfg=cfg, desk=desk)

@@ -18,6 +18,8 @@ la référence du dossier technique (``reference/discussions109.py``), avec les 
 - Partager contrôle, pour chaque référence du fil (dossier, courriel, sources citées, liens utilisés), le droit de l'auteur et celui du
   destinataire ; une provenance illisible bloque. Partager n'ouvre aucune pièce. Révoquer coupe aussitôt liste, lecture, recherche et export.
 - Chaque écriture : POST, CSRF, corps borné, clé d'idempotence, révision attendue (409 si périmée), même 404 neutre pour absent et interdit.
+- 5.6.113 (lot 1) : supprimer efface aussi la mémoire du modèle de la discussion (``effacer_memoire``) ; à l'expiration de la corbeille,
+  la discussion est purgée définitivement (``purger_corbeille``, depuis la maintenance, au plus une fois par heure).
 """
 import hashlib
 import json
@@ -603,9 +605,19 @@ def supprimer(desk, qui, thread_id, revision, confirmation, cle):
             raise Refus('travail_en_cours')
         rev = _cas(desk, fil['id'], revision)
         desk.db.execute('UPDATE assistant_thread_owners109 SET deleted_at=?, deleted_by=? WHERE thread_id=?', (H.maintenant(), compte, fil['id']))
+        effaces = effacer_memoire(desk, fil['id'])            # 5.6.113 (lot 1) : mémoire du modèle effacée dans la même transaction
+        copies = _retirer_copies_open_webui(desk, fil['id'])  # 5.6.113 (relecture) : copies Open WebUI annulées ou à retirer, même transaction
         desk.db.commit()
-        desk.audit('discussions56109_corbeille', {'fil': H._empreinte(fil['id']), 'par': H._empreinte(compte)})
-        return {'thread_id': fil['id'], 'corbeille': True, 'revision': rev}
+        if copies.get('travail'):
+            desk.notify_queued(copies['travail'], {'retrait': fil['id']})
+        desk.audit('discussions56109_corbeille', {'fil': H._empreinte(fil['id']), 'par': H._empreinte(compte), 'memoire_effacee': effaces,
+                                                  'copies_open_webui': copies.get('a_retirer', 0)})
+        out = {'thread_id': fil['id'], 'corbeille': True, 'revision': rev, 'memoire_effacee': effaces,
+               'copies_open_webui_a_retirer': copies.get('a_retirer', 0)}
+        if copies.get('a_retirer'):
+            out['message'] = ('Discussion placée dans la corbeille. Ses copies dans Open WebUI vont en être retirées ; une restauration ne les '
+                              'remettra pas.')
+        return out
     return executer(desk, compte, cle, 'supprimer', {'id': fil['id'], 'r': revision}, faire)
 
 
@@ -651,6 +663,127 @@ def restaurer(desk, qui, thread_id, revision, cle, auth=None):
         desk.db.commit()
         return {'thread_id': fil['id'], 'restaure': True, 'acces_retires': retires, 'revision': rev}
     return executer(desk, compte, cle, 'restaurer', {'id': fil['id'], 'r': revision}, faire)
+
+
+# ------------------------------------------------------------------------------------------------ 5.6.113 (lot 1) : mémoire du modèle et purge
+def _retirer_copies_open_webui(desk, thread_id):
+    """5.6.113 : copies de la discussion écrites dans Open WebUI (``openwebui_miroir56113``) annulées ou mises à retirer ; jamais d'échec."""
+    try:
+        from .openwebui_miroir56113 import retirer_fil
+        return retirer_fil(desk, thread_id)
+    except Exception:   # noqa: BLE001
+        return {}
+
+
+def effacer_memoire(desk, thread_id, heuristique=True):
+    """Mémoire du modèle d'une discussion (table ``conversations`` de ``workspace.chat``, contexte des tours suivants) : les échanges reliés
+    à ce fil (``assistant_memoire113``) et, pour les échanges ANTÉRIEURS à ce lien (avant ``historique113:liens_memoire_depuis``), seulement
+    ceux qui sont sûrement les échanges de ce fil : même portée, question identique à une instruction du fil ET enregistrés entre cette
+    instruction et la réponse suivante du fil ; un échange qui tombe aussi dans un échange identique d'une discussion d'une AUTRE personne
+    (ancienne discussion d'un collègue, dossier partagé) est gardé. Les propositions « à retenir » encore en attente tirées de ce fil sont
+    retirées aussi (une proposition déjà acceptée est une décision de la personne : elle reste). Dans la transaction de l'appelant ; rend le
+    nombre d'échanges effacés."""
+    t = desk.db.execute('SELECT t.scope, o.owner_id FROM assistant_threads t LEFT JOIN assistant_thread_owners109 o ON o.thread_id=t.id WHERE t.id=?',
+                        (thread_id,)).fetchone()
+    ids = [r[0] for r in desk.db.execute('SELECT conversation_id FROM assistant_memoire113 WHERE thread_id=?', (thread_id,))]
+    brut = desk.db.execute("SELECT value FROM settings WHERE key='historique113:liens_memoire_depuis'").fetchone() if heuristique else None
+    depuis = json.loads(brut[0]) if brut else None
+    # Sans date de mise en place du lien (ou à la purge), aucune ressemblance : un échange sans lien, postérieur ou d'origine inconnue (Pilote de
+    # la messagerie, page /assistant…), n'est jamais deviné ; seuls les liens assistant_memoire113 comptent.
+    if t is not None and depuis:
+        for q, debut, fin in _fenetres(desk, thread_id):
+            sql = ('SELECT c.id, c.created FROM conversations c WHERE c.scope=? AND c.question=? AND c.created>=? AND c.created<=? AND NOT EXISTS '
+                   '(SELECT 1 FROM assistant_memoire113 m WHERE m.conversation_id=c.id)')
+            sql += ' AND c.created<?'
+            params = [t['scope'], q, debut, fin, depuis]
+            for cid, quand in desk.db.execute(sql, params).fetchall():
+                if not _echange_d_un_autre(desk, thread_id, t['owner_id'], t['scope'], q, quand):
+                    ids.append(cid)
+    ids = sorted(set(ids))
+    for i in range(0, len(ids), 500):
+        lot = ids[i:i + 500]
+        desk.db.execute('DELETE FROM conversations WHERE id IN (%s)' % ','.join('?' * len(lot)), lot)
+    desk.db.execute('DELETE FROM assistant_memoire113 WHERE thread_id=?', (thread_id,))
+    if desk.db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='memoire5688'").fetchone():
+        desk.db.execute("DELETE FROM memoire5688 WHERE fil=? AND etat='proposee'", (thread_id,))
+    return len(ids)
+
+
+def _fenetres(desk, thread_id):
+    """(question, début, fin) de chaque instruction du fil : de son enregistrement à la réponse suivante du fil (ou un jour plus tard)."""
+    messages = [dict(r) for r in desk.db.execute('SELECT id, role, content, created FROM assistant_messages WHERE thread_id=? ORDER BY id', (thread_id,))]
+    out = []
+    for i, m in enumerate(messages):
+        if m['role'] != 'user' or not m['created']:
+            continue
+        suite = next((x['created'] for x in messages[i + 1:] if x['role'] == 'assistant' and x['created']), None)
+        try:
+            fin = suite or (datetime.fromisoformat(m['created']) + timedelta(days=1)).isoformat()
+        except ValueError:
+            continue
+        out.append((m['content'], m['created'], fin))
+    return out
+
+
+def _echange_d_un_autre(desk, thread_id, owner, scope, question, quand):
+    """L'échange ``quand`` peut-il appartenir à une discussion d'une autre personne (même portée, même question, même moment) ?"""
+    for autre in desk.db.execute("SELECT t.id FROM assistant_threads t LEFT JOIN assistant_thread_owners109 o ON o.thread_id=t.id "
+                                 "WHERE t.scope=? AND t.id<>? AND COALESCE(o.owner_id,'')<>?", (scope, thread_id, owner or '')).fetchall():
+        if any(q == question and debut <= quand <= fin for q, debut, fin in _fenetres(desk, autre[0])):
+            return True
+    return False
+
+
+def _purger_fil(desk, tid):
+    """Effacement définitif d'une discussion (transaction ouverte par l'appelant) : mémoire du modèle (liens), copies Open WebUI retirées,
+    messages, fil et tout ce qui s'y rattache. Corbeille à expiration, ou « Supprimer » confirmé par l'administrateur (5.6.113, conservation)."""
+    effacer_memoire(desk, tid, heuristique=False)   # à la purge : les seuls liens ; la ressemblance a déjà été appliquée à la suppression
+    copies = _retirer_copies_open_webui(desk, tid)   # 5.6.113 : copies Open WebUI encore présentes retirées par un travail de fond
+    for table in ('assistant_messages', 'assistant_thread_members109', 'assistant_thread_preferences109', 'assistant_thread_links109',
+                  'assistant_thread_contexts109', 'assistant_thread_owners109'):
+        desk.db.execute('DELETE FROM %s WHERE thread_id=?' % table, (tid,))
+    desk.db.execute("DELETE FROM assistant_thread_links109 WHERE source_kind='ai_thread' AND source_id=?", (tid,))
+    desk.db.execute('DELETE FROM assistant_drafts109 WHERE contexte=?', ('fil:' + tid,))
+    desk.db.execute('DELETE FROM assistant_threads WHERE id=?', (tid,))
+    desk.db.commit()
+    if copies.get('travail'):
+        desk.notify_queued(copies['travail'], {'retrait': tid})
+
+
+def purger_corbeille(desk, maintenant=None):
+    """Purge définitive des discussions restées dans la corbeille au-delà du délai du cabinet (``corbeille_jours``) : messages, fil,
+    propriétaire, participants, préférences, liens, contextes, brouillon et mémoire du modèle. Rien d'autre (aucune pièce, aucun courriel,
+    aucun livrable, aucune mission). Trace au journal : nombre seulement. Rend le nombre de discussions purgées."""
+    if not H.schema_present(desk):
+        return 0
+    quand = maintenant or datetime.now(timezone.utc)
+    limite = (quand - timedelta(days=politique(desk)['corbeille_jours'])).isoformat(timespec='seconds')
+    fils = [r[0] for r in desk.db.execute('SELECT thread_id FROM assistant_thread_owners109 WHERE cabinet_id=? AND deleted_at IS NOT NULL AND deleted_at<=?',
+                                          (H.cabinet(desk), limite)).fetchall()]
+    for tid in fils:
+        if not desk.db.in_transaction:
+            desk.db.execute('BEGIN IMMEDIATE')
+        o = desk.db.execute('SELECT deleted_at FROM assistant_thread_owners109 WHERE thread_id=?', (tid,)).fetchone()
+        if o is None or not o['deleted_at'] or o['deleted_at'] > limite:      # restaurée entre-temps : rien
+            desk.db.commit()
+            continue
+        _purger_fil(desk, tid)
+    # liens orphelins (échanges retirés par la limite des 100 derniers tours de ``workspace.chat``)
+    desk.db.execute('DELETE FROM assistant_memoire113 WHERE conversation_id NOT IN (SELECT id FROM conversations)')
+    desk.db.commit()
+    if fils:
+        desk.audit('discussions56113_purge', {'discussions': len(fils)})
+    return len(fils)
+
+
+def maintenance(desk, stamp=None):
+    """Boucle de maintenance (``activity431``) : purge au plus une fois par heure."""
+    import time
+    stamp = time.time() if stamp is None else stamp
+    if stamp - float(desk.settings('auto:purge_corbeille56113', 0) or 0) < 3600:
+        return 0
+    desk.setting('auto:purge_corbeille56113', stamp)
+    return purger_corbeille(desk)
 
 
 # ------------------------------------------------------------------------------------------------ routes
