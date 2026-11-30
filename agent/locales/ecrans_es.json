@@ -14925,5 +14925,10 @@
 "Tapez ANONYMISER pour confirmer": "Escriba ANONYMISER para confirmar",
 "Confirmer l’effacement": "Confirmar la supresión",
 "Confirmer l’anonymisation": "Confirmar la anonimización",
-"Date, service, hôte, volume et dossier de chaque envoi ; jamais le contenu.": "Fecha, servicio, host, volumen y expediente de cada envío; nunca el contenido."
+"Date, service, hôte, volume et dossier de chaque envoi ; jamais le contenu.": "Fecha, servicio, host, volumen y expediente de cada envío; nunca el contenido.",
+"PyPI et PyTorch (installation d’Open WebUI sur un poste)": "PyPI y PyTorch (instalación de Open WebUI en un puesto)",
+"États-Unis (Python Software Foundation ; Linux Foundation pour PyTorch)": "Estados Unidos (Python Software Foundation; Linux Foundation para PyTorch)",
+"Aucune donnée du cabinet (téléchargement de logiciels)": "Ningún dato del despacho (descarga de software)",
+"Lecture seule ; à la demande de l’administrateur du poste": "Solo lectura; a petición del administrador del puesto",
+"Dictée non configurée sur ce poste : utilisez la dictée du poste (Paramètres › Voix › « Dictée sur ce poste »).": "Dictado no configurado en este puesto: utilice el dictado del puesto (Ajustes › Voz › «Dictado en este puesto»)."
 }

@@ -31,7 +31,7 @@ def _champ(nom, libelle, type_='text', requis=False, valeur=''):
     return '<label>%s <input type="%s" name="%s"%s value="%s"></label>' % (e(libelle), type_, e(nom, quote=True), ' required' if requis else '', e(str(valeur), quote=True))
 
 
-def _lien_api(prefix, route, **params):
+def _lien_api(prefix, route, /, **params):
     return e('%s/api440/m5689/gestion/%s?%s' % (prefix, route, urlencode(params)), quote=True)
 
 

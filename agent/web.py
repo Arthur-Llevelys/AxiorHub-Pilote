@@ -252,6 +252,12 @@ REASONS['uidvalidity_requise']='Le brouillon doit être rouvert depuis sa boîte
 REASONS['ecriture_refusee_par_le_compte']='Le compte relié a refusé l’écriture lors de sa qualification : rien n’a été fait. Accordez-lui ce droit, puis relancez la qualification.'
 REASONS['transcription_trop_longue']='La transcription a pris trop de temps : le moteur Vocal du serveur est surchargé.'
 REASONS['transcription_en_cours']='Une transcription est déjà en cours. Réessayez dans quelques secondes.'
+REASONS['marqueurs_occupes_reessayer']='D’autres demandes du même compte attribuaient des marqueurs au même moment : rien n’a été envoyé. Réessayez.'   # 5.6.114 (B11)
+REASONS['talk_fenetre_poste_seulement']='La fenêtre Talk séparée ne s’ouvre que sur un poste : ici, utilisez « Ouvrir Talk dans un nouvel onglet ».'   # 5.6.114 (B8)
+REASONS['talk_non_active']='La page Talk n’est pas activée pour votre compte (Paramètres › Connexions › Nextcloud Talk).'
+REASONS['talk_fenetre_impossible']='Aucun navigateur trouvé sur ce poste pour ouvrir Talk : ouvrez-le dans le navigateur.'
+REASONS['dictee_non_configuree_poste']=('Dictée non configurée sur ce poste : l’ancienne passerelle vocale est encore activée, sans jeton. '
+  'Utilisez la dictée du poste : Paramètres › Voix › « Dictée sur ce poste » (moteur local, aucun envoi).')   # 5.6.114 (B10)
 from .dictee56110 import MESSAGES as _M56110   # 5.6.110 (lot D) : route /dictation, dictée sur ce poste (codes propres seulement ; les autres gardent leur message)
 from .erreurs5634 import DICTEE56110 as _C56110
 REASONS.update({k:_M56110[k] for k in sorted(_C56110|{'transcription_invalide','dictee_trop_volumineuse'}) if k not in REASONS})
@@ -284,6 +290,7 @@ JOB_LABELS['lecteur56106_resume']='Résumé par l’IA des courriels choisis'   
 JOB_LABELS['openwebui_comptes56113']='Compte reporté dans Open WebUI'   # 5.6.113 (lot 2)
 JOB_LABELS['openwebui_miroir56113']='Échange avec l’agent AxiorHub recopié dans Open WebUI'   # 5.6.113 (lot 5)
 JOB_LABELS['openwebui_liens56113']='Conversations Open WebUI rattachées aux dossiers'   # 5.6.113 (lot 4)
+JOB_LABELS['openwebui_synchro56114']='Conversations Open WebUI du poste recopiées au cabinet'   # 5.6.114 (L5)
 JOB_LABELS['reunions56113_transcrire']='Réunions : transcription locale de l’enregistrement'   # 5.6.113 (lot 9)
 JOB_LABELS['reunions56113_resumer']='Réunions : compte rendu proposé par le modèle local'   # 5.6.113 (lot 9)
 JOB_LABELS['fraude56106_avis']='Second avis de l’IA locale sur un courriel suspect'   # 5.6.106 (lot F)
@@ -729,11 +736,18 @@ class App:
         # 5.6.56 : le cloisonnement de la requête (dossiers masqués au lecteur) ne survit pas à la réponse sur le même fil d'exécution ;
         # une réponse diffusée en flux (générateur) le conserve jusqu'à la fin de sa lecture.
         from .membres5650 import clear as _clear5656
+        from . import charge56114 as _ch114   # 5.6.114 (B13) : l'outil Open WebUI n'occupe jamais toutes les voies de l'interface
+        if 'axiorhub.outil114' not in env and _ch114.appel_outil(env):
+            env['axiorhub.outil114']=True
+            return _ch114.servir_outil(self,env,start_response,self._state_dir5642() or '')
+        _n114=None if 'axiorhub.outil114' in env else _ch114.debut(env)   # requêtes en cours (« État du système »), lentes au journal
         try:
             out=self._serve5656(env,start_response)
         except BaseException:
             _clear5656()
             raise
+        finally:
+            if _n114 is not None:_ch114.fin(_n114,self._state_dir5642() or '')
         if isinstance(out,(list,tuple)):
             _clear5656()
         return out
@@ -940,6 +954,22 @@ class App:
                     if _owui112:
                         headers=[(n,v) for n,v in headers if n!='Permissions-Policy']+[('Permissions-Policy',
                           'camera=(), microphone=(self "%s"), clipboard-read=(self "%s"), clipboard-write=(self "%s"), fullscreen=(self "%s"), display-capture=(), geolocation=()' % ((_owui112,)*4))]
+                # 5.6.114 (lot L4) : Open WebUI installé sur ce poste et choisi — son origine de bouclage dans le cadre, connexion automatique (cookie de session)
+                try:
+                    from . import openwebui_poste56114 as _owp114
+                    _loc114=_owp114.origine_cadre(cfg)
+                except Exception:   # noqa: BLE001 — l'instance du cabinet reste la référence
+                    _loc114=''
+                if _loc114:
+                    frame_origin=(frame_origin+' '+_loc114).strip()
+                    if _path=='/conversations-ia' or (_path=='/dossier' and 'vue=conversation' in str(env.get('QUERY_STRING',''))):
+                        headers=[(n,v) for n,v in headers if n!='Permissions-Policy']+[('Permissions-Policy',
+                          'camera=(), microphone=(self "%s"), clipboard-read=(self "%s"), clipboard-write=(self "%s"), fullscreen=(self "%s"), display-capture=(), geolocation=()' % ((_loc114,)*4))]
+                        try:
+                            _ck114=_owp114.cookie_cadre(cfg)
+                        except Exception:   # noqa: BLE001
+                            _ck114=''
+                        if _ck114:headers.append(('Set-Cookie',_ck114))
                 # 5.6.94 (V02) : 'wasm-unsafe-eval' seul autorise la compilation WebAssembly (voix Brindille, Alkove) ; jamais 'unsafe-eval' ni 'unsafe-inline'
                 csp="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; img-src 'self'; style-src 'self'; font-src 'self' data:; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; frame-src 'self'"+((' '+frame_origin) if frame_origin else '')+"; frame-ancestors 'none'; base-uri 'none'"
                 headers=[(name,csp if name=='Content-Security-Policy' else value) for name,value in headers]
@@ -993,7 +1023,7 @@ class App:
                     def live_form(action,label,fields=None,extra=''):
                         hidden={'csrf':auth['csrf'],'action':action,**(fields or {})}
                         return '<form method="post" action="'+e(prefix)+'/action">'+''.join('<input type="hidden" name="'+e(k)+'" value="'+e(v)+'">' for k,v in hidden.items())+extra+'<button>'+e(label)+'</button></form>'
-                    def live_link(p,label,**kw):return '<a href="'+e(prefix+p+('?' + urlencode(kw) if kw else ''))+'">'+e(label)+'</a>'
+                    def live_link(p,label,/,**kw):return '<a href="'+e(prefix+p+('?' + urlencode(kw) if kw else ''))+'">'+e(label)+'</a>'
                     from .live430 import enhance_forms
                     try:body=enhance_forms(today_page(live_desk,live_form,live_link),prefix)
                     finally:live_desk.db.close()
@@ -1511,13 +1541,13 @@ class App:
 
     def page(self,c,auth,path,args):
         prefix=auth.get('prefix','/agent-courriel')
-        url=lambda p,**kw:prefix+p+('?' + urlencode(kw) if kw else '')
+        url=lambda p,/,**kw:prefix+p+('?' + urlencode(kw) if kw else '')
         def form(action,label,fields=None,extra=''):
             if action=='associate':
                 extra+='<label>Références supplémentaires dans les objets<input name="references" placeholder="Ex. CLIENT-A, ADVERSE-A"></label>'
             hidden={'csrf':auth['csrf'],'action':action,**(fields or {})}
             return '<form method="post" enctype="application/x-www-form-urlencoded" action="'+e(url('/action'))+'">'+''.join('<input type="hidden" name="'+e(k)+'" value="'+e(v)+'">' for k,v in hidden.items())+extra+'<button>'+e(label)+'</button></form>'
-        def link(p,label,**kw):
+        def link(p,label,/,**kw):   # 5.6.114 (B1) : positionnels seulement — une adresse avec ?p=… ou ?label=… ne fait plus planter l'en-tête
             return '<a href="'+e(url(p,**kw))+'">'+e(label)+'</a>'
         desk=Desk(c);matters=load_matters(c);by_id={m['id']:m for m in matters}
         state=State(c['state_dir']);counts=state.counts()
@@ -1701,6 +1731,13 @@ class App:
         elif path=='/etat-systeme':
             from .reliability393_ui import page as reliability_page
             main+=reliability_page(desk,args,form,link,REASONS,JOB_LABELS)
+            try:   # 5.6.114 (B12) : contrôle d'intégrité des bases (PRAGMA quick_check, lecture seule, temps borné)
+                from .secours56109 import integrite_html as _integrite114
+                main+=_integrite114(c['state_dir'],prefix,forcer=args.get('integrite')=='1')
+            except Exception:   # noqa: BLE001 — la page reste affichée sans ce contrôle
+                pass
+            from .charge56114 import section_html as _charge114   # 5.6.114 (B13) : requêtes en cours, la plus longue, refus de l'outil
+            main+=_charge114()
         elif path=='/routage-hybride':
             from .hybrid400_ui import page as hybrid_page
             main+=hybrid_page(desk,args,form,prefix=prefix)   # 5.6.109 (I2) : lien vers « Consommation et coûts » avec le préfixe
@@ -1776,7 +1813,8 @@ class App:
                 main+='<p class="notice">'+str(len(info['jobs']))+' opération(s) active(s). Les demandes de réponse et les questions passent avant l’indexation.</p>'
         elif path=='/talk':   # 5.6.43 (cahier v9, § 22) : Nextcloud Talk de l'utilisateur, dans un cadre (session du navigateur)
             from .talk5643 import page_html as talk_page
-            main+=talk_page(desk,str(auth.get('owner') or 'cabinet'),prefix)
+            from .talk5643 import est_poste as _poste_talk114
+            main+=talk_page(desk,str(auth.get('owner') or 'cabinet'),prefix,poste=_poste_talk114(auth))   # 5.6.114 (B8) : fenêtre propre sur un poste
         elif path=='/planning':
             vue=args.get('vue','')
             if vue not in ('agenda','taches','organiser'):vue='organiser' if (args.get('proposal') or args.get('job')) else 'agenda'

@@ -3,6 +3,9 @@
 - Programme : ``%LOCALAPPDATA%\\Programs\\AxiorHub Pilote\\app-<version>`` (une version active ; les précédentes sont retirées
   après une installation réussie).
 - Raccourcis : menu Démarrer (toujours), Bureau (au choix), dossier Démarrage de la session (au choix : services sans fenêtre).
+- 5.6.114 (B2) : icône stable ``AxiorHub Pilote.ico`` à la racine du programme (hors des dossiers de version) pour tous les
+  raccourcis, identifiant d'application « AxiorHub.Pilote » sur les raccourcis du menu Démarrer et du Bureau (même identité que la
+  fenêtre), et remise à jour, à chaque installation, des épingles de la barre des tâches qui visaient un ancien dossier de version.
 - Désinstallation : entrée « Applications installées » de Windows (clé HKCU ...\\Uninstall\\AxiorHubPilote). Les données de
   l'utilisateur (``%LOCALAPPDATA%\\AxiorHub Pilote``) sont conservées, sauf demande explicite.
 
@@ -56,20 +59,103 @@ SHORTCUTS = {'menu': APP + '.lnk', 'bureau': APP + '.lnk', 'demarrage': APP + ' 
 SHORTCUT_DEMO = APP + ' — Démo.lnk'   # 5.6.107 (lot M) : second raccourci du menu Démarrer, « AxiorHub Pilote — Démo » (poste.py --demo)
 
 
-def make_shortcut(link, target, arguments='', workdir='', description=''):
-    """Raccourci Windows (.lnk) par l'objet COM WScript.Shell ; les valeurs passent par l'environnement (aucune injection)."""
+def make_shortcut(link, target, arguments='', workdir='', description='', icon=None):
+    """Raccourci Windows (.lnk) par l'objet COM WScript.Shell ; les valeurs passent par l'environnement (aucune injection).
+    5.6.114 (B2) : ``icon`` — fichier d'icône stable ; à défaut, l'icône intégrée de la cible."""
     link = Path(link)
     link.parent.mkdir(parents=True, exist_ok=True)
     script = ("$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:AXH_LNK);$s.TargetPath=$env:AXH_TARGET;"
-              "$s.Arguments=$env:AXH_ARGS;$s.WorkingDirectory=$env:AXH_DIR;$s.IconLocation=$env:AXH_TARGET+',0';"
+              "$s.Arguments=$env:AXH_ARGS;$s.WorkingDirectory=$env:AXH_DIR;$s.IconLocation=$env:AXH_ICON;"
               "$s.Description=$env:AXH_DESC;$s.Save()")
     env = {**os.environ, 'AXH_LNK': str(link), 'AXH_TARGET': str(target), 'AXH_ARGS': arguments, 'AXH_DIR': str(workdir or Path(target).parent),
-           'AXH_DESC': description}
+           'AXH_DESC': description, 'AXH_ICON': str(icon or target) + ',0'}
     done = subprocess.run(['powershell', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script], env=env,
                           stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, creationflags=NO_WINDOW, check=False, timeout=60)
     if done.returncode or not link.is_file():
         raise OSError('raccourci_non_cree: ' + done.stderr.decode('utf-8', 'replace')[:200])
     return link
+
+
+ICON_FILE = APP + '.ico'   # 5.6.114 (B2) : à la racine du programme, survit aux mises à jour (les dossiers app-<version> sont retirés)
+PNG_ICONS = ('axiorhub-icon-192.png', 'axiorhub-icon.png')
+
+
+def taskbar_pins_dir():
+    """Dossier des épingles de la barre des tâches de l'utilisateur. Essais à blanc (emplacements redirigés par ``AXIORHUB_WIN_*``) :
+    seulement ``AXIORHUB_WIN_EPINGLES`` ; jamais les épingles réelles de la session."""
+    if os.environ.get('AXIORHUB_WIN_EPINGLES'):
+        return Path(os.environ['AXIORHUB_WIN_EPINGLES'])
+    if any(os.environ.get(n) for n in ('AXIORHUB_WIN_LOCALAPPDATA', 'AXIORHUB_WIN_RACINE', 'AXIORHUB_WIN_MENU')):
+        return None
+    appdata = Path(os.environ.get('APPDATA') or Path.home() / 'AppData' / 'Roaming')
+    return appdata / 'Microsoft' / 'Internet Explorer' / 'Quick Launch' / 'User Pinned' / 'TaskBar'
+
+
+def install_icon(target, root):
+    """5.6.114 (B2) : copie l'icône livrée (``axiorhub.ico`` à côté des exécutables) en ``<racine>/AxiorHub Pilote.ico`` ; archive plus
+    ancienne sans icône : fichier .ico construit à partir des PNG de l'application. Retourne le chemin, ou None (icône de l'exécutable)."""
+    from windows import marque
+    stable = Path(root) / ICON_FILE
+    source = Path(target) / marque.ICONE_LIVREE
+    try:
+        if source.is_file():
+            shutil.copyfile(source, stable)
+            return stable
+        for folder in (Path(target) / '_internal' / 'agent' / 'static', Path(target) / 'agent' / 'static'):
+            pngs = [(folder / n).read_bytes() for n in PNG_ICONS if (folder / n).is_file()]
+            if pngs:
+                stable.write_bytes(marque.ico_from_pngs(pngs))
+                return stable
+    except (OSError, ValueError):
+        pass
+    return stable if stable.is_file() else None
+
+
+def _inside_versions(path, root):
+    """Vrai si ``path`` est un exécutable AxiorHub d'un dossier de version de ``root`` (``<racine>/app-*/``), présent ou déjà retiré."""
+    import ntpath
+    p = ntpath.normcase(ntpath.normpath(str(path or '')))
+    folder = ntpath.dirname(p)
+    return (bool(path) and ntpath.basename(folder).startswith('app-') and ntpath.dirname(folder) == ntpath.normcase(ntpath.normpath(str(root)))
+            and ntpath.basename(p) in (GUI_EXE.lower(), 'axiorhub-service.exe'))
+
+
+def refresh_pins(root, exe, icon=None, folder=None):
+    """5.6.114 (B2) : les raccourcis épinglés à la barre des tâches qui visent un exécutable d'un dossier de version de CETTE installation
+    (dossier retiré à la mise à jour : épingle sans icône, lancement impossible) sont remis à jour sur place : nouvelle cible, dossier de
+    travail, icône stable, identifiant d'application. Aucun autre raccourci n'est touché. Retourne les noms mis à jour."""
+    if os.name != 'nt':
+        return []
+    folder = taskbar_pins_dir() if folder is None else Path(folder)
+    if folder is None or not folder.is_dir():
+        return []
+    from windows import marque
+    done = []
+    for link in sorted(folder.glob('*.lnk')):
+        try:
+            info = marque.shortcut_info(link)
+            if not _inside_versions(info.get('target'), root):
+                continue
+            import ntpath
+            gui = ntpath.basename(info['target']).lower() == GUI_EXE.lower()
+            target = Path(exe) if gui else Path(exe).parent / 'axiorhub-service.exe'
+            if marque.update_shortcut(link, target=target, workdir=Path(exe).parent, icon=str(icon or target) + ',0',
+                                      app_id=marque.APP_ID if gui else None):
+                done.append(link.name)
+        except OSError:
+            continue
+    return done
+
+
+def brand_shortcut(link):
+    """Identifiant d'application d'AxiorHub sur un raccourci : même groupe, même icône et même épingle que la fenêtre."""
+    if os.name != 'nt':
+        return False
+    try:
+        from windows import marque
+        return marque.update_shortcut(link, app_id=marque.APP_ID)
+    except OSError:
+        return False
 
 
 def write_registry(root, version, exe, size_kb):
@@ -209,19 +295,28 @@ def install(archive, version, root=None, desktop=True, startup=False, shortcuts=
             shutil.rmtree(old, ignore_errors=True)
     (root / 'version.txt').write_text(version + '\n', encoding='utf-8')
     exe = target / GUI_EXE
+    icon = install_icon(target, root)   # 5.6.114 (B2) : icône hors du dossier de version
     if shortcuts:
         say('Raccourcis…')
         dirs = shortcut_dirs()
-        make_shortcut(dirs['menu'] / SHORTCUTS['menu'], exe, '', target, 'AxiorHub Pilote — agent de cabinet, sur ce poste')
-        make_shortcut(dirs['menu'] / SHORTCUT_DEMO, exe, '--demo', target, 'AxiorHub Pilote — Démo : cabinet fictif, données séparées, aucun envoi')
+        make_shortcut(dirs['menu'] / SHORTCUTS['menu'], exe, '', target, 'AxiorHub Pilote — agent de cabinet, sur ce poste', icon=icon)
+        brand_shortcut(dirs['menu'] / SHORTCUTS['menu'])
+        make_shortcut(dirs['menu'] / SHORTCUT_DEMO, exe, '--demo', target, 'AxiorHub Pilote — Démo : cabinet fictif, données séparées, aucun envoi', icon=icon)
         if desktop:
-            make_shortcut(dirs['bureau'] / SHORTCUTS['bureau'], exe, '', target, 'AxiorHub Pilote')
+            make_shortcut(dirs['bureau'] / SHORTCUTS['bureau'], exe, '', target, 'AxiorHub Pilote', icon=icon)
+            brand_shortcut(dirs['bureau'] / SHORTCUTS['bureau'])
         else:
             _remove(dirs['bureau'] / SHORTCUTS['bureau'])
         if startup:
-            make_shortcut(dirs['demarrage'] / SHORTCUTS['demarrage'], exe, '--no-window', target, 'Services AxiorHub Pilote à l’ouverture de session')
+            make_shortcut(dirs['demarrage'] / SHORTCUTS['demarrage'], exe, '--no-window', target, 'Services AxiorHub Pilote à l’ouverture de session', icon=icon)
         else:
             _remove(dirs['demarrage'] / SHORTCUTS['demarrage'])
+        refreshed = refresh_pins(root, exe, icon)   # 5.6.114 (B2) : épingles de la barre des tâches qui visaient une ancienne version
+        if refreshed:
+            say('Épingles de la barre des tâches mises à jour : %d.' % len(refreshed))
+        if os.name == 'nt':
+            from windows import marque
+            marque.notify_shell()
     if registry:
         write_registry(root, version, exe, _size_kb(target))
         write_protocol(exe)   # 5.6.97 (A05) : liaison ChatGPT demandée par le serveur du cabinet

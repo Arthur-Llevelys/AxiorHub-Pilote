@@ -89,6 +89,9 @@ SERVICES = (
      'France pour Pennylane et Axonaut ; à vérifier pour les autres', 'Clients et factures', 'Activé par le cabinet', ''),
     ('github', 'GitHub (mises à jour d’AxiorHub)', ('github.com', 'githubusercontent.com'), 'États-Unis (société américaine)',
      'Aucune donnée du cabinet (téléchargement de la mise à jour)', 'Lecture seule', 'https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement'),
+    ('pypi', 'PyPI et PyTorch (installation d’Open WebUI sur un poste)', ('pypi.org', 'pythonhosted.org', 'download.pytorch.org'), 'États-Unis (Python Software Foundation ; Linux Foundation pour PyTorch)',
+     'Aucune donnée du cabinet (téléchargement de logiciels)', 'Lecture seule ; à la demande de l’administrateur du poste',
+     'https://policies.python.org/pypi.org/Privacy-Notice/'),   # 5.6.114 (lot L4)
     ('modeles_locaux', 'Téléchargement de modèles (Hugging Face, Ollama)', ('huggingface.co', 'ollama.com'), AVERIFIER,
      'Aucune donnée du cabinet (téléchargement d’un modèle)', 'Lecture seule', ''),
 )

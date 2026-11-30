@@ -221,13 +221,20 @@ class Supervisor:
         self.timer = self.monitor = None
         self.args, self.restarts, self.faults, self.lock = {}, {}, {}, None
         self.registry_lock = threading.Lock()
+        self.owui_generation = None   # 5.6.114 (lot L4) : génération d'Open WebUI du poste en marche (changée par une mise à jour)
 
-    def _spawn(self, name, args):
+    def _spawn(self, name, args, commande=None, extra_env=None, cwd=None):
+        """``commande`` (5.6.114, lot L4) : programme lancé tel quel (Open WebUI du poste, dans son propre environnement) au lieu de
+        l'interpréteur des services ; ``extra_env`` et ``cwd`` lui sont propres."""
         log = self.logs.get(name)
         if log is None or log.closed:
             log = open(self.p['logs'] / (name + '.log'), 'ab')
             self.logs[name] = log
         env = {**os.environ, 'PYTHONDONTWRITEBYTECODE': '1', 'PYTHONIOENCODING': 'utf-8', 'PYTHONUTF8': '1'}
+        if commande is not None:   # programme d'un autre environnement Python : rien de l'interpréteur de l'application (paquet figé)
+            env = {k: v for k, v in env.items() if not k.startswith(('_PYI', '_MEIPASS')) and k not in ('PYTHONHOME', 'PYTHONPATH', 'VIRTUAL_ENV')}
+        if extra_env:
+            env.update(extra_env)
         if self.demo:   # 5.6.107 (lot M) : dossier de données et comptes de la démo, jamais ceux du poste réel
             from agent.demo56107 import environnement
             env.update(environnement(self.p['data']))
@@ -236,7 +243,8 @@ class Supervisor:
         else:
             extra = {'creationflags': NO_WINDOW | getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0)}   # 5.6.25 : sans console visible
         self.args[name] = args
-        self.procs[name] = subprocess.Popen([self.python, *args], cwd=str(self.root), stdout=log, stderr=subprocess.STDOUT, env=env, **extra)
+        argv = list(commande) if commande is not None else [self.python, *args]
+        self.procs[name] = subprocess.Popen(argv, cwd=str(cwd or self.root), stdout=log, stderr=subprocess.STDOUT, env=env, **extra)
         return self.procs[name]
 
     def _write_runtime(self):
@@ -297,12 +305,63 @@ class Supervisor:
                 if vivant:
                     self._terminate(proc)
 
+    def _openwebui114(self):
+        """5.6.114 (lot L4) : Open WebUI installé sur ce poste, lancé seulement s'il est installé et choisi (Paramètres › Open WebUI),
+        arrêté dès qu'il ne l'est plus, relancé sur une nouvelle génération (mise à jour, retour) ; relances bornées comme les autres ;
+        journal ``openwebui.log``. Jamais en démo."""
+        try:
+            from agent.openwebui_poste56114 import commande_service, generation_voulue
+            generation = generation_voulue(self.p['config'])
+        except Exception:   # pylint: disable=broad-except — module absent ou état illisible : rien n'est lancé
+            generation = None
+        with self.registry_lock:
+            if self.stop_event.is_set():
+                return
+            proc = self.procs.get('openwebui')
+            vivant = proc is not None and proc.poll() is None
+            if generation is None:
+                self.faults.pop('openwebui', None)
+                self.owui_generation = None
+                if vivant:
+                    self._terminate(proc)
+                return
+            if vivant and self.owui_generation != generation:
+                self._terminate(proc)
+                try:
+                    proc.wait(30)
+                except subprocess.TimeoutExpired:
+                    pass
+                self.faults.pop('openwebui', None)
+                self.restarts.pop('openwebui', None)
+                proc, vivant = None, False
+            if vivant or 'openwebui' in self.faults:
+                return
+            try:   # port (repris s'il est libre) et environnement choisis seulement au lancement
+                voulu = commande_service(self.p['config'], self.port)
+            except Exception:   # pylint: disable=broad-except — aucun port libre, coffre illisible : nouvel essai au tour suivant
+                voulu = None
+            if voulu is None:
+                return
+            if proc is not None and self.owui_generation == voulu['generation']:
+                now = time.time()
+                history = [t for t in self.restarts.get('openwebui', []) if now - t < RESTART_LIMIT[1]]
+                if len(history) >= RESTART_LIMIT[0]:
+                    self.faults['openwebui'] = 'arrets_repetes_code_%s' % proc.returncode
+                    self._log('Open WebUI du poste arrêté %d fois en 10 minutes : relance suspendue (voir openwebui.log).' % len(history))
+                    return
+                history.append(now)
+                self.restarts['openwebui'] = history
+                self._log('Open WebUI du poste arrêté (code %s) : relance n° %d.' % (proc.returncode, len(history)))
+            self.owui_generation = voulu['generation']
+            self._spawn('openwebui', [], commande=voulu['argv'], extra_env=voulu['env'], cwd=voulu['cwd'])
+
     def _watch(self):
         """5.6.24 (F24) : surveillance bornée — un service arrêté est relancé avec une temporisation progressive ; au-delà de
         RESTART_LIMIT, la boucle de plantage devient un défaut visible (runtime.json, journal) au lieu d'une relance infinie."""
         while not self.stop_event.wait(2):
             if not self.demo:   # 5.6.107 (lot M) : jamais de liaison entre postes en démo
                 self._liaison103()
+                self._openwebui114()   # 5.6.114 (lot L4) : Open WebUI de ce poste
             for name in self.services:
                 proc = self.procs.get(name)
                 if proc is None or proc.poll() is None or name in self.faults:

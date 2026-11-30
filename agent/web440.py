@@ -93,6 +93,7 @@ STATIC.update({'/static/v56110-documents.js': 'text/javascript', '/static/v56110
 STATIC.update({'/static/v56111-conversation.js': 'text/javascript', '/static/v56111-conversation.css': 'text/css'})
 STATIC.update({'/static/v56112-conversations.js': 'text/javascript', '/static/v56112.css': 'text/css'})
 STATIC.update({'/static/v56113-personnes.js': 'text/javascript', '/static/v56113-personnes.css': 'text/css'})   # 5.6.113 (RGPD) : page « Données d'une personne »
+STATIC.update({'/static/v56114-openwebui-poste.js': 'text/javascript'})   # 5.6.114 (lot L4) : Open WebUI sur ce poste (suivi des étapes)
 STATIC.update({'/static/v56113-openwebui.js': 'text/javascript'})   # 5.6.113 (lot 3) : réglages d'Open WebUI dans les Paramètres   # 5.6.112 : Conversations IA (Open WebUI)   # 5.6.111 (lot F) : onglet « Conversation IA » du dossier
 STATIC.update({'/static/v56113-traduction.js': 'text/javascript', '/static/v56113-traduction.css': 'text/css'})   # 5.6.113 (lot 10)
 STATIC.update({'/static/v56113-conservation.js': 'text/javascript', '/static/v56113-conservation.css': 'text/css'})   # 5.6.113 (RGPD)
@@ -257,6 +258,7 @@ def human(code):
         'texte_a_ajouter_vide': 'Dites ce qu’il faut ajouter.',
         'aucune_phrase_a_supprimer': 'Il n’y a plus de phrase à supprimer dans le corps du message.',
         'dictee_locale_non_configuree': 'La passerelle Vocal locale n’est pas activée : la dictée vocale est indisponible.',
+        'dictee_non_configuree_poste': 'Dictée non configurée sur ce poste : utilisez la dictée du poste (Paramètres › Voix › « Dictée sur ce poste »).',
         'envoi_desactive': 'L’envoi depuis AxiorHub est désactivé : activez « Autoriser l’envoi quand je clique sur Envoyer » dans Paramètres › '
                            'Messagerie, ou utilisez « Ouvrir dans la messagerie ».',
         'envoi_non_active_pour_ce_dossier': 'L’envoi n’est pas autorisé pour le dossier de ce brouillon : dans Paramètres › Messagerie, choisissez '
@@ -1159,6 +1161,9 @@ def api(env, desk, auth, prefix, name, args, method):
     if name.startswith('m56110/dictee/'):   # 5.6.110 (lot D) : dictée sur ce poste (état ; installer, retirer, régler, vérifier : administrateur, 409, no-store, clé d'idempotence)
         from . import dictee56110
         return dictee56110.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56114/openwebui-poste/'):   # 5.6.114 (lot L4) : Open WebUI installé sur ce poste (état, export ; installer, choisir, régler, mettre à jour, désinstaller, mot de passe : administrateur d'un poste, CSRF, no-store)
+        from . import openwebui_poste56114
+        return openwebui_poste56114.api(env, desk, auth, prefix, name, args, method)
     if name.startswith('m56110/documents/'):   # 5.6.110 (lot S) : serveur de documents sur ce poste (état, installer, démarrer, arrêter, tester, désinstaller, revenir : administrateur d'un poste, 409, no-store, clé d'idempotence)
         from . import documents56110
         return documents56110.api(env, desk, auth, prefix, name, args, method)

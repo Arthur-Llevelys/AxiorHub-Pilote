@@ -59,6 +59,7 @@
   var DUREE_MAX = 60000, OCTETS_MAX = 8000000;
   var ERREURS = {
     dictee_locale_non_configuree: 'Dictée désactivée dans Paramètres (Vocal local) : demandez à l’administrateur de l’activer.',
+    dictee_non_configuree_poste: 'Dictée non configurée sur ce poste : utilisez la dictée du poste (Paramètres › Voix › « Dictée sur ce poste »).',
     pont_vocal_injoignable: 'Le pont vocal local ne répond pas : vérifiez que Vocal local (Whisper) est démarré sur le serveur.',
     transcription_locale_en_echec: 'La transcription locale a échoué. Réessayez.',
     transcription_trop_longue: 'Transcription trop longue : dictez des passages plus courts.',

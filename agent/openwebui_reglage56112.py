@@ -7,20 +7,28 @@ manque ou a changé (relancer ne crée aucun doublon) ; rien de ce que le cabine
 Étapes (formes essayées sur Open WebUI 0.13.5, ``ghcr.io/open-webui/open-webui@sha256:e0dc5a8b…``) :
 - ``outil`` : outil AxiorHub (``integrations/openwebui/axiorhub_tool.py``) créé ou mis à jour (``/api/v1/tools/create`` ou
   ``/id/axiorhub/update``), ses réglages (adresse de l'API AxiorHub, jeton) posés (``/valves/update``), ouvert à tout le cabinet ;
+- ``essentiel`` (5.6.114, B4) : outil « AxiorHub essentiel » (``axiorhub_essentiel``), tiré du même fichier mais réduit à une quinzaine de
+  fonctions (``ESSENTIELLES``) : sa description, relue par le modèle à chaque message, est bien plus courte. Mêmes réglages que l'outil
+  complet (posés par root, ou recopiés de l'outil complet par le service) ; ouvert à tout le cabinet. L'outil complet reste installé ;
 - ``connexions`` : connexions compatibles OpenAI (Mistral, OpenRouter, OpenAI, Anthropic, Gemini) et Ollama d'AxiorHub ajoutées
   (``/openai/config/update``, ``/ollama/config/update``) ; une clé de fournisseur n'est transmise que si la personne l'a accepté ;
 - ``mcp`` : connecteurs MCP actifs du registre d'AxiorHub ajoutés aux serveurs d'outils (``/api/v1/configs/tool_servers``, type
   ``mcp``) ; leur jeton suit la même règle que les clés ;
 - ``competences`` : compétences approuvées par un avocat dans AxiorHub (texte déclaratif seulement) copiées (``/api/v1/skills``) ;
 - ``modele`` : modèle « AxiorHub Avocat » (invite système ``SYSTEM-PROMPT-AXIORHUB.md``, outil et compétences AxiorHub) sur un modèle de
-  base réellement proposé par Open WebUI, ouvert à tout le cabinet et choisi par défaut (``/api/v1/configs/models``) ;
+  base réellement proposé par Open WebUI, ouvert à tout le cabinet et choisi par défaut s'il n'y en a aucun (``/api/v1/configs/models``) ;
+  5.6.114 (B6) : modèle de base et outil attaché (essentiel par défaut) choisis dans Paramètres › Open WebUI ; « Imposer “AxiorHub Avocat”
+  comme modèle par défaut » (case de l'administrateur, décochée par défaut) remplace un modèle par défaut déjà choisi ;
 - ``invites`` : invites ``/dossier``, ``/echeances``, ``/courriel``, ``/recherche`` (``/api/v1/prompts``) ;
 - ``permissions`` : clés d'API permises aux comptes (``/api/v1/users/default/permissions``) ;
 - ``parametres`` : chaque modèle employé par AxiorHub et proposé par Open WebUI reçoit les paramètres de génération d'AxiorHub (fonction
   « assistant », profil Juridique par défaut : température, top_p, top_k, min_p, pénalité de répétition, contexte, sans « réflexion »),
   filtrés comme AxiorHub les transmet au fournisseur ; le modèle « AxiorHub Avocat » reçoit les mêmes ;
 - ``voix`` : synthèse (Kokoro ou Chatterbox : même serveur, même voix, même vitesse ; ElevenLabs si sa clé est acceptée ; Brindille et
-  eSpeak, propres à AxiorHub : voix du navigateur) et dictée (Whisper de même taille que la dictée d'AxiorHub) (``/api/v1/audio/config``).
+  eSpeak, propres à AxiorHub : voix du navigateur) et dictée (``/api/v1/audio/config``). 5.6.114 (B3) : la dictée d'Open WebUI
+  (faster-whisper intégré, sans carte graphique dans l'image livrée) ne reprend plus la taille de la dictée d'AxiorHub (jusqu'à
+  ``large-v3-turbo`` : plusieurs minutes par phrase) : ``base`` par défaut (déjà dans l'image d'Open WebUI : aucun téléchargement),
+  ``small`` au plus sans carte graphique, réglable par l'administrateur.
 Accès « tout le cabinet » : ``{'principal_type': 'user', 'principal_id': '*', 'permission': 'read'}`` (lecture seule).
 """
 import json
@@ -30,7 +38,14 @@ from urllib.parse import quote, urlsplit
 from .common import Stop
 
 OUTIL_ID = 'axiorhub'
+OUTIL_ESSENTIEL_ID = 'axiorhub_essentiel'
 MODELE_ID = 'axiorhub-avocat'
+# 5.6.114 (B4) : fonctions de l'outil « AxiorHub essentiel » (dossiers, courriels à traiter, échéances, agenda, tâches, recherche, synthèse
+# d'un dossier, brouillon supervisé, tableau de bord, analyse AxiorHub, suivi d'une opération).
+ESSENTIELLES = ('afficher_le_tableau_de_bord', 'afficher_les_priorites_du_jour', 'lister_les_signaux_proactifs', 'afficher_le_portefeuille_actif',
+                'ouvrir_un_dossier', 'lire_la_chronologie', 'lister_les_courriels_a_traiter', 'lire_l_agenda_sur_une_periode',
+                'lister_les_taches_nextcloud', 'rechercher_dans_le_cabinet', 'demander_une_analyse_axiorhub', 'preparer_un_brouillon_de_reponse',
+                'confirmer_un_brouillon', 'refuser_un_brouillon', 'verifier_une_operation')
 PUBLIC = [{'principal_type': 'user', 'principal_id': '*', 'permission': 'read'}]
 COMPATIBLES = {'openai': 'https://api.openai.com/v1', 'mistral': 'https://api.mistral.ai/v1', 'openrouter': 'https://openrouter.ai/api/v1',
                'anthropic': 'https://api.anthropic.com/v1', 'gemini': 'https://generativelanguage.googleapis.com/v1beta/openai'}
@@ -60,24 +75,30 @@ class Client:
     faux Open WebUI des essais, appelé ``transport(methode, chemin, corps)`` — avec la clé en quatrième argument s'il porte ``recoit_cle``."""
     TRANSPORT = None
 
-    def __init__(self, base, cle, delai=60, transport=None):
+    def __init__(self, base, cle, delai=60, transport=None, sans_cle=False, local_seulement=False):
+        """5.6.114 (§ 2 point 8) : ``local_seulement`` — Open WebUI de CE poste (adresse de bouclage seulement) : rien ne quitte la machine,
+        l'appel n'est pas inscrit au journal des envois vers l'extérieur (la passerelle est tout de même consultée). Ignoré pour une autre
+        adresse."""
         p = urlsplit(str(base or '').strip())
         boucle = (p.hostname or '') in ('127.0.0.1', 'localhost', '::1')
+        self.local_seulement = bool(local_seulement and boucle)
         if not p.hostname or p.username or p.password or p.query or p.fragment or not (p.scheme == 'https' or (p.scheme == 'http' and boucle)):
             raise ErreurOpenWebUI('adresse_openwebui_invalide')
-        if not re.fullmatch(r'[A-Za-z0-9._\-]{8,512}', str(cle or '')):
+        if not sans_cle and not re.fullmatch(r'[A-Za-z0-9._\-]{8,512}', str(cle or '')):
             raise ErreurOpenWebUI('cle_admin_invalide')
+        cle = '' if sans_cle else cle   # 5.6.114 : lecture publique (``/api/config``) sans aucune clé
         self.p, self.cle, self.delai = p, cle, delai
         self.transport = transport if transport is not None else Client.TRANSPORT
 
-    def _garde(self, methode, chemin, corps):
+    def _garde(self, methode, chemin, corps, volume=None):
         from . import common
         if common.EGRESS_GUARD is None:   # hors processus de service (commande de root, essais) : aucune passerelle posée
             return
 
         class _Garde:
-            local_only = False
-            volume56113 = 0 if corps is None else len(json.dumps(corps, ensure_ascii=False).encode('utf-8'))   # 5.6.113 : journal des envois (taille seulement)
+            local_only = self.local_seulement   # 5.6.114 : Open WebUI de ce poste (bouclage) : pas un envoi vers l'extérieur
+            volume56113 = (volume if volume is not None else
+                           0 if corps is None else len(json.dumps(corps, ensure_ascii=False).encode('utf-8')))   # 5.6.113 : journal des envois (taille seulement)
         url = '%s://%s%s%s' % (self.p.scheme, self.p.netloc, self.p.path.rstrip('/'), chemin.split('?', 1)[0])
         try:
             common.EGRESS_GUARD(_Garde(), methode, url, None if corps is None else '[corps JSON non transmis à la passerelle]')
@@ -89,18 +110,39 @@ class Client:
     def appel(self, methode, chemin, corps=None):
         self._garde(methode, chemin, corps)
         if self.transport is not None:   # essais : faux Open WebUI
-            if getattr(self.transport, 'recoit_cle', False):
-                return self.transport(methode, chemin, corps, self.cle)
-            return self.transport(methode, chemin, corps)
+            return self._faux(methode, chemin, corps)
+        donnees = None if corps is None else json.dumps(corps, ensure_ascii=False).encode('utf-8')
+        return self._http(methode, chemin, donnees, 'application/json' if corps is not None else '')
+
+    def _faux(self, methode, chemin, corps):
+        if getattr(self.transport, 'recoit_cle', False):
+            return self.transport(methode, chemin, corps, self.cle)
+        return self.transport(methode, chemin, corps)
+
+    def envoyer_fichier(self, chemin, nom, octets, type_mime='audio/wav'):
+        """5.6.114 (B3) : envoi d'UN fichier (``multipart/form-data``, champ ``file``), par exemple un son de test pour la dictée d'Open WebUI.
+        Le faux Open WebUI des essais reçoit ``{'fichier': nom, 'type': type_mime, 'taille': n}``."""
+        if not re.fullmatch(r'[A-Za-z0-9._-]{1,80}', nom or '') or not re.fullmatch(r'[a-z]+/[a-z0-9.+-]+', type_mime or ''):
+            raise ErreurOpenWebUI('fichier_invalide')
+        self._garde('POST', chemin, None, volume=len(octets))
+        if self.transport is not None:
+            return self._faux('POST', chemin, {'fichier': nom, 'type': type_mime, 'taille': len(octets)})
+        import secrets
+        borne = 'axiorhub' + secrets.token_hex(16)
+        donnees = (('--%s\r\nContent-Disposition: form-data; name="file"; filename="%s"\r\nContent-Type: %s\r\n\r\n' % (borne, nom, type_mime))
+                   .encode('ascii') + bytes(octets) + ('\r\n--%s--\r\n' % borne).encode('ascii'))
+        return self._http('POST', chemin, donnees, 'multipart/form-data; boundary=' + borne)
+
+    def _http(self, methode, chemin, donnees, type_contenu):
         import http.client
         import ssl
         conn = (http.client.HTTPSConnection(self.p.hostname, self.p.port or 443, timeout=self.delai, context=ssl.create_default_context())
                 if self.p.scheme == 'https' else http.client.HTTPConnection(self.p.hostname, self.p.port or 80, timeout=self.delai))
-        entetes = {'Authorization': 'Bearer ' + self.cle, 'Accept': 'application/json', 'User-Agent': 'AxiorHub-Pilote'}
-        donnees = None
-        if corps is not None:
-            donnees = json.dumps(corps, ensure_ascii=False).encode('utf-8')
-            entetes['Content-Type'] = 'application/json'
+        entetes = {'Accept': 'application/json', 'User-Agent': 'AxiorHub-Pilote'}
+        if self.cle:
+            entetes['Authorization'] = 'Bearer ' + self.cle
+        if type_contenu:
+            entetes['Content-Type'] = type_contenu
         try:
             conn.request(methode, self.p.path.rstrip('/') + chemin, body=donnees, headers=entetes)
             r = conn.getresponse()
@@ -113,6 +155,37 @@ class Client:
             return statut, (json.loads(brut.decode('utf-8')) if brut else None)
         except ValueError:
             return statut, None
+
+    def lire_ndjson(self, chemin, maximum=20_000_000):
+        """5.6.114 (§ 2 point 8) : lecture d'une réponse NDJSON (une ligne JSON par élément, ex. ``GET /api/v1/chats/all``). Rend
+        ``(statut, liste)`` ; une ligne illisible est ignorée. Le faux Open WebUI des essais rend directement ``(statut, liste)``."""
+        self._garde('GET', chemin, None)
+        if self.transport is not None:
+            return self._faux('GET', chemin, None)
+        import http.client
+        import ssl
+        conn = (http.client.HTTPSConnection(self.p.hostname, self.p.port or 443, timeout=self.delai, context=ssl.create_default_context())
+                if self.p.scheme == 'https' else http.client.HTTPConnection(self.p.hostname, self.p.port or 80, timeout=self.delai))
+        entetes = {'Accept': 'application/x-ndjson', 'User-Agent': 'AxiorHub-Pilote'}
+        if self.cle:
+            entetes['Authorization'] = 'Bearer ' + self.cle
+        try:
+            conn.request('GET', self.p.path.rstrip('/') + chemin, headers=entetes)
+            r = conn.getresponse()
+            brut, statut = r.read(maximum), r.status
+        except (OSError, http.client.HTTPException, ssl.SSLError):
+            raise ErreurOpenWebUI('openwebui_injoignable') from None
+        finally:
+            conn.close()
+        out = []
+        for ligne in brut.decode('utf-8', 'replace').splitlines():
+            try:
+                x = json.loads(ligne) if ligne.strip() else None
+            except ValueError:
+                continue
+            if isinstance(x, dict):
+                out.append(x)
+        return statut, out
 
     def exiger(self, methode, chemin, corps=None):
         statut, data = self.appel(methode, chemin, corps)
@@ -182,6 +255,65 @@ def outil(client, source, api_url, jeton):
     if meme and voulues == valves:
         return _resultat('outil', 'a_jour', 'Outil AxiorHub déjà à jour%s.' % nom)
     return _resultat('outil', 'fait', 'Outil AxiorHub mis à jour (version de ce serveur, réglages d’accès à AxiorHub)%s.' % nom)
+
+
+def source_essentiel(source):
+    """Source de l'outil « AxiorHub essentiel » : le fichier de l'outil complet (même code, mêmes garde-fous, même version), titre et
+    description changés, réduit aux fonctions ``ESSENTIELLES`` (les autres sont retirées de la classe avant qu'Open WebUI ne la lise)."""
+    texte = str(source or '')
+    texte = re.sub(r'(?m)^title: .*$', 'title: AxiorHub essentiel', texte, count=1)
+    texte = re.sub(r'(?m)^description: .*$', 'description: Dossiers, courriels à traiter, échéances, agenda, recherche et brouillons du cabinet '
+                   '(fonctions essentielles, réponses plus rapides).', texte, count=1)
+    return texte.rstrip('\n') + (
+        '\n\n\n# 5.6.114 (B4) : outil « AxiorHub essentiel » — seules ces fonctions restent ; leur description, relue par le modèle à chaque '
+        'message,\n# est bien plus courte que celle de l’outil complet (qui reste installé et peut être ajouté à une conversation).\n'
+        '_ESSENTIELLES = %r\n'
+        'for _nom in [n for n, f in list(vars(Tools).items()) if callable(f) and not n.startswith("_") and n != "Valves"]:\n'
+        '    if _nom not in _ESSENTIELLES:\n'
+        '        delattr(Tools, _nom)\n') % (ESSENTIELLES,)
+
+
+def essentiel(client, source, api_url='', jeton=''):
+    """Outil « AxiorHub essentiel » créé ou mis à jour à côté de l'outil complet. Réglages : ceux donnés par root (adresse, jeton), sinon
+    recopiés de l'outil complet déjà réglé (le service ne lit jamais le jeton ailleurs que dans Open WebUI)."""
+    if not api_url or not jeton:
+        complet = outil_existant(client)
+        if not complet:
+            return _resultat('essentiel', 'saute', 'Outil AxiorHub complet absent : lancez d’abord sudo axiorhub-mail openwebui sur le serveur.')
+        v = client.exiger('GET', '/api/v1/tools/id/%s/valves' % complet) or {}
+        api_url, jeton = str(v.get('AXIORHUB_API_URL') or ''), str(v.get('AXIORHUB_API_TOKEN') or '')
+        if not jeton:
+            return _resultat('essentiel', 'saute', 'Outil AxiorHub complet sans jeton : lancez sudo axiorhub-mail openwebui sur le serveur.')
+        reprises = {k: v[k] for k in ('TIMEOUT_SECONDS', 'JOB_WAIT_SECONDS', 'APPEL_MAX_SECONDS') if k in v}
+    else:
+        reprises = {}
+    forme = {'id': OUTIL_ESSENTIEL_ID, 'name': 'AxiorHub essentiel', 'content': source,
+             'meta': {'description': 'Fonctions essentielles d’AxiorHub Pilote : dossiers, courriels à traiter, échéances, agenda, recherche, brouillons',
+                      'manifest': {}}}
+    statut, actuel = client.appel('GET', '/api/v1/tools/id/' + OUTIL_ESSENTIEL_ID)
+    cree = not (statut == 200 and isinstance(actuel, dict))
+    meme = (not cree) and actuel.get('content') == source
+    if cree:
+        client.exiger('POST', '/api/v1/tools/create', forme)
+    elif not meme:
+        client.exiger('POST', '/api/v1/tools/id/%s/update' % OUTIL_ESSENTIEL_ID, dict(forme, meta=actuel.get('meta') or forme['meta']))
+    valves = client.exiger('GET', '/api/v1/tools/id/%s/valves' % OUTIL_ESSENTIEL_ID) or {}
+    voulues = dict(valves) if isinstance(valves, dict) else {}
+    voulues.update(reprises)
+    voulues.update({'AXIORHUB_API_URL': api_url, 'AXIORHUB_API_TOKEN': jeton})
+    if voulues != valves:
+        client.exiger('POST', '/api/v1/tools/id/%s/valves/update' % OUTIL_ESSENTIEL_ID, voulues)
+    client.exiger('POST', '/api/v1/tools/id/%s/access/update' % OUTIL_ESSENTIEL_ID, {'access_grants': PUBLIC})
+    if cree:
+        return _resultat('essentiel', 'fait', 'Outil « AxiorHub essentiel » installé (%d fonctions), ouvert à tout le cabinet.' % len(ESSENTIELLES))
+    if meme and voulues == valves:
+        return _resultat('essentiel', 'a_jour', 'Outil « AxiorHub essentiel » déjà à jour.')
+    return _resultat('essentiel', 'fait', 'Outil « AxiorHub essentiel » mis à jour.')
+
+
+def outil_essentiel_present(client):
+    statut, actuel = client.appel('GET', '/api/v1/tools/id/' + OUTIL_ESSENTIEL_ID)
+    return statut == 200 and isinstance(actuel, dict)
 
 
 # ------------------------------------------------------------------------------------------------ connexions IA
@@ -333,20 +465,23 @@ def choisir_base(disponibles, prefere=''):
     return disponibles[0] if disponibles else ''
 
 
-def modele(client, systeme, base, competences_ids=(), defaut=True, params=None, outil_id=OUTIL_ID):
-    """``params`` : paramètres de génération d'AxiorHub pour ce modèle de base (``parametres_axiorhub``), posés avec l'invite système."""
+def modele(client, systeme, base, competences_ids=(), defaut=True, params=None, outil_id=OUTIL_ID, outils=None, imposer=False):
+    """``params`` : paramètres de génération d'AxiorHub pour ce modèle de base (``parametres_axiorhub``), posés avec l'invite système.
+    5.6.114 (B6) : ``outils`` (liste des outils attachés, l'outil essentiel par défaut ; sinon ``[outil_id]``) ; ``imposer`` : « AxiorHub
+    Avocat » devient le modèle par défaut de tout le cabinet même si un autre avait été choisi (case de l'administrateur)."""
+    outils = [x for x in (outils or [outil_id]) if x]
     if not base:
         return _resultat('modele', 'saute', 'Aucun modèle proposé par Open WebUI : ajoutez une connexion IA, puis relancez ce réglage.')
     voulus = dict(params or {})
     voulus['system'] = systeme
     forme = {'id': MODELE_ID, 'base_model_id': base, 'name': 'AxiorHub Avocat',
-             'meta': {'description': 'Assistant du cabinet relié à AxiorHub Pilote (dossiers, courriels, agenda)', 'toolIds': [outil_id],
+             'meta': {'description': 'Assistant du cabinet relié à AxiorHub Pilote (dossiers, courriels, agenda)', 'toolIds': list(outils),
                       'skillIds': list(competences_ids)}, 'params': voulus}
     statut, actuel = client.appel('GET', '/api/v1/models/model?id=' + MODELE_ID)
     if statut == 200 and isinstance(actuel, dict) and actuel.get('id') == MODELE_ID:
         meta = actuel.get('meta') or {}
         pareil = (actuel.get('base_model_id') == base and _params_identiques(actuel.get('params') or {}, voulus)
-                  and list(meta.get('toolIds') or []) == [outil_id] and list(meta.get('skillIds') or []) == list(competences_ids))
+                  and list(meta.get('toolIds') or []) == list(outils) and list(meta.get('skillIds') or []) == list(competences_ids))
         if not pareil:
             client.exiger('POST', '/api/v1/models/model/update?id=' + MODELE_ID, forme)
         cree = False
@@ -354,17 +489,22 @@ def modele(client, systeme, base, competences_ids=(), defaut=True, params=None, 
         client.exiger('POST', '/api/v1/models/create', forme)
         pareil, cree = False, True
     client.exiger('POST', '/api/v1/models/model/access/update', {'id': MODELE_ID, 'access_grants': PUBLIC})
-    if defaut:
+    impose = False
+    if defaut or imposer:
         conf = client.exiger('GET', '/api/v1/configs/models') or {}
-        if not conf.get('DEFAULT_MODELS'):   # un modèle par défaut choisi par le cabinet est gardé
+        # un modèle par défaut choisi par le cabinet est gardé, sauf si l'administrateur a coché « Imposer “AxiorHub Avocat” » (5.6.114)
+        if not conf.get('DEFAULT_MODELS') or (imposer and conf.get('DEFAULT_MODELS') != MODELE_ID):
             conf = dict(conf)
             conf['DEFAULT_MODELS'] = MODELE_ID
             client.exiger('POST', '/api/v1/configs/models', conf)
-            pareil = False
+            pareil, impose = False, True
+    note = ' ; outil%s : %s' % ('s' if len(outils) > 1 else '', ', '.join(outils))
+    if impose and imposer:
+        note += ' ; imposé comme modèle par défaut de tout le cabinet'
     if cree:
-        return _resultat('modele', 'fait', 'Modèle « AxiorHub Avocat » créé sur %s, ouvert à tout le cabinet%s.'
-                         % (base, '' if not defaut else ' (choisi par défaut s’il n’y en avait aucun)'))
-    return _resultat('modele', 'a_jour' if pareil else 'fait', 'Modèle « AxiorHub Avocat » ' + ('déjà à jour.' if pareil else 'mis à jour (base %s).' % base))
+        return _resultat('modele', 'fait', 'Modèle « AxiorHub Avocat » créé sur %s, ouvert à tout le cabinet%s%s.'
+                         % (base, '' if not (defaut or imposer) else ' (choisi par défaut s’il n’y en avait aucun)', note))
+    return _resultat('modele', 'a_jour' if pareil else 'fait', 'Modèle « AxiorHub Avocat » ' + ('déjà à jour.' if pareil else 'mis à jour (base %s%s).' % (base, note)))
 
 
 # ------------------------------------------------------------------------------------------------ invites
@@ -515,10 +655,25 @@ def parametres(client, modeles, config):
 
 # ------------------------------------------------------------------------------------------------ voix (synthèse et dictée)
 WHISPER = {'rapide': 'base', 'equilibre': 'small', 'precis': 'large-v3-turbo'}   # tailles des modèles de dictée d'AxiorHub (whisper.cpp)
+# 5.6.114 (B3) : tailles admises pour la dictée intégrée d'Open WebUI (faster-whisper). Sans carte graphique : ``small`` au plus ; ``base`` par
+# défaut (fourni dans l'image d'Open WebUI : aucun téléchargement au premier usage).
+WHISPER_SANS_CARTE = ('tiny', 'base', 'small')
+WHISPER_AVEC_CARTE = WHISPER_SANS_CARTE + ('medium', 'large-v3-turbo')
+WHISPER_DEFAUT = 'base'
 
 
-def voix_axiorhub(config, dictee=None, vitesse=1.0, cle_voix=''):
-    """(réglage TTS, réglage STT, remarques) d'Open WebUI correspondant aux voix d'AxiorHub. ``cle_voix`` : clé ElevenLabs acceptée."""
+def whisper_openwebui(reglage=None):
+    """Taille du modèle de dictée d'Open WebUI d'après le réglage de l'administrateur (``openwebui_reglage56114``), plafonnée."""
+    reglage = reglage if isinstance(reglage, dict) else {}
+    permis = WHISPER_AVEC_CARTE if reglage.get('carte_graphique') is True else WHISPER_SANS_CARTE
+    taille = str(reglage.get('dictee') or WHISPER_DEFAUT)
+    return taille if taille in permis else (permis[-1] if taille in WHISPER_AVEC_CARTE else WHISPER_DEFAUT)
+
+
+def voix_axiorhub(config, dictee=None, vitesse=1.0, cle_voix='', reglage=None):
+    """(réglage TTS, réglage STT, remarques) d'Open WebUI correspondant aux voix d'AxiorHub. ``cle_voix`` : clé ElevenLabs acceptée.
+    5.6.114 (B3) : ``dictee`` (réglage de la dictée d'AxiorHub) ne fixe plus la taille du modèle de dictée d'Open WebUI : ``reglage``
+    (administrateur, ``openwebui_reglage56114``) la fixe, plafonnée (``whisper_openwebui``)."""
     from .voix5694 import fournisseur
     sp = config.get('speech568') or {}
     choix = fournisseur(config)
@@ -537,9 +692,10 @@ def voix_axiorhub(config, dictee=None, vitesse=1.0, cle_voix=''):
                       'espeak': 'eSpeak n’a pas d’interface pour Open WebUI : Open WebUI lit avec la voix française du navigateur',
                       'elevenlabs': 'clé ElevenLabs non transmise : Open WebUI lit avec la voix du navigateur'}.get(
                           choix, 'voix du navigateur'))
-    modele = WHISPER.get(str((dictee or {}).get('modele') or 'equilibre'), 'small')
+    modele = whisper_openwebui(reglage)
     stt = {'ENGINE': '', 'WHISPER_MODEL': modele}
-    notes.append('dictée Whisper « %s » comme la dictée d’AxiorHub (téléchargé par Open WebUI au premier usage)' % modele)
+    notes.append('dictée Whisper « %s » %s' % (modele, 'déjà fournie par Open WebUI' if modele == 'base' else
+                                                 '(téléchargée par Open WebUI au premier usage)'))
     return tts, stt, notes
 
 
@@ -561,13 +717,16 @@ def voix(client, tts, stt, notes=()):
 
 
 # ------------------------------------------------------------------------------------------------ enchaînement
-ETAPES = ('administration', 'permissions', 'outil', 'connexions', 'mcp', 'competences', 'parametres', 'modele', 'invites', 'voix')
+ETAPES = ('administration', 'permissions', 'outil', 'essentiel', 'connexions', 'mcp', 'competences', 'parametres', 'modele', 'invites', 'voix')
 
 
 def regler(client, entrees, etapes=ETAPES, journal=None):
     """``entrees`` : source, api_url, jeton, systeme, fournisseurs, cles_fournisseurs, ollama_url, connecteurs, cles_mcp, ecartes_mcp,
-    competences, modele_prefere, config (AxiorHub, pour les paramètres et les voix), tts, stt, notes_voix. Une étape en échec n'arrête pas
-    les suivantes (sauf la clé refusée ou Open WebUI injoignable) ; le résultat la dit."""
+    competences, modele_prefere, config (AxiorHub, pour les paramètres et les voix), tts, stt, notes_voix ; 5.6.114 : ``reglage114``
+    (Paramètres › Open WebUI : modèle de base, défaut imposé, outil attaché, dictée). Une étape en échec n'arrête pas les suivantes (sauf
+    la clé refusée ou Open WebUI injoignable) ; le résultat la dit. Les modèles proposés par Open WebUI sont rendus dans
+    ``entrees['_modeles_vus']`` (liste du formulaire des Paramètres)."""
+    reglage = entrees.get('reglage114') if isinstance(entrees.get('reglage114'), dict) else {}
     out, ids = [], []
     for nom in etapes:
         try:
@@ -584,6 +743,10 @@ def regler(client, entrees, etapes=ETAPES, journal=None):
                 r = voix(client, tts, entrees['stt'], entrees.get('notes_voix') or ())
             elif nom == 'outil':
                 r = outil(client, entrees['source'], entrees['api_url'], entrees['jeton'])
+            elif nom == 'essentiel':
+                if not entrees.get('source'):
+                    continue
+                r = essentiel(client, source_essentiel(entrees['source']), entrees.get('api_url') or '', entrees.get('jeton') or '')
             elif nom == 'connexions':
                 r = connexions(client, entrees.get('fournisseurs') or [], entrees.get('cles_fournisseurs') or {}, entrees.get('ollama_url') or '')
             elif nom == 'mcp':
@@ -591,12 +754,18 @@ def regler(client, entrees, etapes=ETAPES, journal=None):
             elif nom == 'competences':
                 r, ids = competences(client, entrees.get('competences') or [])
             elif nom == 'modele':
-                base = choisir_base(modeles_disponibles(client), entrees.get('modele_prefere') or '')
+                disponibles = modeles_disponibles(client)
+                entrees['_modeles_vus'] = list(disponibles)
+                choisi = str(reglage.get('base') or '')   # modèle de base choisi dans les Paramètres, s'il est encore proposé
+                base = choisir_base(disponibles, choisi if choisi in disponibles else (entrees.get('modele_prefere') or ''))
                 genre = (modeles_axiorhub(entrees.get('config') or {}).get(base)
                          or ('ollama' if proprietaires(client).get(base) == 'ollama' else 'openai'))
+                complet = outil_existant(client) or OUTIL_ID
+                outils = ([OUTIL_ESSENTIEL_ID] if reglage.get('outil', 'essentiel') != 'complet' and outil_essentiel_present(client)
+                          else [complet])
                 r = modele(client, entrees['systeme'], base, ids,
                            params=parametres_axiorhub(entrees['config'], genre) if entrees.get('config') else None,
-                           outil_id=outil_existant(client) or OUTIL_ID)
+                           outil_id=complet, outils=outils, imposer=reglage.get('imposer') is True)
             elif nom == 'invites':
                 r = invites(client)
             else:

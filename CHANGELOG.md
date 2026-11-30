@@ -3,6 +3,116 @@
 AxiorHub — créé par Timo RAINIO. Les notes détaillées des versions antérieures à la publication ouverte ne sont pas
 reprises ici ; seules les grandes étapes le sont.
 
+## 5.6.114 — Corrections relevées après la 5.6.113
+
+- Aujourd'hui › Suivi des dossiers : une liste vide (« Attentes à relancer », « Dossiers sans prochaine action ») est repliée sur une
+  ligne au lieu d'occuper une colonne vide ; l'autre liste prend toute la largeur.
+- API `GET /api/v1/dashboard` (outil Open WebUI « afficher_le_tableau_de_bord ») : échouait à chaque appel depuis la 5.6.112
+  (nom `dashboard` rendu local par un import plus bas dans la même fonction) ; corrigé, et un test interdit désormais ce motif dans
+  tout le code.
+- Conversations IA › « Tester l'affichage » : lit aussi la configuration publique d'Open WebUI (`/api/config`, sans clé). Quand
+  l'affichage est autorisé mais que le formulaire de connexion d'Open WebUI est coupé (page « Connectez-vous » sans champs), le
+  message le dit et indique l'interrupteur à rétablir (Administration › Réglages › Authentification › « Formulaire de connexion ») :
+  c'est un réglage gardé par Open WebUI, qu'une variable d'environnement ne change pas.
+- Open WebUI, dictée qui « tourne en boucle » : AxiorHub n'y reporte plus la taille de sa propre dictée (jusqu'à `large-v3-turbo`,
+  plusieurs minutes par phrase sans carte graphique). La dictée d'Open WebUI prend « base » par défaut (fourni avec Open WebUI : aucun
+  téléchargement), « small » au plus sans carte graphique ; l'administrateur la règle dans Paramètres › Open WebUI. Nouveau bouton
+  « Tester la dictée d'Open WebUI » : court son de test synthétique, durée mesurée, message clair si la dictée est lente, trop lente
+  ou en panne (essai réel : 2,8 s avec « base »).
+- Open WebUI plus rapide avec l'outil AxiorHub : nouvel outil « AxiorHub essentiel » (15 fonctions : tableau de bord, priorités et
+  échéances, signaux, portefeuille, dossier et chronologie, courriels à traiter, agenda, tâches, recherche, analyse AxiorHub,
+  brouillon supervisé, suivi d'une opération), attaché par défaut au modèle « AxiorHub Avocat » ; sa description, relue par le modèle à
+  chaque message, passe de 39 641 à 4 698 caractères. L'outil complet reste installé et peut être ajouté à une conversation.
+- Outil AxiorHub (les deux) : réponses compactes (20 éléments au plus par liste, « N autres » et l'appel qui donne la suite, champs
+  utiles seulement, empreintes retirées, textes longs tronqués ; clé de courriel abrégée à 16 caractères, acceptée telle quelle) ; un
+  appel ne dure jamais plus de 60 s (message clair et numéro de suivi au-delà) ; une erreur interne d'AxiorHub (500) est dite en
+  clair, avec sa référence quand AxiorHub en donne une.
+- Paramètres › Open WebUI : choix du modèle de base de « AxiorHub Avocat » parmi les modèles d'Open WebUI, de l'outil attaché
+  (essentiel ou complet) et case « Imposer “AxiorHub Avocat” comme modèle par défaut pour tout le cabinet » (décochée : un modèle par
+  défaut déjà choisi est gardé ; cochée : il est remplacé). Appliqués aussitôt, puis à chaque synchronisation.
+- Conversations IA › « Tester l'affichage » : propose UNE règle `CONTENT_SECURITY_POLICY` qui contient toutes les adresses d'AxiorHub
+  connues (ce serveur, les postes vus ou déclarés — `http://127.0.0.1:8769` par défaut —, celles déjà admises par Open WebUI), à coller
+  telle quelle, et explique que `frame-ancestors` remplace la liste entière (une règle posée pour un poste coupait le serveur).
+- Dossiers (et toute page à en-tête commun) : une adresse portant `?p=…` ou `?label=…` (page suivante, lien venu d'ailleurs) affichait
+  « Interface indisponible » (`link()` recevait deux fois le même argument) ; les fonctions de liens n'acceptent plus ces noms que
+  par position.
+- Icône d'AxiorHub dans la barre des tâches de Windows : Edge remplaçait l'icône de la fenêtre à chaque changement de page (icône
+  générique sur une page sans icône, dont la page d'erreur) ; elle est désormais reposée dès qu'Edge la change, avec l'identifiant
+  d'application. Le raccourci épinglé visait l'exécutable d'un dossier de version retiré à la mise à jour : icône stable
+  `AxiorHub Pilote.ico` hors des dossiers de version, identifiant d'application sur les raccourcis du menu Démarrer et du Bureau, et
+  les épingles de la barre des tâches qui visaient une ancienne version sont remises à jour à chaque installation. Toutes les pages
+  autonomes (erreur, connexion autonome, hors ligne, schéma) déclarent l'icône.
+- Talk sur un poste : plus de cadre vide ; « Ouvrir Talk » ouvre Talk dans sa propre fenêtre d'application (profil propre à Talk). Le
+  diagnostic cite la politique de Nextcloud une seule fois (souvent envoyée deux fois) et donne la ligne Apache à ajouter pour
+  autoriser le cadre.
+- Dictée : l'ancienne passerelle vocale encore activée sans jeton répond « dictée non configurée sur ce poste » avec un renvoi vers la
+  dictée du poste, au lieu d'une erreur 500.
+- Connecteur Claude : deux demandes simultanées du même compte pouvaient numéroter les mêmes marqueurs (refus de la base
+  « UNIQUE constraint failed ») ; la table est relue sous le verrou du compte avant toute attribution, et l'enregistrement relit et
+  écrit dans une même transaction `BEGIN IMMEDIATE` : en cas de conflit, la réponse est renumérotée avant de partir. Une étiquette
+  n'est jamais rattachée à deux valeurs.
+- Base endommagée : la page d'arrêt donne les trois gestes (sauvegarde du dossier d'état, contrôle d'intégrité en lecture seule,
+  restauration de la dernière sauvegarde) et s'affiche même si l'alerte ne peut pas être écrite ; « État du système » montre le
+  contrôle d'intégrité de chaque base (`PRAGMA quick_check`, temps borné). Rien n'est réparé ni supprimé automatiquement.
+- Serveur, erreur 502 d'Apache avec une interface bloquée : les appels de l'outil Open WebUI (jeton de service) sont limités à 6 à la
+  fois (au-delà, réponse 429 immédiate et lisible) et à 45 s chacun (au-delà, « trop long, réessayez », le traitement se termine en
+  arrière-plan) ; les pages des personnes restent servies. « État du système » montre les requêtes en cours et la plus longue ; toute
+  requête de plus de 30 s laisse une ligne au journal (`requetes-lentes.log`, chemin sans paramètre). Réglages :
+  `AXIORHUB_OUTIL_SIMULTANES`, `AXIORHUB_OUTIL_DELAI`.
+- Synchronisation branchée sur l'Open WebUI installé sur le poste : elle lit l'instance du poste (installée et choisie) et écrit
+  toujours dans l'Open WebUI du cabinet, avec la clé de la personne pour le cabinet (`adresse_cabinet`, `cle_api_cabinet`).
+- Open WebUI installé sur un poste : ses conversations sont recopiées automatiquement dans l'Open WebUI du cabinet, dans le compte de
+  la même personne et avec sa propre clé (du poste vers le serveur seulement). Une conversation rattachée à un dossier va dans le
+  dossier Open WebUI de ce dossier (« référence - client »). Pas de doublon : une copie déjà faite est mise à jour, et elle est
+  retrouvée même si la table de correspondance du poste est perdue. Rythme : à la fin d'une réponse (conversation stable d'une sonde
+  à l'autre), puis toutes les 5 minutes ; hors connexion, les conversations attendent et repartent au retour du réseau. Une
+  suppression sur le poste n'est jamais reportée au cabinet, sauf si la personne coche « Supprimer aussi la copie du cabinet ».
+  Les dossiers réservés ne sont jamais recopiés, sauf réglage exprès de l'administrateur. Les pièces jointes ne sont pas recopiées.
+  Chaque envoi est inscrit au journal des envois vers l'extérieur (date, volume, dossier ; jamais le contenu). État, « Synchroniser
+  maintenant » et réglages dans Paramètres › Open WebUI.
+
+- **Open WebUI installé sur le poste, à la demande** (lot L4 ; Windows 11 et Ubuntu 24.04, paquet du poste) : Paramètres › Open WebUI ›
+  « Open WebUI sur ce poste ». Rien n'est installé d'office : « Installer Open WebUI sur ce poste » annonce d'abord la taille, la durée,
+  la mémoire, l'emplacement et les téléchargements, puis installe après « Confirmer l'installation », en tâche de fond, étape par étape
+  (`agent/openwebui_poste56114.py`).
+  - Installation dans le dossier de données du poste (`…\AxiorHub Pilote\donnees\openwebui-poste` sous Windows,
+    `~/.local/share/axiorhub-pilote/openwebui-poste` sous Ubuntu), à côté du dossier d'état (la sauvegarde d'AxiorHub ne recopie pas les
+    programmes) : `uv` 0.13.7 officiel (GitHub, taille et SHA-256 vérifiés, seul l'exécutable extrait ; jamais de script), Python 3.12 géré
+    par uv sans lien dans le profil ni inscription au registre de Windows, environnement séparé de l'application (le paquet Windows est
+    figé), Open WebUI **0.13.5** avec ses dépendances résolues comme le jour de sa publication (`--exclude-newer`). Les téléchargements se
+    présentent d'abord à la passerelle des sorties (journal des envois ; refus en mode « local strict ») ; PyPI ajouté à la carte des
+    services contactés.
+  - Démarrage et arrêt avec AxiorHub par le superviseur du poste (`poste.py`, relances bornées comme les autres services), seulement
+    quand « Open WebUI de ce poste » est choisi ; écoute sur 127.0.0.1, port libre de 8781 à 8796 ; `WEBUI_SECRET_KEY` aléatoire gardée
+    chiffrée ; journal `journaux/openwebui.log` ; `DATA_DIR` et cache du modèle de recherche documentaire dans le même dossier ;
+    statistiques anonymes coupées ; affichage permis à la seule origine d'AxiorHub ; Open WebUI n'installe aucun paquet lui-même.
+  - Compte local créé pour la personne du poste (premier compte, administrateur ; courriel de sa messagerie s'il est réglé), mot de passe
+    et clé d'API gardés chiffrés ; inscription fermée ensuite. Connexion automatique dans « Conversations IA » (jeton de session posé par
+    la page, lu par la page de connexion d'Open WebUI) ; « Afficher le mot de passe » pour un navigateur ordinaire.
+  - Réglage complet par AxiorHub (`openwebui_reglage56112.regler`, toutes les étapes) : outil AxiorHub relié à l'AxiorHub du poste
+    (jeton de service du poste vérifié), Ollama du poste ou du serveur sans traduction `host.docker.internal`, voix, invites, modèle
+    « AxiorHub Avocat » dès qu'un modèle est proposé ; « Régler à nouveau » ; la synchronisation automatique existante suit l'instance
+    choisie.
+  - Choix par poste : « Open WebUI du cabinet (serveur) » ou « Open WebUI de ce poste » ; les conversations de chaque côté sont gardées.
+    Avec l'instance du poste, « Conversations IA » l'affiche sans règle d'affichage à poser (même machine) ; « Tester l'affichage » la
+    vérifie.
+  - Mise à jour par bouton vers la version livrée avec AxiorHub : nouvel environnement installé à côté, base d'Open WebUI sauvegardée,
+    retour automatique à l'ancienne version et à l'ancienne base si la nouvelle ne démarre pas ; l'ancien environnement n'est retiré
+    qu'une fois la nouvelle version démarrée. Désinstallation après confirmation, export des conversations proposé d'abord ; les
+    conversations et réglages sont gardés sauf case cochée (et alors exportés d'abord dans `openwebui-poste-exports`).
+  - Pour la synchronisation vers le serveur (lot suivant) : `openwebui_poste56114.acces_local(desk)` rend l'adresse, le courriel, la clé et
+    l'état de l'instance du poste.
+  - Essais réels sous Windows 11 (poste d'essai dans un dossier temporaire, port 8770 ; 16 cœurs, fibre, 30/11/2026) : installation
+    complète en 2 min 33 (uv 0,7 s, Python 3 s, Open WebUI et dépendances 95 s avec compilation des modules, premier démarrage 42 s,
+    compte 0,4 s, réglage 3 s) ; sans compilation à l'installation, le premier démarrage durait 2 min 40 (d'où `--compile-bytecode`) ;
+    place : programmes 2,3 Go, modèles d'Open WebUI 1,3 Go (recherche documentaire 0,9 Go, dictée 0,5 Go), total 3,7 Go ; mémoire en
+    marche 0,75 à 1,05 Go (2 Go réservés) ; démarrage avec AxiorHub 49 s, arrêt 3 s ; mise à jour réelle (base sauvegardée, ancienne
+    version retirée après démarrage de la nouvelle) 3 min 28 ; désinstallation 28 s (données gardées) à 40 s (données exportées puis
+    supprimées) ; réinstallation avec reprise du compte gardé ; connexion automatique vérifiée dans Edge (page Conversations IA, cadre
+    Open WebUI connecté) ; outil AxiorHub joignant l'AxiorHub du poste avec son jeton. Ubuntu 24.04 (conteneur) : installation 51 s,
+    premier démarrage 50 s, environnement 2,9 Go (7,2 Go avec les bibliothèques CUDA de PyPI, d'où PyTorch pour processeur seul),
+    mémoire 1,2 Go ; aucun fichier hors du dossier d'Open WebUI ni inscription au registre (Windows).
+
 ## 5.6.113 — Style « Épuré », notes et réunions, Open WebUI relié aux comptes et aux dossiers, valeurs de l'IA, Ordalie par le navigateur supervisé
 
 Demande du cabinet : une présentation plus sobre, inspirée d'Open WebUI ; prendre des notes depuis Aujourd'hui et enregistrer des

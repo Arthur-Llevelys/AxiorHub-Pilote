@@ -90,17 +90,22 @@ def page(env, status, title, message, prefix=None, detail='', tone='warn', retry
         buttons.append('<a class="axe-btn" href="%s">← Revenir en arrière</a>' % e(home, quote=True))
     buttons.append('<a class="axe-btn axe-ghost" href="%s">⌂ Accueil</a>' % e(home, quote=True))
     lang = 'fr'
+    try:   # 5.6.114 (B2) : icône d'AxiorHub (sans elle, la fenêtre du poste prenait l'icône générique dans la barre des tâches)
+        from .ui_helpers import icone_html
+        icone = icone_html(prefix)
+    except Exception:   # noqa: BLE001 — la page d'erreur s'affiche toujours
+        icone = ''
     try:
         from .i18n5631 import current
         lang = current() or 'fr'
     except Exception:   # noqa: BLE001
         pass
     return ('<!doctype html><html lang="%s"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">%s'
-            '<title>%s · AxiorHub Pilote</title><link rel="stylesheet" href="%s"></head><body class="axe-body">'
+            '<title>%s · AxiorHub Pilote</title>%s<link rel="stylesheet" href="%s"></head><body class="axe-body">'
             '<main class="axe-card axe-%s" role="%s"><div class="axe-brand"><img src="%s" width="40" height="40" alt=""><span>AxiorHub</span></div>'
             '<div class="axe-icon" aria-hidden="true">%s</div><h1>%s</h1><p class="axe-msg">%s</p>%s%s%s'
             '<nav class="axe-actions" aria-label="Que faire maintenant ?">%s</nav><p class="axe-code">%s</p></main></body></html>') % (
-        e(lang, quote=True), refresh, e(title), e(prefix + CSS_PATH, quote=True), e(tone, quote=True), 'status' if tone == 'busy' else 'alert',
+        e(lang, quote=True), refresh, e(title), icone, e(prefix + CSS_PATH, quote=True), e(tone, quote=True), 'status' if tone == 'busy' else 'alert',
         e(prefix + '/static/axiorhub-icon-192.png', quote=True), TONES.get(tone, TONES['warn']), e(title), e(message),
         ('<p class="axe-detail">%s</p>' % e(detail)) if detail else '', extra_html,
         ('<div class="axe-spinner" aria-hidden="true"></div><p class="axe-auto">Nouvel essai automatique dans quelques secondes.</p>'

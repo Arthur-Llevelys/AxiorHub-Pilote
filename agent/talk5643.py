@@ -8,7 +8,14 @@
 - L'iframe utilise la SESSION NEXTCLOUD DU NAVIGATEUR ; aucun mot de passe ni jeton n'est injecté. La politique du parent n'est élargie
   que pour /talk et pour cette seule origine (``frame-src``, et délégation micro, caméra, plein écran, partage d'écran).
 - Si Nextcloud interdit l'intégration (X-Frame-Options, CSP ``frame-ancestors``), l'ouverture dans un onglet reste toujours disponible.
+- 5.6.114 (B8) : sur un POSTE (interface locale, 127.0.0.1), pas de cadre : Nextcloud n'autorise l'affichage que depuis l'adresse du serveur
+  et la session Nextcloud ne suit pas dans un cadre d'une autre origine. « Ouvrir Talk » ouvre Talk dans SA PROPRE FENÊTRE d'application
+  (Edge en mode application sous Windows, profil propre à Talk ; navigateur du système sous Ubuntu). Le diagnostic cite la politique une
+  seule fois (Nextcloud l'envoie souvent deux fois) et donne la ligne exacte à ajouter côté Nextcloud pour qui veut le cadre.
 """
+import os
+import shutil
+import subprocess
 from html import escape as e
 import json
 import re
@@ -99,7 +106,69 @@ def frame_origin(cfg, owner):
     return origin
 
 
-def page_html(desk, owner, prefix):
+def est_poste(auth):
+    """Interface d'un poste de travail (fichier d'authentification du poste, écoute locale)."""
+    try:
+        from .documents56110 import est_poste as _poste
+        return _poste(auth)
+    except Exception:   # noqa: BLE001
+        return False
+
+
+def _navigateur_application():
+    """Navigateur capable d'une fenêtre d'application (``--app``) : Edge sous Windows ; Edge, Chromium ou Chrome sous Ubuntu."""
+    if os.name == 'nt':
+        for base in (os.environ.get('ProgramFiles(x86)'), os.environ.get('ProgramFiles'), os.environ.get('LOCALAPPDATA')):
+            if base:
+                candidat = Path(base) / 'Microsoft' / 'Edge' / 'Application' / 'msedge.exe'
+                if candidat.is_file():
+                    return str(candidat)
+        return None
+    for nom in ('microsoft-edge', 'chromium', 'chromium-browser', 'google-chrome'):
+        trouve = shutil.which(nom)
+        if trouve:
+            return trouve
+    return None
+
+
+def commande_fenetre(navigateur, url, profil):
+    """Fenêtre d'application Talk : sans barre d'adresse, profil propre à Talk (la session Nextcloud y reste, à part de la fenêtre d'AxiorHub)."""
+    return [navigateur, '--app=' + url, '--user-data-dir=' + str(profil), '--no-first-run', '--no-default-browser-check', '--disable-sync',
+            '--window-size=1200,860']
+
+
+def ouvrir_fenetre(desk, owner, auth, lancer=None):
+    """5.6.114 (B8) : « Ouvrir Talk » sur un poste : Talk dans sa propre fenêtre d'application. Refusé hors d'un poste (sur le serveur, le
+    navigateur de la personne ouvre Talk lui-même). Rend le message à afficher."""
+    if not est_poste(auth):
+        raise Stop('talk_fenetre_poste_seulement')
+    value = get(desk, owner)
+    if not value['enabled']:
+        raise Stop('talk_non_active')
+    url = validate(desk.c, value['talk_url'])
+    navigateur = _navigateur_application()
+    if navigateur:
+        profil = Path(str(desk.c.get('state_dir') or '.')).resolve().parent / 'fenetre-talk'
+        profil.mkdir(parents=True, exist_ok=True)
+        (lancer or _lancer)(commande_fenetre(navigateur, url, profil))
+        return {'message': 'Talk s’ouvre dans sa propre fenêtre. À la première ouverture, connectez-vous à Nextcloud dans cette fenêtre : '
+                           'la session y est gardée.', 'noreload': True}
+    import webbrowser
+    if not webbrowser.open(url):
+        raise Stop('talk_fenetre_impossible')
+    return {'message': 'Talk s’ouvre dans le navigateur de ce poste.', 'noreload': True}
+
+
+def _lancer(commande):
+    options = {'stdin': subprocess.DEVNULL, 'stdout': subprocess.DEVNULL, 'stderr': subprocess.DEVNULL, 'close_fds': True}
+    if os.name == 'nt':
+        options['creationflags'] = getattr(subprocess, 'DETACHED_PROCESS', 0) | getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0)
+    else:
+        options['start_new_session'] = True
+    subprocess.Popen(commande, **options)
+
+
+def page_html(desk, owner, prefix, poste=False):
     value = get(desk, owner)
     settings = prefix + '/parametres?rubrique=connexions#talk5643'
     if not value['enabled']:
@@ -110,6 +179,14 @@ def page_html(desk, owner, prefix):
     except Stop:
         return ('<section class="talk5643"><h2>Nextcloud Talk</h2><p class="notice" role="alert">L’adresse de Talk enregistrée ne correspond plus à '
                 'la connexion Nextcloud configurée. Corrigez-la dans <a href="' + e(settings, quote=True) + '">Paramètres › Connexions</a>.</p></section>')
+    if poste:   # 5.6.114 (B8) : pas de cadre vide sur un poste ; Talk dans sa propre fenêtre d'application
+        return ('<section class="talk5643 talk114-poste" data-talk5643><h2>Nextcloud Talk</h2>'
+                '<p>Sur ce poste, Talk s’ouvre dans sa propre fenêtre, comme AxiorHub : Nextcloud n’autorise l’affichage dans une page que '
+                'depuis l’adresse du serveur du cabinet.</p>'
+                '<form class="m5-form talk114-ouvrir" data-api="m5636/talk/fenetre"><button class="ax-btn" type="submit">Ouvrir Talk</button>'
+                '<p role="status" class="m5-status"></p></form>'
+                '<p class="talk5643-help"><a href="' + e(url, quote=True) + '" target="_blank" rel="noopener noreferrer">Ouvrir Talk dans le navigateur</a> · '
+                '<a href="' + e(settings, quote=True) + '">Réglages</a></p></section>')
     return ('<section class="talk5643" data-talk5643><div class="talk5643-bar">'
             '<a class="ax-btn" href="' + e(url, quote=True) + '" target="_blank" rel="noopener noreferrer">Ouvrir Talk dans un nouvel onglet</a>'
             '<button type="button" class="ax-btn ghost" data-talk5643-reload data-confirm="Recharger Talk ? Un appel en cours peut être interrompu.">Recharger</button>'
@@ -201,8 +278,8 @@ def framing_verdict(header_items, own_origin, origin):
     ancestors = []
     for policy in policies:
         directive = next((d.strip() for d in policy.split(';') if d.strip().lower().startswith('frame-ancestors')), '')
-        if directive:
-            ancestors.append(directive)
+        if directive and ' '.join(directive.split()) not in ancestors:   # 5.6.114 (B8) : politique envoyée deux fois : citée une fois
+            ancestors.append(' '.join(directive.split()))
     if ancestors:
         refused = [d for d in ancestors if not any(_source_allows(src, origin, own_origin) for src in d.split()[1:])]
         return {'blocked': bool(refused), 'rule': 'frame-ancestors', 'x_frame_options': xfo, 'frame_ancestors': ' | '.join(ancestors),
@@ -212,6 +289,15 @@ def framing_verdict(header_items, own_origin, origin):
     blocked = value.startswith('DENY') or (value.startswith('SAMEORIGIN') and not same)
     return {'blocked': blocked, 'rule': 'x-frame-options' if xfo else 'aucune', 'x_frame_options': xfo, 'frame_ancestors': '',
             'refusing': xfo if blocked else '', 'xfo_ignored': False}
+
+
+def ligne_nextcloud(refus, origin):
+    """5.6.114 (B8) : ligne Apache à ajouter au site Nextcloud pour autoriser ``origin`` dans ``frame-ancestors`` (directive refusante
+    complétée, jamais remplacée par une règle plus large). Vide si la directive ou l'origine manque."""
+    directive = str(refus or '').split(' | ')[0].strip()
+    if not directive.lower().startswith('frame-ancestors') or not re.fullmatch(r'https?://[A-Za-z0-9.\-\[\]:]+', str(origin or '')):
+        return ''
+    return 'Header always edit Content-Security-Policy "%s" "%s %s"' % (directive, directive, origin)
 
 
 def premiere_reponse(url):
@@ -237,7 +323,7 @@ def premiere_reponse(url):
     return items, status
 
 
-def test(desk, data, env=None):
+def test(desk, data, env=None, auth=None):
     """Diagnostic de l'intégration : en-têtes de la page Talk vus par le serveur (sans identifiant). Ne crée ni message ni salon."""
     url = validate(desk.c, data.get('talk_url'))
     parts = urlsplit(url)
@@ -248,8 +334,14 @@ def test(desk, data, env=None):
     if status != 'joignable':
         message = 'Nextcloud n’a pas répondu (%s) : vérifiez l’adresse.' % status
     elif verdict['blocked'] and verdict['rule'] == 'frame-ancestors':
-        message = ('La politique de sécurité de Nextcloud (%s) n’autorise pas l’affichage dans AxiorHub (%s). Ajoutez cette adresse à '
-                   'frame-ancestors côté Nextcloud, ou utilisez « Ouvrir Talk dans un nouvel onglet ».' % (verdict['refusing'], origin or 'origine inconnue'))
+        # 5.6.114 (B8) : la politique citée UNE fois (directives identiques fusionnées), puis la ligne exacte à ajouter côté Nextcloud
+        message = ('La politique de sécurité de Nextcloud (%s) n’autorise pas l’affichage dans AxiorHub (%s).' % (
+            verdict['refusing'], origin or 'origine inconnue'))
+        ligne = ligne_nextcloud(verdict['refusing'], origin)
+        if ligne:
+            message += ' Pour l’autoriser, ajoutez dans la configuration Apache du site Nextcloud la ligne : %s' % ligne
+        message += (' Sinon, « Ouvrir Talk » l’ouvre dans sa propre fenêtre.' if est_poste(auth)
+                    else ' Sinon, utilisez « Ouvrir Talk dans un nouvel onglet ».')
     elif verdict['blocked']:
         message = ('Nextcloud refuse d’être affiché dans une page d’une autre origine (X-Frame-Options: %s). Utilisez « Ouvrir Talk dans un '
                    'nouvel onglet », ou faites autoriser l’origine d’AxiorHub (%s) par une directive frame-ancestors côté Nextcloud. En mode '

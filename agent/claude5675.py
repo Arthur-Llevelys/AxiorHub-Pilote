@@ -572,6 +572,12 @@ def _lock(key):
 
 RETENTION_MASQUES_JOURS = 365      # 5.6.109 (P06) : correspondances d'un compte sans usage de Claude depuis un an : retirées
 PURGE = '~purge'                   # ligne de repère laissée par une purge : dernier numéro employé d'une catégorie, sans aucune valeur
+ESSAIS_MARQUEURS = 4               # 5.6.114 (B11) : renumérotations au plus quand une autre demande a attribué les mêmes numéros
+
+
+class MarqueursConcurrents(Exception):
+    """5.6.114 (B11) : une autre demande du même compte (autre fil ou autre processus) a enregistré entre-temps un marqueur pris ici, ou
+    une autre étiquette pour la même valeur. Rien n'a été écrit ; la réponse doit être renumérotée avant de partir."""
 
 
 class Masque:
@@ -591,7 +597,19 @@ class Masque:
         self.ps = Pseudonymizer(desk.c)
         self.ps.echapper_tout = True
         desk.db.execute(MASKS)
-        for tok, cat, key, original in desk.db.execute('SELECT marqueur,categorie,cle,original FROM claude5675_masques WHERE compte=?', (self.account,)):
+        self.refresh()
+
+    def _lignes(self, db=None):
+        return (db or self.desk.db).execute('SELECT marqueur,categorie,cle,original FROM claude5675_masques WHERE compte=?', (self.account,)).fetchall()
+
+    def refresh(self, lignes=None):
+        """Reprend les correspondances du compte enregistrées depuis le dernier chargement (autre demande, autre processus).
+        5.6.114 (B11) : appelée sous le verrou du compte, AVANT toute attribution : la numérotation part toujours de la table à jour."""
+        if not self.enabled:
+            return
+        for tok, cat, key, original in (self._lignes() if lignes is None else lignes):
+            if tok in self.known:
+                continue
             numero = re.fullmatch(r'\[[A-Z_]+_(\d{1,4})\]', str(tok))
             if numero:
                 self.ps.plancher[cat] = max(self.ps.plancher.get(cat, 0), int(numero.group(1)))
@@ -599,6 +617,15 @@ class Masque:
             if key == PURGE or not original:
                 continue                        # repère d'une purge : le numéro reste pris, plus rien n'est rétabli
             self.ps.adopt(tok, cat, original)   # 5.6.77 : clé recalculée (ordre des noms), homonymes
+        self.ps._requete = (-1, None)
+
+    def forget_new(self):
+        """Oublie les marqueurs attribués par cette demande et non enregistrés (avant une renumérotation)."""
+        nouveaux = {t for t in self.ps.back if t not in self.known}
+        for tok in nouveaux:
+            del self.ps.back[tok]
+        self.ps.forward = {k: v for k, v in self.ps.forward.items() if v not in nouveaux}
+        self.ps._requete = (-1, None)
 
     def out(self, value):
         return self.ps.apply(value) if self.enabled else value
@@ -620,13 +647,47 @@ class Masque:
         return sorted(set(m.group(0) for m in TOKEN.finditer(str(text or '')))) if self.enabled else []
 
     def save(self):
+        """Enregistre les marqueurs attribués par cette demande. 5.6.114 (B11) : dans une transaction ``BEGIN IMMEDIATE`` (une seule
+        écriture à la fois, tous processus confondus), la table du compte est relue avant d'écrire ; si un marqueur pris ici, ou la même
+        valeur sous une autre étiquette, a été enregistré entre-temps par une autre demande, rien n'est écrit (``MarqueursConcurrents``) :
+        une étiquette n'est jamais rattachée à deux valeurs, ni une valeur à deux étiquettes."""
         if not self.enabled:
             return
         rows = [(self.account, tok, cat, key, self.ps.back[tok], _iso()) for (cat, key), tok in self.ps.forward.items() if tok not in self.known]
-        if rows:
-            self.desk.db.executemany('INSERT INTO claude5675_masques VALUES(?,?,?,?,?,?)', rows)
-            self.desk.db.commit()
-            self.known.update(r[1] for r in rows)
+        if not rows:
+            return
+        from .pseudo540 import entity_key
+        db = self.desk.db
+        if db.in_transaction:   # écritures de l'outil encore en attente : validées d'abord (comme avant la 5.6.114)
+            db.commit()
+        db.execute('BEGIN IMMEDIATE')
+        try:
+            lignes = self._lignes(db)
+            pris = {l[0] for l in lignes}
+            valeurs = {(l[1], l[2]) for l in lignes} | {(l[1], entity_key(l[1], l[3])) for l in lignes if l[3] and l[2] != PURGE}
+            if any(r[1] in pris or (r[2], r[3]) in valeurs or (r[2], entity_key(r[2], r[4])) in valeurs for r in rows):
+                db.rollback()
+                self.forget_new()
+                self.refresh(lignes)
+                raise MarqueursConcurrents()
+            db.executemany('INSERT INTO claude5675_masques VALUES(?,?,?,?,?,?)', rows)
+            db.commit()
+        except BaseException:
+            if db.in_transaction:
+                db.rollback()
+            raise
+        self.known.update(r[1] for r in rows)
+
+    def out_saved(self, value):
+        """Masque ``value`` et enregistre les nouveaux marqueurs ; renumérote si une autre demande a pris les mêmes entre-temps."""
+        for _ in range(ESSAIS_MARQUEURS):
+            payload = self.out(value)
+            try:
+                self.save()
+                return payload
+            except MarqueursConcurrents:
+                continue
+        raise Stop('marqueurs_occupes_reessayer')
 
 
 # ------------------------------------------------------------------------------------------------ 5.6.109 (P06) : conservation des correspondances
@@ -1363,12 +1424,12 @@ def read_resource(ctx, uri):
     if uri == 'axiorhub://consignes':
         return 'text/markdown', consignes_markdown(ctx.pseudo)
     if uri == 'axiorhub://savoir-faire':
-        return 'application/json', json.dumps(ctx.masque.out(t_savoir(ctx, {})), ensure_ascii=False)
+        return 'application/json', json.dumps(ctx.masque.out_saved(t_savoir(ctx, {})), ensure_ascii=False)
     m = re.fullmatch(r'axiorhub://dossier/(.{1,200})/(memoire|fiche)', uri)
     if m:
         dossier = ctx.masque.inp(unquote(m.group(1)))
         result = (t_memoire if m.group(2) == 'memoire' else t_fiche)(ctx, {'dossier': dossier})
-        return 'application/json', json.dumps(ctx.masque.out(result), ensure_ascii=False)
+        return 'application/json', json.dumps(ctx.masque.out_saved(result), ensure_ascii=False)
     raise Stop('ressource_inconnue')
 
 
@@ -1397,12 +1458,12 @@ def call_tool(ctx, db, name, args):
         args = {}
     with _lock(ctx.masque.account):   # deux appels simultanés ne créent jamais deux fois le même marqueur
         try:
+            ctx.masque.refresh()   # 5.6.114 (B11) : marqueurs enregistrés par une autre demande depuis l'ouverture de celle-ci
             from .data_policy5689 import exiger     # 5.6.89 : le connecteur est une destination comme une autre
             exiger(ctx.desk.c, 'connecteur_claude', 'connecteur_claude', finalite=name, labels=('dossier',))
             given = ctx.masque.inp(args) if name not in NO_RESTORE else {**args, 'dossier': ctx.masque.inp(str(args.get('dossier') or ''))}
             result = tool[4](ctx, given)
-            payload = ctx.masque.out(result)
-            ctx.masque.save()
+            payload = ctx.masque.out_saved(result)   # 5.6.114 (B11) : relecture et écriture dans la même transaction
         except Stop as error:
             code = str(error).split(':')[0]
             _log_call(db, ctx.grant, ctx.user, name, False, code)
@@ -1445,8 +1506,8 @@ def dispatch(ctx, db, message):
         uri = str(params.get('uri') or '')
         try:
             with _lock(ctx.masque.account):
+                ctx.masque.refresh()   # 5.6.114 (B11)
                 kind, text = read_resource(ctx, uri)
-                ctx.masque.save()
         except Stop as error:
             return _rpc_error(ident, -32002, _explain(str(error).split(':')[0]))
         result = {'contents': [{'uri': uri, 'mimeType': kind, 'text': text}]}

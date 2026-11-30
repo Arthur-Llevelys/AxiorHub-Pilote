@@ -20,11 +20,17 @@ def dictate(config,raw,content_type):
     extension={'audio/webm':'webm','audio/ogg':'ogg','audio/mp4':'m4a','audio/wav':'wav'}[content_type]
     boundary='axiorhub'+secrets.token_hex(20)
     body=(f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="dictation.{extension}"\r\nContent-Type: {content_type}\r\n\r\n').encode()+raw+f'\r\n--{boundary}--\r\n'.encode()
+    # 5.6.114 (B10) : ancienne passerelle vocale encore activée dans une ancienne configuration, sans jeton (clé absente, vide ou
+    # fichier illisible) : message clair et renvoi vers la dictée du poste, au lieu d'une erreur 500 (KeyError 'bridge_token_file').
+    token_file=str(audio.get('bridge_token_file') or '').strip()
+    if not token_file:raise Stop('dictee_non_configuree_poste')
+    try:token=read_secret(token_file)
+    except (Stop,OSError,ValueError):raise Stop('dictee_non_configuree_poste') from None
     client=HTTP(audio.get('bridge_base_url','http://127.0.0.1:9011'),local_only=True,local_hosts=audio.get('local_hosts',()),
                 timeout=min(240,int(audio.get('dictation_timeout_seconds',180))))
     try:
         result=client.request('POST',client.base+'/v1/audio/transcriptions',body,
-          {'Authorization':'Bearer '+read_secret(audio['bridge_token_file']),
+          {'Authorization':'Bearer '+token,
            'Content-Type':'multipart/form-data; boundary='+boundary},200000)
     except Stop as error:
         code=str(error).split(':')[0]

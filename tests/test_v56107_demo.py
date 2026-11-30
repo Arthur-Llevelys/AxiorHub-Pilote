@@ -833,7 +833,8 @@ class Raccourcis(unittest.TestCase):
                 fin = source.index('\n', source.index("make_shortcut(dirs['menu'] / SHORTCUT_DEMO"))
                 exec(compile('\n'.join(l[8:] for l in source[debut:fin].splitlines()), 'extrait', 'exec'),
                      {'make_shortcut': deploiement.make_shortcut, 'dirs': dirs, 'SHORTCUTS': deploiement.SHORTCUTS,
-                      'SHORTCUT_DEMO': deploiement.SHORTCUT_DEMO, 'exe': Path('AxiorHub Pilote.exe'), 'target': Path('.')})
+                      'SHORTCUT_DEMO': deploiement.SHORTCUT_DEMO, 'exe': Path('AxiorHub Pilote.exe'), 'target': Path('.'),
+                      'icon': None, 'brand_shortcut': lambda lien: True})   # 5.6.114 (B2) : icône stable, identifiant d'application
         self.assertIn(('AxiorHub Pilote — Démo.lnk', '--demo'), crees)
 
 

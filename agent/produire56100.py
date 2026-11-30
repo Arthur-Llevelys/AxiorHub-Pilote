@@ -146,7 +146,7 @@ def _date(valeur):
 
 
 # ------------------------------------------------------------------------------------------------ rendu
-def _href(prefix, chemin, **params):
+def _href(prefix, chemin, /, **params):
     return prefix + chemin + ('?' + urlencode(params) if params else '')
 
 

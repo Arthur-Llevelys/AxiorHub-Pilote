@@ -26,4 +26,10 @@
 .cv112-cle summary{cursor:pointer;font-weight:600}
 .cv112-cle form{display:flex;flex-wrap:wrap;gap:.5rem;align-items:end;margin-top:.5rem}
 .cv112-cle label{display:flex;flex-direction:column;gap:.25rem;min-width:18rem;flex:1 1 18rem}
+/* 5.6.114 (B3, B6, B9) : modèle, outil et dictée d'Open WebUI (Paramètres › Open WebUI) */
+.cv114-form{display:flex;flex-direction:column;gap:.5rem;max-width:46rem}
+.cv114-form label{display:flex;flex-direction:column;gap:.25rem}
+.cv114-form label.cv114-case{flex-direction:row;align-items:center;gap:.5rem}
+.cv114-form textarea{font-family:var(--ui-mono,monospace);min-height:4.5rem}
+.cv114-form button{align-self:flex-start}
 @media (max-width:700px){.cv112-cadre,.cv112-dossier .cv112-cadre{height:calc(100vh - 9rem);min-height:24rem}}

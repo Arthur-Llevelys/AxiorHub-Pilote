@@ -5,7 +5,8 @@
 administrateur d'Open WebUI (Open WebUI › Réglages › Compte › Clés d'API) : elle sert à ce seul réglage, n'est ni enregistrée ni affichée.
 Ce qui est fait, étape par étape (détail dans ``agent/openwebui_reglage56112.py``) : outil AxiorHub et son jeton, connexions IA
 (une clé de fournisseur n'est transmise qu'après accord), connecteurs MCP, compétences approuvées, modèle « AxiorHub Avocat » avec
-l'invite système, invites. Relancer met à jour sans doublon. Enfin, l'adresse d'Open WebUI est enregistrée dans AxiorHub (page
+l'invite système, invites ; 5.6.114 : outil « AxiorHub essentiel » attaché par défaut, modèle de base, défaut imposé et dictée choisis
+dans Paramètres › Open WebUI (``openwebui56114:reglage``). Relancer met à jour sans doublon. Enfin, l'adresse d'Open WebUI est enregistrée dans AxiorHub (page
 « Conversations IA ») et le réglage d'affichage dans AxiorHub à poser dans Open WebUI est rappelé.
 
 Options : ``--url URL`` (adresse d'Open WebUI), ``--oui`` (sans question, aucune clé transmise), ``--transmettre-cles`` (avec ``--oui`` :
@@ -24,7 +25,7 @@ BASE = Path('/opt/axiorhub-mail-agent/current')
 AUTH = Path('/etc/axiorhub-mail-agent/ui-auth.json')
 TOKEN = Path('/etc/axiorhub-mail-agent/openwebui-api-token')
 CONFIG = Path('/etc/axiorhub-mail-agent/config.json')
-ETAPES = ('administration', 'permissions', 'outil', 'connexions', 'mcp', 'competences', 'parametres', 'modele', 'invites', 'voix')
+ETAPES = ('administration', 'permissions', 'outil', 'essentiel', 'connexions', 'mcp', 'competences', 'parametres', 'modele', 'invites', 'voix')
 SYMBOLES = {'fait': '✓', 'a_jour': '=', 'saute': '–', 'echec': '✗'}
 
 
@@ -37,7 +38,8 @@ def _reglages(state_dir):
     db = sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True, timeout=5)
     try:
         for key, value in db.execute("SELECT key,value FROM settings WHERE key LIKE 'ai:provider:%' OR key LIKE 'ai:route:%' "
-                                     "OR key LIKE 'lawve:item:%' OR key='workstation:url:openwebui' OR key='valeurs56113:socle'"):
+                                     "OR key LIKE 'lawve:item:%' OR key='workstation:url:openwebui' OR key='valeurs56113:socle' "
+                                     "OR key='openwebui56114:reglage'"):
             try:
                 out[key] = json.loads(value)
             except (ValueError, TypeError):
@@ -99,7 +101,13 @@ def entrees(config, auth, jeton, reglages, base_code=None):
             'fournisseurs': R.fournisseurs_compatibles(R.registre_fournisseurs(cfg)), 'connecteurs': connecteurs, 'ecartes_mcp': ecartes,
             'competences': R.competences_axiorhub(cfg.get('lawve_extensions') or {}),
             'modele_prefere': str(route.get('model') or '') if isinstance(route, dict) else '',
-            'ollama_local': str((cfg.get('ollama') or {}).get('url') or '')}
+            'ollama_local': str((cfg.get('ollama') or {}).get('url') or ''), 'reglage114': reglage114(reglages)}
+
+
+def reglage114(reglages):
+    """5.6.114 : choix de l'administrateur (Paramètres › Open WebUI) : modèle de base, défaut imposé, outil attaché, dictée, adresses."""
+    from agent.openwebui_reglage56114 import normaliser
+    return normaliser((reglages or {}).get('openwebui56114:reglage'))
 
 
 def ollama_vu_depuis_openwebui(url):
@@ -243,7 +251,8 @@ def main(argv=None, entree=input, motdepasse=getpass.getpass, sortie=print, raci
         ouverte = bool((client.exiger('GET', '/api/v1/auths/admin/config') or {}).get('ENABLE_SIGNUP'))
         e['fermer_inscription'] = ouverte and (args.oui or _oui('L’inscription publique d’Open WebUI est ouverte : la fermer ? AxiorHub crée '
                                                                   'désormais les comptes du cabinet.', entree, defaut=True))
-    e['tts'], e['stt'], e['notes_voix'] = R.voix_axiorhub(e['config'], e['dictee'], 1.0, _secret(voix_cle) if (accord and voix_cle) else '')
+    e['tts'], e['stt'], e['notes_voix'] = R.voix_axiorhub(e['config'], e['dictee'], 1.0, _secret(voix_cle) if (accord and voix_cle) else '',
+                                                          e['reglage114'])
     proposee = ollama_vu_depuis_openwebui(e['ollama_local'])
     if args.ollama is not None:
         e['ollama_url'] = args.ollama.strip()
@@ -260,8 +269,10 @@ def main(argv=None, entree=input, motdepasse=getpass.getpass, sortie=print, raci
     resultats = R.regler(client, e, etapes, journal=lambda r: sortie('%s %s : %s' % (SYMBOLES.get(r['etat'], '?'), r['etape'], r['detail'])))
     if not args.auto:
         garder(url, cle, accord, sortie, bool(e.get('fermer_inscription')))
-    sortie('Affichage dans AxiorHub : la configuration d’Open WebUI doit contenir CONTENT_SECURITY_POLICY="frame-ancestors \'self\' %s" '
-           '(déjà posé si Open WebUI a été installé par install-openwebui.py).' % auth['origin'])
+    from agent.openwebui_reglage56114 import regle_csp   # 5.6.114 (B9) : une seule règle, avec toutes les adresses d'AxiorHub connues
+    adresses = [auth['origin']] + [a for a in e['reglage114'].get('adresses') or [] if a != auth['origin']]
+    sortie('Affichage dans AxiorHub : la configuration d’Open WebUI doit contenir %s (une seule règle : frame-ancestors remplace la liste '
+           'entière ; adresses des postes dans Paramètres › Open WebUI).' % regle_csp(adresses))
     return 0 if all(r['etat'] != 'echec' for r in resultats) else 2
 
 

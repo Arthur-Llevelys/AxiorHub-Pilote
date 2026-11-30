@@ -1258,7 +1258,7 @@ def _resume(t, lang):
     return r.get(lang) or r.get('fr') or ''
 
 
-def _url(prefix, cid, **q):
+def _url(prefix, cid, /, **q):
     base = prefix + '/corporate?vue=bibliotheque'
     if cid:
         base += '&societe=' + cid

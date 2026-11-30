@@ -616,7 +616,13 @@ class Routes(Base):
         self.assertIn('Dossiers sans prochaine action <span class="m97-nombre">2</span>', html)     # DOS-003 réservé : pas compté
         self.assertNotIn('DOS-003', html)
         self.assertIn('/p/nouveau-document', html)
-        self.assertIn('Attentes à relancer <span class="m97-nombre">0</span>', html)
+        # 5.6.114 : liste vide repliée sur une ligne, hors de la grille à deux colonnes (l'autre liste prend toute la largeur)
+        self.assertIn('<details class="m97-liste m97-replie" data-m97-vide="attentes"><summary><span id="m97-t-attentes">Attentes à relancer</span> '
+                      '<span class="m97-nombre">0</span></summary>', html)
+        grille = html.split('<div class="m97-deux">', 1)[1].split('</div>', 1)[0]
+        self.assertIn('Dossiers sans prochaine action', grille)
+        self.assertNotIn('Attentes à relancer', grille)
+        self.assertNotIn('<details open', html)
         page = w.page_nouveau_document(self.d, acces5697.acteur_de(AVOCATE), '/p', {'dossier': 'DOS-001'})
         for libelle in ('Document vierge', 'Modèle du cabinet', 'Importer un fichier', 'Préparer avec l’IA'):
             self.assertIn(libelle, page)

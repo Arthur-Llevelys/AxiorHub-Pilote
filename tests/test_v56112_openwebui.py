@@ -214,8 +214,8 @@ class Reglage(unittest.TestCase):
         premier = {r['etape']: r['etat'] for r in R.regler(self.c, e)}
         self.assertEqual(self.o.admin_config, {'ENABLE_MFA': False, 'MFA_ALLOW_OAUTH_BYPASS': False, 'MFA_ALLOW_TRUSTED_HEADER_BYPASS': False,
                                                'ENABLE_SIGNUP': True, 'ENABLE_API_KEYS': True, 'DEFAULT_USER_ROLE': 'pending', 'JWT_EXPIRES_IN': '4w'})
-        self.assertEqual(premier, {'administration': 'fait', 'permissions': 'fait', 'outil': 'fait', 'connexions': 'fait', 'mcp': 'fait', 'competences': 'fait',
-                                   'parametres': 'saute', 'modele': 'fait', 'invites': 'fait'})   # sans « config » : rien à aligner ; sans voix : étape absente
+        self.assertEqual(premier, {'administration': 'fait', 'permissions': 'fait', 'outil': 'fait', 'essentiel': 'fait', 'connexions': 'fait', 'mcp': 'fait',
+                                   'competences': 'fait', 'parametres': 'saute', 'modele': 'fait', 'invites': 'fait'})   # sans « config » : rien à aligner ; sans voix : étape absente
         # outil et ses réglages
         self.assertEqual(self.o.outils['axiorhub']['content'], 'class Tools:\n    pass\n')
         self.assertEqual(self.o.valves['axiorhub']['AXIORHUB_API_URL'], 'https://cabinet.example.test/agent-courriel/api/v1')
@@ -231,15 +231,19 @@ class Reglage(unittest.TestCase):
                          [('https://mcp.example.test/mcp', 'mcp', 'bearer', 'jeton-mcp-fictif')])
         # compétences : seulement celles relues par un avocat
         self.assertEqual(list(self.o.competences), ['axiorhub-style'])
-        # modèle : base réellement proposée, invite système, outil, compétence ; par défaut ; tout le cabinet
+        # 5.6.114 (B4) : outil « AxiorHub essentiel » à côté de l'outil complet, mêmes réglages, réduit aux fonctions essentielles
+        self.assertEqual(self.o.valves['axiorhub_essentiel']['AXIORHUB_API_TOKEN'], 'jeton-fictif-' + 'x' * 40)
+        self.assertIn('_ESSENTIELLES = ', self.o.outils['axiorhub_essentiel']['content'])
+        # modèle : base réellement proposée, invite système, outil ESSENTIEL (5.6.114), compétence ; par défaut ; tout le cabinet
         m = self.o.modeles['axiorhub-avocat']
         self.assertEqual((m['base_model_id'], m['params']['system'], m['meta']['toolIds'], m['meta']['skillIds']),
-                         ('mistral-large-latest', '# Consignes fictives', ['axiorhub'], ['axiorhub-style']))
+                         ('mistral-large-latest', '# Consignes fictives', ['axiorhub_essentiel'], ['axiorhub-style']))
         self.assertEqual(self.o.config_modeles['DEFAULT_MODELS'], 'axiorhub-avocat')
         self.assertEqual(sorted(x['command'] for x in self.o.invites.values()), ['courriel', 'dossier', 'echeances', 'recherche'])
         for genre, _, corps in self.o.acces:
             self.assertEqual(corps['access_grants'], [{'principal_type': 'user', 'principal_id': '*', 'permission': 'read'}], genre)
         self.assertEqual({g for g, _, _ in self.o.acces}, {'outil', 'competence', 'modele', 'invite'})
+        self.assertEqual({i for g, i, _ in self.o.acces if g == 'outil'}, {'axiorhub', 'axiorhub_essentiel'})
         # relance : rien n'est recréé ni réécrit
         avant = len([x for x in self.o.ecritures if not x[0].endswith('/access/update')])
         second = {r['etape']: r['etat'] for r in R.regler(self.c, e)}
@@ -332,11 +336,19 @@ class Alignement(unittest.TestCase):
         self.assertEqual((m['base_model_id'], m['params']['temperature'], m['params']['num_ctx'], m['params']['system']),
                          ('qwen3.8:27b', 0.3, 32768, '# Consignes fictives'))
 
-    def test_voix_kokoro_meme_serveur_meme_voix_et_dictee_de_meme_taille(self):
+    def test_voix_kokoro_meme_serveur_meme_voix_et_dictee_plafonnee(self):
         tts, stt, notes = R.voix_axiorhub(self.CONFIG, {'modele': 'precis'}, 1.2)
         self.assertEqual(tts, {'ENGINE': 'openai', 'OPENAI_API_BASE_URL': 'http://host.docker.internal:8880/v1', 'OPENAI_API_KEY': '',
                                'MODEL': 'kokoro', 'VOICE': 'ff_siwis', 'OPENAI_PARAMS': {'speed': 1.2}})
-        self.assertEqual(stt, {'ENGINE': '', 'WHISPER_MODEL': 'large-v3-turbo'})
+        # 5.6.114 (B3) : la dictée « précise » d'AxiorHub (large-v3-turbo) n'est plus reprise par Open WebUI (minutes par phrase sans carte
+        # graphique) : « base » par défaut, « small » au plus sans carte graphique, au-delà seulement si une carte graphique est déclarée
+        self.assertEqual(stt, {'ENGINE': '', 'WHISPER_MODEL': 'base'})
+        self.assertEqual(R.voix_axiorhub(self.CONFIG, {}, 1.0, '', {'dictee': 'large-v3-turbo'})[1]['WHISPER_MODEL'], 'small')
+        self.assertEqual(R.voix_axiorhub(self.CONFIG, {}, 1.0, '', {'dictee': 'small'})[1]['WHISPER_MODEL'], 'small')
+        self.assertEqual(R.voix_axiorhub(self.CONFIG, {}, 1.0, '', {'dictee': 'tiny'})[1]['WHISPER_MODEL'], 'tiny')
+        self.assertEqual(R.voix_axiorhub(self.CONFIG, {}, 1.0, '', {'dictee': 'large-v3-turbo', 'carte_graphique': True})[1]['WHISPER_MODEL'],
+                         'large-v3-turbo')
+        self.assertEqual(R.voix_axiorhub(self.CONFIG, {}, 1.0, '', {'dictee': 'inconnue'})[1]['WHISPER_MODEL'], 'base')
         r = R.voix(self.c, tts, stt, notes)
         self.assertEqual(r['etat'], 'fait')                                          # 500 rendu par Open WebUI, réglage relu et conforme
         self.assertEqual(self.o.audio['tts']['SPLIT_ON'], 'punctuation')             # réglage d'Open WebUI non concerné : gardé
@@ -347,7 +359,7 @@ class Alignement(unittest.TestCase):
             tts, stt, notes = R.voix_axiorhub(dict(self.CONFIG, speech568={'provider': choix, 'voice': 'voix-fictive'}), {})
             self.assertEqual(tts, {'ENGINE': ''}, choix)
             self.assertIn(attendu, notes[0])
-            self.assertEqual(stt['WHISPER_MODEL'], 'small')                         # dictée « équilibrée » par défaut
+            self.assertEqual(stt['WHISPER_MODEL'], 'base')                          # 5.6.114 : « base » par défaut (fourni avec Open WebUI)
         tts, _, _ = R.voix_axiorhub(dict(self.CONFIG, speech568={'provider': 'elevenlabs', 'voice': 'voix-fictive'}), {}, cle_voix='cle-voix-fictive')
         self.assertEqual((tts['ENGINE'], tts['API_KEY'], tts['VOICE']), ('elevenlabs', 'cle-voix-fictive', 'voix-fictive'))
         self.o.audio_500 = True

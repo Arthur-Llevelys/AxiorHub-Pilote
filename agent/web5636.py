@@ -45,9 +45,11 @@ def api(env, desk, auth, prefix, name, args, method):
     if method != 'POST':
         raise Stop('methode_refusee')
     data = _post(env, auth, 12_000_000 if route.startswith(('documents/', 'corporate/import', 'grilles/import', 'office/')) else 400_000)
-    if route in ('talk/enregistrer', 'talk/tester'):   # 5.6.43 (§ 22) : préférence de l'utilisateur connecté (jamais celle d'un autre)
+    if route in ('talk/enregistrer', 'talk/tester', 'talk/fenetre'):   # 5.6.43 (§ 22) : préférence de l'utilisateur connecté (jamais celle d'un autre)
         from . import talk5643
-        return json_out(talk5643.save(desk, owner, data) if route == 'talk/enregistrer' else talk5643.test(desk, data, env))
+        if route == 'talk/fenetre':   # 5.6.114 (B8) : sur un poste, Talk dans sa propre fenêtre d'application
+            return json_out(talk5643.ouvrir_fenetre(desk, owner, auth))
+        return json_out(talk5643.save(desk, owner, data) if route == 'talk/enregistrer' else talk5643.test(desk, data, env, auth))
     if route in ('comptes/recuperation', 'comptes/ajouter', 'comptes/modifier'):   # 5.6.48 : comptes de la version serveur
         from . import membres5650
         # 5.6.88 : le droit « gérer les comptes » ouvre la création et la modification, jamais l'adresse de l'administrateur

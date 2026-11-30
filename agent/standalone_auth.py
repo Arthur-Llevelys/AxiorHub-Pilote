@@ -200,6 +200,9 @@ def allowed(role, method, path, action=''):
     if api.startswith('m56110/dictee/'):   # 5.6.110 (lot D) : dictée sur ce poste (état : tous ; écritures : administrateur seulement)
         from .dictee56110 import allowed as allowed56110d
         return allowed56110d(role, method, api)
+    if api.startswith('m56114/openwebui-poste/'):   # 5.6.114 (lot L4) : Open WebUI sur ce poste (administrateur seulement ; poste relu par le service)
+        from .openwebui_poste56114 import allowed as allowed56114p
+        return allowed56114p(role, method, api)
     if api.startswith('m56110/documents/'):   # 5.6.110 (lot S) : serveur de documents sur ce poste (administrateur seulement ; poste relu par le service)
         from .documents56110 import allowed as allowed56110s
         return allowed56110s(role, method, api)
@@ -569,7 +572,7 @@ class StandaloneAuth:
 
     def _page(self, title, body, wide=False):
         return ('<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'
-                + escape(title) + ' · AxiorHub Pilote</title><style>'
+                + escape(title) + ' · AxiorHub Pilote</title><link rel="icon" type="image/png" href="/static/axiorhub-icon.png"><style>'
                 'body{margin:0;background:#f3f5f8;color:#151922;font:16px system-ui,sans-serif;display:grid;place-items:center;min-height:100vh}'
                 '.box{width:min(%s,calc(100%% - 32px));background:#fff;border:1px solid #dbe4f0;border-radius:18px;padding:28px;box-shadow:0 18px 50px #0f172a1a;margin:24px 0}'
                 '.brand{display:flex;align-items:center;gap:12px;font-size:1.4rem;font-weight:800}.brand img{width:44px;height:44px}'

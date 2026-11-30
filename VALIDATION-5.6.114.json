@@ -1,0 +1,132 @@
+{
+  "version": "5.6.114",
+  "base": "5.6.113",
+  "date_utc": "2026-11-30T00:00:00+00:00",
+  "demande": "5.6.114 : corrections relevées par l’avocat après la 5.6.113 (page Dossiers, icône, dictée et lenteur d’Open WebUI, erreurs de l’outil, modèle par défaut, Talk et affichage sur le poste, blocage du serveur) et Open WebUI installé sur le poste avec synchronisation automatique des conversations vers le cabinet.",
+  "regression": {
+    "command": "scripts/tests-paralleles.py, PYTHONUTF8=1, PYTHONPATH=shim",
+    "platform": "Windows 11, Python 3.12",
+    "total": 672,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 2,
+    "remarque": "Tests ciblés sous Windows (PYTHONPATH=shim, 2 à 3 processus) sur le code réuni des quatre lots : 431 tests (modules 5.6.114, Open WebUI, intégrité, parcours, langues, outillage), puis 241 tests (export de réversibilité, garde d'ouverture des bases, synchronisation, poste) après les deux corrections trouvées par la suite Linux ; chaque lot avait aussi passé ses propres modules (1 066, 510, 472 et une trentaine de modules)."
+  },
+  "lots": [
+    {
+      "id": "0",
+      "titre": "Liste vide repliée (Suivi des dossiers), formulaire de connexion d’Open WebUI coupé signalé",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires ; parcours Edge P97m, P108a, P111f"
+    },
+    {
+      "id": "B1",
+      "titre": "Pages à en-tête commun : adresse avec ?p= ou ?label= sans erreur 500",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires (toutes les pages) ; parcours P114i"
+    },
+    {
+      "id": "B2",
+      "titre": "Icône de la fenêtre et du raccourci épinglé",
+      "etat": "partiel",
+      "verifie_avec": "essai réel sous Windows (Edge --app, profil temporaire) ; raccourcis .lnk temporaires",
+      "manque": "rafraîchissement de l’épingle par Windows non vérifié sur le poste de l’avocat"
+    },
+    {
+      "id": "B3",
+      "titre": "Dictée d’Open WebUI plafonnée et testée",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires ; essai réel contre Open WebUI 0.13.5 (2,8 s pour 1,5 s de son)"
+    },
+    {
+      "id": "B4",
+      "titre": "Outil « AxiorHub essentiel », sorties compactes, délai de 60 s",
+      "etat": "partiel",
+      "verifie_avec": "tests unitaires ; essai réel contre Open WebUI 0.13.5 (description 8 fois plus courte)",
+      "manque": "durées avec les vrais modèles non mesurées"
+    },
+    {
+      "id": "B5",
+      "titre": "API /api/v1/dashboard réparée",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires (échouent sans la correction) ; analyse de tout le code"
+    },
+    {
+      "id": "B6",
+      "titre": "Modèle de base et modèle par défaut imposable",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires ; essai réel contre Open WebUI 0.13.5"
+    },
+    {
+      "id": "B8",
+      "titre": "Talk dans sa propre fenêtre sur le poste",
+      "etat": "partiel",
+      "verifie_avec": "tests unitaires (lanceur simulé)",
+      "manque": "non essayé contre un vrai Nextcloud"
+    },
+    {
+      "id": "B9",
+      "titre": "Règle d’affichage unique pour toutes les adresses",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires ; parcours P113w"
+    },
+    {
+      "id": "B10",
+      "titre": "Ancienne passerelle de dictée : message clair",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires"
+    },
+    {
+      "id": "B11",
+      "titre": "Connecteur Claude : marqueurs attribués un par un",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires (12 fils simultanés)"
+    },
+    {
+      "id": "B12",
+      "titre": "Base endommagée : page dédiée et contrôle d’intégrité",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires ; parcours P114i"
+    },
+    {
+      "id": "B13",
+      "titre": "Appels de l’outil limités (6 simultanés, 45 s)",
+      "etat": "partiel",
+      "verifie_avec": "essai de charge sur l’application (30 appels, pages servies en moins de 2,4 s)",
+      "manque": "non essayé derrière waitress et Apache"
+    },
+    {
+      "id": "L4",
+      "titre": "Open WebUI installé sur le poste, à la demande",
+      "etat": "partiel",
+      "verifie_avec": "essai réel sous Windows (installation, compte, réglage, cadre, mise à jour, désinstallation) et Ubuntu 24.04 en conteneur ; parcours P114l",
+      "manque": "paquets PyInstaller et .deb réels non essayés avec l’installation ; modèle « AxiorHub Avocat » non essayé avec un vrai modèle"
+    },
+    {
+      "id": "L5",
+      "titre": "Synchronisation des conversations du poste vers le cabinet",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "essai réel sur deux Open WebUI 0.13.5 (9 situations) ; tests unitaires",
+      "manque": "pièces jointes non recopiées"
+    }
+  ],
+  "linux": "Suite complète sous Linux (Docker python:3.12, hors Git, umask 022), en huit tranches d'un seul processus : 10 435 tests (1 314 + 1 267 + 1 266 + 1 257 + 1 356 + 704 + 1 170 + 2 101), 0 échec. Au premier passage, 5 échecs dans les tranches 3 et 4 : tables de la synchronisation non déclarées à l'export de réversibilité, copie brute de la base d'Open WebUI du poste ; corrigés, tranches 3 et 4 relancées sur l'arbre corrigé, ainsi que la tranche 8 interrompue par l'arrêt de Docker : OK.",
+  "navigateur": "Edge, sur le code réuni : P02g (4 tranches), P97m, P108a, P111f, P113d, P113s, P113w, P114i, P114l : 12/12 ; chaque lot avait aussi passé ses parcours (P114i, P113s, P113d ; P111f, P113w ; P114l, P113w).",
+  "paquets": "Paquets construits depuis une copie exportée de la branche (2 727 fichiers), empreintes vérifiées ; essai .deb sous Ubuntu 24.04 : mise à niveau 5.6.113 → 5.6.114 réussie, configuration conservée, nouveaux modules chargés, poste installé puis retiré sans erreur ; essai du paquet Windows (installation, démarrage, pages, dictée locale, éditeurs intégrés, arrêt sans erreur) réussi ; Open WebUI sur le poste essayé réellement sous Windows et Ubuntu (conteneur) depuis les sources ; synchronisation essayée sur deux Open WebUI 0.13.5.",
+  "changements_de_comportement": [
+    "Outil d’Open WebUI : « AxiorHub essentiel » (15 fonctions) attaché par défaut au modèle « AxiorHub Avocat » ; l’outil complet reste installé.",
+    "Réponses de l’outil limitées à 20 éléments, textes tronqués ; un appel ne dure jamais plus de 60 s.",
+    "Dictée d’Open WebUI : modèle « base » par défaut, « small » au plus sans carte graphique (avant : la taille de la dictée d’AxiorHub).",
+    "Modèle par défaut d’Open WebUI : remplacé seulement si l’administrateur coche « Imposer “AxiorHub Avocat” ».",
+    "Appels de l’outil Open WebUI vers AxiorHub : 6 simultanés au plus, 45 s au plus ; au-delà, réponse immédiate « réessayez ».",
+    "Talk sur un poste : ouvert dans sa propre fenêtre.",
+    "Open WebUI peut être installé sur le poste (bouton, après confirmation) ; ses conversations sont recopiées dans l’Open WebUI du cabinet ; une suppression sur le poste n’est reportée que si la case est cochée ; dossiers réservés jamais recopiés sans réglage exprès."
+  ],
+  "limites": [
+    "Icône : rafraîchissement d’une épingle existante par Windows non vérifié sur le poste de l’avocat (au besoin, la réépingler une fois).",
+    "Open WebUI sur le poste : 3,7 Go sous Windows, environ 1 Go de mémoire en marche ; installation essayée depuis les sources, pas depuis l’installateur construit ; pièces jointes des conversations non recopiées vers le cabinet.",
+    "Durées de réponse avec les vrais modèles (qwen3.8:27b) non mesurées ; la consigne système d’« AxiorHub Avocat » (15,7 ko) part à chaque message.",
+    "Limite des appels de l’outil essayée sur l’application, pas derrière waitress et Apache.",
+    "Talk dans sa propre fenêtre non essayé contre un vrai Nextcloud."
+  ]
+}

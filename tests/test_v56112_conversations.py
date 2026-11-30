@@ -509,7 +509,9 @@ class TestAffichage(Base):
         FauxOpenWebUI.reponses[('GET', '/')] = (200, None, [('X-Frame-Options', 'DENY')])
         out = self.api_cv('tester', ADMIN)['json']
         self.assertTrue(out['bloque'])
-        self.assertIn('CONTENT_SECURITY_POLICY="frame-ancestors \'self\' https://cabinet.example.test"', out['message'])
+        # 5.6.114 (B9) : UNE règle avec toutes les adresses d'AxiorHub connues (ici ce serveur et l'adresse des postes par défaut)
+        self.assertIn('CONTENT_SECURITY_POLICY="frame-ancestors \'self\' https://cabinet.example.test http://127.0.0.1:8769"', out['message'])
+        self.assertIn('remplace la liste entière', out['message'])
         self.assertTrue(out['noreload'])
         self.assertEqual(FauxOpenWebUI.requetes[-1][2].get('Authorization'), None)   # aucun identifiant envoyé
 
@@ -519,6 +521,33 @@ class TestAffichage(Base):
         out = self.api_cv('tester', BERNARD)['json']
         self.assertFalse(out['bloque'])
         self.assertIn('Affichage autorisé', out['message'])
+
+    def test_formulaire_de_connexion_coupe_signale(self):
+        """5.6.114 : affichage autorisé mais formulaire coupé dans Open WebUI (page « Connectez-vous » sans champs) : dit et expliqué."""
+        FauxOpenWebUI.reponses[('GET', '/')] = (200, None, [('Content-Security-Policy', "frame-ancestors 'self' https://cabinet.example.test")])
+        FauxOpenWebUI.reponses[('GET', '/api/config')] = (200, {'features': {'auth': True, 'enable_login_form': False, 'enable_signup': False}}, [])
+        out = self.api_cv('tester', ADMIN)['json']
+        self.assertFalse(out['bloque'])
+        self.assertIs(out['formulaire_connexion'], False)
+        self.assertIn('Affichage autorisé', out['message'])
+        self.assertIn('« Formulaire de connexion »', out['message'])
+        config = [r for r in FauxOpenWebUI.requetes if r[1] == '/api/config']
+        self.assertEqual(len(config), 1)
+        self.assertIsNone(config[0][2].get('Authorization'))                     # lecture publique, aucune clé envoyée
+
+    def test_formulaire_present_ou_inconnu_rien_de_plus(self):
+        FauxOpenWebUI.reponses[('GET', '/')] = (200, None, [])
+        FauxOpenWebUI.reponses[('GET', '/api/config')] = (200, {'features': {'auth': True, 'enable_login_form': True}}, [])
+        out = self.api_cv('tester', ADMIN)['json']
+        self.assertIs(out['formulaire_connexion'], True)
+        self.assertNotIn('Formulaire de connexion', out['message'])
+        FauxOpenWebUI.reponses[('GET', '/api/config')] = (200, {'features': {'auth': True, 'enable_login_form': False},
+                                                               'oauth': {'providers': {'microsoft': 'Microsoft'}}}, [])
+        self.assertIs(self.api_cv('tester', ADMIN)['json']['formulaire_connexion'], True)   # connexion par un fournisseur : pas d'alerte
+        del FauxOpenWebUI.reponses[('GET', '/api/config')]
+        out = self.api_cv('tester', ADMIN)['json']                                   # ancienne version sans /api/config : on ne sait pas
+        self.assertIsNone(out['formulaire_connexion'])
+        self.assertNotIn('Formulaire de connexion', out['message'])
 
     def test_injoignable(self):
         FauxOpenWebUI.panne = True

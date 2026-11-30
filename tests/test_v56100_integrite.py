@@ -110,7 +110,7 @@ class Base(unittest.TestCase):
             self._cookie = self.b.first_login('avocate@example.test', self.b.add(self.b.admin_cookie()))
         return self._cookie
 
-    def lire(self, path, cookie=None, **args):
+    def lire(self, path, cookie=None, /, **args):
         extra = {'HTTP_COOKIE': '%s=%s' % (connexion5648.COOKIE, cookie)} if cookie else None
         return self.b.call(path, auth=cookie is None, query=urlencode(args), extra=extra)
 
@@ -118,7 +118,9 @@ class Base(unittest.TestCase):
 # =========================================================================================== R05
 class LectureSansEcriture(Base):
     PAGES = (('/dossiers', {}), ('/dossiers', {'tri': 'nom'}), ('/dossiers', {'state': 'all'}), ('/dossiers', {'volet': 'portefeuille'}),
-             ('/dashboard', {}), ('/pilotage', {}), ('/api/v1/portfolio', {}), ('/api/v1/daily-dashboard', {}))
+             ('/dashboard', {}), ('/pilotage', {}), ('/api/v1/portfolio', {}), ('/api/v1/daily-dashboard', {}),
+             ('/api/v1/dashboard', {}),   # 5.6.114 : /api/v1/dashboard échouait à chaque appel (variable locale)
+             ('/dossiers', {'p': '2', 'label': 'x'}), ('/dashboard', {'p': '1', 'label': 'x'}))   # 5.6.114 (B1) : ?p=… plantait l'en-tête
 
     def setUp(self):
         super().setUp()

@@ -160,6 +160,12 @@ def _tables(desk):
     return table_presente(desk.db, 'notes56113')
 
 
+def _icone(prefix):
+    """5.6.114 (B2) : icône d'AxiorHub dans la page du schéma (fenêtre à part)."""
+    from .ui_helpers import icone_html
+    return icone_html(prefix).replace('%', '%%')
+
+
 def T(cle, **valeurs):
     from .i18n5631 import t
     return t('n113.' + cle, **valeurs)
@@ -1288,7 +1294,7 @@ def page_schema(env, cfg, auth, prefix, args):
               'scene_url': (prefix + '/api440/' + PREFIXE + 'piece?id=%d&piece=%s' % (row['id'], piece)) if piece else '',
               'messages': js_messages(('n113.schema',))}
     corps = ('<!doctype html><html lang="%s"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-             '<meta name="axiorhub-prefix" content="%s"><meta name="axiorhub-csrf" content="%s"><title>%s</title>'
+             '<meta name="axiorhub-prefix" content="%s"><meta name="axiorhub-csrf" content="%s"><title>%s</title>' + _icone(prefix) +
              '<link rel="stylesheet" href="%s"><link rel="stylesheet" href="%s"></head><body class="n113-schema-corps">'
              '<div class="n113-schema-barre"><h1 class="n113-schema-titre">%s</h1><p id="n113-schema-etat" class="n113-etat" role="status" aria-live="polite"></p>'
              '<button type="button" id="n113-schema-enregistrer" class="ax-btn" disabled>%s</button>'

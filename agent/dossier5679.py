@@ -44,7 +44,7 @@ PAGE = 60
 log = logging.getLogger(__name__)
 
 
-def _q(mid, view='', **extra):
+def _q(mid, view='', /, **extra):
     return '/dossier?' + urlencode({'id': mid, **({'vue': view} if view and view != 'synthese' else {}),
                                     **{k: v for k, v in extra.items() if v not in (None, '')}})
 

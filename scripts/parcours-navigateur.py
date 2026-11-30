@@ -1972,6 +1972,10 @@ import parcours_p113m   # noqa: E402 — 5.6.113 (lot 12) : réponses aux courri
 PARCOURS = PARCOURS + parcours_p113m.PARCOURS_113M
 import parcours_p113d   # noqa: E402 — 5.6.113 (RGPD) : Paramètres › Données et conservation
 PARCOURS = PARCOURS + parcours_p113d.PARCOURS
+import parcours_p114i   # noqa: E402 — 5.6.114 (lot interface) : adresse avec ?p=, icône des pages, État du système
+PARCOURS = PARCOURS + parcours_p114i.PARCOURS
+import parcours_p114l   # noqa: E402 — 5.6.114 (lot L4) : Open WebUI sur ce poste (faux uv, faux Open WebUI)
+PARCOURS = PARCOURS + parcours_p114l.PARCOURS
 
 # ------------------------------------------------------------------------------------------------ lancement
 def _tranche(ident):

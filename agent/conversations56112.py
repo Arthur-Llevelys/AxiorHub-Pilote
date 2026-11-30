@@ -20,7 +20,8 @@ les missions restent ouvertes par ``vue=missions-ia``).
   d'être affiché dans une autre page ; « Ouvrir dans un nouvel onglet » reste toujours disponible.
 
 Routes ``/api440/m56112/conversations/<action>`` (POST, trois rôles, CSRF, no-store) : ``tester``, ``ouvrir`` (``{dossier}``), ``cle``
-(``{cle}`` ou ``{supprimer: 1}``).
+(``{cle}`` ou ``{supprimer: 1}``) ; administrateur : ``synchroniser`` et (5.6.114, ``openwebui_reglage56114``) ``reglage-openwebui``,
+``tester-dictee``.
 """
 from html import escape as e
 import hashlib
@@ -35,8 +36,8 @@ from .common import Stop, matter_display
 
 CHEMIN = '/conversations-ia'
 PREFIXE = 'm56112/conversations/'
-ECRITURES = ('tester', 'ouvrir', 'cle', 'synchroniser')
-ADMIN = ('synchroniser',)
+ECRITURES = ('tester', 'ouvrir', 'cle', 'synchroniser', 'reglage-openwebui', 'tester-dictee', 'synchro', 'synchro-personne', 'synchro-maintenant')
+ADMIN = ('synchroniser', 'reglage-openwebui', 'tester-dictee', 'synchro')
 MAX_POST = 20_000
 REGLAGE = '/parametres?rubrique=openwebui'   # 5.6.113 : rubrique dédiée (administrateur)
 ROLES = ('administrateur', 'avocat', 'assistant')
@@ -45,6 +46,8 @@ ID_CONVERSATION = re.compile(r'[A-Za-z0-9\-]{8,80}')
 DELAI = 12
 TABLE = 'openwebui_conversations_v56112'
 MESSAGES = {'role_insuffisant': 'Votre rôle ne permet pas cette action.', 'introuvable': 'Dossier introuvable.',
+            'cle_admin_refusee': 'Open WebUI refuse la clé d’administrateur gardée par AxiorHub : relancez sudo axiorhub-mail openwebui.',
+            'fichier_invalide': 'Fichier de test refusé.',
             'openwebui_non_configure': 'L’adresse d’Open WebUI n’est pas réglée (Paramètres › Open WebUI).',
             'requete_trop_longue': 'Demande trop longue.', 'cle_invalide': 'Cette clé n’a pas la forme d’une clé d’API Open WebUI.',
             'cle_refusee': 'Open WebUI refuse cette clé : vérifiez-la (Open WebUI › Réglages › Compte › Clés d’API).',
@@ -64,7 +67,17 @@ _VERROU = threading.Lock()
 
 # ------------------------------------------------------------------------------------------------ adresse de l'instance
 def adresse(desk):
-    """Adresse HTTPS de l'instance Open WebUI du cabinet, ou ``''`` (non réglée, invalide, ou adresse d'exemple)."""
+    """Adresse HTTPS de l'instance Open WebUI du cabinet, ou ``''`` (non réglée, invalide, ou adresse d'exemple). 5.6.114 (lot L4) :
+    Open WebUI installé sur ce poste et choisi : son adresse locale (``openwebui_poste56114``)."""
+    local = _poste114('adresse_locale', desk)
+    if local:
+        return local
+    return adresse_cabinet(desk)
+
+
+def adresse_cabinet(desk):
+    """5.6.114 : adresse HTTPS de l'Open WebUI du CABINET (serveur), même quand ce poste a choisi son propre Open WebUI : c'est la
+    destination de la synchronisation poste → cabinet (``openwebui_synchro56114``)."""
     from .workstation import _configured_url
     url = _configured_url(desk, 'openwebui')
     p = urlsplit(url)
@@ -74,8 +87,19 @@ def adresse(desk):
     return url
 
 
+def _poste114(nom, desk, *args):
+    """5.6.114 (lot L4) : Open WebUI de ce poste (installé et choisi) ; ``''`` (ou la valeur reçue) sinon ou en cas d'erreur."""
+    try:
+        from . import openwebui_poste56114 as P
+        return getattr(P, nom)(desk, *args)
+    except Exception:   # noqa: BLE001 — l'instance du cabinet reste la référence
+        return args[0] if args else ''
+
+
 def origine(url):
     p = urlsplit(url or '')
+    if p.scheme == 'http' and p.netloc and (p.hostname or '') == '127.0.0.1':   # 5.6.114 (lot L4) : Open WebUI de ce poste
+        return 'http://' + p.netloc
     return (p.scheme + '://' + p.netloc) if p.scheme == 'https' and p.netloc else ''
 
 
@@ -101,6 +125,14 @@ def _chemin_cle(desk, owner):
 
 
 def cle_api(desk, owner):
+    local = _poste114('cle_locale', desk)   # 5.6.114 (lot L4) : compte local de ce poste
+    if local:
+        return local
+    return cle_api_cabinet(desk, owner)
+
+
+def cle_api_cabinet(desk, owner):
+    """5.6.114 : clé d'API de la personne pour l'Open WebUI du CABINET (gardée chiffrée), même quand ce poste a son propre Open WebUI."""
     p = _chemin_cle(desk, owner)
     if not p.is_file():
         return ''
@@ -162,6 +194,9 @@ def _chemin_cle_admin(desk):
 
 
 def cle_admin(desk):
+    local = _poste114('cle_locale', desk)   # 5.6.114 (lot L4) : le compte local de ce poste est administrateur de son instance
+    if local:
+        return local
     p = _chemin_cle_admin(desk)
     if not p.is_file():
         return ''
@@ -219,8 +254,10 @@ def entrees_service(desk):
     fournisseurs = R.fournisseurs_compatibles(ai_gateway.provider_registry(cfg))
     connecteurs, ecartes = R.connecteurs_mcp(cfg.get('lawve_extensions') or {})
     route = (cfg.get('model_routing') or {}).get('assistant') or {}
+    from . import openwebui_reglage56114 as R114
+    reglage114 = R114.lire(desk)   # 5.6.114 (B3, B4, B6) : modèle de base, défaut imposé, outil attaché, dictée plafonnée
     tts, stt, notes = R.voix_axiorhub(cfg, dictee56110.reglages_de(cfg.get('state_dir')), 1.0,
-                                      secret(((cfg.get('speech568') or {}).get('api_key_file')) or ''))
+                                      secret(((cfg.get('speech568') or {}).get('api_key_file')) or ''), reglage114)
     racine = Path(__file__).resolve().parents[1]
     from . import valeurs56113   # 5.6.113 (lot 11) : même socle de valeurs en tête de l'invite d'« AxiorHub Avocat » (changé = empreinte changée = reporté)
     invite = (racine / 'integrations' / 'openwebui' / 'SYSTEM-PROMPT-AXIORHUB.md').read_text(encoding='utf-8')
@@ -231,7 +268,10 @@ def entrees_service(desk):
             'cles_mcp': {c['id']: v for c in connecteurs if c['auth'] == 'bearer' and (v := secret(c['secret_file']))},
             'competences': R.competences_axiorhub(cfg.get('lawve_extensions') or {}),
             'modele_prefere': str(route.get('model') or '') if isinstance(route, dict) else '', 'tts': tts, 'stt': stt, 'notes_voix': notes,
-            'fermer_inscription': bool((desk.settings(ACCORD, {}) or {}).get('inscription_fermee')), 'choix_cabinet': _choix_cabinet(desk)}
+            'fermer_inscription': bool((desk.settings(ACCORD, {}) or {}).get('inscription_fermee')), 'choix_cabinet': _choix_cabinet(desk),
+            # 5.6.114 (B4) : source de l'outil complet, d'où l'outil « AxiorHub essentiel » est tiré (ses réglages sont recopiés de l'outil complet)
+            'source': (racine / 'integrations' / 'openwebui' / 'axiorhub_tool.py').read_text(encoding='utf-8'),
+            'reglage114': {k: v for k, v in reglage114.items() if k not in ('revision', 'adresses')}}
 
 
 def _choix_cabinet(desk):
@@ -242,7 +282,7 @@ def _choix_cabinet(desk):
 
 def _empreinte(e):
     """Empreinte de ce qui est reporté (sans aucune clé : seulement leur présence)."""
-    vue = {k: v for k, v in e.items() if k not in ('config', 'cles_fournisseurs', 'cles_mcp')}
+    vue = {k: v for k, v in e.items() if k not in ('config', 'cles_fournisseurs', 'cles_mcp', '_modeles_vus')}
     vue['cles'] = sorted(list(e.get('cles_fournisseurs') or {}) + list(e.get('cles_mcp') or {}))
     vue['tts'] = {k: v for k, v in (e.get('tts') or {}).items() if k != 'API_KEY'}
     from . import openwebui_reglage56112 as R
@@ -259,11 +299,13 @@ def synchroniser(desk, journal=None):
     if not admin:
         raise Stop('cle_admin_absente')
     from . import openwebui_reglage56112 as R
-    e = entrees_service(desk)
+    e = _poste114('adapter_entrees', desk, entrees_service(desk))   # 5.6.114 (lot L4) : Open WebUI de ce poste (adresses de bouclage gardées)
     try:
         resultats = R.regler(client(base, admin, 60), e, tuple(x for x in R.ETAPES if x != 'outil'), journal=journal)
     except R.ErreurOpenWebUI as ex:
         raise Stop({'cle_admin_refusee': 'cle_refusee'}.get(str(ex), 'openwebui_injoignable')) from None
+    from .openwebui_reglage56114 import noter_modeles
+    noter_modeles(desk, e)   # 5.6.114 : liste des modèles du formulaire des Paramètres
     desk.setting(EMPREINTE, {'empreinte': _empreinte(e), 'at': desk.now(), 'echecs': [r['etape'] for r in resultats if r['etat'] == 'echec']})
     desk.audit('openwebui56112_synchronisation', {'etapes': {r['etape']: r['etat'] for r in resultats}})
     return resultats
@@ -284,7 +326,7 @@ def synchroniser_si_change(desk, delai=600):
             ecoule = (datetime.now(timezone.utc) - datetime.fromisoformat(str(etat['at']))).total_seconds()
             if ecoule < delai:
                 return False
-        if etat.get('empreinte') == _empreinte(entrees_service(desk)) and not etat.get('echecs'):
+        if etat.get('empreinte') == _empreinte(_poste114('adapter_entrees', desk, entrees_service(desk))) and not etat.get('echecs'):
             return False
     except Exception:   # noqa: BLE001 — lecture impossible : rien n'est lancé
         return False
@@ -595,12 +637,31 @@ def carte_admin_html(desk, prefix):
             '<li><strong>Installer</strong> Open WebUI (Docker, version figée, publication HTTPS, affichage dans AxiorHub autorisé) : '
             '<code>sudo python3 /opt/axiorhub-mail-agent/current/install-openwebui.py --nom ia.&lt;votre-domaine&gt;</code> '
             '(inutile si Open WebUI est déjà en place ; <code>--mettre-a-jour</code> pour la version livrée avec cette mise à jour).</li>'
-            '<li><strong>Régler</strong> Open WebUI d’après AxiorHub (outil AxiorHub, connexions IA, connecteurs MCP, compétences approuvées, '
-            'modèle « AxiorHub Avocat », invites), avec une clé d’API d’administrateur d’Open WebUI : <code>sudo axiorhub-mail openwebui</code>. '
-            'Les clés des fournisseurs ne sont transmises qu’après accord ; relancer met à jour sans doublon.</li></ol>'
+            '<li><strong>Régler</strong> Open WebUI d’après AxiorHub (outils AxiorHub complet et essentiel, connexions IA, connecteurs MCP, '
+            'compétences approuvées, modèle « AxiorHub Avocat », invites), avec une clé d’API d’administrateur d’Open WebUI : <code>sudo '
+            'axiorhub-mail openwebui</code>. Les clés des fournisseurs ne sont transmises qu’après accord ; relancer met à jour sans doublon.</li></ol>'
             + (('<form class="m5-form cv112-test" data-api="' + PREFIXE + 'tester"><button class="ax-btn ghost" type="submit">Tester l’affichage dans AxiorHub</button></form>')
-               if base else '') + _etat_synchro(desk) + _comptes_html(desk) + (_miroir_html(desk, '', True) if base else '') + _parametres_html(desk, prefix) +
-            _maj_html(desk) + '</section>')
+               if base else '') + _etat_synchro(desk) + _reglage114_html(desk, prefix) + _synchro114_html(desk) + _comptes_html(desk) + (_miroir_html(desk, '', True) if base else '') +
+            _parametres_html(desk, prefix) + _maj_html(desk) + '</section>')
+
+
+def _synchro114_html(desk):
+    """5.6.114 (L5) : synchronisation des conversations de l'Open WebUI du poste vers celui du cabinet (état, bouton, cases)."""
+    try:
+        from .i18n5631 import _ctx
+        from .openwebui_synchro56114 import carte_html
+        return carte_html(desk, getattr(_ctx, 'owner', '') or 'cabinet', _role() == 'administrateur')
+    except Exception:   # noqa: BLE001
+        return ''
+
+
+def _reglage114_html(desk, prefix):
+    """5.6.114 (B3, B4, B6, B9) : modèle de base, défaut imposé, outil attaché, dictée d'Open WebUI et adresses d'AxiorHub."""
+    try:
+        from .openwebui_reglage56114 import carte_html
+        return carte_html(desk, prefix)
+    except Exception:   # noqa: BLE001 — base illisible : la carte reste affichée sans cette partie
+        return ''
 
 
 def adresse_html(desk, prefix, form, retour):
@@ -659,35 +720,86 @@ def _etat_synchro(desk):
             '.</p><form class="m5-form cv112-test" data-api="' + PREFIXE + 'synchroniser"><button class="ax-btn ghost" type="submit">Synchroniser maintenant</button></form>')
 
 
-def _reglage_conseille(origine_axiorhub):
-    return 'CONTENT_SECURITY_POLICY="frame-ancestors \'self\' %s"' % (origine_axiorhub or 'https://<adresse d’AxiorHub>')
+def _reglage_conseille(origine_axiorhub, desk=None, auth=None, politique=''):
+    """5.6.114 (B9) : UNE règle qui contient toutes les adresses d'AxiorHub connues (``frame-ancestors`` remplace la liste entière : une
+    règle posée pour un poste seulement coupe le serveur, et l'inverse)."""
+    from .openwebui_reglage56114 import adresses_axiorhub, regle_csp
+    if desk is None:
+        return regle_csp([origine_axiorhub] if origine_axiorhub else [])
+    return regle_csp(adresses_axiorhub(desk, origine_axiorhub, auth, politique))
 
 
-def tester(desk, env=None):
-    """Diagnostic : en-têtes de la première réponse d'Open WebUI (souvent la page de connexion), sans identifiant ; rien n'est créé."""
+REMPLACE = (' Collez la ligne telle quelle : la directive frame-ancestors remplace la liste entière des adresses admises, elle contient donc '
+            'toutes les adresses d’AxiorHub connues (ce serveur, les postes, celles déjà admises) ; ajoutez-en dans Paramètres › Open WebUI.')
+
+
+def formulaire_connexion(url):
+    """5.6.114 : configuration publique d'Open WebUI (``/api/config``, sans clé) : ``False`` si l'authentification est active mais le
+    formulaire de connexion coupé (page « Connectez-vous » sans champs), ``True`` s'il est présent, ``None`` si on ne sait pas."""
+    try:
+        from .openwebui_reglage56112 import Client
+        statut, corps = Client(url, '', delai=10, sans_cle=True).appel('GET', '/api/config')
+    except Exception:   # noqa: BLE001 — refus de la passerelle, panne : on ne sait pas
+        return None
+    f = (corps or {}).get('features') if statut == 200 and isinstance(corps, dict) else None
+    if not isinstance(f, dict) or 'enable_login_form' not in f:
+        return None
+    if f.get('auth') is False:
+        return True
+    return bool(f.get('enable_login_form')) or bool(f.get('enable_ldap')) or bool((corps.get('oauth') or {}).get('providers'))
+
+
+def tester(desk, env=None, auth=None):
+    """Diagnostic : en-têtes de la première réponse d'Open WebUI (souvent la page de connexion), sans identifiant ; rien n'est créé.
+    5.6.114 (B9) : la règle proposée contient toutes les adresses d'AxiorHub connues (``openwebui_reglage56114.adresses_axiorhub``)."""
+    if _poste114('adresse_locale', desk):   # 5.6.114 (lot L4) : Open WebUI de ce poste (bouclage)
+        from .openwebui_poste56114 import tester as _tester114
+        return _tester114(desk, env)
     from .talk5643 import axiorhub_origin, framing_verdict, premiere_reponse
     url = adresse(desk)
     if not url:
         raise Stop('openwebui_non_configure')
     items, statut = premiere_reponse(url)
     moi = axiorhub_origin(env)
+    _noter_origine(desk, moi)
     verdict = framing_verdict(items, origine(url), moi)
-    conseil = _reglage_conseille(moi)
+    conseil = _reglage_conseille(moi, desk, auth, verdict.get('frame_ancestors') or '')
+    regle_entiere = conseil.count(' ') > 2   # plusieurs adresses : expliquer qu'elles vont ensemble
     if statut != 'joignable':
         message = 'Open WebUI n’a pas répondu (%s) : vérifiez son adresse dans Paramètres › Open WebUI.' % statut
     elif verdict['blocked']:
         regle = ('X-Frame-Options: %s' % verdict['x_frame_options']) if verdict['rule'] == 'x-frame-options' else verdict['refusing']
         message = ('Open WebUI refuse d’être affiché dans AxiorHub (%s). Dans la configuration d’Open WebUI (variables d’environnement), '
-                   'ajoutez %s puis redémarrez-le ; la directive frame-ancestors l’emporte sur X-Frame-Options. En attendant, utilisez '
-                   '« Ouvrir dans un nouvel onglet ».' % (regle, conseil))
+                   'mettez %s puis redémarrez-le ; la directive frame-ancestors l’emporte sur X-Frame-Options.%s En attendant, utilisez '
+                   '« Ouvrir dans un nouvel onglet ».' % (regle, conseil, REMPLACE if regle_entiere else ''))
     elif verdict['rule'] == 'frame-ancestors':
         message = 'Affichage autorisé : la politique d’Open WebUI accepte %s.' % (moi or 'cette adresse')
+        manque = [a for a in conseil.split('\'self\'', 1)[-1].strip(' "').split() if a not in verdict['frame_ancestors'].split()]
+        if manque:
+            message += (' Elle n’admet pas encore %s : pour afficher Open WebUI partout, mettez %s dans sa configuration puis redémarrez-le.%s'
+                        % (', '.join(manque), conseil, REMPLACE))
     else:
         message = ('Aucune interdiction détectée. Si le cadre reste vide, connectez-vous à Open WebUI dans le cadre ; pour une règle explicite, '
-                   'ajoutez %s à sa configuration.' % conseil)
-    return {'statut': statut, 'bloque': bool(verdict['blocked']) and statut == 'joignable', 'regle': verdict['rule'],
+                   'mettez %s dans sa configuration.%s' % (conseil, REMPLACE if regle_entiere else ''))
+    formulaire = None
+    if statut == 'joignable' and not verdict['blocked']:
+        formulaire = formulaire_connexion(url)
+        if formulaire is False:
+            message += (' Attention : la page de connexion d’Open WebUI n’a pas de formulaire (réglage « Formulaire de connexion » coupé) : '
+                        'personne ne peut s’y connecter, dans le cadre comme ailleurs. Rétablissez-le dans Open WebUI, Administration › Réglages › '
+                        'Authentification › « Formulaire de connexion » ; c’est un réglage gardé par Open WebUI, qu’une variable d’environnement '
+                        'ne change pas.')
+    return {'statut': statut, 'bloque': bool(verdict['blocked']) and statut == 'joignable', 'regle': verdict['rule'], 'formulaire_connexion': formulaire,
             'x_frame_options': verdict['x_frame_options'], 'frame_ancestors': verdict['frame_ancestors'], 'origine': moi,
-            'conseil': conseil, 'message': message, 'noreload': True}
+            'conseil': conseil, 'adresses': conseil.split('\'self\'', 1)[-1].strip(' "').split(), 'message': message, 'noreload': True}
+
+
+def _noter_origine(desk, moi):
+    try:
+        from .openwebui_reglage56114 import noter_origine
+        noter_origine(desk, moi)
+    except Exception:   # noqa: BLE001
+        pass
 
 
 # ------------------------------------------------------------------------------------------------ routes /api440/m56112/conversations/*
@@ -718,7 +830,25 @@ def api(env, desk, auth, prefix, name, args, method):
         from .web440 import check_post
         data = check_post(env, auth) or {}
         if reste == 'tester':
-            return _json(tester(desk, env))
+            return _json(tester(desk, env, auth))
+        if reste in ('synchro', 'synchro-personne', 'synchro-maintenant'):   # 5.6.114 (L5) : synchronisation poste → cabinet (sa propre copie ;
+            from . import openwebui_synchro56114 as S                         # réglage du cabinet : administrateur, contrôlé ci-dessus)
+            try:
+                return _json(S.api(desk, reste, (owner, role), data))
+            except Stop as ex:
+                code = str(ex).split(':')[0]
+                if code in S.MESSAGES:
+                    return _json({'error': code, 'message': S.MESSAGES[code]}, '409 Conflict')
+                raise
+        if reste in ('reglage-openwebui', 'tester-dictee'):   # 5.6.114 (B3, B6, B9) : administrateur (contrôlé ci-dessus)
+            from . import openwebui_reglage56114 as R114
+            try:
+                return _json(R114.api(desk, reste, (owner, role), data))
+            except Stop as ex:
+                code = str(ex).split(':')[0]
+                if code in R114.MESSAGES:
+                    return _json({'error': code, 'message': R114.MESSAGES[code]}, R114.STATUTS[code])
+                raise
         if reste == 'cle':
             return _json(enregistrer_cle(desk, owner, data))
         if reste == 'synchroniser':
@@ -728,6 +858,8 @@ def api(env, desk, auth, prefix, name, args, method):
                           'Synchronisation partielle : ' + ' ; '.join(r['detail'] for r in echecs))})
         from .conversation56111 import dossier as _dossier
         _acteur, m = _dossier(desk, (owner, role), str(data.get('dossier') or ''))
+        from .talk5643 import axiorhub_origin
+        _noter_origine(desk, axiorhub_origin(env))   # 5.6.114 (B9) : adresse d'AxiorHub vue, gardée pour la règle unique
         return _json(ouvrir(desk, owner, m))
     except Stop as ex:
         code = str(ex).split(':')[0]

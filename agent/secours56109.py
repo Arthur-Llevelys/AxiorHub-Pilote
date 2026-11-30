@@ -256,14 +256,22 @@ ETAPES = ('Prévenez la personne qui administre le serveur du cabinet.',
           'Elle suit la procédure « Base illisible » du guide de réversibilité (docs/REVERSIBILITE-5.6.88.md) : arrêter les services, mettre de côté '
           'une copie du dossier d’état, contrôler la dernière archive, remettre en place la seule base endommagée, redémarrer.',
           'Cette page revient d’elle-même à la normale dès que la base a été remise en place.')
+# 5.6.114 (B12) : les trois gestes, dans l'ordre, sans rien supprimer ni réparer automatiquement.
+GESTES = (('1. Sauvegarde', 'Avant tout, une copie complète du dossier d’état, base endommagée comprise (rien n’est supprimé ni écrasé).',
+           ''),
+          ('2. Contrôle d’intégrité', 'En lecture seule (PRAGMA quick_check de chaque base) : il dit quelle base est endommagée.',
+           'python3 -m agent.secours56109 diagnostic'),
+          ('3. Restauration de la dernière sauvegarde', 'Choisir la dernière archive saine, puis remettre en place la seule base endommagée, '
+           'services arrêtés (simulation d’abord, exécution ensuite).', 'python3 -m agent.secours56109 sauvegardes'))
 
 
 def page_arret(env, prefix=None):
     from .erreurs_pages5639 import guess_prefix, incident_reference, page
     prefix = guess_prefix(env or {}) if prefix is None else prefix
-    extra = ('<h2>Ce qui n’est pas touché</h2><ul>%s</ul><h2>Que faire</h2><ol>%s</ol>'
+    extra = ('<h2>Ce qui n’est pas touché</h2><ul>%s</ul><h2>Que faire</h2><ol>%s</ol><h2>Les trois gestes de la remise en état</h2><dl>%s</dl>'
              '<p class="axe-hint">Diagnostic en lecture seule, sur le serveur :</p><p><code>python3 -m agent.secours56109</code></p>') % (
-        ''.join('<li>%s</li>' % e(t) for t in INTACTS), ''.join('<li>%s</li>' % e(t) for t in ETAPES))
+        ''.join('<li>%s</li>' % e(t) for t in INTACTS), ''.join('<li>%s</li>' % e(t) for t in ETAPES),
+        ''.join('<dt>%s</dt><dd>%s%s</dd>' % (e(titre), e(texte), (' <code>%s</code>' % e(cmd)) if cmd else '') for titre, texte, cmd in GESTES))
     return page(env or {}, '503 Service Unavailable', TITRE, TEXTE, prefix, tone='error', extra_html=extra, reference=incident_reference(),
                 reload_label='Recharger la page')
 
@@ -274,8 +282,11 @@ def reponse_web(env, kind, config_path='', prefix=None, error=None):
     if not illisible(error):
         return None
     etat = _etat_de_config(config_path) if config_path else None
-    if etat and not alerte(etat):
-        noter(etat, 'desk.sqlite3', _motif(error), 'interface')
+    try:   # 5.6.114 (B12) : alerte impossible à écrire (disque plein, droits) : la page d'arrêt part quand même, jamais l'écran générique
+        if etat and not alerte(etat):
+            noter(etat, 'desk.sqlite3', _motif(error), 'interface')
+    except (OSError, ValueError, TypeError):
+        pass
     try:
         print('AxiorHub : base illisible : page d’arrêt servie (%s).' % str(env.get('PATH_INFO', ''))[:120], file=sys.stderr or sys.__stderr__, flush=True)
     except (OSError, ValueError, AttributeError):
@@ -334,6 +345,65 @@ def bases(etat):
     if auth.is_dir():
         trouvees += [p for p in sorted(auth.iterdir()) if p.is_file() and p.name.lower().endswith(SUFFIXES)]
     return trouvees
+
+
+_INTEGRITE = {}   # dossier d'état -> (heure, résultat) : contrôle de la page « État du système » gardé quelques minutes
+
+
+def controle_integrite(etat, budget=8.0, garde=300, forcer=False):
+    """5.6.114 (B12) : contrôle d'intégrité de « État du système » : ``PRAGMA quick_check(1)`` de chaque base du dossier d'état, en lecture
+    seule, dans un temps borné (au-delà : « non contrôlée », jamais une page bloquée). Rien n'est écrit, réparé ni supprimé. Résultat gardé
+    ``garde`` secondes (``forcer`` : nouveau contrôle). Rend {'quand', 'bases': [{'base', 'etat', 'motif', 'duree'}], 'alerte'}."""
+    etat = Path(etat)
+    garde_ = _INTEGRITE.get(str(etat))
+    if garde_ and not forcer and time.monotonic() - garde_[0] < garde:
+        return garde_[1]
+    fin = time.monotonic() + float(budget)
+    out = {'quand': _maintenant(), 'bases': [], 'alerte': alerte(etat)}
+    for chemin in bases(etat):
+        nom = chemin.relative_to(etat).as_posix()
+        debut = time.monotonic()
+        if debut >= fin:
+            out['bases'].append({'base': nom, 'etat': 'non_controlee', 'motif': 'temps_epuise', 'duree': 0.0})
+            continue
+        try:
+            db = _ro(chemin, 2)
+            try:
+                db.set_progress_handler(lambda: 1 if time.monotonic() > fin else 0, 20000)
+                ligne = db.execute('PRAGMA quick_check(1)').fetchone()
+            finally:
+                db.close()
+            verdict = ('ok', '') if ligne and ligne[0] == 'ok' else ('endommagee', 'controle_non_satisfait')
+        except sqlite3.Error as error:
+            texte = str(error).lower()
+            verdict = (('endommagee', _motif(error)) if illisible(error) else ('non_controlee', 'temps_epuise') if 'interrupt' in texte
+                       else ('occupee', 'base_occupee') if 'locked' in texte or 'busy' in texte else ('non_controlee', 'ouverture_impossible'))
+        out['bases'].append({'base': nom, 'etat': verdict[0], 'motif': verdict[1], 'duree': round(time.monotonic() - debut, 2)})
+    _INTEGRITE[str(etat)] = (time.monotonic(), out)
+    return out
+
+
+ETATS_INTEGRITE = {'ok': ('Intègre', 'verified'), 'endommagee': ('Endommagée', 'error'), 'occupee': ('Occupée, à recontrôler', 'warning'),
+                   'non_controlee': ('Non contrôlée', 'unknown')}
+
+
+def integrite_html(etat, prefix='', forcer=False):
+    """Section « Contrôle d'intégrité des bases » de la page « État du système » (lecture seule)."""
+    r = controle_integrite(etat, forcer=forcer)
+    abimees = [b for b in r['bases'] if b['etat'] == 'endommagee']
+    lignes = ''.join('<tr><td><code>%s</code></td><td><span class="rel-badge rel-%s">%s</span></td><td>%s s</td></tr>' % (
+        e(b['base']), ETATS_INTEGRITE[b['etat']][1], e(ETATS_INTEGRITE[b['etat']][0]), e('%.2f' % b['duree'])) for b in r['bases'])
+    texte = ('<p class="notice" role="alert"><strong>Base endommagée : %s.</strong> Rien n’a été réparé ni supprimé. Faites d’abord une sauvegarde '
+             'du dossier d’état, puis suivez la procédure « Base illisible » (docs/REVERSIBILITE-5.6.88.md) : contrôle en lecture seule '
+             '(<code>python3 -m agent.secours56109 diagnostic</code>), puis restauration de la dernière sauvegarde.</p>' % e(', '.join(b['base'] for b in abimees))
+             if abimees else '<p class="success">Aucune base endommagée détectée par le contrôle rapide (PRAGMA quick_check).</p>' if r['bases']
+             else '<p class="empty">Aucune base trouvée dans le dossier d’état.</p>')
+    if r.get('alerte'):
+        texte += '<p class="notice" role="alert">Alerte « base illisible » active depuis %s : les services restent arrêtés par sécurité.</p>' % e(str(r['alerte'].get('depuis', ''))[:19])
+    return ('<section class="rel-section" id="integrite114"><h2>Contrôle d’intégrité des bases</h2><p>Contrôle rapide en lecture seule, '
+            'relancé au plus toutes les cinq minutes (dernier : %s). <a href="%s">Contrôler de nouveau</a></p>%s'
+            '<div class="table rel-table"><table><thead><tr><th>Base</th><th>État</th><th>Durée</th></tr></thead><tbody>%s</tbody></table></div></section>') % (
+        e(r['quand'][:19].replace('T', ' ')), e(prefix + '/etat-systeme?integrite=1#integrite114', quote=True), texte, lignes)
 
 
 def diagnostic(etat, complet=False):

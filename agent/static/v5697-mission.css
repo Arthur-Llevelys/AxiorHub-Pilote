@@ -65,6 +65,9 @@
 .m97-filtre { margin: 0 0 .5rem; }
 .m97-filtre a[aria-current="true"] { font-weight: 600; }
 .m97-filtre a[aria-current="true"]::before { content: "✓ "; }
+.m97-replie { margin: .5rem 0 0; }
+.m97-replie > summary { align-items: center; color: var(--cds-text-secondary, #525252); cursor: pointer; display: flex; gap: .5rem; list-style-position: inside; }
+.m97-replie > summary:focus-visible { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: 2px; }
 .m97-vide, .m97-suite { color: var(--cds-text-secondary, #525252); margin: .25rem 0; }
 .m97 a:focus-visible, .m97 button:focus-visible, .m97 input:focus-visible, .m97 select:focus-visible, .m97 textarea:focus-visible,
 .m97-aujourdhui a:focus-visible, .m97-aujourdhui button:focus-visible, .m97-aujourdhui input:focus-visible, .m97-mode:focus-within {

@@ -1073,7 +1073,7 @@ def api(env, desk, auth, prefix, name, args, method):
 
 
 # ------------------------------------------------------------------------------------------------ écran (onglet Juridiction de la fiche)
-def _q(prefix, route, **params):
+def _q(prefix, route, /, **params):
     return '%s/api440/%s%s?%s' % (prefix, PREFIXE, route, urlencode(params))
 
 

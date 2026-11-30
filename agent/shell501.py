@@ -278,7 +278,13 @@ def head_html(title, prefix, css=(), head=''):
     links = ''.join('<link rel="stylesheet" href="' + e(prefix) + '/static/' + name + '?v=' + e(version) + '">' for name in (BUNDLE_FILE,) + tuple(c for c in css if c not in BUNDLE))
     from .i18n5631 import current
     return ('<!doctype html><html lang="' + current() + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            '<title>' + e(title) + ' · AxiorHub Pilote</title>' + links + head + '</head><body>')
+            '<title>' + e(title) + ' · AxiorHub Pilote</title>' + _icone(prefix) + links + head + '</head><body>')
+
+
+def _icone(prefix):
+    """5.6.114 (B2) : icône d'AxiorHub dans toute page complète."""
+    from .ui_helpers import icone_html
+    return icone_html(prefix)
 
 
 def sidebar_html(prefix, active_path):

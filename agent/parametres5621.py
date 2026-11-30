@@ -110,7 +110,7 @@ def _repliee(html):
 
 
 def _helpers(prefix, csrf):
-    def url(p, **kw):
+    def url(p, /, **kw):
         return prefix + p + ('?' + urlencode(kw) if kw else '')
 
     def form(action, label, fields=None, extra=''):
@@ -119,7 +119,7 @@ def _helpers(prefix, csrf):
                 + ''.join('<input type="hidden" name="' + e(k, quote=True) + '" value="' + e(str(v), quote=True) + '">' for k, v in hidden.items())
                 + extra + '<button>' + e(label) + '</button></form>')
 
-    def link(p, label, **kw):
+    def link(p, label, /, **kw):
         return '<a href="' + e(url(p, **kw), quote=True) + '">' + e(label) + '</a>'
     return url, form, link
 
@@ -194,7 +194,16 @@ def _openwebui(desk, auth, prefix, env, cap):
         return '<div class="p5621-section"><p class="ax-alert" role="alert">Rubrique réservée à l’administrateur du cabinet.</p></div>'
     from .conversations56112 import adresse_html, carte_admin_html
     _, form, _link = _helpers(prefix, auth['csrf'])
-    return ('<div class="p5621-section" id="openwebui-adresse">' + adresse_html(desk, prefix, form, 'openwebui') + '</div>'
+    poste114 = ''
+    try:   # 5.6.114 (lot L4) : « Open WebUI sur ce poste » (poste et administrateur seulement ; rien sur un serveur)
+        from .openwebui_poste56114 import carte_html as _poste114
+        poste114 = _poste114(desk, prefix, auth, 'administrateur')
+        if poste114:
+            poste114 = '<div class="p5621-section" id="openwebui-poste">' + poste114 + '</div>'
+            cap.head += '<script defer src="' + e(prefix, quote=True) + '/static/v56114-openwebui-poste.js"></script>'
+    except Exception:   # noqa: BLE001 — la rubrique reste utilisable
+        poste114 = ''
+    return (poste114 + '<div class="p5621-section" id="openwebui-adresse">' + adresse_html(desk, prefix, form, 'openwebui') + '</div>'
             '<div class="p5621-section" id="openwebui-carte">' + carte_admin_html(desk, prefix) + '</div>')
 
 

@@ -225,7 +225,7 @@ def _cle():
     return 'u' + uuid.uuid4().hex
 
 
-def _lien(prefix, chemin, **params):
+def _lien(prefix, chemin, /, **params):
     params = {k: v for k, v in params.items() if v not in (None, '')}
     return e(prefix + chemin + (('?' + urlencode(params)) if params else ''), quote=True)
 
@@ -510,6 +510,9 @@ def aujourdhui_html(desk, prefix, owner, role, mes=False):
 
     def liste(cle, titre, vide, bouton):
         bloc = l[cle]
+        if not bloc['nombre']:   # 5.6.114 : liste vide repliée sur une ligne, l'autre prend toute la largeur
+            return ('<details class="m97-liste m97-replie" data-m97-vide="%s"><summary><span id="m97-t-%s">%s</span> <span class="m97-nombre">0</span></summary>'
+                    '<p class="m97-vide">%s</p></details>') % (cle, cle, e(titre), e(vide))
         items = ''.join('<li><a class="m97-ligne" href="%s">%s</a><span class="m97-motif">%s</span>%s</li>' % (
             _lien(prefix, '/dossier', id=x['dossier_id']), e(x['libelle']), e(x['motif']), bouton(x)) for x in bloc['elements'])
         suite = ('<p class="m97-suite">%d autre(s) : <a href="%s">voir les dossiers</a></p>' % (bloc['nombre'] - len(bloc['elements']), _lien(prefix, '/dossiers', mes='1' if mes else ''))
@@ -536,10 +539,13 @@ def aujourdhui_html(desk, prefix, owner, role, mes=False):
                 '<button class="ax-btn ghost" type="submit">Préparer une relance</button>%s</form>') % (_cle(), e(x['dossier_id'], quote=True), _statut())
     filtre = ('<p class="m97-filtre"><a href="%s"%s>Tous les dossiers accessibles</a> · <a href="%s"%s>Mes dossiers</a></p>') % (
         _lien(prefix, '/aujourdhui'), '' if mes else ' aria-current="true"', _lien(prefix, '/aujourdhui', mes='1'), ' aria-current="true"' if mes else '')
-    return ('<section class="c530-card m97-aujourdhui" id="m97-suivi" aria-labelledby="m97-t-suivi"><h2 id="m97-t-suivi">Suivi des dossiers</h2>%s%s<div class="m97-deux">%s%s</div>'
+    blocs = [liste('sans_action', 'Dossiers sans prochaine action', 'Chaque dossier actif a une prochaine action.', ajouter),
+             liste('attentes', 'Attentes à relancer', 'Aucune attente à relancer aujourd’hui.', relancer)]
+    pleins = ''.join(x for x in blocs if not x.startswith('<details'))
+    replies = ''.join(x for x in blocs if x.startswith('<details'))
+    return ('<section class="c530-card m97-aujourdhui" id="m97-suivi" aria-labelledby="m97-t-suivi"><h2 id="m97-t-suivi">Suivi des dossiers</h2>%s%s%s%s'
             '<script defer src="%s"></script></section>') % (
-        boutons_html(prefix), filtre, liste('sans_action', 'Dossiers sans prochaine action', 'Chaque dossier actif a une prochaine action.', ajouter),
-        liste('attentes', 'Attentes à relancer', 'Aucune attente à relancer aujourd’hui.', relancer), e(prefix + '/static/v5697-mission.js', quote=True))
+        boutons_html(prefix), filtre, ('<div class="m97-deux">%s</div>' % pleins) if pleins else '', replies, e(prefix + '/static/v5697-mission.js', quote=True))
 
 
 # ------------------------------------------------------------------------------------------------ routage des pages

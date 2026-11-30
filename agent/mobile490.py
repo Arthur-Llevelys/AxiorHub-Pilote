@@ -308,7 +308,8 @@ self.addEventListener('notificationclick', e => {
 
 def offline_page(prefix):
     return ('<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            '<title>Hors ligne · AxiorHub Pilote</title><link rel="stylesheet" href="%s/static/v440.css"></head><body>'
+            '<title>Hors ligne · AxiorHub Pilote</title><link rel="icon" type="image/png" href="%s/static/axiorhub-icon-192.png">'
+            '<link rel="stylesheet" href="%s/static/v440.css"></head><body>'
             '<main class="ax-main"><h1>Vous êtes hors ligne</h1><p>AxiorHub n’affiche aucun dossier sans connexion : '
             'les données du cabinet ne sont pas conservées sur ce téléphone. Reconnectez-vous puis rechargez la page.</p>'
-            '<p><a class="ax-btn" href="%s/aujourdhui">Réessayer</a></p></main></body></html>') % (prefix, prefix)
+            '<p><a class="ax-btn" href="%s/aujourdhui">Réessayer</a></p></main></body></html>') % (prefix, prefix, prefix)

@@ -413,7 +413,8 @@ class GardeOutil(Base):
 
     def test_version_de_l_outil_et_en_tete_toujours_envoye(self):
         texte = (ROOT / 'integrations' / 'openwebui' / 'axiorhub_tool.py').read_text(encoding='utf-8')
-        self.assertIn('version: 5.6.113', texte)
+        from agent import __version__   # 5.6.114 : la version de l'outil suit celle d'AxiorHub (écart signalé par version_de_l_outil)
+        self.assertIn('version: ' + __version__ + '\n', texte)
         self.assertIn('"X-OWUI-Tool": OUTIL_VERSION', texte)
 
     def test_outil_transmet_conversation_et_personne(self):

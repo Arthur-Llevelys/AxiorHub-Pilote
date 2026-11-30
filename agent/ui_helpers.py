@@ -158,6 +158,15 @@ def _police5696(html):
         return html
 
 
+def icone_html(prefix=''):
+    """5.6.114 (B2) : icône d'AxiorHub déclarée par toute page complète (fenêtre du poste, onglet, page d'erreur). Edge, en fenêtre
+    d'application, reprend l'icône de la page : une page sans icône affichait l'icône générique dans la barre des tâches."""
+    p=escape(prefix or '',quote=True)
+    return ('<link rel="icon" type="image/png" sizes="192x192" href="'+p+'/static/axiorhub-icon-192.png">'
+            '<link rel="icon" type="image/png" sizes="150x150" href="'+p+'/static/axiorhub-icon.png">'
+            '<link rel="apple-touch-icon" href="'+p+'/static/axiorhub-icon.png">')
+
+
 def enhance(html,prefix,csrf,audio_enabled,matters=None,path='',selected_matter=''):
     from .dictee56110 import active_contexte as _poste56110
     poste56110=_poste56110()   # 5.6.110 (lot D) : dictée sur ce poste active : drapeau audio vrai même si la passerelle n'est pas activée
@@ -222,8 +231,7 @@ def enhance(html,prefix,csrf,audio_enabled,matters=None,path='',selected_matter=
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v5689-ia.js"></script>'   # 5.6.89 : contexte de la page pour l'assistant existant
     head+='<meta name="htmx-config" content=\'{"allowEval":false,"allowScriptTags":false,"includeIndicatorStyles":false,"selfRequestsOnly":true}\'>'
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/htmx.min.js"></script><script defer src="'+escape(prefix,quote=True)+'/static/v430.js"></script>'
-    head+='<link rel="icon" type="image/png" sizes="150x150" href="'+escape(prefix,quote=True)+'/static/axiorhub-icon.png">'
-    head+='<link rel="apple-touch-icon" href="'+escape(prefix,quote=True)+'/static/axiorhub-icon.png">'
+    if 'rel="icon"' not in html:head+=icone_html(prefix)   # 5.6.114 (B2) : une seule déclaration, même si la page a déjà la sienne
     head+='<link rel="manifest" href="'+escape(prefix,quote=True)+'/pwa/manifest.webmanifest" crossorigin="use-credentials"><meta name="theme-color" content="#17324d">'
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v490.js"></script>'
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v520.js"></script>'

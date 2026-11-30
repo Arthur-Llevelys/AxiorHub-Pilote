@@ -1,7 +1,7 @@
 """
 title: AxiorHub Avocat
 author: AxiorHub
-version: 5.6.113
+version: 5.6.114
 description: Cabinet opérant avec apprentissage métier explicite, banc juridique et routage local-first contrôlé.
 requirements: pydantic
 """
@@ -37,8 +37,70 @@ _CHAT = re.compile(r"[A-Za-z0-9\-]{8,80}")
 _COURRIEL = re.compile(r"[^@\s/\\]{1,64}@[A-Za-z0-9.\-]{1,190}\.[A-Za-z]{2,}")
 
 
+# 5.6.114 (B4) : un appel de l'outil ne dure jamais plus de APPEL_MAX_SECONDS (60 s par défaut) ; au-delà, message clair et numéro de suivi.
+_ECHEANCE = contextvars.ContextVar("axiorhub_echeance_appel", default=None)
+# 5.6.114 (B4) : sorties compactes — 20 éléments au plus par liste (« N autres » et la façon de voir la suite), textes tronqués, empreintes
+# (sha256, hash…) retirées : chaque caractère rendu est relu par le modèle avant sa réponse.
+MAX_ELEMENTS = 20
+MAX_TEXTE = 1200
+MAX_TEXTE_LONG = 6000
+TEXTES_LONGS = {"answer", "content", "contenu", "texte", "text", "reponse", "resume", "summary", "synthese", "markdown", "draft", "brouillon",
+                "message", "analyse", "body"}
+_EMPREINTE = re.compile(r"(?:^|_)(?:sha1|sha256|sha512|md5|hash|empreinte|fingerprint|digest|checksum|etag)$", re.I)
+_HEX = re.compile(r"[A-Fa-f0-9]{32,128}")
+GARDER_EMPREINTES = {"consulter_le_registre_des_pieces", "actualiser_le_registre_des_pieces", "verifier_le_journal_d_audit_du_cabinet"}
+
+
+def _tronquer(texte, maximum):
+    if len(texte) <= maximum:
+        return texte
+    return texte[:maximum] + " … [tronqué : %d caractères de plus]" % (len(texte) - maximum)
+
+
+def _compacter(valeur, cle="", profondeur=0, empreintes=False, compte=None):
+    """Copie compacte d'une réponse d'AxiorHub (jamais modifiée en place)."""
+    compte = compte if compte is not None else [0]
+    if isinstance(valeur, dict):
+        if profondeur > 8:
+            return "[…]"
+        out = {}
+        for k, x in valeur.items():
+            k = str(k)
+            if not empreintes and _EMPREINTE.search(k) and isinstance(x, str) and _HEX.fullmatch(x):
+                continue
+            if isinstance(x, list) and len(x) > MAX_ELEMENTS:
+                out[k] = [_compacter(i, k, profondeur + 1, empreintes, compte) for i in x[:MAX_ELEMENTS]]
+                out[k + "_autres"] = len(x) - MAX_ELEMENTS
+                compte[0] += len(x) - MAX_ELEMENTS
+            else:
+                out[k] = _compacter(x, k, profondeur + 1, empreintes, compte)
+        return out
+    if isinstance(valeur, (list, tuple)):
+        if profondeur > 8:
+            return "[…]"
+        return [_compacter(i, cle, profondeur + 1, empreintes, compte) for i in list(valeur)[:MAX_ELEMENTS]]
+    if isinstance(valeur, str):
+        return _tronquer(valeur, MAX_TEXTE_LONG if cle.lower() in TEXTES_LONGS else MAX_TEXTE)
+    return valeur
+
+
+def compacter(nom, valeur):
+    """Réponse d'une fonction de l'outil, compactée ; une liste coupée est signalée (« N autres ») avec la façon de voir la suite."""
+    compte = [0]
+    if isinstance(valeur, list):
+        reste = max(0, len(valeur) - MAX_ELEMENTS)
+        valeur = {"elements": valeur[:MAX_ELEMENTS], **({"elements_autres": reste} if reste else {})}
+        compte[0] += reste
+    out = _compacter(valeur, "", 0, nom in GARDER_EMPREINTES, compte)
+    if compte[0] and isinstance(out, dict) and "suite" not in out:
+        out["suite"] = ("%d autre(s) élément(s) non affiché(s) (20 au plus par liste) : précisez la demande (dossier, période, état, mots plus "
+                        "précis) pour les voir." % compte[0])
+    return out
+
+
 def _avec_contexte(fn):
-    """Ajoute à une fonction de l'outil les paramètres réservés qu'Open WebUI remplit lui-même (jamais montrés au modèle)."""
+    """Ajoute à une fonction de l'outil les paramètres réservés qu'Open WebUI remplit lui-même (jamais montrés au modèle). 5.6.114 : pose
+    l'échéance de l'appel (APPEL_MAX_SECONDS) et compacte la réponse."""
     signature = inspect.signature(fn)
     if "__user__" in signature.parameters:
         return fn
@@ -48,9 +110,12 @@ def _avec_contexte(fn):
         chat = str((__metadata__ or {}).get("chat_id") or "") if isinstance(__metadata__, dict) else ""
         courriel = str((__user__ or {}).get("email") or "") if isinstance(__user__, dict) else ""
         jeton = _CONTEXTE.set({"chat": chat if _CHAT.fullmatch(chat) else "", "courriel": courriel if _COURRIEL.fullmatch(courriel) else ""})
+        delai = getattr(getattr(self, "valves", None), "APPEL_MAX_SECONDS", 60)
+        echeance = _ECHEANCE.set(time.monotonic() + max(5, int(delai or 60)) if _ECHEANCE.get() is None else _ECHEANCE.get())
         try:
-            return fn(self, *args, **kwargs)
+            return compacter(fn.__name__, fn(self, *args, **kwargs))
         finally:
+            _ECHEANCE.reset(echeance)
             _CONTEXTE.reset(jeton)
     enveloppe.__signature__ = signature.replace(parameters=list(signature.parameters.values()) + [
         inspect.Parameter("__user__", inspect.Parameter.KEYWORD_ONLY, default=None),
@@ -70,13 +135,32 @@ class Tools:
         )
         TIMEOUT_SECONDS: int = Field(default=60, ge=5, le=240)
         JOB_WAIT_SECONDS: int = Field(default=240, ge=10, le=900)
+        APPEL_MAX_SECONDS: int = Field(default=60, ge=10, le=900,
+                                       description="Durée maximale d’un appel de l’outil (attente d’une opération comprise) ; au-delà, message et numéro de suivi")
 
     def __init__(self):
         self.valves = self.Valves()
 
+    def _reste(self):
+        """Secondes restantes avant l'échéance de l'appel en cours (``None`` : appel interne sans échéance)."""
+        echeance = _ECHEANCE.get()
+        return None if echeance is None else echeance - time.monotonic()
+
+    def _delai_depasse(self):
+        delai = int(getattr(self.valves, "APPEL_MAX_SECONDS", 60) or 60)
+        return {"error": "AxiorHub n’a pas répondu dans le délai de %d s : la demande est abandonnée côté Open WebUI (une opération déjà lancée "
+                         "continue dans AxiorHub et se suit avec verifier_une_operation). Réessayez plus tard ou avec une demande plus précise." % delai,
+                "delai_depasse": True}
+
     def _call(self, path: str, method: str = "GET", payload=None):
         if not self.valves.AXIORHUB_API_TOKEN:
             return {"error": "Jeton AxiorHub absent dans les Valves de l’outil."}
+        delai = float(self.valves.TIMEOUT_SECONDS)
+        reste = self._reste()
+        if reste is not None:
+            if reste <= 0.5:
+                return self._delai_depasse()
+            delai = min(delai, reste)
         data = None if payload is None else json.dumps(payload).encode("utf-8")
         request = Request(
             self.valves.AXIORHUB_API_URL.rstrip("/") + path,
@@ -89,16 +173,35 @@ class Tools:
             }, **self._contexte()),
         )
         try:
-            with urlopen(request, timeout=self.valves.TIMEOUT_SECONDS) as response:
+            with urlopen(request, timeout=delai) as response:
                 return json.loads(response.read().decode("utf-8"))
         except HTTPError as exc:
             result={"error": "AxiorHub a refusé la demande", "status": exc.code}
+            body=None
             try:
                 body=json.loads(exc.read().decode("utf-8"))
                 if isinstance(body,dict):result["details"]=body.get("error") or body.get("message") or body
-            except (ValueError,UnicodeError):pass
+            except (ValueError,UnicodeError,OSError,AttributeError):pass
+            if exc.code>=500:   # 5.6.114 (B4, B5) : erreur interne d'AxiorHub dite clairement, avec sa référence si AxiorHub en donne une
+                corps=body if isinstance(body,dict) else {}
+                entetes=getattr(exc,"headers",None)
+                ref=next((str(corps[k]) for k in ("reference","ref","reference_erreur","error_ref","incident","request_id") if corps.get(k)),"")
+                if not ref and entetes is not None:
+                    ref=str(entetes.get("X-Error-Reference") or entetes.get("X-Request-Id") or "")
+                ref=ref[:80]
+                result["error"]=("AxiorHub a rencontré une erreur interne (%d) : la demande n’a pas abouti, rien n’a été modifié par cet appel. "
+                                 "Réessayez dans un instant ; si l’erreur revient, signalez-la à l’administrateur du cabinet%s."
+                                 %(exc.code," avec la référence "+ref if ref else ""))
+                if ref:result["reference"]=ref
+                if corps.get("message"):result["details"]=str(corps["message"])[:300]
             return result
-        except (URLError, TimeoutError, ValueError):
+        except TimeoutError:
+            return self._delai_depasse()
+        except URLError as exc:
+            if isinstance(getattr(exc,"reason",None),TimeoutError) or "timed out" in str(getattr(exc,"reason","")):
+                return self._delai_depasse()
+            return {"error": "API AxiorHub momentanément indisponible"}
+        except ValueError:
             return {"error": "API AxiorHub momentanément indisponible"}
 
     def _suivi(self, result: dict, job_id) -> dict:
@@ -122,7 +225,10 @@ class Tools:
     def _wait(self, job_id: int) -> dict:
         """Suit LE MÊME travail : un état suspendu ou une attente (budget, décision) est rendu aussitôt avec son motif ; à l'expiration, le dernier état
         constaté est transmis tel quel. Une erreur réseau donne « état inconnu ». Aucun nouveau travail n'est jamais créé pour obtenir un résultat."""
-        deadline=time.monotonic()+self.valves.JOB_WAIT_SECONDS
+        debut=time.monotonic()
+        deadline=debut+self.valves.JOB_WAIT_SECONDS
+        reste=self._reste()
+        if reste is not None:deadline=min(deadline,debut+max(0.0,reste-3))   # 5.6.114 : l'appel rend la main avant son échéance
         last=None
         suivre="Suivez-la avec verifier_une_operation(numero=%s) ; aucune nouvelle opération n’a été créée."%job_id
         while True:
@@ -143,8 +249,8 @@ class Tools:
                 return {**result,**suivi,"status":result.get("status"),"outil_version":OUTIL_VERSION}
             if time.monotonic()>=deadline:
                 return {**result,**suivi,"status":result.get("status"),"outil_version":OUTIL_VERSION,
-                        "message":"Dernier état constaté au bout de %d s : %s. %s"%(self.valves.JOB_WAIT_SECONDS,suivi["libelle"],suivre)}
-            time.sleep(2)
+                        "message":"Dernier état constaté au bout de %d s : %s. %s"%(round(time.monotonic()-debut),suivi["libelle"],suivre)}
+            time.sleep(max(0.0,min(2,deadline-time.monotonic())))
 
     def version_de_l_outil(self) -> dict:
         """Affiche la version de cet outil importé et celle du serveur AxiorHub : un écart signifie que l’outil importé dans Open WebUI doit être remplacé."""
@@ -187,6 +293,41 @@ class Tools:
         if not re.fullmatch(r"[a-f0-9]{64}",value):
             return {"error":"Identifiant de requête invalide : recopiez les 64 caractères renvoyés par AxiorHub."}
         return value
+
+    def _cle_courriel(self, value: str):
+        """5.6.114 : clé de courriel complète (64 caractères) ou abrégée telle que la liste des courriels à traiter l'affiche (16 premiers
+        caractères) ; une abréviation est retrouvée parmi les courriels du tableau, jamais devinée."""
+        value=str(value or "").strip().lower()
+        if re.fullmatch(r"[a-f0-9]{64}",value) or not value:
+            return value
+        if not re.fullmatch(r"[a-f0-9]{8,63}",value):
+            return {"error":"Clé de courriel invalide : recopiez la clé donnée par lister_les_courriels_a_traiter."}
+        data=self._call("/work-items?limit=200")
+        if not isinstance(data,dict) or data.get("error"):
+            return data if isinstance(data,dict) else {"error":"Liste des courriels indisponible."}
+        trouves=[str(x.get("mail_key")) for x in (data.get("items") or []) if isinstance(x,dict) and str(x.get("mail_key") or "").startswith(value)]
+        if len(trouves)!=1:
+            return {"error":"Clé de courriel %s : recopiez la clé donnée par lister_les_courriels_a_traiter."%("ambiguë" if trouves else "inconnue")}
+        return trouves[0]
+
+    def _page(self, elements, a_partir_de, champs, fonction, noms=None):
+        """5.6.114 (B4) : page de 20 éléments au plus, champs utiles seulement, avec le total et l'appel qui donne la suite."""
+        elements=[x for x in (elements or []) if isinstance(x,dict)]
+        try:debut=max(0,int(a_partir_de or 0))
+        except (TypeError,ValueError):debut=0
+        page=[]
+        for x in elements[debut:debut+MAX_ELEMENTS]:
+            ligne={}
+            for champ in champs:
+                v=x.get(champ)
+                if v in (None,"",[],{}):continue
+                ligne[(noms or {}).get(champ,champ)]=v
+            page.append(ligne)
+        out={"total":len(elements),"affiches":"%d à %d"%(debut+1,debut+len(page)) if page else "aucun","elements":page}
+        reste=len(elements)-debut-len(page)
+        if reste>0:
+            out["suite"]="%d autre(s) : appelez %s(a_partir_de=%d) pour les suivants."%(reste,fonction,debut+len(page))
+        return out
 
     def _legal(self, value: str):
         try:data=json.loads(value or "[]")
@@ -294,7 +435,9 @@ class Tools:
         self, cle_courriel: str, reference_dossier: str = ""
     ) -> dict:
         """Analyse un courriel déjà reçu, le compare au dossier, propose au plus un projet adapté, une réponse client, des diligences et une facturation. Produit une seule notification et n’exécute aucune action externe."""
-        key=self._query_identifier(cle_courriel)
+        key=self._cle_courriel(cle_courriel)
+        if isinstance(key,dict):return key
+        key=self._query_identifier(key)
         if isinstance(key,dict):return key
         payload={"mail_key":key}
         if reference_dossier:payload["matter"]=reference_dossier
@@ -694,9 +837,15 @@ class Tools:
         return {"diligences":diligences["proposals"],"facturation":facturation["proposals"],
           "warning":"Propositions internes uniquement : aucune facture et aucune tâche ne sont créées."}
 
-    def afficher_le_portefeuille_actif(self, etats: str = "active,to_confirm") -> dict:
-        """Liste les dossiers par état métier. Utiliser active pour le travail courant et all seulement pour une recherche d’archives."""
-        return self._call("/portfolio?" + urlencode({"states": etats, "limit": 300}))
+    def afficher_le_portefeuille_actif(self, etats: str = "active,to_confirm", a_partir_de: int = 0) -> dict:
+        """Liste les dossiers par état métier, 20 par page. Utiliser active pour le travail courant et all seulement pour une recherche d’archives."""
+        data=self._call("/portfolio?" + urlencode({"states": etats, "limit": 300}))
+        if not isinstance(data,dict) or data.get("error") or not isinstance(data.get("matters"),list):return data
+        champs=[k for k in ("id","reference","name","title","client","state","nature","last_activity","updated","next_deadline","owner")
+                if any(isinstance(x,dict) and k in x for x in data["matters"])]
+        out=self._page(data["matters"],a_partir_de,champs,"afficher_le_portefeuille_actif")
+        out["resume"]=data.get("summary",{})
+        return out
 
     def organiser_automatiquement_le_cabinet(self) -> dict:
         """Lance le parcours unique : dossiers Nextcloud, fils mail 18 mois, associations certaines, portefeuille et nettoyage. L’opération est découpée et annulable."""
@@ -722,12 +871,16 @@ class Tools:
         }))
 
     def lister_les_taches_nextcloud(
-        self, etats: str = "todo,in_progress,blocked", reference_dossier: str = ""
+        self, etats: str = "todo,in_progress,blocked", reference_dossier: str = "", a_partir_de: int = 0
     ) -> dict:
-        """Liste les tâches VTODO synchronisées avec Nextcloud et leurs dossiers, échéances, blocages et durées."""
-        return self._call("/tasks?" + urlencode({
+        """Liste les tâches VTODO synchronisées avec Nextcloud et leurs dossiers, échéances, blocages et durées (20 par page)."""
+        data=self._call("/tasks?" + urlencode({
             "status": etats, "matter": reference_dossier, "limit": 300
         }))
+        if not isinstance(data,dict) or data.get("error") or not isinstance(data.get("tasks"),list):return data
+        champs=[k for k in ("id","uid","summary","title","matter","status","due","priority","blocked_reason","estimated_minutes","calendar")
+                if any(isinstance(x,dict) and k in x for x in data["tasks"])]
+        return self._page(data["tasks"],a_partir_de,champs,"lister_les_taches_nextcloud")
 
     def synchroniser_les_taches_nextcloud(self) -> dict:
         """Actualise la copie locale des tâches Nextcloud. Ne crée, ne modifie et ne supprime aucune tâche."""
@@ -951,14 +1104,29 @@ class Tools:
         if job.get("status")=="done":return self._call("/matters/"+reference+"/act-projects")
         return job
 
-    def lister_les_courriels_a_traiter(self) -> dict:
-        """Liste les réponses nécessaires, confirmations et brouillons prêts."""
-        return self._call("/work-items?states=needs_action,needs_confirmation,draft_ready,backlog")
+    def lister_les_courriels_a_traiter(self, a_partir_de: int = 0) -> dict:
+        """Liste les courriels à traiter (réponse nécessaire, confirmation, brouillon prêt, arriéré), 20 par page, du plus récent au plus ancien."""
+        data=self._call("/work-items?states=needs_action,needs_confirmation,draft_ready,backlog&limit=200")
+        if not isinstance(data,dict) or data.get("error"):return data
+        items=[]
+        for x in data.get("items") or []:
+            if not isinstance(x,dict):continue
+            y=dict(x)
+            y["cle"]=str(x.get("mail_key") or "")[:16]
+            y["objet"]=_tronquer(str(x.get("subject") or ""),140)
+            y["recu"]=str(x.get("received") or "")[:16]
+            items.append(y)
+        out=self._page(items,a_partir_de,("cle","state","matter","objet","sender","recu"),"lister_les_courriels_a_traiter",
+                       {"state":"etat","matter":"dossier","sender":"expediteur"})
+        out["note"]="La clé abrégée (16 caractères) suffit pour preparer_un_brouillon_de_reponse ou demander_une_analyse_axiorhub."
+        return out
 
     def demander_une_analyse_axiorhub(
         self, question: str, reference_dossier: str = "", cle_courriel: str = ""
     ) -> dict:
         """Pose une question, attend la réponse et la restitue avec ses sources dans Open WebUI."""
+        cle_courriel=self._cle_courriel(cle_courriel)
+        if isinstance(cle_courriel,dict):return cle_courriel
         submitted=self._call("/assistant", "POST", {
             "question": question, "matter": reference_dossier, "mail_key": cle_courriel
         })
@@ -981,6 +1149,8 @@ class Tools:
     def continuer_une_conversation(self, conversation: str, question: str,
                                    reference_dossier: str = "", cle_courriel: str = "") -> dict:
         """Continue une conversation AxiorHub existante et attend la nouvelle réponse."""
+        cle_courriel=self._cle_courriel(cle_courriel)
+        if isinstance(cle_courriel,dict):return cle_courriel
         submitted=self._call("/assistant","POST",{"question":question,"matter":reference_dossier,
           "mail_key":cle_courriel,"thread_id":conversation})
         if submitted.get("error") or not submitted.get("job_id"):return submitted
@@ -990,6 +1160,8 @@ class Tools:
 
     def preparer_un_brouillon_de_reponse(self, cle_courriel: str, instruction: str) -> dict:
         """Crée une demande supervisée et un code. Ne prépare rien avant confirmation humaine."""
+        cle_courriel=self._cle_courriel(cle_courriel)
+        if isinstance(cle_courriel,dict):return cle_courriel
         return self._call("/supervision/drafts", "POST", {
             "mail_key": cle_courriel, "instruction": instruction
         })

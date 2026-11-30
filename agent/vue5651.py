@@ -47,7 +47,7 @@ def _date_fr(value, precision='jour', fuseau=None):
     return fr(value[:10])
 
 
-def _q(mid, view='', **extra):
+def _q(mid, view='', /, **extra):
     return '/dossier?' + urlencode({'id': mid, **({'vue': view} if view and view != 'apercu' else {}), **{k: v for k, v in extra.items() if v not in (None, '')}})
 
 

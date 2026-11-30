@@ -275,6 +275,7 @@ def main(argv=None):
         for exe in ('AxiorHub Pilote.exe', 'axiorhub-service.exe'):
             if not (app_dir / exe).is_file():
                 raise SystemExit('exécutable absent : ' + exe)
+        shutil.copyfile(ico, app_dir / 'axiorhub.ico')   # 5.6.114 (B2) : copiée par l'installateur en icône stable, hors du dossier de version
         ocr = inclure_ocr(app_dir)   # 5.6.106 (lot W) : Tesseract et Poppler à côté des exécutables (dossier ocr)
         dictee = inclure_dictee(app_dir)   # 5.6.110 (lot D) : moteur de dictée whisper.cpp à côté des exécutables (dossier dictee)
         archive = out / ('AxiorHub-Pilote-%s-windows.zip' % ver)

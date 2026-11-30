@@ -19,7 +19,7 @@ def _cle():
     return uuid.uuid4().hex
 
 
-def _q(prefix, mid, view, **extra):
+def _q(prefix, mid, view, /, **extra):
     return e(prefix + '/dossier?' + urlencode({'id': mid, 'vue': view, **{k: v for k, v in extra.items() if v not in (None, '')}}), quote=True)
 
 

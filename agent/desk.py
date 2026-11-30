@@ -144,6 +144,7 @@ JOBS |= {'routine_message56106'}   # 5.6.106 (lot O) : routines « sur message �
 JOBS |= {'vision56106_lecture'}   # 5.6.106 (lot I) : lecture d'une page par un modèle capable de voir (masquée avant tout envoi externe ; automatique : local seulement)
 USER_JOBS |= {'vision56106_lecture'}
 JOBS |= {'openwebui_miroir56113'}   # 5.6.113 (lot 5) : instruction et réponse de l'agent recopiées dans Open WebUI (clé de l'auteur, sans IA)
+JOBS |= {'openwebui_synchro56114'}   # 5.6.114 (L5) : conversations de l'Open WebUI du poste recopiées dans celui du cabinet (clé de la personne, sans IA)
 JOBS |= {'openwebui_liens56113'}   # 5.6.113 (lot 4) : balayage des conversations Open WebUI d'une personne (sa clé), rattachement aux dossiers (sans IA)
 JOBS |= {'openwebui_comptes56113'}   # 5.6.113 (lot 2) : compte d'AxiorHub créé, modifié, désactivé ou réactivé → même chose dans Open WebUI (sans IA)
 JOBS |= {'fraude56106_avis'}   # 5.6.106 (lot F) : second avis d'un modèle LOCAL sur un courriel signalé (option désactivée par défaut ; travail automatique)
@@ -173,7 +174,7 @@ ANALYSIS_CAP = 6
 JOBS |= {'sauvegarde5688','export5688','controle5688'}   # 5.6.88 : sauvegarde chiffrée, export intégral, contrôle d'une archive (sans IA)
 CONTROL_JOBS = ('health','sauvegarde5688','export5688','controle5688')   # 5.6.88 : sans IA, leur propre verrou : ils ne bloquent pas les rédactions
 # Travaux qui n'attendent jamais le verrou général exclusif : ils ne peuvent pas « réserver » ce verrou (R09).
-NON_EXCLUSIVE_JOBS = frozenset(('live_calendar430','live_documents430','automation_setting','run','live_mail430','openwebui_comptes56113','openwebui_liens56113','openwebui_miroir56113')+CONSERVATION_JOBS+CONTROL_JOBS)
+NON_EXCLUSIVE_JOBS = frozenset(('live_calendar430','live_documents430','automation_setting','run','live_mail430','openwebui_comptes56113','openwebui_liens56113','openwebui_miroir56113','openwebui_synchro56114')+CONSERVATION_JOBS+CONTROL_JOBS)
 USER_JOBS |= {'refresh_matter_graph380','start_playbook380','advance_playbook380',
               'complete_playbook_step380','prepare_ecosystem_action380','run_business_evaluation380'}
 USER_JOBS |= {'production_cycle390','advance_playbooks390'}
@@ -1187,6 +1188,8 @@ class Desk:
             return accord56102_job(self,args)
         if kind=='openwebui_miroir56113':   # 5.6.113 (lot 5) : échanges avec l'agent recopiés dans Open WebUI (aucun texte dans les arguments ni le résultat)
             from .openwebui_miroir56113 import job as owui56113_miroir;return owui56113_miroir(self,args)
+        if kind=='openwebui_synchro56114':   # 5.6.114 (L5) : copie des conversations du poste vers l'Open WebUI du cabinet (aucun texte dans le résultat)
+            from .openwebui_synchro56114 import job as owui56114_synchro;return owui56114_synchro(self,args)
         if kind=='openwebui_liens56113':   # 5.6.113 (lot 4) : rattachement des conversations Open WebUI aux dossiers (clé de la personne)
             from .openwebui_liens56113 import job as owui56113_liens;return owui56113_liens(self,args)
         if kind=='openwebui_comptes56113':   # 5.6.113 (lot 2) : compte d'AxiorHub reporté dans Open WebUI (aucun secret dans les arguments ni le résultat)
@@ -2094,6 +2097,12 @@ def worker(c,worker_id='1'):
                             _drafts530(desk, refresh=True)
                         except Exception:   # noqa: BLE001 — messagerie injoignable : la liste précédente reste affichée
                             pass
+                if str(worker_id)=='1':
+                    try:   # 5.6.114 (L5) : conversations de l'Open WebUI du poste recopiées au cabinet (sonde toutes les 30 s, en bouclage)
+                        from .openwebui_synchro56114 import tick as _owui_synchro
+                        _owui_synchro(desk)
+                    except Exception:   # noqa: BLE001 — jamais bloquant pour la file
+                        pass
                 desk.work_once()
                 pause=3.0
             except (sqlite3.OperationalError,Stop) as error:

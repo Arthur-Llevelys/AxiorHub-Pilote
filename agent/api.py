@@ -521,8 +521,8 @@ def dispatch(desk, path, method, payload=None, query=None):
     if path=='/evaluations' and method=='POST':
         return {'job_id':desk.enqueue('run_business_evaluation380',{},priority=0),'status':'queued'}
     if path=='/evaluations/legal' and method=='GET':
-        from .evaluation410 import dashboard
-        return dashboard(desk)
+        from .evaluation410 import dashboard as evaluation_dashboard   # 5.6.114 : nom distinct, sinon « dashboard » devient local à dispatch et /dashboard échoue
+        return evaluation_dashboard(desk)
     if path=='/evaluations/legal/cases' and method=='POST':
         from .evaluation410 import save_case
         return save_case(desk,payload.get('name',''),payload.get('task_kind',''),

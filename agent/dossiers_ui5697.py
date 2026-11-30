@@ -101,7 +101,7 @@ def _membres(desk, auth):
         return {}
 
 
-def _lien(prefix, chemin, **params):
+def _lien(prefix, chemin, /, **params):
     return e(prefix + chemin + ('?' + urlencode({k: v for k, v in params.items() if v not in (None, '', False)}) if params else ''), quote=True)
 
 

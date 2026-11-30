@@ -125,7 +125,7 @@ def _route(env, desk, auth, prefix, name, args, method):
 
 
 # ------------------------------------------------------------------------------------------------ page
-def _url(prefix, **params):
+def _url(prefix, /, **params):
     return prefix + '/courriels?' + urlencode({'vue': 'assistante', **{k: v for k, v in params.items() if v}})
 
 

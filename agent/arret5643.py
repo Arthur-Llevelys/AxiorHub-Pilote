@@ -46,7 +46,7 @@ DETERMINISTIC = frozenset({'synchro_livrables5689', 'controle_livrable5689', 'ex
                            'file_mail_attachments5643', 'verify_deliverable420'})
 # 5.6.108 (lot T) : outils d'Assistance métier (coaching lexical, fiche d'appel, compte rendu, calculs, revue de facturation, comparaison
 # qualifiée) : aucun appel au modèle ; ils restent utilisables pendant la pause de l'IA.
-DETERMINISTIC = DETERMINISTIC | frozenset({'openwebui_comptes56113', 'openwebui_liens56113', 'openwebui_miroir56113'})   # 5.6.113 (lot 2) : comptes reportés dans Open WebUI, sans modèle
+DETERMINISTIC = DETERMINISTIC | frozenset({'openwebui_comptes56113', 'openwebui_liens56113', 'openwebui_miroir56113', 'openwebui_synchro56114'})   # 5.6.113 (lot 2) : comptes reportés dans Open WebUI, sans modèle
 DETERMINISTIC = DETERMINISTIC | frozenset({'coach_hearing35', 'prepare_call35', 'record_call35', 'calculate35', 'billing_review35',
                                            'classify_comparable35'})
 DETERMINISTIC = DETERMINISTIC | frozenset({'notes56113_ranger', 'notes56113_extraire'})   # 5.6.113 (lot 8) : rangement d'une note, texte des pièces (aucun modèle)

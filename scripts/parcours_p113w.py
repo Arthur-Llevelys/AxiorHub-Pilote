@@ -61,6 +61,18 @@ def p113w_rubrique(banc, s):
     for attendu in ('Open WebUI du cabinet', OWUI, 'install-openwebui.py', 'sudo axiorhub-mail openwebui', 'Tester l’affichage dans AxiorHub'):
         verifier(attendu in texte, 'P113w : « %s » absent de la carte' % attendu)
     verifier(p.locator('#cv113-adresse input[name=value]').input_value() == OWUI, 'P113w : adresse de l’instance absente du champ')
+    # 5.6.114 (B3, B6, B9) : modèle de base, défaut imposé (décoché), outil essentiel, dictée « base », adresses des postes
+    reglage = p.locator('#cv114-openwebui')
+    verifier(reglage.is_visible(), 'P114 : carte « Modèle, outil et dictée d’Open WebUI » absente ou masquée')
+    verifier(not reglage.locator('input[name=imposer]').is_checked(), 'P114 : « Imposer “AxiorHub Avocat” » cochée par défaut')
+    verifier(reglage.locator('select[name=outil]').input_value() == 'essentiel', 'P114 : outil essentiel non choisi par défaut')
+    verifier(reglage.locator('select[name=dictee]').input_value() == 'base', 'P114 : dictée « base » non choisie par défaut')
+    verifier('http://127.0.0.1:8769' in reglage.locator('textarea[name=adresses]').input_value(), 'P114 : adresse des postes absente')
+    synchro = p.locator('#cv114-synchro')   # 5.6.114 (L5) : synchronisation poste → cabinet
+    verifier(synchro.is_visible() and 'Synchroniser maintenant' in synchro.inner_text(), 'P114 : carte de synchronisation absente')
+    verifier(not synchro.locator('input[name=supprimer_copie]').is_checked(), 'P114 : « Supprimer aussi la copie du cabinet » cochée par défaut')
+    largeur = p.evaluate('() => [document.documentElement.scrollWidth, window.innerWidth]')
+    verifier(largeur[0] <= largeur[1] + 1, 'P114 : la carte élargit la page (%s)' % largeur)
     s.propre('rubrique Open WebUI')
     s.capture(sortie / 'P113w-rubrique.png')
     # le cadre de Conversations IA charge l'instance : servie ici par une page fictive (requête traitée par le parcours, jamais sortie)
