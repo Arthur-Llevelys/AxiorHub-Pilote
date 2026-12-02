@@ -3,6 +3,37 @@
 AxiorHub — créé par Timo RAINIO. Les notes détaillées des versions antérieures à la publication ouverte ne sont pas
 reprises ici ; seules les grandes étapes le sont.
 
+## 5.6.116 — Gros courriels, courriels faits d'images, rendez-vous tirés de l'agenda, projets Open WebUI, page Courriels allégée
+
+- Courriels volumineux : un courriel de plus de 20 Mo (pièces comprises) ne s'ouvrait pas (« message trop volumineux »). Il est
+  désormais lu en deux temps : le texte, le HTML et les petites images d'abord ; chaque pièce jointe est listée avec sa taille et lue
+  seule, à la demande (jusqu'à 50 Mo par pièce). Un corps très long s'affiche tronqué (« Courriel très long : début affiché »).
+  L'agent traite le courriel sur son texte ; une pièce non lue n'est jamais archivée, classée, transférée ou décrite comme lue.
+- Courriels faits d'images : le filtre du texte caché retirait tout un bloc, images comprises, dès qu'une lettre d'information mettait
+  la taille du texte à zéro. Seul le texte de ce bloc est désormais retiré ; `display:none`, `visibility:hidden` et `opacity:0`
+  retirent toujours tout (texte caché, souvent piège pour l'IA). Une image bloquée ou écartée laisse un emplacement visible ; un
+  courriel sans texte affiche « Ce courriel est composé d'images » avec « Afficher les images ». Les images non sécurisées (`http`)
+  restent bloquées et sont signalées.
+- Réponse avec l'IA et agenda : une demande de rendez-vous (choix « Proposer des rendez-vous », instruction de l'avocat ou courriel
+  reçu) fait calculer les créneaux libres dans tous les agendas reliés (Nextcloud, agenda d'AxiorHub, audiences, échéances). Par
+  défaut : du lundi au vendredi, 9 h–12 h et 14 h–18 h, rendez-vous d'une heure, au plus tôt le lendemain, trois créneaux sur dix
+  jours, jours fériés exclus. Aucun créneau ne chevauche un événement ; une journée entière bloque la journée ; un créneau déjà
+  proposé dans un autre brouillon en attente n'est pas reproposé. La réponse contient de vraies dates, jamais inventées ; À relire
+  rappelle « Créneaux proposés : … — vérifiés dans votre agenda à … ». Les créneaux sont vérifiés de nouveau à l'envoi : un créneau
+  devenu occupé retient l'envoi. Agenda injoignable ou non relié : aucune date n'est proposée et la réponse le dit. Réglages dans
+  Paramètres › Agenda. Rien n'est inscrit dans l'agenda sans l'accord du client.
+- « Répondre avec l'IA » guidé : une fenêtre propose « Proposer des rendez-vous », « Accuser réception », « Demander des pièces »,
+  « Répondre à la question » et une zone libre.
+- Projets Open WebUI : chaque dossier en cours que la personne peut consulter devient un projet dans son Open WebUI, avec des
+  instructions remplies par AxiorHub (référence, client, partie adverse, juridiction, prochaines échéances, consigne d'utiliser
+  l'outil AxiorHub) dans une partie délimitée ; le texte écrit à la main est gardé. Aucun projet n'est supprimé, aucune pièce n'est
+  copiée dans Open WebUI. Une conversation déplacée d'un projet à l'autre suit le dossier. Réglage dans Paramètres › Open WebUI.
+- Page Courriels allégée : barre du courriel sur une ligne (« Répondre ▾ », « Transférer », « Classer… », « Archiver »,
+  « Supprimer », « Plus ▾ ») ; « Classer… » remplace la recherche de dossier, « Déplacer… » et « Sous-dossier client » ; liste sans
+  « Ignoré » en mode simple ; « Filtrer ▾ », case « tout cocher », « Traiter (IA) » seulement avec une sélection ; « Envois
+  programmés » sous « Envoyés » ; colonne des dossiers redimensionnable, noms entiers en infobulle.
+- Messages d'erreur en français clair, avec la marche à suivre ; plus aucun code interne visible en mode simple.
+
 ## 5.6.115 — Pages pour avocats : simples, stables, sur un écran ; choix du dossier ; envois différés
 
 - Mode simple par défaut : les détails techniques (numéro de reçu et étapes, appels au modèle, méthode transmise, choix de l'IA,

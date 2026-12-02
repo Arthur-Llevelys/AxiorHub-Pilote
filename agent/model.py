@@ -638,6 +638,9 @@ Chaque option respecte les décisions validées de l'avocat (instruction_avocat,
 éléments « validé par l'avocat ») : aucune option ne propose ce qu'elles excluent. Aucun montant ni pourcentage
 absent des sources et de l'instruction, même dans une option. Une date, une heure, un montant ou une référence
 absents des sources s'écrivent « [À COMPLÉTER : …] » et ne s'inventent jamais (aucun créneau ni horaire inventé).
+Si « creneaux_proposes » est présent, ses créneaux sont libres et vérifiés dans l'agenda : propose-les dans body en recopiant chaque
+libellé à l'identique (« mardi 8 décembre à 10 h »), sans autre date ni heure de rendez-vous, et demande lequel convient ; ils ne
+s'écrivent jamais en « [À COMPLÉTER] ». Si « creneaux_indisponibles » est présent, ne propose aucune date : suis sa consigne.
 Les variantes sont réservées aux positions que l'avocat doit arrêter (accepter ou refuser, montant, concession,
 stratégie, choix procédural), jamais à une simple formulation ni à la réponse attendue du destinataire.
 Aucun autre crochet à remplir ; pas de signature, de nom d'expéditeur ni de « [Votre nom] » : la messagerie signe.

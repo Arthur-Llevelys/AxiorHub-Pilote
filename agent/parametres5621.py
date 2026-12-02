@@ -25,6 +25,7 @@ RUBRIQUES = (
     ('recherche', 'Recherche juridique et veille', 'Sources juridiques (JusticeLibre, OpenLegi, GoodLegal…), veille : thèmes, flux, fréquence, Tavily'),
     ('routines', 'Routines et automatismes', 'Heures, jours, signature, exclusions, briefing, rôles, automatismes, agents documentaires'),
     ('documents', 'Documents et procédure', 'Éditeur de documents, brouillons, avis de procédure, rôle par dossier, agendas, modèles Word'),
+    ('agenda', 'Agenda', 'Rendez-vous proposés par l’IA : jours, heures, durée, délai, nombre de créneaux ; agendas consultés'),   # 5.6.116 (C2)
     ('cabinet', 'Cabinet, comptes et confidentialité', 'Comptes et mots de passe, cabinet et utilisateurs, confidentialité, droits et sécurité'),
     ('donnees', 'Données et conservation', 'Durées de conservation indicatives, données à examiner, purge automatique facultative, documents RGPD du cabinet'),   # 5.6.113 (RGPD)
     ('poste', 'Confort et maintenance', 'Mobile, recherche, raccourcis clavier, sauvegarde et export, maintenance, diagnostic de l’agent'),
@@ -32,7 +33,7 @@ RUBRIQUES = (
     ('apparence', 'Apparence', 'Couleur du menu de gauche (clair et sombre), mode d’affichage, épingler Discussions IA'),   # 5.6.109 (lot H, F10)
 )
 FAMILIES = (('Démarrer', ('apercu', 'demarrage')), ('Connexions et courriels', ('connexions', 'stockage', 'messagerie')),
-            ('IA et automatisations', ('ia', 'openwebui', 'horaires', 'voix', 'recherche')), ('Travail de l’agent', ('routines', 'documents')),
+            ('IA et automatisations', ('ia', 'openwebui', 'horaires', 'voix', 'recherche')), ('Travail de l’agent', ('routines', 'documents', 'agenda')),
             ('Cabinet', ('cabinet', 'donnees', 'poste', 'interface', 'apparence')))
 KEYWORDS = {'demarrage': 'assistant demarrage profil cabinet identite alias adresses propres qualification preuves preparation demonstration fictive hebergement',
             'stockage': 'stockage cloud nextcloud google drive sharepoint onedrive dropbox copie migration nommage rangement cloisonnement partage oauth',
@@ -45,6 +46,7 @@ KEYWORDS = {'demarrage': 'assistant demarrage profil cabinet identite alias adre
             'recherche': 'legifrance judilibre justicelibre openlegi goodlegal librejustice tavily flux rss themes veille jurisprudence internet recherche publique assistant',
             'routines': 'briefing matin bilan heures jours exclusions roles automatismes initiatives agents',
             'documents': 'word onlyoffice collabora brouillon versions procedure role dossier modeles agendas',
+            'agenda': 'agenda rendez-vous rdv creneaux disponibilites horaires duree delai jours heures nextcloud caldav',   # 5.6.116 (C2)
             'cabinet': 'compte administrateur identifiant mot de passe utilisateurs confidentialite droits acces securite',
             'donnees': 'rgpd donnees conservation duree purge suppression anonymiser exporter examiner registre traitements aipd analyse impact clause lettre mission',   # 5.6.113
             'interface': 'theme carbon clair sombre accueil aujourdhui ancienne interface retour anciennes vues cockpit essentiel',
@@ -596,6 +598,13 @@ def _comptes(desk, auth, prefix, env, cap):
     return _section(section_html(desk, auth, prefix))
 
 
+def _agenda(desk, auth, prefix, env, cap):   # 5.6.116 (C2) : Travail de l'agent › Agenda : rendez-vous proposés par l'IA
+    from .creneaux56116 import section_html
+    from .web567 import actor
+    return (_section(section_html(desk, prefix, actor(env)[1])) +
+            _links(prefix, (('/parametres?rubrique=documents#doc568-calendars', 'Agendas reliés (Nextcloud, CalDAV, Google)'), ('/agenda', 'Ouvrir l’agenda'))))
+
+
 def _horaires(desk, auth, prefix, env, cap):   # 5.6.89 : IA et automatisations › Horaires de fonctionnement
     from .horaires_web5689 import section_html
     from .web567 import actor
@@ -625,7 +634,7 @@ def _apparence(desk, auth, prefix, env, cap):   # 5.6.109 (lot H, F10) : couleur
             '<details class="p5621-section p5660-sec" id="apparence"><summary>Couleur du menu et affichage</summary>' + section_html(desk, prefix, actor(env)[0]) + '</details>')
 
 
-BUILDERS = {'openwebui': _openwebui, 'donnees': _donnees, 'apercu': _apercu, 'interface': _interface, 'apparence': _apparence, 'demarrage': _demarrage, 'connexions': _connexions, 'stockage': _stockage, 'ia': _ia, 'horaires': _horaires, 'voix': _voix, 'routines': _routines, 'documents': _documents,
+BUILDERS = {'openwebui': _openwebui, 'donnees': _donnees, 'apercu': _apercu, 'interface': _interface, 'apparence': _apparence, 'demarrage': _demarrage, 'connexions': _connexions, 'stockage': _stockage, 'ia': _ia, 'horaires': _horaires, 'agenda': _agenda, 'voix': _voix, 'routines': _routines, 'documents': _documents,
             'cabinet': _cabinet, 'poste': _poste, 'recherche': _recherche, 'messagerie': _messagerie}
 
 

@@ -934,7 +934,10 @@ class D07Mesure(Chemin):
             mail = _incoming('kervilac@example.test', (cas.get('courriel', {}).get('objet') or cas['id'])[:120], text)
             docs = [{'id': p['id'], 'kind': 'document', 'path': p.get('fichier', ''), 'excerpt': p.get('texte', '')} for p in cas.get('pieces') or []]
             key = digest('mesure5695|' + cas['id'])
-            prepared, data, box = self.run_case(writer, mail, docs, key=key)
+            # 5.6.116 (C2) : un courriel qui demande un rendez-vous (R11 « Pouvez-vous me recevoir ? ») fait lire l'agenda ; la mesure des
+            # marqueurs et variantes porte sur la rédaction seule : la lecture de l'agenda est neutralisée ici (testée dans test_v56116_l2).
+            with patch('agent.creneaux56116.preparer', return_value=None):
+                prepared, data, box = self.run_case(writer, mail, docs, key=key)
             depose = box.appended[0].get_content() if box.appended else data['result']['body']
             apres = rd.compter(depose)
             first = sortie_5695(cas, imparfaite)

@@ -11,6 +11,7 @@ from .common import Stop, digest, fold, load_matters, load_config, under
 from .dav import DAV, available_slots
 from .documents import extract
 from .index import DocumentIndex
+from .lecture56116 import partie_non_lue   # 5.6.116 (C1) : pièces non lues d'un gros courriel
 from .mailbox import Mailbox, exclusion, message_issue, recipient_issue, make_draft, addresses
 from .model import Model, routed_config
 from .state import State
@@ -312,6 +313,7 @@ class Engine:
                     if number>=6:break
                     name=part.get_filename() or 'piece_sans_extension';raw=part.get_payload(decode=True)
                     try:
+                        if partie_non_lue(part) is not None:raise Stop('piece_jointe_trop_volumineuse')   # 5.6.116 (C1) : pièce d'un gros courriel non lue
                         if not isinstance(raw,bytes):raise Stop('piece_jointe_non_lisible')
                         text=extract(raw,name,cfg['documents'])
                         source_id,_=self.index.put_source(matter,'imap://'+digest(account)+'/received/'+mail.uid+'/'+digest(name)[:12]+'-'+name,
@@ -361,6 +363,9 @@ class Engine:
                 if part.get_content_disposition() == 'inline' and part.get('Content-ID'): continue
                 name = part.get_filename() or 'piece_sans_extension'
                 if len(attachments) >= 6: raise Stop('trop_de_pieces_jointes')
+                # 5.6.116 (C1) : gros courriel lu sur son texte (tri, dossier, index) ; une pièce non lue envoie le courriel à l'examen de
+                # l'avocat, jamais un brouillon écrit sans elle
+                if partie_non_lue(part) is not None: raise Stop('piece_jointe_trop_volumineuse')
                 raw = part.get_payload(decode=True)
                 if not isinstance(raw, bytes): raise Stop('piece_jointe_non_lisible')
                 text = extract(raw, name, cfg['documents'])

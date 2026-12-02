@@ -212,6 +212,9 @@ def allowed(role, method, path, action=''):
     if api.startswith('m56111/portail/'):   # 5.6.111 (lot P) : envoi préparé sur un portail (préparer, nouveau code, annuler : trois rôles ; confirmer, transmis, accusé, ouvrir : avocat et administrateur ; capacité : administrateur ; dossier, envoi et droits relus par le service)
         from .envoi_portail56111 import allowed as allowed56111p
         return allowed56111p(role, method, api)
+    if api.startswith('m56116/creneaux/'):   # 5.6.116 (C2) : horaires des rendez-vous proposés par l'IA (avocat et administrateur)
+        from .creneaux56116 import allowed as allowed56116c
+        return allowed56116c(role, method, api)
     if api.startswith('m56113/valeurs/'):   # 5.6.113 (lot 11) : socle de valeurs de l'IA (administrateur seulement)
         from .valeurs56113 import allowed as allowed56113v
         return allowed56113v(role, method, api)

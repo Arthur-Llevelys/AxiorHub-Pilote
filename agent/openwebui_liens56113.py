@@ -23,6 +23,11 @@ Correction : onglet du dossier (conversations rattachées, « Pas ce dossier »,
 Conversations IA (rubrique « Non classées »). Après correction : la conversation est rangée dans le dossier Open WebUI correspondant
 (``POST /api/v1/chats/{id}/folder``), « Général » après un rejet ; audit. Routes ``/api440/m56113/openwebui/liens/rattacher`` et
 ``…/liens/rejeter`` (trois rôles, CSRF, clé d'idempotence, 404 neutre pour un dossier ou une conversation absents ou interdits, no-store).
+
+5.6.116 (lot L4, P1 à P3) : avant chaque balayage, les projets de la personne sont tenus à jour (``projets_owui56116`` : un projet par dossier
+en cours, instructions délimitées). Une conversation déplacée par la personne dans le projet d'un autre dossier suit au balayage suivant
+(même rattachée à la main : le déplacement est son geste le plus récent, sauf rejet de ce dossier) ; déplacée dans « Général », elle n'est
+plus rattachée ; elle cesse d'être la conversation principale de l'ancien dossier.
 """
 import hashlib
 from html import escape as e
@@ -463,7 +468,7 @@ def balayer(desk, owner, c=None):
                 plus_recent = max(plus_recent, maj)
             if fini:
                 break
-        resume = {'lues': len(nouveaux), 'confirmees': 0, 'proposees': 0, 'retirees': 0}
+        resume = {'lues': len(nouveaux), 'confirmees': 0, 'proposees': 0, 'retirees': 0, 'deplacees': 0}
         for ch in nouveaux[:DETAILS_MAX]:
             ident, titre = str(ch['id']), str(ch.get('title') or '')
             detail = None
@@ -475,8 +480,13 @@ def balayer(desk, owner, c=None):
                 fid = str((detail or {}).get('folder_id') or '')
             matter = dossiers.get(fid) if fid else None
             if matter and peut_lire(desk, owner, role, matter):
+                _deplacement_manuel(desk, owner, o, ident, matter)
                 if lier(desk, owner, o, ident, matter, 'dossier_owui', 'confirme', titre):
                     resume['confirmees'] += 1
+                    _suivre_deplacement(desk, owner, o, ident, matter)
+                continue
+            if fid and fid in dossiers and dossiers[fid] == '' and _sortir_du_projet(desk, owner, o, ident, titre):
+                resume['deplacees'] += 1   # 5.6.116 (P3) : déplacée dans « Général »
                 continue
             trouves = {x for x in _trouver_reference(titre, refs) if peut_lire(desk, owner, role, x)}
             if not trouves:
@@ -518,9 +528,58 @@ def balayer(desk, owner, c=None):
     return dict(resume, etat='fait')
 
 
+def _suivre_deplacement(desk, owner, origin, chat, matter):
+    """5.6.116 (P3) : conversation rangée dans le projet d'un AUTRE dossier : si elle était la conversation principale de l'ancien dossier
+    (5.6.112), elle ne l'est plus (sinon le balayage suivant la rattacherait de nouveau à l'ancien dossier)."""
+    from .conversations56112 import TABLE as PRINCIPALE, ensure_schema as schema_principal
+    schema_principal(desk)
+    n = desk.db.execute('DELETE FROM %s WHERE owner=? AND origin=? AND chat_id=? AND matter<>?' % PRINCIPALE, (owner, origin, chat, matter)).rowcount
+    desk.db.commit()
+    if n:
+        desk.audit('openwebui56116_deplacement', {'owner': owner, 'matter': matter})
+
+
+def _deplacement_manuel(desk, owner, origin, chat, matter):
+    """5.6.116 (P3) : conversation rattachée à la main, puis déplacée par la personne dans le projet d'un autre dossier : le déplacement, plus
+    récent et fait par elle, l'emporte (sauf si elle avait rejeté ce dossier pour cette conversation)."""
+    actuel = _ligne(desk, owner, origin, chat)
+    if (actuel and actuel['source'] == 'manuel' and actuel['etat'] == 'confirme' and actuel['matter'] and actuel['matter'] != matter
+            and not rejete(desk, owner, origin, chat, matter)):
+        desk.db.execute('DELETE FROM %s WHERE owner=? AND origin=? AND chat_id=?' % TABLE, (owner, origin, chat))
+        desk.db.commit()
+
+
+def _sortir_du_projet(desk, owner, origin, chat, titre):
+    """5.6.116 (P3) : conversation rattachée, puis déplacée par la personne dans le dossier « Général » : son rattachement la suit (elle
+    n'est plus rattachée à son ancien dossier). Rend True si le rattachement a changé."""
+    from .conversations56112 import TABLE as PRINCIPALE, ensure_schema as schema_principal
+    actuel = _ligne(desk, owner, origin, chat)
+    if not actuel or actuel['etat'] != 'confirme' or not actuel['matter']:
+        return False
+    schema_principal(desk)
+    desk.db.execute('DELETE FROM %s WHERE owner=? AND origin=? AND chat_id=?' % PRINCIPALE, (owner, origin, chat))
+    desk.db.execute('INSERT OR REPLACE INTO %s(owner,origin,chat_id,matter,source,etat,titre,updated,verifie) VALUES(?,?,?,?,?,?,?,?,?)' % TABLE,
+                    (owner, origin, chat, '', '', 'non_classe', str(titre or actuel['titre'])[:300], desk.now(), actuel.get('verifie') or desk.now()))
+    desk.db.commit()
+    desk.audit('openwebui56116_deplacement', {'owner': owner, 'matter': ''})
+    return True
+
+
+def _projets(desk, owner):
+    """5.6.116 (P1, P2) : projets Open WebUI de la personne tenus à jour avant le balayage ; jamais bloquant."""
+    try:
+        from .projets_owui56116 import resume_json, synchroniser
+        return resume_json(synchroniser(desk, owner))
+    except Exception:   # noqa: BLE001 — le balayage des conversations a lieu quoi qu'il arrive
+        return {'etat': 'erreur'}
+
+
 def job(desk, args):
     owner = str((args or {}).get('compte') or '')
-    return balayer(desk, owner) if owner else {'etat': 'sans_compte'}
+    if not owner:
+        return {'etat': 'sans_compte'}
+    projets = _projets(desk, owner)   # 5.6.116 : d'abord les projets (tous les dossiers en cours connus du balayage, P3)
+    return dict(balayer(desk, owner), projets=projets)
 
 
 def planifier_balayage(desk, owner, delai=DELAI_BALAYAGE):

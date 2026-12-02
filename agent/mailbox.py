@@ -52,12 +52,14 @@ def modified_utf7(s):
 
 
 _VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'}
+# 5.6.116 (C3) : « height » ancré (jamais précédé d'une lettre ou d'un tiret) : ``line-height:0`` et ``min-height:0`` ne masquent rien
 _MASQUE_FIXE = re.compile(r'display\s*:\s*none|visibility\s*:\s*hidden|opacity\s*:\s*0(?:\.0+)?\s*(?:;|$)|'
-                          r'(?:max-)?height\s*:\s*0(?:px)?\s*(?:;|$)[^"]*overflow\s*:\s*hidden|overflow\s*:\s*hidden[^"]*(?:max-)?height\s*:\s*0(?:px)?\s*(?:;|$)', re.I)
+                          r'(?<![\w-])(?:max-)?height\s*:\s*0(?:px)?\s*(?:;|$)[^"]*overflow\s*:\s*hidden|'
+                          r'overflow\s*:\s*hidden[^"]*(?<![\w-])(?:max-)?height\s*:\s*0(?:px)?\s*(?:;|$)', re.I)
 # 5.6.109 (C01) : version de l'extraction du corps d'un courriel (texte lu par l'avocat, l'index de recherche et l'IA). Elle entre dans la
 # clé des caches de corps extraits : un changement de règle (ici, la sémantique des tailles de police et le repli sur la partie HTML)
 # fait recalculer les corps déjà lus avec l'ancienne règle, depuis le message d'origine, jamais pendant un affichage.
-EXTRACTEUR_VERSION = 2
+EXTRACTEUR_VERSION = 3   # 5.6.116 (C3) : une taille de police nulle ne masque plus que le texte direct du bloc
 _TAILLE = re.compile(r'font-size\s*:\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)\s*([a-z%]*)\s*(?:!\s*important\s*)?(?:;|$)', re.I)
 # une unité absolue se ramène au pixel CSS ; le seuil garde la règle d'origine (1 px et 1 pt masqués, 2 px lisibles)
 _ABSOLUES = {'px': 1.0, 'pt': 96 / 72, 'pc': 16.0, 'in': 96.0, 'cm': 96 / 2.54, 'mm': 96 / 25.4, 'q': 96 / 101.6}
@@ -104,6 +106,51 @@ class _Masque:
 _MASKED = _Masque()
 
 
+def masque_total(style):
+    """5.6.116 (C3) : le style retire-t-il tout le bloc, images et descendants compris (``display:none``, ``visibility:hidden``,
+    ``opacity:0``, hauteur nulle avec débordement caché) ? Le vrai texte caché, souvent un piège pour l'IA."""
+    return bool(_MASQUE_FIXE.search(str(style or '')))
+
+
+_TAILLE_MOT = re.compile(r'font-size\s*:\s*(xx-small|x-small|small|medium|large|x-large|xx-large|xxx-large|initial)\s*(?:!\s*important\s*)?(?:;|$)', re.I)
+_RELATIVES_AU_PARENT = ('em', '%', 'ex', 'ch', 'lh')
+
+
+def taille_retablie(style):
+    """5.6.116 (C3) : le style remet-il une taille LISIBLE indépendante du parent (unité absolue, ``rem``, unité de fenêtre, mot-clé
+    absolu) ? Sous un bloc de taille nulle, ``1em`` ou ``100 %`` restent nuls : seuls ces cas rendent son texte visible."""
+    style = str(style or '')
+    if taille_masquante(style):
+        return False
+    if _TAILLE_MOT.search(style):
+        return True
+    for nombre, unite in _TAILLE.findall(style):
+        try:
+            valeur = float(nombre)
+        except ValueError:
+            continue
+        unite = unite.lower()
+        if valeur > 0 and (unite in _ABSOLUES or (unite in _RELATIVES and unite not in _RELATIVES_AU_PARENT)):
+            return True
+    return False
+
+
+def etat_masque(parent, attrs):
+    """5.6.116 (C3) : (texte masqué, bloc entier masqué) d'un élément ouvert, d'après l'état du parent et ses attributs. Une taille de
+    police nulle ou minuscule ne masque que le TEXTE (jamais une image, jamais un descendant qui remet une taille lisible) ; ``hidden``,
+    ``display:none``, ``visibility:hidden``, ``opacity:0`` masquent tout le bloc."""
+    texte_parent, total_parent = parent
+    a = attrs if isinstance(attrs, dict) else dict((str(k or '').lower(), v or '') for k, v in attrs)
+    style = a.get('style', '') or ''
+    if total_parent or 'hidden' in a or masque_total(style):
+        return True, True
+    if _MASKED.search(style):              # le filtre commun (taille nulle ou minuscule) : texte direct seulement
+        return True, False
+    if taille_retablie(style):
+        return False, False
+    return texte_parent, False
+
+
 DEFAULT_UNSEEN_DAYS = 14
 
 
@@ -119,8 +166,9 @@ class PlainHTML(HTMLParser):
         if tag in ('script', 'style', 'head'): self.hidden += 1
         if tag in ('p', 'br', 'div', 'li', 'tr'): self.parts.append('\n')
         if tag not in _VOID:
-            a = dict((k, v or '') for k, v in attrs)
-            self.stack.append((tag, self._masked() or 'hidden' in a or bool(_MASKED.search(a.get('style', '')))))
+            # 5.6.116 (C3) : (balise, texte masqué, bloc masqué) ; une taille nulle n'est plus héritée par un descendant de taille lisible
+            parent = (self.stack[-1][1], self.stack[-1][2]) if self.stack else (False, False)
+            self.stack.append((tag,) + etat_masque(parent, dict((k, v or '') for k, v in attrs)))
     def handle_startendtag(self, tag, attrs):
         if tag in ('p', 'br', 'div', 'li', 'tr'): self.parts.append('\n')
     def handle_endtag(self, tag):
@@ -194,6 +242,7 @@ class Mail:
     flags: set
     timestamp: datetime
     msg: EmailMessage
+    partiel: dict = None   # 5.6.116 (C1) : gros courriel lu en deux temps (``lecture56116``) : {'taille_lue', 'tronque', 'non_lues'}
     @property
     def mid(self):
         values = ids(self.msg.get('Message-ID', ''))
@@ -500,14 +549,18 @@ class Mailbox:
         meta = b' '.join(x for x in rr if isinstance(x, bytes))
         if status != 'OK' or not meta: raise Stop('message_imap_disparu')
         size = re.search(br'RFC822.SIZE (\d+)', meta)
-        if not headers_only and (not size or int(size[1]) > self.cfg.get('max_message_bytes', 20_000_000)):
-            raise Stop('message_trop_volumineux')
         flags = {x.decode() for x in imaplib.ParseFlags(meta)}
         date = re.search(br'INTERNALDATE "([^"]+)"', meta)
         if not date: raise Stop('date_imap_absente')
         try:
             stamp = datetime.strptime(date[1].decode(), '%d-%b-%Y %H:%M:%S %z')
         except ValueError: raise Stop('date_imap_invalide') from None
+        from .lecture56116 import limite_corps, lire_en_deux_temps
+        if not headers_only and (not size or int(size[1]) > limite_corps(self.cfg)):
+            # 5.6.116 (C1) : plus de refus en bloc : structure d'abord, puis le texte, le HTML et les petites images intégrées ; les pièces
+            # restent dans le message, vides et marquées, et sont lues une par une à la demande (``lire_partie``)
+            message, partiel = lire_en_deux_temps(self.conn, uid, limite_corps(self.cfg), compter)
+            return Mail(uid, validity, folder, flags, stamp, message, partiel)
         query = '(BODY.PEEK[HEADER])' if headers_only else '(BODY.PEEK[])'
         status, data = self.conn.uid('FETCH', uid, query)
         raw = b''.join(x[1] for x in data if isinstance(x, tuple) and isinstance(x[1], bytes))
@@ -515,6 +568,28 @@ class Mailbox:
         if status != 'OK' or not raw: raise Stop('lecture_imap_echouee')
         message = BytesParser(policy=policy.default).parsebytes(raw)
         return Mail(uid, validity, folder, flags, stamp, message)
+
+    def lire_partie(self, folder, uid, section, expected_validity=None, limite=None):
+        """5.6.116 (C1) : octets (encodés, tels que le serveur les conserve) d'UNE partie d'un message (``BODY.PEEK[section]`` : le message
+        n'est pas marqué lu), pour une pièce non lue d'un gros courriel. Même garde que ``fetch`` : UIDVALIDITY confirmée."""
+        from .lecture56116 import SECTION
+        if not SECTION.match(str(section or '')):
+            raise Stop('piece_invalide')
+        validity = self.select(folder)
+        if expected_validity is not None and str(expected_validity) != validity:
+            raise Stop('uidvalidity_modifiee')
+        from .charge5693 import compter
+        compter('imap')
+        from .traces5694 import etape
+        etape('imap', 'fetch')
+        status, data = self.conn.uid('FETCH', uid, '(BODY.PEEK[%s])' % section)
+        if status != 'OK' or not data or data == [None]:
+            raise Stop('lecture_imap_echouee')
+        brut = b''.join(x[1] for x in data if isinstance(x, tuple) and len(x) >= 2 and isinstance(x[1], bytes))
+        compter('imap_octets', len(brut))
+        if limite and len(brut) > int(limite):
+            raise Stop('piece_trop_volumineuse')
+        return brut
 
     def fetch_raw(self, folder, uid, expected_validity=None, limit=50 * 1024 * 1024):
         """5.6.43 (cahier v9, § 10.3) : octets COMPLETS d'un message pour sa conservation, tels que le serveur les donne.

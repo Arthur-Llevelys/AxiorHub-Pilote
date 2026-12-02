@@ -54,7 +54,8 @@ def api(env, desk, auth, prefix, name, args, method):
         return json_out(boite5625.request_reply(desk, uid, str(data.get('matter') or ''), str(data.get('instruction') or ''),
                                                 data.get('pieces_jointes', True) not in (False, 'non', '0'), owner, folder=folder,
                                                 without_matter=data.get('sans_dossier') in (True, 'oui', '1'),
-                                                role=role, expected_key=expected_key, validity=data.get('uidvalidity')))
+                                                role=role, expected_key=expected_key, validity=data.get('uidvalidity'),
+                                                intention=str(data.get('intention') or '')))   # 5.6.116 (E4) : choix de la fenêtre guidée
     if route == 'boite/creer-dossier':
         return json_out(boite5625.create_matter(desk, data, owner))
     if route == 'boite/supprimer':

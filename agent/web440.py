@@ -100,7 +100,9 @@ STATIC.update({'/static/v56113-conservation.js': 'text/javascript', '/static/v56
 STATIC.update({'/static/v56113-reunions.js': 'text/javascript', '/static/v56113-reunions.css': 'text/css', '/static/v56113-epure.css': 'text/css', '/static/v56113-volet.css': 'text/css'})   # 5.6.113 (lots 9, 7, 1)
 STATIC.update({'/static/v56111-portail.js': 'text/javascript', '/static/v56111-portail.css': 'text/css'})   # 5.6.111 (lot P) : envois préparés sur un portail (onglet Juridiction du dossier)
 STATIC.update({'/static/v56111-precontrole.js': 'text/javascript', '/static/v56111-envoi-relecture.js': 'text/javascript'})   # 5.6.111 (lot U) : carte « Précontrôle du poste » (B6, micro lu sans l'ouvrir) ; « Envoyer… » raccordé dans le lecteur d'À relire (U01)
+STATIC.update({'/static/v56116-repondre.js': 'text/javascript', '/static/v56116-repondre.css': 'text/css'})   # 5.6.116 (E4, lot L2) : « Répondre avec l'IA » guidé
 STATIC.update({'/static/v56115-stable.js': 'text/javascript'})   # 5.6.115 (C3, lot L3) : Aujourd'hui ne bouge pas seule (remplacements sans mouvement, position rétablie)
+STATIC.update({'/static/v56116-courriels.js': 'text/javascript', '/static/v56116-courriels.css': 'text/css'})   # 5.6.116 (E1-E6, lot L3) : page Courriels allégée
 MAX_JSON = 260_000
 NAV = (('/aujourdhui', 'Aujourd’hui', 'Ce qui demande votre attention'),
        ('/courriels', 'Courriels', 'Relire et corriger les brouillons'),
@@ -147,6 +149,10 @@ def _pages500():
 
 def err_text(ex):
     return str(ex)
+
+
+# 5.6.116 (E6) : courriel absent (déplacé, supprimé) ou interdit : même réponse neutre, avec son issue
+INTROUVABLE_116 = 'Courriel introuvable : il a peut-être été déplacé ou supprimé dans la messagerie. Actualisez la liste.'
 
 
 def human(code):
@@ -310,7 +316,10 @@ def human(code):
         from .confirmations56111 import message as message56111   # 5.6.111 (lot C, C03) : code faux, demande bloquée, autre personne
         if message56111(code):
             return message56111(code)
-    return table.get(code, code.replace('_', ' '))
+    if code not in table:   # 5.6.116 (E6) : lecture des courriels (IMAP, lecteur, pièces) en français clair, jamais le code brut
+        from .lecture56116 import expliquer
+        return expliquer(code) or code.replace('_', ' ')
+    return table[code]
 
 
 def check_post(env, auth):
@@ -1174,6 +1183,9 @@ def api(env, desk, auth, prefix, name, args, method):
     if name.startswith('m56111/portail/'):   # 5.6.111 (lot P) : envoi préparé sur un portail — envoi, envois du dossier, pièce relue, profils (GET) ; préparer, confirmer (garde commune), nouveau code, annuler, transmis, accusé, ouvrir, préremplir, constater, capacité (POST ; 403, 404 neutre, 409, no-store, clé d'idempotence ; aucun portail piloté sans adaptateur qualifié)
         from . import envoi_portail56111
         return envoi_portail56111.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56116/creneaux/'):   # 5.6.116 (C2) : Paramètres › Agenda — horaires des rendez-vous proposés par l'IA (avocat, administrateur ; CSRF, no-store)
+        from . import creneaux56116
+        return creneaux56116.api(env, desk, auth, prefix, name, args, method)
     if name.startswith('m56113/valeurs/'):   # 5.6.113 (lot 11) : socle de valeurs de l'IA — enregistrer, rétablir (administrateur, CSRF, révision 409, audit, no-store)
         from . import valeurs56113
         return valeurs56113.api(env, desk, auth, prefix, name, args, method)
@@ -1224,7 +1236,7 @@ def api(env, desk, auth, prefix, name, args, method):
         try:return api5628(env,desk,auth,prefix,name,args,method)
         except Stop as error:   # 5.6.100 (R04) : courriel absent ou interdit → 404 neutre ; contrôle en panne → 503
             code = str(error).split(':')[0]
-            return json_out({'error':code,'message':'Courriel introuvable.' if code == 'introuvable' else human(code)},STATUTS_GARDE100.get(code,'400 Bad Request'))
+            return json_out({'error':code,'message':INTROUVABLE_116 if code == 'introuvable' else human(code)},STATUTS_GARDE100.get(code,'400 Bad Request'))
     if name.startswith('m5627/'):   # 5.6.27 : page Dossier (fiche de travail, corrections, instructions à l'agent)
         from .dossier5627 import api as api5627
         try:return api5627(env,desk,auth,prefix,name,args,method)
@@ -1235,7 +1247,7 @@ def api(env, desk, auth, prefix, name, args, method):
         except Stop as error:
             code = str(error).split(':')[0]
             if code == 'introuvable':
-                return json_out({'error': code, 'message': 'Courriel introuvable.'}, '404 Not Found')
+                return json_out({'error': code, 'message': INTROUVABLE_116}, '404 Not Found')
             if code == 'controle_indisponible':   # 5.6.100 (R04) : panne du contrôle : 503, rien n'est montré
                 return json_out({'error': code, 'message': human(code)}, '503 Service Unavailable')
             return json_out({'error':code,'message':human(code)+((' — '+str(error).split(':',1)[1].strip()) if ':' in str(error) else '')},'400 Bad Request')

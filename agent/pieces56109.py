@@ -45,7 +45,9 @@ MOTIFS_NON_CLASSABLE = {
     'piece_trop_volumineuse': 'Pièce trop volumineuse pour être classée d’ici : téléchargez-la.',
     'partie_introuvable': 'Pièce non retrouvée dans le message : téléchargez-la.',
     'identite_differente': 'Pièce non identifiée avec certitude dans le message : téléchargez-la.',
-    'partie_du_corps': 'Cette partie est le corps du message, pas une pièce jointe.'}
+    'partie_du_corps': 'Cette partie est le corps du message, pas une pièce jointe.',
+    # 5.6.116 (C1) : pièce d'un gros courriel, lue seulement à la demande (aperçu, téléchargement)
+    'piece_non_lue': 'Pièce d’un courriel volumineux : téléchargez-la pour la classer.'}
 MOTIFS_REFUS = {
     'piece_modifiee_ou_absente': 'La pièce n’est plus dans le message d’origine.', 'conflit_fichier_existant': 'Un autre fichier porte déjà ce nom : rien n’a été remplacé.',
     'empreinte_differente': 'Le fichier déposé ne correspond pas à la pièce : à vérifier dans le dossier.', 'destination_hors_dossier': 'Destination hors du dossier.',
@@ -107,13 +109,17 @@ def identites(msg, cfg=None):
         cles[id(part)] = str(rang)
     par_cle = {p['key']: p for p in cx.mime_parts(msg, cfg)}
     out = []
+    from .lecture56116 import partie_non_lue, taille_estimee
     for n, part in enumerate(msg.iter_attachments()):
         nom = str(part.get_filename() or '')
         octets = octets_de(part)
         item = {'index': n, 'nom': nom[:200], 'type': part.get_content_type(), 'taille': len(octets), 'empreinte': hashlib.sha256(octets).hexdigest(),
                 'cle': '', 'classable': False, 'motif': '', 'signature': False}
         p = par_cle.get(cles.get(id(part), ''))
-        if part.is_multipart():
+        non_lue = partie_non_lue(part)
+        if non_lue is not None:   # 5.6.116 (C1) : partie vide d'un gros courriel : taille annoncée, aucune empreinte (lue à la demande)
+            item.update(taille=taille_estimee(part), empreinte='', motif='piece_non_lue', partie=non_lue['section'])
+        elif part.is_multipart():
             item['motif'] = 'courriel_joint'
         elif p is None:
             item['motif'] = 'partie_introuvable'
@@ -140,7 +146,8 @@ def pieces_du_lecteur(msg, cfg=None):
         out.append({'index': x['index'], 'name': nom, 'type': x['type'], 'size': x['taille'],
                     'apercu': {'pdf': 'pdf', 'image': 'image', 'docx': 'html'}.get(genre, ''), 'empreinte': x['empreinte'], 'cle_archive': x['cle'],
                     'classable': x['classable'], 'motif': MOTIFS_NON_CLASSABLE.get(x['motif'], ''), 'signature': x['signature'],
-                    'texte': not x['motif'] == 'courriel_joint'})
+                    'texte': x['motif'] not in ('courriel_joint', 'piece_non_lue'),
+                    **({'non_lue': True, 'partie': x['partie']} if x.get('partie') else {})})   # 5.6.116 (C1) : lue au serveur à la demande
     return out
 
 

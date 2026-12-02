@@ -97,6 +97,11 @@ def mime_parts(msg, cfg=None):
         filename = part.get_filename() or ''
         cid = str(part.get('Content-ID') or '').strip().strip('<>')
         disposition = (part.get_content_disposition() or '').lower()
+        from .lecture56116 import partie_non_lue, taille_estimee
+        if partie_non_lue(part) is not None:   # 5.6.116 (C1) : pièce non lue d'un gros courriel : jamais archivée ni copiée comme un fichier vide
+            out.append({'key': str(index), 'type': ctype, 'name': filename, 'cid': cid, 'disposition': disposition,
+                        'size': taille_estimee(part), 'state': 'non_extraite', 'reason': 'non_lue'})
+            continue
         try:
             data = part.get_payload(decode=True) or b''
         except Exception:   # noqa: BLE001 — partie illisible : elle reste dans l'original

@@ -228,11 +228,14 @@ class _Assainisseur(HTMLParser):
     formulaires actifs, et texte masqué par la mise en forme — mêmes règles que ``mailbox.PlainHTML``). Une fermeture sans ouverture est
     ignorée ; un élément resté ouvert est fermé à la fin."""
 
-    def __init__(self, cid=None, charger=None):
+    def __init__(self, cid=None, charger=None, ecartees=None, lien_images=''):
         super().__init__(convert_charrefs=True)
         self.out, self.pile, self.caches = [], [], 0
         self.cid, self.charger = cid or {}, charger
-        self.stats = {'externes': 0, 'externes_chargees': 0, 'integrees': 0, 'liens': 0, 'liens_inactifs': 0, 'urls': []}
+        # 5.6.116 (C3) : images intégrées écartées ({cid: 'lourde' | 'format'}) et adresse « Afficher les images » du cadre (relative)
+        self.ecartees, self.lien_images = ecartees or {}, lien_images
+        self.stats = {'externes': 0, 'externes_chargees': 0, 'integrees': 0, 'liens': 0, 'liens_inactifs': 0, 'urls': [],
+                      'http': 0, 'bloquees': 0, 'ecartees': 0, 'texte': 0, 'affichees': 0}
 
     def _attributs(self, balise, attrs):
         permis = ATTRIBUTS['*'] | ATTRIBUTS.get(balise, frozenset())
@@ -269,6 +272,12 @@ class _Assainisseur(HTMLParser):
             out.append(' %s="%s"' % (nom, e(val, quote=True)))
         return ''.join(out)
 
+    def _emplacement(self, texte, titre, action=False):
+        """5.6.116 (C3) : emplacement visible d'une image non affichée (jamais un cadre vide sans explication)."""
+        lien = (' — <a href="%s">Afficher les images</a>' % e(self.lien_images, quote=True)) if action and self.lien_images else (
+            ' — Afficher les images' if action else '')
+        return '<span class="lx-bloquee lx-image" title="%s">%s%s</span>' % (e(titre, quote=True), e(texte), lien)
+
     def _image(self, attrs):
         a = dict((str(k or '').lower(), '' if v is None else str(v)) for k, v in attrs)
         src = ''.join(c for c in a.get('src', '') if ord(c) > 32)
@@ -276,7 +285,13 @@ class _Assainisseur(HTMLParser):
             cle = unquote(src[4:]).strip('<>').strip().lower()
             uri = self.cid.get(cle)
             if not uri:
-                return ''
+                motif = self.ecartees.get(cle)
+                if not motif:
+                    return ''
+                self.stats['ecartees'] += 1          # 5.6.116 (C3) : image intégrée écartée, signalée à sa place
+                if motif == 'format':
+                    return self._emplacement('Image non affichée : format non pris en charge', 'Image intégrée au courriel, d’un format non affiché')
+                return self._emplacement('Image trop lourde, non affichée', 'Image intégrée au courriel, trop lourde pour être affichée ici')
             self.stats['integrees'] += 1
         elif src.lower().startswith('data:'):
             if len(src) > MAX_IMAGE * 4 // 3 + 100 or not IMAGE_DATA.match(src):
@@ -287,13 +302,24 @@ class _Assainisseur(HTMLParser):
             self.stats['externes'] += 1
             if len(self.stats['urls']) < MAX_IMAGES_EXTERIEURES:
                 self.stats['urls'].append(src)
-            uri = self.charger(src) if self.charger else ''
+            non_sure = src.lower().startswith('http:')
+            self.stats['http'] += 1 if non_sure else 0
+            uri = self.charger(src) if self.charger and not non_sure else ''   # 5.6.116 (C3) : jamais de connexion non chiffrée
             if not uri:
+                self.stats['bloquees'] += 1
                 alt = a.get('alt', '').strip()[:200]
-                return '<span class="lx-bloquee" title="Image extérieure bloquée">%s</span>' % e(alt) if alt else ''
+                if non_sure and self.charger:
+                    return self._emplacement('Image non sécurisée (adresse http) : non affichée' + (' — ' + alt if alt else ''),
+                                             'Image extérieure à une adresse non chiffrée (http) : elle reste bloquée')
+                if alt:
+                    return '<span class="lx-bloquee" title="Image extérieure bloquée">%s</span>' % e(alt)
+                if self.charger:
+                    return self._emplacement('Image extérieure non chargée', 'Le serveur de l’expéditeur n’a pas fourni cette image')
+                return self._emplacement('Image bloquée', 'Image extérieure bloquée : elle pourrait signaler à l’expéditeur que vous avez lu ce courriel', True)
             self.stats['externes_chargees'] += 1
         else:
             return ''
+        self.stats['affichees'] += 1
         return '<img src="%s"%s>' % (e(uri, quote=True), self._attributs('img', [(k, v) for k, v in attrs if str(k).lower() != 'src']))
 
     @staticmethod
@@ -302,7 +328,12 @@ class _Assainisseur(HTMLParser):
         a = dict((str(k or '').lower(), v or '') for k, v in attrs)
         return 'hidden' in a or bool(_MASKED.search(a.get('style', '')))
 
+    def _etat(self):
+        """5.6.116 (C3) : (texte masqué, bloc masqué) de l'élément ouvert le plus profond."""
+        return self.pile[-1][2] if self.pile else (False, False)
+
     def handle_starttag(self, tag, attrs):
+        from .mailbox import etat_masque
         tag = tag.lower()
         if tag == 'body':                       # un <head> resté ouvert se termine au début du corps, comme dans un navigateur
             self._fermer_jusqu_a('head')
@@ -310,18 +341,23 @@ class _Assainisseur(HTMLParser):
         if tag in VIDES:
             if self.caches:
                 return
-            if tag == 'img':
+            if tag == 'img':                    # 5.6.116 (C3) : une image reste visible sous une taille de police nulle
                 self.out.append(self._image(attrs))
             elif tag in GARDEES:
                 self.out.append('<%s%s>' % (tag, self._attributs(tag, attrs)))
             return
-        if tag in CACHEES or self._masquant(attrs):
-            self.pile.append(('cache', tag))
+        # 5.6.116 (C3) : ``display:none``, ``visibility:hidden``, ``opacity:0``, ``hidden`` retirent tout le bloc ; une taille de police nulle
+        # ou minuscule ne retire que son texte direct (ses images et les descendants qui remettent une taille lisible restent affichés)
+        etat = etat_masque(self._etat(), attrs)
+        if tag in CACHEES or etat[1]:
+            self.pile.append(('cache', tag, (True, True)))
             self.caches += 1
             return
         if self.caches or tag not in GARDEES:
             if self.caches and tag not in VIDES:
-                self.pile.append(('muet', tag))     # suivi seulement pour fermer correctement la zone retirée
+                self.pile.append(('muet', tag, (True, True)))     # suivi seulement pour fermer correctement la zone retirée
+            elif etat != self._etat():
+                self.pile.append(('muet', tag, etat))             # balise non reproduite (form, label…) qui change la taille du texte
             return
         if tag == 'a':
             href = lien_sur(dict((str(k or '').lower(), v or '') for k, v in attrs).get('href', ''))
@@ -335,7 +371,7 @@ class _Assainisseur(HTMLParser):
             self.out.append('<a%s>' % attributs)
         else:
             self.out.append('<%s%s>' % (tag, self._attributs(tag, attrs)))
-        self.pile.append(('garde', tag))
+        self.pile.append(('garde', tag, etat))
 
     def handle_startendtag(self, tag, attrs):
         self.handle_starttag(tag, attrs)
@@ -345,7 +381,7 @@ class _Assainisseur(HTMLParser):
     def _fermer_jusqu_a(self, tag):
         for i in range(len(self.pile) - 1, -1, -1):
             if self.pile[i][1] == tag:
-                for genre, balise in reversed(self.pile[i:]):
+                for genre, balise, _etat in reversed(self.pile[i:]):
                     if genre == 'garde':
                         self.out.append('</%s>' % balise)
                     elif genre == 'cache':
@@ -361,20 +397,22 @@ class _Assainisseur(HTMLParser):
         self._fermer_jusqu_a(tag)
 
     def handle_data(self, data):
-        if not self.caches:
+        if not self.caches and not self._etat()[0]:
+            self.stats['texte'] += len(data.strip())
             self.out.append(e(data, quote=False))
 
     def resultat(self):
-        for genre, balise in reversed(self.pile):
+        for genre, balise, _etat in reversed(self.pile):
             if genre == 'garde':
                 self.out.append('</%s>' % balise)
         self.pile, self.caches = [], 0
         return ''.join(self.out)
 
 
-def assainir(html, cid=None, charger=None):
-    """(HTML sûr, statistiques). ``cid`` : {Content-ID: URI data:} ; ``charger(url)`` : URI data: d'une image extérieure ou '' (bloquée)."""
-    p = _Assainisseur(cid, charger)
+def assainir(html, cid=None, charger=None, ecartees=None, lien_images=''):
+    """(HTML sûr, statistiques). ``cid`` : {Content-ID: URI data:} ; ``charger(url)`` : URI data: d'une image extérieure ou '' (bloquée).
+    5.6.116 (C3) : ``ecartees`` {Content-ID: motif} des images intégrées écartées ; ``lien_images`` : adresse « Afficher les images »."""
+    p = _Assainisseur(cid, charger, ecartees, lien_images)
     p.feed(str(html or '')[:MAX_HTML])
     p.close()
     return p.resultat(), p.stats
@@ -440,6 +478,33 @@ def images_integrees(msg):
     return out
 
 
+def images_ecartees(msg):
+    """5.6.116 (C3) : {Content-ID en minuscules : 'lourde' | 'format'} des images intégrées que ``images_integrees`` n'insère pas (trop
+    lourdes, non lues d'un gros courriel, ou d'un type non affiché) : chacune garde un emplacement visible dans le corps."""
+    from .lecture56116 import partie_non_lue
+    gardees, out, total = set(), {}, 0
+    for part in msg.walk():
+        cid = str(part.get('Content-ID') or '').strip().strip('<>').strip().lower()
+        if not cid or part.get_content_maintype() != 'image' or part.is_multipart():
+            continue
+        if partie_non_lue(part) is not None:
+            out[cid] = 'lourde'
+            continue
+        try:
+            octets = part.get_payload(decode=True) or b''
+        except Exception:   # noqa: BLE001 — partie illisible
+            out[cid] = 'format'
+            continue
+        if not type_image(octets):
+            out[cid] = 'format'
+        elif len(octets) > MAX_IMAGE or total + len(octets) > MAX_IMAGES_TOTAL:
+            out[cid] = 'lourde'
+        else:
+            total += len(octets)
+            gardees.add(cid)
+    return {k: v for k, v in out.items() if k not in gardees}
+
+
 def _telecharger(url, delai=8):
     """Octets d'une image extérieure : HTTPS seulement, hôte public résolu (aucune adresse privée ou locale), aucune redirection suivie,
     taille bornée, aucun cookie ni ``Referer`` ; un ``User-Agent`` générique (sans version) remplace l'identité d'AxiorHub."""
@@ -492,6 +557,9 @@ def texte_masque(html):
 CSS_CADRE = (':root{color-scheme:light}body{margin:0;padding:12px 16px;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;'
              'color:#1c1c1c;background:#fff;overflow-wrap:anywhere}img{max-width:100%;height:auto}table{max-width:100%}a{color:#0b57d0}'
              'pre{white-space:pre-wrap}.lx-bloquee{display:inline-block;border:1px dashed #8a8a8a;color:#4a4a4a;font-size:12px;padding:0 4px}')
+# 5.6.116 (C1, C3) : mention d'un courriel lu en partie, repli d'un courriel fait d'images, emplacement d'une image non affichée
+CSS_REPLI = ('.lx-image{margin:2px 0;padding:2px 6px;line-height:1.4;font-size:12px}.lx-repli{border:1px solid #8a8a8a;background:#f6f6f6;padding:8px 12px;margin:0 0 12px}'
+             '.lx-repli p{margin:4px 0}.lx-long{background:#fff4ce;border:1px solid #8a6d00;padding:6px 10px;margin:0 0 10px}')
 CSS_IMPRESSION = (CSS_CADRE + '.lx-tete{border-bottom:1px solid #8a8a8a;margin-bottom:12px;padding-bottom:8px}.lx-tete h1{font-size:20px;margin:0 0 6px}'
                   '.lx-tete p{margin:2px 0}.lx-aide{background:#fff4ce;border:1px solid #8a6d00;padding:6px 10px;margin-bottom:10px}'
                   '.lx-cabinet{font-weight:600;margin:0 0 8px}.lx-message+.lx-message{break-before:page;page-break-before:always}'
@@ -778,8 +846,10 @@ def informations(desk, acteur, args, box=None):
         if own:
             _fermer(box)
     html = html_du_message(mail.msg)
-    stats = assainir(html, images_integrees(mail.msg))[1] if html else {'externes': 0, 'integrees': 0, 'liens': 0}
+    stats = assainir(html, images_integrees(mail.msg), None, images_ecartees(mail.msg))[1] if html else {'externes': 0, 'integrees': 0, 'liens': 0}
     preference = _preference(desk, acteur[0])
+    from .lecture56116 import etat_lecture
+    lecture = etat_lecture(desk, mail, stats if html else None)   # 5.6.116 (C1, C3) : gros courriel, corps fait d'images
     entetes, taille = [], 0
     for nom, valeur in list(mail.msg.items())[:200]:
         try:
@@ -794,12 +864,14 @@ def informations(desk, acteur, args, box=None):
     masque = texte_masque(html) if html else ''
     return {'texte_masque_ia': 'instructions adressées à une IA' in masque,   # 5.6.107 (lot F2) : puce « texte masqué » rouge dans ce cas seulement
             'uid': mail.uid, 'dossier': folder, 'uidvalidity': ref.uidvalidity, 'cle': ref.cle, 'reception': folder == desk.c['mail'].get('inbox'),
-            'html': bool(html), 'preference': preference, 'affichage': 'html' if html and preference == 'html' else 'texte',
+            'html': bool(html), 'preference': preference,
+            # 5.6.116 (C3) : un courriel sans texte (fait d'images) s'ouvre mis en forme, quelle que soit la préférence
+            'affichage': 'html' if html and (preference == 'html' or lecture['corps_vide'] or not mail.text.strip()) else 'texte',
             'images_externes': stats['externes'], 'images_integrees': stats['integrees'], 'liens': stats.get('liens', 0),
             'texte_masque': masque, 'entetes': entetes, 'entetes_complets': len(entetes) == len(mail.msg.items()),
             'pieces': _pieces(mail.msg, desk.c), 'dossier_reconnu': dossier, 'fil': bool(mail.mid),
             'confidentiel': is_confidential(subject=mail.subject, text=mail.text[:4000]),
-            'proposition': proposition(desk, acteur[0], mail, dossier)}
+            'proposition': proposition(desk, acteur[0], mail, dossier), **lecture}
 
 
 def corps(desk, acteur, args, box=None, telecharger=None):
@@ -811,13 +883,16 @@ def corps(desk, acteur, args, box=None, telecharger=None):
     finally:
         if own:
             _fermer(box)
+    from .lecture56116 import avant_corps, lien_images
     html = html_du_message(mail.msg)
     if not html:
-        return document('<pre>%s</pre>' % e(mail.text), mail.subject or 'Courriel')
-    charger = chargeur_images(telecharger) if str(args.get('images') or '') == '1' else None
-    sur, _ = assainir(html, images_integrees(mail.msg), charger)
+        return document(avant_corps(mail, None, args) + '<pre>%s</pre>' % e(mail.text), mail.subject or 'Courriel', CSS_CADRE + CSS_REPLI)
+    images = str(args.get('images') or '') == '1'
+    charger = chargeur_images(telecharger) if images else None
+    sur, stats = assainir(html, images_integrees(mail.msg), charger, images_ecartees(mail.msg), '' if images else lien_images(args))
     from .fraude56106 import liens_html as _liens106; sur = _liens106(desk, mail, sur)   # 5.6.106 (lot F) : liens désactivés si courriel « Suspect » ou « Danger »
-    return document(sur, mail.subject or 'Courriel')
+    # 5.6.116 (C1, C3) : mention « Courriel très long : début affiché », repli d'un courriel fait d'images (côté serveur, dans le cadre)
+    return document(avant_corps(mail, stats, args) + sur, mail.subject or 'Courriel', CSS_CADRE + CSS_REPLI)
 
 
 def _date_locale(desk, compte, instant):
@@ -984,13 +1059,29 @@ def _unique(nom, pris):
     return candidat
 
 
-def _pieces_brutes(msg):
-    """[(nom sûr, octets)] des pièces jointes, noms dédoublonnés (jamais de chemin dans l'archive)."""
+def _pieces_brutes(msg, box=None, mail=None, cfg=None, ecartees=None):
+    """[(nom sûr, octets)] des pièces jointes, noms dédoublonnés (jamais de chemin dans l'archive). 5.6.116 (C1) : une pièce non lue d'un
+    gros courriel est lue à la demande (``box`` ouverte) ; trop lourde ou sans boîte, elle n'est jamais remplacée par un fichier vide :
+    son nom est ajouté à ``ecartees``."""
     pris, out = set(), []
     from .pieces56109 import octets_de
+    from .lecture56116 import lire_piece, partie_non_lue
     for n, part in enumerate(msg.iter_attachments()):
         defaut = 'piece-%d%s' % (n + 1, '.eml' if part.get_content_type() == 'message/rfc822' else '')
         nom = nom_propre(str(part.get_filename() or defaut).replace('\\', '/').rsplit('/', 1)[-1], 150)
+        if partie_non_lue(part) is not None:
+            try:
+                if box is None or mail is None:
+                    raise Stop('piece_trop_volumineuse')
+                octets = lire_piece(box, mail, part, cfg or {})
+            except Stop as ex:
+                if str(ex) not in ('piece_trop_volumineuse', 'piece_illisible', 'lecture_imap_echouee'):
+                    raise
+                if ecartees is not None:
+                    ecartees.append(nom)
+                continue
+            out.append((_unique(nom, pris), octets))
+            continue
         out.append((_unique(nom, pris), octets_de(part)))   # 5.6.109 (F01) : un courriel joint est enregistré entier, pas un fichier vide
     return out
 
@@ -1011,16 +1102,20 @@ def pieces_zip(desk, acteur, args, box=None):
     """Toutes les pièces jointes d'un courriel dans une archive ZIP."""
     own = box is None
     box = box or _boite(desk)
+    ecartees = []
     try:
         mail, ref, folder = lire(desk, acteur, box, args)
+        pieces = _pieces_brutes(mail.msg, box, mail, desk.c['mail'], ecartees)   # 5.6.116 (C1) : pièces d'un gros courriel lues une par une
     finally:
         if own:
             _fermer(box)
-    pieces = _pieces_brutes(mail.msg)
-    if not pieces:
+    if not pieces and not ecartees:
         raise Stop('aucune_piece_jointe')
+    if not pieces:
+        raise Stop('piece_trop_volumineuse')
+    note = ('Pièce(s) trop volumineuse(s), non incluse(s) : %s. Ouvrez-les dans votre messagerie habituelle.' % ', '.join(ecartees)) if ecartees else ''
     nom = nom_eml(desk, acteur[0], mail.msg, mail.timestamp)[:-len('.eml')] + ' - pièces jointes.zip'
-    return _fichier_out(_zip(pieces), 'application/zip', nom)
+    return _fichier_out(_zip(pieces, note), 'application/zip', nom)
 
 
 def eml_zip(desk, acteur, args, box=None):
@@ -1100,7 +1195,7 @@ def enregistrer(desk, acteur, data, client=None, box=None):
     client = client or fichiers5670.client(desk)
     own = box is None
     box = box or _boite(desk)
-    ecrits, ecartes, sans_piece = [], 0, 0
+    ecrits, ecartes, sans_piece, trop_lourdes = [], 0, 0, []
     try:
         for x in elements:
             try:
@@ -1109,7 +1204,8 @@ def enregistrer(desk, acteur, data, client=None, box=None):
                     fichiers = [(nom, octets, 'message/rfc822')]
                 else:
                     mail = lire(desk, acteur, box, x)[0]
-                    fichiers = [(nom, octets, 'application/octet-stream') for nom, octets in _pieces_brutes(mail.msg)]
+                    fichiers = [(nom, octets, 'application/octet-stream')   # 5.6.116 (C1) : pièce non lue lue à la demande, jamais vide
+                                for nom, octets in _pieces_brutes(mail.msg, box, mail, desk.c['mail'], trop_lourdes)]
                     sans_piece += 0 if fichiers else 1
             except Stop as ex:
                 if str(ex) not in NEUTRES:
@@ -1124,11 +1220,12 @@ def enregistrer(desk, acteur, data, client=None, box=None):
     finally:
         if own:
             _fermer(box)
-    if not ecrits and not sans_piece:
+    if not ecrits and not sans_piece and not trop_lourdes:
         raise Stop('introuvable')
     message = '%d fichier(s) enregistré(s) dans « %s » (aucun fichier existant remplacé)' % (len(ecrits), dossier)
     message += ''.join((' ; %d courriel(s) introuvable(s) ou non accessible(s)' % ecartes if ecartes else '',
-                        ' ; %d courriel(s) sans pièce jointe' % sans_piece if sans_piece else '')) + '.'
+                        ' ; %d courriel(s) sans pièce jointe' % sans_piece if sans_piece else '',
+                        ' ; %d pièce(s) trop volumineuse(s) non enregistrée(s)' % len(trop_lourdes) if trop_lourdes else '')) + '.'   # 5.6.116 (C1)
     resultat = {'chemins': ecrits, 'ecartes': ecartes, 'message': message}
     _garder_recu(desk, compte, 'enregistrer', cle, empreinte, resultat)
     desk.db.commit()
@@ -1139,27 +1236,32 @@ def piece(desk, acteur, args, box=None):
     """Pièce jointe : téléchargement (``dl=1``, toujours ``application/octet-stream``), ou aperçu PDF, image ou Word avec les contrôles
     d'``apercu5679`` (type vérifié sur le contenu, ``nosniff``, cadre de l'application seulement)."""
     from .apercu5679 import kind_of
+    from .lecture56116 import lire_piece, partie_non_lue
     own = box is None
     box = box or _boite(desk)
     try:
         mail, _, _ = lire(desk, acteur, box, args)
+        parts = list(mail.msg.iter_attachments())
+        try:
+            index = int(args.get('index'))
+            part = parts[index] if index >= 0 else None
+        except (TypeError, ValueError, IndexError):
+            part = None
+        if part is None:
+            raise Stop('piece_jointe_absente')
+        # 5.6.116 (C1) : pièce d'un gros courriel : seule cette partie est lue au serveur (même session, UIDVALIDITY confirmée) ; la
+        # section désignée par l'écran doit être celle de cette pièce
+        non_lue = partie_non_lue(part)
+        if non_lue and str(args.get('partie') or non_lue['section']) != non_lue['section']:
+            raise Stop('piece_jointe_absente')
+        octets = lire_piece(box, mail, part, desk.c['mail'])
     finally:
         if own:
             _fermer(box)
-    parts = list(mail.msg.iter_attachments())
-    try:
-        index = int(args.get('index'))
-        part = parts[index] if index >= 0 else None
-    except (TypeError, ValueError, IndexError):
-        part = None
-    if part is None:
-        raise Stop('piece_jointe_absente')
-    from .pieces56109 import octets_de
     nom = str(part.get_filename() or 'piece-%d%s' % (index + 1, '.eml' if part.get_content_type() == 'message/rfc822' else ''))[:200]
-    octets = octets_de(part)
     # 5.6.109 (F01) : l'écran désigne la pièce par son index ET son empreinte ; un index qui ne désigne plus ces octets (autre message du
     # fil, message changé) n'est jamais servi à sa place
-    attendue = str(args.get('empreinte') or '')
+    attendue = '' if non_lue else str(args.get('empreinte') or '')
     if attendue and (not re.fullmatch(r'[0-9a-f]{64}', attendue) or hashlib.sha256(octets).hexdigest() != attendue):
         raise Stop('piece_jointe_absente')
     entetes = [('X-Content-Type-Options', 'nosniff'), ('Cache-Control', 'private, no-store')]
@@ -1817,15 +1919,29 @@ def tete_html(prefix, desk=None, owner='cabinet'):
             '<script defer src="%s/static/v56109-pieces.js"></script>') % (e(prefix, quote=True), e(prefix, quote=True))   # 5.6.109 (lot L, F01) : classer une pièce ou un lot
 
 
+def _api_imap(env, desk, auth, prefix, route, args, method):
+    """5.6.116 (E6) : une coupure de la messagerie pendant la lecture devient un code connu (jamais une erreur interne sans explication)."""
+    import imaplib
+    import socket
+    import ssl
+    try:
+        return _api(env, desk, auth, prefix, route, args, method)
+    except (TimeoutError, socket.timeout):
+        raise Stop('imap_delai_depasse') from None
+    except (imaplib.IMAP4.error, ssl.SSLError, ConnectionError, EOFError):
+        raise Stop('connexion_imap_interrompue') from None
+
+
 def api(env, desk, auth, prefix, name, args, method):
     route = name.split('?', 1)[0][len(PREFIXE):]
     try:
-        return _api(env, desk, auth, prefix, route, args, method)
+        return _api_imap(env, desk, auth, prefix, route, args, method)
     except Stop as ex:
         code = str(ex).split(':')[0]
         if code in NEUTRES:
             code = 'introuvable'               # absent et interdit : même réponse neutre
-        message = {'introuvable': 'Élément introuvable.', 'cle_idempotence_deja_utilisee': 'Cette clé a déjà servi pour une autre demande : rechargez la page.',
+        # 5.6.116 (E6) : message français avec son issue ; « introuvable » dit quoi faire (actualiser), sans dire si l'objet existe
+        message = {'introuvable': 'Courriel ou élément introuvable : il a peut-être été déplacé ou supprimé dans la messagerie. Actualisez la liste.', 'cle_idempotence_deja_utilisee': 'Cette clé a déjà servi pour une autre demande : rechargez la page.',
                    'resume_pas_pret': 'Le résumé n’est pas encore prêt.', 'controle_indisponible': 'Contrôle des droits indisponible : réessayez dans un instant.',
                    'dossier_non_reconnu_dans_le_resume': 'Ce dossier n’a pas été reconnu dans les courriels résumés.',
                    'date_evenement_a_choisir': 'Indiquez la date de l’événement.',
@@ -1840,6 +1956,9 @@ def api(env, desk, auth, prefix, name, args, method):
                    'lot_non_confirme': 'Ce classement n’a pas encore été confirmé.',
                    'octets_imap_incomplets': 'Le courriel n’a pas pu être lu en entier : réessayez dans un instant. Rien n’a été copié.',
                    'aucune_piece_jointe_a_enregistrer': 'Aucune pièce à classer dans cette sélection.'}.get(code)
+        if not message:
+            from .lecture56116 import expliquer
+            message = expliquer(code)
         if not message:
             from .erreurs5634 import explain
             message = explain(code)

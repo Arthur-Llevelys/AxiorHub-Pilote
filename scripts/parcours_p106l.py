@@ -172,15 +172,15 @@ def _fonctions(banc, s, serveur):
     etiquette = p.locator('#bx5625-rows .ax-row[data-uid] .bx56106-etat').first
     if etiquette.count():
         verifier(etiquette.bounding_box()['height'] <= 24, 'étiquette d’état sur plusieurs lignes')
-    # la barre d'actions apparaît dès qu'un courriel est coché, sur la ligne de « Tout cocher »
+    # la barre d'actions apparaît dès qu'un courriel est coché, dans la barre de la liste (5.6.116, E3 : « tout cocher » en tête de liste)
     barre = p.locator('#bx56106-actions')
     verifier(barre.count() == 1 and not barre.is_visible(), 'la barre d’actions groupées est visible sans sélection')
     cases = p.locator('#bx5625-rows .c5670-pick input')
     for i in range(3):
         cases.nth(i).check()
     verifier(barre.is_visible(), 'la barre d’actions groupées n’apparaît pas après avoir coché')
-    tout = p.locator('.c5670-all')
-    verifier(abs(tout.bounding_box()['y'] - barre.bounding_box()['y']) < 30, 'la barre d’actions n’est pas sur la ligne de « Tout cocher »')
+    tete = p.locator('#bx5625 .bx5625-head')
+    verifier(abs(tete.bounding_box()['y'] - barre.bounding_box()['y']) < 30, 'la barre d’actions n’est pas dans la barre de la liste')
     verifier(p.locator('#bx56106-actions .bx56106-actions-v[data-lot="V"]').count() == 1, 'emplacement du lot V absent')
     choisis = p.evaluate('() => window.axh56106liste.selection().map(x => x.uid)')
     verifier(len(choisis) == 3, 'window.axh56106liste.selection() ne rend pas les trois courriels cochés')
@@ -233,12 +233,12 @@ def _fonctions(banc, s, serveur):
     verifier(p.locator('#bx5625-rows .ax-row.bx56106-epinglee').count() == 0, 'désépingler au survol sans effet')
     decocher(p)
     s.propre('menu « Marquer », épingles, Actualiser')
-    # « Rechercher dans » : Corps coché (choix mémorisé), recherche faite par le serveur
-    p.locator('details.bx56106-dans > summary').click()
+    # « Rechercher dans » (5.6.116, E3 : dans « Filtrer ▾ ») : Corps coché (choix mémorisé), recherche faite par le serveur
+    p.locator('[data-q116="filtrer"]').click()
     with p.expect_response(lambda r: '/m56106/boite/preferences' in r.url):
-        p.locator('details.bx56106-dans input[value="corps"]').check()
-    verifier('plus lente' in p.locator('details.bx56106-dans').inner_text(), 'avertissement sur la recherche dans le corps absent')
-    p.locator('details.bx56106-dans > summary').click()
+        p.locator('.q116-filtrer input[name=dans][value="corps"]').check()
+    verifier('plus lente' in p.locator('.q116-filtrer').inner_text(), 'avertissement sur la recherche dans le corps absent')
+    p.locator('[data-q116="filtrer"]').click()
     p.locator('.bx5625-search input[name=q]').fill('MOTCORPS106')
     with p.expect_response(lambda r: '/m5625/boite/liste' in r.url and 'dans=' in r.url):
         p.locator('.bx5625-search input[name=q]').press('Enter')
@@ -247,7 +247,7 @@ def _fonctions(banc, s, serveur):
     verifier(any(c[:2] == ('UID', 'SEARCH') and 'BODY' in c for c in serveur.journal), 'la recherche dans le corps n’est pas faite par le serveur')
     s.aller('/courriels')
     attendre_liste(p)
-    verifier(p.locator('details.bx56106-dans input[value="corps"]').is_checked(), '« Rechercher dans » non mémorisé')
+    verifier(p.locator('.q116-filtrer input[name=dans][value="corps"]').is_checked(), '« Rechercher dans » non mémorisé')
     s.propre('Rechercher dans')
     # « Tout le dossier comme lu » : confirmation avec le nombre
     p.once('dialog', lambda d: (verifier('non lus' in d.message, 'confirmation sans le nombre : %s' % d.message), d.accept()))
@@ -299,10 +299,12 @@ def _fonctions(banc, s, serveur):
     p.locator('#bx5625-rows .ax-row[data-uid]').first.click()
     p.wait_for_timeout(400)
     premier = p.evaluate("() => document.querySelector('#bx5625-rows .ax-row.on').getAttribute('data-uid')")
-    p.wait_for_selector('#bx5625-panel .bx5628-bar .bx56106-marquer-btn', timeout=10000)
+    p.wait_for_selector('#bx5625-panel .bx5628-bar .bx56106-marquer-btn', state='attached', timeout=10000)
     verifier(not p.locator('#bx5625-panel .bx5628-bar [title="Marquer comme non lu"]').is_visible(), 'lecteur : « Non lu » séparé encore affiché')
+    p.locator('#bx5625-panel .bx5628-bar [data-q116="plus"]').click()   # 5.6.116 (E1) : « Marquer » dans le menu « Plus ▾ »
     p.locator('#bx5625-panel .bx5628-bar .bx56106-marquer-btn').click()
     verifier(p.locator('#bx5625-panel [role=menu] [data-action="epingler"]').is_visible(), 'lecteur : « Épingler » absent du menu « Marquer »')
+    p.keyboard.press('Escape')
     p.keyboard.press('Escape')
     p.locator('#bx5625-rows .ax-row.on').focus()
     p.locator('#bx5625-rows .ax-row.on').press('j')

@@ -39,9 +39,15 @@
     var opts = body === undefined ? { credentials: 'same-origin' } : {
       method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, body: JSON.stringify(body)
     };
-    return fetch(prefix + '/api440/' + name, opts).then(function (r) {
-      return r.json().catch(function () { return { error: 'reponse_invalide', message: 'Réponse inattendue du serveur.' }; });
-    }).then(function (d) { if (d && d.error) { var x = new Error(d.message || d.error); x.code = d.error; throw x; } return d; });
+    // 5.6.116 (E6) : jamais un code brut ni « Failed to fetch » à l'écran : message français et issue (réessayer, actualiser)
+    return fetch(prefix + '/api440/' + name, opts).catch(function () {
+      var x = new Error('Le serveur AxiorHub ne répond pas : vérifiez la connexion, puis réessayez.'); x.code = 'reseau'; throw x;
+    }).then(function (r) {
+      return r.json().catch(function () { return { error: 'reponse_invalide', message: 'Réponse inattendue du serveur : réessayez dans un instant.' }; });
+    }).then(function (d) {
+      if (d && d.error) { var x = new Error(d.message || 'Action impossible pour le moment : réessayez dans un instant.'); x.code = d.error; throw x; }
+      return d;
+    });
   }
   function busy(b, on) { if (b) { b.disabled = on; b.setAttribute('aria-busy', on ? 'true' : 'false'); } }
   function cle() {
@@ -330,7 +336,28 @@
     [tete, pieces, barre, bandeaux, formulaires, corps, entetes, fil].forEach(function (n) { bloc.appendChild(n); });
 
     function texteBrut() {
+      if (!String(m.text || '').trim()) return repliVide();      // 5.6.116 (C3) : jamais un cadre vide sans explication
       return el('pre', { 'class': 'lx56106-texte', tabindex: '0', text: (m.text || '') + (m.truncated ? '\n\n[… texte tronqué à l’affichage]' : '') });
+    }
+    // 5.6.116 (C3) : repli d'un courriel sans texte (affichage « Texte ») : composé d'images, « Afficher les images », liste des pièces
+    function repliVide() {
+      var illustre = !!(info && (info.html || info.images_externes || info.images_integrees));
+      var zone = el('div', { 'class': 'lx56106-repli', role: 'note' }, [
+        el('p', {}, [el('strong', { text: illustre ? 'Ce courriel est composé d’images.' : 'Ce courriel ne contient aucun texte.' })])]);
+      if (info && info.html) {
+        var voir = el('button', { type: 'button', 'class': 'ax-btn ghost', text: 'Afficher les images' });
+        voir.addEventListener('click', function () { images = true; montrer('html'); });
+        zone.appendChild(el('p', {}, [voir]));
+      }
+      var noms = ((info && info.pieces) || m.attachments || []).map(function (a) { return a.name; }).filter(Boolean);
+      if (noms.length) zone.appendChild(el('p', { text: 'Pièces jointes : ' + noms.join(', ') }));
+      return zone;
+    }
+    // 5.6.116 (C1) : gros courriel lu en deux temps : début seulement (texte très long), pièces lues une par une à la demande
+    function lecturePartielle(d) {
+      var lien = d.messagerie_url ? el('a', { 'class': 'lx107-action', href: d.messagerie_url, target: '_blank', rel: 'noopener noreferrer', text: 'Ouvrir dans la messagerie' }) : null;
+      return d.tronque ? puce('📄 Courriel très long : début affiché', 'Ce courriel est très long : seul son début est affiché ici. Ses pièces jointes s’ouvrent une par une.', false, lien)
+        : puce('📎 Courriel volumineux', 'Ce courriel est volumineux : ses pièces jointes s’ouvrent une par une, à la demande.', false, lien);
     }
     function cadre() {
       var f = document.createElement('iframe');
@@ -352,7 +379,9 @@
     function bandeauImages() {
       var n = info ? Number(info.images_externes) || 0 : 0, nouvelle = null;
       if (n && mode === 'html' && images) {
-        nouvelle = puce('🖼 Images affichées', 'Images extérieures affichées pour ce courriel seulement (téléchargées par le serveur, sans cookie ni adresse de provenance).');
+        var http = info ? Number(info.images_http) || 0 : 0;   // 5.6.116 (C3) : images à adresse http : restées bloquées, signalées
+        nouvelle = puce('🖼 Images affichées', 'Images extérieures affichées pour ce courriel seulement (téléchargées par le serveur, sans cookie ni adresse de provenance).' +
+                        (http ? ' ' + http + ' image(s) non sécurisée(s) (adresse http) restée(s) bloquée(s).' : ''));
         nouvelle.classList.add('lx56106-info');
       } else if (n && mode === 'html') {
         var afficher = el('button', { type: 'button', 'class': 'lx107-action', text: 'Afficher', title: 'Afficher les images extérieures de ce courriel' });
@@ -421,7 +450,8 @@
       return ext ? ext[1].toUpperCase() : (a.type || 'Fichier');
     }
     function adressePiece(a, extra) {       // index ET empreinte de la pièce de ce message (jamais l'index seul une fois l'identité connue)
-      return adresse('piece', ref, Object.assign({ index: a.index }, a.empreinte ? { empreinte: a.empreinte } : {}, extra || {}));
+      return adresse('piece', ref, Object.assign({ index: a.index }, a.empreinte ? { empreinte: a.empreinte } : {}, a.partie ? { partie: a.partie } : {},
+                                                 extra || {}));   // 5.6.116 (C1) : pièce d'un gros courriel, lue au serveur à la demande
     }
     function piecesAfficher(liste) {
       pieces.textContent = '';
@@ -500,7 +530,7 @@
         });
         return el('li', { 'class': 'lx56106-piece p109-piece' }, [
           el('span', { 'class': 'p109-identite' }, [el('span', { 'class': 'p109-nom', title: a.name || '', text: a.name || 'pièce' }),
-            el('span', { 'class': 'p109-meta', text: genre(a) + ' · ' + taille(a.size) }), etat]), actions, sortie]);
+            el('span', { 'class': 'p109-meta', text: genre(a) + ' · ' + (a.non_lue ? '≈ ' : '') + taille(a.size) }), etat]), actions, sortie]);
       }
       var groupe = el('span', { 'class': 'lx56106-actions p109-groupe' });
       var zip = el('button', { type: 'button', 'class': 'ax-btn ghost', text: 'Tout enregistrer', title: 'Télécharger toutes les pièces dans un fichier ZIP sur ce poste ; rien n’est copié dans le dossier du cabinet' });
@@ -536,6 +566,7 @@
       ref.uidvalidity = d.uidvalidity || ref.uidvalidity;
       if (d.texte_masque) bandeaux.insertBefore(puce('👁 Texte masqué retiré' + (d.texte_masque_ia ? ' — consignes pour l’IA' : ''),   // 5.6.107 (lot F2) : puce
         'Texte masqué par la mise en forme, retiré de l’affichage : ' + d.texte_masque + '.', !!d.texte_masque_ia), zoneImages);
+      if (d.tronque || d.pieces_non_lues) bandeaux.insertBefore(lecturePartielle(d), zoneImages);   // 5.6.116 (C1)
       if (d.confidentiel) tete.querySelector('h2').appendChild(el('span', { 'class': 'lx56106-badge', text: 'confidentiel — usage interne' }));
       if (d.dossier_reconnu) tete.appendChild(el('p', { 'class': 'lx56106-meta', text: 'Dossier : ' + d.dossier_reconnu.label + ' (' + d.dossier_reconnu.motif + ')' }));
       else tete.appendChild(el('p', { 'class': 'lx56106-meta', text: 'Dossier : à choisir' }));   // 5.6.109 (F01) : choisi au classement

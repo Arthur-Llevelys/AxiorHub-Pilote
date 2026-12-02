@@ -617,8 +617,11 @@ def build_detail(desk, data, acteur=None):
         vues[cle] = {'empreinte': cle[0], 'name': filename, 'size': len(raw), 'origines': [origine]}
         pieces.append(vues[cle])
 
+    from .lecture56116 import partie_non_lue
     if precedent is not None and garder:
         for part in precedent.msg.iter_attachments():
+            if partie_non_lue(part) is not None:   # 5.6.116 (C1) : pièce d'un gros brouillon non lue : jamais reprise vide
+                raise Stop('piece_trop_volumineuse_pour_transfert')
             raw = part.get_payload(decode=True) or b''
             if empreinte(raw) in garder:
                 joindre(raw, part.get_content_maintype(), part.get_content_subtype(), part.get_filename() or 'piece',
@@ -627,6 +630,8 @@ def build_detail(desk, data, acteur=None):
         keep = {int(i) for i in (data.get('keep') or []) if str(i).isdigit()}
         for n, part in enumerate(source.msg.iter_attachments()):
             if n in keep:
+                if partie_non_lue(part) is not None:   # 5.6.116 (C1) : pièce d'un gros courriel non lue : jamais transférée vide
+                    raise Stop('piece_trop_volumineuse_pour_transfert')
                 raw = part.get_payload(decode=True) or b''
                 joindre(raw, part.get_content_maintype(), part.get_content_subtype(), part.get_filename() or 'piece', {'type': 'source', 'index': n})
     files = data.get('files') or []

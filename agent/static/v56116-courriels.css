@@ -1,0 +1,142 @@
+/* AxiorHub 5.6.116 (lot L3) — page Courriels allégée (v56116-courriels.js). Barre du courriel sur une ligne (E1), états utiles seuls et
+   « Classer dans un dossier » (E2), barre de la liste allégée (E3), colonne des dossiers redimensionnable (E5). Variables --ax-* des feuilles
+   du lot L (clair et sombre) ; couleurs propres déclarées pour les deux thèmes. */
+
+/* ---- E1 : barre du courriel ouvert, une seule ligne (libellés repliés en icônes quand la barre est étroite) */
+#bx5625 .bx5628-bar.q116-barre{flex-wrap:nowrap;gap:4px;align-items:center;min-width:0;container-type:inline-size}
+#bx5625 .q116-barre>.q116-zone{flex:none;display:inline-flex;align-items:center;gap:4px;min-width:0}
+#bx5625 .q116-barre>.q116-slot:empty,#bx5625 .q116-barre>.q116-reserve{display:none}
+#bx5625 .q116-barre .bx5628-btn{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+#bx5625 .q116-split{position:relative;gap:0}
+#bx5625 .q116-split .q116-slot-rep>.bx5628-btn{border-top-right-radius:0;border-bottom-right-radius:0}
+#bx5625 .q116-split .q116-fleche{border-top-left-radius:0;border-bottom-left-radius:0;margin-left:-1px;padding-left:7px;padding-right:7px}
+#bx5625 .q116-split.q116-seul .q116-menu-racine{display:none}
+#bx5625 .q116-split.q116-seul .q116-slot-rep>.bx5628-btn{border-radius:8px}
+#bx5625 .q116-menu-racine{position:relative;display:inline-flex}
+#bx5625 .q116-split .q116-menu-racine{position:static}
+#bx5625 .q116-menu{position:absolute;top:calc(100% + 4px);left:0;z-index:40;min-width:250px;max-width:min(360px,90vw);display:grid;gap:1px;padding:4px;
+  background:var(--ax-card,#fff);color:var(--ax-ink,#1b2430);border:1px solid var(--ax-line,#dfe3e9);border-radius:8px;box-shadow:0 10px 30px rgba(15,23,42,.18)}
+#bx5625 .q116-menu[hidden]{display:none}
+#bx5625 .q116-slot-plus .q116-menu{left:auto;right:0}
+#bx5625 .q116-menu .bx5628-btn,#bx5625 .q116-menu .ax-btn,#bx5625 .q116-menu details>summary,#bx5625 .q116-menu .bx56106-marquer-btn{display:flex;align-items:center;
+  justify-content:flex-start;gap:6px;width:100%;margin:0;padding:6px 10px;min-height:32px;border:0;border-radius:6px;background:none;color:inherit;font:inherit;
+  font-size:14px;font-weight:400;text-align:left;white-space:nowrap;box-shadow:none;cursor:pointer}
+#bx5625 .q116-menu .bx5628-btn:hover,#bx5625 .q116-menu .ax-btn:hover,#bx5625 .q116-menu details>summary:hover,
+#bx5625 .q116-menu .bx5628-btn:focus-visible,#bx5625 .q116-menu .ax-btn:focus-visible,#bx5625 .q116-menu details>summary:focus-visible{background:var(--ax-soft,#eef3fb)}
+#bx5625 .q116-menu :focus-visible{outline:2px solid var(--ax-accent,#1f4e9c);outline-offset:-2px}
+#bx5625 .q116-menu .bx5628-btn.ai{color:var(--ax-accent,#1f4e9c);font-weight:600}
+#bx5625 .q116-menu [hidden]{display:none!important}
+#bx5625 .q116-menu .bx56106-marquer,#bx5625 .q116-menu details.lx56106-menu{display:block;position:static;width:100%}
+#bx5625 .q116-menu .bx56106-marquer-menu,#bx5625 .q116-menu .lx56106-menu-corps{position:static;min-width:0;width:auto;margin:0 0 4px 14px;padding:0 0 0 6px;border:0;
+  border-left:2px solid var(--ax-line,#dfe3e9);border-radius:0;box-shadow:none;background:none}
+#bx5625 .q116-menu .q116-affichage{display:flex;align-items:center;gap:8px;padding:6px 10px 4px;margin-top:2px;border-top:1px solid var(--ax-line,#dfe3e9);font-size:14px}
+#bx5625 .q116-menu .q116-affichage:has(.lx56106-bascule[hidden]){display:none}
+#bx5625 .q116-menu .q116-affichage .lx56106-bascule button{min-height:30px}
+#bx5625 .lx56106-barre.q116-vide{display:none}
+#bx5625 .q116-barre .q116-ico{line-height:1}
+#bx5625 .q116-barre>.q116-zone>.bx5628-btn,#bx5625 .q116-barre .q116-slot-rep>.bx5628-btn,#bx5625 .q116-barre .q116-menu-racine>.bx5628-btn{padding-left:9px;padding-right:9px}
+/* barre étroite : d'abord les libellés seuls (sans icône), puis, très étroite, les icônes seules (nom accessible et infobulle gardés) */
+@container (max-width:620px){
+  #bx5625 .q116-barre>.q116-slot>.bx5628-btn .q116-ico{display:none}
+}
+@container (max-width:620px){
+  #bx5625 .q116-barre.q116-brouillon>.q116-slot>.bx5628-btn .q116-ico{display:inline}
+  #bx5625 .q116-barre.q116-brouillon>.q116-slot>.bx5628-btn[data-q116-lib] .q116-lib{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+}
+@container (max-width:470px){
+  #bx5625 .q116-barre>.q116-slot>.bx5628-btn .q116-ico{display:inline}
+  #bx5625 .q116-barre>.q116-slot>.bx5628-btn[data-q116-lib] .q116-lib{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+}
+@container (max-width:360px){
+  #bx5625 .q116-barre .q116-classer-btn .q116-lib{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+}
+/* 1366 px : la liste cède un peu de largeur au lecteur pour que la barre garde ses libellés (14 courriels visibles inchangés) */
+@media (min-width:1101px) and (max-width:1500px){
+  #bx5625.bx56106.q116{grid-template-columns:var(--bx56106-dossiers) minmax(280px,330px) minmax(0,1fr)}
+}
+
+/* ---- E1 : « Classer… », panneau de recherche de dossier (sous la barre, à sa largeur) */
+#bx5625 .q116-barre>.q116-classer{position:absolute;top:calc(100% + 2px);left:0;z-index:40;width:min(420px,100%);display:grid;gap:6px;padding:8px 10px;
+  background:var(--ax-card,#fff);color:var(--ax-ink,#1b2430);border:1px solid var(--ax-line,#dfe3e9);border-radius:8px;box-shadow:0 10px 30px rgba(15,23,42,.18)}
+#bx5625 .q116-barre>.q116-classer[hidden]{display:none}
+#bx5625 .q116-classer-titre{margin:0;font-weight:600;font-size:14px}
+#bx5625 .q116-classer-champ{width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:5px 8px;min-height:32px;border:1px solid var(--ax-line,#dfe3e9);border-radius:6px;
+  background:var(--ax-card,#fff);color:var(--ax-ink,#1b2430)}
+#bx5625 .q116-classer-liste{max-height:min(300px,45vh);overflow:auto;display:block}
+#bx5625 .q116-classer-ul{list-style:none;margin:0;padding:0;display:grid;gap:1px}
+#bx5625 .q116-classer-groupe{margin:6px 4px 2px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ax-mute,#64707f)}
+#bx5625 .q116-cible{display:block;width:100%;text-align:left;font:inherit;font-size:14px;padding:5px 8px;min-height:30px;border:0;border-radius:6px;background:none;color:inherit;
+  cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bx5625 .q116-cible:hover,#bx5625 .q116-cible:focus-visible,#bx5625 .q116-cible[aria-pressed=true]{background:var(--ax-soft,#eef3fb)}
+#bx5625 .q116-cible[aria-pressed=true]{font-weight:600;box-shadow:inset 3px 0 0 var(--ax-accent,#1f4e9c)}
+#bx5625 .q116-cible:focus-visible{outline:2px solid var(--ax-accent,#1f4e9c);outline-offset:-2px}
+#bx5625 .q116-choix{display:grid;gap:4px;padding-top:6px;border-top:1px solid var(--ax-line,#dfe3e9)}
+#bx5625 .q116-choix[hidden]{display:none}
+#bx5625 .q116-choix-titre{margin:0;font-size:14px}
+#bx5625 .q116-choix .ax-btn,#bx5625 .q116-classer .q116-autres{justify-content:flex-start;text-align:left;font-size:14px;min-height:32px;white-space:normal}
+#bx5625 .q116-classer-etat:empty{display:none}
+#bx5625 .q116-classer-etat{margin:0;font-size:13px}
+#bx5625 .q116-vide-liste{margin:4px;font-size:14px}
+/* « Classer dans un dossier » (bas du lecteur) : ouvert par « Classer… », le bouton lui-même n'est plus affiché */
+#bx5625.q116 .bx5625-classer-btn{display:none}
+#bx5625 .q116-tete-classer .ax-btn{min-height:30px;padding:3px 10px;font-size:14px}
+
+/* ---- E2 : états utiles de la liste, en pastille lisible (14 px, contraste AA en clair et en sombre) */
+#bx5625.bx56106 .bx56106-l2.q116-l2{display:flex;align-items:baseline;gap:6px}
+#bx5625.bx56106 .q116-l2 .bx56106-objet{flex:1 1 auto;min-width:0}
+#bx5625.bx56106 .q116-l2 .bx56106-etat{flex:none;margin-left:auto}
+#bx5625.bx56106 .bx56106-etat.q116-etat{padding:0 6px;border-radius:999px;font-weight:600;max-width:9.5em}
+#bx5625.bx56106 .q116-etat-examiner{color:#0b4f9c;background:#e5eefb}
+#bx5625.bx56106 .q116-etat-pret{color:#1d6b35;background:#e3f3e8}
+#bx5625.bx56106 .q116-etat-attention{color:#8a3800;background:#fdf0e3}
+#bx5625.bx56106 .q116-etat-programme{color:#5b3a9c;background:#efe9fb}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) #bx5625.bx56106 .q116-etat-examiner{color:#a9cbff;background:#1d2b44}
+  :root:not([data-theme="light"]) #bx5625.bx56106 .q116-etat-pret{color:#8fdca7;background:#16301f}
+  :root:not([data-theme="light"]) #bx5625.bx56106 .q116-etat-attention{color:#ffc58f;background:#3a2412}
+  :root:not([data-theme="light"]) #bx5625.bx56106 .q116-etat-programme{color:#d2bdff;background:#2b2140}
+}
+:root[data-theme="dark"] #bx5625.bx56106 .q116-etat-examiner{color:#a9cbff;background:#1d2b44}
+:root[data-theme="dark"] #bx5625.bx56106 .q116-etat-pret{color:#8fdca7;background:#16301f}
+:root[data-theme="dark"] #bx5625.bx56106 .q116-etat-attention{color:#ffc58f;background:#3a2412}
+:root[data-theme="dark"] #bx5625.bx56106 .q116-etat-programme{color:#d2bdff;background:#2b2140}
+
+/* ---- E3 : barre de la liste — « Nouveau », recherche (Entrée), « Filtrer ▾ », « Traiter (IA) » avec une sélection seulement */
+#bx5625.q116 .q116-tete .c5670-all{display:none}
+#bx5625.q116 .q116-tete .c5670-traiter:disabled{display:none}
+#bx5625.q116 .q116-tete .bx5625-search button[type=submit]{position:absolute;width:1px;height:1px;min-height:0;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);
+  clip-path:inset(50%);white-space:nowrap}
+#bx5625.bx56106 details.bx56106-dans[hidden],#bx5625.bx56106 details.bx56106-filtres[hidden]{display:none}
+#bx5625.bx56106 details.q116-filtrer{position:relative;display:inline-block;border:0;padding:0;margin:0;background:none;box-shadow:none;width:auto;min-width:0}
+#bx5625.bx56106 .q116-filtrer-corps{width:min(360px,92vw);left:0;right:auto;max-height:min(70vh,560px);overflow:auto}
+#bx5625.bx56106 .q116-filtrer-corps>.bx56106-dans-corps,#bx5625.bx56106 .q116-filtrer-corps>.bx56106-filtres-corps{position:static;width:auto;min-width:0;margin:0;padding:0;
+  border:0;border-radius:0;box-shadow:none;background:none}
+#bx5625.bx56106 .q116-filtrer-corps>.bx56106-dans-corps{padding-bottom:6px;border-bottom:1px solid var(--ax-line,#dfe3e9)}
+#bx5625.bx56106 .bx5625-head.bx56106-selection .q116-filtrer{display:none}
+/* case « tout cocher » en tête de liste : premier élément de la barre de la liste, au-dessus de la colonne des cases (bordure de 1 px comprise) */
+#bx5625.bx56106 .q116-tout{order:0;flex:none;width:27px;display:inline-flex;justify-content:center;align-items:center;min-height:30px;margin:0 -2px 0 0}
+#bx5625.bx56106 .q116-tout input{width:16px;height:16px;margin:0;cursor:pointer}
+#bx5625.bx56106 .q116-tout input:disabled{cursor:default}
+/* « Envois programmés » dans la colonne des dossiers, sous « Envoyés » */
+#bx5625.bx56106 #bx5625-flist>.q116-envois{grid-column:1/-1}
+#bx5625.bx56106 .q116-envois .q116-lib{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bx5625.bx56106 .q116-envois .e106-compte{margin-left:auto;font-size:12px;white-space:nowrap}
+#bx5625.bx56106 .q116-envois[aria-expanded=true]{background:var(--ax-soft,#eef3fb);font-weight:600}
+#bx5625.bx56106 .q116-envois.e106-alerte .q116-lib,#bx5625.bx56106 .q116-envois.e106-alerte .e106-compte{color:#8a3800}
+#bx5625.bx56106.bx56106-replie .q116-envois .q116-lib,#bx5625.bx56106.bx56106-replie .q116-envois .e106-compte{display:none}
+:root[data-theme="dark"] #bx5625.bx56106 .q116-envois.e106-alerte .q116-lib,:root[data-theme="dark"] #bx5625.bx56106 .q116-envois.e106-alerte .e106-compte{color:#ffc58f}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) #bx5625.bx56106 .q116-envois.e106-alerte .q116-lib,:root:not([data-theme="light"]) #bx5625.bx56106 .q116-envois.e106-alerte .e106-compte{color:#ffc58f}
+}
+
+/* ---- E5 : colonne des dossiers redimensionnable (poignée dans l'intervalle entre la colonne et la liste) ; noms alignés à gauche */
+#bx5625.bx56106 .bx5625-folder{justify-content:flex-start}
+#bx5625.bx56106 .bx5625-folder span:last-child{min-width:0}
+#bx5625.bx56106.q116-largeur:not(.bx56106-replie){--bx56106-dossiers:var(--q116-dossiers)}
+#bx5625.bx56106 .q116-poignee{grid-column:1;grid-row:1/4;justify-self:end;align-self:stretch;width:8px;margin-right:-8px;position:relative;z-index:2;cursor:col-resize;
+  touch-action:none;border-radius:4px}
+#bx5625.bx56106 .q116-poignee:hover,#bx5625.bx56106.q116-redim .q116-poignee{background:var(--ax-line,#dfe3e9)}
+#bx5625.bx56106 .q116-poignee:focus-visible{outline:2px solid var(--ax-accent,#1f4e9c);outline-offset:-2px;background:var(--ax-soft,#eef3fb)}
+#bx5625.bx56106.q116-redim{cursor:col-resize;user-select:none}
+#bx5625.bx56106.bx56106-replie .q116-poignee{display:none}
+@media (max-width:1100px){#bx5625.bx56106 .q116-poignee{display:none}}

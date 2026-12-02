@@ -64,6 +64,8 @@
     mk('↪ Transférer', 'Transférer', function () { compose('transferer', m, c); });
     if (c.role === 'sent') mk('⏰ Relancer si pas de réponse…', 'Relancer si pas de réponse le… (brouillon de relance à relire, jamais envoyé seul)', function (b) { relance(m, c, bar, b); });   // 5.6.115 (D3)
     mk('✨ Répondre avec l’IA', 'Répondre avec l’IA (brouillon préparé par l’agent, même pour un courriel ignoré)', function () {
+      // 5.6.116 (E4) : ouvre directement la fenêtre guidée (Proposer des rendez-vous, Accuser réception…) ; sinon l'ancien défilement
+      if (window.axh56116Repondre && window.axh56116Repondre.depuisCourriel()) return;
       var ask = document.getElementById('bx5625-ask');
       if (ask) { ask.scrollIntoView({ behavior: 'smooth', block: 'start' }); var s = ask.querySelector('select'); if (s) s.focus(); }
     }, 'ai');

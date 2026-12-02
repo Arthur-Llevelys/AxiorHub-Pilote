@@ -57,6 +57,7 @@ class Serveur:
         self.journal = []
         self.abonnes = set()
         self.refus = set()              # commandes refusées (essais d'échec) : {'MOVE', 'STORE', 'CREATE'…}
+        self.sans_taille = False        # 5.6.116 (C1) : serveur qui ne donne pas RFC822.SIZE
         for nom, drapeau in (('INBOX', ''), ('Drafts', '\\Drafts'), ('Sent', '\\Sent'), ('Trash', '\\Trash'), ('Junk', '\\Junk'),
                              ('Archives', '\\Archive')):
             if speciaux or nom in ('INBOX', 'Drafts', 'Sent'):
@@ -83,6 +84,60 @@ class Serveur:
 
     def connexion(self, *_a, **_k):
         return FauxIMAP(self)
+
+
+# ---------------------------------------------------------------------------------------- 5.6.116 (C1) : BODYSTRUCTURE et sections
+def _q(valeur):
+    return '"%s"' % str(valeur).replace('\\', '\\\\').replace('"', '\\"')
+
+
+def _brut_partie(part):
+    """Octets ENCODÉS du corps d'une feuille (tels qu'un serveur les conserve)."""
+    charge = part._payload             # brut (get_payload() décoderait un corps 8 bits selon son jeu de caractères)
+    return charge.encode('ascii', 'surrogateescape') if isinstance(charge, str) else bytes(charge or b'')
+
+
+def _entete_partie(part):
+    return (''.join('%s: %s\r\n' % (k, v) for k, v in part._headers) + '\r\n').encode('utf-8', 'surrogateescape')
+
+
+def _structure(part):
+    """(BODYSTRUCTURE, {section: (en-tête MIME, octets)}) d'un message lu en ``compat32`` (contenus encodés préservés)."""
+    sections = {}
+
+    def bs(x, section):
+        if x.get_content_type() == 'message/rfc822':
+            interne = x.get_payload(0)
+            corps = interne.as_bytes()
+            sections[section] = (_entete_partie(x), corps)
+            return '("MESSAGE" "RFC822" NIL NIL NIL "7BIT" %d NIL %s %d NIL %s NIL)' % (len(corps), bs_interne(interne), corps.count(b'\n'), dispo(x))
+        if x.is_multipart():
+            enfants = ''.join(bs(e, (section + '.' if section else '') + str(k + 1)) for k, e in enumerate(x.get_payload()))
+            if section:
+                sections[section] = (_entete_partie(x), b'')
+            return '(%s %s (%s %s) NIL NIL)' % (enfants, _q(x.get_content_subtype().upper()), _q('BOUNDARY'), _q(x.get_boundary()))
+        corps = _brut_partie(x)
+        sections[section or '1'] = (_entete_partie(x), corps)
+        params = [(k, v) for k, v in (x.get_params() or [])[1:]]
+        p = '(%s)' % ' '.join('%s %s' % (_q(k.upper()), _q(v)) for k, v in params) if params else 'NIL'
+        cid = _q(x['Content-ID']) if x['Content-ID'] else 'NIL'
+        enc = _q(str(x['Content-Transfer-Encoding'] or '7BIT').upper())
+        lignes = ' %d' % corps.count(b'\n') if x.get_content_maintype() == 'text' else ''
+        return '(%s %s %s %s NIL %s %d%s NIL %s NIL NIL)' % (_q(x.get_content_maintype().upper()), _q(x.get_content_subtype().upper()), p, cid, enc,
+                                                           len(corps), lignes, dispo(x))
+
+    def bs_interne(x):
+        return '("TEXT" "PLAIN" NIL NIL NIL "7BIT" 0 0 NIL NIL NIL NIL)'
+
+    def dispo(x):
+        d = x.get('Content-Disposition')
+        if not d:
+            return 'NIL'
+        genre = str(d).split(';')[0].strip()
+        nom = x.get_param('filename', header='content-disposition')
+        return '(%s %s)' % (_q(genre.upper()), '(%s %s)' % (_q('FILENAME'), _q(nom)) if nom else 'NIL')
+
+    return bs(part, ''), sections
 
 
 def _ensemble(texte, existants):
@@ -280,6 +335,41 @@ class FauxIMAP:
         return uids
 
     # ------------------------------------------------------------------ UID
+    def _sections(self, u, meta, brut, elements):
+        """5.6.116 (C1) : réponse FETCH à plusieurs littéraux (BODYSTRUCTURE, BODY[HEADER], BODY[n.MIME], BODY[n], BODY[n]<0.N>, BODY[]<0.N>)."""
+        from email import policy as _policy
+        message = BytesParser(policy=_policy.compat32).parsebytes(brut)
+        structure, sections = _structure(message)
+        tete = '%d (%s' % (u, meta)
+        if 'BODYSTRUCTURE' in elements:
+            tete += ' BODYSTRUCTURE ' + structure
+        morceaux = []
+        for nom, debut, longueur in re.findall(r'BODY\.PEEK\[([^\]]*)\](?:<(\d+)\.(\d+)>)?', elements):
+            if nom == 'HEADER':
+                octets = brut.split(b'\r\n\r\n', 1)[0] + b'\r\n\r\n'
+            elif nom == '':
+                octets = brut
+            elif nom.endswith('.MIME'):
+                if nom[:-5] not in sections:
+                    continue
+                octets = sections[nom[:-5]][0]
+            elif nom in sections:
+                octets = sections[nom][1]
+            else:
+                continue
+            etiquette = 'BODY[%s]' % nom
+            if longueur:
+                octets = octets[int(debut):int(debut) + int(longueur)]
+                etiquette += '<%s>' % debut
+            morceaux.append((etiquette, octets))
+        self.s.journal.append(('LU', str(u), ' '.join(e for e, _ in morceaux)[:2000], str(sum(len(o) for _, o in morceaux))))
+        out = []
+        for etiquette, octets in morceaux:
+            out.append(((tete + ' %s {%d}' % (etiquette, len(octets))).encode(), octets))
+            tete = ''
+        out.append(b')' if morceaux else (tete + ')').encode())
+        return out
+
     def uid(self, commande, *args):
         commande = commande.upper()
         self._dernier_litteral, self.literal = self.literal, None
@@ -311,8 +401,11 @@ class FauxIMAP:
                     continue
                 drapeaux, brut, quand = boite[u]
                 meta = 'UID %d FLAGS (%s) INTERNALDATE "%s"' % (u, ' '.join(sorted(drapeaux)), quand.strftime('%d-%b-%Y %H:%M:%S +0000'))
-                if 'RFC822.SIZE' in elements:
+                if 'RFC822.SIZE' in elements and not self.s.sans_taille:
                     meta += ' RFC822.SIZE %d' % len(brut)
+                if 'BODYSTRUCTURE' in elements or re.search(r'BODY\.PEEK\[(?:\d|HEADER\].*\.MIME)|BODY\.PEEK\[\]<', elements):
+                    data += self._sections(u, meta, brut, elements)   # 5.6.116 (C1) : lecture en deux temps
+                    continue
                 champs = re.search(r'BODY\.PEEK\[HEADER\.FIELDS \(([^)]*)\)\]', elements)
                 if champs:
                     noms = {c.lower() for c in champs.group(1).split()}

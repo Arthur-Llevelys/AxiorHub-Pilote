@@ -165,6 +165,7 @@ def p115k_repondre_plus_tard(banc, s):
         p.wait_for_selector('.bx5628-bar', timeout=15000)
         bouton = p.locator('.bx5628-bar button', has_text='Répondre plus tard')
         verifier(bouton.count() == 1, '« Répondre plus tard » absent de la barre du courriel')
+        p.locator('.bx5628-bar [data-q116="repondre-menu"]').click()   # 5.6.116 (E1) : dans le menu « Répondre ▾ »
         bouton.click()
         p.wait_for_selector('form.bx5628-compose .e106-programmer:checked', timeout=15000)
         horaires = [x.inner_text().strip() for x in p.locator('form.bx5628-compose [data-e115-horaire]').all()]
@@ -289,6 +290,8 @@ def p115n_relance(banc, s):
         p.wait_for_selector('.bx5628-bar', timeout=15000)
         bouton = p.locator('.bx5628-bar button', has_text='Relancer si pas de réponse')
         verifier(bouton.count() == 1, '« Relancer si pas de réponse… » absent sur un message envoyé')
+        plus = p.locator('.bx5628-bar [data-q116="plus"]')   # 5.6.116 (E1) : la commande est dans le menu « Plus ▾ »
+        plus.click()
         bouton.click()
         p.locator('.r115-impossible').first.wait_for(timeout=10000)
         texte = p.locator('.r115-relance').inner_text()
@@ -296,7 +299,9 @@ def p115n_relance(banc, s):
         s.propre('P115n réglage manquant')
         with banc.desk() as d:
             d.setting('proactive568:profile:cabinet', {'enabled': True, 'roles': ['A1']})
+        plus.click()
         bouton.click()      # referme
+        plus.click()
         bouton.click()      # rouvre : état relu
         p.locator('.r115-relance input[type=date]').wait_for(timeout=10000)
         p.locator('.r115-relance button', has_text='Dans 1 semaine').click()

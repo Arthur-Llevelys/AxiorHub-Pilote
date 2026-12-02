@@ -910,7 +910,9 @@ def monter(body, head, prefix, desk, owner):
     réglage commun du lot D (``body[data-densite]``, compacte par défaut) : aucun réglage propre à Courriels."""
     from html import escape
     body = body.replace('<section class="bx5625" id="bx5625"', '<section class="bx5625 bx56106" id="bx5625"', 1)
-    return body, head + '<script defer src="%s"></script>' % escape(prefix + '/static/v56106-liste.js', quote=True)
+    # 5.6.116 (E1/E2/E3/E5/E6, lot L3) : page allégée — barre du courriel sur une ligne, « Classer… », liste et colonne des dossiers lisibles
+    return body, head + '<script defer src="%s"></script><script defer src="%s"></script>' % (
+        escape(prefix + '/static/v56106-liste.js', quote=True), escape(prefix + '/static/v56116-courriels.js', quote=True))
 
 
 def bloc_dossier(desk, prefix, matter):

@@ -156,16 +156,16 @@
       return wrap;
     };
 
-    var ask = function (button) {
+    var ask = function (button, guide) {   // 5.6.116 (E4) : « guide » = choix de la fenêtre « Répondre avec l'IA » (intention, instruction)
       var m = state.current; if (!m) return;
-      var matter = $('#bx5625-matter').value, instruction = $('#bx5625-instruction').value.trim(), pj = $('#bx5625-pj').checked;
+      var matter = $('#bx5625-matter').value, instruction = guide ? guide.instruction : $('#bx5625-instruction').value.trim(), pj = $('#bx5625-pj').checked;
       if (!matter) { $('#bx5625-matter').focus(); toast('Choisissez un dossier, « Sans dossier », ou créez un nouveau dossier.', true); return; }
       if (matter === '__nouveau__') { toast('Remplissez puis validez « Créer le dossier » d’abord.', true); return; }
       var none = matter === '__aucun__';
       if (inflight[m.uid]) return;
       inflight[m.uid] = true; busy(button, true);
       api('m5625/boite/repondre', { uid: m.uid, dossier: m.folder || state.folder, matter: none ? '' : matter, sans_dossier: none ? 'oui' : '',
-                                    instruction: instruction, pieces_jointes: pj }).then(function (r) {
+                                    instruction: instruction, pieces_jointes: pj, intention: guide ? guide.intention : '' }).then(function (r) {
         toast(r.message);
         var count = m.replies.length, tries = 0;
         clearInterval(state.poll);
@@ -285,8 +285,10 @@
       select.addEventListener('change', function () { if (select.value === '__nouveau__') showCreator(); else creator.hidden = true; });
       var instr = el('textarea', { id: 'bx5625-instruction', rows: '3', maxlength: '4000', placeholder: 'Exemple : réponds que nous acceptons le report au 15 et demande la pièce 4 ; ton cordial.' });
       var pjBox = el('input', { type: 'checkbox', id: 'bx5625-pj' }); pjBox.checked = true;
-      var go = el('button', { type: 'button', 'class': 'ax-btn', text: '✨ Répondre avec l’IA' });
-      go.addEventListener('click', function () { ask(go); });
+      var go = el('button', { type: 'button', 'class': 'ax-btn', text: '✨ Répondre avec l’IA', 'data-r116-ouvrir': '1' });
+      go.addEventListener('click', function () {   // 5.6.116 (E4) : fenêtre guidée (choix d'un clic et zone libre), sinon l'ancien chemin
+        if (window.axh56116Repondre) { window.axh56116Repondre.ouvrir({ bouton: go, libre: instr.value, envoyer: function (g) { instr.value = g.libre; ask(go, g); } }); } else { ask(go); }
+      });
       panel.appendChild(el('div', { 'class': 'bx5625-ask', id: 'bx5625-ask' }, [el('h3', { text: 'Répondre avec l’IA' }), ownNote,
         el('label', { 'data-demo-dossier': m.matter || '' }, [el('span', { text: 'Dossier' + (m.matter_reason ? ' (' + m.matter_reason + ')' : '') }), select]), creator,   /* 5.6.107 (lot M) : repère stable (vidéo) */
         el('label', {}, [el('span', { text: 'Instruction à l’agent (facultative)' }), instr]),

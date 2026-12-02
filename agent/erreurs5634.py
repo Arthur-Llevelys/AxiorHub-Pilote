@@ -114,7 +114,9 @@ def stage(name, service=''):
 
 
 MESSAGES = {
-    'ollama_non_configure': 'Adresse ou modèle Ollama non renseigné : Paramètres › Connexions › Intelligence artificielle.',
+    'creneau_indisponible': 'Créneau devenu indisponible : mettre à jour les dates. Rien n’est parti ; le message est resté dans Brouillons.',   # 5.6.116 (C2)
+    'agenda_injoignable_envoi': 'Agenda injoignable : les créneaux proposés n’ont pas pu être revérifiés. Réessayez dans un instant ; rien n’est parti.',   # 5.6.116 (C2)
+    'ollama_non_configure':'Adresse ou modèle Ollama non renseigné : Paramètres › Connexions › Intelligence artificielle.',
     'conflit_de_correction': 'Cette rubrique a été corrigée entre-temps (autre onglet ou autre poste) : rechargez la page ; aucune correction n’a été écrasée.',
     'correction_absente': 'Aucune correction active dans cette rubrique.',
     'demande_annulee': 'Cette demande a été annulée : elle ne repart pas. Créez une nouvelle demande si nécessaire.',
@@ -682,6 +684,9 @@ def explain(code, detail=None):
         return MESSAGES[code] + (where + ref if (where or ref) else '')
     from .web440 import human
     base = human(code)
+    if base == code.replace('_', ' '):   # 5.6.116 (E6) : lecture des courriels (IMAP, lecteur, pièces) en français clair, jamais le code brut
+        from .lecture56116 import expliquer as _expliquer56116
+        base = _expliquer56116(code) or base
     return base + (where + ref if (where or ref) else '')
 
 

@@ -1,0 +1,98 @@
+{
+  "version": "5.6.116",
+  "base": "5.6.115",
+  "date_utc": "2026-12-02T00:00:00+00:00",
+  "demande": "5.6.116 : courriels volumineux et courriels faits d’images lisibles, « Répondre avec l’IA » guidé qui propose de vraies dates libres de l’agenda sans conflit, page Courriels simplifiée, dossiers du cabinet en projets Open WebUI.",
+  "regression": {
+    "command": "scripts/tests-paralleles.py, PYTHONUTF8=1, PYTHONPATH=shim",
+    "platform": "Windows 11, Python 3.12",
+    "total": 303,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 1,
+    "remarque": "Tests ciblés sous Windows (PYTHONPATH=shim, 4 processus) sur le code réuni des quatre lots : les quatre modules de la 5.6.116 et les modules croisés (export de réversibilité, liste des fichiers publiés, outil Open WebUI, liens Open WebUI, horloge des tests, lots de la 5.6.115), 303 tests, 0 échec ; chaque lot avait passé ses propres modules, et 583 tests ciblés ont été passés après chaque réunion (un échec, version de l'outil Open WebUI, corrigé)."
+  },
+  "lots": [
+    {
+      "id": "C1",
+      "titre": "Courriels volumineux : texte affiché aussitôt, pièces jointes listées et ouvertes une à une",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires ; parcours P116a (courriel de 25 Mo)"
+    },
+    {
+      "id": "C3",
+      "titre": "Courriels faits d’images : filtre du texte caché corrigé, emplacements d’images, repli « Ce courriel est composé d’images »",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires ; parcours P116b"
+    },
+    {
+      "id": "E6",
+      "titre": "Messages d’erreur en clair dans la page Courriels",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires ; parcours P116c, P116u"
+    },
+    {
+      "id": "C2",
+      "titre": "Réponse avec rendez-vous : trois créneaux libres tirés des agendas, sans conflit, revérifiés à l’envoi ; Paramètres › Agenda",
+      "etat": "partiel",
+      "verifie_avec": "tests unitaires (agendas fictifs) ; parcours P116i, P116j",
+      "manque": "agenda Microsoft 365 non lu (Nextcloud, agenda AxiorHub, audiences et échéances lus) ; non essayé contre un vrai serveur d’agenda"
+    },
+    {
+      "id": "E4",
+      "titre": "« Répondre avec l’IA » guidé (rendez-vous, accusé de réception, pièces, question, consigne libre)",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires ; parcours P116i, P116q"
+    },
+    {
+      "id": "E1",
+      "titre": "Barre du courriel sur une ligne : Répondre ▾, Transférer, Classer…, Archiver, Supprimer, Plus ▾",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "parcours P116q (1366 × 768, clavier), P116r"
+    },
+    {
+      "id": "E2",
+      "titre": "Liste sans « Ignoré » ; « Classer dans un dossier »",
+      "etat": "partiel",
+      "verifie_avec": "parcours P116r, P116s",
+      "manque": "état « Envoi programmé » non affiché sur les lignes (le serveur ne le fournit pas à la liste)"
+    },
+    {
+      "id": "E3",
+      "titre": "Barre de la liste allégée : Filtrer ▾, tout cocher, Traiter (IA) avec sélection, Envois programmés sous Envoyés",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "parcours P116s"
+    },
+    {
+      "id": "E5",
+      "titre": "Colonne des dossiers redimensionnable et mémorisée, nom entier au survol",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "parcours P116t"
+    },
+    {
+      "id": "P1-P3",
+      "titre": "Projets Open WebUI : un projet par dossier en cours, instructions délimitées, conversation déplacée qui suit le dossier",
+      "etat": "partiel",
+      "verifie_avec": "tests unitaires (Open WebUI simulée) ; parcours P116y, P116z",
+      "manque": "non essayé contre une vraie Open WebUI"
+    }
+  ],
+  "linux": "Suite complète sous Linux (Docker python:3.12, hors Git, umask 022), en huit tranches d'un seul processus : 10 625 tests (1 314 + 1 267 + 1 266 + 1 257 + 1 291 + 758 + 554 + 2 918), 85 ignorés. Au premier passage, 5 échecs dus aux lots : nouvelle table des créneaux proposés non déclarée à l'export du cabinet (4 tests) et un test du lot L4 qui lisait la date de la machine ; corrigés, modules relancés : OK.",
+  "navigateur": "Edge, sur le code réuni : 22 parcours, 22 réussis (P116a, P116b, P116c, P116i, P116j, P116q à P116u, P116y, P116z, P98p, P106l, P106r, P106v, P107f, P107m, P107t, P113w, P115k, P115n) ; P116q repassé avec le contrôle « Répondre ▾ › Répondre avec l'IA » (fenêtre guidée, Échap) : réussi.",
+  "paquets": "Paquets construits depuis une copie exportée de la branche, empreintes vérifiées ; essai .deb sous Ubuntu 24.04 : mise à niveau 5.6.115 → 5.6.116 réussie, configuration conservée, nouveaux modules chargés, poste installé puis retiré sans erreur ; essai du paquet Windows dans un profil temporaire (démarrage des trois services, pages en mode simple, dictée et éditeurs présents, arrêt sans erreur, journaux sans erreur) réussi.",
+  "changements_de_comportement": [
+    "Un courriel volumineux s’ouvre : texte d’abord, pièces jointes chargées une à une (avant : refusé au-delà de 20 Mo).",
+    "« Répondre avec l’IA » ouvre une fenêtre de choix (avant : consigne libre seule).",
+    "Une réponse qui propose des rendez-vous donne trois créneaux libres réels (avant : variables à compléter) ; l’envoi est retenu si un créneau a été pris entre-temps.",
+    "Barre du courriel réorganisée : « Classer… » remplace la recherche de dossier, « Déplacer… » et « Sous-dossier client » ; les autres commandes passent dans « Répondre ▾ » et « Plus ▾ ».",
+    "La liste ne montre plus « Ignoré » ; « Traiter (IA) » n’apparaît qu’avec une sélection ; « Envois programmés » est rangé sous « Envoyés ».",
+    "Chaque dossier en cours devient un projet dans Open WebUI, avec des instructions remplies par AxiorHub (l’administrateur peut couper cette création) ; aucun projet n’est supprimé."
+  ],
+  "limites": [
+    "Agenda Microsoft 365 non lu pour les créneaux.",
+    "Aucun ajout à l’agenda quand le correspondant accepte un créneau (à faire à la main).",
+    "État « Envoi programmé » absent des lignes de la liste des courriels.",
+    "Volet Aujourd’hui : l’ancien filtre du texte caché y reste (les courriels faits d’images s’ouvrent dans Courriels).",
+    "Projets Open WebUI non essayés contre une vraie Open WebUI."
+  ]
+}

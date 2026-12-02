@@ -98,6 +98,8 @@ BUNDLE += ('v56113-conservation.css',)   # 5.6.113 (RGPD) : Paramètres › Donn
 BUNDLE += ('v56115-aujourdhui.css',)   # 5.6.115 (E3, lot L3) : Aujourd'hui tient dans un écran (grille à hauteur de fenêtre, colonnes à défilement propre, pied replié)
 BUNDLE += ('v56115-conversations.css',)   # 5.6.115 (C5, lot L3) : Conversations IA, explication et « Ouvrir dans un nouvel onglet » à la place d'un cadre refusé
 BUNDLE += ('v56115-missions.css',)   # 5.6.115 (lot L1, E3) : page Missions en liste + détail, carte de mission compacte, choix du dossier (avant v56112.css)
+BUNDLE += ('v56116-courriels.css',)   # 5.6.116 (E1, E2, E3, E5, lot L3) : page Courriels allégée (barre sur une ligne, « Classer… », liste, colonne des dossiers)
+BUNDLE += ('v56116-repondre.css',)   # 5.6.116 (E4, C2, lot L2) : fenêtre « Répondre avec l'IA » guidée, Paramètres › Agenda
 BUNDLE += ('v56112.css',)   # 5.6.112 : survol lisible des onglets du contenu ; page « Conversations IA » et onglet du dossier (Open WebUI dans un cadre)
 BUNDLE += ('v56113-epure.css',)   # 5.6.113 (lot 7) : style « Épuré » (Inter, gris neutres, boutons noir et blanc), tout sous :root[data-style=epure] ; en dernier
 BUNDLE_FILE = 'app520.css'

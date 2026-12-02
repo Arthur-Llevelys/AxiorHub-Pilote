@@ -116,6 +116,15 @@ def _ouvrir(p, uid, attendre_liste):
     p.wait_for_timeout(800)
 
 
+def _plus(p):
+    """5.6.116 (E1) : les outils du lecteur (Imprimer, Enregistrer sous, Conversation, Tâche, Agenda, Affichage) sont dans « Plus ▾ »."""
+    b = p.locator('#bx5625-panel .bx5628-bar [data-q116="plus"]')
+    b.wait_for(timeout=10000)
+    if b.get_attribute('aria-expanded') != 'true':
+        b.click()
+    return p.locator('#bx5625-panel .q116-menu-plus')
+
+
 def _cadre(p):
     return next((f for f in p.frames if '/m56106/lecteur/corps' in f.url), None)
 
@@ -179,8 +188,8 @@ def _lecteur(banc, s, uid_html, uid_texte, uid_sain, demandes, attendre_liste):
     p.wait_for_timeout(400)
     verifier(p.locator('#bx5625-panel img.lx56106-apercu-image').count() == 1, 'aperçu de l’image jointe absent')
     p.evaluate('window.axh56106lecteur.impressionAuto = false')          # la vue d'impression est vérifiée ; jamais de vraie impression
-    imprimer = p.locator('#bx5625-panel .lx56106-barre button.lx56106-imprimer')
-    verifier(imprimer.is_visible() and 'Imprimer' in imprimer.inner_text(), 'bouton « Imprimer » absent de la barre du lecteur')
+    imprimer = _plus(p).locator('button.lx56106-imprimer')
+    verifier(imprimer.is_visible() and 'Imprimer' in imprimer.inner_text(), 'bouton « Imprimer » absent du menu « Plus » du lecteur')
     verifier(imprimer.get_attribute('aria-keyshortcuts') == 'Control+P', 'raccourci Ctrl+P non annoncé')
     with p.context.expect_page() as nouvelle:
         imprimer.click()
@@ -190,7 +199,7 @@ def _lecteur(banc, s, uid_html, uid_texte, uid_sain, demandes, attendre_liste):
         p.keyboard.press('Control+p')
     _verifier_impression(nouvelle.value, 1, ('Convocation DURAND',))
     # « Enregistrer sous » : menu du lecteur, .eml nommé « AAAA-MM-JJ - Expéditeur - Objet.eml »
-    menu = p.locator('#bx5625-panel .lx56106-barre details.lx56106-menu')
+    menu = _plus(p).locator('details.lx56106-menu')
     menu.locator('summary').click()
     for entree in ('Fichier .eml (original)', 'PDF', 'Dans le dossier client…', 'Dans un dossier Nextcloud…', 'Toutes les pièces jointes (ZIP)'):
         verifier(menu.locator('button[role=menuitem]:has-text("%s")' % entree).is_visible(), 'entrée « %s » absente du menu' % entree)
@@ -198,13 +207,13 @@ def _lecteur(banc, s, uid_html, uid_texte, uid_sain, demandes, attendre_liste):
         menu.locator('button:has-text("Fichier .eml (original)")').click()
     nom = telechargement.value.suggested_filename
     verifier(nom.endswith('Me DURAND - Convocation DURAND — DOS-001.eml') and nom[:4].isdigit(), 'nom du .eml inattendu : %s' % nom)
-    p.locator('#bx5625-panel .lx56106-barre button:has-text("Conversation")').click()
+    _plus(p).locator('button:has-text("Conversation")').click()
     p.wait_for_selector('#bx5625-panel .lx56106-fil details', timeout=10000)
     s.propre('pièces, impression, conversation')
     # tâche et événement : rien avant validation, puis création réelle
     with banc.desk() as d:
         avant = d.db.execute('SELECT COUNT(*) FROM tasks').fetchone()[0]
-    p.locator('#bx5625-panel .lx56106-barre button:has-text("Créer une tâche")').click()
+    _plus(p).locator('button:has-text("Créer une tâche")').click()
     form = p.locator('#bx5625-panel form.lx56106-formulaire')
     verifier(form.locator('input').first.input_value().startswith('Traiter : Convocation DURAND'), 'intitulé de tâche non prérempli')
     with banc.desk() as d:
@@ -214,7 +223,7 @@ def _lecteur(banc, s, uid_html, uid_texte, uid_sain, demandes, attendre_liste):
     p.wait_for_timeout(400)
     with banc.desk() as d:
         verifier(d.db.execute('SELECT COUNT(*) FROM tasks').fetchone()[0] == avant + 1, 'tâche non créée après validation')
-    p.locator('#bx5625-panel .lx56106-barre button:has-text("Ajouter à l’agenda")').click()
+    _plus(p).locator('button:has-text("Ajouter à l’agenda")').click()
     form = p.locator('#bx5625-panel form.lx56106-formulaire')
     verifier(form.locator('input[type=time]').input_value() == '14:00', 'heure repérée non préremplie')
     with p.expect_response(lambda r: '/m56106/lecteur/evenement' in r.url) as rep:
@@ -222,13 +231,13 @@ def _lecteur(banc, s, uid_html, uid_texte, uid_sain, demandes, attendre_liste):
     verifier(rep.value.status in (200, 201, 202), 'événement : statut %s' % rep.value.status)
     s.propre('tâche et événement depuis le courriel')
     # bascule mémorisée : « Texte », puis rechargement
-    p.locator('#bx5625-panel .lx56106-bascule button:has-text("Texte")').click()
+    _plus(p).locator('.lx56106-bascule button:has-text("Texte")').click()
     p.wait_for_timeout(400)
     s.aller('/courriels')
     _ouvrir(p, uid_html, attendre_liste)
     verifier(p.locator('#bx5625-panel pre.lx56106-texte').count() >= 1 and p.locator('#bx5625-panel iframe.lx56106-cadre').count() == 0,
              'préférence « Texte » non mémorisée')
-    p.locator('#bx5625-panel .lx56106-bascule button:has-text("Mis en forme")').click()
+    _plus(p).locator('.lx56106-bascule button:has-text("Mis en forme")').click()
     s.propre('bascule mémorisée')
     # résumé par l'IA des deux courriels cochés
     attendre_liste(p)

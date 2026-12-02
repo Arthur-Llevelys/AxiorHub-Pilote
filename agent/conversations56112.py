@@ -36,8 +36,9 @@ from .common import Stop, matter_display
 
 CHEMIN = '/conversations-ia'
 PREFIXE = 'm56112/conversations/'
-ECRITURES = ('tester', 'ouvrir', 'cle', 'synchroniser', 'reglage-openwebui', 'tester-dictee', 'synchro', 'synchro-personne', 'synchro-maintenant')
-ADMIN = ('synchroniser', 'reglage-openwebui', 'tester-dictee', 'synchro')
+ECRITURES = ('tester', 'ouvrir', 'cle', 'synchroniser', 'reglage-openwebui', 'tester-dictee', 'synchro', 'synchro-personne', 'synchro-maintenant',
+             'projets')   # 5.6.116 (L4) : projets Open WebUI (réglage administrateur)
+ADMIN = ('synchroniser', 'reglage-openwebui', 'tester-dictee', 'synchro', 'projets')
 MAX_POST = 20_000
 REGLAGE = '/parametres?rubrique=openwebui'   # 5.6.113 : rubrique dédiée (administrateur)
 ROLES = ('administrateur', 'avocat', 'assistant')
@@ -585,7 +586,7 @@ def page_html(desk, auth, prefix, env, args):
           '<p class="cv112-aide">Open WebUI s’affiche avec votre session Open WebUI dans ce navigateur : connectez-vous une fois dans le cadre. '
           'S’il reste vide, cliquez sur « Tester l’affichage ».</p>')
     return ('<section class="cv112" data-cv112>' + _barre(prefix, 'Conversations IA', base) + _compte_initial_html(desk, owner) + vue +
-            _miroir_html(desk, owner) + _liens_html(desk, owner) + _carte_cle(desk, owner) + '</section>')
+            _miroir_html(desk, owner) + _projets116_html(desk, owner, False) + _liens_html(desk, owner) + _carte_cle(desk, owner) + '</section>')
 
 
 def _compte_initial_html(desk, owner):
@@ -645,7 +646,7 @@ def carte_admin_html(desk, prefix):
             'compétences approuvées, modèle « AxiorHub Avocat », invites), avec une clé d’API d’administrateur d’Open WebUI : <code>sudo '
             'axiorhub-mail openwebui</code>. Les clés des fournisseurs ne sont transmises qu’après accord ; relancer met à jour sans doublon.</li></ol>'
             + (('<form class="m5-form cv112-test" data-api="' + PREFIXE + 'tester"><button class="ax-btn ghost" type="submit">Tester l’affichage dans AxiorHub</button></form>')
-               if base else '') + _etat_synchro(desk) + _reglage114_html(desk, prefix) + _synchro114_html(desk) + _comptes_html(desk) + (_miroir_html(desk, '', True) if base else '') +
+               if base else '') + _etat_synchro(desk) + _reglage114_html(desk, prefix) + _synchro114_html(desk) + _projets116_html(desk) + _comptes_html(desk) + (_miroir_html(desk, '', True) if base else '') +
             _parametres_html(desk, prefix) + _maj_html(desk) + '</section>')
 
 
@@ -656,6 +657,19 @@ def _synchro114_html(desk):
         from .openwebui_synchro56114 import carte_html
         return carte_html(desk, getattr(_ctx, 'owner', '') or 'cabinet', _role() == 'administrateur')
     except Exception:   # noqa: BLE001
+        return ''
+
+
+def _projets116_html(desk, owner=None, carte=True):
+    """5.6.116 (L4, P1 à P3) : carte « Projets Open WebUI » (Paramètres › Open WebUI) ou, sur la page Conversations IA, une ligne si le
+    dernier passage a échoué."""
+    try:
+        from . import projets_owui56116 as P
+        if not carte:
+            return P.alerte_html(desk, owner)
+        from .i18n5631 import _ctx
+        return P.carte_html(desk, getattr(_ctx, 'owner', '') or 'cabinet', _role() == 'administrateur')
+    except Exception:   # noqa: BLE001 — base illisible : la page reste affichée sans cette partie
         return ''
 
 
@@ -951,6 +965,9 @@ def api(env, desk, auth, prefix, name, args, method):
                 if code in S.MESSAGES:
                     return _json({'error': code, 'message': S.MESSAGES[code]}, '409 Conflict')
                 raise
+        if reste == 'projets':   # 5.6.116 (L4) : projets Open WebUI activés ou coupés (administrateur, contrôlé ci-dessus)
+            from . import projets_owui56116 as P116
+            return _json(P116.api(desk, reste, (owner, role), data))
         if reste in ('reglage-openwebui', 'tester-dictee'):   # 5.6.114 (B3, B6, B9) : administrateur (contrôlé ci-dessus)
             from . import openwebui_reglage56114 as R114
             try:

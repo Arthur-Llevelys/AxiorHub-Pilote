@@ -67,7 +67,8 @@ ROLES = ('administrateur', 'avocat')
 PASSAGERS = frozenset({'plafond_horaire_envois', 'automatismes_en_pause', 'ia_en_pause', 'controle_pause_indisponible',
                        'controle_suspension_indisponible',
                        'dossier_imap_inaccessible', 'uidvalidity_absent', 'connexion_imap_echouee', 'lecture_imap_echouee',
-                       'imap_delai_depasse', 'imap_serveur_introuvable'})
+                       'imap_delai_depasse', 'imap_serveur_introuvable',
+                       'agenda_injoignable_envoi'})   # 5.6.116 (C2) : créneaux non revérifiables : nouvel essai, jamais un départ sans contrôle
 DOUTES = frozenset({'envoi_incertain_verifiez_les_envoyes', 'smtp_envoi_incertain', 'smtp_envoi_partiel'})
 BROUILLON_CHANGE = frozenset({'message_imap_disparu', 'uidvalidity_modifiee', 'message_non_brouillon', 'brouillon_modifie_depuis_apercu'})
 COMPTE = frozenset({'auteur_non_verifiable', 'compte_desactive', 'compte_introuvable', 'annuaire_illisible', 'compte_non_verifiable',
@@ -91,7 +92,8 @@ CREATE TABLE IF NOT EXISTS envoi_recus56106(
 
 ETATS = {'en_attente': 'En attente de départ', 'en_cours': 'Départ en cours', 'parti': 'Envoyé', 'annule': 'Annulé',
          'echec': 'Non envoyé', 'a_verifier': 'À vérifier', 'retenu': 'Retenu : compte à revérifier',
-         'suspendu': 'Retenu par la suspension des envois'}   # 5.6.108 (lot P)
+         'suspendu': 'Retenu par la suspension des envois',   # 5.6.108 (lot P)
+         'retenu_creneau': 'Retenu : créneau devenu indisponible'}   # 5.6.116 (C2) : libellé d'un envoi « retenu » pour ce motif
 MESSAGES = {
     'smtp_envoi_incertain': 'Réponse SMTP perdue pendant la transmission : le résultat est incertain. Vérifiez avant tout nouvel envoi.',
     'smtp_envoi_partiel': 'Le serveur a accepté certains destinataires et en a refusé d’autres. Vérifiez le détail avant toute reprise.',
@@ -146,6 +148,9 @@ MESSAGES = {
     'controle_suspension_indisponible': 'État de la suspension des envois illisible : par prudence, rien ne part. Nouvel essai dans un instant.',
     'confirmation_suspension_requise': 'Les envois programmés sont suspendus : confirmez l’envoi immédiat de ce message.',
     'suspension_invalide': 'Demande illisible : indiquez s’il faut suspendre ou reprendre les envois programmés.',
+    # 5.6.116 (C2) : créneaux de rendez-vous revérifiés au départ
+    'creneau_indisponible': 'Créneau devenu indisponible : mettre à jour les dates. Rien n’est parti ; le message est resté dans Brouillons.',
+    'agenda_injoignable_envoi': 'Agenda injoignable : les créneaux proposés n’ont pas pu être revérifiés. Nouvel essai dans un instant ; rien n’est parti.',
 }
 STATUTS = {'introuvable': '404 Not Found', 'role_insuffisant': '403 Forbidden', 'version_en_conflit': '409 Conflict', 'deja_parti': '409 Conflict',
            'cle_deja_utilisee': '409 Conflict', 'deja_en_file': '409 Conflict', 'controle_indisponible': '503 Service Unavailable',
@@ -503,7 +508,7 @@ def _public(desk, row, now, suspension=None):
     motif = row['motif'] or ''
     if row['etat'] == 'suspendu' and suspension is False:
         motif = 'decision_apres_suspension'   # 5.6.108 (lot P) : la suspension est levée ; heure passée : à décider
-    return {'id': row['id'], 'version': row['version'], 'genre': row['genre'], 'etat': row['etat'], 'etat_libelle': ETATS.get(row['etat'], row['etat']),
+    return {'id': row['id'], 'version': row['version'], 'genre': row['genre'], 'etat': row['etat'], 'etat_libelle': ETATS['retenu_creneau'] if row['etat'] == 'retenu' and motif == 'creneau_indisponible' else ETATS.get(row['etat'], row['etat']),
             'depart': datetime.fromtimestamp(row['depart'], _zone(desk)).isoformat(timespec='minutes'), 'depart_libelle': libelle(desk, row['depart']),
             'prevu_libelle': libelle(desk, row['prevu']), 'reste': max(0, int(round(row['depart'] - now))) if row['etat'] == 'en_attente' else 0,
             'parti_libelle': libelle(desk, row['parti']) if row['parti'] else '', 'retard': bool(row['retard']),
@@ -869,6 +874,10 @@ def partir(desk, row, bail, now=None):
         if etape == 'reserve' and (code in PASSAGERS or code.startswith('imap_')):
             _attendre(desk, row, code, now)
             return 'en_attente'
+        if etape == 'reserve' and code == 'creneau_indisponible':   # 5.6.116 (C2) : créneau devenu occupé : retenu, jamais envoyé en silence
+            _terminer(desk, row['id'], 'retenu', code, now)
+            desk.audit('envoi56106_retenu', {'motif': code})
+            return 'retenu'
         if etape == 'reserve' and code in COMPTE:   # 5.6.108 (B05) : rien n'est parti ; reprise explicite seulement
             _terminer(desk, row['id'], 'retenu', code, now)
             desk.audit('envoi56106_retenu', {'motif': code})

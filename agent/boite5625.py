@@ -298,8 +298,11 @@ def listing(desk, page=1, query='', box=None, folder=None, acteur=None, options=
 def _attachments(msg):
     out = []
     for n, part in enumerate(msg.iter_attachments()):
-        payload = part.get_payload(decode=True) or b''
-        out.append({'index': n, 'name': str(part.get_filename() or 'pièce %d' % (n + 1))[:200], 'type': part.get_content_type(), 'size': len(payload)})
+        from .lecture56116 import taille_estimee
+        estimee = taille_estimee(part)   # 5.6.116 (C1) : pièce d'un gros courriel non lue, sa taille annoncée plutôt que 0
+        payload = b'' if estimee is not None else (part.get_payload(decode=True) or b'')
+        out.append({'index': n, 'name': str(part.get_filename() or 'pièce %d' % (n + 1))[:200], 'type': part.get_content_type(),
+                    'size': estimee if estimee is not None else len(payload)})
     return out
 
 
@@ -448,6 +451,11 @@ def attachment_report(desk, mail):
         if len(sources) >= ATTACHMENT_MAX:
             non_lues.append({'nom': name, 'motif': 'au-delà de la limite de %d pièces lues' % ATTACHMENT_MAX, 'code': 'limite_pieces'})
             continue
+        from .lecture56116 import partie_non_lue
+        if partie_non_lue(part) is not None:   # 5.6.116 (C1) : pièce d'un gros courriel non lue, jamais présentée comme lue ni « PDF illisible »
+            non_lues.append({'nom': name, 'motif': 'pièce jointe trop volumineuse pour être lue (à ouvrir depuis le courriel)',
+                             'code': 'piece_jointe_trop_volumineuse'})
+            continue
         raw = part.get_payload(decode=True) or b''
         try:
             text = extract(raw, name, {**desk.c.get('documents', {}), 'max_document_chars': 200000})
@@ -466,7 +474,11 @@ def attachment_sources(desk, mail):
     return sources, ['%s : %s' % (x['nom'], x['code']) for x in non_lues]
 
 
-def request_reply(desk, uid, matter, instruction='', with_attachments=True, owner='cabinet', box=None, folder=None, without_matter=False, role='', expected_key='', validity=None):
+INTENTIONS = ('rendez_vous', 'accuse_reception', 'pieces', 'question')   # 5.6.116 (E4) : choix d'un clic de « Répondre avec l'IA »
+
+
+def request_reply(desk, uid, matter, instruction='', with_attachments=True, owner='cabinet', box=None, folder=None, without_matter=False, role='', expected_key='', validity=None,
+                  intention=''):
     """Réponse demandée par l'avocat pour un courriel choisi : rapport créé ou complété (dossier choisi), puis travail
     « prepare_reply » (sources du dossier, contrôle, dépôt vérifié dans Brouillons). Rien n'est envoyé."""
     cfg = desk.c['mail']
@@ -519,6 +531,7 @@ def request_reply(desk, uid, matter, instruction='', with_attachments=True, owne
         state.set(key, digest(account + mail.mid), digest(account + mail.root), 'manual', 'reponse_demandee_par_avocat')
     job = desk.enqueue('prepare_reply', {'key': key, 'matter': matter, 'instruction': instruction, 'pieces_jointes': 'oui' if with_attachments else '',
                                          'sans_dossier': 'oui' if not matter else '', 'origine': 'boite5625',
+                                         **({'intention': intention} if intention in INTENTIONS else {}),   # 5.6.116 (E4) : « Proposer des rendez-vous » lit toujours l'agenda
                                          **({'demande_par': str(owner), 'demande_role': str(role)} if role else {})}, priority=0)
     desk.audit('boite5625_reponse_demandee', {'key': key[:16], 'matter': matter, 'job': job, 'instruction': bool(instruction), 'attachments': bool(with_attachments)})
     return {'job_id': job, 'key': key, 'message': 'Réponse demandée à l’agent (travail n° %d). Elle arrivera dans « À relire » (dossier Brouillons) ; rien n’est envoyé.' % job}

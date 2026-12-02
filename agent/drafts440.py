@@ -195,9 +195,10 @@ def get_draft(mail_cfg, uid, validity='', garde=None):
         msg = mail.msg
         attachments = []
         movable = True
+        from .lecture56116 import partie_non_lue
         for part in msg.iter_attachments():
-            if part.get_content_maintype() == 'message' or part.get_payload(decode=True) is None:
-                movable = False
+            if part.get_content_maintype() == 'message' or part.get_payload(decode=True) is None or partie_non_lue(part) is not None:
+                movable = False   # 5.6.116 (C1) : pièce non lue d'un gros brouillon : modification refusée
             attachments.append({'filename': str(part.get_filename() or 'pièce'),
                                 'type': part.get_content_type(),
                                 'size': len(part.get_payload(decode=True) or b'')})
@@ -257,9 +258,10 @@ def build_edited(old, fields, stamp):
         poser(new, fields['body'], sig, ajouter=False)   # signature retirée du texte par l'avocat : retirée du HTML aussi, jamais rajoutée
     else:
         new.set_content(fields['body'].rstrip() + '\n')
+    from .lecture56116 import partie_non_lue
     for part in old.iter_attachments():
         data = part.get_payload(decode=True)
-        if data is None or part.get_content_maintype() == 'message':
+        if data is None or part.get_content_maintype() == 'message' or partie_non_lue(part) is not None:   # 5.6.116 (C1) : jamais une pièce vide
             raise Stop('piece_jointe_non_modifiable_ici')
         new.add_attachment(data, maintype=part.get_content_maintype(), subtype=part.get_content_subtype(),
                            filename=part.get_filename() or 'piece')

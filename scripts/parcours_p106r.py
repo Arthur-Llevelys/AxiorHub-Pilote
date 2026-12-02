@@ -119,6 +119,8 @@ def ouvrir_repondre_tous(s):
     p.wait_for_selector('#bx5625-rows .ax-row[data-uid]', timeout=15000)
     p.locator('#bx5625-rows .ax-row[data-uid]', has_text='Convention DOS-001').first.click()
     p.wait_for_selector('.bx5628-bar', timeout=15000)
+    p.wait_for_selector('.bx5628-bar [data-q116="repondre-menu"]', timeout=15000)   # 5.6.116 (E1) : « Répondre à tous » dans « Répondre ▾ »
+    p.locator('.bx5628-bar [data-q116="repondre-menu"]').click()
     p.locator('.bx5628-bar button', has_text='Répondre à tous').click()
     p.wait_for_selector('form.bx5628-compose .bx5628-editor', timeout=15000)
     p.wait_for_timeout(500)

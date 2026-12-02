@@ -470,6 +470,11 @@ def tick(desk, maintenant=None):
     """Appelé par le processus de travail (toutes les 3 s) ; sonde au plus toutes les ``SONDE`` secondes. Une conversation modifiée puis
     stable d'une sonde à l'autre (réponse terminée) déclenche un passage ; sinon un passage toutes les ``PERIODE`` secondes. Jamais d'erreur."""
     maintenant = time.time() if maintenant is None else maintenant
+    try:   # 5.6.116 (L4, P1) : projets Open WebUI de chaque personne tenus à jour (balayage en file toutes les 15 min) ; jamais bloquant
+        from .projets_owui56116 import tick as _projets
+        _projets(desk, maintenant)
+    except Exception:   # noqa: BLE001
+        pass
     if maintenant - _TICK['t'] < SONDE:
         return []
     _TICK['t'] = maintenant

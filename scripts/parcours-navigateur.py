@@ -1983,6 +1983,14 @@ import parcours_p115l2   # noqa: E402 — 5.6.115 (lot L2) : À relire et Courri
 PARCOURS = PARCOURS + parcours_p115l2.PARCOURS
 import parcours_p115l1   # noqa: E402 — 5.6.115 (lot L1) : Missions et assistant (sans dossier, sorties du choix, un clic, stabilité, un écran, mode simple)
 PARCOURS = PARCOURS + parcours_p115l1.PARCOURS
+import parcours_p116l1   # noqa: E402 — 5.6.116 (lot L1) : gros courriel lu en deux temps, lettre faite d'une image, erreur en clair
+PARCOURS = PARCOURS + parcours_p116l1.PARCOURS
+import parcours_p116l3   # noqa: E402 — 5.6.116 (lot L3) : Courriels allégée (barre sur une ligne, Classer…, liste, colonne des dossiers, erreurs en clair)
+PARCOURS = PARCOURS + parcours_p116l3.PARCOURS
+import parcours_p116l2   # noqa: E402 — 5.6.116 (lot L2) : « Répondre avec l'IA » guidé, créneaux de l'agenda dans la réponse, Paramètres › Agenda
+PARCOURS = PARCOURS + parcours_p116l2.PARCOURS
+import parcours_p116l4   # noqa: E402 — 5.6.116 (lot L4) : projets Open WebUI (faux Open WebUI : création, instructions délimitées, réglage, panne)
+PARCOURS = PARCOURS + parcours_p116l4.PARCOURS
 
 # ------------------------------------------------------------------------------------------------ lancement
 def _tranche(ident):

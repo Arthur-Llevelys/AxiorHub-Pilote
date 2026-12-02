@@ -177,6 +177,8 @@ def attachment_review(desk,args):
         name=part.get_filename() or 'piece_sans_extension';raw=part.get_payload(decode=True)
         sid='attachment-'+digest(key+'|'+str(number)+'|'+name)[:16]
         try:
+            from .lecture56116 import partie_non_lue
+            if partie_non_lue(part) is not None:raise Stop('piece_jointe_trop_volumineuse')   # 5.6.116 (C1) : pièce d'un gros courriel non lue
             if not isinstance(raw,bytes):raise Stop('piece_jointe_non_lisible')
             text=extract(raw,name,desk.c['documents']);etag=digest(raw)
             stored,_=index.put_source(m,'imap://'+digest(key)+'/'+name,text,etag,mail.timestamp.isoformat(),'attachment',
@@ -329,11 +331,16 @@ def prepare_draft(desk,args):
             sources+=juridique5649.as_sources(legal)
         from . import societe5688   # 5.6.88 : sociétés citées par l'avocat ou le courriel ; le résultat va à la zone de vérification, jamais au corps
         controle=societe5688.avant(desk,instruction+'\n'+mail.subject+'\n'+mail.text[:2000],m['id'],'courriel')
-        slots=[]
+        slots=[];rdv56116=None
         if style=='slots':
             cc=desk.c['calendar'];now=datetime.now(timezone.utc)
             events=DAV(desk.c['nextcloud']).events(cc['urls'],now-timedelta(days=1),now+timedelta(days=cc.get('availability_days',10)+1),cc['timezone'])
             slots=available_slots(events,now,cc)[:3];sources += [{'id':s['id'],'kind':'available_slot',**s} for s in slots]
+        else:   # 5.6.116 (C2) : demande de rendez-vous (choix, instruction ou courriel reçu) : créneaux libres de TOUS les agendas reliés
+            from . import creneaux56116 as _c116
+            rdv56116=_c116.preparer(desk,args,instruction,mail,key)
+            if rdv56116 and rdv56116['statut']=='ok':
+                slots=list(rdv56116['creneaux']);sources[1:1]=[_c116.source(s) for s in slots]   # juste après le courriel : jamais omis pour la taille
         payload={'incoming':mail.public(),'style':style,'instruction_avocat':instruction,
                  **({'mode_projet':'a_completer'} if args.get('mode_projet')=='a_completer' else {}),   # 5.6.69 : jamais de page blanche
                  'dossier':{'id':m['id'],'nom':m['client_name']} if m['id'] else {'id':'','nom':'Aucun dossier',
@@ -341,6 +348,7 @@ def prepare_draft(desk,args):
                                 'l’avocat ; ne rien affirmer sur un dossier ; signaler ce qui devra être vérifié.'},
                  'recipient_role':report.get('recipient_role',''),'reply_recipients':recipients,'sources':sources,
                  'available_slots':slots,'coverage':coverage}
+        if rdv56116:payload.update(_c116.pour_modele(rdv56116))   # 5.6.116 (C2) : créneaux à écrire tels quels, ou aucune date
         from .assistant567 import drafting_preferences
         payload['preferences_assistant']=drafting_preferences(desk, getattr(desk, 'mission_owner567', 'cabinet'))
         from .fraude56106 import avertir as _avertir106; alerte106=_avertir106(desk,mail,key,payload)   # 5.6.106 (lot F) : courriel « Suspect » ou « Danger » : avertissement transmis au modèle
@@ -360,6 +368,7 @@ def prepare_draft(desk,args):
         trace480.set_matter(m['id'])
         rules480.prepare(desk,payload,m['id'],recipients,'')
         intent=manual_intent(style,instruction)
+        if rdv56116 and rdv56116.get('origine')=='choix' and intent=='reponse_fondee_dossier' and m['id']:intent='appointment'   # 5.6.116 (E4)
         if not m['id'] and intent=='reponse_fondee_dossier':     # 5.6.87 : sans dossier, une réponse utile au nouveau contact plutôt qu'un texte vide de fond
             from .reponses5671 import first_contact
             intent='premier_contact';payload['premier_contact']=first_contact(desk)
@@ -379,6 +388,10 @@ def prepare_draft(desk,args):
                                       reference=_reference5695({**payload,'sources':_sans_exemples5695(payload.get('sources'))}),   # v2 : montants des variantes
                                       consignes=_reference5695({k:payload.get(k) for k in ('regles_du_cabinet','corrections_approuvees','apprentissage_metier',   # v3 : fiche
                                           'preferences_assistant','consignes_permanentes_du_dossier','regle_sources_juridiques','profil_de_ton','premier_contact','dossier')}))
+        if rdv56116:   # 5.6.116 (C2) : aucune date hors des créneaux vérifiés ; « Créneaux proposés … — vérifiés à 9 h 12 » en tête d'À relire
+            result=_c116.apres_redaction(result,rdv56116,_reference5695({**payload,'sources':_sans_exemples5695(payload.get('sources'))}),
+                                         tz=_c116.zone(desk),horizon=_c116.regles(desk)['horizon'])
+            slots=list(result['creneaux56116']['creneaux'])
         valid={s['id'] for s in payload['sources']}
         if any(x not in valid for x in result['source_ids']):raise Stop('source_brouillon_invalide')
         if result['body'] and len(result['body'])>7000:raise Stop('brouillon_trop_long')
@@ -449,6 +462,9 @@ def prepare_draft(desk,args):
         data={'result':result,'verification':verdict,'intent':intent,'matter':m['id'],'matter_path':m['path'],'key':key,
               'source_hash':digest(mail.text),'created_at':desk.now(),'style':style,'recipients':recipients,'sources':payload['sources']}
         desk.db.execute('INSERT OR REPLACE INTO manual_drafts VALUES (?,?,?)',(key,json.dumps(data),desk.now()));desk.db.commit()
+        if style!='slots':   # 5.6.116 (C2) : créneaux tenus par ce projet (remplace ceux d'une préparation précédente)
+            from . import creneaux56116 as _c116r
+            _c116r.reserver(desk,key,slots if rdv56116 else [],(rdv56116 or {}).get('verifie_libelle',''))
         from .relecture56100 import projeter_apres_ecriture   # 5.6.100 (lot B) : la file commune « À relire » suit le producteur
         projeter_apres_ecriture(desk,key)
         from .prudent5667 import safe_to_complete
@@ -533,6 +549,8 @@ def deposit_draft(desk,args):
         state.report(key,report);desk.db.execute('DELETE FROM manual_drafts WHERE mail_key=?',(key,))
         desk.db.execute('CREATE TABLE IF NOT EXISTS reply_drafts5687(draft_key TEXT PRIMARY KEY, mail_key TEXT NOT NULL)')    # 5.6.87 : du brouillon au courriel, pour relancer
         desk.db.execute('INSERT OR REPLACE INTO reply_drafts5687 VALUES(?,?)',(draft_key(draft),key));desk.db.commit()
+        from .creneaux56116 import apres_depot as _creneaux_depot   # 5.6.116 (C2) : les créneaux réservés suivent le brouillon déposé
+        _creneaux_depot(desk,key,draft_key(draft))
         from .integration import set_work_state
         set_work_state(desk,key,'draft_ready','brouillon_imap_verifie')
         try:   # 5.6.102 (lot K) : réponse de premier contact (devis, modalités) déposée : la réponse du client sera suivie (accord, questions, refus)

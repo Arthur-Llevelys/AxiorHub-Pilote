@@ -209,6 +209,8 @@ def _load(desk, uid, validity):
     box = Mailbox(desk.c['mail'])
     try:
         mail = box.fetch(desk.c['mail']['drafts'], str(uid))
+        from .lecture56116 import exiger_complet
+        exiger_complet(mail)   # 5.6.116 (C1) : un brouillon dont une pièce n'a pas été lue n'est jamais envoyé (refus comme avant)
         if validity and mail.uidvalidity != str(validity):
             raise Stop('uidvalidity_modifiee')
         if '\\Draft' not in mail.flags:
@@ -277,6 +279,8 @@ def _check_sendable(desk, mail):
     for part in msg.iter_attachments():
         if part.get_content_maintype() == 'message' or part.get_payload(decode=True) is None:
             raise Stop('piece_jointe_non_envoyable_ici')
+    from .creneaux56116 import controle_envoi   # 5.6.116 (C2) : créneaux proposés revérifiés (aperçu, confirmation, départ programmé)
+    controle_envoi(desk, msg)
     return matter, recipients
 
 
@@ -537,6 +541,11 @@ def _deliver(desk, mail, matter, recipients, fp, message_id=None, extra_headers=
         raise
     if on_sent is not None:
         on_sent()
+    try:   # 5.6.116 (C2) : créneaux du brouillon parti tenus jusqu'à leur date
+        from .creneaux56116 import apres_envoi
+        apres_envoi(desk, mail.msg)
+    except Exception:   # noqa: BLE001 — le message est parti : la suite ne doit jamais faire croire le contraire
+        pass
     if relance_de:   # tentative d'origine complétée : ses adresses ne sont plus nécessaires
         try:
             row = desk.db.execute('SELECT destinataires FROM send_log490 WHERE id=?', (int(relance_de),)).fetchone()

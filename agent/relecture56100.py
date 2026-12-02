@@ -864,11 +864,21 @@ def _detail_imap(desk, a, ident, prefix):
             'dossier': {'id': trouve['matter'], 'libelle': libelles.get(trouve['matter'], trouve['matter']) if trouve['matter'] else 'Sans dossier'},
             'destinataires': {'a': [x.strip() for x in str(d.get('to') or '').split(',') if x.strip()],
                               'cc': [x.strip() for x in str(d.get('cc') or '').split(',') if x.strip()]},
-            'expediteur': d.get('from') or '', 'motif': '', 'actions': _actions(desk, a, 'imap', etat) if d.get('editable', True) else
+            'expediteur': d.get('from') or '', 'motif': _creneaux56116(desk, trouve),   # 5.6.116 (C2) : « Créneaux proposés … — vérifiés à … »
+            'actions': _actions(desk, a, 'imap', etat) if d.get('editable', True) else
             [x for x in _actions(desk, a, 'imap', etat) if x != 'enregistrer'],
             'sections': list(SECTIONS), 'editable': bool(d.get('editable', True)) and etat == 'a_relire',
             'mise_en_forme_perdue': bool(d.get('lossy')), 'pieces': len(d.get('attachments') or []), 'pieces_jointes': pieces_jointes, 'liens': links,
             'html_envoi': str(d.get('html') or '')}   # 5.6.102 (lot S) : version HTML déposée (nettoyée), montrée telle quelle dans le volet
+
+
+def _creneaux56116(desk, trouve):
+    from .creneaux56116 import ligne_brouillon
+    cle = trouve.get('agent_key') or ''
+    if not cle:   # en-tête privé absent de la liste : clé du dépôt lue dans le Message-ID « <axiorhub-CLÉ@mail-agent.local> »
+        m = re.fullmatch(r'<axiorhub-([0-9a-f]{64})@mail-agent\.local>', str(trouve.get('message_id') or '').strip())
+        cle = m.group(1) if m else ''
+    return ligne_brouillon(desk, trouve.get('mail_key') or '', cle)
 
 
 def _kind_de(ident):
