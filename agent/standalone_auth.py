@@ -188,7 +188,7 @@ def allowed(role, method, path, action=''):
     if api.startswith('m56106/envoi/'):   # 5.6.106 (lot E) : file d'envoi (avocat, administrateur ; propriétaire, version et droit « envoyer » relus par le service)
         from .envoi56106 import allowed as allowed56106e
         return allowed56106e(role, method, api)
-    if api.startswith(('m56106/identite/', 'm56106/densite')):   # 5.6.106 (lot D) : logo du cabinet (administrateur) ; densité d'affichage (chacun pour son compte)
+    if api.startswith(('m56106/identite/', 'm56106/densite', 'm56106/details')):   # 5.6.106 (lot D) : logo du cabinet (administrateur) ; densité d'affichage (chacun pour son compte)
         from .identite56106 import allowed as allowed56106d
         return allowed56106d(role, method, api)
     if api.startswith('m56106/boite/'):   # 5.6.106 (lot L) : actions groupées et dossiers IMAP (avocat, administrateur ; droits et UIDVALIDITY relus par le service)
@@ -387,7 +387,7 @@ def allowed(role, method, path, action=''):
     if role == 'assistant':
         if api:
             from .permissions567 import WORK_API
-            return (api in WORK_API and api.startswith(ASSISTANT_API)) or api in ('m567/mission/create', 'm567/mission/control', 'm567/profile', 'm567/speech', 'm568/voice/turn', 'm568/speech', 'm568/speech/preview')
+            return (api in WORK_API and api.startswith(ASSISTANT_API)) or api in ('m567/mission/create', 'm567/mission/control', 'm567/profile', 'm567/speech', 'm567/auto', 'm568/voice/turn', 'm568/speech', 'm568/speech/preview')   # 5.6.115 (C3) : m567/auto
         if path == '/action':
             return action in ASSISTANT_ACTIONS
         return path in ASSISTANT_PATHS

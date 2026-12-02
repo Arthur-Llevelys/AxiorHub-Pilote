@@ -275,13 +275,19 @@ def page(desk, prefix, owner, morceaux):
     securite = aujourdhui56101.bandeau_securite(desk, prefix, owner, role_courant())
     if nouvelle56100 and accueil_js:
         accueil_js = lecteur_script(prefix) + accueil_js       # 5.6.100 (lot E) : lecteur commun (lot B) monté dans la fenêtre de travail
+    bas_html = ''.join(_item(k, blocs[k]) for k in bas)
+    pied = note + incidents_html(desk, prefix) + tableau5688.panneau(prefs, role_courant(), desk) + acces_html(prefix)
+    cote_bas = ''
+    if nouvelle56100:
+        # 5.6.115 (E3) : Aujourd'hui tient dans un écran : veille et « Reprendre » rejoignent la colonne de droite (défilement propre) ;
+        # points à vérifier, « Personnaliser cette page » et accès secondaires forment un pied d'une ligne, replié (v56115-aujourdhui.css)
+        cote_bas, bas_html, pied = bas_html, '', '<div class="a115-pied">%s</div>' % pied
     return ('<div class="c530 a89%s" id="c530" data-prefix="%s"%s><header class="c530-top a89-tete f96-tete"><div class="f96-identite"><h1>Aujourd’hui</h1>%s</div>'
             '<div class="a89-commandes">%s<div class="c530-statusbar" id="c530-header">%s</div>%s</div>%s</header>%s'
-            '%s%s<div class="a89-layout"><div class="a89-principal">%s<div class="c530-cols c5657-cols">%s</div></div><div class="a89-cote" role="complementary" aria-label="Journée et activité">%s%s%s</div></div>%s%s%s%s%s%s%s%s</div>') % (
+            '%s%s<div class="a89-layout"><div class="a89-principal">%s<div class="c530-cols c5657-cols">%s</div></div><div class="a89-cote" role="complementary" aria-label="Journée et activité">%s%s%s%s</div></div>%s%s%s%s%s</div>') % (
         ' f100' if nouvelle56100 else '', e(prefix, quote=True), accent, bandeau, pause, morceaux['entete'], commande_html(prefix, recherche=not nouvelle56100), carte, securite,
         tete, rang, travail_carte(desk, prefix, differe=True) + suivi, col, morceaux['matin'], ''.join(_item(k, blocs[k]) for k in cote), bandeaux_html(morceaux['bandeaux']),
-        ''.join(_item(k, blocs[k]) for k in bas), note, incidents_html(desk, prefix), tableau5688.panneau(prefs, role_courant(), desk), acces_html(prefix), morceaux['tiroir'], plis_js,
-        accueil_js + aujourdhui56101.script_html(prefix))
+        cote_bas, bas_html, pied, morceaux['tiroir'], plis_js, accueil_js + aujourdhui56101.script_html(prefix))
 
 
 def rang_html(desk, prefix, owner, role, blocs, principal, cote):

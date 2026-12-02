@@ -101,8 +101,8 @@
 "Abra «Por revisar» en el menú principal, justo después de Hoy.",
 "Elija un filtro (Todo, Correos, Gmail, Documentos, Notas de la IA) o use «Buscar».",
 "Haga clic en un elemento: el lector muestra el proyecto, el mensaje recibido, los adjuntos y las fuentes.",
-"Corrija el texto y haga clic en «Guardar», o decida: «Retener», «Descartar» o «Aplazar».",
-"Para un proyecto de respuesta retenido, «Depositar en Borradores (sin envío)» lo coloca en sus borradores: no se envía nada."
+"Corrija el texto y haga clic en «Guardar», o decida: «Validar», «Descartar» o, en «Más», «Aplazar».",
+"Para un proyecto de respuesta validado, «Poner en mis borradores» (menú «Más») lo coloca en sus borradores: no se envía nada."
 ],
 "result": "Cada elemento revisado sale de la lista; un proyecto depositado aparece en la carpeta Borradores de su correo, sin envío.",
 "verify": "El contador «Por revisar» baja y el borrador depositado es visible en su programa de correo habitual.",
@@ -119,10 +119,10 @@
 "example": "Proyecto de respuesta ficticio al Sr. DURAND en el expediente DOS-001, corregido y depositado en los borradores.",
 "buttons": [
 "Enregistrer",
-"Retenir",
+"Valider",
 "Écarter",
 "Reporter",
-"Déposer dans Brouillons (sans envoi)"
+"Mettre dans mes brouillons"
 ],
 "version": "5.6.36"
 },

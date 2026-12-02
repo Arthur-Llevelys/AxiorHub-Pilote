@@ -315,7 +315,8 @@ def _densite106(desk, owner):
     """5.6.106 (lot D) : densité d'affichage de la personne ; son absence ne bloque jamais Mon compte."""
     try:
         from .identite56106 import section_compte
-        return section_compte(desk, owner)
+        from .identite56106 import section_details
+        return section_compte(desk, owner) + section_details(desk, owner)
     except Exception:   # noqa: BLE001 — encadré omis plutôt qu'une page Mon compte en erreur
         return ''
 

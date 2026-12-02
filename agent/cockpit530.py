@@ -804,7 +804,8 @@ def feed_html(desk, prefix, current='en_cours'):
         lists += '<ul class="c530-list c530-feed" data-status="%s"%s>%s</ul>' % (k, '' if k == current else ' hidden', rows or '<li class="c530-empty">%s</li>' % e(empty))
     from .travaux5689 import ETATS, libelle_compteurs
     shown = {k: sum(1 for a in f['en_cours'] if a.get('code_etat') == k) for k in ('en_cours', 'attente_calcul', 'suspendu')}
-    scope = '<p class="c530-note">Travaux visibles ici : %s. L’en-tête compte aussi les contrôles techniques.</p>' % e(libelle_compteurs(shown)) if f['en_cours'] else ''
+    # 5.6.115 (E1) : compteurs techniques des travaux, avec les détails techniques seulement
+    scope = '<p class="c530-note ax-technique">Travaux visibles ici : %s. L’en-tête compte aussi les contrôles techniques.</p>' % e(libelle_compteurs(shown)) if f['en_cours'] else ''
     return '<div class="c530-head"><h2 id="c530-t-agent">Ce que fait l’agent</h2></div><div class="c530-pills" role="group" aria-label="Filtrer l’activité">%s</div>%s%s' % (tabs, scope, lists)
 
 
@@ -1120,7 +1121,21 @@ def header_html(desk):
     # 5.6.36 : plus de bandeau rouge ; un indicateur neutre ouvre « Points à vérifier » en bas de page (chaque point a son bouton)
     from .sante5636 import indicator_html
     alert = indicator_html(desk, '')
-    return '<span class="c530-status" title="%s"><span class="c530-live" aria-hidden="true"></span>%s%s</span>%s' % (e(counts['perimetre'], quote=True), e(libelle_compteurs(counts)), e(nxt), alert)
+    # 5.6.115 (E1, E3) : en mode simple, une phrase pour l'avocat ; compteurs techniques et prochain contrôle des courriels avec les détails
+    return ('<span class="c530-status" title="%s"><span class="c530-live" aria-hidden="true"></span><span class="a115-simple">%s</span>'
+            '<span class="ax-technique">%s%s</span></span>%s') % (e(counts['perimetre'], quote=True), e(phrase_compteurs(counts)), e(libelle_compteurs(counts)), e(nxt), alert)
+
+
+def phrase_compteurs(counts):
+    """5.6.115 (E1) : compteurs de l'en-tête dits simplement (« en attente de calcul » devient « en file d'attente »)."""
+    if not (counts['en_cours'] or counts['attente_calcul'] or counts['suspendu']):
+        return 'Aucun travail en cours'
+    parts = ['%d en cours' % counts['en_cours']]
+    if counts['attente_calcul']:
+        parts.append('%d en file d’attente' % counts['attente_calcul'])
+    if counts['suspendu']:
+        parts.append('%d en pause' % counts['suspendu'])
+    return ' · '.join(parts)
 
 
 def _matin5688(desk, prefix, owner):

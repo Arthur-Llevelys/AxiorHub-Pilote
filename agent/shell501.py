@@ -49,6 +49,7 @@ BUNDLE += ('v56103-fichiers.css',)   # 5.6.103 (lot F) : page « Fichiers »
 BUNDLE += ('v56103-tableau.css',)   # 5.6.103 (lot T) : volet « Tableau blanc » de la messagerie
 BUNDLE += ('v56103-comptes.css',)   # 5.6.103 (intégration) : étapes de comptes Google et Microsoft
 BUNDLE += ('v56106-densite.css',)   # 5.6.106 (lot D) : densité de toutes les pages (variables --ax-*, body[data-densite]) et identité du cabinet ; avant les feuilles propres aux pages
+BUNDLE += ('v56115-details.css',)   # 5.6.115 (E1) : mode simple par défaut, .ax-technique masqué sans body[data-details-techniques]
 BUNDLE += ('v56106-redaction.css',)   # 5.6.106 (lot R) : rédaction compacte d'un courriel
 BUNDLE += ('v56106-envoi.css',)   # 5.6.106 (lot E) : options d'envoi, bandeau « Annuler », envois programmés
 BUNDLE += ('v56106-liste.css',)   # 5.6.106 (lot L) : Courriels dense (liste, actions groupées, dossiers, onglets à 390 px)
@@ -94,6 +95,9 @@ BUNDLE += ('v56113-reunions.css',)   # 5.6.113 (lot 9) : page « Réunions »
 BUNDLE += ('v56113-ordalie.css',)   # 5.6.113 (lot 12) : carte « Ordalie » du navigateur supervisé (variables existantes, sans couleur en dur)
 BUNDLE += ('v56113-notes.css',)   # 5.6.113 (lot 8) : bouton « Notes » d'Aujourd'hui et fenêtre flottante des notes (variables --ax-*, --ws-*, sans couleur en dur) ; avant v56112.css, qui reste la dernière (survol)
 BUNDLE += ('v56113-conservation.css',)   # 5.6.113 (RGPD) : Paramètres › Données et conservation, rappel « Données à examiner »
+BUNDLE += ('v56115-aujourdhui.css',)   # 5.6.115 (E3, lot L3) : Aujourd'hui tient dans un écran (grille à hauteur de fenêtre, colonnes à défilement propre, pied replié)
+BUNDLE += ('v56115-conversations.css',)   # 5.6.115 (C5, lot L3) : Conversations IA, explication et « Ouvrir dans un nouvel onglet » à la place d'un cadre refusé
+BUNDLE += ('v56115-missions.css',)   # 5.6.115 (lot L1, E3) : page Missions en liste + détail, carte de mission compacte, choix du dossier (avant v56112.css)
 BUNDLE += ('v56112.css',)   # 5.6.112 : survol lisible des onglets du contenu ; page « Conversations IA » et onglet du dossier (Open WebUI dans un cadre)
 BUNDLE += ('v56113-epure.css',)   # 5.6.113 (lot 7) : style « Épuré » (Inter, gris neutres, boutons noir et blanc), tout sous :root[data-style=epure] ; en dernier
 BUNDLE_FILE = 'app520.css'

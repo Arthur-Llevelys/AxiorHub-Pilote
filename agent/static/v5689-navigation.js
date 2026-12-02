@@ -218,13 +218,16 @@
       if (doc.hidden) return;
       var zone = doc.getElementById('a89-travail-zone');
       if (zone.contains(doc.activeElement) || doc.querySelector('dialog[open]')) return;
+      if (root.AX115stable && root.AX115stable.saisieEnCours(zone)) return;   /* 5.6.115 (C3) : aucune relecture pendant une saisie dans la page */
       root.fetch(prefix + '/api440/m5689/livrables/revision', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
         if (!d || !d.revision || d.revision === connu) return null;
         return root.fetch(prefix + '/api440/m530/part?name=travail&prefix=' + encodeURIComponent(prefix), { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (p) {
           if (!p || typeof p.html !== 'string' || zone.contains(doc.activeElement)) return;
           var filtre = doc.querySelector('[role=tab][data-filtre][aria-selected=true]');
           var cle = filtre ? filtre.getAttribute('data-filtre') : '';
-          zone.innerHTML = p.html;                /* HTML construit et échappé par le serveur (accueil5689) */
+          /* 5.6.115 (C3) : position de la page, défilement des blocs et volets ouverts conservés (v56115-stable.js) */
+          if (root.AX115stable) root.AX115stable.remplacer(zone, p.html, { auto: true });
+          else zone.innerHTML = p.html;           /* HTML construit et échappé par le serveur (accueil5689) */
           connu = d.revision;
           if (cle) montrerOnglet(cle);
         });

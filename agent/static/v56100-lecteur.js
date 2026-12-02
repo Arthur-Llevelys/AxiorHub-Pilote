@@ -55,7 +55,7 @@
     retenu: 'Version relue retenue. Rien n’est envoyé ni déposé.',
     ecarte: 'Écarté. Le courriel reçu et ses pièces restent dans la messagerie.',
     reporte: 'Reporté pour vous seul.',
-    depose: 'Déposé dans Brouillons et relu dans la messagerie. Rien n’est envoyé.',
+    depose: 'Mis dans vos brouillons et relu dans la messagerie. Rien n’est envoyé.',
     a_verifier: 'Dépôt incertain : vérifiez la messagerie avant toute nouvelle demande. Le projet reste affiché.',
     en_cours: 'Un dépôt de ce projet est déjà en cours.',
     role_insuffisant: 'Votre compte ne permet pas cette action.',
@@ -372,7 +372,7 @@
     '<button type="button" class="ax-btn" data-ax101-demander-correction>Demander la proposition</button></div>',
     '<button type="button" class="ax-btn" data-action="valider" data-ax101-optionnel disabled hidden>Valider</button>',
     '<button type="button" class="ax-btn ghost" data-action="enregistrer" disabled>Enregistrer</button>',
-    '<button type="button" class="ax-btn" data-action="retenir" disabled>Retenir</button>',
+    '<button type="button" class="ax-btn" data-action="retenir" disabled>Valider</button>',
     '<button type="button" class="ax-btn ghost" data-action="ecarter" disabled>Écarter</button>',
     '<span class="ax100-report"><button type="button" class="ax-btn ghost" data-action="reporter" aria-expanded="false" disabled>Reporter</button>',
     '<span class="ax100-report-choix" data-ax100-report hidden role="group" aria-label="Reporter jusqu’à">',
@@ -383,7 +383,7 @@
     '<button type="button" class="ax-btn ghost" data-action="corriger" data-ax101-optionnel aria-expanded="false" disabled hidden>Demander une correction à l’IA</button>',
     '<a class="ax-btn ghost" data-ax101-ouvrir hidden href="#">Ouvrir</a>',
     '<a class="ax-btn ghost" data-ax111-portail hidden href="#">Préparer l’envoi sur le portail</a>',   /* 5.6.111 (lot P) : brouillon de conclusions */
-    '<button type="button" class="ax-btn ghost ax100-deposer" data-action="deposer" disabled hidden>Déposer dans Brouillons (sans envoi)</button>',
+    '<button type="button" class="ax-btn ghost ax100-deposer" data-action="deposer" disabled hidden>Mettre dans mes brouillons</button>',
     '</footer>'
   ].join('');
 
@@ -418,7 +418,7 @@
           el('h2', { id: 'ax100-dlg-t', text: 'Saisie non enregistrée' }),
           el('p', { text: motif === 'fermer' ? 'Vous fermez ce projet alors que votre texte n’est pas enregistré.' :
             'Votre texte n’est pas enregistré. Que voulez-vous faire ?' })]);
-        var fin = function (valeur) { try { dlg.close(); } catch (e) { /* déjà fermé */ } dlg.remove(); if (retour && retour.focus) retour.focus(); resoudre(valeur); };
+        var fin = function (valeur) { try { dlg.close(); } catch (e) { /* déjà fermé */ } dlg.remove(); if (retour && retour.focus) retour.focus({ preventScroll: true }); resoudre(valeur); };
         var b1 = el('button', { type: 'button', 'class': 'ax-btn', text: 'Enregistrer' });
         var b2 = el('button', { type: 'button', 'class': 'ax-btn ghost', text: 'Rester' });
         var b3 = el('button', { type: 'button', 'class': 'ax-btn ghost', text: 'Abandonner la saisie' });
@@ -432,7 +432,7 @@
         dlg.appendChild(el('div', { 'class': 'ax100-dialogue-actions' }, [b1, b2, b3]));
         (hote.ownerDocument || document).body.appendChild(dlg);
         dlg.showModal();
-        b2.focus();
+        b2.focus({ preventScroll: true });
       });
     };
   }
@@ -450,6 +450,70 @@
     var labelDefaut = labelTexte ? labelTexte.textContent : '';
     boutons.concat(onglets).forEach(function (b) { b.setAttribute('data-ax101-defaut', b.textContent); });
     var actions = [], restreint = false;
+    /* 5.6.115 (E3) : trois actions principales visibles — Valider (ou « Envoyer… » d'un brouillon de la messagerie quand l'envoi est
+       activé), Modifier, Écarter — ; les autres dans le menu « Plus », ouvert au clic ou au clavier (flèches, Échap, Tab). Les boutons
+       gardent leur identité (data-action) : seul leur emplacement change, aucune commande n'est retirée. */
+    var pied = q('[data-ax100-actions]');
+    var principales = el('div', { 'class': 'ax115-principales', 'data-ax115-principales': '', role: 'group', 'aria-label': 'Actions principales' });
+    var plus = el('div', { 'class': 'ax115-plus', 'data-ax115-plus': '' });
+    var menuId = (article.id || sujet.id || 'ax115') + '-plus';
+    var plusBouton = el('button', { type: 'button', 'class': 'ax-btn ghost ax115-plus-bouton', 'data-ax115-plus-bouton': '', 'aria-expanded': 'false',
+                                    'aria-controls': menuId, text: 'Plus' });
+    var menu = el('div', { id: menuId, 'class': 'ax115-plus-menu', 'data-ax115-plus-menu': '', role: 'group', 'aria-label': 'Autres actions', hidden: true });
+    plus.appendChild(plusBouton); plus.appendChild(menu);
+    var premier = boutons[0] || null;
+    pied.insertBefore(principales, premier); pied.insertBefore(plus, premier);
+    var bouton = function (a) { return pied.querySelector('[data-action="' + a + '"]'); };
+    var ranger = function () {
+      var permis = function (a) { return actions.indexOf(a) >= 0; };
+      var envoiBloc = pied.querySelector('[data-u111-envoi]');
+      var envoyer = envoiBloc && envoiBloc.querySelector('[data-u111-envoyer]');
+      var avecEnvoi = Boolean(envoiBloc && !envoiBloc.hidden && envoyer && !envoyer.hidden);
+      var primaire = avecEnvoi ? envoiBloc : (permis('valider') ? bouton('valider') : bouton('retenir'));
+      var modifier = !permis('enregistrer') && permis('corriger') ? bouton('corriger') : bouton('enregistrer');
+      var ecarter = !permis('ecarter') && permis('rejeter') ? bouton('rejeter') : bouton('ecarter');
+      var report = q('.ax100-report');
+      [primaire, modifier, ecarter].forEach(function (n) { if (n) principales.appendChild(n); });
+      [bouton('valider'), bouton('retenir'), bouton('deposer'), report, bouton('rejeter'), bouton('corriger'), ouvrirLien, portailLien, envoiBloc]
+        .forEach(function (n) { if (n && n !== primaire && n !== modifier && n !== ecarter) menu.appendChild(n); });
+      var retenir = bouton('retenir');
+      if (retenir && !(d0.libelles || {}).retenir) retenir.textContent = retenir.parentNode === menu ? 'Valider sans envoyer' : 'Valider';
+      var reste = Array.prototype.some.call(menu.children, function (n) {
+        if (n.hidden) return false;
+        if (n === report) return !bouton('reporter').hidden;
+        return true;
+      });
+      plus.hidden = !reste;
+      if (!reste) fermerPlus();
+    };
+    var d0 = {};
+    var itemsMenu = function () {
+      return Array.prototype.slice.call(menu.querySelectorAll('button, a[href]')).filter(function (n) {
+        return !n.disabled && !n.hidden && !n.closest('[hidden]:not([data-ax115-plus-menu])') && n.getClientRects().length;
+      });
+    };
+    var fermerPlus = function (rendre) {
+      if (menu.hidden) return;
+      menu.hidden = true; plusBouton.setAttribute('aria-expanded', 'false');
+      if (report && !report.hidden) { report.hidden = true; var br = bouton('reporter'); if (br) br.setAttribute('aria-expanded', 'false'); }
+      if (rendre) plusBouton.focus({ preventScroll: true });
+    };
+    plusBouton.addEventListener('click', function () {
+      if (!menu.hidden) { fermerPlus(); return; }
+      menu.hidden = false; plusBouton.setAttribute('aria-expanded', 'true');
+      var x = itemsMenu()[0]; if (x) x.focus({ preventScroll: true });
+    });
+    menu.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') { ev.stopPropagation(); ev.preventDefault(); fermerPlus(true); return; }
+      if (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp' && ev.key !== 'Home' && ev.key !== 'End') return;
+      var liste = itemsMenu(), i = liste.indexOf(document.activeElement);
+      if (!liste.length) return;
+      ev.preventDefault();
+      var j = ev.key === 'Home' ? 0 : (ev.key === 'End' ? liste.length - 1 : (i + (ev.key === 'ArrowDown' ? 1 : -1) + liste.length) % liste.length);
+      liste[j].focus({ preventScroll: true });
+    });
+    plus.addEventListener('focusout', function (ev) { if (!plus.contains(ev.relatedTarget)) fermerPlus(); });
+    article.axRanger = ranger;   /* « Envoyer… » (v56111-envoi-relecture.js) demande un rangement quand il apparaît ou disparaît */
     var appliquer = function (bloque) {
       boutons.forEach(function (b) {
         var permis = actions.indexOf(b.getAttribute('data-action')) >= 0;
@@ -457,6 +521,14 @@
         b.disabled = bloque || !permis;
       });
       onglets.forEach(function (b) { b.disabled = bloque; });
+      ranger();
+    };
+    /* « Modifier » : tant que le texte n'a pas changé, le bouton place le curseur dans le texte ; dès la première frappe, il enregistre. */
+    var majModifier = function (sale) {
+      var b = bouton('enregistrer');
+      if (!b || (d0.libelles || {}).enregistrer) return;
+      b.setAttribute('data-ax115-mode', sale ? 'enregistrer' : 'modifier');
+      b.textContent = sale ? 'Enregistrer' : 'Modifier';
     };
     var fermerPanneaux = function () {
       panneaux.forEach(function (x) { x.hidden = true; });
@@ -471,6 +543,7 @@
       },
       finAttente: function () { article.removeAttribute('aria-busy'); },
       rendre: function (d, extra) {
+        d0 = d;
         actions = (d.actions || []).slice();
         restreint = d.type === 'document' || d.type === 'note_ia';             // commandes inutiles masquées, pas seulement grisées
         article.setAttribute('data-type', d.type || '');
@@ -510,9 +583,10 @@
         ui.selectionnerOnglet('projet');
         statut.textContent = d.etat && d.etat !== 'a_relire' ? (d.etat_libelle || '') : '';
         appliquer(false);
+        majModifier(Boolean(extra && typeof extra.texte === 'string' && extra.texte !== d.corps));
       },
       retirerContenu: function () {
-        actions = [];
+        actions = []; d0 = {};
         restreint = false;
         fermerPanneaux();
         if (ouvrirLien) ouvrirLien.hidden = true;
@@ -527,6 +601,7 @@
         plein.hidden = true;
         article.removeAttribute('data-id');
         appliquer(false);
+        majModifier(false);
       },
       bloquerCommandes: function (b) { appliquer(b); },
       selectionnerOnglet: function (section) {
@@ -608,14 +683,16 @@
         if (!cible) return;
         cible.hidden = !ouvert;
         if (bouton) bouton.setAttribute('aria-expanded', String(Boolean(ouvert)));
-        if (ouvert) { var champ = cible.querySelector('textarea'); if (champ) champ.focus(); }
+        if (ouvert) { var champ = cible.querySelector('textarea'); if (champ) champ.focus({ preventScroll: true }); }   /* 5.6.115 (E3) : la page ne bouge pas */
       },
       fermerPanneaux: fermerPanneaux,
+      fermerPlus: fermerPlus, majModifier: majModifier,
       appliquerRecu: function (id, recu) { return options.appliquerRecu ? options.appliquerRecu(id, recu) : null; },
       aucunSuivant: function () { statut.textContent = TEXTES.fin; if (options.aucunSuivant) options.aucunSuivant(); },
       fermerEtRestaurer: function () { ui.retirerContenu(); if (options.fermer) options.fermer(); }
     };
     report.hidden = true;
+    majModifier(false);
     return ui;
   }
 
@@ -625,6 +702,7 @@
     var boutonReport = article.querySelector('[data-action="reporter"]');
     zone.addEventListener('input', function () {
       if (!lecteur.saisir(zone.value)) { var p = lecteur.projet(); if (p) zone.value = p.corps; }
+      if (ui101 && ui101.majModifier) ui101.majModifier(lecteur.sale());   /* 5.6.115 (E3) : « Modifier » devient « Enregistrer » */
     });
     article.addEventListener('click', function (ev) {
       var cible = ev.target.closest ? ev.target.closest('button') : null;
@@ -648,6 +726,7 @@
       var choix = cible.getAttribute('data-report');
       if (choix) {
         report.hidden = true; boutonReport.setAttribute('aria-expanded', 'false');
+        if (ui101 && ui101.fermerPlus) ui101.fermerPlus();   /* 5.6.115 (E3) */
         lecteur.decider('reporter', echeanceReport(choix));
         return;
       }
@@ -655,16 +734,21 @@
       if (action === 'reporter') {
         report.hidden = !report.hidden;
         boutonReport.setAttribute('aria-expanded', String(!report.hidden));
-        if (!report.hidden) { var premier = report.querySelector('button'); if (premier) premier.focus(); }
-      } else if (action === 'enregistrer') lecteur.enregistrer();
+        if (!report.hidden) { var premier = report.querySelector('button'); if (premier) premier.focus({ preventScroll: true }); }   /* 5.6.115 (E3) */
+        return;
+      } else if (action === 'enregistrer') {
+        if (cible.getAttribute('data-ax115-mode') === 'modifier') { zone.focus({ preventScroll: true }); return; }   /* 5.6.115 (E3) : « Modifier » */
+        lecteur.enregistrer().then(function () { if (ui101 && ui101.majModifier) ui101.majModifier(lecteur.sale()); });
+      }
       else if (action === 'deposer') lecteur.deposer();
       else if (action === 'retenir' || action === 'ecarter' || action === 'valider') lecteur.decider(action);
       else if ((action === 'rejeter' || action === 'corriger') && ui101) ui101.basculerPanneau(action === 'rejeter' ? 'motif' : 'correction', cible);
+      if (action && ui101 && ui101.fermerPlus) ui101.fermerPlus();   /* 5.6.115 (E3) : le menu « Plus » se referme après le choix */
     });
     article.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Escape' && !report.hidden) { report.hidden = true; boutonReport.setAttribute('aria-expanded', 'false'); boutonReport.focus(); ev.stopPropagation(); }
+      if (ev.key === 'Escape' && !report.hidden) { report.hidden = true; boutonReport.setAttribute('aria-expanded', 'false'); boutonReport.focus({ preventScroll: true }); ev.stopPropagation(); }
       if (ev.key === 'Escape' && ui101 && article.querySelector('.ax101-panneau:not([hidden])')) { ui101.fermerPanneaux(); ev.stopPropagation(); }
-      if ((ev.ctrlKey || ev.metaKey) && (ev.key === 's' || ev.key === 'S')) { ev.preventDefault(); lecteur.enregistrer(); }
+      if ((ev.ctrlKey || ev.metaKey) && (ev.key === 's' || ev.key === 'S')) { ev.preventDefault(); lecteur.enregistrer().then(function () { if (ui101 && ui101.majModifier) ui101.majModifier(lecteur.sale()); }); }
     });
   }
 
@@ -868,7 +952,7 @@
         section.removeAttribute('data-vue');
         vide.hidden = false; vide.textContent = TEXTES.fin;
         var filtre = section.querySelector('[data-ax100-filtre][aria-current="page"]') || vide;
-        filtre.focus();
+        filtre.focus({ preventScroll: true });   /* 5.6.115 (E3) : la page ne remonte pas */
       },
       fermer: function () {
         var cachee = !(zoneListe || liste).getClientRects().length;   // petite largeur : la liste était masquée pendant la lecture
@@ -895,7 +979,7 @@
       etat.declencheur = declencheur || null;
       return lecteur.ouvrir(id).then(function (ok) {
         if (!ok && lecteur.projet() && lecteur.projet().id === precedent) { marquer(precedent); return false; }   // l'avocat est resté sur sa saisie
-        if (ok) { adresse(); var t = article.querySelector('[data-ax100-sujet]'); if (racine.matchMedia && racine.matchMedia('(max-width: 64rem)').matches) t.focus(); }
+        if (ok) { adresse(); var t = article.querySelector('[data-ax100-sujet]'); if (racine.matchMedia && racine.matchMedia('(max-width: 64rem)').matches) t.focus({ preventScroll: true }); }
         return ok;
       });
     }
@@ -913,7 +997,8 @@
       if (i < 0) return;
       ev.preventDefault();
       var cible = liens[ev.key === 'ArrowDown' ? Math.min(liens.length - 1, i + 1) : Math.max(0, i - 1)];
-      if (cible) cible.focus();
+      if (cible) cible.focus({ preventScroll: true });   /* 5.6.115 (E3) : la liste défile seule (scrollIntoView « nearest »), jamais la page */
+      if (cible && cible.scrollIntoView) cible.scrollIntoView({ block: 'nearest' });
     });
     suite.addEventListener('click', function () { chargerListe(true); });
 
@@ -953,9 +1038,22 @@
     var ajuster = function () {
       var haut = Math.max(0, Math.round(section.getBoundingClientRect().top + (racine.scrollY || 0)));
       section.style.setProperty('--ax100-haut', haut + 'px');
+      /* 5.6.115 (E3) : marge ou pied de page sous la grille (variable selon le style) : la page ne défile jamais en entier */
+      var deborde = document.scrollingElement.scrollHeight - racine.innerHeight;
+      var large = !(racine.matchMedia && racine.matchMedia('(max-width: 64rem)').matches);   // petite largeur : un panneau à la fois, inchangé
+      if (large && deborde > 0 && section.getBoundingClientRect().height - deborde >= 320) section.style.setProperty('--ax100-haut', (haut + deborde) + 'px');
     };
     ajuster();
     racine.addEventListener('resize', ajuster);
+    /* 5.6.115 (E3) : hauteur remesurée en continu — un bandeau qui apparaît au-dessus, un en-tête qui passe sur deux lignes, une police
+       chargée tard : la grille reprend la place exacte (une mesure par image au plus). */
+    if (typeof racine.ResizeObserver === 'function') {
+      var prevuHaut = 0;
+      var remesurer = function () { if (prevuHaut) return; prevuHaut = racine.requestAnimationFrame(function () { prevuHaut = 0; ajuster(); }); };
+      var obs = new racine.ResizeObserver(remesurer);
+      obs.observe(document.body);
+      var tete = section.querySelector('.ax100-tete'); if (tete) obs.observe(tete);
+    }
 
     etat.courant = section.getAttribute('data-item') || '';
     afficherTotal();

@@ -43,9 +43,10 @@ DENSITE_DEFAUT = 'compacte'
 LIBELLES_DENSITE = {'compacte': 'Compacte (par défaut) : plus d’informations à l’écran',
                     'confortable': 'Confortable : présentation aérée des versions précédentes'}
 CLE_DENSITE = 'densite56106:compte:'
+CLE_DETAILS = 'details56115:compte:'   # 5.6.115 (E1) : « Afficher les détails techniques », par personne ; absent = mode simple
 PREFIXE = 'm56106/'
 ROUTES_GET = ('identite/logo',)
-ROUTES_POST = ('identite/logo', 'identite/logo/retirer', 'densite')
+ROUTES_POST = ('identite/logo', 'identite/logo/retirer', 'densite', 'details')
 ROUTES_ADMIN = ('identite/logo', 'identite/logo/retirer')
 ROLES = ('administrateur', 'avocat', 'assistant')
 CLE = re.compile(r'^[A-Za-z0-9_-]{8,80}$')
@@ -70,7 +71,7 @@ MESSAGES = {'logo_type_refuse': 'Ce fichier n’est pas une image PNG, JPEG ou W
             'version_en_conflit': 'Ce réglage a changé depuis l’ouverture de la page : rechargez-la, puis recommencez.',
             'revision_requise': 'La révision lue est nécessaire pour enregistrer.',
             'cle_idempotence_requise': 'Cette action demande une clé d’essai valide.', 'cle_idempotence_deja_utilisee': 'Cette clé a déjà servi à une autre action.',
-            'densite_inconnue': 'Cette densité d’affichage n’existe pas.', 'role_insuffisant': 'Seul un administrateur dépose ou retire le logo du cabinet.',
+            'densite_inconnue': 'Cette densité d’affichage n’existe pas.', 'details_invalide': 'Choix invalide.', 'role_insuffisant': 'Seul un administrateur dépose ou retire le logo du cabinet.',
             'route_inconnue': 'Élément introuvable.', 'methode_refusee': 'Méthode refusée.', 'requete_trop_longue': 'Le fichier envoyé est trop lourd (1 Mo au plus).',
             'json_requis': 'Requête invalide.', 'json_invalide': 'Requête invalide.', 'objet_json_requis': 'Requête invalide.',
             'origine_ou_csrf_refuse': 'Requête refusée : rechargez la page, puis recommencez.'}
@@ -159,10 +160,36 @@ def densite_effective(cfg, owner):
     return densite_compte(cfg, owner)
 
 
+def details_compte(cfg, owner):
+    """5.6.115 (E1) : la personne a choisi d'afficher les détails techniques (lecture seule, gardée cinq minutes) ; défaut : non."""
+    state = str((cfg or {}).get('state_dir') or '')
+
+    def lire():
+        try:
+            con = _lecture(cfg)
+            if con is None:
+                return False
+            try:
+                valeur = _reglage(con, CLE_DETAILS + str(owner or 'cabinet')[:200])
+            finally:
+                con.close()
+        except (sqlite3.Error, ValueError, TypeError):
+            return False
+        return valeur is True
+    return _garde(('details', state, str(owner or 'cabinet')), lire, GARDE_S)
+
+
 def marquer_densite(html, cfg=None, owner=None):
-    """Pose ``data-densite`` sur ``<body>`` (une seule fois). Toute erreur de lecture rend le défaut ; jamais une page en erreur."""
-    if not isinstance(html, str) or re.search(r'<body[^>]*\sdata-densite=', html[:4000]):
+    """Pose ``data-densite`` sur ``<body>`` (une seule fois) et, si la personne l'a choisi, ``data-details-techniques`` (5.6.115, E1 :
+    sans cet attribut, tout élément ``.ax-technique`` est masqué). Toute erreur de lecture rend le défaut ; jamais une page en erreur."""
+    if not isinstance(html, str):
         return html
+    tete = html[:4000]
+    poser_densite = not re.search(r'<body[^>]*\sdata-densite=', tete)
+    poser_details = not re.search(r'<body[^>]*\sdata-details-techniques', tete)
+    if not (poser_densite or poser_details) or not re.search(r'<body(?=[\s>])', html):
+        return html
+    valeur, details = DENSITE_DEFAUT, False
     try:
         if cfg is None:
             from .shell501 import context
@@ -170,10 +197,13 @@ def marquer_densite(html, cfg=None, owner=None):
         if owner is None:
             from .affichage5696 import compte_courant
             owner = compte_courant()
-        valeur = densite_effective(cfg, owner)
+        if poser_densite:
+            valeur = densite_effective(cfg, owner)
+        details = poser_details and details_compte(cfg, owner)
     except Exception:   # noqa: BLE001 — la densité ne bloque jamais une page
-        valeur = DENSITE_DEFAUT
-    return re.sub(r'<body(?=[\s>])', '<body data-densite="%s"' % e(valeur, quote=True), html, count=1)
+        pass
+    ajout = (' data-densite="%s"' % e(valeur, quote=True) if poser_densite else '') + (' data-details-techniques' if details else '')
+    return re.sub(r'<body(?=[\s>])', '<body' + ajout, html, count=1) if ajout else html
 
 
 def identite(cfg):
@@ -424,7 +454,33 @@ def regler_densite(desk, owner, choix, attendu):
     return {'enregistre': True, 'densite': choix, 'message': 'Densité d’affichage enregistrée.'}
 
 
+def regler_details(desk, owner, afficher):
+    """5.6.115 (E1) : « Afficher les détails techniques » pour la personne seule."""
+    if not isinstance(afficher, bool):
+        raise Stop('details_invalide')
+    cle = CLE_DETAILS + str(owner or 'cabinet')[:200]
+    if (desk.settings(cle, False) is True) == afficher:
+        return {'enregistre': True, 'inchange': True, 'details': afficher, 'message': 'Déjà enregistré.'}
+    desk.setting(cle, afficher)
+    desk.audit('details56115_reglage', {'details': afficher})
+    oublier(desk.c.get('state_dir', ''))
+    return {'enregistre': True, 'details': afficher, 'message': 'Détails techniques affichés.' if afficher else 'Détails techniques masqués.'}
+
+
 # ------------------------------------------------------------------------------------------------ écrans
+def section_details(desk, owner):
+    """5.6.115 (E1) : encadré de Mon compte « Détails techniques » (désactivé par défaut)."""
+    actuel = desk.settings(CLE_DETAILS + str(owner or 'cabinet')[:200], False) is True
+    return ('<section class="ax-card" id="d115-details"><h2>Détails techniques</h2>'
+            '<p class="ax-muted">Par défaut, AxiorHub ne montre que ce qui sert à décider. Cochez la case pour voir aussi les détails '
+            'techniques : appels au modèle, identifiants des demandes, sources brutes, état des sources de courriels. Votre choix ne '
+            'change que votre affichage.</p>'
+            '<form class="m5-form" data-api="m56106/details" data-reload><input type="hidden" name="cle" value="%s">'
+            '<label class="i100-choix"><input type="checkbox" name="details" value="1"%s> <span>Afficher les détails techniques</span></label> '
+            '<button class="ax-btn" type="submit">Enregistrer</button><p role="status" class="m5-status"></p></form></section>') % (
+        secrets.token_hex(12), ' checked' if actuel else '')
+
+
 def section_compte(desk, owner):
     """Encadré de Mon compte : densité d'affichage de la personne."""
     brut = desk.settings(CLE_DENSITE + str(owner or 'cabinet')[:200], None)
@@ -548,6 +604,9 @@ def _api(env, desk, auth, prefix, name, args, method):
         return _out(json.loads(r[1]))
     if route == 'densite':
         out = regler_densite(desk, me, str(data.get('densite') or ''), str(data.get('revision') or ''))
+    elif route == 'details':
+        brut = data.get('details')
+        out = regler_details(desk, me, brut is True or str(brut or '').lower() in ('1', 'true', 'on', 'oui'))
     elif route == 'identite/logo':
         out = deposer(desk, me, data.get('revision'), data.get('donnees'))
     else:

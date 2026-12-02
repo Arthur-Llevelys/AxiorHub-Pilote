@@ -101,8 +101,8 @@
 "Open “To review” in the main menu, just after Today.",
 "Choose a filter (All, Emails, Gmail, Documents, AI notes) or use “Search”.",
 "Click an item: the reader shows the draft, the received message, the attachments and the sources.",
-"Correct the text then click “Save”, or decide: “Keep”, “Discard” or “Postpone”.",
-"For a kept draft reply, “Place in Drafts (not sent)” puts it in your drafts: nothing is sent."
+"Correct the text then click “Save”, or decide: “Validate”, “Discard” or, under “More”, “Postpone”.",
+"For a validated draft reply, “Put in my drafts” (“More” menu) puts it in your drafts: nothing is sent."
 ],
 "result": "Each reviewed item leaves the list; a placed draft appears in the Drafts folder of your mailbox, without being sent.",
 "verify": "The “To review” counter goes down and the placed draft is visible in your usual email client.",
@@ -119,10 +119,10 @@
 "example": "Fictitious draft reply to Mr DURAND on case DOS-001, corrected then placed in the drafts.",
 "buttons": [
 "Enregistrer",
-"Retenir",
+"Valider",
 "Écarter",
 "Reporter",
-"Déposer dans Brouillons (sans envoi)"
+"Mettre dans mes brouillons"
 ],
 "version": "5.6.36"
 },

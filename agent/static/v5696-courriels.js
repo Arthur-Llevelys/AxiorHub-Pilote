@@ -51,6 +51,22 @@
     var d = ev.target;
     if (!d.classList || !d.classList.contains('cx96-geste') || !d.open) return;
     var champ = d.querySelector('input:not([type=hidden]),select,textarea');
-    if (champ) champ.focus();
+    if (champ) champ.focus({ preventScroll: true });
   }, true);
+  /* 5.6.115 (E3) : même défilement interne que la boîte de réception (v56106-liste.js) : la vue prend la hauteur restante du poste, la liste
+     et le fil défilent chacun dans leur zone, la page entière ne défile pas. Hauteur remesurée en continu (ResizeObserver). */
+  var ajuster = function () {
+    if (window.matchMedia('(max-width: 900px)').matches) { racine.style.removeProperty('--cx96-haut'); return; }
+    var haut = Math.round(racine.getBoundingClientRect().top + (window.scrollY || 0));
+    var dispo = Math.max(320, window.innerHeight - haut - 8);
+    racine.style.setProperty('--cx96-haut', dispo + 'px');
+    var deborde = document.scrollingElement.scrollHeight - window.innerHeight;   // marge ou pied de page sous la vue : repris sur sa hauteur
+    if (deborde > 0 && dispo - deborde >= 320) racine.style.setProperty('--cx96-haut', (dispo - deborde) + 'px');
+  };
+  window.addEventListener('resize', ajuster);
+  ajuster();
+  if (typeof window.ResizeObserver === 'function') {
+    var prevu = 0;
+    new window.ResizeObserver(function () { if (prevu) return; prevu = window.requestAnimationFrame(function () { prevu = 0; ajuster(); }); }).observe(document.body);
+  }
 })();

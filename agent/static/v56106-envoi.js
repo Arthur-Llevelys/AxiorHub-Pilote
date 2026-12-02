@@ -53,6 +53,19 @@
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function local(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
   function dansUneHeure() { var d = new Date(Date.now() + 3600 * 1000); d.setMinutes(d.getMinutes() < 30 ? 30 : 60, 0, 0); return local(d); }
+  // 5.6.115 (D1, D2) : horaires proposés partout où l'on programme un envoi (À relire, « Répondre plus tard », Options d'envoi) ; heure lue
+  // par le serveur dans le fuseau du cabinet, comme la date choisie à la main. « Ce soir 18 h » n'est proposé qu'avant 17 h 55 ; « Lundi 9 h »
+  // seulement s'il diffère de « Demain 9 h ».
+  function horaires(maintenant) {
+    var d = new Date(maintenant || Date.now()), out = [{ cle: 'heure', libelle: 'Dans 1 h', quand: dansUneHeure() }];
+    var soir = new Date(d.getTime()); soir.setHours(18, 0, 0, 0);
+    if (soir.getTime() - d.getTime() >= 5 * 60 * 1000) out.push({ cle: 'soir', libelle: 'Ce soir 18 h', quand: local(soir) });
+    var demain = new Date(d.getTime()); demain.setDate(d.getDate() + 1); demain.setHours(9, 0, 0, 0);
+    out.push({ cle: 'demain', libelle: 'Demain 9 h', quand: local(demain) });
+    var lundi = new Date(d.getTime()); lundi.setDate(d.getDate() + (((8 - d.getDay()) % 7) || 7)); lundi.setHours(9, 0, 0, 0);
+    if (lundi.getTime() !== demain.getTime()) out.push({ cle: 'lundi', libelle: 'Lundi 9 h', quand: local(lundi) });
+    return out;
+  }
 
   // ------------------------------------------------------------------ zone « Options d'envoi » de la rédaction
   var serie = 0;
@@ -72,9 +85,21 @@
     var quand = el('input', { type: 'datetime-local', id: idq, 'class': 'e106-quand', step: '60' });
     var aide = el('span', { 'class': 'ax-muted e106-aide', text: 'Heure du cabinet' + (reglage.fuseau ? ' (' + reglage.fuseau + ')' : '') + '. Le message reste dans Brouillons jusqu’à son départ.' });
     var bloc = el('div', { 'class': 'e106-programme', hidden: 'hidden' }, [el('label', { 'for': idq, text: 'Date et heure d’envoi ' }), quand, aide]);
+    var choix = el('div', { 'class': 'e115-horaires', role: 'group', 'aria-label': 'Horaires proposés' });   // 5.6.115 (D2) : un clic par horaire
+    horaires().forEach(function (h) {
+      var b = el('button', { type: 'button', 'class': 'ax-btn ghost e115-horaire', 'data-e115-horaire': h.cle, 'aria-pressed': 'false', text: h.libelle });
+      b.addEventListener('click', function () {
+        quand.value = h.quand;
+        choix.querySelectorAll('[data-e115-horaire]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        quand.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      choix.appendChild(b);
+    });
+    quand.addEventListener('input', function () { choix.querySelectorAll('[data-e115-horaire]').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); }); });
+    bloc.insertBefore(choix, bloc.firstChild);
     prog.input.addEventListener('change', function () {
       bloc.hidden = !prog.input.checked;
-      if (prog.input.checked) { quand.min = local(new Date(Date.now() + 2 * 60 * 1000)); if (!quand.value) quand.value = dansUneHeure(); quand.focus(); }
+      if (prog.input.checked) { quand.min = local(new Date(Date.now() + 2 * 60 * 1000)); if (!quand.value) quand.value = dansUneHeure(); quand.focus({ preventScroll: true }); }
     });
     var idd = 'e106-delai-' + (++serie);
     var select = el('select', { id: idd, 'class': 'e106-delai' });
@@ -89,6 +114,26 @@
     [imp.node, acc.node, prog.node, bloc, delai].forEach(function (n) { fs.appendChild(n); });
     zone.appendChild(fs);
     if (!reglage.charge) charger();   // délai du compte et fuseau du cabinet
+  }
+  // 5.6.115 (D2) : « Répondre plus tard » : la zone s'ouvre, « Programmer l'envoi » est coché et les horaires proposés reçoivent le focus.
+  // Rien ne part : la personne choisit l'horaire, écrit sa réponse, puis « Envoyer » et sa confirmation habituelle.
+  function programmer(zone) {
+    if (!zone) return;
+    if (!zone.getAttribute('data-e106')) equiper(zone);
+    if ('open' in zone) zone.open = true;
+    var prog = zone.querySelector('.e106-programmer');
+    if (prog && !prog.checked) { prog.checked = true; prog.dispatchEvent(new Event('change', { bubbles: true })); }
+    var premier = zone.querySelector('[data-e115-horaire]');
+    if (premier) premier.focus({ preventScroll: true });
+  }
+  // 5.6.115 (D1) : confirmation depuis À relire (jeton d'aperçu déjà obtenu) : même file d'envoi, mêmes garde-fous que la messagerie.
+  // ``quand`` vide : départ après le délai d'annulation du compte (bandeau « Annuler ») ; sinon : envoi programmé à cette heure.
+  function confirmerQuand(token, quand, hooks) {
+    return api('m56106/envoi/confirmer', { token: token, quand: quand || '', accuse: false, importance: false, cle: cle() }).then(function (x) {
+      if (x.genre === 'differe') { bandeau(x, hooks || {}); x.bandeau = true; }
+      charger();
+      return x;
+    });
   }
   function lire(form) {
     var zone = form && form.querySelector('.bx5628-options-envoi');
@@ -403,7 +448,9 @@
     });
   }
 
-  window.axh56106Envoi = { equiper: equiper, confirmer: confirmer, resume: resume, charger: charger };
+  window.axh56106Envoi = { equiper: equiper, confirmer: confirmer, resume: resume, charger: charger,
+                           horaires: horaires, programmer: programmer, confirmerQuand: confirmerQuand,   // 5.6.115 (D1, D2)
+                           delai: function () { return reglage.delai; }, suspendu: function () { return !!(reglage.suspension && reglage.suspension.actif); } };
 
   document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('.bx5628-options-envoi').forEach(equiper);

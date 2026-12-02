@@ -294,8 +294,9 @@ def vue_file_html(desk, prefix, owner, role, filtre='tout', page=1):
             '<p class="f100-explication">Même liste, même ordre qu’Aujourd’hui : échéances confirmées, audiences, décisions, travaux prêts, puis dates à vérifier.</p>'
             '<nav class="q51-filters" aria-label="Catégories de la file">%s</nav>%s%s%s'
             '<p class="f100-historique"><a href="%s">Cartes détaillées de la file (filtres historiques)</a></p></section>'
-            '<script type="application/json" data-f96-messages>%s</script><script defer src="%s"></script>%s</div>') % (
+            '<script type="application/json" data-f96-messages>%s</script><script defer src="%s"></script><script defer src="%s"></script>%s</div>') % (
         attrs, e(prefix + '/aujourdhui', quote=True), onglets, panne, corps, pager, e(prefix + '/aujourdhui?file=decider', quote=True), acc._messages(),
+        e(prefix + '/static/v56115-stable.js', quote=True),   # 5.6.115 (C3) : rechargement après une décision, position rétablie
         e(prefix + '/static/v5696-accueil.js', quote=True), lecteur_script(prefix) + _volet_js(prefix))
 
 

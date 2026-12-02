@@ -34,7 +34,7 @@ EXTRA_REASONS = {
                                    'un modèle local trop lourd pour le serveur ralentit toute la file.',
     'jurisprudence_officielle_verifiee_absente': 'Aucune décision officielle vérifiée n’a été trouvée : l’avis n’est pas rédigé sans source vérifiée. '
                                                  'Lancez d’abord une recherche de jurisprudence dans le dossier.',
-    'traitement_deja_en_cours': 'Un autre travail tenait le verrou ; la demande sera reprise.',
+    'traitement_deja_en_cours': 'Une autre préparation était en cours sur ce brouillon. Relancez.',   # 5.6.115 (E1) : phrase d'action pour l'avocat
 }
 
 

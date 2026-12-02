@@ -54,7 +54,7 @@ class G09Familles(Finances):
         self.assertEqual(v['familles']['honoraires']['EUR']['constate_entrees'], 30000)
         self.assertEqual(v['familles']['honoraires']['EUR']['prevu_entrees'], 60000)   # reste dû : prévu, pas encaissé
         self.assertEqual(v['familles']['fonds_tiers']['EUR']['solde_constate'], 500000)
-        self.assertEqual(hon.indicateurs(self.desk, AVOCAT, MID)['encaisse']['ttc']['montant'], '300.00')   # l'encaissé ignore les fonds de tiers
+        self.assertEqual(hon.indicateurs(self.desk, AVOCAT, MID, debut=JOUR[:8] + '01', fin=JOUR)['encaisse']['ttc']['montant'], '300.00')   # l'encaissé ignore les fonds de tiers (5.6.115 : période du paiement fixée, le test ne dépend plus du mois en cours)
         self.assertTrue(any('ni des honoraires' in m for m in v['mentions']))
 
     def test_G09_mutation_un_fonds_classe_en_honoraires_gonflerait_l_encaisse(self):

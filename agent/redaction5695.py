@@ -58,6 +58,11 @@ MENTION = re.compile(r'^\s*\[\s*(?:à|a)\s+(?:compl[ée]ter|relire)\b[^\]]*\]\s*
 _LIGNE_CHOIX = re.compile(r'^[ \t>]*▸[ \t]*choix\s+(?:à|a)\s+faire\b[ \t]*:?[ \t]*(.*)$', re.I)
 _LIGNE_VARIANTE = re.compile(r'^[ \t>]*▸[ \t]*variante[ \t]+([a-z])\b[ \t]*(?:\((.*)\))?.*$', re.I)
 _LIGNE_FIN = re.compile(r'^[ \t>]*▸[ \t]*fin\s+des\s+variantes\b.*$', re.I)
+# 5.6.115 (C4) : en-têtes écrits SANS le signe ▸ (« Variante A (si vous acceptez) » seule sur sa ligne) : reconnus aussi, en ligne entière
+# seulement (une phrase qui commence par « Variante » n'est pas un en-tête).
+_LIGNE_CHOIX_NUE = re.compile(r'^[ \t>*_]*choix\s+(?:à|a)\s+faire\b[ \t]*:[ \t]*(.*)$', re.I)
+_LIGNE_VARIANTE_NUE = re.compile(r'^[ \t>*_]*variante[ \t]+([a-c])\b[ \t]*(?:\((.*)\))?[ \t]*[:.]?[ \t*_]*$', re.I)
+_LIGNE_FIN_NUE = re.compile(r'^[ \t>*_]*fin\s+des\s+variantes\b[ \t.:*_]*$', re.I)
 _LIGNE_PROPOSITION = re.compile(r'^[ \t>]*▸[ \t]*proposition\s+(?:à|a)\s+confirmer\b[ \t]*:?[ \t]*(.*)$', re.I)
 _LIGNE_FIN_PROPOSITION = re.compile(r'^[ \t>]*▸[ \t]*fin\s+de\s+la\s+proposition\b.*$', re.I)
 _FORMULE_FIN = re.compile(r'^\s*(?:je vous prie|veuillez agr[ée]er|bien (?:à vous|cordialement)|tr[èe]s cordialement|cordialement|'
@@ -81,6 +86,13 @@ _LIGNE_SIGNATURE = re.compile(r"^(?:ma[iî]tre|me\b|avocate?s?\b|le cabinet|cabi
                               r"pour le cabinet|signature)", re.I)
 _POURCENT = re.compile(r'(?<![\w.,])(\d{1,3}(?:[.,]\d{1,2})?)\s?(?:%|pour\s?cent)', re.I)
 
+# 5.6.115 (C4) : double crochet laissé par le modèle sous une autre forme que [[CHOIX n]] : « [[VARIANTE 1]] », « [[OPTION 2]] »,
+# « [[À COMPLÉTER]] »… Les formes « variante / option / alternative / proposition + numéro ou lettre » désignent un choix ; toute autre forme
+# est un trou à compléter ; un choix sans variante est signalé à sa place (décision attendue), jamais retiré sans bruit.
+CROCHETS_DOUBLES = re.compile(r'\[\[\s*([^\[\]\n]{0,120}?)\s*\]\]')
+_ALIAS_CHOIX = re.compile(r'\[\[\s*(?:choix|variante|option|alternative|proposition|branche)s?\s*(?:n[°o]\.?\s*)?(\d{1,2}|[a-c])\s*\]\]', re.I)
+SANS_VARIANTES = '[À COMPLÉTER : décision à prendre ici — aucune variante n’a été proposée]'
+
 MESSAGES = {
     'version_perimee': 'Le texte a changé depuis l’affichage de la page : rien n’a été modifié. Rechargez la page puis refaites votre choix.',
     'choix_introuvable': 'Ce choix n’existe plus dans le texte : rechargez la page.',
@@ -88,7 +100,7 @@ MESSAGES = {
     'variante_vide': 'Cette variante est vide : modifiez directement le texte.',
     'bloc_variantes_incomplet': 'Le bloc de variantes a été modifié à la main (ligne « ▸ Fin des variantes » absente) : finissez le choix directement dans le texte.',
     'trop_de_marqueurs_a_completer': 'Plus de 2 faits restent « à compléter » : relisez et complétez le texte avant de le déposer.',
-    'brouillon_variante_a_choisir': 'Ce brouillon contient encore des variantes ou une proposition à confirmer : gardez ou retirez chacune avant tout envoi.',
+    'brouillon_variante_a_choisir': 'Ce brouillon contient encore des variantes, une proposition à confirmer ou un repère « [[…]] » : gardez ou retirez chacun avant tout envoi.',
     'brouillon_a_relire': 'Ce brouillon porte encore la mention « [À RELIRE] » : relisez-le et retirez la mention avant tout envoi.',
 }
 
@@ -259,10 +271,12 @@ def consolider(variantes):
 
 
 def remapper(body, mapping, total):
-    """Repères [[CHOIX n]] du corps renumérotés après fusion ; un repère vers un point vide est retiré."""
+    """Repères [[CHOIX n]] du corps renumérotés après fusion. 5.6.115 (C4) : un repère vers un point vide (aucune variante) n'est plus
+    retiré sans bruit quand AUCUN point ne reste : la décision attendue est signalée à sa place (``SANS_VARIANTES``, bloquant à l'envoi).
+    Quand d'autres points existent, un repère mal numéroté reste retiré (cas R27 : les blocs sont placés avant la politesse)."""
     def put(m):
         n = mapping.get(int(m.group(1)))
-        return '[[CHOIX %d]]' % n if n and n <= total else ''
+        return '[[CHOIX %d]]' % n if n and n <= total else ('' if total else SANS_VARIANTES)
     return REPERE.sub(put, str(body or ''))
 
 
@@ -416,15 +430,35 @@ _PUCE = re.compile(r'^\s*(?:[-–—•*]|\d+[.)])\s+')
 
 
 def _sans_ref(texte):
-    return re.sub(r'[ \t]{2,}', ' ', _REF.sub('', str(texte or ''))).strip(' \t:;,–—-') if _REF.search(str(texte or '')) else str(texte or '')
+    texte = _ALIAS_CHOIX.sub(_alias_choix, str(texte or ''))   # 5.6.115 (C4) : « [[VARIANTE 1]] » dans une option est un repère, pas un texte
+    return re.sub(r'[ \t]{2,}', ' ', _REF.sub('', texte)).strip(' \t:;,–—-') if _REF.search(texte) else texte
+
+
+def _alias_choix(m):
+    v = m.group(1)
+    return '[[CHOIX %d]]' % (int(v) if v.isdigit() else 'abc'.index(v.lower()) + 1)
+
+
+def residuels(texte, total):
+    """5.6.115 (C4) : doubles crochets restés après le traitement des repères. [[CHOIX n]] d'un point existant : gardé (placement) ;
+    [[CHOIX n]] sans point : décision attendue signalée (``SANS_VARIANTES``) ; tout autre [[…]] : trou « [À COMPLÉTER : …] »."""
+    def put(m):
+        r = REPERE.fullmatch(m.group(0))
+        if r:
+            return m.group(0) if 1 <= int(r.group(1)) <= total else ('' if total else SANS_VARIANTES)
+        inner = re.sub(r'^(?:à|a)\s+compl[ée]ter\b\s*:?\s*', '', m.group(1).strip(), flags=re.I).strip(' :')
+        return '[À COMPLÉTER : %s]' % (inner[:120] or 'information manquante')
+    return CROCHETS_DOUBLES.sub(put, _ALIAS_CHOIX.sub(_alias_choix, str(texte or '')))
 
 
 def traiter_reperes(body, total):
     """Ligne faite d'un seul repère « CHOIX n » d'un bloc existant : [[CHOIX n]] (placement) ; ligne qui énumère une option
     (« - [CHOIX 1.2] : … ») : retirée (les options vivent dans leur bloc, ou nulle part) ; repère au milieu d'une phrase : retiré ;
-    en-tête « Options : » resté sans liste : retiré."""
+    en-tête « Options : » resté sans liste : retiré.
+    5.6.115 (C4) : « [[VARIANTE 1]] », « [[OPTION 2]] »… lus comme [[CHOIX n]] ; un repère sans point de variantes (aucune variante
+    proposée) est signalé à sa place au lieu d'être retiré ; tout autre double crochet devient un trou à compléter."""
     kept = []
-    for line in str(body or '').split('\n'):
+    for line in _ALIAS_CHOIX.sub(_alias_choix, str(body or '')).split('\n'):
         refs = list(_REF.finditer(line))
         if not refs:
             kept.append(line)
@@ -436,8 +470,10 @@ def traiter_reperes(body, total):
         if not rest:
             if 1 <= n <= total:
                 kept.append('[[CHOIX %d]]' % n)
+            elif not total and refs[0].group(0).startswith('[['):   # 5.6.115 (C4) : [[CHOIX n]] alors qu'aucune variante n'existe
+                kept.append(SANS_VARIANTES)
             continue
-        kept.append(re.sub(r'[ \t]{2,}', ' ', _REF.sub('', line)).rstrip())
+        kept.append(re.sub(r'[ \t]{2,}', ' ', _REF.sub(lambda m: SANS_VARIANTES if not total and m.group(0).startswith('[[') else '', line)).rstrip())
     out = []
     for i, line in enumerate(kept):
         if _ENTETE_OPTIONS.match(line):
@@ -445,7 +481,7 @@ def traiter_reperes(body, total):
             if not _PUCE.match(following):
                 continue
         out.append(line)
-    return '\n'.join(out)
+    return residuels('\n'.join(out), total)
 
 
 def preparer(result):
@@ -741,16 +777,18 @@ def bloc(point):
 def assembler(body, variantes):
     """Corps déposé : chaque repère [[CHOIX n]] remplacé par son bloc ; un point sans repère est placé avant la formule de politesse
     (à défaut, à la fin). Un repère sans point est retiré. Le reste du texte n'est jamais modifié."""
-    text = str(body or '').replace('\r\n', '\n').strip()
+    text = _ALIAS_CHOIX.sub(_alias_choix, str(body or '').replace('\r\n', '\n').strip())   # 5.6.115 (C4) : [[VARIANTE n]], [[OPTION n]]
     placed = set()
 
     def put(match):
         n = int(match.group(1))
-        if n in placed or not 1 <= n <= len(variantes or []):
+        if n in placed:
             return ''
+        if not 1 <= n <= len(variantes or []):
+            return '' if variantes else SANS_VARIANTES   # 5.6.115 (C4) : aucun point de variantes : la décision attendue est signalée
         placed.add(n)
         return '\n\n' + bloc(variantes[n - 1]) + '\n\n'
-    text = REPERE.sub(put, text)
+    text = residuels(REPERE.sub(put, text), 0)   # 5.6.115 (C4) : aucun autre « [[…]] » ne reste dans le corps déposé
     missing = [bloc(p) for n, p in enumerate(variantes or [], 1) if n not in placed and p.get('options')]
     if missing:
         lines = text.split('\n')
@@ -775,7 +813,10 @@ def blocs(texte):
         out.append(block)
     for line in str(texte or '').splitlines(keepends=True):
         raw = line.rstrip('\r\n')
-        head, var, end = _LIGNE_CHOIX.match(raw), _LIGNE_VARIANTE.match(raw), _LIGNE_FIN.match(raw)
+        # 5.6.115 (C4) : en-têtes sans le signe ▸ reconnus aussi (ligne entière)
+        head = _LIGNE_CHOIX.match(raw) or _LIGNE_CHOIX_NUE.match(raw)
+        var = _LIGNE_VARIANTE.match(raw) or _LIGNE_VARIANTE_NUE.match(raw)
+        end = _LIGNE_FIN.match(raw) or _LIGNE_FIN_NUE.match(raw)
         prop, end_prop = _LIGNE_PROPOSITION.match(raw), _LIGNE_FIN_PROPOSITION.match(raw)
         if head or prop:
             if cur:
@@ -850,8 +891,10 @@ def compter(texte):
     text = str(texte or '')
     found = blocs(text)
     stray = 1 if not found and VARIANTES.search(text) else 0
-    return {'choix': len(found) + stray, 'options': sum(len(b['options']) for b in found if not b['proposition']),
-            'propositions': sum(1 for b in found if b['proposition']), 'marqueurs': len(MARKER.findall(text)), 'relire': len(RELIRE.findall(text))}
+    restes = len(CROCHETS_DOUBLES.findall(text))   # 5.6.115 (C4) : « [[…]] » résiduel = choix à faire, bloquant
+    return {'choix': len(found) + stray + restes, 'options': sum(len(b['options']) for b in found if not b['proposition']),
+            'propositions': sum(1 for b in found if b['proposition']), 'marqueurs': len(MARKER.findall(text)), 'relire': len(RELIRE.findall(text)),
+            'crochets_doubles': restes}
 
 
 def mention_objet(choix, faits):

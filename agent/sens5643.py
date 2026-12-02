@@ -25,6 +25,10 @@ MARKER = re.compile(r'\[\s*(?:à|a)\s+compl[ée]ter\b[^\]]*\]', re.I)
 RELIRE = re.compile(r'\[\s*(?:à|a)\s+relire\b[^\]]*\]', re.I)
 VARIANTES = re.compile(r'▸\s*(?:variante\s+[a-z]\b|fin\s+des\s+variantes|choix\s+(?:à|a)\s+faire|proposition\s+(?:à|a)\s+confirmer|'
                        r'fin\s+de\s+la\s+proposition)', re.I)   # v2 : « Proposition à confirmer » (une seule option) bloque aussi
+# 5.6.115 (C4) : tout double crochet résiduel (« [[VARIANTE 1]] », « [[OPTION 2]] », « [[À COMPLÉTER]] »…) et les en-têtes « Variante A (…) »
+# écrits sans le signe ▸, seuls sur leur ligne (texte brut, ou HTML : entre deux balises) : un choix reste à faire, l'envoi est bloqué.
+CROCHETS_DOUBLES = re.compile(r'\[\[[^\[\]\n]{0,120}\]\]')
+VARIANTES_NUES = re.compile(r'(?:^|>)[ \t>*_]*variante[ \t]+[a-c]\b[ \t]*(?:\([^()\n<]*\))?[ \t]*[:.]?[ \t*_]*(?:$|<)', re.I | re.M)
 SALUTATIONS = re.compile(r'^\s*(?:madame|monsieur|ma(?:î|i)tre|cher|ch(?:è|e)re|bonjour)[^\n]*$|'
                          r'je vous prie[^\n]*$|bien (?:à vous|cordialement)[^\n]*$|cordialement[^\n]*$', re.I | re.M)
 
@@ -183,7 +187,7 @@ def blocage_envoi(subject, *texts):
     every = [str(subject or '')] + [str(t or '') for t in texts]
     if any(MARKER.search(t) for t in every):
         return 'brouillon_a_completer'
-    if any(VARIANTES.search(t) for t in every):
+    if any(VARIANTES.search(t) or VARIANTES_NUES.search(t) or CROCHETS_DOUBLES.search(t) for t in every):   # 5.6.115 (C4)
         return 'brouillon_variante_a_choisir'
     if any(RELIRE.search(t) for t in every):
         return 'brouillon_a_relire'
@@ -195,8 +199,8 @@ def redaction_status(body):
     5.6.95 : un bloc de variantes non choisi n'est pas « complet » : 'partial' (le reste du courriel est rédigé)."""
     text = str(body or '')
     markers = MARKER.findall(text)
-    if not markers:
-        return 'partial' if VARIANTES.search(text) else 'complete'
+    if not markers:   # 5.6.115 (C4) : un « [[…]] » résiduel ou une variante sans ▸ n'est pas « complet » non plus
+        return 'partial' if (VARIANTES.search(text) or VARIANTES_NUES.search(text) or CROCHETS_DOUBLES.search(text)) else 'complete'
     rest = MARKER.sub('', text)
     rest = SALUTATIONS.sub('', rest)
     substantive = re.sub(r'\s+', ' ', rest).strip()

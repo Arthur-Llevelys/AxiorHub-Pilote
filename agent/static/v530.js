@@ -31,21 +31,26 @@
     });
   }
   function busy(btn, on) { if (btn) { btn.disabled = on; btn.setAttribute('aria-busy', on ? 'true' : 'false'); } }
-  function part(name, target) {
+  function part(name, target, auto) {   // auto : relecture périodique (5.6.115, C3 : attend la fin d'une saisie n'importe où dans la page)
     return call('m530/part?name=' + encodeURIComponent(name) + '&prefix=' + encodeURIComponent(prefix)).then(function (d) {
       var el = $(target);
-      // 5.6.89 (OP02) : pas de remplacement sous le clavier ou sur un détail déplié ; la zone reste à jour au cycle suivant
-      if (el && (el.contains(document.activeElement) || (el.querySelector && el.querySelector('details[open]')))) return d;
-      if (el && typeof d.html === 'string' && el.innerHTML !== d.html) { var y = el.scrollTop; el.innerHTML = d.html; el.scrollTop = y; }
+      if (!el || typeof d.html !== 'string') return d;
+      // 5.6.115 (C3) : remplacement seulement si le contenu a changé, jamais pendant une saisie ; volets ouverts, position de la page et des
+      // blocs conservés (v56115-stable.js). Sans cet outil : règle de la 5.6.89 (OP02), pas de remplacement sous le clavier ni sur un détail déplié.
+      if (window.AX115stable) { if (!window.AX115stable.remplacer(el, d.html, { auto: !!auto })) return d; }
+      else {
+        if (el.contains(document.activeElement) || (el.querySelector && el.querySelector('details[open]'))) return d;
+        if (el.innerHTML !== d.html) { var y = el.scrollTop; el.innerHTML = d.html; el.scrollTop = y; }
+      }
       if (name === 'feed') showFeed(state.feed);
       return d;
     }).catch(function () { /* l'écran reste utilisable : prochaine tentative au cycle suivant */ });
   }
   function refresh() {
-    part('header', '#c530-header');
-    part('feed', '#c530-feed');
+    part('header', '#c530-header', true);
+    part('feed', '#c530-feed', true);
     var th = $('.c530-thread');
-    if (th && th.getAttribute('data-waiting') === '1') part('thread', '.c530-thread-wrap');
+    if (th && th.getAttribute('data-waiting') === '1') part('thread', '.c530-thread-wrap', true);
   }
 
   // ---------------------------------------------------------------- fil de conversation (enveloppe pour le rafraîchir)
@@ -139,7 +144,7 @@
   var sendBtn = $('#c530-send');
   function send(extra) {
     var value = extra && extra.text ? extra.text : text.value.trim();
-    if (value.length < 3) { toast('Écrivez ou dictez d’abord votre instruction.', true); text.focus(); return; }
+    if (value.length < 3) { toast('Écrivez ou dictez d’abord votre instruction.', true); text.focus({ preventScroll: true }); return; }
     var body = { text: value, matter: extra && extra.matter ? extra.matter : (override.value || ''), attachments: extra ? [] : state.files.map(function (f) { return f.id; }) };
     if (extra && extra.mode) body.mode = extra.mode;
     busy(sendBtn, true);
@@ -313,21 +318,21 @@
         .catch(function (err) { toast(err.message, true); busy(ok, false); });
     });
     content.appendChild(form);
-    drawer.hidden = false; title.focus();
+    drawer.hidden = false; title.focus({ preventScroll: true });   // 5.6.115 (C3) : panneau fixe, la page ne saute pas
   }
-  function closeDrawer() { drawer.hidden = true; content.textContent = ''; if (state.lastFocus) state.lastFocus.focus(); }
+  function closeDrawer() { drawer.hidden = true; content.textContent = ''; if (state.lastFocus) state.lastFocus.focus({ preventScroll: true }); }
   function openItem(id, from) {
     state.lastFocus = from || null;
     drawer.hidden = false; content.textContent = 'Ouverture…';
     call('m530/item?id=' + encodeURIComponent(id) + '&prefix=' + encodeURIComponent(prefix)).then(function (d) {
-      content.innerHTML = d.html; var c = $('.c530-close', drawer); if (c) c.focus();
+      content.innerHTML = d.html; var c = $('.c530-close', drawer); if (c) c.focus({ preventScroll: true });
     }).catch(function (err) { content.textContent = err.message; });
   }
   function openJob(id, from) {
     state.lastFocus = from || null;
     drawer.hidden = false; content.textContent = 'Ouverture…';
     call('m530/job?id=' + encodeURIComponent(id) + '&prefix=' + encodeURIComponent(prefix)).then(function (d) {
-      content.innerHTML = d.html; var c = $('.c530-close', drawer); if (c) c.focus();
+      content.innerHTML = d.html; var c = $('.c530-close', drawer); if (c) c.focus({ preventScroll: true });
     }).catch(function (err) { content.textContent = err.message; });
   }
   drawer.addEventListener('click', function (ev) {
@@ -335,7 +340,8 @@
     var act = ev.target.closest('[data-act]'); if (!act) return;
     var foot = act.closest('[data-item]'), id = foot.getAttribute('data-item'), name = act.getAttribute('data-act');
     var done = function (res) { toast(res.message); closeDrawer(); part('review', '#c530-review'); part('feed', '#c530-feed'); part('thread', '.c530-thread-wrap');
-      if (document.querySelector('#c5656-file')) { if (location.hash) { history.replaceState(null, '', location.pathname + location.search); } setTimeout(function () { location.reload(); }, 600); } };
+      // 5.6.115 (C3) : rechargement complet encore nécessaire ici (file historique) : position et volets rétablis après le chargement
+      if (document.querySelector('#c5656-file')) { if (location.hash) { history.replaceState(null, '', location.pathname + location.search); } if (window.AX115stable) window.AX115stable.recharger(600); else setTimeout(function () { location.reload(); }, 600); } };
     busy(act, true);
     if (name === 'revise') {
       var input = $('#c530-rev', drawer), key = $('input[name=key]', drawer);

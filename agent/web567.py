@@ -61,7 +61,10 @@ def api(env, desk, auth, prefix, name, args, method):
     if name == 'm567/mission/control':
         if str(data.get('action') or '') == 'validate' and role not in ('administrateur', 'avocat'):
             raise Stop('role_insuffisant')
-        return json_out(missions567.control(desk, data, owner, role == 'administrateur'))
+        # 5.6.115 (C2) : depuis l'interface, le lancement qui suit un choix passe en arrière-plan : la réponse au clic est immédiate
+        return json_out(missions567.control(desk, data, owner, role == 'administrateur', fond=True))
+    if name == 'm567/auto':   # 5.6.115 (C3) : interrupteur personnel « Actualisation automatique » de la page Missions
+        return json_out(regler_auto(desk, owner, data.get('auto') is not False))
     if name == 'm567/rule/decide':      # 5.6.13 : règle proposée après une correction
         if role not in ('administrateur', 'avocat'):
             raise Stop('role_insuffisant')
@@ -79,56 +82,62 @@ def api(env, desk, auth, prefix, name, args, method):
     raise Stop('route_inconnue')
 
 
-def cards(rows, prefix):
-    out = ''
-    for row in rows:
-        result, job = row.get('result') or {}, row.get('job') or {}
-        panneau = row.get('panneau') or {}   # 5.6.97 : état explicite et geste utile
-        out += ('<article class="mission567-card" data-mission-id="' + e(row['id']) + '" data-etat="' + e(panneau.get('code', '')) + '"><div class="mission567-state">'
-                + e(panneau.get('libelle') or row['label']) + '</div><h3>'
-                + e(row.get('title') or row['instruction']) + '</h3>' + ('<p class="mission567-sub">' + e(row['subtitle']) + '</p>' if row.get('subtitle') else ''))
-        out += '<p>' + e(row['matter_label'] or 'Cabinet') + '</p><p class="muted">' + e(job.get('progress') or (row.get('plan') or {}).get('deliverable', '')) + '</p>'
-        if panneau.get('geste'):
-            out += '<p class="mission5697-geste">' + e(panneau['geste']) + '</p>'
-        if result.get('text'):
-            out += '<details><summary>Lire la réponse et ses sources</summary><pre>' + e(result['text']) + '</pre></details>'
-        if result.get('open_url'):
-            out += '<a class="btn" href="' + e(result['open_url']) + '">' + ('Relire le brouillon' if row['kind'] == 'mail' else 'Ouvrir le projet') + '</a>'
-        if row['state'] == 'decision':
-            choices = {c['id']: c['label'] for x in row['exceptions'] for c in x.get('candidates', [])}
-            out += '<p>' + e(' '.join(x['message'] for x in row['exceptions'])) + '</p>'
-            if choices:
-                # 5.6.97 : aucun dossier présélectionné : le choix est explicite, puis la même demande repart
-                out += ('<label>Dossier<select class="mission567-choice" required><option value="">Choisir le dossier…</option>' + ''.join('<option value="' + e(k) + '">' + e(v) + '</option>' for k, v in choices.items())
-                        + '</select></label><button type="button" data-mission-control="resolve">Lancer dans ce dossier</button>')
-        if row['state'] in ('error', 'interrupted'):
-            out += '<p class="warn">' + e(job.get('error') or ' '.join(x.get('message', '') for x in row['exceptions'])) + '</p>'
-        if row['state'] in ('suggested','error','interrupted'):
-            out += '<button type="button" data-mission-control="resume">'+('Démarrer la préparation' if row['state']=='suggested' else ('Reprendre' if row['state']=='interrupted' else 'Relancer'))+'</button>'
-        if row['state'] in ('queued', 'running', 'creating', 'paused'):
-            out += '<details><summary>Autres actions</summary><button type="button" data-mission-control="' + ('pause' if row['state'] in missions567.ACTIVE else 'resume') + '">' + ('Suspendre' if row['state'] in missions567.ACTIVE else ('Démarrer la préparation' if row['state']=='suggested' else 'Reprendre')) + '</button></details>'
-        # 5.6.36 : boutons visibles pour annuler une mission ou la retirer de la liste
-        if row['state'] not in ('cancelled',) and row['state'] not in ('verified', 'prepared', 'abstained'):
-            out += ('<button type="button" class="ghost" data-mission5636="annuler" data-confirm="Annuler définitivement cette mission ? '
-                    'Un projet déjà déposé reste dans le dossier.">Annuler la mission</button>')
-        if row['state'] not in missions567.ACTIVE and row['state'] != 'suspended':
-            out += '<button type="button" class="ghost" data-mission5636="retirer">Retirer de la liste</button>'
-        if row.get('synthese_donnees'):   # 5.6.89 : Données utilisées, Services destinataires, Limites
-            from .data_policy5689 import synthese_rendu
-            out += '<details><summary>Données et services</summary>' + synthese_rendu(row['synthese_donnees']) + '</details>'
-        out += '<details><summary>Plan, limites et preuve</summary><ol>' + ''.join('<li>' + e(x) + '</li>' for x in (row.get('plan') or {}).get('steps', [])) + '</ol><p>' + e(' · '.join((row.get('plan') or {}).get('restrictions', []))) + '</p>'
-        if result.get('proof'):
-            out += '<p>Relecture : ' + e(str(result['proof'])) + '</p>'
-        out += '</details></article>'
-    return out or '<p class="notice">Confiez une première mission avec le bouton robot. Son contexte et son état seront conservés ici.</p>'
+AUTO_CLE = 'missions115:arret:'   # + compte : actualisation automatique de la page Missions arrêtée par cette personne
+FILTRES = (('a_relire', 'À relire'), ('en_cours', 'En cours'), ('non_terminees', 'Non terminées'), ('toutes', 'Toutes'))
+
+
+def auto_actif(desk, owner):
+    """5.6.115 (C3) : actualisation automatique de la page Missions (activée par défaut ; choix mémorisé pour la personne)."""
+    return not bool(desk.settings(AUTO_CLE + str(owner or 'cabinet'), False))
+
+
+def regler_auto(desk, owner, actif):
+    desk.setting(AUTO_CLE + str(owner or 'cabinet'), not bool(actif))
+    return {'auto': bool(actif)}
+
+
+def ligne(row):
+    """5.6.115 (E3) : une ligne de la liste Missions. Même gabarit que ``ligne115`` de v567.js (le navigateur ne remplace une ligne que si
+    son contenu a changé) : demande abrégée, dossier, état en clair, date."""
+    l = row.get('ligne115') or missions567.ligne_liste(row)
+    return ('<li class="mission115-ligne" data-mission-id="' + e(row['id']) + '" data-etat="' + e(l['code']) + '" data-filtre="' + e(l['filtre']) + '">'
+            '<button type="button" class="mission115-choisir" aria-pressed="false">'
+            '<span class="mission115-demande">' + e(l['demande']) + '</span>'
+            '<span class="mission115-meta"><span class="mission115-dossier">' + e(l['dossier']) + '</span>'
+            '<span class="mission115-etat">' + e(l['etat']) + '</span>'
+            '<time datetime="' + e(l['quand']) + '">' + e(l['date']) + '</time></span></button></li>')
+
+
+def _compte(rows, filtre):
+    cats = {'a_relire': ('a_relire',), 'en_cours': ('en_cours',), 'non_terminees': ('en_cours', 'a_reprendre')}.get(filtre)
+    return sum(1 for r in rows if cats is None or (r.get('ligne115') or {}).get('filtre') in cats)
 
 
 def page(desk, auth, prefix, env):
+    """5.6.115 (E3, C3) : liste compacte à gauche (une ligne par mission, défilement propre), détail de la mission choisie à droite
+    (défilement propre, pied d'actions toujours visible), filtres en haut ; la page tient dans l'écran et ne défile pas en entier.
+    Le détail est dessiné par v567.js à partir des données jointes (un seul gabarit de carte, celui du volet de l'assistant)."""
     from .web440 import shell
     owner, role = actor(env)
     rows = missions567.listing(desk, owner, role == 'administrateur', prefix)
-    body = '<section class="mission567-heading"><h1>Vos missions</h1><p>Donnez le résultat attendu. AxiorHub prépare les travaux internes et vous signale les points à décider.</p><button type="button" data-mission-open>Confier une mission</button><button type="button" data-briefing567>Écouter le briefing</button><a href="' + e(prefix) + '/engagements">Engagements et suites automatiques</a><a href="' + e(prefix) + '/parametres/proactivite">Régler les initiatives</a></section>'
-    body += '<p id="mission567-page-status" role="status"></p><div id="mission567-list" class="mission567-grid">' + cards(rows, prefix) + '</div>'
+    auto = auto_actif(desk, owner)
+    filtres = ''.join('<button type="button" class="mission115-filtre" data-filtre115="' + k + '" aria-pressed="' + ('true' if k == 'toutes' else 'false') + '">'
+                      + e(v) + ' <span class="mission115-compte">' + str(_compte(rows, k)) + '</span></button>' for k, v in FILTRES)
+    body = ('<section class="mission115-page" data-mission115-page data-auto="' + ('1' if auto else '0') + '" aria-labelledby="mission115-titre">'
+            '<header class="mission115-tete"><h1 id="mission115-titre">Missions</h1>'
+            '<div class="mission115-actions-page"><button type="button" data-mission-open>Confier une mission</button>'
+            '<button type="button" class="ghost" data-briefing567>Écouter le briefing</button>'
+            '<a href="' + e(prefix) + '/engagements">Engagements et suites</a><a href="' + e(prefix) + '/parametres/proactivite">Régler les initiatives</a></div>'
+            '<div class="mission115-filtres" role="group" aria-label="Afficher les missions">' + filtres + '</div>'
+            '<div class="mission115-rafraichir"><label class="mission115-auto"><input type="checkbox" data-mission115-auto' + (' checked' if auto else '') + '> '
+            'Actualisation automatique</label><button type="button" class="ghost" data-mission115-actualiser>Actualiser</button></div>'
+            '<p id="mission567-page-status" class="mission115-statut" role="status"></p></header>'
+            '<div class="mission115-corps"><ul id="mission567-list" class="mission115-liste" aria-label="Missions">' + ''.join(ligne(r) for r in rows) + '</ul>'
+            '<section id="mission115-detail" class="mission115-detail" aria-label="Mission choisie" tabindex="-1"><div class="mission115-detail-corps">'
+            + ('<p class="mission115-vide">Choisissez une mission dans la liste.</p>' if rows else
+               '<p class="notice">Confiez une première mission avec le bouton robot. Son contexte et son état seront conservés ici.</p>')
+            + '</div></section></div></section>'
+            '<script type="application/json" id="mission115-donnees">' + json.dumps(rows, ensure_ascii=False, default=str).replace('<', '\\u003c') + '</script>')
     return shell('Missions', body, prefix, auth['csrf'], '/aujourdhui')
 
 

@@ -64,14 +64,15 @@ MAX_POST = 200_000
 REPORT_MAX = 366 * 86400
 _SECRET = secrets.token_bytes(32)   # signature des curseurs : propre au processus (un curseur d'avant un redémarrage est refusé, 422)
 
-TYPES = {'proposition': 'Proposition', 'imap': 'Brouillon', 'gmail': 'Brouillon Gmail', 'document': 'Document', 'note_ia': 'Note de l’IA'}
-LIBELLES_ETAT = {'a_relire': 'À relire', 'retenu': 'Retenu', 'ecarte': 'Écarté', 'remplace': 'Remplacé par une version plus récente',
-                 'depose': 'Déposé dans Brouillons', 'a_verifier': 'Dépôt à vérifier dans la messagerie', 'en_cours': 'Dépôt en cours'}
+# 5.6.115 (E2) : badges et états en mots d'avocat (« Projet de réponse », « Dans mes brouillons ») plutôt qu'en termes de circuit
+TYPES = {'proposition': 'Projet de réponse', 'imap': 'Brouillon', 'gmail': 'Brouillon Gmail', 'document': 'Document', 'note_ia': 'Note de l’IA'}
+LIBELLES_ETAT = {'a_relire': 'À relire', 'retenu': 'Validé', 'ecarte': 'Écarté', 'remplace': 'Remplacé par une version plus récente',
+                 'depose': 'Dans mes brouillons', 'a_verifier': 'À vérifier dans mes brouillons', 'en_cours': 'Mise dans mes brouillons en cours'}
 MESSAGES = {'enregistre': 'Texte enregistré ; la réponse reste à relire.',
-            'retenu': 'Version relue retenue. Rien n’est envoyé ni déposé.',
+            'retenu': 'Version relue validée. Rien n’est envoyé ni déposé.',
             'ecarte': 'Proposition écartée. Le courriel reçu et ses pièces restent dans la messagerie.',
             'reporte': 'Reportée pour vous seul.',
-            'depose': 'Déposé dans Brouillons et relu dans la messagerie. Rien n’est envoyé.',
+            'depose': 'Mis dans vos brouillons et relu dans la messagerie. Rien n’est envoyé.',
             'a_verifier': 'Dépôt incertain : vérifiez la messagerie avant toute nouvelle demande. Rien n’est envoyé.',
             'en_cours': 'Un dépôt de cette réponse est déjà en cours.'}
 INCERTAINS = frozenset({'append_imap_incertain', 'verification_imap_indisponible', 'brouillon_enregistre_non_retrouve',
@@ -1529,7 +1530,7 @@ def lecteur_html(prefix, suffixe_ids=''):
             '<button type="button" class="ax-btn" data-ax101-demander-correction>Demander la proposition</button></div>'
             '<button type="button" class="ax-btn" data-action="valider" data-ax101-optionnel disabled hidden>Valider</button>'
             '<button type="button" class="ax-btn ghost" data-action="enregistrer" disabled>Enregistrer</button>'
-            '<button type="button" class="ax-btn" data-action="retenir" disabled>Retenir</button>'
+            '<button type="button" class="ax-btn" data-action="retenir" disabled>Valider</button>'
             '<button type="button" class="ax-btn ghost" data-action="ecarter" disabled>Écarter</button>'
             '<span class="ax100-report"><button type="button" class="ax-btn ghost" data-action="reporter" aria-expanded="false" disabled>Reporter</button>'
             '<span class="ax100-report-choix" data-ax100-report hidden role="group" aria-label="Reporter jusqu’à">'
@@ -1540,7 +1541,7 @@ def lecteur_html(prefix, suffixe_ids=''):
             '<button type="button" class="ax-btn ghost" data-action="corriger" data-ax101-optionnel aria-expanded="false" disabled hidden>Demander une correction à l’IA</button>'
             '<a class="ax-btn ghost" data-ax101-ouvrir hidden href="%(p)s/a-relire">Ouvrir</a>'
             '<a class="ax-btn ghost" data-ax111-portail hidden href="%(p)s/a-relire">Préparer l’envoi sur le portail</a>'   # 5.6.111 (lot P) : brouillon de conclusions
-            '<button type="button" class="ax-btn ghost ax100-deposer" data-action="deposer" disabled hidden>Déposer dans Brouillons (sans envoi)</button>'
+            '<button type="button" class="ax-btn ghost ax100-deposer" data-action="deposer" disabled hidden>Mettre dans mes brouillons</button>'   # 5.6.115 (E2)
             '</footer></article>') % {'s': s, 'p': e(prefix, quote=True)}
 
 
@@ -1559,14 +1560,19 @@ def tete_html(prefix):
             % (e(prefix, quote=True), e(prefix, quote=True)))
 
 
-def _diagnostic(desk, prefix):
-    """Détail replié de l'en-tête : conflits d'intérêts à examiner et lien vers la messagerie (diagnostic des brouillons)."""
-    out = ''
+def _conflits(desk, prefix):
+    """5.6.115 (E3) : conflits d'intérêts à examiner (production suspendue) : information utile à la décision, affichée hors du détail
+    technique, et seulement s'il y en a."""
     try:
         from .conflicts500 import banner_html
-        out += banner_html(desk, prefix)
+        return banner_html(desk, prefix)
     except Exception:   # noqa: BLE001 — bannière indisponible : la relecture reste utilisable
-        pass
+        return ''
+
+
+def _diagnostic(desk, prefix):
+    """Détail replié de l'en-tête (détail technique, 5.6.115) : lien vers la messagerie (diagnostic des brouillons)."""
+    out = ''
     try:
         from .workstation import external_links
         liens = external_links(desk)
@@ -1587,6 +1593,18 @@ def _etat_local_texte(local):
     if local.get('anomalies'):
         texte += ' %d entrée(s) illisible(s) isolée(s) pour la maintenance.' % local['anomalies']
     return texte
+
+
+def etat_sources_html(desk):
+    """5.6.115 (E1, E3) : « État des sources » d'À relire, aussi dans Paramètres › Courriels (lecture seule) : rien n'est perdu quand le
+    détail technique est masqué sur la page."""
+    try:
+        texte = _etat_local_texte(_etat_local(desk))
+    except Exception:   # noqa: BLE001 — base illisible : rien d'affiché
+        return ''
+    return ('<section class="ax-card" id="relecture-sources" aria-labelledby="relecture-sources-t"><h2 id="relecture-sources-t">À relire : état des sources</h2>'
+            '<p>%s</p><p class="ax-muted">Les brouillons de la messagerie et de Gmail sont lus séparément, à l’ouverture d’« À relire » : une messagerie '
+            'en panne n’empêche jamais de relire les projets de réponse ; la page le signale alors en une ligne.</p></section>') % e(texte)
 
 
 def page_html(desk, prefix, acteur, args):
@@ -1634,17 +1652,17 @@ def page_html(desk, prefix, acteur, args):
             '<form method="get" role="search" class="ax100-recherche" data-ax100-recherche action="%s/a-relire">'
             '<input type="hidden" name="source" value="%s"><label for="ax100-q">Rechercher</label>'
             '<input id="ax100-q" name="q" type="search" value="%s" maxlength="120"><button type="submit" class="ax-btn ghost">Rechercher</button></form>'
-            '<details class="ax100-diagnostic"><summary>État des sources</summary><p data-ax100-sources>%s</p>'
+            '<details class="ax100-diagnostic ax-technique"><summary>État des sources</summary><p data-ax100-sources>%s</p>'
             '<p data-ax100-imap>Brouillons de la messagerie : lecture séparée, après l’affichage des propositions.</p>'
             '<p data-ax101-gmail>Brouillons Gmail : lecture séparée, après l’affichage de la liste.</p>%s</details>'
-            '<p class="ax101-alerte" data-ax101-alerte role="status" hidden></p>%s</header>'
+            '<p class="ax101-alerte" data-ax101-alerte role="status" hidden></p>%s%s</header>'
             '<nav class="ax100-liste" aria-label="Éléments à relire" data-ax100-zone-liste><ol data-ax100-lignes>%s</ol>'
             '<p class="ax100-vide" data-ax100-vide tabindex="-1"%s>Tout est relu dans ce filtre.</p>'
             '<button type="button" class="ax-btn ghost" data-ax100-suite%s>Afficher la suite</button></nav>%s</section>') % (
         e(source, quote=True), e(q, quote=True), e(data.get('curseur') or '', quote=True), e(item, quote=True),
         ('%d' % total) if isinstance(total, int) else '…', filtres, e(prefix, quote=True), e(source, quote=True), e(q, quote=True),
         e(_etat_local_texte((data.get('sources') or {}).get('local') or {})), _diagnostic(desk, prefix),
-        ('<p class="ax-alert" role="alert">%s</p>' % e(erreur)) if erreur else '', lignes,
+        ('<p class="ax-alert" role="alert">%s</p>' % e(erreur)) if erreur else '', _conflits(desk, prefix), lignes,
         ' hidden' if lignes or source not in ('proposition', 'document', 'note_ia') else '', '' if data.get('curseur') else ' hidden', lecteur)
 
 

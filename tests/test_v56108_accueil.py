@@ -140,7 +140,7 @@ class Scripts(unittest.TestCase):
 
     def test_A8_recu_branche_sur_les_cartes_et_jamais_avant_la_reponse(self):
         js = lire('v567.js')
-        carte = js[js.index('function card(m)'):js.index('function choixDossier')]
+        carte = js[js.index('function card(m, options = {})'):js.index('function choixDossier')]   # 5.6.115 : même carte (volet et page Missions)
         self.assertIn('window.AX108accueil?.recu(m, c);', carte)
         provisoire = js[js.index('function carteProvisoire'):js.index('function afficherProvisoire')]
         self.assertIn('window.AX108accueil?.recuProvisoire(code, c);', provisoire)

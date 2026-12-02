@@ -620,8 +620,10 @@ class MissionsLisibles(unittest.TestCase):
         self.assertEqual(_reason('analyse_section_incomplete'), 'Un passage du document n’a pas été résumé correctement par le modèle d’IA.')
         root = pathlib.Path(__file__).resolve().parents[1]
         js = (root / 'agent' / 'static' / 'v567.js').read_text(encoding='utf-8')
-        self.assertIn("el('h3', m.title || m.instruction)", js)
-        self.assertIn("m.state==='error' ? 'Relancer'", js)
+        # 5.6.115 (E3) : objet de la mission dans le bloc de la demande (trois lignes au plus), « Relancer » dans le pied d'actions
+        self.assertIn("const t = String(m.title || m.instruction || ''), w = el('div', undefined, 'mission115-demande-bloc');", js)
+        self.assertIn("el('h3', t, 'mission115-demande-texte')", js)
+        self.assertIn("m.state === 'error' ? 'Relancer'", js)
 
     def test_resume_trop_long_coupe_au_lieu_d_echouer(self):
         from agent import long_documents365 as ld

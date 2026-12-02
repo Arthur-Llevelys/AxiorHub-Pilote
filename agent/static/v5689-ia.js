@@ -134,9 +134,20 @@
       });
       c.append(f);
     }
-    const d = el('details', undefined, 'ia89-label');
-    d.append(el('summary', 'Label IA · ' + r.etat_libelle));
+    // 5.6.115 (E1) : pastille « IA locale » / « IA externe (pseudonymisée) », le fournisseur en info-bulle ; le label détaillé est un détail technique
     const f = r.fournisseur;
+    if (f && (f.local === true || f.local === false)) {
+      const pastille = el('span', f.local ? 'IA locale' : 'IA externe (pseudonymisée)', 'ia115-pastille ia115-' + (f.local ? 'locale' : 'externe'));
+      pastille.title = 'Fournisseur : ' + (f.nom || 'non renseigné') + (f.modele ? ' · ' + f.modele : '') + ' · ' + r.etat_libelle;
+      const etat = c.querySelector('.mission567-state'); if (etat) etat.append(' ', pastille); else c.append(pastille);
+    }
+    if ((r.sources || []).length && !c.querySelector('.mission115-sources')) {   // sources en liste lisible
+      const s = el('details', undefined, 'mission115-sources'); s.dataset.cle = 'sources';
+      const ul = el('ul'); r.sources.forEach(x => ul.append(el('li', [x.titre, x.emplacement].filter(Boolean).join(' · '))));
+      s.append(el('summary', 'Pièces et textes utilisés'), ul); c.append(s);
+    }
+    const d = el('details', undefined, 'ia89-label ax-technique');
+    d.append(el('summary', 'Label IA · ' + r.etat_libelle));
     d.append(el('p', f ? 'Fournisseur : ' + (f.nom || 'non renseigné') + (f.local === true ? ' (local)' : f.local === false ? ' (externe)' : '') + (f.modele ? ' · ' + f.modele : '') : 'Fournisseur : non renseigné pour ce travail'));
     const s = liste('Sources', (r.sources || []).map(x => [x.titre, x.version ? 'version ' + String(x.version).slice(0, 12) : '', x.emplacement].filter(Boolean).join(' · '))); if (s) d.append(s);
     const l = liste('Limites', r.limites || []); if (l) d.append(l);

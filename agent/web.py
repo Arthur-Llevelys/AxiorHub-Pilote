@@ -1665,7 +1665,7 @@ class App:
                 main+=('<p><a href="'+e(url('/aujourdhui'))+'">← Retour à Aujourd’hui</a></p>'+_routines101(desk,prefix,{'owner':_owner101})
                        +'<section class="c530-card" id="c530-routines">'+_comptes101(desk,prefix,_owner101).replace(_matin101,'')+'</section>'
                        '<script defer src="'+e(prefix)+'/static/v5652.js"></script><script defer src="'+e(prefix)+'/static/v5614.js"></script>'
-                       '<script defer src="'+e(prefix)+'/static/v530.js"></script>')
+                       '<script defer src="'+e(prefix)+'/static/v56115-stable.js"></script><script defer src="'+e(prefix)+'/static/v530.js"></script>')
                 main+=('<div id="ax-toast" role="status" aria-live="polite"></div><script defer src="'+e(prefix)+'/static/v500.js"></script>')
             else:
                 # 5.3.0 : poste de pilotage (conversation avec l'agent, à relire, activité, journée Nextcloud).
@@ -1683,7 +1683,8 @@ class App:
                 except Exception:   # noqa: BLE001
                     pass
                 main+=(cockpit_page(desk,prefix,owner=str(auth.get('owner') or 'cabinet'),queue=queue56)+'<div id="ax-toast" role="status" aria-live="polite"></div>'
-                       '<script defer src="'+e(prefix)+'/static/v500.js"></script><script defer src="'+e(prefix)+'/static/v530.js"></script>'
+                       '<script defer src="'+e(prefix)+'/static/v500.js"></script><script defer src="'+e(prefix)+'/static/v56115-stable.js"></script>'   # 5.6.115 (C3) : page qui ne bouge pas seule
+                       '<script defer src="'+e(prefix)+'/static/v530.js"></script>'
                        '<script defer src="'+e(prefix)+'/static/v550.js"></script><script defer src="'+e(prefix)+'/static/v569.js"></script>')
         elif path=='/studio':
             from .production420_ui import studio_page

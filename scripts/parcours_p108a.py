@@ -10,7 +10,7 @@ P108a-aujourdhui :
   connu reste affiché avec « Dernière valeur connue à … » et la reprise ; la source revenue, la valeur fraîche remplace la valeur gardée ;
 - 1093 × 614 (1366 × 768 à 125 %) et 375 × 812 : une colonne, aucun défilement horizontal, chaque commande des lignes atteignable.
 P108a-relecture :
-- 1093 × 614 : Retenir, Écarter et Reporter visibles pendant la lecture d'un long projet (texte défilé jusqu'au bout) ;
+- 1093 × 614 : Valider (Retenir), Modifier, Écarter et « Plus » visibles pendant la lecture d'un long projet (texte défilé jusqu'au bout ; 5.6.115) ;
 - filtre « Propositions » : après « Retenir » accepté par le serveur, le projet suivant de la même liste filtrée s'ouvre, le filtre reste ;
 - 390 px : page défilée, élément ouvert, « Retour à la liste » : défilement, sélection (focus) et filtre restitués.
 P108a-assistant :
@@ -195,8 +195,9 @@ def p108a_relecture(banc, s):
     hauteur = p.evaluate("() => document.querySelector('[data-ax100-texte]').getBoundingClientRect().height")
     verifier(hauteur >= 120, 'texte du projet écrasé à 1093 × 614 : %.0f px' % hauteur)
     p.evaluate("() => { const t = document.querySelector('[data-ax100-texte]'); t.scrollTop = t.scrollHeight; const c = t.closest('.ax100-corps'); if (c) c.scrollTop = c.scrollHeight; }")
-    for action in ('retenir', 'ecarter', 'reporter'):
+    for action in ('retenir', 'ecarter', 'enregistrer'):   # 5.6.115 (E3) : trois actions principales ; Reporter est dans « Plus »
         _visible(p, '[data-ax100-actions] [data-action="%s"]' % action, 'pendant la lecture d’un long projet (1093 × 614)')
+    _visible(p, '[data-ax100-actions] [data-ax115-plus-bouton]', 'pendant la lecture d’un long projet (1093 × 614)')
     s.capture(sortie / 'P108a-relecture-1093x614.png')
     p.locator('[data-ax100-retour]').click()
     # après « Retenir » accepté par le serveur : le projet suivant de la même liste filtrée s'ouvre, le filtre reste
@@ -252,6 +253,13 @@ def p108a_assistant(banc, s):
     p.set_viewport_size({'width': 1920, 'height': 1080})
     s.connecter()
     p.route('**/api440/m5680/passages', lambda route: route.fulfill(status=200, content_type='application/json', body='{"passages": []}'))
+    s.aller('/aujourdhui')
+    # 5.6.115 (E1) : le numéro de reçu et les étapes sont des détails techniques : ce parcours les vérifie avec le réglage coché (Mon compte)
+    statut = p.evaluate("""async () => { const m = n => (document.querySelector('meta[name="' + n + '"]') || {}).content || '';
+      const r = await fetch(m('axiorhub-prefix') + '/api440/m56106/details', {method: 'POST', credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json', 'X-CSRF-Token': m('axiorhub-csrf')}, body: JSON.stringify({details: true, cle: 'parcours108a' + Date.now()})});
+      return r.status; }""")
+    verifier(statut == 200, 'réglage des détails techniques refusé (HTTP %s)' % statut)
     s.aller('/aujourdhui')
     p.focus('#ws-ai-launcher')
     p.keyboard.press('Enter')
@@ -317,9 +325,11 @@ def p108a_assistant(banc, s):
     lien = carte.locator('a.ax108-recu-lien').get_attribute('href')
     verifier(lien.endswith('/missions#mission-' + m['id']), 'lien « Retrouver dans Missions » inattendu : %s' % lien)
     p.goto(banc.origine + lien, wait_until='load')
-    p.wait_for_selector('#mission567-list .mission567-card.ax108-cible')
-    verifier(p.locator('#mission567-list .mission567-card.ax108-cible').get_attribute('data-mission-id') == m['id'], 'Missions ne désigne pas la même mission')
-    verifier(p.locator('#mission567-list .ax108-cible .ax108-recu-numero').inner_text() == attendu, 'Missions : autre numéro de reçu')
+    # 5.6.115 (E3, C3) : liste + détail ; l'ancre choisit la mission une fois puis est effacée de l'adresse
+    p.wait_for_selector('#mission567-list .mission115-ligne.ax108-cible')
+    verifier(p.locator('#mission567-list .mission115-ligne.ax108-cible').get_attribute('data-mission-id') == m['id'], 'Missions ne désigne pas la même mission')
+    verifier(p.locator('#mission115-detail .mission567-card[data-mission-id="%s"] .ax108-recu-numero' % m['id']).inner_text() == attendu, 'Missions : autre numéro de reçu')
+    verifier(p.evaluate('location.hash') == '', 'ancre restée dans l’adresse de Missions')
     s.capture(sortie / 'P108a-missions-recu.png')
     s.propre('reçu et Missions')
     # réponse perdue après la validation : aucune carte numérotée, reprise sans doublon

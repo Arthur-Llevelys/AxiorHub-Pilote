@@ -1553,7 +1553,7 @@ def p97f_panneau(banc, s):
     s.aller('/missions')
     p.once('dialog', lambda d: d.accept())
     with p.expect_navigation():
-        p.click('#mission567-list [data-mission-id="%s"] [data-mission5636="annuler"]' % m[0]['id'])
+        p.click('#mission115-detail .mission567-card[data-mission-id="%s"] [data-mission5636="annuler"]' % m[0]['id'])   # 5.6.115 (E3) : actions dans le pied du détail
     verifier(_missions97(banc)[0]['state'] == 'cancelled' and banc.travaux('docrequest520')[0]['status'] == 'cancelled', 'annulation non enregistrée')
     s.aller(PAGE97)
     p.click('#ws-ai-launcher')
@@ -1567,6 +1567,7 @@ def p97f_panneau(banc, s):
     q1 = _missions97(banc)[-1]
     verifier(carte.get_attribute('data-mission-id') == q1['id'] and q1['request_key'] == corps[-1]['request_key'], 'la carte ne montre pas la mission créée par ce POST')
     verifier(p.input_value('#ws-ai-question') == '', 'champ non vidé après la réception')
+    p.evaluate('document.body.setAttribute("data-details-techniques", "")')   # 5.6.115 (E1) : « Détails » est un détail technique (Mon compte)
     carte.locator('details.mission5697-details > summary').click()
     verifier(q1['id'] in carte.inner_text() and q1['request_key'] in carte.inner_text(), 'Détails : identifiants de la demande et de la mission absents')
     verifier(banc.travailler() >= 1 and banc.modele.nombre() >= 1, 'le travail n’a pas été exécuté')
@@ -1719,7 +1720,7 @@ def p97f_panneau(banc, s):
     _etat97(p, 'annulee', 'annulation protégée malgré un travail suspendu')
     s.propre('pause programmée')
 
-    # 11. mission ancienne restée sans travail : « Interrompue · reprendre », reprise d'un clic jusqu'à la réponse ; refus en clair
+    # 11. mission ancienne restée sans travail : « Non terminée » (5.6.115, E2), reprise d'un clic jusqu'à la réponse ; refus en clair
     import uuid as _uuid
     from datetime import timezone as _tz
     ident, ancien = _uuid.uuid4().hex, (datetime.now(_tz.utc) - timedelta(hours=3)).isoformat()
@@ -1735,7 +1736,7 @@ def p97f_panneau(banc, s):
     p.reload(wait_until='load')
     p.click('#ws-ai-launcher')
     carte = _etat97(p, 'interrompue', 'mission ancienne sans travail')
-    verifier('Interrompue' in carte.locator('.mission567-state').inner_text(), 'l’état « Interrompue » n’est pas écrit')
+    verifier('Non terminée' in carte.locator('.mission567-state').inner_text(), 'l’état « Non terminée » n’est pas écrit')   # 5.6.115 (E2)
     carte.locator('[data-mission-control="resume"]').click()
     _etat97(p, 'attente', 'reprise de la mission interrompue')
     banc.travailler()
@@ -1976,6 +1977,12 @@ import parcours_p114i   # noqa: E402 — 5.6.114 (lot interface) : adresse avec 
 PARCOURS = PARCOURS + parcours_p114i.PARCOURS
 import parcours_p114l   # noqa: E402 — 5.6.114 (lot L4) : Open WebUI sur ce poste (faux uv, faux Open WebUI)
 PARCOURS = PARCOURS + parcours_p114l.PARCOURS
+import parcours_p115l3   # noqa: E402 — 5.6.115 (lot L3) : Aujourd'hui sans mouvement et sur un écran, Conversations IA, détails techniques
+PARCOURS = PARCOURS + parcours_p115l3.PARCOURS
+import parcours_p115l2   # noqa: E402 — 5.6.115 (lot L2) : À relire et Courriels (variante bloquée, envoi programmé, répondre plus tard, un écran, « Plus », relance)
+PARCOURS = PARCOURS + parcours_p115l2.PARCOURS
+import parcours_p115l1   # noqa: E402 — 5.6.115 (lot L1) : Missions et assistant (sans dossier, sorties du choix, un clic, stabilité, un écran, mode simple)
+PARCOURS = PARCOURS + parcours_p115l1.PARCOURS
 
 # ------------------------------------------------------------------------------------------------ lancement
 def _tranche(ident):

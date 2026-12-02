@@ -129,8 +129,9 @@ class MailPipeline(t510.Base):
         top = mp['reasons'][0]
         self.assertEqual((top['reason'], top['count']), ('tri_ia_none', 2))
         self.assertTrue(any(r['action'][1] == '/associations' for r in mp['reasons']))
-        body = self.request('/a-relire')['body']   # 5.6.102 (lot N) : le bilan des brouillons accompagne « À relire », sortie de Courriels
-        self.assertIn('Pourquoi peu de brouillons ?', body)
+        # 5.6.115 (E3) : le bilan des brouillons quitte la page « À relire » (une page = un écran) pour Paramètres › Courriels
+        body = self.request('/parametres', query='rubrique=messagerie')['body']
+        self.assertIn('Pourquoi les autres n’ont pas de brouillon', body)
         self.assertIn('5 courriel(s) examiné(s)', body)
         self.assertIn('Courriels et brouillons (7 jours)', self.request('/diagnostic')['body'])
 

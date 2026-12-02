@@ -207,7 +207,9 @@ class D04Corps(unittest.TestCase):
         body = rd.assembler('Madame,\n\nVotre proposition est bien reçue.\n\nJe vous prie d’agréer, Madame, mes salutations distinguées.', BON['variantes'])
         self.assertLess(body.index('▸ Choix à faire'), body.index('Je vous prie'))
         self.assertGreater(body.index('▸ Choix à faire'), body.index('bien reçue'))
-        self.assertEqual(rd.assembler('Texte [[CHOIX 4]] fin.', []), 'Texte  fin.')
+        # 5.6.115 (C4) : un repère [[CHOIX n]] sans aucune variante n'est plus retiré sans bruit : la décision attendue est signalée (bloquante)
+        self.assertEqual(rd.assembler('Texte [[CHOIX 4]] fin.', []), 'Texte %s fin.' % rd.SANS_VARIANTES)
+        self.assertNotIn('[[CHOIX', rd.assembler('Texte [[CHOIX 4]] fin.', BON['variantes']))
 
     def test_D04_objet_et_en_tetes(self):
         m = EmailMessage()

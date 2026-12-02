@@ -1,0 +1,7 @@
+/* AxiorHub 5.6.115 (E1) — mode simple par défaut.
+
+   CONTRAT POUR LES AUTRES LOTS : tout détail technique (appels au modèle, identifiants, sources brutes, état des sources…) porte la
+   classe .ax-technique. Il n'apparaît que si la personne a coché « Afficher les détails techniques » (Mon compte), ce qui pose
+   <body data-details-techniques> (identite56106.marquer_densite). Ne jamais masquer ainsi une action ni une information utile à la
+   décision de l'avocat. */
+body:not([data-details-techniques]) .ax-technique { display: none !important; }

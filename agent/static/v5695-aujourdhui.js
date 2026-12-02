@@ -54,6 +54,8 @@
 
   async function actualiser(manuel) {
     if (enCours) return;
+    // 5.6.115 (C3) : la mise à jour automatique attend la fin d'une saisie dans la page (nouvel essai au cycle suivant)
+    if (!manuel && window.AX115stable?.saisieEnCours(zone)) { derniere = Date.now(); planifier(); return; }
     enCours = true;
     if (manuel) dire(msg('maj_encours', 'Mise à jour…'));
     try {
@@ -72,8 +74,12 @@
       box.dataset.dernier = '200';
       if (typeof v.html === 'string') {                              // HTML échappé par le serveur (actuellement5695.lignes_html)
         // 5.6.108 (lot A) : une source muette (panne, retard, liste partielle à zéro) ne remplace pas la dernière valeur connue
-        if (window.AX108accueil) window.AX108accueil.fusionnerActuellement(zone, v.html, heure ? heure.textContent : '', auto);
-        else zone.innerHTML = v.html;
+        // 5.6.115 (C3) : position de la page, défilement des blocs et volets ouverts conservés autour du remplacement (v56115-stable.js)
+        const remplacer = () => {
+          if (window.AX108accueil) window.AX108accueil.fusionnerActuellement(zone, v.html, heure ? heure.textContent : '', auto);
+          else zone.innerHTML = v.html;
+        };
+        if (window.AX115stable) window.AX115stable.sansBouger(zone, remplacer); else remplacer();
       }
       if (heure && v.heure) heure.textContent = v.heure;
       texte = v.texte || texte;
@@ -123,7 +129,7 @@
     if (ecouter) ecouter.hidden = active;
     if (taire) taire.hidden = !active;
     box.dataset.lecture = active ? '1' : '';
-    if (active && taire) taire.focus(); else if (!active && ecouter && document.activeElement === taire) ecouter.focus();
+    if (active && taire) taire.focus({preventScroll: true}); else if (!active && ecouter && document.activeElement === taire) ecouter.focus({preventScroll: true});   // 5.6.115 (C3)
   }
 
   async function ecouter() {

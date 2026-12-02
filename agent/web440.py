@@ -100,6 +100,7 @@ STATIC.update({'/static/v56113-conservation.js': 'text/javascript', '/static/v56
 STATIC.update({'/static/v56113-reunions.js': 'text/javascript', '/static/v56113-reunions.css': 'text/css', '/static/v56113-epure.css': 'text/css', '/static/v56113-volet.css': 'text/css'})   # 5.6.113 (lots 9, 7, 1)
 STATIC.update({'/static/v56111-portail.js': 'text/javascript', '/static/v56111-portail.css': 'text/css'})   # 5.6.111 (lot P) : envois préparés sur un portail (onglet Juridiction du dossier)
 STATIC.update({'/static/v56111-precontrole.js': 'text/javascript', '/static/v56111-envoi-relecture.js': 'text/javascript'})   # 5.6.111 (lot U) : carte « Précontrôle du poste » (B6, micro lu sans l'ouvrir) ; « Envoyer… » raccordé dans le lecteur d'À relire (U01)
+STATIC.update({'/static/v56115-stable.js': 'text/javascript'})   # 5.6.115 (C3, lot L3) : Aujourd'hui ne bouge pas seule (remplacements sans mouvement, position rétablie)
 MAX_JSON = 260_000
 NAV = (('/aujourdhui', 'Aujourd’hui', 'Ce qui demande votre attention'),
        ('/courriels', 'Courriels', 'Relire et corriger les brouillons'),
@@ -271,7 +272,7 @@ def human(code):
         'smtp_destinataire_refuse': 'Un destinataire a été refusé par le serveur d’envoi : vérifiez les adresses et la messagerie.',
         'brouillon_a_verifier': 'Ce brouillon est marqué « À VÉRIFIER » : contrôlez-le et retirez la mention avant tout envoi.',
         'brouillon_a_completer': 'Ce brouillon contient encore « [À COMPLÉTER : …] » (objet ou texte) : complétez le fait manquant avant tout envoi.',   # 5.6.95
-        'brouillon_variante_a_choisir': 'Ce brouillon contient encore des variantes (« ▸ Variante A… ») : gardez-en une par choix et supprimez les autres avant tout envoi.',
+        'brouillon_variante_a_choisir': 'Ce brouillon contient encore des variantes (« ▸ Variante A… », « Variante A ») ou un repère « [[…]] » : gardez une variante par choix, complétez ou supprimez le repère avant tout envoi.',   # 5.6.115 (C4)
         'brouillon_a_relire': 'Ce brouillon porte encore la mention « [À RELIRE] » (objet ou première ligne) : relisez-le et retirez la mention avant tout envoi.',
         'trop_de_destinataires': 'Trop de destinataires pour un envoi depuis AxiorHub.',
         'piece_jointe_non_envoyable_ici': 'Une pièce jointe ne peut pas être envoyée d’ici : utilisez la messagerie.',
@@ -1149,7 +1150,7 @@ def api(env, desk, auth, prefix, name, args, method):
     if name.startswith('m56106/envoi/'):   # 5.6.106 (lot E) : file d'envoi (confirmer, annuler, envoyer maintenant, modifier ; 404 neutre, 409, no-store, clé d'idempotence)
         from . import envoi56106
         return envoi56106.api(env, desk, auth, prefix, name, args, method)
-    if name.startswith(('m56106/identite/', 'm56106/densite')):   # 5.6.106 (lot D) : logo du cabinet (administrateur), densité d'affichage par personne (404 neutre, 409, no-store, clé d'idempotence)
+    if name.startswith(('m56106/identite/', 'm56106/densite', 'm56106/details')):   # 5.6.106 (lot D) : logo du cabinet (administrateur), densité d'affichage par personne (404 neutre, 409, no-store, clé d'idempotence)
         from . import identite56106
         return identite56106.api(env, desk, auth, prefix, name, args, method)
     if name.startswith('m56106/boite/'):   # 5.6.106 (lot L) : actions groupées, dossiers IMAP, sous-dossier du dossier client (404 neutre, 409, 503, no-store, clé d'idempotence)
@@ -1517,7 +1518,9 @@ def relire_page(desk, auth, prefix, args, env=None):
     from . import interface56100
     if interface56100.active(desk, owner):
         from . import relecture56100
-        body = mail_pipeline_html(desk, prefix, compact=True) + relecture56100.page_html(desk, prefix, (owner, role), args)
+        # 5.6.115 (E3) : « Pourquoi peu de brouillons ? » n'est plus en tête d'À relire (la page tient dans un écran) : il est dans
+        # Paramètres › Courriels, avec l'état des sources (``parametres5621._messagerie``)
+        body = relecture56100.page_html(desk, prefix, (owner, role), args)
         return shell('À relire', body, prefix, auth['csrf'], '/a-relire', head=relecture56100.tete_html(prefix))
     from . import courriels5696
     tabs = _courriels_onglets(prefix, '', courriels5696.active(desk, owner), False)

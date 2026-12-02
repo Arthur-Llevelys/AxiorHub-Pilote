@@ -163,7 +163,7 @@ class B09Lancement(BaseMissions):
                               json.dumps(ctx), json.dumps(plan), '[]', '', ancien, ancien))
         self.desk.db.commit()
         out = missions.get(self.desk, ident)
-        self.assertEqual((out['state'], out['label'], out['panneau']['code']), ('interrupted', 'Interrompue · reprendre', 'interrompue'))
+        self.assertEqual((out['state'], out['label'], out['panneau']['code']), ('interrupted', 'Non terminée · à relancer', 'interrompue'))   # 5.6.115 (E2)
         self.assertEqual(self.jobs(), 0)                                      # rien rejoué en silence
         self.assertEqual(self.compte("SELECT COUNT(*) FROM mission_events_v567 WHERE mission=? AND kind='interrupted'", ident), 1)
         repris = missions.control(self.desk, {'id': ident, 'action': 'resume'})
@@ -233,12 +233,17 @@ class ChoixRequis(BaseMissions):
         self.assertEqual(self.compte("SELECT COUNT(*) FROM jobs WHERE kind='docrequest520'"), 1)
 
     def test_PANNEAU_cartes_de_la_page_missions_sans_dossier_preselectionne(self):
+        # 5.6.115 (E3) : la page Missions est une liste + détail ; le détail est la carte du volet (v567.js), dessinée depuis les données jointes
+        from pathlib import Path
         from agent import web567
         out = self.mission(instruction='Prépare une note de plaidoirie.', matter='')
-        html = web567.cards([missions.get(self.desk, out['id'])], '/p')
-        self.assertIn('<option value="">Choisir le dossier…</option>', html)
-        self.assertIn('Lancer dans ce dossier', html)
-        self.assertIn('data-etat="choix_requis"', html)
+        with patch('agent.web440.shell', side_effect=lambda titre, corps, *a, **k: corps):
+            html = web567.page(self.desk, {'csrf': 'x'}, '/p', {})
+        self.assertIn('data-mission-id="%s" data-etat="choix_requis"' % out['id'], html)
+        self.assertIn('"code": "dossier_requis"', html)
+        js = (Path(__file__).resolve().parents[1] / 'agent' / 'static' / 'v567.js').read_text(encoding='utf-8')
+        self.assertIn("el('button', 'Lancer dans ce dossier')", js)
+        self.assertIn('b.disabled = true;', js[js.index('function choixDossier'):js.index('function details(m)')])   # aucun dossier présélectionné
 
     def test_PANNEAU_etats_explicites(self):
         out = self.mission()

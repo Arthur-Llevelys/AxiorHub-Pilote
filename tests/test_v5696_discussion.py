@@ -122,6 +122,7 @@ class Perimetre(Base):
         appels = []
         avant = self.jobs()
         with patch('agent.docrequest520.find_matter', side_effect=AssertionError('le dossier ne doit pas être cherché pour une question publique')), \
+                patch('agent.docrequest520.rattachement', side_effect=AssertionError('le dossier ne doit pas être cherché pour une question publique')), \
                 patch.object(public, '_previsions', meteo(appels=appels)), patch('agent.model.Model', AucunModele):
             m = self.create('Quelle est la météo du jour à Valbrune ?', analysis_only=True, channel='voice', matter=VALBRUNE['id'])
         self.assertFalse(m['exceptions'])
@@ -133,7 +134,7 @@ class Perimetre(Base):
     def test_R01_ok_merci_d_accord_repondent_dans_le_fil_sans_mission_ni_lecture(self):
         avant = self.jobs()
         for texte in ('OK', 'merci', 'D’accord', 'Très bien, merci'):
-            with patch('agent.acces5683.gather', side_effect=AssertionError('aucune lecture')), patch('agent.docrequest520.find_matter', side_effect=AssertionError('aucun dossier')):
+            with patch('agent.acces5683.gather', side_effect=AssertionError('aucune lecture')), patch('agent.docrequest520.find_matter', side_effect=AssertionError('aucun dossier')), patch('agent.docrequest520.rattachement', side_effect=AssertionError('aucun dossier')):
                 m = self.create(texte, analysis_only=True, channel='voice')
             self.assertTrue(m.get('conversation'), texte)
             self.assertEqual((m['state'], m['id'], m['exceptions']), ('answered', '', []))
@@ -141,9 +142,10 @@ class Perimetre(Base):
         self.assertEqual((self.jobs(), self.missions()), (avant, 0))
 
     def test_R01_demande_de_dossier_ambigue_garde_sa_protection(self):
+        # 5.6.115 (C1) : un seul mot du nom du dossier (rattachement faible) : la question part sans dossier, DOS-001 proposé (« Rattacher »)
         m = self.create('Quelles sont les conclusions adverses dans l’affaire Valbrune ?')
-        self.assertEqual([x['code'] for x in m['exceptions']], ['dossier_ambigu'])
-        self.assertEqual([c['id'] for c in m['exceptions'][0]['candidates']], ['DOS-001'])
+        self.assertEqual((m['exceptions'], m['matter']), ([], ''))
+        self.assertEqual([c['id'] for c in m['context']['possibles']], ['DOS-001'])
         m2 = self.create('Résume les pièces du dossier BRAVO', matter=td.ALPHA['id'], token='b')
         self.assertEqual([x['code'] for x in m2['exceptions']], ['changement_dossier'])
         m3 = self.create('Quelle est la météo du jour à Valbrune ?', intent='document', token='c')    # production choisie : protection inchangée
@@ -154,7 +156,8 @@ class Perimetre(Base):
             m = self.create('Résume les courriels reçus aujourd’hui sur Valbrune', analysis_only=True)
             self.assertEqual((m['exceptions'], m['matter'], m['plan']['perimetre']), ([], '', 'cabinet'))
             m2 = self.create('Résume les courriels du dossier Valbrune', analysis_only=True, token='b')
-            self.assertEqual([x['code'] for x in m2['exceptions']], ['dossier_ambigu'])     # « dossier » dit : la protection joue
+            # « dossier » dit : le dossier est cherché ; 5.6.115 (C1) : rattachement faible (un mot du nom) : proposé, sans question bloquante
+            self.assertEqual((m2['exceptions'], [c['id'] for c in m2['context']['possibles']]), ([], ['DOS-001']))
 
     def test_R01_mode_general_n_emporte_ni_dossier_ni_piece_ni_contexte(self):
         ctx = {'page': '/dossiers/alpha', 'selected_documents': ['/Dossiers/DEMO/CORRESPONDANCES/Courrier ancien.pdf'], 'mail_key': 'INBOX:9:12'}
@@ -180,12 +183,12 @@ class Perimetre(Base):
                 workspace.chat(self.desk, {'question': 'Quelle est la durée de la prescription civile ?'}, None, AucunModele(), None, return_result=True)
 
     def test_R01_apercu_du_pilote_suit_le_meme_perimetre(self):
-        with patch('agent.docrequest520.find_matter', side_effect=AssertionError('pas de dossier')):
+        with patch('agent.docrequest520.find_matter', side_effect=AssertionError('pas de dossier')), patch('agent.docrequest520.rattachement', side_effect=AssertionError('pas de dossier')):
             out = pilote5613.preview(self.desk, {'instruction': 'Quelle est la météo du jour à Valbrune ?', 'matter': VALBRUNE['id']}, OWNER)
         self.assertEqual((out['perimetre'], out['outil_public'], out['ambiguous'], out['candidates'], out['matter']), ('public', 'meteo', False, [], ''))
         self.assertIn('question publique', out['summary'])
         out = pilote5613.preview(self.desk, {'instruction': 'Quelles sont les conclusions adverses dans l’affaire Valbrune ?'}, OWNER)
-        self.assertTrue(out['ambiguous'])
+        self.assertEqual((out['ambiguous'], [c['id'] for c in out['possibles']]), (False, ['DOS-001']))   # 5.6.115 (C1) : rattachement faible
 
     def test_R01_production_ou_contexte_juridique_jamais_publics(self):
         for texte in ('Rédige un courriel sur la météo du jour à Valbrune', 'Prépare une note sur la grève des trains', 'Le client invoque la météo comme force majeure',

@@ -169,28 +169,45 @@ GENERIC_WORDS = {'mail', 'mails', 'email', 'emails', 'courriel', 'courriels', 'm
 
 def find_matter(desk, text):
     """(dossier, candidats) d'après la demande : nom de dossier, client, alias, références ou numéro."""
+    out = rattachement(desk, text)
+    return out['dossier'], out['candidats']
+
+
+def rattachement(desk, text):
+    """5.6.115 (C1) : dossier nommé par la demande, candidats, et force du rattachement.
+
+    Rattachement **fort** : identifiant, nom complet du dossier, nom du client, alias ou référence. Rattachement **faible** : seulement
+    des mots isolés du nom du dossier (8 points chacun : « contrat », « cession », un nom de ville…). Rend
+    ``{'dossier', 'candidats', 'faible'}`` ; ``faible`` vaut vrai quand aucun dossier n'est retenu et qu'aucun candidat n'est fortement nommé
+    (la demande peut alors partir sans dossier, le dossier possible étant seulement proposé)."""
     f = ' ' + re.sub(r'[^a-z0-9]+', ' ', fold(text)) + ' '
     scored = []
     for m in load_matters(desk.c):
-        score = 0
+        fort = 0
         if ' ' + fold(m['id']) + ' ' in f:
-            score += 100
+            fort += 100
         folder = re.sub(r'[^a-z0-9]+', ' ', fold(matter_display(m))).strip()
         if folder and ' ' + folder + ' ' in f:
-            score += 90
+            fort += 90
         for term in [m.get('client_name', '')] + list(m.get('aliases', []) or []) + list(m.get('references', []) or []):
             t = re.sub(r'[^a-z0-9]+', ' ', fold(str(term))).strip()
             if len(t) >= 3 and ' ' + t + ' ' in f:
-                score += 40 + min(len(t), 30)
+                fort += 40 + min(len(t), 30)
         words = [w for w in folder.split() if len(w) >= 4 and not w.isdigit() and w not in GENERIC_WORDS]
-        score += 8 * sum(1 for w in set(words) if ' ' + w + ' ' in f)
-        if score:
-            scored.append((score, m))
-    scored.sort(key=lambda x: -x[0])
+        faible = 8 * sum(1 for w in set(words) if ' ' + w + ' ' in f)
+        if fort + faible:
+            scored.append((fort + faible, fort, m))
+    # les dossiers fortement nommés passent devant ceux qui ne partagent que des mots
+    scored.sort(key=lambda x: (-(x[1] > 0), -x[0]))
+    forts = [x for x in scored if x[1] > 0]
+    # 5.6.115 (C1) : un seul dossier fortement nommé (client, référence, nom complet) est retenu d'office, quels que soient les mots partagés
+    # avec d'autres dossiers ; entre plusieurs dossiers fortement nommés, l'écart habituel départage, sinon la question reste.
+    if len(forts) == 1 and forts[0][0] >= 16:
+        return {'dossier': forts[0][2], 'candidats': [], 'faible': False}
     # 5.6.2 : un seul mot du nom de dossier ne suffit plus à choisir le dossier d'office (il reste proposé comme candidat).
     if scored and scored[0][0] >= 16 and (len(scored) == 1 or scored[0][0] >= scored[1][0] + 25):
-        return scored[0][1], []
-    return None, [m for _, m in scored[:6]]
+        return {'dossier': scored[0][2], 'candidats': [], 'faible': False}
+    return {'dossier': None, 'candidats': [m for _, _, m in scored[:6]], 'faible': bool(scored) and not forts}
 
 
 # ---------------------------------------------------------------------------------------- contexte

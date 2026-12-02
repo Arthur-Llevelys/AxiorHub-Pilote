@@ -5,7 +5,7 @@
      textes ajoutés ici passent par textContent.
    - Reçu d'une demande à l'assistant : numéro tiré de l'identifiant de la mission enregistrée par le serveur et étape écrite (Reçue,
      En attente, En cours, Résultat, Échec). Une carte posée avant la réponse du serveur (envoi en cours, reçu incertain, refus) ne porte
-     jamais de numéro : aucun succès sans reçu. Sur la page Missions, chaque carte porte le même reçu ; « #mission-<id> » la montre.
+     jamais de numéro : aucun succès sans reçu. Sur la page Missions, « #mission-<id> » choisit la mission (une fois, puis l'ancre est effacée).
    Fonctions pures exportées pour Node (tests/accueil56108.cjs). Rien ici n'envoie de demande, n'écrit sur le serveur ni n'appelle un modèle. */
 (function (racine) {
   'use strict';
@@ -93,8 +93,8 @@
     var p = el('p', '', 'ax108-recu');
     p.setAttribute('data-etape', code || '');
     var num = numero(id);
-    p.appendChild(el('span', 'Reçu n° ' + num, 'ax108-recu-numero'));
-    var ol = el('ol', '', 'ax108-etapes');
+    p.appendChild(el('span', 'Reçu n° ' + num, 'ax108-recu-numero ax-technique'));   // 5.6.115 (E1) : numéro et pastilles d'étape = détail technique
+    var ol = el('ol', '', 'ax108-etapes ax-technique');
     ol.setAttribute('aria-label', 'Étape de la demande');
     var suite = code === 'echec' ? ['recue', 'attente', 'en_cours', 'echec'] : ['recue', 'attente', 'en_cours', 'resultat'];
     suite.forEach(function (c) {
@@ -116,7 +116,7 @@
     var ancien = carte.querySelector(':scope > .ax108-recu'); if (ancien) ancien.remove();
     var noeud;
     if (m.id && numero(m.id)) noeud = recuNoeud(m.id, etape(m), (m.panneau && m.panneau.libelle) || m.label || '');
-    else { noeud = el('p', 'Réponse immédiate dans le fil · aucune mission enregistrée', 'ax108-recu ax108-recu-absent'); noeud.setAttribute('data-etape', 'immediate'); }
+    else { noeud = el('p', 'Réponse immédiate dans le fil · aucune mission enregistrée', 'ax108-recu ax108-recu-absent ax-technique'); noeud.setAttribute('data-etape', 'immediate'); }
     var etat = carte.querySelector('.mission567-state');
     if (etat && etat.nextSibling) carte.insertBefore(noeud, etat.nextSibling.nextSibling || null); else carte.appendChild(noeud);
   }
@@ -125,35 +125,32 @@
                     refusee: 'Aucun reçu : demande refusée, rien n’a été enregistré.' };
   function recuProvisoire(code, carte) {
     if (!carte || !SANS_RECU[code]) return;
-    var p = el('p', SANS_RECU[code], 'ax108-recu ax108-recu-absent');
+    var p = el('p', SANS_RECU[code], 'ax108-recu ax108-recu-absent ax-technique');   // 5.6.115 (E1) : l'état est déjà dit par la carte
     p.setAttribute('data-etape', code === 'refusee' ? 'echec' : 'sans_recu');
     carte.appendChild(p);
   }
   racine.AX108accueil = { aGarder: aGarder, etape: etape, numero: numero, recu: recu, recuProvisoire: recuProvisoire, fusionnerActuellement: fusionnerActuellement };
 
-  /* ------------------------------------------------------------------ page Missions : même reçu sur chaque carte, carte désignée par l'adresse */
+  /* ------------------------------------------------------------------ page Missions : mission désignée par l'adresse */
+  /* 5.6.115 (C3) : l'ancre « #mission-<id> » (lien « Retrouver dans Missions ») est lue UNE fois au chargement : la mission est choisie dans la
+     liste (v567.js, liste + détail), puis l'ancre est effacée de l'adresse (history.replaceState). Plus d'observation de la liste ni de
+     recentrage répété : la page ne bouge plus à chaque actualisation. */
   function missions() {
-    var cartes = doc.querySelectorAll('#mission567-list .mission567-card[data-mission-id]');
-    Array.prototype.forEach.call(cartes, function (c) {
+    /* carte du détail dessinée par v567.js avant ce script (premier affichage de la page) : même reçu que dans le volet */
+    Array.prototype.forEach.call(doc.querySelectorAll('#mission115-detail .mission567-card[data-mission-id]'), function (c) {
       if (c.querySelector(':scope > .ax108-recu')) return;
       var id = c.getAttribute('data-mission-id');
-      if (!numero(id)) return;
-      recu({ id: id, panneau: { code: c.getAttribute('data-etat') || '' }, state: '' }, c);
+      if (numero(id)) recu({ id: id, panneau: { code: c.getAttribute('data-etat') || '' }, state: '' }, c);
     });
     var cible = /^#mission-([0-9a-f]{16,64})$/i.exec(racine.location.hash || '');
     if (!cible) return;
-    var carte = doc.querySelector('#mission567-list .mission567-card[data-mission-id="' + cible[1].toLowerCase() + '"]');
-    if (!carte || carte.classList.contains('ax108-cible')) return;
-    carte.classList.add('ax108-cible');
-    carte.setAttribute('tabindex', '-1');
-    carte.scrollIntoView({ block: 'center' });
-    carte.focus({ preventScroll: true });
+    if (racine.AX115missions) racine.AX115missions.choisir(cible[1].toLowerCase());
+    try { racine.history.replaceState(racine.history.state, '', racine.location.pathname + racine.location.search); } catch (e) { /* adresse gardée */ }
   }
   function demarrer() {
-    var liste = doc.getElementById('mission567-list');
-    if (!liste) return;
+    if (!doc.getElementById('mission567-list')) return;
     missions();
-    new MutationObserver(missions).observe(liste, { childList: true });   // la liste est relue par v567.js
+    racine.addEventListener('hashchange', missions);   // « Retrouver dans Missions » cliqué depuis la page Missions elle-même
   }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', demarrer); else demarrer();
 })(typeof window !== 'undefined' ? window : globalThis);

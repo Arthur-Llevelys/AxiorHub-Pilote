@@ -57,8 +57,12 @@
     };
     if (c.role === 'drafts') mk('✎ Modifier', 'Modifier ce brouillon (le prochain enregistrement le remplace)', function () { compose('brouillon', m, c); }, 'primary');   // 5.6.106 (lot R)
     mk('↩ Répondre', 'Répondre', function () { compose('repondre', m, c); }, c.role === 'drafts' ? '' : 'primary');
+    // 5.6.115 (D2) : « Répondre plus tard » en un clic : la réponse s'ouvre avec « Programmer l'envoi » coché et les horaires proposés
+    // (dans 1 h, ce soir 18 h, demain 9 h, lundi 9 h, date choisie) ; rien ne part avant « Envoyer » puis la confirmation de la personne.
+    if (c.role !== 'drafts' && c.role !== 'sent') mk('🕑 Répondre plus tard', 'Répondre plus tard (envoi programmé après votre validation)', function () { compose('repondre', m, c, { plusTard: true }); });
     mk('↩↩ Répondre à tous', 'Répondre à tous', function () { compose('repondre_tous', m, c); });
     mk('↪ Transférer', 'Transférer', function () { compose('transferer', m, c); });
+    if (c.role === 'sent') mk('⏰ Relancer si pas de réponse…', 'Relancer si pas de réponse le… (brouillon de relance à relire, jamais envoyé seul)', function (b) { relance(m, c, bar, b); });   // 5.6.115 (D3)
     mk('✨ Répondre avec l’IA', 'Répondre avec l’IA (brouillon préparé par l’agent, même pour un courriel ignoré)', function () {
       var ask = document.getElementById('bx5625-ask');
       if (ask) { ask.scrollIntoView({ behavior: 'smooth', block: 'start' }); var s = ask.querySelector('select'); if (s) s.focus(); }
@@ -78,6 +82,63 @@
     return bar;
   }
 
+  // ------------------------------------------------------------------ 5.6.115 (D3) : relance « si pas de réponse »
+  // Sur un message envoyé : date de relance (lendemain à un an ; contrôle à 9 h, heure du cabinet). À la date, s'il n'y a pas de réponse dans le
+  // fil, un brouillon de relance est préparé dans À relire ; il ne part jamais seul. Un réglage manquant est dit en clair, avec son lien.
+  function jour(n) { var d = new Date(Date.now() + n * 86400000), p = function (x) { return (x < 10 ? '0' : '') + x; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+  function relance(m, c, bar, bouton) {
+    var ancien = bar.parentNode && bar.parentNode.querySelector('.r115-relance');
+    if (ancien) { ancien.remove(); bouton.setAttribute('aria-expanded', 'false'); return; }
+    var zone = el('section', { 'class': 'r115-relance', 'aria-label': 'Relancer si pas de réponse' }, [el('p', { 'class': 'ax-muted', text: 'Chargement…' })]);
+    bar.parentNode.insertBefore(zone, bar.nextSibling);
+    bouton.setAttribute('aria-expanded', 'true');
+    var q = new URLSearchParams({ dossier: m.folder || c.folder || '', uid: String(m.uid) });
+    api('m56106/envoi/relance_etat?' + q.toString()).then(function (r) {
+      zone.textContent = '';
+      zone.appendChild(el('h3', { text: 'Relancer si pas de réponse' }));
+      (r.relances || []).forEach(function (x) {
+        var ligne = el('p', { 'class': 'r115-ligne', text: x.etat_libelle + (x.etat === 'programmee' ? ' le ' + x.echeance : '') + (x.motif ? ' — ' + x.motif : '') });
+        if (x.annulable) {
+          var an = el('button', { type: 'button', 'class': 'ax-btn ghost', text: 'Annuler la relance' });
+          an.addEventListener('click', function () {
+            busy(an, true);
+            api('m56106/envoi/relance_annuler', { id: x.id, cle: 'r115-' + Date.now() }).then(function (y) { toast(y.message); zone.remove(); relance(m, c, bar, bouton); })
+              .catch(function (e) { toast(e.message, true); busy(an, false); });
+          });
+          ligne.appendChild(document.createTextNode(' ')); ligne.appendChild(an);
+        }
+        zone.appendChild(ligne);
+      });
+      if (!r.possible) {   // réglage manquant : dit en clair, avec le lien vers le réglage
+        (r.motifs || []).forEach(function (x) {
+          var p = el('p', { 'class': 'ax-alert r115-impossible', role: 'status', text: x.texte });
+          if (x.lien) { p.appendChild(document.createTextNode(' ')); p.appendChild(el('a', { href: prefix + x.lien, text: 'Ouvrir le réglage' })); }
+          zone.appendChild(p);
+        });
+        return;
+      }
+      var id = 'r115-date-' + String(m.uid);
+      var date = el('input', { type: 'date', id: id, min: jour(1), value: jour(7), required: 'required' });
+      var choix = el('div', { 'class': 'r115-choix', role: 'group', 'aria-label': 'Dates proposées' });
+      [[3, 'Dans 3 jours'], [7, 'Dans 1 semaine'], [14, 'Dans 2 semaines']].forEach(function (x) {
+        var b = el('button', { type: 'button', 'class': 'ax-btn ghost', text: x[1] });
+        b.addEventListener('click', function () { date.value = jour(x[0]); });
+        choix.appendChild(b);
+      });
+      var go = el('button', { type: 'button', 'class': 'ax-btn', text: 'Programmer la relance' });
+      go.addEventListener('click', function () {
+        if (!date.value) { date.focus({ preventScroll: true }); return; }
+        busy(go, true);
+        api('m56106/envoi/relance', { dossier: m.folder || c.folder || '', uid: String(m.uid), uidvalidity: String(m.uidvalidity || ''), date: date.value, cle: 'r115-' + Date.now() })
+          .then(function (y) { toast(y.message); zone.remove(); relance(m, c, bar, bouton); })
+          .catch(function (e) { toast(e.message, true); busy(go, false); });
+      });
+      zone.appendChild(el('div', { 'class': 'r115-form' }, [el('label', { 'for': id, text: 'Relancer le ' }), date, choix, go]));
+      zone.appendChild(el('p', { 'class': 'ax-muted', text: 'À ' + (r.heure || '9 h') + ' ce jour-là, s’il n’y a pas de réponse dans le fil, un brouillon de relance sera prêt dans À relire. Rien ne part sans vous.' }));
+      date.focus({ preventScroll: true });
+    }).catch(function (e) { zone.textContent = ''; zone.appendChild(el('p', { 'class': 'ax-alert', role: 'alert', text: e.message })); });
+  }
+
   // ------------------------------------------------------------------ rédaction
   var TITLES = { nouveau: 'Nouveau message', repondre: 'Répondre', repondre_tous: 'Répondre à tous', transferer: 'Transférer', reprise: 'Brouillon' };
   function readFile(file) {
@@ -89,7 +150,7 @@
     });
   }
 
-  function compose(mode, m, c) {
+  function compose(mode, m, c, opts) {
     var q = new URLSearchParams({ mode: mode });
     if (m) { q.set('uid', m.uid); if (m.folder || c.folder) q.set('dossier', m.folder || c.folder); }
     if (m && m.uidvalidity) q.set('uidvalidity', String(m.uidvalidity));   // 5.6.108 (lot C, B02) : génération du message affiché, jamais complétée par le serveur
@@ -97,12 +158,12 @@
     if (avant && avant.axhAuto) avant.axhAuto.quitter();
     c.panel.textContent = '';
     c.panel.appendChild(el('p', { 'class': 'ax-muted ax-pad', text: 'Préparation…' }));
-    api('m5628/modele?' + q.toString()).then(function (t) { render(t, c); }).catch(function (e) {
+    api('m5628/modele?' + q.toString()).then(function (t) { render(t, c, opts || {}); }).catch(function (e) {
       c.panel.textContent = ''; c.panel.appendChild(el('p', { 'class': 'ax-alert', role: 'alert', text: e.message }));
     });
   }
 
-  function render(t, c) {
+  function render(t, c, opts) {
     var state = { draftUid: t.draft_uid || '', draftValidity: t.draft_uidvalidity || '' };
     var panel = c.panel;
     var R = window.axh56106r || null;              // 5.6.106 (lot R) : dictée, mise en forme étendue, adresses, pièces, modèles (v56106-redaction.js)
@@ -290,6 +351,10 @@
     // rédaction : le message n'a jamais quitté Brouillons. Sans v56106-envoi.js : route précédente (file d'envoi, sans option).
     var envoi = function () { return window.axh56106Envoi || null; };
     if (envoi()) envoi().equiper(form.querySelector('.bx5628-options-envoi'));
+    if (opts && opts.plusTard && envoi() && envoi().programmer) {   // 5.6.115 (D2) : réponse différée, horaire au choix de la personne
+      envoi().programmer(form.querySelector('.bx5628-options-envoi'));
+      toast('Réponse différée : choisissez l’horaire d’envoi, écrivez votre réponse, puis « Envoyer ». Rien ne part sans votre confirmation.');
+    }
     function confirmer(r) {
       if (envoi()) return envoi().confirmer(r, form, { reprendre: reprendre });
       return api('m5628/envoyer/confirmer', { token: r.token });

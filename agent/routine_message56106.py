@@ -54,9 +54,25 @@ ROUTES_GET = ('proposer', 'liste', 'historique')
 ROUTES_POST = ('apercu', 'creer', 'modifier', 'activer', 'supprimer', 'proposition/valider', 'proposition/modifier', 'proposition/ecarter',
                'element/annuler', 'element/relu')
 ACTIONS = {'evenement': 'Créer un événement dans l’agenda', 'tache': 'Créer une tâche', 'classer': 'Classer dans le dossier client',
-           'note': 'Créer une note interne', 'resume': 'Demander un résumé (IA)', 'reponse': 'Préparer un projet de réponse (IA, jamais envoyé)'}
+           'note': 'Créer une note interne', 'resume': 'Demander un résumé (IA)', 'reponse': 'Préparer un projet de réponse (IA, jamais envoyé)',
+           # 5.6.115 (D4) : réponses types du cabinet, déposées en BROUILLON (à valider dans À relire) ; aucune n'est jamais envoyée seule
+           'type_accuse': 'Proposer un accusé de réception (brouillon à valider)',
+           'type_pieces': 'Proposer une demande de pièces (brouillon à valider)',
+           'type_absence': 'Proposer une réponse d’absence (brouillon à valider)'}
 ACTIONS_COURTES = {'evenement': 'événement', 'tache': 'tâche', 'classer': 'classement', 'note': 'note interne', 'resume': 'résumé',
-                   'reponse': 'projet de réponse'}
+                   'reponse': 'projet de réponse', 'type_accuse': 'accusé de réception', 'type_pieces': 'demande de pièces',
+                   'type_absence': 'réponse d’absence'}
+# 5.6.115 (D4) : modèle du cabinet retenu par son titre (modèles de réponse de la rédaction, ``redaction56106``) ; à défaut, texte sobre ci-dessous.
+TYPES_REPONSE = {
+    'type_accuse': (('accuse de reception', 'accuse reception', 'bien recu'),
+                    'Bonjour,\n\nNous accusons bonne réception de votre message, qui a bien été transmis au cabinet. Nous revenons vers vous '
+                    'dans les meilleurs délais.\n\nBien cordialement,'),
+    'type_pieces': (('demande de pieces', 'pieces a fournir', 'pieces manquantes'),
+                    'Bonjour,\n\nNous vous remercions de votre message. Afin de pouvoir l’examiner, pourriez-vous nous transmettre les pièces '
+                    'utiles à votre demande (copie des documents évoqués, courriers reçus, justificatifs) ?\n\nBien cordialement,'),
+    'type_absence': (('absence', 'absent', 'conges'),
+                     'Bonjour,\n\nNous accusons réception de votre message. L’avocat en charge de votre dossier est actuellement absent ; votre '
+                     'message lui sera transmis à son retour. En cas d’urgence, vous pouvez joindre le secrétariat du cabinet.\n\nBien cordialement,')}
 ACTIONS_IA = ('resume', 'reponse')
 MODES = {'proposer': 'Proposer à valider', 'direct': 'Créer directement'}
 NATURES = {'audience': 'Audience', 'mise_en_etat': 'Mise en état', 'renvoi': 'Renvoi', 'plaidoiries': 'Plaidoiries', 'delibere': 'Délibéré'}
@@ -66,7 +82,8 @@ ETATS_PASSAGE = {'produit': 'Produit', 'a_decider': 'À décider', 'impossible':
 ETATS_ELEMENT = {'a_decider': 'À décider', 'cree': 'Créé par la routine', 'valide': 'Validé', 'ecarte': 'Écarté', 'annule': 'Annulé',
                  'produit': 'Produit', 'signale': 'Signalé', 'impossible': 'Impossible'}
 GENRES = {'evenement': 'Événement', 'maj_evenement': 'Mise à jour d’événement', 'doublon': 'Événement déjà présent', 'tache': 'Tâche',
-          'classer': 'Classement', 'note': 'Note interne', 'resume': 'Résumé', 'reponse': 'Projet de réponse'}
+          'classer': 'Classement', 'note': 'Note interne', 'resume': 'Résumé', 'reponse': 'Projet de réponse',
+          'brouillon_type': 'Réponse type (brouillon à valider)'}   # 5.6.115 (D4)
 SOURCE_DIRECTE = 'routine56106'      # source d'un événement créé sans validation : jamais copié vers Outlook ou Google
 CRITERE_MIN, CRITERE_MAX = 3, 200
 APERCU_JOURS, APERCU_MAX, APERCU_EXAMINES, APERCU_CORPS = 30, 20, 300, 60
@@ -1123,7 +1140,10 @@ def _explication(code):
               'ia_en_pause': 'IA en pause', 'ia_en_pause_horaire': 'hors des horaires de l’IA', 'courriels_fermes_a_ia': 'courriels fermés à l’IA',
               'confidentiel_non_transmis': 'correspondance confidentielle entre avocats : non transmise à ce service d’IA',
               'reponse_modele_invalide': 'réponse de l’IA illisible', 'introuvable': 'dossier inaccessible',
-              'evenement_deja_present': 'événement déjà présent'}
+              'evenement_deja_present': 'événement déjà présent',
+              # 5.6.115 (D4) : réponse type impossible, dite en clair
+              'depot_brouillon_automatique_desactive': 'dépôt de brouillons désactivé (mode observation ou « Brouillons de courriels » en pause)',
+              'reponse_a_soi_meme_refusee': 'message du cabinet : aucune réponse automatique'}
     if code in textes:
         return textes[code]
     try:
@@ -1425,8 +1445,61 @@ def _action_reponse(ctx):
     ctx['res']['produit'].append('projet de réponse rangé dans À relire (jamais envoyé)')
 
 
+def modele_type(desk, action):
+    """5.6.115 (D4) : (titre, texte) de la réponse type : modèle de réponse du cabinet dont le titre la désigne (« Accusé de réception »,
+    « Demande de pièces », « Absence »…), sinon le texte sobre par défaut (titre vide)."""
+    mots, defaut = TYPES_REPONSE[action]
+    try:
+        rows = desk.db.execute('SELECT titre, html FROM modeles_reponse56106 ORDER BY lower(titre), id LIMIT 300').fetchall() \
+            if _table(desk, 'modeles_reponse56106') else []
+    except sqlite3.Error:
+        rows = []
+    for titre, html in rows:
+        if any(m in _plier(titre) for m in mots):
+            from html import unescape
+            texte = re.sub(r'(?i)<br\s*/?>|</(?:p|div|li|h\d)>', '\n', str(html or ''))
+            texte = re.sub(r'\n{3,}', '\n\n', unescape(re.sub(r'<[^>]+>', '', texte))).strip()
+            if texte:
+                return str(titre), texte[:6000]
+    return '', defaut
+
+
+def _action_type(ctx, action):
+    """5.6.115 (D4) : réponse type déposée dans les Brouillons de la messagerie (donc dans « À relire », validée en un clic par
+    « Envoyer… » : aperçu, confirmation, file des envois). Aucun envoi : décision de l'avocat (D5). Réglages du dépôt automatique respectés :
+    mode « brouillons » et « Brouillons de courriels » actif ; un message du cabinet n'appelle jamais de réponse automatique."""
+    from .mailbox import Mailbox, make_draft
+    from .sens5643 import classer
+    desk, mail = ctx['desk'], ctx['mail']
+    cfg = desk.c['mail']
+    if classer(mail, cfg) != 'tiers':
+        raise Stop('reponse_a_soi_meme_refusee')
+    if desk.c.get('mode') != 'drafts' or not desk.settings('automation:automatic_mail_drafts_enabled',
+                                                             (desk.c.get('orchestrator') or {}).get('automatic_mail_drafts_enabled', True)):
+        raise Stop('depot_brouillon_automatique_desactive')
+    titre, texte = modele_type(desk, action)
+    cle = _sha('routine56115', ctx['routine']['id'], ctx['routine']['version'], mail.mid or ctx['key'], action)
+    mid = '<axiorhub-%s@mail-agent.local>' % cle
+    box = ctx.get('boite_depot') or Mailbox(cfg)
+    try:
+        if not box.find_own_draft(mid):            # une seule fois par courriel, routine et version (clé stable)
+            draft = make_draft(mail, cfg, texte, cle)
+            draft['X-AxiorHub-Automation'] = 'routine56115'
+            box.append_draft(draft)
+            box.verify_draft(draft)
+    finally:
+        if ctx.get('boite_depot') is None:
+            box.close()
+    _element(ctx, 'brouillon_type', 'produit', {'objet': 'Re: ' + _sans_prefixe(mail.subject)[:190], 'modele': titre or 'texte par défaut',
+                                                'courriel': {'objet': mail.subject[:200]}},
+             motif='brouillon dans la messagerie — à valider dans À relire, jamais envoyé seul', texte=texte)
+    ctx['res']['produit'].append('%s : brouillon prêt dans À relire (jamais envoyé seul)' % ACTIONS_COURTES[action])
+
+
 FAIRE = {'evenement': _action_evenement, 'tache': _action_tache, 'classer': _action_classer, 'note': _action_note, 'resume': _action_resume,
-         'reponse': _action_reponse}
+         'reponse': _action_reponse,
+         'type_accuse': lambda ctx: _action_type(ctx, 'type_accuse'), 'type_pieces': lambda ctx: _action_type(ctx, 'type_pieces'),
+         'type_absence': lambda ctx: _action_type(ctx, 'type_absence')}
 
 
 # ================================================================================================ propositions : valider, modifier, écarter, annuler

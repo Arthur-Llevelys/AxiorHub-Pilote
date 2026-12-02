@@ -20,7 +20,10 @@ from .common import Stop, digest, fold, load_matters, matter_display
 
 INTENTS = ('auto', 'question', 'analysis', 'document', 'mail', 'mission', 'facturation')
 DELIVERABLES = {'question': 'Réponse dans le fil', 'analysis': 'Analyse dans le fil', 'document': 'Word dans ce dossier',
-                'mail': 'Brouillon dans Drafts', 'mission': 'Mission complexe (parcours par tâches)', 'facturation': 'Facturation Invoice Ninja (aperçu puis validation)'}
+                'mail': 'Brouillon de réponse dans votre messagerie', 'mission': 'Mission complexe (parcours par tâches)', 'facturation': 'Facturation Invoice Ninja (aperçu puis validation)'}
+# 5.6.115 (E2) : « Résultat attendu : un brouillon de réponse dans votre messagerie » (l'ancien libellé des missions déjà enregistrées compris)
+ATTENDU = {'Brouillon dans Drafts': 'un brouillon de réponse dans votre messagerie',
+           'Brouillon de réponse dans votre messagerie': 'un brouillon de réponse dans votre messagerie'}
 QUESTION_STARTS = ('quel ', 'quels ', 'quelle ', 'quelles ', 'est-ce ', 'est ce ', 'comment ', 'pourquoi ', 'combien ', 'que ', 'qu ',
                    'qui ', 'ou ', 'quand ', 'peut-on ', 'peut on ', 'dois-je ', 'dois je ', 'faut-il ', 'faut il ', 'y a-t-il ', 'a-t-on ',
                    'existe-t-il ', 'sommes-nous ', 'suis-je ', 'puis-je ')
@@ -81,10 +84,10 @@ def classify_intent(text, mail_key=''):
     # 5.6.89 (B11) : « prépare une réponse à la mise en demeure » reste un document ; sans mot de courriel ni autre écrit nommé, la réponse attendue est un courriel
     other_writing = not re.search(MAIL_WORDS, f) and any(' ' + w + ' ' in f for w in PRODUCTION_WORDS)
     if mail_command and not other_writing:
-        reasons.append('La demande vise un courriel' + (' en réponse au message sélectionné.' if mail_key else ' : un brouillon sera déposé dans Drafts, sans envoi.'))
+        reasons.append('La demande vise un courriel' + (' en réponse au message sélectionné.' if mail_key else ' : un brouillon de réponse sera mis dans votre messagerie, sans envoi.'))
         return {'intent': 'mail', 'reasons': reasons}
     if first in ('reponds', 'repondre', 'repond') and not re.search(NEGATED_COMMAND, f) and (not body.endswith('?') or re.search(MAIL_WORDS, f)):
-        return {'intent': 'mail', 'reasons': ['Demande de réponse : brouillon de courriel' + (' au message sélectionné.' if mail_key else ' dans Drafts, destinataire à renseigner.')]}
+        return {'intent': 'mail', 'reasons': ['Demande de réponse : brouillon de courriel' + (' au message sélectionné.' if mail_key else ' dans votre messagerie, destinataire à renseigner.')]}
     if body.endswith('?') or any(f.lstrip().startswith(s) for s in QUESTION_STARTS):
         return {'intent': 'question', 'reasons': ['Formulation interrogative : réponse dans le fil, aucun document créé.']}
     if first in ANALYSIS_VERBS or any(f.lstrip().startswith(x) for x in ('fais une analyse', 'fais un resume', 'fais le point', 'donne-moi', 'donne moi', 'dis-moi', 'dis moi')):
@@ -100,7 +103,8 @@ def result_lines(mission):
     """5.6.89 (B11) : trois lignes distinctes pour la carte d'une mission. « Résultat demandé » vient du plan ; « Résultat préparé » d'un résultat réel ; le dépôt n'est annoncé
     qu'avec une preuve de relecture. Un plan de brouillon ne prouve jamais qu'un brouillon existe, et un échec dit ce qui n'a pas été fait."""
     plan, result, state = mission.get('plan') or {}, mission.get('result') or {}, str(mission.get('state') or '')
-    lines = {'demande': ('Résultat demandé : ' + str(plan['deliverable'])) if plan.get('deliverable') else '', 'prepare': '', 'depot': '', 'echec': ''}
+    attendu = ATTENDU.get(str(plan.get('deliverable') or ''), str(plan.get('deliverable') or ''))
+    lines = {'demande': ('Résultat attendu : ' + attendu) if attendu else '', 'prepare': '', 'depot': '', 'echec': ''}
     prepared = result.get('message') or result.get('location') or ('réponse disponible ci-dessous' if result.get('text') else '')
     if state in ('prepared', 'verified', 'answered') and prepared:
         lines['prepare'] = 'Résultat préparé : ' + str(prepared)
@@ -140,15 +144,19 @@ def preview(desk, data, owner='cabinet'):
     cadre = public.cadrer(text, data) if requested in public.INTENTIONS_OUVERTES else public.cadre_dossier(text)
     out = resolve_intent(text, 'question' if cadre['perimetre'] == 'public' and requested == 'auto' else requested, mail_key)
     out['perimetre'], out['outil_public'] = cadre['perimetre'], cadre['outil']
-    from .docrequest520 import find_matter
     matters = {str(m['id']): m for m in load_matters(desk.c)}
     chosen = '' if cadre['perimetre'] == 'public' or cadre['general'] else str(data.get('matter') or '')
-    named, candidates = find_matter(desk, cadre['texte']) if cadre['resoudre_dossier'] else (None, [])
+    from .docrequest520 import rattachement
+    trouve = rattachement(desk, cadre['texte']) if cadre['resoudre_dossier'] else {'dossier': None, 'candidats': [], 'faible': False}
+    named, candidates = trouve['dossier'], trouve['candidats']
     matter = chosen if chosen in matters else (named['id'] if named else '')
     out['matter'] = matter
     out['matter_label'] = matter_display(matters[matter]) if matter in matters else ''
-    out['ambiguous'] = not matter and bool(candidates)
-    out['candidates'] = [{'id': m['id'], 'label': matter_display(m)} for m in candidates[:6]] if not matter else []
+    # 5.6.115 (C1) : un rattachement faible ne rend pas une question ou un courriel « ambigu » : la demande part sans dossier
+    faible = trouve['faible'] and out['intent'] in ('question', 'analysis', 'mail')
+    out['ambiguous'] = not matter and bool(candidates) and not faible
+    out['candidates'] = [{'id': m['id'], 'label': matter_display(m)} for m in candidates[:6]] if not matter and not faible else []
+    out['possibles'] = [{'id': m['id'], 'label': matter_display(m)} for m in candidates[:3]] if not matter and faible else []
     attachments = [str(a) for a in (data.get('attachments') or []) if a][:3]
     selected = [str(p) for p in (ctx.get('selected_documents') or [])][:20]
     out['sources'] = {'selected_documents': len(selected), 'attachments': len(attachments), 'mail': bool(mail_key),

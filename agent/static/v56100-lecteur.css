@@ -4,7 +4,8 @@
 [data-ax100-page] { --ax100-haut: 12rem; }
 .ax100-relecture {
   display: grid; gap: .75rem; min-inline-size: 0; min-block-size: 0;
-  block-size: calc(100dvh - var(--ax100-haut) - 1rem); min-block-size: min(40rem, calc(100dvh - 2rem));   /* 5.6.103 : 26rem laissait une ligne au projet */
+  block-size: calc(100dvh - var(--ax100-haut) - 1rem);   /* 5.6.115 (E3) : plus de hauteur minimale de 40rem (la page défilait à 1366 × 768) ;
+     la hauteur est remesurée en continu (ResizeObserver, v56100-lecteur.js) */
   grid-template: "tete tete" auto "liste lecteur" minmax(0, 1fr) / clamp(16rem, 30%, 26rem) minmax(0, 1fr);
 }
 .ax100-tete { grid-area: tete; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; min-inline-size: 0; }
@@ -82,6 +83,7 @@
 
 /* Largeur réduite (390 px, zoom 200 %) : un seul panneau à la fois, « Retour à la liste », barre d'actions repliée sur plusieurs lignes. */
 @media (max-width: 64rem) {
+  .ax100-relecture { min-block-size: min(40rem, calc(100dvh - 2rem)); }   /* 5.6.115 : minimum gardé en petite largeur seulement (un panneau à la fois) */
   .ax100-retour { display: inline-flex; margin-block-end: .25rem; }
   .ax100-relecture { grid-template: "tete" auto "liste" minmax(0, 1fr) / minmax(0, 1fr); }
   .ax100-relecture[data-vue=detail] { grid-template: "tete" auto "lecteur" minmax(0, 1fr) / minmax(0, 1fr); }
@@ -130,4 +132,36 @@
 @media (max-width: 64rem) {
   .ax100-tete { max-block-size: 40dvh; overflow-y: auto; }
   .ax101-alerte { font-size: .875rem; }
+}
+
+/* 5.6.115 (E3) : trois actions principales visibles (Valider ou « Envoyer… », Modifier, Écarter) ; les autres dans « Plus », menu qui s'ouvre
+   au-dessus de la barre (la barre garde sa hauteur). Choix du départ d'« Envoyer… » (D1) sur une ou deux lignes. */
+.ax115-principales { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.ax115-principales .ax100-deposer { margin-inline-start: 0; }
+.ax115-plus { position: relative; display: inline-flex; margin-inline-start: auto; }
+.ax115-plus[hidden], .ax115-plus-menu[hidden] { display: none !important; }
+.ax115-plus-bouton::after { content: " ▾"; }
+.ax115-plus-menu { position: absolute; inset-block-end: calc(100% + .25rem); inset-inline-end: 0; z-index: 4; display: grid; gap: .25rem;
+  padding: .4rem; min-inline-size: 16rem; max-inline-size: min(24rem, 90vw); background: var(--cds-layer-02, var(--ax-card, #fff));
+  border: 1px solid var(--cds-border-strong, var(--ax-line, #8d8d8d)); border-radius: .25rem; box-shadow: 0 2px 8px var(--cds-shadow, rgba(0, 0, 0, .2)); }
+.ax115-plus-menu > .ax-btn, .ax115-plus-menu > a.ax-btn, .ax115-plus-menu .ax100-report > .ax-btn { justify-content: flex-start; text-align: start; inline-size: 100%; margin: 0; }
+.ax115-plus-menu .ax100-report { display: grid; }
+.ax115-plus-menu .ax100-report-choix:not([hidden]) { inset-block-end: auto; inset-block-start: 0; inset-inline-start: auto; inset-inline-end: calc(100% + .4rem); }
+.ax115-plus-menu .u111-envoi { display: grid; gap: .25rem; }
+.ax115-plus-menu .u111-envoi-note { font-size: .875rem; color: var(--cds-text-secondary, var(--ax-muted, #525252)); }
+.u115-quand { display: flex; flex-wrap: wrap; gap: .25rem .9rem; align-items: center; margin: 0; padding: .3rem .5rem; border: 1px solid var(--cds-border-subtle, var(--ax-line, #d0d4da)); }
+.u115-quand legend { padding: 0 .25rem; font-size: .875rem; font-weight: 600; }
+.u115-choix { display: inline-flex; align-items: center; gap: .25rem; min-block-size: 1.75rem; cursor: pointer; }
+.u115-quand input[type=datetime-local] { font: inherit; }
+.u115-suivi[hidden] { display: none !important; }
+@media (max-width: 64rem) { .ax115-plus { margin-inline-start: 0; } .ax115-plus-menu { inset-inline-end: auto; inset-inline-start: 0; } }
+
+/* 5.6.115 (E3) : Courriels, vue « À traiter avec le Pilote » : défilement interne, comme la boîte de réception. La vue prend la hauteur
+   restante du poste (--cx96-haut, posée par v5696-courriels.js) ; la liste et le détail défilent chacun ; la page ne défile pas en entier.
+   Placé ici et non dans v5696-courriels.css (feuille figée du style Classique, voir ui_tokens5689.FEUILLES_EPUREES). */
+@media (min-width: 901px) {
+  .cx96 { block-size: var(--cx96-haut, calc(100dvh - 160px)); min-block-size: 320px; align-items: stretch; }
+  .cx96-liste { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-block-size: 0; overflow: hidden; }
+  .cx96-lignes { max-height: none; min-block-size: 0; overflow: auto; align-content: start; }
+  .cx96-detail { position: static; max-height: none; min-block-size: 0; overflow: auto; }
 }

@@ -262,7 +262,7 @@
     p.hidden = false;
     c.pied.querySelector('.v101-boutons').hidden = true;
     var premier = form.querySelector('textarea, input, select') || ok;
-    premier.focus();
+    premier.focus({preventScroll: true});   // 5.6.115 (C3) : mise au point sans faire sauter la vue
     return form;
   }
   function champ(type, nom, libelle, valeur) {
@@ -386,7 +386,7 @@
     annuler.addEventListener('click', function () { zone.value = zone.defaultValue; fermerPanneau(); });
     ligne.appendChild(ok); ligne.appendChild(annuler); p.appendChild(ligne); p.hidden = false;
     c.pied.querySelector('.v101-boutons').hidden = true;
-    zone.focus();
+    zone.focus({preventScroll: true});   // 5.6.115 (C3)
   }
   function executerTexte(desc, zone) {
     var c = courant;
@@ -406,7 +406,7 @@
     if (desc.editeur) { var a = el('a', 'ax-btn ghost', m('volet.ouvrir_editeur')); a.href = desc.editeur; ligne.appendChild(a); }
     p.appendChild(ligne); p.hidden = false;
     c.pied.querySelector('.v101-boutons').hidden = true;
-    fin.focus();
+    fin.focus({preventScroll: true});   // 5.6.115 (C3)
   }
 
   /* ------------------------------------------------------------------ montage */

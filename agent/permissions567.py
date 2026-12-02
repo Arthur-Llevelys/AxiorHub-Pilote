@@ -154,6 +154,7 @@ WORK_API = PREPARATION_API | DECISION_API | FACTURATION_API | frozenset({
     'm550/settings',
     'm567/config/save',
     'm567/config/test',
+    'm567/auto',   # 5.6.115 (C3) : interrupteur personnel « Actualisation automatique » de la page Missions
     'm567/mission/control',
     'm567/mission/create',
     'm567/profile',

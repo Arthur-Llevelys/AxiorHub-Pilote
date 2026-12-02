@@ -1,0 +1,111 @@
+{
+  "version": "5.6.115",
+  "base": "5.6.114",
+  "date_utc": "2026-12-01T00:00:00+00:00",
+  "demande": "5.6.115 : pages pensées pour l’avocat (mode simple, libellés clairs, pages qui ne bougent plus et tiennent dans un écran), choix du dossier sans impasse et en un clic, envois différés et relances, marqueurs de variante bloquants, Conversations IA sans cadre gris.",
+  "regression": {
+    "command": "scripts/tests-paralleles.py, PYTHONUTF8=1, PYTHONPATH=shim",
+    "platform": "Windows 11, Python 3.12",
+    "total": 5011,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 12,
+    "remarque": "Tests ciblés sous Windows (PYTHONPATH=shim, 4 processus) sur le code réuni des trois lots : 147 modules (tous ceux qui touchent le code modifié de la 5.6.115, l'export de réversibilité, la liste des fichiers publiés, les parcours, les langues et les finances), 5 011 tests, 0 échec ; chaque lot avait aussi passé ses propres modules. Un test des finances qui dépendait de la date (en échec depuis le 1er décembre, déjà en 5.6.114) a été corrigé."
+  },
+  "lots": [
+    {
+      "id": "E1",
+      "titre": "Mode simple par défaut, réglage personnel « Afficher les détails techniques »",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires ; parcours P115h, P115t"
+    },
+    {
+      "id": "E2",
+      "titre": "Libellés d’avocat (missions, À relire, accueil)",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires ; parcours P115a à P115t"
+    },
+    {
+      "id": "C1",
+      "titre": "Choix du dossier : rattachement faible sans question, Sans dossier, Autre dossier, Créer un dossier, Rattacher",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires ; parcours P115a, P115b"
+    },
+    {
+      "id": "C2",
+      "titre": "Lancement en un clic, « Lancement en cours… »",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "parcours P115c (réponse en 0,14 s, liste ouverte comprise)"
+    },
+    {
+      "id": "C3",
+      "titre": "Missions et Aujourd’hui sans mouvement ; ancre lue une fois ; actualisation carte par carte",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "parcours P115d, P115q (75 s, position et volets inchangés)"
+    },
+    {
+      "id": "E3",
+      "titre": "Pages sur un écran : Missions (liste + détail), Aujourd’hui, À relire, vue assistée de Courriels",
+      "etat": "partiel",
+      "verifie_avec": "parcours P115e, P115l, P115r (1366×768 et 1920×1080)",
+      "manque": "Aujourd’hui à 1366×768 : 142 px de défilement restent"
+    },
+    {
+      "id": "C4",
+      "titre": "Repères [[…]] et variantes sans ▸ bloquants à l’envoi",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires ; parcours P115i"
+    },
+    {
+      "id": "D1",
+      "titre": "Envoyer… d’À relire par la file des envois programmés",
+      "etat": "partiel",
+      "verifie_avec": "tests unitaires ; parcours P115j",
+      "manque": "départ réel d’un envoi programmé non exercé (banc sans travailleur d’envoi)"
+    },
+    {
+      "id": "D2",
+      "titre": "Répondre plus tard",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "parcours P115k"
+    },
+    {
+      "id": "D3",
+      "titre": "Relancer si pas de réponse : brouillon à l’échéance, jamais envoyé",
+      "etat": "partiel",
+      "verifie_avec": "tests unitaires ; parcours P115o",
+      "manque": "échéance réelle avec une vraie messagerie non essayée"
+    },
+    {
+      "id": "D4",
+      "titre": "Réponses types préparées en brouillon par une routine",
+      "etat": "partiel",
+      "verifie_avec": "tests unitaires",
+      "manque": "création de la routine dans l’interface non essayée en parcours"
+    },
+    {
+      "id": "C5",
+      "titre": "Conversations IA : contrôle d’affichage automatique, explication à la place du cadre gris",
+      "etat": "partiel",
+      "verifie_avec": "tests unitaires (Open WebUI simulé) ; parcours P115s",
+      "manque": "non essayé contre une vraie Open WebUI ; onglet du dossier : cadre gardé"
+    }
+  ],
+  "linux": "Suite complète sous Linux (Docker python:3.12, hors Git, umask 022), en huit tranches d'un seul processus : 10 537 tests (1 314 + 1 267 + 1 266 + 1 257 + 1 301 + 705 + 896 + 2 531), 82 ignorés. Au premier passage, 2 échecs dus à la réunion des lots (liste attendue des parcours mal fusionnée, test du lot L3 trop strict sur un fichier modifié par le lot L1) ; tests corrigés, modules relancés : OK.",
+  "navigateur": "Edge, sur le code réuni : 32 parcours, 32 réussis (P115a à P115o, P115q à P115t, P96F1, P97f, P97m, P100r, P101v, P108a, P108c, P108t-mobile, P111u, P113m-courriels), à 1366×768 et 1920×1080 pour les pages sur un écran.",
+  "paquets": "Paquets construits depuis une copie exportée de la branche, empreintes vérifiées ; essai .deb sous Ubuntu 24.04 : mise à niveau 5.6.114 → 5.6.115 réussie, configuration conservée, nouveaux modules chargés, poste installé puis retiré sans erreur ; essai du paquet Windows (installation, démarrage, pages Missions, À relire et Mon compte en mode simple, arrêt sans erreur) réussi.",
+  "changements_de_comportement": [
+    "Détails techniques masqués par défaut pour tous ; chacun peut les afficher dans Mon compte.",
+    "Une question ou un courriel faiblement rattaché à un dossier part sans dossier (avant : question bloquante) ; « Rattacher » est proposé.",
+    "Page Missions en liste et détail (avant : grille de cartes) ; Reporter et Mettre dans mes brouillons passent dans le menu « Plus » d’À relire ; Retenir devient Valider.",
+    "« Envoyer… » d’À relire passe par la file des envois programmés (avant : envoi immédiat hors file).",
+    "Un repère [[…]] resté dans un brouillon bloque l’envoi (avant : il pouvait partir).",
+    "« Pourquoi peu de brouillons ? » est déplacé dans Paramètres › Courriels."
+  ],
+  "limites": [
+    "Aujourd’hui à 1366×768 : 142 px de défilement restent (rangées à hauteur minimale).",
+    "Départ réel d’un envoi programmé depuis À relire non exercé dans les parcours (mise en file vérifiée).",
+    "Relances et réponses types non essayées avec une vraie messagerie.",
+    "Contrôle d’affichage d’Open WebUI non essayé contre une vraie Open WebUI ; l’onglet Conversation IA du dossier garde le cadre."
+  ]
+}

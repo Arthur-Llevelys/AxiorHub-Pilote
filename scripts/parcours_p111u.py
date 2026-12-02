@@ -440,14 +440,16 @@ def p111u_relecture(banc, s):
         out['barre_%dx%d' % (l, h)] = m
         verifier(m and m['bas'] <= m['h'] + 1 and m['haut'] >= 0 and m['defile_page'] == 0 and not m['couverts'],
                  'P111u relecture : commandes de décision hors de la vue à %d × %d : %s' % (l, h, m))
-        verifier({'enregistrer', 'retenir', 'ecarter', 'reporter', 'deposer'} <= set(m['boutons']), 'P111u relecture : commandes absentes : %s' % m['boutons'])
+        # 5.6.115 (E3) : trois actions principales visibles ; Reporter et « Mettre dans mes brouillons » dans le menu « Plus »
+        verifier({'enregistrer', 'retenir', 'ecarter'} <= set(m['boutons']) and p.locator('[data-ax115-plus-bouton]').is_visible(),
+                 'P111u relecture : commandes absentes : %s' % m['boutons'])
         s.capture(_sortie(banc) / ('P111u-relecture-%d.png' % l))
     # effets distincts : Retenir, Déposer dans Brouillons (sans envoi), Envoyer… (après dépôt, sur le brouillon)
     note = p.locator('[data-u111-envoi-note]')
-    verifier(note.count() == 1 and 'Déposer dans Brouillons' in note.inner_text(), 'P111u relecture : chemin d’envoi non visible dans le lecteur')
+    verifier(note.count() == 1 and 'Mettre dans mes brouillons' in note.inner_text(), 'P111u relecture : chemin d’envoi non visible dans le lecteur')   # 5.6.115 (E2)
     libelles = {a: p.locator('[data-ax100-actions] [data-action="%s"]' % a).inner_text().strip() for a in ('retenir', 'deposer')}
     out['libelles'] = libelles
-    verifier(libelles['deposer'] == 'Déposer dans Brouillons (sans envoi)' and libelles['retenir'] == 'Retenir', 'P111u relecture : libellés inattendus : %s' % libelles)
+    verifier(libelles['deposer'] == 'Mettre dans mes brouillons' and libelles['retenir'] == 'Valider', 'P111u relecture : libellés inattendus : %s' % libelles)   # 5.6.115 (E2)
     # dix décisions d'affilée, filtre et position gardés
     p.set_viewport_size({'width': 1920, 'height': 1080})
     s.aller('/a-relire?source=proposition')

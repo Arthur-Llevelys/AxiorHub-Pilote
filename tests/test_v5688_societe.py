@@ -814,7 +814,7 @@ class Affichage(Base):
 
     def test_carte_de_l_assistant_sans_html_injecte(self):
         js = (Path(so.__file__).parent / 'static' / 'v567.js').read_text(encoding='utf-8')
-        bloc = js[js.index('function societeCard'):js.index('function card(m)')]
+        bloc = js[js.index('function societeCard'):js.index('function card(m')]
         self.assertNotIn('innerHTML', bloc)
         self.assertIn("/^https:", bloc)
 

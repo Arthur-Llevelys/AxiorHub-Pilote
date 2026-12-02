@@ -124,7 +124,7 @@ class Intent(Base):
 
     def test_mail_without_selected_message_becomes_a_draft_not_a_word(self):
         m = self.mission('Prépare un courriel au confrère pour demander ses disponibilités', 'm', matter=ALPHA)
-        self.assertEqual((m['kind'], m['plan']['deliverable'], m['plan']['new_mail']), ('mail', 'Brouillon dans Drafts', True))
+        self.assertEqual((m['kind'], m['plan']['deliverable'], m['plan']['new_mail']), ('mail', 'Brouillon de réponse dans votre messagerie', True))   # 5.6.115 (E2)
         job = self.desk.db.execute("SELECT id,kind,args FROM jobs WHERE kind='maildraft5613'").fetchone()
         self.assertTrue(job);self.assertFalse(self.desk.db.execute("SELECT COUNT(*) FROM jobs WHERE kind='docrequest520'").fetchone()[0])
         box = FakeMailbox()
@@ -136,7 +136,7 @@ class Intent(Base):
         self.assertEqual(box.msgs[0]['Subject'], 'Disponibilités pour l’audience');self.assertNotIn('To', box.msgs[0])    # destinataire jamais deviné
         self.desk.db.execute("UPDATE jobs SET status='done',result=? WHERE id=?", (json.dumps(out), job['id']));self.desk.db.commit()
         got = missions.get(self.desk, m['id'], prefix='/p')
-        self.assertEqual(got['state'], 'verified');self.assertIn('Brouillons IMAP', got['result']['location']);self.assertEqual(got['label'], 'Dépôt vérifié')
+        self.assertEqual(got['state'], 'verified');self.assertIn('Rangé dans vos brouillons', got['result']['location']);self.assertEqual(got['label'], 'Dépôt vérifié')
 
 
 class FreeDrafting(Base):
@@ -295,7 +295,7 @@ class SharedPanel(Base):
     def test_one_pilot_component_on_today_and_in_the_panel(self):
         page = self.request('/aujourdhui')['body']
         for text in ('data-legacy-composer', 'id="ws-ai-intent"', 'id="ws-ai-files"', 'id="ws-ai-mic"', 'id="ws-ai-mic-stop"',
-                     'id="ws-ai-wide"', 'id="ws-ai-matter-search"', 'id="ws-ai-history"', 'id="ws-ai-plan"', 'Brouillon dans Drafts'):
+                     'id="ws-ai-wide"', 'id="ws-ai-matter-search"', 'id="ws-ai-history"', 'id="ws-ai-plan"', 'Brouillon de réponse dans votre messagerie'):   # 5.6.115 (E2)
             self.assertIn(text, page)
         js = (ROOT / 'agent' / 'static' / 'v567.js').read_text(encoding='utf-8')
         self.assertIn("function close() {stopVoice();", js);self.assertIn('window.axiorhubPilot = {', js);self.assertIn("slot.append(dock)", js)

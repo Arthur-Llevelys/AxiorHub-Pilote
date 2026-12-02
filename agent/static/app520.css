@@ -4638,7 +4638,8 @@ html[data-theme="dark"] .r99-manque, body.dark .r99-manque { color: #fca5a5; }
 [data-ax100-page] { --ax100-haut: 12rem; }
 .ax100-relecture {
   display: grid; gap: .75rem; min-inline-size: 0; min-block-size: 0;
-  block-size: calc(100dvh - var(--ax100-haut) - 1rem); min-block-size: min(40rem, calc(100dvh - 2rem));   /* 5.6.103 : 26rem laissait une ligne au projet */
+  block-size: calc(100dvh - var(--ax100-haut) - 1rem);   /* 5.6.115 (E3) : plus de hauteur minimale de 40rem (la page défilait à 1366 × 768) ;
+     la hauteur est remesurée en continu (ResizeObserver, v56100-lecteur.js) */
   grid-template: "tete tete" auto "liste lecteur" minmax(0, 1fr) / clamp(16rem, 30%, 26rem) minmax(0, 1fr);
 }
 .ax100-tete { grid-area: tete; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; min-inline-size: 0; }
@@ -4716,6 +4717,7 @@ html[data-theme="dark"] .r99-manque, body.dark .r99-manque { color: #fca5a5; }
 
 /* Largeur réduite (390 px, zoom 200 %) : un seul panneau à la fois, « Retour à la liste », barre d'actions repliée sur plusieurs lignes. */
 @media (max-width: 64rem) {
+  .ax100-relecture { min-block-size: min(40rem, calc(100dvh - 2rem)); }   /* 5.6.115 : minimum gardé en petite largeur seulement (un panneau à la fois) */
   .ax100-retour { display: inline-flex; margin-block-end: .25rem; }
   .ax100-relecture { grid-template: "tete" auto "liste" minmax(0, 1fr) / minmax(0, 1fr); }
   .ax100-relecture[data-vue=detail] { grid-template: "tete" auto "lecteur" minmax(0, 1fr) / minmax(0, 1fr); }
@@ -4764,6 +4766,38 @@ html[data-theme="dark"] .r99-manque, body.dark .r99-manque { color: #fca5a5; }
 @media (max-width: 64rem) {
   .ax100-tete { max-block-size: 40dvh; overflow-y: auto; }
   .ax101-alerte { font-size: .875rem; }
+}
+
+/* 5.6.115 (E3) : trois actions principales visibles (Valider ou « Envoyer… », Modifier, Écarter) ; les autres dans « Plus », menu qui s'ouvre
+   au-dessus de la barre (la barre garde sa hauteur). Choix du départ d'« Envoyer… » (D1) sur une ou deux lignes. */
+.ax115-principales { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.ax115-principales .ax100-deposer { margin-inline-start: 0; }
+.ax115-plus { position: relative; display: inline-flex; margin-inline-start: auto; }
+.ax115-plus[hidden], .ax115-plus-menu[hidden] { display: none !important; }
+.ax115-plus-bouton::after { content: " ▾"; }
+.ax115-plus-menu { position: absolute; inset-block-end: calc(100% + .25rem); inset-inline-end: 0; z-index: 4; display: grid; gap: .25rem;
+  padding: .4rem; min-inline-size: 16rem; max-inline-size: min(24rem, 90vw); background: var(--cds-layer-02, var(--ax-card, #fff));
+  border: 1px solid var(--cds-border-strong, var(--ax-line, #8d8d8d)); border-radius: .25rem; box-shadow: 0 2px 8px var(--cds-shadow, rgba(0, 0, 0, .2)); }
+.ax115-plus-menu > .ax-btn, .ax115-plus-menu > a.ax-btn, .ax115-plus-menu .ax100-report > .ax-btn { justify-content: flex-start; text-align: start; inline-size: 100%; margin: 0; }
+.ax115-plus-menu .ax100-report { display: grid; }
+.ax115-plus-menu .ax100-report-choix:not([hidden]) { inset-block-end: auto; inset-block-start: 0; inset-inline-start: auto; inset-inline-end: calc(100% + .4rem); }
+.ax115-plus-menu .u111-envoi { display: grid; gap: .25rem; }
+.ax115-plus-menu .u111-envoi-note { font-size: .875rem; color: var(--cds-text-secondary, var(--ax-muted, #525252)); }
+.u115-quand { display: flex; flex-wrap: wrap; gap: .25rem .9rem; align-items: center; margin: 0; padding: .3rem .5rem; border: 1px solid var(--cds-border-subtle, var(--ax-line, #d0d4da)); }
+.u115-quand legend { padding: 0 .25rem; font-size: .875rem; font-weight: 600; }
+.u115-choix { display: inline-flex; align-items: center; gap: .25rem; min-block-size: 1.75rem; cursor: pointer; }
+.u115-quand input[type=datetime-local] { font: inherit; }
+.u115-suivi[hidden] { display: none !important; }
+@media (max-width: 64rem) { .ax115-plus { margin-inline-start: 0; } .ax115-plus-menu { inset-inline-end: auto; inset-inline-start: 0; } }
+
+/* 5.6.115 (E3) : Courriels, vue « À traiter avec le Pilote » : défilement interne, comme la boîte de réception. La vue prend la hauteur
+   restante du poste (--cx96-haut, posée par v5696-courriels.js) ; la liste et le détail défilent chacun ; la page ne défile pas en entier.
+   Placé ici et non dans v5696-courriels.css (feuille figée du style Classique, voir ui_tokens5689.FEUILLES_EPUREES). */
+@media (min-width: 901px) {
+  .cx96 { block-size: var(--cx96-haut, calc(100dvh - 160px)); min-block-size: 320px; align-items: stretch; }
+  .cx96-liste { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-block-size: 0; overflow: hidden; }
+  .cx96-lignes { max-height: none; min-block-size: 0; overflow: auto; align-content: start; }
+  .cx96-detail { position: static; max-height: none; min-block-size: 0; overflow: auto; }
 }
 /* ==== v56101-familles.css ==== */
 /* AxiorHub 5.6.101 (lot F) : barres d'onglets des familles, panneau « Toutes les fonctions » par familles, guide par familles,
@@ -5359,6 +5393,14 @@ body[data-densite=compacte] {
 .d106-fichier:focus-within { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: 2px; }
 .d106-champ { block-size: 1px; clip-path: inset(50%); inline-size: 1px; opacity: 0; overflow: hidden; position: absolute; }
 [data-d106-statut][data-etat=erreur] { color: var(--cds-text-error, #da1e28); }
+/* ==== v56115-details.css ==== */
+/* AxiorHub 5.6.115 (E1) — mode simple par défaut.
+
+   CONTRAT POUR LES AUTRES LOTS : tout détail technique (appels au modèle, identifiants, sources brutes, état des sources…) porte la
+   classe .ax-technique. Il n'apparaît que si la personne a coché « Afficher les détails techniques » (Mon compte), ce qui pose
+   <body data-details-techniques> (identite56106.marquer_densite). Ne jamais masquer ainsi une action ni une information utile à la
+   décision de l'avocat. */
+body:not([data-details-techniques]) .ax-technique { display: none !important; }
 /* ==== v56106-redaction.css ==== */
 /* AxiorHub 5.6.106 (lot R) — rédaction d'un courriel compacte : en-têtes sur une ligne (≈ 32 px), barre d'outils en une ligne (icônes,
    infobulles, menu « Plus »), éditeur sur toute la hauteur restante (seule zone de défilement), boutons toujours visibles en bas,
@@ -5598,6 +5640,16 @@ body[data-densite="confortable"] .bx56106r-ib{min-width:34px;min-height:34px}
   box-shadow: 0 4px 16px rgba(0, 0, 0, .18); }
 @media (max-width: 1100px) { #bx5625.bx56106 .e106-liste:not([hidden]) { grid-column: 1 / -1; grid-row: 3 / 5; } }
 @media (max-width: 700px) { #bx5625.bx56106 .e106-liste:not([hidden]) { box-shadow: none; } }
+
+/* 5.6.115 (D2, D3) : horaires proposés d'un envoi programmé ; relance « si pas de réponse » d'un message envoyé. */
+.e115-horaires { display: flex; flex-wrap: wrap; gap: .35rem; margin: .25rem 0 .4rem; }
+.e115-horaire[aria-pressed=true] { font-weight: 600; box-shadow: inset 0 -3px 0 var(--cds-border-interactive, var(--ax-accent, #0f62fe)); }
+.r115-relance { margin: .5rem 0; padding: .5rem .75rem; border: 1px solid var(--cds-border-subtle, var(--ax-line, #d0d4da)); border-radius: .25rem;
+  background: var(--cds-layer-02, var(--ax-surface-2, #f4f4f4)); }
+.r115-relance h3 { margin: 0 0 .35rem; font-size: 1rem; }
+.r115-form { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.r115-choix { display: inline-flex; flex-wrap: wrap; gap: .25rem; }
+.r115-ligne { margin: .2rem 0; }
 /* ==== v56106-liste.css ==== */
 /* AxiorHub 5.6.106 (lot L) — page « Courriels » dense (nouvelle interface : #bx5625.bx56106). Compacte par défaut ; variante confortable sous
    body[data-densite="confortable"] (réglage commun du lot D). La page entière ne défile pas : la liste et le lecteur défilent chacun dans
@@ -7851,6 +7903,192 @@ body[data-densite=compacte] #ws-main .d100-carte h3 { font-size: .9375rem; margi
   .cons113-table tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--ax-line, var(--cds-border-subtle, currentColor)); }
   .cons113-table th, .cons113-table td { display: block; border: 0; padding: 4px 0; }
 }
+/* ==== v56115-aujourdhui.css ==== */
+/* AxiorHub 5.6.115 (E3) : Aujourd'hui tient dans un écran.
+   Sur un écran large (au moins 75rem × 40rem), la page entière ne défile plus : en-tête, « Actuellement » (hauteur bornée), puis deux rangées
+   de deux colonnes qui se partagent la hauteur restante, chacune avec son propre défilement (Mes routines et À décider / À relire | Ma journée ;
+   Travail préparé et Suivi des dossiers | Ma liste du jour, Ce que fait l'agent, incidents, veille, Reprendre), et un pied d'une ligne replié
+   (points à vérifier, Personnaliser cette page, accès secondaires). L'ordre du code (lecture au clavier et au lecteur d'écran) est inchangé :
+   les rangées .f96-rang et .a89-layout gardent leur boîte et reçoivent les mêmes colonnes que la page.
+   En dessous de cette taille (petite fenêtre, téléphone, zoom fort) : disposition d'avant, la page défile normalement, sans débordement
+   horizontal. Variables existantes seulement (aucune couleur en dur). */
+@media screen and (min-width: 75rem) and (min-height: 40rem) {
+  /* Hauteur : la fenêtre moins ce qui est au-dessus (barre du haut) et la marge du bas ; --a115-dessus est mesuré par v56115-stable.js.
+     Rangées à hauteur minimale : sur une fenêtre trop basse, la page défile un peu plutôt que de rendre les blocs illisibles. */
+  #ws-main > #c530.f100 {
+    box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1.72fr) minmax(17.5rem, 1fr);
+    grid-template-rows: auto auto auto minmax(9rem, 1.75fr) minmax(8rem, 1fr) auto; column-gap: 1.25rem;
+    height: calc(100vh - var(--a115-dessus, 4.5rem)); height: calc(100dvh - var(--a115-dessus, 4.5rem)); margin-bottom: 0; row-gap: 0;
+  }
+  /* En-tête resserré : titre, salutation et « Options d'accueil » sur une ligne, commandes sur la suivante */
+  #c530.f100 > .c530-top.f96-tete { gap: .25rem 1.5rem; grid-template-areas: "identite meteo" "commandes commandes"; }
+  #c530.f100 .f96-identite { align-items: baseline; column-gap: 1rem; display: flex; flex-wrap: wrap; }
+  #c530.f100 .f96-identite > .f96-bandeau, #c530.f100 .f96-identite > .f96-options { margin: 0; }
+  #c530.f100 .f96-identite > .f96-options[open] { flex-basis: 100%; }
+  #c530.f100 .a89-commandes { gap: .25rem .75rem; }
+  #c530.f100 > * { grid-column: 1 / -1; min-width: 0; }
+  #c530.f100 > .c530-top { grid-row: 1; margin-bottom: 0; }
+  #c530.f100 > .t88-item[data-bloc="actuellement"] { grid-row: 3; margin-top: .5rem; min-height: 0; }
+  #c530.f100 > .t88-item[data-bloc="actuellement"] > .ax95 { margin: 0; max-height: 30vh; overflow-y: auto; overscroll-behavior: contain; position: relative; }
+  #c530.f100 .ax95 .ax95-statut:empty { margin: 0; }   /* zone d'annonce gardée affichée (aria-live), sans hauteur quand elle est vide */
+  /* Rangées : .f96-rang (Mes routines et À décider | Ma journée) puis .a89-layout (Travail préparé | journée et activité), mêmes colonnes
+     que la page ; chaque colonne a son propre défilement. position: relative : les textes réservés aux lecteurs d'écran (.sr-only, en
+     position absolue) restent dans leur colonne au lieu d'agrandir la zone de défilement du document. */
+  #c530.f100 > .f96-rang, #c530.f100 > .a89-layout {
+    align-items: stretch; column-gap: 1.25rem; display: grid; grid-template-columns: minmax(0, 1.72fr) minmax(17.5rem, 1fr);
+    grid-template-rows: minmax(0, 1fr); margin-top: .6rem; min-height: 0;
+  }
+  #c530.f100 > .f96-rang.f96-rang-seul { grid-template-columns: minmax(0, 1fr); }
+  #c530.f100 > .f96-rang { grid-row: 4; }
+  #c530.f100 > .a89-layout { grid-row: 5; }
+  #c530.f100 > .f96-rang > *, #c530.f100 > .a89-layout > * { min-height: 0; overflow-y: auto; overscroll-behavior: contain; position: relative; scrollbar-gutter: stable; }
+  #c530.f100 > .a89-layout > .a89-principal, #c530.f100 > .a89-layout > .a89-cote { align-content: start; }
+  #c530.f100:not(:has(> .f96-rang)) > .a89-layout { grid-row: 4 / 6; }
+  #c530.f100, #c530.f100 > .a115-pied { position: relative; }
+  #c530.f100 > .a115-pied { grid-row: 6; }
+  #c530.f100 > :not(.c530-top):not(.t88-item):not(.f96-rang):not(.a89-layout):not(.a115-pied):not(.c530-drawer) { grid-row: 2; }
+  /* Blocs dans leur colonne : plus de marge propre, la colonne défile */
+  #c530.f100 .f98-gauche > .t88-item > .c530-card, #c530.f100 .f96-rang > .t88-item > .c530-card, #c530.f100 .f96-journee > .c530-card { margin-top: 0; }
+  #c530.f100 .a89-principal, #c530.f100 .a89-cote { gap: .75rem; }
+  /* Pied d'une ligne : chaque pli s'ouvre au-dessus du reste du pied, à hauteur bornée */
+  #c530.f100 > .a115-pied { align-items: center; display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin-top: .5rem; max-height: 45vh; overflow-y: auto; }
+  #c530.f100 > .a115-pied > * { margin: 0; }
+  #c530.f100 > .a115-pied > details:not([open]) { border: 0; box-shadow: none; padding: 0; }
+  #c530.f100 > .a115-pied > details[open] { flex: 1 1 100%; order: -1; }
+  #c530.f100 > .a115-pied > .a89-acces { border: 0; margin-left: auto; padding: 0; }
+}
+@media screen and (min-width: 75rem) and (max-width: 100rem) and (min-height: 40rem) {
+  /* Largeur moyenne : le titre des routines passe au-dessus de leur liste, qui tient alors en deux colonnes (bandeau moins haut) */
+  #c530.f100 .f98-gauche .r99-bandeau .r99-ligne { flex-wrap: wrap; row-gap: .25rem; }
+  #c530.f100 .f98-gauche .r99-liste { flex-basis: 100%; }
+}
+@media screen and (min-width: 75rem) and (min-height: 40rem) and (max-height: 56rem) {
+  #c530.f100 > .t88-item[data-bloc="actuellement"] > .ax95 { max-height: 23vh; }
+  /* Fenêtre basse (1366 × 768) : des blocs lisibles d'abord ; la page défile alors de quelques lignes seulement */
+  #ws-main > #c530.f100 { grid-template-rows: auto auto auto 16rem 13rem auto; height: auto; }
+}
+/* 5.6.115 (E1) : phrase simple de l'en-tête, remplacée par les compteurs techniques quand la personne affiche les détails */
+body[data-details-techniques] .a115-simple { display: none; }
+/* Panneau « Toutes les fonctions » (barre latérale, position fixe) : rien n'est dessiné tant qu'il est fermé. Fermé, il agrandissait
+   pourtant la zone de défilement du document (page qui défilait dans le vide sous le contenu). */
+details.f5631-all:not([open]) > .f5631-panel { display: none; }
+/* Petite largeur : jamais de défilement horizontal du pied */
+.a115-pied { max-width: 100%; min-width: 0; }
+.a115-pied > * { max-width: 100%; min-width: 0; }
+/* ==== v56115-conversations.css ==== */
+/* AxiorHub 5.6.115 (C5) : Conversations IA. Quand Open WebUI refuse d'être affiché dans AxiorHub (contrôle fait par le serveur à
+   l'ouverture de la page), l'explication et un bouton bien visible « Ouvrir dans un nouvel onglet » remplacent le cadre gris.
+   Variables existantes seulement (aucune couleur en dur). */
+.cv115-refus { background: var(--surface, var(--ws-surface, #fff)); border: 1px solid var(--border, var(--ws-border, #dfe3e9)); border-left: 4px solid var(--ws-accent, #0f62fe);
+  border-radius: 12px; display: grid; gap: .5rem; max-width: 52rem; padding: 1rem 1.25rem; }
+.cv115-refus > * { margin: 0; }
+.cv115-refus h2 { font-size: var(--ui-taille-titre-2, 1.25rem); }
+.cv115-refus .cv115-ouvrir { font-size: 1rem; padding: .6rem 1.1rem; }
+.cv115-regle { max-width: 100%; overflow-x: auto; }
+.cv115-regle code { display: block; font-size: .875rem; overflow-wrap: anywhere; padding: .5rem .75rem; user-select: all; white-space: pre-wrap; }
+/* ==== v56115-missions.css ==== */
+/* AxiorHub 5.6.115 (E3, C1, C2, E1) — page Missions et carte de mission.
+   - Page Missions : liste compacte à gauche (une ligne par mission, défilement propre), détail de la mission choisie à droite (défilement
+     propre), pied d'actions toujours visible, filtres en haut. La page tient dans l'écran (hauteur mesurée par v567.js : --m115-hauteur) ;
+     sous 850 px : la liste puis le détail, sans débordement horizontal.
+   - Carte de mission (volet de l'assistant et détail) : demande sur trois lignes au plus (« Voir la demande entière » replié), choix du
+     dossier en liste ouverte, « Lancement en cours… », pastille « IA locale » / « IA externe (pseudonymisée) ».
+   Jetons Carbon avec repli ; clair et sombre suivent les jetons ; la couleur ne porte jamais seule l'information (l'état est écrit).
+   Tout paragraphe à classe de la carte a sa couleur : le volet est un <aside>, dont les paragraphes sont clairs par défaut (règle historique). */
+
+/* ------------------------------------------------------------------ page Missions : en-tête, filtres, interrupteur */
+.mission115-page { block-size: var(--m115-hauteur, calc(100dvh - 9rem)); display: grid; gap: .5rem; grid-template-rows: auto minmax(0, 1fr);
+  min-block-size: 20rem; min-width: 0; }
+.mission115-tete { align-items: center; display: flex; flex-wrap: wrap; gap: .375rem 1rem; min-width: 0; }
+.mission115-tete h1 { font-size: var(--ui-taille-titre-1, 1.5rem); line-height: 1.25; margin: 0; }
+.mission115-actions-page { align-items: center; display: flex; flex-wrap: wrap; gap: .375rem .75rem; }
+.mission115-actions-page a { color: var(--cds-link-primary, #0f62fe); font-size: .875rem; }
+.mission115-filtres { display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: .375rem; }
+.mission115-filtre { background: transparent; border: 1px solid var(--cds-border-strong-01, #8d8d8d); border-radius: 1rem; color: var(--cds-text-primary, #161616);
+  cursor: pointer; font-size: .875rem; min-height: 2rem; padding: .125rem .75rem; }
+.mission115-filtre[aria-pressed="true"] { background: var(--cds-background-inverse, #393939); border-color: var(--cds-background-inverse, #393939);
+  color: var(--cds-text-inverse, #fff); font-weight: 600; }
+.mission115-compte { font-variant-numeric: tabular-nums; opacity: .85; }
+.mission115-rafraichir { align-items: center; display: flex; flex-wrap: wrap; gap: .5rem .75rem; font-size: .875rem; margin-left: auto; }
+.mission115-auto { align-items: center; display: inline-flex; gap: .375rem; margin: 0; width: auto; }
+.mission115-auto input { margin: 0; min-height: 0; width: auto; }
+.mission115-statut { color: var(--cds-text-secondary, #525252); flex: 1 1 100%; font-size: .875rem; margin: 0; min-height: 1.25rem; }
+.mission115-statut:empty { display: none; }
+
+/* ------------------------------------------------------------------ liste (gauche) et détail (droite), chacun son défilement */
+.mission115-corps { display: grid; gap: .75rem; grid-template-columns: minmax(16rem, 25rem) minmax(0, 1fr); min-block-size: 0; min-width: 0; }
+.mission115-liste { background: var(--cds-layer-01, var(--ws-card, #fff)); border: 1px solid var(--cds-border-subtle-01, #c6c6c6); border-radius: .5rem;
+  list-style: none; margin: 0; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0; position: relative; }
+.mission115-ligne { border-bottom: 1px solid var(--cds-border-subtle-01, #e0e0e0); margin: 0; }
+.mission115-ligne[hidden] { display: none; }
+.mission115-choisir { background: transparent; border: 0; border-left: 3px solid transparent; border-radius: 0; color: var(--cds-text-primary, #161616); cursor: pointer;
+  display: grid; gap: .125rem; min-height: 2.75rem; padding: .5rem .75rem; text-align: left; width: 100%; }
+.mission115-choisir:hover { background: var(--cds-layer-hover-01, #e8e8e8); }
+.mission115-choisir[aria-pressed="true"] { background: var(--cds-layer-selected-01, #e0e0e0); border-left-color: var(--cds-focus, #0f62fe); }
+.mission115-choisir:focus-visible { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: -2px; }
+.mission115-demande { display: block; font-weight: 600; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mission115-meta { color: var(--cds-text-secondary, #525252); display: flex; flex-wrap: wrap; font-size: .8125rem; gap: 0 .625rem; line-height: 1.35; min-width: 0; }
+.mission115-meta > * { min-width: 0; }
+.mission115-dossier { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mission115-etat { font-weight: 600; }
+.mission115-ligne[data-etat="choix_requis"] .mission115-etat, .mission115-ligne[data-etat="suspendue"] .mission115-etat { color: var(--ui-attention-texte, #684e00); }
+.mission115-ligne[data-etat="interrompue"] .mission115-etat, .mission115-ligne[data-etat="refusee"] .mission115-etat { color: var(--cds-text-error, #a2191f); }
+.mission115-meta time { font-variant-numeric: tabular-nums; margin-left: auto; }
+.mission115-ligne.ax108-cible .mission115-choisir { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: -2px; }
+
+.mission115-detail { background: var(--cds-layer-01, var(--ws-card, #fff)); border: 1px solid var(--cds-border-subtle-01, #c6c6c6); border-radius: .5rem;
+  display: grid; grid-template-rows: minmax(0, 1fr); min-block-size: 0; min-width: 0; }
+.mission115-detail:focus { outline: none; }
+.mission115-detail-corps { min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; padding: .75rem 1rem 0; }
+.mission115-detail .mission567-card { background: transparent; border: 0; border-radius: 0; padding: 0; }
+.mission115-vide { color: var(--cds-text-secondary, #525252); }
+/* pied d'actions : collé au bas du détail pendant le défilement (Ouvrir / Relire, Relancer, Annuler) */
+.mission115-detail .mission115-pied { background: var(--cds-layer-01, var(--ws-card, #fff)); border-top: 1px solid var(--cds-border-subtle-01, #e0e0e0);
+  bottom: 0; margin-top: .75rem; padding: .5rem 0 .625rem; position: sticky; z-index: 1; }
+
+/* petite largeur : la liste (bornée) puis le détail ; la page défile normalement, jamais en largeur */
+@media (max-width: 849.98px) {
+  .mission115-page { block-size: auto; min-block-size: 0; }
+  .mission115-corps { grid-template-columns: minmax(0, 1fr); }
+  .mission115-liste { max-block-size: 40vh; }
+  .mission115-detail-corps { overflow: visible; }
+  .mission115-rafraichir { margin-left: 0; }
+  .mission115-dossier { max-width: 10rem; }
+}
+
+/* ------------------------------------------------------------------ carte de mission (volet et détail) */
+.mission567-card { min-width: 0; overflow-wrap: anywhere; }
+.mission115-demande-bloc h3 { margin: .25rem 0; }
+.mission115-longue > h3 { -webkit-box-orient: vertical; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.mission115-demande-bloc:has(> details[open]) > h3 { display: none; }
+.mission115-demande-entiere > summary { color: var(--cds-link-primary, #0f62fe); cursor: pointer; font-size: .875rem; }
+.mission115-demande-entiere > p { white-space: pre-wrap; }
+.mission115-dossier-carte { color: var(--cds-text-secondary, #525252); margin: .25rem 0; }
+.mission115-pied { align-items: center; display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+.mission115-pied:empty { display: none; }
+.mission115-possible { align-items: center; color: var(--cds-text-primary, #161616); display: flex; flex-wrap: wrap; gap: .25rem .5rem; margin: .25rem 0; }
+.mission115-rattachee { color: var(--cds-text-secondary, #525252); }
+
+/* choix du dossier : liste ouverte (un seul clic pour lancer), puis Sans dossier, Autre dossier, Créer un dossier */
+.mission5697-choix select.mission567-choice[size] { display: block; max-height: 12rem; overflow-y: auto; width: 100%; }
+.mission5697-choix > button[data-mission-control="resolve"] { margin-top: .375rem; }
+.mission115-sorties { align-items: flex-start; display: flex; flex-wrap: wrap; gap: .375rem .75rem; margin-top: .5rem; }
+.mission115-sorties > details { background: transparent; border: 0; box-shadow: none; flex: 0 1 auto; margin: 0; min-width: 0; padding: 0; }
+.mission115-sorties > details[open] { flex: 1 1 100%; }
+.mission115-sorties > details > summary { color: var(--cds-link-primary, #0f62fe); cursor: pointer; min-height: 2.25rem; padding: .375rem .25rem; }
+.mission115-sorties input { width: 100%; }
+.mission115-creer-form { display: grid; gap: .375rem; }
+.mission115-creer-form label { display: grid; gap: .125rem; margin: 0; }
+.mission115-creer-form button { justify-self: start; }
+.mission115-lancement { color: var(--cds-text-primary, #161616); font-weight: 600; margin: .375rem 0 0; }
+.mission115-lancement::before { animation: m115-tourne 1s linear infinite; border: 2px solid currentColor; border-radius: 50%; border-right-color: transparent;
+  content: ""; display: inline-block; height: .8em; margin-right: .5em; vertical-align: -.1em; width: .8em; }
+@keyframes m115-tourne { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .mission115-lancement::before { animation: none; } }
+
+/* pastille du label IA (le fournisseur est dans l'info-bulle) */
+.ia115-pastille { border: 1px solid currentColor; border-radius: 1rem; display: inline-block; font-size: .75rem; font-weight: 400; line-height: 1.4;
+  margin-left: .375rem; padding: 0 .5rem; vertical-align: .1em; }
 /* ==== v56112.css ==== */
 /* AxiorHub 5.6.112 : survol lisible des onglets et des liens de navigation du contenu ; page « Conversations IA » (Open WebUI). */
 

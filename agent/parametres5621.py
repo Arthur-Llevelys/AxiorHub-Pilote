@@ -573,6 +573,10 @@ def _messagerie(desk, auth, prefix, env, cap):
         body += _section(_sans_dossier(desk))
     from .courriels_web5696 import reglage_html as _vue5696   # 5.6.96 : vue « À traiter avec le Pilote » (désactivée par défaut)
     body += _section(_vue5696(desk, *_actor70(env)))
+    # 5.6.115 (E1, E3) : « Pourquoi peu de brouillons ? » (7 jours) et l'état des sources d'À relire, retirés de la page À relire
+    from .web520 import mail_pipeline_html as _pipeline115
+    from .relecture56100 import etat_sources_html as _sources115
+    body += _section(_pipeline115(desk, prefix) + _sources115(desk))
     return body
 
 

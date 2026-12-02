@@ -113,9 +113,10 @@ class Relecture(unittest.TestCase):
         self.assertIn('/static/v56111-envoi-relecture.js', web440.STATIC)
         js = (STATIC / 'v56111-envoi-relecture.js').read_text(encoding='utf-8')
         routes = set(re.findall(r"'/api440/([a-z0-9/]+)", js))
-        self.assertEqual(routes, {'send/status', 'send/prepare', 'send/confirm', 'm56100/relecture/'})   # envoi existant seulement
+        # 5.6.115 (D1) : la confirmation passe par la file des envois programmés (window.axh56106Envoi.confirmerQuand), plus par send/confirm
+        self.assertEqual(routes, {'send/status', 'send/prepare', 'm56100/relecture/'})   # envoi existant seulement
         self.assertIn('Confirmer l’envoi', js)                                       # second clic distinct
-        self.assertLess(js.index("'/api440/send/prepare'"), js.index("'/api440/send/confirm'"))
+        self.assertLess(js.index("'/api440/send/prepare'"), js.index('confirmerQuand(t, heure'))
         self.assertIn("if (!jeton) return;", js)                                     # aucune confirmation sans aperçu
         self.assertIn('X-CSRF-Token', js)
         self.assertNotIn('innerHTML', js)
@@ -123,7 +124,7 @@ class Relecture(unittest.TestCase):
     def test_U01_effets_distincts_dans_le_gabarit(self):
         from agent import relecture56100
         h = relecture56100.lecteur_html('/p')
-        for action, libelle in (('retenir', 'Retenir'), ('deposer', 'Déposer dans Brouillons (sans envoi)'), ('enregistrer', 'Enregistrer')):
+        for action, libelle in (('retenir', 'Valider'), ('deposer', 'Mettre dans mes brouillons'), ('enregistrer', 'Enregistrer')):   # 5.6.115 (E2)
             self.assertIn('data-action="%s"' % action, h)
             self.assertIn('>%s</button>' % libelle, h)
 

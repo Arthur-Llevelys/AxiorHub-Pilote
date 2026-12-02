@@ -1,0 +1,71 @@
+/* AxiorHub 5.6.115 (E3) : Aujourd'hui tient dans un écran.
+   Sur un écran large (au moins 75rem × 40rem), la page entière ne défile plus : en-tête, « Actuellement » (hauteur bornée), puis deux rangées
+   de deux colonnes qui se partagent la hauteur restante, chacune avec son propre défilement (Mes routines et À décider / À relire | Ma journée ;
+   Travail préparé et Suivi des dossiers | Ma liste du jour, Ce que fait l'agent, incidents, veille, Reprendre), et un pied d'une ligne replié
+   (points à vérifier, Personnaliser cette page, accès secondaires). L'ordre du code (lecture au clavier et au lecteur d'écran) est inchangé :
+   les rangées .f96-rang et .a89-layout gardent leur boîte et reçoivent les mêmes colonnes que la page.
+   En dessous de cette taille (petite fenêtre, téléphone, zoom fort) : disposition d'avant, la page défile normalement, sans débordement
+   horizontal. Variables existantes seulement (aucune couleur en dur). */
+@media screen and (min-width: 75rem) and (min-height: 40rem) {
+  /* Hauteur : la fenêtre moins ce qui est au-dessus (barre du haut) et la marge du bas ; --a115-dessus est mesuré par v56115-stable.js.
+     Rangées à hauteur minimale : sur une fenêtre trop basse, la page défile un peu plutôt que de rendre les blocs illisibles. */
+  #ws-main > #c530.f100 {
+    box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1.72fr) minmax(17.5rem, 1fr);
+    grid-template-rows: auto auto auto minmax(9rem, 1.75fr) minmax(8rem, 1fr) auto; column-gap: 1.25rem;
+    height: calc(100vh - var(--a115-dessus, 4.5rem)); height: calc(100dvh - var(--a115-dessus, 4.5rem)); margin-bottom: 0; row-gap: 0;
+  }
+  /* En-tête resserré : titre, salutation et « Options d'accueil » sur une ligne, commandes sur la suivante */
+  #c530.f100 > .c530-top.f96-tete { gap: .25rem 1.5rem; grid-template-areas: "identite meteo" "commandes commandes"; }
+  #c530.f100 .f96-identite { align-items: baseline; column-gap: 1rem; display: flex; flex-wrap: wrap; }
+  #c530.f100 .f96-identite > .f96-bandeau, #c530.f100 .f96-identite > .f96-options { margin: 0; }
+  #c530.f100 .f96-identite > .f96-options[open] { flex-basis: 100%; }
+  #c530.f100 .a89-commandes { gap: .25rem .75rem; }
+  #c530.f100 > * { grid-column: 1 / -1; min-width: 0; }
+  #c530.f100 > .c530-top { grid-row: 1; margin-bottom: 0; }
+  #c530.f100 > .t88-item[data-bloc="actuellement"] { grid-row: 3; margin-top: .5rem; min-height: 0; }
+  #c530.f100 > .t88-item[data-bloc="actuellement"] > .ax95 { margin: 0; max-height: 30vh; overflow-y: auto; overscroll-behavior: contain; position: relative; }
+  #c530.f100 .ax95 .ax95-statut:empty { margin: 0; }   /* zone d'annonce gardée affichée (aria-live), sans hauteur quand elle est vide */
+  /* Rangées : .f96-rang (Mes routines et À décider | Ma journée) puis .a89-layout (Travail préparé | journée et activité), mêmes colonnes
+     que la page ; chaque colonne a son propre défilement. position: relative : les textes réservés aux lecteurs d'écran (.sr-only, en
+     position absolue) restent dans leur colonne au lieu d'agrandir la zone de défilement du document. */
+  #c530.f100 > .f96-rang, #c530.f100 > .a89-layout {
+    align-items: stretch; column-gap: 1.25rem; display: grid; grid-template-columns: minmax(0, 1.72fr) minmax(17.5rem, 1fr);
+    grid-template-rows: minmax(0, 1fr); margin-top: .6rem; min-height: 0;
+  }
+  #c530.f100 > .f96-rang.f96-rang-seul { grid-template-columns: minmax(0, 1fr); }
+  #c530.f100 > .f96-rang { grid-row: 4; }
+  #c530.f100 > .a89-layout { grid-row: 5; }
+  #c530.f100 > .f96-rang > *, #c530.f100 > .a89-layout > * { min-height: 0; overflow-y: auto; overscroll-behavior: contain; position: relative; scrollbar-gutter: stable; }
+  #c530.f100 > .a89-layout > .a89-principal, #c530.f100 > .a89-layout > .a89-cote { align-content: start; }
+  #c530.f100:not(:has(> .f96-rang)) > .a89-layout { grid-row: 4 / 6; }
+  #c530.f100, #c530.f100 > .a115-pied { position: relative; }
+  #c530.f100 > .a115-pied { grid-row: 6; }
+  #c530.f100 > :not(.c530-top):not(.t88-item):not(.f96-rang):not(.a89-layout):not(.a115-pied):not(.c530-drawer) { grid-row: 2; }
+  /* Blocs dans leur colonne : plus de marge propre, la colonne défile */
+  #c530.f100 .f98-gauche > .t88-item > .c530-card, #c530.f100 .f96-rang > .t88-item > .c530-card, #c530.f100 .f96-journee > .c530-card { margin-top: 0; }
+  #c530.f100 .a89-principal, #c530.f100 .a89-cote { gap: .75rem; }
+  /* Pied d'une ligne : chaque pli s'ouvre au-dessus du reste du pied, à hauteur bornée */
+  #c530.f100 > .a115-pied { align-items: center; display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin-top: .5rem; max-height: 45vh; overflow-y: auto; }
+  #c530.f100 > .a115-pied > * { margin: 0; }
+  #c530.f100 > .a115-pied > details:not([open]) { border: 0; box-shadow: none; padding: 0; }
+  #c530.f100 > .a115-pied > details[open] { flex: 1 1 100%; order: -1; }
+  #c530.f100 > .a115-pied > .a89-acces { border: 0; margin-left: auto; padding: 0; }
+}
+@media screen and (min-width: 75rem) and (max-width: 100rem) and (min-height: 40rem) {
+  /* Largeur moyenne : le titre des routines passe au-dessus de leur liste, qui tient alors en deux colonnes (bandeau moins haut) */
+  #c530.f100 .f98-gauche .r99-bandeau .r99-ligne { flex-wrap: wrap; row-gap: .25rem; }
+  #c530.f100 .f98-gauche .r99-liste { flex-basis: 100%; }
+}
+@media screen and (min-width: 75rem) and (min-height: 40rem) and (max-height: 56rem) {
+  #c530.f100 > .t88-item[data-bloc="actuellement"] > .ax95 { max-height: 23vh; }
+  /* Fenêtre basse (1366 × 768) : des blocs lisibles d'abord ; la page défile alors de quelques lignes seulement */
+  #ws-main > #c530.f100 { grid-template-rows: auto auto auto 16rem 13rem auto; height: auto; }
+}
+/* 5.6.115 (E1) : phrase simple de l'en-tête, remplacée par les compteurs techniques quand la personne affiche les détails */
+body[data-details-techniques] .a115-simple { display: none; }
+/* Panneau « Toutes les fonctions » (barre latérale, position fixe) : rien n'est dessiné tant qu'il est fermé. Fermé, il agrandissait
+   pourtant la zone de défilement du document (page qui défilait dans le vide sous le contenu). */
+details.f5631-all:not([open]) > .f5631-panel { display: none; }
+/* Petite largeur : jamais de défilement horizontal du pied */
+.a115-pied { max-width: 100%; min-width: 0; }
+.a115-pied > * { max-width: 100%; min-width: 0; }

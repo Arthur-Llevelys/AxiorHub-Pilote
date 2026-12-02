@@ -101,8 +101,8 @@
 "Ouvrez « À relire » dans le menu principal, juste après Aujourd’hui.",
 "Choisissez un filtre (Tout, Courriels, Gmail, Documents, Notes de l’IA) ou utilisez « Rechercher ».",
 "Cliquez sur un élément : le lecteur affiche le projet, le message reçu, les pièces et les sources.",
-"Corrigez le texte puis cliquez sur « Enregistrer », ou décidez : « Retenir », « Écarter » ou « Reporter ».",
-"Pour un projet de réponse retenu, « Déposer dans Brouillons (sans envoi) » le place dans vos brouillons : rien n’est envoyé."
+"Corrigez le texte puis cliquez sur « Enregistrer », ou décidez : « Valider », « Écarter » ou, dans « Plus », « Reporter ».",
+"Pour un projet de réponse validé, « Mettre dans mes brouillons » (menu « Plus ») le place dans vos brouillons : rien n’est envoyé."
 ],
 "result": "Chaque élément relu sort de la liste ; un projet déposé apparaît dans le dossier Brouillons de votre messagerie, sans envoi.",
 "verify": "Le compteur « À relire » diminue et le brouillon déposé est visible dans votre messagerie habituelle.",
@@ -119,10 +119,10 @@
 "example": "Projet de réponse fictif à M. DURAND sur le dossier DOS-001, corrigé puis déposé dans les brouillons.",
 "buttons": [
 "Enregistrer",
-"Retenir",
+"Valider",
 "Écarter",
 "Reporter",
-"Déposer dans Brouillons (sans envoi)"
+"Mettre dans mes brouillons"
 ],
 "version": "5.6.36"
 },

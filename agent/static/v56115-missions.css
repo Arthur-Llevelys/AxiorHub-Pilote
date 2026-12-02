@@ -1,0 +1,102 @@
+/* AxiorHub 5.6.115 (E3, C1, C2, E1) — page Missions et carte de mission.
+   - Page Missions : liste compacte à gauche (une ligne par mission, défilement propre), détail de la mission choisie à droite (défilement
+     propre), pied d'actions toujours visible, filtres en haut. La page tient dans l'écran (hauteur mesurée par v567.js : --m115-hauteur) ;
+     sous 850 px : la liste puis le détail, sans débordement horizontal.
+   - Carte de mission (volet de l'assistant et détail) : demande sur trois lignes au plus (« Voir la demande entière » replié), choix du
+     dossier en liste ouverte, « Lancement en cours… », pastille « IA locale » / « IA externe (pseudonymisée) ».
+   Jetons Carbon avec repli ; clair et sombre suivent les jetons ; la couleur ne porte jamais seule l'information (l'état est écrit).
+   Tout paragraphe à classe de la carte a sa couleur : le volet est un <aside>, dont les paragraphes sont clairs par défaut (règle historique). */
+
+/* ------------------------------------------------------------------ page Missions : en-tête, filtres, interrupteur */
+.mission115-page { block-size: var(--m115-hauteur, calc(100dvh - 9rem)); display: grid; gap: .5rem; grid-template-rows: auto minmax(0, 1fr);
+  min-block-size: 20rem; min-width: 0; }
+.mission115-tete { align-items: center; display: flex; flex-wrap: wrap; gap: .375rem 1rem; min-width: 0; }
+.mission115-tete h1 { font-size: var(--ui-taille-titre-1, 1.5rem); line-height: 1.25; margin: 0; }
+.mission115-actions-page { align-items: center; display: flex; flex-wrap: wrap; gap: .375rem .75rem; }
+.mission115-actions-page a { color: var(--cds-link-primary, #0f62fe); font-size: .875rem; }
+.mission115-filtres { display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: .375rem; }
+.mission115-filtre { background: transparent; border: 1px solid var(--cds-border-strong-01, #8d8d8d); border-radius: 1rem; color: var(--cds-text-primary, #161616);
+  cursor: pointer; font-size: .875rem; min-height: 2rem; padding: .125rem .75rem; }
+.mission115-filtre[aria-pressed="true"] { background: var(--cds-background-inverse, #393939); border-color: var(--cds-background-inverse, #393939);
+  color: var(--cds-text-inverse, #fff); font-weight: 600; }
+.mission115-compte { font-variant-numeric: tabular-nums; opacity: .85; }
+.mission115-rafraichir { align-items: center; display: flex; flex-wrap: wrap; gap: .5rem .75rem; font-size: .875rem; margin-left: auto; }
+.mission115-auto { align-items: center; display: inline-flex; gap: .375rem; margin: 0; width: auto; }
+.mission115-auto input { margin: 0; min-height: 0; width: auto; }
+.mission115-statut { color: var(--cds-text-secondary, #525252); flex: 1 1 100%; font-size: .875rem; margin: 0; min-height: 1.25rem; }
+.mission115-statut:empty { display: none; }
+
+/* ------------------------------------------------------------------ liste (gauche) et détail (droite), chacun son défilement */
+.mission115-corps { display: grid; gap: .75rem; grid-template-columns: minmax(16rem, 25rem) minmax(0, 1fr); min-block-size: 0; min-width: 0; }
+.mission115-liste { background: var(--cds-layer-01, var(--ws-card, #fff)); border: 1px solid var(--cds-border-subtle-01, #c6c6c6); border-radius: .5rem;
+  list-style: none; margin: 0; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0; position: relative; }
+.mission115-ligne { border-bottom: 1px solid var(--cds-border-subtle-01, #e0e0e0); margin: 0; }
+.mission115-ligne[hidden] { display: none; }
+.mission115-choisir { background: transparent; border: 0; border-left: 3px solid transparent; border-radius: 0; color: var(--cds-text-primary, #161616); cursor: pointer;
+  display: grid; gap: .125rem; min-height: 2.75rem; padding: .5rem .75rem; text-align: left; width: 100%; }
+.mission115-choisir:hover { background: var(--cds-layer-hover-01, #e8e8e8); }
+.mission115-choisir[aria-pressed="true"] { background: var(--cds-layer-selected-01, #e0e0e0); border-left-color: var(--cds-focus, #0f62fe); }
+.mission115-choisir:focus-visible { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: -2px; }
+.mission115-demande { display: block; font-weight: 600; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mission115-meta { color: var(--cds-text-secondary, #525252); display: flex; flex-wrap: wrap; font-size: .8125rem; gap: 0 .625rem; line-height: 1.35; min-width: 0; }
+.mission115-meta > * { min-width: 0; }
+.mission115-dossier { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mission115-etat { font-weight: 600; }
+.mission115-ligne[data-etat="choix_requis"] .mission115-etat, .mission115-ligne[data-etat="suspendue"] .mission115-etat { color: var(--ui-attention-texte, #684e00); }
+.mission115-ligne[data-etat="interrompue"] .mission115-etat, .mission115-ligne[data-etat="refusee"] .mission115-etat { color: var(--cds-text-error, #a2191f); }
+.mission115-meta time { font-variant-numeric: tabular-nums; margin-left: auto; }
+.mission115-ligne.ax108-cible .mission115-choisir { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: -2px; }
+
+.mission115-detail { background: var(--cds-layer-01, var(--ws-card, #fff)); border: 1px solid var(--cds-border-subtle-01, #c6c6c6); border-radius: .5rem;
+  display: grid; grid-template-rows: minmax(0, 1fr); min-block-size: 0; min-width: 0; }
+.mission115-detail:focus { outline: none; }
+.mission115-detail-corps { min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; padding: .75rem 1rem 0; }
+.mission115-detail .mission567-card { background: transparent; border: 0; border-radius: 0; padding: 0; }
+.mission115-vide { color: var(--cds-text-secondary, #525252); }
+/* pied d'actions : collé au bas du détail pendant le défilement (Ouvrir / Relire, Relancer, Annuler) */
+.mission115-detail .mission115-pied { background: var(--cds-layer-01, var(--ws-card, #fff)); border-top: 1px solid var(--cds-border-subtle-01, #e0e0e0);
+  bottom: 0; margin-top: .75rem; padding: .5rem 0 .625rem; position: sticky; z-index: 1; }
+
+/* petite largeur : la liste (bornée) puis le détail ; la page défile normalement, jamais en largeur */
+@media (max-width: 849.98px) {
+  .mission115-page { block-size: auto; min-block-size: 0; }
+  .mission115-corps { grid-template-columns: minmax(0, 1fr); }
+  .mission115-liste { max-block-size: 40vh; }
+  .mission115-detail-corps { overflow: visible; }
+  .mission115-rafraichir { margin-left: 0; }
+  .mission115-dossier { max-width: 10rem; }
+}
+
+/* ------------------------------------------------------------------ carte de mission (volet et détail) */
+.mission567-card { min-width: 0; overflow-wrap: anywhere; }
+.mission115-demande-bloc h3 { margin: .25rem 0; }
+.mission115-longue > h3 { -webkit-box-orient: vertical; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.mission115-demande-bloc:has(> details[open]) > h3 { display: none; }
+.mission115-demande-entiere > summary { color: var(--cds-link-primary, #0f62fe); cursor: pointer; font-size: .875rem; }
+.mission115-demande-entiere > p { white-space: pre-wrap; }
+.mission115-dossier-carte { color: var(--cds-text-secondary, #525252); margin: .25rem 0; }
+.mission115-pied { align-items: center; display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+.mission115-pied:empty { display: none; }
+.mission115-possible { align-items: center; color: var(--cds-text-primary, #161616); display: flex; flex-wrap: wrap; gap: .25rem .5rem; margin: .25rem 0; }
+.mission115-rattachee { color: var(--cds-text-secondary, #525252); }
+
+/* choix du dossier : liste ouverte (un seul clic pour lancer), puis Sans dossier, Autre dossier, Créer un dossier */
+.mission5697-choix select.mission567-choice[size] { display: block; max-height: 12rem; overflow-y: auto; width: 100%; }
+.mission5697-choix > button[data-mission-control="resolve"] { margin-top: .375rem; }
+.mission115-sorties { align-items: flex-start; display: flex; flex-wrap: wrap; gap: .375rem .75rem; margin-top: .5rem; }
+.mission115-sorties > details { background: transparent; border: 0; box-shadow: none; flex: 0 1 auto; margin: 0; min-width: 0; padding: 0; }
+.mission115-sorties > details[open] { flex: 1 1 100%; }
+.mission115-sorties > details > summary { color: var(--cds-link-primary, #0f62fe); cursor: pointer; min-height: 2.25rem; padding: .375rem .25rem; }
+.mission115-sorties input { width: 100%; }
+.mission115-creer-form { display: grid; gap: .375rem; }
+.mission115-creer-form label { display: grid; gap: .125rem; margin: 0; }
+.mission115-creer-form button { justify-self: start; }
+.mission115-lancement { color: var(--cds-text-primary, #161616); font-weight: 600; margin: .375rem 0 0; }
+.mission115-lancement::before { animation: m115-tourne 1s linear infinite; border: 2px solid currentColor; border-radius: 50%; border-right-color: transparent;
+  content: ""; display: inline-block; height: .8em; margin-right: .5em; vertical-align: -.1em; width: .8em; }
+@keyframes m115-tourne { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .mission115-lancement::before { animation: none; } }
+
+/* pastille du label IA (le fournisseur est dans l'info-bulle) */
+.ia115-pastille { border: 1px solid currentColor; border-radius: 1rem; display: inline-block; font-size: .75rem; font-weight: 400; line-height: 1.4;
+  margin-left: .375rem; padding: 0 .5rem; vertical-align: .1em; }

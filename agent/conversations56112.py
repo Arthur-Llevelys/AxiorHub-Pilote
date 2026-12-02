@@ -574,14 +574,18 @@ def page_html(desk, auth, prefix, env, args):
             _dossier(desk, actor(env), mid)
         except Stop:
             mid = ''
+    # 5.6.115 (C5) : contrôle de l'affichage fait à l'ouverture (gardé quelques minutes) ; refus certain : explication et « Ouvrir dans un
+    # nouvel onglet » à la place du cadre gris ; doute (Open WebUI injoignable) : le cadre et son aide restent.
+    refus = controle_affichage(desk, env)
     if mid:
         return ('<section class="cv112" data-cv112 data-cv112-dossier="' + e(mid, quote=True) + '">' + _barre(prefix, 'Conversations IA', base) +
-                '<p class="cv112-dossier-etat" role="status" data-cv112-etat>Ouverture de la conversation du dossier ' + e(mid) + '…</p>' + _cadre('') +
-                _carte_cle(desk, owner) + '</section>')
-    return ('<section class="cv112" data-cv112>' + _barre(prefix, 'Conversations IA', base) + _compte_initial_html(desk, owner) + _cadre(base) +
-            '<p class="cv112-aide">Open WebUI s’affiche avec votre session Open WebUI dans ce navigateur : connectez-vous une fois dans le cadre. '
-            'S’il reste vide, cliquez sur « Tester l’affichage ».</p>' + _miroir_html(desk, owner) + _liens_html(desk, owner) + _carte_cle(desk, owner) +
-            '</section>')
+                '<p class="cv112-dossier-etat" role="status" data-cv112-etat>Ouverture de la conversation du dossier ' + e(mid) + '…</p>' +
+                (refus_html(prefix, url_saisie(base, mid), refus) if refus else _cadre('')) + _carte_cle(desk, owner) + '</section>')
+    vue = refus_html(prefix, base, refus) if refus else (_cadre(base) +
+          '<p class="cv112-aide">Open WebUI s’affiche avec votre session Open WebUI dans ce navigateur : connectez-vous une fois dans le cadre. '
+          'S’il reste vide, cliquez sur « Tester l’affichage ».</p>')
+    return ('<section class="cv112" data-cv112>' + _barre(prefix, 'Conversations IA', base) + _compte_initial_html(desk, owner) + vue +
+            _miroir_html(desk, owner) + _liens_html(desk, owner) + _carte_cle(desk, owner) + '</section>')
 
 
 def _compte_initial_html(desk, owner):
@@ -749,7 +753,7 @@ def formulaire_connexion(url):
     return bool(f.get('enable_login_form')) or bool(f.get('enable_ldap')) or bool((corps.get('oauth') or {}).get('providers'))
 
 
-def tester(desk, env=None, auth=None):
+def tester(desk, env=None, auth=None, reponse=None, complet=True):
     """Diagnostic : en-têtes de la première réponse d'Open WebUI (souvent la page de connexion), sans identifiant ; rien n'est créé.
     5.6.114 (B9) : la règle proposée contient toutes les adresses d'AxiorHub connues (``openwebui_reglage56114.adresses_axiorhub``)."""
     if _poste114('adresse_locale', desk):   # 5.6.114 (lot L4) : Open WebUI de ce poste (bouclage)
@@ -759,7 +763,11 @@ def tester(desk, env=None, auth=None):
     url = adresse(desk)
     if not url:
         raise Stop('openwebui_non_configure')
-    items, statut = premiere_reponse(url)
+    if reponse is None:
+        items, statut = premiere_reponse(url)
+        _garder_reponse(url, items, statut)   # 5.6.115 (C5) : le clic sur « Tester l'affichage » rafraîchit aussi le contrôle automatique
+    else:
+        items, statut = reponse
     moi = axiorhub_origin(env)
     _noter_origine(desk, moi)
     verdict = framing_verdict(items, origine(url), moi)
@@ -782,7 +790,7 @@ def tester(desk, env=None, auth=None):
         message = ('Aucune interdiction détectée. Si le cadre reste vide, connectez-vous à Open WebUI dans le cadre ; pour une règle explicite, '
                    'mettez %s dans sa configuration.%s' % (conseil, REMPLACE if regle_entiere else ''))
     formulaire = None
-    if statut == 'joignable' and not verdict['blocked']:
+    if complet and statut == 'joignable' and not verdict['blocked']:   # 5.6.115 (C5) : le contrôle automatique s'en passe (un appel de moins)
         formulaire = formulaire_connexion(url)
         if formulaire is False:
             message += (' Attention : la page de connexion d’Open WebUI n’a pas de formulaire (réglage « Formulaire de connexion » coupé) : '
@@ -800,6 +808,109 @@ def _noter_origine(desk, moi):
         noter_origine(desk, moi)
     except Exception:   # noqa: BLE001
         pass
+
+
+# ------------------------------------------------------------------------------------------------ 5.6.115 (C5) : contrôle automatique
+CONTROLE_S = 300          # résultat d'Open WebUI joignable gardé cinq minutes : pas d'appel réseau à chaque affichage de la page
+CONTROLE_DOUTE_S = 30     # Open WebUI injoignable ou en erreur : nouvel essai plus tôt
+ATTENTE_S = 4.0           # la page n'attend jamais plus longtemps Open WebUI ; sinon le cadre est gardé (doute) et la réponse sert ensuite
+_REPONSES = {}            # url -> (instant, en-têtes, état)
+_POSTE = {}               # (dossier d'état, origine) -> (instant, résultat du test du poste)
+_EN_VOL = {}
+
+
+def _garder_reponse(url, items, statut):
+    with _VERROU:
+        _REPONSES[url] = (time.monotonic(), list(items or []), statut)
+
+
+def _frais(instant, statut):
+    return time.monotonic() - instant < (CONTROLE_S if statut == 'joignable' else CONTROLE_DOUTE_S)
+
+
+def _lire_reponse(url):
+    from .talk5643 import premiere_reponse
+    try:
+        items, statut = premiere_reponse(url)
+    except Exception:   # noqa: BLE001 — sortie refusée par la passerelle, panne : doute
+        items, statut = [], 'connexion_impossible'
+    _garder_reponse(url, items, statut)
+
+
+def _reponse_gardee(url, attendre=ATTENTE_S):
+    """En-têtes de la première réponse d'Open WebUI, gardés quelques minutes ; ``None`` si la réponse n'est pas arrivée à temps (la
+    lecture se poursuit en arrière-plan, sans base de données : elle servira au prochain affichage)."""
+    with _VERROU:
+        connu = _REPONSES.get(url)
+        if connu and _frais(connu[0], connu[2]):
+            return connu[1], connu[2]
+        fil = _EN_VOL.get(url)
+        if fil is None or not fil.is_alive():
+            fil = threading.Thread(target=_lire_reponse, args=(url,), daemon=True, name='cv115-controle')
+            _EN_VOL[url] = fil
+            fil.start()
+    fil.join(attendre)
+    with _VERROU:
+        connu = _REPONSES.get(url)
+    return (connu[1], connu[2]) if connu and _frais(connu[0], connu[2]) else None
+
+
+def oublier_controles():
+    """Essais : contrôles gardés effacés."""
+    with _VERROU:
+        _REPONSES.clear()
+        _POSTE.clear()
+
+
+def controle_affichage(desk, env=None, auth=None, attendre=ATTENTE_S):
+    """5.6.115 (C5) : même contrôle que « Tester l'affichage », fait par le serveur à l'ouverture de la page (résultat gardé quelques
+    minutes). Rend le résultat seulement quand le refus est CERTAIN (Open WebUI joignable, adresse d'AxiorHub connue, en-têtes qui
+    l'interdisent) ; ``None`` en cas de doute (injoignable, réponse tardive, erreur) : la page garde alors le cadre et son aide."""
+    try:
+        from .talk5643 import axiorhub_origin
+        moi = axiorhub_origin(env)
+        if not moi:
+            return None
+        if _poste114('adresse_locale', desk):   # Open WebUI de ce poste : appel local, gardé de même
+            cle = (str(desk.c.get('state_dir') or ''), moi)
+            with _VERROU:
+                connu = _POSTE.get(cle)
+            if connu and _frais(connu[0], connu[1].get('statut')):
+                res = connu[1]
+            else:
+                from .openwebui_poste56114 import tester as _tester114
+                res = _tester114(desk, env)
+                with _VERROU:
+                    _POSTE[cle] = (time.monotonic(), res)
+        else:
+            url = adresse(desk)
+            reponse = _reponse_gardee(url, attendre) if url else None
+            if reponse is None:
+                return None
+            res = tester(desk, env, auth, reponse=reponse, complet=False)
+    except Exception:   # noqa: BLE001 — le contrôle ne cache jamais la page : doute, cadre gardé
+        return None
+    return res if res.get('statut') == 'joignable' and res.get('bloque') else None
+
+
+def refus_html(prefix, url, controle):
+    """5.6.115 (C5) : à la place du cadre gris, l'explication (règle à coller, telle que la donne « Tester l'affichage ») et un bouton
+    bien visible « Ouvrir dans un nouvel onglet »."""
+    conseil = str(controle.get('conseil') or '')
+    if controle.get('poste'):
+        quoi = 'Redémarrez AxiorHub sur ce poste : Open WebUI reprendra alors la règle qui l’autorise dans cette page.'
+    elif _role() == 'administrateur':
+        quoi = ('Pour l’afficher ici, collez la ligne ci-dessous telle quelle dans la configuration d’Open WebUI (variables d’environnement '
+                'du conteneur), puis redémarrez Open WebUI.')
+    else:
+        quoi = ('Pour l’afficher ici, l’administrateur du cabinet doit coller la ligne ci-dessous dans la configuration d’Open WebUI, puis '
+                'redémarrer Open WebUI.')
+    regle = ('<p class="cv115-regle"><code>' + e(conseil) + '</code></p>' + (('<p class="cv112-aide">' + e(REMPLACE.strip()) + '</p>') if conseil.count(' ') > 2 else '')) if conseil else ''
+    detail = '<details class="cv115-detail ax-technique"><summary>Détail du contrôle</summary><p>' + e(str(controle.get('message') or '')) + '</p></details>'
+    return ('<div class="cv115-refus" role="alert" data-cv115-refus><h2>Open WebUI refuse de s’afficher dans cette page</h2>'
+            '<p>Vous pouvez travailler tout de suite dans un nouvel onglet : vos conversations y sont les mêmes.</p>'
+            '<p><a class="ax-btn cv115-ouvrir" data-cv112-onglet href="' + e(url, quote=True) + '" target="_blank" rel="noopener noreferrer">'
+            'Ouvrir dans un nouvel onglet</a></p><p>' + e(quoi) + '</p>' + regle + detail + '</div>')
 
 
 # ------------------------------------------------------------------------------------------------ routes /api440/m56112/conversations/*

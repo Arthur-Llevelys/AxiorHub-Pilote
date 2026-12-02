@@ -90,7 +90,8 @@
         annoncer(zone, d.message || '');
         if (horloge) { horloge.setAttribute('data-prenom', d.prenom || ''); majHorloge(); }
         champ.defaultValue = champ.value = d.prenom || '';
-        if (visible && visible.checked === !!d.meteo_masquee) racine.setTimeout(function () { racine.location.reload(); }, 600);
+        // 5.6.115 (C3) : la carte météo n'est construite que par le serveur : rechargement, position et volets rétablis ensuite
+        if (visible && visible.checked === !!d.meteo_masquee) { if (racine.AX115stable) racine.AX115stable.recharger(600); else racine.setTimeout(function () { racine.location.reload(); }, 600); }
       }).catch(function (e) {
         annoncer(zone, e.message, true);
         if (e.code === 'prenom_invalide') { champ.setAttribute('aria-invalid', 'true'); champ.focus(); }
@@ -187,7 +188,7 @@
   Array.prototype.forEach.call(doc.querySelectorAll('[data-f96-reglage]'), function (section) {
     var base = section.getAttribute('data-api');
     function revision() { var r = section.querySelector('input[name=revision]'); return r ? r.value : ''; }
-    function recharger() { racine.setTimeout(function () { racine.location.reload(); }, 900); }
+    function recharger() { if (racine.AX115stable) racine.AX115stable.recharger(900); else racine.setTimeout(function () { racine.location.reload(); }, 900); }   /* 5.6.115 (C3) : position rétablie */
     Array.prototype.forEach.call(section.querySelectorAll('form[data-f96-etape]'), function (form) {
       var etape = form.getAttribute('data-f96-etape'), zone = form.querySelector('[data-f96-message]');
       var lieux = [];
@@ -292,7 +293,7 @@
       if (enAttente) { var l = enAttente; enAttente = null; quitter.hidden = true; marquerPropre(null); ouvrir(l, true); return; }
       fermerVraiment();
     });
-    rester.addEventListener('click', function () { enAttente = null; quitter.hidden = true; var c = premierModifie(); if (c) c.focus(); });
+    rester.addEventListener('click', function () { enAttente = null; quitter.hidden = true; var c = premierModifie(); if (c) c.focus({ preventScroll: true }); });
     sauver.addEventListener('click', function () {
       var champ = premierModifie(), form = champ && champ.form;
       quitter.hidden = true; enAttente = null;
@@ -326,7 +327,7 @@
     Array.prototype.forEach.call(champsSaisie(), function (f) { if (!form || f.form === form) f.defaultValue = f.value; });
   }
   function demanderFermeture() {
-    if (premierModifie()) { var q = fenetre.querySelector('.f96-quitter'); q.hidden = false; q.querySelector('.f96-q-rester').focus(); return; }
+    if (premierModifie()) { var q = fenetre.querySelector('.f96-quitter'); q.hidden = false; q.querySelector('.f96-q-rester').focus({ preventScroll: true }); return; }
     if (lecteur && typeof lecteur.fermer === 'function') {
       /* Lecteur commun (lot B) : il garde sa propre saisie (Enregistrer / Rester / Abandonner) ; « false » = la personne reste. */
       var ctl = lecteur;
@@ -402,7 +403,7 @@
     }
     if (fenetre.open && !force && premierModifie()) {        /* autre ligne cliquée avec une saisie non enregistrée : la personne choisit */
       enAttente = lien;
-      var q = fenetre.querySelector('.f96-quitter'); q.hidden = false; q.querySelector('.f96-q-rester').focus();
+      var q = fenetre.querySelector('.f96-quitter'); q.hidden = false; q.querySelector('.f96-q-rester').focus({ preventScroll: true });
       return;
     }
     if (demande) demande.abort();
@@ -427,7 +428,7 @@
     if (!etaitOuverte) pleinEcran(racine.matchMedia && racine.matchMedia('(max-width: 40rem)').matches);   /* mobile : plein écran d'emblée */
     marquerOuverte(lien);
     majVoisins();
-    if (!etaitOuverte || !fenetre.classList.contains('v101-ancre')) fenetre.querySelector('.f96-fenetre-fermer').focus();
+    if (!etaitOuverte || !fenetre.classList.contains('v101-ancre')) fenetre.querySelector('.f96-fenetre-fermer').focus({ preventScroll: true });   /* 5.6.115 (C3) : la page ne saute pas */
     var idCommun = lecteurCommun(lien);
     if (idCommun) {
       try {
@@ -491,7 +492,7 @@
     };
     if (li && zone && zone.contains(li) && section) {
       racine.fetch(section.getAttribute('data-url'), { credentials: 'same-origin' }).then(lireJson).then(function (d) {
-        if (typeof d.html === 'string') zone.innerHTML = d.html;      /* HTML construit et échappé par le serveur (accueil_web5696.lignes_html) */
+        if (typeof d.html === 'string') { if (racine.AX115stable) racine.AX115stable.remplacer(zone, d.html, { forcer: true }); else zone.innerHTML = d.html; }   /* 5.6.115 (C3) : sans mouvement */
         continuer();
       }).catch(continuer);
       return;
@@ -523,12 +524,16 @@
     if (compteurs) compteurs.click();
     /* 5.6.100 (lot E) : vue paginée « Voir la suite » : la page (même filtre, même page) est relue après une décision ; aucun champ n'y est en saisie */
     /* 5.6.101 (lot V) : les décisions prises par la barre du volet ont déjà retiré leur ligne ; seul un formulaire de la page complète oblige à relire */
-    if (!section && doc.getElementById('f100-file')) { if (formulaireEnvoye || !racine.AX101volet) racine.location.reload(); formulaireEnvoye = false; return; }
+    if (!section && doc.getElementById('f100-file')) {
+      if (formulaireEnvoye || !racine.AX101volet) { if (racine.AX115stable) racine.AX115stable.recharger(0); else racine.location.reload(); }   /* 5.6.115 (C3) : position rétablie */
+      formulaireEnvoye = false; return;
+    }
     if (!section || !zone) return;
     var avant = Array.prototype.map.call(zone.querySelectorAll('[data-f96-ligne]'), function (li) { return li.getAttribute('data-f96-ligne'); });
     racine.fetch(section.getAttribute('data-url'), { credentials: 'same-origin' }).then(lireJson).then(function (d) {
       if (typeof d.html !== 'string') return;
-      zone.innerHTML = d.html;      /* HTML construit et échappé par le serveur (accueil_web5696.lignes_html) */
+      if (racine.AX115stable) racine.AX115stable.remplacer(zone, d.html, { forcer: true });   /* 5.6.115 (C3) : position et volets conservés */
+      else zone.innerHTML = d.html;      /* HTML construit et échappé par le serveur (accueil_web5696.lignes_html) */
       var cles = Array.prototype.map.call(zone.querySelectorAll('[data-f96-ligne]'), function (li) { return li.getAttribute('data-f96-ligne'); });
       if (r.ligne && cles.indexOf(r.ligne) < 0) {
         var i = avant.indexOf(r.ligne), suivante = null;

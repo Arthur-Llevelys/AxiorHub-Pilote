@@ -36,7 +36,7 @@ LABELS = {'creating': 'Demande enregistrée', 'queued': 'En attente', 'running':
           'cancel_requested': 'Arrêt demandé', 'paused': 'Suspendue', 'decision': 'Une précision est nécessaire',
           'prepared': 'Projet préparé', 'verified': 'Dépôt vérifié', 'answered': 'Réponse disponible',
           'abstained': 'Aucune production nécessaire', 'error': 'Traitement interrompu', 'cancelled': 'Annulée',
-          'suspended': 'Suspendue', 'interrupted': 'Interrompue · reprendre'}   # 5.6.97 (B09, B10)
+          'suspended': 'Suspendue', 'interrupted': 'Non terminée · à relancer'}   # 5.6.97 (B09, B10) ; 5.6.115 (E2) : état dit en phrase d'action
 # 5.6.97 (B09) : ordre de lancement écrit dans la même transaction que la mission et son reçu, puis traité sous bail ; une clé par mission et
 # par phase (lancement, précision, reprise-n). Un ordre resté sans suite (service coupé après la validation) est repris par le superviseur ou
 # à la lecture de la mission ; un travail déjà créé pour la mission est rattaché, jamais recréé.
@@ -53,13 +53,15 @@ _horloge = time.time
 # 5.6.97 : états du panneau, du clic jusqu'au résultat (« Envoi en cours » et « Refusée » avant tout reçu sont posés par le navigateur)
 PANNEAU = {'creating': ('recue', 'Reçue'), 'queued': ('attente', 'En attente de calcul'), 'running': ('en_cours', 'En cours'),
            'cancel_requested': ('en_cours', 'Arrêt demandé'), 'answered': ('reponse_prete', 'Réponse prête'), 'prepared': ('projet_a_relire', 'Projet à relire'),
-           'verified': ('projet_a_relire', 'Projet à relire · dépôt vérifié'), 'decision': ('choix_requis', 'Choix requis'),
-           'suspended': ('suspendue', 'Suspendue'), 'paused': ('suspendue', 'Suspendue'), 'error': ('interrompue', 'Interrompue'),
-           'interrupted': ('interrompue', 'Interrompue'), 'cancelled': ('annulee', 'Annulée'), 'abstained': ('sans_production', 'Aucune production nécessaire'),
+           'verified': ('projet_a_relire', 'À relire — projet prêt'), 'decision': ('choix_requis', 'Choix requis'),
+           'suspended': ('suspendue', 'Suspendue'), 'paused': ('suspendue', 'Suspendue'), 'error': ('interrompue', 'Non terminée'),
+           'interrupted': ('interrompue', 'Non terminée'), 'cancelled': ('annulee', 'Annulée'), 'abstained': ('sans_production', 'Aucune production nécessaire'),
            'suggested': ('plan_propose', 'Plan proposé')}
 REFUS = ('autorisation_mission_revoquee', 'autorisation_mission_absente', 'autorisation_mission_non_verifiable', 'depot_brouillon_role_insuffisant',
          'role_insuffisant', 'dossier_reserve', 'dossier_decline_conflit', 'conflit_a_examiner', 'mission_annulee')
 DOSSIER_A_CHOISIR = ('dossier_requis', 'dossier_ambigu', 'changement_dossier')
+SANS_DOSSIER = '__sans_dossier__'   # 5.6.115 (C1) : choix explicite « Sans dossier (tout le cabinet) » de la carte de choix
+KINDS_SANS_DOSSIER = ('question', 'mail')   # une question, une analyse ou un courriel ; un document (Word) exige un dossier
 
 
 def ensure_schema(desk):
@@ -466,23 +468,16 @@ def create(desk, data, owner='cabinet'):
     chosen = str(data.get('matter') or '')
     if chosen and chosen not in matters:
         raise Stop('dossier_absent')
-    from .docrequest520 import find_matter, guess_kind
-    named, candidates = find_matter(desk, text) if cadre['resoudre_dossier'] else (None, [])
-    exceptions = []
-    if chosen and named and named['id'] != chosen:
-        exceptions.append({'code': 'changement_dossier', 'message': 'La demande nomme un autre dossier. Choisissez explicitement le dossier de cette mission.',
-                           'candidates': [{'id': m['id'], 'label': matter_display(m)} for m in (matters[chosen], named)]})
-    elif not chosen and named:
-        chosen = named['id']
-    elif not chosen and candidates:
-        exceptions.append({'code': 'dossier_ambigu', 'message': 'Quel dossier concerne cette demande ?',
-                           'candidates': [{'id': m['id'], 'label': matter_display(m)} for m in candidates]})
-    ctx = _context(desk, data, matters.get(chosen), owner)
+    from .docrequest520 import rattachement, guess_kind
+    trouve = rattachement(desk, text) if cadre['resoudre_dossier'] else {'dossier': None, 'candidats': [], 'faible': False}
+    named, candidates = trouve['dossier'], trouve['candidats']
     f = fold(text)
     # 5.6.13 : l'intention (Question / Analyse / Document / Brouillon de courriel) est explicite ou classée par pilote5613,
     # jamais déduite d'un seul mot comme « contrat » ou « audience » ; une question ne crée plus de document.
+    # 5.6.115 (C1) : classée avant le choix du dossier (une question ou un courriel n'exige pas de dossier) ; même courriel que le contexte.
+    raw_ctx = data.get('context') if isinstance(data.get('context'), dict) else {}
     from .pilote5613 import resolve_intent, DELIVERABLES
-    intent = resolve_intent(text, 'question' if cadre['perimetre'] == 'public' and requested == 'auto' else requested, ctx['mail_key'])
+    intent = resolve_intent(text, 'question' if cadre['perimetre'] == 'public' and requested == 'auto' else requested, str(raw_ctx.get('mail_key') or ''))
     try:   # 5.6.113 (2nd essai réel) : « demande à Ordalie de rédiger une note Word… » part vers Ordalie (qui produit le document, dans la
         # même conversation), jamais vers la rédaction locale : la demande suit le chemin des questions, où le crochet d'Ordalie la prend
         from .ordalie56113 import detecter as _ord_detecter, reglages as _ord_reglages
@@ -490,6 +485,23 @@ def create(desk, data, owner='cabinet'):
             intent = dict(intent, intent='question')
     except Exception:   # noqa: BLE001 — sans Ordalie, l'intention reste celle classée
         pass
+    exceptions, possibles = [], []
+    sans_dossier_possible = intent['intent'] in ('question', 'analysis', 'mail') and not isinstance(data.get('conseil5689'), dict)
+    if chosen and named and named['id'] != chosen:
+        exceptions.append({'code': 'changement_dossier', 'message': 'La demande nomme un autre dossier. Choisissez explicitement le dossier de cette mission.',
+                           'candidates': [{'id': m['id'], 'label': matter_display(m)} for m in (matters[chosen], named)]})
+    elif not chosen and named:
+        chosen = named['id']
+    elif not chosen and candidates and trouve['faible'] and sans_dossier_possible:
+        # 5.6.115 (C1) : rattachement faible (seulement des mots du nom d'un dossier) : la question ou le courriel part sans dossier ;
+        # les dossiers possibles sont gardés pour « Dossier possible : … — Rattacher » sur la carte (aucune question bloquante)
+        possibles = [{'id': m['id'], 'label': matter_display(m)} for m in candidates[:3]]
+    elif not chosen and candidates:
+        exceptions.append({'code': 'dossier_ambigu', 'message': 'Quel dossier concerne cette demande ?',
+                           'candidates': [{'id': m['id'], 'label': matter_display(m)} for m in candidates]})
+    ctx = _context(desk, data, matters.get(chosen), owner)
+    if possibles:
+        ctx['possibles'] = possibles
     if intent['intent'] == 'mission':      # 5.6.14 : mission complexe (parcours par tâches)
         from . import taches5614
         from .parcours5614 import detect
@@ -567,9 +579,118 @@ def create(desk, data, owner='cabinet'):
     return get(desk, ident, owner)
 
 
+def _suite_dans(desk, ctx, matter):
+    """5.6.115 (C1) : demande relancée dans le dossier choisi (ou sans dossier) : la mission précédente et la discussion poursuivies d'une
+    autre portée ne sont pas reprises (nouvelle discussion), au lieu d'un refus au lancement (« conversation d'un autre contexte »)."""
+    ctx = dict(ctx)
+    parent = str(ctx.get('parent_mission') or '')
+    if parent:
+        r = desk.db.execute('SELECT matter FROM missions_v567 WHERE id=?', (parent,)).fetchone()
+        if not r or str(r['matter'] or '') != matter:
+            ctx.update(parent_mission='', active_mission='', recent_results=[], thread_id='')
+    if ctx.get('thread_id'):
+        t = desk.db.execute('SELECT matter FROM assistant_threads WHERE id=?', (str(ctx['thread_id']),)).fetchone()
+        if not t or str(t['matter'] or '') != matter:
+            ctx['thread_id'] = ''
+    return ctx
+
+
+def lancer_en_fond(desk, ordre):
+    """5.6.115 (C2) : lancement d'un ordre hors de la requête (fil du processus web, base ouverte à part) ; la réponse au clic n'attend
+    pas. Un fil qui ne démarre pas ou s'arrête laisse l'ordre en place : le superviseur ou la lecture de la mission le reprennent."""
+    c = desk.c
+
+    def fil():
+        try:
+            from .desk import Desk
+            d = Desk(c)
+        except Exception:   # noqa: BLE001 — base indisponible : l'ordre reste « à lancer »
+            return
+        try:
+            _executer_ordre(d, ordre, reprise=True)
+        except Exception:   # noqa: BLE001 — bail gardé : repris au passage suivant du superviseur
+            if d.db.in_transaction:
+                d.db.rollback()
+        finally:
+            try:
+                d.db.close()
+            except Exception:   # noqa: BLE001
+                pass
+    try:
+        _demarrer(fil)
+    except RuntimeError:   # aucun fil disponible : lancement dans la requête, comme avant
+        _executer_ordre(desk, ordre)
+
+
+def _demarrer(cible):
+    """Fil de fond (remplacé par une exécution directe dans les essais)."""
+    import threading
+    threading.Thread(target=cible, daemon=True, name='mission567-lancement').start()
+
+
+def rattacher(desk, row, matter, owner='cabinet', admin=False, fond=False):
+    """5.6.115 (C1) : « Dossier possible : … — Rattacher » : la même demande est relancée dans ce dossier, sans nouvelle saisie (nouvelle
+    mission liée à la première ; celle-ci et sa réponse restent). Un second clic rend la même mission (clé dérivée de la mission et du dossier)."""
+    if row['kind'] not in KINDS_SANS_DOSSIER or row['matter']:
+        raise Stop('mission_deja_dans_un_dossier')
+    cible = next((m for m in load_matters(desk.c) if m['id'] == matter), None)
+    if not matter or cible is None:
+        raise Stop('dossier_absent')
+    if desk.settings('missions567:pause', False):
+        raise Stop('preparation_suspendue')
+    ancien = json.loads(row['context'])
+    cle = 'rattacher-' + hashlib.sha256((row['id'] + '|' + matter).encode()).hexdigest()[:40]
+    base = {k: v for k, v in ancien.items() if k not in ('possibles', 'rattachee115', 'a_revalider115', 'selected_documents', 'thread_id')}
+    ctx = dict(base, selected_documents=[], thread_id='', parent_mission='', active_mission='', recent_results=[], rattache_de115=row['id'],
+               a_revalider115=True)
+    plan = json.loads(row['plan'])
+    ident, stamp = secrets.token_hex(16), desk.now()
+    fp = hashlib.sha256(json.dumps({'instruction': row['instruction'], 'matter': matter, 'kind': row['kind'], 'context': ctx}, ensure_ascii=False,
+                                   sort_keys=True).encode()).hexdigest()
+    desk.db.execute('BEGIN IMMEDIATE')
+    try:
+        deja = desk.db.execute('SELECT id FROM missions_v567 WHERE owner=? AND request_key=?', (row['owner'], cle)).fetchone()
+        if deja:   # second clic (ou clic simultané) : la mission déjà relancée, jamais une deuxième
+            desk.db.commit()
+            return get(desk, deja['id'], owner, admin)
+        desk.db.execute('INSERT INTO missions_v567 VALUES (?,?,?,?,?,?,?,?,?,?,?,NULL,?,?,?)',
+                        (ident, row['owner'], cle, fp, row['instruction'], matter, row['kind'], 'creating',
+                         json.dumps(ctx, ensure_ascii=False), json.dumps(plan, ensure_ascii=False), '[]', '', stamp, stamp))
+        _inscrire(desk, ident, 'creating', {'matter': matter, 'kind': row['kind'], 'rattache_de': row['id']})
+        desk.db.execute('UPDATE missions_v567 SET context=?,updated=? WHERE id=?',
+                        (json.dumps(dict(ancien, rattachee115={'mission': ident, 'matter': matter, 'label': matter_display(cible)}), ensure_ascii=False),
+                         stamp, row['id']))
+        ordre = _ordre(desk, ident, 'lancement')
+        desk.db.commit()
+    except BaseException:
+        desk.db.rollback()
+        raise
+    _annoncer(desk, 'creating', matter)
+    if fond:
+        lancer_en_fond(desk, ordre)
+    else:
+        _executer_ordre(desk, ordre)
+    return get(desk, ident, owner, admin)
+
+
+def _revalider(desk, row, ctx):
+    """5.6.115 (C2) : contrôle du contexte fait au lancement (pièces, documents choisis, courriel) quand la réponse au clic n'a pas attendu."""
+    if not ctx.get('a_revalider115'):
+        return ctx
+    matter = next((m for m in load_matters(desk.c) if m['id'] == row['matter']), None) if row['matter'] else None
+    if row['matter'] and matter is None:
+        raise Stop('dossier_absent')
+    _context(desk, {'context': ctx, 'attachments': ctx.get('attachments', [])}, matter, row['owner'])
+    ctx = {k: v for k, v in ctx.items() if k != 'a_revalider115'}
+    desk.db.execute('UPDATE missions_v567 SET context=? WHERE id=?', (json.dumps(ctx, ensure_ascii=False), row['id']))
+    desk.db.commit()
+    return ctx
+
+
 def _launch(desk, row):
     ctx, plan = json.loads(row['context']), json.loads(row['plan'])
     try:
+        ctx = _revalider(desk, row, ctx)
         if row['kind'] == 'conseil':
             job = desk.enqueue('mission_conseil5689', {'mission_id': row['id'], 'matter': row['matter'], 'owner': row['owner']}, priority=0)
             ref = 'conseil:' + row['id']
@@ -600,8 +721,13 @@ def _launch(desk, row):
         desk.db.commit()
         _event(desk, row['id'], 'queued', {'matter': row['matter'], 'job_id': job})
     except (Stop, OSError) as error:
-        desk.db.execute("UPDATE missions_v567 SET state='error',exceptions=?,updated=? WHERE id=?", 
-                        (json.dumps([{'code': str(error), 'message': 'Préparation non démarrée. Consultez le motif et reprenez la mission.'}]), desk.now(), row['id']))
+        if desk.db.in_transaction:
+            desk.db.rollback()
+        # 5.6.115 (E2) : le motif en une phrase (code traduit), pas « consultez le motif »
+        from .file5657 import _reason
+        motif = _reason(str(error)) if isinstance(error, Stop) else 'Le dossier ou ses fichiers n’ont pas pu être lus.'
+        desk.db.execute("UPDATE missions_v567 SET state='error',exceptions=?,updated=? WHERE id=?",
+                        (json.dumps([{'code': str(error), 'message': motif}], ensure_ascii=False), desk.now(), row['id']))
         desk.db.commit()
 
 
@@ -648,6 +774,15 @@ def _suspension(desk, job):
             'geste': 'La demande reprendra quand l’IA sera relancée (« Reprendre l’IA »). Rien à refaire.'}
 
 
+def _motif_phrase(row):
+    """5.6.115 (E2) : motif d'arrêt en une phrase (déjà traduit par ``file5657._reason``), terminé par un point."""
+    motif = str((row.get('job') or {}).get('error') or '').strip() or ' '.join(
+        str(x.get('message') or '') for x in row.get('exceptions') or [] if isinstance(x, dict)).strip()
+    if motif and motif[-1] not in '.!?…':
+        motif += '.'
+    return motif
+
+
 def etat_panneau(row):
     """5.6.97 : état explicite d'une demande pour le panneau, avec le geste utile. Un HTTP 200 seul n'annonce jamais un document prêt : « Projet à
     relire » suit l'état réel de la mission, « Réponse prête » une réponse enregistrée."""
@@ -681,9 +816,10 @@ def etat_panneau(row):
         if codes & set(REFUS) or any(c in erreur for c in REFUS):
             code, libelle, geste = 'refusee', 'Refusée', 'Les droits ou le contrôle du dossier ne permettent pas cette demande. Rien n’a été produit.'
         elif state == 'interrupted':
-            libelle, geste = 'Interrompue · reprendre', 'La préparation n’a pas abouti. Rien n’a été envoyé : « Reprendre » relance la même demande.'
+            # 5.6.115 (E2) : « Non terminée — rien n'a été envoyé. [motif] [Relancer] »
+            geste = 'Non terminée — rien n’a été envoyé. La préparation n’a pas abouti : « Reprendre » relance la même demande.'
         else:
-            geste = 'Rien n’a été envoyé : consultez le motif puis « Relancer ».'
+            geste = 'Non terminée — rien n’a été envoyé. ' + (_motif_phrase(row) or 'La préparation s’est arrêtée.') + ' « Relancer » reprend la même demande.'
     elif state == 'answered' and row.get('ordalie') and not row['ordalie'].get('texte'):
         # 5.6.113 : envoyée à Ordalie, rien n'est encore revenu : jamais « Réponse prête » ; l'état en direct est dans la carte de mission
         o = row['ordalie']
@@ -696,7 +832,9 @@ def etat_panneau(row):
     elif state == 'answered':
         geste = 'Lisez la réponse et ses sources ci-dessous.'
     elif state in ('prepared', 'verified'):
-        geste = 'Ouvrez le projet pour le relire. Rien n’est envoyé sans vous.'
+        if state == 'verified' and row.get('kind') == 'mail':
+            libelle = 'À relire — brouillon prêt'   # 5.6.115 (E2)
+        geste = ('Relisez le brouillon. Rien n’est envoyé sans vous.' if row.get('kind') == 'mail' else 'Ouvrez le projet pour le relire. Rien n’est envoyé sans vous.')
     elif state == 'suggested':
         geste = 'Plan proposé : « Démarrer la préparation » pour lancer.'
     return {'code': code, 'libelle': libelle, 'geste': geste}
@@ -728,7 +866,7 @@ def get(desk, ident, owner='cabinet', admin=False, prefix=''):
                     state = 'verified' if result.get('brouillon_imap') == 'verifie' else 'prepared'
                     row['result'] = {'message': result.get('message', ''), 'proof': 'Brouillon relu dans ' + str(result.get('folder', '')) if result.get('brouillon_imap') == 'verifie' else '',
                                      'subject': result.get('subject', ''), 'to_complete': result.get('to_complete', []), 'manifest': result.get('manifest', {}),
-                                     'location': 'Brouillons IMAP (%s) · destinataire à renseigner' % result.get('folder', ''), 'open_url': prefix + '/a-relire'}
+                                     'location': 'Rangé dans vos brouillons · destinataire à renseigner', 'open_url': prefix + '/a-relire'}   # 5.6.115 (E2)
                 elif row['kind'] == 'mail':
                     state = 'verified' if result.get('brouillon_imap') == 'verifie' else ('prepared' if result.get('projet_prepare') else 'abstained')
                     row['result'] = {'message': result.get('message', ''), 'proof': result.get('brouillon_imap', ''),
@@ -814,9 +952,35 @@ def get(desk, ident, owner='cabinet', admin=False, prefix=''):
     from .ui_ai5689 import pour_carte
     row['resultat5689'] = pour_carte(desk, row)   # 5.6.89 : même contrat de résultat pour toute mission
     row['panneau'] = etat_panneau(row)   # 5.6.97 : état explicite et geste utile
+    row['ligne115'] = ligne_liste(row)   # 5.6.115 (E3) : ligne de la liste Missions, même texte pour le serveur et le navigateur
     row['verifie_a'] = desk.now()
     row.pop('fingerprint', None)
     return row
+
+
+FILTRES115 = {'reponse_prete': 'a_relire', 'projet_a_relire': 'a_relire', 'recue': 'en_cours', 'attente': 'en_cours', 'en_cours': 'en_cours',
+              'suspendue': 'en_cours', 'choix_requis': 'a_reprendre', 'interrompue': 'a_reprendre', 'refusee': 'a_reprendre',
+              'plan_propose': 'a_reprendre'}
+
+
+def _date_courte(stamp):
+    try:
+        d = datetime.fromisoformat(str(stamp).replace('Z', '+00:00'))
+    except ValueError:
+        return ''
+    d = (d if d.tzinfo else d.replace(tzinfo=timezone.utc)).astimezone()
+    return d.strftime('%d/%m %H:%M') if d.year == datetime.now().year else d.strftime('%d/%m/%Y')
+
+
+def ligne_liste(row):
+    """5.6.115 (E3) : une ligne de la liste Missions : demande abrégée, dossier, état en clair, date ; catégorie des filtres (À relire, En
+    cours, Non terminées). Calculée une fois ici : la page et son actualisation affichent exactement le même texte."""
+    titre = re.sub(r'\s+', ' ', str(row.get('title') or row.get('instruction') or '')).strip()
+    panneau = row.get('panneau') or {}
+    code = str(panneau.get('code') or '')
+    return {'demande': titre if len(titre) <= 110 else titre[:109].rstrip() + '…', 'dossier': row.get('matter_label') or 'Tout le cabinet',
+            'etat': str(panneau.get('libelle') or row.get('label') or ''), 'code': code, 'date': _date_courte(row.get('created')),
+            'quand': str(row.get('created') or ''), 'filtre': FILTRES115.get(code, 'close')}
 
 
 def complex_shim(m):
@@ -836,7 +1000,9 @@ def listing(desk, owner='cabinet', admin=False, prefix=''):
     return [get(desk, r['id'], owner, admin, prefix) for r in rows]
 
 
-def control(desk, data, owner='cabinet', admin=False):
+def control(desk, data, owner='cabinet', admin=False, fond=False):
+    """Action sur une mission. ``fond`` (5.6.115, C2) : requête de l'interface : le lancement qui suit un choix de dossier passe en
+    arrière-plan et la réponse est immédiate (« Demande reçue »)."""
     row = _row(desk, str(data.get('id') or ''), owner, admin)
     current = get(desk, row['id'], owner, admin)
     row = _row(desk, row['id'], owner, admin)  # get peut avoir rattaché un job orphelin
@@ -853,19 +1019,37 @@ def control(desk, data, owner='cabinet', admin=False):
         if current['state'] != 'decision':
             raise Stop('mission_sans_question')
         matter = str(data.get('matter') or '')
-        choices = {m['id'] for m in load_matters(desk.c)}
-        if matter not in choices:
-            raise Stop('dossier_absent')
-        ctx = json.loads(row['context'])
-        _context(desk, {'context': ctx, 'attachments': ctx['attachments']}, next(m for m in load_matters(desk.c) if m['id'] == matter))
+        if matter == SANS_DOSSIER:
+            # 5.6.115 (C1) : « Sans dossier (tout le cabinet) » : une question, une analyse ou un courriel ; un document est déposé dans un dossier
+            if row['kind'] not in KINDS_SANS_DOSSIER:
+                raise Stop('dossier_requis_pour_document')
+            matter = ''
+            cible = None
+        else:
+            # 5.6.115 (C1) : n'importe quel dossier du cabinet (« Autre dossier », dossier créé à l'instant), pas seulement les candidats
+            cible = next((m for m in load_matters(desk.c) if m['id'] == matter), None)
+            if not matter or cible is None:
+                raise Stop('dossier_absent')
+        ctx = _suite_dans(desk, json.loads(row['context']), matter)
+        if not fond:
+            _context(desk, {'context': ctx, 'attachments': ctx['attachments']}, cible, row['owner'])
         if desk.settings('missions567:pause', False):
             raise Stop('preparation_suspendue')
+        # 5.6.115 (C2) : réponse immédiate : le contrôle du contexte (pièces, documents choisis, courriel) est refait par le lancement, en
+        # arrière-plan ; un refus y passe la mission en « Non terminée » avec son motif, rien n'est produit
+        nouveau = dict(ctx, a_revalider115=True) if fond else ctx
+        nouveau.pop('possibles', None)
         # 5.6.97 (B09) : choix du dossier et ordre de lancement dans la même transaction ; la même demande repart, sans nouvelle saisie
-        ordre = _reserver(desk, row['id'], "UPDATE missions_v567 SET matter=?,state='creating',exceptions='[]',updated=? WHERE id=? AND state='decision'",
-                          (matter, desk.now(), row['id']), 'precision')
+        ordre = _reserver(desk, row['id'], "UPDATE missions_v567 SET matter=?,context=?,state='creating',exceptions='[]',updated=? WHERE id=? AND state='decision'",
+                          (matter, json.dumps(nouveau, ensure_ascii=False), desk.now(), row['id']), 'precision')
         if not ordre:
             return get(desk, row['id'], owner, admin)
-        _executer_ordre(desk, ordre)
+        if fond:
+            lancer_en_fond(desk, ordre)
+        else:
+            _executer_ordre(desk, ordre)
+    elif action == 'rattacher':
+        return rattacher(desk, row, str(data.get('matter') or ''), owner, admin, fond)
     elif action == 'validate':
         # 5.6.13 : validation de l'avocat, distincte du dépôt vérifié et du contrôle juridique.
         if row['kind'] != 'document' or current['state'] not in ('verified', 'prepared') or not current['result'].get('path'):
@@ -889,7 +1073,10 @@ def control(desk, data, owner='cabinet', admin=False):
                             (desk.now(),row['id']),'reprise')
             if not ordre:
                 return get(desk,row['id'],owner,admin)
-            _executer_ordre(desk,ordre)
+            if fond:   # 5.6.115 (C2) : « Relancer » répond tout de suite ; le lancement suit en arrière-plan
+                lancer_en_fond(desk, ordre)
+            else:
+                _executer_ordre(desk,ordre)
     elif action == 'cancel':   # 5.6.36 : annulation définitive (un projet déjà déposé reste dans le dossier)
         if current['state'] in ('cancelled',):
             raise Stop('mission_deja_annulee')

@@ -21,6 +21,7 @@
   // 5.6.97 (B08) : une tentative au reçu incertain est gardée telle quelle (instantané immuable, même clé) ; « revision » écarte toute réponse
   // arrivée après une action plus récente ; « provisoire » : une carte d'envoi, de refus ou de reçu incertain que le suivi ne remplace pas.
   let tentativeIncertaine = null, revision = 0, provisoire = false, nCarte = 0;
+  let PM = null;   // 5.6.115 (E3, C3) : page Missions (liste + détail), posée plus bas
   const extrait = (t, n = 80) => { t = String(t || ''); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
   const cleIncertaine = 'axiorhub5697-incertaine:' + prefix;   // la tentative au reçu incertain survit au rechargement de l'onglet
   const memoIncertaine = {get: () => {try {return JSON.parse(sessionStorage.getItem(cleIncertaine) || 'null');} catch {return null;}},
@@ -58,7 +59,7 @@
   }
   function stopVoice() { try { window.axiorhubVoice?.stop(); } catch {} stopAudio(); if (recorder?.state !== 'inactive') recorder?.stop(); }
   function open() {dock.hidden = false; launcher.setAttribute('aria-expanded', 'true'); question.focus({preventScroll: true}); refreshCurrent(); loadMatters();}   // 5.6.96 (U01) : sans saut de page
-  function close() {stopVoice(); if (embedded) return; dock.hidden = true; launcher.setAttribute('aria-expanded', 'false'); launcher.focus();}
+  function close() {stopVoice(); if (embedded) return; dock.hidden = true; launcher.setAttribute('aria-expanded', 'false'); launcher.focus({preventScroll: true});}
   launcher.addEventListener('click', () => {
     if (embedded) { dock.scrollIntoView({behavior: 'smooth', block: 'start'}); question.focus({preventScroll: true}); refreshCurrent(); return; }
     dock.hidden ? open() : close();
@@ -73,11 +74,11 @@
     if (event.key === 'Escape' && !dock.hidden && !embedded) close();
     if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && document.activeElement === question) {event.preventDefault(); if (!event.repeat) send.click();}   // 5.6.97 (B08) : touche maintenue : un seul envoi
   });
-  dock.querySelectorAll('[data-ai-example]').forEach(b => b.addEventListener('click', () => {question.value = b.dataset.aiExample; question.focus(); schedulePlan();}));
+  dock.querySelectorAll('[data-ai-example]').forEach(b => b.addEventListener('click', () => {question.value = b.dataset.aiExample; question.focus({preventScroll: true}); schedulePlan();}));
   // 5.6.14 (U04) : commandes de contexte (Préparer audience, Répondre, Comparer, Réviser, Assignation, Devis)
   dock.querySelectorAll('[data-ai-chip]').forEach(b => b.addEventListener('click', () => {
     question.value = b.dataset.aiChip; if (intentSelect && b.dataset.aiIntent) intentSelect.value = b.dataset.aiIntent; else if (intentSelect) intentSelect.value = 'auto';
-    question.focus(); schedulePlan();
+    question.focus({preventScroll: true}); schedulePlan();
   }));
   document.querySelectorAll('[data-mission-open]').forEach(b => b.addEventListener('click', open));
   // 5.6.13 : sélection du dossier — recherche par client, adversaire, référence, alias ; nom complet ; récents en premier
@@ -188,61 +189,80 @@
     return box;
   }
 
-  function card(m) {
+  // 5.6.115 (E1, E3) : un seul gabarit de carte (volet de l'assistant et détail de la page Missions). Le détail technique porte la classe
+  // ax-technique (masquée sans « Afficher les détails techniques ») ; l'état est dit en une phrase ; la demande tient sur trois lignes au plus.
+  const technique = (node) => { node.classList.add('ax-technique'); return node; };
+  function demandeBloc(m) {
+    const t = String(m.title || m.instruction || ''), w = el('div', undefined, 'mission115-demande-bloc');
+    w.append(el('h3', t, 'mission115-demande-texte'));
+    if (t.length > 160 || (t.match(/\n/g) || []).length > 2) {
+      w.classList.add('mission115-longue');
+      const d = el('details', undefined, 'mission115-demande-entiere'); d.dataset.cle = 'demande';
+      d.append(el('summary', 'Voir la demande entière'), el('p', t)); w.append(d);
+    }
+    return w;
+  }
+  // 5.6.115 (E1) : sources en liste lisible (« Pièces et textes utilisés ») ; la forme brute reste dans le détail technique
+  function sourceLisible(x) {
+    if (typeof x === 'string') return x.trim();
+    if (!x || typeof x !== 'object') return '';
+    let t = x.titre || x.title || x.label || x.nom || x.name || x.fichier || x.filename || x.file || x.document || x.path || x.chemin || x.reference || x.url || '';
+    t = String(t || '').trim(); if (!t) return '';
+    if (/^\//.test(t)) t = t.split('/').filter(Boolean).pop() || t;
+    const page = x.page || x.pages;
+    return t + (page ? ' · p. ' + page : '') + (x.date ? ' · ' + String(x.date).slice(0, 10) : '');
+  }
+  function card(m, options = {}) {
     const c = el('article', undefined, 'mission567-card'); c.dataset.missionId = m.id; c.dataset.etat = m.panneau?.code || '';
-    c.append(el('div', m.panneau?.libelle || m.label, 'mission567-state'), el('h3', m.title || m.instruction));   // 5.6.97 : état explicite, en mots
-    window.AX108accueil?.recu(m, c);   // 5.6.108 (lot A) : reçu identifiable (numéro de la mission enregistrée) et étape écrite
+    c.append(el('div', m.panneau?.libelle || m.label, 'mission567-state'), demandeBloc(m));   // 5.6.97 : état explicite, en mots
+    window.AX108accueil?.recu(m, c);   // 5.6.108 (lot A) : reçu (numéro technique) ; « Retrouver dans Missions » reste visible
     if (m.panneau?.geste) c.append(el('p', m.panneau.geste, 'mission5697-geste'));
     const choix97 = new Map(); if (m.state === 'decision') (m.exceptions || []).forEach(x => (x.candidates || []).forEach(y => choix97.set(y.id, y.label)));
-    if (choix97.size) c.append(choixDossier(m, choix97));   // 5.6.97 : le choix attendu en tête de carte, visible sans défiler
+    if (m.state === 'decision' && (choix97.size || (m.exceptions || []).some(x => ['dossier_requis', 'dossier_ambigu', 'changement_dossier'].includes(x.code))))
+      c.append(choixDossier(m, choix97));   // 5.6.97 : le choix attendu en tête de carte, visible sans défiler
     if (m.subtitle) c.append(el('p', m.subtitle, 'mission567-sub'));   // 5.6.61 : action de l'agent, sous l'objet
-    c.append(el('p', m.matter_label || 'Cabinet'));
-    // 5.6.89 (B11) : la ligne du plan dit ce qui est demandé ; seule une preuve annonce un dépôt
-    const lignes = m.lignes || {demande: m.plan.deliverable ? 'Résultat demandé : ' + m.plan.deliverable : ''};
+    c.append(el('p', m.matter_label || 'Tout le cabinet', 'mission115-dossier-carte'));
+    rattachement(m, c);
+    // 5.6.89 (B11) : la ligne du plan dit ce qui est attendu ; seule une preuve annonce un dépôt
+    const lignes = m.lignes || {demande: m.plan?.deliverable ? 'Résultat attendu : ' + m.plan.deliverable : ''};
     if (m.job?.progress) c.append(el('p', m.job.progress, 'muted'));
     if (lignes.demande) c.append(el('p', lignes.demande, 'muted'));
     if (lignes.prepare) c.append(el('p', lignes.prepare, 'ws-ai-result-meta'));
     if (lignes.depot) c.append(el('p', '✓ ' + lignes.depot, 'ws-ai-result-meta'));
     const r = m.result || {};
-    if (r.text) {const d = el('details'); d.append(el('summary', 'Lire la réponse et ses sources'), el('pre', r.text)); c.append(d);}
+    if (r.text) {const d = el('details', undefined, 'mission115-reponse'); d.dataset.cle = 'reponse'; d.open = !!options.page; d.append(el('summary', 'Lire la réponse et ses sources'), el('pre', r.text)); c.append(d);}
     if (m.ordalie?.documents?.length) window.AX113documents?.(m.ordalie.documents, m.ordalie.id, c);   // 5.6.113 : documents d'Ordalie : Ouvrir, Afficher dans le dossier
     (r.sources || []).filter(x => x && x.kind === 'situation_societe').forEach(x => c.append(societeCard(x)));   // 5.6.88 : contrôle posé par le logiciel
-    if (m.choix_ia) {   // 5.6.82 : ce qui a été choisi et pourquoi, sans raisonnement interne
-      const x = m.choix_ia, d = el('details', undefined, 'm82-choix');
+    if (m.choix_ia) {   // 5.6.82 : ce qui a été choisi et pourquoi, sans raisonnement interne (5.6.115 : détail technique)
+      const x = m.choix_ia, d = technique(el('details', undefined, 'm82-choix'));
       d.append(el('summary', 'Choix de l’IA'), el('p', x.modele + ' · effort ' + x.effort + (x.provisoire ? ' · choix provisoire, non encore mesuré au banc' : '')), el('p', x.raison),
                el('p', (x.canal ? x.canal + ' · ' : '') + 'consommation : ' + x.consommation));
       c.append(d);
     }
-    if ((m.appels_ia || []).length) {   // 5.6.109 (lot T) : chaque appel au modèle : fonction, modèle, choix fixé ou non, taille transmise, contexte écarté
-      const d = el('details', undefined, 'm82-choix'); d.append(el('summary', 'Appels au modèle et contexte transmis'));
+    if ((m.appels_ia || []).length) {   // 5.6.109 (lot T) : chaque appel au modèle (5.6.115 : détail technique)
+      const d = technique(el('details', undefined, 'm82-choix')); d.append(el('summary', 'Appels au modèle et contexte transmis'));
       m.appels_ia.forEach(x => d.append(el('p', String(x.texte || ''))));
       c.append(d);
     }
     const methode = (m.resultat5689 || {}).methode_transmise || [];
-    if (methode.length) {   // 5.6.108 (lot I) : méthode réellement transmise au modèle, lue dans la trace écrite juste avant l'appel
-      const d = el('details', undefined, 'm82-choix'); d.append(el('summary', 'Méthode transmise'));
+    if (methode.length) {   // 5.6.108 (lot I) : méthode réellement transmise au modèle (5.6.115 : détail technique)
+      const d = technique(el('details', undefined, 'm82-choix')); d.append(el('summary', 'Méthode transmise'));
       methode.forEach(x => d.append(el('p', String(x).replace(/^Méthode transmise : /, ''))));
       c.append(d);
     }
-    window.axiorhubIa5689?.carte(m, c);   // 5.6.89 : label IA : sources, limites, fournisseur, question regroupée
+    window.axiorhubIa5689?.carte(m, c);   // 5.6.89 : pastille « IA locale » / « IA externe (pseudonymisée) », label IA en détail technique
     // 5.6.13 : résultat produit — fichier ou brouillon, emplacement, contrôles effectués, points à compléter
-    if (r.location) c.append(el('p', 'Emplacement : ' + r.location + (r.template ? ' · modèle : ' + r.template : ''), 'ws-ai-result-meta'));
+    if (r.location) c.append(el('p', (m.kind === 'mail' ? '' : 'Emplacement : ') + r.location + (r.template ? ' · modèle : ' + r.template : ''), 'ws-ai-result-meta'));   // 5.6.115 (E2) : « Rangé dans vos brouillons »
     if (r.checks) { c.append(checksLine(r.checks)); if (r.checks.legal_control_detail) c.append(el('p', 'Contrôle : ' + r.checks.legal_control_detail, 'ws-ai-result-meta')); }
-    if (r.to_complete?.length) { const d = el('details'); d.append(el('summary', r.to_complete.length + ' point(s) à compléter')); const ul = el('ul'); r.to_complete.forEach(x => ul.append(el('li', x))); d.append(ul); c.append(d); }
-    if (r.revision_diff) { const d = el('details', undefined, 'ws-ai-diff'); d.append(el('summary', 'Comparaison des versions : ' + r.revision_diff.summary));
+    if (r.to_complete?.length) { const d = el('details'); d.dataset.cle = 'completer'; d.append(el('summary', r.to_complete.length + ' point(s) à compléter')); const ul = el('ul'); r.to_complete.forEach(x => ul.append(el('li', x))); d.append(ul); c.append(d); }
+    if (r.revision_diff) { const d = el('details', undefined, 'ws-ai-diff'); d.dataset.cle = 'versions'; d.append(el('summary', 'Comparaison des versions : ' + r.revision_diff.summary));
       const ul = el('ul'); r.revision_diff.added.slice(0, 10).forEach(x => ul.append(el('li', '+ ' + x))); r.revision_diff.removed.slice(0, 10).forEach(x => ul.append(el('li', '− ' + x))); d.append(ul); c.append(d); }
     if (r.rule_proposal && r.rule_proposal.state === 'proposed') {
       const p = el('p', 'Règle proposée : ' + r.rule_proposal.instruction + ' ', 'ws-ai-result-meta');
       const a = el('button', 'Adopter'), i = el('button', 'Ignorer'); [a, i].forEach(b => { b.type = 'button'; b.dataset.ruleDecide = r.rule_proposal.id; }); a.dataset.ruleAction = 'adopt'; i.dataset.ruleAction = 'ignore';
       p.append(a, ' ', i); c.append(p);
     }
-    if (r.open_url && r.open_url.startsWith(prefix + '/') && !r.open_url.startsWith('//')) {
-      const a = el('a', m.kind === 'mail' ? 'Relire le brouillon' : m.complex ? 'Ouvrir la mission complexe' : m.kind === 'facturation' ? 'Ouvrir Honoraires' : 'Ouvrir le projet', 'btn'); a.href = r.open_url; c.append(a);
-    }
     if (r.missing?.length) c.append(el('p', 'À renseigner : ' + r.missing.join(', '), 'warn'));
-    if (m.kind === 'document' && r.checks && !r.checks.lawyer_validation && r.path) {
-      const b = el('button', 'Valider ce projet (avocat)'); b.type = 'button'; b.dataset.missionControl = 'validate'; c.append(' ', b);
-    }
     if (m.state === 'decision') {
       (m.exceptions || []).forEach(x => c.append(el('p', x.message)));   // 5.6.97 : le choix lui-même est en tête de carte (choixDossier)
       // 5.6.96 (R03, lot affichage) : recherche publique proposée : un clic renvoie le texte exact ; rien ne part sans ce clic
@@ -251,17 +271,23 @@
         b.dataset.rechercheConfirmer = x.requete; b.dataset.rechercheInstruction = m.instruction || ''; c.append(b);
       });
     }
-    if (m.state === 'error' || m.state === 'interrupted') c.append(el('p', lignes.echec || m.job?.error || (m.exceptions || []).map(x => x.message).join(' '), 'warn'));
-    if (['creating', 'queued', 'running', 'error', 'paused','suggested','interrupted'].includes(m.state)) {
-      const d = el('details'), active = ['creating', 'queued', 'running'].includes(m.state), b = el('button', active ? 'Suspendre' : (m.state==='suggested' ? 'Démarrer la préparation' : (m.state==='error' ? 'Relancer' : 'Reprendre')));
-      b.type = 'button'; b.dataset.missionControl = active ? 'pause' : 'resume'; if (['suggested', 'error', 'interrupted'].includes(m.state)) c.append(b); else {d.append(el('summary', 'Autres actions'), b); c.append(d);}
+    if (m.state === 'error' || m.state === 'interrupted') {   // 5.6.115 (E2) : le motif, une fois (la phrase d'état le contient déjà le plus souvent)
+      const motif = lignes.echec || m.job?.error || (m.exceptions || []).map(x => x.message).join(' ');
+      if (motif && !(m.panneau?.geste || '').includes(m.job?.error || motif)) c.append(el('p', motif, 'warn'));
     }
-    const d = el('details'), list = el('ol'); m.plan.steps.forEach(x => list.append(el('li', x)));
-    d.append(el('summary', 'Plan, sources et limites'), list, el('p', m.plan.restrictions.join(' · ')));
-    if (m.plan.intent_reasons?.length) d.append(el('p', 'Résultat demandé : ' + m.plan.deliverable + ' — ' + m.plan.intent_reasons.join(' ')));
+    const lisibles = (r.sources || []).filter(x => !(x && x.kind === 'situation_societe')).map(sourceLisible).filter(Boolean);
+    if (lisibles.length) {
+      const d = el('details', undefined, 'mission115-sources'); d.dataset.cle = 'sources'; const ul = el('ul');
+      [...new Set(lisibles)].slice(0, 30).forEach(x => ul.append(el('li', x))); d.append(el('summary', 'Pièces et textes utilisés'), ul);
+      const deja = c.querySelector('.mission115-sources'); if (deja) deja.replaceWith(d); else c.append(d);   // une seule liste (label IA compris)
+    }
+    // 5.6.115 (E2) : « Plan, sources et limites » devient « Comment la réponse a été préparée » (replié)
+    const d = el('details', undefined, 'mission115-preparation'), list = el('ol'); d.dataset.cle = 'preparation'; (m.plan?.steps || []).forEach(x => list.append(el('li', x)));
+    d.append(el('summary', 'Comment la réponse a été préparée'), list, el('p', (m.plan?.restrictions || []).join(' · ')));
+    if (m.plan?.intent_reasons?.length) d.append(el('p', 'Résultat attendu : ' + m.plan.deliverable + ' — ' + m.plan.intent_reasons.join(' ')));
     const man = r.manifest;
     if (man && (man.fichiers_total || man.pieces_selectionnees?.length)) {
-      const m2 = el('details'); m2.append(el('summary', 'Manifeste des sources'));
+      const m2 = technique(el('details')); m2.append(el('summary', 'Manifeste des sources'));
       const ul = el('ul');
       (man.conclusions_retenues || []).forEach(x => ul.append(el('li', 'Conclusions retenues : ' + x.fichier + (x.version ? ' (version du ' + x.version + ')' : ''))));
       (man.pieces_selectionnees || []).forEach(x => ul.append(el('li', 'Pièce sélectionnée : ' + x)));
@@ -270,45 +296,121 @@
       if (man.non_lus_total) ul.append(el('li', man.non_lus_total + ' fichier(s) du dossier non lu(s) : ' + (man.non_lus || []).slice(0, 8).join(', ') + (man.non_lus_total > 8 ? '…' : '')));
       m2.append(ul); d.append(m2);
     }
-    (r.sources || []).filter(x => !(x && x.kind === 'situation_societe')).slice(0, 30).forEach(x => d.append(el('p', typeof x === 'string' ? x : JSON.stringify(x))));
+    const brutes = (r.sources || []).filter(x => x && typeof x === 'object' && x.kind !== 'situation_societe').slice(0, 30);
+    if (brutes.length) { const b = technique(el('div', undefined, 'mission115-sources-brutes')); brutes.forEach(x => b.append(el('p', JSON.stringify(x)))); d.append(b); }
     (r.notes || []).forEach(x => d.append(el('p', x, 'muted')));
-    if (r.proof) d.append(el('p', 'Relecture : ' + r.proof)); c.append(d);
-    // 5.6.97 : la carte rafraîchie garde « Annuler la mission » (même bouton que la page Missions ; un projet déjà déposé reste dans le dossier)
-    if (m.id && !m.complex && !['cancelled', 'verified', 'prepared', 'abstained'].includes(m.state)) {
-      const x = el('button', 'Annuler la mission', 'ghost'); x.type = 'button'; x.dataset.mission5636 = 'annuler';
-      x.dataset.confirm = 'Annuler définitivement cette mission ? Un projet déjà déposé reste dans le dossier.'; c.append(x);
-    }
+    if (r.proof) d.append(technique(el('p', 'Relecture : ' + r.proof))); c.append(d);
+    c.append(pied(m, r, options));
     if (m.id) c.append(details(m)); return c;
   }
-  // 5.6.97 : choix du dossier dans la carte « Choix requis » : aucun dossier présélectionné, bouton actif après le choix, filtre au-delà de 8
+  // 5.6.115 (E3) : actions de la mission dans un pied (Ouvrir / Relire, Relancer, Annuler), toujours visible dans le détail de la page Missions
+  function pied(m, r, options) {
+    const p = el('div', undefined, 'mission115-pied');
+    if (r.open_url && r.open_url.startsWith(prefix + '/') && !r.open_url.startsWith('//')) {
+      const a = el('a', m.kind === 'mail' ? 'Relire le brouillon' : m.complex ? 'Ouvrir la mission complexe' : m.kind === 'facturation' ? 'Ouvrir Honoraires' : 'Ouvrir le projet', 'btn'); a.href = r.open_url; p.append(a);
+    }
+    if (m.kind === 'document' && r.checks && !r.checks.lawyer_validation && r.path) {
+      const b = el('button', 'Valider ce projet (avocat)'); b.type = 'button'; b.dataset.missionControl = 'validate'; p.append(b);
+    }
+    if (['error', 'paused', 'suggested', 'interrupted'].includes(m.state)) {
+      const b = el('button', m.state === 'suggested' ? 'Démarrer la préparation' : (m.state === 'error' ? 'Relancer' : 'Reprendre')); b.type = 'button'; b.dataset.missionControl = 'resume'; p.append(b);
+    }
+    if (['creating', 'queued', 'running'].includes(m.state)) {
+      const b = el('button', 'Suspendre', 'ghost'); b.type = 'button'; b.dataset.missionControl = 'pause'; p.append(b);
+    }
+    // 5.6.97 : la carte rafraîchie garde « Annuler la mission » (un projet déjà déposé reste dans le dossier)
+    if (m.id && !m.complex && !['cancelled', 'verified', 'prepared', 'abstained'].includes(m.state)) {
+      const x = el('button', 'Annuler la mission', 'ghost'); x.type = 'button'; x.dataset.mission5636 = 'annuler';
+      x.dataset.confirm = 'Annuler définitivement cette mission ? Un projet déjà déposé reste dans le dossier.'; p.append(x);
+    }
+    if (options.page && m.id && !['creating', 'queued', 'running', 'cancel_requested', 'suspended'].includes(m.state)) {   // 5.6.36 : rien n'est effacé
+      const x = el('button', 'Retirer de la liste', 'ghost'); x.type = 'button'; x.dataset.mission5636 = 'retirer'; p.append(x);
+    }
+    return p;
+  }
+  // 5.6.115 (C1) : demande partie sans dossier (rattachement faible) : « Dossier possible : … — Rattacher » relance la même demande dans ce dossier
+  function rattachement(m, c) {
+    const ctx = m.context || {};
+    if (ctx.rattachee115) { c.append(el('p', 'Relancée dans le dossier ' + ctx.rattachee115.label + '.', 'mission115-rattachee')); return; }
+    if (m.matter || !(ctx.possibles || []).length || ['cancelled', 'decision'].includes(m.state)) return;
+    ctx.possibles.slice(0, 3).forEach(x => {
+      const p = el('p', 'Dossier possible : ' + x.label + ' — ', 'mission115-possible'), b = el('button', 'Rattacher', 'ghost');
+      b.type = 'button'; b.dataset.missionControl = 'rattacher'; b.dataset.matter = x.id;
+      b.title = 'Relancer la même demande dans le dossier ' + x.label + ' (sans nouvelle saisie)'; p.append(b); c.append(p);
+    });
+  }
+  // 5.6.97 : choix du dossier dans la carte « Choix requis » : aucun dossier présélectionné, bouton actif après le choix.
+  // 5.6.115 (C1, C2) : liste ouverte (aucune liste déroulante à refermer : un seul clic lance) ; en plus : « Sans dossier (tout le cabinet) »
+  // (absent pour un document), « Autre dossier » (recherche dans tous les dossiers) et « Créer un dossier » (la même demande repart dedans).
   function choixDossier(m, choices) {
     const box = el('div', undefined, 'mission5697-choix'), id = 'm97-choix-' + (++nCarte);
     box.append(el('p', 'Votre demande « ' + extrait(m.instruction) + ' » repartira telle quelle dans le dossier choisi.', 'muted'));
     const label = el('label', 'Dossier de cette demande'); label.htmlFor = id;
     const s = el('select', undefined, 'mission567-choice'); s.id = id; s.required = true;
     const b = el('button', 'Lancer dans ce dossier'); b.type = 'button'; b.dataset.missionControl = 'resolve'; b.disabled = true;
-    const remplir = f => {
-      const garde = s.value; s.replaceChildren(new Option('Choisir le dossier…', ''));
-      choices.forEach((libelle, v) => { if (!f || libelle.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(f)) s.append(new Option(libelle, v)); });
-      if ([...s.options].some(o => o.value === garde)) s.value = garde; b.disabled = !s.value;
-    };
-    remplir('');
+    const candidats = el('optgroup'); candidats.label = 'Dossiers proposés';
+    choices.forEach((libelle, v) => candidats.append(new Option(libelle, v)));
+    const trouves = el('optgroup'); trouves.label = 'Autres dossiers';
+    if (choices.size) s.append(candidats);
+    s.size = Math.max(3, Math.min(6, choices.size || 3));
     s.addEventListener('change', () => { b.disabled = !s.value; });
-    box.append(label);
-    if (choices.size > 8) {
-      const f = el('input', undefined, 'mission5697-filtre'); f.type = 'search'; f.placeholder = 'Filtrer : client, adversaire, référence'; f.setAttribute('aria-label', 'Filtrer les dossiers');
-      f.addEventListener('input', () => remplir(f.value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''))); box.append(f);
+    s.addEventListener('dblclick', () => { if (s.value && !b.disabled) b.click(); });
+    box.append(label, s, b);
+    const sorties = el('div', undefined, 'mission115-sorties');
+    if (['question', 'mail'].includes(m.kind)) {
+      const x = el('button', 'Sans dossier (tout le cabinet)', 'ghost'); x.type = 'button'; x.dataset.missionControl = 'resolve'; x.dataset.matter = '__sans_dossier__';
+      sorties.append(x);
     }
-    box.append(s, b); return box;
+    // « Autre dossier » : même recherche que le champ « Dossier facultatif » du volet (client, adversaire, référence, alias)
+    const autre = el('details', undefined, 'mission115-autre'); autre.dataset.cle = 'autre-dossier';
+    const f = el('input', undefined, 'mission115-recherche'); f.type = 'search'; f.placeholder = 'Rechercher : client, adversaire, référence…'; f.setAttribute('aria-label', 'Rechercher un autre dossier');
+    f.autocomplete = 'off';
+    const remplir = () => {
+      const q = f.value.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''), garde = s.value;
+      const lignes = mattersData.filter(x => !choices.has(x.id) && (!q || x.search.includes(q))).slice(0, 50);
+      trouves.replaceChildren(...lignes.map(x => new Option(x.label + (x.adversaries?.length ? ' · c/ ' + x.adversaries.join(', ') : ''), x.id)));
+      if (lignes.length && !trouves.isConnected) s.append(trouves);
+      if (!lignes.length && q) trouves.replaceChildren(Object.assign(new Option('Aucun dossier trouvé', ''), {disabled: true}));
+      if (!trouves.isConnected && q) s.append(trouves);
+      s.size = Math.max(3, Math.min(8, s.options.length));
+      if ([...s.options].some(o => o.value === garde)) s.value = garde;
+      if (!s.value && lignes.length === 1) s.value = lignes[0].id;
+      b.disabled = !s.value;
+    };
+    f.addEventListener('input', () => { loadMatters().then(remplir); });
+    autre.addEventListener('toggle', () => { if (autre.open) { loadMatters().then(remplir); f.focus({preventScroll: true}); } });
+    autre.append(el('summary', 'Autre dossier'), f);
+    // « Créer un dossier » : client et intitulé ; le dossier est créé (registre des dossiers), puis la même demande repart dedans
+    const creer = el('details', undefined, 'mission115-creer'); creer.dataset.cle = 'creer-dossier';
+    const form = el('form', undefined, 'mission115-creer-form'); form.dataset.mission115Creer = '1';
+    const champ = (nom, texte, requis) => { const l = el('label', texte + ' '), i = el('input'); i.name = nom; i.maxLength = 160; i.required = !!requis; i.autocomplete = 'off'; l.append(i); return l; };
+    const ok = el('button', 'Créer le dossier et lancer'); ok.type = 'submit';
+    form.append(champ('client', 'Client'), champ('titre', 'Intitulé du dossier', true), ok);
+    creer.append(el('summary', 'Créer un dossier'), form);
+    sorties.append(autre, creer);
+    box.append(sorties);
+    return box;
   }
-  // 5.6.97 : identifiants de la demande, de la mission et du travail, horodatages et dernier état vérifié (aucun texte confidentiel en plus)
+  // 5.6.97 : identifiants de la demande, de la mission et du travail, horodatages et dernier état vérifié (5.6.115 : détail technique)
   function details(m) {
-    const d = el('details', undefined, 'mission5697-details'), dl = el('dl');
+    const d = technique(el('details', undefined, 'mission5697-details')), dl = el('dl');
     const quand = v => { const x = new Date(v); return isNaN(x) ? '' : x.toLocaleString('fr-FR'); };
     [['Demande', m.request_key], ['Mission', m.id], ['Travail', m.job?.id ? 'n° ' + m.job.id + ' · ' + m.job.status : 'aucun pour l’instant'],
      ['Reçue le', quand(m.created)], ['Mise à jour', quand(m.updated)], ['Dernier état vérifié', (m.panneau?.libelle || m.label) + (m.verifie_a ? ' · ' + quand(m.verifie_a) : '')]]
       .forEach(([k, v]) => { if (v) dl.append(el('dt', k), el('dd', String(v))); });
     d.append(el('summary', 'Détails'), dl); return d;
+  }
+  // 5.6.115 (C3) : remplacement d'une carte sans mouvement : volets ouverts et position de défilement conservés
+  const cleDetails = d => d.dataset.cle || (d.querySelector(':scope > summary')?.textContent || '').trim();
+  const signature = m => JSON.stringify(m, (k, v) => (k === 'verifie_a' ? undefined : v));
+  function remplacerCarte(zone, neuve) {
+    const ouverts = new Set([...zone.querySelectorAll('details[open]')].map(cleDetails));
+    const fermes = new Set([...zone.querySelectorAll('details:not([open])')].map(cleDetails));
+    const defile = zone.matches('.mission115-detail-corps') ? zone : zone.closest('.ws-ai-body, .mission115-detail-corps');
+    const haut = defile ? defile.scrollTop : 0;
+    neuve.querySelectorAll('details').forEach(d => { const k = cleDetails(d); if (ouverts.has(k)) d.open = true; else if (fermes.has(k)) d.open = false; });
+    zone.replaceChildren(neuve);
+    if (defile && defile.scrollTop !== haut) defile.scrollTop = haut;
   }
   // 5.6.97 (B08) : cartes posées par le navigateur avant tout reçu : envoi en cours, refus confirmé, reçu incertain
   function carteProvisoire(code, libelle, instruction, texte, classe) {
@@ -325,29 +427,37 @@
     const turn = el('article', undefined, 'ws-ai-turn'); turn.append(el('p', (channel === 'voice' ? '🎙 ' : '✎ ') + instruction, 'ws-ai-turn-me'), el('pre', text));
     history.prepend(turn); while (history.children.length > 30) history.lastChild.remove();
   }
+  // 5.6.115 (C3) : la carte n'est redessinée que si son contenu a changé, sans refermer ses volets ni déplacer le fil
+  let suiviRapide = null; const relances = {};   // au plus 10 relectures rapides par mission (ensuite : le rythme habituel)
+  const encoreRapide = id => (relances[id] = (relances[id] || 0) + 1) <= 10;
   function show(m, focus) {
-    provisoire = false; currentMission = m; storage.set(m.id); current.replaceChildren(card(m)); note(m.panneau?.libelle || m.label);
+    provisoire = false;
+    const meme = !!m.id && current.firstElementChild?.dataset.missionId === m.id, sig = signature(m);
+    currentMission = m; storage.set(m.id);
+    if (!meme) { current.dataset.sig = sig; current.replaceChildren(card(m)); }
+    else if (current.dataset.sig !== sig) { current.dataset.sig = sig; remplacerCarte(current, card(m)); }
+    note(m.panneau?.libelle || m.label);
     const choix = focus && m.state === 'decision' && current.querySelector('.mission567-choice');   // 5.6.97 : le choix attendu reçoit le focus, dans la vue du volet
     if (choix) { choix.closest('.mission5697-choix').scrollIntoView({block: 'nearest'}); choix.focus({preventScroll: true}); }
     const final = ['answered', 'verified', 'prepared', 'abstained', 'error', 'interrupted'].includes(m.state);
     if (final && shownStates[m.id] !== m.state) { shownStates[m.id] = m.state; if (m.context?.channel !== 'voice') addTurn(m.instruction, (m.result?.text || m.result?.message || m.label), 'text'); }
     send.textContent = 'Envoyer l’instruction';   // 5.6.19 : libellé stable ; l'état de la mission est dans la carte et la note
+    // 5.6.115 (C2) : lancement passé en arrière-plan : la carte est relue tout de suite après, sans attendre le tour suivant
+    if (m.state === 'creating' && !suiviRapide && encoreRapide('v' + m.id)) suiviRapide = setTimeout(() => { suiviRapide = null; refreshCurrent(); PM?.actualiser(true, true); }, 1200);
   }
+  // 5.6.115 (C3) : rien n'est redessiné pendant une saisie dans la carte (choix du dossier, recherche, création, question de l'acte)
+  const enSaisie = zone => { const a = document.activeElement; return !!a && zone.contains(a) && a.matches('input, select, textarea, [contenteditable=""], [contenteditable="true"]'); };
   async function refreshCurrent() {
     const id = currentMission?.id || storage.get(); if (!id || document.hidden || sending || provisoire) return;
     const rev = revision;   // 5.6.97 (B08) : une réponse de suivi devenue ancienne ne remplace ni la carte courante ni le brouillon
     try {const m = await api('mission?id=' + encodeURIComponent(id)); if (rev !== revision || sending || provisoire || (currentMission && currentMission.id !== id)) return;
       // 5.6.97 : un choix de dossier en cours n'est pas effacé par le suivi tant que la demande attend ce choix
-      if (m.state === 'decision' && currentMission?.state === 'decision' && (current.contains(document.activeElement) || current.querySelector('.mission567-choice')?.value)) {currentMission = m; return;}
+      if (enSaisie(current) || current.querySelector('[data-lancement115]') || (m.state === 'decision' && currentMission?.state === 'decision' && current.querySelector('.mission567-choice')?.value)) {currentMission = m; return;}
       show(m);}
     catch { /* Un autre compte ne récupère pas cette mission. */ }
   }
   window.axh567Suivre = refreshCurrent;   // 5.6.113 : la réponse d'Ordalie arrivée : la carte de la mission est relue tout de suite
-  async function refreshList() {
-    const list = document.querySelector('#mission567-list'); if (!list || document.hidden || refreshBusy) return;
-    refreshBusy = true;
-    try {const data = await api('missions'); list.replaceChildren(...data.missions.map(card));} catch (e) {note(e.message);} finally {refreshBusy = false;}
-  }
+  function refreshList(force) { return PM ? PM.actualiser(force !== false) : Promise.resolve(); }   // 5.6.115 (C3) : page Missions, ligne par ligne
   function lireComposeur() {
     return {instruction: question.value.trim(), matter: matter.value, attachments: [...attachments], intent: intentSelect?.value || 'auto',
       autonomy:dock.querySelector('#ws-ai-autonomy').value, due: dock.querySelector('#ws-ai-due').value, context: {page: cfg.path || '/', selected_documents: selectedDocuments(), mission_id: currentMission?.matter === matter.value ? currentMission.id : '',
@@ -364,7 +474,7 @@
     let payload;
     if (mode === 'reprendre') { if (!tentativeIncertaine) return; payload = tentativeIncertaine.payload; }
     else {
-      const champs = lireComposeur(); if (!champs.instruction) {note('Décrivez le résultat attendu.'); question.focus(); return;}
+      const champs = lireComposeur(); if (!champs.instruction) {note('Décrivez le résultat attendu.'); question.focus({preventScroll: true}); return;}
       payload = tentativeIncertaine && empreinte(champs) === tentativeIncertaine.empreinte ? tentativeIncertaine.payload : gele({...champs, request_key: token()});
     }
     const ancienne = tentativeIncertaine && tentativeIncertaine.payload !== payload ? tentativeIncertaine : null;
@@ -426,14 +536,174 @@
     if (event.target.closest('[data-ai-modifiee]')) { envoyer('nouvelle'); return; }
     const rule = event.target.closest('[data-rule-decide]');
     if (rule) { rule.disabled = true; try { const v = await api('rule/decide', {id: rule.dataset.ruleDecide, action: rule.dataset.ruleAction}); note(v.message); rule.closest('p')?.remove(); } catch (e) { note(e.message); rule.disabled = false; } return; }
-    const b = event.target.closest('[data-mission-control]'); if (!b) return;
-    const c = b.closest('[data-mission-id]'), choix = c.querySelector('.mission567-choice');
-    if (b.dataset.missionControl === 'resolve' && !choix?.value) { note('Choisissez d’abord le dossier de cette demande.'); choix?.focus(); return; }
-    b.disabled = true; const rev = ++revision;   // 5.6.97 (B08) : un suivi lancé avant ce geste ne remplace pas son résultat
-    try {const m = await api('mission/control', {id: c.dataset.missionId, action: b.dataset.missionControl,
-      matter: choix?.value || ''}); if (rev === revision && currentMission?.id === m.id) show(m); await refreshList();}
-    catch (e) {note(e.message);} finally {b.disabled = false;}
+    const b = event.target.closest('[data-mission-control]'); if (!b || b.disabled) return;
+    const c = b.closest('[data-mission-id]'), choix = c.querySelector('.mission567-choice'), action = b.dataset.missionControl;
+    const dossier = b.dataset.matter || (action === 'resolve' ? choix?.value : '') || '';
+    if (action === 'resolve' && !dossier) { note('Choisissez d’abord le dossier de cette demande.'); choix?.focus({preventScroll: true}); return; }
+    await controler(c, b, action, dossier);
   });
+  // 5.6.115 (C2) : « Lancement en cours… » affiché au premier clic ; toute la zone du choix est verrouillée jusqu'à la réponse (pas de second clic)
+  async function controler(c, b, action, dossier) {
+    const zone = ['resolve', 'rattacher'].includes(action) ? (b.closest('.mission5697-choix, .mission115-possible') || b.parentElement) : null;
+    const attente = zone ? el('p', action === 'rattacher' ? 'Relance dans le dossier en cours…' : 'Lancement en cours…', 'mission115-lancement') : null;
+    if (zone) { attente.setAttribute('role', 'status'); zone.dataset.lancement115 = '1'; zone.querySelectorAll('button, select, input').forEach(x => { x.disabled = true; }); zone.append(attente); note(attente.textContent); }
+    b.disabled = true; const rev = ++revision;   // 5.6.97 (B08) : un suivi lancé avant ce geste ne remplace pas son résultat
+    const dansVolet = current.contains(c);
+    try {
+      const m = await api('mission/control', {id: c.dataset.missionId, action, matter: dossier});
+      if (rev === revision && (currentMission?.id === m.id || (action === 'rattacher' && dansVolet))) show(m);
+      if (PM) { PM.recevoir(m, action === 'rattacher'); if (action === 'rattacher') PM.recevoir(await api('mission?id=' + encodeURIComponent(c.dataset.missionId))); }
+      await refreshList();
+    } catch (e) {
+      note(e.message);
+      if (zone) { delete zone.dataset.lancement115; attente.remove(); zone.querySelectorAll('button, select, input').forEach(x => { x.disabled = false; }); const s = zone.querySelector('.mission567-choice'), l = zone.querySelector('[data-mission-control="resolve"]:not([data-matter])'); if (l && s) l.disabled = !s.value; }
+    } finally { if (!zone) b.disabled = false; }
+  }
+  // 5.6.115 (C1) : « Créer un dossier » : client et intitulé, création par le registre des dossiers, puis la même demande repart dedans
+  document.addEventListener('submit', async event => {
+    const form = event.target.closest('[data-mission115-creer]'); if (!form) return;
+    event.preventDefault();
+    const c = form.closest('[data-mission-id]'), titre = form.elements.titre.value.trim(), client = form.elements.client.value.trim(), bouton = form.querySelector('button[type=submit]');
+    if (!titre) { note('Indiquez l’intitulé du dossier.'); form.elements.titre.focus({preventScroll: true}); return; }
+    if (bouton.disabled) return; bouton.disabled = true;
+    form.dataset.cle = form.dataset.cle || ('mission115-' + token().replace(/[^A-Za-z0-9]/g, '').slice(0, 32));   // même clé si l'avocat reclique : un seul dossier
+    note('Création du dossier…');
+    try {
+      const r = await fetch(prefix + '/api440/m57/dossiers', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf},
+        body: JSON.stringify({titre, client, client_etat: client ? 'identifie' : 'a_identifier', cle: form.dataset.cle})});
+      let v = null; try { v = await r.json(); } catch {}
+      if (!r.ok || !v?.id) throw new Error((v && (Object.values(v.champs || {})[0] || v.message || v.error)) || 'Le dossier n’a pas été créé.');
+      mattersLoaded = false;   // le nouveau dossier figure dans la prochaine recherche
+      bouton.disabled = false;
+      await controler(c, bouton, 'resolve', v.id);
+    } catch (e) { note(e.message); bouton.disabled = false; }
+  });
+  // 5.6.115 (E3, C3) : page Missions — liste compacte à gauche (une ligne par mission), détail à droite (même carte que le volet), filtres
+  // en haut, pied d'actions toujours visible. Mise à jour ligne par ligne et seulement si son contenu change ; volets ouverts et positions
+  // de défilement gardés ; rien n'est redessiné pendant une saisie ; interrupteur personnel « Actualisation automatique ».
+  PM = (() => {
+    const page = document.querySelector('[data-mission115-page]'); if (!page) return null;
+    const liste = page.querySelector('#mission567-list'), corps = page.querySelector('.mission115-detail-corps');
+    const memo = {get: k => {try {return sessionStorage.getItem(k);} catch {return null;}}, set: (k, v) => {try {sessionStorage.setItem(k, v);} catch {}}};
+    const cleChoix = 'axiorhub115-mission:' + prefix, cleFiltre = 'axiorhub115-filtre:' + prefix;
+    const FILTRE = {a_relire: ['a_relire'], en_cours: ['en_cours'], non_terminees: ['en_cours', 'a_reprendre']};
+    let donnees = []; try { donnees = JSON.parse(document.querySelector('#mission115-donnees')?.textContent || '[]'); } catch {}
+    const parId = new Map(donnees.map(m => [m.id, m]));
+    let choisie = '', filtre = FILTRE[memo.get(cleFiltre)] ? memo.get(cleFiltre) : 'toutes', auto = page.dataset.auto !== '0', occupe = false, clavier = 0;
+    // même gabarit que web567.ligne (serveur)
+    function ligne(m) {
+      const l = m.ligne115 || {}, li = el('li', undefined, 'mission115-ligne'), b = el('button', undefined, 'mission115-choisir'), meta = el('span', undefined, 'mission115-meta'), t = el('time', l.date || '');
+      li.dataset.missionId = m.id; li.dataset.etat = l.code || ''; li.dataset.filtre = l.filtre || 'close'; li.dataset.sig = JSON.stringify(l);
+      b.type = 'button'; b.setAttribute('aria-pressed', String(m.id === choisie)); t.setAttribute('datetime', l.quand || '');
+      meta.append(el('span', l.dossier || '', 'mission115-dossier'), el('span', l.etat || '', 'mission115-etat'), t);
+      b.append(el('span', l.demande || '', 'mission115-demande'), meta); li.append(b); return li;
+    }
+    function majLigne(li, m) {   // sur place : le bouton (et le focus qu'il porte) reste le même
+      const n = ligne(m); li.dataset.etat = n.dataset.etat; li.dataset.filtre = n.dataset.filtre; li.dataset.sig = n.dataset.sig;
+      li.firstElementChild.replaceChildren(...n.firstElementChild.childNodes);
+    }
+    const visible = li => !FILTRE[filtre] || FILTRE[filtre].includes(li.dataset.filtre);
+    function comptes() {
+      page.querySelectorAll('[data-filtre115]').forEach(b => {
+        const cats = FILTRE[b.dataset.filtre115], n = String([...parId.values()].filter(m => !cats || cats.includes(m.ligne115?.filtre)).length), x = b.querySelector('.mission115-compte');
+        b.setAttribute('aria-pressed', String(b.dataset.filtre115 === filtre)); if (x && x.textContent !== n) x.textContent = n;
+      });
+    }
+    function appliquerFiltre() { liste.querySelectorAll(':scope > li').forEach(li => { const v = visible(li); if (li.hidden === v) li.hidden = !v; }); comptes(); }
+    function marquer() { liste.querySelectorAll(':scope > li').forEach(li => { const v = String(li.dataset.missionId === choisie), b = li.firstElementChild; if (b.getAttribute('aria-pressed') !== v) b.setAttribute('aria-pressed', v); }); }
+    function afficher(id, garder) {
+      const m = parId.get(id); if (!m) return;
+      if (choisie !== id) { choisie = id; memo.set(cleChoix, id); marquer(); }
+      const sig = signature(m), meme = corps.firstElementChild?.dataset.missionId === id;
+      if (meme && corps.dataset.sig === sig) return;
+      if (meme && garder && enSaisie(corps)) return;   // saisie en cours dans la carte : rien n'est redessiné
+      corps.dataset.sig = sig;
+      if (meme) remplacerCarte(corps, card(m, {page: true})); else { corps.replaceChildren(card(m, {page: true})); corps.scrollTop = 0; }
+    }
+    function premier() { const li = [...liste.querySelectorAll(':scope > li')].find(x => !x.hidden); if (li) afficher(li.dataset.missionId); }
+    function ramener(li) { if (!li) return; const h = liste.clientHeight; if (li.offsetTop < liste.scrollTop || li.offsetTop + li.offsetHeight > liste.scrollTop + h) liste.scrollTop = Math.max(0, li.offsetTop - h / 3); }
+    function majListe(missions) {
+      const vus = new Set(), haut = liste.scrollTop; let avant = null, decalage = 0;
+      missions.forEach(m => {
+        vus.add(m.id); parId.set(m.id, m);
+        let li = liste.querySelector(':scope > li[data-mission-id="' + CSS.escape(m.id) + '"]');
+        if (li) { if (li.dataset.sig !== JSON.stringify(m.ligne115 || {})) majLigne(li, m); }
+        else {
+          li = ligne(m); li.hidden = !visible(li);
+          const ref = avant ? avant.nextElementSibling : liste.firstElementChild; liste.insertBefore(li, ref);
+          if (ref && li.offsetTop <= haut) decalage += li.offsetHeight;   // ligne ajoutée au-dessus de la vue : la vue ne bouge pas
+        }
+        avant = li;
+      });
+      liste.querySelectorAll(':scope > li').forEach(li => { if (!vus.has(li.dataset.missionId)) { if (li.offsetTop < haut) decalage -= li.offsetHeight; parId.delete(li.dataset.missionId); li.remove(); } });
+      if (decalage) liste.scrollTop = haut + decalage;
+      appliquerFiltre(); marquer();
+    }
+    async function actualiser(force, detailSeul) {
+      if (!force && (!auto || document.hidden)) return;
+      if (!force && (enSaisie(page) || Date.now() - clavier < 5000)) return;   // saisie, ou déplacement au clavier dans la liste : rien ne bouge
+      if (occupe) return; occupe = true;
+      try {
+        if (detailSeul && choisie) { recevoir(await api('mission?id=' + encodeURIComponent(choisie))); return; }
+        const data = await api('missions'); majListe(data.missions || []);
+        if (choisie && parId.has(choisie)) afficher(choisie, true); else premier();
+      } catch (e) { if (force) note(e.message); } finally { occupe = false; }
+    }
+    function recevoir(m, choisir) {   // mission rendue par une action (Lancer, Relancer, Rattacher) : sa ligne et son détail, sans attendre
+      if (!m?.id || !m.ligne115) return;
+      const li = liste.querySelector(':scope > li[data-mission-id="' + CSS.escape(m.id) + '"]');
+      parId.set(m.id, m);
+      if (li) majLigne(li, m); else { const n = ligne(m); liste.prepend(n); if (liste.scrollTop > 0) liste.scrollTop += n.offsetHeight; }
+      appliquerFiltre();
+      if (choisir || m.id === choisie) afficher(m.id, true);
+      if (m.state === 'creating' && m.id === choisie && encoreRapide('p' + m.id)) setTimeout(() => actualiser(true, true), 1200);
+    }
+    function choisir(id) {   // ancre « #mission-<id> » (lien « Retrouver dans Missions »), lue une fois par v56108-accueil.js
+      if (!parId.has(id)) return false;
+      const li = liste.querySelector(':scope > li[data-mission-id="' + CSS.escape(id) + '"]');
+      if (li && li.hidden) { filtre = 'toutes'; appliquerFiltre(); }
+      afficher(id); ramener(li); li?.classList.add('ax108-cible'); return true;
+    }
+    liste.querySelectorAll(':scope > li').forEach(li => { const m = parId.get(li.dataset.missionId); if (m) li.dataset.sig = JSON.stringify(m.ligne115 || {}); });
+    liste.addEventListener('click', e => { const b = e.target.closest('.mission115-choisir'); if (b) afficher(b.closest('li').dataset.missionId); });
+    liste.addEventListener('keydown', e => {   // flèches : ligne précédente ou suivante (le détail suit)
+      clavier = Date.now();
+      if (!['ArrowDown', 'ArrowUp'].includes(e.key)) return;
+      const lignes = [...liste.querySelectorAll(':scope > li:not([hidden])')], i = lignes.findIndex(x => x.contains(document.activeElement));
+      const cible = lignes[Math.max(0, Math.min(lignes.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))]; if (!cible) return;
+      e.preventDefault(); cible.firstElementChild.focus({preventScroll: true}); ramener(cible); afficher(cible.dataset.missionId);
+    });
+    page.querySelectorAll('[data-filtre115]').forEach(b => b.addEventListener('click', () => {
+      filtre = b.dataset.filtre115; memo.set(cleFiltre, filtre); appliquerFiltre();
+      const li = liste.querySelector(':scope > li[data-mission-id="' + CSS.escape(choisie) + '"]');
+      if (!li || li.hidden) premier();
+    }));
+    const interrupteur = page.querySelector('[data-mission115-auto]');
+    interrupteur?.addEventListener('change', async () => {
+      const voulu = interrupteur.checked;
+      try { auto = (await api('auto', {auto: voulu})).auto === true; page.dataset.auto = auto ? '1' : '0';
+        note(auto ? 'Actualisation automatique activée.' : 'Actualisation automatique arrêtée : « Actualiser » reste disponible.'); }
+      catch (e) { interrupteur.checked = !voulu; note(e.message); }
+    });
+    page.querySelector('[data-mission115-actualiser]')?.addEventListener('click', () => actualiser(true));
+    // « Retirer de la liste » (v5636) retire la carte du détail : la liste est relue et la mission suivante affichée
+    new MutationObserver(() => { if (!corps.querySelector('.mission567-card')) { corps.dataset.sig = ''; choisie = ''; actualiser(true); } }).observe(corps, {childList: true});
+    // la page tient dans l'écran : hauteur restante mesurée (seules la liste et le détail défilent) ; sous 850 px, hauteur naturelle
+    const ajuster = () => {
+      if (window.matchMedia('(max-width: 849.98px)').matches) { page.style.removeProperty('--m115-hauteur'); return; }
+      const h = Math.max(320, Math.floor(window.innerHeight - (page.getBoundingClientRect().top + (window.scrollY || 0)) - 12));
+      page.style.setProperty('--m115-hauteur', h + 'px');
+      const deborde = document.documentElement.scrollHeight - window.innerHeight;
+      if (deborde > 0 && h - deborde >= 320) page.style.setProperty('--m115-hauteur', (h - deborde) + 'px');
+    };
+    ajuster(); window.addEventListener('resize', ajuster);
+    appliquerFiltre();
+    const garde = memo.get(cleChoix);
+    if (garde && parId.has(garde)) { const li = liste.querySelector(':scope > li[data-mission-id="' + CSS.escape(garde) + '"]'); if (li && li.hidden) { filtre = 'toutes'; appliquerFiltre(); } afficher(garde); ramener(li); }
+    else premier();
+    window.AX115missions = {choisir, actualiser};
+    return {actualiser, recevoir, choisir};
+  })();
   function stopAudio() {window.axiorhubVoix?.stop(); if (liveAudio) {liveAudio.pause(); liveAudio.src = ''; liveAudio = null;} if (audioURL) {URL.revokeObjectURL(audioURL); audioURL = '';}}
   async function read(text) {
     stopAudio(); if (!text) {note('Aucun texte à lire.'); return;} note('Préparation de la lecture vocale…');
@@ -482,7 +752,7 @@
             const pattern = new RegExp('(?<![\\p{L}\\p{N}])' + escaped + '(?![\\p{L}\\p{N}])', 'giu');
             text = text.replace(pattern, () => {corrections++; return term.written;});
           }
-          question.value += (question.value ? '\n' : '') + text; inputChannel = 'voice'; question.focus(); schedulePlan();
+          question.value += (question.value ? '\n' : '') + text; inputChannel = 'voice'; question.focus({preventScroll: true}); schedulePlan();
           note('Transcription visible, à rectifier si nécessaire. ' + (corrections ? corrections + ' correction(s) du lexique appliquée(s). ' : '') + 'La mission ne démarre qu’à votre demande.');
         } catch (e) {note(e.message);}
       };
@@ -541,7 +811,7 @@
     box.setAttribute('aria-label', 'Choisir le dossier de travail');
     box.append(el('h3', 'Choisir le dossier de travail'), roots, where, list, actions); document.body.append(box);
     let current = '';
-    const close = () => { box.close(); box.remove(); b.focus(); };
+    const close = () => { box.close(); box.remove(); b.focus({preventScroll: true}); };
     const load = async path => {
       try {
         const r = await api('config/browse' + (path ? '?path=' + encodeURIComponent(path) : ''));
@@ -572,10 +842,10 @@
     try {const plan = await api('config/docker-plan', {values}); document.querySelector('#docker567-plan').textContent = plan.env_example;}
     catch (e) {document.querySelector('#docker567-plan').textContent = e.message;}
   });
-  function schedule() {clearTimeout(refreshTimer); refreshTimer = setTimeout(() => {refreshCurrent(); refreshList();}, 350);}
+  function schedule() {clearTimeout(refreshTimer); refreshTimer = setTimeout(() => {refreshCurrent(); refreshList(false);}, 350);}
   document.addEventListener('axiorhub:activity', schedule);
   document.addEventListener('visibilitychange', () => {if (!document.hidden) schedule();});
-  (function tick() {setTimeout(() => {if (!document.hidden) {refreshCurrent(); refreshList();} tick();}, window.axiorhubLive?.connected ? 60000 : 10000);})();
+  (function tick() {setTimeout(() => {if (!document.hidden) {refreshCurrent(); refreshList(false);} tick();}, window.axiorhubLive?.connected ? 60000 : 10000);})();
   window.addEventListener('pagehide', () => {hiddenExit = true; stopAudio(); if (recorder?.state !== 'inactive') recorder?.stop();});
   if (embedded) loadMatters();
   // 5.6.97 (B08) : après un rechargement, une demande au reçu incertain est de nouveau proposée à la vérification (même clé), texte remis

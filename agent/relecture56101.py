@@ -48,7 +48,7 @@ ETATS_GMAIL_DEPOSE = ('depose', 'envoi_en_cours', 'envoye', 'envoi_a_verifier')
 LIMITE_GMAIL = 100
 FILTRES = ('tous', 'courriel', 'proposition', 'brouillon', 'gmail', 'document', 'note_ia')
 LIBELLES_FILTRES = (('tous', 'Tout'), ('courriel', 'Courriels'), ('gmail', 'Gmail'), ('document', 'Documents'), ('note_ia', 'Notes de l’IA'))
-SOUS_FILTRES = (('proposition', 'Propositions'), ('brouillon', 'Brouillons de la messagerie'))
+SOUS_FILTRES = (('proposition', 'Projets de réponse'), ('brouillon', 'Dans mes brouillons'))   # 5.6.115 (E2) : mots d'avocat
 KINDS_LOCAUX = {'tous': ('proposition', 'document', 'note_ia'), 'courriel': ('proposition',), 'proposition': ('proposition',),
                 'document': ('document',), 'note_ia': ('note_ia',)}
 ECRITURES = {'gmail': ('decision', 'enregistrer', 'deposer'), 'document': ('decision', 'corriger', 'proposition'), 'note_ia': ('decision', 'enregistrer')}
@@ -531,7 +531,7 @@ def _detail_gmail(desk, a, ligne, prefix):
             'destinataires': {'a': [x.strip() for x in str(p['a'] or '').split(',') if x.strip()], 'cc': [x.strip() for x in str(p['cc'] or '').split(',') if x.strip()]},
             'expediteur': compte, 'motif': ' · '.join(x for x in motifs if x)[:600], 'actions': actions, 'sections': list(SECTIONS['gmail']),
             'editable': etat == 'a_relire' and 'enregistrer' in actions,
-            'libelles': {'deposer': 'Déposer dans les brouillons Gmail (sans envoi)'},
+            'libelles': {'deposer': 'Mettre dans mes brouillons Gmail'},   # 5.6.115 (E2)
             'liens': {'pleine_page': prefix + '/courriels?' + urlencode({'vue': 'assistante', 'fil': fil})}}
 
 

@@ -87,7 +87,7 @@ class Intention(unittest.TestCase):
         from agent.pilote5613 import result_lines
         demande = {'state': 'running', 'kind': 'mail', 'plan': {'deliverable': 'Brouillon dans Drafts'}, 'result': {}}
         lignes = result_lines(demande)
-        self.assertEqual(lignes['demande'], 'Résultat demandé : Brouillon dans Drafts')
+        self.assertEqual(lignes['demande'], 'Résultat attendu : un brouillon de réponse dans votre messagerie')   # 5.6.115 (E2) : libellé d'avocat
         self.assertEqual((lignes['prepare'], lignes['depot']), ('', ''))           # un plan ne prouve jamais qu'un brouillon existe
         prepare = result_lines({'state': 'prepared', 'kind': 'mail', 'plan': {'deliverable': 'Brouillon dans Drafts'}, 'result': {'message': 'Projet prêt, dépôt non autorisé.', 'proof': ''}})
         self.assertEqual(prepare['prepare'], 'Résultat préparé : Projet prêt, dépôt non autorisé.')
@@ -110,7 +110,7 @@ class Intention_Mission(Base):
                                       'context': json.dumps({'mail_key': ''}), 'plan': json.dumps({'deliverable': 'Brouillon dans Drafts'}), 'exceptions': '[]', 'created': now, 'updated': now})
         out = missions567.get(self.d, '0123456789abcdef0123456789abcdef', 'cabinet', True)
         self.assertEqual(out['state'], 'prepared')
-        self.assertEqual(out['lignes']['demande'], 'Résultat demandé : Brouillon dans Drafts')
+        self.assertEqual(out['lignes']['demande'], 'Résultat attendu : un brouillon de réponse dans votre messagerie')   # 5.6.115 (E2)
         self.assertEqual(out['lignes']['depot'], '')
 
 

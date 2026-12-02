@@ -523,7 +523,7 @@ def bloc_html(desk, prefix, owner='cabinet', role='administrateur', hidden=None)
             '<button type="button" class="ax-btn ghost ax95-btn" data-ax95="taire" hidden>%s<span>%s</span></button></div></div>'
             '<div id="ax95-zone">%s</div><p class="ax95-statut" id="ax95-statut" role="status" aria-live="polite"></p>'
             '<script type="application/json" id="ax95-texte">%s</script>'
-            '<p class="ax95-pied">%s</p>'
+            '<p class="ax95-pied ax-technique">%s</p>'   # 5.6.115 (E1) : mode de calcul, détail technique
             '<script defer src="%s"></script></section>') % (
         e(resume['etag'], quote=True), '1' if auto else '0', RAFRAICHIR_S, e(T('titre')), e(T('maj')), e(resume['heure']),
         e(T('mode.auto') if auto else T('mode.arret')), e(T('commandes'), quote=True), icone('actualiser', taille=16), e(T('btn.actualiser')),

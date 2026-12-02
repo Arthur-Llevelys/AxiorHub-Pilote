@@ -11,13 +11,14 @@
   var prefix = meta('axiorhub-prefix'), csrf = meta('axiorhub-csrf');
   var cadre = zone.querySelector('[data-cv112-cadre]'), etat = zone.querySelector('[data-cv112-etat]');
   var onglet = zone.querySelector('[data-cv112-onglet]');
+  var onglets = zone.querySelectorAll('[data-cv112-onglet]');   // 5.6.115 (C5) : aussi le bouton qui remplace un cadre refusé
   var origine = function (u) { try { return new URL(u, location.href).origin; } catch (e) { return ''; } };
   var attendue = onglet ? origine(onglet.getAttribute('href')) : '';
   var dire = function (t) { if (etat) etat.textContent = t; };
   var ouvrir = function (url) {
     if (!url || !attendue || origine(url) !== attendue) { dire('Adresse d’Open WebUI inattendue : rien n’a été ouvert.'); return; }
     if (cadre) cadre.setAttribute('src', url);
-    if (onglet) onglet.setAttribute('href', url);
+    Array.prototype.forEach.call(onglets, function (o) { o.setAttribute('href', url); });
   };
   fetch(prefix + '/api440/m56112/conversations/ouvrir', {
     method: 'POST', credentials: 'same-origin',

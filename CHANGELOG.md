@@ -3,6 +3,38 @@
 AxiorHub — créé par Timo RAINIO. Les notes détaillées des versions antérieures à la publication ouverte ne sont pas
 reprises ici ; seules les grandes étapes le sont.
 
+## 5.6.115 — Pages pour avocats : simples, stables, sur un écran ; choix du dossier ; envois différés
+
+- Mode simple par défaut : les détails techniques (numéro de reçu et étapes, appels au modèle, méthode transmise, choix de l'IA,
+  sources brutes, identifiants, état des sources de courriels) ne sont plus montrés. Mon compte › « Détails techniques » permet à
+  chacun de les afficher pour lui seul. Le fournisseur d'IA devient une pastille « IA locale » ou « IA externe (pseudonymisée) ».
+- Libellés d'avocat : « Résultat attendu : un brouillon de réponse dans votre messagerie », « Rangé dans vos brouillons », « Non
+  terminée — rien n'a été envoyé », « Mettre dans mes brouillons », « Comment la réponse a été préparée », « Pièces et textes
+  utilisés » ; messages « réponse trop longue » et « autre préparation en cours » réécrits.
+- Choix du dossier : un mot courant du nom d'un dossier (« contrat », « société », une ville…) ne bloque plus une question ou un
+  courriel. La demande part sans dossier et propose « Dossier possible : … — Rattacher ». Un dossier nettement nommé (référence, client,
+  nom complet) est retenu d'office ; une hésitation entre dossiers nommés garde la question ; un document Word exige toujours un
+  dossier. La carte de choix propose aussi « Sans dossier (tout le cabinet) », « Autre dossier » (tous les dossiers) et « Créer un
+  dossier », puis la même demande repart sans nouvelle saisie. Le lancement se fait en un clic, avec « Lancement en cours… ».
+- Pages qui remontaient seules : Missions et Aujourd'hui ne remplacent plus des zones entières à chaque actualisation ; la mise à
+  jour se fait élément par élément, seulement si quelque chose a changé, jamais pendant une saisie, sans refermer les volets ni
+  déplacer la page. Le lien « Retrouver dans Missions » ne recentre plus la page toutes les minutes. Interrupteur personnel
+  « Actualisation automatique » sur Missions.
+- Pages sur un écran : Missions en liste à gauche et détail à droite, avec filtres (À relire, En cours, Non terminées, Toutes) et
+  actions toujours visibles ; Aujourd'hui en blocs qui défilent chacun dans leur cadre ; À relire avec trois actions principales
+  (Valider ou Envoyer…, Modifier, Écarter) et un menu « Plus » ; « Pourquoi peu de brouillons ? » déplacé dans Paramètres › Courriels.
+- Brouillons : un repère resté entre doubles crochets (`[[VARIANTE 1]]`, `[[OPTION 2]]`…) ou des variantes écrites sans le signe ▸
+  ne pouvaient pas être reconnus, et le brouillon pouvait partir avec. Ils sont désormais lus comme un choix à faire ou signalés comme
+  un passage à compléter, et bloquent toujours l'envoi. Un choix annoncé sans variantes est signalé au lieu d'être retiré.
+- Envois différés : « Envoyer… » d'À relire passe par la file des envois programmés (maintenant, dans 1 h, ce soir 18 h, demain
+  9 h, lundi 9 h ou date choisie ; annulable dans « Envois programmés ») ; « Répondre plus tard » depuis la lecture d'un courriel ;
+  « Relancer si pas de réponse le… » sur un message envoyé (brouillon de relance dans À relire à l'échéance, jamais envoyé seul) ;
+  réponses types (accusé de réception, demande de pièces, absence) préparées en brouillon par une routine. Rien n'est envoyé sans
+  validation d'une personne.
+- Conversations IA : le contrôle d'affichage d'Open WebUI est fait automatiquement à l'ouverture de la page ; si Open WebUI refuse
+  d'être affiché, l'explication, la règle à coller et « Ouvrir dans un nouvel onglet » remplacent le cadre gris.
+- En-tête de l'outil Open WebUI à la version courante ; test des fonds de tiers rendu indépendant du mois en cours.
+
 ## 5.6.114 — Corrections relevées après la 5.6.113
 
 - Aujourd'hui › Suivi des dossiers : une liste vide (« Attentes à relancer », « Dossiers sans prochaine action ») est repliée sur une

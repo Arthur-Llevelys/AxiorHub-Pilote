@@ -58,8 +58,8 @@ HORIZON = 366 * 86400            # et au plus un an
 POLL = 1.0
 PAR_PASSE = 5
 CONSERVATION = 30 * 86400
-ROUTES_GET = ('liste', 'etat', 'rapprochement')
-ROUTES_POST = ('confirmer', 'annuler', 'maintenant', 'modifier', 'retirer', 'reglage',
+ROUTES_GET = ('liste', 'etat', 'rapprochement', 'relance_etat')   # 5.6.115 (D3) : relance « si pas de réponse » (relance56115)
+ROUTES_POST = ('confirmer', 'annuler', 'maintenant', 'modifier', 'retirer', 'reglage', 'relance', 'relance_annuler',
                'renvoyer_refuses', 'confirmer_parti', 'renvoyer_quand_meme',   # 5.6.108 (lot C) : décisions de rapprochement
                'suspendre')                                                     # 5.6.108 (lot P) : suspension des envois programmés
 IMMEDIATS = ('maintenant', 'renvoyer_refuses', 'renvoyer_quand_meme')          # 5.6.108 (lot P) : envois immédiats explicites
@@ -160,6 +160,8 @@ def ensure_schema(desk):
     """Au démarrage (``Desk._prepare``), jamais pendant une lecture. 5.6.108 (lot C) : auteur noté à la confirmation (B05) ; détail par
     destinataire, Message-ID et décision de l'avocat dans le journal des envois (B03, B04), colonnes ajoutées si le journal existe déjà."""
     desk.db.executescript(SCHEMA)
+    from .relance56115 import ensure_schema as _relance115   # 5.6.115 (D3) : relances « si pas de réponse »
+    _relance115(desk)
     if 'auteur' not in {r[1] for r in desk.db.execute('PRAGMA table_info(envoi_file56106)')}:
         desk.db.execute("ALTER TABLE envoi_file56106 ADD COLUMN auteur TEXT NOT NULL DEFAULT '{}'")
     colonnes = {r[1] for r in desk.db.execute('PRAGMA table_info(send_log490)')}
@@ -197,6 +199,9 @@ def migrer_suspension(desk, now=None):
 def message(code):
     if code in MESSAGES:
         return MESSAGES[code]
+    from .relance56115 import MESSAGES as RELANCES   # 5.6.115 (D3)
+    if code in RELANCES:
+        return RELANCES[code]
     try:
         from .web440 import human
         return human(code)
@@ -1050,7 +1055,7 @@ def allowed(role, method, api):
 def droit_requis(api, method):
     """Droit réglable du compte (``membres5650.category``) : tout effet sur un envoi relève du droit « envoyer » ; le délai est personnel."""
     route = str(api or '').split('?', 1)[0][len(PREFIXE):]
-    if method in ('GET', 'HEAD') or route == 'reglage':
+    if method in ('GET', 'HEAD') or route in ('reglage', 'relance', 'relance_annuler'):   # 5.6.115 (D3) : une relance prépare un brouillon, n'envoie rien
         return None
     return 'envoyer'
 
@@ -1089,6 +1094,9 @@ def _api(env, desk, auth, prefix, name, args, method):
             return _out(etat(desk, owner, (args or {}).get('id')))
         if route == 'rapprochement':   # 5.6.108 (B03, B04) : lecture seule (journal, recherche dans Envoyés), aucune écriture
             return _out(rapprochement(desk, owner, (args or {}).get('id')))
+        if route == 'relance_etat':    # 5.6.115 (D3) : lecture seule (réglages, relances connues du message)
+            from . import relance56115
+            return _out(relance56115.api(desk, owner, role, route, args or {}))
         raise Stop('introuvable')
     if method != 'POST' or route not in ROUTES_POST:
         raise Stop('introuvable')
@@ -1105,6 +1113,9 @@ def _api(env, desk, auth, prefix, name, args, method):
             return _out(json.loads(prior['reponse']))
     if route == 'reglage':
         return _out(regler_delai(desk, owner, data.get('delai'), recu=recu))
+    if route in ('relance', 'relance_annuler'):   # 5.6.115 (D3) : relance « si pas de réponse » (brouillon à relire, jamais envoyé seul)
+        from . import relance56115
+        return _out(relance56115.api(desk, owner, role, route, data))
     if route == 'suspendre':   # 5.6.108 (lot P) : suspension des envois programmés (réglage du cabinet, distinct de la pause de l'IA)
         return _out(suspendre(desk, owner, data.get('actif'), recu=recu))
     if route in IMMEDIATS and data.get('hors_suspension') is not True:

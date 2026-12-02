@@ -430,18 +430,27 @@ def schedule(desk,stamp=None):
     return jobs
 
 
+def _relances115(desk,owner):
+    """5.6.115 (D3) : relances « si pas de réponse » arrivées à échéance (brouillon dans À relire, jamais envoyé) ; une messagerie en
+    panne ne bloque pas le cycle (la relance reste prévue et sera reprise au passage suivant)."""
+    from .relance56115 import echeances
+    try:echeances(desk,owner)
+    except Exception as exc:   # noqa: BLE001
+        import logging;logging.getLogger(__name__).warning('relances 5.6.115 reportées : %s',type(exc).__name__)
+
+
 def perform(desk,kind,args):
     owner=str(args.get('owner') or 'cabinet')
     if kind=='sent568_scan':return sent_scan(desk,owner)
     if kind=='received568_scan':
         from .followup568 import scan,due
-        result=scan(desk,owner);due(desk,owner);return result
+        result=scan(desk,owner);due(desk,owner);_relances115(desk,owner);return result
     if kind=='followup568_prepare':
         from .followup568 import prepare
         return effect(desk,prepare,str(args.get('event') or ''),owner)
     if kind=='proactive568_cycle':
         from .followup568 import due
-        advance_all(desk,owner);due(desk,owner)
+        advance_all(desk,owner);due(desk,owner);_relances115(desk,owner)
         from .procedure568 import update_waiting
         update_waiting(desk,owner);return process(desk,owner)
     if kind=='talk568_prepare':
