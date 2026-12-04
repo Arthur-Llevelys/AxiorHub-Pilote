@@ -9,6 +9,9 @@ repose sur les champs officiels ``familleavis`` et, pour les modifications, ``mo
 société. Une seule alerte par annonce, même si les deux parties d'une cession sont suivies. Une panne de la source n'écrit aucune annonce : elle se lit
 sur la page, dans Aujourd'hui et sur chaque ligne, et ``dernier_ok`` n'avance pas (la période manquée sera relue). Annonces gardées ``RETENTION_JOURS``.
 Les appels réseau sont tous dans ``registres5688`` : le SIREN ne part que vers ces sources publiques.
+
+5.6.117 (lot A, A1) : lecture complète de la période (``registres5688.annonces_completes``), lecture partielle jamais comptée comme
+vérifiée, annonces corrigées avec historique, état et prochaine vérification visibles partout, un seul poste exécutant (``veille56117``).
 """
 from datetime import datetime, timedelta, timezone
 import hashlib
@@ -58,6 +61,8 @@ def _now():
 def ensure_schema(desk):
     if not desk.db.in_transaction:
         desk.db.executescript(SCHEMA)
+        from .veille56117 import migrer
+        migrer(desk)   # 5.6.117 (lot A, A1) : lecture partielle, empreinte et historique des annonces
 
 
 # ------------------------------------------------------------------------------------------------ fiche : proposition
@@ -179,16 +184,10 @@ def _detail(a, siren):
 
 
 def enregistrer(desk, siren, nom, a, evenements):
-    """Annonce relevée : nouvelle (1) ou déjà connue (0, le SIREN est ajouté à la même ligne : une seule alerte par annonce)."""
-    mark = ',%s,' % siren
-    row = desk.db.execute('SELECT sirens FROM annonces5688 WHERE annonce=?', (a['id'],)).fetchone()
-    if row:
-        if mark not in row['sirens']:
-            desk.db.execute('UPDATE annonces5688 SET sirens=? WHERE annonce=?', (row['sirens'] + siren + ',', a['id']))
-        return 0
-    desk.db.execute('INSERT INTO annonces5688(annonce,sirens,nom,date,famille,famille_libelle,type_libelle,evenements,detail,url,releve) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
-                    (a['id'], mark, a['commercant'] or nom, a['date'], a['famille'], a['famille_libelle'], a['type_libelle'], json.dumps(evenements), _detail(a, siren), a['url'], _now()))
-    return 1
+    """Annonce relevée : nouvelle (1) ou déjà connue (0, le SIREN est ajouté à la même ligne : une seule alerte par annonce).
+    5.6.117 (lot A) : une annonce corrigée par le BODACC garde son historique et rouvre l'alerte si la correction est importante."""
+    from .veille56117 import enregistrer as enregistrer56117
+    return 1 if enregistrer56117(desk, siren, nom, a, evenements) == 'nouvelle' else 0
 
 
 def _depuis(row, now):
@@ -204,7 +203,7 @@ def verifier(desk, now=None, attente=None):
     ensure_schema(desk)
     now = now or datetime.now(timezone.utc)
     attente = time.sleep if attente is None else attente
-    out = {'lues': 0, 'nouvelles': 0, 'en_panne': 0, 'reportees': 0}
+    out = {'lues': 0, 'nouvelles': 0, 'en_panne': 0, 'reportees': 0, 'partielles': 0, 'corrigees': 0}
     rows = desk.db.execute("SELECT * FROM societes5688 WHERE actif=1 ORDER BY dernier_essai").fetchall()
     due = []
     for r in rows:
@@ -216,13 +215,16 @@ def verifier(desk, now=None, attente=None):
     out['reportees'] = max(0, len(due) - PAR_PASSAGE)
     pannes = 0
     stamp = now.isoformat(timespec='seconds')
+    from . import veille56117
+    from .pause5629 import checkpoint
     for i, r in enumerate(due[:PAR_PASSAGE]):
         wanted = set(json.loads(r['evenements']))
         familles = sorted({f for ev in wanted for f in FAMILLES[ev]})
         try:
-            got = registres.annonces(desk, r['siren'], familles=familles, limit=100, depuis=_depuis(r, now))
+            # 5.6.117 (lot A, A1) : toute la période, page après page ; une pause entre deux pages laisse la lecture « partielle »
+            got = registres.annonces_completes(desk, r['siren'], familles=familles, depuis=_depuis(r, now), controle=lambda: checkpoint(desk))
         except registres.SourceIndisponible:
-            desk.db.execute("UPDATE societes5688 SET dernier_essai=?,echecs=echecs+1,panne_depuis=CASE WHEN panne_depuis='' THEN ? ELSE panne_depuis END WHERE id=?", (stamp, stamp, r['id']))
+            desk.db.execute("UPDATE societes5688 SET dernier_essai=?,echecs=echecs+1,panne_depuis=CASE WHEN panne_depuis='' THEN ? ELSE panne_depuis END,partiel_motif='' WHERE id=?", (stamp, stamp, r['id']))
             desk.db.commit()
             out['en_panne'] += 1
             pannes += 1
@@ -230,15 +232,26 @@ def verifier(desk, now=None, attente=None):
                 break
             continue
         pannes = 0
-        for a in got['annonces']:
+        for a in got['annonces']:            # annonces lues, même d'une lecture partielle : une alerte lue n'est jamais tue
             events = [ev for ev in classer(a) if ev in wanted]
             if events:
-                out['nouvelles'] += enregistrer(desk, r['siren'], r['nom'], a, events)
-        desk.db.execute("UPDATE societes5688 SET dernier_essai=?,dernier_ok=?,echecs=0,panne_depuis='' WHERE id=?", (stamp, stamp, r['id']))
+                etat = veille56117.enregistrer(desk, r['siren'], r['nom'], a, events)
+                out['nouvelles'] += etat == 'nouvelle'
+                out['corrigees'] += etat == 'corrigee'
+        if got['complet']:
+            desk.db.execute("UPDATE societes5688 SET dernier_essai=?,dernier_ok=?,echecs=0,panne_depuis='',partiel_motif='',partiel_depuis='' WHERE id=?", (stamp, stamp, r['id']))
+            out['lues'] += 1
+        else:                                # lecture partielle : l'ancien repère est gardé, la période sera relue
+            desk.db.execute("UPDATE societes5688 SET dernier_essai=?,echecs=echecs+1,panne_depuis=CASE WHEN panne_depuis='' THEN ? ELSE panne_depuis END,"
+                            "partiel_motif=?,partiel_depuis=CASE WHEN partiel_depuis='' THEN ? ELSE partiel_depuis END WHERE id=?",
+                            (stamp, stamp, got['motif'], stamp, r['id']))
+            out['partielles'] += 1
         desk.db.commit()
-        out['lues'] += 1
+        if not got['complet'] and got['motif'] == 'pause':
+            break
         if i + 1 < min(len(due), PAR_PASSAGE):
             attente(PAUSE)
+    veille56117.apres_passage(desk)
     out['retirees'] = purger(desk, now)
     return out
 
@@ -346,13 +359,18 @@ def _masques(desk):
 def alertes(desk, inclure_vues=False, limite=20, siren=''):
     ensure_schema(desk)
     masques = _masques(desk)
-    sql = 'SELECT * FROM annonces5688' + ('' if inclure_vues else " WHERE vu_le=''") + ' ORDER BY date DESC, releve DESC'
+    # 5.6.117 (lot A) : un avis rectificatif d'une annonce relevée (``corrige``) n'est pas une seconde alerte : il est porté par l'annonce
+    sql = "SELECT * FROM annonces5688 WHERE corrige=''" + ('' if inclure_vues else " AND vu_le=''") + ' ORDER BY date DESC, releve DESC'
     out = []
     for r in desk.db.execute(sql):
         sirens = {s for s in r['sirens'].split(',') if s}
         if (masques and sirens & masques) or (siren and siren not in sirens):
             continue
-        out.append({**dict(r), 'evenements': json.loads(r['evenements'])})
+        a = {**dict(r), 'evenements': json.loads(r['evenements'])}
+        if r['corrigee_le']:
+            avant = desk.db.execute('SELECT vu_par, vu_le FROM annonces_versions56117 WHERE annonce=? ORDER BY version DESC LIMIT 1', (r['annonce'],)).fetchone()
+            a['precedente_vue'] = dict(avant) if avant and avant['vu_le'] else None
+        out.append(a)
         if len(out) >= limite:
             break
     return out
@@ -369,7 +387,7 @@ def _panne_html(desk):
     st = etat_source(desk)
     if not st['en_panne']:
         return ''
-    return ('<p class="v88-panne" role="alert">Source BODACC injoignable depuis le %s : %d société(s) non vérifiée(s). Aucune conclusion à en tirer : la lecture reprendra '
+    return ('<p class="v88-panne" role="alert">Lecture BODACC incomplète ou indisponible depuis le %s : %d société(s) non vérifiée(s). Aucune conclusion à en tirer : la lecture reprendra '
             'et la période manquée sera relue.</p>') % (e(st['depuis'][:10]), st['en_panne'])
 
 
@@ -378,9 +396,10 @@ def _ligne(a, prefix, bouton=True):
     link = ('<a href="%s" target="_blank" rel="noopener noreferrer">Voir l’annonce officielle</a>' % e(a['url'], quote=True)) if a['url'] else ''
     action = ('<form class="m5-form m5-inline" data-api="m5688/veille/vu" data-reload="1"><input type="hidden" name="annonce" value="%s">'
               '<button class="ax-btn ghost" type="submit">Marquer comme vue</button></form>' % e(a['annonce'], quote=True)) if bouton and not a['vu_le'] else ''
+    from .veille56117 import correction_html
     return ('<li><strong>%s</strong> <span class="ax-muted">%s · %s%s</span><br>%s%s %s %s</li>') % (
         e(a['nom']), e(a['date']), e(a['famille_libelle'] or labels), (' · ' + e(a['type_libelle'])) if a['type_libelle'] and a['type_libelle'] != 'Avis initial' else '',
-        (e(a['detail']) + ' ') if a['detail'] else '', '', link, action)
+        (e(a['detail']) + ' ') if a['detail'] else '', correction_html(a), link, action)
 
 
 def today_html(desk, prefix):
@@ -405,8 +424,8 @@ def page_html(desk, prefix):
     items = ''
     for r in rows:
         events = ', '.join(EVENEMENTS[k] for k in json.loads(r['evenements']))
-        state = ('Dernière lecture réussie : %s' % e(r['dernier_ok'][:10])) if r['dernier_ok'] else 'Pas encore lue'
-        state += (' · dernière tentative échouée (%s)' % e(r['dernier_essai'][:10])) if r['echecs'] else ''
+        from .veille56117 import etat as etat56117
+        state = e(etat56117(desk, r))   # 5.6.117 (lot A) : dernière lecture complète, lecture partielle, prochaine vérification
         name = ('<a href="%s">%s</a>' % (e(prefix + '/contacts-crm?id=' + r['contact'], quote=True), e(r['nom']))) if r['contact'] else e(r['nom'])
         items += ('<li><strong>%s</strong> <span class="ax-muted">SIREN %s · %s</span><br><small>%s</small>'
                   '<details><summary>Événements écoutés</summary><form class="m5-form" data-api="m5688/veille/suivre" data-reload="1"><input type="hidden" name="siren" value="%s">%s'
@@ -415,12 +434,17 @@ def page_html(desk, prefix):
             name, e(r['siren']), state, e(events), e(r['siren'], quote=True), _coches(json.loads(r['evenements'])), e(r['id'], quote=True))
     history = ''.join(_ligne(a, prefix) for a in alertes(desk, inclure_vues=True, limite=100))
     return ('<h1>Veille des sociétés</h1><p class="ax-muted">Lecture du BODACC une fois par jour au plus, sans IA. Le SIREN ne part que vers cette source publique. '
-            'Les annonces relevées sont gardées %d jours.</p>%s<div class="crm-layout"><section class="ax-card"><h2>%d société(s) suivie(s)</h2><ul class="v88-list">%s</ul></section>'
+            'Les annonces relevées sont gardées %d jours.</p>%s%s<div class="crm-layout"><section class="ax-card"><h2>%d société(s) suivie(s)</h2><ul class="v88-list">%s</ul></section>'
             '<section class="ax-card"><h2>Suivre une société</h2><form class="m5-form" data-api="m5688/veille/suivre" data-reload="1"><label>SIREN<input name="siren" required inputmode="numeric" '
             'maxlength="17" placeholder="9 chiffres"></label><label>Nom (facultatif)<input name="nom" maxlength="200"></label><fieldset><legend>Événements à écouter</legend>%s</fieldset>'
             '<button class="ax-btn" type="submit">Suivre</button></form></section></div><section class="ax-card"><h2>Annonces relevées</h2><ul class="v88-list">%s</ul></section>') % (
-        max(30, int(desk.settings('veille5688:retention_jours', RETENTION_JOURS) or RETENTION_JOURS)), _panne_html(desk), len(rows), items or '<li class="ax-muted">Aucune société suivie.</li>',
+        max(30, int(desk.settings('veille5688:retention_jours', RETENTION_JOURS) or RETENTION_JOURS)), _panne_html(desk), _poste56117(desk), len(rows), items or '<li class="ax-muted">Aucune société suivie.</li>',
         _coches(EVENEMENTS), history or '<li class="ax-muted">Aucune annonce relevée.</li>')
+
+
+def _poste56117(desk):
+    from .veille56117 import poste_html
+    return poste_html(desk)
 
 
 # ------------------------------------------------------------------------------------------------ bloc de la fiche
@@ -494,8 +518,9 @@ def fiche_html(desk, prefix, c, args):
     row = desk.db.execute('SELECT * FROM societes5688 WHERE siren=? AND actif=1', (siren,)).fetchone()
     events = json.loads(row['evenements']) if row else list(EVENEMENTS)
     rows = alertes(desk, inclure_vues=True, limite=30, siren=siren)
+    from .veille56117 import etat_html
     out += ('<section class="ax-card" id="v88-suivi"><h2>Veille de cette société</h2>%s<form class="m5-form" data-api="m5688/veille/suivre" data-reload="1"><input type="hidden" name="contact" value="%s">%s'
             '<button class="ax-btn ghost" type="submit">%s</button></form><h3>Annonces relevées</h3><ul class="v88-list">%s</ul></section>') % (
-        _panne_html(desk), e(c['id'], quote=True), _coches(events), 'Enregistrer' if row else 'Suivre cette société',
+        _panne_html(desk) + _poste56117(desk) + (('<p>%s</p>' % etat_html(desk, row)) if row else ''), e(c['id'], quote=True), _coches(events), 'Enregistrer' if row else 'Suivre cette société',
         ''.join(_ligne(a, prefix) for a in rows) or '<li class="ax-muted">Aucune annonce relevée.</li>')
     return out

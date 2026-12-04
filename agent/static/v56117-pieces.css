@@ -1,0 +1,61 @@
+/* AxiorHub 5.6.117 (lot H) — carte « Pièces au soutien de l'acte » dans l'assistant et la page Missions.
+   Une colonne, aucun tableau à défilement horizontal (lisible à 390 px) ; jetons Carbon avec repli (clair et sombre) ; l'état de chaque pièce
+   est écrit en toutes lettres, la couleur ne fait que le souligner. */
+
+.p117h { border-block-start: 1px solid var(--cds-border-subtle-01, #e0e0e0); margin-block-start: .5rem; min-inline-size: 0; padding-block-start: .5rem; }
+.p117h-corps { display: flex; flex-direction: column; gap: .5rem; min-inline-size: 0; }
+.p117h p { margin: 0; overflow-wrap: anywhere; }
+/* le volet de l'assistant est un <aside> : la règle ancienne « aside p » (texte clair du menu) ne doit pas s'appliquer ici */
+.p117h p, .p117h li, .p117h label, .p117h legend, .p117h h4 { color: var(--cds-text-primary, var(--ws-ink, #161616)); }
+.p117h-entete { font-weight: 600; }
+.p117h .p117h-note, .p117h .p117h-raison, .p117h .p117h-meta { color: var(--cds-text-secondary, #525252); font-size: .8125rem; }
+.p117h .p117h-alerte { border-inline-start: 3px solid var(--cds-support-warning, #8e6a00); color: var(--cds-text-primary, #161616); padding-inline-start: .5rem; }
+.p117h-statut { font-size: .875rem; margin: .25rem 0 0; min-block-size: 1.25rem; }
+.p117h-statut:empty { display: none; }
+.p117h-comptes { font-size: .875rem; }
+.p117h-lignes { display: flex; flex-direction: column; gap: .5rem; list-style: none; margin: 0; padding: 0; }
+.p117h-ligne { background: var(--cds-layer-02, var(--ws-surface, #f4f4f4)); border: 1px solid var(--cds-border-subtle-01, #e0e0e0); border-inline-start-width: 4px;
+  border-radius: .375rem; color: var(--cds-text-primary, #161616); min-inline-size: 0; padding: .5rem .625rem; }
+.p117h-ligne[data-etat="trouvee"] { border-inline-start-color: var(--cds-support-success, #198038); }
+.p117h-ligne[data-etat="doute"] { border-inline-start-color: var(--cds-support-warning, #8e6a00); }
+.p117h-ligne[data-etat="manquante"] { border-inline-start-color: var(--cds-support-error, #da1e28); }
+.p117h-ligne[data-etat="exclue"] { border-inline-start-color: var(--cds-border-strong-01, #8d8d8d); }
+.p117h-titre { font-size: .9375rem; line-height: 1.35; margin: 0 0 .25rem; overflow-wrap: anywhere; }
+.p117h-meta { display: flex; flex-wrap: wrap; gap: .25rem; margin-block-end: .25rem; }
+.p117h-etat, .p117h-etiquette { border: 1px solid currentColor; border-radius: 1rem; display: inline-block; font-size: .75rem; font-weight: 600; padding: 0 .5rem; }
+.p117h-etat-trouvee { color: var(--cds-support-success, #198038); }
+.p117h-etat-doute, .p117h-etat-ia { color: var(--cds-support-warning, #8e6a00); }
+.p117h-etat-manquante { color: var(--cds-support-error, #da1e28); }
+.p117h-etat-exclue, .p117h-etiquette { color: var(--cds-text-secondary, #525252); }
+.p117h-fichiers { list-style: none; margin: .25rem 0; padding: 0; }
+.p117h-fichiers li { align-items: center; display: flex; flex-wrap: wrap; gap: .375rem; justify-content: space-between; min-inline-size: 0; }
+.p117h-nom { font-size: .8125rem; min-inline-size: 0; overflow-wrap: anywhere; }
+.p117h-candidats { display: flex; flex-direction: column; gap: .25rem; margin: .25rem 0; }
+.p117h-candidats > div { display: flex; flex-direction: column; gap: .125rem; }
+.p117h-candidat { max-inline-size: 100%; overflow-wrap: anywhere; text-align: start; white-space: normal; }
+.p117h-actions { align-items: flex-start; display: flex; flex-wrap: wrap; gap: .375rem; margin-block-start: .25rem; }
+.p117h-petit { font-size: .8125rem; min-block-size: 2rem; padding: .125rem .5rem; }
+.p117h-selecteur { flex: 1 1 14rem; min-inline-size: 0; }
+.p117h-selecteur > summary { cursor: pointer; font-size: .8125rem; min-block-size: 1.5rem; }
+.p117h-selecteur[open] { background: var(--cds-layer-01, var(--ws-card, #fff)); border: 1px solid var(--cds-border-subtle-01, #e0e0e0); border-radius: .25rem; padding: .375rem; }
+.p117h-selecteur label { display: block; font-size: .8125rem; margin-block-start: .25rem; }
+.p117h-recherche, .p117h-select, .p117h-nombre { background: var(--cds-field-01, var(--ws-card, #fff)); border: 1px solid var(--cds-border-strong-01, #8d8d8d);
+  box-sizing: border-box; color: var(--cds-text-primary, #161616); font: inherit; inline-size: 100%; max-inline-size: 100%; }
+.p117h-nombre { inline-size: 6rem; }
+.p117h-boutons { display: flex; flex-wrap: wrap; gap: .375rem; margin-block-start: .375rem; }
+.p117h-cache { block-size: 1px; clip-path: inset(50%); inline-size: 1px; overflow: hidden; position: absolute; white-space: nowrap; }
+.p117h-non-comprises ul { font-size: .8125rem; margin: .25rem 0; padding-inline-start: 1.25rem; }
+.p117h-pied { align-items: center; display: flex; flex-wrap: wrap; gap: .5rem; }
+.p117h fieldset { border: 1px solid var(--cds-border-subtle-01, #e0e0e0); border-radius: .375rem; margin: 0; min-inline-size: 0; padding: .5rem .625rem; }
+.p117h legend { font-weight: 600; overflow-wrap: anywhere; padding: 0 .25rem; }
+.p117h-choix { align-items: flex-start; display: flex; gap: .5rem; margin: .25rem 0; min-inline-size: 0; }
+.p117h-choix input { flex: none; margin-block-start: .25rem; }
+.p117h-choix label { display: flex; flex-direction: column; gap: .125rem; min-inline-size: 0; overflow-wrap: anywhere; }
+.p117h-champ { display: flex; flex-direction: column; gap: .25rem; }
+.p117h-limite { align-items: flex-start; }
+.p117h-progression { block-size: .75rem; inline-size: 100%; }
+.p117h-bloc h4 { font-size: .875rem; margin: .25rem 0; }
+.p117h-bloc ul, .p117h-crees { font-size: .8125rem; margin: 0; padding-inline-start: 1.25rem; }
+.p117h-bloc li, .p117h-crees li { overflow-wrap: anywhere; }
+.p117h[aria-busy="true"] { cursor: progress; }
+.p117h :focus-visible { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: 2px; }

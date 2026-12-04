@@ -327,7 +327,11 @@ def relire_citations(desk, matter, citations, acteur=None, role=None, index=None
     ``citations`` : liste de ``{'source_id', 'version', 'section' (numéro d'extrait, 1 = premier), 'passage'}`` reprise d'un résultat de
     ``chercher``. Chaque citation reçoit ``etat`` : ``verifiee`` seulement si le dossier est lisible par l'acteur, que la pièce n'a pas été
     retirée par l'avocat, que la version indexée est celle de l'extrait et que le passage cité figure dans le texte relu ; sinon
-    ``a_verifier`` et son motif. Dossier interdit : toutes « à vérifier » (acces_non_autorise), sans rien relire ni dire de la pièce."""
+    ``a_verifier`` et son motif. Dossier interdit : toutes « à vérifier » (acces_non_autorise), sans rien relire ni dire de la pièce.
+
+    5.6.117 (lot B, B1) : une pièce retirée rend le motif ``source_retiree`` ; une citation vérifiée porte ``ancre`` (document, version, page
+    si elle existe, positions de début et de fin, extrait exact : ``citations56117.ancrer``) et ``libelle`` « Citation retrouvée » (contrôle
+    mécanique, distinct de l'argument validé par l'avocat)."""
     from .qualite_sources56109 import etat_citation
     mid = _mid(matter)
     out = []
@@ -349,8 +353,17 @@ def relire_citations(desk, matter, citations, acteur=None, role=None, index=None
             lisible = bool(rows) and rows[0][0] not in ecartees
             courante = rows[0][1] if rows else ''
             texte = '\n'.join(r[2] or '' for r in rows)       # l'extrait N et son voisin : un passage à cheval sur deux extraits est relu
-            out.append({'source_id': sid, 'version': version, 'section': numero, 'passage': str(c.get('passage') or '')[:2000],
-                        **etat_citation(c.get('passage'), texte, source_lisible=lisible, version_attendue=version, version_courante=courante)})
+            etat = etat_citation(c.get('passage'), texte, source_lisible=lisible, version_attendue=version, version_courante=courante)
+            if rows and rows[0][0] in ecartees:   # 5.6.117 (lot B, B1) : pièce retirée par l'avocat, dite telle (plus « accès non autorisé »)
+                etat = {'etat': 'a_verifier', 'motif': 'source_retiree'}
+            sortie = {'source_id': sid, 'version': version, 'section': numero, 'passage': str(c.get('passage') or '')[:2000], **etat}
+            if etat['etat'] == 'verifiee':   # 5.6.117 (lot B, B1) : document, page, positions et extrait exact dans la version indexée
+                from .citations56117 import ancrer
+                ancre = ancrer(index, mid, rows[0][0], c.get('passage'), version_attendue=version)
+                if ancre:
+                    sortie['ancre'] = ancre
+            sortie['libelle'] = 'Citation retrouvée' if etat['etat'] == 'verifiee' else 'À vérifier'   # contrôle mécanique, pas l'argument
+            out.append(sortie)
         return out
     finally:
         if ferme:

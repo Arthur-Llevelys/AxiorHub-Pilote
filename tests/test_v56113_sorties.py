@@ -214,7 +214,7 @@ class ChaqueSortie(Base):
             'gmail_simple56103.py': 'messagerie du cabinet (IMAP)', 'guide5631.py': 'messagerie du cabinet (SMTP)', 'mailbox.py': 'messagerie du cabinet (IMAP)',
             'send490.py': 'messagerie du cabinet (SMTP)', 'standalone_auth.py': 'messagerie du cabinet (SMTP)', 'traces5694.py': 'messagerie du cabinet (IMAP) ; envois HTTP présentés',
             'watch430.py': 'messagerie du cabinet (IMAP)', 'webmail5628.py': 'messagerie du cabinet (IMAP)', 'ia_locale56108.py': 'modèle local (bouclage)',
-            'lecteur56106.py': 'service local'}
+            'lecteur56106.py': 'service local', 'classement56117.py': 'messagerie du cabinet (IMAP : courriel retrouvé après classement)'}
         primitive = re.compile(r'urlopen\(|HTTPS?Connection\(|build_opener\(|smtplib\.SMTP|imaplib\.IMAP4|socket\.create_connection\(')
         fautes = []
         for f in sorted((ROOT / 'agent').glob('*.py')):

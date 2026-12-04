@@ -28,7 +28,11 @@ STATUTS = {'introuvable': '404 Not Found', 'version_perimee': '409 Conflict', 'd
            'operation_en_cours': '409 Conflict', 'conflits_renommage': '409 Conflict', 'destination_dans_la_source': '409 Conflict',
            'destination_occupee': '409 Conflict', 'role_insuffisant': '403 Forbidden', 'origine_ou_csrf_refuse': '403 Forbidden',
            'controle_acces_indisponible': '503 Service Unavailable', 'stockage_injoignable': '503 Service Unavailable',
-           'requete_trop_longue': '413 Payload Too Large'}
+           'requete_trop_longue': '413 Payload Too Large',
+           # 5.6.117 (lot F) : explorateur
+           'annulation_introuvable': '404 Not Found', 'element_corbeille_inconnu': '404 Not Found', 'lien_inconnu': '404 Not Found',
+           'annulation_element_change': '409 Conflict', 'annulation_corbeille_absente': '409 Conflict', 'confirmation_expiree': '409 Conflict',
+           'nom_pris_partout': '409 Conflict', 'suppression_definitive_refusee': '403 Forbidden', 'conversion_indisponible': '503 Service Unavailable'}
 MESSAGES = {
     'introuvable': 'Élément introuvable, ou action non permise à cet endroit.',   # 5.6.106 (F1) : même texte pour un absent et un refus d'arborescence
     'version_perimee': 'Ce fichier a changé depuis l’affichage : rechargez le dossier avant de recommencer. Rien n’a été remplacé.',
@@ -81,8 +85,12 @@ ARCHIVE = {'chemin_sortant': 'une entrée sortirait du dossier d’extraction (�
 
 
 def allowed(role, method, api):
-    """``standalone_auth.allowed`` : liste fermée de routes ; réglages du poste réservés à l'administrateur et à l'avocat (403 sinon)."""
+    """``standalone_auth.allowed`` : liste fermée de routes ; réglages du poste réservés à l'administrateur et à l'avocat (403 sinon).
+    5.6.117 (lot F) : routes ``x117/…`` de l'explorateur (``explorateur56117.allowed``)."""
     reste = str(api or '').split('?', 1)[0][len(PREFIXE):].strip('/')
+    if reste.startswith('x117/'):
+        from .explorateur56117 import allowed as allowed117
+        return allowed117(role, method, reste)
     if method in ('GET', 'HEAD'):
         return reste in LECTURES
     if method != 'POST' or reste not in ECRITURES:
@@ -104,7 +112,10 @@ def message(code):
     if code.startswith('archive_refusee:'):
         raison = code.split(':', 1)[1]
         return 'Archive refusée, rien n’a été extrait : %s.' % ARCHIVE.get(raison, raison.replace('_', ' '))
-    return MESSAGES.get(code, 'Demande refusée.')
+    if code in MESSAGES:
+        return MESSAGES[code]
+    from .explorateur56117 import MESSAGES as M117
+    return M117.get(code, 'Demande refusée.')
 
 
 # ------------------------------------------------------------------------------------------------------------------- routes
@@ -112,19 +123,20 @@ def api(env, desk, auth, prefix, name, args, method):
     from .web567 import actor
     acteur = actor(env)
     reste = str(name).split('?', 1)[0][len(PREFIXE):].strip('/')
-    if reste not in LECTURES + ECRITURES:
+    from . import explorateur56117 as X   # 5.6.117 (lot F) : explorateur de fichiers (coller, annuler, convertir, partager, corbeille)
+    if reste not in LECTURES + ECRITURES + X.LECTURES + X.ECRITURES:
         return _json({'error': 'introuvable', 'message': MESSAGES['introuvable']}, STATUTS['introuvable'])
     if not allowed(acteur[1], method, name):
-        code = 'role_insuffisant' if method == 'POST' and reste in POSTE_SEUL else 'introuvable'
+        code = 'role_insuffisant' if method == 'POST' and (reste in POSTE_SEUL or reste in X.ECRITURES) else 'introuvable'
         return _json({'error': code, 'message': MESSAGES[code]}, STATUTS[code])
     try:
         if method in ('GET', 'HEAD'):
-            return _json(_lire(desk, auth, acteur, reste, args))
+            return _json(X.lire(desk, auth, acteur, reste, args) if reste in X.LECTURES else _lire(desk, auth, acteur, reste, args))
         if int(env.get('CONTENT_LENGTH') or 0) > MAX_POST:
             raise Stop('requete_trop_longue')
         from .web440 import check_post
         data = check_post(env, auth)
-        return _json(_ecrire(desk, auth, acteur, reste, data))
+        return _json(X.ecrire(desk, auth, acteur, reste, data) if reste in X.ECRITURES else _ecrire(desk, auth, acteur, reste, data))
     except Stop as ex:
         code = str(ex) if str(ex).startswith('archive_refusee:') else str(ex).split(':')[0]
         if code == 'dossier_reserve':
@@ -191,12 +203,20 @@ def page_route(env, cfg, auth, prefix, path, args, shell):
     set_context(cfg)
     acteur = actor(env)
     desk = Desk(cfg)
+    deux_volets = str((args or {}).get('volets') or '') == '2'
     try:
-        corps = page_html(desk, auth, acteur, prefix)
+        if deux_volets:   # 5.6.117 (lot F) : « Afficher deux volets » garde la présentation de la 5.6.103
+            corps = page_html(desk, auth, acteur, prefix)
+        else:             # 5.6.117 (lot F) : « Explorateur de fichiers » (même adresse)
+            from . import explorateur56117
+            corps = explorateur56117.page_html(desk, auth, acteur, prefix)
     finally:
         desk.db.close()
-    head = '<script defer src="%s/static/v56103-fichiers.js"></script>' % e(prefix, quote=True)
-    return _prive(page_out(shell('Fichiers', corps, prefix, auth['csrf'], PAGE, head=head)))
+    if deux_volets:
+        head = '<script defer src="%s/static/v56103-fichiers.js"></script>' % e(prefix, quote=True)
+        return _prive(page_out(shell('Fichiers — deux volets', corps, prefix, auth['csrf'], PAGE, head=head)))
+    from .explorateur56117 import statiques
+    return _prive(page_out(shell('Explorateur de fichiers', corps, prefix, auth['csrf'], PAGE, head=statiques(prefix))))
 
 
 def _bouton(action, libelle, aide='', classe='ax-btn ghost'):
@@ -342,8 +362,9 @@ def page_html(desk, auth, acteur, prefix):
     disponibles = F.sources(desk, auth, acteur)
     simple = not active(desk, acteur[0])
     entete = ('<h1 id="f103-titre">Fichiers</h1><p class="f103-note">Fichiers du cabinet dans Nextcloud%s. Rien n’est lu par l’IA depuis cette page. '
-              'Supprimer place l’élément dans la corbeille de Nextcloud ; un nom déjà pris n’est jamais écrasé.</p>') % (
-        ' et dossiers choisis de ce poste' if 'local' in disponibles else '')
+              'Supprimer place l’élément dans la corbeille de Nextcloud ; un nom déjà pris n’est jamais écrasé. '
+              '<a href="%s/fichiers">Revenir à l’explorateur de fichiers</a></p>') % (
+        ' et dossiers choisis de ce poste' if 'local' in disponibles else '', e(prefix, quote=True))
     if not disponibles:   # la page garde sa structure (aide, raccourcis) ; aucun volet n'est chargé tant qu'aucun stockage n'est configuré
         entete += ('<p class="f103-alerte" role="status">Aucun stockage de fichiers n’est configuré : renseignez Nextcloud dans '
                    '<a href="%s/guide-installation?etape=stockage">le guide d’installation</a>.</p>') % e(prefix, quote=True)

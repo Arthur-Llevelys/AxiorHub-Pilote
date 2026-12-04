@@ -480,6 +480,13 @@ def ecrire_archive(desk, cible, cle, kdf, ident, entrees, avertissements, verifi
                     continue
                 if chemin.stat().st_size <= FICHIER_MEMOIRE:
                     data = chemin.read_bytes()
+                    if chemin.name == '.master.key':   # 5.6.117 (lot M) : clé rangée dans le trousseau macOS → la clé réelle, dans l'archive chiffrée
+                        from .vault567 import contenu_cle
+                        try:
+                            data = contenu_cle(chemin)
+                        except Stop:
+                            signales.append('Clé du coffre illisible dans le trousseau de macOS : les secrets ne pourront pas être '
+                                            'déchiffrés après une restauration sur un autre ordinateur (' + nom + ')')
                     manifeste.append(_ajouter(tar, nom, io.BytesIO(data), len(data), mtime))
                     continue
                 shutil.copyfile(chemin, copie)

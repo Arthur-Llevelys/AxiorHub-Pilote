@@ -1,0 +1,747 @@
+{
+ "_": "5.6.117 (lot E) : variantes « du produit » des avatars livrés, préparées par scripts/preparer-variantes-avatars.py (recalage hors bouche et hors yeux, écart contrôlé). Chaque pièce se superpose au portrait dans sa boîte (coordonnées relatives), à travers un masque adouci. Images générées par IA pour l'auteur du projet, diffusées avec AxiorHub sous la même licence.",
+ "variantes": {
+  "animation-01": {
+   "entrouverte": {
+    "fichier": "animation-01-entrouverte.webp",
+    "boite": [
+     0.38281,
+     0.42969,
+     0.64648,
+     0.61328
+    ],
+    "sha256": "1227acf4233a0e49f39627b06febd7a0393401accb9062b5d1cb178372c5e872",
+    "octets": 2266,
+    "ecart": 2.67,
+    "recalage": {
+     "echelle": 1.001,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   },
+   "ouverte": {
+    "fichier": "animation-01-ouverte.webp",
+    "boite": [
+     0.38281,
+     0.42969,
+     0.64648,
+     0.61328
+    ],
+    "sha256": "a39e920e05d55b57ca429b8a234f1c93a43de41f5d5939e61d47c95f15a0bffa",
+    "octets": 2390,
+    "ecart": 3.42,
+    "recalage": {
+     "echelle": 1.001,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   },
+   "pensif": {
+    "fichier": "animation-01-pensif.webp",
+    "boite": [
+     0.32617,
+     0.22266,
+     0.68945,
+     0.61328
+    ],
+    "sha256": "af24dfb42810bb378c11589b00cf594142863da3da33780660740e4f54bd83f5",
+    "octets": 6998,
+    "ecart": 4.03,
+    "recalage": {
+     "echelle": 1.001,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   }
+  },
+  "animation-02": {
+   "entrouverte": {
+    "fichier": "animation-02-entrouverte.webp",
+    "boite": [
+     0.38867,
+     0.45117,
+     0.66211,
+     0.65039
+    ],
+    "sha256": "9a0ce9b272ca3fb041d959342f000e0e068d6893e46ecbf2bd2f3f4e4f23dae2",
+    "octets": 2074,
+    "ecart": 3.05,
+    "recalage": {
+     "echelle": 1.001,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   },
+   "ouverte": {
+    "fichier": "animation-02-ouverte.webp",
+    "boite": [
+     0.38867,
+     0.45117,
+     0.66211,
+     0.65039
+    ],
+    "sha256": "1eda3ef20b3f797fa527556857cc80417cf94a12cb18eda68287a9e465306c25",
+    "octets": 2454,
+    "ecart": 2.34,
+    "recalage": {
+     "echelle": 1.001,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   },
+   "pensif": {
+    "fichier": "animation-02-pensif.webp",
+    "boite": [
+     0.30078,
+     0.2207,
+     0.71094,
+     0.65039
+    ],
+    "sha256": "d3b73be6996f5c425326087b531eb48c581031a72964dd97839217617af1e75e",
+    "octets": 9682,
+    "ecart": 3.47,
+    "recalage": {
+     "echelle": 1.001,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   }
+  },
+  "animation-03": {
+   "entrouverte": {
+    "fichier": "animation-03-entrouverte.webp",
+    "boite": [
+     0.40039,
+     0.41992,
+     0.61914,
+     0.59766
+    ],
+    "sha256": "033458e62c6235c894ccbd7dccfdbfd6a3c434fb96d296c57928e0c445a341eb",
+    "octets": 1694,
+    "ecart": 3.23,
+    "recalage": {
+     "echelle": 1.001,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   },
+   "ouverte": {
+    "fichier": "animation-03-ouverte.webp",
+    "boite": [
+     0.40039,
+     0.41992,
+     0.61914,
+     0.59766
+    ],
+    "sha256": "85bb338c2dc6635f38386eaae2b16caee864b7fd960a8775303f9789164efbe2",
+    "octets": 1854,
+    "ecart": 4.24,
+    "recalage": {
+     "echelle": 1.001,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   },
+   "pensif": {
+    "fichier": "animation-03-pensif.webp",
+    "boite": [
+     0.33984,
+     0.2207,
+     0.67383,
+     0.59766
+    ],
+    "sha256": "ff12f71325190fb857fcbb1b53f65be3a86ed14b70bde66e7cdfc89d9574dec7",
+    "octets": 6560,
+    "ecart": 3.47,
+    "recalage": {
+     "echelle": 1.001,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   }
+  },
+  "portrait-01": {
+   "entrouverte": {
+    "fichier": "portrait-01-entrouverte.webp",
+    "boite": [
+     0.37695,
+     0.38477,
+     0.62695,
+     0.58203
+    ],
+    "sha256": "c8f1ab7cdcc5d3795d5825df339d25f3592883d432eba5182b796b672429fc24",
+    "octets": 4070,
+    "ecart": 1.67,
+    "recalage": {
+     "echelle": 1.001,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   },
+   "ouverte": {
+    "fichier": "portrait-01-ouverte.webp",
+    "boite": [
+     0.37695,
+     0.38477,
+     0.62695,
+     0.58203
+    ],
+    "sha256": "3441fa3947f8a3e0c0b3caabd1cebf1f0d18ae790b89eb6c708a0fc62f444604",
+    "octets": 4086,
+    "ecart": 2.54,
+    "recalage": {
+     "echelle": 0.999,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   },
+   "pensif": {
+    "fichier": "portrait-01-pensif.webp",
+    "boite": [
+     0.32227,
+     0.19727,
+     0.68359,
+     0.58203
+    ],
+    "sha256": "fbf0fc6403eb32b3813b4e764c740fc73626b42cc69065465b1c625fd8ccec6e",
+    "octets": 9012,
+    "ecart": 2.01,
+    "recalage": {
+     "echelle": 1.001,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   }
+  },
+  "portrait-02": {
+   "entrouverte": {
+    "fichier": "portrait-02-entrouverte.webp",
+    "boite": [
+     0.37109,
+     0.39844,
+     0.64648,
+     0.58984
+    ],
+    "sha256": "35b6a3308e30fdc1f6d39a2bd1a0e98d47147ffa87278235c6f7cfedaa871c59",
+    "octets": 4336,
+    "ecart": 1.51,
+    "recalage": {
+     "echelle": 1.0,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   },
+   "ouverte": {
+    "fichier": "portrait-02-ouverte.webp",
+    "boite": [
+     0.37109,
+     0.39844,
+     0.64648,
+     0.58984
+    ],
+    "sha256": "6b8b39a3575985c150b0dd9d2aa32a9e4800242b3c248e0ecebb6d46b6c84a22",
+    "octets": 4110,
+    "ecart": 2.08,
+    "recalage": {
+     "echelle": 1.0,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   },
+   "pensif": {
+    "fichier": "portrait-02-pensif.webp",
+    "boite": [
+     0.32617,
+     0.21094,
+     0.6875,
+     0.58984
+    ],
+    "sha256": "7bd9aa16c061faf91411fba19798a3afe8724415b7dd2b40c68f64c34b1c940e",
+    "octets": 9080,
+    "ecart": 1.75,
+    "recalage": {
+     "echelle": 1.0,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   }
+  },
+  "portrait-03": {
+   "entrouverte": {
+    "fichier": "portrait-03-entrouverte.webp",
+    "boite": [
+     0.35547,
+     0.375,
+     0.64453,
+     0.59375
+    ],
+    "sha256": "b4d20298024c0736caaa9fd2aef14b4efc4c32940b17a75cc9edccad89b666eb",
+    "octets": 4010,
+    "ecart": 1.64,
+    "recalage": {
+     "echelle": 1.001,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   },
+   "ouverte": {
+    "fichier": "portrait-03-ouverte.webp",
+    "boite": [
+     0.35547,
+     0.375,
+     0.64453,
+     0.59375
+    ],
+    "sha256": "4264f1eae002573262aa8d9c4a4de25b6ec1ae2e7f4f2b06f093b0ac131eae80",
+    "octets": 4852,
+    "ecart": 2.26,
+    "recalage": {
+     "echelle": 1.001,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   },
+   "pensif": {
+    "fichier": "portrait-03-pensif.webp",
+    "boite": [
+     0.3125,
+     0.17969,
+     0.67969,
+     0.59375
+    ],
+    "sha256": "5537964c05f116936b8d2e99642cea47d2c7cca86d91c52b65d2d6e6b58815fa",
+    "octets": 9536,
+    "ecart": 1.89,
+    "recalage": {
+     "echelle": 0.999,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   }
+  },
+  "portrait-04": {
+   "entrouverte": {
+    "fichier": "portrait-04-entrouverte.webp",
+    "boite": [
+     0.37305,
+     0.39648,
+     0.64062,
+     0.58203
+    ],
+    "sha256": "3ad9694b70bc780037f2ce8ee3271d2496c212a7bd1e9e95aca34268ba51952a",
+    "octets": 3164,
+    "ecart": 1.66,
+    "recalage": {
+     "echelle": 1.0,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   },
+   "ouverte": {
+    "fichier": "portrait-04-ouverte.webp",
+    "boite": [
+     0.37305,
+     0.39648,
+     0.64062,
+     0.58203
+    ],
+    "sha256": "c00cf3cead94478a75cf31fe4ee2d3b1a7aa986e2e86b89dde80455eaaaec83f",
+    "octets": 3264,
+    "ecart": 1.8,
+    "recalage": {
+     "echelle": 1.0,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   },
+   "pensif": {
+    "fichier": "portrait-04-pensif.webp",
+    "boite": [
+     0.33008,
+     0.19922,
+     0.68359,
+     0.58203
+    ],
+    "sha256": "2369255db632cd07219ed56a997cb8d1cb7ebba161d7b9a173cf887742c65c05",
+    "octets": 7646,
+    "ecart": 1.55,
+    "recalage": {
+     "echelle": 1.0,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   }
+  },
+  "portrait-05": {
+   "entrouverte": {
+    "fichier": "portrait-05-entrouverte.webp",
+    "boite": [
+     0.39453,
+     0.4082,
+     0.64258,
+     0.58789
+    ],
+    "sha256": "3e6b9c36712ef7615e40e318addfea24e656fb43c719aaf5caf88e49033e8d1c",
+    "octets": 1984,
+    "ecart": 2.17,
+    "recalage": {
+     "echelle": 1.001,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   },
+   "ouverte": {
+    "fichier": "portrait-05-ouverte.webp",
+    "boite": [
+     0.39453,
+     0.4082,
+     0.64258,
+     0.58789
+    ],
+    "sha256": "188c87dab1892ecbbdcad2d5f5ccedf784a963c19056a725aa656caafbd77f94",
+    "octets": 2098,
+    "ecart": 2.0,
+    "recalage": {
+     "echelle": 1.0,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   },
+   "pensif": {
+    "fichier": "portrait-05-pensif.webp",
+    "boite": [
+     0.34766,
+     0.2207,
+     0.66992,
+     0.58789
+    ],
+    "sha256": "e4e8a918a886ed44a06e34624cb6b6469d3c7c2bf7353815536625c1767d7455",
+    "octets": 6122,
+    "ecart": 2.29,
+    "recalage": {
+     "echelle": 1.001,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   }
+  },
+  "portrait-06": {
+   "entrouverte": {
+    "fichier": "portrait-06-entrouverte.webp",
+    "boite": [
+     0.38281,
+     0.4043,
+     0.62695,
+     0.58789
+    ],
+    "sha256": "776791c03016560e87341b25336ea4645ce240f7e0f7ff75c43f2093353949ad",
+    "octets": 2220,
+    "ecart": 1.89,
+    "recalage": {
+     "echelle": 0.999,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   },
+   "ouverte": {
+    "fichier": "portrait-06-ouverte.webp",
+    "boite": [
+     0.38281,
+     0.4043,
+     0.62695,
+     0.58789
+    ],
+    "sha256": "263aa5b8220c1a001f07242ec4334b61b1597d43f484f0e95e1f873e6c88a6d7",
+    "octets": 2430,
+    "ecart": 2.02,
+    "recalage": {
+     "echelle": 1.001,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   },
+   "pensif": {
+    "fichier": "portrait-06-pensif.webp",
+    "boite": [
+     0.33203,
+     0.20703,
+     0.67773,
+     0.58789
+    ],
+    "sha256": "9eb8b5f9b5eb8c10d315fe2a9d29fe52d0da97e99f6d156ca5915ce52e5ca99b",
+    "octets": 6984,
+    "ecart": 1.92,
+    "recalage": {
+     "echelle": 1.0,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   }
+  },
+  "portrait-07": {
+   "entrouverte": {
+    "fichier": "portrait-07-entrouverte.webp",
+    "boite": [
+     0.37109,
+     0.39062,
+     0.63477,
+     0.58008
+    ],
+    "sha256": "a375256e882a938a16120955fb4521295b993889efde352e1b7eea4150ac915d",
+    "octets": 2776,
+    "ecart": 2.49,
+    "recalage": {
+     "echelle": 0.999,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   },
+   "ouverte": {
+    "fichier": "portrait-07-ouverte.webp",
+    "boite": [
+     0.37109,
+     0.39062,
+     0.63477,
+     0.58008
+    ],
+    "sha256": "c0af843f2af04891ce39d339fc86bc6fd744b7917784daa132786ec75305e4ce",
+    "octets": 2790,
+    "ecart": 2.63,
+    "recalage": {
+     "echelle": 1.001,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   },
+   "pensif": {
+    "fichier": "portrait-07-pensif.webp",
+    "boite": [
+     0.33008,
+     0.19727,
+     0.68359,
+     0.58008
+    ],
+    "sha256": "19483d12979b36de03555d98fc41ed3aea955a318eafc42e438f5dded5b75c33",
+    "octets": 6806,
+    "ecart": 2.98,
+    "recalage": {
+     "echelle": 1.0,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   }
+  },
+  "portrait-08": {
+   "entrouverte": {
+    "fichier": "portrait-08-entrouverte.webp",
+    "boite": [
+     0.38281,
+     0.4043,
+     0.62695,
+     0.58789
+    ],
+    "sha256": "33b9c36e9990d718de3275057b95b1f41f3dce9f544a651292031ebfc934ad54",
+    "octets": 2128,
+    "ecart": 2.34,
+    "recalage": {
+     "echelle": 0.999,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   },
+   "ouverte": {
+    "fichier": "portrait-08-ouverte.webp",
+    "boite": [
+     0.38281,
+     0.4043,
+     0.62695,
+     0.58789
+    ],
+    "sha256": "2fab9431da2a1e28e1587f8bfe175466e1a9570ad6f974a79cad1b4ad6843eb5",
+    "octets": 2066,
+    "ecart": 1.81,
+    "recalage": {
+     "echelle": 0.999,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   },
+   "pensif": {
+    "fichier": "portrait-08-pensif.webp",
+    "boite": [
+     0.33203,
+     0.20312,
+     0.67969,
+     0.58789
+    ],
+    "sha256": "461b3d15d10a8542c89c4da63ed7b23cb78f138d4fbede0a103f0bb6f100273d",
+    "octets": 6546,
+    "ecart": 1.87,
+    "recalage": {
+     "echelle": 1.0,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   }
+  },
+  "portrait-09": {
+   "entrouverte": {
+    "fichier": "portrait-09-entrouverte.webp",
+    "boite": [
+     0.39453,
+     0.4082,
+     0.64258,
+     0.58789
+    ],
+    "sha256": "3a5f5a6a5894eed7c5d758b68f25f34e7fe975c7b316966af05a14b084c2a149",
+    "octets": 2012,
+    "ecart": 2.83,
+    "recalage": {
+     "echelle": 1.001,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   },
+   "ouverte": {
+    "fichier": "portrait-09-ouverte.webp",
+    "boite": [
+     0.39453,
+     0.4082,
+     0.64258,
+     0.58789
+    ],
+    "sha256": "d41aadfa53bd1c2b8e99bb7bc0bd00f77fba52c77360d788140b711b0040249d",
+    "octets": 2208,
+    "ecart": 2.21,
+    "recalage": {
+     "echelle": 1.0,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   },
+   "pensif": {
+    "fichier": "portrait-09-pensif.webp",
+    "boite": [
+     0.34766,
+     0.2207,
+     0.66992,
+     0.58789
+    ],
+    "sha256": "de9ca98152510276214ff5476518ea2c61f4f024b485431b74a1caeb26303a94",
+    "octets": 6508,
+    "ecart": 2.95,
+    "recalage": {
+     "echelle": 0.999,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   }
+  },
+  "robot-01": {
+   "entrouverte": {
+    "fichier": "robot-01-entrouverte.webp",
+    "boite": [
+     0.27734,
+     0.27344,
+     0.72266,
+     0.5332
+    ],
+    "sha256": "61e45553afe3c1d1e692a2467fba0f885632a2d7ed0e2dba6ff5bdf9068008e0",
+    "octets": 4448,
+    "ecart": 2.74,
+    "recalage": {
+     "echelle": 1.001,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   },
+   "ouverte": {
+    "fichier": "robot-01-ouverte.webp",
+    "boite": [
+     0.27734,
+     0.27344,
+     0.72266,
+     0.5332
+    ],
+    "sha256": "3a88a66c3d2275ac8522f9b6cb759c88a503fbbf9fdd58786845cc44b47de8e7",
+    "octets": 4340,
+    "ecart": 3.18,
+    "recalage": {
+     "echelle": 0.999,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   },
+   "pensif": {
+    "fichier": "robot-01-pensif.webp",
+    "boite": [
+     0.27734,
+     0.27344,
+     0.72266,
+     0.5332
+    ],
+    "sha256": "cc56255d12c22cb86e82607eb1c313d0cd95bc34aafd1dd162a77f7c4ec8f4d9",
+    "octets": 4594,
+    "ecart": 2.54,
+    "recalage": {
+     "echelle": 1.001,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   }
+  },
+  "robot-02": {
+   "entrouverte": {
+    "fichier": "robot-02-entrouverte.webp",
+    "boite": [
+     0.27734,
+     0.27344,
+     0.72266,
+     0.5332
+    ],
+    "sha256": "6f2213b290075a7c61736324ef958f7d61b4cef4ce53bae1b5c5f0b8f1f8636e",
+    "octets": 5296,
+    "ecart": 1.93,
+    "recalage": {
+     "echelle": 1.001,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   },
+   "ouverte": {
+    "fichier": "robot-02-ouverte.webp",
+    "boite": [
+     0.27734,
+     0.27344,
+     0.72266,
+     0.5332
+    ],
+    "sha256": "20249b96fcb2825f0df985a8fc4615ff42f7e869e11dba773633590cf8bf55ac",
+    "octets": 5510,
+    "ecart": 2.39,
+    "recalage": {
+     "echelle": 1.001,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   },
+   "pensif": {
+    "fichier": "robot-02-pensif.webp",
+    "boite": [
+     0.27734,
+     0.27344,
+     0.72266,
+     0.5332
+    ],
+    "sha256": "3d1a67dcfd0756aec3c460a7859706c0dfb44298bad4868635dbc14bbffaf250",
+    "octets": 5388,
+    "ecart": 2.35,
+    "recalage": {
+     "echelle": 1.001,
+     "dx": 0.0,
+     "dy": 0.0
+    }
+   }
+  }
+ }
+}

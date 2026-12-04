@@ -74,6 +74,9 @@ def _route(env, desk, auth, prefix, name, args, method):
         return json_out(crm5688.retirer(desk, data.get('id')))
     if route == 'veille/vu':
         return json_out(crm5688.vu(desk, owner, data.get('annonce')))
+    if route == 'veille/reprendre':   # 5.6.117 (lot A, A1) : bail de la veille expiré sur le poste désigné : reprise explicite ici
+        from .veille56117 import reprendre
+        return json_out(reprendre(desk, owner, role))
     if route == 'tableau/enregistrer':
         return json_out(tableau5688.enregistrer(desk, owner, data))
     if route == 'tableau/reinitialiser':

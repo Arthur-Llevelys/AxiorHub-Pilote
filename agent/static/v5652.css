@@ -32,7 +32,7 @@
 /* connexions */
 .cx52-families{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .cx52-families a{padding:4px 10px;border-radius:999px;border:1px solid var(--ws-border,#d7e0ee);text-decoration:none;color:inherit}
-.cx52-families a[aria-current=true]{background:var(--ws-accent,#1d4ed8);border-color:var(--ws-accent,#1d4ed8);color:#fff}
+.cx52-families a[aria-current=true]{background:var(--ws-accent,#1d4ed8);border-color:var(--ws-accent,#1d4ed8);color:var(--ui-sur-action,#fff)}
 .cx52-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
 .cx52-card{border:1px solid var(--ws-border,#d7e0ee);border-radius:12px;padding:12px 14px;background:var(--ws-surface,#fff);display:flex;flex-direction:column;gap:6px;min-width:0}
 .cx52-card h3{margin:0;font-size:1.05rem;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}

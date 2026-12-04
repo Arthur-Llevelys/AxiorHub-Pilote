@@ -176,6 +176,11 @@ def _connexions(desk, auth, prefix, env, cap):
         _z108 = _section(_signature108(desk, prefix, role52, env.get('axiorhub.auth') if isinstance(env, dict) else None))
     except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
         _z108 = _section('<section class="ax-card" id="signaturepdf56108"><h2>SignaturePDF (signature par lien)</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
+    try:   # 5.6.117 (lot C, C2) : questionnaires Docassemble approuvés (facultatif) ; aucun appel à l'instance au rendu
+        from .docassemble56117 import section_html as _da117
+        _z108 += _section(_da117(desk, prefix, owner, role52))
+    except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
+        _z108 += _section('<section class="ax-card" id="docassemble56117"><h2>Questionnaires Docassemble (facultatif)</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
     return (_g103 +_section(_gmail97(desk, prefix, owner, role52, _args52)) +_section(_connexions52(desk, prefix, owner, role52, _args52, _retour52)) + _z108 + (_repliee(_meteo96(desk, prefix, role52)) if role52 == 'administrateur' else '') +
             _section(html) + (_renvoi_openwebui(prefix) if role52 == 'administrateur' else '') + _section(_app_nextcloud(desk, prefix, auth)) + _repliee(_talk(desk, owner, prefix)) +
             _section(_agenda97(desk, owner, role52, prefix)) + _repliee(_microsoft(desk, prefix, env)) +   # 5.6.113 : Talk et Agenda Microsoft 365 repliés par défaut

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """AxiorHub Pilote — mode poste : l'agent sur un poste de travail, sans serveur, dans une fenêtre.
 
-Ubuntu 24.04 (5.6.20) et Windows 11 (5.6.25), même interface et mêmes services.
+Ubuntu 24.04 (5.6.20), Windows 11 (5.6.25) et macOS (5.6.117, lot M), même interface et mêmes services.
 
   poste.py                   démarre les services s'ils ne tournent pas, puis ouvre la fenêtre
   poste.py --no-window       services seulement (Ubuntu : unité systemd utilisateur ; Windows : lancement à l'ouverture de session)
@@ -16,11 +16,16 @@ Ubuntu 24.04 (5.6.20) et Windows 11 (5.6.25), même interface et mêmes services
 Dossiers :
 - Ubuntu (XDG) : données, configuration et secrets dans ~/.local/share/axiorhub-pilote ; journaux dans ~/.local/state/axiorhub-pilote.
 - Windows : %LOCALAPPDATA%\\AxiorHub Pilote\\donnees et ...\\journaux (profil de l'utilisateur, réservé à son compte).
+- macOS (5.6.117, lot M) : ~/Library/Application Support/AxiorHub Pilote/donnees ; journaux dans ~/Library/Logs/AxiorHub Pilote
+  (agent/macos56117.py) ; services à l'ouverture de session par un LaunchAgent (macos/deploiement.py).
 
 Fenêtre :
 - Ubuntu : WebKitGTK ; les identifiants locaux ne répondent qu'à l'origine locale.
 - Windows : Microsoft Edge en mode application (moteur WebView2 intégré à Windows 11), profil dédié ; connexion par jeton de
   lancement à usage unique échangé contre un cookie de session (agent/poste_session.py), aucun mot de passe à saisir.
+- macOS (5.6.117, lot M) : même jeton de lancement ; fenêtre d'application d'Edge, de Chrome ou de Chromium s'il est installé
+  (profil dédié), sinon le navigateur par défaut (Safari) ; une petite fenêtre « AxiorHub Pilote » (Tk) rouvre la page et arrête
+  les services (« Quitter », Cmd-Q), puisque fermer un onglet ne dit rien à l'application.
 
 Premier lancement : configuration sans secret (même modèle que le conteneur Docker, adresses locales pour Ollama et Kokoro),
 compte local « admin » avec un mot de passe aléatoire enregistré en privé ; la fenêtre ouvre ensuite Paramètres › Connexions.
@@ -62,7 +67,11 @@ NO_WINDOW = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 def paths(home=None):
     explicit = home or os.environ.get('AXIORHUB_POSTE_HOME')
     home = Path(explicit or Path.home()).expanduser().absolute()   # 5.6.25 : les services travaillent depuis le dossier de l'application
-    if WINDOWS:
+    if sys.platform == 'darwin':   # 5.6.117 (lot M) : emplacements de macOS
+        from agent.macos56117 import dossiers
+        d = dossiers(home)
+        data, logs = d['donnees'], d['journaux']
+    elif WINDOWS:
         local = (home / 'AppData' / 'Local') if explicit else Path(os.environ.get('LOCALAPPDATA') or home / 'AppData' / 'Local')
         base = local / WINDOWS_APP
         data, logs = base / 'donnees', base / 'journaux'
@@ -74,11 +83,13 @@ def paths(home=None):
 
 
 def service_python():
-    """Interpréteur des services : Python courant, ou l'exécutable console de l'application Windows empaquetée."""
+    """Interpréteur des services : Python courant, ou l'exécutable console de l'application empaquetée (Windows :
+    ``axiorhub-service.exe`` ; macOS, 5.6.117 : ``axiorhub-service`` dans ``Contents/MacOS``)."""
     if getattr(sys, 'frozen', False):
-        console = Path(sys.executable).with_name('axiorhub-service.exe')
-        if console.is_file():
-            return str(console)
+        for nom in ('axiorhub-service.exe', 'axiorhub-service'):
+            console = Path(sys.executable).with_name(nom)
+            if console.is_file():
+                return str(console)
     return sys.executable
 
 
@@ -557,12 +568,71 @@ def open_window_windows(url, p):
 
 
 def local_url(p, port, path):
-    """Adresse d'ouverture : Windows — jeton de lancement à usage unique (aucun mot de passe à saisir) ; Ubuntu — adresse directe."""
-    if not WINDOWS:
+    """Adresse d'ouverture : Windows et macOS — jeton de lancement à usage unique (aucun mot de passe à saisir) ; Ubuntu — adresse
+    directe (la fenêtre WebKitGTK répond elle-même à l'authentification)."""
+    if not (WINDOWS or sys.platform == 'darwin'):
         return origin_for(port) + PREFIX + path
     from agent.poste_session import new_launch_token
     token = new_launch_token(p['auth'])
     return origin_for(port) + PREFIX + '/poste-session?' + urllib.parse.urlencode({'jeton': token, 'suite': path})
+
+
+def macos_browser_command(navigateur, url, profile):
+    """5.6.117 (lot M) : fenêtre d'application d'un navigateur Chromium sous macOS (même forme que sous Windows)."""
+    return edge_command(navigateur, url, profile)
+
+
+def open_window_macos(url, p, owner=True, reopen=None, stopping=None):
+    """5.6.117 (lot M) : page d'AxiorHub dans une fenêtre d'application (Edge, Chrome, Chromium) ou dans le navigateur par défaut
+    (``open``), puis petite fenêtre de contrôle Tk (« Rouvrir », « Quitter ») tant que l'utilisateur ne quitte pas. ``owner`` : ce
+    processus a lancé les services (Quitter les arrête) ; sinon ils appartiennent au LaunchAgent (la fenêtre se ferme seulement).
+    Rend True si la fenêtre de contrôle a été montrée, False sinon (Tk absent : l'appelant attend l'arrêt)."""
+    from agent import macos56117 as M
+
+    def ouvrir(adresse):
+        navigateur = M.executable_navigateur()
+        if navigateur:
+            profile = p['data'] / 'fenetre-navigateur'
+            profile.mkdir(parents=True, exist_ok=True)
+            M.lancer(macos_browser_command(navigateur, adresse, profile))
+        else:
+            M.lancer([M.OPEN, adresse])
+    ouvrir(url)
+    try:
+        import tkinter
+        from tkinter import ttk
+    except ImportError:
+        return False
+    try:
+        root = tkinter.Tk()
+    except tkinter.TclError:   # pas de session graphique
+        return False
+    root.title('AxiorHub Pilote')
+    root.resizable(False, False)
+    frame = ttk.Frame(root, padding=16)
+    frame.grid()
+    ttk.Label(frame, text='AxiorHub Pilote est ouvert dans votre navigateur.', wraplength=360, justify='left').grid(sticky='w')
+    ttk.Label(frame, wraplength=360, justify='left',
+              text=('Gardez cette fenêtre : « Quitter » arrête AxiorHub Pilote sur ce Mac.' if owner else
+                    'Les services ont été démarrés ailleurs (ouverture de session ou autre fenêtre) ; fermer celle-ci ne les arrête pas.')).grid(sticky='w', pady=(6, 10))
+    boutons = ttk.Frame(frame)
+    boutons.grid(sticky='e')
+    ttk.Button(boutons, text='Rouvrir la fenêtre', command=lambda: ouvrir(reopen() if reopen else url)).grid(row=0, column=0, padx=4)
+    ttk.Button(boutons, text='Quitter' if owner else 'Fermer', command=root.destroy).grid(row=0, column=1)
+    try:
+        root.createcommand('tk::mac::Quit', root.destroy)   # Cmd-Q et « Quitter » du menu de l'application
+        root.createcommand('tk::mac::ReopenApplication', lambda *_: ouvrir(reopen() if reopen else url))   # clic sur l'icône du Dock
+    except tkinter.TclError:
+        pass
+
+    def veille():   # arrêt demandé de l'extérieur (« poste.py --stop », fin de session) : la fenêtre se ferme aussi
+        if stopping is not None and stopping.is_set():
+            root.destroy()
+            return
+        root.after(1000, veille)
+    root.after(1000, veille)
+    root.mainloop()
+    return True
 
 
 def basic_header(user, password):
@@ -719,7 +789,13 @@ def main(argv=None):
             supervisor.stop()
         return 0
     url = local_url(p, port, path)
-    if WINDOWS:
+    if sys.platform == 'darwin':   # 5.6.117 (lot M) : navigateur (fenêtre d'application si possible) et fenêtre de contrôle
+        shown = open_window_macos(url, p, owner=supervisor is not None, reopen=lambda: local_url(p, port, path),
+                                  stopping=stopping)
+        if not shown and supervisor:   # sans fenêtre de contrôle : les services restent actifs jusqu'au signal d'arrêt
+            while not stopping.wait(1):
+                pass
+    elif WINDOWS:
         shown = open_window_windows(url, p)
         if shown is False:
             webbrowser.open(url)

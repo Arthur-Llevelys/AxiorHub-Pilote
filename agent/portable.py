@@ -10,6 +10,9 @@ Le code métier n'appelle plus directement les fonctions propres à Unix :
 - programmes externes (LibreOffice, Tesseract, Poppler, eSpeak NG) : recherchés dans le ``PATH`` puis dans leurs dossiers
   d'installation habituels ; les limites de ressources (``preexec_fn``) n'existent que sous Linux, le délai maximal s'applique
   partout.
+- 5.6.117 (lot M) : macOS se comporte comme Linux pour les verrous, les droits et les processus ; seuls les emplacements des
+  programmes externes diffèrent (Homebrew ``/opt/homebrew/bin`` ou ``/usr/local/bin``, ``/Applications/LibreOffice.app``) et le
+  ``PATH`` minimal des outils les inclut (``agent/macos56117.py``).
 """
 import os
 from pathlib import Path
@@ -142,6 +145,9 @@ def _which(name):
         found = shutil.which(candidate)
         if found:
             return found
+    if sys.platform == 'darwin':   # 5.6.117 (lot M) : Homebrew et paquets .app de macOS
+        from .macos56117 import trouver_outil
+        return trouver_outil(name, which=lambda _n: None)
     key = 'libreoffice' if name in ('libreoffice', 'soffice') else name
     for pattern in KNOWN.get(key, ()):
         try:
@@ -164,6 +170,9 @@ def tool_env(**extra):
             env.update(env_tesseract())
         except Exception:   # noqa: BLE001 — sans ces données, Tesseract installé à part garde son propre dossier
             pass
+    elif sys.platform == 'darwin':   # 5.6.117 (lot M) : outils de Homebrew (et leurs propres programmes) atteignables
+        from .macos56117 import PATH_OUTILS
+        env = {'PATH': PATH_OUTILS, 'LANG': 'en_US.UTF-8', 'HOME': os.environ.get('HOME', '')}
     else:
         env = {'PATH': '/usr/bin:/bin', 'LANG': 'C.UTF-8'}
     env.update({k: str(v) for k, v in extra.items()})

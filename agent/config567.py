@@ -409,7 +409,8 @@ def test(desk,data):
         return {'ok':False,'connector':kind,'code':code,'message':message,'writes':0}
 
 
-SYSTEM_DIRS=('/proc','/sys','/dev','/run','/boot','/etc','/bin','/sbin','/lib','/lib64','/usr','/var/lib','/snap')
+SYSTEM_DIRS=('/proc','/sys','/dev','/run','/boot','/etc','/bin','/sbin','/lib','/lib64','/usr','/var/lib','/snap',
+             '/System','/Library','/private','/cores')   # 5.6.117 (lot M) : dossiers système de macOS
 
 
 def browse(data):
@@ -432,7 +433,7 @@ def browse(data):
             if child.is_dir():dirs.append({'name':child.name[:200],'path':str(child)})
         except OSError:continue
         if len(dirs)>=500:break
-    roots=[{'label':'Dossier personnel','path':str(Path.home())}]+[{'label':x,'path':x} for x in ('/mnt','/media','/srv') if Path(x).is_dir()]
+    roots=[{'label':'Dossier personnel','path':str(Path.home())}]+[{'label':x,'path':x} for x in ('/mnt','/media','/srv','/Volumes') if Path(x).is_dir()]   # 5.6.117 (lot M) : /Volumes, disques et partages réseau sous macOS
     return {'path':str(base),'parent':str(base.parent) if base.parent!=base else '','dirs':dirs,'roots':roots,'truncated':len(dirs)>=500}
 
 

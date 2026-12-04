@@ -20,6 +20,10 @@ Aucun modèle d'IA n'est appelé : la pause de l'IA n'a pas à intervenir. Aucun
   9 novembre 2026 pour les comptes qui n'ont jamais choisi) et ``originale`` (valeurs neutres). Le serveur transmet l'identifiant autorisé
   et ses quatre valeurs ; le worker du navigateur les applique avant la synthèse. Aucun second modèle, aucun calcul serveur.
 - V06 : portraits de l'avatar 2D (``PORTRAITS``), dessinés dans ``v5696-avatar.js`` ; module déclaré seulement s'il est choisi.
+
+5.6.117 (lot E) : ``PORTRAITS`` = les deux portraits dessinés d'origine et les quatorze images livrées (catalogue ``avatars56117``, fichiers
+WebP de ``static/avatars117/``, servis en octets) ; « Mon image » (``avatars56117.MON_IMAGE``) ne vaut que si le compte a importé une image.
+``etat`` rend aussi le prénom de l'assistant à l'oral et le prénom de chaque avatar pour le compte.
 """
 import re
 
@@ -42,7 +46,8 @@ PROFILS = {
     'originale': {'pitch': 0, 'intonation': 1, 'treble': 0, 'breath': 0},
 }
 PROFIL_DEFAUT = 'posee'        # décision du cabinet (9 novembre 2026) : installations neuves et comptes qui n'ont jamais choisi
-PORTRAITS = ('portrait_a', 'portrait_b')   # V06 : avatars 2D ; toute autre valeur d'``assistant567.avatar`` : aucun portrait
+# V06 : avatars 2D ; toute autre valeur d'``assistant567.avatar`` : aucun portrait. 5.6.117 (lot E) : quatorze images livrées (galerie).
+from .avatars56117 import DESSINES as PORTRAITS, MON_IMAGE   # noqa: E402 — catalogue sans dépendance (aucune importation circulaire)
 
 BRINDILLE_REVISION = 'd393e3d5161937f2064bcfef33213749af4979f0'   # révision Hugging Face du modèle edbrdi/brindille
 ALKOVE_VERSION = '0.4.2'                                          # paquet npm alkove, version 0.x figée (API susceptible de changer)
@@ -77,13 +82,15 @@ FICHIERS = {
     'alkove/NOTICE': (TEXTE, 'b36aaaf3d1d726d937cfa5d5938cd8947569f719c65fbc00e6702edc238b0620'),
 }
 SCRIPTS = {'v5694-voix.js': JS, 'v5694-brindille.js': JS, 'v5694-voix-page.js': JS, 'v5694-voix.css': 'text/css',
-           'v5696-avatar.js': JS}   # 5.6.96 (V06) : portraits vectoriels ; déclaré dans une page seulement si un portrait est choisi
-BINAIRES = (WASM, BINAIRE, JSON)    # servis en octets, sans jeu de caractères ni traduction des écrans
+           'v5696-avatar.js': JS,   # 5.6.96 (V06) : portraits vectoriels ; déclaré dans une page seulement si un portrait est choisi
+           'v56117-visage.js': JS}   # 5.6.117 (lot E) : visage animé des images livrées, chargé à la demande par v5696-avatar.js
+BINAIRES = (WASM, BINAIRE, JSON, 'image/webp')   # 5.6.117 (lot E) : images des avatars livrées    # servis en octets, sans jeu de caractères ni traduction des écrans
 
 
 def statiques():
     """Entrées de ``web440.STATIC`` (adresse → type) : fichiers tiers et scripts du lot."""
-    return {**{'/static/' + chemin: kind for chemin, (kind, _) in FICHIERS.items()}, **{'/static/' + nom: kind for nom, kind in SCRIPTS.items()}}
+    from .avatars56117 import statiques as _avatars   # 5.6.117 (lot E) : images des avatars (static/avatars117/)
+    return {**{'/static/' + chemin: kind for chemin, (kind, _) in FICHIERS.items()}, **{'/static/' + nom: kind for nom, kind in SCRIPTS.items()}, **_avatars()}
 
 
 # Chargeur Alkove : modèles, moteur, worker et worklet lus depuis AxiorHub seulement (chemins relatifs au préfixe). Le script du
@@ -194,13 +201,17 @@ def etat(desk, owner='cabinet'):
     from . import assistant567
     profil = assistant567.profile(desk, owner)
     avatar = str(profil.get('avatar') or 'icone')
+    from . import avatars56117   # 5.6.117 (lot E) : « Mon image » seulement si le compte a une image (sinon : aucun portrait)
+    image = avatars56117.meta(desk, owner)
+    choisi = avatars56117.effectif(avatar, bool(image))   # robot par défaut ; « aucun » seulement s'il est choisi
     return {'provider': fournisseur(desk.c), 'fallback': repli(desk.c), 'server_provider': fournisseur_serveur(desk.c),
             'rate': profil['speech_rate'], 'speech_enabled': profil['speech_enabled'],
             'voice_isolation': bool(profil.get('voice_isolation', True)), 'stop_on_silence': bool(profil.get('stop_on_silence', True)),
             'brindille_revision': BRINDILLE_REVISION, 'alkove_version': ALKOVE_VERSION,
             # 5.6.96 : V03 (interruption par choix), V05 (profil Brindille), V06 (avatar), V04 (repli du serveur), V01 (plafonds annoncés)
             'interruption_vocale': profil.get('interruption_vocale') is True, 'profil': profil_voix(profil), 'profils': list(PROFILS),
-            'avatar': avatar if avatar in PORTRAITS else 'aucun', 'last_fallback': dernier_repli(desk, owner),
+            'avatar': choisi, 'avatar_image': image, 'prenom_vocal': avatars56117.prenom_vocal(desk, owner),
+            'prenoms_avatar': avatars56117.prenoms(profil), 'last_fallback': dernier_repli(desk, owner),
             'plafond': PLAFOND_LECTURE, 'plafond_externe': PLAFOND_EXTERNE}
 
 
@@ -210,7 +221,9 @@ def fichiers_presents():
     from pathlib import Path
     racine = Path(__file__).resolve().parent / 'static'
     manquants = []
-    for chemin, (_, empreinte) in FICHIERS.items():
+    from .avatars56117 import EMPREINTES, variantes_produit_empreintes   # 5.6.117 (lot E) : images des avatars livrées et leurs variantes
+    for chemin, empreinte in (list((c, e) for c, (_, e) in FICHIERS.items()) + [('avatars117/' + n, e) for n, e in EMPREINTES.items()]
+                              + [('avatars117/variantes/' + n, e) for n, e in variantes_produit_empreintes().items()]):
         cible = racine / chemin
         if not cible.is_file() or hashlib.sha256(cible.read_bytes()).hexdigest() != empreinte:
             manquants.append(chemin)

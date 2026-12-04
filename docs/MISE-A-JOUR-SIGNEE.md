@@ -29,6 +29,11 @@ puis se rouvre dans la nouvelle version.
 deux. Ubuntu demande ensuite votre mot de passe dans sa fenêtre habituelle. Si cette fenêtre ne peut pas s'ouvrir, l'installateur
 graphique d'Ubuntu s'ouvre sur le paquet. Fermez puis rouvrez AxiorHub une fois l'installation terminée.
 
+**macOS (5.6.117).** AxiorHub télécharge l'archive de l'application pour le processeur du Mac
+(`AxiorHub-Pilote-X-macos-arm64.zip` ou `…-macos-x86_64.zip`), son empreinte et sa signature, et vérifie les deux. Il lance ensuite
+son programme de mise à jour, détaché, qui arrête les services, remplace `AxiorHub Pilote.app` (l'ancienne va à la Corbeille) et
+rouvre l'application.
+
 Le déroulé et le résultat s'affichent sous « Dernière mise à jour ». Les données et réglages sont toujours conservés.
 
 ## Automatique la nuit (facultatif)
@@ -42,7 +47,8 @@ en cas d'échec, il attend votre clic.
 La clé de signature est créée une seule fois, sur le poste de l'auteur, et protégée par une phrase de passe. La clé publique
 (`axiorhub_release.pub`) est livrée avec AxiorHub dans `agent/data/maj-signataires`. La clé privée ne quitte jamais ce poste.
 
-Pour chaque version, le script ci-dessous signe l'archive serveur, l'installateur Windows et les paquets Debian. Il vérifie aussitôt
+Pour chaque version, le script ci-dessous signe l'archive serveur, l'installateur Windows, les paquets Debian et les archives
+macOS (5.6.117). Il vérifie aussitôt
 chaque signature :
 
 ```powershell

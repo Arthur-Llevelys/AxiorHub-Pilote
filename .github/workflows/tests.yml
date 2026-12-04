@@ -128,6 +128,87 @@ jobs:
           path: ${{ runner.temp }}/axiorhub-windows/*.exe
           if-no-files-found: error
 
+  macos:
+    # 5.6.117 (lot M) : poste macOS, sur un Mac Apple Silicon (macos-15, arm64) et un Mac Intel (macos-15-intel, x86_64) : tests du poste
+    # (plateforme réelle, trousseau compris), construction de AxiorHub Pilote.app et de l'image disque, essai de démarrage (sans
+    # fenêtre, page de santé sur 127.0.0.1, arrêt propre), parcours principaux sous WebKit (moteur de Safari) et Chromium.
+    # Les images macos-13 et macos-14 ne sont plus proposées par GitHub (refus « configuration not supported » constaté le 2026-12-04).
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-15, arch: arm64 }
+          - { runner: macos-15-intel, arch: x86_64 }
+    runs-on: ${{ matrix.runner }}
+    name: macos (${{ matrix.arch }})
+    env:
+      PYTHONUTF8: '1'
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Processeur attendu
+        run: test "$(uname -m)" = "${{ matrix.arch }}"
+      - name: Dépendances du poste macOS
+        run: python -m pip install --quiet -r scripts/macos-requirements.txt
+      - name: Tests du poste macOS (chemins, LaunchAgent, trousseau réel, ouverture, outils, préparation du paquet)
+        run: |
+          set -o pipefail
+          python -m unittest discover -s tests -t tests -p "test_v56117_macos.py" -v 2>&1 | tee "$RUNNER_TEMP/tests-poste-macos.log"
+      - name: Tests des postes Ubuntu et Windows rejoués sous macOS (observation, signalée sans bloquer à la première version)
+        run: |
+          set +e
+          python -m unittest discover -s tests -t tests -p "test_v562[05].py" > "$RUNNER_TEMP/tests-postes-sous-macos.log" 2>&1
+          code=$?
+          cat "$RUNNER_TEMP/tests-postes-sous-macos.log"
+          if [ $code -ne 0 ]; then echo "::warning title=Postes sous macOS::tests Ubuntu/Windows rejoués sous macOS en échec (journal joint)"; fi
+          exit 0
+      - name: Application et image disque (construction)
+        run: python scripts/build-macos.py "$RUNNER_TEMP/axiorhub-macos"
+      - name: Essai de démarrage (sans fenêtre, page de santé, arrêt propre)
+        run: |
+          set -o pipefail
+          ditto -x -k "$RUNNER_TEMP"/axiorhub-macos/*.zip "$RUNNER_TEMP/app"
+          python scripts/essai-demarrage-poste.py --app "$RUNNER_TEMP/app/AxiorHub Pilote.app" 2>&1 | tee "$RUNNER_TEMP/tests-demarrage.log"
+      - name: Image disque montée et contrôlée
+        run: |
+          set -e
+          dmg=$(ls "$RUNNER_TEMP"/axiorhub-macos/*.dmg)
+          (cd "$RUNNER_TEMP/axiorhub-macos" && shasum -a 256 -c "$(basename "$dmg").sha256")
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/volume" "$dmg"
+          test -x "$RUNNER_TEMP/volume/AxiorHub Pilote.app/Contents/MacOS/AxiorHub Pilote"
+          test -L "$RUNNER_TEMP/volume/Applications"
+          codesign --verify --deep --strict "$RUNNER_TEMP/volume/AxiorHub Pilote.app" || echo "signature ad hoc seulement (attendu sans identité Apple)"
+          hdiutil detach "$RUNNER_TEMP/volume"
+      - name: Banc des parcours (versions figées)
+        run: |
+          python -m pip install --quiet playwright==1.63.0
+          python -m playwright install webkit chromium
+      - name: Parcours principaux sous WebKit (Safari)
+        run: python scripts/parcours-navigateur.py --navigateur webkit --continuer --parcours P02a,P02b,P02c,P02e,P02f,P02h,P117Ma,P117Mb --sortie "$RUNNER_TEMP/parcours-webkit"
+      - name: Parcours principaux sous Chromium
+        run: python scripts/parcours-navigateur.py --navigateur chromium --continuer --parcours P02a,P02b,P02c,P02e,P02f,P02h,P117Ma,P117Mb --sortie "$RUNNER_TEMP/parcours-chromium"
+      - name: Journaux et captures du poste macOS
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: journaux-macos-${{ matrix.arch }}
+          path: |
+            ${{ runner.temp }}/tests-*.log
+            ${{ runner.temp }}/parcours-webkit/
+            ${{ runner.temp }}/parcours-chromium/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: axiorhub-pilote-macos-${{ matrix.arch }}
+          path: |
+            ${{ runner.temp }}/axiorhub-macos/*.dmg
+            ${{ runner.temp }}/axiorhub-macos/*.zip
+            ${{ runner.temp }}/axiorhub-macos/*.sha256
+          if-no-files-found: error
+
   navigateur:
     # 5.6.94 (P03) : parcours dans un vrai navigateur (Playwright, Chromium) contre l'application servie par waitress sur 127.0.0.1.
     # Outil de recette seulement : Playwright n'entre dans aucun paquet ni dans le serveur du cabinet.

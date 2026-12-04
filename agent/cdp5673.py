@@ -17,6 +17,7 @@ import shutil
 import socket
 import struct
 import subprocess
+import sys
 import threading
 import time
 import urllib.request
@@ -50,6 +51,9 @@ def find_browser(env=None):
         found = shutil.which(name)
         if found:
             return found
+    if sys.platform == 'darwin':   # 5.6.117 (lot M) : Edge, Chrome ou Chromium dans /Applications ou ~/Applications
+        from .macos56117 import executable_navigateur
+        return executable_navigateur() or ''
     return ''
 
 

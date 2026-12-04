@@ -103,6 +103,13 @@ STATIC.update({'/static/v56111-precontrole.js': 'text/javascript', '/static/v561
 STATIC.update({'/static/v56116-repondre.js': 'text/javascript', '/static/v56116-repondre.css': 'text/css'})   # 5.6.116 (E4, lot L2) : « Répondre avec l'IA » guidé
 STATIC.update({'/static/v56115-stable.js': 'text/javascript'})   # 5.6.115 (C3, lot L3) : Aujourd'hui ne bouge pas seule (remplacements sans mouvement, position rétablie)
 STATIC.update({'/static/v56116-courriels.js': 'text/javascript', '/static/v56116-courriels.css': 'text/css'})   # 5.6.116 (E1-E6, lot L3) : page Courriels allégée
+STATIC.update({'/static/v56117-revue.js': 'text/javascript', '/static/v56117-revue.css': 'text/css'})   # 5.6.117 (lot B) : revue des documents (sous-vue « Revue ») et lecteur des citations
+STATIC.update({'/static/v56117-parties.js': 'text/javascript', '/static/v56117-parties.css': 'text/css'})   # 5.6.117 (lot A, A2) : fenêtre « Vérifier les parties »
+STATIC.update({'/static/v56117-signature.js': 'text/javascript', '/static/v56117-signature.css': 'text/css'})   # 5.6.117 (lot F, F4) : fenêtre « Signer électroniquement » (window.axiorhubSignature)
+STATIC.update({'/static/v56117-explorateur.js': 'text/javascript', '/static/v56117-explorateur.css': 'text/css'})   # 5.6.117 (lot F) : explorateur de fichiers (vue « Par répertoire » d'un dossier et page « Explorateur de fichiers »)
+STATIC.update({'/static/v56117-questionnaire.js': 'text/javascript', '/static/v56117-questionnaire.css': 'text/css'})   # 5.6.117 (lot C) : questionnaire de mission (convention et lettre de mission)
+STATIC.update({'/static/v56117-courriels.js': 'text/javascript', '/static/v56117-courriels.css': 'text/css'})   # 5.6.117 (lot G) : Courriels — Résumer, Répondre par IA, Classer automatiquement, Derniers classements
+STATIC.update({'/static/v56117-pieces.js': 'text/javascript', '/static/v56117-pieces.css': 'text/css'})   # 5.6.117 (lot H) : pièces au soutien d'un acte dans la carte de l'assistant
 MAX_JSON = 260_000
 NAV = (('/aujourdhui', 'Aujourd’hui', 'Ce qui demande votre attention'),
        ('/courriels', 'Courriels', 'Relire et corriger les brouillons'),
@@ -1183,6 +1190,33 @@ def api(env, desk, auth, prefix, name, args, method):
     if name.startswith('m56111/portail/'):   # 5.6.111 (lot P) : envoi préparé sur un portail — envoi, envois du dossier, pièce relue, profils (GET) ; préparer, confirmer (garde commune), nouveau code, annuler, transmis, accusé, ouvrir, préremplir, constater, capacité (POST ; 403, 404 neutre, 409, no-store, clé d'idempotence ; aucun portail piloté sans adaptateur qualifié)
         from . import envoi_portail56111
         return envoi_portail56111.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56117/revue/'):   # 5.6.117 (lot B, B3) : revue des documents — grille, demande (GET) ; remplir, corriger, jeu, questions (POST : avocat ; 404 neutre, 409, no-store, clé d'idempotence)
+        from . import revue56117
+        return revue56117.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56117/questionnaire/'):   # 5.6.117 (lot C, C1) : questionnaire de mission — état (GET) ; répondre, retirer une réponse, trame d'exemple, produire (POST : avocat ; 404 neutre, 409, no-store, clé d'idempotence)
+        from . import questionnaire56117
+        return questionnaire56117.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56117/docassemble/'):   # 5.6.117 (lot C, C2) : Docassemble facultatif — approuver, retirer (administrateur) ; lancer, répondre, reprendre, supprimer la session (avocat) ; POST, no-store
+        from . import docassemble56117
+        return docassemble56117.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56117/courriels/'):   # 5.6.117 (lot G) : classement automatique (aperçu, appliquer), derniers classements, annuler, thèmes, suivi de « Répondre par IA » (avocat et administrateur ; 404 neutre, 409, no-store, clé d'idempotence)
+        from . import classement56117
+        return classement56117.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56117/citations/'):   # 5.6.117 (lot B, B1) : passage cité (GET) ; relire, valider l'argument, retirer la validation (POST ; 404 neutre, 409, no-store)
+        from . import citations56117
+        return citations56117.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56117/signature/'):   # 5.6.117 (lot F, F4) : signature des PDF — contexte, préparer, valider, annuler, actualiser, états (POST, CSRF) ; aperçu PDF, demande (GET ; 404 neutre, 409, no-store)
+        from . import signature56117
+        return signature56117.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56117/us/'):   # 5.6.117 (lot D) : sources américaines et Harvey — état (GET) ; activer, déclaration DingDuff, autorisation du mémoire, citation, essai Harvey (POST, CSRF, administrateur pour les réglages, no-store)
+        from . import sources_us56117
+        return sources_us56117.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56117/pieces/'):   # 5.6.117 (lot H) : pièces au soutien d'un acte — carte de la demande, tableau (GET) ; dossier, acte, modifier, IA, valider, rouvrir, produire 202 (POST, CSRF, 404 neutre, 409 version, no-store)
+        from . import pieces56117
+        return pieces56117.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56117/parties/'):   # 5.6.117 (lot A, A2) : « Vérifier les parties » — fenêtre, homonymes, contrôle (GET) ; SIREN, lancement 202, appliquer (POST, CSRF, 404 neutre, 409, no-store)
+        from . import parties56117
+        return parties56117.api(env, desk, auth, prefix, name, args, method)
     if name.startswith('m56116/creneaux/'):   # 5.6.116 (C2) : Paramètres › Agenda — horaires des rendez-vous proposés par l'IA (avocat, administrateur ; CSRF, no-store)
         from . import creneaux56116
         return creneaux56116.api(env, desk, auth, prefix, name, args, method)
@@ -1507,6 +1541,8 @@ def drafts_page(desk, auth, prefix, args, env=None):
             body, head = _monter56106(body, head, prefix, desk, owner)
         if separe:   # 5.6.106 (lot V) : lecteur mis en forme isolé, impression, .eml, fil ; résumé par l'IA ; courriel → tâche ou agenda
             from .lecteur56106 import tete_html as _tete56106v; head += _tete56106v(prefix)
+        if separe:   # 5.6.117 (lot G) : barre de la liste — Résumer, Répondre par IA, Classer automatiquement (aperçu, annulation)
+            from .classement56117 import tete_html as _tete56117g; head += _tete56117g(prefix)
         if separe:   # 5.6.106 (lot O) : bouton « Créer une routine à partir du message » (barre du lecteur) et son assistant
             from .routine_message56106 import tete_html as _tete56106o; head += _tete56106o(prefix)
         from .fraude56106 import tete_html as _tete56106f; head += _tete56106f(prefix)   # 5.6.106 (lot F) : alerte « courriel potentiellement frauduleux » (les deux présentations)

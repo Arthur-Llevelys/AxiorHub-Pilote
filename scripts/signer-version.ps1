@@ -8,6 +8,8 @@
     AxiorHub-Pilote-Setup-<version>.exe           (Windows 11)
     axiorhub-pilote-poste_<version>_amd64.deb     (Ubuntu poste)
     axiorhub-pilote_<version>_all.deb             (paquet serveur, s'il est présent)
+    AxiorHub-Pilote-<version>-macos-arm64.zip     (macOS Apple Silicon, 5.6.117, s'il est présent)
+    AxiorHub-Pilote-<version>-macos-x86_64.zip    (macOS Intel, 5.6.117, s'il est présent)
   La clé privée reste sur ce poste ; ssh-keygen demande sa phrase de passe une fois par fichier (ou une seule fois si
   l'agent SSH de Windows la garde). Chaque signature est vérifiée aussitôt avec la clé publique.
 
@@ -24,7 +26,8 @@ if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw "Version invalide : $Version" 
 if (-not (Test-Path $Cle)) { throw "Clé privée introuvable : $Cle" }
 if (-not (Test-Path "$Cle.pub")) { throw "Clé publique introuvable : $Cle.pub" }
 $noms = @("axiorhub-mail-agent-$Version.tar.gz", "AxiorHub-Pilote-Setup-$Version.exe",
-          "axiorhub-pilote-poste_$($Version)_amd64.deb", "axiorhub-pilote_$($Version)_all.deb")
+          "axiorhub-pilote-poste_$($Version)_amd64.deb", "axiorhub-pilote_$($Version)_all.deb",
+          "AxiorHub-Pilote-$Version-macos-arm64.zip", "AxiorHub-Pilote-$Version-macos-x86_64.zip")
 $signataires = Join-Path $env:TEMP "axiorhub-signataires-$PID"
 $publique = (Get-Content "$Cle.pub" -Raw).Trim().Split(' ')
 Set-Content -Path $signataires -Value ('axiorhub-pilote namespaces="axiorhub-release" ' + $publique[0] + ' ' + $publique[1]) -Encoding ascii

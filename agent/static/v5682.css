@@ -100,7 +100,7 @@ cds-inline-notification:not(:defined) { display: block; padding: .6rem .8rem; bo
 .p5-table tr.m82-drag { opacity: .5; }
 
 .d51-kind { background: transparent !important; color: inherit !important; border: 1px solid currentColor; }
-.d51-filters a[aria-current=true] { color: #fff !important; }
+.d51-filters a[aria-current=true] { color: var(--ui-sur-action, #fff) !important; }
 
 /* Socle commun : indications sans couleur seule, focus visible partout, rien ne déborde de la page sur un téléphone. */
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

@@ -363,10 +363,24 @@ def todo_html(desk, prefix, m):
     return _card('À traiter', body, 'd79-todo')
 
 
+def _bouton56117(desk, prefix, m):
+    """5.6.117 (lot A, A2) : bouton « Vérifier les parties » (fenêtre de ``parties56117``) ; rien si le registre des dossiers ne connaît pas l'affaire."""
+    try:
+        from . import dossiers5697
+        did = dossiers5697.resoudre(desk, m['id'])
+        if not did:
+            return ''
+        from .parties56117 import bouton_html
+        return '<div class="v117-tete v117-tete-synthese">%s</div>' % bouton_html(prefix, did)
+    except Exception:   # noqa: BLE001 — la Synthèse s'affiche toujours
+        return ''
+
+
 def synthese_html(desk, auth, prefix, m, args):
     from .vue5651 import news_html
     owner = str(auth.get('owner') or 'cabinet')
-    out = _safe('L’essentiel', essentials_html, desk, prefix, m)
+    out = _bouton56117(desk, prefix, m)   # 5.6.117 (lot A, A2) : « Vérifier les parties » en tête de la Synthèse
+    out += _safe('L’essentiel', essentials_html, desk, prefix, m)
 
     def volet():   # 5.6.100 (lot D, § 22) : Conseil (points à négocier, obligations) ou Contentieux (actes, pièces, échéances vérifiées)
         from .dossiers56100 import volet_fiche_html
@@ -652,8 +666,10 @@ def agenda_html(desk, auth, prefix, m, args):
 def gestion_html(desk, auth, prefix, m, args):
     from .dossiers_ui5697 import gestion_html as gestion5697
     from .gestion_ui5697 import gestion_html as indicateurs5697   # 5.6.97 (lot gestion) : quatre indicateurs, source, forfait (droit « voir les honoraires »)
+    from .questionnaire56117 import lien_gestion as _lien56117c   # 5.6.117 (lot C, C1) : convention d'honoraires et lettre de mission
     return (_safe('Gestion', gestion5697, desk, _acteur5697(), prefix, m['id'], _safe('Intervenants', intervenants_html, desk, prefix, m))
             + _safe('Honoraires et encaissement', indicateurs5697, desk, _acteur5697(), prefix, m['id'])
+            + _safe('Convention et lettre de mission', _lien56117c, prefix, m)
             + '<p><a class="ax-btn ghost" href="%s">Préparer la clôture</a></p>' % e(prefix + _q(m['id'], 'cloture'), quote=True))
 
 
@@ -853,6 +869,8 @@ def page(desk, auth, prefix, args, shell):
     view = ALIASES.get(view, view)
     if view == 'simulation':   # 5.6.109 (lot N, F14) : même en-tête et même volet d'aperçu ; contenu rendu par simulation56109 (lecture seule)
         from .simulation56109 import page_dossier as _page56109n; return _page56109n(desk, auth, prefix, args, shell, m)
+    if view == 'mission-conseil':   # 5.6.117 (lot C, C1) : convention d'honoraires et lettre de mission (questionnaire56117), ouverte depuis Gestion
+        from .questionnaire56117 import page_dossier as _page56117c; return _page56117c(desk, auth, prefix, args, shell, m)
     if view == MISSIONS_IA:   # 5.6.112 : rendu 5.6.111 inchangé, sous l'onglet « Conversation IA »
         from .conversation56111 import page_dossier as _page56111f; return _page56111f(desk, auth, prefix, args, shell, m)
     if view not in dict(TABS) and view not in DETAIL_VIEWS:

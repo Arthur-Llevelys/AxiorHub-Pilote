@@ -75,6 +75,7 @@ TEXTES = {
     'conv_absent': 'LibreOffice absent : l’aperçu reste en texte, l’export reste au format Word.',
     'conv_win': 'Installez LibreOffice depuis son site officiel (libreoffice.org), puis rouvrez l’aperçu.',
     'conv_linux': 'Installez-le : sudo apt-get install -y libreoffice-writer',
+    'conv_macos': 'Installez LibreOffice depuis son site officiel (libreoffice.org) ou avec Homebrew (brew install --cask libreoffice), puis rouvrez l’aperçu.',
     'fen_ok': 'WebKitGTK présent : la fenêtre de l’application s’ouvre.',
     'fen_absent': 'WebKitGTK absent : l’application s’ouvre dans le navigateur à la place de sa fenêtre.',
     'fen_1': 'Installez : sudo apt-get install -y python3-gi gir1.2-gtk-3.0 gir1.2-webkit2-4.1',
@@ -157,7 +158,7 @@ def lancement(exe, systeme=None):
 def controles(config, lancer=False, systeme=None):
     """Liste des contrôles du poste. ``lancer`` : le moteur et la fenêtre Ubuntu sont réellement essayés (bouton, administrateur)."""
     from . import dictee56110 as D
-    systeme = systeme or ('windows' if _windows() else 'linux')
+    systeme = systeme or ('windows' if _windows() else 'macos' if __import__('sys').platform == 'darwin' else 'linux')
     state_dir = (config or {}).get('state_dir')
     out = []
     exe = D.executable()
@@ -184,8 +185,9 @@ def controles(config, lancer=False, systeme=None):
     if _convertisseur():
         out.append(_item('convertisseur', 'ok', TEXTES['conv_ok']))
     else:
-        out.append(_item('convertisseur', 'manque', TEXTES['conv_absent'], (TEXTES['conv_win'] if systeme == 'windows' else TEXTES['conv_linux'],)))
-    if systeme != 'windows' and _mode(config) == 'poste_linux':
+        out.append(_item('convertisseur', 'manque', TEXTES['conv_absent'], (TEXTES['conv_win'] if systeme == 'windows' else
+                                                                           TEXTES['conv_macos'] if systeme == 'macos' else TEXTES['conv_linux'],)))
+    if systeme not in ('windows', 'macos') and _mode(config) == 'poste_linux':   # 5.6.117 (lot M) : macOS n'a pas de fenêtre WebKitGTK
         if lancer:
             out.append(_item('fenetre', 'ok', TEXTES['fen_ok']) if _webkit_present() else _item('fenetre', 'manque', TEXTES['fen_absent'], (TEXTES['fen_1'],)))
         elif dernier.get('fenetre'):

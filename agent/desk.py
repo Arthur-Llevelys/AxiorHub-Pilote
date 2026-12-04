@@ -126,6 +126,10 @@ USER_JOBS |= {'courrier5679'}
 JOBS |= {'veille5688','memoire5688'}   # 5.6.88 : veille des sociétés (BODACC, sans modèle) ; repérage facultatif des faits et préférences, plafonné
 JOBS |= {'registre5688'}   # 5.6.88 : statuts, actes et comptes publics (INPI) copiés dans le dossier, hors de la réponse
 USER_JOBS |= {'registre5688'}
+JOBS |= {'parties56117'}   # 5.6.117 (lot A, A2) : « Vérifier les parties » — registres lus pour les parties du dossier, sans modèle (tourne IA en pause)
+USER_JOBS |= {'parties56117'}
+JOBS |= {'pieces56117'}   # 5.6.117 (lot H) : pièces au soutien d'un acte — PDF produits après validation du tableau et choix du format, sans modèle (tourne IA en pause)
+USER_JOBS |= {'pieces56117'}
 JOBS |= {'opportunites5676'}   # 5.6.76 : prospects repérés dans les courriels par le modèle local (propositions)
 JOBS |= {'accord56102'}   # 5.6.102 (lot K) : accord du client détecté (modèle local), plan documents → projet de courriel (jamais d'envoi)
 JOBS |= {'pilote_messagerie56102'}   # 5.6.102 (lot M) : réponse de Pilote dans la messagerie instantanée (« @pilote », « Résumer »)
@@ -140,6 +144,8 @@ JOBS |= {'tableau56103_dessin'}   # 5.6.103 (lot T) : « @pilote dessine » → 
 USER_JOBS |= {'tableau56103_dessin'}
 JOBS |= {'lecteur56106_resume'}   # 5.6.106 (lot V) : résumé par l'IA des courriels cochés (droits de la personne relus, jamais posté ni envoyé)
 USER_JOBS |= {'lecteur56106_resume'}
+JOBS |= {'revue56117_remplir'}   # 5.6.117 (lot B, B3) : remplissage de la revue des documents par le modèle configuré (droits de la personne relus, jamais d'envoi)
+USER_JOBS |= {'revue56117_remplir'}
 JOBS |= {'routine_message56106'}   # 5.6.106 (lot O) : routines « sur message » — courriels arrivés confrontés aux routines (travail automatique)
 JOBS |= {'vision56106_lecture'}   # 5.6.106 (lot I) : lecture d'une page par un modèle capable de voir (masquée avant tout envoi externe ; automatique : local seulement)
 USER_JOBS |= {'vision56106_lecture'}
@@ -674,6 +680,9 @@ class Desk:
         from . import closing56109, suites56109, formalites56109; closing56109.ensure_schema(self); suites56109.ensure_schema(self); formalites56109.ensure_schema(self)   # 5.6.109 (lot G3) : « À finaliser » des opérations (conditions, dépendances, journal, décisions qualifiées), suites et exécution (obligations sourcées, actions, échéancier), formalités supervisées (pièces exactes, effets distincts, documents, réservations), reçus
         from . import offre56109, collecte_portail56109, pappers_documents56109; offre56109.ensure_schema(self); collecte_portail56109.ensure_schema(self); pappers_documents56109.ensure_schema(self)   # 5.6.109 (lot G4) : commandes d'offre et PDF joint (reçus de brouillon), profils de portail, missions de collecte (messages, pièces, dates, brouillons, correspondances), appels et crédits Pappers (politique du dossier, autorisations, reçus)
         from .envoi_portail56111 import ensure_schema as ensure_portail56111_schema; ensure_portail56111_schema(self)   # 5.6.111 (lot P) : envois préparés sur un portail (après les profils de collecte et leur migration de capacités)
+        from .revue56117 import ensure_schema as ensure_revue56117_schema; ensure_revue56117_schema(self)   # 5.6.117 (lot B) : revue des documents (cellules, corrections, historique, questions, demandes, reçus) et arguments validés par l'avocat
+        from . import questionnaire56117, docassemble56117; questionnaire56117.ensure_schema(self); docassemble56117.ensure_schema(self)   # 5.6.117 (lot C) : questionnaire de mission (réponses de l'avocat, historique, documents produits, reçus) ; Docassemble facultatif (questionnaires approuvés, sessions, réponses reprises)
+        from .classement56117 import ensure_schema as ensure_classement56117_schema; ensure_classement56117_schema(self)   # 5.6.117 (lot G) : classements automatiques des courriels (lots, courriels, sous-dossiers créés) annulables 7 jours
         from .pseudo540 import ensure_schema as ensure_pseudo56109_schema   # 5.6.109 (lot P, P02) : révision durable du registre des identités ; en dernier : déclencheurs sur tous les registres déjà créés
         ensure_pseudo56109_schema(self)
 
@@ -1177,6 +1186,12 @@ class Desk:
         if kind=='registre5688':
             from .inpi5688 import perform as registre5688
             return registre5688(self,args)
+        if kind=='pieces56117':   # 5.6.117 (lot H) : pièces au soutien d'un acte (droits, empreintes relus ; création exclusive ; aucun modèle)
+            from .pieces56117 import executer as pieces56117
+            return pieces56117(self,args)
+        if kind=='parties56117':   # 5.6.117 (lot A, A2) : contrôle des parties auprès des registres (droits et versions relus, aucun modèle)
+            from .parties56117 import executer as parties56117
+            return parties56117(self,args)
         if kind=='memoire5688':
             from .memoire5688 import extraire
             return extraire(self,args)
@@ -1201,6 +1216,9 @@ class Desk:
         if kind=='vision56106_lecture':   # 5.6.106 (lot I) : lecture d'une page par un modèle capable de voir
             from .vision56106 import job as vision56106_job
             return vision56106_job(self,args)
+        if kind=='revue56117_remplir':   # 5.6.117 (lot B, B3) : revue des documents du dossier (une lecture par pièce, cellules sourcées)
+            from .revue56117 import job as revue56117_job
+            return revue56117_job(self,args)
         if kind=='lecteur56106_resume':   # 5.6.106 (lot V) : résumé des courriels cochés (volet de droite de Courriels)
             from .lecteur56106 import job as lecteur56106_job
             return lecteur56106_job(self,args)

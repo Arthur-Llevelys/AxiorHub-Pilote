@@ -449,9 +449,14 @@ def _lien_nextcloud(desk, dossier):
 
 
 def _ouvrir_sur_le_poste(chemin, mode):
-    """Poste Windows : application par défaut, ou l'Explorateur sur le fichier sélectionné ; Ubuntu : ``xdg-open``. Jamais d'interpréteur."""
+    """Poste Windows : application par défaut, ou l'Explorateur sur le fichier sélectionné ; Ubuntu : ``xdg-open`` ; macOS (5.6.117, lot M) :
+    ``open``, ou ``open -R`` (Finder, fichier sélectionné). Jamais d'interpréteur."""
     import subprocess
     import sys
+    if sys.platform == 'darwin':
+        from . import macos56117 as M
+        M.lancer(M.commande_reveler(chemin) if mode == 'dossier' else M.commande_ouvrir(chemin))
+        return
     if sys.platform.startswith('win'):
         if mode == 'dossier':
             subprocess.Popen('explorer /select,"%s"' % str(chemin))   # noqa: S602,S607 — chemin rangé par AxiorHub (aucun guillemet possible)

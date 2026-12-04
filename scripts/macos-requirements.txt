@@ -1,0 +1,9 @@
+# 5.6.117 (lot M) : dépendances de construction et d'exécution de l'application macOS (scripts/build-macos.py), mêmes versions que Windows
+waitress==3.0.2
+cryptography==44.0.0
+pypdf==4.3.1
+pypdfium2==4.30.0
+tzdata==2024.2
+pyinstaller==6.11.0
+pyinstaller-hooks-contrib==2024.9
+pillow==10.3.0

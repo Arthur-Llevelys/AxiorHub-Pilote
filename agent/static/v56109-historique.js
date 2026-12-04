@@ -9,6 +9,10 @@
    effacée), « Corbeille » (restaurer avant l'expiration ; ensuite, purge définitive par le serveur) et « Continuer ici » (le prochain
    envoi poursuit la discussion, dans le même dossier : v567.js lit dock.dataset.h113Fil ; le serveur revérifie propriétaire ou
    participant, dossier et contexte). « Effacer l'affichage » (v567.js) ne supprime rien.
+   5.6.117 : sur un écran large, « Historique » ouvre un VOLET À GAUCHE de l'assistant (liste, recherche, corbeille) ; la discussion
+   choisie s'affiche dans la zone centrale de l'assistant. Écran étroit, assistant intégré à une page ou pas assez de place à gauche :
+   présentation d'avant (dans la zone centrale). « Ouvrir en grand » retient la page de départ ; dans la vue agrandie, « Réduire »
+   y revient et rouvre l'assistant en volet, sur la même discussion (sessionStorage de l'onglet : aucun contenu de discussion).
    Texte inséré par textContent uniquement ; aucun HTML reçu n'est injecté. */
 (function () {
   'use strict';
@@ -18,6 +22,12 @@
   var compte = meta('axiorhub-compte') || 'c';
   var API = prefix + '/api440/m56109/historique/';
   var CLE_VUE = 'h109-vue:' + compte;
+  var CLE_RETOUR = 'h117-retour:' + compte, CLE_ROUVRIR = 'h117-rouvrir:' + compte;
+  // 5.6.117 : adresse de retour acceptée seulement si c'est un chemin de CE site (préfixe compris), jamais une autre origine
+  function retourSur(u) {
+    return typeof u === 'string' && u.charAt(0) === '/' && u.charAt(1) !== '/' && u.indexOf('\\') < 0 && !/[\u0000-\u001f]/.test(u)
+      && u.indexOf(prefix + '/') === 0 && u.split('?')[0] !== prefix + '/assistant';
+  }
 
   function el(tag, texte, cls) { var n = document.createElement(tag); if (texte !== undefined && texte !== null) n.textContent = texte; if (cls) n.className = cls; return n; }
   function lire(k) { try { return JSON.parse(sessionStorage.getItem(k) || 'null'); } catch (e) { return null; } }
@@ -56,6 +66,7 @@
     bouton.querySelector('.h109-icone').setAttribute('aria-hidden', 'true');
     var nouvelle = el('button', 'Nouvelle discussion', 'h109-tete-bouton'); nouvelle.type = 'button'; nouvelle.id = 'h109-nouvelle';
     var grand = el('a', 'Ouvrir en grand', 'h109-tete-bouton'); grand.id = 'h109-grand'; grand.href = prefix + '/assistant?vue=historique';
+    grand.addEventListener('click', function () { var ici = location.pathname + location.search; if (retourSur(ici)) ecrire(CLE_RETOUR, ici); });
     var barre = el('div', null, 'h109-tete-barre'); barre.setAttribute('role', 'group'); barre.setAttribute('aria-label', 'Discussions');
     barre.append(bouton, nouvelle, grand);
     var avant = tete.querySelector('#ws-ai-wide') || tete.querySelector('#ws-ai-close');
@@ -71,8 +82,33 @@
     bCorbeille.setAttribute('aria-controls', 'h113-corbeille-liste'); bCorbeille.setAttribute('aria-expanded', 'false');
     var corbeille = el('section', null, 'h113-corbeille-liste'); corbeille.id = 'h113-corbeille-liste'; corbeille.hidden = true;
     corbeille.setAttribute('aria-label', 'Corbeille des discussions');
-    panneau.append(recherche, bCorbeille, statut, liste, suite, corbeille, fil);
+    var teteVolet = el('div', null, 'h117-tete-volet'), fermerVolet = el('button', '×', 'h117-fermer-volet'); fermerVolet.type = 'button';
+    fermerVolet.setAttribute('aria-label', 'Fermer l’historique'); fermerVolet.title = 'Fermer l’historique';
+    teteVolet.append(el('h3', 'Historique', 'h117-titre-volet'), fermerVolet);
+    panneau.append(teteVolet, recherche, bCorbeille, statut, liste, suite, corbeille, fil);
     corps.insertBefore(panneau, corps.firstChild);
+    // 5.6.117 : volet à gauche quand la place le permet (écran large, assistant flottant, au moins 300 px libres à sa gauche)
+    var largeur = window.matchMedia ? window.matchMedia('(min-width: 961px)') : null;
+    function cote() {
+      if (dock.hidden || dock.classList.contains('ws-ai-dock--embedded') || !largeur || !largeur.matches) return false;
+      return dock.getBoundingClientRect().left >= 300;
+    }
+    function placer() {
+      var c = !panneau.hidden && cote();
+      dock.classList.toggle('h117-cote', c);
+      if (c) {
+        if (panneau.parentNode !== dock) dock.appendChild(panneau);
+        if (fil.parentNode !== corps) corps.insertBefore(fil, corps.firstChild);
+        panneau.style.width = Math.round(Math.min(384, dock.getBoundingClientRect().left - 16)) + 'px';
+      } else {
+        if (panneau.parentNode !== corps) corps.insertBefore(panneau, corps.firstChild);
+        if (fil.parentNode !== panneau) panneau.append(fil);
+        panneau.style.width = '';
+      }
+    }
+    window.addEventListener('resize', function () { clearTimeout(placer._t); placer._t = setTimeout(placer, 150); });
+    if (window.ResizeObserver) new ResizeObserver(function () { clearTimeout(placer._t); placer._t = setTimeout(placer, 150); }).observe(dock);
+    fermerVolet.addEventListener('click', function () { basculer(false); bouton.focus(); });
     var curseur = null;
     var suiteFil = el('p', null, 'h113-suite'); suiteFil.hidden = true; suiteFil.setAttribute('role', 'status'); suiteFil.id = 'h113-suite';
     corps.insertBefore(suiteFil, panneau.nextSibling);
@@ -138,6 +174,7 @@
       b.append(el('span', x.title, 'h109-titre'), el('span', dateLocale(x.updated) + ' · ' + x.dossier + ' · ' + x.etat_libelle, 'h109-meta'));
       if (x.extrait) b.append(el('span', x.extrait, 'h109-extrait'));
       b.addEventListener('click', function () { ouvrirFil(x.id); });
+      li.dataset.fil = x.id; if (fil.dataset.fil === x.id && !fil.hidden) li.classList.add('h109-choisi');
       li.append(b); return li;
     }
     function charger(ajouter) {
@@ -151,14 +188,18 @@
         statut.textContent = liste.children.length ? '' : 'Aucune discussion pour le moment.';
       }).catch(function (e) { statut.textContent = e.message || 'Historique indisponible pour le moment.'; });
     }
+    function choisir(id) { Array.prototype.forEach.call(liste.children, function (li) { li.classList.toggle('h109-choisi', li.dataset.fil === id); }); }
     function ouvrirFil(id) {
-      fil.hidden = false; liste.hidden = true; suite.hidden = true; recherche.hidden = true; bCorbeille.hidden = true; corbeille.hidden = true; fil.dataset.fil = id; fil.textContent = '';
+      var lateral = dock.classList.contains('h117-cote');
+      fil.hidden = false; fil.dataset.fil = id; fil.textContent = ''; corbeille.hidden = true;
+      if (lateral) { choisir(id); corps.scrollTop = 0; }
+      else { liste.hidden = true; suite.hidden = true; recherche.hidden = true; bCorbeille.hidden = true; }
       statut.textContent = 'Chargement…';
       grand.href = prefix + '/assistant?' + q({ vue: 'historique', thread: id });
       obtenir('messages?' + q({ id: id, limite: 50 })).then(function (d) {
         statut.textContent = '';
-        var retour = el('button', '← Toutes les discussions', 'h109-retour'); retour.type = 'button';
-        function versListe() { fil.hidden = true; liste.hidden = false; recherche.hidden = false; bCorbeille.hidden = false; suite.hidden = !curseur; grand.href = prefix + '/assistant?vue=historique'; memoriser(); }
+        var retour = el('button', lateral ? '× Fermer cette discussion' : '← Toutes les discussions', 'h109-retour'); retour.type = 'button';
+        function versListe() { fil.hidden = true; liste.hidden = false; recherche.hidden = false; bCorbeille.hidden = false; suite.hidden = !curseur; grand.href = prefix + '/assistant?vue=historique'; choisir(''); memoriser(); }
         retour.addEventListener('click', versListe);
         fil.append(retour, el('h3', d.thread.title || 'Discussion', 'h109-fil-titre'),
           el('p', 'Rouvrir une discussion ne relance aucune instruction.', 'h109-note'));
@@ -201,6 +242,8 @@
     }
     function basculer(ouvrir) {
       panneau.hidden = !ouvrir; bouton.setAttribute('aria-expanded', String(ouvrir));
+      if (!ouvrir) fil.hidden = true;
+      placer();
       if (ouvrir && !liste.children.length) charger(false);
       if (ouvrir) { corps.scrollTop = 0; recherche.focus({ preventScroll: true }); }
       memoriser();
@@ -229,6 +272,11 @@
       new MutationObserver(function (_, obs) { if (!dock.hidden && etat) { rendre(); obs.disconnect(); } }).observe(dock, { attributes: true, attributeFilter: ['hidden'] });
       if (!dock.hidden) rendre();
     }
+    if (lire(CLE_ROUVRIR)) {   // 5.6.117 : « Réduire » depuis la vue agrandie : l'assistant se rouvre en volet sur cette page
+      try { sessionStorage.removeItem(CLE_ROUVRIR); } catch (e) { /* */ }
+      var rouvrir = function () { var l = document.getElementById('ws-ai-launcher'); if (l && dock.hidden) l.click(); };
+      if (document.readyState === 'complete') setTimeout(rouvrir, 0); else window.addEventListener('load', function () { setTimeout(rouvrir, 0); });
+    }
   }
 
   /* ------------------------------------------------------------------ vue agrandie (/assistant?vue=historique) */
@@ -252,6 +300,18 @@
       var m2 = racine.querySelector('[data-h109-messages]'); if (m2) m2.scrollTop = m2.scrollHeight;
     }
     var choisi = racine.querySelector('.h109-choisi a'); if (choisi && choisi.scrollIntoView) choisi.scrollIntoView({ block: 'nearest' });
+
+    // 5.6.117 : « Réduire » : retour à la page de départ, assistant rouvert en volet sur la discussion affichée
+    var reduire = racine.querySelector('[data-h109-reduire]');
+    if (reduire) {
+      var depart = lire(CLE_RETOUR);
+      if (retourSur(depart)) reduire.href = depart;
+      reduire.addEventListener('click', function () {
+        var fil = new URLSearchParams(location.search).get('thread') || '';
+        ecrire(CLE_VUE + ':volet', { ouvert: !!fil, fil: fil, q: '' });
+        ecrire(CLE_ROUVRIR, 1);
+      });
+    }
 
     // brouillon privé, côté serveur (un par fil, et un pour « Nouvelle discussion »)
     var zone = racine.querySelector('[data-h109-brouillon]');

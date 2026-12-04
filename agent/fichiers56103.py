@@ -118,6 +118,8 @@ def ensure_schema(desk):
     """Tables du lot (création idempotente au démarrage, mécanisme de ``Desk`` ; jamais pendant un GET)."""
     desk.db.executescript(SCHEMA)
     desk.db.commit()
+    from .explorateur56117 import ensure_schema as explorateur56117   # 5.6.117 (lot F) : annulations et confirmations de l'explorateur
+    explorateur56117(desk)
 
 
 def _maintenant():
@@ -442,7 +444,13 @@ class SourceNextcloud(Source):
 
     def corbeille(self, chemin, etag):
         if not etag:
-            raise Stop('version_perimee')
+            # 5.6.117 (lot F) : un dossier n'a pas toujours d'ETag (dossier local du serveur) ; un fichier sans ETag reste refusé
+            p = self.proprietes(chemin)
+            if not p['dossier']:
+                raise Stop('version_perimee')
+            etag = p['etag']
+            if not etag and self._http() is not None:
+                raise Stop('version_perimee')
         try:
             self.dav.trash_file(chemin, etag)
         except Stop as ex:
@@ -548,7 +556,7 @@ class SourceLocale(Source):
         self.dossiers = {d['id']: d for d in (dossiers if dossiers is not None else dossiers_locaux(desk))}
 
     def capacites(self):
-        return frozenset({'ecriture', 'versions'})
+        return frozenset({'ecriture', 'versions', 'corbeille'})   # 5.6.117 (lot F) : corbeille « .axiorhub-corbeille » du dossier parent
 
     def racines(self):
         return [{'chemin': '/' + i, 'nom': d.get('nom') or Path(d['chemin']).name or d['chemin'], 'surveille': bool(d.get('surveille'))}
@@ -706,6 +714,33 @@ class SourceLocale(Source):
         with open(src, 'rb') as a, open(dst, 'xb') as b:
             shutil.copyfileobj(a, b, 1 << 20)
 
+    def corbeille(self, chemin, etag):
+        """5.6.117 (lot F) : déplacement dans ``.axiorhub-corbeille`` du dossier parent (même convention que ``dav.LocalFolder`` :
+        « nom.horodatage.jeton »), jamais une suppression ; un fichier changé depuis l'affichage est refusé (ETag). Rend le chemin logique
+        de l'élément dans la corbeille (restauration, annulation)."""
+        reel = self.reel(chemin)
+        if reel in {os.path.realpath(d['chemin']) for d in self.dossiers.values()}:
+            raise Stop('racine_non_modifiable')
+        try:
+            st = os.lstat(reel)
+        except OSError:
+            raise Stop('introuvable') from None
+        if statmod.S_ISLNK(st.st_mode):
+            raise Stop('introuvable')
+        if not statmod.S_ISDIR(st.st_mode) and etag and self.etag_de(os.stat(reel)) != etag:
+            raise Stop('version_perimee')
+        _refuser_base(reel)
+        poubelle = os.path.join(os.path.dirname(reel), CORBEILLE_LOCALE)
+        if os.path.islink(poubelle):
+            raise Stop('introuvable')
+        os.makedirs(poubelle, exist_ok=True)
+        nom = '%s.%s.%s' % (os.path.basename(reel), datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S.%fZ'), secrets.token_hex(4))
+        cible = os.path.join(poubelle, nom)
+        if os.path.lexists(cible):
+            raise Stop('destination_occupee')
+        os.rename(reel, cible)
+        return _parent(chemin).rstrip('/') + '/' + CORBEILLE_LOCALE + '/' + nom
+
     def versions(self, chemin):
         parts = [p for p in clean_path(chemin).split('/') if p]
         racine, rel = parts[0], '/'.join(parts[1:])
@@ -730,6 +765,7 @@ class SourceLocale(Source):
         return data
 
 
+CORBEILLE_LOCALE = '.axiorhub-corbeille'   # 5.6.117 (lot F) : même nom que la corbeille de ``dav.LocalFolder``
 ORIGINES = {'changement': 'Changement repéré', 'premiere': 'Premier relevé', 'avant_restauration': 'Avant une restauration'}
 
 # Sources ajoutées par d'autres lots (OneDrive / SharePoint : lot M) : ident → (libellé, fabrique(desk, auth, acteur) -> Source | None)
@@ -1144,25 +1180,32 @@ def transferer(desk, auth, acteur, mode, src_ident, chemin, etag, dst_ident, dos
         raise Stop('destination_dans_la_source')
 
     def faire():
-        _effet(desk)
-        with _GardeReserves(s) as reserves:              # 5.6.106 (F1) : contrôle de l'arborescence juste avant l'effet, sous le verrou des réservations
-            _exiger_arborescence(chemin, reserves, cible=cible, autre_source=s.ident != d.ident)
-            if s.ident == d.ident:
-                if mode == 'copier':
-                    s.copier(chemin, cible)
-                else:
-                    s.deplacer(chemin, cible, etag)
-                    _suivre_notes(desk, s.ident, chemin, cible)
-            else:
-                if mode == 'deplacer':
-                    raise Stop('deplacement_entre_sources')
-                p = s.proprietes(chemin)
-                if p['dossier']:
-                    raise Stop('copie_dossier_entre_sources')
-                d.ecrire(cible, s.lire(chemin, LECTURE_MAX))
-        _journal(desk, acteur, mode, {'source': s.ident, 'chemin': chemin, 'vers_source': d.ident, 'vers': cible})
+        transfert(desk, acteur, mode, s, chemin, etag, d, cible)
         return {'ok': True, 'chemin': cible, 'message': ('Copié dans « %s ».' if mode == 'copier' else 'Déplacé dans « %s ».') % _nom(dossier)}
     return executer(desk, acteur, cle, mode, {'s': s.ident, 'c': chemin, 'e': etag, 'd': d.ident, 'v': cible}, faire)
+
+
+def transfert(desk, acteur, mode, s, chemin, etag, d, cible):
+    """Effet d'une copie ou d'un déplacement déjà autorisé (``cible`` normalisée et autorisée dans ``d``) : pause de l'IA, contrôle de
+    l'arborescence réservée sous verrou, jamais d'écrasement, notes suivies, journal. 5.6.117 (lot F) : partagé avec ``explorateur56117``
+    (presse-papiers, glisser-déposer, annulation), qui choisit lui-même un nom libre « (2) »."""
+    _effet(desk)
+    with _GardeReserves(s) as reserves:              # 5.6.106 (F1) : contrôle de l'arborescence juste avant l'effet, sous le verrou des réservations
+        _exiger_arborescence(chemin, reserves, cible=cible, autre_source=s.ident != d.ident)
+        if s.ident == d.ident:
+            if mode == 'copier':
+                s.copier(chemin, cible)
+            else:
+                s.deplacer(chemin, cible, etag)
+                _suivre_notes(desk, s.ident, chemin, cible)
+        else:
+            if mode == 'deplacer':
+                raise Stop('deplacement_entre_sources')
+            p = s.proprietes(chemin)
+            if p['dossier']:
+                raise Stop('copie_dossier_entre_sources')
+            d.ecrire(cible, s.lire(chemin, LECTURE_MAX))
+    _journal(desk, acteur, mode, {'source': s.ident, 'chemin': chemin, 'vers_source': d.ident, 'vers': cible})
 
 
 def corbeille(desk, auth, acteur, ident, chemin, etag, cle, sources_=None):

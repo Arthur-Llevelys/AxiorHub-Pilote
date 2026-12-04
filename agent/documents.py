@@ -11,6 +11,7 @@ try:
 except ImportError:   # Windows : pas de limites de ressources par processus
     resource = None
 import subprocess
+import sys
 import tempfile
 import time
 import zipfile
@@ -173,10 +174,13 @@ def _poppler_missing():
 def limits():
     if resource is None:
         return
-    resource.setrlimit(resource.RLIMIT_CPU, (90, 90))
-    resource.setrlimit(resource.RLIMIT_AS, (1800 * 1024**2, 1800 * 1024**2))
-    resource.setrlimit(resource.RLIMIT_FSIZE, (70 * 1024**2, 70 * 1024**2))
-    resource.setrlimit(resource.RLIMIT_NOFILE, (96, 96))
+    for nom, valeur in (('RLIMIT_CPU', 90), ('RLIMIT_AS', 1800 * 1024**2), ('RLIMIT_FSIZE', 70 * 1024**2), ('RLIMIT_NOFILE', 96)):
+        try:
+            resource.setrlimit(getattr(resource, nom), (valeur, valeur))
+        except (ValueError, OSError):
+            # 5.6.117 (lot M) : macOS refuse certaines limites (RLIMIT_AS) ; sous Linux, une erreur reste une erreur
+            if sys.platform != 'darwin':
+                raise
 
 
 def command(args, timeout=90):

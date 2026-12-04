@@ -34,6 +34,9 @@ SECTION = dict(FAMILLES)
 ONGLET_COURT = ('production',)
 # Écrans rattachés à l'onglet d'une fonction sans être une fonction du registre (F05 : Paramètres › Administration).
 ECRANS = {'/administration/fonctions-peu-utilisees': 'administration'}
+# 5.6.117 (lot F, F5) : fonction ouverte par l'entrée d'une famille dans le panneau quand ce n'est pas son premier onglet (« Dossiers »
+# garde son entrée vers /dossiers alors que « Explorateur de fichiers » est son premier onglet).
+PORTES = {'dossiers': 'dossiers'}
 
 
 def membres(famille):
@@ -168,7 +171,7 @@ def panneau(rows, current, prefix, lang=None):
             permis = [par_id[f] for f in membres(fam) if f in par_id]
             if not permis:
                 continue
-            first = permis[0]
+            first = next((r for r in permis if r['id'] == PORTES.get(fam)), permis[0])
             nom = libelle(fam, lang)
             # 5.6.101 (intégration, P02) : la famille porte son nom et ceux de ses fonctions ; descriptions et anciens noms ne sont que dans
             # l'index masqué (une fois par fonction), qui s'affiche dès la recherche — le panneau, présent dans chaque page, pesait 55 ko

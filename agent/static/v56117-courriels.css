@@ -1,0 +1,80 @@
+/* AxiorHub 5.6.117 (lot G) — page Courriels : « Résumer », « Répondre par IA », « Classer automatiquement » toujours visibles dans la
+   barre de la liste (v56117-courriels.js), volets de l'aperçu du classement, du suivi des réponses et des derniers classements, bandeau
+   « Annuler ». Variables --ax-* des feuilles existantes (clair et sombre) ; couleurs propres déclarées pour les deux thèmes. */
+
+/* ---- G1 : barre de la liste (à droite, sur la ligne de « Nouveau » ; libellés courts puis « Plus » si la place manque) */
+#bx5625.g117 .g117-barre{order:5;flex:none;display:inline-flex;align-items:center;gap:4px;margin-left:auto;min-width:0}
+#bx5625.g117 .g117-btn{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;border:1px solid var(--ax-line,#d0d7e2)}
+#bx5625.g117 .g117-btn .g117-ico{line-height:1}
+#bx5625.g117 .g117-btn .g117-court{display:none}
+#bx5625.g117 .g117-btn .g117-nb{font-variant-numeric:tabular-nums}
+#bx5625.g117 .g117-btn[aria-disabled=true]{opacity:.6;cursor:default}
+#bx5625.g117 .g117-btn[aria-disabled=false]{border-color:var(--ax-accent,#1f4e9c);color:var(--ax-accent,#1f4e9c);font-weight:600}
+#bx5625.g117 .g117-btn:focus-visible,#bx5625.g117 .g117-item:focus-visible{outline:2px solid var(--ax-accent,#1f4e9c);outline-offset:1px}
+#bx5625.g117 .g117-tete.g117-court .g117-btn .g117-lib{display:none}
+#bx5625.g117 .g117-tete.g117-court .g117-btn .g117-court{display:inline}
+#bx5625.g117 .g117-tete.g117-replie .g117-barre{display:none}
+#bx5625.g117 .g117-tete:not(.g117-replie) .g117-item{display:none}
+#bx5625.g117 .g117-item[aria-disabled=true]{opacity:.6}
+/* « Traiter (IA) » (5.6.70) et « Résumer avec l'IA » des actions groupées (5.6.106) : remplacés par les boutons ci-dessus (même service) */
+#bx5625.g117 .bx5625-head .c5670-traiter{display:none!important}
+#bx5625.g117 .lx56106-v>.g117-remplace,#bx5625.g117 .lx56106-v>button:first-child{display:none}
+
+/* ---- G5 : bandeau « n courriels classés — Annuler » (pleine largeur, sous la barre) */
+#bx5625.g117 .g117-bandeau{order:9;flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 0;padding:3px 6px 3px 10px;border-radius:8px;
+  background:#e3f3e8;color:#14532d;border:1px solid #9fd3b0;font-size:14px;min-width:0}
+#bx5625.g117 .g117-bandeau-texte{min-width:0;overflow-wrap:anywhere}
+#bx5625.g117 .g117-bandeau .ax-btn{min-height:28px;padding:2px 10px}
+#bx5625.g117 .g117-bandeau .g117-fermer{margin-left:auto;min-width:28px;padding:2px 8px}
+:root[data-theme="dark"] #bx5625.g117 .g117-bandeau{background:#16301f;color:#bfeccd;border-color:#2f6b45}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #bx5625.g117 .g117-bandeau{background:#16301f;color:#bfeccd;border-color:#2f6b45}}
+
+/* ---- volets (dans la colonne du lecteur, comme le résumé de la 5.6.106) */
+.g117-volet{min-width:0}
+.g117-volet select,.g117-volet textarea{font:inherit;font-size:14px;max-width:100%;min-height:32px;padding:3px 6px;border:1px solid var(--ax-line,#d0d7e2);border-radius:6px;
+  background:var(--ax-card,#fff);color:var(--ax-ink,#1b2430);box-sizing:border-box}
+.g117-lignes,.g117-lots,.g117-lot-courriels{list-style:none;margin:0;padding:0;display:grid;gap:8px;min-width:0}
+.g117-ligne{display:grid;gap:3px;padding:8px 10px;border:1px solid var(--ax-line,#dfe3e9);border-radius:8px;min-width:0}
+.g117-ligne.g117-inactive{opacity:.7}
+.g117-ligne-tete{display:flex;align-items:flex-start;gap:8px;min-width:0}
+.g117-ligne-tete label{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;cursor:pointer}
+.g117-ligne-tete input{width:18px;height:18px;margin:2px 0 0;flex:none}
+.g117-ligne p{margin:0;overflow-wrap:anywhere}
+.g117-choix{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.g117-choix select{flex:1 1 220px;min-width:0}
+.g117-confiance{flex:none;padding:0 8px;border-radius:999px;font-size:13px;font-weight:600;line-height:1.6;white-space:nowrap}
+.g117-confiance-sure{color:#1d6b35;background:#e3f3e8}
+.g117-confiance-probable{color:#8a3800;background:#fdf0e3}
+.g117-confiance-aucune{color:#4b5563;background:#eef0f3}
+:root[data-theme="dark"] .g117-confiance-sure{color:#8fdca7;background:#16301f}
+:root[data-theme="dark"] .g117-confiance-probable{color:#ffc58f;background:#3a2412}
+:root[data-theme="dark"] .g117-confiance-aucune{color:#d1d5db;background:#2a2f37}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .g117-confiance-sure{color:#8fdca7;background:#16301f}
+  :root:not([data-theme="light"]) .g117-confiance-probable{color:#ffc58f;background:#3a2412}
+  :root:not([data-theme="light"]) .g117-confiance-aucune{color:#d1d5db;background:#2a2f37}
+}
+.g117-pied{display:flex;flex-wrap:wrap;gap:6px}
+.g117-themes summary{cursor:pointer;font-size:14px}
+.g117-themes-corps{display:grid;gap:6px;padding-top:6px}
+.g117-themes-zone{width:100%}
+.g117-themes-liste{margin:0;white-space:pre-wrap;font:inherit;font-size:14px}
+.g117-etat{margin:0;font-size:14px}
+.g117-etat-pret{color:#1d6b35;font-weight:600}
+.g117-etat-echec{color:#a2191f;font-weight:600}
+.g117-etat-attente,.g117-etat-a_decider{color:#8a3800}
+:root[data-theme="dark"] .g117-etat-pret{color:#8fdca7}
+:root[data-theme="dark"] .g117-etat-echec{color:#ffb4ab}
+:root[data-theme="dark"] .g117-etat-attente,:root[data-theme="dark"] .g117-etat-a_decider{color:#ffc58f}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .g117-etat-pret{color:#8fdca7}
+  :root:not([data-theme="light"]) .g117-etat-echec{color:#ffb4ab}
+  :root:not([data-theme="light"]) .g117-etat-attente,:root:not([data-theme="light"]) .g117-etat-a_decider{color:#ffc58f}
+}
+.g117-lot-ligne{display:grid;gap:4px;padding:6px 10px;border:1px solid var(--ax-line,#dfe3e9);border-radius:8px;min-width:0}
+.g117-lot-ligne>.ax-btn{justify-self:start}
+.g117-lot summary{cursor:pointer;font-weight:600;overflow-wrap:anywhere}
+.g117-lot-courriels{gap:4px;padding:6px 0 0}
+.g117-lot-courriels li{overflow-wrap:anywhere;font-size:14px}
+/* « Résumer » (5.6.106) : échéances et dossiers concernés ajoutés au volet */
+.lx56106-resume .g117-liste-simple{margin:0;padding-left:18px}

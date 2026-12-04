@@ -10,3 +10,4 @@
 *.onnx binary
 *.alk binary
 *.bin binary
+*.webp binary

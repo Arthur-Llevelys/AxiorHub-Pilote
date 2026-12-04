@@ -20,6 +20,7 @@ import os
 from pathlib import Path
 import socket
 import stat
+import sys
 import time
 
 from . import portable
@@ -28,11 +29,15 @@ BROAD_SIDS = {'WD': 'Tout le monde', 'BU': 'Utilisateurs', 'AU': 'Utilisateurs a
               'AN': 'Accès anonyme', 'BG': 'Invités', 'S-1-1-0': 'Tout le monde', 'S-1-5-32-545': 'Utilisateurs',
               'S-1-5-11': 'Utilisateurs authentifiés', 'S-1-5-4': 'Utilisateurs interactifs', 'S-1-5-7': 'Accès anonyme', 'S-1-5-32-546': 'Invités'}
 MODES = {'serveur': 'Serveur Linux', 'poste_linux': 'Poste de travail Linux', 'windows': 'Poste de travail Windows'}
+if sys.platform == 'darwin':   # 5.6.117 (lot M) : un Mac est toujours un poste, traité comme un poste Unix (droits POSIX, superviseur)
+    MODES['poste_linux'] = 'Poste de travail macOS'
 
 
 def install_mode(config, auth=None):
     if portable.WINDOWS:
         return 'windows'
+    if sys.platform == 'darwin':   # 5.6.117 (lot M) : jamais de serveur sous macOS (ni systemd ni /etc) : poste Unix
+        return 'poste_linux'
     if (auth or {}).get('poste') or os.environ.get('AXIORHUB_POSTE_HOME'):
         return 'poste_linux'
     path = str(config.get('_path') or '')
@@ -56,6 +61,10 @@ def _runtime_path(config):
     data = Path(str(config.get('_path') or '')).parent
     if portable.WINDOWS:
         return data.parent / 'journaux' / 'runtime.json'
+    if sys.platform == 'darwin':   # 5.6.117 (lot M) : …/Library/Application Support/AxiorHub Pilote/donnees → …/Library/Logs/AxiorHub Pilote
+        from .macos56117 import dossiers
+        home = data.parents[3] if data.name == 'donnees' and len(data.parents) > 3 and data.parent.parent.name == 'Application Support' else Path.home()
+        return dossiers(home)['journaux'] / 'runtime.json'
     home = data.parent.parent.parent if data.name == 'axiorhub-pilote' else Path.home()
     return home / '.local' / 'state' / 'axiorhub-pilote' / 'runtime.json'
 
@@ -348,6 +357,9 @@ def relaunch_hint(config):
     mode = install_mode(config)
     if mode == 'windows':
         return 'Pour relancer : fermez puis rouvrez AxiorHub Pilote (menu Démarrer) ; le superviseur redémarre l’interface, le moteur et la veille.'
+    if mode == 'poste_linux' and sys.platform == 'darwin':   # 5.6.117 (lot M)
+        return ('Pour relancer : quittez AxiorHub Pilote (Cmd-Q ou « Quitter ») puis rouvrez-le depuis le dossier Applications ; le superviseur '
+                'redémarre les services.')
     if mode == 'poste_linux':
         return 'Pour relancer : fermez puis rouvrez AxiorHub Pilote depuis le menu des applications ; le superviseur redémarre les services.'
     return ('Pour relancer : <code>sudo systemctl restart axiorhub-mail-desk-worker.service axiorhub-mail-desk-worker@2.service '

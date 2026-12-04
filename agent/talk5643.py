@@ -16,6 +16,7 @@
 import os
 import shutil
 import subprocess
+import sys
 from html import escape as e
 import json
 import re
@@ -128,6 +129,9 @@ def _navigateur_application():
         trouve = shutil.which(nom)
         if trouve:
             return trouve
+    if sys.platform == 'darwin':   # 5.6.117 (lot M) : Edge, Chrome ou Chromium dans /Applications ou ~/Applications
+        from .macos56117 import executable_navigateur
+        return executable_navigateur()
     return None
 
 

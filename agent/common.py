@@ -53,7 +53,21 @@ def private_json(path, value):
                 os.chown(tmp, st.st_uid, st.st_gid)
         except OSError:
             pass
-    os.replace(tmp, target)
+    _remplacer(tmp, target)
+
+
+def _remplacer(tmp, target, essais=40, pause=0.05):
+    """5.6.117 : ``os.replace`` refusé par Windows (« Accès refusé ») tant qu'un autre fil ou processus lit la cible, par exemple pendant
+    des créations de dossiers simultanées (B03) : nouvel essai pendant 2 s au plus, puis l'erreur d'origine. Ailleurs, un seul essai."""
+    import time
+    for n in range(essais if os.name == 'nt' else 1):
+        try:
+            os.replace(tmp, target)
+            return
+        except PermissionError:
+            if os.name != 'nt' or n == essais - 1:
+                raise
+            time.sleep(pause)
 
 
 def read_secret(path):

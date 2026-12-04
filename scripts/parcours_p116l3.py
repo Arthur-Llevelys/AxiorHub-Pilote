@@ -315,12 +315,15 @@ def p116s_liste(banc, s):
         tout.check()
         n = p.locator('#bx5625-rows .c5670-pick input').count()
         verifier(p.locator('#bx5625-rows .c5670-pick input:checked').count() == n, '« tout cocher » ne coche pas toutes les lignes')
-        verifier(p.locator('#bx56106-actions').is_visible() and p.locator('.c5670-traiter').is_visible(), 'actions groupées ou « Traiter (IA) » absents avec la sélection')
+        # 5.6.117 (lot G) : « Traiter (IA) » devient « Répondre par IA », toujours visible dans la barre (grisé sans sélection)
+        verifier(p.locator('#bx56106-actions').is_visible() and p.locator('[data-g117="repondre"]').get_attribute('aria-disabled') == 'false',
+                 'actions groupées ou « Répondre par IA » absents avec la sélection')
         p.locator('#bx5625-rows .c5670-pick input').first.uncheck()
         verifier(tout.evaluate('c => c.indeterminate && !c.checked'), 'case « tout cocher » : état partiel non montré')
         tout.check()
         tout.uncheck()
-        verifier(p.locator('#bx5625-rows .c5670-pick input:checked').count() == 0 and not p.locator('.c5670-traiter').is_visible(), '« tout décocher » sans effet')
+        verifier(p.locator('#bx5625-rows .c5670-pick input:checked').count() == 0 and p.locator('[data-g117="repondre"]').get_attribute('aria-disabled') == 'true',
+                 '« tout décocher » sans effet')
         # « Filtrer ▾ » : Dans, trier, filtrer
         filtrer = p.locator('#bx5625 [data-q116="filtrer"]')
         filtrer.click()

@@ -266,27 +266,41 @@ async function voletVocal(profil) {
   return {window, head, body, requetes};
 }
 async function v06_volet_avatar_charge_seulement_si_choisi() {
-  const aucun = await voletVocal({name: 'Pilote', avatar: 'icone', voix_brindille: 'posee', interruption_vocale: false});
+  // 5.6.117 (lot E) : jamais choisi (valeur historique « icone ») : robot par défaut, module chargé ; « aucun » choisi : rien
+  const defaut = await voletVocal({name: 'Pilote', avatar: 'icone', voix_brindille: 'posee', interruption_vocale: false});
+  for (let i = 0; i < 40 && !tous(defaut.head, n => n.tagName === 'SCRIPT').length; i++) await attendre(5);   // premier volet : compilation plus lente
+  assert.equal(tous(defaut.head, n => n.tagName === 'SCRIPT').length, 1, 'robot par défaut : module d’avatar demandé');
+  const aucun = await voletVocal({name: 'Pilote', avatar: 'aucun', voix_brindille: 'posee', interruption_vocale: false});
   assert.equal(tous(aucun.head, n => n.tagName === 'SCRIPT').length, 0, 'aucun portrait : aucun module d’avatar demandé');
   assert.equal(aucun.requetes.filter(r => /avatar/.test(r.url)).length, 0);
   const selects = tous(aucun.body, n => n.tagName === 'SELECT');
-  const choixVoix = selects.find(s => s.options.some(o => o.value === 'posee')), choixAvatar = selects.find(s => s.options.some(o => o.value === 'portrait_a'));
+  const choixVoix = selects.find(s => s.options.some(o => o.value === 'posee'));
+  // 5.6.117 (lot E) : l'avatar se choisit dans une galerie (repli « Avatar », construite à la première ouverture)
+  const choixAvatar = tous(aucun.body, n => n.className === 'v117-choix')[0];
   assert(choixVoix && choixAvatar, 'options Voix et Avatar présentes dans le volet');
-  assert.equal(choixVoix.value, 'posee'); assert.equal(choixAvatar.value, 'aucun');
+  assert.equal(choixVoix.value, 'posee'); assert.equal(choixAvatar.children[0].textContent, 'Avatar : aucun');
   const caseInterruption = tous(aucun.body, n => n.tagName === 'INPUT' && n.type === 'checkbox')[0];
   assert.equal(caseInterruption.checked, false, 'Interrompre en parlant : désactivé par défaut');
   const avecPortrait = await voletVocal({name: 'Pilote', avatar: 'portrait_b', voix_brindille: 'originale', interruption_vocale: false});
   const scripts = tous(avecPortrait.head, n => n.tagName === 'SCRIPT');
   assert.equal(scripts.length, 1); assert.equal(scripts[0].src, '/p/static/v5696-avatar.js?v=9.9.99');
-  avecPortrait.window.axiorhubAvatar = {creer: cle => ({element: Object.assign(new Elt('figure'), {cle}), bouche() {}})};
+  let options117 = null;
+  avecPortrait.window.axiorhubAvatar = {creer: cle => ({element: Object.assign(new Elt('figure'), {cle}), bouche() {}, vivant() {}}), libelle: cle => 'Libellé ' + cle,
+    galerie: o => { options117 = o; return {element: new Elt('div'), choisir() {}, image() {}, statut() {}}; }};
   scripts[0].onload();
   await attendre(5);
   const zone = tous(avecPortrait.body, n => n.className === 'v96-portrait-zone')[0];
   assert.equal(zone.hidden, false); assert.equal(zone.children[0].cle, 'portrait_b');
-  choixAvatar.value = 'portrait_a'; choixAvatar.emettre('change');
+  const repli = tous(avecPortrait.body, n => n.className === 'v117-choix')[0];
+  assert.equal(repli.children[0].textContent, 'Avatar : Libellé portrait_b');
+  repli.open = true; repli.emettre('toggle');
   await attendre(5);
-  const envoi = aucun.requetes.find(r => r.url === '/p/api440/m567/profile' && r.init.method === 'POST');
-  assert.deepEqual(JSON.parse(envoi.init.body), {avatar: 'portrait_a'}, 'le choix est enregistré dans le profil du compte');
+  assert(options117 && options117.valeur === 'portrait_b', 'galerie construite à l’ouverture, sur le choix du compte');
+  assert(avecPortrait.requetes.some(r => r.url === '/p/api440/m5689/voix/etat'), 'état de « Mon image » relu à l’ouverture');
+  options117.surChoix('aquarelle_lina');
+  await attendre(5);
+  const envoi = avecPortrait.requetes.find(r => r.url === '/p/api440/m567/profile' && r.init.method === 'POST');
+  assert.deepEqual(JSON.parse(envoi.init.body), {avatar: 'aquarelle_lina'}, 'le choix est enregistré dans le profil du compte');
   assert.equal(envoi.init.headers['X-CSRF-Token'], 'jeton-fictif');
 }
 

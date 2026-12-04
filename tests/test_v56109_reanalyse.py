@@ -305,14 +305,15 @@ class Commande(Base):
         self.assertIn('id="a109-analyse"', RA.montage_fiche(self.d, DURAND, PREFIX, {'id': 'DOS-001'}))
 
     def test_F03_point_de_montage_unique_dans_l_onglet_fichiers(self):
+        # 5.6.117 (lot F) : « Par répertoire » est la vue par défaut ; la liste par type se demande avec sous=type
         from agent import fiche_ui5698
-        html = fiche_ui5698.fichiers_html(self.d, self.auth, DURAND, PREFIX, {'id': 'DOS-001'}, {}, lambda: '<p>LISTE PAR TYPE</p>')
+        html = fiche_ui5698.fichiers_html(self.d, self.auth, DURAND, PREFIX, {'id': 'DOS-001'}, {'sous': 'type'}, lambda: '<p>LISTE PAR TYPE</p>')
         self.assertLess(html.index('id="a109-analyse"'), html.index('id="d98-fichiers"'))
         self.assertIn('LISTE PAR TYPE', html)
         src = (ROOT / 'agent' / 'fiche_ui5698.py').read_text(encoding='utf-8')
         self.assertEqual(src.count('from .reanalyse56109 import'), 1)
         with patch.object(RA, 'bloc_fiche_html', side_effect=RuntimeError('panne du bloc')):   # un défaut du bloc n'empêche jamais l'onglet
-            html = fiche_ui5698.fichiers_html(self.d, self.auth, DURAND, PREFIX, {'id': 'DOS-001'}, {}, lambda: '<p>LISTE PAR TYPE</p>')
+            html = fiche_ui5698.fichiers_html(self.d, self.auth, DURAND, PREFIX, {'id': 'DOS-001'}, {'sous': 'type'}, lambda: '<p>LISTE PAR TYPE</p>')
         self.assertIn('LISTE PAR TYPE', html)
         self.assertIn('momentanément indisponible', html)
 

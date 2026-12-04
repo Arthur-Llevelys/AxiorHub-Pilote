@@ -168,7 +168,7 @@ def option_active(config):
 def est_poste():
     try:
         from .maj5661 import platform
-        return platform() in ('windows', 'poste')
+        return platform() in ('windows', 'poste', 'macos')
     except Exception:   # noqa: BLE001
         return False
 

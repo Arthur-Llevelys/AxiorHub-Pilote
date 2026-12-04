@@ -1,5 +1,6 @@
 """5.6.108 (lot W) : « Ouvrir dans Word / LibreOffice » (.docx) et « Ouvrir avec l'application du poste » (.pdf : Acrobat, PDF Chisel ou tout
-éditeur installé) sur un poste (Windows 11 : application associée à l'extension ; Ubuntu 24.04 : ``xdg-open``, ou LibreOffice pour un .docx).
+éditeur installé) sur un poste (Windows 11 : application associée à l'extension ; Ubuntu 24.04 : ``xdg-open``, ou LibreOffice pour un .docx ;
+macOS, 5.6.117 lot M : ``open -a "Microsoft Word"``, sinon ``open -a LibreOffice``, sinon ``open`` ; un PDF : ``open`` (Aperçu par défaut)).
 Mêmes garanties pour les deux formats ; pour un PDF, le contrôle compare le nombre de pages et le texte de chaque page.
 
 - **Postes seulement** (``fichiers56103.poste``) : sur le serveur, AxiorHub ne peut pas lancer un logiciel sur l'ordinateur de l'avocat ; la page
@@ -97,6 +98,18 @@ def _detecter_linux(format_='docx'):
     return None
 
 
+def _detecter_macos(format_='docx'):
+    """5.6.117 (lot M) : Word ou LibreOffice installés (``/Applications``, ``~/Applications``) pour un .docx ; pour un PDF,
+    l'application par défaut de macOS (Aperçu, sauf choix de l'utilisateur dans le Finder)."""
+    from . import macos56117 as M
+    if format_ == 'pdf':
+        return {'nom': 'l’application associée aux PDF (Aperçu par défaut)', 'systeme': 'macos', 'format': format_}
+    for cle in ('word', 'libreoffice'):
+        if M.application(cle):
+            return {'nom': M.APPLICATIONS[cle][1], 'systeme': 'macos', 'application': M.APPLICATIONS[cle][1], 'format': format_}
+    return None
+
+
 def traitement(format_='docx'):
     """Application installée sur ce poste pour ce format ('docx' ou 'pdf') : {'nom', 'systeme', 'commande'?} ou None (aucune)."""
     if format_ not in MIMES:
@@ -105,6 +118,8 @@ def traitement(format_='docx'):
         return _detecter_windows(format_)
     if sys.platform.startswith('linux'):
         return _detecter_linux(format_)
+    if sys.platform == 'darwin':
+        return _detecter_macos(format_)
     return None
 
 
@@ -112,6 +127,10 @@ def _lancer(chemin, info):
     """Ouvre la copie de travail dans le traitement de texte (jamais l'original). Aucun interpréteur de commandes : liste d'arguments."""
     if info.get('systeme') == 'windows' and not info.get('commande'):
         os.startfile(str(chemin))   # noqa: S606 — application associée aux .docx, sur la copie privée
+        return
+    if info.get('systeme') == 'macos':   # 5.6.117 (lot M) : open -a <application> ou open (application par défaut)
+        from . import macos56117 as M
+        M.lancer(M.commande_ouvrir(chemin, info.get('application')))
         return
     commande = [info['commande'], '--writer', str(chemin)] if info.get('commande') and info.get('format', 'docx') == 'docx' else \
         ([info['commande'], str(chemin)] if info.get('commande') else ['xdg-open', str(chemin)])

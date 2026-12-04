@@ -145,7 +145,11 @@
     api.refs = refs;
 
     fermer.addEventListener('click', fermerFenetre);
-    plein.addEventListener('click', function () { d.classList.toggle('n113-grand'); });
+    plein.addEventListener('click', function () {   // 5.6.117 : agrandie = toute la page ; la position et la taille mémorisées ne s'appliquent qu'à la fenêtre normale
+      var grand = d.classList.toggle('n113-grand');
+      plein.setAttribute('aria-pressed', String(grand));
+      if (grand) ['left', 'top', 'width', 'height'].forEach(function (k) { d.style.removeProperty(k); }); else placer();
+    });
     nouv.addEventListener('click', function () { vider(); afficherEdition(); refs.titre.focus(); });
     hist.addEventListener('click', function () { if (refs.hi.hidden) afficherHistorique(); else afficherEdition(); });
     d.addEventListener('keydown', clavier);
@@ -177,7 +181,7 @@
   function petit() { return (racine.innerWidth || 0) <= PETIT; }
   function appliquer(p) {
     var d = refs.d;
-    if (petit() || !p) { ['left', 'top', 'width', 'height'].forEach(function (k) { d.style.removeProperty(k); }); return; }
+    if (petit() || !p || d.classList.contains('n113-grand')) { ['left', 'top', 'width', 'height'].forEach(function (k) { d.style.removeProperty(k); }); return; }
     var l = Math.min(p.l || 520, racine.innerWidth - 16), h = Math.min(p.h || 560, racine.innerHeight - 16);
     var x = Math.max(0, Math.min(p.x || 0, racine.innerWidth - Math.min(l, 160))), y = Math.max(0, Math.min(p.y || 0, racine.innerHeight - 48));
     d.style.setProperty('left', x + 'px'); d.style.setProperty('top', y + 'px');
@@ -185,11 +189,11 @@
   }
   function placer() { appliquer(position); }
   function memoriser(immediat) {
-    if (!refs.d || !refs.d.open || petit()) return;
+    if (!refs.d || !refs.d.open || petit() || refs.d.classList.contains('n113-grand')) return;   /* 5.6.117 : la taille agrandie n'est pas mémorisée */
     racine.clearTimeout(memoriser._t);
     function garder() {
       memoriser._t = null;
-      if (!refs.d.open || petit()) return;                 /* fenêtre fermée entre-temps : rien à mémoriser */
+      if (!refs.d.open || petit() || refs.d.classList.contains('n113-grand')) return;   /* fermée ou agrandie entre-temps : rien à mémoriser */
       var r = refs.d.getBoundingClientRect();
       if (r.width < 50 || r.height < 50) return;
       var p = { x: Math.round(r.left), y: Math.round(r.top), l: Math.round(r.width), h: Math.round(r.height) };

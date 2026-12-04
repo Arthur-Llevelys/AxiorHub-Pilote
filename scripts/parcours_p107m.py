@@ -323,7 +323,7 @@ def _p107m(banc, s):
     for texte in (x['durand'], x['zorval']):
         uid = _ligne(p, texte).get_attribute('data-uid')
         p.locator('#bx5625-rows .c5670-pick input[data-uid="%s"]' % uid).check()
-    bouton = p.locator('#bx5625 button:has-text("Résumer avec l’IA")') if fr else p.locator('#bx5625 .lx56106-v button', has_text='✨')
+    bouton = p.locator('#bx5625 .g117-barre [data-g117="resumer"]')   # 5.6.117 (lot G) : « Résumer » toujours visible dans la barre de la liste (remplace « Résumer avec l’IA »)
     p.wait_for_timeout(300)
     verifier(bouton.count() == 1 and bouton.is_visible(), '« Résumer avec l’IA » absent')
     with p.expect_response(lambda r: '/m56106/lecteur/resumer' in r.url):

@@ -322,32 +322,56 @@ class Youtrust(Adapter):
         return {'compte': 'clé API valide', 'demandes_visibles': len(out.get('data') or [])}
 
     def cap_signature_send_approved(self, p):
+        """Une demande, un ou plusieurs PDF. 5.6.117 (lot F, F4) : ``documents`` = [{nom, contenu, champs}] (champs en points PDF, origine en
+        haut à gauche, un par signataire et par document) ; date d'expiration facultative ; signataires dans l'ordre (``ordered_signers``).
+        Sans ``documents``, comportement d'origine (un PDF, emplacement par défaut)."""
         step = p.get('_step') or (lambda *a, **k: None)      # 5.6.53 (F04) : chaque étape réussie est journalisée aussitôt
-        req = self.request('POST', '/signature_requests', {'name': p['title'][:128], 'delivery_mode': 'email', 'external_id': p['reference'][:128],
-                                                           'timezone': 'Europe/Paris'})
+        body = {'name': p['title'][:128], 'delivery_mode': 'email', 'external_id': p['reference'][:128], 'timezone': 'Europe/Paris'}
+        if p.get('expiration'):
+            body['expiration_date'] = str(p['expiration'])[:10]
+        if p.get('documents') and len(p.get('signers') or []) > 1 and p.get('ordre_impose'):
+            body['ordered_signers'] = True
+        req = self.request('POST', '/signature_requests', body)
         rid = req['id']
         step('creation', rid)
-        doc = self.request('POST', '/signature_requests/%s/documents' % rid,
-                           multipart=({'nature': 'signable_document', 'parse_anchors': 'false'}, {'file': (p['filename'], p['content'], 'application/pdf')}))
-        step('document', doc.get('id', ''))
+        docs = p.get('documents') or [{'nom': p['filename'], 'contenu': p['content'], 'champs': []}]
+        ids = []
+        for d in docs:
+            doc = self.request('POST', '/signature_requests/%s/documents' % rid,
+                               multipart=({'nature': 'signable_document', 'parse_anchors': 'false'}, {'file': (d['nom'], d['contenu'], 'application/pdf')}))
+            step('document', doc.get('id', ''))
+            ids.append(doc['id'])
         for i, s in enumerate(p['signers']):
+            fields = [{'document_id': ids[j], 'type': 'signature', 'page': int(c['page']), 'x': int(c['x']), 'y': int(c['y']),
+                       'width': max(85, int(c['largeur'])), 'height': max(37, int(c['hauteur']))}
+                      for j, d in enumerate(docs) for c in d.get('champs') or [] if int(c.get('signataire', -1)) == i]
+            if not fields:
+                fields = [{'document_id': ids[0], 'type': 'signature', 'page': int(p.get('page', 1)), 'x': 70 + 160 * (i % 3), 'y': 700}]
             out = self.request('POST', '/signature_requests/%s/signers' % rid, {
                 'info': {'first_name': s['first_name'], 'last_name': s['last_name'], 'email': s['email'], 'locale': 'fr'},
-                'signature_level': 'electronic_signature', 'signature_authentication_mode': s.get('authentication', 'otp_email'),
-                'fields': [{'document_id': doc['id'], 'type': 'signature', 'page': int(p.get('page', 1)), 'x': 70 + 160 * (i % 3), 'y': 700}]})
+                'signature_level': 'electronic_signature', 'signature_authentication_mode': s.get('authentication', 'otp_email'), 'fields': fields})
             step('signataire', (out or {}).get('id', ''), s['email'])
         act = self.request('POST', '/signature_requests/%s/activate' % rid, {})
         step('activation', rid)
-        return {'remote_ref': rid, 'etat': act.get('status') or 'ongoing'}
+        return {'remote_ref': rid, 'etat': act.get('status') or 'ongoing', 'documents_distants': ids}
 
     def cap_signature_status(self, p):
         out = self.request('GET', '/signature_requests/' + quote(p['remote_ref']))
-        return {'etat': out.get('status', ''), 'signataires': [{'id': s.get('id'), 'etat': s.get('status')} for s in (out.get('signers') or [])]}
+        signers = [{'id': s.get('id'), 'etat': s.get('status')} for s in (out.get('signers') or [])]
+        etat = out.get('status', '')
+        if etat == 'ongoing' and p.get('detail') and any(s['etat'] == 'signed' for s in signers):   # 5.6.117 (lot F) : partiellement signé
+            etat = 'partiel'
+        return {'etat': etat, 'signataires': signers}
 
     def cap_signature_signed_document(self, p):
         st = self.cap_signature_status(p)
         if st['etat'] != 'done':
             raise Stop('signature_non_terminee')
+        if p.get('documents_distants'):   # 5.6.117 (lot F) : un PDF signé par document, piste d'audit de la demande
+            files = {'%d/document_signe.pdf' % j: self.request('GET', '/signature_requests/%s/documents/%s/download' % (quote(p['remote_ref']), quote(str(d))),
+                                                               raw=True, accept='application/pdf') for j, d in enumerate(p['documents_distants'])}
+            files['preuve.pdf'] = self.request('GET', '/signature_requests/%s/audit_trails/download' % quote(p['remote_ref']), raw=True, accept='application/pdf')
+            return {'etat': 'done', 'fichiers': files}
         return {'etat': 'done', 'fichiers': {'document_signe.pdf': self.request('GET', '/signature_requests/%s/documents/download' % quote(p['remote_ref']), raw=True,
                                                                                 accept='application/pdf'),
                                             'piste_audit.pdf': self.request('GET', '/signature_requests/%s/audit_trails/download' % quote(p['remote_ref']), raw=True,
@@ -541,16 +565,25 @@ class DocuSign(OAuthCodeMixin, Adapter):
         return {'compte': info.get('email', ''), 'comptes_docusign': [a.get('account_name') for a in info.get('accounts') or []]}
 
     def cap_signature_send_approved(self, p):
+        """5.6.117 (lot F, F4) : plusieurs PDF dans une enveloppe (``documents``), emplacements choisis (points PDF, origine en haut à gauche),
+        expiration en jours (``expiration_jours``) ; sans ``documents``, comportement d'origine."""
         _, api = self._account()
+        docs = p.get('documents') or [{'nom': p['filename'], 'contenu': p['content'], 'champs': []}]
+
+        def tabs(i):
+            out = [{'documentId': str(j + 1), 'pageNumber': str(int(c['page'])), 'xPosition': str(int(c['x'])), 'yPosition': str(int(c['y']))}
+                   for j, d in enumerate(docs) for c in d.get('champs') or [] if int(c.get('signataire', -1)) == i]
+            return out or [{'documentId': '1', 'pageNumber': str(p.get('page', 1)), 'xPosition': str(70 + 160 * (i % 3)), 'yPosition': '700'}]
         env = {'emailSubject': p['title'][:100], 'status': 'sent',
-               'documents': [{'documentBase64': base64.b64encode(p['content']).decode(), 'name': p['filename'], 'fileExtension': 'pdf', 'documentId': '1'}],
+               'documents': [{'documentBase64': base64.b64encode(d['contenu']).decode(), 'name': d['nom'], 'fileExtension': 'pdf', 'documentId': str(j + 1)}
+                             for j, d in enumerate(docs)],
                'recipients': {'signers': [{'email': s['email'], 'name': '%s %s' % (s['first_name'], s['last_name']), 'recipientId': str(i + 1),
-                                           'routingOrder': str(s.get('order', 1)),
-                                           'tabs': {'signHereTabs': [{'documentId': '1', 'pageNumber': str(p.get('page', 1)), 'xPosition': str(70 + 160 * (i % 3)),
-                                                                      'yPosition': '700'}]}} for i, s in enumerate(p['signers'])]},
+                                           'routingOrder': str(s.get('order', 1)), 'tabs': {'signHereTabs': tabs(i)}} for i, s in enumerate(p['signers'])]},
                'customFields': {'textCustomFields': [{'name': 'axiorhub_reference', 'value': p['reference'][:100], 'show': 'false'}]}}
+        if p.get('expiration_jours'):
+            env['notification'] = {'useAccountDefaults': 'false', 'expirations': {'expireEnabled': 'true', 'expireAfter': str(int(p['expiration_jours'])), 'expireWarn': '0'}}
         out = self.request('POST', '', env, url=api + '/envelopes')
-        return {'remote_ref': out.get('envelopeId', ''), 'etat': out.get('status', 'sent')}
+        return {'remote_ref': out.get('envelopeId', ''), 'etat': out.get('status', 'sent'), 'documents_distants': [str(j + 1) for j in range(len(docs))]}
 
     def cap_signature_status(self, p):
         _, api = self._account()
@@ -562,6 +595,12 @@ class DocuSign(OAuthCodeMixin, Adapter):
         st = self.cap_signature_status(p)
         if st['etat'] != 'completed':
             raise Stop('signature_non_terminee')
+        if p.get('documents_distants'):   # 5.6.117 (lot F) : un PDF signé par document, certificat de l'enveloppe
+            ref = quote(p['remote_ref'])
+            files = {'%d/document_signe.pdf' % j: self.request('GET', '', url=api + '/envelopes/%s/documents/%s' % (ref, quote(str(d))), raw=True, accept='application/pdf')
+                     for j, d in enumerate(p['documents_distants'])}
+            files['preuve.pdf'] = self.request('GET', '', url=api + '/envelopes/%s/documents/certificate' % ref, raw=True, accept='application/pdf')
+            return {'etat': 'completed', 'fichiers': files}
         return {'etat': 'completed', 'fichiers': {
             'document_signe.pdf': self.request('GET', '', url=api + '/envelopes/%s/documents/combined' % quote(p['remote_ref']), raw=True, accept='application/pdf'),
             'certificat.pdf': self.request('GET', '', url=api + '/envelopes/%s/documents/certificate' % quote(p['remote_ref']), raw=True, accept='application/pdf')}}
@@ -1048,6 +1087,27 @@ class InpiRne(Adapter):
         out = self.request('GET', '/api/companies/%s/attachments' % siren)
         return {'actes': out.get('actes') or [], 'bilans': out.get('bilans') or []} if isinstance(out, dict) else {'actes': [], 'bilans': []}
 
+    def cap_registre_identite(self, p):
+        """5.6.117 (lot A, A4) : identité d'une société lue dans le RNE (``/api/companies/{siren}``), capacité distincte des documents et
+        « à qualifier » tant qu'aucun compte réel n'a répondu : la réponse est rendue avec ``qualification`` « a_qualifier » et n'est
+        jamais présentée comme une identité vérifiée. Champs lus sous les noms de la documentation (formalité, personne morale) ;
+        absents : vides, jamais inventés."""
+        siren = re.sub(r'\D', '', str(p.get('siren') or ''))
+        if len(siren) != 9:
+            raise Stop('siren_invalide')
+        out = self.request('GET', '/api/companies/%s' % siren)
+        if not isinstance(out, dict):
+            raise Stop('reponse_fournisseur_invalide')
+        contenu = ((out.get('formality') or {}).get('content') or {}) if isinstance(out.get('formality'), dict) else {}
+        pm = contenu.get('personneMorale') if isinstance(contenu.get('personneMorale'), dict) else {}
+        ident = ((pm.get('identite') or {}).get('entreprise') or {}) if isinstance(pm.get('identite'), dict) else {}
+        adresse = ((pm.get('adresseEntreprise') or {}).get('adresse') or {}) if isinstance(pm.get('adresseEntreprise'), dict) else {}
+        voie = ' '.join(str(adresse.get(k) or '') for k in ('numVoie', 'typeVoie', 'voie') if adresse.get(k)).strip()
+        lieu = ' '.join(str(adresse.get(k) or '') for k in ('codePostal', 'commune') if adresse.get(k)).strip()
+        return {'siren': str(out.get('siren') or siren)[:9], 'denomination': str(ident.get('denomination') or '')[:300],
+                'forme_juridique': str(ident.get('formeJuridique') or '')[:120], 'adresse': ', '.join(x for x in (voie, lieu) if x)[:300],
+                'qualification': 'a_qualifier', 'source': 'INPI, registre national des entreprises (identité à qualifier)'}
+
     def cap_registre_telecharger(self, p):
         """PDF d'un acte ou d'un compte. La documentation montre une réponse binaire ou un ``data:application/pdf;base64,…`` : les deux sont acceptés, rien d'autre."""
         dossier, ident = self.DOCUMENTS.get(str(p.get('nature') or '')), str(p.get('id') or '')
@@ -1275,8 +1335,15 @@ class CanLII(Adapter):
 
 
 class CourtListener(Adapter):
-    """CourtListener : décisions des fonds couverts selon les droits du compte ; aucune récupération PACER payante (non proposée)."""
+    """CourtListener : décisions des fonds couverts selon les droits du compte ; aucune récupération PACER payante (non proposée).
+
+    5.6.117 (lot A, A5) : un « cluster » (l'affaire jugée, ses métadonnées) n'est pas une « opinion » (un texte). Les identifiants sont typés
+    (``cluster:123``, ``opinion:456`` ; un nombre seul, ancienne forme rendue par la recherche, est un cluster). Lire un cluster passe par ses
+    opinions (``sub_opinions``, adresses de l'API seulement) et choisit l'opinion principale (lead, combined, unanimous, plurality) ; un texte
+    vide se dit « texte non disponible dans ce format », jamais une décision lue. La sonde de lecture lit vraiment une opinion."""
     provider = 'us_courtlistener'
+    PRINCIPALES = ('020lead', '010combined', '015unamimous', '015unanimous', '025plurality')
+    MAX_OPINIONS = 6
 
     def headers(self):
         return {'Authorization': 'Token ' + self.ctx.secret('api_key')}
@@ -1288,26 +1355,63 @@ class CourtListener(Adapter):
     def cap_decisions_rechercher(self, p):
         q = 'contract' if p.get('sonde') else str(p.get('query') or '').strip()[:200]
         out = self.request('GET', '/search/?' + urlencode({'q': q, 'type': 'o', 'page_size': 5}))
-        return {'resultats': [{'id': r.get('cluster_id'), 'titre': r.get('caseName'), 'date': r.get('dateFiled'), 'juridiction': r.get('court')}
-                              for r in (out.get('results') or []) if isinstance(r, dict)][:5]}
+        from .sources_us56117 import decision_recherche   # 5.6.117 (lot D) : une seule normalisation pour les transports REST et MCP
+        return {'resultats': [x for x in (decision_recherche(r, 'rest') for r in (out.get('results') or [])) if x][:5]}
 
     def _ident(self, p):
-        ident = str(p.get('id') or '')
-        if not re.fullmatch(r'[0-9]{1,12}', ident):
+        """(nature, numéro) : ``cluster`` ou ``opinion`` ; un nombre seul est un cluster (forme rendue par la recherche jusqu'en 5.6.116)."""
+        ident = str(p.get('id') or '').strip()
+        m = re.fullmatch(r'(?:(cluster|opinion):)?([0-9]{1,12})', ident)
+        if not m:
             raise Stop('reference_decision_invalide')
-        return ident
+        return (m.group(1) or 'cluster'), m.group(2)
 
     def cap_decisions_metadonnees(self, p):
         if p.get('sonde'):
             return self.cap_decisions_rechercher({'sonde': True})
-        out = self.request('GET', '/clusters/%s/' % self._ident(p))
-        return {'decision': {k: out.get(k) for k in ('id', 'case_name', 'date_filed', 'absolute_url')}, 'resultats': [1]}
+        nature, num = self._ident(p)
+        if nature != 'cluster':
+            raise Stop('reference_decision_invalide')
+        out = self.request('GET', '/clusters/%s/' % num)
+        return {'decision': {k: out.get(k) for k in ('id', 'case_name', 'date_filed', 'absolute_url')}, 'id': 'cluster:%s' % num, 'resultats': [1]}
+
+    def _opinions_du_cluster(self, num):
+        out = self.request('GET', '/clusters/%s/' % num)
+        ids = []
+        prefixe = self.base + '/opinions/'
+        for url in out.get('sub_opinions') or []:
+            m = re.fullmatch(re.escape(prefixe) + r'([0-9]{1,12})/?', str(url or ''))
+            if m and m.group(1) not in ids:
+                ids.append(m.group(1))
+        return out, ids[:self.MAX_OPINIONS]
+
+    def _lire_opinion(self, num, cluster=''):
+        op = self.request('GET', '/opinions/%s/' % num)
+        from .sources_us56117 import decision_opinion   # 5.6.117 (lot D) : une seule normalisation pour les transports REST et MCP
+        return decision_opinion({k: op.get(k) for k in ('cluster_id', 'type', 'plain_text', 'absolute_url')} if isinstance(op, dict) else {}, 'rest',
+                                numero=num, cluster=cluster)
 
     def cap_decisions_lire(self, p):
-        if p.get('sonde'):
-            return self.cap_decisions_rechercher({'sonde': True})
-        out = self.request('GET', '/opinions/%s/' % self._ident(p))
-        return {'texte': str(out.get('plain_text') or '')[:200000], 'resultats': [1]}
+        if p.get('sonde'):           # sonde : une vraie lecture (recherche, cluster, puis opinion principale), pas une simple recherche
+            trouves = self.cap_decisions_rechercher({'sonde': True})['resultats']
+            if not trouves:
+                return {'texte': '', 'etat': 'texte_non_disponible', 'message': 'Aucune décision trouvée pour la sonde.', 'resultats': []}
+            p = {'id': trouves[0]['id']}
+        nature, num = self._ident(p)
+        if nature == 'opinion':
+            return self._lire_opinion(num)
+        _, ids = self._opinions_du_cluster(num)
+        if not ids:
+            return {'id': 'cluster:%s' % num, 'cluster': 'cluster:%s' % num, 'texte': '', 'etat': 'texte_non_disponible',
+                    'message': 'Texte non disponible dans ce format.', 'resultats': []}
+        lues = []
+        for oid in ids:
+            lue = self._lire_opinion(oid, 'cluster:%s' % num)
+            if lue['type'] in self.PRINCIPALES and lue['etat'] == 'lu':
+                return lue
+            lues.append(lue)
+        principale = next((x for x in lues if x['type'] in self.PRINCIPALES), None) or next((x for x in lues if x['etat'] == 'lu'), None) or lues[0]
+        return principale
 
 
 class PappersInternational(Adapter):

@@ -218,9 +218,10 @@ class Pages(Base):
 
     def test_F02_audiences_et_pages_isolees_sans_barre(self):
         self.assertEqual(fam.onglets('/audiences?onglet=suivi', 'administrateur'), [])   # la page porte déjà ses onglets
-        self.assertEqual(fam.onglets_html(PREFIX, '/dossiers', 'administrateur'), '')     # famille d'une seule fonction
+        self.assertEqual(fam.onglets_html(PREFIX, '/navigateur', 'administrateur'), '')   # famille d'une seule fonction
+        self.assertIn('/agent-courriel/fichiers', fam.onglets_html(PREFIX, '/dossiers', 'administrateur'))   # 5.6.117 (lot F) : Explorateur de fichiers, onglet des Dossiers
         self.assertEqual(fam.onglets_html(PREFIX, '/dossier', 'administrateur'), '')      # page de détail : pas de famille
-        self.assertNotIn('f101-onglets', self.request('/dossiers')['body'])
+        self.assertNotIn('f101-onglets', self.request('/navigateur')['body'])
         self.assertEqual(fam.fonction_de('/planning?vue=taches'), 'taches')
         self.assertEqual(fam.fonction_de('/planning'), 'planning')
         self.assertEqual(fam.fonction_de('/audiences?onglet=preparer'), 'audiences_word')

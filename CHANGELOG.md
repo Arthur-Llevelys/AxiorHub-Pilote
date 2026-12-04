@@ -3,6 +3,60 @@
 AxiorHub — créé par Timo RAINIO. Les notes détaillées des versions antérieures à la publication ouverte ne sont pas
 reprises ici ; seules les grandes étapes le sont.
 
+## 5.6.117 — Explorateur de fichiers et signature des PDF, vérification des parties, pièces au soutien d'un acte, avatars animés, courriels classés, poste macOS
+
+- Explorateur de fichiers : la page `/fichiers` devient « Explorateur de fichiers » (Toutes les fonctions, Ctrl+K) : arborescence
+  chargée par niveau, Favoris et Accès rapide, barre d'adresse, Précédent / Suivant / Dossier parent / Actualiser, affichages Détails
+  et Grandes icônes, aperçu, recherche bornée au dossier affiché ; « Afficher deux volets » garde l'ancienne présentation. Le même
+  composant sert dans Dossier › Fichiers, dont la vue « Par répertoire » est désormais celle par défaut (les liens vers « Par type »
+  restent valables). Cases à cocher (Maj et Ctrl), barre d'actions, clic droit et raccourcis de Windows : ouvrir, ouvrir avec,
+  nouveau, renommer (par lot avec aperçu), copier / couper / coller (presse-papiers de la séance, d'un dossier à l'autre), déplacer,
+  glisser-déposer, supprimer, annuler, compresser et extraire, convertir (PDF ; Word depuis un PDF, « à relire »), partager par lien
+  (expiration obligatoire : 14 jours proposés, 90 au plus ; politique des données relue). Jamais d'écrasement ; conversion à côté de
+  l'original.
+- Corbeille : « Supprimer » envoie toujours à la corbeille (Nextcloud par WebDAV `trashbin`, « Corbeille AxiorHub » d'un autre
+  serveur WebDAV, `.axiorhub-corbeille` d'un poste). Dossier « Corbeille » consultable, « Restaurer » sans écrasement (« (restauré) »).
+  « Supprimer définitivement » : deux validations de l'utilisateur (liste et avertissement, puis saisie de SUPPRIMER), administrateur
+  seul par défaut, ouvrable aux avocats dans Paramètres ; refusé à toute demande qui ne vient pas de cette boîte (assistant, agents,
+  tâches, règles). Journal (qui, quand, nom, taille, empreinte). La corbeille n'est jamais vidée par AxiorHub.
+- Signature des PDF sélectionnés : « Je signe » ou « Faire signer » (signataires ordonnés, proposés depuis les parties et contacts),
+  avec Yousign, DocuSign, Documenso (nouveau, API v2), Certificat24 (nouveau, application Nextcloud Certificate24, une demande par
+  PDF) ou SignaturePDF. Emplacement réglable sur l'aperçu, PDF figé avec empreinte, récapitulatif à valider avant l'envoi, PDF signé
+  rangé à côté (« … - signé.pdf ») avec la preuve, état affiché dans la ligne du fichier. Paramètres › Connexions › Certificat24 :
+  liens de création du compte et du mot de passe d'application, test sans effet.
+- Registres : « Vérifier les parties » (Synthèse, onglet Parties, chaque ligne) contrôle les parties auprès de la Recherche
+  d'entreprises, d'Infogreffe (deux connexions : « Greffes » en open data et « Identité des entreprises », clés Test / Production
+  dans le coffre, crédits affichés, réponses de test marquées) et du BODACC ; travail en arrière-plan, IA en pause possible ;
+  « Appliquer les champs cochés » avec provenance ; aucun acte signé ou transmis modifié. Veille BODACC : lecture complète par pages
+  bornées, repère avancé seulement après toute la période, « Lecture BODACC incomplète ou indisponible » sinon ; annonce corrigée
+  suivie par empreinte. INPI : lecture d'identité RNE « à qualifier ». CourtListener : cluster et opinion distingués.
+- Pièces au soutien d'un acte : sur demande à l'assistant ou dans Missions, lecture déterministe du bordereau de conclusions, d'une
+  assignation ou d'une requête (Word, PDF, OCR), rapprochement avec les fichiers du dossier (registre, numéro, intitulé, date,
+  contenu) dans un tableau à valider, pièces confidentielles exclues par défaut ; production en PDF séparés et/ou fusionnés
+  (intercalaires, pagination, signets), tampon « Pièce n° X », découpage e-Barreau, sous-dossier « Pièces – … » en création
+  exclusive, originaux intacts, compte rendu avec empreintes, rien d'envoyé.
+- Courriels : « Résumer », « Répondre par IA » (ancien « Traiter (IA) ») et « Classer automatiquement » sur les courriels cochés.
+  Le classement propose dossier et sous-dossier avec la raison et un niveau de confiance (fil déjà classé, correspondant, référence
+  dans l'objet, proposition existante), ne classe jamais d'office un cas incertain et fonctionne IA en pause ; « Annuler » et
+  « Derniers classements » (7 jours) remettent chaque courriel dans son dossier d'origine.
+- Avatars : 14 avatars fournis par l'avocat (portraits, style animation, robots), galerie de vignettes, robot par défaut, prénom
+  modifiable que l'agent reconnaît à l'oral ; animation de la bouche, des yeux et des expressions par déformation en direct et par
+  variantes déposées (alignement vérifié) ; « Mon image » ; « Aucun avatar » respecté ; aucune animation si le système en demande
+  moins.
+- Lecteur et revue : citations rattachées au passage exact d'une version ; « citation retrouvée » distincte d'« argument validé par
+  l'avocat » ; état de lecture de chaque document ; vue « Revue » (une ligne par document, une colonne par question, source et état
+  de chaque cellule, corrections gardées).
+- Convention d'honoraires et lettre de mission : questionnaire natif prérempli, seules les questions manquantes posées, modèle Word
+  du cabinet ; Docassemble facultatif (questionnaires approuvés et figés seulement).
+- Sources américaines et Harvey : fiches CourtListener MCP, Syfert, DingDuff et Harvey, désactivées par défaut et « à qualifier ».
+- Assistant et Notes : « Envoyer l'instruction » lisible en thème sombre (texte sur la couleur d'accent par `--ui-sur-action`) ;
+  Historique en volet à gauche ; « Ouvrir en grand » sur toute la largeur et « Réduire » ; Notes agrandies sur toute la largeur.
+- Poste macOS : `AxiorHub Pilote.app` et image `.dmg` pour Apple Silicon et Intel, LaunchAgent, Trousseau, « Ouvrir avec » par
+  `open`, mise à jour signée vérifiée ; non signé par Apple pour l'instant (`docs/INSTALLATION-MACOS.md`). Essais dans GitHub Actions
+  (macos-15 et macos-15-intel) : tests du poste, construction, démarrage, parcours sous WebKit et Chromium.
+- Corrections : écriture atomique des fichiers privés réessayée quand Windows refuse momentanément le remplacement ; traductions des
+  nouveaux libellés.
+
 ## 5.6.116 — Gros courriels, courriels faits d'images, rendez-vous tirés de l'agenda, projets Open WebUI, page Courriels allégée
 
 - Courriels volumineux : un courriel de plus de 20 Mo (pièces comprises) ne s'ouvrait pas (« message trop volumineux »). Il est

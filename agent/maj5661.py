@@ -6,6 +6,10 @@
 - Windows 11 et Ubuntu poste : le travail ``maj_local5661`` télécharge l'installateur de la version, vérifie son empreinte et sa
   signature (``signature5661``), puis l'installe : Windows, installateur en mode silencieux dans le même dossier, avec les mêmes
   raccourcis, et relance ; Ubuntu poste, fenêtre de mot de passe du système (``pkexec``), à défaut l'installateur graphique d'Ubuntu.
+- macOS (5.6.117, lot M) : archive ``AxiorHub-Pilote-<version>-macos-<arm64|x86_64>.zip`` de l'application (architecture du Mac),
+  même vérification (empreinte, puis signature SSHSIG) ; l'application relance alors son propre programme de mise à jour, détaché
+  (``--mettre-a-jour``, ``macos/deploiement.py``), qui arrête les services, remplace ``AxiorHub Pilote.app`` (l'ancienne va à la
+  Corbeille, jamais effacée) et rouvre la nouvelle version.
 - Par défaut, l'administrateur clique « Mettre à jour » ; il peut choisir « Installer automatiquement la nuit » (2 h – 5 h).
 - Une version non signée par la clé livrée avec AxiorHub n'est jamais installée.
 """
@@ -25,7 +29,8 @@ from .common import Stop
 FEED = 'https://github.com/Arthur-Llevelys/AxiorHub-Pilote/releases.atom'
 RELEASES = 'https://github.com/Arthur-Llevelys/AxiorHub-Pilote/releases'
 DOWNLOAD = 'https://github.com/Arthur-Llevelys/AxiorHub-Pilote/releases/download/v{v}/{name}'
-ASSETS = {'windows': 'AxiorHub-Pilote-Setup-{v}.exe', 'poste': 'axiorhub-pilote-poste_{v}_amd64.deb'}
+ASSETS = {'windows': 'AxiorHub-Pilote-Setup-{v}.exe', 'poste': 'axiorhub-pilote-poste_{v}_amd64.deb',
+          'macos': 'AxiorHub-Pilote-{v}-macos-{a}.zip'}   # 5.6.117 (lot M) : {a} = arm64 ou x86_64
 SCRIPT = Path('/opt/axiorhub-mail-agent/current/miseajour.py')
 UNIT = Path('/etc/systemd/system/axiorhub-mail-agent-maj.path')
 INTERVAL_HOURS = 6
@@ -67,9 +72,12 @@ def latest_from(feed_text):
 
 
 def platform():
-    """Type d'installation : « serveur » (Linux, /opt), « windows » (application empaquetée), « poste » (Ubuntu), « autre »."""
+    """Type d'installation : « serveur » (Linux, /opt), « windows » (application empaquetée), « poste » (Ubuntu), « macos »
+    (application empaquetée, 5.6.117), « autre »."""
     if os.name == 'nt' and getattr(sys, 'frozen', False):
         return 'windows'
+    if sys.platform == 'darwin' and getattr(sys, 'frozen', False):
+        return 'macos'
     if Path(__file__).resolve().as_posix().startswith('/usr/lib/axiorhub-pilote/'):
         return 'poste'
     if os.name != 'nt' and SCRIPT.is_file():
@@ -149,7 +157,7 @@ def request(desk, owner, version):
     if not signer_ready():
         raise Stop('cle_de_signature_absente')
     kind = platform()
-    if kind in ('windows', 'poste'):
+    if kind in ('windows', 'poste', 'macos'):
         job = desk.enqueue('maj_local5661', {'version': version, 'par': str(owner)[:80]}, priority=5)
         desk.audit('maj5661_demandee', {'version': version, 'par': str(owner)[:80], 'plateforme': kind})
         pause_before_update(desk, version, keep=job)
@@ -273,6 +281,18 @@ def _windows_command(setup):
     return cmd
 
 
+def architecture_macos():
+    """5.6.117 (lot M) : « arm64 » (Apple Silicon) ou « x86_64 » (Intel), selon le processeur du Mac."""
+    import platform as _platform
+    return 'arm64' if _platform.machine().lower() in ('arm64', 'aarch64') else 'x86_64'
+
+
+def macos_command(archive, version):
+    """5.6.117 (lot M) : programme de mise à jour de l'application macOS, lancé détaché depuis l'application en cours (il arrête
+    lui-même les services, dont ce travail, avant de remplacer le paquet ``.app``)."""
+    return [str(Path(sys.executable).resolve()), '--mettre-a-jour', str(archive), str(version)]
+
+
 def local_update(desk, args, fetch=None, runner=None):
     """Travail ``maj_local5661`` : télécharge, vérifie l'empreinte et la signature, puis installe selon la plateforme."""
     from .signature5661 import SignatureError, verify_file
@@ -290,7 +310,7 @@ def local_update(desk, args, fetch=None, runner=None):
         if not VERSION_RX.match(version) or version != available(desk):
             raise Stop('version_non_disponible')
         folder.mkdir(parents=True, exist_ok=True)
-        name = ASSETS[kind].format(v=version)
+        name = ASSETS[kind].format(v=version, a=architecture_macos())
         target = folder / name
         get = fetch or _download
         step('Téléchargement de l’installateur, de son empreinte et de sa signature')
@@ -318,6 +338,11 @@ def local_update(desk, args, fetch=None, runner=None):
                 raise Stop('chemin_refuse')
             line = 'cmd /d /c start "AxiorHub" ' + ' '.join('"%s"' % a for a in args_)
             run.Popen(line, close_fds=True, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+            report.update({'etat': 'lancee', 'fin': _now().isoformat(),
+                           'message': 'Installation lancée : AxiorHub se ferme puis se rouvre dans la nouvelle version.'})
+        elif kind == 'macos':   # 5.6.117 (lot M) : remplacement du paquet .app par le programme détaché, puis réouverture
+            run.Popen(macos_command(target, version), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                      close_fds=True, start_new_session=True)
             report.update({'etat': 'lancee', 'fin': _now().isoformat(),
                            'message': 'Installation lancée : AxiorHub se ferme puis se rouvre dans la nouvelle version.'})
         else:

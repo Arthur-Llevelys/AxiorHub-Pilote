@@ -113,8 +113,9 @@ FUNCTIONS = (
     ('tableau_de_bord', 'regler', '/accueil', ('Tableau de bord', 'Pilotage du cabinet', 'Dashboard'), ()),
     ('a_propos', 'regler', '/a-propos', ('À propos', 'Licence'), ()),
     ('securite_serveur', 'regler', '/securite-serveur', ('Sécurité du serveur', 'Sécurité', 'Intrusion', 'Mineur', 'Serveur', 'Alerte', 'Veille de sécurité'), ()),   # 5.6.101 (lot S : page ; lot F : inscription)
-    ('fichiers', 'dossier', '/fichiers', ('Explorateur de fichiers', 'Gestionnaire de fichiers', 'Fichiers Nextcloud', 'Disque local', 'Renommer par lot',
-                                          'Numéroter les pièces', 'Versions d’un fichier', 'Archive ZIP', 'Empreinte SHA-256', 'Deux volets'), ('storage',)),   # 5.6.103 (lot F)
+    ('fichiers', 'dossier', '/fichiers', ('Explorateur de fichiers', 'Fichiers', 'Gestionnaire de fichiers', 'Fichiers Nextcloud', 'Disque local', 'Renommer par lot',
+                                          'Numéroter les pièces', 'Versions d’un fichier', 'Archive ZIP', 'Empreinte SHA-256', 'Deux volets',
+                                          'Corbeille', 'Restaurer un fichier', 'Lien de partage', 'Convertir en PDF', 'Copier coller', 'File explorer'), ('storage',)),   # 5.6.103 (lot F) ; 5.6.117 (lot F) : explorateur
     ('telephonie_bland', 'communiquer', '/accueil-administratif?vue=bland', ('Bland', 'Téléphonie par IA', 'Agent vocal', 'Agent de prise de rendez-vous',
                                                                        'Rappel de rendez-vous', 'SMS'), ()),   # 5.6.109 (lot B, intégration I2) : onglet de la famille Accueil téléphonique (carte Bland)
     ('reunions', 'communiquer', '/reunions', ('Réunions', 'Compte rendu de réunion', 'Enregistrer une réunion', 'Transcription', 'Procès-verbal de réunion',
@@ -126,13 +127,13 @@ INDEX = {row[0]: row for row in FUNCTIONS}
 # 5.6.101 (lot F, F01) : famille de chaque fonction (annexe A du cahier, décision D4 : regroupement tel quel), dans l'ordre des onglets de
 # la famille. Les familles, leur ordre et leurs sections sont dans ``familles56101`` ; le groupe ci-dessus reste inchangé (registre figé).
 FAMILLE = {
+    'fichiers': 'dossiers',   # 5.6.117 (lot F, F5) : « Explorateur de fichiers », premier onglet de la famille des dossiers (l'entrée de la famille ouvre toujours /dossiers : familles56101.PORTES)
     'dossiers': 'dossiers',
     'production': 'produire', 'projets': 'produire', 'livrables': 'produire', 'agents_documents': 'produire', 'studio': 'produire', 'preparation': 'produire',
     'documents': 'rediger', 'missions_complexes': 'rediger', 'playbooks': 'rediger', 'formulaires': 'rediger',
     'echeances': 'echeances', 'prescriptions': 'echeances',
     'audience': 'audiences', 'audiences_suivi': 'audiences', 'audiences_word': 'audiences',
     'pieces': 'pieces_contentieux', 'contentieux': 'pieces_contentieux', 'pieces_donnees': 'pieces_contentieux',
-    'fichiers': 'pieces_contentieux',   # 5.6.103 (lot F) : page « Fichiers », dernier onglet de la famille (à côté des données des pièces)
     'corporate': 'societes_fonds', 'cessions': 'societes_fonds',
     'strategie': 'strategie_analyses', 'outils_ia': 'strategie_analyses', 'profils': 'strategie_analyses',
     'recherche': 'rechercher', 'recherche_juridique': 'rechercher', 'verification': 'rechercher', 'sources': 'rechercher',

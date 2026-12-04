@@ -141,7 +141,9 @@
   let dictationFailures=0;
   // 5.6.81 : ni affichés ni lus à voix haute : les balises de mise en forme de la réponse
   function plain(text){return String(text).replace(/\*\*|__|`/g,'').replace(/^\s{0,3}#{1,6}\s+/gm,'').replace(/^\s*[*-]\s+/gm,'• ');}
-  function voiceNote(text){status.textContent=text;}
+  function voiceNote(text){status.textContent=text;etatVisage();}
+  // 5.6.117 (lot E) : expression du portrait selon l'état réel de la conversation (repos, écoute, réflexion, parole)
+  function etatVisage(){try{portrait?.etat?.(lecture?'parole':processing?'reflexion':running?'ecoute':'repos');}catch(e){}}
   // 5.6.11 : une interruption (parole, Arrêter, fermeture) rend la main tout de suite : la conversation revient à l'écoute.
   // 5.6.96 (V03) : motif 'voix' (parole détectée) ou 'utilisateur' ; la lecture commune (v5694-voix.js) annule aussi ses requêtes audio.
   function stopSpeech(motif){window.axiorhubVoix?.stop(motif==='voix'?'voix':'utilisateur');}
@@ -150,44 +152,91 @@
   [interrompre,reprise].forEach(b=>{b.type='button';b.hidden=true;});
   interrompre.addEventListener('click',()=>{stopSpeech('utilisateur');});
   // 5.6.96 (V03, V05, V06) : options de la discussion, enregistrées dans le profil du compte (m567/profile) ; ouvrir les options ne démarre pas le micro
-  const options=el('details',undefined,'v96-options'),optVoix=el('select'),optInter=el('input'),optAvatar=el('select'),optEtat=el('p','','v96-options-etat');
+  const options=el('details',undefined,'v96-options'),optVoix=el('select'),optInter=el('input'),optEtat=el('p','','v96-options-etat');
+  // 5.6.117 (lot E) : l'avatar se choisit dans une galerie de vignettes (v5696-avatar.js), construite à la première ouverture de « Avatar »
+  const choixAvatar=el('details',undefined,'v117-choix'),choixResume=el('summary','Avatar : aucun');choixAvatar.append(choixResume);
   optEtat.setAttribute('role','status');optInter.type='checkbox';
   optVoix.append(new Option('Français posé (par défaut)','posee'),new Option('Brindille originale','originale'));
-  optAvatar.append(new Option('Aucun avatar','aucun'),new Option('Portrait A','portrait_a'),new Option('Portrait B','portrait_b'));
   const champ=(texte,input)=>{const l=el('label',undefined,'v96-option');l.append(el('span',texte),input);return l;};
   const diag=el('details',undefined,'v96-diagnostic'),diagTexte=el('pre');diag.append(el('summary','Diagnostic de lecture (sans texte ni son)'),diagTexte);
   diag.addEventListener('toggle',()=>{if(!diag.open)return;   // V04 : tampon local du lecteur : moteur, segment, durée, erreur, interruption
     const lignes=(window.axiorhubVoix?.diagnostic?.()||[]).slice(-8).map(l=>[l.heure,l.tour,l.statut||l.evenement,'demandé '+(l.moteur_demande||'?'),'joué '+(l.moteur_effectif||'?'),
       'segment '+(l.segment||0)+'/'+(l.segments||0),(l.duree_ms||0)+' ms',l.erreur||'',l.interruption?'interruption : '+l.interruption:'',l.repli?'repli : '+l.repli:''].filter(Boolean).join(' · '));
     diagTexte.textContent=lignes.join('\n')||'Aucune lecture depuis l’ouverture de la page.';});
-  options.append(el('summary','Options'),champ('Voix ',optVoix),champ('Interrompre en parlant ',optInter),champ('Avatar ',optAvatar),optEtat,diag);
+  options.append(el('summary','Options'),champ('Voix ',optVoix),champ('Interrompre en parlant ',optInter),choixAvatar,optEtat,diag);
   const portraitZone=el('div',undefined,'v96-portrait-zone');portraitZone.hidden=true;
   header.after(options,portraitZone);status.after(interrompre,reprise);   // placés après leur déclaration (le volet est déjà construit)
-  let prefsVoix={},portrait=null,avatarChoisi='aucun',chargementAvatar=null,animation=0,lecture=false,detecteurVoix=null;
+  let prenomVocal='Pilote',prefsVoix={},portrait=null,avatarChoisi='aucun',chargementAvatar=null,animation=0,lecture=false,detecteurVoix=null,galerieAvatar=null,imageAvatar=null;
   const versionScript=(()=>{try{return new URL(document.currentScript?.src||'',location.href).searchParams.get('v')||'';}catch(e){return '';}})();
   const reduit=window.matchMedia?window.matchMedia('(prefers-reduced-motion: reduce)'):null;
   function appliquerOptions(p){if(!p)return;prefsVoix=p;optVoix.value=p.voix_brindille==='originale'?'originale':'posee';optInter.checked=p.interruption_vocale===true;
-    const a=['portrait_a','portrait_b'].includes(p.avatar)?p.avatar:'aucun';optAvatar.value=a;montrerAvatar(a);}
-  async function enregistrerOption(donnees){[optVoix,optInter,optAvatar].forEach(x=>{x.disabled=true;});
+    // 5.6.117 (lot E) : prénom de l'assistant à l'oral (avatar choisi, renommable) : titre du volet, accueil, interpellation
+    prenomVocal=String(p.prenom_vocal||p.name||'Pilote');name.textContent=prenomVocal+' · assistant IA vocal';
+    const a=!p.avatar||p.avatar==='icone'?'robot_01':String(p.avatar);galerieAvatar?.prenoms?.(p.prenoms_avatar||{});galerieAvatar?.choisir(a);resumerAvatar(a);montrerAvatar(a);
+    const legende=portrait&&portrait.cle===a&&!['portrait_a','portrait_b'].includes(a)?portrait.element?.querySelector?.('figcaption'):null;
+    if(legende&&(p.prenoms_avatar||{})[a])legende.textContent=p.prenoms_avatar[a];}   // prénom renommé : légende du portrait affiché
+  function resumerAvatar(a){choixResume.textContent='Avatar : '+(a==='aucun'?'aucun':((prefsVoix.prenoms_avatar||{})[a]||window.axiorhubAvatar?.libelle(a)||'choisi'));}
+  /* 5.6.117 (lot E) : une phrase qui commence par le prénom de l'assistant (« Lina, … », « Hé Lina … », « Dis Lina », « Ok Lina »), comparée
+     sans accents ni casse, lui est adressée : l'appel est retiré du texte transmis. Aucune écoute en dehors d'une conversation démarrée. */
+  const sansAccents=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’`]/g,"'");
+  function retirerAppel(texte,prenom){
+    const cible=sansAccents(prenom).replace(/[\s-]+/g,' ').trim(),mots=[...String(texte||'').matchAll(/[^\s,.;:!?]+/g)];
+    if(!cible||!mots.length)return {adresse:false,reste:String(texte||'')};
+    const propre=w=>sansAccents(w).replace(/[^a-z0-9' -]/g,'').replace(/-/g,' ');
+    let debut=['he','hey','eh','dis','ok','okay','oh'].includes(propre(mots[0][0]))?1:0;
+    for(;debut<=1&&debut<mots.length;debut++){let lu='';
+      for(let k=debut;k<mots.length;k++){lu=(lu?lu+' ':'')+propre(mots[k][0]);
+        if(lu===cible){const fin=mots[k].index+mots[k][0].length;return {adresse:true,reste:String(texte).slice(fin).replace(/^[\s,.;:!?-]+/,'').trim()};}
+        if(lu.length>=cible.length)break;}
+      if(debut===0)break;}
+    return {adresse:false,reste:String(texte||'')};}
+  window.axiorhubAppel117=retirerAppel;   // exposée pour les essais (aucun effet)
+  async function enregistrerOption(donnees){[optVoix,optInter].forEach(x=>{x.disabled=true;});
     try{const r=await fetch(prefix+'/api440/m567/profile',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify(donnees)});
       const v=await r.json().catch(()=>({}));if(!r.ok)throw new Error(v.message||v.error||'HTTP '+r.status);appliquerOptions(v);optEtat.textContent='Option enregistrée pour votre compte.';}
     catch(e){appliquerOptions(prefsVoix);optEtat.textContent='Option non enregistrée : '+e.message;}
-    finally{[optVoix,optInter,optAvatar].forEach(x=>{x.disabled=false;});}}
+    finally{[optVoix,optInter].forEach(x=>{x.disabled=false;});}}
   optVoix.addEventListener('change',()=>enregistrerOption({voix_brindille:optVoix.value}));
   optInter.addEventListener('change',()=>enregistrerOption({interruption_vocale:optInter.checked}));
-  optAvatar.addEventListener('change',()=>enregistrerOption({avatar:optAvatar.value}));
+  // 5.6.117 (lot E) : galerie (portraits, « Mon image ») ; l'état de l'image du compte est relu à l'ouverture (voix/etat)
+  async function posterAvatar(route,donnees){const r=await fetch(prefix+'/api440/m5689/'+route,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify(Object.assign({cle:token()},donnees))});
+    const v=await r.json().catch(()=>({}));if(!r.ok)throw new Error(v.message||'HTTP '+r.status);return v;}
+  async function importerImage(fichier){const A=window.axiorhubAvatar;if(!A||!galerieAvatar)return;
+    if(imageAvatar&&!window.confirm('Remplacer votre image actuelle ? L’ancienne image ne sera pas conservée.'))return;
+    galerieAvatar.statut('Envoi de l’image…');
+    try{const donnees=await A.lireImage(fichier);const v=await posterAvatar('voix/avatar/image',{version:imageAvatar?imageAvatar.version:0,donnees});
+      imageAvatar=v.image||null;await galerieAvatar.image(imageAvatar);avatarChoisi='';await enregistrerOption({avatar:'mon_image'});
+      galerieAvatar.statut('Image enregistrée et choisie comme avatar. Elle n’est montrée qu’à vous.');}
+    catch(e){galerieAvatar.statut('Non enregistré : '+e.message);}}
+  async function retirerImage(){if(!galerieAvatar||!imageAvatar)return;
+    if(!window.confirm('Retirer votre image ? Elle sera effacée de votre compte ; cette action ne peut pas être annulée.'))return;
+    try{await posterAvatar('voix/avatar/image/retirer',{version:imageAvatar.version});imageAvatar=null;await galerieAvatar.image(null);
+      const r=await fetch(prefix+'/api440/m567/profile',{credentials:'same-origin'});if(r.ok)appliquerOptions(await r.json());
+      galerieAvatar.statut('Image retirée. L’avatar est revenu au robot par défaut.');}
+    catch(e){galerieAvatar.statut('Non retirée : '+e.message);}}
+  choixAvatar.addEventListener('toggle',async()=>{if(!choixAvatar.open||galerieAvatar)return;
+    try{const A=await chargerAvatar();
+      try{const r=await fetch(prefix+'/api440/m5689/voix/etat',{credentials:'same-origin'});imageAvatar=r.ok?((await r.json()).avatar_image||null):null;}catch(e){imageAvatar=null;}
+      if(galerieAvatar)return;
+      galerieAvatar=A.galerie({valeur:!prefsVoix.avatar||prefsVoix.avatar==='icone'?'robot_01':prefsVoix.avatar,image:imageAvatar,
+        prenoms:prefsVoix.prenoms_avatar||{},surChoix:cle=>enregistrerOption({avatar:cle}),surImport:importerImage,surRetrait:retirerImage,
+        surRenommer:(cle,prenom)=>enregistrerOption({avatar_prenom:{cle,prenom}}).then(()=>galerieAvatar?.statut(prenom?'Prénom enregistré : '+prenom+'.':'Prénom d’origine rétabli.'))});
+      choixAvatar.append(galerieAvatar.element);}
+    catch(e){optEtat.textContent='Galerie indisponible : la discussion continue sans portrait.';}});
   // 5.6.96 (V06) : le module d'avatar n'est chargé que si un portrait est choisi ; « aucun » : aucune requête
   function chargerAvatar(){if(window.axiorhubAvatar)return Promise.resolve(window.axiorhubAvatar);
     return chargementAvatar||(chargementAvatar=new Promise((ok,ko)=>{const s=document.createElement('script');s.defer=true;
       s.src=prefix+'/static/v5696-avatar.js'+(versionScript?'?v='+encodeURIComponent(versionScript):'');
       s.onload=()=>window.axiorhubAvatar?ok(window.axiorhubAvatar):ko(new Error('avatar'));s.onerror=()=>{chargementAvatar=null;ko(new Error('avatar'));};document.head.append(s);}));}
-  async function montrerAvatar(cle){if(cle===avatarChoisi&&(portrait||cle==='aucun'))return;avatarChoisi=cle;animer(false);portrait=null;portraitZone.replaceChildren();portraitZone.hidden=true;
-    if(!['portrait_a','portrait_b'].includes(cle))return;
-    try{const A=await chargerAvatar();if(avatarChoisi!==cle)return;portrait=A.creer(cle);if(portrait){portraitZone.append(portrait.element);portraitZone.hidden=false;animer(lecture);}}
+  async function montrerAvatar(cle){if(cle===avatarChoisi&&(portrait||cle==='aucun'))return;avatarChoisi=cle;animer(false);portrait?.vivant?.(false);portrait=null;portraitZone.replaceChildren();portraitZone.hidden=true;
+    if(!cle||cle==='aucun'||cle==='icone')return;   // 5.6.117 (lot E) : toute clé connue du module (douze portraits de plus, « Mon image »)
+    try{const A=await chargerAvatar();if(avatarChoisi!==cle)return;resumerAvatar(cle);portrait?.visage?.detruire?.();portrait=A.creer(cle,Object.assign({prenom:(prefsVoix.prenoms_avatar||{})[cle],anime:true},cle==='mon_image'?{version:Date.now()}:{}));
+      if(portrait){portraitZone.append(portrait.element);portraitZone.hidden=false;etatVisage();animer(lecture);}}
     catch(e){optEtat.textContent='Avatar indisponible : la discussion continue sans portrait.';}}
   // Bouche animée d'après le niveau sonore local de la lecture Brindille, seulement pendant la lecture, volet visible, onglet au premier plan,
   // sans préférence « moins d'animations » ; voix du serveur : niveau nul, portrait fixe. Rien n'est enregistré ni envoyé.
   function animer(actif){clearInterval(animation);animation=0;
+    portrait?.vivant?.(Boolean(portrait&&!pane.hidden&&!document.hidden));   // 5.6.117 : clignements (le module respecte « moins d'animations »)
     const ok=Boolean(actif&&portrait&&!pane.hidden&&!document.hidden&&!(reduit&&reduit.matches));
     window.axiorhubVoix?.monitoriser?.(ok);portrait?.bouche(0);
     if(ok)animation=setInterval(()=>{portrait?.bouche(window.axiorhubVoix?.moteur?.()==='brindille'?window.axiorhubVoix.niveau():0);},80);}
@@ -197,7 +246,7 @@
   function echoSur(){if(cueReady)return true;try{return stream?.getAudioTracks?.()[0]?.getSettings?.().echoCancellation===true;}catch(e){return false;}}
   function interrompreEnParlant(){return prefsVoix.interruption_vocale===true&&echoSur();}
   const detecteur=()=>detecteurVoix||(detecteurVoix=window.axiorhubVoix?.detecteurInterruption?.(interrompreEnParlant,0.09,4)||null);   // 4 trames de 100 ms
-  function lectureEnCours(oui){lecture=oui;interrompre.hidden=!oui;detecteur()?.reinitialiser();
+  function lectureEnCours(oui){lecture=oui;interrompre.hidden=!oui;detecteur()?.reinitialiser();etatVisage();
     if(stream){const ouvert=!oui||interrompreEnParlant();stream.getAudioTracks().forEach(t=>{t.enabled=ouvert;});}
     animer(oui);}
   // 5.6.96 (V02) : « À vous » seulement après une lecture terminée ; un échec nomme le segment, garde le texte et propose de reprendre là
@@ -230,6 +279,8 @@
   }
   async function submit(text,g){
     if(!text.trim()||g!==generation){if(g===generation){processing=false;if(running&&!rec)recordTurn();}return;}
+    const appel=retirerAppel(text,prenomVocal);   // 5.6.117 (lot E) : « Lina, … » : adressé à l'assistant, prénom retiré du texte
+    if(appel.adresse){if(!appel.reste){voiceNote(prenomVocal+' vous écoute.');processing=false;if(running&&!rec)recordTurn();return;}text=appel.reste;}
     if(lastPayload&&lastPayload.instruction!==text.trim()){voiceNote('Une demande précédente attend un accusé. Réessayez son texte avant de confier une autre demande, ou consultez Missions.');processing=false;if(running&&!rec)recordTurn();return;}
     processing=true;controller=new AbortController();stopSpeech();
     // 5.6.13 : même état de conversation que le texte — dossier, pièces jointes téléversées, documents sélectionnés, courriel, mission courante
@@ -298,7 +349,7 @@
       cap.on?.('speechstart',()=>{voiced=true;lastSound=Date.now();if(cueReady&&lecture&&interrompreEnParlant())stopSpeech('voix');});   // 5.6.96 (V03) : Cue, sur choix
       cap.on?.('turnend',()=>{if(micSession===cap&&cueReady&&rec?.state==='recording'&&!processing&&voiced)rec.stop();});
       stream=s;audioContext=new AudioContext();await audioContext.resume();analyser=audioContext.createAnalyser();analyser.fftSize=1024;audioContext.createMediaStreamSource(s).connect(analyser);
-      running=true;liveState(true);mode.disabled=true;start.disabled=true;window.axiorhubPilot?.setMic(true);voiceNote('Microphone actif · parlez, puis laissez une courte pause.'+(cap.note?' '+cap.note:''));recordTurn();
+      running=true;liveState(true);mode.disabled=true;start.disabled=true;window.axiorhubPilot?.setMic(true);voiceNote(prenomVocal+' vous écoute · parlez, puis laissez une courte pause. Vous pouvez l’appeler par son prénom.'+(cap.note?' '+cap.note:''));recordTurn();
       const data=new Float32Array(analyser.fftSize);
       vad=setInterval(()=>{
         if(!running||!analyser)return;analyser.getFloatTimeDomainData(data);const rms=Math.sqrt(data.reduce((sum,x)=>sum+x*x,0)/data.length),now=Date.now();
@@ -327,7 +378,7 @@
   document.querySelector('#ws-ai-launcher')?.classList.remove('is-waiting');liveBtn?.classList.remove('is-waiting');
   if(window.__axPending==='ws-ai-live'&&pane.hidden)launch.click();
   window.__axPending='';
-  (window.axiorhubProfile567||fetch(prefix+'/api440/m567/profile',{credentials:'same-origin'}).then(r=>r.ok?r.json():null)).then(p=>{if(p?.name)name.textContent=p.name+' · assistant IA vocal';appliquerOptions(p);}).catch(()=>{});
+  (window.axiorhubProfile567||fetch(prefix+'/api440/m567/profile',{credentials:'same-origin'}).then(r=>r.ok?r.json():null)).then(p=>{if(p?.name)name.textContent=(p.prenom_vocal||p.name)+' · assistant IA vocal';appliquerOptions(p);}).catch(()=>{});
   document.addEventListener('axiorhub:activity',()=>{clearTimeout(timer);timer=setTimeout(()=>{refresh();refreshPulse();},350);});
   (function tick(){setTimeout(()=>{if(!document.hidden){refresh();refreshPulse();}tick();},window.axiorhubLive?.connected?60000:10000);})();refresh();refreshPulse();
 })();

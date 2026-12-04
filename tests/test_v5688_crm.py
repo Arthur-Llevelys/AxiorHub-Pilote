@@ -339,13 +339,13 @@ class Veille(Base):
         row = self.d.db.execute('SELECT * FROM societes5688').fetchone()
         self.assertEqual(row['dernier_ok'], '')
         self.assertEqual(row['echecs'], 1)
-        self.assertIn('Source BODACC injoignable', crm5688.today_html(self.d, ''))
-        self.assertIn('Source BODACC injoignable', crm5688.page_html(self.d, ''))
+        self.assertIn('Lecture BODACC incomplète ou indisponible', crm5688.today_html(self.d, ''))
+        self.assertIn('Lecture BODACC incomplète ou indisponible', crm5688.page_html(self.d, ''))
         self.http.bodacc = {'total_count': 1, 'results': [rec(famille='radiation')]}
         self.d.db.execute("UPDATE societes5688 SET dernier_essai=?", ((datetime.now(timezone.utc) - timedelta(hours=2)).isoformat(timespec='seconds'),))
         self.assertEqual(self.passage()['nouvelles'], 1)
         self.assertEqual(crm5688.etat_source(self.d)['en_panne'], 0)
-        self.assertNotIn('injoignable', crm5688.today_html(self.d, ''))
+        self.assertNotIn('incomplète ou indisponible', crm5688.today_html(self.d, ''))
 
     def test_panne_arrete_le_passage(self):
         for i in range(5):
@@ -533,7 +533,8 @@ class Palette(Base):
         names = [p for p in STATIC.glob('*.js') if not re.search(r'pdf|carbon|htmx|core', p.name)]
         listeners = [p.name for p in names if re.search(r"\.key(\.toLowerCase\(\))?\s*===?\s*'[kK]'", p.read_text(encoding='utf-8', errors='replace'))]
         # 5.6.106 (lot R) : dans l'éditeur de courriel seulement, Ctrl+K insère un lien (comme Outlook) et n'atteint pas la palette.
-        self.assertEqual(listeners, ['v420.js', 'v56106-redaction.js'])
+        # 5.6.117 (lot A, A5) : l'ordre de parcours du disque (glob) n'est pas garanti : on compare des ensembles, l'ordre n'est pas une exigence
+        self.assertEqual(sorted(listeners), ['v420.js', 'v56106-redaction.js'])
         red = (STATIC / 'v56106-redaction.js').read_text(encoding='utf-8')
         ligne = next(l for l in red.splitlines() if re.search(r"toLowerCase\(\) === 'k'", l))
         self.assertIn('ev.stopPropagation()', ligne)

@@ -105,7 +105,8 @@ MESSAGES = {'introuvable': 'Action inconnue.', 'role_insuffisant': 'Réservé à
             'reserve_au_poste': 'Open WebUI ne s’installe ainsi que sur un poste (AxiorHub Pilote installé sur l’ordinateur).',
             'tache_en_cours': 'Une installation, une mise à jour ou une désinstallation est déjà en cours.',
             'confirmation_requise': 'Confirmez d’abord (taille, durée et emplacement annoncés).',
-            'plateforme_non_prise_en_charge': 'Ce système n’est pas pris en charge (Windows 11 ou Ubuntu 24.04, processeur x86-64 ou ARM 64 bits).',
+            'plateforme_non_prise_en_charge': 'Ce système n’est pas pris en charge (Windows 11 ou Ubuntu 24.04, processeur x86-64 ou ARM 64 bits). '
+                                              'Sous macOS, utilisez l’Open WebUI du cabinet.',
             'espace_insuffisant': 'Place insuffisante : il faut au moins 5 Go libres sur le disque du profil.',
             'telechargement_impossible': 'Téléchargement impossible : vérifiez la connexion à Internet et réessayez.',
             'empreinte_incorrecte': 'Le fichier téléchargé ne correspond pas à l’empreinte attendue : rien n’a été installé.',
@@ -186,7 +187,8 @@ def ecrire_etat(rac, **champs):
 
 
 def plateforme():
-    systeme = 'windows' if WINDOWS else 'linux'
+    from .macos56117 import plateforme_poste   # 5.6.117 (lot M) : « macos » n'a pas d'archive d'uv relevée : installation refusée, dite à l'écran
+    systeme = plateforme_poste()
     machine = platform.machine().lower()
     machine = {'amd64': 'x86_64', 'x64': 'x86_64', 'arm64': 'aarch64'}.get(machine, machine)
     return systeme, machine
@@ -1265,12 +1267,13 @@ def carte_html(desk, prefix, auth, role):
          'd’affichage, son outil lit les données de ce poste (courriels, dossiers, notes) et les modèles restent ceux du poste ou du serveur. '
          'Open WebUI est un logiciel distinct, sous sa propre licence ; son nom et son logo restent les siens.</p>']
     serveur = s['choix'] != 'poste' or not s['installe']
+    mac = plateforme()[0] == 'macos'   # 5.6.117 (lot M)
     h.append('<form class="m5-form" data-api="%schoisir" data-reload><fieldset><legend>Conversations IA de ce poste</legend>'
              '<label class="ds110-case"><input type="radio" name="choix" value="serveur"%s> Open WebUI du cabinet (serveur)</label>'
              '<label class="ds110-case"><input type="radio" name="choix" value="poste"%s%s> Open WebUI de ce poste%s</label></fieldset>'
              '<button class="ax-btn ghost" type="submit"%s>Enregistrer le choix</button><p role="status" class="m5-status"></p></form>' % (
                  PREFIXE, ' checked' if serveur else '', '' if serveur else ' checked', '' if s['installe'] else ' disabled',
-                 '' if s['installe'] else ' (à installer d’abord)', ' disabled' if t['en_cours'] else ''))
+                 '' if s['installe'] else (' (non proposé sous macOS)' if mac else ' (à installer d’abord)'), ' disabled' if t['en_cours'] else ''))
     if t['etapes']:
         h.append(_etapes_html(t))
     if s['installe']:
@@ -1300,6 +1303,9 @@ def carte_html(desk, prefix, auth, role):
                          _formulaire('desinstaller', 'Désinstaller', '<input type="hidden" name="confirme" value="1"><label class="ds110-case"><input type="checkbox" '
                                      'name="supprimer_donnees" value="1"> Supprimer aussi les conversations et réglages d’Open WebUI de ce poste</label>',
                                      confirm='Désinstaller Open WebUI de ce poste ? Rien n’est supprimé des conversations sans la case cochée.')))
+    elif mac:   # 5.6.117 (lot M) : fonction sans équivalent macOS, dite à l'écran (aucun bouton d'installation)
+        from .macos56117 import message_sans_equivalent
+        h.append('<p class="d51-warn" id="owp114-macos">%s</p>' % e(message_sans_equivalent('openwebui_poste')))
     elif not t['en_cours']:
         gardees = ('<p class="ax-muted">Les conversations et réglages d’une installation précédente sont gardés dans ce dossier : ils seront repris.</p>'
                    if s['donnees_gardees'] else '')

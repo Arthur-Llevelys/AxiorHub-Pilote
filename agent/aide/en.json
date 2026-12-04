@@ -2194,12 +2194,7 @@
 ]
 ],
 "example": "In the fictitious matter DOS-001, number ten exhibits “Pièce n° 01 – …” in the chosen order, then create a ZIP archive for opposing counsel.",
-"buttons": [
-"Chercher",
-"Renommer par lot",
-"Voir l’aperçu",
-"Versions"
-],
+"buttons": ["Chercher", "Copier", "Coller", "Annuler", "Restaurer", "Afficher deux volets"],
 "version": "5.6.36"
 },
 "securite_serveur": {

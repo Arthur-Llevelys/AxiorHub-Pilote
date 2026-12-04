@@ -639,15 +639,25 @@
     v.sec.appendChild(el('p', { 'class': 'lx56106-note', text: 'Un formulaire par courriel, prérempli ; chacun est créé seulement quand vous le validez.' }));
     items.forEach(function (it) { var zone = el('div', {}); v.sec.appendChild(zone); formulairePour(genre, it, zone); });
   }
+  // 5.6.117 (lot G, G2) : échéances (repérées dans le texte, sinon indiquées par l'IA, à vérifier) et dossiers concernés du résumé
+  function echeancesResume(r) {
+    return r.courriels.filter(function (x) { return x.echeance || x.echeance_ia; }).map(function (x) {
+      return { date: x.echeance || x.echeance_ia, ia: !x.echeance, x: x };
+    }).sort(function (a, b) { return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); });
+  }
   function texteResume(r, n) {
-    var lignes = ['Résumé par l’IA (' + n + ' courriel' + (n > 1 ? 's' : '') + ')', '', r.synthese, ''];
+    var lignes = ['Résumé par l’IA (' + n + ' courriel' + (n > 1 ? 's' : '') + ')', '', 'Courriel par courriel'];
     r.courriels.forEach(function (x) {
       lignes.push('• ' + x.date + ' — ' + x.expediteur + ' — ' + x.objet + (x.etiquette ? ' [' + x.etiquette + ']' : ''));
       if (x.non_transmis) lignes.push('  Non transmis à l’IA (correspondance confidentielle).');
       else if (x.demande) lignes.push('  ' + x.demande);
       if (x.echeance || x.echeance_ia) lignes.push('  Échéance : ' + (x.echeance || x.echeance_ia + ' (indiquée par l’IA, à vérifier)'));
     });
-    if (r.actions.length) { lignes.push('', 'Actions suggérées'); r.actions.forEach(function (a) { lignes.push('• ' + a.nom + ' : ' + a.libelle); }); }
+    lignes.push('', 'Synthèse', r.synthese);
+    if (r.actions.length) { lignes.push('', 'Points à traiter'); r.actions.forEach(function (a) { lignes.push('• ' + a.nom + ' : ' + a.libelle); }); }
+    var ech = echeancesResume(r);
+    if (ech.length) { lignes.push('', 'Échéances'); ech.forEach(function (e) { lignes.push('• ' + e.date.split('-').reverse().join('/') + ' — ' + e.x.objet + (e.ia ? ' (indiquée par l’IA, à vérifier)' : '')); }); }
+    if (r.dossiers && r.dossiers.length) { lignes.push('', 'Dossiers concernés'); r.dossiers.forEach(function (d) { lignes.push('• ' + d.label); }); }
     return lignes.join('\n');
   }
   function resumer() {
@@ -687,8 +697,6 @@
     var res = r.resultat;
     statut(etat, 'Résumé prêt' + (res.non_lus ? ' — ' + res.non_lus + ' courriel(s) non lu(s) : supprimé(s), déplacé(s) ou réservé(s)' : '') + '.');
     contenu.textContent = '';
-    contenu.appendChild(el('h3', { text: 'Synthèse' }));
-    contenu.appendChild(el('p', { 'class': 'lx56106-synthese', text: res.synthese }));
     contenu.appendChild(el('h3', { text: 'Courriel par courriel' }));
     var liste = el('ul', { 'class': 'lx56106-points' });
     res.courriels.forEach(function (x) {
@@ -708,8 +716,10 @@
       liste.appendChild(li);
     });
     contenu.appendChild(liste);
+    contenu.appendChild(el('h3', { text: 'Synthèse' }));   // 5.6.117 (lot G, G2) : après les courriels, puis points à traiter, échéances, dossiers concernés
+    contenu.appendChild(el('p', { 'class': 'lx56106-synthese', text: res.synthese }));
     if (res.actions.length) {
-      contenu.appendChild(el('h3', { text: 'Actions suggérées' }));
+      contenu.appendChild(el('h3', { text: 'Points à traiter' }));
       var ul = el('ul', { 'class': 'lx56106-points' });
       var parRef = {};
       res.courriels.forEach(function (x) { parRef[x.ref] = x; });
@@ -717,14 +727,32 @@
         var x = parRef[a.ref];
         var bouton = el('button', { type: 'button', 'class': 'ax-btn ghost', text: a.type === 'creer_tache' ? 'Créer la tâche…' : 'Ouvrir le courriel' });
         var zone = el('div', {});
+        var voirP = a.type === 'creer_tache' && x ? el('button', { type: 'button', 'class': 'ax-btn ghost', text: 'Ouvrir le courriel' }) : null;   // 5.6.117 (G2) : chaque point renvoie au courriel
+        if (voirP) voirP.addEventListener('click', function () { ouvrir(x); });
         bouton.addEventListener('click', function () {
           if (a.type === 'creer_tache') { zone.textContent = ''; formulairePour('tache', { uid: x.uid, dossier: x.dossier, uidvalidity: x.uidvalidity, objet: x.objet }, zone); }
           else ouvrir(x);
         });
         ul.appendChild(el('li', { 'class': 'lx56106-point' }, [el('p', {}, [el('strong', { text: a.nom + ' : ' }), document.createTextNode(a.libelle)]),
-          el('p', { 'class': 'lx56106-meta', text: x ? x.objet : '' }), el('div', { 'class': 'lx56106-actions' }, [bouton]), zone]));
+          el('p', { 'class': 'lx56106-meta', text: x ? x.objet : '' }), el('div', { 'class': 'lx56106-actions' }, [bouton, voirP]), zone]));
       });
       contenu.appendChild(ul);
+    }
+    var ech = echeancesResume(res);   // 5.6.117 (lot G, G2) : échéances, chacune renvoie au courriel
+    if (ech.length) {
+      contenu.appendChild(el('h3', { text: 'Échéances' }));
+      var ule = el('ul', { 'class': 'lx56106-points lx117-echeances' });
+      ech.forEach(function (e) {
+        var voirE = el('button', { type: 'button', 'class': 'ax-btn ghost', text: 'Ouvrir le courriel' });
+        voirE.addEventListener('click', function () { ouvrir(e.x); });
+        ule.appendChild(el('li', { 'class': 'lx56106-point' }, [el('p', {}, [el('strong', { text: e.date.split('-').reverse().join('/') + ' — ' }), document.createTextNode(e.x.objet)]),
+          el('p', { 'class': 'lx56106-meta', text: e.ia ? 'Indiquée par l’IA : à vérifier dans le courriel.' : 'Repérée dans le texte du courriel.' }), el('div', { 'class': 'lx56106-actions' }, [voirE])]));
+      });
+      contenu.appendChild(ule);
+    }
+    if (res.dossiers && res.dossiers.length) {
+      contenu.appendChild(el('h3', { text: 'Dossiers concernés' }));
+      contenu.appendChild(el('ul', { 'class': 'g117-liste-simple lx117-dossiers' }, res.dossiers.map(function (d) { return el('li', { text: d.label }); })));
     }
     contenu.appendChild(el('p', { 'class': 'lx56106-note', text: 'Préparé par l’IA (' + (res.fournisseur.local ? 'modèle local' : 'service ' + res.fournisseur.nom) +
       ') à partir des courriels choisis : vérifiez avant d’agir. Rien n’a été envoyé ni classé.' }));
@@ -735,6 +763,18 @@
       navigator.clipboard.writeText(texte).then(function () { toast('Résumé copié.'); }, function () { toast('Copie refusée par le navigateur.', true); });
     });
     v.outils.insertBefore(copier, v.outils.firstChild);
+    // 5.6.117 (lot G, G2) : « Enregistrer en note » — une note de « Notes » (5.6.113), rattachée au dossier s'il est seul reconnu ; rien n'est envoyé
+    var enNote = el('button', { type: 'button', 'class': 'ax-btn ghost', 'data-lx117': 'note', text: 'Enregistrer en note' });
+    var cleNotes = cle();
+    enNote.addEventListener('click', function () {
+      var d = new Date(), jour = ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear();
+      busy(enNote, true);
+      api('m56113/notes/creer', { titre: 'Résumé de ' + r.nombre + ' courriel' + (r.nombre > 1 ? 's' : '') + ' — ' + jour, texte: texteResume(res, r.nombre),
+                                  dossier: res.dossiers && res.dossiers.length === 1 ? res.dossiers[0].id : '', partage: 'dossier', cle: cleNotes })
+        .then(function () { toast('Résumé enregistré dans « Notes » ; rien n’a été envoyé.'); enNote.textContent = 'Note enregistrée'; })
+        .catch(function (e) { toast(e.message, true); busy(enNote, false); });
+    });
+    v.outils.insertBefore(enNote, copier.nextSibling);
     if (res.dossiers && res.dossiers.length) {
       var choix = el('select', { 'aria-label': 'Dossier de la note' });
       options(choix, res.dossiers, res.dossiers.length === 1 ? res.dossiers[0].id : '', res.dossiers.length > 1 ? 'Choisir le dossier…' : undefined);

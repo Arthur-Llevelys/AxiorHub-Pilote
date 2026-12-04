@@ -448,6 +448,11 @@ def create(desk, data, owner='cabinet'):
     # choisie explicitement garde la protection actuelle (dossier_ambigu, changement_dossier).
     from . import recherche_publique5696 as public
     requested = 'analysis' if data.get('analysis_only') is True else str(data.get('intent') or 'auto')
+    from .pieces56117 import detecter as _pieces117, depuis_assistant as _carte_pieces117
+    if requested in ('auto', 'document', 'mission') and not isinstance(data.get('conseil5689'), dict) and _pieces117(text):
+        # 5.6.117 (lot H) : « prépare les pièces au soutien de ces conclusions » : carte des pièces (bordereau de l'acte, tableau à valider,
+        # format), jamais une rédaction ; même carte depuis la page Missions (même route)
+        return _carte_pieces117(desk, data, owner)
     cadre = public.cadrer(text, data) if requested in public.INTENTIONS_OUVERTES else public.cadre_dossier(text)
     if cadre['perimetre'] == 'acquiescement':
         return carte_fil(text, public.reponse_acquiescement(text), data, perimetre='acquiescement')

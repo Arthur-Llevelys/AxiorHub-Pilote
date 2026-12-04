@@ -14,11 +14,14 @@ DEFAULTS = {'name': 'Pilote', 'tone': 'sobre', 'length': 'courte', 'initiative':
             'avatar': 'icone', 'numeric_success_rates': False,
             'voice_isolation': True, 'stop_on_silence': True,   # 5.6.94 (V07) : Alkove dans le navigateur (isoler ma voix, fin de prise de parole)
             'interruption_vocale': False,   # 5.6.96 (V03) : par défaut, le micro n'interrompt pas la lecture (décision du cabinet)
-            'prenom': '', 'meteo_masquee': False}   # 5.6.96 (F01, F04) : prénom affiché sur Aujourd'hui, carte météo masquée par la personne
+            'prenom': '', 'meteo_masquee': False,
+            'avatar_prenoms': {}}   # 5.6.117 (lot E) : prénoms d'avatar choisis par la personne (clé d'avatar → prénom) ; absent : prénom d'origine   # 5.6.96 (F01, F04) : prénom affiché sur Aujourd'hui, carte météo masquée par la personne
 # 5.6.96 (F01, F04) : préférences propres au compte, jamais héritées du profil du cabinet (le prénom de l'un ne s'affiche pas chez l'autre)
-PERSONNELLES = ('prenom', 'meteo_masquee')
+PERSONNELLES = ('prenom', 'meteo_masquee', 'avatar_prenoms')   # 5.6.117 (lot E) : le prénom donné à un avatar est celui du compte
 # 5.6.96 (V06) : « icone » (icône du volet, valeur historique), « aucun » portrait, deux portraits vectoriels dessinés dans le code
-AVATARS = ('icone', 'aucun', 'portrait_a', 'portrait_b')
+# 5.6.117 (lot E) : quatorze images livrées et « Mon image » (catalogue ``avatars56117`` ; image importée exigée pour ce dernier choix)
+from .avatars56117 import CLES as _CLES_AVATAR, MON_IMAGE as _MON_IMAGE   # noqa: E402 — catalogue sans dépendance
+AVATARS = ('icone', 'aucun') + _CLES_AVATAR
 # 5.6.96 (V05) : profil de la voix Brindille (liste fermée ``voix5694.PROFILS``). Il n'est pas dans DEFAULTS : un compte qui ne l'a jamais
 # choisi suit le défaut du moment (``voix5694.PROFIL_DEFAUT``, « Français posé ») ; seul un choix explicite est enregistré, puis conservé.
 PROFIL_VOIX = 'voix_brindille'
@@ -36,6 +39,12 @@ def profile(desk, owner='cabinet'):
         base.update(propre)
         for name in PERSONNELLES:   # 5.6.96 : valeur du compte lui-même, sinon la valeur neutre
             base[name] = propre.get(name, DEFAULTS[name])
+    if not isinstance(base.get('avatar_prenoms'), dict):
+        base['avatar_prenoms'] = {}
+    base['avatar_prenoms'] = dict(base['avatar_prenoms'])   # jamais le dictionnaire partagé de DEFAULTS
+    if base.get('avatar') not in AVATARS or base.get('avatar') == 'icone':   # 5.6.117 (lot E) : jamais choisi (valeur historique « icone »), ou avatar
+        from .avatars56117 import DEFAUT as _DEFAUT_AVATAR                     # retiré du catalogue : avatar par défaut (robot), sans erreur
+        base['avatar'] = _DEFAUT_AVATAR
     if base.get(PROFIL_VOIX) not in _profils_voix():   # 5.6.96 (V05) : jamais choisi (ou valeur retirée) : défaut du moment
         from .voix5694 import PROFIL_DEFAUT
         base[PROFIL_VOIX] = PROFIL_DEFAUT
@@ -50,6 +59,10 @@ def save_profile(desk, data, owner='cabinet'):
         if name in data:
             if data[name] not in choices:
                 raise Stop('preference_assistant_invalide')
+            if name == 'avatar' and data[name] == _MON_IMAGE:   # 5.6.117 (lot E) : « Mon image » sans image importée : refusé
+                from .avatars56117 import a_une_image
+                if not a_une_image(desk.db, owner):
+                    raise Stop('avatar_image_absente')
             value[name] = data[name]
     if 'name' in data:
         name = str(data['name']).strip()
@@ -61,6 +74,9 @@ def save_profile(desk, data, owner='cabinet'):
         if not isinstance(data['prenom'], (str, type(None))) or len(prenom) > 40 or re.search(r'[<>\x00-\x1f\x7f]', str(data['prenom'] or '')):
             raise Stop('prenom_invalide')
         value['prenom'] = prenom
+    if 'avatar_prenom' in data:   # 5.6.117 (lot E) : {'cle', 'prenom'} ; prénom vide ou None : prénom d'origine rétabli
+        from .avatars56117 import appliquer_prenom
+        value['avatar_prenoms'] = appliquer_prenom(value.get('avatar_prenoms'), data['avatar_prenom'])
     if 'meteo_masquee' in data:   # 5.6.96 (F04) : carte météo masquée par la personne (rien n'est alors chargé)
         if not isinstance(data['meteo_masquee'], bool):
             raise Stop('preference_assistant_invalide')
@@ -95,6 +111,9 @@ def save_profile(desk, data, owner='cabinet'):
     stocke = dict(value)
     if PROFIL_VOIX not in data and PROFIL_VOIX not in (desk.settings('assistant567:profile:' + owner, {}) or {}):
         stocke.pop(PROFIL_VOIX, None)   # 5.6.96 (V05) : enregistrer une autre préférence ne fige pas le profil de voix par défaut
+    brut = (desk.settings('assistant567:profile:' + owner, {}) or {}).get('avatar')
+    if 'avatar' not in data and (brut not in AVATARS or brut == 'icone'):
+        stocke.pop('avatar', None)   # 5.6.117 (lot E) : enregistrer une autre préférence ne fige pas l'avatar par défaut (robot) comme un choix
     desk.setting('assistant567:profile:' + owner, stocke)
     desk.audit('preferences_assistant567', {'owner_hash': hashlib.sha256(owner.encode()).hexdigest(), 'fields': sorted(data)})
     return value

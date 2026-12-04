@@ -208,6 +208,7 @@ def enhance(html,prefix,csrf,audio_enabled,matters=None,path='',selected_matter=
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56106-vision.js"></script>'   # 5.6.106 (lot I) : « Joindre une image ou une page » dans l'assistant (après v567.js)
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v5614.js"></script>'
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56116-repondre.js"></script>'   # 5.6.116 (E4, lot L2) : « Répondre avec l'IA » guidé
+    head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56117-pieces.js"></script>'   # 5.6.117 (lot H) : pièces au soutien d'un acte dans la carte de l'assistant (après v567.js)
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v5625.js"></script>'
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v5628.js"></script>'   # 5.6.28 : messagerie (répondre, transférer, classer)
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56106-redaction.js"></script>'   # 5.6.106 (lot R) : rédaction (dictée, mise en forme, adresses, pièces, modèles)

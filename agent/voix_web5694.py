@@ -11,6 +11,10 @@ l'essai d'écoute. Les réglages personnels (vitesse, Alkove) sont enregistrés 
 5.6.96 (lot voix) : ``voix/preparer`` reçoit le texte entier (V01) et un profil d'essai facultatif, refusé hors de la liste fermée (V05) ;
 la section montre le profil Brindille (écouter, définir par défaut), « Interrompre en parlant » (V03), l'avatar 2D (V06) et le dernier
 passage du serveur à sa voix de secours, avec la cause (V04).
+
+5.6.117 (lot E) : l'avatar se choisit dans une galerie de vignettes (boutons radio natifs du formulaire des préférences, dessins ajoutés par
+``v5696-avatar.js``) ; « Mon image » s'importe, se remplace ou se retire par ``voix/avatar/image`` et ``voix/avatar/image/retirer``
+(``avatars56117`` : chacun pour son compte, image re-servie à lui seul).
 """
 from html import escape as e
 
@@ -28,6 +32,9 @@ LIENS = {'cc_by': 'https://creativecommons.org/licenses/by/4.0/', 'kyutai': 'htt
 
 def allowed(role, route):
     route = route.split('?', 1)[0]
+    from .avatars56117 import ROUTES as ROUTES_AVATAR
+    if route in ROUTES_AVATAR:   # 5.6.117 (lot E) : « Mon image » — chacun pour son propre compte (le compte vient de la requête)
+        return role in ('administrateur', 'avocat', 'assistant')
     if route in LECTURE:
         return role in ('administrateur', 'avocat', 'assistant')
     if route == 'voix/preparer':
@@ -64,6 +71,11 @@ def _route(env, desk, auth, name, args, method):
     from .web567 import actor
     owner, role = actor(env)
     route = name[len('m5689/'):].split('?', 1)[0]
+    from . import avatars56117
+    if route in avatars56117.ROUTES:   # 5.6.117 (lot E) : « Mon image » (réponses et erreurs propres : octets servis, corps borné à 2 Mo)
+        if not allowed(role, route):
+            raise Stop('role_insuffisant')
+        return avatars56117.api(env, desk, auth, route, method, owner, role, args)
     if method == 'GET':
         if route not in LECTURE:
             raise Stop('route_inconnue')
@@ -199,14 +211,13 @@ def section_html(desk, prefix, owner, role, env):
     reglages += case('stop_on_silence', th('voix5694.arret'), bool(profil.get('stop_on_silence', True)), aide=th('voix5694.arret_aide'))
     # 5.6.96 (V03) : « Interrompre en parlant », désactivé par défaut (décision du cabinet : le micro n'interrompt pas la voix)
     reglages += case('interruption_vocale', th('voix5694.interruption'), profil.get('interruption_vocale') is True, aide=th('voix5694.interruption_aide'))
-    # 5.6.96 (V06) : avatar 2D facultatif ; l'icône historique s'affiche comme « aucun » ; aperçu dessiné par v5696-avatar.js
-    avatar = str(profil.get('avatar') or 'icone')
+    # 5.6.96 (V06) : avatar 2D facultatif ; l'icône historique s'affiche comme « aucun ». 5.6.117 (lot E) : galerie de vignettes
     reglages += '<h3>%s</h3><p class="ax-muted">%s</p>' % (th('voix5694.avatar'), th('voix5694.avatar_intro'))
-    reglages += liste('avatar', th('voix5694.avatar_libelle'), [(cle, th('voix5694.avatar_' + cle)) for cle in ('aucun',) + voix5694.PORTRAITS],
-                      avatar if avatar in voix5694.PORTRAITS else 'aucun', aide=th('voix5694.avatar_aide'))
-    reglages += '<div class="v96-apercu" data-v94-apercu-avatar></div>'
+    reglages += galerie_html(desk, owner, profil, th)
     reglages += '<p><button type="submit" class="ax-btn">%s</button></p>' % th('voix5694.enregistrer_prefs')
     corps += formulaire('m567/profile', reglages, classe='v94-reglages')
+    if role == 'administrateur':   # 5.6.117 (lot E) : variantes des portraits livrés (communes au cabinet), hors du formulaire des préférences
+        corps += variantes_html(desk)
     try:
         from .kokoro5634 import guide_html
         from .diagnostic5634 import install_mode
@@ -218,3 +229,93 @@ def section_html(desk, prefix, owner, role, env):
     corps += _licences(prefix, th)
     return ('<section class="v94-voix" id="v94-voix" aria-labelledby="v94-titre" data-v94-page><h2 id="v94-titre">%s</h2>%s</section>'
             % (th('voix5694.titre'), corps))
+
+
+def galerie_html(desk, owner, profil, th):
+    """5.6.117 (lot E) : galerie de l'avatar, dans le formulaire des préférences (boutons radio natifs, nom ``avatar``) : « Aucun avatar »,
+    portraits dessinés d'origine, portraits, style animation, robots, « Mon image » ; prénom sous chaque vignette, « Renommer » et
+    « Rétablir le prénom d'origine » pour l'avatar choisi. Sans script, les noms restent lisibles et le choix s'enregistre ; les vignettes,
+    l'aperçu et le prénom sont gérés par ``v5694-voix-page.js`` et ``v5696-avatar.js`` (déclaré sur cette page). Le clavier suit la règle
+    native des boutons radio (flèches dans le groupe, Tab pour en sortir)."""
+    from html import unescape
+    from . import avatars56117
+    tx = lambda cle, **v: unescape(th(cle, **v))   # texte brut (échappé une seule fois, à l'insertion)
+    avatar = str(profil.get('avatar') or 'icone')
+    image = avatars56117.meta(desk, owner)
+    choisi = avatars56117.effectif(avatar, bool(image))   # robot par défaut ; « aucun » seulement s'il est choisi
+    prenoms = avatars56117.prenoms(profil)
+
+    def vignette(cle, desactive=False, aide=''):
+        libelle = tx('voix5694.avatar_aucun') if cle == 'aucun' else avatars56117.LIBELLES[cle]
+        prenom = '' if cle == 'aucun' else prenoms[cle]
+        etiquette = libelle if cle == 'aucun' else '%s (%s)' % (prenom, libelle)
+        return ('<label class="v117-vignette" data-v117-cle="%s" data-v117-libelle="%s" data-v117-prenom="%s" data-v117-prenom-origine="%s">'
+                '<input type="radio" class="v117-radio" name="avatar" value="%s" aria-label="%s"%s%s%s>'
+                '<span class="v117-image" data-v117-portrait="%s" aria-hidden="true"></span><span class="v117-nom">%s</span></label>') % (
+            e(cle, quote=True), e(libelle, quote=True), e(prenom, quote=True), e(avatars56117.PRENOMS.get(cle, ''), quote=True),
+            e(cle, quote=True), e(etiquette, quote=True), ' checked' if cle == choisi else '', ' disabled' if desactive else '',
+            (' aria-describedby="%s"' % aide) if aide else '', e(cle, quote=True), e(prenom or libelle))
+
+    def famille(titre, contenu, classe=''):
+        return '<fieldset class="v117-famille%s"><legend>%s</legend><div class="v117-grille">%s</div></fieldset>' % (classe, titre, contenu)
+
+    corps = famille(th('voix5694.avatar_famille_aucun'), vignette('aucun') + ''.join(vignette(k) for k, _, _ in avatars56117.ORIGINE))
+    corps += famille(th('voix5694.avatar_famille_portraits'), ''.join(vignette(k) for k, _, _ in avatars56117.PORTRAITS_IMAGES))
+    corps += famille(th('voix5694.avatar_famille_animation'), ''.join(vignette(k) for k, _, _ in avatars56117.ANIMATION))
+    corps += famille(th('voix5694.avatar_famille_robots'), ''.join(vignette(k) for k, _, _ in avatars56117.ROBOTS))
+    actions = ('<label class="ax-btn ghost v117-fichier" data-v117-importer-texte="%s" data-v117-remplacer-texte="%s">%s<input type="file" class="v117-champ-fichier" '
+               'accept="image/jpeg,image/png" data-v117-importer></label> <button type="button" class="ax-btn ghost" data-v117-retirer%s>%s</button>') % (
+        th('voix5694.avatar_importer'), th('voix5694.avatar_remplacer'), th('voix5694.avatar_remplacer') if image else th('voix5694.avatar_importer'),
+        '' if image else ' hidden', th('voix5694.avatar_retirer'))
+    corps += famille(th('voix5694.avatar_famille_image'), vignette(avatars56117.MON_IMAGE, desactive=not image, aide='v117-image-aide'), ' v117-famille-image')
+    corps = corps[:-len('</fieldset>')] + ('<p class="ui89-aide v117-aide" id="v117-image-aide">%s</p><p class="v117-actions">%s</p></fieldset>') % (
+        th('voix5694.avatar_image_aide'), actions)
+    personnalise = choisi != 'aucun' and prenoms[choisi] != avatars56117.PRENOMS[choisi]
+    corps += ('<div class="v117-renommer" data-v117-renommer%s><label class="v117-prenom-champ"><span data-v117-prenom-libelle data-v117-modele="%s">%s</span>'
+              '<input type="text" class="v117-prenom" maxlength="%d" autocomplete="off" spellcheck="false" value="%s" data-v117-saisie-prenom aria-describedby="v117-prenom-aide">'
+              '</label><p class="v117-actions"><button type="button" class="ax-btn ghost" data-v117-renommer-ok>%s</button> '
+              '<button type="button" class="ax-btn ghost" data-v117-retablir%s>%s</button></p><p class="ui89-aide v117-aide" id="v117-prenom-aide">%s</p></div>'
+              '<p class="m5-status" role="status" aria-live="polite" data-v117-statut></p>') % (
+        ' hidden' if choisi == 'aucun' else '', th('voix5694.avatar_prenom_libelle', avatar='{avatar}'),
+        th('voix5694.avatar_prenom_libelle', avatar=avatars56117.LIBELLES.get(choisi, '')), avatars56117.PRENOM_MAX,
+        e('' if choisi == 'aucun' else prenoms[choisi], quote=True), th('voix5694.avatar_renommer'), '' if personnalise else ' disabled',
+        th('voix5694.avatar_retablir'), th('voix5694.avatar_prenom_aide'))
+    return ('<div class="v117-galerie" data-v117-galerie data-v117-version="%d" role="group" aria-label="%s">%s</div>'
+            '<p class="ui89-aide">%s</p><div class="v96-apercu v117-apercu" data-v94-apercu-avatar aria-live="polite"></div>') % (
+        int(image['version']) if image else 0, th('voix5694.avatar_libelle'), corps, th('voix5694.avatar_aide'))
+
+
+def variantes_html(desk):
+    """5.6.117 (lot E) : « Variantes des portraits » (administrateur) : pour chaque image livrée, jusqu'à six variantes (bouche entrouverte,
+    « a », « o », yeux fermés, attentif, pensif). La page contrôle et recale l'image choisie sur le portrait, le serveur vérifie qu'elle se
+    superpose (hors bouche et hors yeux) ; une variante remplace la déformation pour la zone qu'elle couvre. Retrait : sur confirmation."""
+    from . import avatars56117
+    presentes = {}
+    try:
+        for cle, nom, version, ecart in desk.db.execute('SELECT cle, nom, version, residu FROM avatars56117_variantes'):
+            presentes[(cle, nom)] = (version, ecart)
+    except Exception:   # noqa: BLE001 — table encore absente : aucune variante
+        presentes = {}
+    consignes = ''.join('<li><strong>%s</strong> : « %s »</li>' % (e(lib), e(avatars56117.CONSIGNE_VARIANTE % consigne)) for _, lib, consigne in avatars56117.VARIANTES)
+    lignes = ''
+    for cle, libelle, prenom in avatars56117.PORTRAITS_IMAGES + avatars56117.ANIMATION + avatars56117.ROBOTS:
+        cases = ''
+        for nom, lib, _ in avatars56117.VARIANTES:
+            version, ecart = presentes.get((cle, nom), (0, None))
+            etat = ('Présente (écart %.1f)' % ecart) if version else 'Absente'
+            cases += ('<li class="v117-variante" data-v117-avatar="%s" data-v117-variante="%s" data-v117-version="%d"><span class="v117-variante-nom">%s</span> '
+                      '<span class="v117-variante-etat" data-v117-variante-etat>%s</span> '
+                      '<label class="ax-btn ghost v117-fichier">%s<input type="file" class="v117-champ-fichier" accept="image/png,image/jpeg,image/webp" '
+                      'data-v117-variante-fichier aria-label="%s"></label> <button type="button" class="ax-btn ghost" data-v117-variante-retirer%s>Retirer</button></li>') % (
+                e(cle, quote=True), e(nom, quote=True), version, e(lib), etat, 'Remplacer…' if version else 'Ajouter…',
+                e('%s pour %s (%s)' % (lib, prenom, libelle), quote=True), '' if version else ' hidden')
+        nombre = sum(1 for (c, _n) in presentes if c == cle)
+        lignes += ('<details class="v117-variantes-portrait"><summary><span class="v117-image v117-image-petite" data-v117-portrait="%s" aria-hidden="true"></span> '
+                   '%s (%s) · <span data-v117-variantes-nombre>%d</span> variante(s)</summary><ul class="v117-variantes-liste">%s</ul></details>') % (
+            e(cle, quote=True), e(prenom), e(libelle), nombre, cases)
+    return ('<div class="v94-profil v117-variantes" role="group" aria-labelledby="v117-variantes-titre" data-v117-variantes><h3 id="v117-variantes-titre">Variantes des portraits '
+            '(administrateur)</h3><p class="ax-muted">Sans variante, la bouche, les yeux et les sourcils de chaque portrait sont animés par une légère déformation. '
+            'Pour un meilleur rendu, ajoutez des variantes : elles sont communes au cabinet et utilisées automatiquement. Chaque image (JPEG, PNG ou WebP, 4 Mo au '
+            'plus) est recalée sur le portrait puis vérifiée : une image qui ne se superpose pas est refusée. Seules les zones de la bouche et des yeux sont '
+            'utilisées.</p><details class="v117-consignes"><summary>Consigne à donner à votre outil de génération d’images</summary><ul>%s</ul></details>%s'
+            '<p class="m5-status" role="status" aria-live="polite" data-v117-variantes-statut></p></div>') % (consignes, lignes)

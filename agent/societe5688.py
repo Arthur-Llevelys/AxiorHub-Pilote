@@ -866,9 +866,23 @@ def section_contact(desk, prefix, c, args):
 
 
 def sirens_du_dossier(desk, matter_id):
+    """SIREN du dossier → nom. 5.6.117 (lot A, A2) : les parties de l'onglet Parties (registre unique ``dossier_parties5697``) d'abord, puis
+    les contacts CRM reliés ; un même SIREN n'apparaît qu'une fois, rien n'est recopié d'un registre à l'autre."""
     from . import crm5636
-    crm5636.schema(desk)
     out = {}
+    try:
+        from . import dossiers5697, fiche5698
+        fiche5698.ensure_schema(desk)
+        courant = dossiers5697.resoudre(desk, matter_id) or matter_id
+        for r in desk.db.execute("SELECT nom, siren FROM dossier_parties5697 WHERE dossier_id=? AND siren<>'' ORDER BY nom_norm, role", (courant,)).fetchall():
+            try:
+                out.setdefault(registres.norm_siren(r['siren']), r['nom'])
+            except Stop:
+                continue
+    except Exception:   # noqa: BLE001 — registre des dossiers indisponible : les contacts reliés restent lus, comme avant
+        if desk.db.in_transaction:
+            desk.db.rollback()
+    crm5636.schema(desk)
     for r in desk.db.execute("SELECT c.id,c.name,c.siren FROM contacts5636 c JOIN contact_links5636 l ON l.contact=c.id WHERE l.matter=? AND c.siren<>'' AND c.archived=0", (matter_id,)).fetchall():
         try:
             out.setdefault(registres.norm_siren(r['siren']), r['name'])
@@ -894,7 +908,8 @@ def matter_block_html(desk, prefix, mid, args=None):
         else:
             blocs += '<p><strong>%s</strong> <span class="ax-muted">SIREN %s</span> <a class="ax-btn ghost" href="%s">Vérifier la situation</a></p>%s' % (
                 e(nom), e(_groupe(siren)), e('%s&situation=%s#so88-dossier' % (url, siren), quote=True), inpi5688.pied_carte(desk, prefix, siren, mid))
-    return '<div id="so88-dossier"><p class="ax-muted">Lecture du BODACC et de l’annuaire public, sans IA.</p>%s</div>' % blocs
+    from .veille56117 import bloc_dossier_html   # 5.6.117 (lot A, A1) : même abonnement que sur la fiche du contact, état et prochaine vérification
+    return '<div id="so88-dossier"><p class="ax-muted">Lecture du BODACC et de l’annuaire public, sans IA.</p>%s%s</div>' % (blocs, bloc_dossier_html(desk, prefix, rows))
 
 
 def panel_html(desk, prefix):

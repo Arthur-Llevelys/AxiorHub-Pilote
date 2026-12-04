@@ -82,20 +82,22 @@ def p109h_assistant(banc, s):
         p.wait_for_selector('#ws-ai-dock:not([hidden]) #h109-historique')
         if nom != '125 %':
             # retour : le volet rouvert (autre page, même onglet) rend l'historique et le fil laissés ouverts, sans les relancer
-            p.wait_for_selector('#h109-panneau:not([hidden]) .h109-fil-volet:not([hidden]) .h109-message')
+            # 5.6.117 : sur écran large, la liste est dans le volet à gauche et le fil dans la zone centrale de l'assistant
+            p.wait_for_selector('#h109-panneau:not([hidden])')
+            p.wait_for_selector('#ws-ai-dock .h109-fil-volet:not([hidden]) .h109-message')
             _visible(p, '#ws-ai-send', 'fil rendu à la réouverture (%s)' % nom)
-            p.click('#h109-panneau .h109-retour')
+            p.click('#ws-ai-dock .h109-fil-volet .h109-retour')
             p.click('#h109-historique')
         for sel in ('#h109-historique', '#h109-nouvelle', '#h109-grand', '#ws-ai-close', '#ws-ai-question', '#ws-ai-send', '#ws-ai-talk'):
             _visible(p, sel, 'volet fermé sur l’historique (%s)' % nom)
         p.click('#h109-historique')
         p.wait_for_selector('#h109-panneau:not([hidden]) .h109-ligne')
-        verifier(not p.is_visible('#h109-panneau .h109-fil-volet'), 'fil encore affiché avec la liste (%s)' % nom)
+        verifier(not p.is_visible('#ws-ai-dock .h109-fil-volet'), 'fil encore affiché avec la liste (%s)' % nom)
         for sel in ('#ws-ai-question', '#ws-ai-send', '#h109-historique'):
             _visible(p, sel, 'historique ouvert (%s)' % nom)
         p.click('#h109-panneau .h109-ligne button')
-        p.wait_for_selector('#h109-panneau .h109-fil-volet:not([hidden]) .h109-message')
-        verifier('Analyse la clause' in p.inner_text('#h109-panneau'), 'fil non affiché dans le volet')
+        p.wait_for_selector('#ws-ai-dock .h109-fil-volet:not([hidden]) .h109-message')
+        verifier('Analyse la clause' in p.inner_text('#ws-ai-dock .h109-fil-volet'), 'fil non affiché dans l’assistant')
         _visible(p, '#ws-ai-send', 'fil ouvert dans le volet (%s)' % nom)
         p.locator('#ws-ai-dock').screenshot(path=str(sortie / ('P109h-volet-%s.png' % nom.replace(' ', '').replace('%', 'pc').replace('×', 'x'))))
         p.keyboard.press('Escape')

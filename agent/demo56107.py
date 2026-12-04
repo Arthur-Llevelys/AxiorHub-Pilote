@@ -184,6 +184,9 @@ def dossiers_reels(home=None):
     explicite = home or os.environ.get('AXIORHUB_POSTE_HOME')
     home = Path(explicite or Path.home()).expanduser()
     out = []
+    if sys.platform == 'darwin':   # 5.6.117 (lot M) : poste macOS
+        from .macos56117 import dossiers
+        out.append(dossiers(home)['donnees'])
     if os.name == 'nt':   # même règle que poste.paths : dossier personnel explicite → son AppData/Local, sinon LOCALAPPDATA
         local = (home / 'AppData' / 'Local') if explicite else Path(os.environ.get('LOCALAPPDATA') or home / 'AppData' / 'Local')
         out.append(local / APP_WINDOWS / 'donnees')
@@ -197,6 +200,9 @@ def dossier_poste(home=None):
     """Dossier de la démo sur le poste : à côté des données réelles, jamais dedans."""
     explicite = home or os.environ.get('AXIORHUB_POSTE_HOME')
     home = Path(explicite or Path.home()).expanduser().absolute()
+    if sys.platform == 'darwin':   # 5.6.117 (lot M) : « AxiorHub Pilote/demo » dans Application Support, à côté de « donnees »
+        from .macos56117 import dossiers
+        return dossiers(home)['demo']
     if os.name == 'nt':
         local = (home / 'AppData' / 'Local') if explicite else Path(os.environ.get('LOCALAPPDATA') or home / 'AppData' / 'Local')
         return local / APP_WINDOWS / 'demo'

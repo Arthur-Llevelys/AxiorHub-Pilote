@@ -1,0 +1,257 @@
+#!/usr/bin/env python3
+"""5.6.117 (lot M) : construit l'application macOS d'AxiorHub Pilote (à lancer SUR UN MAC, depuis la racine de l'arbre).
+
+  python scripts/build-macos.py SORTIE_DIR                 construction complète (Mac seulement)
+  python scripts/build-macos.py --preparer DOSSIER         partie préparatoire seule (tout système) : Info.plist, LaunchAgent
+                                                           d'exemple, icône .icns, spec PyInstaller, arborescence de l'image disque
+
+Même approche que ``scripts/build-windows.py`` : PyInstaller 6 (mode dossier), qui embarque l'interpréteur Python de la machine de
+construction et les bibliothèques, puis ``BUNDLE`` en ``AxiorHub Pilote.app``. Prérequis (non embarqués dans le dépôt) : versions de
+``scripts/macos-requirements.txt``, Python 3.12 de python.org ou de ``actions/setup-python`` (avec Tk). Une construction par
+architecture, sur une machine de cette architecture (Apple Silicon ``arm64``, Intel ``x86_64``) : pas d'application « universelle ».
+
+Résultat dans SORTIE_DIR :
+- ``AxiorHub-Pilote-<version>-macos-<arch>.dmg`` : image disque (application + raccourci vers Applications), ``hdiutil`` UDZO ;
+- ``AxiorHub-Pilote-<version>-macos-<arch>.zip`` : la même application (``ditto``, liens et attributs gardés), utilisée par la mise
+  à jour signée (``agent/maj5661.py``) ;
+- leurs sommes SHA-256 (``.sha256``). Les signatures ``.sig`` de la mise à jour sont faites ensuite par l'auteur
+  (``scripts/signer-version.ps1``), comme pour Windows et Debian.
+
+Signature Apple et notarisation : PRÉVUES, DÉSACTIVÉES tant qu'aucune identité n'est fournie. Elles s'activent seulement par des
+variables d'environnement, jamais par le code :
+- ``APPLE_DEVELOPER_ID`` : identité de signature présente dans le trousseau (« Developer ID Application: … ») → ``codesign``
+  (exécution renforcée, horodatage) de l'application puis de l'image disque ;
+- ``APPLE_NOTARY_PROFILE`` : profil enregistré une fois par ``xcrun notarytool store-credentials`` (le mot de passe reste dans le
+  trousseau, jamais sur la ligne de commande) → ``notarytool submit --wait`` puis ``stapler staple`` ;
+  ou ``APPLE_API_KEY_PATH`` + ``APPLE_API_KEY_ID`` + ``APPLE_API_ISSUER`` (clé d'API App Store Connect, fichier .p8).
+Sans elles, l'application n'est pas signée par Apple : la documentation (docs/INSTALLATION-MACOS.md) explique « Ouvrir quand
+même ». PyInstaller pose seulement une signature « ad hoc », exigée par les Mac Apple Silicon pour lancer un programme.
+"""
+import argparse
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import platform
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from macos import marque   # noqa: E402
+
+_spec = importlib.util.spec_from_file_location('build_windows_macos', ROOT / 'scripts' / 'build-windows.py')
+_W = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_W)
+
+SCRIPTS = _W.SCRIPTS
+DATA_DIRS = tuple(d for d in _W.DATA_DIRS if d != 'windows') + ('macos',)
+DATA_EXCLUDED = _W.DATA_EXCLUDED
+DATA_FILES = _W.DATA_FILES
+THIRD_PARTY = _W.THIRD_PARTY
+EXCLUDES = _W.EXCLUDES
+ARCHITECTURES = ('arm64', 'x86_64')
+SERVICE = 'axiorhub-service'
+
+
+def version():
+    return _W.version()
+
+
+def architecture(machine=None):
+    m = (machine or platform.machine()).lower()
+    return 'arm64' if m in ('arm64', 'aarch64') else 'x86_64' if m in ('x86_64', 'amd64') else m
+
+
+def noms(ver, arch):
+    base = 'AxiorHub-Pilote-%s-macos-%s' % (ver, arch)
+    return {'dmg': base + '.dmg', 'zip': base + '.zip', 'volume': 'AxiorHub Pilote %s' % ver}
+
+
+def exclu(f):
+    rel = f.relative_to(ROOT).as_posix()
+    return any(rel == d or rel.startswith(d + '/') for d in DATA_EXCLUDED)
+
+
+def datas():
+    out = []
+    for rel in DATA_DIRS:
+        for f in sorted((ROOT / rel).rglob('*')):
+            if f.is_file() and '__pycache__' not in f.parts and f.suffix != '.pyc' and not exclu(f):
+                out.append((str(f), str(f.parent.relative_to(ROOT))))
+    for rel in DATA_FILES:
+        f = ROOT / rel
+        if f.is_file():
+            out.append((str(f), str(Path(rel).parent)))
+    return out
+
+
+APP_SPEC = '''# -*- mode: python -*-
+import sys
+sys.setrecursionlimit(max(sys.getrecursionlimit(), 5000))
+from PyInstaller.utils.hooks import collect_submodules, collect_data_files, collect_dynamic_libs
+hidden = collect_submodules('agent') + collect_submodules('macos') + {hidden!r}
+for name in {third!r}:
+    hidden += collect_submodules(name)
+datas = {datas!r} + collect_data_files('tzdata') + collect_data_files('pypdfium2') + collect_data_files('pypdfium2_raw')
+hidden += collect_submodules('pypdfium2_raw')
+binaries = collect_dynamic_libs('pypdfium2_raw')
+a = Analysis([{entry!r}], pathex=[{root!r}], datas=datas, binaries=binaries, hiddenimports=hidden, excludes={excludes!r}, noarchive=False)
+pyz = PYZ(a.pure)
+options = [('X utf8=1', None, 'OPTION')]
+gui = EXE(pyz, a.scripts, options, exclude_binaries=True, name={nom!r}, console=False, argv_emulation=True, target_arch={arch!r},
+          icon={icon!r}, upx=False)
+svc = EXE(pyz, a.scripts, options, exclude_binaries=True, name={service!r}, console=True, argv_emulation=False, target_arch={arch!r},
+          upx=False)
+coll = COLLECT(gui, svc, a.binaries, a.datas, upx=False, name={nom!r})
+app = BUNDLE(coll, name={paquet!r}, icon={icon!r}, bundle_identifier={ident!r}, version={version!r}, info_plist={info!r})
+'''
+
+
+def spec_application(ver, arch, icon):
+    """Texte du fichier .spec de PyInstaller (deux exécutables, paquet .app avec l'Info.plist d'AxiorHub)."""
+    return APP_SPEC.format(hidden=_W.script_imports(), third=list(THIRD_PARTY), datas=datas(), entry=str(ROOT / 'macos' / 'lanceur.py'),
+                           root=str(ROOT), excludes=list(EXCLUDES), nom=marque.NOM, service=SERVICE, arch=arch, icon=str(icon),
+                           paquet=marque.NOM + '.app', ident=marque.IDENTIFIANT, version=ver,
+                           info=marque.info_plist(ver, architecture=arch))
+
+
+def preparer(dossier, ver=None, arch=None):
+    """Partie préparatoire, exécutable sur tout système : rend {nom: chemin} des fichiers écrits dans ``dossier``."""
+    from agent import macos56117 as M
+    ver, arch = ver or version(), arch or architecture()
+    if arch not in ARCHITECTURES:
+        raise SystemExit('architecture non prise en charge : ' + arch)
+    dossier = Path(dossier)
+    dossier.mkdir(parents=True, exist_ok=True)
+    icns = marque.ecrire_icns(dossier / marque.ICONE_LIVREE)
+    info = dossier / 'Info.plist'
+    info.write_bytes(marque.info_plist_octets(ver, architecture=arch))
+    agent = dossier / (M.LABEL + '.plist')
+    exemple = Path('/Applications') / (marque.NOM + '.app') / 'Contents' / 'MacOS' / marque.NOM
+    agent.write_bytes(M.plist_octets(M.plist_launchagent(exemple, Path('/Users/exemple'))))
+    spec = dossier / 'application.spec'
+    spec.write_text(spec_application(ver, arch, icns), encoding='utf-8')
+    image = dossier / 'image-disque'
+    if image.exists():
+        shutil.rmtree(image)
+    image.mkdir()
+    (image / 'LISEZMOI.txt').write_text(
+        'AxiorHub Pilote %s pour macOS (%s)\n\nGlissez « AxiorHub Pilote » sur « Applications ».\nPremière ouverture : application non '
+        'signée par Apple ; voir docs/INSTALLATION-MACOS.md, rubrique « Ouvrir quand même ».\n' % (ver, arch), encoding='utf-8')
+    return {'icns': icns, 'info_plist': info, 'launchagent': agent, 'spec': spec, 'image': image}
+
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, 'rb') as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b''):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def commandes_signature(app, env=None):
+    """Commandes ``codesign`` de l'application (vide sans ``APPLE_DEVELOPER_ID``)."""
+    env = os.environ if env is None else env
+    ident = str(env.get('APPLE_DEVELOPER_ID') or '').strip()
+    if not ident:
+        return []
+    return [['codesign', '--force', '--deep', '--options', 'runtime', '--timestamp', '--sign', ident, str(app)],
+            ['codesign', '--verify', '--deep', '--strict', '--verbose=2', str(app)]]
+
+
+def commandes_notarisation(dmg, env=None):
+    """Commandes de notarisation et d'agrafage de l'image disque (vide sans identité de signature ni identifiants)."""
+    env = os.environ if env is None else env
+    ident = str(env.get('APPLE_DEVELOPER_ID') or '').strip()
+    if not ident:
+        return []
+    out = [['codesign', '--force', '--timestamp', '--sign', ident, str(dmg)]]
+    profil = str(env.get('APPLE_NOTARY_PROFILE') or '').strip()
+    cle = [str(env.get(k) or '').strip() for k in ('APPLE_API_KEY_PATH', 'APPLE_API_KEY_ID', 'APPLE_API_ISSUER')]
+    if profil:
+        out.append(['xcrun', 'notarytool', 'submit', str(dmg), '--keychain-profile', profil, '--wait'])
+    elif all(cle):
+        out.append(['xcrun', 'notarytool', 'submit', str(dmg), '--key', cle[0], '--key-id', cle[1], '--issuer', cle[2], '--wait'])
+    else:
+        return out   # signée mais non notarisée : macOS avertit encore, la documentation l'explique
+    out.append(['xcrun', 'stapler', 'staple', str(dmg)])
+    return out
+
+
+def _run(argv, **kw):
+    print('$ ' + ' '.join(a if ' ' not in a else repr(a) for a in argv), flush=True)
+    subprocess.run(argv, check=True, cwd=str(ROOT), **kw)
+
+
+def construire(sortie, ver, arch):
+    sortie = Path(sortie).resolve()
+    sortie.mkdir(parents=True, exist_ok=True)
+    n = noms(ver, arch)
+    with tempfile.TemporaryDirectory(prefix='axiorhub-macos-') as tmp:
+        build = Path(tmp)
+        prep = preparer(build / 'preparation', ver, arch)
+        _run([sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean', '--log-level', 'WARN', '--workpath', str(build / 'work'),
+              '--distpath', str(build / 'dist'), str(prep['spec'])])
+        app = build / 'dist' / (marque.NOM + '.app')
+        for exe in (marque.NOM, SERVICE):
+            if not (app / 'Contents' / 'MacOS' / exe).is_file():
+                raise SystemExit('exécutable absent : ' + exe)
+        # l'icône est déjà dans Contents/Resources (BUNDLE) : rien n'est ajouté au paquet après sa signature « ad hoc »
+        if not (app / 'Contents' / 'Resources' / marque.ICONE_LIVREE).is_file():
+            raise SystemExit('icône absente du paquet')
+        for cmd in commandes_signature(app):
+            _run(cmd)
+        archive = sortie / n['zip']
+        if archive.exists():
+            archive.unlink()
+        _run(['ditto', '-c', '-k', '--sequesterRsrc', '--keepParent', str(app), str(archive)])
+        image = prep['image']
+        _run(['ditto', str(app), str(image / app.name)])
+        os.symlink('/Applications', str(image / 'Applications'))
+        dmg = sortie / n['dmg']
+        if dmg.exists():
+            dmg.unlink()
+        _run(['hdiutil', 'create', '-volname', n['volume'], '-srcfolder', str(image), '-ov', '-format', 'UDZO', str(dmg)])
+        for cmd in commandes_notarisation(dmg):
+            _run(cmd)
+    rapport = {'version': ver, 'architecture': arch, 'signature_apple': bool(commandes_signature('x')),
+               'notarisation': len(commandes_notarisation('x')) > 1}
+    for f in (dmg, archive):
+        digest = sha256(f)
+        (f.parent / (f.name + '.sha256')).write_text('%s *%s\n' % (digest, f.name), encoding='utf-8')
+        rapport[f.name] = {'octets': f.stat().st_size, 'sha256': digest}
+    print(json.dumps(rapport, ensure_ascii=False, indent=2))
+    return rapport
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description='Construction de l’application macOS d’AxiorHub Pilote')
+    parser.add_argument('sortie', nargs='?')
+    parser.add_argument('--preparer', metavar='DOSSIER', help='partie préparatoire seulement (tout système)')
+    parser.add_argument('--architecture', choices=ARCHITECTURES, default=None)
+    args = parser.parse_args(argv)
+    if args.preparer:
+        faits = preparer(args.preparer, arch=args.architecture)
+        print(json.dumps({k: str(v) for k, v in faits.items()}, ensure_ascii=False, indent=2))
+        return 0
+    if not args.sortie:
+        parser.print_help()
+        return 2
+    if sys.platform != 'darwin':
+        print('Construction de l’application macOS : à lancer sur un Mac (macOS 12 ou plus récent). '
+              'Sous ce système, seule la partie préparatoire est possible : --preparer DOSSIER.')
+        return 2
+    arch = architecture()
+    if args.architecture and args.architecture != arch:
+        print('Architecture demandée (%s) différente de celle de ce Mac (%s) : construisez sur un Mac de cette architecture.' % (args.architecture, arch))
+        return 2
+    construire(args.sortie, version(), arch)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

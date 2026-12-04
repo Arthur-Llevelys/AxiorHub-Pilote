@@ -212,6 +212,33 @@ def allowed(role, method, path, action=''):
     if api.startswith('m56111/portail/'):   # 5.6.111 (lot P) : envoi préparé sur un portail (préparer, nouveau code, annuler : trois rôles ; confirmer, transmis, accusé, ouvrir : avocat et administrateur ; capacité : administrateur ; dossier, envoi et droits relus par le service)
         from .envoi_portail56111 import allowed as allowed56111p
         return allowed56111p(role, method, api)
+    if api.startswith('m56117/revue/'):   # 5.6.117 (lot B, B3) : revue des documents (lectures : tous ; écritures : avocat et administrateur ; dossier relu par le service)
+        from .revue56117 import allowed as allowed56117r
+        return allowed56117r(role, method, api)
+    if api.startswith('m56117/questionnaire/'):   # 5.6.117 (lot C, C1) : questionnaire de mission (lecture : tous ; écritures : avocat et administrateur ; dossier relu par le service)
+        from .questionnaire56117 import allowed as allowed56117q
+        return allowed56117q(role, method, api)
+    if api.startswith('m56117/docassemble/'):   # 5.6.117 (lot C, C2) : Docassemble (approbation : administrateur ; sessions : avocat et administrateur)
+        from .docassemble56117 import allowed as allowed56117d
+        return allowed56117d(role, method, api)
+    if api.startswith('m56117/courriels/'):   # 5.6.117 (lot G) : classement automatique des courriels et suivi (avocat et administrateur ; thèmes : administrateur, relu par le service)
+        from .classement56117 import allowed as allowed56117g
+        return allowed56117g(role, method, api)
+    if api.startswith('m56117/citations/'):   # 5.6.117 (lot B, B1) : passage cité, relecture (tous) ; validation de l'argument (avocat et administrateur)
+        from .citations56117 import allowed as allowed56117c
+        return allowed56117c(role, method, api)
+    if api.startswith('m56117/signature/'):   # 5.6.117 (lot F, F4) : signature des PDF (trois rôles ; fichiers, dossier, droit « envoyer » relus par le service)
+        from .signature56117 import allowed as allowed56117s
+        return allowed56117s(role, method, api)
+    if api.startswith('m56117/us/'):   # 5.6.117 (lot D) : sources américaines et Harvey (lecture : trois rôles ; écritures : avocat et administrateur, réglages réservés à l'administrateur par le service)
+        from .sources_us56117 import allowed as allowed56117us
+        return allowed56117us(role, method, api)
+    if api.startswith('m56117/pieces/'):   # 5.6.117 (lot H) : pièces au soutien d'un acte (trois rôles du cabinet ; dossier, fichiers et droits relus par le service)
+        from .pieces56117 import allowed as allowed56117h
+        return allowed56117h(role, method, api)
+    if api.startswith('m56117/parties/'):   # 5.6.117 (lot A, A2) : « Vérifier les parties » (trois rôles du cabinet ; dossier, parties et droits relus par le service)
+        from .parties56117 import allowed as allowed56117p
+        return allowed56117p(role, method, api)
     if api.startswith('m56116/creneaux/'):   # 5.6.116 (C2) : horaires des rendez-vous proposés par l'IA (avocat et administrateur)
         from .creneaux56116 import allowed as allowed56116c
         return allowed56116c(role, method, api)

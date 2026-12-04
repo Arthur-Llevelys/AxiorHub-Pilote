@@ -285,6 +285,7 @@ def submit_revision(desk, data):
 # ------------------------------------------------------------------------------------------------ Recherche juridique
 def research_page(desk, auth, prefix, env, args, shell):
     from . import registre5634
+    from . import sources_us56117 as us56117
     mid = str(args.get('matter') or '')
     sources = registre5634.status(desk)
     active = [s for s in sources if s['active']]
@@ -300,10 +301,11 @@ def research_page(desk, auth, prefix, env, args, shell):
              '<div class="m34-row"><label>Domaine ou procédure<input name="domaine" maxlength="120"></label><label>Territoire<select name="territoire">'
              '<option value="FR">France</option><option value="UE">Union européenne</option><option value="CEDH">CEDH</option><option value="INT">Autre</option></select></label>'
              '<label>Date d’application<input type="date" name="date"></label></div><details class="m34-sources"%s><summary>Sources (%d actives)</summary>%s%s</details>'
-             '<button class="ax-btn" type="submit"%s>Rechercher</button><p role="status" class="m34-status"></p></form>') % (
+             '%s<button class="ax-btn" type="submit"%s>Rechercher</button><p role="status" class="m34-status"></p></form>') % (
         e(mid, quote=True), ' open' if not active else '', len(active), checks or '<p class="m34-muted">Aucune source juridique active.</p>',
         ('<ul class="m34-muted">%s</ul><p><a href="%s">Configurer les sources</a></p>' % (missing, e(prefix + '/sources', quote=True))) if missing else '',
-        '' if active else ' disabled')
+        us56117.case_comparaison_html(desk), '' if active else ' disabled')   # 5.6.117 (lot D) : case décochée par défaut
+    body += us56117.citation_html(desk)   # 5.6.117 (lot D) : contrôle d'une référence américaine (Syfert activé seulement)
     body += results_html(desk, prefix, mid)
     if mid:
         body += ('<p class="m34-muted">Les commandes « Identifier les dernières écritures » et « Actualiser le registre des pièces » se trouvent désormais dans '
@@ -341,8 +343,10 @@ def results_html(desk, prefix, mid=''):
         if r['status'] == 'error':
             from .erreurs5634 import explain
             err = '<p class="notice">%s</p>' % e(explain(res.get('erreur', 'erreur'), res.get('detail')))
-        cards.append('<article class="ax-card m34-research">%s%s<ul>%s</ul>%s<details><summary>Détail technique</summary><pre>%s</pre></details></article>' % (
+        from .sources_us56117 import resultat_comparaison_html   # 5.6.117 (lot D) : résultats américains à part, marqués « Droit américain »
+        cards.append('<article class="ax-card m34-research">%s%s<ul>%s</ul>%s%s<details><summary>Détail technique</summary><pre>%s</pre></details></article>' % (
             head, err, items or '<li class="m34-muted">Aucun résultat.</li>', ('<p class="m34-muted">Sources en échec (les autres résultats restent affichés) :</p><ul>%s</ul>' % reports) if reports else '',
+            resultat_comparaison_html(res.get('droit_americain')),
             e(json.dumps({'requete_anonymisee': res.get('anonymized_query', ''), 'rapports': res.get('reports', [])}, ensure_ascii=False, indent=1)[:4000])))
     return '<section><h2>Recherches récentes</h2>%s</section>' % (''.join(cards) or '<p class="m34-muted">Aucune recherche.</p>')
 
@@ -354,8 +358,12 @@ def research_job(desk, args):
                                  ('Droit applicable à la date du ' + args['date']) if args.get('date') else '') if x)
     # 5.6.97 (B02) : liste vide = aucune source (jamais « toutes ») ; territoire choisi = zones de la demande (« Autre » : sans filtre)
     zone = str(args.get('territoire') or '').upper()
-    return registre5634.search(desk, (question + ('\n' + extra if extra else ''))[:3000], str(args.get('matter') or ''), args.get('providers'),
-                               zones=(zone,) if zone in ('FR', 'UE', 'CEDH') else None)
+    out = registre5634.search(desk, (question + ('\n' + extra if extra else ''))[:3000], str(args.get('matter') or ''), args.get('providers'),
+                              zones=(zone,) if zone in ('FR', 'UE', 'CEDH') else None)
+    if args.get('comparaison_us') is True:   # 5.6.117 (lot D) : demande comparative explicite seulement ; jamais dans une recherche ordinaire
+        from .sources_us56117 import comparaison
+        out = {**out, 'droit_americain': comparaison(desk, question, dossier=str(args.get('matter') or ''))}
+    return out
 
 
 # ------------------------------------------------------------------------------------------------ Alertes du cabinet
@@ -643,6 +651,10 @@ def api(env, desk, auth, prefix, name, args, method):
         return json_out(prepare_hearing(desk, data))
     if route == 'reviser':
         return json_out(submit_revision(desk, data))
+    if route == 'us-citation':   # 5.6.117 (lot D) : contrôle d'une référence américaine (Syfert ; seule la référence part)
+        from .sources_us56117 import controler_citation
+        out = controler_citation(desk, owner, role, str(data.get('capacite') or 'citation.verifier'), data.get('citation'), data.get('extrait') or '')
+        return json_out({'message': 'Réponse de Syfert (droit américain) : ' + out['donnees'][:600], 'donnees': out['donnees']})
     if route == 'recherche':
         question = str(data.get('question') or '').strip()
         if not 3 <= len(question) <= 3000:
@@ -655,7 +667,7 @@ def api(env, desk, auth, prefix, name, args, method):
             selectionner(desk, providers)
         job = desk.enqueue('recherche5634', {'question': question, 'matter': str(data.get('matter') or ''), 'providers': providers,
                                               'domaine': str(data.get('domaine') or '')[:120], 'territoire': str(data.get('territoire') or '')[:10],
-                                              'date': str(data.get('date') or '')[:10]})
+                                              'date': str(data.get('date') or '')[:10], 'comparaison_us': data.get('comparaison_us') is True})
         return json_out({'job_id': job, 'message': 'Recherche lancée ; le résultat s’affiche ci-dessous dès qu’il est prêt (rechargez la page).'})
     if route in ('modeles/profil', 'modeles/restaurer', 'modeles/adopter'):
         if role != 'administrateur':

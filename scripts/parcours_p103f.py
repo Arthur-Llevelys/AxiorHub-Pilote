@@ -1,6 +1,6 @@
 """5.6.103 : parcours P103f du banc ``scripts/parcours-navigateur.py`` (vrai navigateur, données fictives, aucun réseau, aucun modèle).
 
-P103f (lot F) « Fichiers » : la page s'ouvre depuis « Toutes les fonctions » (famille « Pièces et contentieux ») ; deux volets côte à côte
+P103f (lot F) « Fichiers » : la page s'ouvre depuis « Toutes les fonctions » (famille « Dossiers » depuis la 5.6.117, présentation « Afficher deux volets ») ; deux volets côte à côte
 à 1920 px, chacun avec sa barre d'actions et sa liste chargée (jamais « Chargement… » qui reste, jamais un faux dossier vide si le stockage
 répond mal : message d'état lisible) ; nouvel onglet dans le volet 1 ; filtre instantané ; à 390 px les volets deviennent deux onglets
 (« Volet 1 », « Volet 2 ») au clavier (flèche droite) ; aucun défilement horizontal à 390 px ni à 200 % (960 × 475) ; aucune requête
@@ -31,9 +31,9 @@ def p103f_fichiers(banc, s):
     p.fill('#f5631-q', 'explorateur')
     lien = p.locator('#f5631-all li[data-search-only]:not([hidden]) a[href$="/fichiers"]')
     verifier(lien.count() >= 1, 'la recherche du panneau ne trouve pas « Fichiers »')
-    s.aller('/fichiers')
-    verifier(p.locator('nav.f101-onglets[data-f101-famille="pieces_contentieux"] a[aria-current="page"]').count() == 1,
-             'barre de la famille « Pièces et contentieux » absente ou sans onglet actif')
+    s.aller('/fichiers?volets=2')                                     # 5.6.117 (lot F) : « Afficher deux volets »
+    verifier(p.locator('nav.f101-onglets[data-f101-famille="dossiers"] a[aria-current="page"]').count() == 1,
+             'barre de la famille « Dossiers » absente ou sans onglet actif')
     if p.locator('.f103-alerte').count():
         verifier('guide-installation' in (p.locator('.f103-alerte a').first.get_attribute('href') or ''), 'stockage absent sans lien vers le guide')
         s.capture(sortie / 'P103f-sans-stockage.png')
@@ -61,7 +61,7 @@ def p103f_fichiers(banc, s):
     verifier(all(m == 'GET' for m, _ in appels), 'requête autre que GET pendant l’affichage : %r' % [a for a in appels if a[0] != 'GET'])
     for vue, nom in (({'width': 390, 'height': 844}, '390 px'), ({'width': 960, 'height': 475}, '200 %')):
         p.set_viewport_size(vue)
-        s.aller('/fichiers')
+        s.aller('/fichiers?volets=2')
         verifier(p.evaluate(SANS_DEFILEMENT), 'défilement horizontal à %s' % nom)
         if nom == '390 px':
             verifier(p.locator('.f103-bascule').is_visible(), 'à 390 px, les volets ne deviennent pas des onglets')

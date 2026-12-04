@@ -50,6 +50,8 @@ DETERMINISTIC = DETERMINISTIC | frozenset({'openwebui_comptes56113', 'openwebui_
 DETERMINISTIC = DETERMINISTIC | frozenset({'coach_hearing35', 'prepare_call35', 'record_call35', 'calculate35', 'billing_review35',
                                            'classify_comparable35'})
 DETERMINISTIC = DETERMINISTIC | frozenset({'notes56113_ranger', 'notes56113_extraire'})   # 5.6.113 (lot 8) : rangement d'une note, texte des pièces (aucun modèle)
+DETERMINISTIC = DETERMINISTIC | frozenset({'parties56117'})   # 5.6.117 (lot A, A2) : « Vérifier les parties » (registres publics et Infogreffe, aucun modèle)
+DETERMINISTIC = DETERMINISTIC | frozenset({'pieces56117'})   # 5.6.117 (lot H) : pièces au soutien d'un acte (conversion, tampon, fusion ; aucun modèle)
 # 5.6.89 : travaux que la pause programmée laisse passer ; le contrôle de santé lit l'état des services sans inférence.
 SANS_MODELE = DETERMINISTIC | {'health'}
 POLL_SECONDS = 1.0

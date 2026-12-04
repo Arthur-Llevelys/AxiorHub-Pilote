@@ -160,10 +160,24 @@ def _ligne_partie(prefix, did, p, avocats, plus=None, instances=()):
     retirer = _formulaire(_api(did, 'parties', p['id'], 'retirer'), '<input type="hidden" name="version" value="%d">' % p['version'], 'Retirer',
                           'd98-retirer', 'Retirer %s du dossier ?' % p['nom'])
     return ('<li class="d98-partie"><div class="d98-partie-tete"><strong class="d98-nom">%s</strong> <span class="d98-role">%s</span></div>'
-            '<p class="d98-details">%s</p>%s%s%s%s%s%s<div class="d98-gestes">%s%s</div></li>') % (
+            '<p class="d98-details">%s</p>%s%s%s%s%s%s<div class="d98-gestes">%s%s%s</div></li>') % (
         e(p['nom']), e(p['role_libelle']), ' · '.join(details) or '<span class="ax-muted">Qualité à préciser</span>',
         ('<p class="d98-contact">%s</p>' % contact) if contact else '', adresse, avocat, conflit, note, _provenance_html(prefix, did, p, plus, instances),
-        modifier, retirer)
+        modifier, retirer, _verifier56117(did, p))
+
+
+def _bouton56117(prefix, did):
+    """5.6.117 (lot A, A2) : « Vérifier les parties » en tête de l'onglet (fenêtre de ``parties56117``)."""
+    from .parties56117 import bouton_html
+    return bouton_html(prefix, did)
+
+
+def _verifier56117(did, p):
+    """5.6.117 (lot A, A2) : « Vérifier » sur la ligne d'une partie (même fenêtre, cette partie présélectionnée) ; rien pour un avocat."""
+    if p.get('role') in F.ROLES_AVOCATS or p.get('role') == 'juridiction':
+        return ''
+    from .parties56117 import bouton_ligne_html
+    return bouton_ligne_html(did, p)
 
 
 AJOUTER = {'clients': 'Ajouter un client', 'adverses': 'Ajouter une partie adverse', 'avocats': 'Ajouter un avocat', 'autres': 'Ajouter un intervenant',
@@ -188,9 +202,9 @@ def parties_html(desk, acteur, prefix, m):
         instances = F.instances(desk, acteur, did)['instances']
     except Exception:   # noqa: BLE001 — compléments indisponibles : les parties inscrites restent affichées et modifiables
         plus, instances = {}, ()
-    out = ['<div class="d98" id="d98-parties"><p class="d98-intro ax-muted">Les parties inscrites ici sont celles du dossier ; elles servent aux courriers, '
-           'aux conflits d’intérêts et à la recherche. Ajouter une partie adverse relance la vérification des conflits.</p>'
-           '<datalist id="d98-qualites">%s</datalist>' % ''.join('<option value="%s">' % e(q, quote=True) for q in F.QUALITES)]
+    out = [('<div class="d98" id="d98-parties"><div class="v117-tete">%s</div><p class="d98-intro ax-muted">Les parties inscrites ici sont celles du dossier ; elles servent aux courriers, '
+            'aux conflits d’intérêts et à la recherche. Ajouter une partie adverse relance la vérification des conflits.</p>'
+            '<datalist id="d98-qualites">%s</datalist>') % (_bouton56117(prefix, did), ''.join('<option value="%s">' % e(q, quote=True) for q in F.QUALITES))]
     for cle, libelle, liste in data['groupes']:
         lignes = ''.join(_ligne_partie(prefix, did, p, avocats, plus.get(p['id']), instances) for p in liste) or '<li class="ax-muted d98-vide">%s</li>' % e(VIDES[cle])
         ajout = '<details class="d98-ajout"><summary class="ax-btn ghost">%s</summary>%s</details>' % (
@@ -669,15 +683,25 @@ def _lues_html(desk, did, instances):
 
 
 # ------------------------------------------------------------------------------------------------ Fichiers
-SOUS_VUES = (('type', 'Par type'), ('repertoire', 'Par répertoire'))
+# 5.6.117 (lot F, F1) : « Par répertoire » d'abord et par défaut ; « Par type » à un clic. Les liens enregistrés ``sous=type`` et
+# ``sous=repertoire`` continuent de marcher (une adresse sans ``sous`` ouvre désormais le répertoire).
+SOUS_VUES = (('repertoire', 'Par répertoire'), ('type', 'Par type'))
+SOUS_VUES += (('revue', 'Revue'),)   # 5.6.117 (lot B, B3) : revue tabulaire des documents (revue56117)
+SOUS_DEFAUT = 'repertoire'
 
 
 def fichiers_html(desk, auth, acteur, prefix, m, args, par_type):
-    sous = str(args.get('sous') or 'type')
-    sous = sous if sous in dict(SOUS_VUES) else 'type'
+    # les anciennes adresses « vue=documents » et « vue=pieces » (liste des documents) gardent « Par type »
+    defaut = 'type' if str(args.get('vue') or '') in ('documents', 'pieces') else SOUS_DEFAUT
+    sous = str(args.get('sous') or defaut)
+    sous = sous if sous in dict(SOUS_VUES) else defaut
     onglets = ''.join('<a role="tab" id="d98-sous-%s" href="%s" aria-selected="%s" aria-controls="d98-fichiers-panneau">%s</a>' % (
-        k, _q(prefix, m['id'], 'fichiers', sous=k if k != 'type' else ''), 'true' if k == sous else 'false', e(v)) for k, v in SOUS_VUES)
-    corps = par_type() if sous == 'type' else repertoire_html(desk, acteur, prefix, m, args)
+        k, _q(prefix, m['id'], 'fichiers', sous=k), 'true' if k == sous else 'false', e(v)) for k, v in SOUS_VUES)
+    if sous == 'revue':   # 5.6.117 (lot B, B3) : point d'accroche unique de la revue (rendue par revue56117 ; ne lève jamais)
+        from .revue56117 import vue_html as revue56117
+        corps = revue56117(desk, acteur, prefix, m, args)
+    else:
+        corps = par_type() if sous == 'type' else repertoire_html(desk, acteur, prefix, m, args, auth)
     from .reanalyse56109 import montage_fiche as analyse56109   # 5.6.109 (lot A, F03) : point de montage unique du bloc « Analyse du dossier » (rendu par reanalyse56109 ; ne lève jamais)
     return analyse56109(desk, acteur, prefix, m) + ('<div class="d98" id="d98-fichiers"><div class="d98-sousonglets" role="tablist" aria-label="Affichage des fichiers">%s</div>'
             '<div id="d98-fichiers-panneau" role="tabpanel" aria-labelledby="d98-sous-%s">%s</div></div>') % (onglets, sous, corps)
@@ -694,7 +718,7 @@ def _base(desk, acteur, m):
     return d['stockage']['chemin'] or '', d
 
 
-def repertoire_html(desk, acteur, prefix, m, args):
+def repertoire_html(desk, acteur, prefix, m, args, auth=None):
     """« Par répertoire » : arborescence réelle du dossier, en lecture seule. 5.6.109 (F02, C02, C03, C09) : cinq colonnes triables (Nom,
     Type, Modifié le, Créé le, Taille) sur TOUT le répertoire avant la pagination — un bouton par en-tête (formulaire GET : Entrée et
     Espace, sans script), ``aria-sort`` sur la colonne triée ; un nouveau tri repart de la première page et garde dossier et répertoire ;
@@ -828,5 +852,9 @@ def repertoire_html(desk, acteur, prefix, m, args):
         if t['page'] < t['pages']:
             nav.append('<a href="%s">Voir la suite →</a>' % _q(prefix, mid, 'fichiers', sous='repertoire', rep=t['rel'], **garde, page=t['page'] + 1))
         pager = '<nav class="d51-pager" aria-label="Pages du répertoire">%s</nav>' % ' '.join(nav)
-    return entete + tableau + pager + ''.join('<p class="ax-muted">%s</p>' % e(n) for n in notes) + (
-        '<p class="ax-muted">Lecture seule. Un clic sur un fichier ouvre l’aperçu ; pour déplacer ou renommer, utilisez Nextcloud.</p>')
+    repli = entete + tableau + pager + ''.join('<p class="ax-muted">%s</p>' % e(n) for n in notes) + (
+        '<p class="ax-muted">Un clic sur un fichier ouvre l’aperçu.</p>')
+    # 5.6.117 (lot F, F2-F3) : explorateur commun (cases, barre d'actions, clic droit, raccourcis, corbeille) limité au répertoire du dossier ;
+    # sans script, le tableau trié par le serveur ci-dessus reste affiché tel quel.
+    from .explorateur56117 import vue_dossier_html
+    return vue_dossier_html(desk, auth or {}, acteur, prefix, m, t['base'], t['rel'], repli)

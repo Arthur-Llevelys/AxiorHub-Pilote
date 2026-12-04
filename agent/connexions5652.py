@@ -60,7 +60,9 @@ PROVIDERS = {
                  'access': 'https://data.inpi.fr/login', 'docs': 'https://data.inpi.fr/content/editorial/Acces_API_Entreprises',
                  'fields': [F('username', 'Adresse du compte INPI', True), F('password', 'Mot de passe du compte INPI', True)],
                  'caps': {'registre.documents': ('Lister les statuts, actes et comptes publics d’une société', 'lecture', None),
-                          'registre.telecharger': ('Télécharger ces documents dans le dossier', 'lecture', None)},
+                          'registre.telecharger': ('Télécharger ces documents dans le dossier', 'lecture', None),
+                          # 5.6.117 (lot A, A4) : capacité distincte, à qualifier ; une connexion réussie n'en fait jamais une identité vérifiée
+                          'registre.identite': ('Lire l’identité d’une société (à qualifier : jamais présentée comme vérifiée)', 'lecture', None)},
                  'usage': 'Statuts, actes et comptes publics d’une société, rangés dans le dossier pour être analysés.',
                  'note': 'Service gratuit. Licence INPI : pas d’usage pour la prospection. Quota : 10 000 appels ou 10 000 Mo par jour. Les comptes confidentiels ne sont pas accessibles.'},
     'pappers_justice': {'label': 'Pappers Justice', 'family': 'droit', 'auth': 'Clé API (Bearer) de l’offre API Pappers Justice',
@@ -153,6 +155,12 @@ PROVIDERS = {
                                   'documents.read_selected': ('Lister le dossier Drive choisi', 'lecture', None), 'documents.export': ('Exporter un document (PDF)', 'lecture', None)},
                          'usage': 'Gmail, Drive et Docs en plus de l’agenda Google.'},
 }
+# 5.6.117 (lot C, C2) : Docassemble facultatif, instance existante du cabinet ; fiche à part (comme Pappers Entreprises), adaptateur inscrit
+# au registre des adaptateurs par docassemble56117 ; hors de TOOLS : aucun outil de l'agent n'en dépend
+from .docassemble56117 import FAMILLE as _FAMILLE_DA, PROVIDER as _DA, SPEC as _SPEC_DA, enregistrer as _enregistrer_da   # noqa: E402
+FAMILIES[_FAMILLE_DA[0]] = _FAMILLE_DA[1]
+PROVIDERS_DOCASSEMBLE = {_DA: _SPEC_DA}
+_enregistrer_da()
 
 
 # ------------------------------------------------------------------------------------------------ 5.6.109 (lot S, G21) : accès étrangers
@@ -214,6 +222,39 @@ def _fiches_pappers():
 
 
 PROVIDERS_PAPPERS = _fiches_pappers()
+
+
+def _fiches_infogreffe():
+    """5.6.117 (lot A, A3) : Infogreffe en deux connexions (« Greffes » open data, « Identité des entreprises » API commerciale) ; hors de ``TOOLS``."""
+    from .infogreffe56117 import SPECS
+    return dict(SPECS)
+
+
+PROVIDERS_INFOGREFFE = _fiches_infogreffe()
+
+
+def _fiches_signature56117():
+    """5.6.117 (lot F, F4 et C3) : Documenso et Certificat24, deux prestataires de signature de plus, mêmes opérations préparées puis validées
+    que Youtrust et DocuSign ; hors de ``PROVIDERS`` (le compte des quinze fiches d'origine ne change pas), mêmes outils (``signature.preparer``)."""
+    from .signature56117 import SPECS
+    return dict(SPECS)
+
+
+PROVIDERS_SIGNATURE56117 = _fiches_signature56117()
+
+# 5.6.117 (lot D) : sources américaines et Harvey (Syfert, DingDuff, Harvey), désactivées par défaut, à qualifier ; même registre, même coffre,
+# mêmes tests ; hors de ``PROVIDERS`` et de ``TOOLS`` (aucun outil de l'agent, aucune source de la recherche faite avant chaque réponse).
+# CourtListener garde sa fiche (``us_courtlistener``) : le transport MCP y est un paramètre (REST par défaut).
+FAMILIES['droit_americain'] = 'Droit américain (désactivé par défaut)'
+
+
+def _fiches_us56117():
+    from .sources_us56117 import SPECS, completer_courtlistener
+    completer_courtlistener(PROVIDERS_INTERNATIONAUX.get('us_courtlistener'))
+    return dict(SPECS)
+
+
+PROVIDERS_US56117 = _fiches_us56117()
 
 PUBLIC = {'recherche_entreprises': {'label': 'Recherche d’entreprises (data.gouv.fr)', 'family': 'facturer_encaisser',
                                     'caps': {'company.lookup': ('Rechercher une entreprise par SIREN ou nom', 'lecture', None)}}}
@@ -364,6 +405,14 @@ def _spec(provider):
         return PROVIDERS_TELEPHONIE[provider]
     if provider in PROVIDERS_PAPPERS:   # 5.6.109 (lot G4, G17)
         return PROVIDERS_PAPPERS[provider]
+    if provider in PROVIDERS_INFOGREFFE:   # 5.6.117 (lot A, A3)
+        return PROVIDERS_INFOGREFFE[provider]
+    if provider in PROVIDERS_SIGNATURE56117:   # 5.6.117 (lot F, F4 et C3)
+        return PROVIDERS_SIGNATURE56117[provider]
+    if provider in PROVIDERS_US56117:   # 5.6.117 (lot D)
+        return PROVIDERS_US56117[provider]
+    if provider in PROVIDERS_DOCASSEMBLE:   # 5.6.117 (lot C, C2)
+        return PROVIDERS_DOCASSEMBLE[provider]
     from .cloud5688 import PROVIDERS as storages
     return storages.get(provider, {})
 
@@ -422,6 +471,15 @@ def adapter(desk, row):
     if row['provider'] in PROVIDERS_PAPPERS:   # 5.6.109 (lot G4, G17) : API Pappers Entreprises (domaine et routes fermés)
         from .pappers_documents56109 import PappersEntreprises
         return PappersEntreprises(_context(desk, row))
+    if row['provider'] in PROVIDERS_INFOGREFFE:   # 5.6.117 (lot A, A3) : clé de l'environnement choisi, ajoutée au dernier moment
+        from .infogreffe56117 import ADAPTATEURS
+        return ADAPTATEURS[row['provider']](_context(desk, row))
+    if row['provider'] in PROVIDERS_SIGNATURE56117:   # 5.6.117 (lot F, F4 et C3) : Documenso (instance choisie), Certificat24 (Nextcloud du cabinet)
+        from .signature56117 import adaptateur
+        return adaptateur(desk, _context(desk, row))
+    if row['provider'] in PROVIDERS_US56117 or row['provider'] == 'us_courtlistener':   # 5.6.117 (lot D) : deux transports, local strict relu à chaque appel
+        from .sources_us56117 import adaptateur as adaptateur_us
+        return adaptateur_us(desk, _context(desk, row))
     if row['provider'] not in ADAPTERS:
         from .cloud5688 import adapter_class
         return adapter_class(row['provider'])(_context(desk, row))
@@ -484,6 +542,8 @@ def save(desk, owner, role, data):
             continue
         value = str(data.get(f['name']) if data.get(f['name']) is not None else params.get(f['name'], '')).strip()[:300]
         if value and not re.fullmatch(r'[\w@.+:/\- ]{1,300}', value):
+            raise Stop('parametre_connexion_invalide')
+        if value and f.get('choices') and value not in dict(f['choices']):   # 5.6.117 (lot D) : liste fermée (transport, région)
             raise Stop('parametre_connexion_invalide')
         params[f['name']] = value
     if spec.get('piste'):
@@ -935,7 +995,7 @@ def prepare(desk, owner, role, tool, data):
 
 
 def _right_for(cap):
-    for spec in PROVIDERS.values():
+    for spec in list(PROVIDERS.values()) + list(PROVIDERS_SIGNATURE56117.values()):   # 5.6.117 (lot F) : même droit « envoyer » pour les signatures
         if cap in spec['caps']:
             return spec['caps'][cap][2]
     return None
@@ -986,13 +1046,17 @@ START_STATES = ('a_valider', 'echec_avant_envoi')
 LEASE_MINUTES = 15
 
 
-def validate(desk, owner, role, op_id, version, sheet_hash=''):
+def validate(desk, owner, role, op_id, version, sheet_hash='', documents=None):
     """Validation explicite par un compte habilité, puis UN envoi.
 
     5.6.53 : connexion utilisable par CE compte (F05) ; génération, identité et environnement identiques à ceux de la préparation (F01) ;
     approbation portant sur l'empreinte de la fiche affichée (U01) ; réservation par bail (worker mort récupérable) ; toute panne AVANT le
     premier appel distant laisse l'opération « échec avant envoi », réessayable sans doublon (F02) ; chaque étape distante est journalisée
-    (F04)."""
+    (F04).
+
+    5.6.117 (lot F, F4) : ``documents`` (facultatif) est une fonction ``documents(op, payload)`` fournie par ``signature56117`` : elle relit
+    chaque PDF figé dans sa source de fichiers, compare son empreinte et rend [{nom, contenu, champs}] ; un PDF changé met l'opération
+    « à revoir » (récapitulatif annulé) avant tout appel distant."""
     op, row = _op_access(desk, owner, role, op_id)
     if op['provider'] in PROVIDERS_TELEPHONIE:   # 5.6.109 (lot B) : confirmation de l'avocat (route de l'interface) ou exception bornée du rappel, sinon rien
         from .bland56109 import exiger_confirmation
@@ -1049,6 +1113,8 @@ def validate(desk, owner, role, op_id, version, sheet_hash=''):
                 raise Stop('document_modifie_depuis_validation')
             payload['content'] = raw
             payload['filename'] = PurePosixPath(op['document_path']).name
+        if documents is not None:                           # 5.6.117 (lot F) : plusieurs PDF relus et contrôlés par leur source
+            payload['documents'] = documents(op, payload)
         payload['reference'] = op['id']
         payload['idempotency_key'] = op['idem_key']
         ad = adapter(desk, row)
@@ -1092,7 +1158,7 @@ def validate(desk, owner, role, op_id, version, sheet_hash=''):
     if op['matter']:
         from .memoire5651 import record_change
         record_change(desk, op['matter'], 'evenement', 'operation', op['id'], 'envoyee', '%s : %s transmis(e)' % (
-            PROVIDERS[row['provider']]['label'], PROVIDERS[row['provider']]['caps'][op['capability']][0]), {'reference': result.get('remote_ref')})
+            _spec(row['provider'])['label'], _spec(row['provider'])['caps'][op['capability']][0]), {'reference': result.get('remote_ref')})   # 5.6.117 (lot F) : fiches à part
     desk.audit('operation5652_envoyee', {'operation': op['id'], 'provider': row['provider']})
     return dict(desk.db.execute('SELECT * FROM connexion_ops5652 WHERE id=?', (op['id'],)).fetchone())
 
@@ -1128,10 +1194,11 @@ STATUS_CAP = {'signature.send_approved': ('signature.status', 'signature.signed_
               'payment.prepare_mandate': ('payment.status', None, ('fulfilled', 'cancelled')), 'payment.submit_authorized': ('payment.status', None, ('paid_out', 'failed', 'cancelled', 'charged_back')),
               'public_invoice.submit_approved': ('public_invoice.status', None, ())}
 # 5.6.53 (F04) : états distants « brouillon » (rien n'a été envoyé au destinataire) et états d'échec terminaux, par fournisseur.
-REMOTE_DRAFT = {'youtrust': ('draft',), 'docusign': ('created',), 'maileva': ('DRAFT', 'draft'), 'ar24': ('draft',)}
+REMOTE_DRAFT = {'youtrust': ('draft',), 'docusign': ('created',), 'maileva': ('DRAFT', 'draft'), 'ar24': ('draft',), 'documenso': ('draft',)}
 REMOTE_FAILED = {'youtrust': ('declined', 'expired', 'canceled', 'deleted'), 'docusign': ('declined', 'voided'),
                  'maileva': ('REJECTED', 'CANCELED', 'rejected', 'canceled'), 'gocardless': ('failed', 'cancelled', 'charged_back'),
-                 'chorus_pro': ('REJETEE', 'rejetee', 'SUSPENDUE'), 'superpdp': ('rejected', 'refused'), 'b2brouter': ('error', 'refused', 'annulled')}
+                 'chorus_pro': ('REJETEE', 'rejetee', 'SUSPENDUE'), 'superpdp': ('rejected', 'refused'), 'b2brouter': ('error', 'refused', 'annulled'),
+                 'documenso': ('rejected', 'cancelled', 'expired'), 'certificat24': ('supprimee',)}   # 5.6.117 (lot F) : états rendus par ``signature56117``
 # Preuves attendues pour qu'une opération soit « terminée » (sinon : « archivage à reprendre »).
 REQUIRED_PROOFS = {('youtrust', 'signature.send_approved'): ('document_signe.pdf', 'piste_audit.pdf'),
                    ('docusign', 'signature.send_approved'): ('document_signe.pdf', 'certificat.pdf')}
@@ -1140,7 +1207,10 @@ MAX_ARCHIVE_ATTEMPTS = 8
 
 def _expected_steps(op):
     if op['provider'] == 'youtrust' and op['capability'] == 'signature.send_approved':
-        return ['creation', 'document'] + ['signataire'] * len(json.loads(op['payload_json']).get('signers') or []) + ['activation']
+        payload = json.loads(op['payload_json'])
+        return ['creation'] + ['document'] * max(1, len(payload.get('documents') or [])) + ['signataire'] * len(payload.get('signers') or []) + ['activation']   # 5.6.117 : plusieurs PDF
+    if op['provider'] == 'documenso' and op['capability'] == 'signature.send_approved':   # 5.6.117 (lot F, C3) : création puis distribution
+        return ['creation', 'activation']
     return []
 
 
@@ -1155,11 +1225,14 @@ def _missing_steps(desk, op):
     return missing
 
 
-def poll(desk, limit=20):
+def poll(desk, limit=20, op_id=None):
     """Suivi périodique borné : état distant relu ; preuves et documents signés archivés dans le dossier ; jamais de nouvel effet.
 
     5.6.53 : bail expiré récupéré (F02) ; brouillon distant incomplet jamais présenté comme envoyé (F04) ; fin chez le prestataire et
-    archivage local suivis séparément : « terminée » seulement quand les preuves attendues sont archivées et contrôlées (F03)."""
+    archivage local suivis séparément : « terminée » seulement quand les preuves attendues sont archivées et contrôlées (F03).
+
+    5.6.117 (lot F) : ``op_id`` restreint le relevé à une opération (notification Documenso, bouton « Actualiser » de la fenêtre de signature) ;
+    l'état est toujours relu auprès du prestataire, jamais pris dans la notification."""
     ensure_schema(desk)
     now = _now()
     for op in desk.db.execute("SELECT * FROM connexion_ops5652 WHERE state='envoi_en_cours' AND locked_until<>'' AND locked_until<?", (now,)).fetchall():
@@ -1169,8 +1242,8 @@ def poll(desk, limit=20):
     desk.db.commit()
     done = 0
     for op in desk.db.execute("SELECT * FROM connexion_ops5652 WHERE state IN ('envoyee','resultat_a_verifier','archivage_a_reprendre',"
-                              "'preparation_distante_incomplete') AND (next_attempt_at='' OR next_attempt_at<=?) ORDER BY updated LIMIT ?",
-                              (now, int(limit))).fetchall():
+                              "'preparation_distante_incomplete') AND (next_attempt_at='' OR next_attempt_at<=?)" + (" AND id=?" if op_id else '') +
+                              " ORDER BY updated LIMIT ?", ((now, str(op_id)) if op_id else (now,)) + (int(limit),)).fetchall():
         spec = STATUS_CAP.get(op['capability'])
         if not spec:
             continue
@@ -1212,6 +1285,9 @@ def poll(desk, limit=20):
 def _archive_proofs(desk, op, ad, ref, spec, result):
     """Fin confirmée par le prestataire : chaque preuve attendue est une tâche d'archivage durable (clé opération + type + version
     distante) ; un échec garde l'opération « archivage à reprendre » (aucune nouvelle demande au destinataire)."""
+    if spec[1] and 'documents56117' in json.loads(op['payload_json'] or '{}'):   # 5.6.117 (lot F) : plusieurs PDF, rangés à côté de chaque original
+        from .signature56117 import archiver_preuves
+        return archiver_preuves(desk, op, ad, ref, result)
     required = REQUIRED_PROOFS.get((op['provider'], op['capability']), ())
     if not spec[1]:
         return 'terminee', ''
@@ -1329,7 +1405,7 @@ def operations(desk, owner, role, matter=''):
         d = dict(r)
         d.pop('payload_json', None)
         d['etat'] = OP_STATES.get(r['state'], r['state'])
-        d['libelle'] = (PROVIDERS.get(r['provider']) or PROVIDERS_TELEPHONIE.get(r['provider'], {})).get('caps', {}).get(r['capability'], (r['capability'],))[0]   # 5.6.109 (lot B)
+        d['libelle'] = (PROVIDERS.get(r['provider']) or PROVIDERS_TELEPHONIE.get(r['provider']) or PROVIDERS_SIGNATURE56117.get(r['provider'], {})).get('caps', {}).get(r['capability'], (r['capability'],))[0]   # 5.6.109 (lot B) ; 5.6.117 (lot F)
         out.append(d)
     return out
 
@@ -1351,7 +1427,7 @@ def queue_items(desk, prefix='', actor='cabinet', role='administrateur'):
             continue
         items.append({'class': 'engagement', 'object': 'operation:' + o['id'], 'revision': o['updated'], 'matter': '',
                       'matter_name': names.get(o['matter'], 'Cabinet') if o['matter'] else 'Cabinet',
-                      'title': '%s — %s (%s)' % ((PROVIDERS.get(o['provider']) or PROVIDERS_TELEPHONIE.get(o['provider'], {})).get('label', o['provider']), o['libelle'], o['etat']),
+                      'title': '%s — %s (%s)' % ((PROVIDERS.get(o['provider']) or PROVIDERS_TELEPHONIE.get(o['provider']) or PROVIDERS_SIGNATURE56117.get(o['provider'], {})).get('label', o['provider']), o['libelle'], o['etat']),
                       'consequence': 'Engagement externe : à relire sur sa fiche (compte, document, destinataires) avant toute transmission.',
                       'href': prefix + '/operation?id=' + o['id'], 'choices': ('ouvrir',)})
     return items
@@ -1385,7 +1461,7 @@ def sheet(desk, owner, role, op_id):
             matter = {'id': m['id'], 'nom': matter_display(m), 'client': str(m.get('client_name') or '')}
         except Stop:
             matter = {'id': op['matter'], 'nom': op['matter'], 'client': ''}
-    spec = PROVIDERS.get(op['provider'], {})
+    spec = PROVIDERS.get(op['provider']) or PROVIDERS_SIGNATURE56117.get(op['provider'], {})   # 5.6.117 (lot F) : Documenso, Certificat24
     people = []
     for i, s in enumerate(payload.get('signers') or [], 1):
         people.append({'ordre': i, 'role': 'signataire', 'nom': ('%s %s' % (s.get('first_name', ''), s.get('last_name', ''))).strip(), 'courriel': s.get('email', '')})
@@ -1395,7 +1471,7 @@ def sheet(desk, owner, role, op_id):
     if payload.get('address'):
         people.append({'ordre': 1, 'role': 'destinataire postal', 'nom': payload['address'].get('address_line_1', ''),
                        'adresse': ' / '.join(v for k, v in sorted(payload['address'].items()) if k.startswith('address_line_') and k != 'address_line_1')})
-    transmitted = {k: v for k, v in payload.items() if k not in ('signers', 'address', 'content', 'idempotency_key', 'reference')}
+    transmitted = {k: v for k, v in payload.items() if k not in ('signers', 'address', 'content', 'idempotency_key', 'reference', 'documents56117')}
     account = {'fournisseur': spec.get('label', op['provider']), 'connexion': row['label'] if row is not None else '', 'environnement': op['environment'] or
                (row['environment'] if row is not None else ''), 'identite': json.loads(row['identity_json'] or '{}') if row is not None else {},
                'portee': ('cabinet' if row is not None and row['owner'] == 'cabinet' else 'personnelle')}
@@ -1408,6 +1484,8 @@ def sheet(desk, owner, role, op_id):
             'document': {'chemin': op['document_path'], 'nom': PurePosixPath(op['document_path']).name if op['document_path'] else '',
                          'empreinte': op['document_sha']}, 'personnes': people, 'donnees_transmises': transmitted, 'facture': billing,
             'declencheur': op['trigger'], 'cout': 'non communiqué par le prestataire', 'preparee_par': op['owner'], 'preparee_le': op['created']}
+    if payload.get('documents56117'):   # 5.6.117 (lot F) : plusieurs PDF figés, chacun avec son empreinte (l'approbation porte sur l'ensemble)
+        data['documents'] = [{'nom': d.get('nom', ''), 'empreinte': d.get('sha', ''), 'source': d.get('source', '')} for d in payload['documents56117']]
     data['empreinte'] = _sha(json.dumps({k: v for k, v in data.items() if k not in ('preparee_le',)}, sort_keys=True, ensure_ascii=False, default=str),
                              op['connection_generation'], op['identity_hash'], op['payload_hash'])
     data['etat'] = op['state']
@@ -1533,7 +1611,11 @@ def settings_html(desk, prefix, owner, role, args=None, redirect=''):
     families = ''.join('<a href="%s"%s>%s</a>' % (e(prefix + '/parametres?' + urlencode({'rubrique': 'connexions', 'famille': k}) + '#cx52', quote=True),
                                                   ' aria-current="true"' if k == fam else '', e(v)) for k, v in (('', 'Toutes'),) + tuple(FAMILIES.items()))
     cards = []
-    order = sorted(list(PROVIDERS.items()) + list(PROVIDERS_INTERNATIONAUX.items()) + list(PROVIDERS_PAPPERS.items()),   # 5.6.109 (lot G4) : fiche Pappers Entreprises
+    order = sorted(list(PROVIDERS.items()) + list(PROVIDERS_INTERNATIONAUX.items()) + list(PROVIDERS_PAPPERS.items())   # 5.6.109 (lot G4) : fiche Pappers Entreprises
+                   + list(PROVIDERS_INFOGREFFE.items())   # 5.6.117 (lot A, A3) : Infogreffe, deux fiches
+                   + list(PROVIDERS_SIGNATURE56117.items())   # 5.6.117 (lot F, F4 et C3) : Documenso, Certificat24
+                   + list(PROVIDERS_US56117.items())   # 5.6.117 (lot D) : Syfert, DingDuff, Harvey (désactivés par défaut)
+                   + list(PROVIDERS_DOCASSEMBLE.items()),   # 5.6.117 (lot C, C2) : fiche Docassemble
                    key=lambda kv: (kv[0] not in rows, FAMILIES[kv[1]['family']], kv[1]['label']))
     pays = str(args.get('pays') or '').strip().upper()[:8]   # 5.6.109 (lot S, G21) : filtre Pays (GB, CA, CA-QC, DE, ES, US)
     for pid, spec in order:
@@ -1559,6 +1641,10 @@ def settings_html(desk, prefix, owner, role, args=None, redirect=''):
                 fields.append('<label>%s<input type="password" name="%s" autocomplete="new-password" placeholder="%s"></label>' % (
                     e(f['label']), e(f['name'], quote=True), e('enregistré le %s — laisser vide pour le conserver' % secrets_set[f['name']][:10] if f['name'] in secrets_set
                                                              else ('obligatoire' if f['required'] else 'facultatif'), quote=True)))
+            elif f.get('choices'):   # 5.6.117 (lot D) : liste fermée (transport de CourtListener, région de Harvey)
+                fields.append('<label>%s<select name="%s">%s</select></label>' % (e(f['label']), e(f['name'], quote=True), ''.join(
+                    '<option value="%s"%s>%s</option>' % (e(k, quote=True), ' selected' if params.get(f['name'], f['choices'][0][0]) == k else '', e(v))
+                    for k, v in f['choices'])))
             else:
                 fields.append('<label>%s<input name="%s" value="%s" maxlength="300"%s></label>' % (
                     e(f['label']), e(f['name'], quote=True), e(params.get(f['name'], ''), quote=True), '' if f['required'] else ''))
@@ -1587,15 +1673,16 @@ def settings_html(desk, prefix, owner, role, args=None, redirect=''):
         ident = ' · '.join('%s : %s' % (k, v) for k, v in (view['identite'] if view else {}).items() if v and not isinstance(v, list))
         cards.append(
             '<article class="cx52-card" id="cx52-%s"><h3>%s<span class="cx52-state cx52-state-%s">%s</span></h3><p class="cx52-note">%s · %s</p>%s'
-            '<div class="cx52-links"><a href="%s" target="_blank" rel="noopener noreferrer">Obtenir mes accès</a><a href="%s" target="_blank" rel="noopener noreferrer">Consulter la documentation</a></div>'
-            '<p class="cx52-note">Authentification : %s%s</p>%s'
+            '<div class="cx52-links"><a href="%s" target="_blank" rel="noopener noreferrer">%s</a><a href="%s" target="_blank" rel="noopener noreferrer">%s</a></div>'
+            '<p class="cx52-note">Authentification : %s%s</p>%s%s'
             '<details%s><summary>Réglages et capacités</summary><form class="m5-form" data-api="m5652/connexion/enregistrer" data-reload>%s'
             '<input type="hidden" name="provider" value="%s"><label>Environnement<select name="environment"><option value="test"%s>Test (bac à sable)</option>'
             '<option value="production"%s>Production</option></select></label>%s<ul class="cx52-caps">%s</ul>'
             '<button class="ax-btn" type="submit">Enregistrer</button><p role="status" class="m5-status"></p></form></details><div class="r52-actions">%s</div></article>' % (
                 e(pid), e(spec['label']), e(state), e(STATES[state]), e(FAMILIES[spec['family']]), e(spec['usage']),
-                ('<p class="cx52-note">%s</p>' % e(spec['note'])) if spec.get('note') else '', e(spec['access'], quote=True), e(spec['docs'], quote=True),
-                e(spec['auth']), (' · Adresse de retour à déclarer : <code>%s</code>' % e(redirect)) if spec.get('oauth') and redirect else '',
+                ('<p class="cx52-note">%s</p>' % e(spec['note'])) if spec.get('note') else '', e(spec['access'], quote=True),
+                e(spec.get('access_label') or 'Obtenir mes accès'), e(spec['docs'], quote=True), e(spec.get('docs_label') or 'Consulter la documentation'),   # 5.6.117 (lot A, A3)
+                e(spec['auth']), (' · Adresse de retour à déclarer : <code>%s</code>' % e(redirect)) if spec.get('oauth') and redirect else '', _carte56117(desk, pid, redirect),
                 ('<p class="cx52-note">Compte vérifié : %s (dernier test : %s). Ce test prouve l’accès, pas chaque capacité : la rubrique Démarrage du cabinet les qualifie une à une.</p>' % (
                     e(ident), e(view['dernier_test'][:16].replace('T', ' ')))) if view and view['dernier_test'] else
                 ('<p class="cx52-note">Dernière erreur : %s</p>' % e(view['derniere_erreur'])) if view and view['derniere_erreur'] else '',
@@ -1607,7 +1694,7 @@ def settings_html(desk, prefix, owner, role, args=None, redirect=''):
     ops = operations(desk, owner, role)
     op_rows = ''.join(
         '<li id="op-%s"><a href="%s"><strong>%s</strong> — %s</a> <span class="cx52-note">%s · %s · %s%s</span></li>' % (
-            e(o['id']), e(prefix + '/operation?id=' + o['id'], quote=True), e(PROVIDERS.get(o['provider'], {}).get('label', o['provider'])), e(o['libelle']),
+            e(o['id']), e(prefix + '/operation?id=' + o['id'], quote=True), e(_spec(o['provider']).get('label', o['provider'])), e(o['libelle']),
             e(o['etat']), e(_matter_name(desk, o['matter'])), e(o['created'][:16].replace('T', ' ')),
             (' · document ' + e(PurePosixPath(o['document_path']).name)) if o['document_path'] else '') for o in ops[:30])
     return ('<section class="cx52" id="cx52"><h2>Connexions API utilisables par l’IA</h2>'
@@ -1615,9 +1702,32 @@ def settings_html(desk, prefix, owner, role, args=None, redirect=''):
             'Les écritures (signature, recommandé, courrier, facture, prélèvement) sont toujours préparées puis validées une à une.</p>'
             '<form class="cx52-search" method="get" action="%s"><input type="hidden" name="rubrique" value="connexions"><label>Rechercher une connexion'
             '<input name="q" value="%s" maxlength="60"></label></form><nav class="cx52-families" aria-label="Familles">%s</nav><div class="cx52-list">%s</div>'
-            '%s<h3>Opérations</h3><ul class="cx52-ops">%s</ul></section>') % (
+            '%s%s<h3>Opérations</h3><ul class="cx52-ops">%s</ul></section>') % (
         e(prefix + '/parametres', quote=True), e(search, quote=True), families, ''.join(cards) or '<p class="ax-muted">Aucune connexion ne correspond.</p>',
-        _services_etrangers_html(prefix, fam, pays), op_rows or '<li class="ax-muted">Aucune opération.</li>')
+        _services_etrangers_html(prefix, fam, pays), _signature_defaut56117(desk, fam, owner, role), op_rows or '<li class="ax-muted">Aucune opération.</li>')
+
+
+def _signature_defaut56117(desk, fam, owner, role):
+    """5.6.117 (lot F, F4) : prestataire de signature proposé par défaut (famille « Signer et envoyer »)."""
+    if fam not in ('', 'signer_envoyer'):
+        return ''
+    from .signature56117 import reglage_defaut_html
+    return reglage_defaut_html(desk, owner, role)
+
+
+def _carte56117(desk, pid, redirect=''):
+    """5.6.117 (lot A, A3) : étapes et crédits connus de la fiche Infogreffe (aucun secret) ; vide pour les autres fournisseurs.
+    5.6.117 (lot F) : liens de Certificat24 (construits depuis l'adresse Nextcloud enregistrée) et adresse de notification de Documenso."""
+    if pid in PROVIDERS_SIGNATURE56117:
+        from .signature56117 import carte_html as carte_signature
+        return carte_signature(desk, pid, redirect)
+    if pid in PROVIDERS_US56117 or pid == 'us_courtlistener':   # 5.6.117 (lot D) : activation, déclaration, autorisation, plafond, qualification
+        from .sources_us56117 import carte_html as carte_us
+        return carte_us(desk, pid)
+    if pid not in PROVIDERS_INFOGREFFE:
+        return ''
+    from .infogreffe56117 import carte_html
+    return carte_html(desk, pid)
 
 
 PAYS_FILTRES = (('GB', 'Royaume-Uni'), ('CA', 'Canada'), ('CA-QC', 'Québec'), ('DE', 'Allemagne'), ('ES', 'Espagne'), ('US', 'États-Unis'))
@@ -1679,7 +1789,7 @@ def matter_panel_html(desk, prefix, mid, owner):
                         ('courrier.preparer', 'Courrier papier')):
         rows = _connections_for(desk, TOOLS[tool][0], owner)
         if rows:
-            choices.append((tool, '%s (%s)' % (label, PROVIDERS[rows[0]['provider']]['label'])))
+            choices.append((tool, '%s (%s)' % (label, _spec(rows[0]['provider'])['label'])))   # 5.6.117 (lot F) : fiches à part
     pdfs = [d for d in modele5651.documents(desk, mid) if d['path'].lower().endswith('.pdf')]
     ops = operations(desk, owner, 'administrateur', mid)
     op_list = ''.join('<li>%s — %s <span class="cx52-note">%s</span></li>' % (e(o['libelle']), e(PurePosixPath(o['document_path']).name if o['document_path'] else ''),
@@ -1702,8 +1812,13 @@ def matter_panel_html(desk, prefix, mid, owner):
                 '<button class="ax-btn" type="submit">Préparer</button><p role="status" class="m5-status"></p></form></details>') % (
             e(mid, quote=True), ''.join('<option value="%s">%s</option>' % (t, e(l)) for t, l in choices),
             ''.join('<option value="%s">%s</option>' % (e(d['path'], quote=True), e(d['name'])) for d in pdfs[:300]) or '<option value="">Aucun PDF</option>')
-    return ('<section class="d51-card" id="cx52-dossier"><h3>Envois, signatures et vérifications externes</h3>%s%s<ul class="cx52-ops">%s</ul></section>'
-            % (siren, body, op_list or '<li class="ax-muted">Aucune opération pour ce dossier.</li>'))
+    try:   # 5.6.117 (lot F, F4) : signature de un ou plusieurs PDF dans la fenêtre commune (cinq prestataires, récapitulatif validé)
+        from .signature56117 import bouton_travaux_html
+        signer = bouton_travaux_html(desk, prefix, mid, pdfs)
+    except Exception:   # noqa: BLE001 — la page reste utilisable sans la fenêtre
+        signer = ''
+    return ('<section class="d51-card" id="cx52-dossier"><h3>Envois, signatures et vérifications externes</h3>%s%s%s<ul class="cx52-ops">%s</ul></section>'
+            % (siren, signer, body, op_list or '<li class="ax-muted">Aucune opération pour ce dossier.</li>'))
 
 
 def prepare_from_form(desk, owner, role, data):

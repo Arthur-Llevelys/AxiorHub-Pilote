@@ -844,7 +844,7 @@ class Page(Base):
         return out
 
     def test_W1_page_deux_volets_onglets_clavier_famille_et_no_store(self):
-        r = self.requete('/fichiers')
+        r = self.requete('/fichiers', 'volets=2')                                       # 5.6.117 (lot F) : « Afficher deux volets »
         self.assertTrue(r['status'].startswith('200'), r['status'])
         corps = r['body']
         self.assertEqual(r['headers'].get('Cache-Control'), 'private, no-store')
@@ -853,7 +853,7 @@ class Page(Base):
         for libelle in ('Renommer par lot', 'Chercher', 'Versions', 'Propriétés', 'Créer une archive ZIP', 'Voir l’aperçu', 'Mettre à la corbeille'):
             self.assertIn(libelle, corps)
         self.assertIn('/static/v56103-fichiers.js', corps)
-        self.assertIn('data-f101-famille="pieces_contentieux"', corps)
+        self.assertIn('data-f101-famille="dossiers"', corps)                             # 5.6.117 (lot F, F5) : famille des dossiers
         self.assertNotIn('Secret DURAND', corps)
         self.assertNotRegex(corps, r'<script>(?!\s*</script>)[^<]')                         # aucun script en ligne ajouté par la page
         js = self.requete('/static/v56103-fichiers.js')
@@ -900,9 +900,9 @@ class Page(Base):
 
     def test_W3_registre_famille_et_ctrl_k(self):
         from agent import familles56101 as fam, fonctions5631 as reg, palette5688
-        self.assertEqual(reg.FAMILLE['fichiers'], 'pieces_contentieux')
+        self.assertEqual(reg.FAMILLE['fichiers'], 'dossiers')                            # 5.6.117 (lot F, F5) : premier onglet de la famille des dossiers
         self.assertEqual(reg.INDEX['fichiers'][2], '/fichiers')
-        self.assertIn('fichiers', fam.membres('pieces_contentieux'))
+        self.assertEqual(fam.membres('dossiers')[0], 'fichiers')
         res = palette5688.search(self.desk, 'explorateur')
         self.assertIn('/fichiers', [r['url'] for g in res['groupes'] if g['id'] == 'fonctions' for r in g['resultats']])
 

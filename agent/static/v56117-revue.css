@@ -1,0 +1,72 @@
+/* AxiorHub 5.6.117 (lot B) — revue des documents (sous-vue « Revue » des fichiers) et lecteur des citations.
+   Couleurs par les variables communes (--ax-*, clair et sombre) ; état toujours écrit en toutes lettres (la couleur ne fait que le souligner) ;
+   focus visible ; sous 760 px, chaque document devient une carte (aucun défilement horizontal de la page). */
+.r117 { margin: 8px 0 var(--ax-gap, 16px); }
+.r117-tete h2 { margin: 0 0 4px; font-size: 1.15em; }
+.r117-commandes { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 16px; margin: 8px 0; }
+.r117-form { margin: 0; }
+.r117-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 6px 0 0; }
+.r117-form-jeu, .r117-form-jeu .r117-actions { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 10px; }
+.r117-champ { display: flex; flex-direction: column; gap: 2px; margin: 6px 0; font-size: .9em; color: var(--ax-text, #1b1f24); }
+.r117-champ.r117-inline { margin: 0; }
+.r117-champ textarea, .r117-champ input, .r117-champ select { font: inherit; max-width: 100%; box-sizing: border-box; padding: 4px 6px;
+  border: 1px solid var(--ax-border, #c9ced6); border-radius: 4px; background: var(--ax-surface, #fff); color: var(--ax-text, #1b1f24); }
+.r117-case { display: flex; align-items: center; gap: 6px; font-size: .9em; }
+.r117-avis { margin: 6px 0; padding: 8px 10px; border-left: 3px solid var(--ax-warning, #9a6700); background: var(--ax-surface-2, #f3f4f6); color: var(--ax-text, #1b1f24); }
+.r117-suivi { margin: 6px 0; padding: 6px 10px; border: 1px solid var(--ax-border, #c9ced6); border-radius: 6px; background: var(--ax-surface-2, #f3f4f6); color: var(--ax-text, #1b1f24); }
+.r117-s-echec, .r117-s-bloque { border-color: var(--ax-warning, #9a6700); }
+.r117-defile { max-width: 100%; overflow-x: auto; margin: 8px 0; }
+.r117-defile:focus-visible { outline: 2px solid var(--ax-focus, #0b57d0); outline-offset: 2px; }
+.r117-table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: .9em; }
+.r117-table th, .r117-table td { border: 1px solid var(--ax-border, #c9ced6); padding: 6px 8px; text-align: left; vertical-align: top; }
+.r117-table thead th { background: var(--ax-surface-2, #f3f4f6); color: var(--ax-text, #1b1f24); font-weight: 600; position: sticky; top: 0; }
+.r117-doc { font-weight: 400; min-width: 9em; overflow-wrap: anywhere; }
+.r117-lu { min-width: 8em; }
+.r117-cel { min-width: 11em; max-width: 22em; }
+.r117-rep { margin: 0 0 4px; overflow-wrap: anywhere; }
+.r117-meta, .r117-motif, .r117-corr, .r117-note { margin: 2px 0; font-size: .85em; color: var(--ax-text-muted, #59636e); }
+.r117-motif { display: block; }
+.r117-corr { color: var(--ax-text, #1b1f24); }
+.r117-etat, .r117-lecture { display: inline-block; padding: 0 7px; border: 1px solid var(--ax-border, #c9ced6); border-radius: 999px; font-size: .85em;
+  background: var(--ax-surface, #fff); color: var(--ax-text, #1b1f24); }
+.r117-e-verifie, .r117-l-indexe { border-color: var(--ax-success-text, #1a7f37); }
+.r117-e-a_relire, .r117-e-indetermine, .r117-l-lecture_partielle, .r117-l-ocr_necessaire, .r117-l-recu, .r117-l-en_lecture { border-color: var(--ax-warning, #9a6700); }
+.r117-e-non_lu, .r117-l-erreur { border-color: var(--ax-danger, #b42318); }
+.r117-e-absent { border-style: dashed; }
+.r117-c-non_lu { background: var(--ax-surface-2, #f3f4f6); }
+.r117-signal { margin: 4px 0 0; padding-left: 18px; font-size: .85em; color: var(--ax-text, #1b1f24); }
+.r117-corriger > summary { cursor: pointer; font-size: .85em; color: var(--ax-link, #0b57d0); }
+.r117-corriger[open] { margin-top: 4px; padding: 6px; border: 1px solid var(--ax-border, #c9ced6); border-radius: 6px; background: var(--ax-surface, #fff); }
+.r117-questions { margin: 12px 0; }
+.r117-questions > summary { cursor: pointer; font-weight: 600; }
+.r117-jeu h4 { margin: 10px 0 4px; }
+.r117-qliste { margin: 4px 0; padding-left: 20px; }
+.r117-legende { font-size: .85em; }
+.r117 summary:focus-visible, .r117 a:focus-visible, .r117 button:focus-visible, .r117 select:focus-visible, .r117 textarea:focus-visible, .r117 input:focus-visible {
+  outline: 2px solid var(--ax-focus, #0b57d0); outline-offset: 2px; }
+/* lecteur des citations (volet d'aperçu du dossier) */
+.c117-tete { margin: 0 0 8px; }
+.c117-etat, .c117-validation { display: inline-block; margin: 0 6px 4px 0; padding: 1px 8px; border: 1px solid var(--ax-border, #c9ced6); border-radius: 999px; font-size: .9em; color: var(--ax-text, #1b1f24); }
+.c117-e-retrouvee, .c117-v-validee { border-color: var(--ax-success-text, #1a7f37); }
+.c117-e-a_verifier, .c117-v-version_anterieure { border-color: var(--ax-warning, #9a6700); }
+.c117-aide { margin: 2px 0; font-size: .85em; }
+.c117-passage { line-height: 1.5; overflow-wrap: anywhere; }
+.c117-mark { background: var(--ax-warning-bg, #fff4d6); color: var(--ax-text, #1b1f24); outline: 1px solid var(--ax-warning, #9a6700); padding: 0 1px; }
+.c117-mark:focus { outline: 2px solid var(--ax-focus, #0b57d0); }
+.c117-avis { margin: 8px 0 4px; font-weight: 600; }
+.c117-valider { margin: 10px 0 0; }
+.c117-champ { display: flex; flex-direction: column; gap: 2px; margin: 4px 0; }
+.c117-champ textarea { font: inherit; max-width: 100%; box-sizing: border-box; border: 1px solid var(--ax-border, #c9ced6); border-radius: 4px;
+  background: var(--ax-surface, #fff); color: var(--ax-text, #1b1f24); }
+.c117-source { white-space: nowrap; }
+@media (max-width: 760px) {
+  .r117-defile { overflow-x: visible; }
+  .r117-table { min-width: 0; }
+  .r117-table thead { display: none; }
+  .r117-table, .r117-table tbody, .r117-table tr, .r117-table th, .r117-table td { display: block; width: 100%; max-width: none; box-sizing: border-box; }
+  .r117-table tr { margin: 0 0 12px; border: 1px solid var(--ax-border, #c9ced6); border-radius: 8px; }
+  .r117-table th, .r117-table td { border: 0; border-bottom: 1px solid var(--ax-border, #c9ced6); }
+  .r117-table td[data-label]::before { display: block; content: attr(data-label); font-weight: 600; font-size: .85em; color: var(--ax-text-muted, #59636e); }
+  .r117-commandes { flex-direction: column; align-items: stretch; }
+  .c117-source { white-space: normal; }
+}

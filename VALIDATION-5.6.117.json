@@ -1,0 +1,122 @@
+{
+  "version": "5.6.117",
+  "base": "5.6.116",
+  "date_utc": "2026-12-04T00:00:00+00:00",
+  "demande": "5.6.117 : étude des intégrations (registres, citations et revue, questionnaire et signature, sources américaines), avatars fournis par l’avocat, explorateur de fichiers avec signature des PDF et corbeille, courriels résumés et classés, pièces au soutien d’un acte, poste macOS, corrections de l’assistant et des Notes.",
+  "regression": {
+    "command": "scripts/tests-paralleles.py, PYTHONUTF8=1, PYTHONPATH=shim",
+    "platform": "Windows 11, Python 3.12",
+    "total": 509,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 2,
+    "remarque": "Tests ciblés des lots 5.6.117 et des modules touchés à la réunion (scripts/tests-paralleles.py -j 4)."
+  },
+  "lots": [
+    {
+      "id": "A1",
+      "titre": "Veille BODACC complète : lecture partielle jamais comptée comme vérifiée, repère avancé après toute la période, annonce corrigée suivie",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires (BODACC simulé) ; parcours P117c"
+    },
+    {
+      "id": "A2",
+      "titre": "« Vérifier les parties » : registres, homonymes, arrière-plan, « Appliquer les champs cochés » avec provenance",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires ; parcours P117a"
+    },
+    {
+      "id": "A3-A5",
+      "titre": "Infogreffe en deux connexions (Test / Production), INPI identité « à qualifier », CourtListener cluster et opinion",
+      "etat": "partiel",
+      "verifie_avec": "tests unitaires (services simulés) ; parcours P117b",
+      "manque": "aucun appel réel à Infogreffe ni à l’INPI : premier essai avec la clé de test de l’avocat"
+    },
+    {
+      "id": "B1-B3",
+      "titre": "Citations au passage exact, état de chaque document, vue « Revue » des fichiers du dossier",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires ; parcours P117ba, P117bb"
+    },
+    {
+      "id": "C1-C2",
+      "titre": "Convention d’honoraires et lettre de mission par questionnaire prérempli ; Docassemble facultatif",
+      "etat": "partiel",
+      "verifie_avec": "tests unitaires ; parcours P117ca, P117cb",
+      "manque": "Docassemble essayé contre un service simulé seulement"
+    },
+    {
+      "id": "D",
+      "titre": "Sources américaines (CourtListener MCP, Syfert, DingDuff) et Harvey, désactivées par défaut",
+      "etat": "partiel",
+      "verifie_avec": "tests unitaires ; parcours P117da, P117db",
+      "manque": "aucun compte : adaptateurs essayés contre des services simulés, « à qualifier »"
+    },
+    {
+      "id": "E",
+      "titre": "Avatars : 14 portraits fournis, prénom modifiable, robot par défaut, visage animé (déformation et variantes déposées), Mon image",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires ; parcours P117ea, P117eb, P117ec, P96v"
+    },
+    {
+      "id": "F1-F3, F5",
+      "titre": "Explorateur de fichiers et vue « Par répertoire » par défaut : cases, barre d’actions, presse-papiers, annuler, convertir, partager par lien (14 / 90 jours)",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires ; parcours P117fa, P117fb"
+    },
+    {
+      "id": "F4",
+      "titre": "Signature de plusieurs PDF : Yousign, DocuSign, Documenso, Certificat24, SignaturePDF ; état dans la ligne du fichier",
+      "etat": "partiel",
+      "verifie_avec": "tests unitaires ; parcours P117sa, P117sb, P117sc",
+      "manque": "Certificat24 et Documenso essayés contre des services simulés : premier vrai essai sur le Nextcloud du cabinet"
+    },
+    {
+      "id": "F6",
+      "titre": "Corbeille, Restaurer, Supprimer définitivement en deux validations (administrateur par défaut, jamais par l’IA)",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires ; parcours P117fa, P117fb"
+    },
+    {
+      "id": "G",
+      "titre": "Courriels : Résumer, Répondre par IA, Classer automatiquement avec aperçu, Annuler et Derniers classements",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires (messagerie simulée) ; parcours P117ga, P117gb, P117gc"
+    },
+    {
+      "id": "H",
+      "titre": "Pièces au soutien d’un acte : bordereau, rapprochement validé, PDF séparés ou fusionnés, tampon, découpage e-Barreau",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires ; parcours P117ha, P117hb"
+    },
+    {
+      "id": "M",
+      "titre": "Poste macOS : application, image disque, LaunchAgent, Trousseau ; essais dans GitHub Actions",
+      "etat": "partiel",
+      "verifie_avec": "tests unitaires ; tâche macos de GitHub Actions (macos-15, macos-15-intel)",
+      "manque": "aucun essai sur un Mac du cabinet ; application non signée par Apple"
+    },
+    {
+      "id": "Assistant",
+      "titre": "Envoyer lisible en thème sombre, Historique en volet à gauche, Ouvrir en grand et Réduire, Notes agrandies",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires ; parcours P117va, P117vb, P117vc, P117n"
+    }
+  ],
+  "linux": "Suite complète sous Linux (Docker, huit tranches) sur dev 110f59f : 10 846 tests, 2 échecs (liste des parcours P01 et motif de sortie de classement56117) corrigés par 023a357 puis rejoués avec succès.",
+  "navigateur": "Banc complet sous Chromium : 153 parcours réussis sur 155 ; P97m réussi seul (chargement interrompu sous charge) ; P108k corrigé (numéro du reçu masqué en mode simple depuis la 5.6.115, test non mis à jour) puis réussi. Parcours 5.6.117 sous Edge (P117fa, P117fb). WebKit (moteur de Safari) : P02a-f, P108k, P117Ma, P117Mb réussis sous Windows après adaptation du banc ; tâche macos de GitHub Actions.",
+  "paquets": "Paquet Windows (essai_bundle_win56115 : services démarrés et arrêtés, nouvelles pages et ressources servies) ; .deb : mise à niveau 5.6.116 → 5.6.117 sous Ubuntu 24.04, configuration conservée, nouveaux modules importés, paquet du poste installé puis retiré ; poste macOS : application et image disque construites et démarrées dans GitHub Actions (Intel ; Apple Silicon selon disponibilité des machines GitHub).",
+  "changements_de_comportement": [
+    "Dossier › Fichiers s’ouvre sur la vue « Par répertoire » (avant : « Par type ») ; la vue n’est plus en lecture seule.",
+    "La page /fichiers s’appelle « Explorateur de fichiers » et présente une arborescence ; l’ancienne présentation reste sous « Afficher deux volets ».",
+    "« Traiter (IA) » s’appelle « Répondre par IA » ; « Résumer » et « Classer automatiquement » sont toujours visibles (grisés sans sélection).",
+    "L’avatar par défaut est le robot (avant : aucun) ; « Aucun avatar » choisi reste respecté.",
+    "La veille BODACC ne compte plus une lecture partielle comme vérifiée.",
+    "« Historique » de l’assistant s’ouvre dans un volet à gauche sur un grand écran (avant : sous la discussion)."
+  ],
+  "limites": [
+    "Infogreffe, INPI, Docassemble, Documenso, Certificat24, CourtListener MCP, Syfert, DingDuff et Harvey essayés contre des services simulés seulement.",
+    "Poste macOS essayé dans GitHub Actions seulement ; application non signée ni notarisée par Apple.",
+    "Conversion PDF → Word : mise en page approchée (mention « à relire »)."
+  ]
+}

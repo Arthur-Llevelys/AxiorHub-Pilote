@@ -168,7 +168,11 @@ def _volet(s, banc):
     verifier(rep.value.ok and corps.get('mission'), 'lancement depuis le volet refusé : %r' % corps)
     recu = p.locator('#k108-volet-recu .ax108-recu')
     recu.wait_for(state='visible', timeout=10000)
-    verifier('Reçu n°' in recu.inner_text(), 'reçu du lot A absent : %r' % recu.inner_text())
+    # 5.6.115 (E1) : le numéro du reçu est un détail technique (.ax-technique), masqué tant que « Afficher les détails techniques » n'est
+    # pas coché ; il reste présent dans la page et le lien « Retrouver dans Missions » reste visible.
+    numero = recu.locator('.ax108-recu-numero')
+    verifier(numero.count() == 1 and 'Reçu n°' in (numero.text_content() or ''), 'numéro du reçu absent : %r' % recu.text_content())
+    verifier(recu.locator('a.ax108-recu-lien', has_text='Retrouver dans Missions').is_visible(), 'lien « Retrouver dans Missions » absent du reçu')
     s.propre('volet : annonce, confirmation, reçu')
     s.capture(Path(banc.sortie) / 'P108k-volet-recu-1920.png')
     banc.travailler()

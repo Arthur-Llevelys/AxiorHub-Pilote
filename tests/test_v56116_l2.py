@@ -126,7 +126,7 @@ class Creneaux(base.Base):
         self.assertEqual(libelles(self.calc(exclure_cle='b' * 64)), libelles(premier))
         C.apres_depot(self.desk, 'a' * 64, 'd' * 64)                                        # déposé : tenu même hors d'À relire…
         self.assertEqual(libelles(self.calc(exclure_cle='b' * 64)), libelles(second))
-        expire = (datetime.now(timezone.utc) - timedelta(days=C.EXPIRATION_JOURS + 1)).isoformat()
+        expire = (MERCREDI - timedelta(days=C.EXPIRATION_JOURS + 1)).astimezone(timezone.utc).isoformat()   # 5.6.117 : même horloge que calc() (le test échouait dès que la date réelle dépassait MERCREDI)
         self.desk.db.execute('UPDATE creneaux56116 SET cree=?', (expire,))                 # … jusqu'à l'expiration
         self.desk.db.commit()
         self.assertEqual(libelles(self.calc(exclure_cle='b' * 64)), libelles(premier))

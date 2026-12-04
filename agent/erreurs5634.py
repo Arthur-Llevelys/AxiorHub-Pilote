@@ -52,6 +52,8 @@ def provider_error(body):
         return {}
     if isinstance(data, list) and data and isinstance(data[0], dict):   # 5.6.109 (lot E) : erreur enveloppée dans une liste (compatibilité OpenAI de Google)
         data = data[0]
+    if isinstance(data, dict) and isinstance(data.get('ocs'), dict) and isinstance(data['ocs'].get('data'), dict):   # 5.6.117 (lot F) : réponse OCS de Nextcloud (Certificate24)
+        data = data['ocs']['data']
     error = data.get('error') if isinstance(data, dict) else None
     source = error if isinstance(error, dict) else (data if isinstance(data, dict) else {})
     out = {k: str(source[k]) for k in ('type', 'code', 'param', 'status') if isinstance(source.get(k), (str, int)) and re.fullmatch(r'[A-Za-z0-9_.\[\]-]{1,60}', str(source[k]))}
@@ -701,3 +703,27 @@ def safe_text(text):
     """Dernier filet : retire d'un texte d'erreur tout ce qui ressemble à un secret (jeton, mot de passe, URL signée)."""
     t = re.sub(r'(?i)(authorization|bearer|token|password|passwd|secret|signature|sig)=?[:\s]*[A-Za-z0-9._~+/=-]{6,}', r'\1=***', str(text or ''))
     return re.sub(r'https?://[^\s]*[?&][^\s]*', lambda m: anonymize(m.group(0)), t)
+
+
+# 5.6.117 (lot A) : Infogreffe, veille BODACC et contrôle des parties (textes en français, sans code interne ni adresse)
+MESSAGES.update({
+    'cle_refusee': 'Le service refuse la clé : vérifiez-la dans Paramètres › Connexions API.',
+    'credits_insuffisants': 'Crédits insuffisants sur le compte du service (Infogreffe : datainfogreffe.fr), puis relancez.',
+    'siren_non_trouve': 'Le registre ne connaît pas ce SIREN.',
+    'quota_atteint': 'Quota du service atteint : réessayez plus tard.',
+    'cle_infogreffe_absente': 'Aucune clé Infogreffe pour ce mode : saisissez la clé de test ou de production dans Paramètres › Connexions API.',
+    'essai_production_payant': 'En production, chaque lecture Infogreffe consomme un crédit : faites l’essai en mode Test ; la première vraie fiche se lit depuis « Vérifier les parties ».',
+    'lecture_infogreffe_non_confirmee': 'Réponse d’Infogreffe perdue : la lecture a pu consommer un crédit. Elle n’est pas relancée d’office.',
+    'lecture_infogreffe_en_cours': 'Cette fiche Infogreffe est déjà en cours de lecture.',
+    'schema_infogreffe_a_qualifier': 'Réponse d’Infogreffe dans une forme inattendue : rien n’est repris.',
+    'code_insee_invalide': 'Code INSEE invalide : cinq caractères (2A ou 2B pour la Corse).',
+    'donnees_greffes_reservees': 'Le portail open data ne montre ce jeu qu’aux comptes connectés : ajoutez la clé du portail dans la connexion « Greffes ».',
+    'connexion_infogreffe_absente': 'Connexion Infogreffe « Identité des entreprises » non réglée : Paramètres › Connexions API.',
+    'bail_veille_en_cours': 'Le poste désigné exécute encore la veille des sociétés : la reprise n’est possible qu’après expiration de son bail.',
+    'controle_parties_introuvable': 'Contrôle des parties introuvable pour ce dossier.',
+    'selection_parties_invalide': 'Choisissez au moins une partie du dossier (quarante au plus).',
+    'source_registre_invalide': 'Choisissez au moins une source.',
+    'accord_requis': 'Cochez l’accord pour lancer les lectures affichées.',
+    'donnees_de_test': 'Données de test : elles ne peuvent confirmer aucune partie réelle.',
+    'acte_verrouille': 'Cette partie figure dans un acte signé ou transmis : seule une proposition de correction est possible.',
+})

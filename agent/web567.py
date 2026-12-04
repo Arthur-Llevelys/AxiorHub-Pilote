@@ -18,6 +18,9 @@ def api(env, desk, auth, prefix, name, args, method):
         if name == 'm567/missions':
             return json_out({'missions': missions567.listing(desk, owner, role == 'administrateur', prefix)})
         if name == 'm567/mission':
+            if str(args.get('id', '')).startswith('p117h-'):   # 5.6.117 (lot H) : carte « pièces au soutien de l'acte » relue au rechargement
+                from .pieces56117 import carte_mission
+                return json_out(carte_mission(desk, args.get('id', ''), owner))
             try:
                 return json_out(missions567.get(desk, args.get('id', ''), owner, role == 'administrateur', prefix))
             except Stop as ex:
@@ -26,7 +29,7 @@ def api(env, desk, auth, prefix, name, args, method):
                 from . import taches5614   # 5.6.14 : mission complexe affichée dans le même panneau
                 return json_out(missions567.complex_shim(taches5614.get(desk, args.get('id', ''), owner, role == 'administrateur', prefix)))
         if name == 'm567/profile':
-            return json_out(assistant567.profile(desk, owner))
+            return json_out(_profil_vocal(desk, owner, assistant567.profile(desk, owner)))
         if name == 'm567/briefing':
             from .voice568 import briefing
             return json_out(briefing(desk, owner))
@@ -71,7 +74,7 @@ def api(env, desk, auth, prefix, name, args, method):
         from .pilote5613 import decide_rule
         return json_out(decide_rule(desk, str(data.get('id') or ''), str(data.get('action') or '')))
     if name == 'm567/profile':
-        return json_out(assistant567.save_profile(desk, data, owner))
+        return json_out(_profil_vocal(desk, owner, assistant567.save_profile(desk, data, owner)))
     if name == 'm567/speech':
         from .voice568 import speech
         return {'status': '200 OK', 'kind': 'audio/wav', 'body': speech(desk, data.get('text', ''), owner,str(data.get('matter') or ''))}
@@ -80,6 +83,12 @@ def api(env, desk, auth, prefix, name, args, method):
         from .config567 import handle
         return json_out(handle(desk,name,data,env,method))
     raise Stop('route_inconnue')
+
+
+def _profil_vocal(desk, owner, profil):
+    """5.6.117 (lot E) : profil rendu avec le prénom de l'assistant à l'oral et le prénom de chaque avatar pour ce compte (lecture seule)."""
+    from . import avatars56117
+    return {**profil, 'prenom_vocal': avatars56117.prenom_vocal(desk, owner), 'prenoms_avatar': avatars56117.prenoms(profil)}
 
 
 AUTO_CLE = 'missions115:arret:'   # + compte : actualisation automatique de la page Missions arrêtée par cette personne

@@ -316,6 +316,8 @@ def cle_execution(desk, kind, args):
         return 'routine520:%s' % re.sub(r'[^a-z_]', '', str(args.get('kind') or ''))[:30]
     if kind == 'routine_message56106':
         return 'routine_message56106'
+    if kind == 'veille5688':   # 5.6.117 (lot A, A1) : veille des sociétés (BODACC) : un seul poste désigné la lit pour le cabinet
+        return 'veille5688'
     if kind in TRAVAUX_BOITE:
         compte = str(((desk.c.get('mail') or {}).get('username')) or '').strip().lower()
         return ('boite:' + compte)[:200] if compte else ''
@@ -364,4 +366,5 @@ def cles_du_poste(desk):
     if S._table(desk.db, 'routines5652'):
         out += [('routine5652:' + r[0], 'Routine « %s »' % r[1]) for r in desk.db.execute('SELECT id, title FROM routines5652 ORDER BY title LIMIT 50')]
     out.append(('routine_message56106', 'Routines sur message'))
+    out.append(('veille5688', 'Veille des sociétés (BODACC)'))   # 5.6.117 (lot A, A1)
     return out

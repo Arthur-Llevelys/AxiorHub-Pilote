@@ -47,6 +47,9 @@ TYPES_ACTE = {'conclusions': 'Conclusions', 'assignation': 'Assignation', 'reque
               'autre': 'Autre document'}
 NATURE_REGISTRE = {'conclusions': 'conclusions', 'assignation': 'assignation', 'requete': 'assignation', 'consultation': 'note', 'courrier': 'courrier',
                    'autre': 'autre_document'}
+# 5.6.117 (lot C, C1) : convention d'honoraires et lettre de mission (questionnaire56117) ; registre commun : nature « convention »
+TYPES_ACTE.update({'convention_honoraires': 'Convention d’honoraires', 'lettre_mission': 'Lettre de mission'})
+NATURE_REGISTRE.update({'convention_honoraires': 'convention', 'lettre_mission': 'convention'})
 ETATS = {'brouillon': 'À valider', 'valide': 'Validé', 'remplace': 'Remplacé par une version plus récente', 'retire': 'Retiré'}
 ROLES_IMPORT = ('administrateur', 'avocat')
 ROLES_PRODUCTION = ('administrateur', 'avocat', 'assistant')

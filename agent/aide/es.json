@@ -2194,12 +2194,7 @@
 ]
 ],
 "example": "En el expediente ficticio DOS-001, numerar diez documentos «Pièce n° 01 – …» en el orden elegido y crear un archivo ZIP para el colega.",
-"buttons": [
-"Chercher",
-"Renommer par lot",
-"Voir l’aperçu",
-"Versions"
-],
+"buttons": ["Chercher", "Copier", "Coller", "Annuler", "Restaurer", "Afficher deux volets"],
 "version": "5.6.36"
 },
 "securite_serveur": {

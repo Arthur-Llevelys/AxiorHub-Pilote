@@ -211,32 +211,36 @@ class V05Route(Application):
         choix = re.search(r'<select name="voix_brindille"[^>]*>(.*?)</select>', self.page('/parametres', 'rubrique=voix'), re.S).group(1)
         self.assertRegex(choix, r'value="originale" selected')
         page = self.page('/parametres', 'rubrique=voix')
-        for cle in ('voix_brindille', 'interruption_vocale', 'avatar', 'speech_rate'):
+        for cle in ('voix_brindille', 'interruption_vocale', 'speech_rate'):
             self.assertEqual(page.count('name="%s"' % cle), 1, cle)
+        self.assertEqual(page.count('name="avatar"'), len(voix5694.PORTRAITS) + 2)   # 5.6.117 (lot E) : galerie (aucun, portraits, Mon image)
 
 
 # ================================================================ V06 : avatar 2D facultatif
 class V06Avatar(Bureau):
     def test_V06_valeurs_d_avatar_et_defaut_sans_portrait(self):
-        self.assertEqual(assistant567.profile(self.desk, COMPTE)['avatar'], 'icone')                  # valeur historique conservée
-        self.assertEqual(voix5694.etat(self.desk, COMPTE)['avatar'], 'aucun')
-        self.assertFalse(avatar5696.illustre(self.desk.c, COMPTE))
-        self.assertEqual(avatar5696.script('/p', self.desk.c, COMPTE), '')
+        # 5.6.117 (lot E) : jamais choisi (ou valeur historique « icone ») : le robot par défaut ; « aucun » choisi est respecté
+        self.assertEqual(assistant567.profile(self.desk, COMPTE)['avatar'], 'robot_01')
+        self.assertEqual(voix5694.etat(self.desk, COMPTE)['avatar'], 'robot_01')
+        self.assertTrue(avatar5696.illustre(self.desk.c, COMPTE))
         for valeur in ('aucun', 'portrait_a', 'portrait_b', 'icone'):
             assistant567.save_profile(self.desk, {'avatar': valeur}, COMPTE)
-            self.assertEqual(avatar5696.illustre(self.desk.c, COMPTE), valeur in voix5694.PORTRAITS)
+            self.assertEqual(avatar5696.illustre(self.desk.c, COMPTE), valeur != 'aucun')
+            self.assertEqual(avatar5696.script('/p', self.desk.c, COMPTE) == '', valeur == 'aucun')
         with self.assertRaises(Stop):
             assistant567.save_profile(self.desk, {'avatar': 'photo'}, COMPTE)
-        self.assertFalse(avatar5696.illustre(self.desk.c, AUTRE))
+        self.assertTrue(avatar5696.illustre(self.desk.c, AUTRE))                                     # autre compte, jamais choisi : robot
         self.assertFalse(avatar5696.illustre({'state_dir': str(Path(self.desk.c['state_dir']) / 'absent')}, COMPTE))   # base absente : rien
         self.assertIn('/static/v5696-avatar.js', avatar5696.script('/p', self.desk.c, AUTRE, toujours=True))
 
 
 class V06Page(Application):
     def test_V06_aucun_script_avatar_quand_l_option_est_a_aucun(self):
-        self.assertNotIn(self.profil()['avatar'], voix5694.PORTRAITS)
+        self.assertEqual(self.profil()['avatar'], 'robot_01')                                         # 5.6.117 (lot E) : robot par défaut
+        self.assertIn('v5696-avatar.js', self.page())
+        self.requete('/api440/m567/profile', 'POST', {'avatar': 'aucun'})
         page = self.page()
-        self.assertNotIn('v5696-avatar', page)                                                       # module non déclaré : aucune requête
+        self.assertNotIn('v5696-avatar', page)                                                       # « aucun » choisi : module non déclaré
         self.assertRegex(page, r'<script defer src="[^"]*/static/v5694-voix\.js\?v=[^"]+"></script>')
         with patch.object(avatar5696, 'illustre', return_value=True):                                # mutation : la garde contournée, il apparaît
             self.assertIn('v5696-avatar.js', self.page())
@@ -250,16 +254,19 @@ class V06Page(Application):
         self.assertNotIn('v5696-avatar.js', self.page())
         page = self.page('/parametres', 'rubrique=voix')                                             # aperçu sur la page de réglage
         self.assertEqual(page.count('v5696-avatar.js'), 1)
-        choix = re.search(r'<select name="avatar"[^>]*>(.*?)</select>', page, re.S).group(1)
-        self.assertEqual(re.findall(r'value="([a-z_]+)"', choix), ['aucun', 'portrait_a', 'portrait_b'])
-        self.assertRegex(choix, r'value="aucun" selected')
+        # 5.6.117 (lot E) : la liste est devenue une galerie de boutons radio ; les deux portraits d'origine y restent
+        valeurs = re.findall(r'<input type="radio" class="v117-radio" name="avatar" value="([a-z_]+)"', page)
+        self.assertEqual(valeurs[:3], ['aucun', 'portrait_a', 'portrait_b'])
+        self.assertRegex(page, r'name="avatar" value="aucun"[^>]* checked')
 
     def test_V06_module_servi_sans_media_ni_adresse_externe(self):
         r = self.requete('/static/v5696-avatar.js', requete='v=9.9.99')
         self.assertTrue(r['status'].startswith('200'), r['status'])
         self.assertEqual(r['headers']['Content-Type'], 'text/javascript; charset=utf-8')
         script = (STATIC / 'v5696-avatar.js').read_text(encoding='utf-8')
-        self.assertEqual(re.findall(r'https?://(?!www\.w3\.org/2000/svg)|data:|\.png|\.jpe?g|\.webp|<img|getUserMedia|MediaRecorder|fetch\(|XMLHttpRequest|WebSocket', script), [])
+        # 5.6.117 (lot E) : seules les images WebP livrées dans static/avatars117/ sont admises (adresse relative au script, même serveur)
+        self.assertEqual(re.findall(r'https?://(?!www\.w3\.org/2000/svg)|data:|\.png|\.jpe?g|<img|getUserMedia|MediaRecorder|fetch\(|XMLHttpRequest|WebSocket', script), [])
+        self.assertEqual(set(re.findall(r"'([^']*)\.webp'", script)), {''})
         for cle in voix5694.PORTRAITS:
             self.assertIn(cle, script)
 

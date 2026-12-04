@@ -997,11 +997,14 @@ def page_html(desk, qui, prefix, args, form, matters=()):
              if liste['next'] else '')
     vide = '' if (lignes or lignes_ep) else '<p class="h109-vide">Aucune discussion pour ces critères.</p>'
     colonne = ('<section class="h109-liste" aria-labelledby="h109-liste-titre"><div class="h109-entete"><h2 id="h109-liste-titre">Historique</h2>'
-               '<a class="ax-btn" href="%s" data-h109-nouvelle>Nouvelle discussion</a></div>%s%s%s'
+               '<span class="h109-entete-actions"><a class="ax-btn" href="%s" data-h109-nouvelle>Nouvelle discussion</a>'
+               # 5.6.117 : « Réduire » revient à la page d'où l'on a ouvert en grand, avec l'assistant rouvert en volet (v56109-historique.js) ;
+               # sans script, retour à l'accueil
+               '<a class="ax-btn ghost h109-reduire" href="%s" data-h109-reduire title="Revenir à la page précédente, l’assistant ouvert en volet">Réduire</a></span></div>%s%s%s'
                '<ul class="h109-fils" data-h109-liste aria-label="Discussions">%s</ul>%s%s'
                '<p class="h109-liens"><a href="%s">Corbeille</a> · <button type="button" class="h109-bouton-lien" data-h109-recherche-messages>Rechercher dans les messages</button></p>'
                '<div data-h109-resultats role="region" aria-live="polite" aria-label="Résultats dans les messages"></div></section>') % (
-        e(prefix + '/assistant?vue=historique&nouvelle=1', quote=True), filtres,
+        e(prefix + '/assistant?vue=historique&nouvelle=1', quote=True), e(prefix + '/', quote=True), filtres,
         ('<p class="h109-alerte" role="alert">%s</p>' % e(erreur_liste)) if erreur_liste else '',
         ('<h3 class="h109-sous-titre">Épinglées</h3><ul class="h109-fils" aria-label="Discussions épinglées">%s</ul><h3 class="h109-sous-titre">Récentes</h3>' % lignes_ep) if lignes_ep else '',
         lignes, vide, suite, e(prefix + '/assistant?vue=corbeille', quote=True))
@@ -1011,9 +1014,9 @@ def page_html(desk, qui, prefix, args, form, matters=()):
             n = a_attribuer(desk, qui, 1)['total']
         except Stop:
             n = 0
-        if n:
-            colonne += ('<p class="h109-attribuer" role="note">%d discussion(s) antérieure(s) sans auteur établi : elles restent invisibles dans l’historique '
-                        'de chacun tant qu’une attribution prouvée n’est pas faite. <a href="%s">Attribuer</a></p>') % (n, e(prefix + '/assistant?vue=attribuer', quote=True))
+        if n:   # 5.6.117 : la note reste DANS la colonne de la liste (ajoutée après, elle prenait la colonne du fil et repoussait la discussion sous la liste)
+            colonne = colonne[:-len('</section>')] + ('<p class="h109-attribuer" role="note">%d discussion(s) antérieure(s) sans auteur établi : elles restent invisibles dans l’historique '
+                        'de chacun tant qu’une attribution prouvée n’est pas faite. <a href="%s">Attribuer</a></p>') % (n, e(prefix + '/assistant?vue=attribuer', quote=True)) + '</section>'
     # v56109-historique.js est chargé par le menu latéral sur toutes les pages (``shell501``) ; ici, seulement les actions des discussions
     return ('<div class="h109" data-h109 data-h109-compte="%s">%s%s</div><script defer src="%s"></script>') % (
         e(_empreinte(compte), quote=True), colonne, detail, e(prefix + '/static/v56109-discussions.js', quote=True))

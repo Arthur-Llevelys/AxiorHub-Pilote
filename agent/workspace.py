@@ -421,6 +421,12 @@ def chat(desk,args,dav,model,box=None,return_result=False):
                    'rattachée à un courriel et à un dossier précis.')}
     if legal.get('sources'):payload['regle_sources_juridiques']=juridique5649.RULE
     payload.update(societe5688.pour_modele(controle))
+    if voice:   # 5.6.117 (lot E) : prénom de l'assistant à l'oral (avatar choisi par la personne), donné au seul modèle déjà configuré
+        try:
+            from .avatars56117 import consigne_vocale
+            payload['identite_conversation_vocale']=consigne_vocale(desk,getattr(desk,'mission_owner567','cabinet'))
+        except Exception:   # noqa: BLE001 — profil illisible : la conversation continue sans prénom
+            pass
     if rapide:
         rapide5680.trim_payload(payload,limit)
         try:fit_chat_context(payload,limit)

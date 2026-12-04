@@ -19,7 +19,7 @@ def local_browser(env):
     Derrière un serveur web (en-têtes de relais), le navigateur est ailleurs : l'avocat recopie l'adresse de retour."""
     try:
         from .maj5661 import platform
-        if platform() in ('windows', 'poste'):
+        if platform() in ('windows', 'poste', 'macos'):
             return True
     except Exception:   # noqa: BLE001
         pass

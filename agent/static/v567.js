@@ -223,6 +223,7 @@
     if (m.subtitle) c.append(el('p', m.subtitle, 'mission567-sub'));   // 5.6.61 : action de l'agent, sous l'objet
     c.append(el('p', m.matter_label || 'Tout le cabinet', 'mission115-dossier-carte'));
     rattachement(m, c);
+    if (m.kind === 'pieces56117') window.axiorhubPieces56117?.carte(m, c);   // 5.6.117 (lot H) : pièces au soutien d'un acte (tableau, format, résultat) dans la carte
     // 5.6.89 (B11) : la ligne du plan dit ce qui est attendu ; seule une preuve annonce un dépôt
     const lignes = m.lignes || {demande: m.plan?.deliverable ? 'Résultat attendu : ' + m.plan.deliverable : ''};
     if (m.job?.progress) c.append(el('p', m.job.progress, 'muted'));

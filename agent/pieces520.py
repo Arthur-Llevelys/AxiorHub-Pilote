@@ -54,6 +54,10 @@ if __import__('os').name == 'nt':   # 5.6.25 : Windows — dossiers d'installati
     from .outils_ocr56106 import chemin as _chemin   # 5.6.106 (lot W) : outils embarqués dans l'application d'abord
     TESSERACT = _chemin('tesseract') or TESSERACT
     PDFTOPPM = _chemin('pdftoppm') or PDFTOPPM
+elif __import__('sys').platform == 'darwin':   # 5.6.117 (lot M) : macOS — Homebrew (/opt/homebrew/bin, /usr/local/bin)
+    from .macos56117 import trouver_outil as _trouver
+    TESSERACT = _trouver('tesseract') or TESSERACT
+    PDFTOPPM = _trouver('pdftoppm') or PDFTOPPM
 _langs = {}
 
 

@@ -287,6 +287,9 @@ JOB_LABELS['notes56113_ranger']='Notes : rangement dans le dossier (Word ou Mark
 JOB_LABELS['notes56113_extraire']='Notes : texte d’une pièce jointe'   # 5.6.113 (lot 8)
 JOB_LABELS['tableau56103_dessin']='Pilote : schéma pour le tableau blanc de la messagerie'   # 5.6.103 (lot T)
 JOB_LABELS['lecteur56106_resume']='Résumé par l’IA des courriels choisis'   # 5.6.106 (lot V)
+JOB_LABELS['revue56117_remplir']='Revue des documents du dossier'   # 5.6.117 (lot B, B3)
+JOB_LABELS['parties56117']='Vérifier les parties du dossier auprès des registres'   # 5.6.117 (lot A, A2)
+JOB_LABELS['pieces56117']='Préparer les pièces au soutien d’un acte'   # 5.6.117 (lot H)
 JOB_LABELS['openwebui_comptes56113']='Compte reporté dans Open WebUI'   # 5.6.113 (lot 2)
 JOB_LABELS['openwebui_miroir56113']='Échange avec l’agent AxiorHub recopié dans Open WebUI'   # 5.6.113 (lot 5)
 JOB_LABELS['openwebui_liens56113']='Conversations Open WebUI rattachées aux dossiers'   # 5.6.113 (lot 4)
@@ -811,6 +814,18 @@ class App:
             if _path.startswith('/office/'):
                 from .web440 import public as _pub440
                 _public=_pub440(env,load_config(self.config_path),_path,env['REQUEST_METHOD'])
+            elif _path=='/signature/documenso/notification' and env['REQUEST_METHOD']=='POST':   # 5.6.117 (lot F, C3) : notification Documenso (secret en temps constant, état relu auprès de Documenso)
+                set_request_mode('write')
+                from .signature56117 import notification_documenso as _notif117
+                _desk117=Desk(load_config(self.config_path))
+                try:
+                    _len117=int(env.get('CONTENT_LENGTH') or 0)
+                    if not 0<=_len117<=200_000:raise Stop('notification_invalide')
+                    _st117,_obj117=_notif117(_desk117,env,env['wsgi.input'].read(_len117) if _len117 else b'')
+                except Stop as ex:
+                    _st117,_obj117='400 Bad Request',{'error':str(ex).split(':')[0]}
+                finally:_desk117.db.close()
+                _public={'status':_st117,'kind':'application/json; charset=utf-8','body':json.dumps(_obj117,ensure_ascii=False)}
             elif _path in ('/reception567/twilio','/reception567/whatsapp'):
                 from .reception567 import webhook
                 _desk567=Desk(load_config(self.config_path))

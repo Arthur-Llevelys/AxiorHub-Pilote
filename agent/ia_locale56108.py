@@ -5,7 +5,8 @@ modèles adaptés à défaut et, le cas échéant, fait les réglages. Six étap
 
 1. **Détection** (lecture seule) : adresse réglée, sinon ``127.0.0.1:11434`` et ``localhost`` ; version (``/api/version``) ; sur la machine
    d'AxiorHub, présence de l'exécutable aux emplacements habituels (Windows : ``%LOCALAPPDATA%\\Programs\\Ollama`` ; Ubuntu : ``ollama`` dans
-   le PATH, ``/usr/bin``, ``/usr/local/bin``, unité systemd) sans rien lancer. Installé mais arrêté, absent, ou joignable : message et action
+   le PATH, ``/usr/bin``, ``/usr/local/bin``, unité systemd ; macOS, 5.6.117 lot M : ``Ollama.app``, Homebrew ``/opt/homebrew/bin`` ou
+   ``/usr/local/bin``) sans rien lancer. Installé mais arrêté, absent, ou joignable : message et action
    (lien officiel, commande Ubuntu officielle affichée, jamais exécutée). **Ollama sur un autre ordinateur du réseau** : adresse saisie par
    l'administrateur, admise seulement en IP littérale d'une plage privée (10/8, 172.16/12, 192.168/16, fc00::/7), en bouclage, ou en nom
    local explicite (``*.local``, ``ollama``) ; une adresse publique est refusée. ``OLLAMA_HOST`` n'est jamais utilisé : s'il existe, il est
@@ -253,7 +254,10 @@ class Sonde:
     existent. Remplaçable dans les essais."""
 
     def __init__(self, plateforme=None):
-        self.plateforme = plateforme or ('windows' if os.name == 'nt' else 'linux')
+        if not plateforme:   # 5.6.117 (lot M) : « macos » en plus de « windows » et « linux »
+            from .macos56117 import plateforme_poste
+            plateforme = plateforme_poste()
+        self.plateforme = plateforme
 
     def memoire_vive_go(self):
         if self.plateforme == 'windows':
@@ -271,6 +275,11 @@ class Sonde:
             except Exception:   # noqa: BLE001 — interface système indisponible : inconnu, jamais deviné
                 return None
             return None
+        if self.plateforme == 'macos':   # 5.6.117 (lot M) : taille de la mémoire vive en octets (sysctl, lecture seule)
+            try:
+                return round(int((self._commande(['sysctl', '-n', 'hw.memsize']) or '').strip()) / 1024 ** 3, 1)
+            except ValueError:
+                return None
         try:
             for ligne in Path('/proc/meminfo').read_text(encoding='ascii', errors='replace').splitlines():
                 if ligne.startswith('MemTotal:'):
@@ -355,6 +364,10 @@ class Sonde:
                 if chemin.is_file():
                     return {'trouve': True, 'chemin': str(chemin), 'service': False}
             return {'trouve': False, 'chemin': '', 'service': False}
+        if self.plateforme == 'macos':   # 5.6.117 (lot M) : application Ollama ou Homebrew
+            from .macos56117 import application, trouver_outil
+            trouve = trouver_outil('ollama') or (str(application('ollama')) if application('ollama') else '')
+            return {'trouve': bool(trouve), 'chemin': str(trouve or ''), 'service': False}
         service = any(Path(p).is_file() for p in ('/etc/systemd/system/ollama.service', '/usr/lib/systemd/system/ollama.service', '/lib/systemd/system/ollama.service'))
         trouve = shutil.which('ollama') or next((p for p in ('/usr/bin/ollama', '/usr/local/bin/ollama') if Path(p).is_file()), '')
         return {'trouve': bool(trouve or service), 'chemin': str(trouve or ''), 'service': service}
@@ -365,6 +378,8 @@ class Sonde:
         if self.plateforme == 'windows':
             if os.environ.get('USERPROFILE'):
                 candidats.append(Path(os.environ['USERPROFILE']) / '.ollama')
+        elif self.plateforme == 'macos':
+            candidats.append(Path.home() / '.ollama')
         else:
             candidats += [Path('/usr/share/ollama/.ollama'), Path.home() / '.ollama']
         for dossier in candidats:
@@ -471,6 +486,7 @@ def detecter(desk, adresse=None, sonde=None):
     s = _sonde(sonde)
     exe = s['executable'] if locale else None
     windows = s['plateforme'] == 'windows'
+    macos = s['plateforme'] == 'macos'
     actions = []
     if trouvee:
         etat = 'joignable'
@@ -478,14 +494,17 @@ def detecter(desk, adresse=None, sonde=None):
     elif locale and exe and exe['trouve']:
         etat = 'arrete'
         message = ('Ollama est installé sur cet ordinateur mais ne répond pas : démarrez-le (menu Démarrer › Ollama).' if windows else
+                   'Ollama est installé sur ce Mac mais ne répond pas : ouvrez l’application Ollama (dossier Applications).' if macos else
                    'Ollama est installé sur ce serveur mais ne répond pas : démarrez le service.')
-        if not windows:
+        if not (windows or macos):   # 5.6.117 (lot M) : sous macOS, l'application Ollama se démarre comme toute application
             actions.append({'type': 'commande', 'texte': COMMANDE_DEMARRER_UBUNTU})
     elif locale:
         etat = 'absent'
-        message = 'Ollama n’est pas installé sur cet ordinateur. Installez-le depuis le site officiel, puis revenez ici.'
+        message = ('Ollama n’est pas installé sur ce Mac. Installez l’application depuis le site officiel, ouvrez-la une fois, puis '
+                   'revenez ici.' if macos else
+                   'Ollama n’est pas installé sur cet ordinateur. Installez-le depuis le site officiel, puis revenez ici.')
         actions.append({'type': 'lien', 'url': LIEN_INSTALLATION})
-        if not windows:
+        if not (windows or macos):   # 5.6.117 (lot M) : sous macOS, l'application du site officiel (aucune commande à taper)
             actions.append({'type': 'commande', 'texte': COMMANDE_UBUNTU})
     else:
         etat = 'distant_injoignable'

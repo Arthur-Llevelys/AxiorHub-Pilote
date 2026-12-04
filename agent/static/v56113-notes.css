@@ -10,6 +10,10 @@
   padding: 0; position: fixed; resize: both; right: 1.5rem; top: 5rem; width: min(34rem, calc(100vw - 2rem)); z-index: 60; }
 .n113-fenetre[open] { display: flex; }
 .n113-fenetre.n113-grand { height: calc(100dvh - 1rem); left: .5rem; top: .5rem; width: calc(100vw - 1rem); }
+/* 5.6.117 : fenêtre agrandie : les champs prennent toute la largeur (une règle générale limitait les libellés à 650 px) et la note
+   gagne en hauteur ; la fenêtre normale est inchangée. */
+.n113-fenetre.n113-grand .n113-champ { max-width: none; }
+.n113-fenetre.n113-grand .n113-saisie-texte { min-height: max(12rem, calc(100dvh - 36rem)) !important; }   /* !important : la règle générale des champs de #ws-main (identifiant) l'emportait */
 .n113-fenetre.n113-deplace { cursor: grabbing; user-select: none; }
 .n113-barre { align-items: center; background: var(--ws-surface-alt, var(--cds-layer-02, var(--ws-surface))); border-bottom: 1px solid var(--cds-border-subtle-01, var(--ws-border));
   cursor: grab; display: flex; flex: none; flex-wrap: wrap; gap: var(--ax-espace-2, .5rem); justify-content: space-between; padding: var(--ax-espace-2, .5rem) var(--ax-espace-3, .75rem);

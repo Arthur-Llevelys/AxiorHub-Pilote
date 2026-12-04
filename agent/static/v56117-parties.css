@@ -1,0 +1,58 @@
+/* AxiorHub 5.6.117 (lot A, A2) — fenêtre « Vérifier les parties » (Synthèse, onglet Parties, « Vérifier » d'une ligne) et état de la veille.
+   - Fenêtre native <dialog> : en-tête et boutons Fermer / Lancer toujours visibles (corps à défilement propre), jamais plus large que l'écran,
+     lisible à 390 px sans défilement horizontal (une colonne sous 600 px).
+   - Jetons Carbon avec repli : clair et sombre suivent les jetons ; l'état est écrit en toutes lettres, jamais porté par la seule couleur. */
+
+.v117-tete { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; margin: 0 0 .5rem; }
+.v117-tete-synthese { margin-block-end: .75rem; }
+.v117-verifier-ligne { font-size: .8125rem; }
+
+.v117-dialogue { background: var(--cds-layer-01, var(--ws-card, #fff)); border: 1px solid var(--cds-border-subtle-01, #c6c6c6); border-radius: .5rem;
+  box-shadow: 0 .5rem 2rem rgba(0, 0, 0, .3); color: var(--cds-text-primary, #161616); inline-size: min(48rem, calc(100vw - 1rem));
+  max-block-size: calc(100dvh - 1rem); max-inline-size: calc(100vw - 1rem); padding: 0; }
+.v117-dialogue::backdrop { background: rgba(22, 22, 22, .5); }
+.v117-cadre { display: flex; flex-direction: column; max-block-size: calc(100dvh - 1rem); }
+.v117-entete { border-block-end: 1px solid var(--cds-border-subtle-01, #e0e0e0); padding: .75rem 1rem .5rem; }
+.v117-entete h2 { font-size: 1.25rem; line-height: 1.3; margin: 0; }
+.v117-entete p { color: var(--cds-text-secondary, #525252); font-size: .875rem; margin: .25rem 0 0; }
+.v117-corps { overflow-y: auto; overscroll-behavior: contain; padding: .75rem 1rem; }
+.v117-pied { align-items: center; border-block-start: 1px solid var(--cds-border-subtle-01, #e0e0e0); display: flex; flex-wrap: wrap; gap: .5rem;
+  justify-content: flex-end; padding: .5rem 1rem .75rem; }
+.v117-pied .v117-accord { flex: 1 1 16rem; font-size: .875rem; margin: 0; }
+.v117-dialogue fieldset { border: 1px solid var(--cds-border-subtle-01, #e0e0e0); border-radius: .375rem; margin: 0 0 .75rem; min-inline-size: 0; padding: .5rem .75rem; }
+.v117-dialogue legend { font-weight: 600; padding: 0 .25rem; }
+.v117-dialogue label { align-items: flex-start; display: flex; gap: .5rem; overflow-wrap: anywhere; }
+.v117-dialogue input[type="checkbox"] { flex: none; margin-block-start: .2rem; }
+.v117-partie { border-block-end: 1px solid var(--cds-border-subtle-01, #e0e0e0); padding: .5rem 0; }
+.v117-partie:last-child { border-block-end: 0; }
+.v117-meta, .v117-note { color: var(--cds-text-secondary, #525252); display: block; font-size: .8125rem; }
+.v117-siren { display: flex; flex-wrap: wrap; gap: .375rem; margin: .375rem 0 0 1.5rem; }
+.v117-siren input { font: inherit; inline-size: 10rem; max-inline-size: 100%; }
+.v117-homonymes { list-style: none; margin: .375rem 0 0 1.5rem; padding: 0; }
+.v117-homonymes li { margin: .25rem 0; }
+.v117-homonymes button { text-align: left; }
+.v117-statut { font-size: .875rem; margin: 0; min-block-size: 1.25rem; }
+.v117-statut:empty { display: none; }
+.v117-credits { font-size: .875rem; margin: 0 0 .5rem; }
+.v117-resultats h3 { font-size: 1rem; margin: .75rem 0 .25rem; }
+.v117-resultat { background: var(--cds-layer-02, #f4f4f4); border-radius: .375rem; margin: 0 0 .5rem; padding: .5rem .75rem; }
+.v117-etat { border: 1px solid currentColor; border-radius: 1rem; display: inline-block; font-size: .75rem; font-weight: 600; margin-inline-start: .25rem; padding: 0 .5rem; }
+.v117-etat-lu, .v117-etat-aucun_avis { color: var(--cds-support-success, #198038); }
+.v117-etat-partiel, .v117-etat-a_confirmer, .v117-etat-donnees_test, .v117-etat-siren_a_completer { color: var(--cds-support-warning-inverse, #8e6a00); }
+.v117-etat-indisponible, .v117-etat-credits_insuffisants, .v117-etat-cle_refusee { color: var(--cds-support-error, #da1e28); }
+.v117-resultat dl { display: grid; gap: .125rem .75rem; grid-template-columns: minmax(7rem, max-content) minmax(0, 1fr); margin: .375rem 0; }
+.v117-resultat dt { color: var(--cds-text-secondary, #525252); font-size: .8125rem; }
+.v117-resultat dd { margin: 0; overflow-wrap: anywhere; }
+.v117-champs { margin: .375rem 0; }
+.v117-champs label { margin: .25rem 0; }
+.v117-annonces { margin: .25rem 0; padding-inline-start: 1.25rem; }
+.v117-dialogue :focus-visible { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: 2px; }
+.v117-corrigee, .v117-etat-veille { color: var(--cds-text-secondary, #525252); }
+.v117-poste { font-size: .875rem; margin: .25rem 0 .5rem; }
+
+@media (max-width: 600px) {
+  .v117-resultat dl { grid-template-columns: minmax(0, 1fr); }
+  .v117-siren, .v117-homonymes { margin-inline-start: 0; }
+  .v117-pied { justify-content: stretch; }
+  .v117-pied button { flex: 1 1 auto; }
+}

@@ -2194,12 +2194,7 @@
 ]
 ],
 "example": "In der fiktiven Akte DOS-001 zehn Anlagen „Pièce n° 01 – …“ in der gewählten Reihenfolge nummerieren, dann ein ZIP-Archiv für den Kollegen erstellen.",
-"buttons": [
-"Chercher",
-"Renommer par lot",
-"Voir l’aperçu",
-"Versions"
-],
+"buttons": ["Chercher", "Copier", "Coller", "Annuler", "Restaurer", "Afficher deux volets"],
 "version": "5.6.36"
 },
 "securite_serveur": {

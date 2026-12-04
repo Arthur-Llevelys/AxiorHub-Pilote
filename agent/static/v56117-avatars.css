@@ -1,0 +1,75 @@
+/* 5.6.117 (lot E) : galerie de l'avatar vocal (options de la conversation vocale, Paramètres › Voix), images livrées et « Mon image »
+   (halo qui suit la voix, légère respiration), prénom de l'avatar (« Renommer »). Jetons Carbon (thèmes clair et sombre), aucune couleur propre hors des dessins ; l'état choisi se lit aussi sans couleur (coche,
+   bordure épaissie) ; lisible à 390 px sans défilement horizontal. Animations : seulement si le système ne demande pas moins d'animations. */
+.v117-galerie { display: grid; gap: .6rem; margin: .5rem 0; min-width: 0; }
+.v117-famille { border: 0; margin: 0; min-width: 0; padding: 0; }
+.v117-famille > legend { color: var(--cds-text-secondary, inherit); font-size: .8125rem; font-weight: 600; margin: 0 0 .3rem; padding: 0; }
+.v117-grille { display: grid; gap: .45rem; grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr)); }
+.v117-vignette { align-items: center; background: var(--cds-layer-01, transparent); border: 1px solid var(--cds-border-subtle-01, #c6c6c6); border-radius: .6rem;
+  color: var(--cds-text-primary, inherit); cursor: pointer; display: flex; flex-direction: column; gap: .25rem; min-width: 0; padding: .35rem .2rem .3rem; position: relative; }
+.v117-galerie .v117-vignette { align-items: center; display: flex; flex-direction: column; font-weight: 400; text-align: center; }
+.v117-vignette:hover { background: var(--cds-layer-hover-01, var(--cds-background-hover, transparent)); border-color: var(--cds-border-strong-01, #8d8d8d); }
+.v117-radio { block-size: 1px; inline-size: 1px; margin: 0; opacity: 0; pointer-events: none; position: absolute; }
+.v117-image { block-size: 3.8rem; border-radius: 50%; display: block; inline-size: 3.8rem; overflow: hidden; }
+.v117-image > svg, .v117-image > .v117-photo { block-size: 100%; display: block; inline-size: 100%; }
+.v117-nom { font-size: .75rem; line-height: 1.2; overflow-wrap: anywhere; text-align: center; }
+.v117-radio:checked + .v117-image { outline: 3px solid var(--cds-interactive, #0f62fe); outline-offset: 2px; }
+.v117-vignette:has(.v117-radio:checked) { background: var(--cds-layer-selected-01, var(--cds-background-selected, transparent)); border-color: var(--cds-interactive, #0f62fe);
+  box-shadow: inset 0 0 0 1px var(--cds-interactive, #0f62fe); }
+.v117-vignette:has(.v117-radio:checked)::after { background: var(--cds-interactive, #0f62fe); border-radius: 50%; color: var(--cds-text-on-color, #ffffff); content: "✓";
+  font-size: .7rem; font-weight: 700; inline-size: 1.1rem; block-size: 1.1rem; line-height: 1.1rem; position: absolute; right: .2rem; text-align: center; top: .2rem; }
+.v117-vignette:has(.v117-radio:focus-visible) { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: 2px; }
+.v117-vignette:has(.v117-radio:disabled) { cursor: default; opacity: .7; }
+.v117-icone { color: var(--cds-icon-secondary, var(--cds-text-secondary, #6f6f6f)); }
+.v117-icone .v96-fond { fill: var(--cds-layer-02, var(--cds-layer-01, #e8edf3)); }
+.v117-ajout { fill: var(--cds-interactive, #0f62fe); }
+.v117-actions { align-items: center; display: flex; flex-wrap: wrap; gap: .4rem; margin: .4rem 0 0; }
+.v117-actions [hidden] { display: none !important; }
+.v117-fichier { cursor: pointer; position: relative; }
+.v117-fichier:focus-within { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: 2px; }
+.v117-champ-fichier { block-size: 1px; clip-path: inset(50%); inline-size: 1px; opacity: 0; overflow: hidden; position: absolute; }
+.v117-aide { color: var(--cds-text-secondary, inherit); font-size: .75rem; margin: .35rem 0 0; }
+
+/* Portrait de la conversation et aperçu : un peu plus grands que les portraits d'origine, pour les détails des images */
+.v117-figure .v96-portrait, .v117-figure .v117-photo { block-size: 6.5rem; inline-size: 6.5rem; }
+.v117-portrait { border-radius: 50%; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .22)); }
+.v117-photo { border-radius: 50%; display: block; margin: auto; overflow: hidden; }
+.v117-photo img { block-size: 100%; border-radius: 50%; display: block; inline-size: 100%; object-fit: cover; }
+.v117-image .v117-photo, .v117-image .v117-photo img { block-size: 100%; inline-size: 100%; }
+/* Visage animé (v56117-visage.js) : le canevas recouvre l'image, gardée dessous pour la mise en page et en secours */
+.v117-photo { position: relative; }
+.v117-photo > canvas.v117-visage { block-size: 100%; border-radius: 50%; inline-size: 100%; inset: 0; position: absolute; }
+.v117-anime > img { visibility: hidden; }
+/* Respiration : très légère mise à l'échelle de l'image de la conversation et de l'aperçu (jamais des vignettes) */
+@keyframes v117-respire { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.025); } }
+.v117-respire .v117-photo { animation: v117-respire 4.8s ease-in-out infinite; }
+.v117-image .v117-photo { animation: none; }
+/* Variantes des portraits (administrateur) */
+.v117-variantes-portrait { border-top: 1px solid var(--cds-border-subtle-01, #c6c6c6); padding: .35rem 0; }
+.v117-variantes-portrait > summary { align-items: center; cursor: pointer; display: flex; gap: .5rem; }
+.v117-image-petite { block-size: 2rem; display: inline-block; inline-size: 2rem; }
+.v117-variantes-liste { display: grid; gap: .35rem; list-style: none; margin: .4rem 0; padding: 0; }
+.v117-variante { align-items: center; display: flex; flex-wrap: wrap; gap: .4rem; }
+.v117-variante-nom { font-weight: 600; min-inline-size: 11rem; }
+.v117-variante-etat { color: var(--cds-text-secondary, inherit); font-size: .8125rem; min-inline-size: 8rem; }
+.v117-variante [hidden] { display: none !important; }
+/* Prénom de l'avatar choisi */
+.v117-renommer { border-top: 1px solid var(--cds-border-subtle-01, #c6c6c6); margin-top: .2rem; padding-top: .5rem; }
+.v117-renommer[hidden] { display: none; }
+.v117-prenom-champ { display: flex; flex-direction: column; font-size: .8125rem; font-weight: 600; gap: .25rem; max-width: 22rem; }
+.v117-prenom-champ input { font-weight: 400; min-width: 0; }
+.v117-photo-absente .v117-photo { background: var(--cds-layer-02, #e8edf3); }
+.v117-photo-absente .v117-photo img { visibility: hidden; }
+/* Halo de « Mon image » : intensité réglée par --v117-niveau (0 à 1), posé par v5696-avatar.js d'après le niveau sonore de la voix */
+.v117-halo .v117-photo { box-shadow: 0 0 0 calc(2px + var(--v117-niveau, 0) * 4px) var(--cds-interactive, #0f62fe),
+  0 0 calc(4px + var(--v117-niveau, 0) * 22px) calc(var(--v117-niveau, 0) * 7px) var(--cds-ai-border-strong, var(--cds-interactive, #4589ff));
+  transition: box-shadow 90ms linear; }
+.v117-image .v117-photo { box-shadow: none; }
+.v117-apercu { text-align: center; }
+.voice568-panel .v117-choix { margin: .3rem 0; }
+.voice568-panel .v117-choix > summary { cursor: pointer; }
+.voice568-panel .v117-galerie .v117-grille { grid-template-columns: repeat(auto-fill, minmax(4.2rem, 1fr)); }
+.voice568-panel .v117-image { block-size: 3.4rem; inline-size: 3.4rem; }
+@media (prefers-reduced-motion: reduce) {
+  .v117-halo .v117-photo { animation: none; transition: none; }
+}

@@ -7,7 +7,8 @@ Chaque carte est isolée : une panne n'empêche ni la rubrique ni les autres car
 from html import escape as e
 
 # (module, fonction de carte) — dans l'ordre d'affichage
-CARTES = (('personnes56113', 'carte_html'), ('sorties56113', 'carte_html'))
+CARTES = (('personnes56113', 'carte_html'), ('sorties56113', 'carte_html'),
+          ('explorateur56117', 'carte_html'))   # 5.6.117 (lot F) : suppression définitive depuis la corbeille de l'explorateur (administrateur ; avocats si ouvert)
 # Catégories de durée de conservation apportées par ces modules (lues par la rubrique ; la valeur réglée est rangée dans le réglage
 # ``conservation56113`` sous {catégorie: {'jours': N}}) ; ``compter`` rend le nombre de lignes au-delà de la durée, sans rien supprimer.
 CATEGORIES = ({'id': 'traces_envois_externes', 'libelle': 'Traces d’envoi vers les services externes', 'module': 'sorties56113', 'compter': 'a_purger'},)

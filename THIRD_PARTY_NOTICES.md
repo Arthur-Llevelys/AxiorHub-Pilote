@@ -1,4 +1,4 @@
-# Composants tiers et compatibilité — AxiorHub 5.6.116
+# Composants tiers et compatibilité — AxiorHub 5.6.117
 
 Date de l’audit direct : 6 octobre 2026. Identifiant de licence du code
 AxiorHub : `AGPL-3.0-or-later`.
@@ -184,3 +184,7 @@ dépôt sur le serveur et lance `install-polytalk.py`, qui construit les contene
 traduction par l'Ollama local, contexte visuel désactivé, audio produit en mémoire seulement). AxiorHub n'en est que le client, par
 sa WebSocket locale. Les licences de PolyTalk, de ses dépendances et de ses modèles s'appliquent à cette installation séparée ; une
 redistribution de PolyTalk modifié serait soumise à l'AGPL. Détail : `docs/POLYTALK-ESSAI.md`.
+
+## Images des avatars de la conversation vocale (5.6.117)
+
+Portraits des avatars : images générées par IA pour l'auteur du projet, diffusées avec AxiorHub sous la même licence.

@@ -22,7 +22,9 @@ du cabinet, et n'entre dans aucun paquet.
 - Attente : « réseau calme » (``attendre_calme``) = aucune requête en cours pendant 500 ms, SAUF le flux d'activité ``/live/events``
   (EventSource que le serveur garde ouvert 25 s : l'attente « networkidle » de Playwright perdait ~25 s par page).
 
-Usage : ``python scripts/parcours-navigateur.py [--navigateur chromium|msedge] [--sortie DOSSIER] [--parcours P02a,P02b] [--voir]``.
+Usage : ``python scripts/parcours-navigateur.py [--navigateur chromium|msedge|webkit] [--sortie DOSSIER] [--parcours P02a,P02b] [--voir]``.
+5.6.117 (lot M) : ``webkit`` (moteur de Safari, poste macOS) : WebKit n'a pas d'option de résolution des noms ; les requêtes vers une
+autre adresse que le banc y sont donc refusées par une route du contexte (``bloquer_hors_banc``), et relevées comme avant.
 Code de sortie : 0 si tous les parcours réussissent, 1 au premier échec (capture d'écran et journal de la console dans le dossier de
 sortie), 2 si Playwright est absent.
 """
@@ -47,6 +49,26 @@ ROOT = Path(__file__).resolve().parent.parent
 PREFIX = '/agent-courriel'
 MATTERS = (('DOS-001', 'DURAND', 'MARTIN'), ('DOS-002', 'MARTIN', 'BERNARD'), ('DOS-003', 'ZORVAL', 'KERVILAC'))
 CONSOLE_IGNOREE = ()   # motifs de console tolérés (aucun pour l'instant : toute erreur JavaScript fait échouer le parcours)
+CAPTURE_WEBKIT = {'faite': False}   # 5.6.117 (lot M) : une capture d'écran a été prise sous WebKit pendant ce lancement (voir capturer_webkit)
+
+
+def capturer_webkit():
+    """5.6.117 (lot M) : sous WebKit, Playwright pose une feuille de style dans la page pour prendre une capture d'écran ; la politique
+    de sécurité de la page la refuse (« Refused to apply a stylesheet… », source vide, constaté sur P117Ma : le parcours réussit sans
+    la capture). Ce refus vient de l'outil d'essai, pas d'AxiorHub : après une capture, il est gardé dans la console sans faire
+    échouer le parcours. Les autres refus restent des erreurs, et Chromium et Edge (sans cette injection) contrôlent toute la CSP."""
+    from playwright.sync_api import Locator, Page
+
+    def envelopper(origine):
+        def capture(self, *args, **kwargs):
+            CAPTURE_WEBKIT['faite'] = True
+            return origine(self, *args, **kwargs)
+        return capture
+    Page.screenshot = envelopper(Page.screenshot)
+    Locator.screenshot = envelopper(Locator.screenshot)
+
+
+CSP_JS = """document.addEventListener('securitypolicyviolation', e => console.warn('CSP ' + e.violatedDirective + ' [' + (e.documentURI || '').replace(location.origin, '').slice(0, 120) + '] : ' + (e.blockedURI || '') + ' @ ' + (e.sourceFile || '').replace(location.origin, '') + ':' + e.lineNumber + ':' + e.columnNumber + ' « ' + (e.sample || '').slice(0, 80) + ' » ' + (e.target && e.target.nodeType === 1 ? (e.target.getRootNode() instanceof ShadowRoot ? '(ombre de ' + e.target.getRootNode().host.tagName.toLowerCase() + ') ' : '') + e.target.outerHTML.slice(0, 160) : '')), true);"""
 FLUX_PERMANENTS = ('/live/events',)   # 5.6.113 : requêtes longues par nature (EventSource), ignorées par ``attendre_calme``
 
 
@@ -63,6 +85,24 @@ def regles_resolution():
     if essai and essai not in exclus:
         exclus.append(essai)
     return 'MAP * ~NOTFOUND, ' + ', '.join('EXCLUDE ' + h for h in exclus)
+
+
+def hors_banc(url):
+    """5.6.117 (lot M) : adresse qu'un navigateur d'essai ne doit jamais joindre (autre que le bouclage, ``data:``, ``blob:``, ou
+    l'instance Open WebUI d'essai admise par ``regles_resolution``)."""
+    if url.startswith(('data:', 'blob:', 'about:')):
+        return False
+    admis = {'127.0.0.1', 'localhost'}
+    essai = urlsplit(os.environ.get('AXIORHUB_ESSAI_OPENWEBUI', '')).hostname
+    if essai:
+        admis.add(essai)
+    return urlsplit(url).hostname not in admis
+
+
+def bloquer_hors_banc(context):
+    """5.6.117 (lot M) : WebKit (sans ``--host-resolver-rules``) : toute requête hors du banc est refusée au navigateur. Route
+    déclarée avant celles des parcours : une route de parcours, déclarée après, garde la main sur les adresses qu'elle simule."""
+    context.route(hors_banc, lambda route: route.abort())
 
 
 class _Reseau:
@@ -391,12 +431,23 @@ class Session:
         routes_suivies(context, self._traitees)
         context.on('page', lambda page: routes_suivies(page, self._traitees))
         context.on('page', suivre_reseau)   # toute page du contexte (onglet, fenêtre ouverte par un lien) a son compteur dès sa création
+        # 5.6.117 (lot M) : toute violation de la politique de sécurité (CSP) est décrite dans la console (directive, fichier, ligne,
+        # extrait) : le message du navigateur seul ne dit pas quel script ou quelle balise est en faute.
+        context.add_init_script(CSP_JS)
         self.page = context.new_page()
         suivre_reseau(self.page)
         self.page.on('pageerror', self._erreur_js)
         self.page.on('console', self._console)
 
     def _erreur_js(self, exc):
+        message = str(getattr(exc, 'message', exc))
+        # 5.6.117 (lot M) : WebKit (Safari) signale une requête de la page vers sa propre adresse, interrompue par un changement de page,
+        # comme « … due to access control checks » ; rien n'est visible pour l'utilisateur. Gardée dans la console, pas comptée en erreur.
+        # Une requête vers une autre adresse reste une erreur.
+        hote = self.banc.origine.split('//', 1)[-1]
+        if 'due to access control checks' in message and hote in message:
+            self.console.append('[webkit] requête interrompue par le changement de page : %s' % message[:300])
+            return
         # Message et premier emplacement de la pile (fichier servi, ligne) : l'échec désigne le script en faute.
         lieu = next((l.strip() for l in str(getattr(exc, 'stack', '') or '').splitlines() if 'http' in l), '')
         self.erreurs.append('Erreur JavaScript : %s%s' % (str(getattr(exc, 'message', exc))[:300], (' (%s)' % lieu.replace(self.banc.origine, '')[:200]) if lieu else ''))
@@ -404,6 +455,9 @@ class Session:
     def _console(self, message):
         texte = message.text[:400]
         self.console.append('[%s] %s' % (message.type, texte))
+        if CAPTURE_WEBKIT['faite'] and message.type == 'error' and texte.startswith('Refused to apply a stylesheet because its hash'):
+            self.console.append('[webkit] feuille de style de la capture d’écran refusée par la CSP (outil d’essai)')
+            return
         if message.type == 'error' and not any(re.search(m, texte) for m in CONSOLE_IGNOREE):
             self.erreurs.append('Console : %s' % texte)
 
@@ -442,19 +496,32 @@ class Session:
 
 
 # ------------------------------------------------------------------------------------------------ parcours (P02)
-def envoyer(p, motif, clic, quoi):
-    """Envoi d'un formulaire ``data-reload`` : réponse de l'API attendue, puis rechargement de la page par son script (600 ms plus tard)."""
-    from playwright.sync_api import TimeoutError as Delai
-    reponse = None
+def envoyer(p, motif, clic, quoi, delai=30.0):
+    """Envoi d'un formulaire ``data-reload`` : réponse de l'API attendue, puis rechargement de la page par son script (600 ms plus tard).
+
+    5.6.117 (lot M) : le rechargement se constate par la disparition d'une marque posée dans la page avant l'envoi, et non par l'événement
+    de navigation de Playwright, que WebKit sous macOS ne signale pas toujours pour ``location.reload()`` (page bien rechargée, attente
+    échouée)."""
+    from playwright.sync_api import Error as ErreurPage, TimeoutError as Delai
+    p.evaluate('() => { window.__bancAvantEnvoi = true; }')
     try:
-        with p.expect_navigation(timeout=15000):
-            with p.expect_response(lambda r: motif in r.url and r.request.method == 'POST') as attendu:
-                clic()
-            reponse = attendu.value
+        with p.expect_response(lambda r: motif in r.url and r.request.method == 'POST', timeout=delai * 1000) as attendu:
+            clic()
     except Delai:
-        verifier(reponse is not None and reponse.ok, '%s : refusé (HTTP %s)' % (quoi, reponse.status if reponse else '?'))
-        raise Echec('%s : la page ne s’est pas rechargée après l’envoi' % quoi) from None
+        raise Echec('%s : aucune réponse du serveur après l’envoi' % quoi) from None
+    reponse = attendu.value
     verifier(reponse.ok, '%s : refusé (HTTP %d)' % (quoi, reponse.status))
+    fin = time.monotonic() + delai
+    while True:
+        try:
+            if not p.evaluate('() => !!window.__bancAvantEnvoi'):
+                break
+        except ErreurPage:   # contexte détruit pendant le rechargement : on relit au tour suivant
+            pass
+        if time.monotonic() > fin:
+            raise Echec('%s : la page ne s’est pas rechargée après l’envoi' % quoi)
+        p.wait_for_timeout(200)
+    p.wait_for_load_state('load')
     attendre_calme(p)
     return reponse
 
@@ -1420,12 +1487,13 @@ def p96b_aujourdhui_densite(banc, s):
 
 def p96v_voix(banc, s):
     """5.6.96 (lot voix, V05, V06) : Paramètres › Voix : « Français posé » proposé par défaut, « Écouter ce profil » lu par Brindille avec
-    un son non vide ; aucun module d'avatar sur Aujourd'hui tant qu'aucun portrait n'est choisi, aperçu dessiné après le choix. Aucun micro."""
+    un son non vide ; aperçu dessiné après le choix. Aucun micro. Depuis la 5.6.117 (lot E), le robot est l'avatar par défaut : le module
+    d'avatar est donc déclaré sur Aujourd'hui sans choix préalable (seul « Aucun avatar » choisi n'en déclare aucun, test_v56117_avatars)."""
     s.connecter()
     p = s.page
     s.aller('/aujourdhui')
-    verifier(p.locator('script[src*="v5696-avatar.js"]').count() == 0, 'module d’avatar déclaré sur Aujourd’hui sans portrait choisi')
-    s.propre('Aujourd’hui sans avatar')
+    verifier(p.locator('script[src*="v5696-avatar.js"]').count() == 1, 'module d’avatar absent d’Aujourd’hui alors que le robot est l’avatar par défaut')
+    s.propre('Aujourd’hui avec l’avatar par défaut')
     if not (ROOT / 'agent' / 'static' / 'brindille' / 'tts.js').is_file():
         print('    écoute du profil ignorée : agent/static/brindille/ absent')
         return
@@ -1449,7 +1517,7 @@ def p96v_voix(banc, s):
     verifier(any(a.get('type') == 'buffer' and a.get('samples', 0) > 0 and a.get('peak', 0) > 0.001 for a in joues), 'aucun son produit : %s' % joues[:3])
     diagnostic = page.evaluate('JSON.stringify(window.axiorhubVoix.diagnostic())')
     verifier('"profil":"posee"' in diagnostic and 'DURAND' not in diagnostic, 'diagnostic de lecture inattendu : %s' % diagnostic[:300])
-    page.select_option('select[name="avatar"]', 'portrait_a')
+    page.locator('.v117-vignette[data-v117-cle="portrait_a"]').click()   # 5.6.117 (lot E) : galerie de vignettes à la place de la liste
     verifier(page.locator('[data-v94-apercu-avatar] svg.v96-portrait').count() == 1, 'l’aperçu du portrait n’est pas dessiné')
     if getattr(banc, 'sortie', None):
         page.locator('#v94-voix').screenshot(path=str(Path(banc.sortie) / 'P96v-voix.png'))
@@ -1991,6 +2059,30 @@ import parcours_p116l2   # noqa: E402 — 5.6.116 (lot L2) : « Répondre avec l
 PARCOURS = PARCOURS + parcours_p116l2.PARCOURS
 import parcours_p116l4   # noqa: E402 — 5.6.116 (lot L4) : projets Open WebUI (faux Open WebUI : création, instructions délimitées, réglage, panne)
 PARCOURS = PARCOURS + parcours_p116l4.PARCOURS
+import parcours_p117b   # noqa: E402 — 5.6.117 (lot B) : revue des documents (Fichiers › Revue), passage cité surligné, correction motivée, pause de l'IA
+PARCOURS = PARCOURS + parcours_p117b.PARCOURS
+import parcours_p117c   # noqa: E402 — 5.6.117 (lot C) : convention d'honoraires et lettre de mission (questionnaire prérempli, Word, PDF), Docassemble facultatif
+PARCOURS = PARCOURS + parcours_p117c.PARCOURS
+import parcours_p117e   # noqa: E402 — 5.6.117 (lot E) : galerie de l'avatar vocal (Paramètres › Voix, volet vocal), Mon image, clignement
+PARCOURS = PARCOURS + parcours_p117e.PARCOURS
+import parcours_p117a   # noqa: E402 — 5.6.117 (lot A) : « Vérifier les parties », fiches Infogreffe, veille en lecture partielle (registres simulés)
+PARCOURS = PARCOURS + parcours_p117a.PARCOURS
+import parcours_p117v   # noqa: E402 — 5.6.117 : volet de l'assistant (Envoyer lisible en sombre, Historique à gauche, Ouvrir en grand et Réduire)
+PARCOURS = PARCOURS + parcours_p117v.PARCOURS
+import parcours_p117n   # noqa: E402 — 5.6.117 : Notes agrandies sur toute la largeur
+PARCOURS = PARCOURS + parcours_p117n.PARCOURS
+import parcours_p117f2   # noqa: E402 — 5.6.117 (lot F, F4) : signature de plusieurs PDF (Documenso simulé), Certificat24 dans Paramètres, fenêtre à 390 px
+PARCOURS = PARCOURS + parcours_p117f2.PARCOURS
+import parcours_p117f   # noqa: E402 — 5.6.117 (lot F) : explorateur de fichiers (vue « Par répertoire » d'un dossier, page « Explorateur de fichiers », corbeille)
+PARCOURS = PARCOURS + parcours_p117f.PARCOURS
+import parcours_p117d   # noqa: E402 — 5.6.117 (lot D) : sources américaines et Harvey désactivées par défaut (Paramètres › Connexions), comparaison dans la recherche juridique
+PARCOURS = PARCOURS + parcours_p117d.PARCOURS
+import parcours_p117g   # noqa: E402 — 5.6.117 (lot G) : Courriels — Résumer, Répondre par IA, Classer automatiquement, bandeau Annuler, Derniers classements (fausse messagerie)
+PARCOURS = PARCOURS + parcours_p117g.PARCOURS
+import parcours_p117h   # noqa: E402 — 5.6.117 (lot H) : pièces au soutien d'un acte, demandées à l'assistant (bordereau, tableau à valider, format, PDF produits)
+PARCOURS = PARCOURS + parcours_p117h.PARCOURS
+import parcours_p117m   # noqa: E402 — 5.6.117 (lot M) : poste macOS simulé (IA locale sans commande Linux, Open WebUI du poste « pas encore sous macOS »)
+PARCOURS = PARCOURS + parcours_p117m.PARCOURS
 
 # ------------------------------------------------------------------------------------------------ lancement
 def _tranche(ident):
@@ -2099,8 +2191,12 @@ def lancer(navigateur, sortie, choisis=(), voir=False, continuer=False):
     sortie.mkdir(parents=True, exist_ok=True)
     resultats = []
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(headless=not voir, args=['--host-resolver-rules=' + regles_resolution()],
-                                     **({'channel': 'msedge'} if navigateur == 'msedge' else {}))
+        if navigateur == 'webkit':   # 5.6.117 (lot M) : moteur de Safari ; blocage du réseau par route (bloquer_hors_banc)
+            browser = pw.webkit.launch(headless=not voir)
+            capturer_webkit()
+        else:
+            browser = pw.chromium.launch(headless=not voir, args=['--host-resolver-rules=' + regles_resolution()],
+                                         **({'channel': 'msedge'} if navigateur == 'msedge' else {}))
         try:
             demandes = [_tranche(c) for c in choisis]
             connus = {i for i, _, _ in PARCOURS}
@@ -2120,6 +2216,8 @@ def lancer(navigateur, sortie, choisis=(), voir=False, continuer=False):
                     banc.preparer()
                     banc.demarrer()
                     context = browser.new_context(viewport={'width': 1366, 'height': 900}, accept_downloads=True, locale='fr-FR')
+                    if navigateur == 'webkit':
+                        bloquer_hors_banc(context)
                     session = Session(banc, context)
                     print('%s %s…' % (ident, libelle), flush=True)
                     fonction(banc, session)
@@ -2153,7 +2251,7 @@ def lancer(navigateur, sortie, choisis=(), voir=False, continuer=False):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description='Parcours navigateur d’AxiorHub (outil de développement, jamais sur le serveur du cabinet).')
-    parser.add_argument('--navigateur', choices=('chromium', 'msedge'), default='msedge' if os.name == 'nt' else 'chromium')
+    parser.add_argument('--navigateur', choices=('chromium', 'msedge', 'webkit'), default='msedge' if os.name == 'nt' else 'chromium')
     parser.add_argument('--sortie', default=str(Path(tempfile.gettempdir()) / 'axiorhub-parcours'))
     parser.add_argument('--parcours', default='', help='identifiants séparés par des virgules (P02a,P02c…) ; vide : tous')
     parser.add_argument('--voir', action='store_true', help='navigateur visible')

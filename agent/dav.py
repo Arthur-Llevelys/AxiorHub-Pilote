@@ -892,6 +892,16 @@ class LocalFolder(DAV):
         if not data or len(data) > limit: raise Stop('fichier_genere_trop_volumineux')
         if not etag: raise Stop('etag_nextcloud_absent')
         path, target = self._fs(path)
+        if target.is_dir() and not target.is_symlink() and path not in {clean_path(x) for x in self.cfg['roots']}:
+            # 5.6.117 (lot F) : un dossier part lui aussi dans ``.axiorhub-corbeille`` du dossier parent (renommage, jamais une suppression)
+            bin_dir = target.parent / '.axiorhub-corbeille'
+            if bin_dir.is_symlink(): raise Stop('lien_symbolique_refuse')
+            bin_dir.mkdir(exist_ok=True)
+            dest = bin_dir / ('%s.%s.%s' % (target.name, datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S.%fZ'), secrets.token_hex(4)))
+            if dest.exists() or dest.is_symlink(): raise Stop('http_412')
+            os.rename(str(target), str(dest))
+            self._sync_dir(target.parent)
+            return path
         if not target.is_file(): raise Stop('fichier_nextcloud_introuvable')
         with self._lock(target):
             current, _ = self._read(target, max(limit, self.cfg.get('max_file_bytes', 15_000_000)))
@@ -935,6 +945,16 @@ class LocalFolder(DAV):
     def trash_file(self, path, etag):
         """5.6.24 : déplacement dans ``.axiorhub-corbeille`` du même dossier (nom unique, restaurable), après contrôle de la version."""
         path, target = self._fs(path)
+        if target.is_dir() and not target.is_symlink() and path not in {clean_path(x) for x in self.cfg['roots']}:
+            # 5.6.117 (lot F) : un dossier part lui aussi dans ``.axiorhub-corbeille`` du dossier parent (renommage, jamais une suppression)
+            bin_dir = target.parent / '.axiorhub-corbeille'
+            if bin_dir.is_symlink(): raise Stop('lien_symbolique_refuse')
+            bin_dir.mkdir(exist_ok=True)
+            dest = bin_dir / ('%s.%s.%s' % (target.name, datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S.%fZ'), secrets.token_hex(4)))
+            if dest.exists() or dest.is_symlink(): raise Stop('http_412')
+            os.rename(str(target), str(dest))
+            self._sync_dir(target.parent)
+            return path
         if not target.is_file(): raise Stop('fichier_nextcloud_introuvable')
         with self._lock(target):
             current, _ = self._read(target, max(self.cfg.get('max_generated_file_bytes', 20_000_000), self.cfg.get('max_file_bytes', 15_000_000)))

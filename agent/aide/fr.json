@@ -2166,14 +2166,14 @@
 "version": "5.6.36"
 },
 "fichiers": {
-"objective": "Parcourir les fichiers du cabinet dans Nextcloud (et, sur un poste, les dossiers choisis de l’ordinateur) dans deux volets côte à côte, avec onglets et favoris ; renommer par lot, numéroter des pièces, archiver, consulter et restaurer des versions.",
+"objective": "Parcourir tout le répertoire des dossiers du cabinet comme dans l’explorateur de Windows : arborescence à gauche, barre d’adresse, cases à cocher, copier, couper, coller, renommer, déplacer, mettre à la corbeille et restaurer, annuler, compresser, convertir, partager par lien. La même barre sert dans la vue « Par répertoire » de chaque dossier.",
 "when": "Pour ranger un dossier, numéroter des pièces avant un bordereau, retrouver un fichier dans les sous-dossiers ou revenir à une version antérieure.",
 "prerequisites": "Nextcloud configuré ; sur un poste, les dossiers de l’ordinateur sont ajoutés dans « Dossiers de ce poste et versions locales ».",
 "steps": [
-"Ouvrez Fichiers (famille « Pièces et contentieux ») ; chaque volet a sa source, ses onglets et son fil d’Ariane.",
+"Ouvrez « Explorateur de fichiers » (premier onglet de la famille Dossiers) ou, dans un dossier, l’onglet Fichiers › Par répertoire. Cochez des éléments (Maj+clic pour une plage, Ctrl+clic pour en ajouter) puis utilisez la barre d’actions, le clic droit ou les raccourcis (Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+Z, Suppr, F2, Entrée, Retour arrière).",
 "Tapez dans « Filtrer ce dossier » pour réduire la liste, ou utilisez « Chercher » pour les sous-dossiers (recherche bornée, « Continuer la recherche » pour la suite).",
 "Cochez des éléments puis « Renommer par lot » : choisissez la règle (numéroter les pièces, remplacer, ajouter), cliquez « Voir l’aperçu », corrigez les conflits signalés, puis renommez.",
-"Glissez un élément vers l’autre volet, ou utilisez « Copier vers l’autre volet » / « Déplacer vers l’autre volet » (déplacement confirmé).",
+"Copiez ou coupez des éléments puis collez-les dans un autre dossier, même d’un autre client : un nom déjà pris donne « (2) », jamais d’écrasement. Vous pouvez aussi glisser un élément sur un dossier, ou utiliser « Afficher deux volets ».",
 "Sélectionnez un fichier puis « Versions » pour restaurer une version : une version plus récente n’est jamais écrasée (copie de conflit signalée).",
 "Pour modifier un classeur (.xlsx), un PDF ou une présentation (.pptx), sélectionnez-le puis « Modifier dans GridCraft, PdfCraft, DeckCraft » (versions d’essai fournies avec AxiorHub) : enregistrez dans l’éditeur (Ctrl+S), lisez la comparaison, puis « Conserver cette version » crée une nouvelle version à côté de l’original, qui n’est jamais remplacé."
 ],
@@ -2194,12 +2194,7 @@
 ]
 ],
 "example": "Dans le dossier fictif DOS-001, numéroter dix pièces « Pièce n° 01 – … » dans l’ordre choisi, puis créer une archive ZIP pour le confrère.",
-"buttons": [
-"Chercher",
-"Renommer par lot",
-"Voir l’aperçu",
-"Versions"
-],
+"buttons": ["Chercher", "Copier", "Coller", "Annuler", "Restaurer", "Afficher deux volets"],
 "version": "5.6.36"
 },
 "securite_serveur": {

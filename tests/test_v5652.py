@@ -470,6 +470,9 @@ CASES = [
      [('GET', '/attachments', {'actes': [], 'bilans': []})], 'Authorization'),
     ('inpi_rne', 'registre.telecharger', {'nature': 'acte', 'id': 'acte-1'}, ('GET', 'registre-national-entreprises.inpi.fr/api/actes/acte-1/download'),
      [('GET', '/api/actes/acte-1/download', b'%PDF-1.4 fictif')], 'Authorization'),
+    # 5.6.117 (lot A, A4) : identité RNE, capacité distincte et « à qualifier »
+    ('inpi_rne', 'registre.identite', {'siren': '123456782'}, ('GET', 'registre-national-entreprises.inpi.fr/api/companies/123456782'),
+     [('GET', '/api/companies/123456782', {'siren': '123456782', 'formality': {'content': {}}})], 'Authorization'),
     ('axonaut', 'crm.lookup', {'siret': '00000000000000'}, ('GET', '/api/v2/companies?siret='), [('GET', '/api/v2/companies?', [{'id': 1, 'name': 'Alpha'}])], 'userApiKey'),
     ('axonaut', 'billing.prepare_when_supported', {'quotation': {'company_id': 1}}, ('POST', '/api/v2/quotations'), [('POST', '/api/v2/quotations', {'id': 4})], 'userApiKey'),
 ]

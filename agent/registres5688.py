@@ -3,7 +3,8 @@
 Seul endroit où ces deux sources sont appelées : un SIREN ou un nom n'y part que vers ``HOSTS``, jamais vers le journal ni vers un modèle.
 - ``entreprise(desk, siren)`` : fiche normalisée, ou ``None`` si la source répond qu'elle ne connaît pas ce SIREN ;
 - ``chercher(desk, texte)`` : entreprises d'après un nom ou un SIREN ;
-- ``annonces(desk, siren, familles=None, limit=100)`` : annonces normalisées, les plus récentes d'abord.
+- ``annonces(desk, siren, familles=None, limit=100)`` : annonces normalisées, les plus récentes d'abord (une page) ;
+- ``annonces_completes(desk, siren, …)`` (5.6.117, lot A) : toute la période, page après page, ou « lecture partielle » avec son motif.
 
 Une panne n'est jamais un résultat vide : ``SourceIndisponible`` est levée quand la source ne répond pas, répond une erreur ou un contenu
 illisible. Une réponse vide et bien formée signifie « rien à signaler ». Les pannes ne sont pas mises en cache. Le cache (24 h par adresse)
@@ -127,12 +128,34 @@ def _url(rec, ident):
     return url if url.startswith('https://www.bodacc.fr/') else (ANNONCE_URL + ident if re.fullmatch(r'[A-Za-z0-9]+', ident) else '')
 
 
+def _precedent(rec):
+    """5.6.117 (lot A) : identifiant de l'avis corrigé par un avis rectificatif ou d'annulation. Relevé sur la source le 2026-12-04 :
+    l'identifiant d'une annonce est la lettre de la publication, le numéro de parution et le numéro d'annonce (« A » + « 20260224 » + « 2889 ») ;
+    ``parutionavisprecedent`` donne ces trois éléments pour l'avis corrigé. Forme inattendue : vide (l'avis reste une annonce à part)."""
+    p = decode(rec.get('parutionavisprecedent'))
+    if not isinstance(p, dict):
+        return ''
+    lettre = str(p.get('nomPublication') or '').strip()[-1:].upper()
+    num, ann = str(p.get('numeroParution') or '').strip(), str(p.get('numeroAnnonce') or '').strip()
+    if lettre not in ('A', 'B', 'C') or not re.fullmatch(r'\d{8}', num) or not re.fullmatch(r'\d{1,6}', ann):
+        return ''
+    return lettre + num + ann
+
+
+def empreinte(a):
+    """5.6.117 (lot A) : empreinte du contenu publié d'une annonce normalisée (le lien et l'ordre des clés n'y entrent pas) : une annonce
+    corrigée par le BODACC sous le même identifiant change d'empreinte."""
+    champs = {k: a.get(k) for k in ('date', 'famille', 'type', 'commercant', 'ville', 'tribunal', 'sirens', 'jugement', 'depot', 'radiation',
+                                    'personnes', 'modifications', 'acte', 'precedents_proprietaires', 'precedents_exploitants', 'precedent')}
+    return hashlib.sha256(json.dumps(champs, ensure_ascii=False, sort_keys=True, default=str).encode('utf-8')).hexdigest()[:32]
+
+
 def annonce(rec):
     """Annonce normalisée (``None`` sans identifiant). Les champs JSON sont décodés ; aucun classement ici : il revient à l'appelant."""
     ident = str(rec.get('id') or '').strip()
     if not ident:
         return None
-    return {'id': ident, 'date': str(rec.get('dateparution') or '')[:10], 'famille': str(rec.get('familleavis') or ''), 'famille_libelle': str(rec.get('familleavis_lib') or ''),
+    return {'id': ident, 'precedent': _precedent(rec), 'date': str(rec.get('dateparution') or '')[:10], 'famille': str(rec.get('familleavis') or ''), 'famille_libelle': str(rec.get('familleavis_lib') or ''),
             'type': str(rec.get('typeavis') or ''), 'type_libelle': str(rec.get('typeavis_lib') or ''), 'commercant': str(rec.get('commercant') or ''),
             'ville': str(rec.get('ville') or ''), 'tribunal': str(rec.get('tribunal') or ''), 'sirens': _sirens(rec.get('registre')), 'url': _url(rec, ident),
             'jugement': decode(rec.get('jugement')), 'depot': decode(rec.get('depot')), 'radiation': decode(rec.get('radiationaurcs')),
@@ -166,6 +189,116 @@ def annonces(desk, siren, familles=None, limit=100, depuis='', force=False):
     rows = [a for a in (annonce(r) for r in data['results'] if isinstance(r, dict)) if a and siren in a['sirens']]
     total = int(data.get('total_count') or 0)
     return {'annonces': rows, 'total': total, 'partiel': total > limit, 'source': SOURCES['bodacc'], 'date_lecture': _now(), 'cache': cached}
+
+
+# ------------------------------------------------------------------------------------------------ 5.6.117 (lot A) : lecture complète
+PAGE = 100                  # annonces par page (plafond de la source)
+OFFSET_MAX = 10000          # Explore v2.1 : position + taille de page bornées à 10 000 ; au-delà, la période est découpée
+MAX_PAGES = 60              # pages lues au plus pour une société et un passage (6 000 annonces) : au-delà, lecture partielle
+MAX_DECOUPES = 8            # profondeur de découpage de la période
+DEBUT_BODACC = '2008-01-01'  # première parution des données ouvertes : borne d'une période découpée sans date de départ
+MOTIFS_PARTIELS = {'page_repetee': 'la source a rendu deux fois la même page', 'total_change': 'le nombre d’annonces a changé pendant la lecture',
+                   'plafond': 'trop d’annonces pour une seule lecture', 'pause': 'lecture interrompue (pause)'}
+
+
+class LecturePartielle(Exception):
+    def __init__(self, motif):
+        super().__init__(motif)
+        self.motif = motif
+
+
+def _page(desk, siren, familles, depuis, jusqua, offset, force):
+    where = ['registre like "%s"' % siren]
+    if familles:
+        where.append('familleavis in (%s)' % ','.join('"%s"' % f for f in familles))
+    if depuis:
+        where.append("dateparution>=date'%s'" % depuis)
+    if jusqua:
+        where.append("dateparution<=date'%s'" % jusqua)
+    url = BODACC + '?' + urlencode({'where': ' and '.join(where), 'order_by': 'dateparution desc,id desc', 'limit': PAGE, 'offset': offset})
+    data, _ = _lire(desk, 'bodacc', url, _bodacc_ok, force=force)
+    return data
+
+
+def _periode(desk, siren, familles, depuis, jusqua, force, controle, etat, profondeur):
+    """Lit [depuis, jusqua] entièrement (tri stable : date puis identifiant) ou lève ``LecturePartielle``. Panne : ``SourceIndisponible``."""
+    from datetime import date as _date, timedelta as _td
+    if controle:
+        try:
+            controle()
+        except Stop:
+            raise LecturePartielle('pause') from None
+    premiere = _page(desk, siren, familles, depuis, jusqua, 0, force)
+    etat['pages'] += 1
+    total = int(premiere.get('total_count') or 0)
+    if total > OFFSET_MAX:                        # au-delà de ce que la pagination atteint : la période est coupée en deux
+        debut = _date.fromisoformat(depuis or DEBUT_BODACC)
+        fin = _date.fromisoformat(jusqua) if jusqua else datetime.now(timezone.utc).date()
+        if profondeur >= MAX_DECOUPES or fin <= debut:
+            raise LecturePartielle('plafond')
+        milieu = debut + (fin - debut) // 2
+        _periode(desk, siren, familles, debut.isoformat(), milieu.isoformat(), force, controle, etat, profondeur + 1)
+        _periode(desk, siren, familles, (milieu + _td(days=1)).isoformat(), fin.isoformat(), force, controle, etat, profondeur + 1)
+        return
+    vus = set()
+    page, offset = premiere, 0
+    while True:
+        ids = [str(r.get('id') or '') for r in page['results'] if isinstance(r, dict)]
+        if offset and ids and all(i in vus for i in ids):
+            raise LecturePartielle('page_repetee')
+        if int(page.get('total_count') or 0) != total:
+            raise LecturePartielle('total_change')
+        for r in page['results']:
+            if isinstance(r, dict) and str(r.get('id') or '') not in vus:
+                vus.add(str(r.get('id') or ''))
+                etat['brutes'].append(r)
+        offset += PAGE
+        if offset >= total or not page['results']:
+            break
+        if etat['pages'] >= MAX_PAGES:
+            raise LecturePartielle('plafond')
+        if controle:
+            try:
+                controle()
+            except Stop:
+                raise LecturePartielle('pause') from None
+        page = _page(desk, siren, familles, depuis, jusqua, offset, force)
+        etat['pages'] += 1
+    if len(vus) != total:                         # lignes manquantes ou en double : la période n'est pas lue entièrement
+        raise LecturePartielle('total_change')
+
+
+def annonces_completes(desk, siren, familles=None, depuis='', jusqua='', force=False, controle=None):
+    """5.6.117 (lot A, A1) : toutes les annonces de la période, page après page (tri stable par date puis identifiant), période découpée
+    au-delà de ce que la pagination atteint. ``{'annonces', 'total', 'complet', 'motif', 'motif_libelle', 'pages', 'source', 'date_lecture'}``.
+
+    ``complet`` n'est vrai que si chaque annonce annoncée par la source a été lue une fois : page répétée, total qui change, plafond de
+    pages atteint ou pause (``controle`` lève ``Stop``) donnent ``complet`` faux avec le motif, et les annonces déjà lues (à ne jamais
+    prendre pour la liste entière). Une panne reste ``SourceIndisponible``. Un total qui change est relu une fois sans le cache."""
+    siren = norm_siren(siren)
+    chosen = sorted({str(f) for f in familles}) if familles else []
+    if not set(chosen) <= FAMILLES:
+        raise Stop('famille_bodacc_invalide')
+    for d in (depuis, jusqua):
+        if d and not re.fullmatch(r'\d{4}-\d{2}-\d{2}', str(d)):
+            raise Stop('date_invalide')
+    for essai in (0, 1):
+        etat = {'pages': 0, 'brutes': []}
+        try:
+            _periode(desk, siren, chosen, depuis, jusqua, force or bool(essai), controle, etat, 0)
+            motif = ''
+        except LecturePartielle as ex:
+            motif = ex.motif
+        if motif != 'total_change' or force or essai:
+            break
+    rows, vus = [], set()
+    for r in etat['brutes']:
+        a = annonce(r)
+        if a and siren in a['sirens'] and a['id'] not in vus:
+            vus.add(a['id'])
+            rows.append(a)
+    return {'annonces': rows, 'total': len(etat['brutes']), 'complet': not motif, 'motif': motif, 'motif_libelle': MOTIFS_PARTIELS.get(motif, ''),
+            'pages': etat['pages'], 'source': SOURCES['bodacc'], 'date_lecture': _now()}
 
 
 def _texte(*values):
