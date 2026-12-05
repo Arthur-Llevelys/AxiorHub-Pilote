@@ -662,16 +662,221 @@ def build_detail(desk, data, acteur=None):
     return msg, stamp, pieces
 
 
+ROUTE_RECU = 'webmail5628/brouillon'
+REDACTION = re.compile(r'[A-Za-z0-9_-]{8,64}')
+DISPARU = ('introuvable', 'message_imap_disparu', 'uidvalidity_modifiee')
+
+
 def save(desk, data, owner='cabinet', acteur=None):
-    """Dépose le message dans Brouillons et le relit ; remplace le brouillon précédent de la même rédaction."""
+    """Dépose le message dans Brouillons et le relit ; remplace le brouillon précédent de la même rédaction.
+
+    5.6.118 (lot F, F1) : champ facultatif ``cle`` (numéro de commande stable du navigateur) : la même clé rend le même résultat sans second
+    dépôt (reçu ``sauvegarde56118``) ; champ facultatif ``redaction`` (repère de la rédaction ouverte dans CET onglet) : un brouillon
+    précédent disparu n'entraîne jamais la suppression de celui d'un autre onglet (voir ``_apres_precedent_disparu``). Sans ces champs
+    (clients antérieurs) : comportement inchangé."""
+    cle = str(data.get('cle') or '')
+    if not cle:
+        return _enregistrer(desk, data, owner, acteur)
+    from . import sauvegarde56118 as S
+    if not S.cle_valide(cle):
+        raise Stop('cle_idempotence_invalide')
+    empreinte_demande = _empreinte_demande(data)
+    deja = S.reserver(desk, owner, ROUTE_RECU, cle, empreinte_demande)
+    if deja is not None and not deja.get('abandonnee'):
+        return _rejouer(desk, deja, acteur)
+    if deja is not None:   # coupure pendant un dépôt précédent : le brouillon portant la clé, s'il existe, est le résultat
+        trouve = _brouillon_de_la_cle(desk, cle)
+        if trouve is not None:
+            S.garder(desk, owner, ROUTE_RECU, cle, trouve)
+            return _rejouer(desk, trouve, acteur)
+    try:
+        out = _enregistrer(desk, data, owner, acteur, cle=cle)
+    except BaseException:
+        S.liberer(desk, owner, ROUTE_RECU, cle)
+        raise
+    S.garder(desk, owner, ROUTE_RECU, cle, _recu_sans_contenu(out))
+    return out
+
+
+def _empreinte_demande(data):
+    import hashlib
+    import json
+    corps = {k: v for k, v in data.items() if k != 'cle'}
+    return hashlib.sha256(json.dumps(corps, sort_keys=True, ensure_ascii=False, default=str).encode('utf-8')).hexdigest()
+
+
+def _recu_sans_contenu(out):
+    """Identifiants seulement : ni objet, ni texte, ni adresse, ni nom de fichier, ni chemin."""
+    pieces = []
+    for p in out.get('pieces') or []:
+        origines = [{k: v for k, v in o.items() if k in ('type', 'cle', 'index', 'empreinte')} for o in p.get('origines') or [] if o.get('type') != 'nextcloud']
+        pieces.append({'empreinte': p.get('empreinte', ''), 'size': p.get('size', 0), 'origines': origines})
+    recu = {'uid': out.get('uid'), 'uidvalidity': out.get('uidvalidity'), 'message_id': out.get('message_id', ''), 'pieces': pieces}
+    if out.get('autre'):
+        recu['autre'] = {k: out['autre'].get(k) for k in ('uid', 'uidvalidity')}
+    if out.get('precedent_absent'):
+        recu['precedent_absent'] = True
+    return recu
+
+
+def _brouillon_de_la_cle(desk, cle):
+    """Brouillon déposé avec cette clé (en-tête ``X-AxiorHub-Cle``), relu dans la génération courante ; ``None`` s'il n'existe pas."""
+    from .drafts440 import _search_uids
+    cfg = desk.c['mail']
+    box = _open(desk)
+    try:
+        folder = cfg['drafts']
+        courante = _select_rw(box, folder, None)
+        for uid in reversed(_search_uids(box, 'UNDELETED', 'HEADER', 'X-AxiorHub-Cle', mbx.imap_quote(cle))):
+            mail = box.fetch(folder, uid)
+            if str(mail.msg.get('X-AxiorHub-Cle', '')).strip() == cle and str(mail.msg.get('X-AxiorHub-Origine', '')).strip() == ORIGIN:
+                return {'uid': uid, 'uidvalidity': str(courante), 'message_id': mail.mid, 'pieces': _pieces_du_brouillon(mail.msg)}
+        return None
+    finally:
+        box.close()
+
+
+def _pieces_du_brouillon(msg, connues=None):
+    """Pièces relues dans le brouillon (empreinte, nom, taille) ; origines reprises du reçu quand elles sont connues."""
+    origines = {p.get('empreinte'): p.get('origines') or [] for p in (connues or [])}
+    out, vues = [], set()
+    for part in msg.iter_attachments():
+        raw = part.get_payload(decode=True) or b''
+        e = empreinte(raw)
+        if e in vues:
+            continue
+        vues.add(e)
+        out.append({'empreinte': e, 'name': part.get_filename() or 'piece', 'size': len(raw), 'origines': origines.get(e, [])})
+    return out
+
+
+def _rejouer(desk, recu, acteur):
+    """Même clé, même effet déjà fait : la réponse est reconstruite en relisant le brouillon (droits relus), jamais redéposée."""
+    out = {'uid': recu.get('uid'), 'uidvalidity': recu.get('uidvalidity'), 'message_id': recu.get('message_id', ''),
+           'pieces': [{**p, 'name': ''} for p in recu.get('pieces') or []], 'message': 'Enregistré dans Brouillons.', 'rejoue': True}
+    cfg = desk.c['mail']
+    box = _open(desk)
+    try:
+        try:
+            mail = _source(desk, acteur, box, cfg, cfg['drafts'], str(recu.get('uid')), str(recu.get('uidvalidity') or '') or None)
+            out['pieces'] = _pieces_du_brouillon(mail.msg, recu.get('pieces'))
+        except (Stop, imaplib.IMAP4.error, OSError):
+            pass   # brouillon disparu depuis : le prochain enregistrement le dira (précédent absent)
+        autre = recu.get('autre') or {}
+        if str(autre.get('uid') or '').isdigit():
+            info = _autre_version(desk, acteur, box, cfg, cfg['drafts'], str(autre['uid']), autre.get('uidvalidity'))
+            if info:
+                out.update(conflit='brouillon_modifie_ailleurs', autre=info, message=MESSAGE_AILLEURS)
+        elif recu.get('precedent_absent'):
+            out.update(precedent_absent=True, message=MESSAGE_ABSENT)
+    finally:
+        box.close()
+    return out
+
+
+MESSAGE_AILLEURS = ('Enregistré à part dans Brouillons : ce brouillon a été modifié dans un autre onglet. L’autre version est conservée ; '
+                    'comparez-les avant de choisir.')
+MESSAGE_ABSENT = 'Enregistré comme nouveau brouillon : le brouillon précédent n’existe plus (envoyé ou supprimé ailleurs).'
+
+
+def _autre_version(desk, acteur, box, cfg, folder, uid, validity=None):
+    """Version d'un autre onglet, lue après le garde : texte brut seulement (comparaison ligne à ligne dans le navigateur)."""
+    from .mailbox import body_text
+    try:
+        mail = _source(desk, acteur, box, cfg, folder, uid, str(validity or '') or None)
+    except (Stop, imaplib.IMAP4.error, OSError):
+        return None
+    sujet = re.sub(r'[\r\n]+', ' ', str(mail.msg.get('Subject', '') or '')).strip()[:300]
+    return {'uid': str(uid), 'uidvalidity': str(mail.uidvalidity), 'dossier': folder, 'sujet': sujet, 'texte': body_text(mail.msg)[:200000],
+            'enregistre_le': mail.timestamp.isoformat(timespec='seconds') if getattr(mail, 'timestamp', None) else ''}
+
+
+def _lignee(desk, acteur, box, cfg, folder, precedent, validite):
+    """Brouillons que le nouveau dépôt remplace : le précédent et ceux qu'il remplaçait déjà (en-tête ``X-AxiorHub-Remplace``, 30 au plus).
+    La lignée entière est portée par chaque dépôt : un autre onglet retrouve la dernière version même si les dépôts intermédiaires ont
+    été effacés."""
+    lignee = [precedent]
+    try:
+        controlee = _garde(desk, acteur, box, cfg, folder, precedent, validite)
+        old = box.fetch(folder, precedent, headers_only=True, **({'expected_validity': controlee} if controlee is not None else {}))
+        lignee += [x for x in str(old.msg.get('X-AxiorHub-Remplace', '') or '').split() if x.isdigit()]
+    except (Stop, imaplib.IMAP4.error, OSError):
+        pass
+    vus, out = set(), []
+    for x in lignee:
+        if x not in vus:
+            vus.add(x)
+            out.append(x)
+    return out[:30]
+
+
+def _remplacants(box, folder, disparu, nouveau):
+    """Brouillons non supprimés dont la lignée contient ``disparu`` (contrôle exact : la recherche IMAP sur un en-tête est partielle)."""
+    from .drafts440 import _search_uids
+    out = []
+    for uid in _search_uids(box, 'UNDELETED', 'HEADER', 'X-AxiorHub-Remplace', mbx.imap_quote(disparu)):
+        if uid == nouveau:
+            continue
+        try:
+            head = box.fetch(folder, uid, headers_only=True)
+        except (Stop, imaplib.IMAP4.error, OSError):
+            continue
+        if '\\Deleted' in (getattr(head, 'flags', None) or set()):
+            continue
+        if disparu in str(head.msg.get('X-AxiorHub-Remplace', '') or '').split():
+            out.append((uid, head))
+    return out
+
+
+def _apres_precedent_disparu(desk, acteur, box, cfg, folder, precedent, nouveau, redaction, validite):
+    """Le brouillon que cette rédaction remplaçait n'existe plus.
+    - Il a été remplacé par CETTE même rédaction (réponse perdue d'un enregistrement précédent, même repère ``redaction``) : ces dépôts
+      intermédiaires sont remplacés à leur tour, comme d'habitude.
+    - Il a été remplacé par une AUTRE rédaction (autre onglet) : rien de cet onglet n'est supprimé ; le nouveau dépôt reste à part et la
+      dernière version de l'autre onglet est rendue pour comparaison.
+    - Rien ne le remplace (envoyé, supprimé ailleurs) : le nouveau dépôt devient un nouveau brouillon, et on le dit."""
+    candidats = _remplacants(box, folder, precedent, nouveau)
+    if not candidats:
+        return {}, True
+    autres = []
+    for uid, head in candidats:
+        mien = bool(redaction) and str(head.msg.get('X-AxiorHub-Redaction', '')).strip() == redaction
+        if mien and str(head.msg.get('X-AxiorHub-Origine', '')).strip() == ORIGIN:
+            try:
+                _select_rw(box, folder, validite)
+                box.conn.uid('STORE', uid, '+FLAGS.SILENT', '(\\Deleted)')
+                if 'UIDPLUS' in _caps(box):
+                    box.conn.uid('EXPUNGE', uid)
+            except (Stop, imaplib.IMAP4.error, OSError):
+                pass
+        else:
+            autres.append(uid)
+    if not autres:
+        return {}, False
+    dernier = max(autres, key=int)                     # autre onglet : sa version la plus récente
+    info = _autre_version(desk, acteur, box, cfg, folder, dernier, validite)
+    return ({'autre': info} if info else {}), False
+
+
+def _enregistrer(desk, data, owner='cabinet', acteur=None, cle=''):
     from .drafts440 import _append_uid, _search_uids
     cfg = desk.c['mail']
     validite = _validite_brouillon(data)
     msg, stamp, pieces = build_detail(desk, data, acteur)   # 5.6.106 (lot R) : pièces du brouillon rendues à la rédaction
+    previous = str(data.get('draft_uid') or '')
+    redaction = str(data.get('redaction') or '')
+    redaction = redaction if REDACTION.fullmatch(redaction) else ''
+    if redaction:   # 5.6.118 (lot F) : repère de la rédaction, lignée remplacée et clé de la commande (retirés à l'envoi par le module d'envoi)
+        msg['X-AxiorHub-Redaction'] = redaction
+    if cle:
+        msg['X-AxiorHub-Cle'] = cle
     box = _open(desk)
     try:
         folder = cfg['drafts']
         courante = _select_rw(box, folder, validite)
+        if previous.isdigit():
+            msg['X-AxiorHub-Remplace'] = ' '.join(_lignee(desk, acteur, box, cfg, folder, previous, validite))
+            courante = _select_rw(box, folder, validite)
         status, response = box.conn.append(mbx.imap_quote(mbx.modified_utf7(folder)), '(\\Draft)',
                                            imaplib.Time2Internaldate(datetime.now(timezone.utc)), msg.as_bytes(policy=policy.SMTP))
         if status != 'OK':
@@ -690,22 +895,43 @@ def save(desk, data, owner='cabinet', acteur=None):
             raise Stop('introuvable')
         if str(saved.msg.get('X-AxiorHub-Compose', '')).strip() != stamp:
             raise Stop('brouillon_enregistre_non_conforme')
-        previous = str(data.get('draft_uid') or '')
+        suite = {}
         if previous.isdigit() and previous != uid:   # brouillon précédent de cette même rédaction : retiré (il est remplacé)
+            old, disparu = None, False
             try:   # 5.6.100 (R04) : brouillon désigné par le navigateur contrôlé avant tout ; seuls ses en-têtes sont lus
                 controlee = _garde(desk, acteur, box, cfg, folder, previous, validite)
                 old = box.fetch(folder, previous, headers_only=True, **({'expected_validity': controlee} if controlee is not None else {}))
-                reprise = str(data.get('reprise_uid') or '')   # 5.6.106 (lot R) : brouillon rouvert par « Modifier », remplacé quelle que soit son origine
-                if str(old.msg.get('X-AxiorHub-Origine', '')).strip() == ORIGIN or (reprise.isdigit() and reprise == previous):
-                    _select_rw(box, folder, validite)
-                    box.conn.uid('STORE', previous, '+FLAGS.SILENT', '(\\Deleted)')
-                    if 'UIDPLUS' in _caps(box):
-                        box.conn.uid('EXPUNGE', previous)
-            except (Stop, imaplib.IMAP4.error, OSError):
+                if '\\Deleted' in (getattr(old, 'flags', None) or set()):   # marqué supprimé, pas encore effacé : déjà remplacé ailleurs
+                    old, disparu = None, True
+            except Stop as ex:
+                disparu = str(ex).split(':')[0] in DISPARU
+            except (imaplib.IMAP4.error, OSError):
                 pass
-        desk.audit('webmail5628_brouillon', {'mode': str(data.get('mode') or 'nouveau'), 'owner': owner})
-        return {'uid': uid, 'uidvalidity': saved.uidvalidity, 'message_id': saved.mid,   # 5.6.102 (lot K) : Message-ID relu, pour retrouver le brouillon
-                'pieces': pieces, 'message': 'Enregistré dans Brouillons.'}
+            if old is not None:
+                try:
+                    reprise = str(data.get('reprise_uid') or '')   # 5.6.106 (lot R) : brouillon rouvert par « Modifier », remplacé quelle que soit son origine
+                    if str(old.msg.get('X-AxiorHub-Origine', '')).strip() == ORIGIN or (reprise.isdigit() and reprise == previous):
+                        _select_rw(box, folder, validite)
+                        box.conn.uid('STORE', previous, '+FLAGS.SILENT', '(\\Deleted)')
+                        if 'UIDPLUS' in _caps(box):
+                            box.conn.uid('EXPUNGE', previous)
+                except (Stop, imaplib.IMAP4.error, OSError):
+                    pass
+            elif disparu and (redaction or cle):   # 5.6.118 (lot F) : clients qui savent l'afficher ; jamais de suppression de l'autre version
+                try:
+                    suite, absent = _apres_precedent_disparu(desk, acteur, box, cfg, folder, previous, uid, redaction, validite)
+                except (Stop, imaplib.IMAP4.error, OSError):
+                    suite, absent = {}, False
+                if suite.get('autre'):
+                    suite.update(conflit='brouillon_modifie_ailleurs', message=MESSAGE_AILLEURS)
+                elif absent:
+                    suite = {'precedent_absent': True, 'message': MESSAGE_ABSENT}
+        desk.audit('webmail5628_brouillon', {'mode': str(data.get('mode') or 'nouveau'), 'owner': owner,
+                                              **({'conflit': suite['conflit']} if suite.get('conflit') else {})})
+        out = {'uid': uid, 'uidvalidity': saved.uidvalidity, 'message_id': saved.mid,   # 5.6.102 (lot K) : Message-ID relu, pour retrouver le brouillon
+               'pieces': pieces, 'message': 'Enregistré dans Brouillons.'}
+        out.update(suite)
+        return out
     finally:
         box.close()
 

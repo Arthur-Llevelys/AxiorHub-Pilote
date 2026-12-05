@@ -15,9 +15,10 @@ DEFAULTS = {'name': 'Pilote', 'tone': 'sobre', 'length': 'courte', 'initiative':
             'voice_isolation': True, 'stop_on_silence': True,   # 5.6.94 (V07) : Alkove dans le navigateur (isoler ma voix, fin de prise de parole)
             'interruption_vocale': False,   # 5.6.96 (V03) : par défaut, le micro n'interrompt pas la lecture (décision du cabinet)
             'prenom': '', 'meteo_masquee': False,
-            'avatar_prenoms': {}}   # 5.6.117 (lot E) : prénoms d'avatar choisis par la personne (clé d'avatar → prénom) ; absent : prénom d'origine   # 5.6.96 (F01, F04) : prénom affiché sur Aujourd'hui, carte météo masquée par la personne
+            'avatar_prenoms': {},   # 5.6.117 (lot E) : prénoms d'avatar choisis par la personne (clé d'avatar → prénom) ; absent : prénom d'origine   # 5.6.96 (F01, F04) : prénom affiché sur Aujourd'hui, carte météo masquée par la personne
+            'voix_genre': 'auto', 'avatar_voix': 'neutre', 'voix_robot': False}   # 5.6.118 (lot N) : voix qui suit l'avatar, « Mon image », effet robot
 # 5.6.96 (F01, F04) : préférences propres au compte, jamais héritées du profil du cabinet (le prénom de l'un ne s'affiche pas chez l'autre)
-PERSONNELLES = ('prenom', 'meteo_masquee', 'avatar_prenoms')   # 5.6.117 (lot E) : le prénom donné à un avatar est celui du compte
+PERSONNELLES = ('prenom', 'meteo_masquee', 'avatar_prenoms', 'voix_genre', 'avatar_voix', 'voix_robot')   # 5.6.117 (lot E) : le prénom donné à un avatar est celui du compte
 # 5.6.96 (V06) : « icone » (icône du volet, valeur historique), « aucun » portrait, deux portraits vectoriels dessinés dans le code
 # 5.6.117 (lot E) : quatorze images livrées et « Mon image » (catalogue ``avatars56117`` ; image importée exigée pour ce dernier choix)
 from .avatars56117 import CLES as _CLES_AVATAR, MON_IMAGE as _MON_IMAGE   # noqa: E402 — catalogue sans dépendance
@@ -55,7 +56,8 @@ def save_profile(desk, data, owner='cabinet'):
     old = profile(desk, owner)
     value = dict(old)
     for name, choices in {'tone': ('sobre', 'direct', 'pedagogique'), 'length': ('courte', 'developpee'),
-                          'initiative': ('preparer', 'proposer'), 'avatar': AVATARS, PROFIL_VOIX: _profils_voix()}.items():
+                          'initiative': ('preparer', 'proposer'), 'avatar': AVATARS, PROFIL_VOIX: _profils_voix(),
+                          'voix_genre': ('auto', 'homme', 'femme'), 'avatar_voix': ('homme', 'femme', 'neutre')}.items():   # 5.6.118 (lot N)
         if name in data:
             if data[name] not in choices:
                 raise Stop('preference_assistant_invalide')
@@ -81,7 +83,7 @@ def save_profile(desk, data, owner='cabinet'):
         if not isinstance(data['meteo_masquee'], bool):
             raise Stop('preference_assistant_invalide')
         value['meteo_masquee'] = data['meteo_masquee']
-    for name in ('speech_enabled', 'discreet', 'voice_isolation', 'stop_on_silence', 'interruption_vocale'):
+    for name in ('speech_enabled', 'discreet', 'voice_isolation', 'stop_on_silence', 'interruption_vocale', 'voix_robot'):
         if name in data:
             if not isinstance(data[name], bool):
                 raise Stop('preference_assistant_invalide')
@@ -169,8 +171,9 @@ def briefing(desk, owner='cabinet'):
     return value
 
 
-def speech(desk, text, owner='cabinet'):
-    """eSpeak NG local ; aucun fournisseur distant, commande ou voix fournis par l'utilisateur."""
+def speech(desk, text, owner='cabinet', voix='fr'):
+    """eSpeak NG local ; aucun fournisseur distant, commande ou voix fournis par l'utilisateur. 5.6.118 (lot N1) : ``voix`` = langue et
+    timbre (« fr+m3 », « en+f3 »…), liste fermée de motifs (``voix_avatar56118.ESPEAK_VOIX``)."""
     p = profile(desk, owner)
     if not p['speech_enabled']:
         raise Stop('lecture_vocale_desactivee')
@@ -182,7 +185,9 @@ def speech(desk, text, owner='cabinet'):
     if not binary:
         raise Stop('synthese_locale_indisponible_installer_espeak_ng')
     try:
-        out = subprocess.run([binary, '--stdout', '-v', 'fr', '-s', str(round(175 * p['speech_rate'])), '--stdin'],
+        from .voix_avatar56118 import ESPEAK_VOIX
+        voix = voix if ESPEAK_VOIX.fullmatch(str(voix or '')) else 'fr'
+        out = subprocess.run([binary, '--stdout', '-v', voix, '-s', str(round(175 * p['speech_rate'])), '--stdin'],
                              input=text.encode('utf-8'), stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=20, check=True)
     except (subprocess.TimeoutExpired, subprocess.CalledProcessError, OSError):
         raise Stop('synthese_locale_echouee') from None

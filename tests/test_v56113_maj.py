@@ -555,7 +555,7 @@ class Paquets(unittest.TestCase):
             self.assertIsNone(upgrade.refresh_openwebui_launcher(ROOT, lanceur, sauvegardes))   # absent : rien
             lanceur.write_text('# ancien\n', encoding='utf-8')
             # 5.6.118 (lot G) : la machine GitHub n'est pas root ; le changement de propriétaire (root) y est simulé
-            sans_root = hasattr(os, 'geteuid') and os.geteuid() != 0
+            sans_root = hasattr(os, 'geteuid') and hasattr(os, 'fchown') and os.geteuid() != 0   # (sous Windows, os.fchown n'existe pas)
             with patch.object(upgrade.os, 'fchown', lambda *a: None) if sans_root else contextlib.nullcontext():
                 self.assertTrue(upgrade.refresh_openwebui_launcher(ROOT, lanceur, sauvegardes))
             self.assertEqual(lanceur.read_bytes(), (ROOT / 'openwebui-root.py').read_bytes())

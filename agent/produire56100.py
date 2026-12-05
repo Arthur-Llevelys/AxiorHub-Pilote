@@ -212,6 +212,9 @@ def carte_html(desk, prefix, row, card, vue, versions, export_row, pause, retour
     elif code == 'echec' and row.get('state_reason'):
         progression = '<p class="p100-progression">%s</p>' % e(str(row['state_reason']).replace('_', ' '))
     limites = [r for r in limites_carte(vue) if r not in communes]
+    if (card.get('actualisation') or {}).get('a_actualiser'):      # 5.6.118 (lot F2) : sections touchées et comparaison ; « Toujours à jour » sur la fiche
+        from .livrables_web5689 import actualisation_html
+        progression += actualisation_html(card, prefix, formulaires=False)
     return ('<li class="p100-carte" data-livrable="%s" data-version="%s" data-etat="%s"><div class="p100-tete"><span class="p100-type">%s</span><span class="p100-dossier">%s</span></div>'
             '<h3 class="p100-titre"><a href="%s">%s</a></h3><p class="p100-meta"><span>Version %d</span><span>%s</span>%s</p>%s'
             '<div class="p100-actions" role="group" aria-label="%s">%s</div>%s</li>') % (

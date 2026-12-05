@@ -635,9 +635,10 @@ class Manager:
         if nav.site_allowed(url, list(sites(desk)) + sorted(s.sites_seance)):
             return 'ok'
         site = nav.site_of(url)
+        adresse = str(url)[:500] + ('…' if len(str(url)) > 500 else '')     # 5.6.118 (lot F3) : adresse COMPLÈTE (paramètres compris), pas le seul site
         answer = s.wait({'kind': 'site', 'question': 'La page est arrivée sur %s : autoriser ce site ?' % site,
-                         'description': 'Ce site n’est pas dans la liste du cabinet. Rien n’en a été lu. « Refuser » arrête la mission ; '
-                                        '« Toujours » l’ajoute à la liste.', 'site': site})
+                         'description': 'Ce site n’est pas dans la liste du cabinet. Rien n’en a été lu. Adresse complète atteinte : %s. '
+                                        '« Refuser » arrête la mission ; « Toujours » l’ajoute à la liste.' % adresse, 'site': site, 'adresse': adresse})
         tab.refs.reset()
         if answer.get('choix') == 'toujours':
             save_sites(desk, s.owner, ' '.join(sites(desk) + [site]))

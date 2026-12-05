@@ -13,6 +13,8 @@ from pathlib import Path, PurePosixPath
 import sqlite3
 import stat
 import subprocess
+import threading
+import time
 
 from .common import HTTP, Stop
 from .dav import DAV
@@ -165,15 +167,48 @@ def retry_job(desk, job_id):
     return {'job_id':new_job,'retry_of':job_id,'attempt':attempts+1,'status':'pending'}
 
 
+# 5.6.118 (L3) : dernière réponse d'Ollama par adresse {url: {'ok': bool | None, 'quand': horloge monotone, 'en_cours': bool}}
+_SONDES_OLLAMA = {}
+_SONDES_VERROU = threading.Lock()
+SONDE_OLLAMA_FRAICHE_S = 60
+
+
+def _sonder_ollama(url):
+    try:
+        HTTP(url,local_only=True,timeout=5).json('GET','/api/tags')
+        ok=True
+    except Exception:
+        ok=False
+    with _SONDES_VERROU:
+        _SONDES_OLLAMA[url]={'ok':ok,'quand':time.monotonic(),'en_cours':False}
+    return ok
+
+
 def _ollama_answers(desk):
+    """Ollama répond-il ? Vrai, faux ; ou ``None`` (« vérification en cours ») dans un bloc d'affichage ``sans_attente_reseau``.
+
+    5.6.118 (lot L3) : pendant l'affichage d'une page (points de santé de l'en-tête d'Aujourd'hui), la DERNIÈRE réponse connue est rendue
+    tout de suite et, si elle date de plus de ``SONDE_OLLAMA_FRAICHE_S`` secondes, une nouvelle sonde part en arrière-plan : la page
+    n'attend plus le réseau (Ollama arrêté : 2 s sous Windows ; machine éteinte : jusqu'à 5 s). Sans réponse connue (premier
+    affichage), ``None``. Hors de ce bloc (diagnostic, Paramètres, essais), la sonde est faite à l'instant, comme avant."""
     from .politique5682 import local_required
     if not local_required(desk.c):return True   # 5.6.82 : mode à fournisseur unique : Ollama n'est pas requis, son absence n'est pas une panne
     try:
         cfg=desk.c.get('ollama') or {}
-        HTTP(cfg['url'],local_only=True,timeout=5).json('GET','/api/tags')
-        return True
+        url=cfg['url']
     except Exception:
         return False
+    from .affichage5696 import sans_reseau
+    if not sans_reseau():
+        return _sonder_ollama(url)
+    with _SONDES_VERROU:
+        etat=_SONDES_OLLAMA.get(url)
+        relancer=(etat is None or time.monotonic()-etat['quand']>SONDE_OLLAMA_FRAICHE_S) and not (etat or {}).get('en_cours')
+        if relancer:
+            _SONDES_OLLAMA[url]=dict(etat or {'ok':None,'quand':0.0},en_cours=True)
+    if relancer:
+        threading.Thread(target=_sonder_ollama,args=(url,),daemon=True,name='axiorhub-sonde-ollama').start()
+    return None if etat is None else etat['ok']
 
 
 def service_health(desk, runner=None, mode=None, runtime=None):
@@ -182,7 +217,10 @@ def service_health(desk, runner=None, mode=None, runtime=None):
     mode=mode or ('serveur' if runner else diagnostic5634.install_mode(desk.c))
     if mode!='serveur':
         rows=diagnostic5634.poste_services(desk,runtime)
-        if not _ollama_answers(desk):
+        _ollama=_ollama_answers(desk)
+        if _ollama is None:   # 5.6.118 (L3) : première sonde partie en arrière-plan ; réponse au prochain affichage (Ollama reste facultatif)
+            rows.append({'unit':'ollama','label':'Ollama','state':'vérification en cours','required':False,'verified':True})
+        elif not _ollama:
             rows.append({'unit':'ollama','label':'Ollama','state':'API injoignable','required':False,'verified':False,
                          'feature':'Modèle d’IA local','cause':'Le moteur Ollama ne répond pas à l’adresse configurée.',
                          'action':'Démarrez Ollama (ou installez-le depuis ollama.com), puis Paramètres › IA › Tester.'})

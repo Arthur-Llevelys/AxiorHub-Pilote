@@ -64,33 +64,65 @@
   }, true);
   document.addEventListener('focusout', function (ev) { if (ev.target === field) setTimeout(closeBox, 120); });
 
-  /* Note commune : l'écriture part de la version lue ; un conflit garde les deux textes à l'écran. */
+  /* Note commune : l'écriture part de la version lue ; un conflit garde les deux textes à l'écran.
+     5.6.118 (lot F, F1) : sauvegarde sûre commune (v56118-sauvegarde.js). L'enregistrement reste décidé par la personne : chaque version
+     notifie les personnes mentionnées et l'historique garde un nombre borné de versions (une écriture à chaque pause les ferait tourner) ;
+     en attendant, chaque frappe est copiée sur ce poste (compte, poste, 7 jours), « Récupérer ma saisie » au retour. Ligne d'état sous la
+     note : « Enregistrement… », « Enregistré à … » au reçu seulement, « Hors connexion, copie locale conservée ». Conflit : comparaison
+     ligne à ligne et choix ; un 409 dont le texte en place est déjà le mien (réponse perdue d'un premier essai) vaut reçu. */
   function setupNote() {
     var card = document.getElementById('n88-note');
     if (!card) return;
     var text = document.getElementById('n88-text'), status = document.getElementById('n88-status'), conflict = document.getElementById('n88-conflit'), other = document.getElementById('n88-autre');
-    var dirty = false, serverText = '';
+    var dirty = false, serverText = '', S = window.axSauvegarde118 || null, matter = card.getAttribute('data-matter'), z = null, initial = text.value;
+    if (S) {
+      z = S.zone({ etat: S.ligneEtat(text, 'n88-sauvegarde'), auto: false, lire: function () { return { texte: text.value }; }, champs: [text],
+                   copie: { zone: 'note-dossier', id: matter, base: function () { return card.getAttribute('data-version'); } } });
+      S.reprise({ zone: 'note-dossier', id: matter, base: card.getAttribute('data-version'), actuel: initial, texte: function (c) { return c.texte || ''; },
+        identique: function (c) { return (c.texte || '') === initial; },
+        appliquer: function (c) { text.value = c.texte || ''; dirty = true; z.marquer(); }, annoncer: function (m) { status.textContent = m; },
+        conteneur: card, avant: text.previousElementSibling || text });
+    }
     text.addEventListener('input', function () { dirty = true; });
-    window.addEventListener('beforeunload', function (ev) { if (dirty) { ev.preventDefault(); ev.returnValue = ''; } });
-    document.getElementById('n88-save').addEventListener('click', function (ev) {
-      var btn = ev.currentTarget; btn.disabled = true; status.textContent = 'Enregistrement…';
-      post('m5688/note/enregistrer', { matter: card.getAttribute('data-matter'), base: Number(card.getAttribute('data-version')), texte: text.value }).then(function (res) {
+    window.addEventListener('beforeunload', function (ev) { if (dirty) { if (z) z.garderCopie(); ev.preventDefault(); ev.returnValue = ''; } });
+    var enregistrer = function (btn) {
+      btn.disabled = true; status.textContent = 'Enregistrement…';
+      if (z) z.etat('encours');
+      var envoye = text.value;
+      post('m5688/note/enregistrer', { matter: matter, base: Number(card.getAttribute('data-version')), texte: envoye }).then(function (res) {
         btn.disabled = false;
         if (res.status === 409 && res.data.actuelle) {
-          var a = res.data.actuelle; card.setAttribute('data-version', a.version); serverText = a.texte; other.textContent = a.texte; conflict.hidden = false;
-          status.textContent = 'Non enregistré : ' + a.auteur_nom + ' a écrit la version ' + a.version + ' pendant ce temps.'; return;
+          var a = res.data.actuelle; card.setAttribute('data-version', a.version); serverText = a.texte;
+          if (z && (a.texte || '') === envoye.replace(/\r\n/g, '\n').replace(/\s+$/, '')) {   // mon propre texte est déjà en place
+            dirty = text.value !== envoye; z.acquitter(z.revision()); status.textContent = ''; return;
+          }
+          status.textContent = 'Non enregistré : ' + a.auteur_nom + ' a écrit la version ' + a.version + ' pendant ce temps.';
+          if (!z) { other.textContent = a.texte; conflict.hidden = false; return; }
+          z.garderCopie(); z.etat('conflit');
+          var vieux = card.querySelector('.sv118-comparaison');
+          if (vieux) vieux.fermer();
+          card.insertBefore(S.comparer({ mien: text.value, autre: a.texte || '', choix: [
+            { libelle: S.T('comp.prendre_autre'), action: function (sec) { sec.fermer(); text.value = serverText; dirty = false; z.oublierCopie(); z.vider(); status.textContent = 'Texte en place repris.'; text.focus(); } },
+            { libelle: S.T('comp.garder_mien'), principal: true, action: function (sec) { sec.fermer(); z.resoudre(); enregistrer(btn); } }
+          ] }), conflict);
+          return;
         }
-        if (res.data.error) { status.textContent = res.data.message || 'Enregistrement impossible.'; return; }
-        card.setAttribute('data-version', res.data.version); conflict.hidden = true; dirty = false; status.textContent = res.data.message;
-      }).catch(function () { btn.disabled = false; status.textContent = 'Enregistrement impossible : votre texte reste à l’écran.'; });
-    });
+        if (res.data.error) { status.textContent = res.data.message || 'Enregistrement impossible.'; if (z) { z.garderCopie(); z.etat('erreur', { detail: res.data.message || '' }); } return; }
+        card.setAttribute('data-version', res.data.version); conflict.hidden = true; dirty = text.value !== envoye; status.textContent = res.data.message;
+        if (z) z.acquitter(z.revision());
+      }).catch(function () {
+        btn.disabled = false; status.textContent = 'Enregistrement impossible : votre texte reste à l’écran.';
+        if (z) { z.garderCopie(); z.etat('hors'); }
+      });
+    };
+    document.getElementById('n88-save').addEventListener('click', function (ev) { enregistrer(ev.currentTarget); });
     document.getElementById('n88-reprendre').addEventListener('click', function () { text.value = serverText; conflict.hidden = true; dirty = false; status.textContent = 'Texte en place repris.'; text.focus(); });
     card.addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-n88-version]');
       if (!b) return;
       get('m5688/note/version?matter=' + encodeURIComponent(card.getAttribute('data-matter')) + '&version=' + encodeURIComponent(b.getAttribute('data-n88-version'))).then(function (d) {
         if (typeof d.texte !== 'string') return;
-        text.value = d.texte; dirty = true; status.textContent = 'Version ' + d.version + ' reprise : enregistrez pour en faire la version courante.'; text.focus();
+        text.value = d.texte; dirty = true; if (z) z.marquer(); status.textContent = 'Version ' + d.version + ' reprise : enregistrez pour en faire la version courante.'; text.focus();
       });
     });
   }

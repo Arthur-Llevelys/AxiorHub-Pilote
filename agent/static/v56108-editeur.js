@@ -193,19 +193,32 @@
       dire('Document ouvert dans WordCraft. Enregistrez (Ctrl+S) pour faire contrôler une nouvelle version.');
     }).catch(function () { dire('Le document n’a pas pu être transmis à l’éditeur : rechargez la page.', true); });
   }
+  /* 5.6.118 (lot F, F1) : un instantané garde SON numéro de commande (clé), sa révision attendue et son numéro tant qu'il n'est pas reçu :
+     sans réponse du serveur (hors connexion), il est renvoyé tel quel au retour de la connexion — le serveur reconnaît la même commande
+     (reçu rejoué, jamais un second candidat). Un instantané plus récent remplace celui en attente. */
+  var enAttente = null, S118 = window.axSauvegarde118 || null;
+  function texte118(cle, repli) { return S118 ? S118.T(cle) : repli; }
+  window.addEventListener('online', function () { if (enAttente) { var a = enAttente; enAttente = null; envoyerInstantane(a); } });
   function recevoir(donnees) {
     var nom = String(donnees.name || '');
     if (!/\.docx$/i.test(nom)) { dire('Export « ' + nom + ' » ignoré : seul l’enregistrement au format Word (.docx) est repris ici.'); return; }
     // révision de saisie contenue dans CET instantané (celle du cadre s'il la fournit sur « save » et « dirty », sinon le compteur de l'hôte)
-    var octets = donnees.bytes, saisie = (etat.contrat && typeof donnees.revision === 'number') ? donnees.revision : etat.modifications;
-    var numero = (etat.instantanes += 1);
+    var saisie = (etat.contrat && typeof donnees.revision === 'number') ? donnees.revision : etat.modifications;
+    enAttente = null;
+    envoyerInstantane({ octets: donnees.bytes, saisie: saisie, numero: (etat.instantanes += 1), cle: cle(), revision: null });
+  }
+  function envoyerInstantane(a) {
     etat.envois += 1; etat.sale = true;
     etat.file = etat.file.then(function () {
       dire('Contrôle de la version enregistrée…');
-      var q = 'seance=' + encodeURIComponent(etat.seance) + '&revision=' + encodeURIComponent(etat.revision) + '&cle=' + encodeURIComponent(cle()) +
-              '&instantane=' + numero;
+      if (a.revision === null) { a.revision = etat.revision; }   // révision attendue figée au premier envoi : un nouvel essai est la même commande
+      var q = 'seance=' + encodeURIComponent(etat.seance) + '&revision=' + encodeURIComponent(a.revision) + '&cle=' + encodeURIComponent(a.cle) +
+              '&instantane=' + a.numero;
+      var numero = a.numero, saisie = a.saisie;
       return fetch(cfg.api + 'enregistrer?' + q, { method: 'POST', credentials: 'same-origin', cache: 'no-store',
-        headers: { 'Content-Type': 'application/octet-stream', 'X-CSRF-Token': meta('axiorhub-csrf') }, body: octets }).then(reponse).then(function (r) {
+        headers: { 'Content-Type': 'application/octet-stream', 'X-CSRF-Token': meta('axiorhub-csrf') }, body: a.octets }).then(reponse, function (err) {
+        err.horsConnexion = true; throw err;
+      }).then(function (r) {
         if (!r.ok) { dire(message(r), true); return; }                  // refus : rien n'est acquitté, la saisie reste « modifiée »
         if (r.j.instantane !== undefined && Number(r.j.instantane) !== numero) {
           dire('Reçu d’un autre enregistrement : cette version n’est pas confirmée. Enregistrez de nouveau.', true); return;
@@ -215,7 +228,16 @@
                        : 'Version reçue et contrôlée : décidez ci-dessous si vous la gardez.');
         montrerControle(r.j);
       });
-    }).catch(function () { etat.sale = true; dire('Résultat de l’enregistrement inconnu : vérifiez la séance avant un nouvel essai.', true); }).finally(function () { etat.envois -= 1; });
+    }).catch(function (err) {
+      etat.sale = true;
+      if (err && err.horsConnexion && !enAttente) {                   // aucune réponse : même commande renvoyée au retour de la connexion
+        enAttente = a;
+        dire(texte118('wordcraft.hors', 'Hors connexion : résultat de l’enregistrement inconnu. La version reste dans l’éditeur ; elle sera renvoyée (même numéro de commande, sans doublon) au retour de la connexion.'), true);
+        if (typeof window.setTimeout === 'function' && (typeof navigator === 'undefined' || navigator.onLine !== false)) { window.setTimeout(function () { if (enAttente === a) { enAttente = null; envoyerInstantane(a); } }, 15000); }
+        return;
+      }
+      dire('Résultat de l’enregistrement inconnu : vérifiez la séance avant un nouvel essai.', true);
+    }).finally(function () { etat.envois -= 1; });
   }
   window.addEventListener('message', function (ev) {
     if (!iframe || ev.source !== iframe.contentWindow || ev.origin !== location.origin) { return; }

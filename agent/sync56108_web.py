@@ -352,7 +352,8 @@ def indicateur_entete(cfg, prefix=''):
         base = Path((cfg or {}).get('state_dir', '')) / 'desk.sqlite3'
         if not base.is_file():
             return ''
-        db = sqlite3.connect('file:%s?mode=ro' % base.as_posix(), uri=True, timeout=1)
+        from .affichage5696 import lecture_partagee as _lecture56118   # 5.6.118 (L3) : connexion de lecture de la requête (schéma analysé une fois par page)
+        db = _lecture56118(base) or sqlite3.connect('file:%s?mode=ro' % base.as_posix(), uri=True, timeout=1)
         db.row_factory = sqlite3.Row
         try:
             if not S._table(db, 'sync56108_espaces') or not db.execute("SELECT 1 FROM sync56108_espaces WHERE etat='actif'").fetchone():

@@ -359,7 +359,8 @@ def reglages_de(state_dir):
     if not str(state_dir or '') or not path.is_file():
         return _defaut()
     try:
-        db = sqlite3.connect('file:%s?mode=ro' % path.as_posix(), uri=True, timeout=5)
+        from .affichage5696 import lecture_partagee as _lecture56118   # 5.6.118 (L3) : connexion de lecture de la requête (schéma analysé une fois par page)
+        db = _lecture56118(path) or sqlite3.connect('file:%s?mode=ro' % path.as_posix(), uri=True, timeout=5)
         try:
             row = db.execute('SELECT value FROM settings WHERE key=?', (KEY,)).fetchone()
         finally:

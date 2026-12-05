@@ -9,6 +9,11 @@ un enregistrement du brouillon RALENTI à volonté côté serveur (``webmail5628
 - panne de l'enregistrement : le texte reste, l'heure du prochain essai est annoncée ;
 - pièce jointe ajoutée pendant le transfert : gardée dans la rédaction et présente dans le brouillon suivant ;
 - changement de message (autre courriel ouvert dans la liste) : les dernières frappes sont enregistrées avant le remplacement.
+5.6.118 (lot F, F1) : sauvegarde sûre commune (v56118-sauvegarde.js). Les étapes 1 à 7 gardent l'enregistrement automatique hors jeu (délai
+de pause allongé par le banc, pour décider soi-même de chaque tour) ; l'étape 8 le rétablit :
+- enregistrement tout seul après une courte pause de frappe ; « Enregistré à … » seulement au reçu du serveur ;
+- réponse perdue (effet fait, réponse en erreur) : le nouvel essai porte le MÊME numéro de commande, rien n'est déposé deux fois ;
+- deux onglets : le brouillon remplacé ailleurs n'est jamais supprimé ; la version de cet onglet est enregistrée à part, comparaison proposée.
 Non inscrit dans ``PARCOURS`` : l'intégrateur l'inscrit et le lance. Lancement seul : ``python scripts/parcours_p108c.py``.
 """
 import email
@@ -42,6 +47,7 @@ class Frein:
         self.porte.set()
         self.arrives = threading.Event()
         self.panne = False
+        self.perdre = False                  # 5.6.118 : effet fait, puis réponse en erreur (réponse « perdue »)
         self.origine = None
 
     def installer(self):
@@ -55,7 +61,11 @@ class Frein:
             if frein.panne:
                 from agent.common import Stop
                 raise Stop('connexion_imap_echouee')
-            return frein.origine(*args, **kwargs)
+            out = frein.origine(*args, **kwargs)
+            if frein.perdre:
+                from agent.common import Stop
+                raise Stop('connexion_imap_echouee')
+            return out
         webmail5628.save = save
 
     def retirer(self):
@@ -86,6 +96,33 @@ def _corps(serveur, uid):
     return msg.get_body(preferencelist=('html', 'plain')).get_content(), [p.get_filename() for p in msg.iter_attachments()]
 
 
+# 5.6.118 : délai de pause allongé pendant les étapes 1 à 7 (chaque tour est décidé par le parcours) ; sessionStorage « p108c-lent=non » le rétablit.
+LENT = r"""(() => {
+  let v;
+  Object.defineProperty(window, 'axSauvegarde118', { configurable: true, get() { return v; }, set(x) {
+    const zone = x.zone;
+    x.zone = (o) => zone(sessionStorage.getItem('p108c-lent') === 'non' ? o : Object.assign({}, o, { delai: 600000, intervalleMin: 0 }));
+    v = x;
+  } });
+})();"""
+
+
+def _nature(form):
+    return form.page.evaluate("() => { const n = document.querySelector('form.bx5628-compose .bx56106r-auto'); return n ? n.getAttribute('data-sv118') : null; }")
+
+
+def _autre_onglet(serveur, uid):
+    """Un autre onglet a remplacé le brouillon ``uid`` (même lignée, autre repère de rédaction) : son dépôt, puis l'effacement de ``uid``."""
+    from email.message import EmailMessage
+    m = EmailMessage(policy=policy.SMTP)
+    m['From'], m['To'], m['Subject'] = 'cabinet@example.test', 'durand@example.test', 'Re: Convention DOS-001 - relecture'
+    m['X-AxiorHub-Origine'], m['X-AxiorHub-Redaction'], m['X-AxiorHub-Remplace'] = 'webmail5628', 'r-autre-onglet-0001', str(uid)
+    m.set_content('Texte écrit dans l’autre onglet pour DOS-001.\n')
+    nouveau = serveur.ajouter('Drafts', m.as_bytes(), {'\\Draft'})
+    serveur.boites['Drafts']['uids'].pop(int(uid))
+    return nouveau
+
+
 def _etat(form):
     return form.page.evaluate("() => { const n = document.querySelector('form.bx5628-compose .bx56106r-auto') || document.querySelector('.bx56106r-auto');"
                               " return n ? n.textContent : '(état absent)'; }")
@@ -97,6 +134,7 @@ def p108c_sans_perte(banc, s):
     frein = Frein()
     frein.installer()
     try:
+        s.page.add_init_script(LENT)
         s.connecter()
         p = s.page
         p.set_viewport_size({'width': 1920, 'height': 950})
@@ -121,7 +159,7 @@ def p108c_sans_perte(banc, s):
         apres = _etat(form)
         MESURES['etats'] = {'pendant': pendant, 'apres': apres}
         verifier(p.evaluate(sale), 'la frappe faite pendant l’enregistrement est déclarée enregistrée')
-        verifier(apres.startswith('Modifications à enregistrer'), 'état après une réponse ancienne : « %s »' % apres)
+        verifier(_nature(form) == 'modifie', 'état après une réponse ancienne : « %s »' % apres)   # 5.6.118 : « Modifications non enregistrées »
         verifier('Ajout pendant' not in _corps(serveur, uid1)[0], 'le premier dépôt devait être l’instantané d’avant la frappe')
         # 2. fermeture de l'onglet : avertissement tant que la saisie n'est pas acquittée
         bloque = p.evaluate("() => { const e = new Event('beforeunload', {cancelable: true}); window.dispatchEvent(e); return e.defaultPrevented; }")
@@ -149,7 +187,7 @@ def p108c_sans_perte(banc, s):
         with p.expect_response(lambda r: '/m5628/brouillon' in r.url and r.request.method == 'POST', timeout=40000):
             p.evaluate("() => document.querySelector('form.bx5628-compose').axhAuto.tour()")
         p.wait_for_timeout(300)
-        verifier('nouvel essai à' in _etat(form) and 'pendant la panne' in editor.inner_text(), 'panne : « %s »' % _etat(form))
+        verifier(_nature(form) == 'erreur' and 'Non enregistré' in _etat(form) and 'pendant la panne' in editor.inner_text(), 'panne : « %s »' % _etat(form))
         frein.panne = False
         s.erreurs.clear()   # la réponse d'erreur du serveur est attendue ici
         # 6. pièce ajoutée pendant le transfert
@@ -181,6 +219,56 @@ def p108c_sans_perte(banc, s):
         MESURES['brouillons'] = len(serveur.boites['Drafts']['uids'])
         p.screenshot(path=str(Path(getattr(banc, 'sortie', '.') or '.') / 'P108c-sans-perte.png'))
         s.propre('changement de message')
+        # 8. 5.6.118 (lot F, F1) : pause de frappe, numéro de commande stable, deux onglets
+        p.evaluate("() => sessionStorage.setItem('p108c-lent', 'non')")
+        ouvrir_repondre_tous(s)
+        form = p.locator('form.bx5628-compose')
+        editor = form.locator('.bx5628-editor')
+        editor.click()
+        p.keyboard.press('Control+End')
+        with p.expect_response(lambda r: '/m5628/brouillon' in r.url and r.request.method == 'POST', timeout=20000) as rep:
+            p.keyboard.type(' Texte F1 enregistré tout seul.')
+        verifier(rep.value.ok, 'enregistrement après la pause de frappe en échec')
+        p.wait_for_timeout(300)
+        verifier(_nature(form) == 'enregistre' and _etat(form).startswith('Enregistré à'), 'pause de frappe : « %s »' % _etat(form))
+        uid_f1 = str(rep.value.json()['uid'])
+        cles = []
+        p.on('request', lambda r: cles.append(json.loads(r.post_data or '{}').get('cle')) if '/m5628/brouillon' in r.url and r.method == 'POST' else None)
+        frein.perdre = True
+        avant_perte = len(serveur.boites['Drafts']['uids'])
+        with p.expect_response(lambda r: '/m5628/brouillon' in r.url and r.request.method == 'POST', timeout=20000) as rep:
+            p.keyboard.type(' Phrase dont la réponse se perd.')
+        verifier(not rep.value.ok, 'réponse perdue : le serveur devait répondre en erreur')
+        p.wait_for_timeout(300)
+        verifier(_nature(form) == 'erreur' and p.evaluate(sale), 'réponse perdue : « %s »' % _etat(form))
+        frein.perdre = False
+        with p.expect_response(lambda r: '/m5628/brouillon' in r.url and r.request.method == 'POST', timeout=20000) as rep:
+            p.evaluate("() => document.querySelector('form.bx5628-compose').axhAuto.tour()")
+        recu = rep.value.json()
+        verifier(rep.value.ok and recu.get('rejoue'), 'nouvel essai non reconnu par le serveur : %s' % {k: recu.get(k) for k in ('uid', 'rejoue', 'error')})
+        verifier(len(cles) == 2 and cles[0] and cles[0] == cles[1], 'numéro de commande changé au nouvel essai : %s' % cles)
+        verifier(len(serveur.boites['Drafts']['uids']) == avant_perte and uid_f1 not in [str(u) for u in serveur.boites['Drafts']['uids']],
+                 'dépôt en double après la réponse perdue (%d brouillons)' % len(serveur.boites['Drafts']['uids']))
+        p.wait_for_timeout(300)
+        verifier(_nature(form) == 'enregistre' and not p.evaluate(sale), 'après le nouvel essai : « %s »' % _etat(form))
+        s.erreurs[:] = [x for x in s.erreurs if 'status of 400' not in x]   # réponse « perdue » voulue (le navigateur la note en console)
+        autre = _autre_onglet(serveur, recu['uid'])
+        with p.expect_response(lambda r: '/m5628/brouillon' in r.url and r.request.method == 'POST', timeout=20000) as rep:
+            p.keyboard.type(' Suite écrite dans cet onglet.')
+        recu = rep.value.json()
+        verifier(recu.get('conflit') == 'brouillon_modifie_ailleurs' and str((recu.get('autre') or {}).get('uid')) == str(autre),
+                 'deux onglets : conflit non signalé : %s' % {k: recu.get(k) for k in ('uid', 'conflit', 'precedent_absent')})
+        verifier(int(autre) in serveur.boites['Drafts']['uids'] and int(recu['uid']) in serveur.boites['Drafts']['uids'],
+                 'deux onglets : une des deux versions a disparu')
+        p.wait_for_selector('form.bx5628-compose [data-sv118-courriel] .sv118-diff', timeout=5000)
+        compare = form.locator('[data-sv118-courriel]').inner_text()
+        verifier('autre onglet' in compare and 'Suite écrite dans cet onglet' in compare, 'comparaison des deux versions incomplète')
+        form.locator('[data-sv118-courriel] .sv118-actions button').first.click()           # « Garder les deux brouillons »
+        verifier(form.locator('[data-sv118-courriel]').count() == 0 and int(autre) in serveur.boites['Drafts']['uids'], 'choix « garder les deux » sans effet')
+        p.screenshot(path=str(Path(getattr(banc, 'sortie', '.') or '.') / 'P108c-deux-onglets.png'))
+        MESURES['f1'] = {'cles_identiques': cles[0] == cles[1], 'brouillons': len(serveur.boites['Drafts']['uids'])}
+        s.propre('sauvegarde sûre (pause, réponse perdue, deux onglets)')
+        p.evaluate("() => sessionStorage.removeItem('p108c-lent')")
     finally:
         frein.liberer()
         frein.retirer()

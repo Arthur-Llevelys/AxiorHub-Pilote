@@ -12,7 +12,7 @@ import uuid
 from .common import Stop
 from . import livrables5689 as liv, livrables_apercu5689 as apercu, livrables_export5689 as export, propositions5689 as patches, verification5689 as verification
 
-WRITE = {'livrables': ('modifier-ia', 'exporter', 'relecture', 'copie-travail'), 'documents': ('proposition', 'controler')}
+WRITE = {'livrables': ('modifier-ia', 'exporter', 'relecture', 'copie-travail', 'toujours-a-jour'), 'documents': ('proposition', 'controler')}
 LAWYER_ONLY = ('decider', 'inverser')
 STATUS = {'version_perimee': '409 Conflict', 'conflit_edition_concurrente': '409 Conflict', 'cle_idempotence_deja_utilisee': '409 Conflict', 'version_plus_disponible': '409 Conflict', 'proposition_deja_traitee': '409 Conflict',
           'dossier_reserve': '403 Forbidden', 'role_insuffisant': '403 Forbidden', 'droit_export_retire': '403 Forbidden', 'validation_avocat_requise': '403 Forbidden', 'original_protege': '403 Forbidden', 'destination_non_autorisee': '403 Forbidden',
@@ -119,6 +119,11 @@ def _api(env, desk, auth, prefix, name, args, method):
         return _out({'document_id': copy['document_id'], 'href': prefix + '/livrables/' + copy['document_id'], 'message': 'Copie de travail créée ; l’original n’a pas été touché.'})
     if action == 'proposition':
         return _out({**patches.proposer(desk, row, data, owner), 'message': 'Proposition enregistrée, à décider.'})
+    if action == 'toujours-a-jour':      # 5.6.118 (lot F2) : l'avocat a relu ; mémorisé pour cet état de la source, rien n'est réécrit
+        if not droits.get('valider'):
+            raise Stop('validation_avocat_requise')
+        from . import actualisation56118
+        return _out(actualisation56118.toujours_a_jour(desk, row['document_id'], data.get('source'), data.get('signature'), owner, role))
     if action == 'controler':
         job = desk.enqueue('controle_livrable5689', {'document_id': row['document_id'], 'version_id': row['version_id'], 'matter': row['matter_id']})
         return _out({'job_id': job, 'message': 'Contrôles lancés (travail n° %d).' % job})
@@ -221,6 +226,8 @@ def _ligne(c, retour):
         marks.append('Réserves')
     if c.get('deposit_state'):
         marks.append(DEPOT.get(c['deposit_state'], ''))
+    if (c.get('actualisation') or {}).get('a_actualiser'):
+        marks.append('À actualiser')         # 5.6.118 (lot F2) : « Pourquoi ? » sur la fiche du document
     return '<li class="l89-ligne" data-livrable="%s"><a href="%s"><span class="l89-nature">%s</span><strong>%s</strong></a><span class="l89-meta">%s · version %d · %s</span><span class="l89-etats">%s</span></li>' % (
         e(c['document_id'], quote=True), e(href, quote=True), e(c['nature']), e(c['title']), e(c['matter_label']), c['version'], e(_date(c['updated_at'])), ''.join('<span class="l89-etat">%s</span>' % e(m) for m in marks if m))
 
@@ -306,6 +313,32 @@ def _bouton_retour(cible, prefix):
 def _bouton_form(api_name, label, fields, ghost=True):
     return '<form class="m5-form m5-inline" data-api="%s" data-reload="1">%s<button class="ax-btn%s" type="submit">%s</button><p role="status" class="m5-status"></p></form>' % (
         e(api_name, quote=True), ''.join('<input type="hidden" name="%s" value="%s">' % (e(k, quote=True), e(str(v), quote=True)) for k, v in fields.items()), ' ghost' if ghost else '', e(label))
+
+
+def actualisation_html(card, prefix, formulaires=True, retour=''):
+    """5.6.118 (lot F2) : « À actualiser » et son « Pourquoi ? » : sections touchées, motif de chaque source, comparaison de la source
+    (ancienne et nouvelle version) ; « Toujours à jour » pour l'avocat qui a relu. Rien n'est réécrit dans le livrable."""
+    a = card.get('actualisation') or {}
+    if not a.get('a_actualiser'):
+        return ''
+    lignes = []
+    for sec in a['sections']:
+        sources = []
+        for m in sec['sources']:
+            lien = ''
+            cmp_ = m.get('comparer')
+            if cmp_:
+                href = '%s/livrables/%s?%s#l100-comparer' % (prefix, cmp_['document_id'], urlencode({'version': cmp_['apres'], 'comparer': cmp_['avant']}))
+                lien = ' <a href="%s">Comparer la source</a>' % e(href, quote=True)
+            bouton = _bouton_form('m5689/livrables/%s/toujours-a-jour' % card['document_id'], 'Toujours à jour',
+                                  {'source': m['ref'], 'signature': m['signature']}) if formulaires else ''
+            sources.append('<li><span class="l89-motif" data-motif="%s">%s</span> : %s%s%s</li>' % (
+                e(m['motif'], quote=True), e(m['libelle'][:1].upper() + m['libelle'][1:]), e(m['titre'] or m['ref']), lien, bouton))
+        lignes.append('<li><strong>%s</strong><ul>%s</ul></li>' % (e(sec['titre']), ''.join(sources)))
+    n = len(a['sections'])
+    return ('<details class="l89-actualiser"><summary><span class="l89-etat" data-etat="a_actualiser">À actualiser</span> Pourquoi ?</summary>'
+            '<p>%s touchée%s par un changement de source. Reprenez seulement %s, en comparant avec la source ; rien n’est remplacé automatiquement.</p>'
+            '<ul>%s</ul></details>') % ('%d section' % n if n > 1 else 'Une section', 's' if n > 1 else '', 'ces sections' if n > 1 else 'cette section', ''.join(lignes))
 
 
 def _verification_html(check):
@@ -422,7 +455,7 @@ def _detail_page(desk, env, auth, prefix, ident, args, shell):
     body = ('<article class="l89-detail" id="l89-detail" data-document="%s"><p><a class="ax-btn ghost ui89-retour" href="%s" data-l89-retour="1" data-ui89-retour>%s</a></p><header><p class="l89-nature">%s</p><h1>%s</h1><p class="ax-muted">%s · version %d · %s · %s</p><p><span class="l89-etat">%s</span> <span class="l89-etat">%s</span></p>%s%s%s</header>'
             '<div class="l89-actions" role="group" aria-label="Actions sur ce document">%s</div>%s<section class="ax-card" aria-labelledby="l89-t-apercu"><h2 id="l89-t-apercu">Aperçu</h2>%s%s</section>%s%s%s<section class="ax-card"><h2>Versions</h2><ul>%s</ul></section></article><script defer src="%s/static/v5689-livrables.js"></script>') % (
         e(row['document_id'], quote=True), e(retour, quote=True), _bouton_retour(retour, prefix), e(card['nature']), e(row['title']), e(card['matter_label']), row['version_number'], e(_date(card['updated_at'])), e(card['production_label'] or card['state_label']), e(card['state_label']), e(card['review_label']), depot, reserve, replaced,
-        ''.join(bar), (('<ul class="l89-limites">%s</ul>' % limits) if limits else '') + comparaison, ('<p class="ax-muted">%s</p>' % e(note)) if note else '', viewer, review,
+        ''.join(bar), actualisation_html(card, prefix, row['lifecycle'] == 'current' and bool(droits.get('valider'))) + (('<ul class="l89-limites">%s</ul>' % limits) if limits else '') + comparaison, ('<p class="ax-muted">%s</p>' % e(note)) if note else '', viewer, review,
         _propositions_html(desk, row, droits, prefix), _verification_html(check), history, e(prefix, quote=True))
     return shell(row['title'], body, prefix, auth['csrf'], '/production')
 

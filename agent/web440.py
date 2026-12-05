@@ -30,6 +30,7 @@ STATIC = {'/static/v5697-gestion.css': 'text/css', '/static/v5697-sources.css': 
 from .voix5694 import statiques as _statiques5694   # noqa: E402 — 5.6.94 (V01) : Brindille, Alkove et scripts de la voix, empreintes dans voix5694
 STATIC.update(_statiques5694())
 STATIC.update({'/static/v5698-fiche.js': 'text/javascript'})   # 5.6.98 : fiche du dossier (sous-onglets Fichiers, confirmation d'un retrait)
+STATIC.update({'/static/v56118-routines.js': 'text/javascript'})   # 5.6.118 : « Consulter » dans le bandeau des routines d'Aujourd'hui
 STATIC.update({'/static/v56100-accueil.css': 'text/css', '/static/v56100-produire.css': 'text/css'})   # 5.6.100 (lot E) : Aujourd'hui (raison, suite, Ma journée) et Produire (documents prêts)
 STATIC.update({'/static/v56100-integrite.js': 'text/javascript'})   # 5.6.100 (lot C) : volet « Portefeuille détaillé » chargé au dépli
 STATIC.update({'/static/v56100-dossiers.css': 'text/css'})   # 5.6.100 (lot D) : récents de l'IA, pagination, reprise de la fiche
@@ -110,6 +111,7 @@ STATIC.update({'/static/v56117-explorateur.js': 'text/javascript', '/static/v561
 STATIC.update({'/static/v56117-questionnaire.js': 'text/javascript', '/static/v56117-questionnaire.css': 'text/css'})   # 5.6.117 (lot C) : questionnaire de mission (convention et lettre de mission)
 STATIC.update({'/static/v56117-courriels.js': 'text/javascript', '/static/v56117-courriels.css': 'text/css'})   # 5.6.117 (lot G) : Courriels — Résumer, Répondre par IA, Classer automatiquement, Derniers classements
 STATIC.update({'/static/v56117-pieces.js': 'text/javascript', '/static/v56117-pieces.css': 'text/css'})   # 5.6.117 (lot H) : pièces au soutien d'un acte dans la carte de l'assistant
+STATIC.update({'/static/v56118-sauvegarde.js': 'text/javascript', '/static/v56118-sauvegarde.css': 'text/css'})   # 5.6.118 (lot F, F1) : sauvegarde sûre commune des zones de rédaction
 MAX_JSON = 260_000
 NAV = (('/aujourdhui', 'Aujourd’hui', 'Ce qui demande votre attention'),
        ('/courriels', 'Courriels', 'Relire et corriger les brouillons'),

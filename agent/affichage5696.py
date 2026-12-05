@@ -144,9 +144,91 @@ def entete():
 
 
 def terminer():
+    memo = getattr(_chrono, 'memo', None) or {}
+    for cle, valeur in list(memo.items()):   # 5.6.118 (L3) : connexions de lecture partagées par la requête, fermées avec elle
+        if isinstance(cle, tuple) and cle and cle[0] == 'lecture56118':
+            try:
+                valeur.close()
+            except Exception:   # noqa: BLE001 — la fermeture ne gêne jamais la réponse
+                pass
     _chrono.valeurs = None
     _chrono.apres_auth = None
     _chrono.memo = None
+
+
+# ------------------------------------------------------------------------------------------------ 5.6.118 (L3) : sans attente du réseau
+class sans_attente_reseau:
+    """5.6.118 (lot L3) : bloc d'affichage pendant lequel les sondes de service qui le prévoient (Ollama dans les points de santé de
+    l'en-tête d'Aujourd'hui) rendent leur dernière valeur connue et se relancent en arrière-plan, au lieu d'attendre le réseau (un
+    Ollama arrêté faisait attendre la page 2 s sous Windows, le refus de connexion étant répété par le système). Imbricable."""
+
+    def __enter__(self):
+        self._avant = getattr(_chrono, 'sans_reseau', False)
+        _chrono.sans_reseau = True
+        return self
+
+    def __exit__(self, *_exc):
+        _chrono.sans_reseau = self._avant
+        return False
+
+
+def sans_reseau():
+    """Vrai dans un bloc ``sans_attente_reseau`` du fil d'exécution courant."""
+    return bool(getattr(_chrono, 'sans_reseau', False))
+
+
+# ------------------------------------------------------------------------------------------------ 5.6.118 (L3) : lecture partagée
+class _LecturePartagee:
+    """5.6.118 (lot L3) : connexion SQLite en LECTURE SEULE partagée par l'affichage d'une page (GET, même fil d'exécution).
+
+    Chaque connexion neuve à la base de l'état analyse tout le schéma à sa première requête (environ 1 500 tables, index et
+    déclencheurs : 8 à 11 ms sous Windows) ; une page en ouvrait une quinzaine pour lire des réglages (barre de navigation, présentation,
+    langue, dictée…). Ici, une seule par requête et par base. Mêmes données : en mode « autocommit », chaque lecture est sa propre
+    transaction et voit tout ce qui est validé au moment où elle s'exécute, comme une connexion neuve. ``close`` est sans effet (la
+    connexion est fermée avec la requête, ``terminer``) ; chaque appelant reçoit son propre objet : le ``row_factory`` qu'il pose ne vaut
+    que pour ses lectures."""
+    __slots__ = ('_con', 'row_factory')
+
+    def __init__(self, con):
+        self._con = con
+        self.row_factory = None
+
+    def execute(self, sql, parametres=()):
+        if not str(sql).lstrip()[:6].upper().startswith(('SELECT', 'PRAGMA', 'WITH')):
+            raise sqlite3.OperationalError('lecture seule')   # jamais d'écriture par ce chemin (la base est ouverte en lecture seule)
+        curseur = self._con.cursor()
+        curseur.row_factory = self.row_factory
+        return curseur.execute(sql, parametres)
+
+    def close(self):
+        """Sans effet : la connexion appartient à la requête."""
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_exc):
+        return False
+
+
+def lecture_partagee(chemin):
+    """5.6.118 (lot L3) : connexion de lecture partagée (``_LecturePartagee``) pendant l'affichage mesuré d'une page (GET), ``None`` sinon
+    (action, travailleur, essai hors requête, base absente) : l'appelant ouvre alors sa propre connexion, comme avant."""
+    memo = getattr(_chrono, 'memo', None)
+    from .common import _TRACKED
+    if memo is None or getattr(_chrono, 'valeurs', None) is None or getattr(_TRACKED, 'mode', '') != 'read' or not chemin:
+        return None
+    import os
+    cle = ('lecture56118', os.path.normcase(os.path.abspath(str(chemin))))
+    con = memo.get(cle)
+    if con is None:
+        fichier = Path(chemin)
+        if not fichier.is_file():
+            return None
+        try:
+            con = memo[cle] = sqlite3.connect(fichier.resolve().as_uri() + '?mode=ro', uri=True, timeout=2)
+        except sqlite3.Error:
+            return None
+    return _LecturePartagee(con)
 
 
 # ------------------------------------------------------------------------------------------------ compte de la requête

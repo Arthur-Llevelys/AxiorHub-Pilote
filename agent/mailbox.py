@@ -350,7 +350,8 @@ def connect(cfg):
     except (TypeError, ValueError):
         raise Stop('imap_port_invalide') from None
     security = str(cfg.get('security') or ('starttls' if port == 143 else 'ssl')).lower()
-    context = ssl.create_default_context()
+    from .common import _contexte_tls
+    context = _contexte_tls()   # 5.6.118 (L3) : contexte par défaut créé une fois par processus (35 à 40 ms par connexion sous Windows)
     try:   # 5.6.96 (M03) : délai de connexion borné par l'appelant (lecture de la discussion), 45 s par défaut
         timeout = max(1, min(int(cfg.get('connect_timeout_seconds') or 45), 300))
     except (TypeError, ValueError):

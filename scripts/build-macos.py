@@ -99,6 +99,10 @@ for name in {third!r}:
 datas = {datas!r} + collect_data_files('tzdata') + collect_data_files('pypdfium2') + collect_data_files('pypdfium2_raw')
 hidden += collect_submodules('pypdfium2_raw')
 binaries = collect_dynamic_libs('pypdfium2_raw')
+# 5.6.118 (lot N2) : moteur des voix Piper — onnxruntime, espeak-ng intégré ; ni entraînement, ni langues hors fr/en/es/de
+hidden += collect_submodules('piper_tts', filter=lambda n: not n.startswith(('piper_tts.train', 'piper_tts.http_server'))) + ['onnxruntime', 'pathvalidate']
+datas += collect_data_files('piper_tts', excludes=['train/**', 'hebrew/**', 'tashkeel/**', 'lithuanian/**', '**/*.c'])
+binaries += collect_dynamic_libs('onnxruntime') + collect_dynamic_libs('piper_tts')
 a = Analysis([{entry!r}], pathex=[{root!r}], datas=datas, binaries=binaries, hiddenimports=hidden, excludes={excludes!r}, noarchive=False)
 pyz = PYZ(a.pure)
 options = [('X utf8=1', None, 'OPTION')]

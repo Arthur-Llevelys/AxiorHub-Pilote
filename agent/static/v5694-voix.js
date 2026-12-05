@@ -263,6 +263,7 @@
       limite = prep.limite ? Object.assign({}, prep.limite, {caracteres: Math.max(Number(prep.limite.caracteres) || 0, text.length)}) : null;
       demande = String(prep.provider || '');
       navigateur = prep.browser === true;
+      if (prep.note_voix && depuis <= 1) note(String(prep.note_voix));   // 5.6.118 (lot N1) : voix du bon genre absente : dit, jamais en silence
       const secoursLocal = REPLIS_LOCAUX.includes(prep.fallback) ? prep.fallback : 'espeak';
       if (navigateur && !context()) { navigateur = false; repli = true; motifRepli = msg('unsupported', 'ce navigateur ne permet pas WebAssembly ou les Web Workers'); }
       stats.provider = navigateur ? 'brindille' : (repli ? secoursLocal : demande);

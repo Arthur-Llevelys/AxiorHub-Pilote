@@ -103,6 +103,7 @@ BUNDLE += ('v56116-repondre.css',)   # 5.6.116 (E4, C2, lot L2) : fenêtre « R�
 BUNDLE += ('v56117-avatars.css',)   # 5.6.117 (lot E) : galerie de l'avatar vocal, portraits détaillés, « Mon image » et son halo (avant v56112.css)
 BUNDLE += ('v56117-pieces.css',)   # 5.6.117 (lot H) : carte « pièces au soutien de l'acte » (tableau à valider, question du format, compte rendu) ; avant v56112.css
 BUNDLE += ('v56117-assistant.css',)   # 5.6.117 : Historique en volet à gauche de l'assistant, vue agrandie (Réduire) (avant v56112.css)
+BUNDLE += ('v56118-sauvegarde.css',)   # 5.6.118 (lot F, F1) : ligne d'état des zones de rédaction, « Récupérer ma saisie », comparaison ligne à ligne
 BUNDLE += ('v56112.css',)   # 5.6.112 : survol lisible des onglets du contenu ; page « Conversations IA » et onglet du dossier (Open WebUI dans un cadre)
 BUNDLE += ('v56113-epure.css',)   # 5.6.113 (lot 7) : style « Épuré » (Inter, gris neutres, boutons noir et blanc), tout sous :root[data-style=epure] ; en dernier
 BUNDLE_FILE = 'app520.css'
@@ -239,7 +240,8 @@ class _Desk53:
         db = Path(self.c.get('state_dir', '.')) / 'desk.sqlite3'
         if not db.is_file():
             return default
-        con = sqlite3.connect('file:%s?mode=ro' % db.as_posix(), uri=True, timeout=2)
+        from .affichage5696 import lecture_partagee   # 5.6.118 (L3) : connexion de lecture de la requête (schéma analysé une fois par page)
+        con = lecture_partagee(db) or sqlite3.connect('file:%s?mode=ro' % db.as_posix(), uri=True, timeout=2)
         try:
             row = con.execute('SELECT value FROM settings WHERE key=?', (key,)).fetchone()
         except sqlite3.Error:

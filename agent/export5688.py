@@ -161,7 +161,7 @@ TABLES = (
 )
 
 # 5.6.108 (lot C, B07) : modules qui déclarent eux-mêmes leurs tables (``EXPORT`` : mêmes quintuplets que ``TABLES`` ; ``EXPORT_EXCLUES`` : (table, motif)).
-MODULES_DECLARANTS = ('assistance35', 'export56108', 'reunions56113', 'traduction56113', 'notes56113', 'ordalie56113', 'openwebui_synchro56114', 'relance56115', 'creneaux56116', 'citations56117', 'revue56117', 'avatars56117', 'veille56117', 'infogreffe56117', 'parties56117', 'signature56117', 'explorateur56117', 'sources_us56117', 'questionnaire56117', 'docassemble56117', 'classement56117', 'pieces56117', 'intentions56118')   # 5.6.108 (lot X) : registre des tables métier restantes, rangées par module propriétaire
+MODULES_DECLARANTS = ('assistance35', 'export56108', 'reunions56113', 'traduction56113', 'notes56113', 'ordalie56113', 'openwebui_synchro56114', 'relance56115', 'creneaux56116', 'citations56117', 'revue56117', 'avatars56117', 'veille56117', 'infogreffe56117', 'parties56117', 'signature56117', 'explorateur56117', 'sources_us56117', 'questionnaire56117', 'docassemble56117', 'classement56117', 'pieces56117', 'intentions56118', 'sauvegarde56118')   # 5.6.108 (lot X) : registre des tables métier restantes, rangées par module propriétaire
 _SECRETS = 'Comptes, connexions, secrets ou jetons : jamais dans un export (sauvegarde chiffrée seulement).'
 _TECHNIQUE = 'Suivi technique du logiciel (file de travaux, réglages, journaux, verrous, reçus d’idempotence), sans contenu propre au cabinet.'
 _CACHE = 'Cache ou projection recalculés depuis une source exportée ou externe.'

@@ -91,10 +91,16 @@
     var invalider = function () { ++seq; ++seqOnglet; abandonner(requete); abandonner(reqOnglet); };
     var oublier = function () { projet = null; texte = ''; decision = null; };
 
+    /* 5.6.118 (lot F, F1) : changement de sélection ou fermeture avec une saisie non enregistrée : enregistrement d'abord (o.sauverAvant,
+       fourni par la page) ; la question « Enregistrer / Rester / Abandonner » ne vient qu'en cas d'échec. */
+    async function sauvee() {
+      if (!sale() || !o.sauverAvant) return false;
+      try { return Boolean(await o.sauverAvant()); } catch (e) { return false; }
+    }
     async function ouvrir(id, options) {
       var forcer = Boolean(options && options.forcer), silencieux = Boolean(options && options.silencieux);
       if (enCours) return false;
-      if (sale() && !forcer && !(await confirmerBrouillon('changer'))) return false;
+      if (sale() && !forcer && !(await sauvee()) && !(await confirmerBrouillon('changer'))) return false;
       if (enCours) return false;
       invalider();
       var ticket = seq;
@@ -148,16 +154,20 @@
       }
     }
 
-    async function executer(id, route, req, signatureExtra) {
+    function commandeDe(id, route, req, signatureExtra) {                     // même demande = même clé (nouvel essai sans doublon)
       var signature = JSON.stringify([id, route, req, signatureExtra || '']);
       if (!decision || decision.signature !== signature) decision = { signature: signature, cle: nouvelleCle() };
+      var cmd = {}; Object.keys(req).forEach(function (k) { cmd[k] = req[k]; }); cmd.cle = decision.cle;
+      return cmd;
+    }
+    async function executer(id, route, req, signatureExtra, discret) {
+      var cmd = commandeDe(id, route, req, signatureExtra);
       enCours = true;
-      invalider();                                                             // un chargement lancé avant l'action ne repeint plus le panneau
-      ui.bloquerCommandes(true);
+      if (!discret) { invalider(); ui.bloquerCommandes(true); }               // un chargement lancé avant l'action ne repeint plus le panneau
       try {
-        var cmd = {}; Object.keys(req).forEach(function (k) { cmd[k] = req[k]; }); cmd.cle = decision.cle;
         return { recu: await api.commande(id, route, cmd) };
       } catch (err) {
+        if (discret) return { erreur: err };                                   // enregistrement automatique : la ligne d'état le dit
         if (err && err.status === 404) {
           oublier(); ui.retirerContenu(); annonce('introuvable');
         } else if (err && err.status === 403) {
@@ -170,7 +180,7 @@
         return { erreur: err };
       } finally {
         enCours = false;
-        ui.bloquerCommandes(false);
+        if (!discret) ui.bloquerCommandes(false);
       }
     }
 
@@ -244,30 +254,53 @@
       return apresRecu(id, sortie.recu, type, 'deposer');
     }
 
-    async function enregistrer() {
-      if (!projet || enCours || chargement) return false;
-      if (!sale()) return true;
+    /* options.discret (5.6.118, enregistrement automatique) : ni blocage des commandes, ni nouveau rendu du panneau, ni annonce ; rend
+       {ok, recu, erreur, ignore} au lieu d'un booléen (la ligne d'état commune dit « Enregistré à … », « Hors connexion… » ou l'erreur). */
+    async function enregistrer(options) {
+      var discret = Boolean(options && options.discret);
+      var rendu = function (ok, extra) { return discret ? Object.assign({ ok: ok }, extra || {}) : ok; };
+      if (!projet || enCours || chargement) return rendu(false, { ignore: true });
+      if (!sale()) return rendu(true, { ignore: true });
       var id = projet.id, corps = texte, revision = projet.revision;
-      var sortie = await executer(id, 'enregistrer', { revision: revision, corps: corps });
-      if (sortie.erreur) return false;
+      var sortie = await executer(id, 'enregistrer', { revision: revision, corps: corps }, '', discret);
+      if (sortie.erreur) return rendu(false, { erreur: sortie.erreur });
       var recu = sortie.recu;
-      if (recu && (recu.etat === 'a_verifier' || recu.etat === 'en_cours')) { annonce(recu.etat); return false; }
+      if (recu && (recu.etat === 'a_verifier' || recu.etat === 'en_cours')) { annonce(recu.etat); return rendu(false, { erreur: Object.assign(new Error(TEXTES[recu.etat] || recu.etat), { status: 202 }) }); }
       if (!recu || recu.id !== id || !recu.revision || typeof recu.corps !== 'string') {
         annonce('sauvegarde_non_confirmee');
-        return false;
+        return rendu(false, { erreur: Object.assign(new Error(TEXTES.sauvegarde_non_confirmee), { status: 200 }) });
       }
-      if (!projet || projet.id !== id) return false;
+      if (!projet || projet.id !== id) return rendu(false, { ignore: true });
       var saisieDepuis = texte;                                                // saisie poursuivie pendant l'envoi : conservée
       projet = Object.assign({}, projet, { revision: recu.revision, corps: recu.corps });
       texte = saisieDepuis === corps ? recu.corps : saisieDepuis;
       decision = null;
+      if (discret) { if (ui.majModifier) ui.majModifier(sale()); return rendu(true, { recu: recu }); }
       ui.rendre(projet, { texte: texte });
       annonce('enregistre', recu.message);
       return true;
     }
+    /* 5.6.118 (lot F) : conflit (409) — version en place relue pour la comparaison, puis choix de la personne. */
+    function versionActuelle() { return projet ? api.detail(projet.id) : Promise.reject(new Error('introuvable')); }
+    function adopter(d) {                                                      // « Reprendre le texte enregistré ailleurs »
+      if (!projet || !d || d.id !== projet.id) return false;
+      projet = d; texte = d.corps || ''; decision = null;
+      ui.rendre(d);
+      return true;
+    }
+    function rebaser(d) {                                                      // « Garder mon texte » : la version vue devient la base
+      if (!projet || !d || d.id !== projet.id) return false;
+      projet = Object.assign({}, projet, { revision: d.revision, corps: d.corps });
+      decision = null;
+      return true;
+    }
+    function commandeEnregistrement() {                                        // envoi à la fermeture de l'onglet (même clé ensuite)
+      if (!projet || enCours || chargement || !sale()) return null;
+      return { id: projet.id, cmd: commandeDe(projet.id, 'enregistrer', { revision: projet.revision, corps: texte }, '') };
+    }
 
     async function fermer() {
-      if (enCours || (sale() && !(await confirmerBrouillon('fermer'))) || enCours) return false;
+      if (enCours || (sale() && !(await sauvee()) && !(await confirmerBrouillon('fermer'))) || enCours) return false;
       invalider();
       chargement = false;
       oublier();
@@ -276,7 +309,8 @@
     }
 
     return { ouvrir: ouvrir, saisir: saisir, voirSection: voirSection, decider: decider, deposer: deposer, enregistrer: enregistrer,
-             corriger: corriger, deciderProposition: deciderProposition, fermer: fermer, sale: sale, projet: function () { return projet; }, occupe: function () { return enCours || chargement; } };
+             corriger: corriger, deciderProposition: deciderProposition, fermer: fermer, sale: sale, projet: function () { return projet; }, occupe: function () { return enCours || chargement; },
+             versionActuelle: versionActuelle, adopter: adopter, rebaser: rebaser, commandeEnregistrement: commandeEnregistrement, texte: function () { return texte; } };
   }
 
   function creerApi(o) {
@@ -696,8 +730,75 @@
     return ui;
   }
 
+  /* 5.6.118 (lot F, F1) : sauvegarde sûre du projet de réponse (v56118-sauvegarde.js) — enregistrement après une courte pause de frappe, à
+     la sortie du champ et avant un changement de sélection ; « Enregistré à … » au reçu seulement ; sans réponse du serveur : « Hors
+     connexion, copie locale conservée » ; copie locale (compte, poste, 7 jours) et « Récupérer ma saisie » à la réouverture ; conflit (409) :
+     version en place relue et comparée ligne à ligne, choix de la personne. Même numéro de commande pour un nouvel essai (contrôleur). */
+  function brancherSauvegarde(article, lecteur, ui101, S) {
+    var zone = article.querySelector('[data-ax100-texte]'), projetZone = article.querySelector('[data-ax100-projet]');
+    if (!zone || !projetZone || !ui101 || article.axSauver) return;
+    var etat = S.ligneEtat(zone, 'ax100-sauvegarde'), courant = null, ZONE = 'relecture';
+    var editable = function () { return Boolean(lecteur.projet()) && !zone.readOnly; };
+    var z = S.zone({ etat: etat, auto: true, delai: 2000,
+      peut: function () { return editable() && !lecteur.occupe(); },
+      lire: function () { return lecteur.projet() ? { texte: lecteur.texte() } : null; },
+      copie: { zone: ZONE, id: function () { return courant; }, base: function () { var p = lecteur.projet(); return p ? p.revision : null; } },
+      envoyer: function () {
+        return lecteur.enregistrer({ discret: true }).then(function (r) {
+          if (r.ok) return r.ignore ? false : (r.recu || {});
+          if (r.ignore) return false;
+          var e = r.erreur || new Error('requete_non_confirmee');
+          if (e.status === 409) e.statut = 409;
+          throw e;
+        });
+      },
+      surConflit: function () { conflit(); },
+      fermeture: function () {
+        var c = lecteur.commandeEnregistrement();
+        if (c) S.keepalive((meta('axiorhub-prefix') || '') + '/api440/m56100/relecture/' + encodeURIComponent(c.id) + '/enregistrer', c.cmd, meta('axiorhub-csrf'));
+      } });
+    article.axSauver = function () { return z.sale() ? z.maintenant() : Promise.resolve(false); };
+    zone.addEventListener('input', function () { if (lecteur.sale()) z.marquer(); });
+    zone.addEventListener('blur', function () { if (z.sale()) z.maintenant(); });
+    var retirerBandeaux = function () {
+      Array.prototype.forEach.call(projetZone.querySelectorAll('[data-sv118-reprise], .sv118-comparaison'), function (n) { if (n.fermer) n.fermer(); else n.remove(); });
+    };
+    function conflit() {
+      lecteur.versionActuelle().then(function (d) {
+        retirerBandeaux();
+        var comp = S.comparer({ mien: lecteur.texte(), autre: (d && d.corps) || '',
+          choix: [
+            { libelle: S.T('comp.prendre_autre'), action: function (sec) { sec.fermer(); z.resoudre(); z.oublierCopie(); z.vider(); lecteur.adopter(d); } },
+            { libelle: S.T('comp.garder_mien'), principal: true, action: function (sec) { sec.fermer(); lecteur.rebaser(d); z.resoudre(); z.maintenant(true); } }
+          ] });
+        projetZone.insertBefore(comp, etat.nextSibling);
+      }, function () { z.etat('conflit'); });
+    }
+    var rendre0 = ui101.rendre, retirer0 = ui101.retirerContenu;
+    ui101.rendre = function (d, extra) {
+      rendre0(d, extra);
+      if (extra) return;                                                       // rendu après un enregistrement : rien à proposer
+      retirerBandeaux();
+      courant = d && d.id ? String(d.id) : null;
+      z.vider();
+      if (!courant || zone.readOnly) return;
+      S.reprise({ zone: ZONE, id: courant, base: d.revision, actuel: d.corps || '', texte: function (c) { return c.texte || ''; },
+        identique: function (c) { return (c.texte || '') === (d.corps || ''); },
+        appliquer: function (c) { zone.value = c.texte || ''; zone.dispatchEvent(new Event('input', { bubbles: true })); },
+        annoncer: function (m) { ui101.annoncer('', m); }, conteneur: projetZone, avant: projetZone.firstChild });
+    };
+    ui101.retirerContenu = function () {
+      retirer0();
+      retirerBandeaux();
+      if (courant) z.oublierCopie();                                           // décision prise, élément fermé ou retiré
+      courant = null;
+      z.vider();
+    };
+  }
+
   function relier(article, lecteur, ui101) {
     var zone = article.querySelector('[data-ax100-texte]');
+    if (racine.axSauvegarde118 && racine.axSauvegarde118.zone) brancherSauvegarde(article, lecteur, ui101, racine.axSauvegarde118);
     var report = article.querySelector('[data-ax100-report]');
     var boutonReport = article.querySelector('[data-action="reporter"]');
     zone.addEventListener('input', function () {
@@ -767,7 +868,7 @@
       reessayer: function (s) { lecteur.voirSection(s); }
     });
     lecteur = creerLecteur({ api: api, ui: ui, confirmerBrouillon: options.confirmerBrouillon || dialogueSaisie(hote, function () { return lecteur; }),
-                             nouvelleCle: options.nouvelleCle || nouvelleCle });
+                             nouvelleCle: options.nouvelleCle || nouvelleCle, sauverAvant: function () { return article.axSauver ? article.axSauver() : false; } });
     relier(article, lecteur, ui);
     if (options.id) lecteur.ouvrir(String(options.id));
     return { fermer: function () { return lecteur.fermer(); }, ouvrir: function (id) { return lecteur.ouvrir(id); }, sale: lecteur.sale, lecteur: lecteur };
@@ -967,7 +1068,8 @@
       },
       reessayer: function (s) { lecteur.voirSection(s); }
     });
-    lecteur = creerLecteur({ api: api, ui: ui, confirmerBrouillon: dialogueSaisie(section, function () { return lecteur; }), nouvelleCle: nouvelleCle });
+    lecteur = creerLecteur({ api: api, ui: ui, confirmerBrouillon: dialogueSaisie(section, function () { return lecteur; }), nouvelleCle: nouvelleCle,
+                             sauverAvant: function () { return article.axSauver ? article.axSauver() : false; } });
     relier(article, lecteur, ui);
 
     function ouvrirLigne(id, declencheur) {

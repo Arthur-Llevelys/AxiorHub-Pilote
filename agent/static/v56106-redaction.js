@@ -991,7 +991,9 @@
      « Enregistré à … » seulement pour la version courante ; une erreur garde le texte et donne l'heure du prochain essai. Fermer l'onglet
      avec une saisie non acquittée demande confirmation ; une rédaction remplacée (autre message, changement de vue) enregistre d'abord ses
      dernières frappes (« quitter »), sauf après un envoi confirmé ou une fermeture voulue sans enregistrer (« arreter »). */
-  function auto(form, enregistrer, peut) {
+  function auto(form, enregistrer, peut, options) {
+    var S = window.axSauvegarde118 || null;
+    if (S && S.zone) return autoSur(S, form, enregistrer, peut, options || {});   // 5.6.118 (lot F, F1) : sauvegarde sûre commune
     var revision = 0, enregistree = 0, en = false, detache = 0, arrete = false, enErreur = false;
     var etat = el('span', { 'class': 'bx56106r-auto', role: 'status', 'aria-live': 'polite' });
     var actions = $('.bx5628-actions', form);
@@ -1059,6 +1061,59 @@
       },
       reprendre: function () { if (!arrete) return; arrete = false; detache = 0; minuteur = setInterval(tour, PERIODE); surveiller();
         if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('beforeunload', avantFermeture); }
+    };
+  }
+
+  /* 5.6.118 (lot F, F1) : même contrat que auto() (revision, enregistre, sale, marquer, tour, quitter, arreter, reprendre), porté par le
+     contrôleur commun v56118-sauvegarde.js : enregistrement après une courte pause de frappe (au plus un dépôt IMAP toutes les 8 s), à la
+     sortie de la rédaction et quand elle est remplacée ; « Enregistré à … » seulement au reçu du serveur ; sans réponse du serveur :
+     « Hors connexion, copie locale conservée » et nouvel essai au retour de la connexion ; copie locale (compte et poste, 7 jours) gardée
+     à chaque frappe et à la fermeture de l'onglet, retirée au reçu. Le numéro de commande stable est posé par v5628.js (corps de la demande). */
+  function autoSur(S, form, enregistrer, peut, options) {
+    var etat = el('span', { 'class': 'bx56106r-auto sv118-etat', role: 'status', 'aria-live': 'polite' });
+    var actions = $('.bx5628-actions', form);
+    if (actions) { var note = $('.ax-muted', actions); if (note) { etat.title = note.textContent; note.replaceWith(etat); } else actions.appendChild(etat); }
+    var arrete = false;
+    var z = S.zone({ etat: etat, auto: true, delai: 2500, intervalleMin: 8000, peut: function () { return !arrete && peut(); },
+                     envoyer: function () { return enregistrer(); }, copie: options.copie || null, lire: options.lire || null });
+    var marquer = function () { if (!arrete) z.marquer(); };
+    form.addEventListener('input', marquer, true);
+    form.addEventListener('change', marquer, true);
+    form.addEventListener('focusout', function (ev) {   // sortie de la rédaction (changement de sélection) : enregistrement sans attendre
+      if (arrete || !z.sale() || (ev.relatedTarget && form.contains(ev.relatedTarget))) return;
+      z.maintenant();
+    });
+    var avantFermeture = function (ev) {   // onglet fermé avec une saisie non acquittée : avertissement (la copie locale est gardée)
+      if (arrete || !z.sale() || !document.contains(form)) return;
+      z.fermeture();
+      ev.preventDefault(); ev.returnValue = '';
+      return '';
+    };
+    window.addEventListener('beforeunload', avantFermeture);
+    var surveiller = function () {   // rédaction retirée de la page (changement de message) : dernières frappes enregistrées
+      if (typeof MutationObserver === 'undefined' || !form.parentNode) return;
+      new MutationObserver(function (records, obs) {
+        if (document.contains(form)) return;
+        obs.disconnect();
+        var fin = function () { if (!document.contains(form) && !z.sale()) z.detacher(); };   // rédaction partie, tout enregistré : écouteurs retirés
+        if (!arrete && z.sale()) z.maintenant().then(fin); else fin();
+      }).observe(form.parentNode, { childList: true });
+    };
+    surveiller();
+    return {
+      revision: function () { return z.revision(); },
+      enregistre: function (acquittee, recu) { z.acquitter(acquittee, recu); },
+      sale: function () { return z.sale(); },
+      marquer: marquer,
+      tour: function () { if (!arrete) z.maintenant(); },
+      quitter: function () { if (!arrete && z.sale()) z.maintenant(); },
+      etat: function (texte) { etat.textContent = texte || ''; },
+      arreter: function (oublier) {   // envoi confirmé, ou fermeture voulue et confirmée : plus aucun enregistrement automatique
+        arrete = true; z.arreter();
+        if (oublier) z.oublierCopie();
+        window.removeEventListener('beforeunload', avantFermeture);
+      },
+      reprendre: function () { if (!arrete) return; arrete = false; z.reprendre(); surveiller(); window.addEventListener('beforeunload', avantFermeture); }
     };
   }
 

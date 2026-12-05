@@ -117,7 +117,8 @@ def _read_fresh(state_dir):
     if not state_dir or not path.is_file():
         return None
     try:
-        db = sqlite3.connect(path, timeout=5)
+        from .affichage5696 import lecture_partagee as _lecture56118   # 5.6.118 (L3) : connexion de lecture de la requête (schéma analysé une fois par page)
+        db = _lecture56118(path) or sqlite3.connect(path, timeout=5)
         try:
             row = db.execute('SELECT value FROM settings WHERE key=?', (KEY,)).fetchone()
         finally:

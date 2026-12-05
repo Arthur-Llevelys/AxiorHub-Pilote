@@ -40,7 +40,7 @@ DATA_DIRS = ('agent', 'templates', 'examples', 'docs', 'integrations/openwebui',
 DATA_EXCLUDED = ('docs/historique',)
 DATA_FILES = SCRIPTS + ('LICENSE', 'NOTICE', 'AUTHORS.md', 'THIRD_PARTY_NOTICES.md', 'LOGO-LICENSE.md', 'TRADEMARKS.md', 'README.md', 'README.en.md', 'README.de.md', 'README.es.md', 'CHANGELOG.md')
 THIRD_PARTY = ('waitress', 'cryptography', 'pypdf', 'tzdata', 'pypdfium2')   # 5.6.30 : pypdfium2 = rendu des pages sans Poppler
-EXCLUDES = ('gi', 'pytest', 'IPython', 'matplotlib', 'numpy', 'PIL', 'lxml', 'docx')
+EXCLUDES = ('gi', 'pytest', 'IPython', 'matplotlib', 'PIL', 'lxml', 'docx')   # 5.6.118 (lot N2) : numpy requis par onnxruntime (voix Piper)
 
 
 def version():
@@ -97,6 +97,10 @@ for name in {third!r}:
 datas = {datas!r} + collect_data_files('tzdata') + collect_data_files('pypdfium2') + collect_data_files('pypdfium2_raw')
 hidden += collect_submodules('pypdfium2_raw')
 binaries = collect_dynamic_libs('pypdfium2_raw')
+# 5.6.118 (lot N2) : moteur des voix Piper — onnxruntime, espeak-ng intégré ; ni entraînement, ni langues hors fr/en/es/de
+hidden += collect_submodules('piper_tts', filter=lambda n: not n.startswith(('piper_tts.train', 'piper_tts.http_server'))) + ['onnxruntime', 'pathvalidate']
+datas += collect_data_files('piper_tts', excludes=['train/**', 'hebrew/**', 'tashkeel/**', 'lithuanian/**', '**/*.c'])
+binaries += collect_dynamic_libs('onnxruntime') + collect_dynamic_libs('piper_tts')
 a = Analysis([{entry!r}], pathex=[{root!r}], datas=datas, binaries=binaries, hiddenimports=hidden, excludes={excludes!r}, noarchive=False)
 pyz = PYZ(a.pure)
 options = [('X utf8=1', None, 'OPTION')]

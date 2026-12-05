@@ -125,6 +125,12 @@ def main():
         stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     if check.returncode:
         run(str(VENV/'bin/python'),'-m','pip','install','waitress==3.0.2','cryptography==44.0.0')
+    # 5.6.118 (lot N2) : moteur des voix naturelles Piper (facultatif : un échec garde la voix par défaut, l'installation continue)
+    piper=subprocess.run([str(VENV/'bin/python'),'-c',"from importlib.metadata import version; assert version('piper-tts')=='1.9.0'"],
+        stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    if piper.returncode:
+        moteur=subprocess.run([str(VENV/'bin/python'),'-m','pip','install','piper-tts==1.9.0','onnxruntime==1.32.0','numpy==2.5.5','flatbuffers==25.12.19','packaging==26.4','protobuf==7.36.2','pathvalidate==3.3.1'])
+        if moteur.returncode:print('Voix naturelles : moteur Piper non installé (la voix par défaut reste utilisée).')
     os.umask(0o077)
     run('a2enmod','proxy','proxy_http','headers','alias')
     api_created=False

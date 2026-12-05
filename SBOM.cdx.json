@@ -2354,6 +2354,163 @@
           }
         }
       ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/piper-tts@1.9.0",
+      "name": "piper-tts",
+      "version": "1.9.0",
+      "purl": "pkg:pypi/piper-tts@1.9.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "GPL-3.0-or-later"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "voix naturelles Piper (5.6.118, lot N2) : postes Windows et macOS, serveur, image Docker"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/onnxruntime@1.32.0",
+      "name": "onnxruntime",
+      "version": "1.32.0",
+      "purl": "pkg:pypi/onnxruntime@1.32.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "voix naturelles Piper (5.6.118, lot N2) : postes Windows et macOS, serveur, image Docker"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/numpy@2.5.5",
+      "name": "numpy",
+      "version": "2.5.5",
+      "purl": "pkg:pypi/numpy@2.5.5",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "voix naturelles Piper (5.6.118, lot N2) : postes Windows et macOS, serveur, image Docker"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/flatbuffers@25.12.19",
+      "name": "flatbuffers",
+      "version": "25.12.19",
+      "purl": "pkg:pypi/flatbuffers@25.12.19",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "voix naturelles Piper (5.6.118, lot N2) : postes Windows et macOS, serveur, image Docker"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/protobuf@7.36.2",
+      "name": "protobuf",
+      "version": "7.36.2",
+      "purl": "pkg:pypi/protobuf@7.36.2",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "voix naturelles Piper (5.6.118, lot N2) : postes Windows et macOS, serveur, image Docker"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/packaging@26.4",
+      "name": "packaging",
+      "version": "26.4",
+      "purl": "pkg:pypi/packaging@26.4",
+      "licenses": [
+        {
+          "expression": "Apache-2.0 OR BSD-2-Clause"
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "voix naturelles Piper (5.6.118, lot N2) : postes Windows et macOS, serveur, image Docker"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/pathvalidate@3.3.1",
+      "name": "pathvalidate",
+      "version": "3.3.1",
+      "purl": "pkg:pypi/pathvalidate@3.3.1",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "voix naturelles Piper (5.6.118, lot N2) : postes Windows et macOS, serveur, image Docker"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:github/espeak-ng/espeak-ng@724808c",
+      "name": "espeak-ng (intégré à piper-tts)",
+      "version": "724808c",
+      "licenses": [
+        {
+          "license": {
+            "id": "GPL-3.0-or-later"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "phonémisation des voix Piper, compilé dans piper-tts 1.9.0"
+        }
+      ]
     }
   ],
   "dependencies": [

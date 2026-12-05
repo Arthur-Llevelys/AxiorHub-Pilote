@@ -468,7 +468,20 @@ def _rechercher(desk, d, requete, matter):
     from .integration import _ModeleDiffere
     from .model import Model, routed_config
     from .workspace import chat
-    result = chat(desk, {'matter': matter, 'question': requete, 'auteur': d['demandeur'], 'rapide': True, 'purpose': 'assistant'},
+    # 5.6.118 (lot F3) : la requête est écrite par le modèle (un courriel ou une pièce a pu la lui dicter) : une recherche PUBLIQUE ne part que
+    # si la personne a elle-même écrit « Recherche publique : <ce texte exact> » dans son message ; sinon le texte exact lui est montré.
+    from .recherche_publique5696 import PREFIXE
+    humaine = ''
+    try:
+        m = desk.db.execute('SELECT text, author FROM messages5650 WHERE id=? AND deleted=0', (d['message'],)).fetchone()
+        if m and str(m['author']) == str(d['demandeur']):
+            texte = re.sub(r'(?i)^\s*@pilote\b[\s,:]*', '', str(m['text'] or ''))
+            trouve = PREFIXE.match(texte)
+            humaine = ' '.join(trouve.group(1).split())[:400] if trouve else ''
+    except Exception:   # noqa: BLE001 — sans message lisible, aucune confirmation humaine
+        humaine = ''
+    result = chat(desk, {'matter': matter, 'question': requete, 'auteur': d['demandeur'], 'rapide': True, 'purpose': 'assistant',
+                         'texte_du_modele': True, 'confirmation_humaine': humaine},
                   DAV(desk.c['nextcloud']) if matter else None, _ModeleDiffere(Model, routed_config(desk.c, 'assistant')), None, return_result=True)
     return str((result or {}).get('answer') or '').strip()
 

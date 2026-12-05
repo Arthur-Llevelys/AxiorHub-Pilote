@@ -1,0 +1,22 @@
+/* AxiorHub 5.6.118 (lot F, F1) — sauvegarde sûre : ligne d'état sous les zones de rédaction, bandeau « Récupérer ma saisie »,
+   comparaison ligne à ligne (« Votre texte » / « Texte enregistré ailleurs »). Couleurs des jetons communs seulement ; le sens est
+   toujours écrit (préfixes « Seulement dans… »), jamais porté par la seule couleur. */
+.sv118-etat{margin:var(--ax-espace-1,4px) 0 0;font-size:var(--ui-taille-petit,.85rem);color:var(--cds-text-secondary,var(--ws-muted));min-height:1.2em}
+.sv118-etat.sv118-mauvais{color:var(--cds-text-error,var(--ui-attention-texte))}
+.sv118-reprise,.sv118-comparaison{margin:var(--ax-espace-2,8px) 0;padding:var(--ax-espace-2,8px) var(--ax-espace-3,12px);border:1px solid var(--cds-border-subtle-01,var(--ws-border));
+  border-radius:var(--ax-rayon,4px);background:var(--cds-layer-01,var(--ws-surface))}
+.sv118-reprise>p,.sv118-comparaison>p{margin:0 0 var(--ax-espace-1,4px)}
+.sv118-reprise .sv118-comparaison{background:var(--cds-layer-02,var(--ws-surface-alt))}
+.sv118-comparaison-titre{margin:0 0 var(--ax-espace-1,4px);font-size:var(--ui-taille-titre-3,1rem)}
+.sv118-aide,.sv118-resume{font-size:var(--ui-taille-petit,.85rem);color:var(--cds-text-secondary,var(--ws-muted))}
+.sv118-actions{display:flex;flex-wrap:wrap;gap:var(--ax-espace-1,4px);margin-top:var(--ax-espace-2,8px)}
+.sv118-diff{list-style:none;margin:var(--ax-espace-1,4px) 0;padding:0;max-height:16rem;overflow:auto;font-family:var(--ui-police-mono,monospace);
+  font-size:var(--ui-taille-petit,.85rem);border:1px solid var(--cds-border-subtle-01,var(--ws-border));border-radius:var(--ax-rayon,4px)}
+.sv118-diff li{padding:1px var(--ax-espace-1,4px);white-space:pre-wrap;overflow-wrap:anywhere}
+.sv118-diff .sv118-mien{background:var(--ws-accent-soft,transparent)}
+.sv118-diff .sv118-autre{background:var(--cds-layer-02,transparent)}
+.sv118-diff ins,.sv118-diff del{text-decoration:none}
+.sv118-signe{font-weight:600;color:var(--cds-text-secondary,var(--ws-muted))}
+.sv118-saut{color:var(--cds-text-secondary,var(--ws-muted))}
+.sv118-complet summary{cursor:pointer;font-size:var(--ui-taille-petit,.85rem)}
+.sv118-texte{white-space:pre-wrap;overflow-wrap:anywhere;max-height:14rem;overflow:auto;margin:var(--ax-espace-1,4px) 0;font-size:var(--ui-taille-petit,.85rem)}

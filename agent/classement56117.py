@@ -336,12 +336,15 @@ def _uids(items, maximum=MAX_CLASSER):
 
 def _plan_sous_dossier(desk, cfg, matter, fiche, noms, sep, pref):
     """Sous-dossier de messagerie prévu pour le dossier : (nom, à créer)."""
-    from .boite56106 import PARENT_CLIENTS, nom_libre, nom_sur
+    from .boite56106 import PARENT_CLIENTS, dossier_existant, nom_libre, nom_sur
     row = desk.db.execute('SELECT nom_imap FROM boite56106_sous_dossiers WHERE matter_id=? AND compte_imap=?', (matter, _compte(cfg))).fetchone()
     if row and row['nom_imap'] in noms:
         return row['nom_imap'], False
     parent = pref + PARENT_CLIENTS
     libelle = nom_sur(' - '.join(x for x in (str(fiche.get('client_name') or ''), str(fiche['id'])) if x), sep) or nom_sur(fiche['id'], sep) or 'Dossier'
+    trouve = dossier_existant(noms, parent, libelle, fiche['id'], sep)   # 5.6.118 : déjà présent (autre poste, lien perdu) : repris
+    if trouve:
+        return trouve, False
     return nom_libre(noms, parent, libelle, sep), True
 
 

@@ -461,6 +461,15 @@ def _load_rows(config,rows):
 def load_config_settings(config):
     path=Path(config.get('state_dir',''))/'desk.sqlite3'
     if not path.is_file():return
+    from .affichage5696 import lecture_partagee   # 5.6.118 (L3) : affichage d'une page : connexion de lecture de la requête (schéma analysé une fois)
+    partagee=lecture_partagee(path) if config.get('state_dir') else None
+    if partagee is not None:
+        try:
+            rows=partagee.execute("SELECT key,value FROM settings WHERE key LIKE 'lawve:item:%'").fetchall()
+        except sqlite3.Error:
+            return
+        _load_rows(config,[{'key':k,'value':v} for k,v in rows])
+        return
     db=None
     try:
         db=sqlite3.connect(path,timeout=2);db.row_factory=sqlite3.Row

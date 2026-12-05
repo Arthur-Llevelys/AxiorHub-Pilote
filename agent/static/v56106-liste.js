@@ -81,9 +81,9 @@
   // ---------------------------------------------------------------- page Courriels
   var COURT = { drafted: 'Brouillon', ignored: 'Ignoré', observed: 'Analysé', review: 'À examiner', error: 'Erreur', retry: 'À reprendre',
                 appending: 'Dépôt…', append_uncertain: 'À vérifier', manual: 'Demandé' };
-  var ACTIONS = [   // action, icône, libellé court, infobulle
-    ['trash', '🗑', 'Supprimer', 'Déplacer dans la Corbeille (récupérable) — Suppr'],
-    ['archive', '🗄', 'Archiver', 'Archiver']];
+  var ACTIONS = [   // action, icône, libellé court, infobulle (5.6.118 : « Supprimer » en dernier, après « Archiver »)
+    ['archive', '🗄', 'Archiver', 'Archiver'],
+    ['trash', '🗑', 'Supprimer', 'Déplacer dans la Corbeille (récupérable) — Suppr']];
   var MARQUER = [   // menu « Marquer » (barre du lecteur et barre d'actions groupées) : action, icône, libellé, raccourci
     ['lu', '✉', 'Comme lu', 'Ctrl+Q'], ['non_lu', '✉', 'Comme non lu', 'Ctrl+U'], ['tout_lu', '✉', 'Tout le dossier comme lu…', ''],
     ['suivi', '⚑', 'Suivi (drapeau)', 'Inser'], ['non_suivi', '⚐', 'Ne plus suivre', ''],
@@ -225,7 +225,8 @@
     };
     actualiserB.addEventListener('click', actualiser);
     setInterval(function () {   // rafraîchissement léger : page visible, rien d'ouvert ni en cours, désactivable dans « Plus »
-      if (!auto || document.hidden || enCours || box.classList.contains('bx56106-glisse') || $('details[open]', box) || $('.bx56106-marquer-menu:not([hidden])', box)) return;
+      if (!auto || document.hidden || enCours || box.classList.contains('bx56106-glisse') || $('details[open]', box) || $('.bx56106-marquer-menu:not([hidden])', box) ||
+          $('.bx56106-deplacer-panneau:not([hidden])', box)) return;
       actualiser();
     }, 120000);
     head.addEventListener('toggle', function (ev) {   // « Classement automatique » refermé : le bloc retourne caché
@@ -309,25 +310,83 @@
       envoyer('').then(function () { busy(bouton, false); });
     };
 
-    // ---- barre d'actions groupées (apparaît dès qu'un courriel est coché, sur la ligne de « Tout cocher »)
+    // ---- barre d'actions groupées : remplace la barre de la liste dès qu'un courriel est coché, même hauteur, même ligne que « tout cocher ».
+    // 5.6.118 : ordre stable — « N cochés » · groupe IA (v56117-courriels.js, posé ici pendant la sélection) · « Ranger » (Déplacer vers…,
+    // Dossier client, Archiver, Supprimer en dernier) · « ⋯ Plus » (le menu de la barre de la liste, posé ici pendant la sélection : Marquer,
+    // → Tâche, → Agenda, Imprimer, Enregistrer sous, puis ses entrées habituelles). Les groupes passent à la ligne d'un bloc, jamais un bouton seul.
     var barre = el('div', { id: 'bx56106-actions', 'class': 'bx56106-actions', role: 'toolbar', 'aria-label': 'Actions sur les courriels cochés', hidden: 'hidden' });
     var compte = el('span', { 'class': 'bx56106-compte', 'aria-live': 'polite' });
-    barre.appendChild(compte);
-    var boutons = {};
-    ACTIONS.forEach(function (a) {
-      var b = el('button', { type: 'button', 'class': 'bx56106-act', 'data-action': a[0], title: a[3], 'aria-label': a[3] },
-        [el('span', { 'aria-hidden': 'true', text: a[1] }), el('span', { 'class': 'bx56106-lib', text: ' ' + a[2] })]);
-      b.addEventListener('click', function () { agir(a[0], selection(), {}, b); });
-      boutons[a[0]] = b; barre.appendChild(b);
+    var placeIA = el('span', { 'class': 'bx56106-place-ia' });
+    var ranger = el('div', { 'class': 'bx56106-ranger', role: 'group', 'aria-label': 'Ranger les courriels cochés' });
+    var fin = el('span', { 'class': 'bx56106-fin' }, [ranger]);   // « Ranger » et « Plus » passent à la ligne ensemble
+    [compte, placeIA, fin].forEach(function (x) { barre.appendChild(x); });
+    // « Déplacer vers… » : une seule commande, recherche du dossier comprise (remplace la liste déroulante et sa recherche séparée)
+    var deplacerR = el('div', { 'class': 'bx56106-deplacer-racine' });
+    var deplacer = el('button', { type: 'button', 'class': 'bx56106-act bx56106-deplacer', 'aria-haspopup': 'dialog', 'aria-expanded': 'false',
+                                  'aria-controls': 'bx56106-deplacer-panneau', title: 'Déplacer les courriels cochés vers un dossier', 'aria-label': 'Déplacer les courriels cochés vers un dossier' },
+      [el('span', { 'aria-hidden': 'true', text: '📁' }), el('span', { 'class': 'bx56106-lib', text: ' Déplacer vers…' }), el('span', { 'class': 'bx56106-fleche', 'aria-hidden': 'true', text: '▾' })]);
+    var champD = el('input', { type: 'search', 'class': 'bx56106-deplacer-champ', placeholder: 'Rechercher un dossier de la messagerie…', autocomplete: 'off', enterkeyhint: 'go',
+                               'aria-label': 'Rechercher un dossier de la messagerie' });
+    var listeD = el('ul', { 'class': 'bx56106-deplacer-liste', 'aria-label': 'Dossiers de la messagerie' });
+    var etatD = el('p', { 'class': 'ax-muted bx56106-deplacer-etat', role: 'status', 'aria-live': 'polite' });
+    var panneauD = el('div', { id: 'bx56106-deplacer-panneau', 'class': 'bx56106-menu bx56106-deplacer-panneau', role: 'dialog',
+                               'aria-label': 'Déplacer les courriels cochés vers un dossier', hidden: 'hidden' }, [champD, listeD, etatD]);
+    deplacerR.appendChild(deplacer); deplacerR.appendChild(panneauD);
+    var plierD = function (s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); };
+    var cheminD = function (f) {   // chemin lisible (« Procédures › DURAND ») : deux sous-dossiers de même nom restent distincts
+      if (f.role) return f.court || f.label || f.name;
+      var d = etat.dossiers56106 || {}, sep = d.separateur || '', pref = d.prefixe || '';
+      var c = pref && f.name.indexOf(pref) === 0 ? f.name.slice(pref.length) : f.name;
+      return sep ? c.split(sep).join(' › ') : c;
+    };
+    var remplirD = function () {
+      var q = plierD(champD.value.trim()), ici = etat.folder || (etat.dossiers56106 || {}).inbox, n = 0;
+      listeD.textContent = '';
+      (etat.folders || []).forEach(function (f) {
+        if (f.name === ici) return;
+        var nom = cheminD(f);
+        if (q && plierD(nom + ' ' + f.name + ' ' + (f.label || '')).indexOf(q) < 0) return;
+        var b = el('button', { type: 'button', 'class': 'bx56106-item bx56106-cible', 'data-dossier': f.name, title: 'Déplacer dans « ' + nom + ' »' }, [el('span', { text: nom })]);
+        b.addEventListener('click', function () { fermerD(true); agir('move', selection(), { cible: f.name }, deplacer); });
+        listeD.appendChild(el('li', {}, [b]));
+        n += 1;
+      });
+      etatD.textContent = n ? '' : 'Aucun dossier ne correspond.';
+    };
+    var fermerD = function (focus) {
+      if (panneauD.hidden) return;
+      panneauD.hidden = true; deplacer.setAttribute('aria-expanded', 'false');
+      if (focus) deplacer.focus();
+    };
+    var ouvrirD = function () {
+      ouverts.forEach(function (f) { f(); });
+      plus.open = false; client.open = false;
+      champD.value = ''; remplirD();
+      panneauD.hidden = false; deplacer.setAttribute('aria-expanded', 'true');
+      champD.focus();
+    };
+    deplacer.addEventListener('click', function () { if (panneauD.hidden) ouvrirD(); else fermerD(true); });
+    deplacer.addEventListener('keydown', function (ev) { if (ev.key === 'ArrowDown') { ev.preventDefault(); ouvrirD(); } });
+    champD.addEventListener('input', remplirD);
+    champD.addEventListener('keydown', function (ev) {
+      var c = $$('.bx56106-cible', listeD);
+      if (ev.key === 'ArrowDown') { ev.preventDefault(); if (c.length) c[0].focus(); }
+      else if (ev.key === 'Enter') { ev.preventDefault(); if (c.length) c[0].click(); }
     });
-    var deplacer = el('select', { 'class': 'bx56106-deplacer', 'aria-label': 'Déplacer les courriels cochés vers un dossier', title: 'Déplacer vers un dossier' },
-      [el('option', { value: '', text: '📁 Déplacer…' })]);
-    deplacer.addEventListener('change', function () { var v = deplacer.value; deplacer.value = ''; if (v) agir('move', selection(), { cible: v }, deplacer); });
-    barre.appendChild(deplacer);
-    var marquerGroupe = menuMarquer(selection, 'bx56106-act');
-    barre.appendChild(marquerGroupe.racine);
-    var client = el('details', { 'class': 'bx56106-client' }, [el('summary', { 'class': 'bx56106-act', title: 'Dossier client : sous-dossier de messagerie ou classement',
-      text: '📂 Dossier client' })]);
+    panneauD.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); fermerD(true); return; }
+      if (!ev.target.classList || !ev.target.classList.contains('bx56106-cible')) return;
+      var c = $$('.bx56106-cible', listeD), i = c.indexOf(ev.target);
+      if (ev.key === 'ArrowDown') { ev.preventDefault(); if (i < c.length - 1) c[i + 1].focus(); }
+      else if (ev.key === 'ArrowUp') { ev.preventDefault(); if (i > 0) c[i - 1].focus(); else champD.focus(); }
+      else if (ev.key === 'Home') { ev.preventDefault(); c[0].focus(); }
+      else if (ev.key === 'End') { ev.preventDefault(); c[c.length - 1].focus(); }
+    });
+    deplacerR.addEventListener('focusout', function (ev) { if (ev.relatedTarget && !deplacerR.contains(ev.relatedTarget)) fermerD(false); });
+    document.addEventListener('click', function (ev) { if (!deplacerR.contains(ev.target)) fermerD(false); });
+    ranger.appendChild(deplacerR);
+    var client = el('details', { 'class': 'bx56106-client' }, [el('summary', { 'class': 'bx56106-act', title: 'Dossier client : sous-dossier de messagerie ou classement' },
+      [el('span', { 'aria-hidden': 'true', text: '📂' }), el('span', { 'class': 'bx56106-lib', text: ' Dossier client' })])]);
     var choixClient = el('select', { 'class': 'bx56106-matter', 'aria-label': 'Dossier client' }, [el('option', { value: '', text: 'Choisir le dossier client…' })]);
     var vers = el('button', { type: 'button', 'class': 'ax-btn', title: 'Déplacer vers le sous-dossier du dossier client (créé au besoin sous « Dossiers clients »)', text: 'Déplacer vers son sous-dossier' });
     var classer = el('button', { type: 'button', 'class': 'ax-btn ghost', title: 'Classer dans le dossier client (conservation dans CORRESPONDANCES)', text: 'Classer dans le dossier' });
@@ -335,28 +394,64 @@
     classer.addEventListener('click', function () { if (!choixClient.value) { choixClient.focus(); return; } client.open = false; agir('classer', cibles(), { matter: choixClient.value }, classer); });
     client.appendChild(el('div', { 'class': 'bx56106-menu bx56106-client-corps' }, [choixClient, vers, classer]));
     client.addEventListener('toggle', function () {
+      if (client.open) { fermerD(false); plus.open = false; }
       if (!client.open || choixClient.options.length > 1) return;
       chargerDossiersClients().then(function (all) {
         all.forEach(function (x) { choixClient.appendChild(el('option', { value: x.id, text: x.label })); });
         var c = L.courant(); if (c && c.matter) choixClient.value = c.matter;
       });
     });
-    barre.appendChild(client);
-    barre.appendChild(el('span', { 'class': 'bx56106-actions-v', 'data-lot': 'V' }));   // 5.6.106 (lot V) : Résumer avec l'IA, → Tâche, → Agenda
+    ranger.appendChild(client);
+    var boutons = {};
+    ACTIONS.forEach(function (a) {
+      var b = el('button', { type: 'button', 'class': 'bx56106-act', 'data-action': a[0], title: a[3], 'aria-label': a[3] },
+        [el('span', { 'class': 'bx56106-ico', 'aria-hidden': 'true', text: a[1] }), el('span', { 'class': 'bx56106-lib', text: ' ' + a[2] })]);
+      b.addEventListener('click', function () { agir(a[0], selection(), {}, b); });
+      boutons[a[0]] = b; ranger.appendChild(b);
+    });
     head.appendChild(barre);
+    // « ⋯ Plus » pendant la sélection : « Marquer » (sous-menu déplié sur place), puis → Tâche, → Agenda, Imprimer, Enregistrer sous (lot V)
+    var plusSel = el('div', { 'class': 'bx56106-plus-sel', role: 'group', 'aria-label': 'Courriels cochés' });
+    var marquerGroupe = menuMarquer(selection, 'bx56106-item');
+    marquerGroupe.bouton.setAttribute('role', 'menuitem');
+    plusSel.appendChild(marquerGroupe.racine);
+    plusSel.appendChild(el('span', { 'class': 'bx56106-actions-v', 'data-lot': 'V' }));   // 5.6.106 (lot V) : → Tâche, → Agenda, Imprimer, Enregistrer sous
+    var actualiserSel = el('button', { type: 'button', role: 'menuitem', 'class': 'bx56106-item', 'data-bx56106': 'actualiser-selection' },
+      [el('span', { 'aria-hidden': 'true', text: '⟳ ' }), el('span', { text: 'Actualiser la liste (F5)' })]);   // le bouton ⟳ de la barre de la liste, caché pendant la sélection
+    actualiserSel.addEventListener('click', function () { plus.open = false; actualiser(); });
+    plusSel.appendChild(actualiserSel);
+    menu.insertBefore(plusSel, menu.firstChild);
+    plus.addEventListener('toggle', function () {
+      if (!plus.open) { ouverts.forEach(function (f) { f(); }); return; }
+      fermerD(false); client.open = false;
+      $$('.lx56106-v > button, .lx56106-v > details > summary', plusSel).forEach(function (b) { b.setAttribute('role', 'menuitem'); });
+    });
+    menu.addEventListener('click', function (ev) {   // une commande choisie dans « Courriels cochés » referme « Plus » (pas l'ouverture d'un sous-menu)
+      var b = ev.target.closest && ev.target.closest('button');
+      if (!b || !plusSel.contains(b) || b.hasAttribute('aria-haspopup') || b.getAttribute('aria-disabled') === 'true') return;
+      setTimeout(function () {
+        var dedans = plus.contains(document.activeElement);
+        plus.open = false;
+        if (dedans) { var s = $('summary', plus); if (s) s.focus(); }
+      }, 0);
+    });
+    var poser = function (sel) {   // pendant la sélection, le groupe IA et « Plus » rejoignent la barre de sélection ; ils reviennent ensuite
+      var cible = sel ? fin : outils;
+      if (plus.parentNode !== cible) { plus.open = false; cible.appendChild(plus); }
+      var ia = $('.g117-barre', head);
+      if (ia && sel && ia.parentNode !== placeIA) placeIA.appendChild(ia);
+      else if (ia && !sel && ia.parentNode === placeIA) head.appendChild(ia);
+    };
 
-    var majBarre = function () {
-      var n = coches().length;
-      barre.hidden = !n;
-      head.classList.toggle('bx56106-selection', !!n);
+    var majBarre = function (force) {
+      var n = coches().length, sel = !!n || force === true;
+      barre.hidden = !sel;
+      head.classList.toggle('bx56106-selection', sel);
       compte.textContent = n + (n > 1 ? ' cochés' : ' coché');
       boutons.trash.hidden = etat.role === 'trash';
       boutons.archive.hidden = etat.role === 'archive';
-      if (deplacer.options.length <= 1 || deplacer.dataset.dossier !== etat.folder) {
-        deplacer.textContent = ''; deplacer.dataset.dossier = etat.folder;
-        deplacer.appendChild(el('option', { value: '', text: '📁 Déplacer…' }));
-        (etat.folders || []).forEach(function (f) { if (f.name !== (etat.folder || (etat.dossiers56106 || {}).inbox)) deplacer.appendChild(el('option', { value: f.name, text: f.court || f.label })); });
-      }
+      if (!sel) fermerD(false); else if (!panneauD.hidden) remplirD();
+      poser(sel);
       ajusterHauteur();
     };
     rows.addEventListener('change', function (ev) { if (ev.target.closest('.c5670-pick')) majBarre(); });
@@ -464,35 +559,62 @@
       }).catch(function (e) { toast(e.message, true); }).then(function () { busy(nouveau, false); });
     };
     nouveau.addEventListener('click', creerDossier);
+    // 5.6.118 : menu « ⋯ » d'un dossier affiché SOUS le dossier (et non plus en bas de la fenêtre) ; renommer et supprimer se font dans le
+    // menu même (champ et confirmation en ligne), sans fenêtre native du navigateur (bloquée dans certaines fenêtres d'application).
     var gerer = function (nomImap, court, ancre) {
-      var vieux = $('.bx56106-gerer-menu'); if (vieux) vieux.remove();
-      var m = el('div', { 'class': 'bx56106-menu bx56106-gerer-menu', role: 'menu', 'aria-label': 'Dossier ' + court });
+      var vieux = $('.bx56106-gerer-menu');
+      if (vieux) { var pour = vieux.getAttribute('data-dossier'); vieux.remove(); if (pour === nomImap) { ancre.setAttribute('aria-expanded', 'false'); return; } }
+      $$('.bx56106-gerer[aria-expanded=true]').forEach(function (x) { x.setAttribute('aria-expanded', 'false'); });
+      var m = el('div', { 'class': 'bx56106-menu bx56106-gerer-menu', role: 'menu', 'aria-label': 'Dossier ' + court, 'data-dossier': nomImap });
       var ren = el('button', { type: 'button', role: 'menuitem', 'class': 'bx56106-item', text: '✎ Renommer…' });
       var sup = el('button', { type: 'button', role: 'menuitem', 'class': 'bx56106-item', text: '🗑 Supprimer…' });
-      var fermer = function () { m.remove(); ancre.focus(); };
+      var etatM = el('p', { 'class': 'bx56106-gerer-etat', role: 'status' });
+      var fermer = function () { m.remove(); ancre.setAttribute('aria-expanded', 'false'); ancre.focus(); };
+      var vider = function () { while (m.firstChild) m.removeChild(m.firstChild); };
+      var boutonsFin = function (libelle, danger, agir) {
+        var ok = el('button', { type: 'button', 'class': 'ax-btn' + (danger ? ' danger' : ''), text: libelle });
+        var non = el('button', { type: 'button', 'class': 'ax-btn ghost', text: 'Annuler' });
+        non.addEventListener('click', fermer); ok.addEventListener('click', function () { agir(ok); });
+        return el('div', { 'class': 'bx56106-gerer-actions' }, [ok, non]);
+      };
       ren.addEventListener('click', function () {
-        var nom = window.prompt('Nouveau nom du dossier « ' + court + ' » :', court);
-        m.remove();
-        if (nom === null || !nom.trim() || nom.trim() === court) return;
-        api('m56106/boite/dossier/renommer', { ancien: nomImap, nom: nom.trim(), cle: cle() }).then(function (r) {
-          toast(r.message);
-          return L.dossiers().then(function () { if (etat.folder === nomImap) L.choisir(r.dossier); });
-        }).catch(function (e) { toast(e.message, true); });
+        vider();
+        var champ = el('input', { type: 'text', 'class': 'bx56106-gerer-champ', value: court, maxlength: '80', 'aria-label': 'Nouveau nom du dossier « ' + court + ' »' });
+        var envoyer = function (b) {
+          var nom = champ.value.trim();
+          if (!nom || nom === court) { fermer(); return; }
+          busy(b, true);
+          api('m56106/boite/dossier/renommer', { ancien: nomImap, nom: nom, cle: cle() }).then(function (r) {
+            m.remove(); toast(r.message);
+            return L.dossiers().then(function () { if (etat.folder === nomImap) L.choisir(r.dossier); });
+          }).catch(function (e) { busy(b, false); etatM.textContent = e.message; });
+        };
+        var actions = boutonsFin('Renommer', false, envoyer);
+        champ.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); envoyer(actions.firstChild); } });
+        m.appendChild(el('label', { 'class': 'bx56106-gerer-titre', text: 'Nouveau nom' })); m.appendChild(champ); m.appendChild(actions); m.appendChild(etatM);
+        champ.focus(); champ.select();
       });
       sup.addEventListener('click', function () {
-        m.remove();
-        if (!window.confirm('Supprimer le dossier « ' + court + ' » de la messagerie ?')) return;
-        var envoyer = function (confirme) {
-          return api('m56106/boite/dossier/supprimer', { dossier: nomImap, confirme: confirme || '', cle: cle() }).then(function (r) {
-            if (r.confirmation_requise) { return (!confirme && window.confirm(r.message)) ? envoyer(String(r.nombre)) : null; }   // dossier non vide
-            toast(r.message);
+        vider();
+        var confirme = '';
+        var texte = el('p', { 'class': 'bx56106-gerer-titre', text: 'Supprimer le dossier « ' + court + ' » de la messagerie ?' });
+        var envoyer = function (b) {
+          busy(b, true);
+          api('m56106/boite/dossier/supprimer', { dossier: nomImap, confirme: confirme, cle: cle() }).then(function (r) {
+            if (r.confirmation_requise) {   // dossier non vide : second accord, avec le nombre de courriels qui iraient à la Corbeille
+              busy(b, false); confirme = String(r.nombre); texte.textContent = r.message; b.textContent = 'Confirmer la suppression'; return null;
+            }
+            m.remove(); toast(r.message);
             return L.dossiers().then(function () { if (etat.folder === nomImap) L.choisir((etat.dossiers56106 || {}).inbox || 'INBOX'); });
-          }).catch(function (e) { toast(e.message, true); });
+          }).catch(function (e) { busy(b, false); etatM.textContent = e.message; });
         };
-        envoyer('');
+        var actions = boutonsFin('Supprimer', true, envoyer);
+        m.appendChild(texte); m.appendChild(actions); m.appendChild(etatM);
+        actions.firstChild.focus();
       });
       m.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { ev.preventDefault(); fermer(); } });
       m.appendChild(ren); m.appendChild(sup);
+      ancre.setAttribute('aria-expanded', 'true');
       ancre.parentNode.insertBefore(m, ancre.nextSibling);
       ren.focus();
     };
@@ -557,7 +679,7 @@
       bar.appendChild(mq.racine);
       var sd = el('button', { type: 'button', 'class': 'bx5628-btn', title: 'Classer dans un sous-dossier du dossier client (créé au besoin sous « Dossiers clients »)',
                               'aria-label': 'Classer dans un sous-dossier du dossier client', text: '📂 Sous-dossier client' });
-      sd.addEventListener('click', function () { client.open = true; var s = $('summary', client); if (s) s.focus(); barre.hidden = false; head.classList.add('bx56106-selection'); });
+      sd.addEventListener('click', function () { majBarre(true); client.open = true; var s = $('summary', client); if (s) s.focus(); });
       bar.appendChild(sd);
     };
     new MutationObserver(completerLecteur).observe(panel, { childList: true, subtree: true });
@@ -616,7 +738,10 @@
       if (k === 'k' || k === 'K') { fait(); aller(-1); return; }
       if (k === '/') { fait(); var q = $('.bx5625-search input[name=q]', box); if (q) { q.focus(); q.select(); } return; }
       if (k === '?') { fait(); aide(); return; }
-      if (k === 'Escape') { $$('details.bx56106-filtres[open],details.bx56106-plus[open],details.bx56106-client[open],details.bx56106-dans[open]', box).forEach(function (d) { d.open = false; }); }
+      if (k === 'Escape') {
+        if (ev.target.closest && ev.target.closest('.bx56106-marquer-menu:not([hidden]), .bx56106-deplacer-panneau')) return;
+        $$('details.bx56106-filtres[open],details.bx56106-plus[open],details.bx56106-client[open],details.bx56106-dans[open]', box).forEach(function (d) { d.open = false; });
+      }
     }, true);
 
     // ---- petite largeur : onglets Liste / Lecteur
@@ -655,7 +780,7 @@
     new MutationObserver(function () { raccourcir(); window.requestAnimationFrame(ajusterHauteur); }).observe(head, { childList: true });
 
     window.axh56106liste = { selection: selection, rafraichir: function () { actualiser(); }, agir: agir,
-                             classerSousDossier: function (m) { client.open = true; barre.hidden = false; if (m && m.matter) chargerDossiersClients().then(function () { choixClient.value = m.matter; }); } };
+                             classerSousDossier: function (m) { majBarre(true); client.open = true; if (m && m.matter) chargerDossiersClients().then(function () { choixClient.value = m.matter; }); } };
     if (titre) titre.setAttribute('title', titre.textContent);
   }
 

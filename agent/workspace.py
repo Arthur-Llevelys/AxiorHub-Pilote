@@ -261,7 +261,7 @@ def chat(desk,args,dav,model,box=None,return_result=False):
     # 5.6.96 (R01, R03) : périmètre avant tout. Une question publique est servie par l'outil du bon tour (politique, confirmation du texte exact,
     # budget), jamais par le modèle ni avec le dossier ; le mode « Général » n'emporte aucun contexte du tour précédent.
     from . import recherche_publique5696 as public
-    cadre=public.cadrer(question,{'attachments':attachment_ids})
+    cadre=public.cadrer(question,{'attachments':attachment_ids,'texte_du_modele':bool(args.get('texte_du_modele')),'confirmation_humaine':str(args.get('confirmation_humaine') or '')})   # 5.6.118 (lot F3)
     general=cadre['general']
     if general:question=cadre['texte']
     if return_result and cadre['perimetre']=='public':

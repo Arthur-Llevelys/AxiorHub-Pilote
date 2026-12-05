@@ -223,6 +223,23 @@ def _error_body(error):
         return b''
 
 
+_TLS = {'contexte': None}
+_TLS_VERROU = threading.Lock()
+
+
+def _contexte_tls():
+    """5.6.118 (L3) : contexte TLS par défaut (autorités du système, vérification du nom et du certificat) créé une fois par processus
+    et partagé (un ``SSLContext`` sert plusieurs connexions et fils à la fois). Le créer coûtait 35 à 40 ms sous Windows (lecture du
+    magasin de certificats) à CHAQUE client HTTP, même pour une adresse en clair (sonde d'Ollama de l'en-tête d'Aujourd'hui)."""
+    contexte = _TLS['contexte']
+    if contexte is None:
+        with _TLS_VERROU:
+            contexte = _TLS['contexte']
+            if contexte is None:
+                contexte = _TLS['contexte'] = ssl.create_default_context()
+    return contexte
+
+
 class HTTP:
     def __init__(self, base, username=None, password=None, local_only=False, timeout=45, local_hosts=()):
         p = urllib.parse.urlsplit(base)
@@ -255,7 +272,7 @@ class HTTP:
                 (username + ':' + password).encode()).decode()
         self.opener = urllib.request.build_opener(
             urllib.request.ProxyHandler({}), NoRedirect(), _TrackedHTTPHandler(),
-            _TrackedHTTPSHandler(context=ssl.create_default_context()))
+            _TrackedHTTPSHandler(context=_contexte_tls()))
 
     def request(self, method, url, data=None, headers=None, limit=12_000_000):
         release_before_network(urllib.parse.urlsplit(url).netloc)   # 5.6.32 : aucun verrou SQLite tenu pendant l'appel

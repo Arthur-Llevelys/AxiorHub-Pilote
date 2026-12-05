@@ -132,6 +132,8 @@ JOBS |= {'pieces56117'}   # 5.6.117 (lot H) : pièces au soutien d'un acte — P
 USER_JOBS |= {'pieces56117'}
 JOBS |= {'opportunites5676'}   # 5.6.76 : prospects repérés dans les courriels par le modèle local (propositions)
 JOBS |= {'accord56102'}   # 5.6.102 (lot K) : accord du client détecté (modèle local), plan documents → projet de courriel (jamais d'envoi)
+JOBS |= {'voix_piper56118'}   # 5.6.118 (lot N2) : voix Piper téléchargées à la demande par l'administrateur
+USER_JOBS |= {'voix_piper56118'}
 JOBS |= {'pilote_messagerie56102'}   # 5.6.102 (lot M) : réponse de Pilote dans la messagerie instantanée (« @pilote », « Résumer »)
 USER_JOBS |= {'pilote_messagerie56102'}
 JOBS |= {'ordalie56113_comparer'}   # 5.6.113 (lot 12) : réponse d'AxiorHub et réponse d'Ordalie comparées par le modèle local
@@ -1237,6 +1239,9 @@ class Desk:
         if kind=='tableau56103_dessin':   # 5.6.103 (lot T) : Pilote dessine un schéma pour le tableau blanc (droits de la personne qui l'a demandé)
             from .tableau56103 import job as tableau56103_job
             return tableau56103_job(self,args)
+        if kind=='voix_piper56118':   # 5.6.118 (lot N2) : téléchargement contrôlé (révision figée, sha256) des voix Piper
+            from .piper56118 import job as piper56118_job
+            return piper56118_job(self,args)
         if kind=='pilote_messagerie56102':   # 5.6.102 (lot M) : Pilote répond dans la discussion (droits de la personne qui l'a interpellé)
             from .pilote_messagerie56102 import job as pilote56102_job
             return pilote56102_job(self,args)

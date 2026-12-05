@@ -625,6 +625,9 @@
     function ramener(li) { if (!li) return; const h = liste.clientHeight; if (li.offsetTop < liste.scrollTop || li.offsetTop + li.offsetHeight > liste.scrollTop + h) liste.scrollTop = Math.max(0, li.offsetTop - h / 3); }
     function majListe(missions) {
       const vus = new Set(), haut = liste.scrollTop; let avant = null, decalage = 0;
+      // 5.6.118 (lot G) : ancre = première ligne visible ; les lignes au-dessus peuvent changer de hauteur (états qui avancent, polices du
+      // système) : la ligne ancre est remise exactement où elle était, sans dépendre de l'ancrage de défilement du navigateur
+      const ancre = [...liste.querySelectorAll(':scope > li')].find(x => !x.hidden && x.offsetTop + x.offsetHeight > haut), ecartAncre = ancre ? ancre.offsetTop - haut : 0;
       missions.forEach(m => {
         vus.add(m.id); parId.set(m.id, m);
         let li = liste.querySelector(':scope > li[data-mission-id="' + CSS.escape(m.id) + '"]');
@@ -637,8 +640,10 @@
         avant = li;
       });
       liste.querySelectorAll(':scope > li').forEach(li => { if (!vus.has(li.dataset.missionId)) { if (li.offsetTop < haut) decalage -= li.offsetHeight; parId.delete(li.dataset.missionId); li.remove(); } });
-      if (decalage) liste.scrollTop = haut + decalage;
-      appliquerFiltre(); marquer();
+      appliquerFiltre();
+      if (ancre && ancre.isConnected && !ancre.hidden) { const cible = Math.max(0, ancre.offsetTop - ecartAncre); if (Math.abs(liste.scrollTop - cible) > 1) liste.scrollTop = cible; }
+      else if (decalage) liste.scrollTop = haut + decalage;
+      marquer();
     }
     async function actualiser(force, detailSeul) {
       if (!force && (!auto || document.hidden)) return;

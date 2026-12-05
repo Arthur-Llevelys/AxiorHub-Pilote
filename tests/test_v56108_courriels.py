@@ -591,7 +591,7 @@ class B01Enregistrement(unittest.TestCase):
         self.assertIn('auto.enregistre(revisionAuto)', v5628)
         self.assertIn('form.axhAuto = auto', v5628)
         self.assertIn('avant.axhAuto.quitter()', v5628)
-        self.assertRegex(v5628, r'function fini\(x\) \{ if \(auto\) auto\.arreter\(\);')
+        self.assertRegex(v5628, r'function fini\(x\) \{ if \(auto\) auto\.arreter\((?:true)?\);')   # 5.6.118 (F1) : envoi confirmé, copie locale oubliée
         self.assertIn('!inflight.save && !inflight.send', v5628)
         for nom in os.listdir(STATIC):                                          # aucun acquittement sans révision
             if nom.endswith('.js') and nom.startswith('v5'):

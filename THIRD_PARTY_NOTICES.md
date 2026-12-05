@@ -21,6 +21,11 @@ pont vocal optionnel. Les paquets transitifs exacts de l’image de base doivent
 | curl | paquet Debian | curl | contrôle de santé | compatible |
 | tini | paquet Debian | MIT | init du conteneur | compatible |
 | eSpeak NG | paquet Debian | GPL-3.0-or-later et notices des données vocales | synthèse française locale, processus distinct | conserver licences et sources du paquet ; versions exactes à résoudre au build |
+| piper-tts (Piper, OHF-Voice) | 1.9.0 | GPL-3.0-or-later | voix naturelles locales (5.6.118, lot N2) : postes Windows et macOS, serveur, image Docker | compatible avec l’AGPL-3.0 (article 13) ; avis de licence conservés ; espeak-ng (GPL-3.0-or-later, commit 724808c) intégré |
+| onnxruntime | 1.32.0 | MIT | exécution des modèles de voix Piper | compatible |
+| numpy | 2.5.5 | BSD-3-Clause | dépendance d’onnxruntime | compatible |
+| flatbuffers, protobuf, packaging, pathvalidate | 25.12.19, 7.36.2, 26.4, 3.3.1 | Apache-2.0 ; BSD-3-Clause ; Apache-2.0 OR BSD-2-Clause ; MIT | dépendances d’onnxruntime et de piper-tts | compatibles |
+| Voix Piper (téléchargées à la demande) | révision 0e65c26 de rhasspy/piper-voices | CC0, CC BY 3.0/4.0, CC BY-SA 4.0 selon la voix | lecture vocale ; jamais dans l’installateur, installées par l’administrateur | MODEL_CARD conservé avec chaque voix, crédits affichés dans Paramètres › Voix (SIWIS, UPMC, Sharvard, Hi-Fi TTS…) |
 | Minisign | paquet Debian | ISC | vérification des archives de mise à jour | compatible |
 | FastAPI | 0.116.1 | MIT | pont vocal optionnel | compatible |
 | gradio_client | 1.13.3 | Apache-2.0 | pont vocal optionnel | compatible |

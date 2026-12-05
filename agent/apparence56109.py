@@ -358,7 +358,8 @@ def _lire_reglage(cfg, compte):
     db = Path((cfg or {}).get('state_dir', '.')) / 'desk.sqlite3'
     if not db.is_file():
         return None
-    con = sqlite3.connect('file:%s?mode=ro' % db.as_posix(), uri=True, timeout=2)
+    from .affichage5696 import lecture_partagee as _lecture56118   # 5.6.118 (L3) : connexion de lecture de la requête (schéma analysé une fois par page)
+    con = _lecture56118(db) or sqlite3.connect('file:%s?mode=ro' % db.as_posix(), uri=True, timeout=2)
     try:
         row = con.execute('SELECT value FROM settings WHERE key=?', (_cle(compte),)).fetchone()
     except sqlite3.Error:

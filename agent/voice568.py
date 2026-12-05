@@ -122,23 +122,36 @@ def synthesize(desk,text,owner='cabinet',matter=''):
     if requested not in FOURNISSEURS:raise Stop('fournisseur_voix_invalide')
     # 5.6.94 (V03, V06) : Brindille est produite dans le navigateur ; le serveur ne lit qu'en repli, avec sa voix locale de repli.
     provider=fournisseur_serveur(desk.c)
+    # 5.6.118 (lot N1) : la voix suit l'avatar et la langue ; quand Brindille lit dans le navigateur, ce chemin est le repli du serveur
+    from . import voix_avatar56118 as va
+    try:
+        from .i18n5631 import current as _langue
+        langue=_langue()
+    except Exception:langue='fr'   # noqa: BLE001 — hors requête : français
+    plan=va.plan(desk,owner,langue,p)
+    voix_plan=''
+    if plan['moteur']=='serveur' and (plan['provider'] in FOURNISSEURS or plan['provider']=='piper'):provider,voix_plan=plan['provider'],plan['voice']
+    elif provider=='espeak':voix_plan=va.langue_courte(langue)+va.ESPEAK.get(plan['genre'] if plan['genre']!='neutre' else 'femme','')
     spoken=text
     if provider=='elevenlabs':spoken,_=_external_text(desk,text,owner,matter)
     else:spoken=developper(text)   # 5.6.94 (V04) : abréviations, sigles et nombres développés pour les voix locales
     secret=cfg.get('api_key_file','')
     credential_stamp=str(Path(secret).stat().st_mtime_ns) if secret and Path(secret).is_file() else ''
-    digest=hashlib.sha256(json.dumps([owner,matter,text,spoken,provider,cfg.get('url'),cfg.get('voice'),cfg.get('model'),p['speech_rate'],credential_stamp],ensure_ascii=False).encode()).hexdigest()
+    digest=hashlib.sha256(json.dumps([owner,matter,text,spoken,provider,cfg.get('url'),cfg.get('voice'),cfg.get('model'),p['speech_rate'],credential_stamp,voix_plan],ensure_ascii=False).encode()).hexdigest()
     root=Path(desk.c['state_dir'])/'voice568-cache';root.mkdir(mode=0o700,exist_ok=True);os.chmod(root,0o700)
     path=root/(digest+'.wav');lockpath=root/(digest+'.lock')
     with lockpath.open('a') as lock:
         os.chmod(lockpath,0o600);fcntl.flock(lock,fcntl.LOCK_EX)
         if path.is_file():return _cached_wav(path.read_bytes(),provider)
-        if provider=='espeak':raw=assistant567.speech(desk,spoken,owner)
+        if provider=='espeak':raw=assistant567.speech(desk,spoken,owner,va.voix_espeak({'voice':voix_plan}))
+        elif provider=='piper':   # 5.6.118 (lot N2) : voix Piper installée sur ce serveur
+            from . import piper56118
+            raw=piper56118.synthetiser(desk,spoken,voix_plan,p['speech_rate'])
         elif provider in ('kokoro','chatterbox'):
             http=HTTP(cfg.get('url','http://127.0.0.1:8880'),local_only=True,local_hosts=('kokoro','chatterbox'),timeout=60)
             if secret:http.headers['Authorization']='Bearer '+read_secret(secret)
             body={'input':spoken,'model':cfg.get('model') or ('kokoro' if provider=='kokoro' else 'chatterbox'),
-                  'voice':cfg.get('voice') or ('ff_siwis' if provider=='kokoro' else 'default'),
+                  'voice':(voix_plan if provider=='kokoro' and voix_plan else '') or cfg.get('voice') or ('ff_siwis' if provider=='kokoro' else 'default'),
                   'response_format':'wav','speed':p['speech_rate'],'stream':False}   # 5.6.16 : fichier complet, pas de flux
             raw=http.request('POST',http.base+'/v1/audio/speech',json.dumps(body).encode(),{'Content-Type':'application/json'},32_000_000);raw=_wav(raw)
         else:
