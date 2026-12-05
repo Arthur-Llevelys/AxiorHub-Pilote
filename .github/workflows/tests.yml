@@ -222,6 +222,11 @@ jobs:
         run: python -m pip install --quiet playwright==1.63.0 waitress==3.0.2 cryptography==44.0.0
       - name: Chromium et ses bibliothèques système
         run: python -m playwright install --with-deps chromium
+      - name: Bac à sable du navigateur supervisé (Ubuntu 24.04)
+        # 5.6.118 (lot G) : Ubuntu 24.04 interdit par AppArmor les espaces de noms utilisateur sans privilège ; le navigateur supervisé
+        # (lancé par AxiorHub, avec son bac à sable, contrairement au Chromium de Playwright) ne démarrait pas : P113o en échec depuis
+        # la 5.6.114. Le bac à sable reste actif ; seule la restriction de la machine de test est levée.
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Parcours navigateur
         run: python scripts/parcours-navigateur.py --navigateur chromium --sortie "$RUNNER_TEMP/parcours"
       - name: Captures et console des parcours en échec

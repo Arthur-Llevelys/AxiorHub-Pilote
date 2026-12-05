@@ -4,7 +4,7 @@ from .web5634 import _post
 
 
 # Droits en écriture des routes m5636 (mode autonome : même règle que le serveur, testée).
-ADMIN_ONLY = ('nextcloud/app', 'nextcloud/cle/revoquer', 'microsoft/', 'compte/', 'comptes/')   # 5.6.42 : compte de l'interface
+ADMIN_ONLY = ('nextcloud/app', 'nextcloud/cle/revoquer', 'microsoft/', 'compte/', 'comptes/', 'travaux-sans-suite/')   # 5.6.42 : compte de l'interface
 ASSISTANT_ROUTES = ('contacts/', 'pieces/analyser', 'pieces/ranger-pj', 'corporate/operation', 'corporate/societe', 'corporate/souscription',
                     'outils/memo/rediger', 'travail/ecarter', 'office/reformuler',
                     'talk/')   # 5.6.43 (§ 22) : chacun règle sa propre page Talk
@@ -80,6 +80,11 @@ def api(env, desk, auth, prefix, name, args, method):
             raise Stop('role_insuffisant')
         from . import comptes5642
         return json_out(comptes5642.change(desk, auth, data, owner))
+    if route in ('travaux-sans-suite/simuler', 'travaux-sans-suite/appliquer'):   # 5.6.118 (lot A) : administrateur seul, simulation d'abord
+        from . import reprise56118
+        if route.endswith('simuler'):
+            return json_out(reprise56118.simuler(desk, role))
+        return json_out(reprise56118.appliquer(desk, role, owner, data.get('empreinte')))
     from . import sante5636
     if route == 'erreurs/ecarter':
         return json_out(sante5636.dismiss_errors(desk, owner))

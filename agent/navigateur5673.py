@@ -298,6 +298,7 @@ class Session:
         self.summary = ''
         self.error = ''
         self.url = ''
+        self.sites_seance = set()    # 5.6.118 (audit B10) : sites autorisés « une fois » par l'avocat pendant cette mission
         # 5.6.109 (lot O, G13) : génération de séance, barrière et acquittement de la prise de main
         self.epoch = 0
         self.verrou = threading.Condition()
@@ -623,6 +624,30 @@ class Manager:
             s.state = 'en_cours'
             s.note('Reprise', 'Nouvelle observation ; droits et pause relus')
 
+    def _page_autorisee(self, desk, s, tab, url):
+        """5.6.118 (audit B10) : rien n'est lu (plan, téléchargements) d'une page hors des sites du cabinet ou de la séance. Rend
+        « vierge » (page de départ, rien à lire), « ok » (site autorisé) ou « question » (site atteint par redirection ou clic, soumis à
+        l'avocat avant toute lecture et autorisé par lui). Refusé : la mission s'arrête."""
+        if url in ('', 'about:blank') and s.url in ('', 'about:blank'):
+            return 'vierge'
+        if nav.navigation_refusal(url):
+            raise Stop('origine_courante_non_autorisee')
+        if nav.site_allowed(url, list(sites(desk)) + sorted(s.sites_seance)):
+            return 'ok'
+        site = nav.site_of(url)
+        answer = s.wait({'kind': 'site', 'question': 'La page est arrivée sur %s : autoriser ce site ?' % site,
+                         'description': 'Ce site n’est pas dans la liste du cabinet. Rien n’en a été lu. « Refuser » arrête la mission ; '
+                                        '« Toujours » l’ajoute à la liste.', 'site': site})
+        tab.refs.reset()
+        if answer.get('choix') == 'toujours':
+            save_sites(desk, s.owner, ' '.join(sites(desk) + [site]))
+        elif answer.get('choix') in ('autoriser', 'reprendre'):
+            s.sites_seance.add(site)
+        else:
+            s.note('Refusé', 'Site atteint sans autorisation', url)
+            raise Stop('origine_courante_non_autorisee')
+        return 'question'
+
     def _loop(self, s, tab, browser):
         from . import navigateur56109 as N
         desk = self._desk()
@@ -640,7 +665,13 @@ class Manager:
                 epoch = s.epoch
                 try:
                     with N.barriere(s, epoch, desk):
-                        self._collect_downloads(desk, s, browser)
+                        url, title = tab.info()
+                    etat_page = self._page_autorisee(desk, s, tab, url)   # 5.6.118 (audit B10) : origine contrôlée avant toute lecture
+                    if etat_page == 'question':
+                        continue                                 # site autorisé à l'instant : nouvelle observation complète
+                    if etat_page == 'ok':
+                        with N.barriere(s, epoch, desk):
+                            self._collect_downloads(desk, s, browser)
                     if s.dialogue:   # boîte de dialogue native : jamais acceptée ni fermée par l'agent
                         s.wait({'kind': 'question', 'question': 'Boîte de dialogue du site : à traiter par vous dans la fenêtre.',
                                 'description': 'Le site affiche un message système. Lisez-le et répondez dans la fenêtre du navigateur, puis « Reprendre ».'})
@@ -649,8 +680,10 @@ class Manager:
                         last = 'L’avocat a traité la boîte de dialogue du site.'
                         continue
                     with N.barriere(s, epoch, desk):
-                        url, title = tab.info()
-                        plan, _count = tab.plan()
+                        plan, _count = tab.plan() if etat_page == 'ok' else ('Page vierge : ouvrez un site autorisé.', 0)
+                        apres, _ = tab.info()
+                        if apres != url:                         # la page a changé pendant la lecture : plan jeté, nouvelle observation
+                            continue
                         obs = N.observer(tab, url, title, epoch)
                     s.url = url
                     if connexion_refusee(url, title, plan):   # 5.6.113 : refus de Google dans un navigateur piloté : fenêtre normale, jamais de contournement
@@ -757,6 +790,8 @@ class Manager:
                     return 'L’avocat a refusé le site %s : choisissez une autre source ou terminez.' % site
                 if answer['choix'] == 'toujours':
                     save_sites(desk, s.owner, ' '.join(sites(desk) + [site]))
+                else:
+                    s.sites_seance.add(site)   # 5.6.118 : autorisé une fois = pour la suite de cette mission seulement
             known = tab.targets()
             before = tab.info()[0]
             tab.navigate(url)

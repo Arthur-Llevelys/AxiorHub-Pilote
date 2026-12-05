@@ -377,16 +377,22 @@ def coller(desk, auth, acteur, mode, elements, dst_ident, dossier, cle, sources_
 
     def faire():
         faits, pris, annulables = [], set(), []
-        for s, chemin, etag in prepares:
-            if mode == 'deplacer' and s.ident == d.ident and F._parent(chemin) == dossier:
-                continue                                  # couper puis coller au même endroit : rien à faire
-            nom = nom_libre(d, dossier, F._nom(chemin), pris)
-            pris.add(nom)
-            cible = d.autoriser(F._joindre(dossier, F.nom_valide(nom)), acteur)
-            F.transfert(desk, acteur, mode, s, chemin, etag, d, cible)
-            apres = _etag_actuel(d, cible)
-            faits.append({'avant': chemin, 'apres': cible, 'nom': nom})
-            annulables.append({'s': d.ident, 's_avant': s.ident, 'avant': chemin, 'apres': cible, 'etag': (apres or {}).get('etag', '')})
+        interruption = ''
+        try:   # 5.6.118 (audit B07) : un arrêt en cours de lot rend ce qui a été fait, avec son annulation ; jamais un échec global muet
+            for s, chemin, etag in prepares:
+                if mode == 'deplacer' and s.ident == d.ident and F._parent(chemin) == dossier:
+                    continue                                  # couper puis coller au même endroit : rien à faire
+                nom = nom_libre(d, dossier, F._nom(chemin), pris)
+                pris.add(nom)
+                cible = d.autoriser(F._joindre(dossier, F.nom_valide(nom)), acteur)
+                F.transfert(desk, acteur, mode, s, chemin, etag, d, cible)
+                apres = _etag_actuel(d, cible)
+                faits.append({'avant': chemin, 'apres': cible, 'nom': nom})
+                annulables.append({'s': d.ident, 's_avant': s.ident, 'avant': chemin, 'apres': cible, 'etag': (apres or {}).get('etag', '')})
+        except Exception as ex:   # noqa: BLE001 — rien de fait : l'erreur d'origine remonte telle quelle
+            if not faits:
+                raise
+            interruption = str(ex).split(':')[0] if isinstance(ex, Stop) else 'erreur_inattendue'
         n = len(faits)
         libelle = ('%s %d élément%s' % ('copie de' if mode == 'copier' else 'déplacement de', n, 's' if n > 1 else '')) if n != 1 else (
             '%s « %s »' % ('copie de' if mode == 'copier' else 'déplacement de', faits[0]['nom']))
@@ -396,7 +402,12 @@ def coller(desk, auth, acteur, mode, elements, dst_ident, dossier, cle, sources_
                                                    F._nom(dossier) or dossier)
         if renommes:
             message += ' Nom déjà pris : %s.' % ', '.join('« %s »' % f['nom'] for f in renommes[:5])
-        return {'ok': True, 'faits': faits, 'annulation': annulation, 'message': message}
+        if interruption:
+            reste = len(prepares) - n
+            message += (' Opération interrompue : seuls ces éléments sont confirmés ; %d autre%s non traité%s. Vous pouvez annuler ce qui a été fait ; '
+                        'vérifiez les éléments restants avant de relancer.' % (reste, 's' if reste > 1 else '', 's' if reste > 1 else ''))
+        return {'ok': not interruption, 'partiel': bool(interruption), 'erreur_code': interruption, 'faits': faits, 'annulation': annulation,
+                'message': message}
     return F.executer(desk, acteur, cle, 'x117_coller', {'m': mode, 'e': [(s.ident, c, e) for s, c, e in prepares], 'd': d.ident, 'v': dossier}, faire)
 
 

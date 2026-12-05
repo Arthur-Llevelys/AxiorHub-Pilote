@@ -163,6 +163,8 @@ class Launcher(unittest.TestCase):
             p = poste.paths(home)
             if WINDOWS:
                 self.assertEqual(p['data'].relative_to(Path(home).absolute()), Path('AppData/Local/AxiorHub Pilote/donnees'))
+            elif sys.platform == 'darwin':   # 5.6.118 (lot G) : poste macOS depuis la 5.6.117 (essais GitHub sur Mac)
+                self.assertEqual(p['data'].relative_to(Path(home).absolute()), Path('Library/Application Support/AxiorHub Pilote/donnees'))
             else:
                 self.assertEqual(p['data'].relative_to(Path(home).absolute()), Path('.local/share/axiorhub-pilote'))
             self.assertTrue(p['data'].is_absolute())

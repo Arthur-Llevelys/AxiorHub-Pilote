@@ -495,47 +495,54 @@ def appliquer(desk, acteur, data, owner='cabinet'):
                 groupes.setdefault(choix[u], []).append(u)
             elif u in presents:
                 echecs.append({'uid': u, 'motif': B.MOTIFS['absent']})
-        for (matter, theme), groupe in groupes.items():
-            pause5629.checkpoint(desk)
-            sd = B.sous_dossier(desk, acteur, owner, matter, box=box)
-            if sd['cree']:
-                crees.append((sd['dossier'], 'dossier', matter))
-            cible = sd['dossier']
-            if theme:
-                nom = cible + sep + B.nom_sur(theme, sep)
-                if nom not in {x['name'] for x in B.lister_imap(box)}:
-                    B._creer(desk, box, nom)
-                    crees.append((nom, 'theme', matter))
-                cible = nom
-            _select(box, dossier, False)                      # la création a pu changer la sélection : rétablie, UIDVALIDITY recontrôlée
-            if str(box.validity) != validite:
-                raise Stop('boite_reindexee')
-            if cible == dossier:
-                echecs += [{'uid': u, 'motif': 'déjà dans ce sous-dossier'} for u in groupe]
-                continue
-            pause5629.checkpoint(desk)
-            accepte = B._deplacer(box, groupe, cible)
-            restants = set(B._presents(box, groupe))
-            partis = [u for u in groupe if u not in restants]
-            echecs += [{'uid': u, 'motif': B.MOTIFS['refuse' if not accepte else 'non_constate']} for u in groupe if u in restants]
-            if not partis:
-                continue
-            B._suivre_deplacement(desk, cfg, dossier, partis, cible)
-            cible_validite = str(box.select(cible))           # lecture seule : retrouver chaque courriel à sa nouvelle place
-            pris = set()
-            for u in partis:
-                mail = entetes[u]
-                nouveau = _trouver(box, mail.mid)
-                if nouveau in pris:
-                    nouveau = ''
-                pris.add(nouveau)
-                lien, registre = _rattacher(desk, acteur, cfg, mail, matter, cible, cible_validite, nouveau) if nouveau else ('', '')
-                elements.append({'uid': u, 'mid': mail.mid, 'objet': mail.subject[:300], 'expediteur': str(mail.msg.get('From', ''))[:300], 'matter': matter,
-                                 'theme': theme, 'raison': '', 'cible': cible, 'cible_validite': cible_validite, 'cible_uid': nouveau, 'lien': lien,
-                                 'registre': registre, 'mail': mail})
-            _select(box, dossier, False)
-            if str(box.validity) != validite:
-                raise Stop('boite_reindexee')
+        interruption = ''
+        try:   # 5.6.118 (audit B08) : un arrêt en cours de lot garde ce qui a été déplacé (journal, annulation) ; jamais un lot perdu
+            for (matter, theme), groupe in groupes.items():
+                pause5629.checkpoint(desk)
+                sd = B.sous_dossier(desk, acteur, owner, matter, box=box)
+                if sd['cree']:
+                    crees.append((sd['dossier'], 'dossier', matter))
+                cible = sd['dossier']
+                if theme:
+                    nom = cible + sep + B.nom_sur(theme, sep)
+                    if nom not in {x['name'] for x in B.lister_imap(box)}:
+                        B._creer(desk, box, nom)
+                        crees.append((nom, 'theme', matter))
+                    cible = nom
+                _select(box, dossier, False)                      # la création a pu changer la sélection : rétablie, UIDVALIDITY recontrôlée
+                if str(box.validity) != validite:
+                    raise Stop('boite_reindexee')
+                if cible == dossier:
+                    echecs += [{'uid': u, 'motif': 'déjà dans ce sous-dossier'} for u in groupe]
+                    continue
+                pause5629.checkpoint(desk)
+                accepte = B._deplacer(box, groupe, cible)
+                restants = set(B._presents(box, groupe))
+                partis = [u for u in groupe if u not in restants]
+                echecs += [{'uid': u, 'motif': B.MOTIFS['refuse' if not accepte else 'non_constate']} for u in groupe if u in restants]
+                if not partis:
+                    continue
+                B._suivre_deplacement(desk, cfg, dossier, partis, cible)
+                cible_validite = str(box.select(cible))           # lecture seule : retrouver chaque courriel à sa nouvelle place
+                pris = set()
+                for u in partis:
+                    mail = entetes[u]
+                    nouveau = _trouver(box, mail.mid)
+                    if nouveau in pris:
+                        nouveau = ''
+                    pris.add(nouveau)
+                    lien, registre = _rattacher(desk, acteur, cfg, mail, matter, cible, cible_validite, nouveau) if nouveau else ('', '')
+                    elements.append({'uid': u, 'mid': mail.mid, 'objet': mail.subject[:300], 'expediteur': str(mail.msg.get('From', ''))[:300], 'matter': matter,
+                                     'theme': theme, 'raison': '', 'cible': cible, 'cible_validite': cible_validite, 'cible_uid': nouveau, 'lien': lien,
+                                     'registre': registre, 'mail': mail})
+                _select(box, dossier, False)
+                if str(box.validity) != validite:
+                    raise Stop('boite_reindexee')
+        except Exception as ex:   # noqa: BLE001 — rien de fait : l'erreur d'origine remonte telle quelle
+            if not elements and not crees:
+                raise
+            interruption = str(ex).split(':')[0] if isinstance(ex, Stop) else 'erreur_inattendue'
+            echecs.append({'uid': '', 'motif': 'lot interrompu, vérifier les courriels restants avant de relancer'})
         # raison notée au journal : règles 1 à 3 relues sur les en-têtes (la règle 4 lit le texte : « choix confirmé par l'avocat »)
         for el in elements:
             proposee, raison, confiance, _ = determiner(desk, cfg, el['mail'], visibles, avec_proposition=False)
@@ -560,7 +567,7 @@ def appliquer(desk, acteur, data, owner='cabinet'):
         if crees:
             message += ' Sous-dossier%s créé%s : %s.' % ('s' if len(crees) > 1 else '', 's' if len(crees) > 1 else '',
                                                         ', '.join('« %s »' % lisible(c[0], sep, pref) for c in crees)[:300])
-        out = {'lot': lot if (elements or crees) else '', 'classes': n, 'uids_classes': [el['uid'] for el in elements], 'echecs': echecs,
+        out = {'partiel': bool(interruption), 'erreur_code': interruption, 'lot': lot if (elements or crees) else '', 'classes': n, 'uids_classes': [el['uid'] for el in elements], 'echecs': echecs,
                'crees': [lisible(c[0], sep, pref) for c in crees], 'message': message,
                'annulable_jusqu_au': (datetime.now(timezone.utc) + timedelta(days=JOURS_ANNULATION)).isoformat(timespec='seconds') if n else ''}
         desk.audit('classement56117_lot', {'lot': lot, 'demandes': len(uids), 'classes': n, 'echecs': len(echecs), 'sous_dossiers_crees': len(crees),

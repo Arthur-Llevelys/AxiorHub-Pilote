@@ -58,7 +58,7 @@ SCHEMA = '''
 CREATE TABLE IF NOT EXISTS controles_parties56117(id TEXT PRIMARY KEY, dossier TEXT NOT NULL, auteur TEXT NOT NULL, role TEXT NOT NULL DEFAULT '',
   etat TEXT NOT NULL, sources_json TEXT NOT NULL, options_json TEXT NOT NULL, parties_json TEXT NOT NULL, cle TEXT NOT NULL, empreinte TEXT NOT NULL,
   job_id TEXT NOT NULL DEFAULT '', avancement INTEGER NOT NULL DEFAULT 0, total INTEGER NOT NULL DEFAULT 0, credits_estimes INTEGER NOT NULL DEFAULT 0,
-  cree_le TEXT NOT NULL, maj_le TEXT NOT NULL, UNIQUE(auteur, cle));
+  cree_le TEXT NOT NULL, maj_le TEXT NOT NULL, connexion_json TEXT NOT NULL DEFAULT '{}', UNIQUE(auteur, cle));
 CREATE INDEX IF NOT EXISTS controles_parties56117_d ON controles_parties56117(dossier, cree_le);
 CREATE TABLE IF NOT EXISTS resultats_parties56117(id TEXT PRIMARY KEY, controle TEXT NOT NULL, dossier TEXT NOT NULL, partie TEXT NOT NULL, siren TEXT NOT NULL DEFAULT '',
   version_depart INTEGER NOT NULL DEFAULT 0, source TEXT NOT NULL, etat TEXT NOT NULL, message TEXT NOT NULL DEFAULT '', lu_le TEXT NOT NULL DEFAULT '',
@@ -86,6 +86,9 @@ def ensure_schema(desk):
     if desk.db.in_transaction:
         desk.db.commit()
     desk.db.executescript(SCHEMA)
+    # 5.6.118 (audit B12) : compte Infogreffe accepté au lancement (identifiant, génération, mode), relu avant chaque lecture payante
+    if 'connexion_json' not in {r[1] for r in desk.db.execute('PRAGMA table_info(controles_parties56117)')}:
+        desk.db.execute("ALTER TABLE controles_parties56117 ADD COLUMN connexion_json TEXT NOT NULL DEFAULT '{}'")
     desk.db.commit()
     _PRET.add(cle)
 
@@ -219,25 +222,37 @@ def lancer(desk, acteur, ident, data):
     retenues = [{'id': i, 'version': index[i]['version'], 'role': index[i]['role'], 'siren': index[i].get('siren', ''), 'nom': index[i]['nom']} for i in ids]
     sirens = {re.sub(r'\s', '', p['siren']) for p in retenues if p['siren']}
     credits = len(sirens) * IG.CREDITS_FICHE if 'infogreffe' in sources and IG.mode_connexion(desk) == 'production' else 0
+    connexion = IG.connexion(desk) if 'infogreffe' in sources else None
+    compte_source = {k: connexion[k] for k in ('id', 'generation', 'environment')} if connexion is not None else {}
     empreinte = hashlib.sha256(json.dumps([did, ids, sources, options], ensure_ascii=False).encode('utf-8')).hexdigest()
     if desk.db.in_transaction:
         desk.db.commit()
-    deja = desk.db.execute('SELECT * FROM controles_parties56117 WHERE auteur=? AND cle=?', (a.compte, cle)).fetchone()
-    if deja is not None:
-        if deja['empreinte'] != empreinte or deja['dossier'] != did:
-            raise Stop('cle_idempotence_deja_utilisee')
-        return {'controle': deja['id'], 'job': deja['job_id'], 'etat': deja['etat'], 'rejoue': True}
-    cid = 'cp-' + uuid.uuid4().hex[:20]
-    quand = _now()
-    desk.db.execute('INSERT INTO controles_parties56117(id,dossier,auteur,role,etat,sources_json,options_json,parties_json,cle,empreinte,total,credits_estimes,cree_le,maj_le) '
-                    'VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)', (cid, did, a.compte, a.role, 'en_attente', json.dumps(sources), json.dumps(options),
-                                                           json.dumps(retenues, ensure_ascii=False), cle, empreinte, len(retenues), credits, quand, quand))
-    desk.db.commit()
-    job = desk.enqueue('parties56117', {'controle': cid, 'matter': did})
-    desk.db.execute('UPDATE controles_parties56117 SET job_id=? WHERE id=?', (str(job), cid))
-    desk.db.commit()
-    D._journal(desk, did, a.compte, 'parties_verification_lancee', {'controle': cid, 'parties': len(retenues), 'sources': sources})
-    desk.db.commit()
+    # 5.6.118 (audit B04) : contrôle, travail et journal validés ensemble ; jamais un contrôle « en attente » sans travail
+    desk.db.execute('BEGIN IMMEDIATE')
+    try:
+        deja = desk.db.execute('SELECT * FROM controles_parties56117 WHERE auteur=? AND cle=?', (a.compte, cle)).fetchone()
+        if deja is not None:
+            if deja['empreinte'] != empreinte or deja['dossier'] != did:
+                raise Stop('cle_idempotence_deja_utilisee')
+            desk.db.commit()
+            if not deja['job_id']:   # reste d'une version antérieure : à reprendre depuis Diagnostic (administrateur)
+                raise Stop('controle_sans_travail_a_reprendre')
+            return {'controle': deja['id'], 'job': deja['job_id'], 'etat': deja['etat'], 'rejoue': True}
+        cid = 'cp-' + uuid.uuid4().hex[:20]
+        quand = _now()
+        desk.db.execute('INSERT INTO controles_parties56117(id,dossier,auteur,role,etat,sources_json,options_json,parties_json,cle,empreinte,total,credits_estimes,'
+                        'cree_le,maj_le,connexion_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                        (cid, did, a.compte, a.role, 'en_attente', json.dumps(sources), json.dumps(options), json.dumps(retenues, ensure_ascii=False), cle,
+                         empreinte, len(retenues), credits, quand, quand, json.dumps(compte_source)))
+        job = desk.enqueue('parties56117', {'controle': cid, 'matter': did}, transactional=True, origin='user')
+        desk.db.execute('UPDATE controles_parties56117 SET job_id=? WHERE id=?', (str(job), cid))
+        D._journal(desk, did, a.compte, 'parties_verification_lancee', {'controle': cid, 'parties': len(retenues), 'sources': sources})
+        desk.db.commit()
+    except BaseException:
+        if desk.db.in_transaction:
+            desk.db.rollback()
+        raise
+    desk.notify_queued(job, {'controle': cid, 'matter': did})
     desk.audit('parties56117_lancer', {'controle': cid, 'parties': len(retenues), 'credits_estimes': credits})
     return {'controle': cid, 'job': str(job), 'etat': 'en_attente', 'rejoue': False}
 
@@ -281,7 +296,11 @@ def _lire_entreprises(desk, siren):
 def _lire_infogreffe(desk, c, siren):
     from . import infogreffe56117 as IG
     try:
-        out = IG.lire_identite(desk, siren, c['auteur'], c['dossier'], cle='parties:%s:%s' % (c['id'], siren))
+        attendue = json.loads(c['connexion_json'] or '{}')   # 5.6.118 (audit B12) : le compte accepté, pas celui réglé depuis
+        courante = IG.connexion(desk)
+        if not attendue or courante is None or any(courante[k] != attendue.get(k) for k in ('id', 'generation', 'environment')):
+            return 'indisponible', 'Connexion Infogreffe modifiée depuis votre accord : rien n’a été lu ; relancez le contrôle.', {}, False
+        out = IG.lire_identite(desk, siren, c['auteur'], c['dossier'], cle='parties:%s:%s' % (c['id'], siren), role=c['role'])
     except Stop as ex:
         code = str(ex).split(':')[0]
         return 'indisponible', IG.MESSAGES.get(code, 'Infogreffe indisponible.'), {}, False
@@ -315,7 +334,8 @@ def _lire_bodacc(desk, siren):
     from . import registres5688 as registres
     depuis = (datetime.now(timezone.utc) - timedelta(days=PERIODE_BODACC_JOURS)).date().isoformat()
     try:
-        got = registres.annonces_completes(desk, siren, depuis=depuis)
+        from .pause5629 import checkpoint   # 5.6.118 (audit B06) : la pause arrête la pagination entre deux pages
+        got = registres.annonces_completes(desk, siren, depuis=depuis, controle=lambda: checkpoint(desk))
     except registres.SourceIndisponible:
         return 'indisponible', 'Le BODACC ne répond pas.', {}, False
     annonces = [{'id': a['id'], 'date': a['date'], 'famille': a['famille_libelle'] or a['famille'], 'type': a['type_libelle'], 'url': a['url']} for a in got['annonces']][:50]
@@ -349,9 +369,17 @@ def executer(desk, args):
     try:
         for r in retenues:
             checkpoint(desk)
+            _, actuelles = _parties(desk, acteur, c['dossier'])    # 5.6.118 : droits et parties relus avant chaque partie
+            index = {x['id']: x for x in actuelles}
             p = index.get(r['id'])
             if p is None:                                          # partie retirée entre-temps
                 fait += 1
+                continue
+            if p['version'] != r['version']:                       # partie modifiée depuis l'accord : rien n'est lu pour elle
+                _resultat(desk, c, p, 'registre', 'a_confirmer', 'Partie modifiée depuis votre accord : relancez le contrôle.', lu_le=_now())
+                fait += 1
+                desk.db.execute('UPDATE controles_parties56117 SET avancement=?, maj_le=? WHERE id=?', (fait, _now(), c['id']))
+                desk.db.commit()
                 continue
             ok, motif = applicabilite(p)
             if not ok:
@@ -359,6 +387,12 @@ def executer(desk, args):
             else:
                 siren = re.sub(r'\s', '', p['siren'])
                 for source in sources:
+                    checkpoint(desk)
+                    _, courantes = _parties(desk, acteur, c['dossier'])
+                    actuelle = next((x for x in courantes if x['id'] == p['id']), None)
+                    if actuelle is None or actuelle['version'] != r['version']:
+                        _resultat(desk, c, p, 'registre', 'a_confirmer', 'Partie modifiée pendant le contrôle : relancez le contrôle.', lu_le=_now())
+                        break
                     if (siren, source) not in lus:                 # même SIREN sous plusieurs rôles : une seule lecture
                         lecteur = {'entreprises': lambda: _lire_entreprises(desk, siren), 'infogreffe': lambda: _lire_infogreffe(desk, c, siren),
                                    'inpi': lambda: _lire_inpi(desk, siren), 'bodacc': lambda: _lire_bodacc(desk, siren)}[source]
@@ -369,11 +403,14 @@ def executer(desk, args):
             fait += 1
             desk.db.execute('UPDATE controles_parties56117 SET avancement=?, maj_le=? WHERE id=?', (fait, _now(), c['id']))
             desk.db.commit()
+        checkpoint(desk)                                           # 5.6.118 : options (veille, actes) après relecture des droits et de la pause
+        _, actuelles = _parties(desk, acteur, c['dossier'])
+        index = {x['id']: x for x in actuelles}
+        _options(desk, c, did, [index[r['id']] for r in retenues if r['id'] in index and index[r['id']]['version'] == r['version']], options)
     except Stop:
         desk.db.execute("UPDATE controles_parties56117 SET etat='interrompu', maj_le=? WHERE id=?", (_now(), c['id']))
         desk.db.commit()
         raise
-    _options(desk, c, did, [index[r['id']] for r in retenues if r['id'] in index], options)
     desk.db.execute("UPDATE controles_parties56117 SET etat='termine', avancement=total, maj_le=? WHERE id=?", (_now(), c['id']))
     desk.db.commit()
     F.D._journal(desk, did, c['auteur'], 'parties_verification_terminee', {'controle': c['id']})

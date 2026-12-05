@@ -469,6 +469,13 @@ def _apres_question(desk, sid, brut):
     return q, etat
 
 
+def _garde_sortie(desk, a, dossier):
+    """5.6.118 (audit B11) : politique de sortie du cabinet relue juste avant chaque échange qui porte des données du dossier."""
+    from . import data_policy5689 as dp
+    dp.exiger(desk.c, 'outil_mcp', PROVIDER, finalite='questionnaire_document', dossiers=(dossier,) if dossier else (),
+              labels=('dossier', 'documents'), acteur=a.compte, role=a.role)
+
+
 def lancer(desk, acteur, mid, qid, cle):
     """Nouvelle session d'un questionnaire APPROUVÉ (version relue), valeurs connues du dossier transmises pour les variables déclarées."""
     from . import questionnaire56117 as Q
@@ -482,6 +489,7 @@ def lancer(desk, acteur, mid, qid, cle):
     connues = {v['cle']: v['affichage'] for v in et['champs'] if v['cle'] in json.loads(q['variables'] or '[]') and v['valeur']}
 
     def faire():
+        _garde_sortie(desk, a, did)
         _verifier_version(ad, q)
         nouv = _distant(ad.nouvelle_session, q['entretien'])
         sid = uuid.uuid4().hex
@@ -547,6 +555,7 @@ def repondre(desk, acteur, sid, reponses, version, cle):
     ad = _adaptateur(desk, 'questionnaire.session')
 
     def faire():
+        _garde_sortie(desk, a, s['matter'])
         _verifier_version(ad, q)
         brut = _distant(ad.poser, s['entretien'], s['session_distante'], _secret(desk, s['id']), variables, question.get('question_name', ''),
                         question.get('event_list'))
@@ -571,6 +580,7 @@ def reprendre(desk, acteur, sid, cle):
     ad = _adaptateur(desk, 'questionnaire.session')
 
     def faire():
+        _garde_sortie(desk, a, s['matter'])
         _verifier_version(ad, q)
         brut = _distant(ad.variables, s['entretien'], s['session_distante'], _secret(desk, s['id']))
         reprises = {}

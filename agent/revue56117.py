@@ -482,12 +482,23 @@ def remplir(desk, acteur, mid, mode, documents, cle):
             raise Stop('aucun_document')
         ident = uuid.uuid4().hex
         quand = desk.now()
-        desk.db.execute("INSERT INTO revue56117_demandes(id,matter,acteur,role,jeu,documents,questions,etat,cree_le,maj_le) VALUES(?,?,?,?,?,?,?,'en_file',?,?)",
-                        (ident, m['id'], a.compte, a.role, jeu, json.dumps(docs, ensure_ascii=False), json.dumps([q['id'] for q in qs]), quand, quand))
-        desk.db.commit()
-        job = desk.enqueue(JOB, {'demande': ident, 'matter': m['id']}, priority=0, origin='user')
-        desk.db.execute('UPDATE revue56117_demandes SET job_id=? WHERE id=?', (int(job or 0), ident))
-        desk.db.commit()
+        # 5.6.118 (audit B05) : demande et travail validés ensemble, contrôle « déjà en cours » refait sous verrou d'écriture
+        if desk.db.in_transaction:
+            desk.db.commit()
+        desk.db.execute('BEGIN IMMEDIATE')
+        try:
+            if desk.db.execute("SELECT 1 FROM revue56117_demandes WHERE matter=? AND etat IN ('en_file','en_cours')", (m['id'],)).fetchone():
+                raise Stop('remplissage_en_cours')
+            desk.db.execute("INSERT INTO revue56117_demandes(id,matter,acteur,role,jeu,documents,questions,etat,cree_le,maj_le) VALUES(?,?,?,?,?,?,?,'en_file',?,?)",
+                            (ident, m['id'], a.compte, a.role, jeu, json.dumps(docs, ensure_ascii=False), json.dumps([q['id'] for q in qs]), quand, quand))
+            job = desk.enqueue(JOB, {'demande': ident, 'matter': m['id']}, priority=0, origin='user', transactional=True)
+            desk.db.execute('UPDATE revue56117_demandes SET job_id=? WHERE id=?', (int(job or 0), ident))
+            desk.db.commit()
+        except BaseException:
+            if desk.db.in_transaction:
+                desk.db.rollback()
+            raise
+        desk.notify_queued(job, {'demande': ident, 'matter': m['id']})
         desk.audit('revue56117_remplissage_demande', {'matter': m['id'], 'id': ident, 'documents': len(docs), 'questions': len(qs), 'par': a.compte})
         return {'id': ident, 'etat': 'en_file', 'documents': len(docs),
                 'message': 'Remplissage lancé en arrière-plan pour %d document%s : l’avancement s’affiche dans la vue.' % (len(docs), '' if len(docs) == 1 else 's')}

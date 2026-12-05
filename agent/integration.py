@@ -325,15 +325,22 @@ def threads(desk, limit=30, purger=True):
     return historique56109.fils_recents(desk, max(1, min(int(limit), 100)))
 
 
-def thread_messages(desk, thread_id):
+def thread_messages(desk, thread_id, before_id=None, limit=100):
+    """5.6.118 (audit B09) : les ``limit`` messages les plus récents (avant ``before_id`` pour remonter), en ordre chronologique ;
+    une longue conversation montre toujours sa fin."""
     if not re.fullmatch(r'[a-f0-9]{32}', thread_id or ''):
         raise Stop('conversation_invalide')
     if not desk.db.execute('SELECT 1 FROM assistant_threads WHERE id=?', (thread_id,)).fetchone():
         raise Stop('conversation_absente')
     from . import historique56109   # 5.6.109 (lot H, F09) : en requête, même réponse « absente » pour le fil d'une autre personne
     historique56109.exiger_lecture_requete(desk, thread_id)
-    return [dict(x) for x in desk.db.execute(
-        'SELECT * FROM assistant_messages WHERE thread_id=? ORDER BY id LIMIT 100', (thread_id,))]
+    limite = max(1, min(int(limit or 100), 200))
+    sql, params = 'SELECT * FROM assistant_messages WHERE thread_id=?', [thread_id]
+    if before_id not in (None, ''):
+        sql += ' AND id<?'
+        params.append(int(before_id))
+    params.append(limite)
+    return list(reversed([dict(x) for x in desk.db.execute(sql + ' ORDER BY id DESC LIMIT ?', params)]))
 
 
 def cabinet_search(c, query, limit=12):

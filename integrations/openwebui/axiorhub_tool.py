@@ -1,7 +1,7 @@
 """
 title: AxiorHub Avocat
 author: AxiorHub
-version: 5.6.117
+version: 5.6.118
 description: Cabinet opérant avec apprentissage métier explicite, banc juridique et routage local-first contrôlé.
 requirements: pydantic
 """
@@ -13,7 +13,20 @@ import re
 import time
 from urllib.parse import urlencode
 from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+
+class _SansRedirection(HTTPRedirectHandler):
+    """5.6.118 (audit B14) : aucune redirection suivie ; l'en-tête Authorization ne part jamais vers une autre adresse."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_transport=build_opener(_SansRedirection())
+
+
+def urlopen(request, timeout=60):
+    return _transport.open(request, timeout=timeout)
 
 from pydantic import BaseModel, Field
 
@@ -182,6 +195,9 @@ class Tools:
                 body=json.loads(exc.read().decode("utf-8"))
                 if isinstance(body,dict):result["details"]=body.get("error") or body.get("message") or body
             except (ValueError,UnicodeError,OSError,AttributeError):pass
+            if 300<=exc.code<400:   # 5.6.118 (audit B14) : redirection refusée, rien n'est envoyé à la nouvelle adresse
+                return {"error":"AxiorHub a répondu par une redirection : elle n’a pas été suivie et la clé n’a été envoyée nulle part ailleurs. "
+                                "Vérifiez l’adresse AxiorHub dans les réglages de l’outil (https et chemin exact).","status":exc.code}
             if exc.code>=500:   # 5.6.114 (B4, B5) : erreur interne d'AxiorHub dite clairement, avec sa référence si AxiorHub en donne une
                 corps=body if isinstance(body,dict) else {}
                 entetes=getattr(exc,"headers",None)
@@ -189,9 +205,14 @@ class Tools:
                 if not ref and entetes is not None:
                     ref=str(entetes.get("X-Error-Reference") or entetes.get("X-Request-Id") or "")
                 ref=ref[:80]
-                result["error"]=("AxiorHub a rencontré une erreur interne (%d) : la demande n’a pas abouti, rien n’a été modifié par cet appel. "
-                                 "Réessayez dans un instant ; si l’erreur revient, signalez-la à l’administrateur du cabinet%s."
-                                 %(exc.code," avec la référence "+ref if ref else ""))
+                if method=="GET":
+                    result["error"]=("AxiorHub a rencontré une erreur interne (%d) : la lecture n’a pas abouti ; une lecture ne modifie rien. "
+                                     "Réessayez dans un instant ; si l’erreur revient, signalez-la à l’administrateur du cabinet%s."
+                                     %(exc.code," avec la référence "+ref if ref else ""))
+                else:   # 5.6.118 (audit B13) : le résultat d'une écriture n'est pas connu ; jamais « rien n'a été modifié »
+                    result["error"]=("AxiorHub a rencontré une erreur interne (%d) : le résultat de la demande n’est pas confirmé ; une modification a pu "
+                                     "être enregistrée. Vérifiez le suivi de l’opération avant toute relance ; signalez l’incident à l’administrateur du cabinet%s."
+                                     %(exc.code," avec la référence "+ref if ref else ""))
                 if ref:result["reference"]=ref
                 if corps.get("message"):result["details"]=str(corps["message"])[:300]
             return result
