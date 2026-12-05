@@ -81,6 +81,8 @@ MESSAGES = {
     'nom_pris_partout': 'Trop d’éléments portent déjà ce nom à cet endroit : renommez d’abord.',
     'presse_papiers_vide': 'Rien à coller : copiez ou coupez d’abord des éléments.',
     'deja_a_cet_endroit': 'Ces éléments sont déjà dans ce dossier.',
+    'element_a_verifier': 'Un de ces éléments est encore « à vérifier » depuis une opération interrompue : vérifiez ses deux emplacements, '
+                          'puis « J’ai vérifié » dans le bandeau, avant de recommencer.',
     'annulation_introuvable': 'Rien à annuler (opération trop ancienne, déjà annulée, ou faite par une autre personne).',
     'annulation_element_change': 'Annulation refusée : l’élément a changé depuis l’opération. Rien n’a été modifié.',
     'annulation_corbeille_absente': 'Annulation impossible : l’élément n’est plus dans la corbeille.',
@@ -290,6 +292,18 @@ def _noter_annulation(desk, acteur, nature, libelle, elements):
     return {'id': ident, 'libelle': libelle}
 
 
+def _constat_transfert(mode, s, chemin, d, cible):
+    """5.6.118 (lot B) : après une erreur de transfert, relecture des deux emplacements (existence, taille). Copie : destination de même
+    taille que la source = faite ; déplacement : source partie et destination présente = fait ; source intacte et destination absente =
+    non fait ; tout autre cas : indémontrable (None)."""
+    src, dst = _etag_actuel(s, chemin), _etag_actuel(d, cible)
+    if dst is None:
+        return 'non_fait' if src is not None else None
+    if mode == 'copier':
+        return 'fait' if src is not None and int(src.get('taille') or 0) == int(dst.get('taille') or 0) else None
+    return 'fait' if src is None else None
+
+
 def _etag_actuel(s, chemin):
     try:
         return s.proprietes(chemin)
@@ -376,23 +390,42 @@ def coller(desk, auth, acteur, mode, elements, dst_ident, dossier, cle, sources_
         raise Stop('deja_a_cet_endroit')
 
     def faire():
+        from . import intentions56118 as I
         faits, pris, annulables = [], set(), []
         interruption = ''
+        # 5.6.118 (lot B) : journal d'intentions par élément ; un élément encore « à vérifier » d'une opération précédente bloque la relance
+        cles_el = ['%s:%s' % (s.ident, c) for s, c, _ in prepares]
+        I.exiger_libres(desk, acteur[0], cles_el)
+        op = I.ouvrir(desk, acteur[0], 'x117_coller', 'x117:%s:%s' % (acteur[0], cle),
+                      [(k, {'source': s.ident, 'avant': c, 'destination': d.ident, 'dossier': dossier, 'mode': mode})
+                       for k, (s, c, _) in zip(cles_el, prepares)])
         try:   # 5.6.118 (audit B07) : un arrêt en cours de lot rend ce qui a été fait, avec son annulation ; jamais un échec global muet
-            for s, chemin, etag in prepares:
+            for rang, (s, chemin, etag) in enumerate(prepares):
                 if mode == 'deplacer' and s.ident == d.ident and F._parent(chemin) == dossier:
+                    I.noter(desk, op, rang, 'non_fait', 'déjà à cet endroit')
                     continue                                  # couper puis coller au même endroit : rien à faire
                 nom = nom_libre(d, dossier, F._nom(chemin), pris)
                 pris.add(nom)
                 cible = d.autoriser(F._joindre(dossier, F.nom_valide(nom)), acteur)
-                F.transfert(desk, acteur, mode, s, chemin, etag, d, cible)
+                I.noter(desk, op, rang, 'commence', apres=cible)   # écrit et validé avant l'effet
+                try:
+                    F.transfert(desk, acteur, mode, s, chemin, etag, d, cible)
+                except Exception:   # noqa: BLE001 — constat sans nouvel appel d'écriture, puis l'erreur suit son cours
+                    if I.conclure(desk, op, rang, lambda: _constat_transfert(mode, s, chemin, d, cible)) == 'confirme':
+                        apres = _etag_actuel(d, cible)
+                        faits.append({'avant': chemin, 'apres': cible, 'nom': nom})
+                        annulables.append({'s': d.ident, 's_avant': s.ident, 'avant': chemin, 'apres': cible, 'etag': (apres or {}).get('etag', '')})
+                    raise
                 apres = _etag_actuel(d, cible)
+                I.noter(desk, op, rang, 'confirme')
                 faits.append({'avant': chemin, 'apres': cible, 'nom': nom})
                 annulables.append({'s': d.ident, 's_avant': s.ident, 'avant': chemin, 'apres': cible, 'etag': (apres or {}).get('etag', '')})
         except Exception as ex:   # noqa: BLE001 — rien de fait : l'erreur d'origine remonte telle quelle
             if not faits:
+                I.clore(desk, op)
                 raise
             interruption = str(ex).split(':')[0] if isinstance(ex, Stop) else 'erreur_inattendue'
+        I.clore(desk, op)
         n = len(faits)
         libelle = ('%s %d élément%s' % ('copie de' if mode == 'copier' else 'déplacement de', n, 's' if n > 1 else '')) if n != 1 else (
             '%s « %s »' % ('copie de' if mode == 'copier' else 'déplacement de', faits[0]['nom']))
@@ -1245,9 +1278,10 @@ def retirer_lien(desk, auth, acteur, ident, chemin, partage, cle, sources_=None,
 
 
 # ------------------------------------------------------------------------------------------------------------------- routes
-LECTURES = ('x117/lister', 'x117/arbre', 'x117/corbeille', 'x117/liens', 'x117/nextcloud')
+LECTURES = ('x117/lister', 'x117/arbre', 'x117/corbeille', 'x117/liens', 'x117/nextcloud', 'x117/a-verifier')
 ECRITURES = ('x117/coller', 'x117/renommer', 'x117/supprimer', 'x117/annuler', 'x117/nouveau', 'x117/convertir', 'x117/partager',
-             'x117/retirer-lien', 'x117/restaurer', 'x117/preparer-suppression', 'x117/supprimer-definitivement', 'x117/reglage')
+             'x117/retirer-lien', 'x117/restaurer', 'x117/preparer-suppression', 'x117/supprimer-definitivement', 'x117/reglage',
+             'x117/verifie')
 ROLES_DEFINITIF = ('administrateur', 'avocat')     # affinés par le service (avocat : seulement si l'administrateur l'a ouvert)
 
 
@@ -1273,6 +1307,12 @@ def lire(desk, auth, acteur, reste, args):
         return corbeille_lister(desk, auth, acteur, s, p)
     if reste == 'x117/liens':
         return liens(desk, auth, acteur, s, p)
+    if reste == 'x117/a-verifier':   # 5.6.118 (lot B) : éléments d'opérations interrompues, à vérifier par la personne
+        from . import intentions56118 as I
+        return {'elements': [{'id': x['id'], 'libelle': x['libelle'], 'source': x['element'].get('source', ''), 'avant': x['element'].get('avant', ''),
+                              'destination': x['element'].get('destination', ''), 'apres': x['element'].get('apres', ''),
+                              'mode': x['element'].get('mode', ''), 'le': x['maj_le']}
+                             for x in I.a_verifier(desk, F._acteur(acteur)[0], 'x117_coller')]}
     return lien_nextcloud(desk, auth, acteur, s, p)
 
 
@@ -1301,6 +1341,9 @@ def ecrire(desk, auth, acteur, reste, d):
         return preparer_suppression(desk, auth, acteur, s, d.get('ids'), interactif=True)
     if reste == 'x117/supprimer-definitivement':
         return supprimer_definitivement(desk, auth, acteur, s, d.get('jeton'), d.get('mot'), cle, interactif=True)
+    if reste == 'x117/verifie':
+        from . import intentions56118 as I
+        return I.verifie(desk, F._acteur(acteur)[0], d.get('id'), cle)
     return regler(desk, acteur, d.get('avocats'), cle)
 
 

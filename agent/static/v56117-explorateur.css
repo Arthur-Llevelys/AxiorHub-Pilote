@@ -176,3 +176,10 @@
   .x117-col-taille { width: 4rem; }
   .x117-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* 5.6.118 (lot B) : éléments d'une opération interrompue, à vérifier par la personne */
+.x118-verifier { border-left: 4px solid var(--ax-warn, #a15c00); background: var(--ax-surface-2, rgba(161, 92, 0, .08)); padding: 8px 12px;
+  margin: 0 0 10px; overflow-wrap: anywhere; }
+.x118-verifier p { margin: 4px 0; }
+.x118-verifier ul { margin: 4px 0 0; padding-left: 18px; }
+.x118-verifier li { margin: 4px 0; }

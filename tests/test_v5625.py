@@ -173,7 +173,7 @@ class Launcher(unittest.TestCase):
             auth = poste.bootstrap(p, 8799)
             self.assertTrue(auth['poste'])
             url = poste.local_url(p, 8799, '/aujourdhui')
-            if WINDOWS:
+            if WINDOWS or sys.platform == 'darwin':   # 5.6.118 (lot G) : macOS ouvre aussi par jeton de lancement (poste.local_url)
                 query = parse_qs(urlsplit(url).query)
                 self.assertEqual(urlsplit(url).path, '/agent-courriel/poste-session'); self.assertEqual(query['suite'], ['/aujourdhui'])
             else:

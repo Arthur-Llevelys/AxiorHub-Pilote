@@ -485,7 +485,7 @@ class Session:
         self.aller('/connexion')
         p.fill('#cx48-ident', self.banc.ident)
         p.fill('#cx48-pass', self.banc.mot_de_passe)
-        with p.expect_navigation():
+        with p.expect_navigation(timeout=60000):   # 5.6.118 (lot G) : première connexion lente sous WebKit sur les Mac Intel de GitHub
             p.click('form.cx48-form button[type=submit]')
         attendre_calme(p)
 

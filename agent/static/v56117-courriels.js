@@ -445,6 +445,25 @@
       var lots = r.lots || [];
       statut(etatZ, lots.length ? 'Classements automatiques des ' + r.jours + ' derniers jours (le plus récent d’abord). Au-delà, le journal est gardé mais l’annulation n’est plus proposée.'
         : 'Aucun classement automatique ces ' + r.jours + ' derniers jours.');
+      // 5.6.118 (lot B) : courriels d'un classement interrompu, jamais redéplacés d'office
+      if (r.a_verifier && r.a_verifier.length) {
+        var av = el('section', { 'class': 'g118-verifier', role: 'status', 'aria-label': 'Courriels à vérifier' }, [
+          el('strong', { text: 'À vérifier : classement interrompu' }),
+          el('p', { text: 'La place de ces courriels n’a pas pu être constatée. Regardez le dossier d’origine et le sous-dossier, puis « J’ai vérifié ».' })]);
+        var ulv = el('ul');
+        r.a_verifier.forEach(function (x) {
+          var bv = el('button', { type: 'button', 'class': 'ax-btn ghost', text: 'J’ai vérifié' });
+          var liv = el('li', {}, [el('span', { text: (x.objet || '(sans objet)') + ' — « ' + x.origine + ' » → « ' + (x.cible || '?') + ' » ' }), bv]);
+          bv.addEventListener('click', function () {
+            bv.disabled = true;
+            api(R + 'classements/verifie', { id: x.id, cle: cle() }).then(function (res) { liv.replaceChildren(el('span', { text: res.message })); })
+              .catch(function (err) { bv.disabled = false; liv.appendChild(el('span', { 'class': 'lx56106-note', text: ' ' + clair(err) })); });
+          });
+          ulv.appendChild(liv);
+        });
+        av.appendChild(ulv);
+        v.sec.insertBefore(av, liste);
+      }
       lots.forEach(function (lot) {
         var titre = quand(lot.cree_le) + ' — ' + lot.classes + ' courriel' + (lot.classes > 1 ? 's' : '') + ' classé' + (lot.classes > 1 ? 's' : '') +
           (lot.etat === 'annule' ? ' — annulé' : lot.etat === 'annule_en_partie' ? ' — annulé en partie' : '');

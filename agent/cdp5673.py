@@ -309,7 +309,7 @@ class Browser:
             self.cdp.close()
             self.cdp = None
             deadline = time.monotonic() + 10   # le navigateur libère son profil (verrou supprimé à la sortie)
-            while (self.profile / 'lockfile').exists() and time.monotonic() < deadline:
+            while profil_occupe(self.profile) and time.monotonic() < deadline:   # « lockfile » (Windows) ou « SingletonLock » (ailleurs)
                 time.sleep(0.2)
         # fermeture propre par DevTools (Browser.close : profil et cookies écrits) ; terminate seulement si le navigateur ne s'est pas fermé
         if self.process is not None and self.process.poll() is None and profil_occupe(self.profile):
@@ -407,11 +407,43 @@ def lancer_fenetre_normale(profile_dir, url, executable=''):
     return subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=flags)
 
 
+def _processus_vivant(pid):
+    if os.name == 'nt':     # sous Windows, os.kill(pid, 0) TERMINE le processus : jamais appelé ici (pas de « SingletonLock » sous Windows)
+        return True
+    try:
+        os.kill(int(pid), 0)
+    except ProcessLookupError:
+        return False
+    except (PermissionError, OverflowError, ValueError):
+        return True     # processus d'un autre compte, ou valeur inattendue : prudence, on le tient pour vivant
+    except OSError:
+        return True
+    return True
+
+
+def _verrou_perime(lien):
+    """5.6.118 (lot G) : « SingletonLock » de Chromium (Linux, macOS) : lien symbolique « machine-pid ». Après un arrêt brutal, le lien
+    reste ; Chromium le tient lui-même pour périmé quand il désigne cette machine et un processus disparu. Même règle ici : sinon le profil
+    paraît occupé pour toujours (« Se connecter dans une fenêtre normale » refusé, reconnexion à un navigateur mort)."""
+    try:
+        cible = os.readlink(lien)
+    except OSError:
+        return False
+    machine, _, pid = str(cible).rpartition('-')
+    if not machine or not pid.isdigit() or machine != socket.gethostname():
+        return False
+    return not _processus_vivant(pid)
+
+
 def profil_occupe(profile_dir):
     """Le profil est-il ouvert par un navigateur ? Verrou du profil (« lockfile » sous Windows, « SingletonLock » ailleurs), qui reste
-    posé tant qu'une fenêtre utilise ce profil, même quand le lanceur (msedge.exe) s'est déjà terminé."""
+    posé tant qu'une fenêtre utilise ce profil, même quand le lanceur (msedge.exe) s'est déjà terminé. Un « SingletonLock » périmé
+    (processus disparu sur cette machine) ne compte pas."""
     p = Path(profile_dir)
-    return (p / 'lockfile').exists() or os.path.lexists(str(p / 'SingletonLock'))
+    if (p / 'lockfile').exists():
+        return True
+    lien = str(p / 'SingletonLock')
+    return os.path.lexists(lien) and not _verrou_perime(lien)
 
 
 def version_info(port):

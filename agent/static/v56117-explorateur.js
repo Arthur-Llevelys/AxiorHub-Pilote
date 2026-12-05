@@ -172,6 +172,7 @@
       if (q.get('p')) { this.chemin = q.get('p'); }
     }
     this.construire();
+    this.aVerifier();
     if (cfg.mode === 'cabinet' && q.get('corbeille') === '1') { this.ouvrirCorbeille(q.get('p') || ''); } else { this.aller(this.chemin, true); }
   }
   var P = Explorateur.prototype;
@@ -185,6 +186,33 @@
       headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': meta('axiorhub-csrf') }, body: JSON.stringify(donnees) }).then(reponse);
   };
   P.dire = function (texte) { this.etat.textContent = texte || ''; };
+  /* 5.6.118 (lot B) : éléments d'opérations interrompues, jamais recopiés d'office ; la personne regarde les deux emplacements puis
+     « J'ai vérifié ». Textes posés par textContent (aucun HTML venant du serveur). */
+  P.aVerifier = function () {
+    var self = this;
+    return this.lire('x117/a-verifier', {}).then(function (r) {
+      var ancien = self.racine.querySelector('.x118-verifier');
+      if (ancien) { ancien.parentNode.removeChild(ancien); }
+      if (!r.ok || !r.j.elements || !r.j.elements.length) { return; }
+      var bloc = el('section', { 'class': 'x118-verifier', role: 'status', 'aria-label': 'Éléments à vérifier' });
+      bloc.appendChild(el('strong', null, 'À vérifier : opération interrompue'));
+      bloc.appendChild(el('p', null, 'Ces éléments n’ont pas pu être confirmés. Ils ne sont pas recopiés d’office : regardez les deux emplacements, '
+        + 'puis « J’ai vérifié ».'));
+      var ul = el('ul');
+      r.j.elements.forEach(function (x) {
+        var li = el('li', null, (x.mode === 'copier' ? 'Copie' : 'Déplacement') + ' : ' + x.avant + ' → ' + (x.apres || 'destination non créée') + ' ');
+        var b = el('button', { type: 'button', 'class': 'ax-btn ghost x117-b' }, 'J’ai vérifié');
+        b.addEventListener('click', function () {
+          b.disabled = true;
+          self.poster('x117/verifie', { id: x.id, cle: cle() }).then(function (r2) { self.dire(r2.ok ? r2.j.message : erreur(r2)); self.aVerifier(); });
+        });
+        li.appendChild(b);
+        ul.appendChild(li);
+      });
+      bloc.appendChild(ul);
+      self.racine.insertBefore(bloc, self.racine.firstChild);
+    }, function () { return null; });
+  };
   P.genre = function () { var s = this, x = this.cfg.sources.filter(function (y) { return y.id === s.source; })[0]; return x ? x.genre : ''; };
   P.dansRacine = function (chemin) { return !this.cfg.racine || sous(chemin, this.cfg.racine); };
 
@@ -852,8 +880,9 @@
     donnees.cle = donnees.cle || cle();
     this.dire('En cours…');
     return this.poster(route, donnees).then(function (r) {
-      if (!r.ok) { self.dire(erreur(r)); return null; }
+      if (!r.ok) { self.dire(erreur(r)); if (r.j && r.j.error === 'element_a_verifier') { self.aVerifier(); } return null; }
       self.dire(r.j.message || 'Fait.');
+      if (r.j.partiel) { self.aVerifier(); }
       if (r.j.annulation && r.j.annulation.id) {
         var pile = self.pileAnnuler();
         pile.push(r.j.annulation);

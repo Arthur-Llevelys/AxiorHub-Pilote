@@ -5,6 +5,7 @@ example.test ; SIREN fictifs). Aucun service réel : registres, Infogreffe, Doca
 """
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 import threading
 import unittest
 from unittest.mock import patch
@@ -320,6 +321,32 @@ class Navigateur(unittest.TestCase):
 
 
 # ================================================================================================ B11 : Docassemble
+@unittest.skipIf(os.name == 'nt', 'verrou « SingletonLock » propre à Chromium sous Linux et macOS')
+class VerrouProfil(unittest.TestCase):
+    """5.6.118 (lot G) : un « SingletonLock » laissé par un Chromium arrêté ne rend pas le profil occupé pour toujours."""
+
+    def lien(self, d, cible):
+        os.symlink(cible, os.path.join(d, 'SingletonLock'))
+
+    def test_verrou_perime_libre_vivant_ou_autre_machine_occupe(self):
+        import socket
+        import subprocess
+        import sys
+        import tempfile
+        from agent import cdp5673 as C
+        fini = subprocess.Popen([sys.executable, '-c', 'pass'])
+        fini.wait()
+        for cible, occupe in (('%s-%d' % (socket.gethostname(), fini.pid), False),        # processus disparu sur cette machine
+                              ('%s-%d' % (socket.gethostname(), os.getpid()), True),      # processus vivant
+                              ('autre-machine.example.test-%d' % fini.pid, True),         # autre machine : prudence
+                              ('illisible', True)):
+            with tempfile.TemporaryDirectory() as d:
+                self.lien(d, cible)
+                self.assertEqual(C.profil_occupe(d), occupe, cible)
+        with tempfile.TemporaryDirectory() as d:
+            self.assertFalse(C.profil_occupe(d))
+
+
 import test_v56117_questionnaire as TQ  # noqa: E402
 
 
@@ -396,6 +423,128 @@ class ClassementInterrompu(TC.Base):
 
 
 _sans_tests_herites(ClassementInterrompu, TC.Base)
+
+
+# ================================================================================================ lot B : journal d'intentions par élément
+from agent import intentions56118 as I  # noqa: E402
+
+
+class JournalColler(TX.Base):
+    def coller(self, chemins, cle=None):
+        return TX.X.coller(self.desk, {}, TX.DURAND, 'copier', [self.el(c) for c in chemins], 'nextcloud', '/Dossiers/DEMO/Pièces',
+                           cle or self.cle(), self.src())
+
+    def etats(self):
+        return [r[0] for r in self.desk.db.execute('SELECT etat FROM intentions56118 ORDER BY id')]
+
+    def test_reponse_perdue_apres_l_effet_constatee_jamais_rejouee(self):
+        vrai = TX.F.transfert
+        appels = []
+
+        def fait_puis_perdu(*a, **k):
+            appels.append(a[4])
+            vrai(*a, **k)
+            if len(appels) == 2:
+                raise Stop('nextcloud_indisponible')            # copie faite, réponse perdue
+        with patch.object(TX.F, 'transfert', side_effect=fait_puis_perdu):
+            out = self.coller(['/Dossiers/DEMO/Bail.pdf', '/Dossiers/DEMO/Note.docx', '/Dossiers/DEMO/Assignation.pdf'])
+        self.assertEqual(len(appels), 2)                                             # aucun nouvel appel pour l'élément perdu
+        self.assertEqual([f['nom'] for f in out['faits']], ['Bail.pdf', 'Note.docx'])  # constaté : compté comme fait, annulable
+        self.assertEqual(self.etats(), ['confirme', 'confirme', 'non_fait'])
+        self.assertEqual(I.a_verifier(self.desk, TX.DURAND[0]), [])
+
+    def test_etat_indemontrable_a_verifier_bloque_la_relance_puis_verifie(self):
+        with patch.object(TX.F, 'transfert', side_effect=Stop('nextcloud_indisponible')), \
+                patch.object(TX.X, '_constat_transfert', side_effect=Stop('stockage_injoignable')):
+            with self.assertRaises(Stop):
+                self.coller(['/Dossiers/DEMO/Bail.pdf'])
+        self.assertEqual(self.etats(), ['incertain'])
+        liste = TX.X.lire(self.desk, {}, TX.DURAND, 'x117/a-verifier', {})['elements']
+        self.assertEqual((len(liste), liste[0]['avant'], liste[0]['apres']), (1, '/Dossiers/DEMO/Bail.pdf', '/Dossiers/DEMO/Pièces/Bail.pdf'))
+        with self.assertRaises(Stop) as ex:                                          # pas de relance non vérifiée
+            self.coller(['/Dossiers/DEMO/Bail.pdf'])
+        self.assertEqual(str(ex.exception), 'element_a_verifier')
+        self.coller(['/Dossiers/DEMO/Note.docx'])                                    # un autre élément reste libre
+        with self.assertRaises(Stop):
+            TX.X.ecrire(self.desk, {}, TX.ADMIN, 'x117/verifie', {'id': liste[0]['id'], 'cle': self.cle()})   # pas celui d'un autre
+        TX.X.ecrire(self.desk, {}, TX.DURAND, 'x117/verifie', {'id': liste[0]['id'], 'cle': self.cle()})
+        self.assertEqual(TX.X.lire(self.desk, {}, TX.DURAND, 'x117/a-verifier', {})['elements'], [])
+        self.coller(['/Dossiers/DEMO/Bail.pdf'])
+
+    def test_processus_arrete_entre_l_effet_et_le_recu(self):
+        I.ensure_schema(self.desk)
+        I.ouvrir(self.desk, TX.DURAND[0], 'x117_coller', 'x117:coupure', [('nextcloud:/Dossiers/DEMO/Bail.pdf', {'mode': 'copier',
+                                                                          'avant': '/Dossiers/DEMO/Bail.pdf'})])
+        I.noter(self.desk, 'x117:coupure', 0, 'commence', apres='/Dossiers/DEMO/Pièces/Bail.pdf')
+        self.assertEqual(I.a_verifier(self.desk, TX.DURAND[0]), [])                   # en cours depuis peu : pas encore une coupure
+        ancien = (I._maintenant() - I.DELAI_COUPURE * 2).isoformat(timespec='seconds')
+        self.desk.db.execute('UPDATE intentions56118 SET maj_le=?', (ancien,))
+        self.desk.db.commit()
+        self.assertEqual(len(I.a_verifier(self.desk, TX.DURAND[0])), 1)
+        with self.assertRaises(Stop) as ex:
+            self.coller(['/Dossiers/DEMO/Bail.pdf'])
+        self.assertEqual(str(ex.exception), 'element_a_verifier')
+
+    def test_constat_d_un_transfert(self):
+        class Faux:
+            def __init__(self, contenu):
+                self.contenu = contenu
+        lire = lambda s, c: s.contenu.get(c)  # noqa: E731
+        with patch.object(TX.X, '_etag_actuel', side_effect=lire):
+            src, dst = Faux({'/a': {'taille': 10}}), Faux({'/b': {'taille': 10}})
+            self.assertEqual(TX.X._constat_transfert('copier', src, '/a', dst, '/b'), 'fait')
+            self.assertIsNone(TX.X._constat_transfert('copier', src, '/a', Faux({'/b': {'taille': 3}}), '/b'))   # copie tronquée
+            self.assertEqual(TX.X._constat_transfert('copier', src, '/a', Faux({}), '/b'), 'non_fait')
+            self.assertEqual(TX.X._constat_transfert('deplacer', Faux({}), '/a', dst, '/b'), 'fait')
+            self.assertIsNone(TX.X._constat_transfert('deplacer', src, '/a', dst, '/b'))   # présent aux deux endroits
+            self.assertIsNone(TX.X._constat_transfert('deplacer', Faux({}), '/a', Faux({}), '/b'))   # nulle part
+
+
+_sans_tests_herites(JournalColler, TX.Base)
+
+
+class JournalClassement(TC.Base):
+    def test_deplacement_fait_puis_reponse_perdue_constate(self):
+        from agent import boite56106 as B
+        vrai = B._deplacer
+
+        def fait_puis_perdu(*a, **k):
+            vrai(*a, **k)
+            raise Stop('imap_deconnecte')
+        with patch.object(B, '_deplacer', side_effect=fait_puis_perdu):
+            out = self.appliquer([('correspondant', 'DOS-001', '')], cle='g118-perdu-0001')
+        etats = [r[0] for r in self.desk.db.execute('SELECT etat FROM intentions56118')]
+        self.assertEqual(etats, ['confirme'])                                         # parti de l'origine ET retrouvé dans le sous-dossier
+        self.assertEqual((out['partiel'], out['classes']), (True, 1))                 # compté, journalisé dans le lot, donc annulable
+        self.assertTrue(out['lot'])
+        self.assertEqual(len(self.commandes('MOVE')), 1)                              # jamais redéplacé
+
+    def test_uidvalidity_changee_rien_n_est_suppose(self):
+        from agent import boite56106 as B, classement56117 as G
+
+        def perdu(*a, **k):
+            raise Stop('imap_deconnecte')
+        with patch.object(B, '_deplacer', side_effect=perdu), patch.object(G, '_constat_deplacement', return_value=None):
+            out = self.appliquer([('correspondant', 'DOS-001', '')], cle='g118-indet-0001')   # sous-dossier créé : bilan partiel
+        self.assertEqual((out['partiel'], out['classes']), (True, 0))
+        out = G.classements(self.desk, TC.ADMIN)
+        self.assertEqual(len(out['a_verifier']), 1)
+        with self.assertRaises(Stop) as ex:
+            self.appliquer([('correspondant', 'DOS-001', '')], cle='g118-indet-0002')
+        self.assertEqual(str(ex.exception), 'element_a_verifier')
+        I.verifie(self.desk, TC.ADMIN[0], out['a_verifier'][0]['id'])
+        self.assertEqual(G.classements(self.desk, TC.ADMIN)['a_verifier'], [])
+        self.assertEqual(self.appliquer([('correspondant', 'DOS-001', '')], cle='g118-indet-0003')['classes'], 1)
+
+    def test_constat_jamais_sur_le_seul_message_id(self):
+        from agent import classement56117 as G
+        import inspect
+        src = inspect.getsource(G._constat_deplacement)
+        self.assertLess(src.index('validite'), src.index('_trouver'))              # UIDVALIDITY et UID relus avant le Message-ID
+        self.assertLess(src.index('_presents'), src.index('_trouver'))
+
+
+_sans_tests_herites(JournalClassement, TC.Base)
 
 
 # ================================================================================================ B13, B14 : outil Open WebUI

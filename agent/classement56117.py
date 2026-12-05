@@ -50,7 +50,7 @@ from . import mailbox as mbx
 PREFIXE = 'm56117/courriels/'
 ROLES = ('administrateur', 'avocat')
 ROUTES_GET = ('suivi', 'classements', 'themes')
-ROUTES_POST = ('classer/apercu', 'classer/appliquer', 'classements/annuler', 'themes')
+ROUTES_POST = ('classer/apercu', 'classer/appliquer', 'classements/annuler', 'themes', 'classements/verifie')
 MAX_CLASSER = 50
 MAX_SUIVI = 25
 JOURS_ANNULATION = 7
@@ -90,6 +90,8 @@ MESSAGES = {
     'aucun_courriel_a_classer': 'Aucun courriel coché n’a de dossier choisi : choisissez le dossier des cas « à choisir », puis cochez-les.',
     'dossier_a_choisir': 'Choisissez le dossier client.',
     'theme_inconnu': 'Ce sous-dossier thématique n’est pas défini par le cabinet.',
+    'element_a_verifier': 'Un de ces courriels est encore « à vérifier » depuis un classement interrompu : regardez « Plus » › « Derniers '
+                          'classements », vérifiez où il se trouve, puis « J’ai vérifié » avant de le classer de nouveau.',
     'boite_reindexee': 'La boîte a changé depuis l’affichage de la liste (réindexée par le serveur) : rien n’a été fait. Actualisez la liste.',
     'cle_idempotence_requise': 'Page incomplète : rechargez-la.',
     'cle_idempotence_deja_utilisee': 'Cette demande a déjà été traitée avec d’autres valeurs : rechargez la page.',
@@ -105,7 +107,7 @@ MESSAGES = {
     'connexion_imap_interrompue': 'La connexion à la messagerie a été interrompue : réessayez dans un instant.',
 }
 STATUTS = {'role_insuffisant': '403 Forbidden', 'reglage_reserve_administrateur': '403 Forbidden', 'origine_ou_csrf_refuse': '403 Forbidden', 'introuvable': '404 Not Found',
-           'route_inconnue': '404 Not Found', 'dossier_messagerie_inconnu': '404 Not Found', 'boite_reindexee': '409 Conflict',
+           'route_inconnue': '404 Not Found', 'dossier_messagerie_inconnu': '404 Not Found', 'boite_reindexee': '409 Conflict', 'element_a_verifier': '409 Conflict',
            'cle_idempotence_deja_utilisee': '409 Conflict', 'revision_perimee': '409 Conflict', 'classement_trop_ancien': '409 Conflict',
            'controle_indisponible': '503 Service Unavailable', 'requete_trop_longue': '413 Payload Too Large'}
 CONFIANCES = {'sure': 'Sûr', 'probable': 'À confirmer', 'aucune': 'À choisir'}
@@ -400,6 +402,24 @@ def apercu(desk, acteur, data, box=None):
 
 
 # ------------------------------------------------------------------------------------------------ application
+def _constat_deplacement(box, origine, validite, uid, mid, cible):
+    """5.6.118 (lot B) : après une erreur de déplacement, lectures seules. Toujours là (même UIDVALIDITY) : non fait. Parti de l'origine
+    (même UIDVALIDITY) ET présent dans la destination (Message-ID) : fait. Le Message-ID seul ne suffit jamais ; tout le reste : None."""
+    from . import boite56106 as B
+    from .drafts440 import _select
+    if str(_select(box, origine, False)) != str(validite):
+        return None
+    if B._presents(box, [uid]):
+        return 'non_fait'
+    if not mid:
+        return None
+    try:
+        box.select(cible)
+        return 'fait' if _trouver(box, mid) else None
+    finally:
+        _select(box, origine, False)
+
+
 def _trouver(box, mid, preferes=()):
     """UID du message portant ce Message-ID dans la boîte sélectionnée (le plus récent si plusieurs) ; '' si absent."""
     if not mid or not mid.isascii():
@@ -496,6 +516,16 @@ def appliquer(desk, acteur, data, owner='cabinet'):
             elif u in presents:
                 echecs.append({'uid': u, 'motif': B.MOTIFS['absent']})
         interruption = ''
+        # 5.6.118 (lot B) : journal d'intentions par courriel (UIDVALIDITY et UID) ; un courriel encore « à vérifier » bloque la relance
+        from . import intentions56118 as I
+        compte_imap = _compte(cfg)
+        cle_el = {u: 'imap:%s:%s:%s:%s' % (compte_imap, dossier, validite, u) for g in groupes.values() for u in g}
+        I.exiger_libres(desk, str(owner), list(cle_el.values()))
+        ordre = [u for g in groupes.values() for u in g]
+        rang_de = {u: i for i, u in enumerate(ordre)}
+        op = I.ouvrir(desk, str(owner), 'g117_classer', 'g117:%s:%s' % (owner, cle),
+                      [(cle_el[u], {'origine': dossier, 'validite': validite, 'uid': u, 'mid': entetes[u].mid,
+                                    'objet': entetes[u].subject[:120], 'matter': choix[u][0]}) for u in ordre])
         try:   # 5.6.118 (audit B08) : un arrêt en cours de lot garde ce qui a été déplacé (journal, annulation) ; jamais un lot perdu
             for (matter, theme), groupe in groupes.items():
                 pause5629.checkpoint(desk)
@@ -516,8 +546,23 @@ def appliquer(desk, acteur, data, owner='cabinet'):
                     echecs += [{'uid': u, 'motif': 'déjà dans ce sous-dossier'} for u in groupe]
                     continue
                 pause5629.checkpoint(desk)
-                accepte = B._deplacer(box, groupe, cible)
-                restants = set(B._presents(box, groupe))
+                for u in groupe:                                  # écrit et validé avant l'effet
+                    I.noter(desk, op, rang_de[u], 'commence', cible=cible)
+                erreur, verdicts = None, {}
+                try:
+                    accepte = B._deplacer(box, groupe, cible)
+                except Exception as ex:   # noqa: BLE001 — constat (lectures seules) ; un courriel constaté déplacé est journalisé et annulable
+                    verdicts = {u: I.conclure(desk, op, rang_de[u], lambda u=u: _constat_deplacement(box, dossier, validite, u, entetes[u].mid, cible))
+                                for u in groupe}
+                    if 'confirme' not in verdicts.values():
+                        raise
+                    erreur, accepte = ex, True
+                restants = set(B._presents(box, groupe)) | {u for u, v in verdicts.items() if v != 'confirme'}
+                for u in groupe:
+                    if verdicts.get(u) in ('incertain', 'non_fait'):
+                        continue                                  # constat déjà inscrit : jamais réécrit en « fait »
+                    I.noter(desk, op, rang_de[u], 'non_fait' if u in restants else 'confirme',
+                            'toujours dans le dossier d’origine' if u in restants else '')
                 partis = [u for u in groupe if u not in restants]
                 echecs += [{'uid': u, 'motif': B.MOTIFS['refuse' if not accepte else 'non_constate']} for u in groupe if u in restants]
                 if not partis:
@@ -538,11 +583,15 @@ def appliquer(desk, acteur, data, owner='cabinet'):
                 _select(box, dossier, False)
                 if str(box.validity) != validite:
                     raise Stop('boite_reindexee')
+                if erreur is not None:                            # ce groupe est journalisé : l'erreur d'origine arrête la suite du lot
+                    raise erreur
         except Exception as ex:   # noqa: BLE001 — rien de fait : l'erreur d'origine remonte telle quelle
             if not elements and not crees:
                 raise
             interruption = str(ex).split(':')[0] if isinstance(ex, Stop) else 'erreur_inattendue'
             echecs.append({'uid': '', 'motif': 'lot interrompu, vérifier les courriels restants avant de relancer'})
+        finally:
+            I.clore(desk, op)
         # raison notée au journal : règles 1 à 3 relues sur les en-têtes (la règle 4 lit le texte : « choix confirmé par l'avocat »)
         for el in elements:
             proposee, raison, confiance, _ = determiner(desk, cfg, el['mail'], visibles, avec_proposition=False)
@@ -585,8 +634,12 @@ def _limite():
 
 def classements(desk, acteur):
     """Lots de la personne des 7 derniers jours (le plus récent d'abord), avec leurs courriels : d'où, vers où, état. Lecture seule."""
+    from . import intentions56118 as I
+    # 5.6.118 (lot B) : courriels d'un classement interrompu dont la place n'a pas pu être constatée (jamais redéplacés d'office)
+    verifier = [{'id': x['id'], 'objet': x['element'].get('objet', ''), 'origine': x['element'].get('origine', ''),
+                 'cible': x['element'].get('cible', ''), 'le': x['maj_le']} for x in I.a_verifier(desk, str(acteur[0]), 'g117_classer')]
     if not _table(desk, 'classement56117_lots'):
-        return {'lots': [], 'jours': JOURS_ANNULATION}
+        return {'lots': [], 'jours': JOURS_ANNULATION, 'a_verifier': verifier}
     cfg = desk.c.get('mail') or {}
     visibles = None
     lots = []
@@ -604,7 +657,7 @@ def classements(desk, acteur):
         lots.append({'id': r['id'], 'cree_le': r['cree_le'], 'etat': r['etat'], 'classes': r['classes'], 'echecs': r['echecs'], 'origine': r['origine'],
                      'annule_le': r['annule_le'], 'bilan': json.loads(r['bilan']) if r['bilan'] else None, 'elements': elements, 'dossiers': dossiers,
                      'annulable': r['etat'] == 'classe'})
-    return {'lots': lots, 'jours': JOURS_ANNULATION}
+    return {'lots': lots, 'jours': JOURS_ANNULATION, 'a_verifier': verifier}
 
 
 def annuler(desk, acteur, data, owner='cabinet'):
@@ -861,6 +914,9 @@ def api(env, desk, auth, prefix, name, args, method):
                 return _prive(json_out(appliquer(desk, acteur, data, owner)))
             if reste == 'classements/annuler':
                 return _prive(json_out(annuler(desk, acteur, data, owner)))
+            if reste == 'classements/verifie':   # 5.6.118 (lot B) : la personne a regardé les deux dossiers ; rien n'est déplacé
+                from . import intentions56118 as I
+                return _prive(json_out(I.verifie(desk, owner, data.get('id'), data.get('cle'))))
             if reste == 'themes':
                 return _prive(json_out(regler_themes(desk, acteur, data)))
             raise Stop('route_inconnue')

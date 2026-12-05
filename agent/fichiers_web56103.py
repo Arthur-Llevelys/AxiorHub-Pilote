@@ -25,7 +25,7 @@ POSTE_SEUL = ('poste', 'poste_scruter')
 ROLES_POSTE = ('administrateur', 'avocat')
 MAX_POST = 64_000
 STATUTS = {'introuvable': '404 Not Found', 'version_perimee': '409 Conflict', 'deja_existant': '409 Conflict', 'cle_reutilisee': '409 Conflict',
-           'operation_en_cours': '409 Conflict', 'conflits_renommage': '409 Conflict', 'destination_dans_la_source': '409 Conflict',
+           'operation_en_cours': '409 Conflict', 'element_a_verifier': '409 Conflict', 'conflits_renommage': '409 Conflict', 'destination_dans_la_source': '409 Conflict',
            'destination_occupee': '409 Conflict', 'role_insuffisant': '403 Forbidden', 'origine_ou_csrf_refuse': '403 Forbidden',
            'controle_acces_indisponible': '503 Service Unavailable', 'stockage_injoignable': '503 Service Unavailable',
            'requete_trop_longue': '413 Payload Too Large',
