@@ -126,7 +126,8 @@ def p117ca_mission(banc, s):
         verifier('Conversion PDF indisponible' in liste, 'absence de LibreOffice non dite')
     depots = sorted(x.name for x in (banc.cloud / DOSSIER.lstrip('/')).rglob('*') if x.suffix in ('.docx', '.pdf'))
     verifier(len([x for x in depots if x.endswith('.docx')]) == 2, 'Word absents du dossier : %s' % depots)
-    verifier('Paramètres › Connexions' in liste, 'renvoi vers les connexions de signature absent')
+    if which('libreoffice'):   # sans PDF produit, il n'y a rien à faire signer : le renvoi n'apparaît qu'avec le PDF
+        verifier('Paramètres › Connexions' in liste, 'renvoi vers les connexions de signature absent')
     with banc.desk() as d:
         from agent import connexions5652 as CX
         CX.ensure_schema(d)

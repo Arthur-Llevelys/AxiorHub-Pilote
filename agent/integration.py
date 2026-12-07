@@ -135,6 +135,8 @@ def _page_context(value, selected_matter=''):
     if isinstance(results,list):context['recent_results']=[str(x).strip()[:800] for x in results if str(x).strip()][:5]
     objets=value.get('objets',[])   # 5.6.89 : objets déjà revalidés par ui_ai5689.pour_mission
     if isinstance(objets,list) and objets:context['objets']=[{k:str(o.get(k) or '')[:200] for k in ('titre','version','nature')} for o in objets if isinstance(o,dict)][:20]
+    if value.get('outils118') in ('accepte', 'refuse'):   # 5.6.118 (lot E4) : « Refuser » de 3 s vu avant l'envoi (outils d'Unsloth) ; rien d'autre n'est admis
+        context['outils118'] = value['outils118']
     if value.get('images56106'):   # 5.6.106 (lot I) : copie bornée ; dossier et chemins revérifiés par vision56106.conversation
         from .vision56106 import nettoyer_choix
         context['images56106']=nettoyer_choix(value['images56106'])
@@ -251,6 +253,10 @@ def answer_question(desk, args):
         from . import acces5683, societe5688   # 5.6.88 : lu ici pour que la réponse de repli porte aussi le contrôle, sans modèle
         liste = not key and acces5683.liste_simple(row['content'])   # 5.6.96 (M02) : liste simple de courriels : ni contrôle de société, ni modèle
         controle = {} if quick or liste else societe5688.avant(desk,row['content'],matter,'voix' if rapide5680.is_voice(purpose) else 'assistant')
+        from .moteur56118 import conversation as _conversation118   # 5.6.118 (lot E4) : premier choix de la conversation, dossier ; outils d'Unsloth selon les règles
+        _cadre118 = _conversation118(desk.c['state_dir'], row['thread_id'], str((args.get('page_context') or {}).get('outils118') or ''), matter,
+                                     str(args.get('auteur') or ''))
+        _cadre118.__enter__()
         try:
             result = quick or chat(desk, {'matter': matter, 'key': key, 'question': row['content'], 'societe5688': controle,
                                  'attachment_id':args.get('attachment_id',''),
@@ -263,6 +269,8 @@ def answer_question(desk, args):
             if str(error) not in rapide5680.BUSY_CODES:
                 raise
             result = societe5688.poser_reponse(rapide5680.fallback_answer(desk.c,matter,row['content']),controle)   # modèle occupé : les passages trouvés, annoncés comme tels
+        finally:
+            _cadre118.__exit__(None, None, None)
     except Exception:
         desk.db.execute('UPDATE assistant_messages SET status=?,updated=? WHERE id=?',
                         ('error', desk.now(), message_id)); desk.db.commit()
@@ -302,6 +310,8 @@ def answer_question(desk, args):
     return {'thread_id': row['thread_id'], 'status': 'done',
             'sources': len(result.get('sources', [])), 'proposed_actions': result.get('proposed_actions', []),
             **({'repli': True} if result.get('repli') else {}),
+            # 5.6.118 (lot I, I3) : plan validé et exécuteur choisi par le code (API qualifiée ou navigateur supervisé) ; rien n'a été exécuté
+            **({'plan56118': result['plan56118']} if isinstance(result.get('plan56118'), dict) else {}),
             # le contrôle par un second modèle retarderait la voix ; une réponse de repli ou une liste du connecteur ne contient aucune rédaction à contrôler
             **({'sans_controle': True} if result.get('repli') or result.get('conversation') or result.get('connecteur') or rapide5680.is_voice(purpose) else {})}
 
@@ -325,15 +335,22 @@ def threads(desk, limit=30, purger=True):
     return historique56109.fils_recents(desk, max(1, min(int(limit), 100)))
 
 
-def thread_messages(desk, thread_id):
+def thread_messages(desk, thread_id, before_id=None, limit=100):
+    """5.6.118 (audit B09) : les ``limit`` messages les plus récents (avant ``before_id`` pour remonter), en ordre chronologique ;
+    une longue conversation montre toujours sa fin."""
     if not re.fullmatch(r'[a-f0-9]{32}', thread_id or ''):
         raise Stop('conversation_invalide')
     if not desk.db.execute('SELECT 1 FROM assistant_threads WHERE id=?', (thread_id,)).fetchone():
         raise Stop('conversation_absente')
     from . import historique56109   # 5.6.109 (lot H, F09) : en requête, même réponse « absente » pour le fil d'une autre personne
     historique56109.exiger_lecture_requete(desk, thread_id)
-    return [dict(x) for x in desk.db.execute(
-        'SELECT * FROM assistant_messages WHERE thread_id=? ORDER BY id LIMIT 100', (thread_id,))]
+    limite = max(1, min(int(limit or 100), 200))
+    sql, params = 'SELECT * FROM assistant_messages WHERE thread_id=?', [thread_id]
+    if before_id not in (None, ''):
+        sql += ' AND id<?'
+        params.append(int(before_id))
+    params.append(limite)
+    return list(reversed([dict(x) for x in desk.db.execute(sql + ' ORDER BY id DESC LIMIT ?', params)]))
 
 
 def cabinet_search(c, query, limit=12):

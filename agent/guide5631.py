@@ -110,6 +110,8 @@ CARTES['avocatfr'] = ('avocatfr56106:carte_guide',)   # 5.6.106 (lot P) : adress
 REGLAGES['avocatfr'] = '/parametres?rubrique=connexions#avocatfr56106'   # 5.6.106 (lot P)
 CARTES['ia_locale'] = ('ia_locale56108:carte_guide',)   # 5.6.108 (lot L) : « Configurer l'IA locale », en tête de l'étape « IA » (même assistant que Paramètres › IA)
 REGLAGES['ia_locale'] = '/parametres?rubrique=ia#ia-locale56108'   # 5.6.108 (lot L)
+CARTES['moteur_local'] = ('installation_moteur56118:carte_guide',)   # 5.6.118 (lot E2) : moteur local (llama-server), état et lien « Installer et configurer »
+REGLAGES['moteur_local'] = '/parametres?rubrique=ia#moteur56118'   # 5.6.118 (lot E2)
 
 
 def _now():
@@ -1025,6 +1027,9 @@ def page(desk, auth, prefix, env, args, shell):
     from .fonctions5631 import capabilities
     installed = 'storage' in capabilities(desk.c)
     head = ''   # v5631.css fait partie de la feuille unique (app520.css)
+    if str(args.get('essai') or '') == '1':   # 5.6.118 (lot J2) : « Essayer avec un dossier fictif » (espace séparé, services simulés, cinq étapes)
+        from .essai56118 import ecran_html as _essai118
+        return shell(i18n.t('guide.title'), _essai118(desk, prefix, role), prefix, auth['csrf'], '/guide-installation', head)
     if row is None:
         body = ('<div class="g5631" id="g5631" data-api="%s" data-page="%s"><h1>%s</h1><p class="g5631-lead">%s</p>' % (
             e(prefix + '/api440/m5631/guide/', quote=True), e(prefix + '/guide-installation', quote=True), th('guide.title'), th('guide.lead')))
@@ -1035,6 +1040,7 @@ def page(desk, auth, prefix, env, args, shell):
             body += ('<div class="g5631-actions"><button type="button" class="g5631-start" data-mode="nouveau">%s</button>'
                      '<button type="button" class="g5631-later ghost">%s</button></div>' % (th('guide.begin'), th('guide.discover_later')))
         body += '<p class="g5631-note">%s</p></div>' % th('guide.no_send')
+        body += _carte_essai118(prefix)
         return shell(i18n.t('guide.title'), body, prefix, auth['csrf'], '/guide-installation', head)
     data = _load(row)
     pub = public(desk, data)
@@ -1095,7 +1101,18 @@ def page(desk, auth, prefix, env, args, shell):
     body += '<button type="button" class="ghost" data-action="save">%s</button><button type="button" class="ghost danger" data-action="cancel">%s</button></div></section>' % (
         th('guide.save_later'), th('guide.cancel'))
     body += '</div>'
+    if step in ('fonctions', 'fin'):
+        body += _carte_essai118(prefix)
     return shell(i18n.t('guide.title'), body, prefix, auth['csrf'], '/guide-installation', head)
+
+
+def _carte_essai118(prefix):
+    """5.6.118 (lot J2) : carte « Essayer avec un dossier fictif » (première et dernière étapes du guide, et écran d'accueil du guide)."""
+    try:
+        from .essai56118 import carte_html
+        return carte_html(prefix)
+    except Exception:   # noqa: BLE001 — le guide reste utilisable sans la carte
+        return ''
 
 
 def _fonction_carte(name):
@@ -1161,6 +1178,8 @@ def _cartes_etape(desk, env, prefix, step, data, owner, admin):
         chatgpt = ('<details class="g5697-choix"><summary>%s</summary>%s</details>' % (th('w5697.ia_chatgpt'), _carte('chatgpt', desk, env, prefix, admin))
                    if _carte_disponible('chatgpt') else '')
         _l108 = _carte('ia_locale', desk, env, prefix, admin) if _carte_disponible('ia_locale') else ''   # 5.6.108 (lot L) : IA locale d'abord
+        if _carte_disponible('moteur_local'):   # 5.6.118 (lot E2) : moteur local compatible OpenAI, juste après l'IA locale (Ollama)
+            _l108 += _carte('moteur_local', desk, env, prefix, admin)
         return _l108 + ('<section class="g5631-sub g5696-ia"><h3>%s</h3><p>%s</p><details class="g5697-choix" open><summary>%s</summary>%s</details>%s'
                         '<p class="g5631-later-row">%s</p></section>') % (
             th('w5697.ia_connect_title'), th('w5697.ia_connect_lead'), th('w5697.ia_mistral'), _carte('ia', desk, env, prefix, admin), chatgpt,

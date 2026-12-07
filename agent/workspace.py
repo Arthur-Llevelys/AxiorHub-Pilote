@@ -261,11 +261,28 @@ def chat(desk,args,dav,model,box=None,return_result=False):
     # 5.6.96 (R01, R03) : périmètre avant tout. Une question publique est servie par l'outil du bon tour (politique, confirmation du texte exact,
     # budget), jamais par le modèle ni avec le dossier ; le mode « Général » n'emporte aucun contexte du tour précédent.
     from . import recherche_publique5696 as public
-    cadre=public.cadrer(question,{'attachments':attachment_ids})
+    cadre=public.cadrer(question,{'attachments':attachment_ids,'texte_du_modele':bool(args.get('texte_du_modele')),'confirmation_humaine':str(args.get('confirmation_humaine') or '')})   # 5.6.118 (lot F3)
     general=cadre['general']
     if general:question=cadre['texte']
     if return_result and cadre['perimetre']=='public':
         return public.reponse(desk,cadre,str(args.get('auteur') or getattr(desk,'mission_owner567','cabinet')),pieces=bool(attachment_ids))
+    if cadre['perimetre'] not in ('public','acquiescement'):   # 5.6.118 (lot I, I3) : action externe demandée : intention fermée, exécuteur choisi par le code, plan validé ; rien n'est exécuté
+        _plan56118=None
+        try:
+            from .executeur56118 import depuis_conversation
+            _plan56118=depuis_conversation(desk,{**args,'question':question},report=report,matter=matter)
+        except Stop as ex:
+            from .arret5643 import STOP_CODES
+            if str(ex).split(':')[0] in STOP_CODES:raise
+        except Exception:   # noqa: BLE001 — la décision d'exécuteur ne bloque jamais la conversation : parcours habituel
+            _plan56118=None
+        if _plan56118 is not None:
+            _cur113=desk.db.execute('INSERT INTO conversations VALUES(NULL,?,?,?,?,?)',(scope,question,json.dumps(_plan56118,ensure_ascii=False),'[]',now()))
+            _lier_memoire113(desk,_cur113.lastrowid,args)   # 5.6.113 (lot 1) : effacé avec sa discussion
+            desk.db.commit()
+            if return_result:return _plan56118
+            return {'reponse':'disponible_dans_Assistant','sources':0,'brouillon_imap_cree':False,'operation_externe':False,
+                    'plan56118':_plan56118['plan56118']}
     attachment_reports=[];unreadable=[]
     # 5.6.80 : question rapide : seuls les passages utiles partent au modèle ; l'analyse progressive (une génération par section) ne sert
     # plus qu'à une lecture complète demandée d'une pièce trop longue, jamais à la voix

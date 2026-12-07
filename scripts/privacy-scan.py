@@ -23,6 +23,11 @@ EXCLUDED_ROOTS = ('data/', 'deploy/vps/data/')
 EXCLUDED_FILES = {'scripts/privacy-scan.py', '.privacy-denylist', 'MANIFEST.sha256', 'SBOM.cdx.json', 'agent/static/carbon5682.js', 'agent/static/pdfjs5682.js', 'agent/static/pdf.worker5682.js'}  # bibliothèques tierces minifiées
 EXCLUDED_FILES |= {'agent/static/excalidraw56103.js', 'agent/static/excalidraw56103.css'}   # 5.6.103 (lot T) : tableau blanc (Excalidraw) minifié
 EXCLUDED_FILES |= {'LICENSES/Excalidraw-5.6.103-licences.txt'}   # 5.6.103 : textes de licence tiers (avis de droits d'auteur des auteurs, à garder intacts)
+EXCLUDED_FILES |= {'LICENSES/GPL-3.0-piper-tts-espeak-ng.txt', 'LICENSES/Apache-2.0-piper-tts-g2pW.txt', 'LICENSES/BSD-3-Clause-numpy.txt',
+                   'LICENSES/MIT-onnxruntime.txt', 'LICENSES/onnxruntime-ThirdPartyNotices.txt'}   # 5.6.118 (lot N2) : textes de licence du moteur Piper (intacts)
+EXCLUDED_FILES |= {'LICENSES/MIT-markitdown.txt', 'LICENSES/markitdown56118-dependances.txt', 'LICENSES/GPL-2.0-pandoc.txt'}   # 5.6.118 (lot P) : textes de licence de MarkItDown, de ses dépendances et de Pandoc (intacts)
+EXCLUDED_FILES |= {'LICENSES/MIT-llama.cpp.txt'}   # 5.6.118 (lot E2) : texte de licence de llama.cpp (llama-server téléchargé à la demande, intact)
+EXCLUDED_FILES |= {'.carte-tests.json', '.durees-tests.json'}   # 5.6.118 : fichiers de travail du lanceur de tests (ignorés par git, jamais publiés)
 EXCLUDED_ROOTS += ('agent/static/excalidraw56103/',)   # 5.6.103 (lot T) : morceaux et polices d'Excalidraw (empreintes : scripts/build-excalidraw.py --verifier)
 EXCLUDED_ROOTS += ('agent/static/wordcraft-0.18.1/',)   # 5.6.108 (lot W) : WordCraft, archive tierce inchangée (empreintes : wordcraft56108.FICHIERS ; noms générés pris pour des numéros)
 EXCLUDED_ROOTS += ('agent/static/gridcraft-0.19.1/', 'agent/static/pdfcraft-0.21.1/', 'agent/static/deckcraft-0.18.1/')   # 5.6.110 (lot E) : archives tierces inchangées (empreintes : craft56109.RELEASES)

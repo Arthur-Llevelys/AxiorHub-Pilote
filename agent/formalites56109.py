@@ -94,7 +94,9 @@ def _profils():
         'inpi_guichet_unique': {'portail': 'inpi', 'label': 'INPI — Guichet unique des formalités', 'version': '0-a-qualifier', 'qualifie': False,
                                 'origines': ('procedures.inpi.fr',), 'authentification': 'FranceConnect+ saisi par l’avocat dans le portail (première association parfois irréversible)',
                                 'effets': ACTIONS_PAR_PORTAIL['inpi'], 'brouillon': True, 'formats': ('pdf',),
-                                'repere_reference': r'(?i)(?:référence|numéro de formalité)\s*:?\s*([A-Z0-9-]{6,40})', 'repere_prix': r'(?i)montant\s*TTC\s*:?\s*([\d\s ]+,\d{2})\s*€'},
+                                'repere_reference': r'(?i)(?:référence|numéro de formalité)\s*:?\s*([A-Z0-9-]{6,40})', 'repere_prix': r'(?i)montant\s*TTC\s*:?\s*([\d\s ]+,\d{2})\s*€',
+                                # 5.6.118 (lot O, cas 3) : profil du navigateur supervisé (lot K1) du même portail — les deux profils sont reliés
+                                'profil_site': 'guichet-unique-inpi'},
         'infogreffe_commande': {'portail': 'infogreffe', 'label': 'Infogreffe — commande de documents', 'version': '0-a-qualifier', 'qualifie': False,
                                 'origines': ('www.infogreffe.fr',), 'authentification': 'Compte du cabinet (saisie humaine)', 'effets': ACTIONS_PAR_PORTAIL['infogreffe'],
                                 'brouillon': False, 'formats': ('pdf',), 'repere_prix': r'(?i)total\s*TTC\s*:?\s*([\d\s ]+,\d{2})\s*€',
@@ -120,6 +122,24 @@ def _profils():
 
 
 PROFILS = _profils()
+
+
+def profil_site(profil):
+    """5.6.118 (lot O, cas 3) : profil de site du navigateur supervisé (``profils_sites56118``, lot K1) relié à ce profil de formalité, résumé
+    sans expression régulière (``profils_sites56118.resume``) ; ``None`` s'il n'y en a pas ou s'il est illisible (échec fermé). Les origines des
+    deux profils doivent coïncider : sinon le lien est refusé."""
+    p = PROFILS.get(str(profil or ''), {})
+    ident = p.get('profil_site')
+    if not ident:
+        return None
+    try:
+        from . import profils_sites56118 as PS
+        k1 = PS.par_id(ident)
+    except Exception:   # noqa: BLE001 — profils illisibles : aucun lien (rien n'est tenté)
+        return None
+    if k1 is None or {_hote(o) for o in k1.origines} != set(p.get('origines') or ()):
+        return None
+    return PS.resume(k1)
 
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS formalites56109(id TEXT PRIMARY KEY, portail TEXT NOT NULL CHECK(portail IN ('inpi','infogreffe','carpa','etranger')), nature TEXT NOT NULL,

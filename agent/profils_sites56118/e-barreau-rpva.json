@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "id": "e-barreau-rpva",
+  "version": "1.0.0",
+  "nom": "e-Barreau / RPVA",
+  "etat": "page_locale",
+  "origines": ["https://www.e-barreau.fr"],
+  "origine_reglage": "",
+  "ressources": [],
+  "ressources_relevees": false,
+  "parcours": "Lire les messages d’une période autorisée, télécharger et rattacher.",
+  "agent_peut": [
+    "Lire les messages de la période autorisée.",
+    "Télécharger les messages et leurs accusés exacts.",
+    "Les rattacher au dossier."
+  ],
+  "reserve_avocat": [
+    "Certificat et code PIN.",
+    "Envoyer un message ou déposer des conclusions.",
+    "Supprimer ou archiver un message."
+  ],
+  "reperes": [
+    {"id": "pin", "genre": "secret", "role": "textbox|spinbutton", "libelle": "\\bpin\\b|code (secret|confidentiel)|mot de passe du certificat", "selecteur": ""}
+  ],
+  "connexion": [
+    {"etape": "Clé ou certificat RPVA et code PIN : saisis par l’avocat.", "indice": "certificat|\\bpin\\b|authentification|connexion"}
+  ],
+  "preuves": [
+    {"id": "message", "genre": "fichier", "libelle": "Message et accusé exacts téléchargés."}
+  ],
+  "erreurs": [
+    {"motif": "certificat (expir|invalide)", "message": "Certificat expiré ou invalide : à régler par l’avocat."}
+  ],
+  "interdites": [
+    {"id": "envoyer", "libelle": "Envoyer ou répondre", "motifs": ["envoyer", "r[ée]pondre", "transf[ée]rer", "nouveau message"], "selecteurs": [],
+     "requetes": [{"methode": "POST", "chemin": "/(envoi|send|message/nouveau)"}],
+     "message": "Aucun message n’est envoyé par l’agent sur le RPVA."},
+    {"id": "deposer", "libelle": "Déposer, notifier ou signifier", "motifs": ["d[ée]poser", "notifier", "signifier", "transmettre"], "selecteurs": [],
+     "requetes": [{"methode": "POST", "chemin": "/(depot|notification|signification)"}],
+     "message": "Un dépôt ou une notification est fait par l’avocat, avec son certificat."},
+    {"id": "supprimer", "libelle": "Supprimer ou archiver un message", "motifs": ["supprimer", "archiver", "corbeille"], "selecteurs": [], "requetes": [],
+     "message": "Les messages sont gardés tels quels : rien n’est supprimé ni archivé par l’agent."}
+  ],
+  "controle": "Certificat et PIN par l’avocat ; messages et accusés exacts gardés ; une notification n’est pas une preuve de dépôt.",
+  "regles": ["notification_n_est_pas_depot"],
+  "avertissements": [
+    "Une notification n’est pas une preuve de dépôt : seul l’accusé exact en tient lieu.",
+    "Seuls les messages de la période autorisée sont lus."
+  ],
+  "etranger": "",
+  "api": "Aucune API utilisée : lecture et téléchargement dans le navigateur supervisé."
+}

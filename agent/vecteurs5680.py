@@ -43,9 +43,10 @@ def point_id(matter, source_id, chunk_no):
 
 
 class Store:
-    def __init__(self, rag):
+    def __init__(self, rag, state_dir=''):
+        from .rag import modele_effectif
         self.url = str(rag.get('qdrant_url') or '').rstrip('/')
-        self.model = rag.get('embedding_model', 'qwen3-embedding:0.6b')
+        self.model = modele_effectif(rag, state_dir)   # 5.6.118 : collection propre au modèle effectif (Ollama ou ``moteur_local/…``)
         self.collection = collection_name(self.model)
         self.http = HTTP(self.url, local_only=True, timeout=SEARCH_TIMEOUT, local_hosts=HOSTS)
         key_file = str(rag.get('qdrant_key_file') or '')
@@ -117,7 +118,7 @@ def _down(url, reason):
         _state[url] = {'until': time.monotonic() + RETRY_AFTER, 'checked': 0.0, 'error': str(reason)[:120]}
 
 
-def store(rag):
+def store(rag, state_dir=''):
     """Index utilisable, ou ``None`` (non réglé, indisponible, ou en attente d'un nouvel essai) : jamais d'exception."""
     if not configured(rag):
         return None
@@ -128,7 +129,7 @@ def store(rag):
     if state.get('until', 0) > now:
         return None
     try:
-        s = Store(rag)
+        s = Store(rag, state_dir)
         if now - state.get('checked', 0) > HEALTH_TTL or not state.get('checked'):
             s.healthy()
             with _lock:
@@ -139,9 +140,9 @@ def store(rag):
         return None
 
 
-def search(rag, vector, matter=None, limit=60, hidden=()):
+def search(rag, vector, matter=None, limit=60, hidden=(), state_dir=''):
     """Résultats [(dossier, pièce, passage, score)] ou ``None`` pour reprendre la recherche SQLite."""
-    s = store(rag)
+    s = store(rag, state_dir)
     if s is None:
         return None
     try:
@@ -157,7 +158,7 @@ WATERMARK = 'qdrant5680:'
 def tick(index, rag, batch=BATCH):
     """Copie vers Qdrant les empreintes nouvelles ou recalculées (par rang croissant, reprise au dernier rang copié). Un lot par appel.
     Retourne {'copied', 'remaining'} ; {'copied': 0, 'remaining': None} si l'index n'est pas utilisable."""
-    s = store(rag)
+    s = store(rag, getattr(index, 'state_dir', ''))
     if s is None:
         return {'copied': 0, 'remaining': None}
     index.db.execute('CREATE TABLE IF NOT EXISTS vector_sync5680(name TEXT PRIMARY KEY, last_rowid INTEGER NOT NULL)')
@@ -216,7 +217,7 @@ def sync_tick(config, seconds=20):
     from .index import DocumentIndex
     index = DocumentIndex(config['state_dir'], rag, config.get('ollama'))
     try:
-        s = store(rag)
+        s = store(rag, config['state_dir'])
         if s is None:
             return None
         try:
@@ -238,11 +239,12 @@ def sync_tick(config, seconds=20):
 
 def status(index, rag):
     """État affiché dans Paramètres : 'inactif', 'indisponible' ou 'actif', avec le nombre de passages copiés."""
-    model = (rag or {}).get('embedding_model', 'qwen3-embedding:0.6b')
+    from .rag import modele_effectif
+    model = modele_effectif(rag, getattr(index, 'state_dir', ''))
     total = index.db.execute('SELECT COUNT(*) FROM knowledge_embeddings WHERE model=?', (model,)).fetchone()[0]
     if not configured(rag):
         return {'etat': 'inactif', 'total': total, 'copies': 0, 'erreur': ''}
-    s = store(rag)
+    s = store(rag, getattr(index, 'state_dir', ''))
     if s is None:
         with _lock:
             error = (_state.get(str(rag.get('qdrant_url')).rstrip('/')) or {}).get('error', '')

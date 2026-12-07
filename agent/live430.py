@@ -63,7 +63,9 @@ def finish_request(desk,token,job_id,target):
 
 def snapshot(desk, after=0):
     from .improvements36 import matter_option
-    now=time.time();names={m['id']:matter_option(m) for m in load_matters(desk.c)}
+    now=time.time()
+    try:names={m['id']:matter_option(m) for m in load_matters(desk.c)}
+    except (OSError,ValueError):names={}   # 5.6.118 : registre en cours de remplacement ou illisible : le suivi garde les identifiants, jamais d'erreur 500
     rows=desk.db.execute("SELECT id,kind,status,priority,created,started,finished,progress,args FROM jobs WHERE status IN ('pending','running','cancel_requested') OR id IN (SELECT id FROM jobs ORDER BY id DESC LIMIT 150) ORDER BY id DESC").fetchall()
     pending=sorted((r for r in rows if r['status']=='pending'),key=lambda r:(r['priority'],r['id']))
     positions={r['id']:n+1 for n,r in enumerate(pending)}

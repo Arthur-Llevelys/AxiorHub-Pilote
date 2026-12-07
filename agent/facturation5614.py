@@ -116,6 +116,26 @@ class InvoiceNinjaClient:
     def get_one(self, entity, remote_id):
         return self._data(self.call('GET', ENTITY_ENDPOINTS[entity] + '/' + quote(str(remote_id), safe='')))
 
+    def telecharger_pdf(self, entity, remote_id, limite=20 * 1024 * 1024):
+        """5.6.118 (lot D) : PDF d'un devis ou d'une facture (``GET …/<id>/download``), lecture seule ; octets rendus tels quels (le contrôle
+        « PDF rouvert » est fait par l'appelant). Mêmes erreurs traduites que ``call``."""
+        if entity not in ('quote', 'invoice'):
+            raise Stop('entite_sans_pdf')
+        chemin = ENTITY_ENDPOINTS[entity] + '/' + quote(str(remote_id), safe='') + '/download'
+        try:
+            brut = self.http.request('GET', self.http.base + chemin, None, {'Accept': 'application/pdf'}, limite)
+        except Stop as ex:
+            m = re.search(r'http_(\d{3})', str(ex))
+            status = int(m.group(1)) if m else 0
+            if status in (401, 403):
+                raise NinjaError('invoice_ninja_acces_refuse_%d' % status, status) from None
+            if status == 404:
+                raise NinjaError('invoice_ninja_objet_absent', 404) from None
+            raise
+        if not isinstance(brut, (bytes, bytearray)):
+            raise Stop('invoice_ninja_reponse_invalide')
+        return bytes(brut)
+
     def list_all(self, entity, params=None):
         """Pagination complète (meta.pagination) : aucun objet omis en deçà du plafond de pages."""
         out, page = [], 1

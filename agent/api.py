@@ -908,7 +908,13 @@ def dispatch(desk, path, method, payload=None, query=None):
             return {'job_id':job,'status':'queued','matter':mid,
                     'warning':'Résultat interne seulement ; aucune validation, aucun dépôt et aucun envoi automatiques.'}
     match=re.fullmatch(r'/threads/([a-f0-9]{32})',path)
-    if match and method=='GET':return {'messages':thread_messages(desk,match[1])}
+    if match and method=='GET':   # 5.6.118 (audit B09) : fin de la conversation ; ?avant=<id> remonte page par page
+        q=query or {}
+        avant=(q.get('avant') or [''])[0] if isinstance(q.get('avant'),list) else q.get('avant','')
+        if avant and not re.fullmatch(r'\d{1,18}',str(avant)):raise Stop('parametre_invalide')
+        msgs=thread_messages(desk,match[1],before_id=avant or None)
+        plus=bool(msgs) and desk.db.execute('SELECT 1 FROM assistant_messages WHERE thread_id=? AND id<? LIMIT 1',(match[1],msgs[0]['id'])).fetchone() is not None
+        return {'messages':msgs,'plus_anciens':plus}
     match=re.fullmatch(r'/jobs/(\d+)',path)
     if match and method=='GET':
         row=desk.db.execute('SELECT id,kind,status,priority,created,finished,result,stop_reason,not_before,blocked_by FROM jobs WHERE id=?',(int(match[1]),)).fetchone()

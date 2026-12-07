@@ -24,7 +24,9 @@ from .common import Stop, clean_path, digest, fold, load_matters, matter_display
 
 KINDS = {'auto': 'Laisser l’agent choisir', 'courrier': 'Courrier / lettre', 'courriel': 'Projet de courriel', 'conclusions': 'Conclusions',
          'assignation': 'Assignation / requête', 'mise_en_demeure': 'Mise en demeure', 'contrat': 'Contrat / acte', 'note': 'Note / consultation',
-         'compte_rendu': 'Compte rendu', 'acte_procedure': 'Acte de procédure (constitution…)', 'autre': 'Autre document'}
+         'compte_rendu': 'Compte rendu', 'acte_procedure': 'Acte de procédure (constitution…)', 'autre': 'Autre document',
+         # 5.6.118 (lot O, cas 2) : types d'actes rédigés aussi par le parcours « acte » des missions (même moteur de rédaction, ``draft``)
+         'conditions_generales': 'Conditions générales (CGV, CGU)', 'politique_confidentialite': 'Politique de confidentialité'}
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS docreq520(
   id TEXT PRIMARY KEY, matter TEXT NOT NULL, request TEXT NOT NULL, kind TEXT NOT NULL, status TEXT NOT NULL, path TEXT NOT NULL,
@@ -35,6 +37,7 @@ W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
 # 5.3.0 : rangement dans l'arborescence du cabinet (sous-dossier utilisé seulement s'il existe dans le dossier du client).
 FOLDER_GROUPS = {'conclusions': 'procedure', 'assignation': 'procedure', 'acte_procedure': 'procedure', 'courrier': 'correspondance', 'courriel': 'correspondance',
                  'mise_en_demeure': 'correspondance', 'compte_rendu': 'correspondance', 'contrat': 'projets', 'note': 'livrables',
+                 'conditions_generales': 'projets', 'politique_confidentialite': 'projets',
                  'convention_honoraires': 'facturation', 'facture': 'facturation', 'devis': 'facturation'}
 DEFAULT_FOLDERS = {'procedure': 'PROCEDURE', 'correspondance': 'CORRESPONDANCES', 'projets': 'PROJETS', 'livrables': 'LIVRABLES',
                    'facturation': 'FACTURATION'}   # 5.6.53 : factures, avoirs, devis, conventions et lettres de mission du dossier
@@ -392,7 +395,25 @@ def _without_confidential(ctx, kind):
     return ctx
 
 
-def draft(desk, request, kind, ctx, previous_text='', matter_id='', legal=None, controle=None):
+class _AppelsComptes:
+    """5.6.118 (lot O, cas 2) : modèle de rédaction dont chaque appel est d'abord présenté à ``avant_appel`` (budget et mandat d'une mission
+    complexe) ; l'appel lui-même reste celui du modèle routé (point d'insertion unique de ``model.Model``)."""
+
+    def __init__(self, model, avant_appel):
+        self._model, self._avant = model, avant_appel
+        self.cfg = getattr(model, 'cfg', {})
+
+    def complete(self, *args, **kwargs):
+        self._avant()
+        return self._model.complete(*args, **kwargs)
+
+    def __getattr__(self, name):
+        return getattr(self._model, name)
+
+
+def draft(desk, request, kind, ctx, previous_text='', matter_id='', legal=None, controle=None, avant_appel=None):
+    """Rédaction d'un document (moteur unique : demande de document, bibliothèque « Rédiger par l'IA », parcours « acte » des missions).
+    5.6.118 (lot O) : ``avant_appel`` (facultatif) est appelé avant chaque appel au modèle (budget et mandat d'une mission complexe)."""
     task = ('Réécris intégralement le document ci-dessous selon la demande de modification, en conservant ce qui n’est pas visé.'
             if previous_text else 'Rédige le document demandé.')
     ctx = _without_confidential(ctx, kind)   # 5.6.64 : art. 66-5
@@ -438,6 +459,8 @@ def draft(desk, request, kind, ctx, previous_text='', matter_id='', legal=None, 
     from .assistant567 import drafting_preferences
     payload['preferences']=drafting_preferences(desk, getattr(desk, 'mission_owner567', 'cabinet'))
     model=_model(desk,matter_id)
+    if avant_appel is not None:
+        model = _AppelsComptes(model, avant_appel)
     from .composition567 import compact_context, revise
     payload['dossier']=compact_context(desk,ctx,request,matter_id,model)
     if len(previous_text)>16000:
@@ -466,7 +489,8 @@ def draft(desk, request, kind, ctx, previous_text='', matter_id='', legal=None, 
 # 5.6.67 (point 4) : un document long est rédigé par étapes — un plan court tiré du dossier, puis chaque section avec ses seules
 # sources. Un modèle local tient bien mieux une section ciblée qu'un acte entier en une fois. Si le plan n'est pas exploitable, la
 # rédaction d'un seul tenant (comportement antérieur) reprend la main : rien n'est perdu.
-STEPWISE_KINDS = frozenset(('conclusions', 'assignation', 'note', 'contrat', 'compte_rendu', 'mise_en_demeure'))
+STEPWISE_KINDS = frozenset(('conclusions', 'assignation', 'note', 'contrat', 'compte_rendu', 'mise_en_demeure', 'conditions_generales',
+                            'politique_confidentialite'))   # 5.6.118 (lot O, cas 2)
 STEPWISE_SETTING = 'redaction5667:par_etapes'
 PLAN_SCHEMA = {'type': 'object', 'properties': {
     'titre': {'type': 'string'}, 'nom_fichier': {'type': 'string'},
@@ -494,6 +518,13 @@ def _subset(dossier, wanted):
     return out
 
 
+def _plafond_sections(payload):
+    """5.6.118 (lot O, cas 2) : huit sections au plus, sauf trame de la bibliothèque plus longue (toutes ses sections sont attendues ; vingt au
+    plus) : un acte complet n'est jamais tronqué de ses derniers articles."""
+    attendues = ((payload.get('trame_bibliotheque') or {}).get('sections_attendues') or []) if isinstance(payload, dict) else []
+    return max(8, min(20, len(attendues)))
+
+
 def _stepwise(model, payload, system):
     try:
         raw = model.complete([{'role': 'system', 'content': system},
@@ -507,7 +538,7 @@ def _stepwise(model, payload, system):
     except (Stop, ValueError, TypeError):
         return None
     sections = [s for s in (plan.get('sections') if isinstance(plan, dict) else None) or []
-                if isinstance(s, dict) and str(s.get('titre', '')).strip()][:8]
+                if isinstance(s, dict) and str(s.get('titre', '')).strip()][:_plafond_sections(payload)]
     if len(sections) < 2:
         return None
     known = _source_ids(payload.get('dossier'))

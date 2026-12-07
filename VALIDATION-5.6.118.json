@@ -1,0 +1,137 @@
+{
+  "version": "5.6.118",
+  "base": "5.6.117",
+  "date_utc": "2026-12-06T00:00:00+00:00",
+  "demande": "5.6.118 : audit de la 5.6.117 (B01 à B14, évolutions E, N et U), devis et factures en brouillon (Invoice Ninja, Indy), moteur local compatible OpenAI (llama-server, Unsloth), Open WebUI réglé depuis AxiorHub, voix en quatre langues, une mission qui rend un résultat complet à valider, conversions et archives ZIP.",
+  "regression": {
+    "command": "scripts/tests-paralleles.py, PYTHONUTF8=1, PYTHONPATH=shim",
+    "platform": "Windows 11, Python 3.12",
+    "total": 11486,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 198,
+    "remarque": "Suite complète sous Windows 11 (4 processus) sur dev 0611ebb : 11 483 tests réussis, 183 ignorés."
+  },
+  "lots": [
+    {
+      "id": "A",
+      "titre": "Correctifs de l’audit de la 5.6.117 (B01 à B14) et « Travaux sans suite » dans Diagnostic",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires (test_v56118_audit)"
+    },
+    {
+      "id": "B",
+      "titre": "Opérations à effets partiels : journal d’intentions par élément, « À vérifier », pas de relance globale non vérifiée",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires"
+    },
+    {
+      "id": "C",
+      "titre": "Navigateur supervisé : interception avant envoi, bornes relues à chaque action, connexion par l’utilisateur, téléchargements par mission",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires ; parcours P118k"
+    },
+    {
+      "id": "D",
+      "titre": "Devis et factures en brouillon : Invoice Ninja par l’API, Indy en saisie guidée (navigateur derrière un réglage désactivé)",
+      "etat": "partiel",
+      "verifie_avec": "tests unitaires (Invoice Ninja et Indy simulés) ; parcours P118f",
+      "manque": "aucun compte réel ; conditions d’utilisation d’Indy non relues"
+    },
+    {
+      "id": "E",
+      "titre": "Moteur local compatible OpenAI (llama-server sur les postes, Unsloth Studio sur le serveur), installation, « Refuser » de 3 s, navigateur, index et vision sur réglage",
+      "etat": "partiel",
+      "verifie_avec": "tests unitaires (faux moteur, faux serveur de fichiers) ; parcours P118e, P118n",
+      "manque": "aucun essai réel de llama-server, d’Unsloth ni des embeddings ; navigateur sous moteur local « à tester »"
+    },
+    {
+      "id": "F",
+      "titre": "Sauvegarde sûre, « À actualiser », pièces piégées",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires ; parcours P113n"
+    },
+    {
+      "id": "G",
+      "titre": "Parcours P113o sur GitHub (navigateur supervisé sous Ubuntu 24.04)",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "GitHub Actions, tâche navigateur"
+    },
+    {
+      "id": "H",
+      "titre": "Lecteur commun : Informations à compléter, alertes regroupées, « Pourquoi cette proposition ? »",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires ; parcours P118h, P118w"
+    },
+    {
+      "id": "I",
+      "titre": "Missions : accord, échanges réellement effectués, choix API ou navigateur",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires ; parcours P118i"
+    },
+    {
+      "id": "J",
+      "titre": "Modèles qualifiés par tâche et essai guidé avec un dossier fictif",
+      "etat": "partiel",
+      "verifie_avec": "tests unitaires ; parcours P118j",
+      "manque": "aucune mesure sur une machine du cabinet ; seuil « Testé » 8/10 à confirmer"
+    },
+    {
+      "id": "K",
+      "titre": "Profils de sites versionnés et délégation au poste",
+      "etat": "partiel",
+      "verifie_avec": "tests unitaires ; parcours P118k, P118d",
+      "manque": "sites essayés sur pages locales simulées seulement"
+    },
+    {
+      "id": "L",
+      "titre": "Ergonomie, réactivité et parcours de bout en bout",
+      "etat": "partiel",
+      "verifie_avec": "tests unitaires ; parcours P118u",
+      "manque": "recettes L4 « conseil » et « contentieux » non couvertes en entier"
+    },
+    {
+      "id": "M",
+      "titre": "Open WebUI réglé depuis AxiorHub (connecteurs, OAuth, clés des registres, moteur local)",
+      "etat": "partiel",
+      "verifie_avec": "tests unitaires (faux Open WebUI) ; parcours P118m",
+      "manque": "adresse de retour OAuth d’Open WebUI non autorisée (en attente de décision)"
+    },
+    {
+      "id": "N",
+      "titre": "Voix : type par avatar, huit voix Piper à la demande, effet robot, écoute",
+      "etat": "partiel",
+      "verifie_avec": "tests unitaires ; parcours P96v",
+      "manque": "« Ma voix » (N4) en attente d’un moteur maintenu"
+    },
+    {
+      "id": "O",
+      "titre": "Une mission, un résultat complet à valider : conclusions, recherche approfondie, acte, formalité",
+      "etat": "partiel",
+      "verifie_avec": "tests unitaires ; parcours P118o, P118r, P118a, P118q",
+      "manque": "formalité : transfert de siège seulement ; Guichet unique réel non essayé ; note de synthèse sans Word"
+    },
+    {
+      "id": "P",
+      "titre": "Conversions par Pandoc et archives ZIP à analyser",
+      "etat": "raccorde_et_teste",
+      "verifie_avec": "tests unitaires ; parcours P118p"
+    }
+  ],
+  "linux": "GitHub Actions (Ubuntu), essai 29fd283 = dev 0611ebb, run 47715514019 : suite principale 11 486 tests réussis (198 ignorés) et suite lancée depuis l'archive construite 11 486 tests réussis (200 ignorés) ; migrations sous root, six horloges (jour courant, +365, +730 jours, vendredi soir, 23 h 30 et 00 h 30 Paris) et tests de l'ExApp réussis.",
+  "navigateur": "Banc complet sous Chromium dans GitHub Actions (run 47715514019) : 168 parcours réussis sur 168. Parcours de la 5.6.118 également rejoués sous Edge sur le poste.",
+  "paquets": "Paquets Windows et macOS (Apple Silicon et Intel) construits et démarrés par GitHub Actions sur le code final (run 47715514019) ; paquets .deb (serveur et poste), installateur et archive Windows construits localement, empreintes vérifiées. Essai d'installation des .deb non refait pour cette version.",
+  "changements_de_comportement": [
+    "Une mission de conclusions, d’acte ou de formalité rend une carte « Résultat à valider » complète (avant : documents produits séparément).",
+    "Les questions d’une mission sont regroupées dans une seule carte « Informations à compléter ».",
+    "La voix suit le type de l’avatar (homme, femme, robot) ; les avatars robots parlent par défaut avec une voix claire.",
+    "Aujourd’hui et Courriels s’affichent sans attendre la messagerie, Nextcloud ni le modèle.",
+    "Le navigateur supervisé contrôle chaque requête avant son envoi ; une page qui change de site arrête la collecte."
+  ],
+  "limites": [
+    "Invoice Ninja, Indy, Guichet unique, llama-server, Unsloth et Open WebUI essayés contre des services simulés seulement.",
+    "Conditions d’utilisation d’Indy non relues : remplissage par le navigateur désactivé par défaut.",
+    "Formalités : transfert de siège seulement ; « Ma voix » en attente.",
+    "Références non vérifiées signalées mais non retirées du Word ; note de synthèse sans Word."
+  ]
+}

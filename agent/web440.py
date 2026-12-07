@@ -30,6 +30,8 @@ STATIC = {'/static/v5697-gestion.css': 'text/css', '/static/v5697-sources.css': 
 from .voix5694 import statiques as _statiques5694   # noqa: E402 — 5.6.94 (V01) : Brindille, Alkove et scripts de la voix, empreintes dans voix5694
 STATIC.update(_statiques5694())
 STATIC.update({'/static/v5698-fiche.js': 'text/javascript'})   # 5.6.98 : fiche du dossier (sous-onglets Fichiers, confirmation d'un retrait)
+STATIC.update({'/static/v56118-moteur.js': 'text/javascript'})   # 5.6.118 (lot E4) : « Refuser » de 3 s avant l'envoi (outils d'Unsloth)
+STATIC.update({'/static/v56118-routines.js': 'text/javascript'})   # 5.6.118 : « Consulter » dans le bandeau des routines d'Aujourd'hui
 STATIC.update({'/static/v56100-accueil.css': 'text/css', '/static/v56100-produire.css': 'text/css'})   # 5.6.100 (lot E) : Aujourd'hui (raison, suite, Ma journée) et Produire (documents prêts)
 STATIC.update({'/static/v56100-integrite.js': 'text/javascript'})   # 5.6.100 (lot C) : volet « Portefeuille détaillé » chargé au dépli
 STATIC.update({'/static/v56100-dossiers.css': 'text/css'})   # 5.6.100 (lot D) : récents de l'IA, pagination, reprise de la fiche
@@ -110,6 +112,12 @@ STATIC.update({'/static/v56117-explorateur.js': 'text/javascript', '/static/v561
 STATIC.update({'/static/v56117-questionnaire.js': 'text/javascript', '/static/v56117-questionnaire.css': 'text/css'})   # 5.6.117 (lot C) : questionnaire de mission (convention et lettre de mission)
 STATIC.update({'/static/v56117-courriels.js': 'text/javascript', '/static/v56117-courriels.css': 'text/css'})   # 5.6.117 (lot G) : Courriels — Résumer, Répondre par IA, Classer automatiquement, Derniers classements
 STATIC.update({'/static/v56117-pieces.js': 'text/javascript', '/static/v56117-pieces.css': 'text/css'})   # 5.6.117 (lot H) : pièces au soutien d'un acte dans la carte de l'assistant
+STATIC.update({'/static/v56118-factures.js': 'text/javascript', '/static/v56118-factures.css': 'text/css'})   # 5.6.118 (lot D) : carte « Devis ou facture en brouillon » (fiche, questions, saisie guidée, résultat à valider)
+STATIC.update({'/static/v56118-conversions.js': 'text/javascript', '/static/v56118-conversions.css': 'text/css'})   # 5.6.118 (lot P) : Convertir (Pandoc), archives ZIP analysées, Paramètres › Conversions
+STATIC.update({'/static/v56118-mission.js': 'text/javascript'})   # 5.6.118 (lot I) : accord de mission et échanges réellement effectués dans la carte
+STATIC.update({'/static/v56118-resultat.js': 'text/javascript', '/static/v56118-resultat.css': 'text/css'})   # 5.6.118 (lot O) : carte commune « Résultat à valider » d'une mission (chargée par v567.js à la première carte qui en a une)
+STATIC.update({'/static/v56118-sauvegarde.js': 'text/javascript', '/static/v56118-sauvegarde.css': 'text/css'})   # 5.6.118 (lot F, F1) : sauvegarde sûre commune des zones de rédaction
+STATIC.update({'/static/v56118-openwebui.css': 'text/css'})   # 5.6.118 (lot M) : Paramètres › Open WebUI — connecteurs, AxiorHub serveur MCP, moteur local
 MAX_JSON = 260_000
 NAV = (('/aujourdhui', 'Aujourd’hui', 'Ce qui demande votre attention'),
        ('/courriels', 'Courriels', 'Relire et corriger les brouillons'),
@@ -1196,6 +1204,36 @@ def api(env, desk, auth, prefix, name, args, method):
     if name.startswith('m56117/questionnaire/'):   # 5.6.117 (lot C, C1) : questionnaire de mission — état (GET) ; répondre, retirer une réponse, trame d'exemple, produire (POST : avocat ; 404 neutre, 409, no-store, clé d'idempotence)
         from . import questionnaire56117
         return questionnaire56117.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56118/accord/'):   # 5.6.118 (lot I, I1) : accord de mission — état (GET) ; prendre en charge, pause, reprendre, arrêter, extension (POST : trois rôles ; mission, propriétaire et empreinte relus par le service ; 404 neutre, 409, no-store, clé d'idempotence)
+        from . import accord56118
+        return accord56118.api(env, desk, auth, prefix, name, args, method)
+    if name == 'm56118/profils' or name.startswith('m56118/profils/'):   # 5.6.118 (lot K1) : profils de sites du navigateur supervisé — liste, un profil (GET seulement, trois rôles ; 404 neutre, 405, no-store)
+        from . import profils_web56118
+        return profils_web56118.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56118/moteur/'):   # 5.6.118 (lot E) : moteur local compatible OpenAI — état (GET : administrateur), « Refuser » d'une conversation (GET : trois rôles, fil et dossier relus) ; enregistrer, essai, rôle, réglages des outils (POST : administrateur ; 404 neutre, 409, no-store)
+        from . import moteur56118
+        return moteur56118.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56118/qualification/'):   # 5.6.118 (lot J1) : qualification des modèles par tâche — état, rapport d'une mesure (GET) ; mesurer (POST : travail de fond) ; administrateur seulement, 404 neutre, 409, no-store
+        from . import qualification56118
+        return qualification56118.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56118/essai/'):   # 5.6.118 (lot J2) : essai guidé avec un dossier fictif — état, preuve d'une étape (GET) ; lancer, étape, vraie connexion, quitter, retirer (POST) ; administrateur (guide), espace séparé, no-store
+        from . import essai56118
+        return essai56118.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56118/conversions/'):   # 5.6.118 (lot P1) : conversions — état (GET : trois rôles) ; installer, retirer Pandoc (POST : administrateur ; no-store)
+        from . import conversion56118
+        return conversion56118.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56118/archives/'):   # 5.6.118 (lot P2) : archives ZIP — état d'une analyse (GET : la personne qui l'a demandée) ; analyser (POST : trois rôles, droits relus par l'explorateur ; 404 neutre, no-store)
+        from . import archives56118
+        return archives56118.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56118/factures/'):   # 5.6.118 (lot D) : devis et factures en brouillon — fiche, PDF, projet .eml (GET) ; fiche, identité, préparer, saisie guidée, rapprocher, valider (POST : trois rôles, droit « facturation » relu par le service ; 404 neutre, 409, no-store, clé d'idempotence ; jamais d'envoi)
+        from . import factures56118
+        return factures56118.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56118/resultat/'):   # 5.6.118 (lot O) : carte « Résultat à valider » d'une mission — carte, fichier relu (GET) ; répondre aux questions regroupées, corriger une partie (POST : trois rôles), valider l'ensemble (POST : avocat, administrateur) ; mission et empreinte relues, no-store, jamais d'envoi
+        from . import resultat56118
+        return resultat56118.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56118/completer/'):   # 5.6.118 (lot H, H1) : carte « Informations à compléter » du lecteur commun — carte (GET) ; répondre (POST : redistribué au module propriétaire ; 404 neutre, 409, no-store, clé d'idempotence ; portée cabinet refusée)
+        from . import completer56118
+        return completer56118.api(env, desk, auth, prefix, name, args, method)
     if name.startswith('m56117/docassemble/'):   # 5.6.117 (lot C, C2) : Docassemble facultatif — approuver, retirer (administrateur) ; lancer, répondre, reprendre, supprimer la session (avocat) ; POST, no-store
         from . import docassemble56117
         return docassemble56117.api(env, desk, auth, prefix, name, args, method)

@@ -79,6 +79,9 @@ def _folder_rows(box, cfg):
 def folders(desk, box=None):
     """5.6.25 : dossiers de la messagerie (Envoyés, Brouillons, Corbeille, sous-dossiers…), sans aucun contenu."""
     cfg = desk.c['mail']
+    if box is None and mbx.Mailbox is mbx._MAILBOX_REELLE:   # 5.6.118 (L3) : session de lecture reprise (imap_lecture56118)
+        from .imap_lecture56118 import lire
+        return lire(cfg, lambda session: folders(desk, session))
     own = box is None
     box = box or mbx.Mailbox(cfg)
     try:
@@ -130,8 +133,14 @@ def listing(desk, page=1, query='', box=None, folder=None, acteur=None, options=
     le destinataire (``TO``) et une période (``SINCE``/``BEFORE``), toujours côté serveur ; tri par date (récent ou ancien), expéditeur ou
     objet (``UID SORT`` si le serveur le sait, sinon sur les ``RECHERCHE_LOCALE`` messages les plus récents, couverture partielle
     annoncée). Un destinataire accentué est filtré ici, comme l'objet et l'expéditeur accentués. La réponse porte l'UIDVALIDITY de la
-    sélection (contrôlée par les actions groupées) et le drapeau de suivi de chaque courriel."""
+    sélection (contrôlée par les actions groupées) et le drapeau de suivi de chaque courriel.
+
+    5.6.118 (lot L3) : sans session fournie, la lecture passe par une session IMAP reprise (``imap_lecture56118`` : ni connexion, ni TLS,
+    ni LOGIN/LOGOUT quand une lecture précédente du même compte vient de finir) ; la boîte est toujours resélectionnée."""
     cfg = desk.c['mail']
+    if box is None and mbx.Mailbox is mbx._MAILBOX_REELLE:
+        from .imap_lecture56118 import lire
+        return lire(cfg, lambda session: listing(desk, page, query, session, folder, acteur, options))
     try:
         page = max(1, int(page or 1))
     except ValueError:
@@ -457,6 +466,13 @@ def attachment_report(desk, mail):
                              'code': 'piece_jointe_trop_volumineuse'})
             continue
         raw = part.get_payload(decode=True) or b''
+        if name.lower().endswith('.zip'):   # 5.6.118 (lot P2) : archive jointe — chaque fichier lu sous son origine, le reste listé (jamais ignoré)
+            from .archives56118 import sources_courriel
+            s118, l118, n118 = sources_courriel(raw, name, n, ATTACHMENT_MAX - len(sources), ATTACHMENT_TEXT, mail.timestamp.isoformat())
+            sources += s118
+            lues += l118
+            non_lues += n118
+            continue
         try:
             text = extract(raw, name, {**desk.c.get('documents', {}), 'max_document_chars': 200000})
         except Stop as ex:

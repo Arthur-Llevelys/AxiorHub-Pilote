@@ -58,13 +58,31 @@ class Bandeau(carbon.Base):
         self.assertFalse([x for x in bland if 'c5614-run' in x])
         noms = [n for n in noms if not any('<span class="r99-nom">%s</span>' % n in x for x in bland)]
         self.assertGreaterEqual(len(noms), 3)
-        self.assertEqual(ligne.count('title="Lancer">▶</button>'), len(noms))         # Lancer : bouton court, nom lu par les lecteurs d'écran
+        # 5.6.118 : « Consulter » (œil) remplace « Lancer » dans le bandeau ; lancer reste sur la carte, dans « Détail »
+        self.assertEqual(ligne.count('class="ax-btn ghost r99-voir"'), len(noms))
+        self.assertNotIn('title="Lancer"', ligne)
+        self.assertNotIn('c5614-run', ligne)
         for nom in noms:
-            self.assertIn('aria-label="Lancer : %s"' % nom, ligne)
+            self.assertIn('<span class="sr-only">Consulter</span><span class="sr-only"> %s</span>' % nom, ligne)
+        self.assertIn('/static/v56118-routines.js', ligne)
+        self.assertIn('>Lancer</button>', detail)
         self.assertNotIn('r52-meta', ligne)                                            # objectif, dernier passage, portée : dans « Détail »
         self.assertIn('<summary>Détail</summary>', detail)
         for commande in ('m5652/routine/activer', 'Modifier', 'id="c5614-pause"', 'Réglages', 'r52-card'):
             self.assertIn(commande, detail)
+
+    def test_routine_desactivee_absente_du_bandeau_presente_dans_le_detail(self):
+        html = web5652.routines_block(self.desk, {'owner': 'cabinet'}, '', 'administrateur', compact=True)
+        nom = re.findall(r'<li class="r99-routine">.*?<span class="r99-nom">([^<]+)</span>', html[:html.index('<details class="r99-detail">')])[0]
+        self.desk.db.execute('UPDATE routines5652 SET enabled=0 WHERE title=?', (nom,))
+        self.desk.db.commit()
+        html = web5652.routines_block(self.desk, {'owner': 'cabinet'}, '', 'administrateur', compact=True)
+        ligne, detail = html[:html.index('<details class="r99-detail">')], html[html.index('<details class="r99-detail">'):]
+        self.assertNotIn('<span class="r99-nom">%s</span>' % nom, ligne)            # 5.6.118 : bandeau replié = routines actives seulement
+        self.assertNotIn('r99-pause', ligne)
+        self.assertIn(nom, detail)                                                   # « Détail » garde la routine, avec « En pause »
+        css = (ROOT / 'agent' / 'static' / 'v5699.css').read_text(encoding='utf-8')
+        self.assertIn('.r99-bandeau .r99-liste { align-content: center; align-self: stretch; border-left: 1px solid', css)    # fin trait gris entre le titre et la liste
 
     def test_les_commandes_du_detail_sont_celles_du_bloc_complet(self):
         complet = web5652.routines_block(self.desk, {'owner': 'cabinet'}, '', 'administrateur')

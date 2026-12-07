@@ -77,7 +77,13 @@ MESSAGES = {
     'appareil_introuvable': 'Appareil introuvable (déjà retiré ?).',
     'adresse_publique_inconnue': 'Adresse publique du serveur inconnue : ouvrez AxiorHub par son adresse https habituelle, puis réessayez.',
     # 5.6.73
-    'navigateur_reserve_au_poste': 'Le navigateur supervisé fonctionne dans l’application AxiorHub Pilote pour Windows ou Ubuntu (poste de l’avocat).',
+    'navigateur_reserve_au_poste': 'Cette étape nécessite un poste connecté : le navigateur supervisé fonctionne dans l’application AxiorHub Pilote '
+                                   'pour Windows ou Ubuntu (poste de l’avocat).',
+    # 5.6.118 (lot C) : barrière réseau du navigateur supervisé
+    'barriere_reseau_indisponible': 'La barrière réseau du navigateur n’a pas pu être posée : par prudence, rien n’a été ouvert. Fermez le navigateur '
+                                    'd’AxiorHub puis relancez la tâche.',
+    'origine_invalide': 'Origine invalide : indiquez seulement http(s)://hôte[:port], sans chemin, identifiant ni paramètre.',
+    'ressource_invalide': 'Ressource invalide : une ligne « site : ressource, ressource » ; une ressource est un domaine public ou une origine https.',
     'navigateur_absent_du_poste': 'Aucun navigateur compatible sur ce poste : installez Microsoft Edge, Google Chrome ou Chromium.',
     'navigateur_demarrage_impossible': 'Le navigateur n’a pas pu démarrer : fermez les fenêtres du navigateur d’AxiorHub restées ouvertes, puis réessayez.',
     'navigateur_ferme': 'La fenêtre du navigateur a été fermée : relancez la tâche.',

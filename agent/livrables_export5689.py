@@ -99,6 +99,9 @@ def convertir(raw, source, cible):
         if not data:
             raise Stop('conversion_indisponible')
         return data
+    from .conversion56118 import FORMATS_PRODUIRE, convertir_export
+    if source in ('docx', 'odt') and (cible in FORMATS_PRODUIRE or cible in ('docx', 'odt')):   # 5.6.118 (lot P1) : Pandoc, fichier rouvert et texte contrôlé
+        return convertir_export(raw, source, cible)
     if source == 'xlsx':        # 5.6.93 (N09) : lecteur d'export en flux, distinct de l'aperçu borné ; toute la portée choisie ou un refus explicite
         from . import export_tableur5693 as tableur
         if cible == 'csv' or tableur.est_jeton(cible):

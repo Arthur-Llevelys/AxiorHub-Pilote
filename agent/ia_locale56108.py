@@ -67,6 +67,8 @@ MAX_POST = 8_000
 MAX_MODELES = 40
 SETTING_VERSION = 'ia_locale56108:version'
 ROLES = ('rapide', 'analyse', 'controle', 'embeddings')
+NOTE_INDEX_MOTEUR = ('L’index de recherche est confié au moteur local (Paramètres › IA, moteur local) : ce modèle d’Ollama ne sert que si '
+                     'l’index revient à Ollama, sans recalcul (ses vecteurs sont conservés).')
 ROLE_5667 = {'rapide': 'fast', 'analyse': 'complex', 'controle': 'control'}
 LIBELLES_ROLES = {'rapide': 'Rapide (tri des courriels, pièces jointes, voix)', 'analyse': 'Analyse et rédaction',
                   'controle': 'Contrôle indépendant', 'embeddings': 'Embeddings de la recherche'}
@@ -769,6 +771,15 @@ def etat(desk, adresse=None, vram=None, sonde=None):
             erreur = str(ex).split(':')[0]
     actuels = reglages_actuels(desk)
     sugg = suggerer(installes, machine['classe'], machine['budget_go'], actuels) if det['joignable'] else {'classe': machine['classe'], 'roles': [], 'telechargements': []}
+    try:      # 5.6.118 (2026-12-06) : index de recherche confié au moteur local (Paramètres › IA) : le modèle d'Ollama ne sert qu'au retour
+        from .moteur56118 import modele_index
+        index_moteur = modele_index(desk.c.get('state_dir'))
+    except Exception:   # noqa: BLE001 — réglage illisible : rien à signaler
+        index_moteur = ''
+    if index_moteur:
+        for r in sugg.get('roles') or []:
+            if r.get('role') == 'embeddings':
+                r['note'] = NOTE_INDEX_MOTEUR
     permis, motif = telechargement_permis(desk)
     cat = catalogue()
     return {'version': version(desk), 'detection': det, 'machine': machine, 'installes': installes, 'erreur_modeles': erreur,

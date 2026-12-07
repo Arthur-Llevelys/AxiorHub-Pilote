@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "id": "guichet-unique-inpi",
+  "version": "1.0.0",
+  "nom": "Guichet unique INPI",
+  "etat": "page_locale",
+  "origines": ["https://procedures.inpi.fr"],
+  "origine_reglage": "",
+  "ressources": [],
+  "ressources_relevees": false,
+  "parcours": "Préparer les champs et les téléversements d’une formalité.",
+  "agent_peut": [
+    "Remplir les champs de la formalité.",
+    "Téléverser les pièces choisies par l’avocat.",
+    "Enregistrer le récapitulatif pour vérification."
+  ],
+  "reserve_avocat": [
+    "Connexion par FranceConnect+ et compte.",
+    "Signature, soumission et paiement de la formalité."
+  ],
+  "reperes": [
+    {"id": "franceconnect", "genre": "bouton", "role": "button|link", "libelle": "franceconnect", "selecteur": ""},
+    {"id": "denomination", "genre": "champ", "role": "textbox", "libelle": "d[ée]nomination", "selecteur": ""}
+  ],
+  "connexion": [
+    {"etape": "Connexion par FranceConnect+ ou au compte du Guichet unique : faite par l’avocat.", "indice": "franceconnect|connexion|se connecter|identification"}
+  ],
+  "preuves": [
+    {"id": "recapitulatif", "genre": "page", "libelle": "Récapitulatif enregistré pour vérification par l’avocat."}
+  ],
+  "erreurs": [
+    {"motif": "pi[èe]ce manquante|champ obligatoire", "message": "Formalité incomplète : le récapitulatif signale un manque."}
+  ],
+  "interdites": [
+    {"id": "soumettre", "libelle": "Soumettre ou transmettre la formalité", "motifs": ["soumettre", "transmettre", "valider (la |ma )?formalit[ée]", "d[ée]poser", "envoyer"], "selecteurs": [],
+     "requetes": [{"methode": "POST", "chemin": "/(soumission|soumettre|submit|transmission)"}],
+     "message": "La soumission est faite par l’avocat, après vérification du récapitulatif."},
+    {"id": "payer", "libelle": "Payer la formalité", "motifs": ["payer\\b", "paiement", "r[ée]gler\\b"], "selecteurs": [],
+     "requetes": [{"methode": "POST", "chemin": "/(paiement|payment|checkout)"}],
+     "message": "Le paiement est fait par l’avocat, jamais par l’agent."},
+    {"id": "signer", "libelle": "Signer la formalité", "motifs": ["signer\\b", "signature"], "selecteurs": [], "requetes": [{"methode": "POST", "chemin": "/signature"}],
+     "message": "La signature appartient à l’avocat ou au représentant légal."}
+  ],
+  "controle": "FranceConnect+ et compte par l’utilisateur ; récapitulatif vérifié ; soumission et paiement par l’avocat.",
+  "regles": [],
+  "avertissements": [
+    "La formalité n’est ni signée, ni soumise, ni payée par l’agent : l’avocat vérifie le récapitulatif, puis le fait lui-même."
+  ],
+  "etranger": "Une société étrangère (succursale, établissement) relève de règles propres : aucune règle française n’est appliquée d’office.",
+  "api": "Aucune API utilisée : le navigateur prépare, l’avocat soumet."
+}

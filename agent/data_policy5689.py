@@ -258,7 +258,8 @@ def synchroniser(desk):
         for pid, nom in SERVICES:
             db.execute('INSERT OR IGNORE INTO prestataires5689(id,nom,saisi_le) VALUES(?,?,?)', (pid, nom, _maintenant().isoformat()))
         for pid, item in provider_registry(desk.c).items():
-            if item.get('type', 'ollama') == 'ollama':
+            from .moteur56118 import est_local as _local118   # 5.6.118 (lot E1) : moteur local à une adresse locale : pas un prestataire
+            if item.get('type', 'ollama') == 'ollama' or _local118(item):
                 continue
             db.execute('INSERT OR IGNORE INTO prestataires5689(id,nom,hote,saisi_le) VALUES(?,?,?,?)',
                        (pid, pid, str(item.get('url') or '').split('/')[2] if '//' in str(item.get('url') or '') else '', _maintenant().isoformat()))
@@ -447,7 +448,8 @@ def garde_modele(cfg, messages, stage=''):
     config = policy_config or {'state_dir': state_dir}
     from .policy567 import matter_ids
     kind = cfg.get('provider_type') or cfg.get('type') or 'ollama'
-    local = kind == 'ollama'
+    from .moteur56118 import est_local as _local118   # 5.6.118 (lot E1) : moteur local à une adresse locale (bouclage ou privée déclarée)
+    local = _local118(cfg)
     dossiers = matter_ids(config, [cfg.get('external_context'), messages])
     from .membres5650 import current_author
     return exiger(config, 'llm', 'ollama' if local else str(cfg.get('provider_id') or kind), finalite=str(cfg.get('purpose') or stage or ''), dossiers=dossiers,
@@ -457,7 +459,8 @@ def garde_modele(cfg, messages, stage=''):
 def garde_destination(cfg, state_dir):
     """À la construction d'un modèle externe : une destination refusée n'est pas contactée, même sans contenu. Le contrôle des messages suit dans ``garde_modele``."""
     kind = cfg.get('provider_type') or cfg.get('type') or 'ollama'
-    if kind == 'ollama':
+    from .moteur56118 import est_local as _local118   # 5.6.118 (lot E1)
+    if _local118(cfg):
         return None
     config = cfg.get('external_policy_config') if isinstance(cfg.get('external_policy_config'), dict) else {'state_dir': state_dir}
     return exiger(config, 'llm', str(cfg.get('provider_id') or cfg.get('id') or kind), finalite=str(cfg.get('purpose') or ''), local=False, journal=False)
@@ -465,8 +468,8 @@ def garde_destination(cfg, state_dir):
 
 def destination_admise(config, provider_id, provider, finalite, dossiers):
     """Filtre du routeur, sans journal : il ne choisit que parmi les destinations admises. Une politique illisible y est un refus comme ailleurs."""
-    kind = provider.get('type', 'ollama')
-    return evaluer(config, 'llm', provider_id, finalite=finalite, dossiers=dossiers, labels=('dossier',) if dossiers else (), local=kind == 'ollama', journal=False)
+    from .moteur56118 import est_local as _local118   # 5.6.118 (lot E1)
+    return evaluer(config, 'llm', provider_id, finalite=finalite, dossiers=dossiers, labels=('dossier',) if dossiers else (), local=_local118(provider), journal=False)
 
 
 def filtrer_sources(config, sources, finalite, destination, local=False):

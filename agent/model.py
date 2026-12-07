@@ -540,7 +540,8 @@ def routed_config(config, purpose):
     provider=providers.get(provider_id)
     if not provider or not provider.get('enabled',True):raise Stop('fournisseur_ia_inactif')
     provider_type=provider.get('type','ollama')
-    if provider_type!='ollama' and not provider.get('external_data_allowed',False):
+    from .moteur56118 import est_local as _local118   # 5.6.118 (lot E1) : le moteur local à une adresse locale n'est pas un fournisseur externe
+    if provider_type!='ollama' and not provider.get('external_data_allowed',False) and not _local118(provider):
         raise Stop('fournisseur_externe_non_autorise')
     base=dict(provider)
     # An OpenRouter route is only an external candidate in hybrid mode. Never
@@ -562,7 +563,7 @@ def routed_config(config, purpose):
         base['context_mode']=_params['context_mode']
         if _params['context_mode']=='fixe':base['num_ctx']=_params['num_ctx']
     base['external_policy_config']=config
-    if provider_type!='ollama':   # 5.6.69 : place laissée aux consignes ; la politique mesure les messages transmis
+    if provider_type!='ollama' and not _local118(provider):   # 5.6.69 : place laissée aux consignes ; la politique mesure les messages transmis
         base['max_context_chars']=max(8000,min(int(base.get('max_context_chars') or 65000),int(hybrid.get('max_external_characters') or 120000)-15000))
     if config.get('state_dir'):base['state_dir']=config['state_dir']
     base['pseudo']=pseudo_sources(config)
@@ -583,13 +584,13 @@ def routed_config(config, purpose):
             base['hybrid_config']=config
             base['display_provider']='hybride · Ollama/OpenRouter'
             base['display_model']=str(base.get('model',''))+' → '+str(candidate.get('model',''))
-    if 'ollama' in config and provider_type!='ollama' and not base.get('hybrid_external'):
+    if 'ollama' in config and provider_type!='ollama' and not base.get('hybrid_external') and not _local118(provider):
         from .budget5668 import local_fallback   # 5.6.68 : plafond atteint → modèle local, au lieu d'une production « sans IA »
         base=local_fallback(base,config,providers,purpose,role)
     if 'ollama' in config and not _local5697:
         from .secours564 import attach
         base=attach(base,config,purpose)          # 5.6.4 : secours externe si le modèle local est trop lent
-    if _local5697 and (base.get('provider_type')!='ollama' or base.get('secours') or base.get('hybrid_external') or base.get('routeur5682')):
+    if _local5697 and (not _local118(base) or base.get('secours') or base.get('hybrid_external') or base.get('routeur5682')):
         raise Stop('modele_local_requis')         # 5.6.97 (lot gmail) : jamais d'envoi distant d'un contenu Gmail par défaut
     return base
 ATTACHMENT_REVIEW_PROMPT="""Analyse les textes extraits des pièces jointes pour l'avocat.
@@ -807,7 +808,7 @@ class Model:
         self.provider_id = str(cfg.get('provider_id') or cfg.get('id') or 'ollama')
         self.last_provider=self.provider_id;self.last_model=str(cfg.get('model') or '')
         self.usage_cost_usd=0.0
-        self.usage_cost_known=(self.provider_type in ('ollama','routeur') or bool(cfg.get('input_usd_per_million') or cfg.get('output_usd_per_million')))
+        self.usage_cost_known=(self.provider_type in ('ollama','routeur','openai_local') or bool(cfg.get('input_usd_per_million') or cfg.get('output_usd_per_million')))
         if cfg.get('routeur5682'):return   # 5.6.82 : aiguillage seul ; le transport est celui de la décision, créé à chaque étape
         if cfg.get('trace5682'):self._trace=cfg['trace5682']
         from .politique5682 import gate
@@ -831,6 +832,9 @@ class Model:
             self.capabilities = [str(x) for x in (shown.get('capabilities') or [])] if isinstance(shown.get('capabilities'), list) else None
             if shown.get('remote_host') or shown.get('remote_model'):
                 raise Stop('modele_distant_refuse')
+        elif self.provider_type=='openai_local':   # 5.6.118 (lot E1) : moteur local compatible OpenAI (llama-server, Unsloth) à une adresse locale
+            from .moteur56118 import ouvrir as _ouvrir118
+            _ouvrir118(self,cfg)
         elif self.provider_type=='chatgpt':
             # 5.6.62 : abonnement ChatGPT (Sign in with ChatGPT) ; même autorisation « données externes » qu'un fournisseur à clé API.
             if not cfg.get('external_data_allowed',False):
@@ -906,7 +910,8 @@ class Model:
         if self.cfg.get('external_policy_config'):
             cfg['external_policy_config']=self.cfg['external_policy_config']
         cfg['external_context']=getattr(self,'_external_context',self.cfg.get('external_context'))
-        if cfg.get('provider_type',cfg.get('type','ollama'))!='ollama':
+        from .moteur56118 import est_local as _local118
+        if not _local118(cfg):   # 5.6.118 (lot E1) : Ollama ou moteur local à une adresse locale : rien ne sort
             from .policy567 import check_external
             check_external(cfg,payload=args)
         child=Model(cfg)
@@ -1049,11 +1054,17 @@ class Model:
         import time as _time
         from . import trace480
         stage,data=getattr(self,'_trace',('',None));self._trace=('',None)
+        from . import echanges56118   # 5.6.118 (lot I, I2) : échange de la mission inscrit « autorisé » (accord relu) ; issue réelle après l'appel
+        echange=echanges56118.pour_modele(self.cfg,stage)
         started=_time.monotonic()
         try:value=self._leaf(messages,temperature,max_tokens,json_schema)
         except Stop as error:
-            trace480.record_call(self.cfg,stage,data,messages,'error',str(error),(_time.monotonic()-started)*1000);raise
+            trace480.record_call(self.cfg,stage,data,messages,'error',str(error),(_time.monotonic()-started)*1000)
+            echanges56118.fin_modele(self.cfg,echange,error);raise
+        except BaseException as error:
+            echanges56118.fin_modele(self.cfg,echange,error);raise
         trace480.record_call(self.cfg,stage,data,messages,'ok','',(_time.monotonic()-started)*1000)
+        echanges56118.fin_modele(self.cfg,echange,None)
         return value
 
     def _leaf(self,messages,temperature,max_tokens,json_schema):
@@ -1144,6 +1155,9 @@ class Model:
                 pass
             if message.get('tool_calls'):raise Stop('appel_outil_ia_refuse')
             content=message.get('content')
+        elif self.provider_type=='openai_local':   # 5.6.118 (lot E1, E4) : moteur local : rien ne quitte le cabinet (ni pseudonymisation ni budget) ; outils d'Unsloth selon les règles
+            from .moteur56118 import completer as _completer118
+            content=_completer118(self,messages,temperature,max_tokens,json_schema)
         else:
             if self.cfg.get('browser_pin109'):   # 5.6.109 (lot O, G24) : fournisseur externe choisi pour le navigateur : même verrou
                 from .navigateur56109 import verifier_externe;verifier_externe(self)

@@ -551,6 +551,9 @@ def interruptible(call, cfg=None, poll=POLL_SECONDS):
     emission = (cfg or {}).get('_emettre5689')
     if emission:
         emission()      # 5.6.89 : la pause vient d'être réévaluée : la réservation passe « émise » juste avant le réseau
+    if (cfg or {}).get('_echange56118'):
+        from .echanges56118 import emission as _commence56118
+        _commence56118(cfg)   # 5.6.118 (lot I, I2) : l'échange de la mission passe « commencé » au même instant
     job = current_job()
     if not job or not job.get('job_id'):
         return call()

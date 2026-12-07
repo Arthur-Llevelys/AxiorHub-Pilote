@@ -811,14 +811,27 @@ def _detail_proposition(desk, a, ligne, prefix):
                                                                'mail_key': cle}]):
             remplacant = ''
     from urllib.parse import quote
-    return {'id': ligne['id'], 'type': 'proposition', 'type_libelle': TYPES['proposition'], 'revision': revision, 'etat': etat,
+    actions = _actions(desk, a, 'proposition', etat)
+    sources = (data.get('sources') or []) if courant else []
+    non_lues = [x['nom'] for x in _pieces_lues(data, result).get('pieces_non_lues', [])] if courant else []
+    return _blocs118(desk, a, {'id': ligne['id'], 'type': 'proposition', 'type_libelle': TYPES['proposition'], 'revision': revision, 'etat': etat,
             'etat_libelle': LIBELLES_ETAT.get(etat, etat), 'sujet': ligne['titre'], 'corps': corps,
             'dossier': {'id': mid, 'libelle': libelles.get(mid, mid) if mid else 'Sans dossier'},
             'destinataires': {'a': destinataires[:1], 'cc': destinataires[1:]}, 'expediteur': str(rapport.get('sender') or ''),
-            'recu_le': str(rapport.get('received_at') or ''), 'motif': motif, 'actions': _actions(desk, a, 'proposition', etat),
+            'recu_le': str(rapport.get('received_at') or ''), 'motif': motif, 'actions': actions,
             'sections': list(SECTIONS), 'editable': etat == 'a_relire', 'remplace_par': remplacant,
             'liens': {'pleine_page': prefix + '/mail?key=' + quote(cle, safe='')},
-            'pieces_jointes_rangement': _rangement_pj(desk, a, cle, rapport)}   # 5.6.102 (lot P) : ligne courte, jamais un chiffre non prouvé
+            'pieces_jointes_rangement': _rangement_pj(desk, a, cle, rapport)},   # 5.6.102 (lot P) : ligne courte, jamais un chiffre non prouvé
+        {'type': 'proposition', 'etat': etat, 'dossier': mid, 'actions': actions, 'sources': sources, 'pieces_non_lues': non_lues})
+
+
+def _blocs118(desk, a, d, item):
+    """5.6.118 (lot H, H1 et H3) : carte « Informations à compléter » et « Pourquoi cette proposition ? », recalculées à chaque ouverture
+    (droits et passages relus ; jamais mis en cache ni gardés dans un reçu). Un bloc en panne est absent, l'élément reste lisible."""
+    from .pourquoi56118 import pour_lecteur
+    carte, pourquoi = pour_lecteur(desk, a, item)
+    d['completer'], d['pourquoi'] = carte, pourquoi
+    return d
 
 
 def _detail_imap(desk, a, ident, prefix):
@@ -859,17 +872,19 @@ def _detail_imap(desk, a, ident, prefix):
         ouvrir = {}
     pieces_jointes = [{'nom': str(x.get('filename') or 'pièce')[:200], 'href': ouvrir.get(str(x.get('filename') or ''), '')}
                       for x in (d.get('attachments') or [])[:20]]
-    return {'id': ident, 'type': 'imap', 'type_libelle': TYPES['imap'], 'revision': revision, 'etat': etat,
+    actions = _actions(desk, a, 'imap', etat) if d.get('editable', True) else [x for x in _actions(desk, a, 'imap', etat) if x != 'enregistrer']
+    return _blocs118(desk, a, {'id': ident, 'type': 'imap', 'type_libelle': TYPES['imap'], 'revision': revision, 'etat': etat,
             'etat_libelle': LIBELLES_ETAT.get(etat, etat), 'sujet': d.get('subject') or '(sans objet)', 'corps': d.get('body') or '',
             'dossier': {'id': trouve['matter'], 'libelle': libelles.get(trouve['matter'], trouve['matter']) if trouve['matter'] else 'Sans dossier'},
             'destinataires': {'a': [x.strip() for x in str(d.get('to') or '').split(',') if x.strip()],
                               'cc': [x.strip() for x in str(d.get('cc') or '').split(',') if x.strip()]},
             'expediteur': d.get('from') or '', 'motif': _creneaux56116(desk, trouve),   # 5.6.116 (C2) : « Créneaux proposés … — vérifiés à … »
-            'actions': _actions(desk, a, 'imap', etat) if d.get('editable', True) else
-            [x for x in _actions(desk, a, 'imap', etat) if x != 'enregistrer'],
+            'actions': actions,
             'sections': list(SECTIONS), 'editable': bool(d.get('editable', True)) and etat == 'a_relire',
             'mise_en_forme_perdue': bool(d.get('lossy')), 'pieces': len(d.get('attachments') or []), 'pieces_jointes': pieces_jointes, 'liens': links,
-            'html_envoi': str(d.get('html') or '')}   # 5.6.102 (lot S) : version HTML déposée (nettoyée), montrée telle quelle dans le volet
+            'html_envoi': str(d.get('html') or '')},   # 5.6.102 (lot S) : version HTML déposée (nettoyée), montrée telle quelle dans le volet
+        {'type': 'imap', 'etat': etat, 'dossier': trouve['matter'], 'actions': actions,
+         'sources': [{'id': 'incoming', 'title': 'Message reçu'}] if trouve.get('mail_key') else []})
 
 
 def _creneaux56116(desk, trouve):
@@ -930,9 +945,11 @@ def section(desk, acteur, ident, revision, sous):
             raise Refus(409, 'version_perimee')
         if sous == 'sources':
             result = data.get('result') if isinstance(data.get('result'), dict) else {}
+            from .pourquoi56118 import verifier_sources   # 5.6.118 (lot H, H3) : chaque source relue (droits, version, passage) avant d'être citée
+            acceptes, refusees = verifier_sources(desk, a, str(data.get('matter') or ligne['matter'] or ''), data.get('sources') or [])
             sources = [{'id': str(s.get('id') or '')[:80], 'titre': _titre_source(s)[:200],   # 5.6.102 (lot P) : nom du fichier, pas « piece-jointe-1 »
-                        'type': str(s.get('type') or s.get('kind') or '')[:40]} for s in (data.get('sources') or []) if isinstance(s, dict)][:60]
-            return {'id': ident, 'revision': revision, 'section': 'sources', 'sources': sources,
+                        'type': str(s.get('type') or s.get('kind') or '')[:40]} for s, _x in acceptes][:60]
+            return {'id': ident, 'revision': revision, 'section': 'sources', 'sources': sources, 'refusees': refusees,
                     'limites': [str(x)[:400] for x in (result.get('limits') or [])][:20], **_pieces_lues(data, result)}
         return _section_courriel(desk, ligne['mail_key'], ident, revision, sous)
     if kind == 'imap':
@@ -1522,7 +1539,8 @@ def lecteur_html(prefix, suffixe_ids=''):
             '<button type="button" class="ax-btn ghost" data-section="pieces" aria-pressed="false">Pièces</button>'
             '<button type="button" class="ax-btn ghost" data-section="sources" aria-pressed="false">Sources</button>'
             '<button type="button" class="ax-btn ghost" data-section="propositions" aria-pressed="false" hidden>Propositions de l’IA</button>'
-            '<a class="ax-btn ghost ax100-plein" data-ax100-plein hidden href="%(p)s/a-relire">Ouvrir en pleine page</a></div></header>'
+            '<a class="ax-btn ghost ax100-plein" data-ax100-plein hidden href="%(p)s/a-relire">Ouvrir en pleine page</a></div>'
+            '<section class="ax118-completer" data-ax118-completer hidden></section></header>'   # 5.6.118 (lot H, H1) : carte « Informations à compléter »
             '<div class="ax100-corps" data-ax100-corps data-vue-texte="projet">'
             '<div class="ax100-projet" data-ax100-projet><label for="ax100-texte%(s)s">Texte du projet</label>'
             '<textarea id="ax100-texte%(s)s" data-ax100-texte rows="12" spellcheck="true" readonly></textarea></div>'
@@ -1552,6 +1570,9 @@ def lecteur_html(prefix, suffixe_ids=''):
             '<a class="ax-btn ghost" data-ax101-ouvrir hidden href="%(p)s/a-relire">Ouvrir</a>'
             '<a class="ax-btn ghost" data-ax111-portail hidden href="%(p)s/a-relire">Préparer l’envoi sur le portail</a>'   # 5.6.111 (lot P) : brouillon de conclusions
             '<button type="button" class="ax-btn ghost ax100-deposer" data-action="deposer" disabled hidden>Mettre dans mes brouillons</button>'   # 5.6.115 (E2)
+            # 5.6.118 (lot H, H3) : raison immédiate sous l'action principale, détail replié « Pourquoi cette proposition ? »
+            '<div class="ax118-pourquoi" data-ax118-pourquoi hidden><p class="ax118-raison" data-ax118-raison></p>'
+            '<details class="ax118-details" data-ax118-details><summary>Pourquoi cette proposition ?</summary><div data-ax118-detail></div></details></div>'
             '</footer></article>') % {'s': s, 'p': e(prefix, quote=True)}
 
 

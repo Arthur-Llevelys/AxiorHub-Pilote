@@ -164,6 +164,24 @@ def nom_libre(existants, parent, nom, sep):
     raise Stop('dossier_deja_existant')
 
 
+def dossier_existant(noms, parent, libelle, matter_id, sep):
+    """5.6.118 : sous-dossier DÉJÀ présent pour ce dossier client sous « Dossiers clients » (créé par un autre poste, à la main, ou dont le
+    lien mémorisé a été perdu). Le nom porte le numéro du dossier : « client - numéro ». Rend le nom exact (même libellé, sans casse) ;
+    sinon le seul dossier frère dont le nom finit par « - numéro » (ou vaut le numéro), le plus ancien nom sans suffixe « (n) » en premier ;
+    sinon None. Rien n'est créé ni renommé ici : on évite seulement un second dossier « (2) » pour le même client."""
+    tete = (parent + sep) if parent else ''
+    enfants = [n for n in noms if n.startswith(tete) and n != parent and (not sep or sep not in n[len(tete):])]
+    for n in enfants:
+        if n[len(tete):].casefold() == str(libelle).casefold():
+            return n
+    num = str(matter_id or '').strip().casefold()
+    if not num:
+        return None
+    candidats = [n for n in enfants if n[len(tete):].casefold() == num or n[len(tete):].casefold().endswith(' - ' + num)]
+    candidats.sort(key=lambda n: (bool(re.search(r' \(\d+\)$', n)), n.casefold()))
+    return candidats[0] if candidats else None
+
+
 def _roles(box, cfg):
     from .boite5625 import _folder_rows
     return {r['name']: r['role'] for r in _folder_rows(box, cfg)}
@@ -179,6 +197,9 @@ def dossiers(desk, box=None):
     """Dossiers de ``boite5625.folders`` complétés : séparateur, profondeur, nom court, protégé, sous-dossiers, lien au dossier client."""
     from .boite5625 import folders
     cfg = desk.c['mail']
+    if box is None and mbx.Mailbox is mbx._MAILBOX_REELLE:   # 5.6.118 (L3) : session de lecture reprise (imap_lecture56118)
+        from .imap_lecture56118 import lire
+        return lire(cfg, lambda session: dossiers(desk, session))
     own = box is None
     box = box or mbx.Mailbox(cfg)
     try:
@@ -892,6 +913,13 @@ def sous_dossier(desk, acteur, owner, matter, box=None):
             _creer(desk, box, parent)
             noms.append(parent)
         libelle = nom_sur(' - '.join(x for x in (str(m.get('client_name') or ''), str(m['id'])) if x), sep) or nom_sur(m['id'], sep) or 'Dossier'
+        trouve = dossier_existant(noms, parent, libelle, m['id'], sep)
+        if trouve:   # 5.6.118 : déjà là (autre poste, création à la main, lien perdu) : repris et mémorisé, jamais un second « (2) »
+            desk.db.execute('INSERT OR REPLACE INTO boite56106_sous_dossiers(matter_id, compte_imap, nom_imap, cree_par, cree_le) VALUES(?,?,?,?,?)',
+                            (matter, compte, trouve, owner, _now()))
+            desk.db.commit()
+            desk.audit('boite56106_sous_dossier_retrouve', {'matter': matter})
+            return {'dossier': trouve, 'cree': False, 'matter': matter}
         complet = nom_libre(noms, parent, libelle, sep)
         _creer(desk, box, complet)
         desk.db.execute('INSERT OR REPLACE INTO boite56106_sous_dossiers(matter_id, compte_imap, nom_imap, cree_par, cree_le) VALUES(?,?,?,?,?)',

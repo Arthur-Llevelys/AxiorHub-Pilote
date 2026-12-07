@@ -140,3 +140,76 @@
 #bx5625.bx56106.q116-redim{cursor:col-resize;user-select:none}
 #bx5625.bx56106.bx56106-replie .q116-poignee{display:none}
 @media (max-width:1100px){#bx5625.bx56106 .q116-poignee{display:none}}
+
+/* ---- 5.6.118 : barres de la liste ordonnées et alignées (v56106-liste.js, v56117-courriels.js). Toutes les commandes : 32 px de haut, même
+   ligne de base. Sans sélection : [tout] titre (au-delà de 1600 px) · Nouveau · Rechercher (extensible) · Filtrer · ⟳ · ⋯ Plus — groupe IA aligné à droite.
+   Avec sélection (même hauteur) : [tout] « N cochés » · groupe IA · Ranger (Déplacer vers…, Dossier client, Archiver, Supprimer) · ⋯ Plus.
+   Les groupes passent à la ligne d'un bloc, jamais un bouton seul. */
+#bx5625.bx56106 .bx5625-head{align-items:center;gap:6px 8px}
+#bx5625.bx56106 .bx5625-head>.bx5628-new,#bx5625.bx56106 .bx56106-outils>.ax-btn,#bx5625.bx56106 .bx56106-outils>details>summary,#bx5625.bx56106 .g117-barre>.g117-btn,#bx5625.bx56106 .bx56106-ranger .bx56106-act,#bx5625.bx56106 .bx56106-fin>details>summary,
+#bx5625.bx56106 .bx5625-head .bx5625-search input{box-sizing:border-box;height:32px;min-height:32px;padding-top:0;padding-bottom:0;line-height:30px;font-size:14px;margin:0}
+#bx5625.bx56106 .bx5625-head>.bx5628-new,#bx5625.bx56106 .bx56106-outils>.ax-btn,#bx5625.bx56106 .bx56106-outils>details>summary,#bx5625.bx56106 .g117-barre>.g117-btn,#bx5625.bx56106 .bx56106-ranger .bx56106-act,#bx5625.bx56106 .bx56106-fin>details>summary{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+#bx5625.bx56106 .bx5625-head>h1#bx5625-title{line-height:32px}
+#bx5625.bx56106 .q116-tout{min-height:32px}
+#bx5625.bx56106 .bx5625-search{display:flex;align-items:center;flex:1 1 140px;min-width:140px;max-width:420px}
+#bx5625.bx56106 .bx5625-search input{flex:1 1 auto;min-width:0}
+#bx5625.bx56106 .bx56106-outils{flex:none;gap:6px}
+/* sélection : la barre de sélection remplace la barre de la liste, à la même hauteur */
+#bx5625.bx56106 .bx5625-head.bx56106-selection>.bx56106-outils,#bx5625.bx56106 .bx5625-head.bx56106-selection .bx56106-actualiser{display:none}
+#bx5625.bx56106 .bx5625-head.bx56106-selection>.bx56106-actions{order:1}
+#bx5625.bx56106 .bx5625-head.bx56106-selection{align-items:flex-start}   /* barre de sélection sur deux lignes (390 px) : case « tout » en haut */
+#bx5625.bx56106 .bx56106-actions{flex:1 1 0%;gap:6px 14px;min-width:0}
+#bx5625.bx56106 .bx56106-compte{flex:none;margin:0 2px;line-height:32px}
+#bx5625.bx56106 .bx56106-place-ia{flex:none;display:inline-flex;align-items:center;min-width:0}
+#bx5625.g117 .bx56106-place-ia .g117-barre{order:0;margin-left:0}
+#bx5625.bx56106 .bx56106-fin{flex:none;display:inline-flex;align-items:center;gap:14px;min-width:0}
+#bx5625.bx56106 .bx56106-fin>details.bx56106-plus>summary{border:1px solid var(--ax-line,#dfe3e9)}
+#bx5625.bx56106 .bx56106-ranger{display:inline-flex;align-items:center;gap:4px;flex-wrap:nowrap}
+#bx5625.bx56106 .bx56106-ranger>details.bx56106-client{position:relative}
+#bx5625.bx56106 .bx56106-act[data-action=trash]{color:var(--ax-bad,#b3261e);border-color:var(--ax-bad,#b3261e)}
+#bx5625.bx56106 .bx56106-act[data-action=trash]:hover{background:var(--ax-bad,#b3261e);color:#fff}
+#bx5625.bx56106 .bx56106-fleche{font-size:12px;margin-left:2px}
+/* « Déplacer vers… » : recherche et liste des dossiers dans un seul panneau, largeur bornée */
+#bx5625.bx56106 .bx56106-deplacer-racine{position:relative;display:inline-flex}
+#bx5625.bx56106 .bx56106-deplacer{max-width:13em}
+#bx5625.bx56106 .bx56106-deplacer-panneau{width:min(320px,92vw);min-width:0;gap:4px;padding:6px}
+#bx5625.bx56106 .bx56106-deplacer-panneau[hidden]{display:none}
+#bx5625.bx56106 .bx56106-deplacer-champ{font:inherit;font-size:14px;box-sizing:border-box;width:100%;min-height:32px;padding:3px 8px;border:1px solid var(--ax-line,#dfe3e9);
+  border-radius:6px;background:var(--ax-card,#fff);color:var(--ax-ink,#1b2430)}
+#bx5625.bx56106 .bx56106-deplacer-liste{list-style:none;margin:0;padding:0;max-height:min(50vh,320px);overflow:auto;display:grid;gap:1px}
+#bx5625.bx56106 .bx56106-cible{overflow:hidden;text-overflow:ellipsis}
+#bx5625.bx56106 .bx56106-deplacer-etat{margin:2px 4px;font-size:13px}
+#bx5625.bx56106 .bx56106-deplacer-etat:empty{display:none}
+/* « ⋯ Plus » pendant la sélection : « Courriels cochés » en tête (Marquer déplié sur place, → Tâche, → Agenda, Imprimer, Enregistrer sous) */
+#bx5625.bx56106 .bx56106-plus>.bx56106-menu{max-height:calc(100vh - 140px);overflow:auto}
+#bx5625.bx56106 .bx5625-head:not(.bx56106-selection) .bx56106-plus-sel{display:none}
+#bx5625.bx56106 .bx56106-plus-sel{display:grid;gap:1px;padding-bottom:4px;margin-bottom:2px;border-bottom:1px solid var(--ax-line,#dfe3e9)}
+#bx5625.bx56106 .bx56106-plus-sel .bx56106-actions-v:empty{display:none}
+#bx5625.bx56106 .bx56106-plus-sel .bx56106-actions-v,#bx5625.bx56106 .bx56106-plus-sel .lx56106-v{display:grid;gap:1px}
+#bx5625.bx56106 .bx56106-plus-sel .lx56106-v>button,#bx5625.bx56106 .bx56106-plus-sel details.lx56106-menu>summary,#bx5625.bx56106 .bx56106-plus-sel .bx56106-marquer-btn{display:flex;
+  align-items:center;justify-content:flex-start;gap:6px;width:100%;height:auto;min-height:32px;margin:0;padding:6px 8px;border:0;border-radius:6px;background:none;
+  color:inherit;font:inherit;font-size:14px;font-weight:400;line-height:1.3;text-align:left;white-space:nowrap;box-shadow:none;cursor:pointer}
+#bx5625.bx56106 .bx56106-plus-sel .lx56106-v>button:hover,#bx5625.bx56106 .bx56106-plus-sel .lx56106-v>button:focus-visible,
+#bx5625.bx56106 .bx56106-plus-sel details.lx56106-menu>summary:hover,#bx5625.bx56106 .bx56106-plus-sel details.lx56106-menu>summary:focus-visible{background:var(--ax-soft,#eef3fb)}
+#bx5625.bx56106 .bx56106-plus-sel .lx56106-v>button[hidden],#bx5625.bx56106 .bx56106-plus-sel .lx56106-v>.g117-remplace{display:none}
+#bx5625.bx56106 .bx56106-plus-sel .bx56106-marquer,#bx5625.bx56106 .bx56106-plus-sel details.lx56106-menu{display:block;position:static;width:100%}
+#bx5625.bx56106 .bx56106-plus-sel .bx56106-marquer-menu,#bx5625.bx56106 .bx56106-plus-sel .lx56106-menu-corps{position:static;min-width:0;width:auto;margin:0 0 4px 14px;
+  padding:0 0 0 6px;border:0;border-left:2px solid var(--ax-line,#dfe3e9);border-radius:0;box-shadow:none;background:none}
+/* jusqu'à 1600 px, pour tenir sur une ligne à 1366 px : « Déplacer vers… », « Dossier client » et « Plus » en icônes, « Archiver » et
+   « Supprimer » en texte seul (noms accessibles et infobulles gardés) */
+@media (max-width:1600px){
+  #bx5625.bx56106 .bx56106-deplacer .bx56106-lib,#bx5625.bx56106 .bx56106-client>summary .bx56106-lib,#bx5625.bx56106 .bx56106-fin>details>summary .bx56106-lib{position:absolute;
+    width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+  #bx5625.bx56106 .bx56106-ranger .bx56106-act[data-action] .bx56106-ico{display:none}
+  #bx5625.bx56106 .bx56106-deplacer,#bx5625.bx56106 .bx56106-client>summary,#bx5625.bx56106 .bx56106-fin>details>summary{min-width:36px;justify-content:center;padding-left:8px;padding-right:8px}
+  #bx5625.bx56106 .bx56106-actions{column-gap:10px}#bx5625.bx56106 .bx56106-fin{gap:10px}
+}
+@media (max-width:700px){#bx5625.bx56106 .bx56106-actions{gap:6px 8px}#bx5625.bx56106 .bx56106-fin{gap:6px}
+  #bx5625.bx56106 .bx56106-deplacer-panneau{position:fixed;left:8px;right:8px;top:auto;width:auto}}
+/* 5.6.118 : menu « ⋯ » d'un dossier dans le fil de la colonne, sous le dossier (la règle générale des menus le plaçait en bas de la fenêtre) */
+#bx5625.bx56106 .bx56106-menu.bx56106-gerer-menu{position:static;top:auto;left:auto;right:auto;width:auto;grid-column:1/-1;margin:2px 0 6px;box-shadow:none;display:flex;flex-direction:column;gap:4px}
+#bx5625.bx56106 .bx56106-gerer-menu .bx56106-gerer-titre{margin:0;font-size:13px}
+#bx5625.bx56106 .bx56106-gerer-menu .bx56106-gerer-champ{font:inherit;font-size:14px;min-height:30px;padding:2px 6px;width:100%;box-sizing:border-box}
+#bx5625.bx56106 .bx56106-gerer-menu .bx56106-gerer-actions{display:flex;gap:6px;flex-wrap:wrap}
+#bx5625.bx56106 .bx56106-gerer-menu .bx56106-gerer-etat{margin:0;font-size:13px;color:var(--ax-danger,#b42318)}
+#bx5625.bx56106 .bx56106-gerer-menu .bx56106-gerer-etat:empty{display:none}

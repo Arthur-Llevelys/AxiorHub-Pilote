@@ -165,6 +165,42 @@
       catch (e) { fin(new Error(msg('refus_debut', 'lecture refusée ({raison})', {raison: e.message}))); }
     });
   }
+  /* 5.6.118 (lot N3) : effet « robot », choix de la personne (jamais imposé). Modulation en anneau légère (55 Hz), mélangée au son
+     d'origine (40 %) : le timbre devient métallique, les mots restent intelligibles. Transformation pure du son, identique pour Brindille
+     (échantillons) et pour les voix du serveur (WAV 16 bits relu puis réécrit) ; un fichier inattendu est joué tel quel. */
+  const ROBOT = {frequence: 55, melange: 0.4};
+  function robotiser(pcm, rate) {
+    const out = new Float32Array(pcm.length), w = 2 * Math.PI * ROBOT.frequence / rate, m = ROBOT.melange;
+    for (let i = 0; i < pcm.length; i++) out[i] = pcm[i] * (1 - m + m * Math.sin(w * i));
+    return out;
+  }
+  function robotiserWav(octets) {
+    const v = new DataView(octets);
+    const tag = o => String.fromCharCode(v.getUint8(o), v.getUint8(o + 1), v.getUint8(o + 2), v.getUint8(o + 3));
+    if (octets.byteLength < 44 || tag(0) !== 'RIFF' || tag(8) !== 'WAVE') return null;
+    let o = 12, rate = 0, bits = 0, canaux = 0;
+    while (o + 8 <= octets.byteLength) {
+      const id = tag(o); let taille = v.getUint32(o + 4, true);
+      if (id === 'fmt ') { canaux = v.getUint16(o + 10, true); rate = v.getUint32(o + 12, true); bits = v.getUint16(o + 22, true); }
+      if (id === 'data') {
+        if (bits !== 16 || !rate || !canaux) return null;
+        const debut = o + 8;
+        if (!taille || taille === 0xFFFFFFFF || debut + taille > octets.byteLength) taille = octets.byteLength - debut;   // eSpeak : longueur indéterminée
+        const n = Math.floor(taille / 2), copie = octets.slice(0), dv = new DataView(copie), w = 2 * Math.PI * ROBOT.frequence / rate, m = ROBOT.melange;
+        for (let i = 0; i < n; i++) {
+          const t = Math.floor(i / canaux), x = dv.getInt16(debut + 2 * i, true) * (1 - m + m * Math.sin(w * t));
+          dv.setInt16(debut + 2 * i, Math.max(-32768, Math.min(32767, Math.round(x))), true);
+        }
+        return copie;
+      }
+      o += 8 + taille + (taille % 2);
+    }
+    return null;
+  }
+  async function robotiserBlob(blob) {
+    try { const r = robotiserWav(await blob.arrayBuffer()); return r ? new Blob([r], {type: 'audio/wav'}) : blob; }
+    catch (e) { return blob; }
+  }
   /* Segment d'une voix du serveur (fichier audio) : se résout à « ended » ; erreur de décodage ou play() refusé : échec. */
   function jouerBlob(blob, signal) {
     return new Promise((resolve, reject) => {
@@ -263,6 +299,7 @@
       limite = prep.limite ? Object.assign({}, prep.limite, {caracteres: Math.max(Number(prep.limite.caracteres) || 0, text.length)}) : null;
       demande = String(prep.provider || '');
       navigateur = prep.browser === true;
+      if (prep.note_voix && depuis <= 1) note(String(prep.note_voix));   // 5.6.118 (lot N1) : voix du bon genre absente : dit, jamais en silence
       const secoursLocal = REPLIS_LOCAUX.includes(prep.fallback) ? prep.fallback : 'espeak';
       if (navigateur && !context()) { navigateur = false; repli = true; motifRepli = msg('unsupported', 'ce navigateur ne permet pas WebAssembly ou les Web Workers'); }
       stats.provider = navigateur ? 'brindille' : (repli ? secoursLocal : demande);
@@ -302,6 +339,7 @@
         if (signal.aborted || g !== gen) return arret();
         if (i + 1 < parts.length) { const p = produire(i + 1); p.catch(() => {}); avance = {i: i + 1, p}; }
         if (!premierSon) { premierSon = Math.round(performance.now() - debut); if (!repli) note(msg('playing', 'Lecture en cours. « Arrêter » coupe immédiatement.') + annonce); }
+        if (prep.robot) son = navigateur ? {pcm: robotiser(son.pcm, son.rate), rate: son.rate} : await robotiserBlob(son);   // 5.6.118 (lot N3)
         try { await (navigateur ? jouerPCM(son.pcm, son.rate, signal) : jouerBlob(son, signal)); }
         catch (e) { throw Object.assign(e instanceof Error ? e : new Error(String(e)), {nature: 'lecture'}); }
         if (signal.aborted || g !== gen) return arret();
@@ -368,6 +406,7 @@
       reinitialiser() { suite = 0; }
     };
   }
+  window.axiorhubVoixRobot = {robotiser, robotiserWav, ROBOT};   // 5.6.118 (lot N3) : transformation pure, vérifiée par les essais
   window.axiorhubVoix = {speak, stop, togglePause, speaking: () => active, failure: () => failure, moteur: () => (active ? moteurCourant : ''),
     diagnostic: () => journal.map(l => Object.assign({}, l)), monitoriser, niveau, detecteurInterruption};
 

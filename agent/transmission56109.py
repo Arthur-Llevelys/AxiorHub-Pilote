@@ -96,7 +96,8 @@ class emission:
         for nom in ('_pseudo56109', '_journal56109', '_recu56109', '_tente56109', '_emis56109', '_retour56109'):
             m.__dict__.pop(nom, None)
         m.restitution56109 = None
-        if getattr(m, 'provider_type', 'ollama') != 'ollama':
+        from .moteur56118 import est_local as _local118   # 5.6.118 (lot E1) : moteur local à une adresse locale : rien n'est émis hors du cabinet
+        if getattr(m, 'provider_type', 'ollama') != 'ollama' and not (getattr(m, 'provider_type', '') == 'openai_local' and _local118(getattr(m, 'cfg', None) or {})):
             from . import pseudo540
             self.jeton = pseudo540.INSTANTANE.set(pseudo540.instantane(_sources(getattr(m, 'cfg', None))))    # Stop si le registre est illisible
         return self

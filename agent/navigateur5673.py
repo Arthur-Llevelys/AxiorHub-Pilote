@@ -16,6 +16,13 @@ portail ») ; l'agent travaille pas à pas dans une fenêtre Edge / Chrome visib
   poste ; l'historique ne garde que l'adresse sans paramètres et l'action, jamais le contenu des pages ni ce qui a été saisi.
 
 L'avocat peut « Prendre la main » (l'agent attend) puis « Rendre la main », ou « Arrêter » à tout moment.
+
+5.6.118 (lot K1) : **profils de sites** (``profils_sites56118``). Sur la page d'un site profilé : profil et version inscrits dans
+l'historique de la séance ; étapes de connexion humaines du profil (la main est rendue) ; champ secret du profil (code PIN…) jamais
+saisi ; **opération interdite du profil** (payer, soumettre, déposer, envoyer la facture…) refusée AVANT tout événement envoyé à la page,
+la main est rendue avec un message clair, sans « Autoriser » possible ; bouton de création surveillé contre les doublons après une
+coupure ; texte saisi dans un site de recherche filtré comme ce qui part vers un modèle externe ; preuves attendues du profil exigées pour
+« terminé » (sinon « à vérifier ») ; avertissements du profil (société ≠ marque, notification ≠ dépôt…) ajoutés au résumé.
 """
 from datetime import datetime, timezone
 import hashlib
@@ -93,6 +100,77 @@ const search=!!(f&&(f.getAttribute('role')==='search'||f.querySelector('input[ty
 let submit='';if(f){const b=f.querySelector('button[type=submit],input[type=submit],button:not([type])');if(b)submit=(b.innerText||b.value||'').trim().slice(0,80);}
 const txt=(document.body&&document.body.innerText||'').slice(0,20000);const price=/(\\d[\\d\\s.,]*\\s?(€|EUR))|(€\\s?\\d)/.test(txt);
 return {secret:secret,card:card,search:search,submit:submit,price:price,tag:(el.tagName||'').toLowerCase(),type:t,url:location.href,title:document.title};}'''
+
+SECRETS_JS = '''(() => { const vis = e => !!(e && (e.offsetWidth || e.offsetHeight || e.getClientRects().length));
+const all = s => Array.from(document.querySelectorAll(s)).some(vis);
+return {mdp: all('input[type=password]'), code: all('input[autocomplete="one-time-code"]')}; })()'''
+
+# 5.6.118 (lot C) : motifs lisibles d'une mission arrêtée ou « à reprendre » (jamais un code brut seul)
+MOTIFS = {
+    'plafond_de_pas': 'Limite de pas atteinte : mission à reprendre.',
+    'sans_progres': 'L’agent n’avançait plus (plusieurs pas sans progrès) : mission à reprendre.',
+    'budget_atteint': 'Budget du fournisseur d’IA du navigateur atteint : mission à reprendre après réglage du budget.',
+    'budget_illisible': 'Budget du fournisseur d’IA du navigateur illisible : par prudence, mission à reprendre.',
+    'accord_expire': 'L’accord de la mission a expiré : mission à reprendre avec un nouvel accord.',
+    'accord_suspendu': 'L’accord de la mission est suspendu : mission à reprendre après sa réactivation.',
+    'accord_revoque': 'L’accord de la mission a été révoqué : rien de plus n’a été fait.',
+    'ecriture_incertaine': 'Résultat d’une action incertain : vérifiez dans la fenêtre avant de relancer ; rien n’a été rejoué.',
+    'droits_retires_sur_le_dossier': 'Vos droits sur le dossier ont été retirés : la mission s’est arrêtée.',
+    'compte_desactive': 'Le compte qui a lancé la mission a été désactivé : la mission s’est arrêtée.',
+    'compte_introuvable': 'Le compte qui a lancé la mission n’existe plus : la mission s’est arrêtée.',
+    'annuaire_illisible': 'L’annuaire des comptes est illisible : par prudence, la mission s’est arrêtée.',
+    'role_change': 'Le rôle du compte a changé depuis le lancement : la mission s’est arrêtée.',
+    'role_retire': 'Le rôle du compte ne permet plus cette mission : elle s’est arrêtée.',
+    'origine_courante_non_autorisee': 'La page a changé de site ; cette origine n’est pas autorisée pour la mission.',
+    'barriere_reseau_indisponible': 'La barrière réseau du navigateur n’a pas pu être posée : par prudence, rien n’a été ouvert.',
+    'profils_de_sites_illisibles': 'Les profils de sites sont illisibles : par prudence, la mission s’est arrêtée.',
+}
+SELECTEURS_JS = '''function(sels){const out=[];const f=this.closest?this.closest('form'):null;for(const s of sels){try{
+if((this.matches&&this.matches(s))||(this.closest&&this.closest(s))||(f&&f.matches(s)))out.push(s);}catch(e){out.push(s);}}return out;}'''
+
+
+MESSAGE_CONNEXION = ('La page demande %s. La main est à vous : connectez-vous vous-même dans la fenêtre du navigateur (mot de passe, '
+                     'certificat, FranceConnect+, code reçu, CAPTCHA). Pendant ce temps, l’agent ne lit pas la page et n’envoie rien au modèle ; '
+                     'rien de ce que vous tapez n’est enregistré (ni frappe, ni code, ni cookie, ni capture). Cliquez « Reprendre » quand vous avez terminé.')
+PAGES_SANS_LECTURE = {'vierge': 'Page vierge : ouvrez un site autorisé.',
+                      'erreur': 'Page d’erreur du navigateur (ouverture refusée avant envoi ou site injoignable) : rien à lire. Ouvrez un site autorisé.'}
+
+
+def rafraichir_politique(desk, s):
+    """5.6.118 (lot C) : politique réseau de la mission recalculée (liste du cabinet, accord « une fois », accord de mission, origines du
+    cabinet, ressources déclarées) ; illisible : politique de mission sans aucun site (tout document est soumis à l'avocat)."""
+    if desk is None or not hasattr(s, 'politique_reseau'):
+        return
+    from .barriere_reseau56118 import Politique, politique_mission
+    try:
+        s.politique_reseau = politique_mission(desk, () if getattr(s, 'accord_strict', False) else sites(desk), s.sites_seance,
+                                               getattr(s, 'domaines_accord', ()) or ())
+    except Exception:   # noqa: BLE001 — échec fermé
+        s.politique_reseau = Politique(mission=True, strict=True, etiquette='mission_minimale')
+
+
+class ARependre(Stop):
+    """5.6.118 (lot C) : borne atteinte (budget, accord expiré ou suspendu, boucle sans progrès) : « À reprendre », jamais « Terminé »."""
+
+
+def sites_admis(desk, s):
+    """5.6.118 (lot I) : sites que la séance peut ouvrir. Avec un accord de mission (``accord56118``) : ses sites exacts et ses
+    extensions accordées, plus ceux autorisés par l'avocat pendant la séance — la liste générale du cabinet n'élargit pas l'accord."""
+    if getattr(s, 'accord_strict', False):
+        return list(getattr(s, 'domaines_accord', ()) or ()) + sorted(s.sites_seance)
+    return list(sites(desk)) + sorted(s.sites_seance) + list(getattr(s, 'domaines_accord', ()) or ())
+
+
+def _extension_accordee(desk, s, site):
+    """L'avocat a autorisé CE site pendant une séance sous accord de mission : l'extension précise est inscrite à l'accord."""
+    if getattr(s, 'accord_strict', False) and s.autorisation:
+        s.sites_seance.add(site)
+        try:
+            from .accord56118 import accorder_site_navigateur
+            accorder_site_navigateur(desk, s.autorisation, site, s.owner)
+        except Exception:   # noqa: BLE001 — la séance garde l'autorisation « une fois » ; l'accord sera relu au pas suivant
+            pass
+
 
 _MANAGER = None
 _LOCK = threading.Lock()
@@ -263,6 +341,19 @@ class Tab:
     def text(self, limit=40000):
         return str(self.evaluate('(document.body && document.body.innerText || "").slice(0, %d)' % int(limit)) or '')
 
+    def correspond(self, ref, selecteurs):
+        """5.6.118 (lot K1) : sélecteurs (opérations interdites du profil) auxquels répond le contrôle, son ancêtre ou son formulaire ;
+        lecture du DOM seulement (aucun événement envoyé à la page). Un sélecteur illisible est tenu pour correspondant (échec fermé)."""
+        obj, _ = self._object(ref)
+        out = self.cdp.send('Runtime.callFunctionOn', {'objectId': obj, 'functionDeclaration': SELECTEURS_JS, 'returnByValue': True,
+                                                       'arguments': [{'value': list(selecteurs)}]}, session=self.session)
+        return [str(x) for x in ((out.get('result') or {}).get('value') or [])]
+
+    def secrets_visibles(self):
+        """5.6.118 (lot C) : champ de mot de passe ou de code à usage unique visible dans la page (présence seulement, jamais la valeur)."""
+        v = self.evaluate(SECRETS_JS) or {}
+        return {'mdp': bool(v.get('mdp')), 'code': bool(v.get('code'))}
+
     def mhtml(self):
         return str(self.cdp.send('Page.captureSnapshot', {'format': 'mhtml'}, session=self.session, timeout=60).get('data') or '')
 
@@ -277,6 +368,7 @@ FINALS = ('termine', 'arrete', 'erreur', 'limite_atteinte', 'a_verifier')   # 5.
 PREUVES = ('fichier', 'page')            # preuves de fin exigibles d'une mission (une fin annoncée par le modèle n'en est pas une)
 ACK_SECONDS = 25                         # attente bornée de l'acquittement d'une prise de main (fin des commandes déjà engagées)
 MAX_FILE_BYTES = 64 * 1024 * 1024
+AVANT_EFFET = ('repere_absent_de_la_page', 'controle_invisible', 'option_introuvable')   # refus levés avant tout événement envoyé à la page
 
 
 class Session:
@@ -298,6 +390,7 @@ class Session:
         self.summary = ''
         self.error = ''
         self.url = ''
+        self.sites_seance = set()    # 5.6.118 (audit B10) : sites autorisés « une fois » par l'avocat pendant cette mission
         # 5.6.109 (lot O, G13) : génération de séance, barrière et acquittement de la prise de main
         self.epoch = 0
         self.verrou = threading.Condition()
@@ -315,6 +408,23 @@ class Session:
         self.digest = ''
         self.dialogue = ''
         self.ecartees = 0
+        # 5.6.118 (lot C) : barrière réseau, bornes relues à chaque action, connexion par l'avocat, écritures incertaines
+        self.politique_reseau = None     # politique de la mission (barriere_reseau56118.Politique) ; None : politique de base
+        self.auteur = {}                 # profil du compte noté au lancement (comptes56108), relu à chaque pas
+        self.autorisation = ''           # accord de mission (poste56109_autorisations), relu à chaque pas quand il existe
+        self.domaines_accord = ()
+        self.accord_strict = False       # 5.6.118 (lot I) : accord de mission (accord56118) : seuls ses sites et extensions sont ouverts
+        self.mission56118 = ''           # mission (missions_v567) de l'accord : journal des échanges
+        self.connexions = set()          # sites où l'avocat s'est déjà connecté pendant la mission (pas de nouvelle demande en boucle)
+        self.incertaines = set()         # actions à conséquence au résultat incertain : jamais rejouées automatiquement
+        self.blocages = 0
+        # 5.6.118 (lot K1) : profils de sites parcourus, opérations réservées à l'avocat, créations faites (doublons après coupure)
+        self.profils = {}                # identifiant -> Profil (profils_sites56118) : pages observées (notées dans l'historique)
+        self.profils_actifs = {}         # profils des pages où l'agent a agi : leurs preuves et avertissements comptent pour la fin
+        self.reservees = {}              # identifiant d'opération -> libellé (signalée une fois, jamais faite par l'agent)
+        self.creations = set()
+        self.creations_verifiees = set()
+        self.recus['releve'] = 0
 
     def main_etat(self):
         return 'ia' if not self.hold else ('avocat' if self.main_acquittee else 'transfert')
@@ -324,7 +434,9 @@ class Session:
                 'fichiers': self.files, 'resume': self.summary, 'erreur': self.error, 'adresse': nav.history_url(self.url), 'main': self.hold,
                 'main_acquittee': bool(self.hold and self.main_acquittee), 'main_etat': self.main_etat(), 'generation': self.epoch,
                 'motif': self.motif, 'modele': dict(self.modele), 'preuves': list(self.preuves), 'decisions_ecartees': self.ecartees,
-                'fenetre_normale': self.manager.etat_normale()}
+                'fenetre_normale': self.manager.etat_normale(),
+                'profils': [p.marque for p in self.profils.values()], 'reservees': list(self.reservees.values()),
+                'motif_lisible': MOTIFS.get(str(self.motif or self.error).split(':')[0], '') if (self.motif or self.error) else ''}
 
     def note(self, action, detail='', url=''):
         self.steps.append({'n': len(self.steps) + 1, 'a': action, 'd': str(detail)[:200], 'u': nav.history_url(url or self.url), 't': _now()[11:19]})
@@ -366,6 +478,8 @@ class Manager:
         self.factory = browser_factory
         self.normale = None              # 5.6.113 : fenêtre normale (sans pilotage) ouverte pour une connexion faite par l'avocat
         self.lanceur_normal = None       # essais : lanceur simulé (jamais un vrai navigateur)
+        self.barriere = None             # 5.6.118 (lot C) : barrière réseau du navigateur piloté (barriere_reseau56118.Barriere)
+        self._politique_base = None
 
     def _desk(self):
         from .desk import Desk
@@ -446,6 +560,50 @@ class Manager:
         return {'ok': True, 'fenetre_normale': self.etat_normale(), 'seance': s.public() if s is not None else None}
 
     def _browser(self):
+        """Navigateur piloté, TOUJOURS sous la barrière réseau (lot C) : missions, Ordalie, portails passent tous par ici."""
+        browser = self._navigateur_brut()
+        self._proteger(browser)
+        return browser
+
+    def _proteger(self, browser):
+        """5.6.118 (lot C) : barrière réseau posée une fois par connexion DevTools (nouvelle connexion après une reconnexion). Un navigateur
+        simulé des essais (sans ``brancher``) n'en a pas. Pose impossible : rien n'est ouvert (``barriere_reseau_indisponible``)."""
+        cdp = getattr(browser, 'cdp', None)
+        if cdp is None or not hasattr(cdp, 'brancher'):
+            return None
+        bar = getattr(cdp, 'barriere56118', None)
+        if bar is None:
+            from .barriere_reseau56118 import Barriere, politique_base
+            try:
+                desk = self._desk()
+                try:
+                    self._politique_base = politique_base(desk)
+                finally:
+                    desk.db.close()
+            except Exception:   # noqa: BLE001 — réglages illisibles : politique de base sans origine du cabinet (plus stricte)
+                self._politique_base = politique_base(None)
+            bar = Barriere(cdp, self.politique_courante, lambda: self.plafond_telechargement())
+            try:
+                bar.installer()
+            except Stop as ex:
+                raise Stop('barriere_reseau_indisponible') from ex
+            cdp.barriere56118 = bar
+        self.barriere = bar
+        return bar
+
+    def politique_courante(self):
+        """Politique lue par la barrière pour CHAQUE requête : celle de la mission quand l'agent agit ; la politique de base quand la main
+        est à l'avocat (connexion, CAPTCHA, prise de main), hors mission (Ordalie, portails) ou après la fin de la mission."""
+        from .barriere_reseau56118 import politique_base
+        s = self.session
+        if s is not None and s.politique_reseau is not None and s.state not in FINALS and not s.hold:
+            return s.politique_reseau
+        return getattr(self, '_politique_base', None) or politique_base(None)
+
+    def plafond_telechargement(self):
+        return MAX_FILE_BYTES
+
+    def _navigateur_brut(self):
         if self.browser is not None and self.browser.alive():
             return self.browser
         if self.normale_ouverte():   # le profil est ouvert dans la fenêtre normale : on attend que l'avocat la ferme
@@ -468,7 +626,7 @@ class Manager:
                                    headless=os.environ.get('AXIORHUB_NAVIGATEUR_ESSAI') == '1').start()
         return self.browser
 
-    def start(self, owner, task, matter='', role='', preuves=()):
+    def start(self, owner, task, matter='', role='', preuves=(), autorisation=''):
         task = re.sub(r'\s+', ' ', str(task or '')).strip()
         if len(task) < 5:
             raise Stop('tache_trop_courte')
@@ -482,6 +640,7 @@ class Manager:
             if self.normale_ouverte():
                 raise Stop('fenetre_normale_ouverte')
             s = Session(self, owner, task, str(matter or ''), role, preuves)
+            s.autorisation = str(autorisation or '')[:64]
             self.session = s
             self.thread = threading.Thread(target=self._run, args=(s,), name='navigateur5673', daemon=True)
             self.thread.start()
@@ -541,11 +700,26 @@ class Manager:
     # ------------------------------------------------------------------------------------------------ boucle
     def _run(self, s):
         try:
+            desk = self._desk()
+            try:
+                self._preparer_mission(desk, s)      # 5.6.118 (lot C) : compte noté, accord lu, politique réseau de la mission
+            finally:
+                desk.db.close()
+            if s.mission56118:                       # 5.6.118 (lot I, I2) : appels au modèle et pages de ce fil inscrits à la mission de l'accord
+                from .echanges56118 import definir_mission
+                definir_mission(s.mission56118)
             browser = self._browser()
+            self._dossier_mission(browser, s)
             tab = Tab(browser.cdp)
             s.state = 'en_cours'
             s.note('Démarrage', 'Navigateur ouvert')
             self._loop(s, tab, browser)
+        except ARependre as ex:                       # 5.6.118 (lot C) : borne atteinte : « À reprendre » avec la raison, jamais « Terminé »
+            code = str(ex).split(':')[0]
+            if s.state not in ('termine', 'a_verifier'):
+                s.state, s.motif = 'limite_atteinte', code
+                s.summary = s.summary or MOTIFS.get(code, 'Mission à reprendre (%s).' % code)
+                s.note('Fin', 'À reprendre : ' + MOTIFS.get(code, code))
         except Stop as ex:
             code = str(ex).split(':')[0]
             if s.state not in ('termine', 'limite_atteinte', 'a_verifier'):
@@ -556,7 +730,306 @@ class Manager:
             s.state, s.error = 'erreur', type(ex).__name__
             s.note('Fin', 'Erreur : ' + type(ex).__name__)
         finally:
+            self._fin_dossier_mission(s)
             self.persist(s)
+
+    # ------------------------------------------------------------------------------------------------ 5.6.118 (lot C)
+    def _preparer_mission(self, desk, s):
+        """Au lancement : compte noté (relu ensuite à chaque pas), accord de mission lu (ses domaines entrent dans la politique), politique
+        réseau de la mission posée AVANT la première requête."""
+        from .comptes56108 import noter_auteur
+        try:
+            s.auteur = noter_auteur(desk, s.owner, s.role)
+        except Exception:   # noqa: BLE001 — annuaire illisible : la relecture du premier pas tranchera (échec fermé)
+            s.auteur = {'owner': s.owner, 'role': s.role, 'profil': ''}
+        if s.autorisation:
+            s.domaines_accord = tuple(self._accord(desk, s))
+        rafraichir_politique(desk, s)
+
+    def _accord(self, desk, s):
+        """Accord de mission (``poste56109_autorisations``) relu : révoqué → arrêt ; suspendu ou expiré → « À reprendre ». Rend ses domaines."""
+        from .poste56109 import ensure_schema as schema_poste
+        schema_poste(desk)
+        row = desk.db.execute('SELECT etat, expire, domaines, utilisateur FROM poste56109_autorisations WHERE id=?', (s.autorisation,)).fetchone()
+        if not row or row[0] == 'revoquee' or (str(row[3]) != s.owner and s.role != 'administrateur'):   # l'accord d'un autre compte ne vaut rien
+            raise Stop('accord_revoque')
+        if row[0] == 'suspendue':
+            raise ARependre('accord_suspendu')
+        from . import accord56118                    # 5.6.118 (lot I) : accord de mission : intégrité, opération, sites exacts et extensions
+        try:
+            lu = accord56118.etat_navigateur(desk, s.autorisation, s.owner, s.role)
+        except accord56118.Refus as ex:
+            if str(ex) in ('accord_suspendu', 'accord_expire'):
+                raise ARependre(str(ex)) from None
+            raise
+        if lu is not None:
+            s.accord_strict, s.mission56118 = True, lu['mission']
+            return lu['domaines']
+        try:
+            fin = datetime.fromisoformat(str(row[1]).replace('Z', '+00:00'))
+            if fin.tzinfo is None:
+                fin = fin.replace(tzinfo=timezone.utc)
+        except ValueError:
+            raise ARependre('accord_expire') from None
+        if fin <= datetime.now(timezone.utc):
+            raise ARependre('accord_expire')
+        try:
+            return [str(x) for x in json.loads(row[2] or '[]') if str(x).strip()]
+        except ValueError:
+            return []
+
+    def _budget(self, desk, s):
+        """Fournisseur EXTERNE du navigateur dont le budget mensuel est épuisé (ou illisible) : « À reprendre ». Modèle local : sans objet."""
+        from .navigateur56109 import choix
+        from .ai_gateway import provider_registry
+        try:
+            pid = choix(desk.c).get('provider')
+            ptype = (provider_registry(desk.c).get(pid) or {}).get('type', 'ollama')
+        except Exception:   # noqa: BLE001 — sans fournisseur réglé, l'appel au modèle échouera lui-même avec son motif
+            return
+        if ptype == 'ollama':
+            return
+        from .budget5668 import status
+        try:
+            lignes = status(desk)
+        except Exception:   # noqa: BLE001 — budget illisible pour un fournisseur externe : prudence
+            raise ARependre('budget_illisible') from None
+        if any(x.get('provider') == pid and x.get('exhausted') for x in lignes):
+            raise ARependre('budget_atteint')
+
+    def _bornes(self, desk, s):
+        """Relues à CHAQUE pas et juste avant chaque effet : annulation, compte (actif, rôle inchangé), dossier, accord, budget. La pause
+        et les horaires IA sont relus par la barrière de séance (``navigateur56109.barriere``) et ``_suspendu`` (attente, rien n'est fait)."""
+        if s.stop_flag:
+            raise Stop('arrete_par_l_avocat')
+        from .comptes56108 import compte_actuel
+        compte = compte_actuel(desk, s.owner, attendu=(s.auteur or {}).get('profil') or None)
+        if compte.get('role') and s.role and compte['role'] != s.role:
+            raise Stop('role_change')
+        if s.matter and s.role:
+            from .acces5697 import peut_lire_dossier
+            if not peut_lire_dossier(desk, (s.owner, s.role), s.matter):
+                raise Stop('droits_retires_sur_le_dossier')
+        if s.autorisation:
+            s.domaines_accord = tuple(self._accord(desk, s))
+        self._budget(desk, s)
+
+    def _dossier_mission(self, browser, s):
+        """Téléchargements de la mission dans un dossier temporaire qui lui est propre (rien n'y est ouvert) ; rétabli à la fin."""
+        cdp = getattr(browser, 'cdp', None)
+        if cdp is None or not hasattr(cdp, 'send') or not hasattr(cdp, 'brancher'):
+            return None                    # navigateur simulé des essais anciens : dossier inchangé
+        base = Path(self.cfg['state_dir']) / 'navigateur5673' / 'telechargements'
+        dossier = base / ('mission-' + s.id)
+        dossier.mkdir(parents=True, exist_ok=True)
+        cdp.send('Browser.setDownloadBehavior', {'behavior': 'allowAndName', 'downloadPath': str(dossier), 'eventsEnabled': True})
+        browser.downloads = dossier
+        s._dossier_dl = (browser, base, dossier)
+        return dossier
+
+    def _fin_dossier_mission(self, s):
+        info = getattr(s, '_dossier_dl', None)
+        if not info:
+            return
+        browser, base, dossier = info
+        s._dossier_dl = None
+        try:
+            browser.downloads = base
+            if browser.alive():
+                browser.cdp.send('Browser.setDownloadBehavior', {'behavior': 'allowAndName', 'downloadPath': str(base), 'eventsEnabled': True},
+                                 timeout=5)
+        except (Stop, OSError):
+            pass
+        try:
+            dossier.rmdir()                # seulement s'il est vide : un fichier non rangé n'est jamais supprimé
+        except OSError:
+            pass
+
+    def _main_a_l_avocat(self, s, tab, pending):
+        """La main est DONNÉE à l'avocat le temps de l'attente (connexion, CAPTCHA, saisie protégée) : aucune observation, aucun appel au
+        modèle, aucune commande de l'agent (barrière de séance) ; la reprise se fait sous une nouvelle génération, rien n'est rejoué."""
+        from . import navigateur56109 as N
+        N.changer_main(s, True)
+        N.attendre_acquittement(s, ACK_SECONDS)
+        try:
+            return s.wait(pending)
+        finally:
+            if s.hold:
+                N.changer_main(s, False)
+            tab.refs.reset()
+
+    def _connexion_requise(self, desk, s, tab, url, epoch, titre=''):
+        """Page qui demande un mot de passe ou un code (champ visible), ou qui montre l'indice d'une étape de connexion humaine de son
+        profil (FranceConnect+, certificat et PIN…) : « Connectez-vous dans le navigateur » AVANT tout appel au modèle. Une fois par site et
+        par mission (une page qui garde un formulaire de connexion ne redemande pas la main en boucle)."""
+        from . import navigateur56109 as N
+        from . import profils_sites56118 as PS
+        lire = getattr(tab, 'secrets_visibles', None)
+        site = nav.site_of(url)
+        if not site or site in s.connexions:
+            return False
+        profil = self._profil_page(desk, s, url)
+        etapes = PS.etapes_connexion(profil, url, titre)
+        v = {}
+        if lire is not None:
+            with N.barriere(s, epoch, desk):
+                v = lire() or {}
+        if not (v.get('mdp') or v.get('code') or etapes):
+            return False
+        quoi = 'un mot de passe' if v.get('mdp') else ('un code' if v.get('code') else 'une connexion')
+        description = MESSAGE_CONNEXION % quoi
+        if etapes:
+            description += ' Étapes prévues par le profil « %s » (version %s) : %s' % (profil.nom, profil.version, ' '.join(etapes))
+        self._main_a_l_avocat(s, tab, {'kind': 'connexion', 'question': 'Connectez-vous dans le navigateur', 'site': site,
+                                       'description': description, 'profil': profil.marque if profil is not None else ''})
+        s.connexions.add(site)
+        s.note('Connexion', 'Faite par l’avocat dans le navigateur', url)
+        return True
+
+    # ------------------------------------------------------------------------------------------------ 5.6.118 (lot K1)
+    def _profil_page(self, desk, s, url):
+        """Profil du site de la page (origine exacte), noté une fois dans l'historique avec sa version. Illisible : arrêt (échec fermé)."""
+        from . import profils_sites56118 as PS
+        try:
+            p = PS.profil_pour(url, desk)
+        except Exception:   # noqa: BLE001 — profils illisibles : rien n'est fait sans eux
+            raise Stop('profils_de_sites_illisibles') from None
+        if p is not None and p.id not in s.profils:
+            s.profils[p.id] = p
+            s.note('Profil', 'Profil « %s », version %s (%s)' % (p.nom, p.version, p.marque), url)
+        return p
+
+    def _operation_reservee(self, s, tab, profil, op, nom):
+        """Opération interdite du profil : rien n'est envoyé à la page ; la main est rendue à l'avocat (une fois par opération), sans
+        « Autoriser » possible : s'il le décide, il la fait lui-même dans la fenêtre."""
+        s.note('Réservé à l’avocat', '« %s » : %s (profil %s) — non fait par l’agent' % (str(nom)[:80], op.libelle, profil.marque))
+        if op.id in s.reservees:
+            return ('Opération « %s » réservée à l’avocat (déjà signalée) : l’agent ne la fait jamais. Terminez en résumant ce qui est '
+                    'préparé.' % op.libelle)
+        s.reservees[op.id] = op.libelle
+        s.recus['reservee'] = len(s.reservees)       # main rendue pour une opération réservée : un fait constaté (progression)
+        self._main_a_l_avocat(s, getattr(tab, '_tab', tab), {
+            'kind': 'reservee', 'question': 'Opération réservée à l’avocat : %s.' % op.libelle, 'profil': profil.marque, 'operation': op.id,
+            'description': '%s Rien n’a été cliqué ni envoyé par l’agent (profil « %s », version %s). La main est à vous : si vous le décidez, '
+                           'faites-le vous-même dans la fenêtre du navigateur, puis « Reprendre ».' % (op.message, profil.nom, profil.version)})
+        s.note('Reprise', 'Opération réservée laissée à l’avocat')
+        return ('Opération « %s » réservée à l’avocat (profil « %s ») : l’agent ne l’a pas faite et ne la fera jamais. Ne la retentez pas ; '
+                'terminez en résumant ce qui est préparé.' % (op.libelle, profil.nom))
+
+    def _creation_interrompue(self, desk, s, profil):
+        """Une création demandée sur ce profil lors d'une mission récente (24 h, même compte, même dossier) qui ne s'est pas terminée :
+        un brouillon existe peut-être déjà (coupure). Rend la date de cette mission, ou ''."""
+        from datetime import timedelta
+        ensure_schema(desk)
+        depuis = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
+        for ident, etat, pas, quand in desk.db.execute('SELECT id, state, steps, updated FROM nav5673_sessions WHERE owner=? AND matter=? AND id<>? '
+                                                        'AND updated>=? ORDER BY updated DESC LIMIT 20', (s.owner, s.matter, s.id, depuis)):
+            if etat == 'termine':
+                continue
+            try:
+                etapes = json.loads(pas or '[]')
+            except ValueError:
+                return str(quand)[:16]           # historique illisible : prudence
+            if any(x.get('a') == 'Création demandée' and ('profil %s v' % profil.id) in str(x.get('d') or '') for x in etapes if isinstance(x, dict)):
+                return str(quand)[:16].replace('T', ' ')
+        return ''
+
+    def _avant_creation(self, desk, s, tab, profil, nom, d):
+        """Règle « aucun doublon après coupure » : une création par bouton et par mission ; après une mission interrompue qui en avait
+        demandé une, l'avocat vérifie d'abord qu'aucun brouillon n'existe déjà. Rend un message (refus) ou None (création permise)."""
+        cle = '%s|%s' % (profil.id, _norme_nom(nom))
+        if cle in s.creations:
+            s.note('Refusé', 'Création déjà faite dans cette mission : « %s » (profil %s)' % (str(nom)[:80], profil.marque))
+            return ('« %s » a déjà été fait dans cette mission : aucun second enregistrement (doublon). Relevez l’identifiant dans la page, '
+                    'ou terminez.' % str(nom)[:80])
+        if profil.id not in s.creations_verifiees:
+            quand = self._creation_interrompue(desk, s, profil)
+            if quand:                          # l'agent attend (rien n'est cliqué) ; la page et la cible sont revérifiées ensuite
+                s.wait({'kind': 'question', 'question': 'Vérifiez qu’aucun brouillon n’existe déjà sur %s.' % profil.nom, 'profil': profil.marque,
+                        'description': 'Une mission interrompue (%s) avait demandé une création sur ce site : un brouillon a peut-être déjà été '
+                                       'enregistré. Vérifiez dans la fenêtre du navigateur, puis « Reprendre » pour laisser l’agent créer, ou '
+                                       '« Arrêter ».' % quand})
+                s.note('Reprise', 'Absence de doublon vérifiée par l’avocat')
+                if s.observation is not None:
+                    self._fraicheur(desk, s, tab, d, s.observation, s.epoch_decision)
+            s.creations_verifiees.add(profil.id)
+        s.creations.add(cle)
+        return None
+
+    def _mentions_profils(self, s):
+        """Opérations laissées à l'avocat et avertissements des profils parcourus, ajoutés au résumé de fin (affichés, jamais cachés)."""
+        out = []
+        if s.reservees:
+            out.append('Réservé à l’avocat : %s.' % ' ; '.join(s.reservees.values()))
+        for p in s.profils_actifs.values():
+            lignes = list(p.avertissements) + ([p.etranger] if p.etranger else [])
+            if lignes:
+                out.append('À retenir (profil « %s », version %s) : %s' % (p.nom, p.version, ' '.join(lignes)))
+        return (' — ' + ' — '.join(out)) if out else ''
+
+    def _bloques_avant_envoi(self, desk, s, tab, epoch):
+        """Documents principaux arrêtés par la barrière AVANT envoi : question « autoriser ce site ? » (puis la navigation est rejouée si
+        c'était une simple ouverture), ou refus expliqué. Rend le message pour le pas suivant, ou None."""
+        from . import barriere_reseau56118 as BR
+        bar = self.barriere
+        if bar is None:
+            return None
+        evts = bar.prendre_bloques()
+        if not evts:
+            return None
+        for e in evts[:-1]:
+            s.note('Refusé avant envoi', BR.message(e['motif']), e['url'])
+        dernier = evts[-1]
+        url, site = dernier['url'], nav.site_of(dernier['url'])
+        if not dernier.get('question'):
+            s.note('Refusé avant envoi', BR.message(dernier['motif']), url)
+            self._revenir(desk, s, tab, url)
+            return 'Adresse refusée avant envoi (%s) : rien n’est parti. Continuez autrement ou terminez.' % BR.message(dernier['motif'])
+        adresse = url[:500] + ('…' if len(url) > 500 else '')
+        suite = ('Après « Autoriser », la page est rouverte.' if dernier.get('rejouable') else
+                 'C’était un envoi de formulaire : il ne sera jamais renvoyé automatiquement.')
+        answer = s.wait({'kind': 'site', 'question': 'La page veut ouvrir %s : autoriser ce site ?' % site, 'site': site, 'adresse': adresse,
+                         'description': 'La requête a été arrêtée AVANT son envoi : rien n’est parti vers ce site. Adresse complète : %s. %s '
+                                        '« Refuser » laisse la page où elle était ; « Toujours » ajoute le site à la liste.' % (adresse, suite)})
+        tab.refs.reset()
+        if answer.get('choix') not in ('toujours', 'autoriser', 'reprendre'):
+            s.note('Refusé', 'Site refusé avant envoi', url)
+            self._revenir(desk, s, tab, url)
+            return 'L’avocat a refusé le site %s : la requête n’est jamais partie. Continuez autrement ou terminez.' % site
+        if answer.get('choix') == 'toujours':
+            save_sites(desk, s.owner, ' '.join(sites(desk) + [site]))
+        else:
+            s.sites_seance.add(site)
+        rafraichir_politique(desk, s)
+        s.note('Autorisé', 'Site autorisé avant envoi', url)
+        if dernier.get('rejouable') and getattr(tab, 'target', '') == dernier.get('cible'):
+            from . import navigateur56109 as N
+            with N.barriere(s, s.epoch, desk):
+                tab.navigate(url)
+            tab.settle(20)
+            return 'L’avocat a autorisé %s : la page a été ouverte.' % site
+        return ('L’avocat a autorisé %s. %s' % (site, 'Rouvrez la page si nécessaire.' if dernier.get('rejouable') else
+                                                 'Un envoi de formulaire n’est jamais renvoyé automatiquement : refaites-le si nécessaire.'))
+
+    def _revenir(self, desk, s, tab, bloquee):
+        """Après un refus avant envoi : l'onglet resté sur la page d'erreur revient à la dernière page autorisée (ou à la page vierge)."""
+        from . import navigateur56109 as N
+        try:
+            with N.barriere(s, s.epoch, desk):
+                courant = tab.info()[0]
+                if courant.startswith('chrome-error:') or courant == bloquee:
+                    tab.navigate(s.url if str(s.url).startswith(('http://', 'https://')) else 'about:blank')
+            tab.settle(10)
+        except Stop:
+            pass
+
+    def _noter_refus(self, s):
+        """Sous-ressources refusées avant envoi depuis le pas précédent : comptées par motif (aucune adresse dans l'historique)."""
+        from . import barriere_reseau56118 as BR
+        if self.barriere is None:
+            return
+        for motif, n in sorted(self.barriere.prendre_refus().items()):
+            s.note('Refusé avant envoi', '%d requête(s) : %s' % (n, BR.message(motif)))
 
     def _ask_model(self, desk, s, page, last_result):
         """5.6.109 (lot O, G24) : route propre au navigateur (``browser_navigation``), modèle verrouillé jusqu'au transport final, profil
@@ -623,6 +1096,38 @@ class Manager:
             s.state = 'en_cours'
             s.note('Reprise', 'Nouvelle observation ; droits et pause relus')
 
+    def _page_autorisee(self, desk, s, tab, url):
+        """5.6.118 (audit B10) : rien n'est lu (plan, téléchargements) d'une page hors des sites du cabinet ou de la séance. Rend
+        « vierge » (page de départ, rien à lire), « ok » (site autorisé) ou « question » (site atteint par redirection ou clic, soumis à
+        l'avocat avant toute lecture et autorisé par lui). Refusé : la mission s'arrête."""
+        from . import barriere_reseau56118 as BR
+        if url in ('', 'about:blank') and s.url in ('', 'about:blank'):
+            return 'vierge'
+        if str(url).startswith('chrome-error://'):   # 5.6.118 (lot C) : page d'erreur du navigateur (refus avant envoi, site injoignable)
+            return 'erreur'
+        cabinet = BR.origines_cabinet(desk)          # 5.6.118 (lot C) : origine du cabinet inscrite par l'administrateur, pas le réseau local
+        if nav.navigation_refusal(url) and not BR.origine_inscrite(url, cabinet):
+            raise Stop('origine_courante_non_autorisee')
+        if nav.site_allowed(url, sites_admis(desk, s)) or BR.origine_inscrite(url, cabinet):
+            return 'ok'
+        site = nav.site_of(url)
+        adresse = str(url)[:500] + ('…' if len(str(url)) > 500 else '')     # 5.6.118 (lot F3) : adresse COMPLÈTE (paramètres compris), pas le seul site
+        answer = s.wait({'kind': 'site', 'question': 'La page est arrivée sur %s : autoriser ce site ?' % site,
+                         'description': 'Ce site n’est pas dans la liste du cabinet. Rien n’en a été lu. Adresse complète atteinte : %s. '
+                                        '« Refuser » arrête la mission ; « Toujours » l’ajoute à la liste.' % adresse, 'site': site, 'adresse': adresse})
+        tab.refs.reset()
+        if answer.get('choix') == 'toujours':
+            save_sites(desk, s.owner, ' '.join(sites(desk) + [site]))
+            _extension_accordee(desk, s, site)       # 5.6.118 (lot I) : sous accord de mission, l'extension PRÉCISE y est inscrite
+        elif answer.get('choix') in ('autoriser', 'reprendre'):
+            s.sites_seance.add(site)
+            _extension_accordee(desk, s, site)
+        else:
+            s.note('Refusé', 'Site atteint sans autorisation', url)
+            raise Stop('origine_courante_non_autorisee')
+        rafraichir_politique(desk, s)
+        return 'question'
+
     def _loop(self, s, tab, browser):
         from . import navigateur56109 as N
         desk = self._desk()
@@ -631,16 +1136,30 @@ class Manager:
             progression, precedent = N.Progression(), None
             for _ in range(MAX_STEPS):
                 self._suspendu(desk, s, tab)
+                self._bornes(desk, s)                            # 5.6.118 (lot C) : compte, dossier, accord, budget relus à chaque pas
+                rafraichir_politique(desk, s)                    # liste des sites relue : un retrait vaut dès ce pas
                 if not browser.alive():   # 5.6.113 : navigateur fermé pour une fenêtre normale : relancé avec le même profil (session du site gardée)
                     browser = self._browser()
+                    self._dossier_mission(browser, s)
                     tab = Tab(browser.cdp)
                     if s.url:
                         tab.navigate(s.url)
                         tab.settle(20)
                 epoch = s.epoch
                 try:
+                    bloque = self._bloques_avant_envoi(desk, s, tab, epoch)   # 5.6.118 (lot C) : requêtes arrêtées AVANT envoi
+                    if bloque is not None:
+                        last, precedent = bloque, None
+                        continue
                     with N.barriere(s, epoch, desk):
-                        self._collect_downloads(desk, s, browser)
+                        url, title = tab.info()
+                    etat_page = self._page_autorisee(desk, s, tab, url)   # 5.6.118 (audit B10) : origine contrôlée avant toute lecture
+                    if etat_page == 'question':
+                        continue                                 # site autorisé à l'instant : nouvelle observation complète
+                    if etat_page == 'ok':
+                        with N.barriere(s, epoch, desk):
+                            self._collect_downloads(desk, s, browser)
+                    self._noter_refus(s)
                     if s.dialogue:   # boîte de dialogue native : jamais acceptée ni fermée par l'agent
                         s.wait({'kind': 'question', 'question': 'Boîte de dialogue du site : à traiter par vous dans la fenêtre.',
                                 'description': 'Le site affiche un message système. Lisez-le et répondez dans la fenêtre du navigateur, puis « Reprendre ».'})
@@ -648,25 +1167,32 @@ class Manager:
                         tab.refs.reset()
                         last = 'L’avocat a traité la boîte de dialogue du site.'
                         continue
+                    if etat_page == 'ok':
+                        self._profil_page(desk, s, url)          # 5.6.118 (lot K1) : profil et version inscrits dans l'historique
+                    if etat_page == 'ok' and self._connexion_requise(desk, s, tab, url, epoch, title):   # 5.6.118 (lot C) : avant lecture du plan et appel au modèle
+                        last = 'L’avocat s’est connecté lui-même dans le navigateur.'
+                        precedent = None
+                        continue
                     with N.barriere(s, epoch, desk):
-                        url, title = tab.info()
-                        plan, _count = tab.plan()
+                        plan, _count = tab.plan() if etat_page == 'ok' else (PAGES_SANS_LECTURE[etat_page], 0)
+                        apres, _ = tab.info()
+                        if apres != url:                         # la page a changé pendant la lecture : plan jeté, nouvelle observation
+                            continue
                         obs = N.observer(tab, url, title, epoch)
                     s.url = url
                     if connexion_refusee(url, title, plan):   # 5.6.113 : refus de Google dans un navigateur piloté : fenêtre normale, jamais de contournement
-                        s.wait({'kind': 'connexion', 'question': MESSAGE_FENETRE_NORMALE,
-                                'description': 'Connectez-vous avec votre adresse e-mail dans la fenêtre du navigateur (recommandé), ou cliquez '
-                                               '« Se connecter dans une fenêtre normale » pour Google : connectez-vous vous-même, fermez la fenêtre, '
-                                               'puis « Reprendre ». AxiorHub ne lit ni ne saisit aucun mot de passe.'})
-                        tab.refs.reset()
+                        self._main_a_l_avocat(s, tab, {'kind': 'connexion', 'question': MESSAGE_FENETRE_NORMALE,
+                                                       'description': 'Connectez-vous avec votre adresse e-mail dans la fenêtre du navigateur (recommandé), ou cliquez '
+                                                                      '« Se connecter dans une fenêtre normale » pour Google : connectez-vous vous-même, fermez la fenêtre, '
+                                                                      'puis « Reprendre ». AxiorHub ne lit ni ne saisit aucun mot de passe.'})
                         s.note('Connexion', 'Faite par l’avocat dans une fenêtre normale')
                         last = 'L’avocat s’est connecté lui-même dans une fenêtre normale.'
                         precedent = None
                         continue
-                    if challenge(title, plan):   # jamais soumis au modèle : la vérification revient à l'avocat
-                        s.wait({'kind': 'question', 'question': 'Vérification de sécurité du site : à faire par vous dans la fenêtre.',
-                                'description': 'Le site demande de prouver qu’un humain est présent. Faites-le dans la fenêtre du navigateur, puis « Reprendre ».'})
-                        tab.refs.reset()
+                    if challenge(title, plan):   # jamais soumis au modèle : la vérification revient à l'avocat (la main lui est donnée)
+                        self._main_a_l_avocat(s, tab, {'kind': 'question', 'question': 'Vérification de sécurité du site : à faire par vous dans la fenêtre.',
+                                                       'description': 'Le site demande de prouver qu’un humain est présent. La main est à vous : faites-le '
+                                                                      'dans la fenêtre du navigateur, puis « Reprendre ». L’agent ne lit pas la page pendant ce temps.'})
                         s.note('Vérification', 'Faite par l’avocat')
                         last = 'L’avocat a fait la vérification de sécurité du site.'
                         precedent = None
@@ -687,6 +1213,7 @@ class Manager:
                         raise Stop('reponse_ia_invalide') from None
                     N.controler(s, epoch, desk)          # réponse arrivée après une prise de main, une pause ou un arrêt : jetée
                     if d['action'] not in ('terminer', 'demander'):
+                        self._bornes(desk, s)            # 5.6.118 (lot C) : bornes relues juste avant l'effet
                         self._fraicheur(desk, s, tab, d, obs, epoch)
                     s.epoch_decision, s.observation = epoch, obs
                     last = self._act(desk, s, N.Pilote(tab, s, epoch, desk), d)
@@ -716,18 +1243,34 @@ class Manager:
         N.verifier_avant_action(d, obs, courante, epoch=s.epoch, main_humaine=s.hold, pause=False, stop=s.stop_flag)
 
     def _blocage(self, s, tab):
-        """Trois observations sans progrès ou un cycle : la main est demandée (aucun nouveau calcul, aucun clic répété en boucle)."""
-        s.wait({'kind': 'blocage', 'question': 'L’agent n’avance plus : à vous de décider.',
-                'description': 'Plusieurs pas sans progrès sur la page. Reprenez la main dans la fenêtre si besoin, puis « Reprendre » pour '
-                               'réessayer cette étape, ou « Arrêter ».'})
+        """Trois observations sans progrès ou un cycle : la main est demandée (aucun nouveau calcul, aucun clic répété en boucle).
+        5.6.118 (lot C) : un second blocage dans la même mission, ou une demande restée sans réponse, donne « À reprendre » (jamais « Terminé »)."""
+        s.blocages += 1
+        if s.blocages > 1:
+            raise ARependre('sans_progres')
+        try:
+            s.wait({'kind': 'blocage', 'question': 'L’agent n’avance plus : à vous de décider.',
+                    'description': 'Plusieurs pas sans progrès sur la page. Reprenez la main dans la fenêtre si besoin, puis « Reprendre » pour '
+                                   'réessayer cette étape, ou « Arrêter ».'})
+        except Stop as ex:
+            if str(ex).startswith('delai_de_decision_depasse'):
+                raise ARependre('sans_progres') from None
+            raise
         tab.refs.reset()
         s.note('Blocage', 'Main demandée à l’avocat')
 
     def _act(self, desk, s, tab, d):
+        from .navigateur56109 import DecisionPerimee
         action, ref, why = d['action'], str(d.get('ref') or ''), str(d.get('raison') or '')
+        if action in ('cliquer', 'saisir', 'choisir', 'extraire', 'enregistrer_page') and s.url:   # 5.6.118 (lot K1) : l'agent agit sur ce site
+            actif = self._profil_page(desk, s, s.url)
+            if actif is not None:
+                s.profils_actifs[actif.id] = actif
         if action == 'terminer':
-            s.summary = str(d.get('resume') or why)[:4000]
-            manquantes = [p for p in s.preuves if not s.recus.get(p)]
+            from . import profils_sites56118 as PS
+            s.summary = (str(d.get('resume') or why)[:3000] + self._mentions_profils(s))[:4000]
+            exigees = tuple(dict.fromkeys(list(s.preuves) + list(PS.preuves_exigees(list(s.profils_actifs.values())))))   # 5.6.118 (lot K1)
+            manquantes = [p for p in exigees if not (s.recus.get(p) or (p == 'releve' and s.recus.get('page')))]
             if manquantes:   # 5.6.109 (lot O, G24) : une fin annoncée par le modèle n'est pas une preuve
                 s.state, s.motif = 'a_verifier', 'preuve_absente:' + ','.join(manquantes)
                 s.note('À vérifier', 'Fin annoncée sans la preuve attendue (%s)' % ', '.join(manquantes))
@@ -736,19 +1279,22 @@ class Manager:
             s.note('Terminé', s.summary[:200])
             return ''
         if action == 'demander':
-            answer = s.wait({'kind': 'question', 'question': str(d.get('texte') or why)[:500],
-                             'description': 'Répondez ci-dessous, ou faites ce qui est demandé dans la fenêtre du navigateur (connexion…), '
-                                            'puis « Reprendre ».'})
-            tab.refs.reset()
+            # 5.6.118 (lot C) : l'agent attend l'avocat : la main lui est donnée (il peut agir dans la fenêtre, se connecter…)
+            answer = self._main_a_l_avocat(s, getattr(tab, '_tab', tab), {
+                'kind': 'question', 'question': str(d.get('texte') or why)[:500],
+                'description': 'Répondez ci-dessous, ou faites ce qui est demandé dans la fenêtre du navigateur (connexion…), '
+                               'puis « Reprendre ». La main est à vous : l’agent ne lit pas la page pendant ce temps.'})
             s.note('Reprise', 'Réponse de l’avocat' if answer.get('reponse') else 'Reprise')
             return 'Réponse de l’avocat : %s' % (answer.get('reponse') or '(reprise sans commentaire)')
         if action == 'naviguer':
+            from . import barriere_reseau56118 as BR
             url = str(d.get('url') or '').strip()
+            cabinet = BR.origines_cabinet(desk)      # 5.6.118 (lot C) : origine du cabinet inscrite par l'administrateur
             refusal = nav.navigation_refusal(url)
-            if refusal:
+            if refusal and not BR.origine_inscrite(url, cabinet):
                 s.note('Refusé', refusal, url)
                 return 'Adresse refusée (%s).' % refusal
-            if not nav.site_allowed(url, sites(desk)):
+            if not (nav.site_allowed(url, sites_admis(desk, s)) or BR.origine_inscrite(url, cabinet)):
                 site = nav.site_of(url)
                 answer = s.wait({'kind': 'site', 'question': 'Autoriser le site %s ?' % site,
                                  'description': 'Ce site n’est pas dans la liste du cabinet. « Toujours » l’ajoute à la liste.', 'site': site})
@@ -757,10 +1303,27 @@ class Manager:
                     return 'L’avocat a refusé le site %s : choisissez une autre source ou terminez.' % site
                 if answer['choix'] == 'toujours':
                     save_sites(desk, s.owner, ' '.join(sites(desk) + [site]))
+                else:
+                    s.sites_seance.add(site)   # 5.6.118 : autorisé une fois = pour la suite de cette mission seulement
+                _extension_accordee(desk, s, site)   # 5.6.118 (lot I) : sous accord de mission, l'extension PRÉCISE y est inscrite
+                rafraichir_politique(desk, s)  # 5.6.118 (lot C) : la barrière laisse partir la requête autorisée
             known = tab.targets()
             before = tab.info()[0]
-            tab.navigate(url)
-            tab.settle(20, previous=before if before != url else None)
+            echange = None
+            if s.mission56118:                 # 5.6.118 (lot I, I2) : page ouverte = échange de la mission (site seul, jamais l'adresse complète)
+                from .echanges56118 import navigation
+                echange = navigation(desk, s.mission56118, url)
+            try:
+                if echange is not None:
+                    echange.commencer()
+                tab.navigate(url)
+                tab.settle(20, previous=before if before != url else None)
+            except Exception as erreur:
+                if echange is not None:
+                    echange.issue(erreur)
+                raise
+            if echange is not None:
+                echange.confirmer()
             tab.follow_new_tab(known)
             s.note('Ouverture', why[:120], url)
             return 'Page ouverte.'
@@ -769,12 +1332,56 @@ class Manager:
             if described is None or tab.refs.backend(ref) is None:
                 return 'Repère %s absent du dernier plan : utilisez un repère présent.' % ref
             role, name = described
+            from . import profils_sites56118 as PS
+            profil = self._profil_page(desk, s, s.url) if s.url else None
+            creation = False
+            if profil is not None:            # 5.6.118 (lot K1) : contrôles du profil AVANT tout événement envoyé à la page
+                if action == 'saisir' and PS.champ_secret(profil, name, role):
+                    self._main_a_l_avocat(s, getattr(tab, '_tab', tab), {
+                        'kind': 'connexion', 'question': 'Connectez-vous dans le navigateur. Champ secret du profil « %s » : à saisir par vous.' % profil.nom,
+                        'profil': profil.marque,
+                        'description': 'Le champ « %s » est déclaré secret par le profil du site (version %s) : l’agent ne le saisit jamais. La main est '
+                                       'à vous : saisissez-le vous-même dans la fenêtre, puis « Reprendre ». Rien de ce que vous tapez n’est '
+                                       'enregistré.' % (name[:60], profil.version)})
+                    s.connexions.add(nav.site_of(s.url))
+                    s.note('Saisie protégée', 'Champ secret du profil : fait par l’avocat')
+                    return 'L’avocat a fait la saisie protégée lui-même.'
+                op = PS.operation_interdite(profil, nom=name) if action != 'saisir' else None
+                selecteurs = PS.selecteurs_interdits(profil)
+                if op is None and selecteurs and getattr(tab, 'correspond', None) is not None:
+                    try:
+                        op = PS.operation_interdite(profil, selecteurs_vus=tab.correspond(ref, selecteurs))
+                    except DecisionPerimee:
+                        raise
+                    except Exception:   # noqa: BLE001 — contrôle impossible : l'opération est tenue pour interdite (échec fermé)
+                        op = next(x for x in profil.interdites if x.selecteurs)
+                if op is not None:
+                    return self._operation_reservee(s, tab, profil, op, name)
+                if action == 'saisir':
+                    motif = PS.controle_saisie(profil, d.get('texte'), desk.c)
+                    if motif:
+                        s.note('Refusé', 'Saisie refusée : donnée identifiante (même politique de données que pour le modèle)')
+                        return ('Saisie refusée (%s) : la requête contient une donnée identifiante du cabinet ; un site de recherche ne reçoit pas '
+                                'plus que le modèle. Reformulez sans nom ni numéro, ou demandez à l’avocat.' % motif)
+                creation = action == 'cliquer' and 'sans_doublon' in profil.regles and PS.bouton_creation(profil, name, role)
             facts = tab.facts(ref)
+            if profil is not None and action == 'saisir' and d.get('valider'):
+                op = PS.operation_interdite(profil, soumission=str(facts.get('submit') or ''))
+                if op is not None:            # Entrée enverrait le formulaire dont le bouton d'envoi est une opération interdite
+                    return self._operation_reservee(s, tab, profil, op, str(facts.get('submit') or name))
+            if creation:
+                refus = self._avant_creation(desk, s, tab, profil, name, d)
+                if refus:
+                    return refus
+                s.note('Création demandée', '« %s » — profil %s' % (name[:80], profil.marque))
             if action == 'saisir' and facts.get('secret'):
-                answer = s.wait({'kind': 'connexion', 'question': 'Saisie protégée (%s) : à faire par vous dans la fenêtre.' % facts['secret'],
-                                 'description': 'L’agent ne saisit jamais de mot de passe, de code ni de numéro de carte. Saisissez-le vous-même, ou '
-                                                '« Se connecter dans une fenêtre normale » si le site refuse (Google), puis « Reprendre ».'})
-                tab.refs.reset()
+                # 5.6.118 (lot C) : « Connectez-vous dans le navigateur » : la main est donnée, rien n'est observé ni envoyé au modèle
+                self._main_a_l_avocat(s, getattr(tab, '_tab', tab), {
+                    'kind': 'connexion', 'question': 'Connectez-vous dans le navigateur. Saisie protégée (%s) : à faire par vous dans la fenêtre.' % facts['secret'],
+                    'description': 'L’agent ne saisit jamais de mot de passe, de code ni de numéro de carte. La main est à vous : saisissez-le '
+                                   'vous-même, ou « Se connecter dans une fenêtre normale » si le site refuse (Google), puis « Reprendre ». '
+                                   'Rien de ce que vous tapez n’est enregistré.'})
+                s.connexions.add(nav.site_of(str(facts.get('url') or s.url)))
                 s.note('Saisie protégée', 'Faite par l’avocat')
                 return 'L’avocat a fait la saisie protégée lui-même.'
             page = nav.PageFacts(url=str(facts.get('url') or s.url), title=str(facts.get('title') or ''), card_fields=bool(facts.get('card')),
@@ -782,7 +1389,12 @@ class Manager:
                                  form_submit_label=str(facts.get('submit') or ''))
             kind = 'click' if action == 'cliquer' else ('submit' if action == 'saisir' and d.get('valider') else 'select')
             consequence = nav.classify(kind, name, role, page) if action != 'saisir' or d.get('valider') else None
+            cle = None
             if consequence is not None:
+                cle = '%s|%s|%s' % (consequence.kind, nav.site_of(page.url), name[:80])
+                if cle in s.incertaines:   # 5.6.118 (lot C) : une écriture au résultat incertain n'est jamais rejouée automatiquement
+                    s.note('Refusé', 'Action au résultat incertain : jamais rejouée « %s »' % name[:80])
+                    return 'Action « %s » déjà tentée avec un résultat incertain : jamais rejouée automatiquement.' % name[:80]
                 answer = s.wait({'kind': 'consequence', 'question': consequence.question(), 'description': consequence.description(),
                                  'type': consequence.kind})
                 if answer['choix'] != 'autoriser':
@@ -792,16 +1404,27 @@ class Manager:
                 if s.observation is not None:   # 5.6.109 (lot O) : après la décision humaine, la page et la cible sont revérifiées
                     self._fraicheur(desk, s, tab, d, s.observation, s.epoch_decision)
             known = tab.targets()
-            if action == 'cliquer':
-                tab.click(ref)
-                detail = 'Clic : « %s »' % name[:80]
-            elif action == 'saisir':
-                tab.type(ref, str(d.get('texte') or '')[:2000], bool(d.get('valider')))
-                s.saisies.add(ref)      # repère seulement (progression d'un formulaire), jamais la valeur saisie
-                detail = 'Saisie dans « %s »%s' % (name[:60], ' + Entrée' if d.get('valider') else '')   # jamais le texte saisi
-            else:
-                tab.choose(ref, str(d.get('texte') or ''))
-                detail = 'Choix dans « %s »' % name[:60]
+            try:
+                if action == 'cliquer':
+                    tab.click(ref)
+                    detail = 'Clic : « %s »' % name[:80]
+                elif action == 'saisir':
+                    tab.type(ref, str(d.get('texte') or '')[:2000], bool(d.get('valider')))
+                    s.saisies.add(ref)      # repère seulement (progression d'un formulaire), jamais la valeur saisie
+                    detail = 'Saisie dans « %s »%s' % (name[:60], ' + Entrée' if d.get('valider') else '')   # jamais le texte saisi
+                else:
+                    tab.choose(ref, str(d.get('texte') or ''))
+                    detail = 'Choix dans « %s »' % name[:60]
+            except Exception as ex:   # noqa: BLE001 — 5.6.118 (lot C) : effet à conséquence au résultat incertain : « À vérifier », rien n'est rejoué
+                code = str(ex).split(':')[0] if isinstance(ex, Stop) else type(ex).__name__
+                if cle is None or isinstance(ex, DecisionPerimee) or code in AVANT_EFFET:
+                    raise
+                s.incertaines.add(cle)
+                s.state, s.motif = 'a_verifier', 'ecriture_incertaine'
+                s.summary = ('Résultat incertain de « %s » sur %s (%s) : vérifiez dans la fenêtre du navigateur avant toute relance ; rien n’a été '
+                             'rejoué.' % (name[:80], nav.site_of(page.url) or 'ce site', code))
+                s.note('À vérifier', 'Résultat incertain : « %s »' % name[:80])
+                return ''
             tab.settle(6)
             tab.follow_new_tab(known)
             s.note(action.capitalize(), detail)
@@ -819,9 +1442,20 @@ class Manager:
             time.sleep(2)
             return 'Attente terminée.'
         if action == 'extraire':
+            from . import profils_sites56118 as PS
             s.note('Lecture', 'Texte de la page lu')
-            return 'Texte de la page :\n' + tab.text()
+            texte = tab.text()
+            s.recus['releve'] = s.recus.get('releve', 0) + 1     # 5.6.118 (lot K1) : passage relevé (preuve « relevé » d'un profil)
+            connue = PS.erreur_connue(self._profil_page(desk, s, s.url), texte) if s.url else ''
+            if connue:
+                s.note('Erreur connue', connue[:200])
+                return 'Erreur connue du profil du site : %s\nTexte de la page :\n%s' % (connue, texte)
+            return 'Texte de la page :\n' + texte
         if action == 'enregistrer_page':
+            lire = getattr(tab, 'secrets_visibles', None)
+            if lire is not None and any((lire() or {}).values()):   # 5.6.118 (lot C) : aucune capture d'une page de connexion
+                s.note('Refusé', 'Page de connexion : rien n’est enregistré')
+                return 'Page de connexion : rien n’est enregistré (aucune capture de secret). Connectez-vous d’abord, ou choisissez une autre page.'
             url, title = tab.info()
             stamp = datetime.now().strftime('%Y-%m-%d %Hh%M')
             base = re.sub(r'[^\w.\- ]+', '_', (title or nav.site_of(url) or 'page'))[:80].strip() or 'page'
@@ -836,25 +1470,46 @@ class Manager:
         return 'Action inconnue.'
 
     def _collect_downloads(self, desk, s, browser):
-        done = {}
+        from . import barriere_reseau56118 as BR
+        done, annules = {}, {}
+        self._names = getattr(self, '_names', {})
+        self._origines = getattr(self, '_origines', {})
         for ev in browser.cdp.drain():
             method, params = ev.get('method'), ev.get('params') or {}
             if method == 'Browser.downloadWillBegin':
-                self._names = getattr(self, '_names', {})
                 self._names[params.get('guid')] = str(params.get('suggestedFilename') or 'fichier')
+                self._origines[params.get('guid')] = nav.history_url(params.get('url') or '')   # origine sans paramètres
             elif method == 'Browser.downloadProgress' and params.get('state') == 'completed':
                 done[params.get('guid')] = True
+            elif method == 'Browser.downloadProgress' and params.get('state') == 'canceled':
+                annules[params.get('guid')] = True
             elif method == 'Page.javascriptDialogOpening':   # 5.6.109 (lot O, G13) : dialogue natif : à l'avocat, jamais contourné
                 s.dialogue = str(params.get('type') or 'dialogue')[:40]
             elif method == 'Page.javascriptDialogClosed':
                 s.dialogue = ''
+        bar = self.barriere
+        for guid in annules:   # 5.6.118 (lot C) : annulé pendant le flux (plafond) ou par le site : rien n'est rangé
+            name = self._names.pop(guid, 'fichier')
+            self._origines.pop(guid, None)
+            motif = bar.annules.pop(guid, '') if bar is not None else ''
+            partiel = browser.downloads / str(guid)
+            try:
+                partiel.unlink()               # fichier partiel du dossier temporaire de la mission (jamais un fichier de l'utilisateur)
+            except OSError:
+                pass
+            if motif.startswith('plafond'):
+                s.note('Téléchargement', 'Annulé pendant le flux : plus de %d Mo (plafond) — « %s » non rangé' % (
+                    int(motif.split(':')[1]) // (1024 * 1024), re.sub(r'[^\w.\- ]+', '_', name)[:80]))
+            else:
+                s.note('Téléchargement', 'Annulé : « %s » non rangé' % re.sub(r'[^\w.\- ]+', '_', name)[:80])
         for guid in done:
-            name = getattr(self, '_names', {}).pop(guid, 'fichier')
+            name = self._names.pop(guid, 'fichier')
+            origine = self._origines.pop(guid, '') or ((bar.telechargements.pop(guid, None) or {}).get('url', '') if bar is not None else '')
             path = browser.downloads / str(guid)
             if path.is_file():
                 # 5.6.109 (lot O, G24) : un clic sur « Télécharger » ne suffit pas : fichier réellement reçu, borné, empreinte, reçu de
                 # classement ; le même contenu reçu deux fois n'est rangé qu'une fois.
-                if path.stat().st_size > MAX_FILE_BYTES:
+                if path.stat().st_size > self.plafond_telechargement():
                     s.note('Téléchargement', 'Fichier trop volumineux : non rangé')
                     continue
                 raw = path.read_bytes()
@@ -865,9 +1520,14 @@ class Manager:
                     s.note('Téléchargement', 'Déjà reçu (même contenu) : ' + safe[:80])
                 else:
                     self._store(desk, s, '%s - %s' % (stamp, safe), raw, 'application/octet-stream')
+                    constat = BR.verifier_type(name, raw)   # 5.6.118 (lot C) : signature du fichier, pas seulement l'extension ; rien n'est ouvert
                     if s.files:
-                        s.files[-1].update({'sha256': empreinte, 'taille': len(raw), 'type_constate': _type_constate(raw)})
+                        s.files[-1].update({'sha256': empreinte, 'taille': len(raw), 'type_constate': constat['type_constate'],
+                                            'extension': constat['extension'], 'type_divergent': constat['type_divergent'], 'origine': origine})
                         s.recus['fichier'] += 1
+                    if constat['type_divergent']:
+                        s.note('Téléchargement', 'Type constaté (%s) différent de l’extension (%s) : à vérifier, non ouvert' % (
+                            constat['type_constate'], constat['extension'] or 'aucune'))
                 try:
                     path.unlink()
                 except OSError:
@@ -900,6 +1560,10 @@ class Manager:
             n += 1
         path.write_bytes(raw)
         s.files.append({'nom': path.name, 'dossier': '', 'chemin': str(path)})
+
+
+def _norme_nom(nom):
+    return re.sub(r'\s+', ' ', str(nom or '')).strip().casefold()[:80]
 
 
 def _type_constate(raw):

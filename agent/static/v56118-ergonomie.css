@@ -1,0 +1,52 @@
+/* AxiorHub 5.6.118 (lot L, U01 et U02) — ergonomie mesurée sur les écrans existants (aucun nouveau cadre).
+   Mesures (banc navigateur, Edge) avant correction, et ce que chaque règle corrige :
+   - Lecteur « À relire » à 390 px (signalé au lot H) : le lecteur était serré dans la hauteur de la fenêtre (grille « en-tête / corps /
+     actions ») sous un en-tête de page de 310 px ; l'en-tête du lecteur (titre, onglets, carte « Informations à compléter ») faisait
+     600 px dans une zone de 317 px : le corps (texte du projet) tombait à 0 px et la carte était coupée. En largeur réduite, quand un
+     élément est ouvert (un panneau à la fois), le lecteur suit désormais le flux de la page : un seul défilement (la page), plus de
+     défilement imbriqué dans la carte ni dans « Pourquoi… », et la barre de décision reste collée en bas de l'écran.
+   - Volet de l'assistant : la règle historique « aside p » (texte clair du menu sombre) s'appliquait aux paragraphes à classe du volet
+     (« ✎ demande » du fil : #d8e7ed sur fond clair, illisible) ; à 390 px, la zone de saisie prenait 587 px sur 844 et le fil 105 px :
+     en largeur réduite, allègements voisins de ceux de la hauteur réduite (dossier sur une ligne, sa recherche à un clic par « Changer
+     le contexte », état lu par le lecteur d'écran) ; la barre « Historique / Nouvelle discussion / Ouvrir en grand » passe à la ligne au lieu de défiler de côté (bouton coupé).
+   Jetons Carbon seulement (clair et sombre) ; focus visible conservé ; aucune couleur écrite en dur. */
+
+/* ------------------------------------------------------------------ volet de l'assistant (« robot ») */
+/* même spécificité que « aside p » (v300.css), feuille plus tardive : toute règle à classe du volet garde la main */
+aside:where(.ws-ai-dock) p { color: inherit; }
+
+@media (max-width: 40rem) {
+  #ws-ai-dock .h109-tete-barre { flex-wrap: wrap; overflow: visible; }
+  /* contexte sur une ligne : dossier et courriel abrégés, « Changer le contexte » toujours visible */
+  #ws-ai-dock .ws-ai-portee { align-items: baseline; display: flex; gap: 0 .25rem; white-space: nowrap; }
+  #ws-ai-dock .ws-ai-portee > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  #ws-ai-dock .ws-ai-portee > .ws-ai-changer { flex: none; }
+  /* le choix du dossier reste visible sur une ligne (liste) ; sa recherche revient avec « Changer le contexte » ou le focus */
+  #ws-ai-dock:not([data-a96-contexte]) .ws-ai-dossier:not(:focus-within) :is(label, input[type=search]), #ws-ai-dock .m82-active { display: none; }
+  #ws-ai-dock .ws-ai-dossier select { flex: 1 1 100%; }
+  #ws-ai-dock .ws-ai-etiquette, #ws-ai-dock #ws-ai-status { block-size: 1px; clip-path: inset(50%); inline-size: 1px; overflow: hidden; position: absolute; white-space: nowrap; }
+  #ws-ai-dock .ws-ai-composeur { gap: .375rem; padding-bottom: max(.5rem, env(safe-area-inset-bottom)); }
+  #ws-ai-dock .ws-ai-sendrow #ws-ai-send { flex: 1 1 100%; margin: 0 !important; }
+}
+
+/* ------------------------------------------------------------------ lecteur commun « À relire » en largeur réduite */
+@media (max-width: 64rem) {
+  .ax100-relecture[data-vue=detail] { block-size: auto; min-block-size: 0; grid-template: "tete" auto "lecteur" auto / minmax(0, 1fr); }
+  .ax100-relecture[data-vue=detail] .ax100-lecteur { display: block; }
+  .ax100-relecture[data-vue=detail] :is(.ax100-corps, .ax100-corps[data-vue-texte=projet]) { display: block; overflow: visible; }
+  .ax100-relecture[data-vue=detail] .ax100-corps textarea { block-size: auto; min-block-size: 12rem; }
+  .ax100-relecture[data-vue=detail] .ax118-completer:not([hidden]) { max-block-size: none; overflow: visible; }
+  .ax100-relecture[data-vue=detail] .ax118-details[open] > div { max-block-size: none; overflow: visible; }
+  /* la barre de décision reste visible pendant la lecture ; « Pourquoi… » ouvert, elle reprend sa place (rien n'est recouvert) */
+  .ax100-relecture[data-vue=detail] .ax100-actions { position: sticky; inset-block-end: 0; z-index: 2;
+    box-shadow: 0 -1px 0 var(--cds-border-subtle, var(--ax-line, #e5e7eb)); }
+  .ax100-relecture[data-vue=detail] .ax100-actions:has(.ax118-details[open]) { position: static; }
+}
+
+/* ------------------------------------------------------------------ carte de mission : une action principale (U01) */
+/* les gestes secondaires du pied et de l'accord (« Pause », « Annuler la mission », « Arrêter l'accord », « Retirer de la liste ») portent
+   la classe ghost mais étaient dessinés comme l'action principale (fond plein) : ils prennent le contour des boutons secondaires Carbon */
+:root body[data-carbon] .mission567-card button.ghost { background: transparent; border: 1px solid var(--cds-border-strong-01, var(--ws-border, #8d8d8d));
+  color: var(--cds-link-primary, var(--ws-accent, #0f62fe)); }
+:root body[data-carbon] .mission567-card button.ghost:hover { background: var(--cds-layer-hover-01, var(--ws-accent-soft, #e8e8e8)); }
+:root[data-style=epure] body[data-carbon] .mission567-card button.ghost { border-color: var(--cds-border-subtle-02, #c6c6c6); color: var(--cds-text-primary, #161616); }

@@ -31,7 +31,9 @@ def checks(desk):
 def _checks(desk):
     from .web520 import diagnosis
     from .watch430 import unreadable
-    d = diagnosis(desk)
+    from .affichage5696 import sans_attente_reseau
+    with sans_attente_reseau():   # 5.6.118 (L3) : l'en-tête n'attend pas Ollama (dernière réponse connue, nouvel essai en arrière-plan)
+        d = diagnosis(desk)
     out = []
     for text in d['problems']:
         item = {'id': '', 'text': text, 'level': 'attention', 'actions': []}

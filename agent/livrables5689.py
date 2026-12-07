@@ -884,7 +884,18 @@ def carte(row, labels, matters, reps=(), desk=None, prefix=''):
             'review': row['review_state'], 'review_label': REVIEW[row['review_state']], 'verified': row['production_state'] == 'verified', 'reserve': bool(row['reserve']), 'reserve_note': row['reserve_note'], 'protected': row['protected'],
             'location_ref': 'loc-' + row['id'], 'location': _emplacement(desk, row, matters), 'updated_at': row['source_at'] or row['updated'], 'href': prefix + '/livrables/' + row['document_id'],
             'formats': sorted({r['format'] for r in reps}), 'exports': sum(1 for r in reps if r['role'] == 'export'), 'source': row['source_service'], 'deposit_state': row['deposit_state'], 'response_id': row['response_id'],
-            'controle': _controle(row)}
+            'controle': _controle(row), 'actualisation': _actualisation(desk, row)}
+
+
+def _actualisation(desk, row):
+    """5.6.118 (lot F2) : « À actualiser » calculé depuis les sources de chaque section ; une panne de calcul ne casse jamais la carte."""
+    if desk is None:
+        return {'a_actualiser': False, 'sections': []}
+    try:
+        from . import actualisation56118
+        return actualisation56118.etat(desk, row)
+    except (sqlite3.Error, KeyError, IndexError, TypeError, ValueError):
+        return {'a_actualiser': False, 'sections': [], 'indisponible': True}
 
 
 def _controle(row):

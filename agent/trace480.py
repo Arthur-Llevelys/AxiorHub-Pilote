@@ -130,7 +130,8 @@ def record_call(cfg, stage, data, messages, status='ok', error='', duration_ms=0
         if not state:
             return
         provider_type = str(cfg.get('provider_type') or cfg.get('type') or 'ollama')
-        external = provider_type != 'ollama'
+        from .moteur56118 import est_local as _local118   # 5.6.118 (lot E1)
+        external = not _local118(cfg)
         try:
             destination = (urlparse(str(cfg.get('url') or '')).hostname or '') if external else 'local'
         except ValueError:

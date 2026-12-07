@@ -1,0 +1,13 @@
+/* AxiorHub 5.6.118 (lot M) — Paramètres › Open WebUI : « Connecteurs, AxiorHub et moteur local dans Open WebUI » (connecteurs recopiés et
+   leur état, OAuth à relier, AxiorHub serveur d'outils MCP, moteur local). Variables du thème, aucune couleur en dur ; adresses coupées à
+   390 px (aucun défilement horizontal). */
+.cv118 h4 { font-size: var(--ax-titre-section, 1rem); margin: 1rem 0 .25rem; }
+.cv118-registres { border-left: 3px solid var(--ax-accent, var(--border, #dfe3e9)); margin: .5rem 0; max-width: 46rem; padding: .25rem 0 .25rem .75rem; }
+.cv118-liste { display: flex; flex-direction: column; gap: .35rem; list-style: none; margin: .25rem 0 .5rem; max-width: 60rem; padding: 0; }
+.cv118-liste li { border: 1px solid var(--border, #dfe3e9); border-radius: 8px; min-width: 0; overflow-wrap: anywhere; padding: .4rem .6rem; }
+.cv118-liste code { font-size: .85rem; overflow-wrap: anywhere; white-space: normal; word-break: break-word; }
+.cv118-etat { color: var(--ui-secondary-text, #525252); display: block; font-size: .875rem; }
+.cv118-liste li[data-cv118-etat="desactive"] .cv118-etat,
+.cv118-liste li[data-cv118-point-etat="echec"] { border-color: var(--ax-attention, var(--border, #dfe3e9)); }
+.cv118 .cv114-form { margin-top: .75rem; }
+.cv118 .cv114-form input[type="text"] { max-width: 100%; min-width: 0; }

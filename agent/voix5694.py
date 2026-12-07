@@ -167,7 +167,9 @@ def preparer(desk, texte, owner='cabinet', matter='', profil=None):
         langue = current()
     except Exception:   # noqa: BLE001 — hors requête : français
         langue = 'fr'
-    navigateur = choisi == 'brindille'
+    from . import voix_avatar56118 as va   # 5.6.118 (lot N1) : voix selon l'avatar et la langue
+    plan_voix = va.plan(desk, owner, langue, compte)
+    navigateur = choisi == 'brindille' and plan_voix['moteur'] == 'navigateur'
     if externe:                         # chemin ElevenLabs inchangé : ni développement ni nettoyage côté serveur
         morceaux = phrases(texte, PLAFOND_SEGMENT)
     else:
@@ -175,7 +177,9 @@ def preparer(desk, texte, owner='cabinet', matter='', profil=None):
     if navigateur:
         desk.audit('synthese_vocale', {'owner': owner, 'provider': 'brindille', 'characters': len(texte), 'external': False, 'browser': True,
                                        'profil': identifiant})
-    return {'provider': choisi, 'browser': navigateur, 'fallback': repli(desk.c), 'paragraphs': morceaux, 'rate': compte['speech_rate'],
+    return {'provider': choisi if navigateur or choisi != 'brindille' else plan_voix['provider'], 'browser': navigateur, 'fallback': repli(desk.c),
+            'genre': plan_voix['genre'], 'langue': plan_voix['langue'], 'note_voix': plan_voix['note'], 'robot': plan_voix['robot'],
+            'paragraphs': morceaux, 'rate': compte['speech_rate'],
             'pause_ms': paragraph_pause_ms(desk.c, langue), 'characters': limite['caracteres'] if limite else len(texte), 'external': externe,
             'transmitted_text': None, 'matter': str(matter or ''), 'segments': sum(len(p) for p in morceaux), 'limite': limite,
             'plafond_segment': PLAFOND_SEGMENT, 'profil': identifiant, 'voix': dict(PROFILS[identifiant])}

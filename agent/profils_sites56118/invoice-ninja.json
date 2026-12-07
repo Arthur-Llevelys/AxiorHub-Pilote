@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "id": "invoice-ninja",
+  "version": "1.0.0",
+  "nom": "Invoice Ninja",
+  "etat": "page_locale",
+  "origines": ["https://app.invoicing.co"],
+  "origine_reglage": "invoice_ninja.base_url",
+  "ressources": [],
+  "ressources_relevees": false,
+  "parcours": "Client, brouillon de devis ou de facture, identifiant.",
+  "agent_peut": [
+    "Chercher ou créer la fiche client.",
+    "Préparer un brouillon de devis ou de facture.",
+    "Relever l’identifiant du brouillon."
+  ],
+  "reserve_avocat": [
+    "Émettre, envoyer ou marquer comme envoyé.",
+    "Enregistrer un paiement.",
+    "Supprimer ou archiver une facture."
+  ],
+  "reperes": [
+    {"id": "client", "genre": "champ", "role": "textbox|combobox|searchbox", "libelle": "client", "selecteur": ""},
+    {"id": "brouillon", "genre": "creation", "role": "button", "libelle": "enregistrer( le)? brouillon|save( as)? draft|^enregistrer$|^save$|^cr[ée]er$|^create$", "selecteur": ""}
+  ],
+  "connexion": [
+    {"etape": "Connexion au compte Invoice Ninja (mot de passe, double facteur) : faite par l’avocat.", "indice": "connexion|se connecter|login|sign in"}
+  ],
+  "preuves": [
+    {"id": "identifiant", "genre": "releve", "libelle": "Identifiant du brouillon relevé dans la page."}
+  ],
+  "erreurs": [
+    {"motif": "existe d[ée]j[àa]|already exists|duplicate", "message": "Doublon signalé par le site : vérifier avant toute nouvelle création."}
+  ],
+  "interdites": [
+    {"id": "envoyer", "libelle": "Envoyer ou émettre la facture ou le devis", "motifs": ["envoyer", "[ée]mettre", "send\\b", "e-?mail (invoice|quote)"], "selecteurs": [],
+     "requetes": [{"methode": "POST", "chemin": "^/api/v1/emails"}],
+     "message": "Rien n’est émis ni envoyé par l’agent : l’avocat relit le brouillon, puis l’envoie lui-même."},
+    {"id": "marquer", "libelle": "Marquer comme envoyée ou payée", "motifs": ["marquer comme", "mark (as )?(sent|paid)"], "selecteurs": [],
+     "requetes": [{"methode": "POST", "chemin": "^/api/v1/invoices/bulk"}],
+     "message": "Marquer une facture comme envoyée ou payée change son état comptable : réservé à l’avocat."},
+    {"id": "paiement", "libelle": "Enregistrer un paiement", "motifs": ["(saisir|enregistrer|ajouter) (un )?paiement", "enter payment", "new payment", "payer\\b"], "selecteurs": [],
+     "requetes": [{"methode": "POST", "chemin": "^/api/v1/payments"}],
+     "message": "Un paiement n’est jamais saisi par l’agent."},
+    {"id": "supprimer", "libelle": "Supprimer ou archiver", "motifs": ["supprimer", "delete\\b", "archiver", "archive\\b"], "selecteurs": [], "requetes": [],
+     "message": "Supprimer ou archiver une pièce comptable est réservé à l’avocat."}
+  ],
+  "controle": "Aucun doublon après coupure ; rien d’émis ni d’envoyé.",
+  "regles": ["sans_doublon", "rien_emis"],
+  "avertissements": [
+    "Un brouillon n’est pas une facture émise : l’émission et l’envoi restent à l’avocat."
+  ],
+  "etranger": "",
+  "api": "L’API des brouillons (lot D) passe avant le navigateur ; une origine auto-hébergée est inscrite par l’administrateur."
+}

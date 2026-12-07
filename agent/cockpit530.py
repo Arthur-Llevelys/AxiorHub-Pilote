@@ -1154,7 +1154,7 @@ COMPOSEUR = (
             '<div class="c530-bar2"><div class="c530-dossier"><span class="c530-sub">Dossier :</span> <strong id="c530-dossier-label">à deviner d’après votre demande</strong> '
             '<span class="c530-badge" id="c530-dossier-how">en attente</span> <label class="c530-sub">Corriger <select id="c530-override"><option value="">Laisser l’agent deviner</option>%s</select></label>'
             '<span id="c530-files"></span></div>'
-            '<div class="c530-tools"><input type="file" id="c530-file" hidden multiple accept=".pdf,.docx,.odt,.txt,.md,.csv,.eml">'
+            '<div class="c530-tools"><input type="file" id="c530-file" hidden multiple accept=".pdf,.docx,.odt,.txt,.md,.csv,.eml,.zip">'
             '<button type="button" class="c530-icon" id="c530-attach" aria-label="Joindre un document" title="Joindre un document (PDF, Word, texte, courriel)">'
             '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>'
             '<button type="button" class="c530-icon" id="c530-mic" aria-label="Dicter" title="Dicter" aria-pressed="false">'
@@ -1304,7 +1304,8 @@ def _page5689(desk, prefix, owner, when, header, bandeaux, barre, matin, routine
         ('activite', lambda: '<section class="c530-card" id="c530-feed" aria-labelledby="c530-t-agent">%s</section>' % feed_html(desk, prefix)),
         ('journee', lambda: '<!--p101:journee-->' if rang_journee else '<section class="c530-card" id="c530-day" aria-labelledby="c530-t-day">%s</section>' % day_html(desk, prefix)),
         ('veille', lambda: '<section class="c530-card c5656-wide" id="c5632-veille" aria-labelledby="c5632-t-veille">%s</section>' % veille_card(desk, prefix, owner)),
-        ('reprise', reprise), ('societes', lambda: crm5688.today_html(desk, prefix)), ('memoire', lambda: memoire5688.panel_html(desk, owner, '', hidden)))
+        ('reprise', reprise), ('societes', lambda: crm5688.today_html(desk, prefix, compact=nouvelle(desk, owner))),   # 5.6.118 (lot H, H2) : annonces dans la file
+        ('memoire', lambda: memoire5688.panel_html(desk, owner, '', hidden)))
     blocs = {}
     for bloc, construire in constructeurs:
         if bloc in masques:
@@ -1338,7 +1339,8 @@ def _part5696(desk, prefix, bloc):
         return ('<div class="c5656-wide c5662-reprise">%s</div>' % r) if r else ''
     if bloc == 'societes':
         from .crm5688 import today_html
-        return today_html(desk, prefix)
+        from .accueil56100 import nouvelle
+        return today_html(desk, prefix, compact=nouvelle(desk, owner))   # 5.6.118 (lot H, H2) : annonces dans la file, pas répétées ici
     from .memoire5688 import panel_html
     return panel_html(desk, owner, '', viewer_hidden() or frozenset())
 
@@ -1351,7 +1353,8 @@ def _personnel5688(desk, prefix, html, owner):
         from .i18n5631 import role
         from .membres5650 import viewer_hidden
         hidden = viewer_hidden() or frozenset()
-        extras = {'societes': crm5688.today_html(desk, prefix), 'memoire': memoire5688.panel_html(desk, owner, '', hidden)}
+        from .accueil56100 import nouvelle
+        extras = {'societes': crm5688.today_html(desk, prefix, compact=nouvelle(desk, owner)), 'memoire': memoire5688.panel_html(desk, owner, '', hidden)}
         return tableau5688.appliquer(desk, html, owner, extras, role())
     except Exception as ex:   # noqa: BLE001 — la page Aujourd'hui s'affiche toujours
         import logging

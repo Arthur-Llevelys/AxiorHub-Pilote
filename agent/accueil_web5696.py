@@ -32,6 +32,7 @@ REGLAGE = ('accueil/reglage/tester', 'accueil/reglage/lieux', 'accueil/reglage/l
 NATURES = ('reponse', 'echeance', 'document')        # I02 : table fermée des détails ouvrables en fenêtre flottante
 NATURES = NATURES + ('gmail', 'note_ia', 'audience', 'file')   # 5.6.101 (lot V) : volet de relecture (``volet56101.NATURES``)
 PREMIERES = 3                                         # I01 : actions visibles dans le rang, le reste dans « Voir la suite »
+LIGNES = (3, 4, 5)                                    # 5.6.118 (lot H, H2) : réglage de la personne, borné (« Personnaliser cette page »)
 A_VERIFIER = ('a_confirmer', 'a_completer')           # échéance tirée d'une pièce, pas encore validée
 CONFIRMEES = ('confirmee', 'manuel')
 STATUTS = {'role_insuffisant': '403 Forbidden', 'origine_ou_csrf_refuse': '403 Forbidden', 'dossier_reserve': '403 Forbidden', 'acces_refuse': '403 Forbidden',
@@ -235,7 +236,12 @@ def actions_file(desk, prefix, owner, role, hidden):
             nature, cle, bouton = 'reponse', objet.split(':', 1)[1], T('bouton.reponse')
         elif trouve:
             nature, cle, bouton = 'document', trouve.group(1), T('bouton.document')
-        elif objet.startswith('delta56100:'):            # 5.6.101 (lot V) : note de l'IA, ouverte dans le volet par son identifiant « À relire »
+        elif objet.startswith('delta56100:') and it.get('note') and int(it.get('nombre') or 1) == 1 and not it.get('reouverte'):
+            # 5.6.101 (lot V) : note de l'IA, ouverte dans le volet par son identifiant « À relire » ; 5.6.118 (lot H, H2) : carte d'une seule
+            # pièce. Plusieurs pièces ou carte rouverte : la carte de la file (raison, décision précédente, lien vers les notes)
+            from .relecture56101 import id_note
+            nature, cle = 'note_ia', id_note(str(it['note']))
+        elif objet.startswith('delta56100:') and ':' not in objet[len('delta56100:'):] and objet != 'delta56100:pieces':   # carte d'avant la 5.6.118
             from .relecture56101 import id_note
             nature, cle = 'note_ia', id_note(objet.split(':', 1)[1])
         elif re.fullmatch(r'[0-9a-f]{20}', str(it.get('key') or '')):   # 5.6.101 (lot V) : tout autre élément de la file, par sa clé
@@ -243,8 +249,24 @@ def actions_file(desk, prefix, owner, role, hidden):
         decider = it.get('class') in file5651.FILTERS['decider']
         out.append({'nature': nature, 'cle': cle, 'dossier': it.get('matter_name') or '', 'objet': file5657.titre_lisible(it.get('title') or ''), 'href': it.get('href') or prefix + '/aujourdhui',
                     'etat': T('ligne.a_decider') if decider else T('ligne.a_relire'), 'bouton': bouton,
-                    '_classe': it.get('class') or '', '_priorite': it.get('priority') or '', '_raison_prioritaire': it.get('priority_reason') or '', '_quand': it.get('when') or ''})
+                    '_classe': it.get('class') or '', '_priorite': it.get('priority') or '', '_raison_prioritaire': it.get('priority_reason') or '', '_quand': it.get('when') or '',
+                    '_alerte': alerte_de(it), '_reouverte': it.get('reouverte') or None})   # 5.6.118 (lot H, H2)
     return out, complet
+
+
+def alerte_de(it):
+    from .alertes56118 import type_de
+    return type_de(it)
+
+
+def premieres(desk, owner):
+    """5.6.118 (lot H, H2) : nombre de lignes du rang choisi par la personne (3 à 5) ; réglage illisible : ``PREMIERES``."""
+    try:
+        from . import tableau5688
+        n = int(tableau5688.charger(desk, owner).get('lignes') or PREMIERES)
+    except Exception:   # noqa: BLE001
+        return PREMIERES
+    return n if n in LIGNES else PREMIERES
 
 
 def ligne_html(a):
@@ -264,14 +286,17 @@ def ligne_html(a):
 
 def lignes_html(desk, prefix, owner, role):
     liste, complet = actions(desk, prefix, owner, role)
+    n = premieres(desk, owner)
     if liste and liste[0].get('categorie'):        # 5.6.100 (lot E) : trois premières lignes, puis les dates à vérifier restantes, dites à part
         from .accueil56100 import a_verifier_html, identifiant_lecteur
-        premieres = liste[:PREMIERES]
-        for a in premieres:
+        from .alertes56118 import resume_html
+        vues = liste[:n]
+        for a in vues:
             a['lecteur'] = identifiant_lecteur(desk, a['nature'], a['cle'])
-        corps = '<ol class="f96-lignes">%s</ol>%s' % (''.join(ligne_html(a) for a in premieres), a_verifier_html(prefix, liste, premieres))
+        # 5.6.118 (lot H, H2) : alertes hors des premières lignes, chacune vers la file filtrée par son type
+        corps = '<ol class="f96-lignes">%s</ol>%s%s' % (''.join(ligne_html(a) for a in vues), a_verifier_html(prefix, liste, vues), resume_html(prefix, liste, vues))
     elif liste:
-        corps = '<ol class="f96-lignes">%s</ol>' % ''.join(ligne_html(a) for a in liste[:PREMIERES])
+        corps = '<ol class="f96-lignes">%s</ol>' % ''.join(ligne_html(a) for a in liste[:n])
     elif complet:
         corps = '<p class="f96-vide">%s</p>' % e(T('rang.rien'))
     else:
@@ -289,11 +314,12 @@ def decider_html(desk, prefix, owner, role, file_html):
     if accueil56100.nouvelle(desk, owner):
         # 5.6.100 (lot E, § 21) : « Voir la suite » ouvre la vue paginée (mêmes objets, même ordre) ; la file historique reste repliée ici,
         # une seule fois, pour ses cartes et son panneau des décisions (aucun défilement de plus tant qu'elle est fermée)
-        suite = accueil56100.suite_html(prefix, total, PREMIERES)
+        suite = accueil56100.suite_html(prefix, total, premieres(desk, owner))
         if file_html:
             suite += '<details class="f96-suite" data-f96-suite><summary>%s</summary>%s</details>' % (e('Déplier les cartes de la file ici'), file_html)
     elif file_html:
-        libelle = T('rang.suite', n=total - PREMIERES) if total > PREMIERES else T('rang.file')
+        n = premieres(desk, owner)
+        libelle = T('rang.suite', n=total - n) if total > n else T('rang.file')
         suite = '<details class="f96-suite" data-f96-suite><summary>%s</summary>%s</details>' % (e(libelle), file_html)
     return ('<section class="c530-card f96-decider" id="f96-decider" aria-labelledby="f96-decider-titre" data-url="%s"><div class="c530-head"><h2 id="f96-decider-titre">%s</h2></div>'
             '<div id="f96-lignes-zone">%s</div><p class="f96-annonce" role="status" data-f96-annonce></p>%s</section>') % (

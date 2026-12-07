@@ -255,6 +255,9 @@ class Web(t530.Base):
         return res
 
     def test_R08_server_timing_api_json_avec_imap_des_nombres_seulement(self):
+        from agent import imap_lecture56118
+        imap_lecture56118.vider()   # 5.6.118 (L3) : aucune session de lecture gardée par un essai précédent (décompte exact des commandes)
+        self.addCleanup(imap_lecture56118.vider)
         conn = FauxIMAP.boite_de(200)
         self.f.c['mail']['password_file'] = str(Path(self.f.c['state_dir']) / 'secret-essai')
         private_json(self.config, self.f.c)

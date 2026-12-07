@@ -25,3 +25,9 @@ html[data-theme="dark"] .r99-manque, body.dark .r99-manque { color: #fca5a5; }
 /* Le cadre « Comptes rendus » ne porte qu'un titre masqué et le panneau des rapports (fenêtre) : dans le rang, il ne prend aucune place */
 .f96-rang .a89-comptes, :root body[data-carbon] .a89 .f96-rang .a89-comptes.c530-card { background: none; border: 0; box-shadow: none; margin: 0; min-height: 0; padding: 0; }
 .a89 .f96-rang .f98-gauche { gap: .75rem; }
+/* 5.6.118 : fin trait gris entre « Mes routines | Mes agents IA » et la liste ; « Consulter » (œil) à la place de « Lancer » */
+.r99-bandeau .r99-liste { align-content: center; align-self: stretch; border-left: 1px solid var(--ws-border, #d0d5dc); padding-left: .75rem; }
+.r99-routine .r99-voir { align-items: center; display: inline-flex; justify-content: center; }
+.r99-routine .r99-voir .r99-oeil { display: block; fill: none; height: 1rem; stroke: currentColor; stroke-linejoin: round; stroke-width: 1.8; width: 1rem; }
+html[data-theme="dark"] .r99-bandeau .r99-liste, body.dark .r99-bandeau .r99-liste { border-left-color: #4b5563; }
+@media (max-width: 40rem) { .r99-bandeau .r99-liste { border-left: 0; padding-left: 0; } }

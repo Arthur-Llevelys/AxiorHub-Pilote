@@ -251,6 +251,28 @@ def queue521_age(stamp):
     return _age_seconds(stamp)
 
 
+def _travaux_sans_suite_html(desk, auth):
+    """5.6.118 (lot A) : demandes enregistrées sans leur travail (versions antérieures). Administrateur seul ; la liste affichée est la
+    simulation, « Appliquer » ne vaut que pour elle (empreinte)."""
+    from .membres5650 import viewer_role
+    if viewer_role() != 'administrateur':   # affichage seulement : le service refait le contrôle (reprise56118)
+        return ''
+    from . import reprise56118
+    try:
+        props = reprise56118.plan(desk)
+    except Exception:   # noqa: BLE001 — tables absentes ou base occupée : la carte se tait
+        return ''
+    if not props:
+        return ''
+    lignes = ''.join('<tr><td>%s</td><td>%s</td><td>%s</td></tr>' % (e(p['demande']), e(p['etat']), e(p['libelle'])) for p in props)
+    return ('<section class="ax-card" id="travaux-sans-suite"><h2>Travaux sans suite</h2><p class="vf-note">Demandes enregistrées sans leur travail '
+            '(panne d’une version antérieure). Simulation ci-dessous ; rien n’est supprimé, aucun appel n’est relancé, aucun résultat n’est '
+            'marqué réussi.</p><table class="vf-table"><thead><tr><th>Demande</th><th>État</th><th>Proposition</th></tr></thead><tbody>%s</tbody></table>'
+            '<form class="m5-form m5-inline m5-mini" data-api="m5636/travaux-sans-suite/appliquer" data-reload="1" data-confirm="Appliquer ces '
+            'propositions ? Les demandes marquées « interrompu » se relancent ensuite depuis leur page."><input type="hidden" name="empreinte" value="%s">'
+            '<button class="ax-btn ghost" type="submit">Appliquer</button></form></section>') % (lignes, e(reprise56118.empreinte(props), quote=True))
+
+
 def diagnostic_page(desk, auth, prefix, args, shell):
     d = diagnosis(desk)
     html = ('<div class="d520"><h1>Pourquoi rien n’est produit ?</h1><p class="ax-muted">Un seul écran pour comprendre une panne : services, file de travail, '
@@ -280,6 +302,7 @@ def diagnostic_page(desk, auth, prefix, args, shell):
     html += mail_pipeline_html(desk, prefix)
     errs = ''.join('<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (e(x['at']), e(x['kind']), e(x['matter']), e(x['reason'])) for x in d['errors'])
     html += sante5636.unreadable_html(desk, prefix)
+    html += _travaux_sans_suite_html(desk, auth)
     html += ('<section class="ax-card" id="signalement"><h2>Signaler une anomalie</h2><p class="vf-note">Le texte préparé ne contient que la version, '
              'l’état des services et des codes d’erreur : aucun nom de dossier, de partie, de courriel ni de chemin. Relisez-le, puis collez-le dans un '
              'ticket ; n’y joignez jamais de capture d’écran ou de pièce d’un vrai dossier.</p><button type="button" class="ax-btn ghost" '

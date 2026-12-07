@@ -37,8 +37,9 @@ from .common import Stop, matter_display
 CHEMIN = '/conversations-ia'
 PREFIXE = 'm56112/conversations/'
 ECRITURES = ('tester', 'ouvrir', 'cle', 'synchroniser', 'reglage-openwebui', 'tester-dictee', 'synchro', 'synchro-personne', 'synchro-maintenant',
-             'projets')   # 5.6.116 (L4) : projets Open WebUI (réglage administrateur)
-ADMIN = ('synchroniser', 'reglage-openwebui', 'tester-dictee', 'synchro', 'projets')
+             'projets',    # 5.6.116 (L4) : projets Open WebUI (réglage administrateur)
+             'integrations', 'qualifier-mcp')   # 5.6.118 (lot M) : connecteurs, AxiorHub serveur MCP, moteur local (administrateur)
+ADMIN = ('synchroniser', 'reglage-openwebui', 'tester-dictee', 'synchro', 'projets', 'integrations', 'qualifier-mcp')
 MAX_POST = 20_000
 REGLAGE = '/parametres?rubrique=openwebui'   # 5.6.113 : rubrique dédiée (administrateur)
 ROLES = ('administrateur', 'avocat', 'assistant')
@@ -272,7 +273,22 @@ def entrees_service(desk):
             'fermer_inscription': bool((desk.settings(ACCORD, {}) or {}).get('inscription_fermee')), 'choix_cabinet': _choix_cabinet(desk),
             # 5.6.114 (B4) : source de l'outil complet, d'où l'outil « AxiorHub essentiel » est tiré (ses réglages sont recopiés de l'outil complet)
             'source': (racine / 'integrations' / 'openwebui' / 'axiorhub_tool.py').read_text(encoding='utf-8'),
-            'reglage114': {k: v for k, v in reglage114.items() if k not in ('revision', 'adresses')}}
+            'reglage114': {k: v for k, v in reglage114.items() if k not in ('revision', 'adresses')}} | _entrees118(desk, cfg, route)
+
+
+def _entrees118(desk, cfg, route):
+    """5.6.118 (lot M) : moteur local retenu (M5 : adresse vue depuis Open WebUI, clé lue au coffre) et AxiorHub proposé comme serveur
+    d'outils MCP (M3). Le modèle préféré de « AxiorHub Avocat » devient celui du moteur local quand il est retenu."""
+    try:
+        from . import openwebui_integrations56118 as R118
+        choix = R118.lire_choix(desk)
+        moteur = R118.entrees_moteur(cfg, choix)
+        out = {'moteur': moteur, 'serveur_mcp': {'proposer': choix['proposer'], 'qualifie': choix['qualifie'], 'url': choix['url_serveur']}}
+        if moteur.get('actif') and moteur.get('modele'):
+            out['modele_prefere'] = moteur['modele']
+        return out
+    except Exception:   # noqa: BLE001 — réglage illisible : comportement de la 5.6.117
+        return {}
 
 
 def _choix_cabinet(desk):
@@ -283,8 +299,13 @@ def _choix_cabinet(desk):
 
 def _empreinte(e):
     """Empreinte de ce qui est reporté (sans aucune clé : seulement leur présence)."""
-    vue = {k: v for k, v in e.items() if k not in ('config', 'cles_fournisseurs', 'cles_mcp', '_modeles_vus')}
+    vue = {k: v for k, v in e.items() if k not in ('config', 'cles_fournisseurs', 'cles_mcp', '_modeles_vus', '_interdites', '_moteur_absent')}
     vue['cles'] = sorted(list(e.get('cles_fournisseurs') or {}) + list(e.get('cles_mcp') or {}))
+    # 5.6.118 (lot M1, M5) : un jeton ou une clé changés dans AxiorHub relancent la synchronisation (empreintes seulement, dans l'empreinte)
+    vue['cles_empreintes'] = sorted(hashlib.sha256(str(v).encode('utf-8')).hexdigest()[:16] for v in
+                                    list((e.get('cles_mcp') or {}).values()) + [((e.get('moteur') or {}).get('cle') or '')] if v)
+    if isinstance(e.get('moteur'), dict):
+        vue['moteur'] = {k: v for k, v in e['moteur'].items() if k != 'cle'}
     vue['tts'] = {k: v for k, v in (e.get('tts') or {}).items() if k != 'API_KEY'}
     from . import openwebui_reglage56112 as R
     cfg = e.get('config') or {}
@@ -301,10 +322,13 @@ def synchroniser(desk, journal=None):
         raise Stop('cle_admin_absente')
     from . import openwebui_reglage56112 as R
     e = _poste114('adapter_entrees', desk, entrees_service(desk))   # 5.6.114 (lot L4) : Open WebUI de ce poste (adresses de bouclage gardées)
+    from . import openwebui_integrations56118 as R118
+    R118.garde(desk, e)   # 5.6.118 (lot M4) : aucune requête vers Open WebUI ne contient une clé de registre ou de base juridique
     try:
         resultats = R.regler(client(base, admin, 60), e, tuple(x for x in R.ETAPES if x != 'outil'), journal=journal)
     except R.ErreurOpenWebUI as ex:
         raise Stop({'cle_admin_refusee': 'cle_refusee'}.get(str(ex), 'openwebui_injoignable')) from None
+    R118.noter_synchronisation(desk, resultats)   # 5.6.118 (lot M1) : liste de Paramètres › Open WebUI (état de chaque connecteur, date)
     from .openwebui_reglage56114 import noter_modeles
     noter_modeles(desk, e)   # 5.6.114 : liste des modèles du formulaire des Paramètres
     desk.setting(EMPREINTE, {'empreinte': _empreinte(e), 'at': desk.now(), 'echecs': [r['etape'] for r in resultats if r['etat'] == 'echec']})
@@ -637,6 +661,10 @@ def carte_admin_html(desk, prefix):
     etat = (('Adresse réglée : <a href="' + e(base, quote=True) + '" target="_blank" rel="noopener noreferrer">' + e(base) + '</a> · '
              '<a href="' + e(prefix + CHEMIN, quote=True) + '">Ouvrir « Conversations IA »</a>') if base else
             'Adresse d’Open WebUI pas encore réglée (champ « Adresse d’Open WebUI » ci-dessus, ou réglée par la commande de réglage).')
+    # 5.6.118 : les parties de la carte sont calculées AVANT l'état de la synchronisation, qui peut lancer la synchronisation en arrière-plan
+    # (aucune écriture d'Open WebUI pendant le calcul de la page)
+    suite = (_reglage114_html(desk, prefix) + _integrations118_html(desk, prefix) + _synchro114_html(desk) + _projets116_html(desk) + _comptes_html(desk) +
+             (_miroir_html(desk, '', True) if base else '') + _parametres_html(desk, prefix) + _maj_html(desk))
     return ('<section class="cv112-admin" id="cv112-openwebui"><h3>Open WebUI du cabinet</h3><p>' + etat + '</p>'
             '<p>Sur le serveur AxiorHub, en administrateur :</p><ol>'
             '<li><strong>Installer</strong> Open WebUI (Docker, version figée, publication HTTPS, affichage dans AxiorHub autorisé) : '
@@ -646,8 +674,17 @@ def carte_admin_html(desk, prefix):
             'compétences approuvées, modèle « AxiorHub Avocat », invites), avec une clé d’API d’administrateur d’Open WebUI : <code>sudo '
             'axiorhub-mail openwebui</code>. Les clés des fournisseurs ne sont transmises qu’après accord ; relancer met à jour sans doublon.</li></ol>'
             + (('<form class="m5-form cv112-test" data-api="' + PREFIXE + 'tester"><button class="ax-btn ghost" type="submit">Tester l’affichage dans AxiorHub</button></form>')
-               if base else '') + _etat_synchro(desk) + _reglage114_html(desk, prefix) + _synchro114_html(desk) + _projets116_html(desk) + _comptes_html(desk) + (_miroir_html(desk, '', True) if base else '') +
-            _parametres_html(desk, prefix) + _maj_html(desk) + '</section>')
+               if base else '') + _etat_synchro(desk) + suite + '</section>')
+
+
+def _integrations118_html(desk, prefix):
+    """5.6.118 (lot M) : connecteurs recopiés et leur état, OAuth à relier, clés des registres jamais recopiées, AxiorHub serveur MCP, moteur
+    local."""
+    try:
+        from .openwebui_integrations56118 import carte_html
+        return carte_html(desk, prefix)
+    except Exception:   # noqa: BLE001 — base illisible : la carte reste affichée sans cette partie
+        return ''
 
 
 def _synchro114_html(desk):
@@ -976,6 +1013,15 @@ def api(env, desk, auth, prefix, name, args, method):
                 code = str(ex).split(':')[0]
                 if code in R114.MESSAGES:
                     return _json({'error': code, 'message': R114.MESSAGES[code]}, R114.STATUTS[code])
+                raise
+        if reste in ('integrations', 'qualifier-mcp'):   # 5.6.118 (lot M) : administrateur (contrôlé ci-dessus)
+            from . import openwebui_integrations56118 as R118
+            try:
+                return _json(dict(R118.api(desk, reste, (owner, role), data, auth), noreload=False))
+            except Stop as ex:
+                code = str(ex).split(':')[0]
+                if code in R118.MESSAGES:
+                    return _json({'error': code, 'message': R118.MESSAGES[code]}, R118.STATUTS[code])
                 raise
         if reste == 'cle':
             return _json(enregistrer_cle(desk, owner, data))

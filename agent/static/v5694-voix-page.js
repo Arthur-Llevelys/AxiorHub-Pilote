@@ -237,6 +237,21 @@
       noteVariantes(v.message || 'Variante retirée.');
     } catch (e) { noteVariantes('Variante non retirée : ' + e.message); }
   });
+  // 5.6.118 (lot N5) : « Écouter » une voix naturelle installée (phrase d'exemple fixe du serveur, rien d'autre n'est envoyé)
+  const etatVoix = page.querySelector('[data-v118-etat]');
+  page.querySelectorAll('[data-v118-ecouter]').forEach(b => b.addEventListener('click', async () => {
+    b.disabled = true; if (etatVoix) etatVoix.textContent = msg('v118_preparation', 'Préparation de l’essai…');
+    try {
+      const r = await fetch(meta('axiorhub-prefix') + '/api440/m5689/voix/piper/essai', {method: 'POST', credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json', 'X-CSRF-Token': meta('axiorhub-csrf')}, body: JSON.stringify({cle: b.dataset.v118Ecouter})});
+      if (!r.ok) { let m = ''; try { m = (await r.json()).message || ''; } catch (e) { m = ''; } throw new Error(m || String(r.status)); }
+      const url = URL.createObjectURL(await r.blob()), son = new Audio(url);
+      son.onended = () => URL.revokeObjectURL(url);
+      await son.play();
+      if (etatVoix) etatVoix.textContent = msg('v118_lecture', 'Lecture de l’essai.');
+    } catch (e) { if (etatVoix) etatVoix.textContent = msg('v118_echec', 'Essai impossible : {raison}', {raison: e.message}); }
+    finally { b.disabled = false; }
+  }));
   const demarrer = () => { remplir(); if (sectionVariantes && window.axiorhubAvatar) window.axiorhubAvatar.remplir(sectionVariantes); montrer(); };
   demarrer();
   document.addEventListener('DOMContentLoaded', demarrer, {once: true});   // le module d'avatar, différé lui aussi, peut s'exécuter après ce script

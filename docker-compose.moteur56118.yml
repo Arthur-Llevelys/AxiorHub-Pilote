@@ -1,0 +1,29 @@
+# AxiorHub Pilote 5.6.118 (lot E2) : moteur local du SERVEUR, facultatif — llama-server (llama.cpp officiel, licence MIT) avec un modèle
+# GGUF d'Unsloth. AxiorHub tourne en conteneur et n'installe rien sur la machine hôte : l'administrateur du serveur ajoute ce service.
+# Marche à suivre complète (modèle téléchargé et vérifié par sha256sum, clé, réglage dans AxiorHub) : DOCKER-INSTALLATION.md,
+# section « Moteur local du serveur ».
+#
+# Image officielle épinglée par empreinte : publication b13004 de llama.cpp (2026-12-05, Qwen4 pris en charge depuis b12969), relevée le
+# 2026-12-06 sur ghcr.io (index multi-architecture : amd64, arm64, s390x). Point d'entrée de l'image : /app/llama-server, port 8080.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.moteur56118.yml up -d
+#
+# Puis Paramètres › IA › « Moteur local compatible OpenAI » : moteur llama-server, adresse http://moteur-local:8080, « moteur-local » dans
+# « Adresses privées déclarées », clé = valeur de LLAMA_API_KEY du fichier .env.moteur-local, Enregistrer, « Essayer le moteur ».
+# La clé n'est jamais sur la ligne de commande : elle vient du fichier .env.moteur-local (droits 600), lu par llama-server (LLAMA_API_KEY).
+services:
+  moteur-local:
+    image: ghcr.io/ggml-org/llama.cpp:server-b13004@sha256:6b0fd6310fcc703a1a28159848a4c34f4342b739c0bbe3d6ad681ed9b561faca
+    restart: unless-stopped
+    env_file: .env.moteur-local
+    # --offline : aucun accès réseau de llama-server ; --no-webui : pas d'application de conversation intégrée ; aucun outil intégré
+    # (--tools absent : « no tools » par défaut) ; contexte 16 384 jetons (sans -c, llama-server prendrait le contexte complet du modèle).
+    command: ["-m", "/models/Qwen3.5-9B-Q4_K_M.gguf", "--alias", "Qwen3.5-9B-Q4_K_M", "-c", "16384", "--no-webui", "--no-slots", "--offline"]
+    ports:
+      - "127.0.0.1:8888:8080"
+    volumes:
+      - ./modeles-ia:/models:ro
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL

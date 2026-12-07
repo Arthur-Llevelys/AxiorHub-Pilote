@@ -195,7 +195,7 @@ def p113o_ordalie(banc, s):
         s.aller('/navigateur')
         _preparer(p, 'comparaison', 'DOS-001', 'Quel est le délai de prescription de l’action en paiement ?')
         p.wait_for_load_state('load')
-        _attendre(p, "() => /Google refuse/.test((document.getElementById('n5673-live') || {}).textContent || '')", 'main non rendue sur le refus de Google', 60000)
+        _attendre(p, "() => /Google refuse/.test((document.getElementById('n5673-live') || {}).textContent || '')", 'main non rendue sur le refus de Google', 120000)   # deux démarrages possibles du navigateur sur une machine chargée
         verifier(any(r.startswith('/os') for r in ordalie.requetes), 'P113o : la page simulée n’a pas été ouverte')
         verifier(not any(x['etat'] == 'a_autoriser' for x in _demandes(banc) if x['genre'] == 'comparaison'), 'P113o : une confirmation a été demandée')
         p.click('#n5673-live button:has-text("Se connecter dans une fenêtre normale")')

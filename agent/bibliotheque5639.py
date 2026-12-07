@@ -44,7 +44,8 @@ from . import bibliotheque_droits56108 as _droits
 from . import bibliotheque_word5640 as W5
 from . import droits56108 as D
 
-BUILTIN = {t['id']: t for t in _fr.TEMPLATES + _intl.TEMPLATES + _cessions.TEMPLATES + _droits.TEMPLATES + _droits.TEMPLATES56111}   # 5.6.111 (lot K) : familles Conseil
+BUILTIN = {t['id']: t for t in _fr.TEMPLATES + _intl.TEMPLATES + _cessions.TEMPLATES + _droits.TEMPLATES + _droits.TEMPLATES56111
+           + _droits.TEMPLATES56118}   # 5.6.111 (lot K) : familles Conseil ; 5.6.118 (lot O) : politique de confidentialité
 LANGS = ('fr', 'en', 'de', 'es')
 # 5.6.108 (lot B) : systèmes juridiques en liste fermée (droits56108) ; « EN » devient « UK-EAW » par alias explicite des données enregistrées.
 # La langue ne choisit jamais le droit : il n'existe plus de table « langue → droit ».

@@ -200,6 +200,8 @@ def appliquer(desk, client=None):
     from . import openwebui_reglage56112 as R
     client = client or _client(desk)
     e = CV.entrees_service(desk)
+    from .openwebui_integrations56118 import garde
+    garde(desk, e)   # 5.6.118 (lot M4) : aucune clé de registre ou de base juridique dans les requêtes vers Open WebUI
     try:
         resultats = R.regler(client, e, ('essentiel', 'modele', 'voix'))
     except R.ErreurOpenWebUI as ex:

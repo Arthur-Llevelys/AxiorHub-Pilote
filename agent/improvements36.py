@@ -121,6 +121,10 @@ def upload_attachment(desk, raw, filename, matter='', key=''):
     desk.db.execute('DELETE FROM assistant_attachment_meta_v363 WHERE attachment_id IN (SELECT id FROM assistant_attachments_v360 WHERE created<?)',(cutoff,))
     desk.db.execute('DELETE FROM assistant_attachments_v360 WHERE created<?',(cutoff,))
     name=PurePosixPath(str(filename or '').replace('\\','/')).name
+    if name.lower().endswith('.zip') and 0<len(raw)<=MAX_ATTACHMENT_BYTES:   # 5.6.118 (lot P2) : archive ZIP — fichiers extraits et lus en travail de fond, origine gardée
+        from .archives56118 import recevoir_assistant
+        from .membres5650 import current_author, viewer_role
+        return recevoir_assistant(desk,raw,name,matter,key,current_author() or 'cabinet',viewer_role() or '')
     if not name or len(name)>150 or not re.fullmatch(r'[^\x00-\x1f/\\]+\.(?:pdf|docx|txt|md|csv|odt|eml)',name,re.I):
         raise Stop('format_piece_assistant_invalide')
     if not 0<len(raw)<=MAX_ATTACHMENT_BYTES:raise Stop('taille_piece_assistant_invalide')
@@ -161,7 +165,10 @@ def attachment_source(desk, ident, matter='', key=''):
     scope,_,_=chat_scope(desk.c,{'matter':matter,'key':key})
     row=desk.db.execute('SELECT * FROM assistant_attachments_v360 WHERE id=? AND scope=?',
                         (ident,scope)).fetchone()
-    if not row:raise Stop('piece_assistant_autre_contexte')
+    if not row:
+        from .archives56118 import etat_piece   # 5.6.118 (lot P2) : archive ZIP encore en cours d'analyse (dit, jamais « autre contexte »)
+        etat_piece(desk,ident)
+        raise Stop('piece_assistant_autre_contexte')
     if row['created']<(datetime.now(timezone.utc)-timedelta(days=90)).isoformat():
         raise Stop('piece_assistant_expiree')
     return {'id':'attachment-'+ident,'kind':'piece_jointe_locale','path':row['filename'],

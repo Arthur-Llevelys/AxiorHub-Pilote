@@ -7,3 +7,34 @@ tzdata==2024.2
 pyinstaller==6.11.0
 pyinstaller-hooks-contrib==2024.9
 pillow==10.3.0
+# 5.6.118 (lot N2) : moteur des voix naturelles Piper (GPL-3.0-or-later, espeak-ng intégré) et ses dépendances, versions figées
+piper-tts==1.9.0
+onnxruntime==1.32.0
+numpy==2.5.5
+flatbuffers==25.12.19
+packaging==26.4
+protobuf==7.36.2
+pathvalidate==3.3.1
+# 5.6.118 (lot P2) : MarkItDown (MIT) — fichiers des archives ZIP lus en texte — et ses dépendances, versions figées ; extras retenus :
+# docx (mammoth, lxml), pptx (python-pptx), outlook (olefile). Non retenus : pdf, xlsx, xls (lecteurs existants : pypdf, pypdfium2,
+# reconnaissance de caractères, lecteur Excel), audio, azure, youtube.
+markitdown==0.1.10
+magika==1.0.3
+click==8.5.1
+beautifulsoup4==4.15.0
+soupsieve==4.1.4
+typing-extensions==4.16.0
+markdownify==1.2.4
+defusedxml==0.7.1
+charset-normalizer==3.5.3
+requests==2.34.2
+idna==3.21
+urllib3==2.8.0
+certifi==2026.11.20
+mammoth==1.13.1
+cobble==0.1.4
+lxml==6.2.1
+python-pptx==1.0.2
+xlsxwriter==3.3.5
+olefile==0.47
+colorama==0.4.6 ; sys_platform == "win32"

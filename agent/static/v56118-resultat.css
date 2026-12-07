@@ -1,0 +1,80 @@
+/* AxiorHub 5.6.118 (lot O) — carte commune « Résultat à valider » d'une mission (panneau Missions et volet de l'assistant) : questions
+   regroupées, fichiers produits avec aperçu et empreinte, « Reste à vérifier » toujours affiché, validation de l'ensemble, correction ciblée.
+   Une colonne à 390 px, aucun défilement horizontal ; jetons Carbon avec repli (clair et sombre) ; l'état est écrit en toutes lettres. */
+
+.r118-carte { border-block-start: 1px solid var(--cds-border-subtle-01, #e0e0e0); margin-block-start: .5rem; min-inline-size: 0; padding-block-start: .5rem; }
+.r118-corps { display: flex; flex-direction: column; gap: .625rem; min-inline-size: 0; }
+.r118-carte p, .r118-carte li, .r118-carte label, .r118-carte legend, .r118-carte h4, .r118-carte h5, .r118-carte summary {
+  color: var(--cds-text-primary, var(--ws-ink, #161616)); overflow-wrap: anywhere; }
+.r118-carte p { margin: 0; }
+.r118-carte h4 { font-size: .9375rem; margin: 0; }
+.r118-carte h5 { font-size: .875rem; margin: 0 0 .25rem; }
+.r118-tete { display: flex; flex-wrap: wrap; gap: .5rem; align-items: baseline; }
+.r118-etat, .r118-pastille, .r118-niveau { border: 1px solid currentColor; border-radius: 1rem; font-size: .75rem; padding: 0 .5rem; color: var(--cds-text-secondary, #525252); }
+.r118-etat[data-etat="a_valider"], .r118-pastille[data-etat="pret"] { color: var(--cds-support-success, #198038); }
+.r118-etat[data-etat="questions"], .r118-etat[data-etat="a_renouveler"], .r118-pastille[data-etat="a_verifier"], .r118-pastille[data-etat="indisponible"] {
+  color: var(--cds-text-primary, #161616); border-color: var(--cds-support-warning, #8e6a00); background: var(--cds-notification-background-warning, #fcf4d6); }
+.r118-etat[data-etat="validee"] { color: var(--cds-text-primary, #161616); background: var(--cds-notification-background-success, #defbe6); border-color: var(--cds-support-success, #198038); }
+.r118-resume, .r118-note, .r118-aide, .r118-apercu, .r118-motif, .r118-empreinte, .r118-element-meta { color: var(--cds-text-secondary, #525252) !important; font-size: .8125rem; }
+.r118-statut { font-size: .875rem; margin: .25rem 0 0; min-block-size: 1.25rem; }
+.r118-statut:empty { display: none; }
+.r118-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.r118-attente { font-style: italic; }
+
+.r118-questions, .r118-elements, .r118-reste, .r118-validation, .r118-correction {
+  background: var(--cds-layer-02, var(--ws-surface, #f4f4f4)); border: 1px solid var(--cds-border-subtle-01, #e0e0e0); border-radius: .375rem;
+  min-inline-size: 0; padding: .625rem .75rem; display: flex; flex-direction: column; gap: .5rem; }
+.r118-questions { border-inline-start: 4px solid var(--cds-support-warning, #8e6a00); }
+.r118-elements { border-inline-start: 4px solid var(--cds-support-success, #198038); }
+.r118-reste { border-inline-start: 4px solid var(--cds-support-warning, #8e6a00); }
+.r118-reste ul, .r118-liste { margin: 0; padding-inline-start: 1.125rem; display: flex; flex-direction: column; gap: .375rem; }
+.r118-liste { list-style: none; padding-inline-start: 0; }
+.r118-element { border-block-end: 1px solid var(--cds-border-subtle-01, #e0e0e0); padding-block-end: .375rem; min-inline-size: 0; }
+.r118-element:last-child { border-block-end: 0; }
+.r118-element-titre { font-size: .875rem; }
+.r118-carte code { font-size: .75rem; overflow-wrap: anywhere; }
+.r118-carte a { overflow-wrap: anywhere; }
+.r118-question { border: 0; margin: 0; padding: 0; display: grid; gap: .25rem; min-inline-size: 0; }
+.r118-question legend { font-weight: 600; padding: 0; }
+.r118-question[data-niveau="indispensable"] .r118-niveau { color: var(--cds-text-primary, #161616); border-color: var(--cds-support-warning, #8e6a00);
+  background: var(--cds-notification-background-warning, #fcf4d6); font-weight: 600; justify-self: start; }
+.r118-question[data-niveau="facultatif"] .r118-niveau { justify-self: start; }
+.r118-choix { display: flex; gap: .375rem; align-items: baseline; }
+.r118-suggestions { display: flex; flex-wrap: wrap; gap: .375rem; }
+.r118-question input[type="text"], .r118-validation input, .r118-correction input, .r118-correction select {
+  box-sizing: border-box; inline-size: 100%; max-inline-size: 100%; min-block-size: 2rem; font: inherit; }
+.r118-code { background: var(--cds-notification-background-success, #defbe6); border-inline-start: 4px solid var(--cds-support-success, #198038); padding: .5rem .75rem; font-weight: 600; }
+.r118-avertissement { background: var(--cds-notification-background-warning, #fcf4d6); border-inline-start: 4px solid var(--cds-support-warning, #8e6a00); padding: .5rem .75rem; }
+.r118-valide { font-weight: 600; }
+
+@media (max-width: 600px) {
+  .r118-questions, .r118-elements, .r118-reste, .r118-validation, .r118-correction { padding: .5rem; }
+  .r118-actions .ax-btn { inline-size: 100%; }
+}
+
+/* 5.6.118 (lots O4 et O5) : sous-missions de la recherche approfondie, note de synthèse, questions au client (projet), relecture
+   contradictoire, comparaison, paragraphes et sources. Même grammaire que les blocs ci-dessus ; une colonne à 390 px. */
+.r118-sm, .r118-ap-bloc {
+  background: var(--cds-layer-02, var(--ws-surface, #f4f4f4)); border: 1px solid var(--cds-border-subtle-01, #e0e0e0); border-radius: .375rem;
+  min-inline-size: 0; padding: .625rem .75rem; display: flex; flex-direction: column; gap: .5rem; }
+.r118-sm { border-inline-start: 4px solid var(--cds-interactive, #0f62fe); }
+.r118-ap { display: flex; flex-direction: column; gap: .625rem; min-inline-size: 0; }
+.r118-ap-note { border-inline-start: 4px solid var(--cds-interactive, #0f62fe); }
+.r118-ap-questions, .r118-ap-nonverifie { border-inline-start: 4px solid var(--cds-support-warning, #8e6a00); }
+.r118-ap-relecture { border-inline-start: 4px solid var(--cds-support-success, #198038); }
+.r118-carte h6 { color: var(--cds-text-primary, var(--ws-ink, #161616)); font-size: .8125rem; margin: .25rem 0 0; }
+.r118-sm-liste, .r118-ap-bloc ul, .r118-ap-bloc ol { margin: 0; padding-inline-start: 1.125rem; display: flex; flex-direction: column; gap: .375rem; min-inline-size: 0; }
+.r118-ap-bloc .r118-liste { padding-inline-start: 0; }
+.r118-sm-item { border-block-end: 1px solid var(--cds-border-subtle-01, #e0e0e0); padding-block-end: .375rem; min-inline-size: 0; }
+.r118-sm-item:last-child { border-block-end: 0; }
+.r118-sm-taches { font-size: .8125rem; }
+.r118-ligne, .r118-sources { font-size: .8125rem; overflow-wrap: anywhere; }
+.r118-libelle { color: var(--cds-text-secondary, #525252); font-weight: 600; }
+.r118-source { overflow-wrap: anywhere; }
+.r118-source[data-etat="non_verifiee"], .r118-source[data-etat="absente"], .r118-source[data-etat="manquante"] {
+  color: var(--cds-text-primary, #161616); background: var(--cds-notification-background-warning, #fcf4d6); border-radius: .25rem; padding: 0 .25rem; }
+.r118-ap-bloc summary, .r118-sm-detail summary { cursor: pointer; font-weight: 600; font-size: .875rem; }
+.r118-ap-diff[data-sens="phrases_retirees"] li, .r118-ap-diff[data-sens="demandes_retirees"] li { text-decoration: line-through; text-decoration-thickness: 1px; }
+@media (max-width: 600px) {
+  .r118-sm, .r118-ap-bloc { padding: .5rem; }
+}

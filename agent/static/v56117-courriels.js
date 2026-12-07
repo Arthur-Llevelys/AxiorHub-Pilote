@@ -112,7 +112,7 @@
       barre = el('div', { 'class': 'g117-barre', role: 'group', 'aria-label': 'Courriels cochés : résumer, répondre, classer' });
       ACTIONS.forEach(function (a) { boutons[a.cle] = bouton(a); barre.appendChild(boutons[a.cle]); });
     }
-    if (barre.parentNode !== head) head.appendChild(barre);
+    if (!head.contains(barre)) head.appendChild(barre);   // 5.6.118 : pendant une sélection, il est dans la barre de sélection (v56106-liste.js)
     head.classList.add('g117-tete');
     $('#bx5625').classList.add('g117');
     var menu = $('details.bx56106-plus .bx56106-menu', head);
@@ -122,7 +122,8 @@
       derniers = el('button', { type: 'button', 'class': 'bx56106-item g117-derniers', role: 'menuitem', 'data-g117-menu': 'derniers',
                                 title: 'Classements automatiques des 7 derniers jours, chacun annulable' }, [el('span', { 'aria-hidden': 'true', text: '↶ ' }), el('span', { text: 'Derniers classements…' })]);
       derniers.addEventListener('click', function () { fermerPlus(); voletDerniers(); });
-      menu.insertBefore(derniers, tete);
+      var sel = $('.bx56106-plus-sel', menu);   // 5.6.118 : après « Courriels cochés » (v56106-liste.js)
+      menu.insertBefore(derniers, sel && sel.parentNode === menu ? sel.nextSibling : tete);
     }
     // l'ancien « Traiter (IA) » et l'ancien « Résumer avec l'IA » des actions groupées sont remplacés par ces boutons (même service)
     $$('#bx5625 .lx56106-v > button').forEach(function (b) { if (/✨/.test(b.textContent)) b.classList.add('g117-remplace'); });
@@ -137,8 +138,9 @@
     var a = barre.getBoundingClientRect(), b = ref.getBoundingClientRect();
     return Math.abs(a.top - b.top) < 10 && a.right <= head.getBoundingClientRect().right + 1;
   }
+  function tete() { return barre && barre.closest ? barre.closest('.bx5625-head') : null; }
   function ajuster() {   // mode retenu : celui qui tient sur la ligne de « Nouveau » avec la barre la moins haute (libellés entiers à égalité)
-    var head = barre && barre.parentNode;
+    var head = tete();
     if (!head || enAjustement) return;
     enAjustement = true;
     var choix = 'g117-replie', hauteur = Infinity;
@@ -154,7 +156,7 @@
     enAjustement = false;
   }
   function surveiller() {
-    var head = barre && barre.parentNode;
+    var head = tete();
     if (!head || !window.ResizeObserver) { window.addEventListener('resize', ajuster); return; }
     new ResizeObserver(function () {
       var w = Math.round(head.getBoundingClientRect().width);
@@ -445,6 +447,25 @@
       var lots = r.lots || [];
       statut(etatZ, lots.length ? 'Classements automatiques des ' + r.jours + ' derniers jours (le plus récent d’abord). Au-delà, le journal est gardé mais l’annulation n’est plus proposée.'
         : 'Aucun classement automatique ces ' + r.jours + ' derniers jours.');
+      // 5.6.118 (lot B) : courriels d'un classement interrompu, jamais redéplacés d'office
+      if (r.a_verifier && r.a_verifier.length) {
+        var av = el('section', { 'class': 'g118-verifier', role: 'status', 'aria-label': 'Courriels à vérifier' }, [
+          el('strong', { text: 'À vérifier : classement interrompu' }),
+          el('p', { text: 'La place de ces courriels n’a pas pu être constatée. Regardez le dossier d’origine et le sous-dossier, puis « J’ai vérifié ».' })]);
+        var ulv = el('ul');
+        r.a_verifier.forEach(function (x) {
+          var bv = el('button', { type: 'button', 'class': 'ax-btn ghost', text: 'J’ai vérifié' });
+          var liv = el('li', {}, [el('span', { text: (x.objet || '(sans objet)') + ' — « ' + x.origine + ' » → « ' + (x.cible || '?') + ' » ' }), bv]);
+          bv.addEventListener('click', function () {
+            bv.disabled = true;
+            api(R + 'classements/verifie', { id: x.id, cle: cle() }).then(function (res) { liv.replaceChildren(el('span', { text: res.message })); })
+              .catch(function (err) { bv.disabled = false; liv.appendChild(el('span', { 'class': 'lx56106-note', text: ' ' + clair(err) })); });
+          });
+          ulv.appendChild(liv);
+        });
+        av.appendChild(ulv);
+        v.sec.insertBefore(av, liste);
+      }
       lots.forEach(function (lot) {
         var titre = quand(lot.cree_le) + ' — ' + lot.classes + ' courriel' + (lot.classes > 1 ? 's' : '') + ' classé' + (lot.classes > 1 ? 's' : '') +
           (lot.etat === 'annule' ? ' — annulé' : lot.etat === 'annule_en_partie' ? ' — annulé en partie' : '');

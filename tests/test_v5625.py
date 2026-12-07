@@ -163,6 +163,8 @@ class Launcher(unittest.TestCase):
             p = poste.paths(home)
             if WINDOWS:
                 self.assertEqual(p['data'].relative_to(Path(home).absolute()), Path('AppData/Local/AxiorHub Pilote/donnees'))
+            elif sys.platform == 'darwin':   # 5.6.118 (lot G) : poste macOS depuis la 5.6.117 (essais GitHub sur Mac)
+                self.assertEqual(p['data'].relative_to(Path(home).absolute()), Path('Library/Application Support/AxiorHub Pilote/donnees'))
             else:
                 self.assertEqual(p['data'].relative_to(Path(home).absolute()), Path('.local/share/axiorhub-pilote'))
             self.assertTrue(p['data'].is_absolute())
@@ -171,7 +173,7 @@ class Launcher(unittest.TestCase):
             auth = poste.bootstrap(p, 8799)
             self.assertTrue(auth['poste'])
             url = poste.local_url(p, 8799, '/aujourdhui')
-            if WINDOWS:
+            if WINDOWS or sys.platform == 'darwin':   # 5.6.118 (lot G) : macOS ouvre aussi par jeton de lancement (poste.local_url)
                 query = parse_qs(urlsplit(url).query)
                 self.assertEqual(urlsplit(url).path, '/agent-courriel/poste-session'); self.assertEqual(query['suite'], ['/aujourdhui'])
             else:

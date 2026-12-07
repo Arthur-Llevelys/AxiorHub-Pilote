@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "id": "data-inpi-marques",
+  "version": "1.0.0",
+  "nom": "DATA INPI et marques",
+  "etat": "page_locale",
+  "origines": ["https://data.inpi.fr"],
+  "origine_reglage": "",
+  "ressources": [],
+  "ressources_relevees": false,
+  "parcours": "Recherche identifiée, critères et résultats gardés.",
+  "agent_peut": [
+    "Lancer une recherche de marque ou de société identifiée.",
+    "Garder les critères et les résultats (page enregistrée)."
+  ],
+  "reserve_avocat": [
+    "Déposer une marque ou payer une redevance.",
+    "Conclure à la disponibilité d’un signe."
+  ],
+  "reperes": [
+    {"id": "recherche", "genre": "champ", "role": "searchbox|textbox|combobox", "libelle": "recherch|marque|d[ée]nomination|siren", "selecteur": ""}
+  ],
+  "connexion": [
+    {"etape": "Connexion au compte INPI, s’il en faut un : faite par l’avocat.", "indice": "connexion|se connecter"}
+  ],
+  "preuves": [
+    {"id": "resultats", "genre": "page", "libelle": "Critères et résultats enregistrés."}
+  ],
+  "erreurs": [],
+  "interdites": [
+    {"id": "deposer", "libelle": "Déposer une marque ou payer une redevance", "motifs": ["d[ée]poser", "d[ée]p[ôo]t de marque", "payer\\b", "redevance", "paiement"], "selecteurs": [], "requetes": [],
+     "message": "Un dépôt de marque ou un paiement est fait par l’avocat, jamais par l’agent."}
+  ],
+  "controle": "Une société n’est pas une marque ; une recherche à l’identique n’établit pas une disponibilité.",
+  "regles": ["societe_n_est_pas_marque", "pas_de_disponibilite"],
+  "avertissements": [
+    "Une société n’est pas une marque : une dénomination inscrite au registre ne vaut pas droit de marque.",
+    "Une recherche à l’identique n’établit pas la disponibilité d’un signe : une recherche d’antériorités reste à faire."
+  ],
+  "etranger": "Une marque ou une société étrangère n’est pas appréciée d’après les seules règles françaises : à signaler à l’avocat.",
+  "api": "Une API qualifiée, quand elle existe, passe avant le navigateur."
+}

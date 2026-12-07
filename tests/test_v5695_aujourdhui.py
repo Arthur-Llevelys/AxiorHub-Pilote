@@ -187,9 +187,12 @@ class A01(Cabinet):
 
     def test_A01_texte_stable_d_une_minute_a_l_autre(self):
         self.semer()
-        act.calculer(self.d, 'cabinet', 'administrateur', frozenset(), '/p', now=self.now)
-        a = act.calculer(self.d, 'cabinet', 'administrateur', frozenset(), '/p', now=self.now)
-        b = act.calculer(self.d, 'cabinet', 'administrateur', frozenset(), '/p', now=self.now + timedelta(seconds=50))
+        # 5.6.118 : budget large — sur une machine d'essai très chargée (GitHub), une rubrique coûteuse pouvait dépasser le budget lors
+        # d'un seul des deux calculs (« en retard ») et changer l'empreinte ; ce test vérifie la stabilité du TEXTE, pas le budget
+        large = 10 ** 6
+        act.calculer(self.d, 'cabinet', 'administrateur', frozenset(), '/p', now=self.now, budget_ms=large)
+        a = act.calculer(self.d, 'cabinet', 'administrateur', frozenset(), '/p', now=self.now, budget_ms=large)
+        b = act.calculer(self.d, 'cabinet', 'administrateur', frozenset(), '/p', now=self.now + timedelta(seconds=50), budget_ms=large)
         self.assertEqual(a['etag'], b['etag'])                 # aucune durée relative dans le texte : la réponse 304 reste possible
 
 

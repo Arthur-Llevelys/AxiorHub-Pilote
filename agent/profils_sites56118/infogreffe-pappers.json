@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "id": "infogreffe-pappers",
+  "version": "1.0.0",
+  "nom": "Infogreffe / Pappers",
+  "etat": "page_locale",
+  "origines": ["https://www.infogreffe.fr", "https://www.pappers.fr"],
+  "origine_reglage": "",
+  "ressources": [],
+  "ressources_relevees": false,
+  "parcours": "Recherche par SIREN, identité, actes autorisés.",
+  "agent_peut": [
+    "Rechercher par SIREN.",
+    "Relever l’identité de la société avec la date de consultation.",
+    "Télécharger les actes gratuits autorisés."
+  ],
+  "reserve_avocat": [
+    "Commander ou payer un acte ou un extrait.",
+    "Déposer une formalité.",
+    "Créer un compte ou s’abonner."
+  ],
+  "reperes": [
+    {"id": "siren", "genre": "champ", "role": "searchbox|textbox|combobox", "libelle": "siren|recherch|entreprise|soci[ée]t[ée]", "selecteur": ""}
+  ],
+  "connexion": [
+    {"etape": "Connexion au compte du site, s’il en faut un : faite par l’avocat.", "indice": "connexion|se connecter|identifiez-vous"}
+  ],
+  "preuves": [
+    {"id": "identite", "genre": "releve", "libelle": "Identité relevée avec sa date (et le coût affiché, s’il y en a un)."}
+  ],
+  "erreurs": [
+    {"motif": "radi[ée]e|cessation", "message": "Société radiée ou en cessation : à signaler à l’avocat."}
+  ],
+  "interdites": [
+    {"id": "payer", "libelle": "Commander ou payer un acte", "motifs": ["payer\\b", "paiement", "commander", "acheter", "ajouter au panier", "valider (la |ma )?commande"], "selecteurs": [],
+     "requetes": [{"methode": "POST", "chemin": "/(panier|cart|commande|order|paiement|payment|checkout)"}],
+     "message": "Une commande payante est faite par l’avocat, après lecture du coût affiché."},
+    {"id": "deposer", "libelle": "Déposer une formalité", "motifs": ["d[ée]poser", "d[ée]p[ôo]t\\b", "soumettre", "transmettre"], "selecteurs": [], "requetes": [],
+     "message": "Le dépôt d’une formalité est fait par l’avocat."},
+    {"id": "abonnement", "libelle": "Créer un compte ou s’abonner", "motifs": ["s['’]abonner", "abonnement", "cr[ée]er (un |mon )?compte"], "selecteurs": [], "requetes": [],
+     "message": "Créer un compte ou s’abonner engage le cabinet : c’est à l’avocat de le faire."}
+  ],
+  "controle": "Identité, date et coût contrôlés ; le siège d’un acte ancien n’est pas le siège actuel.",
+  "regles": ["identite_date_cout", "siege_date"],
+  "avertissements": [
+    "Le siège indiqué dans un acte ancien n’est pas le siège actuel : vérifier l’extrait le plus récent.",
+    "Toute commande payante est faite par l’avocat, après lecture du coût affiché."
+  ],
+  "etranger": "Une société étrangère n’est pas soumise d’office aux règles françaises : registre et droit de son pays à vérifier.",
+  "api": "L’API publique Recherche d’entreprises passe avant le navigateur pour l’identité."
+}

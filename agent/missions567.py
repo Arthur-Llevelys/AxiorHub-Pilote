@@ -419,6 +419,8 @@ def _context(desk, data, matter, owner='cabinet'):
     if raw.get('images56106'):   # 5.6.106 (lot I) : images ou pages jointes, dans le dossier de la mission seulement
         from .vision56106 import valider_choix as _choix56106
         extra['images56106'] = _choix56106(raw['images56106'], matter)
+    if raw.get('outils118') in ('accepte', 'refuse'):   # 5.6.118 (lot L) : « Refuser » de 3 s vu avant l'envoi dans le volet ; rien d'autre n'est admis
+        extra['outils118'] = raw['outils118']
     return {'page': page, 'selected_documents': paths, 'mail_key': key,
             'attachments': list(dict.fromkeys(str(a) for a in attachments)),
             'parent_mission':parent_id, 'active_mission':active, 'recent_results':recent, 'thread_id':thread_id,
@@ -453,6 +455,17 @@ def create(desk, data, owner='cabinet'):
         # 5.6.117 (lot H) : « prépare les pièces au soutien de ces conclusions » : carte des pièces (bordereau de l'acte, tableau à valider,
         # format), jamais une rédaction ; même carte depuis la page Missions (même route)
         return _carte_pieces117(desk, data, owner)
+    from .conversion56118 import detecter as _conversion118, depuis_assistant as _carte_conversion118
+    if requested in ('auto', 'document', 'mission') and not isinstance(data.get('conseil5689'), dict) and _conversion118(text):
+        # 5.6.118 (lot P1) : « Convertis ce document en Markdown » : le format est lu dans la demande (liste fermée), le code choisit l'outil ;
+        # nouveau fichier à côté du document coché, rouvert et contrôlé, inscrit « À relire » (pièce à valider) ; même carte depuis Missions
+        return _carte_conversion118(desk, data, owner)
+    from .factures56118 import detecter as _facture118, depuis_assistant as _carte_facture118, libre as _facture118_libre
+    if requested in ('auto', 'document', 'mission', 'facturation') and not isinstance(data.get('conseil5689'), dict) and _facture118(text) \
+            and (requested != 'facturation' or _facture118_libre(text)):   # « Facturation » choisie sans montant ni client : parcours d'Honoraires (5.6.14)
+        # 5.6.118 (lot D) : « Prépare un devis de… à 800 € HT pour… » : fiche structurée montrée avant toute écriture, puis brouillon dans
+        # Invoice Ninja (ou saisie guidée Indy), PDF rouvert et projet de courriel ; même carte depuis la page Missions (même route)
+        return _carte_facture118(desk, data, owner)
     cadre = public.cadrer(text, data) if requested in public.INTENTIONS_OUVERTES else public.cadre_dossier(text)
     if cadre['perimetre'] == 'acquiescement':
         return carte_fil(text, public.reponse_acquiescement(text), data, perimetre='acquiescement')
@@ -719,7 +732,7 @@ def _launch(desk, row):
         else:
             from .integration import submit_question
             out = submit_question(desk, row['instruction'], row['matter'], ctx['mail_key'], attachment_ids=ctx['attachments'],
-                                  thread_id=ctx.get('thread_id',''), page_context={k:ctx.get(k) for k in ('page','selected_documents','active_mission','recent_results','fonction','objets','images56106')}, mission_id=row['id'],   # 5.6.106 (lot I) : images jointes
+                                  thread_id=ctx.get('thread_id',''), page_context={k:ctx.get(k) for k in ('page','selected_documents','active_mission','recent_results','fonction','objets','images56106','outils118')}, mission_id=row['id'],   # 5.6.106 (lot I) : images jointes
                                   purpose='voice_conversation' if ctx.get('channel')=='voice' else 'assistant', auteur=row['owner'])
             job, ref = out['job_id'], 'ask:' + out['thread_id']
         desk.db.execute("UPDATE missions_v567 SET state='queued',job_id=?,ref=?,updated=? WHERE id=?", (job, ref, desk.now(), row['id']))
@@ -958,6 +971,21 @@ def get(desk, ident, owner='cabinet', admin=False, prefix=''):
     row['resultat5689'] = pour_carte(desk, row)   # 5.6.89 : même contrat de résultat pour toute mission
     row['panneau'] = etat_panneau(row)   # 5.6.97 : état explicite et geste utile
     row['ligne115'] = ligne_liste(row)   # 5.6.115 (E3) : ligne de la liste Missions, même texte pour le serveur et le navigateur
+    try:   # 5.6.118 (lot I) : accord de mission (I1) et échanges réellement effectués (I2) ; jamais bloquant pour la carte
+        from .accord56118 import pour_carte
+        row['accord56118'] = pour_carte(desk, row)
+    except Exception:   # noqa: BLE001
+        row['accord56118'] = None
+    try:
+        from .echanges56118 import synthese
+        row['echanges56118'] = synthese(desk, row['id'], str(row.get('job_id') or ''))
+    except Exception:   # noqa: BLE001
+        row['echanges56118'] = None
+    try:   # 5.6.118 (lot K2) : étapes du navigateur confiées à un poste (en attente d'un poste, confiée à…, reçu) ; jamais bloquant
+        from .delegation56118 import pour_carte as delegation_carte
+        row['delegation56118'] = delegation_carte(desk, row)
+    except Exception:   # noqa: BLE001
+        row['delegation56118'] = None
     row['verifie_a'] = desk.now()
     row.pop('fingerprint', None)
     return row
@@ -995,7 +1023,11 @@ def complex_shim(m):
             'label': m['label'], 'instruction': m['objective'], 'matter': m['matter'], 'matter_label': m['matter_label'], 'exceptions': [{'code': d['kind'], 'message': d['question']} for d in m['decisions']],
             'plan': {'deliverable': 'Mission complexe : ' + m['title'], 'steps': [t['code'] + ' ' + t['title'] + ' — ' + (t['outcome_label'] if t['run_state'] == 'terminee' else t['label']) for t in m['tasks']],
                      'restrictions': ['Aucun envoi', 'Aucune signification', 'Validation du contenu par l’avocat'], 'intent_reasons': [m['next_action']]},
-            'result': {'message': m['next_action'], 'open_url': m['url'], 'location': m['deliverable'] or ''}, 'context': {}, 'job': {'id': 0, 'status': m['state'], 'progress': '%d/%d livrables acceptés' % (m['progress']['accepted'], m['progress']['required']), 'error': ''}, 'complex': True}
+            'result': {'message': m['next_action'], 'open_url': m['url'], 'location': m['deliverable'] or ''}, 'context': {}, 'job': {'id': 0, 'status': m['state'], 'progress': '%d/%d livrables acceptés' % (m['progress']['accepted'], m['progress']['required']), 'error': ''}, 'complex': True,
+            # 5.6.118 (lot O) : carte commune « Résultat à valider » (questions regroupées, manifeste, validation de l'ensemble) dessinée dans
+            # la même carte du panneau Missions par v56118-resultat.js, qui la relit par ``m56118/resultat/carte`` (aucun nouvel écran)
+            'resultat118': {'mission': m['id'], 'validation': m['validation'], 'questions': len(m['decisions']),
+                            'pret': m['validation'] in ('a_decider', 'validee', 'a_renouveler')}}
 
 
 def listing(desk, owner='cabinet', admin=False, prefix=''):

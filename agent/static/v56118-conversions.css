@@ -1,0 +1,36 @@
+/* AxiorHub 5.6.118 (lot P) — Paramètres › Documents et procédure « Conversions de formats » (Pandoc à la demande) et fenêtre « Analyse de
+   l'archive » de l'explorateur (fichiers lus, non lus avec leur motif, doublons). Une colonne à 390 px, aucun défilement horizontal ; jetons
+   Carbon avec repli (clair et sombre) ; l'état est écrit en toutes lettres, la couleur ne fait que le souligner. */
+
+.p118-section { display: flex; flex-direction: column; gap: .5rem; min-inline-size: 0; }
+.p118-section h3 { font-size: 1rem; margin: 0; }
+.p118-section p { margin: 0; overflow-wrap: anywhere; color: var(--cds-text-primary, var(--ws-ink, #161616)); }
+.p118-note { color: var(--cds-text-secondary, #525252) !important; font-size: .8125rem; }
+.p118-ko { border-inline-start: 4px solid var(--cds-support-warning, #8e6a00); padding-inline-start: .5rem; }
+.p118-formats { margin: 0; padding-inline-start: 1.25rem; font-size: .875rem; }
+.p118-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.p118-etat { font-size: .875rem; min-block-size: 1.25rem; }
+.p118-etat:empty { display: none; }
+
+.p118-fenetre { border: 1px solid var(--cds-border-subtle-01, #e0e0e0); border-radius: .5rem; background: var(--cds-layer-01, var(--ws-surface, #ffffff));
+  color: var(--cds-text-primary, var(--ws-ink, #161616)); box-sizing: border-box; inline-size: min(52rem, calc(100vw - 2rem)); max-block-size: calc(100vh - 3rem);
+  padding: 0; overflow: hidden; }
+.p118-fenetre::backdrop { background: rgba(22, 22, 22, .45); }
+.p118-fenetre-corps { display: flex; flex-direction: column; gap: .625rem; padding: 1rem; max-block-size: calc(100vh - 5rem); overflow-y: auto; min-inline-size: 0; }
+.p118-fenetre h2 { font-size: 1.0625rem; margin: 0; overflow-wrap: anywhere; }
+.p118-fenetre p { margin: 0; overflow-wrap: anywhere; }
+.p118-resume { font-weight: 600; }
+.p118-liste { display: flex; flex-direction: column; gap: .375rem; list-style: none; margin: 0; padding: 0; min-inline-size: 0; }
+.p118-liste li { border: 1px solid var(--cds-border-subtle-01, #e0e0e0); border-inline-start-width: 4px; border-radius: .25rem; padding: .375rem .5rem;
+  display: flex; flex-direction: column; gap: .125rem; min-inline-size: 0; background: var(--cds-layer-02, var(--ws-surface, #f4f4f4)); }
+.p118-liste li[data-etat="lu"] { border-inline-start-color: var(--cds-support-success, #198038); }
+.p118-liste li[data-etat="illisible"] { border-inline-start-color: var(--cds-support-warning, #8e6a00); }
+.p118-liste li[data-etat="doublon"], .p118-liste li[data-etat="archive"] { border-inline-start-color: var(--cds-border-strong-01, #8d8d8d); }
+.p118-origine { font-weight: 600; overflow-wrap: anywhere; }
+.p118-detail { color: var(--cds-text-secondary, #525252); font-size: .8125rem; overflow-wrap: anywhere; }
+.p118-alerte { color: var(--cds-text-primary, #161616); font-size: .8125rem; font-weight: 600; }
+.p118-fenetre-pied { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }
+@media (max-width: 480px) {
+  .p118-fenetre { inline-size: calc(100vw - 1rem); }
+  .p118-fenetre-corps { padding: .75rem; }
+}

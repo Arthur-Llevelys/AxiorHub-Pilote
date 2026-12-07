@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "id": "indy",
+  "version": "1.0.0",
+  "nom": "Indy",
+  "etat": "a_qualifier",
+  "origines": ["https://app.indy.fr"],
+  "origine_reglage": "",
+  "ressources": [],
+  "ressources_relevees": false,
+  "parcours": "Client, brouillon.",
+  "agent_peut": [
+    "Chercher ou créer la fiche client.",
+    "Préparer un brouillon de facture ou de devis."
+  ],
+  "reserve_avocat": [
+    "Finaliser, émettre ou envoyer.",
+    "Encaisser ou rapprocher un paiement.",
+    "Toute opération bancaire."
+  ],
+  "reperes": [
+    {"id": "client", "genre": "champ", "role": "textbox|combobox|searchbox", "libelle": "client", "selecteur": ""},
+    {"id": "brouillon", "genre": "creation", "role": "button", "libelle": "enregistrer( le| en)? brouillon|^enregistrer$|^cr[ée]er$", "selecteur": ""}
+  ],
+  "connexion": [
+    {"etape": "Connexion au compte Indy (mot de passe, code) : faite par l’avocat.", "indice": "connexion|se connecter"}
+  ],
+  "preuves": [
+    {"id": "brouillon", "genre": "page", "libelle": "Page du brouillon enregistrée."}
+  ],
+  "erreurs": [],
+  "interdites": [
+    {"id": "finaliser", "libelle": "Finaliser, émettre ou envoyer", "motifs": ["finaliser", "valider (la |le )?(facture|devis)", "[ée]mettre", "envoyer"], "selecteurs": [], "requetes": [],
+     "message": "Finaliser, émettre ou envoyer une facture est réservé à l’avocat."},
+    {"id": "banque", "libelle": "Encaisser, rapprocher ou payer", "motifs": ["encaiss", "rapproch", "virement", "payer\\b"], "selecteurs": [], "requetes": [],
+     "message": "Aucune opération bancaire n’est faite par l’agent."},
+    {"id": "supprimer", "libelle": "Supprimer", "motifs": ["supprimer"], "selecteurs": [], "requetes": [],
+     "message": "Supprimer est réservé à l’avocat."}
+  ],
+  "controle": "Profil à qualifier ; aucune API annoncée sans qualification.",
+  "regles": ["sans_doublon", "rien_emis"],
+  "avertissements": [
+    "Profil non qualifié sur le site réel : chaque étape est vérifiée par l’avocat."
+  ],
+  "etranger": "",
+  "api": "Aucune API annoncée : profil à qualifier."
+}

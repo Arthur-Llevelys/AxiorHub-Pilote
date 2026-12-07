@@ -117,6 +117,9 @@ def caracteristiques(modele=None, cfg=None):
     """Fournisseur, fenêtre déclarée (la plus petite connue : réglage ``num_ctx``/``contexte5683`` ou limite lue par ``/api/show``) et taille."""
     cfg = dict(cfg or getattr(modele, 'cfg', None) or {})
     fournisseur = str(getattr(modele, 'provider_type', '') or cfg.get('provider_type') or cfg.get('type') or 'ollama')
+    if fournisseur == 'openai_local':   # 5.6.118 (lot E1) : moteur local à une adresse locale : traité comme le modèle local
+        from .moteur56118 import est_local
+        fournisseur = 'ollama' if est_local({**cfg, 'provider_type': 'openai_local'}) else fournisseur
     fenetres = []
     for v in (cfg.get('num_ctx'), cfg.get('contexte5683'), getattr(modele, 'context_limit', None)):
         try:

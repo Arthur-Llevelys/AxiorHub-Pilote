@@ -45,7 +45,7 @@ KEYWORDS = {'demarrage': 'assistant demarrage profil cabinet identite alias adre
             'voix': 'dictee transcription synthese kokoro espeak whisper micro vitesse',
             'recherche': 'legifrance judilibre justicelibre openlegi goodlegal librejustice tavily flux rss themes veille jurisprudence internet recherche publique assistant',
             'routines': 'briefing matin bilan heures jours exclusions roles automatismes initiatives agents',
-            'documents': 'word onlyoffice collabora brouillon versions procedure role dossier modeles agendas',
+            'documents': 'word onlyoffice collabora brouillon versions procedure role dossier modeles agendas conversion pandoc markdown odt rtf html',
             'agenda': 'agenda rendez-vous rdv creneaux disponibilites horaires duree delai jours heures nextcloud caldav',   # 5.6.116 (C2)
             'cabinet': 'compte administrateur identifiant mot de passe utilisateurs confidentialite droits acces securite',
             'donnees': 'rgpd donnees conservation duree purge suppression anonymiser exporter examiner registre traitements aipd analyse impact clause lettre mission',   # 5.6.113
@@ -246,6 +246,19 @@ def _ia(desk, auth, prefix, env, cap):
         body += _section(_ia_locale108(desk, prefix, _actor108l(env)[1]))
     except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
         body += _section('<section class="ax-card" id="ia-locale56108"><h2>Configurer l’IA locale</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
+    try:   # 5.6.118 (lot E) : moteur local compatible OpenAI (llama-server sur les postes, Unsloth Studio sur le serveur), à côté d'Ollama
+        from .moteur56118 import section_html as _moteur118
+        from .web567 import actor as _actor118e
+        body += _section(_moteur118(desk, prefix, _actor118e(env)[1]))
+        cap.head += '<script defer src="' + e(prefix, quote=True) + '/static/v56118-moteur.js"></script>'   # E2 (volet 2) : progression de l'installation
+    except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
+        body += _section('<section class="ax-card" id="moteur56118"><h2>Moteur local compatible OpenAI</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
+    try:   # 5.6.118 (lot J1) : qualification des modèles par tâche (profils, cinquante cas fictifs, mesure en travail de fond par l'administrateur)
+        from .qualification56118 import section_html as _qualification118
+        from .web567 import actor as _actor118j
+        body += _section(_qualification118(desk, prefix, _actor118j(env)[1]))
+    except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
+        body += _section('<section class="ax-card" id="qualification56118"><h2>Qualification des modèles par tâche</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
     try:   # 5.6.95 (G04) : routage mesuré (mesures réelles par étape, choix actuel et choix mesuré, mode conseil ou actif)
         from .routage5695 import section_html as _routage5695
         body += _section(_routage5695(desk, prefix, env))
@@ -286,6 +299,12 @@ def _ia(desk, auth, prefix, env, cap):
         body += _section(_navigateur113(desk, prefix, env, auth))
     except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
         body += _section('<section class="ax-card" id="navigateur-supervise"><h2>Navigateur supervisé</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
+    try:   # 5.6.118 (lot K1) : « Profils de sites » du navigateur supervisé (lecture seule : version, ce que l'agent peut faire, ce qui est réservé à l'avocat)
+        from .profils_web56118 import section_html as _profils118
+        from .web567 import actor as _actor118k
+        body += _section(_profils118(desk, prefix, _actor118k(env)[1]))
+    except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
+        body += _section('<section class="ax-card" id="profils-sites"><h2>Profils de sites</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
     try:   # 5.6.113 (lot 10) : traduction en direct, essai PolyTalk (désactivée par défaut ; installation par commande d'administration)
         from .traduction56113 import reglage_html as _traduction113
         from .web567 import actor as _actor113t
@@ -391,6 +410,12 @@ def _documents(desk, auth, prefix, env, cap):
     except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; le guide reste la voie
         pass
     body += _section(_auto_versions_html(desk))                 # 5.6.57 : nouvelles versions de brouillon
+    try:   # 5.6.118 (lot P1) : conversions de formats — Pandoc téléchargé à la demande (installer, retirer : administrateur)
+        from .conversion56118 import section_html as _conversions118
+        from .web567 import actor as _actor118p
+        body += _section(_conversions118(desk, prefix, _actor118p(env)[1]))
+    except Exception:   # noqa: BLE001 — la rubrique reste utilisable sans ce bloc
+        pass
     body += _section(web_rules568.agendas(desk, auth, prefix, {}, shell=cap))
     body += _section(_legacy(desk, prefix, auth['csrf'], 'modeles'), 'Modèles Word')
     body += _section(_links(prefix, (('/modeles-word', 'Documents du cabinet'), ('/modeles', 'Modèles et livrables'))))

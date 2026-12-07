@@ -85,6 +85,14 @@ def load_config_identites(config):
     path = Path(str(config.get('state_dir') or '')) / 'desk.sqlite3'
     if not config.get('state_dir') or not path.is_file():
         return
+    from .affichage5696 import lecture_partagee   # 5.6.118 (L3) : affichage d'une page : connexion de lecture de la requête (schéma analysé une fois)
+    partagee = lecture_partagee(path)
+    if partagee is not None:
+        try:
+            _poser(config, partagee.execute('SELECT address,status FROM identity_aliases5689').fetchall())
+        except sqlite3.Error:
+            pass
+        return
     db = None
     try:
         db = sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True, timeout=2)

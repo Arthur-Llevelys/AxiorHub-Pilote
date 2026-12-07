@@ -181,13 +181,18 @@ def cadrer(text, data=None):
            'resoudre_dossier': not general or explicite, 'pieces': pieces}
     if acquiescement(texte):
         return {**out, 'perimetre': 'acquiescement', 'resoudre_dossier': False}
+    # 5.6.118 (lot F3) : texte rédigé par un modèle (Pilote, pièce lue) : le préfixe « Recherche publique : » n'y vaut JAMAIS confirmation ;
+    # seule une confirmation humaine du texte exact (``confirmation_humaine``) fait partir la requête.
+    humaine = str(data.get('confirmation_humaine') or '').strip()
+    par_modele = bool(data.get('texte_du_modele'))
     m = (PREFIXE_VOIX if data.get('channel') == 'voice' else PREFIXE).match(texte)
     if m:
-        return {**out, 'perimetre': 'public', 'outil': 'web', 'requete': ' '.join(m.group(1).split())[:400], 'confirmee': True, 'resoudre_dossier': False}
+        requete = ' '.join(m.group(1).split())[:400]
+        return {**out, 'perimetre': 'public', 'outil': 'web', 'requete': requete, 'confirmee': (not par_modele) or humaine == requete, 'resoudre_dossier': False}
     outil = intention_publique(texte)
     if outil:
         requete = requete_web(texte) if outil == 'web' else ''
-        confirmee = bool(requete) and str(data.get('confirmer_recherche') or '').strip() == requete
+        confirmee = bool(requete) and (humaine == requete if par_modele else str(data.get('confirmer_recherche') or '').strip() == requete)
         return {**out, 'perimetre': 'public', 'outil': outil, 'requete': requete, 'confirmee': confirmee, 'resoudre_dossier': False}
     if not pieces and not explicite and lecture_cabinet(texte):
         return {**out, 'perimetre': 'cabinet', 'resoudre_dossier': False}

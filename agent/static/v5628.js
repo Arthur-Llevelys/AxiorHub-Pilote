@@ -30,8 +30,12 @@
       method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, body: JSON.stringify(body)
     };
     return fetch(prefix + '/api440/' + name, opts).then(function (r) {
-      return r.json().catch(function () { return { error: 'reponse_invalide', message: 'Réponse inattendue du serveur.' }; });
-    }).then(function (d) { if (d && d.error) throw new Error(d.message || d.error); return d; });
+      return r.json().catch(function () { return { error: 'reponse_invalide', message: 'Réponse inattendue du serveur.' }; }).then(function (d) {
+        // 5.6.118 (lot F) : statut HTTP et code joints à l'erreur ; une erreur SANS statut est une absence de réponse (hors connexion)
+        if (d && d.error) { var x = new Error(d.message || d.error); x.statut = r.status; x.code = d.error; throw x; }
+        return d;
+      });
+    });
   }
   function busy(b, on) { if (b) { b.disabled = on; b.setAttribute('aria-busy', on ? 'true' : 'false'); } }
   var inflight = {};
@@ -167,6 +171,13 @@
 
   function render(t, c, opts) {
     var state = { draftUid: t.draft_uid || '', draftValidity: t.draft_uidvalidity || '' };
+    // 5.6.118 (lot F, F1) : sauvegarde sûre (v56118-sauvegarde.js) — repère de CETTE rédaction (deux onglets ne s'écrasent jamais),
+    // numéro de commande stable tant que le contenu envoyé ne change pas, copie locale de secours et « Récupérer ma saisie ».
+    var S = window.axSauvegarde118 || null;
+    state.redaction = S ? S.cle('r') : '';
+    var cles = S ? S.cles('b') : null;
+    var idInitial = t.reprise_uid ? 'brouillon:' + t.reprise_uid : (t.mode || 'nouveau') + ':' + (t.source_uid || '');
+    var copieId = function () { return state.draftUid ? 'brouillon:' + state.draftUid : idInitial; };
     var panel = c.panel;
     var R = window.axh56106r || null;              // 5.6.106 (lot R) : dictée, mise en forme étendue, adresses, pièces, modèles (v56106-redaction.js)
     panel.textContent = '';
@@ -286,12 +297,62 @@
       cancel.textContent = 'Annuler';
       cancel.title = 'Fermer la rédaction (le dernier brouillon enregistré reste dans Brouillons)';
       auto = R.auto(form, function () { return enregistrer(true); },
-                    function () { return !inflight.save && !inflight.send && !inflight.confirm && confirmBox.hidden; });
+                    function () { return !inflight.save && !inflight.send && !inflight.confirm && confirmBox.hidden; },
+                    S ? { copie: { zone: 'courriel', id: copieId }, lire: contenuCopie } : null);
       form.axhAuto = auto;   // 5.6.108 (lot C, B01) : la rédaction qui la remplace fait d'abord enregistrer les dernières frappes
       R.ajuster(form);
     }
     (t.to ? editor : $('input', to)).focus();
     if (R && t.to) R.curseur(editor);
+    if (S && R && auto) {   // 5.6.118 (lot F) : saisie non enregistrée gardée sur ce poste : proposée, jamais reprise d'office
+      S.reprise({ zone: 'courriel', id: copieId(), texte: function (x) { return texteCopie(x); }, actuel: texteCopie(contenuCopie()),
+        identique: function (x) { return texteCopie(x) === texteCopie(contenuCopie()); },
+        appliquer: function (x) {
+          $('input', to).value = x.to || ''; $('input', cc).value = x.cc || ''; $('input', bcc).value = x.bcc || ''; $('input', subject).value = x.subject || '';
+          if (x.cc) cc.hidden = false;
+          if (x.bcc) bcc.hidden = false;
+          R.remplir(editor, x.html || '<p><br></p>');
+          auto.marquer();
+        },
+        annoncer: function (m) { toast(m); }, conteneur: form, avant: form.firstChild ? form.firstChild.nextSibling : null });
+    }
+    function contenuCopie() {   // ce qui est gardé sur ce poste (sans les pièces jointes, jamais copiées localement)
+      return { to: $('input', to).value, cc: $('input', cc).value, bcc: $('input', bcc).value, subject: $('input', subject).value, html: editor.innerHTML };
+    }
+    function texteCopie(x) {
+      var corps = '';
+      // attributs style retirés AVANT l'analyse : le document analysé hérite de la politique de sécurité de la page (style-src 'self')
+      var html = String((x && x.html) || '').replace(/\sstyle\s*=\s*("[^"]*"|'[^']*')/gi, '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|h[1-6]|blockquote|pre|tr)>/gi, '$&\n');
+      try { corps = new DOMParser().parseFromString('<!doctype html><body>' + html, 'text/html').body.textContent || ''; } catch (e) { corps = ''; }
+      return [(x && x.to) || '', (x && x.cc) || '', (x && x.bcc) || '', (x && x.subject) || ''].join('\n') + '\n\n' + corps.replace(/\u00a0/g, ' ').trim();
+    }
+    function signature(p) {   // signature de la demande (pièces : nom, type, taille et clé locale ; jamais leur contenu entier)
+      var q = {};
+      Object.keys(p).forEach(function (k) { q[k] = p[k]; });
+      q.files = (p.files || []).map(function (f) { return [f.name, f.type, f.cle, String(f.data || '').length]; });
+      return JSON.stringify(q);
+    }
+    function signalerAilleurs(r) {   // 5.6.118 (lot F) : brouillon modifié dans un autre onglet — deux versions gardées, comparaison proposée
+      var vieux = form.querySelector('[data-sv118-courriel]');
+      if (vieux) vieux.remove();
+      if (r.precedent_absent && S) { toast(S.T('courriel.absent')); return; }
+      if (!r.autre || !S) return;
+      var a = r.autre;
+      var panneau = S.comparer({ titre: S.T('courriel.titre_ailleurs'), explication: S.T('courriel.ailleurs'), mien: texteCopie(contenuCopie()).split('\n\n').slice(1).join('\n\n'),
+        autre: a.texte || '', nomMien: S.T('courriel.ma_version'), nomAutre: S.T('courriel.autre_version'),
+        choix: [
+          { libelle: S.T('courriel.garder_deux'), principal: true, action: function (sec) { sec.fermer(); } },
+          { libelle: S.T('courriel.corbeille_autre'), action: function (sec, b) {
+            busy(b, true);
+            api('m5628/action', { action: 'trash', uid: a.uid, dossier: a.dossier, uidvalidity: a.uidvalidity, cible: '' })
+              .then(function () { toast(S.T('courriel.autre_corbeille')); sec.fermer(); }, function (e) { busy(b, false); toast(e.message, true); });
+          } },
+          { libelle: S.T('courriel.ouvrir_autre'), action: function () { compose('brouillon', { uid: a.uid, folder: a.dossier, uidvalidity: a.uidvalidity }, c); } }
+        ] });
+      panneau.setAttribute('data-sv118-courriel', '');
+      var actionsBox = form.querySelector('.bx5628-actions');
+      form.insertBefore(panneau, actionsBox || null);
+    }
 
     function payload() {
       var base = function (extra) {
@@ -315,12 +376,18 @@
       var revisionAuto = auto ? auto.revision() : 0;
       inflight.save = true; busy(saveBtn, true);
       return payload().then(function (p) {
+        if (state.redaction) p.redaction = state.redaction;   // 5.6.118 (lot F) : repère de la rédaction et numéro de commande stable
+        if (cles) p.cle = cles.pour(signature(p));
         return api('m5628/brouillon', p).then(function (r) {
+          var ancienneCopie = copieId();
+          if (cles) cles.acquitter();
           state.draftUid = r.uid;
           state.draftValidity = r.uidvalidity;
+          if (S && ancienneCopie !== copieId()) S.copie.oublier('courriel', ancienneCopie);
           if (pj) pj.apres(r.pieces || [], p.instantane);
           if (auto) auto.enregistre(revisionAuto);
-          if (!silencieux) toast(r.message);
+          if (!silencieux && !r.conflit) toast(r.message);
+          if (r.conflit || r.precedent_absent) signalerAilleurs(r);
           return r;
         });
       }).then(function (r) { delete inflight.save; busy(saveBtn, false); return r; },
@@ -328,7 +395,7 @@
     }
     cancel.addEventListener('click', function () {
       if (auto && auto.sale() && !window.confirm('Fermer sans enregistrer les dernières modifications ? Le dernier brouillon enregistré reste dans Brouillons.')) return;
-      if (auto) auto.arreter();   // fermeture voulue : rien n'est enregistré après coup
+      if (auto) auto.arreter(true);   // fermeture voulue (confirmée) : rien n'est enregistré après coup, copie locale retirée
       c.clear();
     });
     saveBtn.addEventListener('click', function () {
@@ -362,7 +429,7 @@
       return api('m5628/envoyer/confirmer', { token: r.token });
     }
     function reprendre() { confirmBox.hidden = true; c.panel.textContent = ''; c.panel.appendChild(form); if (auto) auto.reprendre(); editor.focus(); }
-    function fini(x) { if (auto) auto.arreter(); if (!x.bandeau) toast(x.message); c.clear(); c.reload(); }   // 5.6.108 : le brouillon en file n'est plus remplacé
+    function fini(x) { if (auto) auto.arreter(true); if (!x.bandeau) toast(x.message); c.clear(); c.reload(); }   // 5.6.108 : le brouillon en file n'est plus remplacé
     function sendDirect(r) {
       inflight.confirm = true; busy(sendBtn, true);
       toast('Envoi en cours…');

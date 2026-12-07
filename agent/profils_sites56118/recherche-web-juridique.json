@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "id": "recherche-web-juridique",
+  "version": "1.0.0",
+  "nom": "Recherche web et sources juridiques",
+  "etat": "page_locale",
+  "origines": [
+    "https://www.legifrance.gouv.fr",
+    "https://www.courdecassation.fr",
+    "https://www.conseil-etat.fr",
+    "https://www.conseil-constitutionnel.fr",
+    "https://eur-lex.europa.eu",
+    "https://curia.europa.eu",
+    "https://hudoc.echr.coe.int",
+    "https://duckduckgo.com",
+    "https://html.duckduckgo.com",
+    "https://www.qwant.com"
+  ],
+  "origine_reglage": "",
+  "ressources": [],
+  "ressources_relevees": false,
+  "parcours": "Chercher, ouvrir, relever des passages datés.",
+  "agent_peut": [
+    "Saisir une recherche sans donnée identifiante.",
+    "Ouvrir les résultats et les textes.",
+    "Relever des passages avec leur date et leur adresse."
+  ],
+  "reserve_avocat": [
+    "Créer un compte ou s’abonner.",
+    "Publier ou envoyer un contenu."
+  ],
+  "reperes": [
+    {"id": "recherche", "genre": "champ", "role": "searchbox|textbox|combobox", "libelle": "recherch|search|mots|query", "selecteur": "input[type=search]"}
+  ],
+  "connexion": [
+    {"etape": "Connexion à un compte personnel, s’il en faut un : faite par l’avocat.", "indice": ""}
+  ],
+  "preuves": [
+    {"id": "releve", "genre": "releve", "libelle": "Passage relevé avec sa date et son adresse."}
+  ],
+  "erreurs": [
+    {"motif": "aucun r[ée]sultat|no results", "message": "Aucun résultat : reformuler la recherche sans donnée identifiante."}
+  ],
+  "interdites": [
+    {"id": "compte", "libelle": "Créer un compte ou s’abonner", "motifs": ["cr[ée]er (un |mon |votre )?compte", "s['’]inscrire", "s['’]abonner", "sign up", "subscribe"], "selecteurs": [], "requetes": [],
+     "message": "Créer un compte ou s’abonner engage le cabinet : c’est à l’avocat de le faire."},
+    {"id": "publier", "libelle": "Publier ou envoyer un contenu", "motifs": ["publier", "envoyer", "poster\\b", "post comment", "send\\b"], "selecteurs": [], "requetes": [],
+     "message": "Publier ou envoyer un contenu sur un site de recherche n’est jamais fait par l’agent."}
+  ],
+  "controle": "Même politique de données pour la requête, la page et le modèle.",
+  "regles": ["politique_donnees"],
+  "avertissements": [
+    "Un passage relevé vaut à sa date : vérifier la version en vigueur avant de le citer."
+  ],
+  "etranger": "",
+  "api": "Une API qualifiée, quand elle existe, passe avant le navigateur."
+}

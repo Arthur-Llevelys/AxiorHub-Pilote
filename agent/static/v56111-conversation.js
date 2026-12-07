@@ -430,7 +430,11 @@
     envoyerBtn.disabled = true;
     envoyerBtn.setAttribute('aria-busy', 'true');
     recu.textContent = 'Envoi en cours…';
-    api(conv('instruction'), corps).then(function (r) {
+    // 5.6.118 (lot E4) : « Refuser » de 3 s AVANT l'envoi quand l'assistant passe par Unsloth (une fois par conversation, choix gardé par le serveur)
+    (window.AX118 ? window.AX118.avantEnvoi({ dossier: mid, fil: fil }) : Promise.resolve('')).then(function (choix) {
+      if (choix === 'accepte' || choix === 'refuse') corps.outils_unsloth = choix;
+      return api(conv('instruction'), corps);
+    }).then(function (r) {
       // reçu conservé AVANT de vider la saisie
       recu.textContent = (r.rejoue ? 'Demande déjà reçue (même envoi) · ' : '') + r.avis + ' · Message n° ' + r.message_id;
       var nouveau = r.thread_id !== fil;

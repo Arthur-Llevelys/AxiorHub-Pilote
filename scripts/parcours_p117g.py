@@ -5,6 +5,9 @@ fausse messagerie IMAP dans le processus du banc, ``tests/faux_imap56106.py``, p
   visibles, grisés sans sélection (atteignables au clavier : Entrée dit quoi faire), avec le nombre de courriels cochés ; « Traiter (IA) »
   remplacé ; barre de la liste sur une ligne, aucun défilement horizontal ; thème sombre ; 390 px : les trois commandes dans « Plus »,
   « Classer automatiquement » ouvre son volet dans l'onglet Lecteur, sans défilement horizontal.
+  5.6.118 : barres ordonnées et alignées à 1920 × 1080 et 1366 × 768, sans sélection et avec un courriel coché (une ligne, boutons de même
+  haut et même hauteur à 2 px près, ordre des groupes), « Plus » réutilisé pendant la sélection, « Déplacer vers… » (recherche comprise,
+  déplacement réel), 390 px sans débordement horizontal.
 - P117gb (G4, G5) : IA en pause, trois courriels cochés : aperçu (deux cas sûrs cochés, un cas « à choisir » jamais coché d'office), dossier
   choisi pour le troisième, « Classer (3) » : courriels réellement déplacés dans les sous-dossiers créés ; bandeau « 3 courriels classés —
   Annuler » : courriels remis, sous-dossiers vides supprimés ; nouveau lot, un courriel déplacé ensuite ailleurs : « Plus › Derniers
@@ -68,9 +71,10 @@ def _hauteur_tete(p):
 def p117ga_barre(banc, s):
     p = s.page
     sortie = Path(banc.sortie)
-    _messagerie(banc)
+    serveur = _messagerie(banc)
     try:
         s.connecter()
+        p118_barres(p, s, sortie, serveur)   # 5.6.118 : barres ordonnées et alignées (avant les contrôles de la 5.6.117)
         for largeur, hauteur in ((1366, 768), (1920, 950)):
             p.set_viewport_size({'width': largeur, 'height': hauteur})
             s.aller('/courriels')
@@ -131,6 +135,132 @@ def p117ga_barre(banc, s):
         s.propre('390 px')
     finally:
         _fin(banc)
+
+
+# ------------------------------------------------------------------------------------------------ P117ga (5.6.118) : barres ordonnées et alignées
+# Sans sélection : [tout] titre (au-delà de 1600 px) · Nouveau · Rechercher · Filtrer · ⟳ · ⋯ Plus — groupe IA aligné à droite.
+# Avec sélection : [tout] « N coché(s) » · groupe IA · Ranger (Déplacer vers…, Dossier client, Archiver, Supprimer) · ⋯ Plus.
+ORDRE_SANS = ('#bx5625 .q116-tout', '#bx5625 #bx5625-title', '#bx5625 .bx5628-new', '#bx5625 .bx5625-search input[name=q]', '#bx5625 [data-q116="filtrer"]',
+              '#bx5625 [data-bx56106="actualiser"]', '#bx5625 .bx56106-outils details.bx56106-plus > summary', '#bx5625 .g117-barre [data-g117="resumer"]',
+              '#bx5625 .g117-barre [data-g117="repondre"]', '#bx5625 .g117-barre [data-g117="classer"]')
+ORDRE_SEL = ('#bx5625 .q116-tout', '#bx56106-actions .bx56106-compte', '#bx56106-actions .g117-barre [data-g117="resumer"]',
+             '#bx56106-actions .g117-barre [data-g117="repondre"]', '#bx56106-actions .g117-barre [data-g117="classer"]', '#bx56106-actions .bx56106-deplacer',
+             '#bx56106-actions .bx56106-client > summary', '#bx56106-actions [data-action="archive"]', '#bx56106-actions [data-action="trash"]',
+             '#bx56106-actions details.bx56106-plus > summary')
+TEXTES = ('#bx5625 .q116-tout', '#bx5625 #bx5625-title', '#bx56106-actions .bx56106-compte')   # alignés sur le milieu des commandes (pas des boutons)
+BOITES_JS = """(sels) => {
+  const h = document.querySelector('#bx5625 .bx5625-head').getBoundingClientRect();
+  return {tete: {top: h.top, height: h.height, left: h.left, right: h.right}, el: sels.map(s => {
+    const n = document.querySelector(s); if (!n) return {sel: s, visible: false};
+    const r = n.getBoundingClientRect(), st = getComputedStyle(n);
+    return {sel: s, visible: r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && !n.closest('[hidden]'),
+            top: r.top, height: r.height, left: r.left, right: r.right, milieu: r.top + r.height / 2};
+  })};
+}"""
+DEBORDE_JS = """() => ['#bx5625 .bx5625-head', '#bx56106-actions'].filter(s => {
+  const n = document.querySelector(s); if (!n || n.closest('[hidden]') || getComputedStyle(n).display === 'none') return false;
+  return n.scrollWidth > n.clientWidth + 1 || n.getBoundingClientRect().right > window.innerWidth + 1;
+})"""
+
+
+def _barre_alignee(p, ordre, quoi):
+    m = p.evaluate(BOITES_JS, list(ordre))
+    el = m['el']
+    print('    P118 %s : barre de %.0f px — %s' % (quoi, m['tete']['right'] - m['tete']['left'],
+          ', '.join('%s %.0f' % (e['sel'].split(' ')[-1], (e['right'] - e['left']) if e['visible'] else -1) for e in el)))
+    absents = [e['sel'] for e in el if not e['visible']]
+    verifier(not absents, '%s : commandes absentes ou cachées : %s' % (quoi, absents))
+    commandes = [e for e in el if e['sel'] not in TEXTES]
+    ref = commandes[0]
+    ecarts = ['%s (haut %.1f, hauteur %.1f)' % (e['sel'], e['top'], e['height']) for e in commandes
+              if abs(e['top'] - ref['top']) > 2 or abs(e['height'] - ref['height']) > 2]
+    verifier(not ecarts, '%s : boutons non alignés sur %s (haut %.1f, hauteur %.1f) : %s' % (quoi, ref['sel'], ref['top'], ref['height'], ecarts))
+    decales = [e['sel'] for e in el if e['sel'] in TEXTES and abs(e['milieu'] - ref['milieu']) > 2]
+    verifier(not decales, '%s : textes hors de la ligne des boutons : %s' % (quoi, decales))
+    desordre = [(a['sel'], b['sel']) for a, b in zip(el, el[1:]) if b['left'] < a['right'] - 1]
+    verifier(not desordre, '%s : ordre inattendu : %s' % (quoi, desordre))
+    verifier(m['tete']['height'] <= ref['height'] + 8, '%s : barre sur plusieurs lignes (%.0f px)' % (quoi, m['tete']['height']))
+    return m
+
+
+def p118_barres(p, s, sortie, serveur):
+    """Barres de la liste ordonnées, sur une ligne et alignées à 1920 et 1366 px (sans sélection, un courriel coché) ; « Déplacer vers… »
+    (recherche comprise) déplace réellement ; « Plus » réutilisé pendant la sélection ; 390 px sans débordement horizontal."""
+    for nom in ('Expertises', 'Factures', 'Procedures', 'Procedures/MARTIN', 'Procedures/DURAND'):
+        if nom not in serveur.boites:
+            serveur.creer(nom)
+    for largeur, hauteur in ((1920, 1080), (1366, 768)):
+        p.set_viewport_size({'width': largeur, 'height': hauteur})
+        s.aller('/courriels')
+        _attendre_liste(p)
+        ordre = ORDRE_SANS if largeur > 1600 else tuple(x for x in ORDRE_SANS if x != '#bx5625 #bx5625-title')   # titre caché sous 1600 px
+        m = _barre_alignee(p, ordre, '%d px sans sélection' % largeur)
+        classer = m['el'][-1]
+        verifier(classer['right'] >= m['tete']['right'] - 4, '%d px : groupe IA non aligné à droite (%.0f / %.0f)' % (largeur, classer['right'], m['tete']['right']))
+        haut_sans = m['tete']['height']
+        s.capture(sortie / ('P118-barre-%d-sans.png' % largeur))
+        uid = p.evaluate("() => document.querySelectorAll('#bx5625-rows .ax-row[data-uid]')[1].getAttribute('data-uid')")
+        _cocher(p, [uid])
+        m = _barre_alignee(p, ORDRE_SEL, '%d px, 1 coché' % largeur)
+        verifier(abs(m['tete']['height'] - haut_sans) <= 2, '%d px : la barre de sélection n’a pas la hauteur de la barre de la liste (%.0f / %.0f)'
+                 % (largeur, m['tete']['height'], haut_sans))
+        verifier(p.locator('#bx56106-actions .bx56106-compte').inner_text().strip() == '1 coché', '%d px : « 1 coché » attendu' % largeur)
+        for sel, quoi in (('#bx5625 .bx5625-search', 'la recherche'), ('#bx5625 .bx5628-new', '« Nouveau »'), ('#bx5625 select.bx56106-deplacer', 'l’ancienne liste « Déplacer… »'),
+                          ('#bx56106-actions .c5670-searchbar', 'une recherche de dossier séparée')):
+            verifier(not p.locator(sel).is_visible(), '%d px, 1 coché : %s reste affiché' % (largeur, quoi))
+        verifier(p.locator('#bx5625 details.bx56106-plus').count() == 1, '« Plus » en double')
+        verifier(p.evaluate(SANS_DEFILEMENT_H) and not p.evaluate(DEBORDE_JS), '%d px, 1 coché : débordement horizontal' % largeur)
+        print('    P118 %d px : barre %.0f px sans sélection, %.0f px avec ; mode %s' % (largeur, haut_sans, m['tete']['height'],
+              p.evaluate("document.querySelector('#bx5625 .bx5625-head').className")))
+        s.capture(sortie / ('P118-barre-%d-selection.png' % largeur))
+        if largeur == 1920:
+            # « Plus » pendant la sélection : Marquer, → Tâche, → Agenda, Imprimer, Enregistrer sous ; Échap referme sur son bouton
+            plus = p.locator('#bx56106-actions details.bx56106-plus > summary')
+            plus.click()
+            for sel, quoi in (('.bx56106-plus-sel .bx56106-marquer-btn', 'Marquer'), ('.bx56106-plus-sel .lx56106-v button:has-text("Tâche")', '→ Tâche'),
+                              ('.bx56106-plus-sel .lx56106-v button:has-text("Agenda")', '→ Agenda'), ('.bx56106-plus-sel .lx56106-v button:has-text("Imprimer")', 'Imprimer'),
+                              ('.bx56106-plus-sel details.lx56106-menu > summary', 'Enregistrer sous'),
+                              ('.bx56106-plus-sel [data-bx56106="actualiser-selection"]', 'Actualiser la liste')):
+                verifier(p.locator('#bx56106-actions ' + sel).is_visible(), '« Plus » pendant la sélection : « %s » absent' % quoi)
+            p.locator('#bx56106-actions .bx56106-plus-sel .bx56106-marquer-btn').click()
+            verifier(p.locator('#bx56106-actions .bx56106-marquer-menu [data-action="lu"]').is_visible(), '« Marquer » ne se déplie pas dans « Plus »')
+            p.keyboard.press('Escape')
+            verifier(p.locator('#bx56106-actions .bx56106-plus-sel .bx56106-marquer-btn').is_visible(), 'Échap dans « Marquer » referme aussi « Plus »')
+            s.capture(sortie / 'P118-plus-selection-1920.png')
+            p.keyboard.press('Escape')
+            verifier(not p.locator('#bx56106-actions .bx56106-plus-sel').is_visible(), 'Échap ne referme pas « Plus »')
+            # « Déplacer vers… » : recherche dans le même panneau, clavier (Échap rend le focus), déplacement réel
+            bouton = p.locator('#bx56106-actions .bx56106-deplacer')
+            verifier(bouton.bounding_box()['width'] <= 220, '« Déplacer vers… » trop large (%.0f px)' % bouton.bounding_box()['width'])
+            bouton.click()
+            panneau = p.locator('#bx56106-deplacer-panneau')
+            verifier(panneau.is_visible() and bouton.get_attribute('aria-expanded') == 'true', '« Déplacer vers… » ne s’ouvre pas')
+            verifier(p.evaluate("document.activeElement.classList.contains('bx56106-deplacer-champ')"), 'le focus n’est pas dans la recherche du dossier')
+            p.keyboard.type('durand')
+            noms = [t.strip() for t in panneau.locator('.bx56106-cible').all_inner_texts()]
+            verifier(noms == ['Procedures › DURAND'], 'recherche « durand » : %r' % noms)
+            p.keyboard.press('Escape')
+            verifier(not panneau.is_visible() and p.evaluate("document.activeElement.classList.contains('bx56106-deplacer')"), 'Échap ne referme pas sur « Déplacer vers… »')
+            bouton.press('ArrowDown')
+            p.keyboard.type('procedures/dur')
+            s.capture(sortie / 'P118-deplacer-1920.png')
+            with p.expect_response(lambda r: '/m56106/boite/actions' in r.url and r.request.method == 'POST') as rep:
+                p.keyboard.press('Enter')
+            verifier(rep.value.json().get('reussis') == 1, 'déplacement : %s' % rep.value.json().get('message'))
+            verifier(len(serveur.boites['Procedures/DURAND']['uids']) == 1 and int(uid) not in serveur.boites['INBOX']['uids'], 'le courriel n’a pas été déplacé')
+            _attendre_liste(p)
+        s.propre('barres ordonnées %d px' % largeur)
+    p.set_viewport_size({'width': 390, 'height': 844})
+    s.aller('/courriels')
+    _attendre_liste(p)
+    verifier(p.evaluate(SANS_DEFILEMENT_H) and not p.evaluate(DEBORDE_JS), '390 px sans sélection : débordement horizontal %s' % p.evaluate(DEBORDE_JS))
+    s.capture(sortie / 'P118-barre-390-sans.png')
+    uid = p.evaluate("() => document.querySelector('#bx5625-rows .ax-row[data-uid]').getAttribute('data-uid')")
+    _cocher(p, [uid])
+    verifier(p.locator('#bx56106-actions').is_visible(), '390 px : barre de sélection absente')
+    verifier(p.evaluate(SANS_DEFILEMENT_H) and not p.evaluate(DEBORDE_JS), '390 px, 1 coché : débordement horizontal %s' % p.evaluate(DEBORDE_JS))
+    s.capture(sortie / 'P118-barre-390-selection.png')
+    s.propre('barres ordonnées 390 px')
 
 
 # ------------------------------------------------------------------------------------------------ P117gb : classer et annuler

@@ -1,0 +1,49 @@
+/* AxiorHub 5.6.118 (lot J) — qualification des modèles par tâche (Paramètres › IA, tableau « Modèles locaux et routage ») et essai guidé
+   avec un dossier fictif (guide de démarrage). Variables existantes ; aucune couleur de fond opaque en dur. */
+.q118 .table, .e118 .table { overflow-x: auto; max-width: 100%; }
+.q118 .q118-table td, .q118 .q118-table th, .e118 .e118-table td, .e118 .e118-table th { vertical-align: top; overflow-wrap: anywhere; }
+.q118 .q118-badges, .q118-resume .q118-ligne { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+.q118-badge, .e118-badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: .85em; line-height: 1.5;
+  background: rgba(127, 127, 127, .14); color: var(--ax-text); }
+.q118-teste, .e118-reussi { background: rgba(46, 160, 67, .18); }
+.q118-insuffisant, .e118-echec { background: rgba(218, 54, 51, .16); }
+.q118-a_tester, .e118-a_configurer, .e118-absent { background: rgba(210, 153, 34, .2); }
+.q118-en_cours, .e118-a_faire { background: rgba(47, 111, 222, .14); }
+.q118 .q118-form { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: flex-end; margin-top: 10px; }
+.q118 .q118-l { display: grid; gap: 2px; min-width: 0; }
+.q118 .q118-l input, .q118 .q118-l select { max-width: 100%; box-sizing: border-box; }
+.q118 .q118-profil { display: grid; grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr); gap: 2px 12px; margin: 8px 0; }
+.q118 .q118-profil dt { font-weight: 600; }
+.q118 .q118-profil dd { margin: 0; overflow-wrap: anywhere; }
+.q118 .q118-encours { margin: 4px 0 0; }
+.q118-resume { margin-top: 14px; }
+.q118-resume .q118-liste { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 6px; }
+.e118 { max-width: 60rem; }
+.e118 .e118-bandeau { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 10px 12px; border-left: 3px solid var(--ax-accent);
+  background: var(--ax-surface-2); border-radius: 4px; margin: 8px 0 12px; }
+.e118 .e118-bandeau code { overflow-wrap: anywhere; }
+.e118 .e118-pause { padding: 6px 10px; border-left: 3px solid var(--ax-line); }
+.e118 .e118-etapes { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 10px; }
+.e118 .e118-etape { border: 1px solid var(--ax-line); border-radius: 6px; padding: 10px 12px; background: var(--ax-surface); }
+.e118 .e118-tete { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.e118 .e118-num { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; border: 1px solid var(--ax-line); font-size: .9em; }
+.e118 .e118-detail { margin: 6px 0; overflow-wrap: anywhere; }
+.e118 .e118-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.e118 .e118-actions form { margin: 0; }
+.e118 .e118-liste { list-style: none; padding: 0; display: grid; gap: 6px; }
+.e118 .e118-liste li { overflow-wrap: anywhere; }
+.e118 .e118-verif, .e118 .e118-prerequis { margin-top: 18px; }
+.e118-carte { margin-top: 18px; }
+/* boutons d'étape et de lancement sans cadre de formulaire ; en-têtes de ligne lisibles (sans capitales imposées) */
+.e118 form.m5-form.m5-inline, .q118 form.m5-form.q118-form { background: none; border: 0; padding: 0; margin: 6px 0; box-shadow: none; }
+:root body[data-carbon] .e118 form.m5-form.m5-inline, :root body[data-carbon] .q118 form.m5-form.q118-form { background: none; border: 0; }
+.e118 .e118-table tbody th, .q118 .q118-table tbody th { text-transform: none; letter-spacing: normal; font-size: inherit; font-weight: 600; }
+.q118 .q118-profil + .table td:last-child { white-space: nowrap; }
+@media (max-width: 640px) {
+  .e118 .e118-table thead, .q118 > .table .q118-table thead { display: none; }
+  .e118 .e118-table, .e118 .e118-table tbody, .e118 .e118-table tr, .e118 .e118-table th, .e118 .e118-table td,
+  .q118 > .table .q118-table, .q118 > .table .q118-table > tbody, .q118 > .table .q118-table > tbody > tr,
+  .q118 > .table .q118-table > tbody > tr > th, .q118 > .table .q118-table > tbody > tr > td { display: block; width: auto; }
+  .e118 .e118-table tr, .q118 > .table .q118-table > tbody > tr { padding: 6px 0; border-bottom: 1px solid var(--ax-line); }
+  .e118 .e118-table td, .e118 .e118-table th, .q118 > .table .q118-table > tbody > tr > * { border: 0; padding: 2px 8px; }
+}

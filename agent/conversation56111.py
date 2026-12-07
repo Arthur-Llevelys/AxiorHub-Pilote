@@ -361,7 +361,10 @@ def envoyer(desk, acteur, mid, data):
 
     def faire():
         out = integration.submit_question(desk, question, matter=mid, thread_id=tid, attachment_ids=pieces,
-                                          page_context={'page': '/dossier', 'matter': mid, 'selected_documents': fichiers}, auteur=a.compte)
+                                          page_context={'page': '/dossier', 'matter': mid, 'selected_documents': fichiers,
+                                                        # 5.6.118 (lot E4) : réponse au « Refuser » de 3 s (outils d'Unsloth), relue et bornée par le service
+                                                        **({'outils118': data['outils_unsloth']} if data.get('outils_unsloth') in ('accepte', 'refuse') else {})},
+                                          auteur=a.compte)
         return {'thread_id': out['thread_id'], 'message_id': out['message_id'], 'job_id': out['job_id'], 'status': out['status'], 'dossier': mid}
     try:
         recu = DI.executer(desk, a.compte, data.get('cle'), 'conversation56111/instruction', parametres, faire)
@@ -681,7 +684,7 @@ def onglet_html(desk, auth, prefix, m, args):
             'placeholder="Ex. : analyse les dernières conclusions adverses et prépare les points de réponse"></textarea>'
             '<div class="c111-outils"><button type="button" class="c111-micro" id="c111-micro" data-c111-micro title="Dicter" aria-label="Dicter">%s</button>'
             '<label class="ax-btn ghost c111-joindre">Joindre<input type="file" class="sr-only" data-c111-joindre multiple '
-            'accept=".pdf,.docx,.txt,.md,.csv,.odt,.eml"></label>'
+            'accept=".pdf,.docx,.txt,.md,.csv,.odt,.eml,.zip"></label>'
             '<span class="c111-statut-micro ax-muted" data-c111-micro-statut role="status"></span>'
             '<button type="submit" class="ax-btn c111-envoyer" data-c111-envoyer>Envoyer</button></div>'
             '<ul class="c111-pieces" data-c111-pieces aria-label="Pièces jointes à la prochaine instruction"></ul>'
@@ -711,5 +714,5 @@ def page_dossier(desk, auth, prefix, args, shell, m):
     contenu = P._safe('Conversation IA', onglet_html, desk, auth, prefix, m, args)
     body += '<div class="c111-page">%s</div></div>' % contenu
     head = ''.join('<script defer src="%s/static/%s"></script>' % (e(prefix), n)
-                   for n in ('v5627.js', 'v5679.js', 'v5698-fiche.js', 'v56108-fichiers.js', 'v56111-conversation.js'))
+                   for n in ('v5627.js', 'v5679.js', 'v5698-fiche.js', 'v56108-fichiers.js', 'v56118-moteur.js', 'v56111-conversation.js'))   # 5.6.118 (lot E4) : « Refuser » de 3 s
     return shell(matter_display(m), body, prefix, auth['csrf'], '/dossiers', head)

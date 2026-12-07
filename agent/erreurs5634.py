@@ -604,6 +604,8 @@ MESSAGES = {
     'aucune_piece_selectionnee_lisible': 'Aucune des pièces choisies n’est lisible dans l’index du dossier : actualisez le dossier ou changez la sélection.',
     'manifeste_non_applicable': 'Une recherche juridique ne porte pas sur une sélection de pièces.',
     'cle_idempotence_deja_utilisee': 'Cette demande porte la clé d’une demande différente : relancez-la depuis l’écran.',
+    'cle_idempotence_invalide': 'Numéro de commande illisible : rechargez la page puis réessayez (votre texte est conservé sur ce poste).',   # 5.6.118 (lot F)
+    'enregistrement_en_cours': 'Un enregistrement de ce texte est déjà en cours : il sera repris dans quelques secondes.',   # 5.6.118 (lot F)
     'version_produite_introuvable': 'La version de fiche produite par ce travail est introuvable.',
     'commentaire_invalide': 'Commentaire trop long.',
     'correction_a_preciser': 'Précisez la correction demandée.',
@@ -727,3 +729,10 @@ MESSAGES.update({
     'donnees_de_test': 'Données de test : elles ne peuvent confirmer aucune partie réelle.',
     'acte_verrouille': 'Cette partie figure dans un acte signé ou transmis : seule une proposition de correction est possible.',
 })
+MESSAGES.setdefault('moteur_piper_absent', 'Le moteur des voix naturelles (Piper) n’est pas présent sur cette installation : la voix par défaut est utilisée.')   # 5.6.118 (lot N2)
+MESSAGES.setdefault('voix_non_installee', 'Cette voix n’est pas installée sur ce serveur : l’administrateur l’installe dans Paramètres › Voix.')   # 5.6.118 (lot N2)
+MESSAGES.setdefault('voix_deja_installees', 'Toutes les voix demandées sont déjà installées.')   # 5.6.118 (lot N2)
+MESSAGES.setdefault('installation_voix_en_cours', 'Un téléchargement de voix est déjà en cours : attendez qu’il se termine.')   # 5.6.118 (lot N2)
+MESSAGES.setdefault('empreinte_voix_differente', 'Le fichier de voix reçu ne correspond pas à la version contrôlée : il n’a pas été gardé.')   # 5.6.118 (lot N2)
+MESSAGES.setdefault('redirection_refusee', 'Le téléchargement a été redirigé hors du dépôt officiel : il a été refusé.')   # 5.6.118 (lot N2)
+MESSAGES.setdefault('voix_inconnue', 'Voix inconnue.')   # 5.6.118 (lot N2)

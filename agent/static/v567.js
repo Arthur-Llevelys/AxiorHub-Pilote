@@ -217,19 +217,23 @@
     c.append(el('div', m.panneau?.libelle || m.label, 'mission567-state'), demandeBloc(m));   // 5.6.97 : état explicite, en mots
     window.AX108accueil?.recu(m, c);   // 5.6.108 (lot A) : reçu (numéro technique) ; « Retrouver dans Missions » reste visible
     if (m.panneau?.geste) c.append(el('p', m.panneau.geste, 'mission5697-geste'));
+    window.AX56118mission?.accord(m, c);   // 5.6.118 (lot I, I1) : accord de mission (phrase, « Prendre en charge », détail replié, état réel)
     const choix97 = new Map(); if (m.state === 'decision') (m.exceptions || []).forEach(x => (x.candidates || []).forEach(y => choix97.set(y.id, y.label)));
     if (m.state === 'decision' && (choix97.size || (m.exceptions || []).some(x => ['dossier_requis', 'dossier_ambigu', 'changement_dossier'].includes(x.code))))
       c.append(choixDossier(m, choix97));   // 5.6.97 : le choix attendu en tête de carte, visible sans défiler
     if (m.subtitle) c.append(el('p', m.subtitle, 'mission567-sub'));   // 5.6.61 : action de l'agent, sous l'objet
     c.append(el('p', m.matter_label || 'Tout le cabinet', 'mission115-dossier-carte'));
     rattachement(m, c);
-    if (m.kind === 'pieces56117') window.axiorhubPieces56117?.carte(m, c);   // 5.6.117 (lot H) : pièces au soutien d'un acte (tableau, format, résultat) dans la carte
+    if (m.kind === 'pieces56117') window.axiorhubPieces56117?.carte(m, c);
+    if (m.resultat118) resultat118(m, c);   // 5.6.118 (lot O) : carte commune « Résultat à valider » d'une mission (questions regroupées, fichiers, validation de l'ensemble)
+    if (m.kind === 'facture56118') window.axiorhubFactures56118?.carte(m, c);   // 5.6.118 (lot D) : devis ou facture en brouillon (fiche, questions, résultat à valider) dans la carte   // 5.6.117 (lot H) : pièces au soutien d'un acte (tableau, format, résultat) dans la carte
     // 5.6.89 (B11) : la ligne du plan dit ce qui est attendu ; seule une preuve annonce un dépôt
     const lignes = m.lignes || {demande: m.plan?.deliverable ? 'Résultat attendu : ' + m.plan.deliverable : ''};
     if (m.job?.progress) c.append(el('p', m.job.progress, 'muted'));
     if (lignes.demande) c.append(el('p', lignes.demande, 'muted'));
     if (lignes.prepare) c.append(el('p', lignes.prepare, 'ws-ai-result-meta'));
     if (lignes.depot) c.append(el('p', '✓ ' + lignes.depot, 'ws-ai-result-meta'));
+    window.AX56118mission?.echanges(m, c);   // 5.6.118 (lot I, I2) : échanges réellement effectués (une ligne, « Détails des échanges »)
     const r = m.result || {};
     if (r.text) {const d = el('details', undefined, 'mission115-reponse'); d.dataset.cle = 'reponse'; d.open = !!options.page; d.append(el('summary', 'Lire la réponse et ses sources'), el('pre', r.text)); c.append(d);}
     if (m.ordalie?.documents?.length) window.AX113documents?.(m.ordalie.documents, m.ordalie.id, c);   // 5.6.113 : documents d'Ordalie : Ouvrir, Afficher dans le dossier
@@ -304,6 +308,13 @@
     c.append(pied(m, r, options));
     if (m.id) c.append(details(m)); return c;
   }
+  // 5.6.118 (lot O) : script de la carte « Résultat à valider » chargé à la première mission qui en a une (même origine, sans changer l'en-tête des pages)
+  function resultat118(m, c) {
+    if (window.axiorhubResultat56118) { window.axiorhubResultat56118.carte(m, c); return; }
+    let s = document.querySelector('script[data-r118]');
+    if (!s) { s = document.createElement('script'); s.src = prefix + '/static/v56118-resultat.js'; s.dataset.r118 = '1'; document.head.append(s); }
+    s.addEventListener('load', () => window.axiorhubResultat56118?.carte(m, c), {once: true});
+  }
   // 5.6.115 (E3) : actions de la mission dans un pied (Ouvrir / Relire, Relancer, Annuler), toujours visible dans le détail de la page Missions
   function pied(m, r, options) {
     const p = el('div', undefined, 'mission115-pied');
@@ -313,12 +324,10 @@
     if (m.kind === 'document' && r.checks && !r.checks.lawyer_validation && r.path) {
       const b = el('button', 'Valider ce projet (avocat)'); b.type = 'button'; b.dataset.missionControl = 'validate'; p.append(b);
     }
-    if (['error', 'paused', 'suggested', 'interrupted'].includes(m.state)) {
-      const b = el('button', m.state === 'suggested' ? 'Démarrer la préparation' : (m.state === 'error' ? 'Relancer' : 'Reprendre')); b.type = 'button'; b.dataset.missionControl = 'resume'; p.append(b);
+    if (['error', 'suggested'].includes(m.state)) {
+      const b = el('button', m.state === 'error' ? 'Relancer' : 'Démarrer la préparation'); b.type = 'button'; b.dataset.missionControl = 'resume'; p.append(b);
     }
-    if (['creating', 'queued', 'running'].includes(m.state)) {
-      const b = el('button', 'Suspendre', 'ghost'); b.type = 'button'; b.dataset.missionControl = 'pause'; p.append(b);
-    }
+    paire(m, p);   // 5.6.118 (lot L) : UNE paire Pause / Reprendre pour la mission et son accord
     // 5.6.97 : la carte rafraîchie garde « Annuler la mission » (un projet déjà déposé reste dans le dossier)
     if (m.id && !m.complex && !['cancelled', 'verified', 'prepared', 'abstained'].includes(m.state)) {
       const x = el('button', 'Annuler la mission', 'ghost'); x.type = 'button'; x.dataset.mission5636 = 'annuler';
@@ -328,6 +337,49 @@
       const x = el('button', 'Retirer de la liste', 'ghost'); x.type = 'button'; x.dataset.mission5636 = 'retirer'; p.append(x);
     }
     return p;
+  }
+  // 5.6.118 (lot L) : une seule paire Pause / Reprendre sur la carte (auparavant : « Suspendre / Reprendre » de la mission dans le pied et
+  // « Pause / Reprendre » de l'accord du lot I dans son bloc). Le bouton agit sur ce qui tourne : l'accord (aucun nouvel effet externe) et la
+  // mission (son travail). En pause si l'un des deux l'est ; « Reprendre » relance ce qui est en pause, l'accord d'abord. L'état affiché
+  // ensuite est celui que le serveur relit (mission relue après l'action), jamais celui que le bouton suppose.
+  function paire(m, p) {
+    const acc = m.accord56118?.accord, vivant = !!acc && ['active', 'suspendue'].includes(acc.etat);
+    const tourne = ['creating', 'queued', 'running'].includes(m.state), arretee = ['paused', 'interrupted'].includes(m.state);
+    const accordPause = vivant && acc.etat === 'suspendue';
+    let b = null;
+    if (arretee || accordPause) {
+      b = el('button', 'Reprendre'); b.dataset.missionControl = 'resume'; b.dataset.missionAussi = arretee ? '1' : '';
+      if (accordPause) { b.dataset.accordId = acc.id; b.dataset.accordVersion = acc.revision; }
+      b.title = arretee && accordPause ? 'Reprendre la mission et son accord' : (accordPause ? 'Reprendre l’accord de la mission' : 'Reprendre la mission');
+    } else if (tourne || (vivant && acc.etat === 'active')) {
+      b = el('button', 'Pause', 'ghost'); b.dataset.missionControl = 'pause'; b.dataset.missionAussi = tourne ? '1' : '';
+      if (vivant) { b.dataset.accordId = acc.id; b.dataset.accordVersion = acc.revision; }
+      b.title = tourne && vivant ? 'Mettre en pause la mission et son accord (aucun nouvel effet externe)' : (vivant ? 'Mettre l’accord en pause (aucun nouvel effet externe)' : 'Mettre la mission en pause');
+    }
+    if (b) { b.type = 'button'; b.dataset.paire118 = '1'; p.append(b); }
+  }
+  async function basculer(c, b, action) {
+    b.disabled = true; ++revision; let erreur = '';
+    note(action === 'pause' ? 'Mise en pause…' : 'Reprise…');
+    if (b.dataset.accordId && window.AX56118mission?.changer) {
+      try { await window.AX56118mission.changer(action === 'pause' ? 'pause' : 'reprendre', b.dataset.accordId, b.dataset.accordVersion); }
+      catch (e) { erreur = e.message; }
+    }
+    // une reprise de l'accord refusée ne relance pas la mission (son prochain effet serait refusé) ; une pause va toujours jusqu'à la mission
+    if (b.dataset.missionAussi === '1' && !(erreur && action === 'resume')) {
+      try { await api('mission/control', {id: c.dataset.missionId, action, matter: ''}); } catch (e) { erreur = erreur || e.message; }
+    }
+    const rev = ++revision;
+    try {
+      const m = await api('mission?id=' + encodeURIComponent(c.dataset.missionId));   // état RELU par le serveur après l'action
+      if (rev === revision && (currentMission?.id === m.id || current.contains(c))) show(m);
+      if (PM) PM.recevoir(m);
+      if (!erreur) note(m.panneau?.libelle || m.label);
+    } catch (e) { erreur = erreur || e.message; }
+    if (erreur) note(erreur);
+    b.disabled = false;
+    await refreshList();
+    document.dispatchEvent(new Event('axiorhub:activity'));
   }
   // 5.6.115 (C1) : demande partie sans dossier (rattachement faible) : « Dossier possible : … — Rattacher » relance la même demande dans ce dossier
   function rattachement(m, c) {
@@ -458,6 +510,16 @@
     catch { /* Un autre compte ne récupère pas cette mission. */ }
   }
   window.axh567Suivre = refreshCurrent;   // 5.6.113 : la réponse d'Ordalie arrivée : la carte de la mission est relue tout de suite
+  // 5.6.118 (lot L) : carte entière relue après un geste sur l'accord (Prendre en charge, Arrêter, extension) : le pied (paire Pause /
+  // Reprendre) suit l'état relu par le serveur, dans le volet comme dans le détail de la page Missions
+  window.axh567Relire = async id => {
+    if (!id) return;
+    try {
+      const m = await api('mission?id=' + encodeURIComponent(id));
+      if (current.firstElementChild?.dataset.missionId === m.id) show(m);
+      if (PM) PM.recevoir(m);
+    } catch { /* mission devenue inaccessible : rien n'est affiché à sa place */ }
+  };
   function refreshList(force) { return PM ? PM.actualiser(force !== false) : Promise.resolve(); }   // 5.6.115 (C3) : page Missions, ligne par ligne
   function lireComposeur() {
     return {instruction: question.value.trim(), matter: matter.value, attachments: [...attachments], intent: intentSelect?.value || 'auto',
@@ -472,11 +534,22 @@
   // « reprendre » = l'ancienne tentative, inchangée, même clé. Un refus confirmé libère la clé ; un reçu incertain propose les deux gestes.
   async function envoyer(mode) {
     if (sending || uploadBusy) return;
+    avertissementDurable('');
     let payload;
     if (mode === 'reprendre') { if (!tentativeIncertaine) return; payload = tentativeIncertaine.payload; }
     else {
       const champs = lireComposeur(); if (!champs.instruction) {note('Décrivez le résultat attendu.'); question.focus({preventScroll: true}); return;}
-      payload = tentativeIncertaine && empreinte(champs) === tentativeIncertaine.empreinte ? tentativeIncertaine.payload : gele({...champs, request_key: token()});
+      if (tentativeIncertaine && empreinte(champs) === tentativeIncertaine.empreinte) payload = tentativeIncertaine.payload;   // même demande : même choix, même clé
+      else {
+        // 5.6.118 (lot L, décision 4) : « Refuser » de 3 s AVANT l'envoi quand l'assistant passe par Unsloth (une fois par conversation ; le
+        // serveur dit s'il faut l'afficher). Pendant ces 3 s rien n'est parti : Envoyer est verrouillé, le texte reste dans le champ.
+        sending = true; send.disabled = true; ++revision;   // un suivi lancé avant ce geste ne remplace plus la carte
+        afficherProvisoire(carteProvisoire('envoi', 'Envoi en cours', champs.instruction, 'Transmission au serveur… Le texte reste dans le champ tant que le serveur n’a pas confirmé la réception.'));
+        let outils = '';
+        try { outils = window.AX118 ? await window.AX118.avantEnvoi({dossier: champs.matter, fil: champs.context.thread_id}) : ''; }
+        finally { sending = false; }
+        payload = gele({...champs, context: {...champs.context, ...(['accepte', 'refuse'].includes(outils) ? {outils118: outils} : {})}, request_key: token()});
+      }
     }
     const ancienne = tentativeIncertaine && tentativeIncertaine.payload !== payload ? tentativeIncertaine : null;
     const rev = ++revision; sending = true; send.disabled = true;
@@ -515,12 +588,25 @@
     maj(); question.addEventListener('input', maj);
     note('Envoi à vérifier : ' + e.message);
   }
+  // 5.6.118 : l'avertissement reste affiché au-dessus de la carte jusqu'au prochain envoi (la ligne d'état, souvent masquée, était
+  // aussitôt réécrite par le suivi de la mission : l'avertissement pouvait ne jamais être vu)
+  function avertissementDurable(texte) {
+    let a = dock.querySelector('[data-ai-ancienne-recue]');
+    if (!texte) { if (a) a.remove(); return; }
+    if (!a) {
+      a = el('article', undefined, 'mission567-card'); a.dataset.aiAncienneRecue = '1'; a.dataset.etat = 'avertissement'; a.setAttribute('role', 'alert');
+      current.before(a);
+    }
+    a.replaceChildren(el('p', texte, 'warn'));
+  }
   async function avertirAncienne(ancienne) {   // 5.6.97 (B08) : la demande modifiée part avec une nouvelle clé ; l'ancienne, si elle a été reçue, est signalée
+    let texte;
     try {
       const data = await api('missions');
       const recue = (data.missions || []).find(x => x.request_key === ancienne.payload.request_key);
-      if (recue) note('Attention : l’ancienne demande « ' + extrait(ancienne.payload.instruction, 60) + ' » avait aussi été reçue (' + (recue.panneau?.libelle || recue.label) + '). Annulez-la dans Missions si elle n’est plus utile.');
-    } catch { note('L’ancienne demande n’a pas pu être vérifiée : consultez Missions.'); }
+      if (recue) texte = 'Attention : l’ancienne demande « ' + extrait(ancienne.payload.instruction, 60) + ' » avait aussi été reçue (' + (recue.panneau?.libelle || recue.label) + '). Annulez-la dans Missions si elle n’est plus utile.';
+    } catch { texte = 'L’ancienne demande n’a pas pu être vérifiée : consultez Missions.'; }
+    if (texte) { note(texte); avertissementDurable(texte); }
   }
   send.addEventListener('click', () => envoyer('nouvelle'));
   document.addEventListener('click', async event => {
@@ -541,6 +627,7 @@
     const c = b.closest('[data-mission-id]'), choix = c.querySelector('.mission567-choice'), action = b.dataset.missionControl;
     const dossier = b.dataset.matter || (action === 'resolve' ? choix?.value : '') || '';
     if (action === 'resolve' && !dossier) { note('Choisissez d’abord le dossier de cette demande.'); choix?.focus({preventScroll: true}); return; }
+    if (b.dataset.paire118) { await basculer(c, b, action); return; }   // 5.6.118 (lot L) : paire unique Pause / Reprendre
     await controler(c, b, action, dossier);
   });
   // 5.6.115 (C2) : « Lancement en cours… » affiché au premier clic ; toute la zone du choix est verrouillée jusqu'à la réponse (pas de second clic)
@@ -625,6 +712,13 @@
     function ramener(li) { if (!li) return; const h = liste.clientHeight; if (li.offsetTop < liste.scrollTop || li.offsetTop + li.offsetHeight > liste.scrollTop + h) liste.scrollTop = Math.max(0, li.offsetTop - h / 3); }
     function majListe(missions) {
       const vus = new Set(), haut = liste.scrollTop; let avant = null, decalage = 0;
+      // 5.6.118 (lot G) : ancre = première ligne visible ; les lignes au-dessus peuvent changer de hauteur (états qui avancent, polices du
+      // système) : la ligne ancre est remise exactement où elle était, sans dépendre de l'ancrage de défilement du navigateur
+      // la mission choisie, si elle est dans la vue, est l'ancre : c'est la ligne que l'on regarde (sous Linux, les lignes visibles au-dessus
+      // d'elle changent aussi de hauteur quand leur état avance : l'ancre « première ligne visible » la laissait monter, GitHub run 47630299664)
+      const lis = [...liste.querySelectorAll(':scope > li')].filter(x => !x.hidden);
+      const elue = choisie ? lis.find(x => x.dataset.missionId === choisie && x.offsetTop >= haut && x.offsetTop < haut + liste.clientHeight) : null;
+      const ancre = elue || lis.find(x => x.offsetTop + x.offsetHeight > haut), ecartAncre = ancre ? ancre.offsetTop - haut : 0;
       missions.forEach(m => {
         vus.add(m.id); parId.set(m.id, m);
         let li = liste.querySelector(':scope > li[data-mission-id="' + CSS.escape(m.id) + '"]');
@@ -637,8 +731,10 @@
         avant = li;
       });
       liste.querySelectorAll(':scope > li').forEach(li => { if (!vus.has(li.dataset.missionId)) { if (li.offsetTop < haut) decalage -= li.offsetHeight; parId.delete(li.dataset.missionId); li.remove(); } });
-      if (decalage) liste.scrollTop = haut + decalage;
-      appliquerFiltre(); marquer();
+      appliquerFiltre();
+      if (ancre && ancre.isConnected && !ancre.hidden) { const cible = Math.max(0, ancre.offsetTop - ecartAncre); if (Math.abs(liste.scrollTop - cible) > 1) liste.scrollTop = cible; }
+      else if (decalage) liste.scrollTop = haut + decalage;
+      marquer();
     }
     async function actualiser(force, detailSeul) {
       if (!force && (!auto || document.hidden)) return;

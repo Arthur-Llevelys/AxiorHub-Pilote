@@ -65,7 +65,12 @@ QUALIFICATIONS = {
     'a_tester': 'À tester',
     'a_requalifier': 'À requalifier : poids, profil ou modèle modifiés depuis le test',
     'autre_modele': 'Autre modèle que qwen3.5:9b : la recette Qwen reste à faire',
+    # 5.6.118 (décision de l'avocat du 2026-12-06) : moteur local (llama-server / Unsloth) de la même famille que le modèle testé sur Ollama
+    'qualifie_par_equivalence': 'Qualifié par équivalence : même famille que le modèle testé sur Ollama, non testé sur ce moteur',
 }
+# 5.6.118 : reprise de la qualification d'Ollama pour le moteur local, décidée par l'administrateur (aucune nouvelle recette) ; liée à
+# l'empreinte sha256 du fichier GGUF relevée à l'installation : un autre fichier la rend caduque (« à requalifier »).
+QUALIF_EQUIV_KEY = 'navigateur56118:qualification_equivalence'
 ORIGINES = {'explicite': 'Choisi pour le navigateur', 'reglage_global': 'Défini par un réglage global : à confirmer',
             'herite_assistant': 'Héritée de l’assistant', 'herite_politique': 'Héritée de la politique du cabinet'}
 MESSAGES = {
@@ -81,6 +86,12 @@ MESSAGES = {
     'navigateur_version_modele_a_requalifier': 'Les poids du modèle ont changé pendant la séance : qualification à refaire.',
     'navigateur_modele_distant': 'Le modèle Ollama choisi est distant (cloud) : refusé pour le navigateur local.',
     'navigateur_profil_non_transmis': 'Le profil du navigateur n’a pas été transmis tel quel au modèle : appel refusé.',
+    'navigateur_moteur_local_non_local': 'Le moteur local n’est pas à une adresse locale : refusé pour le navigateur.',
+    'equivalence_sans_recette_ollama': 'Aucune recette réussie n’est enregistrée pour qwen3.5:9b sur Ollama : il n’y a pas de qualification à reprendre. '
+                                       'Le navigateur reste utilisable sur le moteur local, avec l’état « À tester », comme sur Ollama.',
+    'equivalence_autre_famille': 'Le modèle du navigateur sur le moteur local n’est pas de la famille Qwen3.5-9B : la qualification d’Ollama ne s’y applique pas.',
+    'equivalence_moteur_non_choisi': 'Choisissez d’abord le moteur local pour le navigateur (ligne « Navigateur supervisé »).',
+    'equivalence_empreinte_absente': 'Empreinte du fichier du modèle inconnue (relevée par l’installation) : la reprise ne peut pas être liée aux poids.',
 }
 
 
@@ -441,8 +452,21 @@ def choix(config):
     return {'provider': provider, 'model': model, 'revision': 0, 'origine': 'herite_assistant'}
 
 
-def profil_pour(model):
-    return PROFIL_QWEN if model == MODEL_CIBLE else PROFIL_GENERIQUE
+def meme_famille(model):
+    """5.6.118 : nom de modèle du moteur local de la famille Qwen3.5-9B (« Qwen3.5-9B-Q4_K_M », « qwen3.5-9b »…), hors variantes 27B/35B."""
+    plat = re.sub(r'[^a-z0-9]', '', str(model or '').lower())
+    return 'qwen359b' in plat
+
+
+def profil_pour(model, ptype='ollama'):
+    if model == MODEL_CIBLE or (ptype == 'openai_local' and meme_famille(model)):
+        return PROFIL_QWEN
+    return PROFIL_GENERIQUE
+
+
+def _moteur_local_ok(provider):
+    from .moteur56118 import est_local
+    return est_local({**provider, 'type': 'openai_local'})
 
 
 def config_navigateur(config):
@@ -457,13 +481,18 @@ def config_navigateur(config):
     if not provider or not provider.get('enabled', True):
         raise Stop('fournisseur_ia_inactif')
     ptype = provider.get('type', 'ollama')
-    if local_seul_actif() and ptype != 'ollama':
+    # 5.6.118 (décision de l'avocat du 2026-12-06) : le moteur local (llama-server ou Unsloth) peut remplacer Ollama pour le navigateur,
+    # à une adresse locale seulement ; même verrou (modèle, profil, empreinte des poids), aucun repli.
+    local118 = ptype == 'openai_local'
+    if local118 and not _moteur_local_ok(provider):
+        raise Stop('navigateur_moteur_local_non_local')
+    if local_seul_actif() and ptype != 'ollama' and not local118:
         raise Stop('modele_local_requis')
     rule = _politique(config)
     from . import politique5682
-    if rule and not politique5682.is_allowed(rule, ptype, c['provider']):
+    if rule and not politique5682.is_allowed(rule, 'ollama' if local118 else ptype, c['provider']):
         raise Stop('navigateur_modele_interdit_par_politique')
-    if ptype != 'ollama':
+    if ptype != 'ollama' and not local118:
         if not provider.get('external_data_allowed', False):
             raise Stop('fournisseur_externe_non_autorise')
         if rule and not rule['consentement']:
@@ -473,7 +502,7 @@ def config_navigateur(config):
         raise Stop('modele_fournisseur_absent')
     if ptype == 'ollama' and _nuage(model):
         raise Stop('navigateur_modele_distant')
-    profil = profil_pour(model)
+    profil = profil_pour(model, ptype)
     valide = options_profil(profil)
     base = dict(provider)
     for cle in REPLIS:
@@ -484,6 +513,8 @@ def config_navigateur(config):
                  'navigateur109': {'profil': profil['id'], 'version': PROFIL_VERSION, 'think': valide['think'], 'options': valide['options']}})
     if ptype == 'ollama':
         base.update({'context_mode': 'fixe', 'num_ctx': valide['options']['num_ctx'], 'disable_thinking': not valide['think']})
+    elif local118:      # rien ne quitte le cabinet : pas de borne « externe » ; la réflexion suit le profil (désactivée)
+        base['reflexion'] = 'activee' if valide['think'] else 'desactivee'
     else:
         from .hybrid400 import policy as hybrid_policy
         base['max_context_chars'] = max(8000, min(int(base.get('max_context_chars') or 65000), int(hybrid_policy(config).get('max_external_characters') or 120000) - 15000))
@@ -535,6 +566,35 @@ def verifier_requete(m, req):
     return True
 
 
+def verifier_local(m, req):
+    """5.6.118 : contrôle de la requête FINALEMENT émise vers le moteur local (``moteur56118.completer``) : même verrou que pour Ollama
+    (modèle exact, empreinte inchangée, profil transmis tel quel, réflexion coupée, schéma de sortie présent, aucun outil d'Unsloth)."""
+    cfg = m.cfg
+    pin = cfg.get('browser_pin109') or {}
+    garde_complet(cfg)
+    if getattr(m, 'provider_type', '') != 'openai_local' or pin.get('provider_type') != 'openai_local':
+        raise Stop('navigateur_modele_modifie')
+    if req.get('model') != pin.get('model'):
+        raise Stop('navigateur_modele_modifie')
+    if pin.get('digest') and cfg.get('digest_observe109') and pin['digest'] != cfg['digest_observe109']:
+        raise Stop('navigateur_version_modele_a_requalifier')
+    attendues, _ = options_transport(cfg)
+    if any(req.get(k) != v for k, v in attendues.items()):
+        raise Stop('navigateur_profil_non_transmis')
+    pense = bool((cfg.get('navigateur109') or {}).get('think'))
+    if (req.get('chat_template_kwargs') or {}).get('enable_thinking') is not pense:
+        raise Stop('navigateur_profil_non_transmis')
+    if 'response_format' not in req or req.get('enable_tools') or req.get('enabled_tools'):
+        raise Stop('navigateur_profil_non_transmis')
+    return True
+
+
+def options_requete_locale(cfg):
+    """Champs du profil du navigateur pour l'API compatible OpenAI (llama-server et Unsloth acceptent top_k, min_p, repeat_penalty)."""
+    attendues, _ = options_transport(cfg)
+    return dict(attendues)
+
+
 def verifier_externe(m):
     """Fournisseur externe choisi explicitement pour le navigateur (si la politique le permet) : même verrou fournisseur/modèle."""
     garde_complet(m.cfg)
@@ -571,8 +631,54 @@ def _lire_reglage(config, key):
         return None
 
 
+def observer_digest_local(cfg, http=None):
+    """5.6.118 : empreinte des poids du moteur local, sur le modèle d'``observer_digest`` : le fichier réellement chargé par llama-server
+    (``/props``) est comparé au fichier dont l'installation a relevé le sha256 (profil du modèle). Même fichier → ``sha256:<empreinte>`` ;
+    autre fichier → marque propre à ce fichier (jamais l'empreinte attendue) ; profil sans empreinte (Unsloth Studio) ou moteur muet → ''."""
+    from .moteur56118 import client, profils
+    prof = profils(cfg.get('state_dir')).get(str(cfg.get('model') or ''))
+    emp = str((prof or {}).get('empreinte') or '') if isinstance(prof, dict) else ''
+    if not re.fullmatch(r'[0-9a-f]{64}', emp):
+        return ''
+    try:
+        props = (http or client(cfg, 10)).json('GET', '/props')
+    except Stop:
+        return ''
+    chemin = str((props or {}).get('model_path') or '') if isinstance(props, dict) else ''
+    charge = re.split(r'[\\/]', chemin)[-1]
+    attendu = re.split(r'[\\/]', str(prof.get('fichier') or ''))[-1]
+    if not charge:
+        return ''
+    if charge == attendu:
+        return 'sha256:' + emp
+    return 'fichier:' + hashlib.sha256(charge.encode('utf-8')).hexdigest()[:24]
+
+
+def recette_ollama_reussie(config):
+    recu = _lire_reglage(config, QUALIF_KEY)
+    if not isinstance(recu, dict) or recu.get('modele') != MODEL_CIBLE:
+        return None
+    try:
+        return recu if int(recu.get('reussites') or 0) >= int(recu.get('executions') or 0) >= 30 else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _qualification_locale(config, pin, digest):
+    if not meme_famille(pin.get('model')):
+        return 'autre_modele'
+    eq = _lire_reglage(config, QUALIF_EQUIV_KEY)
+    if not isinstance(eq, dict) or eq.get('modele') != pin.get('model') or eq.get('fournisseur') != pin.get('provider'):
+        return 'a_tester'
+    if eq.get('profil') != pin.get('profile') or (digest and eq.get('digest') != digest):
+        return 'a_requalifier'
+    return 'qualifie_par_equivalence' if digest and eq.get('digest') == digest else 'a_tester'
+
+
 def qualification(config, pin, digest=''):
     """État de qualification du couple (modèle, digest, profil) sur ce poste, d'après le reçu de recette enregistré."""
+    if pin and pin.get('provider_type') == 'openai_local':      # 5.6.118 : reprise d'Ollama décidée par l'administrateur
+        return _qualification_locale(config, pin, digest)
     if not pin or pin.get('provider_type') != 'ollama' or pin.get('model') != MODEL_CIBLE:
         return 'autre_modele'
     recu = _lire_reglage(config, QUALIF_KEY)
@@ -601,6 +707,18 @@ def preparer_seance(s, cfg, desk=None):
             s._digest_epoch = getattr(s, 'epoch', 0)
         digest = s.digest
         verifier_cible(cfg, model_attendu=pin['model'], digest_attendu=s.digest, digest_observe=digest)
+        cfg['browser_pin109'] = {**pin, 'digest': digest}
+        cfg['digest_observe109'] = digest
+    elif pin.get('provider_type') == 'openai_local':     # 5.6.118 : même règle avec le fichier GGUF chargé par le moteur local
+        if getattr(s, '_digest_epoch', None) != getattr(s, 'epoch', 0) or not getattr(s, 'digest', ''):
+            observe = observer_digest_local(cfg)
+            if getattr(s, 'digest', '') and observe != s.digest:
+                raise Stop('navigateur_version_modele_a_requalifier')
+            s.digest = observe
+            s._digest_epoch = getattr(s, 'epoch', 0)
+        digest = s.digest
+        if cfg.get('model') != pin.get('model'):
+            raise ContratInvalide('navigateur_modele_modifie')
         cfg['browser_pin109'] = {**pin, 'digest': digest}
         cfg['digest_observe109'] = digest
     etat = qualification(cfg.get('external_policy_config') or {}, pin, digest)
@@ -637,7 +755,15 @@ def etat_reglage(desk):
         return out
     pin = cfg['browser_pin109']
     recu = _lire_reglage(desk.c, QUALIF_KEY)
-    etat = qualification(desk.c, pin, str((recu or {}).get('digest') or '') if isinstance(recu, dict) else '')
+    if pin.get('provider_type') == 'openai_local':      # 5.6.118 : empreinte liée à la reprise ; confirmée par le fichier chargé à la séance
+        eq = _lire_reglage(desk.c, QUALIF_EQUIV_KEY)
+        etat = qualification(desk.c, pin, str((eq or {}).get('digest') or '') if isinstance(eq, dict) else '')
+        out['equivalence'] = eq if isinstance(eq, dict) else None
+        out['recette_ollama'] = bool(recette_ollama_reussie(desk.c))
+        if etat == 'qualifie_par_equivalence':
+            out['note'] = 'Le fichier du modèle chargé par le moteur est relu au début de chaque séance : un autre fichier rend la reprise caduque.'
+    else:
+        etat = qualification(desk.c, pin, str((recu or {}).get('digest') or '') if isinstance(recu, dict) else '')
     if etat == 'teste_sur_ce_poste':
         etat = 'a_tester'      # sans relevé du digest courant (aucun appel ici), la qualification reste « à confirmer » à la séance
         out['note'] = 'Le digest des poids est relu au début de chaque séance ; la qualification s’affiche alors dans la fenêtre du navigateur.'
@@ -662,6 +788,35 @@ def enregistrer_modele(desk, acteur, provider_id, model, version=None):
         out['model'], out['provider'])}
 
 
+def reprendre_qualification(desk, acteur):
+    """5.6.118 (décision de l'avocat du 2026-12-06) : « Reprendre la qualification d'Ollama » pour le moteur local de la même famille, sans
+    nouvelle recette. Exige une recette réussie sur Ollama (rien à reprendre sinon) et l'empreinte du fichier GGUF relevée à l'installation,
+    à laquelle la reprise est liée ; décision de l'administrateur, inscrite au journal ; affichée « qualifié par équivalence »."""
+    from .moteur56118 import profils
+    cfg = config_navigateur(desk.c)
+    pin = cfg['browser_pin109']
+    if pin.get('provider_type') != 'openai_local':
+        raise Stop('equivalence_moteur_non_choisi')
+    if not meme_famille(pin.get('model')):
+        raise Stop('equivalence_autre_famille')
+    recu = recette_ollama_reussie(desk.c)
+    if not recu:
+        raise Stop('equivalence_sans_recette_ollama')
+    prof = profils(desk.c.get('state_dir')).get(pin['model'])
+    emp = str((prof or {}).get('empreinte') or '') if isinstance(prof, dict) else ''
+    if not re.fullmatch(r'[0-9a-f]{64}', emp):
+        raise Stop('equivalence_empreinte_absente')
+    valeur = {'fournisseur': pin['provider'], 'modele': pin['model'], 'profil': pin['profile'], 'digest': 'sha256:' + emp,
+              'fichier': str(prof.get('fichier') or '')[:200], 'quantification': str(prof.get('quantification') or '')[:40],
+              'source': {k: recu.get(k) for k in ('modele', 'digest', 'profil', 'systeme', 'executions', 'reussites', 'le')},
+              'par': str(acteur)[:120], 'le': _now()}
+    desk.setting(QUALIF_EQUIV_KEY, valeur)
+    desk.audit('navigateur56118_qualification_equivalence', {'modele': valeur['modele'], 'fichier': valeur['fichier'],
+                                                             'source': MODEL_CIBLE, 'par': valeur['par']})
+    return {'ok': True, 'reglage': etat_reglage(desk),
+            'message': 'Qualification d’Ollama reprise pour %s (même famille, non testé sur ce moteur). Un autre fichier de poids la rend caduque.' % pin['model']}
+
+
 def noter_qualification(desk, recu):
     """Reçu de recette (script ``recette-navigateur-qwen56109.py``, lancé par le cabinet) : système, matériel, versions, modèle exact,
     digest, profil, réussites, interventions, mesures. Aucune valeur de formulaire, aucun secret ; un changement de modèle, de digest ou
@@ -681,12 +836,14 @@ def noter_qualification(desk, recu):
 # ======================================================================================== routes m56109/navigateur/
 PREFIXE = 'm56109/navigateur/'
 LECTURES = ('etat',)
-ECRITURES = ('modele', 'main')
+ECRITURES = ('modele', 'main', 'equivalence')
 ROLES_TRAVAIL = ('administrateur', 'avocat', 'assistant')
 MAX_POST = 20_000
 STATUTS = {'introuvable': '404 Not Found', 'role_insuffisant': '403 Forbidden', 'origine_ou_csrf_refuse': '403 Forbidden',
            'version_perimee': '409 Conflict', 'requete_trop_longue': '413 Payload Too Large', 'navigateur_reserve_au_poste': '409 Conflict',
-           'navigateur_modele_interdit_par_politique': '409 Conflict', 'controle_acces_indisponible': '503 Service Unavailable'}
+           'navigateur_modele_interdit_par_politique': '409 Conflict', 'controle_acces_indisponible': '503 Service Unavailable',
+           'equivalence_sans_recette_ollama': '409 Conflict', 'equivalence_autre_famille': '409 Conflict', 'equivalence_moteur_non_choisi': '409 Conflict',
+           'equivalence_empreinte_absente': '409 Conflict', 'navigateur_moteur_local_non_local': '409 Conflict'}
 
 
 def allowed(role, method, api):
@@ -696,7 +853,7 @@ def allowed(role, method, api):
         return reste in LECTURES
     if method != 'POST':
         return False
-    if reste == 'modele':
+    if reste in ('modele', 'equivalence'):
         return role == 'administrateur'
     return reste == 'main' and role in ROLES_TRAVAIL
 
@@ -731,6 +888,8 @@ def api(env, desk, auth, prefix, name, args, method):
         d = check_post(env, auth)
         if reste == 'modele':
             return _json(enregistrer_modele(desk, owner, str(d.get('fournisseur') or 'ollama'), str(d.get('modele') or ''), d.get('version')))
+        if reste == 'equivalence':
+            return _json(reprendre_qualification(desk, owner))
         if not nv.available(auth):
             raise Stop('navigateur_reserve_au_poste')
         mgr = nv.manager(desk.c)
@@ -760,11 +919,28 @@ def section_html(desk, prefix='', role='administrateur'):
     lignes = [('Fournisseur et modèle', '%s · %s' % (r.get('fournisseur') or '—', r.get('modele') or '—')),
               ('Origine du choix', r.get('origine') or '—'), ('Profil', r.get('profil') or '—'),
               ('Qualification', r.get('qualification') or ('Indisponible : ' + r.get('message', '')))]
+    eq = r.get('equivalence')
+    if r.get('type') == 'openai_local' and isinstance(eq, dict):
+        lignes.append(('Reprise de la qualification', 'Décidée le %s par %s · fichier %s · recette Ollama : %s/%s réussites' % (
+            str(eq.get('le') or '')[:10], eq.get('par') or '—', eq.get('fichier') or '—',
+            (eq.get('source') or {}).get('reussites', '—'), (eq.get('source') or {}).get('executions', '—'))))
+    if r.get('note'):
+        lignes.append(('Contrôle', r['note']))
     corps = ''.join('<tr><th scope="row">%s</th><td>%s</td></tr>' % (e(a), e(str(b))) for a, b in lignes)
     alerte = '<p class="ax-alert" role="status">%s</p>' % e(r['message']) if r.get('erreur') else ''
+    if r.get('type') == 'openai_local' and role == 'administrateur' and meme_famille(r.get('modele')):
+        # 5.6.118 : le moteur local de la même famille reprend la qualification d'Ollama sur décision de l'administrateur (aucune recette)
+        if r.get('recette_ollama'):
+            alerte += ('<form class="m5-form n56118-equiv" data-api="m56109/navigateur/equivalence" data-reload="1">'
+                       '<p class="ax-muted">Le modèle du moteur local est de la même famille que qwen3.5:9b, testé sur Ollama. Vous pouvez reprendre '
+                       'cette qualification sans nouvelle recette : elle sera affichée « par équivalence » et liée au fichier des poids.</p>'
+                       '<button class="ax-btn ghost" type="submit">Reprendre la qualification d’Ollama (même famille)</button></form>')
+        else:
+            alerte += '<p class="ax-muted">%s</p>' % e(MESSAGES['equivalence_sans_recette_ollama'])
     return ('<section class="ax-card n56109" id="modele-navigateur"><h2>Modèle du navigateur</h2>'
             '<p class="ax-muted">Modèle utilisé pour décider du prochain geste dans le navigateur supervisé, distinct de l’assistant : '
             'il se règle avec « Modèle utilisé par fonction » (ligne « Navigateur supervisé »). Aucun repli silencieux vers un autre modèle '
             'ou un fournisseur externe ; aucun poids n’est téléchargé.</p>%s<table class="n56109-table"><tbody>%s</tbody></table>'
             '<p class="ax-muted">La compatibilité réelle avec qwen3.5:9b n’est acquise qu’après la recette du cabinet sur Windows 11 et '
-            'Ubuntu 24.04 (trente parcours, script fourni).</p></section>') % (alerte, corps)
+            'Ubuntu 24.04 (trente parcours, script fourni). Sur le moteur local (llama-server ou Unsloth), un modèle de la même famille peut '
+            'reprendre cette qualification par décision de l’administrateur.</p></section>') % (alerte, corps)

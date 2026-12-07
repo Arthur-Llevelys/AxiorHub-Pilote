@@ -89,7 +89,8 @@ def visible(cfg, owner):
     if not path.is_file():
         return False
     try:
-        db = sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True, timeout=1)
+        from .affichage5696 import lecture_partagee as _lecture56118   # 5.6.118 (L3) : connexion de lecture de la requête (schéma analysé une fois par page)
+        db = _lecture56118(path) or sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True, timeout=1)
         try:
             row = db.execute('SELECT value FROM settings WHERE key=?', (KEY + str(owner or 'cabinet'),)).fetchone()
         finally:

@@ -22,8 +22,10 @@ G13 — délégation au poste pour le serveur / l'ExApp (contrat du compagnon)
   appareil, mission, opération, domaines, actions, documents exacts par version et empreinte, budget, nonce, génération), **bail
   d'exécution** par opération (un seul poste agit), reçus signés par le poste. Un ordre ancien, dupliqué, révoqué ou destiné à un autre
   appareil est refusé ; aucune clé privée, aucun cookie, aucun port DevTools ni secret dans un ordre ou un reçu.
-- Sans poste associé et joignable : état « Attente du poste » (import manuel possible). Le canal sortant authentifié entre le serveur et le
-  compagnon n'est PAS livré ici : la délégation reste en attente tant qu'il n'existe pas.
+- Sans poste associé et joignable : état « Attente du poste » (import manuel possible).
+- 5.6.118 (lot K2) : le canal est livré par ``delegation56118`` (tirage HTTPS signé par la clé du poste : battement, ordres, contrôle,
+  reçus ; consentement sur le poste ; étape « navigateur » demandée sur le serveur confiée au poste prêt, ou mise en attente).
+  ``_poste_local`` ne tient jamais le serveur ni l'ExApp pour le poste de l'avocat (ni par l'adresse 127.0.0.1, ni par un proxy local).
 
 Limite : ce module est un contrat testé avec des services simulés ; il n'est ni une sandbox OS, ni un pilote Windows/Wayland.
 """
@@ -226,6 +228,14 @@ MAX_DUREE_MINUTES = 8 * 60
 MAX_FICHIERS = 200
 
 
+# 5.6.118 (lot I, I1 — audit E06) : l'accord de mission ÉTEND cette table (aucun second système de droits). Colonnes ajoutées sans rien
+# réécrire ; une autorisation plus ancienne garde des valeurs vides et se lit comme avant (``nature`` vide).
+COLONNES56118 = (('nature', "TEXT NOT NULL DEFAULT ''"), ('phrase', "TEXT NOT NULL DEFAULT ''"), ('operations', "TEXT NOT NULL DEFAULT '[]'"),
+                 ('fichiers', "TEXT NOT NULL DEFAULT '[]'"), ('destination', "TEXT NOT NULL DEFAULT ''"), ('budget_micro', 'INTEGER'),
+                 ('budget_devise', "TEXT NOT NULL DEFAULT ''"), ('duree_minutes', 'INTEGER NOT NULL DEFAULT 0'),
+                 ('extensions', "TEXT NOT NULL DEFAULT '[]'"), ('empreinte', "TEXT NOT NULL DEFAULT ''"))
+
+
 def ensure_schema(desk):
     """Démarrage (``Desk._prepare``) : tables du médiateur et du compagnon. Sans changement : aucune écriture."""
     existants = {r[0] for r in desk.db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
@@ -234,6 +244,24 @@ def ensure_schema(desk):
             desk.db.commit()
         desk.db.executescript(SCHEMA)
         desk.db.commit()
+    migrer56118(desk.db)
+
+
+def migrer56118(db):
+    """5.6.118 (lot I) : colonnes de l'accord de mission, ajoutées une fois (migration additive, aucune ligne réécrite)."""
+    presentes = {r[1] for r in db.execute('PRAGMA table_info(poste56109_autorisations)')}
+    manquantes = [(nom, sql) for nom, sql in COLONNES56118 if nom not in presentes]
+    if not manquantes or not presentes:
+        return
+    if db.in_transaction:
+        db.commit()
+    for nom, sql in manquantes:
+        try:
+            db.execute('ALTER TABLE poste56109_autorisations ADD COLUMN %s %s' % (nom, sql))
+        except Exception as ex:   # noqa: BLE001 — colonne ajoutée entre-temps par un autre processus
+            if 'duplicate column' not in str(ex).lower():
+                raise
+    db.commit()
 
 
 def _maintenant():
@@ -262,7 +290,16 @@ def identite_poste(desk, creer=True):
     return identite(desk.c['state_dir'], creer=creer).id
 
 
-def _poste_local(auth=None):
+def _poste_local(auth=None, ref=None):
+    """Poste de l'avocat ? Seulement l'application du poste (``ui-auth.json`` : ``"poste": true``, ou ``AXIORHUB_POSTE_HOME``), jamais
+    l'ExApp ni le serveur. 5.6.118 (lot K2) : l'adresse de la requête n'entre JAMAIS dans la décision (une requête du proxy local ou du
+    conteneur vient de 127.0.0.1 sur le serveur) ; une configuration ou une authentification d'ExApp l'emporte sur tout indice de poste.
+    ``ref`` : le bureau (``desk``) ou sa configuration, quand on l'a."""
+    if isinstance(auth, dict) and (auth.get('exapp') or auth.get('serveur')):
+        return False
+    config = getattr(ref, 'c', ref) if ref is not None else None
+    if isinstance(config, dict) and config.get('exapp'):
+        return False
     from .navigateur5673 import available
     return bool(available(auth))
 
@@ -302,7 +339,7 @@ def autoriser(desk, acteur, mission, sources, sorties=(), domaines=(), connecteu
         raise Stop('role_insuffisant')
     if not CLE.match(str(cle or '')):
         raise Stop('cle_requise')
-    if not _poste_local(auth):
+    if not _poste_local(auth, desk):
         raise Stop('poste_absent')                 # sur le serveur : délégation au compagnon associé, jamais un faux poste
     _mission(desk, acteur, mission)
     sources, sorties = _liste(sources, 'sources_invalides'), _liste(sorties, 'sorties_invalides')
@@ -431,10 +468,17 @@ def _executeur(desk, row, acteur, auth):
         if action.outil not in LIVRES:
             raise Refus('pilote_indisponible')
         if action.outil == 'navigateur':
-            if not _poste_local(auth):
-                raise Refus('pilote_indisponible')
+            if not _poste_local(auth, desk):
+                # 5.6.118 (lot K2) : serveur ou ExApp : l'étape est CONFIÉE au poste appairé prêt, ou elle attend (jamais exécutée ici)
+                from . import delegation56118 as D
+                hote = urlsplit(action.url).hostname if action.url else ''
+                vue_d = D.demander(desk, acteur, action.requete or ('Consulter ' + action.url), hote or '', '', row['mission'],
+                                   row['id'] if ('nature' in row.keys() and row['nature']) else '', 'dlg-' + hashlib.sha256(
+                                       ('%s|%s|%s' % (row['id'], action.url, action.requete)).encode('utf-8')).hexdigest()[:32])
+                return {'public': {'delegation': vue_d['id'], 'etat_delegation': vue_d['etat'], 'poste': vue_d['poste']}, 'delegue': vue_d}
             from . import navigateur5673 as nv
-            seance = nv.manager(desk.c).start(acteur[0], action.requete or ('Consulter ' + action.url), '', role=acteur[1])
+            # 5.6.118 (lot I) : l'autorisation de la mission accompagne la séance ; elle est relue à chaque pas du navigateur
+            seance = nv.manager(desk.c).start(acteur[0], action.requete or ('Consulter ' + action.url), '', role=acteur[1], autorisation=row['id'])
             return {'public': {'seance': seance['id']}}
         from .common import load_matters
         from .fichiers5670 import client
@@ -501,12 +545,21 @@ def executer(desk, acteur, ident, action, cle, auth=None, horloge=time):
     m = Mediateur(portee, _etat_fn(desk, row['id']), _source_fn(desk, row['id'], acteur), horloge=horloge)
     m.etapes = row['etapes']
     try:
+        if 'nature' in row.keys() and row['nature']:     # 5.6.118 (lot I) : accord de mission : bornes relues avant l'effet ; hors périmètre : extension précise demandée
+            from . import accord56118
+            accord56118.controler_etape(desk, acteur, row['id'], action)
         resultat = m.executer(action, _executeur(desk, row, acteur, auth), utilisateur=compte, cabinet=_cabinet(desk), poste=identite_poste(desk))
         public = resultat.public()
+        delegue = resultat.interne.get('delegue') if isinstance(resultat.interne, dict) else None
+        if delegue and resultat.etat == 'terminee':     # 5.6.118 (lot K2) : confiée au poste ou en attente : jamais « terminée » ici
+            public = {'etat': 'confiee' if delegue['etat'] == 'confiee' else 'en_attente_poste', 'code': delegue['etat'], 'reessai_automatique': False,
+                      'donnees': {'delegation': delegue['id'], 'libelle': delegue['libelle'], 'message': delegue['message']}}
     except Stop as ex:
         code = str(ex).split(':')[0]
         public = {'etat': 'indisponible' if code == 'pilote_indisponible' else 'refusee', 'code': code, 'reessai_automatique': False}
-    if public['etat'] in ('terminee', 'a_rapprocher'):
+        if getattr(ex, 'extension', None):
+            public['extension'] = ex.extension
+    if public['etat'] in ('terminee', 'a_rapprocher', 'confiee', 'en_attente_poste'):
         desk.db.execute('UPDATE poste56109_autorisations SET etapes=etapes+1, maj_le=? WHERE id=?', (_iso(), row['id']))
     desk.db.execute('UPDATE poste56109_recus SET etat=?, code=?, resume=?, maj_le=? WHERE autorisation=? AND cle=?',
                     (public['etat'], public['code'], json.dumps(public, ensure_ascii=False), _iso(), row['id'], cle))
@@ -526,7 +579,7 @@ def recus(desk, acteur, ident, limite=50):
 # ======================================================================================== capacités et délégation
 def capacites(desk, auth=None):
     """Disponible, Non installé, Permission requise ou Indisponible — sans test lourd ni effet pendant l'affichage."""
-    poste = _poste_local(auth)
+    poste = _poste_local(auth, desk)
     out = {}
     racine = (desk.c.get('nextcloud') or {}).get('local_path')
     out['fichiers'] = 'Disponible' if poste and racine else ('Indisponible : dossier local non configuré' if poste else 'Indisponible : serveur (compagnon requis)')
@@ -544,7 +597,7 @@ def capacites(desk, auth=None):
 
 def etat_delegation(desk, acteur, auth=None):
     """Serveur / ExApp : état du compagnon de poste. Sans poste associé et joignable : « Attente du poste », clairement signalé."""
-    if _poste_local(auth):
+    if _poste_local(auth, desk):
         return {'etat': 'poste_local', 'message': 'Ce poste exécute lui-même les missions.'}
     compte = acteur[0]
     rows = desk.db.execute("SELECT id, libelle, etat, vu_le FROM poste56109_postes WHERE utilisateur=? AND etat='associe'", (compte,)).fetchall()
@@ -554,7 +607,8 @@ def etat_delegation(desk, acteur, auth=None):
     if not recent:
         return {'etat': 'poste_hors_ligne', 'message': 'Attente du poste : le poste associé ne s’est pas manifesté récemment. Rien n’est exécuté à sa place.',
                 'postes': [{'id': r['id'][:8], 'libelle': r['libelle']} for r in rows]}
-    return {'etat': 'poste_pret', 'message': 'Poste associé joignable.', 'postes': [{'id': r['id'][:8], 'libelle': r['libelle']} for r in recent]}
+    return {'etat': 'poste_pret', 'message': 'Poste associé joignable : les étapes du navigateur lui sont confiées.',
+            'postes': [{'id': r['id'][:8], 'libelle': r['libelle']} for r in recent]}
 
 
 # ======================================================================================== contrat du compagnon (G13)
@@ -663,6 +717,12 @@ def revoquer_poste(desk, acteur, poste_id):
     desk.db.execute("UPDATE poste56109_postes SET etat='revoque', maj_le=? WHERE id=?", (_iso(), row['id']))
     desk.db.execute("UPDATE poste56109_baux SET etat='revoque', maj_le=? WHERE poste=? AND etat='actif'", (_iso(), row['id']))
     desk.db.commit()
+    try:   # 5.6.118 (lot K2) : étapes confiées à ce poste : non remises → de nouveau en attente ; remises → « à rapprocher »
+        from .delegation56118 import apres_revocation
+        apres_revocation(desk, row['id'])
+    except Stop:
+        pass
+    desk.audit('poste56109_revocation', {'poste': row['id'][:8], 'par': str(acteur[0])[:120]})
     return {'poste': row['id'][:8], 'etat': 'revoque'}
 
 
@@ -679,8 +739,9 @@ def _bail(desk, operation, poste, duree):
     return generation
 
 
-def emettre_ordre(desk, acteur, poste_id, operation, mission, domaines, actions, documents=(), budget=None, duree_minutes=30):
-    """Serveur : ordre signé et expirant pour UN poste associé, sous bail. Un ordre resté sans reçu doit être rapproché avant d'être refait."""
+def emettre_ordre(desk, acteur, poste_id, operation, mission, domaines, actions, documents=(), budget=None, duree_minutes=30, consigne=None):
+    """Serveur : ordre signé et expirant pour UN poste associé, sous bail. Un ordre resté sans reçu doit être rapproché avant d'être refait.
+    ``consigne`` (5.6.118, lot K2) : tâche, site, accord et dossier de l'étape déléguée — textes bornés, jamais un secret ni une pièce."""
     compte = acteur[0]
     if not re.fullmatch(r'[A-Za-z0-9_.:-]{4,120}', str(operation or '')):
         raise Stop('operation_invalide')
@@ -708,6 +769,9 @@ def emettre_ordre(desk, acteur, poste_id, operation, mission, domaines, actions,
                  'operation': operation, 'domaines': sorted(set(map(str, domaines or ())))[:20], 'actions': sorted(set(map(str, actions or ())))[:20],
                  'documents': docs[:20], 'budget': budget if isinstance(budget, (int, float)) and not isinstance(budget, bool) else None,
                  'nonce': secrets.token_hex(16), 'epoch': generation, 'expire': _iso(maintenant + duree)}
+        if isinstance(consigne, dict):
+            ordre['consigne'] = {'tache': str(consigne.get('tache') or '')[:2000], 'site': str(consigne.get('site') or '')[:253],
+                                 'accord': str(consigne.get('accord') or '')[:64], 'dossier': str(consigne.get('dossier') or '')[:80]}
         _sans_secret(ordre)
         signature = _b64(_identite(desk.c['state_dir']).signer(_canon(ordre)))
         desk.db.execute("INSERT INTO poste56109_ordres(nonce,sens,poste,operation,epoch,expire,empreinte,etat,cree_le,maj_le) VALUES(?,?,?,?,?,?,?,?,?,?)",
@@ -784,11 +848,13 @@ def enregistrer_recu(desk, envoi):
 # ======================================================================================== routes m56109/poste/
 PREFIXE = 'm56109/poste/'
 LECTURES = ('etat',)
-ECRITURES = ('autoriser', 'suspendre', 'reprendre', 'revoquer', 'revoquer-tout', 'appairer', 'associer', 'approuver', 'revoquer-poste')
+ECRITURES = ('autoriser', 'suspendre', 'reprendre', 'revoquer', 'revoquer-tout', 'appairer', 'associer', 'approuver', 'revoquer-poste',
+             'relier', 'delier', 'consentir', 'choisir-poste', 'annuler-etape')   # 5.6.118 (lot K2) : délégation au poste
 ROLES = ('administrateur', 'avocat', 'assistant')
 MAX_POST = 20_000
 STATUTS = {'introuvable': '404 Not Found', 'role_insuffisant': '403 Forbidden', 'origine_ou_csrf_refuse': '403 Forbidden',
            'version_perimee': '409 Conflict', 'cle_reutilisee': '409 Conflict', 'autorisation_revoquee': '409 Conflict', 'poste_absent': '409 Conflict',
+           'etape_introuvable': '404 Not Found', 'ordre_introuvable': '404 Not Found', 'poste_non_joignable': '409 Conflict', 'etape_terminee': '409 Conflict',
            'requete_trop_longue': '413 Payload Too Large', 'controle_acces_indisponible': '503 Service Unavailable'}
 MESSAGES = {
     'introuvable': 'Élément introuvable, ou action non permise.', 'role_insuffisant': 'Votre rôle ne permet pas cette action.',
@@ -798,6 +864,7 @@ MESSAGES = {
     'sources_requises': 'Choisissez au moins un dossier.', 'requete_trop_longue': 'Demande trop longue.',
     'origine_ou_csrf_refuse': 'Session expirée ou origine refusée : rechargez la page.',
     'code_d_appairage_invalide_ou_expire': 'Code d’appairage invalide ou expiré.', 'preuve_de_cle_invalide': 'Le poste n’a pas prouvé la possession de sa clé.',
+    'poste_deja_associe': 'Ce poste est déjà associé (ou a été révoqué) : un poste révoqué ne se réassocie pas.',
 }
 
 
@@ -816,14 +883,17 @@ def _json(data, status='200 OK'):
 
 def etat(desk, acteur, auth=None):
     compte, role = acteur
+    from . import delegation56118 as D
     rows = desk.db.execute("SELECT * FROM poste56109_autorisations WHERE etat!='revoquee'" + ('' if role == 'administrateur' else ' AND utilisateur=?')
                            + ' ORDER BY maj_le DESC LIMIT 50', () if role == 'administrateur' else (compte,)).fetchall()
     try:
-        poste = identite_poste(desk, creer=False)[:8] if _poste_local(auth) else ''
+        poste = identite_poste(desk, creer=False)[:8] if _poste_local(auth, desk) else ''
     except Stop:
         poste = ''
+    local = _poste_local(auth, desk)
+    compagnon = D.vue_poste(desk) if local else D.etat_serveur(desk, acteur)     # 5.6.118 (lot K2) : sans clé, sans signature, sans ordre
     return {'poste': poste, 'capacites': capacites(desk, auth), 'delegation': etat_delegation(desk, acteur, auth),
-            'autorisations': [vue(r) for r in rows], 'controle_graphique': False, 'recettes': False}
+            'autorisations': [vue(r) for r in rows], 'controle_graphique': False, 'recettes': False, 'compagnon56118': compagnon}
 
 
 def api(env, desk, auth, prefix, name, args, method):
@@ -856,22 +926,47 @@ def api(env, desk, auth, prefix, name, args, method):
         if reste == 'revoquer-tout':
             return _json({'revoquees': revoquer_tout(desk, acteur), 'message': 'Autorisations de ce poste révoquées.'})
         if reste == 'appairer':
-            return _json(appairer(desk, acteur, d.get('libelle') or ''))
+            out = appairer(desk, acteur, d.get('libelle') or '')
+            return _json({**out, 'message': 'Code à saisir sur le poste (valable 10 minutes) :'})
         if reste == 'associer':
             return _json(associer(desk, acteur, d.get('code'), d.get('demande') if isinstance(d.get('demande'), dict) else {}))
         if reste == 'approuver':
-            return _json(approuver(desk, acteur, d.get('poste'), d.get('empreinte')))
-        return _json(revoquer_poste(desk, acteur, d.get('poste')))
+            return _json({**approuver(desk, acteur, d.get('poste'), d.get('empreinte')),
+                          'message': 'Poste approuvé : les étapes du navigateur peuvent lui être confiées.'})
+        if reste in ('relier', 'delier', 'consentir', 'choisir-poste', 'annuler-etape'):   # 5.6.118 (lot K2)
+            from . import delegation56118 as D
+            local = _poste_local(auth, desk)
+            if reste in ('relier', 'delier', 'consentir') and not local:
+                raise Stop('introuvable')
+            if reste in ('choisir-poste', 'annuler-etape') and local:
+                raise Stop('introuvable')
+            if reste == 'relier':
+                out = D.relier(desk, acteur, d.get('url'), d.get('code'), d.get('empreinte') or '')
+                return _json({**out, 'message': D.MESSAGES['poste_relie']})
+            if reste == 'delier':
+                return _json({**D.delier(desk, acteur), 'message': 'Poste délié : il ne reçoit plus d’étape du serveur.'})
+            if reste == 'consentir':
+                return _json(D.consentir(desk, acteur, d.get('nonce'), str(d.get('accepter')) in ('1', 'true', 'True')))
+            if reste == 'choisir-poste':
+                out = D.choisir_poste(desk, acteur, d.get('id'), d.get('poste'))
+                return _json({'etape': out, 'message': out['libelle']})
+            out = D.annuler(desk, acteur, d.get('id'))
+            return _json({'etape': out, 'message': D.MESSAGES['annulee']})
+        out = revoquer_poste(desk, acteur, d.get('poste'))
+        return _json({**out, 'message': 'Poste révoqué : il ne reçoit plus rien.'})
     except Stop as ex:
         code = str(ex).split(':')[0]
         if code in ('dossier_reserve', 'dossier_absent', 'acteur_requis', 'mission_absente', 'mission_invalide'):
             code = 'introuvable'
-        return _json({'error': code, 'message': MESSAGES.get(code, 'Demande refusée (%s).' % code)}, STATUTS.get(code, '422 Unprocessable Entity'))
+        from .delegation56118 import MESSAGES as MESSAGES_D
+        return _json({'error': code, 'message': MESSAGES.get(code) or MESSAGES_D.get(code) or 'Demande refusée (%s).' % code},
+                     STATUTS.get(code, '422 Unprocessable Entity'))
 
 
 def section_html(desk, acteur, auth=None):
     """« Accès à ce poste » (Paramètres › Assistant) : capacités réelles et délégation ; aucune écriture ni test pendant l'affichage."""
     from html import escape as e
+    from . import delegation56118 as D
     caps = capacites(desk, auth)
     dele = etat_delegation(desk, acteur, auth)
     libelles = {'fichiers': 'Fichiers des dossiers', 'navigateur': 'Navigateur supervisé', 'recherche_juridique': 'Recherche juridique',
@@ -880,4 +975,5 @@ def section_html(desk, acteur, auth=None):
     return ('<section class="ax-card n56109" id="acces-poste"><h2>Accès à ce poste</h2>'
             '<p class="ax-muted">Une mission n’utilise que les dossiers, sites et connecteurs autorisés pour elle ; la pause arrête les nouveaux '
             'effets, la révocation invalide les étapes en cours. Aucun terminal libre, aucun téléchargement de composant.</p>'
-            '<table class="n56109-table"><tbody>%s</tbody></table><p class="n56109-delegation" role="status">%s</p></section>') % (lignes, e(dele['message']))
+            '<table class="n56109-table"><tbody>%s</tbody></table><p class="n56109-delegation" role="status">%s</p>%s</section>') % (
+        lignes, e(dele['message']), D.section_html(desk, acteur, _poste_local(auth, desk)))   # 5.6.118 (lot K2) : délégation au poste

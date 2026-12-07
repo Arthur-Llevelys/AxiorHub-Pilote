@@ -212,6 +212,9 @@ def capacite(cfg, capabilities=None, state_dir=None):
     pid, model = str(cfg.get('provider_id') or cfg.get('id') or kind), str(cfg.get('model') or '')
     if kind == 'chatgpt':
         return {'vision': False, 'source': 'canal', 'libelle': 'abonnement ChatGPT : images non branchées'}
+    if kind == 'openai_local' and not reglages_de(state_dir if state_dir is not None else cfg.get('state_dir'))['modeles'].get(cle_modele(pid, model)):
+        vu = bool(((cfg.get('essai') or {}).get('fonctions') or {}).get('vision'))   # 5.6.118 (lot E1) : moteur local : capacité relevée par son essai
+        return {'vision': vu, 'source': 'essai', 'libelle': 'essai du moteur local : ' + ('images lues' if vu else 'images non lues')}
     choix = reglages_de(state_dir if state_dir is not None else cfg.get('state_dir'))['modeles'].get(cle_modele(pid, model))
     if choix in ('oui', 'non'):
         return {'vision': choix == 'oui', 'source': 'reglage', 'libelle': 'réglage du cabinet : ' + choix}
@@ -840,6 +843,9 @@ def lot_courant():
 
 def _locale(model):
     """Destination locale : même règle que ``data_policy5689.garde_modele`` (seul le fournisseur ``ollama`` est local)."""
+    if getattr(model, 'provider_type', '') == 'openai_local':   # 5.6.118 (lot E1) : moteur local à une adresse locale (même juge que la politique)
+        from .moteur56118 import est_local
+        return est_local(getattr(model, 'cfg', None) or {})
     return getattr(model, 'provider_type', '') == 'ollama'
 
 
@@ -939,7 +945,7 @@ def monter(model, req):
         m['content'] = [{'type': 'image', 'source': {'type': 'base64', 'media_type': i.mime, 'data': i.b64()}} for i in images] + [{'type': 'text', 'text': texte or '.'}]
     elif kind == 'mistral':
         m['content'] = [{'type': 'text', 'text': texte or '.'}] + [{'type': 'image_url', 'image_url': i.data_url()} for i in images]
-    elif kind in ('openai', 'openrouter'):
+    elif kind in ('openai', 'openrouter', 'openai_local'):   # 5.6.118 (lot E1) : moteur local compatible OpenAI
         m['content'] = [{'type': 'text', 'text': texte or '.'}] + [{'type': 'image_url', 'image_url': {'url': i.data_url()}} for i in images]
     else:
         return req

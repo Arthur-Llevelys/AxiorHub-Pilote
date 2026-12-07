@@ -233,12 +233,15 @@ def installer(config):
     from . import common
     _etat['config'] = config
     common.EGRESS_GUARD = garde_http
+    from .echanges56118 import suivi_http
+    common.TRANSPORT_SUIVI = suivi_http     # 5.6.118 (lot I, I2) : transports externes d'une mission au journal des échanges
 
 
 def retirer():
     from . import common
     _etat['config'] = None
     common.EGRESS_GUARD = None
+    common.TRANSPORT_SUIVI = None
 
 
 def flux(desk, jours=30):

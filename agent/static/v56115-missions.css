@@ -100,3 +100,38 @@
 /* pastille du label IA (le fournisseur est dans l'info-bulle) */
 .ia115-pastille { border: 1px solid currentColor; border-radius: 1rem; display: inline-block; font-size: .75rem; font-weight: 400; line-height: 1.4;
   margin-left: .375rem; padding: 0 .5rem; vertical-align: .1em; }
+
+/* ------------------------------------------------------------------ 5.6.118 (lot I) : accord de mission et échanges réellement effectués */
+.n56118-accord { border-left: 3px solid var(--cds-border-interactive, #0f62fe); margin: .375rem 0; min-width: 0; padding: .125rem 0 .125rem .5rem; }
+.n56118-accord[data-etat="suspendue"] { border-left-color: var(--cds-support-warning, #b28600); }
+.n56118-accord p, .n56118-echanges p, .n56118-echanges li { color: var(--cds-text-primary, #161616); margin: .125rem 0; overflow-wrap: anywhere; }
+.n56118-tete { align-items: center; display: flex; flex-wrap: wrap; gap: .25rem .5rem; }
+.n56118-phrase { font-weight: 600; }
+.n56118-etat { font-weight: 600; }
+.n56118-actions { display: flex; flex-wrap: wrap; gap: .25rem .5rem; margin: .25rem 0; }
+.n56118-extension { align-items: center; display: flex; flex-wrap: wrap; gap: .25rem .5rem; }
+.n56118-detail > summary, .n56118-details > summary { color: var(--cds-link-primary, #0f62fe); cursor: pointer; min-height: 2rem; padding: .25rem 0; }
+.n56118-detail dl { display: grid; gap: .125rem .75rem; grid-template-columns: minmax(7rem, max-content) minmax(0, 1fr); margin: .25rem 0; }
+.n56118-detail dt { color: var(--cds-text-secondary, #525252); font-weight: 600; }
+.n56118-detail dd { color: var(--cds-text-primary, #161616); margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.n56118-statut:empty { display: none; }
+.n56118-statut, .n56118-etat-precedent { color: var(--cds-text-secondary, #525252); font-size: .875rem; }
+.n56118-echanges { margin: .375rem 0; min-width: 0; }
+.n56118-details ul { margin: .25rem 0; padding-left: 1.25rem; }
+.n56118-details li[data-etat="incertain"] .n56118-etat-appel, .n56118-details li[data-etat="refuse"] .n56118-etat-appel { color: var(--cds-text-error, #da1e28); }
+@media (max-width: 30rem) { .n56118-detail dl { grid-template-columns: minmax(0, 1fr); } }
+/* 5.6.118 (lot K2) : étapes du navigateur confiées à un poste appairé (carte de mission, page du navigateur sur le serveur, accès à ce poste) */
+.n56118-delegation, .n56118-delegation-carte { margin: .5rem 0; min-width: 0; }
+.n56118-delegation-carte { border-left: 3px solid var(--cds-border-subtle, #c6c6c6); padding: .125rem 0 .125rem .5rem; }
+.n56118-delegation-carte .n56118-titre { font-weight: 600; margin: .125rem 0; }
+.n56118-delegation .n56118-liste, .n56118-delegation-carte .n56118-liste, .n56118-demandes, .n56118-postes { margin: .25rem 0; padding-left: 1.25rem; }
+.n56118-liste li, .n56118-demandes li, .n56118-postes li { color: var(--cds-text-primary, #161616); margin: .25rem 0; overflow-wrap: anywhere; }
+.n56118-liste li[data-etat="attente_poste"] > strong, .n56118-liste li[data-etat="a_choisir"] > strong { color: var(--cds-support-warning-text, #8e6a00); }
+.n56118-liste li[data-etat="a_rapprocher"] > strong, .n56118-liste li[data-etat="refuse"] > strong { color: var(--cds-text-error, #da1e28); }
+.n56118-liste li[data-etat="confirme"] > strong { color: var(--cds-support-success, #198038); }
+.n56118-liste li p { margin: .125rem 0; }
+.n56118-relier, .n56118-approuver { display: flex; flex-wrap: wrap; gap: .5rem; align-items: flex-end; margin: .25rem 0; }
+.n56118-relier label, .n56118-approuver label { display: flex; flex-direction: column; gap: .125rem; min-width: 0; flex: 1 1 12rem; }
+.n56118-relier input, .n56118-approuver input { max-width: 100%; min-width: 0; }
+.n56118-code { font-size: 1.125rem; letter-spacing: .05em; }
+.n56118-lien { margin: .25rem 0; overflow-wrap: anywhere; }

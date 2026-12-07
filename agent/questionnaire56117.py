@@ -39,6 +39,7 @@ import io
 import json
 from pathlib import PurePosixPath
 import re
+import sqlite3
 import uuid
 
 from .common import Stop, fold
@@ -185,6 +186,39 @@ def _acces(desk, acteur, mid):
     return a, did, dict(row)
 
 
+def _acces_lecture(desk, acteur, mid):
+    """5.6.118 (lot H, H1) : accès sans aucune écriture, pour la carte « Informations à compléter » du lecteur commun (lecture des volets
+    et d'« À relire » : rien n'est écrit, pas même une migration du registre des dossiers). Registre absent ou dossier inconnu : le même 404
+    neutre (la carte se passe alors du questionnaire)."""
+    from . import acces5697
+    mid = str(mid or '')[:120]
+    try:
+        a = acces5697.exiger(desk, acteur, dossier_id=mid)
+    except Stop as ex:
+        if str(ex) == 'controle_acces_indisponible':
+            raise
+        raise Stop('introuvable') from None
+    if not _table(desk, 'dossiers5697'):
+        raise Stop('introuvable')
+    row = desk.db.execute('SELECT * FROM dossiers5697 WHERE id=?', (mid,)).fetchone()
+    if not row:
+        raise Stop('introuvable')
+    return a, mid, dict(row)
+
+
+def _parties_lecture(desk, did):
+    """Parties du registre lues telles quelles (aucune migration) ; registre pas encore préparé : aucune partie."""
+    from . import fiche5698
+    if not _table(desk, 'dossier_parties5697'):
+        return []
+    try:
+        rows = desk.db.execute('SELECT * FROM dossier_parties5697 WHERE dossier_id=?', (did,)).fetchall()
+        noms = {r['id']: r['nom'] for r in rows}
+        return [fiche5698._vue_partie(r, noms) for r in rows]
+    except (IndexError, KeyError, sqlite3.Error):   # colonnes ajoutées par la fiche pas encore créées : rien n'est lu, rien n'est écrit
+        return []
+
+
 def _executer(desk, compte, cle, parametres, fn):
     """Une commande = un effet : même clé et mêmes paramètres → même reçu ; autre usage de la clé → ``cle_reutilisee`` (409)."""
     cle = str(cle or '')
@@ -213,8 +247,11 @@ def _executer(desk, compte, cle, parametres, fn):
     return out
 
 
-def _lire(desk, did):
-    ensure_schema(desk)
+def _lire(desk, did, lecture=False):
+    if lecture and not _table(desk, 'questionnaire56117'):   # 5.6.118 (lot H, H1) : lecture sans écriture, aucune table créée
+        return {'reponses': {}, 'revision': 0, 'maj_par': '', 'maj_le': ''}
+    if not lecture:
+        ensure_schema(desk)
     row = desk.db.execute('SELECT reponses, revision, maj_par, maj_le FROM questionnaire56117 WHERE matter=? AND mission=?', (did, MISSION)).fetchone()
     if not row:
         return {'reponses': {}, 'revision': 0, 'maj_par': '', 'maj_le': ''}
@@ -302,9 +339,10 @@ def _jour(texte):
     return date_fr(str(texte or '')[:10]) if re.match(r'\d{4}-\d{2}-\d{2}', str(texte or '')) else ''
 
 
-def candidats(desk, a, did, dossier):
+def candidats(desk, a, did, dossier, lecture=False):
     """{champ: [{valeur, source, libelle, client}]} : chaque valeur trouvée avec sa source. Lecture seule ; une source illisible est sautée
-    (elle n'invente rien et n'empêche pas les autres)."""
+    (elle n'invente rien et n'empêche pas les autres). 5.6.118 (lot H, H1) : ``lecture`` — parties lues sans passer par la fiche (aucune
+    migration du registre) ; Docassemble lu seulement si ses tables existent."""
     out = {}
 
     def ajouter(champ, valeur, source, detail='', client=None):
@@ -326,7 +364,7 @@ def candidats(desk, a, did, dossier):
     contacts = set()
     try:
         from . import fiche5698
-        for p in fiche5698.parties(desk, a, did)['parties']:
+        for p in (_parties_lecture(desk, did) if lecture else fiche5698.parties(desk, a, did)['parties']):
             if p.get('role') != 'client':
                 continue
             detail = 'lue dans une pièce, validée par le cabinet' if p.get('provenance') == 'piece' else 'saisie du cabinet'
@@ -378,6 +416,8 @@ def candidats(desk, a, did, dossier):
         pass
     try:
         from . import docassemble56117
+        if lecture and not _table(desk, 'docassemble56117_resultats'):
+            raise LookupError('docassemble56117 jamais ouvert')
         for champ, valeur, detail in docassemble56117.valeurs_dossier(desk, did):
             ajouter(champ, valeur, 'docassemble', detail)
     except Exception:   # noqa: BLE001 — Docassemble facultatif : son absence ne change rien au formulaire natif
@@ -517,13 +557,14 @@ def _duree(minutes):
 
 
 # ------------------------------------------------------------------------------------------------ état complet du questionnaire
-def etat(desk, acteur, mid):
+def etat(desk, acteur, mid, lecture=False):
     """Questionnaire du dossier : chaque question avec sa valeur, son origine et ses sources ; questions à poser ; honoraires ; modèles
-    Word ; documents produits. Lecture seule (aucune écriture pendant l'affichage)."""
-    a, did, dossier = _acces(desk, acteur, mid)
-    q = _lire(desk, did)
+    Word ; documents produits. Lecture seule (aucune écriture pendant l'affichage). 5.6.118 (lot H, H1) : ``lecture`` — aucune instruction
+    d'écriture du tout, même de migration (carte du lecteur commun)."""
+    a, did, dossier = (_acces_lecture if lecture else _acces)(desk, acteur, mid)
+    q = _lire(desk, did, lecture)
     reponses = q['reponses']
-    cands = candidats(desk, a, did, dossier)
+    cands = candidats(desk, a, did, dossier, lecture)
     hon = honoraires(desk, a, did, reponses)
     for champ, liste in hon['candidats'].items():
         cands.setdefault(champ, []).extend(liste)
@@ -609,9 +650,11 @@ def _ecrire(desk, did, compte, nouvelles, revision):
         raise
 
 
-def repondre(desk, acteur, mid, valeurs, autres, version, cle):
+def repondre(desk, acteur, mid, valeurs, autres, version, cle, meta=None):
     """Réponses de l'avocat (seules les questions déclarées ; valeur contrôlée par type ; un choix parmi des valeurs contradictoires garde la
-    source retenue). Écriture sous révision attendue (409 sinon), clé d'idempotence, historique et audit. Une réponse vide est ignorée."""
+    source retenue). Écriture sous révision attendue (409 sinon), clé d'idempotence, historique et audit. Une réponse vide est ignorée.
+    5.6.118 (lot H, H1) : ``meta`` (portée ``mission`` ou ``dossier``, mission, source) est gardée dans le JSON de la réponse, à côté de la
+    valeur ; aucune autre clé n'est acceptée (une réponse ne devient jamais une règle du cabinet)."""
     a, did, dossier = _acces(desk, acteur, mid)
     if a.role not in ROLES_ACTION:
         raise Stop('role_insuffisant')
@@ -646,6 +689,9 @@ def repondre(desk, acteur, mid, valeurs, autres, version, cle):
         saisies[cle_champ] = (texte, source)
     if not saisies:
         raise Stop('aucune_reponse')
+    extra = {k: str(v)[:300] for k, v in (meta or {}).items() if k in ('portee', 'mission', 'source', 'origine') and v not in (None, '')}
+    if extra.get('portee', 'dossier') not in ('mission', 'dossier'):
+        raise Stop('portee_refusee')
 
     def faire():
         courant = _lire(desk, did)
@@ -653,13 +699,13 @@ def repondre(desk, acteur, mid, valeurs, autres, version, cle):
         quand = desk.now()
         for k, (texte, source) in saisies.items():
             avant = (nouvelles.get(k) or {}).get('valeur', '')
-            nouvelles[k] = {'valeur': texte, 'par': a.compte, 'le': quand, 'source_retenue': source}
+            nouvelles[k] = {**extra, 'valeur': texte, 'par': a.compte, 'le': quand, 'source_retenue': source}
             _historique(desk, did, k, avant, texte, source, a.compte)
         revision = _ecrire(desk, did, a.compte, nouvelles, version)
         desk.db.commit()
         desk.audit('questionnaire56117_reponses', {'dossier': did, 'champs': sorted(saisies), 'revision': revision, 'par': a.compte})
         return {'dossier': did, 'revision': revision, 'champs': sorted(saisies), 'message': '%d réponse(s) enregistrée(s).' % len(saisies)}
-    return _executer(desk, a.compte, cle, {'op': 'repondre', 'd': did, 'v': version, 's': {k: v[0] for k, v in saisies.items()}}, faire)
+    return _executer(desk, a.compte, cle, {'op': 'repondre', 'd': did, 'v': version, 's': {k: v[0] for k, v in saisies.items()}, **({'m': extra} if extra else {})}, faire)
 
 
 def effacer(desk, acteur, mid, champ, version, cle):
@@ -757,8 +803,15 @@ def _chemin_libre(client, chemin):
     raise Stop('fichier_nom_indisponible')
 
 
-def _pdf(desk, prod, docx, valeurs, client, compte):
-    """Conversion, relecture du PDF produit, écriture sous un nom libre à côté du Word, relecture du fichier écrit, registre des livrables."""
+def pdf_rouvert(desk, client, docx, chemin_docx, valeurs, livrable=None):
+    """5.6.118 (lot O) : fonction commune « Word → PDF rouvert et contrôlé », pour tout acte (convention, lettre de mission, conclusions…).
+
+    Conversion par LibreOffice local (``pieces510.docx_to_pdf``), relecture du PDF produit (``verifier_pdf`` : signature, pages, chaque
+    valeur attendue retrouvée), écriture sous un nom LIBRE à côté du Word (jamais d'écrasement), relecture du fichier écrit (empreinte
+    comparée) ; ``livrable`` (champs de ``livrables5689.Sortie`` : service, objet, matter, kind, title, provenance, owner, label) inscrit le
+    PDF au registre des livrables et constate le fichier relu. Rend ``{etat_pdf, pdf_chemin, pdf_sha256, pdf_pages, controle_pdf}`` ;
+    ``etat_pdf`` : ``verifie`` / ``a_relire`` (valeur non retrouvée) / ``a_verifier`` (écriture non confirmée) / ``indisponible`` /
+    ``non_conforme`` (PDF illisible)."""
     from . import livrables5689 as liv
     from .pieces510 import docx_to_pdf
     pdf = docx_to_pdf(docx)
@@ -767,12 +820,12 @@ def _pdf(desk, prod, docx, valeurs, client, compte):
     controle = verifier_pdf(pdf, valeurs)
     if not controle['lisible']:
         return {'etat_pdf': 'non_conforme', 'controle_pdf': controle}
-    cible = _chemin_libre(client, prod['docx_chemin'][:-5] + '.pdf')
+    cible = _chemin_libre(client, (chemin_docx[:-5] if chemin_docx.lower().endswith('.docx') else chemin_docx) + '.pdf')
     sha = hashlib.sha256(pdf).hexdigest()
-    sortie = liv.Sortie(desk, SERVICE, prod['id'], sha, matter=prod['matter'], kind='convention', title=prod['titre'] + ' (PDF)', path=cible, mime=PDF,
-                        sha256=sha, provenance={'producteur': SERVICE, 'docx': prod['docx_chemin'], 'docx_sha256': prod['docx_sha256'],
-                                                'modele': prod['modele_id'], 'modele_version': prod['modele_version']}, owner=compte,
-                        label='%s (PDF, questionnaire de mission)' % TYPES_DOC[prod['type_acte']])
+    sortie = None
+    if livrable:
+        champs = dict(livrable)
+        sortie = liv.Sortie(desk, champs.pop('service'), champs.pop('objet'), sha, path=cible, mime=PDF, sha256=sha, **champs)
     try:
         client.put_file(cible, pdf, PDF)
         info = client.stat(cible)
@@ -781,8 +834,21 @@ def _pdf(desk, prod, docx, valeurs, client, compte):
         return {'etat_pdf': 'a_verifier', 'pdf_chemin': cible, 'pdf_sha256': sha, 'controle_pdf': {**controle, 'motif': 'ecriture_non_confirmee'}}
     if hashlib.sha256(relu).hexdigest() != sha:
         return {'etat_pdf': 'a_verifier', 'pdf_chemin': cible, 'pdf_sha256': sha, 'controle_pdf': {**controle, 'motif': 'fichier_ecrit_different'}}
-    sortie.constater(client, cible, relu)
-    return {'etat_pdf': 'verifie' if controle['ok'] else 'a_relire', 'pdf_chemin': cible, 'pdf_sha256': sha, 'pdf_pages': controle['pages'], 'controle_pdf': controle}
+    if sortie is not None:
+        sortie.constater(client, cible, relu)
+    return {'etat_pdf': 'verifie' if controle['ok'] else 'a_relire', 'pdf_chemin': cible, 'pdf_sha256': sha, 'pdf_pages': controle['pages'], 'controle_pdf': controle,
+            'livrable': (sortie.item or {}).get('document_id', '') if sortie is not None and isinstance(sortie.item, dict) else ''}
+
+
+def _pdf(desk, prod, docx, valeurs, client, compte):
+    """Conversion, relecture du PDF produit, écriture sous un nom libre à côté du Word, relecture du fichier écrit, registre des livrables
+    (5.6.118, lot O : par la fonction commune ``pdf_rouvert``)."""
+    out = pdf_rouvert(desk, client, docx, prod['docx_chemin'], valeurs, livrable={
+        'service': SERVICE, 'objet': prod['id'], 'matter': prod['matter'], 'kind': 'convention', 'title': prod['titre'] + ' (PDF)',
+        'provenance': {'producteur': SERVICE, 'docx': prod['docx_chemin'], 'docx_sha256': prod['docx_sha256'], 'modele': prod['modele_id'],
+                       'modele_version': prod['modele_version']}, 'owner': compte, 'label': '%s (PDF, questionnaire de mission)' % TYPES_DOC[prod['type_acte']]})
+    out.pop('livrable', None)
+    return out
 
 
 def produire(desk, acteur, mid, types, version, cle, client=None):

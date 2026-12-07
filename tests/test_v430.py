@@ -98,6 +98,14 @@ class Live430Tests(unittest.TestCase):
         self.assertIn('event: activity',event);self.assertIn('Brouillon vérifié',event)
         self.assertNotIn('Premier événement',event)
 
+    def test_snapshot_survives_registry_being_replaced(self):
+        # 5.6.118 : registre vide (remplacement en cours) ou absent : le suivi répond quand même, avec les identifiants
+        fichier=Path(self.f.c['matters_file']);garde=fichier.read_bytes();self.addCleanup(fichier.write_bytes,garde)
+        for contenu in (b'',None):
+            if contenu is None:fichier.unlink()
+            else:fichier.write_bytes(contenu)
+            self.assertIn('pending',snapshot(self.d))
+
     def test_heartbeat_exposes_freshness_not_invented_success(self):
         heartbeat(self.d,'worker1','active','Worker disponible')
         self.assertFalse(snapshot(self.d)['services'][0]['stale'])

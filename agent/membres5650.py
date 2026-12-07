@@ -328,7 +328,7 @@ def category(method, path, action=''):
         cat5697 = _droit5697(api[len('m5689/'):])
         if cat5697:
             return cat5697
-    if api.startswith('m5673/sites') and method not in ('GET', 'HEAD'):   # 5.6.73 : liste des sites du navigateur = réglage du cabinet
+    if api.startswith(('m5673/sites', 'm5673/ressources', 'm5673/origines')) and method not in ('GET', 'HEAD'):   # 5.6.73 / 5.6.118 (lot C) : réglages du cabinet
         return 'reglages'
     if api.startswith('m5671/reponse/'):   # 5.6.71 : déposer ou écarter une réponse préparée = dépôt de brouillons
         return 'deposer'

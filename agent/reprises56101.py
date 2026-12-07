@@ -63,9 +63,10 @@ def _file_commune(desk):
     ``taches5614`` n'est pas préparé ici : sa table ``validations5614`` porte le même nom que celle de ``pilote5613`` (définitions
     différentes, la première créée l'emporte). La créer au démarrage la ferait gagner à coup sûr et casserait ``pilote5613.record_validation`` :
     collision antérieure signalée, à corriger à part (renommage avec reprise)."""
-    from . import modele5651, relecture5651
+    from . import file5651, modele5651, relecture5651
     modele5651.ensure_schema(desk)
     relecture5651.ensure_schema(desk)
+    file5651.ensure_schema(desk)    # 5.6.118 (lot H, H2) : colonne ``elements`` de ``d51_queue`` ajoutée au démarrage, jamais pendant une lecture
 
 
 ETAPES = (('routines5652', _routines), ('connexions5653', _connexions), ('operations5636', _operations),

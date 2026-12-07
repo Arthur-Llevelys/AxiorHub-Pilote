@@ -346,7 +346,7 @@ def _champs_u111(desk, a, prefix, mid):
     champs = []
     try:
         from .resultats56100 import du_dossier
-        rows = du_dossier(desk, (a.compte, a.role), mid, 2)
+        rows = du_dossier(desk, (a.compte, a.role), mid, 3)   # 5.6.118 (lot L, U01) : les trois derniers résultats réels de l'IA, sous les droits de la personne
         valeur = ' · '.join('<a href="%s">%s</a> <span class="ax-muted">— %s</span>' % (e(prefix + r['lien'], quote=True), e(r['libelle']), e(r['date_locale']))
                             for r in rows) or '<span class="ax-muted">Aucun résultat enregistré par l’IA</span>'
     except Exception:   # noqa: BLE001 — la fiche s'affiche quand même

@@ -7,3 +7,36 @@ tzdata==2024.2
 pyinstaller==6.11.0
 pyinstaller-hooks-contrib==2024.9
 pillow==10.3.0
+# 5.6.118 (lot N2) : moteur des voix naturelles Piper (GPL-3.0-or-later, espeak-ng intégré) et ses dépendances, versions figées.
+# Mac Apple Silicon seulement : onnxruntime 1.32 ne publie plus de version pour les Mac Intel (la voix par défaut y reste utilisée).
+piper-tts==1.9.0 ; platform_machine == "arm64"
+onnxruntime==1.32.0 ; platform_machine == "arm64"
+numpy==2.5.5 ; platform_machine == "arm64"
+flatbuffers==25.12.19 ; platform_machine == "arm64"
+packaging==26.4 ; platform_machine == "arm64"
+protobuf==7.36.2 ; platform_machine == "arm64"
+pathvalidate==3.3.1 ; platform_machine == "arm64"
+# 5.6.118 (lot P2) : MarkItDown (MIT) — fichiers des archives ZIP lus en texte — et ses dépendances, versions figées ; extras retenus :
+# docx (mammoth, lxml), pptx (python-pptx), outlook (olefile). Non retenus : pdf, xlsx, xls (lecteurs existants : pypdf, pypdfium2,
+# reconnaissance de caractères, lecteur Excel), audio, azure, youtube.
+# Mac Apple Silicon seulement : Magika dépend d'onnxruntime (comme les voix Piper) ; Mac Intel : lecteurs existants.
+markitdown==0.1.10 ; platform_machine == "arm64"
+magika==1.0.3 ; platform_machine == "arm64"
+click==8.5.1 ; platform_machine == "arm64"
+beautifulsoup4==4.15.0 ; platform_machine == "arm64"
+soupsieve==4.1.4 ; platform_machine == "arm64"
+typing-extensions==4.16.0 ; platform_machine == "arm64"
+markdownify==1.2.4 ; platform_machine == "arm64"
+defusedxml==0.7.1 ; platform_machine == "arm64"
+charset-normalizer==3.5.3 ; platform_machine == "arm64"
+requests==2.34.2 ; platform_machine == "arm64"
+idna==3.21 ; platform_machine == "arm64"
+urllib3==2.8.0 ; platform_machine == "arm64"
+certifi==2026.11.20 ; platform_machine == "arm64"
+mammoth==1.13.1 ; platform_machine == "arm64"
+cobble==0.1.4 ; platform_machine == "arm64"
+lxml==6.2.1 ; platform_machine == "arm64"
+python-pptx==1.0.2 ; platform_machine == "arm64"
+xlsxwriter==3.3.5 ; platform_machine == "arm64"
+olefile==0.47 ; platform_machine == "arm64"
+colorama==0.4.6 ; sys_platform == "win32"

@@ -7,9 +7,9 @@
     "timestamp": "2026-10-06T00:00:00Z",
     "component": {
       "type": "application",
-      "bom-ref": "pkg:generic/axiorhub-pilote@5.6.117",
+      "bom-ref": "pkg:generic/axiorhub-pilote@5.6.118",
       "name": "AxiorHub Pilote",
-      "version": "5.6.117",
+      "version": "5.6.118",
       "licenses": [
         {
           "license": {
@@ -2352,6 +2352,756 @@
           "license": {
             "id": "MIT"
           }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/piper-tts@1.9.0",
+      "name": "piper-tts",
+      "version": "1.9.0",
+      "purl": "pkg:pypi/piper-tts@1.9.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "GPL-3.0-or-later"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "voix naturelles Piper (5.6.118, lot N2) : postes Windows et macOS, serveur, image Docker"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/onnxruntime@1.32.0",
+      "name": "onnxruntime",
+      "version": "1.32.0",
+      "purl": "pkg:pypi/onnxruntime@1.32.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "voix naturelles Piper (5.6.118, lot N2) : postes Windows et macOS, serveur, image Docker"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/numpy@2.5.5",
+      "name": "numpy",
+      "version": "2.5.5",
+      "purl": "pkg:pypi/numpy@2.5.5",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "voix naturelles Piper (5.6.118, lot N2) : postes Windows et macOS, serveur, image Docker"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/flatbuffers@25.12.19",
+      "name": "flatbuffers",
+      "version": "25.12.19",
+      "purl": "pkg:pypi/flatbuffers@25.12.19",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "voix naturelles Piper (5.6.118, lot N2) : postes Windows et macOS, serveur, image Docker"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/protobuf@7.36.2",
+      "name": "protobuf",
+      "version": "7.36.2",
+      "purl": "pkg:pypi/protobuf@7.36.2",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "voix naturelles Piper (5.6.118, lot N2) : postes Windows et macOS, serveur, image Docker"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/packaging@26.4",
+      "name": "packaging",
+      "version": "26.4",
+      "purl": "pkg:pypi/packaging@26.4",
+      "licenses": [
+        {
+          "expression": "Apache-2.0 OR BSD-2-Clause"
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "voix naturelles Piper (5.6.118, lot N2) : postes Windows et macOS, serveur, image Docker"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/pathvalidate@3.3.1",
+      "name": "pathvalidate",
+      "version": "3.3.1",
+      "purl": "pkg:pypi/pathvalidate@3.3.1",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "voix naturelles Piper (5.6.118, lot N2) : postes Windows et macOS, serveur, image Docker"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:github/espeak-ng/espeak-ng@724808c",
+      "name": "espeak-ng (intégré à piper-tts)",
+      "version": "724808c",
+      "licenses": [
+        {
+          "license": {
+            "id": "GPL-3.0-or-later"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "phonémisation des voix Piper, compilé dans piper-tts 1.9.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/markitdown@0.1.10",
+      "name": "markitdown",
+      "version": "0.1.10",
+      "purl": "pkg:pypi/markitdown@0.1.10",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "lecture des fichiers des archives ZIP (5.6.118, lot P2) : postes Windows, macOS Apple Silicon, serveur, image Docker"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/magika@1.0.3",
+      "name": "magika",
+      "version": "1.0.3",
+      "purl": "pkg:pypi/magika@1.0.3",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "lecture des fichiers des archives ZIP (5.6.118, lot P2) : postes Windows, macOS Apple Silicon, serveur, image Docker"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/click@8.5.1",
+      "name": "click",
+      "version": "8.5.1",
+      "purl": "pkg:pypi/click@8.5.1",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "lecture des fichiers des archives ZIP (5.6.118, lot P2) : postes Windows, macOS Apple Silicon, serveur, image Docker"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/beautifulsoup4@4.15.0",
+      "name": "beautifulsoup4",
+      "version": "4.15.0",
+      "purl": "pkg:pypi/beautifulsoup4@4.15.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "lecture des fichiers des archives ZIP (5.6.118, lot P2) : postes Windows, macOS Apple Silicon, serveur, image Docker"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/soupsieve@4.1.4",
+      "name": "soupsieve",
+      "version": "4.1.4",
+      "purl": "pkg:pypi/soupsieve@4.1.4",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "lecture des fichiers des archives ZIP (5.6.118, lot P2) : postes Windows, macOS Apple Silicon, serveur, image Docker"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/typing-extensions@4.16.0",
+      "name": "typing-extensions",
+      "version": "4.16.0",
+      "purl": "pkg:pypi/typing-extensions@4.16.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "PSF-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "lecture des fichiers des archives ZIP (5.6.118, lot P2) : postes Windows, macOS Apple Silicon, serveur, image Docker"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/markdownify@1.2.4",
+      "name": "markdownify",
+      "version": "1.2.4",
+      "purl": "pkg:pypi/markdownify@1.2.4",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "lecture des fichiers des archives ZIP (5.6.118, lot P2) : postes Windows, macOS Apple Silicon, serveur, image Docker"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/defusedxml@0.7.1",
+      "name": "defusedxml",
+      "version": "0.7.1",
+      "purl": "pkg:pypi/defusedxml@0.7.1",
+      "licenses": [
+        {
+          "license": {
+            "id": "PSF-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "lecture des fichiers des archives ZIP (5.6.118, lot P2) : postes Windows, macOS Apple Silicon, serveur, image Docker"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/charset-normalizer@3.5.3",
+      "name": "charset-normalizer",
+      "version": "3.5.3",
+      "purl": "pkg:pypi/charset-normalizer@3.5.3",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "lecture des fichiers des archives ZIP (5.6.118, lot P2) : postes Windows, macOS Apple Silicon, serveur, image Docker"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/requests@2.34.2",
+      "name": "requests",
+      "version": "2.34.2",
+      "purl": "pkg:pypi/requests@2.34.2",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "lecture des fichiers des archives ZIP (5.6.118, lot P2) : postes Windows, macOS Apple Silicon, serveur, image Docker"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/idna@3.21",
+      "name": "idna",
+      "version": "3.21",
+      "purl": "pkg:pypi/idna@3.21",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "lecture des fichiers des archives ZIP (5.6.118, lot P2) : postes Windows, macOS Apple Silicon, serveur, image Docker"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/urllib3@2.8.0",
+      "name": "urllib3",
+      "version": "2.8.0",
+      "purl": "pkg:pypi/urllib3@2.8.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "lecture des fichiers des archives ZIP (5.6.118, lot P2) : postes Windows, macOS Apple Silicon, serveur, image Docker"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/certifi@2026.11.20",
+      "name": "certifi",
+      "version": "2026.11.20",
+      "purl": "pkg:pypi/certifi@2026.11.20",
+      "licenses": [
+        {
+          "license": {
+            "id": "MPL-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "lecture des fichiers des archives ZIP (5.6.118, lot P2) : postes Windows, macOS Apple Silicon, serveur, image Docker"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/mammoth@1.13.1",
+      "name": "mammoth",
+      "version": "1.13.1",
+      "purl": "pkg:pypi/mammoth@1.13.1",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-2-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "lecture des fichiers des archives ZIP (5.6.118, lot P2) : postes Windows, macOS Apple Silicon, serveur, image Docker"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/cobble@0.1.4",
+      "name": "cobble",
+      "version": "0.1.4",
+      "purl": "pkg:pypi/cobble@0.1.4",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD (variante non précisée par le paquet)"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "lecture des fichiers des archives ZIP (5.6.118, lot P2) : postes Windows, macOS Apple Silicon, serveur, image Docker"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/lxml@6.2.1",
+      "name": "lxml",
+      "version": "6.2.1",
+      "purl": "pkg:pypi/lxml@6.2.1",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "lecture des fichiers des archives ZIP (5.6.118, lot P2) : postes Windows, macOS Apple Silicon, serveur, image Docker"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/python-pptx@1.0.2",
+      "name": "python-pptx",
+      "version": "1.0.2",
+      "purl": "pkg:pypi/python-pptx@1.0.2",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "lecture des fichiers des archives ZIP (5.6.118, lot P2) : postes Windows, macOS Apple Silicon, serveur, image Docker"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/xlsxwriter@3.3.5",
+      "name": "xlsxwriter",
+      "version": "3.3.5",
+      "purl": "pkg:pypi/xlsxwriter@3.3.5",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-2-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "lecture des fichiers des archives ZIP (5.6.118, lot P2) : postes Windows, macOS Apple Silicon, serveur, image Docker"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/olefile@0.47",
+      "name": "olefile",
+      "version": "0.47",
+      "purl": "pkg:pypi/olefile@0.47",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-2-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "lecture des fichiers des archives ZIP (5.6.118, lot P2) : postes Windows, macOS Apple Silicon, serveur, image Docker"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/colorama@0.4.6",
+      "name": "colorama",
+      "version": "0.4.6",
+      "purl": "pkg:pypi/colorama@0.4.6",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "lecture des fichiers des archives ZIP (5.6.118, lot P2) : postes Windows, macOS Apple Silicon, serveur, image Docker (Windows seulement)"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/pillow@10.3.0",
+      "name": "pillow",
+      "version": "10.3.0",
+      "purl": "pkg:pypi/pillow@10.3.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT-CMU"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "lecture des fichiers des archives ZIP (5.6.118, lot P2) : postes Windows, macOS Apple Silicon, serveur, image Docker"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "pkg:github/jgm/pandoc@3.14",
+      "name": "Pandoc",
+      "version": "3.14",
+      "purl": "pkg:github/jgm/pandoc@3.14",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "GPL-2.0-or-later"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/jgm/pandoc/releases/tag/3.14"
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "conversions de formats (5.6.118, lot P1) : programme distinct, téléchargé à la demande par l’administrateur (catalogue figé, empreinte sha256), installé à la construction de l’image Docker ; jamais dans l’installateur des postes"
+        },
+        {
+          "name": "axiorhub.distribution",
+          "value": "téléchargé à la demande"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "pkg:github/ggml-org/llama.cpp@b13023",
+      "name": "llama.cpp (llama-server)",
+      "version": "b13023",
+      "purl": "pkg:github/ggml-org/llama.cpp@b13023",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/ggml-org/llama.cpp/releases/tag/b13023"
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "moteur local des postes (5.6.118, lot E2) : téléchargé à la demande par l’administrateur, empreinte sha256 contrôlée, jamais dans l’installateur"
+        },
+        {
+          "name": "axiorhub.distribution",
+          "value": "telecharge-a-la-demande"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f82fe1590fae667387a3700be3f91430d489ef65ae8855db50af7112c7e903dd"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "aa01858e84cb7fd320f0f99283acdccc39e715d3b49c3fc3c93649bfb1ed76a4"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "ce8e82f1ebbbc77b4759a9831294ec351f5986233cc302481d41c06ff29f27b4"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "f5bdd1bd1d7eec4619564063e03dbfb6ed454bc504bd6f93d1ba49d69504c648"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "pkg:huggingface/unsloth/Qwen3.5-9B-GGUF@3885219b6810b007914f3a7950a8d1b469d598a5",
+      "name": "unsloth/Qwen3.5-9B-GGUF (Q4_K_M)",
+      "version": "3885219b6810b007914f3a7950a8d1b469d598a5",
+      "purl": "pkg:huggingface/unsloth/Qwen3.5-9B-GGUF@3885219b6810b007914f3a7950a8d1b469d598a5",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8"
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "modèle du moteur local (5.6.118, lot E2), téléchargé à la demande"
+        },
+        {
+          "name": "axiorhub.distribution",
+          "value": "telecharge-a-la-demande"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "pkg:huggingface/unsloth/Qwen4-35B-A3B-GGUF@85a51187d937d87d799be9a10fa30732ee31432c",
+      "name": "unsloth/Qwen4-35B-A3B-GGUF (UD-Q4_K_M)",
+      "version": "85a51187d937d87d799be9a10fa30732ee31432c",
+      "purl": "pkg:huggingface/unsloth/Qwen4-35B-A3B-GGUF@85a51187d937d87d799be9a10fa30732ee31432c",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e726deb276e49404c7f4c9f9b095755f658504fc7a2debd81c23f50be45f7d76"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "modèle du moteur local, machine forte (5.6.118, lot E2), téléchargé à la demande (modèle et table engram)"
+        },
+        {
+          "name": "axiorhub.distribution",
+          "value": "telecharge-a-la-demande"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "pkg:huggingface/Qwen/Qwen3-Embedding-0.6B-GGUF@370f27d7550e0def9b39c1f16d3fbaa13aa67728",
+      "name": "Qwen/Qwen3-Embedding-0.6B-GGUF (Q8_0)",
+      "version": "370f27d7550e0def9b39c1f16d3fbaa13aa67728",
+      "purl": "pkg:huggingface/Qwen/Qwen3-Embedding-0.6B-GGUF@370f27d7550e0def9b39c1f16d3fbaa13aa67728",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439"
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "index de recherche du moteur local (5.6.118, seconde instance de llama-server), téléchargé à la demande"
+        },
+        {
+          "name": "axiorhub.distribution",
+          "value": "telecharge-a-la-demande"
         }
       ]
     }

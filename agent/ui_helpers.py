@@ -124,7 +124,7 @@ def assistant_dock(prefix, csrf, matters, path, audio_enabled, selected_matter='
       '<label class="ws-ai-etiquette" for="ws-ai-question">Instruction</label>'
       '<textarea id="ws-ai-question" rows="2" maxlength="12000" placeholder="Décrivez le résultat attendu…"></textarea>'
       # 5.6.19 : un seul bouton d'envoi, explicite ; les commandes de contexte (chips) sont retirées — l'instruction se dit ou s'écrit.
-      '<div class="ws-ai-sendrow"><label class="ws-ai-file">📎 Documents (20 max.)<input type="file" multiple id="ws-ai-file" accept=".pdf,.docx,.txt,.md,.csv,.odt,.eml"></label>'
+      '<div class="ws-ai-sendrow"><label class="ws-ai-file">📎 Documents (20 max.)<input type="file" multiple id="ws-ai-file" accept=".pdf,.docx,.txt,.md,.csv,.odt,.eml,.zip"></label>'
       '<button type="button" id="ws-ai-talk" class="ws-ai-wave" aria-controls="ws-ai-voice" aria-expanded="false"'+('' if audio_enabled else ' disabled')+' title="Conversation vocale en temps réel : parlez, l’assistant répond à voix haute ; parlez pour l’interrompre">'+vague+'Conversation vocale</button>'
       '<button type="button" id="ws-ai-general" class="ws-ai-general" aria-pressed="false" title="Question générale : sans dossier, sans pièce jointe et sans historique">Général</button>'
       '<button type="button" id="ws-ai-send" class="ws-ai-send">Envoyer l’instruction</button></div>'
@@ -200,6 +200,8 @@ def enhance(html,prefix,csrf,audio_enabled,matters=None,path='',selected_matter=
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v365.js"></script>'
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v370.js"></script>'
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v5696-affichage.js"></script>'   # 5.6.96 (U01) : volet modal (focus, fond inerte, champ qui grandit, brouillon), avant v567.js
+    head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56118-mission.js"></script>'   # 5.6.118 (lot I) : accord de mission et échanges réellement effectués dans la carte (avant v567.js : la première carte l’affiche déjà)
+    head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56118-moteur.js"></script>'   # 5.6.118 (lot L) : « Refuser » de 3 s avant l'envoi d'une instruction du volet (avant v567.js)
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v567.js"></script>'
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56108-accueil.js"></script>'   # 5.6.108 (lot A) : reçu des demandes, « Actuellement » sans faux zéro
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56113-ordalie-agent.js"></script>'   # 5.6.113 (lot 12) : mission Ordalie en cours dans la fenêtre de l'agent (question, progression, résultat)
@@ -208,8 +210,11 @@ def enhance(html,prefix,csrf,audio_enabled,matters=None,path='',selected_matter=
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56106-vision.js"></script>'   # 5.6.106 (lot I) : « Joindre une image ou une page » dans l'assistant (après v567.js)
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v5614.js"></script>'
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56116-repondre.js"></script>'   # 5.6.116 (E4, lot L2) : « Répondre avec l'IA » guidé
-    head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56117-pieces.js"></script>'   # 5.6.117 (lot H) : pièces au soutien d'un acte dans la carte de l'assistant (après v567.js)
+    head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56117-pieces.js"></script>'
+    head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56118-factures.js"></script>'   # 5.6.118 (lot D) : devis ou facture en brouillon dans la carte de l'assistant (après v567.js)   # 5.6.117 (lot H) : pièces au soutien d'un acte dans la carte de l'assistant (après v567.js)
+    head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56118-conversions.js"></script>'   # 5.6.118 (lot P) : Convertir (Pandoc), archives ZIP analysées dans l'explorateur, Paramètres › Conversions
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v5625.js"></script>'
+    head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56118-sauvegarde.js"></script>'   # 5.6.118 (lot F, F1) : sauvegarde sûre commune (avant les zones de rédaction)
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v5628.js"></script>'   # 5.6.28 : messagerie (répondre, transférer, classer)
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56106-redaction.js"></script>'   # 5.6.106 (lot R) : rédaction (dictée, mise en forme, adresses, pièces, modèles)
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56108-dictee.js"></script>'   # 5.6.108 (lot Q) : « Dicter la réponse » sur chaque question posée à l'avocat (après la dictée commune)

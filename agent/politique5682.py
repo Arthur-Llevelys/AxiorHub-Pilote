@@ -117,7 +117,8 @@ def _read_fresh(state_dir):
     if not state_dir or not path.is_file():
         return None
     try:
-        db = sqlite3.connect(path, timeout=5)
+        from .affichage5696 import lecture_partagee as _lecture56118   # 5.6.118 (L3) : connexion de lecture de la requête (schéma analysé une fois par page)
+        db = _lecture56118(path) or sqlite3.connect(path, timeout=5)
         try:
             row = db.execute('SELECT value FROM settings WHERE key=?', (KEY,)).fetchone()
         finally:
@@ -171,7 +172,9 @@ def gate(cfg):
     if not state_dir or cfg.get('diagnostic5682'):
         return
     rule = read_fresh(state_dir)
-    if rule and not is_allowed(rule, cfg.get('provider_type') or cfg.get('type') or 'ollama', cfg.get('provider_id') or cfg.get('id') or 'ollama'):
+    from .moteur56118 import type_politique   # 5.6.118 (lot E1) : moteur local à une adresse locale = local (comme Ollama) pour la politique
+    _kind118 = type_politique(cfg)
+    if rule and not is_allowed(rule, _kind118, 'ollama' if _kind118 == 'ollama' else (cfg.get('provider_id') or cfg.get('id') or 'ollama')):
         from .choix_modele56109 import local_epingle_admis   # 5.6.109 (lot T) : modèle LOCAL fixé par l'administrateur, relu en base (rien ne sort)
         if not local_epingle_admis(cfg):
             raise Stop('fournisseur_interdit_par_politique')
@@ -235,8 +238,9 @@ def candidates(config, rule):
     if rule['mode'] in EXCLUSIVE:
         pid, item = provider_of(config, rule['mode'])
         return [pid] if item and item.get('enabled') and item.get('external_data_allowed') else []
+    from .moteur56118 import est_local as _local118   # 5.6.118 (lot E1)
     return [p for p in rule['fournisseurs'] if p in registry and registry[p].get('enabled', True)
-            and (registry[p].get('type') == 'ollama' or registry[p].get('external_data_allowed'))]
+            and (_local118(registry[p]) or registry[p].get('external_data_allowed'))]
 
 
 def routed(config, purpose, role):

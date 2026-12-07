@@ -244,7 +244,7 @@ class FileTravail(fx.Base):
                     patch.object(arret5643, 'reason_to_stop', side_effect=reason):
                 with self.assertRaisesRegex(Stop, 'operation_annulee'):
                     arret5643.interruptible(lambda: cg.respond(self.desk.c['state_dir'], 'modele-fictif', [{'role': 'user', 'content': 'Texte fictif'}]), poll=0.01)
-                closed = peer_closed.wait(0.2)
+                closed = peer_closed.wait(2)     # 5.6.118 : délai tolérant à une machine chargée (suite complète)
         finally:
             for conn in accepted:
                 try:

@@ -54,7 +54,8 @@ AVERTISSEMENT_GREFFE = ('Greffe associé à la commune d’après l’annuaire d
                         'qui dépend de l’affaire et se vérifie à part.')
 ERREURS_HTTP = {'http_400': 'requete_refusee', 'http_401': 'cle_refusee', 'http_403': 'cle_refusee', 'http_402': 'credits_insuffisants',
                 'http_404': 'siren_non_trouve', 'http_429': 'quota_atteint'}
-SANS_CONSOMMATION = ('requete_refusee', 'cle_refusee', 'credits_insuffisants', 'quota_atteint', 'cle_infogreffe_absente')
+SANS_CONSOMMATION = ('requete_refusee', 'cle_refusee', 'credits_insuffisants', 'quota_atteint', 'cle_infogreffe_absente',
+                     'connexion_infogreffe_modifiee')   # 5.6.118 : aucune requête partie, nouvel essai possible
 MESSAGES = {
     'cle_refusee': 'Infogreffe refuse la clé : vérifiez-la dans Paramètres › Connexions API › Infogreffe.',
     'credits_insuffisants': 'Crédits Infogreffe insuffisants : rechargez le compte sur datainfogreffe.fr, puis relancez.',
@@ -68,6 +69,7 @@ MESSAGES = {
     'schema_infogreffe_a_qualifier': 'Réponse d’Infogreffe dans une forme inattendue : rien n’est repris.',
     'code_insee_invalide': 'Code INSEE invalide : cinq caractères (2A ou 2B pour la Corse).',
     'donnees_greffes_reservees': 'Le portail open data ne montre ce jeu qu’aux comptes connectés : ajoutez la clé du portail dans la connexion « Greffes ».',
+    'connexion_infogreffe_modifiee': 'La connexion Infogreffe a changé pendant la demande : rien n’a été lu ; relancez.',
     'connexion_infogreffe_absente': 'Connexion Infogreffe « Identité des entreprises » non réglée : Paramètres › Connexions API.',
 }
 F = lambda name, label, secret=False, required=True, help='': {'name': name, 'label': label, 'secret': secret, 'required': required, 'help': help}
@@ -224,7 +226,11 @@ def normaliser(data):
             qualite = _premier(r, 'Qualite', 'Fonction')
             if nom:
                 representants.append(('%s : %s' % (qualite, (nom + ' ' + prenom).strip())) if qualite else (nom + ' ' + prenom).strip())
-    return {'siren': re.sub(r'\D', '', _premier(data, 'Siren'))[:9], 'denomination': _premier(data, 'Denomination', 'RaisonSociale'),
+    try:   # 5.6.118 (audit B03) : SIREN exact ou vide, jamais tronqué à neuf chiffres
+        siren = siren_exact(_premier(data, 'Siren'))
+    except Stop:
+        siren = ''
+    return {'siren': siren, 'denomination': _premier(data, 'Denomination', 'RaisonSociale'),
             'forme_juridique': _premier(data, 'FormeJuridique', 'LibelleFormeJuridique'), 'adresse': _premier(data, 'AdresseSiege', 'Adresse', 'AdressePostale'),
             'capital': _premier(data, 'Capital', 'CapitalSocial'), 'greffe': _premier(data, 'LibelleGreffe', 'Greffe', 'CodeGreffe'),
             'date_immatriculation': _premier(data, 'DateImmatriculation'), 'etat': _premier(data, 'Etat', 'StatutEntreprise', 'Statut'),
@@ -297,9 +303,10 @@ def connexion(desk, provider=PROVIDER_IDENTITE, capacite=CAP_FICHE):
     """Connexion du cabinet réglée pour ce fournisseur et dont la capacité est autorisée ; ``None`` sinon."""
     from .connexions5652 import ensure_schema as cx_schema
     cx_schema(desk)
-    for row in desk.db.execute("SELECT * FROM connexions5652 WHERE provider=? AND owner='cabinet' ORDER BY updated DESC", (provider,)):
+    # 5.6.118 (audit B02) : connexion déconnectée écartée ; capacité absente = non autorisée (l'enregistrement l'écrit toujours)
+    for row in desk.db.execute("SELECT * FROM connexions5652 WHERE provider=? AND owner='cabinet' AND disconnected=0 ORDER BY updated DESC", (provider,)):
         caps = json.loads(row['caps_json'] or '{}')
-        if caps.get(capacite, {}).get('enabled', True):
+        if caps.get(capacite, {}).get('enabled', False):
             return row
     return None
 
@@ -317,7 +324,13 @@ def credits_connus(desk):
     return {'credits': row['credits_restants'], 'le': row['maj_le']} if row else None
 
 
-def lire_identite(desk, siren, acteur, dossier='', cle=''):
+def _garde_sortie(desk, acteur, role, dossier):
+    from . import data_policy5689 as dp
+    dp.exiger(desk.c, 'outil_mcp', PROVIDER_IDENTITE, finalite='identite_entreprise', dossiers=(dossier,) if dossier else (),
+              labels=('contacts',), acteur=str(acteur), role=role)
+
+
+def lire_identite(desk, siren, acteur, dossier='', cle='', role=''):
     """Fiche d'identité, inscrite avant l'appel sous une clé d'idempotence (par défaut : même personne, même SIREN, même mode, même fenêtre de
     dix minutes). Rend ``{'etat': lu | erreur | incertain, 'code', 'resultat', 'rejoue'}`` ; jamais la clé, jamais l'adresse."""
     from .connexions5652 import adapter
@@ -327,6 +340,7 @@ def lire_identite(desk, siren, acteur, dossier='', cle=''):
     row = connexion(desk)
     if row is None:
         raise Stop('connexion_infogreffe_absente')
+    _garde_sortie(desk, acteur, role, dossier)   # 5.6.118 (audit B01) : politique de sortie avant toute inscription ou appel
     mode = 'production' if row['environment'] == 'production' else 'test'
     tranche = int(datetime.now(timezone.utc).timestamp() // FENETRE_DOUBLE_CLIC)
     cle = str(cle or '') or 'fiche:%s:%s:%s:%s' % (acteur, mode, siren, tranche)
@@ -349,12 +363,19 @@ def lire_identite(desk, siren, acteur, dossier='', cle=''):
             desk.db.rollback()
         raise
     etat, code, resultat = 'lu', '', {}
+    appel = False   # 5.6.118 : un refus avant l'appel ne consomme rien (« erreur »), jamais « incertain »
     try:
         checkpoint(desk)
-        resultat = adapter(desk, row).fiche(siren)
+        courante = connexion(desk)   # 5.6.118 (audit B01) : connexion et politique relues juste avant l'appel payant
+        if (courante is None or courante['id'] != row['id'] or courante['generation'] != row['generation']
+                or courante['environment'] != row['environment']):
+            raise Stop('connexion_infogreffe_modifiee')
+        _garde_sortie(desk, acteur, role, dossier)
+        appel = True
+        resultat = adapter(desk, courante).fiche(siren)
     except Stop as ex:
         code = str(ex).split(':')[0]
-        etat = 'erreur' if code in SANS_CONSOMMATION or code in ('siren_non_trouve', 'schema_infogreffe_a_qualifier', 'ia_en_pause', 'automatismes_en_pause',
+        etat = 'erreur' if not appel or code in SANS_CONSOMMATION or code in ('siren_non_trouve', 'schema_infogreffe_a_qualifier', 'ia_en_pause', 'automatismes_en_pause',
                                                                   'operation_annulee') else 'incertain'
     except Exception:   # noqa: BLE001 — réponse perdue : peut-être un crédit consommé ; jamais rejouée d'office
         etat, code = 'incertain', 'lecture_infogreffe_non_confirmee'

@@ -877,6 +877,76 @@ FR56111 = [
 TEMPLATES56111 = FR56111
 
 
+# ================================================================================================ 5.6.118 (lot O, cas 2) : politique de confidentialité
+# Trame de travail À L'ÉTAT DE BROUILLON (``nouveau56108`` : jamais proposée automatiquement par ``selection``), rédigée pour AxiorHub selon la
+# structure d'information prévue par les articles 13 et 14 du règlement (UE) 2016/679 : responsable, finalités et bases légales, données,
+# destinataires, durées, transferts, droits, réclamation, contact. Aucune reprise d'un texte tiers ; références de CONTRÔLE à vérifier à la date
+# de publication. Le parcours « acte » des missions la prend comme base explicite (type demandé par l'avocat) et le signale « à relire ».
+FR56118 = [
+    _t('fr_politique_confidentialite', 'FR', 'fr', 'contrat', 'politique-confidentialite', 'Politique de confidentialité',
+       _R('Information des personnes sur le traitement de leurs données : responsable, finalités et bases légales, destinataires, durées, droits, '
+          'transferts, réclamation, contact.',
+          'Privacy notice (French law, GDPR): controller, purposes and legal bases, recipients, retention, rights, transfers, contact.',
+          'Datenschutzerklärung (französisches Recht, DSGVO): Verantwortlicher, Zwecke und Rechtsgrundlagen, Empfänger, Speicherdauer, Rechte.',
+          'Política de privacidad (derecho francés, RGPD): responsable, finalidades y bases jurídicas, destinatarios, conservación, derechos.'),
+       ('politique de confidentialité', 'politique de protection des données', 'politique de données personnelles'),
+       [('responsable', 'Responsable du traitement (dénomination, forme, siège, RCS)', ''),
+        ('service', 'Site, application ou activité concernés', ''),
+        ('categories_donnees', 'Catégories de données collectées', ''),
+        ('finalites', 'Finalités et bases légales (une par ligne : finalité — base légale)', ''),
+        ('destinataires', 'Destinataires et sous-traitants (par catégorie)', ''),
+        ('durees', 'Durées de conservation (par catégorie de données)', ''),
+        ('contact_donnees', 'Contact pour exercer ses droits (adresse postale et électronique)', ''),
+        ('dpo', 'Délégué à la protection des données (nom ou service, coordonnées)', ''),
+        ('pays_transferts', 'Pays destinataires et garanties appropriées', ''),
+        ('date_acte', 'Date de mise à jour', '')],
+       [('delegue', 'Délégué à la protection des données désigné', False), ('transferts', 'Transferts hors de l’Union européenne', False),
+        ('traceurs', 'Traceurs (cookies) déposés sur le terminal', True), ('decision_automatisee', 'Décision automatisée ou profilage', False),
+        ('mineurs', 'Service accessible aux mineurs', False)],
+       ['# POLITIQUE DE CONFIDENTIALITÉ', '{{service}}', 'Dernière mise à jour : {{date_acte}}',
+        '## Objet', 'La présente politique informe les personnes dont les données sont traitées dans le cadre de {{service}} : quelles données '
+        'sont utilisées, pourquoi, par qui, pendant combien de temps, et comment exercer leurs droits.',
+        '## Responsable du traitement', 'Les données sont traitées par {{responsable}}, responsable du traitement.',
+        '[[si delegue]]', 'Un délégué à la protection des données a été désigné : {{dpo}}.', '[[fin]]',
+        '## Données traitées', 'Catégories de données : {{categories_donnees}}.',
+        'Les données obligatoires sont signalées au moment de leur collecte ; à défaut, le service demandé ne peut pas être fourni.',
+        '## Finalités et bases légales', 'Chaque traitement poursuit une finalité déterminée et repose sur l’une des bases légales de l’article 6 du '
+        'règlement (UE) 2016/679 (consentement, contrat, obligation légale, intérêt légitime…) :', '{{finalites}}',
+        'Lorsque le traitement repose sur le consentement, celui-ci peut être retiré à tout moment, sans remettre en cause les traitements déjà '
+        'effectués.',
+        '## Destinataires', 'Les données sont accessibles aux seules personnes habilitées du responsable du traitement et, pour ce qui les concerne, à : '
+        '{{destinataires}}. Les sous-traitants agissent sur instruction et sont tenus par un contrat conforme à l’article 28 du règlement.',
+        '## Durées de conservation', '{{durees}}', 'À l’issue de ces durées, les données sont supprimées ou anonymisées, sauf obligation légale de '
+        'conservation plus longue.',
+        '[[si transferts]]', '## Transferts hors de l’Union européenne', 'Certaines données sont transférées vers : {{pays_transferts}}. Ces transferts '
+        'reposent sur une décision d’adéquation ou sur des garanties appropriées (articles 44 et suivants du règlement), dont une copie peut être '
+        'obtenue auprès du contact indiqué ci-dessous.', '[[fin]]',
+        '[[si decision_automatisee]]', '## Décision automatisée', 'Une décision fondée exclusivement sur un traitement automatisé peut être prise dans '
+        'les cas permis par l’article 22 du règlement ; la personne concernée peut obtenir une intervention humaine, exprimer son point de vue et '
+        'contester la décision [À COMPLÉTER : logique sous-jacente et conséquences envisagées].', '[[fin]]',
+        '[[si traceurs]]', '## Traceurs', 'Des traceurs sont déposés sur le terminal de l’utilisateur. Ceux qui ne sont pas strictement nécessaires au '
+        'service ne sont déposés qu’avec son accord, qu’il peut retirer à tout moment [À VÉRIFIER : liste des traceurs, durée de vie et outil de '
+        'gestion du consentement].', '[[fin]]',
+        '[[si mineurs]]', '## Mineurs', 'Lorsque le service est proposé à un mineur sur le fondement du consentement, les règles d’âge applicables '
+        'en France sont respectées [À VÉRIFIER : âge retenu et recueil de l’accord du titulaire de l’autorité parentale].', '[[fin]]',
+        '## Droits des personnes', 'Chaque personne dispose d’un droit d’accès, de rectification, d’effacement, de limitation, d’opposition et, '
+        'lorsque les conditions en sont remplies, d’un droit à la portabilité de ses données (articles 15 à 22 du règlement). Elle peut définir des '
+        'directives relatives au sort de ses données après son décès (loi n° 78-17 du 6 janvier 1978, article 85).',
+        'Ces droits s’exercent auprès de : {{contact_donnees}}. Une réponse est apportée dans un délai d’un mois, prolongeable dans les conditions '
+        'de l’article 12 du règlement ; un justificatif d’identité peut être demandé en cas de doute raisonnable.',
+        '## Réclamation', 'Toute personne peut introduire une réclamation auprès de la Commission nationale de l’informatique et des libertés (CNIL) '
+        '(article 77 du règlement).',
+        '## Sécurité', 'Le responsable du traitement met en œuvre des mesures techniques et organisationnelles adaptées au risque (article 32 du '
+        'règlement) [À COMPLÉTER : principales mesures, si le cabinet souhaite les décrire].',
+        '## Modification', 'La présente politique peut être modifiée ; la date de mise à jour figure en tête et toute modification substantielle est '
+        'portée à la connaissance des personnes concernées.'],
+       ['Règlement (UE) 2016/679, art. 6, 12 à 22, 28, 32, 44 et s., 77 — EUR-Lex',
+        'Loi n° 78-17 du 6 janvier 1978, art. 82 et 85 — Légifrance', 'Recommandations de la CNIL sur les traceurs — cnil.fr'],
+       ('responsable du traitement', 'personnes concernées')),
+]
+TEMPLATES56118 = FR56118
+
+
 # ================================================================================================ 5.6.111 (lot K, F07) : questionnaires des familles Conseil
 # Données des questionnaires natifs (``questionnaires56108.deriver`` les applique ; aucun second format) : pour chaque trame, le rangement de ses
 # variables dans les sections du formulaire, des aides sobres, des questions ajoutées (forme native : ``id``, ``libelle``, ``type``, ``groupe``,

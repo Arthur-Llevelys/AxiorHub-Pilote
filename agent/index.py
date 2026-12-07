@@ -7,7 +7,7 @@ import uuid
 
 from .common import Stop,digest
 from .documents import extract
-from .rag import CHUNK_LIMIT,Embedder,chunks,cosine,lexical_terms
+from .rag import CHUNK_LIMIT,Embedder,chunks,cosine,lexical_terms,modele_effectif
 
 
 def _labelled(text,path,kind):
@@ -118,6 +118,10 @@ class DocumentIndex:
         from .politique5682 import embeddings_allowed
         return bool(self.rag.get('enabled')) and embeddings_allowed(getattr(self,'state_dir',''))
 
+    def modele_embeddings(self):
+        """5.6.118 : modèle effectif des vecteurs (``rag.modele_effectif``), relu à chaque usage : un travailleur suit le réglage sans redémarrer."""
+        return modele_effectif(self.rag,getattr(self,'state_dir',''))
+
     def embedder(self):
         if not self._semantique():return None
         if self._embedder is None:self._embedder=Embedder(self.ollama,self.rag,getattr(self,'state_dir',''))
@@ -185,7 +189,7 @@ class DocumentIndex:
     def ensure_embeddings(self,matter,budget=None):
         if not self._semantique():return {'created':0,'pending':0,'error':''}
         mid=matter['id'] if isinstance(matter,dict) else matter
-        model=self.rag.get('embedding_model','qwen3-embedding:0.6b')
+        model=self.modele_embeddings()   # 5.6.118 : nom effectif (Ollama ou ``moteur_local/…``) : un changement recalcule, rien n'est supprimé
         limit=budget or self.rag.get('embedding_chunks_per_run',24)
         rows=self.db.execute('''SELECT c.source_id,c.chunk_no,c.text,c.path,c.kind FROM knowledge_chunks c
           LEFT JOIN knowledge_embeddings e ON e.matter=c.matter AND e.source_id=c.source_id
@@ -304,14 +308,14 @@ class DocumentIndex:
         semantic=[]
         if q is not None:
             from . import vecteurs5680
-            hits=vecteurs5680.search(self.rag,q,mid,60)
+            hits=vecteurs5680.search(self.rag,q,mid,60,state_dir=self.state_dir)
             if hits is not None:   # 5.6.80 : Qdrant ; chaque passage est relu ici (un passage retiré entre-temps est ignoré)
                 for _,source_id,chunk_no,_score in hits:
                     row=self.db.execute('SELECT * FROM knowledge_chunks WHERE matter=? AND source_id=? AND chunk_no=?',(mid,source_id,chunk_no)).fetchone()
                     if row:
                         key=(row[1],row[6]);rows[key]=row;semantic.append(key)
             else:
-                model=self.rag.get('embedding_model','qwen3-embedding:0.6b');found=[]
+                model=self.modele_embeddings();found=[]
                 for row in self.db.execute('''SELECT c.*,e.vector FROM knowledge_chunks c JOIN knowledge_embeddings e
                   ON e.matter=c.matter AND e.source_id=c.source_id AND e.chunk_no=c.chunk_no
                   WHERE c.matter=? AND e.model=?''',(mid,model)):
@@ -368,7 +372,7 @@ class DocumentIndex:
         return sources,{'total_files':page.get('seen',len(inventory)),'pending_index':len(stale),
           'indexed_files':max(0,page.get('seen',len(inventory))-len(stale)-len(failed)),
           'selected_files':len(sources),'not_exhaustive':True,'failed':failed,'retrieval':'hybrid_fts_embeddings' if self.rag.get('enabled') else 'fts',
-          'embedding_model':self.rag.get('embedding_model',''),'embedding_pending':embedding.get('pending',0),
+          'embedding_model':self.modele_embeddings() if self.rag.get('enabled') else self.rag.get('embedding_model',''),'embedding_pending':embedding.get('pending',0),
           'semantic_error':semantic_error or embedding.get('error',''),'inventory_complete':page.get('complete',True)}
 
     def fast_sources(self,matter,terms,cfg,classer=None):
@@ -389,8 +393,8 @@ class DocumentIndex:
             if len(sources)>=cfg.get('max_documents_per_mail',5):break
         failed=[{'path':p,'reason':e} for p,e in self.db.execute("SELECT path,error FROM docs WHERE matter=? AND error<>''",(mid,))]
         return sources,{'selected_files':len(sources),'not_exhaustive':True,'failed':failed,'semantic_error':semantic_error,
-          'retrieval':'hybrid_fts_embeddings' if self.rag.get('enabled') else 'fts','embedding_model':self.rag.get('embedding_model',''),
-          'index_sans_synchronisation':True}
+          'retrieval':'hybrid_fts_embeddings' if self.rag.get('enabled') else 'fts',
+          'embedding_model':self.modele_embeddings() if self.rag.get('enabled') else self.rag.get('embedding_model',''),'index_sans_synchronisation':True}
 
     def lexical_passages(self,matter,terms,limit=4):
         """5.6.80 : passages trouvés par le seul index plein texte (aucun modèle, aucun réseau) ; ``matter`` vide : tout le cabinet."""
@@ -438,7 +442,7 @@ class DocumentIndex:
         if q is not None:
             from . import vecteurs5680
             from .membres5650 import viewer_hidden
-            hits=vecteurs5680.search(self.rag,q,None,200,viewer_hidden())
+            hits=vecteurs5680.search(self.rag,q,None,200,viewer_hidden(),state_dir=self.state_dir)
             if hits is not None:   # 5.6.80 : Qdrant parcourt tout le corpus ; SQLite restait limité aux 6 000 passages les plus récents
                 engine='qdrant'
                 for mid,source_id,chunk_no,score in hits:
@@ -447,7 +451,7 @@ class DocumentIndex:
                     if row:
                         key=(row[0],row[1],row[6]);rows[key]=row;semantic.append(key);semantic_scanned+=1
             else:
-                model=self.rag.get('embedding_model','qwen3-embedding:0.6b');found=[]
+                model=self.modele_embeddings();found=[]
                 # Recent chunks are a bounded semantic complement. Lexical search
                 # above remains complete over every indexed chunk.
                 for row in self.db.execute('''SELECT c.*,e.vector FROM knowledge_chunks c
@@ -501,3 +505,17 @@ class DocumentIndex:
                         found[mid].append({'signal':'echange_recent','weight':5,'value':modified})
                 except (ValueError,TypeError):pass
         return found
+
+
+def passages_sans_empreinte(state_dir,model):
+    """5.6.118 : passages de l'index du cabinet encore sans vecteur pour ``model`` (avancement du recalcul affiché dans Paramètres › IA).
+    Lecture seule (base ouverte en ``mode=ro``), aucun appel réseau ; None si l'index est illisible."""
+    path=Path(str(state_dir or ''))/'documents.sqlite3'
+    if not state_dir or not path.is_file():return 0 if state_dir else None
+    try:
+        db=sqlite3.connect('file:%s?mode=ro'%path.as_posix(),uri=True,timeout=5)
+        try:
+            return db.execute('''SELECT COUNT(*) FROM knowledge_chunks c WHERE NOT EXISTS (SELECT 1 FROM knowledge_embeddings e
+              WHERE e.matter=c.matter AND e.source_id=c.source_id AND e.chunk_no=c.chunk_no AND e.model=?)''',(str(model),)).fetchone()[0]
+        finally:db.close()
+    except sqlite3.Error:return None

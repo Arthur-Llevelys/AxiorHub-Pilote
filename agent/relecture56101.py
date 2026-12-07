@@ -524,7 +524,7 @@ def _detail_gmail(desk, a, ligne, prefix):
     except (sqlite3.Error, TypeError):
         pass
     fil = gm.fil_de(p['connexion_id'], p['thread_id'])
-    return {'id': ligne['id'], 'type': 'gmail', 'type_libelle': rl.TYPES['gmail'], 'revision': revision_gmail(p), 'etat': etat,
+    return rl._blocs118(desk, a, {'id': ligne['id'], 'type': 'gmail', 'type_libelle': rl.TYPES['gmail'], 'revision': revision_gmail(p), 'etat': etat,
             'etat_libelle': rl.LIBELLES_ETAT.get(etat, etat), 'sujet': p['objet'] or '(sans objet)', 'corps': str(p['texte'] or ''),
             'compte_envoi': 'gmail:' + str(p['connexion_id']),   # 5.6.102 (lot S) : compte d'envoi, pour la signature qui partira
             'dossier': {'id': p['matter'], 'libelle': _libelle_dossier(libelles, p['matter'])},
@@ -532,7 +532,9 @@ def _detail_gmail(desk, a, ligne, prefix):
             'expediteur': compte, 'motif': ' · '.join(x for x in motifs if x)[:600], 'actions': actions, 'sections': list(SECTIONS['gmail']),
             'editable': etat == 'a_relire' and 'enregistrer' in actions,
             'libelles': {'deposer': 'Mettre dans mes brouillons Gmail'},   # 5.6.115 (E2)
-            'liens': {'pleine_page': prefix + '/courriels?' + urlencode({'vue': 'assistante', 'fil': fil})}}
+            'liens': {'pleine_page': prefix + '/courriels?' + urlencode({'vue': 'assistante', 'fil': fil})}},
+        {'type': 'gmail', 'etat': etat, 'dossier': p['matter'], 'actions': actions,
+         'sources': [{'id': 'incoming', 'title': 'Message reçu'}] if p.get('source_id') else []})
 
 
 def _apercu(desk, row):
@@ -579,13 +581,36 @@ def _detail_document(desk, a, ligne, prefix):
         liens['portail'] = prefix + '/dossier?' + urlencode({'id': row['matter_id'], 'vue': 'juridiction', 'portail_doc': doc, 'portail_version': row['version_id']}) + '#p111-portail'
     libelles = rl._libelles(desk)
     meta = ['%s, version %d (empreinte %s)' % (NATURES.get(row['kind'], 'Document'), numero, str(row['sha256'] or '')[:12] or 'non vérifiée'), note]
-    return {'id': ligne['id'], 'type': 'document', 'type_libelle': rl.TYPES['document'], 'revision': revision_document(row), 'etat': etat,
+    return rl._blocs118(desk, a, {'id': ligne['id'], 'type': 'document', 'type_libelle': rl.TYPES['document'], 'revision': revision_document(row), 'etat': etat,
             'etat_libelle': rl.LIBELLES_ETAT.get(etat, etat), 'sujet': row['title'] or 'Document', 'corps': texte,
             'dossier': {'id': row['matter_id'], 'libelle': _libelle_dossier(libelles, row['matter_id'])}, 'destinataires': {'a': [], 'cc': []},
             'motif': ' · '.join(x for x in meta if x)[:600], 'actions': actions, 'sections': list(SECTIONS['document']), 'editable': False,
             'version': {'numero': numero, 'id': row['version_id'], 'empreinte': str(row['sha256'] or '')[:16]},
             'onglets': [['projet', 'Aperçu'], ['propositions', 'Propositions de l’IA']], 'libelle_texte': 'Aperçu de la version %d (lecture seule)' % numero,
-            'libelles': {'valider': 'Valider la version %d' % numero, 'ecarter': 'Écarter'}, 'ouvrir': ouvrir, 'liens': liens}
+            'libelles': {'valider': 'Valider la version %d' % numero, 'ecarter': 'Écarter'}, 'ouvrir': ouvrir, 'liens': liens},
+        {'type': 'document', 'nature': row['kind'], 'etat': etat, 'dossier': row['matter_id'], 'actions': actions, 'version': numero,
+         **_sources_document(desk, row)})
+
+
+def _sources_document(desk, row):
+    """5.6.118 (lot H, H3) : sources d'une version (provenance du registre ; éléments préparés d'un livrable structuré), relues ensuite
+    une à une par ``pourquoi56118`` ; rien n'est montré d'une source illisible."""
+    out = {'sources': [], 'preparees': []}
+    try:
+        prov = json.loads(row['provenance'] or '{}') if 'provenance' in row.keys() else {}
+        if isinstance(prov, dict) and isinstance(prov.get('sources'), list):
+            out['sources'] = [s for s in prov['sources'] if isinstance(s, dict)][:40]
+    except (TypeError, ValueError, AttributeError):
+        pass
+    try:
+        from . import artefacts56109 as art
+        if row['source_service'] == art.PRODUCTEUR and art._table_presente(desk):
+            c = art._ligne_contenu(desk, row['document_id'], item_id=row['id'])
+            if c:
+                out['preparees'] = art.sources_de(json.loads(c['payload']))[:40]
+    except (Stop, sqlite3.Error, TypeError, ValueError, KeyError, IndexError):
+        pass
+    return out
 
 
 def _detail_note(desk, a, ligne, prefix):
@@ -601,13 +626,15 @@ def _detail_note(desk, a, ligne, prefix):
     meta = ['Partie : %s' % v['partie'], 'pièce version %s' % v['version'], 'à compléter' if v['etat'] == 'a_completer' else '',
             '%d proposition(s) arguments–preuves, non appliquée(s) : à décider dans l’onglet du dossier' % len(v['propositions']) if v['propositions'] else '',
             v['avertissement']]
-    return {'id': ligne['id'], 'type': 'note_ia', 'type_libelle': rl.TYPES['note_ia'], 'revision': 'n%d' % int(v['revision']), 'etat': etat,
+    passages = [x for pt in v['points'] for x in (pt.get('passages') or []) if isinstance(x, dict) and x.get('version_id')]
+    return rl._blocs118(desk, a, {'id': ligne['id'], 'type': 'note_ia', 'type_libelle': rl.TYPES['note_ia'], 'revision': 'n%d' % int(v['revision']), 'etat': etat,
             'etat_libelle': rl.LIBELLES_ETAT.get(etat, v['etat_libelle']), 'sujet': 'Nouvelles écritures : ' + str(v['titre'] or ''), 'corps': v['note'],
             'dossier': {'id': v['dossier'], 'libelle': _libelle_dossier(libelles, v['dossier'])}, 'destinataires': {'a': [], 'cc': []},
             'motif': ' · '.join(x for x in meta if x)[:600], 'actions': actions, 'sections': list(SECTIONS['note_ia']),
             'editable': etat == 'a_relire', 'onglets': [['projet', 'Note'], ['sources', 'Sources']],
             'libelle_texte': 'Note de l’IA (rien n’est appliqué au dossier sans décision)', 'libelles': {'valider': 'Valider la note', 'enregistrer': 'Enregistrer la note'},
-            'ouvrir': {'href': onglet, 'libelle': 'Ouvrir l’onglet du dossier'}, 'liens': {'pleine_page': onglet}}
+            'ouvrir': {'href': onglet, 'libelle': 'Ouvrir l’onglet du dossier'}, 'liens': {'pleine_page': onglet}},
+        {'type': 'note_ia', 'etat': etat, 'dossier': v['dossier'], 'actions': actions, 'passages': passages})
 
 
 # ------------------------------------------------------------------------------------------------------------- sections
@@ -632,16 +659,22 @@ def section(desk, acteur, ident, revision, sous):
     _dl, v = _note_courante(desk, a, ligne)
     if 'n%d' % int(v['revision']) != revision:
         raise Refus(409, 'version_perimee')
-    sources = []
+    sources, refusees = [], 0
+    from .pourquoi56118 import passage_verifie   # 5.6.118 (lot H, H3) : passage relu à chaque ouverture ; refusé : retiré et compté
     for pt in v['points']:
         for x in pt.get('passages') or []:
             cote = 'Nouvelle pièce' if x.get('cote') == 'nouvelle' else 'Base'
+            relu = passage_verifie(desk, a, v['dossier'], x) if x.get('version_id') else None
+            if x.get('version_id') and relu is None:
+                refusees += 1
+                continue
+            extrait = (relu['passage']['texte'] if relu and relu.get('passage') else '') if x.get('version_id') else str(x.get('extrait') or '')
             sources.append({'id': str(x.get('ancre') or '')[:80], 'type': str(pt.get('type_libelle') or '')[:40],
-                            'titre': ('%s %s : « %s »' % (cote, x.get('emplacement') or '', str(x.get('extrait') or '')[:240].replace('\n', ' ')))[:400]})
+                            'titre': ('%s %s : « %s »' % (cote, x.get('emplacement') or '', extrait[:240].replace('\n', ' ')))[:400]})
     limites = [str(q)[:400] for q in v['questions']][:20] + ['Date relevée, à vérifier : %s' % d.get('date', '') for d in v['dates'] if isinstance(d, dict)][:10]
     if v['propositions']:
         limites.append('%d proposition(s) arguments–preuves non appliquée(s) : à décider dans l’onglet du dossier.' % len(v['propositions']))
-    return {'id': ident, 'revision': revision, 'section': 'sources', 'sources': sources[:60], 'limites': limites}
+    return {'id': ident, 'revision': revision, 'section': 'sources', 'sources': sources[:60], 'limites': limites, 'refusees': refusees}
 
 
 def _section_gmail(desk, ident, revision, sous, p):

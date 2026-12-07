@@ -18,6 +18,9 @@ def api(env, desk, auth, prefix, name, args, method):
         if name == 'm567/missions':
             return json_out({'missions': missions567.listing(desk, owner, role == 'administrateur', prefix)})
         if name == 'm567/mission':
+            if str(args.get('id', '')).startswith('f118-'):   # 5.6.118 (lot D) : carte « devis ou facture en brouillon » relue au rechargement
+                from .factures56118 import carte_mission as carte_f118
+                return json_out(carte_f118(desk, args.get('id', ''), owner))
             if str(args.get('id', '')).startswith('p117h-'):   # 5.6.117 (lot H) : carte « pièces au soutien de l'acte » relue au rechargement
                 from .pieces56117 import carte_mission
                 return json_out(carte_mission(desk, args.get('id', ''), owner))

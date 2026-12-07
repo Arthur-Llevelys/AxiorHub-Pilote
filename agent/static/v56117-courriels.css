@@ -78,3 +78,7 @@
 .g117-lot-courriels li{overflow-wrap:anywhere;font-size:14px}
 /* « Résumer » (5.6.106) : échéances et dossiers concernés ajoutés au volet */
 .lx56106-resume .g117-liste-simple{margin:0;padding-left:18px}
+/* 5.6.118 (lot B) : courriels d'un classement interrompu, à vérifier par la personne */
+.g118-verifier{border-left:4px solid var(--ax-warn,#a15c00);background:var(--ax-surface-2,rgba(161,92,0,.08));padding:8px 12px;margin:0 0 10px;overflow-wrap:anywhere}
+.g118-verifier p{margin:4px 0}
+.g118-verifier ul{margin:4px 0 0;padding-left:18px}

@@ -33,6 +33,8 @@ ENCRE_SOMBRE = '#0b1220'
 # La police vaut pour toutes les pages (``<html data-police>``, ``affichage5696``) ; Figtree par défaut (décision du cabinet).
 DENSITES = ('confort', 'compacte')
 POLICES = ('figtree', 'plex', 'systeme')
+# 5.6.118 (lot H, H2) : nombre de lignes du rang « À décider / À relire » d'Aujourd'hui, choisi par la personne (borné ; 3 par défaut)
+LIGNES = (3, 4, 5)
 SCHEMA = 'CREATE TABLE IF NOT EXISTS tableau5688(owner TEXT PRIMARY KEY, data TEXT NOT NULL, modifie TEXT NOT NULL)'
 
 
@@ -80,7 +82,9 @@ def _charger(desk, owner):
     ordre = _ordre(raw.get('ordre') if isinstance(raw.get('ordre'), list) else [], tete=True)
     densite = raw.get('densite') if raw.get('densite') in DENSITES else DENSITES[0]
     police = raw.get('police') if raw.get('police') in POLICES else POLICES[0]
-    return {'ordre': ordre, 'masques': masques, 'accent': accent, 'perso': ordre != list(IDS) or bool(masques), 'densite': densite, 'police': police}
+    lignes = raw.get('lignes') if raw.get('lignes') in LIGNES else LIGNES[0]
+    return {'ordre': ordre, 'masques': masques, 'accent': accent, 'perso': ordre != list(IDS) or bool(masques), 'densite': densite, 'police': police,
+            'lignes': lignes}
 
 
 def enregistrer(desk, owner, data):
@@ -99,9 +103,15 @@ def enregistrer(desk, owner, data):
     police = str(data.get('police') or courant['police'])
     if police not in POLICES:
         raise Stop('police_inconnue')
+    try:
+        lignes = int(data.get('lignes') or courant.get('lignes') or LIGNES[0])
+    except (TypeError, ValueError):
+        raise Stop('lignes_hors_bornes') from None
+    if lignes not in LIGNES:
+        raise Stop('lignes_hors_bornes')
     ensure_schema(desk)
     desk.db.execute('INSERT OR REPLACE INTO tableau5688 VALUES(?,?,?)', (str(owner), json.dumps({'ordre': _ordre(ordre), 'masques': masques, 'accent': accent,
-                                                                                            'densite': densite, 'police': police}), _now()))
+                                                                                            'densite': densite, 'police': police, 'lignes': lignes}), _now()))
     desk.db.commit()
     from .affichage5696 import oublier_police
     oublier_police(desk.c.get('state_dir', ''), owner)   # la page suivante relit le choix
@@ -156,15 +166,24 @@ def panneau_contenu(prefs, role='administrateur', desk=None):
     """Réglages : case à cocher, Monter et Descendre au clavier ; glisser-déposer en plus à la souris (v5688-crm.js).
     5.6.95 (A04) : liste en Carbon ; la case et le nom du bloc sur la même ligne, Monter et Descendre groupés juste après le nom (pas en bout de
     ligne), le nom du bloc dans le libellé accessible de chaque bouton ; le rang est un compteur CSS (il n'entre pas dans le texte lu)."""
-    from .ui_components5689 import icone
+    from .ui_components5689 import ICONES
     from .i18n5631 import t
     labels = dict(BLOCS, actuellement=t('a95.titre'))
+    # 5.6.118 : une seule définition de la flèche (symbole), réutilisée par chaque bouton Monter / Descendre (page Aujourd'hui plus légère)
+    premier = [True]
+
+    def fleche(classe):
+        corps = '<use href="#t95-fleche"/>'
+        if premier[0]:
+            premier[0] = False
+            corps = '<defs><symbol id="t95-fleche" viewBox="0 0 32 32">%s</symbol></defs>%s' % (ICONES['retour'], corps)
+        return '<svg class="ui89-icone %s" width="16" height="16" fill="currentColor" focusable="false" aria-hidden="true">%s</svg>' % (classe, corps)
     rows = ''.join(('<li class="t88-row t95-row" data-bloc="%s" draggable="true"><label class="t95-voir"><input type="checkbox" name="voir:%s"%s><span class="t95-nom">%s</span></label>'
                     '<span class="t88-moves t95-moves" role="group" aria-label="%s">'
                     '<button type="button" class="ax-btn ghost t95-move" data-t88-move="-1" aria-label="Monter : %s">%s<span>Monter</span></button>'
                     '<button type="button" class="ax-btn ghost t95-move" data-t88-move="1" aria-label="Descendre : %s">%s<span>Descendre</span></button></span></li>') % (
-        k, k, '' if k in prefs['masques'] else ' checked', e(labels[k]), e(t('a95.perso.position', nom=labels[k]), quote=True), e(labels[k], quote=True), icone('retour', taille=16, classe='t95-haut'),
-        e(labels[k], quote=True), icone('retour', taille=16, classe='t95-bas')) for k in prefs['ordre'])
+        k, k, '' if k in prefs['masques'] else ' checked', e(labels[k]), e(t('a95.perso.position', nom=labels[k]), quote=True), e(labels[k], quote=True), fleche('t95-haut'),
+        e(labels[k], quote=True), fleche('t95-bas')) for k in prefs['ordre'])
     colors = ''.join('<label class="t88-color t95-couleur"><input type="radio" name="accent" value="%s"%s><span class="t88-swatch" data-swatch="%s" aria-hidden="true"></span><span>%s</span></label>' % (
         e(k, quote=True), ' checked' if k == prefs['accent'] else '', e(k or 'origine', quote=True), e(v[0])) for k, v in ACCENTS.items())
     # 5.6.96 (U02, U03) : densité d'Aujourd'hui et police de l'interface, mémorisées pour la personne
@@ -175,6 +194,10 @@ def panneau_contenu(prefs, role='administrateur', desk=None):
     reglages96 = ('<fieldset class="t88-colors t95-couleurs"><legend>%s</legend>%s</fieldset>'
                   '<fieldset class="t88-colors t95-couleurs"><legend>%s</legend>%s<p class="ax-muted">%s</p></fieldset>') % (
         e(t('a96.densite')), densites, e(t('a96.police')), polices, e(t('a96.police.aide')))
+    # 5.6.118 (lot H, H2) : lignes visibles dans « À décider / À relire » avant « Voir la suite »
+    # (liste courte : la page Aujourd'hui a une taille maximale de contenu)
+    reglages96 += '<p class="t118-lignes"><label for="t118-lignes">Lignes affichées dans « À décider / À relire »</label> <select id="t118-lignes" name="lignes">%s</select></p>' % ''.join(
+        '<option%s>%d</option>' % (' selected' if n == prefs.get('lignes', LIGNES[0]) else '', n) for n in LIGNES)
     memoire = ''
     if role == 'administrateur' and desk is not None:
         from .memoire5688 import reglage_html

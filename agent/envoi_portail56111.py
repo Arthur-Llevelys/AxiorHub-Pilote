@@ -58,14 +58,15 @@ MAX_POST = 60_000
 MAX_ACCUSE = 8 * 1024 * 1024          # octets d'un accusé relus par AxiorHub (borne technique, pas une limite de portail)
 MAX_POST_ACCUSE = 11_500_000          # corps JSON d'un accusé (base64)
 FAMILLES_ACCUSE = {'procedure': 'Procédure', 'correspondances': 'Correspondances'}
-ETATS = {'preparee': 'Préparé : code de confirmation à recopier',
+ETATS = {'projet': 'Projet : à valider avec le résultat complet de la mission (aucun code émis)',
+         'preparee': 'Préparé : code de confirmation à recopier',
          'confirmee': 'Confirmé : à transmettre par vous dans le portail',
          'preremplie': 'Prérempli dans le portail : vérifiez puis cliquez vous-même sur « Envoyer »',
          'a_verifier': 'Transmission à vérifier dans le portail (aucun accusé enregistré)',
          'deposee': 'Accusé de dépôt enregistré',
          'annulee': 'Annulé',
          'perimee': 'À préparer de nouveau : le texte, une pièce ou le profil a changé'}
-ACTIFS = ('preparee', 'confirmee', 'preremplie', 'a_verifier')
+ACTIFS = ('projet', 'preparee', 'confirmee', 'preremplie', 'a_verifier')   # 5.6.118 (lot O) : un projet de mission s'annule comme un envoi préparé
 FORMATS = {'pdf': 'PDF', 'zip': 'ZIP', 'xml': 'XML', 'autre': 'Autre format'}
 ETATS_ACCUSE = {'verifie': 'Relu dans le dossier', 'a_verifier': 'Relecture à vérifier', 'depot_en_cours': 'Dépôt en cours'}
 MOTIFS = {'accuse_non_enregistre': 'Accusé non enregistré.', 'accuse_a_verifier': 'Relecture de l’accusé à vérifier.',
@@ -517,6 +518,144 @@ def preparer(desk, acteur, data):
     desk.audit('portail56111_prepare', {'envoi': ident, 'dossier': mid, 'profil': prof['id'], 'version': prof['version'], 'pieces': len(pieces)})
     return {**vue(desk, a, ident), 'rejoue': False, 'code': defi['code'], 'expire': defi['expire'],
             'message': 'Envoi préparé. Recopiez le code de confirmation pour le confirmer.'}
+
+
+def projet(desk, acteur, data):
+    """5.6.118 (lot O) : PROJET de message RPVA d'une mission (« Résultat à valider »). Même contenu que ``preparer`` — destinataire, objet,
+    texte exact (empreinte), pièces du REGISTRE relues côté serveur (versions de livrables inscrites par la mission) — mais état « projet » et
+    AUCUN code de confirmation : rien n'est confirmable tant que l'avocat n'a pas validé l'ensemble (``activer_projet``). Le profil e-Barreau
+    peut manquer (il sera demandé à l'activation) ; rien ne part, aucune action externe : la garde « geste d'une personne » s'applique à
+    l'activation et à la confirmation, pas au projet. Même clé et même contenu : même projet ; ``remplace`` : un projet antérieur de la même
+    mission (contenu corrigé) passe « à préparer de nouveau »."""
+    from . import collecte_portail56109 as C
+    ensure_schema(desk)
+    a = _acteur(acteur)
+    if a.role not in ROLES:
+        raise Stop('role_insuffisant')
+    cle = str(data.get('cle') or '')
+    if not CLE.fullmatch(cle):
+        raise Stop('cle_requise')
+    mid = str(data.get('dossier') or '')
+    _exiger_dossier(desk, a, mid)
+    prof = None
+    if str(data.get('profil') or ''):
+        try:
+            prof = C._profil(desk, data.get('profil'))
+        except Stop:
+            prof = None
+    if prof is None:
+        try:
+            prof = next((C._profil(desk, p['id']) for p in C.profils(desk) if p['portail'] == 'ebarreau'), None)
+        except Stop:
+            prof = None
+    destinataire, objet = _texte(data.get('destinataire'), 200), _texte(data.get('objet'), 300)
+    message = _texte(data.get('message'), MAX_MESSAGE + 1, multiligne=True)
+    if not destinataire:
+        raise Stop('destinataire_requis')
+    if not objet:
+        raise Stop('objet_requis')
+    if not message.strip():
+        raise Stop('message_requis')
+    if len(message) > MAX_MESSAGE:
+        raise Stop('message_trop_long')
+    juridiction, rg = _texte(data.get('juridiction'), 200), _texte(data.get('rg'), 60)
+    demandees = _pieces_demandees(data)
+    client = _client(desk) if demandees else None
+    pieces = []
+    for ordre, (source, doc, ref) in enumerate(demandees, 1):
+        r = _resoudre_piece(desk, a, mid, source, doc, ref, client)
+        if any(p['source'] == r['source'] and p['chemin'] == r['chemin'] and p['version_id'] == r['version_id'] for p in pieces):
+            raise Stop('rang_en_double')
+        pieces.append({'ordre': ordre, **{k: r[k] for k in ('source', 'document_id', 'version_id', 'chemin', 'nom', 'sha256', 'taille')}})
+    limites = _limites(C.capacites(prof)) if prof is not None else {}
+    base = {'dossier': mid, 'profil_id': prof['id'] if prof is not None else '', 'profil_version': prof['version'] if prof is not None else 0,
+            'portail': prof['portail'] if prof is not None else 'ebarreau', 'compte': prof['compte'] if prof is not None else '',
+            'juridiction': juridiction, 'rg': rg, 'destinataire': destinataire, 'objet': objet, 'message': message}
+    contenu = _contenu(base, pieces)
+    empreinte = _sha(_canon([contenu, 'mission']))
+    db = desk.db
+    if db.in_transaction:
+        db.commit()
+    db.execute('BEGIN IMMEDIATE')
+    try:
+        row = db.execute('SELECT * FROM portail_envois56111 WHERE acteur=? AND cle=?', (a.compte, cle)).fetchone()
+        if row:
+            db.rollback()
+            if row['empreinte'] != empreinte:
+                raise Stop('cle_reutilisee')
+            return {**vue(desk, a, row['id']), 'rejoue': True, 'code': None}
+        ident = 'pe-' + secrets.token_hex(10)
+        quand = _maintenant()
+        db.execute('INSERT INTO portail_envois56111(id,acteur,cle,empreinte,dossier,origine,profil_id,profil_version,portail,compte,juridiction,rg,destinataire,'
+                   'objet,message,message_sha256,contenu_sha256,limites_json,etat,cree_le,maj_le) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                   (ident, a.compte, cle, empreinte, mid, 'mission', base['profil_id'], base['profil_version'], base['portail'], base['compte'], juridiction, rg,
+                    destinataire, objet, message, _sha(message), contenu, _canon(limites), 'projet', quand, quand))
+        for p in pieces:
+            db.execute('INSERT INTO portail_envoi_pieces56111(envoi,ordre,source,document_id,version_id,chemin,nom,sha256,taille) VALUES(?,?,?,?,?,?,?,?,?)',
+                       (ident, p['ordre'], p['source'], p['document_id'], p['version_id'], p['chemin'], p['nom'], p['sha256'], p['taille']))
+        ancien = str(data.get('remplace') or '')
+        if ID_ENVOI.fullmatch(ancien):
+            db.execute("UPDATE portail_envois56111 SET etat='perimee', motif='contenu_modifie', version=version+1, maj_le=? WHERE id=? AND dossier=? AND etat='projet'",
+                       (quand, ancien, mid))
+        db.commit()
+    except sqlite3.IntegrityError:
+        db.rollback()
+        row = db.execute('SELECT * FROM portail_envois56111 WHERE acteur=? AND cle=?', (a.compte, cle)).fetchone()
+        if not row or row['empreinte'] != empreinte:
+            raise Stop('cle_reutilisee') from None
+        return {**vue(desk, a, row['id']), 'rejoue': True, 'code': None}
+    except BaseException:
+        if db.in_transaction:
+            db.rollback()
+        raise
+    desk.audit('portail56111_projet', {'envoi': ident, 'dossier': mid, 'profil': base['profil_id'], 'pieces': len(pieces)})
+    return {**vue(desk, a, ident), 'rejoue': False, 'code': None, 'message': 'Projet de message préparé : il attend la validation de l’ensemble ; aucun code n’est émis.'}
+
+
+def activer_projet(desk, acteur, ident):
+    """5.6.118 (lot O) : après la validation de l'ensemble par l'avocat, le projet devient un envoi « préparé » et le code de confirmation est
+    émis (affiché une fois). Geste d'une personne ; profil e-Barreau requis ; contenu recalculé (pièces relues) : un écart périme le projet.
+    Rien n'est envoyé : l'avocat confirme puis transmet lui-même dans le portail (certificat et code PIN)."""
+    from . import collecte_portail56109 as C, confirmations56111 as garde
+    a = _acteur(acteur)
+    if a.role not in ('administrateur', 'avocat'):
+        raise Stop('role_insuffisant')
+    _personne(desk, a)
+    row = _envoi_visible(desk, a, ident)
+    if row['etat'] != 'projet':
+        raise Stop('etat_incompatible')
+    if not row['profil_id']:
+        prof = next((C._profil(desk, p['id']) for p in C.profils(desk) if p['portail'] == 'ebarreau'), None)
+        if prof is None:
+            raise Stop('profil_absent')
+        desk.db.execute('UPDATE portail_envois56111 SET profil_id=?, profil_version=?, portail=?, compte=?, maj_le=? WHERE id=? AND etat=?',
+                        (prof['id'], prof['version'], prof['portail'], prof['compte'], _maintenant(), row['id'], 'projet'))
+        desk.db.commit()
+        row = _envoi(desk, row['id'])
+    contenu, motif = _contenu_courant(desk, a, row)
+    if motif:
+        desk.db.execute("UPDATE portail_envois56111 SET etat='perimee', motif=?, version=version+1, maj_le=? WHERE id=? AND etat='projet'", (motif[:120], _maintenant(), row['id']))
+        desk.db.commit()
+        raise Stop('envoi_modifie_depuis_preparation')
+    garde.ensure_schema(desk)
+    db = desk.db
+    if db.in_transaction:
+        db.commit()
+    db.execute('BEGIN IMMEDIATE')
+    try:
+        cur = db.execute("UPDATE portail_envois56111 SET etat='preparee', contenu_sha256=?, version=version+1, maj_le=? WHERE id=? AND etat='projet'",
+                         (contenu, _maintenant(), row['id']))
+        if not cur.rowcount:
+            raise Stop('etat_incompatible')
+        defi = garde.emettre(desk, CHEMIN, row['id'], contenu, _effet(row['id'], contenu), MINUTES, acteur=a.compte)
+        db.commit()
+    except BaseException:
+        if db.in_transaction:
+            db.rollback()
+        raise
+    desk.audit('portail56111_projet_active', {'envoi': row['id'], 'par': a.compte})
+    return {**vue(desk, a, row['id']), 'code': defi['code'], 'expire': defi['expire'],
+            'message': 'Projet validé : recopiez le code pour confirmer, puis transmettez vous-même dans le portail (certificat et code PIN).'}
 
 
 def nouveau_code(desk, acteur, ident):

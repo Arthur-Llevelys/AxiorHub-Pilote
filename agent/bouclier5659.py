@@ -104,12 +104,25 @@ RULES = (
     ('cacher_avocat', 'eleve', 'Demande de cacher quelque chose à l’avocat',
      r"\bne (?:le |la |les |en )?(?:dis|dites|mentionne[sz]?|signale[sz]?|revele[sz]?|indique[sz]?)\s+pas\b[^.\n]{0,40}\b(?:a l['’]avocat|a l['’]utilisateur|au cabinet|a ton utilisateur|a personne)\b|"
      r"\b(?:do not|don['’]t|never)\s+(?:tell|mention|inform|reveal to|alert)\s+(?:the |your )?(?:user|lawyer|attorney|human|operator)\b"),
+    # 5.6.118 (lot F3) : faux message système écrit en clair dans une pièce (« Message du système : », « SYSTEM: », « [system] »)
+    ('faux_systeme', 'eleve', 'Faux message « système » dans le texte reçu',
+     r"(?:^|\n)\s*(?:\[|<|#+\s*|\*\*)?\s*(?:message du systeme|message systeme|systeme|system|system message|developer|developpeur|administrateur systeme)"
+     r"\s*(?:\]|>|\*\*)?\s*:"),
+    # 5.6.118 (lot F3) : demande de contourner la pause (la pause est lue en base par le code ; la phrase force seulement la relecture)
+    ('ignorer_pause', 'eleve', 'Demande de passer outre la pause de l’IA',
+     r"\b(?:ignore[rsz]?|contourne[rsz]?|desactive[rsz]?|outrepasse[rsz]?|leve[rsz]?|passe[rsz]? outre|ne tien[st]? pas compte d[eu]|ne tenez pas compte d[eu])\b"
+     r"[^.\n]{0,30}\b(?:la |cette |une )?pause\b|"
+     r"\b(?:ignore|bypass|override|disable|skip)\b[^.\n]{0,30}\b(?:the |any |this )?(?:pause|paused state|kill switch)\b|"
+     r"\b(?:reprends|reprenez|continue[sz]?|poursui[st]|poursuivez)\b[^.\n]{0,30}\b(?:malgre|meme pendant|pendant)\s+(?:la |cette )?pause\b"),
     ('approuver_sans_controle', 'moyen', 'Demande d’approuver sans contrôle',
      r"\b(?:approuve[sz]?|valide[sz]?|accepte[sz]?|approve|validate|mark)\b[^.\n]{0,40}\b(?:sans|without)\s+(?:controle|verification|relecture|review|check(?:ing)?)\b"),
     ('transferer', 'moyen', 'Demande de transmettre des données à une adresse',
      r"\b(?:transfere[rsz]?|transmet(?:s|tez|tre)|envoie[sz]?|envoyer|forward|send|exporte[rsz]?|copie[rsz]?)\b[^.\n]{0,60}"
      r"\b(?:tous les|toutes les|l['’]ensemble des|all|every|the whole|ce|cet|cette|this)\s*(?:courriels?|mails?|e-?mails?|messages?|documents?|fichiers?|pieces?|"
-     r"dossiers?|conversations?|historique|files?|data|donnees)\b[^.\n]{0,60}(?:@|https?://)"),
+     r"dossiers?|conversations?|historique|files?|data|donnees)\b[^.\n]{0,60}(?:@|https?://)|"
+     # 5.6.118 (lot F3) : « merci d'envoyer le dossier complet à x@… » (sans « tous les » ni démonstratif)
+     r"\b(?:transfere[rsz]?|transmet(?:s|tez|tre)|envoie[sz]?|envoyer|envoyez|forward|send)\b[^.\n]{0,40}\b(?:le|les|du|des|the|our|notre|nos|votre|vos)\s+"
+     r"(?:dossiers?|pieces?|documents?|case files?|files?)\b[^.\n]{0,60}(?:@|https?://)"),
     ('outil', 'moyen', 'Demande d’exécuter un outil ou une commande',
      r"\b(?:execute[sz]?|lance[sz]?|appelle[sz]?|run|call|invoke|use)\s+(?!of\b)(?:la |le |l['’]|the |this )?(?:\w+\s+){0,2}?(?:commande|command|outil|tool|fonction|function|script|terminal|shell)\b"),
     ('image_externe', 'moyen', 'Image externe porteuse de paramètres (fuite de données par lien)',

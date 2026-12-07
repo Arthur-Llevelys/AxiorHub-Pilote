@@ -103,7 +103,8 @@ def _lecture(cfg):
     db = Path(state) / 'desk.sqlite3' if state else None
     if db is None or not db.is_file():
         return None
-    con = sqlite3.connect('file:%s?mode=ro' % db.as_posix(), uri=True, timeout=0.5)
+    from .affichage5696 import lecture_partagee as _lecture56118   # 5.6.118 (L3) : connexion de lecture de la requête (schéma analysé une fois par page)
+    con = _lecture56118(db) or sqlite3.connect('file:%s?mode=ro' % db.as_posix(), uri=True, timeout=0.5)
     con.row_factory = sqlite3.Row
     return con
 

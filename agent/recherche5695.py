@@ -199,11 +199,12 @@ def cle_recherche(desk, index, mid, question, kinds, recent, nombre, acteur=None
     if None in (r['droits'], r['entites'], r['politique'], etat):
         return None
     rag = getattr(index, 'rag', {}) or {}
+    from .rag import modele_effectif   # 5.6.118 : index sur Ollama ou sur le moteur local : le cache suit le modèle effectif
     try:
         return cle_cache(perimetre_id=_empreinte([desk.c.get('cabinet_id') or 'cabinet', acteur, role, mid, question, kinds, recent, nombre]),
                          source_sha=etat, version_extracteur=r['extracteur'], version_options=_empreinte([MODE, CANDIDATS]),
                          revision_droits=r['droits'], revision_entites=r['entites'], revision_politique=r['politique'],
-                         modele_version=str(rag.get('embedding_model', '')) if rag.get('enabled') else 'fts', date_droit=str(today_of(desk)[0]))
+                         modele_version=modele_effectif(rag, getattr(index, 'state_dir', '')) if rag.get('enabled') else 'fts', date_droit=str(today_of(desk)[0]))
     except Stop:
         return None
 

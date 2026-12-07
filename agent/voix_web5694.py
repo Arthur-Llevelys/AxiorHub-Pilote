@@ -22,7 +22,7 @@ from .common import Stop
 from . import voix5694
 
 LECTURE = ('voix/etat',)
-ECRITURE = ('voix/preparer', 'voix/reglages')
+ECRITURE = ('voix/preparer', 'voix/reglages', 'voix/piper/installer', 'voix/piper/retirer', 'voix/piper/essai')   # 5.6.118 (lot N2)
 NOMS = {'brindille': 'Brindille', 'kokoro': 'Kokoro', 'espeak': 'eSpeak NG', 'chatterbox': 'Chatterbox', 'elevenlabs': 'ElevenLabs'}
 LIENS = {'cc_by': 'https://creativecommons.org/licenses/by/4.0/', 'kyutai': 'https://github.com/kyutai-labs/pocket-tts',
          'mfa': 'https://github.com/MontrealCorpusTools/mfa-models', 'alkove': 'https://github.com/alkove-ai/alkove',
@@ -37,9 +37,9 @@ def allowed(role, route):
         return role in ('administrateur', 'avocat', 'assistant')
     if route in LECTURE:
         return role in ('administrateur', 'avocat', 'assistant')
-    if route == 'voix/preparer':
+    if route in ('voix/preparer', 'voix/piper/essai'):
         return role in ('administrateur', 'avocat')
-    if route == 'voix/reglages':
+    if route in ('voix/reglages', 'voix/piper/installer', 'voix/piper/retirer'):
         return role == 'administrateur'
     return False
 
@@ -87,6 +87,17 @@ def _route(env, desk, auth, name, args, method):
     data = check_post(env, auth)
     if not allowed(role, route):
         raise Stop('role_insuffisant')
+    if route == 'voix/piper/essai':   # 5.6.118 (lot N5) : écouter une voix installée (phrase d'exemple fixe)
+        from . import assistant567, piper56118
+        vitesse = assistant567.profile(desk, owner).get('speech_rate') or 1.0
+        return {'status': '200 OK', 'kind': 'audio/wav', 'body': piper56118.essai(desk, str(data.get('cle') or ''), vitesse)}
+    if route in ('voix/piper/installer', 'voix/piper/retirer'):   # 5.6.118 (lot N2) : voix Piper à la demande (administrateur)
+        from . import piper56118
+        if route == 'voix/piper/retirer':
+            return json_out(piper56118.retirer(desk, owner, role, str(data.get('cle') or '')))
+        cles = data.get('cles')
+        cles = [str(data.get('cle'))] if data.get('cle') else (list(piper56118.CATALOGUE) if cles in (None, '', 'toutes') else cles)
+        return json_out(piper56118.demander(desk, owner, role, cles if isinstance(cles, list) else []))
     if route == 'voix/preparer':
         dossier = str(data.get('matter') or '')
         if dossier:
@@ -214,6 +225,7 @@ def section_html(desk, prefix, owner, role, env):
     # 5.6.96 (V06) : avatar 2D facultatif ; l'icône historique s'affiche comme « aucun ». 5.6.117 (lot E) : galerie de vignettes
     reglages += '<h3>%s</h3><p class="ax-muted">%s</p>' % (th('voix5694.avatar'), th('voix5694.avatar_intro'))
     reglages += galerie_html(desk, owner, profil, th)
+    reglages += voix_genre_html(profil)   # 5.6.118 (lot N1, N5) : voix qui suit l'avatar, ou choix forcé ; « Mon image »
     reglages += '<p><button type="submit" class="ax-btn">%s</button></p>' % th('voix5694.enregistrer_prefs')
     corps += formulaire('m567/profile', reglages, classe='v94-reglages')
     if role == 'administrateur':   # 5.6.117 (lot E) : variantes des portraits livrés (communes au cabinet), hors du formulaire des préférences
@@ -226,9 +238,71 @@ def section_html(desk, prefix, owner, role, env):
         guide = ''
     if guide:
         corps += '<details class="v94-guide"><summary>%s</summary>%s</details>' % (th('voix5694.guide_kokoro'), guide)
+    corps += voix_naturelles_html(desk, role)   # 5.6.118 (lot N2, N5)
     corps += _licences(prefix, th)
     return ('<section class="v94-voix" id="v94-voix" aria-labelledby="v94-titre" data-v94-page><h2 id="v94-titre">%s</h2>%s</section>'
             % (th('voix5694.titre'), corps))
+
+
+GENRES_LIB = {'auto': 'Selon l’avatar (recommandé)', 'homme': 'Voix d’homme', 'femme': 'Voix de femme'}
+AVATAR_VOIX_LIB = {'neutre': 'Voix claire (par défaut)', 'homme': 'Voix d’homme', 'femme': 'Voix de femme'}
+LANGUES_LIB = {'fr': 'Français', 'en': 'Anglais', 'es': 'Espagnol', 'de': 'Allemand'}
+
+
+def voix_genre_html(profil):
+    """5.6.118 (lot N1, N5) : voix qui suit l'avatar (défaut) ou choix forcé ; type de voix de « Mon image » ; effet robot (choix de chacun)."""
+    from .ui_components5689 import case, liste
+    html = '<h3>Voix de l’assistant</h3><p class="ax-muted">La voix suit l’avatar choisi et la langue de l’interface. Vous pouvez la forcer.</p>'
+    html += liste('voix_genre', 'Type de voix', list(GENRES_LIB.items()), str(profil.get('voix_genre') or 'auto'))
+    html += liste('avatar_voix', 'Voix de « Mon image »', list(AVATAR_VOIX_LIB.items()), str(profil.get('avatar_voix') or 'neutre'),
+                  aide='Utilisé seulement si votre avatar est « Mon image ».')
+    html += case('voix_robot', 'Effet robot (voix restée intelligible)', bool(profil.get('voix_robot')),
+                 aide='Jamais imposé : les avatars robots parlent avec une voix claire, sauf si vous cochez cette case.')
+    return html
+
+
+def voix_naturelles_html(desk, role):
+    """5.6.118 (lot N2) : voix Piper homme et femme dans les quatre langues, téléchargées à la demande par l'administrateur."""
+    from . import piper56118 as P
+    from .ui_components5689 import etat_html, etiquette, formulaire
+    st = P.etat(desk)
+    lignes = ''
+    for v in st['voix']:
+        marque = etiquette('Installée', 'succes') if v['installee'] else etiquette('Non installée', 'neutre')
+        action = ''
+        if v['installee'] and st['moteur'] and role in ('administrateur', 'avocat'):
+            action += '<button type="button" class="ax-btn ghost" data-v118-ecouter="%s">Écouter</button>' % e(v['cle'], quote=True)
+        if role == 'administrateur':
+            if v['installee']:
+                action += formulaire('m5689/voix/piper/retirer', '<input type="hidden" name="cle" value="%s"><button type="submit" class="ax-btn ghost">Retirer</button>'
+                                    % e(v['cle'], quote=True), recharge=True, classe='v118-voix-action',
+                                    attributs='data-confirm="%s"' % e('Retirer la voix %s de ce serveur ?' % v['nom'], quote=True))
+            else:
+                action += formulaire('m5689/voix/piper/installer', '<input type="hidden" name="cle" value="%s"><button type="submit" class="ax-btn ghost">Installer</button>'
+                                    % e(v['cle'], quote=True), recharge=True, classe='v118-voix-action')
+        lignes += '<tr><td>%s</td><td>%s</td><td>%s</td><td>%d Mo</td><td>%s</td><td><small>%s — %s</small></td><td>%s</td></tr>' % (
+            e(LANGUES_LIB[v['langue']]), 'Homme' if v['genre'] == 'homme' else 'Femme', e(v['nom']), v['taille_mo'], marque, e(v['licence']), e(v['credits']), action)
+    html = ('<div class="v118-voix" role="group" aria-labelledby="v118-voix-titre"><h3 id="v118-voix-titre">Voix naturelles (homme et femme)</h3>'
+            '<p class="ax-muted">Voix locales Piper : rien ne quitte la machine pendant la lecture. Téléchargées seulement à la demande de '
+            'l’administrateur, depuis le dépôt officiel, à une version figée et contrôlée (empreinte), avec leur fiche de licence.</p>')
+    if not st['moteur']:
+        html += etat_html('partiel', 'Moteur Piper absent de cette installation : les voix peuvent être installées, la lecture les utilisera dès que le moteur sera présent.')
+    travail = st.get('travail') or {}
+    if travail.get('etat') in ('en_file', 'en_cours'):
+        html += etat_html('chargement', 'Téléchargement des voix en cours : vous pouvez continuer à travailler.')
+    elif travail.get('etat') in ('echec', 'partiel') and travail.get('erreur'):
+        html += etat_html('erreur' if travail['etat'] == 'echec' else 'partiel', 'Téléchargement interrompu : %s. Rien d’incomplet n’est utilisé ; relancez « Installer ».'
+                          % str(travail['erreur']).replace('_', ' '))
+    html += ('<table class="v118-voix-table"><thead><tr><th>Langue</th><th>Voix</th><th>Nom</th><th>Taille</th><th>État</th><th>Licence et crédits</th>'
+             '<th></th></tr></thead><tbody>%s</tbody></table><p class="m5-status" role="status" aria-live="polite" data-v118-etat></p>') % lignes
+    manquantes = [v for v in st['voix'] if not v['installee']]
+    if role == 'administrateur' and manquantes:
+        total = sum(v['taille_mo'] for v in manquantes)
+        html += formulaire('m5689/voix/piper/installer', '<input type="hidden" name="cles" value="toutes"><button type="submit" class="ax-btn">%s</button>'
+                           % e('Installer les %d voix manquantes (environ %d Mo)' % (len(manquantes), total)), recharge=True, classe='v118-voix-toutes')
+    elif role != 'administrateur':
+        html += '<p class="ax-muted">Seul l’administrateur installe ou retire les voix.</p>'
+    return html + '</div>'
 
 
 def galerie_html(desk, owner, profil, th):

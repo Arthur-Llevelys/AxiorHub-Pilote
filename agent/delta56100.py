@@ -941,24 +941,74 @@ def elements_relecture(desk, acteur, limite=200):
 
 
 def queue_items(desk, prefix='', actor='cabinet', role='administrateur'):
-    """5.6.100 (intégration) : producteur de la file commune ``file5651`` (Aujourd'hui, Produire, page du dossier). Une carte par note encore
-    à relire (« À relire » ou « À compléter »), dossiers masqués retirés avant la borne ; la carte ouvre l'onglet « Nouvelles écritures » du
-    dossier, où l'on retient ou écarte (décision par révision, ``decider``). Une note retenue, écartée ou remplacée quitte la file ; une
-    révision nouvelle la fait revenir. Lecture seule."""
+    """5.6.100 (intégration) : producteur de la file commune ``file5651`` (Aujourd'hui, Produire, page du dossier), dossiers masqués retirés
+    avant tout. Lecture seule.
+
+    5.6.118 (lot H, H2) : alertes regroupées — une carte **par dossier** pour les notes encore à relire (« À relire » ou « À compléter ») :
+    trois pièces reçues dans un dossier font une carte qui les liste. Ses éléments sont les empreintes du contenu des pièces (identifiants
+    globaux : la même pièce reçue sous un autre nom, ou déposée par un autre poste, reste le même élément) ; sa révision est l'empreinte de
+    cette liste, sans aucune date. Une carte prise en compte ne revient que pour une pièce nouvelle, avec sa raison. Une seule pièce : la carte
+    ouvre sa note (``note``). Les dates relevées dans ces pièces forment une seconde carte « Date à vérifier » par dossier : ce ne sont jamais
+    des échéances ; une date déjà vue ne la rouvre pas."""
     from urllib.parse import urlencode
+    from . import acces5697
+    from .alertes56118 import MAX_LISTE, cle_globale, dossier_global, empreinte
     from .common import matter_display
+    caches = acces5697.masques(desk, (actor, role))
+    try:
+        rows = desk.db.execute("SELECT id,dossier,titre,etat,revision,sha256,dates,updated FROM delta56100_resultats WHERE remplace_par='' "
+                               "ORDER BY updated DESC, id DESC").fetchall()
+    except sqlite3.Error:
+        return []
     noms = {str(m['id']): matter_display(m) for m in load_matters(desk.c)}
-    out = []
-    for x in elements_relecture(desk, (actor, role), limite=200):
-        if x['etat'] != 'a_relire':
+    par_dossier = {}
+    for r in rows:
+        if r['dossier'] in caches:
             continue
-        rid = x['ref_source']
-        out.append({'class': 'livrable', 'object': 'delta56100:' + rid, 'revision': x['revision'], 'matter': x['matter'], 'matter_name': noms.get(x['matter'], x['matter']),
-                    'when': datetime.fromtimestamp(x['updated'], timezone.utc).isoformat(timespec='seconds'),
-                    'title': x['titre'] + (' (à compléter)' if x['a_completer'] else ''),
-                    'consequence': 'Note sourcée et proposition arguments–preuves : rien n’est appliqué au dossier sans votre décision.',
-                    'href': prefix + '/contentieux?' + urlencode({'dossier': x['matter'], 'onglet': 'ecritures'}) + '#delta-' + rid,
-                    'choices': ('ouvrir', 'reporter')})
+        par_dossier.setdefault(r['dossier'], []).append(r)
+    out = []
+    for mid, lot in par_dossier.items():
+        onglet = prefix + '/contentieux?' + urlencode({'dossier': mid, 'onglet': 'ecritures'})
+        nom = noms.get(mid, mid)
+        globale = dossier_global(desk, mid)
+        a_relire = [r for r in lot if r['etat'] in ('a_relire', 'a_completer')]
+        if a_relire:
+            elements = sorted({r['sha256'][:16] for r in a_relire})
+            dernier = a_relire[0]
+            if len(a_relire) == 1:
+                titre = 'Nouvelles écritures : ' + dernier['titre'] + (' (à compléter)' if dernier['etat'] == 'a_completer' else '')
+                consequence = 'Note sourcée et proposition arguments–preuves : rien n’est appliqué au dossier sans votre décision.'
+            else:
+                titres = list(dict.fromkeys(r['titre'] for r in a_relire))
+                titre = 'Nouvelles écritures : %d pièces reçues' % len(a_relire)
+                consequence = ('Pièces : %s. Une note sourcée par pièce ; rien n’est appliqué au dossier sans votre décision.'
+                               % (' ; '.join(titres[:MAX_LISTE]) + (' …' if len(titres) > MAX_LISTE else '')))
+            out.append({'class': 'livrable', 'alerte': 'nouveau_document', 'object': 'delta56100:pieces', 'revision': empreinte(elements), 'elements': elements,
+                        'matter': mid, 'matter_name': nom, 'when': dernier['updated'], 'title': titre, 'consequence': consequence,
+                        'href': onglet + '#delta-' + dernier['id'], 'href_historique': onglet, 'note': dernier['id'], 'nombre': len(a_relire),
+                        'raison_nouveaux': 'Alerte rouverte : %d nouvelle(s) pièce(s) reçue(s) depuis votre décision',
+                        'choices': ('ouvrir', 'approuver', 'reporter'), 'cle_globale': cle_globale('nouveau_document', globale, 'delta56100')})
+        dates = []
+        for r in lot:
+            if r['etat'] == 'ecarte':
+                continue
+            try:
+                relevees = json.loads(r['dates'] or '[]')
+            except ValueError:
+                relevees = []
+            for d in relevees if isinstance(relevees, list) else []:
+                if isinstance(d, dict) and d.get('date'):
+                    dates.append((r, str(d['date'])[:40]))
+        if dates:
+            elements = sorted({'%s|%s' % (r['sha256'][:16], d) for r, d in dates})
+            vues = list(dict.fromkeys('%s (%s)' % (d, r['titre']) for r, d in dates))
+            out.append({'class': 'date_a_verifier', 'alerte': 'date_a_verifier', 'object': 'dates56100:pieces', 'revision': empreinte(elements), 'elements': elements,
+                        'matter': mid, 'matter_name': nom, 'when': dates[0][0]['updated'],
+                        'title': '%d date(s) relevée(s) dans des pièces reçues : à vérifier' % len(elements),
+                        'consequence': 'Ce ne sont pas des échéances confirmées : vérifiez-les avant toute inscription. %s%s.' % (
+                            ' ; '.join(vues[:MAX_LISTE]), ' …' if len(vues) > MAX_LISTE else ''),
+                        'href': onglet, 'href_historique': onglet, 'choices': ('ouvrir', 'approuver', 'reporter'),
+                        'cle_globale': cle_globale('date_a_verifier', globale, 'delta56100')})
     return out
 
 

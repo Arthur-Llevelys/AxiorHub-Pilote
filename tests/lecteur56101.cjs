@@ -19,7 +19,10 @@ const ACTIONS = {
 };
 const TYPES = { p: 'proposition', i: 'imap', g: 'gmail', d: 'document', n: 'note_ia' };
 const modele = (id, rev) => ({ id, type: TYPES[id[0]], revision: rev || 'r1', corps: 'Texte confidentiel ' + id, sujet: 'Objet secret ' + id,
-                               actions: ACTIONS[TYPES[id[0]]] });
+                               actions: ACTIONS[TYPES[id[0]]],
+                               /* 5.6.118 (lot H) : blocs H1/H3 rendus par le serveur à chaque détail */
+                               pourquoi: { raison: 'Raison de la table', elements: [], regle: '', manque: [], decision_attendue: '', refusees: 0 },
+                               completer: { titre: 'Informations à compléter', champs: [], autres: [] } });
 const erreur = (status, code) => Object.assign(new Error('requete_non_confirmee'), { status, code });
 
 function banc(options = {}) {
@@ -54,6 +57,15 @@ essai('contrat : ax101:ouvert à l’affichage, type du contrat seulement', asyn
   for (const id of ['p-1', 'i-1', 'g-1', 'd-1', 'n-1']) assert.equal(await l.ouvrir(id, { forcer: true }), true);
   assert.deepEqual(evenements, [['ax101:ouvert', { type: 'courriel' }], ['ax101:ouvert', { type: 'courriel' }], ['ax101:ouvert', { type: 'gmail' }],
                                 ['ax101:ouvert', { type: 'document' }], ['ax101:ouvert', { type: 'note_ia' }]]);
+});
+
+essai('5.6.118 (lot H) : « Pourquoi » et carte des quatre types jusqu’au rendu, jamais dans les événements de mesure', async () => {
+  const { l, log, evenements } = banc();   // le contrôleur transmet le détail à l'interface ; les blocs H1/H3 n'entrent jamais dans ax101:*
+  for (const id of ['p-2', 'g-2', 'd-2', 'n-2']) assert.equal(await l.ouvrir(id, { forcer: true }), true);
+  assert.deepEqual(log.filter(x => x.startsWith('rendu-')), ['rendu-p-2', 'rendu-g-2', 'rendu-d-2', 'rendu-n-2']);
+  const texte = JSON.stringify(evenements);
+  assert.ok(!/pourquoi|completer|raison|Informations/.test(texte), texte);
+  assert.ok(evenements.every(([, d]) => Object.keys(d).every(k => k === 'type')));
 });
 
 essai('contrat : ax101:decide après le reçu, jamais d’identifiant ni de texte', async () => {

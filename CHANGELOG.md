@@ -3,6 +3,66 @@
 AxiorHub — créé par Timo RAINIO. Les notes détaillées des versions antérieures à la publication ouverte ne sont pas
 reprises ici ; seules les grandes étapes le sont.
 
+## 5.6.118 — Une mission, un résultat complet à valider ; devis et factures en brouillon ; moteur d'IA local ; voix en quatre langues ; corrections de l'audit
+
+- Missions à résultat complet (lot O) : conclusions (Word, PDF rouvert et contrôlé, bordereau, pièces tamponnées, projet RPVA en
+  état « projet »), acte juridique et formalité (transfert de siège seulement) rendus d'un coup dans une carte « Résultat à valider »
+  commune ; questions regroupées en une seule carte ; « Reste à vérifier » et « Ce qui n'a pas pu être vérifié » ; validation de
+  l'ensemble avec empreinte ; correction ciblée d'une partie sans refaire les autres ni rappeler le modèle. Recherche approfondie en
+  six sous-missions à sorties fermées (analyse de l'adversaire et de notre dossier, droit et jurisprudence, recherches
+  complémentaires, rédaction, relecture contradictoire), note de synthèse et projet de questions au client (jamais envoyé).
+- Missions (lot I) : accord de mission (phrase, « Prendre en charge », détail des bornes) enregistré dans les autorisations du poste,
+  relu à chaque effet externe, facultatif ; échanges réellement effectués (autorisé, commencé, confirmé, refusé, incertain) sur les
+  traces et le grand livre existants, sans clé ni texte de document ; choix API ou navigateur par le code, jamais pour contourner un
+  refus.
+- Profils de sites et délégation (lot K) : profils versionnés (recherche web, Invoice Ninja, Indy, INPI, Guichet unique, e-Barreau,
+  Infogreffe et Pappers) ; soumission, dépôt, paiement et envoi refusés à l'agent ; étape navigateur demandée sur le serveur confiée à
+  un poste appairé (bail, une seule exécution), « Cette étape nécessite un poste connecté » sinon.
+- Devis et factures (lot D) : fiche structurée avant toute écriture, montants calculés par le code, SIREN et TVA contrôlés,
+  avertissement de chronologie ; Invoice Ninja par l'API (client recherché puis créé, brouillon avec clé d'idempotence, écriture
+  désactivée par défaut, jamais d'envoi ni d'émission) ; Indy en saisie guidée par défaut, navigateur supervisé derrière un réglage
+  désactivé tant que les conditions d'utilisation n'ont pas été relues.
+- Moteur local compatible OpenAI (lot E) : connexion `moteur_local` (llama-server sur les postes, Unsloth Studio sur le serveur),
+  locale seulement pour une adresse de bouclage ou privée déclarée, `http` admis pour ces seules adresses, clé dans le coffre ; choix
+  du moteur par rôle, Ollama inchangé ; sur réglage, navigateur supervisé (qualification Ollama reprise par équivalence, liée à
+  l'empreinte du GGUF), index de recherche (second llama-server d'embeddings, vecteurs Ollama conservés) et vision. « Installer et
+  configurer » sur les postes (récapitulatif, source officielle, empreinte, progression, annulation, « Désinstaller ») ; marche à
+  suivre sur le serveur. Outils du moteur : « Refuser » de 3 secondes avant l'envoi, une fois par conversation ; coupés en mode local
+  strict, sur un dossier confidentiel et pour la correspondance entre avocats ; exécution de code toujours coupée sur le serveur.
+- Qualification et essai guidé (lot J) : modèles mesurés par tâche (classement, extraction, choix d'outil, rédaction) sur cinquante
+  cas fictifs, sorties à schéma fermé, « Testé pour… » / « À tester pour… » ; « Essayer avec un dossier fictif » dans le guide de
+  démarrage (espace séparé, cinq étapes avec preuve).
+- Open WebUI (lot M) : connecteurs MCP marqués et tenus à jour (désactivés, jamais supprimés), connecteurs du cabinet jamais touchés,
+  OAuth à relier par chacun, clés des registres jamais recopiées, AxiorHub déclarable comme serveur MCP après qualification, réglage
+  automatique sur le moteur local et retour à Ollama sans suppression.
+- Lecteur commun (lot H) : carte unique « Informations à compléter » (champs utiles d'abord, indispensable ou facultatif, réponses
+  datées et sourcées) ; alertes regroupées par dossier et par événement (clé stable, empreinte sans l'heure, carte rouverte avec sa
+  raison) ; « Pourquoi cette proposition ? » (passages vérifiés côté serveur, aucun pourcentage).
+- Rédaction et sources (lot F) : sauvegarde sûre (état affiché, version attendue, comparaison entre deux onglets, « Récupérer ma
+  saisie », copie locale bornée) ; « À actualiser » calculé à la lecture par section depuis le registre des livrables ; pièces,
+  pages et résultats MCP traités comme des données (outils par étape, jeu de tests adverses).
+- Voix (lot N) : type de voix par avatar (homme, femme, robot), jamais une voix de l'autre genre ; huit voix Piper (français,
+  anglais, espagnol, allemand) téléchargées à la demande à une révision figée, empreinte et MODEL_CARD conservés, crédits affichés ;
+  moteur `piper-tts` 1.9.0 dans les installateurs ; effet robot facultatif ; écoute de chaque voix installée. « Ma voix » en attente.
+- Conversions et archives (lot P) : Pandoc 3.14 installé à la demande (Paramètres › Conversions ; image Docker : à la construction),
+  Word ↔ Markdown à côté de l'original ; archives ZIP contrôlées puis extraites dans un nouveau dossier (deux niveaux au plus, limites
+  globales), fichiers non lus listés ; MarkItDown pour la lecture quand il est présent (absent sur Mac Intel).
+- Navigateur supervisé (lots C et G) : interception avant envoi (origine exacte, adresses internes et fichiers locaux refusés,
+  contrôleur en échec = requête bloquée) ; bornes relues à chaque action, « À reprendre » au lieu de « Terminé » ; connexion par
+  l'utilisateur sans observation ; téléchargements par mission avec empreinte ; profil jamais synchronisé ; verrou de profil périmé
+  levé ; démarrage relancé une fois en cas d'échec ; essais sous Ubuntu 24.04 (AppArmor) dans GitHub Actions.
+- Audit de la 5.6.117 (lots A et B) : B01 à B14 corrigés (politique des données avant chaque registre, adresse de l'onglet relue,
+  Docassemble et outil Open WebUI sans sortie non contrôlée, contrôle et travail dans une même transaction, instantané de la
+  connexion approuvée, connexion active seule, SIREN validé sans troncature, arrêt entre les pages BODACC, cent messages les plus
+  récents avec « Charger les messages précédents », « Résultat non confirmé » après une erreur 500) ; « Travaux sans suite » dans
+  Diagnostic (simulation, rattacher ou marquer interrompu, rien de supprimé) ; journal d'intentions par élément pour Coller et le
+  classement des courriels, « À vérifier » et aucune relance globale non vérifiée.
+- Ergonomie et réactivité (lot L) : une action principale par carte, panneau de l'assistant à zone de défilement unique, paire
+  Pause / Reprendre unique, lecteur à 390 px ; Aujourd'hui et Courriels sans attente de la messagerie, de Nextcloud ni du modèle
+  (`docs/MESURE-REACTIVITE-5.6.118.md`) ; barres de Courriels réorganisées, menu des dossiers, bandeau des routines plus discret.
+- Corrections : « Valider » dans À relire n'est plus ignoré pendant un enregistrement automatique ; suivi en direct sans erreur 500
+  quand le registre des dossiers est momentanément illisible ; Missions ancrée sur la mission choisie ; fuite de descripteurs corrigée.
+
 ## 5.6.117 — Explorateur de fichiers et signature des PDF, vérification des parties, pièces au soutien d'un acte, avatars animés, courriels classés, poste macOS
 
 - Explorateur de fichiers : la page `/fichiers` devient « Explorateur de fichiers » (Toutes les fonctions, Ctrl+K) : arborescence

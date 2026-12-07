@@ -251,6 +251,7 @@ def _lecteur(banc, s, uid_html, uid_texte, uid_sain, demandes, attendre_liste):
     for uid in (uid_html, uid_texte):
         p.locator('#bx5625-rows .c5670-pick input[data-uid="%s"]' % uid).check()
     p.evaluate('window.axh56106lecteur.impressionAuto = false')
+    p.locator('#bx56106-actions details.bx56106-plus > summary').click()   # 5.6.118 : « Imprimer » des courriels cochés dans « ⋯ Plus »
     with p.context.expect_page() as nouvelle:                         # « Imprimer » des courriels cochés : une impression, un message par page
         p.locator('#bx5625 .lx56106-v button:has-text("Imprimer")').click()
     _verifier_impression(nouvelle.value, 2, ('Convocation DURAND', 'Relance facture MARTIN'))

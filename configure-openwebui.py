@@ -6,7 +6,9 @@ administrateur d'Open WebUI (Open WebUI › Réglages › Compte › Clés d'API
 Ce qui est fait, étape par étape (détail dans ``agent/openwebui_reglage56112.py``) : outil AxiorHub et son jeton, connexions IA
 (une clé de fournisseur n'est transmise qu'après accord), connecteurs MCP, compétences approuvées, modèle « AxiorHub Avocat » avec
 l'invite système, invites ; 5.6.114 : outil « AxiorHub essentiel » attaché par défaut, modèle de base, défaut imposé et dictée choisis
-dans Paramètres › Open WebUI (``openwebui56114:reglage``). Relancer met à jour sans doublon. Enfin, l'adresse d'Open WebUI est enregistrée dans AxiorHub (page
+dans Paramètres › Open WebUI (``openwebui56114:reglage``) ; 5.6.118 (lot M) : connecteurs MCP tenus à jour (jamais supprimés), sources
+juridiques et registres jamais recopiés, moteur local retenu (connexion, « AxiorHub Avocat » rebasé), AxiorHub proposé comme serveur d'outils
+MCP (désactivé tant que non qualifié). Relancer met à jour sans doublon. Enfin, l'adresse d'Open WebUI est enregistrée dans AxiorHub (page
 « Conversations IA ») et le réglage d'affichage dans AxiorHub à poser dans Open WebUI est rappelé.
 
 Options : ``--url URL`` (adresse d'Open WebUI), ``--oui`` (sans question, aucune clé transmise), ``--transmettre-cles`` (avec ``--oui`` :
@@ -25,7 +27,8 @@ BASE = Path('/opt/axiorhub-mail-agent/current')
 AUTH = Path('/etc/axiorhub-mail-agent/ui-auth.json')
 TOKEN = Path('/etc/axiorhub-mail-agent/openwebui-api-token')
 CONFIG = Path('/etc/axiorhub-mail-agent/config.json')
-ETAPES = ('administration', 'permissions', 'outil', 'essentiel', 'connexions', 'mcp', 'competences', 'parametres', 'modele', 'invites', 'voix')
+ETAPES = ('administration', 'permissions', 'outil', 'essentiel', 'connexions', 'moteur', 'mcp', 'serveur_mcp', 'competences', 'parametres', 'modele',
+          'invites', 'voix')   # 5.6.118 (lot M) : moteur local (M5) et AxiorHub serveur d'outils MCP (M3)
 SYMBOLES = {'fait': '✓', 'a_jour': '=', 'saute': '–', 'echec': '✗'}
 
 
@@ -39,7 +42,7 @@ def _reglages(state_dir):
     try:
         for key, value in db.execute("SELECT key,value FROM settings WHERE key LIKE 'ai:provider:%' OR key LIKE 'ai:route:%' "
                                      "OR key LIKE 'lawve:item:%' OR key='workstation:url:openwebui' OR key='valeurs56113:socle' "
-                                     "OR key='openwebui56114:reglage'"):
+                                     "OR key='openwebui56114:reglage' OR key='openwebui56118:choix'"):
             try:
                 out[key] = json.loads(value)
             except (ValueError, TypeError):
@@ -101,7 +104,22 @@ def entrees(config, auth, jeton, reglages, base_code=None):
             'fournisseurs': R.fournisseurs_compatibles(R.registre_fournisseurs(cfg)), 'connecteurs': connecteurs, 'ecartes_mcp': ecartes,
             'competences': R.competences_axiorhub(cfg.get('lawve_extensions') or {}),
             'modele_prefere': str(route.get('model') or '') if isinstance(route, dict) else '',
-            'ollama_local': str((cfg.get('ollama') or {}).get('url') or ''), 'reglage114': reglage114(reglages)}
+            'ollama_local': str((cfg.get('ollama') or {}).get('url') or ''), 'reglage114': reglage114(reglages)} | entrees118(cfg, reglages)
+
+
+def entrees118(cfg, reglages):
+    """5.6.118 (lot M) : moteur local retenu (M5 : adresse vue depuis Open WebUI, clé lue au coffre, jamais affichée), AxiorHub proposé
+    comme serveur d'outils MCP (M3), clés des registres et des bases juridiques à ne jamais envoyer (M4)."""
+    from agent import openwebui_integrations56118 as R118
+    brut = (reglages or {}).get(R118.CLE_CHOIX)
+    choix = dict(R118.CHOIX_DEFAUT, **{k: v for k, v in (brut if isinstance(brut, dict) else {}).items() if k in R118.CHOIX_DEFAUT})
+    moteur = R118.entrees_moteur(cfg, choix)
+    out = {'moteur': moteur, 'serveur_mcp': {'proposer': choix['proposer'] is True, 'qualifie': choix['qualifie'] is True,
+                                             'url': str(choix.get('url_serveur') or '')},
+           '_interdites': R118.cles_registres(cfg.get('state_dir'), cfg)}
+    if moteur.get('actif') and moteur.get('modele'):
+        out['modele_prefere'] = moteur['modele']
+    return out
 
 
 def reglage114(reglages):

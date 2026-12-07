@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 
 const racine = process.argv[2] || path.resolve(__dirname, '..');
-const { creerLecteur, echeanceReport } = require(path.resolve(racine, 'agent', 'static', 'v56100-lecteur.js'));
+const { creerLecteur, echeanceReport, modelePourquoi, modeleCompleter } = require(path.resolve(racine, 'agent', 'static', 'v56100-lecteur.js'));
 
 const modele = (id, rev) => ({ id, revision: rev || 'r1', corps: 'Texte ' + id, actions: ['enregistrer', 'retenir', 'ecarter', 'reporter', 'deposer'] });
 function reportee() {
@@ -175,6 +175,35 @@ essai('P1 : report calculé dans le fuseau du poste (demain 9 h, lundi 9 h)', as
   assert.deepEqual([lundi.getDay(), lundi.getDate(), lundi.getHours()], [1, 16, 9]);
   const apresMidi = echeanceReport('apres_midi', mercredi) * 1000;
   assert.ok(apresMidi > mercredi);
+});
+
+/* 5.6.118 (lot H, H3) : le client relit encore le contrat fermé du serveur — au plus cinq éléments, aucun pourcentage dans la raison ni
+   les libellés, aucun passage qui annonce une confiance chiffrée, aucune clé de raisonnement ou de score, route d'ouverture imposée. */
+essai('H3 : « Pourquoi » — cinq éléments au plus, ni pourcentage ni raisonnement', async () => {
+  const brut = { raison: 'Un courriel reçu attend une réponse : ce projet a été préparé à partir du message et du dossier.', thinking: 'RAISONNEMENT',
+                 confidence: 0.91, elements: [{ libelle: 'Confiance 91 %', passage: null }, { libelle: 'Contrat', score: 0.9, passage: { texte: 'Probabilité de succès : 75 %', emplacement: 'p. 1' } }]
+                   .concat([1, 2, 3, 4, 5, 6].map(i => ({ libelle: 'Pièce ' + i, passage: { texte: 'intérêts au taux de 5 % l’an', emplacement: 'p. ' + i,
+                                                                                         ouvrir: i === 1 ? { route: 'm56117/citations/passage', d: 'DOS-001', c: {} } : { route: 'autre/route' } } }))),
+                 regle: 'Score 80 %', manque: ['Adresse du client', 'Taux 99 %'], decision_attendue: 'Valider, modifier ou écarter ce projet de réponse.', refusees: '2' };
+  const m = modelePourquoi(brut);
+  assert.equal(m.elements.length, 5);
+  assert.deepEqual(m.elements.map(x => x.libelle), ['Pièce 1', 'Pièce 2', 'Pièce 3', 'Pièce 4', 'Pièce 5']);
+  assert.equal(m.elements[0].passage.ouvrir.route, 'm56117/citations/passage');
+  assert.equal(m.elements[1].passage.ouvrir, null);                          // une autre route n'est jamais suivie
+  assert.deepEqual([m.regle, m.manque, m.refusees], ['', ['Adresse du client'], 2]);
+  assert.ok(!/RAISONNEMENT|0\.91|thinking|confidence|score/.test(JSON.stringify(m)));
+  assert.equal(modelePourquoi({ raison: 'Je suis sûr à 92 %', elements: [] }), null);   // raison chiffrée : bloc absent
+  assert.equal(modelePourquoi(null), null);
+});
+
+essai('H1 : carte — champs bornés, niveau fermé, portées mission ou dossier seulement', async () => {
+  const m = modeleCompleter({ dossier: 'DOS-001', etape: 'devis', etape_libelle: 'Devis', portee: 'cabinet',
+                              portees: [{ valeur: 'dossier', libelle: 'Ce dossier' }, { valeur: 'cabinet', libelle: 'Tout le cabinet' }],
+                              champs: [{ cle: 'client_adresse', libelle: 'Adresse du client', niveau: 'autre', suggestions: [], peut_repondre: true }], autres: [] });
+  assert.equal(m.portee, 'dossier');
+  assert.deepEqual(m.portees.map(x => x.valeur), ['dossier']);
+  assert.equal(m.champs[0].niveau, 'facultatif');
+  assert.equal(modeleCompleter({ champs: [], autres: [] }), null);
 });
 
 (async () => {

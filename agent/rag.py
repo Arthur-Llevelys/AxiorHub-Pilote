@@ -23,12 +23,36 @@ def chunks(text,size=3500,overlap=350,maximum=CHUNK_LIMIT):
     return out[:max(1,int(maximum))]
 
 
+DEFAUT_MODELE='qwen3-embedding:0.6b'
+
+
+def modele_effectif(rag,state_dir=''):
+    """5.6.118 : nom du modèle sous lequel les vecteurs de l'index sont calculés, rangés et lus (``knowledge_embeddings.model``, collection
+    Qdrant) : ``moteur_local/<modèle>`` quand l'administrateur a confié l'index au moteur local, le modèle d'Ollama (``rag.embedding_model``)
+    sinon. Seule source de ce nom : un changement fait recalculer l'index en tâche de fond sans jamais mélanger ni supprimer des vecteurs."""
+    try:
+        from .moteur56118 import modele_index
+        nom=modele_index(state_dir)
+    except Exception:   # noqa: BLE001 — réglage illisible : index d'Ollama (local, inchangé)
+        nom=''
+    return nom or str((rag or {}).get('embedding_model') or DEFAUT_MODELE)
+
+
 class Embedder:
     def __init__(self,ollama,rag,state_dir=''):
         self.state_dir=state_dir or ollama.get('state_dir','')   # 5.6.89 : chaque calcul d'empreinte passe par la politique commune
-        self.model=rag.get('embedding_model','qwen3-embedding:0.6b')
-        self.http=HTTP(ollama['url'],local_only=True,timeout=rag.get('timeout_seconds',180))
+        self.model=modele_effectif(rag,self.state_dir)
         self.query_timeout=rag.get('query_timeout_seconds',8)
+        self.moteur=None
+        from .moteur56118 import PREFIXE_INDEX
+        if self.model.startswith(PREFIXE_INDEX):
+            # 5.6.118 : index confié au moteur local (API compatible OpenAI) ; adresse locale exigée par ``moteur56118.client``, clé au coffre
+            from . import moteur56118
+            self.moteur=moteur56118.cfg_embeddings(self.state_dir)
+            if not self.moteur.get('enabled'):raise Stop('moteur_local_inactif')
+            self.http=moteur56118.client(self.moteur,timeout=rag.get('timeout_seconds',180))
+            return
+        self.http=HTTP(ollama['url'],local_only=True,timeout=rag.get('timeout_seconds',180))
         key=(ollama['url'],self.model)   # 5.6.80 : contrôle du modèle une fois par heure, plus à chaque question
         if time.monotonic()-_CHECKED.get(key,-3600)>=3600:
             shown=self.http.json('POST','/api/show',{'model':self.model})
@@ -47,16 +71,36 @@ class Embedder:
         compter('embeddings',len(texts))   # 5.6.93 : passages envoyés au calcul d'empreintes
         from .arret5643 import before_model_call
         before_model_call({'state_dir':self.state_dir})
+        if self.moteur is not None:return self._moteur_local(texts)
         from .data_policy5689 import exiger   # 5.6.89 : adresse locale imposée par HTTP(local_only=True) ; la politique illisible bloque aussi cet accès
         exiger({'state_dir':self.state_dir},'embeddings','ollama',finalite='index',local=True,journal=False)
         result=self.http.json('POST','/api/embed',{'model':self.model,'input':texts,'truncate':True,
                                                    'options':{'temperature':0}})
-        vectors=result.get('embeddings')
-        if not isinstance(vectors,list) or len(vectors)!=len(texts):raise Stop('embeddings_invalides')
-        for vector in vectors:
-            if not isinstance(vector,list) or not 8<=len(vector)<=16384 or not all(isinstance(x,(int,float)) and math.isfinite(x) for x in vector):
-                raise Stop('embeddings_invalides')
-        return vectors
+        return _valides(result.get('embeddings'),len(texts))
+
+    def _moteur_local(self,texts):
+        """5.6.118 : ``POST /v1/embeddings`` (API OpenAI) sur le moteur local ; rien ne part si son adresse n'est plus locale."""
+        from . import moteur56118
+        from .data_policy5689 import exiger
+        cfg=self.moteur
+        if not moteur56118.est_local(cfg):raise Stop('moteur_local_adresse_non_locale')   # seul juge du caractère local ; jamais d'envoi sinon
+        exiger({'state_dir':self.state_dir},'embeddings',moteur56118.ID,finalite='index',local=True,journal=False)
+        modele=self.model[len(moteur56118.PREFIXE_INDEX):]
+        try:result=self.http.json('POST','/v1/embeddings',{'model':modele,'input':list(texts)})
+        except Stop as error:raise moteur56118.traduire(error) from None
+        rows=result.get('data') if isinstance(result,dict) else None
+        if not isinstance(rows,list) or len(rows)!=len(texts) or not all(isinstance(r,dict) for r in rows):raise Stop('embeddings_invalides')
+        try:rows=sorted(rows,key=lambda r:int(r.get('index',0)))
+        except (TypeError,ValueError):raise Stop('embeddings_invalides') from None
+        return _valides([r.get('embedding') for r in rows],len(texts))
+
+
+def _valides(vectors,count):
+    if not isinstance(vectors,list) or len(vectors)!=count:raise Stop('embeddings_invalides')
+    for vector in vectors:
+        if not isinstance(vector,list) or not 8<=len(vector)<=16384 or not all(isinstance(x,(int,float)) and math.isfinite(x) for x in vector):
+            raise Stop('embeddings_invalides')
+    return vectors
 
 
 def cosine(a,b):

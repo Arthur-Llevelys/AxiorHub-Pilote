@@ -1,0 +1,8 @@
+/* AxiorHub 5.6.118 (lot H, H2) — alertes regroupées d'Aujourd'hui. Règles hors des feuilles figées 5.6.113 (v5651.css, v56100-accueil.css). */
+/* 5.6.118 (lot H, H2) : carte rouverte : raison, puis décision précédente (qui, quand) */
+.q51-reouverte{margin:0 0 6px;font-size:.85rem;color:var(--cds-text-primary,inherit);border-left:3px solid var(--cds-support-warning,#b28600);padding-left:.5rem}
+.q51-reouverte-raison{font-weight:600}
+.q51-reouverte-etat,.q51-reouverte-par,.q51-reouverte time{color:var(--ws-muted,#475569)}
+/* 5.6.118 (lot H, H2) : alertes hors des premières lignes, chacune vers la file filtrée par son type */
+.f118-alertes { font-size: .875rem; margin: .25rem 0 0; padding: .125rem 0 .125rem .5rem; border-left: 3px solid var(--cds-border-subtle-01, #c6c6c6); }
+.f118-alertes a:focus-visible { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: 2px; }

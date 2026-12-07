@@ -132,6 +132,16 @@ JOBS |= {'pieces56117'}   # 5.6.117 (lot H) : pièces au soutien d'un acte — P
 USER_JOBS |= {'pieces56117'}
 JOBS |= {'opportunites5676'}   # 5.6.76 : prospects repérés dans les courriels par le modèle local (propositions)
 JOBS |= {'accord56102'}   # 5.6.102 (lot K) : accord du client détecté (modèle local), plan documents → projet de courriel (jamais d'envoi)
+JOBS |= {'facture56118'}   # 5.6.118 (lot D) : devis ou facture en brouillon (Invoice Ninja par l'API, PDF rouvert, projet de courriel ; jamais d'envoi, aucun modèle)
+USER_JOBS |= {'facture56118'}
+JOBS |= {'voix_piper56118'}   # 5.6.118 (lot N2) : voix Piper téléchargées à la demande par l'administrateur
+USER_JOBS |= {'voix_piper56118'}
+JOBS |= {'pandoc56118', 'archive56118'}   # 5.6.118 (lot P) : Pandoc téléchargé à la demande (administrateur) ; archives ZIP extraites et lues (aucun modèle)
+USER_JOBS |= {'pandoc56118', 'archive56118'}
+JOBS |= {'moteur_local56118'}   # 5.6.118 (lot E2) : installation du moteur local (llama-server et modèle GGUF, empreintes figées) par l'administrateur
+USER_JOBS |= {'moteur_local56118'}
+JOBS |= {'qualification56118'}   # 5.6.118 (lot J1) : qualification d'un modèle par tâche sur les cinquante cas fictifs (administrateur ; schémas fermés, une reprise bornée)
+USER_JOBS |= {'qualification56118'}
 JOBS |= {'pilote_messagerie56102'}   # 5.6.102 (lot M) : réponse de Pilote dans la messagerie instantanée (« @pilote », « Résumer »)
 USER_JOBS |= {'pilote_messagerie56102'}
 JOBS |= {'ordalie56113_comparer'}   # 5.6.113 (lot 12) : réponse d'AxiorHub et réponse d'Ordalie comparées par le modèle local
@@ -1186,6 +1196,9 @@ class Desk:
         if kind=='registre5688':
             from .inpi5688 import perform as registre5688
             return registre5688(self,args)
+        if kind=='facture56118':   # 5.6.118 (lot D) : brouillon Invoice Ninja, PDF rouvert et projet de courriel (fiche, empreinte et droits relus ; aucun envoi)
+            from .factures56118 import executer as facture56118
+            return facture56118(self,args)
         if kind=='pieces56117':   # 5.6.117 (lot H) : pièces au soutien d'un acte (droits, empreintes relus ; création exclusive ; aucun modèle)
             from .pieces56117 import executer as pieces56117
             return pieces56117(self,args)
@@ -1237,6 +1250,21 @@ class Desk:
         if kind=='tableau56103_dessin':   # 5.6.103 (lot T) : Pilote dessine un schéma pour le tableau blanc (droits de la personne qui l'a demandé)
             from .tableau56103 import job as tableau56103_job
             return tableau56103_job(self,args)
+        if kind=='pandoc56118':   # 5.6.118 (lot P1) : Pandoc 3.14 téléchargé (catalogue figé, sha256), programme seul extrait
+            from .pandoc56118 import job as pandoc56118_job
+            return pandoc56118_job(self,args)
+        if kind=='archive56118':   # 5.6.118 (lot P2) : archive ZIP extraite (contrôles à chaque niveau) et chaque fichier lu (droits relus ; aucun modèle)
+            from .archives56118 import job as archive56118_job
+            return archive56118_job(self,args)
+        if kind=='voix_piper56118':   # 5.6.118 (lot N2) : téléchargement contrôlé (révision figée, sha256) des voix Piper
+            from .piper56118 import job as piper56118_job
+            return piper56118_job(self,args)
+        if kind=='moteur_local56118':   # 5.6.118 (lot E2) : téléchargement reprenable, empreintes, extraction sûre, lancement de llama-server, essai fictif
+            from .installation_moteur56118 import job as moteur56118_job
+            return moteur56118_job(self,args)
+        if kind=='qualification56118':   # 5.6.118 (lot J1) : cinquante cas fictifs, un après l'autre, modèle choisi seul ; profil par tâche enregistré
+            from .qualification56118 import job as qualification56118_job
+            return qualification56118_job(self,args)
         if kind=='pilote_messagerie56102':   # 5.6.102 (lot M) : Pilote répond dans la discussion (droits de la personne qui l'a interpellé)
             from .pilote_messagerie56102 import job as pilote56102_job
             return pilote56102_job(self,args)

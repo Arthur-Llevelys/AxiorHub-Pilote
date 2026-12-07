@@ -4,6 +4,7 @@ Lanceur root ``openwebui-root.py`` et ``install-openwebui.py`` réels, Docker si
 ``test_v56112_openwebui.Installation``) ; interface ``agent/openwebui_maj56113.py`` par ses routes réelles (``web440.api``). Aucun Docker,
 aucun réseau, aucun service réel. Données fictives (example.test).
 """
+import contextlib
 import importlib.util
 import io
 import json
@@ -553,7 +554,10 @@ class Paquets(unittest.TestCase):
             self.assertFalse((systemd / 'axiorhub-openwebui-demande.path').exists())   # jamais ajoutée
             self.assertIsNone(upgrade.refresh_openwebui_launcher(ROOT, lanceur, sauvegardes))   # absent : rien
             lanceur.write_text('# ancien\n', encoding='utf-8')
-            self.assertTrue(upgrade.refresh_openwebui_launcher(ROOT, lanceur, sauvegardes))
+            # 5.6.118 (lot G) : la machine GitHub n'est pas root ; le changement de propriétaire (root) y est simulé
+            sans_root = hasattr(os, 'geteuid') and hasattr(os, 'fchown') and os.geteuid() != 0   # (sous Windows, os.fchown n'existe pas)
+            with patch.object(upgrade.os, 'fchown', lambda *a: None) if sans_root else contextlib.nullcontext():
+                self.assertTrue(upgrade.refresh_openwebui_launcher(ROOT, lanceur, sauvegardes))
             self.assertEqual(lanceur.read_bytes(), (ROOT / 'openwebui-root.py').read_bytes())
 
     def test_installation_du_pilotage(self):

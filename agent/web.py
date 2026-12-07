@@ -278,6 +278,11 @@ JOB_LABELS['gmail5697']='Relève Gmail (lecture seule)'   # 5.6.97 (lot gmail)
 JOB_LABELS['delta56100']='Analyse de nouvelles écritures (note et proposition à relire)'   # 5.6.100 (lot G)
 JOB_LABELS['gmail5697_redaction']='Réponse Gmail préparée par le modèle local'   # 5.6.97 (lot gmail)
 JOB_LABELS['courrier5679']='Rédaction d’un courrier sur le modèle Word du cabinet'   # 5.6.79
+JOB_LABELS['voix_piper56118']='Voix : téléchargement des voix naturelles (Piper)'   # 5.6.118 (lot N2)
+JOB_LABELS['pandoc56118']='Conversions : téléchargement de Pandoc'   # 5.6.118 (lot P1)
+JOB_LABELS['archive56118']='Archive ZIP : extraction contrôlée et lecture des fichiers'   # 5.6.118 (lot P2)
+JOB_LABELS['moteur_local56118']='Moteur local : installation de llama-server et du modèle'   # 5.6.118 (lot E2)
+JOB_LABELS['qualification56118']='Qualification d’un modèle par tâche (cinquante cas fictifs)'   # 5.6.118 (lot J1)
 JOB_LABELS['pilote_messagerie56102']='Pilote : réponse dans la messagerie instantanée'   # 5.6.102 (lot M)
 JOB_LABELS['ordalie56113_comparer']='Ordalie : comparaison avec la réponse d’AxiorHub (modèle local)'   # 5.6.113 (lot 12)
 JOB_LABELS['notes56113_ia']='Notes : question ou lecture par l’IA'   # 5.6.113 (lot 8)
@@ -290,6 +295,7 @@ JOB_LABELS['lecteur56106_resume']='Résumé par l’IA des courriels choisis'   
 JOB_LABELS['revue56117_remplir']='Revue des documents du dossier'   # 5.6.117 (lot B, B3)
 JOB_LABELS['parties56117']='Vérifier les parties du dossier auprès des registres'   # 5.6.117 (lot A, A2)
 JOB_LABELS['pieces56117']='Préparer les pièces au soutien d’un acte'   # 5.6.117 (lot H)
+JOB_LABELS['facture56118']='Devis ou facture en brouillon, PDF et projet de courriel'   # 5.6.118 (lot D)
 JOB_LABELS['openwebui_comptes56113']='Compte reporté dans Open WebUI'   # 5.6.113 (lot 2)
 JOB_LABELS['openwebui_miroir56113']='Échange avec l’agent AxiorHub recopié dans Open WebUI'   # 5.6.113 (lot 5)
 JOB_LABELS['openwebui_liens56113']='Conversations Open WebUI rattachées aux dossiers'   # 5.6.113 (lot 4)
@@ -751,6 +757,13 @@ class App:
             raise
         finally:
             if _n114 is not None:_ch114.fin(_n114,self._state_dir5642() or '')
+            # 5.6.118 (L3) : les connexions de lecture partagées de la requête sont fermées sur TOUS les chemins (retour anticipé, erreur) :
+            # un fil de travail resté inactif ne garde jamais une base ouverte (fuite de descripteurs constatée sur le banc Linux)
+            try:
+                from . import affichage5696 as _a96f
+                _a96f.terminer()
+            except Exception:   # noqa: BLE001 — la fermeture ne gêne jamais la réponse
+                pass
         if isinstance(out,(list,tuple)):
             _clear5656()
         return out
@@ -853,6 +866,12 @@ class App:
                 _desk97=Desk(load_config(self.config_path))
                 try:_public=_natif97(_desk97,env,_path,origin)
                 finally:_desk97.db.close()
+            elif _path.startswith('/compagnon56118/'):   # 5.6.118 (lot K2) : compagnon du poste (POST exacts, HTTPS, enveloppe signée par la clé du poste, sans session)
+                set_request_mode('write')
+                from .delegation56118 import route_compagnon as _compagnon118
+                _desk118=Desk(load_config(self.config_path))
+                try:_public=_compagnon118(_desk118,env,_path,origin)
+                finally:_desk118.db.close()
             elif _path=='/nextcloud-session' and env['REQUEST_METHOD']=='GET':   # 5.6.37 : interface AxiorHub dans Nextcloud (jeton à usage unique)
                 set_request_mode('write')
                 from .nextcloud5637 import exchange as _nc_exchange
@@ -949,9 +968,16 @@ class App:
                 # jamais fermée) ; seul le raccourci Open WebUI est lu (7 requêtes) et la connexion est fermée. L'ouverture du bureau reste :
                 # elle charge les réglages d'exécution dans la configuration de la requête.
                 from .workstation import _configured_url as _url_raccourci
-                _desk_cadre=Desk(cfg)
-                try:configured_openwebui=_url_raccourci(_desk_cadre,'openwebui')
-                finally:_desk_cadre.db.close()
+                if _path.startswith('/static/') and env.get('REQUEST_METHOD') in ('GET','HEAD'):
+                    # 5.6.118 (L3) : fichier statique (script, feuille, image) : même en-tête CSP que les pages (origine Open WebUI dans
+                    # frame-src), mais le réglage est lu par la connexion de lecture de la requête (déjà ouverte pour la configuration)
+                    # au lieu d'ouvrir le bureau (connexion, analyse du schéma, réglages d'exécution : ~17 ms). Une page en charge ~90.
+                    from .shell501 import _Desk53 as _lecteur_cadre
+                    configured_openwebui=_url_raccourci(_lecteur_cadre(cfg),'openwebui')
+                else:
+                    _desk_cadre=Desk(cfg)
+                    try:configured_openwebui=_url_raccourci(_desk_cadre,'openwebui')
+                    finally:_desk_cadre.db.close()
                 openwebui_parts=urlsplit(configured_openwebui)
                 frame_origin=(openwebui_parts.scheme+'://'+openwebui_parts.netloc
                   if openwebui_parts.scheme=='https' and openwebui_parts.netloc else '')
@@ -1162,7 +1188,8 @@ class App:
                     elif action=='assistant_ask':
                         from .integration import submit_question
                         submitted=submit_question(desk_action,form.get('question',''),form.get('matter',''),
-                                                  form.get('key',''),form.get('thread',''),form.get('attachment_id',''))
+                                                  form.get('key',''),form.get('thread',''),form.get('attachment_id',''),
+                                                  page_context={'outils118':form['outils118']} if form.get('outils118') in ('accepte','refuse') else None)   # 5.6.118 (lot L) : « Refuser » de 3 s vu avant l'envoi (vue agrandie de l'assistant)
                         job=submitted['job_id'];form['thread']=submitted['thread_id']
                     elif action=='create_local_task':
                         from .improvements36 import create_task
@@ -2768,9 +2795,37 @@ def log_interface_error(env,config_path=''):
         pass
 
 
+# 5.6.118 (lot L3) : modules importés à la première ouverture d'Aujourd'hui (et de son bloc « travail ») et de Courriels, relevés par
+# ``scripts/mesure_ouverture56118.py`` : environ 650 ms d'imports sur 1 200 ms au premier affichage d'Aujourd'hui après le démarrage.
+PRECHAUFFAGE=('acces5683','acces_courriel56100','accueil56100','accueil5689','accueil_web5696','activite5671','actuellement5695','agenda520',
+  'agenda_lecture5697','arret5643','aujourdhui56101','aujourdhui5614','autonomy480','bruit5668','budget5668','budget567','cabinet560','catalogue5682',
+  'cessions5684','chatgpt5662','chatgpt5682','cles5696','cockpit530','conservation56113','conso5682','crm5676','data_policy5689','decisions569',
+  'deck530','diagnostic5634','etat5657','export5688','facturation5655','fiabilite5694','file5657','ia5672','ia5682','matin5688','memoire5688',
+  'messages5697','meteo5696','mission_web5697','mistral5696','news568','operations5683','parcours5614','parcours5657','php5670','pieces510','plans568',
+  'politique5682','portefeuille5697','proactive568','queue521','regles5683','regles5684','reponses5671','reprise5657','reversibilite5688',
+  'routage5682','routines520','sante5636','sauvegarde5688','settings568','sobriete5682','stockage5688','tableau5688','tache5682','taches5614',
+  'taches5628','travaux5689','vault567','voice568','volet56101','watch430','web520','web5652','web568',
+  'actualisation56118','drafts440','livrables_sources5689','livrables_web5689','office440','refs470','signature56102','verification5689',
+  'courriels5696','parametres5621','boite5625','boite56106','web5625','imap_lecture56118')
+
+
+def prechauffer():
+    """5.6.118 (lot L3) : importe les modules des pages Aujourd'hui et Courriels AVANT l'ouverture du port (aucune requête en cours :
+    pas d'import concurrent), pour que la première page de la journée n'attende pas ~650 ms d'imports. Rien n'est lu ni écrit ; un module
+    absent ou en erreur est ignoré (il sera importé, avec son erreur éventuelle, par la page qui en a besoin, comme avant)."""
+    import importlib
+    debut=time.perf_counter()
+    for nom in PRECHAUFFAGE:
+        try:importlib.import_module('.'+nom,__package__)
+        except Exception:   # noqa: BLE001
+            pass
+    return time.perf_counter()-debut
+
+
 def serve(config_path,auth_path,port=8769,host='127.0.0.1'):
     from waitress import serve as waitress_serve
     application=App(config_path,auth_path)
+    prechauffer()   # 5.6.118 (L3) : avant l'écoute du port
     from . import __version__ as _version,budget_ledger5689,passerelle5689
     _config=load_config(config_path)     # 5.6.89 : registre du budget et passerelle des appels sortants valent aussi pour le service web
     try:
@@ -2782,6 +2837,11 @@ def serve(config_path,auth_path,port=8769,host='127.0.0.1'):
     try:   # 5.6.113 (lot 12) : envois à Ordalie demandés dans la fenêtre de l'agent (préparés par le worker) lancés ici, où vit le navigateur supervisé
         from .ordalie56113 import demarrer_lanceur
         demarrer_lanceur(config_path, auth_path)
+    except Exception:
+        pass
+    try:   # 5.6.118 (lot K2) : compagnon du poste relié au serveur du cabinet (jamais sur le serveur ni dans l'ExApp)
+        from .delegation56118 import demarrer_compagnon
+        demarrer_compagnon(config_path, auth_path)
     except Exception:
         pass
     # send_bytes=1 : chaque écriture part tout de suite (sinon Waitress retient ~18 Ko et les événements du flux SSE restent en attente).

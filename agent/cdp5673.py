@@ -168,8 +168,34 @@ class CDP:
         self._lock = threading.Lock()
         self.events = queue.Queue()
         self.closed = False
+        # 5.6.118 (lot C) : événements traités sans attendre la boucle de la séance (barrière réseau : une requête en pause ne peut pas
+        # attendre le prochain pas) ; traités par un fil à part, jamais par le fil de lecture (qui doit rester libre pour les réponses).
+        self._hooks = {}
+        self._hook_queue = queue.Queue()
+        self._hook_thread = None
         self._reader = threading.Thread(target=self._read, name='cdp5673', daemon=True)
         self._reader.start()
+
+    def brancher(self, methodes, rappel, garder=False):
+        """5.6.118 (lot C) : ``rappel(message)`` reçoit les événements ``methodes`` dès leur arrivée, dans un fil dédié (ordre conservé).
+        ``garder`` : l'événement reste aussi dans la file ordinaire (``drain``) pour la séance (téléchargements)."""
+        for m in methodes:
+            self._hooks[m] = (rappel, bool(garder))
+        with self._lock:
+            if self._hook_thread is None:
+                self._hook_thread = threading.Thread(target=self._dispatch, name='cdp5673-barriere', daemon=True)
+                self._hook_thread.start()
+
+    def _dispatch(self):
+        while True:
+            item = self._hook_queue.get()
+            if item is None:
+                return
+            rappel, msg = item
+            try:
+                rappel(msg)
+            except Exception:   # noqa: BLE001 — le rappel décide lui-même en échec fermé ; ce fil ne s'arrête jamais sur une erreur
+                pass
 
     def _read(self):
         try:
@@ -186,7 +212,11 @@ class CDP:
                     if box is not None:
                         box.put(msg)
                 else:
-                    self.events.put(msg)
+                    hook = self._hooks.get(msg.get('method'))
+                    if hook is not None:
+                        self._hook_queue.put((hook[0], msg))
+                    if hook is None or hook[1]:
+                        self.events.put(msg)
         except (OSError, ConnectionError, ValueError):
             pass
         finally:
@@ -194,6 +224,19 @@ class CDP:
             for box in list(self._waiting.values()):
                 box.put({'error': {'message': 'navigateur_ferme'}})
             self._waiting.clear()
+            self._hook_queue.put(None)
+
+    def envoyer(self, method, params=None, session=None):
+        """5.6.118 (lot C) : commande sans attente de la réponse (décision d'une requête en pause : la réponse n'apporte rien)."""
+        if self.closed:
+            raise Stop('navigateur_ferme')
+        with self._lock:
+            self._next += 1
+            ident = self._next
+        msg = {'id': ident, 'method': method, 'params': params or {}}
+        if session:
+            msg['sessionId'] = session
+        self.ws.send_text(json.dumps(msg))
 
     def send(self, method, params=None, session=None, timeout=30):
         if self.closed:
@@ -243,11 +286,25 @@ class Browser:
         self.process = None
         self.cdp = None
 
-    def start(self, timeout=30):
+    def start(self, timeout=30, essais=2):
         if not self.executable:
             raise Stop('navigateur_absent_du_poste')
         self.profile.mkdir(parents=True, exist_ok=True)
         self.downloads.mkdir(parents=True, exist_ok=True)
+        # 5.6.118 : un premier démarrage peut échouer (machine chargée, navigateur fermé aussitôt) : un second essai, puis le refus
+        for essai in range(max(1, essais)):
+            if self._lancer(timeout):
+                return self
+            if os.name != 'nt' and self.process is not None and self.process.poll() is None:   # lancé par nous, jamais connecté : arrêté
+                try:
+                    self.process.kill()
+                    self.process.wait(timeout=5)
+                except (OSError, subprocess.TimeoutExpired):
+                    pass
+            self.stop()
+        raise Stop('navigateur_demarrage_impossible')
+
+    def _lancer(self, timeout):
         marker = self.profile / 'DevToolsActivePort'
         try:
             marker.unlink()
@@ -268,11 +325,13 @@ class Browser:
                     self.cdp = CDP(WebSocket('ws://127.0.0.1:%d%s' % (port, path)))
                     self.cdp.send('Browser.setDownloadBehavior', {'behavior': 'allowAndName', 'downloadPath': str(self.downloads),
                                                                   'eventsEnabled': True})
-                    return self
-            # pas d'arrêt si le processus lancé se termine : sous Windows, msedge.exe peut passer la main au navigateur et se fermer
+                    return True
+            # pas d'arrêt si le processus lancé se termine : sous Windows, msedge.exe peut passer la main au navigateur et se fermer ;
+            # ailleurs, un navigateur sorti sans fichier DevToolsActivePort ne démarrera plus : essai suivant sans attendre
+            if os.name != 'nt' and self.process.poll() is not None and not marker.is_file():
+                return False
             time.sleep(0.2)
-        self.stop()
-        raise Stop('navigateur_demarrage_impossible')
+        return False
 
     def alive(self):
         # 5.6.113 (essai réel) : sous Windows, msedge.exe lancé peut confier la fenêtre au navigateur déjà présent et sortir aussitôt ;
@@ -309,7 +368,7 @@ class Browser:
             self.cdp.close()
             self.cdp = None
             deadline = time.monotonic() + 10   # le navigateur libère son profil (verrou supprimé à la sortie)
-            while (self.profile / 'lockfile').exists() and time.monotonic() < deadline:
+            while profil_occupe(self.profile) and time.monotonic() < deadline:   # « lockfile » (Windows) ou « SingletonLock » (ailleurs)
                 time.sleep(0.2)
         # fermeture propre par DevTools (Browser.close : profil et cookies écrits) ; terminate seulement si le navigateur ne s'est pas fermé
         if self.process is not None and self.process.poll() is None and profil_occupe(self.profile):
@@ -407,11 +466,43 @@ def lancer_fenetre_normale(profile_dir, url, executable=''):
     return subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=flags)
 
 
+def _processus_vivant(pid):
+    if os.name == 'nt':     # sous Windows, os.kill(pid, 0) TERMINE le processus : jamais appelé ici (pas de « SingletonLock » sous Windows)
+        return True
+    try:
+        os.kill(int(pid), 0)
+    except ProcessLookupError:
+        return False
+    except (PermissionError, OverflowError, ValueError):
+        return True     # processus d'un autre compte, ou valeur inattendue : prudence, on le tient pour vivant
+    except OSError:
+        return True
+    return True
+
+
+def _verrou_perime(lien):
+    """5.6.118 (lot G) : « SingletonLock » de Chromium (Linux, macOS) : lien symbolique « machine-pid ». Après un arrêt brutal, le lien
+    reste ; Chromium le tient lui-même pour périmé quand il désigne cette machine et un processus disparu. Même règle ici : sinon le profil
+    paraît occupé pour toujours (« Se connecter dans une fenêtre normale » refusé, reconnexion à un navigateur mort)."""
+    try:
+        cible = os.readlink(lien)
+    except OSError:
+        return False
+    machine, _, pid = str(cible).rpartition('-')
+    if not machine or not pid.isdigit() or machine != socket.gethostname():
+        return False
+    return not _processus_vivant(pid)
+
+
 def profil_occupe(profile_dir):
     """Le profil est-il ouvert par un navigateur ? Verrou du profil (« lockfile » sous Windows, « SingletonLock » ailleurs), qui reste
-    posé tant qu'une fenêtre utilise ce profil, même quand le lanceur (msedge.exe) s'est déjà terminé."""
+    posé tant qu'une fenêtre utilise ce profil, même quand le lanceur (msedge.exe) s'est déjà terminé. Un « SingletonLock » périmé
+    (processus disparu sur cette machine) ne compte pas."""
     p = Path(profile_dir)
-    return (p / 'lockfile').exists() or os.path.lexists(str(p / 'SingletonLock'))
+    if (p / 'lockfile').exists():
+        return True
+    lien = str(p / 'SingletonLock')
+    return os.path.lexists(lien) and not _verrou_perime(lien)
 
 
 def version_info(port):

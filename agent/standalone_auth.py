@@ -32,7 +32,7 @@ from urllib.parse import parse_qs
 ROLES = {'administrateur': 'Administrateur (associé)', 'avocat': 'Avocat', 'assistant': 'Assistant(e)'}
 ADMIN_PATHS = ('/parametres', '/ia-externe', '/routage-hybride', '/administration', '/mcp', '/atelier/reglages', '/extensions', '/regles', '/guide-installation',
                '/envois-externes', '/donnees-personne')   # 5.6.113 (RGPD)
-ADMIN_API = ('m5689/gestion/reglages/', 'm5689/gestion/restauration/', 'm5689/routage/', 'm5689/accueil/reglage/', 'm5689/voix/reglages','m5689/ui/drapeaux', 'm5689/capacites/pertinence', 'm5689/politique/enregistrer', 'm5689/politique/prestataire', 'm5689/politique/flux', 'm5689/budget/', 'm5688cloud/', 'rev5688/', 'm5682/', 'm5681/', 'm5634/modeles/profil', 'm5634/modeles/restaurer', 'm5634/modeles/adopter', 'settings/', 'send/settings', 'send/options', 'sources/settings', 'autonomy/set', 'autonomy/prudent', 'templates/save',
+ADMIN_API = ('m5689/gestion/reglages/', 'm5689/gestion/restauration/', 'm5689/routage/', 'm5689/accueil/reglage/', 'm5689/voix/reglages','m5689/voix/piper/','m5689/ui/drapeaux', 'm5689/capacites/pertinence', 'm5689/politique/enregistrer', 'm5689/politique/prestataire', 'm5689/politique/flux', 'm5689/budget/', 'm5688cloud/', 'rev5688/', 'm5682/', 'm5681/', 'm5634/modeles/profil', 'm5634/modeles/restaurer', 'm5634/modeles/adopter', 'settings/', 'send/settings', 'send/options', 'sources/settings', 'autonomy/set', 'autonomy/prudent', 'templates/save',
              'm568/test/', 'm567/config/', 'm567/reception/settings', 'm540/', 'm520/queue/', 'm530/nextcloud', 'm550/settings', 'm510/profile', 'm510/template/', 'm500/time/bareme', 'm5631/guide/', 'm5632/admin/')
 ADMIN_ACTIONS = {'save_ai_provider', 'test_ai_provider', 'save_ai_route', 'save_hybrid_policy400', 'automation_setting', 'save_update_policy420',
                  'save_live430', 'save_local_model', 'save_external_url', 'set_lawve_extension', 'test_lawve_extension', 'save_routines520',
@@ -218,6 +218,36 @@ def allowed(role, method, path, action=''):
     if api.startswith('m56117/questionnaire/'):   # 5.6.117 (lot C, C1) : questionnaire de mission (lecture : tous ; écritures : avocat et administrateur ; dossier relu par le service)
         from .questionnaire56117 import allowed as allowed56117q
         return allowed56117q(role, method, api)
+    if api.startswith('m56118/accord/'):   # 5.6.118 (lot I, I1) : accord de mission (trois rôles ; mission, propriétaire et empreinte relus par le service)
+        from .accord56118 import allowed as allowed56118a
+        return allowed56118a(role, method, api)
+    if api == 'm56118/profils' or api.startswith('m56118/profils/'):   # 5.6.118 (lot K1) : profils de sites (lecture seule, trois rôles)
+        from .profils_web56118 import allowed as allowed56118k
+        return allowed56118k(role, method, api)
+    if api.startswith('m56118/moteur/'):   # 5.6.118 (lot E) : moteur local (réglages : administrateur ; « Refuser » d'une conversation : trois rôles, fil et dossier relus par le service)
+        from .moteur56118 import allowed as allowed56118e
+        return allowed56118e(role, method, api)
+    if api.startswith('m56118/qualification/'):   # 5.6.118 (lot J1) : qualification des modèles par tâche (administrateur seulement)
+        from .qualification56118 import allowed as allowed56118j
+        return allowed56118j(role, method, api)
+    if api.startswith('m56118/essai/'):   # 5.6.118 (lot J2) : essai guidé avec un dossier fictif (administrateur, comme le guide de démarrage)
+        from .essai56118 import allowed as allowed56118g
+        return allowed56118g(role, method, api)
+    if api.startswith('m56118/conversions/'):   # 5.6.118 (lot P1) : conversions (état : trois rôles ; Pandoc : administrateur)
+        from .conversion56118 import allowed as allowed56118p
+        return allowed56118p(role, method, api)
+    if api.startswith('m56118/archives/'):   # 5.6.118 (lot P2) : archives ZIP analysées (trois rôles ; droits relus par le service)
+        from .archives56118 import allowed as allowed56118z
+        return allowed56118z(role, method, api)
+    if api.startswith('m56118/factures/'):   # 5.6.118 (lot D) : devis et factures en brouillon (trois rôles ; fiche, propriétaire et droit « facturation » relus par le service)
+        from .factures56118 import allowed as allowed56118f
+        return allowed56118f(role, method, api)
+    if api.startswith('m56118/resultat/'):   # 5.6.118 (lot O) : carte « Résultat à valider » (lecture, réponses, correction : trois rôles ; validation de l'ensemble : avocat et administrateur ; mission relue par le service)
+        from .resultat56118 import allowed as allowed56118o
+        return allowed56118o(role, method, api)
+    if api.startswith('m56118/completer/'):   # 5.6.118 (lot H, H1) : carte « Informations à compléter » (trois rôles ; dossier, question et droits relus par le service, rôle du module propriétaire)
+        from .completer56118 import allowed as allowed56118c
+        return allowed56118c(role, method, api)
     if api.startswith('m56117/docassemble/'):   # 5.6.117 (lot C, C2) : Docassemble (approbation : administrateur ; sessions : avocat et administrateur)
         from .docassemble56117 import allowed as allowed56117d
         return allowed56117d(role, method, api)

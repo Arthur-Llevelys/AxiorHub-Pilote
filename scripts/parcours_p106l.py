@@ -85,6 +85,14 @@ def attendre_liste(p):
     p.wait_for_timeout(400)
 
 
+def ouvrir_plus_selection(p):
+    """5.6.118 : pendant une sélection, « Marquer » est dans « ⋯ Plus » (le menu de la barre de la liste, posé dans la barre de sélection)."""
+    plus = p.locator('#bx56106-actions details.bx56106-plus')
+    if plus.get_attribute('open') is None:
+        plus.locator('> summary').click()
+    verifier(p.locator('#bx56106-actions .bx56106-plus-sel .bx56106-marquer-btn').is_visible(), '« Marquer » absent de « Plus » pendant la sélection')
+
+
 def decocher(p):
     """Décoche tous les courriels, un par un comme l'utilisateur."""
     cochees = p.locator('#bx5625-rows .c5670-pick input:checked')
@@ -184,8 +192,9 @@ def _fonctions(banc, s, serveur):
     verifier(p.locator('#bx56106-actions .bx56106-actions-v[data-lot="V"]').count() == 1, 'emplacement du lot V absent')
     choisis = p.evaluate('() => window.axh56106liste.selection().map(x => x.uid)')
     verifier(len(choisis) == 3, 'window.axh56106liste.selection() ne rend pas les trois courriels cochés')
-    # menu « Marquer » : clavier (flèches, Entrée, Échap), rôles ARIA, entrées sans effet grisées
+    # menu « Marquer » (5.6.118 : dans « ⋯ Plus » pendant la sélection) : clavier (flèches, Entrée, Échap), rôles ARIA, entrées sans effet grisées
     marquer = barre.locator('.bx56106-marquer-btn')
+    ouvrir_plus_selection(p)
     verifier(marquer.get_attribute('aria-haspopup') == 'menu', 'bouton « Marquer » sans aria-haspopup="menu"')
     marquer.focus()
     p.keyboard.press('ArrowDown')
@@ -196,6 +205,7 @@ def _fonctions(banc, s, serveur):
     p.keyboard.press('ArrowDown')
     p.keyboard.press('Escape')
     verifier(not menu.is_visible() and p.evaluate("document.activeElement.classList.contains('bx56106-marquer-btn')"), 'Échap ne referme pas le menu sur son bouton')
+    verifier(marquer.is_visible(), 'Échap dans « Marquer » referme aussi « Plus »')
     marquer.click()
     verifier(menu.locator('[data-action="not_junk"]').get_attribute('aria-disabled') == 'true', '« Comme non indésirable » non grisé hors Indésirables')
     with p.expect_response(lambda r: '/m56106/boite/actions' in r.url and r.request.method == 'POST'):
@@ -205,6 +215,7 @@ def _fonctions(banc, s, serveur):
     verifier(len(lus) == 3, 'marquer lu : %d sur 3 dans la messagerie' % len(lus))
     attendre_liste(p)
     verifier(sorted(p.evaluate('() => window.axh56106liste.selection().map(x => x.uid)')) == sorted(choisis), 'la sélection n’est pas gardée après l’action')
+    ouvrir_plus_selection(p)
     marquer.click()
     verifier(menu.locator('[data-action="lu"]').get_attribute('aria-disabled') == 'true', '« Comme lu » non grisé pour des courriels déjà lus')
     p.keyboard.press('Escape')
@@ -212,6 +223,7 @@ def _fonctions(banc, s, serveur):
     cible_ep = p.evaluate("() => document.querySelectorAll('#bx5625-rows .ax-row[data-uid]')[5].getAttribute('data-uid')")
     decocher(p)
     p.locator('#bx5625-rows .c5670-pick input[data-uid="%s"]' % cible_ep).check()
+    ouvrir_plus_selection(p)
     marquer.click()
     with p.expect_response(lambda r: '/m56106/boite/actions' in r.url and r.request.method == 'POST'):
         menu.locator('[data-action="epingler"]').click()
@@ -221,8 +233,9 @@ def _fonctions(banc, s, serveur):
     verifier(premiere.get_attribute('data-uid') == cible_ep and 'bx56106-epinglee' in (premiere.get_attribute('class') or ''), 'le courriel épinglé n’est pas en tête')
     verifier(premiere.locator('.bx56106-epingler').inner_text().strip() == '📌', 'icône d’épingle absente')
     verifier(not [c for c in serveur.journal if c[:2] == ('UID', 'STORE') and 'Flagged' in ' '.join(c)][3:], 'épingler a posé un drapeau IMAP')
+    ouvrir_plus_selection(p)                                       # 5.6.118 : pendant la sélection, « Actualiser » est dans « Plus »
     with p.expect_response(lambda r: '/m5625/boite/liste' in r.url):
-        p.locator('[data-bx56106="actualiser"]').click()
+        p.locator('#bx56106-actions [data-bx56106="actualiser-selection"]').click()
     attendre_liste(p)
     verifier('à jour à' in p.locator('#bx5625-pages .bx56106-heure').inner_text(), 'heure de la mise à jour absente')
     verifier(p.locator('#bx5625-rows .c5670-pick input[data-uid="%s"]' % cible_ep).is_checked(), '« Actualiser » perd la sélection')
@@ -252,6 +265,7 @@ def _fonctions(banc, s, serveur):
     # « Tout le dossier comme lu » : confirmation avec le nombre
     p.once('dialog', lambda d: (verifier('non lus' in d.message, 'confirmation sans le nombre : %s' % d.message), d.accept()))
     p.locator('#bx5625-rows .c5670-pick input').first.check()
+    ouvrir_plus_selection(p)
     marquer.click()
     with p.expect_response(lambda r: '/m56106/boite/dossier/tout-lu' in r.url and r.status == 200):
         menu.locator('[data-action="tout_lu"]').click()

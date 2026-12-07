@@ -91,10 +91,16 @@
     var invalider = function () { ++seq; ++seqOnglet; abandonner(requete); abandonner(reqOnglet); };
     var oublier = function () { projet = null; texte = ''; decision = null; };
 
+    /* 5.6.118 (lot F, F1) : changement de sélection ou fermeture avec une saisie non enregistrée : enregistrement d'abord (o.sauverAvant,
+       fourni par la page) ; la question « Enregistrer / Rester / Abandonner » ne vient qu'en cas d'échec. */
+    async function sauvee() {
+      if (!sale() || !o.sauverAvant) return false;
+      try { return Boolean(await o.sauverAvant()); } catch (e) { return false; }
+    }
     async function ouvrir(id, options) {
       var forcer = Boolean(options && options.forcer), silencieux = Boolean(options && options.silencieux);
       if (enCours) return false;
-      if (sale() && !forcer && !(await confirmerBrouillon('changer'))) return false;
+      if (sale() && !forcer && !(await sauvee()) && !(await confirmerBrouillon('changer'))) return false;
       if (enCours) return false;
       invalider();
       var ticket = seq;
@@ -148,16 +154,20 @@
       }
     }
 
-    async function executer(id, route, req, signatureExtra) {
+    function commandeDe(id, route, req, signatureExtra) {                     // même demande = même clé (nouvel essai sans doublon)
       var signature = JSON.stringify([id, route, req, signatureExtra || '']);
       if (!decision || decision.signature !== signature) decision = { signature: signature, cle: nouvelleCle() };
+      var cmd = {}; Object.keys(req).forEach(function (k) { cmd[k] = req[k]; }); cmd.cle = decision.cle;
+      return cmd;
+    }
+    async function executer(id, route, req, signatureExtra, discret) {
+      var cmd = commandeDe(id, route, req, signatureExtra);
       enCours = true;
-      invalider();                                                             // un chargement lancé avant l'action ne repeint plus le panneau
-      ui.bloquerCommandes(true);
+      if (!discret) { invalider(); ui.bloquerCommandes(true); }               // un chargement lancé avant l'action ne repeint plus le panneau
       try {
-        var cmd = {}; Object.keys(req).forEach(function (k) { cmd[k] = req[k]; }); cmd.cle = decision.cle;
         return { recu: await api.commande(id, route, cmd) };
       } catch (err) {
+        if (discret) return { erreur: err };                                   // enregistrement automatique : la ligne d'état le dit
         if (err && err.status === 404) {
           oublier(); ui.retirerContenu(); annonce('introuvable');
         } else if (err && err.status === 403) {
@@ -170,7 +180,7 @@
         return { erreur: err };
       } finally {
         enCours = false;
-        ui.bloquerCommandes(false);
+        if (!discret) ui.bloquerCommandes(false);
       }
     }
 
@@ -189,7 +199,17 @@
       return true;
     }
 
+    /* 5.6.118 : un enregistrement automatique (parti à la sortie du champ, juste avant le clic) n'écarte plus la décision : elle attend sa
+       fin, puis part sur la version enregistrée (révision relue). Avant, le clic sur « Valider » était ignoré sans un mot. */
+    var sauvegardeDiscrete = null;
+    async function attendreSauvegarde() {
+      for (var n = 0; n < 3 && sauvegardeDiscrete; n += 1) {
+        try { await sauvegardeDiscrete; } catch (e) { /* l'état de la sauvegarde est dit par sa ligne d'état */ }
+      }
+    }
+
     async function decider(action, jusqu_a, options) {
+      await attendreSauvegarde();
       if (enCours || chargement || !projet || DECISIONS.indexOf(action) < 0) return false;
       var motif = String((options && options.motif) || '').trim();
       if (action === 'rejeter' && motif.length < 3) { annonce('motif_requis'); return false; }
@@ -208,6 +228,7 @@
     }
 
     async function corriger(instruction, zone) {
+      await attendreSauvegarde();
       if (enCours || chargement || !projet || (projet.actions || []).indexOf('corriger') < 0) return false;
       instruction = String(instruction || '').trim();
       if (instruction.length < 3) { annonce('instruction_invalide'); return false; }
@@ -220,6 +241,7 @@
     }
 
     async function deciderProposition(proposition, choix) {
+      await attendreSauvegarde();
       if (enCours || chargement || !projet || ['accepter', 'refuser'].indexOf(choix) < 0) return false;
       var id = projet.id;
       var sortie = await executer(id, 'proposition', { revision: projet.revision, proposition: String(proposition), decision: choix });
@@ -236,6 +258,7 @@
     }
 
     async function deposer() {
+      await attendreSauvegarde();
       if (enCours || chargement || !projet || (projet.actions || []).indexOf('deposer') < 0) return false;
       var id = projet.id, type = typeDe(projet);
       var req = { revision: projet.revision, corps: texte };                   // texte et destinataires relus, gelés par le serveur
@@ -244,30 +267,64 @@
       return apresRecu(id, sortie.recu, type, 'deposer');
     }
 
-    async function enregistrer() {
-      if (!projet || enCours || chargement) return false;
-      if (!sale()) return true;
+    /* options.discret (5.6.118, enregistrement automatique) : ni blocage des commandes, ni nouveau rendu du panneau, ni annonce ; rend
+       {ok, recu, erreur, ignore} au lieu d'un booléen (la ligne d'état commune dit « Enregistré à … », « Hors connexion… » ou l'erreur). */
+    function enregistrer(options) {
+      var p = enregistrerMaintenant(options);
+      if (options && options.discret) {
+        sauvegardeDiscrete = p;
+        var fin = function () { if (sauvegardeDiscrete === p) sauvegardeDiscrete = null; };
+        p.then(fin, fin);
+      }
+      return p;
+    }
+    async function enregistrerMaintenant(options) {
+      var discret = Boolean(options && options.discret);
+      var rendu = function (ok, extra) { return discret ? Object.assign({ ok: ok }, extra || {}) : ok; };
+      if (!projet || enCours || chargement) return rendu(false, { ignore: true });
+      if (!sale()) return rendu(true, { ignore: true });
       var id = projet.id, corps = texte, revision = projet.revision;
-      var sortie = await executer(id, 'enregistrer', { revision: revision, corps: corps });
-      if (sortie.erreur) return false;
+      var sortie = await executer(id, 'enregistrer', { revision: revision, corps: corps }, '', discret);
+      if (sortie.erreur) return rendu(false, { erreur: sortie.erreur });
       var recu = sortie.recu;
-      if (recu && (recu.etat === 'a_verifier' || recu.etat === 'en_cours')) { annonce(recu.etat); return false; }
+      if (recu && (recu.etat === 'a_verifier' || recu.etat === 'en_cours')) { annonce(recu.etat); return rendu(false, { erreur: Object.assign(new Error(TEXTES[recu.etat] || recu.etat), { status: 202 }) }); }
       if (!recu || recu.id !== id || !recu.revision || typeof recu.corps !== 'string') {
         annonce('sauvegarde_non_confirmee');
-        return false;
+        return rendu(false, { erreur: Object.assign(new Error(TEXTES.sauvegarde_non_confirmee), { status: 200 }) });
       }
-      if (!projet || projet.id !== id) return false;
+      if (!projet || projet.id !== id) return rendu(false, { ignore: true });
       var saisieDepuis = texte;                                                // saisie poursuivie pendant l'envoi : conservée
       projet = Object.assign({}, projet, { revision: recu.revision, corps: recu.corps });
       texte = saisieDepuis === corps ? recu.corps : saisieDepuis;
       decision = null;
+      if (discret) { if (ui.majModifier) ui.majModifier(sale()); return rendu(true, { recu: recu }); }
       ui.rendre(projet, { texte: texte });
       annonce('enregistre', recu.message);
       return true;
     }
+    /* 5.6.118 (lot F) : conflit (409) — version en place relue pour la comparaison, puis choix de la personne. */
+    function versionActuelle() { return projet ? api.detail(projet.id) : Promise.reject(new Error('introuvable')); }
+    function adopter(d) {                                                      // « Reprendre le texte enregistré ailleurs »
+      if (!projet || !d || d.id !== projet.id) return false;
+      projet = d; texte = d.corps || ''; decision = null;
+      ui.rendre(d);
+      return true;
+    }
+    function rebaser(d) {                                                      // « Garder mon texte » : la version vue devient la base
+      if (!projet || !d || d.id !== projet.id) return false;
+      projet = Object.assign({}, projet, { revision: d.revision, corps: d.corps });
+      decision = null;
+      return true;
+    }
+    function commandeEnregistrement() {                                        // envoi à la fermeture de l'onglet (même clé ensuite)
+      // 5.6.118 (lot L) : un enregistrement encore en cours à la fermeture (parti à la sortie du champ) peut être coupé par le départ de la
+      // page : la commande est renvoyée en keepalive (même numéro de commande : le serveur ne l'applique qu'une fois)
+      if (!projet || chargement || !sale()) return null;
+      return { id: projet.id, cmd: commandeDe(projet.id, 'enregistrer', { revision: projet.revision, corps: texte }, '') };
+    }
 
     async function fermer() {
-      if (enCours || (sale() && !(await confirmerBrouillon('fermer'))) || enCours) return false;
+      if (enCours || (sale() && !(await sauvee()) && !(await confirmerBrouillon('fermer'))) || enCours) return false;
       invalider();
       chargement = false;
       oublier();
@@ -276,7 +333,8 @@
     }
 
     return { ouvrir: ouvrir, saisir: saisir, voirSection: voirSection, decider: decider, deposer: deposer, enregistrer: enregistrer,
-             corriger: corriger, deciderProposition: deciderProposition, fermer: fermer, sale: sale, projet: function () { return projet; }, occupe: function () { return enCours || chargement; } };
+             corriger: corriger, deciderProposition: deciderProposition, fermer: fermer, sale: sale, projet: function () { return projet; }, occupe: function () { return enCours || chargement; },
+             versionActuelle: versionActuelle, adopter: adopter, rebaser: rebaser, commandeEnregistrement: commandeEnregistrement, texte: function () { return texte; } };
   }
 
   function creerApi(o) {
@@ -357,7 +415,8 @@
     '<button type="button" class="ax-btn ghost" data-section="pieces" aria-pressed="false">Pièces</button>',
     '<button type="button" class="ax-btn ghost" data-section="sources" aria-pressed="false">Sources</button>',
     '<button type="button" class="ax-btn ghost" data-section="propositions" aria-pressed="false" hidden>Propositions de l’IA</button>',
-    '<a class="ax-btn ghost ax100-plein" data-ax100-plein hidden href="#">Ouvrir en pleine page</a></div></header>',
+    '<a class="ax-btn ghost ax100-plein" data-ax100-plein hidden href="#">Ouvrir en pleine page</a></div>',
+    '<section class="ax118-completer" data-ax118-completer hidden></section></header>',   /* 5.6.118 (lot H, H1) */
     '<div class="ax100-corps" data-ax100-corps data-vue-texte="projet"><div class="ax100-projet" data-ax100-projet>',
     '<label data-ax100-label-texte>Texte du projet</label><textarea data-ax100-texte rows="12" spellcheck="true" readonly></textarea></div>',
     '<div class="ax100-secondaire" data-ax100-secondaire tabindex="0" hidden></div></div>',
@@ -384,8 +443,199 @@
     '<a class="ax-btn ghost" data-ax101-ouvrir hidden href="#">Ouvrir</a>',
     '<a class="ax-btn ghost" data-ax111-portail hidden href="#">Préparer l’envoi sur le portail</a>',   /* 5.6.111 (lot P) : brouillon de conclusions */
     '<button type="button" class="ax-btn ghost ax100-deposer" data-action="deposer" disabled hidden>Mettre dans mes brouillons</button>',
+    '<div class="ax118-pourquoi" data-ax118-pourquoi hidden><p class="ax118-raison" data-ax118-raison></p>',   /* 5.6.118 (lot H, H3) */
+    '<details class="ax118-details" data-ax118-details><summary>Pourquoi cette proposition ?</summary><div data-ax118-detail></div></details></div>',
     '</footer>'
   ].join('');
+
+  /* ---------------------------------------------------------------------------------------------- 5.6.118 (lot H, H1 et H3)
+     « Pourquoi cette proposition ? » et carte « Informations à compléter ». Le serveur rend un contrat fermé, recalculé à chaque
+     ouverture (droits et passages relus) ; le client le relit encore : au plus cinq éléments, aucun pourcentage dans la raison ni
+     les libellés, aucun passage qui annonce une confiance chiffrée, aucune clé de raisonnement ou de score. Tout est écrit avec
+     textContent ; un passage s'ouvre par la route existante (m56117/citations/passage), qui relit les droits à l'ouverture. */
+  var CLES_INTERDITES = /^(thinking|reasoning|raisonnement|pensee|chain_of_thought|confidence|confiance|score|scores|probabilit[ey]s?|probabilites?|logprobs?|certitude)$/i;
+  var POURCENT = /\d\s*(%|pour\s*cent\b)/i;
+  var CONFIANCE = /(confian|probab|certitu|fiabilit|score)[^\d]{0,40}\d{1,3}(?:[.,]\d+)?\s*(%|pour\s*cent)|\d{1,3}(?:[.,]\d+)?\s*(%|pour\s*cent)[^\d]{0,30}(confian|probab|certitu|fiabilit)/i;
+  var compteur118 = 0;
+  function chaine(v, max) { return typeof v === 'string' ? v.slice(0, max || 400) : ''; }
+  function sansCles(o) {
+    if (!o || typeof o !== 'object') return o;
+    if (Array.isArray(o)) return o.map(sansCles);
+    var out = {};
+    Object.keys(o).forEach(function (k) { if (!CLES_INTERDITES.test(k)) out[k] = sansCles(o[k]); });
+    return out;
+  }
+  function modelePourquoi(brut) {
+    if (!brut || typeof brut !== 'object' || Array.isArray(brut)) return null;
+    var p = sansCles(brut);
+    var raison = chaine(p.raison, 300);
+    if (!raison || POURCENT.test(raison)) return null;
+    var elements = (Array.isArray(p.elements) ? p.elements : []).filter(function (x) {
+      return x && typeof x === 'object' && chaine(x.libelle) && !POURCENT.test(x.libelle) && !(x.passage && CONFIANCE.test(chaine(x.passage.texte)));
+    }).slice(0, 5).map(function (x) {
+      var ps = x.passage && typeof x.passage === 'object' ? x.passage : null;
+      var ouvrir = ps && ps.ouvrir && typeof ps.ouvrir === 'object' && ps.ouvrir.route === 'm56117/citations/passage' ? ps.ouvrir : null;
+      return { libelle: chaine(x.libelle, 200), passage: ps ? { texte: chaine(ps.texte, 320), emplacement: chaine(ps.emplacement, 80), ouvrir: ouvrir } : null };
+    });
+    var regle = chaine(p.regle, 300);
+    return { raison: raison, elements: elements, regle: POURCENT.test(regle) ? '' : regle,
+             manque: (Array.isArray(p.manque) ? p.manque : []).filter(function (m) { return chaine(m) && !POURCENT.test(m); }).slice(0, 5).map(function (m) { return chaine(m, 200); }),
+             decision: chaine(p.decision_attendue, 200), refusees: Math.max(0, parseInt(p.refusees, 10) || 0) };
+  }
+  function modeleCompleter(brut) {
+    if (!brut || typeof brut !== 'object' || !Array.isArray(brut.champs)) return null;
+    var champ = function (c) {
+      return { cle: chaine(c.cle, 80), libelle: chaine(c.libelle, 300), niveau: c.niveau === 'indispensable' ? 'indispensable' : 'facultatif',
+               etapes: (c.etapes || []).map(function (x) { return chaine(x, 120); }).filter(Boolean), etat: chaine(c.etat, 20),
+               suggestions: (c.suggestions || []).slice(0, 12).map(function (s) { return { valeur: chaine(s.valeur, 400), libelle: chaine(s.libelle, 300), sources: (s.sources || []).map(function (x) { return chaine(x, 200); }) }; }),
+               type: chaine(c.type, 20), maxi: Math.min(4000, parseInt(c.maxi, 10) || 300), aide: chaine(c.aide, 300), version: c.version, peut: c.peut_repondre !== false };
+    };
+    var champs = brut.champs.filter(function (c) { return c && c.cle; }).map(champ), autres = (brut.autres || []).filter(function (c) { return c && c.cle; }).map(champ);
+    if (!champs.length && !autres.length) return null;
+    return { dossier: chaine(brut.dossier, 120), etape: chaine(brut.etape, 40), etapeLibelle: chaine(brut.etape_libelle, 120), mission: chaine(brut.mission, 120),
+             portees: (brut.portees || []).filter(function (x) { return x && (x.valeur === 'mission' || x.valeur === 'dossier'); }),
+             portee: brut.portee === 'mission' ? 'mission' : 'dossier', champs: champs, autres: autres };
+  }
+  function appel118(chemin, init) {
+    init = init || {};
+    var headers = { 'Accept': 'application/json' };
+    if (init.body) { headers['Content-Type'] = 'application/json'; headers['X-CSRF-Token'] = meta('axiorhub-csrf'); }
+    return racine.fetch((meta('axiorhub-prefix') || '') + '/api440/' + chemin, { method: init.method || 'GET', body: init.body, headers: headers,
+                        credentials: 'same-origin', cache: 'no-store', redirect: 'error' }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (corps) {
+        if (!r.ok) { var ex = new Error(corps.message || 'requete_non_confirmee'); ex.code = corps.error; throw ex; }
+        return corps;
+      });
+    });
+  }
+  function rendrePourquoi(bloc, brut) {
+    var m = modelePourquoi(brut);
+    var raison = bloc.querySelector('[data-ax118-raison]'), detail = bloc.querySelector('[data-ax118-detail]'), det = bloc.querySelector('[data-ax118-details]');
+    detail.textContent = '';
+    if (det) det.open = false;
+    bloc.hidden = !m;
+    if (!m) { raison.textContent = ''; return; }
+    raison.textContent = m.raison;
+    if (m.elements.length) {
+      detail.appendChild(el('p', { 'class': 'ax118-sous-titre', text: 'Éléments déterminants' }));
+      var ol = el('ol', { 'class': 'ax118-elements' });
+      m.elements.forEach(function (x) {
+        var li = el('li', {}, [el('strong', { text: x.libelle })]);
+        if (x.passage) {
+          if (x.passage.emplacement) li.appendChild(el('span', { 'class': 'ax118-emplacement', text: x.passage.emplacement }));
+          if (x.passage.texte) li.appendChild(el('q', { 'class': 'ax118-passage', text: x.passage.texte }));
+          if (x.passage.ouvrir) {
+            var zone = el('div', { 'class': 'ax118-lu', role: 'status', 'aria-live': 'polite' });
+            var b = el('button', { type: 'button', 'class': 'ax-btn ghost ax118-ouvrir', text: 'Ouvrir le passage' });
+            b.addEventListener('click', function () {
+              b.disabled = true; zone.textContent = 'Chargement…';
+              var o = x.passage.ouvrir;
+              appel118('m56117/citations/passage?' + new URLSearchParams({ d: o.d || '', c: JSON.stringify(o.c || {}) }).toString()).then(function (r) {
+                zone.textContent = '';
+                if (r.note) zone.appendChild(el('p', { 'class': 'ax-muted', text: r.note }));
+                if (r.etat === 'retrouvee' && r.citation && r.citation.extrait) zone.appendChild(el('blockquote', { 'class': 'ax118-cite', text: r.citation.extrait }));
+                if (r.fichier_url) zone.appendChild(el('a', { href: r.fichier_url, 'class': 'ax118-lien', target: '_blank', rel: 'noopener', text: 'Ouvrir la pièce' }));
+              }, function (ex) { zone.textContent = ex.message || 'Passage non disponible.'; }).then(function () { b.disabled = false; });
+            });
+            li.appendChild(b); li.appendChild(zone);
+          }
+        }
+        ol.appendChild(li);
+      });
+      detail.appendChild(ol);
+    } else {
+      detail.appendChild(el('p', { 'class': 'ax-muted', text: 'Aucun passage source vérifiable pour cet élément.' }));
+    }
+    var dl = el('dl', { 'class': 'ax118-dl' });
+    if (m.regle) { dl.appendChild(el('dt', { text: 'Règle retenue' })); dl.appendChild(el('dd', { text: m.regle })); }
+    if (m.manque.length) {
+      dl.appendChild(el('dt', { text: 'Ce qui manque' }));
+      dl.appendChild(el('dd', {}, [el('ul', {}, m.manque.map(function (x) { return el('li', { text: x }); }))]));
+    }
+    if (m.decision) { dl.appendChild(el('dt', { text: 'Décision attendue' })); dl.appendChild(el('dd', { text: m.decision })); }
+    detail.appendChild(dl);
+    if (m.refusees) detail.appendChild(el('p', { 'class': 'ax100-limite', text: m.refusees + ' source(s) retirée(s) : droits, version ou passage non vérifiés.' }));
+  }
+  function rendreCompleter(carte, brut, d) {
+    var m = modeleCompleter(brut);
+    carte.textContent = '';
+    carte.hidden = !m;
+    if (!m) return;
+    var id = carte.getAttribute('data-ax118-id') || ('ax118-' + (++compteur118));
+    carte.setAttribute('data-ax118-id', id);
+    var titre = el('h3', { 'class': 'ax118-titre', id: id + '-c118', text: 'Informations à compléter' });
+    carte.setAttribute('aria-labelledby', titre.id);
+    var boite = el('details', { 'class': 'ax118-boite', open: m.champs.some(function (c) { return c.niveau === 'indispensable'; }) }, [
+      el('summary', {}, [titre].concat(m.etapeLibelle ? [el('span', { 'class': 'ax118-etape' }, [el('span', { text: 'Étape' }), el('strong', { text: m.etapeLibelle })])] : []))]);
+    carte.appendChild(boite);
+    var statut = el('p', { 'class': 'ax118-statut', role: 'status', 'aria-live': 'polite' });
+    var portee = null;
+    if (m.portees.length > 1) {
+      portee = el('select', { id: id + '-c118-portee' });
+      m.portees.forEach(function (x) { var o = el('option', { value: x.valeur, text: x.libelle }); if (x.valeur === m.portee) o.selected = true; portee.appendChild(o); });
+    }
+    var envoyer = function (c, corps, zoneStatut, boutons) {
+      boutons.forEach(function (b) { b.disabled = true; });
+      zoneStatut.textContent = 'Enregistrement…';
+      var demande = { d: m.dossier, champ: c.cle, etape: m.etape, mission: m.mission, portee: portee ? portee.value : m.portee, version: c.version,
+                      cle: nouvelleCle() };
+      Object.keys(corps).forEach(function (k) { demande[k] = corps[k]; });
+      return appel118('m56118/completer/repondre', { method: 'POST', body: JSON.stringify(demande) }).then(function (r) {
+        rendreCompleter(carte, r.carte, d);
+        var b2 = carte.querySelector('.ax118-boite'); if (b2) b2.open = true;
+        var s = carte.querySelector('.ax118-statut'); if (s) s.textContent = r.message || '';
+      }, function (ex) {
+        zoneStatut.textContent = ex.message || 'Réponse non enregistrée.';
+        boutons.forEach(function (b) { b.disabled = false; });
+      });
+    };
+    var ligne = function (c) {
+      var li = el('li', { 'class': 'ax118-champ', 'data-cle': c.cle });
+      /* une ligne : libellé, niveau pour l'étape, étapes qui dépendent de la donnée (puces) */
+      li.appendChild(el('p', { 'class': 'ax118-libelle' }, [el('strong', { text: c.libelle }),
+        el('span', { 'class': 'ax118-niveau ax118-' + c.niveau, text: c.niveau === 'indispensable' ? 'Indispensable pour cette étape' : 'Facultatif' })]
+        .concat(c.etapes.length ? [el('span', { 'class': 'ax118-etapes', role: 'group', 'aria-label': 'Étapes concernées' },
+                                      c.etapes.map(function (x) { return el('span', { 'class': 'ax118-puce', text: x }); }))] : [])));
+      if (c.etat === 'contradiction') li.appendChild(el('p', { 'class': 'ax118-alerte', role: 'note', text: 'Valeurs contradictoires dans le dossier : choisissez celle qui s’applique (aucune n’est retenue d’office).' }));
+      var zoneStatut = el('p', { 'class': 'ax118-statut-champ', role: 'status', 'aria-live': 'polite' });
+      var boutons = [], reponse = el('div', { 'class': 'ax118-reponse' });   /* suggestions en boutons, puis le champ libre, sur une ligne */
+      if (c.suggestions.length) {
+        var groupe = el('div', { 'class': 'ax118-suggestions', role: 'group', 'aria-label': 'Suggestions' });
+        c.suggestions.forEach(function (s) {
+          var b = el('button', { type: 'button', 'class': 'ax-btn ghost ax118-suggestion', title: s.sources.join(' · ') || null },
+                     [el('span', { text: s.libelle })].concat(s.sources.length ? [el('span', { 'class': 'ax118-src', text: s.sources.join(' · ') })] : []));
+          b.addEventListener('click', function () { envoyer(c, { valeur: s.valeur }, zoneStatut, boutons); });
+          groupe.appendChild(b); boutons.push(b);
+        });
+        reponse.appendChild(groupe);
+      }
+      var ident = id + '-c118-' + c.cle.replace(/[^A-Za-z0-9_-]/g, '-');
+      var champ = c.type === 'zone' ? el('textarea', { id: ident, rows: '2', maxlength: String(c.maxi) })
+        : el('input', { id: ident, type: c.type === 'date' ? 'date' : (c.type === 'courriel' ? 'email' : 'text'), maxlength: String(c.maxi) });
+      var ok = el('button', { type: 'button', 'class': 'ax-btn ax118-enregistrer', text: 'Enregistrer' });
+      ok.addEventListener('click', function () {
+        if (!String(champ.value || '').trim()) { zoneStatut.textContent = 'Aucune réponse saisie.'; champ.focus({ preventScroll: true }); return; }
+        envoyer(c, { texte: champ.value }, zoneStatut, boutons.concat([ok]));
+      });
+      boutons.push(ok);
+      reponse.appendChild(el('div', { 'class': 'ax118-libre' }, [el('label', { 'for': ident, text: c.suggestions.length ? 'Autre valeur' : 'Votre réponse' }), champ, ok]));
+      li.appendChild(reponse);
+      if (c.aide) li.appendChild(el('p', { 'class': 'ax118-aide', text: c.aide }));
+      if (!c.peut) {
+        boutons.concat([champ]).forEach(function (b) { b.disabled = true; });
+        li.appendChild(el('p', { 'class': 'ax-muted', text: 'Votre rôle ne permet pas de répondre à cette question.' }));
+      }
+      li.appendChild(zoneStatut);
+      return li;
+    };
+    boite.appendChild(el('ul', { 'class': 'ax118-champs' }, m.champs.map(ligne)));
+    if (m.autres.length) {
+      boite.appendChild(el('details', { 'class': 'ax118-autres' }, [el('summary', { text: 'Autres informations (' + m.autres.length + ')' }),
+        el('ul', { 'class': 'ax118-champs' }, m.autres.map(ligne))]));
+    }
+    if (portee) boite.appendChild(el('p', { 'class': 'ax118-portee' }, [el('label', { 'for': portee.id, text: 'Portée de la réponse' }), portee]));
+    carte.appendChild(statut);
+  }
 
   var compteur = 0;
   function construire(hote) {
@@ -446,6 +696,14 @@
     var onglets = Array.prototype.slice.call(article.querySelectorAll('[data-section]'));
     var labelTexte = article.querySelector('label[for="' + zone.id + '"]') || article.querySelector('[data-ax100-label-texte]');
     var portailLien = q('[data-ax111-portail]');   /* 5.6.111 (lot P) : « Préparer l’envoi sur le portail » d’un brouillon de conclusions */
+    /* 5.6.118 (lot H) : blocs absents d'un gabarit plus ancien : créés ici, aux mêmes places (fin de l'en-tête, fin du pied) */
+    var carte118 = q('[data-ax118-completer]'), pourquoi118 = q('[data-ax118-pourquoi]');
+    if (!carte118) { carte118 = el('section', { 'class': 'ax118-completer', 'data-ax118-completer': '', hidden: true }); q('.ax100-entete').appendChild(carte118); }
+    if (!pourquoi118) {
+      pourquoi118 = el('div', { 'class': 'ax118-pourquoi', 'data-ax118-pourquoi': '', hidden: true }, [el('p', { 'class': 'ax118-raison', 'data-ax118-raison': '' }),
+        el('details', { 'class': 'ax118-details', 'data-ax118-details': '' }, [el('summary', { text: 'Pourquoi cette proposition ?' }), el('div', { 'data-ax118-detail': '' })])]);
+      q('[data-ax100-actions]').appendChild(pourquoi118);
+    }
     var ouvrirLien = q('[data-ax101-ouvrir]'), panneaux = Array.prototype.slice.call(article.querySelectorAll('.ax101-panneau'));
     var labelDefaut = labelTexte ? labelTexte.textContent : '';
     boutons.concat(onglets).forEach(function (b) { b.setAttribute('data-ax101-defaut', b.textContent); });
@@ -582,6 +840,8 @@
         else { plein.textContent = 'Ouvrir en pleine page'; plein.removeAttribute('target'); }
         ui.selectionnerOnglet('projet');
         statut.textContent = d.etat && d.etat !== 'a_relire' ? (d.etat_libelle || '') : '';
+        rendreCompleter(carte118, d.completer, d);   /* 5.6.118 (lot H, H1) */
+        rendrePourquoi(pourquoi118, d.pourquoi);     /* 5.6.118 (lot H, H3) */
         appliquer(false);
         majModifier(Boolean(extra && typeof extra.texte === 'string' && extra.texte !== d.corps));
       },
@@ -599,6 +859,7 @@
         zone.readOnly = true;
         secondaire.textContent = '';
         plein.hidden = true;
+        rendreCompleter(carte118, null); rendrePourquoi(pourquoi118, null);   /* 5.6.118 (lot H) */
         article.removeAttribute('data-id');
         appliquer(false);
         majModifier(false);
@@ -637,6 +898,7 @@
           var ul2 = el('ul', { 'class': 'ax100-sources' });
           ls.forEach(function (s) { ul2.appendChild(el('li', { text: (s.titre || s.id) + (s.type ? ' (' + s.type + ')' : '') })); });
           secondaire.appendChild(ul2);
+          if (d.refusees > 0) secondaire.appendChild(el('p', { 'class': 'ax100-limite', text: d.refusees + ' source(s) retirée(s) : droits, version ou passage non vérifiés.' }));   /* 5.6.118 (lot H, H3) */
           if ((d.pieces_lues || []).length || (d.pieces_non_lues || []).length) {   /* 5.6.102 (lot P) : fiche de contrôle des pièces jointes */
             secondaire.appendChild(el('h3', { text: 'Pièces jointes du courriel' }));
             var ulp = el('ul', { 'class': 'ax100-sources' });
@@ -696,8 +958,80 @@
     return ui;
   }
 
+  /* 5.6.118 (lot F, F1) : sauvegarde sûre du projet de réponse (v56118-sauvegarde.js) — enregistrement après une courte pause de frappe, à
+     la sortie du champ et avant un changement de sélection ; « Enregistré à … » au reçu seulement ; sans réponse du serveur : « Hors
+     connexion, copie locale conservée » ; copie locale (compte, poste, 7 jours) et « Récupérer ma saisie » à la réouverture ; conflit (409) :
+     version en place relue et comparée ligne à ligne, choix de la personne. Même numéro de commande pour un nouvel essai (contrôleur). */
+  function brancherSauvegarde(article, lecteur, ui101, S) {
+    var zone = article.querySelector('[data-ax100-texte]'), projetZone = article.querySelector('[data-ax100-projet]');
+    if (!zone || !projetZone || !ui101 || article.axSauver) return;
+    var etat = S.ligneEtat(zone, 'ax100-sauvegarde'), courant = null, ZONE = 'relecture';
+    var editable = function () { return Boolean(lecteur.projet()) && !zone.readOnly; };
+    var z = S.zone({ etat: etat, auto: true, delai: 2000,
+      peut: function () { return editable() && !lecteur.occupe(); },
+      lire: function () { return lecteur.projet() ? { texte: lecteur.texte() } : null; },
+      copie: { zone: ZONE, id: function () { return courant; }, base: function () { var p = lecteur.projet(); return p ? p.revision : null; } },
+      envoyer: function () {
+        return lecteur.enregistrer({ discret: true }).then(function (r) {
+          if (r.ok) return r.ignore ? false : (r.recu || {});
+          if (r.ignore) return false;
+          var e = r.erreur || new Error('requete_non_confirmee');
+          if (e.status === 409) e.statut = 409;
+          throw e;
+        });
+      },
+      surConflit: function () { conflit(); },
+      fermeture: function () {
+        var c = lecteur.commandeEnregistrement();
+        if (c) S.keepalive((meta('axiorhub-prefix') || '') + '/api440/m56100/relecture/' + encodeURIComponent(c.id) + '/enregistrer', c.cmd, meta('axiorhub-csrf'));
+      } });
+    article.axSauver = function () { return z.sale() ? z.maintenant() : Promise.resolve(false); };
+    zone.addEventListener('input', function () { if (lecteur.sale()) z.marquer(); });
+    zone.addEventListener('blur', function () { if (z.sale()) z.maintenant(); });
+    var retirerBandeaux = function () {
+      Array.prototype.forEach.call(projetZone.querySelectorAll('[data-sv118-reprise], .sv118-comparaison'), function (n) { if (n.fermer) n.fermer(); else n.remove(); });
+    };
+    function conflit() {
+      lecteur.versionActuelle().then(function (d) {
+        retirerBandeaux();
+        var comp = S.comparer({ mien: lecteur.texte(), autre: (d && d.corps) || '',
+          choix: [
+            { libelle: S.T('comp.prendre_autre'), action: function (sec) { sec.fermer(); z.resoudre(); z.oublierCopie(); z.vider(); lecteur.adopter(d); } },
+            { libelle: S.T('comp.garder_mien'), principal: true, action: function (sec) { sec.fermer(); lecteur.rebaser(d); z.resoudre(); z.maintenant(true); } }
+          ] });
+        projetZone.insertBefore(comp, etat.nextSibling);
+      }, function () { z.etat('conflit'); });
+    }
+    var rendre0 = ui101.rendre, retirer0 = ui101.retirerContenu;
+    ui101.rendre = function (d, extra) {
+      rendre0(d, extra);
+      if (extra) return;                                                       // rendu après un enregistrement : rien à proposer
+      retirerBandeaux();
+      courant = d && d.id ? String(d.id) : null;
+      z.vider();
+      if (!courant || zone.readOnly) return;
+      S.reprise({ zone: ZONE, id: courant, base: d.revision, actuel: d.corps || '', texte: function (c) { return c.texte || ''; },
+        identique: function (c) { return (c.texte || '') === (d.corps || ''); },
+        appliquer: function (c) { zone.value = c.texte || ''; zone.dispatchEvent(new Event('input', { bubbles: true })); },
+        annoncer: function (m) { ui101.annoncer('', m); }, conteneur: projetZone, avant: projetZone.firstChild });
+    };
+    ui101.retirerContenu = function () {
+      retirer0();
+      retirerBandeaux();
+      if (courant) z.oublierCopie();                                           // décision prise, élément fermé ou retiré
+      courant = null;
+      z.vider();
+    };
+  }
+
   function relier(article, lecteur, ui101) {
     var zone = article.querySelector('[data-ax100-texte]');
+    // 5.6.118 (lot L, recette « fermer et reprendre sans perte ») : sur la page « À relire », ce script s'exécute AVANT v56118-sauvegarde.js
+    // (scripts différés, dans l'ordre du document) : la sauvegarde sûre n'était jamais branchée et une saisie quittée était perdue. Elle est
+    // branchée dès que le module est là (au plus tard à DOMContentLoaded, qui suit tous les scripts différés).
+    var brancher = function () { if (racine.axSauvegarde118 && racine.axSauvegarde118.zone) brancherSauvegarde(article, lecteur, ui101, racine.axSauvegarde118); };
+    if (racine.axSauvegarde118 || !racine.document || racine.document.readyState === 'complete') brancher();
+    else racine.document.addEventListener('DOMContentLoaded', brancher, { once: true });
     var report = article.querySelector('[data-ax100-report]');
     var boutonReport = article.querySelector('[data-action="reporter"]');
     zone.addEventListener('input', function () {
@@ -767,7 +1101,7 @@
       reessayer: function (s) { lecteur.voirSection(s); }
     });
     lecteur = creerLecteur({ api: api, ui: ui, confirmerBrouillon: options.confirmerBrouillon || dialogueSaisie(hote, function () { return lecteur; }),
-                             nouvelleCle: options.nouvelleCle || nouvelleCle });
+                             nouvelleCle: options.nouvelleCle || nouvelleCle, sauverAvant: function () { return article.axSauver ? article.axSauver() : false; } });
     relier(article, lecteur, ui);
     if (options.id) lecteur.ouvrir(String(options.id));
     return { fermer: function () { return lecteur.fermer(); }, ouvrir: function (id) { return lecteur.ouvrir(id); }, sale: lecteur.sale, lecteur: lecteur };
@@ -967,7 +1301,8 @@
       },
       reessayer: function (s) { lecteur.voirSection(s); }
     });
-    lecteur = creerLecteur({ api: api, ui: ui, confirmerBrouillon: dialogueSaisie(section, function () { return lecteur; }), nouvelleCle: nouvelleCle });
+    lecteur = creerLecteur({ api: api, ui: ui, confirmerBrouillon: dialogueSaisie(section, function () { return lecteur; }), nouvelleCle: nouvelleCle,
+                             sauverAvant: function () { return article.axSauver ? article.axSauver() : false; } });
     relier(article, lecteur, ui);
 
     function ouvrirLigne(id, declencheur) {
@@ -1083,7 +1418,7 @@
   }
 
   AX100.lecteur = { creerLecteur: creerLecteur, creerApi: creerApi, monter: monter, monterPage: monterPage, echeanceReport: echeanceReport, TEXTES: TEXTES,
-                    TYPE_CONTRAT: TYPE_CONTRAT };
+                    TYPE_CONTRAT: TYPE_CONTRAT, modelePourquoi: modelePourquoi, modeleCompleter: modeleCompleter };   /* 5.6.118 (lot H) : modèles relus côté client */
 
   if (typeof document !== 'undefined') {
     var demarrer = function () {

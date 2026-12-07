@@ -485,7 +485,7 @@ class Session:
         self.aller('/connexion')
         p.fill('#cx48-ident', self.banc.ident)
         p.fill('#cx48-pass', self.banc.mot_de_passe)
-        with p.expect_navigation():
+        with p.expect_navigation(timeout=60000):   # 5.6.118 (lot G) : première connexion lente sous WebKit sur les Mac Intel de GitHub
             p.click('form.cx48-form button[type=submit]')
         attendre_calme(p)
 
@@ -1696,7 +1696,9 @@ def p97f_panneau(banc, s):
     verifier(carte.locator('[data-ai-modifiee]').is_visible(), '« Envoyer la demande modifiée » absent après la modification')
     carte.locator('[data-ai-modifiee]').click()
     _etat97(p, 'attente', 'demande modifiée')
-    _attendre97(p, 'document.getElementById("ws-ai-status").textContent.includes("avait aussi été reçue")', 'avertissement : l’ancienne demande avait été reçue')
+    # 5.6.118 : avertissement durable au-dessus de la carte (la ligne d'état était aussitôt réécrite : échec intermittent sur GitHub)
+    _attendre97(p, '((document.querySelector("[data-ai-ancienne-recue]") || {}).textContent || "").includes("avait aussi été reçue")',
+                'avertissement : l’ancienne demande avait été reçue', delai=20.0)
     dernieres = _missions97(banc)[-2:]
     verifier([x['instruction'] for x in dernieres] == ['Rédige une relance fictive pour DURAND.', 'Rédige une relance fictive pour DURAND, ton cordial.']
              and dernieres[0]['request_key'] != dernieres[1]['request_key'], 'demande modifiée : clés ou textes inattendus : %s' % dernieres)
@@ -2083,6 +2085,36 @@ import parcours_p117h   # noqa: E402 — 5.6.117 (lot H) : pièces au soutien d'
 PARCOURS = PARCOURS + parcours_p117h.PARCOURS
 import parcours_p117m   # noqa: E402 — 5.6.117 (lot M) : poste macOS simulé (IA locale sans commande Linux, Open WebUI du poste « pas encore sous macOS »)
 PARCOURS = PARCOURS + parcours_p117m.PARCOURS
+import parcours_p118h   # noqa: E402 — 5.6.118 (lot H, H2) : alertes regroupées dans la file commune, file filtrée par type, carte rouverte (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p118h.PARCOURS
+import parcours_p118i   # noqa: E402 — 5.6.118 (lot I, I1 et I2) : Missions — accord de mission et échanges réellement effectués (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p118i.PARCOURS
+import parcours_p118w   # noqa: E402 — 5.6.118 (lot H, H1 et H3) : lecteur commun, « Pourquoi cette proposition ? » et « Informations à compléter » (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p118w.PARCOURS
+import parcours_p118d   # noqa: E402 — 5.6.118 (lot K2) : étape du navigateur demandée sur le serveur, en attente d'un poste puis confiée à un poste appairé (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p118d.PARCOURS
+import parcours_p118k   # noqa: E402 — 5.6.118 (lot K1) : profils de sites (Paramètres) ; navigateur supervisé sur pages locales : prépare, ne soumet jamais, main rendue (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p118k.PARCOURS
+import parcours_p118f   # noqa: E402 — 5.6.118 (lot D, lot O) : devis demandé à l'assistant → fiche, questions, brouillon Invoice Ninja simulé, PDF rouvert, projet de courriel avec la pièce jointe (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p118f.PARCOURS
+import parcours_p118e   # noqa: E402 — 5.6.118 (lot E, E1 et E4) : moteur local compatible OpenAI (Paramètres › IA, faux moteur, rôle) et « Refuser » de 3 s avant l'envoi (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p118e.PARCOURS
+import parcours_p118p   # noqa: E402 — 5.6.118 (lot P) : archive ZIP analysée dans l'explorateur (lus, non lus, doublon) ; Convertir Word → Markdown → Word et Word → PDF (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p118p.PARCOURS
+import parcours_p118m   # noqa: E402 — 5.6.118 (lot M) : Paramètres › Open WebUI — connecteurs recopiés, OAuth à relier, clés des registres jamais recopiées, AxiorHub serveur MCP, moteur local (faux Open WebUI ; 1920, 390 px)
+PARCOURS = PARCOURS + parcours_p118m.PARCOURS
+import parcours_p118j   # noqa: E402 — 5.6.118 (lot J, J1 et J2) : qualification des modèles par tâche (Paramètres › IA, mesure en travail de fond) et essai guidé avec un dossier fictif (guide ; 1920, 390 px)
+PARCOURS = PARCOURS + parcours_p118j.PARCOURS
+import parcours_p118o   # noqa: E402 — 5.6.118 (lot O, cas 1) : mission « Réponds aux dernières conclusions de MARTIN » → questions regroupées → résultat complet à valider → validation de l'ensemble → correction ciblée (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p118o.PARCOURS
+import parcours_p118r   # noqa: E402 — 5.6.118 (lots O4 et O5) : même mission découpée en six sous-missions (adversaire, dossier, droit, recherches complémentaires, rédaction, relecture contradictoire) → note de synthèse, questions au client, couverture, comparaison, paragraphes et sources (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p118r.PARCOURS
+import parcours_p118a   # noqa: E402 — 5.6.118 (lot O, cas 2) : mission « Rédige les CGV de la société KERVILAC » → questions regroupées → acte complet à valider (Word, PDF rouvert) → validation → correction ciblée (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p118a.PARCOURS
+import parcours_p118q   # noqa: E402 — 5.6.118 (lot O, cas 3) : mission « Prépare le transfert de siège de ZORVAL » → formalité prête « En attente d'un poste connecté » → poste simulé sur le faux Guichet unique, sans soumettre ni payer → récapitulatif contrôlé → validation (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p118q.PARCOURS
+import parcours_p118u   # noqa: E402 — 5.6.118 (lot L, L1 à L4) : bout en bout — pagination annulée, dix courriels sans quitter le lecteur, IA en pause et reprise sans perte, réseau coupé après une écriture, accès révoqué, tailles (1920, 1024 × 576, 390 px) ; en dernier
+PARCOURS = PARCOURS + parcours_p118u.PARCOURS
 
 # ------------------------------------------------------------------------------------------------ lancement
 def _tranche(ident):

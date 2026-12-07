@@ -5,6 +5,110 @@
    les confirmations (conséquence, nouveau site) au-dessus du champ, toujours au même endroit ; la mission en cours dans une seule carte
    sous le champ (connexion : « Se connecter dans une fenêtre normale » puis « Reprendre ») ; modèle, adresse et pas de l'agent dans
    « Détails techniques ». Les questions d'Ordalie sont rendues par v56113-ordalie-agent.js dans la zone des confirmations. */
+/* 5.6.118 (lot K2) — délégation au poste : sur le serveur, « Confier à un poste » et la liste des étapes (état relu du serveur toutes les
+   5 secondes) ; partout, les boutons et formulaires [data-dlg56118-api] (appairer, approuver, révoquer, relier, accepter, refuser, annuler).
+   Texte construit ici en nœuds de texte ; aucun HTML du serveur injecté ; aucune clé ni signature affichée. */
+(function () {
+  'use strict';
+  if (window.__axiorhub56118dlg) return;
+  window.__axiorhub56118dlg = true;
+  var meta = function (n) { return (document.querySelector('meta[name="' + n + '"]') || {}).content || ''; };
+  var prefix = meta('axiorhub-prefix'), csrf = meta('axiorhub-csrf');
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+  function lire(r) {
+    return r.json().catch(function () { return { error: 'reponse_invalide', message: 'Réponse inattendue du serveur.' }; })
+      .then(function (d) { if ((d && d.error) || !r.ok) throw new Error((d && (d.message || d.error)) || ('HTTP ' + r.status)); return d; });
+  }
+  function poster(api, corps) {
+    return fetch(prefix + '/api440/' + api, { method: 'POST', credentials: 'same-origin', cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, body: JSON.stringify(corps) }).then(lire);
+  }
+  function cle() {
+    var t = new Uint8Array(12); window.crypto.getRandomValues(t);
+    return 'dlg-' + Array.prototype.map.call(t, function (o) { return ('0' + o.toString(16)).slice(-2); }).join('');
+  }
+  function statutDe(n) { var b = n.closest('.n56118-delegation, .n56109'); return b ? b.querySelector('.n56118-statut') : null; }
+  function afficher(n, d) {
+    var s = statutDe(n); if (!s) return;
+    s.textContent = '';
+    s.appendChild(el('span', '', d.message || 'Enregistré.'));
+    if (d.code) { s.appendChild(document.createTextNode(' ')); s.appendChild(el('strong', 'n56118-code', d.code)); }
+    if (d.empreinte_serveur) { s.appendChild(document.createTextNode(' ')); s.appendChild(el('span', '', 'Empreinte du serveur :')); s.appendChild(document.createTextNode(' ')); s.appendChild(el('code', '', d.empreinte_serveur)); }
+    if (d.empreinte_poste) { s.appendChild(document.createTextNode(' ')); s.appendChild(el('span', '', 'Empreinte de ce poste :')); s.appendChild(document.createTextNode(' ')); s.appendChild(el('code', '', d.empreinte_poste)); }
+  }
+  function envoyer(n, api, corps) {
+    var s = statutDe(n); if (s) s.textContent = 'Enregistrement…';
+    poster(api, Object.assign({ cle: cle() }, corps)).then(function (d) {
+      afficher(n, d);
+      if (!d.code && !d.empreinte_poste) setTimeout(function () { window.location.reload(); }, 1200);
+    }).catch(function (x) { if (s) s.textContent = x.message; });
+  }
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest('button[data-dlg56118-api]'); if (!b || b.form) return;
+    ev.preventDefault();
+    var corps = {}; Object.keys(b.dataset).forEach(function (k) { if (k !== 'dlg56118Api') corps[k] = b.dataset[k]; });
+    envoyer(b, b.dataset.dlg56118Api, corps);
+  });
+  document.addEventListener('submit', function (ev) {
+    var f = ev.target.closest('form[data-dlg56118-api]'); if (!f) return;
+    ev.preventDefault();
+    var corps = {}; Array.prototype.forEach.call(f.elements, function (x) { if (x.name) corps[x.name] = x.value; });
+    envoyer(f, f.dataset.dlg56118Api, corps);
+  });
+
+  var zone = document.getElementById('n5673-delegation');
+  if (!zone) return;
+  var liste = zone.querySelector('[data-dlg56118-liste]'), statut = zone.querySelector('[data-dlg56118-statut]');
+  var form = zone.querySelector('form[data-dlg56118-lancer]');
+  function rendre(d) {
+    var dl = d.delegation || {};
+    if (statut) {
+      var prets = (dl.postes || []).filter(function (p) { return p.joignable; });
+      statut.textContent = '';
+      statut.appendChild(el('strong', '', prets.length ? 'Étapes confiées à : ' + prets.map(function (p) { return p.libelle; }).join(', ')
+        : 'En attente d’un poste connecté : aucun poste ne s’est manifesté récemment.'));
+    }
+    if (!liste) return;
+    liste.textContent = '';
+    if (!(dl.etapes || []).length) return;
+    liste.appendChild(el('h4', '', 'Étapes confiées'));
+    var ul = el('ul', 'n56118-liste');
+    dl.etapes.forEach(function (x) {
+      var li = el('li'); li.dataset.etat = x.etat;
+      li.appendChild(el('strong', '', x.libelle));
+      if (x.precision) { li.appendChild(document.createTextNode(' · ')); li.appendChild(el('span', '', x.precision)); }
+      li.appendChild(document.createTextNode(' · ')); li.appendChild(el('span', '', x.tache));
+      if (x.site) { li.appendChild(document.createTextNode(' ')); li.appendChild(el('span', 'ax-muted', '(' + x.site + ')')); }
+      if ((x.actions || []).indexOf('choisir') >= 0) {
+        (dl.postes || []).filter(function (p) { return p.joignable; }).forEach(function (p) {
+          var b = el('button', 'ax-btn', p.libelle); b.type = 'button'; b.setAttribute('data-dlg56118-api', 'm56109/poste/choisir-poste');
+          b.dataset.id = x.id; b.dataset.poste = p.court; li.appendChild(document.createTextNode(' ')); li.appendChild(b);
+        });
+      }
+      if ((x.actions || []).indexOf('annuler') >= 0) {
+        var a = el('button', 'ax-btn ghost', 'Annuler'); a.type = 'button'; a.setAttribute('data-dlg56118-api', 'm56109/poste/annuler-etape'); a.dataset.id = x.id;
+        li.appendChild(document.createTextNode(' ')); li.appendChild(a);
+      }
+      if (x.message) li.appendChild(el('p', 'ax-muted', x.message));
+      ul.appendChild(li);
+    });
+    liste.appendChild(ul);
+  }
+  function rafraichir() {
+    fetch(prefix + '/api440/m5673/etat', { credentials: 'same-origin', cache: 'no-store' }).then(lire).then(rendre).catch(function () {});
+  }
+  if (form) form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var b = form.querySelector('button[type="submit"]'); b.disabled = true;
+    poster('m5673/lancer', { tache: form.elements.tache.value, site: form.elements.site.value, dossier: form.elements.dossier.value,
+                             mission: form.elements.mission ? form.elements.mission.value : '', cle: cle() })
+      .then(function (d) { if (statut) { statut.textContent = ''; statut.appendChild(el('strong', '', d.message || 'Enregistré.')); } form.elements.tache.value = ''; rafraichir(); })
+      .catch(function (x) { if (statut) statut.textContent = x.message; })
+      .then(function () { b.disabled = false; });
+  });
+  setInterval(rafraichir, 5000);
+})();
+
 (function () {
   'use strict';
   if (window.__axiorhub5673) return;
@@ -132,9 +236,12 @@
       live.appendChild(tools);
     }
     if (s.resume) { live.appendChild(el('p', 'n5673-summary', s.resume)); }
-    if (s.erreur) live.appendChild(el('p', 'notice', 'Motif : ' + s.erreur));
+    // 5.6.118 (lot C) : motif en mots (« À reprendre », barrière réseau, écriture incertaine) ; le code reste en second
+    if (s.motif_lisible) live.appendChild(el('p', 'notice', s.motif_lisible));
+    else if (s.erreur) live.appendChild(el('p', 'notice', 'Motif : ' + s.erreur));
     if (s.fichiers && s.fichiers.length) {
-      var ul = el('ul', 'n5673-fichiers'); s.fichiers.forEach(function (f) { ul.appendChild(el('li', '', f.nom + (f.dossier ? ' (dossier ' + f.dossier + ', à relire)' : ' (sur ce poste)'))); });
+      var ul = el('ul', 'n5673-fichiers'); s.fichiers.forEach(function (f) { ul.appendChild(el('li', '', f.nom + (f.dossier ? ' (dossier ' + f.dossier + ', à relire)' : ' (sur ce poste)')
+        + (f.type_divergent ? ' — type constaté (' + f.type_constate + ') différent de l’extension : à vérifier, non ouvert' : ''))); });
       live.appendChild(ul);
     }
     if (!running) live.appendChild(button('Fermer le navigateur', 'ghost n5673-fermer', function () { act('fermer', {}); }));
@@ -194,7 +301,7 @@
         form.elements.tache.value = ''; signalerOrdalie(); refresh();
       });
     } else {
-      envoi = api('lancer', { tache: texte, dossier: dossier, site: site ? site.value : '' }).then(function (d) {
+      envoi = api('lancer', { tache: texte, dossier: dossier, site: site ? site.value : '', mission: form.elements.mission ? form.elements.mission.value : '' }).then(function (d) {   // 5.6.118 (lot I) : accord de la mission
         toast(d.message || 'Lancé.'); form.elements.tache.value = ''; refresh();
       });
     }

@@ -69,7 +69,7 @@ def assistant_panel(c,desk,matters,args,form,link):
     fields={'matter':matter_id,'key':mail_key,'thread':selected,'attachment_id':''}
     out+=form('assistant_ask','Envoyer à l’assistant',fields,
         '<label>Votre question ou consigne<textarea required name="question" rows="5" maxlength="12000" placeholder="Posez une question générale, analysez un dossier ou demandez un projet de réponse…"></textarea></label>')
-    out+='<div class="assistant-upload"><label>Joindre un document à la prochaine demande (.pdf, .docx, .txt, .md, .csv, .odt, .eml ; 8 Mo max.)<input type="file" data-assistant-file accept=".pdf,.docx,.txt,.md,.csv,.odt,.eml"></label><p data-assistant-status role="status">Texte extrait et traité par sections, jusqu’à 500 000 caractères. Chaque section est analysée avant la synthèse. Les images et tableaux exigent une relecture du document original.</p></div>'
+    out+='<div class="assistant-upload"><label>Joindre un document à la prochaine demande (.pdf, .docx, .txt, .md, .csv, .odt, .eml ; 8 Mo max.)<input type="file" data-assistant-file accept=".pdf,.docx,.txt,.md,.csv,.odt,.eml,.zip"></label><p data-assistant-status role="status">Texte extrait et traité par sections, jusqu’à 500 000 caractères. Chaque section est analysée avant la synthèse. Les images et tableaux exigent une relecture du document original.</p></div>'
     if thread:
         messages=thread_messages(desk,selected)
         out+='<section class="conversation">'

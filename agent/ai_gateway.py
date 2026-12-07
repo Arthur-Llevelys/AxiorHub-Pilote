@@ -35,6 +35,12 @@ ERROR_MESSAGES = {
     'secret_absent_ou_permissions_trop_larges': 'Clé absente ou permissions du fichier secret trop larges.',
     'modele_distant_refuse': 'Le modèle Ollama sélectionné est en réalité distant.',
     'ollama_doit_etre_local': 'Ollama doit utiliser une adresse locale.',
+    # 5.6.118 (lot E1) : moteur local compatible OpenAI
+    'moteur_local_injoignable': 'Le moteur local ne répond pas à cette adresse (est-il lancé ?).',
+    'moteur_local_cle_refusee': 'Clé d’accès refusée par le moteur local.',
+    'moteur_local_modele_absent': 'Modèle introuvable sur le moteur local.',
+    'moteur_local_adresse_non_locale': 'L’adresse du moteur local n’est plus locale : rien n’a été envoyé.',
+    'moteur_local_inactif': 'Le moteur local est désactivé : activez-le dans Paramètres › IA.',
 }
 PURPOSES = {
     'mail_triage': ('Tri des courriels', 'fast'),
@@ -391,6 +397,15 @@ def load_config_settings(config):
     """Merge only provider/routing settings into a freshly loaded config."""
     path=Path(config.get('state_dir',''))/'desk.sqlite3'
     if not path.is_file():return
+    from .affichage5696 import lecture_partagee   # 5.6.118 (L3) : affichage d'une page : connexion de lecture de la requête (schéma analysé une fois)
+    partagee=lecture_partagee(path) if config.get('state_dir') else None
+    if partagee is not None:
+        try:
+            rows=partagee.execute("SELECT key,value FROM settings WHERE key LIKE 'ai:provider:%' OR key LIKE 'ai:route:%' OR key='ai:hybrid' OR key='ai:secours' OR key='ai:politique'").fetchall()
+        except sqlite3.Error:
+            return
+        _load_rows(config,[{'key':k,'value':v} for k,v in rows])
+        return
     try:
         db=sqlite3.connect(path,timeout=2);db.row_factory=sqlite3.Row
         rows=db.execute("SELECT key,value FROM settings WHERE key LIKE 'ai:provider:%' OR key LIKE 'ai:route:%' OR key='ai:hybrid' OR key='ai:secours' OR key='ai:politique'").fetchall()

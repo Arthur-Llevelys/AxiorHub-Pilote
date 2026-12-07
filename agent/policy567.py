@@ -61,7 +61,8 @@ def _explicit_route(config, cfg, rules, purpose):
 
 def check_external(cfg, payload=None, messages=None):
     """Refuse avant toute génération distante. Ne révèle ni texte ni référence dans l'erreur."""
-    if cfg.get('provider_type', cfg.get('type', 'ollama')) == 'ollama':
+    from .moteur56118 import est_local as _local118   # 5.6.118 (lot E1) : moteur local à une adresse locale : aucun envoi externe
+    if _local118(cfg):
         return
     config = cfg.get('external_policy_config')
     if not isinstance(config, dict):

@@ -249,7 +249,8 @@ def p115c_un_clic(banc, s):
 # ------------------------------------------------------------------------------------------------ P115d : rien ne bouge seul
 POSITIONS = """() => { const l = document.querySelector('#mission567-list'), c = document.querySelector('.mission115-detail-corps');
   const choisie = document.querySelector('#mission567-list .mission115-choisir[aria-pressed="true"]');
-  return {liste: l.scrollTop, detail: c.scrollTop, page: window.scrollY, hash: location.hash,
+  const vue = choisie ? Math.round(choisie.closest('li').getBoundingClientRect().top - l.getBoundingClientRect().top) : null;   // ce que l'on VOIT
+  return {liste: l.scrollTop, vue: vue, detail: c.scrollTop, page: window.scrollY, hash: location.hash,
           choisie: choisie ? choisie.closest('li').dataset.missionId : '', carte: (c.querySelector('.mission567-card') || {dataset: {}}).dataset.missionId || '',
           ouverts: Array.from(c.querySelectorAll('details[open] > summary')).map(x => x.textContent.trim()),
           etats: Array.from(document.querySelectorAll('#mission567-list .mission115-etat')).map(x => x.textContent)}; }"""
@@ -279,7 +280,9 @@ def p115d_stable(banc, s):
     print('    P115d : avant %s' % {k: v for k, v in avant.items() if k != 'etats'})
     print('    P115d : après %s' % {k: v for k, v in apres.items() if k != 'etats'})
     verifier(any('Réponse prête' in x for x in apres['etats']), 'la liste n’a pas été actualisée en 75 s : %s' % apres['etats'][:5])
-    for cle in ('liste', 'detail', 'page'):
+    # 5.6.118 (lot G) : la liste se juge à ce que l'on voit (ligne choisie au même endroit) : sous Linux, des lignes au-dessus de la vue
+    # changent de hauteur avec les polices du système, et la valeur brute du défilement change sans que rien ne bouge à l'écran
+    for cle in ('vue', 'detail', 'page'):
         verifier(abs(apres[cle] - avant[cle]) <= 2, 'position « %s » changée seule : %s puis %s' % (cle, avant[cle], apres[cle]))
     verifier(apres['choisie'] == choisie and apres['carte'] == choisie, 'mission choisie changée seule : %s' % apres['choisie'])
     verifier('Comment la réponse a été préparée' in apres['ouverts'], 'volet refermé par l’actualisation : %s' % apres['ouverts'])

@@ -27,6 +27,7 @@ variables d'environnement, jamais par le code :
 Sans elles, l'application n'est pas signée par Apple : la documentation (docs/INSTALLATION-MACOS.md) explique « Ouvrir quand
 même ». PyInstaller pose seulement une signature « ad hoc », exigée par les Mac Apple Silicon pour lancer un programme.
 """
+import time
 import argparse
 import hashlib
 import importlib.util
@@ -99,7 +100,21 @@ for name in {third!r}:
 datas = {datas!r} + collect_data_files('tzdata') + collect_data_files('pypdfium2') + collect_data_files('pypdfium2_raw')
 hidden += collect_submodules('pypdfium2_raw')
 binaries = collect_dynamic_libs('pypdfium2_raw')
-a = Analysis([{entry!r}], pathex=[{root!r}], datas=datas, binaries=binaries, hiddenimports=hidden, excludes={excludes!r}, noarchive=False)
+# 5.6.118 (lot N2) : moteur des voix Piper — onnxruntime, espeak-ng intégré ; ni entraînement, ni langues hors fr/en/es/de
+import importlib.util as _iu118
+if _iu118.find_spec('piper_tts') and _iu118.find_spec('onnxruntime'):   # absent (Mac Intel) : la voix par défaut reste utilisée
+    hidden += collect_submodules('piper_tts', filter=lambda n: not n.startswith(('piper_tts.train', 'piper_tts.http_server'))) + ['onnxruntime', 'pathvalidate']
+    datas += collect_data_files('piper_tts', excludes=['train/**', 'hebrew/**', 'tashkeel/**', 'lithuanian/**', '**/*.c'])
+    binaries += collect_dynamic_libs('onnxruntime') + collect_dynamic_libs('piper_tts')
+# 5.6.118 (lot P2) : MarkItDown (archives ZIP lues en texte) — extras docx, pptx, outlook ; Magika (modèle ONNX) ; absent (Mac Intel) : lecteurs existants
+_exclus118 = {excludes!r}
+if _iu118.find_spec('markitdown') and _iu118.find_spec('magika') and _iu118.find_spec('onnxruntime'):
+    hidden += collect_submodules('markitdown') + collect_submodules('magika') + collect_submodules('mammoth') + collect_submodules('pptx') + collect_submodules('bs4')
+    hidden += ['olefile', 'markdownify', 'defusedxml', 'charset_normalizer', 'cobble', 'xlsxwriter', 'lxml.etree', 'lxml._elementpath', 'PIL.Image', 'onnxruntime']
+    datas += collect_data_files('magika') + collect_data_files('markitdown') + collect_data_files('pptx') + collect_data_files('mammoth')
+    binaries += collect_dynamic_libs('onnxruntime') + collect_dynamic_libs('lxml')
+    _exclus118 = [x for x in _exclus118 if x not in ('PIL', 'lxml')]   # python-pptx (Pillow, lxml) et mammoth (lxml) en ont besoin
+a = Analysis([{entry!r}], pathex=[{root!r}], datas=datas, binaries=binaries, hiddenimports=hidden, excludes=_exclus118, noarchive=False)
 pyz = PYZ(a.pure)
 options = [('X utf8=1', None, 'OPTION')]
 gui = EXE(pyz, a.scripts, options, exclude_binaries=True, name={nom!r}, console=False, argv_emulation=True, target_arch={arch!r},
@@ -187,6 +202,22 @@ def _run(argv, **kw):
     subprocess.run(argv, check=True, cwd=str(ROOT), **kw)
 
 
+def _image_disque(argv, dmg, essais=4, attente=10.0):
+    """5.6.118 : ``hdiutil create`` échoue parfois (« Resource busy ») sur les machines Mac de GitHub : nouvel essai après une pause,
+    jamais plus de ``essais`` fois ; l'image partielle éventuelle est retirée avant chaque essai."""
+    for n in range(1, essais + 1):
+        try:
+            _run(argv)
+            return
+        except subprocess.CalledProcessError:
+            if n == essais:
+                raise
+            print('hdiutil : échec %d/%d, nouvel essai dans %.0f s' % (n, essais, attente), flush=True)
+            if dmg.exists():
+                dmg.unlink()
+            time.sleep(attente)
+
+
 def construire(sortie, ver, arch):
     sortie = Path(sortie).resolve()
     sortie.mkdir(parents=True, exist_ok=True)
@@ -215,7 +246,7 @@ def construire(sortie, ver, arch):
         dmg = sortie / n['dmg']
         if dmg.exists():
             dmg.unlink()
-        _run(['hdiutil', 'create', '-volname', n['volume'], '-srcfolder', str(image), '-ov', '-format', 'UDZO', str(dmg)])
+        _image_disque(['hdiutil', 'create', '-volname', n['volume'], '-srcfolder', str(image), '-ov', '-format', 'UDZO', str(dmg)], dmg)
         for cmd in commandes_notarisation(dmg):
             _run(cmd)
     rapport = {'version': ver, 'architecture': arch, 'signature_apple': bool(commandes_signature('x')),

@@ -1,0 +1,68 @@
+/* AxiorHub 5.6.118 (lot H, H1 et H3) — lecteur commun : carte « Informations à compléter » (fin de l'en-tête, avant le corps) et
+   « Pourquoi cette proposition ? » (fin du pied, sous l'action principale). Couleurs des jetons communs seulement ; le sens est toujours
+   écrit (« Indispensable pour cette étape », « Facultatif », « Valeurs contradictoires… »), jamais porté par la seule couleur. */
+.ax118-completer:not([hidden]){margin:var(--ax-espace-2,8px) 0 0;padding:var(--ax-espace-1,4px) var(--ax-espace-3,12px);
+  border:1px solid var(--cds-border-subtle-01,var(--ws-border,#d0d4da));border-inline-start:3px solid var(--cds-border-interactive,var(--ax-accent,#0f62fe));
+  border-radius:var(--ax-rayon,4px);background:var(--cds-layer-01,var(--ws-surface,#f4f4f4));max-block-size:min(13rem,24vh);overflow:auto}
+.ax118-boite>summary{display:flex;flex-wrap:wrap;gap:var(--ax-espace-1,4px) var(--ax-espace-3,12px);align-items:baseline;cursor:pointer;list-style-position:inside}
+.ax118-boite[open]>summary{margin-block-end:var(--ax-espace-1,4px)}
+.ax118-completer[hidden],.ax118-pourquoi[hidden]{display:none !important}
+.ax118-titre{display:inline;margin:0;font-size:var(--ui-taille-titre-3,1rem)}
+.ax118-etape,.ax118-etapes{display:inline-flex;flex-wrap:wrap;gap:var(--ax-espace-1,4px);align-items:baseline;
+  font-size:var(--ui-taille-petit,.8125rem);color:var(--cds-text-secondary,var(--ws-muted,#525252))}
+.ax118-etape strong{color:var(--cds-text-primary,inherit)}
+.ax118-puce{padding:0 var(--ax-espace-1,4px);border:1px solid var(--cds-border-subtle-01,var(--ws-border,#d0d4da));border-radius:1rem}
+.ax118-champs{list-style:none;margin:0;padding:0;display:grid;gap:var(--ax-espace-1,4px)}
+.ax118-champ{padding-block-end:var(--ax-espace-1,4px);border-block-end:1px solid var(--cds-border-subtle-01,var(--ws-border,#e5e7eb))}
+.ax118-champ:last-child{border-block-end:0}
+.ax118-libelle{display:flex;flex-wrap:wrap;gap:var(--ax-espace-1,4px) var(--ax-espace-2,8px);align-items:baseline;margin:0 0 var(--ax-espace-1,4px);overflow-wrap:anywhere}
+.ax118-niveau{font-size:var(--ui-taille-petit,.8125rem);padding:0 var(--ax-espace-1,4px);border-radius:1rem;
+  border:1px solid var(--cds-border-subtle-01,var(--ws-border,#d0d4da));color:var(--cds-text-secondary,var(--ws-muted,#525252))}
+.ax118-niveau.ax118-indispensable{font-weight:600;color:var(--cds-text-primary,inherit);border-color:var(--cds-border-strong-01,var(--ws-border,#8d8d8d))}
+.ax118-alerte{margin:0 0 var(--ax-espace-1,4px);font-size:var(--ui-taille-petit,.875rem);color:var(--cds-text-error,var(--ui-attention-texte,#a2191f))}
+.ax118-reponse{display:flex;flex-wrap:wrap;gap:var(--ax-espace-1,4px) var(--ax-espace-2,8px);align-items:center}
+.ax118-suggestions{display:flex;flex-wrap:wrap;gap:var(--ax-espace-1,4px)}
+.ax118-suggestion{display:inline-grid;text-align:start;min-block-size:2rem;padding-block:.15rem;max-inline-size:100%;white-space:normal;overflow-wrap:anywhere}
+.ax118-src{font-size:var(--ui-taille-petit,.75rem);color:var(--cds-text-secondary,var(--ws-muted,#525252));font-weight:400}
+.ax118-libre{display:flex;flex:1 1 18rem;flex-wrap:wrap;gap:var(--ax-espace-1,4px);align-items:center;min-inline-size:0}
+.ax118-libre label{font-size:var(--ui-taille-petit,.8125rem);color:var(--cds-text-secondary,var(--ws-muted,#525252))}
+.ax118-libre .ax-btn{min-block-size:2rem;padding-block:.15rem}
+.ax118-libre input,.ax118-libre textarea{flex:1 1 12rem;min-inline-size:0;box-sizing:border-box;font:inherit;padding:.3rem .5rem;
+  border:1px solid var(--cds-border-strong-01,var(--ws-border,#8d8d8d));background:var(--cds-field-01,var(--ws-surface,#fff));color:var(--cds-text-primary,inherit)}
+.ax118-aide,.ax118-statut,.ax118-statut-champ{margin:var(--ax-espace-1,4px) 0 0;font-size:var(--ui-taille-petit,.85rem);color:var(--cds-text-secondary,var(--ws-muted,#525252))}
+.ax118-statut:empty,.ax118-statut-champ:empty{display:none}
+.ax118-autres{margin-block-start:var(--ax-espace-1,4px)}
+.ax118-autres>summary{cursor:pointer;font-size:var(--ui-taille-petit,.875rem)}
+.ax118-autres>.ax118-champs{margin-block-start:var(--ax-espace-2,8px)}
+.ax118-portee{display:flex;flex-wrap:wrap;gap:var(--ax-espace-1,4px) var(--ax-espace-2,8px);align-items:center;margin:var(--ax-espace-2,8px) 0 0;font-size:var(--ui-taille-petit,.875rem)}
+.ax118-pourquoi{flex:1 0 100%;min-inline-size:0}
+.ax118-raison{margin:0;font-size:var(--ui-taille-petit,.875rem);color:var(--cds-text-secondary,var(--ws-muted,#525252));overflow-wrap:anywhere}
+.ax118-details>summary{cursor:pointer;font-size:var(--ui-taille-petit,.875rem);color:var(--cds-link-primary,var(--ax-accent,#0f62fe))}
+.ax118-details[open]>div{max-block-size:min(10rem,22vh);overflow:auto;margin-block-start:var(--ax-espace-1,4px);padding:var(--ax-espace-2,8px);
+  border:1px solid var(--cds-border-subtle-01,var(--ws-border,#e5e7eb));border-radius:var(--ax-rayon,4px);background:var(--cds-layer-01,var(--ws-surface,#f4f4f4))}
+.ax118-sous-titre{margin:0 0 var(--ax-espace-1,4px);font-weight:600;font-size:var(--ui-taille-petit,.875rem)}
+.ax118-elements{margin:0 0 var(--ax-espace-2,8px);padding-inline-start:1.25rem;display:grid;gap:var(--ax-espace-1,4px);font-size:var(--ui-taille-petit,.875rem)}
+.ax118-elements li{overflow-wrap:anywhere}
+.ax118-emplacement{margin-inline-start:var(--ax-espace-1,4px);color:var(--cds-text-secondary,var(--ws-muted,#525252))}
+.ax118-passage{display:block;margin:var(--ax-espace-1,4px) 0;font-style:italic}
+.ax118-ouvrir{min-block-size:0;padding:.1rem .5rem;font-size:var(--ui-taille-petit,.8125rem)}
+.ax118-cite{margin:var(--ax-espace-1,4px) 0;padding-inline-start:var(--ax-espace-2,8px);border-inline-start:3px solid var(--cds-border-subtle-01,var(--ws-border,#d0d4da))}
+.ax118-dl{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:var(--ax-espace-1,4px) var(--ax-espace-3,12px);font-size:var(--ui-taille-petit,.875rem)}
+.ax118-dl dt{font-weight:600}
+.ax118-dl dd{margin:0;overflow-wrap:anywhere}
+.ax118-dl ul{margin:0;padding-inline-start:1rem}
+/* Largeur réduite (un panneau à la fois) : la raison tient sur une ligne à côté de « Pourquoi… » (le texte du projet garde sa place) ; elle
+   reprend toute sa longueur quand le détail est ouvert. La carte défile seule au-delà d'un tiers de l'écran. */
+@media (max-width: 64rem){
+  .ax118-pourquoi:not([hidden]){display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--ax-espace-2,8px)}
+  .ax118-raison{flex:1 1 0;inline-size:0;min-inline-size:6rem;contain:inline-size;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* taille propre nulle : la ligne ne peut pas élargir le lecteur */
+  .ax118-pourquoi:has(.ax118-details[open]) .ax118-raison{flex-basis:100%;inline-size:auto;contain:none}
+  .ax118-pourquoi:has(.ax118-details[open]) .ax118-raison{white-space:normal}
+  .ax118-details{flex:0 0 auto}
+  .ax118-details[open]{flex:1 0 100%}
+  .ax118-completer:not([hidden]){max-block-size:30dvh}
+}
+@media (max-width: 40rem){
+  .ax118-dl{grid-template-columns:1fr}
+  .ax118-libre .ax-btn{flex:1 1 100%}
+}

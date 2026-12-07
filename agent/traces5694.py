@@ -84,6 +84,7 @@ ATTRIBUTS = {
     'axiorhub.modele.nouvel_essai': 'booleen', 'axiorhub.modele.relais': 'booleen',
     'axiorhub.lot.service': 'code', 'axiorhub.lot.requetes': 'entier', 'axiorhub.lot.octets': 'entier',
     'axiorhub.refus.cause': 'code',
+    'axiorhub.appel.id': 'appel',          # 5.6.118 (lot I, I2) : identifiant d'appel commun (registre du budget, journal des échanges)
 }
 EVENEMENTS = ('refus',)
 REFUSES = {'n': 0}
@@ -97,7 +98,7 @@ def _valeur(format_, valeur):
         return valeur if isinstance(valeur, bool) else None
     if not isinstance(valeur, str):
         return None
-    motif = {'code': _CODE, 'classe': _CLASSE, 'modele': _MODELE, 'empreinte': _EMPREINTE}[format_]
+    motif = {'code': _CODE, 'classe': _CLASSE, 'modele': _MODELE, 'empreinte': _EMPREINTE, 'appel': _HEX[32]}[format_]
     return valeur if motif.fullmatch(valeur) and '@' not in valeur else None
 
 
@@ -412,6 +413,9 @@ def appel_modele(cfg, stage, status, error, duration_ms):
         if precedent is not None:      # après un échec : même fournisseur = nouvel essai ; autre fournisseur = relais
             attributs['axiorhub.modele.nouvel_essai'] = precedent['fournisseur'] == fournisseur
             attributs['axiorhub.modele.relais'] = precedent['fournisseur'] != fournisseur
+        from .echanges56118 import appel_courant
+        if appel_courant(cfg):
+            attributs['axiorhub.appel.id'] = appel_courant(cfg)   # 5.6.118 (lot I, I2) : même identifiant que le registre et le journal des échanges
         if ctx['jetons']:
             attributs['gen_ai.usage.input_tokens'], attributs['gen_ai.usage.output_tokens'] = ctx['jetons']
             ctx['jetons'] = None

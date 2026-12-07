@@ -34,23 +34,45 @@ jobs:
       - name: Motifs des échecs (annotations lisibles sans connexion)
         if: failure()
         run: python3 scripts/ci-annotate.py /tmp/tests.log
-      - name: Archive vérifiée
-        run: python3 scripts/build-release.py /tmp/axiorhub.tar.gz
-      - name: Tests exécutés depuis l'archive livrée
-        run: |
-          set -o pipefail
-          mkdir -p /tmp/archive && tar -xzf /tmp/axiorhub.tar.gz -C /tmp/archive
-          cd /tmp/archive/axiorhub-mail-agent-*
-          python3 -m unittest discover -s tests -p 'test_*.py' 2>&1 | tee /tmp/archive-tests.log
-      - name: Motifs des échecs de l'archive
-        if: failure()
-        run: python3 scripts/ci-annotate.py /tmp/archive-tests.log
       - name: Journaux de la recette Linux
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: journaux-linux
           path: /tmp/*tests*.log
+          if-no-files-found: warn
+
+  tests-archive:
+    # 5.6.118 : les tests depuis l'archive livrée tournent dans leur propre job, en même temps que la suite principale
+    # (avant : à la suite, dans le même job, soit environ 4 h au lieu de 2 h).
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Outils PDF et OCR
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils tesseract-ocr tesseract-ocr-fra
+      - name: Dépendances Python (identiques à l'image Docker)
+        run: python3 -m pip install --quiet waitress==3.0.2 cryptography==44.0.0
+      - name: Archive vérifiée
+        run: python3 scripts/build-release.py /tmp/axiorhub.tar.gz
+      - name: Tests exécutés depuis l'archive livrée
+        run: |
+          set -o pipefail
+          umask 022
+          mkdir -p /tmp/archive && tar -xzf /tmp/axiorhub.tar.gz -C /tmp/archive
+          cd /tmp/archive/axiorhub-mail-agent-*
+          python3 -m unittest discover -s tests -p 'test_*.py' 2>&1 | tee /tmp/archive-tests.log
+      - name: Motifs des échecs de l'archive
+        if: failure()
+        run: python3 scripts/ci-annotate.py /tmp/archive-tests.log
+      - name: Journaux des tests de l'archive
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: journaux-linux-archive
+          path: /tmp/archive-tests.log
           if-no-files-found: warn
 
   nextcloud-app-unit:
@@ -222,8 +244,13 @@ jobs:
         run: python -m pip install --quiet playwright==1.63.0 waitress==3.0.2 cryptography==44.0.0
       - name: Chromium et ses bibliothèques système
         run: python -m playwright install --with-deps chromium
+      - name: Bac à sable du navigateur supervisé (Ubuntu 24.04)
+        # 5.6.118 (lot G) : Ubuntu 24.04 interdit par AppArmor les espaces de noms utilisateur sans privilège ; le navigateur supervisé
+        # (lancé par AxiorHub, avec son bac à sable, contrairement au Chromium de Playwright) ne démarrait pas : P113o en échec depuis
+        # la 5.6.114. Le bac à sable reste actif ; seule la restriction de la machine de test est levée.
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Parcours navigateur
-        run: python scripts/parcours-navigateur.py --navigateur chromium --sortie "$RUNNER_TEMP/parcours"
+        run: python scripts/parcours-navigateur.py --navigateur chromium --continuer --sortie "$RUNNER_TEMP/parcours"
       - name: Captures et console des parcours en échec
         if: failure()
         uses: actions/upload-artifact@v4

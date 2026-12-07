@@ -33,12 +33,14 @@ CLASSES = {'identite': 'Identité des parties', 'classement': 'Classement des do
            'decision': 'Proposition à décider',                # 5.6.58 : propositions de facturation (sans cette classe, la file disparaissait)
            'echec_agent': 'Analyse interrompue',               # 5.6.61 : missions interrompues, regroupées et repliées en fin de file
            'courriel': 'Courriel à relire', 'note_interne': 'Note interne',   # 5.6.66 : rubriques séparées
-           'securite_serveur': 'Sécurité du serveur', 'fiche_incident': 'Fiche d’incident à relire'}   # 5.6.101 (lot S) : veille de sécurité
+           'securite_serveur': 'Sécurité du serveur', 'fiche_incident': 'Fiche d’incident à relire',   # 5.6.101 (lot S) : veille de sécurité
+           # 5.6.118 (lot H, H2) : alertes regroupées (``alertes56118``) : une carte par dossier et par événement
+           'changement': 'Changement constaté', 'date_a_verifier': 'Date à vérifier', 'nouveau_document': 'Nouveau document'}
 FILTERS = {'decider': ('identite', 'classement', 'informations', 'contradiction', 'lacune', 'strategie', 'engagement', 'decision_agent', 'decision', 'securite', 'savoir',
-                      'prospect', 'securite_serveur'),
-           'relire': ('relecture', 'livrable', 'projet', 'courriel', 'note_interne', 'fiche_incident'),
+                      'prospect', 'securite_serveur', 'changement', 'date_a_verifier'),
+           'relire': ('relecture', 'livrable', 'projet', 'courriel', 'note_interne', 'fiche_incident', 'nouveau_document'),
            'echecs': ('echec_agent',),
-           'courriels': ('courriel',), 'documents': ('relecture', 'livrable', 'projet', 'fiche_incident'), 'notes': ('note_interne',)}
+           'courriels': ('courriel',), 'documents': ('relecture', 'livrable', 'projet', 'fiche_incident', 'nouveau_document'), 'notes': ('note_interne',)}
 # 5.6.66 (retour du cabinet du 20 octobre 2026 : « ça mélange un peu tout ») : sur Aujourd'hui, une rubrique par nature, les courriels
 # à relire et envoyer en premier ; les notes internes à part, avec « Ranger dans le dossier ».
 TODAY_GROUPS = (('courriels', 'Courriels à relire et envoyer', 12), ('decider', 'À décider', 10), ('documents', 'Documents à examiner', 8),
@@ -81,8 +83,25 @@ def _sha(*parts):
     return hashlib.sha256('|'.join(str(p) for p in parts).encode('utf-8')).hexdigest()[:20]
 
 
+_COLONNES_PRETES = set()
+
+
 def ensure_schema(desk):
     desk.db.executescript(SCHEMA)
+    # 5.6.118 (lot H, H2) : migration additive — éléments d'un groupe vus au moment de la décision (une carte écartée ne revient que pour
+    # un élément nouveau)
+    cle = (str(desk.c.get('state_dir', '')) if isinstance(getattr(desk, 'c', None), dict) else '', id(desk.db))
+    if cle in _COLONNES_PRETES:
+        return
+    if 'elements' not in {r[1] for r in desk.db.execute('PRAGMA table_info(d51_queue)')}:
+        import sqlite3
+        try:
+            desk.db.execute("ALTER TABLE d51_queue ADD COLUMN elements TEXT NOT NULL DEFAULT ''")
+            desk.db.commit()
+        except sqlite3.OperationalError as ex:   # autre processus plus rapide
+            if 'duplicate column' not in str(ex).lower():
+                raise
+    _COLONNES_PRETES.add(cle)
 
 
 def _deadline_reason(desk, mid):
@@ -122,17 +141,18 @@ def _items_for(desk, prefix, m):
         items.append({'class': 'identite', 'object': 'parties:%s:%s' % (c['a']['id'], c['b']['id']), 'revision': _sha(c['a']['version'], c['b']['version']),
                       'title': 'Même personne ? « %s » et « %s »' % (c['a']['display_name'], c['b']['display_name']), 'consequence': c['reason'],
                       'href': q('', '#d51-parties'), 'choices': ('fusionner', 'separer'), 'a': c['a']['id'], 'b': c['b']['id']})
-    to_class = desk.db.execute("SELECT COUNT(*),COALESCE(MAX(updated),'') FROM d51_documents WHERE matter=? AND nature='a_classer' AND nature_source<>'avocat'",
-                               (mid,)).fetchone()
-    if to_class[0]:
-        items.append({'class': 'classement', 'object': 'documents:a_classer', 'revision': _sha(*to_class), 'title': '%d document(s) à classer' % to_class[0],
+    # 5.6.118 (lot H, H2) : révision = documents concernés (jamais leur date de mise à jour) : une relecture du dossier ne rouvre rien
+    a_classer = [r[0] for r in desk.db.execute("SELECT path FROM d51_documents WHERE matter=? AND nature='a_classer' AND nature_source<>'avocat' ORDER BY path",
+                                                (mid,))]
+    if a_classer:
+        items.append({'class': 'classement', 'object': 'documents:a_classer', 'revision': _sha(len(a_classer), *a_classer), 'title': '%d document(s) à classer' % len(a_classer),
                       'consequence': 'Nature incertaine : ces documents n’apparaissent ni dans Pièces ni dans Procédure.', 'href': q('pieces', '&filtre=a_classer'),
                       'choices': ('ouvrir',)})
-    proposed = desk.db.execute("SELECT COUNT(*),COALESCE(MAX(updated),'') FROM d51_assertions WHERE matter=? AND review='propose' AND relevance<>'hors_sujet'",
-                               (mid,)).fetchone()
-    if proposed[0]:
-        items.append({'class': 'informations', 'object': 'informations:propose', 'revision': _sha(*proposed),
-                      'title': '%d information(s) proposée(s) à examiner' % proposed[0],
+    proposees = [r[0] for r in desk.db.execute("SELECT id FROM d51_assertions WHERE matter=? AND review='propose' AND relevance<>'hors_sujet' ORDER BY id",
+                                                (mid,))]
+    if proposees:
+        items.append({'class': 'informations', 'object': 'informations:propose', 'revision': _sha(len(proposees), *proposees),
+                      'title': '%d information(s) proposée(s) à examiner' % len(proposees),
                       'consequence': 'Utilisées avec leur attribution et la mention « proposée, non contrôlée » tant que vous ne les avez pas examinées.',
                       'href': q('faits'), 'choices': ('ouvrir',)})
     for c in memoire5651.changes(desk, mid, 0, False, 50):
@@ -141,7 +161,9 @@ def _items_for(desk, prefix, m):
                           'consequence': c['detail'].get('consequence', ''), 'href': q('faits'), 'choices': ('approuver', 'reporter'), 'change': c['id']})
     for g in memoire5651.gaps(desk, mid):
         if g['blocking'] == 'engagement':
-            items.append({'class': 'lacune', 'object': 'lacune:' + g['id'], 'revision': _sha(g['updated']), 'title': 'Information nécessaire : ' + g['expected'],
+            # 5.6.118 (lot H, H2) : une nouvelle tentative de la mission (``attempts``, ``updated``) ne rouvre pas une lacune reportée
+            items.append({'class': 'lacune', 'object': 'lacune:' + g['id'], 'revision': _sha(g['id'], g['blocking'], g['kind']), 'revision_horodatage': _sha(g['updated']),
+                          'title': 'Information nécessaire : ' + g['expected'],
                           'consequence': memoire5651.BLOCKING['engagement'], 'href': q('travaux'), 'choices': ('ouvrir', 'reporter'), 'gap': g['id']})
     try:
         from .relecture5651 import pending_sessions
@@ -153,17 +175,25 @@ def _items_for(desk, prefix, m):
     except Exception:   # noqa: BLE001
         pass
     try:
-        for r in desk.db.execute("SELECT id,title,updated FROM missions5614 WHERE matter=? AND validation='a_decider'", (mid,)).fetchall():
-            items.append({'class': 'livrable', 'object': 'mission:' + r['id'], 'revision': r['updated'], 'when': r['updated'], 'title': 'Projet prêt à relire : ' + r['title'],
+        for r in desk.db.execute("SELECT id,title,updated,plan_revision,correction_cycles FROM missions5614 WHERE matter=? AND validation='a_decider'", (mid,)).fetchall():
+            items.append({'class': 'livrable', 'object': 'mission:' + r['id'], 'revision': _sha(r['id'], r['plan_revision'], r['correction_cycles']),
+                          'revision_horodatage': r['updated'], 'when': r['updated'], 'title': 'Projet prêt à relire : ' + r['title'],
                           'consequence': 'Valider ou demander une correction depuis la mission ; aucun envoi.', 'href': prefix + '/missions-complexes?id=' + r['id'],
                           'choices': ('ouvrir',)})
     except Exception:   # noqa: BLE001
         pass
     try:
         since = (datetime.now(timezone.utc) - timedelta(days=14)).isoformat()
-        for r in desk.db.execute("SELECT id,request,path,updated FROM docreq520 WHERE matter=? AND status='cree' AND updated>=? ORDER BY updated DESC LIMIT 20",
+        for r in desk.db.execute("SELECT id,request,path,updated,result FROM docreq520 WHERE matter=? AND status='cree' AND updated>=? ORDER BY updated DESC LIMIT 20",
                                  (mid, since)).fetchall():
-            items.append({'class': 'livrable', 'object': 'document:' + r['id'], 'revision': r['updated'], 'when': r['updated'], 'title': 'Document produit à relire : ' + _titre(r['request'], 120),
+            try:
+                produit = json.loads(r['result'] or '{}')
+                produit = produit if isinstance(produit, dict) else {}
+            except ValueError:
+                produit = {}
+            # 5.6.118 (lot H, H2) : révision = document produit (chemin, empreinte du texte), plus sa date de mise à jour
+            items.append({'class': 'livrable', 'object': 'document:' + r['id'], 'revision': _sha(r['id'], r['path'], produit.get('text_sha256') or produit.get('sha256') or ''),
+                          'revision_horodatage': r['updated'], 'when': r['updated'], 'title': 'Document produit à relire : ' + _titre(r['request'], 120),
                           'consequence': 'Marquer comme relu le retire de toutes les vues.', 'href': _lien_document(desk, prefix, r['id'], q('travaux')), 'choices': ('relu', 'reporter')})
     except Exception:   # noqa: BLE001
         pass
@@ -181,7 +211,7 @@ def _global_items(desk, prefix, actor, role):
     """5.6.52 : éléments du cabinet sans dossier — comptes rendus de routines (R06) et opérations de connexion à valider (I…)."""
     found = []
     for module in ('routines5652', 'connexions5652', 'facturation5653', 'file5657', 'parcours5657', 'bouclier5659', 'savoir5659', 'reponses5671', 'crm5676',
-                   'delta56100', 'securite56101', 'accord56102', 'routine_message56106'):   # 5.6.106 (lot O) : propositions des routines sur message ; 5.6.100 (V100-07) : notes « Nouvelles écritures » à relire ; 5.6.101 (lot S) : sécurité du serveur ; 5.6.102 (lot K) : accord du client
+                   'delta56100', 'securite56101', 'accord56102', 'routine_message56106', 'alertes56118'):   # 5.6.118 (lot H, H2) : alertes regroupées   # 5.6.106 (lot O) : propositions des routines sur message ; 5.6.100 (V100-07) : notes « Nouvelles écritures » à relire ; 5.6.101 (lot S) : sécurité du serveur ; 5.6.102 (lot K) : accord du client
         try:
             mod = __import__('agent.' + module, fromlist=['queue_items'])
             found += mod.queue_items(desk, prefix, actor, role)
@@ -244,13 +274,24 @@ def _items(desk, prefix, matter, view, hidden, include_closed, actor, role):
             if automatique_de_depot(it, ids_depots):   # 5.6.99 : travail automatique d'un répertoire de dépôt (« 09 - Scanner ») : écarté
                 continue
             row = desk.db.execute('SELECT * FROM d51_queue WHERE key=?', (it['key'],)).fetchone()
-            if row and row['revision'] == it['revision']:
+            # 5.6.118 (lot H, H2) : une décision prise avant la 5.6.118 sur une révision horodatée vaut tant que l'objet n'a pas changé
+            meme = row is not None and (row['revision'] == it['revision'] or (bool(it.get('revision_horodatage')) and row['revision'] == it['revision_horodatage']))
+            if meme:
                 if row['state'] in ('approuve', 'refuse', 'remplace'):
                     continue
                 if row['state'] == 'reporte' and row['until'] > now:
                     it['state'] = 'reporte'
                     if not include_closed:
                         continue
+            elif row is not None and row['state'] in ('approuve', 'refuse', 'remplace'):
+                # carte décidée sur une autre révision : un groupe ne revient que pour un élément nouveau ; sinon elle revient avec sa
+                # raison et la décision précédente (auteur, date), toujours lisible
+                anciens = _elements(row)
+                if it.get('elements') is not None and anciens is not None and set(it['elements']) <= set(anciens):
+                    continue
+                if not it.get('reouverte'):
+                    from .alertes56118 import reouverture
+                    it['reouverte'] = reouverture(it, row, anciens)
             it.setdefault('state', 'a_examiner')
             out.append(it)
     # 5.6.97 (lot proteger) : garde commune AVANT tri, borne et totaux : dossier de chaque élément (éléments du cabinet compris) et, pour un
@@ -262,6 +303,21 @@ def _items(desk, prefix, matter, view, hidden, include_closed, actor, role):
     out.sort(key=lambda i: str(i.get('when') or ''), reverse=True)
     out.sort(key=lambda i: (i['priority'] != 'haute', RANK.get(i['class'], 5), '' if i['class'] == 'courriel' else i['matter_name'], i['class']))
     return out
+
+
+def _elements(row):
+    """Éléments vus au moment de la décision (``None`` : décision antérieure à la 5.6.118 ou carte sans groupe)."""
+    try:
+        valeur = row['elements']
+    except (IndexError, KeyError):
+        return None
+    if not valeur:
+        return None
+    try:
+        out = json.loads(valeur)
+    except ValueError:
+        return None
+    return [str(x) for x in out] if isinstance(out, list) else None
 
 
 def decide(desk, owner, key, state, revision, motif='', days=1, prefix='', hidden=frozenset(), expected_matter=None, actor=None, role='administrateur'):
@@ -278,7 +334,10 @@ def decide(desk, owner, key, state, revision, motif='', days=1, prefix='', hidde
     until = ''
     if state == 'reporte':
         until = (datetime.now(timezone.utc) + timedelta(days=max(1, min(int(days or 1), 30)))).isoformat(timespec='seconds')
-    _store(desk, key, current['matter'], current['class'], state, current['revision'], owner, motif, until)
+    _store(desk, key, current['matter'], current['class'], state, current['revision'], owner, motif, until, current.get('elements'))
+    if current.get('annonce'):   # 5.6.118 (lot H, H2) : annonce BODACC prise en compte = vue pour tout le cabinet
+        from .alertes56118 import apres_decision
+        apres_decision(desk, current, state, owner)
     if state == 'approuve' and current['class'] in ('projet', 'livrable', 'note_interne'):   # 5.6.89 (B02) : même décision pour toutes les vues, sur cette version
         from .livrables5689 import depuis_file
         depuis_file(desk, current, owner, role)
@@ -311,10 +370,11 @@ def decide_batch(desk, owner, entries, state, prefix='', hidden=frozenset(), exp
     return {'decided': done, 'conflicts': conflicts}
 
 
-def _store(desk, key, mid, cls, state, revision, author, motif='', until=''):
+def _store(desk, key, mid, cls, state, revision, author, motif='', until='', elements=None):
     now = _now()
-    desk.db.execute('INSERT OR REPLACE INTO d51_queue(key,matter,item_class,state,revision,author,motif,until,at) VALUES(?,?,?,?,?,?,?,?,?)',
-                    (key, mid, cls, state, revision, author, str(motif)[:500], until, now))
+    ensure_schema(desk)
+    desk.db.execute('INSERT OR REPLACE INTO d51_queue(key,matter,item_class,state,revision,author,motif,until,at,elements) VALUES(?,?,?,?,?,?,?,?,?,?)',
+                    (key, mid, cls, state, revision, author, str(motif)[:500], until, now, json.dumps(sorted(str(x) for x in elements)) if elements is not None else ''))
     desk.db.execute('INSERT INTO d51_queue_log(key,matter,state,revision,author,motif,at) VALUES(?,?,?,?,?,?,?)', (key, mid, state, revision, author, str(motif)[:500], now))
     desk.db.commit()
 
@@ -365,15 +425,42 @@ def carte_html(it, prefix, matter=None):
                                                                                          e(str(it['revision']), quote=True), state,
                                                                                          ' ghost' if state == 'reporte' else '', label))
     where = e(it['matter_name'])
+    reouverte = reouverte_html(it)
     if it['matter'] and not matter:
         where = '<a href="%s">%s</a>' % (e(prefix + '/dossier?id=' + _q(str(it['matter']), safe=''), quote=True), where)
     return ('<li class="q51-item q51-%s"><div class="q51-head"><cds-tag class="q51-class" size="md" type="cool-gray">%s</cds-tag>%s<span class="q51-matter">%s</span></div>'
-            '<p class="q51-title">%s</p>%s%s<div class="q51-actions">%s</div></li>' % (
-                e(it['class']), e(CLASSES.get(it['class'], 'À examiner')),
+            '<p class="q51-title">%s</p>%s%s%s<div class="q51-actions">%s</div></li>' % (
+                e(it['class']), e(_libelle(it)),
                 ' <span class="q51-prio" title="%s">Prioritaire</span><span class="q51-pourquoi">%s</span>' % (e(it['priority_reason'], quote=True), e(it['priority_reason'])) if it['priority'] == 'haute' else '',
                 where, e(_titre(it['title'])),
                 '<p class="q51-sub">%s</p>' % e(it['action']) if it.get('action') else '',
-                '<p class="q51-why">%s</p>' % e(it['consequence']) if it['consequence'] else '', ''.join(buttons)))
+                '<p class="q51-why">%s</p>' % e(it['consequence']) if it['consequence'] else '', reouverte, ''.join(buttons)))
+
+
+def _libelle(it):
+    """Étiquette de la carte : le type d'alerte quand l'élément en porte un (5.6.118), sinon la classe."""
+    from .alertes56118 import TYPES
+    if it.get('alerte') in TYPES and it.get('alerte') != 'travail_pret':
+        return TYPES[it['alerte']]
+    return CLASSES.get(it['class'], 'À examiner')
+
+
+DECISIONS_PRECEDENTES = {'approuve': 'Pris en compte', 'refuse': 'Refusé', 'remplace': 'Remplacé', 'vue': 'Vue'}
+
+
+def reouverte_html(it):
+    """5.6.118 (lot H, H2) : carte rouverte — sa raison, puis la décision précédente (qui, quand) et le lien vers l'écran où elle se consulte."""
+    from html import escape as e
+    r = it.get('reouverte')
+    if not r:
+        return ''
+    from .alertes56118 import jour
+    quand = jour(r.get('le'))
+    lien = ('<a href="%s">%s</a>' % (e(r['href'], quote=True), 'Décision précédente')) if r.get('href') else '<span>Décision précédente</span>'
+    return ('<p class="q51-reouverte" data-q51-reouverte><span class="q51-reouverte-raison">%s</span> %s <span class="q51-reouverte-etat">%s</span>'
+            '%s%s</p>') % (e(r.get('raison') or ''), lien, e(DECISIONS_PRECEDENTES.get(r.get('etat'), STATES.get(r.get('etat'), ''))),
+                            (' <span class="q51-reouverte-par">%s</span>' % e(r['par'])) if r.get('par') else '',
+                            (' <time datetime="%s">%s</time>' % (e(str(r.get('le') or ''), quote=True), e(quand))) if quand else '')
 
 
 def html(desk, prefix, matter=None, view='', hidden=frozenset(), limit=30, title=True, actor='cabinet', role='administrateur'):

@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import re
+import socket
 import ssl
 import sys
 import threading
@@ -213,6 +214,7 @@ class _TrackedHTTPSHandler(urllib.request.HTTPSHandler):
 
 
 EGRESS_GUARD = None   # 5.6.89 : posé par passerelle5689.installer dans les processus de service
+TRANSPORT_SUIVI = None   # 5.6.118 (lot I, I2) : posé avec la garde ; transport externe d'une mission inscrit au journal des échanges
 
 
 def _error_body(error):
@@ -221,6 +223,23 @@ def _error_body(error):
         return error.read(8192)
     except OSError:
         return b''
+
+
+_TLS = {'contexte': None}
+_TLS_VERROU = threading.Lock()
+
+
+def _contexte_tls():
+    """5.6.118 (L3) : contexte TLS par défaut (autorités du système, vérification du nom et du certificat) créé une fois par processus
+    et partagé (un ``SSLContext`` sert plusieurs connexions et fils à la fois). Le créer coûtait 35 à 40 ms sous Windows (lecture du
+    magasin de certificats) à CHAQUE client HTTP, même pour une adresse en clair (sonde d'Ollama de l'en-tête d'Aujourd'hui)."""
+    contexte = _TLS['contexte']
+    if contexte is None:
+        with _TLS_VERROU:
+            contexte = _TLS['contexte']
+            if contexte is None:
+                contexte = _TLS['contexte'] = ssl.create_default_context()
+    return contexte
 
 
 class HTTP:
@@ -255,34 +274,59 @@ class HTTP:
                 (username + ':' + password).encode()).decode()
         self.opener = urllib.request.build_opener(
             urllib.request.ProxyHandler({}), NoRedirect(), _TrackedHTTPHandler(),
-            _TrackedHTTPSHandler(context=ssl.create_default_context()))
+            _TrackedHTTPSHandler(context=_contexte_tls()))
 
     def request(self, method, url, data=None, headers=None, limit=12_000_000):
         release_before_network(urllib.parse.urlsplit(url).netloc)   # 5.6.32 : aucun verrou SQLite tenu pendant l'appel
         p = urllib.parse.urlsplit(url)
         if (p.scheme, p.netloc) != self.origin or p.username or p.password or p.fragment:
             raise Stop('origine_http_refusee')
+        suivi = TRANSPORT_SUIVI(self, method, url) if TRANSPORT_SUIVI is not None and EGRESS_GUARD is not None else None   # 5.6.118 (lot I, I2)
         if EGRESS_GUARD is not None:
-            EGRESS_GUARD(self, method, url, data)
+            try:
+                EGRESS_GUARD(self, method, url, data)
+            except Stop as refus:
+                if suivi is not None:
+                    suivi.refuser(str(refus))      # refusé AVANT envoi : ce n'est pas un envoi
+                raise
         req = urllib.request.Request(url, data=data, method=method,
                                      headers={**self.headers, **(headers or {})})
         try:
+            if suivi is not None:
+                suivi.commencer()
             with self.opener.open(req, timeout=self.timeout) as r:
                 self.last_headers = {k: v for k, v in r.headers.items()}   # 5.6.14 : en-têtes de réponse (session MCP)
                 raw = r.read(limit + 1)
                 if len(raw) > limit:
                     raise Stop('reponse_trop_volumineuse')
+                if suivi is not None:
+                    suivi.confirmer()
                 return raw
         except urllib.error.HTTPError as e:   # 5.6.34 (B15) : code public inchangé, détail structuré et anonymisé
+            if suivi is not None:
+                suivi.confirmer('http_%d' % e.code)   # le service a répondu : l'échange a eu lieu
             from .erreurs5634 import http_error
             raise http_error(e.code, method, url, _error_body(e), e.headers.get('Retry-After') if e.headers else None) from None   # 5.6.94 (F01)
         except TimeoutError:
+            if suivi is not None:
+                suivi.incertain('delai_http_depasse')   # parti, sans réponse : incertain, jamais un faux zéro
             raise Stop('delai_http_depasse') from None
         except urllib.error.URLError as error:
-            if isinstance(error.reason,TimeoutError):raise Stop('delai_http_depasse') from None
+            if isinstance(error.reason,TimeoutError):
+                if suivi is not None:
+                    suivi.incertain('delai_http_depasse')
+                raise Stop('delai_http_depasse') from None
+            if suivi is not None:   # connexion jamais établie (nom inconnu, refus) : rien n'est parti ; sinon incertain
+                (suivi.refuser if isinstance(error.reason, (ConnectionRefusedError, socket.gaierror)) else suivi.incertain)('connexion_http_indisponible')
             raise Stop('connexion_http_indisponible') from None
         except OSError:
+            if suivi is not None:
+                suivi.incertain('connexion_http_indisponible')
             raise Stop('connexion_http_indisponible') from None
+        except Stop as error:
+            if suivi is not None:
+                suivi.issue(error, envoye=True)
+            raise
 
     STREAM_MAX_SECONDS = 1800   # plafond d'une génération en flux (le délai ordinaire porte sur le silence entre deux morceaux)
 

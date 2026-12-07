@@ -40,7 +40,7 @@ DATA_DIRS = ('agent', 'templates', 'examples', 'docs', 'integrations/openwebui',
 DATA_EXCLUDED = ('docs/historique',)
 DATA_FILES = SCRIPTS + ('LICENSE', 'NOTICE', 'AUTHORS.md', 'THIRD_PARTY_NOTICES.md', 'LOGO-LICENSE.md', 'TRADEMARKS.md', 'README.md', 'README.en.md', 'README.de.md', 'README.es.md', 'CHANGELOG.md')
 THIRD_PARTY = ('waitress', 'cryptography', 'pypdf', 'tzdata', 'pypdfium2')   # 5.6.30 : pypdfium2 = rendu des pages sans Poppler
-EXCLUDES = ('gi', 'pytest', 'IPython', 'matplotlib', 'numpy', 'PIL', 'lxml', 'docx')
+EXCLUDES = ('gi', 'pytest', 'IPython', 'matplotlib', 'PIL', 'lxml', 'docx')   # 5.6.118 (lot N2) : numpy requis par onnxruntime (voix Piper)
 
 
 def version():
@@ -97,7 +97,21 @@ for name in {third!r}:
 datas = {datas!r} + collect_data_files('tzdata') + collect_data_files('pypdfium2') + collect_data_files('pypdfium2_raw')
 hidden += collect_submodules('pypdfium2_raw')
 binaries = collect_dynamic_libs('pypdfium2_raw')
-a = Analysis([{entry!r}], pathex=[{root!r}], datas=datas, binaries=binaries, hiddenimports=hidden, excludes={excludes!r}, noarchive=False)
+# 5.6.118 (lot N2) : moteur des voix Piper — onnxruntime, espeak-ng intégré ; ni entraînement, ni langues hors fr/en/es/de
+import importlib.util as _iu118
+if _iu118.find_spec('piper_tts') and _iu118.find_spec('onnxruntime'):   # absent (Mac Intel) : la voix par défaut reste utilisée
+    hidden += collect_submodules('piper_tts', filter=lambda n: not n.startswith(('piper_tts.train', 'piper_tts.http_server'))) + ['onnxruntime', 'pathvalidate']
+    datas += collect_data_files('piper_tts', excludes=['train/**', 'hebrew/**', 'tashkeel/**', 'lithuanian/**', '**/*.c'])
+    binaries += collect_dynamic_libs('onnxruntime') + collect_dynamic_libs('piper_tts')
+# 5.6.118 (lot P2) : MarkItDown (archives ZIP lues en texte) — extras docx, pptx, outlook ; Magika (modèle ONNX) ; absent (Mac Intel) : lecteurs existants
+_exclus118 = {excludes!r}
+if _iu118.find_spec('markitdown') and _iu118.find_spec('magika') and _iu118.find_spec('onnxruntime'):
+    hidden += collect_submodules('markitdown') + collect_submodules('magika') + collect_submodules('mammoth') + collect_submodules('pptx') + collect_submodules('bs4')
+    hidden += ['olefile', 'markdownify', 'defusedxml', 'charset_normalizer', 'cobble', 'xlsxwriter', 'lxml.etree', 'lxml._elementpath', 'PIL.Image', 'onnxruntime']
+    datas += collect_data_files('magika') + collect_data_files('markitdown') + collect_data_files('pptx') + collect_data_files('mammoth')
+    binaries += collect_dynamic_libs('onnxruntime') + collect_dynamic_libs('lxml')
+    _exclus118 = [x for x in _exclus118 if x not in ('PIL', 'lxml')]   # python-pptx (Pillow, lxml) et mammoth (lxml) en ont besoin
+a = Analysis([{entry!r}], pathex=[{root!r}], datas=datas, binaries=binaries, hiddenimports=hidden, excludes=_exclus118, noarchive=False)
 pyz = PYZ(a.pure)
 options = [('X utf8=1', None, 'OPTION')]
 gui = EXE(pyz, a.scripts, options, exclude_binaries=True, name='AxiorHub Pilote', console=False, icon={icon!r}, upx=False)

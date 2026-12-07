@@ -33,6 +33,8 @@ LIBELLES = dict(CATEGORIES)
 RANG = {k: i for i, (k, _) in enumerate(CATEGORIES)}
 FILTRES = (('tout', 'Tout'), ('echeance', 'Échéances'), ('evenement', 'Audiences'), ('decision', 'Décisions'), ('travail', 'Relectures'),
            ('a_verifier', 'Dates à vérifier'))
+# 5.6.118 (lot H, H2) : « Voir la suite » d'une alerte ouvre la file filtrée par son type (``alertes56118.TYPES``) ; ces filtres s'ajoutent aux
+# catégories (un onglet n'apparaît que pour le type demandé)
 # filtres de la file historique (5.6.51) acceptés dans la vue paginée : même intention, catégories de la 5.6.100
 ANCIENS = {'': 'tout', 'decider': 'decision', 'echecs': 'decision', 'relire': 'travail', 'courriels': 'travail', 'documents': 'travail', 'notes': 'travail'}
 MOIS = ('janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre')
@@ -116,7 +118,7 @@ def _echeance_action(prefix, r, label, aujourdhui, confirmee):
         etat, bouton, nature = T('ligne.a_verifier'), T('bouton.echeance'), 'echeance'
     return {'nature': nature, 'cle': r['id'], 'dossier': label, 'objet': '%s — %s' % (r.get('due_label') or T('ligne.date_a_completer'), r['rule_label']),
             'etat': etat, 'bouton': bouton, 'href': prefix + '/echeances#e-' + r['id'], 'categorie': 'echeance' if confirmee else 'a_verifier',
-            'raison': raison, 'tri': (r.get('due') or '9999-12-31', r['id'])}
+            'raison': raison, 'tri': (r.get('due') or '9999-12-31', r['id']), 'alerte': '' if confirmee else 'date_a_verifier'}
 
 
 def _audiences(desk, prefix, hidden, labels, debut_utc, fin_utc, z, aujourdhui):
@@ -148,6 +150,16 @@ def _raison_file(item):
     (une demande peut contenir une consigne, une pièce un texte adverse)."""
     from .file5651 import CLASSES
     cls = item.get('_classe') or ''
+    reouverte = item.get('_reouverte')
+    if reouverte and reouverte.get('raison'):          # 5.6.118 (lot H, H2) : carte rouverte : sa raison (texte fixe, nombre calculé)
+        return _court(reouverte['raison'])
+    alerte = item.get('_alerte') or ''
+    if alerte == 'date_a_verifier':
+        return 'Dates tirées de pièces reçues : à vérifier (ce ne sont pas des échéances)'
+    if alerte == 'changement' and cls == 'changement':
+        return 'Changement constaté : à prendre en compte'
+    if alerte == 'nouveau_document' and cls != 'livrable':
+        return 'Nouveau document reçu : à classer ou à relire'
     if cls == 'echec_agent':
         return 'Travail interrompu : relancez-le ou écartez-le'
     if cls == 'courriel':
@@ -199,7 +211,9 @@ def classer(desk, prefix, owner, role, hidden, maintenant=None, limite_echeances
     decider = set(FILTERS['decider']) | {'echec_agent'}
     for n, a in enumerate(lignes):
         cat = 'decision' if a.get('_classe') in decider else 'travail'
-        a.update(categorie=cat, raison=_raison_file(a), tri=('', '%06d' % n))
+        if a.get('_alerte') == 'date_a_verifier':      # 5.6.118 (lot H, H2) : date relevée dans une pièce : jamais une échéance confirmée
+            cat = 'a_verifier'
+        a.update(categorie=cat, raison=_raison_file(a), tri=('', '%06d' % n), alerte=a.get('_alerte') or '')
         if cat == 'decision' and a.get('_classe') == 'echec_agent':
             a['tri'] = ('~', '%06d' % n)                   # interrompus en fin de rubrique
         out.append(a)
@@ -216,10 +230,20 @@ def comptes(actions):
 
 # ------------------------------------------------------------------------------------------------ « Voir la suite »
 def filtre_de(valeur):
+    from .alertes56118 import TYPES
     valeur = str(valeur or '')
-    if valeur in dict(FILTRES):
+    if valeur in dict(FILTRES) or valeur in TYPES:
         return valeur
     return ANCIENS.get(valeur, 'tout')
+
+
+def _retenue(a, filtre):
+    from .alertes56118 import TYPES
+    if filtre == 'tout':
+        return True
+    if filtre in TYPES:
+        return a.get('alerte') == filtre
+    return a['categorie'] == filtre
 
 
 def suite_href(prefix, filtre='tout', page=1):
@@ -258,7 +282,7 @@ def vue_file_html(desk, prefix, owner, role, filtre='tout', page=1):
     actions, complet = classer(desk, prefix, owner, role, hidden)
     n = comptes(actions)
     total = len(actions)
-    choisies = [a for a in actions if filtre == 'tout' or a['categorie'] == filtre]
+    choisies = [a for a in actions if _retenue(a, filtre)]
     pages = max(1, (len(choisies) + PAR_PAGE - 1) // PAR_PAGE)
     page = min(page, pages)
     tranche = choisies[(page - 1) * PAR_PAGE:page * PAR_PAGE]
@@ -266,6 +290,9 @@ def vue_file_html(desk, prefix, owner, role, filtre='tout', page=1):
         a['lecteur'] = identifiant_lecteur(desk, a['nature'], a['cle'])
     onglets = ''.join('<a href="%s"%s>%s <span class="q51-n">%d</span></a>' % (
         e(suite_href(prefix, k), quote=True), ' aria-current="true"' if k == filtre else '', e(lib), total if k == 'tout' else n[k]) for k, lib in FILTRES)
+    from .alertes56118 import TYPES
+    if filtre in TYPES:                                   # 5.6.118 (lot H, H2) : file filtrée par type d'alerte
+        onglets += '<a href="%s" aria-current="true">%s <span class="q51-n">%d</span></a>' % (e(suite_href(prefix, filtre), quote=True), e(TYPES[filtre]), len(choisies))
     if tranche:
         corps = '<ol class="f96-lignes f100-lignes" start="%d">%s</ol>' % ((page - 1) * PAR_PAGE + 1, ''.join(acc.ligne_html(a) for a in tranche))
     elif complet:

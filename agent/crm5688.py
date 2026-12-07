@@ -402,12 +402,21 @@ def _ligne(a, prefix, bouton=True):
         (e(a['detail']) + ' ') if a['detail'] else '', correction_html(a), link, action)
 
 
-def today_html(desk, prefix):
-    """Bloc d'Aujourd'hui : vide tant qu'il n'y a ni alerte ni panne, pour ne rien ajouter à une page sans veille."""
+def today_html(desk, prefix, compact=False):
+    """Bloc d'Aujourd'hui : vide tant qu'il n'y a ni alerte ni panne, pour ne rien ajouter à une page sans veille.
+
+    5.6.118 (lot H, H2) : ``compact`` (nouvelle présentation d'Aujourd'hui) — les annonces sont des cartes de la file « À décider / À relire »
+    (``alertes56118``) : le bloc ne les répète pas ; il garde la panne et le nombre d'annonces, avec le lien vers la file filtrée."""
     rows = alertes(desk, limite=8)
     panne = _panne_html(desk)
     if not rows and not panne:
         return ''
+    if compact:
+        n = len(alertes(desk, limite=1000)) if rows else 0
+        lien = ('<p class="v88-renvoi"><a href="%s">%d annonce(s) à prendre en compte dans « À décider / À relire »</a></p>' % (
+            e(prefix + '/aujourdhui?vue=file&file=changement', quote=True), n)) if n else ''
+        return ('<section class="c530-card v88-veille" id="v88-societes" aria-labelledby="v88-t-societes"><div class="c530-head"><h2 id="v88-t-societes">Veille des sociétés</h2>'
+                '<a href="%s">Toutes les sociétés suivies</a></div>%s%s</section>') % (e(prefix + '/contacts-crm?vue=veille', quote=True), panne, lien)
     return ('<section class="c530-card v88-veille" id="v88-societes" aria-labelledby="v88-t-societes"><div class="c530-head"><h2 id="v88-t-societes">Veille des sociétés</h2>'
             '<a href="%s">Toutes les sociétés suivies</a></div>%s%s</section>') % (
         e(prefix + '/contacts-crm?vue=veille', quote=True), panne, ('<ul class="v88-list">%s</ul>' % ''.join(_ligne(a, prefix) for a in rows)) if rows else '')

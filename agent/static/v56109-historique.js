@@ -323,6 +323,27 @@
       }
       var minute = 0;
       zone.addEventListener('input', function () { clearTimeout(minute); minute = setTimeout(function () { envoyer('brouillon', { contexte: contexte, texte: zone.value }); }, 1200); });
+      // 5.6.118 (lot L, décision 4) : « Refuser » de 3 s AVANT l'envoi quand l'assistant passe par Unsloth (une fois par conversation ; le
+      // serveur dit s'il faut l'afficher et garde le premier choix du fil). L'envoi part ensuite, avec le choix vu ; rien ne part avant.
+      // Écouteur en phase de capture : il passe avant celui de htmx (formulaire hx-post), qui n'envoie qu'au second passage.
+      if (zone.form) zone.form.addEventListener('submit', function (ev) {
+        var f = zone.form;
+        if (f.dataset.m118Pret || !window.AX118) return;
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        if (f.dataset.m118Attente) return;
+        f.dataset.m118Attente = '1';
+        var bouton = ev.submitter || f.querySelector('button:not([type=button])'); if (bouton) bouton.disabled = true;
+        var valeur = function (n) { var c = f.elements[n]; return (c && c.value) || ''; };
+        window.AX118.avantEnvoi({ dossier: valeur('matter'), fil: valeur('thread') }).then(function (choix) {
+          var ancien = f.querySelector('input[name="outils118"]'); if (ancien) ancien.remove();
+          if (choix === 'accepte' || choix === 'refuse') { var i = document.createElement('input'); i.type = 'hidden'; i.name = 'outils118'; i.value = choix; f.append(i); }
+          if (bouton) bouton.disabled = false;
+          f.dataset.m118Pret = '1';
+          try { if (f.requestSubmit) f.requestSubmit(); else HTMLFormElement.prototype.submit.call(f); }
+          finally { delete f.dataset.m118Pret; delete f.dataset.m118Attente; }
+        });
+      }, true);
       if (zone.form) zone.form.addEventListener('submit', function () { clearTimeout(minute); ecrire(envoye, 1); envoyer('brouillon', { contexte: contexte, texte: '' }, true); });
       racine.querySelectorAll('[data-h109-reprendre]').forEach(function (b) {
         b.addEventListener('click', function () {

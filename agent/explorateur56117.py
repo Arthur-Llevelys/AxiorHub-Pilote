@@ -81,6 +81,8 @@ MESSAGES = {
     'nom_pris_partout': 'Trop d’éléments portent déjà ce nom à cet endroit : renommez d’abord.',
     'presse_papiers_vide': 'Rien à coller : copiez ou coupez d’abord des éléments.',
     'deja_a_cet_endroit': 'Ces éléments sont déjà dans ce dossier.',
+    'element_a_verifier': 'Un de ces éléments est encore « à vérifier » depuis une opération interrompue : vérifiez ses deux emplacements, '
+                          'puis « J’ai vérifié » dans le bandeau, avant de recommencer.',
     'annulation_introuvable': 'Rien à annuler (opération trop ancienne, déjà annulée, ou faite par une autre personne).',
     'annulation_element_change': 'Annulation refusée : l’élément a changé depuis l’opération. Rien n’a été modifié.',
     'annulation_corbeille_absente': 'Annulation impossible : l’élément n’est plus dans la corbeille.',
@@ -290,6 +292,18 @@ def _noter_annulation(desk, acteur, nature, libelle, elements):
     return {'id': ident, 'libelle': libelle}
 
 
+def _constat_transfert(mode, s, chemin, d, cible):
+    """5.6.118 (lot B) : après une erreur de transfert, relecture des deux emplacements (existence, taille). Copie : destination de même
+    taille que la source = faite ; déplacement : source partie et destination présente = fait ; source intacte et destination absente =
+    non fait ; tout autre cas : indémontrable (None)."""
+    src, dst = _etag_actuel(s, chemin), _etag_actuel(d, cible)
+    if dst is None:
+        return 'non_fait' if src is not None else None
+    if mode == 'copier':
+        return 'fait' if src is not None and int(src.get('taille') or 0) == int(dst.get('taille') or 0) else None
+    return 'fait' if src is None else None
+
+
 def _etag_actuel(s, chemin):
     try:
         return s.proprietes(chemin)
@@ -376,17 +390,42 @@ def coller(desk, auth, acteur, mode, elements, dst_ident, dossier, cle, sources_
         raise Stop('deja_a_cet_endroit')
 
     def faire():
+        from . import intentions56118 as I
         faits, pris, annulables = [], set(), []
-        for s, chemin, etag in prepares:
-            if mode == 'deplacer' and s.ident == d.ident and F._parent(chemin) == dossier:
-                continue                                  # couper puis coller au même endroit : rien à faire
-            nom = nom_libre(d, dossier, F._nom(chemin), pris)
-            pris.add(nom)
-            cible = d.autoriser(F._joindre(dossier, F.nom_valide(nom)), acteur)
-            F.transfert(desk, acteur, mode, s, chemin, etag, d, cible)
-            apres = _etag_actuel(d, cible)
-            faits.append({'avant': chemin, 'apres': cible, 'nom': nom})
-            annulables.append({'s': d.ident, 's_avant': s.ident, 'avant': chemin, 'apres': cible, 'etag': (apres or {}).get('etag', '')})
+        interruption = ''
+        # 5.6.118 (lot B) : journal d'intentions par élément ; un élément encore « à vérifier » d'une opération précédente bloque la relance
+        cles_el = ['%s:%s' % (s.ident, c) for s, c, _ in prepares]
+        I.exiger_libres(desk, acteur[0], cles_el)
+        op = I.ouvrir(desk, acteur[0], 'x117_coller', 'x117:%s:%s' % (acteur[0], cle),
+                      [(k, {'source': s.ident, 'avant': c, 'destination': d.ident, 'dossier': dossier, 'mode': mode})
+                       for k, (s, c, _) in zip(cles_el, prepares)])
+        try:   # 5.6.118 (audit B07) : un arrêt en cours de lot rend ce qui a été fait, avec son annulation ; jamais un échec global muet
+            for rang, (s, chemin, etag) in enumerate(prepares):
+                if mode == 'deplacer' and s.ident == d.ident and F._parent(chemin) == dossier:
+                    I.noter(desk, op, rang, 'non_fait', 'déjà à cet endroit')
+                    continue                                  # couper puis coller au même endroit : rien à faire
+                nom = nom_libre(d, dossier, F._nom(chemin), pris)
+                pris.add(nom)
+                cible = d.autoriser(F._joindre(dossier, F.nom_valide(nom)), acteur)
+                I.noter(desk, op, rang, 'commence', apres=cible)   # écrit et validé avant l'effet
+                try:
+                    F.transfert(desk, acteur, mode, s, chemin, etag, d, cible)
+                except Exception:   # noqa: BLE001 — constat sans nouvel appel d'écriture, puis l'erreur suit son cours
+                    if I.conclure(desk, op, rang, lambda: _constat_transfert(mode, s, chemin, d, cible)) == 'confirme':
+                        apres = _etag_actuel(d, cible)
+                        faits.append({'avant': chemin, 'apres': cible, 'nom': nom})
+                        annulables.append({'s': d.ident, 's_avant': s.ident, 'avant': chemin, 'apres': cible, 'etag': (apres or {}).get('etag', '')})
+                    raise
+                apres = _etag_actuel(d, cible)
+                I.noter(desk, op, rang, 'confirme')
+                faits.append({'avant': chemin, 'apres': cible, 'nom': nom})
+                annulables.append({'s': d.ident, 's_avant': s.ident, 'avant': chemin, 'apres': cible, 'etag': (apres or {}).get('etag', '')})
+        except Exception as ex:   # noqa: BLE001 — rien de fait : l'erreur d'origine remonte telle quelle
+            if not faits:
+                I.clore(desk, op)
+                raise
+            interruption = str(ex).split(':')[0] if isinstance(ex, Stop) else 'erreur_inattendue'
+        I.clore(desk, op)
         n = len(faits)
         libelle = ('%s %d élément%s' % ('copie de' if mode == 'copier' else 'déplacement de', n, 's' if n > 1 else '')) if n != 1 else (
             '%s « %s »' % ('copie de' if mode == 'copier' else 'déplacement de', faits[0]['nom']))
@@ -396,7 +435,12 @@ def coller(desk, auth, acteur, mode, elements, dst_ident, dossier, cle, sources_
                                                    F._nom(dossier) or dossier)
         if renommes:
             message += ' Nom déjà pris : %s.' % ', '.join('« %s »' % f['nom'] for f in renommes[:5])
-        return {'ok': True, 'faits': faits, 'annulation': annulation, 'message': message}
+        if interruption:
+            reste = len(prepares) - n
+            message += (' Opération interrompue : seuls ces éléments sont confirmés ; %d autre%s non traité%s. Vous pouvez annuler ce qui a été fait ; '
+                        'vérifiez les éléments restants avant de relancer.' % (reste, 's' if reste > 1 else '', 's' if reste > 1 else ''))
+        return {'ok': not interruption, 'partiel': bool(interruption), 'erreur_code': interruption, 'faits': faits, 'annulation': annulation,
+                'message': message}
     return F.executer(desk, acteur, cle, 'x117_coller', {'m': mode, 'e': [(s.ident, c, e) for s, c, e in prepares], 'd': d.ident, 'v': dossier}, faire)
 
 
@@ -1105,16 +1149,18 @@ def convertir(desk, auth, acteur, ident, chemin, vers, cle, sources_=None, conve
     """Convertit un fichier et écrit le résultat À CÔTÉ (création exclusive, nom libre) : l'original n'est jamais remplacé."""
     acteur = F._acteur(acteur)
     s, chemin = F.ouvrir(desk, auth, acteur, ident, chemin, sources_)
-    if vers not in ('pdf', 'docx'):
+    from . import conversion56118 as C118   # 5.6.118 (lot P1) : Word, ODT, Markdown, HTML, RTF (Pandoc), PDF rouvert et texte contrôlé
+    if vers not in ('pdf', 'docx') + C118.CIBLES_EXPLORATEUR:
         raise Stop('action_invalide')
     ext = PurePosixPath(chemin).suffix.lower()
-    if (vers == 'pdf' and ext not in VERS_PDF) or (vers == 'docx' and ext != '.pdf'):
+    nouveau118 = convertisseur is None and C118.pour_explorateur(vers, ext)
+    if not nouveau118 and ((vers == 'pdf' and ext not in VERS_PDF) or (vers == 'docx' and ext != '.pdf') or vers in C118.CIBLES_EXPLORATEUR):
         raise Stop('conversion_format')
-    fabrique = convertisseur or convertir_octets
+    fabrique = convertisseur or (C118.fabrique(desk) if nouveau118 else convertir_octets)
 
     def faire():
         raw = s.lire(chemin, CONVERSION_MAX)
-        out, nom, a_relire = fabrique(raw, F._nom(chemin), vers)
+        out, nom, a_relire, *details118 = fabrique(raw, F._nom(chemin), vers)
         parent = F._parent(chemin)
         cible = s.autoriser(F._joindre(parent, nom_libre(s, parent, F.nom_valide(nom))), acteur)
         _effet(desk)
@@ -1125,6 +1171,10 @@ def convertir(desk, auth, acteur, ident, chemin, vers, cle, sources_=None, conve
         annulation = _noter_annulation(desk, acteur, 'nouveau', 'conversion en « %s »' % F._nom(cible),
                                        [{'s': s.ident, 'avant': '', 'apres': cible, 'etag': (apres or {}).get('etag', '')}])
         message = '« %s » enregistré à côté de l’original (inchangé).' % F._nom(cible)
+        if details118:   # 5.6.118 (lot P1) : fichier rouvert, texte comparé à l'original ; pièce à valider
+            message += ' ' + details118[0]['message']
+            return {'ok': True, 'chemin': cible, 'a_relire': a_relire, 'annulation': annulation, 'message': message,
+                    'controle': details118[0]['controle'], 'outil': details118[0]['outil']}
         if a_relire:
             message += ' Mise en page approchée : document à relire.'
         return {'ok': True, 'chemin': cible, 'a_relire': a_relire, 'annulation': annulation, 'message': message}
@@ -1234,9 +1284,10 @@ def retirer_lien(desk, auth, acteur, ident, chemin, partage, cle, sources_=None,
 
 
 # ------------------------------------------------------------------------------------------------------------------- routes
-LECTURES = ('x117/lister', 'x117/arbre', 'x117/corbeille', 'x117/liens', 'x117/nextcloud')
+LECTURES = ('x117/lister', 'x117/arbre', 'x117/corbeille', 'x117/liens', 'x117/nextcloud', 'x117/a-verifier')
 ECRITURES = ('x117/coller', 'x117/renommer', 'x117/supprimer', 'x117/annuler', 'x117/nouveau', 'x117/convertir', 'x117/partager',
-             'x117/retirer-lien', 'x117/restaurer', 'x117/preparer-suppression', 'x117/supprimer-definitivement', 'x117/reglage')
+             'x117/retirer-lien', 'x117/restaurer', 'x117/preparer-suppression', 'x117/supprimer-definitivement', 'x117/reglage',
+             'x117/verifie')
 ROLES_DEFINITIF = ('administrateur', 'avocat')     # affinés par le service (avocat : seulement si l'administrateur l'a ouvert)
 
 
@@ -1262,6 +1313,12 @@ def lire(desk, auth, acteur, reste, args):
         return corbeille_lister(desk, auth, acteur, s, p)
     if reste == 'x117/liens':
         return liens(desk, auth, acteur, s, p)
+    if reste == 'x117/a-verifier':   # 5.6.118 (lot B) : éléments d'opérations interrompues, à vérifier par la personne
+        from . import intentions56118 as I
+        return {'elements': [{'id': x['id'], 'libelle': x['libelle'], 'source': x['element'].get('source', ''), 'avant': x['element'].get('avant', ''),
+                              'destination': x['element'].get('destination', ''), 'apres': x['element'].get('apres', ''),
+                              'mode': x['element'].get('mode', ''), 'le': x['maj_le']}
+                             for x in I.a_verifier(desk, F._acteur(acteur)[0], 'x117_coller')]}
     return lien_nextcloud(desk, auth, acteur, s, p)
 
 
@@ -1290,6 +1347,9 @@ def ecrire(desk, auth, acteur, reste, d):
         return preparer_suppression(desk, auth, acteur, s, d.get('ids'), interactif=True)
     if reste == 'x117/supprimer-definitivement':
         return supprimer_definitivement(desk, auth, acteur, s, d.get('jeton'), d.get('mot'), cle, interactif=True)
+    if reste == 'x117/verifie':
+        from . import intentions56118 as I
+        return I.verifie(desk, F._acteur(acteur)[0], d.get('id'), cle)
     return regler(desk, acteur, d.get('avocats'), cle)
 
 
@@ -1306,6 +1366,12 @@ def config(desk, auth, acteur, prefix, mode, racine='', chemin='', dossier=None,
            'explorateur': prefix + '/fichiers', 'fiche': prefix + '/dossier?vue=fichiers&sous=repertoire&id=', 'document': prefix + '/documents/edit',
            'apercu': prefix + '/dossier/apercu', 'deux_volets': prefix + '/fichiers?volets=2', 'signature': prefix + '/static/v56117-signature.js',
            'lien_jours': LIEN_JOURS_DEFAUT, 'lien_max': LIEN_JOURS_MAX}
+    try:   # 5.6.118 (lot P) : formats de conversion possibles maintenant (Pandoc, LibreOffice) et analyse des archives ZIP
+        from . import conversion56118
+        out['conversion118'] = conversion56118.capacites(desk)
+        out['archives118'] = prefix + '/api440/m56118/archives/'
+    except Exception:   # noqa: BLE001 — sans ces capacités, le menu garde les conversions de la 5.6.117
+        pass
     try:
         from . import wordcraft56108
         l = wordcraft56108.liens(desk, auth, prefix, 'nextcloud', 'x.docx', acteur[1])

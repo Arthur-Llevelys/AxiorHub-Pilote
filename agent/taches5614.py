@@ -370,7 +370,8 @@ DECISION_LABELS = {'champs_manquants': 'Données manquantes', 'profil_ambigu': '
                    'strategie': 'Choix stratégique', 'validation': 'Projet prêt à valider', 'budget': 'Budget atteint', 'reserve': 'Projet avec réserves',
                    'role_desactive': 'Rôle désactivé', 'ecritures_ambigues': 'Écritures à sélectionner', 'sources_modifiees': 'Sources modifiées'}
 TASK_TYPES = ('cadrage', 'inventaire', 'lecture_pieces', 'lecture_echanges', 'agenda', 'analyse', 'profil', 'recherche', 'section', 'bordereau', 'assemblage',
-              'correction', 'presentation', 'selection_ecritures', 'lecture_ecriture', 'lecture_ecriture_adverse', 'mission567')
+              'correction', 'presentation', 'selection_ecritures', 'lecture_ecriture', 'lecture_ecriture_adverse', 'mission567',
+              'pieces', 'pdf_acte', 'projet_rpva')   # 5.6.118 (lot O) : pièces tamponnées, PDF de l'acte, projet de message RPVA
 
 
 # ---------------------------------------------------------------------------------------- ordonnancement
@@ -1117,9 +1118,21 @@ def _exec_recherche(desk, mission, task):
     prof = next((c['contenu'] for c in contents if c['type'] == 'profil_procedural'), None)
     if prof:
         question += ' Procédure : ' + prof.get('label', '')
+    # 5.6.118 (lot O4) : questions de droit des moyens adverses (fiche C22) ajoutées à la question ; si la pseudonymisation commune refuse la
+    # question enrichie, la question de base part seule (jamais de requête non pseudonymisée)
+    fiche = next((c['contenu'] for c in contents if c['type'] == 'fiche_adverse'), None)
+    enrichie = question
+    if fiche:
+        from .recherche_approfondie56118 import questions_juridiques
+        enrichie = questions_juridiques(question, fiche)
     try:
         from .legal_research import research_enabled_mcp
-        research = research_enabled_mcp(desk, mission['matter'], question, 8)
+        try:
+            research = research_enabled_mcp(desk, mission['matter'], enrichie, 8)
+        except Stop as ex:
+            if enrichie == question or str(ex) not in ('reformulation_requise', 'anonymisation_juridique_incomplete', 'question_juridique_invalide'):
+                raise
+            research = research_enabled_mcp(desk, mission['matter'], question, 8)
     except Stop as ex:
         research = {'status': 'unavailable', 'error': str(ex), 'verified_authorities': [], 'leads': [], 'connectors': []}
     from .legal_research import legal_source
@@ -1204,15 +1217,42 @@ def _exec_bordereau(desk, mission, task):
         m = re.match(r'\s*(\d{1,3})\b', f['name'])
         if m:
             numbered.setdefault(str(int(m.group(1))), f)
+    # 5.6.118 (lot O) : SOURCE UNIQUE du bordereau — le registre des pièces du dossier (côté cabinet) d'abord, puis le numéro en tête du nom
+    # du fichier. Ce bordereau est celui de l'acte assemblé ET celui des pièces tamponnées (``pieces56117.preparer_pour_mission``) : ils ne
+    # peuvent pas diverger. Une correspondance entre avocats ou une note interne n'est jamais produite comme pièce.
+    from . import pieces56117
+    from .contentieux_pieces5689 import cle_numero, ordre_numero
+    registre = {r['numero_cle']: r for r in pieces56117._registre(desk, mission['matter'])}
+    par_chemin = {f['path']: f for f in files}
     items = []
+    homonymes = {}
+    for f in files:
+        mm = re.match(r'\s*(\d{1,3})\b', f['name'])
+        if mm:
+            homonymes.setdefault(str(int(mm.group(1))), []).append(f)
     for n in sorted(cited, key=lambda x: int(x)):
-        f = numbered.get(str(int(n)))
-        items.append({'numero': int(n), 'texte': f['name'] if f else '[À COMPLÉTER : pièce n° %s citée, fichier non identifié dans l’inventaire]' % n,
-                      'path': f['path'] if f else '', 'source_ids': [f['id']] if f else [], 'statut': 'presente' if f else 'manquante'})
+        r = registre.get(cle_numero(n))
+        f = par_chemin.get(r['path']) if r else numbered.get(str(int(n)))
+        ambigu = not r and len(homonymes.get(str(int(n)), [])) > 1   # deux fichiers portent ce numéro : le choix revient à l'avocat (question regroupée)
+        chemin = '' if ambigu else (r['path'] if r else (f['path'] if f else ''))
+        intitule = (r['titre'] if r and r['titre'] else (pieces56117._sans_numero(f['name']).strip(' -_.') if f else '')) or ''
+        item = {'numero': int(n), 'texte': intitule or (f['name'] if f else '[À COMPLÉTER : pièce n° %s citée, fichier non identifié dans l’inventaire]' % n),
+                'intitule': intitule or ('Pièce n° %s' % n), 'path': chemin, 'source_ids': [f['id']] if f and not ambigu else [],
+                'origine': 'registre' if r else ('nom_de_fichier_ambigu' if ambigu else ('nom_de_fichier' if f else '')),
+                'statut': 'a_choisir' if ambigu else ('presente' if chemin else 'manquante')}
+        if chemin:
+            oui, motif, _ = pieces56117.interne(desk, mission['matter'], chemin)
+            if oui:
+                item.update(statut='exclue', motif=motif + ' : jamais produite comme pièce')
+        items.append(item)
+    items.sort(key=lambda i: ordre_numero(str(i['numero'])))
     missing = [i for i in items if i['statut'] == 'manquante']
-    result = {'items': items, 'summary': '%d pièce(s) citée(s), %d présente(s) dans le dossier, %d à identifier' % (len(items), len(items) - len(missing), len(missing)),
-              'notes': ['Numérotation reprise des pièces citées ; les fichiers sont identifiés par leur numéro en tête de nom.']}
-    return result, 'accepte' if items and not missing else ('reserves' if items else 'reserves'), [i['source_ids'][0] for i in items if i['source_ids']], {'route': {'purpose': 'deterministe'}}
+    excluded = [i for i in items if i['statut'] == 'exclue']
+    result = {'items': [i for i in items if i['statut'] != 'exclue'], 'exclues': excluded,
+              'summary': '%d pièce(s) citée(s), %d présente(s) dans le dossier, %d à identifier%s' % (len(items), len(items) - len(missing) - len(excluded), len(missing),
+                                                                                                    (', %d exclue(s) (interne ou correspondance)' % len(excluded)) if excluded else ''),
+              'notes': ['Numérotation reprise des pièces citées ; registre des pièces du dossier d’abord, puis numéro en tête du nom du fichier.']}
+    return result, 'accepte' if items and not missing and not excluded else 'reserves', [i['source_ids'][0] for i in items if i['source_ids']], {'route': {'purpose': 'deterministe'}}
 
 
 def _assemble_document(desk, mission, task, sections, bordereau, control_text_only=False):
@@ -1220,7 +1260,7 @@ def _assemble_document(desk, mission, task, sections, bordereau, control_text_on
     from . import pilote5613, profils5614
     from .docrequest520 import build_docx
     kind = parcours5614.PARCOURS.get(mission['parcours'], {}).get('document_kind', 'autre')
-    tkind = profils5614.PROFILES[mission['profile']]['template_kind'] if mission.get('profile') in profils5614.PROFILES else kind
+    tkind = profils5614.PROFILES[mission['profile']]['template_kind'] if mission.get('profile') in profils5614.PROFILES and kind != 'conclusions' else kind
     paragraphs = []
     for s in sections:
         content = s['content']
@@ -1229,7 +1269,7 @@ def _assemble_document(desk, mission, task, sections, bordereau, control_text_on
         paragraphs += content.get('paragraphes', [])
     if bordereau:
         paragraphs.append({'style': 'intertitre', 'texte': 'BORDEREAU DE COMMUNICATION DE PIÈCES'})
-        paragraphs += [{'style': 'liste', 'texte': 'Pièce n° %d — %s' % (i['numero'], i['texte'])} for i in bordereau.get('items', [])]
+        paragraphs += [{'style': 'liste', 'texte': 'Pièce n° %s — %s' % (i['numero'], i['texte'])} for i in bordereau.get('items', [])]
     doc = {'titre': parcours5614.PARCOURS.get(mission['parcours'], {}).get('label', 'Projet'), 'nom_fichier': 'Projet', 'paragraphes': paragraphs, 'sources': [],
            'a_completer': [x for s in sections for x in s['content'].get('a_completer', [])]}
     matter = _matter(desk, mission['matter'])
@@ -1353,7 +1393,7 @@ def _exec_assemblage(desk, mission, task):
             sources.append({'id': 'artefact-' + c['code'], 'path': c['type'], 'text': json.dumps(c['contenu'], ensure_ascii=False)[:60000]})
     pieces = [str(i['numero']) for i in (bordereau or {}).get('items', []) if i.get('statut') == 'presente']
     kind = parcours5614.PARCOURS.get(mission['parcours'], {}).get('document_kind', '')
-    mentions_kind = profils5614.PROFILES[mission['profile']]['mentions_kind'] if mission.get('profile') in profils5614.PROFILES else kind
+    mentions_kind = profils5614.PROFILES[mission['profile']]['mentions_kind'] if mission.get('profile') in profils5614.PROFILES and kind != 'conclusions' else kind
     report = controle5614.review(desk, text, sources, kind, mission['matter'], pieces=pieces or None, profile_kind=mentions_kind)
     if mission.get('profile') and not profils5614.is_approved(desk, mission['profile']):
         report['reserves'].append('Profil procédural « %s » non approuvé par l’avocat.' % mission['profile'])
@@ -1432,11 +1472,14 @@ def _exec_presentation(desk, mission, task):
                'reserves': assembled['control'].get('reserves', []), 'defauts': len(assembled['control'].get('defects', [])),
                'decisions_residuelles': [d['question'] for d in desk.db.execute("SELECT question FROM decisions5614 WHERE mission=? AND state='a_decider'", (mission['id'],))],
                'summary': 'Paquet prêt : ' + assembled['path'].rsplit('/', 1)[-1] + ' · ' + assembled['control']['summary']}
+    package['resultat'] = _carte_package(desk, mission, tasks, assembled, package)   # 5.6.118 (lot O) : carte commune « Résultat à valider »
+    package['summary'] = 'Résultat à valider : %d élément(s) · %s' % (len(package['resultat']['elements']), assembled['control']['summary'])
     desk.db.execute("UPDATE missions5614 SET validation='a_decider',updated=? WHERE id=?", (_now_iso(), mission['id']))
     desk.db.commit()
-    _decision(desk, mission['id'], task['id'], 'validation', 'Projet prêt à relire : valider cette version (%s) ou demander une correction.' % assembled['sha256'][:12],
+    _decision(desk, mission['id'], task['id'], 'validation', 'Résultat prêt à relire : valider l’ensemble (%d élément(s), empreinte %s) ou demander une correction ciblée.' % (
+              len(package['resultat']['elements']), package['resultat']['empreinte'][:12]),
               {'path': assembled['path'], 'sha256': assembled['sha256'], 'control': assembled['control']['summary'], 'reserves': assembled['control'].get('reserves', [])[:10],
-               'artifact_id': package['artifact_id'], 'plan_revision': package['plan_revision'], 'profile': package['profile']})
+               'artifact_id': package['artifact_id'], 'plan_revision': package['plan_revision'], 'profile': package['profile'], 'empreinte': package['resultat']['empreinte']})
     return package, 'accepte', [], {'route': {'purpose': 'aucun'}}
 
 
@@ -1447,18 +1490,26 @@ def _exec_selection_ecritures(desk, mission, task):
     if not inv:
         raise Stop('inventaire_requis')
     cands = inv.get('conclusions_candidates', [])
+    produits = limits(desk)['destination_subfolder'].strip('/').lower()
+    cands = [c for c in cands if produits not in c['path'].lower()]   # 5.6.118 (lot O) : nos propres projets déposés ne sont jamais des écritures « déposées »
     ours = [c for c in cands if not re.search(r'advers|en reponse|intim|defend', fold(c['name']))]
     theirs = [c for c in cands if re.search(r'advers|en reponse|intim|defend', fold(c['name']))]
     answers = mission['answers']
     chosen_ours, chosen_theirs = answers.get('ecritures_notres'), answers.get('ecritures_adverses')
+    automatique = False
+    if not (chosen_ours and chosen_theirs) and len(ours) == 1 and len(theirs) == 1 and not re.search(r'brouillon|projet', fold(ours[0]['name'] + ' ' + theirs[0]['name'])):
+        # 5.6.118 (lot O) : un seul candidat de chaque côté, sans brouillon : retenu d'office, signalé dans « Reste à vérifier » (jamais caché)
+        chosen_ours, chosen_theirs, automatique = ours[0]['path'], theirs[0]['path'], True
     if not (chosen_ours and chosen_theirs):
         raise Decision('ecritures_ambigues', 'Sélectionner nos dernières conclusions valides et les dernières conclusions adverses (le nom du fichier ne suffit pas).',
                        {'candidates': [{'path': c['path'], 'name': c['name'], 'modified': c['modified'], 'suggested_side': 'adverse' if c in theirs else 'nôtres'} for c in cands[:12]],
                         'fields': ['ecritures_notres', 'ecritures_adverses']})
     result = {'items': [{'texte': chosen_ours, 'statut': 'notres', 'source_ids': [sources5614.source_id(mission['matter'], chosen_ours)]},
                         {'texte': chosen_theirs, 'statut': 'adverses', 'source_ids': [sources5614.source_id(mission['matter'], chosen_theirs)]}],
-              'ours': chosen_ours, 'theirs': chosen_theirs, 'summary': 'Écritures sélectionnées par l’avocat : nôtres %s ; adverses %s' % (chosen_ours.rsplit('/', 1)[-1], chosen_theirs.rsplit('/', 1)[-1])}
-    return result, 'accepte', [], {'route': {'purpose': 'decision_avocat'}}
+              'ours': chosen_ours, 'theirs': chosen_theirs, 'automatique': automatique,
+              'summary': ('Écritures retenues d’office (un seul candidat de chaque côté) : nôtres %s ; adverses %s' if automatique else
+                          'Écritures sélectionnées par l’avocat : nôtres %s ; adverses %s') % (chosen_ours.rsplit('/', 1)[-1], chosen_theirs.rsplit('/', 1)[-1])}
+    return result, 'reserves' if automatique else 'accepte', [], {'route': {'purpose': 'selection_unique' if automatique else 'decision_avocat'}}
 
 
 def _exec_lecture_ecriture(desk, mission, task, side='ours'):
@@ -1474,10 +1525,244 @@ def _exec_lecture_ecriture(desk, mission, task, side='ours'):
     return _exec_lecture_pieces(desk, mission, fake, paths=[path])
 
 
+# ---------------------------------------------------------------------------------------- 5.6.118 (lot O) : résultat complet
+SERVICE_MISSION = 'mission5614'          # producteur inscrit au registre des livrables pour les fichiers d'une mission
+PDF_MIME = 'application/pdf'
+DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+
+
+def _acteur_mission(desk, mission):
+    """Acteur du travail de fond : le propriétaire de la mission, avec son rôle (droits et dossiers réservés relus par chaque module)."""
+    from .missions567 import _role
+    owner = str(mission.get('owner') or 'cabinet')
+    return owner, _role(desk, owner)
+
+
+def _revision_partie(mission, partie):
+    """Compteur de corrections ciblées d'une partie (une correction des pièces ou du PDF produit une nouvelle version, jamais un écrasement)."""
+    rev = (mission.get('answers') or {}).get('revisions_parties') or {}
+    try:
+        return int(rev.get(partie) or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def _rpva_infos(desk, mission):
+    """Destinataire, juridiction et RG du projet RPVA : réponses de l'avocat, procédure de référence du dossier, références du dossier ;
+    rien n'est inventé (une donnée absente reste vide et devient une question ou un point « Reste à vérifier »)."""
+    answers = mission.get('answers') or {}
+    rp = answers.get('rpva') if isinstance(answers.get('rpva'), dict) else {}
+    matter = _matter(desk, mission['matter'])
+    juridiction, rg = str(rp.get('juridiction') or ''), str(rp.get('rg') or '')
+    try:
+        from . import modele5651
+        ref = modele5651.reference_procedure(desk, mission['matter']) or {}
+        juridiction, rg = juridiction or str(ref.get('juridiction') or ''), rg or str(ref.get('rg') or '')
+    except Exception:   # noqa: BLE001 — mémoire du dossier absente : la donnée reste à compléter
+        pass
+    if not rg:
+        for r in matter.get('references') or []:
+            mm = re.search(r'\bRG\s*(?:n\s*[°o]\s*)?(\d{2}/\d{3,6})', str(r), re.I)
+            if mm:
+                rg = mm.group(1)
+                break
+    if not juridiction:
+        from . import profils5614
+        juridiction = profils5614.JURIDICTIONS.get(str(answers.get('juridiction') or ''), '')
+    destinataire = str(rp.get('destinataire') or '')
+    if not destinataire:
+        for c in matter.get('correspondents') or []:
+            if isinstance(c, dict) and fold(str(c.get('role') or '')).replace(' ', '_') in ('avocat_adverse', 'confrere', 'conseil_adverse', 'avocat_de_la_partie_adverse'):
+                destinataire = str(c.get('name') or c.get('email') or '')
+                break
+    return {'destinataire': destinataire[:200], 'juridiction': juridiction[:200], 'rg': rg[:60]}
+
+
+def _questions_rpva(infos):
+    from .resultat56118 import question
+    out = []
+    if not infos['destinataire']:
+        sugg = [{'valeur': 'Greffe — ' + infos['juridiction'], 'libelle': 'Greffe — ' + infos['juridiction']}] if infos['juridiction'] else []
+        out.append(question('rpva:destinataire', 'Destinataire du message RPVA (confrère adverse ou greffe, tel qu’il figure dans e-Barreau)', 'indispensable', sugg,
+                            etape='Projet de message RPVA'))
+    if not infos['rg']:
+        out.append(question('rpva:rg', 'Numéro de RG à mentionner dans l’objet du message', 'facultatif', etape='Projet de message RPVA'))
+    return out
+
+
+def _exec_pieces(desk, mission, task):
+    """Pièces numérotées et tamponnées (``pieces56117``) depuis le bordereau de la mission (source unique) ; les validations humaines de la
+    préparation deviennent des questions regroupées de la mission ; le format est la préférence du cabinet ; production sans modèle."""
+    from . import pieces56117
+    refs, contents = _inputs(desk, mission, task)
+    bordereau = next((c['contenu'] for c in contents if c['type'] == 'bordereau'), None) or {}
+    assembled = next((c['contenu'] for c in contents if c['type'] == 'assemblage'), None) or {}
+    lignes = [{'numero': str(i['numero']), 'intitule': i.get('intitule') or i.get('texte') or '', 'chemin': i.get('path') or ''} for i in bordereau.get('items', [])]
+    exclues = list(bordereau.get('exclues') or [])
+    if not lignes:
+        return ({'items': [], 'fichiers': [], 'exclues_bordereau': exclues, 'summary': 'Aucune pièce citée dans les conclusions : aucune pièce à préparer.'},
+                'reserves', [], {'route': {'purpose': 'deterministe'}})
+    acteur = _acteur_mission(desk, mission)
+    infos = _rpva_infos(desk, mission)
+    btask = next((t for t in _tasks(desk, mission['id']) if t['task_type'] == 'bordereau' and t['artifact']), None)
+    bhash = artifact(desk, btask['artifact'])['content_hash'] if btask else digest(json.dumps(lignes, ensure_ascii=False))
+    cle = 'mission-%s' % digest('pieces5614|%s|%s|%d' % (mission['id'], bhash, _revision_partie(mission, 'pieces')))[:40]
+    acte = {'chemin': assembled.get('path', ''), 'nom': str(assembled.get('path', '')).rsplit('/', 1)[-1] or 'Conclusions', 'sha256': assembled.get('sha256', ''),
+            'type': parcours5614.PARCOURS.get(mission['parcours'], {}).get('document_kind', 'conclusions'), 'date': datetime.now().strftime('%Y-%m-%d'),
+            'juridiction': infos['juridiction'], 'rg': infos['rg'], 'mission': mission['id']}
+    v = pieces56117.preparer_pour_mission(desk, acteur, mission['matter'], acte, lignes, cle)
+    questions = pieces56117.questions_mission(v) if v['etat'] == 'a_valider' else []
+    questions += _questions_rpva(infos)
+    if any(q['niveau'] == 'indispensable' for q in questions):
+        raise Decision('questions_resultat', 'Questions à trancher avant de terminer le résultat (%d) : %s' % (
+            len(questions), ' ; '.join(q['libelle'] for q in questions if q['niveau'] == 'indispensable')[:400]),
+            {'preparation': v['preparation'], 'questions': questions, 'task': task['code']})
+    _mandate_check(desk, mission, task, task.get('generation'))   # aucune production après annulation, pause ou révision
+    v = pieces56117.produire_pour_mission(desk, acteur, mission['matter'], v['preparation'])
+    r = v.get('resultat') or {}
+    numeros_bordereau = [str(i['numero']) for i in bordereau.get('items', [])]
+    numeros_pieces = [str(l['numero']) for l in v['lignes']]
+    coherence = numeros_bordereau == numeros_pieces
+    result = {'preparation': v['preparation'], 'etat': v['etat'], 'dossier_sortie': r.get('dossier', ''), 'format': r.get('format_libelle', ''),
+              'produites': r.get('produites', []), 'manquantes': r.get('manquantes', []), 'exclues': r.get('exclues', []), 'echecs': r.get('echecs', []),
+              'exclues_bordereau': exclues, 'bordereau_docx': r.get('bordereau_docx', ''), 'bordereau_pdf': r.get('bordereau_pdf', ''), 'fusion': r.get('fusion', ''),
+              'envois': r.get('envois'), 'compte_rendu': r.get('compte_rendu', ''), 'fichiers': r.get('fichiers_crees', []), 'coherence_bordereau': coherence,
+              'numeros': numeros_pieces, 'options': v.get('options') or {},
+              'summary': '%d pièce(s) produite(s), %d manquante(s), %d échec(s) · %s' % (len(r.get('produites', [])), len(r.get('manquantes', [])), len(r.get('echecs', [])),
+                                                                                    r.get('format_libelle', ''))}
+    ok = v['etat'] == 'terminee' and coherence and not r.get('manquantes') and not r.get('echecs') and not exclues
+    return result, 'accepte' if ok else 'reserves', [], {'route': {'purpose': 'deterministe_sans_modele'}, 'preparation': v['preparation']}
+
+
+def _texte_pdf(raw, n=4000):
+    try:
+        import io
+        from ._vendor.pypdf import PdfReader
+        return ''.join((p.extract_text() or '') for p in PdfReader(io.BytesIO(raw)).pages)[:n]
+    except Exception:   # noqa: BLE001 — aperçu seulement
+        return ''
+
+
+def _exec_pdf_acte(desk, mission, task):
+    """PDF de l'acte : fonction commune ``questionnaire56117.pdf_rouvert`` (LibreOffice local, PDF rouvert et contrôlé, nom libre à côté du
+    Word, relecture du fichier écrit, registre des livrables). Même Word : même PDF (aucune seconde écriture) ; LibreOffice absent : non produit,
+    signalé dans « Reste à vérifier »."""
+    from .document_projects import _dav
+    from .questionnaire56117 import pdf_rouvert
+    refs, contents = _inputs(desk, mission, task)
+    assembled = next((c['contenu'] for c in contents if c['type'] == 'assemblage'), None)
+    if not assembled:
+        raise Stop('assemblage_requis')
+    key = digest('pdf5614|%s|%s|%s|%d' % (mission['id'], task['id'], assembled['sha256'], _revision_partie(mission, 'pdf')))[:32]
+    op = desk.db.execute('SELECT * FROM ops5614 WHERE id=?', (key,)).fetchone()
+    client = _dav(desk)
+    if op and op['state'] == 'confirme':
+        out = json.loads(op['detail'] or '{}')
+    else:
+        try:
+            docx = client.download(client.stat(assembled['path']))
+        except Stop as ex:
+            raise Stop('word_introuvable:' + str(ex)[:60]) from None
+        if hashlib.sha256(docx).hexdigest() != assembled['sha256']:
+            raise Stop('word_modifie_depuis_l_assemblage')
+        lignes = [l.strip() for l in str(assembled.get('text') or '').splitlines() if 3 <= len(l.strip()) <= 90]
+        valeurs = {'ligne_%d' % i: l for i, l in enumerate(lignes[:4])}
+        _mandate_check(desk, mission, task, task.get('generation'))
+        matter = _matter(desk, mission['matter'])
+        out = pdf_rouvert(desk, client, docx, assembled['path'], valeurs, livrable={
+            'service': SERVICE_MISSION, 'objet': '%s:acte_pdf' % mission['id'], 'matter': mission['matter'], 'kind': 'conclusions',
+            'title': '%s (PDF)' % parcours5614.PARCOURS.get(mission['parcours'], {}).get('label', 'Acte'), 'owner': str(mission.get('owner') or ''),
+            'provenance': {'producteur': SERVICE_MISSION, 'mission': mission['id'], 'docx': assembled['path'], 'docx_sha256': assembled['sha256']},
+            'label': 'PDF de l’acte (mission, %s)' % matter_display(matter)[:60]})
+        if out.get('pdf_chemin') and out.get('etat_pdf') in ('verifie', 'a_relire'):
+            relu = client.download(client.stat(out['pdf_chemin']))
+            out['apercu'] = _texte_pdf(relu, 600)
+            desk.db.execute('INSERT OR REPLACE INTO ops5614 VALUES(?,?,?,?,?,?,?,?,?,?)', (key, mission['id'], task['id'], 'pdf_acte', 'confirme', out['pdf_sha256'],
+                                                                                         out['pdf_chemin'], json.dumps(out, ensure_ascii=False), _now_iso(), _now_iso()))
+            desk.db.commit()
+    etat = out.get('etat_pdf', 'indisponible')
+    result = {'path': out.get('pdf_chemin', ''), 'sha256': out.get('pdf_sha256', ''), 'pages': out.get('pdf_pages', 0), 'etat_pdf': etat, 'controle': out.get('controle_pdf', {}),
+              'livrable': out.get('livrable', ''), 'apercu': out.get('apercu', ''), 'word_sha256': assembled['sha256'],
+              'summary': {'verifie': 'PDF rouvert et contrôlé', 'a_relire': 'PDF rouvert : un passage attendu non retrouvé', 'a_verifier': 'PDF écrit, relecture à vérifier',
+                          'indisponible': 'PDF non produit (LibreOffice absent ou conversion impossible)', 'non_conforme': 'PDF illisible : non retenu'}.get(etat, etat)}
+    return result, 'accepte' if etat == 'verifie' else 'reserves', [], {'route': {'purpose': 'conversion_locale'}, 'etat_pdf': etat}
+
+
+def _inscrire(desk, mission, client, cle, chemin, mime, titre, kind):
+    """Fichier produit par la mission inscrit au registre des livrables (relu, empreinte constatée) ; rend la référence « l|document|version »
+    acceptée par ``envoi_portail56111`` (le navigateur ne fournit jamais d'octets)."""
+    from . import livrables5689 as liv
+    raw = client.download(client.stat(chemin))
+    sha = hashlib.sha256(raw).hexdigest()
+    sortie = liv.Sortie(desk, SERVICE_MISSION, '%s:%s' % (mission['id'], cle), sha, matter=mission['matter'], kind=kind, title=titre[:200], path=chemin, mime=mime,
+                        sha256=sha, provenance={'producteur': SERVICE_MISSION, 'mission': mission['id']}, owner=str(mission.get('owner') or ''), label=titre[:120])
+    item = sortie.constater(client, chemin, raw)
+    if not item or not item.get('document_id') or str(item.get('version_id') or '').startswith('reserve:') or item.get('production_state') != 'verified':
+        raise Stop('inscription_registre_impossible')
+    return 'l|%s|%s' % (item['document_id'], item['version_id'])
+
+
+def _exec_projet_rpva(desk, mission, task):
+    """Projet de message RPVA : destinataire, objet, texte, pièces jointes (conclusions en PDF — ou en Word si le PDF manque —, bordereau,
+    pièces tamponnées), inscrits au registre des livrables puis remis à ``envoi_portail56111.projet`` (état « projet », AUCUN code émis
+    avant la validation de l'ensemble). Rien n'est envoyé : l'avocat transmet lui-même (certificat et code PIN)."""
+    from . import envoi_portail56111 as portail
+    from .document_projects import _dav
+    refs, contents = _inputs(desk, mission, task)
+    assembled = next((c['contenu'] for c in contents if c['type'] == 'assemblage'), None)
+    pieces = next((c['contenu'] for c in contents if c['type'] == 'pieces'), None) or {}
+    pdf = next((c['contenu'] for c in contents if c['type'] == 'pdf_acte'), None) or {}
+    if not assembled:
+        raise Stop('assemblage_requis')
+    infos = _rpva_infos(desk, mission)
+    if not infos['destinataire']:
+        raise Decision('questions_resultat', 'Destinataire du message RPVA à préciser.', {'questions': _questions_rpva(infos), 'task': task['code']})
+    client = _dav(desk)
+    matter = _matter(desk, mission['matter'])
+    jointes = []
+    if pdf.get('path') and pdf.get('etat_pdf') in ('verifie', 'a_relire'):
+        jointes.append(('acte_pdf', pdf['path'], PDF_MIME, 'Conclusions (PDF)', 'conclusions'))
+    else:
+        jointes.append(('acte_word', assembled['path'], DOCX_MIME, 'Conclusions (Word)', 'conclusions'))
+    if pieces.get('bordereau_pdf'):
+        jointes.append(('bordereau_pdf', pieces['bordereau_pdf'], PDF_MIME, 'Bordereau de communication de pièces', 'bordereau'))
+    for p in pieces.get('produites') or []:
+        if p.get('fichier'):
+            jointes.append(('piece:%s' % p['numero'], p['fichier'], PDF_MIME, 'Pièce n° %s – %s' % (p['numero'], p.get('intitule', '')), 'piece'))
+    jointes = jointes[:portail.MAX_PIECES]
+    _mandate_check(desk, mission, task, task.get('generation'))
+    refs_pieces = [{'rang': i, 'ref': _inscrire(desk, mission, client, cle, chemin, mime, titre, kind)} for i, (cle, chemin, mime, titre, kind) in enumerate(jointes, 1)]
+    numeros = [p['numero'] for p in (pieces.get('produites') or []) if p.get('fichier')]
+    label = parcours5614.PARCOURS.get(mission['parcours'], {}).get('label', 'Conclusions')
+    objet = '%s – %s%s' % (label, matter_display(matter)[:120], (' – RG %s' % infos['rg']) if infos['rg'] else '')
+    message = ('Madame, Monsieur,\n\nVeuillez trouver ci-joints nos %s dans l’affaire %s%s, ainsi que le bordereau de communication de pièces%s.\n\n'
+               'Bien confraternellement.') % (label.lower(), matter_display(matter)[:120], (' (RG %s)' % infos['rg']) if infos['rg'] else '',
+                                             (' et les pièces n° %s' % ', '.join(numeros)) if numeros else '')
+    precedent = desk.db.execute("SELECT a.content FROM artifacts5614 a WHERE a.task=? AND a.state IN ('actif','remplace') ORDER BY a.version DESC LIMIT 1", (task['id'],)).fetchone()
+    ancien = (json.loads(precedent['content']) or {}).get('envoi', '') if precedent else ''
+    cle = 'mission-%s' % digest('rpva5614|%s|%s|%s' % (mission['id'], json.dumps(refs_pieces), json.dumps([infos, objet, message], ensure_ascii=False)))[:40]
+    v = portail.projet(desk, _acteur_mission(desk, mission), {'cle': cle, 'dossier': mission['matter'], 'destinataire': infos['destinataire'], 'objet': objet,
+                                                             'message': message, 'juridiction': infos['juridiction'], 'rg': infos['rg'], 'pieces': refs_pieces,
+                                                             'remplace': ancien if ancien != '' else ''})
+    rec = v['recapitulatif']
+    result = {'envoi': v['id'], 'etat': v['etat'], 'etat_libelle': v['etat_libelle'], 'profil': v['profil'], 'destinataire': rec['destinataire'], 'objet': rec['objet'],
+              'message': rec['message'], 'message_sha256': rec['message_sha256'], 'juridiction': rec['juridiction'], 'rg': rec['rg'],
+              'pieces': rec['pieces'], 'contenu_sha256': portail._envoi(desk, v['id'])['contenu_sha256'], 'envoi_automatique': False,
+              'summary': 'Projet de message RPVA (%d pièce(s) jointe(s)) : aucun code émis avant votre validation ; rien n’est envoyé.' % len(rec['pieces'])}
+    return result, 'accepte' if v['profil'] else 'reserves', [], {'route': {'purpose': 'deterministe_sans_envoi'}, 'envoi': v['id']}
+
+
 EXECUTORS = {'cadrage': _exec_cadrage, 'inventaire': _exec_inventaire, 'lecture_pieces': _exec_lecture_pieces, 'lecture_echanges': _exec_lecture_echanges, 'agenda': _exec_agenda,
              'analyse': _exec_analyse, 'profil': _exec_profil, 'recherche': _exec_recherche, 'section': _exec_section, 'bordereau': _exec_bordereau, 'assemblage': _exec_assemblage,
              'correction': _exec_correction, 'presentation': _exec_presentation, 'selection_ecritures': _exec_selection_ecritures,
-             'lecture_ecriture': lambda d, m, t: _exec_lecture_ecriture(d, m, t, 'ours'), 'lecture_ecriture_adverse': lambda d, m, t: _exec_lecture_ecriture(d, m, t, 'theirs')}
+             'lecture_ecriture': lambda d, m, t: _exec_lecture_ecriture(d, m, t, 'ours'), 'lecture_ecriture_adverse': lambda d, m, t: _exec_lecture_ecriture(d, m, t, 'theirs'),
+             'pieces': _exec_pieces, 'pdf_acte': _exec_pdf_acte, 'projet_rpva': _exec_projet_rpva}   # 5.6.118 (lot O)
+# 5.6.118 (lots O4 et O5) : sous-missions de la recherche approfondie (``recherche_approfondie56118``) — fiches fermées de l'adversaire et de
+# notre dossier, lectures facultatives, recherches complémentaires, relecture contradictoire, note de synthèse ; même moteur (dépendances,
+# bail, budget, pause, reprise, annulation). Chaque exécuteur inscrit ses transports au journal des échanges du lot I2, sous la mission.
+from . import recherche_approfondie56118 as _approfondie   # noqa: E402 — le module n'importe taches5614 qu'à l'exécution
+_approfondie.enregistrer(EXECUTORS)
+TASK_TYPES = TASK_TYPES + tuple(k for k in _approfondie.EXECUTEURS if k not in TASK_TYPES)
 
 
 # ---------------------------------------------------------------------------------------- pilotage par l'avocat
@@ -1549,9 +1834,14 @@ def control(desk, data, owner='cabinet', admin=False):
     elif action == 'validate':
         # 5.6.24 (F03) : l'empreinte est exigée ; le fichier est RELU à son chemin courant et ses octets comparés au document présenté ; révision du
         # plan et profil vérifiés ; transition conditionnelle ; validation immuable (hash, auteur, heure) ; en cas d'écart, « validation à renouveler ».
+        if data.get('empreinte'):   # 5.6.118 (lot O) : validation de l'ENSEMBLE, sur l'empreinte de la carte « Résultat à valider »
+            return _valider_ensemble(desk, m, data, owner, admin, now)
         expected = str(data.get('sha256') or '')
         if not expected:
             raise Stop('empreinte_requise')
+        pres_ensemble = _presentation(desk, m['id'])
+        if len(((pres_ensemble or {}).get('resultat') or {}).get('elements') or []) > 1:
+            raise Stop('empreinte_requise')   # un résultat de plusieurs fichiers se valide en entier, jamais par le seul Word
         row = desk.db.execute("SELECT a.id,a.content FROM artifacts5614 a JOIN tasks5614 t ON t.artifact=a.id WHERE a.mission=? AND t.task_type='assemblage' AND a.state='actif' ORDER BY a.created DESC LIMIT 1", (m['id'],)).fetchone()
         if not row:
             raise Stop('aucun_projet_a_valider')
@@ -1717,6 +2007,17 @@ def decide(desk, data, owner='cabinet', admin=False):
             else:
                 desk.db.execute("UPDATE ops5614 SET state='abandonne',detail=?,updated=? WHERE id=?", (json.dumps({**detail, 'abandoned_by': owner, 'choice': choice}), now, op['id']))
         desk.audit('mission5614_effet_rapproche', {'mission': m['id'], 'op': str(payload.get('op') or ''), 'choice': choice, 'author': owner})
+    elif d['kind'] == 'questions_resultat':   # 5.6.118 (lot O) : questions regroupées du résultat (pièces en doute, destinataire du projet RPVA…)
+        reponses = {str(k): str(v or '').strip()[:400] for k, v in answer.items() if isinstance(k, str)}
+        pieces_rep = {k: v for k, v in reponses.items() if k.startswith('piece:') and v}
+        if pieces_rep and payload.get('preparation'):
+            from . import pieces56117
+            pieces56117.appliquer_reponses_mission(desk, _acteur_mission(desk, m), m['matter'], payload['preparation'], pieces_rep)
+        rp = dict(answers.get('rpva') or {}) if isinstance(answers.get('rpva'), dict) else {}
+        for k, v in reponses.items():
+            if k.startswith('rpva:') and v and k[5:] in ('destinataire', 'juridiction', 'rg'):
+                rp[k[5:]] = v
+        answers['rpva'] = rp
     elif d['kind'] == 'validation':
         raise Stop('utiliser_action_validate')
     desk.db.execute('UPDATE missions5614 SET answers=?,updated=? WHERE id=?', (json.dumps(answers, ensure_ascii=False), now, m['id']))
@@ -1789,3 +2090,315 @@ def run_pending(desk, ident, max_rounds=40):
 
 
 DECISION_LABELS.update({'perimetre_lecture': 'Périmètre de lecture des pièces', 'sources_modifiees': 'Dossier modifié depuis l’inventaire', 'effet_incertain': 'Dépôt interrompu à vérifier'})   # 5.6.24
+DECISION_LABELS.update({'questions_resultat': 'Questions à trancher'})   # 5.6.118 (lot O)
+
+
+# ---------------------------------------------------------------------------------------- 5.6.118 (lot O) : carte « Résultat à valider »
+# Parties corrigeables d'une mission : chaque partie désigne les tâches relancées par une correction ciblée (``control(action='revise')``
+# invalide ces tâches et celles qui en dépendent, et conserve les autres résultats). Les tâches « pièces » et « PDF » repartent sous une
+# nouvelle clé (nouvelle version, jamais d'écrasement) ; corriger les conclusions ne refait pas les pièces si le bordereau est inchangé.
+PARTIES = (('acte', 'Les conclusions (texte)', ('section',)), ('bordereau', 'Le bordereau des pièces', ('bordereau',)),
+           ('pieces', 'Les pièces tamponnées', ('pieces',)), ('pdf', 'Le PDF des conclusions', ('pdf_acte',)), ('rpva', 'Le projet de message RPVA', ('projet_rpva',)))
+
+
+def _presentation(desk, ident):
+    row = desk.db.execute("SELECT a.content FROM artifacts5614 a JOIN tasks5614 t ON t.artifact=a.id WHERE a.mission=? AND t.task_type='presentation' AND a.state='actif' "
+                          "ORDER BY a.created DESC LIMIT 1", (ident,)).fetchone()
+    return json.loads(row['content']) if row else None
+
+
+def _parties(tasks):
+    out = []
+    for code, libelle, types in PARTIES:
+        codes = [t['code'] for t in tasks if t['task_type'] in types]
+        if codes:
+            out.append({'code': code, 'libelle': libelle, 'taches': codes})
+    return out
+
+
+def _carte_package(desk, mission, tasks, assembled, package):
+    """Manifeste complet du résultat : conclusions Word, PDF rouvert, bordereau Word et PDF, pièces tamponnées, envois e-Barreau, compte rendu,
+    projet RPVA ; « Reste à vérifier » (jamais caché) ; parties corrigeables. Lots O4 et O5 : les sous-missions y ajoutent leurs éléments
+    (``recherche_approfondie56118.pour_carte`` : note de synthèse, questions au client, relecture contradictoire)."""
+    from . import resultat56118 as R
+    by_type = {}
+    for t in tasks:
+        if t['artifact']:
+            a = artifact(desk, t['artifact'])
+            if a and a['state'] == 'actif':
+                by_type.setdefault(t['task_type'], []).append((t, a['content']))
+    first = lambda typ: (by_type.get(typ) or [(None, {})])[0][1]
+    label = parcours5614.PARCOURS.get(mission.get('parcours'), {}).get('label', 'Acte')
+    acte_role = 'acte_word' if mission.get('parcours') == 'conclusions' else 'document'
+    elements = [R.element(acte_role, '%s (Word)' % label, 'acte', assembled['path'], assembled['sha256'], apercu=assembled.get('text', ''), etat='pret',
+                          origine='Modèle : ' + str((assembled.get('template') or {}).get('label', '')))]
+    reste = []
+    pdf = first('pdf_acte')
+    if 'pdf_acte' in by_type:
+        if pdf.get('path'):
+            elements.append(R.element('acte_pdf', '%s (PDF rouvert)' % label, 'pdf', pdf['path'], pdf['sha256'], pages=pdf.get('pages', 0), apercu=pdf.get('apercu', ''),
+                                      etat='pret' if pdf.get('etat_pdf') == 'verifie' else 'a_verifier', motif=pdf.get('summary', '')))
+        else:
+            elements.append(R.element('acte_pdf', '%s (PDF)' % label, 'pdf', etat='indisponible', motif=pdf.get('summary', '')))
+        if pdf.get('etat_pdf') != 'verifie':
+            reste.append('PDF des conclusions : %s.' % pdf.get('summary', 'non produit'))
+    pc = first('pieces')
+    if 'pieces' in by_type:
+        natures = {'bordereau_docx': 'bordereau_word', 'bordereau_pdf': 'bordereau_pdf', 'fusion': 'pieces_fusion', 'envoi': 'envoi_ebarreau', 'compte_rendu': 'compte_rendu'}
+        produites = {p.get('fichier'): p for p in pc.get('produites') or []}
+        for f in pc.get('fichiers') or []:
+            if f.get('nature') == 'piece':
+                p = produites.get(f['chemin'], {})
+                elements.append(R.element('piece', 'Pièce n° %s – %s' % (p.get('numero', ''), p.get('intitule', '')), 'pieces', f['chemin'], f['sha256'], f.get('taille', 0),
+                                          p.get('pages', 0), apercu='%d page(s), tampon « Pièce n° %s »' % (p.get('pages', 0), p.get('numero', '')), numero=p.get('numero', '')))
+            elif f.get('nature') in natures:
+                role = natures[f['nature']]
+                elements.append(R.element(role, R.ROLES_ELEMENT[role] + (' – ' + f['chemin'].split('/Envois e-Barreau/', 1)[-1] if role == 'envoi_ebarreau' else ''),
+                                          'pieces' if role != 'bordereau_word' and role != 'bordereau_pdf' else 'bordereau', f['chemin'], f['sha256'], f.get('taille', 0)))
+        for x in pc.get('manquantes') or []:
+            reste.append('Pièce n° %s – %s : aucun fichier dans le dossier ; elle figure au bordereau, à fournir avant l’envoi.' % (x['numero'], x['intitule']))
+        for x in pc.get('echecs') or []:
+            reste.append('%s : %s (fichier non remplacé).' % (('Pièce n° %s' % x['numero']) if x.get('numero') else x.get('intitule', ''), x.get('motif', '')))
+        for x in pc.get('exclues') or []:
+            reste.append('Pièce n° %s – %s exclue : %s.' % (x['numero'], x['intitule'], x.get('motif', '')))
+        for x in pc.get('exclues_bordereau') or []:
+            reste.append('Pièce n° %s citée dans les conclusions mais non communicable (%s) : retirer la citation.' % (x['numero'], x.get('motif', 'document interne')))
+        if pc.get('etat') == 'terminee' and not pc.get('coherence_bordereau', True):
+            reste.append('Les numéros des pièces produites diffèrent du bordereau des conclusions : à vérifier.')
+        if (pc.get('envois') or {}).get('alertes'):
+            reste += list(pc['envois']['alertes'])
+    rp = first('projet_rpva')
+    if 'projet_rpva' in by_type and rp.get('envoi'):
+        elements.append(R.element('projet_rpva', 'Projet de message RPVA à %s' % rp.get('destinataire', ''), 'rpva', '', rp.get('contenu_sha256', ''),
+                                  apercu='Objet : %s · %d pièce(s) jointe(s) · %s' % (rp.get('objet', ''), len(rp.get('pieces') or []), rp.get('message', '')),
+                                  etat='pret' if rp.get('profil') else 'a_verifier', origine=rp.get('envoi', '')))
+        if not rp.get('profil'):
+            reste.append('Aucun profil e-Barreau déclaré : déclarez-le (Paramètres › Messages procéduraux) avant la confirmation du message.')
+        reste.append('Le message RPVA reste un projet : après votre validation, recopiez le code de confirmation puis transmettez-le vous-même dans e-Barreau (certificat et code PIN).')
+        if not rp.get('rg'):
+            reste.append('Numéro de RG absent de l’objet du message : à compléter.')
+    sel = first('selection_ecritures')
+    if sel.get('automatique'):
+        reste.append(sel.get('summary', '') + ' : vérifiez qu’il s’agit bien des dernières versions déposées.')
+    rech = first('recherche')
+    if 'recherche' in by_type and not rech.get('verified_count'):
+        reste.append('Aucune référence juridique vérifiée par un connecteur (%s) : le droit cité reste à vérifier.' % (rech.get('summary', '') or 'connecteurs absents'))
+    for x in assembled['control'].get('reserves', [])[:10]:
+        reste.append('Contrôle : ' + str(x))
+    if assembled['control'].get('defects'):
+        reste.append('Contrôle : %d défaut(s) relevé(s) dans le document (détail dans la fiche de contrôle).' % len(assembled['control']['defects']))
+    for x in (assembled.get('control_sheet') or {}).get('a_completer', [])[:10]:
+        reste.append('À compléter dans le document : ' + str(x))
+    for q in package.get('decisions_residuelles') or []:
+        reste.append('Décision en attente : ' + str(q))
+    approfondie = _approfondie.pour_carte(desk, mission, tasks, by_type)   # 5.6.118 (lots O4 et O5) : note, questions au client, relecture
+    elements += approfondie['elements']
+    reste += approfondie['reste']
+    return R.carte(R.TITRE, elements, reste, parties=_parties(tasks), etat='a_valider', source='mission5614', objet=mission['id'],
+                   resume='%s — %s' % (label, matter_display(_matter(desk, mission['matter']))),
+                   extra={'approfondie': approfondie['section']} if approfondie['section'] else None)
+
+
+def _valider_ensemble(desk, m, data, owner, admin, now):
+    """Validation de l'ENSEMBLE sur l'empreinte de la carte : empreinte affichée = empreinte courante ; chaque fichier relu (empreinte
+    comparée) ; révision du plan et profil inchangés ; validation immuable (auteur, heure, empreinte). Tout écart : « à renouveler »."""
+    from . import resultat56118 as R
+    from .document_projects import _dav
+    expected = str(data.get('empreinte') or '')
+    if m['validation'] != 'a_decider':
+        raise Stop('validation_non_demandee')
+    pres = _presentation(desk, m['id'])
+    carte = (pres or {}).get('resultat')
+    if not carte:
+        raise Stop('aucun_projet_a_valider')
+    if expected != carte['empreinte'] or R.empreinte(carte['elements'], carte['reste_a_verifier']) != carte['empreinte']:
+        raise Stop('empreinte_perimee')
+    changed = []
+    if pres.get('plan_revision') is not None and int(pres['plan_revision']) != int(m['plan_revision']):
+        changed.append('révision du plan')
+    if (pres.get('profile') or '') != (m.get('profile') or ''):
+        changed.append('profil procédural')
+    row = desk.db.execute("SELECT a.id FROM artifacts5614 a JOIN tasks5614 t ON t.artifact=a.id WHERE a.mission=? AND t.task_type='assemblage' AND a.state='actif' ORDER BY a.created DESC LIMIT 1",
+                          (m['id'],)).fetchone()
+    if pres.get('artifact_id') and (not row or row['id'] != pres['artifact_id']):
+        changed.append('document assemblé')
+    changed += R.relire(_dav(desk), carte['elements'])
+    if changed:
+        desk.db.execute("UPDATE missions5614 SET validation='a_renouveler',updated=? WHERE id=? AND validation='a_decider'", (now, m['id']))
+        desk.db.commit()
+        desk.audit('mission5614_validation_refusee', {'mission': m['id'], 'changed': changed[:10]})
+        raise Stop('resultat_modifie_depuis_presentation:' + '; '.join(changed)[:160])
+    motive = str(data.get('motive') or data.get('motif') or '')[:500]
+    assembled = next((c for c in [json.loads(r['content']) for r in desk.db.execute(
+        "SELECT a.content FROM artifacts5614 a JOIN tasks5614 t ON t.artifact=a.id WHERE a.mission=? AND t.task_type='assemblage' AND a.state='actif'", (m['id'],))]), {})
+    if (assembled.get('control') or {}).get('outcome') == 'bloque' and not motive:
+        raise Stop('validation_malgre_blocage_motif_requis')
+    if desk.db.in_transaction:
+        desk.db.commit()
+    desk.db.execute('BEGIN IMMEDIATE')
+    cur = desk.db.execute("UPDATE missions5614 SET validation='validee',validated_hash=?,state='validee',updated=? WHERE id=? AND validation='a_decider' AND plan_revision=? AND mandate=?",
+                          (expected, now, m['id'], m['plan_revision'], m.get('mandate') or 1))
+    if not cur.rowcount:
+        desk.db.rollback()
+        raise Stop('validation_concurrente_version_changee')
+    desk.db.execute('INSERT INTO validations5614 VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
+                    (digest('validation5614|%s|%s|%s' % (m['id'], expected, now))[:32], m['id'], row['id'] if row else '', expected, expected,
+                     '(ensemble : %d élément(s))' % len(carte['elements']), owner, m['plan_revision'], m.get('profile') or '', m.get('snapshot') or '', motive, now))
+    desk.db.execute("UPDATE decisions5614 SET state='repondue',answer=?,updated=? WHERE mission=? AND kind='validation' AND state='a_decider'",
+                    (json.dumps({'validated': True, 'motive': motive, 'empreinte': expected, 'author': owner, 'elements': len(carte['elements'])}), now, m['id']))
+    desk.db.commit()
+    desk.audit('mission5614_validee', {'mission': m['id'], 'empreinte': expected, 'elements': len(carte['elements']), 'author': owner, 'motive': bool(motive), 'envoye': False})
+    return get(desk, m['id'], owner, admin)
+
+
+def carte_resultat(desk, ident, owner='cabinet', admin=False, prefix=''):
+    """Carte « Résultat à valider » d'une mission : questions regroupées (décisions ouvertes), manifeste et reste à vérifier (une fois la
+    présentation faite), état de la validation, parties corrigeables. Lecture seule."""
+    from . import resultat56118 as R
+    m = get(desk, ident, owner, admin, prefix)
+    tache = next((t for t in m['tasks'] if t['task_type'] == 'presentation'), None)
+    # une présentation périmée (correction ciblée en cours, parent republié) n'est plus « à valider » : la carte repasse « En préparation »
+    pres = _presentation(desk, m['id']) if tache and tache['run_state'] == 'terminee' and tache['result_outcome'] in OK_OUTCOMES else None
+    questions = R.questions_de([d for d in m['decisions'] if d['state'] == 'a_decider'])
+    if pres and pres.get('resultat'):
+        carte = dict(pres['resultat'])
+        carte['questions'] = questions
+    else:
+        carte = R.carte(R.TITRE, [], [], questions, _parties(m['tasks']), etat='questions' if questions else 'en_preparation', source='mission5614', objet=m['id'],
+                        resume=m['next_action'])
+    etat = {'validee': 'validee', 'a_renouveler': 'a_renouveler', 'a_decider': 'a_valider'}.get(m['validation'], carte['etat'])
+    if questions and etat not in ('validee',):
+        etat = 'questions' if not pres else etat
+    derniere = m['validations'][-1] if m['validations'] else None
+    carte.update(etat=etat, etat_libelle=R.ETATS_VALIDATION.get(etat, etat), mission=m['id'], mission_etat=m['state'], mission_libelle=m['label'],
+                 prochaine_action=m['next_action'], progression=m['progress'], validation=derniere if m['validation'] == 'validee' else None,
+                 url=m['url'], validable=m['validation'] == 'a_decider' and bool(pres and pres.get('resultat')))
+    for n, e in enumerate(carte.get('elements') or []):
+        e['n'] = n
+    return carte
+
+
+def fichier_resultat(desk, ident, owner, admin, n):
+    """Fichier n° ``n`` du manifeste, relu et servi seulement si son empreinte est celle présentée."""
+    from .document_projects import _dav
+    _mission_row(desk, ident, owner, admin)
+    pres = _presentation(desk, ident) or {}
+    elements = (pres.get('resultat') or {}).get('elements') or []
+    if not re.fullmatch(r'\d{1,4}', str(n)) or int(n) >= len(elements) or not elements[int(n)].get('chemin'):
+        raise Stop('introuvable')
+    e = elements[int(n)]
+    client = _dav(desk)
+    try:
+        raw = client.download(client.stat(e['chemin']))
+    except Stop:
+        raise Stop('introuvable') from None
+    if hashlib.sha256(raw).hexdigest() != e['sha256']:
+        raise Stop('resultat_modifie_depuis_presentation')
+    nom = e['chemin'].rsplit('/', 1)[-1]
+    mime = 'application/pdf' if nom.lower().endswith('.pdf') else (DOCX_MIME if nom.lower().endswith('.docx') else 'text/plain; charset=utf-8')
+    return nom, raw, mime
+
+
+def repondre_resultat(desk, ident, reponses, owner='cabinet', admin=False, prefix=''):
+    """Réponses aux questions regroupées : {décision: {champ: valeur}} ; chaque décision de CETTE mission est tranchée par ``decide`` (les
+    tâches concernées repartent seules) ; les réponses vides laissent la question ouverte."""
+    m = _mission_row(desk, ident, owner, admin)
+    if not isinstance(reponses, dict) or len(reponses) > 20:
+        raise Stop('reponse_invalide')
+    for did, champs in reponses.items():
+        d = desk.db.execute('SELECT * FROM decisions5614 WHERE id=? AND mission=?', (str(did), m['id'])).fetchone()
+        if not d:
+            raise Stop('introuvable')
+        if d['state'] not in ('a_decider', 'reportee'):
+            raise Stop('decision_deja_traitee')
+        if not isinstance(champs, dict):
+            raise Stop('reponse_invalide')
+        champs = {str(k)[:80]: str(v or '').strip()[:400] for k, v in champs.items()}
+        if not any(champs.values()):
+            continue
+        if d['kind'] in ('profil_ambigu', 'profil_hors_couverture') and 'choix' in champs:
+            champs = {'profile': champs['choix']}
+        elif d['kind'] == 'reserve' and 'choix' in champs:
+            champs = {'decision': champs['choix']}
+        decide(desk, {'id': d['id'], 'answer': champs}, owner, admin)
+    return carte_resultat(desk, ident, owner, admin, prefix)
+
+
+def corriger_resultat(desk, ident, partie, instruction, owner='cabinet', admin=False, prefix=''):
+    """Correction ciblée : seule la partie choisie (et ce qui en dépend) repart ; les autres résultats sont conservés ; la validation
+    éventuelle est retirée (nouvelle empreinte à valider)."""
+    m = _mission_row(desk, ident, owner, admin)
+    tasks = _tasks(desk, m['id'])
+    cible = next((p for p in _parties(tasks) if p['code'] == partie), None)
+    if cible is None:
+        raise Stop('partie_inconnue')
+    instruction = re.sub(r'\s+', ' ', str(instruction or '')).strip()
+    answers = json.loads(m['answers'] or '{}')
+    rev = dict(answers.get('revisions_parties') or {})
+    rev[partie] = int(rev.get(partie) or 0) + 1
+    answers['revisions_parties'] = rev
+    desk.db.execute('UPDATE missions5614 SET answers=?,updated=? WHERE id=?', (json.dumps(answers, ensure_ascii=False), _now_iso(), m['id']))
+    if m['state'] == 'validee':
+        desk.db.execute("UPDATE missions5614 SET state='active',validation='non_demandee' WHERE id=?", (m['id'],))
+    desk.db.commit()
+    control(desk, {'id': m['id'], 'action': 'revise', 'codes': cible['taches'], 'instruction': instruction if len(instruction) >= 3 else ''}, owner, admin)
+    desk.audit('mission5614_correction_ciblee', {'mission': m['id'], 'partie': partie, 'taches': cible['taches']})
+    return carte_resultat(desk, ident, owner, admin, prefix)
+
+
+def valider_resultat(desk, ident, empreinte_affichee, motif='', owner='cabinet', admin=False, prefix=''):
+    """Validation de l'ensemble par l'avocat, puis activation du projet RPVA (code de confirmation émis, affiché une fois) ; rien n'est
+    envoyé : l'avocat confirme et transmet lui-même. Sans profil e-Barreau, le projet reste un projet (signalé)."""
+    if not empreinte_affichee:
+        raise Stop('empreinte_requise')
+    control(desk, {'id': ident, 'action': 'validate', 'empreinte': empreinte_affichee, 'motive': motif}, owner, admin)
+    carte = carte_resultat(desk, ident, owner, admin, prefix)
+    rpva = next((e for e in carte['elements'] if e['role'] == 'projet_rpva'), None)
+    carte['rpva'] = None
+    if rpva and rpva.get('origine'):
+        from . import envoi_portail56111 as portail
+        from .missions567 import _role
+        try:
+            v = portail.activer_projet(desk, (owner, _role(desk, owner)), rpva['origine'])
+            carte['rpva'] = {'envoi': v['id'], 'etat': v['etat'], 'code': v.get('code'), 'expire': v.get('expire'), 'message': v.get('message', '')}
+        except Stop as ex:
+            code = str(ex).split(':')[0]
+            carte['rpva'] = {'envoi': rpva['origine'], 'etat': 'projet', 'code': None, 'erreur': code, 'message': portail.message(code)}
+    return carte
+
+# ---------------------------------------------------------------------------------------- 5.6.118 (lot O, cas 2 et cas 3) : acte et formalité
+# Enregistrement PARESSEUX (aucun import ici : ``actes56118`` et ``formalite_mission56118`` importent ce module) des exécuteurs des parcours
+# « acte » et « formalite » (``parcours5614.ACTE``, ``FORMALITE``), de leurs parties corrigeables et de leurs types de tâches. La tâche
+# « presentation » de ces deux parcours rend la carte commune « Résultat à valider » propre à leur paquet (manifeste, reste à vérifier) ; pour
+# tout autre parcours, l'exécuteur « presentation » enregistré au-dessus est appelé tel quel (aucun changement pour les conclusions).
+def _lot_o(module, nom):
+    def executer(desk, mission, task):
+        from importlib import import_module
+        return getattr(import_module('agent.' + module), nom)(desk, mission, task)
+    executer.__name__ = '_lot_o_' + nom
+    return executer
+
+
+EXECUTORS.update({'acte_besoin': _lot_o('actes56118', 'exec_besoin'), 'acte_trame': _lot_o('actes56118', 'exec_trame'),
+                  'acte_questions': _lot_o('actes56118', 'exec_questions'), 'acte_redaction': _lot_o('actes56118', 'exec_redaction'),
+                  'acte_relecture': _lot_o('actes56118', 'exec_relecture'), 'acte_pdf': _lot_o('actes56118', 'exec_pdf'),
+                  'formalite_cadrage': _lot_o('formalite_mission56118', 'exec_cadrage'), 'formalite_pieces': _lot_o('formalite_mission56118', 'exec_pieces'),
+                  'formalite_donnees': _lot_o('formalite_mission56118', 'exec_donnees'),
+                  'formalite_navigateur': _lot_o('formalite_mission56118', 'exec_navigateur'),
+                  'formalite_synthese': _lot_o('formalite_mission56118', 'exec_synthese')})
+_PRESENTATIONS_LOT_O = {'acte': _lot_o('actes56118', 'exec_presentation'), 'formalite': _lot_o('formalite_mission56118', 'exec_presentation')}
+
+
+def _presentation_par_parcours(desk, mission, task, _commune=EXECUTORS['presentation']):
+    propre = _PRESENTATIONS_LOT_O.get(str(mission.get('parcours') or ''))
+    return propre(desk, mission, task) if propre else _commune(desk, mission, task)
+
+
+EXECUTORS['presentation'] = _presentation_par_parcours
+TASK_TYPES = TASK_TYPES + ('acte_besoin', 'acte_trame', 'acte_questions', 'acte_redaction', 'acte_relecture', 'acte_pdf', 'formalite_cadrage',
+                           'formalite_pieces', 'formalite_donnees', 'formalite_navigateur', 'formalite_synthese')
+PARTIES = PARTIES + (('acte_texte', 'L’acte (texte)', ('acte_redaction',)), ('acte_word', 'Le Word de l’acte (mise en forme et relecture)', ('acte_relecture',)),
+                     ('acte_pdf', 'Le PDF de l’acte', ('acte_pdf',)), ('formalite_pieces', 'Les pièces de la formalité', ('formalite_pieces',)),
+                     ('formalite_donnees', 'Les données de la formalité', ('formalite_donnees',)),
+                     ('formalite_navigateur', 'L’étape sur le Guichet unique (poste)', ('formalite_navigateur',)),
+                     ('formalite_recapitulatif', 'Le contrôle du récapitulatif', ('formalite_synthese',)))

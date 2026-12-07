@@ -30,6 +30,13 @@ manque ou a changé (relancer ne crée aucun doublon) ; rien de ce que le cabine
   ``large-v3-turbo`` : plusieurs minutes par phrase) : ``base`` par défaut (déjà dans l'image d'Open WebUI : aucun téléchargement),
   ``small`` au plus sans carte graphique, réglable par l'administrateur.
 Accès « tout le cabinet » : ``{'principal_type': 'user', 'principal_id': '*', 'permission': 'read'}`` (lecture seule).
+
+5.6.118 (lot M, ``openwebui_integrations56118``) : ce qu'AxiorHub crée porte sa marque et le souvenir de ce qu'il a écrit ; une valeur changée
+à la main dans Open WebUI n'est jamais défaite, rien n'est supprimé. ``mcp`` tient à jour les serveurs d'outils (jeton remplacé, connecteur
+coupé ou retiré : désactivé) ; sources juridiques et registres jamais recopiés, et aucune requête ne part si elle contient une de leurs clés
+(``Client.interdites``) ; ``moteur`` règle la connexion du moteur local retenu (ou la désactive au retour à Ollama) ; ``serveur_mcp`` propose
+AxiorHub comme serveur d'outils MCP (désactivé tant que non qualifié) ; ``modele`` rebase « AxiorHub Avocat » sur le modèle retenu, avec la
+variante courte de l'invite pour un modèle Qwen du moteur local.
 """
 import json
 import re
@@ -89,6 +96,17 @@ class Client:
         cle = '' if sans_cle else cle   # 5.6.114 : lecture publique (``/api/config``) sans aucune clé
         self.p, self.cle, self.delai = p, cle, delai
         self.transport = transport if transport is not None else Client.TRANSPORT
+        # 5.6.118 (lot M4) : valeurs des clés des registres et des bases juridiques ; une requête qui en contient une n'est pas envoyée
+        self.interdites = frozenset()
+
+    def _controler(self, corps):
+        """5.6.118 (lot M4) : aucune clé de registre ni de base juridique ne part vers Open WebUI (contrôle avant tout envoi)."""
+        if not self.interdites or corps is None:
+            return
+        texte = json.dumps(corps, ensure_ascii=False)
+        brut = json.dumps(corps)
+        if any(v and (v in texte or v in brut) for v in self.interdites):
+            raise ErreurOpenWebUI('cle_registre_bloquee')
 
     def _garde(self, methode, chemin, corps, volume=None):
         from . import common
@@ -108,6 +126,7 @@ class Client:
             raise ErreurOpenWebUI(str(ex).split(':')[0]) from None
 
     def appel(self, methode, chemin, corps=None):
+        self._controler(corps)
         self._garde(methode, chemin, corps)
         if self.transport is not None:   # essais : faux Open WebUI
             return self._faux(methode, chemin, corps)
@@ -382,9 +401,15 @@ def registre_fournisseurs(config):
 
 # ------------------------------------------------------------------------------------------------ connecteurs MCP
 def connecteurs_mcp(extensions):
+    """Connecteurs actifs recopiés vers Open WebUI ; OAuth écartés (à relier par chacun). 5.6.118 (lot M4) : les sources juridiques et
+    registres (catalogue ``sources5632``, adaptateurs intégrés, Pappers, Infogreffe, Légifrance, Judilibre…) ne sont jamais recopiés :
+    Open WebUI les interroge par l'outil AxiorHub (``openwebui_integrations56118.est_source_juridique``)."""
+    from .openwebui_integrations56118 import est_source_juridique
     out, ecartes = [], []
     for item in (extensions or {}).values():
         if not isinstance(item, dict) or item.get('kind') != 'connector' or not item.get('enabled') or not item.get('endpoint'):
+            continue
+        if est_source_juridique(item):
             continue
         if item.get('auth_type') not in ('none', 'bearer', None, ''):
             ecartes.append(str(item.get('name') or item.get('id')))   # OAuth : à relier dans Open WebUI (l'autorisation est personnelle)
@@ -395,24 +420,10 @@ def connecteurs_mcp(extensions):
 
 
 def mcp(client, connecteurs, cles, ecartes=()):
-    data = client.exiger('GET', '/api/v1/configs/tool_servers') or {}
-    liste = list(data.get('TOOL_SERVER_CONNECTIONS') or [])
-    deja = {str(x.get('url')) for x in liste if isinstance(x, dict)}
-    ajouts = []
-    for c in connecteurs:
-        if c['url'] in deja:
-            continue
-        cle = cles.get(c['id'], '') if c['auth'] == 'bearer' else ''
-        liste.append({'url': c['url'], 'path': '', 'type': 'mcp', 'auth_type': 'bearer' if cle else 'none', 'key': cle,
-                      'config': {'enable': c['auth'] == 'none' or bool(cle)}, 'info': {'id': 'axiorhub-' + re.sub(r'[^a-z0-9-]', '-', c['id'].lower())[:40],
-                                                                                    'name': c['nom'], 'description': 'Connecteur MCP repris d’AxiorHub Pilote'}})
-        ajouts.append(c['nom'] + ('' if (c['auth'] == 'none' or cle) else ' (désactivé : jeton à saisir dans Open WebUI)'))
-    if ajouts:
-        client.exiger('POST', '/api/v1/configs/tool_servers', {'TOOL_SERVER_CONNECTIONS': liste})
-    note = (' Connecteurs OAuth à relier dans Open WebUI : %s.' % ', '.join(ecartes)) if ecartes else ''
-    if not ajouts:
-        return _resultat('mcp', 'a_jour' if connecteurs else 'saute', ('Connecteurs MCP déjà présents.' if connecteurs else 'Aucun connecteur MCP actif dans AxiorHub.') + note)
-    return _resultat('mcp', 'fait', 'Connecteurs MCP ajoutés : ' + ', '.join(ajouts) + '.' + note)
+    """5.6.118 (lot M1) : serveurs d'outils tenus à jour (marque ``info.id`` « axiorhub-… » : jeton changé → remplacé ; connecteur coupé ou
+    retiré → désactivé, jamais supprimé ; serveur ajouté par le cabinet jamais touché) : ``openwebui_integrations56118.mcp``."""
+    from .openwebui_integrations56118 import mcp as tenir_a_jour
+    return tenir_a_jour(client, connecteurs, cles, ecartes)
 
 
 # ------------------------------------------------------------------------------------------------ compétences
@@ -469,25 +480,63 @@ def modele(client, systeme, base, competences_ids=(), defaut=True, params=None, 
     """``params`` : paramètres de génération d'AxiorHub pour ce modèle de base (``parametres_axiorhub``), posés avec l'invite système.
     5.6.114 (B6) : ``outils`` (liste des outils attachés, l'outil essentiel par défaut ; sinon ``[outil_id]``) ; ``imposer`` : « AxiorHub
     Avocat » devient le modèle par défaut de tout le cabinet même si un autre avait été choisi (case de l'administrateur)."""
+    from .openwebui_integrations56118 import MARQUE_VARIANTE, _ecrire_si, empreinte
     outils = [x for x in (outils or [outil_id]) if x]
     if not base:
         return _resultat('modele', 'saute', 'Aucun modèle proposé par Open WebUI : ajoutez une connexion IA, puis relancez ce réglage.')
     voulus = dict(params or {})
     voulus['system'] = systeme
+    # 5.6.118 (lot M5) : souvenir de ce qu'AxiorHub a écrit (``meta.axiorhub``, empreintes) : une valeur changée à la main dans Open WebUI
+    # (invite système, paramètre, modèle de base, outils) n'est jamais défaite ; une valeur qu'AxiorHub change l'est si Open WebUI a
+    # encore la précédente. Modèle sans souvenir (5.6.112 à 5.6.117) : repris une fois.
+    souvenir_neuf = {'base': empreinte(base), 'toolIds': empreinte(list(outils)), 'skillIds': empreinte(list(competences_ids))}
+    souvenir_neuf.update({'p:' + k: empreinte(v) for k, v in voulus.items()})
     forme = {'id': MODELE_ID, 'base_model_id': base, 'name': 'AxiorHub Avocat',
              'meta': {'description': 'Assistant du cabinet relié à AxiorHub Pilote (dossiers, courriels, agenda)', 'toolIds': list(outils),
-                      'skillIds': list(competences_ids)}, 'params': voulus}
+                      'skillIds': list(competences_ids), 'axiorhub': souvenir_neuf}, 'params': voulus}
     statut, actuel = client.appel('GET', '/api/v1/models/model?id=' + MODELE_ID)
+    gardes = []
     if statut == 200 and isinstance(actuel, dict) and actuel.get('id') == MODELE_ID:
-        meta = actuel.get('meta') or {}
-        pareil = (actuel.get('base_model_id') == base and _params_identiques(actuel.get('params') or {}, voulus)
-                  and list(meta.get('toolIds') or []) == list(outils) and list(meta.get('skillIds') or []) == list(competences_ids))
+        meta = dict(actuel.get('meta') or {})
+        souvenir = dict(meta['axiorhub']) if isinstance(meta.get('axiorhub'), dict) else None
+        p_act = dict(actuel.get('params') or {})
+        p_new, memoire = dict(p_act), dict(souvenir or {})
+        for k, v in voulus.items():
+            ecrire, g = _ecrire_si(p_act.get(k), v, souvenir, 'p:' + k)
+            if ecrire:
+                p_new[k] = v
+            if g:
+                gardes.append(k)
+            else:
+                memoire['p:' + k] = empreinte(v)
+        base_new = actuel.get('base_model_id')
+        ecrire, g = _ecrire_si(base_new, base, souvenir, 'base')
+        if ecrire:
+            base_new = base
+        if g:
+            gardes.append('base_model_id')
+        else:
+            memoire['base'] = empreinte(base)
+        meta_new = dict(meta)
+        for cle_m, voulu in (('toolIds', list(outils)), ('skillIds', list(competences_ids))):
+            ecrire, g = _ecrire_si(list(meta.get(cle_m) or []), voulu, souvenir, cle_m)
+            if ecrire:
+                meta_new[cle_m] = voulu
+            if g:
+                gardes.append(cle_m)
+            else:
+                memoire[cle_m] = empreinte(voulu)
+        meta_new['axiorhub'] = memoire
+        pareil = p_new == p_act and base_new == actuel.get('base_model_id') and meta_new == meta
         if not pareil:
-            client.exiger('POST', '/api/v1/models/model/update?id=' + MODELE_ID, forme)
+            client.exiger('POST', '/api/v1/models/model/update?id=' + MODELE_ID,
+                          {'id': MODELE_ID, 'base_model_id': base_new, 'name': actuel.get('name') or 'AxiorHub Avocat', 'meta': meta_new, 'params': p_new})
         cree = False
+        base_effective, systeme_effectif = base_new, p_new.get('system')
     else:
         client.exiger('POST', '/api/v1/models/create', forme)
         pareil, cree = False, True
+        base_effective, systeme_effectif = base, systeme
     client.exiger('POST', '/api/v1/models/model/access/update', {'id': MODELE_ID, 'access_grants': PUBLIC})
     impose = False
     if defaut or imposer:
@@ -501,10 +550,16 @@ def modele(client, systeme, base, competences_ids=(), defaut=True, params=None, 
     note = ' ; outil%s : %s' % ('s' if len(outils) > 1 else '', ', '.join(outils))
     if impose and imposer:
         note += ' ; imposé comme modèle par défaut de tout le cabinet'
+    garde = (' Réglages changés à la main dans Open WebUI, gardés : %s.' % ', '.join('invite système' if g == 'system' else g for g in gardes)) if gardes else ''
     if cree:
-        return _resultat('modele', 'fait', 'Modèle « AxiorHub Avocat » créé sur %s, ouvert à tout le cabinet%s%s.'
-                         % (base, '' if not (defaut or imposer) else ' (choisi par défaut s’il n’y en avait aucun)', note))
-    return _resultat('modele', 'a_jour' if pareil else 'fait', 'Modèle « AxiorHub Avocat » ' + ('déjà à jour.' if pareil else 'mis à jour (base %s%s).' % (base, note)))
+        r = _resultat('modele', 'fait', 'Modèle « AxiorHub Avocat » créé sur %s, ouvert à tout le cabinet%s%s.'
+                      % (base, '' if not (defaut or imposer) else ' (choisi par défaut s’il n’y en avait aucun)', note))
+    else:
+        r = _resultat('modele', 'a_jour' if pareil else 'fait', 'Modèle « AxiorHub Avocat » ' + ('déjà à jour.' if pareil else 'mis à jour (base %s%s).'
+                                                                                              % (base_effective, note)) + garde)
+    r['modele'] = {'base': str(base_effective or ''), 'gardes': gardes, 'systeme_garde': 'system' in gardes,
+                   'variante_qwen': MARQUE_VARIANTE in str(systeme_effectif or '')}
+    return r
 
 
 # ------------------------------------------------------------------------------------------------ invites
@@ -597,6 +652,11 @@ def parametres_axiorhub(config, fournisseur='ollama'):
     r = profil5634.resolve(config, 'assistant', 'complex')
     envoyes, _ = profil5634.provider_options(fournisseur, r['temperature'], r['sampling'])
     out = {k: v for k, v in envoyes.items() if k in PARAMS_OPENWEBUI}
+    if fournisseur == 'openai_local':   # 5.6.118 (lot M5) : moteur local — outils intégrés d'Unsloth et raisonnement visible coupés
+        from .openwebui_integrations56118 import params_moteur
+        propres = params_moteur(config)
+        if propres:
+            out['custom_params'] = propres
     if fournisseur == 'ollama':
         out['num_ctx'] = profil5634.context_window(r)
         if (config.get('ollama') or {}).get('disable_thinking', True):
@@ -621,6 +681,10 @@ def modeles_axiorhub(config):
     for cfg in registre.values():
         if isinstance(cfg, dict) and cfg.get('model') and cfg.get('type') in COMPATIBLES and cfg.get('enabled') is not False:
             out.setdefault(str(cfg['model']), str(cfg['type']))
+    from .openwebui_integrations56118 import moteur_retenu   # 5.6.118 (lot M5) : modèle retenu du moteur local
+    m = moteur_retenu(config)
+    if m.get('actif') and m.get('modele'):
+        out[m['modele']] = 'openai_local'
     return out
 
 
@@ -717,7 +781,36 @@ def voix(client, tts, stt, notes=()):
 
 
 # ------------------------------------------------------------------------------------------------ enchaînement
-ETAPES = ('administration', 'permissions', 'outil', 'essentiel', 'connexions', 'mcp', 'competences', 'parametres', 'modele', 'invites', 'voix')
+# 5.6.118 (lot M) : ``moteur`` (M5 : moteur local retenu, ou retour à Ollama) et ``serveur_mcp`` (M3 : AxiorHub proposé comme serveur
+# d'outils MCP) ; sans leur entrée (``moteur``, ``serveur_mcp``), ces étapes ne disent rien.
+ETAPES = ('administration', 'permissions', 'outil', 'essentiel', 'connexions', 'moteur', 'mcp', 'serveur_mcp', 'competences', 'parametres', 'modele',
+          'invites', 'voix')
+REFUS_LISIBLES = {'cle_registre_bloquee': 'Étape bloquée : une clé de registre ou de base juridique figurait dans la requête ; rien n’a été envoyé '
+                                          'à Open WebUI.'}
+
+
+def _base_modele(client, entrees, reglage):
+    """(modèle de base, genre) de « AxiorHub Avocat ». Choix de l'administrateur (Paramètres) s'il est proposé ; 5.6.118 (lot M5) : moteur
+    local retenu → son modèle (jamais un autre modèle pris au hasard s'il n'est pas encore proposé : ``''``) ; sinon modèle de l'assistant."""
+    disponibles = modeles_disponibles(client)
+    entrees['_modeles_vus'] = list(disponibles)
+    choisi = str(reglage.get('base') or '')   # modèle de base choisi dans les Paramètres, s'il est encore proposé
+    m = entrees.get('moteur') if isinstance(entrees.get('moteur'), dict) else {}
+    if choisi in disponibles:
+        base = choisi
+    elif m.get('actif') and m.get('modele'):
+        base = m['modele'] if m['modele'] in disponibles else ''
+        if base:
+            return base, 'openai_local'
+        entrees['_moteur_absent'] = m['modele']
+        return '', ''
+    else:
+        base = choisir_base(disponibles, entrees.get('modele_prefere') or '')
+    if m.get('actif') and base and base == m.get('modele'):
+        return base, 'openai_local'
+    genre = (modeles_axiorhub(entrees.get('config') or {}).get(base)
+             or ('ollama' if proprietaires(client).get(base) == 'ollama' else 'openai'))
+    return base, genre
 
 
 def regler(client, entrees, etapes=ETAPES, journal=None):
@@ -728,6 +821,10 @@ def regler(client, entrees, etapes=ETAPES, journal=None):
     ``entrees['_modeles_vus']`` (liste du formulaire des Paramètres)."""
     reglage = entrees.get('reglage114') if isinstance(entrees.get('reglage114'), dict) else {}
     out, ids = [], []
+    interdites = entrees.get('_interdites')
+    if interdites:   # 5.6.118 (lot M4) : clés des registres et des bases juridiques, jamais envoyées à Open WebUI
+        client.interdites = frozenset(str(v) for v in interdites if v)
+    from . import openwebui_integrations56118 as R118
     for nom in etapes:
         try:
             if nom == 'administration':
@@ -749,23 +846,34 @@ def regler(client, entrees, etapes=ETAPES, journal=None):
                 r = essentiel(client, source_essentiel(entrees['source']), entrees.get('api_url') or '', entrees.get('jeton') or '')
             elif nom == 'connexions':
                 r = connexions(client, entrees.get('fournisseurs') or [], entrees.get('cles_fournisseurs') or {}, entrees.get('ollama_url') or '')
+            elif nom == 'moteur':   # 5.6.118 (lot M5)
+                if 'moteur' not in entrees:
+                    continue
+                r = R118.moteur(client, entrees['moteur'], entrees.get('ollama_url') or '')
+                if r is None:
+                    continue
             elif nom == 'mcp':
                 r = mcp(client, entrees.get('connecteurs') or [], entrees.get('cles_mcp') or {}, entrees.get('ecartes_mcp') or ())
+            elif nom == 'serveur_mcp':   # 5.6.118 (lot M3)
+                if 'serveur_mcp' not in entrees:
+                    continue
+                r = R118.serveur_mcp(client, entrees['serveur_mcp'])
+                if r is None:
+                    continue
             elif nom == 'competences':
                 r, ids = competences(client, entrees.get('competences') or [])
             elif nom == 'modele':
-                disponibles = modeles_disponibles(client)
-                entrees['_modeles_vus'] = list(disponibles)
-                choisi = str(reglage.get('base') or '')   # modèle de base choisi dans les Paramètres, s'il est encore proposé
-                base = choisir_base(disponibles, choisi if choisi in disponibles else (entrees.get('modele_prefere') or ''))
-                genre = (modeles_axiorhub(entrees.get('config') or {}).get(base)
-                         or ('ollama' if proprietaires(client).get(base) == 'ollama' else 'openai'))
-                complet = outil_existant(client) or OUTIL_ID
-                outils = ([OUTIL_ESSENTIEL_ID] if reglage.get('outil', 'essentiel') != 'complet' and outil_essentiel_present(client)
-                          else [complet])
-                r = modele(client, entrees['systeme'], base, ids,
-                           params=parametres_axiorhub(entrees['config'], genre) if entrees.get('config') else None,
-                           outil_id=complet, outils=outils, imposer=reglage.get('imposer') is True)
+                base, genre = _base_modele(client, entrees, reglage)
+                if not base and entrees.get('_moteur_absent'):
+                    r = _resultat('modele', 'saute', 'Modèle du moteur local « %s » pas encore proposé par Open WebUI : « AxiorHub Avocat » garde sa '
+                                  'base ; vérifiez la connexion du moteur local, puis relancez la synchronisation.' % entrees['_moteur_absent'])
+                else:
+                    complet = outil_existant(client) or OUTIL_ID
+                    outils = ([OUTIL_ESSENTIEL_ID] if reglage.get('outil', 'essentiel') != 'complet' and outil_essentiel_present(client)
+                              else [complet])
+                    r = modele(client, R118.systeme_adapte(entrees['systeme'], base, genre), base, ids,
+                               params=parametres_axiorhub(entrees['config'], genre) if entrees.get('config') else None,
+                               outil_id=complet, outils=outils, imposer=reglage.get('imposer') is True)
             elif nom == 'invites':
                 r = invites(client)
             else:
@@ -773,7 +881,7 @@ def regler(client, entrees, etapes=ETAPES, journal=None):
         except ErreurOpenWebUI as ex:
             if str(ex) in ('cle_admin_refusee', 'openwebui_injoignable'):
                 raise
-            r = _resultat(nom, 'echec', 'Open WebUI a refusé cette étape (%s).' % ex)
+            r = _resultat(nom, 'echec', REFUS_LISIBLES.get(str(ex), 'Open WebUI a refusé cette étape (%s).' % ex))
         out.append(r)
         if journal:
             journal(r)

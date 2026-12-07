@@ -29,6 +29,9 @@ Reprise de ``reference/decision_locale109.py`` du dossier technique, raccordée 
 - **Prospect et honoraires** : la question « Pour quelle intervention… » liste les prestations publiées du cabinet, « Autre » et « Je ne sais
   pas » ; une réponse est enregistrée avec sa version (409 si périmée) et réutilisée sans être redemandée ; le chiffrage est celui du
   catalogue (``catalogue56109.estimation_motivee`` / ``simuler``), jamais un montant du modèle.
+- **5.6.118 (lot I, I3)** : le transport du classement (``MoteurOllama.completer``) sert aussi à la décision fermée d'exécuteur
+  (``executeur56118``) : quand ce réglage est Activé pour les questions à l'assistant, le modèle local choisit l'INTENTION d'une action
+  externe dans un schéma fermé ; le code choisit l'exécuteur (API qualifiée ou navigateur supervisé) et construit le plan validé.
 
 Le gain réel sur des demandes françaises du cabinet n'est pas mesuré ici (banc ``scripts/banc-decision56109.py``, cas synthétiques seulement).
 Le transport autonome de la référence (urllib) n'est pas dans le produit : il vit dans le banc, hors d'``agent/``.
@@ -313,13 +316,19 @@ class MoteurOllama:
         self.appels = 0
 
     def decider(self, contexte, checkpoint):
-        from .arret5643 import STOP_CODES
-        from .competences5632 import sans_methode
         paquet = {'instruction': contexte.instruction, 'contexte': contexte.resume, 'champs_manquants': list(contexte.champs_manquants),
                   'source_ids': list(contexte.source_ids)}
-        messages = [{'role': 'system', 'content': SYSTEME}, {'role': 'user', 'content': json.dumps(paquet, ensure_ascii=False)}]
+        return self.completer(SYSTEME, paquet, SCHEMA, checkpoint, dossier=contexte.dossier)
+
+    def completer(self, systeme, paquet, schema, checkpoint, dossier='', sortie_max=SORTIE_MAX):
+        """Transport commun d'un classement fermé (5.6.118, lot I3 : réutilisé par ``executeur56118`` pour l'intention d'action externe).
+        Mêmes garanties : Ollama seul, aucune relance, fenêtre bornée, arrêts de contrôle propagés, panne = ``ErreurMoteur``."""
+        from .arret5643 import STOP_CODES
+        from .competences5632 import sans_methode
+        sortie_max = max(16, min(int(sortie_max), SORTIE_MAX))
+        messages = [{'role': 'system', 'content': systeme}, {'role': 'user', 'content': json.dumps(paquet, ensure_ascii=False)}]
         # borne prudente en octets UTF-8 (pas le tokenizer) : refuser plutôt que laisser le serveur tronquer
-        if sum(len(m['content'].encode('utf-8')) for m in messages) + SORTIE_MAX + 256 > FENETRE:
+        if sum(len(m['content'].encode('utf-8')) for m in messages) + sortie_max + 256 > FENETRE:
             raise ErreurMoteur('budget_contexte_insuffisant')
         if not self.cfg.get('model'):
             raise ErreurMoteur('modele_local_non_configure')
@@ -327,11 +336,11 @@ class MoteurOllama:
         try:
             with sans_methode():
                 cfg = dict(self.cfg)
-                cfg['external_context'] = {'matter': contexte.dossier} if contexte.dossier else None
+                cfg['external_context'] = {'matter': dossier} if dossier else None
                 client = self.fabrique(cfg)
                 client._trace = ('decision56109', None)
                 self.appels += 1
-                texte = client.complete(messages, temperature=float(cfg.get('temperature', 0) or 0), max_tokens=SORTIE_MAX, json_schema=SCHEMA)
+                texte = client.complete(messages, temperature=float(cfg.get('temperature', 0) or 0), max_tokens=sortie_max, json_schema=schema)
         except Stop as ex:
             code = str(ex).split(':')[0]
             if code in STOP_CODES:
@@ -698,9 +707,11 @@ def _question_autorisee(desk, qid, owner, role):
 SECRETS = re.compile(r'mot\s+de\s+passe|password|code\s+(?:secret|pin|d.acc[eè]s)|\biban\b|carte\s+bancaire|cryptogramme', re.I)
 
 
-def repondre(desk, owner, role, data):
+def repondre(desk, owner, role, data, meta=None):
     """Réponse de l'avocat à une question ciblée : valeur prise dans la liste (ou « Autre » avec une précision courte), « Je ne sais pas » ou
-    « Répondre plus tard ». Version attendue contrôlée dans la transaction ; réponse conservée avec son auteur et sa version."""
+    « Répondre plus tard ». Version attendue contrôlée dans la transaction ; réponse conservée avec son auteur et sa version.
+    5.6.118 (lot H, H1) : ``meta`` (portée ``mission`` ou ``dossier``, mission, source) rejoint le JSON de la réponse ; portée « cabinet »
+    refusée."""
     if role not in ('administrateur', 'avocat', 'assistant'):
         raise Stop('role_insuffisant')
     r = _question_autorisee(desk, data.get('id'), owner, role)
@@ -722,6 +733,11 @@ def repondre(desk, owner, role, data):
                                      'texte': texte if valeur == 'autre' else ''}
     else:
         raise Stop('valeur_invalide')
+    extra = {k: str(v)[:300] for k, v in (meta or {}).items() if k in ('portee', 'mission', 'source', 'origine') and v not in (None, '')}
+    if extra.get('portee', 'dossier') not in ('mission', 'dossier'):
+        raise Stop('portee_refusee')
+    if extra and etat != 'plus_tard':
+        reponse = {**extra, **reponse}
     if desk.db.in_transaction:
         desk.db.commit()
     desk.db.execute('BEGIN IMMEDIATE')

@@ -186,8 +186,9 @@ def verifier_autorise(config, provider_id, provider, purpose):
     if not provider or not provider.get('enabled', True):
         raise Stop('choix_modele_connexion_inactive')
     ptype = str(provider.get('type') or 'ollama')
-    if ptype == 'ollama':
-        return ptype                  # local : rien ne quitte le serveur, dans aucun mode
+    from .moteur56118 import est_local as _local118
+    if ptype == 'ollama' or _local118(provider):
+        return ptype                  # local (Ollama, ou moteur local à une adresse locale, 5.6.118 lot E1) : rien ne quitte le serveur, dans aucun mode
     if not provider.get('external_data_allowed', False):
         raise Stop('choix_modele_externe_non_autorise')
     from . import politique5682
@@ -221,13 +222,15 @@ def local_epingle_admis(cfg):
     """``politique5682.gate`` : un modèle LOCAL fixé par l'administrateur pour cette fonction reste admis dans un mode externe exclusif
     (rien ne quitte le serveur). Relu dans la base : la configuration seule ne suffit jamais."""
     pin = cfg.get('choix56109') if isinstance(cfg.get('choix56109'), dict) else None
-    if not pin or not pin.get('applique') or str(cfg.get('provider_type') or cfg.get('type') or 'ollama') != 'ollama':
+    from .moteur56118 import ID as _ID118, est_local as _local118
+    if not pin or not pin.get('applique') or not _local118(cfg):
         return False
-    if str(cfg.get('provider_id') or cfg.get('id') or 'ollama') != 'ollama':
+    connexion = str(cfg.get('provider_id') or cfg.get('id') or 'ollama')
+    if connexion not in ('ollama', _ID118):   # 5.6.118 (lot E1) : Ollama ou le moteur local à une adresse locale
         return False
     config = cfg.get('external_policy_config') if isinstance(cfg.get('external_policy_config'), dict) else {'state_dir': cfg.get('state_dir')}
     actuel = choix_de(config, pin.get('fonction'))
-    return bool(actuel) and actuel['connexion'] == 'ollama' and actuel['modele'] == cfg.get('model') == pin.get('modele')
+    return bool(actuel) and actuel['connexion'] == connexion and actuel['modele'] == cfg.get('model') == pin.get('modele')
 
 
 # ================================================================================================ résolution (model.routed_config)
@@ -245,7 +248,8 @@ def resoudre(config, purpose, role):
     registry = provider_registry(config)
     provider = registry.get(c['connexion'])
     from .model import local_seul_actif, pseudo_sources
-    if local_seul_actif() and str((provider or {}).get('type') or '') != 'ollama':
+    from .moteur56118 import est_local as _local118
+    if local_seul_actif() and not _local118(provider or {'type': '-'}):
         # local exigé pour cette demande : le choix externe ne s'applique pas ; règle actuelle (local), dite dans la trace de l'appel
         from .model import routed_config
         with sans_choix():
@@ -256,7 +260,13 @@ def resoudre(config, purpose, role):
     model = c['modele']
     if ptype == 'ollama' and _nuage(model):
         raise Stop('choix_modele_distant')
-    if ptype != 'ollama':
+    if ptype == 'openai_local':      # 5.6.118 (lot E1) : liste du moteur local relevée par son essai
+        from .moteur56118 import modeles_connus
+        slugs = modeles_connus(config)
+        if slugs is not None and model not in slugs:
+            from .erreurs5634 import Qualified
+            raise Qualified('choix_modele_a_choisir', fonction=PURPOSES[purpose][0], modele=model, connexion=c['connexion'])
+    elif ptype != 'ollama':
         from .modeles_catalogue56109 import connus
         slugs = connus(config.get('state_dir'), c['connexion'])
         if slugs is not None and model not in slugs:
@@ -275,7 +285,7 @@ def resoudre(config, purpose, role):
         if params['context_mode'] == 'fixe':
             base['num_ctx'] = params['num_ctx']
     base['external_policy_config'] = config
-    if ptype != 'ollama':
+    if ptype != 'ollama' and not _local118(provider):
         from .hybrid400 import policy as hybrid_policy
         base['max_context_chars'] = max(8000, min(int(base.get('max_context_chars') or 65000), int(hybrid_policy(config).get('max_external_characters') or 120000) - 15000))
     if config.get('state_dir'):
@@ -339,7 +349,7 @@ def _decision(cfg, pin, etat, raison, messages):
          'dossier_h': '', 'fonction': pin['fonction'], 'type_tache': 'choix_fixe', 'niveau': 'choix_fixe', 'fournisseur': pin['connexion'],
          'type_fournisseur': pin.get('type', ''), 'modele': pin['modele'], 'nom_modele': pin['modele'], 'effort': '', 'raisons': ['choix_fixe_parametres'],
          'raison_courte': raison, 'mode': 'choix_fixe', 'politique_version': int((rule or {}).get('version') or 0), 'estimation': None,
-         'unite': 'aucune' if pin.get('type') == 'ollama' else ('credits' if pin.get('type') == 'chatgpt' else 'usd'), 'provisoire': False,
+         'unite': 'aucune' if pin.get('type') in ('ollama', 'openai_local') else ('credits' if pin.get('type') == 'chatgpt' else 'usd'), 'provisoire': False,
          'escalade_de': '', 'automatique': routage5682._automatic(), 'routage_mesure': None}
     try:
         routage5682._record(state_dir, d)
@@ -364,7 +374,7 @@ def _plafonds(cfg, pin, messages, max_tokens, decision):
     from . import politique5682
     config = cfg.get('external_policy_config') or {}
     rule = politique5682.current(config)
-    if not rule or pin.get('type') == 'ollama' or not decision:
+    if not rule or pin.get('type') in ('ollama', 'openai_local') or not decision:   # 5.6.118 (lot E1) : moteur local : aucun coût
         return None
     if rule['mode'] == 'mistral' and pin.get('type') == 'mistral':      # incident en cours : la ligne attend, sans repli (comme le routeur)
         from . import mistral5696
@@ -404,7 +414,8 @@ def executer(model, messages, temperature, max_tokens, json_schema):
     if not actuel or actuel['connexion'] != pin['connexion'] or actuel['modele'] != pin['modele']:
         raise Stop('choix_modele_modifie')
     verifier_autorise(config, pin['connexion'], provider_registry(config).get(pin['connexion']), pin['fonction'])
-    if pin.get('type') != 'ollama' and _dossier_exclu(cfg, messages):
+    from .moteur56118 import est_local as _local118
+    if not _local118(cfg) and _dossier_exclu(cfg, messages):
         # dossier exclu des envois externes : le choix externe ne s'applique pas ; la règle générale actuelle décide (local, ou refus expliqué)
         from .model import Model, routed_config
         with sans_choix():
@@ -482,6 +493,10 @@ def _local_present(model, installes):
 def verifier_modele(desk, provider_id, ptype, model):
     if not MODELE_RX.fullmatch(model or ''):
         raise Stop('choix_modele_invalide')
+    if ptype == 'openai_local':      # 5.6.118 (lot E1) : modèle de la liste du moteur local (dernier essai, aucun appel ici)
+        from .moteur56118 import verifier_modele_choisi
+        verifier_modele_choisi(desk.c, model)
+        return
     if ptype == 'ollama':
         if _nuage(model):
             raise Stop('choix_modele_distant')
@@ -550,7 +565,8 @@ def _resolu(desk, purpose):
     from .model import routed_config
     try:
         r = routed_config(desk.c, purpose)
-        local = r.get('provider_type', 'ollama') == 'ollama' or r.get('provider_id', 'ollama') == 'ollama'
+        from .moteur56118 import est_local as _local118
+        local = r.get('provider_type', 'ollama') == 'ollama' or r.get('provider_id', 'ollama') == 'ollama' or (r.get('provider_type') == 'openai_local' and _local118(r))
         return ('local · ' if local else 'externe · ') + str(r.get('display_model') if r.get('routeur5682') else r.get('model', '')), ''
     except Stop as ex:
         code = str(ex).split(':')[0]
@@ -598,13 +614,16 @@ def tableau_html(desk, prefix, profile=None):
     installes = _installes(desk, profile)
     reglage = lire(desk.c)
     registry = provider_registry(desk.c)
-    connexions = [(k, v) for k, v in sorted(registry.items()) if k == 'ollama' or (v.get('enabled') and v.get('external_data_allowed'))]
+    from .moteur56118 import est_local as _local118, modeles_connus as _modeles118
+    connexions = [(k, v) for k, v in sorted(registry.items()) if k == 'ollama' or (v.get('enabled') and (v.get('external_data_allowed') or (v.get('type') == 'openai_local' and _local118(v))))]
     conso = consommation_30j(desk)
     num_ctx = (desk.c.get('ollama') or {}).get('num_ctx', '')
     listes, options_modeles = '', {}
     for pid, item in connexions:
         if pid == 'ollama':
             noms = installes or []
+        elif item.get('type') == 'openai_local':   # 5.6.118 (lot E1) : modèles relevés par l'essai du moteur local
+            noms = _modeles118(desk.c) or []
         else:
             noms = sorted(connus(desk.c['state_dir'], pid) or [], key=str.lower)
         options_modeles[pid] = noms
@@ -619,7 +638,7 @@ def tableau_html(desk, prefix, profile=None):
             etat = ('Modèle du navigateur : %s · %s (%s)' % (r.get('fournisseur') or '—', r.get('modele') or '—', r.get('origine') or '—')) if not r.get('erreur') else r.get('message', '')
             version = str(r.get('revision') or 0)
             sel = ''.join('<option value="%s"%s>%s</option>' % (e(k, quote=True), ' selected' if k == r.get('fournisseur') else '', e(k + ' · ' + v.get('type', 'ollama')))
-                          for k, v in connexions)
+                          for k, v in connexions)   # 5.6.118 (2026-12-06) : le moteur local peut aussi servir le navigateur (verrou de navigateur56109)
             rows += ('<tr id="%s"><th scope="row">%s</th><td>%s</td><td><form class="m5-form m5-inline cm109-form" data-api="m56109/navigateur/modele" data-reload="1">'
                      '<input type="hidden" name="version" value="%s"><label class="cm109-l">Connexion<select name="fournisseur">%s</select></label>'
                      '<label class="cm109-l">Modèle<input name="modele" maxlength="160" required value="%s" list="cm109-%s"></label>'
@@ -636,6 +655,9 @@ def tableau_html(desk, prefix, profile=None):
         if pin:
             if pin == 'ollama':
                 a_choisir = installes is not None and not _local_present(modele, installes)
+            elif (registry.get(pin) or {}).get('type') == 'openai_local':
+                slugs = _modeles118(desk.c)
+                a_choisir = slugs is not None and modele not in slugs
             elif pin in registry:
                 slugs = connus(desk.c['state_dir'], pin)
                 a_choisir = slugs is not None and modele not in slugs
@@ -654,7 +676,7 @@ def tableau_html(desk, prefix, profile=None):
         if pin == 'ollama' and num_ctx:
             etat += ' <span class="ax-muted">(fenêtre de contexte locale commune : %s jetons)</span>' % e(str(num_ctx))
         sel = '<option value="general"%s>Selon le mode général</option>' % ('' if pin else ' selected')
-        sel += ''.join('<option value="%s"%s>%s</option>' % (e(k, quote=True), ' selected' if k == pin else '', e(('IA locale (Ollama)' if k == 'ollama' else k + ' · ' + v.get('type', '')))) for k, v in connexions)
+        sel += ''.join('<option value="%s"%s>%s</option>' % (e(k, quote=True), ' selected' if k == pin else '', e(('IA locale (Ollama)' if k == 'ollama' else ('Moteur local compatible OpenAI' if v.get('type') == 'openai_local' else k + ' · ' + v.get('type', ''))))) for k, v in connexions)
         if pin and pin not in dict(connexions):
             sel += '<option value="%s" selected>%s (indisponible)</option>' % (e(pin, quote=True), e(pin))
         niveaux = ''.join('<option value="%s"%s>%s</option>' % (n, ' selected' if n == niveau else '', NIVEAU_LIBELLES[n]) for n in NIVEAUX)
@@ -668,6 +690,11 @@ def tableau_html(desk, prefix, profile=None):
             niveaux, e(_conso_texte(conso.get(purpose))), etat)
     remise = ('<form class="m5-form m5-inline" data-api="m56109/choix-modele/remettre" data-reload="1" data-confirm="Remettre toutes les fonctions selon le mode général ?">'
               '<input type="hidden" name="version" value="%d"><button class="ax-btn ghost" type="submit">Tout remettre selon le mode général</button></form>') % reglage['version']
+    try:   # 5.6.118 (lot J1) : qualification par tâche de chaque modèle (« Testé pour… », « À tester pour… »), sans classement général
+        from .qualification56118 import resume_html as _qualif118
+        remise += _qualif118(desk, prefix, installes)
+    except Exception:   # noqa: BLE001 — le tableau reste utilisable sans ce bloc
+        pass
     return ('<p class="ax-muted">Pour chaque fonction : « Selon le mode général » (réglage par défaut), ou une connexion et un modèle précis. Un modèle fixé '
             'est appelé seul : ni routeur automatique, ni bascule, ni secours. Il n’élargit jamais ce que le mode général permet (refus expliqué). '
             '« Contexte transmis » : « Réduit » limite le nombre de passages, courriels, faits et fichiers envoyés (pièces choisies par l’avocat toujours '

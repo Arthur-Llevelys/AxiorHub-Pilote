@@ -66,14 +66,42 @@
     refs.etat.textContent = texte || '';
     if (erreur) refs.etat.setAttribute('data-erreur', '1'); else refs.etat.removeAttribute('data-erreur');
   }
+  /* 5.6.118 (lot F, F1) : copie locale commune (v56118-sauvegarde.js) : compte ET poste, datée, gardée 7 jours, purgée à l'ouverture et à
+     la déconnexion ; une copie de l'ancien format (5.6.113, « n113-brouillon: ») est reprise une fois dans le nouveau, jamais jetée. */
+  var S = racine.axSauvegarde118 || null, cles = S ? S.cles('n113') : null, ZONE = 'n113';
   function cleBrouillon(id) { return 'n113-brouillon:' + cfg.prefix + ':' + cfg.compte + ':' + (id || 'nouvelle'); }
   function garderBrouillon() {
     var id = note && note.id;
+    if (S) { S.copie.ecrire(ZONE, id || 'nouvelle', { titre: refs.titre.value, texte: refs.texte.value }, note ? note.revision : 0); return; }
     var v = JSON.stringify({ titre: refs.titre.value, texte: refs.texte.value, revision: note ? note.revision : 0, t: Date.now() });
     stock(function (s) { s.setItem(cleBrouillon(id), v.slice(0, 200000)); });
   }
-  function oublierBrouillon(id) { stock(function (s) { s.removeItem(cleBrouillon(id)); }); }
-  function brouillon(id) { var v = stock(function (s) { return s.getItem(cleBrouillon(id)); }); try { return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+  function oublierBrouillon(id) { if (S) S.copie.oublier(ZONE, id || 'nouvelle'); stock(function (s) { s.removeItem(cleBrouillon(id)); }); }
+  function brouillon(id) {
+    var v = stock(function (s) { return s.getItem(cleBrouillon(id)); }), ancien = null;
+    try { ancien = v ? JSON.parse(v) : null; } catch (e) { ancien = null; }
+    if (!S) return ancien;
+    if (ancien && (ancien.titre || ancien.texte) && !S.copie.lire(ZONE, id || 'nouvelle')) {
+      S.copie.ecrire(ZONE, id || 'nouvelle', { titre: ancien.titre || '', texte: ancien.texte || '' }, ancien.revision || 0);
+    }
+    if (v) stock(function (s) { s.removeItem(cleBrouillon(id)); });
+    var c = S.copie.lire(ZONE, id || 'nouvelle');
+    return c ? { titre: c.contenu.titre || '', texte: c.contenu.texte || '', revision: c.base, t: c.t } : null;
+  }
+  function texteNote(x) { return (x && x.titre ? x.titre + '\n\n' : '') + ((x && x.texte) || ''); }
+  function etatSauvegarde(nature, v) { if (S && refs.sauv) S.afficher(refs.sauv, nature, v); }
+  /* « Récupérer ma saisie » : saisie non enregistrée proposée, jamais reprise d'office ni jetée sans prévenir (copie identique : retirée). */
+  function proposerReprise(n) {
+    var vieux = refs.ed.querySelector('[data-sv118-reprise]');
+    if (vieux) vieux.fermer();
+    if (!S) return;
+    brouillon(n.id);                                    /* reprise éventuelle de l'ancien format */
+    S.reprise({ zone: ZONE, id: n.id || 'nouvelle', base: n.id ? n.revision : null, actuel: texteNote(n),
+      texte: function (c) { return texteNote(c); },
+      identique: function (c) { return (c.titre || '') === (n.titre || '') && (c.texte || '') === (n.texte || ''); },
+      appliquer: function (c) { refs.titre.value = c.titre || ''; refs.texte.value = c.texte || ''; saisie(); },
+      annoncer: function (m) { dire(m); }, conteneur: refs.ed, avant: refs.ed.firstChild });
+  }
 
   /* ------------------------------------------------------------------ fenêtre */
   function construire() {
@@ -123,7 +151,9 @@
     var reponses = el('div', 'n113-reponses'); reponses.setAttribute('aria-label', T('reponses.titre'));
     var conflit = el('div', 'n113-conflit'); conflit.hidden = true; conflit.setAttribute('role', 'alert');
     var versions = el('section', 'n113-liste-versions'); versions.hidden = true; versions.setAttribute('aria-label', T('versions'));
-    [lt, bd, lp, aidePartage, ltx, aideCmd, menu, actions, conflit, reponses, volets, versions].forEach(function (n) { ed.appendChild(n); });
+    /* 5.6.118 (lot F, F1) : ligne d'état sous la zone de rédaction (« Enregistrement… », « Enregistré à … » au reçu, « Hors connexion… ») */
+    var sauv = S ? S.ligneEtat(null, 'n113-sauvegarde') : el('p', 'n113-sauvegarde');
+    [lt, bd, lp, aidePartage, ltx, sauv, aideCmd, menu, actions, conflit, reponses, volets, versions].forEach(function (n) { ed.appendChild(n); });
 
     /* --- historique */
     var hi = el('section', 'n113-historique'); hi.hidden = true; hi.setAttribute('aria-label', T('historique'));
@@ -141,7 +171,7 @@
     refs = { d: d, barre: barre, etat: etat, titre: titre, texte: texte, rech: rech, res: res, choisi: choisi, libelle: libelle, retirer: retirer,
              prive: prive, aidePartage: aidePartage, menu: menu, enreg: enreg, vers: vers, word: word, md: md, commune: commune, suppr: suppr,
              reponses: reponses, conflit: conflit, versions: versions, volets: volets, ed: ed, hi: hi, q: q, total: total, liste: liste, prec: prec,
-             suiv: suiv, hist: hist, nouv: nouv, plein: plein, fermer: fermer };
+             suiv: suiv, hist: hist, nouv: nouv, plein: plein, fermer: fermer, sauv: sauv };
     api.refs = refs;
 
     fermer.addEventListener('click', fermerFenetre);
@@ -154,6 +184,7 @@
     hist.addEventListener('click', function () { if (refs.hi.hidden) afficherHistorique(); else afficherEdition(); });
     d.addEventListener('keydown', clavier);
     titre.addEventListener('input', saisie);
+    titre.addEventListener('blur', function () { if (modifie) sauver(); });   /* 5.6.118 : sortie du champ = enregistrement */
     texte.addEventListener('input', function () { saisie(); commandes(); });
     texte.addEventListener('keydown', toucheMenu);
     texte.addEventListener('blur', function () { racine.setTimeout(function () { menu.hidden = true; }, 200); if (modifie) sauver(); });
@@ -173,7 +204,8 @@
     deplacement(barre);
     if (racine.ResizeObserver) new racine.ResizeObserver(function () { memoriser(); }).observe(d);
     racine.addEventListener('resize', function () { if (d.open) placer(); });
-    racine.addEventListener('pagehide', function () { if (modifie) garderBrouillon(); });
+    racine.addEventListener('pagehide', fermeturePage);
+    doc.addEventListener('visibilitychange', function () { if (doc.visibilityState === 'hidden') fermeturePage(); });
     doc.dispatchEvent(new CustomEvent('ax113:fenetre', { detail: api }));
     return d;
   }
@@ -299,8 +331,13 @@
     montrer(Object.assign({}, NOUVELLE));
     refs.reponses.textContent = '';
     refs.versions.hidden = true;
-    var b = brouillon(0);
-    if (b && (b.titre || b.texte)) { refs.titre.value = b.titre || ''; refs.texte.value = b.texte || ''; modifie = true; dire(T('brouillon.repris')); }
+    if (cles) cles.acquitter();
+    etatSauvegarde('vide');
+    if (S) proposerReprise(note);                       /* 5.6.118 : « Récupérer ma saisie », jamais de reprise d'office */
+    else {
+      var b = brouillon(0);
+      if (b && (b.titre || b.texte)) { refs.titre.value = b.titre || ''; refs.texte.value = b.texte || ''; modifie = true; dire(T('brouillon.repris')); }
+    }
     stock(function (s) { s.removeItem('n113-derniere:' + cfg.prefix + ':' + cfg.compte); });
   }
   function ouvrirNote(id) {
@@ -308,10 +345,15 @@
     return get('note', { id: id }).then(function (n) {
       modifie = false;
       montrer(n);
-      var b = brouillon(n.id);
-      if (b && b.revision === n.revision && (b.titre !== n.titre || b.texte !== n.texte)) {
-        refs.titre.value = b.titre; refs.texte.value = b.texte; modifie = true; dire(T('brouillon.repris'));
-      } else if (b) oublierBrouillon(n.id);
+      if (cles) cles.acquitter();
+      etatSauvegarde('vide');
+      if (S) proposerReprise(n);                        /* 5.6.118 : copie gardée même si la note a changé depuis (comparaison proposée) */
+      else {
+        var b = brouillon(n.id);
+        if (b && b.revision === n.revision && (b.titre !== n.titre || b.texte !== n.texte)) {
+          refs.titre.value = b.titre; refs.texte.value = b.texte; modifie = true; dire(T('brouillon.repris'));
+        } else if (b) oublierBrouillon(n.id);
+      }
       suivreLectures();
       return n;
     });
@@ -328,25 +370,66 @@
     if (note && note.id && !modifie) return Promise.resolve(note);
     return sauver(true).then(function () { if (!note || !note.id) throw new Error(T('erreur.note_vide')); return note; });
   }
+  /* 5.6.118 (lot F, F1) : numéro de commande STABLE tant que la demande (route, note, révision attendue, texte) ne change pas : un nouvel
+     essai après une réponse perdue est rejoué par le serveur (reçu), jamais pris pour un conflit. « Enregistré à … » seulement au reçu ;
+     sans réponse du serveur : « Hors connexion, copie locale conservée » et nouvel essai au retour de la connexion. */
+  var attenteConnexion = false;
+  function demande(titre, texte) {
+    var corps = note.id ? { id: note.id, revision: note.revision, titre: titre, texte: texte }
+                        : { titre: titre, texte: texte, dossier: dossierEnAttente.id, partage: refs.prive.checked ? 'prive' : 'dossier' };
+    var route = note.id ? 'enregistrer' : 'creer';
+    if (cles) corps.cle = cles.pour(JSON.stringify([route, corps]));
+    return { route: route, corps: corps };
+  }
+  function fermeturePage() {                     /* fermeture ou onglet masqué : copie locale, et envoi « keepalive » d'une note existante */
+    if (!modifie || !refs.titre) return;
+    garderBrouillon();
+    if (S && note && note.id && !enCours && !refs.conflit.querySelector('.sv118-comparaison')) {
+      var d = demande(refs.titre.value, refs.texte.value);
+      S.keepalive(cfg.api + d.route, d.corps, csrf);
+    }
+  }
   function sauver(explicite) {
     racine.clearTimeout(minuterie);
     if (enCours) { encore = true; return vol; }
     var titre = refs.titre.value, texte = refs.texte.value;
     if (!note.id && !titre.trim() && !texte.trim() && !explicite) return Promise.resolve();
     if (!modifie && note.id && !explicite) return Promise.resolve();
+    if (refs.conflit && !refs.conflit.hidden && !explicite) return Promise.resolve();   /* conflit ouvert : la personne choisit d'abord */
     enCours = true;
-    var p = note.id ? post('enregistrer', { id: note.id, revision: note.revision, titre: titre, texte: texte })
-                    : post('creer', { titre: titre, texte: texte, dossier: dossierEnAttente.id, partage: refs.prive.checked ? 'prive' : 'dossier' });
+    etatSauvegarde('encours');
+    var d = demande(titre, texte);
+    var p = post(d.route, d.corps);
     var idAvant = note.id;
     vol = p.then(function (n) {
       var change = refs.titre.value !== titre || refs.texte.value !== texte;
+      if (cles) cles.acquitter();
       if (!idAvant) oublierBrouillon(0);
       montrer(n, true);
       modifie = change;
       if (!change) oublierBrouillon(n.id); else garderBrouillon();
       dire(n.inchange ? '' : T('enregistree', { heure: date(n.modifie).slice(11) }));
+      etatSauvegarde(change ? 'modifie' : 'enregistre');
     }, function (x) {
-      if (x.statut === 409 && x.donnees && x.donnees.error === 'revision_perimee') { afficherConflit(x.donnees); return; }
+      if (x.statut === 409 && x.donnees && x.donnees.error === 'revision_perimee') {
+        if (x.donnees.texte === texte && (x.donnees.titre || '') === titre) {   /* le texte en place est déjà le mien : rien à comparer */
+          note.revision = x.donnees.revision; note.titre = titre; note.texte = texte;
+          modifie = refs.titre.value !== titre || refs.texte.value !== texte;
+          if (!modifie) oublierBrouillon(note.id);
+          etatSauvegarde(modifie ? 'modifie' : 'enregistre');
+          return;
+        }
+        garderBrouillon(); etatSauvegarde('conflit'); afficherConflit(x.donnees); return;
+      }
+      var gardee = true;
+      garderBrouillon();
+      if (S && S.horsConnexion(x)) {
+        etatSauvegarde('hors');
+        if (!attenteConnexion) {
+          attenteConnexion = true;
+          racine.addEventListener('online', function retour() { racine.removeEventListener('online', retour); attenteConnexion = false; if (modifie) sauver(); });
+        }
+      } else etatSauvegarde('erreur', { detail: x.message, sansCopie: !gardee });
       dire(T('erreur.enregistrement', { detail: x.message }), true);
     }).then(function () {
       enCours = false;
@@ -358,6 +441,23 @@
     var c = refs.conflit;
     c.textContent = '';
     c.hidden = false;
+    if (S) {                                    /* 5.6.118 (lot F) : comparaison ligne à ligne ; aucun choix sans les deux textes à l'écran */
+      var mien = { titre: refs.titre.value, texte: refs.texte.value };
+      c.appendChild(S.comparer({ titre: T('conflit.titre'), explication: T('conflit.detail', { nom: d.modifie_par_nom || '', heure: date(d.modifie) }) + ' ' + S.T('comp.explication'),
+        mien: texteNote(mien), autre: texteNote(d),
+        choix: [
+          { libelle: S.T('comp.prendre_autre'), action: function () {
+            refs.titre.value = d.titre || ''; refs.texte.value = d.texte || ''; note.revision = d.revision; note.titre = d.titre; note.texte = d.texte;
+            modifie = false; oublierBrouillon(note.id); c.hidden = true; c.textContent = ''; if (cles) cles.acquitter();
+            etatSauvegarde('vide'); dire(T('conflit.repris'));
+          } },
+          { libelle: S.T('comp.garder_mien'), principal: true, action: function () {
+            note.revision = d.revision; c.hidden = true; c.textContent = ''; modifie = true; sauver(true);
+          } }
+        ] }));
+      dire(T('conflit.titre'), true);
+      return;
+    }
     c.appendChild(el('h3', '', T('conflit.titre')));
     c.appendChild(el('p', '', T('conflit.detail', { nom: d.modifie_par_nom || '', heure: date(d.modifie) })));
     var pre = el('pre', 'n113-autre', (d.titre ? d.titre + '\n\n' : '') + (d.texte || ''));
@@ -570,10 +670,27 @@
       if (l.etat === 'pret') {
         carte.appendChild(el('p', 'n113-reponse-texte', l.reponse));
         var ins = btn(T('reponse.inserer'), 'ghost'), ret = btn(T('reponse.retirer'), 'ghost');
+        var apresInsertion = function () {
+          var v = refs.texte.value;
+          return v.replace(/\s*$/, '') + (v.trim() ? '\n\n' : '') + T('cmd.' + code) + '\n' + l.reponse + '\n';
+        };
+        var inserer = function () { refs.texte.value = apresInsertion(); vues.add(l.id); carte.remove(); saisie(); dire(T('reponse.inseree')); };
+        ins.setAttribute('aria-expanded', 'false');
         ins.addEventListener('click', function () {
-          var t = refs.texte;
-          t.value = t.value.replace(/\s*$/, '') + (t.value.trim() ? '\n\n' : '') + T('cmd.' + code) + '\n' + l.reponse + '\n';
-          vues.add(l.id); carte.remove(); saisie(); dire(T('reponse.inseree'));
+          if (!S) { inserer(); return; }
+          /* 5.6.118 (lot F, F1) : la réponse de l'IA reste une proposition : texte actuel et texte après insertion comparés avant tout
+             changement ; seule « Confirmer l'insertion » modifie la note. */
+          var ouverte = carte.querySelector('.sv118-comparaison');
+          if (ouverte) { ouverte.fermer(); ins.setAttribute('aria-expanded', 'false'); return; }
+          var comp = S.comparer({ titre: S.T('ia.titre'), explication: S.T('ia.explication'), mien: refs.texte.value, autre: apresInsertion(),
+            nomMien: S.T('ia.avant'), nomAutre: S.T('ia.apres'), signeAutre: S.T('ia.ajout'),
+            choix: [{ libelle: S.T('ia.appliquer'), principal: true, action: inserer },
+                    { libelle: S.T('ia.ecarter'), action: function (sec) { sec.fermer(); ins.setAttribute('aria-expanded', 'false'); ins.focus(); } }] });
+          var ok = comp.querySelector('.sv118-actions button');
+          if (ok) ok.setAttribute('data-sv118-appliquer', '');
+          carte.appendChild(comp);
+          ins.setAttribute('aria-expanded', 'true');
+          if (ok) ok.focus();
         });
         ret.addEventListener('click', function () { vues.add(l.id); carte.remove(); });
         carte.appendChild(ins); carte.appendChild(ret);

@@ -1,11 +1,14 @@
 """5.6.73 : navigateur supervisé (poste). Valeurs entièrement fictives (dossier DOS-001, sites exemple.fr / example.test)."""
 import json
+import subprocess
+import sys
 import os
 from pathlib import Path
 import tempfile
 import threading
 import time
 import unittest
+from unittest import mock
 from unittest.mock import patch
 import urllib.parse
 
@@ -115,7 +118,7 @@ class FakeTab:
     def __init__(self, cdp):
         self.refs = type('Refs', (nav.RefMap,), {'reset': lambda self: None})()   # page fictive inchangée : mêmes repères
         self.refs.assign([('button', 'Valider le dépôt', 11), ('textbox', 'Mot de passe', 12), ('textbox', 'Nom', 13)])
-        self.url = 'https://www.infogreffe.fr/recherche'
+        self.url = 'https://www.bodacc.fr/recherche'   # 5.6.118 (lot K1) : site autorisé SANS profil (Infogreffe a son profil : dépôt réservé à l'avocat)
 
     def info(self):
         return self.url, 'Recherche'
@@ -363,6 +366,23 @@ class NavigateurReel(unittest.TestCase):
             self.assertEqual(tab.facts(refs['Mot de passe'])['secret'], 'password')
         finally:
             b.stop()
+
+    def test_demarrage_reessaye_une_fois_puis_refuse(self):
+        # 5.6.118 : un navigateur qui ne démarre pas est relancé une fois, puis « navigateur_demarrage_impossible » ; jamais d'attente sans fin
+        tmp = tempfile.mkdtemp()
+        lances = []
+        vrai = subprocess.Popen
+
+        def popen(args, **kw):
+            lances.append(args)
+            return vrai([sys.executable, '-c', 'pass'], **kw)
+        b = cdp5673.Browser(tmp + '/profil', executable=sys.executable, downloads_dir=tmp + '/dl', headless=True)
+        with mock.patch.object(cdp5673.subprocess, 'Popen', popen):
+            with self.assertRaises(Stop) as ctx:
+                b.start(timeout=1)
+        self.assertEqual(str(ctx.exception), 'navigateur_demarrage_impossible')
+        self.assertEqual(len(lances), 2)
+        self.assertIsNone(b.process)
 
 
 if __name__ == '__main__':

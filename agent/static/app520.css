@@ -4467,6 +4467,12 @@ html[data-theme="dark"] .r99-manque, body.dark .r99-manque { color: #fca5a5; }
 /* Le cadre « Comptes rendus » ne porte qu'un titre masqué et le panneau des rapports (fenêtre) : dans le rang, il ne prend aucune place */
 .f96-rang .a89-comptes, :root body[data-carbon] .a89 .f96-rang .a89-comptes.c530-card { background: none; border: 0; box-shadow: none; margin: 0; min-height: 0; padding: 0; }
 .a89 .f96-rang .f98-gauche { gap: .75rem; }
+/* 5.6.118 : fin trait gris entre « Mes routines | Mes agents IA » et la liste ; « Consulter » (œil) à la place de « Lancer » */
+.r99-bandeau .r99-liste { align-content: center; align-self: stretch; border-left: 1px solid var(--ws-border, #d0d5dc); padding-left: .75rem; }
+.r99-routine .r99-voir { align-items: center; display: inline-flex; justify-content: center; }
+.r99-routine .r99-voir .r99-oeil { display: block; fill: none; height: 1rem; stroke: currentColor; stroke-linejoin: round; stroke-width: 1.8; width: 1rem; }
+html[data-theme="dark"] .r99-bandeau .r99-liste, body.dark .r99-bandeau .r99-liste { border-left-color: #4b5563; }
+@media (max-width: 40rem) { .r99-bandeau .r99-liste { border-left: 0; padding-left: 0; } }
 /* ==== v56100-reactivite.css ==== */
 /* AxiorHub 5.6.100 (lot F) : réglage de la présentation de l'interface (Paramètres › Interface, Mon compte) ; retour contextuel. */
 .i100-choix-groupe{border:0;margin:0 0 12px;padding:0;min-width:0}
@@ -8093,6 +8099,41 @@ details.f5631-all:not([open]) > .f5631-panel { display: none; }
 /* pastille du label IA (le fournisseur est dans l'info-bulle) */
 .ia115-pastille { border: 1px solid currentColor; border-radius: 1rem; display: inline-block; font-size: .75rem; font-weight: 400; line-height: 1.4;
   margin-left: .375rem; padding: 0 .5rem; vertical-align: .1em; }
+
+/* ------------------------------------------------------------------ 5.6.118 (lot I) : accord de mission et échanges réellement effectués */
+.n56118-accord { border-left: 3px solid var(--cds-border-interactive, #0f62fe); margin: .375rem 0; min-width: 0; padding: .125rem 0 .125rem .5rem; }
+.n56118-accord[data-etat="suspendue"] { border-left-color: var(--cds-support-warning, #b28600); }
+.n56118-accord p, .n56118-echanges p, .n56118-echanges li { color: var(--cds-text-primary, #161616); margin: .125rem 0; overflow-wrap: anywhere; }
+.n56118-tete { align-items: center; display: flex; flex-wrap: wrap; gap: .25rem .5rem; }
+.n56118-phrase { font-weight: 600; }
+.n56118-etat { font-weight: 600; }
+.n56118-actions { display: flex; flex-wrap: wrap; gap: .25rem .5rem; margin: .25rem 0; }
+.n56118-extension { align-items: center; display: flex; flex-wrap: wrap; gap: .25rem .5rem; }
+.n56118-detail > summary, .n56118-details > summary { color: var(--cds-link-primary, #0f62fe); cursor: pointer; min-height: 2rem; padding: .25rem 0; }
+.n56118-detail dl { display: grid; gap: .125rem .75rem; grid-template-columns: minmax(7rem, max-content) minmax(0, 1fr); margin: .25rem 0; }
+.n56118-detail dt { color: var(--cds-text-secondary, #525252); font-weight: 600; }
+.n56118-detail dd { color: var(--cds-text-primary, #161616); margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.n56118-statut:empty { display: none; }
+.n56118-statut, .n56118-etat-precedent { color: var(--cds-text-secondary, #525252); font-size: .875rem; }
+.n56118-echanges { margin: .375rem 0; min-width: 0; }
+.n56118-details ul { margin: .25rem 0; padding-left: 1.25rem; }
+.n56118-details li[data-etat="incertain"] .n56118-etat-appel, .n56118-details li[data-etat="refuse"] .n56118-etat-appel { color: var(--cds-text-error, #da1e28); }
+@media (max-width: 30rem) { .n56118-detail dl { grid-template-columns: minmax(0, 1fr); } }
+/* 5.6.118 (lot K2) : étapes du navigateur confiées à un poste appairé (carte de mission, page du navigateur sur le serveur, accès à ce poste) */
+.n56118-delegation, .n56118-delegation-carte { margin: .5rem 0; min-width: 0; }
+.n56118-delegation-carte { border-left: 3px solid var(--cds-border-subtle, #c6c6c6); padding: .125rem 0 .125rem .5rem; }
+.n56118-delegation-carte .n56118-titre { font-weight: 600; margin: .125rem 0; }
+.n56118-delegation .n56118-liste, .n56118-delegation-carte .n56118-liste, .n56118-demandes, .n56118-postes { margin: .25rem 0; padding-left: 1.25rem; }
+.n56118-liste li, .n56118-demandes li, .n56118-postes li { color: var(--cds-text-primary, #161616); margin: .25rem 0; overflow-wrap: anywhere; }
+.n56118-liste li[data-etat="attente_poste"] > strong, .n56118-liste li[data-etat="a_choisir"] > strong { color: var(--cds-support-warning-text, #8e6a00); }
+.n56118-liste li[data-etat="a_rapprocher"] > strong, .n56118-liste li[data-etat="refuse"] > strong { color: var(--cds-text-error, #da1e28); }
+.n56118-liste li[data-etat="confirme"] > strong { color: var(--cds-support-success, #198038); }
+.n56118-liste li p { margin: .125rem 0; }
+.n56118-relier, .n56118-approuver { display: flex; flex-wrap: wrap; gap: .5rem; align-items: flex-end; margin: .25rem 0; }
+.n56118-relier label, .n56118-approuver label { display: flex; flex-direction: column; gap: .125rem; min-width: 0; flex: 1 1 12rem; }
+.n56118-relier input, .n56118-approuver input { max-width: 100%; min-width: 0; }
+.n56118-code { font-size: 1.125rem; letter-spacing: .05em; }
+.n56118-lien { margin: .25rem 0; overflow-wrap: anywhere; }
 /* ==== v56116-courriels.css ==== */
 /* AxiorHub 5.6.116 (lot L3) — page Courriels allégée (v56116-courriels.js). Barre du courriel sur une ligne (E1), états utiles seuls et
    « Classer dans un dossier » (E2), barre de la liste allégée (E3), colonne des dossiers redimensionnable (E5). Variables --ax-* des feuilles
@@ -8236,6 +8277,79 @@ details.f5631-all:not([open]) > .f5631-panel { display: none; }
 #bx5625.bx56106.q116-redim{cursor:col-resize;user-select:none}
 #bx5625.bx56106.bx56106-replie .q116-poignee{display:none}
 @media (max-width:1100px){#bx5625.bx56106 .q116-poignee{display:none}}
+
+/* ---- 5.6.118 : barres de la liste ordonnées et alignées (v56106-liste.js, v56117-courriels.js). Toutes les commandes : 32 px de haut, même
+   ligne de base. Sans sélection : [tout] titre (au-delà de 1600 px) · Nouveau · Rechercher (extensible) · Filtrer · ⟳ · ⋯ Plus — groupe IA aligné à droite.
+   Avec sélection (même hauteur) : [tout] « N cochés » · groupe IA · Ranger (Déplacer vers…, Dossier client, Archiver, Supprimer) · ⋯ Plus.
+   Les groupes passent à la ligne d'un bloc, jamais un bouton seul. */
+#bx5625.bx56106 .bx5625-head{align-items:center;gap:6px 8px}
+#bx5625.bx56106 .bx5625-head>.bx5628-new,#bx5625.bx56106 .bx56106-outils>.ax-btn,#bx5625.bx56106 .bx56106-outils>details>summary,#bx5625.bx56106 .g117-barre>.g117-btn,#bx5625.bx56106 .bx56106-ranger .bx56106-act,#bx5625.bx56106 .bx56106-fin>details>summary,
+#bx5625.bx56106 .bx5625-head .bx5625-search input{box-sizing:border-box;height:32px;min-height:32px;padding-top:0;padding-bottom:0;line-height:30px;font-size:14px;margin:0}
+#bx5625.bx56106 .bx5625-head>.bx5628-new,#bx5625.bx56106 .bx56106-outils>.ax-btn,#bx5625.bx56106 .bx56106-outils>details>summary,#bx5625.bx56106 .g117-barre>.g117-btn,#bx5625.bx56106 .bx56106-ranger .bx56106-act,#bx5625.bx56106 .bx56106-fin>details>summary{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+#bx5625.bx56106 .bx5625-head>h1#bx5625-title{line-height:32px}
+#bx5625.bx56106 .q116-tout{min-height:32px}
+#bx5625.bx56106 .bx5625-search{display:flex;align-items:center;flex:1 1 140px;min-width:140px;max-width:420px}
+#bx5625.bx56106 .bx5625-search input{flex:1 1 auto;min-width:0}
+#bx5625.bx56106 .bx56106-outils{flex:none;gap:6px}
+/* sélection : la barre de sélection remplace la barre de la liste, à la même hauteur */
+#bx5625.bx56106 .bx5625-head.bx56106-selection>.bx56106-outils,#bx5625.bx56106 .bx5625-head.bx56106-selection .bx56106-actualiser{display:none}
+#bx5625.bx56106 .bx5625-head.bx56106-selection>.bx56106-actions{order:1}
+#bx5625.bx56106 .bx5625-head.bx56106-selection{align-items:flex-start}   /* barre de sélection sur deux lignes (390 px) : case « tout » en haut */
+#bx5625.bx56106 .bx56106-actions{flex:1 1 0%;gap:6px 14px;min-width:0}
+#bx5625.bx56106 .bx56106-compte{flex:none;margin:0 2px;line-height:32px}
+#bx5625.bx56106 .bx56106-place-ia{flex:none;display:inline-flex;align-items:center;min-width:0}
+#bx5625.g117 .bx56106-place-ia .g117-barre{order:0;margin-left:0}
+#bx5625.bx56106 .bx56106-fin{flex:none;display:inline-flex;align-items:center;gap:14px;min-width:0}
+#bx5625.bx56106 .bx56106-fin>details.bx56106-plus>summary{border:1px solid var(--ax-line,#dfe3e9)}
+#bx5625.bx56106 .bx56106-ranger{display:inline-flex;align-items:center;gap:4px;flex-wrap:nowrap}
+#bx5625.bx56106 .bx56106-ranger>details.bx56106-client{position:relative}
+#bx5625.bx56106 .bx56106-act[data-action=trash]{color:var(--ax-bad,#b3261e);border-color:var(--ax-bad,#b3261e)}
+#bx5625.bx56106 .bx56106-act[data-action=trash]:hover{background:var(--ax-bad,#b3261e);color:#fff}
+#bx5625.bx56106 .bx56106-fleche{font-size:12px;margin-left:2px}
+/* « Déplacer vers… » : recherche et liste des dossiers dans un seul panneau, largeur bornée */
+#bx5625.bx56106 .bx56106-deplacer-racine{position:relative;display:inline-flex}
+#bx5625.bx56106 .bx56106-deplacer{max-width:13em}
+#bx5625.bx56106 .bx56106-deplacer-panneau{width:min(320px,92vw);min-width:0;gap:4px;padding:6px}
+#bx5625.bx56106 .bx56106-deplacer-panneau[hidden]{display:none}
+#bx5625.bx56106 .bx56106-deplacer-champ{font:inherit;font-size:14px;box-sizing:border-box;width:100%;min-height:32px;padding:3px 8px;border:1px solid var(--ax-line,#dfe3e9);
+  border-radius:6px;background:var(--ax-card,#fff);color:var(--ax-ink,#1b2430)}
+#bx5625.bx56106 .bx56106-deplacer-liste{list-style:none;margin:0;padding:0;max-height:min(50vh,320px);overflow:auto;display:grid;gap:1px}
+#bx5625.bx56106 .bx56106-cible{overflow:hidden;text-overflow:ellipsis}
+#bx5625.bx56106 .bx56106-deplacer-etat{margin:2px 4px;font-size:13px}
+#bx5625.bx56106 .bx56106-deplacer-etat:empty{display:none}
+/* « ⋯ Plus » pendant la sélection : « Courriels cochés » en tête (Marquer déplié sur place, → Tâche, → Agenda, Imprimer, Enregistrer sous) */
+#bx5625.bx56106 .bx56106-plus>.bx56106-menu{max-height:calc(100vh - 140px);overflow:auto}
+#bx5625.bx56106 .bx5625-head:not(.bx56106-selection) .bx56106-plus-sel{display:none}
+#bx5625.bx56106 .bx56106-plus-sel{display:grid;gap:1px;padding-bottom:4px;margin-bottom:2px;border-bottom:1px solid var(--ax-line,#dfe3e9)}
+#bx5625.bx56106 .bx56106-plus-sel .bx56106-actions-v:empty{display:none}
+#bx5625.bx56106 .bx56106-plus-sel .bx56106-actions-v,#bx5625.bx56106 .bx56106-plus-sel .lx56106-v{display:grid;gap:1px}
+#bx5625.bx56106 .bx56106-plus-sel .lx56106-v>button,#bx5625.bx56106 .bx56106-plus-sel details.lx56106-menu>summary,#bx5625.bx56106 .bx56106-plus-sel .bx56106-marquer-btn{display:flex;
+  align-items:center;justify-content:flex-start;gap:6px;width:100%;height:auto;min-height:32px;margin:0;padding:6px 8px;border:0;border-radius:6px;background:none;
+  color:inherit;font:inherit;font-size:14px;font-weight:400;line-height:1.3;text-align:left;white-space:nowrap;box-shadow:none;cursor:pointer}
+#bx5625.bx56106 .bx56106-plus-sel .lx56106-v>button:hover,#bx5625.bx56106 .bx56106-plus-sel .lx56106-v>button:focus-visible,
+#bx5625.bx56106 .bx56106-plus-sel details.lx56106-menu>summary:hover,#bx5625.bx56106 .bx56106-plus-sel details.lx56106-menu>summary:focus-visible{background:var(--ax-soft,#eef3fb)}
+#bx5625.bx56106 .bx56106-plus-sel .lx56106-v>button[hidden],#bx5625.bx56106 .bx56106-plus-sel .lx56106-v>.g117-remplace{display:none}
+#bx5625.bx56106 .bx56106-plus-sel .bx56106-marquer,#bx5625.bx56106 .bx56106-plus-sel details.lx56106-menu{display:block;position:static;width:100%}
+#bx5625.bx56106 .bx56106-plus-sel .bx56106-marquer-menu,#bx5625.bx56106 .bx56106-plus-sel .lx56106-menu-corps{position:static;min-width:0;width:auto;margin:0 0 4px 14px;
+  padding:0 0 0 6px;border:0;border-left:2px solid var(--ax-line,#dfe3e9);border-radius:0;box-shadow:none;background:none}
+/* jusqu'à 1600 px, pour tenir sur une ligne à 1366 px : « Déplacer vers… », « Dossier client » et « Plus » en icônes, « Archiver » et
+   « Supprimer » en texte seul (noms accessibles et infobulles gardés) */
+@media (max-width:1600px){
+  #bx5625.bx56106 .bx56106-deplacer .bx56106-lib,#bx5625.bx56106 .bx56106-client>summary .bx56106-lib,#bx5625.bx56106 .bx56106-fin>details>summary .bx56106-lib{position:absolute;
+    width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+  #bx5625.bx56106 .bx56106-ranger .bx56106-act[data-action] .bx56106-ico{display:none}
+  #bx5625.bx56106 .bx56106-deplacer,#bx5625.bx56106 .bx56106-client>summary,#bx5625.bx56106 .bx56106-fin>details>summary{min-width:36px;justify-content:center;padding-left:8px;padding-right:8px}
+  #bx5625.bx56106 .bx56106-actions{column-gap:10px}#bx5625.bx56106 .bx56106-fin{gap:10px}
+}
+@media (max-width:700px){#bx5625.bx56106 .bx56106-actions{gap:6px 8px}#bx5625.bx56106 .bx56106-fin{gap:6px}
+  #bx5625.bx56106 .bx56106-deplacer-panneau{position:fixed;left:8px;right:8px;top:auto;width:auto}}
+/* 5.6.118 : menu « ⋯ » d'un dossier dans le fil de la colonne, sous le dossier (la règle générale des menus le plaçait en bas de la fenêtre) */
+#bx5625.bx56106 .bx56106-menu.bx56106-gerer-menu{position:static;top:auto;left:auto;right:auto;width:auto;grid-column:1/-1;margin:2px 0 6px;box-shadow:none;display:flex;flex-direction:column;gap:4px}
+#bx5625.bx56106 .bx56106-gerer-menu .bx56106-gerer-titre{margin:0;font-size:13px}
+#bx5625.bx56106 .bx56106-gerer-menu .bx56106-gerer-champ{font:inherit;font-size:14px;min-height:30px;padding:2px 6px;width:100%;box-sizing:border-box}
+#bx5625.bx56106 .bx56106-gerer-menu .bx56106-gerer-actions{display:flex;gap:6px;flex-wrap:wrap}
+#bx5625.bx56106 .bx56106-gerer-menu .bx56106-gerer-etat{margin:0;font-size:13px;color:var(--ax-danger,#b42318)}
+#bx5625.bx56106 .bx56106-gerer-menu .bx56106-gerer-etat:empty{display:none}
 /* ==== v56116-repondre.css ==== */
 /* AxiorHub 5.6.116 (E4, C2, lot L2) — « Répondre avec l'IA » guidé et Paramètres › Agenda.
    - Petite fenêtre modale : quatre choix d'un clic (grands boutons à deux lignes), zone libre, « Préparer avec mes précisions », « Annuler ».
@@ -8435,6 +8549,498 @@ details.f5631-all:not([open]) > .f5631-panel { display: none; }
 /* 5.6.117 : vue agrandie : « Nouvelle discussion » et « Réduire » côte à côte */
 .h109-entete-actions { display: inline-flex; flex-wrap: wrap; gap: .375rem; }
 #ws-ai-dock .h109-fil-volet .h109-meta { opacity: 1; }
+/* ==== v56118-sauvegarde.css ==== */
+/* AxiorHub 5.6.118 (lot F, F1) — sauvegarde sûre : ligne d'état sous les zones de rédaction, bandeau « Récupérer ma saisie »,
+   comparaison ligne à ligne (« Votre texte » / « Texte enregistré ailleurs »). Couleurs des jetons communs seulement ; le sens est
+   toujours écrit (préfixes « Seulement dans… »), jamais porté par la seule couleur. */
+.sv118-etat{margin:var(--ax-espace-1,4px) 0 0;font-size:var(--ui-taille-petit,.85rem);color:var(--cds-text-secondary,var(--ws-muted));min-height:1.2em}
+.sv118-etat.sv118-mauvais{color:var(--cds-text-error,var(--ui-attention-texte))}
+.sv118-reprise,.sv118-comparaison{margin:var(--ax-espace-2,8px) 0;padding:var(--ax-espace-2,8px) var(--ax-espace-3,12px);border:1px solid var(--cds-border-subtle-01,var(--ws-border));
+  border-radius:var(--ax-rayon,4px);background:var(--cds-layer-01,var(--ws-surface))}
+.sv118-reprise>p,.sv118-comparaison>p{margin:0 0 var(--ax-espace-1,4px)}
+.sv118-reprise .sv118-comparaison{background:var(--cds-layer-02,var(--ws-surface-alt))}
+.sv118-comparaison-titre{margin:0 0 var(--ax-espace-1,4px);font-size:var(--ui-taille-titre-3,1rem)}
+.sv118-aide,.sv118-resume{font-size:var(--ui-taille-petit,.85rem);color:var(--cds-text-secondary,var(--ws-muted))}
+.sv118-actions{display:flex;flex-wrap:wrap;gap:var(--ax-espace-1,4px);margin-top:var(--ax-espace-2,8px)}
+.sv118-diff{list-style:none;margin:var(--ax-espace-1,4px) 0;padding:0;max-height:16rem;overflow:auto;font-family:var(--ui-police-mono,monospace);
+  font-size:var(--ui-taille-petit,.85rem);border:1px solid var(--cds-border-subtle-01,var(--ws-border));border-radius:var(--ax-rayon,4px)}
+.sv118-diff li{padding:1px var(--ax-espace-1,4px);white-space:pre-wrap;overflow-wrap:anywhere}
+.sv118-diff .sv118-mien{background:var(--ws-accent-soft,transparent)}
+.sv118-diff .sv118-autre{background:var(--cds-layer-02,transparent)}
+.sv118-diff ins,.sv118-diff del{text-decoration:none}
+.sv118-signe{font-weight:600;color:var(--cds-text-secondary,var(--ws-muted))}
+.sv118-saut{color:var(--cds-text-secondary,var(--ws-muted))}
+.sv118-complet summary{cursor:pointer;font-size:var(--ui-taille-petit,.85rem)}
+.sv118-texte{white-space:pre-wrap;overflow-wrap:anywhere;max-height:14rem;overflow:auto;margin:var(--ax-espace-1,4px) 0;font-size:var(--ui-taille-petit,.85rem)}
+/* ==== v56118-lecteur.css ==== */
+/* AxiorHub 5.6.118 (lot H, H1 et H3) — lecteur commun : carte « Informations à compléter » (fin de l'en-tête, avant le corps) et
+   « Pourquoi cette proposition ? » (fin du pied, sous l'action principale). Couleurs des jetons communs seulement ; le sens est toujours
+   écrit (« Indispensable pour cette étape », « Facultatif », « Valeurs contradictoires… »), jamais porté par la seule couleur. */
+.ax118-completer:not([hidden]){margin:var(--ax-espace-2,8px) 0 0;padding:var(--ax-espace-1,4px) var(--ax-espace-3,12px);
+  border:1px solid var(--cds-border-subtle-01,var(--ws-border,#d0d4da));border-inline-start:3px solid var(--cds-border-interactive,var(--ax-accent,#0f62fe));
+  border-radius:var(--ax-rayon,4px);background:var(--cds-layer-01,var(--ws-surface,#f4f4f4));max-block-size:min(13rem,24vh);overflow:auto}
+.ax118-boite>summary{display:flex;flex-wrap:wrap;gap:var(--ax-espace-1,4px) var(--ax-espace-3,12px);align-items:baseline;cursor:pointer;list-style-position:inside}
+.ax118-boite[open]>summary{margin-block-end:var(--ax-espace-1,4px)}
+.ax118-completer[hidden],.ax118-pourquoi[hidden]{display:none !important}
+.ax118-titre{display:inline;margin:0;font-size:var(--ui-taille-titre-3,1rem)}
+.ax118-etape,.ax118-etapes{display:inline-flex;flex-wrap:wrap;gap:var(--ax-espace-1,4px);align-items:baseline;
+  font-size:var(--ui-taille-petit,.8125rem);color:var(--cds-text-secondary,var(--ws-muted,#525252))}
+.ax118-etape strong{color:var(--cds-text-primary,inherit)}
+.ax118-puce{padding:0 var(--ax-espace-1,4px);border:1px solid var(--cds-border-subtle-01,var(--ws-border,#d0d4da));border-radius:1rem}
+.ax118-champs{list-style:none;margin:0;padding:0;display:grid;gap:var(--ax-espace-1,4px)}
+.ax118-champ{padding-block-end:var(--ax-espace-1,4px);border-block-end:1px solid var(--cds-border-subtle-01,var(--ws-border,#e5e7eb))}
+.ax118-champ:last-child{border-block-end:0}
+.ax118-libelle{display:flex;flex-wrap:wrap;gap:var(--ax-espace-1,4px) var(--ax-espace-2,8px);align-items:baseline;margin:0 0 var(--ax-espace-1,4px);overflow-wrap:anywhere}
+.ax118-niveau{font-size:var(--ui-taille-petit,.8125rem);padding:0 var(--ax-espace-1,4px);border-radius:1rem;
+  border:1px solid var(--cds-border-subtle-01,var(--ws-border,#d0d4da));color:var(--cds-text-secondary,var(--ws-muted,#525252))}
+.ax118-niveau.ax118-indispensable{font-weight:600;color:var(--cds-text-primary,inherit);border-color:var(--cds-border-strong-01,var(--ws-border,#8d8d8d))}
+.ax118-alerte{margin:0 0 var(--ax-espace-1,4px);font-size:var(--ui-taille-petit,.875rem);color:var(--cds-text-error,var(--ui-attention-texte,#a2191f))}
+.ax118-reponse{display:flex;flex-wrap:wrap;gap:var(--ax-espace-1,4px) var(--ax-espace-2,8px);align-items:center}
+.ax118-suggestions{display:flex;flex-wrap:wrap;gap:var(--ax-espace-1,4px)}
+.ax118-suggestion{display:inline-grid;text-align:start;min-block-size:2rem;padding-block:.15rem;max-inline-size:100%;white-space:normal;overflow-wrap:anywhere}
+.ax118-src{font-size:var(--ui-taille-petit,.75rem);color:var(--cds-text-secondary,var(--ws-muted,#525252));font-weight:400}
+.ax118-libre{display:flex;flex:1 1 18rem;flex-wrap:wrap;gap:var(--ax-espace-1,4px);align-items:center;min-inline-size:0}
+.ax118-libre label{font-size:var(--ui-taille-petit,.8125rem);color:var(--cds-text-secondary,var(--ws-muted,#525252))}
+.ax118-libre .ax-btn{min-block-size:2rem;padding-block:.15rem}
+.ax118-libre input,.ax118-libre textarea{flex:1 1 12rem;min-inline-size:0;box-sizing:border-box;font:inherit;padding:.3rem .5rem;
+  border:1px solid var(--cds-border-strong-01,var(--ws-border,#8d8d8d));background:var(--cds-field-01,var(--ws-surface,#fff));color:var(--cds-text-primary,inherit)}
+.ax118-aide,.ax118-statut,.ax118-statut-champ{margin:var(--ax-espace-1,4px) 0 0;font-size:var(--ui-taille-petit,.85rem);color:var(--cds-text-secondary,var(--ws-muted,#525252))}
+.ax118-statut:empty,.ax118-statut-champ:empty{display:none}
+.ax118-autres{margin-block-start:var(--ax-espace-1,4px)}
+.ax118-autres>summary{cursor:pointer;font-size:var(--ui-taille-petit,.875rem)}
+.ax118-autres>.ax118-champs{margin-block-start:var(--ax-espace-2,8px)}
+.ax118-portee{display:flex;flex-wrap:wrap;gap:var(--ax-espace-1,4px) var(--ax-espace-2,8px);align-items:center;margin:var(--ax-espace-2,8px) 0 0;font-size:var(--ui-taille-petit,.875rem)}
+.ax118-pourquoi{flex:1 0 100%;min-inline-size:0}
+.ax118-raison{margin:0;font-size:var(--ui-taille-petit,.875rem);color:var(--cds-text-secondary,var(--ws-muted,#525252));overflow-wrap:anywhere}
+.ax118-details>summary{cursor:pointer;font-size:var(--ui-taille-petit,.875rem);color:var(--cds-link-primary,var(--ax-accent,#0f62fe))}
+.ax118-details[open]>div{max-block-size:min(10rem,22vh);overflow:auto;margin-block-start:var(--ax-espace-1,4px);padding:var(--ax-espace-2,8px);
+  border:1px solid var(--cds-border-subtle-01,var(--ws-border,#e5e7eb));border-radius:var(--ax-rayon,4px);background:var(--cds-layer-01,var(--ws-surface,#f4f4f4))}
+.ax118-sous-titre{margin:0 0 var(--ax-espace-1,4px);font-weight:600;font-size:var(--ui-taille-petit,.875rem)}
+.ax118-elements{margin:0 0 var(--ax-espace-2,8px);padding-inline-start:1.25rem;display:grid;gap:var(--ax-espace-1,4px);font-size:var(--ui-taille-petit,.875rem)}
+.ax118-elements li{overflow-wrap:anywhere}
+.ax118-emplacement{margin-inline-start:var(--ax-espace-1,4px);color:var(--cds-text-secondary,var(--ws-muted,#525252))}
+.ax118-passage{display:block;margin:var(--ax-espace-1,4px) 0;font-style:italic}
+.ax118-ouvrir{min-block-size:0;padding:.1rem .5rem;font-size:var(--ui-taille-petit,.8125rem)}
+.ax118-cite{margin:var(--ax-espace-1,4px) 0;padding-inline-start:var(--ax-espace-2,8px);border-inline-start:3px solid var(--cds-border-subtle-01,var(--ws-border,#d0d4da))}
+.ax118-dl{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:var(--ax-espace-1,4px) var(--ax-espace-3,12px);font-size:var(--ui-taille-petit,.875rem)}
+.ax118-dl dt{font-weight:600}
+.ax118-dl dd{margin:0;overflow-wrap:anywhere}
+.ax118-dl ul{margin:0;padding-inline-start:1rem}
+/* Largeur réduite (un panneau à la fois) : la raison tient sur une ligne à côté de « Pourquoi… » (le texte du projet garde sa place) ; elle
+   reprend toute sa longueur quand le détail est ouvert. La carte défile seule au-delà d'un tiers de l'écran. */
+@media (max-width: 64rem){
+  .ax118-pourquoi:not([hidden]){display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--ax-espace-2,8px)}
+  .ax118-raison{flex:1 1 0;inline-size:0;min-inline-size:6rem;contain:inline-size;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* taille propre nulle : la ligne ne peut pas élargir le lecteur */
+  .ax118-pourquoi:has(.ax118-details[open]) .ax118-raison{flex-basis:100%;inline-size:auto;contain:none}
+  .ax118-pourquoi:has(.ax118-details[open]) .ax118-raison{white-space:normal}
+  .ax118-details{flex:0 0 auto}
+  .ax118-details[open]{flex:1 0 100%}
+  .ax118-completer:not([hidden]){max-block-size:30dvh}
+}
+@media (max-width: 40rem){
+  .ax118-dl{grid-template-columns:1fr}
+  .ax118-libre .ax-btn{flex:1 1 100%}
+}
+/* ==== v56118-alertes.css ==== */
+/* AxiorHub 5.6.118 (lot H, H2) — alertes regroupées d'Aujourd'hui. Règles hors des feuilles figées 5.6.113 (v5651.css, v56100-accueil.css). */
+/* 5.6.118 (lot H, H2) : carte rouverte : raison, puis décision précédente (qui, quand) */
+.q51-reouverte{margin:0 0 6px;font-size:.85rem;color:var(--cds-text-primary,inherit);border-left:3px solid var(--cds-support-warning,#b28600);padding-left:.5rem}
+.q51-reouverte-raison{font-weight:600}
+.q51-reouverte-etat,.q51-reouverte-par,.q51-reouverte time{color:var(--ws-muted,#475569)}
+/* 5.6.118 (lot H, H2) : alertes hors des premières lignes, chacune vers la file filtrée par son type */
+.f118-alertes { font-size: .875rem; margin: .25rem 0 0; padding: .125rem 0 .125rem .5rem; border-left: 3px solid var(--cds-border-subtle-01, #c6c6c6); }
+.f118-alertes a:focus-visible { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: 2px; }
+/* ==== v56118-factures.css ==== */
+/* AxiorHub 5.6.118 (lot D) — carte « Devis ou facture en brouillon » dans l'assistant et la page Missions : fiche, questions, contrôles,
+   saisie guidée, résultat à valider. Une colonne à 390 px (les tableaux deviennent des blocs, aucun défilement horizontal) ; jetons Carbon
+   avec repli (clair et sombre) ; l'état est écrit en toutes lettres, la couleur ne fait que le souligner. */
+
+.f118-carte { border-block-start: 1px solid var(--cds-border-subtle-01, #e0e0e0); margin-block-start: .5rem; min-inline-size: 0; padding-block-start: .5rem; }
+.f118-corps { display: flex; flex-direction: column; gap: .625rem; min-inline-size: 0; }
+.f118-carte p, .f118-carte li, .f118-carte label, .f118-carte legend, .f118-carte h4, .f118-carte th, .f118-carte td, .f118-carte dt, .f118-carte dd,
+.f118-carte summary { color: var(--cds-text-primary, var(--ws-ink, #161616)); overflow-wrap: anywhere; }
+.f118-carte p { margin: 0; }
+.f118-carte h4 { font-size: .9375rem; margin: 0 0 .375rem; }
+.f118-tete { font-size: .9375rem; }
+.f118-message, .f118-note, .f118-etapes, .f118-source, .f118-preuve { color: var(--cds-text-secondary, #525252) !important; font-size: .8125rem; }
+.f118-statut { font-size: .875rem; margin: .25rem 0 0; min-block-size: 1.25rem; }
+.f118-statut:empty { display: none; }
+.f118-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.f118-attente { font-style: italic; }
+
+.f118-questions, .f118-saisie, .f118-resultat, .f118-propositions {
+  background: var(--cds-layer-02, var(--ws-surface, #f4f4f4)); border: 1px solid var(--cds-border-subtle-01, #e0e0e0); border-radius: .375rem;
+  min-inline-size: 0; padding: .625rem .75rem; display: flex; flex-direction: column; gap: .5rem; }
+.f118-resultat { border-inline-start: 4px solid var(--cds-support-success, #198038); }
+.f118-corps[data-etat="partiel"] .f118-resultat, .f118-corps[data-etat="incertain"] .f118-resultat { border-inline-start-color: var(--cds-support-warning, #8e6a00); }
+.f118-question { display: grid; gap: .25rem; min-inline-size: 0; }
+.f118-question label { display: flex; flex-wrap: wrap; gap: .375rem; align-items: baseline; }
+.f118-q-libelle { font-weight: 600; }
+.f118-niveau { border: 1px solid currentColor; border-radius: 1rem; font-size: .75rem; padding: 0 .5rem; color: var(--cds-text-secondary, #525252); }
+.f118-question[data-niveau="indispensable"] .f118-niveau { color: var(--cds-text-primary, #161616); border-color: var(--cds-support-warning, #8e6a00);
+  background: var(--cds-notification-background-warning, #fcf4d6); font-weight: 600; }
+.f118-question input, .f118-question select, .f118-fiche-form input, .f118-fiche-form select, .f118-fiche-form textarea, .f118-saisie-form input {
+  box-sizing: border-box; inline-size: 100%; max-inline-size: 100%; min-block-size: 2rem; font: inherit; }
+.f118-suggestions { display: flex; flex-wrap: wrap; gap: .375rem; align-items: center; }
+.f118-repliees > summary, .f118-fiche > summary, .f118-reste > summary { cursor: pointer; min-block-size: 24px; line-height: 1.6; }
+.f118-repliees[open] { display: grid; gap: .5rem; }
+
+.f118-controles { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .375rem; }
+.f118-controles li { border-inline-start: 3px solid var(--cds-border-strong-01, #8d8d8d); padding-inline-start: .5rem; display: flex; flex-wrap: wrap; gap: .375rem; align-items: center; }
+.f118-controles li[data-niveau="erreur"] { border-inline-start-color: var(--cds-support-error, #da1e28); }
+.f118-controles li[data-niveau="avertissement"] { border-inline-start-color: var(--cds-support-warning, #8e6a00); }
+.f118-controles li[data-niveau="info"] { border-inline-start-color: var(--cds-support-info, #0043ce); }
+
+.f118-fiche-form { display: flex; flex-direction: column; gap: .5rem; padding-block-start: .5rem; }
+.f118-groupe { border: 1px solid var(--cds-border-subtle-01, #e0e0e0); border-radius: .375rem; margin: 0; min-inline-size: 0; padding: .5rem .625rem;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .5rem; }
+.f118-groupe legend { font-weight: 600; padding: 0 .25rem; }
+.f118-groupe label, .f118-mentions, .f118-saisie-form label { display: grid; gap: .125rem; min-inline-size: 0; font-size: .875rem; }
+.f118-tableau { min-inline-size: 0; }
+.f118-lignes, .f118-recopie { border-collapse: collapse; inline-size: 100%; font-size: .875rem; }
+.f118-lignes th, .f118-lignes td, .f118-recopie th, .f118-recopie td { border-block-end: 1px solid var(--cds-border-subtle-01, #e0e0e0); padding: .25rem .375rem;
+  text-align: start; vertical-align: top; }
+.f118-recopie td:first-of-type { font-family: var(--cds-code-01-font-family, ui-monospace, monospace); }
+.f118-groupe-titre th { font-weight: 600; background: var(--cds-layer-01, transparent); }
+.f118-totaux { font-size: .9375rem; }
+.f118-preparer { display: flex; flex-direction: column; gap: .25rem; }
+.f118-resultat code { font-size: .75rem; }
+.f118-etapes-liste { list-style: none; margin: 0; padding: 0; font-size: .875rem; }
+.f118-etapes-liste li[data-etat="fait"] strong { color: var(--cds-support-success, #198038); }
+.f118-etapes-liste li[data-etat="echec"] strong, .f118-etapes-liste li[data-etat="refuse"] strong { color: var(--cds-support-error, #da1e28); }
+.f118-etapes-liste li[data-etat="incertain"] strong, .f118-etapes-liste li[data-etat="a_verifier"] strong { color: var(--cds-support-warning, #8e6a00); }
+.f118-reste ul { margin: .25rem 0 0; padding-inline-start: 1.1rem; }
+.f118-propositions dl { display: grid; grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr); gap: .125rem .5rem; margin: 0; }
+.f118-propositions dd { margin: 0; }
+
+@media (max-width: 640px) {
+  .f118-groupe { grid-template-columns: minmax(0, 1fr); }
+  .f118-lignes thead { display: none; }
+  .f118-lignes, .f118-lignes tbody, .f118-lignes tr, .f118-lignes td, .f118-recopie, .f118-recopie tbody, .f118-recopie tr, .f118-recopie th, .f118-recopie td { display: block; inline-size: 100%; box-sizing: border-box; }
+  .f118-lignes tr { border: 1px solid var(--cds-border-subtle-01, #e0e0e0); border-radius: .375rem; margin-block-end: .5rem; padding: .25rem; }
+  .f118-lignes td { border: 0; }
+  .f118-lignes td[data-titre]::before { content: attr(data-titre); display: block; font-size: .75rem; color: var(--cds-text-secondary, #525252); }
+  .f118-recopie tr { border-block-end: 1px solid var(--cds-border-subtle-01, #e0e0e0); padding: .25rem 0; }
+  .f118-recopie th, .f118-recopie td { border: 0; padding: .125rem 0; }
+  .f118-propositions dl { grid-template-columns: minmax(0, 1fr); }
+}
+/* ==== v56118-profils.css ==== */
+/* AxiorHub 5.6.118 (lot K1) — Paramètres › IA et automatisations › « Profils de sites » (lecture seule). Variables existantes, sans couleur en dur. */
+.p118k-liste { display: grid; gap: .5rem; margin-top: .5rem; }
+.p118k-profil { border: 1px solid var(--ax-line, #e0e0e0); border-radius: var(--ax-rayon, 4px); background: var(--ax-card, #fff); min-width: 0; }
+.p118k-profil > summary { display: block; list-style: none; padding: .5rem .75rem; cursor: pointer; min-height: 24px; line-height: 1.6; }
+.p118k-profil > summary::-webkit-details-marker { display: none; }
+.p118k-profil > summary .p118k-version, .p118k-profil > summary .p118k-etat { display: inline-block; margin-left: .75rem; }
+.p118k-profil > summary::before { content: "\25B8"; margin-right: .25rem; }
+.p118k-profil[open] > summary::before { content: "\25BE"; }
+.p118k-profil > summary:focus-visible { outline: 2px solid var(--ax-focus, var(--cds-focus, #0f62fe)); outline-offset: 2px; }
+.p118k-version { font-size: .875rem; color: var(--ax-muted, #525252); }
+.p118k-etat { font-size: .8125rem; color: var(--ax-muted, #525252); overflow-wrap: anywhere; }
+.p118k-etat[data-etat="a_qualifier"] { color: var(--ax-warn, #684e00); }
+.p118k-detail { margin: 0; padding: 0 .75rem .75rem; display: grid; gap: .375rem; }
+.p118k-ligne { display: grid; grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr); gap: .75rem; }
+.p118k-ligne dt { font-weight: 600; font-size: .875rem; }
+.p118k-ligne dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.p118k-ligne dd p, .p118k-ligne dd ul { margin: 0; }
+.p118k-ligne dd ul { padding-left: 1.1rem; }
+.p118k-reserve li { font-weight: 600; }
+.p118k-origines code { display: inline-block; margin: 0 .375rem .25rem 0; font-size: .8125rem; overflow-wrap: anywhere; white-space: normal; }
+@media (max-width: 640px) {
+  .p118k-ligne { grid-template-columns: minmax(0, 1fr); gap: .125rem; }
+  .p118k-profil > summary { padding: .5rem; }
+  .p118k-detail { padding: 0 .5rem .5rem; }
+}
+/* ==== v56118-conversions.css ==== */
+/* AxiorHub 5.6.118 (lot P) — Paramètres › Documents et procédure « Conversions de formats » (Pandoc à la demande) et fenêtre « Analyse de
+   l'archive » de l'explorateur (fichiers lus, non lus avec leur motif, doublons). Une colonne à 390 px, aucun défilement horizontal ; jetons
+   Carbon avec repli (clair et sombre) ; l'état est écrit en toutes lettres, la couleur ne fait que le souligner. */
+
+.p118-section { display: flex; flex-direction: column; gap: .5rem; min-inline-size: 0; }
+.p118-section h3 { font-size: 1rem; margin: 0; }
+.p118-section p { margin: 0; overflow-wrap: anywhere; color: var(--cds-text-primary, var(--ws-ink, #161616)); }
+.p118-note { color: var(--cds-text-secondary, #525252) !important; font-size: .8125rem; }
+.p118-ko { border-inline-start: 4px solid var(--cds-support-warning, #8e6a00); padding-inline-start: .5rem; }
+.p118-formats { margin: 0; padding-inline-start: 1.25rem; font-size: .875rem; }
+.p118-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.p118-etat { font-size: .875rem; min-block-size: 1.25rem; }
+.p118-etat:empty { display: none; }
+
+.p118-fenetre { border: 1px solid var(--cds-border-subtle-01, #e0e0e0); border-radius: .5rem; background: var(--cds-layer-01, var(--ws-surface, #ffffff));
+  color: var(--cds-text-primary, var(--ws-ink, #161616)); box-sizing: border-box; inline-size: min(52rem, calc(100vw - 2rem)); max-block-size: calc(100vh - 3rem);
+  padding: 0; overflow: hidden; }
+.p118-fenetre::backdrop { background: rgba(22, 22, 22, .45); }
+.p118-fenetre-corps { display: flex; flex-direction: column; gap: .625rem; padding: 1rem; max-block-size: calc(100vh - 5rem); overflow-y: auto; min-inline-size: 0; }
+.p118-fenetre h2 { font-size: 1.0625rem; margin: 0; overflow-wrap: anywhere; }
+.p118-fenetre p { margin: 0; overflow-wrap: anywhere; }
+.p118-resume { font-weight: 600; }
+.p118-liste { display: flex; flex-direction: column; gap: .375rem; list-style: none; margin: 0; padding: 0; min-inline-size: 0; }
+.p118-liste li { border: 1px solid var(--cds-border-subtle-01, #e0e0e0); border-inline-start-width: 4px; border-radius: .25rem; padding: .375rem .5rem;
+  display: flex; flex-direction: column; gap: .125rem; min-inline-size: 0; background: var(--cds-layer-02, var(--ws-surface, #f4f4f4)); }
+.p118-liste li[data-etat="lu"] { border-inline-start-color: var(--cds-support-success, #198038); }
+.p118-liste li[data-etat="illisible"] { border-inline-start-color: var(--cds-support-warning, #8e6a00); }
+.p118-liste li[data-etat="doublon"], .p118-liste li[data-etat="archive"] { border-inline-start-color: var(--cds-border-strong-01, #8d8d8d); }
+.p118-origine { font-weight: 600; overflow-wrap: anywhere; }
+.p118-detail { color: var(--cds-text-secondary, #525252); font-size: .8125rem; overflow-wrap: anywhere; }
+.p118-alerte { color: var(--cds-text-primary, #161616); font-size: .8125rem; font-weight: 600; }
+.p118-fenetre-pied { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }
+@media (max-width: 480px) {
+  .p118-fenetre { inline-size: calc(100vw - 1rem); }
+  .p118-fenetre-corps { padding: .75rem; }
+}
+/* ==== v56118-moteur.css ==== */
+/* AxiorHub 5.6.118 (lot E) — moteur local compatible OpenAI : section de Paramètres › IA et « Refuser » de 3 secondes avant l'envoi. Variables existantes. */
+.m118 .m118-form { display: grid; gap: 6px; max-width: 46rem; }
+.m118 .m118-form input[type="text"], .m118 .m118-form input[type="password"], .m118 .m118-form input:not([type]), .m118 .m118-form select,
+.m118 .m118-form textarea { width: 100%; max-width: 100%; box-sizing: border-box; }
+.m118 .m118-case { display: flex; gap: 8px; align-items: flex-start; }
+.m118 .m118-boutons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.m118 .m118-essai { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 4px; }
+.m118 .m118-etat { padding: 8px 10px; border-left: 3px solid var(--ax-accent); background: var(--ax-surface-2); }
+.m118 .m118-table td, .m118 .m118-table th { vertical-align: top; overflow-wrap: anywhere; }
+.m118 .m118-role { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-end; }
+.m118 .m118-l { display: grid; gap: 2px; min-width: 0; }
+.m118 .m118-l input, .m118 .m118-l select { max-width: 100%; box-sizing: border-box; }
+.m118 .m118-badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: .85em; white-space: nowrap;
+  background: rgba(127, 127, 127, .14); }
+.m118 .m118-ce_moteur { background: rgba(46, 160, 67, .18); }
+.m118 .m118-ollama { background: rgba(47, 111, 222, .16); }
+.m118 .m118-a_essayer { background: rgba(210, 153, 34, .2); }
+.m118 .table { overflow-x: auto; max-width: 100%; }
+.m118-refuser { position: fixed; z-index: 1000; left: 50%; bottom: 24px; transform: translateX(-50%); width: min(560px, calc(100vw - 32px));
+  box-sizing: border-box; display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; align-items: center; padding: 12px 14px 16px;
+  border-radius: 8px; background: var(--ax-surface); color: var(--ax-text); box-shadow: var(--ax-ombre-flottant, 0 6px 24px rgba(0, 0, 0, .25));
+  border: 1px solid var(--ax-line); overflow: hidden; }
+.m118-refuser-texte { margin: 0; }
+.m118-refuser-barre { position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; background: var(--ax-accent);
+  transform-origin: left; transform: scaleX(1); }
+.m118-refuser-barre.m118-en-cours { transform: scaleX(0); transition: transform 3s linear; }
+@media (prefers-reduced-motion: reduce) { .m118-refuser-barre.m118-en-cours { transition: none; } }
+/* 5.6.118 (lot E2, volet 2) : « Installer et configurer », récapitulatif, progression, pilotage de llama-server */
+.m118 .m118-installation { margin: 10px 0 14px; display: grid; gap: 8px; min-width: 0; }
+.m118 .m118-installer > summary { display: inline-block; cursor: pointer; list-style: none; }
+.m118 .m118-installer > summary::-webkit-details-marker { display: none; }
+.m118 .m118-installer[open] > summary { margin-bottom: 8px; }
+.m118 .m118-installer fieldset { border: 1px solid var(--ax-line); border-radius: 6px; padding: 6px 10px; display: grid; gap: 4px; min-width: 0; }
+.m118 .m118-recap-total { display: flex; flex-wrap: wrap; gap: 2px 8px; margin: 4px 0 8px; }
+.m118 .m118-motifs { margin: 4px 0 8px; padding-left: 1.2em; color: var(--ax-danger, #b42318); }
+.m118 .m118-progression { display: grid; gap: 6px; max-width: 46rem; }
+.m118 .m118-progression progress { width: 100%; height: 12px; }
+.m118 .m118-processus { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: center; margin: 0; }
+.m118 .m118-proc-en_marche { background: rgba(46, 160, 67, .18); }
+.m118 .m118-proc-chargement { background: rgba(210, 153, 34, .2); }
+.m118 .m118-proc-erreur, .m118 .m118-proc-port_occupe { background: rgba(180, 35, 24, .16); }
+.m118 .m118-pilote { display: inline-flex; }
+.m118 .m118-desinstaller { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
+.m118 .m118-journal pre { max-height: 14rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .85em; margin: 6px 0 0; }
+.m118 .m118-ok { padding: 6px 10px; border-left: 3px solid rgba(46, 160, 67, .8); margin: 0; }
+.m118 .m118-etapes { margin: 4px 0; padding-left: 1.3em; display: grid; gap: 4px; }
+.m118 .m118-etapes code { overflow-wrap: anywhere; word-break: break-all; }
+.m118 [data-m118-recap][hidden] { display: none; }
+.m118 form.m118-pilote, .m118 form.m118-annuler, .m118 form.m118-desinstaller { border: 0; padding: 0; margin: 0; background: none; box-shadow: none;
+  max-width: 100%; }
+.m118 .m118-desinstaller .m118-case { font-weight: 400; align-items: center; }
+.m118 .m118-installer .m118-case { flex-direction: row; align-items: center; font-weight: 400; min-height: 32px; text-align: left; }
+.m118 .m118-installer .m118-case input[type="radio"], .m118 .m118-installer .m118-case input[type="checkbox"],
+.m118 .m118-desinstaller .m118-case input[type="checkbox"] { width: auto; min-width: 0; min-height: 0; height: auto; flex: 0 0 auto; margin: 0; padding: 0; }
+@media (max-width: 600px) { .m118-refuser { grid-template-columns: 1fr; } .m118 .m118-role { display: grid; } }
+/* ==== v56118-openwebui.css ==== */
+/* AxiorHub 5.6.118 (lot M) — Paramètres › Open WebUI : « Connecteurs, AxiorHub et moteur local dans Open WebUI » (connecteurs recopiés et
+   leur état, OAuth à relier, AxiorHub serveur d'outils MCP, moteur local). Variables du thème, aucune couleur en dur ; adresses coupées à
+   390 px (aucun défilement horizontal). */
+.cv118 h4 { font-size: var(--ax-titre-section, 1rem); margin: 1rem 0 .25rem; }
+.cv118-registres { border-left: 3px solid var(--ax-accent, var(--border, #dfe3e9)); margin: .5rem 0; max-width: 46rem; padding: .25rem 0 .25rem .75rem; }
+.cv118-liste { display: flex; flex-direction: column; gap: .35rem; list-style: none; margin: .25rem 0 .5rem; max-width: 60rem; padding: 0; }
+.cv118-liste li { border: 1px solid var(--border, #dfe3e9); border-radius: 8px; min-width: 0; overflow-wrap: anywhere; padding: .4rem .6rem; }
+.cv118-liste code { font-size: .85rem; overflow-wrap: anywhere; white-space: normal; word-break: break-word; }
+.cv118-etat { color: var(--ui-secondary-text, #525252); display: block; font-size: .875rem; }
+.cv118-liste li[data-cv118-etat="desactive"] .cv118-etat,
+.cv118-liste li[data-cv118-point-etat="echec"] { border-color: var(--ax-attention, var(--border, #dfe3e9)); }
+.cv118 .cv114-form { margin-top: .75rem; }
+.cv118 .cv114-form input[type="text"] { max-width: 100%; min-width: 0; }
+/* ==== v56118-qualification.css ==== */
+/* AxiorHub 5.6.118 (lot J) — qualification des modèles par tâche (Paramètres › IA, tableau « Modèles locaux et routage ») et essai guidé
+   avec un dossier fictif (guide de démarrage). Variables existantes ; aucune couleur de fond opaque en dur. */
+.q118 .table, .e118 .table { overflow-x: auto; max-width: 100%; }
+.q118 .q118-table td, .q118 .q118-table th, .e118 .e118-table td, .e118 .e118-table th { vertical-align: top; overflow-wrap: anywhere; }
+.q118 .q118-badges, .q118-resume .q118-ligne { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+.q118-badge, .e118-badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: .85em; line-height: 1.5;
+  background: rgba(127, 127, 127, .14); color: var(--ax-text); }
+.q118-teste, .e118-reussi { background: rgba(46, 160, 67, .18); }
+.q118-insuffisant, .e118-echec { background: rgba(218, 54, 51, .16); }
+.q118-a_tester, .e118-a_configurer, .e118-absent { background: rgba(210, 153, 34, .2); }
+.q118-en_cours, .e118-a_faire { background: rgba(47, 111, 222, .14); }
+.q118 .q118-form { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: flex-end; margin-top: 10px; }
+.q118 .q118-l { display: grid; gap: 2px; min-width: 0; }
+.q118 .q118-l input, .q118 .q118-l select { max-width: 100%; box-sizing: border-box; }
+.q118 .q118-profil { display: grid; grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr); gap: 2px 12px; margin: 8px 0; }
+.q118 .q118-profil dt { font-weight: 600; }
+.q118 .q118-profil dd { margin: 0; overflow-wrap: anywhere; }
+.q118 .q118-encours { margin: 4px 0 0; }
+.q118-resume { margin-top: 14px; }
+.q118-resume .q118-liste { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 6px; }
+.e118 { max-width: 60rem; }
+.e118 .e118-bandeau { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 10px 12px; border-left: 3px solid var(--ax-accent);
+  background: var(--ax-surface-2); border-radius: 4px; margin: 8px 0 12px; }
+.e118 .e118-bandeau code { overflow-wrap: anywhere; }
+.e118 .e118-pause { padding: 6px 10px; border-left: 3px solid var(--ax-line); }
+.e118 .e118-etapes { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 10px; }
+.e118 .e118-etape { border: 1px solid var(--ax-line); border-radius: 6px; padding: 10px 12px; background: var(--ax-surface); }
+.e118 .e118-tete { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.e118 .e118-num { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; border: 1px solid var(--ax-line); font-size: .9em; }
+.e118 .e118-detail { margin: 6px 0; overflow-wrap: anywhere; }
+.e118 .e118-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.e118 .e118-actions form { margin: 0; }
+.e118 .e118-liste { list-style: none; padding: 0; display: grid; gap: 6px; }
+.e118 .e118-liste li { overflow-wrap: anywhere; }
+.e118 .e118-verif, .e118 .e118-prerequis { margin-top: 18px; }
+.e118-carte { margin-top: 18px; }
+/* boutons d'étape et de lancement sans cadre de formulaire ; en-têtes de ligne lisibles (sans capitales imposées) */
+.e118 form.m5-form.m5-inline, .q118 form.m5-form.q118-form { background: none; border: 0; padding: 0; margin: 6px 0; box-shadow: none; }
+:root body[data-carbon] .e118 form.m5-form.m5-inline, :root body[data-carbon] .q118 form.m5-form.q118-form { background: none; border: 0; }
+.e118 .e118-table tbody th, .q118 .q118-table tbody th { text-transform: none; letter-spacing: normal; font-size: inherit; font-weight: 600; }
+.q118 .q118-profil + .table td:last-child { white-space: nowrap; }
+@media (max-width: 640px) {
+  .e118 .e118-table thead, .q118 > .table .q118-table thead { display: none; }
+  .e118 .e118-table, .e118 .e118-table tbody, .e118 .e118-table tr, .e118 .e118-table th, .e118 .e118-table td,
+  .q118 > .table .q118-table, .q118 > .table .q118-table > tbody, .q118 > .table .q118-table > tbody > tr,
+  .q118 > .table .q118-table > tbody > tr > th, .q118 > .table .q118-table > tbody > tr > td { display: block; width: auto; }
+  .e118 .e118-table tr, .q118 > .table .q118-table > tbody > tr { padding: 6px 0; border-bottom: 1px solid var(--ax-line); }
+  .e118 .e118-table td, .e118 .e118-table th, .q118 > .table .q118-table > tbody > tr > * { border: 0; padding: 2px 8px; }
+}
+/* ==== v56118-resultat.css ==== */
+/* AxiorHub 5.6.118 (lot O) — carte commune « Résultat à valider » d'une mission (panneau Missions et volet de l'assistant) : questions
+   regroupées, fichiers produits avec aperçu et empreinte, « Reste à vérifier » toujours affiché, validation de l'ensemble, correction ciblée.
+   Une colonne à 390 px, aucun défilement horizontal ; jetons Carbon avec repli (clair et sombre) ; l'état est écrit en toutes lettres. */
+
+.r118-carte { border-block-start: 1px solid var(--cds-border-subtle-01, #e0e0e0); margin-block-start: .5rem; min-inline-size: 0; padding-block-start: .5rem; }
+.r118-corps { display: flex; flex-direction: column; gap: .625rem; min-inline-size: 0; }
+.r118-carte p, .r118-carte li, .r118-carte label, .r118-carte legend, .r118-carte h4, .r118-carte h5, .r118-carte summary {
+  color: var(--cds-text-primary, var(--ws-ink, #161616)); overflow-wrap: anywhere; }
+.r118-carte p { margin: 0; }
+.r118-carte h4 { font-size: .9375rem; margin: 0; }
+.r118-carte h5 { font-size: .875rem; margin: 0 0 .25rem; }
+.r118-tete { display: flex; flex-wrap: wrap; gap: .5rem; align-items: baseline; }
+.r118-etat, .r118-pastille, .r118-niveau { border: 1px solid currentColor; border-radius: 1rem; font-size: .75rem; padding: 0 .5rem; color: var(--cds-text-secondary, #525252); }
+.r118-etat[data-etat="a_valider"], .r118-pastille[data-etat="pret"] { color: var(--cds-support-success, #198038); }
+.r118-etat[data-etat="questions"], .r118-etat[data-etat="a_renouveler"], .r118-pastille[data-etat="a_verifier"], .r118-pastille[data-etat="indisponible"] {
+  color: var(--cds-text-primary, #161616); border-color: var(--cds-support-warning, #8e6a00); background: var(--cds-notification-background-warning, #fcf4d6); }
+.r118-etat[data-etat="validee"] { color: var(--cds-text-primary, #161616); background: var(--cds-notification-background-success, #defbe6); border-color: var(--cds-support-success, #198038); }
+.r118-resume, .r118-note, .r118-aide, .r118-apercu, .r118-motif, .r118-empreinte, .r118-element-meta { color: var(--cds-text-secondary, #525252) !important; font-size: .8125rem; }
+.r118-statut { font-size: .875rem; margin: .25rem 0 0; min-block-size: 1.25rem; }
+.r118-statut:empty { display: none; }
+.r118-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.r118-attente { font-style: italic; }
+
+.r118-questions, .r118-elements, .r118-reste, .r118-validation, .r118-correction {
+  background: var(--cds-layer-02, var(--ws-surface, #f4f4f4)); border: 1px solid var(--cds-border-subtle-01, #e0e0e0); border-radius: .375rem;
+  min-inline-size: 0; padding: .625rem .75rem; display: flex; flex-direction: column; gap: .5rem; }
+.r118-questions { border-inline-start: 4px solid var(--cds-support-warning, #8e6a00); }
+.r118-elements { border-inline-start: 4px solid var(--cds-support-success, #198038); }
+.r118-reste { border-inline-start: 4px solid var(--cds-support-warning, #8e6a00); }
+.r118-reste ul, .r118-liste { margin: 0; padding-inline-start: 1.125rem; display: flex; flex-direction: column; gap: .375rem; }
+.r118-liste { list-style: none; padding-inline-start: 0; }
+.r118-element { border-block-end: 1px solid var(--cds-border-subtle-01, #e0e0e0); padding-block-end: .375rem; min-inline-size: 0; }
+.r118-element:last-child { border-block-end: 0; }
+.r118-element-titre { font-size: .875rem; }
+.r118-carte code { font-size: .75rem; overflow-wrap: anywhere; }
+.r118-carte a { overflow-wrap: anywhere; }
+.r118-question { border: 0; margin: 0; padding: 0; display: grid; gap: .25rem; min-inline-size: 0; }
+.r118-question legend { font-weight: 600; padding: 0; }
+.r118-question[data-niveau="indispensable"] .r118-niveau { color: var(--cds-text-primary, #161616); border-color: var(--cds-support-warning, #8e6a00);
+  background: var(--cds-notification-background-warning, #fcf4d6); font-weight: 600; justify-self: start; }
+.r118-question[data-niveau="facultatif"] .r118-niveau { justify-self: start; }
+.r118-choix { display: flex; gap: .375rem; align-items: baseline; }
+.r118-suggestions { display: flex; flex-wrap: wrap; gap: .375rem; }
+.r118-question input[type="text"], .r118-validation input, .r118-correction input, .r118-correction select {
+  box-sizing: border-box; inline-size: 100%; max-inline-size: 100%; min-block-size: 2rem; font: inherit; }
+.r118-code { background: var(--cds-notification-background-success, #defbe6); border-inline-start: 4px solid var(--cds-support-success, #198038); padding: .5rem .75rem; font-weight: 600; }
+.r118-avertissement { background: var(--cds-notification-background-warning, #fcf4d6); border-inline-start: 4px solid var(--cds-support-warning, #8e6a00); padding: .5rem .75rem; }
+.r118-valide { font-weight: 600; }
+
+@media (max-width: 600px) {
+  .r118-questions, .r118-elements, .r118-reste, .r118-validation, .r118-correction { padding: .5rem; }
+  .r118-actions .ax-btn { inline-size: 100%; }
+}
+
+/* 5.6.118 (lots O4 et O5) : sous-missions de la recherche approfondie, note de synthèse, questions au client (projet), relecture
+   contradictoire, comparaison, paragraphes et sources. Même grammaire que les blocs ci-dessus ; une colonne à 390 px. */
+.r118-sm, .r118-ap-bloc {
+  background: var(--cds-layer-02, var(--ws-surface, #f4f4f4)); border: 1px solid var(--cds-border-subtle-01, #e0e0e0); border-radius: .375rem;
+  min-inline-size: 0; padding: .625rem .75rem; display: flex; flex-direction: column; gap: .5rem; }
+.r118-sm { border-inline-start: 4px solid var(--cds-interactive, #0f62fe); }
+.r118-ap { display: flex; flex-direction: column; gap: .625rem; min-inline-size: 0; }
+.r118-ap-note { border-inline-start: 4px solid var(--cds-interactive, #0f62fe); }
+.r118-ap-questions, .r118-ap-nonverifie { border-inline-start: 4px solid var(--cds-support-warning, #8e6a00); }
+.r118-ap-relecture { border-inline-start: 4px solid var(--cds-support-success, #198038); }
+.r118-carte h6 { color: var(--cds-text-primary, var(--ws-ink, #161616)); font-size: .8125rem; margin: .25rem 0 0; }
+.r118-sm-liste, .r118-ap-bloc ul, .r118-ap-bloc ol { margin: 0; padding-inline-start: 1.125rem; display: flex; flex-direction: column; gap: .375rem; min-inline-size: 0; }
+.r118-ap-bloc .r118-liste { padding-inline-start: 0; }
+.r118-sm-item { border-block-end: 1px solid var(--cds-border-subtle-01, #e0e0e0); padding-block-end: .375rem; min-inline-size: 0; }
+.r118-sm-item:last-child { border-block-end: 0; }
+.r118-sm-taches { font-size: .8125rem; }
+.r118-ligne, .r118-sources { font-size: .8125rem; overflow-wrap: anywhere; }
+.r118-libelle { color: var(--cds-text-secondary, #525252); font-weight: 600; }
+.r118-source { overflow-wrap: anywhere; }
+.r118-source[data-etat="non_verifiee"], .r118-source[data-etat="absente"], .r118-source[data-etat="manquante"] {
+  color: var(--cds-text-primary, #161616); background: var(--cds-notification-background-warning, #fcf4d6); border-radius: .25rem; padding: 0 .25rem; }
+.r118-ap-bloc summary, .r118-sm-detail summary { cursor: pointer; font-weight: 600; font-size: .875rem; }
+.r118-ap-diff[data-sens="phrases_retirees"] li, .r118-ap-diff[data-sens="demandes_retirees"] li { text-decoration: line-through; text-decoration-thickness: 1px; }
+@media (max-width: 600px) {
+  .r118-sm, .r118-ap-bloc { padding: .5rem; }
+}
+/* ==== v56118-ergonomie.css ==== */
+/* AxiorHub 5.6.118 (lot L, U01 et U02) — ergonomie mesurée sur les écrans existants (aucun nouveau cadre).
+   Mesures (banc navigateur, Edge) avant correction, et ce que chaque règle corrige :
+   - Lecteur « À relire » à 390 px (signalé au lot H) : le lecteur était serré dans la hauteur de la fenêtre (grille « en-tête / corps /
+     actions ») sous un en-tête de page de 310 px ; l'en-tête du lecteur (titre, onglets, carte « Informations à compléter ») faisait
+     600 px dans une zone de 317 px : le corps (texte du projet) tombait à 0 px et la carte était coupée. En largeur réduite, quand un
+     élément est ouvert (un panneau à la fois), le lecteur suit désormais le flux de la page : un seul défilement (la page), plus de
+     défilement imbriqué dans la carte ni dans « Pourquoi… », et la barre de décision reste collée en bas de l'écran.
+   - Volet de l'assistant : la règle historique « aside p » (texte clair du menu sombre) s'appliquait aux paragraphes à classe du volet
+     (« ✎ demande » du fil : #d8e7ed sur fond clair, illisible) ; à 390 px, la zone de saisie prenait 587 px sur 844 et le fil 105 px :
+     en largeur réduite, allègements voisins de ceux de la hauteur réduite (dossier sur une ligne, sa recherche à un clic par « Changer
+     le contexte », état lu par le lecteur d'écran) ; la barre « Historique / Nouvelle discussion / Ouvrir en grand » passe à la ligne au lieu de défiler de côté (bouton coupé).
+   Jetons Carbon seulement (clair et sombre) ; focus visible conservé ; aucune couleur écrite en dur. */
+
+/* ------------------------------------------------------------------ volet de l'assistant (« robot ») */
+/* même spécificité que « aside p » (v300.css), feuille plus tardive : toute règle à classe du volet garde la main */
+aside:where(.ws-ai-dock) p { color: inherit; }
+
+@media (max-width: 40rem) {
+  #ws-ai-dock .h109-tete-barre { flex-wrap: wrap; overflow: visible; }
+  /* contexte sur une ligne : dossier et courriel abrégés, « Changer le contexte » toujours visible */
+  #ws-ai-dock .ws-ai-portee { align-items: baseline; display: flex; gap: 0 .25rem; white-space: nowrap; }
+  #ws-ai-dock .ws-ai-portee > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  #ws-ai-dock .ws-ai-portee > .ws-ai-changer { flex: none; }
+  /* le choix du dossier reste visible sur une ligne (liste) ; sa recherche revient avec « Changer le contexte » ou le focus */
+  #ws-ai-dock:not([data-a96-contexte]) .ws-ai-dossier:not(:focus-within) :is(label, input[type=search]), #ws-ai-dock .m82-active { display: none; }
+  #ws-ai-dock .ws-ai-dossier select { flex: 1 1 100%; }
+  #ws-ai-dock .ws-ai-etiquette, #ws-ai-dock #ws-ai-status { block-size: 1px; clip-path: inset(50%); inline-size: 1px; overflow: hidden; position: absolute; white-space: nowrap; }
+  #ws-ai-dock .ws-ai-composeur { gap: .375rem; padding-bottom: max(.5rem, env(safe-area-inset-bottom)); }
+  #ws-ai-dock .ws-ai-sendrow #ws-ai-send { flex: 1 1 100%; margin: 0 !important; }
+}
+
+/* ------------------------------------------------------------------ lecteur commun « À relire » en largeur réduite */
+@media (max-width: 64rem) {
+  .ax100-relecture[data-vue=detail] { block-size: auto; min-block-size: 0; grid-template: "tete" auto "lecteur" auto / minmax(0, 1fr); }
+  .ax100-relecture[data-vue=detail] .ax100-lecteur { display: block; }
+  .ax100-relecture[data-vue=detail] :is(.ax100-corps, .ax100-corps[data-vue-texte=projet]) { display: block; overflow: visible; }
+  .ax100-relecture[data-vue=detail] .ax100-corps textarea { block-size: auto; min-block-size: 12rem; }
+  .ax100-relecture[data-vue=detail] .ax118-completer:not([hidden]) { max-block-size: none; overflow: visible; }
+  .ax100-relecture[data-vue=detail] .ax118-details[open] > div { max-block-size: none; overflow: visible; }
+  /* la barre de décision reste visible pendant la lecture ; « Pourquoi… » ouvert, elle reprend sa place (rien n'est recouvert) */
+  .ax100-relecture[data-vue=detail] .ax100-actions { position: sticky; inset-block-end: 0; z-index: 2;
+    box-shadow: 0 -1px 0 var(--cds-border-subtle, var(--ax-line, #e5e7eb)); }
+  .ax100-relecture[data-vue=detail] .ax100-actions:has(.ax118-details[open]) { position: static; }
+}
+
+/* ------------------------------------------------------------------ carte de mission : une action principale (U01) */
+/* les gestes secondaires du pied et de l'accord (« Pause », « Annuler la mission », « Arrêter l'accord », « Retirer de la liste ») portent
+   la classe ghost mais étaient dessinés comme l'action principale (fond plein) : ils prennent le contour des boutons secondaires Carbon */
+:root body[data-carbon] .mission567-card button.ghost { background: transparent; border: 1px solid var(--cds-border-strong-01, var(--ws-border, #8d8d8d));
+  color: var(--cds-link-primary, var(--ws-accent, #0f62fe)); }
+:root body[data-carbon] .mission567-card button.ghost:hover { background: var(--cds-layer-hover-01, var(--ws-accent-soft, #e8e8e8)); }
+:root[data-style=epure] body[data-carbon] .mission567-card button.ghost { border-color: var(--cds-border-subtle-02, #c6c6c6); color: var(--cds-text-primary, #161616); }
 /* ==== v56112.css ==== */
 /* AxiorHub 5.6.112 : survol lisible des onglets et des liens de navigation du contenu ; page « Conversations IA » (Open WebUI). */
 

@@ -18,6 +18,10 @@
 
   var CLE_PP = 'x117-presse-papiers', CLE_ANNULER = 'x117-annuler', CLE_RECENTS = 'x117-recents', CLE_VUE = 'x117-vue';
   var VERS_PDF = ['.docx', '.doc', '.odt', '.rtf', '.xlsx', '.xls', '.ods', '.pptx', '.ppt', '.odp', '.txt'];
+  /* 5.6.118 (lot P1) : formats de l'outil commun « Convertir » (Pandoc) ; possibles selon config.conversion118.cibles (lu par le serveur) */
+  var FORMAT118 = { '.docx': 'docx', '.odt': 'odt', '.md': 'md', '.markdown': 'md', '.html': 'html', '.htm': 'html', '.rtf': 'rtf', '.pdf': 'pdf' };
+  var LIBELLE118 = { pdf: 'Convertir en PDF', docx: 'Convertir en Word (.docx)', odt: 'Convertir en OpenDocument (.odt)', md: 'Convertir en Markdown (.md)',
+    html: 'Convertir en page web (.html)', rtf: 'Convertir en texte enrichi (.rtf)' };
 
   /* ------------------------------------------------------------------------------------------------ outils */
   function meta(nom) { var m = document.querySelector('meta[name="' + nom + '"]'); return m ? m.getAttribute('content') || '' : ''; }
@@ -172,6 +176,7 @@
       if (q.get('p')) { this.chemin = q.get('p'); }
     }
     this.construire();
+    this.aVerifier();
     if (cfg.mode === 'cabinet' && q.get('corbeille') === '1') { this.ouvrirCorbeille(q.get('p') || ''); } else { this.aller(this.chemin, true); }
   }
   var P = Explorateur.prototype;
@@ -185,6 +190,33 @@
       headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': meta('axiorhub-csrf') }, body: JSON.stringify(donnees) }).then(reponse);
   };
   P.dire = function (texte) { this.etat.textContent = texte || ''; };
+  /* 5.6.118 (lot B) : éléments d'opérations interrompues, jamais recopiés d'office ; la personne regarde les deux emplacements puis
+     « J'ai vérifié ». Textes posés par textContent (aucun HTML venant du serveur). */
+  P.aVerifier = function () {
+    var self = this;
+    return this.lire('x117/a-verifier', {}).then(function (r) {
+      var ancien = self.racine.querySelector('.x118-verifier');
+      if (ancien) { ancien.parentNode.removeChild(ancien); }
+      if (!r.ok || !r.j.elements || !r.j.elements.length) { return; }
+      var bloc = el('section', { 'class': 'x118-verifier', role: 'status', 'aria-label': 'Éléments à vérifier' });
+      bloc.appendChild(el('strong', null, 'À vérifier : opération interrompue'));
+      bloc.appendChild(el('p', null, 'Ces éléments n’ont pas pu être confirmés. Ils ne sont pas recopiés d’office : regardez les deux emplacements, '
+        + 'puis « J’ai vérifié ».'));
+      var ul = el('ul');
+      r.j.elements.forEach(function (x) {
+        var li = el('li', null, (x.mode === 'copier' ? 'Copie' : 'Déplacement') + ' : ' + x.avant + ' → ' + (x.apres || 'destination non créée') + ' ');
+        var b = el('button', { type: 'button', 'class': 'ax-btn ghost x117-b' }, 'J’ai vérifié');
+        b.addEventListener('click', function () {
+          b.disabled = true;
+          self.poster('x117/verifie', { id: x.id, cle: cle() }).then(function (r2) { self.dire(r2.ok ? r2.j.message : erreur(r2)); self.aVerifier(); });
+        });
+        li.appendChild(b);
+        ul.appendChild(li);
+      });
+      bloc.appendChild(ul);
+      self.racine.insertBefore(bloc, self.racine.firstChild);
+    }, function () { return null; });
+  };
   P.genre = function () { var s = this, x = this.cfg.sources.filter(function (y) { return y.id === s.source; })[0]; return x ? x.genre : ''; };
   P.dansRacine = function (chemin) { return !this.cfg.racine || sous(chemin, this.cfg.racine); };
 
@@ -306,7 +338,8 @@
       ['annuler', 'Annuler', pile.length > 0, 'Ctrl+Z'],
       ['zip', 'Compresser en .zip', n >= 1 && this.mode === 'fichiers', ''],
       ['extraire', 'Extraire', !!un && e1 === '.zip', ''],
-      ['convertir', 'Convertir ▾', !!un && !un.dossier && (VERS_PDF.indexOf(e1) >= 0 || e1 === '.pdf'), '', true],
+      ['analyser-archive', 'Analyser l’archive', !!un && !un.dossier && e1 === '.zip' && !!this.cfg.archives118, ''],   /* 5.6.118 (lot P2) */
+      ['convertir', 'Convertir ▾', !!un && !un.dossier && (VERS_PDF.indexOf(e1) >= 0 || !!FORMAT118[e1]), '', true],
       ['partager', 'Partager par lien', !!un && !un.dossier && this.genre() === 'nextcloud', ''],
       ['signer', 'Signer électroniquement ▾', pdfs, ''],
       ['proprietes', 'Propriétés', n === 1, '']
@@ -761,7 +794,14 @@
   P.sousMenu = function (nom) {
     var cfg = this.cfg, un = this.selectionnes()[0], e1 = un ? ext(un.nom) : '';
     if (nom === 'nouveau') { return [['nouveau-dossier', 'Nouveau dossier', true], ['nouveau-docx', 'Nouveau document Word', true], ['nouveau-txt', 'Nouveau fichier texte', true]]; }
-    if (nom === 'convertir') { return [['convertir-pdf', 'Convertir en PDF', VERS_PDF.indexOf(e1) >= 0], ['convertir-docx', 'Convertir en Word (.docx)', e1 === '.pdf']]; }
+    if (nom === 'convertir') {
+      var c118 = cfg.conversion118, f118 = FORMAT118[e1];
+      if (!c118 || !f118) { return [['convertir-pdf', 'Convertir en PDF', VERS_PDF.indexOf(e1) >= 0], ['convertir-docx', 'Convertir en Word (.docx)', e1 === '.pdf']]; }
+      var possibles = (c118.cibles || {})[f118] || [];
+      return ['pdf', 'docx', 'odt', 'md', 'html', 'rtf'].filter(function (f) { return f !== f118; }).map(function (f) {
+        return ['convertir-' + f, LIBELLE118[f], possibles.indexOf(f) >= 0 || (f === 'pdf' && VERS_PDF.indexOf(e1) >= 0)];
+      });
+    }
     var out = [], ed = cfg.editeur || {}, craft = cfg.craft || {};
     if (ed.traitement && (e1 === '.docx' || e1 === '.pdf')) { out.push(['avec-traitement', e1 === '.pdf' ? 'Application du poste (copie de travail)' : 'Word ou LibreOffice (copie de travail)', true]); }
     if (ed.wordcraft && e1 === '.docx') { out.push(['avec-wordcraft', 'Éditeur intégré (WordCraft)', true]); }
@@ -825,7 +865,8 @@
       case 'nouveau': this.menuDe(b, 'nouveau'); return;
       case 'convertir': this.menuDe(b, 'convertir'); return;
       case 'nouveau-dossier': case 'nouveau-docx': case 'nouveau-txt': this.nouveau(action.slice(8)); return;
-      case 'convertir-pdf': case 'convertir-docx': this.convertir(action.slice(10)); return;
+      case 'convertir-pdf': case 'convertir-docx': case 'convertir-odt': case 'convertir-md': case 'convertir-html': case 'convertir-rtf': this.convertir(action.slice(10)); return;
+      case 'analyser-archive': if (window.AX118P && sel[0]) { window.AX118P.analyserArchive(this.cfg.archives118, this.source, sel[0].chemin, function () { self.recharger(true); }); } return;
       case 'avec-traitement': case 'avec-wordcraft': case 'avec-craft': case 'avec-nextcloud': this.ouvrirAvec(action.slice(5)); return;
       case 'renommer': if (sel.length === 1) { this.renommer(sel[0]); } else { this.renommerLot(sel); } return;
       case 'copier': case 'couper': this.retenir(action, sel); return;
@@ -852,8 +893,9 @@
     donnees.cle = donnees.cle || cle();
     this.dire('En cours…');
     return this.poster(route, donnees).then(function (r) {
-      if (!r.ok) { self.dire(erreur(r)); return null; }
+      if (!r.ok) { self.dire(erreur(r)); if (r.j && r.j.error === 'element_a_verifier') { self.aVerifier(); } return null; }
       self.dire(r.j.message || 'Fait.');
+      if (r.j.partiel) { self.aVerifier(); }
       if (r.j.annulation && r.j.annulation.id) {
         var pile = self.pileAnnuler();
         pile.push(r.j.annulation);
@@ -998,8 +1040,9 @@
   P.convertir = function (vers) {
     var self = this, x = this.selectionnes()[0];
     if (!x) { return; }
-    var corps = [el('p', null, '« ' + x.nom + ' » sera converti ' + (vers === 'pdf' ? 'en PDF' : 'en document Word (.docx)') + '. Le résultat est enregistré à côté ; l’original n’est jamais remplacé.')];
-    if (vers === 'docx') { corps.push(el('p', { 'class': 'x117-aide' }, 'La mise en page est approchée : le document obtenu porte la mention « à relire ». Un PDF scanné passe d’abord par la reconnaissance de caractères.')); }
+    var corps = [el('p', null, '« ' + x.nom + ' » sera converti ' + ({ pdf: 'en PDF', docx: 'en document Word (.docx)', odt: 'en OpenDocument (.odt)', md: 'en Markdown (.md)', html: 'en page web (.html)', rtf: 'en texte enrichi (.rtf)' }[vers] || '') + '. Le résultat est enregistré à côté ; l’original n’est jamais remplacé.')];
+    if (ext(x.nom) === '.pdf') { corps.push(el('p', { 'class': 'x117-aide' }, 'La mise en page est approchée : le document obtenu porte la mention « à relire ». Un PDF scanné passe d’abord par la reconnaissance de caractères.')); }
+    else if (this.cfg.conversion118) { corps.push(el('p', { 'class': 'x117-aide' }, 'Le fichier produit est rouvert et son texte comparé à l’original : pièce à valider.')); }
     dialogue({ titre: 'Convertir', corps: corps, boutons: [{ libelle: 'Convertir', valeur: 'ok', primaire: true }, { libelle: 'Annuler', valeur: null }] }).then(function (r) {
       if (!r) { return; }
       self.dire('Conversion en cours (cela peut prendre une minute)…');

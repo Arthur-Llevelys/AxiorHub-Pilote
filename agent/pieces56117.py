@@ -135,6 +135,11 @@ def ensure_schema(desk):
 _VERBES = (r'(?:prepar|constitu|rassembl|assembl|reun|compil|regroup|sort|tir|numerot|tamponn|monte|fai|fais|mettre en forme|mets en forme)')
 _DEMANDE = re.compile(r'\b' + _VERBES + r'[a-z]*(?:[- ](?:moi|nous))?\s+(?:\S+\s+){0,3}?pieces\b')
 _REPERES = re.compile(r'\b(au soutien|a l appui|bordereau|conclusions?|assignation|requete|acte|memoire)\b')
+# 5.6.118 (lot O) : le verbe de rédaction ou de réponse porte sur l'acte lui-même (« réponds aux dernières conclusions… », « rédige
+# l'assignation… ») : la demande est une mission complète, dont les pièces ne sont qu'une partie ; elle n'est pas captée par la carte des pièces.
+_MISSION = re.compile(r'\b(?:reponds|repondre|repond|replique|repliquer|redige|rediger|redaction|prepare|preparer|etablis|etablir)\w*\s+'
+                      r'(?:aux |a |des |les |nos |mes |de |d |une |l |la |mon |notre |nouvelles |dernieres |projet d |projet de )*'
+                      r'(?:dernieres |nouvelles )?(?:conclusions|assignation)\b')
 
 
 def detecter(texte):
@@ -144,6 +149,8 @@ def detecter(texte):
     préparation) ou « Prépare les conclusions en citant les pièces » (« pièces » n'est pas l'objet du verbe) : non."""
     f = ' ' + re.sub(r'[^a-z0-9]+', ' ', fold(str(texte or ''))) + ' '
     if len(f) > 4000 or not _DEMANDE.search(f) or not _REPERES.search(f):
+        return ''
+    if _MISSION.search(f):   # 5.6.118 (lot O) : « réponds aux conclusions et prépare les pièces » : mission complète (acte, bordereau, pièces, projet RPVA)
         return ''
     for cle in ('conclusions', 'assignation', 'requete'):
         if re.search(r'\b' + cle[:-1] + r'\w*\b', f):
@@ -1738,6 +1745,115 @@ def rendre_compte_rendu(m, acte, r):
     if r.get('envois'):
         lignes += ['Envois e-Barreau : %d (voir LISEZMOI.txt)' % r['envois']['envois']]
     return '\n'.join(lignes) + '\n'
+
+
+# ================================================================================================ 5.6.118 (lot O) : pièces d'une mission
+def preparer_pour_mission(desk, acteur, mid, acte, lignes_mission, cle):
+    """Préparation créée par une mission « conclusions en réponse » depuis le bordereau de la mission — SOURCE UNIQUE : le bordereau des
+    conclusions (tiré du registre des pièces du dossier), jamais relu dans le Word : numéros et intitulés sont repris tels quels, si bien que
+    le bordereau de l'acte, celui produit ici et les pièces tamponnées ne peuvent pas diverger. Le fichier désigné par la mission est retenu
+    (règle du paquet de communication relue : une correspondance ou une note interne reste exclue) ; sinon le rapprochement habituel propose
+    des candidats (doute) ou constate l'absence. ``lignes_mission`` : [{numero, intitule, chemin}]. Même clé : même préparation."""
+    ensure_schema(desk)
+    a, m = _dossier(desk, acteur, mid)
+    _peut_ecrire(a)
+    cle = _cle(cle)
+    if desk.db.in_transaction:
+        desk.db.commit()
+    deja = desk.db.execute('SELECT * FROM preparations_pieces56117 WHERE auteur=? AND cle=?', (a.compte, cle)).fetchone()
+    if deja is not None:
+        return vue(desk, a, m['id'], deja['id'])
+    if not lignes_mission:
+        raise Stop('aucun_bordereau')
+    s = _source(desk, None, a)
+    fichiers = inventaire(s, a, m)
+    lignes = []
+    for i, x in enumerate(lignes_mission[:LIGNES_MAX], 1):
+        ligne = _ligne(i, x.get('numero'), x.get('intitule'), '', 'mission')
+        ligne['a_verifier'] = False
+        lignes.append(ligne)
+    lignes = rapprocher(desk, m['id'], lignes, fichiers)
+    connus = {f['chemin'] for f in fichiers}
+    for ligne, x in zip(lignes, lignes_mission):
+        chemin = clean_path(str(x.get('chemin') or '')) if x.get('chemin') else ''
+        if chemin and chemin in connus:
+            ligne.update(etat='trouvee', fichiers=[chemin], choix='mission', exclusion='', reintegrable=True,
+                         raison='Fichier désigné par le bordereau de la mission : %s.' % PurePosixPath(chemin).name)
+            _marquer_interne(desk, m['id'], ligne)
+    info = {'origine': 'mission', 'chemin': str(acte.get('chemin') or ''), 'nom': str(acte.get('nom') or 'Conclusions')[:150], 'sha256': str(acte.get('sha256') or ''),
+            'ocr': False, 'type': acte.get('type') if acte.get('type') in TYPES_ACTE else 'conclusions', 'date': str(acte.get('date') or date.today().isoformat())[:10],
+            'juridiction': str(acte.get('juridiction') or '')[:120], 'rg': str(acte.get('rg') or '')[:30], 'mission': str(acte.get('mission') or ''),
+            'section': 'Bordereau de la mission (registre des pièces)', 'doublons': [],
+            'empreinte_demande': _sha(json.dumps([m['id'], 'mission', [[x.get('numero'), x.get('intitule'), x.get('chemin')] for x in lignes_mission]]).encode())}
+    pid = 'p117h-' + uuid.uuid4().hex[:20]
+    quand = _now()
+    desk.db.execute('INSERT INTO preparations_pieces56117(id,dossier,auteur,role,demande,etat,version,cle,acte_json,lignes_json,non_comprises_json,inventaire_json,'
+                    'cree_le,maj_le) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                    (pid, m['id'], a.compte, a.role, '', 'a_valider', 1, cle, json.dumps(info, ensure_ascii=False), json.dumps(lignes, ensure_ascii=False), '[]',
+                     json.dumps(fichiers, ensure_ascii=False), quand, quand))
+    desk.db.commit()
+    _journal(desk, m['id'], a.compte, 'pieces_bordereau_mission', {'preparation': pid, 'lignes': len(lignes), 'mission': info['mission']})
+    desk.audit('pieces56117_mission', {'preparation': pid, 'lignes': len(lignes)})
+    return vue(desk, a, m['id'], pid)
+
+
+def questions_mission(v):
+    """Validations humaines de la préparation → questions de la mission (format pris dans la préférence du cabinet, jamais redemandé) :
+    une pièce en doute est une question « Indispensable » (candidats en boutons, « Exclure cette pièce ») ; une pièce manquante n'est pas
+    bloquante : elle est signalée dans « Reste à vérifier »."""
+    out = []
+    for ligne in v['lignes']:
+        if ligne['etat'] != 'doute':
+            continue
+        suggestions = [{'valeur': 'f:' + c['chemin'], 'libelle': c['nom']} for c in (ligne.get('candidats') or [])[:5]]
+        suggestions.append({'valeur': 'exclure', 'libelle': 'Exclure cette pièce'})
+        out.append({'id': 'piece:%d' % ligne['rang'], 'libelle': 'Pièce n° %s – %s : quel fichier communiquer ?' % (ligne['numero'], ligne['intitule'] or 'sans intitulé'),
+                    'niveau': 'indispensable', 'suggestions': suggestions, 'etape': 'Pièces numérotées et tamponnées', 'type': 'choix',
+                    'aide': ligne.get('raison') or ''})
+    return out
+
+
+def appliquer_reponses_mission(desk, acteur, mid, pid, reponses):
+    """Réponses aux questions de la mission (``piece:<rang>`` → ``f:<chemin>`` ou ``exclure``), appliquées par ``modifier`` (droits, dossier,
+    règle du paquet et version relus) ; une réponse vide laisse la question ouverte."""
+    for cle, valeur in sorted((reponses or {}).items()):
+        mm = re.fullmatch(r'piece:(\d{1,3})', str(cle))
+        valeur = str(valeur or '').strip()
+        if not mm or not valeur:
+            continue
+        row = _preparation(desk, pid, mid)
+        if valeur == 'exclure':
+            modifier(desk, None, acteur, mid, pid, {'version': row['version'], 'ligne': mm.group(1), 'action': 'exclure', 'motif': 'Exclue sur réponse à la mission'})
+        elif valeur.startswith('f:'):
+            modifier(desk, None, acteur, mid, pid, {'version': row['version'], 'ligne': mm.group(1), 'action': 'choisir', 'chemin': valeur[2:]})
+        else:
+            raise Stop('reponse_invalide')
+    return vue(desk, acteur, mid, pid)
+
+
+def produire_pour_mission(desk, acteur, mid, pid):
+    """Tableau validé (empreintes figées) puis production DANS le travail de la mission (sans modèle), au format de la préférence du cabinet
+    (``preference`` : PDF séparés et dossier fusionné, tampon « Pièce n° X », noms, découpage e-Barreau selon le réglage). Déjà produite :
+    rien n'est refait. Rien n'est envoyé ni déposé."""
+    row = _preparation(desk, pid, mid)
+    if row['etat'] == 'terminee':
+        return vue(desk, acteur, mid, pid)
+    if row['etat'] == 'a_valider':
+        valider(desk, None, acteur, mid, pid, {'version': row['version']})
+        row = _preparation(desk, pid, mid)
+    if row['etat'] in ('validee', 'interrompue', 'echec'):
+        options = preference(desk) if row['etat'] == 'validee' else (json.loads(row['options_json'] or '{}') or preference(desk))
+        inclus = [l for l in json.loads(row['lignes_json']) if l['etat'] == 'trouvee']
+        if desk.db.in_transaction:
+            desk.db.commit()
+        cur = desk.db.execute("UPDATE preparations_pieces56117 SET etat='en_attente', format=?, options_json=?, cle_production=?, total=?, erreur='', version=version+1, maj_le=? "
+                              "WHERE id=? AND version=?", (options['format'], json.dumps(options), 'mission-' + row['id'][6:], len(inclus) + 2, _now(), row['id'], row['version']))
+        if cur.rowcount != 1:
+            desk.db.rollback()
+            raise Stop('version_perimee')
+        desk.db.commit()
+    executer(desk, {'preparation': row['id']})
+    return vue(desk, acteur, mid, pid)
 
 
 # ================================================================================================ carte de l'assistant (et de Missions)

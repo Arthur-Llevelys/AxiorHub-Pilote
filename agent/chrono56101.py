@@ -101,7 +101,8 @@ def actif_lu(state_dir, owner):
     if not chemin.is_file():
         return False
     try:
-        db = sqlite3.connect(chemin.resolve().as_uri() + '?mode=ro', uri=True, timeout=1)
+        from .affichage5696 import lecture_partagee as _lecture56118   # 5.6.118 (L3) : connexion de lecture de la requête (schéma analysé une fois par page)
+        db = _lecture56118(chemin) or sqlite3.connect(chemin.resolve().as_uri() + '?mode=ro', uri=True, timeout=1)
     except sqlite3.Error:
         return False
     try:

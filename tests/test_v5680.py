@@ -220,7 +220,7 @@ class Vectoriel(unittest.TestCase):
 
     def test_copie_par_lots_sans_texte_et_reprise(self):
         fake = FakeStore()
-        with patch.object(vx, 'store', lambda rag: fake):
+        with patch.object(vx, 'store', lambda rag, state_dir='': fake):
             first = vx.tick(self.idx, RAG, 1)
             self.assertEqual(first, {'copied': 1, 'remaining': 1})
             self.assertEqual(vx.tick(self.idx, RAG, 1)['remaining'], 0)

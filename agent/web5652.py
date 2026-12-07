@@ -170,6 +170,19 @@ def formulaire_routine(desk, prefix, row=None):
     return _form(desk, prefix, 'routine/modifier' if row else 'routine/creer', row, matters)
 
 
+OEIL118 = '<svg class="r99-oeil" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>'
+
+
+def _consulter(r, legacy=''):
+    """5.6.118 : dans le bandeau d'Aujourd'hui, « Consulter » (œil) remplace « Lancer » : ouvre le détail de la routine (dernier compte
+    rendu, état, réglages). Lancer reste dans « Détail », sur la carte de la routine. Nom accessible : « Consulter » (traduit) suivi du nom de
+    la routine (donnée, jamais traduite), en deux textes distincts."""
+    lib = '<span class="sr-only">Consulter</span><span class="sr-only"> %s</span>' % e(r['title'])
+    if legacy:
+        return '<button type="button" class="ax-btn ghost r99-voir" data-tab-open="%s" title="Consulter">%s%s</button>' % (legacy, OEIL118, lib)
+    return '<button type="button" class="ax-btn ghost r99-voir" data-r99-voir="r52-%s" title="Consulter">%s%s</button>' % (e(r['id'], quote=True), OEIL118, lib)
+
+
 def _formulaire_differe(prefix, ident=''):
     from .aujourdhui56101 import attente
     return attente('routine', prefix, {'id': ident} if ident else None)
@@ -258,10 +271,12 @@ def routines_block(desk, auth, prefix, role=None, compact=False, formulaires_dif
                              '' if r['enabled'] else ' r99-pause', e('Activée' if r['enabled'] else 'En pause', quote=True),
                              e('Activée' if r['enabled'] else 'En pause', quote=True), '' if r['enabled'] else '⏸', e(r['title']), e(court(nxt)) if nxt else '—',
                              ('<span class="r99-manque" title="%s" aria-label="%s">⚠</span>' % ((e('Manque : ' + ', '.join(rt.CAP_LABELS.get(c, c) for c in caps), quote=True),) * 2)) if caps else '',
-                             run.replace('>Lancer</button>', ' aria-label="%s" title="Lancer">▶</button>' % e('Lancer : ' + r['title'], quote=True), 1)))
+                             _consulter(r, legacy)))
     from .routine_message56106 import monter_cartes as _o106; _o106(desk, prefix, owner, role, compact, cards, strip)   # 5.6.106 (lot O) : routines « sur message » (pause, modifier, supprimer, historique)
     from .bland56109 import monter_cartes as _b109; _b109(desk, prefix, owner, role, compact, cards, strip)   # 5.6.109 (lot B) : agents IA et rappel de rendez-vous (état réel)
     from .collecte_portail56109 import monter_cartes as _g4; _g4(desk, prefix, owner, role, compact, cards, strip)   # 5.6.109 (lot G4) : collecte de portail, offre et PDF joint, documents Pappers
+    if compact:   # 5.6.118 : le bandeau replié ne montre que les routines actives (les autres restent dans « Détail », avec leur état)
+        strip = [li for li in strip if 'r99-pause' not in li.split('>', 1)[0]]
     paused = bool(desk.settings('missions567:pause', False))
     add = ''
     if role in ('administrateur', 'avocat'):
@@ -274,7 +289,8 @@ def routines_block(desk, auth, prefix, role=None, compact=False, formulaires_dif
                 '<div class="c5614-side">%s<button type="button" class="ax-btn %s" id="c5614-pause" data-paused="%s" aria-pressed="%s">%s</button>'
                 '<a class="ax-btn ghost" href="%s">Réglages</a></div></div><div class="c5614-bar r52-cards">%s</div><!--r99-detail--></details>'
                 '<p id="c5614-routines-status" role="status" class="c530-sr"></p></section>') % (
-            ''.join(strip) or '<li class="r99-vide">Aucune routine.</li>',
+            (''.join(strip) + ('<script defer src="%s/static/v56118-routines.js"></script>' % e(prefix, quote=True) if strip else ''))
+            or '<li class="r99-vide">Aucune routine active.</li>',
             add, 'warn' if paused else 'ghost', '1' if paused else '0', 'true' if paused else 'false', 'IA en pause — reprendre' if paused else 'Pause de l’IA',
             e(prefix + '/aujourdhui?vue=essentiel', quote=True), ''.join(cards) or '<p class="ax-muted">Aucune routine.</p>')
     return ('<section class="c5614-routines r52" id="c5614-routines" aria-label="Mes routines | Mes agents IA"><div class="r52-top"><h2 class="r52-title">Mes routines | Mes agents IA</h2>'

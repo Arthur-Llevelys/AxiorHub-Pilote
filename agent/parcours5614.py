@@ -19,7 +19,9 @@ ROLES = {
 }
 OUTPUT_TYPES = ('cadrage', 'inventaire', 'extraits', 'echanges', 'agenda', 'fiche_parties', 'profil_procedural', 'recherche', 'chronologie',
                 'procedure', 'matrice', 'section', 'bordereau', 'assemblage', 'rapport_controle', 'presentation', 'selection_ecritures',
-                'comparaison', 'reponse', 'demandes_maintenues', 'plan', 'diligences', 'reponse_libre')
+                'comparaison', 'reponse', 'demandes_maintenues', 'plan', 'diligences', 'reponse_libre',
+                'pieces', 'pdf_acte', 'projet_rpva',   # 5.6.118 (lot O) : résultat complet d'une mission
+                'formalite', 'etape_navigateur', 'recapitulatif')   # 5.6.118 (lot O, cas 3) : formalité complétée à valider
 
 
 def _t(code, title, role, task_type, output, depends, instruction, required=True):
@@ -75,21 +77,60 @@ CONCLUSIONS = [
        'Pour chaque prétention, moyen, pièce et élément nouveau adverse : extrait localisé, position, preuves invoquées ; aucun moyen omis, y compris en dernière page.'),
     _t('C07', 'Comparer aux versions antérieures', 'analyste_faits', 'analyse', 'comparaison', ['C03', 'C05'],
        'Comparer les conclusions adverses avec leur version antérieure si elle existe : demandes modifiées, pièces ajoutées, moyens nouveaux.', required=False),
+    # 5.6.118 (lot O4) : recherche approfondie à plusieurs agents (``recherche_approfondie56118``) — sous-mission « analyse de l'adversaire » :
+    # C03, C05, C06, C07 existantes + fiche fermée C22 ; « analyse de notre dossier » : C02, C04 + lectures C23, C24 et fiche fermée C25.
+    # Sous-missions facultatives : un écart de format après une reprise donne un résultat partiel signalé, jamais un arrêt de la mission.
+    _t('C22', 'Analyser l’adversaire', 'analyste_faits', 'analyse_adverse', 'fiche_adverse', ['C05', 'C06', 'C07'],
+       'Fiche fermée des dernières écritures adverses : prétentions, dispositif, moyens numérotés, fins de non-recevoir et exceptions, demandes chiffrées '
+       '(article 700, dépens), pièces invoquées et pièces manquantes, parties adverses ; chaque élément avec ses sources.', required=False),
     _t('C08', 'Qualifier la procédure', 'analyste_procedure', 'profil', 'profil_procedural', ['C01', 'C04'], 'Profil procédural daté applicable aux écritures.'),
-    _t('C09', 'Rechercher le droit', 'chercheur', 'recherche', 'recherche', ['C06', 'C08'], 'Textes et décisions utiles à la réponse, autorités contraires comprises.'),
-    _t('C10', 'Préparer la réponse point par point', 'analyste_faits', 'analyse', 'reponse', ['C04', 'C06', 'C09'],
+    _t('C23', 'Lire nos pièces', 'documentaliste', 'lecture_dossier', 'extraits', ['C02'], 'Lecture intégrale de nos pièces (couverture par page) pour l’analyse de notre dossier.',
+       required=False),
+    _t('C24', 'Lire les échanges du client', 'documentaliste', 'lecture_echanges_client', 'echanges', ['C02'],
+       'Lire les courriels rattachés au dossier (client compris) : faits, dates, pièces annoncées.', required=False),
+    _t('C25', 'Analyser notre dossier', 'analyste_faits', 'analyse_dossier', 'fiche_dossier', ['C02', 'C04', 'C23', 'C24'],
+       'Fiche fermée de notre dossier : chronologie des faits datée et sourcée, pièces utiles, points faibles, éléments à demander au client.', required=False),
+    # 5.6.118 (lot O, O5) : sans connecteur juridique (mode local strict), la recherche n'arrête pas la mission : le résultat le dit et liste
+    # ce qui n'a pas pu être vérifié (« Reste à vérifier ») ; aucune référence non retrouvée n'est jamais présentée comme vérifiée.
+    _t('C09', 'Rechercher le droit', 'chercheur', 'recherche', 'recherche', ['C06', 'C08', 'C22'], 'Textes et décisions utiles à la réponse, autorités contraires comprises.',
+       required=False),
+    # 5.6.118 (lot O4) : recherches complémentaires facultatives (registres publics, politique de sortie, journal des échanges du lot I2)
+    _t('C26', 'Recherches complémentaires', 'chercheur', 'recherche_complementaire', 'recherche_complementaire', ['C22', 'C25'],
+       'Si utile : registres publics (Recherche d’entreprises, BODACC) pour les parties adverses identifiées par leur SIREN ; aucune recherche internet sans '
+       'l’accord de l’avocat.', required=False),
+    _t('C10', 'Préparer la réponse point par point', 'analyste_faits', 'analyse', 'reponse', ['C04', 'C06', 'C09', 'C22', 'C25'],
        'Pour chaque argument adverse : réponse proposée, preuves favorables et défavorables, droit applicable, choix stratégique ou besoin d’instruction ; argument sans réponse visible.'),
     _t('C11', 'Demandes maintenues', 'analyste_faits', 'analyse', 'demandes_maintenues', ['C04', 'C10'],
        'Prétentions et moyens de nos écritures précédentes à maintenir ; toute prétention antérieure non reprise est signalée avant validation.'),
-    _t('C12', 'Rédiger faits et procédure', 'redacteur', 'section', 'section', ['C04', 'C06'], 'Rédiger faits et procédure actualisés.'),
+    _t('C12', 'Rédiger faits et procédure', 'redacteur', 'section', 'section', ['C04', 'C06', 'C25'], 'Rédiger faits et procédure actualisés.'),
     _t('C13', 'Rédiger la discussion', 'redacteur', 'section', 'section', ['C09', 'C10', 'C11'],
        'Rédiger la discussion : sous-parties par question à trancher, réponse à chaque argument adverse, demandes maintenues ; la dernière demande ne disparaît jamais.'),
-    _t('C14', 'Rédiger le dispositif', 'redacteur', 'section', 'section', ['C11', 'C13'], 'Dispositif reprenant toutes les prétentions maintenues et leurs montants.'),
+    _t('C14', 'Rédiger le dispositif', 'redacteur', 'section', 'section', ['C11', 'C13', 'C22'], 'Dispositif reprenant toutes les prétentions maintenues et leurs montants.'),
     _t('C15', 'Construire le bordereau', 'documentaliste', 'bordereau', 'bordereau', ['C02', 'C12', 'C13'], 'Bordereau des pièces du cabinet réellement citées ; pièces adverses distinctes.'),
     _t('C16', 'Assembler et contrôler', 'controleur', 'assemblage', 'assemblage', ['C08', 'C12', 'C13', 'C14', 'C15'],
        'Assembler et contrôler : prétentions discussion/dispositif, demandes maintenues vs écritures précédentes, pièces citées vs bordereau, profil applicable.'),
     _t('C17', 'Corriger et recontrôler', 'redacteur', 'correction', 'assemblage', ['C16'], 'Correction ciblée puis nouveau contrôle (deux passages au plus).', required=False),
-    _t('C18', 'Présenter à l’avocat', 'superviseur', 'presentation', 'presentation', ['C16'], 'Paquet final et décisions résiduelles.'),
+    # 5.6.118 (lot O) : une mission, un résultat complet à valider — après l'assemblage, les pièces numérotées et tamponnées (bordereau de la
+    # mission comme source unique, format de la préférence du cabinet), le PDF des conclusions rouvert et le projet de message RPVA (état
+    # « projet », aucun code émis) ; C18 présente la carte « Résultat à valider ». Rien n'est envoyé, déposé ni signé par le logiciel.
+    _t('C19', 'Préparer les pièces', 'documentaliste', 'pieces', 'pieces', ['C15', 'C16'],
+       'Pièces numérotées et tamponnées depuis le bordereau des conclusions : PDF « Pièce n° X », dossier fusionné, bordereau Word et PDF, envois e-Barreau ; '
+       'pièces en doute posées en questions regroupées.'),
+    _t('C20', 'PDF des conclusions', 'controleur', 'pdf_acte', 'pdf_acte', ['C16'], 'PDF des conclusions produit localement, rouvert et contrôlé, à côté du Word.'),
+    _t('C21', 'Projet de message RPVA', 'gestion', 'projet_rpva', 'projet_rpva', ['C16', 'C19', 'C20'],
+       'Projet de message RPVA : destinataire, objet, texte et pièces jointes inscrits au registre ; aucun code ni envoi avant la validation de l’avocat.'),
+    # 5.6.118 (lots O4 et O5) : relecture contradictoire par un agent distinct du rédacteur (rôle « contrôleur », consigne de relecteur adverse) puis
+    # note de synthèse sans modèle (choix, risques, arbitrages, questions au client en projet, comparaison, paragraphes reliés à leurs sources).
+    # Ni l'une ni l'autre ne dépend du PDF ni du projet RPVA : corriger ces parties ne relance aucun appel au modèle.
+    _t('C27', 'Relecture contradictoire', 'controleur', 'relecture_contradictoire', 'relecture', ['C09', 'C11', 'C15', 'C16', 'C22'],
+       'Relire comme l’adversaire puis le juge : tableau moyen adverse → réponse, cohérence des chiffres, références vérifiées, pièces citées au bordereau, '
+       'délais et calendrier, correspondance entre avocats jamais produite.', required=False),
+    _t('C28', 'Note de synthèse', 'superviseur', 'synthese_avocat', 'synthese', ['C04', 'C16', 'C22', 'C25', 'C26', 'C27'],
+       'Note de synthèse pour l’avocat (choix faits, risques, points à arbitrer), projet de questions au client, comparaison avec la version précédente, '
+       'paragraphes reliés à leurs sources ; mode local strict dit.', required=False),
+    _t('C18', 'Présenter à l’avocat', 'superviseur', 'presentation', 'presentation', ['C16', 'C19', 'C20', 'C21', 'C27', 'C28'],
+       'Carte « Résultat à valider » : conclusions Word et PDF, bordereau, pièces tamponnées, projet RPVA, note de synthèse, relecture contradictoire, '
+       'reste à vérifier ; validation de l’ensemble.'),
 ]
 
 # 5.6.51 (audit 5.6.50, A01 et A07) : préparation d'audience et livrable libre, avec les mêmes types de tâches (aucun moteur parallèle).
@@ -126,10 +167,56 @@ LIVRABLE = [
     _t('L09', 'Présenter à l’avocat', 'superviseur', 'presentation', 'presentation', ['L08'], 'Paquet final et décisions résiduelles.'),
 ]
 
+# 5.6.118 (lot O, cas 2) : « Rédige les CGV de la société KERVILAC » → acte complet et définitif à valider. Analyse du besoin (type d'acte,
+# société), trame et clauses du cabinet (bibliothèque de modèles), questions regroupées (lot H), droit applicable (circuit de recherche
+# existant, facultatif : sans connecteur, le résultat le dit), rédaction par le moteur de rédaction des documents (``docrequest520.draft``,
+# trame de la bibliothèque), relecture et dépôt du Word, PDF rouvert, carte « Résultat à valider ». Exécuteurs : ``actes56118``.
+ACTE = [
+    _t('A01', 'Analyser le besoin', 'superviseur', 'acte_besoin', 'cadrage', [],
+       'Type d’acte demandé (contrat, protocole, conditions générales B2B ou B2C, CGU, politique de confidentialité), société concernée et '
+       'données déjà connues du cabinet ; rien n’est inventé.'),
+    _t('A02', 'Trame et clauses du cabinet', 'documentaliste', 'acte_trame', 'inventaire', ['A01'],
+       'Trame effective de la bibliothèque (modèle du cabinet s’il existe), clauses retenues par défaut, informations requises et état de la trame.'),
+    _t('A03', 'Questions regroupées', 'gestion', 'acte_questions', 'reponse', ['A01', 'A02'],
+       'Toutes les informations manquantes posées en une seule carte (indispensables d’abord) ; les réponses de l’avocat sont reprises telles quelles.'),
+    _t('A04', 'Droit applicable', 'chercheur', 'recherche', 'recherche', ['A01'],
+       'Textes et décisions utiles à l’acte par les connecteurs juridiques ; seules les références vérifiées sont citables.', required=False),
+    _t('A05', 'Rédiger l’acte', 'redacteur', 'acte_redaction', 'section', ['A02', 'A03', 'A04'],
+       'Rédaction complète sur la trame et le style du cabinet, avec les réponses de l’avocat ; mentions manquantes laissées apparentes.'),
+    _t('A06', 'Relire et déposer le Word', 'controleur', 'acte_relecture', 'assemblage', ['A02', 'A05'],
+       'Couverture des articles de la trame, mentions à compléter, relecture indépendante, Word dans le modèle du cabinet déposé et relu.'),
+    _t('A07', 'PDF de l’acte', 'controleur', 'acte_pdf', 'pdf_acte', ['A06'], 'PDF produit localement, rouvert et contrôlé, à côté du Word.'),
+    _t('A08', 'Présenter à l’avocat', 'superviseur', 'presentation', 'presentation', ['A06', 'A07'],
+       'Carte « Résultat à valider » : acte Word et PDF, reste à vérifier, questions ; validation de l’ensemble.'),
+]
+
+# 5.6.118 (lot O, cas 3) : « Prépare le transfert de siège de ZORVAL » → formalité complétée à valider. Formalité préparée sur l'opération
+# Corporate existante (``formalites56109``), pièces requises jointes dans leurs octets exacts, données sourcées, étape du navigateur CONFIÉE au
+# poste appairé (``delegation56118``, profil K1 du Guichet unique) qui remplit et téléverse sans jamais signer, soumettre ni payer, récapitulatif
+# contrôlé (``formalites56109.synthese``), carte « Résultat à valider ». Sans poste : « En attente d'un poste connecté », le reste est prêt.
+# Exécuteurs : ``formalite_mission56118``.
+FORMALITE = [
+    _t('F01', 'Identifier la formalité', 'superviseur', 'formalite_cadrage', 'cadrage', [],
+       'Nature de la formalité, société, opération Corporate existante et profil du Guichet unique ; formalité préparée sans aucune connexion.'),
+    _t('F02', 'Pièces requises', 'documentaliste', 'formalite_pieces', 'inventaire', ['F01'],
+       'Pièces exigées (décision, statuts à jour, justificatif du siège, annonce légale) retrouvées dans le dossier et jointes dans leurs octets exacts.'),
+    _t('F03', 'Données de la formalité', 'analyste_faits', 'formalite_donnees', 'formalite', ['F01', 'F02'],
+       'Tableau des données : valeur, source et statut ; données retrouvées dans les pièces vérifiées, données manquantes posées en questions.'),
+    _t('F04', 'Remplir sur le Guichet unique', 'gestion', 'formalite_navigateur', 'etape_navigateur', ['F02', 'F03'],
+       'Étape du navigateur confiée au poste appairé : remplir les champs, téléverser les pièces, enregistrer le récapitulatif ; jamais signer, '
+       'soumettre ni payer.'),
+    _t('F05', 'Contrôler le récapitulatif', 'controleur', 'formalite_synthese', 'recapitulatif', ['F03', 'F04'],
+       'Récapitulatif enregistré par le poste comparé aux données vérifiées et aux pièces jointes ; chaque écart est montré.'),
+    _t('F06', 'Présenter à l’avocat', 'superviseur', 'presentation', 'presentation', ['F02', 'F03', 'F04', 'F05'],
+       'Carte « Résultat à valider » : données, pièces, étape du navigateur, récapitulatif contrôlé ; signature, soumission et paiement par l’avocat.'),
+]
+
 PARCOURS = {'assignation': {'label': 'Assignation', 'tasks': ASSIGNATION, 'document_kind': 'assignation'},
             'conclusions': {'label': 'Conclusions en réponse', 'tasks': CONCLUSIONS, 'document_kind': 'conclusions'},
             'audience': {'label': 'Préparation d’audience', 'tasks': AUDIENCE, 'document_kind': 'note_audience'},
-            'livrable': {'label': 'Livrable', 'tasks': LIVRABLE, 'document_kind': 'autre'}}
+            'livrable': {'label': 'Livrable', 'tasks': LIVRABLE, 'document_kind': 'autre'},
+            'acte': {'label': 'Acte juridique', 'tasks': ACTE, 'document_kind': 'contrat'},            # 5.6.118 (lot O, cas 2)
+            'formalite': {'label': 'Formalité', 'tasks': FORMALITE, 'document_kind': 'formalite'}}   # 5.6.118 (lot O, cas 3)
 
 
 def template(name):
@@ -150,4 +237,17 @@ def detect(text):
     # pas une autre production qui les cite (« trame de plaidoirie à partir des conclusions »)
     if re.search(r'\b(reponds|repondre|repond|replique|repliquer|prepare|preparer|redige|rediger|redaction)\w*\s+(aux |a |des |les |nos |mes |de |d |nouvelles |dernieres )*(dernieres |nouvelles )?conclusions\b', f) or 'conclusions en reponse' in f:
         return 'conclusions'
+    # 5.6.118 (lot O) : actes (contrat, protocole, conditions générales, CGU, politique de confidentialité) et formalité de transfert de siège ;
+    # le verbe de production porte sur l'acte nommé (« rédige les CGV », « prépare le transfert de siège »), jamais un seul mot.
+    if re.search(_VERBE + r'[\s-]+' + _ARTICLE + r'(' + _ACTES + r')\b', f):
+        return 'acte'
+    if re.search(_VERBE + r'[\s-]+' + _ARTICLE + r'(' + _FORMALITES + r')\b', f):
+        return 'formalite'
     return ''
+
+
+_VERBE = r'\b(?:prepare|preparer|preparez|redige|rediger|redigez|redaction|etablis|etablir|etablissez|ecris|ecrire|fais|faire|faites|drafte|genere|produis)'
+_ARTICLE = r'(?:(?:moi|nous|lui) )?(?:(?:le|la|les|l|un|une|des|du|de|d|nos|notre|mes|mon|ma|ses|son|sa|leur|leurs|nouvelles?|nouveaux?|projets? d|projets? de) ){0,3}'
+_ACTES = (r'cgv|cgu|cga|conditions generales(?: de vente| d utilisation| d achat)?|politiques? de confidentialite|politiques? de protection des donnees|'
+          r'contrats?|protocoles?(?: d accord| transactionnels?)?|accords? de confidentialite|avenants?')
+_FORMALITES = r'transferts? (?:du |de )?siege(?: social)?|formalites? de transfert(?: de siege)?|formalites? (?:au |sur le )?guichet unique'

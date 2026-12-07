@@ -50,6 +50,11 @@ PORTRAITS_IMAGES = (('portrait_01', 'Portrait 1', 'Samir'), ('portrait_02', 'Por
 ANIMATION = (('animation_01', 'Style animation 1', 'Hugo'), ('animation_02', 'Style animation 2', 'Théo'), ('animation_03', 'Style animation 3', 'Camille'))
 ROBOTS = (('robot_01', 'Robot 1', 'Alix'), ('robot_02', 'Robot 2', 'Sacha'))
 MON_IMAGE = 'mon_image'
+# 5.6.118 (lot N1) : type de voix de chaque avatar livré (vu sur les images) ; robots : voix claire (décision 10 de l'avocat).
+VOIX = {'portrait_a': 'femme', 'portrait_b': 'homme', 'portrait_01': 'homme', 'portrait_02': 'homme', 'portrait_03': 'homme',
+        'portrait_04': 'homme', 'portrait_05': 'femme', 'portrait_06': 'femme', 'portrait_07': 'femme', 'portrait_08': 'femme',
+        'portrait_09': 'femme', 'animation_01': 'homme', 'animation_02': 'homme', 'animation_03': 'femme', 'robot_01': 'neutre',
+        'robot_02': 'neutre'}
 PRENOM_MON_IMAGE = 'Assistant'
 # Avatar par défaut (demande de l'avocat du 4 décembre 2026) : le robot beige et bleu, pour tout compte qui n'a jamais choisi (valeur absente
 # ou historique « icone »), qui avait un portrait retiré du catalogue ou dont « Mon image » n'existe plus. « Aucun » choisi est respecté.

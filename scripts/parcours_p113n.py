@@ -130,7 +130,12 @@ def p113n_notes(banc, s):
     p.locator('.n113-saisie-texte').click()
     p.keyboard.type('Visite du bâtiment avec l’expert. Fissures en façade à documenter.')
     _attendre(p, "() => /enregistr/i.test(document.querySelector('.n113-etat').textContent)", 'saisie non enregistrée')
+    # 5.6.118 (lot F) : la sortie du titre enregistre déjà ; « Enregistré à » (sous la note) seulement quand la dernière frappe est reçue
+    _attendre(p, "() => (document.querySelector('.n113-sauvegarde') || {}).getAttribute && document.querySelector('.n113-sauvegarde').getAttribute('data-sv118') === 'enregistre'",
+              'ligne d’état « Enregistré à » absente sous la note (5.6.118)')
     verifier(len(_notes(banc)) == 1 and 'Fissures' in _notes(banc)[0]['texte'], 'P113n : note absente du serveur')
+    verifier(p.evaluate(r"() => /^Enregistré à \d+ h \d{2}$/.test(document.querySelector('.n113-sauvegarde').textContent)"),
+             'P113n : texte de la ligne d’état inattendu')
     p.fill('.n113-recherche-dossier', 'DURAND')
     p.wait_for_selector('#n113-dossiers [role=option]', timeout=10000)
     p.locator('#n113-dossiers [role=option]').first.dispatch_event('mousedown')
@@ -152,8 +157,62 @@ def p113n_notes(banc, s):
     banc.travailler()
     _attendre(p, "() => /Résumé fictif/.test((document.querySelector('.n113-reponse-texte') || {}).textContent || '')", 'réponse de l’IA non affichée', 20000)
     p.click('.n113-reponse button:has-text("Insérer")')
+    # 5.6.118 (lot F, F1) : la réponse de l'IA reste une proposition, comparée avant toute modification de la note
+    p.wait_for_selector('.n113-reponse .sv118-comparaison [data-sv118-appliquer]', timeout=5000)
+    verifier(not p.evaluate("() => /Résumé fictif/.test(document.querySelector('.n113-saisie-texte').value)"),
+             'P113n : la réponse de l’IA est insérée sans comparaison')
+    verifier(p.locator('.n113-reponse .sv118-diff .sv118-autre').count() >= 1, 'P113n : comparaison avant insertion sans ligne ajoutée')
+    p.click('.n113-reponse [data-sv118-appliquer]')
     _attendre(p, "() => /Résumé fictif/.test(document.querySelector('.n113-saisie-texte').value)", 'réponse non insérée')
     _attendre(p, "() => /enregistr/i.test(document.querySelector('.n113-etat').textContent)", 'note non réenregistrée', 10000)
+
+    _etape('5.6.118 : hors connexion, copie locale ; « Récupérer ma saisie » ; conflit comparé (deux onglets)')
+    nid = _notes(banc)[0]['id']
+    s.page.context.set_offline(True)
+    p.locator('.n113-saisie-texte').click()
+    p.keyboard.press('Control+End')
+    p.keyboard.type(' Ajout hors connexion.')
+    _attendre(p, "() => document.querySelector('.n113-sauvegarde').getAttribute('data-sv118') === 'hors'", '« Hors connexion, copie locale conservée » absent', 10000)
+    copie = p.evaluate("(id) => { const k = window.axSauvegarde118.copie.cle('n113', id); return k ? localStorage.getItem(k) : null; }", nid)
+    verifier(copie and 'Ajout hors connexion' in copie, 'P113n : copie locale absente hors connexion')
+    verifier(':' + p.evaluate("() => document.querySelector('meta[name=axiorhub-compte]').content") + ':' in
+             p.evaluate("(id) => window.axSauvegarde118.copie.cle('n113', id)", nid), 'P113n : copie locale non limitée au compte')
+    s.page.context.set_offline(False)
+    _attendre(p, "() => document.querySelector('.n113-sauvegarde').getAttribute('data-sv118') === 'enregistre'", 'pas d’enregistrement au retour de la connexion', 15000)
+    verifier('Ajout hors connexion' in _notes(banc)[0]['texte'], 'P113n : saisie hors connexion non enregistrée au retour')
+    s.erreurs[:] = [x for x in s.erreurs if 'ERR_INTERNET_DISCONNECTED' not in x]   # coupure voulue : le navigateur note les requêtes refusées
+    verifier(p.evaluate("(id) => localStorage.getItem(window.axSauvegarde118.copie.cle('n113', id))", nid) is None,
+             'P113n : copie locale gardée après le reçu du serveur')
+    # saisie restée sur ce poste (onglet fermé avant l'enregistrement) : proposée au retour, jamais reprise d'office
+    p.evaluate("""(id) => window.axSauvegarde118.copie.ecrire('n113', id, {titre: document.querySelector('.n113-saisie-titre').value,
+        texte: document.querySelector('.n113-saisie-texte').value + ' Phrase restée sur ce poste.'}, 0)""", nid)
+    p.keyboard.press('Escape')
+    s.aller('/aujourdhui')
+    ouvrir(s)
+    p.wait_for_selector('.n113-edition [data-sv118-reprise] [data-sv118-recuperer]', timeout=10000)
+    verifier(not p.evaluate("() => /Phrase restée sur ce poste/.test(document.querySelector('.n113-saisie-texte').value)"),
+             'P113n : saisie locale reprise d’office')
+    p.click('.n113-edition [data-sv118-reprise] [data-sv118-recuperer]')                 # révision changée : comparaison d'abord
+    p.wait_for_selector('.n113-edition [data-sv118-reprise] .sv118-comparaison', timeout=5000)
+    p.click('.n113-edition [data-sv118-reprise] .sv118-comparaison .sv118-actions button >> nth=0')
+    _attendre(p, "() => /Phrase restée sur ce poste/.test(document.querySelector('.n113-saisie-texte').value)", 'saisie non récupérée')
+    _attendre(p, "() => document.querySelector('.n113-sauvegarde').getAttribute('data-sv118') === 'enregistre'", 'saisie récupérée non enregistrée', 15000)
+    verifier('Phrase restée sur ce poste' in _notes(banc)[0]['texte'], 'P113n : saisie récupérée absente du serveur')
+    # autre onglet : la note change sur le serveur ; la frappe suivante ne l'écrase pas, la comparaison est proposée
+    with banc.desk() as d:
+        d.db.execute("UPDATE notes56113 SET texte=texte || ' Ligne écrite dans un autre onglet.', revision=revision+1 WHERE id=?", (nid,))
+        d.db.commit()
+    p.locator('.n113-saisie-texte').click()
+    p.keyboard.press('Control+End')
+    p.keyboard.type(' Ma suite.')
+    p.wait_for_selector('.n113-conflit .sv118-comparaison', timeout=15000)
+    verifier('autre onglet' in _notes(banc)[0]['texte'] and 'Ma suite' not in _notes(banc)[0]['texte'], 'P113n : texte de l’autre onglet écrasé')
+    verifier(p.evaluate("() => document.querySelector('.n113-sauvegarde').getAttribute('data-sv118')") == 'conflit', 'P113n : état « conflit » absent')
+    p.click('.n113-conflit .sv118-comparaison .sv118-actions button >> nth=1')            # « Garder mon texte », après l'avoir vu
+    _attendre(p, "() => document.querySelector('.n113-sauvegarde').getAttribute('data-sv118') === 'enregistre'", 'texte gardé non enregistré', 15000)
+    verifier('Ma suite' in _notes(banc)[0]['texte'], 'P113n : « Garder mon texte » non enregistré')
+    s.erreurs[:] = [x for x in s.erreurs if 'status of 409' not in x]   # refus 409 attendu : la preuve du conflit sans écrasement
+    s.propre('P113n (sauvegarde sûre)')
 
     _etape('« Lire par l’IA » en tâche de fond, « Retenir » décidé par la personne')
     p.click('.n113-lire')

@@ -366,6 +366,16 @@ class Supervisor:
             self.owui_generation = voulu['generation']
             self._spawn('openwebui', [], commande=voulu['argv'], extra_env=voulu['env'], cwd=voulu['cwd'])
 
+    def _moteur118(self):
+        """5.6.118 (lot E2) : moteur local (llama-server) installé par l'administrateur et voulu « en marche » : lancé avec AxiorHub, relancé
+        au plus 5 fois en 10 minutes (puis défaut visible dans Paramètres › IA) ; rien sans installation. Jamais en démo."""
+        try:
+            from agent.pilote_moteur56118 import surveiller
+        except Exception:   # pylint: disable=broad-except — module absent : rien n'est lancé
+            return
+        if not self.stop_event.is_set():
+            surveiller(self.p['config'])
+
     def _watch(self):
         """5.6.24 (F24) : surveillance bornée — un service arrêté est relancé avec une temporisation progressive ; au-delà de
         RESTART_LIMIT, la boucle de plantage devient un défaut visible (runtime.json, journal) au lieu d'une relance infinie."""
@@ -373,6 +383,7 @@ class Supervisor:
             if not self.demo:   # 5.6.107 (lot M) : jamais de liaison entre postes en démo
                 self._liaison103()
                 self._openwebui114()   # 5.6.114 (lot L4) : Open WebUI de ce poste
+                self._moteur118()      # 5.6.118 (lot E2) : llama-server installé par l'administrateur (démarré avec AxiorHub, relances bornées)
             for name in self.services:
                 proc = self.procs.get(name)
                 if proc is None or proc.poll() is None or name in self.faults:
@@ -448,6 +459,12 @@ class Supervisor:
 
     def stop(self, timeout=15):
         self.stop_event.set()
+        if not self.demo:   # 5.6.118 (lot E2) : llama-server arrêté proprement avec AxiorHub (état voulu gardé : il redémarrera avec lui)
+            try:
+                from agent.pilote_moteur56118 import arreter_service
+                arreter_service(self.p['config'])
+            except Exception:   # pylint: disable=broad-except
+                pass
         with self.registry_lock:
             procs = list(self.procs.values())
         for proc in procs:

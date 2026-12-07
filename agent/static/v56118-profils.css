@@ -1,0 +1,25 @@
+/* AxiorHub 5.6.118 (lot K1) — Paramètres › IA et automatisations › « Profils de sites » (lecture seule). Variables existantes, sans couleur en dur. */
+.p118k-liste { display: grid; gap: .5rem; margin-top: .5rem; }
+.p118k-profil { border: 1px solid var(--ax-line, #e0e0e0); border-radius: var(--ax-rayon, 4px); background: var(--ax-card, #fff); min-width: 0; }
+.p118k-profil > summary { display: block; list-style: none; padding: .5rem .75rem; cursor: pointer; min-height: 24px; line-height: 1.6; }
+.p118k-profil > summary::-webkit-details-marker { display: none; }
+.p118k-profil > summary .p118k-version, .p118k-profil > summary .p118k-etat { display: inline-block; margin-left: .75rem; }
+.p118k-profil > summary::before { content: "\25B8"; margin-right: .25rem; }
+.p118k-profil[open] > summary::before { content: "\25BE"; }
+.p118k-profil > summary:focus-visible { outline: 2px solid var(--ax-focus, var(--cds-focus, #0f62fe)); outline-offset: 2px; }
+.p118k-version { font-size: .875rem; color: var(--ax-muted, #525252); }
+.p118k-etat { font-size: .8125rem; color: var(--ax-muted, #525252); overflow-wrap: anywhere; }
+.p118k-etat[data-etat="a_qualifier"] { color: var(--ax-warn, #684e00); }
+.p118k-detail { margin: 0; padding: 0 .75rem .75rem; display: grid; gap: .375rem; }
+.p118k-ligne { display: grid; grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr); gap: .75rem; }
+.p118k-ligne dt { font-weight: 600; font-size: .875rem; }
+.p118k-ligne dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.p118k-ligne dd p, .p118k-ligne dd ul { margin: 0; }
+.p118k-ligne dd ul { padding-left: 1.1rem; }
+.p118k-reserve li { font-weight: 600; }
+.p118k-origines code { display: inline-block; margin: 0 .375rem .25rem 0; font-size: .8125rem; overflow-wrap: anywhere; white-space: normal; }
+@media (max-width: 640px) {
+  .p118k-ligne { grid-template-columns: minmax(0, 1fr); gap: .125rem; }
+  .p118k-profil > summary { padding: .5rem; }
+  .p118k-detail { padding: 0 .5rem .5rem; }
+}

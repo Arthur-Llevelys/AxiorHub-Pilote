@@ -391,7 +391,12 @@ def capacites(desk):
         editor = bool(office440.settings(desk)['enabled'])
     except Exception:   # noqa: BLE001 — éditeur non configuré
         editor = False
-    return {'editeur': editor, 'convertisseur': bool(which('libreoffice'))}
+    try:   # 5.6.118 (lot P1) : Pandoc (Word ↔ ODT ↔ Markdown ↔ HTML ↔ RTF), lu à chaque ouverture
+        from .pandoc56118 import disponible as _pandoc118
+        pandoc = _pandoc118(desk)
+    except Exception:   # noqa: BLE001 — sans Pandoc lisible : formats d'origine seulement
+        pandoc = False
+    return {'editeur': editor, 'convertisseur': bool(which('libreoffice')), 'pandoc': pandoc}
 
 
 def formats(row, caps):
@@ -405,6 +410,8 @@ def formats(row, caps):
         return out
     if ext == 'docx' and caps.get('convertisseur'):
         out.append('pdf')
+    from .conversion56118 import formats_produire   # 5.6.118 (lot P1) : ODT, Markdown, HTML, RTF (et Word depuis un ODT) par Pandoc
+    out += [f for f in formats_produire(ext, caps) if f not in out]
     if ext == 'xlsx':           # 5.6.93 (N09) : la portée fait partie du format ; l'ancien « csv » (première feuille, lecteur borné) n'est plus proposé
         from .export_tableur5693 import Formats
         return Formats(out + ['feuille1.csv', 'feuilles.zip'])
