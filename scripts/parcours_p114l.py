@@ -21,6 +21,7 @@ import io
 import sys
 import time
 import zipfile
+from parcours_delai import facteur as _facteur_delai   # noqa: E402 — 5.6.119 (lot 0, 0.9) : délais × AXIORHUB_FACTEUR_DELAI
 
 ROOT = Path(__file__).resolve().parent.parent
 NAV = None
@@ -40,7 +41,7 @@ def verifier(condition, message):
 
 
 def attendre(p, condition, delai):
-    fin, texte = time.monotonic() + delai, ''
+    fin, texte = time.monotonic() + delai * _facteur_delai(), ''
     while time.monotonic() < fin:
         try:
             texte = p.inner_text(CARTE, timeout=2000)

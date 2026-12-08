@@ -537,7 +537,8 @@
       zip.addEventListener('click', function () { telecharger(adresse('pieces-zip', ref)); });
       groupe.appendChild(zip);
       if (outils && classables.length) {
-        var tout = el('button', { type: 'button', 'class': 'ax-btn', text: 'Tout classer dans le dossier', title: 'Copier les pièces dans le dossier du cabinet ; le message reste dans la messagerie, rien n’est envoyé' });
+        // 5.6.119 (R04) : bouton secondaire — l'action principale du lecteur reste « Répondre avec l'IA »
+        var tout = el('button', { type: 'button', 'class': 'ax-btn ghost', text: 'Tout classer dans le dossier', title: 'Copier les pièces dans le dossier du cabinet ; le message reste dans la messagerie, rien n’est envoyé' });
         tout.addEventListener('click', function () { classer(classables.filter(function (a) { return !a.signature; })); });
         groupe.appendChild(tout);
       }

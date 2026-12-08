@@ -50,7 +50,8 @@
 
   function avantEnvoi(options) {
     options = options || {};
-    var q = '?dossier=' + encodeURIComponent(options.dossier || '') + '&fil=' + encodeURIComponent(options.fil || '');
+    var q = '?dossier=' + encodeURIComponent(options.dossier || '') + '&fil=' + encodeURIComponent(options.fil || '') +
+      (options.forcage ? '&forcage=' + encodeURIComponent(options.forcage) : '');   // 5.6.119 (lot E3) : modèle forcé (roue crantée)
     return fetch(prefix + '/api440/m56118/moteur/conversation' + q, { credentials: 'same-origin' }).then(function (r) {
       return r.ok ? r.json() : {};
     }).then(function (d) {

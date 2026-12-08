@@ -16,6 +16,7 @@ import os
 from pathlib import Path
 import sys
 import time
+from parcours_delai import facteur as _facteur_delai   # noqa: E402 — 5.6.119 (lot 0, 0.9) : délais × AXIORHUB_FACTEUR_DELAI
 
 ROOT = Path(__file__).resolve().parent.parent
 NAV = None
@@ -158,7 +159,7 @@ def p113m_courriels(banc, s):
         p.wait_for_selector('#ws-ai-question', state='visible')
         p.fill('#ws-ai-question', PHRASE)
         p.click('#ws-ai-send')
-        fin = time.monotonic() + 60
+        fin = time.monotonic() + 60 * _facteur_delai()
         mission = None
         while time.monotonic() < fin and mission is None:
             with banc.desk() as d:
@@ -178,7 +179,7 @@ def p113m_courriels(banc, s):
         if depart == 'selection':                                     # sinon : départ seul après le délai d'affichage (aussi prévu)
             p.click('#ws-ai-dock .o113-courriels button:has-text("Lancer")')
         print('      départ : %s' % ('« Lancer »' if depart == 'selection' else 'automatique après le délai d’affichage'), flush=True)
-        fin = time.monotonic() + 240
+        fin = time.monotonic() + 240 * _facteur_delai()
         etat = ''
         while time.monotonic() < fin and etat not in ('terminee', 'arretee'):   # rien n'est lancé par le parcours : il observe
             with banc.desk() as d:

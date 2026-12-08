@@ -8712,6 +8712,17 @@ details.f5631-all:not([open]) > .f5631-panel { display: none; }
 .f118-reste ul { margin: .25rem 0 0; padding-inline-start: 1.1rem; }
 .f118-propositions dl { display: grid; grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr); gap: .125rem .5rem; margin: 0; }
 .f118-propositions dd { margin: 0; }
+/* 5.6.119 (R02) : deux portées — fichiers locaux vérifiés, état chez le prestataire */
+.f118-portee { border-block-start: 1px solid var(--cds-border-subtle-01, #e0e0e0); padding-block-start: .375rem; margin-block-start: .375rem; overflow-wrap: anywhere; }
+.f118-portee > h5 { margin: 0 0 .25rem; font-size: .875rem; font-weight: 600; }
+.f118-portee p { margin: .125rem 0; }
+.f118-verif[data-etat="verifies"], .f118-verif-distante[data-etat="complete"] .f118-verif strong { color: var(--cds-support-success, #198038); }
+.f118-verif[data-etat="a_reverifier"], .f118-verif-distante[data-etat="ecarts"] .f118-verif strong { color: var(--cds-support-error, #da1e28); }
+.f118-verif-distante[data-etat="incomplete"] .f118-verif strong { color: var(--cds-support-warning, #8e6a00); }
+.f118-points { list-style: none; margin: .125rem 0; padding: 0; font-size: .8125rem; }
+.f118-points li[data-etat="conforme"] strong { color: var(--cds-support-success, #198038); }
+.f118-points li[data-etat="ecart"] strong { color: var(--cds-support-error, #da1e28); }
+.f118-points li[data-etat="indisponible"] strong, .f118-points li[data-etat="non_verifiable"] strong { color: var(--cds-support-warning, #8e6a00); }
 
 @media (max-width: 640px) {
   .f118-groupe { grid-template-columns: minmax(0, 1fr); }
@@ -8843,6 +8854,28 @@ details.f5631-all:not([open]) > .f5631-panel { display: none; }
 .m118 .m118-installer .m118-case input[type="radio"], .m118 .m118-installer .m118-case input[type="checkbox"],
 .m118 .m118-desinstaller .m118-case input[type="checkbox"] { width: auto; min-width: 0; min-height: 0; height: auto; flex: 0 0 auto; margin: 0; padding: 0; }
 @media (max-width: 600px) { .m118-refuser { grid-template-columns: 1fr; } .m118 .m118-role { display: grid; } }
+/* ==== v56119-unsloth.css ==== */
+/* AxiorHub 5.6.119 (lot F) — Unsloth Studio sur le serveur (Paramètres › IA) : récapitulatif, réglage proposé, chargement sur les cartes,
+   entretien et entraînement. Variables existantes ; lisible à 390 px, thèmes clair et sombre. */
+.m118 form.m5-form.m119u-form, :root body[data-carbon] .m118 form.m5-form.m119u-form { background: none; border: 0; padding: 0; margin: 4px 0; box-shadow: none; }
+.m118 .m119u-carte { display: grid; gap: 6px; min-width: 0; padding: 10px 0 4px; border-top: 1px solid var(--ax-line); }
+.m118 .m119u-carte > h4 { margin: 0; }
+.m118 .m119u-carte .m118-boutons { align-items: center; }
+.m118 .m119u-recap td, .m118 .m119u-reglage td { overflow-wrap: anywhere; }
+.m118 .m119u-empreinte { font-size: .85em; word-break: break-all; }
+.m118 .m119u-part { margin: 0; }
+.m118 .m119u-liste { margin: 0; padding-left: 1.2em; }
+.m118 .m119u-direct { padding: 6px 0; }
+.m118 .m119u-secours > summary, .m118 .m119u-choisir > summary, .m118 .m119e-avances > summary { cursor: pointer; }
+.m118 .m119e-jeu, .m118 .m119e-version { display: grid; gap: 4px; padding: 6px 0; border-top: 1px dashed var(--ax-line); min-width: 0; }
+.m118 .m119e-exemples pre, .m118 .m119e-comparaison pre, .m118 .m119e-version pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 2px 0; }
+.m118 .m119e-suivi progress { width: 100%; max-width: 46rem; height: 12px; }
+.m118 .m119e-possible { background: rgba(46, 160, 67, .18); }
+.m118 .m119e-compatibilite { background: rgba(210, 153, 34, .2); }
+.m118 .m119e-impossible { background: rgba(180, 35, 24, .16); }
+@media (max-width: 480px) {
+  .m118 .m119u-carte .m118-boutons { flex-direction: column; align-items: stretch; }
+}
 /* ==== v56118-openwebui.css ==== */
 /* AxiorHub 5.6.118 (lot M) — Paramètres › Open WebUI : « Connecteurs, AxiorHub et moteur local dans Open WebUI » (connecteurs recopiés et
    leur état, OAuth à relier, AxiorHub serveur d'outils MCP, moteur local). Variables du thème, aucune couleur en dur ; adresses coupées à
@@ -9041,6 +9074,448 @@ aside:where(.ws-ai-dock) p { color: inherit; }
   color: var(--cds-link-primary, var(--ws-accent, #0f62fe)); }
 :root body[data-carbon] .mission567-card button.ghost:hover { background: var(--cds-layer-hover-01, var(--ws-accent-soft, #e8e8e8)); }
 :root[data-style=epure] body[data-carbon] .mission567-card button.ghost { border-color: var(--cds-border-subtle-02, #c6c6c6); color: var(--cds-text-primary, #161616); }
+/* ==== v56119-enregistrement.css ==== */
+/* AxiorHub 5.6.119 (lot A4) — « Enregistrer un parcours » (Paramètres › Profils de sites). */
+.n119e .n119e-ligne { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.n119e .n119e-ligne input { flex: 1 1 260px; min-width: 0; }
+.n119e .n119e-etat, .n119e .n119e-brouillon { margin-top: 12px; }
+.n119e .n119e-etat .ax-btn { margin-top: 6px; }
+.n119e .n119e-comparaison th, .n119e .n119e-comparaison td { vertical-align: top; text-align: left; overflow-wrap: anywhere; }
+.n119e .n119e-comparaison ul { margin: 0; padding-left: 1.1em; }
+.n119e .n119e-etapes { margin: 4px 0 12px; padding-left: 1.4em; }
+.n119e .n119e-sous-titre { font-weight: 600; margin: 8px 0 2px; }
+.n119e .n119e-brouillon > .ax-btn { margin-top: 10px; }
+@media (max-width: 600px) {
+  .n119e .n119e-comparaison, .n119e .n119e-comparaison tbody, .n119e .n119e-comparaison tr, .n119e .n119e-comparaison th,
+  .n119e .n119e-comparaison td { display: block; width: auto; }
+  .n119e .n119e-comparaison thead { display: none; }
+  .n119e .n119e-comparaison tr { border-top: 1px solid currentColor; padding: 6px 0; }
+  .n119e .n119e-comparaison td::before { display: block; font-size: 12px; opacity: .75; }
+  .n119e .n119e-comparaison td:nth-of-type(1)::before { content: "Profil existant"; }
+  .n119e .n119e-comparaison td:nth-of-type(2)::before { content: "Brouillon"; }
+}
+/* ==== v56119-formulaires.css ==== */
+/* AxiorHub 5.6.119 (lots B et C) — zones d'un formulaire PDF sans champs (C4) et exemples d'une règle de rédaction proposée (B1).
+   Le script de l'écran des zones pose les mêmes règles par CSSOM : la page reste correcte avant la réunion de cette feuille. */
+.f119-zones .f119-apercu { max-width: 100%; overflow-x: auto; }
+.f119-zones .f119-page { position: relative; max-width: 100%; margin: 0 0 16px; border: 1px solid var(--ax-border, #cbd5e1); background: #fff; }
+.f119-zones .f119-calque { position: absolute; box-sizing: border-box; cursor: move; touch-action: none; }
+.f119-zones .f119-calque:focus-visible { outline: 2px solid var(--ax-focus, #1d4ed8); outline-offset: 2px; }
+.f119-zones .f119-etiquette { position: absolute; left: 0; top: -1.1em; font-size: 11px; white-space: nowrap; pointer-events: none; }
+.f119-zones .f119-tableau { max-width: 100%; }
+.f119-zones .f119-ligne { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; padding: 8px 0;
+  border-bottom: 1px solid var(--ax-border, #e2e8f0); }
+.f119-zones .f119-champ { display: flex; flex-direction: column; gap: 2px; margin: 0; min-width: 0; }
+.f119-zones .f119-garder { flex-direction: row; align-items: center; flex-basis: 100%; }
+.f119-zones .f119-champ input[type=number] { width: 6em; }
+.f119-zones .f119-champ input[name=label] { width: 14em; max-width: 100%; }
+.v88-memoire .c119-exemples { margin: 6px 0; }
+.v88-memoire .c119-exemples ul { margin: 4px 0 0; padding-left: 1.2em; }
+.v88-memoire .c119-exemples li { margin: 0 0 6px; overflow-wrap: anywhere; }
+.t5694 .t119-export fieldset { max-width: 100%; }
+.t5694 .t119-export label { margin-right: 12px; }
+/* ==== v56119-sources.css ==== */
+/* AxiorHub 5.6.119 (lot C, C3 et C7) : registres étrangers, Service-Public (Paramètres › Sources), coordonnées de la juridiction,
+   registre étranger dans « Vérifier les parties ». Couleurs des jetons existants (clair et sombre). */
+.s119-meta{margin:4px 0;font-size:13px;color:var(--x32-mute,inherit)}
+.s119-etat{margin:6px 0}
+.s119-bloque{margin:6px 0;padding:6px 8px;border-left:3px solid currentColor}
+.s119-liste{margin:6px 0;padding-left:18px}
+.s119-liste li{margin:2px 0;overflow-wrap:anywhere}
+.s119-carte input,.s119-carte select{max-width:100%}
+.sp119-form{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+.sp119-form label{display:flex;flex-direction:column;gap:4px;min-width:0;max-width:100%}
+.sp119-form input,.sp119-form select{max-width:100%}
+.sp119-service{border:1px solid var(--x32-line,currentColor);border-radius:10px;padding:10px 12px;margin:8px 0}
+.sp119-service h4{margin:0 0 4px}
+.sp119-service p{margin:2px 0;overflow-wrap:anywhere}
+.sp119-horaires{margin:2px 0;padding-left:18px}
+.sp119-source{font-size:13px;color:var(--x32-mute,inherit);overflow-wrap:anywhere}
+.v119-etranger{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.v119-etranger select,.v119-etranger input{max-width:100%}
+.v119-registre-etranger dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:2px 10px;margin:6px 0}
+.v119-registre-etranger dd{margin:0;overflow-wrap:anywhere}
+/* ==== v56119-versions.css ==== */
+/* 5.6.119 (lot C, C2) : « Comparer avec une autre date » — un article à deux dates, en deux colonnes (une seule sous 700 px).
+   Jetons Carbon (thèmes clair et sombre) ; suppressions barrées et ajouts soulignés, lisibles aussi sans couleur (mention pour les lecteurs
+   d'écran) ; contraste des fonds de marque au moins 4,5:1 avec le texte dans les deux thèmes ; aucun défilement horizontal à 390 px. */
+.v119v { min-width: 0; }
+.v119v-panneau { display: grid; gap: .4rem; margin: .5rem 0; max-width: 34rem; min-width: 0; }
+.v119v-panneau[hidden] { display: none; }
+.v119v-panneau input[type="date"], .v119v-panneau input[name="texte"] { max-width: 100%; min-width: 0; }
+.v119v-choix { border: 1px solid var(--cds-border-subtle-01, #c6c6c6); border-radius: .4rem; display: grid; gap: .3rem; margin: 0; min-width: 0; padding: .4rem .6rem; }
+.v119v-choix > legend { font-weight: 600; padding: 0 .2rem; }
+.v119v-choix .v119v-option { align-items: center; display: flex; flex-direction: row; font-weight: 400; gap: .45rem; justify-content: flex-start; margin: 0; }
+.v119v-choix .v119v-option > input[type="radio"] { flex: 0 0 auto; inline-size: auto; margin: 0; order: 0; }
+.v119v-resultat:empty { display: none; }
+.v119v-titre { font-size: 1rem; margin: .6rem 0 .2rem; overflow-wrap: anywhere; }
+.v119v-grille { display: grid; gap: .8rem; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: .4rem 0; }
+@media (max-width: 700px) { .v119v-grille { grid-template-columns: minmax(0, 1fr); } }
+.v119v-colonne { background: var(--cds-layer-01, transparent); border: 1px solid var(--cds-border-subtle-01, #c6c6c6); border-radius: .5rem; min-width: 0; padding: .6rem .7rem; }
+.v119v-tete h4 { font-size: .9375rem; margin: 0 0 .2rem; }
+.v119v-statut { border-radius: 1rem; display: inline-block; font-size: .8125rem; margin: 0 0 .3rem; padding: .1rem .55rem; }
+.v119v-prouvee { background: var(--cds-support-success-inverse, #defbe6); color: var(--cds-text-primary, #161616); box-shadow: inset 0 0 0 1px var(--cds-support-success, #24a148); }
+.v119v-piste { background: var(--cds-support-warning-inverse, #fcf4d6); color: var(--cds-text-primary, #161616); box-shadow: inset 0 0 0 1px var(--cds-support-warning, #8e6a00); }
+.v119v-piste::before { content: "⚠ "; }
+.v119v-prouvee::before { content: "✓ "; }
+.v119v-infos { display: grid; font-size: .8125rem; gap: .1rem .6rem; grid-template-columns: max-content minmax(0, 1fr); margin: 0 0 .4rem; }
+.v119v-infos dt { color: var(--cds-text-secondary, #525252); }
+.v119v-infos dd { margin: 0; overflow-wrap: anywhere; }
+.v119v-texte { line-height: 1.55; overflow-wrap: anywhere; white-space: pre-wrap; }
+.v119v-suppr { background: #fff1f1; color: #750e13; text-decoration: line-through; text-decoration-thickness: 2px; }
+.v119v-ajout { background: #defbe6; color: #044317; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 2px; }
+.v119v-lecteur { block-size: 1px; clip-path: inset(50%); inline-size: 1px; overflow: hidden; position: absolute; white-space: nowrap; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .v119v-suppr { background: #520408; color: #ffd7d9; }
+  :root:not([data-theme="light"]) .v119v-ajout { background: #022d0d; color: #a7f0ba; }
+  :root:not([data-theme="light"]) .v119v-prouvee, :root:not([data-theme="light"]) .v119v-piste { color: var(--cds-text-primary, #f4f4f4); }
+  :root:not([data-theme="light"]) .v119v-prouvee { background: #044317; }
+  :root:not([data-theme="light"]) .v119v-piste { background: #483700; }
+}
+:root[data-theme="dark"] .v119v-suppr, [data-carbon-theme="g100"] .v119v-suppr { background: #520408; color: #ffd7d9; }
+:root[data-theme="dark"] .v119v-ajout, [data-carbon-theme="g100"] .v119v-ajout { background: #022d0d; color: #a7f0ba; }
+:root[data-theme="dark"] .v119v-prouvee, [data-carbon-theme="g100"] .v119v-prouvee { background: #044317; color: #f4f4f4; }
+:root[data-theme="dark"] .v119v-piste, [data-carbon-theme="g100"] .v119v-piste { background: #483700; color: #f4f4f4; }
+.v119v-alerte { margin-top: .4rem; }
+/* ==== v56119-creneaux.css ==== */
+/* 5.6.119 (C8.1) : Agenda › « Placer mes tâches » — période, tableau « Tâche → créneau » à cocher, alertes d'échéance lisibles sans couleur
+   (pictogramme et texte), lignes réservées marquées ; tableau défilant dans son cadre, aucun défilement horizontal de la page à 390 px. */
+.c119-section { min-width: 0; }
+.c119-form { align-items: end; display: flex; flex-wrap: wrap; gap: .6rem 1rem; margin: .4rem 0; }
+.c119-periodes { border: 1px solid var(--cds-border-subtle-01, #c6c6c6); border-radius: .4rem; display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin: 0; min-width: 0; padding: .35rem .7rem; }
+.c119-periodes > legend { font-weight: 600; padding: 0 .2rem; }
+.c119-periode { align-items: center; display: inline-flex; flex-direction: row; font-weight: 400; gap: .4rem; margin: 0; }
+.c119-periode > input { inline-size: auto; margin: 0; }
+.c119-etat:empty, .c119-resultat:empty { display: none; }
+.c119-etat { font-weight: 600; margin: .4rem 0; }
+.c119-avertissement { background: var(--cds-support-warning-inverse, #fcf4d6); border-left: 3px solid var(--cds-support-warning, #8e6a00); color: var(--cds-text-primary, #161616); margin: .4rem 0; padding: .35rem .6rem; }
+.c119-defile { max-width: 100%; overflow-x: auto; }
+.c119-table { border-collapse: collapse; width: 100%; }
+.c119-table th, .c119-table td { border-bottom: 1px solid var(--cds-border-subtle-01, #e0e0e0); padding: .4rem .5rem; text-align: left; vertical-align: top; }
+.c119-case { width: 3.5rem; }
+.c119-case input { block-size: 1.15rem; inline-size: 1.15rem; margin: 0; }
+.c119-titre { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.c119-details { display: block; font-size: .8125rem; overflow-wrap: anywhere; }
+.c119-creneau { white-space: nowrap; }
+.c119-alertes { display: flex; flex-wrap: wrap; gap: .3rem; margin: .2rem 0 0; }
+.c119-alerte { background: var(--cds-support-error-inverse, #fff1f1); border-radius: 1rem; box-shadow: inset 0 0 0 1px var(--cds-support-error, #da1e28); color: var(--cds-text-primary, #161616); font-size: .8125rem; padding: .05rem .5rem; }
+.c119-reservee td { background: var(--cds-support-success-inverse, #defbe6); color: var(--cds-text-primary, #161616); }
+.c119-reserve { font-weight: 600; }
+.c119-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin: .6rem 0; }
+.c119-sans { margin: .2rem 0 .6rem; padding-left: 1.2rem; }
+.c119-sans li { overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .c119-table thead { display: none; }
+  .c119-table, .c119-table tbody, .c119-table tr, .c119-table td { display: block; width: 100%; }
+  .c119-table tr { border-bottom: 1px solid var(--cds-border-subtle-01, #e0e0e0); display: grid; gap: .2rem .6rem; grid-template-columns: 2.2rem minmax(0, 1fr); padding: .4rem 0; }
+  .c119-table td { border: 0; padding: 0; }
+  .c119-case { grid-row: span 2; width: auto; }
+  .c119-creneau { white-space: normal; }
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .c119-avertissement { background: #483700; color: #f4f4f4; }
+  :root:not([data-theme="light"]) .c119-alerte { background: #520408; color: #ffd7d9; }
+  :root:not([data-theme="light"]) .c119-reservee td { background: #044317; color: #f4f4f4; }
+}
+:root[data-theme="dark"] .c119-avertissement, [data-carbon-theme="g100"] .c119-avertissement { background: #483700; color: #f4f4f4; }
+:root[data-theme="dark"] .c119-alerte, [data-carbon-theme="g100"] .c119-alerte { background: #520408; color: #ffd7d9; }
+:root[data-theme="dark"] .c119-reservee td, [data-carbon-theme="g100"] .c119-reservee td { background: #044317; color: #f4f4f4; }
+/* ==== v56119-dossier.css ==== */
+/* 5.6.119 (C8.2, C8.3) : menu « … » de la fiche du dossier (rubriques Exporter et Outils), fenêtres « Carte mentale (Freeplane) » et
+   « Impôt latent par enveloppe » (saisie des enveloppes, détail ligne par ligne, avertissement d'estimation toujours visible) ; tableaux
+   défilant dans leur cadre, champs empilés sous 700 px, aucun défilement horizontal à 390 px. */
+.d119-rubrique { color: var(--cds-text-secondary, #525252); font-size: .75rem; font-weight: 600; letter-spacing: .02em; margin-top: .25rem; text-transform: uppercase; }
+.d119-entree { background: none; border: 0; color: var(--cds-link-primary, #0f62fe); cursor: pointer; font: inherit; padding: 0; text-align: left; text-decoration: underline; }
+.d119-fenetre { background: var(--cds-layer-01, #fff); border: 1px solid var(--cds-border-subtle-01, #c6c6c6); border-radius: .5rem; box-sizing: border-box;
+  color: var(--cds-text-primary, #161616); max-height: 92vh; max-width: min(64rem, calc(100vw - 1rem)); overflow: auto; padding: 0; width: 100%; }
+.d119-carte { max-width: min(34rem, calc(100vw - 1rem)); }
+.d119-fenetre::backdrop { background: rgba(22, 22, 22, .5); }
+.d119-tete { align-items: center; background: inherit; border-bottom: 1px solid var(--cds-border-subtle-01, #e0e0e0); display: flex; gap: .5rem; justify-content: space-between;
+  padding: .5rem .8rem; position: sticky; top: 0; z-index: 1; }
+.d119-tete h2 { font-size: 1.125rem; margin: 0; overflow-wrap: anywhere; }
+.d119-fermer { font-size: 1.25rem; line-height: 1; min-width: 2.5rem; }
+.d119-corps { min-width: 0; padding: .6rem .8rem .9rem; }
+.d119-avertissement { background: var(--cds-support-warning-inverse, #fcf4d6); border-left: 3px solid var(--cds-support-warning, #8e6a00); color: var(--cds-text-primary, #161616);
+  margin: .3rem 0 .6rem; padding: .4rem .6rem; }
+.d119-avertissement::before { content: "⚠ "; }
+.d119-perime { color: var(--cds-text-error, #da1e28); font-weight: 600; }
+.d119-form { display: grid; gap: .6rem; min-width: 0; }
+.d119-enveloppe { border: 1px solid var(--cds-border-subtle-01, #c6c6c6); border-radius: .4rem; margin: 0 0 .6rem; min-width: 0; padding: .5rem .7rem; }
+.d119-enveloppe > legend { font-weight: 600; padding: 0 .2rem; }
+.d119-grille { display: grid; gap: .5rem .8rem; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); margin: .3rem 0; }
+.d119-grille[hidden], .d119-per[hidden], .d119-actions[hidden] { display: none; }
+.d119-champ { display: grid; gap: .15rem; min-width: 0; }
+.d119-champ label { font-weight: 600; }
+.d119-champ input, .d119-champ select { box-sizing: border-box; max-width: 100%; min-width: 0; width: 100%; }
+.d119-champ small { font-size: .75rem; }
+.d119-per label { align-items: flex-start; display: flex; gap: .45rem; font-weight: 400; }
+.d119-per input { flex: 0 0 auto; inline-size: auto; margin: .2rem 0 0; }
+.d119-retirer { margin-top: .3rem; }
+.d119-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin: .4rem 0; }
+.d119-etat:empty { display: none; }
+.d119-etat { font-weight: 600; }
+.d119-env h3 { font-size: 1rem; margin: .8rem 0 .2rem; overflow-wrap: anywhere; }
+.d119-defile { max-width: 100%; overflow-x: auto; }
+.d119-table { border-collapse: collapse; font-size: .875rem; width: 100%; }
+.d119-table th, .d119-table td { border-bottom: 1px solid var(--cds-border-subtle-01, #e0e0e0); padding: .3rem .45rem; text-align: left; vertical-align: top; }
+.d119-table td:nth-child(2), .d119-table td:nth-child(3), .d119-table td:nth-child(4) { text-align: right; white-space: nowrap; }
+.d119-articles { font-size: .75rem; min-width: 12rem; }
+.d119-info td { color: var(--cds-text-secondary, #525252); font-style: italic; }
+.d119-total th, .d119-total td { font-weight: 600; }
+.d119-hypotheses { font-size: .8125rem; margin: .3rem 0; padding-left: 1.1rem; }
+.d119-hypotheses li { overflow-wrap: anywhere; }
+.d119-grand-total { border-top: 2px solid var(--cds-border-strong-01, #8d8d8d); font-weight: 600; margin: .8rem 0 .3rem; padding-top: .4rem; }
+.d119-branches { margin: .3rem 0; padding-left: 1.2rem; }
+@media (max-width: 700px) {
+  .d119-grille { grid-template-columns: minmax(0, 1fr); }
+  .d119-fenetre { max-height: 100vh; max-width: 100vw; }
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .d119-avertissement { background: #483700; color: #f4f4f4; }
+}
+:root[data-theme="dark"] .d119-avertissement, [data-carbon-theme="g100"] .d119-avertissement { background: #483700; color: #f4f4f4; }
+/* ==== v56119-forcages.css ==== */
+/* 5.6.119 (lot E1) : roue crantée « Forcer l'IA, les compétences ou les connecteurs » (ligne d'envoi du volet de l'assistant), pastille
+   chiffrée, panneau flottant au-dessus de la roue (feuille du bas sous 640 px), ligne de rappel sous l'instruction, traçabilité dans la carte
+   de la mission. L'état se lit aussi sans la couleur (pastille chiffrée, mentions « local », « externe », « réseau » écrites). */
+#ws-ai-dock .ws-ai-sendrow .ax119f-roue { align-items: center; background: transparent; border: 1px solid var(--cds-border-strong-01, #8d8d8d);
+  border-radius: .375rem; color: var(--cds-text-primary, inherit); display: inline-flex; justify-content: center; margin: 0; min-height: 2.5rem;
+  min-width: 2.5rem; padding: .375rem; position: relative; }
+#ws-ai-dock .ws-ai-sendrow .ax119f-roue:hover { background: var(--cds-layer-hover-01, #e8e8e8); }
+#ws-ai-dock .ws-ai-sendrow .ax119f-roue:focus-visible { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: 1px; }
+#ws-ai-dock .ws-ai-sendrow .ax119f-roue[aria-expanded="true"], #ws-ai-dock .ws-ai-sendrow .ax119f-roue.ax119f-actif {
+  background: var(--ui-action-doux, #edf5ff); border-color: var(--cds-interactive, #0f62fe); }
+#ws-ai-dock .ax119f-roue svg { block-size: 20px; flex: none; inline-size: 20px; }
+#ws-ai-dock .ax119f-pastille { background: var(--cds-interactive, #0f62fe); border-radius: 1rem; color: #fff; font-size: .6875rem; font-weight: 700;
+  inset-block-start: -.4rem; inset-inline-end: -.4rem; line-height: 1; min-width: 1.1rem; padding: .15rem .3rem; position: absolute; text-align: center; }
+#ws-ai-dock .ax119f-pastille[hidden] { display: none; }
+
+/* panneau : fenêtre flottante (position calculée au-dessus de la roue) */
+#ws-ai-dock .ax119f-panneau { background: var(--cds-layer-01, var(--ws-surface, #fff)); border: 1px solid var(--cds-border-subtle-01, #c6c6c6);
+  border-radius: .5rem; box-shadow: 0 .5rem 1.5rem rgba(0, 0, 0, .22); color: var(--cds-text-primary, #161616); display: flex; flex-direction: column;
+  max-height: 70vh; overflow: auto; position: fixed; width: min(26rem, calc(100vw - 1rem)); z-index: 90; }
+#ws-ai-dock .ax119f-panneau[hidden] { display: none; }
+#ws-ai-dock .ax119f-tete { padding: .6rem .8rem .2rem; }
+#ws-ai-dock .ax119f-tete h3 { font-size: 1rem; margin: 0 0 .2rem; }
+#ws-ai-dock .ax119f-aide { color: var(--cds-text-secondary, #525252); font-size: .8125rem; margin: 0; }
+#ws-ai-dock .ax119f-corps { display: flex; flex-direction: column; gap: .2rem; padding: .2rem .8rem; }
+#ws-ai-dock .ax119f-rubrique { border-top: 1px solid var(--cds-border-subtle-01, #e0e0e0); padding: .35rem 0; }
+#ws-ai-dock .ax119f-rubrique > summary { cursor: pointer; font-weight: 600; min-height: 1.75rem; }
+#ws-ai-dock .ax119f-liste { display: flex; flex-direction: column; gap: .1rem; margin: .25rem 0 0; }
+#ws-ai-dock .ax119f-choix { align-items: flex-start; display: flex; font-weight: 400; gap: .35rem; margin: 0; min-height: 1.75rem; overflow-wrap: anywhere; }
+#ws-ai-dock .ax119f-choix[hidden] { display: none; }
+#ws-ai-dock .ax119f-choix > input { block-size: 1rem; flex: none; inline-size: 1rem; margin: .2rem 0 0; }
+#ws-ai-dock .ax119f-auto { font-weight: 600; }
+#ws-ai-dock .ax119f-groupe { border-inline-start: 2px solid var(--cds-border-subtle-01, #e0e0e0); margin: .2rem 0 0; padding-inline-start: .5rem; }
+#ws-ai-dock .ax119f-groupe-titre { font-size: .8125rem; font-weight: 600; margin: .2rem 0; }
+#ws-ai-dock .ax119f-acces { border-radius: 1rem; box-shadow: inset 0 0 0 1px currentColor; font-size: .6875rem; font-weight: 600; padding: 0 .4rem;
+  white-space: nowrap; }
+#ws-ai-dock .ax119f-local { color: #0e6027; }   /* texte : vert foncé (contraste 4,5:1 au moins), pas la couleur d'icône de Carbon */
+#ws-ai-dock .ax119f-externe, #ws-ai-dock .ax119f-reseau { color: #8a3800; }
+#ws-ai-dock .ax119f-avert { color: #6f4a00; font-size: .8125rem; }
+#ws-ai-dock .ax119f-note, #ws-ai-dock .ax119f-attente, #ws-ai-dock .ax119f-refus { color: var(--cds-text-secondary, #525252); font-size: .8125rem; margin: .25rem 0; }
+#ws-ai-dock .ax119f-refus { color: var(--cds-text-primary, #161616); font-weight: 600; }
+#ws-ai-dock .ax119f-recherche { margin: .25rem 0; max-width: 100%; width: 100%; }
+#ws-ai-dock .ax119f-pied { border-top: 1px solid var(--cds-border-subtle-01, #e0e0e0); display: flex; flex-direction: column; gap: .35rem; padding: .5rem .8rem .6rem; }
+#ws-ai-dock .ax119f-portees { border: 0; display: flex; flex-wrap: wrap; gap: .1rem 1rem; margin: 0; min-width: 0; padding: 0; }
+#ws-ai-dock .ax119f-portees > legend { font-size: .8125rem; font-weight: 600; padding: 0; }
+#ws-ai-dock .ax119f-actions { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: space-between; }
+#ws-ai-dock .ax119f-actions button { margin: 0; min-height: 2.25rem; }
+#ws-ai-dock .ax119f-fermer { background: transparent; border: 1px solid var(--cds-border-strong-01, #8d8d8d); color: var(--cds-text-primary, inherit); }
+#ws-ai-dock .ax119f-message { font-size: .8125rem; font-weight: 600; margin: 0; min-height: 1em; }
+#ws-ai-dock .ax119f-message:empty { display: none; }
+
+/* ligne de rappel sous l'instruction : ce qui sera imposé, chaque élément avec sa croix */
+#ws-ai-dock .ax119f-rappel { align-items: center; display: flex; flex-wrap: wrap; font-size: .8125rem; gap: .15rem .25rem; margin: 0; overflow-wrap: anywhere; }
+#ws-ai-dock .ax119f-rappel[hidden] { display: none; }
+#ws-ai-dock .ax119f-element { align-items: center; background: var(--ui-action-doux, #edf5ff); border-radius: 1rem; display: inline-flex; gap: .2rem;
+  max-width: 100%; padding: .05rem .15rem .05rem .55rem; }
+#ws-ai-dock .ax119f-type { font-weight: 600; }
+#ws-ai-dock .ax119f-retirer { background: transparent; border: 0; border-radius: 1rem; color: inherit; font-size: 1rem; line-height: 1; margin: 0;
+  min-height: 1.5rem; min-width: 1.5rem; padding: 0; }
+#ws-ai-dock .ax119f-retirer:hover, #ws-ai-dock .ax119f-retirer:focus-visible { background: var(--cds-layer-hover-01, #d0e2ff); }
+#ws-ai-dock .ax119f-portee { color: var(--cds-text-secondary, #525252); }
+
+/* carte de la mission : traçabilité, modèle forcé muet, égalité de deux compétences */
+.mission567-card .ax119f-trace { border-inline-start: 3px solid var(--cds-interactive, #0f62fe); margin: .35rem 0; padding: .1rem .55rem; }
+.mission567-card .ax119f-trace-ligne { font-size: .8125rem; font-weight: 600; margin: .1rem 0; overflow-wrap: anywhere; }
+.mission567-card .ax119f-attente-modele { background: #fcf4d6; border-inline-start: 3px solid #8e6a00;
+  color: var(--cds-text-primary, #161616); margin: .35rem 0 .1rem; padding: .35rem .6rem; }
+.mission567-card .ax119f-attente-modele p { margin: 0 0 .3rem; }
+.mission567-card .ax119f-attente-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+.mission567-card .ax119f-egalite-ligne { margin: .4rem 0 0; }
+
+@media (max-width: 639.98px) {   /* feuille du bas */
+  #ws-ai-dock .ax119f-panneau { border-radius: .75rem .75rem 0 0; bottom: 0; left: 0; max-height: 80dvh; right: 0; width: 100%; }
+  #ws-ai-dock .ax119f-choix, #ws-ai-dock .ax119f-rubrique > summary { min-height: 2.5rem; }
+  #ws-ai-dock .ax119f-retirer { min-height: 2.25rem; min-width: 2.25rem; }
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) #ws-ai-dock .ax119f-panneau { background: #262626; border-color: #525252; color: #f4f4f4; }
+  :root:not([data-theme="light"]) #ws-ai-dock .ax119f-element { background: #002d9c; color: #f4f4f4; }
+  :root:not([data-theme="light"]) .mission567-card .ax119f-attente-modele { background: #483700; color: #f4f4f4; }
+  :root:not([data-theme="light"]) #ws-ai-dock .ax119f-local { color: #42be65; }
+  :root:not([data-theme="light"]) #ws-ai-dock .ax119f-externe, :root:not([data-theme="light"]) #ws-ai-dock .ax119f-reseau,
+  :root:not([data-theme="light"]) #ws-ai-dock .ax119f-avert { color: #f1c21b; }
+}
+:root[data-theme="dark"] #ws-ai-dock .ax119f-panneau, [data-carbon-theme="g100"] #ws-ai-dock .ax119f-panneau { background: #262626; border-color: #525252; color: #f4f4f4; }
+:root[data-theme="dark"] #ws-ai-dock .ax119f-element, [data-carbon-theme="g100"] #ws-ai-dock .ax119f-element { background: #002d9c; color: #f4f4f4; }
+:root[data-theme="dark"] .mission567-card .ax119f-attente-modele, [data-carbon-theme="g100"] .mission567-card .ax119f-attente-modele { background: #483700; color: #f4f4f4; }
+:root[data-theme="dark"] #ws-ai-dock .ax119f-local, [data-carbon-theme="g100"] #ws-ai-dock .ax119f-local { color: #42be65; }
+:root[data-theme="dark"] #ws-ai-dock :is(.ax119f-externe, .ax119f-reseau, .ax119f-avert), [data-carbon-theme="g100"] #ws-ai-dock :is(.ax119f-externe, .ax119f-reseau, .ax119f-avert) { color: #f1c21b; }
+@media (prefers-reduced-motion: reduce) { #ws-ai-dock .ax119f-panneau { transition: none; } }
+/* ==== v56119-interface.css ==== */
+/* AxiorHub 5.6.119 (audit de la 5.6.118, R04 « interface et état fiables ») — grammaire commune des cartes : une seule action principale
+   (bouton plein : relire, compléter ou reprendre), les autres actions dans « Autres actions » (menu replié), détails repliés, et la même
+   « Réf. » d'un livrable sur Aujourd'hui, Courriels, Produire, le dossier et la carte « Résultat à valider ». Jetons Carbon avec repli
+   (clair et sombre) ; une colonne à 390 px, aucun défilement horizontal. */
+
+.i119-ref {
+  display: inline-block; max-inline-size: 100%; border: 1px solid var(--cds-border-subtle-01, #c6c6c6); border-radius: .25rem;
+  color: var(--cds-text-secondary, #525252); font-family: var(--cds-code-01-font-family, ui-monospace, SFMono-Regular, Consolas, monospace);
+  font-size: .75rem; line-height: 1.25rem; padding: 0 .375rem; white-space: nowrap; vertical-align: baseline;
+}
+.i119-principale { font-weight: 600; }
+
+.i119-plus { display: inline-block; max-inline-size: 100%; min-inline-size: 0; position: relative; vertical-align: top; }
+.i119-plus > summary { list-style: none; cursor: pointer; }
+.i119-plus > summary::-webkit-details-marker { display: none; }
+.i119-plus > summary::after { content: " ▾"; }
+.i119-plus[open] > summary::after { content: " ▴"; }
+.i119-plus-corps {
+  display: flex; flex-wrap: wrap; gap: .375rem; align-items: flex-start; margin-block-start: .375rem; min-inline-size: 0; padding: .5rem;
+  background: var(--cds-layer-01, var(--ws-surface, #f4f4f4)); border: 1px solid var(--cds-border-subtle-01, #e0e0e0); border-radius: .375rem;
+}
+.i119-plus-corps > details { min-inline-size: 0; max-inline-size: 100%; }
+.i119-plus-corps form { min-inline-size: 0; max-inline-size: 100%; }
+
+/* Produire : l'action principale puis le menu, sur une ligne quand la place le permet */
+.p100-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: flex-start; min-inline-size: 0; }
+.p100-meta .i119-ref, .a89-meta .i119-ref, .l89-meta .i119-ref, .mi51-livrable .i119-ref { margin-inline-start: .25rem; }
+
+/* Carte « Résultat à valider » : détails d'un fichier (aperçu, pages, taille, empreinte) repliés */
+.r118-element-detail { margin-block-start: .25rem; min-inline-size: 0; }
+.r118-element-detail > summary { cursor: pointer; color: var(--cds-link-primary, #0f62fe); font-size: .8125rem; }
+.r118-element-detail[open] > summary { margin-block-end: .25rem; }
+
+/* Mission d'un dossier : action principale en tête des actions */
+.mi51-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.mi51-actions .q51-inline { display: inline-flex; }
+
+/* Lecteur de courriels : « Supprimer » d'une réponse préparée reste un bouton secondaire (contour rouge), jamais un bouton plein */
+#bx5625-panel .bx5625-reply .ax-btn.danger { background: transparent; color: var(--ax-bad, #b42318); border-color: var(--ax-bad, #b42318); }
+#bx5625-panel .bx5625-reply .ax-btn.danger:hover, #bx5625-panel .bx5625-reply .ax-btn.danger:focus-visible {
+  background: color-mix(in srgb, var(--ax-bad, #b42318) 8%, transparent); color: var(--ax-bad, #b42318); }
+
+/* Cartes « À décider / À relire » (Produire, Aujourd'hui) : un chemin de fichier long se coupe au lieu de déborder à 390 px */
+.q51-item { min-inline-size: 0; }
+.q51-item p, .q51-item span, .q51-item code, .q51-item a { overflow-wrap: anywhere; }
+
+@media (max-width: 600px) {
+  .i119-plus, .i119-plus-corps { inline-size: 100%; box-sizing: border-box; }
+  .i119-plus-corps > .ax-btn, .i119-plus-corps > a, .i119-plus-corps > details, .i119-plus-corps > details > summary { inline-size: 100%; box-sizing: border-box; }
+  .p100-actions > .i119-principale { inline-size: 100%; box-sizing: border-box; }
+  .i119-ref { white-space: normal; overflow-wrap: anywhere; }
+}
+/* ==== v56119-volet.css ==== */
+/* AxiorHub 5.6.119 (lot V) — volet « Assistant AxiorHub » allégé, et contrastes du mode sombre.
+   - Carte de mission dans le volet : la réponse se lit sans clic ; une seule ligne de petits liens discrets (Sources, Comment la réponse a été
+     préparée, Retrouver dans Missions, Annuler la mission) ; les volets correspondants s'ouvrent sous cette ligne (résumé masqué, le lien
+     porte aria-expanded) ; « Réessayer » est un vrai bouton.
+   - Rangée d'envoi en icônes (SVG en currentColor) sur UNE ligne, de 390 px à 1920 px ; Envoyer : bouton rond, flèche, état « en cours ».
+   - En-tête : Historique, Nouvelle discussion (mise en avant), Ouvrir en grand : trois boutons homogènes, icône et libellé.
+   - Mode sombre : corrections de contraste (texte/fond ≥ 4,5:1) relevées par le parcours P119w ; liste au bas de cette feuille.
+   Jetons Carbon (--cds-*) et --ui-* seulement, avec repli ; focus visible conservé. */
+
+/* ------------------------------------------------------------------ carte de mission dans le volet */
+#ws-ai-dock .mission567-card .v119-reponse { margin: .5rem 0 .25rem; }
+#ws-ai-dock .mission567-card .v119-reponse > pre { margin: 0; }
+#ws-ai-dock .mission567-card > .mission115-pied:empty { display: none; }
+#ws-ai-dock .mission567-card > .mission115-pied { display: flex; flex-wrap: wrap; gap: .375rem; margin-top: .5rem; }
+#ws-ai-dock .mission567-card > .mission115-pied > * { margin: 0; }
+/* reçu dont il ne reste que le détail technique (le lien « Retrouver dans Missions » est passé dans la ligne des actions) */
+body:not([data-details-techniques]) #ws-ai-dock .mission567-card > .ax108-recu:not(:has(> :not(.ax-technique))) { display: none; }
+#ws-ai-history > .ws-ai-turn[hidden] { display: none; }
+
+#ws-ai-dock .mission567-card > .v119-actions { align-items: center; border-top: 1px solid var(--cds-border-subtle-01, #e0e0e0); display: flex; flex-wrap: wrap;
+  gap: .125rem .75rem; margin: .5rem 0 0; padding: .375rem 0 0; }
+#ws-ai-dock .mission567-card .v119-actions .v119-lien { background: transparent; border: 0; border-radius: .25rem; box-shadow: none; color: var(--cds-link-primary, #0f62fe);
+  cursor: pointer; display: inline-flex; align-items: center; font: inherit; font-size: var(--ui-taille-petit, .8125rem); font-weight: 400; line-height: 1.3; margin: 0;
+  min-height: 1.75rem; min-width: 0; padding: .125rem .125rem; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: .2em; white-space: nowrap; width: auto; }
+#ws-ai-dock .mission567-card .v119-actions .v119-lien:hover { text-decoration-color: currentColor; }
+#ws-ai-dock .mission567-card .v119-actions .v119-lien[aria-expanded=true] { font-weight: 600; text-decoration-color: currentColor; }
+#ws-ai-dock .mission567-card .v119-actions .v119-lien[aria-expanded]::after { content: ""; border: solid currentColor; border-width: 0 1.5px 1.5px 0; display: inline-block;
+  height: .35em; margin-left: .35em; transform: translateY(-.1em) rotate(45deg); width: .35em; }
+#ws-ai-dock .mission567-card .v119-actions .v119-lien[aria-expanded=true]::after { transform: translateY(.1em) rotate(-135deg); }
+#ws-ai-dock .mission567-card .v119-actions .v119-annuler { color: var(--cds-text-secondary, #525252); margin-left: auto; }
+#ws-ai-dock .mission567-card .v119-actions .v119-lien:focus-visible { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: 1px; }
+#ws-ai-dock .mission567-card > .v119-pli { border-inline-start: 2px solid var(--cds-border-subtle-01, #e0e0e0); margin: .25rem 0 0; padding: 0 0 0 .625rem; }
+#ws-ai-dock .mission567-card > .v119-pli > summary { display: none; }
+#ws-ai-dock .mission567-card > .v119-pli:not([open]) { display: none; }   /* fermé : rien (ni bord ni marge) sous la ligne des actions */
+#ws-ai-dock .mission567-card > .v119-pli ul, #ws-ai-dock .mission567-card > .v119-pli ol { margin: .25rem 0; padding-inline-start: 1.25rem; }
+#ws-ai-dock .mission567-card .v119-reessayer { min-height: 2.25rem; }
+
+/* ------------------------------------------------------------------ rangée d'envoi : icônes sur une ligne */
+#ws-ai-dock .ws-ai-sendrow.v119-rangee { align-items: center; display: flex; flex-wrap: nowrap; gap: .25rem; min-width: 0; }
+#ws-ai-dock .ws-ai-sendrow .v119-icone { align-items: center; background: transparent; border: 1px solid var(--cds-border-subtle-01, #c6c6c6); border-radius: .375rem;
+  box-sizing: border-box; color: var(--cds-text-primary, #161616); cursor: pointer; display: inline-flex; flex: none; font-size: 1rem; gap: 0; height: 2.5rem;
+  justify-content: center; line-height: 1; margin: 0; min-height: 2.5rem; min-width: 2.5rem; padding: 0 .375rem; position: relative; width: auto; }
+#ws-ai-dock .ws-ai-sendrow .v119-icone:hover:not(:disabled) { background: var(--cds-layer-hover-01, #e8e8e8); }
+#ws-ai-dock .ws-ai-sendrow .v119-icone:disabled { cursor: not-allowed; opacity: .55; }
+#ws-ai-dock .ws-ai-sendrow .v119-ico, #ws-ai-dock .ws-ai-sendrow .v119-icone .w79 { block-size: 1.375rem; flex: none; inline-size: 1.375rem; }
+#ws-ai-dock .ws-ai-sendrow .ws-ai-file.v119-icone:focus-within { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: 1px; }
+#ws-ai-dock .ws-ai-sendrow .v119-compte { font-size: .6875rem; font-variant-numeric: tabular-nums; font-weight: 600; margin-left: .0625rem; opacity: 1;
+  color: var(--cds-text-secondary, #525252); align-self: flex-end; padding-bottom: .3rem; }
+/* état actif visible sans la couleur : bord épais et fond doux (conversation vocale ouverte, mode Général) ; coche pour Général */
+#ws-ai-dock .ws-ai-sendrow .ws-ai-wave.v119-icone[aria-expanded=true], #ws-ai-dock .ws-ai-sendrow .ws-ai-general.v119-icone[aria-pressed=true] {
+  background: var(--ui-action-doux, #edf5ff); border: 2px solid var(--cds-interactive, #0f62fe); color: var(--cds-text-primary, #161616); font-weight: 400; }
+#ws-ai-dock .ws-ai-sendrow .ws-ai-general.v119-icone[aria-pressed=true]::before { content: none; }
+#ws-ai-dock .ws-ai-sendrow .ws-ai-general.v119-icone[aria-pressed=true]::after { background: var(--cds-interactive, #0f62fe); border-radius: 50%;
+  color: var(--ui-sur-action, #fff); content: "✓"; font-size: .625rem; font-weight: 700; inset-block-start: -.35rem; inset-inline-end: -.35rem; line-height: 1;
+  padding: .15rem .2rem; position: absolute; }
+#ws-ai-dock .ws-ai-sendrow .ax119f-roue { flex: none; height: 2.5rem; margin: 0; }
+/* Envoyer : bouton principal, rond, à droite ; jamais sur sa propre ligne (règle 100 % de la largeur réduite annulée) */
+#ws-ai-dock .ws-ai-sendrow #ws-ai-send.v119-envoyer { align-items: center; border-radius: 50%; box-sizing: border-box; display: inline-flex; flex: none; height: 2.75rem;
+  justify-content: center; margin: 0 0 0 auto !important; min-height: 2.75rem; min-width: 2.75rem; padding: 0; position: relative; width: 2.75rem; }
+#ws-ai-dock .ws-ai-sendrow #ws-ai-send.v119-envoyer .v119-fleche { block-size: 1.375rem; inline-size: 1.375rem; }
+#ws-ai-dock .ws-ai-sendrow #ws-ai-send.v119-envoyer:focus-visible { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: 2px; }
+#ws-ai-dock .ws-ai-sendrow #ws-ai-send .v119-roue-attente { display: none; }
+#ws-ai-dock .ws-ai-sendrow #ws-ai-send.v119-occupe .v119-fleche { opacity: .35; }
+#ws-ai-dock .ws-ai-sendrow #ws-ai-send.v119-occupe .v119-roue-attente { animation: v119-tourne .9s linear infinite; border: 2px solid currentColor; border-radius: 50%;
+  border-right-color: transparent; display: block; inset: .3rem; position: absolute; }
+#ws-ai-dock .ws-ai-sendrow #ws-ai-send.v119-occupe:disabled { opacity: 1; }
+@keyframes v119-tourne { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { #ws-ai-dock .ws-ai-sendrow #ws-ai-send.v119-occupe .v119-roue-attente { animation: none; border-style: dotted; } }
+@media (max-width: 40rem) {
+  #ws-ai-dock .ws-ai-sendrow.v119-rangee { gap: .1875rem; }
+  #ws-ai-dock .ws-ai-sendrow #ws-ai-send.v119-envoyer { flex: none; margin: 0 0 0 auto !important; }
+  #ws-ai-dock .ws-ai-sendrow .ws-ai-wave.v119-icone { font-size: 1rem; gap: 0; }
+}
+
+/* ------------------------------------------------------------------ en-tête : trois boutons homogènes, « Nouvelle discussion » en avant */
+#ws-ai-dock .h109-tete-barre .h109-tete-bouton { gap: .3125rem; white-space: nowrap; }
+#ws-ai-dock .h109-tete-barre .h109-icone.v119-ico { block-size: 1.125rem; flex: none; inline-size: 1.125rem; }
+#ws-ai-dock .h109-tete-barre .h109-tete-bouton.v119-nouvelle { border: 1px solid var(--cds-interactive, #0f62fe); color: var(--cds-link-primary, #0f62fe); font-weight: 600; }
+#ws-ai-dock .h109-tete-barre .h109-tete-bouton.v119-nouvelle:hover { background: var(--ui-action-doux, #edf5ff); }
+/* largeur réduite : l'en-tête tient sur une ligne ; Historique et Ouvrir en grand en icône (libellé lu, et dans le title), Nouvelle discussion
+   garde son libellé */
+@media (max-width: 40rem) {
+  #ws-ai-dock .h109-tete-barre .h109-tete-bouton:not(.v119-nouvelle) > span { block-size: 1px; clip-path: inset(50%); inline-size: 1px; overflow: hidden;
+    position: absolute; white-space: nowrap; }
+  #ws-ai-dock .h109-tete-barre .h109-tete-bouton:not(.v119-nouvelle) { justify-content: center; min-width: 2.5rem; }
+}
+
+/* ------------------------------------------------------------------ contrastes relevés par P119w (texte/fond des boutons et liens ≥ 4,5:1)
+   Relevé : volet (carte prête, volets ouverts, survol, roue crantée, fenêtre « Joindre une image »), Aujourd'hui, Courriels (lecteur ouvert),
+   Dossier, Missions, Paramètres (toutes rubriques), Agenda, et en exploration Dossiers, Produire, À relire, Livrables, Honoraires, Fichiers,
+   Historique, Tâches ; thème sombre choisi et système sombre ; styles Classique et Épuré ; sections repliées ouvertes.
+   1. Aujourd'hui › Personnaliser : « Monter » de la première ligne et « Descendre » de la dernière étaient estompés (opacité 0,45) :
+      2,42:1 en Classique sombre, 4,31:1 en Épuré sombre (2,75:1 et 4,07:1 au survol). Ils restent repérables comme sans effet par un bord
+      en tirets, à pleine opacité. */
+.t95-list > .t95-row:first-child .t95-move[data-t88-move="-1"], .t95-list > .t95-row:last-child .t95-move[data-t88-move="1"] { border-style: dashed; cursor: default; opacity: 1; }
+/* 2. Volet : bouton « ⤢ » (mode élargi) blanc sur blanc en thème clair (1,00:1) : couleur du texte de l'en-tête, dans tous les thèmes. */
+#ws-ai-dock header > #ws-ai-wide { color: var(--cds-text-primary, #161616); }
+#ws-ai-dock header > #ws-ai-wide:hover { background: var(--cds-layer-hover-01, #e8e8e8); }
 /* ==== v56112.css ==== */
 /* AxiorHub 5.6.112 : survol lisible des onglets et des liens de navigation du contenu ; page « Conversations IA » (Open WebUI). */
 

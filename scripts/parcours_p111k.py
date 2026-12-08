@@ -16,6 +16,7 @@ import json
 from pathlib import Path
 import sys
 import time
+from parcours_delai import facteur as _facteur_delai   # noqa: E402 — 5.6.119 (lot 0, 0.9) : délais × AXIORHUB_FACTEUR_DELAI
 
 ROOT = Path(__file__).resolve().parent.parent
 NAV = None
@@ -140,7 +141,7 @@ def p111k_questionnaire(banc, s):
     with p.expect_download(timeout=30000) as tele:
         p.click('.q108-telecharger')
     nom = tele.value.suggested_filename
-    fin = time.time() + 10
+    fin = time.time() + 10 * _facteur_delai()
     while time.time() < fin and 'rouvert' not in p.inner_text('.q108-etat'):
         p.wait_for_timeout(200)
     message = p.inner_text('.q108-etat')

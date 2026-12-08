@@ -335,6 +335,17 @@ def generate(desk, data, owner, client=None):
     values = matter_values(desk, mid, extra)
     stem = re.sub(r'[\\/:*?"<>|]', '_', '%s - %s' % (date.today().isoformat(), form['numero']))
     if form['format'] == 'plat':
+        try:   # 5.6.119 (lot C, C4) : zones validées pour ce millésime : surimpression sur une copie du vierge
+            vierge = blank(desk, fid)[1]
+        except Stop:
+            vierge = None
+        gardees = zones_validees(desk, vierge) if vierge else []
+        if gardees:
+            raw, written, empty = remplir_par_zones(vierge, gardees, values)
+            path = _depot(desk, dav, form, fid, mid, owner, '%s/%s.pdf' % (_folder(desk, mid, dav), stem), raw, 'application/pdf')
+            desk.audit('formulaire56119_surimpression', {'id': fid, 'matter': mid, 'owner': owner, 'ecrits': len(written), 'vides': len(empty)})
+            return {'path': path, 'format': 'zones', 'ecrits': len(written), 'vides': len(empty),
+                    'message': '%d zone(s) remplie(s) par surimpression, %d laissée(s) vide(s) : relisez le formulaire avant usage.' % (len(written), len(empty))}
         raw = data_sheet(form, values)
         path = _depot(desk, dav, form, fid, mid, owner, '%s/%s - données à recopier.docx' % (_folder(desk, mid, dav), stem), raw, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')
         desk.audit('formulaire5683_fiche', {'id': fid, 'matter': mid, 'owner': owner})
@@ -358,7 +369,16 @@ def generate(desk, data, owner, client=None):
 STATES = {'version_verifiee': 'Version vérifiée', 'version_a_verifier': 'Version à vérifier', 'version_confirmee': 'Version confirmée par l’avocat'}
 
 
+def _zones_connues(desk, fid):
+    try:
+        return bool(zones_validees(desk, blank(desk, fid)[1]))
+    except Stop:
+        return False
+
+
 def page_html(desk, prefix, args, role='avocat'):
+    if str((args or {}).get('zones') or ''):       # 5.6.119 (lot C, C4) : écran des zones d'un formulaire sans champs
+        return ecran_zones_html(desk, prefix, str(args['zones']))
     cat = catalogue()
     state = desk.settings(SETTING, {}) or {}
     matters = sorted(((m['id'], m.get('client_name') or m['id']) for m in load_matters(desk.c)), key=lambda x: x[1].casefold())
@@ -368,12 +388,16 @@ def page_html(desk, prefix, args, role='avocat'):
         st = state.get(f['id']) or {}
         label = STATES.get(st.get('etat'), 'À télécharger')
         ident = '<input type="hidden" name="formulaire" value="%s">' % e(f['id'], quote=True)
+        zk = f['format'] == 'plat' and st.get('etat') in ('version_verifiee', 'version_confirmee') and _zones_connues(desk, f['id'])
         actions = '<form class="m5-form m5-inline" data-api="m5683/formulaire/telecharger" data-reload="1">%s<button class="ax-btn ghost" type="submit">Télécharger depuis le site officiel</button></form>' % ident
         if st.get('etat') == 'version_a_verifier':
             actions += ('<form class="m5-form m5-inline" data-api="m5683/formulaire/confirmer" data-reload="1">%s<button class="ax-btn ghost" type="submit">Confirmer cette version</button></form>' % ident)
         actions += ('<form class="m5-form m5-inline" data-api="m5683/formulaire/generer">%s<label>Dossier<select name="matter" required>%s</select></label>%s<button class="ax-btn" type="submit">%s</button></form>' % (
             ident, options, '' if f['format'] == 'plat' else '<label class="e5636-switch"><input type="checkbox" name="ia" value="1"> Compléter avec l’IA (elle ne reçoit que les libellés)</label>',
-            'Préparer la fiche de données' if f['format'] == 'plat' else 'Remplir depuis le dossier'))
+            'Préparer la fiche de données' if f['format'] == 'plat' and not zk else 'Remplir depuis le dossier'))
+        if f['format'] == 'plat' and st.get('etat') in ('version_verifiee', 'version_confirmee'):   # 5.6.119 (lot C, C4) : zones d'un PDF sans champs
+            actions += '<a class="ax-btn ghost f119-lien" href="%s">%s</a>' % (e(prefix + '/formulaires?zones=' + f['id'], quote=True),
+                                                                          'Ajuster les zones' if zk else 'Repérer les zones à remplir')
         guide = ' · <a href="%s" target="_blank" rel="noopener noreferrer">Service officiel guidé</a>' % e(f['service_guide'], quote=True) if f.get('service_guide') else ''
         cards += ('<li class="ax-card o83-form"><h3>%s <small>%s</small></h3><p>%s</p><p class="ax-muted">%s · %s · relevé le %s · <a href="%s" target="_blank" rel="noopener noreferrer">Fiche officielle</a>%s</p>'
                   '<p class="ax-muted">%s</p>%s</li>') % (
@@ -382,3 +406,316 @@ def page_html(desk, prefix, args, role='avocat'):
     missing = ''.join('<li><strong>%s</strong> : %s</li>' % (e(x['demande']), e(x['note'])) for x in cat['non_identifies'])
     return ('<div class="o83"><h1>Formulaires officiels</h1><p class="ax-muted">Remplissage depuis les données du dossier, sur une copie déposée dans le dossier. Relecture obligatoire : rien n’est transmis à '
             'une administration.</p><ul class="o83-forms">%s</ul><section class="ax-card"><h2>Formulaires non identifiés</h2><ul>%s</ul></section></div>') % (cards, missing)
+
+
+# ================================================================================================ 5.6.119 (lot C, C4)
+# Formulaires PDF sans champs remplissables : zones repérées dans le dessin de la page (cadres, lignes de saisie, cases) et le texte voisin
+# (libellés), proposées à l'avocat qui les ajuste sur l'aperçu et les valide UNE FOIS PAR MILLÉSIME (zones gardées avec l'empreinte du PDF) ;
+# remplissage par surimpression sur une copie (le vierge n'est jamais modifié). Aucun modèle ni moteur chargé depuis un CDN (aperçu : PDF.js
+# embarqué). Pas d'OCR : un PDF fait d'images n'a ni tracé ni texte, il est signalé et reste sur la fiche de données à recopier.
+MESSAGES = {
+    'formulaire_inconnu': 'Formulaire inconnu.',
+    'formulaire_a_telecharger': 'Téléchargez d’abord le formulaire depuis le site officiel.',
+    'formulaire_version_a_verifier': 'Version du formulaire à vérifier : confirmez-la avant usage.',
+    'formulaire_chiffre': 'Ce PDF est protégé : ses zones ne peuvent pas être repérées.',
+    'formulaire_a_champs': 'Ce formulaire a déjà des champs remplissables : les zones ne servent qu’aux PDF sans champs.',
+    'zones_invalides': 'Zones invalides : vérifiez la page, la position et la taille de chaque zone.',
+    'zones_absentes': 'Aucune zone à valider : gardez au moins une zone.',
+    'formulaire_image': 'Ce PDF est fait d’images (aucun tracé ni texte lisible) : remplissez la fiche des données à recopier.',
+}
+ZONES = 'formulaires5683:zones'
+MAX_ZONES = 400
+CASE = (5.0, 18.0)            # côté d'une case à cocher, en points
+HAUTEUR_CADRE = (8.0, 48.0)   # hauteur d'un cadre de saisie
+LIGNE_MIN = 36.0              # longueur minimale d'une ligne de saisie
+HAUTEUR_LIGNE = 13.0          # zone posée au-dessus d'une ligne de saisie
+
+
+def _mul(a, b):
+    return [a[0] * b[0] + a[1] * b[2], a[0] * b[1] + a[1] * b[3], a[2] * b[0] + a[3] * b[2], a[2] * b[1] + a[3] * b[3],
+            a[4] * b[0] + a[5] * b[2] + b[4], a[4] * b[1] + a[5] * b[3] + b[5]]
+
+
+def _pt(m, x, y):
+    return m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]
+
+
+def _rect(m, x, y, w, h):
+    xs, ys = zip(*(_pt(m, a, b) for a, b in ((x, y), (x + w, y), (x, y + h), (x + w, y + h))))
+    return [min(xs), min(ys), max(xs), max(ys)]
+
+
+def _traces(page):
+    """Rectangles et segments tracés (peints : S, s, f, F, f*, B, b…), dans le repère de la page."""
+    try:
+        contenu = page.get_contents()
+        ops = contenu.operations if contenu is not None else []
+    except Exception:   # noqa: BLE001 — contenu illisible : aucune zone
+        return [], []
+    pile, ctm = [], [1.0, 0.0, 0.0, 1.0, 0.0, 0.0]
+    rects, segs, courant, chemin = [], [], None, []
+    for operandes, op in ops:
+        op = op.decode('latin-1') if isinstance(op, bytes) else str(op)
+        try:
+            if op == 'q':
+                pile.append(list(ctm))
+            elif op == 'Q':
+                ctm = pile.pop() if pile else ctm
+            elif op == 'cm' and len(operandes) == 6:
+                ctm = _mul([float(v) for v in operandes], ctm)
+            elif op == 're' and len(operandes) == 4:
+                chemin.append(('re', _rect(ctm, *[float(v) for v in operandes])))
+            elif op == 'm' and len(operandes) == 2:
+                courant = _pt(ctm, float(operandes[0]), float(operandes[1]))
+            elif op == 'l' and len(operandes) == 2 and courant is not None:
+                fin = _pt(ctm, float(operandes[0]), float(operandes[1]))
+                chemin.append(('l', (courant, fin)))
+                courant = fin
+            elif op in ('S', 's', 'f', 'F', 'f*', 'B', 'B*', 'b', 'b*'):
+                for genre, valeur in chemin:
+                    (rects if genre == 're' else segs).append(valeur)
+                chemin, courant = [], None
+            elif op == 'n':
+                chemin, courant = [], None
+        except (TypeError, ValueError, IndexError):
+            chemin, courant = [], None
+    return rects, segs
+
+
+def _spans(page):
+    """Texte de la page et sa position. Particularité de pypdf : un texte qui suit un autre sur la même ligne arrive sans position, la
+    position venant au rappel suivant (texte vide) : il est alors placé à cette position."""
+    spans, attente = [], []
+
+    def visit(text, cm, tm, fd, size):
+        m = _mul([float(v) for v in tm], [float(v) for v in cm])
+        place = bool(float(tm[4]) or float(tm[5]))
+        if text.strip() and place:
+            spans.append((m[4], m[5], re.sub(r'\s+', ' ', text).strip()))
+        elif text.strip():
+            attente[:] = [text]
+        elif attente and place:
+            spans.append((m[4], m[5], re.sub(r'\s+', ' ', attente[0]).strip()))
+            attente[:] = []
+    try:
+        page.extract_text(visitor_text=visit)
+    except Exception:   # noqa: BLE001
+        pass
+    return spans
+
+
+def _libelle(spans, rect, case=False):
+    """Case : le texte à sa droite, sur la même ligne ; cadre ou ligne : le texte à gauche ou juste au-dessus (comme ``_nearest``)."""
+    if case:
+        y = (rect[1] + rect[3]) / 2
+        proches = [(sx - rect[2], t) for sx, sy, t in spans if sx >= rect[2] - 1 and abs(sy - y) <= 8 and len(t) >= 2]
+        return min(proches)[1][:160] if proches else ''
+    return _nearest(spans, rect)[:160]
+
+
+def _chevauche(a, b):
+    ix = min(a[2], b[2]) - max(a[0], b[0])
+    iy = min(a[3], b[3]) - max(a[1], b[1])
+    if ix <= 0 or iy <= 0:
+        return False
+    return ix * iy >= 0.6 * min((a[2] - a[0]) * (a[3] - a[1]), (b[2] - b[0]) * (b[3] - b[1]))
+
+
+def zones(raw):
+    """Zones proposées pour un PDF SANS champs : [{'id', 'page', 'type' ('texte' | 'case'), 'rect' [x0, y0, x1, y1] en points, 'label'}]."""
+    from ._vendor.pypdf import PdfReader
+    reader = PdfReader(BytesIO(raw))
+    if reader.is_encrypted:
+        raise Stop('formulaire_chiffre')
+    out = []
+    for numero, page in enumerate(reader.pages, 1):
+        rects, segs = _traces(page)
+        spans = _spans(page)
+        trouvees = []
+        for r in rects:
+            w, h = r[2] - r[0], r[3] - r[1]
+            if CASE[0] <= w <= CASE[1] and CASE[0] <= h <= CASE[1] and abs(w - h) <= 3:
+                trouvees.append(('case', r))
+            elif w >= 30 and HAUTEUR_CADRE[0] <= h <= HAUTEUR_CADRE[1]:
+                trouvees.append(('texte', r))
+        for (x1, y1), (x2, y2) in segs:
+            if abs(y1 - y2) <= 0.8 and abs(x2 - x1) >= LIGNE_MIN:
+                y = min(y1, y2)
+                trouvees.append(('texte', [min(x1, x2), y + 0.5, max(x1, x2), y + HAUTEUR_LIGNE]))
+        gardees = []
+        for genre, r in sorted(trouvees, key=lambda t: (-t[1][3], t[1][0])):      # de haut en bas, de gauche à droite
+            if any(_chevauche(r, g[1]) for g in gardees):
+                continue                                   # bord d'un cadre déjà retenu (ligne du bas, double trait)
+            gardees.append((genre, r))
+        for genre, r in gardees:
+            out.append({'id': 'z%d' % (len(out) + 1), 'page': numero, 'type': genre, 'rect': [round(v, 1) for v in r],
+                        'label': _libelle(spans, r, genre == 'case')})
+            if len(out) >= MAX_ZONES:
+                return out
+    return out
+
+
+def pages_du_pdf(raw):
+    from ._vendor.pypdf import PdfReader
+    reader = PdfReader(BytesIO(raw))
+    return [{'numero': i, 'largeur': float(p.mediabox.width), 'hauteur': float(p.mediabox.height)} for i, p in enumerate(reader.pages, 1)]
+
+
+def _est_image(raw):
+    """PDF sans aucun tracé ni texte : vraisemblablement une numérisation (OCR non fait ici)."""
+    from ._vendor.pypdf import PdfReader
+    for page in PdfReader(BytesIO(raw)).pages:
+        rects, segs = _traces(page)
+        if rects or segs or _spans(page):
+            return False
+    return True
+
+
+def cle_proposee(label):
+    """Donnée du dossier proposée pour une zone d'après son libellé (mêmes motifs que les champs ; rien sinon)."""
+    f = fold(label or '')
+    return next((k for k, rx in PATTERNS if re.search(rx, f)), '') or next((k for k, v in KEYS.items() if fold(v) in f), '')
+
+
+def zones_du_formulaire(desk, fid):
+    """Ce que montre l'écran des zones : zones validées pour CE millésime (empreinte du vierge), sinon zones proposées."""
+    form, raw = blank(desk, fid)
+    if form['format'] != 'plat' and fields(raw):
+        raise Stop('formulaire_a_champs')
+    sha = hashlib.sha256(raw).hexdigest()
+    gardees = (desk.settings(ZONES, {}) or {}).get(sha)
+    if gardees:
+        return {'formulaire': fid, 'sha256': sha, 'millesime': form.get('millesime', ''), 'pages': pages_du_pdf(raw), 'zones': gardees['zones'],
+                'validees': True, 'valide_par': gardees['valide_par'], 'valide_le': gardees['valide_le'], 'image': False}
+    proposees = zones(raw)
+    for z in proposees:
+        z['cle'] = cle_proposee(z['label'])
+    return {'formulaire': fid, 'sha256': sha, 'millesime': form.get('millesime', ''), 'pages': pages_du_pdf(raw), 'zones': proposees,
+            'validees': False, 'valide_par': '', 'valide_le': '', 'image': not proposees and _est_image(raw)}
+
+
+def valider_zones(desk, fid, zones_ajustees, owner):
+    """Zones ajustées par l'avocat, gardées avec l'empreinte du vierge : valables pour ce millésime (un nouveau PDF les redemande)."""
+    form, raw = blank(desk, fid)
+    sha = hashlib.sha256(raw).hexdigest()
+    pages = {p['numero']: p for p in pages_du_pdf(raw)}
+    propres = []
+    for z in list(zones_ajustees or [])[:MAX_ZONES]:
+        try:
+            page = int(z.get('page'))
+            x0, y0, x1, y1 = (float(v) for v in z.get('rect'))
+        except (TypeError, ValueError, AttributeError):
+            raise Stop('zones_invalides') from None
+        p = pages.get(page)
+        if not p or not (0 <= x0 < x1 <= p['largeur'] + 0.5 and 0 <= y0 < y1 <= p['hauteur'] + 0.5) or x1 - x0 < 3 or y1 - y0 < 3:
+            raise Stop('zones_invalides')
+        genre = 'case' if z.get('type') == 'case' else 'texte'
+        cle = str(z.get('cle') or '')
+        propres.append({'id': 'z%d' % (len(propres) + 1), 'page': page, 'type': genre, 'rect': [round(x0, 1), round(y0, 1), round(x1, 1), round(y1, 1)],
+                        'label': re.sub(r'\s+', ' ', str(z.get('label') or '')).strip()[:160], 'cle': cle if cle in KEYS else ''})
+    if not propres:
+        raise Stop('zones_absentes')
+    etat = dict(desk.settings(ZONES, {}) or {})
+    etat[sha] = {'formulaire': fid, 'millesime': form.get('millesime', ''), 'zones': propres, 'valide_par': str(owner)[:160],
+                 'valide_le': date.today().isoformat()}
+    desk.setting(ZONES, etat)
+    desk.audit('formulaire56119_zones', {'id': fid, 'zones': len(propres), 'sha256': sha[:16]})
+    return {'zones': len(propres), 'message': '%d zone(s) validée(s) pour ce millésime du formulaire.' % len(propres)}
+
+
+def _pdf_texte(texte):
+    brut = str(texte).encode('cp1252', 'replace')
+    return b'(' + brut.replace(b'\\', b'\\\\').replace(b'(', b'\\(').replace(b')', b'\\)').replace(b'\r', b' ').replace(b'\n', b' ') + b')'
+
+
+def remplir_par_zones(raw, zones_validees, valeurs):
+    """Copie surimprimée : texte dans les zones « texte », croix dans les cases demandées. Rend (octets, écrites, vides)."""
+    from ._vendor.pypdf import PdfReader, PdfWriter
+    from ._vendor.pypdf.generic import ArrayObject, DecodedStreamObject, DictionaryObject, NameObject
+    writer = PdfWriter(clone_from=PdfReader(BytesIO(raw)))
+    par_page, ecrites, vides = {}, [], []
+    for z in zones_validees:
+        v = valeurs.get(z['id'])
+        if v is None and z.get('cle'):
+            v = valeurs.get(z['cle'])
+        v = '' if v is None else str(v).strip()
+        if not v or (z['type'] == 'case' and v.lower() not in ('1', 'oui', 'x', 'true', 'on')):
+            vides.append(z['id'])
+            continue
+        x0, y0, x1, y1 = z['rect']
+        if z['type'] == 'case':
+            taille = max(6.0, min(12.0, (y1 - y0) * 0.9))
+            ligne = b'BT /F119 %.1f Tf %.1f %.1f Td (X) Tj ET' % (taille, x0 + (x1 - x0 - taille * 0.6) / 2, y0 + (y1 - y0 - taille * 0.7) / 2)
+        else:
+            taille = max(6.0, min(10.0, (y1 - y0) * 0.7))
+            largeur = max(1, int((x1 - x0 - 4) / (taille * 0.5)))     # coupe prudente : le texte ne sort pas de la zone
+            ligne = b'BT /F119 %.1f Tf %.1f %.1f Td %s Tj ET' % (taille, x0 + 2, y0 + max(1.5, (y1 - y0 - taille) / 2), _pdf_texte(v[:largeur]))
+        par_page.setdefault(z['page'], []).append(ligne)
+        ecrites.append(z['id'])
+    for numero, lignes in par_page.items():
+        page = writer.pages[numero - 1]
+        flux = DecodedStreamObject()
+        flux.set_data(b'q 0 0 0.55 rg ' + b' '.join(lignes) + b' Q')
+        ressources = page.get('/Resources')
+        ressources = ressources.get_object() if ressources is not None else DictionaryObject()
+        polices = ressources.get('/Font')
+        polices = polices.get_object() if polices is not None else DictionaryObject()
+        polices[NameObject('/F119')] = DictionaryObject({NameObject('/Type'): NameObject('/Font'), NameObject('/Subtype'): NameObject('/Type1'),
+                                                        NameObject('/BaseFont'): NameObject('/Helvetica'), NameObject('/Encoding'): NameObject('/WinAnsiEncoding')})
+        ressources[NameObject('/Font')] = polices
+        page[NameObject('/Resources')] = ressources
+        contenus = page.get('/Contents')
+        tableau = ArrayObject()
+        if contenus is not None:
+            obj = contenus.get_object()
+            if isinstance(obj, ArrayObject):
+                tableau.extend(obj)
+            else:
+                tableau.append(contenus if hasattr(contenus, 'idnum') else writer._add_object(obj))
+        tableau.append(writer._add_object(flux))
+        page[NameObject('/Contents')] = tableau
+    sortie = BytesIO()
+    writer.write(sortie)
+    return sortie.getvalue(), ecrites, vides
+
+
+def zones_validees(desk, raw):
+    return ((desk.settings(ZONES, {}) or {}).get(hashlib.sha256(raw).hexdigest()) or {}).get('zones') or []
+
+
+def ecran_zones_html(desk, prefix, fid):
+    """Écran « Zones du formulaire » : aperçu (PDF.js embarqué) avec les zones superposées, déplaçables ; tableau des zones modifiable ;
+    « Valider ces zones ». Lisible sans script : le tableau suffit à ajuster et valider."""
+    form = form_of(fid)
+    try:
+        z = zones_du_formulaire(desk, fid)
+    except Stop as ex:
+        code = str(ex)
+        return ('<div class="o83 f119-zones"><h1>Zones du formulaire %s</h1><p class="ax-alerte" role="alert">%s</p><p><a href="%s">Retour aux formulaires</a></p></div>') % (
+            e(form['numero']), e(MESSAGES.get(code, code)), e(prefix + '/formulaires', quote=True))
+    options = lambda cle: '<option value="">— aucune —</option>' + ''.join('<option value="%s"%s>%s</option>' % (e(k, quote=True), ' selected' if k == cle else '', e(v)) for k, v in KEYS.items())
+    lignes = ''
+    for x in z['zones']:
+        r = x['rect']
+        champ = lambda nom, libelle, valeur, attrs='': '<label class="f119-champ"><span>%s</span><input name="%s" value="%s"%s></label>' % (
+            libelle, nom, e(str(valeur), quote=True), attrs)
+        lignes += ('<div class="f119-ligne" role="group" aria-label="Zone %s" data-f119-zone="%s"><label class="f119-champ f119-garder"><input type="checkbox" name="garder" checked>'
+                   '<span>Garder %s</span></label>%s<label class="f119-champ"><span>Donnée du dossier</span><select name="cle" data-c5670="1">%s</select></label>'
+                   '<label class="f119-champ"><span>Type</span><select name="type" data-c5670="1"><option value="texte"%s>Texte</option><option value="case"%s>Case</option></select></label>'
+                   '%s%s</div>') % (
+            e(x['id'], quote=True), e(x['id'], quote=True), e(x['id']), champ('label', 'Libellé', x.get('label') or ''), options(x.get('cle') or ''),
+            ' selected' if x['type'] == 'texte' else '', ' selected' if x['type'] == 'case' else '',
+            champ('page', 'Page', int(x['page']), ' type="number" min="1" step="1"'),
+            ''.join(champ(n, l, r[i], ' type="number" step="any"') for i, (n, l) in enumerate((('x0', 'Gauche'), ('y0', 'Bas'), ('x1', 'Droite'), ('y1', 'Haut')))))
+    etat = ('Zones validées pour ce millésime par %s le %s : elles servent au remplissage. Vous pouvez les ajuster et valider de nouveau.' % (z['valide_par'], z['valide_le'])
+            if z['validees'] else 'Zones repérées dans le dessin du formulaire : ajustez-les sur l’aperçu, puis validez. La validation vaut pour ce millésime.')
+    if z['image']:
+        etat = MESSAGES['formulaire_image']
+    return ('<div class="o83 f119-zones" id="f119-zones" data-formulaire="%s" data-pages="%s"><h1>Zones du formulaire %s</h1><p class="ax-muted">%s</p>'
+            '<p class="ax-muted" role="status" id="f119-etat">%s</p><div class="f119-apercu" id="f119-apercu" aria-label="Aperçu du formulaire"></div>'
+            '<form id="f119-form" class="f119-form" data-f119-api="m5683/formulaire/zones"><input type="hidden" name="formulaire" value="%s">'
+            '<h2 class="f119-titre">%d zone(s)</h2><p class="ax-muted">Positions en points depuis le coin bas gauche de la page.</p><div class="f119-tableau">%s</div>'
+            '<button class="ax-btn" type="submit">Valider ces zones</button><p class="m5-status" role="status"></p></form>'
+            '<p><a href="%s">Retour aux formulaires</a></p></div><script defer src="%s"></script>') % (
+        e(fid, quote=True), e(json.dumps(z['pages']), quote=True), e(form['numero']), e(form['titre']), e(etat), e(fid, quote=True), len(z['zones']), lignes,
+        e(prefix + '/formulaires', quote=True), e(prefix + '/static/v56119-formulaires.js', quote=True))

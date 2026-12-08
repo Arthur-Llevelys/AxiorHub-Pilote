@@ -17,6 +17,7 @@ Lancement seul : ``python scripts/parcours_p110s.py [--navigateur msedge] [--sor
 from pathlib import Path
 import json
 import sys
+from parcours_delai import facteur as _facteur_delai   # noqa: E402 — 5.6.119 (lot 0, 0.9) : délais × AXIORHUB_FACTEUR_DELAI
 
 ROOT = Path(__file__).resolve().parent.parent
 NAV = None
@@ -78,7 +79,7 @@ class FauxDocker:
 def attendre(p, condition, delai):
     """Texte de la carte relu jusqu'à ce que la condition soit vraie (la page se recharge pendant l'attente) ; échec au bout du délai."""
     import time
-    fin, texte = time.monotonic() + delai, ''
+    fin, texte = time.monotonic() + delai * _facteur_delai(), ''
     while time.monotonic() < fin:
         try:
             texte = p.inner_text(CARTE, timeout=2000)

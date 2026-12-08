@@ -27,6 +27,9 @@ CREATE INDEX IF NOT EXISTS memoire5688_etat ON memoire5688(etat, owner, matter);
 '''
 PORTEES = {'cabinet': 'Cabinet', 'personne': 'Vous seulement', 'dossier': 'Ce dossier'}
 NATURES = {'fait': 'Fait', 'preference': 'Préférence'}
+# 5.6.119 (lot B, B1) : règle de rédaction tirée des corrections répétées (``corrections56119``) ; jamais proposée par le modèle (schéma ci-dessous)
+REGLE = 'regle_redaction'
+NATURES_AFFICHEES = dict(NATURES, regle_redaction='Règle de rédaction')
 MAX_PAR_ECHANGE = 3
 PLAFOND_DEFAUT = 10
 PLAFOND_MAX = 100
@@ -121,6 +124,22 @@ def proposer(desk, owner, matter, nature, portee, texte, fil='', message=0, orig
     if nature == 'preference' and portee in ('cabinet', 'dossier'):
         _vers_regle(desk, ident, matter if portee == 'dossier' else '', texte)
     return ident
+
+
+def proposer_regle(desk, owner, portee, texte, fil, cle):
+    """5.6.119 (lot B, B1) : règle de rédaction proposée par ``corrections56119`` (portée « personne » ou « cabinet »), décidée dans la carte
+    « À retenir ? » avec ses exemples. ``cle`` distingue une nouvelle proposition après un écart. ``None`` si elle existe déjà."""
+    if portee not in ('personne', 'cabinet'):
+        return None
+    ensure_schema(desk)
+    texte = re.sub(r'\s+', ' ', str(texte or '')).strip()[:400]
+    if len(texte) < 8:
+        return None
+    ident = hashlib.sha256(('regle_redaction|' + str(cle)).encode('utf-8')).hexdigest()[:32]
+    done = desk.db.execute('INSERT OR IGNORE INTO memoire5688(id,portee,owner,matter,nature,texte,fil,message,origine,cree) VALUES(?,?,?,?,?,?,?,?,?,?)',
+                           (ident, portee, owner if portee == 'personne' else 'cabinet', '', REGLE, texte, str(fil)[:120], 0, 'corrections56119', _now())).rowcount
+    desk.db.commit()
+    return ident if done else None
 
 
 def _vers_regle(desk, ident, matter, texte):
@@ -226,8 +245,27 @@ def _fait_valide(desk, row, par):
     return 'fait:' + rid
 
 
+def _retenir_regle(desk, row, par):
+    """5.6.119 (lot B, B1) : « Vous seulement » → règle « Mon style » de l'auteur ; « Cabinet » → règle métier du cabinet (Règles métier)."""
+    if row['portee'] == 'personne':
+        from . import apprentissage5651
+        exemple = {}
+        try:
+            from .corrections56119 import exemples
+            ex = exemples(desk, row['fil'].split(':', 1)[-1], 1)
+            exemple = {'avant': ex[0]['avant'], 'apres': ex[0]['apres']} if ex else {}
+        except Exception:   # noqa: BLE001
+            pass
+        rule = apprentissage5651.learn(desk, row['owner'], {'portee': 'style', 'categorie': 'style', 'consigne': row['texte'], **exemple})
+        return 'style:' + rule['id']
+    from .learning410 import save_rule
+    return 'regle410:%s' % save_rule(desk, 'cabinet', '', 'all', 'style', row['texte'], 'corrections56119', row['fil'][:120])['id']
+
+
 def _retenir(desk, row, par):
     """Écrit dans le mécanisme existant ; ne jamais appeler pour une proposition du modèle sans décision humaine."""
+    if row['nature'] == REGLE:
+        return _retenir_regle(desk, row, par)
     if row['nature'] == 'fait':
         return _fait_valide(desk, row, par)
     if row['portee'] == 'personne':            # dossier d'origine transmis : l'exemple en est expurgé avant de servir ailleurs
@@ -273,7 +311,8 @@ def decider(desk, owner, role, ident, action, hidden=frozenset()):
 
 def en_attente(desk, owner, matter='', hidden=frozenset(), limit=8):
     ensure_schema(desk)
-    sql = "SELECT * FROM memoire5688 WHERE etat='proposee' AND ((portee='personne' AND owner=?) OR portee='dossier') ORDER BY cree DESC LIMIT 200"
+    sql = ("SELECT * FROM memoire5688 WHERE etat='proposee' AND ((portee='personne' AND owner=?) OR portee='dossier' OR (portee='cabinet' AND nature='%s')) "
+           "ORDER BY cree DESC LIMIT 200" % REGLE)
     rows = [dict(r) for r in desk.db.execute(sql, (owner,))]
     return [r for r in rows if r['matter'] not in hidden and (not matter or r['matter'] == matter)][:limit]
 
@@ -287,9 +326,19 @@ def panel_html(desk, owner, matter='', hidden=frozenset()):
     for r in rows:
         forms = ''.join('<form class="m5-form m5-inline" data-api="m5688/memoire/decider" data-reload="1"><input type="hidden" name="id" value="%s"><input type="hidden" name="action" value="%s">'
                         '<button class="ax-btn%s" type="submit">%s</button></form>' % (e(r['id'], quote=True), a, c, t) for a, c, t in (('retenir', '', 'Retenir'), ('ecarter', ' ghost', 'Écarter')))
-        items += '<li><span class="ax-muted">%s · %s</span><br>%s %s</li>' % (e(NATURES[r['nature']]), e(PORTEES[r['portee']]), e(r['texte']), forms)
+        exemples = ''
+        if r['nature'] == REGLE:      # 5.6.119 (lot B, B1) : « Voir les exemples » (avant / après, expurgés)
+            try:
+                from .corrections56119 import exemples_html
+                exemples = exemples_html(desk, r['fil'])
+            except Exception:   # noqa: BLE001
+                exemples = ''
+        items += '<li%s><span class="ax-muted">%s · %s</span><br>%s %s%s</li>' % (' class="c119-regle"' if r['nature'] == REGLE else '', e(NATURES_AFFICHEES.get(r['nature'], r['nature'])),
+                                                                     e(PORTEES[r['portee']]), e(r['texte']), exemples, forms)
     return ('<section class="c530-card v88-memoire" id="m88-memoire" aria-labelledby="m88-t"><h2 id="m88-t">À retenir ?</h2><p class="ax-muted">Repéré dans vos échanges avec l’assistant. '
-            'Rien n’est gardé sans votre décision. Les préférences du cabinet ou d’un dossier passent par « À décider ».</p><ul class="v88-list">%s</ul></section>') % items
+            'Rien n’est gardé sans votre décision. Les préférences du cabinet ou d’un dossier passent par « À décider ».</p>%s<ul class="v88-list">%s</ul></section>') % (
+        '<p class="ax-muted c119-origine">Les règles de rédaction viennent des corrections faites plusieurs fois sur des documents validés.</p>'
+        if any(r['nature'] == REGLE for r in rows) else '', items)
 
 
 def purger(desk, now=None):

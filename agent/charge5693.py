@@ -683,7 +683,17 @@ def etat(desk, now=None):
             'stockage_par_travail': sorted(par_travail.items(), key=lambda x: -x[1])[:12], 'modeles': modeles,
             'en_cours': en_cours, 'attente': attente, 'tour_en_cours': curseur != 0,
             'dernier_tour': datetime.fromtimestamp(float(fin_tour), timezone.utc).isoformat() if float(fin_tour or 0) > 0 else '',
-            'dossiers_suivis': int(relu[0] or 0), 'plus_ancienne_relecture': relu[1] or '', 'reglage': etat_reglage(desk), 'actif': actif(desk)}
+            'dossiers_suivis': int(relu[0] or 0), 'plus_ancienne_relecture': relu[1] or '', 'reglage': etat_reglage(desk), 'actif': actif(desk),
+            'memoire': memoire()}
+
+
+def memoire():
+    """5.6.119 (R2) : mémoire de chaque service et part de son plafond (``memoire_services56119``) ; lecture impossible : indisponible."""
+    try:
+        from .memoire_services56119 import releve
+        return releve()
+    except Exception:   # noqa: BLE001 — jamais d'erreur sur la page « Charge du serveur » : mesure dite indisponible
+        return {'disponible': False, 'services': [], 'processus': None, 'seuil': 0.8}
 
 
 def _appels_modele(desk, heure, jour):

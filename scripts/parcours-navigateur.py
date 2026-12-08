@@ -45,6 +45,17 @@ import time
 import traceback
 from urllib.parse import urlsplit
 
+
+def _facteur_delai():
+    """5.6.119 (lot 0, 0.9) : délais d'attente × AXIORHUB_FACTEUR_DELAI (1 à 5 ; machines lentes de GitHub). Même règle que
+    scripts/parcours_delai.py, utilisé par les fichiers de parcours (le banc est aussi chargé seul par les tests)."""
+    try:
+        f = float(os.environ.get('AXIORHUB_FACTEUR_DELAI') or 1)
+    except ValueError:
+        return 1.0
+    return min(max(f, 1.0), 5.0)
+
+
 ROOT = Path(__file__).resolve().parent.parent
 PREFIX = '/agent-courriel'
 MATTERS = (('DOS-001', 'DURAND', 'MARTIN'), ('DOS-002', 'MARTIN', 'BERNARD'), ('DOS-003', 'ZORVAL', 'KERVILAC'))
@@ -171,7 +182,7 @@ def attendre_calme(page, calme=500, maximum=15000):
     reseau = suivre_reseau(page)
     reseau.dernier = time.monotonic()
     page.wait_for_load_state('load')
-    fin = time.monotonic() + maximum / 1000.0
+    fin = time.monotonic() + maximum * _facteur_delai() / 1000.0
     while True:
         page.wait_for_timeout(50)   # laisse Playwright distribuer les événements du réseau
         maintenant = time.monotonic()
@@ -438,6 +449,9 @@ class Session:
         suivre_reseau(self.page)
         self.page.on('pageerror', self._erreur_js)
         self.page.on('console', self._console)
+        # 5.6.119 : la console ne dit pas quelle adresse a répondu en erreur ; elle est notée à côté (chemin seul, sans paramètres)
+        self.page.on('response', lambda r: self.console.append('[http %d] %s %s' % (r.status, r.request.method, r.url.split('?', 1)[0].replace(self.banc.origine, '')[:160]))
+                     if r.status >= 400 else None)
 
     def _erreur_js(self, exc):
         message = str(getattr(exc, 'message', exc))
@@ -511,7 +525,7 @@ def envoyer(p, motif, clic, quoi, delai=30.0):
         raise Echec('%s : aucune réponse du serveur après l’envoi' % quoi) from None
     reponse = attendu.value
     verifier(reponse.ok, '%s : refusé (HTTP %d)' % (quoi, reponse.status))
-    fin = time.monotonic() + delai
+    fin = time.monotonic() + delai * _facteur_delai()
     while True:
         try:
             if not p.evaluate('() => !!window.__bancAvantEnvoi'):
@@ -784,7 +798,7 @@ def p02h_charge_voix(banc, s):
     essai.first.click()
     # Son joué (tampon ou média blob:), ou fin de l'essai signalée par la page (voix utilisée, ou erreur)
     # Attente par relevés successifs : ``wait_for_function`` évalue une chaîne, ce que la CSP de la page refuse (pas de 'unsafe-eval').
-    fin = time.monotonic() + 180
+    fin = time.monotonic() + 180 * _facteur_delai()
     while time.monotonic() < fin and not page.evaluate('() => (window.__bancAudio || []).some(a => a.type === "media" || a.peak > 0) || '
                                                        '!!document.querySelector("[data-v94-etat][data-v94-voix], [data-v94-etat][data-v94-erreur]")'):
         page.wait_for_timeout(250)
@@ -1506,7 +1520,7 @@ def p96v_voix(banc, s):
     choix = page.locator('select[name="voix_brindille"]')
     verifier(choix.count() == 1 and choix.input_value() == 'posee', 'le profil « Français posé » n’est pas proposé par défaut')
     page.locator('[data-v94-ecouter-profil]').click()
-    fin = time.monotonic() + 180
+    fin = time.monotonic() + 180 * _facteur_delai()
     while time.monotonic() < fin and not page.evaluate('() => !!document.querySelector("[data-v94-profil-etat][data-v94-voix], [data-v94-profil-etat][data-v94-erreur]")'):
         page.wait_for_timeout(250)
     etat = page.evaluate('(() => { const n = document.querySelector("[data-v94-profil-etat]"); return n ? Object.assign({}, n.dataset, {texte: n.textContent}) : {}; })()')
@@ -1546,7 +1560,7 @@ def _etat97(p, code, quoi, delai=10000):
 
 def _attendre97(p, expression, quoi, delai=8.0):
     """Attente par lecture répétée (la CSP de la page interdit l'évaluation de chaînes qu'utilise ``wait_for_function``)."""
-    fin = time.monotonic() + delai
+    fin = time.monotonic() + delai * _facteur_delai()
     while not p.evaluate(expression):
         if time.monotonic() > fin:
             raise Echec('%s : non obtenu en %.0f s' % (quoi, delai))
@@ -2113,6 +2127,44 @@ import parcours_p118a   # noqa: E402 — 5.6.118 (lot O, cas 2) : mission « Ré
 PARCOURS = PARCOURS + parcours_p118a.PARCOURS
 import parcours_p118q   # noqa: E402 — 5.6.118 (lot O, cas 3) : mission « Prépare le transfert de siège de ZORVAL » → formalité prête « En attente d'un poste connecté » → poste simulé sur le faux Guichet unique, sans soumettre ni payer → récapitulatif contrôlé → validation (1920, 390 px)
 PARCOURS = PARCOURS + parcours_p118q.PARCOURS
+import parcours_p119e   # noqa: E402 — 5.6.119 (lot C, C1) : décision inventée → « À relire » et « Ce qui n'a pas pu être vérifié » dans la carte (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p119e.PARCOURS
+import parcours_p119f   # noqa: E402 — 5.6.119 (lot C, C2) : un article de loi à deux dates, côte à côte (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p119f.PARCOURS
+import parcours_p119o   # noqa: E402 — 5.6.119 (lot F, F5) : Unsloth sur le serveur installé par paquet (récapitulatif, Installer, progression, Réglage proposé, Appliquer, essai) ; Libérer les cartes et recharger (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p119o.PARCOURS
+import parcours_p119q   # noqa: E402 — 5.6.119 (lot F, F6) : entraînement simplifié (activer, jeu anonymisé, lancer, comparer, adopter, revenir ; 1920, 390 px)
+PARCOURS = PARCOURS + parcours_p119q.PARCOURS
+import parcours_p119s   # noqa: E402 — 5.6.119 (audit 5.6.118, R02) : facturation — fichiers locaux vérifiés et état chez le prestataire ; « Vérifier chez le prestataire » (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p119s.PARCOURS
+import parcours_p119a   # noqa: E402 — 5.6.119 (lot A, A2 et A3) : mode léger sur page locale ; page publique lue sans navigateur puis bascule (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p119a.PARCOURS
+import parcours_p119c   # noqa: E402 — 5.6.119 (lot A4) : enregistrer un parcours, brouillon de profil comparé, nouvelle version jamais activée (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p119c.PARCOURS
+import parcours_p119k   # noqa: E402 — 5.6.119 (lot D, D2) : LegalMCP dans Paramètres › Connexions (désactivé, PACER désactivés, Clio un par un, installation refusée sans empreinte valide ; 1440, 390 px, sombre)
+PARCOURS = PARCOURS + parcours_p119k.PARCOURS
+import parcours_p119l   # noqa: E402 — 5.6.119 (lot C, C7) : registres norvégien et tchèque (Paramètres › Sources, activation), droit autrichien (RIS), registre étranger lu depuis « Vérifier les parties » (1440, 390 px, sombre)
+PARCOURS = PARCOURS + parcours_p119l.PARCOURS
+import parcours_p119m   # noqa: E402 — 5.6.119 (lot C, C3) : Service-Public et Annuaire (fiche des Paramètres, import de fichiers déposés, coordonnées de la juridiction ; 1440, 390 px, sombre)
+PARCOURS = PARCOURS + parcours_p119m.PARCOURS
+import parcours_p119d   # noqa: E402 — 5.6.119 (lot B, B1) : corrections répétées → règle proposée dans « À retenir ? » (Voir les exemples) → Retenir → appliquée au projet suivant (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p119d.PARCOURS
+import parcours_p119v   # noqa: E402 — 5.6.119 (lot C, C5) : compétences du cabinet — activation avec contrôle de qualité et version épinglée ; égalité → l'assistant demande laquelle utiliser (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p119v.PARCOURS
+import parcours_p119h   # noqa: E402 — 5.6.119 (lot C, C4) : formulaire PDF sans champs — zones repérées, déplacées sur l'aperçu, validées pour le millésime, remplissage par surimpression (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p119h.PARCOURS
+import parcours_p119t   # noqa: E402 — 5.6.119 (lot B, B2) : export OpenTelemetry d'une période (lignes JSON), échanges en spans enfants, aucun envoi (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p119t.PARCOURS
+import parcours_p119i   # noqa: E402 — 5.6.119 (lot D1) : accueil Fonoster — réglages, état (faux serveur), appel d’essai simulé (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p119i.PARCOURS
+import parcours_p119x   # noqa: E402 — 5.6.119 (C8) : « Placer mes tâches » (P119x), carte mentale Freeplane (P119y), impôt latent par enveloppe (P119z) (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p119x.PARCOURS
+import parcours_p119j   # noqa: E402 — 5.6.119 (lot E) : roue crantée « Forcer l’IA, les compétences ou les connecteurs » (P119j), local strict et modèle forcé muet (P119n), feuille du bas et égalité de deux compétences (P119g) (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p119j.PARCOURS
+import parcours_p119r   # noqa: E402 — 5.6.119 (audit 5.6.118, R04) : interface et état fiables — une action principale par carte, détails repliés, même identifiant de livrable (Aujourd'hui, Courriels, Produire, dossier, assistant ; 1920 × 1080, 125 %, 390 px)
+PARCOURS = PARCOURS + parcours_p119r.PARCOURS
+import parcours_p119w   # noqa: E402 — 5.6.119 (lot V) : volet de l'assistant allégé (réponse visible, une ligne d'actions, Réessayer, rangée d'envoi en icônes, Ctrl+Entrée) et contrastes du mode sombre ≥ 4,5:1 (volet et écrans principaux ; 1920, 390 px)
+PARCOURS = PARCOURS + parcours_p119w.PARCOURS
 import parcours_p118u   # noqa: E402 — 5.6.118 (lot L, L1 à L4) : bout en bout — pagination annulée, dix courriels sans quitter le lecteur, IA en pause et reprise sans perte, réseau coupé après une écriture, accès révoqué, tailles (1920, 1024 × 576, 390 px) ; en dernier
 PARCOURS = PARCOURS + parcours_p118u.PARCOURS
 
@@ -2174,7 +2226,8 @@ def lancer_parallele(navigateur, sortie, choisis, processus, voir=False):
         journal = open(sortie / ('groupe%d.log' % n), 'w', encoding='utf-8')
         cmd = [sys.executable, str(Path(__file__).resolve()), '--navigateur', navigateur, '--sortie', str(dossier),
                '--parcours', ','.join(groupe), '--continuer'] + (['--voir'] if voir else [])
-        procs.append((n, groupe, dossier, journal, subprocess.Popen(cmd, stdout=journal, stderr=subprocess.STDOUT, cwd=str(ROOT))))
+        env = dict(os.environ, AXIORHUB_PARCOURS_GROUPE='1')
+        procs.append((n, groupe, dossier, journal, subprocess.Popen(cmd, stdout=journal, stderr=subprocess.STDOUT, cwd=str(ROOT), env=env)))
         time.sleep(5)                           # démarrages décalés : les bancs ne préparent pas leur base au même instant
     resultats = []
     for n, groupe, dossier, journal, proc in procs:
@@ -2203,6 +2256,7 @@ def lancer_parallele(navigateur, sortie, choisis, processus, voir=False):
     (sortie / 'resultats.json').write_text(json.dumps(resultats, ensure_ascii=False, indent=1), encoding='utf-8')
     for x in sorted(resultats, key=lambda x: x['parcours']):
         print('%-12s %-10s %7.1f s' % (x['parcours'], x['resultat'], x['secondes']))
+    resume_github(resultats)
     echecs = [x['parcours'] for x in resultats if x['resultat'] != 'réussi']
     print('%d parcours réussis sur %d%s' % (len(resultats) - len(echecs), len(resultats),
                                           (' ; en défaut : ' + ', '.join(echecs) + ' (journaux groupeN.log)') if echecs else ''))
@@ -2221,7 +2275,7 @@ def lancer(navigateur, sortie, choisis=(), voir=False, continuer=False):
     logging.getLogger('waitress').setLevel(logging.CRITICAL)
     sortie = Path(sortie)
     sortie.mkdir(parents=True, exist_ok=True)
-    resultats = []
+    resultats, motifs = [], {}
     with sync_playwright() as pw:
         if navigateur == 'webkit':   # 5.6.117 (lot M) : moteur de Safari ; blocage du réseau par route (bloquer_hors_banc)
             browser = pw.webkit.launch(headless=not voir)
@@ -2248,6 +2302,7 @@ def lancer(navigateur, sortie, choisis=(), voir=False, continuer=False):
                     banc.preparer()
                     banc.demarrer()
                     context = browser.new_context(viewport={'width': 1366, 'height': 900}, accept_downloads=True, locale='fr-FR')
+                    context.set_default_timeout(30000 * _facteur_delai())   # 5.6.119 (lot 0, 0.9) : machines lentes de GitHub
                     if navigateur == 'webkit':
                         bloquer_hors_banc(context)
                     session = Session(banc, context)
@@ -2257,6 +2312,7 @@ def lancer(navigateur, sortie, choisis=(), voir=False, continuer=False):
                     print('  réussi (%.1f s)' % (time.monotonic() - debut), flush=True)
                 except Exception as ex:   # noqa: BLE001 — tout échec est rapporté avec sa capture et la console
                     resultats.append((ident, 'échec', time.monotonic() - debut))
+                    motifs[ident] = str(ex).strip().splitlines()[0][:300] if str(ex).strip() else type(ex).__name__
                     print('  ÉCHEC : %s' % ex, flush=True)
                     if not isinstance(ex, Echec):
                         traceback.print_exc()
@@ -2276,9 +2332,121 @@ def lancer(navigateur, sortie, choisis=(), voir=False, continuer=False):
                     shutil.rmtree(base, ignore_errors=True)
         finally:
             browser.close()
-    (sortie / 'resultats.json').write_text(json.dumps([{'parcours': i, 'resultat': r, 'secondes': round(t, 1)} for i, r, t in resultats],
-                                                      ensure_ascii=False, indent=1), encoding='utf-8')
+    lignes = [dict({'parcours': i, 'resultat': r, 'secondes': round(t, 1)}, **({'motif': motifs[i]} if i in motifs else {}))
+              for i, r, t in resultats]
+    (sortie / 'resultats.json').write_text(json.dumps(lignes, ensure_ascii=False, indent=1), encoding='utf-8')
+    if not os.environ.get('AXIORHUB_PARCOURS_GROUPE'):   # en parallèle, le résumé est écrit une fois par le lanceur des groupes
+        resume_github(lignes)
     return 0 if resultats and all(r == 'réussi' for _, r, _ in resultats) else 1
+
+
+# ------------------------------------------------------------------------------------------------ 5.6.119 (lot 0) : choix des parcours
+DUREES_REFERENCE_PARCOURS = ROOT / 'scripts' / 'durees-parcours-reference.json'   # versionnée, mise à jour en fin de version
+SOCLE_PARCOURS = ('P02a', 'P02b', 'P02c', 'P96a', 'P96b')     # toujours joués par --cibles : rapides, couvrent connexion, pause, missions
+# Un changement de ces fichiers rejoue tous les parcours (chaque écran en dépend).
+CENTRAUX_PARCOURS = ('agent/web.py', 'agent/shell501.py', 'agent/ui_helpers.py', 'agent/common.py', 'agent/desk.py',
+                     'agent/static/app520.css', 'agent/static/v567.js', 'scripts/parcours-navigateur.py')
+# Parcours → motifs de chemins du produit qu'il exerce, en plus de son propre fichier de parcours (fnmatch). À compléter avec chaque lot.
+TOUCHE = {
+    'P113o': ('agent/cdp5673.py', 'agent/navigateur5673.py', 'agent/nav5673.py', 'agent/barriere_reseau56118.py'),
+    'P113m': ('agent/cdp5673.py', 'agent/navigateur5673.py'),
+    'P118k': ('agent/cdp5673.py', 'agent/navigateur5673.py', 'agent/barriere_reseau56118.py', 'agent/profils_sites56118.py'),
+    'P119r': ('agent/interface56119.py', 'agent/static/v56119-interface.css', 'agent/produire56100.py', 'agent/resultat56118.py', 'agent/static/v56118-resultat.js', 'agent/boite5625.py', 'agent/missions5651.py', 'agent/accueil5689.py'),
+    'P119w': ('agent/static/v567.js', 'agent/static/v56119-volet.css', 'agent/ui_helpers.py', 'agent/static/v56106-vision.js', 'agent/static/v56109-historique.js',
+              'agent/acces5683.py', 'agent/integration.py', 'agent/missions567.py'),
+    'P119j': ('agent/forcages56119.py', 'agent/static/v56119-forcages.*', 'agent/ui_helpers.py', 'agent/static/v567.js', 'agent/missions567.py', 'agent/model.py'),
+    'P119n': ('agent/forcages56119.py', 'agent/static/v56119-forcages.*', 'agent/missions567.py', 'agent/politique5682.py', 'agent/selection_sources5697.py'),
+    'P119g': ('agent/forcages56119.py', 'agent/static/v56119-forcages.*', 'agent/competences56109.py', 'agent/integration.py'),
+    'P119x': ('agent/creneaux56119.py', 'agent/static/v56119-creneaux.*', 'agent/agenda5697.py', 'agent/web.py'),
+    'P119y': ('agent/carte_mentale56119.py', 'agent/static/v56119-dossier.*', 'agent/dossiers_ui5697.py'),
+    'P119z': ('agent/impot_latent56119.py', 'agent/static/v56119-dossier.*', 'agent/dossiers_ui5697.py'),
+    'P119i': ('agent/fonoster56119.py', 'agent/reception567.py', 'agent/static/v56119-fonoster.js', 'agent/config567.py', 'agent/web567.py',
+              'agent/parametres5621.py', 'tests/faux_fonoster56119.py'),
+    'P119d': ('agent/corrections56119.py', 'agent/memoire5688.py', 'agent/livrables5689.py'),
+    'P119v': ('agent/competences56109.py', 'agent/competences5643.py', 'agent/competences5632.py', 'agent/integration.py', 'agent/web5632.py'),
+    'P119h': ('agent/formulaires5683.py', 'agent/web5683.py', 'agent/static/v56119-formulaires.*'),
+    'P119t': ('agent/traces5694.py', 'agent/traces_web5694.py'),
+    'P119k': ('agent/legalmcp56119.py', 'agent/sources_us56117.py'),
+    'P119l': ('agent/registres5688.py', 'agent/registres_etrangers56119.py', 'agent/fonds_at56119.py', 'agent/mcp_internationaux5697.py', 'agent/parties56117.py', 'agent/static/v56117-parties.js'),
+    'P119m': ('agent/service_public56119.py', 'agent/static/v56119-service-public.js', 'agent/static/v56119-sources.css', 'agent/fiche_ui5698.py', 'agent/web5632.py'),
+    'P119a': ('agent/cdp5673.py', 'agent/navigateur5673.py', 'agent/barriere_reseau56118.py', 'agent/profils_sites56118.py', 'agent/static/v5673.js'),
+    'P119b': ('agent/navigateur5673.py', 'agent/lecture_http56119.py', 'agent/profils_sites56118.py', 'agent/static/v5673.js', 'agent/poste56109.py'),
+    'P119c': ('agent/enregistrement56119.py', 'agent/static/v56119-enregistrement.*', 'agent/profils_sites56118.py', 'agent/nav5673.py'),
+    'P118d': ('agent/factures56118.py', 'agent/invoice_ninja56118.py', 'agent/indy56118.py', 'agent/static/v56118-factures.js'),
+    'P02e': ('agent/factures56118.py', 'agent/invoice_ninja56118.py', 'agent/facturation5614.py'),
+    'P118o': ('agent/resultat56118.py', 'agent/static/v56118-*.js'),
+    'P118a': ('agent/resultat56118.py', 'agent/actes56118.py'),
+    'P118e': ('agent/moteur56118.py', 'agent/installation_moteur56118.py', 'agent/pilote_moteur56118.py', 'agent/static/v56118-moteur.js'),
+    'P118p': ('agent/archives56118.py', 'agent/conversion56118.py', 'agent/pandoc56118.py'),
+    'P97f': ('agent/static/v567.js',),
+}
+
+
+def fichier_du_parcours(fonction):
+    """Fichier de parcours qui définit la fonction (« scripts/parcours_p118o.py »), ou le banc lui-même."""
+    nom = getattr(fonction, '__module__', '') or ''
+    if nom.startswith('parcours_'):
+        return 'scripts/%s.py' % nom
+    return 'scripts/parcours-navigateur.py'
+
+
+def parcours_touches(modifies, parcours=None):
+    """Identifiants à rejouer pour ces fichiers modifiés (ordre de ``PARCOURS``) : socle, parcours dont le fichier a changé, motifs de
+    ``TOUCHE`` ; tous si un fichier central a changé."""
+    import fnmatch
+    parcours = PARCOURS if parcours is None else parcours
+    modifies = [str(m).replace('\\', '/') for m in modifies]
+    if any(m in CENTRAUX_PARCOURS for m in modifies):
+        return [i for i, _, _ in parcours]
+    choisis = []
+    for ident, _libelle, fonction in parcours:
+        motifs = TOUCHE.get(ident, ())
+        if ident in SOCLE_PARCOURS or fichier_du_parcours(fonction) in modifies or \
+                any(fnmatch.fnmatch(m, motif) for m in modifies for motif in motifs):
+            choisis.append(ident)
+    return choisis
+
+
+def modifies_depuis(ref):
+    import subprocess
+    r = subprocess.run(['git', '-c', 'core.quotepath=off', 'diff', '--name-only', ref], cwd=str(ROOT), capture_output=True, text=True,
+                       encoding='utf-8', stdin=subprocess.DEVNULL)
+    if r.returncode != 0:
+        raise SystemExit('git diff %s impossible : %s' % (ref, r.stderr.strip()[:300]))
+    nouveaux = subprocess.run(['git', 'ls-files', '--others', '--exclude-standard'], cwd=str(ROOT), capture_output=True, text=True,
+                              encoding='utf-8', stdin=subprocess.DEVNULL).stdout
+    return [x for x in (r.stdout + nouveaux).splitlines() if x.strip()]
+
+
+def repartir_tranches(idents, total, durees=None):
+    """Tranches équilibrées et déterministes (durées de référence ; à défaut 180 s), chaque parcours dans une seule tranche."""
+    if durees is None:
+        try:
+            durees = json.loads(DUREES_REFERENCE_PARCOURS.read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            durees = {}
+    tranches, charges = [[] for _ in range(total)], [0.0] * total
+    for ident in sorted(set(idents), key=lambda x: (-float(durees.get(x, 180.0)), x)):
+        i = min(range(total), key=lambda k: (charges[k], k))
+        tranches[i].append(ident)
+        charges[i] += float(durees.get(ident, 180.0))
+    ordre = {i: n for n, (i, _, _) in enumerate(PARCOURS)}
+    return [sorted(tr, key=lambda x: ordre.get(x, 10 ** 6)) for tr in tranches]
+
+
+def resume_github(resultats, titre='Parcours navigateur'):
+    """Résumé dans la page de l'essai GitHub ($GITHUB_STEP_SUMMARY) : une ligne par parcours en défaut."""
+    chemin = os.environ.get('GITHUB_STEP_SUMMARY')
+    if not chemin:
+        return
+    defauts = [x for x in resultats if x['resultat'] != 'réussi']
+    lignes = ['### %s : %d réussis sur %d' % (titre, len(resultats) - len(defauts), len(resultats))]
+    lignes += ['- `%s` : %s' % (x['parcours'], x.get('motif') or x['resultat']) for x in defauts] or ['Aucun parcours en défaut.']
+    try:
+        with open(chemin, 'a', encoding='utf-8') as f:
+            f.write('\n'.join(lignes) + '\n')
+    except OSError:
+        pass
 
 
 def main(argv=None):
@@ -2290,8 +2458,26 @@ def main(argv=None):
     parser.add_argument('-j', '--processus', type=int, default=1,
                         help='navigateurs simultanés (5.6.103) ; le tour du menu est alors découpé en tranches')
     parser.add_argument('--continuer', action='store_true', help='poursuivre après un parcours en échec (toujours vrai avec -j)')
+    parser.add_argument('--cibles', metavar='REF', help='5.6.119 : seulement les parcours touchés par « git diff REF » (plus le socle)')
+    parser.add_argument('--tranche', metavar='N/M', help='5.6.119 : seulement la tranche N sur M des parcours choisis')
     args = parser.parse_args(argv)
     choisis = tuple(x.strip() for x in args.parcours.split(',') if x.strip())
+    if args.cibles:
+        if choisis:
+            parser.error('--cibles choisit lui-même les parcours')
+        choisis = tuple(parcours_touches(modifies_depuis(args.cibles)))
+        print('Parcours ciblés (%d) : %s' % (len(choisis), ', '.join(choisis)), flush=True)
+    if args.tranche:
+        try:
+            rang, total = (int(x) for x in args.tranche.split('/'))
+            assert 1 <= rang <= total
+        except (ValueError, AssertionError):
+            parser.error('tranche attendue sous la forme N/M (1 ≤ N ≤ M)')
+        tous = list(choisis) or [i for i, _, _ in PARCOURS]
+        choisis = tuple(repartir_tranches(tous, total)[rang - 1])
+        print('Tranche %d sur %d : %d parcours.' % (rang, total, len(choisis)), flush=True)
+        if not choisis:
+            return 0
     if args.processus > 1:
         return lancer_parallele(args.navigateur, args.sortie, choisis, args.processus, args.voir)
     return lancer(args.navigateur, args.sortie, choisis, args.voir, args.continuer)

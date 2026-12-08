@@ -250,6 +250,10 @@ def answer_question(desk, args):
         if quick is None:   # 5.6.109 (I2) : « Crée un agent de prise de rendez-vous… » : chemin du parcours guidé, sans modèle, rien n'est créé
             from .bland56109 import reponse_intention
             quick = reponse_intention(desk, row['content'])
+        from . import forcages56119 as _f56119
+        if quick is None and not key and not _f56119.competences_imposees():   # 5.6.119 (lot C, C5) : deux compétences du cabinet à égalité : l'assistant demande laquelle utiliser, sans modèle ; (lot E) sauf compétence imposée par la roue crantée
+            from .competences56109 import reponse_ambiguite
+            quick = reponse_ambiguite(desk, row['content'], str(args.get('auteur') or 'cabinet'))
         from . import acces5683, societe5688   # 5.6.88 : lu ici pour que la réponse de repli porte aussi le contrôle, sans modèle
         liste = not key and acces5683.liste_simple(row['content'])   # 5.6.96 (M02) : liste simple de courriels : ni contrôle de société, ni modèle
         controle = {} if quick or liste else societe5688.avant(desk,row['content'],matter,'voix' if rapide5680.is_voice(purpose) else 'assistant')
@@ -266,7 +270,7 @@ def answer_question(desk, args):
                           DAV(desk.c['nextcloud']) if matter else None,
                           _ModeleDiffere(Model,route), box, return_result=True)
         except Stop as error:
-            if str(error) not in rapide5680.BUSY_CODES:
+            if str(error) not in rapide5680.BUSY_CODES or _f56119.modele_impose():   # 5.6.119 (lot E3) : modèle forcé muet : aucune réponse de repli, la mission attend
                 raise
             result = societe5688.poser_reponse(rapide5680.fallback_answer(desk.c,matter,row['content']),controle)   # modèle occupé : les passages trouvés, annoncés comme tels
         finally:
@@ -310,6 +314,7 @@ def answer_question(desk, args):
     return {'thread_id': row['thread_id'], 'status': 'done',
             'sources': len(result.get('sources', [])), 'proposed_actions': result.get('proposed_actions', []),
             **({'repli': True} if result.get('repli') else {}),
+            **({'reessayer': True} if result.get('reessayer') is True else {}),   # 5.6.119 (lot V) : lecture des courriels partielle ou impossible : « Réessayer » sur la carte
             # 5.6.118 (lot I, I3) : plan validé et exécuteur choisi par le code (API qualifiée ou navigateur supervisé) ; rien n'a été exécuté
             **({'plan56118': result['plan56118']} if isinstance(result.get('plan56118'), dict) else {}),
             # le contrôle par un second modèle retarderait la voix ; une réponse de repli ou une liste du connecteur ne contient aucune rédaction à contrôler

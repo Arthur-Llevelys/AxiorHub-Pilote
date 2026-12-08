@@ -126,7 +126,12 @@ ALIASES = {'libreoffice': ('libreoffice', 'soffice'), 'soffice': ('soffice', 'li
 def which(name):
     """Chemin d'un programme externe : ``PATH`` d'abord, puis dossiers d'installation habituels (Windows ou Linux) ; ``None`` sinon.
     5.6.30 : sous Windows, LibreOffice est lancé par ``soffice.com`` (variante console qui attend la fin de la conversion) ;
-    ``soffice.exe`` rend la main avant d'avoir écrit le fichier."""
+    ``soffice.exe`` rend la main avant d'avoir écrit le fichier.
+    5.6.119 (lot 0, 0.8) : ``AXIORHUB_SANS_OUTILS=libreoffice,pandoc,…`` simule l'absence de ces outils pendant les essais (machine de
+    GitHub reproduite sur le poste sans masquer ``Program Files``, qui cachait aussi Edge et Chrome). Honoré SEULEMENT avec
+    ``AXIORHUB_ESSAIS=1`` : jamais en production."""
+    if _sans_outil(name):
+        return None
     if WINDOWS and name in ('tesseract', 'pdftoppm', 'pdftotext', 'pdfinfo'):   # 5.6.106 (lot W) : Tesseract et Poppler embarqués d'abord
         from .outils_ocr56106 import embarque
         found = embarque(name)
@@ -138,6 +143,18 @@ def which(name):
         if Path(console).is_file():
             return console
     return found
+
+
+def _sans_outil(name):
+    """5.6.119 (lot 0) : outil déclaré absent par ``AXIORHUB_SANS_OUTILS`` (essais seulement, voir ``which``)."""
+    if os.environ.get('AXIORHUB_ESSAIS') != '1':
+        return False
+    absents = {x.strip().lower() for x in os.environ.get('AXIORHUB_SANS_OUTILS', '').split(',') if x.strip()}
+    if not absents:
+        return False
+    nom = str(name).lower()
+    groupe = {'soffice': 'libreoffice'}.get(nom, nom)
+    return nom in absents or groupe in absents
 
 
 def _which(name):

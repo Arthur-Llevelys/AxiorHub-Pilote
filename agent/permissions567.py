@@ -157,6 +157,7 @@ WORK_API = PREPARATION_API | DECISION_API | FACTURATION_API | frozenset({
     'm567/auto',   # 5.6.115 (C3) : interrupteur personnel « Actualisation automatique » de la page Missions
     'm567/mission/control',
     'm567/mission/create',
+    'm567/forcages/automatique',   # 5.6.119 (lot E3) : « Revenir au choix automatique » sur une mission dont le modèle forcé ne répond pas
     'm567/profile',
     'mobile/status',
     'mobile/subscribe',

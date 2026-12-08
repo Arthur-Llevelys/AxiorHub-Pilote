@@ -33,6 +33,19 @@ déjà partie (redirection, formulaire, script de la page, nouvel onglet) ne pou
   permise des sous-ressources publiques (GET sans corps, jamais d'envoi). Réglage de l'administrateur : ``refuser`` (strict partout) ou
   ``autoriser`` (permissif partout, y compris sur un site profilé).
 
+- **Mission confidentielle (5.6.119, recommandation R01 de l'audit)** : mission sur un dossier exclu des envois externes ou réservé à des
+  comptes (``moteur56118.dossier_confidentiel``) : ``ressources_non_declarees=refuser`` s'applique quel que soit le réglage — cadres
+  (y compris isolés : page inconnue, donc mode strict), nouveaux onglets et fenêtres surgissantes (document principal : question avant
+  envoi), redirections (chaque étape est une requête décidée), et **prise en main** : quand la personne a la main, elle navigue où elle
+  veut (connexion, FranceConnect+…), mais une page d'un site de la mission (ou une page inconnue) n'envoie rien vers une origine non
+  déclarée et n'en charge rien.
+- **Mode léger (5.6.119, lot A2)** : sur la page d'un site dont le profil le demande, les images, polices et vidéos sont refusées avant
+  envoi pendant que l'agent agit (motif ``mode_leger``, compté à part, jamais une alerte) ; jamais pendant une connexion, une demande
+  d'accord ou la main de la personne.
+
+**Ce que la barrière ne promet pas** : une isolation réseau complète. Une adresse ouverte (GET) peut porter des données dans ses
+paramètres ; la barrière décide de l'origine, pas du contenu d'une adresse.
+
 Limites connues (dites, pas cachées) : le domaine ``Fetch`` ne voit pas les WebSockets, WebRTC, ni les résolutions DNS anticipées ; les
 requêtes propres du navigateur (mises à jour, navigation sécurisée) ne passent pas par une cible ; hors mode strict, une sous-ressource
 publique en lecture seule (GET sans corps) d'une origine non déclarée est permise ; la page d'un cadre isolé (OOPIF) n'est pas connue de la
@@ -71,7 +84,12 @@ MESSAGES = {
     'controleur_en_erreur': 'Contrôle impossible : la requête est bloquée par prudence.',
     'cible_non_protegee': 'Nouvel onglet impossible à protéger : laissé en pause, jamais ouvert sans contrôle.',
     'operation_interdite_profil': 'Opération réservée à l’avocat d’après le profil du site (paiement, soumission, envoi…) : refusée avant envoi.',
+    'mode_leger': 'Image, police ou vidéo non chargée (mode léger du profil du site).',
 }
+# 5.6.119 (R01) : phrase montrée avec la mission ; jamais la promesse d'une isolation complète
+LIMITE_ISOLATION = ('La barrière réseau décide de chaque requête avant son envoi, d’après son origine ; elle n’isole pas complètement du '
+                    'réseau : une adresse ouverte peut porter des données dans ses paramètres.')
+GENRES_LEGERS = ('Image', 'Font', 'Media')
 
 
 def message(motif):
@@ -157,6 +175,9 @@ class Politique:
     etiquette: str = 'base'
     strict_origines: tuple = ()           # 5.6.118 (lot K1) : pages des sites profilés (ressources relevées) : mode strict
     interdits: tuple = ()                 # 5.6.118 (lot K1) : ((origine, méthode, motif de chemin, profil, opération), ...) refusés avant envoi
+    leger: tuple = ()                     # 5.6.119 (lot A2) : origines des pages en mode léger (images, polices, vidéos refusées)
+    confidentielle: bool = False          # 5.6.119 (R01) : mission confidentielle (ressources non déclarées toujours refusées)
+    humaine: bool = False                 # 5.6.119 (R01) : la personne a la main pendant une mission confidentielle
 
 
 @dataclass(frozen=True)
@@ -247,11 +268,34 @@ def politique_base(desk=None):
     return Politique(mission=False, cabinet=tuple(origines_cabinet(desk) + origines_essai()), strict=False, etiquette='base')
 
 
-def politique_mission(desk, sites, sites_seance=(), domaines_accord=()):
+def origines_legeres(desk):
+    from . import profils_sites56118 as PS
+    return PS.origines_legeres(desk)
+
+
+def politique_mission(desk, sites, sites_seance=(), domaines_accord=(), confidentielle=False):
+    """5.6.119 (R01) : ``confidentielle`` impose le mode strict (« ressources_non_declarees=refuser ») quel que soit le réglage."""
     tous = tuple(dict.fromkeys([str(x) for x in list(sites) + sorted(sites_seance) + list(domaines_accord) if str(x).strip()]))
     return Politique(mission=True, sites=tous, ressources=tuple(ressources_des_sites(desk, tous)),
-                     cabinet=tuple(origines_cabinet(desk)), strict=strict(desk), etiquette='mission',
-                     strict_origines=tuple(strict_origines(desk)), interdits=tuple(interdits_profils(desk)))
+                     cabinet=tuple(origines_cabinet(desk)), strict=bool(confidentielle) or strict(desk),
+                     etiquette='mission_confidentielle' if confidentielle else 'mission',
+                     strict_origines=tuple(strict_origines(desk)), interdits=tuple(interdits_profils(desk)),
+                     leger=tuple(origines_legeres(desk)), confidentielle=bool(confidentielle))
+
+
+def sans_leger(politique):
+    """5.6.119 (lot A2) : mode léger suspendu (connexion, demande d'accord, récapitulatif avant soumission, main de la personne)."""
+    from dataclasses import replace
+    return replace(politique, leger=()) if isinstance(politique, Politique) and politique.leger else politique
+
+
+def politique_main(politique):
+    """5.6.119 (R01) : la personne a la main pendant une mission CONFIDENTIELLE : elle ouvre où elle veut, mais les pages des sites de
+    la mission restent en mode strict (rien envoyé ni chargé d'une origine non déclarée). Mission ordinaire : politique de base."""
+    from dataclasses import replace
+    if not isinstance(politique, Politique) or not politique.confidentielle:
+        return None
+    return replace(politique, humaine=True, leger=(), etiquette='main_confidentielle')
 
 
 # ================================================================================================ décision (pure)
@@ -306,10 +350,29 @@ def _interdite(url, methode, politique):
     return None
 
 
-def decider(requete, politique, principal=False, page=''):
+def _page_de_mission(page, politique):
+    """5.6.119 (R01) : page d'un site de la mission, ou page inconnue (cadre isolé) : tenue pour une page de la mission (prudence)."""
+    return not page or nav.site_allowed(page, politique.sites) or _origine_page(page) in politique.cabinet
+
+
+def _decider_main(url, cat, envoi, principal, page, politique):
+    """5.6.119 (R01) : la personne a la main pendant une mission confidentielle."""
+    if principal:                                         # elle ouvre où elle veut, envoie ce qu'elle tape (connexion…)
+        return Decision('continuer', '', cat)
+    if cat in ('site', 'cabinet') or (cat == 'ressource' and not envoi):
+        return Decision('continuer', '', cat)
+    if not _page_de_mission(page, politique):             # page d'un autre site (fournisseur d'identité…) : politique de base
+        return Decision('continuer', '', cat)
+    if envoi:
+        return Decision('echouer', 'ressource_sans_televersement' if cat == 'ressource' else 'envoi_vers_site_non_autorise', cat)
+    return Decision('echouer', 'ressource_non_declaree', cat)
+
+
+def decider(requete, politique, principal=False, page='', genre=''):
     """Décision AVANT envoi. ``requete`` : objet ``request`` de ``Fetch.requestPaused`` (url, method, hasPostData…) ; ``principal`` :
-    document principal d'un onglet ; ``page`` : adresse du document principal de l'onglet (mode strict d'un site profilé). Toute erreur
-    ici est rattrapée par l'appelant en ÉCHEC (jamais en continuation)."""
+    document principal d'un onglet ; ``page`` : adresse du document principal de l'onglet (mode strict d'un site profilé) ; ``genre`` :
+    type de ressource (``Image``, ``Font``, ``Media`` : mode léger). Toute erreur ici est rattrapée par l'appelant en ÉCHEC (jamais en
+    continuation)."""
     if not isinstance(politique, Politique):
         raise Stop('politique_illisible')
     url = str(requete.get('url') or '')
@@ -321,6 +384,11 @@ def decider(requete, politique, principal=False, page=''):
     if cat == 'locale':
         return Decision('continuer', '', cat)
     envoi = _envoi(requete)
+    if politique.mission and politique.humaine:
+        return _decider_main(url, cat, envoi, principal, page, politique)
+    if (not principal and not envoi and politique.leger and str(genre) in GENRES_LEGERS and page
+            and _origine_page(page) in politique.leger):
+        return Decision('echouer', 'mode_leger', cat)     # 5.6.119 (lot A2) : avant la décision du site (jamais une alerte)
     if envoi:
         if politique.mission and _interdite(url, str(requete.get('method') or 'GET').upper(), politique):
             return Decision('echouer', 'operation_interdite_profil', cat)   # lot K1 : paiement, soumission, envoi… jamais par l'agent
@@ -363,6 +431,7 @@ class Barriere:
         self.telechargements = {}         # guid -> {'url', 'nom'}
         self.annules = {}                 # guid -> motif (annulé par la barrière pendant le flux)
         self.pages = {}                   # 5.6.118 (lot K1) : targetId -> adresse du document principal permis (mode strict du site profilé)
+        self.legers = 0                   # 5.6.119 (lot A2) : ressources non chargées en mode léger (synthèse de la mission, jamais une alerte)
         self.installee = False
 
     # --------------------------------------------------------------------------------------- pose
@@ -425,7 +494,7 @@ class Barriere:
             # session inconnue : prudence, le document est tenu pour principal (question plutôt que lecture silencieuse)
             principal = genre == 'Document' and (info is None or (info['type'] == 'page' and params.get('frameId') == info['cible']))
             page = '' if principal or info is None else self.pages.get(info['cible'], '')
-            d = decider(requete, self.politique_fn(), principal=principal, page=page)
+            d = decider(requete, self.politique_fn(), principal=principal, page=page, genre=genre)
             if principal and d.action == 'continuer' and info is not None:
                 self.pages[info['cible']] = str(requete.get('url') or '')
         except Exception:   # noqa: BLE001 — échec fermé
@@ -440,7 +509,9 @@ class Barriere:
             pass                              # navigateur fermé : la requête ne part pas non plus
         if d.action != 'continuer':
             with self.verrou:
-                if principal:   # présenté par la séance (question ou refus expliqué)
+                if d.motif == 'mode_leger':
+                    self.legers += 1
+                elif principal:   # présenté par la séance (question ou refus expliqué)
                     self.bloques.append({'url': str(requete.get('url') or ''), 'motif': d.motif, 'cible': (self.sessions.get(sid) or {}).get('cible', ''),
                                          'question': d.question, 'rejouable': d.rejouable, 'quand': time.time()})
                 else:           # sous-ressource : comptée par motif (aucune adresse gardée)
@@ -453,6 +524,12 @@ class Barriere:
             out = list(self.bloques)
             self.bloques.clear()
         return out
+
+    def prendre_legers(self):
+        """5.6.119 (lot A2) : ressources non chargées en mode léger depuis le dernier appel."""
+        with self.verrou:
+            n, self.legers = self.legers, 0
+        return n
 
     def prendre_refus(self):
         with self.verrou:

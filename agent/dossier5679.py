@@ -797,7 +797,7 @@ def travail_html(desk, auth, prefix, m, args):
 
     def missions():
         ms = missions_of(desk, mid, owner, admin, prefix)
-        return _card('Missions', ''.join(card_html(x, prefix) for x in ms) or '<p class="ax-muted">Aucune mission pour ce dossier.</p>', 'd51-missions')
+        return _card('Missions', ''.join(card_html(x, prefix, desk) for x in ms) or '<p class="ax-muted">Aucune mission pour ce dossier.</p>', 'd51-missions')
     out += _safe('Missions', missions)
 
     def gaps():

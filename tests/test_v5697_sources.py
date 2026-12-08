@@ -647,7 +647,7 @@ class Ecrans(SansReseau):
         params = cartes(self.request('/parametres', query='rubrique=recherche')['body'])
         guide = cartes(self.request('/guide-installation', query='session=%s&etape=sources' % session['id'])['body'])
         self.assertEqual({k: v['liens'] for k, v in params.cartes.items()}, {k: v['liens'] for k, v in guide.cartes.items()})
-        self.assertEqual(guide.zones, ['FR', 'UE', 'DE-BUND', 'ES-ETAT', 'GB-EAW', 'CA-FED', 'CA-QC', 'ENTREPRISES'])
+        self.assertEqual(guide.zones, ['FR', 'UE', 'DE-BUND', 'AT-BUND', 'ES-ETAT', 'GB-EAW', 'CA-FED', 'CA-QC', 'ENTREPRISES'])   # 5.6.119 (C7) : Autriche
         modes = {k: v['mode'] for k, v in guide.cartes.items()}
         self.assertEqual((modes['goodlegal'], modes['justicelibre'], modes['eulex'], modes['openeu_auto'], modes['de_bund']),
                          ('cle', 'sans_cle', 'oauth', 'a_verifier', 'integre'))

@@ -320,8 +320,21 @@ def _startup_log(message):
         print('AxiorHub : ' + message, file=stream, flush=True)
 
 
+def _naissance(st):
+    """Date de création du fichier quand le système la donne (Windows, macOS), sinon 0. 5.6.119 : jamais ``st_ctime`` sous Linux, où
+    elle change à chaque écriture (la clé changeait alors à chaque ouverture : préparation complète rejouée et ensemble sans fin)."""
+    for nom in ('st_birthtime_ns', 'st_birthtime'):
+        valeur = getattr(st, nom, None)
+        if valeur:
+            return int(valeur) if nom.endswith('_ns') else int(valeur * 1_000_000_000)
+    if os.name == 'nt':
+        return int(getattr(st, 'st_ctime_ns', 0) or 0)   # Windows avant Python 3.12 : st_ctime = création
+    return 0
+
+
 def _schema_key(c):
-    """Base déjà préparée par CE processus (chemin + identité du fichier : une base recréée est préparée de nouveau)."""
+    """Base déjà préparée par CE processus (chemin + identité du fichier : une base recréée est préparée de nouveau). L'identité ne
+    dépend que du disque, du numéro de fichier et de la création, jamais des écritures."""
     path = Path(c['state_dir']) / 'desk.sqlite3'
     try:
         st = path.stat()
@@ -329,7 +342,7 @@ def _schema_key(c):
         return None
     if not st.st_size:
         return None
-    return (str(path.resolve()), st.st_ino, st.st_ctime_ns if hasattr(st, 'st_ctime_ns') else 0)
+    return (str(path.resolve()), st.st_dev, st.st_ino, _naissance(st))
 
 
 class Desk:
@@ -1729,7 +1742,8 @@ class Desk:
                 from .queue521 import note_holder
                 from .queue567 import producer_lock
                 from .competences5632 import for_job   # 5.6.32 (R16) : compétences retenues pour CE travail seulement
-                with producer_lock(self.c,row['kind'],_args), for_job(self,row,_args):
+                from .forcages56119 import au_travail as _forcages56119   # 5.6.119 (lot E3) : choix forcés de la mission (modèle, compétences via args['skills'], connecteurs), avant for_job
+                with _forcages56119(self,row,_args), producer_lock(self.c,row['kind'],_args), for_job(self,row,_args):
                     note_holder(self.c['state_dir'],'Travail n° %s (%s)'%(row['id'],row['kind']))
                     from .decision56109 import au_travail as _decision56109;_decision56109(self,row,_args)   # 5.6.109 (lot K, F07) : décision locale (désactivée par défaut ; observation : tracée, parcours inchangé)
                     result=self.perform(row['kind'],with_consignes(self,json.loads(row['args'])))

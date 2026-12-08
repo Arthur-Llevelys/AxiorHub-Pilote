@@ -643,6 +643,8 @@ def juridiction_html(desk, acteur, prefix, m):
     blocs += suites56109(desk, acteur, prefix, m)
     from .envoi_portail56111 import montage_fiche as portail56111   # 5.6.111 (lot P) : « Envois sur le portail » (préparer, confirmer, récapitulatif, accusé ; ne lève jamais)
     blocs += portail56111(desk, acteur, prefix, m)
+    from .service_public56119 import montage_fiche as service_public56119   # 5.6.119 (lot C, C3) : « Coordonnées de la juridiction » (index local ; ne lève jamais)
+    blocs += service_public56119(desk, acteur, prefix, m)
     try:
         data = F.instances(desk, acteur, mid)
     except Stop as ex:

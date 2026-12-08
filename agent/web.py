@@ -850,6 +850,12 @@ class App:
                 except (KeyError,ValueError,TypeError,UnicodeError):
                     _public={'status':'400 Bad Request','kind':'application/json','body':json.dumps({'error':'accueil_configuration_ou_message_invalide'})}
                 finally:_desk567.db.close()
+            elif _path=='/reception56119/fonoster':   # 5.6.119 (lot D1) : événements signés du pont Fonoster (serveur du cabinet, adresse locale seulement)
+                set_request_mode('write')
+                from .fonoster56119 import webhook as _fonoster119
+                _desk119=Desk(load_config(self.config_path))
+                try:_public=_fonoster119(_desk119,env)
+                finally:_desk119.db.close()
             elif _path.startswith('/integration/v1/'):   # 5.6.34 (chap. 9.6) : contrat avec l'application Nextcloud (contexte signé, pas de session)
                 set_request_mode('write')   # 5.6.36 : chaque appel signé écrit son nonce ; 2 s d'attente ne suffisaient pas
                 from .integration5634 import handle as _integration
@@ -1860,10 +1866,10 @@ class App:
             main+=talk_page(desk,str(auth.get('owner') or 'cabinet'),prefix,poste=_poste_talk114(auth))   # 5.6.114 (B8) : fenêtre propre sur un poste
         elif path=='/planning':
             vue=args.get('vue','')
-            if vue not in ('agenda','taches','organiser'):vue='organiser' if (args.get('proposal') or args.get('job')) else 'agenda'
+            if vue not in ('agenda','taches','organiser','placer'):vue='organiser' if (args.get('proposal') or args.get('job')) else 'agenda'   # 5.6.119 (C8.1) : « placer »
             main+='<nav class="ws-tabs planning-tabs" aria-label="Rubriques de l’agenda">'+''.join(
                 '<a'+(' aria-current="page"' if vue==key else '')+' href="'+e(url('/planning',vue=key))+'">'+e(label)+'</a>'
-                for key,label in (('agenda','Agenda'),('taches','Tâches'),('organiser','Organiser la semaine')))+'<a href="'+e(url('/mes-taches'))+'">Mes tâches</a><a href="'+e(url('/audiences',onglet='suivi'))+'">Audiences</a></nav>'
+                for key,label in (('agenda','Agenda'),('taches','Tâches'),('organiser','Organiser la semaine'),('placer','Placer mes tâches')))+'<a href="'+e(url('/mes-taches'))+'">Mes tâches</a><a href="'+e(url('/audiences',onglet='suivi'))+'">Audiences</a></nav>'
             agenda_view='';grille97=False
             if vue=='agenda':   # 5.6.43 (cahier v9, § 17) : deux sous-vues, une seule source rendue
                 from .agenda5643 import resolve_view,subnav_html
@@ -1894,6 +1900,8 @@ class App:
                 try:last_sync=desk.db.execute('SELECT MAX(synced) FROM work_tasks_v211').fetchone()[0] or ''
                 except Exception:last_sync=''
                 main+=tasks_page5628(desk,link,form,url,args,date(last_sync) if last_sync else '',form('sync_caldav_tasks','↻ Actualiser depuis Nextcloud'))
+            elif vue=='placer':   # 5.6.119 (C8.1) : tâches placées dans les créneaux libres, sur proposition seulement (v56119-creneaux.js)
+                main+=__import__('agent.creneaux56119',fromlist=['x']).page_html(prefix)
             elif vue=='organiser':
                 today=datetime.now(timezone.utc).date();finish=today+timedelta(days=7)
                 main+='<section class="daily-hero"><div><h2>📅 Organiser une semaine réaliste</h2><p>Collez votre liste. AxiorHub lit tous les événements de la période, repère les dossiers et les dépendances, puis propose un programme sans rien créer.</p><p>Après relecture, une confirmation groupée permet de créer ce programme dans Nextcloud.</p></div></section>'
@@ -2045,6 +2053,7 @@ class App:
         elif path=='/recherche-juridique':
             mid=args.get('matter','');main+='<section class="daily-hero"><div><h2>Recherche et traçabilité</h2><p>Les passerelles reçoivent seulement une question anonymisée. Une piste n’est citable qu’après récupération du texte officiel, vérification de l’identifiant et présence mot pour mot de l’extrait.</p></div></section>'
             main+=form('legal_research','Rechercher sans données client',extra='<label>Identifiant exact du dossier<input required name="matter" maxlength="80" value="'+e(mid)+'"></label><label>Question juridique anonymisable<textarea required name="question" maxlength="3000" rows="5"></textarea></label><input type="hidden" name="providers" value="openlegal,openlegi,goodlegal,pappers"><input type="hidden" name="limit" value="8">')
+            main+=__import__('agent.versions_texte56119',fromlist=['x']).section_html(desk,mid)   # 5.6.119 (lot C, C2) : un article à deux dates
             main+='<div class="dashboard-actions">'+form('identify_latest_writings','Identifier les dernières conclusions',{'matter':mid,'document_type':'conclusions'})+form('refresh_exhibit_registry','Empreinter les pièces du dossier',{'matter':mid})+'</div>'
             if args.get('job'):
                 try:

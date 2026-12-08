@@ -358,6 +358,9 @@ def rapprocher(desk, genre, row):
 def apres_arret(desk, job_id):
     """Appelé par ``Desk.cancel_job`` : l'opération d'un travail annulé avant démarrage est annulée aussitôt."""
     job = _travail(desk, job_id)
+    if job and job['kind'] == 'facture56118':
+        from .factures56118 import synchroniser_job
+        return synchroniser_job(desk, job_id)
     genre = PAR_TRAVAIL.get(job['kind']) if job else None
     if not genre:
         return False
@@ -370,7 +373,7 @@ def apres_arret(desk, job_id):
 
 def apres_travail(desk, job_id, kind, status):
     """Appelé à la fin de ``Desk.work_once`` : même transition que ``rapprocher``, sans attendre une lecture."""
-    if kind not in PAR_TRAVAIL or status not in ('cancelled', 'error'):
+    if status not in ('cancelled', 'error') or (kind not in PAR_TRAVAIL and kind != 'facture56118'):
         return False
     return apres_arret(desk, job_id)
 

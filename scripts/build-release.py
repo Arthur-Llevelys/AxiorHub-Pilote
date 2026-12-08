@@ -23,7 +23,9 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 EXCLUDE_DIRS = {'__pycache__', '.git', '.pytest_cache'}
-EXCLUDE_FILES = {'MANIFEST.sha256', 'tests/preview_mt.py'}
+EXCLUDE_FILES = {'MANIFEST.sha256', 'tests/preview_mt.py',
+                 # 5.6.119 (lot 0.4) : durées de référence des essais, versionnées pour le découpage en tranches, jamais publiées
+                 'scripts/durees-tests-reference.json', 'scripts/durees-parcours-reference.json'}
 TEXT = {'.py', '.css', '.js', '.md', '.json', '.sh', '.txt', '.yml', '.php', '.mjs', '.conf', '.service', '.timer', '.sample', '.sql', '.example'}
 
 

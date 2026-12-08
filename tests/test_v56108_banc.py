@@ -12,6 +12,7 @@ import urllib.error
 import re
 import sys
 import tempfile
+import threading
 import types
 import unittest
 from unittest.mock import patch
@@ -402,7 +403,16 @@ class ReseauPrive(unittest.TestCase):
     def test_E_adresse_absente_du_rapport_plusieurs_modeles_et_pause(self):
         faux = EchecPuisReponse(texte='Bonjour Madame, l’audience est fixée au 14 janvier 2027. Bien à vous.')
         pauses = []
-        with tempfile.TemporaryDirectory() as tmp, patch.object(ollama_local.time, 'sleep', side_effect=pauses.append):
+        fil, dormir = threading.current_thread(), ollama_local.time.sleep
+
+        def pause(secondes):   # ``time.sleep`` est partagé par tout le processus : seules les pauses du banc (ce fil) sont comptées
+            # 5.6.119 : sous Linux, ``subprocess.run`` attend ses travailleurs par pas de 0,05 s au plus avec ``time.sleep`` dans ce même fil ;
+            # ces attentes restent réelles et ne sont pas des pauses du banc (seconde au moins)
+            if threading.current_thread() is fil and secondes >= 1:
+                pauses.append(secondes)
+            else:
+                dormir(secondes)
+        with tempfile.TemporaryDirectory() as tmp, patch.object(ollama_local.time, 'sleep', side_effect=pause):
             rap = banc.principal(['--ids', 'CO-01,CO-04', '--modele', 'ollama:petit:3b', '--modele', 'ollama:moyen:8b', '--modele', 'ollama:petit:3b',
                                   '--hote-reseau-prive', PRIVE, '--pause-ms', '60000', '--sortie', tmp], journal=lambda *_: None, ouvrir=faux)
             textes = [(Path(tmp) / n).read_text(encoding='utf-8') for n in ('rapport.json', 'rapport.md')]

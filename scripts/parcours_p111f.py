@@ -19,6 +19,7 @@ Non inscrit dans ``PARCOURS`` : l'intégrateur l'inscrit. Lancement seul :
 from pathlib import Path
 import sys
 import time
+from parcours_delai import facteur as _facteur_delai   # noqa: E402 — 5.6.119 (lot 0, 0.9) : délais × AXIORHUB_FACTEUR_DELAI
 
 ROOT = Path(__file__).resolve().parent.parent
 NAV = None
@@ -51,7 +52,7 @@ def _visible(p, sel, lieu):
 
 def _attendre(p, expression, quoi, secondes=10.0):
     """Attente par ``evaluate`` (la CSP d'AxiorHub refuse l'évaluation de chaînes qu'utilise ``wait_for_function``)."""
-    fin = time.time() + secondes
+    fin = time.time() + secondes * _facteur_delai()
     while time.time() < fin:
         if p.evaluate(expression):
             return

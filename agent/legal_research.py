@@ -4,6 +4,10 @@ External providers receive only a deterministically anonymised legal question.
 Provider hits are leads.  A decision becomes citable only after AxiorHub has
 downloaded an official page, matched its identifier and stored the exact quote
 with the digest of the official text.
+
+5.6.119 (lot C, C1) : chaque piste vérifiée ou en échec porte ``etat_officiel`` (``qualite_sources56109.etat_officiel``) : « Vérifié »,
+« Introuvable sur la source officielle » (404 de l'hôte officiel ou recherche exacte vide) ou « Non vérifié (source indisponible) ». Une panne
+(délai, 5xx, réseau, réponse illisible) ne produit jamais « Introuvable ».
 """
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
@@ -375,7 +379,23 @@ def verify_official_decision(desk,args,fetcher=None):
     return {'authority_id':authority_id,'status':status,'official_url':url,
       'identifier':identifier,'ecli':ecli,'court':court,'date':decision_date,'title':title,'kind':'decision',
       'exact_excerpt':quote if verified else '', 'official_text_sha256':_sha(official.encode()),
-      'verification_reason':reason,'citable':verified,'verified_at':stamp}
+      'verification_reason':reason,'citable':verified,'verified_at':stamp,**_etat(url,identifier,ecli,verified)}
+
+
+def _etat(url,identifier,ecli,verified):
+    """5.6.119 (lot C, C1) : trio ``qualite_sources56109.etat_officiel`` pour une page officielle effectivement lue : ``verifie`` si citable,
+    sinon ``non_verifie`` (le texte a été lu mais l'extrait ou l'identifiant n'y figure pas : l'hôte n'a pas dit que le texte n'existe pas)."""
+    from .qualite_sources56109 import etat_officiel
+    e=etat_officiel({'identifier':identifier,'ecli':ecli,'official_url':url},{'statut':200,'url':url,'citable':bool(verified)})
+    return {'etat_officiel':e['etat'],'etat_officiel_libelle':e['libelle']}
+
+
+def _etat_echec(lead,error):
+    """5.6.119 (lot C, C1) : échec de la vérification officielle → ``introuvable`` seulement sur un 404 de l'hôte officiel ; toute panne
+    (délai, 5xx, réseau, réponse illisible) reste ``non_verifie``."""
+    from .qualite_sources56109 import etat_officiel
+    e=etat_officiel(lead,error)
+    return {'etat_officiel':e['etat'],'etat_officiel_libelle':e['libelle']}
 
 
 def _provider_results(desk,name,query,limit):
@@ -454,15 +474,18 @@ def import_mcp_results(desk,args,official_fetcher=None):
     limit=max(1,min(int(args.get('limit',20)),20));leads=_clean_leads(provider,raw,limit)
     verified=[];errors=[]
     for lead in leads:
-        authority_id='';status='unverified'
+        authority_id='';status='unverified';etat=None
         if lead.get('official_url') and lead.get('exact_excerpt') and (lead.get('identifier') or lead.get('ecli')):
             try:
                 result=verify_official_decision(desk,{**lead,'matter':query['matter'],'query_id':qid},fetcher=official_fetcher)
                 authority_id=result['authority_id'];status=result['status']
+                etat={k:result[k] for k in ('etat_officiel','etat_officiel_libelle')}
                 if result['citable']:verified.append(result)
             except Stop as ex:
-                status='rejected';errors.append({'lead':lead.get('identifier') or lead.get('title'),'error':str(ex)})
+                etat=_etat_echec(lead,ex)
+                status='rejected';errors.append({'lead':lead.get('identifier') or lead.get('title'),'error':str(ex),**etat})
         _save_lead(desk,query['matter'],qid,lead,authority_id,status)
+        if etat:lead.update(etat)   # 5.6.119 (C1) : après l'enregistrement (identifiant de la piste inchangé)
     final='completed' if not errors else ('partial' if leads else 'error')
     desk.db.execute('UPDATE legal_research_queries_v240 SET status=?,completed=?,error_codes=? WHERE id=?',
       (final,desk.now(),json.dumps(errors,ensure_ascii=False),qid));desk.db.commit()
@@ -501,16 +524,19 @@ def research(desk,args,provider_runner=None,official_fetcher=None):
         except Stop as ex:errors.append({'provider':name,'error':str(ex)})
     verified=[]
     for lead in leads[:limit*len(requested)]:
-        authority_id='';lead_status='unverified'
+        authority_id='';lead_status='unverified';etat=None
         if lead.get('official_url') and lead.get('exact_excerpt') and (lead.get('identifier') or lead.get('ecli')):
             try:
                 result=verify_official_decision(desk,{**lead,'matter':matter['id'],'query_id':qid},fetcher=official_fetcher)
                 authority_id=result['authority_id'];lead_status=result['status']
+                etat={k:result[k] for k in ('etat_officiel','etat_officiel_libelle')}
                 if result['citable']:verified.append(result)
             except Stop as ex:
+                etat=_etat_echec(lead,ex)
                 lead_status='rejected';errors.append({'provider':lead.get('provider',''),'error':str(ex),
-                  'identifier':lead.get('identifier','')})
+                  'identifier':lead.get('identifier',''),**etat})
         _save_lead(desk,matter['id'],qid,lead,authority_id,lead_status)
+        if etat:lead.update(etat)   # 5.6.119 (C1)
     status='completed' if not errors else ('partial' if leads else 'error')
     desk.db.execute('UPDATE legal_research_queries_v240 SET status=?,completed=?,error_codes=? WHERE id=?',
       (status,desk.now(),json.dumps(errors,ensure_ascii=False),qid));desk.db.commit()

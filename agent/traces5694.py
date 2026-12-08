@@ -73,6 +73,9 @@ _MODELE = re.compile(r'[A-Za-z0-9][A-Za-z0-9._:/+-]{0,119}')
 _EMPREINTE = re.compile(r'[0-9a-f]{16}')
 _NOM = re.compile(r'[a-z0-9_]{1,40}( [a-z0-9][a-z0-9_.:-]{0,79})?')
 _HEX = {16: re.compile(r'[0-9a-f]{16}'), 32: re.compile(r'[0-9a-f]{32}')}
+_HOTE = re.compile(r'[a-z0-9][a-z0-9.-]{0,252}')                       # 5.6.119 (B2) : hôte seul (ni schéma, ni chemin, ni paramètre, ni jeton)
+_CODES = re.compile(r'[a-z0-9][a-z0-9_]{0,39}(,[a-z0-9][a-z0-9_]{0,39}){0,11}')
+_SECRET = re.compile(r'authorization|bearer|cookie|token|jeton|apikey|api_key|secret|password|passe', re.I)
 ATTRIBUTS = {
     'axiorhub.travail.type': 'code', 'axiorhub.travail.id': 'entier', 'axiorhub.travail.origine': 'code',
     'axiorhub.travail.essai': 'entier', 'axiorhub.travail.attente_ms': 'entier', 'axiorhub.travail.execution_ms': 'entier',
@@ -85,6 +88,10 @@ ATTRIBUTS = {
     'axiorhub.lot.service': 'code', 'axiorhub.lot.requetes': 'entier', 'axiorhub.lot.octets': 'entier',
     'axiorhub.refus.cause': 'code',
     'axiorhub.appel.id': 'appel',          # 5.6.118 (lot I, I2) : identifiant d'appel commun (registre du budget, journal des échanges)
+    # 5.6.119 (lot B, B2) : échanges réellement effectués (``echanges56118``), spans enfants dans l'export ; hôte seul, jamais une adresse
+    'axiorhub.echange.genre': 'code', 'axiorhub.echange.service': 'code', 'server.address': 'hote', 'axiorhub.echange.etat': 'code',
+    'axiorhub.echange.local': 'booleen', 'axiorhub.echange.categories': 'codes', 'axiorhub.echange.cout_micro': 'entier',
+    'axiorhub.echange.devise': 'code',
 }
 EVENEMENTS = ('refus',)
 REFUSES = {'n': 0}
@@ -98,7 +105,9 @@ def _valeur(format_, valeur):
         return valeur if isinstance(valeur, bool) else None
     if not isinstance(valeur, str):
         return None
-    motif = {'code': _CODE, 'classe': _CLASSE, 'modele': _MODELE, 'empreinte': _EMPREINTE, 'appel': _HEX[32]}[format_]
+    motif = {'code': _CODE, 'classe': _CLASSE, 'modele': _MODELE, 'empreinte': _EMPREINTE, 'appel': _HEX[32], 'hote': _HOTE, 'codes': _CODES}[format_]
+    if format_ in ('hote', 'codes') and _SECRET.search(valeur):
+        return None
     return valeur if motif.fullmatch(valeur) and '@' not in valeur else None
 
 
@@ -761,6 +770,7 @@ def envoyer(desk, cle, auteur, heures=24, poster=None, resolveur=socket.getaddri
     if not r['collecteur']:
         raise Stop('collecteur_non_configure')
     url = verifier_collecteur(r['collecteur'], resoudre=True, resolveur=resolveur)
+    exiger_collecteur(desk, url)             # 5.6.119 (lot B, B2) : politique des données et registre des prestataires, avant tout envoi
     deja = desk.settings(ENVOIS, []) or []
     if cle in deja:
         raise Stop('cle_idempotence_deja_utilisee')
@@ -784,3 +794,140 @@ def envoyer(desk, cle, auteur, heures=24, poster=None, resolveur=socket.getaddri
     finally:
         desk.audit('traces5694_envoi', {'hote': urlsplit(url).hostname or '', 'spans': len(lignes), 'requetes': requetes, 'par': str(auteur)[:120]})
     return {'spans': len(lignes), 'requetes': requetes, 'hote': urlsplit(url).hostname or ''}
+
+
+# ---------------------------------------------------------------- 5.6.119 (lot B, B2) : export d'une période, échanges compris
+MESSAGES = {
+    'periode_invalide': 'Période invalide : date de début et date de fin (AAAA-MM-JJ), le début avant la fin, 31 jours au plus.',
+    'traces_illisibles': 'Les traces n’ont pas pu être lues dans la base. Réessayez dans un instant.',
+    'collecteur_non_configure': 'Aucun collecteur n’est réglé : l’envoi est désactivé.',
+}
+PERIODE_MAX_JOURS = 31
+COLLECTEUR_PRESTATAIRE = 'collecteur_traces'
+
+
+def _instant_ns(valeur, fin=False):
+    """Date AAAA-MM-JJ (minuit UTC ; fin de journée pour la borne de fin), ou nanosecondes. ``Stop('periode_invalide')`` sinon."""
+    from datetime import datetime, timedelta, timezone
+    if isinstance(valeur, int) and not isinstance(valeur, bool):
+        return valeur
+    texte = str(valeur or '').strip()
+    try:
+        jour = datetime.strptime(texte, '%Y-%m-%d').replace(tzinfo=timezone.utc)
+    except ValueError:
+        raise Stop('periode_invalide') from None
+    if fin:
+        jour += timedelta(days=1)
+    return int(jour.timestamp()) * 1_000_000_000 - (1 if fin else 0)
+
+
+def _ns_texte(iso, defaut):
+    from datetime import datetime
+    try:
+        return int(datetime.fromisoformat(str(iso)).timestamp() * 1_000_000_000) if iso else defaut
+    except ValueError:
+        return defaut
+
+
+def _dossiers_des_missions(desk, missions):
+    if not missions:
+        return {}
+    try:
+        lignes = desk.db.execute('SELECT id, matter FROM missions_v567 WHERE id IN (%s)' % ','.join('?' * len(missions)), list(missions)).fetchall()
+    except sqlite3.Error:
+        return {}
+    return {r[0]: r[1] for r in lignes if r[1]}
+
+
+def spans_echanges(desk, debut_ns, fin_ns, lignes):
+    """Échanges de la période (``echanges56118``) en spans enfants : de l'appel au modèle qui porte le même identifiant d'appel, sinon du
+    travail, sinon racine de leur propre trace. Seuls des codes, l'hôte, l'état et le coût connu (lu dans le registre du budget) sortent."""
+    try:
+        from . import echanges56118 as E
+        rows = [dict(r) for r in desk.db.execute('SELECT * FROM echanges56118 ORDER BY autorise_le')]
+    except (sqlite3.Error, ImportError):
+        return []
+    par_appel = {sp['attributs'].get('axiorhub.appel.id'): sp for sp in lignes if sp['attributs'].get('axiorhub.appel.id')}
+    par_travail = {sp['attributs'].get('axiorhub.travail.id'): sp for sp in lignes if sp['genre'] == 'travail' and sp['attributs'].get('axiorhub.travail.id')}
+    choisis = []
+    for r in rows:
+        debut = _ns_texte(r.get('commence_le') or r.get('autorise_le'), 0)
+        if debut_ns <= debut <= fin_ns:
+            choisis.append((debut, r))
+    try:
+        couts = E._couts(desk.c['state_dir'], {r['appel'] for _, r in choisis if r.get('appel')})
+    except Exception:   # noqa: BLE001 — registre du budget indisponible : coût non disponible
+        couts = {}
+    dossiers = _dossiers_des_missions(desk, {r['mission'] for _, r in choisis if r.get('mission')})
+    maintenant = __import__('datetime').datetime.now(__import__('datetime').timezone.utc)
+    sortie = []
+    for debut, r in choisis:
+        parent = par_appel.get(r.get('appel')) or (par_travail.get(int(r['travail'])) if str(r.get('travail') or '').isdigit() else None)
+        etat = E._etat_lu(r, maintenant)
+        attributs = {'axiorhub.echange.genre': str(r.get('genre') or ''), 'axiorhub.echange.service': str(r.get('service') or ''),
+                     'server.address': E.hote(r.get('hote')), 'axiorhub.echange.etat': etat, 'axiorhub.echange.local': bool(r.get('local')),
+                     'gen_ai.request.model': str(r.get('modele') or ''), 'axiorhub.appel.id': str(r.get('appel') or '')}
+        try:
+            cats = [c for c in json.loads(r.get('categories') or '[]') if isinstance(c, str)]
+        except ValueError:
+            cats = []
+        if cats:
+            attributs['axiorhub.echange.categories'] = ','.join(sorted(cats))
+        cout = couts.get(r.get('appel'))
+        if cout and cout[0] is not None:
+            attributs.update({'axiorhub.echange.cout_micro': int(cout[0]), 'axiorhub.echange.devise': str(cout[1] or '').lower()})
+        matter = dossiers.get(r.get('mission'))
+        if matter:
+            attributs['axiorhub.dossier.empreinte'] = empreinte_dossier(desk, matter)
+        ident = str(r.get('id') or '')
+        trace = parent['trace_id'] if parent else hashlib.sha256(('trace-echange|' + ident).encode()).hexdigest()[:32]
+        fin = _ns_texte(r.get('fin_le'), debut)
+        sortie.append({'span_id': hashlib.sha256(('span-echange|' + ident).encode()).hexdigest()[:16], 'trace_id': trace,
+                       'parent_id': parent['span_id'] if parent else '', 'nom': 'echange ' + (str(r.get('service') or 'service') if _CODE.fullmatch(str(r.get('service') or '')) else 'service'),
+                       'genre': 'echange', 'debut': debut, 'fin': max(debut, fin), 'statut': STATUT_ERREUR if etat in ('refuse', 'incertain') else STATUT_OK,
+                       'code': etat if etat in ('refuse', 'incertain') else '', 'attributs': attributs, 'evenements': []})
+    return sortie
+
+
+def exporter(desk, debut, fin, inclure_echanges=True, version=''):
+    """Fichier OTLP/JSON en lignes JSON (une ``ExportTraceServiceRequest`` par trace) pour la période ``debut``–``fin`` (dates AAAA-MM-JJ,
+    bornes comprises, ou nanosecondes). Produit localement : rien n'est envoyé. Rend (nom du fichier, contenu, nombre de spans)."""
+    debut_ns, fin_ns = _instant_ns(debut), _instant_ns(fin, fin=True)
+    if fin_ns < debut_ns or fin_ns - debut_ns > PERIODE_MAX_JOURS * 86400 * 1_000_000_000:
+        raise Stop('periode_invalide')
+    lignes = spans(desk, debut_ns)
+    if lignes is None:
+        raise Stop('traces_illisibles')
+    lignes = [sp for sp in lignes if sp['debut'] <= fin_ns]
+    if inclure_echanges:
+        lignes = lignes + spans_echanges(desk, debut_ns, fin_ns, lignes)
+    par_trace = {}
+    for sp in lignes:
+        par_trace.setdefault(sp['trace_id'], []).append(sp)
+    contenu = ''.join(json.dumps(otlp(sorted(groupe, key=lambda x: x['debut']), version), ensure_ascii=False, separators=(',', ':')) + '\n'
+                      for _, groupe in sorted(par_trace.items(), key=lambda kv: min(x['debut'] for x in kv[1])))
+    nom = 'traces-axiorhub-%s-%s.otlp.jsonl' % (str(debut)[:10] if not isinstance(debut, int) else debut_ns, str(fin)[:10] if not isinstance(fin, int) else fin_ns)
+    desk.audit('traces5694_export_periode', {'spans': len(lignes), 'traces': len(par_trace), 'echanges': bool(inclure_echanges),
+                                             'sha256': hashlib.sha256(contenu.encode()).hexdigest()})
+    return nom, contenu, len(lignes)
+
+
+def exiger_collecteur(desk, url):
+    """Envoi vers le collecteur réglé : registre des prestataires (fiche ``collecteur_traces``, non admise tant que le cabinet ne l'a pas
+    qualifiée) et ``data_policy5689.exiger`` (télémétrie, jamais locale pour la politique : refusée en mode local strict)."""
+    from . import data_policy5689 as dp
+    hote = urlsplit(url).hostname or ''
+    try:
+        db = dp._ouvrir(desk.c['state_dir'])
+        try:
+            connu = db.execute('SELECT hote FROM prestataires5689 WHERE id=?', (COLLECTEUR_PRESTATAIRE,)).fetchone()
+            if connu is None or connu['hote'] != hote:
+                db.execute('INSERT OR REPLACE INTO prestataires5689(id,nom,hote,nature,admis,saisi_le) VALUES(?,?,?,?,0,?)',
+                           (COLLECTEUR_PRESTATAIRE, 'Collecteur OpenTelemetry du cabinet', hote, 'auto_heberge',
+                            __import__('datetime').datetime.now(__import__('datetime').timezone.utc).isoformat()))
+                db.commit()
+        finally:
+            db.close()
+    except (sqlite3.Error, OSError, Stop):
+        pass                                     # registre indisponible : la décision ci-dessous tranche (politique illisible : refus)
+    return dp.exiger(desk.c, 'telemetrie', COLLECTEUR_PRESTATAIRE, finalite='traces', local=False)

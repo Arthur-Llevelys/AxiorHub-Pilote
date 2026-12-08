@@ -385,3 +385,237 @@ def entreprise(desk, siren, force=False):
     except SourceIndisponible:
         out['complements_indisponibles'] = True
     return out
+
+
+# ================================================================================================ 5.6.119 (lot C, C7) : registres étrangers
+# Registre norvégien des entités (Brønnøysundregistrene, Enhetsregisteret, API ouverte ; licence NLOD 2.0, relue le 2026-12-07) et registre
+# tchèque ARES (ministère des Finances ; services ouverts à tous dans le respect des conditions de fonctionnement — limites de requêtes —,
+# informations sans valeur de preuve devant un tribunal ; relu le 2026-12-07). Désactivés par défaut : un administrateur les active un par un.
+# Jamais en mode local strict (relu avant toute lecture, cache compris). Politique des données (``data_policy5689.exiger``) au plus près de
+# l'appel ; chaque registre est une fiche du registre des prestataires ; un appel pendant une mission est inscrit au journal des échanges
+# par le transport HTTP commun. Une réponse « inconnu » de la source (404, ou 410 « retiré pour raisons juridiques ») rend ``None`` ; une
+# panne lève ``SourceIndisponible`` (jamais un faux « inconnu »).
+BRREG = 'https://data.brreg.no/enhetsregisteret/api/enheter'
+ARES = 'https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty'
+ETRANGERS = {
+    'NO': {'source': 'no_brreg', 'pays': 'Norvège', 'libelle': 'Registre norvégien des entités (Brønnøysundregistrene)', 'hote': 'data.brreg.no',
+           'numero': r'\d{9}', 'format': '9 chiffres (organisasjonsnummer)', 'licence': 'NLOD 2.0',
+           'mention': 'Contient des données sous licence NLOD mises à disposition par Brønnøysundregistrene.',
+           'conditions': 'https://data.brreg.no/enhetsregisteret/api/dokumentasjon/no/index.html'},
+    'CZ': {'source': 'cz_ares', 'pays': 'Tchéquie', 'libelle': 'Registre tchèque ARES (ministère des Finances)', 'hote': 'ares.gov.cz',
+           'numero': r'\d{8}', 'format': '8 chiffres (IČO)', 'licence': 'Conditions de fonctionnement d’ARES',
+           'mention': 'Source : ARES, ministère des Finances de la République tchèque ; information sans valeur de preuve devant un tribunal.',
+           'conditions': 'https://mf.gov.cz/cs/ministerstvo/informacni-systemy/ares'},
+}
+SOURCES.update({v['source']: '%s (%s)' % (v['libelle'], v['hote']) for v in ETRANGERS.values()})
+HOSTS_ETRANGERS = frozenset(v['hote'] for v in ETRANGERS.values())
+REGLAGE_ETRANGERS = 'registres_etrangers56119'
+MESSAGES = {
+    'pays_registre_inconnu': 'Pays sans registre étranger pris en charge (Norvège, Tchéquie).',
+    'numero_etranger_invalide': 'Numéro d’entreprise invalide pour ce registre.',
+    'registre_etranger_desactive': 'Ce registre étranger est désactivé (il l’est par défaut) : un administrateur l’active dans Paramètres › Sources.',
+    'mode_local_strict': 'Mode local strict : aucun registre étranger n’est interrogé.',
+    'source_registre_indisponible': 'Le registre ne répond pas : réessayez plus tard (ce n’est pas une absence d’inscription).',
+    'recherche_trop_courte': 'Indiquez au moins trois caractères.',
+    'role_insuffisant': 'Réservé à un administrateur.',
+}
+
+
+def _pays(pays):
+    pays = str(pays or '').strip().upper()
+    if pays not in ETRANGERS:
+        raise Stop('pays_registre_inconnu')
+    return pays
+
+
+def numero_etranger(pays, numero):
+    """Numéro contrôlé : 9 chiffres pour la Norvège (espaces tolérés), 8 chiffres pour l'IČO tchèque (zéros de tête compris)."""
+    info = ETRANGERS[_pays(pays)]
+    n = re.sub(r'[\s.\-\xa0]', '', str(numero or ''))
+    if not re.fullmatch(info['numero'], n) or set(n) == {'0'}:
+        raise Stop('numero_etranger_invalide')
+    return n
+
+
+def reglages_etrangers(desk):
+    r = desk.settings(REGLAGE_ETRANGERS, {}) or {}
+    return {p: dict(r.get(p) or {}) for p in ETRANGERS}
+
+
+def etranger_actif(desk, pays):
+    return bool(reglages_etrangers(desk)[_pays(pays)].get('actif'))
+
+
+def _local_strict(desk):
+    from .selection_sources5697 import local_strict
+    return local_strict(desk)
+
+
+def inscrire_prestataires_etrangers(desk, acteur):
+    """Fiches des deux registres au registre des prestataires (publiques, non admises d'office : le cabinet décide)."""
+    try:
+        from .data_policy5689 import _ouvrir, enregistrer_prestataire
+        db = _ouvrir(desk.c['state_dir'])
+        try:
+            connus = {r['id'] for r in db.execute('SELECT id FROM prestataires5689').fetchall()}
+        finally:
+            db.close()
+        for info in ETRANGERS.values():
+            if info['source'] not in connus:
+                enregistrer_prestataire(desk, {'id': info['source'], 'nom': info['libelle'], 'hote': info['hote'], 'nature': 'registre_public',
+                                               'public': True, 'admis': False, 'finalites': ['registres_etrangers'], 'categories': []}, acteur)
+    except Exception:   # noqa: BLE001 — registre indisponible : la politique de sortie décide seule
+        pass
+
+
+def activer_etranger(desk, acteur, role, pays, on):
+    """Activation par un administrateur (désactivé par défaut) ; refusée en mode local strict ; la désactivation est toujours possible."""
+    if role != 'administrateur':
+        raise Stop('role_insuffisant')
+    pays = _pays(pays)
+    on = bool(on)
+    if on and _local_strict(desk):
+        raise Stop('mode_local_strict')
+    if on:
+        inscrire_prestataires_etrangers(desk, acteur)
+    r = desk.settings(REGLAGE_ETRANGERS, {}) or {}
+    r[pays] = {'actif': on, 'par': str(acteur)[:120], 'le': _now()}
+    desk.setting(REGLAGE_ETRANGERS, r)
+    desk.audit('registres_etrangers56119_' + ('active' if on else 'desactive'), {'pays': pays, 'par': acteur})
+    return reglages_etrangers(desk)
+
+
+def _lire_etranger(desk, pays, url, valide, methode='GET', corps=None, force=False):
+    """(données ou ``None`` si la source répond « inconnu », lue en cache ?) ; mêmes cache et bornes que ``_lire``."""
+    info = ETRANGERS[pays]
+    parts = urlsplit(url)
+    if parts.scheme != 'https' or parts.netloc != info['hote']:
+        raise Stop('origine_http_refusee')
+    if _local_strict(desk):
+        raise Stop('mode_local_strict')
+    if not etranger_actif(desk, pays):
+        raise Stop('registre_etranger_desactive')
+    from .data_policy5689 import exiger
+    exiger(desk.c, 'recherche_web', info['source'], finalite='registres_etrangers', requete=(url + ' ' + (corps or ''))[:400])
+    _schema(desk)
+    key = hashlib.sha256((methode + ' ' + url + ' ' + (corps or '')).encode('utf-8')).hexdigest()
+    now = time.time()
+    if not force:
+        row = desk.db.execute('SELECT lu,corps FROM registres_cache5688 WHERE cle=?', (key,)).fetchone()
+        if row and now - float(row[0]) < CACHE_TTL:
+            return json.loads(row[1]), True
+    try:
+        raw = _client('https://' + parts.netloc).request(methode, url, corps.encode('utf-8') if corps is not None else None,
+                                                         {'Accept': 'application/json', **({'Content-Type': 'application/json'} if corps is not None else {})}, MAX_BODY)
+        data = json.loads(raw)
+        if not valide(data):
+            raise ValueError('forme')
+    except Stop as ex:
+        if str(ex).split(':')[0] in ('http_404', 'http_410'):
+            return None, False                    # la source répond explicitement qu'elle ne connaît pas ce numéro
+        raise SourceIndisponible(info['source']) from ex
+    except Exception as ex:   # noqa: BLE001 — délai, 5xx, JSON illisible : la réponse n'est pas exploitable
+        raise SourceIndisponible(info['source']) from ex
+    desk.db.execute('INSERT OR REPLACE INTO registres_cache5688 VALUES(?,?,?,?)', (key, info['source'], now, json.dumps(data, ensure_ascii=False)))
+    desk.db.execute('DELETE FROM registres_cache5688 WHERE lu<?', (now - CACHE_KEEP,))
+    desk.db.commit()
+    return data, False
+
+
+def _fiche_etrangere(pays, numero, denomination, forme, adresse, etat, immatriculation, dirigeants=(), cache=False):
+    info = ETRANGERS[pays]
+    return {'pays': pays, 'pays_libelle': info['pays'], 'numero': numero, 'denomination': denomination, 'forme': forme, 'adresse': adresse,
+            'etat': etat, 'date_immatriculation': immatriculation, 'dirigeants': list(dirigeants)[:20], 'source': SOURCES[info['source']],
+            'mention': info['mention'], 'date_lecture': _now(), 'cache': cache}
+
+
+def _brreg(e, roles=None, cache=False):
+    adr = e.get('forretningsadresse') if isinstance(e.get('forretningsadresse'), dict) else (e.get('postadresse') if isinstance(e.get('postadresse'), dict) else {})
+    lignes = [str(x) for x in (adr.get('adresse') or []) if x] if isinstance(adr.get('adresse'), list) else []
+    adresse = ', '.join(lignes + [_texte(adr.get('postnummer'), adr.get('poststed')), str(adr.get('land') or '')]).strip(', ')
+    forme = e.get('organisasjonsform') if isinstance(e.get('organisasjonsform'), dict) else {}
+    if e.get('slettedato'):
+        etat = 'Radiée le %s' % str(e['slettedato'])[:10]
+    elif e.get('konkurs'):
+        etat = 'En faillite (konkurs)'
+    elif e.get('underTvangsavviklingEllerTvangsopplosning'):
+        etat = 'En liquidation forcée'
+    elif e.get('underAvvikling'):
+        etat = 'En liquidation'
+    else:
+        etat = 'Active'
+    dirigeants = []
+    for groupe in (roles or {}).get('rollegrupper') or []:
+        for r in (groupe.get('roller') or []) if isinstance(groupe, dict) else []:
+            if not isinstance(r, dict) or r.get('fratraadt') or r.get('avregistrert'):
+                continue
+            qualite = str(((r.get('type') or {}).get('beskrivelse')) or '')
+            personne = r.get('person') if isinstance(r.get('person'), dict) else None
+            enhet = r.get('enhet') if isinstance(r.get('enhet'), dict) else None
+            if personne:
+                navn = personne.get('navn') if isinstance(personne.get('navn'), dict) else {}
+                nom = _texte(navn.get('fornavn'), navn.get('mellomnavn'), navn.get('etternavn'))
+                dirigeants.append({'nom': nom, 'qualite': qualite, 'type': 'personne physique'})   # jamais la date de naissance
+            elif enhet:
+                dirigeants.append({'nom': ' '.join(str(x) for x in (enhet.get('navn') or []) if x) if isinstance(enhet.get('navn'), list) else str(enhet.get('navn') or ''),
+                                   'qualite': qualite, 'type': 'personne morale'})
+    return _fiche_etrangere('NO', str(e.get('organisasjonsnummer') or ''), str(e.get('navn') or ''),
+                            _texte(forme.get('beskrivelse'), '(%s)' % forme['kode'] if forme.get('kode') else ''), adresse, etat,
+                            str(e.get('registreringsdatoEnhetsregisteret') or e.get('stiftelsesdato') or '')[:10], dirigeants, cache)
+
+
+def _ares(e, cache=False):
+    sidlo = e.get('sidlo') if isinstance(e.get('sidlo'), dict) else {}
+    adresse = str(sidlo.get('textovaAdresa') or '') or _texte(sidlo.get('nazevUlice'), sidlo.get('cisloDomovni'), sidlo.get('psc'), sidlo.get('nazevObce'))
+    if sidlo.get('nazevStatu') and str(sidlo.get('nazevStatu')) not in adresse:
+        adresse = _texte(adresse + ',', sidlo.get('nazevStatu')).strip(', ')
+    etat = ('Radiée le %s' % str(e['datumZaniku'])[:10]) if e.get('datumZaniku') else 'Active'
+    return _fiche_etrangere('CZ', str(e.get('ico') or ''), str(e.get('obchodniJmeno') or ''), ('Forme juridique (code %s)' % e['pravniForma']) if e.get('pravniForma') else '',
+                            adresse, etat, str(e.get('datumVzniku') or '')[:10], (), cache)
+
+
+def entreprise_etrangere(desk, pays, numero, force=False):
+    """Fiche normalisée d'une entreprise étrangère (dénomination, forme, adresse du siège, état, date d'immatriculation, dirigeants si la
+    source les donne) ; ``None`` si la source répond qu'elle ne connaît pas ce numéro ; ``SourceIndisponible`` en cas de panne."""
+    pays = _pays(pays)
+    numero = numero_etranger(pays, numero)
+    if pays == 'NO':
+        data, cache = _lire_etranger(desk, pays, '%s/%s' % (BRREG, numero), lambda d: isinstance(d, dict) and str(d.get('organisasjonsnummer') or '') == numero, force=force)
+        if data is None:
+            return None
+        try:
+            roles, _ = _lire_etranger(desk, pays, '%s/%s/roller' % (BRREG, numero), lambda d: isinstance(d, dict), force=force)
+        except SourceIndisponible:
+            roles = None                          # identité utilisable ; dirigeants inconnus (pas absents)
+        out = _brreg(data, roles or {}, cache)
+        out['dirigeants_indisponibles'] = roles is None
+        return out
+    data, cache = _lire_etranger(desk, pays, '%s/%s' % (ARES, numero), lambda d: isinstance(d, dict) and str(d.get('ico') or '').zfill(8) == numero, force=force)
+    if data is None:
+        return None
+    out = _ares(data, cache)
+    out['dirigeants_indisponibles'] = True        # ARES (fiche de base) ne donne pas les dirigeants : inconnus, pas absents
+    return out
+
+
+def chercher_etrangere(desk, pays, texte, limit=5, force=False):
+    """{'resultats', 'source', 'date_lecture', 'cache'} d'après un nom (à n'appeler que sur demande d'une personne)."""
+    pays = _pays(pays)
+    texte = re.sub(r'\s+', ' ', str(texte or '')).strip()[:120]
+    if len(texte) < 3:
+        raise Stop('recherche_trop_courte')
+    limit = max(1, min(int(limit), 10))
+    if pays == 'NO':
+        url = BRREG + '?' + urlencode({'navn': texte, 'size': limit})
+        data, cache = _lire_etranger(desk, pays, url, lambda d: isinstance(d, dict) and (isinstance((d.get('_embedded') or {}).get('enheter'), list)
+                                                                                        or isinstance(d.get('page'), dict)), force=force)
+        lignes = ((data or {}).get('_embedded') or {}).get('enheter') or []
+        resultats = [_brreg(e, None, cache) for e in lignes if isinstance(e, dict) and e.get('organisasjonsnummer')][:limit]
+    else:
+        corps = json.dumps({'obchodniJmeno': texte, 'start': 0, 'pocet': limit}, ensure_ascii=False)
+        data, cache = _lire_etranger(desk, pays, ARES + '/vyhledat', lambda d: isinstance(d, dict) and isinstance(d.get('ekonomickeSubjekty', []), list),
+                                     methode='POST', corps=corps, force=force)
+        resultats = [_ares(e, cache) for e in ((data or {}).get('ekonomickeSubjekty') or []) if isinstance(e, dict) and e.get('ico')][:limit]
+    for r in resultats:
+        r.pop('dirigeants', None)
+    return {'resultats': resultats, 'source': SOURCES[ETRANGERS[pays]['source']], 'date_lecture': _now(), 'cache': bool(cache) if resultats else False}

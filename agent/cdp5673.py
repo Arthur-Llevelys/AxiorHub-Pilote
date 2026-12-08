@@ -171,6 +171,7 @@ class CDP:
         # 5.6.118 (lot C) : événements traités sans attendre la boucle de la séance (barrière réseau : une requête en pause ne peut pas
         # attendre le prochain pas) ; traités par un fil à part, jamais par le fil de lecture (qui doit rester libre pour les réponses).
         self._hooks = {}
+        self._ecouteurs = {}         # 5.6.119 (lot A1) : observateurs supplémentaires (étapes de chargement d'un onglet), sans retirer l'événement
         self._hook_queue = queue.Queue()
         self._hook_thread = None
         self._reader = threading.Thread(target=self._read, name='cdp5673', daemon=True)
@@ -185,6 +186,24 @@ class CDP:
             if self._hook_thread is None:
                 self._hook_thread = threading.Thread(target=self._dispatch, name='cdp5673-barriere', daemon=True)
                 self._hook_thread.start()
+
+    def ecouter(self, methodes, rappel):
+        """5.6.119 (lot A1) : ``rappel(message)`` reçoit AUSSI les événements ``methodes`` (dans le fil des rappels, ordre conservé), sans
+        remplacer un rappel ``brancher`` ni retirer l'événement de la file ordinaire. Rend une fonction qui retire l'observateur."""
+        with self._lock:
+            for m in methodes:
+                self._ecouteurs.setdefault(m, []).append(rappel)
+            if self._hook_thread is None:
+                self._hook_thread = threading.Thread(target=self._dispatch, name='cdp5673-barriere', daemon=True)
+                self._hook_thread.start()
+
+        def retirer():
+            with self._lock:
+                for m in methodes:
+                    liste = self._ecouteurs.get(m) or []
+                    if rappel in liste:
+                        liste.remove(rappel)
+        return retirer
 
     def _dispatch(self):
         while True:
@@ -213,6 +232,8 @@ class CDP:
                         box.put(msg)
                 else:
                     hook = self._hooks.get(msg.get('method'))
+                    for rappel in tuple(self._ecouteurs.get(msg.get('method')) or ()):
+                        self._hook_queue.put((rappel, msg))
                     if hook is not None:
                         self._hook_queue.put((hook[0], msg))
                     if hook is None or hook[1]:

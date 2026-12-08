@@ -869,6 +869,11 @@ def etat(desk):
 def etat_api(desk):
     """``GET m56118/moteur/installation`` : progression (lecture seule), avec l'état réel du processus une fois installé."""
     from . import pilote_moteur56118 as P
+    from . import moteur56118 as M
+    if M.version_installation(desk.c) == 'serveur':   # 5.6.119 (lot F) : progression des demandes au lanceur root (même composant d'écran)
+        from . import unsloth_serveur56119 as U
+        if U.type_installation(desk.c) == 'paquet':
+            return U.etat_progression(desk)
     out = etat(desk)
     if out['installation'] and out['travail'].get('etat') not in ('en_file', 'en_cours'):
         pe = P.etat(desk.c['state_dir'])
@@ -898,7 +903,7 @@ def section_html(desk, prefix, role):
         return ''
     version = M.version_installation(desk.c)
     if version == 'serveur':
-        return serveur_html()
+        return serveur_html(desk, prefix)
     st = etat(desk)
     travail = st['travail']
     titre = '<h3 id="m118-installation-titre">Installation sur ce poste</h3>'
@@ -1000,9 +1005,15 @@ def _journal_html(desk):
     return '<details class="m118-journal"><summary>Journal de l’installation</summary><pre>%s</pre></details>' % e('\n'.join(lignes))
 
 
-def serveur_html():
-    """Serveur Ubuntu : AxiorHub tourne en conteneur et n'installe rien sur l'hôte ; marche à suivre de l'administrateur."""
-    return ('<div class="m118-installation" id="m118-installation"><h3>Installation sur le serveur Ubuntu</h3>'
+def serveur_html(desk=None, prefix=''):
+    """Serveur Ubuntu. 5.6.119 (R1) : deux installations, deux marches. Installé par le paquet .deb (services systemd, pas de conteneur) :
+    Unsloth Studio installé et réglé par des boutons (``unsloth_serveur56119``), marche manuelle en secours. En conteneur : AxiorHub
+    n'installe rien sur l'hôte ; marche à suivre de l'administrateur (``DOCKER-INSTALLATION.md``)."""
+    if desk is not None:
+        from . import unsloth_serveur56119 as U
+        if U.type_installation(desk.c) == 'paquet':
+            return U.section_html(desk, prefix)
+    return ('<div class="m118-installation" id="m118-installation" data-m119u-type="conteneur"><h3>Installation sur le serveur Ubuntu</h3>'
             '<p class="m118-etat" data-m118-etat="serveur">AxiorHub tourne en conteneur et n’installe rien sur la machine hôte. L’administrateur du serveur '
             'choisit l’une des deux voies décrites dans DOCKER-INSTALLATION.md (« Moteur local du serveur »), puis règle ci-dessous l’adresse et la clé.</p>'
             '<ol class="m118-etapes"><li>Service ajouté à Docker Compose : image officielle de llama.cpp épinglée par empreinte '
@@ -1020,7 +1031,10 @@ def carte_guide(desk, env, prefix, admin=False):
     from . import moteur56118 as M
     from . import pilote_moteur56118 as P
     if M.version_installation(desk.c) == 'serveur':
-        texte = 'Sur le serveur, le moteur local se règle dans Paramètres › IA après l’installation décrite dans DOCKER-INSTALLATION.md.'
+        from .unsloth_serveur56119 import type_installation
+        texte = ('Sur le serveur installé par paquet, Unsloth Studio s’installe et se règle par des boutons dans Paramètres › IA.'
+                 if type_installation(desk.c) == 'paquet' else
+                 'Sur le serveur, le moteur local se règle dans Paramètres › IA après l’installation décrite dans DOCKER-INSTALLATION.md.')
     elif P.installation(desk.c['state_dir']):
         texte = 'Moteur local installé sur ce poste (llama-server).'
     else:

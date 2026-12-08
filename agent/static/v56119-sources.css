@@ -1,0 +1,20 @@
+/* AxiorHub 5.6.119 (lot C, C3 et C7) : registres étrangers, Service-Public (Paramètres › Sources), coordonnées de la juridiction,
+   registre étranger dans « Vérifier les parties ». Couleurs des jetons existants (clair et sombre). */
+.s119-meta{margin:4px 0;font-size:13px;color:var(--x32-mute,inherit)}
+.s119-etat{margin:6px 0}
+.s119-bloque{margin:6px 0;padding:6px 8px;border-left:3px solid currentColor}
+.s119-liste{margin:6px 0;padding-left:18px}
+.s119-liste li{margin:2px 0;overflow-wrap:anywhere}
+.s119-carte input,.s119-carte select{max-width:100%}
+.sp119-form{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+.sp119-form label{display:flex;flex-direction:column;gap:4px;min-width:0;max-width:100%}
+.sp119-form input,.sp119-form select{max-width:100%}
+.sp119-service{border:1px solid var(--x32-line,currentColor);border-radius:10px;padding:10px 12px;margin:8px 0}
+.sp119-service h4{margin:0 0 4px}
+.sp119-service p{margin:2px 0;overflow-wrap:anywhere}
+.sp119-horaires{margin:2px 0;padding-left:18px}
+.sp119-source{font-size:13px;color:var(--x32-mute,inherit);overflow-wrap:anywhere}
+.v119-etranger{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.v119-etranger select,.v119-etranger input{max-width:100%}
+.v119-registre-etranger dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:2px 10px;margin:6px 0}
+.v119-registre-etranger dd{margin:0;overflow-wrap:anywhere}

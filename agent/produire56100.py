@@ -157,7 +157,10 @@ def carte_html(desk, prefix, row, card, vue, versions, export_row, pause, retour
     code, libelle = etat_reel(row)
     detail = _href(prefix, '/livrables/' + doc, version=vid, return_to=retour)
     actions = vue['actions']
-    boutons = ['<a class="ax-btn" href="%s">Aperçu<span class="sr-only"> : %s</span></a>' % (e(detail, quote=True), e(row['title']))]
+    # 5.6.119 (R04) : une seule action principale (relire, compléter ou reprendre, selon l'état réel) ; les autres dans « Autres actions »
+    from .interface56119 import action_livrable, menu_html, principale_html, reference_html
+    principale = principale_html(action_livrable(code), detail, row['title'])
+    boutons = ['<a class="ax-btn ghost" href="%s">Aperçu<span class="sr-only"> : %s</span></a>' % (e(detail, quote=True), e(row['title']))]
     if actions['editor']:
         from .fiche460 import doc_href
         boutons.append('<a class="ax-btn ghost" href="%s">Modifier<span class="sr-only"> : %s</span></a>' % (e(prefix + doc_href(row['path'], row['matter_id']), quote=True), e(row['title'])))
@@ -216,10 +219,10 @@ def carte_html(desk, prefix, row, card, vue, versions, export_row, pause, retour
         from .livrables_web5689 import actualisation_html
         progression += actualisation_html(card, prefix, formulaires=False)
     return ('<li class="p100-carte" data-livrable="%s" data-version="%s" data-etat="%s"><div class="p100-tete"><span class="p100-type">%s</span><span class="p100-dossier">%s</span></div>'
-            '<h3 class="p100-titre"><a href="%s">%s</a></h3><p class="p100-meta"><span>Version %d</span><span>%s</span>%s</p>%s'
-            '<div class="p100-actions" role="group" aria-label="%s">%s</div>%s</li>') % (
-        e(doc, quote=True), e(vid, quote=True), code, e(card['nature']), e(card['matter_label']), e(detail, quote=True), e(row['title']), row['version_number'],
-        e(_date(card['updated_at'])), ''.join(marques), progression, e('Actions sur ' + row['title'], quote=True), ''.join(boutons),
+            '<h3 class="p100-titre"><a href="%s">%s</a></h3><p class="p100-meta">%s<span>Version %d</span><span>%s</span>%s</p>%s'
+            '<div class="p100-actions" role="group" aria-label="%s">%s%s</div>%s</li>') % (
+        e(doc, quote=True), e(vid, quote=True), code, e(card['nature']), e(card['matter_label']), e(detail, quote=True), e(row['title']), reference_html(doc),
+        row['version_number'], e(_date(card['updated_at'])), ''.join(marques), progression, e('Actions sur ' + row['title'], quote=True), principale, menu_html(boutons),
         ('<p class="p100-limites">%s</p>' % e(' '.join(limites[:2]))) if limites else '')
 
 

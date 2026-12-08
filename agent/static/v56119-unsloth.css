@@ -1,0 +1,21 @@
+/* AxiorHub 5.6.119 (lot F) — Unsloth Studio sur le serveur (Paramètres › IA) : récapitulatif, réglage proposé, chargement sur les cartes,
+   entretien et entraînement. Variables existantes ; lisible à 390 px, thèmes clair et sombre. */
+.m118 form.m5-form.m119u-form, :root body[data-carbon] .m118 form.m5-form.m119u-form { background: none; border: 0; padding: 0; margin: 4px 0; box-shadow: none; }
+.m118 .m119u-carte { display: grid; gap: 6px; min-width: 0; padding: 10px 0 4px; border-top: 1px solid var(--ax-line); }
+.m118 .m119u-carte > h4 { margin: 0; }
+.m118 .m119u-carte .m118-boutons { align-items: center; }
+.m118 .m119u-recap td, .m118 .m119u-reglage td { overflow-wrap: anywhere; }
+.m118 .m119u-empreinte { font-size: .85em; word-break: break-all; }
+.m118 .m119u-part { margin: 0; }
+.m118 .m119u-liste { margin: 0; padding-left: 1.2em; }
+.m118 .m119u-direct { padding: 6px 0; }
+.m118 .m119u-secours > summary, .m118 .m119u-choisir > summary, .m118 .m119e-avances > summary { cursor: pointer; }
+.m118 .m119e-jeu, .m118 .m119e-version { display: grid; gap: 4px; padding: 6px 0; border-top: 1px dashed var(--ax-line); min-width: 0; }
+.m118 .m119e-exemples pre, .m118 .m119e-comparaison pre, .m118 .m119e-version pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 2px 0; }
+.m118 .m119e-suivi progress { width: 100%; max-width: 46rem; height: 12px; }
+.m118 .m119e-possible { background: rgba(46, 160, 67, .18); }
+.m118 .m119e-compatibilite { background: rgba(210, 153, 34, .2); }
+.m118 .m119e-impossible { background: rgba(180, 35, 24, .16); }
+@media (max-width: 480px) {
+  .m118 .m119u-carte .m118-boutons { flex-direction: column; align-items: stretch; }
+}

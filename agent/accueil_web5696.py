@@ -278,10 +278,28 @@ def ligne_html(a):
     raison = ('<p class="f96-ligne-raison">%s</p>' % e(a['raison'])) if a.get('raison') else ''
     if a.get('lecteur') and data:
         data += ' data-ax100-id="%s"' % e(a['lecteur'], quote=True)
+    # 5.6.119 (R04) : une ligne qui désigne un livrable du registre porte son identifiant et la même « Réf. » que les autres écrans
+    from .interface56119 import reference_html
+    ref = reference_html(a.get('livrable'))
+    if ref:
+        categorie += ' data-livrable="%s"' % e(a['livrable'], quote=True)
     return ('<li class="f96-ligne" data-f96-ligne="%s"%s><p class="f96-ligne-dossier">%s</p><p class="f96-ligne-objet">%s</p>%s'
-            '<p class="f96-ligne-etat"><span class="f96-etat">%s</span></p><a class="ax-btn ghost f96-ligne-bouton" href="%s"%s aria-label="%s">%s</a></li>') % (
+            '<p class="f96-ligne-etat"><span class="f96-etat">%s</span>%s</p><a class="ax-btn ghost f96-ligne-bouton" href="%s"%s aria-label="%s">%s</a></li>') % (
         e('%s:%s' % (a['nature'] or 'lien', a['cle'] or hashlib.sha256(a['href'].encode()).hexdigest()[:16]), quote=True), categorie, e(a['dossier'] or T('ligne.sans_dossier')), e(a['objet']),
-        raison, e(a['etat']), e(a['href'], quote=True), data, e('%s : %s' % (a['bouton'], a['objet']), quote=True), e(a['bouton']))
+        raison, e(a['etat']), (' ' + ref) if ref else '', e(a['href'], quote=True), data, e('%s : %s' % (a['bouton'], a['objet']), quote=True), e(a['bouton']))
+
+
+def livrable_de(desk, a):
+    """5.6.119 (R04) : identifiant du livrable désigné par une ligne d'action (document du registre, réponse préparée à un courriel) ; ''."""
+    from .interface56119 import document_par_reponse
+    if a.get('nature') == 'document' and re.fullmatch(r'[A-Za-z0-9_-]{1,80}', str(a.get('cle') or '')):
+        return a['cle']
+    if a.get('nature') == 'reponse':
+        try:
+            return document_par_reponse(desk, a.get('cle'))
+        except Exception:   # noqa: BLE001 — sans identifiant, la ligne reste affichée
+            return ''
+    return ''
 
 
 def lignes_html(desk, prefix, owner, role):
@@ -293,9 +311,12 @@ def lignes_html(desk, prefix, owner, role):
         vues = liste[:n]
         for a in vues:
             a['lecteur'] = identifiant_lecteur(desk, a['nature'], a['cle'])
+            a['livrable'] = livrable_de(desk, a)
         # 5.6.118 (lot H, H2) : alertes hors des premières lignes, chacune vers la file filtrée par son type
         corps = '<ol class="f96-lignes">%s</ol>%s%s' % (''.join(ligne_html(a) for a in vues), a_verifier_html(prefix, liste, vues), resume_html(prefix, liste, vues))
     elif liste:
+        for a in liste[:n]:
+            a['livrable'] = livrable_de(desk, a)
         corps = '<ol class="f96-lignes">%s</ol>' % ''.join(ligne_html(a) for a in liste[:n])
     elif complet:
         corps = '<p class="f96-vide">%s</p>' % e(T('rang.rien'))

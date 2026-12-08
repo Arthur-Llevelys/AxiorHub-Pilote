@@ -1,0 +1,19 @@
+/* AxiorHub 5.6.119 (lots B et C) — zones d'un formulaire PDF sans champs (C4) et exemples d'une règle de rédaction proposée (B1).
+   Le script de l'écran des zones pose les mêmes règles par CSSOM : la page reste correcte avant la réunion de cette feuille. */
+.f119-zones .f119-apercu { max-width: 100%; overflow-x: auto; }
+.f119-zones .f119-page { position: relative; max-width: 100%; margin: 0 0 16px; border: 1px solid var(--ax-border, #cbd5e1); background: #fff; }
+.f119-zones .f119-calque { position: absolute; box-sizing: border-box; cursor: move; touch-action: none; }
+.f119-zones .f119-calque:focus-visible { outline: 2px solid var(--ax-focus, #1d4ed8); outline-offset: 2px; }
+.f119-zones .f119-etiquette { position: absolute; left: 0; top: -1.1em; font-size: 11px; white-space: nowrap; pointer-events: none; }
+.f119-zones .f119-tableau { max-width: 100%; }
+.f119-zones .f119-ligne { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; padding: 8px 0;
+  border-bottom: 1px solid var(--ax-border, #e2e8f0); }
+.f119-zones .f119-champ { display: flex; flex-direction: column; gap: 2px; margin: 0; min-width: 0; }
+.f119-zones .f119-garder { flex-direction: row; align-items: center; flex-basis: 100%; }
+.f119-zones .f119-champ input[type=number] { width: 6em; }
+.f119-zones .f119-champ input[name=label] { width: 14em; max-width: 100%; }
+.v88-memoire .c119-exemples { margin: 6px 0; }
+.v88-memoire .c119-exemples ul { margin: 4px 0 0; padding-left: 1.2em; }
+.v88-memoire .c119-exemples li { margin: 0 0 6px; overflow-wrap: anywhere; }
+.t5694 .t119-export fieldset { max-width: 100%; }
+.t5694 .t119-export label { margin-right: 12px; }

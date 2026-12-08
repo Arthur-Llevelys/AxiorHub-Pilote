@@ -182,9 +182,18 @@ def _connexions(desk, auth, prefix, env, cap):
     except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
         _z108 += _section('<section class="ax-card" id="docassemble56117"><h2>Questionnaires Docassemble (facultatif)</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
     return (_g103 +_section(_gmail97(desk, prefix, owner, role52, _args52)) +_section(_connexions52(desk, prefix, owner, role52, _args52, _retour52)) + _z108 + (_repliee(_meteo96(desk, prefix, role52)) if role52 == 'administrateur' else '') +
-            _section(html) + (_renvoi_openwebui(prefix) if role52 == 'administrateur' else '') + _section(_app_nextcloud(desk, prefix, auth)) + _repliee(_talk(desk, owner, prefix)) +
+            _section(html) + _fonoster119(desk, prefix, role52) + (_renvoi_openwebui(prefix) if role52 == 'administrateur' else '') + _section(_app_nextcloud(desk, prefix, auth)) + _repliee(_talk(desk, owner, prefix)) +
             _section(_agenda97(desk, owner, role52, prefix)) + _repliee(_microsoft(desk, prefix, env)) +   # 5.6.113 : Talk et Agenda Microsoft 365 repliés par défaut
             _section(_links(prefix, (('/mise-en-service', 'Mise en service : contrôles des services réels'),)), 'Vérifier'))
+
+
+def _fonoster119(desk, prefix, role):
+    """5.6.119 (lot D1) : Accueil administratif — moteur téléphonique (Fonoster : état, appel d'essai simulé), juste après les réglages."""
+    try:
+        from .fonoster56119 import section_html
+        return _section(section_html(desk, prefix, role))
+    except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
+        return _section('<section class="ax-card" id="fonoster56119"><h2>Accueil administratif : moteur téléphonique</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
 
 
 def _renvoi_openwebui(prefix):
@@ -288,6 +297,12 @@ def _ia(desk, auth, prefix, env, cap):
         body += _section(_decision109(desk, prefix, _actor109k(env)[1], _actor109k(env)[0]))
     except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
         body += _section('<section class="ax-card" id="decision56109"><h2>Organisation locale des demandes</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
+    try:   # 5.6.119 (lot C, C1) : « Recherche dans les documents » — seuil de proximité des passages (0,35 par défaut)
+        from .citations56119 import section_html as _citations119
+        from .web567 import actor as _actor119c
+        body += _section(_citations119(desk, prefix, _actor119c(env)[1]))
+    except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
+        body += _section('<section class="ax-card" id="citations56119"><h2>Recherche dans les documents</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
     try:   # 5.6.113 (lot 11) : socle de valeurs de l'IA, en tête de la consigne de tous les appels aux modèles et d'Open WebUI
         from .valeurs56113 import reglage_html as _valeurs113
         from .web567 import actor as _actor113v
@@ -305,6 +320,12 @@ def _ia(desk, auth, prefix, env, cap):
         body += _section(_profils118(desk, prefix, _actor118k(env)[1]))
     except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
         body += _section('<section class="ax-card" id="profils-sites"><h2>Profils de sites</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
+    try:   # 5.6.119 (lot A4) : « Enregistrer un parcours » (administrateur) : brouillon de profil, comparaison, nouvelle version jamais activée
+        from .enregistrement56119 import section_html as _enregistrement119
+        from .web567 import actor as _actor119e
+        body += _section(_enregistrement119(desk, prefix, _actor119e(env)[1]))
+    except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
+        body += _section('<section class="ax-card" id="enregistrement-parcours"><h2>Enregistrer un parcours</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
     try:   # 5.6.113 (lot 10) : traduction en direct, essai PolyTalk (désactivée par défaut ; installation par commande d'administration)
         from .traduction56113 import reglage_html as _traduction113
         from .web567 import actor as _actor113t
@@ -620,7 +641,14 @@ def _veille(desk, auth, prefix, env, cap):
 
 def _sources(desk, auth, prefix, env, cap):
     from .web5632 import sources_section
-    return _section(sources_section(desk))
+    corps = _section(sources_section(desk))
+    try:   # 5.6.119 (lot C, C6) : choix des sources par le code — familles, marquage réseau/local, groupes, lecture seule prioritaire
+        from .selection_sources5697 import section_html as _selection119
+        from .web567 import actor as _actor119s
+        corps += _section(_selection119(desk, _actor119s(env)[1]))
+    except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
+        corps += _section('<section class="ax-card" id="selection56119"><h2>Choix des sources</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
+    return corps
 
 
 def _comptes(desk, auth, prefix, env, cap):

@@ -58,6 +58,7 @@ FIELDS = (
  ('rag.qdrant_url','Index vectoriel Qdrant, facultatif (ex. http://127.0.0.1:6333) ; vide : recherche intégrée','optional_local_url','','Intelligence artificielle'),
  ('rag.embedding_model','Modèle d’embeddings de la recherche (Ollama) ; le changer fait recalculer l’index sémantique au fil de l’indexation','text','qwen3-embedding:0.6b','Intelligence artificielle'),   # 5.6.108 (lot L) : réglé par l'assistant « Configurer l'IA locale »
  ('ollama.num_ctx','Fenêtre de contexte (tokens)','integer',32768,'Intelligence artificielle'),
+ ('assistant.forcages','Permettre de forcer l’IA, les compétences ou les connecteurs depuis la zone d’instruction (tous, avocats ou aucun)','forcages_reglage','tous','Intelligence artificielle'),   # 5.6.119 (lot E4)
  # 5.6.34 (chap. 5) : profil du modèle local ; réglés depuis Paramètres › IA › Modèles locaux
  ('llm.profile','Profil du modèle','llm_profile','juridique','Profil du modèle'),
  ('llm.profile_version','Version du profil','integer',1,'Profil du modèle'),
@@ -102,12 +103,22 @@ FIELDS = (
  ('interfaces.openwebui','URL Open WebUI','url','https://ai.example.com','Interfaces'),
  ('interfaces.roundcube','URL Roundcube','url','https://mail.example.com/webmail/','Interfaces'),
  ('reception.administrative_scope_approved','Autoriser uniquement l’accueil administratif entrant','bool',False,'Accueil administratif'),
- ('reception.telephone_enabled','Activer Twilio Voice entrant','bool',False,'Accueil administratif'),
+ ('reception.telephone_enabled','Activer l’accueil téléphonique entrant (Twilio Voice ou Fonoster, selon le moteur choisi)','bool',False,'Accueil administratif'),
  ('reception.telephone_speech_enabled','Accueil conversationnel : l’appelant parle (motifs fermés, deux questions au plus)','bool',False,'Accueil administratif'),
  ('reception.speech_external_approved','J’accepte que la voix de l’appelant soit transcrite par Twilio (service externe payant, ≈ 0,02 $ par 15 s)','bool',False,'Accueil administratif'),
  ('reception.speech_notice','Annonce lue à l’appelant avant la reconnaissance vocale (IA, transcription Twilio, aucun enregistrement, aucun conseil juridique, touche 0 pour le clavier) — texte sous votre responsabilité','lines',[],'Accueil administratif'),
  ('reception.twilio_callback_url','URL HTTPS exacte du webhook /reception567/twilio','url','https://agent.example.com/reception567/twilio','Accueil administratif'),
  ('reception.twilio_auth_token_file','Auth Token Twilio pour vérifier la signature','secret','','Accueil administratif'),
+ ('reception.moteur','Moteur téléphonique de l’accueil (Twilio par défaut ; Fonoster sur le serveur du cabinet)','reception_moteur','twilio','Accueil administratif'),   # 5.6.119 (lot D1)
+ ('reception.fonoster_adresse','Adresse locale de Fonoster sur le serveur du cabinet (état, appel d’essai)','fonoster_adresse','','Accueil administratif'),
+ ('reception.fonoster_jeton_file','Jeton de liaison Fonoster ↔ AxiorHub (propre à cette installation)','secret','','Accueil administratif'),
+ ('reception.fonoster_reconnaissance','Reconnaissance de la parole avec Fonoster','fonoster_reconnaissance','locale','Accueil administratif'),
+ ('reception.fonoster_vocal_externe_approuve','J’accepte qu’un service vocal externe configuré dans Fonoster transcrive ou lise les appels (prestataire à admettre au registre)','bool',False,'Accueil administratif'),
+ ('reception.fonoster_voix','Voix de l’accueil avec Fonoster (voix Piper installée sur le serveur)','fonoster_voix','fr-femme','Accueil administratif'),
+ ('reception.sip_domaine','Ligne SIP : domaine (serveur de l’opérateur, indiqué dans votre espace client)','sip_hote','','Accueil administratif'),
+ ('reception.sip_proxy','Ligne SIP : proxy sortant (facultatif, indiqué par l’opérateur)','sip_hote','','Accueil administratif'),
+ ('reception.sip_identifiant_file','Ligne SIP : identifiant du compte','secret','','Accueil administratif'),
+ ('reception.sip_mot_de_passe_file','Ligne SIP : mot de passe du compte','secret','','Accueil administratif'),
  ('reception.whatsapp_enabled','Activer les messages WhatsApp Business Cloud entrants','bool',False,'Accueil administratif'),
  ('reception.whatsapp_phone_number_id','Identifiant Meta du numéro Business','text','','Accueil administratif'),
  ('reception.whatsapp_app_secret_file','Secret de l’application Meta (signature)','secret','','Accueil administratif'),
@@ -207,6 +218,12 @@ def docker_plan(data):
 
 
 def _validate(kind,value,key):
+    if kind in ('reception_moteur','fonoster_reconnaissance','fonoster_voix','fonoster_adresse','sip_hote'):   # 5.6.119 (lot D1) : accueil Fonoster
+        from .fonoster56119 import valider_reglage
+        return valider_reglage(kind,value)
+    if kind=='forcages_reglage':   # 5.6.119 (lot E4) : tous (défaut), avocats ou aucun
+        from .forcages56119 import valider_reglage
+        return valider_reglage(value)
     if kind=='local_dir':   # 5.6.22 : chemin absolu d'un répertoire existant, jamais la racine du système ; vide = WebDAV
         from pathlib import Path as _Path
         value=str(value or '').strip()

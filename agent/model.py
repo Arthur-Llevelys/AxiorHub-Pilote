@@ -516,6 +516,9 @@ def routed_config(config, purpose):
     if purpose=='browser_navigation' and 'ollama' in config:   # 5.6.109 (lot O, G24) : modèle du navigateur résolu et verrouillé (ni routeur automatique, ni hybride, ni secours)
         from .navigateur56109 import config_navigateur
         return config_navigateur(config)
+    from .forcages56119 import config_forcee as _force56119   # 5.6.119 (lot E3) : modèle forcé par l'utilisateur (ce modèle seul, aucun repli) ;
+    _f56119=_force56119(config,purpose,role)                # jamais pour le contrôle (relecture), le navigateur ni le tri ; None sans choix forcé
+    if _f56119 is not None:return _f56119
     from .choix_modele56109 import resoudre as _choix56109   # 5.6.109 (lot T) : modèle fixé par l'administrateur pour cette fonction (ce modèle seul,
     _pin56109=_choix56109(config,purpose,role)            # à l'intersection de la politique) ; None sans choix : chemin historique inchangé
     if _pin56109 is not None:return _pin56109

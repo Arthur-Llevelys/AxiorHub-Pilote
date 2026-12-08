@@ -224,6 +224,30 @@ def allowed(role, method, path, action=''):
     if api == 'm56118/profils' or api.startswith('m56118/profils/'):   # 5.6.118 (lot K1) : profils de sites (lecture seule, trois rôles)
         from .profils_web56118 import allowed as allowed56118k
         return allowed56118k(role, method, api)
+    if api.startswith('m56119/citations/'):   # 5.6.119 (lot C, C1) : seuil de proximité (réglage : administrateur)
+        from .citations56119 import allowed as allowed56119c
+        return allowed56119c(role, method, api)
+    if api.startswith('m56119/fonoster/'):   # 5.6.119 (lot D1) : accueil Fonoster — état, appel d'essai simulé (administrateur seulement)
+        from .fonoster56119 import allowed as allowed56119f
+        return allowed56119f(role, method, api)
+    if api == 'm56119/enregistrement' or api.startswith('m56119/enregistrement/'):   # 5.6.119 (lot A4) : enregistrer un parcours (administrateur seulement)
+        from .enregistrement56119 import allowed as allowed56119e
+        return allowed56119e(role, method, api)
+    if api.startswith('m56119/versions/'):   # 5.6.119 (lot C, C2) : comparaison d'un article à deux dates (trois rôles)
+        from .versions_texte56119 import allowed as allowed56119v
+        return allowed56119v(role, method, api)
+    if api.startswith('m56119/creneaux/'):   # 5.6.119 (C8.1) : « Placer mes tâches » (trois rôles ; droit « agenda » relu par le module pour réserver)
+        from .creneaux56119 import allowed as allowed56119cr
+        return allowed56119cr(role, method, api)
+    if api.startswith('m56119/carte/'):   # 5.6.119 (C8.2) : carte mentale (trois rôles ; dossier et droit « Exporter » relus par le module)
+        from .carte_mentale56119 import allowed as allowed56119k
+        return allowed56119k(role, method, api)
+    if api.startswith('m56119/impot/'):   # 5.6.119 (C8.3) : impôt latent (trois rôles ; dossier et droit « Exporter » relus par le module)
+        from .impot_latent56119 import allowed as allowed56119i
+        return allowed56119i(role, method, api)
+    if api.startswith('m56119/selection/'):   # 5.6.119 (lot C, C6) : choix des sources (réglages : administrateur)
+        from .selection_sources5697 import allowed as allowed56119s
+        return allowed56119s(role, method, api)
     if api.startswith('m56118/moteur/'):   # 5.6.118 (lot E) : moteur local (réglages : administrateur ; « Refuser » d'une conversation : trois rôles, fil et dossier relus par le service)
         from .moteur56118 import allowed as allowed56118e
         return allowed56118e(role, method, api)
@@ -447,7 +471,7 @@ def allowed(role, method, path, action=''):
     if role == 'assistant':
         if api:
             from .permissions567 import WORK_API
-            return (api in WORK_API and api.startswith(ASSISTANT_API)) or api in ('m567/mission/create', 'm567/mission/control', 'm567/profile', 'm567/speech', 'm567/auto', 'm568/voice/turn', 'm568/speech', 'm568/speech/preview')   # 5.6.115 (C3) : m567/auto
+            return (api in WORK_API and api.startswith(ASSISTANT_API)) or api in ('m567/mission/create', 'm567/mission/control', 'm567/profile', 'm567/speech', 'm567/auto', 'm568/voice/turn', 'm568/speech', 'm568/speech/preview', 'm567/forcages/automatique')   # 5.6.115 (C3) : m567/auto ; 5.6.119 (lot E3) : « Revenir au choix automatique »
         if path == '/action':
             return action in ASSISTANT_ACTIONS
         return path in ASSISTANT_PATHS
@@ -911,6 +935,8 @@ class StandaloneAuth:
             return self._proxy(env, start, None, preserve_authorization=True)
         if path in ('/reception567/twilio','/reception567/whatsapp'):
             return self._proxy(env,start,None,preserve_authorization=True)
+        if path == '/reception56119/fonoster' and env.get('REQUEST_METHOD') == 'POST':   # 5.6.119 (lot D1) : pont Fonoster (signature et adresse locale vérifiées par le service)
+            return self._proxy(env, start, None, preserve_authorization=True)
         if path in ('/liaison-ia/v1/reclamer', '/liaison-ia/v1/etat', '/liaison-ia/v1/recevoir') and env.get('REQUEST_METHOD') == 'POST':
             # 5.6.97 (A05) : appels natifs d'AxiorHub Poste (preuve dans l'en-tête Bearer) ; la session de l'administrateur qui a créé la
             # liaison est relue ICI, dans la base des comptes, à chaque appel (déconnexion = liaison close).

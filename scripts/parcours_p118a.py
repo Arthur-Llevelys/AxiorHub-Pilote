@@ -26,6 +26,12 @@ DEMANDE = 'Rédige les CGV de la société KERVILAC'
 PRODUITS = 'matériel de cuisine professionnel (fictif)'
 
 
+
+def _libreoffice_present():
+    """5.6.119 (lot 0, 0.8) : même recherche que le produit (portable.which), qui honore AXIORHUB_SANS_OUTILS en essai."""
+    from agent.portable import which
+    return bool(which('libreoffice') or which('soffice'))
+
 def verifier(condition, message):
     H._nav().verifier(condition, message)
 
@@ -225,7 +231,7 @@ def p118a_acte(banc, s):
         rep = p.evaluate('async (u) => { const r = await fetch(u, {credentials: "same-origin"}); return await r.json(); }',
                          banc.url + '/api440/m56118/resultat/carte?mission=' + mission)
         verifier(rep['validable'], 'ensemble non validable après la correction')
-        if shutil.which('libreoffice') or shutil.which('soffice'):   # sans LibreOffice, le PDF reste « non produit » : même contenu, même empreinte
+        if _libreoffice_present():   # sans LibreOffice, le PDF reste « non produit » : même contenu, même empreinte
             verifier(rep['empreinte'] != donnees['empreinte'], 'nouvelle empreinte attendue après la correction')
         O._voir(p, '.r118-elements')
         s.capture(sortie / 'P118a-correction-1920.png')

@@ -15,6 +15,7 @@ from pathlib import Path
 import sys
 import time
 from urllib.parse import urlencode
+from parcours_delai import facteur as _facteur_delai   # noqa: E402 — 5.6.119 (lot 0, 0.9) : délais × AXIORHUB_FACTEUR_DELAI
 
 ROOT = Path(__file__).resolve().parent.parent
 NAV = None
@@ -55,7 +56,7 @@ def _semer(banc, nom, brut):
 
 
 def _attendre(p, expression, secondes=30.0):
-    fin = time.time() + secondes
+    fin = time.time() + secondes * _facteur_delai()
     while time.time() < fin:
         try:
             v = p.evaluate(expression)

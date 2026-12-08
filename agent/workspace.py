@@ -473,6 +473,8 @@ def chat(desk,args,dav,model,box=None,return_result=False):
         from .references56108 import verrouiller_reponse
         result['answer'],_limites56108=verrouiller_reponse(desk,model,result.get('answer'),[question]+[' '.join(str(s.get(k) or '') for k in ('title','reference','excerpt','subject')) for s in sources])
         result['limits']=list(result.get('limits') or [])+_limites56108
+        from .citations56119 import annoter_reponse   # 5.6.119 (lot C, C1) : référence absente des sources → phrase « [À relire] » et limite dite
+        annoter_reponse(result,sources)
     societe5688.poser_reponse(result,controle)   # 5.6.88 : posé par le logiciel, quoi que le modèle ait écrit
     result=_annoter56106(_vision56106,result,return_result)   # 5.6.106 (lot I) : « Image masquée avant envoi : N zones noircies » ou motif du texte seul
     if juridique5649.summary(legal):result['limits'].append(juridique5649.summary(legal))

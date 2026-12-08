@@ -44,7 +44,7 @@ EXPORT = (('missions', 'echanges_des_missions', 'echanges56118', 'desk.sqlite3',
 ETATS = {'autorise': 'Autorisé', 'commence': 'Commencé', 'confirme': 'Confirmé', 'refuse': 'Refusé (rien n’est parti)', 'incertain': 'Incertain'}
 FINAUX = ('confirme', 'refuse', 'incertain')
 GENRES = {'modele': 'Modèle', 'registre': 'Registre', 'source_juridique': 'Source juridique', 'recherche_web': 'Recherche web',
-          'navigateur': 'Navigateur supervisé', 'service': 'Service'}
+          'navigateur': 'Navigateur supervisé', 'lecture_http': 'Lecture sans navigateur', 'service': 'Service'}
 CATEGORIES = {'texte_demande': 'Texte de la demande', 'contenu_dossier': 'Contenu du dossier (pseudonymisé si externe)', 'pieces': 'Pièces choisies',
               'courriel': 'Courriel', 'identite_societe': 'Identité d’une société', 'requete_juridique': 'Requête juridique',
               'requete_web': 'Termes de recherche', 'adresse_page': 'Adresse de la page', 'requete': 'Requête au service'}
@@ -311,6 +311,9 @@ def pour_modele(cfg, stage=''):
     if ech is not None:
         cfg['_echange56118'] = ech.id
         ech._jeton = _COURANT.set(ech)
+        if cfg.get('forcage56119'):   # 5.6.119 (lot E3) : modèle forcé depuis la zone d'instruction : « choisi par l'utilisateur »
+            from .forcages56119 import noter_echange
+            noter_echange(state_dir, ech.id)
     return ech
 
 

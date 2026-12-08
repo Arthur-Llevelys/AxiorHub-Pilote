@@ -134,6 +134,8 @@ def ensure_schema(desk):
         desk.db.commit()
     desk.db.executescript(SCHEMA)
     desk.db.commit()
+    if len(_SCHEMA_PRET) > 256:   # 5.6.119 (R2) : une clé par connexion ouverte (id) : ensemble borné, préparation rejouable refaite une fois
+        _SCHEMA_PRET.clear()
     _SCHEMA_PRET.add(cle)
 
 

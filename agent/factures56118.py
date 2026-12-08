@@ -29,6 +29,13 @@ pour le prospect de ce mail ») → carte ``facture56118`` (gardée en base, rel
    ou, sans messagerie configurée, fichier .eml non envoyé (« X-Unsent ») à ouvrir dans la messagerie. Le message de l'assistant ne vaut pas
    preuve : seuls l'objet retrouvé et le fichier relu comptent. L'avocat valide l'ensemble, puis émet et envoie lui-même.
 
+6. **Portée de la vérification** (5.6.119, recommandation R02 de l'audit de la 5.6.118) : la carte distingue « Fichiers locaux vérifiés »
+   (PDF contrôlé et projet .eml : présents, même empreinte ; aucun réseau) et « État chez le prestataire ». **Vérifier chez le
+   prestataire** relit, dans le travail de fond (phase « verifier »), le devis ou la facture d'Invoice Ninja (toujours brouillon, même
+   client, même PDF) et le projet de courriel dans « Brouillons » (présent, marqué brouillon, même destinataire, même pièce jointe) :
+   lectures seulement ; un point non relu (service injoignable, accès refusé, saisie guidée) donne « Vérification distante incomplète » ;
+   rien n'est jamais recréé, redéposé ni renvoyé. L'état de la fiche et l'empreinte de la carte validée ne changent pas.
+
 Jamais d'envoi, jamais de passage en « émise » par le logiciel. Travail de fond ``facture56118`` (BEGIN IMMEDIATE → enqueue → commit →
 notify_queued) pour tout appel réseau (Invoice Ninja, messagerie). Aucune suppression. Données fictives dans les essais.
 """
@@ -60,11 +67,12 @@ OUTILS = {'invoice_ninja': 'Invoice Ninja', 'indy': 'Indy'}
 TAUX = {200: '20 %', 100: '10 %', 55: '5,5 %', 0: '0 % (exonéré ou autoliquidé)'}
 ETATS = {'a_completer': 'Informations à compléter', 'prete': 'Fiche prête : à valider avant toute écriture', 'en_cours': 'Préparation en cours',
          'saisie_guidee': 'Saisie guidée : à recopier dans l’outil', 'a_valider': 'Résultat à valider', 'partiel': 'Résultat incomplet : à reprendre',
+         'annulee': 'Annulé',
          'incertain': 'Écriture incertaine : à rapprocher', 'refusee': 'Refusé : aucune écriture faite', 'validee': 'Validé par l’avocat (rien n’est envoyé)'}
 VOIES = {'invoice_ninja_api': 'Invoice Ninja (API, brouillon)', 'saisie_guidee': 'Saisie guidée (vous recopiez la fiche)',
          'indy_navigateur': 'Indy (navigateur supervisé), puis votre contrôle', 'refus': 'Aucune voie : refus'}
 PANNEAU = {'a_completer': 'choix_requis', 'prete': 'choix_requis', 'en_cours': 'en_cours', 'saisie_guidee': 'choix_requis', 'a_valider': 'projet_a_relire',
-           'partiel': 'interrompue', 'incertain': 'interrompue', 'refusee': 'interrompue', 'validee': 'projet_a_relire'}
+           'annulee': 'annulee', 'partiel': 'interrompue', 'incertain': 'interrompue', 'refusee': 'interrompue', 'validee': 'projet_a_relire'}
 ORIGINES = {'demande': 'votre demande', 'courriel': 'le courriel', 'dossier': 'la fiche client du dossier', 'avocat': 'votre saisie',
             'recherche_entreprises': 'Recherche d’entreprises', 'calcul': 'calcul d’AxiorHub', 'defaut': 'valeur par défaut, à confirmer',
             'modele_local': 'lecture par le modèle local (valeur présente dans la demande)'}
@@ -102,10 +110,51 @@ MESSAGES = {
     'client_homonymes_a_choisir': 'Plusieurs clients portent ce nom dans l’outil, sans SIREN ni TVA pour les départager : indiquez le SIREN dans la fiche.',
     'client_plusieurs_fiches_meme_siren': 'Plusieurs fiches clients portent ce SIREN dans l’outil : réunissez-les dans l’outil avant de continuer.',
     'client_plusieurs_fiches_meme_tva': 'Plusieurs fiches clients portent ce numéro de TVA dans l’outil : réunissez-les dans l’outil avant de continuer.',
+    # 5.6.119 (audit 5.6.118, B118-02, B118-04, B118-05)
+    'resultat_a_reverifier': 'Un fichier a été modifié, supprimé ou ne peut plus être vérifié : relisez le résultat avant de valider.',
+    'droit_depot_retire': 'Le droit de déposer un brouillon n’est pas accordé à ce compte. Le devis et le PDF restent disponibles.',
+    'droit_validation_retire': 'Le droit de valider n’est pas accordé à ce compte.',
+    'client_identifiants_contradictoires': 'La fiche Invoice Ninja présente des identifiants contradictoires : vérifiez le client avant de préparer le devis.',
+    # 5.6.119 (audit 5.6.118, R02) : vérification chez le prestataire
+    'rien_a_verifier_a_distance': 'Rien n’a encore été déposé chez le prestataire : il n’y a rien à vérifier à distance.',
+    'verification_deja_en_cours': 'Une vérification chez le prestataire est déjà en cours : son résultat s’affichera ici.',
 }
+# 5.6.119 (audit 5.6.118, R02) : la carte distingue « fichiers locaux vérifiés » et « état chez le prestataire ». La relecture distante ne
+# fait que LIRE (devis ou facture d'Invoice Ninja, projet de courriel dans « Brouillons ») ; un échec ou une indisponibilité est dit
+# « vérification distante incomplète » ; rien n'est jamais recréé, redéposé ni renvoyé.
+VERIF_ETATS = {'en_cours': 'Vérification chez le prestataire en cours…',
+               'complete': 'Vérification distante complète : tout est conforme chez le prestataire.',
+               'ecarts': 'Écarts constatés chez le prestataire : relisez-les avant de valider.',
+               'incomplete': 'Vérification distante incomplète : un point n’a pas pu être relu chez le prestataire.'}
+VERIF_POINTS = {'brouillon_statut': 'Toujours en brouillon dans l’outil', 'brouillon_client': 'Même client dans l’outil',
+                'brouillon_pdf': 'Même PDF rendu par l’outil', 'courriel_present': 'Projet de courriel toujours dans « Brouillons »',
+                'courriel_destinataire': 'Projet de courriel : même destinataire', 'courriel_piece': 'Projet de courriel : même pièce jointe'}
+VERIF_POINT_ETATS = {'conforme': 'Conforme', 'ecart': 'Écart', 'indisponible': 'Non relu', 'non_verifiable': 'Non vérifiable à distance'}
+VERIF_MOTIFS = {
+    'statut_change': 'L’objet n’est plus un brouillon dans l’outil : il a peut-être été émis.',
+    'client_change': 'Le client rattaché dans l’outil n’est plus celui de la fiche.',
+    'pdf_different': 'Le PDF rendu par l’outil n’est plus celui qui a été contrôlé (total TTC ou client absent).',
+    'pdf_regenere': 'Le PDF rendu par l’outil a été régénéré : il n’est plus identique, mais porte toujours le total TTC et le client de la fiche.',
+    'objet_absent': 'L’objet n’existe plus dans l’outil (supprimé ou archivé).',
+    'acces_refuse': 'L’outil a refusé la lecture (droits du jeton) : rien n’a été relu.',
+    'prestataire_indisponible': 'L’outil de facturation n’a pas pu être consulté (service indisponible ou réglage absent).',
+    'saisie_guidee': 'Brouillon saisi par vous dans l’outil : AxiorHub ne peut pas le relire chez le prestataire.',
+    'messagerie_indisponible': 'La messagerie n’a pas pu être consultée.',
+    'courriel_absent': 'Le projet de courriel n’est plus dans « Brouillons » (envoyé, déplacé ou supprimé).',
+    'courriel_plusieurs': 'Plusieurs projets portent le même identifiant dans « Brouillons ».',
+    'plus_brouillon': 'Le projet n’est plus marqué « brouillon » dans la messagerie.',
+    'destinataire_change': 'Le destinataire du projet de courriel a changé.',
+    'piece_changee': 'La pièce jointe du projet de courriel n’est plus le PDF contrôlé.',
+    'droit_retire': 'Le compte qui a demandé la vérification n’a plus le droit de facturer : rien n’a été relu.',
+    'travail_interrompu': 'La vérification a été interrompue avant la fin.',
+}
+VERIF_LOCALE = {'verifies': 'Fichiers locaux vérifiés : présents et identiques à ceux qui ont été contrôlés.',
+                'a_reverifier': 'Un fichier local a changé ou manque : relisez le résultat avant de valider.'}
+VERIF_NOTE = 'Aucun brouillon ni courriel n’est recréé ou renvoyé par cette vérification.'
 STATUTS = {'facture_introuvable': '404 Not Found', 'version_perimee': '409 Conflict', 'empreinte_differente': '409 Conflict', 'etat_incompatible': '409 Conflict',
            'cle_idempotence_deja_utilisee': '409 Conflict', 'role_insuffisant': '403 Forbidden', 'origine_ou_csrf_refuse': '403 Forbidden',
-           'route_inconnue': '404 Not Found', 'fiche_verrouillee': '409 Conflict'}
+           'route_inconnue': '404 Not Found', 'fiche_verrouillee': '409 Conflict',
+           'rien_a_verifier_a_distance': '409 Conflict', 'verification_deja_en_cours': '409 Conflict'}   # 5.6.119 (R02)
 BOITE = None          # essais : fabrique de la fausse messagerie (cfg → boîte) ; production : ``mailbox.Mailbox``
 
 
@@ -128,6 +177,8 @@ def ensure_schema(desk):
         desk.db.commit()
     desk.db.executescript(SCHEMA)
     desk.db.commit()
+    if len(_PRET) > 256:   # 5.6.119 (R2) : une clé par connexion ouverte : ensemble borné (le schéma, rejouable, est refait une fois)
+        _PRET.clear()
     _PRET.add(cle)
 
 
@@ -616,7 +667,68 @@ def carte_questions(qs):
 # ======================================================================================== stockage, accès
 def _row(desk, ident):
     ensure_schema(desk)
-    return desk.db.execute('SELECT * FROM factures56118 WHERE id=?', (str(ident or ''),)).fetchone()
+    row = desk.db.execute('SELECT * FROM factures56118 WHERE id=?', (str(ident or ''),)).fetchone()
+    return _projection_travail(desk, row)
+
+
+def _projection_travail(desk, row):
+    """Lecture sans écriture : une fin de travail ne reste pas affichée « en cours ».
+
+    Les hooks conservent aussi cet état en base. Cette projection rattrape une
+    ancienne ligne ou une interruption avant le hook, sans réactiver le job.
+    """
+    if row is None or row['etat'] != 'en_cours' or not row['job_id']:
+        return row
+    job = desk.db.execute('SELECT status FROM jobs WHERE id=?', (row['job_id'],)).fetchone()
+    if not job or job['status'] not in ('cancelled', 'error'):
+        return row
+    out = dict(row)
+    out['etat'] = 'annulee' if job['status'] == 'cancelled' else 'partiel'
+    out['message'] = ('Travail annulé : les éléments déjà créés restent conservés. Une reprise demande votre action explicite.'
+                      if job['status'] == 'cancelled' else
+                      'Travail interrompu : vérifiez les éléments déjà créés avec « Rapprocher » avant la reprise.')
+    return out
+
+
+def synchroniser_job(desk, job_id):
+    """Fin/annulation du job : même état dans la fiche. Aucun effet distant ni remise en file."""
+    ensure_schema(desk)
+    row = desk.db.execute("SELECT * FROM factures56118 WHERE job_id=? AND etat='en_cours'", (str(job_id),)).fetchone()
+    if row is None:
+        return False
+    vue = _projection_travail(desk, row)
+    if vue['etat'] == row['etat']:
+        return False
+    desk.db.execute("UPDATE factures56118 SET etat=?,message=?,version=version+1,maj_le=? WHERE id=? AND etat='en_cours' AND job_id=?",
+                    (vue['etat'], vue['message'], _now(), row['id'], str(job_id)))
+    desk.db.commit()
+    return True
+
+
+def _garde_travail(desk, row):
+    """Identité et rôle ACTUELS, droit de facturation et dossier avant chaque effet.
+
+    Un travail ancien sans auteur vérifiable ne devient pas un travail de
+    l'administrateur. Seule l'identité d'installation « cabinet » est stable.
+    """
+    from . import comptes56108 as C
+    from .invoice_ninja56118 import _droit
+    resultat = json.loads(row['resultat_json'] or '{}')
+    auteur = resultat.get(C.CLE)
+    if not isinstance(auteur, dict):
+        if row['auteur'] != 'cabinet' or C.profil(desk, row['auteur']) != 'installation':
+            raise Stop('auteur_non_verifiable')
+        auteur = C.noter_auteur(desk, 'cabinet', 'administrateur')
+    compte = C.verifier_auteur(desk, auteur, roles=C.ROLES_CONNUS, dossier=row['dossier'] or None)
+    _droit(desk, compte['owner'], compte['role'])
+    return compte['owner'], compte['role']
+
+
+def _garde_depot(desk, ident):
+    from .membres5650 import effective_rights
+    compte, role = _garde_travail(desk, _row(desk, ident))
+    if not effective_rights(desk.c['state_dir'], compte, role).get('deposer'):
+        raise Stop('droit_depot_retire')
 
 
 def _acces(desk, acteur, ident):
@@ -769,7 +881,11 @@ def vue(desk, acteur, ident):
             'controles': controles(desk, fiche), 'questions': carte_questions(manquants(fiche, sources, source)), 'courriel_source': bool(source),
             'saisie': _saisie_guidee(fiche, t) if r['etat'] in ('saisie_guidee', 'partiel') and r['voie'] in ('saisie_guidee', 'indy_navigateur') else [],
             'resultat': resultat or None, 'libelles': {'types': TYPES, 'outils': OUTILS, 'taux': {str(k): v for k, v in TAUX.items()}},
-            'dossier': r['dossier']}
+            'dossier': r['dossier'],
+            # 5.6.119 (R02) : deux portées distinctes — fichiers locaux vérifiés, état chez le prestataire (dernière relecture distante)
+            'verification_locale': verification_locale(desk, r, resultat) if resultat else None,
+            'verification_distante': _projection_verification(desk, resultat) if resultat else None,
+            'verification_distante_possible': bool(resultat) and _distant_possible(resultat) and r['etat'] not in ('en_cours', 'a_completer', 'prete')}
 
 
 # ======================================================================================== modifications de la fiche
@@ -939,6 +1055,8 @@ def preparer(desk, acteur, ident, data):
     cle_ecriture = r['id'] + ':' + empreinte(fiche)[:16]
     resultat = json.loads(r['resultat_json'] or '{}')
     resultat.update({'cle': cle_ecriture, 'empreinte_fiche': empreinte(fiche), 'valide_par': compte, 'valide_le': _now()})
+    from . import comptes56108 as C
+    resultat[C.CLE] = C.noter_auteur(desk, compte, role)
     job = None
     try:
         desk.db.execute('BEGIN IMMEDIATE')
@@ -972,7 +1090,7 @@ def preparer(desk, acteur, ident, data):
 
 def rapprocher(desk, acteur, ident, data):
     """Écriture incertaine (coupure) : la reprise RETROUVE l'objet par sa clé avant toute création (journal d'Invoice Ninja)."""
-    compte, _role = acteur
+    compte, role = acteur
     r = _acces(desk, acteur, ident)
     emp = _sha({'id': r['id'], 'action': 'rapprocher', 'version': data.get('version')})
     deja = _recu(desk, compte, data.get('cle'), emp)
@@ -980,16 +1098,20 @@ def rapprocher(desk, acteur, ident, data):
         return deja
     if int(data.get('version') or 0) != r['version']:
         raise Stop('version_perimee')
-    if r['etat'] not in ('incertain', 'partiel') or r['voie'] not in ('invoice_ninja_api', 'saisie_guidee', 'indy_navigateur'):
+    if r['etat'] not in ('incertain', 'partiel', 'annulee') or r['voie'] not in ('invoice_ninja_api', 'saisie_guidee', 'indy_navigateur'):
         raise Stop('etat_incompatible')
+    from . import comptes56108 as C
+    resultat = json.loads(r['resultat_json'] or '{}')
+    resultat[C.CLE] = C.noter_auteur(desk, compte, role)
     phase = 'brouillon' if r['voie'] == 'invoice_ninja_api' else 'courriel'
     if phase == 'courriel' and not (json.loads(r['resultat_json'] or '{}').get('pdf') or {}).get('sha256'):
         raise Stop('etat_incompatible')
     try:
         desk.db.execute('BEGIN IMMEDIATE')
         job = desk.enqueue(JOB, {'facture': r['id'], 'phase': phase, 'matter': r['dossier']}, transactional=True, origin='user')
-        desk.db.execute("UPDATE factures56118 SET etat='en_cours',job_id=?,message=?,version=version+1,maj_le=? WHERE id=?",
-                        (str(job), 'Rapprochement demandé : l’objet est d’abord recherché, jamais recréé à l’aveugle.', _now(), r['id']))
+        desk.db.execute("UPDATE factures56118 SET etat='en_cours',job_id=?,message=?,resultat_json=?,version=version+1,maj_le=? WHERE id=?",
+                        (str(job), 'Rapprochement demandé : l’objet est d’abord recherché, jamais recréé à l’aveugle.',
+                         json.dumps(resultat, ensure_ascii=False), _now(), r['id']))
         reponse = {'id': r['id'], 'etat': 'en_cours', 'job': job}
         _garder_recu(desk, compte, data.get('cle'), emp, reponse)
         desk.db.commit()
@@ -999,6 +1121,35 @@ def rapprocher(desk, acteur, ident, data):
         raise
     desk.notify_queued(job, {'facture': r['id'], 'matter': r['dossier']})
     return reponse
+
+
+def _relire_fichiers_resultat(desk, row, resultat):
+    """Valider le contenu conservé, pas seulement le manifeste en base.
+
+    Le contrôle reste celui des fichiers locaux préparés. Le statut courant
+    de l'objet Invoice Ninja et une modification manuelle du brouillon distant
+    doivent être présentés séparément ; aucune écriture de réconciliation ici.
+    """
+    racine = _dossier_fichiers(desk, row['id'])
+    def relire(nom, attendu, limite):
+        if not nom or Path(str(nom)).name != nom or not re.fullmatch(r'[0-9a-f]{64}', str(attendu or '')):
+            raise Stop('resultat_a_reverifier')
+        p = racine / nom
+        try:
+            if not p.is_file() or p.stat().st_size > limite:
+                raise Stop('resultat_a_reverifier')
+            raw = p.read_bytes()
+        except OSError:
+            raise Stop('resultat_a_reverifier') from None
+        if hashlib.sha256(raw).hexdigest() != attendu:
+            raise Stop('resultat_a_reverifier')
+        return raw
+    pdf = resultat.get('pdf') or {}
+    raw = relire(pdf.get('nom'), pdf.get('sha256'), MAX_POST_PDF)
+    controler_pdf(raw, json.loads(row['fiche_json']), (resultat.get('brouillon') or {}).get('reference') or '')
+    courriel = resultat.get('courriel') or {}
+    if courriel.get('mode') == 'eml':
+        relire(courriel.get('fichier'), courriel.get('sha256'), MAX_POST_PDF * 2)
 
 
 def valider(desk, acteur, ident, data):
@@ -1015,6 +1166,10 @@ def valider(desk, acteur, ident, data):
     emp = (resultat.get('carte') or {}).get('empreinte', '')
     if data.get('empreinte') and emp and str(data['empreinte']) != emp:   # 5.6.118 (lot O, O1) : la validation porte sur l'ensemble présenté
         raise Stop('empreinte_differente')
+    from .membres5650 import effective_rights
+    if not effective_rights(desk.c['state_dir'], compte, role).get('valider'):
+        raise Stop('droit_validation_retire')
+    _relire_fichiers_resultat(desk, r, resultat)
     resultat['valide'] = {'par': compte, 'le': _now(), 'envoye': False, 'emis': False, 'empreinte': emp}
     c = desk.db.execute("UPDATE factures56118 SET etat='validee',resultat_json=?,message=?,version=version+1,maj_le=? WHERE id=? AND version=?",
                         (json.dumps(resultat, ensure_ascii=False), 'Validé : émettez le document dans l’outil et envoyez le courriel vous-même.', _now(), r['id'],
@@ -1025,6 +1180,231 @@ def valider(desk, acteur, ident, data):
     desk.db.commit()
     desk.audit('factures56118_valide', {'id': r['id'], 'envoye': False})
     return vue(desk, acteur, ident)
+
+
+# ======================================================================================== 5.6.119 (R02) : portée de la vérification
+def verification_locale(desk, row, resultat):
+    """Fichiers locaux du résultat (PDF contrôlé, projet .eml) : présents et de même empreinte qu'au contrôle. Lecture seule, sans réseau.
+    Le contenu du PDF (total TTC, client) a été contrôlé à sa réception et l'est de nouveau à la validation (``_relire_fichiers_resultat``)."""
+    fichiers = []
+    racine = Path(desk.c['state_dir']) / 'factures56118' / row['id']
+    for genre, nom, sha in (('PDF contrôlé', (resultat.get('pdf') or {}).get('nom'), (resultat.get('pdf') or {}).get('sha256')),
+                            ('Projet de courriel (.eml)', (resultat.get('courriel') or {}).get('fichier') if (resultat.get('courriel') or {}).get('mode') == 'eml' else '',
+                             (resultat.get('courriel') or {}).get('sha256'))):
+        if not nom:
+            continue
+        etat = 'absent'
+        try:
+            p = racine / Path(str(nom)).name
+            if p.is_file():
+                etat = 'identique' if hashlib.sha256(p.read_bytes()).hexdigest() == sha else 'modifie'
+        except OSError:
+            etat = 'absent'
+        fichiers.append({'genre': genre, 'nom': str(nom), 'etat': etat})
+    if not fichiers:
+        return None
+    ok = all(f['etat'] == 'identique' for f in fichiers)
+    return {'etat': 'verifies' if ok else 'a_reverifier', 'message': VERIF_LOCALE['verifies' if ok else 'a_reverifier'], 'fichiers': fichiers}
+
+
+def _distant_possible(resultat):
+    b, m = resultat.get('brouillon') or {}, resultat.get('courriel') or {}
+    return bool(b.get('reference') or m.get('mode') == 'imap')
+
+
+def _projection_verification(desk, resultat):
+    """État affiché de la dernière vérification distante ; un travail annulé ou en erreur n'est jamais montré « en cours »."""
+    v = resultat.get('verification_distante')
+    if not isinstance(v, dict) or not v.get('etat'):
+        return None
+    v = dict(v)
+    if v['etat'] == 'en_cours' and v.get('job'):
+        job = desk.db.execute('SELECT status FROM jobs WHERE id=?', (v['job'],)).fetchone()
+        if job is None or job['status'] in ('cancelled', 'error'):
+            v.update(etat='incomplete', points=v.get('points') or [], motif='travail_interrompu')
+    v['libelle'] = VERIF_ETATS.get(v['etat'], '')
+    v['motif_libelle'] = VERIF_MOTIFS.get(v.get('motif'), '')
+    v['message'] = (v['libelle'] + ' ' + v['motif_libelle']).strip()
+    v['note'] = VERIF_NOTE
+    v['points'] = [dict(p, libelle=VERIF_POINTS.get(p.get('id'), ''), etat_libelle=VERIF_POINT_ETATS.get(p.get('etat'), ''),
+                        motif_libelle=VERIF_MOTIFS.get(p.get('motif'), '')) for p in v.get('points') or []]
+    for cle in ('auteur', 'jeton'):
+        v.pop(cle, None)
+    return v
+
+
+def verifier_distant(desk, acteur, ident, data):
+    """« Vérifier chez le prestataire » : relecture du devis (ou de la facture) dans Invoice Ninja et du projet de courriel dans « Brouillons »,
+    dans le travail de fond ``facture56118`` (phase « verifier ») : LECTURE seulement, aucune réémission. Clé d'idempotence ; une vérification
+    déjà en cours n'en lance pas une seconde."""
+    compte, role = acteur
+    r = _acces(desk, acteur, ident)
+    emp = _sha({'id': r['id'], 'action': 'verifier'})
+    deja = _recu(desk, compte, data.get('cle'), emp)
+    if deja is not None:
+        return deja
+    if r['etat'] in ('en_cours', 'a_completer', 'prete'):
+        raise Stop('etat_incompatible')
+    resultat = json.loads(r['resultat_json'] or '{}')
+    if not _distant_possible(resultat):
+        raise Stop('rien_a_verifier_a_distance')
+    from .invoice_ninja56118 import _droit
+    _droit(desk, compte, role)
+    vue_avant = _projection_verification(desk, resultat)
+    if vue_avant and vue_avant['etat'] == 'en_cours':
+        raise Stop('verification_deja_en_cours')
+    from . import comptes56108 as C
+    jeton = uuid.uuid4().hex
+    try:
+        desk.db.execute('BEGIN IMMEDIATE')
+        cur = desk.db.execute('SELECT resultat_json FROM factures56118 WHERE id=?', (r['id'],)).fetchone()
+        res = json.loads(cur['resultat_json'] or '{}')
+        job = desk.enqueue(JOB, {'facture': r['id'], 'phase': 'verifier', 'jeton': jeton, 'matter': r['dossier']}, transactional=True, origin='user')
+        res['verification_distante'] = {'etat': 'en_cours', 'jeton': jeton, 'job': job, 'demandee_par': compte, 'demandee_le': _now(),
+                                        'auteur': C.noter_auteur(desk, compte, role), 'points': []}
+        desk.db.execute('UPDATE factures56118 SET resultat_json=?,version=version+1,maj_le=? WHERE id=?', (json.dumps(res, ensure_ascii=False), _now(), r['id']))
+        reponse = {'id': r['id'], 'verification': 'en_cours', 'job': job, 'message': VERIF_ETATS['en_cours']}
+        _garder_recu(desk, compte, data.get('cle'), emp, reponse)
+        desk.db.commit()
+    except BaseException:
+        if desk.db.in_transaction:
+            desk.db.rollback()
+        raise
+    desk.notify_queued(job, {'facture': r['id'], 'matter': r['dossier']})
+    desk.audit('factures56118_verifier_distant', {'id': r['id'], 'job': job})
+    return reponse
+
+
+def _point(points, ident, etat, motif=''):
+    points.append({'id': ident, 'etat': etat, 'motif': motif})
+
+
+def _relire_brouillon_distant(desk, compte, role, r, fiche, resultat, points):
+    """Devis ou facture chez Invoice Ninja : toujours brouillon, même client, même PDF. Lecture seule (``invoice_ninja56118.relire``)."""
+    from .arret5643 import STOP_CODES
+    from .facturation5614 import NinjaError
+    from . import invoice_ninja56118 as N
+    b = resultat.get('brouillon') or {}
+    if not b.get('reference'):
+        return
+    if b.get('comment') == 'saisi_par_avocat' or not b.get('id') or fiche['outil'] != 'invoice_ninja':
+        _point(points, 'brouillon_statut', 'non_verifiable', 'saisie_guidee')
+        return
+    try:
+        lu = N.relire(desk, compte, role, b['entite'], b['id'], r['dossier'])
+    except NinjaError as ex:
+        motif = 'objet_absent' if ex.status == 404 else ('acces_refuse' if ex.status in (401, 403) else 'prestataire_indisponible')
+        _point(points, 'brouillon_statut', 'ecart' if ex.status == 404 else 'indisponible', motif)
+        return
+    except Stop as ex:
+        if _code(ex) in STOP_CODES:
+            raise
+        _point(points, 'brouillon_statut', 'indisponible', 'prestataire_indisponible')
+        return
+    except Exception:   # noqa: BLE001 — réseau, réponse illisible : dit « non relu », jamais une erreur
+        _point(points, 'brouillon_statut', 'indisponible', 'prestataire_indisponible')
+        return
+    _point(points, 'brouillon_statut', 'conforme' if str(lu.get('statut')) == '1' else 'ecart', '' if str(lu.get('statut')) == '1' else 'statut_change')
+    meme_client = bool(b.get('client_id')) and str(lu.get('client_id') or '') == str(b['client_id'])
+    _point(points, 'brouillon_client', 'conforme' if meme_client else 'ecart', '' if meme_client else 'client_change')
+    raw = lu.get('pdf')
+    if raw is None:
+        _point(points, 'brouillon_pdf', 'indisponible', 'prestataire_indisponible')
+    elif hashlib.sha256(raw).hexdigest() == (resultat.get('pdf') or {}).get('sha256'):
+        _point(points, 'brouillon_pdf', 'conforme')
+    else:
+        try:
+            controler_pdf(raw, fiche, b.get('reference') or '')
+            _point(points, 'brouillon_pdf', 'ecart', 'pdf_regenere')
+        except Stop:
+            _point(points, 'brouillon_pdf', 'ecart', 'pdf_different')
+
+
+def _relire_courriel_distant(desk, resultat, points):
+    """Projet de courriel dans « Brouillons » : présent une seule fois, marqué brouillon, même destinataire, même pièce jointe. Lecture seule."""
+    m = resultat.get('courriel') or {}
+    if m.get('mode') != 'imap':
+        return
+    if not _messagerie_imap(desk):
+        _point(points, 'courriel_present', 'indisponible', 'messagerie_indisponible')
+        return
+    from .maildraft5613 import find_existing
+    from .mailbox import Mailbox, addresses
+    cfg = desk.c['mail']
+    box = None
+    try:
+        box = BOITE(cfg) if BOITE is not None else Mailbox(cfg)
+        trouves = find_existing(box, m.get('dossier') or cfg.get('drafts') or 'Drafts', m.get('message_id') or '')
+    except Exception:   # noqa: BLE001 — messagerie injoignable : « non relu », rien n'est redéposé
+        _point(points, 'courriel_present', 'indisponible', 'messagerie_indisponible')
+        return
+    finally:
+        if box is not None:
+            try:
+                box.close()
+            except Exception:   # noqa: BLE001
+                pass
+    if len(trouves) != 1:
+        _point(points, 'courriel_present', 'ecart', 'courriel_absent' if not trouves else 'courriel_plusieurs')
+        return
+    saved = trouves[0]
+    brouillon = '\\Draft' in (getattr(saved, 'flags', None) or ())
+    _point(points, 'courriel_present', 'conforme' if brouillon else 'ecart', '' if brouillon else 'plus_brouillon')
+    meme = addresses(str(saved.msg.get('To', ''))) == addresses(m.get('destinataire') or '')
+    _point(points, 'courriel_destinataire', 'conforme' if meme else 'ecart', '' if meme else 'destinataire_change')
+    pj = _pieces_pdf(saved.msg)
+    piece = len(pj) == 1 and hashlib.sha256(pj[0].get_payload(decode=True) or b'').hexdigest() == m.get('piece_sha256')
+    _point(points, 'courriel_piece', 'conforme' if piece else 'ecart', '' if piece else 'piece_changee')
+
+
+def _verification_travail(desk, args):
+    """Phase « verifier » du travail ``facture56118`` : compte du demandeur relu, pause relue, puis LECTURES seulement. Résultat rangé sous
+    ``resultat.verification_distante`` (version de la fiche incrémentée) ; l'état de la fiche et l'empreinte de la carte ne changent pas."""
+    from .arret5643 import STOP_CODES
+    from .pause5629 import checkpoint
+    from . import comptes56108 as C
+    from .invoice_ninja56118 import _droit
+    r = _row(desk, str((args or {}).get('facture') or ''))
+    if r is None:
+        return {'etat': 'introuvable'}
+    resultat = json.loads(r['resultat_json'] or '{}')
+    v = resultat.get('verification_distante') or {}
+    if v.get('jeton') != (args or {}).get('jeton') or v.get('etat') != 'en_cours':
+        return {'etat': 'perimee'}
+    fiche = json.loads(r['fiche_json'])
+    points, motif = [], ''
+    try:
+        compte = C.verifier_auteur(desk, v.get('auteur') or {}, roles=C.ROLES_CONNUS, dossier=r['dossier'] or None)
+        _droit(desk, compte['owner'], compte['role'])
+    except Stop as ex:
+        if _code(ex) in STOP_CODES:
+            raise
+        motif = 'droit_retire'
+    if not motif:
+        checkpoint(desk)
+        _relire_brouillon_distant(desk, compte['owner'], compte['role'], r, fiche, resultat, points)
+        checkpoint(desk)
+        _relire_courriel_distant(desk, resultat, points)
+    etats = {p['etat'] for p in points}
+    etat = 'incomplete' if motif or not points or etats & {'indisponible', 'non_verifiable'} else ('ecarts' if 'ecart' in etats else 'complete')
+    try:
+        desk.db.execute('BEGIN IMMEDIATE')
+        cur = desk.db.execute('SELECT resultat_json FROM factures56118 WHERE id=?', (r['id'],)).fetchone()
+        res = json.loads(cur['resultat_json'] or '{}')
+        actuel = res.get('verification_distante') or {}
+        if actuel.get('jeton') != v.get('jeton'):
+            desk.db.rollback()
+            return {'etat': 'perimee'}
+        actuel.update(etat=etat, points=points, motif=motif, faite_le=_now())
+        res['verification_distante'] = actuel
+        desk.db.execute('UPDATE factures56118 SET resultat_json=?,version=version+1,maj_le=? WHERE id=?', (json.dumps(res, ensure_ascii=False), _now(), r['id']))
+        desk.db.commit()
+    except BaseException:
+        if desk.db.in_transaction:
+            desk.db.rollback()
+        raise
+    desk.audit('factures56118_verification_distante', {'id': r['id'], 'etat': etat, 'points': [(p['id'], p['etat']) for p in points]})
+    return {'etat': etat}
 
 
 # ======================================================================================== PDF rouvert et contrôlé
@@ -1154,6 +1534,7 @@ def projet_courriel(desk, owner, ident, fiche, reference, pdf_nom, pdf_raw):
         msg['X-Unsent'] = '1'
         brut = msg.as_bytes(policy=policy.SMTP)
         p = _dossier_fichiers(desk, ident) / 'projet-de-courriel.eml'
+        _garde_travail(desk, _row(desk, ident))
         p.write_bytes(brut)
         from email.parser import BytesParser
         relu = BytesParser(policy=policy.default).parsebytes(p.read_bytes())
@@ -1163,6 +1544,7 @@ def projet_courriel(desk, owner, ident, fiche, reference, pdf_nom, pdf_raw):
         return {**base, 'mode': 'eml', 'fichier': p.name, 'sha256': hashlib.sha256(brut).hexdigest(), 'verifie': True}
     from .maildraft5613 import find_existing
     from .mailbox import Mailbox
+    _garde_depot(desk, ident)
     cfg = desk.c['mail']
     box = BOITE(cfg) if BOITE is not None else Mailbox(cfg)
     try:
@@ -1171,6 +1553,7 @@ def projet_courriel(desk, owner, ident, fiche, reference, pdf_nom, pdf_raw):
         if not trouves:
             from .pause5629 import checkpoint
             checkpoint(desk)
+            _garde_depot(desk, ident)
             try:
                 box.append_draft(msg)
             except Exception as ex:   # noqa: BLE001 — réponse perdue : jamais de second dépôt aveugle, on relit
@@ -1281,6 +1664,8 @@ def executer(desk, args):
     from .arret5643 import STOP_CODES
     from .pause5629 import checkpoint
     ensure_schema(desk)
+    if str((args or {}).get('phase') or '') == 'verifier':   # 5.6.119 (R02) : relecture chez le prestataire, sans écriture distante
+        return _verification_travail(desk, args)
     r = _row(desk, str((args or {}).get('facture') or ''))
     if r is None or r['etat'] != 'en_cours':
         return {'etat': 'introuvable' if r is None else r['etat']}
@@ -1291,8 +1676,7 @@ def executer(desk, args):
     acteur = (r['auteur'], r['role'] or 'avocat')
     phase = str((args or {}).get('phase') or 'brouillon')
     try:
-        from .invoice_ninja56118 import _droit
-        _droit(desk, *acteur)
+        acteur = _garde_travail(desk, r)
     except Stop as ex:
         _etape(resultat, 'brouillon', ETAPES['brouillon'], 'refuse', _code(ex))
         return _terminer(desk, r, fiche, resultat, 'refusee', MESSAGES.get(_code(ex), 'Droit retiré : rien n’est écrit.'))
@@ -1301,7 +1685,8 @@ def executer(desk, args):
         from .facturation5614 import NinjaError
         try:
             checkpoint(desk)
-            b = N.brouillon(desk, acteur[0], acteur[1], fiche, resultat['cle'], dossier=r['dossier'])
+            b = N.brouillon(desk, acteur[0], acteur[1], fiche, resultat['cle'], dossier=r['dossier'],
+                            avant_ecriture=lambda: _garde_travail(desk, _row(desk, r['id'])))
         except NinjaError as ex:
             code = _code(ex)
             if ex.status in (401, 403):
@@ -1329,6 +1714,7 @@ def executer(desk, args):
             return _terminer(desk, r, fiche, resultat, 'partiel', 'L’objet retrouvé n’est pas un brouillon : vérifiez-le dans Invoice Ninja.')
         try:
             checkpoint(desk)
+            acteur = _garde_travail(desk, _row(desk, r['id']))
             raw = N.telecharger_pdf(desk, b['entite'], b['id'])
             ctl = controler_pdf(raw, fiche, b['reference'])
             nom = _nom_pdf(fiche, b['reference'])
@@ -1399,6 +1785,8 @@ def saisie(desk, acteur, ident, data):
     resultat['brouillon'] = {'etat': 'brouillon', 'entite': 'quote' if fiche['type'] == 'devis' else 'invoice', 'id': '', 'numero': reference, 'reference': reference,
                              'client': fiche['client']['denomination'], 'total_ttc_centimes': t['ttc_centimes'], 'lien': _lien_outil(desk, fiche),
                              'comment': 'saisi_par_avocat', 'ecarts': [], 'verifie': False, 'outil': fiche['outil']}
+    from . import comptes56108 as C
+    resultat[C.CLE] = C.noter_auteur(desk, compte, role)
     resultat['pdf'] = {**ctl, 'nom': nom, 'source': 'export de %s joint par l’avocat' % OUTILS[fiche['outil']]}
     _etape(resultat, 'brouillon', ETAPES['brouillon'], 'fait', 'saisi_par_avocat')
     _etape(resultat, 'pdf', 'PDF rouvert et contrôlé', 'fait')
@@ -1565,10 +1953,11 @@ def api(env, desk, auth, prefix, name, args, method):
             raise Stop('route_inconnue')
         from .web440 import check_post
         data = check_post(env, auth)
-        actions = {'fiche': modifier, 'identite': identite, 'preparer': preparer, 'saisie': saisie, 'rapprocher': rapprocher, 'valider': valider}
+        actions = {'fiche': modifier, 'identite': identite, 'preparer': preparer, 'saisie': saisie, 'rapprocher': rapprocher, 'valider': valider,
+                   'verifier': verifier_distant}   # 5.6.119 (R02) : « Vérifier chez le prestataire » (lecture seule, travail de fond)
         if len(parts) == 2 and parts[1] in actions:
             reponse = actions[parts[1]](desk, acteur, ident, data)
-            return out(reponse, '202 Accepted' if parts[1] in ('preparer', 'saisie', 'rapprocher') and reponse.get('job') else '200 OK')
+            return out(reponse, '202 Accepted' if parts[1] in ('preparer', 'saisie', 'rapprocher', 'verifier') and reponse.get('job') else '200 OK')
         raise Stop('route_inconnue')
     except sqlite3.OperationalError:
         return out({'error': 'base_occupee', 'message': 'Préparation en cours d’écriture : nouvel essai dans un instant.'}, '503 Service Unavailable')

@@ -473,12 +473,17 @@ def actions_fiche(prefix, dossier_id, titre):
         boutons = boutons_html(prefix, dossier_id)
     except Exception:   # noqa: BLE001
         boutons = '<a class="ax-btn" href="%s">Nouveau document</a>' % _lien(prefix, '/nouveau-document', dossier=dossier_id)
+    try:   # 5.6.119 (C8.2, C8.3) : Exporter › « Carte mentale (Freeplane) », Outils › « Impôt latent par enveloppe » (v56119-dossier.js)
+        from .carte_mentale56119 import entrees_menu as _entrees56119
+        outils56119 = _entrees56119(dossier_id, prefix)
+    except Exception:   # noqa: BLE001 — entrées facultatives : le menu s'affiche sans elles
+        outils56119 = ''
     return ('<div class="d97-fiche-actions">%s'
             '<details class="d97-menu"><summary class="ax-btn ghost">Ajouter ▾</summary><div class="d97-menu-corps">%s</div></details>'
             '<details class="d97-menu"><summary class="ax-btn ghost" aria-label="Autres actions du dossier">…</summary><div class="d97-menu-corps">%s</div></details></div>') % (
         boutons,
         ''.join('<a href="%s">%s</a>' % (_lien(prefix, chemin, **params), e(libelle)) for libelle, chemin, params in ajouter),
-        ''.join('<a href="%s">%s</a>' % (_lien(prefix, chemin, **params), e(libelle)) for libelle, chemin, params in autres))
+        ''.join('<a href="%s">%s</a>' % (_lien(prefix, chemin, **params), e(libelle)) for libelle, chemin, params in autres) + outils56119)
 
 
 def agenda_html(desk, prefix, dossier_id):

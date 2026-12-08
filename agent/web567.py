@@ -52,6 +52,9 @@ def api(env, desk, auth, prefix, name, args, method):
             if role != 'administrateur':raise Stop('role_insuffisant')
             from .config567 import handle
             return json_out(handle(desk,name,dict(args or {}),env,method))   # 5.6.24 : paramètres de lecture (navigation du dossier local)
+        if name in ('m567/forcages', 'm567/forcages/mission'):   # 5.6.119 (lot E) : choix permis de la roue crantée ; traçabilité d'une mission
+            from . import forcages56119
+            return json_out(forcages56119.api(desk, owner, role, role == 'administrateur', name, args, method))
         raise Stop('route_inconnue')
     if method != 'POST':
         raise Stop('methode_refusee')
@@ -60,7 +63,10 @@ def api(env, desk, auth, prefix, name, args, method):
         if role == 'assistant' and str((data.get('context') or {}).get('mail_key') or ''):
             raise Stop('depot_brouillon_role_insuffisant')
         data.pop('assistance5689', None)   # 5.6.89 : circuit réservé au service, qui refait contexte et droits
-        return json_out(missions567.create(desk, data, owner))
+        return json_out(missions567.create(desk, data, owner, role))   # 5.6.119 (lot E2) : rôle de la requête pour les choix forcés
+    if name == 'm567/forcages/automatique':   # 5.6.119 (lot E3) : « Revenir au choix automatique » (choix de la mission abandonnés, audité, reprise)
+        from . import forcages56119
+        return json_out(forcages56119.api(desk, owner, role, role == 'administrateur', name, args, method, data))
     if name == 'm567/mission/intent':   # 5.6.13 : résultat attendu annoncé avant de démarrer
         from .pilote5613 import preview
         return json_out(preview(desk, data, owner))
@@ -219,6 +225,9 @@ def connections_page(desk,auth,prefix,env,shell=None,groups=None,exclude=(),test
                 options=([('','Automatique (d’après le port : 993 → TLS direct, 143 → STARTTLS)')] if typ=='imap_security' else [])+[
                     ('ssl','TLS direct (SSL) — en général port 993 (IMAP) ou 465 (SMTP)'),('starttls','STARTTLS — en général port 143 (IMAP) ou 587 (SMTP)')]
                 body+='<select data-config567="'+e(key)+'">'+''.join('<option value="'+e(v)+'"'+(' selected' if str(value or '')==v else '')+'>'+e(l)+'</option>' for v,l in options)+'</select>'
+            elif typ in ('reception_moteur','fonoster_reconnaissance','fonoster_voix'):   # 5.6.119 (lot D1) : choix fermés de l'accueil Fonoster
+                from .fonoster56119 import options as _options119
+                body+='<select data-config567="'+e(key)+'">'+''.join('<option value="'+e(v)+'"'+(' selected' if str(value or '')==v else '')+'>'+e(l)+'</option>' for v,l in _options119(typ))+'</select>'
             elif typ=='local_dir':   # 5.6.24 : bouton de sélection du dossier de travail
                 body+=('<span class="browse567-field"><input type="text" data-config567="'+e(key)+'" value="'+e(str(value))+'" placeholder="vide = Nextcloud (WebDAV)">'
                        '<button type="button" class="ghost" data-browse567="'+e(key)+'">📁 Choisir…</button></span>')

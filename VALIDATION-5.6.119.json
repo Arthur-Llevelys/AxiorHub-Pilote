@@ -1,0 +1,96 @@
+{
+ "version": "5.6.119",
+ "base": "5.6.118",
+ "date_utc": "2026-12-08T00:00:00+00:00",
+ "demande": "5.6.119 : corrections de l'audit de la 5.6.118, outillage des essais, Unsloth en quelques clics et entraînement simplifié, citations contrôlées et nouvelles sources, corrections apprises, navigateur supervisé plus sûr, roue crantée pour forcer l'IA, les compétences et les connecteurs, accueil téléphonique avec Fonoster, interface fiable ; puis, sur retour de l'avocat : volet de l'assistant allégé et courriels d'un dossier retrouvés parmi les classés.",
+ "regression": {
+  "command": "scripts/tests-paralleles.py, PYTHONUTF8=1, PYTHONPATH=shim",
+  "platform": "Windows 11, Python 3.12",
+  "total": 11963,
+  "failures": 1,
+  "errors": 0,
+  "skipped": 183,
+  "remarque": "Suite complète sous Windows 11 (4 processus) sur dev 885abd7 : 1 échec réel (poids de la page Aujourd'hui, volet commun compté) corrigé en d9db278 et revérifié ; 923fbd6 ne change qu'un test du banc de l'IA (revérifié sous Windows et Linux). Suite complète précédente sur de203ed : 11 952 tests, aucun échec."
+ },
+ "lots": [
+  {
+   "id": "0",
+   "titre": "Outillage des essais : tranches équilibrées, parcours ciblés, outils absents simulés, tests du texte du code interdits",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "GitHub Actions ; tests unitaires (test_v56119_outillage)"
+  },
+  {
+   "id": "H",
+   "titre": "Corrections de l'audit de la 5.6.118 (B118-01 à B118-07, T01)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires"
+  },
+  {
+   "id": "A",
+   "titre": "Navigateur supervisé : étapes de chargement, missions confidentielles (R01), mode léger, lecture sans navigateur, enregistrement d'un parcours",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P119a, P119b, P119c"
+  },
+  {
+   "id": "B",
+   "titre": "Corrections apprises (B1), export OpenTelemetry (B2), compétences (C5), formulaires PDF plats (C4)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P119k, P119l, P119m, P119t, P119v"
+  },
+  {
+   "id": "C",
+   "titre": "Citations contrôlées (C1), article à deux dates (C2), Service-Public (C3), choix des sources par le code (C6), sources étrangères (C7), agenda, carte mentale et impôt latent (C8)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P119d, P119h, P119i, P119x, P119y, P119z"
+  },
+  {
+   "id": "D",
+   "titre": "Fonoster (D1) et LegalMCP (D2)",
+   "etat": "partiel",
+   "verifie_avec": "tests unitaires (pont et services simulés) ; parcours P119g, P119n",
+   "manque": "pont Fonoster et images non livrés ; aucun appel réel (ligne SIP du cabinet à venir) ; outils PACER désactivés"
+  },
+  {
+   "id": "E",
+   "titre": "Roue crantée : forcer l'IA, les compétences et les connecteurs",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P119j"
+  },
+  {
+   "id": "F",
+   "titre": "Unsloth en quelques clics sur le serveur et entraînement simplifié",
+   "etat": "partiel",
+   "verifie_avec": "tests unitaires (faux moteur, faux systemd) ; parcours P119o, P119p, P119q, P119s",
+   "manque": "aucun entraînement réel sur les cartes graphiques du cabinet"
+  },
+  {
+   "id": "R",
+   "titre": "Serveur (R1, R2, R02 : base préparée une fois sous Linux, mémoire bornée, connexion sous charge) et interface fiable (R04)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P119e, P119f, P119r"
+  },
+  {
+   "id": "V",
+   "titre": "Volet de l'assistant allégé (réponse visible, actions discrètes, Réessayer, icônes, contraste en mode sombre) et courriels d'un dossier retrouvés parmi les classés",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (test_v56119_volet, test_v56119_courriels_dossier) ; parcours P119w et 16 parcours du volet sous Chromium et Edge"
+  }
+ ],
+ "linux": "Suite complète dans un conteneur Python 3.12 sur 885abd7 : 11 966 tests, 2 échecs (le poids d'Aujourd'hui, corrigé en d9db278, et un test de charge à 2,42 s pour 2,4 s pendant deux suites simultanées), modules relancés sur d9db278 : réussis. GitHub Actions (Ubuntu), essai 09c84be = dev d9db278, run 48054928501 : suites principale et depuis l'archive réussies (deux tranches), migrations sous root, six horloges et tests de l'ExApp réussis ; HO19 et un test du banc de l'IA relancés (le second corrigé en 923fbd6).",
+ "navigateur": "Banc complet sous Chromium dans GitHub Actions (run 48054928501) : 196 parcours réussis sur 196, après trois relances du seul job navigateur (P100r et P118u, délais du lecteur « À relire » sur les machines de GitHub, déjà observés aux essais précédents). Parcours de la 5.6.119 également rejoués sous Edge sur le poste.",
+ "paquets": "Paquets Windows et macOS (Apple Silicon et Intel) construits et démarrés par GitHub Actions sur le code de d9db278 (run 48054928501) ; paquets .deb (serveur et poste), installateur et archive Windows construits localement, empreintes vérifiées. Essai d'installation des .deb non refait pour cette version.",
+ "changements_de_comportement": [
+  "Dans le volet de l'assistant, la réponse s'affiche sans clic ; les actions secondaires sont des liens discrets et l'envoi se fait par un bouton rond à flèche (Ctrl+Entrée inchangé).",
+  "« Le dernier courriel reçu dans le dossier » est cherché parmi les courriels classés dans ce dossier ; un dossier sans courriel classé répond sans se connecter à la messagerie.",
+  "Une citation introuvable dans les sources n'est jamais présentée comme vérifiée.",
+  "Sur un dossier confidentiel, le navigateur supervisé refuse toute ressource non déclarée, y compris pendant la prise en main.",
+  "Chaque carte n'a plus qu'une action principale ; les autres sont dans « Autres actions »."
+ ],
+ "limites": [
+  "Fonoster : pont non livré, aucun appel réel ; essai prévu avec la ligne SIP du cabinet.",
+  "Unsloth : installation et entraînement essayés contre des services simulés seulement.",
+  "LegalMCP : outils PACER désactivés jusqu'à un essai réel encadré.",
+  "Mode sombre : boutons « texte noir sur fond noir » signalés par l'avocat, non reproduits au banc.",
+  "Parcours « À relire » (P100r, P118u) sensibles aux délais sur les machines de GitHub : à fiabiliser en 5.6.120."
+ ]
+}

@@ -79,6 +79,16 @@ class FauxIMAP:
         if command == 'SEARCH':
             found = [str(u) for u, item in sorted(boite.items()) if self._cherche(item, list(args[1:]))]
             return 'OK', [' '.join(found).encode()]
+        if command == 'FETCH' and 'HEADER.FIELDS' in str(args[1]):   # 5.6.119 : en-têtes en lot (« 101,102,… »), comme un vrai serveur
+            out = []
+            for u in (int(x) for x in str(args[0]).split(',')):
+                item = boite.get(u)
+                if not item:
+                    continue
+                head = item['raw'].split(b'\r\n\r\n', 1)[0] + b'\r\n\r\n'
+                date = '' if u in self.illisibles else ' INTERNALDATE "%s"' % item['date'].strftime('%d-%b-%Y %H:%M:%S %z')
+                out += [(('%d (UID %d FLAGS ()%s BODY[HEADER.FIELDS (FROM)] {%d}' % (u, u, date, len(head))).encode(), head), b')']
+            return 'OK', out
         if command == 'FETCH':
             u, query = int(args[0]), args[1]
             item = boite.get(u)

@@ -264,9 +264,13 @@ def _candidats(desk, index, mid, question, kinds=None, recent=False, reclasseur=
     return gardes, etat
 
 
-def chercher(desk, matter, question, limite=10, acteur=None, role=None, index=None, reclasseur=None, memoire=True, kinds=None, recent=False, mode=None):
+def chercher(desk, matter, question, limite=10, acteur=None, role=None, index=None, reclasseur=None, memoire=True, kinds=None, recent=False, mode=None,
+             min_relative=None):
     """(passages, état) ; ``reclasseur`` : None (par défaut, recherche actuelle) ou fonction locale (question, textes) -> scores (mesure, essais).
-    Un dossier masqué rend ([], {'refus': 'dossier_reserve'}) : ni passage ni compte."""
+    Un dossier masqué rend ([], {'refus': 'dossier_reserve'}) : ni passage ni compte.
+    5.6.119 (lot C, C1) : ``min_relative`` (seuil de proximité, ``citations56119.proximite``) : None = aucun seuil (appels historiques) ; sinon
+    chaque passage porte sa proximité et, si aucun n'atteint le seuil, l'état porte ``sous_seuil``, le message « Aucun passage du dossier ne
+    répond assez précisément à la question » et ``pistes`` (les trois plus proches) ; aucun passage n'est alors rendu."""
     mid = _mid(matter)
     question = str(question or '').strip()[:4000]
     limite = max(1, min(int(limite or 10), 40))
@@ -293,6 +297,12 @@ def chercher(desk, matter, question, limite=10, acteur=None, role=None, index=No
                            'extrait': _extrait(row[7], mots), 'score': score, 'provenance': provenance, 'valide_avocat': False,
                            'source_id': row[1], 'nature': row[5], 'date': row[4], 'confidentiel': bool(index.source_confidential(mid, row[1])),
                            'version': row[3] or '', 'localisateur': {'type': 'section_index', 'numero': int(row[6]) + 1}, 'corpus': 'affaire'})
+        if min_relative is not None:   # 5.6.119 (lot C, C1)
+            from .citations56119 import MESSAGES as _M119, appliquer_seuil
+            sortie, pistes = appliquer_seuil(sortie, question, min_relative)
+            etat['seuil'] = float(min_relative)
+            if pistes:
+                etat.update(sous_seuil=True, message=_M119['aucun_passage_assez_proche'], pistes=pistes)
         etat['rendus'] = len(sortie)
         return sortie[:limite], etat
     finally:
@@ -300,9 +310,14 @@ def chercher(desk, matter, question, limite=10, acteur=None, role=None, index=No
             index.db.close()
 
 
-def passages(desk, matter, question, limite=10, acteur=None, role=None, **options):
-    """Service commun (R01) : liste de passages, voir ``chercher``."""
-    return chercher(desk, matter, question, limite, acteur, role, **options)[0]
+def passages(desk, matter, question, limite=10, acteur=None, role=None, min_relative=None, **options):
+    """Service commun (R01) : liste de passages, voir ``chercher``.
+    5.6.119 (lot C, C1) : seuil de proximité ``min_relative`` ; None = seuil réglé (Paramètres › IA › Recherche dans les documents, 0,35 par
+    défaut, ``citations56119.seuil``). Passer ``min_relative=0`` pour tout garder. Le message et les pistes : ``citations56119.recherche``."""
+    if min_relative is None:
+        from .citations56119 import seuil
+        min_relative = seuil(desk)
+    return chercher(desk, matter, question, limite, acteur, role, min_relative=min_relative, **options)[0]
 
 
 def classeur(desk, acteur=None, role=None, reclasseur=None):

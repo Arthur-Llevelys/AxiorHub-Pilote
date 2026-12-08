@@ -1,0 +1,53 @@
+/* 5.6.119 (C8.2, C8.3) : menu « … » de la fiche du dossier (rubriques Exporter et Outils), fenêtres « Carte mentale (Freeplane) » et
+   « Impôt latent par enveloppe » (saisie des enveloppes, détail ligne par ligne, avertissement d'estimation toujours visible) ; tableaux
+   défilant dans leur cadre, champs empilés sous 700 px, aucun défilement horizontal à 390 px. */
+.d119-rubrique { color: var(--cds-text-secondary, #525252); font-size: .75rem; font-weight: 600; letter-spacing: .02em; margin-top: .25rem; text-transform: uppercase; }
+.d119-entree { background: none; border: 0; color: var(--cds-link-primary, #0f62fe); cursor: pointer; font: inherit; padding: 0; text-align: left; text-decoration: underline; }
+.d119-fenetre { background: var(--cds-layer-01, #fff); border: 1px solid var(--cds-border-subtle-01, #c6c6c6); border-radius: .5rem; box-sizing: border-box;
+  color: var(--cds-text-primary, #161616); max-height: 92vh; max-width: min(64rem, calc(100vw - 1rem)); overflow: auto; padding: 0; width: 100%; }
+.d119-carte { max-width: min(34rem, calc(100vw - 1rem)); }
+.d119-fenetre::backdrop { background: rgba(22, 22, 22, .5); }
+.d119-tete { align-items: center; background: inherit; border-bottom: 1px solid var(--cds-border-subtle-01, #e0e0e0); display: flex; gap: .5rem; justify-content: space-between;
+  padding: .5rem .8rem; position: sticky; top: 0; z-index: 1; }
+.d119-tete h2 { font-size: 1.125rem; margin: 0; overflow-wrap: anywhere; }
+.d119-fermer { font-size: 1.25rem; line-height: 1; min-width: 2.5rem; }
+.d119-corps { min-width: 0; padding: .6rem .8rem .9rem; }
+.d119-avertissement { background: var(--cds-support-warning-inverse, #fcf4d6); border-left: 3px solid var(--cds-support-warning, #8e6a00); color: var(--cds-text-primary, #161616);
+  margin: .3rem 0 .6rem; padding: .4rem .6rem; }
+.d119-avertissement::before { content: "⚠ "; }
+.d119-perime { color: var(--cds-text-error, #da1e28); font-weight: 600; }
+.d119-form { display: grid; gap: .6rem; min-width: 0; }
+.d119-enveloppe { border: 1px solid var(--cds-border-subtle-01, #c6c6c6); border-radius: .4rem; margin: 0 0 .6rem; min-width: 0; padding: .5rem .7rem; }
+.d119-enveloppe > legend { font-weight: 600; padding: 0 .2rem; }
+.d119-grille { display: grid; gap: .5rem .8rem; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); margin: .3rem 0; }
+.d119-grille[hidden], .d119-per[hidden], .d119-actions[hidden] { display: none; }
+.d119-champ { display: grid; gap: .15rem; min-width: 0; }
+.d119-champ label { font-weight: 600; }
+.d119-champ input, .d119-champ select { box-sizing: border-box; max-width: 100%; min-width: 0; width: 100%; }
+.d119-champ small { font-size: .75rem; }
+.d119-per label { align-items: flex-start; display: flex; gap: .45rem; font-weight: 400; }
+.d119-per input { flex: 0 0 auto; inline-size: auto; margin: .2rem 0 0; }
+.d119-retirer { margin-top: .3rem; }
+.d119-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin: .4rem 0; }
+.d119-etat:empty { display: none; }
+.d119-etat { font-weight: 600; }
+.d119-env h3 { font-size: 1rem; margin: .8rem 0 .2rem; overflow-wrap: anywhere; }
+.d119-defile { max-width: 100%; overflow-x: auto; }
+.d119-table { border-collapse: collapse; font-size: .875rem; width: 100%; }
+.d119-table th, .d119-table td { border-bottom: 1px solid var(--cds-border-subtle-01, #e0e0e0); padding: .3rem .45rem; text-align: left; vertical-align: top; }
+.d119-table td:nth-child(2), .d119-table td:nth-child(3), .d119-table td:nth-child(4) { text-align: right; white-space: nowrap; }
+.d119-articles { font-size: .75rem; min-width: 12rem; }
+.d119-info td { color: var(--cds-text-secondary, #525252); font-style: italic; }
+.d119-total th, .d119-total td { font-weight: 600; }
+.d119-hypotheses { font-size: .8125rem; margin: .3rem 0; padding-left: 1.1rem; }
+.d119-hypotheses li { overflow-wrap: anywhere; }
+.d119-grand-total { border-top: 2px solid var(--cds-border-strong-01, #8d8d8d); font-weight: 600; margin: .8rem 0 .3rem; padding-top: .4rem; }
+.d119-branches { margin: .3rem 0; padding-left: 1.2rem; }
+@media (max-width: 700px) {
+  .d119-grille { grid-template-columns: minmax(0, 1fr); }
+  .d119-fenetre { max-height: 100vh; max-width: 100vw; }
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .d119-avertissement { background: #483700; color: #f4f4f4; }
+}
+:root[data-theme="dark"] .d119-avertissement, [data-carbon-theme="g100"] .d119-avertissement { background: #483700; color: #f4f4f4; }

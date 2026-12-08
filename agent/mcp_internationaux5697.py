@@ -33,7 +33,8 @@ import zipfile
 from .common import Stop, fold, xml_bytes
 
 FONDS = {'de_bund': 'fonds_de5697', 'es_boe': 'fonds_es5697', 'gb_legislation': 'fonds_gb5697',
-         'ca_federal': 'fonds_cafed5697', 'ca_quebec': 'fonds_caqc5697'}
+         'ca_federal': 'fonds_cafed5697', 'ca_quebec': 'fonds_caqc5697',
+         'at_ris': 'fonds_at56119'}   # 5.6.119 (lot C, C7) : droit fédéral autrichien (RIS, données ouvertes CC BY 4.0)
 RACINE = 'sources5697'
 PROTOCOLE = '2025-06-18'
 MAX_RESULTATS = 20
@@ -396,6 +397,8 @@ def citation(racine, pid, identifiant, article, date_utile='', langue='', origin
         sortie['raison'] = 'hors_perimetre_territorial'          # ex. disposition propre à l'Écosse dans le fonds GB-EAW
     elif choisie['revision'] == 'modifications_non_appliquees' or norme['revision'] == 'modifications_non_appliquees':
         sortie['raison'] = 'modifications_non_appliquees'
+    elif getattr(mod, 'CITABLE_SI_SYNCHRONISE', False) and norme['revision'] == 'instantane_importe':
+        sortie['raison'] = 'texte_non_relu_sur_hote_officiel'   # 5.6.119 (C7) : citable seulement si le texte vient de l'hôte officiel
     elif not sortie['identifiant_officiel']:
         sortie['raison'] = 'identifiant_officiel_absent'
     else:
@@ -503,10 +506,26 @@ def lecture_officielle(mod):
         client = HTTP('%s://%s' % (p.scheme, p.netloc), timeout=60)
         raw = client.request('GET', url, headers={'Accept': mod.ACCEPT}, limit=max_octets)
         kind = ' '.join(str(v) for k, v in (client.last_headers or {}).items() if str(k).lower() == 'content-type').lower()
-        if kind and not any(x in kind for x in ('xml', 'zip', 'octet-stream')):
+        if kind and not any(x in kind for x in getattr(mod, 'TYPES', ('xml', 'zip', 'octet-stream'))):   # 5.6.119 (C7) : JSON de l'API RIS
             raise Stop('type_document_source_refuse')
         return raw
     return lire
+
+
+def _inscrire_prestataire(desk, fiche, acteur):
+    """5.6.119 (C7) : source inscrite au registre des prestataires si elle n'y est pas (publique, non admise d'office)."""
+    try:
+        from .data_policy5689 import _ouvrir, enregistrer_prestataire
+        db = _ouvrir(desk.c['state_dir'])
+        try:
+            connu = db.execute('SELECT 1 FROM prestataires5689 WHERE id=?', (fiche[0],)).fetchone() is not None
+        finally:
+            db.close()
+        if not connu:
+            enregistrer_prestataire(desk, {'id': fiche[0], 'nom': fiche[1], 'hote': fiche[2], 'nature': 'source_publique', 'public': True, 'admis': False,
+                                           'finalites': ['synchronisation_source_etrangere'], 'categories': []}, acteur)
+    except Exception:   # noqa: BLE001 — registre indisponible : la politique de sortie décide seule
+        pass
 
 
 def synchroniser(desk, pid, identifiants, lecture=None, owner=''):
@@ -523,12 +542,27 @@ def synchroniser(desk, pid, identifiants, lecture=None, owner=''):
     idents = [str(x).strip() for x in (identifiants or []) if str(x).strip()]
     if not idents or len(idents) > 20 or any(not re.fullmatch(mod.IDENT_RE, x) for x in idents):
         raise Stop('identifiants_source_invalides')
+    if getattr(mod, 'PRESTATAIRE', None):   # 5.6.119 (C7) : nouvelle sortie réseau — jamais en mode local strict, politique des données
+        from .selection_sources5697 import local_strict
+        if local_strict(desk):
+            raise Stop('mode_local_strict')
+        _inscrire_prestataire(desk, mod.PRESTATAIRE, owner)
+        from .data_policy5689 import exiger
+        exiger(desk.c, 'recherche_web', mod.PRESTATAIRE[0], finalite='synchronisation_source_etrangere', requete=' '.join(idents)[:400], acteur=owner)
     lecture = lecture or lecture_officielle(mod)
     racine = _index_racine(desk)
     debut = datetime.now(timezone.utc).isoformat()
     try:
         normes = []
         for ident in idents:
+            if hasattr(mod, 'collecter'):   # 5.6.119 (C7) : liste puis documents, une requête à la fois (conditions de la source)
+                def lire(url):
+                    checkpoint(desk)
+                    if not hote_officiel(url, mod.HOTES):
+                        raise Stop('source_non_officielle')
+                    return lecture(url, mod.MAX_OCTETS)
+                normes += mod.collecter(ident, lire)
+                continue
             documents = []
             for url in mod.urls_document(ident):
                 checkpoint(desk)

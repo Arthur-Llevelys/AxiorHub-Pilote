@@ -90,6 +90,8 @@ def ensure_schema(desk):
     if 'connexion_json' not in {r[1] for r in desk.db.execute('PRAGMA table_info(controles_parties56117)')}:
         desk.db.execute("ALTER TABLE controles_parties56117 ADD COLUMN connexion_json TEXT NOT NULL DEFAULT '{}'")
     desk.db.commit()
+    if len(_PRET) > 256:   # 5.6.119 (R2) : une clé par connexion ouverte (id) : ensemble borné, préparation rejouable refaite une fois
+        _PRET.clear()
     _PRET.add(cle)
 
 
@@ -161,8 +163,18 @@ def dialogue(desk, acteur, ident):
                        'dernier_controle': _dernier(desk, did, p['id'])})
     credits = IG.credits_connus(desk)
     recents = [dict(r) for r in desk.db.execute('SELECT id, etat, cree_le, avancement, total FROM controles_parties56117 WHERE dossier=? ORDER BY cree_le DESC LIMIT 3', (did,))]
+    from .registres_etrangers56119 import disponibles   # 5.6.119 (C7) : registres étrangers activés, pays choisi par la personne
     return {'dossier': did, 'parties': lignes, 'sources': _sources_disponibles(desk), 'libelles_sources': SOURCES, 'options': OPTIONS,
-            'credits_connus': credits, 'credits_par_siren': IG.CREDITS_FICHE, 'controles': recents}
+            'credits_connus': credits, 'credits_par_siren': IG.CREDITS_FICHE, 'controles': recents, 'registres_etrangers': disponibles(desk)}
+
+
+def registre_etranger(desk, acteur, ident, pid, pays, numero):
+    """5.6.119 (C7) : lecture d'un registre étranger pour une partie du dossier (droits relus) ; rien n'est écrit sur la fiche de la partie."""
+    from .registres_etrangers56119 import lire
+    _, parties = _parties(desk, acteur, ident)
+    if not any(p['id'] == str(pid or '') for p in parties):
+        raise Stop('introuvable')
+    return lire(desk, pays, numero)
 
 
 def homonymes(desk, acteur, ident, texte):
@@ -576,6 +588,15 @@ def api(env, desk, auth, prefix, name, args, method):
             return out(completer_siren(desk, acteur, did, str(data.get('partie') or ''), data.get('version'), data.get('siren'), data.get('cle')))
         if parts[1:] == ['controles']:
             return out(lancer(desk, acteur, did, data), '202 Accepted')
+        if parts[1:] == ['registre-etranger']:   # 5.6.119 (C7)
+            try:
+                return out(registre_etranger(desk, acteur, did, str(data.get('partie') or ''), str(data.get('pays') or ''), data.get('numero')))
+            except Stop as ex:
+                from .registres5688 import MESSAGES as messages_registres
+                code = str(ex).split(':')[0]
+                if code in messages_registres:
+                    return out({'error': code, 'message': messages_registres[code]}, '409 Conflict' if code == 'mode_local_strict' else '422 Unprocessable Entity')
+                raise
         if len(parts) == 4 and parts[1] == 'controles' and parts[3] == 'appliquer':
             return out(appliquer(desk, acteur, did, parts[2], data))
         raise Stop('route_inconnue')

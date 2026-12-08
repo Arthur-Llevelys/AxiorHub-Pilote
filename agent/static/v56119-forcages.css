@@ -1,0 +1,89 @@
+/* 5.6.119 (lot E1) : roue crantée « Forcer l'IA, les compétences ou les connecteurs » (ligne d'envoi du volet de l'assistant), pastille
+   chiffrée, panneau flottant au-dessus de la roue (feuille du bas sous 640 px), ligne de rappel sous l'instruction, traçabilité dans la carte
+   de la mission. L'état se lit aussi sans la couleur (pastille chiffrée, mentions « local », « externe », « réseau » écrites). */
+#ws-ai-dock .ws-ai-sendrow .ax119f-roue { align-items: center; background: transparent; border: 1px solid var(--cds-border-strong-01, #8d8d8d);
+  border-radius: .375rem; color: var(--cds-text-primary, inherit); display: inline-flex; justify-content: center; margin: 0; min-height: 2.5rem;
+  min-width: 2.5rem; padding: .375rem; position: relative; }
+#ws-ai-dock .ws-ai-sendrow .ax119f-roue:hover { background: var(--cds-layer-hover-01, #e8e8e8); }
+#ws-ai-dock .ws-ai-sendrow .ax119f-roue:focus-visible { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: 1px; }
+#ws-ai-dock .ws-ai-sendrow .ax119f-roue[aria-expanded="true"], #ws-ai-dock .ws-ai-sendrow .ax119f-roue.ax119f-actif {
+  background: var(--ui-action-doux, #edf5ff); border-color: var(--cds-interactive, #0f62fe); }
+#ws-ai-dock .ax119f-roue svg { block-size: 20px; flex: none; inline-size: 20px; }
+#ws-ai-dock .ax119f-pastille { background: var(--cds-interactive, #0f62fe); border-radius: 1rem; color: #fff; font-size: .6875rem; font-weight: 700;
+  inset-block-start: -.4rem; inset-inline-end: -.4rem; line-height: 1; min-width: 1.1rem; padding: .15rem .3rem; position: absolute; text-align: center; }
+#ws-ai-dock .ax119f-pastille[hidden] { display: none; }
+
+/* panneau : fenêtre flottante (position calculée au-dessus de la roue) */
+#ws-ai-dock .ax119f-panneau { background: var(--cds-layer-01, var(--ws-surface, #fff)); border: 1px solid var(--cds-border-subtle-01, #c6c6c6);
+  border-radius: .5rem; box-shadow: 0 .5rem 1.5rem rgba(0, 0, 0, .22); color: var(--cds-text-primary, #161616); display: flex; flex-direction: column;
+  max-height: 70vh; overflow: auto; position: fixed; width: min(26rem, calc(100vw - 1rem)); z-index: 90; }
+#ws-ai-dock .ax119f-panneau[hidden] { display: none; }
+#ws-ai-dock .ax119f-tete { padding: .6rem .8rem .2rem; }
+#ws-ai-dock .ax119f-tete h3 { font-size: 1rem; margin: 0 0 .2rem; }
+#ws-ai-dock .ax119f-aide { color: var(--cds-text-secondary, #525252); font-size: .8125rem; margin: 0; }
+#ws-ai-dock .ax119f-corps { display: flex; flex-direction: column; gap: .2rem; padding: .2rem .8rem; }
+#ws-ai-dock .ax119f-rubrique { border-top: 1px solid var(--cds-border-subtle-01, #e0e0e0); padding: .35rem 0; }
+#ws-ai-dock .ax119f-rubrique > summary { cursor: pointer; font-weight: 600; min-height: 1.75rem; }
+#ws-ai-dock .ax119f-liste { display: flex; flex-direction: column; gap: .1rem; margin: .25rem 0 0; }
+#ws-ai-dock .ax119f-choix { align-items: flex-start; display: flex; font-weight: 400; gap: .35rem; margin: 0; min-height: 1.75rem; overflow-wrap: anywhere; }
+#ws-ai-dock .ax119f-choix[hidden] { display: none; }
+#ws-ai-dock .ax119f-choix > input { block-size: 1rem; flex: none; inline-size: 1rem; margin: .2rem 0 0; }
+#ws-ai-dock .ax119f-auto { font-weight: 600; }
+#ws-ai-dock .ax119f-groupe { border-inline-start: 2px solid var(--cds-border-subtle-01, #e0e0e0); margin: .2rem 0 0; padding-inline-start: .5rem; }
+#ws-ai-dock .ax119f-groupe-titre { font-size: .8125rem; font-weight: 600; margin: .2rem 0; }
+#ws-ai-dock .ax119f-acces { border-radius: 1rem; box-shadow: inset 0 0 0 1px currentColor; font-size: .6875rem; font-weight: 600; padding: 0 .4rem;
+  white-space: nowrap; }
+#ws-ai-dock .ax119f-local { color: #0e6027; }   /* texte : vert foncé (contraste 4,5:1 au moins), pas la couleur d'icône de Carbon */
+#ws-ai-dock .ax119f-externe, #ws-ai-dock .ax119f-reseau { color: #8a3800; }
+#ws-ai-dock .ax119f-avert { color: #6f4a00; font-size: .8125rem; }
+#ws-ai-dock .ax119f-note, #ws-ai-dock .ax119f-attente, #ws-ai-dock .ax119f-refus { color: var(--cds-text-secondary, #525252); font-size: .8125rem; margin: .25rem 0; }
+#ws-ai-dock .ax119f-refus { color: var(--cds-text-primary, #161616); font-weight: 600; }
+#ws-ai-dock .ax119f-recherche { margin: .25rem 0; max-width: 100%; width: 100%; }
+#ws-ai-dock .ax119f-pied { border-top: 1px solid var(--cds-border-subtle-01, #e0e0e0); display: flex; flex-direction: column; gap: .35rem; padding: .5rem .8rem .6rem; }
+#ws-ai-dock .ax119f-portees { border: 0; display: flex; flex-wrap: wrap; gap: .1rem 1rem; margin: 0; min-width: 0; padding: 0; }
+#ws-ai-dock .ax119f-portees > legend { font-size: .8125rem; font-weight: 600; padding: 0; }
+#ws-ai-dock .ax119f-actions { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: space-between; }
+#ws-ai-dock .ax119f-actions button { margin: 0; min-height: 2.25rem; }
+#ws-ai-dock .ax119f-fermer { background: transparent; border: 1px solid var(--cds-border-strong-01, #8d8d8d); color: var(--cds-text-primary, inherit); }
+#ws-ai-dock .ax119f-message { font-size: .8125rem; font-weight: 600; margin: 0; min-height: 1em; }
+#ws-ai-dock .ax119f-message:empty { display: none; }
+
+/* ligne de rappel sous l'instruction : ce qui sera imposé, chaque élément avec sa croix */
+#ws-ai-dock .ax119f-rappel { align-items: center; display: flex; flex-wrap: wrap; font-size: .8125rem; gap: .15rem .25rem; margin: 0; overflow-wrap: anywhere; }
+#ws-ai-dock .ax119f-rappel[hidden] { display: none; }
+#ws-ai-dock .ax119f-element { align-items: center; background: var(--ui-action-doux, #edf5ff); border-radius: 1rem; display: inline-flex; gap: .2rem;
+  max-width: 100%; padding: .05rem .15rem .05rem .55rem; }
+#ws-ai-dock .ax119f-type { font-weight: 600; }
+#ws-ai-dock .ax119f-retirer { background: transparent; border: 0; border-radius: 1rem; color: inherit; font-size: 1rem; line-height: 1; margin: 0;
+  min-height: 1.5rem; min-width: 1.5rem; padding: 0; }
+#ws-ai-dock .ax119f-retirer:hover, #ws-ai-dock .ax119f-retirer:focus-visible { background: var(--cds-layer-hover-01, #d0e2ff); }
+#ws-ai-dock .ax119f-portee { color: var(--cds-text-secondary, #525252); }
+
+/* carte de la mission : traçabilité, modèle forcé muet, égalité de deux compétences */
+.mission567-card .ax119f-trace { border-inline-start: 3px solid var(--cds-interactive, #0f62fe); margin: .35rem 0; padding: .1rem .55rem; }
+.mission567-card .ax119f-trace-ligne { font-size: .8125rem; font-weight: 600; margin: .1rem 0; overflow-wrap: anywhere; }
+.mission567-card .ax119f-attente-modele { background: #fcf4d6; border-inline-start: 3px solid #8e6a00;
+  color: var(--cds-text-primary, #161616); margin: .35rem 0 .1rem; padding: .35rem .6rem; }
+.mission567-card .ax119f-attente-modele p { margin: 0 0 .3rem; }
+.mission567-card .ax119f-attente-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+.mission567-card .ax119f-egalite-ligne { margin: .4rem 0 0; }
+
+@media (max-width: 639.98px) {   /* feuille du bas */
+  #ws-ai-dock .ax119f-panneau { border-radius: .75rem .75rem 0 0; bottom: 0; left: 0; max-height: 80dvh; right: 0; width: 100%; }
+  #ws-ai-dock .ax119f-choix, #ws-ai-dock .ax119f-rubrique > summary { min-height: 2.5rem; }
+  #ws-ai-dock .ax119f-retirer { min-height: 2.25rem; min-width: 2.25rem; }
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) #ws-ai-dock .ax119f-panneau { background: #262626; border-color: #525252; color: #f4f4f4; }
+  :root:not([data-theme="light"]) #ws-ai-dock .ax119f-element { background: #002d9c; color: #f4f4f4; }
+  :root:not([data-theme="light"]) .mission567-card .ax119f-attente-modele { background: #483700; color: #f4f4f4; }
+  :root:not([data-theme="light"]) #ws-ai-dock .ax119f-local { color: #42be65; }
+  :root:not([data-theme="light"]) #ws-ai-dock .ax119f-externe, :root:not([data-theme="light"]) #ws-ai-dock .ax119f-reseau,
+  :root:not([data-theme="light"]) #ws-ai-dock .ax119f-avert { color: #f1c21b; }
+}
+:root[data-theme="dark"] #ws-ai-dock .ax119f-panneau, [data-carbon-theme="g100"] #ws-ai-dock .ax119f-panneau { background: #262626; border-color: #525252; color: #f4f4f4; }
+:root[data-theme="dark"] #ws-ai-dock .ax119f-element, [data-carbon-theme="g100"] #ws-ai-dock .ax119f-element { background: #002d9c; color: #f4f4f4; }
+:root[data-theme="dark"] .mission567-card .ax119f-attente-modele, [data-carbon-theme="g100"] .mission567-card .ax119f-attente-modele { background: #483700; color: #f4f4f4; }
+:root[data-theme="dark"] #ws-ai-dock .ax119f-local, [data-carbon-theme="g100"] #ws-ai-dock .ax119f-local { color: #42be65; }
+:root[data-theme="dark"] #ws-ai-dock :is(.ax119f-externe, .ax119f-reseau, .ax119f-avert), [data-carbon-theme="g100"] #ws-ai-dock :is(.ax119f-externe, .ax119f-reseau, .ax119f-avert) { color: #f1c21b; }
+@media (prefers-reduced-motion: reduce) { #ws-ai-dock .ax119f-panneau { transition: none; } }

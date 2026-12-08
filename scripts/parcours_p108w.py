@@ -15,6 +15,7 @@ from pathlib import Path
 import sys
 import time
 from urllib.parse import urlencode
+from parcours_delai import facteur as _facteur_delai   # noqa: E402 — 5.6.119 (lot 0, 0.9) : délais × AXIORHUB_FACTEUR_DELAI
 
 ROOT = Path(__file__).resolve().parent.parent
 NAV = None
@@ -49,7 +50,7 @@ def _semer(banc, nom, *options):
 
 def _attendre(cible, expression, secondes=60.0):
     """Attente par ``evaluate`` (la CSP d'AxiorHub refuse l'évaluation de chaînes qu'utilise ``wait_for_function``)."""
-    fin = time.time() + secondes
+    fin = time.time() + secondes * _facteur_delai()
     while time.time() < fin:
         try:
             v = cible.evaluate(expression)
@@ -79,7 +80,7 @@ def p108w_wordcraft(banc, s):
     p.click('[data-w108="ouvrir"]')
     p.wait_for_selector('[data-w108-zone]:not([hidden])', timeout=15000)
     cadre = None
-    fin = time.time() + 60
+    fin = time.time() + 60 * _facteur_delai()
     while cadre is None and time.time() < fin:
         cadre = next((f for f in p.frames if '/editeur/wordcraft/cadre' in f.url), None)
         p.wait_for_timeout(200)  # jamais time.sleep : le banc filtre chaque requête en Python (context.route), traité seulement pendant un appel

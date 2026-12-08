@@ -24,9 +24,12 @@ la main est rendue avec un message clair, sans « Autoriser » possible ; bouton
 coupure ; texte saisi dans un site de recherche filtré comme ce qui part vers un modèle externe ; preuves attendues du profil exigées pour
 « terminé » (sinon « à vérifier ») ; avertissements du profil (société ≠ marque, notification ≠ dépôt…) ajoutés au résumé.
 """
+from dataclasses import dataclass
 from datetime import datetime, timezone
 import hashlib
 import json
+import logging
+import os
 from pathlib import Path, PurePosixPath
 import re
 import secrets
@@ -35,6 +38,8 @@ import time
 
 from .common import Stop
 from . import nav5673 as nav
+
+log = logging.getLogger(__name__)
 
 SITES_KEY = 'navigateur5673:sites'
 DEFAULT_SITES = ('legifrance.gouv.fr', 'justice.fr', 'courdecassation.fr', 'conseil-etat.fr', 'conseil-constitutionnel.fr', 'telerecours.fr',
@@ -124,7 +129,64 @@ MOTIFS = {
     'origine_courante_non_autorisee': 'La page a changé de site ; cette origine n’est pas autorisée pour la mission.',
     'barriere_reseau_indisponible': 'La barrière réseau du navigateur n’a pas pu être posée : par prudence, rien n’a été ouvert.',
     'profils_de_sites_illisibles': 'Les profils de sites sont illisibles : par prudence, la mission s’est arrêtée.',
+    # 5.6.119 (lot A1) : étapes de chargement explicites
+    'navigation_lente': 'La page met trop de temps à se charger (étape atteinte : %s). Reprenez la main ou réessayez.',
+    'navigation_remplacee': 'Navigation remplacée par une plus récente : l’attente précédente est abandonnée.',
+    'etape_de_chargement_inconnue': 'Étape de chargement inconnue.',
 }
+
+# 5.6.119 (lot A1) : étapes de chargement d'une page, dans l'ordre
+ETAPES = ('acceptee', 'document', 'charge', 'calme')
+LIBELLES_ETAPES = {'aucune': 'aucune', 'acceptee': 'adresse acceptée', 'document': 'document lu', 'charge': 'page chargée',
+                   'calme': 'réseau au calme', 'telechargement': 'téléchargement'}
+DELAI_ETAPE = 20                         # secondes par étape (réglable par profil de site : ``delais``)
+CALME = 0.5                              # secondes sans requête en cours pour l'étape « calme »
+EVENEMENTS_CHARGEMENT = ('Page.frameNavigated', 'Page.navigatedWithinDocument', 'Page.domContentEventFired', 'Page.loadEventFired',
+                         'Page.downloadWillBegin', 'Browser.downloadWillBegin', 'Network.requestWillBeSent', 'Network.loadingFinished',
+                         'Network.loadingFailed')
+
+
+def facteur_delai():
+    """5.6.119 (lot 0, 0.9 ; lot A1) : ``AXIORHUB_FACTEUR_DELAI`` (1 à 5) multiplie les délais d'attente EN ESSAI seulement
+    (``AXIORHUB_ESSAIS=1``) ; jamais en production."""
+    if os.environ.get('AXIORHUB_ESSAIS') != '1':
+        return 1.0
+    try:
+        f = float(os.environ.get('AXIORHUB_FACTEUR_DELAI') or 1)
+    except ValueError:
+        return 1.0
+    return min(max(f, 1.0), 5.0)
+
+
+def motif_lisible(code):
+    """Motif en mots d'un code d'arrêt (``navigation_lente:charge`` → étape nommée) ; '' s'il n'est pas connu."""
+    tete, _, reste = str(code or '').partition(':')
+    texte = MOTIFS.get(tete, '')
+    if tete == 'navigation_lente':
+        return texte % LIBELLES_ETAPES.get(reste or 'aucune', reste or 'aucune')
+    if not texte:
+        try:
+            from .lecture_http56119 import MESSAGES as LECTURE
+            texte = LECTURE.get(tete, '')
+        except ImportError:
+            texte = ''
+    return texte
+
+
+@dataclass
+class Navigation:
+    """5.6.119 (lot A1) : résultat d'une ouverture d'adresse (gardé dans ``Session.navigation``)."""
+    demandee: str
+    constatee: str = ''
+    etape_atteinte: str = 'aucune'
+    generation: int = 0
+    erreur: str = ''
+    duree: float = 0.0
+
+    def public(self):
+        return {'demandee': nav.history_url(self.demandee), 'constatee': nav.history_url(self.constatee), 'etape': self.etape_atteinte,
+                'etape_lisible': LIBELLES_ETAPES.get(self.etape_atteinte, self.etape_atteinte), 'generation': self.generation,
+                'erreur': self.erreur, 'duree': round(self.duree, 1)}
 SELECTEURS_JS = '''function(sels){const out=[];const f=this.closest?this.closest('form'):null;for(const s of sels){try{
 if((this.matches&&this.matches(s))||(this.closest&&this.closest(s))||(f&&f.matches(s)))out.push(s);}catch(e){out.push(s);}}return out;}'''
 
@@ -144,7 +206,7 @@ def rafraichir_politique(desk, s):
     from .barriere_reseau56118 import Politique, politique_mission
     try:
         s.politique_reseau = politique_mission(desk, () if getattr(s, 'accord_strict', False) else sites(desk), s.sites_seance,
-                                               getattr(s, 'domaines_accord', ()) or ())
+                                               getattr(s, 'domaines_accord', ()) or (), confidentielle=getattr(s, 'confidentielle', False))
     except Exception:   # noqa: BLE001 — échec fermé
         s.politique_reseau = Politique(mission=True, strict=True, etiquette='mission_minimale')
 
@@ -228,6 +290,12 @@ class Tab:
         self.session = ''
         self.target = ''
         self.refs = nav.RefMap()
+        # 5.6.119 (lot A1) : suivi des étapes de chargement (événements du protocole, jamais une attente fixe)
+        self._suivi = threading.Condition()
+        self._gen = 0
+        self._obs = None
+        self._retirer = None
+        self.derniere_navigation = None
         self.attach()
 
     def attach(self, target=None):
@@ -239,6 +307,10 @@ class Tab:
         self.target = chosen
         for domain in ('Page.enable', 'Runtime.enable', 'DOM.enable', 'Accessibility.enable'):
             self.cdp.send(domain, session=self.session)
+        if hasattr(self.cdp, 'ecouter'):         # 5.6.119 (lot A1) : requêtes suivies pour l'étape « calme »
+            self.cdp.send('Network.enable', session=self.session)
+            if self._retirer is None:
+                self._retirer = self.cdp.ecouter(EVENEMENTS_CHARGEMENT, self._evenement)
         self.refs.reset()
 
     def follow_new_tab(self, known):
@@ -334,6 +406,125 @@ class Tab:
         self.cdp.send('Page.navigate', {'url': url}, session=self.session)
         self.refs.reset()
 
+    # ------------------------------------------------------------------ 5.6.119 (lot A1) : étapes de chargement explicites
+    def _evenement(self, msg):
+        m, p = msg.get('method'), msg.get('params') or {}
+        with self._suivi:
+            o = self._obs
+            if o is None:
+                return
+            maintenant = time.monotonic()
+            if m == 'Browser.downloadWillBegin':          # événement du navigateur (sans séance) : cadre principal de cet onglet
+                if p.get('frameId') in (None, '', self.target):
+                    o['telechargement'] = True
+            elif msg.get('sessionId') != self.session:
+                return
+            elif m == 'Page.frameNavigated':
+                f = p.get('frame') or {}
+                if not f.get('parentId'):
+                    o['acceptee'], o['url'], o['mouvement'] = True, str(f.get('url') or ''), maintenant
+            elif m == 'Page.navigatedWithinDocument':     # même document (ancre) : aucun chargement à attendre
+                if p.get('frameId') in (None, '', self.target):
+                    o.update(acceptee=True, document=True, charge=True, url=str(p.get('url') or ''), mouvement=maintenant)
+            elif m == 'Page.domContentEventFired':
+                if o['acceptee']:
+                    o['document'] = True
+            elif m == 'Page.loadEventFired':
+                if o['acceptee']:
+                    o['document'] = o['charge'] = True
+            elif m == 'Page.downloadWillBegin':
+                o['telechargement'] = True
+            elif m == 'Network.requestWillBeSent':
+                o['requetes'].add(p.get('requestId'))
+                o['mouvement'] = maintenant
+            elif m in ('Network.loadingFinished', 'Network.loadingFailed'):
+                o['requetes'].discard(p.get('requestId'))
+                o['mouvement'] = maintenant
+            self._suivi.notify_all()
+
+    @staticmethod
+    def _atteinte(o, etape):
+        if etape == 'calme':
+            return o['charge'] and not o['requetes'] and time.monotonic() - o['mouvement'] >= CALME
+        return bool(o[etape])
+
+    def aller(self, url, etape='charge', delai=None, delais=None, annuler=None):
+        """Ouvre ``url`` et attend l'étape demandée : ``acceptee`` (cadre principal engagé), ``document`` (DOMContentLoaded), ``charge``
+        (load), ``calme`` (aucune requête en cours pendant 500 ms). Délai PAR ÉTAPE : ``delai`` (toutes), sinon ``delais[etape]`` (profil
+        du site), sinon 20 s ; × ``facteur_delai()`` en essai. Rend une ``Navigation`` (gardée dans ``derniere_navigation``) : téléchargement
+        → ``etape_atteinte='telechargement'`` ; navigation plus récente → ``erreur='remplacee'`` ; ``annuler()`` vrai → ``erreur='annulee'`` ;
+        requête arrêtée avant envoi → ``erreur='refusee_avant_envoi'``. Délai dépassé : ``ARependre('navigation_lente:<étape atteinte>')``."""
+        if etape not in ETAPES:
+            raise Stop('etape_de_chargement_inconnue')
+        facteur, debut = facteur_delai(), time.monotonic()
+        with self._suivi:
+            self._gen += 1
+            gen = self._gen
+            o = self._obs = {'gen': gen, 'acceptee': False, 'document': False, 'charge': False, 'telechargement': False, 'url': '',
+                             'requetes': set(), 'mouvement': debut}
+            self._suivi.notify_all()                      # une attente précédente voit la nouvelle génération et abandonne
+        n = self.derniere_navigation = Navigation(demandee=str(url), generation=gen)
+        self.refs.reset()
+        reponse = self.cdp.send('Page.navigate', {'url': url}, session=self.session) or {}
+        erreur = str(reponse.get('errorText') or '')
+        suivi = self._retirer is not None
+        if erreur:                                        # téléchargement (abandon de la navigation) ou requête arrêtée avant envoi
+            fin = time.monotonic() + 1.0 * facteur
+            with self._suivi:
+                while suivi and not o['telechargement'] and self._gen == gen and time.monotonic() < fin:
+                    self._suivi.wait(0.1)
+            if o['telechargement']:
+                n.etape_atteinte = 'telechargement'
+            else:
+                n.etape_atteinte = 'acceptee' if o['acceptee'] else 'aucune'
+                n.erreur = 'refusee_avant_envoi' if 'BLOCKED_BY_CLIENT' in erreur.upper() else 'echec:' + re.sub(r'[^\w:.-]+', '_', erreur)[:60]
+            n.constatee, n.duree = o['url'], time.monotonic() - debut
+            return n
+        for e in ETAPES[:ETAPES.index(etape) + 1]:
+            limite = float(delai if delai else dict(delais or {}).get(e, DELAI_ETAPE)) * facteur
+            fin = time.monotonic() + limite
+            with self._suivi:
+                while True:
+                    if self._gen != gen:
+                        n.erreur = 'remplacee'
+                        log.info('navigateur5673 : %s', MOTIFS['navigation_remplacee'])
+                        n.duree = time.monotonic() - debut
+                        return n
+                    if o['telechargement']:
+                        n.etape_atteinte, n.constatee, n.duree = 'telechargement', o['url'], time.monotonic() - debut
+                        return n
+                    if annuler is not None and annuler():
+                        n.erreur, n.constatee, n.duree = 'annulee', o['url'], time.monotonic() - debut
+                        return n
+                    if not suivi:                         # connexion sans observateur : l'état est lu dans la page
+                        self._suivi.release()
+                        try:
+                            self._lire_etat(o)
+                        finally:
+                            self._suivi.acquire()
+                    if self._atteinte(o, e):
+                        break
+                    reste = fin - time.monotonic()
+                    if reste <= 0:
+                        n.erreur, n.constatee, n.duree = 'delai', o['url'], time.monotonic() - debut
+                        raise ARependre('navigation_lente:' + n.etape_atteinte)
+                    self._suivi.wait(min(reste, 0.1 if e == 'calme' else 0.25))
+            n.etape_atteinte, n.constatee = e, o['url']
+        n.duree = time.monotonic() - debut
+        return n
+
+    def _lire_etat(self, o):
+        """Connexion sans observateur d'événements (cas de secours) : étapes lues dans la page (adresse et ``readyState``)."""
+        try:
+            etat = self.evaluate('({h: location.href, r: document.readyState})') or {}
+        except Stop:
+            return
+        h, r = str(etat.get('h') or ''), str(etat.get('r') or '')
+        if h and h != 'about:blank':
+            o['acceptee'], o['url'] = True, h
+            o['document'] = r in ('interactive', 'complete')
+            o['charge'] = r == 'complete'
+
     def back(self):
         self.evaluate('history.back()')
         self.refs.reset()
@@ -425,6 +616,12 @@ class Session:
         self.creations = set()
         self.creations_verifiees = set()
         self.recus['releve'] = 0
+        # 5.6.119 (lot A) : dernière navigation (A1), mission confidentielle (R01), mode léger (A2), lecture sans navigateur (A3)
+        self.navigation = None
+        self.confidentielle = False
+        self.legers = 0
+        self.lecture = ''                # adresse publique à lire sans navigateur (étape « lire une page publique »)
+        self.lecture_resultat = None     # {'voie', 'adresse', 'titre', 'texte', 'caracteres', 'raison'}
 
     def main_etat(self):
         return 'ia' if not self.hold else ('avocat' if self.main_acquittee else 'transfert')
@@ -436,7 +633,11 @@ class Session:
                 'motif': self.motif, 'modele': dict(self.modele), 'preuves': list(self.preuves), 'decisions_ecartees': self.ecartees,
                 'fenetre_normale': self.manager.etat_normale(),
                 'profils': [p.marque for p in self.profils.values()], 'reservees': list(self.reservees.values()),
-                'motif_lisible': MOTIFS.get(str(self.motif or self.error).split(':')[0], '') if (self.motif or self.error) else ''}
+                'motif_lisible': motif_lisible(self.motif or self.error) if (self.motif or self.error) else '',
+                # 5.6.119 (lot A) : dernière navigation, limite de la barrière (jamais une isolation complète), mode léger, lecture HTTP
+                'navigation': dict(self.navigation) if self.navigation else None, 'confidentielle': bool(self.confidentielle),
+                'limite_reseau': _limite_reseau(), 'mode_leger': {'ressources_non_chargees': int(self.legers)},
+                'lecture': {k: v for k, v in (self.lecture_resultat or {}).items() if k != 'texte'} or None}
 
     def note(self, action, detail='', url=''):
         self.steps.append({'n': len(self.steps) + 1, 'a': action, 'd': str(detail)[:200], 'u': nav.history_url(url or self.url), 't': _now()[11:19]})
@@ -593,11 +794,17 @@ class Manager:
 
     def politique_courante(self):
         """Politique lue par la barrière pour CHAQUE requête : celle de la mission quand l'agent agit ; la politique de base quand la main
-        est à l'avocat (connexion, CAPTCHA, prise de main), hors mission (Ordalie, portails) ou après la fin de la mission."""
-        from .barriere_reseau56118 import politique_base
+        est à l'avocat (connexion, CAPTCHA, prise de main), hors mission (Ordalie, portails) ou après la fin de la mission.
+        5.6.119 : mode léger suspendu pendant toute attente (accord, question, récapitulatif avant soumission) ; mission CONFIDENTIELLE
+        (R01) : la main de la personne garde le mode strict sur les pages des sites de la mission (``politique_main``)."""
+        from .barriere_reseau56118 import politique_base, politique_main, sans_leger
         s = self.session
-        if s is not None and s.politique_reseau is not None and s.state not in FINALS and not s.hold:
-            return s.politique_reseau
+        if s is not None and s.politique_reseau is not None and s.state not in FINALS:
+            if not s.hold:
+                return sans_leger(s.politique_reseau) if s.pending is not None else s.politique_reseau
+            main = politique_main(s.politique_reseau)
+            if main is not None:
+                return main
         return getattr(self, '_politique_base', None) or politique_base(None)
 
     def plafond_telechargement(self):
@@ -626,7 +833,7 @@ class Manager:
                                    headless=os.environ.get('AXIORHUB_NAVIGATEUR_ESSAI') == '1').start()
         return self.browser
 
-    def start(self, owner, task, matter='', role='', preuves=(), autorisation=''):
+    def start(self, owner, task, matter='', role='', preuves=(), autorisation='', lecture=''):
         task = re.sub(r'\s+', ' ', str(task or '')).strip()
         if len(task) < 5:
             raise Stop('tache_trop_courte')
@@ -641,6 +848,7 @@ class Manager:
                 raise Stop('fenetre_normale_ouverte')
             s = Session(self, owner, task, str(matter or ''), role, preuves)
             s.autorisation = str(autorisation or '')[:64]
+            s.lecture = str(lecture or '')[:2000]      # 5.6.119 (lot A3) : page publique à lire, sans navigateur si le profil le permet
             self.session = s
             self.thread = threading.Thread(target=self._run, args=(s,), name='navigateur5673', daemon=True)
             self.thread.start()
@@ -708,18 +916,24 @@ class Manager:
             if s.mission56118:                       # 5.6.118 (lot I, I2) : appels au modèle et pages de ce fil inscrits à la mission de l'accord
                 from .echanges56118 import definir_mission
                 definir_mission(s.mission56118)
+            premier = ''
+            if s.lecture:                            # 5.6.119 (lot A3) : lecture sans navigateur d'abord ; sinon bascule vers le navigateur
+                premier = self._lecture_sans_navigateur(s)
+                if s.state in FINALS:
+                    return
             browser = self._browser()
             self._dossier_mission(browser, s)
             tab = Tab(browser.cdp)
             s.state = 'en_cours'
             s.note('Démarrage', 'Navigateur ouvert')
-            self._loop(s, tab, browser)
+            self._loop(s, tab, browser, premier)
         except ARependre as ex:                       # 5.6.118 (lot C) : borne atteinte : « À reprendre » avec la raison, jamais « Terminé »
             code = str(ex).split(':')[0]
             if s.state not in ('termine', 'a_verifier'):
-                s.state, s.motif = 'limite_atteinte', code
-                s.summary = s.summary or MOTIFS.get(code, 'Mission à reprendre (%s).' % code)
-                s.note('Fin', 'À reprendre : ' + MOTIFS.get(code, code))
+                complet = str(ex) if code == 'navigation_lente' else code     # 5.6.119 (lot A1) : étape atteinte gardée dans le motif
+                s.state, s.motif = 'limite_atteinte', complet
+                s.summary = s.summary or motif_lisible(complet) or 'Mission à reprendre (%s).' % code
+                s.note('Fin', 'À reprendre : ' + (motif_lisible(complet) or code))
         except Stop as ex:
             code = str(ex).split(':')[0]
             if s.state not in ('termine', 'limite_atteinte', 'a_verifier'):
@@ -744,7 +958,61 @@ class Manager:
             s.auteur = {'owner': s.owner, 'role': s.role, 'profil': ''}
         if s.autorisation:
             s.domaines_accord = tuple(self._accord(desk, s))
+        if s.matter:                                 # 5.6.119 (R01) : dossier exclu des envois externes ou réservé : mission confidentielle
+            from .moteur56118 import dossier_confidentiel
+            s.confidentielle = bool(dossier_confidentiel(desk.c, s.matter))
         rafraichir_politique(desk, s)
+
+    # ------------------------------------------------------------------------------------------------ 5.6.119 (lot A1, lot A3)
+    def _aller(self, desk, s, tab, url, etape='charge', delai=None):
+        """Ouverture d'une adresse jusqu'à l'étape demandée (``Tab.aller``), délais du profil du site ; la dernière navigation est gardée
+        dans la séance (« Détails techniques »). Onglet simulé des anciens essais (sans ``aller``) : ouverture seule."""
+        if not hasattr(tab, 'aller'):
+            tab.navigate(url)
+            return None
+        delais = {}
+        try:
+            from . import profils_sites56118 as PS
+            profil = PS.profil_pour(url, desk)
+            delais = dict(profil.delais) if profil is not None else {}
+        except Exception:   # noqa: BLE001 — profils illisibles : délais par défaut (la boucle s'arrêtera sur le profil au pas suivant)
+            delais = {}
+        try:
+            return tab.aller(url, etape, delai=delai, delais=delais, annuler=lambda: s.stop_flag or s.hold)
+        finally:
+            derniere = getattr(tab, 'derniere_navigation', None)
+            if derniere is not None and hasattr(derniere, 'public'):
+                s.navigation = derniere.public()
+
+    def _lecture_sans_navigateur(self, s):
+        """Étape « lire une page publique » : lecture HTTP sans navigateur quand le profil du site le permet (``lecture_http56119``).
+        Lue : mission terminée (preuve « relevé »). Bascule : message pour le premier pas de l'agent dans le navigateur. Refus : ``Stop``."""
+        from . import lecture_http56119 as LH
+        desk = self._desk()
+        try:
+            out = LH.lire(desk, s.lecture, mission=s.mission56118, acteur=s.owner)
+        finally:
+            desk.db.close()
+        if out.get('refus'):
+            s.lecture_resultat = {'voie': 'refus', 'adresse': nav.history_url(s.lecture), 'raison': out['refus']}
+            s.note('Lecture refusée', out.get('message') or out['refus'], s.lecture)
+            raise Stop(out['refus'])
+        if out.get('bascule'):
+            s.lecture_resultat = {'voie': 'navigateur', 'adresse': nav.history_url(s.lecture), 'raison': out['bascule']}
+            s.note('Bascule vers le navigateur', out.get('message') or out['bascule'], s.lecture)
+            return ('Lecture sans navigateur impossible (%s) : ouvrez %s dans le navigateur, puis relevez le texte utile.'
+                    % (out.get('message') or out['bascule'], s.lecture))
+        texte = str(out.get('texte') or '')
+        s.lecture_resultat = {'voie': 'lecture_http', 'adresse': out.get('adresse') or nav.history_url(s.lecture), 'titre': out.get('titre') or '',
+                              'texte': texte, 'caracteres': len(texte), 'duree': out.get('duree')}
+        s.recus['releve'] = s.recus.get('releve', 0) + 1
+        s.recus['page'] += 1
+        s.url = s.lecture
+        s.note('Lecture sans navigateur', 'Page publique lue sans navigateur (%d caractères)' % len(texte), s.lecture)
+        s.summary = ('Page lue sans navigateur : %s — %s' % (out.get('titre') or nav.site_of(s.lecture), texte[:600]))[:4000]
+        s.state = 'termine'
+        s.note('Terminé', 'Lecture sans navigateur')
+        return ''
 
     def _accord(self, desk, s):
         """Accord de mission (``poste56109_autorisations``) relu : révoqué → arrêt ; suspendu ou expiré → « À reprendre ». Rend ses domaines."""
@@ -1005,8 +1273,7 @@ class Manager:
         if dernier.get('rejouable') and getattr(tab, 'target', '') == dernier.get('cible'):
             from . import navigateur56109 as N
             with N.barriere(s, s.epoch, desk):
-                tab.navigate(url)
-            tab.settle(20)
+                self._aller(desk, s, tab, url)
             return 'L’avocat a autorisé %s : la page a été ouverte.' % site
         return ('L’avocat a autorisé %s. %s' % (site, 'Rouvrez la page si nécessaire.' if dernier.get('rejouable') else
                                                  'Un envoi de formulaire n’est jamais renvoyé automatiquement : refaites-le si nécessaire.'))
@@ -1018,8 +1285,7 @@ class Manager:
             with N.barriere(s, s.epoch, desk):
                 courant = tab.info()[0]
                 if courant.startswith('chrome-error:') or courant == bloquee:
-                    tab.navigate(s.url if str(s.url).startswith(('http://', 'https://')) else 'about:blank')
-            tab.settle(10)
+                    self._aller(desk, s, tab, s.url if str(s.url).startswith(('http://', 'https://')) else 'about:blank', 'document', 10)
         except Stop:
             pass
 
@@ -1028,6 +1294,9 @@ class Manager:
         from . import barriere_reseau56118 as BR
         if self.barriere is None:
             return
+        prendre = getattr(self.barriere, 'prendre_legers', None)
+        if prendre is not None:                      # 5.6.119 (lot A2) : comptées pour la synthèse, jamais une alerte
+            s.legers += prendre()
         for motif, n in sorted(self.barriere.prendre_refus().items()):
             s.note('Refusé avant envoi', '%d requête(s) : %s' % (n, BR.message(motif)))
 
@@ -1128,11 +1397,11 @@ class Manager:
         rafraichir_politique(desk, s)
         return 'question'
 
-    def _loop(self, s, tab, browser):
+    def _loop(self, s, tab, browser, premier=''):
         from . import navigateur56109 as N
         desk = self._desk()
         try:
-            last = ''
+            last = premier or ''
             progression, precedent = N.Progression(), None
             for _ in range(MAX_STEPS):
                 self._suspendu(desk, s, tab)
@@ -1143,8 +1412,7 @@ class Manager:
                     self._dossier_mission(browser, s)
                     tab = Tab(browser.cdp)
                     if s.url:
-                        tab.navigate(s.url)
-                        tab.settle(20)
+                        self._aller(desk, s, tab, s.url)
                 epoch = s.epoch
                 try:
                     bloque = self._bloques_avant_envoi(desk, s, tab, epoch)   # 5.6.118 (lot C) : requêtes arrêtées AVANT envoi
@@ -1276,6 +1544,8 @@ class Manager:
                 s.note('À vérifier', 'Fin annoncée sans la preuve attendue (%s)' % ', '.join(manquantes))
                 return ''
             s.state = 'termine'
+            if s.legers:                                 # 5.6.119 (lot A2) : synthèse de la mission
+                s.summary = (s.summary + ' — Mode léger : %d image(s), police(s) ou vidéo(s) non chargée(s).' % s.legers)[:4000]
             s.note('Terminé', s.summary[:200])
             return ''
         if action == 'demander':
@@ -1308,7 +1578,6 @@ class Manager:
                 _extension_accordee(desk, s, site)   # 5.6.118 (lot I) : sous accord de mission, l'extension PRÉCISE y est inscrite
                 rafraichir_politique(desk, s)  # 5.6.118 (lot C) : la barrière laisse partir la requête autorisée
             known = tab.targets()
-            before = tab.info()[0]
             echange = None
             if s.mission56118:                 # 5.6.118 (lot I, I2) : page ouverte = échange de la mission (site seul, jamais l'adresse complète)
                 from .echanges56118 import navigation
@@ -1316,8 +1585,7 @@ class Manager:
             try:
                 if echange is not None:
                     echange.commencer()
-                tab.navigate(url)
-                tab.settle(20, previous=before if before != url else None)
+                ouverture = self._aller(desk, s, tab, url)   # 5.6.119 (lot A1) : étapes de chargement explicites
             except Exception as erreur:
                 if echange is not None:
                     echange.issue(erreur)
@@ -1326,6 +1594,12 @@ class Manager:
                 echange.confirmer()
             tab.follow_new_tab(known)
             s.note('Ouverture', why[:120], url)
+            if ouverture is not None and ouverture.etape_atteinte == 'telechargement':
+                return 'Téléchargement commencé : le fichier sera rangé à sa réception.'
+            if ouverture is not None and ouverture.erreur == 'refusee_avant_envoi':
+                return 'Ouverture arrêtée avant envoi par la barrière réseau : rien n’est parti.'
+            if ouverture is not None and ouverture.erreur in ('annulee', 'remplacee'):
+                return 'Ouverture interrompue (%s) : nouvelle observation de la page.' % ouverture.erreur
             return 'Page ouverte.'
         if action in ('cliquer', 'saisir', 'choisir'):
             described = tab.refs.describe(ref)
@@ -1560,6 +1834,11 @@ class Manager:
             n += 1
         path.write_bytes(raw)
         s.files.append({'nom': path.name, 'dossier': '', 'chemin': str(path)})
+
+
+def _limite_reseau():
+    from .barriere_reseau56118 import LIMITE_ISOLATION
+    return LIMITE_ISOLATION
 
 
 def _norme_nom(nom):

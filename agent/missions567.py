@@ -68,6 +68,8 @@ def ensure_schema(desk):
     desk.db.executescript(SCHEMA)
     desk.db.execute('CREATE TABLE IF NOT EXISTS missions_hidden5636(id TEXT PRIMARY KEY, owner TEXT NOT NULL, at TEXT NOT NULL)')   # 5.6.36
     desk.db.executescript(ORDRES)   # 5.6.97 (B09)
+    from .forcages56119 import ensure_schema as _forcages56119   # 5.6.119 (lot E2) : choix forcés de la mission (table compagne, migration additive)
+    _forcages56119(desk)
 
 
 def auth_root():
@@ -443,7 +445,7 @@ def carte_fil(text, reponse, data, state='answered', exceptions=(), sources=(), 
     return row
 
 
-def create(desk, data, owner='cabinet'):
+def create(desk, data, owner='cabinet', role=None):
     text = str(data.get('instruction') or '').strip()
     # 5.6.96 (R01) : le périmètre est classé AVANT le dossier (acquiescement, question publique, lecture du cabinet, mode Général, demande
     # sur un dossier). Le dossier n'est résolu que pour une demande sur un dossier ou sur demande explicite ; une intention de production
@@ -520,6 +522,11 @@ def create(desk, data, owner='cabinet'):
     ctx = _context(desk, data, matters.get(chosen), owner)
     if possibles:
         ctx['possibles'] = possibles
+    from . import forcages56119   # 5.6.119 (lot E2) : choix forcés contrôlés AVANT toute écriture ; un choix non permis est refusé, jamais ignoré
+    forcages = forcages56119.valider(desk, owner, role or _role(desk, owner), data.get('forcages'), chosen,
+                                     contexte={'instruction': text, 'selected_documents': ctx['selected_documents']})
+    if forcages and intent['intent'] in ('mission', 'facturation'):
+        raise Stop('forcages_non_applicables')
     if intent['intent'] == 'mission':      # 5.6.14 : mission complexe (parcours par tâches)
         from . import taches5614
         from .parcours5614 import detect
@@ -566,7 +573,8 @@ def create(desk, data, owner='cabinet'):
         plan.update(deliverable=conseil['livrable'], steps=conseil['etapes'], document_kind='')
     if assistance:
         plan.update(deliverable=assistance['livrable'], steps=assistance['etapes'], document_kind='')
-    canonical = json.dumps({'instruction': text, 'matter': chosen, 'kind': kind, 'context': ctx,'autonomy':autonomy}, ensure_ascii=False, sort_keys=True)
+    canonical = json.dumps({'instruction': text, 'matter': chosen, 'kind': kind, 'context': ctx,'autonomy':autonomy,
+                            **({'forcages56119': forcages} if forcages else {})}, ensure_ascii=False, sort_keys=True)   # 5.6.119 (lot E2)
     fp = hashlib.sha256(canonical.encode()).hexdigest()
     ident, stamp = secrets.token_hex(16), desk.now()
     etat = 'decision' if exceptions else ('suggested' if autonomy=='suggest' else 'creating')
@@ -585,6 +593,7 @@ def create(desk, data, owner='cabinet'):
                          json.dumps(ctx, ensure_ascii=False), json.dumps(plan, ensure_ascii=False), json.dumps(exceptions, ensure_ascii=False), '', stamp, stamp))
         # 5.6.97 (B09) : mission, reçu et ordre de lancement dans la même transaction ; le lancement suit la validation
         _inscrire(desk, ident, 'decision' if exceptions else 'creating', {'matter': chosen, 'kind': kind})
+        forcages56119.enregistrer(desk, ident, owner, forcages)   # 5.6.119 (lot E2) : même transaction ; relus par chaque travail et chaque reprise
         if etat == 'creating':
             ordre = _ordre(desk, ident, 'lancement')
         desk.db.commit()
@@ -924,6 +933,8 @@ def get(desk, ident, owner='cabinet', admin=False, prefix=''):
                     if answer:
                         state = 'answered'
                         row['result'] = {'text': answer['content'], 'sources': json.loads(answer['sources'] or '[]')}
+                        if result.get('reessayer') is True:   # 5.6.119 (lot V) : lecture des courriels partielle ou impossible (acces5683.liste_answer)
+                            row['result']['reessayer'] = True
                         try:   # 5.6.113 : « demande à Ordalie… » : la carte suit la demande ; la réponse d'Ordalie, ses sources et ses documents y arrivent
                             from .ordalie56113 import pour_mission
                             row['ordalie'] = pour_mission(desk, row['ref'][4:], job['id'])

@@ -216,7 +216,10 @@
     const c = el('article', undefined, 'mission567-card'); c.dataset.missionId = m.id; c.dataset.etat = m.panneau?.code || '';
     c.append(el('div', m.panneau?.libelle || m.label, 'mission567-state'), demandeBloc(m));   // 5.6.97 : état explicite, en mots
     window.AX108accueil?.recu(m, c);   // 5.6.108 (lot A) : reçu (numéro technique) ; « Retrouver dans Missions » reste visible
-    if (m.panneau?.geste) c.append(el('p', m.panneau.geste, 'mission5697-geste'));
+    // 5.6.119 (lot V) : la réponse est affichée dans la carte : « Lisez la réponse… ci-dessous », « Résultat attendu : Réponse dans le fil » et
+    // « Résultat préparé : réponse disponible ci-dessous » ne disent rien de plus ; ils restent pour un livrable (projet, brouillon, Ordalie)
+    const reponseIci = !!m.result?.text && m.state === 'answered';
+    if (m.panneau?.geste && !(reponseIci && !m.ordalie)) c.append(el('p', m.panneau.geste, 'mission5697-geste'));
     window.AX56118mission?.accord(m, c);   // 5.6.118 (lot I, I1) : accord de mission (phrase, « Prendre en charge », détail replié, état réel)
     const choix97 = new Map(); if (m.state === 'decision') (m.exceptions || []).forEach(x => (x.candidates || []).forEach(y => choix97.set(y.id, y.label)));
     if (m.state === 'decision' && (choix97.size || (m.exceptions || []).some(x => ['dossier_requis', 'dossier_ambigu', 'changement_dossier'].includes(x.code))))
@@ -230,12 +233,13 @@
     // 5.6.89 (B11) : la ligne du plan dit ce qui est attendu ; seule une preuve annonce un dépôt
     const lignes = m.lignes || {demande: m.plan?.deliverable ? 'Résultat attendu : ' + m.plan.deliverable : ''};
     if (m.job?.progress) c.append(el('p', m.job.progress, 'muted'));
-    if (lignes.demande) c.append(el('p', lignes.demande, 'muted'));
-    if (lignes.prepare) c.append(el('p', lignes.prepare, 'ws-ai-result-meta'));
+    const r = m.result || {};
+    if (lignes.demande && !(reponseIci && m.kind === 'question')) c.append(el('p', lignes.demande, 'muted'));
+    if (lignes.prepare && !(reponseIci && !r.message && !r.location)) c.append(el('p', lignes.prepare, 'ws-ai-result-meta'));
     if (lignes.depot) c.append(el('p', '✓ ' + lignes.depot, 'ws-ai-result-meta'));
     window.AX56118mission?.echanges(m, c);   // 5.6.118 (lot I, I2) : échanges réellement effectués (une ligne, « Détails des échanges »)
-    const r = m.result || {};
-    if (r.text) {const d = el('details', undefined, 'mission115-reponse'); d.dataset.cle = 'reponse'; d.open = !!options.page; d.append(el('summary', 'Lire la réponse et ses sources'), el('pre', r.text)); c.append(d);}
+    // 5.6.119 (lot V) : le texte de la réponse est lu sans clic (volet et page Missions) ; seuls les sources et le détail restent repliables
+    if (r.text) {const d = el('div', undefined, 'mission115-reponse v119-reponse'); d.dataset.cle = 'reponse'; d.append(el('pre', r.text)); c.append(d);}
     if (m.ordalie?.documents?.length) window.AX113documents?.(m.ordalie.documents, m.ordalie.id, c);   // 5.6.113 : documents d'Ordalie : Ouvrir, Afficher dans le dossier
     (r.sources || []).filter(x => x && x.kind === 'situation_societe').forEach(x => c.append(societeCard(x)));   // 5.6.88 : contrôle posé par le logiciel
     if (m.choix_ia) {   // 5.6.82 : ce qui a été choisi et pourquoi, sans raisonnement interne (5.6.115 : détail technique)
@@ -306,7 +310,32 @@
     (r.notes || []).forEach(x => d.append(el('p', x, 'muted')));
     if (r.proof) d.append(technique(el('p', 'Relecture : ' + r.proof))); c.append(d);
     c.append(pied(m, r, options));
+    if (!options.page) actionsSecondaires(m, c);   // 5.6.119 (lot V) : volet allégé ; la page Missions garde ses volets et son pied
     if (m.id) c.append(details(m)); return c;
+  }
+  // 5.6.119 (lot V) : « Annuler la mission » seulement tant que la mission n'est pas terminée (ni réponse prête, ni annulée, ni en échec)
+  const annulable = m => !!m.id && !m.complex && !['cancelled', 'verified', 'prepared', 'abstained', 'answered', 'error'].includes(m.state);
+  // 5.6.119 (lot V) : dans le volet, une seule ligne de petits liens discrets sous le pied : Sources, Comment la réponse a été préparée,
+  // Retrouver dans Missions, Annuler la mission. Les <details> restent (état ouvert gardé par remplacerCarte) mais s'ouvrent SOUS la ligne,
+  // commandés par un bouton (aria-expanded, aria-controls) ; leur résumé est masqué.
+  function actionsSecondaires(m, c) {
+    const ligne = el('div', undefined, 'v119-actions'); ligne.setAttribute('role', 'group'); ligne.setAttribute('aria-label', 'Autres actions de la mission');
+    const plis = [];
+    [['.mission115-sources', 'Sources'], ['.mission115-preparation', 'Comment la réponse a été préparée']].forEach(([sel, texte]) => {
+      const d = c.querySelector(':scope > ' + sel); if (!d) return;
+      d.id = 'v119-pli-' + (++nCarte); d.classList.add('v119-pli');
+      const b = el('button', texte, 'v119-lien'); b.type = 'button'; b.setAttribute('aria-controls', d.id); b.setAttribute('aria-expanded', String(d.open));
+      b.addEventListener('click', () => { d.open = !d.open; b.setAttribute('aria-expanded', String(d.open)); });
+      d.addEventListener('toggle', () => b.setAttribute('aria-expanded', String(d.open)));
+      ligne.append(b); plis.push(d);
+    });
+    const lien = c.querySelector('a.ax108-recu-lien'); if (lien) { lien.classList.add('v119-lien'); ligne.append(lien); }
+    if (annulable(m)) {
+      const x = el('button', 'Annuler la mission', 'v119-lien v119-annuler'); x.type = 'button'; x.dataset.mission5636 = 'annuler';
+      x.dataset.confirm = 'Annuler définitivement cette mission ? Un projet déjà déposé reste dans le dossier.'; ligne.append(x);
+    }
+    if (!ligne.childElementCount) return;
+    c.append(ligne, ...plis);
   }
   // 5.6.118 (lot O) : script de la carte « Résultat à valider » chargé à la première mission qui en a une (même origine, sans changer l'en-tête des pages)
   function resultat118(m, c) {
@@ -327,9 +356,19 @@
     if (['error', 'suggested'].includes(m.state)) {
       const b = el('button', m.state === 'error' ? 'Relancer' : 'Démarrer la préparation'); b.type = 'button'; b.dataset.missionControl = 'resume'; p.append(b);
     }
+    // 5.6.119 (lot V) : lecture des courriels partielle ou impossible (``reessayer`` du résultat) : la même demande repart, comme une
+    // nouvelle demande (même instruction, même dossier, même portée)
+    if (r.reessayer === true && m.id && m.state === 'answered') {
+      const b = el('button', 'Réessayer', 'ax-btn v119-reessayer'); b.type = 'button'; b.dataset.missionReessayer = m.id;
+      b.title = 'Envoyer à nouveau la même demande (même dossier, même portée)';
+      b.dataset.instruction = m.instruction || m.title || ''; b.dataset.matter = m.matter || '';
+      b.dataset.portee = m.plan?.perimetre === 'general' ? 'general' : ''; b.dataset.mailKey = m.context?.mail_key || '';
+      p.append(b);
+    }
     paire(m, p);   // 5.6.118 (lot L) : UNE paire Pause / Reprendre pour la mission et son accord
-    // 5.6.97 : la carte rafraîchie garde « Annuler la mission » (un projet déjà déposé reste dans le dossier)
-    if (m.id && !m.complex && !['cancelled', 'verified', 'prepared', 'abstained'].includes(m.state)) {
+    // 5.6.97 : la carte rafraîchie garde « Annuler la mission » (un projet déjà déposé reste dans le dossier) ;
+    // 5.6.119 (lot V) : dans le volet, elle passe dans la ligne des actions secondaires (actionsSecondaires)
+    if (options.page && annulable(m)) {
       const x = el('button', 'Annuler la mission', 'ghost'); x.type = 'button'; x.dataset.mission5636 = 'annuler';
       x.dataset.confirm = 'Annuler définitivement cette mission ? Un projet déjà déposé reste dans le dossier.'; p.append(x);
     }
@@ -475,9 +514,10 @@
   }
   function afficherProvisoire(c) { provisoire = true; current.replaceChildren(c); }
   // 5.6.13 : fil partagé texte–voix. Le rafraîchissement du résultat courant ne remplace jamais l'historique.
-  function addTurn(instruction, text, channel) {
+  function addTurn(instruction, text, channel, missionId) {
     if (!history) return;
     const turn = el('article', undefined, 'ws-ai-turn'); turn.append(el('p', (channel === 'voice' ? '🎙 ' : '✎ ') + instruction, 'ws-ai-turn-me'), el('pre', text));
+    if (missionId) turn.dataset.missionId = missionId;   // 5.6.119 (lot V) : masqué tant que la carte de cette mission montre déjà la réponse
     history.prepend(turn); while (history.children.length > 30) history.lastChild.remove();
   }
   // 5.6.115 (C3) : la carte n'est redessinée que si son contenu a changé, sans refermer ses volets ni déplacer le fil
@@ -493,8 +533,10 @@
     const choix = focus && m.state === 'decision' && current.querySelector('.mission567-choice');   // 5.6.97 : le choix attendu reçoit le focus, dans la vue du volet
     if (choix) { choix.closest('.mission5697-choix').scrollIntoView({block: 'nearest'}); choix.focus({preventScroll: true}); }
     const final = ['answered', 'verified', 'prepared', 'abstained', 'error', 'interrupted'].includes(m.state);
-    if (final && shownStates[m.id] !== m.state) { shownStates[m.id] = m.state; if (m.context?.channel !== 'voice') addTurn(m.instruction, (m.result?.text || m.result?.message || m.label), 'text'); }
-    send.textContent = 'Envoyer l’instruction';   // 5.6.19 : libellé stable ; l'état de la mission est dans la carte et la note
+    if (final && shownStates[m.id] !== m.state) { shownStates[m.id] = m.state; if (m.context?.channel !== 'voice') addTurn(m.instruction, (m.result?.text || m.result?.message || m.label), 'text', m.id); }
+    // 5.6.119 (lot V) : la note du fil qui répète la réponse affichée juste au-dessus (même mission) est masquée ; elle revient avec la carte suivante
+    history?.querySelectorAll(':scope > .ws-ai-turn').forEach(t => { t.hidden = !!m.result?.text && !!t.dataset.missionId && t.dataset.missionId === m.id; });
+    // 5.6.19 : libellé stable (5.6.119, lot V : dans aria-label, le bouton est une flèche) ; l'état de la mission est dans la carte et la note
     // 5.6.115 (C2) : lancement passé en arrière-plan : la carte est relue tout de suite après, sans attendre le tour suivant
     if (m.state === 'creating' && !suiviRapide && encoreRapide('v' + m.id)) suiviRapide = setTimeout(() => { suiviRapide = null; refreshCurrent(); PM?.actualiser(true, true); }, 1200);
   }
@@ -526,9 +568,10 @@
       autonomy:dock.querySelector('#ws-ai-autonomy').value, due: dock.querySelector('#ws-ai-due').value, context: {page: cfg.path || '/', selected_documents: selectedDocuments(), mission_id: currentMission?.matter === matter.value ? currentMission.id : '',
       mail_key: q.get('key') || '', ui: window.axiorhubIa5689?.contexte(), images56106: window.axh56106vision ? window.axh56106vision.pourEnvoi() : [],
       thread_id: dock.dataset.h113Fil && (dock.dataset.h113Dossier || '') === matter.value ? dock.dataset.h113Fil : ''}, channel: inputChannel,   // 5.6.106 (lot I) : images ou pages jointes ; 5.6.113 (lot 1) : « Continuer ici »
-      portee: dock.querySelector('#ws-ai-general')?.getAttribute('aria-pressed') === 'true' ? 'general' : ''};   // 5.6.96 (R01) : mode Général
+      portee: dock.querySelector('#ws-ai-general')?.getAttribute('aria-pressed') === 'true' ? 'general' : '',   // 5.6.96 (R01) : mode Général
+      forcages: window.AX119F ? window.AX119F.lire() : null};   // 5.6.119 (lot E1) : IA, compétences ou connecteurs forcés (roue crantée)
   }
-  const empreinte = p => JSON.stringify([p.instruction, p.matter, p.attachments, p.intent, p.autonomy, p.due, p.channel, p.portee, p.context?.mail_key || '', p.context?.thread_id || '']);   // 5.6.113 : suite d'une discussion ou nouvelle = deux envois distincts
+  const empreinte = p => JSON.stringify([p.instruction, p.matter, p.attachments, p.intent, p.autonomy, p.due, p.channel, p.portee, p.context?.mail_key || '', p.context?.thread_id || '', p.forcages || null]);   // 5.6.113 : suite d'une discussion ou nouvelle = deux envois distincts ; 5.6.119 (lot E1) : choix forcés
   const gele = p => Object.freeze({...p, attachments: Object.freeze([...p.attachments]), context: Object.freeze({...p.context})});
   // 5.6.97 (B08) : « nouvelle » = le composeur, avec une NOUVELLE clé (sauf s'il est identique à la tentative incertaine : même clé, aucun doublon) ;
   // « reprendre » = l'ancienne tentative, inchangée, même clé. Un refus confirmé libère la clé ; un reçu incertain propose les deux gestes.
@@ -546,13 +589,13 @@
         sending = true; send.disabled = true; ++revision;   // un suivi lancé avant ce geste ne remplace plus la carte
         afficherProvisoire(carteProvisoire('envoi', 'Envoi en cours', champs.instruction, 'Transmission au serveur… Le texte reste dans le champ tant que le serveur n’a pas confirmé la réception.'));
         let outils = '';
-        try { outils = window.AX118 ? await window.AX118.avantEnvoi({dossier: champs.matter, fil: champs.context.thread_id}) : ''; }
+        try { outils = window.AX118 ? await window.AX118.avantEnvoi({dossier: champs.matter, fil: champs.context.thread_id, forcage: window.AX119F ? window.AX119F.cleModele() : ''}) : ''; }   // 5.6.119 (lot E3) : modèle forcé (confirmation Unsloth)
         finally { sending = false; }
         payload = gele({...champs, context: {...champs.context, ...(['accepte', 'refuse'].includes(outils) ? {outils118: outils} : {})}, request_key: token()});
       }
     }
     const ancienne = tentativeIncertaine && tentativeIncertaine.payload !== payload ? tentativeIncertaine : null;
-    const rev = ++revision; sending = true; send.disabled = true;
+    const rev = ++revision; sending = true; send.disabled = true; enCours(true);
     afficherProvisoire(carteProvisoire('envoi', 'Envoi en cours', payload.instruction, 'Transmission au serveur… Le texte reste dans le champ tant que le serveur n’a pas confirmé la réception.'));
     note('Envoi en cours…');
     try {
@@ -576,7 +619,7 @@
         afficherProvisoire(carteProvisoire('refusee', 'Refusée', payload.instruction, e.message + ' Rien n’a été enregistré : corrigez le texte puis envoyez à nouveau (nouvelle demande).', 'warn'));
         note('Refusée : ' + e.message); question.focus({preventScroll: true});
       }
-    } finally {sending = false; send.disabled = uploadBusy; send.textContent = 'Envoyer l’instruction';}
+    } finally {sending = false; send.disabled = uploadBusy; enCours(false);}   // 5.6.119 (lot V) : libellé dans aria-label, jamais réécrit
   }
   function afficherIncertain(e) {
     const t = tentativeIncertaine, c = carteProvisoire('incertaine', 'Envoi à vérifier', t.payload.instruction,
@@ -609,6 +652,8 @@
     if (texte) { note(texte); avertissementDurable(texte); }
   }
   send.addEventListener('click', () => envoyer('nouvelle'));
+  // 5.6.119 (lot V) : envoi en cours visible sur le bouton rond (flèche grisée, roue d'attente) et annoncé (aria-busy)
+  function enCours(oui) { send.setAttribute('aria-busy', oui ? 'true' : 'false'); send.classList.toggle('v119-occupe', !!oui); }
   document.addEventListener('click', async event => {
     const confirmer = event.target.closest('[data-recherche-confirmer]');   // 5.6.96 (R03) : confirmation explicite, un seul envoi
     if (confirmer) {
@@ -619,6 +664,8 @@
       catch (e) { confirmer.disabled = false; note(e.message); }
       return;
     }
+    const reessai = event.target.closest('[data-mission-reessayer]');   // 5.6.119 (lot V) : même demande, nouvelle clé, un seul envoi par clic
+    if (reessai) { await reessayer(reessai); return; }
     if (event.target.closest('[data-ai-reprendre]')) { envoyer('reprendre'); return; }   // 5.6.97 (B08)
     if (event.target.closest('[data-ai-modifiee]')) { envoyer('nouvelle'); return; }
     const rule = event.target.closest('[data-rule-decide]');
@@ -630,6 +677,22 @@
     if (b.dataset.paire118) { await basculer(c, b, action); return; }   // 5.6.118 (lot L) : paire unique Pause / Reprendre
     await controler(c, b, action, dossier);
   });
+  // 5.6.119 (lot V) : « Réessayer » d'une lecture de courriels partielle ou impossible : la même instruction repart comme une NOUVELLE demande
+  // (nouvelle clé), dans le même dossier et la même portée (mode Général compris), sans pièce jointe ni suite de discussion ; la nouvelle
+  // carte remplace l'ancienne dans le volet, et la page Missions la reçoit aussitôt
+  async function reessayer(b) {
+    if (b.disabled || sending) return;
+    b.disabled = true; const rev = ++revision; note('Nouvel essai…');
+    const dansVolet = current.contains(b);
+    try {
+      const m = await api('mission/create', {request_key: token(), instruction: b.dataset.instruction || '', matter: b.dataset.matter || '', attachments: [],
+        intent: 'auto', autonomy: dock.querySelector('#ws-ai-autonomy')?.value || 'prepare', due: '', channel: 'text', portee: b.dataset.portee || '',
+        context: {page: cfg.path || '/', selected_documents: [], mail_key: b.dataset.mailKey || ''}});
+      if (rev === revision && (dansVolet || !PM)) show(m, true);
+      if (PM) PM.recevoir(m, true);
+      await refreshList();
+    } catch (e) { note(e.message); b.disabled = false; }
+  }
   // 5.6.115 (C2) : « Lancement en cours… » affiché au premier clic ; toute la zone du choix est verrouillée jusqu'à la réponse (pas de second clic)
   async function controler(c, b, action, dossier) {
     const zone = ['resolve', 'rattacher'].includes(action) ? (b.closest('.mission5697-choix, .mission115-possible') || b.parentElement) : null;

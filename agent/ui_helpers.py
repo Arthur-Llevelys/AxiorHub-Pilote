@@ -57,6 +57,33 @@ def _contexte_page(path, selected_matter):
 LISTE_COMPLETE = ('/engagements', '/agents-documents')
 
 
+# 5.6.119 (lot V) : rangée d'envoi en icônes (SVG en ligne, traits en currentColor, aucune police d'icônes ni dépendance externe) ; chaque
+# bouton porte un aria-label et un title complets. Le trombone est commun aux pièces jointes (documents, image).
+_TROMBONE = '<path d="M5 9v7.5a2.5 2.5 0 0 0 5 0V7a1.5 1.5 0 0 0-3 0v8.5"/>'
+ICONE_DOCUMENTS = ('<svg class="v119-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" '
+                   'stroke-linecap="round" stroke-linejoin="round">' + _TROMBONE + '<path d="M12 4h5l4 4v12h-9z"/><path d="M17 4v4h4"/><path d="M14.5 13h4M14.5 16h4"/></svg>')
+ICONE_IMAGE = ('<svg class="v119-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" '
+               'stroke-linecap="round" stroke-linejoin="round">' + _TROMBONE + '<rect x="12" y="6" width="9.5" height="12" rx="1.5"/><circle cx="15.2" cy="9.6" r="1.1"/>'
+               '<path d="M12 16l3-3 2.2 2.2 1.4-1.4 2.9 2.9"/></svg>')
+ICONE_GENERAL = ('<svg class="v119-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" '
+                 'stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17"/><path d="M12 3.5c2.6 2.4 3.6 5.3 3.6 8.5s-1 6.1-3.6 8.5"/>'
+                 '<path d="M12 3.5C9.4 5.9 8.4 8.8 8.4 12s1 6.1 3.6 8.5"/></svg>')
+ICONE_ENVOYER = ('<svg class="v119-ico v119-fleche" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" '
+                 'stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>'
+                 '<span class="v119-roue-attente" aria-hidden="true"></span>')
+TITRE_DOCUMENTS = 'Joindre des documents (20 au plus)'
+TITRE_ENVOYER = 'Envoyer l’instruction'
+
+
+def _roue56119():
+    """5.6.119 (lot E1) : roue crantée de la ligne d'envoi (``forcages56119.bouton_html``) ; une panne n'empêche jamais le volet."""
+    try:
+        from .forcages56119 import bouton_html
+        return bouton_html()
+    except Exception:   # noqa: BLE001
+        return ''
+
+
 def assistant_dock(prefix, csrf, matters, path, audio_enabled, selected_matter=''):
     # 5.6.96 (U06) : le volet fermé ne porte plus la liste complète des dossiers (des centaines d'options sur chaque page, jamais lues tant
     # que le volet reste fermé) : « Tout le cabinet » et le dossier de la page seulement ; la liste arrive à l'ouverture (v567.js, loadMatters).
@@ -124,10 +151,13 @@ def assistant_dock(prefix, csrf, matters, path, audio_enabled, selected_matter='
       '<label class="ws-ai-etiquette" for="ws-ai-question">Instruction</label>'
       '<textarea id="ws-ai-question" rows="2" maxlength="12000" placeholder="Décrivez le résultat attendu…"></textarea>'
       # 5.6.19 : un seul bouton d'envoi, explicite ; les commandes de contexte (chips) sont retirées — l'instruction se dit ou s'écrit.
-      '<div class="ws-ai-sendrow"><label class="ws-ai-file">📎 Documents (20 max.)<input type="file" multiple id="ws-ai-file" accept=".pdf,.docx,.txt,.md,.csv,.odt,.eml,.zip"></label>'
-      '<button type="button" id="ws-ai-talk" class="ws-ai-wave" aria-controls="ws-ai-voice" aria-expanded="false"'+('' if audio_enabled else ' disabled')+' title="Conversation vocale en temps réel : parlez, l’assistant répond à voix haute ; parlez pour l’interrompre">'+vague+'Conversation vocale</button>'
-      '<button type="button" id="ws-ai-general" class="ws-ai-general" aria-pressed="false" title="Question générale : sans dossier, sans pièce jointe et sans historique">Général</button>'
-      '<button type="button" id="ws-ai-send" class="ws-ai-send">Envoyer l’instruction</button></div>'
+      # 5.6.119 (lot V) : rangée en icônes sur une ligne, même à 390 px ; Envoyer reste le bouton principal (rond, flèche), libellé dans aria-label
+      '<div class="ws-ai-sendrow v119-rangee"><label class="ws-ai-file v119-icone" title="'+TITRE_DOCUMENTS+'">'+ICONE_DOCUMENTS+'<span class="v119-compte" aria-hidden="true">20</span>'
+      '<input type="file" multiple id="ws-ai-file" aria-label="'+TITRE_DOCUMENTS+'" accept=".pdf,.docx,.txt,.md,.csv,.odt,.eml,.zip"></label>'
+      '<button type="button" id="ws-ai-talk" class="ws-ai-wave v119-icone" aria-controls="ws-ai-voice" aria-expanded="false" aria-label="Conversation vocale"'+('' if audio_enabled else ' disabled')+' title="Conversation vocale en temps réel : parlez, l’assistant répond à voix haute ; parlez pour l’interrompre">'+vague+'</button>'
+      '<button type="button" id="ws-ai-general" class="ws-ai-general v119-icone" aria-pressed="false" aria-label="Question générale (sans dossier)" title="Question générale : sans dossier, sans pièce jointe et sans historique">'+ICONE_GENERAL+'</button>'
+      +_roue56119()+   # 5.6.119 (lot E1) : roue crantée « Forcer l’IA, les compétences ou les connecteurs », juste avant l’envoi
+      '<button type="button" id="ws-ai-send" class="ws-ai-send v119-envoyer" aria-label="'+TITRE_ENVOYER+'" title="'+TITRE_ENVOYER+' (Ctrl+Entrée)">'+ICONE_ENVOYER+'</button></div>'
       '<p class="ws-ai-hint">Ctrl+Entrée envoie aussi. Pour dicter : le micro sous l’instruction.</p>'
       '<p id="ws-ai-status" role="status">Assistant repliable. Les résultats restent internes et sourcés.</p>'
       '<details class="ws-ai-options"><summary>Options de la mission</summary>'
@@ -202,6 +232,7 @@ def enhance(html,prefix,csrf,audio_enabled,matters=None,path='',selected_matter=
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v5696-affichage.js"></script>'   # 5.6.96 (U01) : volet modal (focus, fond inerte, champ qui grandit, brouillon), avant v567.js
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56118-mission.js"></script>'   # 5.6.118 (lot I) : accord de mission et échanges réellement effectués dans la carte (avant v567.js : la première carte l’affiche déjà)
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56118-moteur.js"></script>'   # 5.6.118 (lot L) : « Refuser » de 3 s avant l'envoi d'une instruction du volet (avant v567.js)
+    head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56119-forcages.js"></script>'   # 5.6.119 (lot E1) : roue crantée (panneau, pastille, rappel) ; avant v567.js (window.AX119F lu à l'envoi)
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v567.js"></script>'
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56108-accueil.js"></script>'   # 5.6.108 (lot A) : reçu des demandes, « Actuellement » sans faux zéro
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56113-ordalie-agent.js"></script>'   # 5.6.113 (lot 12) : mission Ordalie en cours dans la fenêtre de l'agent (question, progression, résultat)

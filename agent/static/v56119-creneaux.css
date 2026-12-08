@@ -1,0 +1,42 @@
+/* 5.6.119 (C8.1) : Agenda › « Placer mes tâches » — période, tableau « Tâche → créneau » à cocher, alertes d'échéance lisibles sans couleur
+   (pictogramme et texte), lignes réservées marquées ; tableau défilant dans son cadre, aucun défilement horizontal de la page à 390 px. */
+.c119-section { min-width: 0; }
+.c119-form { align-items: end; display: flex; flex-wrap: wrap; gap: .6rem 1rem; margin: .4rem 0; }
+.c119-periodes { border: 1px solid var(--cds-border-subtle-01, #c6c6c6); border-radius: .4rem; display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin: 0; min-width: 0; padding: .35rem .7rem; }
+.c119-periodes > legend { font-weight: 600; padding: 0 .2rem; }
+.c119-periode { align-items: center; display: inline-flex; flex-direction: row; font-weight: 400; gap: .4rem; margin: 0; }
+.c119-periode > input { inline-size: auto; margin: 0; }
+.c119-etat:empty, .c119-resultat:empty { display: none; }
+.c119-etat { font-weight: 600; margin: .4rem 0; }
+.c119-avertissement { background: var(--cds-support-warning-inverse, #fcf4d6); border-left: 3px solid var(--cds-support-warning, #8e6a00); color: var(--cds-text-primary, #161616); margin: .4rem 0; padding: .35rem .6rem; }
+.c119-defile { max-width: 100%; overflow-x: auto; }
+.c119-table { border-collapse: collapse; width: 100%; }
+.c119-table th, .c119-table td { border-bottom: 1px solid var(--cds-border-subtle-01, #e0e0e0); padding: .4rem .5rem; text-align: left; vertical-align: top; }
+.c119-case { width: 3.5rem; }
+.c119-case input { block-size: 1.15rem; inline-size: 1.15rem; margin: 0; }
+.c119-titre { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.c119-details { display: block; font-size: .8125rem; overflow-wrap: anywhere; }
+.c119-creneau { white-space: nowrap; }
+.c119-alertes { display: flex; flex-wrap: wrap; gap: .3rem; margin: .2rem 0 0; }
+.c119-alerte { background: var(--cds-support-error-inverse, #fff1f1); border-radius: 1rem; box-shadow: inset 0 0 0 1px var(--cds-support-error, #da1e28); color: var(--cds-text-primary, #161616); font-size: .8125rem; padding: .05rem .5rem; }
+.c119-reservee td { background: var(--cds-support-success-inverse, #defbe6); color: var(--cds-text-primary, #161616); }
+.c119-reserve { font-weight: 600; }
+.c119-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin: .6rem 0; }
+.c119-sans { margin: .2rem 0 .6rem; padding-left: 1.2rem; }
+.c119-sans li { overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .c119-table thead { display: none; }
+  .c119-table, .c119-table tbody, .c119-table tr, .c119-table td { display: block; width: 100%; }
+  .c119-table tr { border-bottom: 1px solid var(--cds-border-subtle-01, #e0e0e0); display: grid; gap: .2rem .6rem; grid-template-columns: 2.2rem minmax(0, 1fr); padding: .4rem 0; }
+  .c119-table td { border: 0; padding: 0; }
+  .c119-case { grid-row: span 2; width: auto; }
+  .c119-creneau { white-space: normal; }
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .c119-avertissement { background: #483700; color: #f4f4f4; }
+  :root:not([data-theme="light"]) .c119-alerte { background: #520408; color: #ffd7d9; }
+  :root:not([data-theme="light"]) .c119-reservee td { background: #044317; color: #f4f4f4; }
+}
+:root[data-theme="dark"] .c119-avertissement, [data-carbon-theme="g100"] .c119-avertissement { background: #483700; color: #f4f4f4; }
+:root[data-theme="dark"] .c119-alerte, [data-carbon-theme="g100"] .c119-alerte { background: #520408; color: #ffd7d9; }
+:root[data-theme="dark"] .c119-reservee td, [data-carbon-theme="g100"] .c119-reservee td { background: #044317; color: #f4f4f4; }

@@ -248,6 +248,17 @@
     if (technique) {   // « Détails techniques » : adresse, modèle et pas de l'agent
       if (s.adresse) technique.appendChild(el('p', 'ax-muted', 'Page : ' + s.adresse));
       if (s.modele && s.modele.modele) technique.appendChild(el('p', 'ax-muted n56109-modele', 'Modèle : ' + s.modele.fournisseur + ' · ' + s.modele.modele + ' · ' + s.modele.qualification));
+      // 5.6.119 (lot A) : dernière navigation (adresse demandée, adresse constatée, étape, durée), lecture sans navigateur, mode léger
+      var nv119 = s.navigation;
+      if (nv119) technique.appendChild(el('p', 'ax-muted n119-navigation', 'Dernière navigation : ' + (nv119.demandee || '—')
+        + (nv119.constatee && nv119.constatee !== nv119.demandee ? ' → ' + nv119.constatee : '') + ' · étape : ' + nv119.etape_lisible
+        + ' · ' + String(nv119.duree).replace('.', ',') + ' s' + (nv119.erreur ? ' · ' + nv119.erreur : '')));
+      if (s.lecture) technique.appendChild(el('p', 'ax-muted n119-lecture', s.lecture.voie === 'lecture_http'
+        ? 'Page lue sans navigateur : ' + s.lecture.adresse + ' (' + s.lecture.caracteres + ' caractères)'
+        : 'Lecture sans navigateur ' + (s.lecture.voie === 'refus' ? 'refusée' : 'remplacée par le navigateur') + ' : ' + s.lecture.adresse + ' (' + s.lecture.raison + ')'));
+      if (s.mode_leger && s.mode_leger.ressources_non_chargees) technique.appendChild(el('p', 'ax-muted n119-leger',
+        'Mode léger : ' + s.mode_leger.ressources_non_chargees + ' image(s), police(s) ou vidéo(s) non chargée(s).'));
+      if (s.limite_reseau) technique.appendChild(el('p', 'ax-muted n119-limite', (s.confidentielle ? 'Mission confidentielle : ressources non déclarées refusées. ' : '') + s.limite_reseau));
       if (s.pas && s.pas.length) {
         technique.appendChild(el('p', 'n5673-pas-titre', 'Pas de l’agent (' + s.pas.length + ')'));
         var ol = el('ol', 'n5673-steps'); s.pas.forEach(function (p) { ol.appendChild(el('li', '', p.t + ' · ' + p.a + (p.d ? ' — ' + p.d : '') + (p.u ? ' · ' + p.u : ''))); });

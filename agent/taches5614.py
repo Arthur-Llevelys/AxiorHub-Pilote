@@ -2194,9 +2194,11 @@ def _carte_package(desk, mission, tasks, assembled, package):
     approfondie = _approfondie.pour_carte(desk, mission, tasks, by_type)   # 5.6.118 (lots O4 et O5) : note, questions au client, relecture
     elements += approfondie['elements']
     reste += approfondie['reste']
+    from .citations56119 import sources_de_mission   # 5.6.119 (lot C, C1) : références de l'acte contrôlées contre les sources récupérées
+    controle = {'texte': assembled.get('text', ''), 'sources': sources_de_mission({k: [c for _, c in v] for k, v in by_type.items()})}
     return R.carte(R.TITRE, elements, reste, parties=_parties(tasks), etat='a_valider', source='mission5614', objet=mission['id'],
                    resume='%s — %s' % (label, matter_display(_matter(desk, mission['matter']))),
-                   extra={'approfondie': approfondie['section']} if approfondie['section'] else None)
+                   extra={'approfondie': approfondie['section']} if approfondie['section'] else None, controle=controle)
 
 
 def _valider_ensemble(desk, m, data, owner, admin, now):

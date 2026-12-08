@@ -2,6 +2,9 @@
 
 Ces utilitaires ne garantissent ni anonymat ni vérité juridique. Ils servent au
 pipeline existant et ne créent aucun second registre de pseudonymes ou d'index.
+
+5.6.119 (lot C, C1) : ``etat_officiel`` rend l'un des trois états d'une référence interrogée sur l'hôte officiel (vérifié, introuvable,
+non vérifié) ; une panne n'est jamais confondue avec une absence.
 """
 import hashlib
 import json
@@ -89,6 +92,86 @@ def etat_citation(passage,texte_source,*,source_lisible,version_attendue,version
     if not passage_relu(passage,texte_source):
         return {'etat':'a_verifier','motif':'passage_non_retrouve'}
     return {'etat':'verifiee','motif':''}
+
+
+# ------------------------------------------------------------------------------------------------ 5.6.119 (lot C, C1) : trois états officiels
+ETATS_OFFICIELS={'verifie':'Vérifié','introuvable':'Introuvable sur la source officielle','non_verifie':'Non vérifié (source indisponible)'}
+
+
+def _ancres(reference):
+    """Identifiants à retrouver dans la réponse de l'hôte (identifiant, ECLI, numéro, référence), réduits aux lettres et chiffres."""
+    if isinstance(reference,dict):
+        valeurs=[reference.get(k) for k in ('identifier','ecli','numero','reference','celex','legiarti')]
+    else:
+        valeurs=[reference]
+    out=[]
+    for v in valeurs:
+        a=re.sub(r'[^a-z0-9]','',_norm(v))
+        if len(a)>=4 and a not in out:out.append(a)
+    return out
+
+
+def _hote_officiel(hote,hotes=None):
+    from .legal_research import _host_allowed
+    hote=str(hote or '').lower().strip('.')
+    return bool(hote) and _host_allowed(hote,hotes or ())
+
+
+def _hote_de(reference,reponse):
+    if isinstance(reponse,dict):
+        h=reponse.get('hote') or urlsplit(str(reponse.get('url') or '')).hostname
+        if h:return h
+    if isinstance(reference,dict):
+        return urlsplit(str(reference.get('official_url') or reference.get('url') or '')).hostname or ''
+    return ''
+
+
+def etat_officiel(reference,reponse_hote,*,hotes_officiels=None):
+    """État d'une référence après interrogation de l'hôte officiel : ``verifie``, ``introuvable`` ou ``non_verifie``.
+
+    - ``introuvable`` seulement si l'hôte OFFICIEL a répondu explicitement que le texte n'existe pas : 404 de son API, ou recherche exacte
+      (``recherche_exacte`` vrai) qui rend une liste vide ;
+    - ``verifie`` si l'hôte officiel a rendu le texte et que l'identifiant de la référence y figure (ou si la vérification officielle de
+      ``legal_research.verify_official_decision`` l'a dit citable) ;
+    - ``non_verifie`` dans tous les autres cas : erreur réseau, délai, 5xx, 401/403/429, réponse illisible, hôte non officiel, réponse sans
+      correspondance. Une panne ne produit JAMAIS ``introuvable``.
+
+    ``reponse_hote`` : l'exception levée par le transport (``Stop('http_404')`` qualifiée par ``erreurs5634.http_error``, délai…) ou un
+    dictionnaire ``{'statut', 'url' ou 'hote', 'texte', 'resultats', 'recherche_exacte', 'citable'}``. Rend ``{etat, libelle, motif}``."""
+    def sortie(etat,motif):
+        return {'etat':etat,'libelle':ETATS_OFFICIELS[etat],'motif':motif}
+    if isinstance(reponse_hote,BaseException):
+        code=str(reponse_hote).split(':')[0]
+        detail=dict(getattr(reponse_hote,'detail',None) or {})
+        hote=detail.get('service') or _hote_de(reference,None)
+        if code=='http_404' and _hote_officiel(hote,hotes_officiels):
+            return sortie('introuvable','reponse_404_hote_officiel')
+        return sortie('non_verifie',code or type(reponse_hote).__name__)
+    if not isinstance(reponse_hote,dict):
+        return sortie('non_verifie','reponse_illisible')
+    if not _hote_officiel(_hote_de(reference,reponse_hote),hotes_officiels):
+        return sortie('non_verifie','hote_non_officiel')
+    try:
+        statut=int(reponse_hote.get('statut') or reponse_hote.get('status') or 0)
+    except (TypeError,ValueError):
+        statut=0
+    if statut==404:
+        return sortie('introuvable','reponse_404_hote_officiel')
+    if not 200<=statut<300:
+        return sortie('non_verifie','http_%d'%statut if statut else 'reponse_illisible')
+    if 'citable' in reponse_hote:
+        return sortie('verifie','verification_officielle') if reponse_hote.get('citable') else sortie('non_verifie','extrait_ou_identifiant_non_retrouve')
+    resultats=reponse_hote.get('resultats')
+    if reponse_hote.get('recherche_exacte') and isinstance(resultats,list) and not resultats:
+        return sortie('introuvable','recherche_exacte_sans_resultat')
+    ancres=_ancres(reference)
+    corps=[reponse_hote.get('texte')]+(list(resultats) if isinstance(resultats,list) else [])
+    espace=re.sub(r'[^a-z0-9]','',_norm(json.dumps(corps,ensure_ascii=False,default=str))) if any(corps) else ''
+    if not espace:
+        return sortie('non_verifie','reponse_illisible')
+    if ancres and any(a in espace for a in ancres):
+        return sortie('verifie','identifiant_retrouve')
+    return sortie('non_verifie','reponse_sans_correspondance')
 
 
 def pseudonymiser_zones(ps,texte,zones,categorie='PERSONNE'):

@@ -16,11 +16,22 @@
   let dossierChoix = matter.value;
 
   // ------------------------------------------------------------------ éléments du volet
-  const bouton = el('button', '🖼 Joindre une image', 'v106i-joindre');   // libellé court : la rangée d'envoi reste sur une ligne
+  // 5.6.119 (lot V) : icône seule (trombone et petite image, SVG en currentColor) : la rangée d'envoi tient sur une ligne à 390 px ;
+  // le libellé complet reste dans aria-label et title
+  const bouton = el('button', undefined, 'v106i-joindre v119-icone');
   bouton.type = 'button';
   bouton.setAttribute('aria-label', 'Joindre une image ou une page de PDF');
   bouton.title = 'Joindre une image ou une page de PDF des fichiers du dossier (masquée avant tout envoi à un fournisseur externe)';
-  row.insertBefore(bouton, send);
+  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+  [['class', 'v119-ico'], ['viewBox', '0 0 24 24'], ['aria-hidden', 'true'], ['focusable', 'false'], ['fill', 'none'], ['stroke', 'currentColor'],
+   ['stroke-width', '1.7'], ['stroke-linecap', 'round'], ['stroke-linejoin', 'round']].forEach(([k, v]) => svg.setAttribute(k, v));
+  [['path', {d: 'M5 9v7.5a2.5 2.5 0 0 0 5 0V7a1.5 1.5 0 0 0-3 0v8.5'}], ['rect', {x: '12', y: '6', width: '9.5', height: '12', rx: '1.5'}],
+   ['circle', {cx: '15.2', cy: '9.6', r: '1.1'}], ['path', {d: 'M12 16l3-3 2.2 2.2 1.4-1.4 2.9 2.9'}]].forEach(([t, a]) => {
+    const n = document.createElementNS(NS, t); Object.entries(a).forEach(([k, v]) => n.setAttribute(k, v)); svg.append(n);
+  });
+  bouton.append(svg);
+  const docs = row.querySelector('.ws-ai-file');   // 5.6.119 (lot V) : les deux pièces jointes côte à côte (documents, image)
+  row.insertBefore(bouton, docs && docs.parentNode === row ? docs.nextSibling : send);
   const liste = el('ul', undefined, 'v106i-choix');
   liste.setAttribute('aria-label', 'Images jointes à la prochaine demande');
   liste.hidden = true;

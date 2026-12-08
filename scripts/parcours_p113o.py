@@ -24,6 +24,7 @@ from pathlib import Path
 import sys
 import time
 import urllib.request
+from parcours_delai import facteur as _facteur_delai   # noqa: E402 — 5.6.119 (lot 0, 0.9) : délais × AXIORHUB_FACTEUR_DELAI
 
 ROOT = Path(__file__).resolve().parent.parent
 NAV = None
@@ -73,7 +74,7 @@ def _demandes(banc):
 
 def _attendre_demande(banc, question, etats, delai=150, ident=None):
     """Demande attendue par son texte, ou par son numéro (``ident`` : deux demandes peuvent porter la même question)."""
-    fin = time.monotonic() + delai
+    fin = time.monotonic() + delai * _facteur_delai()
     while time.monotonic() < fin:
         for x in _demandes(banc):
             if (x['id'] == ident if ident is not None else x['question'] == question) and x['etat'] in etats:
@@ -204,7 +205,7 @@ def p113o_ordalie(banc, s):
                  'P113o : fenêtre normale mal lancée : %s' % lancements)
         p.click('#n5673-live button:has-text("Reprendre")')
         _etape('question, réponse et sources lues dans la page, note du dossier')
-        fin = time.monotonic() + 90
+        fin = time.monotonic() + 90 * _facteur_delai()
         while time.monotonic() < fin and not any(x['genre'] == 'comparaison' and x['etat'] in ('pret', 'partielle', 'echec') for x in _demandes(banc)):
             time.sleep(0.5)
         cmp = next(x for x in _demandes(banc) if x['genre'] == 'comparaison')
@@ -224,7 +225,7 @@ def p113o_ordalie(banc, s):
         _etape('rédaction : document téléchargé par le pilote et rangé dans DOS-001')
         _preparer(p, 'redaction', 'DOS-001', 'Génère un courrier de mise en demeure en Word pour le client.')
         p.wait_for_load_state('load')
-        fin = time.monotonic() + 120
+        fin = time.monotonic() + 120 * _facteur_delai()
         while time.monotonic() < fin and not any(x['genre'] == 'redaction' and x['etat'] in ('pret', 'partielle', 'echec') for x in _demandes(banc)):
             time.sleep(0.5)
         red = next(x for x in _demandes(banc) if x['genre'] == 'redaction')
@@ -322,7 +323,7 @@ def p113o_ordalie(banc, s):
         verifier(p.input_value('#ws-ai-matter') == 'DOS-001', 'P113o : le dossier ouvert n’est pas repris par la fenêtre de l’agent : %r' % p.input_value('#ws-ai-matter'))
         p.fill('#ws-ai-question', QUESTION_AGENT)
         p.click('#ws-ai-send')
-        fin = time.monotonic() + 30
+        fin = time.monotonic() + 30 * _facteur_delai()
         nouvelle = None
         while time.monotonic() < fin and nouvelle is None:
             banc.travailler()
@@ -349,7 +350,7 @@ def p113o_ordalie(banc, s):
         avant = {x['id'] for x in _demandes(banc)}
         p.fill('#ws-ai-question', SECONDE)
         p.click('#ws-ai-send')
-        fin = time.monotonic() + 90
+        fin = time.monotonic() + 90 * _facteur_delai()
         seconde = None
         while time.monotonic() < fin and seconde is None:
             banc.travailler()

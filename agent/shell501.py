@@ -110,10 +110,20 @@ BUNDLE += ('v56118-factures.css',)   # 5.6.118 (lot D) : carte « Devis ou factu
 BUNDLE += ('v56118-profils.css',)   # 5.6.118 (lot K1) : Paramètres › « Profils de sites » du navigateur supervisé (lecture seule) ; avant v56112.css
 BUNDLE += ('v56118-conversions.css',)   # 5.6.118 (lot P) : Convertir (formats Pandoc), archives ZIP analysées (liste lue / non lue), Paramètres › Conversions ; avant v56112.css
 BUNDLE += ('v56118-moteur.css',)   # 5.6.118 (lot E) : Paramètres › IA « Moteur local compatible OpenAI » et « Refuser » de 3 s avant l'envoi ; avant v56112.css
+BUNDLE += ('v56119-unsloth.css',)   # 5.6.119 (lot F) : Unsloth Studio sur le serveur (installation, réglage proposé, cartes, entraînement) ; avant v56112.css
 BUNDLE += ('v56118-openwebui.css',)   # 5.6.118 (lot M) : Paramètres › Open WebUI — connecteurs recopiés, OAuth à relier, AxiorHub serveur MCP, moteur local ; avant v56112.css
 BUNDLE += ('v56118-qualification.css',)   # 5.6.118 (lot J) : qualification des modèles par tâche (Paramètres › IA) et essai guidé avec un dossier fictif (guide) ; avant v56112.css
 BUNDLE += ('v56118-resultat.css',)   # 5.6.118 (lot O) : carte commune « Résultat à valider » d'une mission (questions regroupées, fichiers produits, reste à vérifier, validation de l'ensemble) ; avant v56112.css
 BUNDLE += ('v56118-ergonomie.css',)   # 5.6.118 (lot L, U01 et U02) : lecteur « À relire » en largeur réduite (un défilement, barre de décision collée), volet de l'assistant (texte du fil lisible, saisie allégée à 390 px) ; avant v56112.css
+BUNDLE += ('v56119-enregistrement.css',)   # 5.6.119 (lot A4) : enregistrer un parcours, comparaison au profil (une colonne sous 700 px)
+BUNDLE += ('v56119-formulaires.css',)   # 5.6.119 (lots B et C4) : zones d'un formulaire plat, exemples d'une règle apprise, export des traces
+BUNDLE += ('v56119-sources.css',)   # 5.6.119 (lot C, C3 et C7) : registres étrangers et Service-Public, coordonnées de la juridiction, registre étranger dans « Vérifier les parties »
+BUNDLE += ('v56119-versions.css',)   # 5.6.119 (lot C, C2) : comparaison d'un article à deux dates (deux colonnes, une seule sous 700 px) ; avant v56112.css
+BUNDLE += ('v56119-creneaux.css',)   # 5.6.119 (C8.1) : Agenda › « Placer mes tâches » (tableau à cocher, alertes d'échéance) ; avant v56112.css
+BUNDLE += ('v56119-dossier.css',)   # 5.6.119 (C8.2, C8.3) : menu « … » du dossier (Exporter, Outils), fenêtres carte mentale et impôt latent ; avant v56112.css
+BUNDLE += ('v56119-forcages.css',)   # 5.6.119 (lot E1) : roue crantée de la ligne d'envoi, panneau (feuille du bas sous 640 px), rappel, traçabilité de la carte ; avant v56112.css
+BUNDLE += ('v56119-interface.css',)   # 5.6.119 (audit 5.6.118, R04) : une action principale par carte, « Autres actions » replié, « Réf. » commune des livrables ; avant v56112.css
+BUNDLE += ('v56119-volet.css',)   # 5.6.119 (lot V) : volet de l'assistant allégé (réponse visible, ligne d'actions discrètes, rangée d'envoi en icônes, en-tête) et contrastes du mode sombre ; avant v56112.css
 BUNDLE += ('v56112.css',)   # 5.6.112 : survol lisible des onglets du contenu ; page « Conversations IA » et onglet du dossier (Open WebUI dans un cadre)
 BUNDLE += ('v56113-epure.css',)   # 5.6.113 (lot 7) : style « Épuré » (Inter, gris neutres, boutons noir et blanc), tout sous :root[data-style=epure] ; en dernier
 BUNDLE_FILE = 'app520.css'
@@ -363,7 +373,8 @@ def render(title, body, prefix, csrf, path, cfg=None, css=(), scripts='', head='
     except Exception:   # noqa: BLE001 — la mesure facultative ne bloque jamais une page
         pass
     html = (head_html(title, prefix, css, head) + toast + sidebar_html(prefix, path) + '<main id="ws-main">' + topbar_html(prefix, title, path, 'data-ui89-retour' not in body) + body + '</main>' + scripts +
-            _messages_json() + '<script defer src="' + e(prefix) + '/static/v5631.js"></script><script defer src="' + e(prefix) + '/static/v5632.js"></script><script defer src="' + e(prefix) + '/static/v5634.js"></script><script defer src="' + e(prefix) + '/static/v5636.js"></script><script defer src="' + e(prefix) + '/static/v5670.js"></script><script defer src="' + e(prefix) + '/static/v5671.js"></script><script defer src="' + e(prefix) + '/static/v5673.js"></script><script defer src="' + e(prefix) + '/static/v5674.js"></script></body></html>')
+            _messages_json() + '<script defer src="' + e(prefix) + '/static/v56119-versions.js"></script>'   # 5.6.119 (lot C, C2) : « Comparer avec une autre date »
+            '<script defer src="' + e(prefix) + '/static/v5631.js"></script><script defer src="' + e(prefix) + '/static/v5632.js"></script><script defer src="' + e(prefix) + '/static/v5634.js"></script><script defer src="' + e(prefix) + '/static/v5636.js"></script><script defer src="' + e(prefix) + '/static/v5670.js"></script><script defer src="' + e(prefix) + '/static/v5671.js"></script><script defer src="' + e(prefix) + '/static/v5673.js"></script><script defer src="' + e(prefix) + '/static/v5674.js"></script></body></html>')
     from .ui_helpers import enhance
     return enhance(html, prefix, csrf, audio, matters, path, selected_matter)
 

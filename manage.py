@@ -282,7 +282,12 @@ def main():
         count=0
         for path in (Path(c['state_dir'])/'reports').glob('*.json'):
             if path.stat().st_mtime < threshold: path.unlink();count+=1
-        print(str(count)+' rapports locaux expirés supprimés ; journal de déduplication conservé.'); return 0
+        print(str(count)+' rapports locaux expirés supprimés ; journal de déduplication conservé.')
+        from agent.connexion5648 import DB_NAME as _db48,purger as _purger48
+        if (Path(c['state_dir'])/_db48).exists():   # 5.6.119 (R2) : compteurs de connexion de plus de 24 h et sessions expirées (hors chemin de connexion)
+            n48=_purger48(c['state_dir'])
+            print('%d tentative(s) de connexion de plus de 24 h et %d session(s) expirée(s) purgées.'%(n48['tentatives'],n48['sessions']))
+        return 0
 
 
 if __name__=='__main__':

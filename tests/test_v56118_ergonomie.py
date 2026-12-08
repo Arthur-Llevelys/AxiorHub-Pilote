@@ -31,7 +31,7 @@ class RefuserAvantEnvoi(unittest.TestCase):
     def test_volet_des_missions_attend_le_choix_avant_d_envoyer(self):
         js = lire('v567.js')
         envoi = js[js.index('async function envoyer(mode)'):js.index("api('mission/create', payload)")]
-        self.assertIn('window.AX118.avantEnvoi({dossier: champs.matter, fil: champs.context.thread_id})', envoi)   # AVANT l'envoi
+        self.assertIn('window.AX118.avantEnvoi({dossier: champs.matter, fil: champs.context.thread_id', envoi)   # AVANT l'envoi (5.6.119 : + modèle forcé, lot E3)
         self.assertIn("outils118: outils", envoi)
         self.assertIn("['accepte', 'refuse'].includes(outils)", envoi)              # rien d'autre n'est transmis
         # une reprise (reçu incertain) garde la tentative gelée : même clé, même choix, pas de second « Refuser »

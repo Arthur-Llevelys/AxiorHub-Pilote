@@ -706,7 +706,7 @@ def travaux_html(desk, auth, prefix, m, args):
     except Stop:
         pass
     ms = missions_of(desk, mid, owner, admin, prefix)
-    out += _card('Missions', (''.join(card_html(x, prefix) for x in ms) or '<p class="ax-muted">Aucune mission pour ce dossier.</p>'), 'd51-missions')
+    out += _card('Missions', (''.join(card_html(x, prefix, desk) for x in ms) or '<p class="ax-muted">Aucune mission pour ce dossier.</p>'), 'd51-missions')
     sid = str(args.get('relecture') or '')
     out += review_html(desk, prefix, mid, sid)
     try:   # 5.6.53 : honoraires et facturation du dossier (convention, déjà facturé, provisions, reste à facturer, solde connu)

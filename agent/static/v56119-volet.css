@@ -1,0 +1,98 @@
+/* AxiorHub 5.6.119 (lot V) — volet « Assistant AxiorHub » allégé, et contrastes du mode sombre.
+   - Carte de mission dans le volet : la réponse se lit sans clic ; une seule ligne de petits liens discrets (Sources, Comment la réponse a été
+     préparée, Retrouver dans Missions, Annuler la mission) ; les volets correspondants s'ouvrent sous cette ligne (résumé masqué, le lien
+     porte aria-expanded) ; « Réessayer » est un vrai bouton.
+   - Rangée d'envoi en icônes (SVG en currentColor) sur UNE ligne, de 390 px à 1920 px ; Envoyer : bouton rond, flèche, état « en cours ».
+   - En-tête : Historique, Nouvelle discussion (mise en avant), Ouvrir en grand : trois boutons homogènes, icône et libellé.
+   - Mode sombre : corrections de contraste (texte/fond ≥ 4,5:1) relevées par le parcours P119w ; liste au bas de cette feuille.
+   Jetons Carbon (--cds-*) et --ui-* seulement, avec repli ; focus visible conservé. */
+
+/* ------------------------------------------------------------------ carte de mission dans le volet */
+#ws-ai-dock .mission567-card .v119-reponse { margin: .5rem 0 .25rem; }
+#ws-ai-dock .mission567-card .v119-reponse > pre { margin: 0; }
+#ws-ai-dock .mission567-card > .mission115-pied:empty { display: none; }
+#ws-ai-dock .mission567-card > .mission115-pied { display: flex; flex-wrap: wrap; gap: .375rem; margin-top: .5rem; }
+#ws-ai-dock .mission567-card > .mission115-pied > * { margin: 0; }
+/* reçu dont il ne reste que le détail technique (le lien « Retrouver dans Missions » est passé dans la ligne des actions) */
+body:not([data-details-techniques]) #ws-ai-dock .mission567-card > .ax108-recu:not(:has(> :not(.ax-technique))) { display: none; }
+#ws-ai-history > .ws-ai-turn[hidden] { display: none; }
+
+#ws-ai-dock .mission567-card > .v119-actions { align-items: center; border-top: 1px solid var(--cds-border-subtle-01, #e0e0e0); display: flex; flex-wrap: wrap;
+  gap: .125rem .75rem; margin: .5rem 0 0; padding: .375rem 0 0; }
+#ws-ai-dock .mission567-card .v119-actions .v119-lien { background: transparent; border: 0; border-radius: .25rem; box-shadow: none; color: var(--cds-link-primary, #0f62fe);
+  cursor: pointer; display: inline-flex; align-items: center; font: inherit; font-size: var(--ui-taille-petit, .8125rem); font-weight: 400; line-height: 1.3; margin: 0;
+  min-height: 1.75rem; min-width: 0; padding: .125rem .125rem; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: .2em; white-space: nowrap; width: auto; }
+#ws-ai-dock .mission567-card .v119-actions .v119-lien:hover { text-decoration-color: currentColor; }
+#ws-ai-dock .mission567-card .v119-actions .v119-lien[aria-expanded=true] { font-weight: 600; text-decoration-color: currentColor; }
+#ws-ai-dock .mission567-card .v119-actions .v119-lien[aria-expanded]::after { content: ""; border: solid currentColor; border-width: 0 1.5px 1.5px 0; display: inline-block;
+  height: .35em; margin-left: .35em; transform: translateY(-.1em) rotate(45deg); width: .35em; }
+#ws-ai-dock .mission567-card .v119-actions .v119-lien[aria-expanded=true]::after { transform: translateY(.1em) rotate(-135deg); }
+#ws-ai-dock .mission567-card .v119-actions .v119-annuler { color: var(--cds-text-secondary, #525252); margin-left: auto; }
+#ws-ai-dock .mission567-card .v119-actions .v119-lien:focus-visible { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: 1px; }
+#ws-ai-dock .mission567-card > .v119-pli { border-inline-start: 2px solid var(--cds-border-subtle-01, #e0e0e0); margin: .25rem 0 0; padding: 0 0 0 .625rem; }
+#ws-ai-dock .mission567-card > .v119-pli > summary { display: none; }
+#ws-ai-dock .mission567-card > .v119-pli:not([open]) { display: none; }   /* fermé : rien (ni bord ni marge) sous la ligne des actions */
+#ws-ai-dock .mission567-card > .v119-pli ul, #ws-ai-dock .mission567-card > .v119-pli ol { margin: .25rem 0; padding-inline-start: 1.25rem; }
+#ws-ai-dock .mission567-card .v119-reessayer { min-height: 2.25rem; }
+
+/* ------------------------------------------------------------------ rangée d'envoi : icônes sur une ligne */
+#ws-ai-dock .ws-ai-sendrow.v119-rangee { align-items: center; display: flex; flex-wrap: nowrap; gap: .25rem; min-width: 0; }
+#ws-ai-dock .ws-ai-sendrow .v119-icone { align-items: center; background: transparent; border: 1px solid var(--cds-border-subtle-01, #c6c6c6); border-radius: .375rem;
+  box-sizing: border-box; color: var(--cds-text-primary, #161616); cursor: pointer; display: inline-flex; flex: none; font-size: 1rem; gap: 0; height: 2.5rem;
+  justify-content: center; line-height: 1; margin: 0; min-height: 2.5rem; min-width: 2.5rem; padding: 0 .375rem; position: relative; width: auto; }
+#ws-ai-dock .ws-ai-sendrow .v119-icone:hover:not(:disabled) { background: var(--cds-layer-hover-01, #e8e8e8); }
+#ws-ai-dock .ws-ai-sendrow .v119-icone:disabled { cursor: not-allowed; opacity: .55; }
+#ws-ai-dock .ws-ai-sendrow .v119-ico, #ws-ai-dock .ws-ai-sendrow .v119-icone .w79 { block-size: 1.375rem; flex: none; inline-size: 1.375rem; }
+#ws-ai-dock .ws-ai-sendrow .ws-ai-file.v119-icone:focus-within { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: 1px; }
+#ws-ai-dock .ws-ai-sendrow .v119-compte { font-size: .6875rem; font-variant-numeric: tabular-nums; font-weight: 600; margin-left: .0625rem; opacity: 1;
+  color: var(--cds-text-secondary, #525252); align-self: flex-end; padding-bottom: .3rem; }
+/* état actif visible sans la couleur : bord épais et fond doux (conversation vocale ouverte, mode Général) ; coche pour Général */
+#ws-ai-dock .ws-ai-sendrow .ws-ai-wave.v119-icone[aria-expanded=true], #ws-ai-dock .ws-ai-sendrow .ws-ai-general.v119-icone[aria-pressed=true] {
+  background: var(--ui-action-doux, #edf5ff); border: 2px solid var(--cds-interactive, #0f62fe); color: var(--cds-text-primary, #161616); font-weight: 400; }
+#ws-ai-dock .ws-ai-sendrow .ws-ai-general.v119-icone[aria-pressed=true]::before { content: none; }
+#ws-ai-dock .ws-ai-sendrow .ws-ai-general.v119-icone[aria-pressed=true]::after { background: var(--cds-interactive, #0f62fe); border-radius: 50%;
+  color: var(--ui-sur-action, #fff); content: "✓"; font-size: .625rem; font-weight: 700; inset-block-start: -.35rem; inset-inline-end: -.35rem; line-height: 1;
+  padding: .15rem .2rem; position: absolute; }
+#ws-ai-dock .ws-ai-sendrow .ax119f-roue { flex: none; height: 2.5rem; margin: 0; }
+/* Envoyer : bouton principal, rond, à droite ; jamais sur sa propre ligne (règle 100 % de la largeur réduite annulée) */
+#ws-ai-dock .ws-ai-sendrow #ws-ai-send.v119-envoyer { align-items: center; border-radius: 50%; box-sizing: border-box; display: inline-flex; flex: none; height: 2.75rem;
+  justify-content: center; margin: 0 0 0 auto !important; min-height: 2.75rem; min-width: 2.75rem; padding: 0; position: relative; width: 2.75rem; }
+#ws-ai-dock .ws-ai-sendrow #ws-ai-send.v119-envoyer .v119-fleche { block-size: 1.375rem; inline-size: 1.375rem; }
+#ws-ai-dock .ws-ai-sendrow #ws-ai-send.v119-envoyer:focus-visible { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: 2px; }
+#ws-ai-dock .ws-ai-sendrow #ws-ai-send .v119-roue-attente { display: none; }
+#ws-ai-dock .ws-ai-sendrow #ws-ai-send.v119-occupe .v119-fleche { opacity: .35; }
+#ws-ai-dock .ws-ai-sendrow #ws-ai-send.v119-occupe .v119-roue-attente { animation: v119-tourne .9s linear infinite; border: 2px solid currentColor; border-radius: 50%;
+  border-right-color: transparent; display: block; inset: .3rem; position: absolute; }
+#ws-ai-dock .ws-ai-sendrow #ws-ai-send.v119-occupe:disabled { opacity: 1; }
+@keyframes v119-tourne { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { #ws-ai-dock .ws-ai-sendrow #ws-ai-send.v119-occupe .v119-roue-attente { animation: none; border-style: dotted; } }
+@media (max-width: 40rem) {
+  #ws-ai-dock .ws-ai-sendrow.v119-rangee { gap: .1875rem; }
+  #ws-ai-dock .ws-ai-sendrow #ws-ai-send.v119-envoyer { flex: none; margin: 0 0 0 auto !important; }
+  #ws-ai-dock .ws-ai-sendrow .ws-ai-wave.v119-icone { font-size: 1rem; gap: 0; }
+}
+
+/* ------------------------------------------------------------------ en-tête : trois boutons homogènes, « Nouvelle discussion » en avant */
+#ws-ai-dock .h109-tete-barre .h109-tete-bouton { gap: .3125rem; white-space: nowrap; }
+#ws-ai-dock .h109-tete-barre .h109-icone.v119-ico { block-size: 1.125rem; flex: none; inline-size: 1.125rem; }
+#ws-ai-dock .h109-tete-barre .h109-tete-bouton.v119-nouvelle { border: 1px solid var(--cds-interactive, #0f62fe); color: var(--cds-link-primary, #0f62fe); font-weight: 600; }
+#ws-ai-dock .h109-tete-barre .h109-tete-bouton.v119-nouvelle:hover { background: var(--ui-action-doux, #edf5ff); }
+/* largeur réduite : l'en-tête tient sur une ligne ; Historique et Ouvrir en grand en icône (libellé lu, et dans le title), Nouvelle discussion
+   garde son libellé */
+@media (max-width: 40rem) {
+  #ws-ai-dock .h109-tete-barre .h109-tete-bouton:not(.v119-nouvelle) > span { block-size: 1px; clip-path: inset(50%); inline-size: 1px; overflow: hidden;
+    position: absolute; white-space: nowrap; }
+  #ws-ai-dock .h109-tete-barre .h109-tete-bouton:not(.v119-nouvelle) { justify-content: center; min-width: 2.5rem; }
+}
+
+/* ------------------------------------------------------------------ contrastes relevés par P119w (texte/fond des boutons et liens ≥ 4,5:1)
+   Relevé : volet (carte prête, volets ouverts, survol, roue crantée, fenêtre « Joindre une image »), Aujourd'hui, Courriels (lecteur ouvert),
+   Dossier, Missions, Paramètres (toutes rubriques), Agenda, et en exploration Dossiers, Produire, À relire, Livrables, Honoraires, Fichiers,
+   Historique, Tâches ; thème sombre choisi et système sombre ; styles Classique et Épuré ; sections repliées ouvertes.
+   1. Aujourd'hui › Personnaliser : « Monter » de la première ligne et « Descendre » de la dernière étaient estompés (opacité 0,45) :
+      2,42:1 en Classique sombre, 4,31:1 en Épuré sombre (2,75:1 et 4,07:1 au survol). Ils restent repérables comme sans effet par un bord
+      en tirets, à pleine opacité. */
+.t95-list > .t95-row:first-child .t95-move[data-t88-move="-1"], .t95-list > .t95-row:last-child .t95-move[data-t88-move="1"] { border-style: dashed; cursor: default; opacity: 1; }
+/* 2. Volet : bouton « ⤢ » (mode élargi) blanc sur blanc en thème clair (1,00:1) : couleur du texte de l'en-tête, dans tous les thèmes. */
+#ws-ai-dock header > #ws-ai-wide { color: var(--cds-text-primary, #161616); }
+#ws-ai-dock header > #ws-ai-wide:hover { background: var(--cds-layer-hover-01, #e8e8e8); }

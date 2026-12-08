@@ -24,6 +24,7 @@ from pathlib import Path
 import time
 
 import parcours_p109h as H
+from parcours_delai import facteur as _facteur_delai   # noqa: E402 — 5.6.119 (lot 0, 0.9) : délais × AXIORHUB_FACTEUR_DELAI
 
 
 def verifier(condition, message):
@@ -31,7 +32,7 @@ def verifier(condition, message):
 
 
 def _attendre(condition, quoi, delai=10.0):
-    fin = time.monotonic() + delai
+    fin = time.monotonic() + delai * _facteur_delai()
     while True:
         valeur = condition()
         if valeur:

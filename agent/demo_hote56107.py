@@ -109,12 +109,12 @@ LISTES = {
 CHEMINS_REFUSES = (
     '/administration', '/administrateur', '/admin', '/installation', '/guide-installation', '/mise-en-service', '/init', '/setup',
     '/comptes', '/signup', '/reset-password', '/mot-de-passe-oublie', '/parametres/journal-audit', '/parametres/connexions',
-    '/parametres/droits', '/mcp', '/integration', '/liaison-ia', '/oauth', '/microsoft-retour', '/reception567', '/office',
+    '/parametres/droits', '/mcp', '/integration', '/liaison-ia', '/oauth', '/microsoft-retour', '/reception567', '/reception56119', '/office',
     '/navigateur', '/nextcloud-session', '/securite-serveur', '/securite-acces', '/ia-externe', '/routage-hybride',
     '/extensions', '/atelier/reglages', '/api', '/openapi', '/server-status', '/server-info', '/phpmyadmin', '/.env', '/.git',
     '/.well-known/security.txt.bak',
 )
-API440_REFUSEES = ('m5661/', 'm56101/securite/', 'm5689/gestion/restauration/', 'm5688cloud/', 'm56103/liaison/', 'm56103/gmail/',
+API440_REFUSEES = ('m56119/fonoster/', 'm5661/', 'm56101/securite/', 'm5689/gestion/restauration/', 'm5688cloud/', 'm56103/liaison/', 'm56103/gmail/',
                    'm56106/avocatfr/', 'm5632/admin/', 'm567/config/', 'm540/', 'm56107/demo/lancer')
 SAUT = {'connection', 'keep-alive', 'proxy-authenticate', 'proxy-authorization', 'te', 'trailer', 'trailers', 'transfer-encoding',
         'upgrade', 'proxy-connection'}

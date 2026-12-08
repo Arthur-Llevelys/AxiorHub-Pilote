@@ -28,7 +28,10 @@ ProtectControlGroups=true
 RestrictSUIDSGID=true
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
 ReadWritePaths=/var/lib/axiorhub-mail-agent
-MemoryMax=512M
+# 5.6.119 (R2) : 510 Mo relevés sur 512 en 5.6.116 ; plafond relevé à 1,5 Go comme sur le serveur du cabinet (alerte à 80 % dans
+# Paramètres › Confort et maintenance › Charge du serveur)
+MemoryMax=1536M
+Environment=MALLOC_ARENA_MAX=2
 TimeoutStopSec=30
 
 [Install]

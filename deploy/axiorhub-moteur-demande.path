@@ -1,0 +1,9 @@
+[Unit]
+Description=AxiorHub Pilote — demande d’action sur le moteur local (Unsloth Studio) déposée depuis les Paramètres
+
+[Path]
+PathExists=/var/lib/axiorhub-mail-agent/moteur-serveur/demande.json
+Unit=axiorhub-moteur-demande.service
+
+[Install]
+WantedBy=multi-user.target

@@ -175,7 +175,7 @@ class Installation(T.Base):
 
     def test_mode_local_strict_github_doit_etre_admis(self):
         with patch.object(P, '_local_strict', return_value=True), patch.object(P, 'github_admis', return_value=False), \
-                patch.object(P, 'plateforme', return_value='windows-x86_64'):
+                patch.object(P, 'plateforme', return_value='windows-x86_64'), patch.object(P, 'executable', return_value=None):
             with self.assertRaises(Stop) as ex:
                 P.demander(self.desk, *T.ADMIN)
             self.assertEqual(str(ex.exception), 'github_non_admis_mode_local_strict')

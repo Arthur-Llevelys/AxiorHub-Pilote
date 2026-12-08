@@ -3,6 +3,57 @@
 AxiorHub — créé par Timo RAINIO. Les notes détaillées des versions antérieures à la publication ouverte ne sont pas
 reprises ici ; seules les grandes étapes le sont.
 
+## 5.6.119 — Unsloth en quelques clics et entraînement simplifié ; citations contrôlées ; roue crantée pour forcer l'IA, les compétences et les connecteurs ; corrections de l'audit
+
+- Audit de la 5.6.118 (lot H) : compte, rôle et dossier relus au démarrage et avant chaque écriture d'un devis (B118-01) ; droits
+  propres de dépôt et de validation (B118-02) ; état « annulée » et reprise par un nouveau travail (B118-03) ; identifiants (SIREN,
+  TVA) contradictoires refusés au rapprochement (B118-04) ; PDF et EML relus avec empreinte à la validation (B118-05) ; source
+  introuvable « non vérifiable » (B118-06) ; « Rapprocher » sur un résultat partiel ou annulé (B118-07) ; test des conversions
+  indépendant de Pandoc (T01).
+- Outillage des essais (lot 0) : suites GitHub en tranches équilibrées par les durées de référence (découpage par nom sans elles),
+  exécutions concurrentes annulées, parcours ciblés (`--cibles`, `--tranche`), outils absents simulés en mode essai, délais
+  adaptés ; tests qui lisent le texte du code interdits (liste figée).
+- Citations et sources (lot C) : citations contrôlées avant restitution (seuil de proximité 0,35, réglable), article de loi à deux
+  dates côte à côte, sources choisies par le code en deux temps ; Service-Public et Annuaire de l'administration en index local
+  (Licence Ouverte 2.0) avec coordonnées de la juridiction dans le dossier ; registres norvégien et tchèque, droit fédéral autrichien
+  (RIS), désactivés par défaut ; LegalMCP à côté de CourtListener (révision figée et empreinte contrôlées, outils PACER désactivés
+  jusqu'à un essai réel encadré, outils Clio un par un).
+- Unsloth sur le serveur (lot F, R1) : installation, réglages, chargement contrôlé sur les cartes, mesure et rôles proposés par des
+  boutons ; pilotage par une unité systemd installée à chaque mise à jour (actions fermées, script root) ; entraînement simplifié
+  (capacité mesurée, exemples anonymisés, nuit par défaut, adoption seulement si le modèle entraîné fait mieux).
+- Serveur (R2, R02) : la base n'est plus préparée de nouveau à chaque ouverture sous Linux (clé indépendante des écritures) ;
+  ensembles de schémas préparés bornés ; connexion sans effacement pendant la vérification, « Le serveur est très chargé » au lieu
+  d'une erreur quand la base est occupée, nettoyage par `manage.py cleanup` ; plafonds mémoire des services relevés et surveillés ;
+  « Vérifier chez le prestataire » pour les devis et factures.
+- Roue crantée (lot E) : forcer un modèle, une ou deux compétences et des connecteurs pour la demande ou la conversation, dans les
+  règles du dossier, revérifié par le serveur à l'envoi ; modèle de contrôle inchangé ; aucun repli silencieux ; réglage
+  `assistant.forcages` (tous, avocats, aucun).
+- Corrections apprises (B1) et traces (B2) : règles proposées après 3 corrections identiques dans 2 dossiers (portée cabinet si deux
+  personnes), texte des versions produites gardé au dépôt pour la comparaison, paires d'entraînement pour Unsloth ; export
+  OpenTelemetry local, collecteur désactivé par défaut et soumis à la politique des données.
+- Compétences (C5) et formulaires (C4) : index local des compétences, question en cas d'égalité, version épinglée ; formulaires PDF
+  plats remplis par zones validées une fois par millésime, sur une copie.
+- Navigateur supervisé (lot A, R01) : étapes de chargement explicites, refus des ressources non déclarées pour les missions
+  confidentielles (y compris en prise en main), mode léger, lecture sans navigateur des pages publiques (présentée à la passerelle
+  des sorties), enregistrement d'un parcours en brouillon de profil jamais activé seul.
+- Agenda et dossiers (C8) : tâches placées dans les créneaux libres (rien de réservé sans validation), carte mentale Freeplane,
+  impôt latent par enveloppe calculé par le code avec articles et date de relecture des taux.
+- Accueil téléphonique (D1) : moteur Fonoster au choix de Twilio, événements signés et acceptés en local seulement, aucun
+  enregistrement, identifiants SIP au coffre, raccordement d'une ligne SIP OVH documenté (`docs/FONOSTER.md`) ; pont et images
+  Fonoster à qualifier lors de l'essai réel.
+- Interface (R04) : une seule action principale par carte, détails repliés, même référence de livrable sur toutes les pages
+  (recette P119r à 1920 × 1080, 125 % et 390 px).
+- Volet de l'assistant (lot V, retours de l'avocat) : réponse affichée sans clic, sources et préparation dans une ligne d'actions
+  discrètes, « Annuler la mission » seulement tant que la mission n'est pas terminée, vrai bouton « Réessayer » qui renvoie la même
+  demande ; rangée d'envoi en icônes (documents, image, voix, question générale, roue crantée, envoi) avec bulles d'aide et noms
+  accessibles, sur une ligne à 390 px ; « Nouvelle discussion » mise en avant ; contraste des boutons contrôlé en clair et en sombre
+  (P119w, seuil 4,5:1) : « Monter » et « Descendre » d'Aujourd'hui et « ⤢ » du volet corrigés.
+- Courriels d'un dossier : « le dernier courriel reçu dans le dossier » est cherché parmi les courriels classés dans ce dossier, puis
+  seulement leurs jours dans la boîte (au lieu de relire toute la boîte en 15 secondes et de répondre « délai dépassé ») ; aucun
+  courriel classé : réponse immédiate, sans connexion ; en-têtes lus par lots de 100 ; « le dernier courriel » en une phrase.
+- Nouvelles tables déclarées à l'export de réversibilité (ou exclues avec motif) ; 1 000 phrases environ traduites en allemand,
+  anglais et espagnol.
+
 ## 5.6.118 — Une mission, un résultat complet à valider ; devis et factures en brouillon ; moteur d'IA local ; voix en quatre langues ; corrections de l'audit
 
 - Missions à résultat complet (lot O) : conclusions (Word, PDF rouvert et contrôlé, bordereau, pièces tamponnées, projet RPVA en

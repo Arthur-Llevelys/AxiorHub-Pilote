@@ -89,6 +89,13 @@ def forced_provider():
     return getattr(_choice, 'provider', '')
 
 
+def one_model(provider_id, model, matter=''):
+    """5.6.119 (lot E3) : modèle forcé par l'utilisateur depuis la zone d'instruction : ce modèle seul, le temps de ce travail et sur ce fil
+    (``forcages56119``) ; lu par ``model.routed_config`` après le verrou du navigateur et avant l'épingle de l'administrateur."""
+    from .forcages56119 import un_modele
+    return un_modele(provider_id, model, matter)
+
+
 def _with_choice(rule):
     provider = forced_provider()
     return {**rule, 'mode': 'auto', 'fournisseurs': [provider], 'consentement': True} if rule and provider else rule

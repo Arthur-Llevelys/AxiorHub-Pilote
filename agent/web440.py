@@ -16,7 +16,7 @@ from urllib.parse import urlencode, urlsplit
 from .common import Stop, load_matters, clean_path, under
 from .desk import Desk
 
-STATIC = {'/static/v5697-gestion.css': 'text/css', '/static/v5697-sources.css': 'text/css', '/static/v5697-mission.css': 'text/css', '/static/v5697-mission.js': 'text/javascript', '/static/v5697-dossiers.css': 'text/css', '/static/v5697-dossiers.js': 'text/javascript', '/static/v5697-agenda.css': 'text/css', '/static/v5697-agenda.js': 'text/javascript', '/static/v5697-chatgpt.css': 'text/css', '/static/v5697-fiabilite.css': 'text/css', '/static/v5697-gmail.css': 'text/css', '/static/v5696-courriels.js': 'text/javascript', '/static/v5696-courriels.css': 'text/css', '/static/v5696-accueil.js': 'text/javascript', '/static/v5696-accueil.css': 'text/css', '/static/v5696-affichage.css': 'text/css', '/static/v5696-affichage.js': 'text/javascript', '/static/v5695-aujourdhui.css': 'text/css', '/static/v5695-aujourdhui.js': 'text/javascript', '/static/v5695-redaction.css': 'text/css', '/static/v5694-traces.css': 'text/css','/static/v5689-ia.js': 'text/javascript', '/static/v5689-ia.css': 'text/css', '/static/v5689-dossier.js': 'text/javascript', '/static/v5689-dossier.css': 'text/css', '/static/v5689-formulaires.js': 'text/javascript', '/static/v5689-navigation.js': 'text/javascript', '/static/v5689-carbon.css': 'text/css', '/static/v5689-carbon-jetons.css': 'text/css', '/static/v5689-livrables.js': 'text/javascript', '/static/v5689-livrables.css': 'text/css', '/static/v5689-cabinet.css': 'text/css', '/static/v5689-horaires.js': 'text/javascript','/static/v5688-crm.js': 'text/javascript', '/static/carbon5682.js': 'text/javascript', '/static/pdfjs5682.js': 'text/javascript', '/static/pdf.worker5682.js': 'text/javascript',
+STATIC = {'/static/v56119-formulaires.js': 'text/javascript', '/static/v5697-gestion.css': 'text/css', '/static/v5697-sources.css': 'text/css', '/static/v5697-mission.css': 'text/css', '/static/v5697-mission.js': 'text/javascript', '/static/v5697-dossiers.css': 'text/css', '/static/v5697-dossiers.js': 'text/javascript', '/static/v5697-agenda.css': 'text/css', '/static/v5697-agenda.js': 'text/javascript', '/static/v5697-chatgpt.css': 'text/css', '/static/v5697-fiabilite.css': 'text/css', '/static/v5697-gmail.css': 'text/css', '/static/v5696-courriels.js': 'text/javascript', '/static/v5696-courriels.css': 'text/css', '/static/v5696-accueil.js': 'text/javascript', '/static/v5696-accueil.css': 'text/css', '/static/v5696-affichage.css': 'text/css', '/static/v5696-affichage.js': 'text/javascript', '/static/v5695-aujourdhui.css': 'text/css', '/static/v5695-aujourdhui.js': 'text/javascript', '/static/v5695-redaction.css': 'text/css', '/static/v5694-traces.css': 'text/css','/static/v5689-ia.js': 'text/javascript', '/static/v5689-ia.css': 'text/css', '/static/v5689-dossier.js': 'text/javascript', '/static/v5689-dossier.css': 'text/css', '/static/v5689-formulaires.js': 'text/javascript', '/static/v5689-navigation.js': 'text/javascript', '/static/v5689-carbon.css': 'text/css', '/static/v5689-carbon-jetons.css': 'text/css', '/static/v5689-livrables.js': 'text/javascript', '/static/v5689-livrables.css': 'text/css', '/static/v5689-cabinet.css': 'text/css', '/static/v5689-horaires.js': 'text/javascript','/static/v5688-crm.js': 'text/javascript', '/static/carbon5682.js': 'text/javascript', '/static/pdfjs5682.js': 'text/javascript', '/static/pdf.worker5682.js': 'text/javascript',
           '/static/v5688-reversibilite.js': 'text/javascript', '/static/v5688-reversibilite.css': 'text/css', '/static/v5682.js': 'text/javascript', '/static/v5682.css': 'text/css', '/static/v5683.css': 'text/css', '/static/v5684.css': 'text/css', '/static/v5684-office.js': 'text/javascript', '/static/v5681.js': 'text/javascript', '/static/v5680.js': 'text/javascript', '/static/v5679.js': 'text/javascript', '/static/v5674.js': 'text/javascript', '/static/v5673.js': 'text/javascript', '/static/v5671.js': 'text/javascript', '/static/v5670.js': 'text/javascript', '/static/v5660.js': 'text/javascript', '/static/v5653.js': 'text/javascript', '/static/v5653.css': 'text/css', '/static/v5652.js': 'text/javascript', '/static/v5652.css': 'text/css', '/static/v5651.js': 'text/javascript', '/static/v5651.css': 'text/css', '/static/v5650.js': 'text/javascript', '/static/v5650.css': 'text/css', '/static/v5647.js': 'text/javascript', '/static/v5643.js': 'text/javascript', '/static/v5637.js': 'text/javascript', '/static/v5637.css': 'text/css', '/static/office5636.js': 'text/javascript', '/static/office5636.css': 'text/css', '/static/v5636.js': 'text/javascript', '/static/v5636.css': 'text/css', '/static/v5634t.js': 'text/javascript', '/static/v5634.js': 'text/javascript', '/static/v5634.css': 'text/css', '/static/v5632.js': 'text/javascript', '/static/v5632.css': 'text/css', '/static/v5631.js': 'text/javascript', '/static/v5631.css': 'text/css', '/static/v5628.js': 'text/javascript', '/static/v5628.css': 'text/css', '/static/v5627.js': 'text/javascript', '/static/v5627.css': 'text/css', '/static/v5625.js': 'text/javascript', '/static/v5625.css': 'text/css', '/static/v5614.js': 'text/javascript', '/static/v5614.css': 'text/css', '/static/v5613.css': 'text/css', '/static/v569.js': 'text/javascript', '/static/rules568.js': 'text/javascript', '/static/v568.js': 'text/javascript', '/static/v568.css': 'text/css', '/static/v567.js': 'text/javascript', '/static/v567.css': 'text/css', '/static/v440.css': 'text/css', '/static/v440.js': 'text/javascript',
           '/static/v440-office.js': 'text/javascript', '/static/v450.css': 'text/css', '/static/v450.js': 'text/javascript',
           '/static/v460.css': 'text/css', '/static/v460.js': 'text/javascript',
@@ -32,6 +32,13 @@ STATIC.update(_statiques5694())
 STATIC.update({'/static/v5698-fiche.js': 'text/javascript'})   # 5.6.98 : fiche du dossier (sous-onglets Fichiers, confirmation d'un retrait)
 STATIC.update({'/static/v56118-moteur.js': 'text/javascript'})   # 5.6.118 (lot E4) : « Refuser » de 3 s avant l'envoi (outils d'Unsloth)
 STATIC.update({'/static/v56118-routines.js': 'text/javascript'})   # 5.6.118 : « Consulter » dans le bandeau des routines d'Aujourd'hui
+STATIC.update({'/static/v56119-versions.js': 'text/javascript', '/static/v56119-versions.css': 'text/css'})   # 5.6.119 (lot C, C2) : « Comparer avec une autre date »
+STATIC.update({'/static/v56119-service-public.js': 'text/javascript', '/static/v56119-sources.css': 'text/css'})   # 5.6.119 (lot C, C3 et C7) : coordonnées de la juridiction (Service-Public), registres étrangers, Service-Public dans Paramètres › Sources
+STATIC.update({'/static/v56119-enregistrement.js': 'text/javascript', '/static/v56119-enregistrement.css': 'text/css'})   # 5.6.119 (lot A4) : « Enregistrer un parcours »
+STATIC.update({'/static/v56119-fonoster.js': 'text/javascript'})   # 5.6.119 (lot D1) : accueil Fonoster (état, appel d'essai)
+STATIC.update({'/static/v56119-forcages.js': 'text/javascript', '/static/v56119-forcages.css': 'text/css'})   # 5.6.119 (lot E1) : roue crantée « Forcer l'IA, les compétences ou les connecteurs »
+STATIC.update({'/static/v56119-creneaux.js': 'text/javascript', '/static/v56119-creneaux.css': 'text/css',
+               '/static/v56119-dossier.js': 'text/javascript', '/static/v56119-dossier.css': 'text/css'})   # 5.6.119 (C8) : « Placer mes tâches », carte mentale, impôt latent
 STATIC.update({'/static/v56100-accueil.css': 'text/css', '/static/v56100-produire.css': 'text/css'})   # 5.6.100 (lot E) : Aujourd'hui (raison, suite, Ma journée) et Produire (documents prêts)
 STATIC.update({'/static/v56100-integrite.js': 'text/javascript'})   # 5.6.100 (lot C) : volet « Portefeuille détaillé » chargé au dépli
 STATIC.update({'/static/v56100-dossiers.css': 'text/css'})   # 5.6.100 (lot D) : récents de l'IA, pagination, reprise de la fiche
@@ -331,6 +338,12 @@ def human(code):
         from .confirmations56111 import message as message56111   # 5.6.111 (lot C, C03) : code faux, demande bloquée, autre personne
         if message56111(code):
             return message56111(code)
+    if code not in table:   # 5.6.119 (lots B et C) : corrections apprises, compétences, formulaires sans champs, export des traces
+        import importlib
+        for _module119 in ('corrections56119', 'competences56109', 'formulaires5683', 'traces5694', 'forcages56119'):   # 5.6.119 (lot E) : choix forcés
+            _table119 = getattr(importlib.import_module('.' + _module119, __package__), 'MESSAGES', {})
+            if code in _table119:
+                return _table119[code]
     if code not in table:   # 5.6.116 (E6) : lecture des courriels (IMAP, lecteur, pièces) en français clair, jamais le code brut
         from .lecture56116 import expliquer
         return expliquer(code) or code.replace('_', ' ')
@@ -1216,6 +1229,30 @@ def api(env, desk, auth, prefix, name, args, method):
     if name.startswith('m56118/qualification/'):   # 5.6.118 (lot J1) : qualification des modèles par tâche — état, rapport d'une mesure (GET) ; mesurer (POST : travail de fond) ; administrateur seulement, 404 neutre, 409, no-store
         from . import qualification56118
         return qualification56118.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56119/citations/'):   # 5.6.119 (lot C, C1) : citations contrôlées — réglage du seuil de proximité (GET ; POST : administrateur)
+        from . import citations56119
+        return citations56119.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56119/fonoster/'):   # 5.6.119 (lot D1) : accueil Fonoster — état, appel d'essai simulé (POST, administrateur)
+        from . import fonoster56119
+        return fonoster56119.api(env, desk, auth, prefix, name, args, method)
+    if name == 'm56119/enregistrement' or name.startswith('m56119/enregistrement/'):   # 5.6.119 (lot A4) : enregistrer un parcours — état, brouillon (GET) ; démarrer, terminer, version (POST) ; administrateur seulement
+        from . import enregistrement56119
+        return enregistrement56119.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56119/versions/'):   # 5.6.119 (lot C, C2) : un article de loi à deux dates (GET dates ; POST comparer)
+        from . import versions_texte56119
+        return versions_texte56119.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56119/creneaux/'):   # 5.6.119 (C8.1) : « Placer mes tâches » — proposition (GET, aucune écriture) ; réserver les lignes cochées (POST, droit « agenda »)
+        from . import creneaux56119
+        return creneaux56119.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56119/carte/'):   # 5.6.119 (C8.2) : carte mentale Freeplane — exporter dans le dossier (POST) ; copie (GET, droit « Exporter »)
+        from . import carte_mentale56119
+        return carte_mentale56119.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56119/impot/'):   # 5.6.119 (C8.3) : impôt latent — barème (GET) ; calculer, exporter Word ou tableur (POST) ; copie (GET, droit « Exporter »)
+        from . import impot_latent56119
+        return impot_latent56119.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56119/selection/'):   # 5.6.119 (lot C, C6) : choix des sources par le code (catalogue marqué ; réglages : administrateur)
+        from . import selection_sources5697
+        return selection_sources5697.api(env, desk, auth, prefix, name, args, method)
     if name.startswith('m56118/essai/'):   # 5.6.118 (lot J2) : essai guidé avec un dossier fictif — état, preuve d'une étape (GET) ; lancer, étape, vraie connexion, quitter, retirer (POST) ; administrateur (guide), espace séparé, no-store
         from . import essai56118
         return essai56118.api(env, desk, auth, prefix, name, args, method)

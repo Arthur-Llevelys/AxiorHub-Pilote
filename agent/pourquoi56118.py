@@ -391,4 +391,10 @@ def pour_lecteur(desk, acteur, item, etape='', mission=''):
         pourquoi = construire(desk, acteur, {**item, 'manque': manque})
     except (Stop, sqlite3.Error, OSError, ValueError, KeyError, TypeError):
         pourquoi = None
+    if pourquoi and mission:   # 5.6.119 (lot E3) : compétence, source ou IA imposée par l'utilisateur (roue crantée), dite en premier
+        try:
+            from .forcages56119 import elements_pourquoi
+            pourquoi['elements'] = (elements_pourquoi(desk, mission) + pourquoi['elements'])[:ELEMENTS_MAX]
+        except (Stop, sqlite3.Error, ValueError, KeyError, TypeError):
+            pass
     return carte, pourquoi

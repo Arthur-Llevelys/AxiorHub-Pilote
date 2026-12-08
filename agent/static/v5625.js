@@ -149,8 +149,10 @@
           if (!field.value.trim()) { field.focus(); toast('Écrivez votre commentaire ou votre instruction dans « Instruction à l’agent », puis relancez.', true); return; }
           ask(again);
         });
-        wrap.appendChild(el('div', { 'class': 'bx5625-reply' }, [
-          el('div', {}, [el('strong', { text: r.subject }), el('span', { 'class': 'ax-muted', text: ' · ' + when(r.date) + (r.agent ? ' · préparée par l’agent' : '') })]),
+        // 5.6.119 (R04) : même « Réf. » du livrable que dans Aujourd'hui, Produire et le dossier
+        var ref = r.livrable && r.reference ? el('span', { 'class': 'i119-ref', 'data-livrable': r.livrable, title: 'Identifiant du livrable, le même sur chaque écran', text: 'Réf. ' + r.reference }) : null;
+        wrap.appendChild(el('div', r.livrable ? { 'class': 'bx5625-reply', 'data-livrable': r.livrable } : { 'class': 'bx5625-reply' }, [
+          el('div', {}, [el('strong', { text: r.subject }), el('span', { 'class': 'ax-muted', text: ' · ' + when(r.date) + (r.agent ? ' · préparée par l’agent' : '') }), ref ? document.createTextNode(' ') : null, ref]),
           el('div', { 'class': 'ax-actions' }, [edit, again, drop])]));
       });
       return wrap;
@@ -285,7 +287,8 @@
       select.addEventListener('change', function () { if (select.value === '__nouveau__') showCreator(); else creator.hidden = true; });
       var instr = el('textarea', { id: 'bx5625-instruction', rows: '3', maxlength: '4000', placeholder: 'Exemple : réponds que nous acceptons le report au 15 et demande la pièce 4 ; ton cordial.' });
       var pjBox = el('input', { type: 'checkbox', id: 'bx5625-pj' }); pjBox.checked = true;
-      var go = el('button', { type: 'button', 'class': 'ax-btn', text: '✨ Répondre avec l’IA', 'data-r116-ouvrir': '1' });
+      // 5.6.119 (R04) : bouton secondaire — l'action principale du courriel ouvert est « ↩ Répondre » (barre du courriel, menu « Répondre avec l'IA » compris)
+      var go = el('button', { type: 'button', 'class': 'ax-btn ghost', text: '✨ Répondre avec l’IA', 'data-r116-ouvrir': '1' });
       go.addEventListener('click', function () {   // 5.6.116 (E4) : fenêtre guidée (choix d'un clic et zone libre), sinon l'ancien chemin
         if (window.axh56116Repondre) { window.axh56116Repondre.ouvrir({ bouton: go, libre: instr.value, envoyer: function (g) { instr.value = g.libre; ask(go, g); } }); } else { ask(go); }
       });

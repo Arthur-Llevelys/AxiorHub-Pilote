@@ -228,8 +228,10 @@ def _ligne(c, retour):
         marks.append(DEPOT.get(c['deposit_state'], ''))
     if (c.get('actualisation') or {}).get('a_actualiser'):
         marks.append('À actualiser')         # 5.6.118 (lot F2) : « Pourquoi ? » sur la fiche du document
-    return '<li class="l89-ligne" data-livrable="%s"><a href="%s"><span class="l89-nature">%s</span><strong>%s</strong></a><span class="l89-meta">%s · version %d · %s</span><span class="l89-etats">%s</span></li>' % (
-        e(c['document_id'], quote=True), e(href, quote=True), e(c['nature']), e(c['title']), e(c['matter_label']), c['version'], e(_date(c['updated_at'])), ''.join('<span class="l89-etat">%s</span>' % e(m) for m in marks if m))
+    from .interface56119 import reference_html      # 5.6.119 (R04) : même « Réf. » du livrable sur chaque écran
+    return '<li class="l89-ligne" data-livrable="%s"><a href="%s"><span class="l89-nature">%s</span><strong>%s</strong></a><span class="l89-meta">%s · version %d · %s %s</span><span class="l89-etats">%s</span></li>' % (
+        e(c['document_id'], quote=True), e(href, quote=True), e(c['nature']), e(c['title']), e(c['matter_label']), c['version'], e(_date(c['updated_at'])), reference_html(c['document_id']),
+        ''.join('<span class="l89-etat">%s</span>' % e(m) for m in marks if m))
 
 
 def section_html(desk, prefix, matter=None, limite=8, retour='', titre='Documents préparés'):
@@ -452,9 +454,10 @@ def _detail_page(desk, env, auth, prefix, ident, args, shell):
     if args.get('comparer'):      # 5.6.100 (lot E, § 23.2) : « Comparer » depuis Produire, la carte ou une proposition en conflit
         from .produire56100 import comparaison_html
         comparaison = comparaison_html(desk, row, str(args.get('comparer') or ''), hidden, droits)
-    body = ('<article class="l89-detail" id="l89-detail" data-document="%s"><p><a class="ax-btn ghost ui89-retour" href="%s" data-l89-retour="1" data-ui89-retour>%s</a></p><header><p class="l89-nature">%s</p><h1>%s</h1><p class="ax-muted">%s · version %d · %s · %s</p><p><span class="l89-etat">%s</span> <span class="l89-etat">%s</span></p>%s%s%s</header>'
+    from .interface56119 import reference_html      # 5.6.119 (R04) : même « Réf. » que la carte d'où l'on vient
+    body = ('<article class="l89-detail" id="l89-detail" data-document="%s"><p><a class="ax-btn ghost ui89-retour" href="%s" data-l89-retour="1" data-ui89-retour>%s</a></p><header><p class="l89-nature">%s</p><h1>%s</h1><p class="ax-muted">%s · version %d · %s · %s %s</p><p><span class="l89-etat">%s</span> <span class="l89-etat">%s</span></p>%s%s%s</header>'
             '<div class="l89-actions" role="group" aria-label="Actions sur ce document">%s</div>%s<section class="ax-card" aria-labelledby="l89-t-apercu"><h2 id="l89-t-apercu">Aperçu</h2>%s%s</section>%s%s%s<section class="ax-card"><h2>Versions</h2><ul>%s</ul></section></article><script defer src="%s/static/v5689-livrables.js"></script>') % (
-        e(row['document_id'], quote=True), e(retour, quote=True), _bouton_retour(retour, prefix), e(card['nature']), e(row['title']), e(card['matter_label']), row['version_number'], e(_date(card['updated_at'])), e(card['production_label'] or card['state_label']), e(card['state_label']), e(card['review_label']), depot, reserve, replaced,
+        e(row['document_id'], quote=True), e(retour, quote=True), _bouton_retour(retour, prefix), e(card['nature']), e(row['title']), e(card['matter_label']), row['version_number'], e(_date(card['updated_at'])), e(card['production_label'] or card['state_label']), reference_html(row['document_id']), e(card['state_label']), e(card['review_label']), depot, reserve, replaced,
         ''.join(bar), actualisation_html(card, prefix, row['lifecycle'] == 'current' and bool(droits.get('valider'))) + (('<ul class="l89-limites">%s</ul>' % limits) if limits else '') + comparaison, ('<p class="ax-muted">%s</p>' % e(note)) if note else '', viewer, review,
         _propositions_html(desk, row, droits, prefix), _verification_html(check), history, e(prefix, quote=True))
     return shell(row['title'], body, prefix, auth['csrf'], '/production')

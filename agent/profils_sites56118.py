@@ -44,6 +44,11 @@ REGLAGES = ('', 'invoice_ninja.base_url')
 METHODES = ('POST', 'PUT', 'PATCH', 'DELETE')
 CLES = {'schema', 'id', 'version', 'nom', 'etat', 'origines', 'origine_reglage', 'ressources', 'ressources_relevees', 'parcours', 'agent_peut',
         'reserve_avocat', 'reperes', 'connexion', 'preuves', 'erreurs', 'interdites', 'controle', 'regles', 'avertissements', 'etranger', 'api'}
+# 5.6.119 (lot A) : champs FACULTATIFS (un profil 5.6.118 sans eux reste valide) : délais par étape de chargement (A1), mode léger (A2),
+# lecture sans navigateur permise (A3), navigateur imposé (A3)
+CLES_FACULTATIVES = {'delais', 'leger', 'lecture_http', 'navigateur'}
+ETAPES_CHARGEMENT = ('acceptee', 'document', 'charge', 'calme')
+DELAI_MAXI = 120
 CLES_REPERE = {'id', 'genre', 'role', 'libelle', 'selecteur'}
 CLES_ETAPE = {'etape', 'indice'}
 CLES_PREUVE = {'id', 'genre', 'libelle'}
@@ -94,6 +99,13 @@ class Profil:
     api: str
     empreinte: str = ''
     brut: dict = field(default_factory=dict, compare=False, repr=False)
+    delais: tuple = ()         # 5.6.119 (lot A1) : ((étape, secondes), ...) ; une étape absente garde le délai par défaut
+    leger: bool = False        # 5.6.119 (lot A2) : images, polices et vidéos refusées avant envoi pendant que l'agent agit
+    lecture_http: bool = False  # 5.6.119 (lot A3) : une page publique de ce site peut être lue sans navigateur
+    navigateur: bool = False   # 5.6.119 (lot A3) : le navigateur est imposé (jamais de lecture sans navigateur)
+
+    def delai(self, etape, defaut):
+        return dict(self.delais).get(etape, defaut)
 
     @property
     def marque(self):
@@ -156,9 +168,28 @@ def _ressource(nom, texte):
     return r
 
 
+def _delais(nom, v):
+    """5.6.119 (lot A1) : ``{"charge": 30}`` — étapes connues, entiers de 1 à 120 secondes."""
+    if not isinstance(v, dict) or not v or len(v) > len(ETAPES_CHARGEMENT):
+        _err(nom, 'delais')
+    out = []
+    for etape, secondes in v.items():
+        if etape not in ETAPES_CHARGEMENT or isinstance(secondes, bool) or not isinstance(secondes, int) or not 1 <= secondes <= DELAI_MAXI:
+            _err(nom, 'delais')
+        out.append((etape, secondes))
+    return tuple(sorted(out, key=lambda x: ETAPES_CHARGEMENT.index(x[0])))
+
+
 def valider(d, nom='profil'):
     """Profil validé (``Profil``) d'après son contenu JSON ; hors schéma : ``ProfilInvalide``."""
-    _cles(nom, d, CLES, 'cles')
+    if not isinstance(d, dict) or not CLES <= set(d) or not set(d) <= CLES | CLES_FACULTATIVES:
+        _err(nom, 'cles')
+    for cle in ('leger', 'lecture_http', 'navigateur'):
+        if cle in d and not isinstance(d[cle], bool):
+            _err(nom, cle)
+    if d.get('lecture_http') and d.get('navigateur'):
+        _err(nom, 'lecture_http_et_navigateur')
+    delais = _delais(nom, d['delais']) if 'delais' in d else ()
     if d['schema'] != SCHEMA:
         _err(nom, 'schema')
     ident = _texte(nom, d['id'], 'id', 40)
@@ -246,7 +277,8 @@ def valider(d, nom='profil'):
                   _texte(nom, d['parcours'], 'parcours'), _textes(nom, d['agent_peut'], 'agent_peut'), _textes(nom, d['reserve_avocat'], 'reserve_avocat'),
                   tuple(reperes), tuple(connexion), tuple(preuves), tuple(erreurs), tuple(interdites), _texte(nom, d['controle'], 'controle'),
                   tuple(d['regles']), _textes(nom, d['avertissements'], 'avertissements'), _texte(nom, d['etranger'], 'etranger', vide=True),
-                  _texte(nom, d['api'], 'api'), brut=d)
+                  _texte(nom, d['api'], 'api'), brut=d, delais=delais, leger=bool(d.get('leger')), lecture_http=bool(d.get('lecture_http')),
+                  navigateur=bool(d.get('navigateur')))
 
 
 def charger(dossier=None):
@@ -486,6 +518,11 @@ def ressources_pour(sites, desk=None):
     return tuple(dict.fromkeys(out))
 
 
+def origines_legeres(desk=None):
+    """5.6.119 (lot A2) : origines des profils en mode léger (images, polices, vidéos refusées avant envoi pendant que l'agent agit)."""
+    return tuple(dict.fromkeys(o for p in tous() if p.leger for o in origines_de(p, desk)))
+
+
 def origines_strictes(desk=None):
     """Origines des profils dont les ressources ont été relevées sur le site : une sous-ressource non déclarée y est refusée."""
     return tuple(dict.fromkeys(o for p in tous() if p.ressources_relevees for o in origines_de(p, desk)))
@@ -501,7 +538,8 @@ def resume(p):
             'parcours': p.parcours, 'agent_peut': list(p.agent_peut), 'reserve_avocat': list(p.reserve_avocat),
             'connexion': [x['etape'] for x in p.connexion], 'preuves': [{'genre': x['genre'], 'libelle': x['libelle']} for x in p.preuves],
             'interdites': [{'id': op.id, 'libelle': op.libelle} for op in p.interdites], 'controle': p.controle, 'regles': list(p.regles),
-            'avertissements': list(p.avertissements), 'etranger': p.etranger, 'api': p.api, 'empreinte': p.empreinte[:16]}
+            'avertissements': list(p.avertissements), 'etranger': p.etranger, 'api': p.api, 'empreinte': p.empreinte[:16],
+            'delais': dict(p.delais), 'leger': p.leger, 'lecture_http': p.lecture_http, 'navigateur': p.navigateur}
 
 
 def liste():

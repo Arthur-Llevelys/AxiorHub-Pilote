@@ -94,8 +94,8 @@ CAPACITES = ('textes', 'decisions', 'donnees_publiques', 'entreprise', 'justice'
 TRANSPORTS = ('streamable_http', 'integre', 'api_rest')
 # Zones du guide (J01) : France et Union européenne séparées, puis Allemagne, Espagne, Angleterre et pays de Galles, Canada
 # (fédéral et Québec séparés), puis les données publiques et entreprises.
-ZONES_GUIDE = (('FR', 'zone.fr'), ('UE', 'zone.ue'), ('DE-BUND', 'zone.de'), ('ES-ETAT', 'zone.es'), ('GB-EAW', 'zone.gb'),
-               ('CA-FED', 'zone.ca_fed'), ('CA-QC', 'zone.ca_qc'), ('ENTREPRISES', 'zone.entreprises'))
+ZONES_GUIDE = (('FR', 'zone.fr'), ('UE', 'zone.ue'), ('DE-BUND', 'zone.de'), ('AT-BUND', 'zone.at'), ('ES-ETAT', 'zone.es'), ('GB-EAW', 'zone.gb'),
+               ('CA-FED', 'zone.ca_fed'), ('CA-QC', 'zone.ca_qc'), ('ENTREPRISES', 'zone.entreprises'))   # 5.6.119 (C7) : Autriche
 
 _COMPLEMENTS = {
     'justicelibre': {'category': 'droit', 'transport': 'streamable_http', 'access_url': 'https://justicelibre.org/serveur-mcp.html', 'qualified': True,
@@ -219,6 +219,16 @@ PROVIDERS.update({
                              'Synchronisation fermée tant que licence et format ne sont pas qualifiés.',
                         tools=_INTEGRE_OUTILS, outils_revus=_INTEGRE_REVUS,
                         decisions={'etat': 'cle_conditionnelle', 'lien': 'https://github.com/canlii/API_documentation/blob/master/EN.md'}),
+    # 5.6.119 (lot C, C7) : droit fédéral autrichien, données ouvertes du RIS (CC BY 4.0, conditions d'accès automatisé relues le 2026-12-07)
+    'at_ris': _fiche('Droit fédéral autrichien (RIS)', '', 'droit', 'integre', ('AT-BUND',), ('textes',), 'AT-BUND', True,
+                     help_url='https://ris.bka.gv.at/UI/Ogd.aspx', terms_url='https://creativecommons.org/licenses/by/4.0/deed.de',
+                     coverage='Bundesrecht konsolidiert (RIS) : dispositions fédérales consolidées avec leur période de vigueur, langue allemande. '
+                              'Pas le droit des Länder.',
+                     note='Source : RIS — Rechtsinformationssystem des Bundes (Bundeskanzleramt), licence CC BY 4.0. Synchronisation lancée par '
+                          'un administrateur (Gesetzesnummer à 8 chiffres), une requête toutes les deux secondes ; citable seulement pour un texte '
+                          'relu sur l’hôte officiel.',
+                     tools=_INTEGRE_OUTILS, outils_revus=_INTEGRE_REVUS,
+                     decisions={'etat': 'lien_seulement', 'lien': 'https://www.ris.bka.gv.at/Judikatur/'}),
 })
 
 

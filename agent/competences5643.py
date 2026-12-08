@@ -158,8 +158,15 @@ def select(desk, text, phase, owner='cabinet', manual=None, auto=None, kind=''):
         if complement:   # 5.6.108 : la compétence générale prime ; une méthode qui déclare cette phase peut la compléter (MAX_SELECTED = 2)
             s = next(x for x in rows if x['id'] == complement)
             chosen.append({'id': s['id'], 'version': s['version'], 'mode': 'phase', 'reason': 'Méthode de la phase « %s », en complément de la compétence générale' % PHASE_LABELS[phase]})
-    from .competences56109 import candidats, usage_admis
-    for extra in candidats(desk, text, phase, kind, rows) + c.resolve(desk, text, owner, auto=True):
+    from .competences56109 import candidats, departager, usage_admis
+    try:   # 5.6.119 (lot C, C5) : index local des compétences du cabinet ; deux à égalité (écart < 0,06) : aucune choisie d'office
+        tri = departager(desk, text, owner)
+    except Exception:   # noqa: BLE001 — index illisible : sélection historique
+        tri = {'choix': None, 'ambigu': False, 'candidats': []}
+    ecartees = {x['id'] for x in tri['candidats']} if tri['ambigu'] else set()
+    cabinet = [{'id': tri['choix']['id'], 'version': tri['choix']['version'], 'mode': 'automatique',
+                'reason': 'Compétence du cabinet la plus proche de la demande (score %.2f)' % tri['choix']['score']}] if tri['choix'] else []
+    for extra in candidats(desk, text, phase, kind, rows) + cabinet + [x for x in c.resolve(desk, text, owner, auto=True) if x['id'] not in ecartees]:
         if extra['id'] in methods or any(x['id'] == extra['id'] for x in chosen):
             continue     # pas une deuxième méthode de phase
         manifest = json.loads(c._row(desk, extra['id'], extra['version'])['manifest'])

@@ -42,6 +42,7 @@ MIN_ADMIN = 16
 MIN_USER = 12
 ROLES = {'administrateur': 'Administrateur', 'avocat': 'Avocat', 'assistant': 'Assistant(e)'}
 IDENT = re.compile(r'[A-Za-z0-9._@+-]{3,120}')
+DELAI_BASE = 10   # secondes d'attente d'un verrou SQLite avant « Le serveur est très chargé » (5.6.119, R2)
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, ident TEXT UNIQUE NOT NULL, email TEXT NOT NULL DEFAULT '', name TEXT NOT NULL DEFAULT '',
   role TEXT NOT NULL DEFAULT 'avocat', salt TEXT NOT NULL, hash TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1,
@@ -81,7 +82,7 @@ def enabled(auth):
 
 def connect(state_dir):
     path = Path(state_dir) / DB_NAME
-    db = sqlite3.connect(str(path), timeout=10)
+    db = sqlite3.connect(str(path), timeout=DELAI_BASE)
     db.row_factory = sqlite3.Row
     db.executescript(SCHEMA)
     from .totp5688 import SCHEMA as _mfa_schema
@@ -152,10 +153,35 @@ def bootstrap_code(state_dir):
 
 
 # ------------------------------------------------------------------------------------------------ tentatives
+# 5.6.119 (R2) : en 5.6.116, après quatre jours, l'interface saturée (mémoire, échange plein) gardait la base occupée ; le ``DELETE`` des
+# tentatives fait à CHAQUE connexion échouait alors sur « database is locked » et personne ne pouvait plus se connecter. Désormais :
+# - le chemin de connexion ne supprime plus rien : il LIT les tentatives (index ``attempts_scope``) ; une connexion réussie est notée par une
+#   ligne ``ok:<portée>`` (au lieu d'effacer les échecs), et seuls les échecs postérieurs au dernier succès comptent pour le compte (même
+#   règle pour le code de la double authentification, ``totp5688.attempt``) ;
+# - les tentatives de plus de 24 h, les sessions expirées et les étapes de code expirées sont purgées par la tâche de nettoyage
+#   (``purger``, appelée par ``manage.py cleanup``, minuterie quotidienne) — compteurs techniques, jamais des données du cabinet ;
+# - une base occupée pendant la connexion donne « Le serveur est très chargé : réessayez dans un instant » (503), jamais une trace d'erreur.
+RETENTION_TENTATIVES = 86400
+
+
+def _since_success(db, scope):
+    """Début du décompte d'un compte (identifiant, double authentification) : dernier succès (ligne ``ok:<portée>``), 0 sinon."""
+    if not scope.startswith(('ident:', 'mfa:')):
+        return 0
+    row = db.execute('SELECT MAX(at) FROM attempts WHERE scope=?', ('ok:' + scope,)).fetchone()
+    return float(row[0] or 0) if row else 0
+
+
+def noter_succes(db, scope):
+    """Succès noté (au lieu d'effacer les échecs de la portée) ; validé par l'appelant."""
+    db.execute('INSERT INTO attempts(scope,at) VALUES(?,?)', ('ok:' + scope, time.time()))
+
+
 def _limited(db, scope, kind):
+    """Lecture seule : aucune écriture ni suppression (la purge est faite par la tâche de nettoyage)."""
     count, window = LIMITS[kind]
-    db.execute('DELETE FROM attempts WHERE at<?', (time.time() - 86400,))
-    return db.execute('SELECT COUNT(*) FROM attempts WHERE scope=? AND at>=?', (scope, time.time() - window)).fetchone()[0] >= count
+    start = max(time.time() - window, _since_success(db, scope))
+    return db.execute('SELECT COUNT(*) FROM attempts WHERE scope=? AND at>=?', (scope, start)).fetchone()[0] >= count
 
 
 def _attempt(db, *scopes):
@@ -164,9 +190,44 @@ def _attempt(db, *scopes):
     db.commit()
 
 
+def busy(error):
+    """Base momentanément occupée (verrou SQLite) : à dire « serveur très chargé », jamais à afficher en trace."""
+    return isinstance(error, sqlite3.OperationalError) and any(m in str(error).lower() for m in ('locked', 'busy'))
+
+
+def purger(state_dir, now=None):
+    """Tâche de nettoyage (``manage.py cleanup``) : tentatives de plus de 24 h, sessions et étapes de code expirées. Rend les nombres.
+    Les succès ``ok:`` récents restent (ils bornent le décompte des échecs) ; aucune autre table n'est touchée."""
+    now = time.time() if now is None else float(now)
+    db = connect(state_dir)
+    try:
+        tentatives = db.execute('DELETE FROM attempts WHERE at<?', (now - RETENTION_TENTATIVES,)).rowcount
+        moment = datetime.fromtimestamp(now, timezone.utc).isoformat()
+        sessions = db.execute('DELETE FROM sessions WHERE expires<?', (moment,)).rowcount
+        db.execute('DELETE FROM attente5688 WHERE expires<?', (moment,))   # étapes du code (double authentification) expirées
+        db.commit()
+    finally:
+        db.close()
+    return {'tentatives': tentatives, 'sessions': sessions}
+
+
 # ------------------------------------------------------------------------------------------------ connexion et sessions
 def check_password(db, auth, ident, password, client='inconnu'):
-    """Utilisateur reconnu, sinon Stop. Même calcul que le compte existe ou non (la durée ne révèle pas les identifiants)."""
+    """Utilisateur reconnu, sinon Stop. Même calcul que le compte existe ou non (la durée ne révèle pas les identifiants).
+    5.6.119 (R2) : base occupée → ``Stop('serveur_charge')`` (message lisible), jamais ``sqlite3.OperationalError``."""
+    try:
+        return _check_password(db, auth, ident, password, client)
+    except sqlite3.OperationalError as error:
+        if not busy(error):
+            raise
+        try:
+            db.rollback()
+        except sqlite3.Error:
+            pass
+        raise Stop('serveur_charge') from None
+
+
+def _check_password(db, auth, ident, password, client):
     ident = str(ident or '').strip()[:120]
     key = ident.lower()
     scopes = ('ident:' + key, 'ip:' + str(client)[:64])
@@ -187,7 +248,7 @@ def check_password(db, auth, ident, password, client='inconnu'):
         _attempt(db, *scopes)
         _log(db, ident or '?', 'connexion_refusee', client)
         raise Stop('identifiants_incorrects')
-    db.execute('DELETE FROM attempts WHERE scope=?', (scopes[0],))
+    noter_succes(db, scopes[0])   # 5.6.119 (R2) : succès noté, rien d'effacé
     if user['id'] != ADMIN_ID:
         db.execute('UPDATE users SET last_login=? WHERE id=?', (_now().isoformat(timespec='seconds'), user['id']))
     db.commit()
@@ -204,7 +265,7 @@ def open_session(db, auth, user, remember=False, client='', mfa=0):
         stamp = admin_stamp(auth)
     else:
         stamp = _user_stamp(db.execute('SELECT * FROM users WHERE id=?', (user['id'],)).fetchone())
-    db.execute('DELETE FROM sessions WHERE expires<?', (now.isoformat(),))
+    # 5.6.119 (R2) : sessions expirées purgées par la tâche de nettoyage (``purger``), plus dans le chemin de connexion
     db.execute('INSERT INTO sessions(token_hash,user_id,stamp,created,expires,remember,client,mfa) VALUES(?,?,?,?,?,?,?,?)',
                (_token_hash(token), user['id'], stamp, now.isoformat(), (now + life).isoformat(), 1 if remember else 0, str(client)[:64], int(mfa or 0)))
     db.commit()
@@ -514,6 +575,7 @@ MESSAGES = {
     'compte_administrateur_existe': 'Le compte administrateur existe déjà : connectez-vous.',
     'origine_refusee': 'Formulaire refusé : rouvrez la page de connexion depuis l’adresse d’AxiorHub.',
     'code_incorrect': 'Code incorrect, ou déjà utilisé : attendez le code suivant de votre application.',
+    'serveur_charge': 'Le serveur est très chargé : réessayez dans un instant.',   # 5.6.119 (R2) : base occupée pendant la connexion
 }
 
 
@@ -609,38 +671,55 @@ def handle(env, auth, cfg, prefix, path):
         from .i18n5631 import cookie_header as _lang_cookie, set_lang
         lang_headers = [_lang_cookie(query['lang'][0], prefix + '/')]
         set_lang(query['lang'][0])
-    db = connect(state)
+    db = None
     try:
-        if method == 'POST' and not _same_origin(env, auth):
-            return _html(_page(prefix, 'Connexion', _notice('origine_refusee') + '<p><a href="%s/connexion">Connexion</a></p>' % e(prefix)), '403 Forbidden')
-        if path == '/deconnexion':
-            if method != 'POST':
-                return _redirect(prefix + '/connexion')
-            token = cookie_value(env)
-            if token:
-                close_session(db, token)
-            return _redirect(prefix + '/connexion?sortie=1', [cookie_header(prefix, None, secure=secure)])
-        if first_run(auth) and path != '/connexion/premier-compte':
-            return _redirect(prefix + '/connexion/premier-compte', lang_headers)
-        if path == '/connexion':
-            return _login(db, env, auth, prefix, query, secure, lang_headers)
-        if path == '/connexion/premier-compte':
-            return _first(db, env, auth, state, prefix)
-        if path == '/connexion/oubli':
-            return _forgot(db, env, auth, cfg, prefix)
-        if path == '/connexion/nouveau':
-            return _new_password(db, env, auth, state, prefix, query, cfg)
-        if path == '/connexion/changer':
-            return _change(db, env, auth, prefix, cfg)
-        if path == '/connexion/double-authentification':   # 5.6.88 : le code, entre le mot de passe et la session
-            return _second_factor(db, env, auth, prefix, secure)
-        if path == '/connexion/appareil':   # 5.6.74 : associer un téléphone (invitation à usage unique du QR code)
-            from .appareils5674 import SCHEMA as _ap74, pairing as _pairing
-            db.executescript(_ap74)
-            return _pairing(db, env, auth, prefix, secure, _form_data(env) if method == 'POST' else None, query)
-        return _redirect(prefix + '/connexion')
+        db = connect(state)
+        return _routes(db, env, auth, cfg, prefix, path, method, state, secure, query, lang_headers)
+    except sqlite3.OperationalError as error:
+        if not busy(error):
+            raise
+        return _charge(prefix)   # 5.6.119 (R2) : base occupée (verrou) : page lisible, jamais une trace d'erreur
     finally:
-        db.close()
+        if db is not None:
+            db.close()
+
+
+def _charge(prefix):
+    """Base des comptes occupée : 503 avec nouvel essai conseillé, même présentation que la page de connexion."""
+    body = _notice('serveur_charge') + '<p class="cx48-links"><a href="%s/connexion">Réessayer</a></p>' % e(prefix, quote=True)
+    out = _html(_page(prefix, 'Connexion', body), '503 Service Unavailable', [('Retry-After', '5')])
+    return out
+
+
+def _routes(db, env, auth, cfg, prefix, path, method, state, secure, query, lang_headers):
+    if method == 'POST' and not _same_origin(env, auth):
+        return _html(_page(prefix, 'Connexion', _notice('origine_refusee') + '<p><a href="%s/connexion">Connexion</a></p>' % e(prefix)), '403 Forbidden')
+    if path == '/deconnexion':
+        if method != 'POST':
+            return _redirect(prefix + '/connexion')
+        token = cookie_value(env)
+        if token:
+            close_session(db, token)
+        return _redirect(prefix + '/connexion?sortie=1', [cookie_header(prefix, None, secure=secure)])
+    if first_run(auth) and path != '/connexion/premier-compte':
+        return _redirect(prefix + '/connexion/premier-compte', lang_headers)
+    if path == '/connexion':
+        return _login(db, env, auth, prefix, query, secure, lang_headers)
+    if path == '/connexion/premier-compte':
+        return _first(db, env, auth, state, prefix)
+    if path == '/connexion/oubli':
+        return _forgot(db, env, auth, cfg, prefix)
+    if path == '/connexion/nouveau':
+        return _new_password(db, env, auth, state, prefix, query, cfg)
+    if path == '/connexion/changer':
+        return _change(db, env, auth, prefix, cfg)
+    if path == '/connexion/double-authentification':   # 5.6.88 : le code, entre le mot de passe et la session
+        return _second_factor(db, env, auth, prefix, secure)
+    if path == '/connexion/appareil':   # 5.6.74 : associer un téléphone (invitation à usage unique du QR code)
+        from .appareils5674 import SCHEMA as _ap74, pairing as _pairing
+        db.executescript(_ap74)
+        return _pairing(db, env, auth, prefix, secure, _form_data(env) if method == 'POST' else None, query)
+    return _redirect(prefix + '/connexion')
 
 
 def _login(db, env, auth, prefix, query, secure, lang_headers):
@@ -672,8 +751,11 @@ def _login(db, env, auth, prefix, query, secure, lang_headers):
             token, age = open_session(db, auth, user, form.get('remember') == '1', _client(env), totp5688.generation(db, user['owner']))
             target = prefix + '/connexion/changer' if user['must_change'] else nxt
             return _redirect(target, [cookie_header(prefix, token, age, secure)])
-    status = '429 Too Many Requests' if error == 'trop_de_tentatives' else ('401 Unauthorized' if error else '200 OK')
-    info = _notice(text='Vous êtes déconnecté(e).', kind='ok') if query.get('sortie') else (
+    status = '429 Too Many Requests' if error == 'trop_de_tentatives' else ('503 Service Unavailable' if error == 'serveur_charge' else
+                                                                            ('401 Unauthorized' if error else '200 OK'))
+    if error == 'serveur_charge':
+        lang_headers = list(lang_headers) + [('Retry-After', '5')]
+    info =_notice(text='Vous êtes déconnecté(e).', kind='ok') if query.get('sortie') else (
         _notice(text='Mot de passe enregistré : connectez-vous.', kind='ok') if query.get('nouveau') else '')
     body = (_notice(error) + info +
             '<form method="post" action="%s/connexion" class="cx48-form" autocomplete="on">'

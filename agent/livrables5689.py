@@ -408,7 +408,32 @@ def constater(desk, reservation, client, path='', raw=None):
     if expected and actual != expected:
         _echec(desk, ident, 'failed', 'fichier_non_conforme')
         return _item(desk, ident)
-    return manifeste(desk, row, path, actual, info, len(data))
+    fait = manifeste(desk, row, path, actual, info, len(data))
+    _garder_texte_produit(desk, fait or row, path, data)   # après le manifeste : identifiant définitif de la version
+    return fait
+
+
+def _garder_texte_produit(desk, row, path, data):
+    """5.6.119 (B1) : texte d'une version déposée par un producteur d'AxiorHub (fichier relu et conforme), gardé pour la comparer à la version
+    que l'avocat validera, même si le fichier est réécrit au même chemin entre-temps. Jamais bloquant ; versions humaines ignorées."""
+    try:
+        from .corrections56119 import SERVICES_HUMAINS, garder_version
+        if row['source_service'] in SERVICES_HUMAINS:
+            return
+        ext = _ext(path)
+        if ext == '.docx':
+            from .verification5689 import paragraphes
+            texte = '\n'.join(paragraphes(data))
+        elif ext in ('.txt', '.md', '.csv'):
+            texte = data.decode('utf-8', 'replace')
+        else:
+            return
+        garder_version(desk, row['document_id'], row['version_id'], texte)
+    except Exception:   # noqa: BLE001 — l'apprentissage des corrections ne gêne jamais le dépôt d'un livrable
+        try:
+            desk.audit('corrections56119_texte_non_garde', {'document': str(row['document_id'])[:40]})
+        except Exception:   # noqa: BLE001
+            pass
 
 
 def manifeste(desk, row, path, sha, info, size):
@@ -640,6 +665,12 @@ def _inscrire_relecture(desk, row, decision, owner, scope, note='', origin='dire
         projeter_apres_ecriture(desk, 'document', row['document_id'])
     except ImportError:
         pass
+    if scope == 'cabinet' and decision in ('relu', 'valide'):
+        try:   # 5.6.119 (lot B, B1) : un livrable modifié puis validé nourrit les corrections répétées (règles proposées) ; jamais bloquant
+            from .corrections56119 import apres_validation
+            apres_validation(desk, _item(desk, row['id']), owner, decision, scope)
+        except Exception:   # noqa: BLE001
+            pass
     return _item(desk, row['id'])
 
 

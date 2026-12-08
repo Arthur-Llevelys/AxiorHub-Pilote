@@ -19,7 +19,7 @@ import re
 from .common import Stop
 
 MOTIFS = {'modifiee': 'source modifiée depuis', 'supprimee': 'source supprimée ou retirée', 'illisible': 'source devenue illisible',
-          'corrigee': 'source corrigée par l’avocat depuis'}
+          'corrigee': 'source corrigée par l’avocat depuis', 'non_verifiable': 'source ou version non retrouvée : à vérifier'}
 ILLISIBLE = ('relecture_impossible', 'fichier_non_conforme')
 INTROUVABLE = ('fichier_introuvable', 'retire_du_journal')
 LIEN_VU = 'vu56118'          # « Toujours à jour » : lien du registre (item_id = document, objet = source, version = signature)
@@ -122,7 +122,15 @@ def etat_source(desk, ref, depuis=''):
     ref = str(ref or '')
     if not _ID.fullmatch(ref):
         return None
-    return _source_registre(desk, ref) or _source_piece(desk, ref, depuis)
+    resultat = _source_registre(desk, ref) or _source_piece(desk, ref, depuis)
+    if resultat:
+        return resultat
+    # None distinguait mal « source connue et inchangée » de « aucune source retrouvée ».
+    if desk.db.execute('SELECT 1 FROM prepared_items5689 WHERE id=?', (ref,)).fetchone():
+        return None
+    if _table(desk, 'source_versions5689') and desk.db.execute('SELECT 1 FROM source_versions5689 WHERE version_id=?', (ref.rsplit('@', 1)[-1],)).fetchone():
+        return None
+    return 'non_verifiable', 'non_verifiable:' + ref, {'titre': 'Source non retrouvée'}
 
 
 def _vus(desk, document_id):

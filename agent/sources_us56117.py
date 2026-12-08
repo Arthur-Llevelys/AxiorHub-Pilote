@@ -44,6 +44,11 @@ Décisions (cahier des charges 5.6.117, lot D ; documentations publiques relues 
   politique des données (``data_policy5689.exiger``) au plus près de chaque envoi ; journal des appels (``sources_us56117_appels`` : qui,
   quoi, empreinte, taille, coût estimé ; jamais le contenu ni le jeton) ; audit des activations et déclarations.
 
+5.6.119 (lot D, D2) : **LegalMCP** (``us_legalmcp``, module ``legalmcp56119``) — logiciel distinct installé par un administrateur (révision
+figée, empreinte de l'archive contrôlée, environnement Python propre) et lancé comme processus local (transport MCP stdio). Outils CourtListener
+de LegalMCP : doublon assumé, l'adaptateur CourtListener reste la voie par défaut, décisions dédoublonnées dans la comparaison ; outils Clio
+activés un par un ; outils PACER désactivés jusqu'à un essai réel encadré. Mêmes gardes que ci-dessus (local strict, politique, journal).
+
 Limites : aucun compte CourtListener, Syfert, DingDuff ni Harvey n'a été utilisé ; tout est essayé contre des serveurs simulés locaux.
 Restent « à qualifier » : la forme des réponses MCP de CourtListener et les paramètres de ``search`` ; les paramètres réels des outils
 Syfert ; tout DingDuff (authentification, outils, conditions) ; les permissions du jeton Harvey, la forme exacte de ``whoami`` et la
@@ -65,7 +70,8 @@ MARQUE = 'Droit américain'
 AVERTISSEMENT = ('Droit américain — pour comparaison seulement. Ces décisions ne sont pas des sources du droit français et n’entrent dans '
                  'aucune recherche ordinaire.')
 P_CL, P_SYFERT, P_DINGDUFF, P_HARVEY = 'us_courtlistener', 'us_syfert', 'us_dingduff', 'us_harvey'
-ACTIVABLES = (P_SYFERT, P_DINGDUFF, P_HARVEY)
+P_LEGALMCP = 'us_legalmcp'   # 5.6.119 (lot D, D2)
+ACTIVABLES = (P_SYFERT, P_DINGDUFF, P_HARVEY, P_LEGALMCP)
 MCP_CL = 'https://mcp.courtlistener.com/'
 MCP_SYFERT = 'https://mcp.syfert.com/mcp'
 MCP_DINGDUFF = 'https://app.dingduff.com/mcp'
@@ -80,7 +86,8 @@ REGIONS = (('us', 'États-Unis (api.harvey.ai)'), ('eu', 'Europe (eu.api.harvey.
 ATTENDUS = {P_CL: {'decisions.rechercher': ('search',), 'decisions.lire': ('read_document',)},
             P_SYFERT: {'citation.verifier': ('check_citation',), 'citation.textuelle': ('verify_quote',), 'precedent.traitement': ('get_treatment',),
                        'memoire.controler': ('brief_upload', 'check_brief')},
-            P_DINGDUFF: {}}
+            P_DINGDUFF: {},
+            P_LEGALMCP: {'decisions.rechercher': ('search_case_law',), 'decisions.lire': ('get_case_details',)}}   # 5.6.119 (D2) : liste fermée
 INTERDITS = {P_DINGDUFF: ('opinion_extract',)}
 SYNONYMES = {'citation': ('citation', 'cite', 'reference', 'case_citation', 'citation_text', 'case', 'query', 'text'),
              'extrait': ('quote', 'quotation', 'quoted_text', 'passage', 'excerpt', 'text'),
@@ -118,6 +125,8 @@ MESSAGES = {
     'http_401': 'Le service refuse le jeton.', 'http_403': 'Le service refuse l’accès.', 'http_429': 'Quota du service atteint : réessayez plus tard.',
     'erreur_mcp_distante': 'Le service a renvoyé une erreur.', 'outil_mcp_en_erreur': 'L’outil du service a renvoyé une erreur.',
 }
+from .legalmcp56119 import MESSAGES as _MESSAGES_LEGALMCP   # noqa: E402 — 5.6.119 (lot D, D2)
+MESSAGES.update(_MESSAGES_LEGALMCP)
 STATUTS = {'role_insuffisant': '403 Forbidden', 'origine_ou_csrf_refuse': '403 Forbidden', 'mode_local_strict': '409 Conflict',
            'version_en_conflit': '409 Conflict', 'route_inconnue': '404 Not Found'}
 F = lambda name, label, secret=False, required=True, help='', choices=None: {'name': name, 'label': label, 'secret': secret, 'required': required,
@@ -154,6 +163,17 @@ SPECS = {
                         'question.generale': ('Question générale sans pièce (données transmises à Harvey)', 'ia_externe', None)},
                'usage': 'Connexion facultative par l’API officielle. Aucun pilotage automatique du site ; « Ouvrir Harvey » s’ouvre à la main.',
                'note': 'Désactivé par défaut. Capacité documentaire à qualifier selon l’offre du compte.'},
+    # 5.6.119 (lot D, D2) : logiciel distinct (licence MIT), lancé sur le serveur du cabinet ; jamais copié dans AxiorHub
+    P_LEGALMCP: {'label': 'LegalMCP — décisions américaines (logiciel local)', 'family': FAMILLE, 'sans_bac_a_sable': True, 'territoires': ('US',),
+                 'auth': 'Logiciel installé sur le serveur du cabinet (processus local, transport MCP stdio) ; jeton CourtListener facultatif',
+                 'access': 'https://github.com/Mahender22/legal-mcp', 'docs': 'https://github.com/Mahender22/legal-mcp#readme',
+                 'access_label': 'Dépôt de LegalMCP', 'docs_label': 'Documentation de LegalMCP',
+                 'fields': [F('api_key', 'Jeton CourtListener (facultatif)', True, False),
+                            F('clio_token', 'Jeton Clio du cabinet (facultatif, outils Clio activés un par un)', True, False)],
+                 'caps': {'decisions.rechercher': ('Rechercher des décisions américaines (doublon de CourtListener)', 'lecture', None),
+                          'decisions.lire': ('Lire une décision américaine', 'lecture', None)},
+                 'usage': 'Droit américain, comparaison seulement : l’adaptateur CourtListener reste la voie par défaut ; décisions dédoublonnées.',
+                 'note': 'Désactivé par défaut. Outils PACER désactivés jusqu’à un essai réel encadré ; outils Clio activés un par un.'},
 }
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS sources_us56117_outils(provider TEXT PRIMARY KEY, revision INTEGER NOT NULL, fiche TEXT NOT NULL, par TEXT NOT NULL DEFAULT '',
@@ -186,6 +206,8 @@ def ensure_schema(desk):
         desk.db.commit()
     desk.db.executescript(SCHEMA)
     desk.db.commit()
+    if len(_PRET) > 256:   # 5.6.119 (R2) : une clé par connexion ouverte : ensemble borné, préparation rejouable refaite une fois
+        _PRET.clear()
     _PRET.add(cle)
 
 
@@ -491,9 +513,13 @@ def activer(desk, acteur, role, provider, on):
             raise Stop('mode_local_strict')
         if provider == P_DINGDUFF and not declaration(desk):
             raise Stop('dingduff_eligibilite_non_declaree')
+        if provider == P_LEGALMCP:
+            from .legalmcp56119 import installation
+            if installation(desk) is None:
+                raise Stop('legalmcp_non_installe')
         if _connexion_prete(desk, provider) is None:
             raise Stop('connexion_us_non_prete')
-        if provider == P_SYFERT and not any(v == 'qualifiee' for v in (qualification(desk, provider) or {}).get('capacites', {}).values()):
+        if provider in (P_SYFERT, P_LEGALMCP) and not any(v == 'qualifiee' for v in (qualification(desk, provider) or {}).get('capacites', {}).values()):
             raise Stop('outils_a_qualifier')
     r = reglages(desk)
     r['actifs'] = {**r['actifs'], provider: {'actif': on, 'par': str(acteur)[:120], 'le': _now()}}
@@ -657,6 +683,95 @@ class DingDuff(_McpUS):
         return 'Bearer ' + jeton
 
 
+class LegalMcpUS(_McpUS):
+    """5.6.119 (lot D, D2) : LegalMCP, processus local (transport stdio) lancé pour une opération puis arrêté. Mode local strict relu avant
+    le lancement ; seuls ``search_case_law`` et ``get_case_details`` sont appelés (outils qualifiés) ; PACER jamais, Clio seulement activé."""
+    provider, service = P_LEGALMCP, 'LegalMCP'
+
+    def _jetons(self):
+        from . import legalmcp56119 as LM
+        jetons = {}
+        cl = self.ctx.optional_secret('api_key')
+        if cl:
+            jetons['COURTLISTENER_TOKEN'] = cl
+        if self.desk is not None and any(LM.outil_actif(self.desk, n) for n in LM.OUTILS_CLIO):
+            clio = self.ctx.optional_secret('clio_token')
+            if clio:
+                jetons['CLIO_TOKEN'] = clio
+        return jetons
+
+    def _session(self):
+        from . import legalmcp56119 as LM
+        from . import mcp5614
+        self._garde()
+        if self.desk is None:
+            raise Stop('legalmcp_non_installe')
+        t = LM.TransportStdio(LM.commande(self.desk), self._jetons(), garde=self._garde)
+        s = mcp5614.CallSession({'endpoint': 'stdio:legalmcp'}, t.appel)
+        try:
+            init = s.initialize()
+            if not isinstance(init, dict) or not init.get('protocolVersion'):
+                raise Stop('reponse_mcp_invalide')
+            outils = s.list_tools()
+        except BaseException:
+            t.fermer()
+            raise
+        return t, s, outils
+
+    def identity(self):
+        from .legalmcp56119 import installation
+        t, s, outils = self._session()
+        t.fermer()
+        fiche = qualifier(self.desk, P_LEGALMCP, outils)
+        info = installation(self.desk) or {}
+        return {'compte': 'LegalMCP local joint', 'version': str(s.server.get('version') or '')[:40], 'revision': str(info.get('revision') or '')[:12],
+                'outils': len(outils), 'outils_attendus_absents': ', '.join(fiche['manquants']) or 'aucun',
+                'capacites_qualifiees': sum(1 for v in fiche['capacites'].values() if v == 'qualifiee')}
+
+    def call(self, capability, params):
+        from . import legalmcp56119 as LM
+        if capability not in ('decisions.rechercher', 'decisions.lire'):
+            raise Stop('capacite_non_codee')
+        nom = ATTENDUS[P_LEGALMCP][capability][0]
+        LM.exiger_outil(self.desk, nom)
+        t, s, outils = self._session()
+        try:
+            outil = exiger_outils(self.desk, P_LEGALMCP, capability, outils)[nom]
+            props = (outil.get('inputSchema') or {}).get('properties') or {}
+            if capability == 'decisions.rechercher':
+                q = str((params or {}).get('query') or '').strip()[:200]
+                if not q:
+                    raise Stop('question_vide')
+                champ = next((n for n in ('query', 'q', 'search_query') if n in props), None)
+                if champ is None:
+                    raise Stop('arguments_a_qualifier')
+                args = {champ: q}
+                for n in ('limit', 'max_results', 'page_size'):
+                    if n in props:
+                        args[n] = 5
+                        break
+                d = donnees(s.call_tool(nom, args))
+                lignes = d.get('results') if isinstance(d, dict) else d if isinstance(d, list) else None
+                if not isinstance(lignes, list):
+                    raise Stop('reponse_mcp_a_qualifier')
+                return {'resultats': [x for x in (LM.decision(r) for r in lignes) if x][:5], 'transport': 'legalmcp'}
+            numero = re.sub(r'^(cluster|opinion):', '', str((params or {}).get('id') or ''))
+            if not re.fullmatch(r'[0-9]{1,12}', numero):
+                raise Stop('identifiant_invalide')
+            champ = next((n for n in ('cluster_id', 'opinion_id', 'case_id', 'id') if n in props), None)
+            if champ is None:
+                raise Stop('arguments_a_qualifier')
+            d = donnees(s.call_tool(nom, {champ: int(numero)}))
+            if isinstance(d, str):
+                d = {'text': d}
+            if not isinstance(d, dict):
+                raise Stop('reponse_mcp_a_qualifier')
+            out = decision_opinion(d, 'legalmcp', cluster='cluster:%s' % numero)
+            return {**out, 'fournisseur': 'LegalMCP (CourtListener)', 'citation_statut': 'a_verifier'}
+        finally:
+            t.fermer()
+
+
 class CourtListenerUS(CourtListener):
     """Source CourtListener existante, deux transports. REST : méthodes de ``adaptateurs5652.CourtListener`` (lot A). MCP : serveur
     officiel, mêmes capacités, même normalisation. Mode local strict relu avant tout appel, quel que soit le transport."""
@@ -787,7 +902,7 @@ def adaptateur(desk, ctx):
     """Adaptateur du registre ``connexions5652`` (``adapter``) pour ``us_courtlistener`` et les trois fiches de ce module."""
     if ctx.provider == P_CL:
         return CourtListenerUS(ctx, desk)
-    return {P_SYFERT: Syfert, P_DINGDUFF: DingDuff, P_HARVEY: Harvey}[ctx.provider](ctx, desk)
+    return {P_SYFERT: Syfert, P_DINGDUFF: DingDuff, P_HARVEY: Harvey, P_LEGALMCP: LegalMcpUS}[ctx.provider](ctx, desk)
 
 
 # ------------------------------------------------------------------------------------------------ services (politique, activation, journal)
@@ -918,34 +1033,87 @@ def _requete_anonyme(desk, question, dossier=''):
     return anonymize_query(desk, matter, q)[0][:200]
 
 
-def comparaison(desk, question, acteur='cabinet', role='administrateur', dossier=''):
-    """Recherche comparative explicite (case « Inclure des sources américaines ») : CourtListener (transport de la connexion). Ne lève
-    jamais : un bilan marqué « Droit américain », rendu à part des résultats français."""
+def _legalmcp_recherche(desk, q, acteur, role, dossier):
+    """5.6.119 (D2) : recherche par LegalMCP (si activé) : ``(résultats, message)`` ; jamais une exception (la comparaison reste lisible)."""
     from .connexions5652 import adapter
     from .data_policy5689 import exiger
-    base = {'demande': True, 'marque': MARQUE, 'avertissement': AVERTISSEMENT, 'resultats': [], 'statut': 'aucune_source', 'transport': ''}
-    if local_strict(desk):
-        return {**base, 'statut': 'bloquee', 'message': MESSAGES['mode_local_strict']}
-    row = _connexion_prete(desk, P_CL, 'decisions.rechercher')
+    if not actif(desk, P_LEGALMCP):
+        return None, ''
+    row = _connexion_prete(desk, P_LEGALMCP, 'decisions.rechercher')
     if row is None:
-        return {**base, 'message': 'Aucune source américaine vérifiée : réglez et testez CourtListener dans Paramètres › Connexions API.'}
+        return None, ''
+    ech = None
     try:
-        q = _requete_anonyme(desk, question, dossier)
-        exiger(desk.c, 'recherche_web', P_CL, finalite='comparaison_droit_americain', requete=q, acteur=acteur, role=role,
+        exiger(desk.c, 'outil_mcp', P_LEGALMCP, finalite='comparaison_droit_americain', requete=q, acteur=acteur, role=role,
                dossiers=(dossier,) if dossier else ())
+        from .echanges56118 import ouvrir as ouvrir_echange
+        ech = ouvrir_echange(desk, 'source_juridique', 'legalmcp', hote_='www.courtlistener.com', categories=('requete_juridique',),
+                             operation='source_juridique', site='www.courtlistener.com', desk=desk, acteur=acteur)
     except Stop as ex:
-        return {**base, 'statut': 'refusee', 'message': message(str(ex))}
-    transport = 'mcp' if json.loads(row['params_json'] or '{}').get('transport') == 'mcp' else 'rest'
-    ident = _journal_debut(desk, P_CL, 'decisions.rechercher', acteur, dossier, _sha(q), len(q))
+        return [], message(str(ex))
+    ident = _journal_debut(desk, P_LEGALMCP, 'decisions.rechercher', acteur, dossier, _sha(q), len(q))
     try:
+        if ech is not None:
+            ech.commencer()
         out = adapter(desk, row).call('decisions.rechercher', {'query': q})
     except Stop as ex:
         code = str(ex).split(':')[0]
         _journal_fin(desk, ident, 'erreur', code)
-        return {**base, 'statut': 'echec', 'transport': transport, 'requete': q, 'message': message(code)}
+        if ech is not None:
+            ech.issue(code)
+        return [], message(code)
     _journal_fin(desk, ident, 'reussi')
-    resultats = [{**r, 'droit': 'US', 'marque': MARQUE} for r in (out.get('resultats') or []) if isinstance(r, dict)]
-    return {**base, 'statut': 'consultee', 'transport': transport, 'requete': q, 'resultats': resultats}
+    if ech is not None:
+        ech.issue(None)
+    return [r for r in (out.get('resultats') or []) if isinstance(r, dict)], ''
+
+
+def comparaison(desk, question, acteur='cabinet', role='administrateur', dossier=''):
+    """Recherche comparative explicite (case « Inclure des sources américaines ») : CourtListener (transport de la connexion), voie par
+    défaut ; 5.6.119 (D2) : LegalMCP en plus s'il est activé, décisions dédoublonnées (cluster, sinon citation normalisée). Ne lève
+    jamais : un bilan marqué « Droit américain », rendu à part des résultats français."""
+    from .connexions5652 import adapter
+    from .data_policy5689 import exiger
+    from .legalmcp56119 import dedoublonner
+    base = {'demande': True, 'marque': MARQUE, 'avertissement': AVERTISSEMENT, 'resultats': [], 'statut': 'aucune_source', 'transport': ''}
+    if local_strict(desk):
+        return {**base, 'statut': 'bloquee', 'message': MESSAGES['mode_local_strict']}
+    row = _connexion_prete(desk, P_CL, 'decisions.rechercher')
+    lm_pret = actif(desk, P_LEGALMCP) and _connexion_prete(desk, P_LEGALMCP, 'decisions.rechercher') is not None
+    if row is None and not lm_pret:
+        return {**base, 'message': 'Aucune source américaine vérifiée : réglez et testez CourtListener dans Paramètres › Connexions API.'}
+    try:
+        q = _requete_anonyme(desk, question, dossier)
+        if row is not None:
+            exiger(desk.c, 'recherche_web', P_CL, finalite='comparaison_droit_americain', requete=q, acteur=acteur, role=role,
+                   dossiers=(dossier,) if dossier else ())
+    except Stop as ex:
+        return {**base, 'statut': 'refusee', 'message': message(str(ex))}
+    resultats, statut, transport, msg = [], 'aucune_source', '', ''
+    if row is not None:
+        transport = 'mcp' if json.loads(row['params_json'] or '{}').get('transport') == 'mcp' else 'rest'
+        ident = _journal_debut(desk, P_CL, 'decisions.rechercher', acteur, dossier, _sha(q), len(q))
+        try:
+            out = adapter(desk, row).call('decisions.rechercher', {'query': q})
+        except Stop as ex:
+            code = str(ex).split(':')[0]
+            _journal_fin(desk, ident, 'erreur', code)
+            statut, msg = 'echec', message(code)
+        else:
+            _journal_fin(desk, ident, 'reussi')
+            statut = 'consultee'
+            resultats = [{**r, 'droit': 'US', 'marque': MARQUE, 'fournisseur': r.get('fournisseur') or 'CourtListener'}
+                         for r in (out.get('resultats') or []) if isinstance(r, dict)]
+    lm, msg_lm = _legalmcp_recherche(desk, q, acteur, role, dossier) if lm_pret else (None, '')
+    sortie = {**base, 'statut': statut, 'transport': transport, 'requete': q, 'resultats': resultats}
+    if msg:
+        sortie['message'] = msg
+    if lm is not None:
+        sortie['legalmcp'] = {'statut': 'echec' if msg_lm else 'consultee', 'message': msg_lm, 'nombre': len(lm)}
+        if lm:
+            sortie['resultats'] = dedoublonner(resultats, [{**r, 'droit': 'US', 'marque': MARQUE} for r in lm])
+            sortie['statut'] = 'consultee'
+    return sortie
 
 
 # ------------------------------------------------------------------------------------------------ vue et interface
@@ -954,8 +1122,16 @@ def vue(desk):
     r = reglages(desk)
     return {'actifs': {p: bool(r['actifs'].get(p, {}).get('actif')) for p in ACTIVABLES}, 'local_strict': local_strict(desk),
             'declaration_dingduff': declaration(desk), 'memoire_autorise': bool(r['syfert_memoire'].get('autorise')),
-            'qualification': {p: qualification(desk, p) for p in (P_CL, P_SYFERT, P_DINGDUFF)}, 'harvey_consomme_mois': consomme_mois(desk),
-            'revision': int(r.get('revision') or 0)}
+            'qualification': {p: qualification(desk, p) for p in (P_CL, P_SYFERT, P_DINGDUFF, P_LEGALMCP)}, 'harvey_consomme_mois': consomme_mois(desk),
+            'legalmcp': _vue_legalmcp(desk), 'revision': int(r.get('revision') or 0)}
+
+
+def _vue_legalmcp(desk):
+    from . import legalmcp56119 as LM
+    info = LM.installation(desk)
+    return {'installation': {k: info.get(k) for k in ('revision', 'empreinte', 'le', 'par', 'licence')} if info else None,
+            'outils_actifs': sorted(n for n, v in LM.reglages(desk)['outils'].items() if v.get('actif')),
+            'pacer': 'desactive_essai_encadre', 'revision_proposee': LM.REVISION_PROPOSEE}
 
 
 def _form(route, champs, bouton, confirmer='', classe='ax-btn ghost'):
@@ -1041,6 +1217,9 @@ def carte_html(desk, provider):
                        '<button class="ax-btn" type="submit">Enregistrer la déclaration</button><p role="status" class="m5-status"></p></form></details>' % (PREFIXE, options))
         out.append('<p class="cx52-note">Aucun skill DingDuff n’est installé. Aucune clé Anthropic n’est transmise.</p>')
         out.append(_qualif_html(desk, P_DINGDUFF))
+    elif provider == P_LEGALMCP:
+        out.append(_legalmcp_html(desk, strict))
+        out.append(_qualif_html(desk, P_LEGALMCP))
     elif provider == P_HARVEY:
         row = _connexion(desk, P_HARVEY)
         params = json.loads(row['params_json'] or '{}') if row is not None else {}
@@ -1054,6 +1233,47 @@ def carte_html(desk, provider):
         if etat.get('actif'):
             out.append(_form('harvey/essai', '', 'Question d’essai sans donnée du cabinet', 'Envoyer une question d’essai générale à Harvey ? Elle compte dans le plafond.'))
     return '<div class="us117">%s</div>' % ''.join(out)
+
+
+def _legalmcp_html(desk, strict):
+    """5.6.119 (D2) : installation (révision figée, empreinte), outils par famille : CourtListener (doublon assumé), Clio (un par un),
+    PACER (désactivés jusqu'à un essai réel encadré, coût estimé affiché)."""
+    from . import legalmcp56119 as LM
+    info = LM.installation(desk)
+    out = ['<p class="cx52-note">Logiciel distinct (licence %s), lancé sur le serveur du cabinet comme processus local ; aucun de ses fichiers '
+           'n’est livré avec AxiorHub. L’adaptateur CourtListener reste la voie par défaut : les décisions trouvées par LegalMCP sont '
+           'dédoublonnées et marquées « à vérifier ».</p>' % e(LM.LICENCE)]
+    if info:
+        out.append('<p class="cx52-note us119-lm-install"><strong>Installé</strong> : révision %s, empreinte de l’archive %s…, le %s par %s.</p>' % (
+            e(info['revision'][:12]), e(str(info.get('empreinte') or '')[:16]), e(str(info.get('le') or '')[:10]), e(str(info.get('par') or ''))))
+    else:
+        out.append('<p class="cx52-note us119-lm-install"><strong>Non installé.</strong> Installez une révision figée du dépôt ; l’archive n’est '
+                   'gardée que si son empreinte SHA-256 est celle que vous indiquez.</p>')
+    if not strict:
+        out.append('<details class="us119-lm-installer"><summary>%s</summary><form class="m5-form" data-api="%slegalmcp/installer" data-reload '
+                   'data-confirm="%s"><label>Révision (40 caractères)<input name="revision" maxlength="40" value="%s" spellcheck="false"></label>'
+                   '<label>Empreinte SHA-256 de l’archive<input name="empreinte" maxlength="64" spellcheck="false" required></label>'
+                   '<p class="cx52-note">Téléchargement depuis codeload.github.com seulement, puis installation dans un environnement Python propre à '
+                   'AxiorHub (dépendances depuis l’index des paquets Python).</p><button class="ax-btn" type="submit">Installer</button>'
+                   '<p role="status" class="m5-status"></p></form></details>' % (
+                       e('Mettre à jour l’installation' if info else 'Installer LegalMCP'), PREFIXE,
+                       e('Installer LegalMCP depuis le dépôt à cette révision ?', quote=True), e(LM.REVISION_PROPOSEE, quote=True)))
+    actifs = LM.reglages(desk)['outils']
+    lignes = ''.join('<li>%s</li>' % e(n) for n in ('Recherche de décisions', 'Lecture d’une décision'))
+    out.append('<div class="us119-lm-outils"><h4>Outils CourtListener appelés (les six autres ne le sont jamais)</h4><ul class="cx52-caps">%s</ul>' % lignes)
+    clio = ''
+    for n in LM.OUTILS_CLIO:
+        on = bool(actifs.get(n, {}).get('actif'))
+        clio += ('<li><form class="m5-form r52-inline" data-api="%slegalmcp/outil" data-reload>%s%s<span>%s : %s</span>'
+                 '<button class="ax-btn ghost" type="submit">%s</button><p role="status" class="m5-status"></p></form></li>') % (
+            PREFIXE, _cache('outil', n), _cache('on', 'non' if on else 'oui'), e(LM.LIBELLES_CLIO[n]), 'activé' if on else 'désactivé',
+            'Désactiver' if on else 'Activer')
+    out.append('<h4>Outils Clio (compte du cabinet, activés un par un)</h4><ul class="us119-lm-clio">%s</ul>' % clio)
+    pacer = ''.join('<li>%s : désactivé</li>' % e(LM.LIBELLES_PACER[n]) for n in LM.OUTILS_PACER)
+    out.append('<h4>Outils PACER</h4><p class="cx52-note us117-bloque"><strong>Désactivés jusqu’à un essai réel encadré.</strong> PACER est '
+               'payant à la page : coût estimé %s par page, %s au plus par document, affiché avant tout appel.</p><ul class="cx52-caps">%s</ul></div>' % (
+                   e('0,10 USD'), e('3,00 USD'), pacer))
+    return ''.join(out)
 
 
 def case_comparaison_html(desk):
@@ -1084,11 +1304,17 @@ def resultat_comparaison_html(us):
     items = ''
     for r in (us.get('resultats') or [])[:10]:
         url = str(r.get('url') or '')
-        items += ('<li class="m34-lead us117-lead"><span class="m34-badge us117-badge">%s</span> <strong>%s</strong><br><small>%s · %s%s</small>%s</li>') % (
+        source = str(r.get('fournisseur') or '')
+        items += ('<li class="m34-lead us117-lead"><span class="m34-badge us117-badge">%s</span> <strong>%s</strong><br><small>%s · %s%s%s</small>%s</li>') % (
             e(MARQUE), e(r.get('titre') or r.get('id') or 'Décision'), e(str(r.get('juridiction') or '')), e(str(r.get('date') or '')),
             (' · ' + e(r['reference'])) if r.get('reference') else '',
+            (' · ' + e('Trouvée par LegalMCP — à vérifier')) if source.startswith('LegalMCP') else '',
             (' <a href="%s" target="_blank" rel="noopener noreferrer">Ouvrir sur CourtListener</a>' % e(url, quote=True)) if url.startswith(SITE_CL + '/') else '')
-    etat = us.get('message') or ('%d décision(s) américaine(s), par %s.' % (len(us.get('resultats') or []), 'le serveur MCP' if us.get('transport') == 'mcp' else 'l’API REST'))
+    voie = {'mcp': 'le serveur MCP', 'rest': 'l’API REST'}.get(us.get('transport'), 'LegalMCP')
+    etat = us.get('message') or ('%d décision(s) américaine(s), par %s.' % (len(us.get('resultats') or []), voie))
+    lm = us.get('legalmcp') if isinstance(us.get('legalmcp'), dict) else None
+    if lm:   # 5.6.119 (D2)
+        etat += ' ' + (lm.get('message') or 'LegalMCP consulté aussi : doublons retirés.')
     return ('<section class="us117-resultats" aria-label="%s"><h3>%s — comparaison</h3><p class="m34-muted">%s</p><p class="m34-muted">%s</p><ul>%s</ul></section>') % (
         e(MARQUE, quote=True), e(MARQUE), e(AVERTISSEMENT), e(etat), items)
 
@@ -1144,6 +1370,15 @@ def api(env, desk, auth, prefix, name, args, method):
         if route == 'syfert/memoire':
             out = controler_memoire(desk, acteur, role, data.get('texte'), data.get('confirmer') is True, str(data.get('dossier') or ''))
             return _sortie({**out, 'noreload': True, 'message': 'Mémoire contrôlé par Syfert (envoi journalisé).'})
+        if route == 'legalmcp/installer':   # 5.6.119 (D2)
+            from .legalmcp56119 import installer
+            info = installer(desk, acteur, role, data.get('revision'), data.get('empreinte'))
+            return _sortie({**vue(desk), 'message': 'LegalMCP installé (révision %s). Testez la connexion pour qualifier ses outils.' % info['revision'][:12]})
+        if route == 'legalmcp/outil':
+            from .legalmcp56119 import activer_outil
+            on = _oui(data.get('on'))
+            activer_outil(desk, acteur, role, str(data.get('outil') or ''), on)
+            return _sortie({**vue(desk), 'message': 'Outil activé.' if on else 'Outil désactivé.'})
         if route in ('harvey/essai', 'harvey/question'):
             out = question_harvey(desk, acteur, role, data.get('question'), essai=route == 'harvey/essai', confirmer=data.get('confirmer') is True,
                                   dossier=str(data.get('dossier') or ''))

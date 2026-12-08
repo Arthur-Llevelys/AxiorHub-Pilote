@@ -24,6 +24,7 @@ import sys
 import time
 from urllib.parse import urlencode
 import zipfile
+from parcours_delai import facteur as _facteur_delai   # noqa: E402 — 5.6.119 (lot 0, 0.9) : délais × AXIORHUB_FACTEUR_DELAI
 
 ROOT = Path(__file__).resolve().parent.parent
 NAV = None
@@ -51,7 +52,7 @@ def _attendre(cible, expression, secondes=60.0, attendu=None):
     """Attente par ``evaluate`` (la CSP d'AxiorHub refuse l'évaluation de chaînes qu'utilise ``wait_for_function``).
     5.6.111 : avec ``attendu``, attendre cette valeur exacte (sinon rendre la dernière lue) ; sans carte graphique (Chromium de la recette
     GitHub, rendu logiciel), le document est d'abord vu à moitié chargé (chemin et titre encore vides)."""
-    fin = time.time() + secondes
+    fin = time.time() + secondes * _facteur_delai()
     v = None
     while time.time() < fin:
         try:
@@ -95,7 +96,7 @@ def _ouvrir(banc, s, app, chemin, controle=False):
         p.click('[data-c109="ouvrir"]')
     verifier(rep.value.status == 200, 'P110e %s : ouverture de la séance refusée (HTTP %d)' % (app, rep.value.status))
     p.wait_for_selector('[data-c109-zone]:not([hidden])', timeout=15000)
-    cadre, fin = None, time.time() + 60
+    cadre, fin = None, time.time() + 60 * _facteur_delai()
     while cadre is None and time.time() < fin:
         cadre = next((f for f in p.frames if '/editeur/craft/%s-' % app in f.url and '/cadre' in f.url), None)
         p.wait_for_timeout(200)
@@ -204,7 +205,7 @@ def p110e_pdfcraft(banc, s):
     p.on('response', lambda r: modeles.append((r.url.rsplit('/', 2)[-2:], r.status)) if r.url.endswith('.onnx') else None)
     cadre.evaluate("pdfcraft.execute('ocr.recognize', {})")
     _attendre(p, "true", 1)
-    fin = time.time() + 45
+    fin = time.time() + 45 * _facteur_delai()
     while len(modeles) < 2 and time.time() < fin:
         p.wait_for_timeout(300)
     MESURES['pdfcraft']['modeles_ocr'] = modeles

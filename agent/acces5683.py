@@ -257,6 +257,81 @@ def _labels(desk):
 
 
 MAX_SCANNED = 400
+# 5.6.119 : « le dernier courriel » (un seul) : la lecture s'arrête au premier courriel qui convient, du plus récent au plus ancien
+UN_SEUL = re.compile(r'\bderni(?:er|ere) (?:e mail|email|mail|courriel|message)\b|\b(?:e mail|email|mail|courriel|message) le plus recent\b')
+_DELAI = object()
+
+
+def _instant(value):
+    """Date d'un courriel enregistrée localement (ISO, avec ou sans fuseau ; à défaut, format des en-têtes) ; None si illisible."""
+    text = str(value or '').strip()
+    if not text:
+        return None
+    try:
+        stamp = datetime.fromisoformat(text.replace('Z', '+00:00'))
+    except ValueError:
+        try:
+            from email.utils import parsedate_to_datetime
+            stamp = parsedate_to_datetime(text)
+        except (TypeError, ValueError, IndexError):
+            return None
+    return stamp if stamp.tzinfo else stamp.replace(tzinfo=timezone.utc)
+
+
+def classes_du_dossier(desk, matter, req, nombre, folder):
+    """5.6.119 : courriels déjà classés dans le dossier (liens confirmés ou automatiques du portefeuille, éléments de travail), du plus récent
+    au plus ancien, bornés à la période quand elle est précisée : [{'cle', 'instant', 'jour'}] ; None si une date de réception est illisible
+    (la boîte est alors lue comme avant). Index local seul, aucune connexion."""
+    zone, vus, out = ZoneInfo(req['fuseau']), set(), []
+    requetes = (("SELECT mail_key, mail_date FROM portfolio_mail_links WHERE matter=? AND folder=? AND status IN ('automatic','confirmed') "
+                 "ORDER BY mail_date DESC LIMIT 400", (matter, folder)),
+                ('SELECT mail_key, received FROM work_items WHERE matter=? ORDER BY received DESC LIMIT 400', (matter,)))
+    for sql, params in requetes:
+        try:
+            lignes = desk.db.execute(sql, params).fetchall()
+        except Exception:   # noqa: BLE001 — table absente sur une base neuve
+            continue
+        for cle, quand in lignes:
+            instant = _instant(quand)
+            if cle and instant is None:
+                return None   # date de réception illisible : les jours à relire sont inconnus, la boîte est lue comme avant
+            if not cle or cle in vus or (req['precisee'] and not dans_bornes(instant, req['debut'], req['fin'])):
+                continue
+            vus.add(cle)
+            out.append({'cle': cle, 'instant': instant, 'jour': instant.astimezone(zone).date()})
+    out.sort(key=lambda v: v['instant'], reverse=True)
+    return out[:min(nombre, MAX_LISTED)]
+
+
+def _entetes(box, folder, uids, deadline):
+    """5.6.119 : en-têtes du plus récent au plus ancien, par lots (``Mailbox.entetes`` : une commande IMAP pour 100 messages) au lieu de deux
+    allers-retours par message ; (uid, Mail), (uid, None) pour un en-tête illisible ou disparu, (uid, _DELAI) quand le délai est atteint.
+    Un lot refusé par le serveur est relu message par message, comme avant."""
+    from .mailbox import LOT_ENTETES
+    groupes = hasattr(box, 'entetes')
+    for debut in range(0, len(uids), LOT_ENTETES):
+        lot = uids[debut:debut + LOT_ENTETES]
+        if time.monotonic() > deadline:
+            yield lot[0], _DELAI
+            return
+        trouves = None
+        if groupes:
+            try:
+                trouves = box.entetes(folder, lot)
+            except (Stop, OSError, ValueError):
+                groupes = False
+        if trouves is not None:
+            for uid in lot:
+                yield uid, trouves.get(str(uid))
+            continue
+        for uid in lot:
+            if time.monotonic() > deadline:
+                yield uid, _DELAI
+                return
+            try:
+                yield uid, box.fetch(folder, uid, headers_only=True)
+            except (Stop, OSError, ValueError):
+                yield uid, None
 
 
 def _etat_initial(req, zone):
@@ -293,42 +368,72 @@ def read_mail(desk, question, matter='', hidden=(), voice=False, box=None, today
     limits = LIMITS['voice' if voice else 'assistant']
     deadline = time.monotonic() + limits['seconds']
     own = box is None
+    folder = cfg.get(folder_key) or cfg.get('inbox') or 'INBOX'
+    account, identities = _account(cfg), mbx.own_addresses(cfg)
+    state.update(compte=account, boite=folder)
+    nombre = 1 if UN_SEUL.search(_text(question)) else MAX_LISTED
+    state['un_seul'] = nombre == 1
+    # 5.6.119 : un dossier nommé ou choisi : ses courriels déjà classés d'abord (index local, instantané), puis seulement leurs jours dans
+    # la boîte ; jamais toute la boîte relue pour trouver « le dernier courriel du dossier » ; aucun classé : aucune connexion
+    voulus = classes_du_dossier(desk, matter, req, nombre, folder) if matter and folder_key == 'inbox' else None
+    if voulus is not None:
+        state.update(source='classement', classes=len(voulus), precisee=bool(req['precisee']))
+        if not voulus:
+            return [], {**state, 'consultes': True, 'statut': 'vide_verifie', 'complet': True, 'heure_lecture': datetime.now(ZoneInfo(zone)).isoformat(timespec='minutes')}
     try:
         # connexion bornée au délai de la demande : une messagerie muette ne retient pas la réponse 45 s
         box = box or mbx.Mailbox({**cfg, 'connect_timeout_seconds': max(1, min(int(limits['seconds']), int(cfg.get('connect_timeout_seconds') or 45)))})
-        folder = cfg.get(folder_key) or cfg.get('inbox') or 'INBOX'
-        # SINCE/BEFORE comparent le jour de l'INTERNALDATE tel que le serveur le voit (souvent UTC) : fenêtre élargie d'un jour de chaque côté,
-        # puis bornes exactes vérifiées en heure locale du compte sur chaque en-tête (``dans_bornes``)
-        criteria = ['UNDELETED', 'SINCE', _imap_day(req['debut'].date() - timedelta(days=1)), 'BEFORE', _imap_day(req['fin'].date() + timedelta(days=1))]
-        uids = sorted(set(box.search(folder, *criteria)), key=int, reverse=True)
-        account, identities = _account(cfg), mbx.own_addresses(cfg)
-        state.update(compte=account, boite=folder, uidvalidity=str(getattr(box, 'validity', '') or ''))
         work, labels = _work_rows(desk), _labels(desk)
+        if voulus is not None:
+            jours = sorted({v['jour'] for v in voulus}, reverse=True)[:12]
+            if not req['precisee']:   # « le dernier courriel du dossier » : la période est celle des courriels classés, pas sept jours
+                req['debut'] = datetime.combine(jours[-1], dtime.min, ZoneInfo(zone))
+                state.update(periode='courriels classés dans le dossier', du=jours[-1].isoformat())
+            uids = set()
+            for jour in jours:
+                uids |= set(box.search(folder, 'UNDELETED', 'SINCE', _imap_day(jour - timedelta(days=1)), 'BEFORE', _imap_day(jour + timedelta(days=2))))
+            uids = sorted(uids, key=int, reverse=True)
+            cles = {v['cle'] for v in voulus}
+        else:
+            # SINCE/BEFORE comparent le jour de l'INTERNALDATE tel que le serveur le voit (souvent UTC) : fenêtre élargie d'un jour de chaque côté,
+            # puis bornes exactes vérifiées en heure locale du compte sur chaque en-tête (``dans_bornes``)
+            criteria = ['UNDELETED', 'SINCE', _imap_day(req['debut'].date() - timedelta(days=1)), 'BEFORE', _imap_day(req['fin'].date() + timedelta(days=1))]
+            uids = sorted(set(box.search(folder, *criteria)), key=int, reverse=True)
+            cles = None
+        state['uidvalidity'] = str(getattr(box, 'validity', '') or '')   # connue après la sélection de la boîte (recherche)
         rows = []
         state['non_examines'] += max(0, len(uids) - MAX_SCANNED)
-        for uid in uids[:MAX_SCANNED]:
-            if len(rows) >= MAX_LISTED:
-                state['non_examines'] += 1
-                state['limite_atteinte'] = True
-                continue
-            if time.monotonic() > deadline:
-                state['non_examines'] += 1
+        uids = uids[:MAX_SCANNED]
+        for rang, (uid, mail) in enumerate(_entetes(box, folder, uids, deadline)):
+            if mail is _DELAI:
+                state['non_examines'] += len(uids) - rang
                 state['delai_depasse'] = True
-                continue
-            try:
-                mail = box.fetch(folder, uid, headers_only=True)
-            except (Stop, OSError, ValueError):
+                break
+            if len(rows) >= min(nombre, MAX_LISTED) or (cles is not None and not cles):
+                if nombre >= MAX_LISTED and cles is None:   # une liste : au-delà de 40, la liste est dite limitée ; « le dernier » est déjà trouvé
+                    state['non_examines'] += len(uids) - rang
+                    state['limite_atteinte'] = True
+                break
+            if mail is None:
                 state['en_echec'] += 1          # compté : la lecture devient partielle, jamais « vide vérifié »
                 continue
             state['entetes_lus'] += 1
-            if not dans_bornes(mail.timestamp, req['debut'], req['fin']):
+            if cles is not None:
+                cle = mail.key(account)
+                if cle not in cles:
+                    state['filtres'] += 1
+                    continue
+                cles.discard(cle)
+            elif not dans_bornes(mail.timestamp, req['debut'], req['fin']):
                 state['filtres'] += 1
                 continue
             item = work.get(mail.key(account)) or {}
             mid = item.get('matter') or ''
-            if mid in hidden or (matter and mid != matter):
+            if cles is None and (mid in hidden or (matter and mid != matter)):
                 state['filtres'] += 1
                 continue
+            if cles is not None:
+                mid = matter
             sender = ' '.join(str(mail.msg.get('From', '')).split())[:160]
             subject = (' '.join(str(mail.subject or '').split()) or '(sans objet)')[:180]
             if not _correspond(req['filtres'], sender, subject):
@@ -339,6 +444,8 @@ def read_mail(desk, question, matter='', hidden=(), voice=False, box=None, today
                          'date': stamp.astimezone(ZoneInfo(zone)).isoformat(timespec='minutes'), 'dossier': labels.get(mid, ''), 'matter': mid, 'etat': item.get('state') or '',
                          # 5.6.96 (M02) : envoyé depuis une identité du cabinet et présent dans la boîte de réception : copie, jamais une demande à traiter
                          'copie': folder_key == 'inbox' and bool(set(mbx.addresses(sender)) & identities)})
+        if cles:   # classés mais absents de la boîte (déplacés ou supprimés depuis) : dit, sans rendre la liste « partielle »
+            state['introuvables'] = len(cles)
         rows.sort(key=lambda r: (datetime.fromisoformat(r['date']).timestamp(), int(r['uid'])), reverse=True)   # instant réel : l'heure d'été ne fausse pas l'ordre
         sources = []
         if not just_headers:
@@ -404,15 +511,24 @@ def liste_answer(sources, state, voice=False):
     elif statut == 'indisponible':
         lines.append('La messagerie n’a pas pu être consultée (%s). Aucune conclusion à tirer sur l’absence de courriels. Réessayer dans un instant.' % state.get('erreur', 'motif inconnu'))
     else:
-        if rows and voice:
+        if len(rows) == 1 and state.get('un_seul'):   # 5.6.119 : « le dernier courriel » : une phrase, pas un tableau
+            r = rows[0]
+            lines.append('Dernier courriel reçu%s : le %s, de %s, objet « %s »%s.' % (' dans le dossier ' + r['dossier'] if r['dossier'] else '', _date_heure_fr(r['date']).replace(' ', ' à ', 1),
+                                                                              r['de'], r['objet'], ' (copie du cabinet)' if r['copie'] else ''))
+        elif rows and voice:
             lines += ['%d. Le %s, de %s : %s%s%s.' % (n, _heure_fr(r['date']), r['de'], r['objet'], ', dossier ' + r['dossier'] if r['dossier'] else '', ', copie du cabinet' if r['copie'] else '')
                       for n, r in enumerate(rows, 1)]
         elif rows:
             lines.append('Date | Expéditeur | Objet | Dossier | État')
             lines += ['%s | %s | %s | %s | %s' % (_date_heure_fr(r['date']), r['de'], r['objet'], r['dossier'] or '—',
                                                  ' ; '.join(x for x in (STATUS_LABELS.get(r['etat'], r['etat']) if r['etat'] else '', 'copie du cabinet' if r['copie'] else '') if x) or '—') for r in rows]
-        if statut == 'vide_verifie':
+        if statut == 'vide_verifie' and state.get('source') == 'classement':
+            lines.append('Aucun courriel n’est encore classé dans ce dossier%s. Un courriel pas encore rattaché au dossier n’apparaît pas ici : '
+                         'voir la page Courriels.' % (' sur cette période' if state.get('precisee') else ''))
+        elif statut == 'vide_verifie':
             lines.append('Aucun courriel sur cette période : boîte consultée en entier, %d en-tête(s) lu(s).' % state.get('entetes_lus', 0))
+        if state.get('introuvables'):
+            lines.append('%d courriel(s) classé(s) dans ce dossier ne sont plus dans la boîte de réception (déplacés ou supprimés depuis).' % state['introuvables'])
         if state.get('limite_atteinte'):
             lines.append('Liste limitée aux %d courriels les plus récents : d’autres messages de la période ne sont pas affichés ; précisez la période pour les voir.' % state.get('limite', MAX_LISTED))
         if statut == 'partiel':

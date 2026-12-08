@@ -14,6 +14,7 @@ from pathlib import Path
 import sys
 import time
 import zipfile
+from parcours_delai import facteur as _facteur_delai   # noqa: E402 — 5.6.119 (lot 0, 0.9) : délais × AXIORHUB_FACTEUR_DELAI
 
 DOSSIER = 'Dossiers/DOS-003 - ZORVAL c. KERVILAC'
 SANS_DEFILEMENT = 'document.documentElement.scrollWidth <= window.innerWidth + 1'
@@ -119,7 +120,7 @@ def p118p_archives_conversions(banc, s):
         verifier(rep.value.ok, 'analyse refusée (HTTP %d)' % rep.value.status)
         p.wait_for_selector('dialog.p118-fenetre[open]', timeout=10000)
         verifier(any(t['kind'] == 'archive56118' for t in banc.travaux()), 'aucun travail « archive56118 » en file')
-        fin = time.monotonic() + 30
+        fin = time.monotonic() + 30 * _facteur_delai()
         while time.monotonic() < fin and not banc.travailler():
             time.sleep(0.3)
         p.wait_for_function('() => { const e = document.querySelector("dialog.p118-fenetre .p118-resume"); return e && /lu\\(s\\)/.test(e.textContent); }',
@@ -160,7 +161,7 @@ def p118p_archives_conversions(banc, s):
         _choisir(p, 'Envoi KERVILAC.zip')
         p.locator('.x117-barre [data-x117="analyser-archive"]').click()
         p.wait_for_selector('dialog.p118-fenetre[open]', timeout=10000)
-        fin = time.monotonic() + 30
+        fin = time.monotonic() + 30 * _facteur_delai()
         while time.monotonic() < fin and not banc.travailler():
             time.sleep(0.3)
         p.wait_for_function('() => { const e = document.querySelector("dialog.p118-fenetre .p118-resume"); return e && /lu\\(s\\)/.test(e.textContent); }',

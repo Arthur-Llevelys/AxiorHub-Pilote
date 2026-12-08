@@ -58,7 +58,7 @@ class ParcoursParallele(unittest.TestCase):
 
     def _fonctions(self):
         """Fonctions pures du banc, sans importer Playwright ni les parcours."""
-        ns = {'json': json, 'Path': Path, 'ROOT': ROOT / 'nexistepas'}
+        ns = {'json': json, 'Path': Path, 'ROOT': ROOT / 'nexistepas', '_facteur_delai': lambda: 1.0}   # 5.6.119 (lot 0) : facteur des délais
         debut = self.src.index('def _tranche(ident):')
         fin = self.src.index('def lancer_parallele(')
         exec(compile(self.src[debut:fin], 'banc', 'exec'), ns)
@@ -128,7 +128,7 @@ class ParcoursRapides(unittest.TestCase):
         src = _sources_parcours()['parcours-navigateur.py']
         import sys
         from urllib.parse import urlsplit
-        ns = {'time': time, 'sys': sys, 'urlsplit': urlsplit, 'FLUX_PERMANENTS': ('/live/events',)}
+        ns = {'time': time, 'sys': sys, 'urlsplit': urlsplit, 'FLUX_PERMANENTS': ('/live/events',), '_facteur_delai': lambda: 1.0}   # 5.6.119 (lot 0) : facteur des délais
         exec(compile(src[src.index('class _Reseau:'):src.index('def verifier(')], 'banc', 'exec'), ns)
 
         class Requete:

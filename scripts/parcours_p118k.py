@@ -24,6 +24,7 @@ import tempfile
 import time
 
 import parcours_p109h as H
+from parcours_delai import facteur as _facteur_delai   # noqa: E402 — 5.6.119 (lot 0, 0.9) : délais × AXIORHUB_FACTEUR_DELAI
 
 ROOT = Path(__file__).resolve().parent.parent
 PLAN = re.compile(r'-\s+(\w+)\s+"([^"]*)"[^\n]*?\[ref=(e\d+)\]')
@@ -34,7 +35,7 @@ def verifier(condition, message):
 
 
 def _attendre(condition, quoi, delai=30.0):
-    fin = time.monotonic() + delai
+    fin = time.monotonic() + delai * _facteur_delai()
     while True:
         valeur = condition()
         if valeur:

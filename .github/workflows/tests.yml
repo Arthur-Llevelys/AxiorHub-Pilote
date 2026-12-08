@@ -7,9 +7,20 @@ on:
 permissions:
   contents: read
 
+# 5.6.119 (lot 0, 0.1) : un nouvel essai sur une branche annule le précédent (trois essais simultanés se ralentissaient) ; main jamais annulé.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   tests:
+    # 5.6.119 (lot 0, 0.2 et 0.4) : suite répartie sur 4 processus et en deux tranches déterministes (avant : un seul processus, 2 h 45 à 4 h).
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        tranche: [1, 2]
+    name: tests (tranche ${{ matrix.tranche }}/2)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -25,8 +36,9 @@ jobs:
         run: |
           set -o pipefail
           umask 022
-          python3 -m unittest discover -s tests -p 'test_*.py' 2>&1 | tee /tmp/tests.log
+          python3 scripts/tests-paralleles.py -j 4 --tranche ${{ matrix.tranche }}/2 --sortie /tmp/tests.json 2>&1 | tee /tmp/tests.log
       - name: Contrat d'intégration sous umask 077
+        if: matrix.tranche == 1
         run: |
           set -o pipefail
           umask 077
@@ -38,7 +50,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: journaux-linux
+          name: journaux-linux-${{ matrix.tranche }}
           path: /tmp/*tests*.log
           if-no-files-found: warn
 
@@ -46,6 +58,11 @@ jobs:
     # 5.6.118 : les tests depuis l'archive livrée tournent dans leur propre job, en même temps que la suite principale
     # (avant : à la suite, dans le même job, soit environ 4 h au lieu de 2 h).
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        tranche: [1, 2]
+    name: tests-archive (tranche ${{ matrix.tranche }}/2)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -63,7 +80,10 @@ jobs:
           umask 022
           mkdir -p /tmp/archive && tar -xzf /tmp/axiorhub.tar.gz -C /tmp/archive
           cd /tmp/archive/axiorhub-mail-agent-*
-          python3 -m unittest discover -s tests -p 'test_*.py' 2>&1 | tee /tmp/archive-tests.log
+          # découpage identique à la suite principale : même référence des durées si le dépôt l'a (jamais dans l'archive) ;
+          # sans elle, les deux jobs retombent sur le même ordre déterministe (par nom)
+          if [ -f "$GITHUB_WORKSPACE/scripts/durees-tests-reference.json" ]; then cp "$GITHUB_WORKSPACE/scripts/durees-tests-reference.json" scripts/; fi
+          python3 scripts/tests-paralleles.py -j 4 --tranche ${{ matrix.tranche }}/2 --sortie /tmp/archive-tests.json 2>&1 | tee /tmp/archive-tests.log
       - name: Motifs des échecs de l'archive
         if: failure()
         run: python3 scripts/ci-annotate.py /tmp/archive-tests.log
@@ -71,7 +91,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: journaux-linux-archive
+          name: journaux-linux-archive-${{ matrix.tranche }}
           path: /tmp/archive-tests.log
           if-no-files-found: warn
 
@@ -234,7 +254,15 @@ jobs:
   navigateur:
     # 5.6.94 (P03) : parcours dans un vrai navigateur (Playwright, Chromium) contre l'application servie par waitress sur 127.0.0.1.
     # Outil de recette seulement : Playwright n'entre dans aucun paquet ni dans le serveur du cabinet.
+    # 5.6.119 (lot 0, 0.5 et 0.9) : deux tranches, trois navigateurs par machine, tous les parcours joués, délais × 2 (machines lentes).
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        tranche: [1, 2]
+    name: navigateur (tranche ${{ matrix.tranche }}/2)
+    env:
+      AXIORHUB_FACTEUR_DELAI: '2'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -250,12 +278,12 @@ jobs:
         # la 5.6.114. Le bac à sable reste actif ; seule la restriction de la machine de test est levée.
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Parcours navigateur
-        run: python scripts/parcours-navigateur.py --navigateur chromium --continuer --sortie "$RUNNER_TEMP/parcours"
+        run: python scripts/parcours-navigateur.py --navigateur chromium -j 3 --tranche ${{ matrix.tranche }}/2 --sortie "$RUNNER_TEMP/parcours"
       - name: Captures et console des parcours en échec
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: parcours-navigateur
+          name: parcours-navigateur-${{ matrix.tranche }}
           path: ${{ runner.temp }}/parcours/
           if-no-files-found: warn
 

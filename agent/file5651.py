@@ -101,6 +101,8 @@ def ensure_schema(desk):
         except sqlite3.OperationalError as ex:   # autre processus plus rapide
             if 'duplicate column' not in str(ex).lower():
                 raise
+    if len(_COLONNES_PRETES) > 256:   # 5.6.119 (R2) : une clé par connexion ouverte (id) : ensemble borné, préparation rejouable refaite une fois
+        _COLONNES_PRETES.clear()
     _COLONNES_PRETES.add(cle)
 
 

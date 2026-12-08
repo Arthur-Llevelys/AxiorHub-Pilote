@@ -23,6 +23,7 @@ import json
 from pathlib import Path
 import time
 import uuid
+from parcours_delai import facteur as _facteur_delai   # noqa: E402 — 5.6.119 (lot 0, 0.9) : délais × AXIORHUB_FACTEUR_DELAI
 
 SANS_DEFILEMENT = 'document.documentElement.scrollWidth <= window.innerWidth + 1'
 PAGE_FIXE = 'document.documentElement.scrollHeight <= window.innerHeight + 1'
@@ -46,7 +47,7 @@ def verifier(condition, message):
 
 
 def _attendre(condition, quoi, delai=10.0, pas=0.2):
-    fin = time.monotonic() + delai
+    fin = time.monotonic() + delai * _facteur_delai()
     while True:
         valeur = condition()
         if valeur:

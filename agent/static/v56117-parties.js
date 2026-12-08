@@ -120,6 +120,45 @@
     zone.appendChild(liste);
   }
 
+  /* 5.6.119 (C7) : partie à l'étranger — registre étranger ACTIVÉ choisi par la personne (pays), numéro saisi ; fiche affichée à côté,
+     à reporter par la personne (rien n'est écrit d'office). */
+  function ligneEtranger(p, zone) {
+    var registres = etat.donnees.registres_etrangers || [];
+    if (!registres.length) { return; }
+    var choix = el('select', { 'aria-label': 'Pays du registre pour ' + p.nom });
+    registres.forEach(function (r) { choix.appendChild(el('option', { value: r.pays, text: r.libelle })); });
+    var aide = el('span', { 'class': 'v117-note' });
+    function majAide() { var r = registres.filter(function (x) { return x.pays === choix.value; })[0]; aide.textContent = r ? 'Numéro : ' + r.format : ''; }
+    choix.addEventListener('change', majAide);
+    majAide();
+    var champ = el('input', { type: 'text', inputmode: 'numeric', maxlength: '14', 'aria-label': 'Numéro d’entreprise de ' + p.nom });
+    var resultat = el('div', { 'class': 'v119-registre-etranger', 'aria-live': 'polite' });
+    var lireBtn = el('button', { type: 'button', 'class': 'ax-btn ghost', text: 'Lire le registre étranger' });
+    lireBtn.addEventListener('click', function () {
+      resultat.textContent = '';
+      if (!champ.value.trim()) { return; }
+      statut('Lecture du registre étranger…');
+      api(encodeURIComponent(etat.dossier) + '/registre-etranger', { partie: p.id, pays: choix.value, numero: champ.value.trim() }).then(function (r) {
+        statut('');
+        var d = r.donnees || {};
+        if (!r.ok) { resultat.appendChild(el('p', { text: d.message || 'Lecture refusée.' })); return; }
+        resultat.appendChild(el('p', { 'class': 'v117-note', text: d.message || '' }));
+        var f = d.fiche;
+        if (!f) { return; }
+        var liste = el('dl', {});
+        [['Dénomination', f.denomination], ['Forme', f.forme], ['Adresse du siège', f.adresse], ['État', f.etat], ['Immatriculation', f.date_immatriculation],
+         ['Dirigeants', (f.dirigeants || []).map(function (x) { return x.nom + (x.qualite ? ' (' + x.qualite + ')' : ''); }).join(', ') ||
+          (f.dirigeants_indisponibles ? 'non donnés par ce registre' : 'aucun')]].forEach(function (c) {
+          if (c[1]) { liste.appendChild(el('dt', { text: c[0] })); liste.appendChild(el('dd', { text: c[1] })); }
+        });
+        resultat.appendChild(liste);
+        resultat.appendChild(el('p', { 'class': 'v117-note', text: f.mention || '' }));
+      });
+    });
+    zone.appendChild(el('div', { 'class': 'v117-siren v119-etranger' }, [choix, champ, lireBtn, aide]));
+    zone.appendChild(resultat);
+  }
+
   function rendreParties(preselection) {
     var d = etat.donnees, fs = el('fieldset', {}, [el('legend', { text: 'Parties retenues' })]);
     if (!d.parties.length) { fs.appendChild(el('p', { text: 'Aucune partie inscrite dans l’onglet Parties.' })); }
@@ -132,6 +171,7 @@
         .filter(Boolean).join(' · ');
       var zone = el('div', { 'class': 'v117-partie' }, [el('label', {}, [boite, el('span', {}, [el('strong', { text: p.nom }), el('span', { 'class': 'v117-meta', text: infos })])])]);
       if (!p.siren && p.motif === 'siren_a_completer') { ligneSiren(p, zone); }
+      if (!p.siren && p.motif === 'non_couvert') { ligneEtranger(p, zone); }
       fs.appendChild(zone);
     });
     return fs;

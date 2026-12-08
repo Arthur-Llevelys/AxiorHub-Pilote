@@ -13,7 +13,9 @@ LAWYER_ROUTES = frozenset({'m5632/controle/run', 'm5632/veille/profile', 'm5632/
                            'm5632/skills/import', 'm5632/skills/enable', 'm5632/skills/copy', 'm5632/skills/edit', 'm5632/dp/start',
                            'm5632/dp/decide', 'm5632/dp/apply', 'm5632/dp/drafts', 'm5632/synthese/build',
                            'm5632/dossiers/state', 'm5632/dossiers/create', 'm5632/briefing/oral',
-                           'm5632/courrier/prefs', 'm5632/courrier/rule', 'm5632/courrier/rule/enable', 'm5632/courrier/rule/delete', 'm5632/courrier/apply', 'm5632/modeles/exemple.docx'})
+                           'm5632/courrier/prefs', 'm5632/courrier/rule', 'm5632/courrier/rule/enable', 'm5632/courrier/rule/delete', 'm5632/courrier/apply', 'm5632/modeles/exemple.docx',
+                           # 5.6.119 (C3) : lecture de l'index local Service-Public (coordonnées de la juridiction, fiches)
+                           'm5632/sources56119/service-public/trouver', 'm5632/sources56119/service-public/fiches', 'm5632/sources56119/service-public/fiche'})
 
 
 def api(env, desk, auth, prefix, name, args, method):
@@ -55,6 +57,9 @@ def api(env, desk, auth, prefix, name, args, method):
         if route == 'dp/view':
             from .procedure5632 import view
             return json_out(view(desk, owner, str(args.get('mission') or '')))
+        if route.startswith('sources56119/service-public/'):   # 5.6.119 (C3) : index local (avocat et administrateur)
+            from .service_public56119 import api_lecture
+            return api_lecture(desk, route, args)
         raise Stop('route_inconnue')
     if method != 'POST':
         raise Stop('methode_refusee')
@@ -74,6 +79,12 @@ def api(env, desk, auth, prefix, name, args, method):
         return json_out({'connector': enable(desk, str(data.get('provider') or ''), data.get('on') in (True, 'true', '1', 'on'))})
     if route.startswith('admin/sources/') and route[len('admin/sources/'):] in SOURCES_5697:   # 5.6.97 : OAuth MCP, synchronisation
         return sources_api5697(env, desk, auth, prefix, route[len('admin/sources/'):], data, owner)
+    if route == 'admin/sources56119/registre':   # 5.6.119 (C7) : registres étrangers (activation par un administrateur)
+        from .registres_etrangers56119 import api_admin
+        return api_admin(desk, route, data, owner, role)
+    if route.startswith('admin/sources56119/service-public/'):   # 5.6.119 (C3) : fiches Service-Public et Annuaire (index local)
+        from .service_public56119 import api_admin as api_service_public
+        return api_service_public(desk, route, data, owner, role)
     if route == 'admin/veille/tavily':
         from .veille5632 import save_tavily_key
         return json_out(save_tavily_key(desk, data.get('key')))
@@ -147,6 +158,9 @@ def api(env, desk, auth, prefix, name, args, method):
         return json_out(import_skill(desk, owner, raw, str(data.get('filename') or ''), scope))
     if route == 'skills/enable':
         from .competences5632 import set_enabled
+        if data.get('on') in (True, 'true', '1', 'on'):   # 5.6.119 (lot C, C5) : approbation : contrôle de qualité non bloquant, version épinglée
+            from .competences56109 import approuver
+            return json_out(approuver(desk, owner, str(data.get('id') or ''), data.get('version') or None))
         return json_out(set_enabled(desk, owner, str(data.get('id') or ''), data.get('on') in (True, 'true', '1', 'on'), data.get('version') or None))
     if route == 'skills/copy':
         from .competences5632 import copy
@@ -349,6 +363,10 @@ def sources_section(desk, contexte='parametres', session=''):
             groupes += '<section class="s5697-zone" data-zone="%s"><h3>%s</h3><div class="s5632-grid">%s</div></section>' % (
                 e(zone, quote=True), th('src97.' + cle), cartes)
     intro = th('src97.cabinet_choice') if contexte == 'guide' else th('src.intro')
+    if contexte == 'parametres':   # 5.6.119 (C7, C3) : registres étrangers et fiches Service-Public (administration)
+        from .registres_etrangers56119 import section_html as registres_html
+        from .service_public56119 import section_html as service_public_html
+        groupes += registres_html(desk) + service_public_html(desk)
     return '<section class="s5632 s5697"><h2>%s</h2><p>%s</p>%s</section>' % (th('src.title'), intro, groupes)
 
 
@@ -567,6 +585,8 @@ def skills_page(desk, auth, prefix, env, shell):
         elif s['verified_missing']:
             req = '<p class="k5632-partial">%s</p>' % th('sk.partial', what=', '.join(s['verified_missing']))
         req += _package_html(s) + carte56108(s)   # 5.6.108 : version courte (à relire par l'avocat) et chargement réservé
+        from .competences56109 import qualite_html   # 5.6.119 (lot C, C5) : version épinglée et avertissements de qualité
+        req += qualite_html(desk, s)
         cards += ('<article class="k5632-card" data-enabled="%s"><h3>%s <small>v%s · %s</small></h3><p>%s</p><p class="f5632-hint">%s%s%s</p>%s'
                   '<div class="k5632-actions">%s%s<a class="k5632-export" href="%s">%s</a></div></article>') % (
             '1' if s['enabled'] else '0', e(s['name']), e(s['version']), th('sk.origin.' + s['origin']), e(s['description']),

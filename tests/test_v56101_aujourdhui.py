@@ -260,7 +260,14 @@ class Calculs(Cabinet):
         self.assertLess(len(config.group(0).encode('utf-8')), 16 * 1024)
         self.assertNotIn(integ.VISIBLE, config.group(0))
         self.assertNotIn('"dossiers": [', config.group(0))
-        self.assertLess(len((contenu[:config.start()] + contenu[config.end():]).encode('utf-8')), 80 * 1024)
+        propre = contenu[:config.start()] + contenu[config.end():]
+        # 5.6.119 (lot V) : le volet de l'assistant est commun à toutes les pages et ne grandit pas avec les dossiers : borné à part, comme
+        # l'annonce la description du test (il était jusqu'ici compté dans le contenu propre d'Aujourd'hui)
+        volet = re.search(r'<aside id="ws-ai-dock".*?</aside>', propre, re.S)
+        self.assertIsNotNone(volet)
+        self.assertLess(len(volet.group(0).encode('utf-8')), 12 * 1024)
+        propre = propre[:volet.start()] + propre[volet.end():]
+        self.assertLess(len(propre.encode('utf-8')), 80 * 1024)
 
 
 # =========================================================================================== P03, P04

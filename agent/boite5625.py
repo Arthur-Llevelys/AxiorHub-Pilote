@@ -379,6 +379,12 @@ def replies(box, cfg, mail, desk=None, acteur=None):
             continue
         out.append({'uid': d.uid, 'uidvalidity': d.uidvalidity, 'subject': d.subject[:200], 'date': d.timestamp.isoformat(),
                     'agent': str(d.msg.get('Message-ID', '')).startswith('<axiorhub-')})
+        if desk is not None:   # 5.6.119 (R04) : identifiant du livrable (brouillon déposé, sinon réponse préparée à ce courriel), même « Réf. » partout
+            from .interface56119 import document_par_depot, document_par_reponse, livrable
+            try:
+                out[-1].update(livrable(document_par_depot(desk, d.uidvalidity, d.uid) or document_par_reponse(desk, mail.key(_account(cfg)))))
+            except Exception:   # noqa: BLE001 — sans identifiant, le brouillon reste listé
+                pass
         if acteur is not None:
             origine = ac._origine_agent(desk, mbx.draft_key(d.msg))
             refs[d.uid] = ac._ref('imap', d.key(_account(cfg)), cles=[mail.key(_account(cfg))] + ([origine] if origine else []))

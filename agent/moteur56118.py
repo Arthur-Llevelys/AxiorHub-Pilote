@@ -874,9 +874,11 @@ def essai(desk, acteur):
             return False
     appel('json', '/v1/chat/completions', {**base, 'messages': [{'role': 'user', 'content': QUESTION_ESSAI + ' Réponds en JSON {"reponse": "…"}.'}],
                                           'response_format': {'type': 'json_schema', 'json_schema': {'name': 'essai', 'schema': schema}}}, json_ok)
+    http_texte, http = http, client(f, 120)   # 5.6.119 (F3) : premier chargement du module d'images : 120 s avant de conclure « Reste sur Ollama »
     appel('vision', '/v1/chat/completions', {**base, 'messages': [{'role': 'user', 'content': [
         {'type': 'text', 'text': 'Image d’essai fictive : de quelle couleur est-elle ?'},
         {'type': 'image_url', 'image_url': {'url': 'data:image/png;base64,' + PNG_ESSAI}}]}]}, texte)
+    http = http_texte
     # embeddings : sur la seconde instance du poste (``llama-server --embeddings``) quand l'installation l'a lancée, sinon à l'adresse
     # principale ; modèle d'embeddings déclaré, sinon le modèle de l'essai
     emb = f.get('embeddings') if isinstance(f.get('embeddings'), dict) else {}
@@ -1254,6 +1256,9 @@ def allowed(role, method, api):
     """Réglages : administrateur ; ``conversation`` (faut-il le « Refuser » ?) : les trois rôles, fil et dossier relus par le service."""
     reste = str(api or '').split('?', 1)[0]
     reste = reste[len(PREFIXE):].strip('/') if reste.startswith(PREFIXE) else ''
+    if reste.startswith('serveur/'):   # 5.6.119 (lot F) : Unsloth Studio piloté sur le serveur (administrateur)
+        from .unsloth_serveur56119 import allowed as allowed56119f
+        return allowed56119f(role, method, reste)
     if method in ('GET', 'HEAD'):
         if reste == 'conversation':
             return role in ROLES_LECTURE_CONVERSATION
@@ -1295,7 +1300,9 @@ def _conversation_api(desk, acteur, args):
             raise
         except Exception:   # noqa: BLE001
             pass
-    return notification(desk, dossier, fil)
+    from .forcages56119 import modele_de_requete   # 5.6.119 (lot E3) : la confirmation de 3 s suit aussi le modèle forcé (Unsloth)
+    with modele_de_requete(desk, acteur[0], acteur[1], args.get('forcage'), dossier):
+        return notification(desk, dossier, fil)
 
 
 def api(env, desk, auth, prefix, name, args, method):
@@ -1303,6 +1310,18 @@ def api(env, desk, auth, prefix, name, args, method):
     acteur = actor(env)
     reste = str(name).split('?', 1)[0][len(PREFIXE):].strip('/')
     try:
+        if reste.startswith('serveur/'):   # 5.6.119 (lot F) : Unsloth Studio sur le serveur — état, demandes au lanceur root, réglage, essai, relais
+            from . import unsloth_serveur56119 as U
+            if not U.allowed(acteur[1], method, reste):
+                raise Stop('role_insuffisant' if acteur[1] in ROLES_LECTURE_CONVERSATION else 'introuvable')
+            if method == 'POST' and not reste.startswith(U.RELAIS):
+                try:
+                    longueur = int(env.get('CONTENT_LENGTH') or 0)
+                except ValueError:
+                    longueur = MAX_POST + 1
+                if longueur > MAX_POST:
+                    raise Stop('requete_trop_longue')
+            return U.api(env, desk, auth, prefix, reste, method, acteur)
         if reste not in LECTURES + ECRITURES:
             raise Stop('introuvable')
         if not allowed(acteur[1], method, PREFIXE + reste):
@@ -1345,6 +1364,10 @@ def api(env, desk, auth, prefix, name, args, method):
         if code.startswith('choix_modele_'):
             from .choix_modele56109 import MESSAGES as CM
             texte = MESSAGES.get(code) or CM.get(code) or message(code)
+        elif reste.startswith('serveur/'):   # 5.6.119 (lot F)
+            from .unsloth_serveur56119 import MESSAGES as UM, STATUTS as US
+            texte = UM.get(code) or message(code)
+            return _json({'error': code, 'message': texte}, US.get(code) or STATUTS.get(code, '422 Unprocessable Entity'))
         else:
             texte = message(code)
         return _json({'error': code, 'message': texte}, STATUTS.get(code, '422 Unprocessable Entity'))
@@ -1388,6 +1411,13 @@ def section_html(desk, prefix, role):
         etat += _installation(desk, prefix, role)
     except Exception:   # noqa: BLE001 — la section reste utilisable ; l'absence est dite
         etat += '<p class="ax-alert" role="status">Installation automatique indisponible pour le moment.</p>'
+    adresse_defaut = ADRESSE_DEFAUT
+    if version == 'serveur':   # 5.6.119 (R1) : serveur installé par paquet : 127.0.0.1:<port choisi> ; en conteneur : passerelle Docker
+        try:
+            from .unsloth_serveur56119 import adresse_proposee, _etat_sur
+            adresse_defaut = adresse_proposee(desk.c, _etat_sur(desk))
+        except Exception:   # noqa: BLE001
+            pass
     cle_aide = 'Clé enregistrée au coffre : laissez vide pour la garder.' if f.get('secret_file') else 'Clé « --api-key » de llama-server ou « sk-unsloth-… » d’Unsloth (facultative).'
     connexion = ('<h3>Connexion</h3><form class="m5-form m118-form" data-api="m56118/moteur/enregistrer" data-reload="1" autocomplete="off">'
                  '<input type="hidden" name="version" value="%d">'
@@ -1405,7 +1435,7 @@ def section_html(desk, prefix, role):
                  '<div class="m118-boutons"><button class="ax-btn" type="submit">Enregistrer</button></div></form>%s'
                  '<form class="m5-form m118-essai" data-api="m56118/moteur/essai" data-reload="1"><button class="ax-btn ghost" type="submit"%s>Essayer le moteur</button>'
                  '<span class="ax-muted">Question fictive, image fictive et texte fictif : aucune pièce du cabinet.</span></form>') % (
-        _version(desk), fam, e(f.get('url') or ADRESSE_DEFAUT, quote=True), e(ADRESSE_DEFAUT, quote=True), e(cle_aide), e(f.get('model', ''), quote=True),
+        _version(desk), fam, e(f.get('url') or adresse_defaut, quote=True), e(adresse_defaut, quote=True), e(cle_aide), e(f.get('model', ''), quote=True),
         e(str((f.get('embeddings') or {}).get('modele') or '') if isinstance(f.get('embeddings'), dict) else '', quote=True),
         e('\n'.join(f.get('hotes_declares') or [])), refl, ' checked' if f.get('enabled') else '', liste, '' if f else ' disabled')
     caps = ''.join('<tr><th scope="row">%s</th><td><span class="m118-badge m118-%s">%s</span></td><td>%s</td></tr>' % (e(n), k, e(ETATS_CAPACITE[k]), e(t))

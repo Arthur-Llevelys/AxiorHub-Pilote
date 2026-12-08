@@ -23,6 +23,7 @@ import time
 from unittest.mock import patch
 
 import parcours_p109h as H
+from parcours_delai import facteur as _facteur_delai   # noqa: E402 — 5.6.119 (lot 0, 0.9) : délais × AXIORHUB_FACTEUR_DELAI
 
 ROOT = Path(__file__).resolve().parent.parent
 CLE = 'sk' + '-unsloth-fictif-0123456789'          # clé fictive, assemblée (analyse des secrets du dépôt)
@@ -35,7 +36,7 @@ def verifier(condition, message):
 
 
 def _attendre(condition, quoi, delai=15.0):
-    fin = time.monotonic() + delai
+    fin = time.monotonic() + delai * _facteur_delai()
     while True:
         valeur = condition()
         if valeur:
@@ -179,7 +180,7 @@ def p118e_moteur_local(banc, s):
 
 # ================================================================================================ P118n : installation du moteur local (E2)
 def _attendre_selecteur(p, selecteur, quoi, delai=60.0):
-    fin = time.monotonic() + delai
+    fin = time.monotonic() + delai * _facteur_delai()
     while time.monotonic() < fin:
         try:
             if p.locator(selecteur).count():

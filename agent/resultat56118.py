@@ -115,12 +115,22 @@ def empreinte(elements, reste_a_verifier=()):
     return _sha(_canon({'elements': corps, 'reste': [str(x) for x in reste_a_verifier]}))
 
 
-def carte(titre, elements, reste_a_verifier=(), questions=(), parties=(), etat='a_valider', validation=None, source='', objet='', resume='', extra=None):
+def carte(titre, elements, reste_a_verifier=(), questions=(), parties=(), etat='a_valider', validation=None, source='', objet='', resume='', extra=None,
+          controle=None):
     """Carte « Résultat à valider » (données) : manifeste, reste à vérifier, questions regroupées, parties corrigeables, empreinte d'ensemble.
-    ``extra`` (lot O4) : sections propres au producteur (``approfondie`` : note de synthèse, couverture…), sans effet sur les clés communes."""
+    ``extra`` (lot O4) : sections propres au producteur (``approfondie`` : note de synthèse, couverture…), sans effet sur les clés communes.
+    ``controle`` (5.6.119, lot C1) : ``{'texte', 'sources'}`` — le texte produit est contrôlé avant restitution (``citations56119``) : chaque
+    phrase portant une référence absente des sources récupérées est listée « À relire » et la référence dans « Ce qui n'a pas pu être vérifié »
+    (lignes du reste à vérifier, toujours affichées, comprises dans l'empreinte) ; section ``citations`` de la carte."""
     ordre = list(ROLES_ELEMENT)
     elements = sorted((dict(e) for e in elements), key=lambda e: ordre.index(e['role']) if e.get('role') in ordre else len(ordre))   # tri stable : acte, PDF, bordereau, pièces…
     reste = [str(x) for x in reste_a_verifier if str(x or '').strip()]
+    citations = None
+    if controle and str(controle.get('texte') or '').strip():
+        from . import citations56119
+        verdict = citations56119.controler_reponse(controle.get('texte'), controle.get('sources') or (), controle.get('contexte') or ())
+        reste = citations56119.lignes_carte(verdict) + reste
+        citations = citations56119.resume_carte(verdict)
     qs = [dict(q) for q in questions]
     ouvertes = [i for i, q in enumerate(qs) if q.get('niveau') == 'indispensable'][:OUVERTS_MAX]   # trois à cinq champs d'abord (lot H)
     ouvertes += [i for i, q in enumerate(qs) if i not in ouvertes][:max(0, 3 - len(ouvertes))]
@@ -134,6 +144,8 @@ def carte(titre, elements, reste_a_verifier=(), questions=(), parties=(), etat='
             'parties': [dict(p) for p in parties], 'empreinte': empreinte(elements, reste), 'validation': validation or None,
             'envoye': False, 'depose': False, 'signe': False,
             'note': 'Rien n’a été envoyé, déposé ni signé par AxiorHub : vous validez l’ensemble, puis vous envoyez vous-même (certificat et code PIN).'}
+    if citations is not None:
+        out['citations'] = citations
     for k, v in (extra or {}).items():
         if k not in out:
             out[k] = v
@@ -214,8 +226,23 @@ def message(code):
     return MESSAGES.get(code) or explain(code)
 
 
+def livrables(desk, carte):
+    """5.6.119 (R04) : chaque fichier du manifeste inscrit au registre des livrables porte son identifiant (``livrable``) et la même
+    référence courte que Produire, Aujourd'hui et le dossier (``reference``). Lecture seule ; un fichier non inscrit n'en a pas."""
+    from .interface56119 import document_par_chemin, livrable
+    for e in (carte.get('elements') or []) if isinstance(carte, dict) else ():
+        if e.get('chemin'):
+            try:
+                e.update(livrable(document_par_chemin(desk, e['chemin'], e.get('sha256') or '')))
+            except sqlite3.Error:
+                continue
+    return carte
+
+
 def _avancement(desk, carte, owner, admin):
-    """Lot O4 : avancement des sous-missions de la recherche approfondie (état, sources, échanges), relu à chaque réponse de la route."""
+    """Lot O4 : avancement des sous-missions de la recherche approfondie (état, sources, échanges), relu à chaque réponse de la route.
+    5.6.119 (R04) : identifiants des livrables du manifeste (``livrables``)."""
+    livrables(desk, carte)
     if isinstance(carte, dict) and carte.get('mission') and carte.get('source') == 'mission5614':
         try:
             from .recherche_approfondie56118 import avancement

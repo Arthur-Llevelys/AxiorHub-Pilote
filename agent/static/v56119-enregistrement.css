@@ -1,0 +1,19 @@
+/* AxiorHub 5.6.119 (lot A4) — « Enregistrer un parcours » (Paramètres › Profils de sites). */
+.n119e .n119e-ligne { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.n119e .n119e-ligne input { flex: 1 1 260px; min-width: 0; }
+.n119e .n119e-etat, .n119e .n119e-brouillon { margin-top: 12px; }
+.n119e .n119e-etat .ax-btn { margin-top: 6px; }
+.n119e .n119e-comparaison th, .n119e .n119e-comparaison td { vertical-align: top; text-align: left; overflow-wrap: anywhere; }
+.n119e .n119e-comparaison ul { margin: 0; padding-left: 1.1em; }
+.n119e .n119e-etapes { margin: 4px 0 12px; padding-left: 1.4em; }
+.n119e .n119e-sous-titre { font-weight: 600; margin: 8px 0 2px; }
+.n119e .n119e-brouillon > .ax-btn { margin-top: 10px; }
+@media (max-width: 600px) {
+  .n119e .n119e-comparaison, .n119e .n119e-comparaison tbody, .n119e .n119e-comparaison tr, .n119e .n119e-comparaison th,
+  .n119e .n119e-comparaison td { display: block; width: auto; }
+  .n119e .n119e-comparaison thead { display: none; }
+  .n119e .n119e-comparaison tr { border-top: 1px solid currentColor; padding: 6px 0; }
+  .n119e .n119e-comparaison td::before { display: block; font-size: 12px; opacity: .75; }
+  .n119e .n119e-comparaison td:nth-of-type(1)::before { content: "Profil existant"; }
+  .n119e .n119e-comparaison td:nth-of-type(2)::before { content: "Brouillon"; }
+}

@@ -94,6 +94,31 @@ def _nombre(valeur):
     return format(int(valeur), ',').replace(',', ' ')
 
 
+def memoire_html(donnees, administrateur=False):
+    """5.6.119 (R2) : mémoire de chaque service, plafond et part ; alerte à 80 % du plafond en tête (rôle « alert »). Sans mesure : dit
+    indisponible, jamais un faux zéro."""
+    from . import memoire_services56119 as M
+    donnees = donnees or {}
+    if not donnees.get('disponible'):
+        propre = donnees.get('processus')
+        complement = (' Mémoire de l’interface (ce processus) : %s.' % M.taille(propre)) if propre else ''
+        return ('<div class="charge-memoire" id="charge5693-memoire"><h3>Mémoire des services</h3><p class="ax-muted">%s%s</p></div>'
+                % (e(M.MESSAGES['memoire_indisponible']), e(complement)))
+    alertes = ''.join('<p class="ax-alert" role="alert"><strong>%s</strong> %s</p>' % (e(a['constat']), e(a['conseil']))
+                      for a in M.alertes(donnees, administrateur))
+    lignes = ''.join('<tr%s><th scope="row">%s<br><small>%s</small></th><td>%s</td><td>%s%s</td><td>%s</td><td>%s</td></tr>' % (
+        ' class="charge-alerte"' if s['alerte'] else '', e(s['libelle']), e(s['unite']), e(M.taille(s['actuel'])), e(M.taille(s['plafond'])),
+        (' <small>(%s)</small>' % e('freinage' if s['plafond_genre'] == 'MemoryHigh' else 'arrêt')) if s['plafond'] else '',
+        e(M.pourcentage(s['part']) + (' %' if s['part'] is not None else '')),
+        e(M.taille(s['echange']) if s['echange'] is not None else '—')) for s in donnees['services'])
+    return ('<div class="charge-memoire" id="charge5693-memoire"><h3>Mémoire des services</h3>%s'
+            '<table class="vf-table"><caption>Mémoire utilisée et plafond de chaque service (alerte à %d %% du plafond)</caption><thead><tr>'
+            '<th scope="col">Service</th><th scope="col">Utilisée</th><th scope="col">Plafond</th><th scope="col">Part du plafond</th>'
+            '<th scope="col">Échange</th></tr></thead><tbody>%s</tbody></table>'
+            '<p class="ax-muted">Plafond retenu : le seuil de freinage (au-delà, le service ralentit et passe dans l’échange), sinon le seuil '
+            'd’arrêt.</p></div>') % (alertes, round(donnees.get('seuil', M.SEUIL) * 100), lignes)
+
+
 def section_html(desk, prefix, owner, role):
     from .horaires_web5689 import peut_modifier
     etat = charge.etat(desk)
@@ -141,9 +166,10 @@ def section_html(desk, prefix, owner, role):
     from .traces_web5694 import section_sure   # 5.6.94 (T05) : où ça bloque, frise des travaux les plus lents, export des traces
     blocages = section_sure(desk, prefix, ecriture)
     secours = '' if etat['actif'] else '<p class="ax-alert" role="status">Allègement 5.6.93 désactivé sur ce serveur (comportement de la 5.6.92).</p>'
+    memoire = memoire_html(etat.get('memoire'), role == 'administrateur')   # 5.6.119 (R2) : en tête, l'alerte de mémoire passe avant le reste
     return ('<section class="ax-card" id="charge5693" aria-labelledby="charge5693-titre"><h2 id="charge5693-titre">Charge du serveur</h2>'
             '<p>Ce que les automatismes font en arrière-plan : travaux créés, requêtes à Nextcloud et à la messagerie, lectures de fichiers et appels '
             'à l’IA. Aucun contenu de dossier n’est affiché. Les dossiers inchangés ne sont plus relus, les analyses d’un même dossier sont regroupées '
-            'et chaque type de travail a un plafond horaire : un travail en trop part plus tard, il n’est jamais perdu.</p>%s%s%s'
+            'et chaque type de travail a un plafond horaire : un travail en trop part plus tard, il n’est jamais perdu.</p>%s%s%s%s'
             '<p>%s</p><p class="ax-muted">%s</p>%s%s%s%s<p><a class="ax-btn ghost" href="%s">Actualiser</a></p></section>') % (
-        secours, droit, formulaire, tour, e(suivi), travaux, mesures, courant, blocages, e(prefix + '/parametres?rubrique=poste#charge5693', quote=True))
+        memoire, secours, droit, formulaire, tour, e(suivi), travaux, mesures, courant, blocages, e(prefix + '/parametres?rubrique=poste#charge5693', quote=True))

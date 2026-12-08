@@ -112,6 +112,9 @@ def executable(desk):
     """Chemin du programme Pandoc utilisable, ou None : celui installé par l'administrateur d'abord, puis celui du système (image Docker)."""
     if COMMANDE_ESSAI:
         return 'essai'
+    from .portable import _sans_outil
+    if _sans_outil('pandoc'):   # 5.6.119 (lot 0, 0.8) : absence simulée pendant les essais (AXIORHUB_ESSAIS=1)
+        return None
     cle = plateforme()
     try:
         if cle and installe(desk, cle):

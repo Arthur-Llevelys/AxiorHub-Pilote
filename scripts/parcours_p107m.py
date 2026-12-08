@@ -19,6 +19,7 @@ import os
 from pathlib import Path
 import re
 import sys
+from parcours_delai import facteur as _facteur_delai   # noqa: E402 — 5.6.119 (lot 0, 0.9) : délais × AXIORHUB_FACTEUR_DELAI
 
 ROOT = Path(__file__).resolve().parent.parent
 NAV = None
@@ -135,7 +136,7 @@ class DemoServie:
             journal = open(self.base / (nom + '.log'), 'ab')
             self.journaux.append(journal)
             self.procs.append(subprocess.Popen(cmd[nom], cwd=cmd['cwd'], env=env, stdout=journal, stderr=subprocess.STDOUT, **extra))
-        limite = time.monotonic() + delai
+        limite = time.monotonic() + delai * _facteur_delai()
         while time.monotonic() < limite:
             if self.procs[0].poll() is not None:
                 raise RuntimeError('interface de la démo arrêtée (voir %s)' % (self.base / 'interface.log'))

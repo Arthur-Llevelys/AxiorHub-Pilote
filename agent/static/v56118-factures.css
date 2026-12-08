@@ -59,6 +59,17 @@
 .f118-reste ul { margin: .25rem 0 0; padding-inline-start: 1.1rem; }
 .f118-propositions dl { display: grid; grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr); gap: .125rem .5rem; margin: 0; }
 .f118-propositions dd { margin: 0; }
+/* 5.6.119 (R02) : deux portées — fichiers locaux vérifiés, état chez le prestataire */
+.f118-portee { border-block-start: 1px solid var(--cds-border-subtle-01, #e0e0e0); padding-block-start: .375rem; margin-block-start: .375rem; overflow-wrap: anywhere; }
+.f118-portee > h5 { margin: 0 0 .25rem; font-size: .875rem; font-weight: 600; }
+.f118-portee p { margin: .125rem 0; }
+.f118-verif[data-etat="verifies"], .f118-verif-distante[data-etat="complete"] .f118-verif strong { color: var(--cds-support-success, #198038); }
+.f118-verif[data-etat="a_reverifier"], .f118-verif-distante[data-etat="ecarts"] .f118-verif strong { color: var(--cds-support-error, #da1e28); }
+.f118-verif-distante[data-etat="incomplete"] .f118-verif strong { color: var(--cds-support-warning, #8e6a00); }
+.f118-points { list-style: none; margin: .125rem 0; padding: 0; font-size: .8125rem; }
+.f118-points li[data-etat="conforme"] strong { color: var(--cds-support-success, #198038); }
+.f118-points li[data-etat="ecart"] strong { color: var(--cds-support-error, #da1e28); }
+.f118-points li[data-etat="indisponible"] strong, .f118-points li[data-etat="non_verifiable"] strong { color: var(--cds-support-warning, #8e6a00); }
 
 @media (max-width: 640px) {
   .f118-groupe { grid-template-columns: minmax(0, 1fr); }

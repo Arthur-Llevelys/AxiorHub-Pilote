@@ -1,0 +1,41 @@
+/* 5.6.119 (lot C, C2) : « Comparer avec une autre date » — un article à deux dates, en deux colonnes (une seule sous 700 px).
+   Jetons Carbon (thèmes clair et sombre) ; suppressions barrées et ajouts soulignés, lisibles aussi sans couleur (mention pour les lecteurs
+   d'écran) ; contraste des fonds de marque au moins 4,5:1 avec le texte dans les deux thèmes ; aucun défilement horizontal à 390 px. */
+.v119v { min-width: 0; }
+.v119v-panneau { display: grid; gap: .4rem; margin: .5rem 0; max-width: 34rem; min-width: 0; }
+.v119v-panneau[hidden] { display: none; }
+.v119v-panneau input[type="date"], .v119v-panneau input[name="texte"] { max-width: 100%; min-width: 0; }
+.v119v-choix { border: 1px solid var(--cds-border-subtle-01, #c6c6c6); border-radius: .4rem; display: grid; gap: .3rem; margin: 0; min-width: 0; padding: .4rem .6rem; }
+.v119v-choix > legend { font-weight: 600; padding: 0 .2rem; }
+.v119v-choix .v119v-option { align-items: center; display: flex; flex-direction: row; font-weight: 400; gap: .45rem; justify-content: flex-start; margin: 0; }
+.v119v-choix .v119v-option > input[type="radio"] { flex: 0 0 auto; inline-size: auto; margin: 0; order: 0; }
+.v119v-resultat:empty { display: none; }
+.v119v-titre { font-size: 1rem; margin: .6rem 0 .2rem; overflow-wrap: anywhere; }
+.v119v-grille { display: grid; gap: .8rem; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: .4rem 0; }
+@media (max-width: 700px) { .v119v-grille { grid-template-columns: minmax(0, 1fr); } }
+.v119v-colonne { background: var(--cds-layer-01, transparent); border: 1px solid var(--cds-border-subtle-01, #c6c6c6); border-radius: .5rem; min-width: 0; padding: .6rem .7rem; }
+.v119v-tete h4 { font-size: .9375rem; margin: 0 0 .2rem; }
+.v119v-statut { border-radius: 1rem; display: inline-block; font-size: .8125rem; margin: 0 0 .3rem; padding: .1rem .55rem; }
+.v119v-prouvee { background: var(--cds-support-success-inverse, #defbe6); color: var(--cds-text-primary, #161616); box-shadow: inset 0 0 0 1px var(--cds-support-success, #24a148); }
+.v119v-piste { background: var(--cds-support-warning-inverse, #fcf4d6); color: var(--cds-text-primary, #161616); box-shadow: inset 0 0 0 1px var(--cds-support-warning, #8e6a00); }
+.v119v-piste::before { content: "⚠ "; }
+.v119v-prouvee::before { content: "✓ "; }
+.v119v-infos { display: grid; font-size: .8125rem; gap: .1rem .6rem; grid-template-columns: max-content minmax(0, 1fr); margin: 0 0 .4rem; }
+.v119v-infos dt { color: var(--cds-text-secondary, #525252); }
+.v119v-infos dd { margin: 0; overflow-wrap: anywhere; }
+.v119v-texte { line-height: 1.55; overflow-wrap: anywhere; white-space: pre-wrap; }
+.v119v-suppr { background: #fff1f1; color: #750e13; text-decoration: line-through; text-decoration-thickness: 2px; }
+.v119v-ajout { background: #defbe6; color: #044317; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 2px; }
+.v119v-lecteur { block-size: 1px; clip-path: inset(50%); inline-size: 1px; overflow: hidden; position: absolute; white-space: nowrap; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .v119v-suppr { background: #520408; color: #ffd7d9; }
+  :root:not([data-theme="light"]) .v119v-ajout { background: #022d0d; color: #a7f0ba; }
+  :root:not([data-theme="light"]) .v119v-prouvee, :root:not([data-theme="light"]) .v119v-piste { color: var(--cds-text-primary, #f4f4f4); }
+  :root:not([data-theme="light"]) .v119v-prouvee { background: #044317; }
+  :root:not([data-theme="light"]) .v119v-piste { background: #483700; }
+}
+:root[data-theme="dark"] .v119v-suppr, [data-carbon-theme="g100"] .v119v-suppr { background: #520408; color: #ffd7d9; }
+:root[data-theme="dark"] .v119v-ajout, [data-carbon-theme="g100"] .v119v-ajout { background: #022d0d; color: #a7f0ba; }
+:root[data-theme="dark"] .v119v-prouvee, [data-carbon-theme="g100"] .v119v-prouvee { background: #044317; color: #f4f4f4; }
+:root[data-theme="dark"] .v119v-piste, [data-carbon-theme="g100"] .v119v-piste { background: #483700; color: #f4f4f4; }
+.v119v-alerte { margin-top: .4rem; }

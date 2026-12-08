@@ -69,7 +69,8 @@
       if (VUS[self.id] !== undefined && VUS[self.id] !== self.v.etat && root.axh567Suivre) { root.axh567Suivre(); }
       VUS[self.id] = self.v.etat;
       clearTimeout(self.minuteur);
-      if (self.v.etat === 'en_cours') { self.minuteur = setTimeout(function () { self.charger(); }, 2000); }
+      var vd = self.v.verification_distante;   // 5.6.119 (R02) : relecture chez le prestataire en cours : la carte est relue aussi
+      if (self.v.etat === 'en_cours' || (vd && vd.etat === 'en_cours')) { self.minuteur = setTimeout(function () { self.charger(); }, 2000); }
     });
   };
   Carte.prototype.envoyer = function (action, corps, b) {
@@ -94,7 +95,8 @@
     if (v.message) { c.appendChild(el('p', { 'class': 'f118-message', text: v.message })); }
     if (v.resultat && (v.resultat.brouillon || v.resultat.etapes)) { c.appendChild(this.blocResultat()); }
     if (v.etat === 'saisie_guidee' || (v.etat === 'partiel' && (v.saisie || []).length)) { c.appendChild(this.blocSaisie()); }
-    if (v.etat === 'incertain') {
+    if (v.etat === 'incertain' || ((v.etat === 'partiel' || v.etat === 'annulee') &&
+        (v.voie === 'invoice_ninja_api' || (v.resultat && v.resultat.pdf && v.resultat.pdf.sha256)))) {
       var self = this;
       c.appendChild(el('p', { 'class': 'f118-actions' }, [bouton('Rapprocher', 'ax-btn', function (ev) {
         self.envoyer('rapprocher', { version: v.version, cle: cle() }, ev.currentTarget).then(function (d) { if (d) { self.charger(); } });
@@ -321,31 +323,47 @@
     return box;
   };
 
-  /* ---- résultat à valider */
+  /* ---- résultat à valider
+     5.6.119 (R02) : deux portées distinctes — « Fichiers locaux vérifiés » (PDF contrôlé, projet .eml : présents et de même empreinte) et
+     « État chez le prestataire » (brouillon dans l'outil, projet de courriel dans « Brouillons ») avec « Vérifier chez le prestataire » :
+     relecture seule, jamais de réémission ; un point non relu donne « Vérification distante incomplète ». */
+  function quand(iso) {
+    var d = new Date(iso || '');
+    if (isNaN(d.getTime())) { return ''; }
+    function z(n) { return (n < 10 ? '0' : '') + n; }
+    return z(d.getDate()) + '/' + z(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + z(d.getHours()) + ':' + z(d.getMinutes());
+  }
   Carte.prototype.blocResultat = function () {
     var self = this, v = this.v, r = v.resultat, b = r.brouillon || {}, p = r.pdf || {}, m = r.courriel || {};
     var box = el('section', { 'class': 'f118-resultat', 'aria-label': 'Résultat à valider' }, [el('h4', { text: 'Résultat à valider' })]);
+    var locale = el('div', { 'class': 'f118-portee f118-locale', role: 'group', 'aria-label': 'Fichiers locaux vérifiés' }, [el('h5', { text: 'Fichiers locaux vérifiés' })]);
+    var distante = el('div', { 'class': 'f118-portee f118-distante', role: 'group', 'aria-label': 'État chez le prestataire' }, [el('h5', { text: 'État chez le prestataire' })]);
     if (b.reference) {
       var li = [el('strong', { text: (v.fiche.type === 'devis' ? 'Devis ' : 'Facture ') + b.reference }), ' · ', el('span', { text: b.client }),
         ' · ', el('span', { text: 'Total TTC ' + euros(b.total_ttc_centimes) + ' €' })];
       var ligne = el('p', { 'class': 'f118-brouillon' }, li);
       if (b.lien) { ligne.appendChild(document.createTextNode(' ')); ligne.appendChild(el('a', { href: b.lien, target: '_blank', rel: 'noopener noreferrer', text: 'Ouvrir (' + v.libelles.outils[v.fiche.outil] + ')' })); }
-      box.appendChild(ligne);
-      box.appendChild(el('p', { 'class': 'f118-preuve', text: b.comment === 'saisi_par_avocat' ? 'Brouillon saisi par vous ; référence déclarée.' :
+      distante.appendChild(ligne);
+      distante.appendChild(el('p', { 'class': 'f118-preuve', text: b.comment === 'saisi_par_avocat' ? 'Brouillon saisi par vous ; référence déclarée.' :
         (b.comment === 'rapproche' ? 'Brouillon retrouvé après coupure (aucun doublon).' : 'Brouillon retrouvé et relu dans l’outil.') }));
     }
     if (p.sha256) {
-      box.appendChild(el('p', { 'class': 'f118-pdf' }, [el('a', { href: prefix + '/api440/m56118/factures/' + this.id + '/pdf', text: p.nom }), ' · ',
+      locale.appendChild(el('p', { 'class': 'f118-pdf' }, [el('a', { href: prefix + '/api440/m56118/factures/' + this.id + '/pdf', text: p.nom }), ' · ',
         el('span', { text: 'PDF rouvert : total TTC et client retrouvés' }), ' · ', el('code', { text: court(p.sha256) })]));
     }
     if (m.destinataire) {
       var mail = el('p', { 'class': 'f118-courriel' }, [el('strong', { text: 'Projet de courriel' }), ' · ', el('span', { text: m.destinataire }), ' · ',
         el('span', { text: m.objet }), ' · ', el('span', { text: 'Pièce jointe : ' + m.piece }), ' ', el('code', { text: court(m.piece_sha256) })]);
-      box.appendChild(mail);
-      box.appendChild(el('p', { 'class': 'f118-preuve', text: m.mode === 'eml' ? 'Messagerie non configurée : projet enregistré en fichier, jamais envoyé.' :
+      var cible = m.mode === 'eml' ? locale : distante;
+      cible.appendChild(mail);
+      cible.appendChild(el('p', { 'class': 'f118-preuve', text: m.mode === 'eml' ? 'Messagerie non configurée : projet enregistré en fichier, jamais envoyé.' :
         'Projet déposé dans « Brouillons » et relu ; pièce jointe identique au PDF contrôlé ; rien n’est envoyé.' }));
-      if (m.mode === 'eml') { box.appendChild(el('p', {}, [el('a', { href: prefix + '/api440/m56118/factures/' + this.id + '/eml', text: 'Ouvrir le projet de courriel (.eml)' })])); }
+      if (m.mode === 'eml') { locale.appendChild(el('p', {}, [el('a', { href: prefix + '/api440/m56118/factures/' + this.id + '/eml', text: 'Ouvrir le projet de courriel (.eml)' })])); }
     }
+    var vl = v.verification_locale;
+    if (vl) { locale.appendChild(el('p', { 'class': 'f118-verif', 'data-etat': vl.etat, text: vl.message })); }
+    if (locale.childNodes.length > 1) { box.appendChild(locale); }
+    if (distante.childNodes.length > 1) { this.blocDistant(distante); box.appendChild(distante); }
     if ((r.etapes || []).length) {
       var ul = el('ul', { 'class': 'f118-etapes-liste' });
       r.etapes.forEach(function (x) { ul.appendChild(el('li', { 'data-etat': x.etat }, [el('span', { text: x.libelle }), ' · ', el('strong', { text: ETATS_ETAPE[x.etat] || x.etat })])); });
@@ -362,6 +380,31 @@
     }
     box.appendChild(el('p', { 'class': 'f118-note', text: 'Rien n’a été émis ni envoyé par AxiorHub.' }));
     return box;
+  };
+  Carte.prototype.blocDistant = function (zone) {
+    var self = this, v = this.v, vd = v.verification_distante;
+    var etat = el('div', { 'class': 'f118-verif-distante', role: 'status', 'aria-live': 'polite', 'data-etat': vd ? vd.etat : 'jamais' });
+    if (!vd) {
+      etat.appendChild(el('p', { text: 'Relu à la préparation ; pas encore revérifié chez le prestataire depuis.' }));
+    } else {
+      etat.appendChild(el('p', { 'class': 'f118-verif' }, [el('strong', { text: vd.libelle }), vd.motif_libelle ? ' ' : '', vd.motif_libelle ? el('span', { text: vd.motif_libelle }) : null]));
+      if (vd.faite_le) { etat.appendChild(el('p', { 'class': 'f118-note', text: 'Relu le ' + quand(vd.faite_le) + '.' })); }
+      if ((vd.points || []).length) {
+        var ul = el('ul', { 'class': 'f118-points' });
+        vd.points.forEach(function (x) {
+          ul.appendChild(el('li', { 'data-etat': x.etat }, [el('span', { text: x.libelle }), ' · ', el('strong', { text: x.etat_libelle }),
+            x.motif_libelle ? el('span', { 'class': 'f118-motif', text: ' — ' + x.motif_libelle }) : null]));
+        });
+        etat.appendChild(ul);
+      }
+      etat.appendChild(el('p', { 'class': 'f118-note', text: vd.note }));
+    }
+    zone.appendChild(etat);
+    if (v.verification_distante_possible && !(vd && vd.etat === 'en_cours')) {
+      zone.appendChild(el('p', { 'class': 'f118-actions' }, [bouton('Vérifier chez le prestataire', 'ax-btn ghost f118-verifier', function (ev) {
+        self.envoyer('verifier', { cle: cle() }, ev.currentTarget).then(function (d) { if (d) { self.dire(d.message || ''); self.charger(); } });
+      })]));
+    }
   };
 
   root.axiorhubFactures56118 = {

@@ -477,8 +477,13 @@ def _executeur(desk, row, acteur, auth):
                                        ('%s|%s|%s' % (row['id'], action.url, action.requete)).encode('utf-8')).hexdigest()[:32])
                 return {'public': {'delegation': vue_d['id'], 'etat_delegation': vue_d['etat'], 'poste': vue_d['poste']}, 'delegue': vue_d}
             from . import navigateur5673 as nv
+            from .lecture_http56119 import choisir_voie
+            # 5.6.119 (lot A3) : page publique d'un site dont le profil le permet : lecture sans navigateur d'abord (bascule sinon)
+            lecture = action.url if action.url and not action.requete and choisir_voie(desk, action.url) == 'lecture_http' else ''
             # 5.6.118 (lot I) : l'autorisation de la mission accompagne la séance ; elle est relue à chaque pas du navigateur
-            seance = nv.manager(desk.c).start(acteur[0], action.requete or ('Consulter ' + action.url), '', role=acteur[1], autorisation=row['id'])
+            options = {'lecture': lecture} if lecture else {}
+            seance = nv.manager(desk.c).start(acteur[0], action.requete or ('Consulter ' + action.url), '', role=acteur[1], autorisation=row['id'],
+                                              **options)
             return {'public': {'seance': seance['id']}}
         from .common import load_matters
         from .fichiers5670 import client

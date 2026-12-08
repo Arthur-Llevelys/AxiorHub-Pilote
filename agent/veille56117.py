@@ -70,6 +70,8 @@ def migrer(desk):
                     raise
     desk.db.executescript(SCHEMA)
     desk.db.commit()
+    if len(_PRET) > 256:   # 5.6.119 (R2) : une clé par connexion ouverte (id) : ensemble borné, préparation rejouable refaite une fois
+        _PRET.clear()
     _PRET.add(cle)
 
 

@@ -53,6 +53,7 @@ from pathlib import Path
 RACINE = Path(__file__).resolve().parent.parent
 TESTS = RACINE / 'tests'
 DUREES = RACINE / '.durees-tests.json'
+DUREES_REFERENCE = RACINE / 'scripts' / 'durees-tests-reference.json'   # 5.6.119 (lot 0.4) : versionnée, mise à jour en fin de version
 CARTE = RACINE / '.carte-tests.json'          # 5.6.113 : carte « fonction du produit → modules de test » (non versionnée)
 VERSION_CARTE = 1
 # Changement d'un de ces fichiers : suite complète (chaque test en dépend, la carte ne départage rien).
@@ -182,11 +183,69 @@ def _modules(motif):
     return sorted(p.stem for p in TESTS.glob(motif) if p.is_file())
 
 
-def _charger_durees():
+def _charger_durees(reference=False):
+    """Durées mesurées sur ce poste ; à défaut (machine de GitHub), copie de référence versionnée (5.6.119, lot 0.4).
+    ``reference=True`` : la référence seule, pour que toutes les machines d'un découpage en tranches calculent la même liste."""
+    for chemin in (() if reference else (DUREES,)) + (DUREES_REFERENCE,):
+        try:
+            return json.loads(chemin.read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            continue
+    return {}
+
+
+def repartir_tranches(taches, total, durees):
+    """5.6.119 (lot 0.4) : ``total`` tranches équilibrées, déterministes (même entrée → même découpage sur toutes les machines).
+    Chaque tâche est dans une tranche et une seule. Plus longue d'abord (durée de référence, sinon 30 s), vers la tranche la moins chargée ;
+    égalités départagées par le nom puis par le rang de la tranche."""
+    if total < 1:
+        raise ValueError('nombre de tranches invalide')
+    def estimation(t):
+        if t in durees:
+            return float(durees[t])
+        m = t.split('.')[0]
+        n = sum(1 for x in taches if x.split('.')[0] == m)
+        return float(durees.get(m, 30.0)) / max(n, 1)
+    tranches = [[] for _ in range(total)]
+    charges = [0.0] * total
+    for t in sorted(set(taches), key=lambda x: (-estimation(x), x)):
+        i = min(range(total), key=lambda k: (charges[k], k))
+        tranches[i].append(t)
+        charges[i] += estimation(t)
+    return tranches
+
+
+def lire_tranche(texte):
+    """« 2/3 » → (2, 3) ; refus clair sinon."""
+    m = re.fullmatch(r'\s*(\d+)\s*/\s*(\d+)\s*', str(texte or ''))
+    if not m or not 1 <= int(m.group(1)) <= int(m.group(2)):
+        raise ValueError('tranche attendue sous la forme N/M (1 ≤ N ≤ M) : %s' % texte)
+    return int(m.group(1)), int(m.group(2))
+
+
+def nom_unittest(ident):
+    """« test_v1.Classe.test_x » → « test_x (test_v1.Classe.test_x) », forme de unittest lue par recette.parse et ci-annotate (5.6.119)."""
+    ident = str(ident)
+    return '%s (%s)' % (ident.rsplit('.', 1)[-1], ident) if '.' in ident and ' ' not in ident else ident
+
+
+def resume_github(resultats, tests, duree, titre='Tests'):
+    """5.6.119 (lot 0.6) : résumé lisible dans la page de l'essai GitHub ($GITHUB_STEP_SUMMARY), une ligne par test en défaut."""
+    chemin = os.environ.get('GITHUB_STEP_SUMMARY')
+    if not chemin:
+        return
+    lignes = ['### %s : %d tests en %.0f min' % (titre, tests, duree / 60)]
+    defauts = [(ident, tb) for r in resultats for ident, tb in list(r['erreurs']) + list(r['echecs'])]
+    if not defauts:
+        lignes.append('Aucun test en défaut.')
+    for ident, tb in defauts[:200]:
+        motif = [x.strip() for x in str(tb).strip().splitlines() if x.strip()][-1:] or ['']
+        lignes.append('- `%s` : %s' % (ident, motif[0][:300].replace('|', '/')))
     try:
-        return json.loads(DUREES.read_text(encoding='utf-8'))
-    except (OSError, ValueError):
-        return {}
+        with open(chemin, 'a', encoding='utf-8') as f:
+            f.write('\n'.join(lignes) + '\n')
+    except OSError:
+        pass
 
 
 # --- tests ciblés (5.6.113) ------------------------------------------------------------------
@@ -488,6 +547,7 @@ def main(argv=None):
     p.add_argument('--carte', action='store_true',
                    help='enregistrer la carte des tests même sur une partie de la suite (toujours fait par une suite complète)')
     p.add_argument('--carte-partielle', action='store_true', help='avec --cibles : accepter une carte partielle (essai du mécanisme)')
+    p.add_argument('--tranche', metavar='N/M', help='5.6.119 : seulement la tranche N sur M de la suite (découpage déterministe)')
     p.add_argument('--interne-executer', nargs=2, help=argparse.SUPPRESS)
     p.add_argument('--interne-carte', action='store_true', help=argparse.SUPPRESS)
     p.add_argument('--interne-lister', nargs=2, help=argparse.SUPPRESS)
@@ -519,6 +579,19 @@ def main(argv=None):
         taches, complete = choix, False
     else:
         taches = _taches(modules, durees, a.decoupe, base, a.delai) if not a.modules else list(modules)
+    if a.tranche:
+        try:
+            rang, nombre = lire_tranche(a.tranche)
+        except ValueError as exc:
+            p.error(str(exc))
+        if choix is None and not a.modules:     # liste identique sur toutes les machines : découpage par classes d'après la référence
+            reference = _charger_durees(reference=True)
+            taches = _taches(modules, reference, a.decoupe, base, a.delai)
+        else:
+            reference = durees
+        taches = sorted(repartir_tranches(taches, nombre, reference)[rang - 1])
+        complete = False
+        print('Tranche %d sur %d.' % (rang, nombre), flush=True)
     enregistrer = (complete or a.carte) and hasattr(sys, 'monitoring')
     total = len(taches)
     print('%d tâche(s) sur %d processus.' % (total, a.processus), flush=True)
@@ -582,7 +655,7 @@ def main(argv=None):
     for titre, liste in (('ERROR', erreurs), ('FAIL', echecs)):
         for ident, tb in liste:
             print('=' * 70)
-            print('%s: %s' % (titre, ident))
+            print('%s: %s' % (titre, nom_unittest(ident)))
             print('-' * 70)
             print(tb)
     duree = time.monotonic() - debut
@@ -602,6 +675,7 @@ def main(argv=None):
         print('OK' + (' (%s)' % ', '.join(details) if details else ''))
     lents = sorted(resultats, key=lambda r: r['duree'], reverse=True)[:5]
     print('Tâches les plus longues : ' + ', '.join('%s %.0f s' % (r['nom'], r['duree']) for r in lents))
+    resume_github(resultats, tests, duree, 'Tests' + (' (tranche %s)' % a.tranche if a.tranche else ''))
     if a.sortie:
         Path(a.sortie).write_text(json.dumps({'tests': tests, 'duree': round(duree, 1),
                                               'echecs': len(echecs), 'erreurs': len(erreurs),

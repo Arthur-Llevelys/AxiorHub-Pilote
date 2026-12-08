@@ -1,0 +1,13 @@
+[Unit]
+Description=AxiorHub Pilote — applique la demande de l’interface sur le moteur local (liste fermée : préparer, installer, régler, recharger, démarrer, arrêter, mettre à jour, désinstaller, entraînement)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/usr/bin/python3 -I -B /usr/local/lib/axiorhub-mail-agent/configure-moteur-serveur.py --appliquer-demande
+TimeoutStartSec=6h
+UMask=0027
+PrivateTmp=yes
+ProtectHome=yes

@@ -577,8 +577,10 @@ def exec_presentation(desk, mission, task):
         reste.append('Donnée à vérifier : %s' % (x.get('valeur') if isinstance(x, dict) else x))
     reste.append('L’acte reste un projet : vous le validez, puis vous le signez, le publiez ou le transmettez vous-même.')
     soc = besoin.get('societe') or {}
+    from .citations56119 import sources_de_mission   # 5.6.119 (lot C, C1) : références de l'acte contrôlées contre les sources récupérées
+    controle = {'texte': relu.get('text', ''), 'sources': sources_de_mission({'recherche': [rech] if rech else []})}
     carte = R.carte(R.TITRE, elements, reste, parties=T._parties(tasks), etat='a_valider', source='mission5614', objet=mission['id'],
-                    resume='%s — %s' % (libelle, soc.get('denomination') or matter_display(T._matter(desk, mission['matter']))))
+                    resume='%s — %s' % (libelle, soc.get('denomination') or matter_display(T._matter(desk, mission['matter']))), controle=controle)
     return presenter(desk, mission, task, carte, {'word': {'path': relu['path'], 'sha256': relu['sha256'], 'url': relu.get('url', '')},
                                                   'control': control.get('summary', ''), 'control_sheet': relu.get('control_sheet')})
 

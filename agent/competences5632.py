@@ -490,6 +490,12 @@ def _construire(desk, selection, budget=BUDGET, query='', phase='', contexte=Non
     ctx = {**(contexte if isinstance(contexte, dict) else {}), 'query': query, 'phase': phase}
     for sel in selection:
         row = _row(desk, sel['id'], sel['version'])
+        try:   # 5.6.119 (lot C, C5) : contenu différent de la version approuvée (épinglée) : non transmis
+            from .competences56109 import contenu_epingle
+            contenu_epingle(desk, sel['id'], sel['version'])
+        except Stop:
+            blocks.append('[Compétence « %s » non transmise : son contenu ne correspond plus à la version approuvée.]' % row['name'])
+            continue
         manifest = json.loads(row['manifest'])
         if manifest.get('role') == 'specialisation' and 'FR' in (manifest.get('jurisdictions') or []):
             from .competences5683 import droit_etranger

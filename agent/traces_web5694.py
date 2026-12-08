@@ -22,7 +22,9 @@ MESSAGES = {'collecteur_non_local': 'Adresse refusée : le collecteur doit être
             'cle_idempotence_deja_utilisee': 'Cet envoi a déjà été fait. Rechargez la page pour en faire un nouveau.',
             'reglage_traces_invalide': 'Réglage invalide : conservation de 1 à 30 jours, de 1 000 à 200 000 étapes.',
             'traces_illisibles': 'Les traces n’ont pas pu être lues dans la base. Réessayez dans un instant.',
-            'periode_invalide': 'Période invalide.'}
+            'periode_invalide': 'Période invalide : date de début et date de fin (AAAA-MM-JJ), le début avant la fin, 31 jours au plus.',
+            'mode_local_strict': 'Le mode local strict interdit l’envoi des traces vers un collecteur.',
+            'prestataire_non_admis': 'Le collecteur n’est pas admis au registre des prestataires du cabinet : admettez-le avant l’envoi.'}
 RESULTATS = {'done': 'terminé', 'error': 'erreur', 'suspended': 'suspendu', 'cancelled': 'annulé', 'remis_en_attente': 'remis en attente'}
 
 
@@ -132,6 +134,7 @@ def section_html(desk, prefix, ecriture):
     if ecriture:
         corps.append('<p><a class="ax-btn ghost" href="%s">Télécharger les traces des dernières 24 heures (OTLP/JSON)</a></p>' % e(
             prefix + '/api440/m5689/charge/traces?heures=24', quote=True))
+        corps.append(export_periode_html(prefix))   # 5.6.119 (lot B, B2) : export d'une période, échanges compris
         corps.append(formulaire('m5689/charge/traces/reglage', '<fieldset><legend>Réglage des traces</legend>%s%s%s%s<input type="hidden" name="revision" value="%d">'
                                 '</fieldset><button class="ax-btn" type="submit">Enregistrer</button>' % (
                                     case('actif', 'Noter les étapes des travaux', r['actif'], 'Désactivé : rien n’est noté ; les traces existantes sont gardées jusqu’à leur échéance.'),
@@ -139,7 +142,9 @@ def section_html(desk, prefix, ecriture):
                                     texte('plafond', 'Nombre maximal d’étapes conservées (de 1 000 à 200 000)', str(r['plafond']), True, genre='number'),
                                     texte('collecteur', 'Collecteur OpenTelemetry local (facultatif)', r['collecteur'], False,
                                           'Adresse sur ce serveur ou le réseau du cabinet seulement : 127.0.0.1, localhost, ::1 ou un nom sans point '
-                                          '(par exemple http://localhost:4318). Toute adresse publique est refusée.', max_car=300), r['revision']), recharge=True))
+                                          '(par exemple http://localhost:4318). Toute adresse publique est refusée. Vide : envoi désactivé. '
+                                          'L’envoi passe par la politique des données (refusé en mode local strict) et le collecteur est inscrit au '
+                                          'registre des prestataires.', max_car=300), r['revision']), recharge=True))
         if r['collecteur']:
             corps.append(formulaire('m5689/charge/traces/envoyer', '<input type="hidden" name="cle" value="%s"><input type="hidden" name="heures" value="24">'
                                     '<button class="ax-btn ghost" type="submit">Envoyer les traces des dernières 24 heures au collecteur local</button>' % uuid.uuid4().hex))
@@ -156,7 +161,25 @@ def section_sure(desk, prefix, ecriture):
         return '<div class="t5694" id="traces5694">%s</div>' % etat_html('erreur', 'Traces indisponibles', 'La synthèse des traces n’a pas pu être calculée.')
 
 
+def export_periode_html(prefix):
+    """5.6.119 (lot B, B2) : « Exporter les traces » d'une période (téléchargement ; rien n'est envoyé)."""
+    from datetime import date, timedelta
+    fin = date.today()
+    debut = fin - timedelta(days=6)
+    return ('<form class="t119-export" id="t119-export" method="get" action="%s"><fieldset><legend>Exporter les traces d’une période</legend>'
+            '<label>Du <input type="date" name="debut" value="%s" required></label> <label>au <input type="date" name="fin" value="%s" required></label>'
+            '<label class="m5-check"><input type="checkbox" name="echanges" value="1" checked> Inclure les échanges avec les services (service, hôte, '
+            'état, coût connu)</label></fieldset><button class="ax-btn" type="submit">Exporter les traces</button>'
+            '<p class="ax-muted">Fichier OpenTelemetry (OTLP/JSON, une trace par ligne), produit sur ce serveur : rien n’est envoyé. Dossiers sous '
+            'empreinte ; ni texte, ni document, ni courriel, ni question, ni clé, ni en-tête, ni cookie, ni adresse à jeton ; 31 jours au plus.</p></form>') % (
+        e(prefix + '/api440/m5689/charge/traces', quote=True), debut.isoformat(), fin.isoformat())
+
+
 def telecharger(desk, args):
+    if (args or {}).get('debut') or (args or {}).get('fin'):   # 5.6.119 (lot B, B2) : période choisie, échanges compris si coché
+        nom, contenu, _ = traces.exporter(desk, str(args.get('debut') or ''), str(args.get('fin') or ''), str(args.get('echanges') or '') == '1')
+        return {'status': '200 OK', 'kind': 'application/x-ndjson; charset=utf-8', 'body': contenu,
+                'headers': [('Content-Disposition', 'attachment; filename="%s"' % nom), ('Cache-Control', 'no-store')]}
     try:
         heures = int(str((args or {}).get('heures') or 24))
     except ValueError:

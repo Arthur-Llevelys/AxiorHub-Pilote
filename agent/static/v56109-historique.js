@@ -62,10 +62,21 @@
     var etat = lire(CLE_VUE + ':volet') || { ouvert: false, fil: '', q: '' };
     var bouton = el('button', null, 'h109-tete-bouton'); bouton.type = 'button'; bouton.id = 'h109-historique';
     bouton.setAttribute('aria-expanded', 'false'); bouton.setAttribute('aria-controls', 'h109-panneau');
-    bouton.append(el('span', '🕘', 'h109-icone'), el('span', 'Historique'));
-    bouton.querySelector('.h109-icone').setAttribute('aria-hidden', 'true');
-    var nouvelle = el('button', 'Nouvelle discussion', 'h109-tete-bouton'); nouvelle.type = 'button'; nouvelle.id = 'h109-nouvelle';
-    var grand = el('a', 'Ouvrir en grand', 'h109-tete-bouton'); grand.id = 'h109-grand'; grand.href = prefix + '/assistant?vue=historique';
+    // 5.6.119 (lot V) : trois boutons homogènes (icône SVG en currentColor + libellé) ; « Nouvelle discussion » mis en avant (v56119-volet.css)
+    function icone(traces) {
+      var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+      [['class', 'h109-icone v119-ico'], ['viewBox', '0 0 24 24'], ['aria-hidden', 'true'], ['focusable', 'false'], ['fill', 'none'], ['stroke', 'currentColor'],
+       ['stroke-width', '1.8'], ['stroke-linecap', 'round'], ['stroke-linejoin', 'round']].forEach(function (x) { svg.setAttribute(x[0], x[1]); });
+      traces.forEach(function (d) { var p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); svg.appendChild(p); });
+      return svg;
+    }
+    bouton.title = 'Historique';
+    bouton.append(icone(['M12 3.5a8.5 8.5 0 1 1 0 17a8.5 8.5 0 0 1 0-17z', 'M12 7.5V12l3 2']), el('span', 'Historique'));
+    var nouvelle = el('button', null, 'h109-tete-bouton v119-nouvelle'); nouvelle.type = 'button'; nouvelle.id = 'h109-nouvelle';
+    nouvelle.append(icone(['M4 5.5h16v10.5H10l-4.5 3.5V16H4z', 'M12 8v5', 'M9.5 10.5h5']), el('span', 'Nouvelle discussion'));
+    var grand = el('a', null, 'h109-tete-bouton'); grand.id = 'h109-grand'; grand.href = prefix + '/assistant?vue=historique';
+    grand.title = 'Ouvrir en grand';
+    grand.append(icone(['M14 4h6v6', 'M20 4l-6.5 6.5', 'M10 20H4v-6', 'M4 20l6.5-6.5']), el('span', 'Ouvrir en grand'));
     grand.addEventListener('click', function () { var ici = location.pathname + location.search; if (retourSur(ici)) ecrire(CLE_RETOUR, ici); });
     var barre = el('div', null, 'h109-tete-barre'); barre.setAttribute('role', 'group'); barre.setAttribute('aria-label', 'Discussions');
     barre.append(bouton, nouvelle, grand);

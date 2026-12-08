@@ -139,8 +139,27 @@ def outcome_label(m):
     return 'En cours'
 
 
-def card_html(m, prefix=''):
+def action_mission(m):
+    """5.6.119 (R04) : ce que la carte attend de l'avocat — 'completer' (questions ouvertes), 'relire' (résultat à valider) ou '' (rien ;
+    une mission suspendue garde son bouton « Reprendre », une étape en échec se reprend depuis le détail)."""
+    if m.get('state') in ('annulee', 'validee', 'terminee', 'suspendue'):
+        return ''
+    decisions = [d for d in (m.get('decisions') or []) if isinstance(d, dict)]
+    if any(str(d.get('kind') or '') != 'validation' for d in decisions):
+        return 'completer'
+    if decisions or m.get('state') == 'a_valider' or m.get('validation') == 'a_decider':
+        return 'relire'
+    if any(t.get('run_state') == 'en_erreur' for t in (m.get('tasks') or [])):
+        return 'reprendre'
+    return ''
+
+
+def card_html(m, prefix='', desk=None):
+    """Carte d'une mission (Missions du dossier). 5.6.119 (R04) : une seule action principale — « Compléter », « Relire » ou « Reprendre »
+    (vers le détail) selon ce qu'attend la mission, sinon « Reprendre » d'une mission en pause — ; « Détail », « Pause » et « Arrêter » restent
+    des boutons secondaires ; le livrable porte la même « Réf. » que Produire et Aujourd'hui (``desk`` fourni)."""
     from html import escape as e
+    from .interface56119 import document_par_chemin, principale_html, reference_html
     tasks = m.get('tasks') or []
     current = next((t for t in tasks if t.get('run_state') in ('en_cours', 'en_attente', 'a_preparer')), None)
     path = ''
@@ -159,12 +178,20 @@ def card_html(m, prefix=''):
         buttons = control('pause', 'Pause') + control('cancel', 'Arrêter')
     elif m.get('state') in ('suspendue',):
         buttons = control('resume', 'Reprendre', False) + control('cancel', 'Arrêter')
+    detail = m.get('url') or (prefix + '/missions-complexes?id=' + m['id'])
+    principale = principale_html(action_mission(m), detail, m.get('title', ''))
+    ref = ''
+    if path and desk is not None:
+        try:
+            ref = reference_html(document_par_chemin(desk, path))
+        except Exception:   # noqa: BLE001 — sans identifiant, la carte reste affichée
+            ref = ''
     return ('<article class="mi51-card"><header><strong>%s</strong><span class="mi51-state">%s</span></header><p class="mi51-goal">%s</p>'
-            '<p class="ax-muted">Étape : %s · %d/%d étape(s) terminée(s)</p>%s%s<div class="mi51-actions">%s<a class="ax-btn ghost" href="%s">Détail</a></div></article>') % (
+            '<p class="ax-muted">Étape : %s · %d/%d étape(s) terminée(s)</p>%s%s<div class="mi51-actions">%s%s<a class="ax-btn ghost" href="%s">Détail</a></div></article>') % (
         e(m.get('title', '')), e(outcome_label(m)), e(str(m.get('objective', ''))[:300]), e(current['title'] if current else '—'), done, len(tasks),
-        ('<p>Livrable : <code>%s</code></p>' % e(path.rsplit('/', 1)[-1])) if path else '',
+        ('<p class="mi51-livrable">Livrable : <code>%s</code> %s</p>' % (e(path.rsplit('/', 1)[-1]), ref)) if path else '',
         ('<p class="mi51-wait">%d décision(s) attendue(s) : %s</p>' % (len(decisions), e('; '.join(str(d.get('question', ''))[:120] for d in decisions[:2])))) if decisions else '',
-        buttons, e(m.get('url') or (prefix + '/missions-complexes?id=' + m['id']), quote=True))
+        principale, buttons, e(detail, quote=True))
 
 
 def panel_html(mid, files=(), prefix=''):

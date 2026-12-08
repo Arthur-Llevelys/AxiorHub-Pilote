@@ -96,13 +96,13 @@ class Base(unittest.TestCase):
 class Fiches(Base):
     def test_D01_fiches_a_part_desactivees_hors_outils_de_l_agent(self):
         self.assertEqual(len(cx.PROVIDERS), 16)                          # les quinze fiches d'origine (+ INPI) ne changent pas
-        self.assertEqual(set(cx.PROVIDERS_US56117), {US.P_SYFERT, US.P_DINGDUFF, US.P_HARVEY})
+        self.assertEqual(set(cx.PROVIDERS_US56117), {US.P_SYFERT, US.P_DINGDUFF, US.P_HARVEY, US.P_LEGALMCP})   # 5.6.119 (D2) : LegalMCP
         caps_agent = {c for c, _ in cx.TOOLS.values()}
         for spec in list(cx.PROVIDERS_US56117.values()) + [cx.PROVIDERS_INTERNATIONAUX[US.P_CL]]:
             self.assertFalse(set(spec['caps']) & caps_agent, spec['label'])   # aucun outil de l'agent, aucune source de la recherche avant réponse
         champ = next(f for f in cx.PROVIDERS_INTERNATIONAUX[US.P_CL]['fields'] if f['name'] == 'transport')
         self.assertEqual(champ['choices'][0][0], 'rest')                 # REST par défaut
-        self.assertEqual(US.vue(self.d)['actifs'], {US.P_SYFERT: False, US.P_DINGDUFF: False, US.P_HARVEY: False})
+        self.assertEqual(US.vue(self.d)['actifs'], {US.P_SYFERT: False, US.P_DINGDUFF: False, US.P_HARVEY: False, US.P_LEGALMCP: False})
         page = self.page()
         for attendu in ('Droit américain (désactivé par défaut)', 'Syfert', 'DingDuff', 'Harvey — API officielle', 'Désactivé', 'Activation bloquée',
                         'Ouvrir Harvey', 'Aucun skill DingDuff n’est installé', 'aucune clé Anthropic n’est transmise', 'seule la référence est envoyée'):

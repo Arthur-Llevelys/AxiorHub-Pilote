@@ -303,7 +303,7 @@ def attempt(db, owner, code, client=''):
         raise Stop('trop_de_tentatives')
     kind = check(db, owner, code)
     if kind:
-        db.execute('DELETE FROM attempts WHERE scope=?', (scopes[0],))
+        cx.noter_succes(db, scopes[0])   # 5.6.119 (R2) : succès noté, aucune suppression dans le chemin de connexion
         db.commit()
         return kind
     cx._attempt(db, *(scopes if client else scopes[:1]))
@@ -322,7 +322,7 @@ def confirm_limited(db, owner, code, client=''):
         if str(ex) == 'code_double_authentification_incorrect':
             cx._attempt(db, scope)
         raise
-    db.execute('DELETE FROM attempts WHERE scope=?', (scope,))
+    cx.noter_succes(db, scope)   # 5.6.119 (R2) : succès noté, rien d'effacé
     db.commit()
     return out
 
@@ -344,7 +344,7 @@ def reset(db, owner):
 # ------------------------------------------------------------------------------------------------ étape de connexion
 def pending_open(db, owner, user_id, remember, suite, client):
     token = secrets.token_urlsafe(32)
-    db.execute('DELETE FROM attente5688 WHERE expires<?', (_now().isoformat(),))
+    # 5.6.119 (R2) : étapes expirées purgées par la tâche de nettoyage (``connexion5648.purger``) ; ``pending_get`` ignore déjà les expirées
     db.execute('INSERT INTO attente5688 VALUES(?,?,?,?,?,?,?)', (hashlib.sha256(token.encode()).hexdigest(), str(owner), int(user_id), 1 if remember else 0,
                                                                 str(suite)[:600], str(client)[:64],
                                                                 (_now() + timedelta(minutes=PENDING_MINUTES)).isoformat()))

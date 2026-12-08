@@ -333,7 +333,7 @@ class Sauvegardes(unittest.TestCase):
 class Interface(unittest.TestCase):
     def test_panneau_et_limites(self):
         html = ui_helpers.assistant_dock('/p', 'x', [], '/aujourdhui', True)
-        self.assertIn('Documents (20 max.)', html)
+        self.assertIn('Joindre des documents (20 au plus)', html)   # 5.6.119 (lot V) : icône, libellé complet dans aria-label et title
         self.assertLess(html.index('id="ws-ai-voice"'), html.index('ws-ai-auto-context'))   # état de la voix visible dès l'ouverture
         js = (ROOT / 'agent' / 'static' / 'v567.js').read_text(encoding='utf-8')
         self.assertIn('attachments.length + files.length > 20', js)

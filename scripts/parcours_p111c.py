@@ -16,6 +16,7 @@ import json
 from pathlib import Path
 import sys
 import time
+from parcours_delai import facteur as _facteur_delai   # noqa: E402 — 5.6.119 (lot 0, 0.9) : délais × AXIORHUB_FACTEUR_DELAI
 
 ROOT = Path(__file__).resolve().parent.parent
 NAV = None
@@ -48,7 +49,7 @@ def _etat(p):
 
 
 def _attendre(p, condition, secondes=10.0):
-    fin = time.time() + secondes
+    fin = time.time() + secondes * _facteur_delai()
     while time.time() < fin:
         e = _etat(p)
         if condition(e):

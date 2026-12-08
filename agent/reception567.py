@@ -5,6 +5,8 @@ WhatsApp. Le numéro présenté sert au rappel ; il ne prouve jamais une identit
 5.6.9 : accueil conversationnel administratif. L'appelant parle ; la reconnaissance vocale de Twilio (service externe, activé et
 accepté explicitement) transcrit ; un motif fermé est reconnu par mots-clés (rappel, document, rendez-vous, message) ; deux questions
 au plus ; une tâche est enregistrée. Aucun conseil juridique, aucune information de dossier, aucune réponse improvisée.
+5.6.119 (lot D1) : réglage ``reception.moteur`` ; ``fonoster`` confie l'appel à Fonoster sur le serveur du cabinet (``fonoster56119``, même
+logique d'accueil) et ferme alors la voie Twilio ; sans ce choix exprès, Twilio est inchangé.
 """
 import base64
 from datetime import datetime, timedelta, timezone
@@ -106,11 +108,15 @@ def capabilities(desk):
             return all(bool(read_secret(cfg.get(field,''))) for field in fields)
         except (Stop,OSError):
             return False
-    return {'telephone':ready('telephone',('twilio_auth_token_file',)) and bool(cfg.get('twilio_callback_url')),
-            'whatsapp':ready('whatsapp',('whatsapp_app_secret_file','whatsapp_verify_token_file')) and bool(cfg.get('whatsapp_phone_number_id')),
-            'whatsapp_outbound':False, 'phone_conversation':'administrative_speech' if speech_enabled(cfg) else 'administrative_dtmf_only',
-            'speech_external':speech_enabled(cfg),
-            'provider_end_to_end_tested':False}
+    out={'telephone':ready('telephone',('twilio_auth_token_file',)) and bool(cfg.get('twilio_callback_url')),
+         'whatsapp':ready('whatsapp',('whatsapp_app_secret_file','whatsapp_verify_token_file')) and bool(cfg.get('whatsapp_phone_number_id')),
+         'whatsapp_outbound':False, 'phone_conversation':'administrative_speech' if speech_enabled(cfg) else 'administrative_dtmf_only',
+         'speech_external':speech_enabled(cfg),
+         'provider_end_to_end_tested':False}
+    if cfg.get('moteur')=='fonoster':   # 5.6.119 (lot D1) : moteur Fonoster choisi exprès ; sans ce choix, Twilio inchangé
+        from .fonoster56119 import capacites
+        return capacites(desk,out)
+    return out
 
 
 def _reply(kind,body,status='200 OK'):
@@ -147,6 +153,8 @@ def webhook(desk,env,path):
     channel='telephone' if path.endswith('/twilio') else 'whatsapp'
     if not cfg.get(channel+'_enabled') or not cfg.get('administrative_scope_approved'):
         return _reply('application/json',json.dumps({'error':'accueil_non_active'}),'503 Service Unavailable')
+    if channel=='telephone' and cfg.get('moteur')=='fonoster':   # 5.6.119 (lot D1) : un seul moteur téléphonique à la fois ; Twilio reste le repli
+        return _reply('application/json',json.dumps({'error':'accueil_moteur_autre'}),'503 Service Unavailable')
     desk.db.executescript(SCHEMA)
     method=env.get('REQUEST_METHOD','GET')
     if channel=='whatsapp' and method=='GET':

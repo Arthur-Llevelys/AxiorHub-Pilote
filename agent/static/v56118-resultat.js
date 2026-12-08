@@ -150,19 +150,34 @@
     var box = el('section', { 'class': 'r118-elements', 'aria-label': 'Fichiers produits' }, [el('h5', { text: 'Fichiers produits (' + this.v.elements.length + ')' })]);
     var ul = el('ul', { 'class': 'r118-liste' });
     this.v.elements.forEach(function (e) {
+      // 5.6.119 (R04) : titre, état, « Réf. » du livrable (la même que dans Produire, Aujourd'hui et le dossier) et lien d'ouverture visibles ;
+      // aperçu, pages, taille et empreinte repliés dans « Détails » (fermé à l'affichage). Le motif d'un élément à vérifier reste visible.
       var titre = el('p', { 'class': 'r118-element-titre' }, [el('strong', { text: e.role_libelle }), ' · ', el('span', { text: e.libelle })]);
-      var li = el('li', { 'class': 'r118-element', 'data-role': e.role, 'data-etat': e.etat }, [titre]);
+      var li = el('li', { 'class': 'r118-element', 'data-role': e.role, 'data-etat': e.etat, 'data-livrable': e.livrable || null }, [titre]);
       var meta = el('p', { 'class': 'r118-element-meta' }, [el('span', { 'class': 'r118-pastille', 'data-etat': e.etat, text: e.etat_libelle })]);
-      if (e.pages) { meta.appendChild(document.createTextNode(' · ' + e.pages + ' page(s)')); }
-      if (e.taille) { meta.appendChild(document.createTextNode(' · ' + taille(e.taille))); }
-      if (e.sha256) { meta.appendChild(document.createTextNode(' · empreinte ')); meta.appendChild(el('code', { text: court(e.sha256) })); }
+      if (e.livrable && e.reference) {
+        meta.appendChild(document.createTextNode(' '));
+        meta.appendChild(el('span', { 'class': 'i119-ref', 'data-livrable': e.livrable, title: 'Identifiant du livrable, le même sur chaque écran', text: 'Réf. ' + e.reference }));
+      }
       if (e.chemin) {
         meta.appendChild(document.createTextNode(' · '));
         meta.appendChild(el('a', { href: prefix + '/api440/m56118/resultat/fichier?mission=' + encodeURIComponent(self.id) + '&n=' + e.n, text: 'Ouvrir ' + e.nom }));
       }
       li.appendChild(meta);
-      if (e.apercu) { li.appendChild(el('p', { 'class': 'r118-apercu', text: e.apercu })); }
       if (e.motif) { li.appendChild(el('p', { 'class': 'r118-motif', text: e.motif })); }
+      var infos = [];
+      if (e.pages) { infos.push(e.pages + ' page(s)'); }
+      if (e.taille) { infos.push(taille(e.taille)); }
+      if (e.apercu || infos.length || e.sha256) {
+        var plus = el('details', { 'class': 'r118-element-detail' }, [el('summary', { text: 'Détails' })]);
+        if (infos.length || e.sha256) {
+          var ligne = el('p', { 'class': 'r118-element-meta' }, [infos.join(' · ')]);
+          if (e.sha256) { ligne.appendChild(document.createTextNode((infos.length ? ' · ' : '') + 'empreinte ')); ligne.appendChild(el('code', { text: court(e.sha256) })); }
+          plus.appendChild(ligne);
+        }
+        if (e.apercu) { plus.appendChild(el('p', { 'class': 'r118-apercu', text: e.apercu })); }
+        li.appendChild(plus);
+      }
       ul.appendChild(li);
     });
     box.appendChild(ul);

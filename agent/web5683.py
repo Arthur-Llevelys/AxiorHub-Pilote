@@ -4,7 +4,7 @@ Les transitions se décident au serveur : le rôle et les contrôles sont revér
 from .common import Stop
 
 ASSISTANT_ROUTES = ('ouvrir', 'fiche', 'donnee', 'excel', 'preparer', 'justificatif', 'formalite', 'formulaire/telecharger', 'formulaire/generer')
-LAWYER_ROUTES = ('realiser', 'rectifier', 'signe', 'abandonner', 'regle', 'formulaire/confirmer', 'liaisons/actualiser')
+LAWYER_ROUTES = ('realiser', 'rectifier', 'signe', 'abandonner', 'regle', 'formulaire/confirmer', 'liaisons/actualiser', 'formulaire/zones')   # 5.6.119 (C4) : zones validées par l'avocat
 
 
 def allowed(role, route):
@@ -26,6 +26,9 @@ def api(env, desk, auth, prefix, name, args, method):
         if route == 'liaisons':
             from . import liaisons5683
             return json_out({'capacites': liaisons5683.overview(desk)})
+        if route == 'formulaire/vierge':   # 5.6.119 (lot C, C4) : vierge officiel pour l'aperçu des zones (lecture seule, aucune donnée du dossier)
+            _form, raw = formulaires5683.blank(desk, str(args.get('formulaire') or ''))
+            return {'status': '200 OK', 'kind': 'application/pdf', 'body': raw, 'headers': [('Content-Disposition', 'inline; filename="formulaire.pdf"')]}
         raise Stop('operation_absente')
     if method != 'POST':
         raise Stop('methode_refusee')
@@ -44,6 +47,8 @@ def api(env, desk, auth, prefix, name, args, method):
         return json_out(formulaires5683.confirm_version(desk, str(data.get('formulaire') or ''), owner))
     if route == 'formulaire/generer':
         return json_out(formulaires5683.generate(desk, data, owner))
+    if route == 'formulaire/zones':   # 5.6.119 (lot C, C4) : zones ajustées sur l'aperçu, validées une fois par millésime
+        return json_out(formulaires5683.valider_zones(desk, str(data.get('formulaire') or ''), data.get('zones') or [], owner))
     return json_out(operations5683.api_post(desk, route, data, owner, role))
 
 

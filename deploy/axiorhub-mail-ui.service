@@ -28,9 +28,15 @@ RestrictSUIDSGID=true
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
 ReadWritePaths=/var/lib/axiorhub-mail-agent
 # 5.6.109 : 512 Mo atteints en production (échange saturé) ; freinage à 450 Mo, plafond 768 Mo, échange borné
-MemoryHigh=450M
-MemoryMax=768M
-MemorySwapMax=256M
+# 5.6.119 (R2) : 450 Mo dépassés après quatre jours en 5.6.116 (échange plein, pages de 30 à 38 s, connexion impossible) ; la 5.6.118
+# se stabilise vers 365 à 400 Mo dès le démarrage. Plafonds relevés comme sur le serveur du cabinet : freinage à 1,5 Go, arrêt à 2 Go,
+# échange borné à 512 Mo. La mémoire de chaque service et l'alerte à 80 % sont dans Paramètres › Confort et maintenance › Charge du serveur.
+MemoryHigh=1536M
+MemoryMax=2G
+MemorySwapMax=512M
+# 5.6.119 (R2) : 24 fils d'exécution : glibc ouvre une réserve de mémoire par fil et la rend mal au système (mémoire qui monte sans fuite
+# Python) ; deux réserves suffisent à un service Python. Variable sans effet hors glibc.
+Environment=MALLOC_ARENA_MAX=2
 
 [Install]
 WantedBy=multi-user.target

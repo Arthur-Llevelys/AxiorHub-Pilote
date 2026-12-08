@@ -13,6 +13,7 @@ from html import escape as e
 import re
 from urllib.parse import urlencode
 
+from .interface56119 import reference_html
 from .ui_components5689 import etat_html, etiquette, filtres, icone
 
 COTE = ('journee', 'activite')                                   # colonne secondaire
@@ -61,9 +62,11 @@ def _ligne(desk, carte, prefix, jours):
     if _ancien(carte.get('updated_at'), jours):
         etats.append(etiquette('Ancien', 'attention', 'Préparé il y a plus de %d jours' % jours))
     return ('<li class="a89-ligne" data-livrable="%s" data-famille="%s"><span class="a89-pastille" data-nature="%s">%s</span><div class="a89-corps"><a class="a89-titre" href="%s">%s</a>'
-            '<p class="a89-dossier">%s</p><p class="a89-meta"><span>%s</span><span>Version %d</span><span>%s</span></p></div><div class="a89-droite">%s<a class="ax-btn ghost" href="%s" aria-label="Ouvrir : %s"%s>Ouvrir</a></div></li>') % (
+            '<p class="a89-dossier">%s</p><p class="a89-meta"><span>%s</span><span>Version %d</span><span>%s</span>%s</p></div><div class="a89-droite">%s<a class="ax-btn ghost" href="%s" aria-label="Ouvrir : %s"%s>Ouvrir</a></div></li>') % (
         e(carte['document_id'], quote=True), _famille(carte.get('kind')), e(carte.get('kind') or '', quote=True), icone(ICONE_NATURE.get(carte.get('kind'), 'document')), e(href, quote=True), e(carte['title']),
-        e(carte.get('matter_label') or 'Sans dossier'), e(carte.get('nature') or ''), carte.get('version') or 1, e(_heure(desk, carte.get('updated_at'))), ''.join(etats), e(href, quote=True), e(carte['title'], quote=True),
+        e(carte.get('matter_label') or 'Sans dossier'), e(carte.get('nature') or ''), carte.get('version') or 1, e(_heure(desk, carte.get('updated_at'))),
+        # 5.6.119 (R04) : même « Réf. » du livrable que Produire, le dossier et Courriels
+        reference_html(carte['document_id']), ''.join(etats), e(href, quote=True), e(carte['title'], quote=True),
         # 5.6.96 (I02) : « Ouvrir » ouvre le même détail en fenêtre flottante (sans script : la page du document, comme avant)
         ' data-f96-action="%s" data-f96-cle="%s" data-f96-titre="%s" data-f96-dossier="%s"' % ('reponse' if carte.get('kind') == 'courriel' else 'document', e(carte['document_id'], quote=True),
                                                                                          e(carte['title'], quote=True), e(carte.get('matter_label') or '', quote=True)))

@@ -96,8 +96,9 @@ class Unites(unittest.TestCase):
             s = _unite(nom)['Service']
             self.assertEqual((s.get('MemoryHigh'), s.get('MemoryMax')), (['1536M'], ['2G']), nom)
         s = _unite('axiorhub-mail-ui.service')['Service']
-        self.assertEqual((s.get('MemoryHigh'), s.get('MemoryMax'), s.get('MemorySwapMax')), (['450M'], ['768M'], ['256M']))
-        self.assertEqual(_unite('axiorhub-mail-watch.service')['Service'].get('MemoryMax'), ['512M'])
+        # 5.6.119 (R2) : plafonds relevés (interface : freinage 1,5 Go, arrêt 2 Go, échange 512 Mo ; surveillance : 1,5 Go)
+        self.assertEqual((s.get('MemoryHigh'), s.get('MemoryMax'), s.get('MemorySwapMax')), (['1536M'], ['2G'], ['512M']))
+        self.assertEqual(_unite('axiorhub-mail-watch.service')['Service'].get('MemoryMax'), ['1536M'])
 
     def test_I1_03_unites_gerees_identiques_a_l_installateur(self):
         import upgrade
@@ -147,7 +148,7 @@ class Unites(unittest.TestCase):
             systemd.mkdir()
             (systemd / 'axiorhub-mail-ui.service').write_text('[Service]\nMemoryMax=512M\n')
             upgrade.upgrade(cas.source, cas.base, cas.config, cas.state, systemd=systemd)
-            self.assertIn('MemoryMax=768M', (systemd / 'axiorhub-mail-ui.service').read_text())
+            self.assertIn('MemoryMax=2G', (systemd / 'axiorhub-mail-ui.service').read_text())   # 5.6.119 (R2)
             recu = json.loads(upgrade.receipt_path(cas.base).read_text())
             self.assertEqual([u['unit'] for u in recu['unit_backups']], ['axiorhub-mail-ui.service'])
         finally:
