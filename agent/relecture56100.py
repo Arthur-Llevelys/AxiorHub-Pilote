@@ -40,6 +40,7 @@ import unicodedata
 from urllib.parse import urlencode
 
 from .common import Stop
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 PREFIXE = 'm56100/relecture'
 CABINET = 'cabinet'
@@ -569,7 +570,7 @@ def _fuseau(desk, owner='cabinet'):
             return nom
     except Exception:   # noqa: BLE001
         pass
-    return str((desk.c.get('proactive') or {}).get('timezone') or 'Europe/Paris')
+    return str((desk.c.get('proactive') or {}).get('timezone') or juridiction56120.fuseau(desk))
 
 
 def _sortie_ligne(desk, prefix, ligne, libelles, owner):
@@ -1638,6 +1639,12 @@ def etat_sources_html(desk):
             'en panne n’empêche jamais de relire les projets de réponse ; la page le signale alors en une ligne.</p></section>') % e(texte)
 
 
+def _situation120(desk, prefix, a):
+    """5.6.120 (lot AB) : transmissions à vérifier (interventions du confrère pendant un relais) ; rien sinon."""
+    from .situation_web56120 import bandeau_relecture
+    return bandeau_relecture(desk, prefix, a)
+
+
 def page_html(desk, prefix, acteur, args):
     """Vue « À relire » de la nouvelle interface : liste unique à gauche (première page locale rendue par le serveur, liens de repli
     ``/a-relire?item=…``, 5.6.102), lecteur à droite. Les brouillons IMAP sont lus par un appel séparé du script, jamais pendant ce rendu."""
@@ -1693,7 +1700,7 @@ def page_html(desk, prefix, acteur, args):
         e(source, quote=True), e(q, quote=True), e(data.get('curseur') or '', quote=True), e(item, quote=True),
         ('%d' % total) if isinstance(total, int) else '…', filtres, e(prefix, quote=True), e(source, quote=True), e(q, quote=True),
         e(_etat_local_texte((data.get('sources') or {}).get('local') or {})), _diagnostic(desk, prefix),
-        ('<p class="ax-alert" role="alert">%s</p>' % e(erreur)) if erreur else '', _conflits(desk, prefix), lignes,
+        ('<p class="ax-alert" role="alert">%s</p>' % e(erreur)) if erreur else '', _conflits(desk, prefix) + _situation120(desk, prefix, a), lignes,
         ' hidden' if lignes or source not in ('proposition', 'document', 'note_ia') else '', '' if data.get('curseur') else ' hidden', lecteur)
 
 

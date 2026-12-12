@@ -176,7 +176,7 @@ def p100_produire(banc, s):
     banc.semer_livrable()
     p.set_viewport_size({'width': 1920, 'height': 1080})
     s.connecter()
-    s.aller('/production')
+    s.aller('/production?vue=livrables')   # 5.6.120 (lot PR) : /production s'ouvre sur les cartes ; les documents prêts sont dans l'onglet Livrables
     verifier(p.locator('#p100-documents').count() == 1, 'section des documents prêts absente de Produire')
     docs = p.locator('#p100-documents').bounding_box()
     file = p.locator('#c5656-file, .q51-file, [data-file5651]').first

@@ -169,6 +169,21 @@ def _connexions(desk, auth, prefix, env, cap):
         _af106 = _section(_avocat106(desk, prefix, owner, role52, env))
     except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
         _af106 = _section('<section class="ax-card" id="avocatfr56106"><h2>Adresse @avocat.fr (CNB)</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
+    try:   # 5.6.120 (lot S2) : messagerie Microsoft 365 / Outlook.com sans mot de passe (IMAP et SMTP par jeton), juste après @avocat.fr ; aucun appel au rendu
+        from .messagerie_microsoft_web56120 import section_html as _mm120
+        _af106 += _section(_mm120(desk, prefix, owner, role52, env))
+    except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
+        _af106 += _section('<section class="ax-card" id="messagerie56120"><h2>Messagerie Microsoft 365 / Outlook.com sans mot de passe</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
+    try:   # 5.6.120 (lot CX) : agenda Nextcloud sans adresse (chacun), assistants Google et Microsoft de l'application du cabinet (administrateur) ; aucun appel au rendu
+        from .connexions_web56120 import carte_nextcloud as _nc120, carte_google as _gg120, carte_microsoft as _ms120
+        _af106 += _section(_nc120(desk, prefix, owner, role52, env)) + _section(_gg120(desk, prefix, owner, role52, env)) + _section(_ms120(desk, prefix, owner, role52, env))
+    except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
+        _af106 += _section('<section class="ax-card" id="nextcloud56120"><h2>Agenda Nextcloud</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
+    try:   # 5.6.120 (lot M) : messagerie par adresse et mot de passe (serveurs trouvés et testés), en tête des choix de messagerie ; aucun appel au rendu
+        from .autoconfig56120 import section_html as _ac120
+        _af106 = _section(_ac120(desk, prefix, owner, role52, env)) + _af106
+    except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
+        _af106 = _section('<section class="ax-card" id="autoconfig56120"><h2>Messagerie : adresse et mot de passe</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>') + _af106
     _i106 = _g103.find('<details class="p5621-section', 1)   # juste après la carte « Mise en service » (première section, seule ouverte), avant Gmail et Microsoft
     _g103 = _g103[:_i106] + _af106 + _g103[_i106:] if _i106 > 0 else _g103 + _af106
     try:   # 5.6.108 (lot Z) : SignaturePDF, signature par lien (version serveur) ; aucun appel au service au rendu
@@ -176,24 +191,30 @@ def _connexions(desk, auth, prefix, env, cap):
         _z108 = _section(_signature108(desk, prefix, role52, env.get('axiorhub.auth') if isinstance(env, dict) else None))
     except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
         _z108 = _section('<section class="ax-card" id="signaturepdf56108"><h2>SignaturePDF (signature par lien)</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
+    try:   # 5.6.120 (lot EC) : espace client (version serveur) — activation, code par courriel en secours, paiement, conservation des publications ; administrateur seulement
+        from .espace_client56120 import reglages_html as _ec120
+        _z108 += _section(_ec120(desk, owner, role52))
+    except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
+        _z108 += _section('<section class="ax-card" id="espace-client56120"><h2>Espace client</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
     try:   # 5.6.117 (lot C, C2) : questionnaires Docassemble approuvés (facultatif) ; aucun appel à l'instance au rendu
         from .docassemble56117 import section_html as _da117
         _z108 += _section(_da117(desk, prefix, owner, role52))
     except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
         _z108 += _section('<section class="ax-card" id="docassemble56117"><h2>Questionnaires Docassemble (facultatif)</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
     return (_g103 +_section(_gmail97(desk, prefix, owner, role52, _args52)) +_section(_connexions52(desk, prefix, owner, role52, _args52, _retour52)) + _z108 + (_repliee(_meteo96(desk, prefix, role52)) if role52 == 'administrateur' else '') +
-            _section(html) + _fonoster119(desk, prefix, role52) + (_renvoi_openwebui(prefix) if role52 == 'administrateur' else '') + _section(_app_nextcloud(desk, prefix, auth)) + _repliee(_talk(desk, owner, prefix)) +
+            _section(html) + _fonoster119(desk, prefix, role52, env) + (_renvoi_openwebui(prefix) if role52 == 'administrateur' else '') + _section(_app_nextcloud(desk, prefix, auth)) + _repliee(_talk(desk, owner, prefix)) +
             _section(_agenda97(desk, owner, role52, prefix)) + _repliee(_microsoft(desk, prefix, env)) +   # 5.6.113 : Talk et Agenda Microsoft 365 repliés par défaut
             _section(_links(prefix, (('/mise-en-service', 'Mise en service : contrôles des services réels'),)), 'Vérifier'))
 
 
-def _fonoster119(desk, prefix, role):
-    """5.6.119 (lot D1) : Accueil administratif — moteur téléphonique (Fonoster : état, appel d'essai simulé), juste après les réglages."""
+def _fonoster119(desk, prefix, role, env=None):
+    """5.6.120 (lot FO) : carte « Accueil téléphonique » (moteur, ligne SIP, jeton de liaison, voix, état, appel d'essai, installation),
+    juste après les réglages ; les anciens champs du téléphone ne sont plus montrés dans la section repliée « Accueil administratif »."""
     try:
         from .fonoster56119 import section_html
-        return _section(section_html(desk, prefix, role))
+        return _section(section_html(desk, prefix, role, env))
     except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
-        return _section('<section class="ax-card" id="fonoster56119"><h2>Accueil administratif : moteur téléphonique</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
+        return _section('<section class="ax-card" id="telephonie56120"><h2>Accueil téléphonique</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
 
 
 def _renvoi_openwebui(prefix):
@@ -448,6 +469,22 @@ def _cabinet(desk, auth, prefix, env, cap):
     body = _comptes(desk, auth, prefix, env, cap)
     for tab, title in (('cabinet', 'Cabinet et utilisateurs'), ('confidentialite', 'Confidentialité')):
         body += _section(_legacy(desk, prefix, auth['csrf'], tab), title)
+    try:   # 5.6.120 (lot QD, Q7) : Confidentialité — où vont les données, fournisseurs, flux examinés, restrictions ; Loi 25 pour un cabinet québécois
+        from urllib.parse import parse_qs as _pq120qd
+        from .loi25_56120 import section_html as _loi25
+        from .web567 import actor as _acteur120qd
+        _args120qd = {k: v[0] for k, v in _pq120qd(env.get('QUERY_STRING', ''), max_num_fields=20).items()}
+        body += _section(_loi25(desk, prefix, _acteur120qd(env)[1], _args120qd))
+    except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
+        body += _section('<section class="ax-card" id="confidentialite56120"><h2>Confidentialité : où vont les données</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
+    try:   # 5.6.120 (lot QA, Q0.1) : Paramètres › Cabinet › Droit applicable (administrateur ; écran « ce qui change » avant d'enregistrer)
+        from urllib.parse import parse_qs as _pq120
+        from .juridiction56120 import section_html as _juridiction120
+        from .web567 import actor as _acteur120
+        _args120 = {k: v[0] for k, v in _pq120(env.get('QUERY_STRING', ''), max_num_fields=20).items()}
+        body += _section(_juridiction120(desk, prefix, _acteur120(env)[1], _args120))
+    except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
+        body += _section('<section class="ax-card" id="juridiction56120"><h2>Droit applicable</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
     try:   # 5.6.109 (lot D, F05) : Paramètres › Cabinet › Prestations et honoraires (catalogue du cabinet, conditions, publication, simulation)
         from urllib.parse import parse_qs
         from .catalogue56109 import section_html as _catalogue109
@@ -511,6 +548,11 @@ def _poste(desk, auth, prefix, env, cap):
                 body += _section(part)
         except Exception:   # noqa: BLE001 — la page s'affiche toujours
             pass
+    try:   # 5.6.120 (lots PV3, PV6) : méthodes du cabinet — exporter, importer (aperçu), paquets de parcours (administrateur, avocat)
+        from .methodes56120 import section_html as _methodes120
+        body += _section(_methodes120(desk, prefix, *_actor88(env)))
+    except Exception:   # noqa: BLE001 — la page s'affiche toujours
+        pass
     body += _section(_legacy(desk, prefix, auth['csrf'], 'maintenance'), 'Maintenance')
     try:   # 5.6.93 : charge du serveur (travaux, requêtes au stockage, dernier tour des documents) et fréquence de surveillance
         from .charge_web5693 import section_html as _charge93
@@ -648,6 +690,12 @@ def _sources(desk, auth, prefix, env, cap):
         corps += _section(_selection119(desk, _actor119s(env)[1]))
     except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
         corps += _section('<section class="ax-card" id="selection56119"><h2>Choix des sources</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
+    try:   # 5.6.120 (lot QD, Q5) : sources du Québec et du Canada — liens seulement pour LégisQuébec et CanLII, clé CanLII au coffre, fonds fédéral
+        from .sources_qc56120 import section_html as _sources120qd
+        from .web567 import actor as _actor120qd
+        corps += _section(_sources120qd(desk, prefix, _actor120qd(env)[1]))
+    except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
+        corps += _section('<section class="ax-card" id="sources-qc56120"><h2>Sources du Québec et du Canada</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
     return corps
 
 

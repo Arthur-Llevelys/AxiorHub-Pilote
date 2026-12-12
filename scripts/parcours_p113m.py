@@ -87,6 +87,10 @@ def _messagerie(banc):
     mbx.connect = serveur.connexion
     compte = '%s@%s' % (banc.config['mail']['username'], banc.config['mail']['host'])
     maintenant = datetime.now(timezone.utc)
+    # 5.6.120 : les trois courriels restent « reçus aujourd'hui » (jour du cabinet) même juste après minuit : répartis entre minuit et maintenant
+    import dates_relatives
+    minuit = dates_relatives.maintenant_cabinet().replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc)
+    pas = min(timedelta(minutes=10), (maintenant - minuit) / (len(CLIENTS) + 1))
     mids = {}
     with banc.desk() as d:
         etat = State(d.c['state_dir'])
@@ -95,8 +99,8 @@ def _messagerie(banc):
             brut = ('From: %s <%s>\r\nTo: cabinet@example.test\r\nSubject: %s\r\nMessage-ID: %s\r\nDate: %s\r\nMIME-Version: 1.0\r\n'
                     'Content-Type: text/plain; charset=utf-8\r\n\r\nBonjour Maître,\r\nJe suis %s (dossier %s). %s Merci de me répondre.\r\n') % (
                 client.title(), adresse, objet, mid, maintenant.strftime('%a, %d %b %Y %H:%M:%S +0000'), client, dossier, objet)
-            uid = serveur.ajouter('INBOX', brut.encode('utf-8'), set(), maintenant - timedelta(minutes=10 * (n + 1)))
-            mail = Mail(str(uid), serveur.boites['INBOX']['validite'], 'INBOX', set(), maintenant - timedelta(minutes=10 * (n + 1)),
+            uid = serveur.ajouter('INBOX', brut.encode('utf-8'), set(), maintenant - pas * (n + 1))
+            mail = Mail(str(uid), serveur.boites['INBOX']['validite'], 'INBOX', set(), maintenant - pas * (n + 1),
                         BytesParser(policy=policy.default).parsebytes(brut.encode('utf-8')))
             cle = mail.key(compte)
             etat.set(cle, digest(compte + mail.mid), digest(compte + mail.root), 'observed', '')

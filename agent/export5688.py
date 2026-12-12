@@ -161,7 +161,7 @@ TABLES = (
 )
 
 # 5.6.108 (lot C, B07) : modules qui déclarent eux-mêmes leurs tables (``EXPORT`` : mêmes quintuplets que ``TABLES`` ; ``EXPORT_EXCLUES`` : (table, motif)).
-MODULES_DECLARANTS = ('assistance35', 'export56108', 'reunions56113', 'traduction56113', 'notes56113', 'ordalie56113', 'openwebui_synchro56114', 'relance56115', 'creneaux56116', 'citations56117', 'revue56117', 'avatars56117', 'veille56117', 'infogreffe56117', 'parties56117', 'signature56117', 'explorateur56117', 'sources_us56117', 'questionnaire56117', 'docassemble56117', 'classement56117', 'pieces56117', 'intentions56118', 'sauvegarde56118', 'completer56118', 'echanges56118', 'delegation56118', 'moteur56118', 'factures56118', 'archives56118', 'conversion56118', 'qualification56118', 'essai56118', 'enregistrement56119', 'service_public56119', 'corrections56119', 'competences56109', 'forcages56119')   # 5.6.108 (lot X) : registre des tables métier restantes, rangées par module propriétaire
+MODULES_DECLARANTS = ('assistance35', 'export56108', 'reunions56113', 'traduction56113', 'notes56113', 'ordalie56113', 'openwebui_synchro56114', 'relance56115', 'creneaux56116', 'citations56117', 'revue56117', 'avatars56117', 'veille56117', 'infogreffe56117', 'parties56117', 'signature56117', 'explorateur56117', 'sources_us56117', 'questionnaire56117', 'docassemble56117', 'classement56117', 'pieces56117', 'intentions56118', 'sauvegarde56118', 'completer56118', 'echanges56118', 'delegation56118', 'moteur56118', 'factures56118', 'archives56118', 'conversion56118', 'qualification56118', 'essai56118', 'enregistrement56119', 'service_public56119', 'corrections56119', 'competences56109', 'forcages56119', 'procedure56120', 'modeles_mission56120', 'juridiction56120', 'espace_client56120', 'situation56120', 'profil56120', 'delais_qc56120', 'actes_qc56120', 'mandat_qc56120', 'taxes_ca56120', 'fideicommis56120', 'loi25_56120', 'registres_qc56120', 'standard56120', 'sync56120_postes', 'methodes56120', 'banc_missions56120')   # 5.6.108 (lot X) : registre des tables métier restantes, rangées par module propriétaire
 _SECRETS = 'Comptes, connexions, secrets ou jetons : jamais dans un export (sauvegarde chiffrée seulement).'
 _TECHNIQUE = 'Suivi technique du logiciel (file de travaux, réglages, journaux, verrous, reçus d’idempotence), sans contenu propre au cabinet.'
 _CACHE = 'Cache ou projection recalculés depuis une source exportée ou externe.'
@@ -174,6 +174,7 @@ EXCLUES = {
     'file56100_commandes': _TECHNIQUE, 'file56100_intentions': _TECHNIQUE, 'file56100_reports': 'Reports d’affichage personnels de la file « À relire ».',
     'file56100_anomalies': _TECHNIQUE, 'fichiers56103_verrous': _TECHNIQUE, 'fichiers56103_ops': _TECHNIQUE, 'fichiers56103_local_etat': _CACHE,
     'fichiers56103_local_versions': _CACHE, 'calendar_cache': _CACHE, 'invoice_ninja_cache_v310': _CACHE, 'workstation_refresh_v310': _TECHNIQUE,
+    'autoconfig56120_essais': 'Essais de réglage automatique de la messagerie (domaine, serveurs essayés, résultat ; aucun secret) : journal technique (5.6.120).',
     'google_oauth568': _SECRETS, 'secu56101_cles': _SECRETS, 'journal56102_cles': _SECRETS,
     'chrono56101_comptes': 'Chronomètre personnel : jamais repris dans un export du cabinet (5.6.101).', 'chrono56101_durees': 'Chronomètre personnel : jamais repris '
     'dans un export du cabinet (5.6.101).', 'usage56101': _TECHNIQUE, 's59_usage': _TECHNIQUE, 'voice_usage_v568': _TECHNIQUE, 'ia_alerts5659': _TECHNIQUE,
@@ -181,7 +182,7 @@ EXCLUES = {
 }
 FAMILLES_EXCLUES = ((re.compile(r'recus(\d|_|$)'), 'Reçus d’idempotence (réponses déjà rendues), sans contenu propre.'),
                     (re.compile(r'^live_'), 'Flux d’activité en temps réel (technique).'),
-                    (re.compile(r'^(connexion|microsoft56103_|liaison56103_)|oauth'), _SECRETS),
+                    (re.compile(r'^(connexion|microsoft56103_|liaison56103_|messagerie56120_|nextcloud56120_|transfert56120_)|oauth'), _SECRETS),   # 5.6.120 (S2, CX) : connexions messagerie Microsoft, Nextcloud (Login Flow v2), transfert poste → serveur
                     (re.compile(r'^(delta56100_|reliability_)'), _TECHNIQUE),
                     (re.compile(r'cache'), _CACHE))
 
@@ -276,6 +277,7 @@ LIBELLES = {'qualification': 'banc d’essai : protocoles, cas, configurations, 
             'routines': 'routines sur message, leurs versions et leurs propositions', 'relecture': 'file « À relire » et décisions de relecture',
             'competences': 'compétences et savoir-faire du cabinet', 'cabinet': 'profil du cabinet, adresses propres, preuves de capacité sans aucun secret, démonstrations fictives',
             'documents': 'inventaire des documents (et documents, si l’option a été choisie)',
+            'accueil_telephonique': 'standard du cabinet : appels, conversations transcrites, messages et leurs transcriptions, créneaux « à confirmer », alertes d’urgence, appels programmés (audio des messages selon la règle du cabinet)',   # 5.6.120 (lot ST)
             # 5.6.108 (lot X) : domaines du registre complété et du profil de départ
             'conversations': 'discussions de l’assistant et questions posées au dossier', 'courriels': 'associations aux dossiers, brouillons conservés, archives et règles de classement',
             'decisions': 'décisions à prendre, propositions et initiatives', 'missions': 'missions, plans, tâches de mission, productions et livrables',
@@ -759,6 +761,8 @@ def construire(desk, chemin, options, verifier=None, progres=None):
             from .notes56113 import pieces_a_exporter
             pieces56113 = pieces_a_exporter(db, reserves)
             pieces56113_absentes = []   # 5.6.113 (lot 8.3) : pièces des notes (audio, documents, images, schémas), lues dans l'instantané
+            from .standard56120 import audios_a_exporter
+            audios56120, audios56120_absents = audios_a_exporter(db, reserves), []   # 5.6.120 (lot ST) : audio des messages du standard, selon la règle du cabinet
             db.rollback()
         finally:
             db.close()
@@ -772,11 +776,16 @@ def construire(desk, chemin, options, verifier=None, progres=None):
             from .notes56113 import exporter_pieces
             progres('Pièces des notes', 82)
             pieces56113_absentes = exporter_pieces(desk, paquet, pieces56113, verifier)   # signalées au manifeste et au LISEZMOI, jamais passées sous silence
+        if audios56120:   # 5.6.120 (lot ST) : fichiers accueil_telephonique/audio/<message>.wav (absents ou modifiés : signalés)
+            from .standard56120 import exporter_audios
+            progres('Messages du standard', 83)
+            audios56120_absents = exporter_audios(desk, paquet, audios56120, verifier)
         rapports = _depart_ecrire(desk, paquet, depart_donnees, rows, reserves, verifier, progres) if depart else None
         progres('Manifeste', 92)
         meta = {'format': FORMAT, 'cree': desk.now(), 'version': __version__, 'documents_inclus': inclure,
                 'dossiers_reserves': {'traitement': 'inclus' if inclure_reserves else 'exclus', 'nombre': len(reserves_toutes)}, 'secrets_retires': net.retires,
-                'perimetre': bilan, 'profil': 'depart' if depart else 'integral', 'pieces_des_notes_non_incluses': pieces56113_absentes}
+                'perimetre': bilan, 'profil': 'depart' if depart else 'integral', 'pieces_des_notes_non_incluses': pieces56113_absentes,
+                'audios_du_standard_non_inclus': audios56120_absents}
         if rapports is not None and pieces56113_absentes:
             rapports['pieces_des_notes_non_incluses'] = pieces56113_absentes
         if depart:
@@ -791,10 +800,12 @@ def construire(desk, chemin, options, verifier=None, progres=None):
 
 
 # ------------------------------------------------------------------------------------------------ vérification du manifeste
-def verifier_manifeste(chemin):
+def verifier_manifeste(chemin, formats=None, hors_manifeste=()):
     """Compare un ZIP à son manifeste, en flux, sans rien extraire sur le disque. Rend {'ok', 'fichiers', 'verifies', 'anomalies', 'cree', 'version'}.
 
-    Contrôle d'intégrité (rien n'a changé, rien ne manque) ; le manifeste n'est pas signé : pour prouver l'origine, conserver à part l'empreinte du ZIP affichée à la création."""
+    Contrôle d'intégrité (rien n'a changé, rien ne manque) ; le manifeste n'est pas signé : pour prouver l'origine, conserver à part l'empreinte du ZIP affichée à la création.
+    5.6.120 (lots PV3, PV6) : ``formats`` admet d'autres formats au même manifeste (méthodes du cabinet, paquets de parcours) ; ``hors_manifeste`` :
+    fichiers admis sans entrée au manifeste (la signature d'un paquet, qui porte sur le manifeste lui-même)."""
     anomalies, verifies = [], 0
 
     def signaler(fichier, motif):
@@ -810,7 +821,7 @@ def verifier_manifeste(chemin):
                 attendus = {str(f['chemin']): {'taille': int(f['taille']), 'sha256': str(f['sha256'])} for f in manifeste['fichiers']}
             except (ValueError, KeyError, TypeError):
                 raise Stop('manifeste_illisible') from None
-            if manifeste.get('format') != FORMAT or sum(f['taille'] for f in attendus.values()) > MAX_OCTETS + MAX_MANIFESTE:
+            if manifeste.get('format') not in (formats or (FORMAT,)) or sum(f['taille'] for f in attendus.values()) > MAX_OCTETS + MAX_MANIFESTE:
                 raise Stop('manifeste_illisible')
             if len(noms) != len(paquet.infolist()):
                 signaler('MANIFEST.json', 'nom de fichier en double dans le ZIP')
@@ -818,7 +829,7 @@ def verifier_manifeste(chemin):
                 p = PurePosixPath(nom)
                 if p.is_absolute() or '..' in p.parts or '\\' in nom:
                     signaler(nom, 'chemin dangereux')
-                elif nom != 'MANIFEST.json' and nom not in attendus:
+                elif nom != 'MANIFEST.json' and nom not in attendus and nom not in hors_manifeste:
                     signaler(nom, 'fichier absent du manifeste')
             for nom, entree in attendus.items():
                 if nom not in noms:

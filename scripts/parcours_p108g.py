@@ -192,7 +192,7 @@ def p108g_produire_dossiers(banc, s):
     s.connecter()
     for nom, vue in (('1920', {'width': 1920, 'height': 1080}), ('375', {'width': 375, 'height': 812})):
         p.set_viewport_size(vue)
-        s.aller('/production')
+        s.aller('/production?vue=livrables')   # 5.6.120 (lot PR) : /production s'ouvre sur les cartes ; livrables dans l'onglet Livrables
         lignes = p.evaluate("""() => Array.from(document.querySelectorAll('#p100-documents .p100-carte')).map(x => { const r = x.getBoundingClientRect();
             return {h: Math.round(r.height), bas: Math.round(r.bottom)}; })""")
         MESURES['produire_' + nom] = {'lignes': len(lignes), 'hauteur_max': max(x['h'] for x in lignes) if lignes else 0,

@@ -1,0 +1,23 @@
+/* AxiorHub 5.6.120 (lot CX) : cartes « Agenda Nextcloud », « Assistant Google », « Assistant Microsoft » (Paramètres › Connexions). */
+.cx120-carte [hidden]{display:none !important}
+.cx120-carte .cx120-etapes{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:10px 0;padding:0}
+.cx120-carte .cx120-pas-btn{font:inherit;background:transparent;color:inherit;border:1px solid var(--line,#c8ced6);border-radius:999px;padding:3px 10px;cursor:pointer}
+.cx120-carte .cx120-pas.est-courante .cx120-pas-btn{outline:2px solid currentColor;outline-offset:1px;font-weight:600}
+.cx120-carte .cx120-pas.est-faite .cx120-pas-btn{border-style:solid;opacity:.9}
+.cx120-carte .cx120-ok{font-weight:700}
+.cx120-carte .cx120-etape{border-top:1px solid var(--line,#d9dee5);padding-top:10px;margin-top:6px}
+.cx120-carte .cx120-etape h3{margin:0 0 8px;font-size:1.02rem}
+.cx120-carte .cx120-valeur{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0}
+.cx120-carte .cx120-libelle{font-weight:600;min-width:12em}
+.cx120-carte .cx120-valeur code{overflow-wrap:anywhere;word-break:break-all;max-width:100%;padding:2px 6px;border:1px solid var(--line,#d9dee5);border-radius:4px}
+.cx120-carte .cx120-champ{display:grid;gap:4px;margin:8px 0;max-width:640px}
+.cx120-carte .cx120-champ input,.cx120-carte .cx120-champ select{font:inherit;max-width:100%;box-sizing:border-box}
+.cx120-carte .cx120-fait,.cx120-carte .cx120-agenda{display:flex;gap:8px;align-items:flex-start;margin:6px 0}
+.cx120-carte .cx120-choix label{display:flex;gap:8px;align-items:flex-start;margin:6px 0}
+.cx120-carte .cx120-texte{width:100%;box-sizing:border-box;font:inherit;font-size:.9em}
+.cx120-carte .cx120-retour{margin-top:8px;overflow-wrap:anywhere}
+.cx120-carte .cx120-retour[data-cx-resultat="echec"]{font-weight:600}
+.cx120-carte .cx120-compte,.cx120-carte .cx120-poste{border:1px solid var(--line,#d9dee5);border-radius:6px;padding:8px 12px;margin:8px 0}
+.cx120-carte .cx120-lien{display:inline-block;margin:4px 6px 4px 0}
+.cx120-carte .ax-actions{flex-wrap:wrap}
+@media (max-width:600px){.cx120-carte .cx120-libelle{min-width:0;width:100%}}

@@ -1,0 +1,103 @@
+/* AxiorHub 5.6.120 (lot AV) — carte de l'avatar sur Aujourd'hui (``avatar_accueil56120``, ``v56120-avatar.js``).
+   Même style que la carte météo (fond de couche, bordure fine, texte 14 px), à sa gauche dans l'en-tête ; sous la salutation en largeur réduite.
+   Témoin en haut à droite : micro barré et diode rouge « Micro coupé » / micro et diode verte « À l'écoute » — la forme de l'icône et le texte
+   disent l'état, jamais la couleur seule. « + » en bas à droite. Jetons Carbon seulement (clair et sombre ; styles Classique et Épuré) ; aucune
+   animation avec « moins d'animations ». */
+
+/* ------------------------------------------------------------------ grille de l'en-tête : identité | avatar | météo */
+.c530-top.f96-tete.f120-tete { grid-template-areas: "identite avatar meteo" "commandes avatar meteo"; grid-template-columns: minmax(0, 1fr) minmax(15rem, 20rem) minmax(13rem, 19rem); }
+.c530-top.f96-tete.f120-tete.f120-sans-meteo { grid-template-areas: "identite avatar" "commandes avatar"; grid-template-columns: minmax(0, 1fr) minmax(15rem, 20rem); }
+.f96-tete > .f120-avatar { grid-area: avatar; justify-self: stretch; }
+@media screen and (min-width: 75rem) and (min-height: 40rem) {
+  #c530.f100 > .c530-top.f96-tete.f120-tete { grid-template-areas: "identite avatar meteo" "commandes commandes commandes"; }
+  #c530.f100 > .c530-top.f96-tete.f120-tete.f120-sans-meteo { grid-template-areas: "identite avatar" "commandes commandes"; }
+}
+/* largeur moyenne : l'avatar au-dessus de la météo, dans la colonne de droite */
+@media (max-width: 70rem) {
+  .c530-top.f96-tete.f120-tete { grid-template-areas: "identite avatar" "commandes meteo"; grid-template-columns: minmax(0, 1fr) minmax(13rem, 18rem); }
+  .c530-top.f96-tete.f120-tete.f120-sans-meteo { grid-template-areas: "identite avatar" "commandes avatar"; }
+}
+/* largeur réduite : une seule colonne, l'avatar sous la salutation, puis la météo */
+@media (max-width: 48rem) {
+  .c530-top.f96-tete.f120-tete { grid-template-areas: "identite" "avatar" "meteo" "commandes"; grid-template-columns: minmax(0, 1fr); }
+  .c530-top.f96-tete.f120-tete.f120-sans-meteo { grid-template-areas: "identite" "avatar" "commandes"; }
+}
+
+/* ------------------------------------------------------------------ carte */
+.f120-avatar { align-items: center; background: var(--cds-layer-01, var(--ws-surface, #fff)); border: 1px solid var(--cds-border-subtle-01, var(--ws-border, #e0e0e0));
+  box-sizing: border-box; color: var(--cds-text-primary, inherit); display: flex; font-size: .875rem; gap: .625rem; min-width: 0; padding: .375rem .625rem; }
+.f120-avatar-off { background: transparent; border-style: dashed; display: block; text-align: right; }
+.f120-avatar-off .f120-av-aide { color: var(--cds-text-secondary, #525252); display: block; font-size: .75rem; }
+.f120-avatar a:focus-visible { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: 2px; }
+
+/* l'avatar est le bouton : rond, 56 px, cible confortable au doigt */
+.f120-avatar .f120-av-bouton { background: transparent; block-size: 3.5rem; border: 0; border-radius: 50%; color: inherit; cursor: pointer; flex: none; inline-size: 3.5rem;
+  margin: 0; min-height: 0; min-width: 0; padding: 0; position: relative; }
+.f120-avatar .f120-av-bouton:focus-visible { outline: 3px solid var(--cds-focus, #0f62fe); outline-offset: 3px; }
+.f120-av-bouton:hover .f120-av-portrait { filter: brightness(1.04); }
+.f120-av-portrait { background: var(--cds-layer-02, var(--cds-layer-01, #e8edf3)); block-size: 100%; border-radius: 50%; display: block; inline-size: 100%; overflow: visible; }
+.f120-av-portrait > img { block-size: 100%; border-radius: 50%; display: block; inline-size: 100%; object-fit: cover; }
+.f120-av-portrait .v96-figure, .f120-av-portrait .v117-figure { block-size: 100%; inline-size: 100%; margin: 0; }
+.f120-av-portrait .v117-figure .v96-portrait, .f120-av-portrait .v117-figure .v117-photo, .f120-av-portrait .v96-portrait { block-size: 100%; inline-size: 100%; }
+.f120-av-portrait figcaption { block-size: 1px; clip-path: inset(50%); inline-size: 1px; overflow: hidden; position: absolute; white-space: nowrap; }
+/* au repos : ni respiration ni halo élargi ; l'avatar ne bouge que pendant la conversation */
+.f120-avatar:not([data-etat=ecoute]):not([data-etat=reflexion]):not([data-etat=parole]) .v117-photo { animation: none; }
+/* pendant la parole : une onde autour de l'avatar (en plus de la bouche ou du halo qui suivent la voix) */
+.f120-av-bouton::after { border: 2px solid var(--cds-support-success, #198038); border-radius: 50%; content: ""; inset: -4px; opacity: 0; pointer-events: none; position: absolute; }
+.f120-avatar[data-etat=ecoute] .f120-av-bouton::after, .f120-avatar[data-etat=reflexion] .f120-av-bouton::after { opacity: .9; }
+.f120-avatar[data-etat=parole] .f120-av-bouton::after { animation: f120-onde 1.1s ease-out infinite; opacity: 1; }
+.f120-avatar[data-etat=demarrage] .f120-av-bouton::after { border-color: var(--cds-border-strong-01, #8d8d8d); border-style: dashed; opacity: 1; }
+@keyframes f120-onde { 0% { opacity: .95; transform: scale(1); } 100% { opacity: 0; transform: scale(1.22); } }
+
+.f120-av-corps { display: flex; flex: 1 1 auto; flex-direction: column; gap: .125rem; min-width: 0; }
+.f120-av-haut, .f120-av-bas { align-items: flex-start; display: flex; gap: .25rem .5rem; justify-content: space-between; min-width: 0; }
+.f120-av-bas { align-items: flex-end; }
+.f120-av-titre { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.f120-av-nom { font-weight: 600; }
+.f120-av-sous { color: var(--cds-text-secondary, #525252); display: block; font-size: .75rem; }
+
+/* témoin, en haut à droite */
+.f120-av-temoin { align-items: center; color: var(--cds-text-secondary, #525252); display: inline-flex; flex: none; font-size: .75rem; gap: .25rem; margin: 0; white-space: nowrap; }
+.f120-av-micro { block-size: 1rem; flex: none; inline-size: 1rem; }
+.f120-av-diode { background: var(--cds-support-error, #da1e28); block-size: .625rem; border-radius: 50%; flex: none; inline-size: .625rem; }
+.f120-av-temoin[data-etat=ecoute] { color: var(--cds-text-primary, #161616); }
+.f120-av-temoin[data-etat=ecoute] .f120-av-diode { background: var(--cds-support-success, #198038); }
+.f120-av-temoin[data-etat=ecoute] .f120-av-barre { display: none; }
+
+/* état (deux lignes au plus ; le texte entier reste lu par les lecteurs d'écran et dans l'info-bulle), « + » en bas à droite */
+.f120-av-etat { -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: var(--cds-text-secondary, #525252); display: -webkit-box; font-size: .8125rem; line-height: 1.3;
+  margin: 0; min-width: 0; overflow: hidden; overflow-wrap: anywhere; }
+.f120-av-etat[data-erreur] { -webkit-line-clamp: unset; color: var(--cds-text-error, #da1e28); display: block; font-weight: 600; }
+.f120-av-plus { align-items: center; background: transparent; block-size: 1.75rem; border: 1px solid var(--cds-border-subtle-01, #c6c6c6); border-radius: 50%; color: var(--cds-text-primary, inherit);
+  cursor: pointer; display: inline-flex; flex: none; inline-size: 1.75rem; justify-content: center; margin: 0; min-height: 0; min-width: 0; padding: 0; }
+.f120-av-plus:hover { background: var(--cds-layer-hover-01, var(--cds-background-hover, transparent)); border-color: var(--cds-border-strong-01, #8d8d8d); }
+.f120-av-plus:focus-visible { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: 2px; }
+
+@media (pointer: coarse) { .f120-av-plus { block-size: 2.5rem; inline-size: 2.5rem; } }
+@media (prefers-reduced-motion: reduce) {
+  .f120-avatar[data-etat=parole] .f120-av-bouton::after { animation: none; opacity: 1; }
+  .f120-avatar .v117-photo { animation: none; }
+}
+@media print { .f120-avatar { display: none !important; } }
+
+/* 5.6.120 (recette GitHub) : carte plus basse — l'en-tête d'Aujourd'hui ne dépasse plus la hauteur de la salutation de beaucoup ;
+   avatar de 44 px (56 px au doigt), sous-titre sur la ligne du nom, état sur une ligne (texte entier lu par les lecteurs d'écran) ;
+   le portrait rogne son contenu : le bouton n'est plus « coupé » à 125 % (contenu de 60 px dans 56 px). */
+.f120-avatar { gap: .5rem; padding: .25rem .5rem; }
+.f120-avatar .f120-av-bouton { block-size: 2.75rem; inline-size: 2.75rem; }
+.f120-av-portrait { overflow: hidden; }
+.f120-av-sous { display: inline; margin-inline-start: .25rem; }
+.f120-av-etat, .f120-av-etat[data-erreur] { -webkit-line-clamp: 1; display: -webkit-box; }
+.f120-av-plus { block-size: 1.5rem; inline-size: 1.5rem; }
+@media (pointer: coarse) { .f120-avatar .f120-av-bouton { block-size: 3.5rem; inline-size: 3.5rem; } .f120-av-plus { block-size: 2.5rem; inline-size: 2.5rem; } }
+.f120-av-bouton::after { inset: 0; }   /* l'onde reste dans le rond (un débordement de 4 px « coupait » le bouton à 125 %) */
+/* colonnes plus étroites : la salutation garde sa largeur (deux lignes au plus vers 1366 px) */
+.c530-top.f96-tete.f120-tete { grid-template-columns: minmax(0, 1fr) minmax(15rem, 17rem) minmax(11rem, 15rem); }
+.c530-top.f96-tete.f120-tete.f120-sans-meteo { grid-template-columns: minmax(0, 1fr) minmax(15rem, 17rem); }
+@media (max-width: 70rem) { .c530-top.f96-tete.f120-tete { grid-template-columns: minmax(0, 1fr) minmax(13rem, 16rem); } }
+@media (max-width: 48rem) { .c530-top.f96-tete.f120-tete, .c530-top.f96-tete.f120-tete.f120-sans-meteo { grid-template-columns: minmax(0, 1fr); } }
+/* écran large : la carte occupe les deux rangées de l'en-tête (salutation et commandes) au lieu d'allonger la première */
+@media screen and (min-width: 100rem) and (min-height: 40rem) {
+  #c530.f100 > .c530-top.f96-tete.f120-tete { grid-template-areas: "identite avatar meteo" "commandes avatar meteo"; }
+  #c530.f100 > .c530-top.f96-tete.f120-tete.f120-sans-meteo { grid-template-areas: "identite avatar" "commandes avatar"; }
+}

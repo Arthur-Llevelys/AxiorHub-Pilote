@@ -167,7 +167,11 @@ def apres_echange(desk, auteur, fil, message, matter, question, purpose='assista
             made.append(ident)
     if cfg['auto']:
         for ident in made:
-            _appliquer_auto(desk, ident, auteur)
+            try:
+                _appliquer_auto(desk, ident, auteur)
+            except Stop as ex:     # 5.6.120 (lot AU) : apprentissage suspendu (contrôle illisible) : la proposition reste à décider
+                if str(ex) != 'apprentissage_suspendu':
+                    raise
     job = 0
     if cfg['modele'] and len(str(question or '')) >= 40:
         key = _appels_du_jour(desk)

@@ -1194,7 +1194,8 @@ class LanceurLocal:
                      '--corps-max-mo', str(self.r['corps_max_mo']), '--prefixe', self.r['prefixe']] + (['--cgroup', groupe] if groupe else [])
         if langue != 'fr':                    # 5.6.108 : langue de la démonstration (le français garde la commande de la 5.6.107)
             commande += ['--langue', langue]
-        env = {'PATH': '/usr/local/bin:/usr/bin:/bin', 'LANG': 'C.UTF-8', 'TZ': 'Europe/Paris', 'HOME': str(dossier),
+        from .juridiction56120 import fuseau_du_droit   # démonstration : cabinet fictif de droit français
+        env = {'PATH': '/usr/local/bin:/usr/bin:/bin', 'LANG': 'C.UTF-8', 'TZ': fuseau_du_droit('FR'), 'HOME': str(dossier),
                'TMPDIR': str(dossier / 'tmp'), 'PYTHONDONTWRITEBYTECODE': '1', 'PYTHONUTF8': '1', 'PYTHONPATH': str(self.racine),
                'AXIORHUB_DEMO': '1', 'AXIORHUB_DEMO_HOTE': '1'}
         erreurs = open(dossier / 'instance-erreurs.log', 'ab')   # effacé avec l'instance : rien ne survit à la session

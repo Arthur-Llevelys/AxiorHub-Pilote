@@ -1,9 +1,10 @@
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 """Occupancy, not an additive sum of overlapping appointments and task dues."""
 from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 
-def occupancy(events, start_day, days=14, timezone='Europe/Paris'):
+def occupancy(events, start_day, days=14, timezone=juridiction56120.FUSEAU_PAR_DEFAUT):
     tz=ZoneInfo(timezone); buckets={}; whole_days={}; counts={}
     last=start_day+timedelta(days=days)
     for event in events:

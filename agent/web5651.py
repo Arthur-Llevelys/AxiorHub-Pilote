@@ -172,8 +172,14 @@ def api(env, desk, auth, prefix, name, args, method):
         if before and data.get('portee'):   # A08 : la correction est retenue selon la portée choisie
             from . import apprentissage5651
             path = desk.db.execute('SELECT path FROM d51_review_sessions WHERE id=?', (before['session'],)).fetchone()
-            learned = apprentissage5651.learn(desk, owner, {'portee': data.get('portee'), 'categorie': data.get('categorie') or 'style', 'matter': mid,
-                                                            'document': path['path'] if path else '', 'avant': before['replacement'], 'apres': out['replacement']})['id']
+            try:
+                learned = apprentissage5651.learn(desk, owner, {'portee': data.get('portee'), 'categorie': data.get('categorie') or 'style', 'matter': mid,
+                                                                'document': path['path'] if path else '', 'avant': before['replacement'], 'apres': out['replacement']})['id']
+            except Stop as ex:   # 5.6.120 (lot AU) : la décision est enregistrée ; seule la correction n'est pas retenue (rien d'appris)
+                if str(ex) != 'apprentissage_suspendu':
+                    raise
+                return json_out({'proposition': out, 'regle': None, 'apprentissage': 'suspendu',
+                                 'message': 'Décision enregistrée. La correction n’a pas été retenue : un contrôle des données du dossier est illisible.'})
         return json_out({'proposition': out, 'regle': learned, 'message': 'Décision enregistrée.'})
     if route == 'relecture/appliquer':
         from . import relecture5651

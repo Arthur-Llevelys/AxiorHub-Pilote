@@ -74,6 +74,10 @@
 :root[data-style=epure] body[data-carbon] .ws-tabs a[aria-current=page], :root[data-style=epure] body[data-carbon] .ws-tabs a[aria-selected=true],
 :root[data-style=epure] body[data-carbon] .ui89-onglets [role=tab][aria-selected=true], :root[data-style=epure] body[data-carbon] [role=tablist] [role=tab][aria-selected=true] {
   border-bottom-color: var(--cds-text-primary); color: var(--cds-text-primary); font-weight: 600; }
+/* 5.6.120 : une pastille d'onglet choisie (« Briefing du matin »…) a un fond d'accent, qui est la couleur du texte en Épuré : son texte passe
+   en couleur inverse (sinon noir sur noir en clair, blanc sur blanc en sombre) ; le trait du texte reste pour les onglets soulignés */
+:root[data-style=epure] body[data-carbon] .c530-pill[role=tab][aria-selected=true], :root[data-style=epure] body[data-carbon] .c530-pill[aria-pressed=true] {
+  color: var(--cds-text-inverse); }
 :root[data-style=epure] body[data-carbon] .ws-tabs a:hover, :root[data-style=epure] body[data-carbon] .ui89-onglets [role=tab]:hover { border-radius: var(--ax-rayon) var(--ax-rayon) 0 0; }
 
 /* ------------------------------------------------------------------ menu de gauche : gris-50 (clair), gris-950 (sombre), 13 px */

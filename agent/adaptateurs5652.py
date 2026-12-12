@@ -17,6 +17,7 @@ from urllib.parse import quote, urlencode, urlsplit
 from zoneinfo import ZoneInfo
 
 from .common import HTTP, Stop
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 # Hôtes officiels par fournisseur et environnement (« test » = bac à sable / démonstration, « production »).
 ENV_URLS = {
@@ -60,7 +61,7 @@ def url_of(key, env):
 class Context:
     """Contexte d'un appel : paramètres non secrets, lecture des secrets au dernier moment, jetons OAuth et fabrique HTTP."""
 
-    def __init__(self, provider, env, params, secret, token=None, save_token=None, http=None, timezone_name='Europe/Paris'):
+    def __init__(self, provider, env, params, secret, token=None, save_token=None, http=None, timezone_name=juridiction56120.FUSEAU_PAR_DEFAUT):
         self.provider, self.env, self.params = provider, env, dict(params or {})
         self._secret, self._token, self._save_token = secret, token, save_token
         self._http = http
@@ -225,7 +226,7 @@ class AR24(Adapter):
     provider = 'ar24'
 
     def _date(self):
-        return datetime.now(ZoneInfo('Europe/Paris')).strftime('%Y-%m-%d %H:%M:%S')
+        return datetime.now(ZoneInfo(juridiction56120.fuseau_du_droit('FR'))).strftime('%Y-%m-%d %H:%M:%S')   # service français : heure de Paris imposée
 
     @staticmethod
     def signature(private_key, date):
@@ -326,7 +327,7 @@ class Youtrust(Adapter):
         haut à gauche, un par signataire et par document) ; date d'expiration facultative ; signataires dans l'ordre (``ordered_signers``).
         Sans ``documents``, comportement d'origine (un PDF, emplacement par défaut)."""
         step = p.get('_step') or (lambda *a, **k: None)      # 5.6.53 (F04) : chaque étape réussie est journalisée aussitôt
-        body = {'name': p['title'][:128], 'delivery_mode': 'email', 'external_id': p['reference'][:128], 'timezone': 'Europe/Paris'}
+        body = {'name': p['title'][:128], 'delivery_mode': 'email', 'external_id': p['reference'][:128], 'timezone': self.ctx.tz}
         if p.get('expiration'):
             body['expiration_date'] = str(p['expiration'])[:10]
         if p.get('documents') and len(p.get('signers') or []) > 1 and p.get('ordre_impose'):
@@ -1309,7 +1310,13 @@ class CanLII(Adapter):
     provider = 'ca_canlii'
 
     def _get(self, chemin):
-        url = self.base + chemin + ('&' if '?' in chemin else '?') + urlencode({'api_key': self.ctx.secret('api_key')})
+        try:
+            cle = self.ctx.secret('api_key')
+        except Stop:
+            cle = ''
+        if not cle:   # 5.6.120 (lot QD, Q5) : sans clé du cabinet, aucun appel (liens seulement) ; refus lisible, rien ne part
+            raise Stop('cle_canlii_absente')
+        url = self.base + chemin + ('&' if '?' in chemin else '?') + urlencode({'api_key': cle})
         try:
             return self.request('GET', '', url=url)
         except Stop as ex:

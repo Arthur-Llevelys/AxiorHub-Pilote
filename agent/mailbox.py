@@ -391,7 +391,8 @@ def _noter_imap(secondes, commandes=1):
 
 # Commandes qui partent vers le serveur : comptées et chronométrées ; ``response``, ``capabilities``… sont des lectures locales.
 _COMMANDES_SERVEUR = frozenset(('login', 'select', 'uid', 'search', 'fetch', 'append', 'list', 'lsub', 'status', 'store', 'copy', 'expunge', 'noop',
-                                'create', 'delete', 'rename', 'subscribe', 'logout', 'capability', 'namespace', 'getquota', 'idle', 'move', 'starttls'))
+                                'create', 'delete', 'rename', 'subscribe', 'logout', 'capability', 'namespace', 'getquota', 'idle', 'move', 'starttls',
+                                'authenticate'))   # 5.6.120 (lot S2) : XOAUTH2
 
 
 class _ConnexionMesuree:
@@ -456,7 +457,11 @@ class Mailbox:
         from .traces5694 import etape
         etape('imap', 'login')
         try:
-            self.conn.login(cfg['username'], read_secret(cfg['password_file']))
+            if str(cfg.get('authentification') or '').strip().lower() == 'microsoft':   # 5.6.120 (lot S2) : jeton Microsoft (XOAUTH2), aucun mot de passe lu
+                from .messagerie_microsoft56120 import authentifier_imap
+                authentifier_imap(self.conn, cfg)
+            else:
+                self.conn.login(cfg['username'], read_secret(cfg['password_file']))
         except imaplib.IMAP4.error:
             raise Stop('imap_identifiants_refuses') from None
         except OSError:

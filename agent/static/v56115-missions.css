@@ -135,3 +135,9 @@
 .n56118-relier input, .n56118-approuver input { max-width: 100%; min-width: 0; }
 .n56118-code { font-size: 1.125rem; letter-spacing: .05em; }
 .n56118-lien { margin: .25rem 0; overflow-wrap: anywhere; }
+/* 5.6.120 : « Lancer dans ce dossier » reste cliquable sans choix (il le dit) mais en paraît atténué ; le dossier choisi se voit nettement,
+   distinct de la ligne grise du curseur de la liste */
+.mission5697-choix > button[data-mission-control="resolve"][aria-disabled="true"] { opacity: .65; }
+.mission5697-choix select.mission567-choice option:checked { background: linear-gradient(var(--ws-accent, #0f62fe), var(--ws-accent, #0f62fe)); color: #fff; font-weight: 600; }
+:root[data-style=epure] .mission5697-choix select.mission567-choice option:checked { color: var(--cds-text-inverse, #fff); }
+.mission5697-choix .mission120-aide { color: var(--cds-text-error, #da1e28); font-weight: 600; margin: .375rem 0 0; }

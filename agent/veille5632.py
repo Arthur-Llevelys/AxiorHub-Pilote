@@ -21,6 +21,7 @@ from urllib.parse import urljoin, urlsplit, urlunsplit
 from zoneinfo import ZoneInfo
 
 from .common import HTTP, Stop, fold, read_secret, xml_bytes
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 TESTED_ON = '2026-10-11'
 FEEDS = (   # flux vérifiés le 11 octobre 2026 (réponse 200, format RSS, éléments datés)
@@ -74,10 +75,10 @@ def default_profile(desk, owner):
         for field in old.get('legal_fields') or []:
             themes.append({'name': str(field)[:80], 'keywords': [str(field)[:80]], 'exclusions': [], 'territory': 'FR', 'lang': 'fr'})
         custom = [u for u in old.get('news_sources') or [] if u not in [f[2] for f in FEEDS]]
-        tz = old.get('timezone') or 'Europe/Paris'
+        tz = old.get('timezone') or juridiction56120.fuseau(desk)
         hour = old.get('briefing_time') or '07:30'
     except Exception:   # noqa: BLE001 — aucun ancien réglage
-        tz, hour = 'Europe/Paris', '07:30'
+        tz, hour = juridiction56120.fuseau(desk), '07:30'
     raw = desk.settings('proactive568:profile:' + owner, None)
     explicit_off = isinstance(raw, dict) and raw.get('news_enabled') is False   # 5.6.56 : une veille désactivée n'est jamais réactivée
     for t in themes:

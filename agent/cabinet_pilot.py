@@ -15,6 +15,7 @@ from . import confirmations56111 as garde
 from .common import Stop, digest, load_matters
 from .model import (Model, MEETING_PREPARATION, TRANSCRIPT_REPORT,
                     PREPARATION_CONTROL, routed_config, validate)
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 
 RISKS=('low','medium','high','critical')
@@ -201,7 +202,7 @@ def refresh(desk,args=None):
     horizon_days=max(1,min(int(cfg.get('workload_horizon_days',14)),60));capacity=max(60,int(cfg.get('daily_capacity_minutes',420)))
     from .workload import occupancy
     from zoneinfo import ZoneInfo
-    tz=desk.c.get('calendar',{}).get('timezone','Europe/Paris')
+    tz=juridiction56120.fuseau(desk)
     days=occupancy([dict(r) for r in desk.db.execute('SELECT starts,ends,busy FROM calendar_cache')],
                    now_dt.astimezone(ZoneInfo(tz)).date(),horizon_days,tz)
     # Refresh observations without pretending the lawyer rejected old alerts.

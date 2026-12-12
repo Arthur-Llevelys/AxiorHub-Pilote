@@ -19,6 +19,7 @@ import re
 import time
 
 from .common import Stop, clean_path
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 # ------------------------------------------------------------------------------------------------ F01 erreurs passagères
 PASSAGERES = frozenset({'http_429', 'http_502', 'http_503', 'http_504', 'connexion_http_indisponible', 'delai_http_depasse'})
@@ -126,7 +127,7 @@ def en_attente(desk, now_ts=None):
 def _heure(desk, seconds):
     from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
     try:
-        zone = ZoneInfo(desk.c.get('calendar', {}).get('timezone', 'Europe/Paris'))
+        zone = ZoneInfo(juridiction56120.fuseau(desk))
     except (ZoneInfoNotFoundError, ValueError):
         zone = timezone.utc
     return datetime.fromtimestamp(seconds, zone).strftime('%H:%M')

@@ -13,6 +13,7 @@ import tempfile
 from .common import Stop, private_json, HTTP, load_config
 from .mailbox import Mailbox
 from .dav import DAV
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 
 def ask(label, default=''):
@@ -122,7 +123,7 @@ def configure(path):
     try: urls = [calendars[int(i)-1]['url'] for i in chosen if int(i)>0]
     except (ValueError,IndexError): raise Stop('selection_agenda_invalide') from None
     if not urls: raise Stop('selection_agenda_vide')
-    calendar = {'urls': urls, 'timezone':'Europe/Paris','horizon_days':90,'availability_days':10,
+    calendar = {'urls': urls, 'timezone':juridiction56120.FUSEAU_INSTALLATION,'horizon_days':90,'availability_days':10,
                 'appointment_minutes':30,'buffer_minutes':15,'notice_hours':24,
                 'weekdays':[0,1,2,3,4],'working_hours':[['09:00','12:00'],['14:00','18:00']]}
     ollama = {'url': ask('URL locale Ollama','http://127.0.0.1:11434'),

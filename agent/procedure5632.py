@@ -23,7 +23,7 @@ import re
 from .common import Stop, load_matters, matter_display
 
 ACTIONS = ('add', 'ignore', 'clarify')
-ROLES = ('client', 'confrere')
+ROLES = ('client', 'confrere', 'dominus_litis')   # 5.6.120 (lot P2) : dominus litis inscrit au dossier (``procedure56120``)
 
 
 def _now():
@@ -77,6 +77,8 @@ def start(desk, owner, matter_id, paths, instruction='', reader=None, acte=None)
         pages, sha, etag = (reader or _read)(desk, path)
         sources.append({'path': path, 'sha256': sha, 'pages': len(pages), 'ocr': any(p.get('extraction') == 'ocr' for p in pages)})
         found = source_events(desk, pages, m, path, sha, persist=False)
+        if isinstance(found, tuple) and len(found) == 2:   # 5.6.120 (lot P) : ``source_events`` rend (événements, avertissements) — ils étaient perdus
+            found = {'events': found[0], 'warnings': found[1]}
         events += found.get('events', []) if isinstance(found, dict) else []
         warnings += found.get('warnings', []) if isinstance(found, dict) else []
         if any(p.get('extraction') == 'ocr' for p in pages):
@@ -239,6 +241,9 @@ def compose(desk, owner, mid, role, recipient):
         lines.append(line)
     if not lines:
         raise Stop('aucun_evenement_a_communiquer')
+    if role == 'dominus_litis':   # 5.6.120 (lot P2) : faits de procédure et échéances ; sans l'accord du client, les dates seules, signalées
+        from .procedure56120 import texte_dominus
+        return texte_dominus(desk, m, data, recipient, [x.replace(' (inscrit à notre agenda)', '') for x in lines])
     subject = 'Dossier ' + matter_display(m) + ' — dates de procédure'
     if role == 'client':
         body = ('Madame, Monsieur,\n\nNous avons reçu les documents de procédure de votre dossier. Les dates à retenir sont les suivantes :\n\n' +
@@ -259,6 +264,10 @@ def drafts(desk, owner, mid, recipients, box=None):
             raise Stop('role_destinataire_invalide')
         if not re.fullmatch(r'[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+', email):
             raise Stop('adresse_destinataire_a_choisir')
+        if role == 'dominus_litis':   # 5.6.120 (lot P2) : seulement un dominus litis inscrit au dossier, jamais une adresse devinée
+            from .procedure56120 import dominus_pour
+            if dominus_pour(desk, _mission(desk, owner, mid)['matter'], email) is None:
+                raise Stop('destinataire_non_confirme')
         existing = desk.db.execute('SELECT * FROM dp_drafts5632 WHERE mission=? AND role=? AND recipient=?', (mid, role, email)).fetchone()
         if existing and existing['state'] in ('imap_verified', 'local'):
             out.append({'role': role, 'recipient': email, 'state': existing['state'], 'subject': existing['subject'], 'reused': True})

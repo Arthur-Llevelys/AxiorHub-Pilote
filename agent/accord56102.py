@@ -35,6 +35,7 @@ from pathlib import PurePosixPath
 import re
 
 from .common import Stop, clean_path, digest, fold, load_matters, under
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 REGLAGE_AUTO = 'accord56102:auto'
 INTERVALLE_MINUTES = 10
@@ -1028,7 +1029,7 @@ def _date(iso):
     try:
         d = datetime.fromisoformat(str(iso).replace('Z', '+00:00'))
         from zoneinfo import ZoneInfo
-        return d.astimezone(ZoneInfo('Europe/Paris')).strftime('%d/%m/%Y')
+        return d.astimezone(juridiction56120.zone()).strftime('%d/%m/%Y')
     except (ValueError, TypeError, KeyError):
         return ''
 

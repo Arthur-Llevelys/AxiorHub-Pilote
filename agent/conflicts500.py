@@ -34,7 +34,9 @@ GATED_KINDS = {'prepare_document_project', 'create_document_files', 'draft_act',
 STOP = {'de', 'du', 'des', 'la', 'le', 'les', 'd', 'l', 'et', 'and', 'the', 'au', 'aux', 'en', 'sur', 'sous'}
 CIVILITY = {'m', 'mr', 'monsieur', 'mme', 'madame', 'mlle', 'mademoiselle', 'me', 'maitre', 'dr', 'docteur', 'pr', 'professeur', 'mrs', 'ms'}
 LEGAL_FORMS = {'sas', 'sasu', 'sarl', 'eurl', 'sa', 'sci', 'snc', 'scp', 'selarl', 'selas', 'sel', 'sc', 'ltd', 'limited', 'gmbh', 'inc',
-               'llc', 'spa', 'srl', 'bv', 'nv', 'ag', 'plc', 'societe', 'ste', 'association', 'asso', 'cie', 'compagnie'}
+               'llc', 'spa', 'srl', 'bv', 'nv', 'ag', 'plc', 'societe', 'ste', 'association', 'asso', 'cie', 'compagnie',
+               # 5.6.120 (lot QB) : formes québécoises et canadiennes (inc., ltée, S.E.N.C., S.E.N.C.R.L. ; les lettres isolées sont déjà ignorées)
+               'ltee', 'limitee', 'incorporee', 'senc', 'sencrl', 'corp', 'corporation', 'enr'}
 MAX_PARTIES = 12
 
 

@@ -30,6 +30,7 @@ import uuid
 from zoneinfo import ZoneInfo
 
 from .common import Stop, load_matters
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 LOCAL_URL = 'local:agenda'
 KINDS = {'rendez_vous': 'Rendez-vous', 'audience': 'Audience', 'echeance': 'Échéance', 'tache': 'Tâche datée', 'autre': 'Autre'}
@@ -50,9 +51,10 @@ def _now():
 
 def _tz(desk):
     try:
-        return ZoneInfo(str((desk.c.get('calendar') or {}).get('timezone') or (desk.c.get('planning') or {}).get('timezone') or 'Europe/Paris'))
+        agenda = (desk.c.get('calendar') or {}).get('timezone')
+        return ZoneInfo(juridiction56120.fuseau(desk) if agenda else str((desk.c.get('planning') or {}).get('timezone') or juridiction56120.fuseau(desk)))
     except Exception:   # noqa: BLE001
-        return ZoneInfo('Europe/Paris')
+        return juridiction56120.zone(desk)
 
 
 def schema(desk):

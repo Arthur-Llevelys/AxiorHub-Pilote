@@ -1,0 +1,17 @@
+/* AxiorHub 5.6.120 (lot FO) : carte « Accueil téléphonique » (Paramètres › Connexions, guide d'installation, /accueil-administratif). */
+.t120 [hidden]{display:none !important}
+.t120 .t120-bloc{border-top:1px solid var(--line,#d9dee5);padding-top:12px;margin-top:12px}
+.t120 .t120-bloc h3{margin:0 0 6px;font-size:1.02rem}
+.t120 .t120-choix{display:flex;flex-wrap:wrap;gap:8px}
+.t120 .t120-moteur[aria-pressed="false"]{background:transparent;color:inherit;border:1px solid var(--line,#c8ced6)}
+.t120 .t120-moteur[aria-pressed="true"]{outline:2px solid currentColor;outline-offset:1px}
+.t120 .t120-champ{display:grid;gap:4px;margin:8px 0;max-width:640px}
+.t120 .t120-champ input,.t120 .t120-champ select,.t120 .t120-champ textarea{font:inherit;max-width:100%;box-sizing:border-box}
+.t120 .t120-case{display:flex;gap:8px;align-items:flex-start;margin:6px 0}
+.t120 .t120-aide{margin:8px 0}
+.t120 .t120-aide ol,.t120 .t120-aide ul{padding-left:1.3em}
+.t120 .t120-badge{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid currentColor;font-size:.85em;font-weight:600}
+.t120 .t120-journal{white-space:pre-wrap;overflow-wrap:anywhere;max-height:16em;overflow:auto;font-size:.85em}
+.t120 .t120-recap li{overflow-wrap:anywhere}
+.t120 .t120-etat th{text-align:left;padding-right:12px}
+.t120-reglages{margin-top:18px}

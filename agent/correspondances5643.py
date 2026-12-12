@@ -24,6 +24,7 @@ import re
 import secrets
 
 from .common import Stop, clean_path, load_matters, matter_display, under
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 EXTRACTION_VERSION = 'mime5643-2'   # 5.6.109 (C01) : un texte brut vide ne masque plus la partie HTML du même message (``reprendre_lectures``)
 ACTIONS = ('archive_email', 'file_attachments')
@@ -305,7 +306,7 @@ def message_dir(meta, archive_id):
         when = datetime.now(timezone.utc)
     try:
         from zoneinfo import ZoneInfo
-        when = when.astimezone(ZoneInfo('Europe/Paris'))
+        when = when.astimezone(juridiction56120.zone())
     except Exception:   # noqa: BLE001
         pass
     sens = {'received': 'recu', 'sent': 'envoye', 'internal': 'interne'}.get(meta.get('direction'), 'courriel')

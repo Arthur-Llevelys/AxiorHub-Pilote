@@ -1,0 +1,9 @@
+[Unit]
+Description=AxiorHub Pilote — demande d’action sur le pont Fonoster et Fonoster déposée depuis les Paramètres
+
+[Path]
+PathExists=/var/lib/axiorhub-mail-agent/fonoster-serveur/demande.json
+Unit=axiorhub-fonoster-demande.service
+
+[Install]
+WantedBy=multi-user.target

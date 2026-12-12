@@ -37,12 +37,19 @@ OUTILS = ('llm', 'ocr', 'embeddings', 'classement', 'recherche_web', 'outil_mcp'
           'meteo')   # 5.6.96 (F03) : prévisions publiques (position et unités seulement) ; refusé en mode local strict
 OUTILS += ('signature_lien',)   # 5.6.108 (lot Z) : dépôt d'un PDF sur le service SignaturePDF du cabinet (dossier réservé, correspondance confidentielle)
 OUTILS += ('partage_lien',)   # 5.6.117 (lot F) : lien de partage Nextcloud créé depuis l'explorateur (correspondance confidentielle refusée)
+OUTILS += ('connexion_compte',)   # 5.6.120 (lot CX) : connexion d'un compte choisi par le cabinet (Nextcloud, Google, Microsoft) : identifiants seuls, aucune donnée de dossier
+OUTILS += ('notification',)   # 5.6.120 (lot ST) : alerte d'urgence du standard à l'avocat (salon Talk du Nextcloud du cabinet, destination « serveur_cabinet »)
+OUTILS += ('courriel',)   # 5.6.120 (lot EC) : courriel envoyé par la messagerie du cabinet (invitation de l'espace client) ; destination « messagerie_cabinet »
 LIBELLES_OUTIL = {'llm': 'Modèle d’IA', 'ocr': 'Lecture de scans', 'embeddings': 'Index sémantique', 'classement': 'Classement', 'recherche_web': 'Recherche web',
                   'outil_mcp': 'Outil connecté', 'journaux': 'Journaux', 'telemetrie': 'Télémétrie', 'support': 'Support', 'connecteur_claude': 'Connecteur Claude', 'voix': 'Voix',
                   'mise_a_jour': 'Mise à jour', 'meteo': 'Météo', 'signature_lien': 'Signature par lien', 'partage_lien': 'Lien de partage'}
+LIBELLES_OUTIL['connexion_compte'] = 'Connexion d’un compte'   # 5.6.120 (lot CX)
+LIBELLES_OUTIL['notification'] = 'Alerte du standard'   # 5.6.120 (lot ST)
+LIBELLES_OUTIL['courriel'] = 'Courriel'   # 5.6.120 (lot EC)
 LECTEURS = frozenset(('llm', 'ocr', 'embeddings', 'classement', 'recherche_web', 'outil_mcp', 'connecteur_claude', 'voix'))
 RECHERCHE = frozenset(('recherche_web', 'outil_mcp'))
-APRES_CHOIX = RECHERCHE | {'connecteur_claude', 'voix'}
+APRES_CHOIX = RECHERCHE | {'connecteur_claude', 'voix', 'connexion_compte'}   # 5.6.120 (lot CX) : connexion d'un compte, refusée en local strict choisi par le cabinet
+APRES_CHOIX = APRES_CHOIX | {'courriel'}   # 5.6.120 (lot EC) : courriel du cabinet : refusé en local strict choisi par le cabinet ; en cloud ou hybride choisi, « messagerie_cabinet » doit être admise au registre
 TIERS = frozenset(('document_tiers', 'courrier', 'conclusions', 'depot'))
 SANS_REPLI_LOCAL = frozenset(('recherche_publique',))   # 5.6.96 (R04) : finalités refusées en mode local strict, même vers une source publique admise
 RANG = {'local_strict': 0, 'hybride': 1, 'cloud': 2, 'historique': 2}
@@ -63,6 +70,11 @@ MOTIFS = {'politique_illisible': 'La politique des données est illisible : les 
           'donnees_dossier_interdites': 'Aucune donnée de dossier ne peut partir par cette voie.',
           'correspondance_confidentielle': 'Correspondance confidentielle entre avocats : usage interne uniquement.',
           'outil_inconnu': 'Traitement inconnu : refusé.'}
+MOTIFS.update({   # 5.6.120 (lot QD, Q7) : Loi 25, cabinet québécois (``loi25_56120.motif_sortie``)
+    'loi25_flux_non_examine': 'Cabinet québécois : ce flux vers l’extérieur n’a pas été examiné et autorisé (évaluation et, hors du Québec, entente écrite) : il reste fermé.',
+    'loi25_efvp_non_signee': 'L’évaluation liée n’est pas signée, ou elle conclut à une protection inadéquate : le flux reste fermé.',
+    'loi25_usage_non_couvert': 'Cet usage n’est pas couvert par l’évaluation liée : le flux reste fermé.',
+    'loi25_entente_requise': 'Hors du Québec (ailleurs au Canada compris), une entente écrite active avec ce fournisseur est exigée (art. 17).'})
 log = logging.getLogger(__name__)
 _SCHEMA = '''
 CREATE TABLE IF NOT EXISTS policy_decisions5689(
@@ -236,6 +248,9 @@ INCONNU = 'Non renseigné : aucune garantie'
 SERVICES = (('sources_juridiques', 'Sources juridiques connectées'), ('registres_publics', 'Registres publics'), ('recherche_entreprises', 'Annuaire des entreprises'), ('tavily', 'Tavily'),
             ('elevenlabs', 'ElevenLabs'), ('connecteur_claude', 'Connecteur Claude'),
             ('openweathermap', 'OpenWeather (météo)'))   # 5.6.96 (F03) : météo de l'accueil, décision du cabinet du 9 novembre 2026
+SERVICES += (('mozilla_ispdb', 'Mozilla (base de configuration des messageries, ISPDB)'),)   # 5.6.120 (lot M) : nom de domaine seul ; refusé en mode local strict
+SERVICES += (('messagerie_cabinet', 'Messagerie du cabinet (envoi de courriels, invitations de l’espace client)'),)   # 5.6.120 (lot EC) : outil « courriel »
+SERVICES += (('google_oauth', 'Google (connexion du cabinet : vérification de l’application)'), ('microsoft_entra', 'Microsoft Entra (connexion du cabinet : vérification de l’application)'))   # 5.6.120 (lot CX)
 
 
 def lisible(ligne):
@@ -382,6 +397,14 @@ def evaluer(config, outil, destination, finalite='', dossiers=(), labels=(), reg
                     motifs.append('region_non_admise')
             if set(dossiers) & _exclus(config):
                 motifs.append('dossier_exclu')
+            try:   # 5.6.120 (lot QD, Q7) : Loi 25 — cabinet québécois : un flux non examiné (évaluation, entente hors du Québec) reste fermé
+                from .loi25_56120 import motif_sortie as _motif_loi25
+                _public25 = outil in RECHERCHE and fiche is not None and bool(fiche['public']) and bool(fiche['admis']) and not porte_dossier and not donnee_requete
+                _m25 = _motif_loi25(state_dir, outil, destination, _public25)
+                if _m25:
+                    motifs.append(_m25)
+            except ImportError:
+                pass
     except PolitiqueIllisible:
         motifs.append('politique_illisible')
     autorise = not motifs

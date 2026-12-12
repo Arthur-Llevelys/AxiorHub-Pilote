@@ -26,10 +26,11 @@ ROLES = {'client': 'Client', 'confrere_adverse': 'Conseil adverse',
          'tiers': 'Tiers / confrère partenaire', 'prospect': 'Prospect',
          'juridiction': 'Juridiction / greffe', 'expert': 'Expert judiciaire ou amiable',
          'administration': 'Administration / organisme public', 'commissaire_justice': 'Commissaire de justice (huissier)',
-         'autre_partie': 'Autre partie (assureur, caution, mandataire…)', 'personnel': 'Contact personnel (hors dossier)'}
+         'autre_partie': 'Autre partie (assureur, caution, mandataire…)', 'personnel': 'Contact personnel (hors dossier)',
+         'dominus_litis': 'Dominus litis (assureur de protection juridique, mandant, société mère…)'}   # 5.6.120 (lot P2)
 # Destinataires à qui rien d'issu du dossier n'est communiqué sans validation de l'avocat (seuls les rendez-vous restent automatiques).
 THIRD_PARTY_ROLES = frozenset(('confrere_adverse', 'tiers', 'juridiction', 'expert', 'administration', 'commissaire_justice',
-                               'autre_partie', 'personnel'))
+                               'autre_partie', 'personnel', 'dominus_litis'))   # 5.6.120 (lot P2) : rien du dossier sans l'accord du client et la validation de l'avocat
 JOBS = {'sync', 'approve', 'reject', 'associate', 'remove_contact', 'retry',
         'retry_matter', 'index', 'review', 'forget', 'run', 'learn',
         'discover', 'browse', 'register_matter', 'chat', 'forget_chat', 'index_all',
@@ -626,6 +627,16 @@ class Desk:
         migrer_pilote56102(self)   # présence d'office dans les fils de dossier et les groupes existants (idempotent ; un retrait est respecté)
         from .microsoft56103 import ensure_schema as ensure_microsoft56103_schema   # 5.6.103 (lot M) : application Microsoft intégrée (connexions, états PKCE, codes d'appareil)
         ensure_microsoft56103_schema(self)
+        from .messagerie_microsoft56120 import ensure_schema as ensure_messagerie56120_schema   # 5.6.120 (lot S2) : messagerie Microsoft par jeton (connexion par boîte, tentatives)
+        ensure_messagerie56120_schema(self)
+        from .autoconfig56120 import ensure_schema as ensure_autoconfig56120_schema   # 5.6.120 (lot M) : messagerie par adresse et mot de passe (essais, sans secret)
+        ensure_autoconfig56120_schema(self)
+        from .nextcloud_agenda56120 import ensure_schema as ensure_nextcloud56120_schema   # 5.6.120 (lot N) : agenda Nextcloud par Login Flow v2 (flux, comptes ; secrets au coffre)
+        ensure_nextcloud56120_schema(self)
+        from .transfert_poste56120 import ensure_schema as ensure_transfert56120_schema   # 5.6.120 (lot S3) : connexion Microsoft du serveur faite sur un poste (demandes, côté poste)
+        ensure_transfert56120_schema(self)
+        from .espace_client56120 import ensure_schema as ensure_espace_client56120_schema   # 5.6.120 (lot EC) : espace client (personnes, accès par dossier, publications de versions exactes, apports du client, propositions internes, créneaux, historique)
+        ensure_espace_client56120_schema(self)
         from .outlook56103 import ensure_schema as ensure_outlook56103_schema   # 5.6.103 (lot M) : projets de brouillons Outlook (jamais d'envoi)
         ensure_outlook56103_schema(self)
         from .assistant56103 import ensure_schema as ensure_assistant56103_schema   # 5.6.103 (lot G) : étapes facultatives Google / Microsoft, essais Gmail simple
@@ -706,6 +717,7 @@ class Desk:
         from .revue56117 import ensure_schema as ensure_revue56117_schema; ensure_revue56117_schema(self)   # 5.6.117 (lot B) : revue des documents (cellules, corrections, historique, questions, demandes, reçus) et arguments validés par l'avocat
         from . import questionnaire56117, docassemble56117; questionnaire56117.ensure_schema(self); docassemble56117.ensure_schema(self)   # 5.6.117 (lot C) : questionnaire de mission (réponses de l'avocat, historique, documents produits, reçus) ; Docassemble facultatif (questionnaires approuvés, sessions, réponses reprises)
         from .classement56117 import ensure_schema as ensure_classement56117_schema; ensure_classement56117_schema(self)   # 5.6.117 (lot G) : classements automatiques des courriels (lots, courriels, sous-dossiers créés) annulables 7 jours
+        from .situation56120 import ensure_schema as ensure_situation56120_schema; ensure_situation56120_schema(self)   # 5.6.120 (lot AB) : relais, délégations à un confrère, journal ; note l'emplacement du registre des dossiers relu par le contrôle des accès d'un confrère
         from .pseudo540 import ensure_schema as ensure_pseudo56109_schema   # 5.6.109 (lot P, P02) : révision durable du registre des identités ; en dernier : déclencheurs sur tous les registres déjà créés
         ensure_pseudo56109_schema(self)
 
@@ -1675,6 +1687,8 @@ class Desk:
         self.active_job_id=row['id']
         from .membres5650 import new_job as _new_job5688
         _new_job5688()   # 5.6.88 : aucune limite ni aucun auteur hérités du travail précédent de ce fil
+        from .juridiction56120 import poser as _poser56120
+        _poser56120(self)   # 5.6.120 (lot QA) : fuseau du cabinet pour les mises en forme sans bureau de ce travail (jour d'un fichier, date affichée)
         from . import arret5643,secours564   # 5.6.89 : l'attente programmée n'est pas une attente de file : elle n'envoie rien chez un fournisseur externe
         secours564.begin(row['id'],arret5643.active_created(row),row['kind'])
         try:

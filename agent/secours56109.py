@@ -567,9 +567,10 @@ def neutraliser_sauvegarde(chemin, now=None):
         row = db.execute('SELECT value FROM settings WHERE key=?', (sv.CONFIG,)).fetchone()
         cfg = {**sv.DEFAUTS, **(json.loads(row[0]) if row else {})}
         fuseau = db.execute("SELECT value FROM settings WHERE key='calendar:timezone'").fetchone()
+        from .juridiction56120 import FUSEAU_PAR_DEFAUT   # import tardif : module sans dépendance au chargement
 
-        class _Lieu:     # heure planifiée suivante dans le fuseau du cabinet (configuration non disponible ici : Europe/Paris par défaut)
-            c = {'calendar': {'timezone': json.loads(fuseau[0]) if fuseau else 'Europe/Paris'}}
+        class _Lieu:     # heure planifiée suivante dans le fuseau du cabinet (configuration non disponible ici : fuseau du droit par défaut)
+            c = {'calendar': {'timezone': json.loads(fuseau[0]) if fuseau else FUSEAU_PAR_DEFAUT}}
         jusqu_a = sv.heure_suivante(_Lieu, now, cfg)
         db.execute('INSERT OR REPLACE INTO settings VALUES (?,?)', (sv.RESTAURATION, json.dumps({'le': now.isoformat(timespec='seconds'), 'par': 'secours56109',
                                                                                                 'archive': ids[-1] if ids else ''})))

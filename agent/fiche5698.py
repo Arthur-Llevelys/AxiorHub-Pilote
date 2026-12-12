@@ -33,6 +33,8 @@ GROUPES = (('clients', 'Clients', ('client',)),
            # cabinet (ici) reste distinct de la qualité dans l'acte (champ « Qualité », ``QUALITES``)
            ('contractants', 'Cocontractants et tiers', ('cocontractant', 'tiers')),
            ('avocats', 'Avocats', ('avocat_client', 'conseil_adverse', 'avocat_postulant')),
+           # 5.6.120 (lot P2) : dominus litis (assureur de protection juridique, mandant, société mère…) ; accord du client dans ce groupe
+           ('dominus', 'Dominus litis', ('dominus_litis',)),
            ('autres', 'Autres intervenants', ('expert', 'commissaire_justice', 'mandataire_judiciaire', 'notaire', 'assureur', 'correspondant',
                                               'autre', 'juridiction')))
 GROUPE_DU_ROLE = {r: g for g, _, roles in GROUPES for r in roles}
@@ -56,8 +58,10 @@ COLONNES_PARTIES = (('qualite', "TEXT NOT NULL DEFAULT ''"), ('type_personne', "
                     ('conflit_resume', "TEXT NOT NULL DEFAULT ''"), ('conflit_le', "TEXT NOT NULL DEFAULT ''"),
                     # 5.6.109 (C11) : provenance de la partie (saisie, ou lue dans une pièce puis validée), ses sources, et qui a choisi son rôle
                     ('provenance', "TEXT NOT NULL DEFAULT 'manuel'"), ('source_json', "TEXT NOT NULL DEFAULT ''"),
-                    ('role_par', "TEXT NOT NULL DEFAULT ''"), ('role_le', "TEXT NOT NULL DEFAULT ''"))
-CHAMPS_PARTIE = ('nom', 'role', 'qualite', 'type_personne', 'courriel', 'telephone', 'adresse', 'siren', 'avocat_id', 'note')
+                    ('role_par', "TEXT NOT NULL DEFAULT ''"), ('role_le', "TEXT NOT NULL DEFAULT ''"),
+                    # 5.6.120 (lot P2) : référence de sinistre ou de dossier du dominus litis (facultative ; objet des courriels d'information)
+                    ('reference_sinistre', "TEXT NOT NULL DEFAULT ''"))
+CHAMPS_PARTIE = ('nom', 'role', 'qualite', 'type_personne', 'courriel', 'telephone', 'adresse', 'siren', 'avocat_id', 'note', 'reference_sinistre')
 CHAMPS_INSTANCE = ('degre', 'juridiction', 'chambre', 'rg', 'portalis', 'nature', 'saisine', 'magistrat', 'greffe', 'etat', 'principale')
 CONFLITS = {'aucun_resultat': 'Aucun rapprochement', 'information': 'Information (même côté)', 'a_examiner': 'À examiner',
             'non_verifie': 'Vérification impossible pour le moment'}
@@ -198,6 +202,7 @@ def _valider_partie(desk, did, donnees, pid=''):
         if not row or row['role'] not in ROLES_AVOCATS or v['avocat_id'] == pid:
             err['avocat_id'] = 'Choisissez un avocat inscrit dans ce dossier.'
     _texte(err, v, d, 'note', 1000)
+    _texte(err, v, d, 'reference_sinistre', 80, 'Référence trop longue (80 caractères au plus) ou caractères invalides.')   # 5.6.120 (lot P2)
     if err:
         raise D.Refus('champs_invalides', err)
     return v
@@ -253,9 +258,9 @@ def ajouter_partie(desk, acteur, ident, donnees, cle):
         pid, quand = uuid.uuid4().hex, _maintenant()
         try:
             desk.db.execute('INSERT INTO dossier_parties5697(id,dossier_id,nom,nom_norm,role,courriel,contact_id,cree_le,qualite,type_personne,telephone,'
-                            'adresse,siren,avocat_id,note,version,modifie_le,modifie_par) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?)',
+                            'adresse,siren,avocat_id,note,version,modifie_le,modifie_par,reference_sinistre) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?,?)',
                             (pid, did, v['nom'], D._plier(v['nom']), v['role'], v['courriel'], '', quand, v['qualite'], v['type_personne'], v['telephone'],
-                             v['adresse'], v['siren'], v['avocat_id'], v['note'], quand, a.compte))
+                             v['adresse'], v['siren'], v['avocat_id'], v['note'], quand, a.compte, v['reference_sinistre']))
         except sqlite3.IntegrityError:
             raise D.Refus('partie_en_double', {'nom': 'Cette personne figure déjà dans le dossier avec ce rôle.'}) from None
         desk.db.execute('UPDATE dossier_parties5697 SET role_par=?, role_le=? WHERE id=?', (a.compte, quand, pid))   # 5.6.109 (C11) : qui a choisi le rôle
@@ -339,9 +344,9 @@ def modifier_partie(desk, acteur, ident, pid, version, donnees, cle):
         quand = _maintenant()
         try:
             desk.db.execute('UPDATE dossier_parties5697 SET nom=?, nom_norm=?, role=?, courriel=?, qualite=?, type_personne=?, telephone=?, adresse=?, '
-                            'siren=?, avocat_id=?, note=?, version=version+1, modifie_le=?, modifie_par=? WHERE id=? AND version=?',
+                            'siren=?, avocat_id=?, note=?, reference_sinistre=?, version=version+1, modifie_le=?, modifie_par=? WHERE id=? AND version=?',
                             (v['nom'], D._plier(v['nom']), v['role'], v['courriel'], v['qualite'], v['type_personne'], v['telephone'], v['adresse'],
-                             v['siren'], v['avocat_id'], v['note'], quand, a.compte, pid, version))
+                             v['siren'], v['avocat_id'], v['note'], v['reference_sinistre'], quand, a.compte, pid, version))
         except sqlite3.IntegrityError:
             raise D.Refus('partie_en_double', {'nom': 'Cette personne figure déjà dans le dossier avec ce rôle.'}) from None
         if row['role'] != v['role']:   # 5.6.109 (C11) : un rôle changé garde son auteur et sa date (la provenance de la partie ne change pas)

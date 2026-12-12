@@ -34,6 +34,7 @@ import secrets
 import unicodedata
 
 from .common import Stop
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 SCHEMA = '''CREATE TABLE IF NOT EXISTS offres56109(id TEXT PRIMARY KEY, acteur TEXT NOT NULL, cle TEXT NOT NULL, empreinte TEXT NOT NULL,
   etat TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1, instruction_json TEXT NOT NULL DEFAULT '{}', source_json TEXT NOT NULL DEFAULT '{}',
@@ -87,9 +88,9 @@ def ensure_schema(desk):
 def _zone(desk):
     from zoneinfo import ZoneInfo
     try:
-        return ZoneInfo((desk.c.get('calendar') or {}).get('timezone') or 'Europe/Paris')
+        return ZoneInfo(juridiction56120.fuseau(desk))
     except Exception:   # noqa: BLE001 — fuseau illisible : Paris, fuseau du cabinet par défaut
-        return ZoneInfo('Europe/Paris')
+        return juridiction56120.zone(desk)
 
 
 def jour_cabinet(desk):

@@ -13,11 +13,12 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .common import Stop, load_matters, matter_display
 from .diagnostic5634 import relaunch_hint as _relaunch_hint   # 5.6.34 : consigne selon le mode d'installation
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 
 def _tz(desk):
     try:
-        return ZoneInfo(desk.c.get('calendar', {}).get('timezone', 'Europe/Paris'))
+        return ZoneInfo(juridiction56120.fuseau(desk))
     except ZoneInfoNotFoundError:
         return timezone.utc
 

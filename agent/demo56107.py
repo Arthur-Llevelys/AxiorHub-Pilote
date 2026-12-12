@@ -61,6 +61,7 @@ from email.utils import format_datetime
 from zoneinfo import ZoneInfo
 
 from .common import Stop
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 VERSION_DONNEES = 1
 DONNEES = Path(__file__).resolve().parent / 'demo56107_donnees'
@@ -68,7 +69,7 @@ MARQUEUR = 'DEMO-AXIORHUB.json'
 PORT = 8779
 PREFIXE_WEB = '/agent-courriel'
 ORIGINE = 'http://127.0.0.1:%d' % PORT
-PARIS = ZoneInfo('Europe/Paris')
+PARIS = ZoneInfo(juridiction56120.fuseau_du_droit('FR'))   # cabinet fictif de la démonstration : droit français
 RACINE_DOSSIERS = '/Dossiers'
 BOITE_ENVOYES = 'Envoyés (démo)'
 SERVEUR_COURRIEL = 'mx.demo.example.test'   # serveur de réception fictif : identifiant des en-têtes Authentication-Results de la démo
@@ -727,7 +728,7 @@ def _configuration(racine, langue='fr'):
         'nextcloud': {'url': 'https://stockage.demo.example.test', 'username': 'demonstration', 'password_file': secret, 'local_path': str(racine / 'stockage'),
                       'roots': [t['racine_dossiers']], 'matter_roots': [t['racine_dossiers']], 'max_depth': 8, 'max_files': 500, 'max_file_bytes': 15000000,
                       'inventory_page_files': 250, 'max_inventory_directories': 2000, 'max_analysis_files': 5000},
-        'calendar': {'urls': [], 'timezone': 'Europe/Paris', 'horizon_days': 90, 'availability_days': 10, 'appointment_minutes': 30, 'buffer_minutes': 15,
+        'calendar': {'urls': [], 'timezone': juridiction56120.fuseau_du_droit('FR'), 'horizon_days': 90, 'availability_days': 10, 'appointment_minutes': 30, 'buffer_minutes': 15,
                      'notice_hours': 0, 'weekdays': [0, 1, 2, 3, 4], 'working_hours': [['09:00', '12:00'], ['14:00', '18:00']]},
         'ollama': {'url': 'http://127.0.0.1:11434', 'model': MODELE, 'timeout_seconds': 60, 'num_ctx': 65536, 'max_context_chars': 90000, 'disable_thinking': True},
         'rag': {'enabled': False},

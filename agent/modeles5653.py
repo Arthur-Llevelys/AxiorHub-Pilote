@@ -21,6 +21,7 @@ import zipfile
 from .common import Stop
 
 DATA = Path(__file__).resolve().parent / 'data' / 'modeles5653'
+DATA_QC = Path(__file__).resolve().parent / 'data' / 'modeles56120'   # 5.6.120 (lot QC) : facture et note de crédit d'un cabinet québécois
 KINDS = {'facture': 'Facture', 'devis': 'Devis', 'lettre_mission': 'Lettre de mission', 'convention_forfait': 'Convention au forfait',
          'convention_temps': 'Convention au temps passé', 'conditions_generales': 'Conditions générales d’honoraires',
          'annexe_consommateur': 'Information du client consommateur', 'avoir': 'Avoir'}
@@ -58,9 +59,26 @@ def _catalog():
     return out
 
 
+def _catalog_territoires():
+    """5.6.120 (lot QC) : modèles propres à un territoire (``territoire`` : ``CA-QC``), hors du catalogue de base (``_catalog``) ; jamais
+    proposés par défaut à un cabinet d'un autre droit (``default_for``)."""
+    f = DATA_QC / 'catalogue-modeles-quebec.json'
+    if not f.is_file():
+        return []
+    out = []
+    for item in json.loads(f.read_text(encoding='utf-8')):
+        kind = CATALOG_KIND.get(item.get('type'), item.get('type'))
+        out.append({'id': 'qc:' + item['id'], 'kind': kind, 'title': item.get('title') or KINDS.get(kind, item['id']), 'version': item['version'],
+                    'origin': 'defaut', 'presentation': '', 'defaut': False, 'file': str(DATA_QC / item['word']), 'markdown': str(DATA_QC / item['markdown']),
+                    'variables': item['variables'], 'line_variables': item.get('line_variables') or [], 'statut': item.get('statut'),
+                    'author': 'AxiorHub (modèle de base, expérimental)', 'checked_at': item['version'][:10], 'scope': 'cabinet', 'structured': False,
+                    'territoire': item.get('territoire') or '', 'relecteur': item.get('relecteur') or ''})
+    return out
+
+
 def listing(desk, kind=''):
     ensure_schema(desk)
-    items = _catalog()
+    items = _catalog() + _catalog_territoires()
     for r in desk.db.execute('SELECT * FROM b53_templates WHERE active=1 ORDER BY created DESC'):
         items.append({'id': r['id'], 'kind': r['kind'], 'title': r['title'], 'version': r['version'], 'origin': r['origin'], 'file': r['file'],
                       'markdown': '', 'variables': json.loads(r['variables_json']), 'line_variables': [v for v in LINE_VARS if v in json.loads(r['variables_json'])],
@@ -85,6 +103,7 @@ def default_for(desk, kind):
     imported = [t for t in items if t['origin'] == 'import']
     if imported:
         return imported[0]
+    items = [t for t in items if not t.get('territoire')] or items   # 5.6.120 (lot QC) : modèle territorial jamais choisi par défaut
     if not items:
         raise Stop('modele_absent')
     preferred = [t for t in items if t.get('defaut')]           # 5.6.57 (§ 7.5) : présentation sobre par défaut pour les factures

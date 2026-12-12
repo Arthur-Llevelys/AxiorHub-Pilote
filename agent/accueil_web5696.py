@@ -96,6 +96,11 @@ def options_html(desk, owner):
     meteo = ''
     if meteo5696.configuration(desk)['enabled']:
         meteo = '<label class="f96-case"><input type="checkbox" name="meteo_visible"%s> %s</label>' % ('' if p.get('meteo_masquee') else ' checked', e(T('options.meteo')))
+    try:   # 5.6.120 (lot AV) : carte de l'avatar (à côté de la météo), masquable par la personne
+        from .avatar_accueil56120 import option_html as _avatar120
+        meteo += _avatar120(desk, owner)
+    except Exception:   # noqa: BLE001 — les options restent utilisables
+        pass
     return ('<details class="f96-options"><summary>%s</summary><form class="f96-form" data-f96-options autocomplete="off" novalidate>'
             '<label for="f96-prenom">%s</label><input id="f96-prenom" type="text" name="prenom" maxlength="40" value="%s" autocomplete="off" aria-describedby="f96-prenom-aide f96-options-message">'
             '<p class="f96-aide" id="f96-prenom-aide">%s</p>%s'
@@ -538,10 +543,15 @@ def _route(env, desk, auth, prefix, name, args, method):
             if not isinstance(data['meteo_visible'], bool):
                 raise Stop('valeur_invalide')
             champs['meteo_masquee'] = not data['meteo_visible']
+        if 'avatar_visible' in data:          # 5.6.120 (lot AV) : carte de l'avatar d'Aujourd'hui
+            if not isinstance(data['avatar_visible'], bool):
+                raise Stop('valeur_invalide')
+            champs['avatar_accueil_masque'] = not data['avatar_visible']
         if not champs:
             raise Stop('valeur_invalide')
         p = save_profile(desk, champs, owner)
-        return json_out({'ok': True, 'prenom': p['prenom'], 'meteo_masquee': p['meteo_masquee'], 'salutation': salutation(desk, owner)['texte'], 'message': T('options.enregistre')})
+        return json_out({'ok': True, 'prenom': p['prenom'], 'meteo_masquee': p['meteo_masquee'], 'avatar_accueil_masque': p.get('avatar_accueil_masque', False),
+                         'salutation': salutation(desk, owner)['texte'], 'message': T('options.enregistre')})
     if route == 'accueil/reglage/tester':
         cfg = meteo5696.tester_cle(desk, owner, data.get('cle') or '', revision)
         return json_out({'ok': True, 'revision': cfg['revision'], 'message': T('reglage.test_ok')})

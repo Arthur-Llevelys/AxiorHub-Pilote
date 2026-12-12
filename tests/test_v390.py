@@ -64,7 +64,7 @@ class Production390(unittest.TestCase):
 
     def test_api_exposes_the_five_production_deliverables(self):
         schema=openapi('https://agent.example.com')
-        self.assertEqual(schema['info']['version'],'5.6.119')
+        self.assertEqual(schema['info']['version'],'5.6.120')
         for path in ('/production/dashboard','/production/run','/production/playbooks/advance'):
             self.assertIn(path,schema['paths'])
         self.assertIn('safety',dispatch(self.d,'/production/dashboard','GET'))
@@ -75,7 +75,7 @@ class Browser390(unittest.TestCase):
     request=test_desk.WebTests.request
 
     def test_production_page_is_actionable_and_keeps_the_assistant(self):
-        body=self.request('/production')['body']
+        body=self.request('/production',query='vue=livrables')['body']   # 5.6.120 (lot PR) : /production s'ouvre sur les cartes ; la page historique est l'onglet Livrables
         for value in ('Production réelle','Brouillons IMAP vérifiés',
                       'Lancer la production','Continuer les playbooks',
                       'L’avocat décide','ws-ai-launcher','app520.css'):

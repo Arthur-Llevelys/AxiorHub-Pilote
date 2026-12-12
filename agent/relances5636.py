@@ -23,6 +23,7 @@ from zoneinfo import ZoneInfo
 from decimal import Decimal, InvalidOperation
 
 from .common import Stop, load_matters, matter_display
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 SETTINGS = 'relances5636:reglages'
 DEFAULTS = {'enabled': True, 'hour': 8, 'grace_days': 3, 'interval_days': 10, 'max_level': 3, 'paliers': [15, 30, 60], 'factures_internes': True, 'accuse_paiement': True}
@@ -109,7 +110,7 @@ def configured(desk):
 
 def _tz(desk):
     try:
-        return ZoneInfo(str((desk.c.get('calendar') or {}).get('timezone') or 'Europe/Paris'))
+        return ZoneInfo(str(juridiction56120.fuseau(desk)))
     except Exception:   # noqa: BLE001
         return timezone.utc
 

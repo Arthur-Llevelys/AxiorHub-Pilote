@@ -14,6 +14,7 @@ import urllib.parse as U
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .common import Stop
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 SETTING = 'agenda520:edit_personal'
 
@@ -102,7 +103,7 @@ def get_prop(lines, idx, name):
 
 def _tz(desk):
     try:
-        return ZoneInfo(desk.c.get('calendar', {}).get('timezone', 'Europe/Paris'))
+        return ZoneInfo(juridiction56120.fuseau(desk))
     except ZoneInfoNotFoundError:
         return timezone.utc
 

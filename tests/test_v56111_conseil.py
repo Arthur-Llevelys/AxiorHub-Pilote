@@ -20,7 +20,7 @@ from agent.erreurs5634 import Qualified
 AVOCAT, ASSISTANT, MID = TQ.AVOCAT, TQ.ASSISTANT, TQ.MID
 RACINE = Path(__file__).resolve().parents[1]
 ATTENDU = {   # cases couvertes / cases de la matrice des familles Conseil, par système (langues d'usage du système)
-    'FR': (16, 16), 'UK-EAW': (7, 16), 'DE': (7, 16), 'ES': (7, 16), 'CA-QC': (4, 32), 'CA-ON': (4, 32)}
+    'FR': (16, 16), 'UK-EAW': (7, 16), 'DE': (7, 16), 'ES': (7, 16), 'CA-QC': (5, 32), 'CA-ON': (4, 32)}   # 5.6.120 (lot QB) : convention d'honoraires québécoise (trame de structure)
 
 
 # ------------------------------------------------------------------------------------------------ K1, K2 : droits et matrice (pur)

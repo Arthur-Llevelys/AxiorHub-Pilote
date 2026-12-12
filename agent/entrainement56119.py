@@ -25,16 +25,28 @@ entraîné ne fait moins bien sur aucune tâche qualifiée.
   tableau « Avant / Après » par tâche avec des réponses côte à côte ; « Adopter ce modèle » seulement si aucun score ne baisse ; versions
   gardées, « Revenir au modèle précédent » ; fiche du modèle (date, sources, réglages, scores). Rien n'est supprimé.
 
+5.6.120 (lot AU, audit 5.6.119) :
+- B119-03 : les livrables validés sont lus par le lecteur du format (Word : ``bibliotheque_word5640.docx_text`` ; PDF : lecteur PDF du produit
+  ``offre56109.texte_pdf``, et un PDF qui porte du texte caché (``pdfmasque5677``) est écarté ; texte et Markdown : UTF-8 strict) ; tout autre
+  format est ignoré (jamais des octets décodés comme du texte).
+- B119-04 : une comparaison n'est exploitable que si les deux évaluations portent sur les mêmes tâches, avec des scores numériques finis
+  entre 0 et 1 (jamais un booléen, une valeur absente, NaN ou un infini) ; l'adoption exige aucune baisse ET un gain sur au moins une tâche.
+  Chaque nouvelle comparaison, même inexploitable, remplace l'admissibilité précédente de sa version. Les comparaisons sont marquées
+  ``validation_version`` : une comparaison antérieure (sans ce marqueur) n'autorise plus l'adoption ; elle reste affichée et gardée, avec
+  « Comparer à nouveau » (rien n'est effacé).
+
 À vérifier sur une vraie installation : l'API d'entraînement, de suivi et d'export d'Unsloth Studio, et l'appel du modèle entraîné avant
 adoption (nom ``cabinet-v<n>``) ; l'évaluation passe par une fonction injectable (``evaluer``).
 """
 from html import escape as e
 import json
+import math
 from pathlib import Path
 import random
 import re
 import secrets
 
+from . import masquage56120
 from .common import Stop
 
 CLE = 'entrainement56119:etat'
@@ -42,6 +54,8 @@ SOURCES = {'trames': 'Modèles d’actes et trames', 'corrections': 'Corrections
            'reponses': 'Réponses types'}
 COCHEES_DEFAUT = ('trames', 'corrections')        # décision 11 (2026-12-07)
 VERDICTS = {'possible': 'Entraînement possible', 'compatibilite': 'Possible avec réglage de compatibilité', 'impossible': 'Impossible sur cette machine'}
+VALIDATION = 1                                    # B119-04 : version du contrôle des scores (comparaison sans ce marqueur : à refaire)
+EXTENSIONS_LIVRABLES = ('.docx', '.pdf', '.txt', '.md')   # B119-03 : formats lus par un lecteur qualifié ; tout autre format est ignoré
 PART_MISE_DE_COTE = 10                            # un exemple sur dix, jamais vu à l'entraînement
 NUIT = ('22:00', '06:00')                          # décision 12 (2026-12-07)
 TACHES_HORS_QUALIF = {'mis_de_cote': 'Exemples du cabinet mis de côté'}
@@ -57,12 +71,16 @@ MESSAGES = {
     'aucun_entrainement': 'Aucun entraînement en cours.',
     'comparaison_requise': 'Comparez d’abord le modèle entraîné au modèle d’origine.',
     'adoption_refusee': 'Adoption refusée : le modèle entraîné fait moins bien sur au moins une tâche qualifiée.',
+    'comparaison_incomplete': 'Comparaison inexploitable : des scores sont absents, invalides ou portent sur des tâches différentes. Le modèle en service est conservé.',
+    'comparaison_sans_gain': 'Aucune amélioration mesurée : le modèle en service est conservé.',
+    'comparaison_avec_gain': 'Amélioration mesurée sans baisse sur les tâches comparées : vous pouvez adopter ce modèle.',
+    'comparaison_a_refaire': 'Cette comparaison a été faite avant le contrôle actuel des scores : comparez à nouveau avant d’adopter ce modèle.',
     'aucun_modele_adopte': 'Aucun modèle entraîné n’est en service.',
     'version_inconnue': 'Version inconnue.',
     'base_hors_capacite': 'Ce modèle de base ne tient pas en QLoRA sur une carte de cette machine.',
 }
 IDENTIFIANTS = (('adresse électronique', re.compile(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+')),
-                ('téléphone', re.compile(r'(?<!\d)(?:\+33\s?|0)[1-9](?:[\s.-]?\d{2}){4}(?!\d)')),
+                ('téléphone', masquage56120.TELEPHONE_FR_LARGE),   # 5.6.120 (lot QA, Q1) : motif partagé
                 ('IBAN', re.compile(r'\bFR\d{2}(?:\s?[0-9A-Z]{4}){5,6}\b')),
                 ('adresse postale', re.compile(r'(?i)\b\d{1,4}(?:\s?(?:bis|ter))?,?\s+(?:rue|avenue|av\.|boulevard|bd|chemin|place|allée|impasse|quai|route)\s+\w+')))
 
@@ -168,9 +186,35 @@ def collecter_trames(desk):
     return out
 
 
+def texte_livrable(nom, brut):
+    """B119-03 : texte d'un livrable par le lecteur de son format ; ``''`` si le format n'est pas pris en charge ou si le fichier ne se lit
+    pas (PDF sans texte, chiffré ou portant du texte caché ; texte qui n'est pas de l'UTF-8). Jamais d'exception."""
+    extension = Path(str(nom or '')).suffix.lower()
+    if extension not in EXTENSIONS_LIVRABLES or not brut:
+        return ''
+    try:
+        if extension == '.docx':
+            from .bibliotheque_word5640 import docx_text
+            return docx_text(brut) or ''
+        if extension == '.pdf':
+            if not brut.startswith(b'%PDF-'):
+                return ''
+            from .offre56109 import texte_pdf
+            texte = texte_pdf(brut)
+            if not texte or not texte.strip():
+                return ''
+            from .pdfmasque5677 import hidden_pages
+            if hidden_pages(brut):              # texte invisible pour l'avocat : jamais appris (piège possible)
+                return ''
+            return texte.replace('\x00', '')
+        return brut.decode('utf-8-sig')         # texte et Markdown : UTF-8 strict, jamais de caractères de remplacement
+    except Exception:   # noqa: BLE001 — fichier illisible : ignoré
+        return ''
+
+
 def collecter_livrables(desk):
-    """Livrables VALIDÉS par un avocat (registre des documents préparés, relecture « reviewed », version courante), texte lu sur le disque."""
-    from .bibliotheque_word5640 import docx_text
+    """Livrables VALIDÉS par un avocat (registre des documents préparés, relecture « reviewed », version courante), texte lu sur le disque
+    par le lecteur de son format (``texte_livrable``)."""
     out = []
     try:
         rows = desk.db.execute("SELECT document_id,matter_id,kind,title,path FROM prepared_items5689 WHERE review_state='reviewed' AND lifecycle='current'").fetchall()
@@ -179,11 +223,13 @@ def collecter_livrables(desk):
     racine = Path(str((desk.c.get('nextcloud') or {}).get('local_path') or ''))
     for r in rows:
         chemin = racine / str(r['path']).lstrip('/')
+        if chemin.suffix.lower() not in EXTENSIONS_LIVRABLES:
+            continue                            # aucun ZIP, image ou tableur lu comme une suite de caractères
         try:
             brut = chemin.read_bytes() if chemin.is_file() and chemin.stat().st_size < 20_000_000 else b''
-            texte = docx_text(brut) if chemin.suffix.lower() == '.docx' else brut.decode('utf-8', 'replace')
-        except Exception:   # noqa: BLE001
-            texte = ''
+        except OSError:
+            brut = b''
+        texte = texte_livrable(chemin.name, brut)
         if texte.strip():
             out.append({'type': 'livrables', 'source': 'livrable:%s' % r['document_id'], 'dossier': r['matter_id'] or '', 'nom': r['title'],
                         'chemin': str(r['path']), 'genre': r['kind'], 'instruction': 'Rédige « %s » (%s).' % (r['title'], r['kind']), 'sortie': texte})
@@ -237,9 +283,12 @@ def exclure(desk, exemples):
 
     def ex(motif):
         exclus[motif] = exclus.get(motif, 0) + 1
+    from .banc_missions56120 import MARQUE as banc_missions   # 5.6.120 (PV4) : les cas du banc de missions sont réservés à l'évaluation
     for x in exemples:
         nom = '%s %s' % (x.get('nom') or '', x.get('chemin') or '')
-        if not memoire and x['type'] != 'trames':
+        if banc_missions in '%s %s %s' % (nom, x.get('instruction') or '', x.get('sortie') or ''):
+            ex('cas réservé à l’évaluation (banc de missions)')
+        elif not memoire and x['type'] != 'trames':
             ex('mémoire coupée par le réglage du cabinet')
         elif x.get('dossier') and x['dossier'] in caches:
             ex('dossier réservé ou exclu')
@@ -274,6 +323,9 @@ def controle_final(desk, textes, connus=None):
         for libelle, rx in IDENTIFIANTS:
             if rx.search(t):
                 motifs.add(libelle)
+        for _, _, m in masquage56120.reperer(t, ('CA',), seulement=True):   # 5.6.120 (lot QA, Q1) : formats canadiens, toujours cumulés
+            if m.nom != 'nas':       # neuf chiffres validés par Luhn : déjà relevés ci-dessous (« SIREN »)
+                motifs.add(masquage56120.LIBELLES.get(m.nom, m.nom))
         for m in re.finditer(r'(?<!\d)(\d{3})\s?(\d{3})\s?(\d{3})(?!\d)', t):
             if _luhn(''.join(m.groups())):
                 motifs.add('SIREN')
@@ -497,9 +549,37 @@ def _evaluer_par_defaut(desk, modele, cas_qualif, mis_de_cote):
     return scores, exemples
 
 
+def _score(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) and 0 <= x <= 1
+
+
+def verdict(avant, apres):
+    """B119-04 : ``(lignes, adoption_permise, motif)``. Exploitable seulement si les deux évaluations sont des dictionnaires non vides sur les
+    mêmes tâches, aux scores numériques finis entre 0 et 1 ; adoption permise si aucune tâche ne baisse et qu'au moins une progresse."""
+    if (not isinstance(avant, dict) or not isinstance(apres, dict) or not avant or set(avant) != set(apres)
+            or not all(_score(x) for x in list(avant.values()) + list(apres.values()))):
+        lignes = []
+        if isinstance(avant, dict) and isinstance(apres, dict):     # affichage seulement (valeurs non numériques montrées « — »)
+            lignes = [{'tache': str(t), 'avant': avant.get(t) if _score(avant.get(t)) else None, 'apres': apres.get(t) if _score(apres.get(t)) else None,
+                       'baisse': False} for t in sorted(set(avant) | set(apres), key=str)]
+        return lignes, False, 'comparaison_incomplete'
+    lignes = [{'tache': t, 'avant': avant[t], 'apres': apres[t], 'baisse': apres[t] < avant[t]} for t in sorted(avant)]
+    if any(l['baisse'] for l in lignes):
+        return lignes, False, 'adoption_refusee'
+    if not any(l['apres'] > l['avant'] for l in lignes):
+        return lignes, False, 'comparaison_sans_gain'
+    return lignes, True, 'comparaison_avec_gain'
+
+
+def comparaison_valide(comp):
+    """Comparaison faite avec le contrôle actuel des scores (B119-04) ; une comparaison antérieure reste gardée mais n'autorise rien."""
+    return isinstance(comp, dict) and comp.get('validation_version') == VALIDATION
+
+
 def comparer(desk, acteur, version, evaluer=None):
     """Tableau « Avant / Après » par tâche (modèle de base contre modèle entraîné), réponses côte à côte ; adoption permise seulement si
-    aucun score ne baisse."""
+    la comparaison est exploitable, qu'aucun score ne baisse et qu'au moins un progresse (``verdict``). La comparaison remplace toujours
+    l'admissibilité précédente de sa version, même inexploitable."""
     U = _U()
     em = U._etat_sur(desk)
     v_ent = next((x for x in em.get('versions_entrainees') or [] if x.get('version') == version), None)
@@ -515,24 +595,29 @@ def comparer(desk, acteur, version, evaluer=None):
     base = U.racine().CATALOGUE[v_ent['base']]['alias']
     avant, ex_avant = evaluer(desk, base, cas, cote)
     apres, ex_apres = evaluer(desk, 'cabinet-v%d' % version, cas, cote)
-    lignes = [{'tache': t, 'avant': avant.get(t), 'apres': apres.get(t), 'baisse': (apres.get(t) or 0) < (avant.get(t) or 0)} for t in sorted(set(avant) | set(apres))]
-    permis = not any(l['baisse'] for l in lignes)
+    lignes, permis, motif = verdict(avant, apres)
+    try:
+        exemples = list(zip(ex_avant or [], ex_apres or []))[:3]
+    except TypeError:
+        exemples = []
     v = etat(desk)
-    v.setdefault('comparaisons', {})[str(version)] = {'le': desk.now(), 'lignes': lignes, 'adoption_permise': permis,
-                                                      'exemples': list(zip(ex_avant, ex_apres))[:3]}
+    v.setdefault('comparaisons', {})[str(version)] = {'le': desk.now(), 'lignes': lignes, 'adoption_permise': permis, 'motif': motif,
+                                                      'validation_version': VALIDATION, 'exemples': exemples}
     _poser(desk, v)
-    desk.audit('entrainement56119_compare', {'version': version, 'adoption_permise': permis, 'par': str(acteur)[:120]})
-    return {'ok': True, 'adoption_permise': permis, 'lignes': lignes,
-            'message': 'Comparaison faite : %s.' % ('aucune tâche ne baisse, vous pouvez adopter ce modèle' if permis else
-                                                   'au moins une tâche baisse, le modèle d’origine reste en service')}
+    desk.audit('entrainement56119_compare', {'version': version, 'adoption_permise': permis, 'motif': motif, 'par': str(acteur)[:120]})
+    return {'ok': True, 'adoption_permise': permis, 'lignes': lignes, 'motif': motif, 'message': MESSAGES[motif]}
 
 
 def adopter(desk, acteur, version, data=None):
+    """Adoption : seulement sur une comparaison faite avec le contrôle actuel (``comparaison_valide``) et qui la permet."""
     comp = (etat(desk).get('comparaisons') or {}).get(str(version))
     if not comp:
         raise Stop('comparaison_requise')
-    if not comp.get('adoption_permise'):
-        raise Stop('adoption_refusee')
+    if not comparaison_valide(comp):
+        raise Stop('comparaison_a_refaire')
+    if comp.get('adoption_permise') is not True:
+        motif = comp.get('motif')
+        raise Stop(motif if motif in ('comparaison_incomplete', 'comparaison_sans_gain') else 'adoption_refusee')
     out = _U().demander(desk, (acteur, 'administrateur'), {'action': 'adopter', 'version': int(version), 'cle': (data or {}).get('cle')})
     v = etat(desk)
     v.setdefault('fiches', {})[str(version)] = fiche_modele(desk, version)
@@ -684,22 +769,32 @@ def section_html(desk, prefix, etat_moteur):
     adopte = (etat_moteur.get('modele_adopte') or {}).get('version')
     for x in sorted(versions, key=lambda x: x['version'], reverse=True)[:5]:
         comp = (v.get('comparaisons') or {}).get(str(x['version']))
+        comp = comp if isinstance(comp, dict) else None
         bloc = '<div class="m119e-version" data-m119e-version="%d"><p><strong>Version %d</strong> · %s · base %s%s</p>' % (
             x['version'], x['version'], e(str(x.get('le', ''))[:16].replace('T', ' ')), e(R.CATALOGUE.get(x['base'], {}).get('nom', x['base'])),
             ' · <span class="m118-badge m118-ce_moteur">en service</span>' if adopte == x['version'] else '')
         if comp:
+            valide = comparaison_valide(comp)
             lt = ''.join('<tr><th scope="row">%s</th><td>%s</td><td>%s</td><td>%s</td></tr>' % (
-                e(_libelle_tache(l['tache'])), e(_pc(l['avant'])), e(_pc(l['apres'])), 'baisse' if l['baisse'] else 'stable ou meilleur') for l in comp['lignes'])
+                e(str(_libelle_tache(str(l.get('tache') or '')))), e(_pc(l.get('avant'))), e(_pc(l.get('apres'))),
+                '—' if not (_score(l.get('avant')) and _score(l.get('apres'))) else 'baisse' if l.get('baisse') else 'stable ou meilleur')
+                for l in comp.get('lignes') or [] if isinstance(l, dict))
             cote = ''.join('<tr><td><pre>%s</pre></td><td><pre>%s</pre></td></tr>' % (e(a.get('reponse', '')), e(b.get('reponse', ''))) for a, b in comp.get('exemples') or [])
             bloc += ('<div class="table"><table class="vf-table m118-table m119e-comparaison"><thead><tr><th scope="col">Tâche</th><th scope="col">Avant</th>'
                      '<th scope="col">Après</th><th scope="col">Écart</th></tr></thead><tbody>%s</tbody></table></div>') % lt
             if cote:
                 bloc += ('<details><summary>Réponses côte à côte</summary><div class="table"><table class="vf-table m118-table"><thead><tr><th scope="col">Modèle '
                          'd’origine</th><th scope="col">Modèle entraîné</th></tr></thead><tbody>%s</tbody></table></div></details>') % cote
-            if comp['adoption_permise'] and adopte != x['version']:
+            recomparer = _f('comparer', '<input type="hidden" name="version" value="%d">' % x['version'], 'Comparer à nouveau', id_='m119e-recomparer')
+            if adopte == x['version']:
+                pass                            # modèle en service : « Revenir au modèle précédent » plus bas
+            elif not valide:                    # B119-04 : comparaison antérieure gardée et montrée, jamais une autorisation
+                bloc += '<p class="ax-alert" role="status" data-m119e-a-refaire>%s</p>%s' % (e(MESSAGES['comparaison_a_refaire']), recomparer)
+            elif comp.get('adoption_permise') is True:
                 bloc += _f('adopter', '<input type="hidden" name="version" value="%d">' % x['version'], 'Adopter ce modèle', classe='', id_='m119e-adopter')
-            elif not comp['adoption_permise']:
-                bloc += '<p class="ax-alert" role="status" data-m119e-refus>%s</p>' % e(MESSAGES['adoption_refusee'])
+            else:
+                bloc += '<p class="ax-alert" role="status" data-m119e-refus>%s</p>%s' % (
+                    e(MESSAGES.get(comp.get('motif')) or MESSAGES['adoption_refusee']), recomparer)
         elif x.get('etat') != 'en_cours' or ent.get('etat') in ('termine', 'active', 'adopte'):
             bloc += _f('comparer', '<input type="hidden" name="version" value="%d">' % x['version'], 'Comparer au modèle d’origine', id_='m119e-comparer')
         bloc += '</div>'
@@ -710,7 +805,7 @@ def section_html(desk, prefix, etat_moteur):
 
 
 def _pc(x):
-    return '—' if x is None else '%d %%' % round(float(x) * 100)
+    return '%d %%' % round(float(x) * 100) if _score(x) else '—'      # absent, NaN ou hors bornes (comparaisons anciennes) : « — »
 
 
 def _libelle_tache(t):

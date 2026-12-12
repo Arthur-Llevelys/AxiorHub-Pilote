@@ -465,6 +465,8 @@ def _mode(action, mod, ligne, referencees, inclure_dossiers):
         return 'conserve', 'Journal d’audit : traçabilité (chaîne d’empreintes) ; jamais modifié'
     if mod == 'comptes':
         return 'conserve', 'Compte d’utilisateur : à traiter dans Paramètres › Cabinet, comptes'
+    if table.startswith('fideicommis56120_'):   # 5.6.120 (lot QC) : écritures chaînées, jamais modifiées ; conservation de 7 ans (B-1, r 5, art. 31-32)
+        return 'conserve', 'Relevé du fidéicommis : registre conservé 7 ans (règlement B-1, r 5, art. 31 et 32) ; jamais modifié'
     if action == 'anonymiser':
         return 'anonymise', ''
     if (ligne['dossier'] or mod == 'dossiers') and not inclure_dossiers:

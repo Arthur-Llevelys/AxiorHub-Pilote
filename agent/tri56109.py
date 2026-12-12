@@ -20,13 +20,15 @@ from pathlib import PurePosixPath
 import re
 import unicodedata
 
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
+
 CHAMPS = ('nom', 'modifie', 'cree', 'taille', 'type')
 SENS = ('asc', 'desc')
 DEFAUT = ('nom', 'asc')
 # un clic sur un nouveau champ prend ce sens : A → Z pour un texte, le plus récent ou le plus gros d'abord pour une date ou une taille
 SENS_INITIAL = {'nom': 'asc', 'type': 'asc', 'modifie': 'desc', 'cree': 'desc', 'taille': 'desc'}
 LIBELLES = {'nom': 'Nom', 'type': 'Type', 'modifie': 'Modifié le', 'cree': 'Créé le', 'taille': 'Taille'}
-FUSEAU_DEFAUT = 'Europe/Paris'
+FUSEAU_DEFAUT = juridiction56120.FUSEAU_PAR_DEFAUT   # 5.6.120 (lot QA) : sans fuseau transmis
 JOUR = re.compile(r'\d{4}-\d{2}-\d{2}')
 
 

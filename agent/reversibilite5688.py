@@ -129,10 +129,15 @@ def _reglages_html(data):
 
 def _distant_html(desk, data):
     d = data['config'].get('distant') or {}
-    choix = ''.join('<option value="%s"%s>%s</option>' % (v, ' selected' if d.get('type', '') == v else '', e(t)) for v, t in (('', 'Aucun'), ('webdav', 'WebDAV (Nextcloud, NAS…)'), ('s3', 'Stockage compatible S3')))
+    choix = ''.join('<option value="%s"%s>%s</option>' % (v, ' selected' if d.get('type', '') == v else '', e(t)) for v, t in (
+        ('', 'Aucun'), ('webdav', 'WebDAV (Nextcloud, NAS…)'), ('s3', 'Stockage compatible S3'),
+        ('dossier', 'Disque externe ou dossier réseau (NAS)')))   # 5.6.120 (lot PV2) : plusieurs postes sans serveur
     enregistre = bool(st.identifiants(desk)) if d.get('type') else False
     champs = ('<label class="rev88-champ"><span>Type</span><select name="type">%s</select></label>' % choix +
               _champ('url', 'Adresse (https)', d.get('url', ''), 'url', aide='WebDAV : adresse du dossier. S3 : adresse du service, sans le nom du compartiment.') +
+              _champ('chemin', 'Dossier du disque externe ou du NAS', d.get('chemin', ''),
+                     aide='Disque externe ou dossier réseau seulement : chemin complet (par exemple E:\\Sauvegardes ou \\\\NAS\\cabinet). '
+                          'Aucune ancienne archive n’y est supprimée automatiquement.') +
               _champ('identifiant', 'Identifiant (ou clé d’accès S3)', extra=' autocomplete="off"', aide='Déjà enregistré dans le coffre : laisser vide pour le conserver.' if enregistre else '') +
               _champ('secret', 'Mot de passe (ou clé secrète S3)', genre='password', extra=' autocomplete="new-password"') +
               _champ('seau', 'Compartiment S3', d.get('seau', '')) + _champ('region', 'Région S3', d.get('region', '')) + _champ('prefixe', 'Préfixe S3 (facultatif)', d.get('prefixe', '')) +

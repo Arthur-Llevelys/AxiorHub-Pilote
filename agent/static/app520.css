@@ -8134,6 +8134,12 @@ details.f5631-all:not([open]) > .f5631-panel { display: none; }
 .n56118-relier input, .n56118-approuver input { max-width: 100%; min-width: 0; }
 .n56118-code { font-size: 1.125rem; letter-spacing: .05em; }
 .n56118-lien { margin: .25rem 0; overflow-wrap: anywhere; }
+/* 5.6.120 : « Lancer dans ce dossier » reste cliquable sans choix (il le dit) mais en paraît atténué ; le dossier choisi se voit nettement,
+   distinct de la ligne grise du curseur de la liste */
+.mission5697-choix > button[data-mission-control="resolve"][aria-disabled="true"] { opacity: .65; }
+.mission5697-choix select.mission567-choice option:checked { background: linear-gradient(var(--ws-accent, #0f62fe), var(--ws-accent, #0f62fe)); color: #fff; font-weight: 600; }
+:root[data-style=epure] .mission5697-choix select.mission567-choice option:checked { color: var(--cds-text-inverse, #fff); }
+.mission5697-choix .mission120-aide { color: var(--cds-text-error, #da1e28); font-weight: 600; margin: .375rem 0 0; }
 /* ==== v56116-courriels.css ==== */
 /* AxiorHub 5.6.116 (lot L3) — page Courriels allégée (v56116-courriels.js). Barre du courriel sur une ligne (E1), états utiles seuls et
    « Classer dans un dossier » (E2), barre de la liste allégée (E3), colonne des dossiers redimensionnable (E5). Variables --ax-* des feuilles
@@ -9516,6 +9522,890 @@ body:not([data-details-techniques]) #ws-ai-dock .mission567-card > .ax108-recu:n
 /* 2. Volet : bouton « ⤢ » (mode élargi) blanc sur blanc en thème clair (1,00:1) : couleur du texte de l'en-tête, dans tous les thèmes. */
 #ws-ai-dock header > #ws-ai-wide { color: var(--cds-text-primary, #161616); }
 #ws-ai-dock header > #ws-ai-wide:hover { background: var(--cds-layer-hover-01, #e8e8e8); }
+/* ==== v56120-meteo.css ==== */
+/* 5.6.120 : icônes météo en couleur (demande de l'avocat : une page Aujourd'hui moins triste) ; l'icône du jour est plus grande */
+.f96-meteo-jour .f96-icone { height: 2.25rem; width: 2.25rem; }
+.f96-icone .sol { fill: #ffc53d; stroke: #e89b00; }
+.f96-icone .rayon { stroke: #e89b00; }
+.f96-icone .nuage { fill: #eef1f5; stroke: #8a96a3; }
+.f96-icone .nuage-sombre { fill: #a3adb8; stroke: #66717d; }
+.f96-icone .goutte { stroke: #2f7de1; stroke-width: 2; }
+.f96-icone .flocon { stroke: #4aa3e8; }
+.f96-icone .eclair { fill: #ffcc29; stroke: #d99a00; }
+.f96-icone .brume { stroke: #9aa3ad; stroke-width: 2; }
+.f96-icone .vent { stroke: #4f7cac; stroke-width: 1.9; }
+:root[data-theme=dark] .f96-icone .nuage { fill: #59636e; stroke: #b8c1cb; }
+:root[data-theme=dark] .f96-icone .nuage-sombre { fill: #3c444d; stroke: #9aa5b1; }
+:root[data-theme=dark] .f96-icone .goutte { stroke: #6aa8ff; }
+:root[data-theme=dark] .f96-icone .vent { stroke: #8fb4dc; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .f96-icone .nuage { fill: #59636e; stroke: #b8c1cb; }
+  :root:not([data-theme=light]) .f96-icone .nuage-sombre { fill: #3c444d; stroke: #9aa5b1; }
+  :root:not([data-theme=light]) .f96-icone .goutte { stroke: #6aa8ff; }
+  :root:not([data-theme=light]) .f96-icone .vent { stroke: #8fb4dc; }
+}
+/* ==== v56120-avatar.css ==== */
+/* AxiorHub 5.6.120 (lot AV) — carte de l'avatar sur Aujourd'hui (``avatar_accueil56120``, ``v56120-avatar.js``).
+   Même style que la carte météo (fond de couche, bordure fine, texte 14 px), à sa gauche dans l'en-tête ; sous la salutation en largeur réduite.
+   Témoin en haut à droite : micro barré et diode rouge « Micro coupé » / micro et diode verte « À l'écoute » — la forme de l'icône et le texte
+   disent l'état, jamais la couleur seule. « + » en bas à droite. Jetons Carbon seulement (clair et sombre ; styles Classique et Épuré) ; aucune
+   animation avec « moins d'animations ». */
+
+/* ------------------------------------------------------------------ grille de l'en-tête : identité | avatar | météo */
+.c530-top.f96-tete.f120-tete { grid-template-areas: "identite avatar meteo" "commandes avatar meteo"; grid-template-columns: minmax(0, 1fr) minmax(15rem, 20rem) minmax(13rem, 19rem); }
+.c530-top.f96-tete.f120-tete.f120-sans-meteo { grid-template-areas: "identite avatar" "commandes avatar"; grid-template-columns: minmax(0, 1fr) minmax(15rem, 20rem); }
+.f96-tete > .f120-avatar { grid-area: avatar; justify-self: stretch; }
+@media screen and (min-width: 75rem) and (min-height: 40rem) {
+  #c530.f100 > .c530-top.f96-tete.f120-tete { grid-template-areas: "identite avatar meteo" "commandes commandes commandes"; }
+  #c530.f100 > .c530-top.f96-tete.f120-tete.f120-sans-meteo { grid-template-areas: "identite avatar" "commandes commandes"; }
+}
+/* largeur moyenne : l'avatar au-dessus de la météo, dans la colonne de droite */
+@media (max-width: 70rem) {
+  .c530-top.f96-tete.f120-tete { grid-template-areas: "identite avatar" "commandes meteo"; grid-template-columns: minmax(0, 1fr) minmax(13rem, 18rem); }
+  .c530-top.f96-tete.f120-tete.f120-sans-meteo { grid-template-areas: "identite avatar" "commandes avatar"; }
+}
+/* largeur réduite : une seule colonne, l'avatar sous la salutation, puis la météo */
+@media (max-width: 48rem) {
+  .c530-top.f96-tete.f120-tete { grid-template-areas: "identite" "avatar" "meteo" "commandes"; grid-template-columns: minmax(0, 1fr); }
+  .c530-top.f96-tete.f120-tete.f120-sans-meteo { grid-template-areas: "identite" "avatar" "commandes"; }
+}
+
+/* ------------------------------------------------------------------ carte */
+.f120-avatar { align-items: center; background: var(--cds-layer-01, var(--ws-surface, #fff)); border: 1px solid var(--cds-border-subtle-01, var(--ws-border, #e0e0e0));
+  box-sizing: border-box; color: var(--cds-text-primary, inherit); display: flex; font-size: .875rem; gap: .625rem; min-width: 0; padding: .375rem .625rem; }
+.f120-avatar-off { background: transparent; border-style: dashed; display: block; text-align: right; }
+.f120-avatar-off .f120-av-aide { color: var(--cds-text-secondary, #525252); display: block; font-size: .75rem; }
+.f120-avatar a:focus-visible { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: 2px; }
+
+/* l'avatar est le bouton : rond, 56 px, cible confortable au doigt */
+.f120-avatar .f120-av-bouton { background: transparent; block-size: 3.5rem; border: 0; border-radius: 50%; color: inherit; cursor: pointer; flex: none; inline-size: 3.5rem;
+  margin: 0; min-height: 0; min-width: 0; padding: 0; position: relative; }
+.f120-avatar .f120-av-bouton:focus-visible { outline: 3px solid var(--cds-focus, #0f62fe); outline-offset: 3px; }
+.f120-av-bouton:hover .f120-av-portrait { filter: brightness(1.04); }
+.f120-av-portrait { background: var(--cds-layer-02, var(--cds-layer-01, #e8edf3)); block-size: 100%; border-radius: 50%; display: block; inline-size: 100%; overflow: visible; }
+.f120-av-portrait > img { block-size: 100%; border-radius: 50%; display: block; inline-size: 100%; object-fit: cover; }
+.f120-av-portrait .v96-figure, .f120-av-portrait .v117-figure { block-size: 100%; inline-size: 100%; margin: 0; }
+.f120-av-portrait .v117-figure .v96-portrait, .f120-av-portrait .v117-figure .v117-photo, .f120-av-portrait .v96-portrait { block-size: 100%; inline-size: 100%; }
+.f120-av-portrait figcaption { block-size: 1px; clip-path: inset(50%); inline-size: 1px; overflow: hidden; position: absolute; white-space: nowrap; }
+/* au repos : ni respiration ni halo élargi ; l'avatar ne bouge que pendant la conversation */
+.f120-avatar:not([data-etat=ecoute]):not([data-etat=reflexion]):not([data-etat=parole]) .v117-photo { animation: none; }
+/* pendant la parole : une onde autour de l'avatar (en plus de la bouche ou du halo qui suivent la voix) */
+.f120-av-bouton::after { border: 2px solid var(--cds-support-success, #198038); border-radius: 50%; content: ""; inset: -4px; opacity: 0; pointer-events: none; position: absolute; }
+.f120-avatar[data-etat=ecoute] .f120-av-bouton::after, .f120-avatar[data-etat=reflexion] .f120-av-bouton::after { opacity: .9; }
+.f120-avatar[data-etat=parole] .f120-av-bouton::after { animation: f120-onde 1.1s ease-out infinite; opacity: 1; }
+.f120-avatar[data-etat=demarrage] .f120-av-bouton::after { border-color: var(--cds-border-strong-01, #8d8d8d); border-style: dashed; opacity: 1; }
+@keyframes f120-onde { 0% { opacity: .95; transform: scale(1); } 100% { opacity: 0; transform: scale(1.22); } }
+
+.f120-av-corps { display: flex; flex: 1 1 auto; flex-direction: column; gap: .125rem; min-width: 0; }
+.f120-av-haut, .f120-av-bas { align-items: flex-start; display: flex; gap: .25rem .5rem; justify-content: space-between; min-width: 0; }
+.f120-av-bas { align-items: flex-end; }
+.f120-av-titre { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.f120-av-nom { font-weight: 600; }
+.f120-av-sous { color: var(--cds-text-secondary, #525252); display: block; font-size: .75rem; }
+
+/* témoin, en haut à droite */
+.f120-av-temoin { align-items: center; color: var(--cds-text-secondary, #525252); display: inline-flex; flex: none; font-size: .75rem; gap: .25rem; margin: 0; white-space: nowrap; }
+.f120-av-micro { block-size: 1rem; flex: none; inline-size: 1rem; }
+.f120-av-diode { background: var(--cds-support-error, #da1e28); block-size: .625rem; border-radius: 50%; flex: none; inline-size: .625rem; }
+.f120-av-temoin[data-etat=ecoute] { color: var(--cds-text-primary, #161616); }
+.f120-av-temoin[data-etat=ecoute] .f120-av-diode { background: var(--cds-support-success, #198038); }
+.f120-av-temoin[data-etat=ecoute] .f120-av-barre { display: none; }
+
+/* état (deux lignes au plus ; le texte entier reste lu par les lecteurs d'écran et dans l'info-bulle), « + » en bas à droite */
+.f120-av-etat { -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: var(--cds-text-secondary, #525252); display: -webkit-box; font-size: .8125rem; line-height: 1.3;
+  margin: 0; min-width: 0; overflow: hidden; overflow-wrap: anywhere; }
+.f120-av-etat[data-erreur] { -webkit-line-clamp: unset; color: var(--cds-text-error, #da1e28); display: block; font-weight: 600; }
+.f120-av-plus { align-items: center; background: transparent; block-size: 1.75rem; border: 1px solid var(--cds-border-subtle-01, #c6c6c6); border-radius: 50%; color: var(--cds-text-primary, inherit);
+  cursor: pointer; display: inline-flex; flex: none; inline-size: 1.75rem; justify-content: center; margin: 0; min-height: 0; min-width: 0; padding: 0; }
+.f120-av-plus:hover { background: var(--cds-layer-hover-01, var(--cds-background-hover, transparent)); border-color: var(--cds-border-strong-01, #8d8d8d); }
+.f120-av-plus:focus-visible { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: 2px; }
+
+@media (pointer: coarse) { .f120-av-plus { block-size: 2.5rem; inline-size: 2.5rem; } }
+@media (prefers-reduced-motion: reduce) {
+  .f120-avatar[data-etat=parole] .f120-av-bouton::after { animation: none; opacity: 1; }
+  .f120-avatar .v117-photo { animation: none; }
+}
+@media print { .f120-avatar { display: none !important; } }
+
+/* 5.6.120 (recette GitHub) : carte plus basse — l'en-tête d'Aujourd'hui ne dépasse plus la hauteur de la salutation de beaucoup ;
+   avatar de 44 px (56 px au doigt), sous-titre sur la ligne du nom, état sur une ligne (texte entier lu par les lecteurs d'écran) ;
+   le portrait rogne son contenu : le bouton n'est plus « coupé » à 125 % (contenu de 60 px dans 56 px). */
+.f120-avatar { gap: .5rem; padding: .25rem .5rem; }
+.f120-avatar .f120-av-bouton { block-size: 2.75rem; inline-size: 2.75rem; }
+.f120-av-portrait { overflow: hidden; }
+.f120-av-sous { display: inline; margin-inline-start: .25rem; }
+.f120-av-etat, .f120-av-etat[data-erreur] { -webkit-line-clamp: 1; display: -webkit-box; }
+.f120-av-plus { block-size: 1.5rem; inline-size: 1.5rem; }
+@media (pointer: coarse) { .f120-avatar .f120-av-bouton { block-size: 3.5rem; inline-size: 3.5rem; } .f120-av-plus { block-size: 2.5rem; inline-size: 2.5rem; } }
+.f120-av-bouton::after { inset: 0; }   /* l'onde reste dans le rond (un débordement de 4 px « coupait » le bouton à 125 %) */
+/* colonnes plus étroites : la salutation garde sa largeur (deux lignes au plus vers 1366 px) */
+.c530-top.f96-tete.f120-tete { grid-template-columns: minmax(0, 1fr) minmax(15rem, 17rem) minmax(11rem, 15rem); }
+.c530-top.f96-tete.f120-tete.f120-sans-meteo { grid-template-columns: minmax(0, 1fr) minmax(15rem, 17rem); }
+@media (max-width: 70rem) { .c530-top.f96-tete.f120-tete { grid-template-columns: minmax(0, 1fr) minmax(13rem, 16rem); } }
+@media (max-width: 48rem) { .c530-top.f96-tete.f120-tete, .c530-top.f96-tete.f120-tete.f120-sans-meteo { grid-template-columns: minmax(0, 1fr); } }
+/* écran large : la carte occupe les deux rangées de l'en-tête (salutation et commandes) au lieu d'allonger la première */
+@media screen and (min-width: 100rem) and (min-height: 40rem) {
+  #c530.f100 > .c530-top.f96-tete.f120-tete { grid-template-areas: "identite avatar meteo" "commandes avatar meteo"; }
+  #c530.f100 > .c530-top.f96-tete.f120-tete.f120-sans-meteo { grid-template-areas: "identite avatar" "commandes avatar"; }
+}
+/* ==== v56120-telephonie.css ==== */
+/* AxiorHub 5.6.120 (lot FO) : carte « Accueil téléphonique » (Paramètres › Connexions, guide d'installation, /accueil-administratif). */
+.t120 [hidden]{display:none !important}
+.t120 .t120-bloc{border-top:1px solid var(--line,#d9dee5);padding-top:12px;margin-top:12px}
+.t120 .t120-bloc h3{margin:0 0 6px;font-size:1.02rem}
+.t120 .t120-choix{display:flex;flex-wrap:wrap;gap:8px}
+.t120 .t120-moteur[aria-pressed="false"]{background:transparent;color:inherit;border:1px solid var(--line,#c8ced6)}
+.t120 .t120-moteur[aria-pressed="true"]{outline:2px solid currentColor;outline-offset:1px}
+.t120 .t120-champ{display:grid;gap:4px;margin:8px 0;max-width:640px}
+.t120 .t120-champ input,.t120 .t120-champ select,.t120 .t120-champ textarea{font:inherit;max-width:100%;box-sizing:border-box}
+.t120 .t120-case{display:flex;gap:8px;align-items:flex-start;margin:6px 0}
+.t120 .t120-aide{margin:8px 0}
+.t120 .t120-aide ol,.t120 .t120-aide ul{padding-left:1.3em}
+.t120 .t120-badge{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid currentColor;font-size:.85em;font-weight:600}
+.t120 .t120-journal{white-space:pre-wrap;overflow-wrap:anywhere;max-height:16em;overflow:auto;font-size:.85em}
+.t120 .t120-recap li{overflow-wrap:anywhere}
+.t120 .t120-etat th{text-align:left;padding-right:12px}
+.t120-reglages{margin-top:18px}
+/* ==== v56120-connexions.css ==== */
+/* AxiorHub 5.6.120 (lot CX) : cartes « Agenda Nextcloud », « Assistant Google », « Assistant Microsoft » (Paramètres › Connexions). */
+.cx120-carte [hidden]{display:none !important}
+.cx120-carte .cx120-etapes{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:10px 0;padding:0}
+.cx120-carte .cx120-pas-btn{font:inherit;background:transparent;color:inherit;border:1px solid var(--line,#c8ced6);border-radius:999px;padding:3px 10px;cursor:pointer}
+.cx120-carte .cx120-pas.est-courante .cx120-pas-btn{outline:2px solid currentColor;outline-offset:1px;font-weight:600}
+.cx120-carte .cx120-pas.est-faite .cx120-pas-btn{border-style:solid;opacity:.9}
+.cx120-carte .cx120-ok{font-weight:700}
+.cx120-carte .cx120-etape{border-top:1px solid var(--line,#d9dee5);padding-top:10px;margin-top:6px}
+.cx120-carte .cx120-etape h3{margin:0 0 8px;font-size:1.02rem}
+.cx120-carte .cx120-valeur{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0}
+.cx120-carte .cx120-libelle{font-weight:600;min-width:12em}
+.cx120-carte .cx120-valeur code{overflow-wrap:anywhere;word-break:break-all;max-width:100%;padding:2px 6px;border:1px solid var(--line,#d9dee5);border-radius:4px}
+.cx120-carte .cx120-champ{display:grid;gap:4px;margin:8px 0;max-width:640px}
+.cx120-carte .cx120-champ input,.cx120-carte .cx120-champ select{font:inherit;max-width:100%;box-sizing:border-box}
+.cx120-carte .cx120-fait,.cx120-carte .cx120-agenda{display:flex;gap:8px;align-items:flex-start;margin:6px 0}
+.cx120-carte .cx120-choix label{display:flex;gap:8px;align-items:flex-start;margin:6px 0}
+.cx120-carte .cx120-texte{width:100%;box-sizing:border-box;font:inherit;font-size:.9em}
+.cx120-carte .cx120-retour{margin-top:8px;overflow-wrap:anywhere}
+.cx120-carte .cx120-retour[data-cx-resultat="echec"]{font-weight:600}
+.cx120-carte .cx120-compte,.cx120-carte .cx120-poste{border:1px solid var(--line,#d9dee5);border-radius:6px;padding:8px 12px;margin:8px 0}
+.cx120-carte .cx120-lien{display:inline-block;margin:4px 6px 4px 0}
+.cx120-carte .ax-actions{flex-wrap:wrap}
+@media (max-width:600px){.cx120-carte .cx120-libelle{min-width:0;width:100%}}
+/* ==== v56120-procedure.css ==== */
+/* AxiorHub 5.6.120 (lot P) — carte « Documents de procédure : dates et informations » (volet de l'assistant, page Missions).
+   Même grammaire que la carte « Résultat à valider » (v56118-resultat.css) : blocs à filet gauche, une colonne à 390 px, aucun débordement. */
+.p120-plan, .p120-dates, .p120-brouillons {
+  background: var(--cds-layer-02, var(--ws-surface, #f4f4f4)); border: 1px solid var(--cds-border-subtle-01, #e0e0e0); border-radius: .375rem;
+  min-inline-size: 0; padding: .625rem .75rem; display: flex; flex-direction: column; gap: .5rem; }
+.p120-plan { border-inline-start: 4px solid var(--cds-interactive, #0f62fe); }
+.p120-dates { border-inline-start: 4px solid var(--cds-support-success, #198038); }
+.p120-brouillons { border-inline-start: 4px solid var(--cds-support-success, #198038); }
+.p120-carte ul, .p120-liste { margin: 0; padding-inline-start: 1.125rem; display: flex; flex-direction: column; gap: .375rem; }
+.p120-liste { list-style: decimal; }
+.p120-date, .p120-brouillon { border-block-end: 1px solid var(--cds-border-subtle-01, #e0e0e0); padding-block-end: .5rem; min-inline-size: 0;
+  display: flex; flex-direction: column; gap: .25rem; }
+.p120-date:last-child, .p120-brouillon:last-child { border-block-end: 0; }
+.p120-passage { margin: 0; padding: .25rem .5rem; border-inline-start: 3px solid var(--cds-border-strong-01, #8d8d8d); font-size: .8125rem;
+  color: var(--cds-text-secondary, #525252); overflow-wrap: anywhere; }
+.p120-cibles { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .25rem .875rem; min-inline-size: 0; }
+.p120-legende { font-weight: 600; font-size: .8125rem; padding: 0; }
+.p120-cibles legend { inline-size: 100%; }
+.p120-cible { display: inline-flex; gap: .375rem; align-items: baseline; overflow-wrap: anywhere; }
+.p120-effet[data-etat="done"] { color: var(--cds-support-success, #198038); }
+.p120-effet[data-etat="failed"], .p120-avis { color: var(--cds-text-error, #da1e28); }
+.p120-signal { background: var(--cds-notification-background-warning, #fcf4d6); border-inline-start: 4px solid var(--cds-support-warning, #8e6a00);
+  padding: .375rem .625rem; font-weight: 600; }
+.p120-dest { font-size: .875rem; margin: 0; font-weight: 400; overflow-wrap: anywhere; }
+.p120-objet { overflow-wrap: anywhere; }
+.p120-texte { margin: 0; padding: .5rem .625rem; background: var(--cds-field-01, var(--ws-bg, #ffffff)); border: 1px solid var(--cds-border-subtle-01, #e0e0e0);
+  border-radius: .25rem; font: inherit; font-size: .8125rem; white-space: pre-wrap; overflow-wrap: anywhere; max-block-size: 18rem; overflow-y: auto; }
+.p120-depose { color: var(--cds-support-success, #198038); font-weight: 600; }
+.p120-lien { overflow-wrap: anywhere; }
+.p120-agendas li[data-etat="pret"] .r118-pastille { color: var(--cds-support-success, #198038); }
+
+@media (max-width: 600px) {
+  .p120-plan, .p120-dates, .p120-brouillons { padding: .5rem; }
+  .p120-cibles { flex-direction: column; }
+  .p120-carte .r118-actions .ax-btn { inline-size: 100%; }
+}
+/* ==== v56120-produire.css ==== */
+/* AxiorHub 5.6.120 (lot PR) — Produire en cartes (« Que voulez-vous rédiger ? »), questions en cartes, ligne « Je vois » du volet
+   (produire56120.py, v56120-produire.js). Jetons Carbon avec repli sur les variables communes (clair et sombre) ; focus visible ; texte
+   ≥ 4,5:1 ; cibles confortables au doigt ; une colonne et boutons pleine largeur sous 40 rem ; aucune animation avec « moins d'animations ». */
+
+/* ------------------------------------------------------------------ page des cartes */
+.p120 { --p120-fond: var(--cds-layer-01, var(--ax-surface, #fff)); --p120-fond-2: var(--cds-layer-02, var(--ax-surface-2, #f4f4f4));
+  --p120-bord: var(--cds-border-subtle-01, var(--ax-border, #c6c6c6)); --p120-bord-fort: var(--cds-border-strong-01, #8d8d8d);
+  --p120-texte: var(--cds-text-primary, var(--ax-text, #161616)); --p120-texte-2: var(--cds-text-secondary, var(--ax-text-muted, #525252));
+  --p120-focus: var(--cds-focus, var(--ax-focus, #0f62fe)); --p120-accent: var(--cds-interactive, #0f62fe);
+  color: var(--p120-texte); margin: 0 0 1.5rem; }
+.p120-tete { display: grid; gap: .5rem; margin: 0 0 1rem; }
+.p120-tete h2 { font-size: 1.5rem; margin: 0; }
+.p120-outils { align-items: end; display: flex; flex-wrap: wrap; gap: .75rem 1rem; }
+.p120-champ { display: grid; gap: .25rem; min-width: 0; }
+.p120-champ > span { color: var(--p120-texte-2); font-size: .875rem; }
+.p120-champ input[type="search"] { inline-size: min(26rem, 100%); }
+.p120-champ select { inline-size: min(22rem, 100%); max-inline-size: 100%; }
+.p120-outils .p120-champ:first-child { flex: 1 1 18rem; }
+.p120-etat { color: var(--p120-texte-2); margin: 0; min-height: 1.25em; }
+.p120-etat[data-erreur], .p120-alerte { color: var(--cds-text-error, #da1e28); }
+.p120-haut { margin: 0 0 1rem; }
+.p120-haut h3, .p120-famille h3 { font-size: 1.0625rem; margin: 0 0 .5rem; }
+.p120-reprises { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); list-style: none; margin: 0; padding: 0; }
+.p120-reprise a { background: var(--p120-fond); border: 1px solid var(--p120-bord); border-inline-start: 4px solid var(--p120-accent); color: var(--p120-texte);
+  display: grid; gap: .125rem; padding: .625rem .75rem; text-decoration: none; }
+.p120-reprise a span { color: var(--p120-texte-2); font-size: .875rem; }
+.p120-reprise a:hover { background: var(--cds-layer-hover-01, var(--p120-fond-2)); }
+.p120-recents { display: flex; flex-wrap: wrap; gap: .375rem; margin: 0; }
+.p120-puce { border: 1px solid var(--p120-bord-fort); border-radius: 999px; color: var(--p120-texte); padding: .25rem .75rem; text-decoration: none; }
+.p120-puce:hover { background: var(--cds-layer-hover-01, var(--p120-fond-2)); }
+.p120-familles { display: grid; gap: 1.25rem; }
+.p120-famille[hidden], .p120-carte[hidden] { display: none; }
+.p120-cartes { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); list-style: none; margin: 0; padding: 0; }
+.p120-carte { background: var(--p120-fond); border: 1px solid var(--p120-bord); display: flex; flex-direction: column; gap: .375rem; min-width: 0; padding: .875rem 1rem; }
+.p120-carte:hover { border-color: var(--p120-bord-fort); }
+.p120-carte h4 { font-size: 1rem; line-height: 1.35; margin: 0; }
+.p120-obtenu { color: var(--p120-texte-2); font-size: .875rem; margin: 0; }
+.p120-meta { color: var(--p120-texte-2); display: flex; flex-wrap: wrap; font-size: .8125rem; gap: .25rem .75rem; margin: 0; }
+.p120-badge { border: 1px solid var(--p120-bord-fort); border-radius: 999px; color: var(--p120-texte); padding: 0 .5rem; }
+.p120-action { margin-block-start: auto; padding-block-start: .375rem; }
+.p120-bientot { border: 1px dashed var(--p120-bord-fort); color: var(--p120-texte-2); display: inline-block; font-size: .875rem; padding: .25rem .625rem; }
+.p120-vide { color: var(--p120-texte-2); }
+.p120-autres { border-block-start: 1px solid var(--p120-bord); color: var(--p120-texte-2); font-size: .875rem; margin: 1.25rem 0 0; padding-block-start: .75rem; }
+.p120 a:focus-visible, .p120 button:focus-visible, .p120 input:focus-visible, .p120 select:focus-visible,
+.p120q a:focus-visible, .p120q button:focus-visible, .p120q input:focus-visible, .p120q textarea:focus-visible, .p120q select:focus-visible,
+.p120-q:focus-visible, .p120-recap:focus-visible, .p120-vu button:focus-visible { outline: 2px solid var(--p120-focus); outline-offset: 2px; }
+.p120-q:focus:not(:focus-visible), .p120-recap:focus:not(:focus-visible) { outline: none; }
+
+/* ------------------------------------------------------------------ questions en cartes */
+.p120q { --p120-fond: var(--cds-layer-01, var(--ax-surface, #fff)); --p120-fond-2: var(--cds-layer-02, var(--ax-surface-2, #f4f4f4));
+  --p120-bord: var(--cds-border-subtle-01, var(--ax-border, #c6c6c6)); --p120-bord-fort: var(--cds-border-strong-01, #8d8d8d);
+  --p120-texte: var(--cds-text-primary, var(--ax-text, #161616)); --p120-texte-2: var(--cds-text-secondary, var(--ax-text-muted, #525252));
+  --p120-focus: var(--cds-focus, var(--ax-focus, #0f62fe)); --p120-accent: var(--cds-interactive, #0f62fe);
+  color: var(--p120-texte); margin: 0 0 1.5rem; }
+.p120-retour { margin: 0 0 .5rem; }
+/* la carte et, à côté, l'assistant monté dans la page (non modal, il voit la carte) ; l'un sous l'autre sous 75 rem */
+.p120q-grille { align-items: start; display: grid; gap: 1.25rem; grid-template-columns: minmax(0, 48rem) minmax(20rem, 40rem); }
+.p120q-volet #ws-ai-close, .p120q-volet #ws-ai-wide { display: none !important; }   /* monté dans la page : ni fermer ni agrandir */
+.p120q-principal { min-width: 0; }
+.p120q-volet { border: 1px solid var(--p120-bord); max-block-size: calc(100dvh - 2rem); min-width: 0; overflow: auto; position: sticky; top: 1rem; }
+@media (max-width: 75rem) { .p120q-grille { grid-template-columns: minmax(0, 1fr); } .p120q-volet { max-block-size: none; position: static; } }
+.p120q-tete h2 { font-size: 1.375rem; margin: 0 0 .25rem; }
+.p120q-tete { margin: 0 0 1rem; }
+.p120-q, .p120-recap { background: var(--p120-fond); border: 1px solid var(--p120-bord); display: grid; gap: .75rem; padding: 1.25rem 1.5rem; }
+.p120-progres { align-items: center; display: flex; gap: .75rem; }
+.p120-position { color: var(--p120-texte-2); flex: none; font-size: .875rem; margin: 0; }
+.p120-barre { accent-color: var(--p120-accent); block-size: .5rem; flex: 1 1 auto; inline-size: 100%; }
+.p120-groupe { color: var(--p120-texte-2); font-size: .8125rem; letter-spacing: .02em; margin: 0; text-transform: uppercase; }
+.p120-libelle { font-size: 1.375rem; line-height: 1.3; margin: 0; }
+.p120-aide { color: var(--p120-texte-2); margin: 0; }
+.p120-marques { display: flex; flex-wrap: wrap; gap: .375rem; margin: 0; }
+.p120-marque { border: 1px solid var(--p120-bord-fort); border-radius: 999px; color: var(--p120-texte); font-size: .8125rem; padding: .0625rem .5rem; }
+.p120-marque-ok { border-color: var(--cds-support-success, #24a148); }
+.p120-marque-bloquant { border-color: var(--cds-support-warning, #b28600); }
+.p120-saisie { display: grid; gap: .625rem; }
+.p120-choix-liste { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); }
+.p120q .p120-choix { align-items: flex-start; background: var(--p120-fond); border: 1px solid var(--p120-bord-fort); color: var(--p120-texte); cursor: pointer;
+  display: flex; flex-direction: column; font: inherit; gap: .125rem; justify-content: center; min-block-size: 3rem; padding: .625rem .875rem; text-align: start; }
+.p120q .p120-choix:hover { background: var(--cds-layer-hover-01, var(--p120-fond-2)); }
+.p120q .p120-choix[aria-pressed="true"] { background: var(--cds-layer-selected-01, var(--p120-fond-2)); border: 2px solid var(--p120-accent); padding: calc(.625rem - 1px) calc(.875rem - 1px); }
+.p120q .p120-choix[aria-pressed="true"] .p120-choix-nom::before { content: "✓ "; }
+.p120-choix-nom { font-weight: 600; }
+.p120-choix-role { color: var(--p120-texte-2); font-size: .8125rem; }
+.p120-autre, .p120-simple { align-items: center; display: flex; flex-wrap: wrap; gap: .375rem .5rem; }
+.p120-autre > span { color: var(--p120-texte-2); font-size: .875rem; inline-size: 100%; }
+.p120-autre input, .p120-simple input, .p120-simple textarea { box-sizing: border-box; flex: 1 1 14rem; font-size: 1.0625rem; max-inline-size: 100%; min-block-size: 2.75rem; }
+.p120-simple textarea { min-block-size: 6rem; }
+.p120-devise { color: var(--p120-texte-2); }
+.p120-props { border-inline-start: 3px solid var(--p120-accent); display: grid; gap: .5rem; padding: .25rem 0 .25rem .75rem; }
+.p120-prop-titre { color: var(--p120-texte-2); font-size: .875rem; margin: 0; }
+.p120-prop-liste { display: grid; gap: .5rem; list-style: none; margin: 0; padding: 0; }
+.p120-prop { display: grid; gap: .25rem; }
+.p120-prop-valeur { font-size: 1.0625rem; }
+.p120-prop-attente { background: var(--p120-fond-2); padding: .5rem .75rem; }
+.p120-prop-actions { margin: 0; }
+.p120-extrait { color: var(--p120-texte-2); font-size: .875rem; font-style: italic; }
+.p120-statuts { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; }
+.p120-statuts .ax-btn[aria-pressed="true"] { border-color: var(--p120-accent); font-weight: 600; }
+.p120-nav { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: space-between; }
+.p120-nav .ax-btn { min-block-size: 2.75rem; min-inline-size: 9rem; }
+.p120-recap-liste { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); list-style: none; margin: 0; padding: 0; }
+.p120q .p120-recap-carte { background: var(--p120-fond); border: 1px solid var(--p120-bord); color: var(--p120-texte); cursor: pointer; display: grid; font: inherit;
+  gap: .125rem; inline-size: 100%; justify-items: start; min-block-size: 3.5rem; padding: .5rem .75rem; text-align: left; }
+.p120q .p120-recap-carte > * { text-align: left; }
+.p120q .p120-recap-carte:hover { border-color: var(--p120-bord-fort); }
+.p120-recap-libelle { color: var(--p120-texte-2); font-size: .8125rem; }
+.p120-recap-valeur { overflow-wrap: anywhere; }
+.p120-recap-vide { color: var(--cds-text-error, #da1e28); font-weight: 400; }
+.p120-passages { font-size: .875rem; margin: .5rem 0 0; padding-inline-start: 1.25rem; }
+.p120-choix-dossier { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+
+/* ------------------------------------------------------------------ volet de l'assistant et voix : « Je vois : … » */
+.p120-vu { border-block-start: 1px solid var(--cds-border-subtle-01, var(--ax-border, #c6c6c6)); display: grid; gap: .375rem; margin: 0 0 .375rem; padding-block-start: .375rem; }
+.p120-vu-ligne { color: var(--cds-text-primary, var(--ax-text, #161616)); font-size: .8125rem; margin: 0; overflow-wrap: anywhere; }
+.p120-rapides { display: flex; flex-wrap: wrap; gap: .25rem; }
+.p120-vu .p120-rapide { background: var(--cds-layer-01, var(--ax-surface, #fff)); border: 1px solid var(--cds-border-strong-01, #8d8d8d); border-radius: 999px;
+  color: var(--cds-text-primary, var(--ax-text, #161616)); cursor: pointer; font: inherit; font-size: .8125rem; min-block-size: 1.75rem; padding: .125rem .625rem; }
+.p120-vu .p120-rapide:hover { background: var(--cds-layer-hover-01, #e8e8e8); }
+.p120-vu .p120-rapide:disabled { cursor: default; opacity: .6; }
+.p120-voix-vu { font-size: .8125rem; }
+
+@media (max-width: 40rem) {
+  .p120-cartes, .p120-reprises, .p120-choix-liste, .p120-recap-liste { grid-template-columns: minmax(0, 1fr); }
+  .p120-q, .p120-recap { padding: 1rem; }
+  .p120-libelle { font-size: 1.1875rem; }
+  .p120-nav { flex-direction: column-reverse; }
+  .p120-nav .ax-btn, .p120-action .ax-btn { inline-size: 100%; }
+  .p120-champ input[type="search"], .p120-champ select { inline-size: 100%; }
+  .p120-outils .p120-champ { flex: 1 1 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .p120 *, .p120q * { transition: none !important; } }
+/* ==== v56120-modeles-mission.css ==== */
+/* AxiorHub 5.6.120 (lot MM) — missions guidées : carte à quatre éléments (Objectif, Ce qui manque, Travaux prêts, Prochaine action), bloc de la
+   fiche du dossier et famille « Missions guidées » de Produire. Même grammaire que la carte « Résultat à valider » (blocs à filet gauche), une
+   colonne à 390 px, aucun débordement ; couleurs des jetons Carbon (clair et sombre). */
+:root { --mm120-charge: 1; }
+.mm120-carte, .mm120-corps { display: flex; flex-direction: column; gap: .625rem; min-inline-size: 0; }
+.mm120-bloc { background: var(--cds-layer-02, var(--ws-surface, #f4f4f4)); color: var(--cds-text-primary, #161616);
+  border: 1px solid var(--cds-border-subtle-01, #e0e0e0); border-radius: .375rem; min-inline-size: 0; padding: .625rem .75rem;
+  display: flex; flex-direction: column; gap: .5rem; overflow-wrap: anywhere; }
+.mm120-bloc > h4 { margin: 0; font-size: .9375rem; }
+.mm120-objectif { border-inline-start: 4px solid var(--cds-interactive, #0f62fe); }
+.mm120-manque { border-inline-start: 4px solid var(--cds-support-warning, #8e6a00); }
+.mm120-travaux { border-inline-start: 4px solid var(--cds-support-success, #198038); }
+.mm120-prochaine { border-inline-start: 4px solid var(--cds-interactive, #0f62fe); }
+.mm120-modele { margin: 0; display: flex; flex-wrap: wrap; gap: .5rem; align-items: baseline; }
+.mm120-badge { display: inline-block; font-size: .75rem; font-weight: 600; padding: .0625rem .5rem; border-radius: 1rem;
+  background: var(--cds-notification-background-warning, #fcf4d6); color: var(--cds-text-primary, #161616); border: 1px solid var(--cds-support-warning, #8e6a00); }
+.mm120-dl { display: grid; grid-template-columns: max-content 1fr; gap: .125rem .75rem; margin: 0; }
+.mm120-dl dt { font-weight: 600; } .mm120-dl dd { margin: 0; min-inline-size: 0; }
+.mm120-plis > summary { cursor: pointer; font-weight: 600; }
+.mm120-bloc ul, .mm120-bloc ol { margin: 0; padding-inline-start: 1.125rem; display: flex; flex-direction: column; gap: .375rem; }
+.mm120-interdit { color: var(--cds-text-secondary, #525252); }
+.mm120-groupe { margin: .25rem 0 0; font-size: .8125rem; font-weight: 600; color: var(--cds-text-secondary, #525252); text-transform: uppercase; letter-spacing: .02em; }
+.mm120-questions { display: flex; flex-direction: column; gap: .75rem; }
+.mm120-question { display: flex; flex-direction: column; gap: .25rem; padding-block-end: .5rem; border-block-end: 1px solid var(--cds-border-subtle-01, #e0e0e0); }
+.mm120-libelle { display: flex; flex-wrap: wrap; gap: .25rem .75rem; font-weight: 600; }
+.mm120-niveau { font-weight: 400; font-size: .75rem; color: var(--cds-text-secondary, #525252); }
+.mm120-aide, .mm120-motif, .mm120-source, .mm120-apercu, .mm120-continuent, .mm120-note { margin: 0; font-size: .8125rem; color: var(--cds-text-secondary, #525252); }
+.mm120-proposition { display: flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: center; padding: .375rem .5rem; border-radius: .25rem;
+  background: var(--cds-layer-01, var(--ws-bg, #ffffff)); border: 1px dashed var(--cds-border-strong-01, #8d8d8d); }
+.mm120-valeur { font-weight: 600; white-space: pre-wrap; }
+.mm120-choix { display: flex; flex-wrap: wrap; gap: .375rem; }
+.mm120-option[aria-pressed="true"] { background: var(--cds-interactive, #0f62fe); color: var(--cds-text-on-color, #ffffff); border-color: var(--cds-interactive, #0f62fe); }
+.mm120-entree { inline-size: 100%; box-sizing: border-box; font: inherit; padding: .375rem .5rem; min-block-size: 2.5rem;
+  background: var(--cds-field-01, var(--ws-bg, #ffffff)); color: var(--cds-text-primary, #161616); border: 1px solid var(--cds-border-strong-01, #8d8d8d); border-radius: .25rem; }
+.mm120-plus, .mm120-actions { margin: 0; display: flex; flex-wrap: wrap; gap: .375rem; }
+.mm120-liste { list-style: none; padding-inline-start: 0 !important; }
+.mm120-travail { display: flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: center; padding-block-end: .5rem; border-block-end: 1px solid var(--cds-border-subtle-01, #e0e0e0); }
+.mm120-travail:last-child { border-block-end: 0; }
+.mm120-travail > p, .mm120-travail > details { flex-basis: 100%; margin: 0; }
+.mm120-nom { font-weight: 600; }
+.mm120-pastille { font-size: .75rem; padding: .0625rem .5rem; border-radius: 1rem; border: 1px solid var(--cds-border-strong-01, #8d8d8d); }
+.mm120-pastille[data-etat="pret"], .mm120-pastille[data-etat="fait"] { border-color: var(--cds-support-success, #198038); color: var(--cds-support-success, #198038); }
+.mm120-pastille[data-etat="manquant"], .mm120-pastille[data-etat="partiel"], .mm120-pastille[data-etat="bloque"] { border-color: var(--cds-text-error, #da1e28); color: var(--cds-text-error, #da1e28); }
+.mm120-preuve { color: var(--cds-support-success, #198038); font-weight: 600; font-size: .8125rem; }
+.mm120-avis { color: var(--cds-text-error, #da1e28); font-size: .8125rem; }
+.mm120-passage { margin: .25rem 0 0; padding: .25rem .5rem; border-inline-start: 3px solid var(--cds-border-strong-01, #8d8d8d); font-size: .8125rem; }
+.mm120-reste { background: var(--cds-notification-background-warning, #fcf4d6); color: var(--cds-text-primary, #161616); border-inline-start: 4px solid var(--cds-support-warning, #8e6a00);
+  padding: .375rem .625rem; border-radius: .25rem; }
+.mm120-reste h5 { margin: 0 0 .25rem; }
+.mm120-decision { margin: 0; font-weight: 600; }
+.mm120-remise { display: flex; flex-direction: column; gap: .375rem; }
+.mm120-etapes li { display: flex; flex-wrap: wrap; gap: .25rem .5rem; align-items: baseline; }
+.mm120-etapes li > p { flex-basis: 100%; }
+.mm120-statut { margin: 0; min-block-size: 1.25rem; font-size: .875rem; }
+.mm120-dossier { display: flex; flex-direction: column; gap: .5rem; min-inline-size: 0; overflow-wrap: anywhere; }
+.mm120-modeles { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: .5rem; }
+li.mm120-modele { display: flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: baseline; min-inline-size: 0; }
+li.mm120-modele > details { flex-basis: 100%; }
+.mm120-documents { list-style: none; padding-inline-start: .5rem; margin: .25rem 0 0; }
+.mm120-missions { margin: 0; padding-inline-start: 1.125rem; }
+.mm120-etat { font-size: .8125rem; color: var(--cds-text-secondary, #525252); }
+/* 5.6.120 (MM3) : modèles métier expérimentaux repliés, regroupés par famille */
+li.mm120-experimentaux { min-inline-size: 0; }
+li.mm120-experimentaux > details > .mm120-modeles { padding-inline-start: .5rem; }
+.mm120-famille-titre { margin: .75rem 0 .25rem; font-size: .9375rem; }
+/* 5.6.120 (PV5) : de la demande au règlement — chaîne lue dans les registres existants, un geste à la fois */
+.mm120-suite { border-inline-start: 4px solid var(--cds-border-strong-01, #8d8d8d); }
+.mm120-chaine { counter-reset: none; }
+.mm120-chaine > li { display: flex; flex-wrap: wrap; gap: .25rem .5rem; align-items: baseline; min-inline-size: 0; }
+.mm120-chaine > li > p, .mm120-chaine > li > form { flex-basis: 100%; margin: 0; }
+.mm120-chaine > li[data-etat="sans_objet"] { color: var(--cds-text-secondary, #525252); }
+.mm120-pastille[data-etat="en_cours"] { border-color: var(--cds-interactive, #0f62fe); color: var(--cds-link-primary, #0f62fe); }
+.mm120-pastille[data-etat="a_completer"] { border-color: var(--cds-support-warning, #8e6a00); color: var(--cds-text-primary, #161616); }
+.mm120-lien { font-size: .8125rem; }
+.mm120-geste-suite { display: flex; flex-direction: column; gap: .375rem; }
+.mm120-engagements { background: var(--cds-layer-01, var(--ws-bg, #ffffff)); border-inline-start: 4px solid var(--cds-support-warning, #8e6a00);
+  padding: .375rem .625rem; border-radius: .25rem; }
+.mm120-engagements h5 { margin: 0 0 .25rem; }
+@media (max-width: 600px) {
+  .mm120-geste-suite .ax-btn, .mm120-chaine .mm120-actions .ax-btn { inline-size: 100%; }
+  .mm120-bloc { padding: .5rem; }
+  .mm120-dl { grid-template-columns: 1fr; }
+  .mm120-actions .ax-btn, .mm120-remise .ax-btn { inline-size: 100%; }
+}
+/* ==== v56120-espace-client.css ==== */
+/* AxiorHub 5.6.120 (lot EC) — espace client (pages du client) et bloc « Espace client » de la fiche du dossier.
+   Téléphone d'abord (390 px), ordinateur (1920 px), clair et sombre, contrastes AA, focus visible, aucun défilement horizontal. */
+
+/* ------------------------------------------------------------------ pages du client */
+body.ec120 {
+  --ec-fond: #f5f6f8; --ec-carte: #ffffff; --ec-texte: #1b1f24; --ec-doux: #4f5a66; --ec-bord: #d4d9e0;
+  --ec-accent: #1f4f8f; --ec-accent-texte: #ffffff; --ec-ok-fond: #e5f4ea; --ec-ok: #1d5e33; --ec-err-fond: #fbe9e9; --ec-err: #8a1c1c;
+  --ec-info-fond: #e9f0fb; --ec-info: #1f3f73; --ec-focus: #b35c00;
+  margin: 0; background: var(--ec-fond); color: var(--ec-texte);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  overflow-wrap: anywhere;
+}
+@media (prefers-color-scheme: dark) {
+  body.ec120 {
+    --ec-fond: #12161b; --ec-carte: #1c2229; --ec-texte: #e8ecf0; --ec-doux: #aab4bf; --ec-bord: #36404b;
+    --ec-accent: #7fb0f5; --ec-accent-texte: #0d1520; --ec-ok-fond: #183626; --ec-ok: #9fe0b5; --ec-err-fond: #3d1b1b; --ec-err: #ffb4b4;
+    --ec-info-fond: #1a2a42; --ec-info: #bcd5ff; --ec-focus: #ffb35c;
+  }
+}
+body.ec120 *, body.ec120 *::before, body.ec120 *::after { box-sizing: border-box; }
+.ec120-entete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 16px;
+  background: var(--ec-carte); border-bottom: 1px solid var(--ec-bord); }
+.ec120-marque { font-weight: 700; font-size: 1.1rem; color: var(--ec-texte); text-decoration: none; }
+.ec120-moi { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--ec-doux); }
+.ec120-moi form { margin: 0; }
+.ec120-corps { max-width: 1200px; margin: 0 auto; padding: 16px; }
+.ec120-pied { max-width: 1200px; margin: 24px auto 0; padding: 16px; color: var(--ec-doux); font-size: .85rem; text-align: center; }
+.ec120 h1 { font-size: 1.4rem; margin: 0 0 12px; }
+.ec120 h2 { font-size: 1.1rem; margin: 0 0 8px; }
+.ec120 a { color: var(--ec-accent); }
+.ec120 a:focus-visible, .ec120 button:focus-visible, .ec120 input:focus-visible, .ec120 textarea:focus-visible, .ec120 select:focus-visible {
+  outline: 3px solid var(--ec-focus); outline-offset: 2px; }
+.ec120-nav { margin-bottom: 16px; }
+.ec120-dossier { font-weight: 600; margin: 0 0 8px; }
+.ec120-nav ul { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.ec120-onglet { display: inline-block; min-height: 44px; padding: 10px 14px; border: 1px solid var(--ec-bord); border-radius: 22px; background: var(--ec-carte);
+  color: var(--ec-texte); text-decoration: none; }
+.ec120-onglet.ec120-actif { background: var(--ec-accent); color: var(--ec-accent-texte); border-color: var(--ec-accent); font-weight: 600; }
+.ec120-autres { color: var(--ec-doux); margin: 8px 0 0; }
+.ec120-grille { display: grid; grid-template-columns: 1fr; gap: 16px; }
+@media (min-width: 900px) { .ec120-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ec120-large { grid-column: 1 / -1; } }
+.ec120-carte { background: var(--ec-carte); border: 1px solid var(--ec-bord); border-radius: 10px; padding: 16px; min-width: 0; }
+.ec120-carte.ec120-accent { border-left: 5px solid var(--ec-accent); }
+.ec120-etroit { max-width: 480px; margin: 24px auto; }
+.ec120-liste { list-style: none; margin: 0; padding: 0; }
+.ec120-liste > li { padding: 8px 0; border-bottom: 1px solid var(--ec-bord); }
+.ec120-liste > li:last-child { border-bottom: 0; }
+.ec120-muted { color: var(--ec-doux); }
+.ec120-echeance { color: var(--ec-err); font-weight: 600; }
+.ec120-badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: .8rem; background: var(--ec-info-fond); color: var(--ec-info); }
+.ec120-badge.ec120-ancien { background: var(--ec-fond); color: var(--ec-doux); border: 1px solid var(--ec-bord); }
+.ec120-badge.ec120-nouveau { background: var(--ec-ok-fond); color: var(--ec-ok); }
+.ec120-message, .ec120-info, .ec120-ok { padding: 10px 12px; border-radius: 8px; margin: 0 0 12px; }
+.ec120-erreur { background: var(--ec-err-fond); color: var(--ec-err); }
+.ec120-message.ec120-ok, .ec120-ok { background: var(--ec-ok-fond); color: var(--ec-ok); }
+.ec120-info { background: var(--ec-info-fond); color: var(--ec-info); }
+.ec120-form { display: grid; gap: 8px; margin: 12px 0; }
+.ec120-form label { font-weight: 600; }
+.ec120-form input:not([type=checkbox]):not([type=hidden]), .ec120-form textarea, .ec120-form select {
+  width: 100%; min-height: 44px; padding: 10px; font: inherit; color: var(--ec-texte); background: var(--ec-fond); border: 1px solid var(--ec-bord); border-radius: 8px; }
+.ec120-form textarea { min-height: 110px; resize: vertical; }
+.ec120-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 16px; font: inherit; font-weight: 600;
+  border-radius: 8px; border: 1px solid var(--ec-accent); background: var(--ec-carte); color: var(--ec-accent); cursor: pointer; text-decoration: none; }
+.ec120-btn.ec120-principal { background: var(--ec-accent); color: var(--ec-accent-texte); }
+.ec120-btn.ec120-lien { border: 0; background: none; padding: 4px; min-height: 0; text-decoration: underline; }
+.ec120-btn[disabled] { opacity: .6; cursor: not-allowed; }
+.ec120-champs { margin: 12px 0; }
+.ec120-ligne { display: grid; grid-template-columns: 1fr; gap: 2px; padding: 6px 0; border-bottom: 1px solid var(--ec-bord); }
+@media (min-width: 600px) { .ec120-ligne { grid-template-columns: 40% 1fr; } }
+.ec120-ligne dt { font-weight: 600; } .ec120-ligne dd { margin: 0; }
+.ec120-action { border-top: 1px solid var(--ec-bord); margin-top: 16px; padding-top: 12px; }
+.ec120-empreinte code, .ec120 code { font-size: .85rem; word-break: break-all; }
+.ec120-fichiers { display: flex; flex-wrap: wrap; gap: 8px; }
+.ec120-mot { white-space: pre-wrap; background: var(--ec-fond); border-radius: 8px; padding: 10px; }
+.ec120-fil { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.ec120-msg { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--ec-bord); max-width: 100%; }
+.ec120-msg p { margin: 4px 0; white-space: pre-wrap; }
+.ec120-msg.ec120-moi { background: var(--ec-info-fond); }
+.ec120-msg audio { width: 100%; }
+.ec120-transcription { font-style: italic; }
+.ec120-tableau { overflow-x: auto; max-width: 100%; }
+.ec120-tableau table { border-collapse: collapse; width: 100%; min-width: 0; }
+.ec120-tableau caption { text-align: left; color: var(--ec-doux); padding-bottom: 6px; }
+.ec120-tableau th, .ec120-tableau td { padding: 8px; border-bottom: 1px solid var(--ec-bord); text-align: left; white-space: nowrap; }
+@media (max-width: 599px) {
+  .ec120-tableau thead { position: absolute; left: -9999px; }
+  .ec120-tableau tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--ec-bord); }
+  .ec120-tableau th, .ec120-tableau td { display: block; border: 0; padding: 2px 0; white-space: normal; }
+}
+.ec120-qr { max-width: 240px; margin: 12px auto; background: #fff; padding: 8px; border-radius: 8px; }
+.ec120-qr svg { width: 100%; height: auto; display: block; }
+.ec120-codes { columns: 2; list-style: none; padding: 0; }
+.ec120-piece { padding: 8px 0; }
+.ec120-vocal { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ec120-lien-apercu { text-decoration: underline; color: var(--ec-accent); }
+
+/* ------------------------------------------------------------------ bloc du dossier (cabinet) et aperçu */
+.ec120-section { margin: 16px 0; }
+.ec120-cartes { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.ec120-ccarte { border: 1px solid var(--ax-border, #d4d9e0); border-radius: 8px; padding: 12px; min-width: 0; overflow-wrap: anywhere; }
+.ec120-panneau, .ec120-voir { margin: 6px 0; }
+.ec120-cform { display: grid; gap: 6px; margin: 6px 0; max-width: 720px; }
+.ec120-cform textarea, .ec120-cform input:not([type=checkbox]):not([type=hidden]), .ec120-cform select { width: 100%; max-width: 100%; }
+.ec120-case { display: flex; gap: 6px; align-items: flex-start; font-weight: normal; }
+.ec120-sensible { border: 1px solid #b35c00; border-radius: 6px; }
+.ec120-relire { border-left: 4px solid #1f4f8f; padding-left: 10px; margin: 8px 0; }
+.ec120-pre { white-space: pre-wrap; font: inherit; margin: 4px 0; }
+.ec120-apercu { border: 2px dashed var(--ax-border, #8a96a3); border-radius: 10px; padding: 12px; margin-top: 8px; max-width: 100%; overflow: hidden; }
+.ec120-apercu .ec120-grille { grid-template-columns: 1fr; }
+.ec120-apercu .ec120-carte { background: transparent; border: 1px solid var(--ax-border, #d4d9e0); border-radius: 8px; padding: 10px; }
+.ec120-apercu .ec120-nav ul { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; }
+.ec120-apercu .ec120-liste { list-style: none; padding: 0; }
+.ec120-bandeau { font-weight: 600; margin: 0 0 8px; }
+.ec120-form-apercu { display: grid; gap: 6px; opacity: .85; }
+/* ==== v56120-standard.css ==== */
+/* AxiorHub 5.6.120 (lot ST) : page /accueil-administratif — le standard du cabinet (Appels, Messages, Appeler, Réglages). */
+.st120 [hidden]{display:none !important}
+.st120 .st120-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.st120 .st120-etat{margin:8px 0 12px}
+.st120 .st120-etat p{margin:4px 0;overflow-wrap:anywhere}
+.st120 .st120-onglets{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0;border-bottom:1px solid var(--line,#d9dee5)}
+.st120 .st120-onglets a{padding:8px 14px;border:1px solid transparent;border-bottom:none;border-radius:8px 8px 0 0;text-decoration:none;color:inherit}
+.st120 .st120-onglets a[aria-current="page"]{border-color:var(--line,#d9dee5);font-weight:600;background:var(--ax-surface,transparent)}
+.st120 .st120-badge{display:inline-block;padding:1px 8px;margin:0 2px;border-radius:999px;border:1px solid currentColor;font-size:.82em;font-weight:600;white-space:nowrap}
+.st120 .st120-urgent{color:var(--ax-danger,#b42318)}
+.st120 .st120-bientot{color:var(--ax-accent,#175cd3)}
+.st120 .st120-appel,.st120 .st120-message,.st120 .st120-programme{margin:10px 0;min-width:0}
+.st120 .st120-appel[data-urgence="1"]{border-left:4px solid var(--ax-danger,#b42318)}
+.st120 header h3{margin:0 0 2px;font-size:1.05rem;overflow-wrap:anywhere}
+.st120 .st120-meta{margin:0;font-size:.9em;opacity:.85;overflow-wrap:anywhere}
+.st120 .st120-resume{margin:6px 0;overflow-wrap:anywhere}
+.st120 .st120-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 0}
+.st120 .st120-coord{display:grid;grid-template-columns:minmax(8em,max-content) 1fr;gap:2px 12px;margin:8px 0}
+.st120 .st120-coord dt{font-weight:600}
+.st120 .st120-coord dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
+.st120 .st120-fil{list-style:none;padding:0;margin:6px 0;display:grid;gap:4px}
+.st120 .st120-fil li{padding:6px 10px;border-radius:8px;border:1px solid var(--line,#d9dee5);overflow-wrap:anywhere}
+.st120 .st120-fil li.st120-appelant{margin-left:1.5em}
+.st120 .st120-fil li.st120-signal{border-style:dashed;font-size:.9em}
+.st120 .st120-rattacher,.st120 .st120-ligne{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.st120 .st120-ligne input[type="text"]{flex:1 1 14em;min-width:0}
+.st120 .st120-champs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,16em),1fr));gap:8px 14px;margin:8px 0}
+.st120 .st120-champs label,.st120 .st120-large{display:grid;gap:4px;min-width:0}
+.st120 .st120-champs input,.st120 .st120-champs select,.st120 .st120-champs textarea,.st120 .st120-large textarea,.st120 select,.st120 textarea{font:inherit;max-width:100%;box-sizing:border-box}
+.st120 .st120-large{grid-column:1/-1;width:100%}
+.st120 .st120-large textarea{width:100%}
+.st120 .st120-case{display:flex !important;gap:8px;align-items:flex-start;grid-template-columns:none}
+.st120 .st120-jours{display:flex;flex-wrap:wrap;gap:4px 12px;border:1px solid var(--line,#d9dee5);border-radius:8px;padding:6px 10px;margin:6px 0}
+.st120 .st120-liste{list-style:none;padding:0}
+.st120 .st120-transcription{margin:8px 0;padding:6px 12px;border-left:3px solid var(--line,#d9dee5)}
+.st120 .st120-transcription p{margin:2px 0;overflow-wrap:anywhere;white-space:pre-wrap}
+.st120 .st120-compte-rendu{white-space:pre-wrap;overflow-wrap:anywhere;max-height:20em;overflow:auto;font-size:.88em}
+.st120 audio{width:100%;max-width:32em}
+.st120 .st120-simulateur summary,.st120 details summary{cursor:pointer}
+.st120 .st120-statut{min-height:1.2em;overflow-wrap:anywhere}
+.st120 .st120-propose{overflow-wrap:anywhere}
+@media (max-width:600px){
+  .st120 .st120-coord{grid-template-columns:1fr}
+  .st120 .st120-onglets a{padding:6px 10px}
+  .st120 .st120-fil li.st120-appelant{margin-left:.6em}
+}
+/* ==== v56120-situation.css ==== */
+/* AxiorHub 5.6.120 (lot AB) — « Situation du cabinet » (Aujourd'hui), « Situation du dossier », fenêtre des quatre actions (synthèse, relais,
+   transmission, interventions), confrères désignés. Jetons du thème (clair et sombre : --cds-*), une colonne à 390 px, aucun débordement. */
+.ab120-bloc, .ab120-dossier, .ab120-reglage { min-inline-size: 0; }
+.ab120-bloc { background: var(--cds-layer-01, var(--ws-surface, #f4f4f4)); border: 1px solid var(--cds-border-subtle-01, #e0e0e0); border-radius: .375rem;
+  padding: .75rem .875rem; margin-block: .75rem; display: flex; flex-direction: column; gap: .625rem; }
+.ab120-bloc-tete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: .5rem; }
+.ab120-bloc h2, .ab120-dossier h2 { margin: 0; font-size: 1.125rem; }
+.ab120-sous { margin: .125rem 0 0; color: var(--cds-text-secondary, #525252); font-size: .875rem; }
+.ab120-rubriques { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .625rem; }
+.ab120-rubrique { background: var(--cds-layer-02, var(--ws-bg, #ffffff)); border: 1px solid var(--cds-border-subtle-01, #e0e0e0); border-radius: .25rem;
+  border-inline-start: 4px solid var(--cds-interactive, #0f62fe); padding: .5rem .625rem; min-inline-size: 0; }
+.ab120-rubrique h3 { margin: 0 0 .375rem; font-size: .9375rem; display: flex; align-items: baseline; gap: .375rem; }
+.ab120-nombre { font-size: 1.25rem; font-weight: 700; color: var(--cds-text-primary, #161616); }
+.ab120-lignes, .ab120-liste, .ab120-docs { margin: 0; padding-inline-start: 1.125rem; display: flex; flex-direction: column; gap: .3125rem; }
+.ab120-lignes li, .ab120-liste li, .ab120-docs li { overflow-wrap: anywhere; font-size: .875rem; }
+.ab120-vide { list-style: none; margin-inline-start: -1.125rem; color: var(--cds-text-secondary, #525252); }
+.ab120-de, .ab120-quand, .ab120-cat, .ab120-type { color: var(--cds-text-secondary, #525252); font-size: .8125rem; }
+.ab120-dos { font-weight: 600; }
+.ab120-source { overflow-wrap: anywhere; }
+.ab120-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.ab120-court, .ab120-resume { margin: 0; font-weight: 600; }
+.ab120-avertir, .ab120-rappel { margin: 0; padding: .375rem .625rem; background: var(--cds-notification-background-warning, #fcf4d6);
+  border-inline-start: 4px solid var(--cds-support-warning, #8e6a00); color: var(--cds-text-primary, #161616); font-size: .875rem; }
+.ab120-pastille { display: inline-block; padding: 0 .375rem; border-radius: .75rem; font-size: .75rem; font-weight: 600; border: 1px solid currentColor; }
+.ab120-confirmee { color: #0e6027; background: #defbe6; }
+.ab120-a_verifier { color: #6f4e00; background: #fcf4d6; }
+.ab120-en_cours, .ab120-prevue { color: #0043ce; background: #edf5ff; }
+.ab120-erreur, .ab120-statut[data-erreur] { color: var(--cds-text-error, #da1e28); }
+.ab120-ia { border: 1px dashed var(--cds-border-strong-01, #8d8d8d); padding: .5rem .625rem; border-radius: .25rem; }
+.ab120-ia-tete { margin: 0; font-weight: 700; }
+.ab120-relire { margin: .5rem 0; padding: .375rem .625rem; border-inline-start: 4px solid var(--cds-interactive, #0f62fe);
+  background: var(--cds-layer-02, #ffffff); display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.ab120-dossier .ab120-rubriques { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ab120-deleg { border-block-end: 1px solid var(--cds-border-subtle-01, #e0e0e0); padding-block-end: .5rem; }
+.ab120-deleg:last-of-type { border-block-end: 0; }
+.ab120-reglage .ab120-form { display: flex; flex-direction: column; gap: .5rem; max-inline-size: 40rem; }
+
+/* fenêtre de dialogue */
+.ab120-dialogue { inline-size: min(64rem, calc(100vw - 2rem)); max-block-size: calc(100vh - 2rem); padding: 0; border: 1px solid var(--cds-border-subtle-01, #e0e0e0);
+  border-radius: .5rem; background: var(--cds-background, var(--ws-bg, #ffffff)); color: var(--cds-text-primary, #161616); }
+.ab120-dialogue::backdrop { background: rgba(22, 22, 22, .5); }
+.ab120-cadre { display: flex; flex-direction: column; max-block-size: calc(100vh - 2rem); }
+.ab120-tete { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .75rem 1rem; border-block-end: 1px solid var(--cds-border-subtle-01, #e0e0e0); }
+.ab120-tete h2 { margin: 0; font-size: 1.125rem; }
+.ab120-tete h2:focus { outline: none; }
+.ab120-fermer { min-inline-size: 2.5rem; font-size: 1.25rem; line-height: 1; }
+.ab120-corps { padding: .75rem 1rem; overflow-y: auto; display: flex; flex-direction: column; gap: .75rem; min-block-size: 6rem; }
+.ab120-statut { margin: 0; padding: .5rem 1rem; border-block-start: 1px solid var(--cds-border-subtle-01, #e0e0e0); min-block-size: 1.25rem; font-size: .875rem; }
+.ab120-section { display: flex; flex-direction: column; gap: .375rem; min-inline-size: 0; }
+.ab120-section h3, .ab120-section h4, .ab120-fiche h3 { margin: .25rem 0; }
+.ab120-fiche { border-block-end: 1px solid var(--cds-border-subtle-01, #e0e0e0); padding-block-end: .75rem; display: flex; flex-direction: column; gap: .5rem; }
+.ab120-form { display: flex; flex-direction: column; gap: .5rem; min-inline-size: 0; }
+.ab120-choix { border: 1px solid var(--cds-border-subtle-01, #e0e0e0); border-radius: .25rem; padding: .375rem .625rem; margin: 0; display: flex;
+  flex-wrap: wrap; gap: .25rem 1rem; min-inline-size: 0; max-block-size: 14rem; overflow-y: auto; }
+.ab120-choix legend { font-weight: 600; font-size: .875rem; }
+.ab120-case { display: inline-flex; gap: .375rem; align-items: baseline; overflow-wrap: anywhere; }
+.ab120-champ { margin: 0; display: flex; flex-wrap: wrap; gap: .25rem .5rem; align-items: center; }
+.ab120-champ select, .ab120-champ input { max-inline-size: 100%; }
+.ab120-journal ol { padding-inline-start: 1.25rem; font-size: .8125rem; }
+[data-ab120-action]:focus-visible, [data-ab120-fiche]:focus-visible, .ab120-dialogue a:focus-visible, .ab120-dialogue button:focus-visible,
+.ab120-dialogue input:focus-visible, .ab120-dialogue select:focus-visible { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: 2px; }
+
+/* sombre : pastilles et fonds contrastés (≥ 4,5:1) */
+:root[data-theme="dark"] .ab120-confirmee { color: #6fdc8c; background: #044317; }
+:root[data-theme="dark"] .ab120-a_verifier { color: #f1c21b; background: #3d2f00; }
+:root[data-theme="dark"] .ab120-en_cours, :root[data-theme="dark"] .ab120-prevue { color: #a6c8ff; background: #001d6c; }
+:root[data-theme="dark"] .ab120-avertir, :root[data-theme="dark"] .ab120-rappel { background: #3d2f00; color: #f4f4f4; border-inline-start-color: #f1c21b; }
+:root[data-theme="dark"] .ab120-dialogue { background: var(--cds-background, #161616); color: var(--cds-text-primary, #f4f4f4); }
+:root[data-theme="dark"] .ab120-nombre { color: var(--cds-text-primary, #f4f4f4); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .ab120-confirmee { color: #6fdc8c; background: #044317; }
+  :root:not([data-theme="light"]) .ab120-a_verifier { color: #f1c21b; background: #3d2f00; }
+  :root:not([data-theme="light"]) .ab120-en_cours, :root:not([data-theme="light"]) .ab120-prevue { color: #a6c8ff; background: #001d6c; }
+}
+
+@media (max-width: 1100px) { .ab120-rubriques { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) {
+  .ab120-rubriques, .ab120-dossier .ab120-rubriques { grid-template-columns: minmax(0, 1fr); }
+  .ab120-actions .ax-btn { inline-size: 100%; }
+  .ab120-dialogue { inline-size: calc(100vw - 1rem); max-block-size: calc(100vh - 1rem); }
+  .ab120-corps { padding: .625rem; }
+}
+
+/* 5.6.120 (recette GitHub) : résumé compact d'Aujourd'hui — une ligne de titre (titre, horizon, avertissement court, actions, vue détaillée),
+   un élément par rubrique sur une ligne ; le détail reste dans la vue détaillée. */
+.ab120-compact { padding: .5rem .75rem; gap: .375rem; margin-block: .5rem; }
+.ab120-compact .ab120-bloc-tete { align-items: center; gap: .25rem .75rem; }
+.ab120-compact .ab120-bloc-tete h2 { font-size: 1rem; }
+.ab120-compact .ab120-tete-actions { margin-inline-start: auto; display: flex; flex-wrap: wrap; gap: .25rem; align-items: center; }
+.ab120-compact .ab120-actions { gap: .25rem; }
+.ab120-compact .ab120-actions .ax-btn, .ab120-compact .ab120-tete-actions > .ax-btn { min-block-size: 2rem; padding-block: .125rem; }
+.ab120-avertir-court { padding: .125rem .5rem; font-size: .8125rem; }
+.ab120-compact .ab120-rubriques { gap: .375rem; }
+.ab120-compact .ab120-rubrique { padding: .25rem .5rem; }
+.ab120-compact .ab120-rubrique h3 { margin: 0 0 .125rem; font-size: .875rem; }
+.ab120-compact .ab120-nombre { font-size: 1rem; }
+.ab120-compact .ab120-lignes { padding-inline-start: 0; list-style: none; }
+.ab120-compact .ab120-lignes li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .8125rem; }
+.ab120-compact .ab120-vide { margin-inline-start: 0; }
+.ab120-compact .ab120-rubrique > .ab120-de { display: none; }   /* « et N autre(s) » : dans la vue détaillée */
+@media (max-width: 1100px) { .ab120-compact .ab120-rubriques { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .ab120-compact .ab120-rubriques { grid-template-columns: minmax(0, 1fr); }
+  .ab120-compact .ab120-tete-actions { margin-inline-start: 0; } }
+.ab120-compact .ab120-bloc-tete { justify-content: flex-start; }
+.ab120-compact .ab120-rubrique h3 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.ab120-compact .ab120-actions .ax-btn, .ab120-compact .ab120-tete-actions > .ax-btn { font-size: .8125rem; padding-inline: .375rem; }
+/* deux lignes : titre, horizon, quatre compteurs (une puce chacun), avertissement ; puis les actions. Les éléments : vue détaillée. */
+.ab120-compact .ab120-bloc-tete { flex-wrap: wrap; align-items: center; gap: .25rem .625rem; }
+.ab120-compact .ab120-bloc-tete .ab120-rubriques { display: flex; flex-wrap: wrap; gap: .375rem; }
+.ab120-compact .ab120-rubrique { padding: .125rem .5rem; border-inline-start-width: 3px; }
+.ab120-compact .ab120-rubrique h3 { margin: 0; font-size: .8125rem; font-weight: 600; }
+.ab120-compact .ab120-nombre { font-size: .875rem; }
+.ab120-compact .ab120-rubrique .ab120-lignes, .ab120-compact .ab120-rubrique > .ab120-de { display: none; }
+.ab120-compact > .ab120-tete-actions { display: flex; flex-wrap: wrap; gap: .25rem; align-items: center; margin-inline-start: 0; }
+.ab120-compact .ab120-rubriques { grid-template-columns: none; }
+/* une ligne : les quatre actions dans le menu « Organiser le suivi » (liste sous le bouton, au clavier comme à la souris) */
+.ab120-compact .ab120-tete-actions { margin-inline-start: auto; display: flex; flex-wrap: wrap; gap: .25rem; align-items: center; }
+.ab120-organiser { position: relative; }
+.ab120-organiser > summary { list-style: none; cursor: pointer; min-block-size: 2rem; display: inline-flex; align-items: center; font-size: .8125rem; }
+.ab120-organiser > summary::-webkit-details-marker { display: none; }
+.ab120-organiser > summary::after { content: " ▾"; }
+.ab120-organiser[open] > .ab120-actions { position: absolute; inset-inline-end: 0; inset-block-start: calc(100% + .25rem); z-index: 30; flex-direction: column;
+  align-items: stretch; min-inline-size: 18rem; padding: .375rem; background: var(--cds-layer-01, var(--ws-surface, #fff));
+  border: 1px solid var(--cds-border-subtle-01, #e0e0e0); border-radius: .25rem; box-shadow: 0 2px 6px rgba(0, 0, 0, .2); }
+.ab120-organiser[open] > .ab120-actions .ax-btn { justify-content: flex-start; text-align: start; }
+.ab120-organiser > summary:focus-visible { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: 2px; }
+/* colonne de droite (5.6.120) : la Situation précède « Ma journée », dans la même zone à défilement propre */
+.f120-droite { display: flex; flex-direction: column; gap: .5rem; min-inline-size: 0; }
+.f120-droite > .ab120-compact { margin-block: 0; }
+.ab120-organiser > summary.ax-btn { min-block-size: 2rem; block-size: auto; padding: .125rem .5rem; line-height: 1.5; }
+.f120-droite > .t88-item { min-width: 0; }
+#c530.f100 .f120-droite > .t88-item > .c530-card { margin-top: 0; }
+/* ==== v56120-preuves.css ==== */
+/* AxiorHub 5.6.120 (lots PV4) — « Banc de missions » dans la page « Banc d'essai et état des fonctions » : statut par mission (qualifiée /
+   expérimentale), règle et seuil affichés, derniers passages et saisie des minutes de correction. Jetons Carbon (clair et sombre), une colonne
+   à 390 px, aucun débordement. */
+.pv4-banc { overflow-wrap: anywhere; min-inline-size: 0; }
+.pv4-regle { margin: .25rem 0 .5rem; padding: .375rem .625rem; border-inline-start: 4px solid var(--cds-interactive, #0f62fe);
+  background: var(--cds-layer-02, var(--ws-surface, #f4f4f4)); color: var(--cds-text-primary, #161616); border-radius: .25rem; }
+.pv4-badge { display: inline-block; font-size: .75rem; font-weight: 600; padding: .0625rem .5rem; border-radius: 1rem; border: 1px solid var(--cds-border-strong-01, #8d8d8d);
+  color: var(--cds-text-primary, #161616); background: var(--cds-layer-01, var(--ws-bg, #ffffff)); white-space: nowrap; }
+.pv4-badge.pv4-qualifiee { border-color: var(--cds-support-success, #198038); color: var(--cds-support-success, #198038); }
+.pv4-badge.pv4-experimentale { border-color: var(--cds-support-warning, #8e6a00); background: var(--cds-notification-background-warning, #fcf4d6); }
+.pv4-passage { border-block-end: 1px solid var(--cds-border-subtle-01, #e0e0e0); padding-block: .375rem; }
+.pv4-passage > summary { cursor: pointer; font-weight: 600; }
+.pv4-passage ul { margin: .25rem 0; padding-inline-start: 1.125rem; }
+.pv4-passage li.pv4-echec { color: var(--cds-text-error, #da1e28); }
+.pv4-passage li.pv4-non_evalue { color: var(--cds-text-secondary, #525252); font-style: italic; }
+.pv4-correction { display: flex; flex-wrap: wrap; gap: .5rem; align-items: flex-end; }
+@media (max-width: 600px) {
+  .pv4-table th:nth-child(5), .pv4-table td:nth-child(5) { display: none; }
+  .pv4-correction { flex-direction: column; align-items: stretch; }
+}
+/* ==== v56120-qb.css ==== */
+/* AxiorHub 5.6.120 (lot QB) — onglet Juridiction d'un dossier québécois : délais (registre québécois), actes et dépôt au greffe, ouverture de
+   mandat, modèles d'actes. Une colonne à 390 px, aucun débordement horizontal ; l'état courant d'un acte se lit sans la couleur (aria-current). */
+.qb-carte { min-inline-size: 0; overflow-wrap: anywhere; }
+.qb-carte h3 { margin-block: .75rem .25rem; }
+.qb-liste, .qb-echeances, .qb-ordonnances, .qb-actes { margin: 0; padding-inline-start: 1.125rem; display: flex; flex-direction: column; gap: .375rem; min-inline-size: 0; }
+.qb-actes { list-style: none; padding-inline-start: 0; }
+.qb-echeance, .qb-acte { border-block-end: 1px solid var(--cds-border-subtle-01, #e0e0e0); padding-block-end: .5rem; min-inline-size: 0; }
+.qb-echeance:last-child, .qb-acte:last-child { border-block-end: 0; }
+.qb-echeance[data-qb-statut="a_verifier"] > span, .qb-echeance[data-qb-statut="hors_periode"] > span { font-weight: 600; color: var(--cds-text-error, #a2191f); }
+.qb-echeance[data-qb-statut="confirmee"] > span { font-weight: 600; color: var(--cds-support-success, #198038); }
+.qb-origine { margin: .25rem 0; font-size: .875rem; }
+.qb-etapes { display: flex; flex-wrap: wrap; gap: .25rem; margin: .375rem 0; padding: 0; list-style: none; }
+.qb-etape { border: 1px solid var(--cds-border-subtle-01, #c6c6c6); border-radius: 999px; padding: .125rem .5rem; font-size: .8125rem; }
+.qb-etape.qb-fait { background: var(--cds-layer-02, #f4f4f4); }
+.qb-etape.qb-fait::before { content: "✓ "; }
+.qb-etape.qb-courant { border-width: 2px; border-color: var(--cds-interactive, #0f62fe); font-weight: 600; }
+.qb-etape.qb-a-venir { color: var(--cds-text-secondary, #525252); }
+.qb-etat-libelle { margin: .125rem 0; font-weight: 600; }
+.qb-circuit { border-inline-start: 4px solid var(--cds-interactive, #0f62fe); padding: .5rem .75rem; background: var(--cds-layer-02, #f4f4f4); border-radius: .25rem; }
+.qb-avert { font-size: .875rem; margin: .375rem 0 0; }
+.qb-dl { display: grid; gap: .25rem; margin: .25rem 0; }
+.qb-dl dt { font-weight: 600; }
+.qb-dl dd { margin: 0; }
+.qb-details { margin: .5rem 0; }
+.qb-form { min-inline-size: 0; }
+.qb-table th, .qb-table td { overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .qb-carte .d98-grille { grid-template-columns: 1fr; }
+  .qb-table { display: block; overflow-x: auto; max-inline-size: 100%; }
+}
+/* ==== v56120-confidentialite.css ==== */
+/* AxiorHub 5.6.120 (lot QD) — Paramètres › Cabinet › Confidentialité (Loi 25 : où vont les données, évaluations, ententes, flux, incidents,
+   demandes), Sources du Québec et du Canada, Langue et formats, carte « Registres des entreprises » du dossier. Une colonne à 390 px, aucun
+   débordement horizontal : les tableaux défilent dans leur zone. */
+.l25-bandeau { background: var(--cds-notification-background-info, #edf5ff); border-inline-start: 4px solid var(--cds-support-info, #0043ce);
+  padding: .5rem .75rem; margin: .5rem 0; overflow-wrap: anywhere; }
+.l25-rappels { background: var(--cds-notification-background-warning, #fcf4d6); border-inline-start: 4px solid var(--cds-support-warning, #8e6a00);
+  padding: .5rem .75rem; margin: .5rem 0; }
+.l25-rappels h3 { margin: 0 0 .25rem; font-size: .9375rem; }
+.l25-rappels ul, .l25-restrictions, .l9-charte { margin: 0; padding-inline-start: 1.125rem; display: flex; flex-direction: column; gap: .25rem; }
+.l25, .sqc, .l9, .rqc-carte { min-inline-size: 0; max-inline-size: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
+.l25-table-zone { inline-size: 100%; max-inline-size: 100%; min-inline-size: 0; overflow-x: auto; margin: .375rem 0; }
+.l25-table-zone > table { min-inline-size: 34rem; }
+.l25-table-zone th { overflow-wrap: normal; word-break: normal; }
+.l25-table td, .l25-table th { overflow-wrap: anywhere; vertical-align: top; }
+.l25-bloc { border: 1px solid var(--cds-border-subtle-01, #e0e0e0); border-radius: .375rem; padding: .375rem .75rem; margin: .5rem 0; min-inline-size: 0; }
+.l25-bloc > summary { cursor: pointer; font-weight: 600; padding: .25rem 0; }
+.l25-sous { margin: .5rem 0; }
+.l25-resume { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .25rem 1rem; margin: .25rem 0 .5rem; }
+.l25-resume dt { font-size: .75rem; color: var(--cds-text-secondary, #525252); }
+.l25-resume dd { margin: 0; overflow-wrap: anywhere; }
+.l25-form { display: flex; flex-direction: column; gap: .5rem; min-inline-size: 0; }
+.l25-champ, .l25-champ input, .l25-champ select, .l25-champ textarea { max-inline-size: 100%; min-inline-size: 0; box-sizing: border-box; }
+.l25-champ input, .l25-champ select, .l25-champ textarea { inline-size: 100%; }
+.l25-aide { display: block; font-size: .75rem; color: var(--cds-text-secondary, #525252); font-weight: 400; }
+.l25-etape, .l25-groupe { border: 1px solid var(--cds-border-subtle-01, #e0e0e0); border-radius: .375rem; padding: .5rem .75rem; margin: 0; min-inline-size: 0;
+  display: flex; flex-direction: column; gap: .5rem; }
+.l25-etape { border-inline-start: 4px solid var(--cds-interactive, #0f62fe); }
+.l25-etape > legend { font-weight: 600; padding: 0 .25rem; }
+.l25-groupe > legend { font-size: .8125rem; font-weight: 600; }
+.l25-case { display: flex; gap: .5rem; align-items: baseline; overflow-wrap: anywhere; }
+.l25-signer { font-weight: 600; padding: .375rem .5rem; background: var(--cds-layer-02, #f4f4f4); border-radius: .25rem; }
+.l25-retard { color: var(--cds-text-error, #da1e28); font-weight: 600; }
+.l25-conservation { margin-block-start: .75rem; }
+.sqc-form, .rqc-form { display: flex; flex-direction: column; gap: .5rem; max-inline-size: 40rem; }
+.sqc-form input, .rqc-form input, .rqc-form select { inline-size: 100%; max-inline-size: 100%; box-sizing: border-box; }
+.rqc-guide { border: 1px solid var(--cds-border-subtle-01, #e0e0e0); border-radius: .375rem; padding: .25rem .625rem; margin: .375rem 0; }
+.rqc-guide > summary { cursor: pointer; font-weight: 600; }
+.rqc-guide ol { margin: .25rem 0; padding-inline-start: 1.25rem; }
+.rqc-guide .ax-btn { white-space: normal; text-align: start; }
+.l9-a-reverifier { border-inline-start: 3px solid var(--cds-support-warning, #8e6a00); padding-inline-start: .375rem; }
+
+@media (max-width: 600px) {
+  .l25-bloc { padding: .25rem .5rem; }
+  .l25-etape, .l25-groupe { padding: .375rem .5rem; }
+  .l25-form .d98-actions .ax-btn, .sqc-form .ax-btn, .rqc-form .ax-btn { inline-size: 100%; }
+}
+/* ==== v56120-postes.css ==== */
+/* AxiorHub 5.6.120 (lot PV2) — plusieurs postes sans serveur Linux : « Ne rien perdre », autorité de secours et bascule, rôles, détenteurs,
+   conflits (champs à trancher), recommandation de chiffrement du disque. Jetons du thème (clair et sombre : --cds-*), une colonne à 390 px,
+   aucun débordement horizontal. */
+.s120-perte li, .s108 [data-s120-detenteurs] li, .s108 [data-s120-roles] li { overflow-wrap: anywhere; }
+.s120-alerte { color: var(--cds-text-error, #a2191f); font-weight: 600; }
+li.s120-alerte, p.s120-alerte { padding: .375rem .625rem; background: var(--cds-notification-background-error, #fff1f1);
+  border-inline-start: 4px solid var(--cds-support-error, #da1e28); color: var(--cds-text-primary, #161616); font-weight: 400; list-style: none; }
+.s120-reco { margin: .5rem 0; padding: .375rem .625rem; background: var(--cds-notification-background-warning, #fcf4d6);
+  border-inline-start: 4px solid var(--cds-support-warning, #8e6a00); color: var(--cds-text-primary, #161616); font-size: .875rem; list-style: none;
+  overflow-wrap: anywhere; }
+.s108 [data-s120-autorite] { overflow-wrap: anywhere; }
+.s108 [data-s120-conflit] table { max-inline-size: 100%; }
+@media (max-width: 600px) {
+  .s108 [data-s120-conflit] table, .s108 [data-s120-conflit] tbody, .s108 [data-s120-conflit] tr { display: block; }
+  .s108 [data-s120-conflit] th, .s108 [data-s120-conflit] td { display: block; inline-size: auto; }
+  .s108 .s108-ligne select, .s108 .s108-ligne input:not([type=checkbox]) { max-inline-size: 100%; }
+}
+/* ==== v56120-methodes.css ==== */
+/* AxiorHub 5.6.120 (lots PV3 et PV6) — Paramètres › Méthodes du cabinet : quatre cartes (exporter mes méthodes, importer des méthodes,
+   exporter un parcours, importer un paquet), aperçu de l'import (tableau défilant dans son cadre, jamais la page), paquets en quarantaine.
+   Une colonne à 390 px, aucun débordement de la page ; couleurs des jetons Carbon (clair et sombre). */
+:root { --m120pv-charge: 1; }
+.m120pv { display: flex; flex-direction: column; gap: .75rem; min-inline-size: 0; overflow-wrap: anywhere; }
+.m120pv > h2 { margin: 0; }
+.m120pv-cartes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: .75rem; align-items: start; }
+.m120pv-carte, .m120pv-paquet, .m120pv-apercu { background: var(--cds-layer-02, var(--ws-surface, #f4f4f4)); color: var(--cds-text-primary, #161616);
+  border: 1px solid var(--cds-border-subtle-01, #e0e0e0); border-radius: .375rem; padding: .75rem; display: flex; flex-direction: column; gap: .5rem;
+  min-inline-size: 0; }
+.m120pv-carte > h3, .m120pv-paquet > h4, .m120pv-apercu > h4 { margin: 0; font-size: 1rem; }
+.m120pv-carte > p, .m120pv-apercu > p { margin: 0; }
+.m120pv-apercu { border-inline-start: 4px solid var(--cds-support-warning, #8e6a00); }
+.m120pv-paquet { border-inline-start: 4px solid var(--cds-interactive, #0f62fe); }
+.m120pv-paquet[data-etat="active"] { border-inline-start-color: var(--cds-support-success, #198038); }
+.m120pv-comptes { margin: 0; padding-inline-start: 1.125rem; font-size: .875rem; columns: 2 12rem; }
+.m120pv-form { display: flex; flex-direction: column; gap: .5rem; }
+.m120pv-form label, .m120pv-fichier, .m120pv-note { display: flex; flex-direction: column; gap: .25rem; font-weight: 600; font-size: .875rem; }
+.m120pv-form input:not([type=checkbox]), .m120pv-form select, .m120pv-form textarea, .m120pv-fichier input, .m120pv-note input {
+  inline-size: 100%; box-sizing: border-box; font: inherit; font-weight: 400; padding: .375rem .5rem; min-block-size: 2.5rem;
+  background: var(--cds-field-01, var(--ws-bg, #ffffff)); color: var(--cds-text-primary, #161616); border: 1px solid var(--cds-border-strong-01, #8d8d8d);
+  border-radius: .25rem; }
+.m120pv-form label.m120pv-case, .m120pv-relire > label:first-child { flex-direction: row; align-items: center; gap: .5rem; font-weight: 400; }
+.m120pv-message { margin: 0; min-block-size: 1.25rem; font-weight: 600; }
+.m120pv-message.m120pv-erreur { color: var(--cds-text-error, #da1e28); }
+.m120pv-table { overflow-x: auto; max-inline-size: 100%; }
+.m120pv-table table { border-collapse: collapse; inline-size: 100%; font-size: .875rem; }
+.m120pv-table th, .m120pv-table td { text-align: start; vertical-align: top; padding: .375rem .5rem; border-block-end: 1px solid var(--cds-border-subtle-01, #e0e0e0); }
+.m120pv-table td p { margin: .125rem 0 0; font-size: .8125rem; }
+.m120pv-choix { border: 0; margin: .25rem 0 0; padding: 0; display: flex; flex-direction: column; gap: .25rem; }
+.m120pv-choix label { display: flex; gap: .375rem; align-items: baseline; font-weight: 400; }
+.m120pv-statut { display: inline-block; font-size: .75rem; font-weight: 600; padding: .0625rem .5rem; border-radius: 1rem; border: 1px solid currentColor; white-space: nowrap; }
+.m120pv-nouveau, .m120pv-active { color: var(--cds-support-success, #198038); }
+.m120pv-different, .m120pv-quarantaine { color: var(--cds-support-warning, #8e6a00); }
+.m120pv-refuse { color: var(--cds-text-error, #da1e28); }
+.m120pv-identique { color: var(--cds-text-secondary, #525252); }
+.m120pv-actions, .m120pv-relire { margin: 0; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.m120pv-fiche { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .125rem .75rem; margin: 0; font-size: .875rem; }
+.m120pv-fiche dt { font-weight: 600; } .m120pv-fiche dd { margin: 0; min-inline-size: 0; }
+.m120pv-modeles, .m120pv-etapes { margin: 0; padding-inline-start: 1.125rem; display: flex; flex-direction: column; gap: .25rem; font-size: .875rem; }
+.m120pv-etapes code { font-size: .75rem; }
+.m120pv-paquets { display: flex; flex-direction: column; gap: .75rem; }
+.m120pv-paquets > h3 { margin: 0; }
+.m120pv-sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 640px) {
+  .m120pv-fiche { grid-template-columns: minmax(0, 1fr); }
+  .m120pv-fiche dd { margin-block-end: .25rem; }
+  .m120pv-table th:first-child, .m120pv-table td:first-child { display: none; }
+}
 /* ==== v56112.css ==== */
 /* AxiorHub 5.6.112 : survol lisible des onglets et des liens de navigation du contenu ; page « Conversations IA » (Open WebUI). */
 
@@ -9629,6 +10519,10 @@ body:not([data-details-techniques]) #ws-ai-dock .mission567-card > .ax108-recu:n
 :root[data-style=epure] body[data-carbon] .ws-tabs a[aria-current=page], :root[data-style=epure] body[data-carbon] .ws-tabs a[aria-selected=true],
 :root[data-style=epure] body[data-carbon] .ui89-onglets [role=tab][aria-selected=true], :root[data-style=epure] body[data-carbon] [role=tablist] [role=tab][aria-selected=true] {
   border-bottom-color: var(--cds-text-primary); color: var(--cds-text-primary); font-weight: 600; }
+/* 5.6.120 : une pastille d'onglet choisie (« Briefing du matin »…) a un fond d'accent, qui est la couleur du texte en Épuré : son texte passe
+   en couleur inverse (sinon noir sur noir en clair, blanc sur blanc en sombre) ; le trait du texte reste pour les onglets soulignés */
+:root[data-style=epure] body[data-carbon] .c530-pill[role=tab][aria-selected=true], :root[data-style=epure] body[data-carbon] .c530-pill[aria-pressed=true] {
+  color: var(--cds-text-inverse); }
 :root[data-style=epure] body[data-carbon] .ws-tabs a:hover, :root[data-style=epure] body[data-carbon] .ui89-onglets [role=tab]:hover { border-radius: var(--ax-rayon) var(--ax-rayon) 0 0; }
 
 /* ------------------------------------------------------------------ menu de gauche : gris-50 (clair), gris-950 (sombre), 13 px */

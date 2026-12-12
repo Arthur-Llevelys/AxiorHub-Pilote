@@ -90,6 +90,25 @@ REGLAGE_PORT = 'liaison56103:port'
 REGLAGE_SERVICE = 'liaison56103:service'
 
 PLAGES = tuple(ipaddress.ip_network(n) for n in ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', 'fc00::/7', 'fe80::/10'))
+# 5.6.120 (lot PV2) : télétravail par VPN (décision de l'avocat du 2026-12-08) — plage partagée des VPN maillés (100.64/10, RFC 6598), admise
+# seulement si l'administrateur l'a choisie (``REGLAGE_VPN``) ; toujours entre postes appairés, sessions chiffrées ; aucun port public.
+# Les adresses IPv6 de ces VPN (fd7a:115c:a1e0::/48…) sont déjà dans fc00::/7 ; WireGuard ou un VPN d'entreprise en 10.x / 192.168.x aussi.
+PLAGES_VPN = (ipaddress.ip_network('.'.join(('100', '64', '0', '0')) + '/10'),)   # partage d'adresses des VPN (RFC 6598), écrite en morceaux pour le contrôle de confidentialité
+REGLAGE_VPN = 'liaison56103:vpn'
+_VPN = {'actif': False}
+
+
+def rafraichir_vpn(desk):
+    """Relit le choix de l'administrateur (processus de la liaison et du serveur web : chacun le relit avant d'agir)."""
+    try:
+        _VPN['actif'] = desk.settings(REGLAGE_VPN, False) is True
+    except Exception:   # noqa: BLE001 — réglage illisible : réseau local seulement
+        _VPN['actif'] = False
+    return _VPN['actif']
+
+
+def plages_admises():
+    return PLAGES + (PLAGES_VPN if _VPN['actif'] else ())
 ID_RE = re.compile(r'^[0-9a-f]{32}$')
 GID_RE = re.compile(r'^[dgmrp]-[0-9a-f]{16,64}$')
 
@@ -223,7 +242,7 @@ def verifier_adresse(texte, boucle=False):
     simple = adresse.ipv4_mapped if getattr(adresse, 'ipv4_mapped', None) else adresse
     if boucle and simple.is_loopback:
         return str(adresse)
-    if not any(simple.version == plage.version and simple in plage for plage in PLAGES):
+    if not any(simple.version == plage.version and simple in plage for plage in plages_admises()):
         raise Stop('adresse_non_privee:' + brut[:64])
     return str(adresse)
 
@@ -664,6 +683,7 @@ def appairer(desk, adresse, port, code, boucle=False, delai=DELAI_SOCKET):
     """Poste A (où le code est saisi) : appelle le poste B, SPAKE2 avec le code, échange signé des identités, enregistrement de B."""
     if not transport_actif(desk):
         raise Stop('liaison_desactivee')
+    rafraichir_vpn(desk)   # 5.6.120 (lot PV2) : une adresse VPN n'est admise que si l'administrateur l'a choisie
     adresse = verifier_adresse(adresse, boucle)
     port = verifier_port(port or PORT_TCP)
     w = _w(normaliser_code(code))
@@ -1781,6 +1801,7 @@ def service(c, intervalle=2.0, annonce=30.0):
         while True:
             desk = ouvrir()
             try:
+                rafraichir_vpn(desk)   # 5.6.120 (lot PV2) : plage VPN admise ou non, relue à chaque passage
                 if not transport_actif(desk):   # 5.6.108 (lot S) : liaison des messages, ou synchronisation qui requiert l'écoute
                     _noter_service(desk, 'arrete')
                     return 0

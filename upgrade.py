@@ -23,8 +23,8 @@ import uuid
 BASE = Path('/opt/axiorhub-mail-agent')
 CONFIG = Path('/etc/axiorhub-mail-agent/config.json')
 STATE = Path('/var/lib/axiorhub-mail-agent')
-VERSION = '5.6.119'
-SUPPORTED_PREVIOUS = ('3.5.0','3.5.1','3.6.0','3.6.1','3.6.2','3.6.3','3.6.4','3.6.5','3.7.0','3.8.0','3.8.1','3.9.0','3.9.1','3.9.2','3.9.3','4.0.0','4.1.0','4.1.1','4.2.0','4.3.0','4.3.1','4.4.0','4.5.0','4.6.0','4.7.0','4.8.0','4.9.0','5.0.0','5.0.1','5.1.0','5.2.0','5.2.1','5.3.0','5.4.0','5.5.0','5.6.0','5.6.1','5.6.2','5.6.3','5.6.4','5.6.5','5.6.6','5.6.7','5.6.8','5.6.9','5.6.10','5.6.11','5.6.12','5.6.13','5.6.14','5.6.15','5.6.16','5.6.17','5.6.18','5.6.19','5.6.20','5.6.21','5.6.22','5.6.23','5.6.24','5.6.25','5.6.26','5.6.27','5.6.28','5.6.29','5.6.30','5.6.31','5.6.32','5.6.33','5.6.34','5.6.35','5.6.36','5.6.37','5.6.38','5.6.39','5.6.40','5.6.41','5.6.42','5.6.43','5.6.44','5.6.45','5.6.46','5.6.47','5.6.48','5.6.49','5.6.50','5.6.51','5.6.52','5.6.53','5.6.54','5.6.55','5.6.56','5.6.57','5.6.58','5.6.59','5.6.60','5.6.61','5.6.62','5.6.63','5.6.64','5.6.65','5.6.66','5.6.67','5.6.68','5.6.69','5.6.70','5.6.71','5.6.72','5.6.73','5.6.74','5.6.75','5.6.76','5.6.77','5.6.78','5.6.79','5.6.80','5.6.81','5.6.82','5.6.83','5.6.84','5.6.85','5.6.86','5.6.87','5.6.88','5.6.89','5.6.90','5.6.91','5.6.92','5.6.93','5.6.94','5.6.95','5.6.96','5.6.97','5.6.98','5.6.99','5.6.100','5.6.101','5.6.102','5.6.103','5.6.104','5.6.105','5.6.106','5.6.107','5.6.108','5.6.109','5.6.110','5.6.111','5.6.112','5.6.113','5.6.114','5.6.115','5.6.116','5.6.117','5.6.118')
+VERSION = '5.6.120'
+SUPPORTED_PREVIOUS = ('3.5.0','3.5.1','3.6.0','3.6.1','3.6.2','3.6.3','3.6.4','3.6.5','3.7.0','3.8.0','3.8.1','3.9.0','3.9.1','3.9.2','3.9.3','4.0.0','4.1.0','4.1.1','4.2.0','4.3.0','4.3.1','4.4.0','4.5.0','4.6.0','4.7.0','4.8.0','4.9.0','5.0.0','5.0.1','5.1.0','5.2.0','5.2.1','5.3.0','5.4.0','5.5.0','5.6.0','5.6.1','5.6.2','5.6.3','5.6.4','5.6.5','5.6.6','5.6.7','5.6.8','5.6.9','5.6.10','5.6.11','5.6.12','5.6.13','5.6.14','5.6.15','5.6.16','5.6.17','5.6.18','5.6.19','5.6.20','5.6.21','5.6.22','5.6.23','5.6.24','5.6.25','5.6.26','5.6.27','5.6.28','5.6.29','5.6.30','5.6.31','5.6.32','5.6.33','5.6.34','5.6.35','5.6.36','5.6.37','5.6.38','5.6.39','5.6.40','5.6.41','5.6.42','5.6.43','5.6.44','5.6.45','5.6.46','5.6.47','5.6.48','5.6.49','5.6.50','5.6.51','5.6.52','5.6.53','5.6.54','5.6.55','5.6.56','5.6.57','5.6.58','5.6.59','5.6.60','5.6.61','5.6.62','5.6.63','5.6.64','5.6.65','5.6.66','5.6.67','5.6.68','5.6.69','5.6.70','5.6.71','5.6.72','5.6.73','5.6.74','5.6.75','5.6.76','5.6.77','5.6.78','5.6.79','5.6.80','5.6.81','5.6.82','5.6.83','5.6.84','5.6.85','5.6.86','5.6.87','5.6.88','5.6.89','5.6.90','5.6.91','5.6.92','5.6.93','5.6.94','5.6.95','5.6.96','5.6.97','5.6.98','5.6.99','5.6.100','5.6.101','5.6.102','5.6.103','5.6.104','5.6.105','5.6.106','5.6.107','5.6.108','5.6.109','5.6.110','5.6.111','5.6.112','5.6.113','5.6.114','5.6.115','5.6.116','5.6.117','5.6.118','5.6.119')
 
 
 def digest(data):
@@ -548,6 +548,8 @@ def upgrade(source, base=BASE, config=CONFIG, state=STATE, quiesce=None, systemd
                 print('Une action sur Open WebUI est en cours : son pilotage sera remis à jour à la prochaine mise à jour.')
         # 5.6.119 (lot F, F1) : pilotage du moteur local du serveur (Unsloth Studio) depuis les Paramètres, installé sans commande à taper
         receipt['moteur_control']=_moteur_pilotage(release,systemd) if Path(base)==BASE and systemd is not None else None
+        # 5.6.120 (lot FO) : pilotage du pont Fonoster et de Fonoster depuis la carte « Accueil téléphonique », installé sans commande à taper
+        receipt['fonoster_control']=_fonoster_pilotage(release,systemd) if Path(base)==BASE and systemd is not None else None
         atomic(receipt_path(base),json.dumps(receipt).encode(),0,0,0o600)
         switch(base,release)
         print('Mise à jour directe %s → %s terminée. Configuration, secrets, dossiers, index et état conservés.' % (old.name, VERSION))
@@ -583,6 +585,25 @@ def _moteur_pilotage(release, systemd):
         return m.installer_pilotage(release,systemd=systemd)
     except (OSError,m.Refus) as exc:
         print('Pilotage du moteur local non installé (%s)'%type(exc).__name__);return {'erreur':type(exc).__name__}
+FONOSTER_UNITS = ('axiorhub-fonoster-demande.path', 'axiorhub-fonoster-demande.service')   # 5.6.120 (lot FO) : demandes root du pont Fonoster
+
+
+def _fonoster_pilotage(release, systemd):
+    """5.6.120 (lot FO) : lanceur root (copié hors du dossier du code), unités de la demande et dossier des demandes du pont Fonoster et de
+    Fonoster, par ``configure-fonoster-serveur.installer_pilotage`` de la version installée. Un échec n'arrête jamais la mise à jour.
+    Rien n'est installé ni démarré côté Fonoster : seul le pilotage (l'interface propose l'installation quand le lanceur est qualifié)."""
+    import importlib.util
+    try:
+        spec=importlib.util.spec_from_file_location('cfs_upgrade',str(Path(release)/'configure-fonoster-serveur.py'))
+        m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+    except (OSError,ImportError,SyntaxError) as exc:
+        print('Pilotage de Fonoster non installé (%s)'%type(exc).__name__);return {'erreur':type(exc).__name__}
+    try:
+        return m.installer_pilotage(release,systemd=systemd)
+    except (OSError,m.Refus) as exc:
+        print('Pilotage de Fonoster non installé (%s)'%type(exc).__name__);return {'erreur':type(exc).__name__}
+
+
 OPENWEBUI_LAUNCHER = Path('/usr/local/lib/axiorhub-mail-agent/openwebui-root.py')
 OPENWEBUI_STATE = Path('/etc/axiorhub-mail-agent/openwebui.json')   # écrit par install-openwebui.py : Open WebUI installé par AxiorHub
 OPENWEBUI_REQUESTS = Path('/var/lib/axiorhub-mail-agent/openwebui')
@@ -592,6 +613,7 @@ OPENWEBUI_LOCK = Path('/run/lock/axiorhub-mail-agent-maj.lock')   # partagé ave
 
 
 @contextmanager
+
 def openwebui_lock(path=None, wait=600, pause=5):
     """5.6.113 : écritures du pilotage d'Open WebUI (lanceur root, unités) sous le verrou partagé, attente bornée ; rend True s'il est tenu.
     Déjà tenu par la mise à jour depuis l'interface (``AXIORHUB_VERROU_MAJ_TENU``) ou plateforme sans ``/run/lock`` : True sans attendre."""

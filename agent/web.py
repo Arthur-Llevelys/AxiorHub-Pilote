@@ -8,6 +8,7 @@ No remote assets or arbitrary file/command endpoints. Every mutation is POST + C
 and creates a bounded job executed by the service account, never by root.
 """
 from .navigation5643 import PRODUCTION_VIEWS   # 5.6.43 (§ 20) : sous-vues de Produire
+from .produire56120 import redirection as _redirection120   # 5.6.120 (lot PR) : anciens liens de Produire (/produire, cartes des autres vocabulaires)
 from .common import matter_display
 import base64
 from datetime import datetime, timezone, timedelta
@@ -526,6 +527,9 @@ class LiveStream:
                 self.release()
 
 
+_VERROU_ETAT5642 = threading.Lock()   # 5.6.120 : lecture unique du dossier d'état au démarrage (voir App._state_dir5642)
+
+
 class App:
     def __init__(self, config_path, auth_path):
         self.config_path, self.auth_path = config_path, auth_path
@@ -567,6 +571,9 @@ class App:
             code='controle_acces_indisponible'
         if not code:
             return None
+        if code=='introuvable':   # 5.6.120 (lot AB) : confrère désigné — dossier, fichier ou objet non délégué : même réponse qu'un objet inexistant
+            from .membres5650 import reponse_neutre as _neutre120
+            return _neutre120(env,prefix,path)
         if code=='identite_reservee':   # 5.6.102 (lot M) : identité du participant IA « pilote » : aucune session
             return {'status':'403 Forbidden','kind':'application/json; charset=utf-8',
                     'body':json.dumps({'error':code,'message':'Identité réservée à l’IA de la messagerie : aucune connexion possible.'},ensure_ascii=False)}
@@ -617,6 +624,9 @@ class App:
         from .membres5650 import allowed as _allowed   # 5.6.50 : règle du rôle, puis droits accordés ou retirés à ce compte
         if _allowed(self._state_dir5642(),user['owner'],user['role'],method,path,action):
             return None
+        from .membres5650 import refus_neutre as _neutre120   # 5.6.120 (lot AB) : confrère désigné — refus identique à une route inexistante
+        _n120=_neutre120(env,self._state_dir5642(),user['owner'],user['role'],prefix,path)
+        if _n120 is not None:return _n120
         if path.startswith(('/api','/live/')) or method not in ('GET','HEAD'):
             return {'status':'403 Forbidden','kind':'application/json; charset=utf-8',
                     'body':json.dumps({'error':'role_insuffisant','message':'Action réservée à un autre rôle du cabinet.'},ensure_ascii=False)}
@@ -635,8 +645,12 @@ class App:
     def _state_dir5642(self):
         """5.6.42 : dossier d'état du service (compte de l'interface modifié depuis les paramètres), lu une fois."""
         if not hasattr(self,'_state5642'):
-            try:self._state5642=str(load_config(self.config_path).get('state_dir') or '')
-            except Exception:self._state5642=''   # noqa: BLE001
+            # 5.6.120 : une seule lecture au démarrage ; sans ce verrou, une rafale de requêtes simultanées lisait chacune la
+            # configuration (trente lectures concurrentes de la base : plusieurs secondes d'attente pour toutes, banc Linux B13)
+            with _VERROU_ETAT5642:
+                if not hasattr(self,'_state5642'):
+                    try:self._state5642=str(load_config(self.config_path).get('state_dir') or '')
+                    except Exception:self._state5642=''   # noqa: BLE001
         return self._state5642
 
     def _basic_refuse5688(self, auth):
@@ -916,6 +930,16 @@ class App:
                 from . import claude5675 as _cl75
                 if _cl75.is_route(_path,_prefix):   # 5.6.75 : connecteur Claude (OAuth 2.1 et MCP distant, jeton propre au connecteur)
                     _public=_cl75.handle(env,auth,self.config_path,_prefix,_path)
+            if _public is None and (_path=='/espace-client' or _path.startswith('/espace-client/')):
+                from . import espace_client56120 as _ec120
+                if _ec120.enabled(auth):   # 5.6.120 (lot EC) : espace client (version serveur) — cookie propre au client, servi avant l'authentification du cabinet
+                    set_request_mode('write')
+                    _cfg120=load_config(self.config_path)
+                    from .i18n5631 import begin as _lang120
+                    _lang120(env,_cfg120)
+                    _desk120=Desk(_cfg120)
+                    try:_public=_ec120.handle(env,auth,_cfg120,_prefix,_path,_desk120)
+                    finally:_desk120.db.close()
             if _public is None and (_path in ('/connexion','/deconnexion','/static/connexion5648.css') or _path.startswith('/connexion/')):
                 from . import connexion5648 as _cx48
                 if _cx48.enabled(auth):   # 5.6.48 : page de connexion, premier compte, mot de passe oublié, déconnexion
@@ -1511,6 +1535,10 @@ class App:
                 elif env['REQUEST_METHOD']!='GET':
                     from .erreurs_pages5639 import method_refused as _err405
                     status='405 Method Not Allowed';body=_err405(env,locals().get('_prefix'))
+                elif (path in ('/produire','/produire/','/production') and env.get('REQUEST_METHOD') in ('GET','HEAD') and _redirection120(path,args)):
+                    # 5.6.120 (lot PR) : /produire… (lien mort de la 5.6.117) vers /production… ; carte nommée par un autre vocabulaire ou par la trame écartée d'un doublon
+                    status='302 Found';headers.append(('Location',prefix+_redirection120(path,args)))
+                    body=''
                 elif (path=='/production' and env.get('REQUEST_METHOD') in ('GET','HEAD') and
                       PRODUCTION_VIEWS.get(str(args.get('vue') or ''),'/production')!='/production'):
                     # 5.6.43 (cahier v9, § 20.3) : /production?vue=… ouvre l'onglet de Produire correspondant, paramètres métier conservés
@@ -1598,6 +1626,8 @@ class App:
         def link(p,label,/,**kw):   # 5.6.114 (B1) : positionnels seulement — une adresse avec ?p=… ou ?label=… ne fait plus planter l'en-tête
             return '<a href="'+e(url(p,**kw))+'">'+e(label)+'</a>'
         desk=Desk(c);matters=load_matters(c);by_id={m['id']:m for m in matters}
+        from .juridiction56120 import poser as _poser56120
+        _poser56120(desk)   # 5.6.120 (lot QA) : fuseau du cabinet pour les mises en forme sans bureau de cette page
         state=State(c['state_dir']);counts=state.counts()
         if path in ('/agenda','/taches'):
             args={**args,'vue':'agenda' if path=='/agenda' else 'taches'};path='/planning'
@@ -1746,9 +1776,10 @@ class App:
                 from .conflicts500 import banner_html
                 main+=banner_html(desk,prefix)
                 from .mission_web5697 import boutons_html as _boutons5697   # 5.6.97 (lot documents-mission, § 13) : mêmes boutons qu'Aujourd'hui et Dossiers
-                main+=_boutons5697(prefix)
                 from .produire56100 import nouvelle as _nouvelle100p
                 _prets100=_nouvelle100p(desk,str(auth.get('owner') or 'cabinet'))
+                if not _prets100:   # 5.6.120 (lot PR, PR1) : nouvelle interface : les cartes remplacent la barre « + Nouveau document / demande » de Produire
+                    main+=_boutons5697(prefix)
                 _vue109='livrables'
                 if _prets100:   # 5.6.109 (lot V, F08) : Produire en trois vues (Créer, Livrables, Modèles) ; Livrables garde la page ci-dessous ; présentation historique inchangée
                     try:
@@ -1780,6 +1811,11 @@ class App:
         elif path=='/etat-systeme':
             from .reliability393_ui import page as reliability_page
             main+=reliability_page(desk,args,form,link,REASONS,JOB_LABELS)
+            try:   # 5.6.120 (lot S2) : boîte Microsoft réglée par mot de passe (fin de SMTP AUTH par mot de passe fin décembre 2026)
+                from .messagerie_microsoft56120 import avertissement_html as _avert120
+                main+=_avert120(desk,prefix)
+            except Exception:   # noqa: BLE001 — la page reste affichée sans l'avertissement
+                pass
             try:   # 5.6.114 (B12) : contrôle d'intégrité des bases (PRAGMA quick_check, lecture seule, temps borné)
                 from .secours56109 import integrite_html as _integrite114
                 main+=_integrite114(c['state_dir'],prefix,forcer=args.get('integrite')=='1')

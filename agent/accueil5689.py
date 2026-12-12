@@ -248,9 +248,19 @@ def page(desk, prefix, owner, morceaux):
     tete = ''
     if principal and principal[0] == 'actuellement':     # premier (par défaut) : en haut de la page, sur toute la largeur, avant Travail préparé
         tete, principal = _item('actuellement', blocs['actuellement']), principal[1:]
+    situation120 = ''
+    try:   # 5.6.120 (lot AB) : bloc « Situation du cabinet » (ou « Dossiers qui vous sont confiés » pour un confrère désigné)
+        from .situation_web56120 import accueil_html as _situation120
+        situation120 = _situation120(desk, prefix, owner, role_courant())
+    except Exception:   # noqa: BLE001 — l'accueil s'affiche toujours
+        import logging
+        logging.getLogger(__name__).exception('situation du cabinet 5.6.120')
     rang = ''
     if list(prefs['ordre']) == list(tableau5688.IDS):     # 5.6.96 (I01) : ordre par défaut (blocs masqués compris) ; un ordre choisi par la personne est conservé tel quel
-        rang, principal, cote = rang_html(desk, prefix, owner, role_courant(), blocs, principal, cote)
+        rang, principal, cote = rang_html(desk, prefix, owner, role_courant(), blocs, principal, cote, situation=situation120)
+        if situation120 and 'data-ab120-place="droite"' in rang:
+            situation120 = ''
+    rang += situation120   # sans colonne de droite (Ma journée masquée, ordre personnel) : sous le rang, comme avant
     from .accueil56100 import lecteur_script, nouvelle
     nouvelle56100 = nouvelle(desk, owner)
     suivi = ''
@@ -285,15 +295,18 @@ def page(desk, prefix, owner, morceaux):
         # 5.6.115 (E3) : Aujourd'hui tient dans un écran : veille et « Reprendre » rejoignent la colonne de droite (défilement propre) ;
         # points à vérifier, « Personnaliser cette page » et accès secondaires forment un pied d'une ligne, replié (v56115-aujourdhui.css)
         cote_bas, bas_html, pied = bas_html, '', '<div class="a115-pied">%s</div>' % pied
-    return ('<div class="c530 a89%s" id="c530" data-prefix="%s"%s><header class="c530-top a89-tete f96-tete"><div class="f96-identite"><h1>Aujourd’hui</h1>%s</div>'
+    tete_avatar = ''      # 5.6.120 (lot AV) : grille de l'en-tête à trois zones quand la carte de l'avatar est là (deux si la météo est absente)
+    if 'data-f120-avatar' in carte:
+        tete_avatar = ' f120-tete' + ('' if 'f96-meteo' in carte else ' f120-sans-meteo')
+    return ('<div class="c530 a89%s" id="c530" data-prefix="%s"%s><header class="c530-top a89-tete f96-tete%s"><div class="f96-identite"><h1>Aujourd’hui</h1>%s</div>'
             '<div class="a89-commandes">%s<div class="c530-statusbar" id="c530-header">%s</div>%s</div>%s</header>%s'
             '%s%s<div class="a89-layout"><div class="a89-principal">%s<div class="c530-cols c5657-cols">%s</div></div><div class="a89-cote" role="complementary" aria-label="Journée et activité">%s%s%s%s</div></div>%s%s%s%s%s</div>') % (
-        ' f100' if nouvelle56100 else '', e(prefix, quote=True), accent, bandeau, pause, morceaux['entete'], commande_html(prefix, recherche=not nouvelle56100), carte, securite,
+        ' f100' if nouvelle56100 else '', e(prefix, quote=True), accent, tete_avatar, bandeau, pause, morceaux['entete'], commande_html(prefix, recherche=not nouvelle56100), carte, securite,
         tete, rang, travail_carte(desk, prefix, differe=True) + suivi, col, morceaux['matin'], ''.join(_item(k, blocs[k]) for k in cote), bandeaux_html(morceaux['bandeaux']),
         cote_bas, bas_html, pied, morceaux['tiroir'], plis_js, accueil_js + aujourdhui56101.script_html(prefix))
 
 
-def rang_html(desk, prefix, owner, role, blocs, principal, cote):
+def rang_html(desk, prefix, owner, role, blocs, principal, cote, situation=''):
     """5.6.96 (I01) : rang sous « Actuellement » : à gauche « À décider / À relire » (trois premières actions, puis la file complète dépliable), à droite
     « Ma journée » (bloc existant, précédé des échéances confirmées du jour), dans une grille ``minmax(0, 2fr) minmax(0, 1fr)``. Les blocs gardent leur
     identifiant (masquage et personnalisation de ``tableau5688`` inchangés) ; un bloc masqué n'y figure pas. Un incident rend la disposition d'avant."""
@@ -317,6 +330,8 @@ def rang_html(desk, prefix, owner, role, blocs, principal, cote):
         principal = [k for k in principal if k != 'routines']
     if gauche and droite:   # 5.6.98 : routines puis file dans une même colonne, à côté de « Ma journée » : plus de vide sous la file
         gauche = '<div class="f98-gauche">%s</div>' % gauche
+        if situation:   # 5.6.120 : « Situation du cabinet » en tête de la colonne de droite ; la file garde la hauteur de ses trois décisions
+            droite = '<div class="f120-droite" data-ab120-place="droite">%s%s</div>' % (situation, droite)
     return '<div class="f96-rang%s">%s%s</div>' % ('' if gauche and droite else ' f96-rang-seul', gauche, droite), principal, cote
 
 
@@ -327,7 +342,15 @@ def entete_accueil(desk, prefix, owner, role, date_texte):
         from . import accueil_web5696 as acc
         bandeau = acc.bandeau_html(desk, owner) + acc.options_html(desk, owner)
         from .volet56101 import script_html as volet_js       # 5.6.101 (lot V) : volet de relecture à droite (barre de décision, cadre de l'éditeur)
-        return bandeau, acc.carte_html(desk, owner, role, prefix), volet_js(prefix) + '<script defer src="%s"></script>' % e(prefix + '/static/v5696-accueil.js', quote=True)
+        avatar = avatar_js = ''
+        try:   # 5.6.120 (lot AV) : carte de l'avatar, à gauche de la météo (une erreur la retire, jamais la page)
+            from . import avatar_accueil56120 as av
+            avatar = av.carte_html(desk, owner, role, prefix)
+            avatar_js = av.script_html(prefix) if 'data-f120-avatar="carte"' in avatar else ''
+        except Exception:   # noqa: BLE001 — l'accueil s'affiche toujours
+            import logging
+            logging.getLogger(__name__).exception('carte de l’avatar 5.6.120')
+        return bandeau, avatar + acc.carte_html(desk, owner, role, prefix), volet_js(prefix) + '<script defer src="%s"></script>' % e(prefix + '/static/v5696-accueil.js', quote=True) + avatar_js
     except Exception:   # noqa: BLE001 — l'accueil s'affiche toujours
         import logging
         logging.getLogger(__name__).exception('bandeau de l’accueil 5.6.96')

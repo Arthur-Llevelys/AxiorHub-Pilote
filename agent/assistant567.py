@@ -16,9 +16,10 @@ DEFAULTS = {'name': 'Pilote', 'tone': 'sobre', 'length': 'courte', 'initiative':
             'interruption_vocale': False,   # 5.6.96 (V03) : par défaut, le micro n'interrompt pas la lecture (décision du cabinet)
             'prenom': '', 'meteo_masquee': False,
             'avatar_prenoms': {},   # 5.6.117 (lot E) : prénoms d'avatar choisis par la personne (clé d'avatar → prénom) ; absent : prénom d'origine   # 5.6.96 (F01, F04) : prénom affiché sur Aujourd'hui, carte météo masquée par la personne
-            'voix_genre': 'auto', 'avatar_voix': 'neutre', 'voix_robot': False}   # 5.6.118 (lot N) : voix qui suit l'avatar, « Mon image », effet robot
+            'voix_genre': 'auto', 'avatar_voix': 'neutre', 'voix_robot': False,   # 5.6.118 (lot N) : voix qui suit l'avatar, « Mon image », effet robot
+            'avatar_accueil_masque': False}   # 5.6.120 (lot AV) : carte de l'avatar d'Aujourd'hui masquée par la personne
 # 5.6.96 (F01, F04) : préférences propres au compte, jamais héritées du profil du cabinet (le prénom de l'un ne s'affiche pas chez l'autre)
-PERSONNELLES = ('prenom', 'meteo_masquee', 'avatar_prenoms', 'voix_genre', 'avatar_voix', 'voix_robot')   # 5.6.117 (lot E) : le prénom donné à un avatar est celui du compte
+PERSONNELLES = ('prenom', 'meteo_masquee', 'avatar_prenoms', 'voix_genre', 'avatar_voix', 'voix_robot', 'avatar_accueil_masque')   # 5.6.117 (lot E) : le prénom donné à un avatar est celui du compte
 # 5.6.96 (V06) : « icone » (icône du volet, valeur historique), « aucun » portrait, deux portraits vectoriels dessinés dans le code
 # 5.6.117 (lot E) : quatorze images livrées et « Mon image » (catalogue ``avatars56117`` ; image importée exigée pour ce dernier choix)
 from .avatars56117 import CLES as _CLES_AVATAR, MON_IMAGE as _MON_IMAGE   # noqa: E402 — catalogue sans dépendance
@@ -83,7 +84,7 @@ def save_profile(desk, data, owner='cabinet'):
         if not isinstance(data['meteo_masquee'], bool):
             raise Stop('preference_assistant_invalide')
         value['meteo_masquee'] = data['meteo_masquee']
-    for name in ('speech_enabled', 'discreet', 'voice_isolation', 'stop_on_silence', 'interruption_vocale', 'voix_robot'):
+    for name in ('speech_enabled', 'discreet', 'voice_isolation', 'stop_on_silence', 'interruption_vocale', 'voix_robot', 'avatar_accueil_masque'):   # 5.6.120 (lot AV)
         if name in data:
             if not isinstance(data[name], bool):
                 raise Stop('preference_assistant_invalide')

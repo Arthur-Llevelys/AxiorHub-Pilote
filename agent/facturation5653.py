@@ -29,6 +29,8 @@ from .common import Stop, clean_path, load_matters, matter_display
 from . import fiscal5653 as fiscal
 from . import honoraires5653 as fees
 from . import modeles5653 as models
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
+from . import taxes_ca56120 as taxes_ca   # 5.6.120 (lot QC) : TPS, TVQ ou TVH selon le lieu de fourniture (cabinet de droit canadien)
 
 KINDS = {'devis': 'Devis', 'lettre_mission': 'Lettre de mission', 'convention': 'Convention d’honoraires', 'facture': 'Facture', 'avoir': 'Avoir'}
 INVOICE_TYPES = {'libre': 'Facture d’honoraires', 'provision': 'Facture de provision', 'temps': 'Facture au temps passé', 'solde': 'Facture de solde'}
@@ -39,6 +41,26 @@ STATES = {'brouillon': 'Brouillon', 'a_controler': 'À contrôler', 'approuve': 
 PAYMENT_STATES = {'': '—', 'impayee': 'Non réglée', 'partielle': 'Partiellement réglée', 'reglee': 'Réglée'}
 EDITABLE = ('brouillon', 'a_controler', 'approuve')
 NATURES = {'honoraires': 'Honoraires', 'frais': 'Frais refacturés (soumis à TVA)', 'debours': 'Débours (à qualifier, article 267 du CGI)'}
+
+
+def _regime_ca(desk):
+    """5.6.120 (lot QC) : vrai si les taxes canadiennes s'appliquent aux documents du cabinet — le régime fiscal suit le droit du CABINET
+    (fournisseur inscrit), jamais la langue, l'adresse ni le droit du dossier. Sans bureau ou en cas de panne : faux (TVA française, inchangée)."""
+    if desk is None:
+        return False
+    try:
+        return juridiction56120.droit_cabinet(desk) != 'FR'
+    except Exception:   # noqa: BLE001
+        return False
+
+
+def natures(desk):
+    """5.6.120 (lot QA2) : libellés des natures de ligne selon le profil du cabinet (la facturation suit le droit du cabinet) — « Services
+    professionnels », « Frais », « Débours » pour un cabinet québécois ; libellés français inchangés sinon. Les clés ne changent jamais."""
+    if juridiction56120.controles_francais(desk):
+        return dict(NATURES)
+    voc = juridiction56120.vocabulaire(desk)
+    return {'honoraires': voc['prestations'], 'frais': 'Frais', 'debours': voc['debours']}
 UNITS = {'forfait': 'forfait', 'heure': 'heure', 'unite': 'unité'}
 SERIES = {'facture': 'F', 'avoir': 'AV', 'devis': 'D', 'convention': 'C', 'lettre_mission': 'LM'}
 TEMPLATE_KIND = {'devis': 'devis', 'lettre_mission': 'lettre_mission', 'facture': 'facture', 'avoir': 'avoir'}
@@ -88,7 +110,7 @@ def _now():
 def _today(desk):
     try:
         from zoneinfo import ZoneInfo
-        return datetime.now(ZoneInfo(desk.c.get('calendar', {}).get('timezone', 'Europe/Paris'))).date()
+        return datetime.now(ZoneInfo(juridiction56120.fuseau(desk))).date()
     except Exception:   # noqa: BLE001
         return date.today()
 
@@ -259,7 +281,9 @@ def client(desk, mid):
     if row:
         return {**json.loads(row['data_json']), 'source': row['source'], 'version': row['version']}
     m = _matter(desk, mid)
-    return {'nom': str(m.get('client_name') or ''), 'kind': '', 'country': 'FR', 'source': 'nom du dossier (à compléter)', 'version': 0}
+    # 5.6.120 (lot QC) : aucun pays présumé pour un cabinet canadien (le lieu de fourniture ne se déduit jamais du cabinet)
+    return {'nom': str(m.get('client_name') or ''), 'kind': '', 'country': '' if _regime_ca(desk) else 'FR', 'source': 'nom du dossier (à compléter)',
+            'version': 0}
 
 
 CLIENT_FIELDS = ('nom', 'kind', 'adresse_ligne1', 'code_postal', 'ville', 'country', 'siren', 'siret', 'vat_number', 'email', 'representant', 'qualite_representant',
@@ -281,7 +305,14 @@ def save_client(desk, actor, role, mid, data):
         raise Stop('siren_particulier_refuse')
     if out.get('siren') and not re.fullmatch(r'\d{9}', out['siren'].replace(' ', '')):
         raise Stop('siren_invalide')
-    out['country'] = (out.get('country') or 'FR').upper()[:2]
+    out['country'] = (out.get('country') or ('' if _regime_ca(desk) else 'FR')).upper()[:2]   # 5.6.120 (lot QC) : aucun pays présumé (Canada)
+    # 5.6.120 (lot QC) : province de l'adresse du client (lieu de fourniture des taxes canadiennes) ; saisie, jamais déduite
+    prov = str(data.get('province', cur.get('province') or '') or '').strip().upper()
+    if prov:
+        from .identites56120 import PROVINCES
+        if prov not in PROVINCES:
+            raise Stop('taxes56120_province_client_invalide')
+        out['province'] = prov
     source = str(data.get('source') or cur.get('source') or 'saisie de l’avocat')[:200]
     now = _now()
     if cur.get('version'):
@@ -335,14 +366,43 @@ def _line(raw, n):
            'sources': raw.get('sources') if isinstance(raw.get('sources'), list) else []}
     if raw.get('taux_tva') not in (None, ''):
         out['taux_tva'] = str(fees.dec(raw['taux_tva'], 'taux_tva'))
+    if raw.get('traitement_taxes') in taxes_ca.TRAITEMENTS:   # 5.6.120 (lot QC) : débours qualifié par l'avocat (taxable ou non)
+        out['traitement_taxes'] = raw['traitement_taxes']
     return out
 
 
-def compute(snap, ent, cli):
-    """Recalcul intégral : lignes, qualification fiscale, ventilation de TVA, déjà réglé et net à payer (aucun total saisi à la main)."""
+def _est_ca(desk, snap):
+    """5.6.120 (lot QC) : régime d'un instantané — avoir d'une facture canadienne (contexte figé) ou français (figé), sinon le cabinet."""
+    if snap.get('taxes_ca_fige'):
+        return True
+    if snap.get('fiscal_fige') == 'fr':
+        return False
+    return _regime_ca(desk)
+
+
+def _fiscal_ca(desk, snap, lines, cli, matter, jour=None):
+    """5.6.120 (lot QC) : profil fiscal canadien et ventilation (``taxes_ca56120``) ; un avoir reprend le contexte et la date de sa facture."""
+    fige = snap.get('taxes_ca_fige') or {}
+    if fige.get('contexte'):
+        ctx = {**fige['contexte'], 'inscriptions': dict(fige.get('inscriptions') or {})}
+        j = fige.get('jour') or jour or _today(desk).isoformat()
+    else:
+        ctx = taxes_ca.contexte(desk, matter, cli, snap.get('lieu_fourniture'))
+        j = jour or _today(desk).isoformat()
+    res = taxes_ca.calculer(desk, lines, ctx, j)
+    return taxes_ca.fiscal_de(res), taxes_ca.ventilation(res)
+
+
+def compute(snap, ent, cli, desk=None, matter=None, jour=None):
+    """Recalcul intégral : lignes, qualification fiscale, ventilation de TVA, déjà réglé et net à payer (aucun total saisi à la main).
+    5.6.120 (lot QC) : ``desk`` donné et cabinet de droit canadien → TPS, TVQ ou TVH selon le lieu de fourniture de la facture, aux taux datés
+    du jour ``jour`` (date de la facture, sinon aujourd'hui) ; sans ``desk`` ou cabinet français : TVA française, inchangée."""
     lines = [_line(l, i + 1) for i, l in enumerate(snap.get('lignes') or [])]
-    fis = fiscal.qualify(ent, cli, snap.get('choix_fiscal') or {})
-    breakdown = fiscal.vat_breakdown(lines, fis) if lines else []
+    if desk is not None and _est_ca(desk, snap):
+        fis, breakdown = _fiscal_ca(desk, snap, lines, cli, matter, jour)
+    else:
+        fis = fiscal.qualify(ent, cli, snap.get('choix_fiscal') or {})
+        breakdown = fiscal.vat_breakdown(lines, fis) if lines else []
     ht = sum(l['montant_ht_cents'] for l in lines)
     tva = sum(v['tva_cents'] for v in breakdown)
     prepaid = sum(int(i.get('montant_ttc_cents') or 0) for i in snap.get('imputations') or [])
@@ -475,8 +535,9 @@ def prepare(desk, actor, role, kind, mid, data, request_key=''):
     if kind == 'convention' and est:
         snap['provision_pct'] = est['result']['provision_pct']
     snap['termes_confidentiels'] = _confidential_terms(desk, m)
-    snap = compute(snap, ent, cli)
-    template = models.default_for(desk, TEMPLATE_KIND.get(kind) or ('convention_temps' if subtype == 'temps' else 'convention_forfait'))
+    snap = compute(snap, ent, cli, desk=desk, matter=mid)
+    template = (taxes_modele(desk, kind) if _regime_ca(desk) else None) or models.default_for(
+        desk, TEMPLATE_KIND.get(kind) or ('convention_temps' if subtype == 'temps' else 'convention_forfait'))
     doc_id = 'fin-' + secrets.token_hex(9)                    # 5.6.54 : identifiant technique unique (pas d'horodatage à la seconde)
     now = _now()
     desk.db.execute('INSERT INTO b53_documents(id,kind,subtype,matter,state,snapshot_json,template_id,engagement,created_by,created,updated,request_key,request_hash) '
@@ -609,6 +670,8 @@ def update(desk, actor, role, doc_id, changes, version):
         snap['textes'][str(k)[:60]] = str(v)[:4000]
     if 'choix_fiscal' in changes and isinstance(changes['choix_fiscal'], dict):
         snap['choix_fiscal'] = {k: v for k, v in changes['choix_fiscal'].items() if k in ('regime', 'taux', 'confirme', 'fondement', 'mention', 'categorie')}
+    if 'lieu_fourniture' in changes and isinstance(changes['lieu_fourniture'], dict):   # 5.6.120 (lot QC) : choix de l'avocat pour cette facture
+        snap['lieu_fourniture'] = taxes_ca.choix_depuis_formulaire({'lieu_' + k: v for k, v in changes['lieu_fourniture'].items()})
     if 'dates' in changes and isinstance(changes['dates'], dict):
         for k in ('prestation', 'echeance', 'validite'):
             if k in changes['dates']:
@@ -620,7 +683,7 @@ def update(desk, actor, role, doc_id, changes, version):
         if t['kind'] not in (TEMPLATE_KIND.get(row['kind']), 'convention_forfait', 'convention_temps') or (row['kind'] != 'convention' and t['kind'] != TEMPLATE_KIND.get(row['kind'])):
             raise Stop('type_modele_invalide')
         desk.db.execute('UPDATE b53_documents SET template_id=? WHERE id=?', (t['id'], doc_id))
-    snap = compute(snap, entity(desk), client(desk, row['matter']))
+    snap = compute(snap, entity(desk), client(desk, row['matter']), desk=desk, matter=row['matter'])
     now = _now()
     cur = desk.db.execute("UPDATE b53_documents SET snapshot_json=?,state='brouillon',approved_hash='',approved_by='',approved_at='',checks_json='{}',"
                           "version=version+1,updated=? WHERE id=? AND version=?", (json.dumps(snap, ensure_ascii=False), now, doc_id, int(version)))
@@ -730,13 +793,118 @@ def _values(desk, d, ent, cli, number='', issue_date=''):
     for k, val in (snap.get('textes') or {}).items():
         if v.get(k) in (None, '') and val not in (None, ''):
             v[k] = val
+    ca = _est_ca(desk, snap) and d['kind'] in ('facture', 'avoir')
+    if ca:                                                     # 5.6.120 (lot QC) : facture canadienne (CAD, TPS/TVQ/TVH, mentions québécoises)
+        v.update(_valeurs_ca(desk, d, ent, cli, number))
     for k in ('date_emission', 'date_devis', 'date_document', 'date_prestation', 'date_echeance', 'date_validite', 'date_acceptation'):
         if isinstance(v.get(k), str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}', v[k]):
-            v[k] = '%s/%s/%s' % (v[k][8:10], v[k][5:7], v[k][:4])     # dates lisibles dans le document ; le XML garde le format normalisé
+            if ca:                                             # 5.6.120 (lot QC) : date non ambiguë (AAAA-MM-JJ au Canada)
+                from .identites56120 import date_affichee
+                from .profil56120 import locale as _locale
+                v[k] = date_affichee(v[k], _locale(desk))
+            else:
+                v[k] = '%s/%s/%s' % (v[k][8:10], v[k][5:7], v[k][:4])     # dates lisibles dans le document ; le XML garde le format normalisé
     v['_vides_permis'] = ('logo', 'remises_et_majorations', 'adresse_livraison_si_applicable', 'imputation_acomptes_factures', 'references_factures_anterieures',
                           'detail_client_autorise', 'signature_avocat', 'signature_client', 'date_acceptation', 'information_mediation_consommateur',
-                          'information_consommateur_si_applicable', 'information_retractation_si_applicable', 'representant_client')
+                          'information_consommateur_si_applicable', 'information_retractation_si_applicable', 'representant_client') + (VIDES_CA if ca else ())
     return v
+
+
+# 5.6.120 (lot QC) : variables de la facture canadienne (modèle « Facture (Québec) ») qui peuvent rester vides sans bloquer
+VIDES_CA = ('cabinet_identifiants', 'facture_origine_si_applicable', 'client_identifiants', 'client_inscriptions', 'coordonnees_bancaires',
+            'avances_fideicommis', 'mentions_taxes')
+INTERETS_CA = ('Intérêts sur un compte en souffrance : seuls ceux convenus par écrit peuvent être exigés, outre l’intérêt légal (Code de déontologie '
+               'des avocats, art. 103).')
+
+
+def _montant_ca(desk, cents):
+    from .profil56120 import montant
+    return montant(desk, cents)
+
+
+def taxes_modele(desk, kind):
+    """5.6.120 (lot QC) : modèle d'une facture ou d'une note de crédit d'un cabinet canadien — celui choisi par le cabinet, sinon le modèle
+    « Facture (Québec) » (taxes canadiennes, CAD, numéros TPS et TVQ). ``None`` pour les autres documents."""
+    if kind not in ('facture', 'avoir'):
+        return None
+    items = models.listing(desk, kind)
+    chosen = (desk.settings('modeles5653:choix', {}) or {}).get(kind)
+    for t in items:
+        if t['id'] == chosen:
+            return t
+    return next((t for t in items if t.get('territoire') == 'CA-QC'), None)
+
+
+def _gel_ca(desk, d):
+    """5.6.120 (lot QC) : éléments canadiens figés à l'émission (le document émis ne dépend plus du profil courant)."""
+    from . import profil56120 as P
+    pc = P.profil_cabinet(desk)
+    out = {'devise': P.devise(desk), 'locale': P.locale(desk), 'banque': pc.get('banque') or {}, 'banque_titulaire': pc.get('banque_titulaire') or '',
+           'identifiants': [{'type': x.get('type'), 'valeur': x.get('valeur'), 'organisme': x.get('organisme')} for x in pc.get('identifiants') or []],
+           'client_identifiants': [{'type': x.get('type'), 'valeur': x.get('valeur'), 'organisme': x.get('organisme')}
+                                   for x in P.profil_dossier(desk, d['matter']).get('client_identifiants') or []]}
+    try:
+        from . import fideicommis56120
+        out['avances_cents'] = fideicommis56120.solde_dossier(desk, d['matter'])
+    except Exception:   # noqa: BLE001 — relevé indisponible : aucune mention
+        out['avances_cents'] = 0
+    return out
+
+
+def _idents_texte(lignes):
+    from .identites56120 import IDENTIFIANTS
+    return ' · '.join('%s %s (%s)' % (IDENTIFIANTS.get(x.get('type'), {}).get('libelle', x.get('type') or ''), x.get('valeur') or '', x.get('organisme') or '')
+                      for x in lignes or [] if x.get('valeur'))
+
+
+def _valeurs_ca(desk, d, ent, cli, number):
+    """5.6.120 (lot QC) : montants en CAD (fr-CA ou en-CA), numéros d'inscription TPS/TVQ, lieu de fourniture et son motif, taxes ventilées,
+    débours, mentions, coordonnées bancaires canadiennes (aucun IBAN), avances en fidéicommis NON déduites. Document émis : valeurs figées."""
+    from .identites56120 import montant, numero_taxe_canadien
+    snap = d['snapshot']
+    t, fis = snap['totaux'], snap['fiscal']
+    tc = fis.get('taxes_ca') or {}
+    gel = (snap.get('emis') or {}).get('ca') or _gel_ca(desk, d)
+
+    def money(c):
+        return montant(c, gel['devise'], gel['locale'])
+    ins = tc.get('inscriptions') or {}
+    ctx = tc.get('contexte') or {}
+    taxes_l = tc.get('taxes') or []
+    vent = '; '.join('%s %s %% sur %s : %s' % (x['code'], x['taux'].replace('.', ','), money(x['base_cents']), money(x['montant_cents'])) for x in taxes_l)
+    if not vent and not fis.get('bloquants'):
+        vent = 'Aucune taxe perçue.'
+    petit = bool(ctx.get('petit_fournisseur'))
+    sans = 'non inscrit (petit fournisseur)' if petit else 'sans objet'
+    debours = [l for l in snap['lignes'] if l['nature'] == 'debours']
+    nt = sum(l['montant_ht_cents'] for l in debours if l.get('traitement_taxes') != 'taxable')
+    tx = sum(l['montant_ht_cents'] for l in debours if l.get('traitement_taxes') == 'taxable')
+    banque = gel.get('banque') or {}
+    avance = int(gel.get('avances_cents') or 0)
+    numero_client = str(cli.get('vat_number') or '')
+    return {
+        'titre_document': 'NOTE DE CRÉDIT' if d['kind'] == 'avoir' else 'FACTURE', 'numero_document': number or None,
+        'cabinet_tps': ins.get('tps') or ins.get('tvh') or (sans if not taxes_l and not fis.get('bloquants') else None),
+        'cabinet_tvq': ins.get('tvq') or (sans if not any(x['code'] == 'TVQ' for x in taxes_l) and not fis.get('bloquants') else None),
+        'cabinet_identifiants': _idents_texte(gel.get('identifiants')), 'client_identifiants': _idents_texte(gel.get('client_identifiants')),
+        'client_inscriptions': ('N° d’inscription aux taxes du client : %s' % numero_client) if numero_taxe_canadien(numero_client) else '',
+        'lieu_fourniture': (tc.get('lieu') or {}).get('motif') or None, 'ventilation_taxes': vent or None, 'ventilation_tva': vent or None,
+        'mentions_taxes': ' '.join(tc.get('mentions') or []), 'mentions_tva': ' '.join(tc.get('mentions') or []) or vent or None,
+        'debours_ca': 'aucun' if not debours else '; '.join(x for x in (('non taxables : %s' % money(nt)) if nt else '',
+                                                                         ('taxables : %s' % money(tx)) if tx else '') if x),
+        'total_ht': money(t['ht_cents']), 'total_ttc': money(t['ttc_cents']), 'net_a_payer': money(t['net_a_payer_cents']),
+        'forfait_ht': money(t['ht_cents']), 'forfait_ttc': money(t['ttc_cents']), 'devise': gel['devise'],
+        'imputation_acomptes_factures': '; '.join('Facture %s déduite : %s' % (i['numero'], money(i['montant_ttc_cents'])) for i in snap['imputations']) or '',
+        'coordonnees_bancaires': ('transit %s, institution %s, compte %s%s' % (banque['transit'], banque['institution'], banque['compte'],
+                                                                              (' — titulaire : %s' % gel['banque_titulaire']) if gel.get('banque_titulaire') else '')
+                                  if banque.get('compte') else ''),
+        'avances_fideicommis': ('Sommes détenues en fidéicommis pour ce dossier : %s. Elles ne sont pas déduites de cette facture : elles ne lui sont '
+                                'appliquées que par un transfert enregistré, que nous vous indiquons.' % money(avance)) if avance > 0 else '',
+        'interets_retard': snap['textes'].get('interets_retard') or INTERETS_CA,
+        'facture_origine_si_applicable': ('Rectifie la facture %s.' % snap['textes']['facture_origine']) if d['kind'] == 'avoir' and snap['textes'].get(
+            'facture_origine') else '',
+        'clause_retard_adaptee_client': snap['textes'].get('interets_retard') or INTERETS_CA,
+    }
 
 
 def render_inputs(desk, d):
@@ -752,7 +920,9 @@ def render_inputs(desk, d):
     return ent, client(desk, d['matter'])
 
 
-def _line_values(d):
+def _line_values(d, desk=None):
+    if desk is not None and _est_ca(desk, d['snapshot']) and d['kind'] in ('facture', 'avoir'):
+        return _line_values_ca(desk, d)
     out = []
     for l in d['snapshot']['lignes']:
         rate = l.get('taux_tva') or d['snapshot']['fiscal'].get('taux') or '0'
@@ -762,17 +932,47 @@ def _line_values(d):
     return out
 
 
+def _line_values_ca(desk, d):
+    """5.6.120 (lot QC) : lignes d'une facture canadienne — montants en CAD, colonne « Taxes » (TPS, TVQ ou TVH ; non taxable)."""
+    from .identites56120 import montant
+    snap = d['snapshot']
+    gel = (snap.get('emis') or {}).get('ca') or {}
+    from . import profil56120 as P
+    dev, loc = gel.get('devise') or P.devise(desk), gel.get('locale') or P.locale(desk)
+    codes = ', '.join(t['code'] for t in ((snap['fiscal'].get('taxes_ca') or {}).get('taxes') or []))
+    out = []
+    for l in snap['lignes']:
+        taxable = taxes_ca._taxable(l)
+        out.append({'libelle': l['libelle'] + (' (%s)' % l['periode'] if l.get('periode') else ''), 'qte': ('%s h' % l['quantite']) if l['unite'] == 'heure' else l['quantite'],
+                    'prix_ht': montant(l['prix_unitaire_ht_cents'], dev, loc), 'tva': (codes or 'aucune') if taxable else 'non taxable',
+                    'montant_ht': montant(l['montant_ht_cents'], dev, loc)})
+    return out
+
+
+ENTETE_LIGNES_FR = '| Prestation | Quantité | Prix HT | TVA | Montant HT |'
+ENTETE_LIGNES_CA = '| Services | Quantité | Prix unitaire | Taxes | Montant |'
+
+
 def preview(desk, actor, role, doc_id):
     """Aperçu NON FISCAL (aucun numéro attribué) : texte rendu, variables manquantes et contrôles."""
     d = get(desk, doc_id)
     ent, cli = render_inputs(desk, d)                          # 5.6.56 (N17)
     template = models.get(desk, d['template_id'])
-    text, missing = models.render_text(template, _values(desk, d, ent, cli, number=d['number'] or '', issue_date=d['issue_date']), _line_values(d))
+    text, missing = models.render_text(template, _values(desk, d, ent, cli, number=d['number'] or '', issue_date=d['issue_date']), _line_values(d, desk))
+    if _est_ca(desk, d['snapshot']) and d['kind'] in ('facture', 'avoir'):     # 5.6.120 (lot QC) : en-tête des lignes d'une facture canadienne
+        text = text.replace(ENTETE_LIGNES_FR, ENTETE_LIGNES_CA)
     return {'texte': text, 'variables_manquantes': missing, 'controles': check(desk, actor, role, doc_id, persist=False)}
 
 
 REQUIRED_FOR_ISSUE = ('cabinet_identite', 'cabinet_adresse', 'cabinet_siren', 'client_identite', 'client_adresse', 'date_prestation', 'mentions_tva', 'total_ht',
                       'ventilation_tva', 'total_ttc', 'modalites_paiement', 'clause_retard_adaptee_client')
+# 5.6.120 (lot QA2, § 15.2) : mentions exigées par le seul droit français (SIREN, TVA, clause de retard du code de commerce) ; une facture
+# canadienne n'est jamais refusée faute de l'une d'elles.
+REQUIRED_FR_SEULEMENT = ('cabinet_siren', 'mentions_tva', 'ventilation_tva', 'clause_retard_adaptee_client')
+# 5.6.120 (lot QC) : mentions exigées d'une facture canadienne (modèle « Facture (Québec) ») ; le blocage « taxes canadiennes à qualifier »
+# (lot QA2) est remplacé par le calcul de ``taxes_ca56120`` et ses questions précises.
+REQUIRED_CA = ('cabinet_identite', 'cabinet_adresse', 'client_identite', 'client_adresse', 'lieu_fourniture', 'ventilation_taxes', 'total_ttc',
+               'modalites_paiement', 'cabinet_tps', 'cabinet_tvq')
 
 
 def check(desk, actor, role, doc_id, persist=True):
@@ -792,26 +992,40 @@ def _report(desk, d):
     snap = d['snapshot']
     blockers, warnings = list(snap['fiscal']['bloquants']), []
     current_fiscal = snap['fiscal']
+    fr = juridiction56120.controles_francais(desk, d['matter'])   # 5.6.120 (lot QA2) : contrôles français pour un cabinet et un dossier français seulement
+    ca = _est_ca(desk, snap)                                   # 5.6.120 (lot QC) : taxes canadiennes (le régime suit le droit du cabinet)
+    if ca and snap['fiscal'].get('regime') != 'taxes_ca':
+        blockers = []                                          # questions de TVA française d'un brouillon calculé avant le passage au droit canadien
     if d['state'] in EDITABLE:
         # 5.6.56 (audit 5.6.55, N10 et N11) : qualité du client ou régime du cabinet modifiés depuis le calcul du brouillon -> recalcul
         # explicite exigé (« Enregistrer et recalculer ») ; les montants ne sont jamais réécrits à l'insu de l'avocat.
-        current_fiscal = fiscal.qualify(ent, cli, snap.get('choix_fiscal') or {})
+        recalc = None
+        if ca:                                                 # 5.6.120 (lot QC) : lieu de fourniture, client, inscriptions ou taux datés modifiés
+            try:
+                recalc = compute(snap, ent, cli, desk=desk, matter=d['matter'])
+                current_fiscal = recalc['fiscal']
+            except Stop:
+                current_fiscal = snap['fiscal']
+        else:
+            current_fiscal = fiscal.qualify(ent, cli, snap.get('choix_fiscal') or {})
         if current_fiscal != snap['fiscal']:
             try:
-                after = compute(snap, ent, cli)['totaux']
-                delta = ' (TVA du brouillon %s ; après recalcul %s, total TTC %s)' % (fees.fmt(snap['totaux']['tva_cents']), fees.fmt(after['tva_cents']),
-                                                                                    fees.fmt(after['ttc_cents']))
+                after = (recalc or compute(snap, ent, cli))['totaux']
+                fmt = (lambda c: _montant_ca(desk, c)) if ca else fees.fmt
+                delta = ' (%s du brouillon %s ; après recalcul %s, total TTC %s)' % ('Taxes' if ca else 'TVA', fmt(snap['totaux']['tva_cents']),
+                                                                                   fmt(after['tva_cents']), fmt(after['ttc_cents']))
             except Stop:
                 delta = ''
-            blockers.append('Client ou régime fiscal du cabinet modifié depuis le calcul : cliquez sur « Enregistrer et recalculer » avant '
-                            'd’approuver%s.' % delta)
+            blockers.append(('Client, lieu de fourniture, inscriptions ou taux de taxes modifiés depuis le calcul : cliquez sur « Enregistrer et '
+                             'recalculer » avant d’approuver%s.' if ca else 'Client ou régime fiscal du cabinet modifié depuis le calcul : cliquez sur '
+                             '« Enregistrer et recalculer » avant d’approuver%s.') % delta)
             blockers.extend(b for b in current_fiscal['bloquants'] if b not in blockers)
     if not snap['lignes']:
         blockers.append('Aucune ligne : ajoutez au moins une prestation.')
     if d['kind'] in ('facture', 'avoir'):
         if not cli.get('kind'):
             blockers.append('La qualité du client manque (professionnel, particulier ou organisme public).')
-        if current_fiscal['perimetre'] == 'b2b_fr' and not cli.get('siren'):
+        if fr and current_fiscal['perimetre'] == 'b2b_fr' and not cli.get('siren'):
             blockers.append('Le SIREN du client professionnel manque (mention obligatoire des factures entre professionnels).')
         ident = ent['identite']
         if ident.get('iban') and not iban_ok(ident['iban']) and d['state'] in EDITABLE:
@@ -821,12 +1035,14 @@ def _report(desk, d):
                 warnings.append('%s : la clé de contrôle ne correspond pas ; vérifiez le numéro au registre.' % label)
         if ident.get('siren') and ident.get('siret') and not re.sub(r'\s+', '', ident['siret']).startswith(re.sub(r'\s+', '', ident['siren'])):
             warnings.append('Le SIRET du cabinet ne commence pas par son SIREN.')
-        if any(l['nature'] == 'debours' for l in snap['lignes']):
+        if fr and any(l['nature'] == 'debours' for l in snap['lignes']):
             blockers.append('Une ligne de débours doit être qualifiée (article 267 du CGI) : utilisez « frais refacturés » ou retirez-la.')
         if snap['totaux']['net_a_payer_cents'] < 0:
             blockers.append('Le net à payer est négatif : vérifiez les provisions imputées.')
         if ent['autorite'] != 'interne':
             warnings.append('La numérotation relève de %s : la facture y sera préparée, AxiorHub ne délivre pas de second numéro.' % AUTHORITIES[ent['autorite']])
+        elif _plusieurs_postes(desk):   # 5.6.120 (lot PV2) : aucune numérotation locale concurrente entre postes synchronisés
+            warnings.append(MESSAGE_PLUSIEURS_POSTES)
     if d['kind'] == 'facture' and d['subtype'] == 'solde' and not snap.get('reference_convention'):
         blockers.append('Une facture de solde se rattache à une convention.')
     if d['kind'] in ('convention', 'lettre_mission') and snap['totaux']['ht_cents'] == 0 and not (snap.get('estimation') or {}).get('retenu_cents') == 0:
@@ -835,8 +1051,9 @@ def _report(desk, d):
         warnings.append('Client consommateur : joignez l’annexe d’information (médiation, rétractation si le contrat est conclu à distance ou hors établissement).')
     template = models.get(desk, d['template_id'])
     _, missing = models.render_text(template, _values(desk, d, ent, cli, number=d['number'] or 'NUMERO', issue_date=d['issue_date'] or _today(desk).isoformat()),
-                                    _line_values(d))
-    hard = [x for x in missing if x in REQUIRED_FOR_ISSUE or d['kind'] not in ('facture', 'avoir')]
+                                    _line_values(d, desk))
+    required = REQUIRED_CA if ca and d['kind'] in ('facture', 'avoir') else REQUIRED_FOR_ISSUE   # 5.6.120 (lot QC)
+    hard = [x for x in missing if (x in required and (fr or x not in REQUIRED_FR_SEULEMENT)) or d['kind'] not in ('facture', 'avoir')]
     if hard:
         blockers.append('Informations à compléter : %s.' % ', '.join(x.replace('_', ' ') for x in hard[:12]))
     soft = [x for x in missing if x not in hard]
@@ -860,6 +1077,17 @@ def _report(desk, d):
                     fees.fmt(src['ttc_cents']), fees.fmt(done_ttc), fees.fmt(max(0, src['ttc_cents'] - done_ttc))))
         except (TypeError, KeyError):
             blockers.append('Facture d’origine de l’avoir introuvable.')
+    if ca and d['kind'] in ('facture', 'avoir'):              # 5.6.120 (lot QC) : taxes canadiennes calculées ; mentions selon le total
+        warnings.extend(w for w in current_fiscal.get('avertissements') or [] if w not in warnings)
+        tc = current_fiscal.get('taxes_ca') or {}
+        ex = taxes_ca.exigences(snap['totaux']['ttc_cents'], bool(tc.get('taxes')))
+        if ex['acheteur'] and not str(cli.get('nom') or '').strip():
+            blockers.append('Facture de 500 $ ou plus (taxes comprises) : le nom de l’acheteur est obligatoire (Revenu Québec).')
+        if ex['acheteur'] and not str(ent['conditions'].get('modalites') or '').strip():
+            blockers.append('Facture de 500 $ ou plus (taxes comprises) : les modalités de paiement sont obligatoires (Revenu Québec) ; indiquez-les '
+                            'dans la fiche du cabinet.')
+        if ex['numeros'] and not tc.get('inscriptions') and tc.get('taxes'):
+            blockers.append(taxes_ca.QUESTIONS['inscription_tps'])
     report = {'bloquants': blockers, 'avertissements': warnings, 'variables_manquantes': missing, 'controle_le': _now(),
               'conforme': not blockers, 'portee': 'Contrôles AxiorHub (mentions, fiscalité, calculs) ; validation XSD/Schematron et plateforme non incluses.'}
     return report
@@ -899,6 +1127,19 @@ def approve(desk, actor, role, doc_id, version, shown_hash=''):
     return get(desk, doc_id)
 
 
+MESSAGE_PLUSIEURS_POSTES = ('Plusieurs postes synchronisés : AxiorHub ne délivre pas de numéro de facture (deux postes produiraient le même). Choisissez '
+                            'l’outil de facturation en ligne comme autorité de numérotation ; la facture y sera émise.')
+
+
+def _plusieurs_postes(desk):
+    """5.6.120 (lot PV2) : ce poste partage un espace avec d'autres postes (numérotation unique, chronologique et continue exigée)."""
+    try:
+        from .sync56120_postes import plusieurs_postes
+        return plusieurs_postes(desk)
+    except Exception:   # noqa: BLE001 — synchronisation absente : poste seul
+        return False
+
+
 def _next_number(desk, kind, year=None):
     """Numéro suivant de la série (préfixe + année) sous verrou de la transaction appelante ; jamais réutilisé."""
     year = year or _today(desk).year
@@ -935,6 +1176,8 @@ def issue(desk, actor, role, doc_id, idem_key):
     ent = entity(desk)
     if ent['autorite'] != 'interne':
         raise Stop('numerotation_par_outil_de_reference')
+    if _plusieurs_postes(desk):   # 5.6.120 (lot PV2) : plusieurs postes : la numérotation relève de l'outil de facturation en ligne
+        raise Stop('numerotation_unique_plusieurs_postes')
     if d['state'] != 'approuve' or approval_hash(desk, d) != d['approved_hash']:
         raise Stop('approbation_requise_ou_perimee')
     if check(desk, actor, role, doc_id, persist=False)['bloquants']:
@@ -957,6 +1200,8 @@ def issue(desk, actor, role, doc_id, idem_key):
         ent = entity(desk)
         if ent['autorite'] != 'interne':
             raise Stop('numerotation_par_outil_de_reference')
+        if _plusieurs_postes(desk):   # 5.6.120 (lot PV2) : relu sous le verrou d'émission
+            raise Stop('numerotation_unique_plusieurs_postes')
         series, number = _next_number(desk, d['kind'])
         today = _today(desk).isoformat()
         snap = d['snapshot']
@@ -964,6 +1209,8 @@ def issue(desk, actor, role, doc_id, idem_key):
             snap['dates']['echeance'] = (date.fromisoformat(today) + timedelta(days=int(ent['conditions'].get('delai_paiement_jours') or 30))).isoformat()
         snap['emis'] = {'numero': number, 'date': today, 'emetteur': ent['identite'], 'client': client(desk, d['matter']), 'fiscal': snap['fiscal'],
                         'conditions': ent['conditions'], 'fiscal_cabinet': ent['fiscal'], 'modele': d['template_id'], 'entite_version': ent['version']}
+        if _est_ca(desk, snap):                                # 5.6.120 (lot QC) : devise, format, banque, identifiants et avances figés
+            snap['emis']['ca'] = _gel_ca(desk, d)
         cur = desk.db.execute("UPDATE b53_documents SET state='emise',number=?,series=?,issue_date=?,issue_key=?,snapshot_json=?,files_state='a_publier',"
                               "payment_state='impayee',version=version+1,updated=? WHERE id=? AND version=? AND state='approuve' AND number IS NULL "
                               "AND approved_hash=?", (number, series, today, key, json.dumps(snap, ensure_ascii=False), _now(), doc_id, d['version'],
@@ -1030,15 +1277,22 @@ def build_files(desk, d):
     ent, cli = render_inputs(desk, d)                          # 5.6.56 (N17) : Word, PDF et XML depuis le même paquet émis
     template = models.get(desk, d['template_id'])
     values = _values(desk, d, ent, cli, number=d['number'] or '', issue_date=d['issue_date'])
-    docx, missing = models.render_docx(template, values, _line_values(d), models.logo(desk), draft=not d['number'] and d['kind'] in ('facture', 'avoir'))
+    docx, missing = models.render_docx(template, values, _line_values(d, desk), models.logo(desk), draft=not d['number'] and d['kind'] in ('facture', 'avoir'))
     files = {'docx': docx}
     report = {}
-    if d['kind'] in ('facture', 'avoir') and d['number']:
+    if d['kind'] in ('facture', 'avoir') and d['number'] and _est_ca(desk, d['snapshot']):
+        # 5.6.120 (lot QC) : aucune facturation électronique obligatoire pour un cabinet d'avocats au Québec ; Factur-X réservé à la France
+        report = {'facturx': 'Sans objet : facture canadienne (aucune facturation électronique obligatoire) ; Word et PDF seulement.'}
+        try:
+            files['pdf'] = fx.office_pdf(docx)
+        except Stop as ex:
+            files['pdf'], report['pdf'] = None, str(ex).split(':')[0]
+    elif d['kind'] in ('facture', 'avoir') and d['number']:
         xsnap = snapshot_for_xml(desk, d)
         xml = fx.cii(xsnap)
         files['cii'] = xml.encode('utf-8')
         files['ubl'] = fx.ubl(xsnap).encode('utf-8')
-        visible, _ = models.render_text(template, values, _line_values(d))
+        visible, _ = models.render_text(template, values, _line_values(d, desk))
         report = fx.check_cii(xml, xsnap, visible)
         try:
             pdf = fx.office_pdf(docx)
@@ -1222,7 +1476,7 @@ def preview_file(desk, actor, role, doc_id):
     else:
         ent, cli = render_inputs(desk, d)
         template = models.get(desk, d['template_id'])
-        docx, _ = models.render_docx(template, _values(desk, d, ent, cli, number=d['number'] or '', issue_date=d['issue_date']), _line_values(d),
+        docx, _ = models.render_docx(template, _values(desk, d, ent, cli, number=d['number'] or '', issue_date=d['issue_date']), _line_values(d, desk),
                                      models.logo(desk), draft=True)
     from . import facturx5653 as fx
     try:
@@ -1266,13 +1520,18 @@ def credit_note(desk, actor, role, doc_id, reason, lines=None):
     snap['textes']['facture_origine'] = '%s du %s' % (src['number'], src['issue_date'])
     em = src['snapshot'].get('emis') or {}
     hist = {**entity(desk), 'fiscal': em.get('fiscal_cabinet') or entity(desk)['fiscal']}
-    snap = compute(snap, hist, em.get('client') or client(desk, src['matter']))   # 5.6.56 : régime et client HISTORIQUES de la facture
+    tc_src = (src['snapshot'].get('fiscal') or {}).get('taxes_ca')
+    if tc_src:                                                 # 5.6.120 (lot QC) : avoir d'une facture canadienne : lieu, inscriptions et date de la facture
+        snap['taxes_ca_fige'] = {'contexte': tc_src.get('contexte') or {}, 'inscriptions': tc_src.get('inscriptions') or {}, 'jour': src['issue_date']}
+    elif _regime_ca(desk):
+        snap['fiscal_fige'] = 'fr'                             # facture française émise avant le passage du cabinet au droit canadien
+    snap = compute(snap, hist, em.get('client') or client(desk, src['matter']), desk=desk, matter=src['matter'])   # 5.6.56 : régime et client HISTORIQUES
     done_ht, done_ttc = _credited(desk, src['id'])
     if snap['totaux']['ttc_cents'] > src['snapshot']['totaux']['ttc_cents']:
         raise Stop('avoir_superieur_a_la_facture')
     if snap['totaux']['ttc_cents'] > src['snapshot']['totaux']['ttc_cents'] - done_ttc or snap['totaux']['ht_cents'] > src['snapshot']['totaux']['ht_cents'] - done_ht:
         raise Stop('avoir_superieur_au_restant')                 # 5.6.56 (N18) : cumul des avoirs émis
-    template = models.default_for(desk, 'avoir')
+    template = (taxes_modele(desk, 'avoir') if tc_src else None) or models.default_for(desk, 'avoir')
     did = 'fin-' + secrets.token_hex(9)                       # 5.6.54 : identifiant technique unique
     now = _now()
     desk.db.execute('INSERT INTO b53_documents(id,kind,subtype,matter,state,snapshot_json,template_id,origin,engagement,created_by,created,updated) '

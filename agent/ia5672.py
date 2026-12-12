@@ -15,6 +15,7 @@ from datetime import datetime, timedelta, timezone
 from html import escape as e
 
 from .mistral5696 import HELD_CODES as MISTRAL_HELD_CODES
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 LOCAL_DOWN = ('moteur_ollama_injoignable', 'modele_ollama_absent')
 TRANSIENT = frozenset(LOCAL_DOWN + ('fournisseur_ia_injoignable', 'generation_ia_delai_depasse', 'connexion_http_indisponible', 'delai_http_depasse',
@@ -92,7 +93,7 @@ def _local(desk, value):
         return 'heure inconnue'
     try:
         from zoneinfo import ZoneInfo
-        when = when.astimezone(ZoneInfo(str((desk.c.get('proactive') or {}).get('timezone') or 'Europe/Paris')))
+        when = when.astimezone(ZoneInfo(str((desk.c.get('proactive') or {}).get('timezone') or juridiction56120.fuseau(desk))))
     except Exception:   # noqa: BLE001 — fuseau absent : heure UTC
         return when.strftime('%d/%m à %H:%M UTC')
     return when.strftime('%d/%m à %H:%M')

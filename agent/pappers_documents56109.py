@@ -10,6 +10,7 @@ import json
 import re
 
 from .common import Stop
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 TYPES=frozenset({'statuts','acte','comptes'})
 
@@ -316,9 +317,9 @@ def _autorisation(desk, ident, dossier):
 def _mois(desk):
     from zoneinfo import ZoneInfo
     try:
-        zone = ZoneInfo((desk.c.get('calendar') or {}).get('timezone') or 'Europe/Paris')
+        zone = ZoneInfo(juridiction56120.fuseau(desk))
     except Exception:   # noqa: BLE001
-        zone = ZoneInfo('Europe/Paris')
+        zone = juridiction56120.zone(desk)
     return _dt.now(zone).strftime('%Y-%m')
 
 

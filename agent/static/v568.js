@@ -134,7 +134,11 @@
   const answer=el('div',undefined,'voice568-answer');answer.setAttribute('aria-live','polite');
   const transmission=el('details'),transmissionTitle=el('summary','Données de lecture vocale'),transmissionText=el('pre');transmission.append(transmissionTitle,transmissionText);
   const start=el('button','Démarrer le dialogue'),stop=el('button','Arrêter'),send=el('button','Envoyer le texte corrigé');[start,stop,send].forEach(b=>{b.type='button';});
-  pane.append(header,context,mode,el('p','La discussion donne des réponses. Le mode mission autorise les préparations internes ; aucun envoi ni invitation automatique.'),status,answer,transcript,send,transmission,start,stop);if(dockVoice){pane.classList.add('voice568-embedded');dockVoice.append(pane);}else document.body.append(launch,pane);
+  // 5.6.120 (lot PR, PR3) : « Je vois : … » — la carte affichée (questions en cartes de Produire), reçue sans requête ; transmise avec chaque tour
+  const ecranVu=el('p',undefined,'muted p120-voix-vu');ecranVu.hidden=true;ecranVu.setAttribute('role','status');
+  document.addEventListener('axiorhub:ecran',ev=>{const l=String(ev.detail?.ligne||'');ecranVu.textContent=l;ecranVu.hidden=!l;});
+  setTimeout(()=>{const l=window.axiorhubEcran56120?.ligne?.()||'';if(l&&!ecranVu.textContent){ecranVu.textContent=l;ecranVu.hidden=false;}},0);
+  pane.append(header,context,ecranVu,mode,el('p','La discussion donne des réponses. Le mode mission autorise les préparations internes ; aucun envoi ni invitation automatique.'),status,answer,transcript,send,transmission,start,stop);if(dockVoice){pane.classList.add('voice568-embedded');dockVoice.append(pane);}else document.body.append(launch,pane);
   let running=false,stream=null,rec=null,chunks=[],bytes=0,audioContext=null,analyser=null,vad=null,lastSound=0,turnStart=0,voiced=false,processing=false,scope='',parent='',generation=0;
   let controller=null,lastPayload=null,micSession=null,cueReady=false;   // 5.6.94 (V07) : capture Alkove (Focus, Cue)
   const token=()=>crypto.randomUUID();
@@ -143,7 +147,10 @@
   function plain(text){return String(text).replace(/\*\*|__|`/g,'').replace(/^\s{0,3}#{1,6}\s+/gm,'').replace(/^\s*[*-]\s+/gm,'• ');}
   function voiceNote(text){status.textContent=text;etatVisage();}
   // 5.6.117 (lot E) : expression du portrait selon l'état réel de la conversation (repos, écoute, réflexion, parole)
-  function etatVisage(){try{portrait?.etat?.(lecture?'parole':processing?'reflexion':running?'ecoute':'repos');}catch(e){}}
+  function etatVisage(){try{portrait?.etat?.(lecture?'parole':processing?'reflexion':running?'ecoute':'repos');}catch(e){}signaler();}
+  // 5.6.120 (lot AV) : la carte de l'avatar d'Aujourd'hui suit l'état de cette même conversation (aucun second moteur) ; rien n'est envoyé
+  function signaler(){try{document.dispatchEvent(new CustomEvent('axiorhub:voix-etat',{detail:{etat:lecture?'parole':processing?'reflexion':running?'ecoute':'repos',
+    running,message:status.textContent,disponible:!launch.disabled}}));}catch(e){}}
   // 5.6.11 : une interruption (parole, Arrêter, fermeture) rend la main tout de suite : la conversation revient à l'écoute.
   // 5.6.96 (V03) : motif 'voix' (parole détectée) ou 'utilisateur' ; la lecture commune (v5694-voix.js) annule aussi ses requêtes audio.
   function stopSpeech(motif){window.axiorhubVoix?.stop(motif==='voix'?'voix':'utilisateur');}
@@ -166,6 +173,7 @@
   options.append(el('summary','Options'),champ('Voix ',optVoix),champ('Interrompre en parlant ',optInter),choixAvatar,optEtat,diag);
   const portraitZone=el('div',undefined,'v96-portrait-zone');portraitZone.hidden=true;
   header.after(options,portraitZone);status.after(interrompre,reprise);   // placés après leur déclaration (le volet est déjà construit)
+  let suiviCarte=false,accueilEnAttente='';   // 5.6.120 (lot AV) : niveau de la voix suivi pour la carte ; phrase d'accueil du prochain démarrage
   let prenomVocal='Pilote',prefsVoix={},portrait=null,avatarChoisi='aucun',chargementAvatar=null,animation=0,lecture=false,detecteurVoix=null,galerieAvatar=null,imageAvatar=null;
   const versionScript=(()=>{try{return new URL(document.currentScript?.src||'',location.href).searchParams.get('v')||'';}catch(e){return '';}})();
   const reduit=window.matchMedia?window.matchMedia('(prefers-reduced-motion: reduce)'):null;
@@ -237,7 +245,7 @@
   // sans préférence « moins d'animations » ; voix du serveur : niveau nul, portrait fixe. Rien n'est enregistré ni envoyé.
   function animer(actif){clearInterval(animation);animation=0;
     portrait?.vivant?.(Boolean(portrait&&!pane.hidden&&!document.hidden));   // 5.6.117 : clignements (le module respecte « moins d'animations »)
-    const ok=Boolean(actif&&portrait&&!pane.hidden&&!document.hidden&&!(reduit&&reduit.matches));
+    const ok=Boolean(actif&&((portrait&&!pane.hidden)||suiviCarte)&&!document.hidden&&!(reduit&&reduit.matches));   // 5.6.120 (lot AV) : ou la carte d'Aujourd'hui
     window.axiorhubVoix?.monitoriser?.(ok);portrait?.bouche(0);
     if(ok)animation=setInterval(()=>{portrait?.bouche(window.axiorhubVoix?.moteur?.()==='brindille'?window.axiorhubVoix.niveau():0);},80);}
   document.addEventListener('visibilitychange',()=>animer(lecture));reduit?.addEventListener?.('change',()=>animer(lecture));
@@ -281,14 +289,20 @@
     if(!text.trim()||g!==generation){if(g===generation){processing=false;if(running&&!rec)recordTurn();}return;}
     const appel=retirerAppel(text,prenomVocal);   // 5.6.117 (lot E) : « Lina, … » : adressé à l'assistant, prénom retiré du texte
     if(appel.adresse){if(!appel.reste){voiceNote(prenomVocal+' vous écoute.');processing=false;if(running&&!rec)recordTurn();return;}text=appel.reste;}
+    // 5.6.120 (lot PR, PR3) : « Retiens 120 000 euros » propose la valeur sur la carte affichée ; « oui » la retient ; rien n'est envoyé au modèle
+    const pourLaCarte=lastPayload?'':(window.axiorhubEcran56120?.intercepter(text.trim(),'voix')||'');
+    if(pourLaCarte){voiceNote(pourLaCarte);answer.replaceChildren(el('p',pourLaCarte));window.axiorhubPilot?.addTurn(text.trim(),pourLaCarte,'voice');
+      processing=true;try{if(running)await read(pourLaCarte,g);}catch(e){}finally{if(g===generation){processing=false;if(running&&!rec)recordTurn();}}return;}
     if(lastPayload&&lastPayload.instruction!==text.trim()){voiceNote('Une demande précédente attend un accusé. Réessayez son texte avant de confier une autre demande, ou consultez Missions.');processing=false;if(running&&!rec)recordTurn();return;}
     processing=true;controller=new AbortController();stopSpeech();
     // 5.6.13 : même état de conversation que le texte — dossier, pièces jointes téléversées, documents sélectionnés, courriel, mission courante
     const pilot=window.axiorhubPilot;
     const selectedDocs=pilot?pilot.selectedDocuments():[...document.querySelectorAll('input[data-document-path]:checked')].map(x=>x.dataset.documentPath).slice(0,20);
     const currentMission=pilot?.current();const parentId=parent||((currentMission&&currentMission.matter===scope)?currentMission.id:'');
+    // 5.6.120 (lot PR, PR3) : même contexte que le texte — contexte de la page (ui) et carte affichée (ecran56120, sans valeur secrète)
     const payload=lastPayload||{request_key:token(),instruction:text.trim(),matter:scope,mode:mode.value,autonomy:'prepare',channel:'voice',attachments:pilot?pilot.attachments():[],
-      context:{page:cfg.path||'/',selected_documents:selectedDocs,mission_id:parentId,mail_key:pilot?pilot.mailKey():''}};
+      context:{page:cfg.path||'/',selected_documents:selectedDocs,mission_id:parentId,mail_key:pilot?pilot.mailKey():'',ui:window.axiorhubIa5689?.contexte?.(),
+        ecran56120:window.axiorhubEcran56120?.pourEnvoi()}};
     lastPayload=payload;
     try{
       voiceNote('Demande transmise · '+(scope||'cabinet'));
@@ -349,7 +363,13 @@
       cap.on?.('speechstart',()=>{voiced=true;lastSound=Date.now();if(cueReady&&lecture&&interrompreEnParlant())stopSpeech('voix');});   // 5.6.96 (V03) : Cue, sur choix
       cap.on?.('turnend',()=>{if(micSession===cap&&cueReady&&rec?.state==='recording'&&!processing&&voiced)rec.stop();});
       stream=s;audioContext=new AudioContext();await audioContext.resume();analyser=audioContext.createAnalyser();analyser.fftSize=1024;audioContext.createMediaStreamSource(s).connect(analyser);
-      running=true;liveState(true);mode.disabled=true;start.disabled=true;window.axiorhubPilot?.setMic(true);voiceNote(prenomVocal+' vous écoute · parlez, puis laissez une courte pause. Vous pouvez l’appeler par son prénom.'+(cap.note?' '+cap.note:''));recordTurn();
+      running=true;liveState(true);mode.disabled=true;start.disabled=true;window.axiorhubPilot?.setMic(true);voiceNote(prenomVocal+' vous écoute · parlez, puis laissez une courte pause. Vous pouvez l’appeler par son prénom.'+(cap.note?' '+cap.note:''));
+      // 5.6.120 (lot AV) : démarrage depuis la carte d'Aujourd'hui : l'assistant dit d'abord sa phrase d'accueil (micro suspendu pendant la lecture), puis écoute
+      const accueil=accueilEnAttente;accueilEnAttente='';
+      if(accueil){processing=true;answer.replaceChildren(el('pre',accueil));
+        (async()=>{try{await read(accueil,g);}catch(e){if(g===generation&&e.name!=='AbortError')voiceNote(e.message);}
+          finally{if(g===generation){processing=false;if(running&&!rec)recordTurn();etatVisage();}}})();}
+      else recordTurn();
       const data=new Float32Array(analyser.fftSize);
       vad=setInterval(()=>{
         if(!running||!analyser)return;analyser.getFloatTimeDomainData(data);const rms=Math.sqrt(data.reduce((sum,x)=>sum+x*x,0)/data.length),now=Date.now();
@@ -358,11 +378,25 @@
         detecteur()?.reinitialiser();if(rms>0.035){lastSound=now;voiced=true;}
         if(rec?.state==='recording'&&!processing&&((!cueReady&&voiced&&now-lastSound>800&&now-turnStart>400)||now-turnStart>45000||bytes>7500000))rec.stop();
       },100);
-    }catch(e){if(g===generation){stopSession();voiceNote(e.message);}}
+    }catch(e){accueilEnAttente='';if(g===generation){stopSession();voiceNote(messageMicro(e));}}
   }
+  // 5.6.120 (lot AV) : micro refusé ou absent : une phrase claire, jamais le texte brut du navigateur
+  function messageMicro(e){const n=e&&e.name;
+    if(n==='NotAllowedError'||n==='SecurityError')return 'Micro refusé : autorisez le micro pour cette page dans le navigateur, puis recommencez.';
+    if(n==='NotFoundError'||n==='OverconstrainedError')return 'Aucun micro trouvé sur ce poste : branchez un micro, puis recommencez.';
+    if(n==='NotReadableError'||n==='AbortError')return 'Le micro est déjà utilisé par une autre application : fermez-la, puis recommencez.';
+    return (e&&e.message)||'Conversation vocale indisponible.';}
   function showVoice(visible){pane.hidden=!visible;animer(visible&&lecture);if(dockVoice){dockVoice.hidden=!visible;if(visible)dockEl?.scrollTo?.({top:0});}launch.setAttribute('aria-expanded',String(visible));}
   // 5.6.13 : la fermeture générale du panneau (×, Échap, bouton « Arrêter » de l'indicateur Micro actif) arrête le micro et la lecture
-  window.axiorhubVoice={stop:()=>{stopSession();showVoice(false);},running:()=>running};
+  window.axiorhubVoice={stop:()=>{stopSession();showVoice(false);},running:()=>running,
+    // 5.6.120 (lot AV) : la carte de l'avatar d'Aujourd'hui démarre et arrête CETTE conversation sans ouvrir la fenêtre flottante ; mode
+    // « discussion » (réponses seulement, aucune mission ni action sans validation) ; même dictée locale, mêmes droits, même voix
+    disponible:()=>!launch.disabled,
+    demarrer:(o={})=>{if(running||launch.disabled)return false;mode.value='conversation';accueilEnAttente=String(o.accueil||'').slice(0,300);
+      suiviCarte=o.suivre===true;startSession();return true;},
+    arreter:()=>{accueilEnAttente='';stopSession();},
+    ouvrir:()=>{if(dockEl&&dockEl.hidden)document.querySelector('#ws-ai-launcher')?.click();showVoice(true);},
+    suivreNiveau:on=>{suiviCarte=on===true;animer(lecture);}};
   launch.addEventListener('click',()=>{
     if(dockEl&&dockEl.hidden)document.querySelector('#ws-ai-launcher')?.click();   // même panneau que le texte et les documents
     const visible=pane.hidden;showVoice(visible);if(visible)startSession();else stopSession();

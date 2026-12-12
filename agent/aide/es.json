@@ -195,8 +195,8 @@
 "steps": [
 "Abra Producir.",
 "Recorra los apartados (cartas, escritos, audiencias, documentos, facturación).",
-"Pulse «Lanzar la producción» para empezar.",
-"Reanude un recorrido en curso con «Continuar los playbooks»."
+"Elija una tarjeta y pulse «Empezar».",
+"Encuentre un trabajo en curso en «Misiones»."
 ],
 "result": "El entregable aparece en su apartado con su estado de control.",
 "verify": "Cada entregable indica su fecha y los controles realizados.",
@@ -208,8 +208,7 @@
 ],
 "example": "Proyecto ficticio de carta para DEMO-A, por revisar.",
 "buttons": [
-"Lancer la production",
-"Continuer les playbooks"
+"Commencer"
 ],
 "version": "5.6.36"
 },

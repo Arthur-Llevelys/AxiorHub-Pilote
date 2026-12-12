@@ -395,9 +395,10 @@ class Pages(unittest.TestCase):
 
     def test_F08_produire_trois_vues_derriere_l_interrupteur(self):
         from agent import interface56100
-        html = self.page('/production')
+        html = self.page('/production', 'vue=livrables')   # 5.6.120 (lot PR) : /production s'ouvre sur les cartes (test_v56120_produire)
         self.assertIn('class="v109-vues"', html)
         self.assertIn('id="p100-documents"', html)                                         # Livrables : la page existante
+        self.assertIn('id="p120-produire"', self.page('/production'))
         creer = self.page('/production', 'vue=creer')
         self.assertIn('data-v109="creer"', creer)
         self.assertNotIn('id="p100-documents"', creer)

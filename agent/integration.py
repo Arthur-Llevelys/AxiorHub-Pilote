@@ -137,6 +137,10 @@ def _page_context(value, selected_matter=''):
     if isinstance(objets,list) and objets:context['objets']=[{k:str(o.get(k) or '')[:200] for k in ('titre','version','nature')} for o in objets if isinstance(o,dict)][:20]
     if value.get('outils118') in ('accepte', 'refuse'):   # 5.6.118 (lot E4) : « Refuser » de 3 s vu avant l'envoi (outils d'Unsloth) ; rien d'autre n'est admis
         context['outils118'] = value['outils118']
+    if value.get('ecran56120'):   # 5.6.120 (lot PR, PR3) : écran affiché (questionnaire en cartes), revalidé et borné à nouveau ; dossier de la demande seulement
+        from .produire56120 import valider_ecran
+        ecran=valider_ecran(value['ecran56120'],selected_matter,deja_valide=True)
+        if ecran:context['ecran_affiche']=ecran
     if value.get('images56106'):   # 5.6.106 (lot I) : copie bornée ; dossier et chemins revérifiés par vision56106.conversation
         from .vision56106 import nettoyer_choix
         context['images56106']=nettoyer_choix(value['images56106'])

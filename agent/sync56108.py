@@ -52,7 +52,8 @@ from pathlib import Path
 from .common import Stop
 
 PROTOCOLE = 1
-VERSION_DOMAINES = ('messages', 'dossiers', 'taches', 'agenda', 'documents', 'missions')
+VERSION_DOMAINES = ('messages', 'dossiers', 'taches', 'agenda', 'documents', 'missions',
+                    'temps', 'contacts', 'secours', 'roles', 'fusion')   # 5.6.120 (lot PV2) : domaines annoncés aux pairs (émis seulement si tous les comprennent)
 LOT_OPS = 100
 LOT_OCTETS = 512 * 1024
 MAX_CHARGE = 64 * 1024
@@ -67,7 +68,7 @@ REGLAGE_REJOINDRE = 'sync56108:rejoindre'
 OP_RE = re.compile(r'^op-[0-9a-f]{32}$')
 ESP_RE = re.compile(r'^esp-[0-9a-f]{32}$')
 PERS_RE = re.compile(r'^pers-[0-9a-f]{32}$')
-OBJ_RE = re.compile(r'^(dos|tac|evt|doc|mis|esp|pau)-[0-9a-f]{32}$')
+OBJ_RE = re.compile(r'^(dos|tac|evt|doc|mis|esp|pau|tps|ctc)-[0-9a-f]{32}$')
 POSTE_RE = re.compile(r'^[0-9a-f]{32}$')
 
 # type → préfixe de l'objet (liste fermée)
@@ -79,8 +80,12 @@ TYPES = {
     'evenement.resolution': 'evt',
     'document.version': 'doc', 'document.suppression': 'doc', 'document.resolution': 'doc',
     'mission.attribution': 'mis', 'mission.etat': 'mis', 'mission.resultat': 'mis', 'mission.abandon': 'mis', 'mission.reprise': 'mis',
+    # 5.6.120 (lot PV2) : temps passés (ajouts ; une saisie = un objet) et contacts du cabinet (``sync56120_domaines``)
+    'temps.creation': 'tps', 'temps.modification': 'tps', 'temps.suppression': 'tps', 'temps.resolution': 'tps',
+    'contact.creation': 'ctc', 'contact.modification': 'ctc', 'contact.suppression': 'ctc', 'contact.resolution': 'ctc',
 }
-GENRES = {'dos': 'dossier', 'tac': 'tache', 'evt': 'evenement', 'doc': 'document', 'mis': 'mission', 'esp': 'espace', 'pau': 'pause'}
+GENRES = {'dos': 'dossier', 'tac': 'tache', 'evt': 'evenement', 'doc': 'document', 'mis': 'mission', 'esp': 'espace', 'pau': 'pause', 'tps': 'temps',
+          'ctc': 'contact'}
 
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS sync56108_espaces(id TEXT PRIMARY KEY, nom TEXT NOT NULL DEFAULT '', parent TEXT NOT NULL DEFAULT '',
@@ -124,6 +129,10 @@ DECLENCHEURS = (
     ('evt_i', 'agenda5634', 'INSERT', 'evenement', 'NEW.id'), ('evt_u', 'agenda5634', 'UPDATE', 'evenement', 'NEW.id'),
     ('evt_d', 'agenda5634', 'DELETE', 'evenement', 'OLD.id'),
     ('e97_i', 'agenda5697', 'INSERT', 'evenement', 'NEW.event_id'), ('e97_u', 'agenda5697', 'UPDATE', 'evenement', 'NEW.event_id'),
+    # 5.6.120 (lot PV2) : temps passés et contacts
+    ('tps_i', 'time500_entries', 'INSERT', 'temps', 'NEW.id'), ('tps_u', 'time500_entries', 'UPDATE', 'temps', 'NEW.id'),
+    ('tps_d', 'time500_entries', 'DELETE', 'temps', 'OLD.id'),
+    ('ctc_i', 'contacts5636', 'INSERT', 'contact', 'NEW.id'), ('ctc_u', 'contacts5636', 'UPDATE', 'contact', 'NEW.id'),
 )
 
 
@@ -165,7 +174,8 @@ def ensure_schema(desk):
     if not schema_complet(desk.db, SCHEMA, (('sync56108_garde', 'id=1'),)):
         desk.db.executescript(SCHEMA)
     desk.db.commit()
-    from . import sync56108_missions, sync56108_fichiers, sync56108_web
+    from . import sync56108_missions, sync56108_fichiers, sync56108_web, sync56120_postes
+    sync56120_postes.ensure_schema(desk)   # 5.6.120 (lot PV2)
     sync56108_missions.ensure_schema(desk)
     sync56108_fichiers.ensure_schema(desk)
     sync56108_web.ensure_schema(desk)
@@ -176,9 +186,10 @@ def ensure_schema(desk):
 def installer_declencheurs(desk):
     """Pose (idempotent) les déclencheurs de capture sur les tables métier existantes. Ils n'agissent que si un espace est actif et
     hors des projections de la synchronisation (``sync56108_garde``)."""
-    from . import dossiers5697, agenda5697
+    from . import dossiers5697, agenda5697, crm5636
     dossiers5697.ensure_schema(desk)
     agenda5697.schema(desk)
+    crm5636.schema(desk)   # 5.6.120 (lot PV2) : contacts du cabinet (table créée à la demande)
     for nom, table, evt, genre, col in DECLENCHEURS:
         if not _table(desk.db, table):
             continue
@@ -353,8 +364,8 @@ def espaces_communs(desk, poste, moi):
 
 
 def _charge_membres(desk, espace_row, membres, version):
-    return {'nom': espace_row['nom'], 'parent': espace_row['parent'], 'autorite': espace_row['autorite'], 'dossier': espace_row['dossier'],
-            'version': int(version), 'categories': json.loads(espace_row['categories'] or '{}'), 'membres': membres}
+    from .sync56120_postes import charge_membres   # 5.6.120 (lot PV2) : secours et rôles publiés si tous les postes les comprennent
+    return charge_membres(desk, espace_row, membres, version)
 
 
 def _membres_actuels(desk, espace):
@@ -364,7 +375,8 @@ def _membres_actuels(desk, espace):
 
 def valider_membres(charge):
     """Charge d'un ``espace.membres`` : forme stricte."""
-    if set(charge) != {'nom', 'parent', 'autorite', 'dossier', 'version', 'categories', 'membres'}:
+    base = {'nom', 'parent', 'autorite', 'dossier', 'version', 'categories', 'membres'}
+    if set(charge) not in (base, base | {'secours'}):   # 5.6.120 (lot PV2) : autorité de secours facultative
         raise Stop('operation_invalide')
     if not isinstance(charge['nom'], str) or len(charge['nom']) > 120 or (charge['parent'] and not ESP_RE.fullmatch(str(charge['parent']))):
         raise Stop('operation_invalide')
@@ -391,10 +403,15 @@ def valider_membres(charge):
         if not isinstance(x['personnes'], list) or len(x['personnes']) > 16:
             raise Stop('operation_invalide')
         for p in x['personnes']:
-            if not isinstance(p, dict) or set(p) != {'gid', 'nom'} or not PERS_RE.fullmatch(str(p['gid'])) or not isinstance(p['nom'], str) or len(p['nom']) > 120:
+            if not isinstance(p, dict) or set(p) not in ({'gid', 'nom'}, {'gid', 'nom', 'role'}) or not PERS_RE.fullmatch(str(p['gid'])) \
+                    or not isinstance(p['nom'], str) or len(p['nom']) > 120:
+                raise Stop('operation_invalide')
+            if 'role' in p and p['role'] not in ('administrateur', 'avocat', 'assistant'):   # 5.6.120 (lot PV2) : rôle publié par l'autorité
                 raise Stop('operation_invalide')
     if charge['autorite'] not in [x['poste'] for x in m if not x['retire']]:
         raise Stop('operation_invalide')
+    from .sync56120_postes import valider_extension
+    valider_extension(charge)
     return charge
 
 
@@ -410,8 +427,12 @@ def _appliquer_membres(desk, op, creer=False):
         row = desk.db.execute('SELECT * FROM sync56108_espaces WHERE id=?', (op['espace'],)).fetchone()
     if ch['version'] <= row['version']:
         return False
+    from . import sync56120_postes as P
     if ch['autorite'] != row['autorite']:
-        raise Stop('autorite_requise')
+        if not P.bascule_admise(desk, row, op):   # 5.6.120 (lot PV2) : seule bascule admise, signée par le poste de secours connu
+            raise Stop('autorite_requise')
+        desk.db.execute('UPDATE sync56108_espaces SET autorite=? WHERE id=?', (ch['autorite'], op['espace']))
+        P.noter_bascule(desk, op['espace'], row['autorite'], ch['autorite'], ch['version'])
     desk.db.execute('UPDATE sync56108_espaces SET nom=?,version=?,categories=? WHERE id=?', (ch['nom'], ch['version'], json.dumps(ch['categories']), op['espace']))
     for m in ch['membres']:
         desk.db.execute('INSERT INTO sync56108_membres(espace,poste,cle,nom,personnes,retire) VALUES(?,?,?,?,?,?) ON CONFLICT(espace,poste) DO UPDATE SET '
@@ -420,6 +441,7 @@ def _appliquer_membres(desk, op, creer=False):
         for p in m['personnes']:
             desk.db.execute('INSERT INTO sync56108_personnes(gid,nom,poste) VALUES(?,?,?) ON CONFLICT(gid) DO UPDATE SET nom=excluded.nom, poste=excluded.poste',
                             (p['gid'], p['nom'], m['poste']))
+    P.noter_secours(desk, op['espace'], ch.get('secours', ''), ch['version'])
     connus = {m['poste'] for m in ch['membres']}
     for r in desk.db.execute('SELECT poste FROM sync56108_membres WHERE espace=?', (op['espace'],)).fetchall():
         if r['poste'] not in connus:   # absent de la liste la plus récente : retiré (clé gardée pour vérifier l'historique relayé)
@@ -552,7 +574,7 @@ def ouvrir_rejoindre(desk, personne_nom, compte, poste='', par=''):
     return valeur
 
 
-def accepter_adhesion(desk, poste, par='', refuser=False):
+def accepter_adhesion(desk, poste, par='', refuser=False, role=None):
     """Poste autorité : accepte (nouvelle version des membres) ou refuse la demande d'adhésion d'un poste appairé."""
     esp = espace_cabinet(desk)
     ident = _ident(desk)
@@ -571,8 +593,11 @@ def accepter_adhesion(desk, poste, par='', refuser=False):
     if not lp:
         raise Stop('poste_non_appaire')
     membres = [m for m in _membres_actuels(desk, esp['id']) if m['poste'] != a['poste']]
+    personne = {'gid': a['personne'], 'nom': a['personne_nom']}
+    if role in ('administrateur', 'avocat', 'assistant'):   # 5.6.120 (lot PV2) : rôle choisi par l'autorité, jamais par le poste qui rejoint
+        personne['role'] = role
     membres.append({'poste': a['poste'], 'cle': base64.b64encode(bytes(lp['cle_signature'])).decode('ascii'), 'nom': _nom(lp['nom'], 80),
-                    'personnes': [{'gid': a['personne'], 'nom': a['personne_nom']}], 'retire': False})
+                    'personnes': [personne], 'retire': False})
     with _tx(desk):
         op = emettre(desk, esp['id'], 'espace.membres', esp['id'], _charge_membres(desk, esp, sorted(membres, key=lambda m: m['poste']), esp['version'] + 1),
                      None, ident)
@@ -613,13 +638,18 @@ def accepter_invitation(desk, op, de_poste):
         raise Stop('invitation_refusee')
     connu = desk.db.execute('SELECT * FROM sync56108_espaces WHERE id=?', (op['espace'],)).fetchone()
     if connu:
-        m = _membre(desk, op['espace'], connu['autorite'])
-        if connu['autorite'] != op['origine'] or not m or not verifier_signature(m['cle'], op):
+        from .sync56120_postes import bascule_admise
+        if connu['autorite'] != op['origine'] and not bascule_admise(desk, connu, op):   # 5.6.120 (lot PV2) : bascule vers le secours
+            raise Stop('signature_refusee')
+        m = _membre(desk, op['espace'], op['origine'])
+        if not m or not verifier_signature(m['cle'], op):
             raise Stop('signature_refusee')
         if ch['version'] <= connu['version']:
             return False
         with _tx(desk):
             _appliquer_membres(desk, op)
+        if connu['autorite'] != op['origine']:   # 5.6.120 (lot PV2) : bascule reçue par l'invitation, journalisée
+            desk.audit('sync56120_bascule_recue', {'espace': op['espace'], 'ancienne': connu['autorite'], 'nouvelle': op['origine']})
         return True
     if ch['parent']:
         parent = desk.db.execute("SELECT * FROM sync56108_espaces WHERE id=? AND etat='actif'", (ch['parent'],)).fetchone()
@@ -669,13 +699,16 @@ def _droits(desk, op, relaye_par, moi):
     if op['acteur'] not in [p['gid'] for p in json.loads(m['personnes'] or '[]')]:
         raise Stop('acteur_refuse')
     if op['type'] == 'espace.membres':
-        if op['origine'] != esp['autorite']:
-            raise Stop('autorite_requise')
         valider_membres(op['charge'])
+        from .sync56120_postes import bascule_admise
+        if op['origine'] != esp['autorite'] and not bascule_admise(desk, esp, op):
+            raise Stop('autorite_requise')
     else:
         from .sync56108_objets import valider_charge, droits_type
         valider_charge(op['type'], op['charge'])
         droits_type(desk, op, esp)
+        from .sync56120_postes import verifier_role
+        verifier_role(desk, op, esp)   # 5.6.120 (lot PV2) : rôle de l'acteur, publié par l'autorité, revérifié ici
     return m
 
 
@@ -685,7 +718,8 @@ def recevoir(desk, op, relaye_par, moi=None):
     valider_forme(op)
     moi = moi or _ident(desk).id
     _droits(desk, op, relaye_par, moi)
-    from . import sync56108_objets as O
+    from . import sync56108_objets as O, sync56120_postes as P
+    avant = desk.db.execute('SELECT autorite FROM sync56108_espaces WHERE id=?', (op['espace'],)).fetchone()
     O.preparer(desk)   # schémas et identifiant du cabinet AVANT la transaction (ils valideraient une transaction ouverte)
     suites = []
     with _tx(desk):
@@ -696,6 +730,9 @@ def recevoir(desk, op, relaye_par, moi=None):
             _appliquer_membres(desk, op)
         else:
             suites = O.apres_reception(desk, op, moi)
+        P.noter_reception(desk, op, relaye_par)   # 5.6.120 (lot PV2) : journal des réceptions
+    if op['type'] == 'espace.membres' and avant and op['charge'].get('autorite') != avant[0]:
+        desk.audit('sync56120_bascule_recue', {'espace': op['espace'], 'ancienne': avant[0], 'nouvelle': op['charge'].get('autorite')})
     for suite in suites:
         try:
             suite()
@@ -735,7 +772,9 @@ def journaliser(desk, limite=500):
         try:
             with _tx(desk):
                 n += O.journaliser_un(desk, ident, cap['genre'], cap['local_id'])
+            O.vider_suites()   # 5.6.120 (lot PV2) : fusion faite pendant l'émission (registre des dossiers, journal)
         except Stop as ex:   # objet invalide pour le partage : capture gardée, motif visible ; jamais d'opération partielle
+            O._SUITES.clear()   # 5.6.120 (lot PV2) : suites d'une transaction annulée
             desk.db.execute('UPDATE sync56108_objets SET motif=? WHERE genre=? AND local_id=?', (str(ex)[:60], cap['genre'], cap['local_id']))
             desk.db.execute('DELETE FROM sync56108_capture WHERE genre=? AND local_id=?', (cap['genre'], cap['local_id']))
             desk.db.commit()
@@ -766,6 +805,8 @@ def _lire_curseurs(valeur, permis):
 
 def noter_accuse(desk, poste, curs):
     """Curseurs déclarés par le pair (enregistrement durable de son côté) : base du « en attente » et de l'état « À jour »."""
+    from .sync56120_postes import noter_detention
+    noter_detention(desk, poste, curs)   # 5.6.120 (lot PV2) : objets désormais détenus par ce pair
     for e, origines in curs.items():
         for o, s in origines.items():
             desk.db.execute('INSERT INTO sync56108_pairs(poste,espace,origine,seq,maj_le) VALUES(?,?,?,?,?) ON CONFLICT(poste,espace,origine) '
@@ -1006,6 +1047,8 @@ def partager_dossier(desk, dossier_local, personnes=None, par=''):
             desk.db.execute("INSERT OR IGNORE INTO sync56108_capture(genre,local_id,quand) VALUES('tache',?,?)", (t[0], _maintenant()))
         for ev in desk.db.execute('SELECT id FROM agenda5634 WHERE matter=?', (row['id'],)).fetchall() if _table(desk.db, 'agenda5634') else []:
             desk.db.execute("INSERT OR IGNORE INTO sync56108_capture(genre,local_id,quand) VALUES('evenement',?,?)", (ev[0], _maintenant()))
+        for t in desk.db.execute('SELECT id FROM time500_entries WHERE matter=?', (row['id'],)).fetchall() if _table(desk.db, 'time500_entries') else []:
+            desk.db.execute("INSERT OR IGNORE INTO sync56108_capture(genre,local_id,quand) VALUES('temps',?,?)", (t[0], _maintenant()))   # 5.6.120 (lot PV2)
     n = journaliser(desk)
     desk.audit('sync56108_dossier_partage', {'dossier': row['id'], 'reserve': row['confidentialite'] == 'reserve', 'par': str(par)[:80]})
     return {'espace': cible, 'operations': n}
@@ -1041,11 +1084,12 @@ def resoudre(desk, objet, choix, par=''):
         raise Stop('aucun_conflit')
     if choix not in hs:
         raise Stop('version_inconnue')
-    choisie = json.loads(desk.db.execute('SELECT brut FROM sync56108_operations WHERE id=?', (choix,)).fetchone()[0])
+    from .sync56120_postes import charge_resolution
+    charge = charge_resolution(desk, o['objet'], choix)   # 5.6.120 (lot PV2) : champs distincts déjà fusionnés gardés
     genre = GENRES[o['objet'][:3]]
     suites = []
     with _tx(desk):
-        op = emettre(desk, o['espace'], genre + '.resolution', o['objet'], dict(choisie['charge']), hs)
+        op = emettre(desk, o['espace'], genre + '.resolution', o['objet'], charge, hs)
         suites = O.projeter_locale(desk, op)
     for suite in suites:
         try:

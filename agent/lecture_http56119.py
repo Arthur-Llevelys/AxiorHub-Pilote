@@ -12,6 +12,13 @@ acteur)`` contrôle, DANS CET ORDRE, avant tout octet envoyé :
 4. requête : GET seulement, sans cookie ni en-tête d'authentification, au plus 3 redirections et chacune vers une origine admise, réponse
    plafonnée à 2 Mo, types ``text/html``, ``application/xhtml+xml`` ou ``text/plain``, délai total de 15 s.
 
+5.6.120 (lot AU, audit 5.6.119) :
+- B119-01 : chaque redirection repasse, AVANT d'être suivie, par les contrôles 1 et 3 pour sa destination (une origine admise par le
+  navigateur ne vaut pas accord de sortie). Un refus de la politique reste un refus (jamais une bascule vers le navigateur) : la destination
+  refusée n'a reçu aucune requête. Un profil de destination qui ne permet pas la lecture sans navigateur rend la main au navigateur supervisé.
+- B119-06 : le délai total borne aussi la RÉCEPTION (un serveur qui envoie de petits morceaux réguliers n'échappe plus au délai d'inactivité
+  du socket) : une minuterie coupe la connexion à l'échéance, à chaque saut de redirection.
+
 Le texte est extrait par le lecteur HTML déjà présent (``mailbox.PlainHTML``, celui du lecteur de courriels ``lecteur56106`` : scripts et
 styles ignorés, texte masqué mis de côté). Chaque lecture est inscrite au journal des échanges (``echanges56118.ouvrir``, service
 ``lecture_http``) quand elle se fait pour une mission.
@@ -25,7 +32,9 @@ Résultat (jamais une erreur brute) :
 import http.client
 from html import unescape
 import re
+import socket
 import ssl
+import threading
 import time
 from urllib.parse import urljoin, urlsplit
 
@@ -51,7 +60,7 @@ MESSAGES = {
     'reponse_en_erreur': 'Le site a répondu par une erreur : rien n’a été lu.',
     'site_injoignable': 'Site injoignable ou trop lent (15 s) : rien n’a été lu.',
     'mode_local_strict': 'Le cabinet travaille en mode « IA locale uniquement » : aucune page n’est lue sur Internet.',
-    'politique_refusee': 'La politique de données du cabinet refuse cette lecture : rien n’est parti.',
+    'politique_refusee': 'Cette destination est refusée par la politique de données du cabinet : aucune requête ne lui a été envoyée.',
     'profils_de_sites_illisibles': 'Les profils de sites sont illisibles : par prudence, rien n’a été lu.',
     # bascules : le navigateur supervisé prend le relais
     'texte_insuffisant': 'Page presque vide sans navigateur (moins de 200 caractères utiles) : le navigateur supervisé prend le relais.',
@@ -61,6 +70,7 @@ MESSAGES = {
     'profil_sans_lecture_http': 'Le profil de ce site ne permet pas la lecture sans navigateur : le navigateur supervisé prend le relais.',
     'profil_absent': 'Site sans profil : la lecture sans navigateur n’est pas prévue ; le navigateur supervisé prend le relais.',
 }
+BASCULES = ('connexion_requise', 'profil_navigateur', 'profil_sans_lecture_http', 'profil_absent', 'texte_insuffisant', 'script_obligatoire')
 REFUS = ('adresse_invalide', 'adresse_non_web', 'origine_non_admise', 'redirection_non_admise', 'trop_de_redirections', 'page_trop_grande',
          'type_non_lisible', 'reponse_en_erreur', 'site_injoignable', 'mode_local_strict', 'politique_refusee', 'profils_de_sites_illisibles')
 _NOSCRIPT = re.compile(r'<noscript\b[^>]*>(.*?)</noscript\s*>', re.IGNORECASE | re.DOTALL)
@@ -163,13 +173,60 @@ def _connexion(url, reste):
     p = urlsplit(url)
     port = p.port
     if p.scheme == 'https':
-        return http.client.HTTPSConnection(p.hostname, port or 443, timeout=max(0.5, reste), context=ssl.create_default_context())
-    return http.client.HTTPConnection(p.hostname, port or 80, timeout=max(0.5, reste))
+        return http.client.HTTPSConnection(p.hostname, port or 443, timeout=max(0.01, reste), context=ssl.create_default_context())
+    return http.client.HTTPConnection(p.hostname, port or 80, timeout=max(0.01, reste))
 
 
-def _obtenir(desk, url, fin):
-    """GET sans cookie ni authentification ; redirections vers des origines admises seulement. Rend (adresse finale, type, octets) ou
-    lève ``Stop(code)``."""
+def _minuterie(c, reste):
+    """B119-06 : coupe la connexion ``c`` quand le délai restant est écoulé (le délai du socket ne borne que l'inactivité). Rend
+    ``(minuterie, signal, tenir)`` : ``tenir()`` garde le socket dès qu'il existe (HTTP/1.0 peut remettre ``c.sock`` à ``None`` pendant la
+    lecture) ; le socket, le signal et la connexion sont liés à CE saut (une minuterie ne vise jamais le saut suivant)."""
+    signal, tenu = threading.Event(), []
+
+    def couper(c=c, signal=signal, tenu=tenu):
+        signal.set()
+        sock = tenu[0] if tenu else getattr(c, 'sock', None)      # pendant la connexion : le socket en cours d'ouverture
+        if sock is not None:
+            try:
+                sock.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+
+    def tenir():
+        if not tenu and getattr(c, 'sock', None) is not None:
+            tenu.append(c.sock)
+    m = threading.Timer(max(0.0, reste), couper)
+    m.daemon = True
+    m.start()
+    return m, signal, tenir
+
+
+def _redirection(desk, url, r, mission, acteur):
+    """B119-01 : destination d'une redirection, contrôlée AVANT d'être suivie : origine admise, politique de données (un refus reste un
+    refus), profil du site (lecture sans navigateur permise). Lève ``Stop(code)``."""
+    cible = urljoin(url, r.getheader('Location') or '')
+    try:
+        admise = bool(cible) and origine_admise(desk, cible)
+    except Exception:   # noqa: BLE001 — profils illisibles : rien n'est suivi (échec fermé)
+        raise Stop('profils_de_sites_illisibles') from None
+    if not admise:
+        raise Stop('redirection_non_admise')
+    refus = _politique(desk, cible, mission, acteur)        # une origine admise par le navigateur ne vaut pas accord de sortie
+    if refus:
+        raise Stop(refus)
+    try:
+        raison = _raison_profil(desk, cible)
+    except Exception:   # noqa: BLE001
+        raise Stop('profils_de_sites_illisibles') from None
+    if raison:
+        raise Stop(raison)
+    return cible.split('#', 1)[0]
+
+
+def _obtenir(desk, url, fin, mission='', acteur=''):
+    """GET sans cookie ni authentification ; redirections vers des origines admises, autorisées par la politique et lisibles sans
+    navigateur seulement. Rend (adresse finale, type, octets, en-tête) ou lève ``Stop(code)``. ``fin`` (horloge monotone) borne tout : la
+    connexion, la réponse et la réception du corps, à chaque saut."""
     for _ in range(MAX_REDIRECTIONS + 1):
         reste = fin - time.monotonic()
         if reste <= 0:
@@ -178,19 +235,23 @@ def _obtenir(desk, url, fin):
         chemin = (p.path or '/') + ('?' + p.query if p.query else '')
         from .passerelle5689 import presenter
         presenter('GET', url)   # 5.6.119 : point unique de la passerelle des sorties (journal des envois, sans contenu ; chaque saut de redirection)
-        c = _connexion(url, reste)
+        try:
+            c = _connexion(url, reste)
+        except ValueError:                                         # port illisible (redirection comprise) : jamais une erreur brute
+            raise Stop('adresse_invalide') from None
+        minuterie, expire, tenir = _minuterie(c, reste)
         try:
             c.putrequest('GET', chemin, skip_accept_encoding=True)
             c.putheader('User-Agent', AGENT)
             c.putheader('Accept', 'text/html,application/xhtml+xml,text/plain;q=0.9')
             c.putheader('Accept-Language', 'fr-FR,fr;q=0.9')
             c.endheaders()
+            tenir()
             r = c.getresponse()
+            if expire.is_set() or time.monotonic() >= fin:
+                raise Stop('site_injoignable')
             if r.status in (301, 302, 303, 307, 308):
-                cible = urljoin(url, r.getheader('Location') or '')
-                if not cible or not origine_admise(desk, cible):
-                    raise Stop('redirection_non_admise')
-                url = cible.split('#', 1)[0]
+                url = _redirection(desk, url, r, mission, acteur)
                 continue
             if r.status >= 400:
                 raise Stop('connexion_requise' if r.status in (401, 403) else 'reponse_en_erreur')
@@ -201,12 +262,15 @@ def _obtenir(desk, url, fin):
             if annonce and annonce.isdigit() and int(annonce) > MAX_OCTETS:
                 raise Stop('page_trop_grande')
             octets = r.read(MAX_OCTETS + 1)
+            if expire.is_set() or time.monotonic() >= fin:        # corps coupé à l'échéance : jamais un texte tronqué rendu comme lu
+                raise Stop('site_injoignable')
             if len(octets) > MAX_OCTETS:
                 raise Stop('page_trop_grande')
             return url, genre, octets, r.getheader('Content-Type') or ''
         except (OSError, http.client.HTTPException, ssl.SSLError, ValueError):
             raise Stop('site_injoignable') from None
         finally:
+            minuterie.cancel()
             c.close()
     raise Stop('trop_de_redirections')
 
@@ -281,13 +345,13 @@ def lire(desk, url, mission='', acteur=''):
     try:
         if echange is not None:
             echange.commencer()
-        finale, genre, octets, entete = _obtenir(desk, url, debut + DELAI)   # 4. requête bornée
+        finale, genre, octets, entete = _obtenir(desk, url, debut + DELAI, mission=mission, acteur=acteur)   # 4. requête bornée (redirections recontrôlées)
     except Stop as ex:
         code = str(ex).split(':')[0]
         if echange is not None:                                  # réponse reçue (refusée ici) : confirmé avec le motif ; sinon incertain
             echange.issue(ex) if code == 'site_injoignable' else echange.confirmer(code)
         _auditer(desk, url, code, acteur)
-        return _bascule(code) if code == 'connexion_requise' else _refus(code if code in REFUS else 'site_injoignable')
+        return _bascule(code) if code in BASCULES else _refus(code if code in REFUS else 'site_injoignable')
     if echange is not None:
         echange.confirmer()
     html = _decoder(octets, entete)

@@ -177,16 +177,42 @@ MESSAGES = {'outil_lecture_seule': MOTIFS['outil_lecture_seule'], 'groupe_inconn
 PREFIXE = 'm56119/selection/'
 
 
+def _libelle_droit(code):
+    from .juridiction56120 import libelle
+    return libelle(code)
+
+
 def acces(entree):
     """Marquage d'un outil du registre : ``local`` (index intégré, aucun réseau) ou ``reseau``."""
     return 'local' if est_locale(entree) else 'reseau'
 
 
-def familles_de(entree):
-    """``[(famille, pays)]`` d'une entrée du registre : catégorie (registres) puis territoires couverts ; ``pays`` pour l'étranger."""
+def _droit(droit):
+    """Droit retenu pour les familles : code donné, sinon le droit par défaut (5.6.120, lot QA : jamais « FR » supposé en dur)."""
+    from .juridiction56120 import DROIT_PAR_DEFAUT, PROFILS
+    return droit if droit in PROFILS else DROIT_PAR_DEFAUT
+
+
+def droit_de(desk, matter_id=None):
+    """5.6.120 (lot QA) : droit du dossier, sinon celui du cabinet (``juridiction56120.droit``)."""
+    from .juridiction56120 import droit
+    return droit(desk, matter_id)
+
+
+def famille_par_defaut(droit=None):
+    """(famille, pays) « chez soi » du droit : France pour le droit français, Canada (étranger) pour le droit québécois."""
+    from .juridiction56120 import PROFILS
+    return tuple(PROFILS[_droit(droit)]['famille_par_defaut'])
+
+
+def familles_de(entree, droit=None):
+    """``[(famille, pays)]`` d'une entrée du registre : catégorie (registres) puis territoires couverts ; ``pays`` pour l'étranger.
+    5.6.120 (lot QA) : ``droit`` (du dossier, sinon du cabinet) donne le pays des registres et la famille d'une entrée sans territoire."""
     out = []
+    from .juridiction56120 import PROFILS
+    pays_droit = PROFILS[_droit(droit)]['pays']
     if str(entree.get('category') or '') in CATEGORIES_REGISTRES or 'entreprise' in fold(str(entree.get('coverage') or '')):
-        out.append(('registres', 'FR'))
+        out.append(('registres', pays_droit))
     else:
         for t in entree.get('territories') or ():
             t = str(t).upper()
@@ -200,15 +226,15 @@ def familles_de(entree):
                 f = ('etranger', t.split('-')[0])
             if f not in out:
                 out.append(f)
-    return out or [('france', 'FR')]
+    return out or [famille_par_defaut(droit)]
 
 
-def catalogue_marque():
+def catalogue_marque(droit=None):
     """Registre enrichi : ``acces`` (``reseau``/``local``), ``familles`` et ``pays`` de chaque source (lecture de la configuration seule)."""
     from . import registre5634
     out = {}
     for pid, e in registre5634.catalog().items():
-        fam = familles_de(e)
+        fam = familles_de(e, droit)
         out[pid] = {**e, 'acces': acces(e), 'familles': sorted({f for f, _ in fam}), 'pays': sorted({p for _, p in fam if p})}
     return out
 
@@ -252,22 +278,26 @@ def scores_familles(question, semantique=None):
     return scores, pays
 
 
-def choisir_famille(question, zones=None, semantique=None):
-    """(famille, pays, scores, motif) : zone demandée d'abord (elle fixe la famille), sinon la meilleure proximité ; aucune proximité : France
-    (cabinet français), motif ``famille_par_defaut``."""
+def choisir_famille(question, zones=None, semantique=None, droit=None):
+    """(famille, pays, scores, motif) : zone demandée d'abord (elle fixe la famille), sinon la meilleure proximité ; aucune proximité : famille
+    du droit du dossier ou du cabinet (France pour un cabinet français, Canada pour le droit québécois), motif ``famille_par_defaut``."""
     zones = [str(z).strip().upper() for z in (zones or ()) if str(z).strip()]
     scores, pays = scores_familles(question, semantique)
     if zones:
-        f, p = familles_de({'territories': zones})[0]
+        f, p = familles_de({'territories': zones}, droit)[0]
         return f, p, scores, 'zone_demandee'
-    meilleur = max(FAMILLES, key=lambda f: (scores[f], f == 'france'))
+    chez_soi, pays_soi = famille_par_defaut(droit)
+    meilleur = max(FAMILLES, key=lambda f: (scores[f], f == chez_soi))
     if scores[meilleur] <= 0:
-        return 'france', 'FR', scores, 'famille_par_defaut'
+        return chez_soi, pays_soi, scores, 'famille_par_defaut'
     p = ''
     if meilleur == 'etranger':
-        p = max(pays, key=lambda k: pays[k])
-    elif meilleur in ('france', 'registres'):
+        p = pays_soi if chez_soi == 'etranger' and pays.get(pays_soi, 0) >= max(pays.values()) else max(pays, key=lambda k: pays[k])
+    elif meilleur == 'france':
         p = 'FR'
+    elif meilleur == 'registres':
+        from .juridiction56120 import PROFILS
+        p = PROFILS[_droit(droit)]['pays']
     elif meilleur == 'americain':
         p = 'US'
     return meilleur, p, scores, 'proximite_locale'
@@ -327,22 +357,23 @@ def _mots_outil(entree):
     return ' '.join(str(entree.get(k) or '') for k in ('id', 'name', 'coverage', 'category')) + ' ' + ' '.join(entree.get('capabilities') or ())
 
 
-def choisir(desk, question, capacite='search', demande=None, zones=None, semantique=None):
+def choisir(desk, question, capacite='search', demande=None, zones=None, semantique=None, matter_id=None):
     """Choix des sources par le code, en deux temps, AVANT tout appel (le modèle ne choisit pas l'outil).
 
     1. famille (``choisir_famille`` sur la question ANONYMISÉE) ; 2. outils de cette famille parmi ceux que ``selectionner`` retient (actifs,
     zone, local strict : seuls les outils ``local``), groupes désactivés écartés même demandés nommément ; classés par proximité locale entre la
     question et la fiche de l'outil (ordre du registre à égalité). Rend ``{famille, famille_libelle, pays, pays_libelle, motif, scores, ids,
     outils, ecartes, local_strict, explication}`` ; ``ids`` est l'ensemble à transmettre aux transports (``Selection.ids``)."""
-    famille, pays, scores, motif = choisir_famille(question, zones, semantique)
+    droit = droit_de(desk, matter_id)          # 5.6.120 (lot QA) : droit du dossier, sinon celui du cabinet
+    famille, pays, scores, motif = choisir_famille(question, zones, semantique, droit)
     sel = selectionner(desk, demande, zones, capacite)
     regl = reglages(desk)
-    cat = catalogue_marque()
+    cat = catalogue_marque(droit)
     ecartes = dict(sel.ecartes)
     candidats = []
     for pid in sel.ids:
         e = cat[pid]
-        fam = familles_de(e)
+        fam = familles_de(e, droit)
         if not any(regl['groupes'].get(f, True) for f, _ in fam):
             ecartes[pid] = 'groupe_desactive'
         elif sel.demande is None and not any(f == famille and (not pays or not p or p == pays) for f, p in fam):
@@ -354,7 +385,8 @@ def choisir(desk, question, capacite='search', demande=None, zones=None, semanti
     classes = sorted(candidats, key=lambda pid: (-_compte(q, [m for m in re.findall(r'[a-z0-9]{4,}', fold(_mots_outil(cat[pid])))]), ordre.index(pid)))
     outils = [{'id': pid, 'nom': cat[pid]['name'], 'acces': cat[pid]['acces'], 'familles': cat[pid]['familles']} for pid in classes]
     libelle = FAMILLES[famille] + (' — ' + PAYS_LIBELLES.get(pays, pays) if famille == 'etranger' and pays else '')
-    explication = ('Famille retenue : %s (%s). ' % (libelle, {'zone_demandee': 'territoire demandé', 'famille_par_defaut': 'aucun indice : droit français par défaut',
+    defaut = 'aucun indice : droit français par défaut' if droit == 'FR' else 'aucun indice : %s par défaut' % _libelle_droit(droit).lower()
+    explication = ('Famille retenue : %s (%s). ' % (libelle, {'zone_demandee': 'territoire demandé', 'famille_par_defaut': defaut,
                                                            'proximite_locale': 'proximité calculée sur ce poste'}[motif])
                    + ('Sources : %s.' % ', '.join(o['nom'] for o in outils) if outils else 'Aucune source utilisable : aucune recherche ne part.')
                    + (' Mode local strict : seules les sources locales sont proposées.' if sel.local_strict else ''))
@@ -396,7 +428,7 @@ def section_html(desk, role='administrateur'):
     from html import escape as e
     import secrets
     r = reglages(desk)
-    cat = catalogue_marque()
+    cat = catalogue_marque(droit_de(desk))
     lignes = ''.join('<tr><th scope="row">%s</th><td>%s</td><td>%s</td></tr>' % (
         e(x['name']), e(', '.join(FAMILLES[f] for f in x['familles'])), 'Sur ce serveur (local)' if x['acces'] == 'local' else 'Par le réseau')
         for x in cat.values())
@@ -448,7 +480,7 @@ def api(env, desk, auth, prefix, name, args, method):
             raise Stop('role_insuffisant')
         if method in ('GET', 'HEAD'):
             r = reglages(desk)
-            return out({'sources': [{'id': k, 'nom': v['name'], 'acces': v['acces'], 'familles': v['familles'], 'pays': v['pays']} for k, v in catalogue_marque().items()],
+            return out({'sources': [{'id': k, 'nom': v['name'], 'acces': v['acces'], 'familles': v['familles'], 'pays': v['pays']} for k, v in catalogue_marque(droit_de(desk)).items()],
                         'groupes': r['groupes'], 'lecture_seule': r['lecture_seule'], 'version': r['version'], 'familles': FAMILLES})
         length = int(env.get('CONTENT_LENGTH') or 0) if str(env.get('CONTENT_LENGTH') or '0').isdigit() else 0
         if length > 4000:

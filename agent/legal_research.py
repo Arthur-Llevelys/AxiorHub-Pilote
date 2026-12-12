@@ -19,6 +19,7 @@ import re
 import unicodedata
 from urllib.parse import urlsplit
 
+from . import masquage56120
 from .common import HTTP, Stop, clean_path, digest, fold, load_matters, read_secret
 from .documents import extract
 
@@ -254,8 +255,13 @@ def anonymize_query(desk,matter,question):
             report.append({'type':kind,'value_hash':digest(value),'occurrences':1})
     patterns=(('email',r'(?i)\b[^\s@]+@[^\s@]+\.[a-z]{2,}\b'),
       ('iban',r'(?i)\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]){11,30}\b'),
-      ('telephone',r'(?<!\d)(?:\+33|0)[1-9](?:[ .-]?\d{2}){4}(?!\d)'),
+      ('telephone',masquage56120.TELEPHONE_FR),   # 5.6.120 (lot QA, Q1) : expression du module partagé
       ('rg',r'(?i)\b(?:RG|Portalis)\s*[:n°o-]*\s*[A-Z0-9./-]{4,}\b'))
+    # 5.6.120 (lot QA, Q1) : formats canadiens (téléphone nord-américain, NAS, NEQ, NE, code postal, adresse, RAMQ, permis, banque),
+    # toujours cumulés aux formats français, quel que soit le droit du cabinet ou du dossier ; avant la liste des identifiants étrangers
+    out,comptes=masquage56120.masquer(out,lambda m,v:'[DONNEE_'+m.nom.upper()+']',('CA',),seulement=True)
+    for nom,n in comptes.items():
+        report.append({'type':nom,'value_hash':'regex','occurrences':n})
     for kind,pattern in patterns+ETRANGERS:   # 5.6.97 (J07) : identifiants et numéros étrangers, du plus long au plus court
         hits=re.findall(pattern,out)
         if hits:

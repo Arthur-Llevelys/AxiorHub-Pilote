@@ -343,6 +343,10 @@ def chercher(racine, pid, requete, zone='', quand='', langue='', limite=8):
                         'provider_url': r['lien'], 'identifier': r['identifiant'], 'article': r['article'], 'date': r['debut'],
                         'version': r['version'], 'zone': r['norme_zone'], 'langue': r['langue'], 'nature': r['nature'],
                         'statut': STATUT_PISTE} for _, r in out[:limite]]
+    if pid in ('ca_federal', 'ca_quebec'):   # 5.6.120 (lot QD, Q5) : chaque extrait canadien porte sa source, sa date et l'avertissement de version officielle
+        from .sources_qc56120 import mention_fonds
+        for r in base['results']:
+            r['mention'] = mention_fonds(pid, r['date'])
     base['statut'] = 'ok'
     return base
 
@@ -403,6 +407,9 @@ def citation(racine, pid, identifiant, article, date_utile='', langue='', origin
         sortie['raison'] = 'identifiant_officiel_absent'
     else:
         sortie['statut'], sortie['raison'] = STATUT_CITABLE, 'version_prouvee_a_la_date_utile'
+    if pid in ('ca_federal', 'ca_quebec'):   # 5.6.120 (lot QD, Q5) : source, date et avertissement de version officielle
+        from .sources_qc56120 import mention_fonds
+        sortie['mention'] = mention_fonds(pid, sortie['a_jour_au'])
     return sortie
 
 

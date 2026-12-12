@@ -1,0 +1,49 @@
+/* AxiorHub 5.6.120 (lots PV3 et PV6) — Paramètres › Méthodes du cabinet : quatre cartes (exporter mes méthodes, importer des méthodes,
+   exporter un parcours, importer un paquet), aperçu de l'import (tableau défilant dans son cadre, jamais la page), paquets en quarantaine.
+   Une colonne à 390 px, aucun débordement de la page ; couleurs des jetons Carbon (clair et sombre). */
+:root { --m120pv-charge: 1; }
+.m120pv { display: flex; flex-direction: column; gap: .75rem; min-inline-size: 0; overflow-wrap: anywhere; }
+.m120pv > h2 { margin: 0; }
+.m120pv-cartes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: .75rem; align-items: start; }
+.m120pv-carte, .m120pv-paquet, .m120pv-apercu { background: var(--cds-layer-02, var(--ws-surface, #f4f4f4)); color: var(--cds-text-primary, #161616);
+  border: 1px solid var(--cds-border-subtle-01, #e0e0e0); border-radius: .375rem; padding: .75rem; display: flex; flex-direction: column; gap: .5rem;
+  min-inline-size: 0; }
+.m120pv-carte > h3, .m120pv-paquet > h4, .m120pv-apercu > h4 { margin: 0; font-size: 1rem; }
+.m120pv-carte > p, .m120pv-apercu > p { margin: 0; }
+.m120pv-apercu { border-inline-start: 4px solid var(--cds-support-warning, #8e6a00); }
+.m120pv-paquet { border-inline-start: 4px solid var(--cds-interactive, #0f62fe); }
+.m120pv-paquet[data-etat="active"] { border-inline-start-color: var(--cds-support-success, #198038); }
+.m120pv-comptes { margin: 0; padding-inline-start: 1.125rem; font-size: .875rem; columns: 2 12rem; }
+.m120pv-form { display: flex; flex-direction: column; gap: .5rem; }
+.m120pv-form label, .m120pv-fichier, .m120pv-note { display: flex; flex-direction: column; gap: .25rem; font-weight: 600; font-size: .875rem; }
+.m120pv-form input:not([type=checkbox]), .m120pv-form select, .m120pv-form textarea, .m120pv-fichier input, .m120pv-note input {
+  inline-size: 100%; box-sizing: border-box; font: inherit; font-weight: 400; padding: .375rem .5rem; min-block-size: 2.5rem;
+  background: var(--cds-field-01, var(--ws-bg, #ffffff)); color: var(--cds-text-primary, #161616); border: 1px solid var(--cds-border-strong-01, #8d8d8d);
+  border-radius: .25rem; }
+.m120pv-form label.m120pv-case, .m120pv-relire > label:first-child { flex-direction: row; align-items: center; gap: .5rem; font-weight: 400; }
+.m120pv-message { margin: 0; min-block-size: 1.25rem; font-weight: 600; }
+.m120pv-message.m120pv-erreur { color: var(--cds-text-error, #da1e28); }
+.m120pv-table { overflow-x: auto; max-inline-size: 100%; }
+.m120pv-table table { border-collapse: collapse; inline-size: 100%; font-size: .875rem; }
+.m120pv-table th, .m120pv-table td { text-align: start; vertical-align: top; padding: .375rem .5rem; border-block-end: 1px solid var(--cds-border-subtle-01, #e0e0e0); }
+.m120pv-table td p { margin: .125rem 0 0; font-size: .8125rem; }
+.m120pv-choix { border: 0; margin: .25rem 0 0; padding: 0; display: flex; flex-direction: column; gap: .25rem; }
+.m120pv-choix label { display: flex; gap: .375rem; align-items: baseline; font-weight: 400; }
+.m120pv-statut { display: inline-block; font-size: .75rem; font-weight: 600; padding: .0625rem .5rem; border-radius: 1rem; border: 1px solid currentColor; white-space: nowrap; }
+.m120pv-nouveau, .m120pv-active { color: var(--cds-support-success, #198038); }
+.m120pv-different, .m120pv-quarantaine { color: var(--cds-support-warning, #8e6a00); }
+.m120pv-refuse { color: var(--cds-text-error, #da1e28); }
+.m120pv-identique { color: var(--cds-text-secondary, #525252); }
+.m120pv-actions, .m120pv-relire { margin: 0; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.m120pv-fiche { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .125rem .75rem; margin: 0; font-size: .875rem; }
+.m120pv-fiche dt { font-weight: 600; } .m120pv-fiche dd { margin: 0; min-inline-size: 0; }
+.m120pv-modeles, .m120pv-etapes { margin: 0; padding-inline-start: 1.125rem; display: flex; flex-direction: column; gap: .25rem; font-size: .875rem; }
+.m120pv-etapes code { font-size: .75rem; }
+.m120pv-paquets { display: flex; flex-direction: column; gap: .75rem; }
+.m120pv-paquets > h3 { margin: 0; }
+.m120pv-sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 640px) {
+  .m120pv-fiche { grid-template-columns: minmax(0, 1fr); }
+  .m120pv-fiche dd { margin-block-end: .25rem; }
+  .m120pv-table th:first-child, .m120pv-table td:first-child { display: none; }
+}

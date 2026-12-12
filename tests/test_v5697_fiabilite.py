@@ -243,7 +243,10 @@ class ChoixRequis(BaseMissions):
         self.assertIn('"code": "dossier_requis"', html)
         js = (Path(__file__).resolve().parents[1] / 'agent' / 'static' / 'v567.js').read_text(encoding='utf-8')
         self.assertIn("el('button', 'Lancer dans ce dossier')", js)
-        self.assertIn('b.disabled = true;', js[js.index('function choixDossier'):js.index('function details(m)')])   # aucun dossier présélectionné
+        bloc = js[js.index('function choixDossier'):js.index('function details(m)')]
+        # aucun dossier présélectionné : 5.6.120, la sélection faite seule par le navigateur est annulée et seul un geste de la personne choisit
+        self.assertIn("b.setAttribute('aria-disabled', 'true')", bloc)
+        self.assertIn('s.selectedIndex = -1', bloc)
 
     def test_PANNEAU_etats_explicites(self):
         out = self.mission()

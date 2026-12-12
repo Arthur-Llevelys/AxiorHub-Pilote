@@ -27,6 +27,7 @@ import sqlite3
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .common import Stop, load_matters, matter_display
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS routines5652(id TEXT PRIMARY KEY, owner TEXT NOT NULL, scope TEXT NOT NULL, title TEXT NOT NULL, objective TEXT NOT NULL DEFAULT '',
@@ -110,7 +111,7 @@ def _ensure_schema(desk):
 
 def cabinet_tz(desk):
     try:
-        return ZoneInfo(desk.c.get('calendar', {}).get('timezone', 'Europe/Paris'))
+        return ZoneInfo(juridiction56120.fuseau(desk))
     except ZoneInfoNotFoundError:
         return timezone.utc
 

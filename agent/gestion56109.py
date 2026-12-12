@@ -35,6 +35,7 @@ from urllib.parse import urlencode
 import uuid
 
 from .common import Stop, digest
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 PREFIXE = 'm56109/gestion/'
 SCHEMA = '''
@@ -476,7 +477,7 @@ def _collecter_appels(desk, mid, du, au):
             instant = datetime.fromisoformat(str(r['instant_utc']).replace('Z', '+00:00'))
             if instant.tzinfo is None:
                 instant = instant.replace(tzinfo=timezone.utc)
-            local = instant.astimezone(ZoneInfo(r['zone'] or 'Europe/Paris'))
+            local = instant.astimezone(ZoneInfo(r['zone'] or juridiction56120.fuseau(desk)))
         except (ValueError, KeyError):
             continue
         jour = local.date().isoformat()
@@ -920,7 +921,7 @@ def _contenu_contrat(desk, acteur, data):
     out['periodicite'] = str(data.get('periodicite') or 'mois')
     if out['periodicite'] not in PERIODICITES:
         err['periodicite'] = 'Périodicité inconnue.'
-    out['fuseau'] = str(data.get('fuseau') or 'Europe/Paris')[:60]
+    out['fuseau'] = str(data.get('fuseau') or juridiction56120.fuseau(desk))[:60]
     try:
         from zoneinfo import ZoneInfo
         ZoneInfo(out['fuseau'])
@@ -1479,8 +1480,18 @@ def changer_coordonnees(desk, acteur, data):
     err = {}
     if not benef:
         err['beneficiaire'] = 'Bénéficiaire requis.'
-    if not re.fullmatch(r'[A-Z]{2}\d{2}[A-Z0-9]{10,30}', iban):
-        err['iban'] = 'IBAN illisible.'
+    # 5.6.120 (lot QA2, § 15.2) : un compte canadien (transit, institution, compte) est accepté sans IBAN ; les deux formes restent possibles
+    # quel que soit le droit du cabinet (un client peut avoir un compte en France ou au Canada).
+    canadien = None
+    if not iban and any(str(data.get(k) or '').strip() for k in ('transit', 'institution', 'compte')):
+        from .identites56120 import Invalide, banque_ca
+        try:
+            canadien = banque_ca(data.get('transit'), data.get('institution'), data.get('compte'))
+        except Invalide as ex:
+            nom, _, texte = str(ex).partition(':')
+            err[nom] = texte
+    elif not re.fullmatch(r'[A-Z]{2}\d{2}[A-Z0-9]{10,30}', iban):
+        err['iban'] = 'IBAN illisible. Pour un compte canadien, indiquez plutôt le transit, l’institution et le compte.'
     provenance = str(data.get('provenance') or '')
     if provenance not in ('courriel', 'courrier', 'telephone', 'remise_en_main_propre', 'saisie'):
         err['provenance'] = 'Provenance requise (courriel, courrier, téléphone…).'
@@ -1491,6 +1502,12 @@ def changer_coordonnees(desk, acteur, data):
         recu_le = ''
     if err:
         raise Refus('champs_invalides', err)
+    if canadien:
+        from .identites56120 import masquer_compte
+        iban = 'CA:%(transit)s-%(institution)s-%(compte)s' % canadien     # jamais affiché ni conservé en clair : empreinte et forme masquée seulement
+        masque, cle_ok = masquer_compte(canadien), 0                       # aucune clé de contrôle n'existe pour un compte canadien
+    else:
+        masque, cle_ok = _masquer_iban(iban), int(iban_ok(iban))
     empreinte = hashlib.sha256(('iban56109|' + iban).encode()).hexdigest()
     with _transaction(desk):
         dern = desk.db.execute('SELECT * FROM coordonnees56109 WHERE beneficiaire=? ORDER BY version DESC LIMIT 1', (benef,)).fetchone()
@@ -1499,11 +1516,11 @@ def changer_coordonnees(desk, acteur, data):
         version = (dern['version'] + 1) if dern else 1
         cid = 'iban-' + uuid.uuid4().hex[:24]
         desk.db.execute("INSERT INTO coordonnees56109(id,beneficiaire,version,iban_masque,iban_empreinte,cle_iban_correcte,provenance,recu_le,matter,etat,auteur,cree_le) "
-                        "VALUES(?,?,?,?,?,?,?,?,?,'a_verifier',?,?)", (cid, benef, version, _masquer_iban(iban), empreinte, int(iban_ok(iban)), provenance, recu_le, mid,
+                        "VALUES(?,?,?,?,?,?,?,?,?,'a_verifier',?,?)", (cid, benef, version, masque, empreinte, cle_ok, provenance, recu_le, mid,
                                                                        a.compte, _maintenant()))
         _g().journal(desk, mid or '-', 'coordonnees', cid, 'changement', acteur, '', {'version': dern['version'] if dern else 0, 'iban': dern['iban_masque'] if dern else ''},
-                     {'version': version, 'iban': _masquer_iban(iban), 'provenance': provenance})
-    return {'coordonnees': cid, 'version': version, 'etat': 'a_verifier', 'iban': _masquer_iban(iban),
+                     {'version': version, 'iban': masque, 'provenance': provenance})
+    return {'coordonnees': cid, 'version': version, 'etat': 'a_verifier', 'iban': masque,
             'message': 'Changement enregistré : À vérifier par une autre personne habilitée, par un moyen indépendant (numéro connu, pas celui du courriel).'}
 
 
@@ -1787,6 +1804,11 @@ def section_finances_html(desk, acteur, prefix, mid):
     except Stop:
         return ''
     ecrire = _peut(desk, acteur, 'facturation')
+    try:   # 5.6.120 (lot QA2) : devise proposée et IBAN exigé selon le profil (un dossier canadien saisit transit, institution et compte)
+        from .juridiction56120 import controles_francais, profil as _profil120
+        fr_iban, devise_defaut = controles_francais(desk, mid), _profil120(desk, mid)['devise']
+    except Exception:   # noqa: BLE001 — profil illisible : comportement d'avant
+        fr_iban, devise_defaut = True, 'EUR'
     blocs = ''
     for nature, devises in v['familles'].items():
         if not devises:
@@ -1811,11 +1833,14 @@ def section_finances_html(desk, acteur, prefix, mid):
             '<option value="frais">Frais</option><option value="honoraires">Honoraires (prévu)</option></select></label>'
             '<label class="g109-champ">Sens<select name="sens"><option value="entree">Entrée</option><option value="sortie">Sortie</option></select></label>'
             '<label class="g109-champ">État<select name="etat"><option value="constate">Constaté</option><option value="prevu">Prévu</option></select></label>' +
-            _champ('Montant', 'montant', '', 'text', 'inputmode="decimal" required') + _champ('Devise', 'devise', 'EUR', 'text', 'maxlength="3"') +
+            _champ('Montant', 'montant', '', 'text', 'inputmode="decimal" required') + _champ('Devise', 'devise', devise_defaut, 'text', 'maxlength="3"') +
             _champ('Date', 'jour', jour_cabinet(desk).isoformat(), 'date') + _champ('Contrepartie', 'contrepartie') + _champ('Bénéficiaire', 'beneficiaire') +
             _champ('Justificatif (pièce)', 'justificatif'), 'Enregistrer le mouvement')
         gestes += '<details><summary>Changement de coordonnées bancaires reçu</summary>%s</details>' % _form('finances/coordonnees', _hidden(dossier=mid) +
-            _champ('Bénéficiaire', 'beneficiaire', '', 'text', 'required') + _champ('Nouvel IBAN', 'iban', '', 'text', 'autocomplete="off" required') +
+            _champ('Bénéficiaire', 'beneficiaire', '', 'text', 'required') + _champ('Nouvel IBAN', 'iban', '', 'text', 'autocomplete="off"' + (' required' if fr_iban else '')) +
+            _champ('Ou compte canadien : transit', 'transit', '', 'text', 'inputmode="numeric" maxlength="5" autocomplete="off"') +
+            _champ('Institution', 'institution', '', 'text', 'inputmode="numeric" maxlength="3" autocomplete="off"') +
+            _champ('Compte', 'compte', '', 'text', 'inputmode="numeric" maxlength="12" autocomplete="off"') +
             '<label class="g109-champ">Provenance<select name="provenance"><option value="courriel">Courriel</option><option value="courrier">Courrier</option>'
             '<option value="telephone">Téléphone</option><option value="remise_en_main_propre">Remise en main propre</option></select></label>' +
             _champ('Reçu le', 'recu_le', jour_cabinet(desk).isoformat(), 'date'), 'Enregistrer (À vérifier)')

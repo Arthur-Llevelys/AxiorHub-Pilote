@@ -565,6 +565,9 @@ def save_provider(desk, owner, model, enabled, allow_external):
         raise Stop('chatgpt_non_connecte')
     if enabled and not allow_external:
         raise Stop('autorisation_donnees_externes_requise')
+    if enabled:   # 5.6.120 (lot QD, Q7) : cabinet québécois : EFVP signée et favorable exigée avant l'activation
+        from .loi25_56120 import exiger_activation
+        exiger_activation(desk, PROVIDER_ID, {'type': 'chatgpt', 'url': API})
     model = str(model or '').strip()
     if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.:/-]{0,159}', model):
         raise Stop('modele_fournisseur_invalide')

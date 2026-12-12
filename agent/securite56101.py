@@ -30,6 +30,7 @@ from pathlib import Path
 import re
 
 from .common import Stop
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 FORMAT = 1
 IDS = ('S01', 'S02', 'S03', 'S04', 'S05', 'S06', 'S07', 'S08', 'S09', 'S10', 'S11', 'S12', 'S13')
@@ -407,7 +408,7 @@ def _fuseau(desk):
     except Exception:   # noqa: BLE001
         try:
             from zoneinfo import ZoneInfo
-            return ZoneInfo('Europe/Paris')
+            return juridiction56120.zone(desk)
         except Exception:   # noqa: BLE001
             return timezone(timedelta(hours=1))
 

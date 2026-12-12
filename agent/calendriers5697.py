@@ -21,6 +21,7 @@ from urllib.parse import quote, urlencode
 from xml.etree import ElementTree
 
 from .common import Stop
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 GOOGLE = 'agenda5697:google'          # réglage du cabinet : {'actif': bool} — désactivé par défaut
 PORTEE_GOOGLE = 'https://www.googleapis.com/auth/calendar.events'
@@ -101,7 +102,7 @@ class CalDAV:
 
     D, C = '{DAV:}', '{urn:ietf:params:xml:ns:caldav}'
 
-    def __init__(self, http, url, tz='Europe/Paris'):
+    def __init__(self, http, url, tz=juridiction56120.FUSEAU_PAR_DEFAUT):
         self.http, self.url, self.tz = http, url.rstrip('/') + '/', tz
 
     def href(self, uid):
@@ -164,7 +165,7 @@ class CalDAV:
 class Google:
     """Agenda Google choisi (``calendarId``) : insertion avec identifiant fourni, relecture, mise à jour conditionnelle, liste paginée."""
 
-    def __init__(self, http, calendrier, tz='Europe/Paris'):
+    def __init__(self, http, calendrier, tz=juridiction56120.FUSEAU_PAR_DEFAUT):
         self.http, self.calendrier, self.tz = http, calendrier, tz
 
     def _chemin(self, suffixe=''):

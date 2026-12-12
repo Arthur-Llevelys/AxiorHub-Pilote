@@ -19,6 +19,7 @@ from xml.sax.saxutils import escape
 
 from .common import Stop, HTTP, read_secret, digest, fold, xml_bytes
 from . import vault567, settings568
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 SCOPES=['https://www.googleapis.com/auth/calendar.events','https://www.googleapis.com/auth/calendar.calendarlist.readonly']
 GOOGLE_API='https://www.googleapis.com/calendar/v3'
@@ -272,7 +273,7 @@ def _dav_events(http,url,start,end,tz):
     return out
 
 
-def _normal(event,tz='Europe/Paris'):
+def _normal(event,tz=juridiction56120.FUSEAU_PAR_DEFAUT):
     from zoneinfo import ZoneInfo
     if isinstance(event.get('start'),dict):
         def val(key):return str(event[key].get('dateTime') or event[key].get('date') or '')

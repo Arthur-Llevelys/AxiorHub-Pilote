@@ -19,6 +19,7 @@ import secrets
 from urllib.parse import urlencode, quote
 
 from .common import HTTP, Stop, read_secret
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 CONFIG = 'microsoft5636:config'
 PENDING = 'microsoft5636:pending'
@@ -228,7 +229,7 @@ def _utc(value):
 def _local_tz(desk):
     from zoneinfo import ZoneInfo
     try:
-        return ZoneInfo(str((desk.c.get('calendar') or {}).get('timezone') or 'Europe/Paris'))
+        return ZoneInfo(str(juridiction56120.fuseau(desk)))
     except Exception:   # noqa: BLE001
         return timezone.utc
 

@@ -279,6 +279,15 @@ def _niveau_lacune(g, etape):
     return 'F'
 
 
+def _francais(desk, mid):
+    """5.6.120 (lot QA2) : contrôles propres au droit français pour ce dossier (``juridiction56120.controles_francais``) ; panne : vrai."""
+    try:
+        from .juridiction56120 import controles_francais
+        return controles_francais(desk, mid)
+    except Exception:   # noqa: BLE001
+        return True
+
+
 def entrees(desk, a, mid, etape):
     """État réuni des trois modules pour un dossier : ({clé: entrée à demander}, {clé: donnée confirmée ou connue}, révision du
     questionnaire). Lecture seule."""
@@ -323,6 +332,8 @@ def entrees(desk, a, mid, etape):
         if not (v or q or gs):
             continue
         niveau = spec['etapes'].get(etape)
+        if cle == 'client_siren' and niveau == 'I' and not _francais(desk, mid):
+            niveau = 'F'                           # 5.6.120 (lot QA2) : un dossier canadien n'est jamais bloqué faute de SIREN
         if not niveau:
             if not (q or gs):                       # question du questionnaire sans objet pour cette étape
                 continue

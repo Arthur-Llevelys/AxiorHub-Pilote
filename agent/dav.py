@@ -17,6 +17,7 @@ from zoneinfo import ZoneInfo
 
 from .common import HTTP, Stop, clean_path, under, xml_bytes, read_secret, fold, digest
 from .documents import extract, SUPPORTED
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 D = '{DAV:}'
 C = '{urn:ietf:params:xml:ns:caldav}'
@@ -584,7 +585,7 @@ def parse_todos(ics,tz):
 
 
 def available_slots(events, now, cfg):
-    zone = ZoneInfo(cfg.get('timezone', 'Europe/Paris'))
+    zone = ZoneInfo(cfg.get('timezone') or juridiction56120.FUSEAU_PAR_DEFAUT)
     now = now.astimezone(zone)
     duration = timedelta(minutes=cfg.get('appointment_minutes', 30))
     margin = timedelta(minutes=cfg.get('buffer_minutes', 15))

@@ -66,6 +66,7 @@ import urllib.parse as U
 import zipfile
 
 from .common import Stop, clean_path, under
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 SERVICE = 'fichiers56103'
 CAPACITES = ('ecriture', 'corbeille', 'versions', 'verrou')
@@ -132,7 +133,7 @@ def _zone(desk):
         from .acces5683 import today_of
         return ZoneInfo(today_of(desk)[1])
     except Exception:   # noqa: BLE001 — fuseau illisible : celui du cabinet par défaut
-        return ZoneInfo('Europe/Paris')
+        return juridiction56120.zone(desk)
 
 
 def horodatage(desk):

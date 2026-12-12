@@ -83,15 +83,19 @@
     options.addEventListener('submit', function (ev) {
       ev.preventDefault();
       var champ = options.querySelector('[name=prenom]'), visible = options.querySelector('[name=meteo_visible]'), zone = options.querySelector('[data-f96-message]');
+      var avatar = options.querySelector('[name=avatar_visible]');   /* 5.6.120 (lot AV) : carte de l'avatar */
       var corps = { prenom: champ.value };
       if (visible) corps.meteo_visible = visible.checked;
+      if (avatar) corps.avatar_visible = avatar.checked;
       champ.removeAttribute('aria-invalid');
       poster(prefix + '/api440/m5689/accueil/options', corps).then(function (d) {
         annoncer(zone, d.message || '');
         if (horloge) { horloge.setAttribute('data-prenom', d.prenom || ''); majHorloge(); }
         champ.defaultValue = champ.value = d.prenom || '';
         // 5.6.115 (C3) : la carte météo n'est construite que par le serveur : rechargement, position et volets rétablis ensuite
-        if (visible && visible.checked === !!d.meteo_masquee) { if (racine.AX115stable) racine.AX115stable.recharger(600); else racine.setTimeout(function () { racine.location.reload(); }, 600); }
+        var avatarChange = avatar && avatar.checked !== avatar.defaultChecked;   /* 5.6.120 (lot AV) : carte construite par le serveur */
+        if (avatar) avatar.defaultChecked = avatar.checked;
+        if ((visible && visible.checked === !!d.meteo_masquee) || avatarChange) { if (racine.AX115stable) racine.AX115stable.recharger(600); else racine.setTimeout(function () { racine.location.reload(); }, 600); }
       }).catch(function (e) {
         annoncer(zone, e.message, true);
         if (e.code === 'prenom_invalide') { champ.setAttribute('aria-invalid', 'true'); champ.focus(); }
@@ -101,20 +105,29 @@
 
   /* ------------------------------------------------------------------ carte météo (F04) */
   var SVG = 'http://www.w3.org/2000/svg';
+  /* 5.6.120 : icônes en couleur (soleil jaune, nuages gris, pluie bleue, neige bleu clair, éclair jaune), chaque partie porte sa classe ;
+     couleurs dans v5696-accueil.css (claires et sombres). « Petite pluie » et « Tempête » s'ajoutent ; pas de grêle (non fournie). */
   var NUAGE = 'M8 18h11a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.6 1.5A3.3 3.3 0 0 0 8 18z';
+  var NUAGE_BAS = 'M7 16.5h10.5a3.6 3.6 0 0 0 0-7.2 5 5 0 0 0-9.6 1.4A3 3 0 0 0 7 16.5z';
+  var SOLEIL_PETIT = [['circle', { cx: 8, cy: 8, r: 3.4, 'class': 'sol' }], ['path', { d: 'M8 1.5v1.6M1.5 8h1.6M3.4 3.4l1.1 1.1M12.6 3.4l-1.1 1.1', 'class': 'rayon' }]];
   var DESSINS = {
-    soleil: [['circle', { cx: 12, cy: 12, r: 4.5 }], ['path', { d: 'M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1' }]],
-    eclaircies: [['circle', { cx: 8, cy: 8, r: 3.2 }], ['path', { d: 'M8 1.5v1.8M1.5 8h1.8M3.4 3.4l1.3 1.3M12.6 3.4l-1.3 1.3' }], ['path', { d: 'M9 20h10a3.6 3.6 0 0 0 0-7.2 5 5 0 0 0-9.6 1.4A2.9 2.9 0 0 0 9 20z' }]],
-    nuages: [['path', { d: NUAGE }]],
-    brouillard: [['path', { d: 'M4 9h16M2 13h20M4 17h16' }]],
-    bruine: [['path', { d: NUAGE }], ['path', { d: 'M9 21v.5M13 21v.5M17 21v.5' }]],
-    pluie: [['path', { d: NUAGE }], ['path', { d: 'M9 20l-1 3M13 20l-1 3M17 20l-1 3' }]],
-    averses: [['path', { d: NUAGE }], ['path', { d: 'M9 20l-1.5 3M14 20l-1.5 3' }], ['circle', { cx: 19, cy: 4, r: 2 }]],
-    neige: [['path', { d: NUAGE }], ['path', { d: 'M9 20.5h.01M13 22h.01M17 20.5h.01' }]],
-    orage: [['path', { d: NUAGE }], ['path', { d: 'M13 18l-2 3h3l-2 3' }]],
+    soleil: [['circle', { cx: 12, cy: 12, r: 4.8, 'class': 'sol' }], ['path', { d: 'M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1', 'class': 'rayon' }]],
+    eclaircies: SOLEIL_PETIT.concat([['path', { d: 'M9 20h10a3.6 3.6 0 0 0 0-7.2 5 5 0 0 0-9.6 1.4A2.9 2.9 0 0 0 9 20z', 'class': 'nuage' }]]),
+    nuages: [['path', { d: 'M13 12.5h6a3 3 0 0 0 0-6 4.2 4.2 0 0 0-8 .9', 'class': 'nuage-sombre' }], ['path', { d: NUAGE, 'class': 'nuage' }]],
+    brouillard: [['path', { d: NUAGE_BAS, 'class': 'nuage' }], ['path', { d: 'M4 19.5h16M6 22.5h12', 'class': 'brume' }]],
+    bruine: [['path', { d: NUAGE_BAS, 'class': 'nuage' }], ['path', { d: 'M9 20.5v.3M12.5 21.5v.3M16 20.5v.3', 'class': 'goutte' }]],
+    pluie_faible: [['path', { d: NUAGE_BAS, 'class': 'nuage' }], ['path', { d: 'M10 19.5l-.8 2.2M14.5 19.5l-.8 2.2', 'class': 'goutte' }]],
+    pluie: [['path', { d: NUAGE_BAS, 'class': 'nuage-sombre' }], ['path', { d: 'M8.5 19l-1.2 3.4M12.5 19l-1.2 3.4M16.5 19l-1.2 3.4', 'class': 'goutte' }]],
+    averses: SOLEIL_PETIT.concat([['path', { d: 'M9 17h10a3.4 3.4 0 0 0 0-6.8 4.8 4.8 0 0 0-9.2 1.3A2.8 2.8 0 0 0 9 17z', 'class': 'nuage' }],
+      ['path', { d: 'M11 19.5l-1 2.8M15.5 19.5l-1 2.8', 'class': 'goutte' }]]),
+    neige: [['path', { d: NUAGE_BAS, 'class': 'nuage' }], ['path', { d: 'M9 19.5v3M7.7 20.25l2.6 1.5M7.7 21.75l2.6-1.5M15 19.5v3M13.7 20.25l2.6 1.5M13.7 21.75l2.6-1.5', 'class': 'flocon' }]],
+    tempete: [['path', { d: 'M3 8h11a2.5 2.5 0 1 0-2.5-2.5M3 12.5h16a3 3 0 1 1-3 3M3 17h8a2.2 2.2 0 1 1-2.2 2.2', 'class': 'vent' }]],
+    orage: [['path', { d: NUAGE_BAS, 'class': 'nuage-sombre' }], ['path', { d: 'M12.8 14.5l-2.6 4h2.8l-1.8 4.5 4.6-6h-3l1.8-2.5z', 'class': 'eclair' }]],
     inconnu: [['circle', { cx: 12, cy: 12, r: 8 }], ['path', { d: 'M10 9.5a2 2 0 1 1 2.5 2c-.4.2-.5.6-.5 1V14M12 17h.01' }]]
   };
-  function icone(nom) {
+  /* 5.6.120 : nom propre à la météo : une seconde « function icone » (boutons de la fenêtre, plus bas) la remplaçait par hissage, et la carte
+     recevait un bouton vide au lieu de l'icône */
+  function iconeMeteo(nom) {
     var s = doc.createElementNS(SVG, 'svg');
     s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('width', '28'); s.setAttribute('height', '28'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('focusable', 'false');
     s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '1.6'); s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round');
@@ -142,13 +155,13 @@
     while (liste.firstChild) liste.removeChild(liste.firstChild);
     if ((d.statut === 'ok' || d.statut === 'perime') && d.jours && d.jours.length) {
       var j0 = d.jours[0];
-      jour.appendChild(icone(j0.icone));
+      jour.appendChild(iconeMeteo(j0.icone));
       jour.appendChild(el('span', 'f96-meteo-libelle', j0.libelle));
       jour.appendChild(el('span', 'f96-meteo-temp', minMax(j0)));
       d.jours.slice(1).forEach(function (j) {
         var li = el('li', 'f96-jour');
         li.appendChild(el('span', 'f96-jour-nom', nomJour(j.date, lang, d.fuseau, false)));
-        li.appendChild(icone(j.icone));
+        li.appendChild(iconeMeteo(j.icone));
         li.appendChild(el('span', 'f96-jour-libelle', j.libelle));
         li.appendChild(el('span', 'f96-jour-temp', minMax(j)));
         liste.appendChild(li);

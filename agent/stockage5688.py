@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 import hashlib
 import hmac
 import json
+import os
 from pathlib import Path
 import re
 import urllib.error
@@ -287,7 +288,94 @@ class S3:
             self._retirer(nom)
 
 
-GENRES = {'webdav': WebDAV, 's3': S3}
+class Dossier:
+    """5.6.120 (lot PV2) : disque externe ou dossier réseau (NAS) vu par le système (lettre de lecteur, chemin \\\\serveur\\partage, point de
+    montage). Seule l'archive déjà chiffrée y est copiée (jamais la base vivante), sous un nom provisoire, relue, puis nommée. Aucune rétention :
+    rien n'y est jamais supprimé automatiquement (les anciennes archives se retirent à la main)."""
+    genre = 'Dossier'
+
+    def __init__(self, cfg, identifiants=None, liaison=None):
+        self.racine = Path(str(cfg.get('chemin') or ''))
+
+    def _verifier(self):
+        if not self.racine.is_dir():
+            raise Stop('dossier_sauvegarde_absent')
+
+    @staticmethod
+    def _empreinte(chemin):
+        sha, taille = hashlib.sha256(), 0
+        with open(chemin, 'rb') as flux:
+            while True:
+                data = flux.read(LECTURE)
+                if not data:
+                    break
+                sha.update(data)
+                taille += len(data)
+        return taille, sha.hexdigest()
+
+    def deposer(self, chemin, taille, sha, nom):
+        self._verifier()
+        final, provisoire = self.racine / nom, self.racine / (nom + '.part')
+        if final.exists():
+            if self._empreinte(final) == (taille, sha):
+                return
+            raise Stop('dossier_sauvegarde_nom_pris')
+        try:
+            with open(chemin, 'rb') as source, open(provisoire, 'wb') as cible:
+                while True:
+                    data = source.read(LECTURE)
+                    if not data:
+                        break
+                    cible.write(data)
+                cible.flush()
+                os.fsync(cible.fileno())
+            if self._empreinte(provisoire) != (taille, sha):
+                raise Stop('verification_distante_echouee')
+            os.replace(provisoire, final)
+        except OSError:
+            raise Stop('dossier_sauvegarde_inaccessible') from None
+        finally:
+            if provisoire.exists():   # copie provisoire incomplète ou fausse (jamais une archive) : retirée
+                try:
+                    provisoire.unlink()
+                except OSError:
+                    pass
+
+    def lister(self):
+        self._verifier()
+        return sorted(p.name for p in self.racine.iterdir() if p.is_file())
+
+    def essai(self):
+        """Écriture puis relecture d'un petit fichier témoin (réécrit à chaque essai, jamais supprimé)."""
+        self._verifier()
+        data = b'Essai de sauvegarde AxiorHub (fichier temoin, reecrit a chaque essai).\n'
+        temoin = self.racine / 'axiorhub-essai-sauvegarde.txt'
+        try:
+            temoin.write_bytes(data)
+            if temoin.read_bytes() != data:
+                raise Stop('verification_distante_echouee')
+        except OSError:
+            raise Stop('dossier_sauvegarde_inaccessible') from None
+
+
+GENRES = {'webdav': WebDAV, 's3': S3, 'dossier': Dossier}
+
+
+def verifier_dossier(chemin, state_dir=''):
+    """Chemin absolu d'un dossier existant, hors du dossier d'état d'AxiorHub (une copie sur le même disque ne protège de rien)."""
+    brut = str(chemin or '').strip()
+    if not brut or len(brut) > 400 or '\x00' in brut or not os.path.isabs(brut):
+        raise Stop('dossier_sauvegarde_invalide')
+    p = Path(brut)
+    if not p.is_dir():
+        raise Stop('dossier_sauvegarde_absent')
+    if state_dir:
+        try:
+            p.resolve().relative_to(Path(state_dir).resolve())
+            raise Stop('dossier_sauvegarde_invalide')
+        except ValueError:
+            pass
+    return str(p)
 
 
 # ------------------------------------------------------------------------------------------------ réglages
@@ -311,6 +399,8 @@ def _client(desk, cfg, liaison=None):
         raise Stop('second_emplacement_absent')
     if not distant.get('autorise_par'):
         raise Stop('second_emplacement_non_autorise')
+    if distant['type'] == 'dossier':   # 5.6.120 (lot PV2) : aucun identifiant
+        return Dossier(distant)
     return GENRES[distant['type']](distant, identifiants(desk), liaison)
 
 
@@ -318,11 +408,16 @@ def enregistrer(desk, data, owner):
     """Second emplacement. Un secret laissé vide conserve celui du coffre ; aucun identifiant n'est écrit dans les réglages."""
     cfg = sv.config(desk)
     genre = str(data.get('type') or '')
-    if genre not in ('', 'webdav', 's3'):
+    if genre not in ('', 'webdav', 's3', 'dossier'):
         raise Stop('second_emplacement_invalide')
     if not genre:
         cfg['distant'] = {'type': ''}
         _fichier_identifiants(desk).unlink(missing_ok=True)
+    elif genre == 'dossier':   # 5.6.120 (lot PV2) : disque externe ou dossier réseau, sans identifiant
+        if data.get('autorise') not in (True, 'on', '1', 'true'):
+            raise Stop('second_emplacement_non_autorise')
+        chemin = verifier_dossier(data.get('chemin'), desk.c.get('state_dir', ''))
+        cfg['distant'] = {'type': 'dossier', 'chemin': chemin, 'autorise_par': str(owner)[:120], 'autorise_le': desk.now()}
     else:
         if data.get('autorise') not in (True, 'on', '1', 'true'):
             raise Stop('second_emplacement_non_autorise')
@@ -343,7 +438,7 @@ def enregistrer(desk, data, owner):
         vault567.write(_fichier_identifiants(desk), json.dumps(valeurs, ensure_ascii=False, separators=(',', ':')))
         cfg['distant'] = distant
     desk.setting(sv.CONFIG, cfg)
-    desk.audit('sauvegarde5688_second_emplacement', {'par': str(owner)[:120], 'type': genre, 'hote': urlsplit(str(data.get('url') or '')).hostname or ''})
+    desk.audit('sauvegarde5688_second_emplacement', {'par': str(owner)[:120], 'type': genre, 'hote': urlsplit(str(data.get('url') or '')).hostname or '' if genre != 'dossier' else ''})
     return {'ok': True, 'message': 'Second emplacement enregistré.' if genre else 'Second emplacement retiré.'}
 
 
@@ -373,5 +468,7 @@ def deposer(desk, cfg, chemin, taille, sha, nom, liaison=None):
     """Dépôt relu puis rétention distante. Rend l'hôte de l'emplacement (pour l'état affiché), jamais d'identifiant."""
     client = _client(desk, cfg, liaison)
     client.deposer(Path(chemin), taille, sha, nom)
+    if isinstance(client, Dossier):   # 5.6.120 (lot PV2) : aucune suppression automatique sur le disque externe ou le NAS
+        return 'dossier · ' + str(client.racine)
     retention(client, cfg, nom)
     return client.genre + ' · ' + (urlsplit(str(cfg['distant'].get('url') or '')).hostname or '')

@@ -21,7 +21,7 @@ SANS_DEFILEMENT = 'document.documentElement.scrollWidth <= window.innerWidth + 1
 PAGES = (('Aujourd’hui', '/aujourdhui', '#ax95-actuellement', '#f96-decider li, .c5662-file li'),
          ('Dossiers', '/dossiers', 'table.d97-table', 'table.d97-table tbody tr'),
          ('Agenda', '/planning', '[data-ag97-grille]', '@agenda'),
-         ('Produire', '/production', '#p100-documents', '.q51-item'),
+         ('Produire', '/production?vue=livrables', '#p100-documents', '.q51-item'),   # 5.6.120 (lot PR) : onglet Livrables (la page s'ouvre sur les cartes)
          ('À relire', '/a-relire', 'nav.ax100-liste', 'nav.ax100-liste li'),
          ('Messagerie instantanée', '/messagerie', '#m50-chat', '.m50-side li'))
 MESURE = """([contenu, lignes]) => {
@@ -103,7 +103,7 @@ def p106d_densite(banc, s):
             verifier(p.evaluate(SANS_DEFILEMENT), '%s : défilement horizontal à %d px' % (nom, vw))
             s.propre('%s à %d px' % (nom, vw))
             if vw == 1920:
-                s.capture(sortie / ('P106d-%s-1920.png' % chemin.strip('/')))
+                s.capture(sortie / ('P106d-%s-1920.png' % chemin.split('?')[0].strip('/')))
     (sortie / 'P106d-mesures.json').write_text(json.dumps(mesures, ensure_ascii=False, indent=1), encoding='utf-8')
     p.set_viewport_size({'width': 1920, 'height': 950})
     # Aujourd'hui : le titre reste, aucun bandeau d'identité dans la page

@@ -29,6 +29,7 @@ FIELDS = (
  ('mail.security','Chiffrement IMAP','imap_security','','Courriels'),
  ('mail.username','Identifiant IMAP','text','','Courriels'),
  ('mail.password_file','Mot de passe IMAP / d’application','secret','','Courriels'),
+ ('mail.authentification','Authentification de la messagerie : mot de passe, ou connexion Microsoft sans mot de passe (Microsoft 365, Outlook.com)','mail_authentification','mot_de_passe','Courriels'),   # 5.6.120 (lot S2)
  ('mail.inbox','Boîte de réception','text','INBOX','Courriels'),
  ('mail.drafts','Dossier Brouillons','text','INBOX.Drafts','Courriels'),
  ('mail.sent','Dossier Envoyés','text','INBOX.Sent','Courriels'),
@@ -53,6 +54,7 @@ FIELDS = (
  ('google5697.client_id','Client OAuth Google (Gmail, agenda) : « Application Web » sur un serveur ; « Application de bureau » ou « Application Web » sur un poste','text','','Google (Gmail)'),   # 5.6.97 (lot gmail) ; 5.6.110 (lot G) : poste
  ('google5697.client_secret_file','Secret du client OAuth Google (fichier du coffre du serveur)','secret','','Google (Gmail)'),
  ('google5697.redirect_uri','URI de retour OAuth (…/api440/m5689/oauth/google/callback) : sur un serveur, adresse HTTPS déclarée à l’identique chez Google ; sur un poste, laisser vide (adresse locale calculée par AxiorHub)','oauth_retour','https://agent.example.com/api440/m5689/oauth/google/callback','Google (Gmail)'),   # 5.6.110 (lot G)
+ ('microsoft56103.client_id','Application Microsoft du cabinet : ID d’application (client), client public sans secret ; vide = application intégrée d’AxiorHub','text','','Microsoft'),   # 5.6.120 (lot CX, S1)
  ('ollama.url','Adresse Ollama (locale ou réseau du cabinet, ex. http://192.168.1.10:11434)','local_url','http://127.0.0.1:11434','Intelligence artificielle'),
  ('ollama.model','Modèle Ollama','text','qwen3:8b','Intelligence artificielle'),
  ('rag.qdrant_url','Index vectoriel Qdrant, facultatif (ex. http://127.0.0.1:6333) ; vide : recherche intégrée','optional_local_url','','Intelligence artificielle'),
@@ -221,6 +223,9 @@ def _validate(kind,value,key):
     if kind in ('reception_moteur','fonoster_reconnaissance','fonoster_voix','fonoster_adresse','sip_hote'):   # 5.6.119 (lot D1) : accueil Fonoster
         from .fonoster56119 import valider_reglage
         return valider_reglage(kind,value)
+    if kind=='mail_authentification':   # 5.6.120 (lot S2) : mot_de_passe (défaut) ou microsoft (jeton XOAUTH2 de la connexion « messagerie »)
+        from .messagerie_microsoft56120 import valider_reglage
+        return valider_reglage(value)
     if kind=='forcages_reglage':   # 5.6.119 (lot E4) : tous (défaut), avocats ou aucun
         from .forcages56119 import valider_reglage
         return valider_reglage(value)

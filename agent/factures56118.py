@@ -226,12 +226,23 @@ def normaliser_siren(v):
 
 
 def normaliser_tva(v):
+    """Numéro de TVA intracommunautaire, ou (5.6.120, lot QA2) numéro canadien de TPS/TVH (``123456789RT0001``) ou de TVQ
+    (``1234567890TQ0001``) : un client canadien n'est pas refusé faute d'un numéro de forme européenne."""
     s = re.sub(r'[^A-Za-z0-9]', '', str(v or '')).upper()
     if not s:
         return ''
+    if re.fullmatch(r'\d{9}RT\d{4}|\d{10}TQ\d{4}', s):
+        return s
     if not re.fullmatch(r'[A-Z]{2}[0-9A-Z]{2,13}', s):
         raise Stop('valeur_refusee:client.tva')
     return s
+
+
+def _francais(desk, dossier=''):
+    """5.6.120 (lot QA2) : contrôles français (SIREN indispensable, TVA calculée depuis le SIREN, mention de TVA à 0 %) pour un cabinet et un
+    dossier de droit français seulement (``juridiction56120.controles_francais``)."""
+    from .juridiction56120 import controles_francais
+    return controles_francais(desk, dossier or None)
 
 
 def valider_fiche(f):
@@ -569,11 +580,14 @@ def derniere_facture_emise(desk):
     return max(dates) if dates else ''
 
 
-def controles(desk, fiche):
-    """Contrôles de la fiche : [{'code', 'niveau' (erreur | avertissement | info), 'message', 'suggestion'?}]. Une erreur bloque l'écriture."""
+def controles(desk, fiche, dossier=''):
+    """Contrôles de la fiche : [{'code', 'niveau' (erreur | avertissement | info), 'message', 'suggestion'?}]. Une erreur bloque l'écriture.
+    5.6.120 (lot QA2) : un SIREN saisi reste contrôlé ; les aides propres au droit français (TVA calculée, mention d'exonération) ne visent
+    qu'un cabinet et un dossier de droit français."""
     from .facturation5653 import luhn_ok
     from .infogreffe56117 import siren_exact
     out = []
+    fr = _francais(desk, dossier)
     c = fiche['client']
     if c['siren']:
         try:
@@ -593,7 +607,7 @@ def controles(desk, fiche):
             out.append({'code': 'siren_tva_incoherents', 'niveau': 'erreur',
                         'message': 'Le numéro de TVA %s ne correspond pas au SIREN %s : corrigez l’un des deux.' % (c['tva'], c['siren']),
                         'alternatives': [{'champ': 'client.siren', 'valeur': corps}, {'champ': 'client.tva', 'valeur': tva_fr(c['siren'])}]})
-    elif c['siren'] and not c['tva'] and not any(x['niveau'] == 'erreur' for x in out):
+    elif fr and c['siren'] and not c['tva'] and not any(x['niveau'] == 'erreur' for x in out):
         out.append({'code': 'tva_calculee', 'niveau': 'info', 'message': 'Numéro de TVA calculé depuis le SIREN : %s (à confirmer ; un client non assujetti n’en a pas).'
                     % tva_fr(c['siren']), 'suggestion': {'champ': 'client.tva', 'valeur': tva_fr(c['siren'])}})
     if fiche['type'] == 'facture' and fiche['date']:
@@ -605,9 +619,17 @@ def controles(desk, fiche):
     t = totaux(fiche)
     if fiche['lignes'] and all(isinstance(l['prix_ht_centimes'], int) for l in fiche['lignes']) and t['ht_centimes'] == 0:
         out.append({'code': 'total_nul', 'niveau': 'avertissement', 'message': 'Le total HT est nul : vérifiez les prix.'})
-    if any(l['tva_pour_mille'] == 0 for l in fiche['lignes']) and not fiche['mentions']:
+    if fr and any(l['tva_pour_mille'] == 0 for l in fiche['lignes']) and not fiche['mentions']:
         out.append({'code': 'mention_tva', 'niveau': 'avertissement', 'message': 'Taux de TVA à 0 % : ajoutez la mention d’exonération ou d’autoliquidation.'})
+    from .facturation5653 import _regime_ca
+    if _regime_ca(desk):   # 5.6.120 (lot QC) : la fiche rapide ne porte que des taux de TVA française ; aucune taxe canadienne inventée
+        out.append({'code': 'taxes_canadiennes', 'niveau': 'erreur', 'message': TAXES_CANADIENNES})
     return out
+
+
+# 5.6.120 (lot QC) : un cabinet de droit canadien facture par le registre (TPS, TVQ ou TVH calculées selon le lieu de fourniture)
+TAXES_CANADIENNES = ('Cabinet de droit canadien : la fiche rapide (Invoice Ninja, Indy) ne calcule que la TVA française. Préparez la facture dans '
+                     'Facturation, qui calcule la TPS, la TVQ ou la TVH selon le lieu de fourniture.')
 
 
 # ======================================================================================== questions : une seule carte
@@ -615,8 +637,9 @@ def _societe(denomination):
     return bool(FORMES.search(str(denomination or '').strip()))
 
 
-def manquants(fiche, sources, source_courriel=None):
-    """Questions de la carte (ordre : indispensables d'abord). Chaque question dit les étapes qui en dépendent."""
+def manquants(fiche, sources, source_courriel=None, francais=True):
+    """Questions de la carte (ordre : indispensables d'abord). Chaque question dit les étapes qui en dépendent. 5.6.120 (lot QA2) :
+    ``francais`` faux (cabinet ou dossier canadien) : le SIREN n'est jamais indispensable et aucun numéro de TVA n'est calculé depuis lui."""
     qs = []
     c = fiche['client']
 
@@ -642,9 +665,9 @@ def manquants(fiche, sources, source_courriel=None):
         if not c[champ]:
             q('client.' + champ, 'indispensable' if facture else 'facultatif', ('brouillon',))
     if not c['siren']:
-        q('client.siren', 'indispensable' if facture and _societe(c['denomination']) else 'facultatif', ('brouillon',))
+        q('client.siren', 'indispensable' if francais and facture and _societe(c['denomination']) else 'facultatif', ('brouillon',))
     if not c['tva']:
-        sugg = [{'valeur': tva_fr(c['siren']), 'libelle': tva_fr(c['siren']), 'source': ORIGINES['calcul']}] if c['siren'] else []
+        sugg = [{'valeur': tva_fr(c['siren']), 'libelle': tva_fr(c['siren']), 'source': ORIGINES['calcul']}] if c['siren'] and francais else []
         q('client.tva', 'facultatif', ('brouillon',), 'texte', sugg)
     if not c['contact']:
         q('client.contact', 'facultatif', ('courriel',))
@@ -770,9 +793,9 @@ def _dossier_ok(desk, dossier):
     return str(dossier)
 
 
-def _etat_fiche(desk, fiche, sources, source):
-    qs = manquants(fiche, sources, source)
-    ctl = controles(desk, fiche)
+def _etat_fiche(desk, fiche, sources, source, dossier=''):
+    qs = manquants(fiche, sources, source, _francais(desk, dossier))
+    ctl = controles(desk, fiche, dossier)
     if any(x['niveau'] == 'indispensable' for x in qs) or any(x['niveau'] == 'erreur' for x in ctl):
         return 'a_completer'
     return 'prete'
@@ -835,7 +858,7 @@ def depuis_assistant(desk, data, owner, role=None):
     fiche, sources, _motif = completer_par_modele(desk, texte, fiche, sources, checkpoint=lambda: _cp(desk))
     ident = uuid.uuid4().hex[:24]
     quand = _now()
-    etat = _etat_fiche(desk, fiche, sources, source)
+    etat = _etat_fiche(desk, fiche, sources, source, dossier)
     desk.db.execute('INSERT INTO factures56118(id,auteur,role,cle,instruction,dossier,source_json,fiche_json,sources_json,etat,cree_le,maj_le) '
                     'VALUES(?,?,?,?,?,?,?,?,?,?,?,?)', (ident, owner, role, cle, texte, dossier, json.dumps(source, ensure_ascii=False),
                                                         json.dumps(fiche, ensure_ascii=False), json.dumps(sources), etat, quand, quand))
@@ -878,7 +901,8 @@ def vue(desk, acteur, ident):
             'voie_libelle': VOIES.get(r['voie'], ''), 'message': r['message'], 'fiche': fiche, 'empreinte': empreinte(fiche), 'verrouillee': verrou,
             'sources': {k: ORIGINES.get(v, v) for k, v in sources.items()}, 'totaux': {**t, 'ht': euros(t['ht_centimes']), 'tva': euros(t['tva_centimes']),
                                                                                        'ttc': euros(t['ttc_centimes'])},
-            'controles': controles(desk, fiche), 'questions': carte_questions(manquants(fiche, sources, source)), 'courriel_source': bool(source),
+            'controles': controles(desk, fiche, r['dossier']), 'questions': carte_questions(manquants(fiche, sources, source, _francais(desk, r['dossier']))),
+            'courriel_source': bool(source),
             'saisie': _saisie_guidee(fiche, t) if r['etat'] in ('saisie_guidee', 'partiel') and r['voie'] in ('saisie_guidee', 'indy_navigateur') else [],
             'resultat': resultat or None, 'libelles': {'types': TYPES, 'outils': OUTILS, 'taux': {str(k): v for k, v in TAUX.items()}},
             'dossier': r['dossier'],
@@ -954,7 +978,7 @@ def modifier(desk, acteur, ident, data):
     fiche, sources = json.loads(r['fiche_json']), json.loads(r['sources_json'] or '{}')
     fiche, sources = appliquer(fiche, sources, data.get('champs') or {}, 'recherche_entreprises' if data.get('origine') == 'recherche_entreprises' else 'avocat')
     source = json.loads(r['source_json'] or '{}')
-    etat = _etat_fiche(desk, fiche, sources, source)
+    etat = _etat_fiche(desk, fiche, sources, source, r['dossier'])
     c = desk.db.execute('UPDATE factures56118 SET fiche_json=?,sources_json=?,etat=?,voie=?,message=?,version=version+1,maj_le=? WHERE id=? AND version=?',
                         (json.dumps(fiche, ensure_ascii=False), json.dumps(sources), etat, '' if etat != r['etat'] else r['voie'], '', _now(), r['id'], r['version']))
     if c.rowcount != 1:
@@ -1045,9 +1069,9 @@ def preparer(desk, acteur, ident, data):
     if r['etat'] not in ('prete', 'partiel', 'refusee', 'saisie_guidee'):
         raise Stop('fiche_incomplete' if r['etat'] == 'a_completer' else 'etat_incompatible')
     source = json.loads(r['source_json'] or '{}')
-    if any(x['niveau'] == 'indispensable' for x in manquants(fiche, json.loads(r['sources_json'] or '{}'), source)):
+    if any(x['niveau'] == 'indispensable' for x in manquants(fiche, json.loads(r['sources_json'] or '{}'), source, _francais(desk, r['dossier']))):
         raise Stop('fiche_incomplete')
-    if any(x['niveau'] == 'erreur' for x in controles(desk, fiche)):
+    if any(x['niveau'] == 'erreur' for x in controles(desk, fiche, r['dossier'])):
         raise Stop('fiche_incoherente')
     from .invoice_ninja56118 import _droit
     _droit(desk, compte, role)
@@ -1639,7 +1663,7 @@ def _etape(resultat, ident, libelle, etat, motif=''):
 
 
 def _terminer(desk, r, fiche, resultat, etat, message):
-    ctl = controles(desk, fiche)
+    ctl = controles(desk, fiche, r['dossier'])
     fichiers = []
     if (resultat.get('pdf') or {}).get('sha256'):
         fichiers.append(_fichier(resultat['pdf']['nom'], resultat['pdf']['sha256'], resultat['pdf']['taille'], 'PDF du brouillon'))

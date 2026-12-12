@@ -405,13 +405,13 @@ def _ecriture_seule(desk, pid):
 def connecteurs(desk):
     """Connecteurs et sources intégrées retenables : actifs (activés, relus, testés), groupe activé, outil local en mode local strict,
     pas exclusivement en écriture sous « lecture seule ». ``[{id, nom, acces: local | reseau}]``. Lecture de la configuration seule."""
-    from .selection_sources5697 import catalogue_marque, reglages, selectionner
+    from .selection_sources5697 import catalogue_marque, droit_de, reglages, selectionner
     try:
         sel = selectionner(desk)
     except Stop:
         return []
     regl = reglages(desk)
-    cat = catalogue_marque()
+    cat = catalogue_marque(droit_de(desk))   # 5.6.120 (lot QA) : familles selon le droit du cabinet
     out = []
     for pid in sel.ids:
         entree = cat.get(pid)

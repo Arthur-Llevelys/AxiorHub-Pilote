@@ -12,6 +12,7 @@ import re
 from .common import Stop, digest, fold, load_matters
 from .index import DocumentIndex
 from .mailbox import Mailbox, addresses, exclusion
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 
 PORTFOLIO_STATES = {'active', 'dormant', 'archived', 'to_confirm'}
@@ -458,7 +459,7 @@ def _scan_calendar(desk,dav,matters):
     calendar=desk.c.get('calendar',{});now_dt=datetime.now(timezone.utc)
     events=dav.events(calendar.get('urls',[]),now_dt,
       now_dt+timedelta(days=max(180,int(desk.c.get('legal_memory',{}).get('calendar_future_days',730)))),
-      calendar.get('timezone','Europe/Paris'))
+      juridiction56120.fuseau(desk))
     count=0
     for event in events:
         text=fold((event.get('summary') or '')+' '+(event.get('description') or ''))

@@ -40,7 +40,9 @@ ROLES_PARTIES = {'client': 'Client', 'adverse': 'Partie adverse', 'conseil_adver
                  'avocat_client': 'Avocat du client', 'avocat_postulant': 'Avocat postulant', 'commissaire_justice': 'Commissaire de justice',
                  'mandataire_judiciaire': 'Mandataire ou administrateur judiciaire', 'notaire': 'Notaire', 'assureur': 'Assureur',
                  # 5.6.109 (lot D, C11) : contrepartie d'un contrat et tiers intéressé — ni client ni adverse (groupe « Cocontractants et tiers »)
-                 'cocontractant': 'Cocontractant', 'tiers': 'Tiers'}
+                 'cocontractant': 'Cocontractant', 'tiers': 'Tiers',
+                 # 5.6.120 (lot P2) : celui qui dirige ou finance le procès (assureur de protection juridique, mandant, société mère…)
+                 'dominus_litis': 'Dominus litis'}
 STOCKAGE = {'a_preparer': 'Rangement en préparation', 'en_cours': 'Rangement en cours', 'pret': 'Rangement prêt',
             'en_attente': 'Rangement en attente', 'a_verifier': 'Rangement à vérifier'}
 CHAMPS_MODIFIABLES = ('titre', 'reference', 'client', 'client_etat', 'nature', 'statut', 'responsable', 'juridiction', 'rg', 'resume')
@@ -1069,7 +1071,8 @@ def _nature_devinee(texte):
     return 'a_qualifier'
 
 
-ROLES_CORRESPONDANTS = {'client': 'client', 'confrere_adverse': 'conseil_adverse', 'juridiction': 'juridiction', 'expert': 'expert'}
+ROLES_CORRESPONDANTS = {'client': 'client', 'confrere_adverse': 'conseil_adverse', 'juridiction': 'juridiction', 'expert': 'expert',
+                        'dominus_litis': 'dominus_litis'}   # 5.6.120 (lot P2)
 
 
 def _etat_portefeuille(desk, mid):

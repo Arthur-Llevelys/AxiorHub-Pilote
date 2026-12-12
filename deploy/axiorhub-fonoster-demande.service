@@ -1,0 +1,13 @@
+[Unit]
+Description=AxiorHub Pilote — applique la demande de l’interface sur le pont Fonoster et Fonoster (liste fermée : préparer, installer, démarrer, arrêter, mettre à jour, désinstaller, transmettre le jeton)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/usr/bin/python3 -I -B /usr/local/lib/axiorhub-mail-agent/configure-fonoster-serveur.py --appliquer-demande
+TimeoutStartSec=2h
+UMask=0027
+PrivateTmp=yes
+ProtectHome=yes

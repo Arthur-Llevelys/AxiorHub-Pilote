@@ -37,6 +37,7 @@ import uuid
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .common import Stop, read_secret
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 from .portable import fcntl
 from . import vault567
 
@@ -777,7 +778,7 @@ def _parse(valeur):
 
 def _tz(desk):
     try:
-        return ZoneInfo((desk.c.get('calendar') or {}).get('timezone', 'Europe/Paris'))
+        return ZoneInfo(juridiction56120.fuseau(desk))
     except ZoneInfoNotFoundError:
         return timezone.utc
 

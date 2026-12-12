@@ -19,6 +19,7 @@ from .common import Stop, load_config, load_matters, indexable_matters
 from .dav import DAV
 from .mailbox import Mailbox
 from .live430 import emit, heartbeat, progress
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 
 def idle_wait(box, seconds=30):
@@ -241,7 +242,7 @@ def calendar_check(desk,dav=None):
         heartbeat(desk,'agenda','unconfigured','Aucun calendrier configuré');return {'abstention':'Agenda non configuré.'}
     client=dav or DAV(desk.c['nextcloud']);now=datetime.now(timezone.utc)
     progress(desk,'Consultation de l’agenda · échéances et audiences à venir')
-    parameters=(urls,now-timedelta(days=1),now+timedelta(days=int(cc.get('horizon_days',90))),cc.get('timezone','Europe/Paris'))
+    parameters=(urls,now-timedelta(days=1),now+timedelta(days=int(cc.get('horizon_days',90))),juridiction56120.fuseau(desk))
     events=client.events(*parameters,include_cancelled=True) if isinstance(client,DAV) else client.events(*parameters)
     from .proactive568 import calendar_events
     calendar_events(desk,events)

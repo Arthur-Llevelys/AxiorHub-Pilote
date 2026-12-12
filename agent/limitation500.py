@@ -20,6 +20,7 @@ from zoneinfo import ZoneInfo
 from .common import Stop, digest
 from . import deadlines450 as engine
 from . import metier500 as m5
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 DATA = Path(__file__).with_name('data') / 'limitation_rules500.json'
 ACTIVE = ('a_confirmer', 'confirmee', 'manuel')
@@ -213,6 +214,8 @@ def _recompute(desk, row):
 def create(desk, matter, rule_id, start, start_event='', note='', origin='manuel', source='', events=None, status='a_confirmer'):
     m5.ensure_schema(desk)
     m5.require_matter(desk, matter)
+    from .delais_qc56120 import garde_francaise   # 5.6.120 (lot QB, § 15.12) : prescription française refusée pour un dossier d'un autre droit
+    garde_francaise(desk, matter)
     spec = rule(rule_id)
     start = _d(start, 'départ').isoformat()
     start_event = start_event or spec['start_events'][0]['key']
@@ -242,6 +245,8 @@ def confirm(desk, ident):
         raise Stop('prescription_a_completer')
     if row['status'] in ('terminee', 'annulee'):
         raise Stop('prescription_close')
+    from .delais_qc56120 import garde_francaise   # 5.6.120 (lot QB) : un dossier passé à un autre droit ne confirme plus une prescription française
+    garde_francaise(desk, row['matter'])
     before = {'status': row['status']}
     desk.db.execute("UPDATE limitation500 SET status='confirmee', updated=? WHERE id=?", (m5.now(), ident))
     _journal(desk, ident, 'confirmation', '', before, {'status': 'confirmee'})
@@ -442,7 +447,7 @@ def sync_calendar(desk, dav, ident):
     if not row or not row['due']:
         return ''
     cfg = desk.c.get('calendar', {})
-    urls, tz_name = cfg.get('urls', []), cfg.get('timezone', 'Europe/Paris')
+    urls, tz_name = cfg.get('urls', []), juridiction56120.fuseau(desk)
     if not urls or not desk.settings('automation:limitation_calendar500', True):
         state = 'non_configure'
     else:

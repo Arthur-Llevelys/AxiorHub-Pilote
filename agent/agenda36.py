@@ -8,6 +8,7 @@ from .common import Stop
 from .improvements36 import matter_option
 from .common import load_matters
 from .workplan import calendar_events,_calendar_urls,EVENT_UID
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 JOURS = ('Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche')   # 5.6.24 : libellés indépendants de la locale du serveur
 MOIS = ('janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre')
@@ -54,7 +55,7 @@ def page(desk,args,link,url,form=None,source='online'):
         from .agenda5643 import subnav_html
         grille=grid_page(desk,{**args,'view':view},url,url(''),source,subnav=subnav_html(sub,args,url))
         view='week'
-    try:day=date.fromisoformat(args.get('date','') or datetime.now(ZoneInfo('Europe/Paris')).date().isoformat())
+    try:day=date.fromisoformat(args.get('date','') or datetime.now(juridiction56120.zone(desk)).date().isoformat())
     except ValueError:raise Stop('date_agenda_invalide') from None
     if view=='week':
         first=day-timedelta(days=day.weekday());last=first+timedelta(days=7)
@@ -62,7 +63,7 @@ def page(desk,args,link,url,form=None,source='online'):
         first=day.replace(day=1)
         last=(first.replace(year=first.year+1,month=1) if first.month==12
               else first.replace(month=first.month+1))
-    tz=ZoneInfo(desk.c.get('calendar',{}).get('timezone','Europe/Paris'))
+    tz=ZoneInfo(juridiction56120.fuseau(desk))
     begin=datetime.combine(first,datetime.min.time(),tz)
     end=datetime.combine(last,datetime.min.time(),tz)
     # Refresh on demand; the same view can be used during a CalDAV outage

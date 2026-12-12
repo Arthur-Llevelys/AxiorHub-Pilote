@@ -338,6 +338,48 @@ def allowed(role, method, path, action=''):
     if api.startswith('m56106/routine/'):   # 5.6.106 (lot O) : routines sur message (avocat, administrateur ; auteur, droits et version relus par le service)
         from .routine_message56106 import allowed as allowed56106o
         return allowed56106o(role, method, api)
+    if api.startswith('m56120/autoconfig/'):   # 5.6.120 (lot M) : messagerie par adresse et mot de passe (administrateur seulement)
+        from .autoconfig56120 import allowed as allowed56120a
+        return allowed56120a(role, method, api)
+    if api.startswith('m56120/connexions/'):   # 5.6.120 (lot CX) : agenda Nextcloud (chacun pour soi), assistants Google / Microsoft et mode accompagné (administrateur)
+        from .connexions_web56120 import allowed as allowed56120c
+        return allowed56120c(role, method, api)
+    if api.startswith('m56120/situation/'):   # 5.6.120 (lot AB) : lecture (trois rôles, filtrée par compte) ; écritures : avocat, administrateur (relais, absence, droits et révision relus par le service)
+        from .situation_web56120 import allowed as allowed56120ab
+        return allowed56120ab(role, method, api)
+    if api.startswith('m56120/produire/'):   # 5.6.120 (lot PR) : questions en cartes (tous les rôles du cabinet ; questionnaire, dossier réservé et droits relus par le service)
+        from .produire56120 import allowed as allowed56120p
+        return allowed56120p(role, method, api)
+    if api.startswith('m56120/methodes/'):   # 5.6.120 (lots PV3, PV6) : méthodes du cabinet (administrateur, avocat ; importer, appliquer, abandonner : administrateur ; relecture d’un paquet : droit relu par le service)
+        from .methodes56120 import allowed as allowed56120pv
+        return allowed56120pv(role, method, api)
+    if api.startswith('m56120/mm/'):   # 5.6.120 (lot MM) : missions guidées (trois rôles ; « valider » : avocat et administrateur ; mission, dossier et révision relus par le service)
+        from .modeles_mission56120 import allowed as allowed56120mm
+        return allowed56120mm(role, method, api)
+    if api.startswith('m56120/espace/'):   # 5.6.120 (lot EC) : espace client (lectures : trois rôles ; publier, inviter, envoyer, révoquer : avocat et administrateur ; réglages : administrateur ; aucun rôle client ici)
+        from .espace_client56120 import allowed as allowed56120ec
+        return allowed56120ec(role, method, api)
+    if api.startswith('m56120/messagerie/'):   # 5.6.120 (lot S2) : messagerie Microsoft sans mot de passe (administrateur seulement)
+        from .messagerie_microsoft_web56120 import allowed as allowed56120m
+        return allowed56120m(role, method, api)
+    if api.startswith('m56120/qb/'):   # 5.6.120 (lot QB) : lectures (trois rôles) ; confirmer une date, retirer une ordonnance, revenir en arrière, conflits, cloisonnement, informations sensibles : avocat et administrateur
+        from .quebec_web56120 import allowed as allowed56120qb
+        return allowed56120qb(role, method, api)
+    if api.startswith('m56120/loi25/'):   # 5.6.120 (lot QD, Q7) : Loi 25 (lectures : avocat, administrateur ; évaluation : avocat, administrateur ; registres : administrateur)
+        from .loi25_56120 import allowed as allowed56120l25
+        return allowed56120l25(role, method, api)
+    if api.startswith('m56120/sources-qc/'):   # 5.6.120 (lot QD, Q5) : sources du Québec et du Canada (état et références : trois rôles ; clé CanLII : administrateur)
+        from .sources_qc56120 import allowed as allowed56120sqc
+        return allowed56120sqc(role, method, api)
+    if api.startswith('m56120/registres-qc/'):   # 5.6.120 (lot QD, Q6) : registres des entreprises (lecture : trois rôles ; constat : avocat, administrateur)
+        from .registres_qc56120 import allowed as allowed56120rqc
+        return allowed56120rqc(role, method, api)
+    if api.startswith('m56120/standard/'):   # 5.6.120 (lot ST) : standard — lecture (trois rôles) ; fiches et appels programmés (trois rôles) ; décisions, simulateur (avocat, administrateur) ; conservation et réglages (administrateur)
+        from .standard_web56120 import allowed as allowed56120st
+        return allowed56120st(role, method, api)
+    if api.startswith('m56120/juridiction/'):   # 5.6.120 (lot QA) : droit applicable — profil (trois rôles), aperçu et cabinet (administrateur), dossier (avocat, administrateur)
+        from .juridiction56120 import allowed as allowed56120j
+        return allowed56120j(role, method, api)
     if api.startswith('m56106/avocatfr/'):   # 5.6.106 (lot P) : adresse @avocat.fr (tester, enregistrer ; administrateur seulement)
         from .avocatfr56106 import allowed as allowed56106p
         return allowed56106p(role, method, api)
@@ -687,8 +729,9 @@ class StandaloneAuth:
     def _send_reset(self, email, token):
         from .common import read_secret
         try:
-            cfg=json.loads(Path(self.app.config_path).read_text(encoding='utf-8')).get('smtp',{})
-        except (OSError,AttributeError,ValueError):cfg={}
+            complet=json.loads(Path(self.app.config_path).read_text(encoding='utf-8'))
+            cfg=complet.get('smtp',{})
+        except (OSError,AttributeError,ValueError):complet,cfg={},{}
         configured=bool(cfg.get('enabled'))
         host = cfg.get('host','') if configured else os.environ.get('AXIORHUB_SMTP_HOST', '')
         if not host:
@@ -704,7 +747,10 @@ class StandaloneAuth:
             if secure=='starttls':
                 smtp.starttls()
             username=cfg.get('username','') if configured else os.environ.get('AXIORHUB_SMTP_USERNAME','')
-            if username:
+            from .messagerie_microsoft56120 import mode_auth as _mode120, boite as _boite120, authentifier_smtp as _auth120
+            if configured and _mode120(complet.get('mail')) == 'microsoft':   # 5.6.120 (lot S2) : jeton Microsoft de la boîte (XOAUTH2), aucun mot de passe
+                _auth120(smtp, {**cfg, 'authentification': 'microsoft', '_state_dir': str(complet.get('state_dir') or ''), '_boite': _boite120(complet)})
+            elif username:
                 password=read_secret(cfg['password_file']) if configured else os.environ.get('AXIORHUB_SMTP_PASSWORD','')
                 smtp.login(username,password)
             smtp.send_message(message)
@@ -1025,6 +1071,12 @@ class StandaloneAuth:
         from .membres5650 import allowed as allowed5650   # 5.6.50 : droits accordés ou retirés à ce compte
         state5650 = self.app._state_dir5642() if hasattr(self.app, '_state_dir5642') else ''
         if not allowed5650(state5650, user['email'], role, env.get('REQUEST_METHOD', 'GET'), path, action):
+            from .membres5650 import refus_neutre as _neutre120   # 5.6.120 (lot AB) : confrère désigné — refus identique à une route inexistante
+            _n120 = _neutre120(env, state5650, user['email'], role, '', path)
+            if _n120 is not None:
+                raw = _n120['body'].encode('utf-8') if isinstance(_n120['body'], str) else _n120['body']
+                start(_n120['status'], [('Content-Type', _n120['kind']), ('Content-Length', str(len(raw)))] + list(_n120.get('headers', [])))
+                return [raw]
             return self._forbidden(start, json_api=path.startswith('/api'))
         return self._proxy(env, start, user)
 

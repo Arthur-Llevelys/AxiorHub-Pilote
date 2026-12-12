@@ -390,6 +390,8 @@ def synthese_html(desk, auth, prefix, m, args):
         from .fiche_ui5698 import fiche_html as fiche56109
         out += _safe('Fiche du dossier', fiche56109, desk, _acteur5697(), prefix, m, args)
     out += _safe('Derniers documents', latest_documents_html, desk, prefix, m)
+    from .situation_web56120 import carte_dossier as _situation120   # 5.6.120 (lot AB) : « Situation du dossier » (quatre rubriques, quatre actions ; sans IA)
+    out += _safe('Situation du dossier', _situation120, desk, auth, prefix, m)
     out += '<div class="d79-grid2">%s%s</div>' % (_safe('Travail de l’IA', ai_work_html, desk, prefix, m), _safe('À traiter', todo_html, desk, prefix, m))
 
     def decide():   # 5.6.51 : la file « À décider / À relire » propre au dossier
@@ -687,6 +689,8 @@ def echanges_html(desk, auth, prefix, m, args):
     out += _safe('Pièces demandées et remises', pieces5697, desk, _acteur5697(), prefix, m['id'])
     from . import appels56109, partage_client56109   # 5.6.109 (lot G2) : « Partager avec le client » (G03) et appels du dossier (G06)
     out += _safe('Partage avec le client', partage_client56109.bloc_dossier, desk, prefix, m) + _safe('Appels', appels56109.bloc_dossier, desk, prefix, m)
+    from . import espace_client56120   # 5.6.120 (lot EC) : « Espace client » — Inviter le client, publications de versions exactes, Voir comme ce client
+    out += _safe('Espace client', espace_client56120.bloc_dossier, desk, prefix, m)
     out += _safe('Intervenants', intervenants_html, desk, prefix, m)
     out += _safe('Courriels', courriels_html, desk, auth, prefix, m, args)
     out += _safe('Messagerie', __import__('importlib').import_module('.boite56106', __package__).bloc_dossier, desk, prefix, m)   # 5.6.106 (lot L) : sous-dossier de messagerie du dossier
@@ -800,6 +804,12 @@ def travail_html(desk, auth, prefix, m, args):
         return _card('Missions', ''.join(card_html(x, prefix, desk) for x in ms) or '<p class="ax-muted">Aucune mission pour ce dossier.</p>', 'd51-missions')
     out += _safe('Missions', missions)
 
+    def guidees():   # 5.6.120 (lot MM) : missions guidées du dossier (Prospect, Conseil, Contentieux…) : lancement et missions en cours, même carte que Missions
+        from .i18n5631 import role as _role_mm
+        from .modeles_mission56120 import bloc_dossier
+        return bloc_dossier(desk, prefix, m, owner, _role_mm())
+    out += _safe('Missions guidées', guidees)
+
     def gaps():
         rows = memoire5651.gaps(desk, mid)
         needed = [g for g in rows if g['kind'] != 'fichier_illisible']
@@ -895,5 +905,6 @@ def page(desk, auth, prefix, args, shell):
             '<script defer src="%s/static/v5698-fiche.js"></script>') % (e(prefix), e(prefix), e(prefix))   # 5.6.98 : sous-onglets au clavier, confirmation d'un retrait
     head += '<script defer src="%s/static/v56108-fichiers.js"></script>' % e(prefix)   # 5.6.108 (lot F) : Ajouter un fichier, glisser-déposer, boutons PDF de l'aperçu
     head += '<script defer src="%s/static/v56109-relations.js"></script>' % e(prefix)   # 5.6.109 (lot G2) : paquet de partage ou pièce du kit rendus une fois (téléchargement du reçu)
+    head += '<script defer src="%s/static/v56120-espace-client.js"></script>' % e(prefix)   # 5.6.120 (lot EC) : lien d'activation rendu une fois (« afficher le lien à transmettre »)
     head += '<script defer src="%s/static/v56109-repertoire.js"></script>' % e(prefix)   # 5.6.109 (lot L, F02) : répertoire trié — comptage à la demande, sélection et défilement gardés au retour
     return shell(matter_display(m), body, prefix, auth['csrf'], '/dossiers', head)

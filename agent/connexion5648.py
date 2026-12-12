@@ -529,7 +529,10 @@ def send_mail(cfg, to, subject, body):
     with client(smtp['host'], int(smtp.get('port') or (465 if security == 'ssl' else 587)), timeout=20) as server:
         if security == 'starttls':
             server.starttls()
-        if smtp.get('username'):
+        from .messagerie_microsoft56120 import mode_auth, boite as _boite120, authentifier_smtp
+        if mode_auth((cfg or {}).get('mail')) == 'microsoft':   # 5.6.120 (lot S2) : jeton Microsoft de la boîte (XOAUTH2), aucun mot de passe
+            authentifier_smtp(server, {**smtp, 'authentification': 'microsoft', '_state_dir': str(cfg.get('state_dir') or ''), '_boite': _boite120(cfg)})
+        elif smtp.get('username'):
             server.login(smtp['username'], read_secret(smtp['password_file']) if smtp.get('password_file') else '')
         server.send_message(message)
     return True

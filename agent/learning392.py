@@ -92,6 +92,13 @@ def learning_context(desk, matter='', purpose='assistant', limit=8, record=True)
       'limits':['Les anciennes corrections 3.9 restent des préférences de forme.',
         'Les règles 4.1 sont explicitement approuvées, versionnées et réversibles.',
         'Ne jamais généraliser un fait, un montant ou une source de droit.']+advanced['limits']}
+    if matter:   # 5.6.120 (lot QA2, § 15.1 et 15.9) : profil territorial du dossier et questions à poser (rien pour un dossier français sans profil)
+        try:
+            from .profil56120 import contexte_assistant
+            territorial=contexte_assistant(desk,matter)
+        except Exception:   # noqa: BLE001 — profil illisible : le contexte reste celui d'avant
+            territorial=None
+        if territorial:result['profil_territorial']=territorial
     if record and (corrections or templates or any(result['cabinet_style'].values())):
         correction_ids=[x['id'] for x in corrections];template_ids=[x['id'] for x in templates]
         fingerprint=digest(json.dumps({'purpose':purpose,'matter':matter,

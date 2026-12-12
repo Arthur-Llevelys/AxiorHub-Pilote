@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from .common import Stop, digest, load_matters
 from .dav import DAV
 from .index import DocumentIndex
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 
 SIGNAL_STATES = {'open', 'acknowledged', 'snoozed', 'resolved'}
@@ -363,7 +364,7 @@ def build_daily_dashboard(desk,args=None,enregistrer=True):
     for row in desk.db.execute('SELECT matter,last_checked,last_change,last_result FROM matter_watch ORDER BY last_change DESC LIMIT 12'):
         value=dict(row);value['matter_name']=matters.get(row['matter'],{}).get('client_name',row['matter']);changes.append(value)
     jobs=[dict(x) for x in desk.db.execute("SELECT id,kind,status,priority,created,finished,result FROM jobs WHERE status='error' ORDER BY id DESC LIMIT 10")]
-    try:local_now=datetime.now(ZoneInfo(desk.c.get('proactive',{}).get('timezone','Europe/Paris')))
+    try:local_now=datetime.now(ZoneInfo(desk.c.get('proactive',{}).get('timezone') or juridiction56120.fuseau(desk)))
     except ZoneInfoNotFoundError:local_now=now_dt
     local_start=local_now.replace(hour=0,minute=0,second=0,microsecond=0).astimezone(timezone.utc)
     local_end=local_start+timedelta(days=1)
@@ -430,7 +431,7 @@ def latest_dashboard(desk):
     row=desk.db.execute('SELECT data FROM daily_dashboards ORDER BY day DESC LIMIT 1').fetchone()
     if row:
         value=json.loads(row[0])
-        try:today=datetime.now(ZoneInfo(desk.c.get('proactive',{}).get('timezone','Europe/Paris'))).date().isoformat()
+        try:today=datetime.now(ZoneInfo(desk.c.get('proactive',{}).get('timezone') or juridiction56120.fuseau(desk))).date().isoformat()
         except ZoneInfoNotFoundError:today=datetime.now(timezone.utc).date().isoformat()
         if value.get('day')==today and 'today' in value:return value
     return build_daily_dashboard(desk,enregistrer=False)

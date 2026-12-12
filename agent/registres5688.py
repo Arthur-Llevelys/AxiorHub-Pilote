@@ -40,9 +40,10 @@ HTTP_FACTORY = None      # tests : fabrique de faux clients ; jamais de réseau 
 class SourceIndisponible(Stop):
     """La source n'a pas répondu de façon exploitable : à ne jamais lire comme « rien à signaler »."""
 
-    def __init__(self, source):
+    def __init__(self, source, hors_ligne=False):
         super().__init__('source_registre_indisponible')
         self.source = source
+        self.hors_ligne = bool(hors_ligne)    # 5.6.120 (PV1) : aucune connexion possible (nom introuvable, réseau coupé) : dit comme tel à l'écran
 
 
 def _now():
@@ -85,7 +86,7 @@ def _lire(desk, source, url, valide, ttl=CACHE_TTL, force=False):
         if not valide(data):
             raise ValueError('forme')
     except Exception as ex:   # noqa: BLE001 — quelle que soit la cause (délai, 429, 500, JSON), la réponse n'est pas exploitable
-        raise SourceIndisponible(source) from ex
+        raise SourceIndisponible(source, hors_ligne=isinstance(ex, Stop) and str(ex) == 'connexion_http_indisponible') from ex
     desk.db.execute('INSERT OR REPLACE INTO registres_cache5688 VALUES(?,?,?,?)', (key, source, now, json.dumps(data, ensure_ascii=False)))
     desk.db.execute('DELETE FROM registres_cache5688 WHERE lu<?', (now - CACHE_KEEP,))
     desk.db.commit()
@@ -416,6 +417,8 @@ MESSAGES = {
     'registre_etranger_desactive': 'Ce registre étranger est désactivé (il l’est par défaut) : un administrateur l’active dans Paramètres › Sources.',
     'mode_local_strict': 'Mode local strict : aucun registre étranger n’est interrogé.',
     'source_registre_indisponible': 'Le registre ne répond pas : réessayez plus tard (ce n’est pas une absence d’inscription).',
+    'source_registre_hors_ligne': 'Recherche dans les registres indisponible : ce poste n’a pas accès à Internet. Le reste du logiciel fonctionne ; '
+                                  'réessayez une fois la connexion rétablie (ce n’est pas une absence d’inscription).',
     'recherche_trop_courte': 'Indiquez au moins trois caractères.',
     'role_insuffisant': 'Réservé à un administrateur.',
 }

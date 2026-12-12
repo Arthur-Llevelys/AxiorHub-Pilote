@@ -15,6 +15,12 @@ du dossier (parties et alias, nombres, dates, adresses électroniques : ``appren
 - **Écart** : une règle écartée garde son empreinte ; elle n'est reproposée que si 3 nouvelles occurrences arrivent après la date d'écart.
 - **Entraînement** (lot F, F6.3) : ``paires_pour_entrainement`` rend les paires avant / après (hors règles écartées et dossiers exclus).
 
+5.6.120 (lot AU, audit 5.6.119, B119-02) : l'apprentissage est SUSPENDU (aucune correction inscrite) quand un contrôle ne peut pas se faire :
+réglage de mémoire illisible (jamais supposé actif), liste des dossiers exclus par la politique illisible (jamais supposée vide), filtre
+d'expurgation indisponible (aucun secours qui ne retirerait que les nombres et les adresses : les noms resteraient en clair). Toutes les
+paires d'un livrable sont expurgées AVANT la première insertion. La validation du livrable n'est jamais bloquée (seule la mémoire est
+ignorée) ; les corrections déjà mémorisées ne sont ni reprises ni effacées : elles restent à relire dans les paramètres.
+
 Aucun appel de modèle, aucune sortie réseau : tout reste dans la base du poste. Les dossiers ne sont gardés que sous forme d'empreinte salée
 propre à l'installation (``dossier_pseudo``) ; aucune ligne n'est supprimée automatiquement.
 """
@@ -193,29 +199,37 @@ def _reserves(desk):
 
 
 def _exclus_politique(desk):
+    """Dossiers exclus des envois par la politique du cabinet ; ``None`` si la politique est illisible (jamais un ensemble vide supposé)."""
     try:
         from .data_policy5689 import _exclus
         return set(_exclus(desk.c))
-    except Exception:   # noqa: BLE001
-        return set()
+    except Exception:   # noqa: BLE001 — politique illisible : ne pas apprendre
+        return None
 
 
 def _memoire_active(desk):
+    """Réglage « mémoire » du cabinet : ``True``, ``False``, ou ``None`` s'il est illisible (jamais supposé actif)."""
     try:
         from .memoire5688 import reglages
         return bool(reglages(desk)['actif'])
-    except Exception:   # noqa: BLE001
-        return True
+    except Exception:   # noqa: BLE001 — réglage illisible : ne pas supposer la mémoire active
+        return None
 
 
 def motif_exclusion(desk, matter='', titre='', texte='', reserve=False):
-    """Motif d'exclusion (texte court) ou ``''`` si la correction peut être apprise."""
-    if not _memoire_active(desk):
+    """Motif d'exclusion (texte court, interne) ou ``''`` si la correction peut être apprise. Un contrôle impossible exclut (B119-02)."""
+    active = _memoire_active(desk)
+    if active is None:
+        return 'réglage de mémoire illisible : apprentissage suspendu'
+    if not active:
         return 'mémoire coupée par le réglage du cabinet'
     reserves = _reserves(desk)
     if reserve or reserves is None or (matter and matter in reserves):
         return 'dossier réservé'
-    if matter and matter in _exclus_politique(desk):
+    exclus = _exclus_politique(desk)
+    if exclus is None:
+        return 'politique du cabinet illisible : apprentissage suspendu'
+    if matter and matter in exclus:
         return 'dossier exclu par la politique du cabinet'
     try:
         from .confidentiel5664 import is_confidential
@@ -227,11 +241,15 @@ def motif_exclusion(desk, matter='', titre='', texte='', reserve=False):
 
 
 def _expurger(desk, matter, texte):
+    """Texte expurgé par le filtre du dossier (``apprentissage5651.redact`` en mode strict : parties et alias, nombres, dates, adresses) ;
+    ``None`` si le filtre ne peut pas garantir son passage (registre des parties ou des dossiers illisible, erreur) : aucun secours partiel
+    qui laisserait des noms en clair."""
     try:
         from .apprentissage5651 import redact
-        return redact(desk, matter, texte)
-    except Exception:   # noqa: BLE001
-        return re.sub(r'\d[\d\s., \xa0]*\d|\d', '[NOMBRE]', re.sub(r'[\w.+-]+@[\w-]+\.[\w.-]+', '[COURRIEL]', str(texte or '')))
+        sortie = redact(desk, matter, texte, strict=True)
+    except Exception:   # noqa: BLE001 — le livrable reste validé ; seule la mémoire est ignorée
+        return None
+    return sortie if isinstance(sortie, str) else None
 
 
 # ------------------------------------------------------------------------------------------------ enregistrement
@@ -241,11 +259,17 @@ def enregistrer(desk, auteur, matter, type_document, propose, valide, source='')
     paires = differences(propose, valide)
     if not paires:
         return []
+    nettoyees = []                  # B119-02 : toutes les paires expurgées AVANT la première insertion (jamais un lot partiel non filtré)
+    for avant, apres in paires:
+        a, b = _expurger(desk, matter, avant), _expurger(desk, matter, apres)
+        if a is None or b is None:
+            desk.audit('corrections56119_ignorees', {'motif': 'expurgation_indisponible'})   # motif technique seul, jamais le texte
+            return []
+        nettoyees.append((a[:MAX_COTE], b[:MAX_COTE]))
     pseudo = dossier_pseudo(desk, matter)
     source = source or hashlib.sha256(('%s|%s|%s' % (matter, propose[:2000], valide[:2000])).encode('utf-8')).hexdigest()[:32]
     vues, maintenant = [], _now()
-    for avant, apres in paires:
-        avant, apres = _expurger(desk, matter, avant)[:MAX_COTE], _expurger(desk, matter, apres)[:MAX_COTE]
+    for avant, apres in nettoyees:
         if normaliser(avant) == normaliser(apres) or max(_lettres(avant), _lettres(apres)) < 3:
             continue
         emp = empreinte(avant, apres)
@@ -419,12 +443,13 @@ def paires_pour_entrainement(desk, limite=5000):
     hors dossiers aujourd'hui réservés ou exclus, et rien si la mémoire est coupée. ``dossier`` est l'empreinte salée du dossier (jamais
     son identifiant) ; le jeu est encore pseudonymisé et contrôlé par ``entrainement56119.preparer``."""
     ensure_schema(desk)
-    if not _memoire_active(desk):
+    if not _memoire_active(desk):         # coupée ou réglage illisible (B119-02) : rien
         return []
     reserves = _reserves(desk)
-    if reserves is None:
+    exclus = _exclus_politique(desk)
+    if reserves is None or exclus is None:   # registre ou politique illisible : rien (jamais un dossier exclu donné à l'entraînement)
         return []
-    caches = {dossier_pseudo(desk, m) for m in reserves | _exclus_politique(desk)}
+    caches = {dossier_pseudo(desk, m) for m in reserves | exclus}
     ecartees = set()
     for r in desk.db.execute('SELECT DISTINCT empreinte FROM corrections56119_regles'):
         regle = derniere_regle(desk, r['empreinte'])

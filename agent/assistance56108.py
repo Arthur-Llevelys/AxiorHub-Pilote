@@ -25,6 +25,7 @@ from zoneinfo import ZoneInfo
 
 from .common import Stop, fold, load_matters, matter_display
 from . import assistance35 as a35
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 OUTILS = (
     ('audience', 'Préparer une audience', 'Ouvrir la préparation existante, puis s’entraîner : thèmes repérés et thèmes à vérifier.'),
@@ -78,7 +79,7 @@ def _date(value):
     try:
         d = datetime.fromisoformat(str(value).replace('Z', '+00:00'))
         if d.tzinfo is not None:
-            d = d.astimezone(ZoneInfo('Europe/Paris'))
+            d = d.astimezone(juridiction56120.zone())
         return d.strftime('%d/%m/%Y %H:%M') if 'T' in str(value) else d.strftime('%d/%m/%Y')
     except (TypeError, ValueError):
         return str(value or '')[:16]

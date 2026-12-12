@@ -343,7 +343,7 @@ class Pages(unittest.TestCase):
 
     def test_V100_05_production_documents_prets_avant_la_file_et_interrupteur(self):
         self.semer()
-        html = self.page('/production')
+        html = self.page('/production', 'vue=livrables')   # 5.6.120 (lot PR) : /production s'ouvre sur les cartes ; documents prêts dans l'onglet Livrables
         self.assertIn('id="p100-documents"', html)
         self.assertIn('Conclusions fictives ZORVAL', html)
         self.assertLess(html.index('id="p100-documents"'), html.index('class="q51'))     # documents prêts avant la file

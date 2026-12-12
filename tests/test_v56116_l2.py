@@ -16,6 +16,7 @@ import unittest
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
+import dates_relatives
 import test_agent as fixtures
 import test_v5652 as base
 from agent import creneaux56116 as C
@@ -340,12 +341,14 @@ class Reponse(base.Base):
 
     def test_agenda_injoignable_la_reponse_le_dit(self):
         mail = incoming('Quand êtes-vous disponible ?')
+        d = dates_relatives.jour(3)                                       # toujours à venir : une date figée finit par passer
+        libelle = '%d %s' % (d.day, dates_relatives.MOIS[d.month - 1])
         out, data, appels = self.preparer({'intention': 'rendez_vous'}, mail,
-                                          lambda p: 'Bonjour,\n\nJe vous propose le jeudi 10 décembre à 15 h.\n\nCordialement,', dav=FauxDAV(panne=True))
+                                          lambda p: 'Bonjour,\n\nJe vous propose le %s à 15 h.\n\nCordialement,' % libelle, dav=FauxDAV(panne=True))
         self.assertIn('creneaux_indisponibles', appels[0][1])
         self.assertNotIn('creneaux_proposes', appels[0][1])
         result = data['result']
-        self.assertNotIn('10 décembre', result['body'])
+        self.assertNotIn(libelle, result['body'])
         self.assertEqual(result['limits'][0], 'Agenda injoignable : créneaux à compléter')
         self.assertTrue(result['requires_decision'])
         self.assertFalse(out['depot_autorise'])

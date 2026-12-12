@@ -128,6 +128,8 @@ def visible(dossiers, caches):
     """Règle d'un message : aucun de ses dossiers n'est masqué ; un rattachement illisible ne passe que pour un acteur sans masque."""
     from .messages5697 import ILLISIBLE
     dossiers = set(dossiers or ())
+    if '' in set(caches or ()) and not (dossiers - {ILLISIBLE}):   # 5.6.120 (lot AB) : acteur cloisonné (confrère de suppléance) : aucun message sans dossier
+        return False
     return not (dossiers & set(caches)) and not (caches and ILLISIBLE in dossiers)
 
 

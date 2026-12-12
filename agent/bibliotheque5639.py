@@ -45,7 +45,7 @@ from . import bibliotheque_word5640 as W5
 from . import droits56108 as D
 
 BUILTIN = {t['id']: t for t in _fr.TEMPLATES + _intl.TEMPLATES + _cessions.TEMPLATES + _droits.TEMPLATES + _droits.TEMPLATES56111
-           + _droits.TEMPLATES56118}   # 5.6.111 (lot K) : familles Conseil ; 5.6.118 (lot O) : politique de confidentialité
+           + _droits.TEMPLATES56118 + _droits.TEMPLATES56120}   # 5.6.111 (lot K) : familles Conseil ; 5.6.118 (lot O) : politique de confidentialité ; 5.6.120 (lot QB) : actes québécois
 LANGS = ('fr', 'en', 'de', 'es')
 # 5.6.108 (lot B) : systèmes juridiques en liste fermée (droits56108) ; « EN » devient « UK-EAW » par alias explicite des données enregistrées.
 # La langue ne choisit jamais le droit : il n'existe plus de table « langue → droit ».
@@ -54,7 +54,7 @@ LANGUES = {'fr': 'français', 'de': 'allemand', 'es': 'espagnol', 'en': 'anglais
 LANG_OF_DROIT = dict(D.LANGUE_PRINCIPALE)   # langue proposée par défaut pour un modèle ajouté (modifiable)
 CATEGORIES = {'statuts': 'Statuts', 'pacte': 'Pactes d’associés et d’actionnaires', 'operation': 'Opérations : LOI, protocoles, cessions',
               'contrat': 'Contrats', 'conseil': 'Conseil : questionnaires, consultations, suivi', 'commun': 'Commun', 'fonds': 'Fonds de commerce',
-              'bail': 'Droit au bail'}   # 5.6.84 : familles de la même bibliothèque ; 5.6.108 : conseil
+              'bail': 'Droit au bail', 'procedure': 'Procédure : actes et pièces'}   # 5.6.120 (lot QB) : actes de procédure québécois   # 5.6.84 : familles de la même bibliothèque ; 5.6.108 : conseil
 MISSING = {'fr': '[À COMPLÉTER : %s]', 'de': '[ZU ERGÄNZEN: %s]', 'es': '[A COMPLETAR: %s]', 'en': '[TO BE COMPLETED: %s]'}
 ARTICLE = {'fr': 'Article %d — %s', 'de': '§ %d %s', 'es': 'Artículo %d. %s', 'en': '%d. %s'}
 NOTICE = {
@@ -170,12 +170,15 @@ def _lang():
 
 
 def default_law(desk):
-    """E01 : droit applicable proposé par défaut, réglé pour le cabinet (français si rien n'est réglé), jamais déduit de la langue."""
+    """E01 : droit applicable proposé par défaut, réglé pour le cabinet, jamais déduit de la langue. 5.6.120 (lot QA) : sans choix propre à la
+    bibliothèque, le droit applicable du cabinet (``juridiction56120.droit_cabinet``, Paramètres › Cabinet) remplace le repli « FR » ; il
+    est la source unique, la bibliothèque ne garde qu'un choix explicite d'un autre système pour ses modèles."""
+    from .juridiction56120 import droit_cabinet
     try:
-        value = D.migrer(str(desk.settings(SETTING_DROIT, 'FR') or 'FR'))
+        value = D.migrer(str(desk.settings(SETTING_DROIT, '') or ''))
     except Exception:   # noqa: BLE001
-        value = 'FR'
-    return value if value in DROITS else 'FR'
+        value = ''
+    return value if value in DROITS else droit_cabinet(desk)
 
 
 # ------------------------------------------------------------------------------------------------ catalogue

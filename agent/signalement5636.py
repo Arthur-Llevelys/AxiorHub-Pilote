@@ -11,8 +11,10 @@ import json
 import platform
 import re
 
+from . import masquage56120
+
 EMAIL = re.compile(r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}')
-PHONE = re.compile(r'(?:\+33\s?|0)[1-9](?:[\s.-]?\d{2}){4}')
+PHONE = masquage56120.TELEPHONE_FR_LARGE   # 5.6.120 (lot QA, Q1) : motif partagé
 PATHLIKE = re.compile(r'(?:[A-Za-z]:\\|/)(?:[^\s/\\]+[/\\]){1,}[^\s]*')
 URL = re.compile(r'https?://\S+')
 
@@ -21,6 +23,7 @@ def _clean(text):
     text = URL.sub('[adresse]', str(text))
     text = EMAIL.sub('[courriel]', text)
     text = PHONE.sub('[téléphone]', text)
+    text = masquage56120.masquer(text, lambda m, v: '[%s]' % masquage56120.ETIQUETTES.get(m.categorie, m.categorie).lower(), ('CA',), True)[0]
     return PATHLIKE.sub('[chemin]', text)
 
 

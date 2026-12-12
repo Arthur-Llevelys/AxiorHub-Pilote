@@ -215,7 +215,9 @@ class ChaqueSortie(Base):
             'send490.py': 'messagerie du cabinet (SMTP)', 'standalone_auth.py': 'messagerie du cabinet (SMTP)', 'traces5694.py': 'messagerie du cabinet (IMAP) ; envois HTTP présentés',
             'watch430.py': 'messagerie du cabinet (IMAP)', 'webmail5628.py': 'messagerie du cabinet (IMAP)', 'ia_locale56108.py': 'modèle local (bouclage)',
             'lecteur56106.py': 'service local', 'classement56117.py': 'messagerie du cabinet (IMAP : courriel retrouvé après classement)',
-            'unsloth_serveur56119.py': 'Unsloth Studio du serveur (bouclage : relais « Ouvrir Unsloth » de l’administrateur)'}
+            'unsloth_serveur56119.py': 'Unsloth Studio du serveur (bouclage : relais « Ouvrir Unsloth » de l’administrateur)',
+            'messagerie_microsoft56120.py': 'messagerie du cabinet (SMTP : test d’authentification XOAUTH2 sans envoi ; jetons par la passerelle de microsoft56103)',   # 5.6.120 (lot S2)
+            'autoconfig56120.py': 'messagerie du cabinet (IMAP, SMTP : test de connexion sans envoi) ; fichier du domaine et Mozilla par common.HTTP'}   # 5.6.120 (lot M)
         primitive = re.compile(r'urlopen\(|HTTPS?Connection\(|build_opener\(|smtplib\.SMTP|imaplib\.IMAP4|socket\.create_connection\(')
         fautes = []
         for f in sorted((ROOT / 'agent').glob('*.py')):

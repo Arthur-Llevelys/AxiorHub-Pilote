@@ -229,6 +229,8 @@
     rattachement(m, c);
     if (m.kind === 'pieces56117') window.axiorhubPieces56117?.carte(m, c);
     if (m.resultat118) resultat118(m, c);   // 5.6.118 (lot O) : carte commune « Résultat à valider » d'une mission (questions regroupées, fichiers, validation de l'ensemble)
+    if (m.kind === 'modele_mission56120') modeleMission120(m, c);   // 5.6.120 (lot MM) : mission guidée — Objectif, Ce qui manque, Travaux prêts, Prochaine action (même objet partout)
+    if (m.kind === 'procedure56120') procedure120(m, c);   // 5.6.120 (lot P) : documents de procédure — plan, dates à cocher par agenda, brouillons à relire (carte unique)
     if (m.kind === 'facture56118') window.axiorhubFactures56118?.carte(m, c);   // 5.6.118 (lot D) : devis ou facture en brouillon (fiche, questions, résultat à valider) dans la carte   // 5.6.117 (lot H) : pièces au soutien d'un acte (tableau, format, résultat) dans la carte
     // 5.6.89 (B11) : la ligne du plan dit ce qui est attendu ; seule une preuve annonce un dépôt
     const lignes = m.lignes || {demande: m.plan?.deliverable ? 'Résultat attendu : ' + m.plan.deliverable : ''};
@@ -314,7 +316,7 @@
     if (m.id) c.append(details(m)); return c;
   }
   // 5.6.119 (lot V) : « Annuler la mission » seulement tant que la mission n'est pas terminée (ni réponse prête, ni annulée, ni en échec)
-  const annulable = m => !!m.id && !m.complex && !['cancelled', 'verified', 'prepared', 'abstained', 'answered', 'error'].includes(m.state);
+  const annulable = m => !!m.id && !m.complex && m.kind !== 'modele_mission56120' && !['cancelled', 'verified', 'prepared', 'abstained', 'answered', 'error'].includes(m.state);   // 5.6.120 (lot MM) : mission guidée gérée par sa carte
   // 5.6.119 (lot V) : dans le volet, une seule ligne de petits liens discrets sous le pied : Sources, Comment la réponse a été préparée,
   // Retrouver dans Missions, Annuler la mission. Les <details> restent (état ouvert gardé par remplacerCarte) mais s'ouvrent SOUS la ligne,
   // commandés par un bouton (aria-expanded, aria-controls) ; leur résumé est masqué.
@@ -344,6 +346,20 @@
     if (!s) { s = document.createElement('script'); s.src = prefix + '/static/v56118-resultat.js'; s.dataset.r118 = '1'; document.head.append(s); }
     s.addEventListener('load', () => window.axiorhubResultat56118?.carte(m, c), {once: true});
   }
+  // 5.6.120 (lot P) : script de la carte des documents de procédure chargé à la première carte qui en a besoin (même origine, en-têtes inchangés)
+  function procedure120(m, c) {
+    if (window.axiorhubProcedure56120) { window.axiorhubProcedure56120.carte(m, c); return; }
+    let s = document.querySelector('script[data-p120]');
+    if (!s) { s = document.createElement('script'); s.src = prefix + '/static/v56120-procedure.js'; s.dataset.p120 = '1'; document.head.append(s); }
+    s.addEventListener('load', () => window.axiorhubProcedure56120?.carte(m, c), {once: true});
+  }
+  // 5.6.120 (lot MM) : script de la carte des missions guidées chargé à la première carte qui en a besoin (même origine, en-têtes inchangés)
+  function modeleMission120(m, c) {
+    if (window.axiorhubModeles56120) { window.axiorhubModeles56120.carte(m, c); return; }
+    let s = document.querySelector('script[data-mm120]');
+    if (!s) { s = document.createElement('script'); s.src = prefix + '/static/v56120-modeles-mission.js'; s.dataset.mm120 = '1'; document.head.append(s); }
+    s.addEventListener('load', () => window.axiorhubModeles56120?.carte(m, c), {once: true});
+  }
   // 5.6.115 (E3) : actions de la mission dans un pied (Ouvrir / Relire, Relancer, Annuler), toujours visible dans le détail de la page Missions
   function pied(m, r, options) {
     const p = el('div', undefined, 'mission115-pied');
@@ -372,7 +388,7 @@
       const x = el('button', 'Annuler la mission', 'ghost'); x.type = 'button'; x.dataset.mission5636 = 'annuler';
       x.dataset.confirm = 'Annuler définitivement cette mission ? Un projet déjà déposé reste dans le dossier.'; p.append(x);
     }
-    if (options.page && m.id && !['creating', 'queued', 'running', 'cancel_requested', 'suspended'].includes(m.state)) {   // 5.6.36 : rien n'est effacé
+    if (options.page && m.id && m.kind !== 'modele_mission56120' && !['creating', 'queued', 'running', 'cancel_requested', 'suspended'].includes(m.state)) {   // 5.6.36 : rien n'est effacé ; 5.6.120 (lot MM) : pas pour une mission guidée
       const x = el('button', 'Retirer de la liste', 'ghost'); x.type = 'button'; x.dataset.mission5636 = 'retirer'; p.append(x);
     }
     return p;
@@ -439,15 +455,24 @@
     box.append(el('p', 'Votre demande « ' + extrait(m.instruction) + ' » repartira telle quelle dans le dossier choisi.', 'muted'));
     const label = el('label', 'Dossier de cette demande'); label.htmlFor = id;
     const s = el('select', undefined, 'mission567-choice'); s.id = id; s.required = true;
-    const b = el('button', 'Lancer dans ce dossier'); b.type = 'button'; b.dataset.missionControl = 'resolve'; b.disabled = true;
+    // 5.6.120 : le bouton n'est plus désactivé (un clic sur un bouton désactivé ne disait rien, et la ligne grise du curseur de la liste
+    // passait pour un dossier choisi) : sans choix, il l'écrit sous la liste et y place le curseur
+    const b = el('button', 'Lancer dans ce dossier'); b.type = 'button'; b.dataset.missionControl = 'resolve'; b.setAttribute('aria-disabled', 'true');
+    const aide = el('p', '', 'mission120-aide'); aide.setAttribute('role', 'alert'); aide.hidden = true; aide.id = id + '-aide';
+    s.setAttribute('aria-describedby', aide.id);
+    // seul un geste de la personne choisit (clic, clavier, recherche à un seul résultat) : Chrome sélectionne seul la première ligne d'une
+    // liste qui reçoit le curseur, sans événement « change » ; cette sélection-là est annulée et ne lance jamais la demande
+    const choisi = () => s.dataset.choix120 === '1' && !!s.value;
+    const etatBouton = () => { b.setAttribute('aria-disabled', choisi() ? 'false' : 'true'); if (choisi()) aide.hidden = true; };
+    s.addEventListener('focus', () => { if (!choisi()) s.selectedIndex = -1; });
     const candidats = el('optgroup'); candidats.label = 'Dossiers proposés';
     choices.forEach((libelle, v) => candidats.append(new Option(libelle, v)));
     const trouves = el('optgroup'); trouves.label = 'Autres dossiers';
     if (choices.size) s.append(candidats);
     s.size = Math.max(3, Math.min(6, choices.size || 3));
-    s.addEventListener('change', () => { b.disabled = !s.value; });
-    s.addEventListener('dblclick', () => { if (s.value && !b.disabled) b.click(); });
-    box.append(label, s, b);
+    s.addEventListener('change', () => { s.dataset.choix120 = s.value ? '1' : ''; etatBouton(); });
+    s.addEventListener('dblclick', () => { if (s.value) { s.dataset.choix120 = '1'; etatBouton(); b.click(); } });
+    box.append(label, s, b, aide);
     const sorties = el('div', undefined, 'mission115-sorties');
     if (['question', 'mail'].includes(m.kind)) {
       const x = el('button', 'Sans dossier (tout le cabinet)', 'ghost'); x.type = 'button'; x.dataset.missionControl = 'resolve'; x.dataset.matter = '__sans_dossier__';
@@ -466,8 +491,8 @@
       if (!trouves.isConnected && q) s.append(trouves);
       s.size = Math.max(3, Math.min(8, s.options.length));
       if ([...s.options].some(o => o.value === garde)) s.value = garde;
-      if (!s.value && lignes.length === 1) s.value = lignes[0].id;
-      b.disabled = !s.value;
+      if (!choisi() && lignes.length === 1) { s.value = lignes[0].id; s.dataset.choix120 = '1'; }   // un seul dossier trouvé par la recherche
+      etatBouton();
     };
     f.addEventListener('input', () => { loadMatters().then(remplir); });
     autre.addEventListener('toggle', () => { if (autre.open) { loadMatters().then(remplir); f.focus({preventScroll: true}); } });
@@ -567,6 +592,7 @@
     return {instruction: question.value.trim(), matter: matter.value, attachments: [...attachments], intent: intentSelect?.value || 'auto',
       autonomy:dock.querySelector('#ws-ai-autonomy').value, due: dock.querySelector('#ws-ai-due').value, context: {page: cfg.path || '/', selected_documents: selectedDocuments(), mission_id: currentMission?.matter === matter.value ? currentMission.id : '',
       mail_key: q.get('key') || '', ui: window.axiorhubIa5689?.contexte(), images56106: window.axh56106vision ? window.axh56106vision.pourEnvoi() : [],
+      ecran56120: window.axiorhubEcran56120?.pourEnvoi(),   // 5.6.120 (lot PR, PR3) : carte affichée (question, aide, réponses non secrètes), seulement avec une demande
       thread_id: dock.dataset.h113Fil && (dock.dataset.h113Dossier || '') === matter.value ? dock.dataset.h113Fil : ''}, channel: inputChannel,   // 5.6.106 (lot I) : images ou pages jointes ; 5.6.113 (lot 1) : « Continuer ici »
       portee: dock.querySelector('#ws-ai-general')?.getAttribute('aria-pressed') === 'true' ? 'general' : '',   // 5.6.96 (R01) : mode Général
       forcages: window.AX119F ? window.AX119F.lire() : null};   // 5.6.119 (lot E1) : IA, compétences ou connecteurs forcés (roue crantée)
@@ -582,6 +608,9 @@
     if (mode === 'reprendre') { if (!tentativeIncertaine) return; payload = tentativeIncertaine.payload; }
     else {
       const champs = lireComposeur(); if (!champs.instruction) {note('Décrivez le résultat attendu.'); question.focus({preventScroll: true}); return;}
+      // 5.6.120 (lot PR, PR3) : « Retiens 120 000 euros » ou « oui » s'adresse à la carte affichée : la valeur y est PROPOSÉE (ou retenue sur « oui »), rien ne part
+      const pourLaCarte = window.axiorhubEcran56120?.intercepter(champs.instruction, 'texte');
+      if (pourLaCarte) {question.value = ''; question.dispatchEvent(new Event('input')); note(pourLaCarte); return;}
       if (tentativeIncertaine && empreinte(champs) === tentativeIncertaine.empreinte) payload = tentativeIncertaine.payload;   // même demande : même choix, même clé
       else {
         // 5.6.118 (lot L, décision 4) : « Refuser » de 3 s AVANT l'envoi quand l'assistant passe par Unsloth (une fois par conversation ; le
@@ -672,8 +701,12 @@
     if (rule) { rule.disabled = true; try { const v = await api('rule/decide', {id: rule.dataset.ruleDecide, action: rule.dataset.ruleAction}); note(v.message); rule.closest('p')?.remove(); } catch (e) { note(e.message); rule.disabled = false; } return; }
     const b = event.target.closest('[data-mission-control]'); if (!b || b.disabled) return;
     const c = b.closest('[data-mission-id]'), choix = c.querySelector('.mission567-choice'), action = b.dataset.missionControl;
-    const dossier = b.dataset.matter || (action === 'resolve' ? choix?.value : '') || '';
-    if (action === 'resolve' && !dossier) { note('Choisissez d’abord le dossier de cette demande.'); choix?.focus({preventScroll: true}); return; }
+    const dossier = b.dataset.matter || (action === 'resolve' && choix?.dataset.choix120 === '1' ? choix.value : '') || '';
+    if (action === 'resolve' && !dossier) {
+      const msg = 'Choisissez d’abord le dossier dans la liste (un clic sur son nom), puis « Lancer dans ce dossier ».';
+      const aide = c.querySelector('.mission120-aide'); if (aide) { aide.textContent = msg; aide.hidden = false; }
+      note(msg); choix?.focus({preventScroll: true}); return;
+    }
     if (b.dataset.paire118) { await basculer(c, b, action); return; }   // 5.6.118 (lot L) : paire unique Pause / Reprendre
     await controler(c, b, action, dossier);
   });

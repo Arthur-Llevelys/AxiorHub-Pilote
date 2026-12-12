@@ -5,6 +5,7 @@ import time
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .common import Stop,load_matters
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 from .dav import DAV
 from .mailbox import Mailbox
 from .model import Model,provider_diagnostic
@@ -91,6 +92,11 @@ def automation_tick(desk):
         from . import horaires_ia5689
         horaires_ia5689.surveiller(desk)
     except Exception:   # l'état réel est de toute façon relu avant chaque appel au modèle
+        if desk.db.in_transaction:desk.db.rollback()
+    try:   # 5.6.120 (lot EC) : espace client — transcriptions locales des vocaux, puis propositions internes (IA en pause : rien ; rien n'est envoyé au client)
+        from . import espace_client56120
+        espace_client56120.traiter_en_attente(desk)
+    except Exception:   # noqa: BLE001 — jamais bloquant ; la file attend le passage suivant
         if desk.db.in_transaction:desk.db.rollback()
     _registre_livrables(desk)
     with automatic(desk):
@@ -183,7 +189,7 @@ def _automation_tick_5642(desk):
         if now_ts-last>=minutes*60 and cadence5662.allow(desk,'monitor_all',minutes,now_ts):
             desk.enqueue('monitor_all');desk.setting('auto:monitor_all',now_ts)
         if desk.settings('automation:daily_dashboard_enabled',proactive.get('daily_dashboard_enabled',True)):
-            try:local=datetime.now(ZoneInfo(proactive.get('timezone','Europe/Paris')))
+            try:local=datetime.now(ZoneInfo(proactive.get('timezone') or juridiction56120.fuseau(desk)))
             except ZoneInfoNotFoundError:local=datetime.now(timezone.utc)
             day=local.date().isoformat();hour=max(0,min(int(proactive.get('daily_dashboard_hour',7)),23))
             if local.hour>=hour and desk.settings('auto:daily_dashboard_day','')!=day:

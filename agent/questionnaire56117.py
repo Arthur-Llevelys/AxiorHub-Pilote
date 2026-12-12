@@ -358,6 +358,15 @@ def candidats(desk, a, did, dossier, lecture=False):
 
     if dossier.get('client'):
         ajouter('client_nom', dossier['client'], 'dossier', 'client inscrit sur la fiche')
+    try:   # 5.6.120 (lot QA) : « Droit applicable » de la fiche du dossier (juridiction56120), le même champ pour toutes les clés droit_applicable
+        from . import juridiction56120 as J
+        propre = J.droit_dossier(desk, did)
+        if propre:
+            ajouter('droit_applicable', J.libelle(propre), 'dossier', 'droit applicable du dossier')
+        elif J.droit_cabinet(desk) != J.DROIT_PAR_DEFAUT:
+            ajouter('droit_applicable', J.libelle(J.droit_cabinet(desk)), 'cabinet', 'droit applicable du cabinet')
+    except Exception:   # noqa: BLE001 — réglage illisible : la question reste posée
+        pass
     resp = str(dossier.get('responsable') or '')
     if resp and '@' not in resp:
         ajouter('avocat_nom', resp, 'dossier', 'avocat responsable')
@@ -1183,7 +1192,7 @@ def _vue_html(desk, acteur, prefix, m):
     liste = ''.join(_production_html(desk, prefix, mid, p, et) for p in prods) or '<li class="ax-muted">Aucun document produit pour l’instant.</li>'
     blocs.append(('<section class="q117-bloc" aria-labelledby="q117-t-p"><h3 id="q117-t-p">Documents</h3><ul class="q117-modeles">%s</ul>%s'
                   '<p class="ax-muted">Modèles Word du cabinet : <a href="%s">Produire › Modèles</a> (styles, numérotation et en-têtes conservés).</p>'
-                  '<ul class="q117-prods">%s</ul></section>') % (''.join(lignes_mod), produire_html, e(prefix + '/produire?vue=modeles', quote=True), liste))
+                  '<ul class="q117-prods">%s</ul></section>') % (''.join(lignes_mod), produire_html, e(prefix + '/production?vue=modeles', quote=True), liste))   # 5.6.120 (lot PR) : /produire?vue=modeles n’existait pas (lien mort)
     statiques = '<link rel="stylesheet" href="%s/static/v56117-questionnaire.css"><script defer src="%s/static/v56117-questionnaire.js"></script>' % (
         e(prefix, quote=True), e(prefix, quote=True))
     return '<section class="q117" id="q117" aria-labelledby="q117-titre" data-q117-d="%s" data-q117-revision="%d">%s%s</section>%s' % (

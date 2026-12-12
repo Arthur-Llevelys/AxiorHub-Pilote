@@ -13,12 +13,17 @@ correspondants, dans les réglages d'apprentissage existants).
 - Chaque règle garde texte avant/après, catégorie, contexte, auteur, portée, date, version ; désactiver une règle cesse son injection.
 - Cas d'évaluation : chaque correction peut devenir un cas de référence ; une part est réservée à l'évaluation. Les campagnes
   conservent le modèle, la configuration et les versions employés pour comparer deux configurations sur les mêmes cas.
+- 5.6.120 (lot AU, même principe que B119-02 de l'audit 5.6.119) : ``learn`` n'apprend RIEN (refus ``apprentissage_suspendu``) quand le
+  réglage de la mémoire ou la politique du cabinet est illisible, ou, pour « Mon style habituel », quand l'expurgation ne peut pas se faire
+  complètement (registre des parties ou des dossiers illisible) : jamais un exemple expurgé sans les noms. Les contrôles et l'expurgation
+  précèdent toute insertion ; l'audit ne garde qu'un motif technique, jamais le texte ; rien de déjà appris n'est effacé.
 """
 from datetime import datetime, timezone
 import hashlib
 import json
 import re
 
+from . import masquage56120
 from .common import Stop, fold
 
 SCHEMA = '''
@@ -46,8 +51,11 @@ def ensure_schema(desk):
     desk.db.executescript(SCHEMA)
 
 
-def redact(desk, mid, text):
-    """Exemple de style expurgé des données du dossier : parties et alias, montants et nombres, dates, adresses, courriels."""
+def redact(desk, mid, text, strict=False):
+    """Exemple de style expurgé des données du dossier : parties et alias, montants et nombres, dates, adresses, courriels.
+
+    5.6.120 (lot AU, B119-02) : ``strict=True`` (apprentissage des corrections) lève l'erreur quand le registre des parties ou des dossiers
+    ne se lit pas, au lieu d'expurger sans les noms."""
     out = str(text or '')
     names = set()
     try:
@@ -56,27 +64,52 @@ def redact(desk, mid, text):
             names.add(p['display_name'])
             names.update(a['alias'] for a in p['aliases'])
     except Exception:   # noqa: BLE001
-        pass
+        if strict:
+            raise
     try:
         from .common import load_matters
         m = next((x for x in load_matters(desk.c) if str(x['id']) == str(mid)), None)
         if m and m.get('client_name'):
             names.add(m['client_name'])
     except Exception:   # noqa: BLE001
-        pass
+        if strict:
+            raise
     for n in sorted((x for x in names if x and len(x) >= 3), key=len, reverse=True):
         out = re.sub(re.escape(n), '[PARTIE]', out, flags=re.I)
         for token in re.findall(r'[A-ZÀ-Ý][\w’\'-]{3,}', n):
             if token.lower() not in ('madame', 'monsieur', 'societe', 'société'):
                 out = re.sub(r'\b%s\b' % re.escape(token), '[PARTIE]', out, flags=re.I)
     out = re.sub(r'[\w.+-]+@[\w-]+\.[\w.-]+', '[COURRIEL]', out)
+    out = masquage56120.masquer(out, familles=('CA',), seulement=True)[0]   # 5.6.120 (lot QA, Q1) : formats canadiens (lettres comprises)
     out = re.sub(r'\b\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}\b|\b\d{4}-\d{2}-\d{2}\b', '[DATE]', out)
     out = re.sub(r'\d[\d\s., \xa0]*\d|\d', '[NOMBRE]', out)
     return out
 
 
+def _suspendre(desk, motif):
+    """Apprentissage suspendu : motif technique au journal (jamais le texte), puis refus lisible."""
+    try:
+        desk.audit('apprentissage5651_suspendu', {'motif': motif})
+    except Exception:   # noqa: BLE001 — l'audit ne change pas la décision : rien n'est appris
+        pass
+    raise Stop('apprentissage_suspendu')
+
+
+def _controles_lisibles(desk):
+    """Réglage de la mémoire et politique du cabinet lisibles (leur contenu ne change rien ici : seule une lecture impossible arrête)."""
+    try:
+        from .memoire5688 import reglages
+        reglages(desk)['actif']
+        from .data_policy5689 import _exclus
+        set(_exclus(desk.c))
+    except Exception:   # noqa: BLE001
+        return False
+    return True
+
+
 def learn(desk, author, data):
-    """Enregistre une correction avec la portée choisie ; renvoie la règle (ou refuse une portée incompatible)."""
+    """Enregistre une correction avec la portée choisie ; renvoie la règle (ou refuse une portée incompatible). Contrôles illisibles ou
+    expurgation impossible : ``Stop('apprentissage_suspendu')``, rien n'est écrit."""
     ensure_schema(desk)
     scope = str(data.get('portee') or '')
     category = str(data.get('categorie') or '')
@@ -97,8 +130,16 @@ def learn(desk, author, data):
     scope_value = {'document': str(data.get('document') or ''), 'dossier': mid, 'style': author}[scope]
     if scope == 'document' and not scope_value:
         raise Stop('document_requis')
-    if scope == 'style':          # l'exemple quitte le dossier : expurgé
-        before, after, instruction = redact(desk, mid, before), redact(desk, mid, after), redact(desk, mid, instruction)
+    if not _controles_lisibles(desk):
+        _suspendre(desk, 'controle_indisponible')
+    if scope == 'style':          # l'exemple quitte le dossier : expurgé, strictement, avant toute écriture
+        try:
+            nettoyes = [redact(desk, mid, x, strict=True) for x in (before, after, instruction)]
+        except Exception:   # noqa: BLE001 — registre des parties ou des dossiers illisible
+            nettoyes = []
+        if len(nettoyes) != 3 or not all(isinstance(x, str) for x in nettoyes):
+            _suspendre(desk, 'expurgation_indisponible')
+        before, after, instruction = nettoyes
         mid_kept = ''
     else:
         mid_kept = mid

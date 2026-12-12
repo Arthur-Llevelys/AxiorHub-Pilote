@@ -11,6 +11,8 @@ import sys
 
 DRY = os.environ.get('AXIORHUB_DEB_DRY_RUN') == '1'
 UNITS = ('axiorhub-moteur-demande.path',   # 5.6.119 (lot F) : demandes root du moteur local
+         # 5.6.120 (lot FO) : demandes root du pont Fonoster, et le pont lui-même (Fonoster, ses conteneurs et ses données restent)
+         'axiorhub-fonoster-demande.path', 'axiorhub-fonoster-pont.service',
          'axiorhub-mail-agent.timer', 'axiorhub-mail-agent-cleanup.timer', 'axiorhub-mail-ui.service',
          'axiorhub-mail-desk-worker.service', 'axiorhub-mail-watch.service', 'axiorhub-mail-desk-worker@2.service',
          'axiorhub-mail-agent.service',

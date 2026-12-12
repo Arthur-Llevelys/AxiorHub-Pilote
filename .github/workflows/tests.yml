@@ -270,6 +270,10 @@ jobs:
           python-version: '3.12'
       - name: Dépendances du banc (versions figées)
         run: python -m pip install --quiet playwright==1.63.0 waitress==3.0.2 cryptography==44.0.0
+      - name: Outils de lecture des documents (comme une installation réelle)
+        # 5.6.120 : le parcours P120p joint un avis de renvoi en PDF à l'assistant ; sans Poppler, la lecture échouait
+        # (« extracteur_absent_ou_delai_depasse ») : les tests unitaires l'installaient déjà, pas les parcours.
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils tesseract-ocr tesseract-ocr-fra
       - name: Chromium et ses bibliothèques système
         run: python -m playwright install --with-deps chromium
       - name: Bac à sable du navigateur supervisé (Ubuntu 24.04)

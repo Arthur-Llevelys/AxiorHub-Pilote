@@ -121,7 +121,7 @@ def p115q_position(banc, s):
 MESURE = """() => { const b = s => { const n = document.querySelector(s); if (!n) return null; const r = n.getBoundingClientRect();
     return {haut: Math.round(r.top), bas: Math.round(r.bottom), defile: n.scrollHeight > n.clientHeight + 1, hauteur: Math.round(r.height)}; };
   return {page: Math.max(0, document.scrollingElement.scrollHeight - innerHeight), largeur: document.documentElement.scrollWidth - innerWidth,
-          entete: b('#c530 > .c530-top'), actuellement: b('#ax95-actuellement'), gauche: b('.f96-rang > .f98-gauche'), journee: b('.f96-rang > .t88-item[data-bloc="journee"]'),
+          entete: b('#c530 > .c530-top'), actuellement: b('#ax95-actuellement'), gauche: b('.f96-rang > .f98-gauche'), journee: b('.f96-rang > .t88-item[data-bloc="journee"]') || b('.f96-rang > .f120-droite'),
           principal: b('.a89-layout > .a89-principal'), cote: b('.a89-layout > .a89-cote'), pied: b('#c530 > .a115-pied')}; }"""
 
 

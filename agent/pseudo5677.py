@@ -30,7 +30,7 @@ CSS CTRAV CTRAVAIL PRUD PRUDHOMMES PRUD'HOMMES CPH TJ TC CA SOC CIV COMM CRIM AS
 IBAN_CANDIDATE = re.compile(r'\b[A-Z]{2}\d{2}(?:[ \t]{0,2}(?:\r?\n[ \t]{0,2})?[A-Z0-9]{1,4}){3,8}\b')
 NIR_WRAPPED = re.compile(r'(?<!\d)([1-478])[ .\-]?(\d{2})[ .\-]?(\d{2})[ .\-]?(\d{2}|2[AB])[ .\-]?(\d{3})[ .\-]?(\d{3})'
                          r'[ \t]*\r?\n[ \t]*(\d{2})(?!\d)')
-SIREN_FREE = re.compile(r'(?<![\d,.])(\d{3})([ .]?)(\d{3})\2(\d{3})(?![\d,]|\.\d|\s*(?:€|euros?\b|EUR\b|%|k€|M€))')
+SIREN_FREE = re.compile(r'(?<![\d,.])(\d{3})([ .]?)(\d{3})\2(\d{3})(?![\d,]|\.\d|\s*(?:€|euros?\b|EUR\b|%|k€|M€|\$|k\$|M\$|CAD\b|dollars?\b))')   # 5.6.120 (lot QA) : montants en dollars
 CARD_FREE = re.compile(r'(?<!\d)\d{13,19}(?!\d)')
 
 

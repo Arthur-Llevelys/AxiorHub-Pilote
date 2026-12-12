@@ -197,6 +197,8 @@ def proposer(desk, mid, data, owner, role, origine='humain'):
     base.schema(desk)
     schema(desk)
     base.garde(desk, mid)
+    from .delais_qc56120 import garde_francaise   # 5.6.120 (lot QB, § 15.3 et § 15.12) : règles françaises refusées hors d'un dossier français
+    garde_francaise(desk, mid)
     cle = base.cle_de(data.get('cle'))
     evenement, rule_id, inputs = _valeurs(data, origine)
     params = base.empreinte([mid, evenement, data.get('date_evenement'), rule_id, inputs, data.get('source_path')])
@@ -247,6 +249,9 @@ def decider(desk, ident, data, owner, role, dav=None):
     base.garde(desk, row['matter'])
     base.version_attendue(row, data.get('version'))
     action = str(data.get('action') or '')
+    if action == 'valider':   # 5.6.120 (lot QB) : un dossier passé à un autre droit ne valide plus une date calculée par les règles françaises
+        from .delais_qc56120 import garde_francaise
+        garde_francaise(desk, row['matter'])
     if action == 'rejeter':
         motif = base._texte(data.get('motif'), 500)
         if len(motif) < 3:
@@ -344,6 +349,12 @@ def depuis_detection(desk, mid, evenement, date_evenement, path, version, citati
     5.6.96 : un même événement à la même date dans la même source n'est proposé qu'une fois, toutes versions du fichier confondues ;
     une proposition écartée par une personne n'est pas reproposée ; ``motifs`` impose « à vérifier »."""
     from . import echeances450
+    from .delais_qc56120 import moteur   # 5.6.120 (lot QB) : aucune proposition française pour un dossier qui ne relève pas du droit français
+    try:
+        if moteur(desk, mid)['moteur'] != 'FR':
+            return None
+    except Exception:   # noqa: BLE001 — profil illisible : comportement d'avant
+        pass
     cle = 'detection:' + base.empreinte([mid, evenement, str(date_evenement), path, version])[:48]
     schema(desk)
     base.schema(desk)

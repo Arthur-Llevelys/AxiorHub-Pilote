@@ -18,9 +18,9 @@ d'événements court, documenté dans ``docs/FONOSTER.md`` :
 - **Aucun enregistrement** : aucune consigne d'enregistrement n'existe ; un événement d'enregistrement est refusé ; l'audio reçu pour la
   transcription n'est jamais conservé. Les transcriptions suivent la conservation de l'accueil (``reception567.purge``). Les numéros sont
   masqués dans les journaux.
-- **Écran** : Paramètres › Connexions › Accueil administratif : moteur, ligne SIP (identifiants saisis par l'avocat, rangés au coffre,
-  jamais affichés), état de Fonoster (joignable ou non, vérifié sur demande seulement) et « Appel d'essai » simulé vers un numéro fictif
-  du banc (aucun appel réel, aucune tâche créée).
+- **Écran** : Paramètres › Connexions › carte « Accueil téléphonique » (5.6.120, lot FO : ``telephonie56120``) : moteur, ligne SIP
+  (identifiants saisis par l'avocat, rangés au coffre, jamais affichés), jeton de liaison généré par AxiorHub, état de Fonoster (joignable
+  ou non, vérifié sur demande seulement) et « Appel d'essai » simulé vers un numéro fictif du banc (aucun appel réel, aucune tâche créée).
 """
 import base64
 import binascii
@@ -70,12 +70,12 @@ MERCI = ('Merci. Votre demande est enregistrée et sera examinée par le cabinet
          'n’est donné par cet accueil. Au revoir.')
 
 MESSAGES = {
-    'accueil_non_active': 'L’accueil téléphonique n’est pas activé (Paramètres › Connexions › Accueil administratif).',
+    'accueil_non_active': 'L’accueil téléphonique n’est pas activé (Paramètres › Connexions › Accueil téléphonique).',
     'accueil_moteur_autre': 'Le moteur téléphonique choisi n’est pas Fonoster : cet appel n’est pas traité ici.',
     'adresse_fonoster_non_locale': 'Fonoster doit être joint à une adresse locale du serveur du cabinet (boucle locale, réseau privé ou service Docker).',
     'adresse_fonoster_absente': 'Indiquez l’adresse locale de Fonoster sur le serveur du cabinet, puis enregistrez.',
     'origine_fonoster_refusee': 'Événement refusé : il ne vient pas du serveur du cabinet.',
-    'jeton_fonoster_absent': 'Le jeton de liaison Fonoster n’est pas enregistré (Paramètres › Connexions › Accueil administratif).',
+    'jeton_fonoster_absent': 'Le jeton de liaison Fonoster n’est pas enregistré (Paramètres › Connexions › Accueil téléphonique : « Générer le jeton de liaison »).',
     'signature_fonoster_refusee': 'Événement refusé : signature absente ou invalide (jeton de liaison différent ?).',
     'horodatage_fonoster_refuse': 'Événement refusé : horodatage absent ou trop ancien (horloges du serveur à vérifier).',
     'evenement_fonoster_rejoue': 'Événement refusé : il a déjà été reçu.',
@@ -665,9 +665,10 @@ def essai(desk, acteur=''):
 
 # ================================================================================================ API de l'écran
 def allowed(role, method, api):
+    from .telephonie56120 import ROUTES
     reste = str(api or '').split('?', 1)[0]
     reste = reste[len(PREFIXE):].strip('/') if reste.startswith(PREFIXE) else ''
-    return method == 'POST' and reste in ECRITURES and role == 'administrateur'
+    return method == 'POST' and (reste in ECRITURES or reste in ROUTES) and role == 'administrateur'   # 5.6.120 (lot FO) : routes de la carte
 
 
 def _json(data, status='200 OK'):
@@ -678,20 +679,28 @@ def _json(data, status='200 OK'):
 def api(env, desk, auth, prefix, name, args, method):
     from .web567 import actor
     acteur, role = actor(env)
+    from . import telephonie56120
     reste = str(name).split('?', 1)[0][len(PREFIXE):].strip('/')
     try:
-        if reste not in ECRITURES or method != 'POST':
+        if (reste not in ECRITURES and reste not in telephonie56120.ROUTES) or method != 'POST':
             raise Stop('introuvable')
         if not allowed(role, method, name):
             raise Stop('role_insuffisant')
         try:
             longueur = int(env.get('CONTENT_LENGTH') or 0)
         except ValueError:
-            longueur = 5000
-        if longueur > 4000:
+            longueur = 20000
+        if longueur > (16000 if reste in telephonie56120.ROUTES else 4000):
             raise Stop('requete_trop_longue')
         from .web440 import check_post
-        check_post(env, auth)
+        data = check_post(env, auth)
+        if reste in telephonie56120.ROUTES:   # 5.6.120 (lot FO) : carte « Accueil téléphonique » (enregistrer, moteur, jeton, installation)
+            try:
+                return _json(telephonie56120.api(env, desk, auth, reste, data if isinstance(data, dict) else {}, acteur))
+            except Stop as ex:
+                code = str(ex).split(':')[0]
+                return _json({'error': code, 'message': telephonie56120.message(code)},
+                             telephonie56120.STATUTS.get(code, STATUTS.get(code, '422 Unprocessable Entity')))
         if reste == 'etat':
             return _json(etat(desk, acteur))
         return _json(essai(desk, acteur))
@@ -700,27 +709,8 @@ def api(env, desk, auth, prefix, name, args, method):
         return _json({'error': code, 'message': message(code)}, STATUTS.get(code, '422 Unprocessable Entity'))
 
 
-def section_html(desk, prefix, role=''):
-    """Paramètres › Connexions › « Accueil administratif : moteur téléphonique » (aucun appel à Fonoster au rendu)."""
-    intro = ('<p class="ax-muted"><strong>%s</strong> Twilio reste le moteur par défaut et le repli. Avec Fonoster, l’accueil tourne sur le serveur du cabinet : '
-             'la parole est transcrite par la dictée du cabinet et lue par une voix installée sur le serveur ; aucun appel n’est enregistré. '
-             'Choisissez le moteur et saisissez la ligne SIP dans « Accueil administratif » ci-dessus (les identifiants SIP sont rangés au coffre '
-             'et ne sont jamais affichés).</p>' % e(TEXTE_ECRAN))
-    if role != 'administrateur':
-        return ('<section class="ax-card f119" id="fonoster56119"><h2>Accueil administratif : moteur téléphonique</h2>%s'
-                '<p class="ax-alert" role="status">Réservé à l’administrateur.</p></section>' % intro)
-    cfg = _cfg(desk)
-    choisi = dict(MOTEURS)[moteur(cfg)]
-    jeton = 'enregistré' if _secret(cfg, 'fonoster_jeton_file') else 'non enregistré'
-    sip = all((cfg.get('sip_domaine'), _secret(cfg, 'sip_identifiant_file'), _secret(cfg, 'sip_mot_de_passe_file')))
-    lignes = (('Moteur choisi', choisi), ('Jeton de liaison', jeton), ('Ligne SIP', 'renseignée' if sip else 'à renseigner'),
-              ('État de Fonoster', 'non vérifié'))
-    tableau = ''.join('<tr><th scope="row">%s</th><td%s>%s</td></tr>' % (e(a), ' id="f119-joignable" data-etat="inconnu"' if a == 'État de Fonoster' else '',
-                                                                       e(b)) for a, b in lignes)
-    return ('<section class="ax-card f119" id="fonoster56119"><h2>Accueil administratif : moteur téléphonique</h2>%s'
-            '<div class="table"><table class="f119-etat"><tbody>%s</tbody></table></div>'
-            '<p class="p5621-links"><button type="button" class="ax-btn ghost" data-f119="etat">Vérifier l’état de Fonoster</button> '
-            '<button type="button" class="ax-btn" data-f119="essai">Appel d’essai</button></p>'
-            '<p class="ax-muted">L’appel d’essai est simulé depuis un numéro fictif du banc (%s) : aucun appel réel, aucune tâche créée.</p>'
-            '<div id="f119-resultat" aria-live="polite"></div><script defer src="%s"></script></section>'
-            ) % (intro, tableau, e(masquer(NUMERO_BANC)), e(prefix + '/static/v56119-fonoster.js', quote=True))
+def section_html(desk, prefix, role='', env=None):
+    """Paramètres › Connexions : carte « Accueil téléphonique » (5.6.120, lot FO : ``telephonie56120.carte_html``, réglages, jeton de liaison,
+    état et appel d'essai réunis ; aucun appel à Fonoster au rendu). Appelée par ``parametres5621._fonoster119``."""
+    from .telephonie56120 import carte_html
+    return carte_html(desk, prefix, role, 'parametres', env)

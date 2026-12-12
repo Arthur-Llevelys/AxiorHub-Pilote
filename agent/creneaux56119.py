@@ -13,6 +13,9 @@
   « Réserver ces créneaux » : ``reserver`` revérifie alors chaque tâche et chaque créneau (agenda relu), puis appelle ``agenda5697.creer``
   (nature « Autre », lien vers la tâche, clé d'idempotence dérivée de la clé de l'écran : un double clic ne crée rien deux fois).
 - Aucun appel au modèle ; aucune nouvelle table ; agenda en ligne injoignable : aucune proposition (jamais un créneau supposé libre).
+- 5.6.120 (lot AU, audit 5.6.119, B119-05) : une proposition devenue passée (écran resté ouvert) ne se réserve plus (« creneau_depasse »,
+  409 : relancer la proposition) ; le rejeu d'une réservation déjà confirmée reste rendu tel quel, sans doublon, même une fois l'heure passée.
+  L'heure courante vient de ``_maintenant()`` (horloge figée par les essais).
 """
 from datetime import date, datetime, time as dtime, timedelta, timezone
 import hashlib
@@ -44,6 +47,7 @@ MESSAGES = {
     'creneau_invalide': 'Créneau invalide : relancez la proposition.',
     'hors_heures_de_travail': 'Un créneau choisi sort de vos heures ou jours de travail : relancez la proposition.',
     'creneaux_se_chevauchent': 'Deux créneaux cochés se chevauchent : relancez la proposition.',
+    'creneau_depasse': 'Un créneau choisi est déjà passé : rien n’a été réservé. Relancez la proposition.',
     'creneau_devenu_occupe': 'Un créneau n’est plus libre (agenda modifié entre-temps) : rien n’a été réservé. Relancez la proposition.',
     'tache_deja_programmee': 'Une tâche a déjà un créneau ou n’est plus ouverte : rien n’a été réservé. Relancez la proposition.',
     'cle_requise': 'Rouvrez l’écran : la clé de cette réservation est absente.',
@@ -61,7 +65,7 @@ MOTIFS_SANS_CRENEAU = {
     'trop_longue': 'Durée estimée plus longue qu’une journée de travail : à découper.',
 }
 STATUTS = {'role_insuffisant': '403 Forbidden', 'droit_agenda_requis': '403 Forbidden', 'origine_ou_csrf_refuse': '403 Forbidden',
-           'introuvable': '404 Not Found', 'creneau_devenu_occupe': '409 Conflict', 'tache_deja_programmee': '409 Conflict',
+           'introuvable': '404 Not Found', 'creneau_devenu_occupe': '409 Conflict', 'creneau_depasse': '409 Conflict', 'tache_deja_programmee': '409 Conflict',
            'cle_idempotence_deja_utilisee': '409 Conflict', 'agenda_injoignable': '503 Service Unavailable'}
 
 
@@ -74,6 +78,11 @@ class Refus(Stop):
 
 
 # ================================================================================================ libellés et heures
+def _maintenant():
+    """Heure courante (UTC, consciente du fuseau) ; un seul point, figé par les essais."""
+    return datetime.now(timezone.utc)
+
+
 def _zone(desk, compte):
     from . import agenda5697
     return agenda5697.zone_de(desk, agenda5697.preferences(desk, compte)['zone'])
@@ -189,8 +198,11 @@ def lire_occupations(desk, compte, debut, fin, tz, dav=None):
     return occ
 
 
-def _feries(debut, fin):
+def _feries(debut, fin, desk=None):
     from .deadlines450 import holidays
+    if desk is not None:   # 5.6.120 (lot QB) : jours fériés du droit du cabinet (Québec : art. 82 C.p.c. et Loi d'interprétation)
+        from .delais_qc56120 import feries_du_cabinet
+        holidays = lambda annee: feries_du_cabinet(desk, annee)   # noqa: E731
     out = set()
     for annee in range(debut.year, fin.year + 1):
         out |= set(holidays(annee))
@@ -210,9 +222,9 @@ def _soustraire(libres, a, b):
     return out
 
 
-def creneaux_libres(occ, prefs, tz, debut, fin, au_plus_tot):
+def creneaux_libres(occ, prefs, tz, debut, fin, au_plus_tot, desk=None):
     """Intervalles libres (alignés au quart d'heure) dans les heures et jours de travail, hors fériés et jours bloqués."""
-    feries = _feries(debut.astimezone(tz).date(), fin.astimezone(tz).date())
+    feries = _feries(debut.astimezone(tz).date(), fin.astimezone(tz).date(), desk)
     out = []
     jour = debut.astimezone(tz).date()
     dernier = (fin - timedelta(seconds=1)).astimezone(tz).date()
@@ -285,7 +297,7 @@ def proposer(desk, acteur, debut, fin, dav=None, maintenant=None):
     a = _acteur(acteur)
     prefs = agenda5697.preferences(desk, a.compte)
     tz = _zone(desk, a.compte)
-    now = (maintenant or datetime.now(timezone.utc)).astimezone(tz)
+    now = (maintenant or _maintenant()).astimezone(tz)
     if not (isinstance(debut, datetime) and isinstance(fin, datetime)) or not debut < fin <= debut + timedelta(days=15):
         raise Stop('periode_invalide')
     debut, fin = debut.astimezone(tz), fin.astimezone(tz)
@@ -301,7 +313,7 @@ def proposer(desk, acteur, debut, fin, dav=None, maintenant=None):
         return dict(base, statut='injoignable', message=MESSAGES['agenda_injoignable'], agendas_injoignables=occ.pannes)
     if not occ.en_ligne:
         base['avertissements'].append(MESSAGES['agenda_non_relie'])
-    libres = creneaux_libres(occ, prefs, tz, debut, fin, _quart_sup(now))
+    libres = creneaux_libres(occ, prefs, tz, debut, fin, _quart_sup(now), desk)
     journee = timedelta(hours=prefs['heure_fin'] - prefs['heure_debut'])
     aujourd_hui = now.date()
     for t in a_placer:
@@ -358,7 +370,7 @@ def _choix(desk, choix, tz, prefs):
         a, b = a.astimezone(tz), b.astimezone(tz)
         if not timedelta(minutes=DUREE_MIN) <= b - a <= timedelta(minutes=DUREE_MAX) or a.date() != (b - timedelta(seconds=1)).date():
             raise Stop('creneau_invalide')
-        feries = feries if feries is not None else _feries(a.date() - timedelta(days=400), a.date() + timedelta(days=400))
+        feries = feries if feries is not None else _feries(a.date() - timedelta(days=400), a.date() + timedelta(days=400), desk)
         ouverture = datetime.combine(a.date(), dtime(prefs['heure_debut'] % 24, 0), tz)
         fermeture = datetime.combine(a.date(), dtime(0, 0), tz) + timedelta(hours=prefs['heure_fin'])
         if (prefs['jours'] != 7 and a.weekday() >= 5) or a.date() in feries or a < ouverture or b > fermeture:
@@ -389,6 +401,13 @@ def reserver(desk, acteur, choix, cle, auth=None, dav=None, maintenant=None, cal
         ligne['rejeu'] = _deja_faite(desk, a.compte, calendrier, ligne['cle'])
     nouvelles = [x for x in lignes if not x['rejeu']]
     if nouvelles:
+        moment = maintenant or _maintenant()       # B119-05 : après le rejeu (déjà confirmé : rendu tel quel), avant toute lecture ou écriture
+        if not isinstance(moment, datetime) or moment.tzinfo is None:
+            raise Stop('creneau_invalide')
+        depasses = [x for x in nouvelles if x['debut'] < moment]
+        if depasses:                                # titres des seules tâches que la personne voit (droits du dossier appliqués)
+            visibles = {t['id']: t['titre'] for t in taches(desk, a)}
+            raise Refus('creneau_depasse', {'taches': [visibles[x['tache']] for x in depasses if x['tache'] in visibles]})
         ouvertes = {t['id']: t for t in taches(desk, a)}
         absentes = [x['tache'] for x in nouvelles if x['tache'] not in ouvertes]
         if absentes:
@@ -473,7 +492,7 @@ def api(env, desk, auth, prefix, name, args, method):
         acteur = acteur_de((owner, role))
         if method in ('GET', 'HEAD'):
             tz = _zone(desk, acteur.compte)
-            debut, fin = periode(str((args or {}).get('periode') or 'cette_semaine'), datetime.now(timezone.utc), tz)
+            debut, fin = periode(str((args or {}).get('periode') or 'cette_semaine'), _maintenant(), tz)
             return _json(proposer(desk, acteur, debut, fin))
         length = int(env.get('CONTENT_LENGTH') or 0) if str(env.get('CONTENT_LENGTH') or '0').isdigit() else 0
         if length > 60000:

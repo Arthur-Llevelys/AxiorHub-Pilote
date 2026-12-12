@@ -33,6 +33,7 @@ import uuid
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError, available_timezones
 
 from .common import Stop
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 CLE_POLITIQUE = 'horaires_ia5689:policy'
 CLE_DEROGATION = 'horaires_ia5689:derogation'      # à part de la politique : auteur, échéance et périmètre
@@ -45,7 +46,7 @@ CLES = (PAUSE_GLOBALE, PAUSE_DOSSIERS, CLE_POLITIQUE, CLE_DEROGATION)
 MOTIF = 'pause_horaire'
 CODE = 'ia_en_pause_horaire'
 CODE_ILLISIBLE = 'horaires_ia_illisibles'
-FUSEAU_DEFAUT = 'Europe/Paris'
+FUSEAU_DEFAUT = juridiction56120.FUSEAU_PAR_DEFAUT   # 5.6.120 (lot QA) : sans bureau ; l'écran propose le fuseau du cabinet
 PLAGES_MAX = 50
 JOURS_AVANT, JOURS_APRES = 2, 10                   # dates locales examinées autour de l'instant : une semaine complète et les nuits à cheval
 DEROGATION_MINUTES = 30

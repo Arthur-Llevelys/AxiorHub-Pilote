@@ -49,6 +49,8 @@ VERSION = 'delegation56118/1'
 PREFIXE_ROUTE = '/compagnon56118/'
 ROUTES = ('identite', 'associer', 'battement', 'controle', 'recu')
 SIGNEES = ('battement', 'controle', 'recu')
+ROUTES += ('connexion_recue',)   # 5.6.120 (lot S3) : connexion Microsoft faite sur le poste, transmise chiffrée au serveur (transfert_poste56120)
+SIGNEES += ('connexion_recue',)
 CORPS_MAX = 64 * 1024
 FENETRE_SECONDES = 300               # horodatage d'une enveloppe : à cinq minutes près
 JOIGNABLE_SECONDES = 300             # même seuil que ``poste56109.etat_delegation``
@@ -514,7 +516,12 @@ def battement(desk, poste, corps):
         ordres.append(_json(row['envoi'], {}))
     vue = [{'id': x['id'][:12], 'libelle': x['libelle'], 'precision': x['precision'], 'tache': x['tache'][:80], 'site': x['site']}
            for x in etapes(desk, compte, limite=10)]
-    return {'version': VERSION, 'etat': 'associe', 'ordres': ordres[:10], 'annulations': annulations[:20], 'etapes': vue}
+    try:   # 5.6.120 (lot S3) : demandes de connexion Microsoft du serveur, signées par le serveur, à faire sur ce poste
+        from .transfert_poste56120 import pour_poste
+        connexions = pour_poste(desk, poste)
+    except Exception:   # noqa: BLE001 — le battement reste rendu ; la demande sera relivrée au battement suivant
+        connexions = []
+    return {'version': VERSION, 'etat': 'associe', 'ordres': ordres[:10], 'annulations': annulations[:20], 'etapes': vue, 'connexions': connexions}
 
 
 def controle(desk, poste, corps):
@@ -634,6 +641,9 @@ def route_compagnon(desk, env, path, origin):
             return out('200 OK', battement(desk, poste, corps))
         if route == 'controle':
             return out('200 OK', controle(desk, poste, corps))
+        if route == 'connexion_recue':   # 5.6.120 (lot S3)
+            from .transfert_poste56120 import recevoir
+            return out('200 OK', recevoir(desk, poste, corps))
         return out('200 OK', deposer_recu(desk, poste, corps))
     except Stop as ex:
         code = str(ex).split(':')[0]
@@ -1018,6 +1028,12 @@ def tirer(desk, transport=None, executeur=None):
     _suivre_en_cours(desk, li, executeur, transport)
     _executer_prets(desk, li, executeur, transport)
     _envoyer_recus(desk, li, transport)
+    try:   # 5.6.120 (lot S3) : demandes de connexion du serveur (signature du serveur vérifiée) et boîtes chiffrées encore à remettre
+        from .transfert_poste56120 import recevoir_demandes, renvoyer
+        recevoir_demandes(desk, li, rep.get('connexions') or [])
+        renvoyer(desk, transport)
+    except Exception:   # noqa: BLE001 — le cycle du compagnon continue
+        pass
     return {'etat': 'associe', 'ordres': recus}
 
 

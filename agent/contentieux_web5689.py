@@ -22,7 +22,10 @@ MESSAGES = {'role_insuffisant': 'Cette action est réservée à un avocat ou à 
             'date_non_certaine_a_completer': 'Ce délai n’a pas de date certaine : complétez les données ou le calcul à la main.', 'regle_a_valider': 'Validez d’abord la règle pour son périmètre.', 'regle_modifiee_recalculer': 'La règle a changé depuis ce calcul : corrigez le candidat pour le recalculer.',
             'manifeste_modifie': 'Un fichier a changé depuis ce manifeste : l’autorisation n’est pas accordée.', 'autorisation_absente_ou_perimee': 'L’autorisation manque ou ne couvre plus ce manifeste : vérifiez puis autorisez de nouveau.', 'controles_bloquants': 'Des contrôles restent bloquants : levez-les avant d’autoriser.',
             'acte_non_publie': 'Publiez d’abord le projet d’acte.', 'acte_non_pret': 'L’acte n’a pas encore été rédigé et contrôlé.', 'destinataire_requis': 'Indiquez au moins un destinataire.', 'canal_invalide': 'Choisissez un canal.', 'paquet_vide': 'Ce paquet ne contient aucun fichier.', 'motif_obligatoire': 'Indiquez un motif.',
-            'canal_non_integre': 'Aucun canal de dépôt n’est intégré à AxiorHub.', 'candidat_clos': 'Ce candidat a déjà été remplacé, rejeté ou validé : rechargez la page.'}
+            'canal_non_integre': 'Aucun canal de dépôt n’est intégré à AxiorHub.', 'candidat_clos': 'Ce candidat a déjà été remplacé, rejeté ou validé : rechargez la page.',
+            # 5.6.120 (lot QB) : règles de délai françaises refusées pour un dossier d'un autre droit
+            'regles_francaises_non_applicables': 'Ce dossier ne relève pas du droit français : les règles de délai françaises ne s’y appliquent pas. Utilisez les '
+                                                 'délais du profil du dossier (onglet Juridiction).'}
 STATUS = {'role_insuffisant': '403 Forbidden', 'dossier_reserve': '403 Forbidden', 'version_en_conflit': '409 Conflict', 'version_requise': '409 Conflict', 'cle_idempotence_deja_utilisee': '409 Conflict', 'dossier_absent': '404 Not Found', 'route_inconnue': '404 Not Found'}
 
 
@@ -298,6 +301,15 @@ def _champs_conditions(rule_id, inputs=None):
 
 def _section_delais(desk, prefix, mid, peut):
     from . import delais5689 as delais
+    try:   # 5.6.120 (lot QB, § 15.3) : un dossier qui ne relève pas du droit français n'a pas les règles françaises
+        from .delais_qc56120 import moteur, MESSAGES as _m120
+        m = moteur(desk, mid)
+    except Exception:   # noqa: BLE001 — profil illisible : écran d'avant
+        m = {'moteur': 'FR'}
+    if m['moteur'] != 'FR':
+        return ('<section class="ax-card" data-qb-delais-fr="masque"><h2>Délais</h2><p role="status">%s</p><p class="ax-muted">%s</p></section>') % (
+            e(_m120['regles_francaises_non_applicables']), e(_m120.get(m.get('code') or '', '') or 'Délais québécois : onglet Juridiction, carte « Délais '
+                                                             '(registre québécois) ».'))
     regles = delais.regles_publiques(desk)
     html = '<section class="ax-card"><h2>Délais</h2><p class="ax-muted">%s</p>' % e(regles['avertissement'])
     for a in delais.alertes(desk, mid):

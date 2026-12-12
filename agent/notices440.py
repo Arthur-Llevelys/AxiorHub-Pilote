@@ -18,6 +18,7 @@ import unicodedata
 from zoneinfo import ZoneInfo
 
 from .common import Stop, digest, load_matters
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 NOTICE_KINDS = (
     ('renvoi', r'renvoi'),
@@ -300,12 +301,12 @@ def _write_calendar(desk, dav, path, etag, matter, labels, extraction, name):
     if not urls or not desk.settings('automation:notice_calendar440', True):
         return [{'date': e['date'].isoformat(), 'title': describe(e, extraction['act_by']),
                  'calendar': 'non_configure'} for e in extraction['events']]
-    tz = ZoneInfo(cfg.get('timezone', 'Europe/Paris'))
+    tz = ZoneInfo(juridiction56120.fuseau(desk))
     first = min(e['date'] for e in extraction['events'])
     last = max(e['date'] for e in extraction['events'])
     try:
         existing = dav.events(urls, datetime.combine(first - timedelta(days=1), datetime.min.time(), tz),
-                              datetime.combine(last + timedelta(days=2), datetime.min.time(), tz), cfg.get('timezone', 'Europe/Paris'))
+                              datetime.combine(last + timedelta(days=2), datetime.min.time(), tz), juridiction56120.fuseau(desk))
     except Stop:
         existing = []
     tokens = [extraction['rg'], matter.get('client_name', '')] + list(matter.get('aliases', [])) + \
@@ -349,6 +350,15 @@ def _write_calendar(desk, dav, path, etag, matter, labels, extraction, name):
     return out
 
 
+def _dominus(desk, matter):
+    """5.6.120 (lot P2) : dominus litis inscrits au dossier (fiche : onglet Parties ; correspondants), avec une adresse, et l'accord du client."""
+    try:
+        from .procedure56120 import destinataires
+        return [d for d in destinataires(desk, matter, ('dominus_litis',)) if d['email']]
+    except Exception:   # noqa: BLE001 — registre illisible : aucun dominus litis, repli interne
+        return []
+
+
 def _choose_recipient(desk, matter, profile):
     own = desk.c['mail']['from_address']
     role = profile['role']
@@ -362,6 +372,12 @@ def _choose_recipient(desk, matter, profile):
         clients = [c for c in matter.get('correspondents', []) if c.get('role') == 'client']
         if len(clients) == 1:
             return clients[0]['email'], 'Madame, Monsieur', 'client'
+    # 5.6.120 (lot P2) : à défaut de confrère ou de client, un seul dominus litis inscrit au dossier (assureur de protection juridique,
+    # mandant…) ; sans l'accord du client, le projet est signalé « Accord du client à confirmer » (``compose``). Plusieurs : repli interne.
+    dominus = _dominus(desk, matter)
+    if len(dominus) == 1:
+        profile['dominus56120'] = dominus[0]
+        return dominus[0]['email'], 'Madame, Monsieur', 'dominus_litis'
     return own, 'Maître', 'interne'
 
 
@@ -388,11 +404,20 @@ def compose(desk, matter, extraction, events, name, labels, audience, greeting, 
             greeting, labels or matter.get('client_name', ''), rg, name)
         outro = ('Je reviens vers vous pour préciser les démarches à prévoir. N’hésitez pas à me contacter pour '
                  'toute question.\n\nBien cordialement,')
+    elif audience == 'dominus_litis':   # 5.6.120 (lot P2) : faits de procédure et dates ; sans l'accord du client, signalé avant envoi
+        info = profile.get('dominus56120') or {}
+        ref = (' (référence %s)' % info['reference']) if info.get('reference') else ''
+        intro = '%s,\n\nEn votre qualité de dominus litis%s, je vous informe qu’un document de procédure (« %s ») a été reçu dans le dossier %s%s.' % (
+            greeting, ref, name, labels or matter.get('client_name', ''), rg)
+        if not info.get('accord'):
+            intro = ('À RETIRER AVANT ENVOI — Accord du client à confirmer : le client n’a pas encore autorisé l’information du dominus litis.\n\n'
+                     + intro)
+        outro = 'Je reste à votre disposition pour tout complément.\n\nBien cordialement,'
     else:
         intro = ('Note interne – aucun destinataire n’est paramétré pour ce dossier. Le document « %s » a été '
                  'détecté dans le dossier %s%s.' % (name, labels or matter.get('client_name', ''), rg))
         outro = ('Pour qu’AxiorHub prépare directement le courriel d’information, indiquez le rôle du cabinet et le confrère ou le '
-                 'client à informer dans Paramètres → Rôle par dossier.')
+                 'client à informer dans Paramètres → Rôle par dossier, ou inscrivez un seul dominus litis dans la fiche du dossier (onglet Parties).')
     body = intro + juris + '\n\nDates retenues :\n' + '\n'.join(lines) + verify + '\n\n' + outro
     if audience != 'interne' and signature:
         body += '\n' + signature
@@ -400,6 +425,12 @@ def compose(desk, matter, extraction, events, name, labels, audience, greeting, 
                                 labels or matter.get('client_name', matter.get('id', '')), fr_date(main['date']))
     if audience == 'interne':
         subject = '[À traiter] ' + subject
+    elif audience == 'dominus_litis':   # 5.6.120 (lot P2) : référence du sinistre en objet ; accord du client à confirmer, dit en tête
+        info = profile.get('dominus56120') or {}
+        if info.get('reference'):
+            subject += ' – réf. ' + info['reference']
+        if not info.get('accord'):
+            subject = '[Accord du client à confirmer] ' + subject
     return subject, body
 
 

@@ -1270,9 +1270,11 @@ def _dossier_proc(desk, mid):
         return '', ''
 
 
-def formulaire_html(desk, prefix, a, mid):
+def formulaire_html(desk, prefix, a, mid, portails=None):
     from . import collecte_portail56109 as C
     profils = C.profils(desk)
+    if portails is not None:   # 5.6.120 (lot QB) : seuls les profils du circuit du dossier (français, ou Lexius / Greffe numérique pour le Québec)
+        profils = [p for p in profils if p['portail'] in portails]
     if not profils:
         return ('<p class="ax-muted">Aucun profil de portail déclaré : l’administrateur le déclare dans Mes routines, carte « Relever mes messages '
                 'procéduraux ».</p>')
@@ -1310,8 +1312,11 @@ def motif_libelle(motif):
     return 'Motif : voir le journal.' if m else ''
 
 
-def _envoi_html(prefix, v, role):
+def _envoi_html(prefix, v, role, qc=False):
     r = v['recapitulatif']
+    if qc:   # 5.6.120 (lot QB, § 15.3) : pour un dossier québécois, une confirmation du portail est une SOUMISSION, jamais une acceptation
+        from .actes_qc56120 import etat_envoi_qc
+        v = {**v, 'etat_libelle': etat_envoi_qc(v['etat']) or v['etat_libelle']}
     pieces = ''.join('<li><a href="%s" download>%s</a> <span class="ax-muted">%s</span></li>' % (
         e(_q(prefix, 'piece', id=v['id'], ordre=p['ordre']), quote=True), e(p['nom']),
         e('Version %s, %s, empreinte %s.' % (str(p['version_id'])[:24], _taille(p['taille']), p['sha256'][:12]))) for p in r['pieces']) or         '<li class="ax-muted">Aucune pièce.</li>'
@@ -1335,9 +1340,11 @@ def _envoi_html(prefix, v, role):
             actions += form('transmis', 'J’ai transmis dans le portail')
     if v['etat'] in ('confirmee', 'preremplie', 'a_verifier', 'deposee') and avocat:
         actions += ('<form class="m5-form p111-accuse" data-api="%saccuse" data-reload><input type="hidden" name="id" value="%s">'
-                    '<label>Accusé de dépôt fourni par le portail<input type="file" name="accuse" data-envoi-fichier required></label>'
+                    '<label>%s<input type="file" name="accuse" data-envoi-fichier required></label>'
                     '<label>Ranger dans<select name="famille"><option value="procedure">Procédure</option><option value="correspondances">Correspondances</option>'
-                    '</select></label><button class="ax-btn" type="submit">Enregistrer l’accusé de dépôt</button></form>') % (PREFIXE, e(v['id'], quote=True))
+                    '</select></label><button class="ax-btn" type="submit">%s</button></form>') % (
+            PREFIXE, e(v['id'], quote=True), 'Confirmation de soumission fournie par le portail (ce n’est pas une acceptation)' if qc else
+            'Accusé de dépôt fourni par le portail', 'Enregistrer la confirmation de soumission' if qc else 'Enregistrer l’accusé de dépôt')
     if v['etat'] in ACTIFS and not any(x['etat'] == 'verifie' for x in v['accuses']):
         actions += form('annuler', 'Annuler l’envoi', confirm='Annuler cet envoi préparé ? Rien n’est retiré du portail.')
     motif = (' <span class="ax-muted">%s</span>' % e(motif_libelle(v['motif']))) if v['motif'] else ''
@@ -1349,7 +1356,8 @@ def _envoi_html(prefix, v, role):
             '<p>Pièces à joindre, dans cet ordre :</p><ol class="p111-liste">%s</ol>%s%s'
             '<div class="p111-actions">%s</div></details></li>') % (
         e(v['id'], quote=True), ' open' if v['etat'] in ('preparee', 'confirmee', 'preremplie', 'a_verifier') else '', e(r['objet']), e(v['etat_libelle']),
-        e(v['cree_le'][:10]), motif, e({'ebarreau': 'e-Barreau', 'portalis': 'Portalis'}.get(r['portail'], r['portail'])), e(r['compte'] or 'compte non précisé'),
+        e(v['cree_le'][:10]), motif, e({'ebarreau': 'e-Barreau', 'portalis': 'Portalis', 'lexius': 'Lexius', 'gnjq': 'Greffe numérique judiciaire du Québec'}.get(
+            r['portail'], r['portail'])), e(r['compte'] or 'compte non précisé'),
         e(r['destinataire']), e(' · '.join(x for x in (r['juridiction'], ('RG ' + r['rg']) if r['rg'] else '') if x) or 'non précisés'), e(r['objet']),
         e(r['message']), pieces, _limites_html(r['limites']), ('<p>Accusés enregistrés :</p><ul>%s</ul>' % accuses) if accuses else '', actions)
 
@@ -1362,13 +1370,23 @@ def montage_fiche(desk, acteur, prefix, m):
         _exiger_dossier(desk, a, mid)
         ensure_schema(desk)
         liste = envois(desk, a, mid)
-        corps = formulaire_html(desk, prefix, a, mid) if a.role in ROLES else ''
-        items = ''.join(_envoi_html(prefix, v, a.role) for v in liste)
-        return ('<section class="d79-card p111" id="p111-portail" aria-labelledby="p111-titre"><div class="d79-card-head"><h2 id="p111-titre">Envois sur le portail '
-                '(e-Barreau, Portalis)</h2></div><p class="p111-avert">AxiorHub ne pilote aucun portail : aucun écran n’est qualifié. Vous transmettez vous-même ; '
-                'AxiorHub prépare le récapitulatif exact, garde la trace et enregistre l’accusé.</p>%s<div class="p111-code-zone" data-p111-code-zone hidden '
+        from .vocabulaire_qc56120 import quebecois   # 5.6.120 (lot QB) : dossier québécois — circuit du dossier, e-Barreau et Portalis masqués
+        qc = quebecois(desk, mid)
+        titre, avert, portails = 'Envois sur le portail (e-Barreau, Portalis)', '', ('ebarreau', 'portalis')
+        if qc:
+            from .actes_qc56120 import circuit as _circuit
+            c = _circuit(desk, mid)
+            portails = (c['circuit'],) if c.get('circuit') else ()
+            titre = 'Dépôts au greffe (%s)' % (c.get('libelle') or 'circuit à déterminer')
+            avert = (' Une confirmation de soumission du portail n’est pas une acceptation par le greffe : l’acceptation se constate, avec sa preuve, '
+                     'dans « Actes et dépôt au greffe ».')
+        corps = formulaire_html(desk, prefix, a, mid, portails) if a.role in ROLES else ''
+        items = ''.join(_envoi_html(prefix, v, a.role, qc) for v in liste)
+        return ('<section class="d79-card p111" id="p111-portail" aria-labelledby="p111-titre"%s><div class="d79-card-head"><h2 id="p111-titre">%s'
+                '</h2></div><p class="p111-avert">AxiorHub ne pilote aucun portail : aucun écran n’est qualifié. Vous transmettez vous-même ; '
+                'AxiorHub prépare le récapitulatif exact, garde la trace et enregistre l’accusé.%s</p>%s<div class="p111-code-zone" data-p111-code-zone hidden '
                 'role="status" aria-live="polite"></div><ul class="p111-envois">%s</ul><script defer src="%s/static/v56111-portail.js"></script></section>') % (
-            corps, items or '<li class="ax-muted">Aucun envoi préparé pour ce dossier.</li>', e(prefix))
+            ' data-qb-circuit="1"' if qc else '', e(titre), e(avert), corps, items or '<li class="ax-muted">Aucun envoi préparé pour ce dossier.</li>', e(prefix))
     except Stop:
         return ''
     except Exception:   # noqa: BLE001 — le reste de la fiche s'affiche ; le motif est tracé

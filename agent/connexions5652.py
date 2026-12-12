@@ -460,7 +460,8 @@ def _context(desk, row):
     def token():
         return _access_token(desk, row['id'])
 
-    return Context(row['provider'], row['environment'], params, secret, token, None, HTTP_FACTORY)
+    from .juridiction56120 import fuseau   # 5.6.120 (lot QA) : fuseau du cabinet transmis au service (signature, horodatage)
+    return Context(row['provider'], row['environment'], params, secret, token, None, HTTP_FACTORY, timezone_name=fuseau(desk))
 
 
 def adapter(desk, row):

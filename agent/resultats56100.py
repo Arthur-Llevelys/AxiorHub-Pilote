@@ -26,6 +26,7 @@ import hashlib
 import sqlite3
 
 from .common import Stop
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 GENRES = {'analyse': 'Analyse', 'livrable': 'Document prêt', 'proposition': 'Proposition', 'note': 'Note'}
 SCHEMA = '''
@@ -330,7 +331,7 @@ def _zone(desk):
         from .cockpit530 import tz
         return tz(desk)
     except Exception:   # noqa: BLE001 — fuseau illisible : celui du cabinet par défaut
-        return ZoneInfo('Europe/Paris')
+        return juridiction56120.zone(desk)
 
 
 def date_locale(desk, finished_ms, zone=None):

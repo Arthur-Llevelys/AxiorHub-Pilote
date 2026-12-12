@@ -47,6 +47,7 @@ from urllib.parse import urlencode
 
 from .common import Stop
 from . import acces5697
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 PREFIXE = 'm56109/simulation/'
 MODES = ('en_etat', 'hypothese', 'contrer', 'ameliorer')
@@ -202,7 +203,7 @@ def _jour(valeur):
     """Date et heure lisibles, au fuseau du cabinet (jamais l'heure du serveur)."""
     try:
         from zoneinfo import ZoneInfo
-        d = datetime.fromisoformat(str(valeur).replace('Z', '+00:00')).astimezone(ZoneInfo('Europe/Paris'))
+        d = datetime.fromisoformat(str(valeur).replace('Z', '+00:00')).astimezone(juridiction56120.zone())
         return d.strftime('%d/%m/%Y à %H h %M')
     except (ValueError, TypeError, KeyError):
         return ''

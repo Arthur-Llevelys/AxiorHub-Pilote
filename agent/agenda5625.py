@@ -12,6 +12,7 @@ import secrets
 import uuid
 
 from .common import Stop, load_matters
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 
 def targets(desk, owner):
@@ -33,7 +34,7 @@ def _tz(desk, owner):
     try:
         return settings568.profile(desk, owner)['timezone']
     except Exception:
-        return desk.c.get('calendar', {}).get('timezone', 'Europe/Paris')
+        return juridiction56120.fuseau(desk)
 
 
 def build_event(desk, owner, data):

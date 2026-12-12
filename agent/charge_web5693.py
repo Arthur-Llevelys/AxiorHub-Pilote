@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 
 from . import charge5693 as charge
 from .common import Stop
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 LECTURE = ('charge', 'charge/traces')                                            # 5.6.94 (T04) : téléchargement OTLP/JSON
 ECRITURE = ('charge/frequence', 'charge/traces/reglage', 'charge/traces/envoyer')   # 5.6.94 (T03, T04) : réglage et envoi au collecteur local
@@ -84,7 +85,7 @@ def _heure(texte):
         return ''
     valeur = valeur if valeur.tzinfo else valeur.replace(tzinfo=timezone.utc)
     try:
-        zone = ZoneInfo('Europe/Paris')
+        zone = juridiction56120.zone()
     except Exception:   # noqa: BLE001 — base des fuseaux absente : heure UTC, dite comme telle
         return valeur.strftime('%d/%m/%Y %H:%M') + ' (UTC)'
     return valeur.astimezone(zone).strftime('%d/%m/%Y %H:%M')

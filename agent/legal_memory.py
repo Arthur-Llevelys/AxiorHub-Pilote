@@ -12,6 +12,7 @@ import re
 from .common import Stop, digest, fold, load_matters
 from .index import DocumentIndex
 from .state import State
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 
 RECORD_TYPES = {
@@ -353,7 +354,7 @@ def _calendar_for_matter(desk,m):
     past=max(0,min(int(settings.get('calendar_past_days',730)),3650))
     future=max(0,min(int(settings.get('calendar_future_days',730)),3650))
     try:events=DAV(desk.c['nextcloud']).events(cc['urls'],now-timedelta(days=past),
-            now+timedelta(days=future),cc.get('timezone','Europe/Paris'))
+            now+timedelta(days=future),juridiction56120.fuseau(desk))
     except Stop as ex:return [],str(ex)
     except (KeyError,OSError,ValueError) as ex:return [],'agenda_indisponible:'+type(ex).__name__   # 5.6.24 : un agenda absent ne bloque pas la chronologie
     refs=[m['id']]+list(m.get('references',[]))+list(m.get('aliases',[]))

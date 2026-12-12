@@ -21,6 +21,7 @@ from urllib.parse import urlencode
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .common import Stop, clean_path, digest, fold, load_matters, matter_display, under
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 DOC_VERBS = ('prepare', 'redige', 'rediger', 'ecris', 'ecrire', 'etablis', 'etablir', 'fais', 'faire', 'drafte', 'propose un projet', 'genere', 'produis')
 TYPE_LABELS = {'conclusions': 'Conclusions', 'assignation': 'Acte de procédure', 'courrier': 'Courrier', 'courriel': 'Projet de courriel',
@@ -46,7 +47,7 @@ def ensure_schema(desk):
 
 def tz(desk):
     try:
-        return ZoneInfo(desk.c.get('calendar', {}).get('timezone', 'Europe/Paris'))
+        return ZoneInfo(juridiction56120.fuseau(desk))
     except ZoneInfoNotFoundError:
         return timezone.utc
 
@@ -976,7 +977,7 @@ def task_create(desk, data):
     when = ''
     if due:
         try:
-            when = datetime.combine(date.fromisoformat(due), dtime(17, 0), ZoneInfo(desk.c.get('planning', {}).get('timezone', 'Europe/Paris'))).isoformat()
+            when = datetime.combine(date.fromisoformat(due), dtime(17, 0), ZoneInfo(desk.c.get('planning', {}).get('timezone') or juridiction56120.fuseau(desk))).isoformat()
         except ValueError:
             raise Stop('date_tache_invalide') from None
     matter = str(data.get('matter') or '')

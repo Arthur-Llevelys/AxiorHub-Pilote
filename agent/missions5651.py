@@ -21,6 +21,7 @@ import re
 from zoneinfo import ZoneInfo
 
 from .common import Stop, clean_path, fold, load_matters, matter_display, under
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS d51_mission_requests(request_key TEXT PRIMARY KEY, matter TEXT NOT NULL, owner TEXT NOT NULL, base TEXT NOT NULL,
@@ -240,9 +241,9 @@ def set_mode(desk, mid, author, data):
 
 def _tz(desk):
     try:
-        return ZoneInfo(desk.c.get('calendar', {}).get('timezone') or 'Europe/Paris')
+        return ZoneInfo(juridiction56120.fuseau(desk))
     except Exception:   # noqa: BLE001
-        return ZoneInfo('Europe/Paris')
+        return juridiction56120.zone(desk)
 
 
 def confirmed_events(desk, mid):

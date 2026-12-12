@@ -1,0 +1,118 @@
+{
+ "version": "5.6.120",
+ "base": "5.6.119",
+ "date_utc": "2026-12-12T00:00:00+00:00",
+ "demande": "5.6.120 : messagerie et agendas sans réglages techniques (envoi Microsoft 365 sans mot de passe avant la coupure de fin décembre), connexions guidées, Produire en cartes, missions guidées et documents de procédure depuis l'assistant, Situation du cabinet et du dossier, espace client (version serveur), profil Québec, accueil téléphonique et standard à règles, plusieurs postes sans serveur, méthodes du cabinet, recette sans IA ni Internet, avatar sur Aujourd'hui ; corrections de l'audit de la 5.6.119.",
+ "regression": {
+  "command": "scripts/tests-paralleles.py -j 4, PYTHONUTF8=1, PYTHONPATH=shim",
+  "platform": "Windows 11, Python 3.12",
+  "total": 12619,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 184,
+  "remarque": "Suite complète sous Windows 11 (4 processus) sur dev 5156620 (code de l'essai 3) : aucun échec. Suites complètes précédentes : 3c3dca0 (tous les lots réunis), 12 619 tests sans échec."
+ },
+ "lots": [
+  {
+   "id": "S2",
+   "titre": "Messagerie Microsoft 365 et Outlook.com par la connexion Microsoft (lecture et envoi sans mot de passe), avertissement pour un envoi par mot de passe",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (serveurs simulés, aucun hôte externe joint) ; parcours P120s",
+   "manque": "aucun essai réel sur une boîte Microsoft 365 du cabinet"
+  },
+  {
+   "id": "M",
+   "titre": "Messagerie trouvée à partir de l'adresse (fournisseur connu, configuration publiée par le domaine, DNS), essai avant enregistrement",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P120m"
+  },
+  {
+   "id": "CX",
+   "titre": "Connexions guidées : agenda Nextcloud par la page de connexion du Nextcloud, assistants Google et Microsoft pas à pas",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P120c"
+  },
+  {
+   "id": "PR",
+   "titre": "Produire en cartes (familles d'actes, questions en cartes, récapitulatif, assistant à côté)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P120r"
+  },
+  {
+   "id": "P",
+   "titre": "Documents de procédure depuis l'assistant : dates sourcées dans les agendas, brouillons au client et au dominus litis",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P120p"
+  },
+  {
+   "id": "MM",
+   "titre": "Missions guidées : moteur de modèles, parcours Prospect, Conseil et Contentieux qualifiés, modèles métier expérimentaux",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P120x et P120xm",
+   "manque": "modèles métier encore expérimentaux"
+  },
+  {
+   "id": "AB",
+   "titre": "Situation du cabinet (Aujourd'hui) et Situation du dossier ; relais, transmission à un confrère limitée au dossier",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (accès du confrère refusé par défaut sur toutes les routes) ; parcours P120b"
+  },
+  {
+   "id": "EC",
+   "titre": "Espace client (version serveur) : invitation, double authentification, suivi du dossier, dépôt de pièces, messages écrits ou vocaux",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P120e",
+   "manque": "pas de paiement en ligne ; pas de salon Talk créé automatiquement"
+  },
+  {
+   "id": "Q",
+   "titre": "Profil Québec : droit du cabinet et du dossier, identités, délais sourcés, états d'un acte, taxes, fidéicommis, Loi 25, sources et registres, langue",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P120q, P120qb, P120qc, P120qd",
+   "manque": "modèles québécois à faire relire par des professionnels du Québec ; TVH non prise en charge"
+  },
+  {
+   "id": "FO-ST",
+   "titre": "Accueil téléphonique (Twilio ou Fonoster) et standard à règles",
+   "etat": "partiel",
+   "verifie_avec": "tests unitaires (pont simulé) ; parcours P120f et P120st",
+   "manque": "aucun appel réel ; Fonoster et le standard restent « Bientôt disponible » jusqu'à un appel d'essai"
+  },
+  {
+   "id": "PV",
+   "titre": "Plusieurs postes sans serveur (poste de secours, remplacement, sauvegarde externe), méthodes du cabinet, recette sans IA ni Internet, banc de missions, chaîne demande → règlement",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P120pv, P120pv3, P120pv5 ; recette hors ligne sous Windows (8 fonctions locales sur 8)",
+   "manque": "synchronisation non essayée sur deux vrais postes ; recette hors ligne Ubuntu non jouée"
+  },
+  {
+   "id": "AV",
+   "titre": "Avatar sur Aujourd'hui (conversation vocale au clic, témoin du micro)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P120a"
+  },
+  {
+   "id": "AU",
+   "titre": "Corrections de l'audit de la 5.6.119 (B119-01 à B119-06)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (test_v56120_audit119)"
+  }
+ ],
+ "linux": "Suite complète dans un conteneur Python 3.12 sur fe27e24 : 12 622 tests, 6 échecs corrigés en 9396631 (dossier d'état lu une fois au démarrage, secret de la fausse messagerie en 600, date d'essai relative), modules relancés : réussis. GitHub Actions (Ubuntu), essai 65dcb32 = dev 5156620, run 48914727765 : suites principale et depuis l'archive réussies (deux tranches), migrations sous root, six horloges et tests de l'ExApp réussis (horloge +365 jours relancée : dépôt de paquets indisponible sur la machine de GitHub avant tout test).",
+ "navigateur": "Banc complet sous Chromium dans GitHub Actions (run 48914727765) : 216 parcours réussis sur 216, sans relance. Parcours de la 5.6.120 également rejoués sous Edge sur le poste.",
+ "paquets": "Paquets Windows et macOS (Apple Silicon et Intel) construits et démarrés par GitHub Actions sur le code de 5156620 (run 48914727765) ; paquets .deb (serveur et poste), installateur et archive Windows construits localement, empreintes vérifiées. Essai d'installation des .deb non refait pour cette version.",
+ "changements_de_comportement": [
+  "Aujourd'hui : la Situation du cabinet occupe le haut de la colonne de droite ; ses actions sont dans « Organiser le suivi ».",
+  "Une messagerie Microsoft 365 réglée par mot de passe affiche un avertissement : l'envoi par mot de passe est coupé par défaut chez Microsoft.",
+  "Les serveurs de messagerie sont trouvés à partir de l'adresse et essayés avant d'être enregistrés.",
+  "« Que voulez-vous rédiger ? » présente les actes en cartes.",
+  "Le droit applicable d'un dossier n'est jamais déduit de la langue ni de l'adresse."
+ ],
+ "limites": [
+  "Microsoft 365 : envoi sans mot de passe non encore essayé sur une boîte réelle du cabinet.",
+  "Accueil téléphonique et standard : aucun appel réel ; à essayer avec la ligne du cabinet avant usage.",
+  "Plusieurs postes : synchronisation à essayer sur deux postes du cabinet (procédure fournie).",
+  "Profil Québec : modèles à faire relire par des professionnels du Québec.",
+  "Recette sans IA ni Internet : jouée sous Windows seulement ; procédure Ubuntu fournie."
+ ]
+}

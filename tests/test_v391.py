@@ -59,7 +59,7 @@ class Production391(unittest.TestCase):
         self.assertNotIn('content',columns);self.assertNotIn('prompt',columns)
 
     def test_api_exposes_391_pipeline(self):
-        spec=openapi('https://agent.example.com');self.assertEqual(spec['info']['version'],'5.6.119')
+        spec=openapi('https://agent.example.com');self.assertEqual(spec['info']['version'],'5.6.120')
         for path in ('/production/retry','/production/review'):self.assertIn(path,spec['paths'])
         result=dispatch(self.d,'/production/dashboard','GET');self.assertIn('flows',result)
 
@@ -72,7 +72,7 @@ class Browser391(unittest.TestCase):
         today=self.request('/aujourdhui',query='vue=detail')['body']
         for value in ('À faire maintenant','Préparé par AxiorHub','Décision nécessaire','Incidents','Terminé récemment','app520.css'):
             self.assertIn(value,today)
-        prod=self.request('/production')['body']
+        prod=self.request('/production',query='vue=livrables')['body']   # 5.6.120 (lot PR) : onglet Livrables
         self.assertIn('Chaîne de production',prod);self.assertIn('Production réelle',prod)
 
     def test_contextual_assistant_accepts_three_documents_and_autonomy(self):

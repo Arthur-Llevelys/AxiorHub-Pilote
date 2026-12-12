@@ -36,6 +36,7 @@ import sqlite3
 import uuid
 
 from .common import Stop
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 PREFIXE = 'm56109/honoraires/'
 MOTEUR = 'catalogue56109/1'
@@ -131,7 +132,7 @@ def jour_cabinet(desk):
         return jour(desk).isoformat()
     except Exception:   # noqa: BLE001 — fuseau illisible : Europe/Paris
         from zoneinfo import ZoneInfo
-        return datetime.now(ZoneInfo('Europe/Paris')).date().isoformat()
+        return datetime.now(juridiction56120.zone(desk)).date().isoformat()
 
 
 def entier(valeur, nom, maximum=MAX_CENTS):

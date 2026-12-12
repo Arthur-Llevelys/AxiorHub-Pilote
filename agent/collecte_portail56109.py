@@ -49,7 +49,9 @@ import time
 
 from .common import Stop
 
-PORTAILS = {'ebarreau': 'e-Barreau (CNB)', 'portalis': 'Portalis'}
+PORTAILS = {'ebarreau': 'e-Barreau (CNB)', 'portalis': 'Portalis',
+            # 5.6.120 (lot QB, § 15.3) : circuits québécois (portails web sans API ; aucun écran qualifié, aucun pilotage) — préparation seulement
+            'lexius': 'Lexius (Québec)', 'gnjq': 'Greffe numérique judiciaire du Québec'}
 QUALIFICATIONS = {'non_qualifie': 'Non qualifié', 'a_tester': 'À tester', 'qualifie': 'Qualifié sur ce poste'}
 ETATS_MISSION = {'prete': 'Prête', 'en_cours': 'En cours', 'attente_connexion': 'En attente de connexion : ouvrez le navigateur et connectez-vous',
                  'identite_differente': 'Compte ou délégation affichés différents du profil : mission suspendue',

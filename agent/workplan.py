@@ -15,6 +15,7 @@ from . import pause5629
 from . import confirmations56111 as garde
 from .common import Stop, digest, fold, load_matters
 from .dav import DAV
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 
 TASK_STATES={'todo','in_progress','completed','cancelled','blocked'}
@@ -167,7 +168,7 @@ def calendar_events(desk,start,end,matter='',refresh=True,dav=None,source=None):
     if source=='personal':refresh=False
     if matter and not any(x['id']==matter for x in matters):raise Stop('dossier_absent')
     if refresh:
-        client=dav or _dav(desk);tz=desk.c.get('calendar',{}).get('timezone','Europe/Paris')
+        client=dav or _dav(desk);tz=juridiction56120.fuseau(desk)
         urls=_calendar_urls(desk)
         events=client.events(urls,a,b,tz)
         # 5.6.46 : tout est calculé AVANT d'écrire (adresses normalisées, rattachement aux dossiers) ; la transaction ne contient plus que
@@ -234,7 +235,7 @@ def sync_tasks(desk,dav=None):
             calendar_events(desk,(now_dt-timedelta(days=7)).isoformat(),(now_dt+timedelta(days=180)).isoformat(),refresh=True,dav=dav)
         except (Stop,OSError,ValueError):pass
         raise Stop('liste_taches_axiorhub_non_configuree')
-    client=dav or _dav(desk);tz=desk.c.get('calendar',{}).get('timezone','Europe/Paris')
+    client=dav or _dav(desk);tz=juridiction56120.fuseau(desk)
     matters=load_matters(desk.c);seen=[];prepared=prepare_matters(matters)   # 5.6.46 : motifs préparés une fois
     for remote in client.todos(urls,tz,2000):
         candidates=_matter_candidates(matters,remote['title']+'\n'+remote.get('description',''),prepared)
@@ -386,7 +387,7 @@ def _work_intervals(day,zone,hours):
 
 
 def _schedule(tasks,a,b,busy,max_daily,cfg):
-    zone=ZoneInfo(cfg.get('timezone','Europe/Paris'));hours=cfg.get('working_hours',[['09:00','12:00'],['14:00','18:00']])
+    zone=ZoneInfo(cfg.get('timezone') or juridiction56120.FUSEAU_PAR_DEFAUT);hours=cfg.get('working_hours',[['09:00','12:00'],['14:00','18:00']])
     weekdays=set(cfg.get('weekdays',[0,1,2,3,4]));cursor_day=a.astimezone(zone).date();last_day=(b-timedelta(microseconds=1)).astimezone(zone).date()
     occupancy=[(x.astimezone(zone),y.astimezone(zone)) for x,y in busy];daily={};slots=[];unscheduled=[]
     ordered=sorted(tasks,key=lambda x:(bool(x['blocked_by']),x['due'] or '9999-12-31',-x['duration_minutes'],x['position']))
@@ -438,7 +439,7 @@ def propose_plan(desk,args,dav=None):
     ensure_schema(desk)
     start_value=str(args.get('period_start',''));end_value=str(args.get('period_end',''))
     if re.fullmatch(r'\d{4}-\d{2}-\d{2}',start_value) and re.fullmatch(r'\d{4}-\d{2}-\d{2}',end_value):
-        zone=ZoneInfo(desk.c.get('planning',{}).get('timezone','Europe/Paris'))
+        zone=ZoneInfo(desk.c.get('planning',{}).get('timezone') or juridiction56120.fuseau(desk))
         a=datetime.combine(date.fromisoformat(start_value),day_time.min,zone)
         b=datetime.combine(date.fromisoformat(end_value)+timedelta(days=1),day_time.min,zone)
     else:
@@ -554,7 +555,7 @@ def apply_plan(desk,args,dav=None):
         tid=digest('caldav-vtodo|'+uid)
         display_title=_display_title(task);description=_task_description(task)
         starts=(slot_by_position.get(task['position']) or [{}])[0].get('start','')
-        zone=ZoneInfo(desk.c.get('planning',{}).get('timezone','Europe/Paris'))
+        zone=ZoneInfo(desk.c.get('planning',{}).get('timezone') or juridiction56120.fuseau(desk))
         due=datetime.combine(date.fromisoformat(task['due']),day_time(17,0),zone).isoformat() if task['due'] else ''
         pause5629.checkpoint(desk)   # 5.6.89 (B07) : annulation et pause relues avant chaque effet ; hors du try, le motif n'est pas pris pour un avertissement
         try:
@@ -597,7 +598,7 @@ def apply_plan(desk,args,dav=None):
 
 def _remote_task(client,row):
     """Tâche telle qu'elle est maintenant dans Nextcloud (version et état) ; None si elle n'y existe plus."""
-    tz=ZoneInfo('Europe/Paris')
+    tz=juridiction56120.zone()
     for task in client.todos([row['calendar_url']],tz,2000):
         if task.get('uid')==row['external_uid']:return task
     return None
@@ -668,7 +669,7 @@ def schedule_task(desk,args,dav=None):
     try:
         begins=datetime.fromisoformat(start);duration=max(15,min(int(args.get('duration_minutes',60)),480))
     except (ValueError,TypeError):raise Stop('creneau_tache_invalide') from None
-    if not begins.tzinfo:begins=begins.replace(tzinfo=ZoneInfo(desk.c.get('planning',{}).get('timezone','Europe/Paris')))
+    if not begins.tzinfo:begins=begins.replace(tzinfo=ZoneInfo(desk.c.get('planning',{}).get('timezone') or juridiction56120.fuseau(desk)))
     remote=desk.db.execute('SELECT title,description,matter FROM work_tasks_v211 WHERE id=?',(tid,)).fetchone()
     local=desk.db.execute('SELECT title,matter FROM tasks WHERE id=?',(tid,)).fetchone()
     if not remote and not local:raise Stop('tache_absente')
@@ -693,7 +694,7 @@ def _event_times(desk,args):
         begins=datetime.fromisoformat(start);duration=int(args.get('duration_minutes',60))
     except (ValueError,TypeError):raise Stop('creneau_evenement_invalide') from None
     if not 5<=duration<=1440:raise Stop('creneau_evenement_invalide')
-    if not begins.tzinfo:begins=begins.replace(tzinfo=ZoneInfo(desk.c.get('planning',{}).get('timezone','Europe/Paris')))
+    if not begins.tzinfo:begins=begins.replace(tzinfo=ZoneInfo(desk.c.get('planning',{}).get('timezone') or juridiction56120.fuseau(desk)))
     return begins,begins+timedelta(minutes=duration)
 
 

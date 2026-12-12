@@ -460,7 +460,9 @@ def _poste56117(desk):
 def _proposition_html(desk, c, siren):
     try:
         prop = proposition(desk, c['id'], siren)
-    except registres.SourceIndisponible:
+    except registres.SourceIndisponible as ex:
+        if ex.hors_ligne:   # 5.6.120 (PV1)
+            return '<p class="v88-panne" role="alert">%s La fiche n’a pas été modifiée.</p>' % e(registres.MESSAGES['source_registre_hors_ligne'])
         return '<p class="v88-panne" role="alert">Le registre ne répond pas. La fiche n’a pas été modifiée ; réessayez plus tard.</p>'
     except Stop as ex:
         if str(ex) in ('entreprise_inconnue_du_registre', 'siren_invalide'):
@@ -488,7 +490,9 @@ def _proposition_html(desk, c, siren):
 def _candidats_html(desk, prefix, c, texte):
     try:
         found = registres.chercher(desk, texte)
-    except registres.SourceIndisponible:
+    except registres.SourceIndisponible as ex:
+        if ex.hors_ligne:   # 5.6.120 (PV1) : poste sans Internet : dit comme tel, la fiche reste utilisable
+            return '<p class="v88-panne" role="alert">%s La fiche n’a pas été modifiée.</p>' % e(registres.MESSAGES['source_registre_hors_ligne'])
         return '<p class="v88-panne" role="alert">Le registre ne répond pas. La fiche n’a pas été modifiée ; réessayez plus tard.</p>'
     except Stop:
         return '<p class="notice">Saisissez au moins trois caractères.</p>'

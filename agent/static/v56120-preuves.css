@@ -1,0 +1,20 @@
+/* AxiorHub 5.6.120 (lots PV4) — « Banc de missions » dans la page « Banc d'essai et état des fonctions » : statut par mission (qualifiée /
+   expérimentale), règle et seuil affichés, derniers passages et saisie des minutes de correction. Jetons Carbon (clair et sombre), une colonne
+   à 390 px, aucun débordement. */
+.pv4-banc { overflow-wrap: anywhere; min-inline-size: 0; }
+.pv4-regle { margin: .25rem 0 .5rem; padding: .375rem .625rem; border-inline-start: 4px solid var(--cds-interactive, #0f62fe);
+  background: var(--cds-layer-02, var(--ws-surface, #f4f4f4)); color: var(--cds-text-primary, #161616); border-radius: .25rem; }
+.pv4-badge { display: inline-block; font-size: .75rem; font-weight: 600; padding: .0625rem .5rem; border-radius: 1rem; border: 1px solid var(--cds-border-strong-01, #8d8d8d);
+  color: var(--cds-text-primary, #161616); background: var(--cds-layer-01, var(--ws-bg, #ffffff)); white-space: nowrap; }
+.pv4-badge.pv4-qualifiee { border-color: var(--cds-support-success, #198038); color: var(--cds-support-success, #198038); }
+.pv4-badge.pv4-experimentale { border-color: var(--cds-support-warning, #8e6a00); background: var(--cds-notification-background-warning, #fcf4d6); }
+.pv4-passage { border-block-end: 1px solid var(--cds-border-subtle-01, #e0e0e0); padding-block: .375rem; }
+.pv4-passage > summary { cursor: pointer; font-weight: 600; }
+.pv4-passage ul { margin: .25rem 0; padding-inline-start: 1.125rem; }
+.pv4-passage li.pv4-echec { color: var(--cds-text-error, #da1e28); }
+.pv4-passage li.pv4-non_evalue { color: var(--cds-text-secondary, #525252); font-style: italic; }
+.pv4-correction { display: flex; flex-wrap: wrap; gap: .5rem; align-items: flex-end; }
+@media (max-width: 600px) {
+  .pv4-table th:nth-child(5), .pv4-table td:nth-child(5) { display: none; }
+  .pv4-correction { flex-direction: column; align-items: stretch; }
+}

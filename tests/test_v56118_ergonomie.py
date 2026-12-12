@@ -64,7 +64,7 @@ class RefuserAvantEnvoi(unittest.TestCase):
         src = (ROOT / 'agent' / 'missions567.py').read_text(encoding='utf-8')
         self.assertIn("if raw.get('outils118') in ('accepte', 'refuse'):", src)
         self.assertIn("extra['outils118'] = raw['outils118']", src)
-        self.assertRegex(src, r"page_context=\{k:ctx\.get\(k\) for k in \([^)]*'outils118'\)\}")
+        self.assertRegex(src, r"page_context=\{k:ctx\.get\(k\) for k in \([^)]*'outils118'[^)]*\)\}")
 
 
 class PaireUniquePauseReprendre(unittest.TestCase):

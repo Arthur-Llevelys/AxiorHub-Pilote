@@ -1122,3 +1122,214 @@ QUESTIONS = {
 }
 # Le pacte d'actionnaires reprend les variables du pacte d'associés : mêmes sections, signataires propres à cet acte.
 QUESTIONS['pacte_actionnaires'] = {**QUESTIONS['pacte_associes'], 'ajouts': [_signataires('fr', 'pacte d’actionnaires')]}
+
+
+# ================================================================================================ 5.6.120 (lot QB, cahier Québec § 15.4) : actes québécois
+# Trames de STRUCTURE (sections, champs, variantes conditionnelles), À L'ÉTAT DE BROUILLON (``nouveau56108`` : jamais proposées automatiquement) :
+# aucune n'est un texte juridique qualifié. Les mentions « [À COMPLÉTER] » et « [À VÉRIFIER] » restent à la charge de l'avocat ; les références
+# citées sont des sources de CONTRÔLE (annexe « quebec-sources-2026-12-08 »), liens seulement pour LégisQuébec. Chaque trame porte son
+# territoire, sa matière, sa langue, sa version et sa date de rédaction ; la date de révision et le RELECTEUR sont ceux de la version validée dans
+# le registre unique (``modeles5684`` : ``validated_by``, ``review_date``) — sans relecteur, la trame reste « expérimentale »
+# (``bibliotheque_qc56120.qualification``). Régime corporatif : LSAQ (provincial) ou LCSA (fédéral) choisi EXPLICITEMENT (deux variantes sans
+# défaut appliqué ; à défaut, la trame le demande), jamais déduit de l'adresse du siège.
+PROCEDURE = 'procedure'
+_QC_CPC = 'Code de procédure civile, RLRQ c C-25.01 — LégisQuébec (lien ; à vérifier à la date de l’acte)'
+_QC_DEONTO = 'Code de déontologie des avocats, RLRQ c B-1, r 3.1, art. 99 à 104 — LégisQuébec (lien ; à vérifier)'
+_QC_REGIME = ['[[si lsaq]]', 'Société constituée sous le régime provincial : Loi sur les sociétés par actions (Québec), « LSAQ » [À VÉRIFIER : '
+              'dispositions applicables à cet acte].', '[[fin]]',
+              '[[si lcsa]]', 'Société constituée sous le régime fédéral : Loi canadienne sur les sociétés par actions, « LCSA » [À VÉRIFIER : '
+              'dispositions applicables à cet acte].', '[[fin]]',
+              '[[si !lsaq]]', '[[si !lcsa]]', 'Régime de constitution : [À COMPLÉTER : LSAQ (Québec) ou LCSA (fédéral) — choix explicite de l’avocat, '
+              'jamais déduit de l’adresse du siège].', '[[fin]]', '[[fin]]']
+_QC_REGIME_CLAUSES = [('lsaq', 'Régime provincial (LSAQ) — choix explicite', False), ('lcsa', 'Régime fédéral (LCSA) — choix explicite', False)]
+_QC_REGIME_SOURCES = ['Loi sur les sociétés par actions (Québec) — LégisQuébec (lien ; à vérifier)',
+                      'Loi canadienne sur les sociétés par actions — Lois et règlements du Canada (à vérifier)']
+_QC_ENTETE = ['CANADA', 'PROVINCE DE QUÉBEC', 'District de {{district}}', '{{tribunal}}', 'N° : {{numero_dossier}}']
+
+
+def _tq(ident, categorie, type_acte, matiere, titre, resume, mots, variables, clauses, texte, sources, profils=()):
+    t = _t(ident, 'CA-QC', 'fr', categorie, type_acte, titre, _R(resume, 'Structure (Québec): ' + titre, 'Struktur (Québec): ' + titre,
+                                                                 'Estructura (Quebec): ' + titre), mots, variables, clauses, texte, sources, profils)
+    t.update(territoire='CA-QC', matiere=matiere, version_trame=1, redaction_le='2026-12-09', relecteur='', trame_structure=True,
+             portee='CA-QC — trame de STRUCTURE à l’état de brouillon, expérimentale tant qu’un avocat du Québec ne l’a pas relue et validée')
+    return t
+
+
+QC56120 = [
+    _tq('qc_mise_en_demeure', PROCEDURE, 'mise-en-demeure', 'Civil et commercial', 'Mise en demeure (Québec)',
+        'Structure d’une mise en demeure : parties, mode de transmission, faits, obligation demandée, somme et délai accordé, suites.',
+        ('mise en demeure', 'lettre de mise en demeure', 'demande formelle'),
+        [('expediteur', 'Expéditeur (client, ou avocat pour le client)', ''), ('destinataire', 'Destinataire (nom et coordonnées)', ''),
+         ('mode_transmission', 'Mode de transmission permettant d’en prouver la remise', ''), ('objet', 'Objet', ''), ('faits', 'Faits', ''),
+         ('obligation', 'Obligation dont l’exécution est demandée', ''), ('montant', 'Somme réclamée', ''),
+         ('delai_execution', 'Délai accordé pour s’exécuter (fixé par l’avocat)', ''), ('date_acte', 'Date', ''), ('ville', 'Lieu', '')],
+        [('montant_reclame', 'Une somme est réclamée', True), ('interets', 'Intérêts réclamés', False), ('par_avocat', 'Lettre signée par l’avocat', True)],
+        ['# MISE EN DEMEURE', '', '{{ville}}, le {{date_acte}}', 'Expéditeur : {{expediteur}}', 'Destinataire : {{destinataire}}',
+         'Mode de transmission : {{mode_transmission}}', '## Objet', '{{objet}}', '## Faits', '{{faits}}',
+         '## Obligation dont l’exécution est demandée', '{{obligation}}',
+         '[[si montant_reclame]]', '## Somme réclamée', '{{montant}}', '[[si interets]]', 'Intérêts : [À COMPLÉTER : fondement, taux et point de départ, '
+         'à vérifier].', '[[fin]]', '[[fin]]',
+         '## Délai', 'Délai accordé pour s’exécuter : {{delai_execution}} [À VÉRIFIER : délai adapté à la nature de l’obligation].',
+         '## Suites', '[À COMPLÉTER : suites envisagées à défaut d’exécution dans le délai].',
+         '[[si par_avocat]]', '## Signature', '[À COMPLÉTER : nom de l’avocat, cabinet, coordonnées professionnelles].', '[[fin]]'],
+        ['Code civil du Québec (mise en demeure et demeure du débiteur) — LégisQuébec (lien ; articles à vérifier)', _QC_CPC],
+        ('expéditeur', 'destinataire')),
+    _tq('qc_convention_honoraires', CONSEIL, 'convention-honoraires', 'Toutes matières', 'Convention d’honoraires et mandat (Québec)',
+        'Structure d’une convention d’honoraires : objet du mandat, mandat à portée limitée, mode d’honoraires, débours, avance en fidéicommis, '
+        'intérêts convenus par écrit, information du client, relevés par avocat.',
+        ('convention d’honoraires', 'entente d’honoraires', 'mandat à portée limitée', 'lettre de mandat'),
+        [('client', 'Client', ''), ('avocat', 'Avocat responsable du mandat', ''), ('cabinet', 'Cabinet', ''), ('objet_mandat', 'Objet du mandat', ''),
+         ('services_inclus', 'Services inclus', ''), ('services_exclus', 'Services exclus', ''), ('mode_honoraires', 'Mode d’honoraires', ''),
+         ('taux_horaire', 'Taux horaire de chaque intervenant', ''), ('forfait', 'Montant du forfait et services couverts', ''),
+         ('avance', 'Avance demandée', ''), ('debours', 'Débours et frais', ''), ('modalites_paiement', 'Modalités de paiement', ''),
+         ('taux_interets', 'Taux d’intérêt convenu par écrit', ''), ('date_acte', 'Date', ''), ('ville', 'Lieu', '')],
+        [('portee_limitee', 'Mandat à portée limitée', False), ('forfait_convenu', 'Forfait convenu par écrit', False),
+         ('avance_fideicommis', 'Avance déposée en fidéicommis', False), ('interets_convenus', 'Intérêts convenus par écrit', False)],
+        ['# CONVENTION D’HONORAIRES ET MANDAT', '', 'Entre {{client}} (le « client ») et {{avocat}}, du cabinet {{cabinet}} (l’« avocat »).',
+         '## Objet du mandat', '{{objet_mandat}}',
+         '[[si portee_limitee]]', '## Mandat à portée limitée', 'Services inclus : {{services_inclus}}.', 'Services exclus : {{services_exclus}}.',
+         '[À COMPLÉTER : information donnée au client sur les limites du mandat et leurs conséquences].', '[[fin]]',
+         '## Honoraires', 'Mode : {{mode_honoraires}}. Taux : {{taux_horaire}}.',
+         '[[si forfait_convenu]]', 'Forfait : {{forfait}}.', '[[fin]]',
+         '## Débours et frais', '{{debours}}',
+         '[[si avance_fideicommis]]', '## Avance', 'Avance demandée : {{avance}}, déposée au compte en fidéicommis. Elle n’est pas un paiement de facture '
+         'tant qu’un transfert justifié vers une facture n’est pas enregistré [À VÉRIFIER : Règlement sur la comptabilité et les normes d’exercice '
+         'professionnel des avocats, RLRQ c B-1, r 5].', '[[fin]]',
+         '## Modalités de paiement', '{{modalites_paiement}}',
+         '[[si interets_convenus]]', '## Intérêts', 'Intérêts convenus par écrit au taux de {{taux_interets}} [À VÉRIFIER : caractère raisonnable du taux].',
+         '[[fin]]',
+         '## Information du client', 'Modalités financières expliquées avant de convenir des services ; le client est prévenu de toute circonstance qui '
+         'pourrait modifier sensiblement le coût prévu [À VÉRIFIER : Code de déontologie des avocats, art. 99 et 100].',
+         '## Relevés d’honoraires', 'Les services rendus par chaque avocat sont décrits, sauf forfait convenu par écrit [À VÉRIFIER : art. 104].',
+         '## Fin du mandat', '[À COMPLÉTER : révocation, retrait, remise du dossier, sommes dues].',
+         '## Langue', '[À VÉRIFIER : exigences de la Charte de la langue française selon la nature du contrat].',
+         '', 'Fait à {{ville}}, le {{date_acte}}.'],
+        [_QC_DEONTO, 'Règlement sur la comptabilité et les normes d’exercice professionnel des avocats, RLRQ c B-1, r 5 — LégisQuébec (lien ; à vérifier)',
+         'Charte de la langue française, RLRQ c C-11 — LégisQuébec (lien ; à vérifier)'], ('client', 'cabinet')),
+    _tq('qc_demande_introductive', PROCEDURE, 'demande-introductive-instance', 'Civil et commercial', 'Demande introductive d’instance (Québec)',
+        'Structure d’une demande introductive d’instance : en-tête de la cour, parties, faits numérotés, fondements, conclusions recherchées, pièces, '
+        'avis, protocole de l’instance.',
+        ('demande introductive d’instance', 'demande introductive', 'introduction d’instance'),
+        [('tribunal', 'Tribunal (Cour supérieure, Cour du Québec…)', ''), ('district', 'District judiciaire', ''), ('numero_dossier', 'Numéro du dossier', ''),
+         ('demandeur', 'Partie demanderesse', ''), ('defendeur', 'Partie défenderesse', ''), ('avocat', 'Avocat de la partie demanderesse', ''),
+         ('faits', 'Faits (paragraphes numérotés)', ''), ('conclusions', 'Conclusions recherchées', ''), ('pieces', 'Pièces au soutien (cote et description)', ''),
+         ('date_acte', 'Date', ''), ('ville', 'Lieu', '')],
+        [('mesures_provisionnelles', 'Mesures provisionnelles demandées', False), ('montant_determine', 'Somme d’argent déterminée réclamée', False)],
+        _QC_ENTETE + ['{{demandeur}}, partie demanderesse', 'c.', '{{defendeur}}, partie défenderesse', '# DEMANDE INTRODUCTIVE D’INSTANCE',
+                      '## Faits', '{{faits}}', '## Fondements', '[À COMPLÉTER : règles invoquées, vérifiées à la date de l’acte sur la source officielle].',
+                      '[[si mesures_provisionnelles]]', '## Mesures provisionnelles', '[À COMPLÉTER : mesures demandées, urgence et pièces].', '[[fin]]',
+                      '## Conclusions recherchées', '{{conclusions}}',
+                      '[[si montant_determine]]', '[À COMPLÉTER : somme réclamée et calcul].', '[[fin]]',
+                      '## Pièces au soutien', '{{pieces}}',
+                      '## Avis à la partie défenderesse', '[À VÉRIFIER : forme et contenu de l’avis exigés par le Code de procédure civile].',
+                      '## Protocole de l’instance', 'Le protocole de l’instance et le délai de mise en état (C.p.c., art. 173) se suivent dans l’onglet '
+                      'Juridiction du dossier.', '', '{{ville}}, le {{date_acte}}', '{{avocat}}'],
+        [_QC_CPC + ' ; art. 173 pour la mise en état'], ('demandeur', 'défendeur')),
+    _tq('qc_defense', PROCEDURE, 'defense', 'Civil et commercial', 'Défense (Québec)',
+        'Structure d’une défense : en-tête, admissions, dénégations, moyens, demande reconventionnelle éventuelle, conclusions recherchées, pièces.',
+        ('défense', 'défense écrite', 'contestation'),
+        [('tribunal', 'Tribunal', ''), ('district', 'District judiciaire', ''), ('numero_dossier', 'Numéro du dossier', ''),
+         ('demandeur', 'Partie demanderesse', ''), ('defendeur', 'Partie défenderesse', ''), ('avocat', 'Avocat de la partie défenderesse', ''),
+         ('admissions', 'Faits admis (renvoi aux paragraphes de la demande)', ''), ('denegations', 'Faits niés ou ignorés', ''),
+         ('moyens', 'Moyens de défense (paragraphes numérotés)', ''), ('conclusions', 'Conclusions recherchées', ''), ('pieces', 'Pièces au soutien', ''),
+         ('date_acte', 'Date', ''), ('ville', 'Lieu', '')],
+        [('demande_reconventionnelle', 'Demande reconventionnelle', False)],
+        _QC_ENTETE + ['{{demandeur}}, partie demanderesse', 'c.', '{{defendeur}}, partie défenderesse', '# DÉFENSE',
+                      '## Admissions', '{{admissions}}', '## Dénégations', '{{denegations}}', '## Moyens de défense', '{{moyens}}',
+                      '[[si demande_reconventionnelle]]', '## Demande reconventionnelle', '[À COMPLÉTER : faits, fondements et conclusions].', '[[fin]]',
+                      '## Conclusions recherchées', '{{conclusions}}', '## Pièces au soutien', '{{pieces}}', '', '{{ville}}, le {{date_acte}}', '{{avocat}}'],
+        [_QC_CPC + ' (défense ; délais du protocole de l’instance)'], ('défendeur', 'demandeur')),
+    _tq('qc_declaration_serment', PROCEDURE, 'declaration-sous-serment', 'Toutes matières', 'Déclaration sous serment (Québec)',
+        'Structure d’une déclaration sous serment : identité et qualité du déclarant, faits numérotés à sa connaissance personnelle, assermentation.',
+        ('déclaration sous serment', 'affidavit', 'déclaration assermentée'),
+        [('declarant', 'Déclarant (nom)', ''), ('qualite', 'Qualité du déclarant', ''), ('faits_numerotes', 'Faits déclarés (paragraphes numérotés)', ''),
+         ('lieu', 'Lieu', ''), ('date_acte', 'Date', '')],
+        [('preuve_notification', 'Déclaration de l’expéditeur à défaut de bordereau d’envoi (C.p.c., art. 134)', False)],
+        ['# DÉCLARATION SOUS SERMENT', '', 'Je soussigné(e), {{declarant}}, {{qualite}}, déclare sous serment ce qui suit :', '{{faits_numerotes}}',
+         '[[si preuve_notification]]', '[À COMPLÉTER : document notifié, destinataire, adresse utilisée, date et heure d’envoi].', '[[fin]]',
+         '', 'Déclaré sous serment devant [À COMPLÉTER : personne autorisée à recevoir le serment], à {{lieu}}, le {{date_acte}}.'],
+        [_QC_CPC + ' ; art. 134 (preuve de la notification)'], ('déclarant',)),
+    _tq('qc_liste_pieces', PROCEDURE, 'liste-pieces', 'Toutes matières', 'Liste de pièces (Québec)',
+        'Structure d’une liste de pièces : en-tête, partie, pièces cotées avec description et date, mention de communication.',
+        ('liste de pièces', 'bordereau de pièces', 'inventaire des pièces'),
+        [('tribunal', 'Tribunal', ''), ('district', 'District judiciaire', ''), ('numero_dossier', 'Numéro du dossier', ''),
+         ('partie', 'Partie qui communique les pièces', ''), ('pieces', 'Pièces (cote — description — date)', ''), ('date_acte', 'Date', '')],
+        [('communication', 'Pièces communiquées aux autres parties', True)],
+        _QC_ENTETE + ['# LISTE DE PIÈCES', 'Partie : {{partie}}', '{{pieces}}', '[À COMPLÉTER : convention de cotation retenue].',
+                      '[[si communication]]', 'Pièces communiquées aux autres parties le [À COMPLÉTER] par [À COMPLÉTER : mode de notification].', '[[fin]]',
+                      '', 'Le {{date_acte}}'],
+        [_QC_CPC + ' (communication des pièces : articles à vérifier)'], ('partie',)),
+    _tq('qc_resolution_corporative', 'operation', 'resolution-corporative', 'Corporatif', 'Résolution corporative (Québec ou fédéral)',
+        'Structure d’une résolution du conseil d’administration ou des actionnaires : société, régime de constitution choisi explicitement, organe, '
+        'résolutions, signatures.',
+        ('résolution', 'résolution du conseil', 'résolution des actionnaires', 'résolution écrite'),
+        [('denomination', 'Dénomination de la société', ''), ('neq', 'Numéro d’entreprise (NEQ ou numéro de société fédérale)', ''),
+         ('organe', 'Organe (conseil d’administration ou actionnaires)', ''), ('date_resolution', 'Date de la résolution', ''),
+         ('objet_resolution', 'Objet', ''), ('texte_resolution', 'Texte des résolutions (numérotées)', ''), ('signataires', 'Signataires', '')],
+        _QC_REGIME_CLAUSES + [('ecrite', 'Résolution écrite signée par tous les membres de l’organe', True)],
+        ['# RÉSOLUTION', '{{denomination}} — {{neq}}'] + _QC_REGIME +
+        ['## Organe', '{{organe}}', '[[si ecrite]]', 'Résolution écrite signée par tous les membres habiles à voter [À VÉRIFIER : conditions selon le '
+         'régime de constitution et les statuts].', '[[fin]]', '## Objet', '{{objet_resolution}}', '## Résolutions', '{{texte_resolution}}',
+         '## Signatures', '{{signataires}}', 'Date : {{date_resolution}}'],
+        _QC_REGIME_SOURCES, ('société',)),
+    _tq('qc_registre_corporatif', 'operation', 'registre-corporatif', 'Corporatif', 'Registres corporatifs (Québec ou fédéral)',
+        'Structure des registres d’une société : régime de constitution choisi explicitement, registres tenus, personne qui les tient, mises à jour.',
+        ('registres corporatifs', 'livre des minutes', 'registre des administrateurs', 'registre des valeurs mobilières'),
+        [('denomination', 'Dénomination de la société', ''), ('neq', 'Numéro d’entreprise (NEQ ou numéro de société fédérale)', ''),
+         ('registres', 'Registres tenus (statuts, règlements, administrateurs, actionnaires, valeurs mobilières, procès-verbaux…)', ''),
+         ('tenue_par', 'Registres tenus par', ''), ('lieu_tenue', 'Lieu de tenue', ''), ('date_mise_a_jour', 'Date de mise à jour', '')],
+        _QC_REGIME_CLAUSES + [('particuliers_controle', 'Registre des particuliers ayant un contrôle important', False)],
+        ['# REGISTRES CORPORATIFS', '{{denomination}} — {{neq}}'] + _QC_REGIME +
+        ['## Registres tenus', '{{registres}}', '[[si particuliers_controle]]', '## Particuliers ayant un contrôle important', '[À VÉRIFIER : contenu '
+         'exigé selon le régime de constitution].', '[[fin]]', '## Tenue', 'Tenus par {{tenue_par}}, à {{lieu_tenue}}. Dernière mise à jour : '
+         '{{date_mise_a_jour}}.', '[À VÉRIFIER : registres obligatoires et délais de mise à jour selon le régime de constitution].'],
+        _QC_REGIME_SOURCES, ('société',)),
+    _tq('qc_convention_actionnaires', 'pacte', 'convention-actionnaires', 'Corporatif', 'Convention entre actionnaires (Québec ou fédéral)',
+        'Structure d’une convention entre actionnaires : société et régime de constitution choisi explicitement, actionnaires, gouvernance, transferts '
+        'd’actions, sortie, non-concurrence, règlement des différends.',
+        ('convention entre actionnaires', 'convention d’actionnaires', 'convention unanime des actionnaires'),
+        [('denomination', 'Dénomination de la société', ''), ('neq', 'Numéro d’entreprise', ''), ('actionnaires', 'Actionnaires (nom, actions détenues)', ''),
+         ('gouvernance', 'Conseil d’administration et décisions importantes', ''), ('transferts', 'Restrictions au transfert des actions', ''),
+         ('sortie', 'Mécanismes de sortie', ''), ('differends', 'Règlement des différends', ''), ('date_acte', 'Date', ''), ('ville', 'Lieu', '')],
+        _QC_REGIME_CLAUSES + [('unanime', 'Convention unanime des actionnaires', False), ('premier_refus', 'Droit de premier refus', False),
+                              ('achat_vente', 'Clause d’achat-vente', False), ('non_concurrence', 'Non-concurrence', False)],
+        ['# CONVENTION ENTRE ACTIONNAIRES', '{{denomination}} — {{neq}}'] + _QC_REGIME +
+        ['## Actionnaires', '{{actionnaires}}', '[[si unanime]]', '## Convention unanime', '[À VÉRIFIER : effets d’une convention unanime selon le régime '
+         'de constitution, pouvoirs retirés au conseil d’administration].', '[[fin]]', '## Gouvernance', '{{gouvernance}}',
+         '## Transferts d’actions', '{{transferts}}', '[[si premier_refus]]', '[À COMPLÉTER : droit de premier refus — avis, prix, délais].', '[[fin]]',
+         '[[si achat_vente]]', '[À COMPLÉTER : clause d’achat-vente — déclenchement, prix, paiement].', '[[fin]]', '## Sortie', '{{sortie}}',
+         '[[si non_concurrence]]', '## Non-concurrence', '[À COMPLÉTER : durée, territoire, activités — à vérifier].', '[[fin]]',
+         '## Règlement des différends', '{{differends}}', '', 'Fait à {{ville}}, le {{date_acte}}.'],
+        _QC_REGIME_SOURCES, ('actionnaires',)),
+]
+TEMPLATES56120 = QC56120
+_AIDE_REGIME = ('Choix explicite de l’avocat : cochez LSAQ (régime provincial) OU LCSA (régime fédéral), jamais les deux. Le régime n’est jamais déduit '
+                'de l’adresse du siège ni de la langue.')
+QUESTIONS.update({
+    'qc_mise_en_demeure': _q({'expediteur': 'parties', 'destinataire': 'parties', 'objet': 'operation', 'faits': 'operation', 'obligation': 'obligations',
+                              'montant': 'economie', 'delai_execution': 'duree', 'mode_transmission': 'conditions'},
+                             {'mode_transmission': 'Mode qui permet de prouver la remise (signification, notification par moyen technologique, autre).'},
+                             roles={'expediteur': 'client', 'destinataire': 'adverse'}),
+    'qc_convention_honoraires': _q({'client': 'parties', 'avocat': 'parties', 'objet_mandat': 'obligations', 'services_inclus': 'obligations',
+                                    'services_exclus': 'obligations', 'mode_honoraires': 'economie', 'taux_horaire': 'economie', 'forfait': 'economie',
+                                    'avance': 'economie', 'debours': 'economie', 'modalites_paiement': 'economie', 'taux_interets': 'economie'},
+                                   {'services_exclus': 'Ce qui n’est pas compris dans le mandat : à écrire, surtout pour un mandat à portée limitée.',
+                                    'avance': 'Une avance en fidéicommis n’est jamais un paiement de facture tant qu’un transfert justifié n’est pas enregistré.'},
+                                   [_signataires('fr', 'convention d’honoraires')], roles={'client': 'client'}),
+    'qc_demande_introductive': _q({'tribunal': 'litiges', 'district': 'litiges', 'numero_dossier': 'litiges', 'demandeur': 'parties', 'defendeur': 'parties',
+                                   'faits': 'operation', 'conclusions': 'operation', 'pieces': 'conditions'}, ia=True,
+                                  roles={'demandeur': 'client', 'defendeur': 'adverse'}),
+    'qc_defense': _q({'tribunal': 'litiges', 'district': 'litiges', 'numero_dossier': 'litiges', 'demandeur': 'parties', 'defendeur': 'parties',
+                      'admissions': 'operation', 'denegations': 'operation', 'moyens': 'operation', 'conclusions': 'operation', 'pieces': 'conditions'},
+                     ia=True, roles={'defendeur': 'client', 'demandeur': 'adverse'}),
+    'qc_declaration_serment': _q({'declarant': 'parties', 'qualite': 'parties', 'faits_numerotes': 'operation'},
+                                 {'faits_numerotes': 'Faits à la connaissance personnelle du déclarant, un par paragraphe numéroté.'}),
+    'qc_liste_pieces': _q({'tribunal': 'litiges', 'district': 'litiges', 'numero_dossier': 'litiges', 'partie': 'parties', 'pieces': 'conditions'}),
+    'qc_resolution_corporative': _q({'denomination': 'parties', 'neq': 'parties', 'organe': 'pouvoirs', 'objet_resolution': 'operation',
+                                     'texte_resolution': 'operation', 'signataires': 'pouvoirs'}, {'lsaq': _AIDE_REGIME, 'lcsa': _AIDE_REGIME}),
+    'qc_registre_corporatif': _q({'denomination': 'parties', 'neq': 'parties', 'registres': 'obligations', 'tenue_par': 'pouvoirs'},
+                                  {'lsaq': _AIDE_REGIME, 'lcsa': _AIDE_REGIME}),
+    'qc_convention_actionnaires': _q({'denomination': 'parties', 'neq': 'parties', 'actionnaires': 'parties', 'gouvernance': 'obligations',
+                                      'transferts': 'obligations', 'sortie': 'duree', 'differends': 'litiges'}, {'lsaq': _AIDE_REGIME, 'lcsa': _AIDE_REGIME},
+                                     [_signataires('fr', 'convention entre actionnaires')]),
+})

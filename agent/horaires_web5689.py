@@ -9,13 +9,14 @@ from zoneinfo import available_timezones
 
 from . import horaires_ia5689 as horaires
 from .common import Stop, load_matters, matter_display
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 LECTURE = ('horaires',)
 ECRITURE = ('horaires', 'horaires/apercu', 'horaires/derogation', 'horaires/derogation/retirer')
 JOURS_COURTS = ('Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim')
 JOURS_LONGS = ('Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche')
 FUSEAUX_PROPOSES = ('Europe/Paris', 'Europe/Brussels', 'Europe/Luxembourg', 'Europe/Monaco', 'Europe/Zurich', 'America/Guadeloupe', 'America/Martinique',
-                    'America/Cayenne', 'Indian/Reunion', 'Indian/Mayotte', 'Pacific/Noumea', 'Pacific/Tahiti', 'UTC')
+                    'America/Cayenne', 'Indian/Reunion', 'Indian/Mayotte', 'Pacific/Noumea', 'Pacific/Tahiti', 'America/Toronto', 'UTC')
 ICONE = ('<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/>'
          '<path d="M12 7v5l3 2"/></svg>')
 
@@ -201,5 +202,5 @@ def section_html(desk, prefix, owner, role, now=None):
             '<p class="ax-muted" id="h89-format">Heures au format 24 h, par exemple 18:00 ; 00:00 ou 24:00 pour minuit. Les jours choisis sont ceux où la plage commence. '
             'Une fin antérieure au début tombe le lendemain.</p><div id="h89-plages">%s</div>%s%s%s</form>%s</section>') % (
         politique['revision'], ICONE, e(etat['synthese']), e(_transition(desk, etat, now)), incident, notes, suspendus, tardives, droit,
-        ' aria-disabled="true"' if lecture else '', ' checked' if politique['enabled'] else '', off, e(politique['timezone'], quote=True), off, _fuseaux(),
+        ' aria-disabled="true"' if lecture else '', ' checked' if politique['enabled'] else '', off, e(politique['timezone'] if politique['revision'] else juridiction56120.fuseau(desk), quote=True), off, _fuseaux(),
         plages, vide, boutons, modele, _derogation(desk, etat, now, ecriture, owner, role))

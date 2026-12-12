@@ -70,7 +70,7 @@ def p111k_matrice(banc, s):
     totaux = {r.split('\t')[0].upper(): r for r in p.locator('table.b111-totaux tbody tr').all_inner_texts()}   # en-têtes en capitales (CSS)
     MESURES['totaux'] = totaux
     attendus = {'DROIT FRANÇAIS': '16 / 16', 'DROIT ANGLAIS (ANGLETERRE ET PAYS DE GALLES)': '7 / 16', 'DROIT ALLEMAND': '7 / 16', 'DROIT ESPAGNOL': '7 / 16',
-                'DROIT QUÉBÉCOIS (CANADA)': '4 / 32', 'DROIT DE L’ONTARIO (CANADA)': '4 / 32'}
+                'DROIT QUÉBÉCOIS (CANADA)': '5 / 32', 'DROIT DE L’ONTARIO (CANADA)': '4 / 32'}
     verifier(all(v in totaux.get(k, '') for k, v in attendus.items()), 'P111k matrice : totaux inattendus : %s' % totaux)
     verifier(_sans_defilement(p), 'P111k matrice : défilement horizontal de la page à 1920 × 1080')
     s.capture(_sortie(banc) / 'P111k-matrice-1920.png')

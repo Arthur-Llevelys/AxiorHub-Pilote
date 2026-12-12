@@ -188,6 +188,9 @@ def save_provider(desk, provider_id, provider_type, url, model, api_key='',
     url = _https_url(url, provider_type)
     if enabled and not allow_external:
         raise Stop('autorisation_donnees_externes_requise')
+    if enabled:   # 5.6.120 (lot QD, Q7) : cabinet québécois : IA externe activée seulement après une EFVP signée et favorable pour ce fournisseur
+        from .loi25_56120 import exiger_activation
+        exiger_activation(desk, provider_id, {'type': provider_type, 'url': url})
     try:
         monthly_budget_usd=float(monthly_budget_usd or 0);per_request_budget_usd=float(per_request_budget_usd or 0)
         input_usd_per_million=float(input_usd_per_million or 0);output_usd_per_million=float(output_usd_per_million or 0)

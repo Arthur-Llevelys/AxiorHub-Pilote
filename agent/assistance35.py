@@ -17,6 +17,7 @@ import re
 import secrets
 
 from .common import Stop, digest, fold
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 # 5.6.108 (lot T) : actions du module et champs admis par action (tout autre champ du formulaire est écarté à l'enfilage).
 CHAMPS = {
@@ -418,7 +419,7 @@ def billing_review(desk,args):
     stamp=datetime.fromisoformat(summary['last_sync'].replace('Z','+00:00'))
     if datetime.now(timezone.utc)-stamp>timedelta(hours=24):raise Stop('factures_a_actualiser')
     from zoneinfo import ZoneInfo
-    today=datetime.now(ZoneInfo('Europe/Paris')).date().isoformat()
+    today=datetime.now(juridiction56120.zone(desk)).date().isoformat()
     due=[x for x in summary['invoices'] if x['balance']>0 and x['due_date'] and
          x['due_date']<today and x['status'] not in ('cancelled','draft')]
     proposals=billing_proposals(desk,'pending',mid,50)

@@ -759,12 +759,20 @@ def _api(env, desk, auth, prefix, name, args, method):
 
 
 # ------------------------------------------------------------------------------------------------ Produire : trois vues, lecteur, Aujourd'hui
-VUES = (('creer', 'Créer'), ('livrables', 'Livrables'), ('modeles', 'Modèles'))
+VUES = (('cartes', 'Rédiger'), ('livrables', 'Livrables'), ('modeles', 'Modèles'))   # 5.6.120 (lot PR, PR1) : les cartes d'abord ; Livrables et Modèles en onglets
+# 5.6.120 (lot PR) : « Créer » (5.6.109) devient « Autres départs » de la vue Rédiger ; paramètres qui désignent la page Livrables (anciens liens)
+VUES_INTERNES = ('creer',)
+PARAMETRES_LIVRABLES = ('docs', 'curseur', 'run', 'job', 'output', 'project', 'id', 'type', 'matter')
 
 
 def vue_produire(args):
-    v = str((args or {}).get('vue') or '')
-    return v if v in dict(VUES) else 'livrables'
+    args = args or {}
+    v = str(args.get('vue') or '')
+    if v in dict(VUES) or v in VUES_INTERNES:
+        return v
+    if any(args.get(k) for k in PARAMETRES_LIVRABLES):
+        return 'livrables'
+    return 'cartes'
 
 
 def _matters_visibles(desk, hidden):
@@ -776,9 +784,16 @@ def _matters_visibles(desk, hidden):
 
 
 def nav_html(prefix, active):
-    return ('<nav class="v109-vues" aria-label="Vues de Produire">%s</nav>' % ''.join(
-        '<a href="%s"%s>%s</a>' % (e(prefix + '/production' + ('' if k == 'livrables' else '?vue=' + k), quote=True), ' aria-current="page"' if k == active else '', e(lib))
-        for k, lib in VUES))
+    courant = 'cartes' if active in VUES_INTERNES else active
+    liens = ''.join('<a href="%s"%s>%s</a>' % (e(prefix + '/production' + ('' if k == 'cartes' else '?vue=' + k), quote=True), ' aria-current="page"' if k == courant else '', e(lib))
+                    for k, lib in VUES)
+    try:   # 5.6.120 (lot PR) : « À relire » en onglet secondaire (sa page reste la destination principale)
+        from .shell501 import relire_separe
+        if relire_separe():
+            liens += '<a href="%s">À relire</a>' % e(prefix + '/a-relire', quote=True)
+    except Exception:   # noqa: BLE001 — l'onglet facultatif ne bloque jamais la barre
+        pass
+    return '<nav class="v109-vues" aria-label="Vues de Produire">%s</nav>' % liens
 
 
 def _creer_html(desk, prefix, hidden, role):
@@ -826,6 +841,9 @@ def vues_html(desk, prefix, owner, role, args):
     active = vue_produire(args)
     hidden = viewer_hidden() or frozenset()
     corps = ''
+    if active == 'cartes':   # 5.6.120 (lot PR, PR1-PR2) : « Que voulez-vous rédiger ? » en cartes, puis les questions en cartes
+        from .produire56120 import page_html as _cartes120
+        return nav_html(prefix, active) + _cartes120(desk, prefix, owner, role, args or {})
     if active == 'creer':
         corps = _creer_html(desk, prefix, hidden, role)
     elif active == 'modeles':

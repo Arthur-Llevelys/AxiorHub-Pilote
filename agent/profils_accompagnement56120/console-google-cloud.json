@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "id": "console-google-cloud",
+  "version": "1.0.0",
+  "nom": "Console Google Cloud (application OAuth du cabinet)",
+  "etat": "page_locale",
+  "origines": ["https://console.cloud.google.com"],
+  "origine_reglage": "",
+  "ressources": [],
+  "ressources_relevees": false,
+  "parcours": "Projet, API Google Calendar (et Gmail si le cabinet le choisit), écran de consentement, client OAuth.",
+  "agent_peut": [
+    "Ouvrir la page de l’étape dans la console.",
+    "Surligner le bouton ou le champ de l’étape.",
+    "Remplir les champs non secrets préparés : nom du projet, nom de l’application, adresse d’assistance, domaine autorisé, adresse de retour."
+  ],
+  "reserve_avocat": [
+    "Se connecter au compte Google (mot de passe, double authentification).",
+    "Accepter les conditions de Google Cloud et la politique des données utilisateur.",
+    "Cliquer « Créer », « Enregistrer », « Activer » ou « Publier l’application ».",
+    "Confirmer « Ranger au coffre » pour l’identifiant et le secret du client."
+  ],
+  "reperes": [
+    {"id": "nom-projet", "genre": "champ", "role": "textbox", "libelle": "nom du projet|project name", "selecteur": ""},
+    {"id": "nom-application", "genre": "champ", "role": "textbox", "libelle": "nom de l.application|app name", "selecteur": ""},
+    {"id": "adresse-assistance", "genre": "champ", "role": "textbox|combobox", "libelle": "adresse e-mail d.assistance|e-mail d.assistance|user support email", "selecteur": ""},
+    {"id": "contact", "genre": "champ", "role": "textbox", "libelle": "coordonn[ée]es du d[ée]veloppeur|adresses? e-mail de contact|contact information|email addresses", "selecteur": ""},
+    {"id": "domaine", "genre": "champ", "role": "textbox", "libelle": "domaine autoris[ée]|authorized domain", "selecteur": ""},
+    {"id": "nom-client", "genre": "champ", "role": "textbox", "libelle": "nom du client|^nom$|^name$", "selecteur": ""},
+    {"id": "uri-retour", "genre": "champ", "role": "textbox", "libelle": "uri de redirection|redirect uri|uris 1", "selecteur": ""},
+    {"id": "secret-client", "genre": "secret", "role": "textbox", "libelle": "code secret du client|client secret|mot de passe|password", "selecteur": ""},
+    {"id": "creer", "genre": "creation", "role": "button", "libelle": "cr[ée]er|create", "selecteur": ""}
+  ],
+  "connexion": [
+    {"etape": "Connexion au compte Google du cabinet (mot de passe, double authentification) : faite par l’avocat.", "indice": "connexion|se connecter|sign in"}
+  ],
+  "preuves": [
+    {"id": "client", "genre": "page", "libelle": "Client OAuth créé : identifiant affiché par la console, rangé au coffre sur confirmation."}
+  ],
+  "erreurs": [],
+  "interdites": [
+    {"id": "conditions", "libelle": "Accepter les conditions", "motifs": ["j.accepte", "accepter", "i agree", "agree", "accept"], "selecteurs": [], "requetes": [],
+     "message": "Accepter les conditions de Google engage le cabinet : cliquez vous-même."},
+    {"id": "creer", "libelle": "Créer", "motifs": ["cr[ée]er", "create"], "selecteurs": [], "requetes": [],
+     "message": "« Créer » est cliqué par l’avocat."},
+    {"id": "enregistrer", "libelle": "Enregistrer ou activer", "motifs": ["enregistrer", "save", "activer", "enable", "continuer", "continue", "suivant", "next"], "selecteurs": [], "requetes": [],
+     "message": "Enregistrer, activer ou continuer est cliqué par l’avocat."},
+    {"id": "publier", "libelle": "Publier l’application", "motifs": ["publier", "publish"], "selecteurs": [], "requetes": [],
+     "message": "Publier l’application est réservé à l’avocat."},
+    {"id": "supprimer", "libelle": "Supprimer ou désactiver", "motifs": ["supprimer", "delete", "d[ée]sactiver", "disable"], "selecteurs": [], "requetes": [],
+     "message": "Supprimer ou désactiver est réservé à l’avocat."},
+    {"id": "facturation", "libelle": "Facturation", "motifs": ["facturation", "billing", "paiement", "payment"], "selecteurs": [], "requetes": [],
+     "message": "Aucune opération de facturation n’est faite par l’agent."}
+  ],
+  "controle": "Essayé sur une fausse console locale ; à qualifier sur la console réelle. L’agent ne clique jamais : il ouvre, surligne et remplit les champs non secrets.",
+  "regles": ["rien_emis"],
+  "avertissements": [
+    "Mode accompagné désactivé par défaut ; chaque bouton qui engage le cabinet est cliqué par l’avocat."
+  ],
+  "etranger": "",
+  "api": "Aucune API utilisée : pages de la console seulement."
+}

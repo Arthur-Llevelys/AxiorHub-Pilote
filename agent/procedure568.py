@@ -267,18 +267,28 @@ def _inform(desk,run,matter,summary,events,warnings,recipe):
     # Le fallback interne est clair et n'invente jamais un client ou un dominus litis.
     known={str(x.get('email') or '').lower() for x in matter.get('correspondents',[]) if x.get('role') in ('client','tiers')}
     if profile.get('partner_email'):known.add(profile['partner_email'].lower())
+    if audience=='dominus_litis' and profile.get('dominus56120'):known.add(profile['dominus56120']['email'].lower())   # 5.6.120 (lot P2) : dominus litis inscrit au dossier
     from .mailbox import own_addresses as _own5656
     own=_own5656(desk.c['mail'])                              # 5.6.56
     if recipient.lower() not in known|own:raise Stop('destinataire_non_confirme')
     subject='[Projet] '+matter_display(matter)+' · '+PurePosixPath(run['path']).name
     body=greeting+',\n\nProjet d’information — à relire avant envoi.\n\n'+summary+'\n\n'
+    dominus=profile.get('dominus56120') or {}
+    if audience=='dominus_litis':   # 5.6.120 (lot P2) : référence en objet ; sans l'accord du client, signalé et limité aux dates (jamais le résumé)
+        if dominus.get('reference'):subject+=' · réf. '+dominus['reference']
+        if not dominus.get('accord'):
+            subject='[Accord du client à confirmer] '+subject
+            body=('À RETIRER AVANT ENVOI — Accord du client à confirmer : le client n’a pas encore autorisé l’information du dominus litis ; '
+                  'ce projet ne contient que les dates de procédure.\n\n'+greeting+',\n\nProjet d’information — à relire avant envoi.\n\n')
     if events:
         body+='Dates et échéances relevées :\n'+'\n'.join('– '+e['date']+' · '+e['title']+' ('+e['citation']+(' ; calcul proposé à contrôler' if e.get('derived') else '')+')' for e in events)+'\n\n'
     if audience=='confrere':body+='Merci de préciser les instructions de suite et les documents complémentaires utiles.\n\nConfraternellement,\n'
     elif audience=='client':body+='Merci de nous communiquer les documents ou précisions restant nécessaires, après vérification de la liste jointe au projet.\n\nBien cordialement,\n'
-    else:body+='Note interne : le destinataire client ou dominus litis reste à préciser dans le profil du dossier.\n'
-    if warnings:body+='\nPoints à contrôler :\n'+'\n'.join('– '+x for x in warnings)+'\n'
-    body+='\nSource : '+run['path']+'\n'+str(desk.c['mail'].get('signature') or '')
+    elif audience=='dominus_litis':body+='Nous restons à votre disposition pour tout complément.\n\nBien cordialement,\n'
+    else:body+='Note interne : le destinataire client ou dominus litis reste à préciser dans le profil du dossier (rôle du cabinet) ou dans la fiche du dossier (onglet Parties, rôle « Dominus litis »).\n'
+    restreint=audience=='dominus_litis' and not dominus.get('accord')   # 5.6.120 (lot P2) : ni points internes ni chemin sans l'accord du client
+    if warnings and not restreint:body+='\nPoints à contrôler :\n'+'\n'.join('– '+x for x in warnings)+'\n'
+    body+=('' if restreint else '\nSource : '+run['path'])+'\n'+str(desk.c['mail'].get('signature') or '')
     key=digest('document568-draft|'+run['id']);msg=build_draft(desk.c['mail'],recipient,subject,body,key);old=_previous(desk,run['id'],'inform_draft');box=Mailbox(desk.c['mail'])
     try:
         if box.find_own_draft(msg['Message-ID']):verified=box.verify_draft(msg)

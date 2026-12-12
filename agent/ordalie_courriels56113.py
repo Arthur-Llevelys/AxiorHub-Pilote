@@ -24,6 +24,7 @@ import json
 import re
 
 from .common import Stop
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 JOB_ETAPE = 'ordalie56113_courriels'          # worker : courriel suivant (lecture IMAP, préparation de la demande à Ordalie)
 JOB_SUITE = 'ordalie56113_courriels_suite'    # worker : réponse revenue → brouillon déposé, puis courriel suivant
@@ -93,7 +94,7 @@ def consigne_interdite(texte):
 def _fuseau(desk):
     try:
         from zoneinfo import ZoneInfo
-        return ZoneInfo(str(((desk.c.get('calendar') or {}).get('timezone')) or 'Europe/Paris'))
+        return ZoneInfo(str(juridiction56120.fuseau(desk)))
     except Exception:   # noqa: BLE001
         return timezone(timedelta(hours=1))
 

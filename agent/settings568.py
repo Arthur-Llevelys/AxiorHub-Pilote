@@ -4,6 +4,7 @@ import re
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .common import Stop, load_matters
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 ROLES = {
  'A0': ('Coordonnateur', 'Préparer les étapes et éviter les doublons'),
@@ -16,7 +17,7 @@ ROLES = {
  'A7': ('Diligences et trésorerie', 'Préparer des propositions, jamais une facture définitive'),
  'A8': ('Contrôle qualité', 'Contrôler les sources sans lever un refus de sécurité'),
 }
-DEFAULTS = {'enabled': False, 'primary_address': '', 'aliases': [], 'timezone': 'Europe/Paris',
+DEFAULTS = {'enabled': False, 'primary_address': '', 'aliases': [], 'timezone': juridiction56120.FUSEAU_PAR_DEFAUT,
  'autonomy': 'prepare', 'roles': list(ROLES), 'excluded_matters': [], 'matter_modes': {},
  'lookback_days': 14, 'followup_days': 7, 'briefing_time': '08:00',
  'weekdays': [0,1,2,3,4], 'quiet_start': '20:00', 'quiet_end': '07:30',
@@ -27,6 +28,7 @@ DEFAULTS = {'enabled': False, 'primary_address': '', 'aliases': [], 'timezone': 
 
 def profile(desk, owner='cabinet'):
     result = deepcopy(DEFAULTS)
+    result['timezone'] = juridiction56120.fuseau(desk)   # 5.6.120 (lot QA) : défaut = fuseau du cabinet (agenda, puis profil de juridiction)
     result.update(desk.settings('proactive568:profile:'+owner, {}))
     return result
 

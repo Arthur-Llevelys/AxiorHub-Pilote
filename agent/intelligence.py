@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 
 from .common import Stop,digest,fold,load_matters,private_json
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 from .dav import DAV,available_slots
 from .documents import extract
 from .index import DocumentIndex
@@ -217,7 +218,7 @@ def deadline_review(desk,args):
     if any(item['start'] for item in result['proposals']):
         try:
             cc=desk.c['calendar'];now=datetime.now(timezone.utc)
-            calendar_events=DAV(desk.c['nextcloud']).events(cc['urls'],now-timedelta(days=1),now+timedelta(days=366),cc['timezone'])
+            calendar_events=DAV(desk.c['nextcloud']).events(cc['urls'],now-timedelta(days=1),now+timedelta(days=366),juridiction56120.fuseau(desk))
         except Stop as ex:calendar_error=str(ex)
     count=0
     for item in result['proposals']:
@@ -334,8 +335,8 @@ def prepare_draft(desk,args):
         slots=[];rdv56116=None
         if style=='slots':
             cc=desk.c['calendar'];now=datetime.now(timezone.utc)
-            events=DAV(desk.c['nextcloud']).events(cc['urls'],now-timedelta(days=1),now+timedelta(days=cc.get('availability_days',10)+1),cc['timezone'])
-            slots=available_slots(events,now,cc)[:3];sources += [{'id':s['id'],'kind':'available_slot',**s} for s in slots]
+            events=DAV(desk.c['nextcloud']).events(cc['urls'],now-timedelta(days=1),now+timedelta(days=cc.get('availability_days',10)+1),juridiction56120.fuseau(desk))
+            slots=available_slots(events,now,{**cc,'timezone':juridiction56120.fuseau(desk)})[:3];sources += [{'id':s['id'],'kind':'available_slot',**s} for s in slots]
         else:   # 5.6.116 (C2) : demande de rendez-vous (choix, instruction ou courriel reçu) : créneaux libres de TOUS les agendas reliés
             from . import creneaux56116 as _c116
             rdv56116=_c116.preparer(desk,args,instruction,mail,key)

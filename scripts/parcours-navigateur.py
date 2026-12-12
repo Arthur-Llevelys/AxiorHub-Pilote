@@ -1061,10 +1061,20 @@ def p96f1_accueil(banc, s):
             verifier(boite and _sans_recouvrement(carte, boite), 'la carte météo recouvre %s' % bouton)
         verifier(carte['x'] > 960 and carte['y'] < 300, 'la carte météo n’est pas à droite de l’en-tête : %s' % carte)
         verifier('Données météo fournies par OpenWeather' in p.locator('#f96-meteo').inner_text(), 'attribution absente')
+        # 5.6.120 : l'icône du jour est visible (au moins 30 px) et en couleur (les parties colorées ont un remplissage ou un trait non gris)
+        icone = p.locator('#f96-meteo .f96-meteo-jour .f96-icone')
+        boite_icone = icone.bounding_box() if icone.count() else None
+        verifier(boite_icone and boite_icone['width'] >= 30 and boite_icone['height'] >= 30, 'icône météo du jour absente ou trop petite : %s' % boite_icone)
+        couleurs = icone.evaluate("s => [...s.querySelectorAll('[class]')].map(n => getComputedStyle(n).fill + ' ' + getComputedStyle(n).stroke)")
+        verifier(any(any(int(x) for x in re.findall(r'\d+', c)[:3]) and len(set(re.findall(r'\d+', c)[:3])) > 1 for c in couleurs), 'icône météo sans couleur : %s' % couleurs)
+        if getattr(banc, 'sortie', None):
+            p.locator('#f96-meteo').screenshot(path=str(Path(banc.sortie) / 'P96F1-meteo.png'))
         ys = [p.locator(sel).bounding_box()['y'] for sel in ('#ax95-actuellement', '.f96-rang', '#a89-travail')]
         verifier(ys == sorted(ys), 'ordre des zones inattendu : %s' % ys)
         # 5.6.98 : la colonne de gauche du rang porte les routines puis « À décider » ; c'est elle qui fait face à « Ma journée »
-        gauche, droite = p.locator('.f96-rang > .f98-gauche').bounding_box(), p.locator('.f96-journee').bounding_box()
+        gauche = p.locator('.f96-rang > .f98-gauche').bounding_box()
+        # 5.6.120 : la colonne de droite peut commencer par « Situation du cabinet » (au-dessus de « Ma journée ») : c'est elle qui fait face
+        droite = (p.locator('.f96-rang > .f120-droite') if p.locator('.f96-rang > .f120-droite').count() else p.locator('.f96-journee')).bounding_box()
         verifier(gauche and 1.6 < gauche['width'] / droite['width'] < 2.4 and abs(gauche['y'] - droite['y']) < 40, 'rang non réparti en 2/1 : %s / %s' % (gauche, droite))
         decider = p.locator('#f96-decider').bounding_box()
         verifier(decider and abs(decider['x'] - gauche['x']) < 2 and decider['y'] > gauche['y'], '« À décider » hors de la colonne de gauche, sous les routines : %s' % decider)
@@ -1616,8 +1626,14 @@ def p97f_panneau(banc, s):
     verifier(p.evaluate('!!document.activeElement && document.activeElement.classList.contains("mission567-choice")'), 'le choix du dossier n’a pas le focus')
     for sel, nom in (('#ws-ai-current .mission567-choice', 'la liste des dossiers'), ('#ws-ai-current [data-mission-control="resolve"]', '« Lancer dans ce dossier »')):
         verifier(p.evaluate(DANS_LA_VUE96, sel), '%s hors de la vue du volet (1920 × 950)' % nom)
-    bouton = carte.locator('[data-mission-control="resolve"]')
-    verifier(bouton.is_disabled(), '« Lancer dans ce dossier » actif sans dossier choisi')
+    bouton = carte.locator('[data-mission-control="resolve"]:not([data-matter])')
+    # 5.6.120 : sans choix, le bouton n'est plus désactivé en silence : le clic n'envoie rien et dit quoi faire sous la liste
+    verifier(bouton.get_attribute('aria-disabled') == 'true', '« Lancer dans ce dossier » présenté comme actif sans dossier choisi')
+    avant = len(corps)
+    bouton.click(force=True)   # aria-disabled : Playwright attendrait un bouton « actif » ; une souris, elle, clique
+    p.wait_for_selector('#ws-ai-current .mission120-aide:not([hidden])', timeout=3000)
+    verifier('Choisissez d’abord le dossier' in carte.locator('.mission120-aide').inner_text(), 'aucune explication après un clic sans dossier choisi')
+    verifier(len(corps) == avant and _missions97(banc)[0]['state'] == 'decision', 'un clic sans dossier choisi a envoyé quelque chose')
     m = _missions97(banc)
     verifier(len(m) == 1 and m[0]['state'] == 'decision' and not m[0]['job_id'], 'mission attendue en attente du choix, sans travail : %s' % m)
     if getattr(banc, 'sortie', None):
@@ -2165,6 +2181,44 @@ import parcours_p119r   # noqa: E402 — 5.6.119 (audit 5.6.118, R04) : interfac
 PARCOURS = PARCOURS + parcours_p119r.PARCOURS
 import parcours_p119w   # noqa: E402 — 5.6.119 (lot V) : volet de l'assistant allégé (réponse visible, une ligne d'actions, Réessayer, rangée d'envoi en icônes, Ctrl+Entrée) et contrastes du mode sombre ≥ 4,5:1 (volet et écrans principaux ; 1920, 390 px)
 PARCOURS = PARCOURS + parcours_p119w.PARCOURS
+import parcours_p120s   # noqa: E402 — 5.6.120 (lot S2) : messagerie Microsoft 365 sans mot de passe — avertissement, connexion (faux Microsoft), tests de lecture et d’envoi par XOAUTH2 sans message, mode Microsoft (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p120s.PARCOURS
+import parcours_p120m   # noqa: E402 — 5.6.120 (lot M) : messagerie par adresse et mot de passe — serveurs trouvés, motif d’un refus, réglage à la main prérempli, test réussi puis enregistrement, Outlook.com vers la connexion Microsoft, carte du guide (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p120m.PARCOURS
+import parcours_p120a   # noqa: E402 — 5.6.120 (lot AV) : carte de l'avatar sur Aujourd'hui — clic (accueil dit, à l'écoute, fenêtre flottante non ouverte), second clic (micro coupé), « + », clavier, micro refusé, dictée absente, sombre, contrastes, 390 px
+PARCOURS = PARCOURS + parcours_p120a.PARCOURS
+import parcours_p120f   # noqa: E402 — 5.6.120 (lot FO) : carte « Accueil téléphonique » (Paramètres, guide, /accueil-administratif) — Twilio ou Fonoster, ligne SIP fictive, jeton de liaison jamais affiché, installation « Bientôt disponible », état et appel d’essai simulé (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p120f.PARCOURS
+import parcours_p120c   # noqa: E402 — 5.6.120 (lot CX) : connexions guidées — agenda Nextcloud par la page de Nextcloud, assistants Google et Microsoft pas à pas, mode accompagné sur une fausse console (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p120c.PARCOURS
+import parcours_p120p   # noqa: E402 — 5.6.120 (lot P) : « Analyse les documents de procédure ci-joints… » dans le volet → plan avant l’envoi → carte unique « Résultat à valider » → dates cochées par agenda (Google en échec repris seul) → brouillon déposé (faux IMAP), rien d’envoyé (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p120p.PARCOURS
+import parcours_p120r   # noqa: E402 — 5.6.120 (lot PR) : Produire en cartes — carte → questions en cartes → récapitulatif → mission ; volet « Je vois », « Cherche dans le dossier », « Retiens » à la voix, contexte d’écran joint à la demande ; assignation en cartes ; 1920 et 390 px, clair et sombre
+PARCOURS = PARCOURS + parcours_p120r.PARCOURS
+import parcours_p120x   # noqa: E402 — 5.6.120 (lot MM) : missions guidées — Prospect (courriel → carte à quatre éléments → barème → lettre de mission → brouillon avec le PDF exact) et Contentieux (nouveautés, dates, projet mis à jour sans perdre les corrections, bordereau, version remise, compte rendu) ; 1920 et 390 px
+PARCOURS = PARCOURS + parcours_p120x.PARCOURS
+import parcours_p120q   # noqa: E402 — 5.6.120 (lot QA) : droit applicable — réglage du cabinet avec l’écran « ce qui change », confirmation journalisée, champ « Droit applicable » du dossier (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p120q.PARCOURS
+import parcours_p120e   # noqa: E402 — 5.6.120 (lot EC) : espace client — invitation relue et lien rendu une fois, version exacte publiée, activation avec double authentification obligatoire, Accueil et Documents (390, 1920 px, sombre), fichier piégé refusé, cloisonnement, « Voir comme ce client », révocation
+PARCOURS = PARCOURS + parcours_p120e.PARCOURS
+import parcours_p120b   # noqa: E402 — 5.6.120 (lot AB) : Situation du cabinet et du dossier — quatre rubriques, vue détaillée, synthèse sourcée IA en pause, confrère désigné, relais, confrère limité au dossier délégué, interventions, révocation (1920, 390 px, sombre)
+PARCOURS = PARCOURS + parcours_p120b.PARCOURS
+import parcours_p120xm   # noqa: E402 — 5.6.120 (lot MM, MM3) : modèles de mission métier expérimentaux — prud’hommes depuis Produire (calculs par le code), désordres après travaux depuis la fiche du dossier (index, chronologie, preuves rattachées) ; 1920 et 390 px
+PARCOURS = PARCOURS + parcours_p120xm.PARCOURS
+import parcours_p120qb   # noqa: E402 — 5.6.120 (lot QB) : version Québec — délais du registre québécois et ordonnance du dossier qui prime, états d’un acte jusqu’à « accepté » (refus sans preuve), circuit Lexius, ouverture de mandat, services français masqués (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p120qb.PARCOURS
+import parcours_p120qc   # noqa: E402 — 5.6.120 (lot QC) : facturation d’un cabinet québécois (taux datés, lieu de fourniture, TPS et TVQ en CAD) et relevé du fidéicommis (couverture, avance ≠ règlement, contre-écriture, export CSV) ; 1920 et 390 px
+PARCOURS = PARCOURS + parcours_p120qc.PARCOURS
+import parcours_p120qd   # noqa: E402 — 5.6.120 (lot QD) : version Québec — Confidentialité et Loi 25 (EFVP signée, flux et entente, incident, demande), sources (liens seulement), langue, registres des entreprises (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p120qd.PARCOURS
+import parcours_p120st   # noqa: E402 — 5.6.120 (lot ST) : standard du cabinet — quatre rubriques, appel simulé par le pont factice (annonce de l’assistante automatique, urgence, créneau « à confirmer », message audio et transcription), conservation proposée, appel confié à l’assistante, IA en pause (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p120st.PARCOURS
+import parcours_p120pv   # noqa: E402 — 5.6.120 (lot PV2) : plusieurs postes sans serveur — relier, rôle à l'adhésion, « Ne rien perdre », autorité de secours, fusion des champs distincts, conflit tranché, bascule (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p120pv.PARCOURS
+import parcours_p120pv3   # noqa: E402 — 5.6.120 (lots PV3, PV6) : méthodes du cabinet — exporter, importer en aperçu (conflit gardé local, décision appliquée), parcours signé, quarantaine, relecture par l’avocat, expérimental dans Produire, paquet piégé refusé ; 1920 et 390 px
+PARCOURS = PARCOURS + parcours_p120pv3.PARCOURS
+import parcours_p120pv5   # noqa: E402 — 5.6.120 (lot PV5) : de la demande au règlement, IA en pause, à la main — accord inscrit puis signé, version remise au registre des remises, forfait facturable, facture préparée, émise et réglée, engagements restants (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p120pv5.PARCOURS
 import parcours_p118u   # noqa: E402 — 5.6.118 (lot L, L1 à L4) : bout en bout — pagination annulée, dix courriels sans quitter le lecteur, IA en pause et reprise sans perte, réseau coupé après une écriture, accès révoqué, tailles (1920, 1024 × 576, 390 px) ; en dernier
 PARCOURS = PARCOURS + parcours_p118u.PARCOURS
 
@@ -2360,6 +2414,42 @@ TOUCHE = {
     'P119x': ('agent/creneaux56119.py', 'agent/static/v56119-creneaux.*', 'agent/agenda5697.py', 'agent/web.py'),
     'P119y': ('agent/carte_mentale56119.py', 'agent/static/v56119-dossier.*', 'agent/dossiers_ui5697.py'),
     'P119z': ('agent/impot_latent56119.py', 'agent/static/v56119-dossier.*', 'agent/dossiers_ui5697.py'),
+    'P120pv': ('agent/sync56120_postes.py', 'agent/sync56120_domaines.py', 'agent/sync56108*.py', 'agent/static/v56120-postes.css', 'agent/liaison56103.py',
+               'scripts/parcours_p108s.py'),
+    'P120m': ('agent/autoconfig56120.py', 'agent/static/v56120-autoconfig.js', 'agent/avocatfr56106.py', 'agent/config567.py', 'agent/web567.py',
+              'agent/parametres5621.py', 'agent/guide5631.py', 'tests/faux_messagerie56120.py'),
+    'P120xa': ('agent/modeles_mission56120.py', 'agent/static/v56120-modeles-mission.*', 'agent/questionnaire56117.py', 'agent/missions567.py', 'agent/static/v567.js'),
+    'P120xc': ('agent/modeles_mission56120.py', 'agent/static/v56120-modeles-mission.*', 'agent/dossier5679.py', 'agent/procedure568.py', 'agent/pieces56117.py'),
+    'P120xm': ('agent/modeles_metier56120.py', 'agent/modeles_mission56120.py', 'agent/static/v56120-modeles-mission.*', 'agent/produire56120.py',
+               'agent/dossier5679.py'),   # 5.6.120 (lot MM, MM3)
+    'P120pv3': ('agent/methodes56120.py', 'agent/static/v56120-methodes.*', 'agent/export5688.py', 'agent/modeles_mission56120.py', 'agent/produire56120.py',
+                'agent/parametres5621.py', 'agent/competences5683.py'),   # 5.6.120 (lots PV3, PV6)
+    'P120pv5': ('agent/modeles_mission56120.py', 'agent/static/v56120-modeles-mission.*', 'agent/facturation5653.py', 'agent/honoraires5697.py',
+                'agent/remises5697.py', 'agent/gestion56109.py'),   # 5.6.120 (lot PV5)
+    'P120p': ('agent/procedure56120.py', 'agent/static/v56120-procedure.*', 'agent/procedure5632.py', 'agent/procedure568.py', 'agent/executeur56118.py',
+              'agent/missions567.py', 'agent/pilote5613.py', 'agent/web5632.py', 'agent/web567.py', 'agent/static/v567.js', 'agent/improvements36.py',
+              'agent/fiche5698.py', 'agent/calendar568.py', 'tests/fake_imap440.py'),   # 5.6.120 (lot P)
+    'P120r': ('agent/produire56120.py', 'agent/static/v56120-produire.*', 'agent/artefacts56109.py', 'agent/questionnaires56108.py', 'agent/mission_web5697.py',
+              'agent/static/v567.js', 'agent/static/v568.js', 'agent/missions567.py', 'agent/integration.py', 'agent/web.py'),   # 5.6.120 (lot PR)
+    'P120b': ('agent/situation56120.py', 'agent/situation_web56120.py', 'agent/static/v56120-situation.*', 'agent/membres5650.py', 'agent/acces5697.py',
+              'agent/accueil5689.py', 'agent/dossier5679.py', 'agent/relecture56100.py'),   # 5.6.120 (lot AB)
+    'P120a': ('agent/avatar_accueil56120.py', 'agent/static/v56120-avatar.*', 'agent/static/v568.js', 'agent/accueil_web5696.py', 'agent/accueil5689.py',
+              'agent/static/v5696-accueil.js', 'agent/static/v5696-avatar.js', 'agent/assistant567.py', 'agent/web568.py', 'agent/voice568.py'),   # 5.6.120 (lot AV)
+    'P120c': ('agent/nextcloud_agenda56120.py', 'agent/assistants_connexion56120.py', 'agent/connexions_web56120.py', 'agent/accompagnement56120.py',
+              'agent/transfert_poste56120.py', 'agent/static/v56120-connexions.*', 'agent/google5697.py', 'agent/microsoft56103.py', 'tests/faux_connexions56120.py'),
+    'P120s': ('agent/messagerie_microsoft56120.py', 'agent/messagerie_microsoft_web56120.py', 'agent/static/v56120-messagerie.js', 'agent/microsoft56103.py',
+              'agent/mailbox.py', 'agent/send490.py', 'agent/config567.py', 'agent/web567.py', 'agent/parametres5621.py'),
+    'P120q': ('agent/juridiction56120.py', 'agent/fiche_ui5698.py', 'agent/parametres5621.py', 'agent/bibliotheque5639.py', 'agent/web440.py',
+              'agent/standalone_auth.py', 'agent/static/v5697-dossiers.js', 'agent/profil56120.py', 'agent/identites56120.py'),   # 5.6.120 (lots QA, QA2)
+    'P120qb': ('agent/quebec_web56120.py', 'agent/delais_qc56120.py', 'agent/actes_qc56120.py', 'agent/mandat_qc56120.py', 'agent/bibliotheque_qc56120.py',
+               'agent/vocabulaire_qc56120.py', 'agent/data/regles_delais_caqc56120.json', 'agent/juridiction56120.py', 'agent/profil56120.py',
+               'agent/envoi_portail56111.py', 'agent/fiche_ui5698.py', 'agent/static/v56120-qb.css', 'agent/static/v5697-dossiers.js'),   # 5.6.120 (lot QB)
+    'P120qc': ('agent/taxes_ca56120.py', 'agent/fideicommis56120.py', 'agent/facturation5653.py', 'agent/web5653.py', 'agent/modeles5653.py',
+               'agent/data/modeles56120/*', 'agent/static/v5653.js', 'agent/profil56120.py', 'agent/juridiction56120.py'),   # 5.6.120 (lot QC)
+    'P120st': ('agent/standard56120.py', 'agent/standard_web56120.py', 'agent/static/v56120-standard.*', 'agent/web567.py', 'agent/telephonie56120.py',
+               'agent/creneaux56116.py', 'agent/agenda5634.py', 'agent/export5688.py'),
+    'P120f': ('agent/telephonie56120.py', 'agent/fonoster_serveur56120.py', 'configure-fonoster-serveur.py', 'agent/fonoster56119.py',
+              'agent/static/v56119-fonoster.js', 'agent/guide5631.py', 'agent/web567.py', 'agent/config567.py', 'tests/faux_fonoster56119.py'),
     'P119i': ('agent/fonoster56119.py', 'agent/reception567.py', 'agent/static/v56119-fonoster.js', 'agent/config567.py', 'agent/web567.py',
               'agent/parametres5621.py', 'tests/faux_fonoster56119.py'),
     'P119d': ('agent/corrections56119.py', 'agent/memoire5688.py', 'agent/livrables5689.py'),

@@ -31,6 +31,7 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from .common import Stop
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 PREFIXE = 'm56109/historique/'
 LECTURES = ('fils', 'fil', 'messages', 'recherche', 'exporter', 'a-attribuer', 'brouillon', 'membres', 'groupes', 'corbeille', 'politique')
@@ -735,7 +736,7 @@ def exporter(desk, qui, thread_id, format_='md'):
         if page['next'] is None:
             break
         apres = page['next']
-    paris = ZoneInfo('Europe/Paris')
+    paris = juridiction56120.zone(desk)
 
     def local(iso):
         try:
@@ -744,7 +745,7 @@ def exporter(desk, qui, thread_id, format_='md'):
             return ''
     manifeste = {'pieces_jointes': 'non exportées (export séparé, sur sélection)', 'messages_masques': sum(1 for m in tous if m['masque']),
                  'sources': 'références seulement (identifiant, titre, dossier)'}
-    donnees = {'schema': 'historique_ia/1', 'exporte_le_utc': maintenant(), 'zone_affichage': 'Europe/Paris',
+    donnees = {'schema': 'historique_ia/1', 'exporte_le_utc': maintenant(), 'zone_affichage': str(paris.key),
                'discussion': {k: fil.get(k) for k in ('id', 'title', 'matter', 'created', 'updated')}, 'role_acces': fil['role_acces'],
                'messages': [{k: m[k] for k in ('id', 'role', 'contenu', 'etat', 'etat_source', 'job_id', 'sources', 'created')} for m in tous],
                'manifeste': manifeste}
@@ -934,7 +935,7 @@ def api(env, desk, auth, prefix, name, args, method):
 # ------------------------------------------------------------------------------------------------ vue agrandie : /assistant (nouvelle interface)
 def _date_locale(iso):
     try:
-        return datetime.fromisoformat(str(iso)).astimezone(ZoneInfo('Europe/Paris')).strftime('%d/%m/%Y %H:%M')
+        return datetime.fromisoformat(str(iso)).astimezone(juridiction56120.zone()).strftime('%d/%m/%Y %H:%M')
     except (TypeError, ValueError):
         return ''
 

@@ -22,6 +22,7 @@ import re
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .common import Stop, digest, fold, load_matters
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 KINDS = {'briefing': 'Briefing du matin', 'tri': 'Tri matinal des courriels', 'bilan': 'Bilan de la semaine'}
 
@@ -113,7 +114,7 @@ def ensure_schema(desk):
 
 def tz(desk):
     try:
-        return ZoneInfo(desk.c.get('calendar', {}).get('timezone', 'Europe/Paris'))
+        return ZoneInfo(juridiction56120.fuseau(desk))
     except ZoneInfoNotFoundError:
         return timezone.utc
 

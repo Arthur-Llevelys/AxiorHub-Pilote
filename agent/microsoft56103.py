@@ -200,13 +200,26 @@ def normaliser(portee):
     return p.lower()
 
 
+def interdites(portees_liste):
+    """5.6.120 (lot S2) : portées interdites d'une liste, sous leur nom court QUELLE QUE SOIT la ressource : ``SMTP.Send``,
+    ``https://outlook.office.com/SMTP.Send`` ou ``https://graph.microsoft.com/Mail.Send`` sont refusées de la même façon pour une connexion
+    Graph. Seule la connexion « messagerie » (``messagerie_microsoft56120``) admet SMTP.Send et IMAP.AccessAsUser.All, avec ses propres tables."""
+    trouvees = set()
+    for p in portees_liste or ():
+        p = str(p or '').strip()
+        nom = (p.rsplit('/', 1)[-1] if '://' in p else p).lower()
+        if normaliser(p) in INTERDITES or nom in INTERDITES:
+            trouvees.add(nom)
+    return trouvees
+
+
 def portees(capacites):
     """Portées demandées pour des capacités ; garde-fou : refus d'une capacité inconnue ou d'une portée interdite."""
     voulues = sorted(set(capacites or ()))
     if not voulues or any(c not in CAPACITES for c in voulues):
         raise Stop('microsoft56103_capacite_inconnue')
     liste = list(BASE) + sorted({p for c in voulues for p in CAPACITES[c]})
-    if {normaliser(p) for p in liste} & INTERDITES:
+    if interdites(liste):
         raise Stop('microsoft56103_portee_interdite')
     return ' '.join(liste)
 
@@ -701,7 +714,7 @@ def _finaliser(desk, conn_id, generation, jeton, mode, cid, tentative='', flux_i
     if not acces or str(jeton.get('token_type') or 'Bearer').lower() != 'bearer':
         raise Stop('microsoft56103_autorisation_refusee')
     accordees = {normaliser(p) for p in str(jeton.get('scope') or '').split()}
-    if accordees & INTERDITES:                       # garde-fou : un jeton capable d'envoyer n'est jamais conservé
+    if interdites(str(jeton.get('scope') or '').split()):                       # garde-fou : un jeton capable d'envoyer n'est jamais conservé
         desk.audit('microsoft56103_portee_interdite', {'mode': mode})
         raise Stop('microsoft56103_portee_interdite_accordee')
     utiles = [c for c in CAPACITES if all(normaliser(p) in accordees for p in CAPACITES[c])]
@@ -823,7 +836,7 @@ def _renouveler(desk, row):
         acces = str(neuf.get('access_token') or '')
         if not acces:
             raise Stop('microsoft56103_reponse_invalide')
-        if {normaliser(p) for p in str(neuf.get('scope') or '').split()} & INTERDITES:
+        if interdites(str(neuf.get('scope') or '').split()):
             _marquer_a_reconnecter(desk, row, 'portee_interdite')
             raise Stop('microsoft56103_portee_interdite_accordee')
         desk.db.execute('BEGIN IMMEDIATE')

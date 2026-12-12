@@ -255,14 +255,20 @@ def setup_missing(desk):
     ent = fact.entity(desk)
     ident, fis = ent['identite'], ent['fiscal']
     missing = []
+    from .juridiction56120 import controles_francais
+    fr = controles_francais(desk)   # 5.6.120 (lot QA2) : SIREN, régime de TVA et IBAN pour un cabinet de droit français seulement
     if not ident.get('nom'):
         missing.append('nom du cabinet')
-    if not ident.get('siren'):
+    if fr and not ident.get('siren'):
         missing.append('SIREN')
     if not (ident.get('adresse_ligne1') and ident.get('ville')):
         missing.append('adresse')
-    if fis.get('regime_cabinet') not in ('normal', 'franchise'):
+    if fr and fis.get('regime_cabinet') not in ('normal', 'franchise'):
         missing.append('régime de TVA')
-    if not ident.get('iban'):
+    if fr and not ident.get('iban'):
         missing.append('IBAN')
+    if not fr:
+        from .profil56120 import profil_cabinet
+        if not profil_cabinet(desk)['banque'] and not ident.get('iban'):
+            missing.append('coordonnées bancaires (transit, institution, compte : Paramètres › Cabinet)')
     return missing

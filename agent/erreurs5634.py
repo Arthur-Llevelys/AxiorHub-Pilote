@@ -59,6 +59,12 @@ def provider_error(body):
     out = {k: str(source[k]) for k in ('type', 'code', 'param', 'status') if isinstance(source.get(k), (str, int)) and re.fullmatch(r'[A-Za-z0-9_.\[\]-]{1,60}', str(source[k]))}
     if isinstance(error, str) and re.fullmatch(r'[a-z_]{3,40}', error):   # 5.6.97 (lot gmail) : code d'erreur OAuth (RFC 6749, « invalid_grant »)
         out['oauth'] = error
+    if isinstance(error, dict):   # 5.6.120 (lot CX) : raison structurée d'une erreur d'API Google (SERVICE_DISABLED, accessNotConfigured…), jamais le message libre
+        for detail in list(error.get('details') or [])[:10] + list(error.get('errors') or [])[:10]:
+            raison = detail.get('reason') if isinstance(detail, dict) else None
+            if isinstance(raison, str) and re.fullmatch(r'[A-Za-z_]{3,60}', raison):
+                out['reason'] = raison
+                break
     return {k: v for k, v in out.items() if not v.startswith('sk-')}
 
 
@@ -170,6 +176,10 @@ MESSAGES = {
     'second_emplacement_absent': 'Aucun second emplacement n’est réglé.',
     'second_emplacement_non_autorise': 'Cochez l’autorisation de dépôt automatique pour cet emplacement.',
     'second_emplacement_invalide': 'Réglages du second emplacement incomplets ou invalides.',
+    'dossier_sauvegarde_invalide': 'Indiquez le chemin complet d’un dossier situé sur un disque externe ou un dossier réseau (NAS), hors du dossier d’AxiorHub.',   # 5.6.120 (lot PV2)
+    'dossier_sauvegarde_absent': 'Dossier de sauvegarde introuvable : branchez le disque externe ou vérifiez l’accès au dossier réseau, puis recommencez.',   # 5.6.120 (lot PV2)
+    'dossier_sauvegarde_inaccessible': 'Écriture impossible dans le dossier de sauvegarde (droits, place ou disque retiré) : l’archive locale reste vérifiée.',   # 5.6.120 (lot PV2)
+    'dossier_sauvegarde_nom_pris': 'Une autre archive porte déjà ce nom dans le dossier de sauvegarde : rien n’a été écrasé.',   # 5.6.120 (lot PV2)
     'identifiants_second_emplacement_requis': 'Indiquez l’identifiant et le mot de passe (ou les clés S3) de cet emplacement.',
     'verification_distante_echouee': 'La copie relue au second emplacement ne correspond pas à l’archive : elle a été retirée.',
     'reponse_s3_invalide': 'Réponse inattendue du stockage S3.',
@@ -449,6 +459,7 @@ MESSAGES = {
     'portee_apprentissage_invalide': 'Portée inconnue (ce document, ce dossier ou mon style).',   # 5.6.51
     'categorie_correction_invalide': 'Catégorie de correction inconnue.',   # 5.6.51
     'correction_factuelle_hors_style': 'Une correction de faits, d’attribution, de classement ou de stratégie ne peut pas devenir une préférence de style.',   # 5.6.51
+    'apprentissage_suspendu': 'Correction non retenue : un contrôle des données du dossier (parties, réglage de la mémoire ou politique du cabinet) est illisible. Rien n’a été appris ; réessayez plus tard.',   # 5.6.120 (lot AU)
     'dossier_requis': 'Dossier requis.',   # 5.6.51
     'document_requis': 'Document requis.',   # 5.6.51
     'etat_regle_invalide': 'État de règle inconnu.',   # 5.6.51
@@ -571,6 +582,7 @@ MESSAGES = {
     'niveau_invalide': 'Niveau de complexité inconnu.',   # 5.6.53
     'numerotation_concurrente': 'Une autre émission a eu lieu au même instant : réessayez (aucun numéro n’a été perdu ni doublé).',   # 5.6.53
     'numerotation_par_outil_de_reference': 'La numérotation relève de l’outil de référence choisi (Invoice Ninja ou Pennylane) : AxiorHub ne délivre pas de second numéro.',   # 5.6.53
+    'numerotation_unique_plusieurs_postes': 'Plusieurs postes synchronisés : la numérotation des factures relève de l’outil de facturation en ligne (Invoice Ninja ou équivalent). Choisissez-le comme autorité de numérotation ; AxiorHub ne délivre pas de numéro local.',   # 5.6.120 (lot PV2)
     'pdf_a_indisponible': 'Conversion PDF/A indisponible (LibreOffice) : les fichiers Word et XML restent produits.',   # 5.6.53
     'pdf_non_modifiable': 'Le PDF produit ne permet pas d’y joindre le XML sans réécriture : facture non Factur-X.',   # 5.6.53
     'preuve_accord_requise': 'Indiquez la preuve de l’accord (document signé ou courriel d’accord confirmé par vous).',   # 5.6.53
@@ -635,12 +647,27 @@ def explain(code, detail=None):
     st, svc = d.get('stage', ''), d.get('service', '')
     where = (' — étape : %s' % STAGES.get(st, st)) if st else ''
     ref = (' (réf. %s)' % d['correlation_id']) if d.get('correlation_id') else ''
+    if code == 'regles_francaises_non_applicables':   # 5.6.120 (lot QB) : moteur français refusé pour un dossier d'un autre droit
+        from .delais_qc56120 import MESSAGES as _messages_qb
+        return _messages_qb[code] + ref
     if code == 'demonstration_hors_ligne':   # 5.6.107 (lot M) : mode Démo, aucune connexion extérieure
         from .demo56107 import MESSAGES as _messages107
         return _messages107[code]
     if 'essais_restants56111' in d:   # 5.6.111 (lot C, C03) : code faux d'une confirmation bornée, avec le nombre d'essais restants
         from .confirmations56111 import expliquer as _expliquer56111
         return _expliquer56111(code, d) + ref
+    if code.startswith('fidei56120_'):   # 5.6.120 (lot QC) : relevé du fidéicommis (messages avec le solde ou le reste dû)
+        from .fideicommis56120 import MESSAGES as _messages_fidei, message as _message_fidei
+        if code in _messages_fidei:
+            return _message_fidei(code, d) + ref
+    if code.startswith('taxes56120_'):   # 5.6.120 (lot QC) : taux de taxes datés, province du client
+        from .taxes_ca56120 import MESSAGES as _messages_taxes
+        if code in _messages_taxes:
+            return _messages_taxes[code] + ref
+    if code.startswith('messagerie56120_'):   # 5.6.120 (lot S2) : messagerie Microsoft par jeton (XOAUTH2)
+        from .messagerie_microsoft56120 import MESSAGES as _messages120
+        if code in _messages120:
+            return _messages120[code] + ref
     if code in DICTEE56110:   # 5.6.110 (lot D) : dictée sur ce poste (moteur, modèle, enregistrement WAV)
         from .dictee56110 import MESSAGES as _messages110
         return _messages110[code] + ref
@@ -736,3 +763,8 @@ MESSAGES.setdefault('installation_voix_en_cours', 'Un téléchargement de voix e
 MESSAGES.setdefault('empreinte_voix_differente', 'Le fichier de voix reçu ne correspond pas à la version contrôlée : il n’a pas été gardé.')   # 5.6.118 (lot N2)
 MESSAGES.setdefault('redirection_refusee', 'Le téléchargement a été redirigé hors du dépôt officiel : il a été refusé.')   # 5.6.118 (lot N2)
 MESSAGES.setdefault('voix_inconnue', 'Voix inconnue.')   # 5.6.118 (lot N2)
+# 5.6.120 (lot QD, Q7) : Loi 25 — cabinet québécois (évaluation des facteurs relatifs à la vie privée, flux examinés, ententes écrites)
+from .loi25_56120 import MESSAGES as _MESSAGES_LOI25   # noqa: E402
+for _code25 in ('loi25_efvp_requise', 'loi25_flux_non_examine', 'loi25_efvp_non_signee', 'loi25_usage_non_couvert', 'loi25_entente_requise'):
+    MESSAGES.setdefault(_code25, _MESSAGES_LOI25[_code25])
+MESSAGES.setdefault('cle_canlii_absente', 'Aucune clé CanLII n’est enregistrée : aucune recherche n’est faite sur CanLII (liens seulement).')   # 5.6.120 (lot QD, Q5)

@@ -1366,7 +1366,8 @@ def api(env, desk, auth, prefix, name, args, method):
             texte = MESSAGES.get(code) or CM.get(code) or message(code)
         elif reste.startswith('serveur/'):   # 5.6.119 (lot F)
             from .unsloth_serveur56119 import MESSAGES as UM, STATUTS as US
-            texte = UM.get(code) or message(code)
+            from . import entrainement56119 as EN      # 5.6.120 (lot AU) : refus de l'entraînement en mots (adoption, comparaison)
+            texte = UM.get(code) or (EN.message(code, str(ex).partition(':')[2]) if code in EN.MESSAGES else message(code))
             return _json({'error': code, 'message': texte}, US.get(code) or STATUTS.get(code, '422 Unprocessable Entity'))
         else:
             texte = message(code)

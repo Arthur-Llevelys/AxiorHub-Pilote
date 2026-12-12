@@ -1069,12 +1069,15 @@ def creer_rappel_par_defaut(desk):
 
 
 def numero_e164(valeur):
-    """Numéro français (01 00 00 00 05) ou international (+…) normalisé ; invalide : None."""
+    """Numéro français (01 00 00 00 05), nord-américain (514 555-0100, 5.6.120 lot QA2) ou international (+…) normalisé ; invalide : None.
+    Les deux formes nationales sont cumulées sans ambiguïté (un numéro nord-américain ne commence jamais par 0)."""
     s = re.sub(r'[\s.()\-]', '', str(valeur or ''))
     if s.startswith('00'):
         s = '+' + s[2:]
     if re.fullmatch(r'0[1-9]\d{8}', s):
         return '+33' + s[1:]
+    if re.fullmatch(r'1?[2-9]\d{2}[2-9]\d{6}', s):
+        return '+1' + s[-10:]
     if re.fullmatch(r'\+[1-9]\d{7,14}', s):
         return s
     return None

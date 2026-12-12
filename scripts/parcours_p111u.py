@@ -527,7 +527,9 @@ def p111u_accueil(banc, s):
         return n ? Math.round(n.getBoundingClientRect().top + scrollY) : null; })""")
     out['ordre_y'] = ordre
     verifier(all(v is not None for v in ordre) and ordre == sorted(ordre), 'P111u accueil : ordre bonjour, Actuellement, rang, travaux inattendu : %s' % ordre)
-    g, j = p.locator('.f96-rang > .f98-gauche').bounding_box(), p.locator('.f96-journee').bounding_box()
+    g = p.locator('.f96-rang > .f98-gauche').bounding_box()
+    # 5.6.120 : colonne de droite = « Situation du cabinet » puis « Ma journée » quand la Situation est affichée
+    j = (p.locator('.f96-rang > .f120-droite') if p.locator('.f96-rang > .f120-droite').count() else p.locator('.f96-journee')).bounding_box()
     out['decider_journee'] = [g, j]
     verifier(g and j and abs(g['y'] - j['y']) < 40 and j['x'] > g['x'] + g['width'] - 2, 'P111u accueil : À décider n’est pas à côté de Ma journée')
     act = p.locator('#ax95-actuellement').bounding_box()

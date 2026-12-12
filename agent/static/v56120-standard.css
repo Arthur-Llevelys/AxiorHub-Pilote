@@ -1,0 +1,46 @@
+/* AxiorHub 5.6.120 (lot ST) : page /accueil-administratif — le standard du cabinet (Appels, Messages, Appeler, Réglages). */
+.st120 [hidden]{display:none !important}
+.st120 .st120-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.st120 .st120-etat{margin:8px 0 12px}
+.st120 .st120-etat p{margin:4px 0;overflow-wrap:anywhere}
+.st120 .st120-onglets{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0;border-bottom:1px solid var(--line,#d9dee5)}
+.st120 .st120-onglets a{padding:8px 14px;border:1px solid transparent;border-bottom:none;border-radius:8px 8px 0 0;text-decoration:none;color:inherit}
+.st120 .st120-onglets a[aria-current="page"]{border-color:var(--line,#d9dee5);font-weight:600;background:var(--ax-surface,transparent)}
+.st120 .st120-badge{display:inline-block;padding:1px 8px;margin:0 2px;border-radius:999px;border:1px solid currentColor;font-size:.82em;font-weight:600;white-space:nowrap}
+.st120 .st120-urgent{color:var(--ax-danger,#b42318)}
+.st120 .st120-bientot{color:var(--ax-accent,#175cd3)}
+.st120 .st120-appel,.st120 .st120-message,.st120 .st120-programme{margin:10px 0;min-width:0}
+.st120 .st120-appel[data-urgence="1"]{border-left:4px solid var(--ax-danger,#b42318)}
+.st120 header h3{margin:0 0 2px;font-size:1.05rem;overflow-wrap:anywhere}
+.st120 .st120-meta{margin:0;font-size:.9em;opacity:.85;overflow-wrap:anywhere}
+.st120 .st120-resume{margin:6px 0;overflow-wrap:anywhere}
+.st120 .st120-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 0}
+.st120 .st120-coord{display:grid;grid-template-columns:minmax(8em,max-content) 1fr;gap:2px 12px;margin:8px 0}
+.st120 .st120-coord dt{font-weight:600}
+.st120 .st120-coord dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
+.st120 .st120-fil{list-style:none;padding:0;margin:6px 0;display:grid;gap:4px}
+.st120 .st120-fil li{padding:6px 10px;border-radius:8px;border:1px solid var(--line,#d9dee5);overflow-wrap:anywhere}
+.st120 .st120-fil li.st120-appelant{margin-left:1.5em}
+.st120 .st120-fil li.st120-signal{border-style:dashed;font-size:.9em}
+.st120 .st120-rattacher,.st120 .st120-ligne{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.st120 .st120-ligne input[type="text"]{flex:1 1 14em;min-width:0}
+.st120 .st120-champs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,16em),1fr));gap:8px 14px;margin:8px 0}
+.st120 .st120-champs label,.st120 .st120-large{display:grid;gap:4px;min-width:0}
+.st120 .st120-champs input,.st120 .st120-champs select,.st120 .st120-champs textarea,.st120 .st120-large textarea,.st120 select,.st120 textarea{font:inherit;max-width:100%;box-sizing:border-box}
+.st120 .st120-large{grid-column:1/-1;width:100%}
+.st120 .st120-large textarea{width:100%}
+.st120 .st120-case{display:flex !important;gap:8px;align-items:flex-start;grid-template-columns:none}
+.st120 .st120-jours{display:flex;flex-wrap:wrap;gap:4px 12px;border:1px solid var(--line,#d9dee5);border-radius:8px;padding:6px 10px;margin:6px 0}
+.st120 .st120-liste{list-style:none;padding:0}
+.st120 .st120-transcription{margin:8px 0;padding:6px 12px;border-left:3px solid var(--line,#d9dee5)}
+.st120 .st120-transcription p{margin:2px 0;overflow-wrap:anywhere;white-space:pre-wrap}
+.st120 .st120-compte-rendu{white-space:pre-wrap;overflow-wrap:anywhere;max-height:20em;overflow:auto;font-size:.88em}
+.st120 audio{width:100%;max-width:32em}
+.st120 .st120-simulateur summary,.st120 details summary{cursor:pointer}
+.st120 .st120-statut{min-height:1.2em;overflow-wrap:anywhere}
+.st120 .st120-propose{overflow-wrap:anywhere}
+@media (max-width:600px){
+  .st120 .st120-coord{grid-template-columns:1fr}
+  .st120 .st120-onglets a{padding:6px 10px}
+  .st120 .st120-fil li.st120-appelant{margin-left:.6em}
+}

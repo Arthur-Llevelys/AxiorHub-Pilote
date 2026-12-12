@@ -23,6 +23,7 @@ import json
 import re
 import secrets
 
+from . import masquage56120
 from .common import Stop, fold
 
 SCHEMA = '''
@@ -121,7 +122,7 @@ def anonymize(desk, mid, text):
     count = 0
     # identifiants structurés d'abord (un nom remplacé à l'intérieur d'une adresse la rendrait méconnaissable), puis les noms
     rules = ((r'[\w.+-]+@[\w-]+\.[\w.-]+', '[COURRIEL]'), (r'\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}(?:\s?[A-Z0-9]{1,4})?\b', '[IBAN]'),
-             (r'(?:\+33\s?|\b0)[1-9](?:[\s.-]?\d{2}){4}\b', '[TÉLÉPHONE]'),
+             (masquage56120.TELEPHONE_FR_LARGE.pattern, '[TÉLÉPHONE]'),   # 5.6.120 (lot QA, Q1) : motif partagé
              (r'\b(?:RG|R\.G\.|n°\s*RG)\s*:?\s*\d{2}\s*/\s*\d{3,6}\b|\b\d{2}/\d{5}\b', '[RG]'),
              (r'\b\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}\b|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}(?:er)?\s+(?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[uû]t|'
               r'septembre|octobre|novembre|d[ée]cembre)\s+\d{4}\b', '[DATE]'),
@@ -130,6 +131,8 @@ def anonymize(desk, mid, text):
     for rx, repl in rules:
         out, k = re.subn(rx, repl, out, flags=re.I)
         count += k
+    out, trouves = masquage56120.masquer(out, familles=('CA',), seulement=True)   # 5.6.120 (lot QA, Q1) : formats canadiens, toujours cumulés
+    count += sum(trouves.values())
     for n in sorted((x for x in names if x and len(str(x)) >= 3), key=len, reverse=True):
         out, k = re.subn(re.escape(str(n)), '[PARTIE]', out, flags=re.I)
         count += k

@@ -21,6 +21,7 @@ from urllib.parse import unquote
 
 from .common import Stop
 from . import liaison56103 as L
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 PREFIXE = 'm56103/liaison/'
 ROLES = ('administrateur', 'avocat', 'assistant')
@@ -273,7 +274,7 @@ def _heure(iso):
     from datetime import datetime
     try:
         from zoneinfo import ZoneInfo
-        return datetime.fromisoformat(iso).astimezone(ZoneInfo('Europe/Paris')).strftime('%d/%m %H:%M')
+        return datetime.fromisoformat(iso).astimezone(juridiction56120.zone()).strftime('%d/%m %H:%M')
     except Exception:   # noqa: BLE001
         return ''
 

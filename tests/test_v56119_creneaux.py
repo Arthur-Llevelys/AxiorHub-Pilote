@@ -118,6 +118,10 @@ class Base(unittest.TestCase):
         self.addCleanup(membres5650.clear)
         agenda5697.schema(self.desk)
         self.n = 0
+        # 5.6.120 (lot AU, B119-05) : horloge figée au mercredi fictif ; ces essais restent valables une fois décembre 2026 passé
+        horloge = patch.object(C, '_maintenant', return_value=MERCREDI)
+        horloge.start()
+        self.addCleanup(horloge.stop)
 
     # ---------------------------------------------------------------- semis
     def tache(self, titre, echeance='', priorite='normale', dossier='DOS-001', duree=None):

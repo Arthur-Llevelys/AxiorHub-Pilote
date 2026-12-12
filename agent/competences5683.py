@@ -196,6 +196,9 @@ def export_package(desk, row):
     sid, version = row['id'], row['version']
     schema(desk)
     rows = desk.db.execute('SELECT path,sha256,content FROM skill_resources5683 WHERE skill=? AND version=? ORDER BY path', (sid, version)).fetchall()
+    # 5.6.120 (lot PV3) : le manifeste et les empreintes d'un paquet importé sont rangés parmi ses ressources ; ils sont réécrits ci-dessous, une seule
+    # fois (avant : deux entrées du même nom, et le paquet réexporté était refusé au réimport, « chemin dupliqué »).
+    rows = [r for r in rows if r['path'] not in ('manifest.json', 'empreintes.json')]
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as z:
         names = {r['path'] for r in rows}
@@ -518,6 +521,13 @@ def droit_du_dossier(desk, matter):
     out = {'valeur': '', 'source': '', 'juridiction': ''}
     mid = str(matter or '')
     if mid:
+        try:   # 5.6.120 (lot QA) : champ « Droit applicable » de la fiche du dossier (juridiction56120), la source qui réunit les autres clés
+            from .juridiction56120 import droit_dossier
+            propre = droit_dossier(desk, mid)
+        except Exception:   # noqa: BLE001
+            propre = ''
+        if propre:
+            return {**out, 'valeur': propre, 'source': 'fiche du dossier'}
         try:
             from .common import load_matters
             fiche = next((m for m in load_matters(desk.c, unfiltered=True) if str(m.get('id')) == mid), None)

@@ -39,6 +39,7 @@ import re
 import sqlite3
 
 from .common import Stop, digest, load_matters, matter_display
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 REGLAGE = 'pj56102:auto'
 CURSEUR = 'pj56102:curseur:%s:%s'
@@ -244,7 +245,7 @@ def _noms(desk, pieces, matter, sender, day):
 def _jour(stamp):
     try:
         from zoneinfo import ZoneInfo
-        return datetime.fromisoformat(str(stamp).replace('Z', '+00:00')).astimezone(ZoneInfo('Europe/Paris')).date().isoformat()
+        return datetime.fromisoformat(str(stamp).replace('Z', '+00:00')).astimezone(juridiction56120.zone()).date().isoformat()
     except (ValueError, TypeError):
         return _now()[:10]
 

@@ -23,6 +23,7 @@ from pathlib import Path
 import sqlite3
 
 from .common import Stop
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 # ------------------------------------------------------------------------------------------------ normalisation (C12)
 CLES = ('entree', 'cache_lu', 'cache_ecrit', 'cache_ecrit_5m', 'cache_ecrit_1h', 'entree_hors_cache', 'sortie_facturable', 'raisonnement')
@@ -385,7 +386,7 @@ def fuseau(desk):
         from .settings568 import profile
         return ZoneInfo(str(profile(desk, 'cabinet')['timezone']))
     except Exception:   # noqa: BLE001 — bureau partiel (essai, diagnostic) ou fuseau illisible
-        return ZoneInfo('Europe/Paris')
+        return juridiction56120.zone(desk)
 
 
 def _date(texte):

@@ -237,7 +237,8 @@ def lien_nouveau_document(prefix, dossier=''):
 
 def lien_nouvelle_demande(prefix, origine='saisie', ref=''):
     """Même formulaire depuis Courriels (« Créer une demande depuis ce message »), Agenda (rendez-vous) et Dossiers (appel ou saisie)."""
-    libelle = {'courriel': 'Créer une demande depuis ce message', 'rendez_vous': 'Nouvelle demande'}.get(origine, 'Nouvelle demande')
+    # 5.6.120 (lot PR, PR1) : « Nouvelle demande » ouvre l'accueil d'une demande client, pas une rédaction : « Enregistrer une demande de client »
+    libelle = {'courriel': 'Créer une demande depuis ce message', 'rendez_vous': 'Nouvelle demande'}.get(origine, 'Enregistrer une demande de client')
     return '<a class="ax-btn ghost m97-nouvelle-demande" href="%s">%s</a>' % (_lien(prefix, '/demandes', nouvelle='1', origine=origine, ref=ref), e(libelle))
 
 
@@ -301,9 +302,10 @@ def page_nouveau_document(desk, a, prefix, args):
             '<div class="m97-section" data-m97-mode="ia"><label for="m97-consigne">Consigne</label><textarea id="m97-consigne" name="consigne" rows="4" maxlength="4000"></textarea>%s</div>'
             '<p class="m97-actions"><button class="ax-btn" type="submit">Créer le document</button> <a class="ax-btn ghost" href="%s">Annuler</a></p>%s</form>'
             '<p class="m97-aide">Le document est rangé dans le sous-dossier du type (Correspondances, Procédure, Projets…) s’il existe, sinon à la racine du dossier. '
-            'Il rejoint le registre commun : Aujourd’hui, Produire et le dossier montrent la même version.</p></section>') % (
+            'Il rejoint le registre commun : Aujourd’hui, Produire et le dossier montrent la même version.</p>'
+            '<p class="m97-aide"><a href="%s">Choisir plutôt une carte de Produire (assignation, CGV, cession…), questions en cartes</a></p></section>') % (
         e(o['dossier']['libelle']), _lien(prefix, '/nouveau-document'), cle, e(dossier_id, quote=True), types, champs, pieces, modeles, ia,
-        _lien(prefix, '/dossier', id=dossier_id), _statut())
+        _lien(prefix, '/dossier', id=dossier_id), _statut(), _lien(prefix, '/production', dossier=dossier_id))   # 5.6.120 (lot PR)
 
 
 def page_document(desk, a, prefix, args):
@@ -570,7 +572,8 @@ def page_route(env, cfg, auth, prefix, path, args, shell):
                 corps = page_document(desk, a, prefix, args)
             else:
                 corps = page_demandes(desk, a, prefix, args)
-            out = page_out(shell(titres[path], corps, prefix, auth['csrf'], '/dossiers' if path != '/demandes' else '/dossiers', head))
+            # 5.6.120 (lot PR, PR1) : « Nouveau document » et la fiche d'un document surlignent « Produire » ; les demandes restent sous « Dossiers »
+            out = page_out(shell(titres[path], corps, prefix, auth['csrf'], '/dossiers' if path == '/demandes' else '/production', head))
         except Stop as ex:
             code = str(ex).split(':')[0]
             out = page_out(shell(titres[path], '<p class="notice">%s</p><p><a class="ax-btn ghost" href="%s">Retour aux dossiers</a></p>' % (

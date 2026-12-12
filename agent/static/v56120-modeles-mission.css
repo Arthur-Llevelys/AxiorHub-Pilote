@@ -1,0 +1,84 @@
+/* AxiorHub 5.6.120 (lot MM) — missions guidées : carte à quatre éléments (Objectif, Ce qui manque, Travaux prêts, Prochaine action), bloc de la
+   fiche du dossier et famille « Missions guidées » de Produire. Même grammaire que la carte « Résultat à valider » (blocs à filet gauche), une
+   colonne à 390 px, aucun débordement ; couleurs des jetons Carbon (clair et sombre). */
+:root { --mm120-charge: 1; }
+.mm120-carte, .mm120-corps { display: flex; flex-direction: column; gap: .625rem; min-inline-size: 0; }
+.mm120-bloc { background: var(--cds-layer-02, var(--ws-surface, #f4f4f4)); color: var(--cds-text-primary, #161616);
+  border: 1px solid var(--cds-border-subtle-01, #e0e0e0); border-radius: .375rem; min-inline-size: 0; padding: .625rem .75rem;
+  display: flex; flex-direction: column; gap: .5rem; overflow-wrap: anywhere; }
+.mm120-bloc > h4 { margin: 0; font-size: .9375rem; }
+.mm120-objectif { border-inline-start: 4px solid var(--cds-interactive, #0f62fe); }
+.mm120-manque { border-inline-start: 4px solid var(--cds-support-warning, #8e6a00); }
+.mm120-travaux { border-inline-start: 4px solid var(--cds-support-success, #198038); }
+.mm120-prochaine { border-inline-start: 4px solid var(--cds-interactive, #0f62fe); }
+.mm120-modele { margin: 0; display: flex; flex-wrap: wrap; gap: .5rem; align-items: baseline; }
+.mm120-badge { display: inline-block; font-size: .75rem; font-weight: 600; padding: .0625rem .5rem; border-radius: 1rem;
+  background: var(--cds-notification-background-warning, #fcf4d6); color: var(--cds-text-primary, #161616); border: 1px solid var(--cds-support-warning, #8e6a00); }
+.mm120-dl { display: grid; grid-template-columns: max-content 1fr; gap: .125rem .75rem; margin: 0; }
+.mm120-dl dt { font-weight: 600; } .mm120-dl dd { margin: 0; min-inline-size: 0; }
+.mm120-plis > summary { cursor: pointer; font-weight: 600; }
+.mm120-bloc ul, .mm120-bloc ol { margin: 0; padding-inline-start: 1.125rem; display: flex; flex-direction: column; gap: .375rem; }
+.mm120-interdit { color: var(--cds-text-secondary, #525252); }
+.mm120-groupe { margin: .25rem 0 0; font-size: .8125rem; font-weight: 600; color: var(--cds-text-secondary, #525252); text-transform: uppercase; letter-spacing: .02em; }
+.mm120-questions { display: flex; flex-direction: column; gap: .75rem; }
+.mm120-question { display: flex; flex-direction: column; gap: .25rem; padding-block-end: .5rem; border-block-end: 1px solid var(--cds-border-subtle-01, #e0e0e0); }
+.mm120-libelle { display: flex; flex-wrap: wrap; gap: .25rem .75rem; font-weight: 600; }
+.mm120-niveau { font-weight: 400; font-size: .75rem; color: var(--cds-text-secondary, #525252); }
+.mm120-aide, .mm120-motif, .mm120-source, .mm120-apercu, .mm120-continuent, .mm120-note { margin: 0; font-size: .8125rem; color: var(--cds-text-secondary, #525252); }
+.mm120-proposition { display: flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: center; padding: .375rem .5rem; border-radius: .25rem;
+  background: var(--cds-layer-01, var(--ws-bg, #ffffff)); border: 1px dashed var(--cds-border-strong-01, #8d8d8d); }
+.mm120-valeur { font-weight: 600; white-space: pre-wrap; }
+.mm120-choix { display: flex; flex-wrap: wrap; gap: .375rem; }
+.mm120-option[aria-pressed="true"] { background: var(--cds-interactive, #0f62fe); color: var(--cds-text-on-color, #ffffff); border-color: var(--cds-interactive, #0f62fe); }
+.mm120-entree { inline-size: 100%; box-sizing: border-box; font: inherit; padding: .375rem .5rem; min-block-size: 2.5rem;
+  background: var(--cds-field-01, var(--ws-bg, #ffffff)); color: var(--cds-text-primary, #161616); border: 1px solid var(--cds-border-strong-01, #8d8d8d); border-radius: .25rem; }
+.mm120-plus, .mm120-actions { margin: 0; display: flex; flex-wrap: wrap; gap: .375rem; }
+.mm120-liste { list-style: none; padding-inline-start: 0 !important; }
+.mm120-travail { display: flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: center; padding-block-end: .5rem; border-block-end: 1px solid var(--cds-border-subtle-01, #e0e0e0); }
+.mm120-travail:last-child { border-block-end: 0; }
+.mm120-travail > p, .mm120-travail > details { flex-basis: 100%; margin: 0; }
+.mm120-nom { font-weight: 600; }
+.mm120-pastille { font-size: .75rem; padding: .0625rem .5rem; border-radius: 1rem; border: 1px solid var(--cds-border-strong-01, #8d8d8d); }
+.mm120-pastille[data-etat="pret"], .mm120-pastille[data-etat="fait"] { border-color: var(--cds-support-success, #198038); color: var(--cds-support-success, #198038); }
+.mm120-pastille[data-etat="manquant"], .mm120-pastille[data-etat="partiel"], .mm120-pastille[data-etat="bloque"] { border-color: var(--cds-text-error, #da1e28); color: var(--cds-text-error, #da1e28); }
+.mm120-preuve { color: var(--cds-support-success, #198038); font-weight: 600; font-size: .8125rem; }
+.mm120-avis { color: var(--cds-text-error, #da1e28); font-size: .8125rem; }
+.mm120-passage { margin: .25rem 0 0; padding: .25rem .5rem; border-inline-start: 3px solid var(--cds-border-strong-01, #8d8d8d); font-size: .8125rem; }
+.mm120-reste { background: var(--cds-notification-background-warning, #fcf4d6); color: var(--cds-text-primary, #161616); border-inline-start: 4px solid var(--cds-support-warning, #8e6a00);
+  padding: .375rem .625rem; border-radius: .25rem; }
+.mm120-reste h5 { margin: 0 0 .25rem; }
+.mm120-decision { margin: 0; font-weight: 600; }
+.mm120-remise { display: flex; flex-direction: column; gap: .375rem; }
+.mm120-etapes li { display: flex; flex-wrap: wrap; gap: .25rem .5rem; align-items: baseline; }
+.mm120-etapes li > p { flex-basis: 100%; }
+.mm120-statut { margin: 0; min-block-size: 1.25rem; font-size: .875rem; }
+.mm120-dossier { display: flex; flex-direction: column; gap: .5rem; min-inline-size: 0; overflow-wrap: anywhere; }
+.mm120-modeles { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: .5rem; }
+li.mm120-modele { display: flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: baseline; min-inline-size: 0; }
+li.mm120-modele > details { flex-basis: 100%; }
+.mm120-documents { list-style: none; padding-inline-start: .5rem; margin: .25rem 0 0; }
+.mm120-missions { margin: 0; padding-inline-start: 1.125rem; }
+.mm120-etat { font-size: .8125rem; color: var(--cds-text-secondary, #525252); }
+/* 5.6.120 (MM3) : modèles métier expérimentaux repliés, regroupés par famille */
+li.mm120-experimentaux { min-inline-size: 0; }
+li.mm120-experimentaux > details > .mm120-modeles { padding-inline-start: .5rem; }
+.mm120-famille-titre { margin: .75rem 0 .25rem; font-size: .9375rem; }
+/* 5.6.120 (PV5) : de la demande au règlement — chaîne lue dans les registres existants, un geste à la fois */
+.mm120-suite { border-inline-start: 4px solid var(--cds-border-strong-01, #8d8d8d); }
+.mm120-chaine { counter-reset: none; }
+.mm120-chaine > li { display: flex; flex-wrap: wrap; gap: .25rem .5rem; align-items: baseline; min-inline-size: 0; }
+.mm120-chaine > li > p, .mm120-chaine > li > form { flex-basis: 100%; margin: 0; }
+.mm120-chaine > li[data-etat="sans_objet"] { color: var(--cds-text-secondary, #525252); }
+.mm120-pastille[data-etat="en_cours"] { border-color: var(--cds-interactive, #0f62fe); color: var(--cds-link-primary, #0f62fe); }
+.mm120-pastille[data-etat="a_completer"] { border-color: var(--cds-support-warning, #8e6a00); color: var(--cds-text-primary, #161616); }
+.mm120-lien { font-size: .8125rem; }
+.mm120-geste-suite { display: flex; flex-direction: column; gap: .375rem; }
+.mm120-engagements { background: var(--cds-layer-01, var(--ws-bg, #ffffff)); border-inline-start: 4px solid var(--cds-support-warning, #8e6a00);
+  padding: .375rem .625rem; border-radius: .25rem; }
+.mm120-engagements h5 { margin: 0 0 .25rem; }
+@media (max-width: 600px) {
+  .mm120-geste-suite .ax-btn, .mm120-chaine .mm120-actions .ax-btn { inline-size: 100%; }
+  .mm120-bloc { padding: .5rem; }
+  .mm120-dl { grid-template-columns: 1fr; }
+  .mm120-actions .ax-btn, .mm120-remise .ax-btn { inline-size: 100%; }
+}

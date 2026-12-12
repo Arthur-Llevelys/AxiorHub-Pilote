@@ -35,6 +35,7 @@ import uuid
 
 from .common import Stop
 from . import mailbox as mbx   # référence au module : la connexion est remplaçable par les essais (faux serveur IMAP)
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 PRESET = {'host': 'imap.gmail.com', 'port': 993, 'security': 'ssl', 'inbox': 'INBOX'}
 HOTES_GMAIL = ('imap.gmail.com', 'imap.googlemail.com')
@@ -482,7 +483,7 @@ def _api(env, desk, auth, prefix, name, args, method):
 def _quand(valeur):
     try:
         from zoneinfo import ZoneInfo
-        return datetime.fromisoformat(valeur).astimezone(ZoneInfo('Europe/Paris')).strftime('%d/%m/%Y %H:%M')
+        return datetime.fromisoformat(valeur).astimezone(juridiction56120.zone()).strftime('%d/%m/%Y %H:%M')
     except (TypeError, ValueError):
         return ''
 

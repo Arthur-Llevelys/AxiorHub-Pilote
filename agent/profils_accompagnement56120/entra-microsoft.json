@@ -1,0 +1,145 @@
+{
+  "schema": 1,
+  "id": "entra-microsoft",
+  "version": "1.0.0",
+  "nom": "Microsoft Entra (application du cabinet)",
+  "etat": "page_locale",
+  "origines": [
+    "https://entra.microsoft.com"
+  ],
+  "origine_reglage": "",
+  "ressources": [],
+  "ressources_relevees": false,
+  "parcours": "Inscription de l’application, plateforme « Applications mobiles et de bureau », adresse de retour, autorisations.",
+  "agent_peut": [
+    "Ouvrir la page de l’étape dans Entra.",
+    "Surligner le bouton ou le champ de l’étape.",
+    "Remplir les champs non secrets préparés : nom de l’application, adresse de retour."
+  ],
+  "reserve_avocat": [
+    "Se connecter au compte Microsoft (mot de passe, double authentification).",
+    "Cliquer « Inscrire », « Enregistrer », « Accorder le consentement administrateur ».",
+    "Confirmer « Ranger au coffre » pour l’identifiant de l’application."
+  ],
+  "reperes": [
+    {
+      "id": "nom-application",
+      "genre": "champ",
+      "role": "textbox",
+      "libelle": "^nom$|^name$|nom d.affichage|display name",
+      "selecteur": ""
+    },
+    {
+      "id": "uri-retour",
+      "genre": "champ",
+      "role": "textbox",
+      "libelle": "uri de redirection|redirect uri|uris de redirection personnalis[ée]es|custom redirect",
+      "selecteur": ""
+    },
+    {
+      "id": "secret-client",
+      "genre": "secret",
+      "role": "textbox",
+      "libelle": "secret|mot de passe|password|certificat",
+      "selecteur": ""
+    },
+    {
+      "id": "inscrire",
+      "genre": "creation",
+      "role": "button",
+      "libelle": "inscrire|register",
+      "selecteur": ""
+    }
+  ],
+  "connexion": [
+    {
+      "etape": "Connexion au compte Microsoft du cabinet (mot de passe, double authentification) : faite par l’avocat.",
+      "indice": "connexion|se connecter|sign in"
+    }
+  ],
+  "preuves": [
+    {
+      "id": "application",
+      "genre": "page",
+      "libelle": "Application inscrite : identifiant affiché par Entra, rangé au coffre sur confirmation."
+    }
+  ],
+  "erreurs": [],
+  "interdites": [
+    {
+      "id": "inscrire",
+      "libelle": "Inscrire",
+      "motifs": [
+        "inscrire",
+        "register"
+      ],
+      "selecteurs": [],
+      "requetes": [],
+      "message": "« Inscrire » est cliqué par l’avocat."
+    },
+    {
+      "id": "enregistrer",
+      "libelle": "Enregistrer ou configurer",
+      "motifs": [
+        "enregistrer",
+        "save",
+        "configurer",
+        "configure",
+        "ajouter",
+        "add"
+      ],
+      "selecteurs": [],
+      "requetes": [],
+      "message": "Enregistrer ou ajouter est cliqué par l’avocat."
+    },
+    {
+      "id": "consentement",
+      "libelle": "Accorder le consentement",
+      "motifs": [
+        "accorder",
+        "grant",
+        "consent",
+        "accepter",
+        "accept"
+      ],
+      "selecteurs": [],
+      "requetes": [],
+      "message": "Accorder le consentement engage l’organisation : cliquez vous-même."
+    },
+    {
+      "id": "secret",
+      "libelle": "Créer un secret ou un certificat",
+      "motifs": [
+        "nouveau secret",
+        "new client secret",
+        "certificat",
+        "certificate"
+      ],
+      "selecteurs": [],
+      "requetes": [],
+      "message": "AxiorHub n’utilise aucun secret Microsoft (client public)."
+    },
+    {
+      "id": "supprimer",
+      "libelle": "Supprimer",
+      "motifs": [
+        "supprimer",
+        "delete",
+        "retirer",
+        "remove"
+      ],
+      "selecteurs": [],
+      "requetes": [],
+      "message": "Supprimer est réservé à l’avocat."
+    }
+  ],
+  "controle": "Essayé sur une fausse console locale ; à qualifier sur Entra réel. L’agent ne clique jamais : il ouvre, surligne et remplit les champs non secrets.",
+  "regles": [
+    "rien_emis"
+  ],
+  "avertissements": [
+    "Mode accompagné désactivé par défaut ; chaque bouton qui engage le cabinet est cliqué par l’avocat."
+  ],
+  "etranger": "",
+  "api": "Aucune API utilisée : pages d’Entra seulement."
+}

@@ -29,6 +29,7 @@ from zoneinfo import ZoneInfo
 from . import deadlines450 as engine
 from .common import Stop, digest, load_matters
 from .notices440 import DATE_NUM, DATE_TEXT, MONTHS, NOTICE_EXTENSIONS, fold_chars
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 # 5.6.96 (D02) : seules les échéances décidées par une personne sont inscrites à l'agenda, rappelées et contrôlées.
 INSCRITES = ('confirmee', 'manuel')
@@ -552,7 +553,7 @@ def depuis_candidat(desk, dav, candidat, owner='cabinet', agenda=False):
 # --------------------------------------------------------------- agenda
 def _calendar_urls(desk):
     cfg = desk.c.get('calendar', {})
-    return cfg.get('urls', []), cfg.get('timezone', 'Europe/Paris')
+    return cfg.get('urls', []), juridiction56120.fuseau(desk)
 
 
 def _title(desk, row):

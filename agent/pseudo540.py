@@ -37,6 +37,7 @@ import time
 import unicodedata
 
 from .pseudo5677 import CARD_FREE, CODES, NIR_WRAPPED, SIREN_FREE, iban_spans, luhn, nir_key_ok, siren_ok
+from . import masquage56120   # 5.6.120 (lot QA, Q1) : motifs partagés par tous les filtres ; formats canadiens cumulés aux formats français
 
 CATEGORIES = ('PERSONNE', 'SOCIETE', 'ADRESSE', 'COURRIEL', 'TELEPHONE', 'IBAN', 'NUMERO', 'DATE_NAISSANCE', 'REFERENCE', 'DOSSIER', 'CHEMIN')
 LABELS = {'PERSONNE': 'Personnes', 'SOCIETE': 'Sociétés', 'ADRESSE': 'Adresses', 'COURRIEL': 'Courriels', 'TELEPHONE': 'Téléphones',
@@ -81,7 +82,9 @@ RECOMMANDÉE ACCUSE ACCUSÉ RECEPTION RÉCEPTION AVIS RECEPISSE CONVOCATION AUDI
 DEUXIEME DEUXIÈME TROISIEME TROISIÈME SECONDE INSTANCE APPEL CASSATION REFERE RÉFÉRÉ FOND MISE ETAT ÉTAT GENERAL GÉNÉRAL TOTAL
 MONTANT SOMME EUROS PRIX FACTURE DEVIS CONTRAT AVENANT STATUTS PROTOCOLE ACCORD TRANSACTION CONVENTION HONORAIRES PROVISION
 NB PS CC CCI BCC CCE ISO GMT UTC PM AM NO NUM N°
-'''.split()) | CODES   # 5.6.77 : codes utiles au raisonnement (IDCC, CSG, PMSS, ECLI…)
+'''.split()) | CODES | set('''
+NAS NEQ RAMQ SAAQ TPS TVQ TVH REQ RLRQ LRC CCQ QCCA QCCS QCCQ QCCRT QCTAQ CSC CAQ CFP RT TQ NE
+'''.split())   # 5.6.77 : codes utiles au raisonnement (IDCC, CSG, PMSS, ECLI…) ; 5.6.120 (lot QA) : sigles québécois et canadiens
 CIVILITY = r"(?:M\.|MM\.|Mme|Mmes|Mlle|Monsieur|Madame|Mademoiselle|Maître|Maitre|Me|Mr|Mrs|Ms|Dr|Docteur|Pr|Professeur|Feu|monsieur|madame|mademoiselle|maître|maitre|mme|mlle)"
 COMPANY_FORMS = r"(?:SASU|SAS|SARL|EURL|SCI|SCP|SNC|SELARL|SELAS|SELAFA|SA|GIE|GAEC|EARL|Société|Societe|Sté|Ste|Association|Fondation|Groupe|Cabinet|Etablissements|Établissements|Ets)"
 FIRST_NAMES = set('''
@@ -455,13 +458,12 @@ def couverture(config):
 # ---------------------------------------------------------------------------------------- motifs
 PATTERNS = [
     ('COURRIEL', re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}(?![\w-])")),
-    ('IBAN', re.compile(r'\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){3,7}(?:[ ]?[A-Z0-9]{1,3})?\b')),
-    # NIR (5.6.77 : espace, point ou tiret ; masqué même si la clé est erronée)
-    ('NUMERO', re.compile(r'(?<!\d)[1-478][ .\-]?\d{2}[ .\-]?(?:0[1-9]|1[0-2]|[2-9]\d)[ .\-]?(?:\d{2}|2[AB])[ .\-]?\d{3}[ .\-]?\d{3}'
-                          r'(?:[ .\-]?\d{2})?(?!\d)')),
-    ('NUMERO', re.compile(r'\b(?:\d{4}[ -]){3}\d{4}\b')),                                                                       # carte
-    ('NUMERO', re.compile(r'\b\d{3}[ ]?\d{3}[ ]?\d{3}[ ]?\d{5}\b')),                                                            # SIRET
-    ('NUMERO', re.compile(r'(?i)(?:siren|rcs[^\d\n]{0,30})\s*:?\s*(\d{3}[ ]?\d{3}[ ]?\d{3})\b')),                                # SIREN
+    ('IBAN', masquage56120.IBAN),
+    # NIR (5.6.77 : espace, point ou tiret ; masqué même si la clé est erronée) ; 5.6.120 : expressions du module partagé ``masquage56120``
+    ('NUMERO', masquage56120.NIR),
+    ('NUMERO', masquage56120.CARTE),                                                                                            # carte
+    ('NUMERO', masquage56120.SIRET),                                                                                            # SIRET
+    ('NUMERO', masquage56120.SIREN_MENTION),                                                                                    # SIREN
     # 5.6.77 : RG, Portalis, RPPS, sinistre, immatriculation
     ('REFERENCE', re.compile(r'(?i)\bR\.?G\.?\s*(?:n[°o]\.?\s*)?:?\s*(\d{2}\s?/\s?\d{3,6})\b')),
     ('REFERENCE', re.compile(r'(?i)\bPortalis\s*:?\s*([A-Z0-9]{3,5}(?:-[A-Z0-9]{1,6}){2,4})\b')),
@@ -470,8 +472,8 @@ PATTERNS = [
     ('NUMERO', re.compile(r'(?i:\bimmatricul[ée]e?s?|\bplaque(?: d.immatriculation)?)\s*(?:n[°o]\.?\s*)?:?\s*'
                           r'([A-Z]{2}[ \-]?\d{3}[ \-]?[A-Z]{2}|\d{1,4}[ \-]?[A-Z]{1,3}[ \-]?(?:\d{2}|2[AB]))\b')),
     ('NUMERO', re.compile(r'\b[A-HJ-NP-TV-Z]{2}-\d{3}-[A-HJ-NP-TV-Z]{2}\b')),                                                    # plaque SIV
-    ('TELEPHONE', re.compile(r'(?<![\d+])(?:(?:\+|00)33[ .-]?[1-9]|0[1-9])(?:[ .-]?\d{2}){4}(?!\d)')),
-    ('TELEPHONE', re.compile(r'(?<![\d+])\+(?!33)\d{2,3}(?:[ .-]?\d{2,4}){3,5}(?!\d)')),
+    ('TELEPHONE', masquage56120.TELEPHONE_FR),
+    ('TELEPHONE', masquage56120.TELEPHONE_INTL),
     ('DATE_NAISSANCE', re.compile(r'(?i)\b(?:né|née|nés|nées|naissance)\s+le\s+(\d{1,2}(?:er)?[ /.\-]+(?:\d{1,2}|[a-zéû]+)[ /.\-]+\d{2,4})')),
     ('ADRESSE', re.compile(r"\b\d{1,4}(?:\s?(?:bis|ter|quater))?,?\s+(?i:rue|avenue|av\.|boulevard|bd|place|pl\.|chemin|allée|allee|impasse|quai|route|"
                            r"cours|square|passage|voie|résidence|residence|lotissement|lieu-dit|hameau|montée|montee|cité|cite)\b[^\n\x1c-\x1e,;()]{2,60}?"
@@ -844,6 +846,17 @@ class Pseudonymizer:
             return self.token(cat, mot) if cat else mot
         return ANY_WORD.sub(repl, seg)
 
+    def _canadiens(self, seg):
+        out, last = [], 0
+        for a, b, motif in masquage56120.reperer(seg, ('CA',), seulement=True):
+            if motif.nom == 'nas' and '-' not in seg[a:b]:
+                continue          # neuf chiffres (espaces ou d'un seul tenant), clé de Luhn : SIREN_FREE les masque juste après (même règle)
+            out.append(seg[last:a])
+            out.append(self.token(motif.categorie, seg[a:b]))
+            last = b
+        out.append(seg[last:])
+        return ''.join(out)
+
     def _masked(self, s):
         self._prescan(s)
         if self.known_rx is not None:
@@ -860,6 +873,10 @@ class Pseudonymizer:
             s = self._sub(rx, cat, s, 1 if rx.groups else 0)
             if cat == 'SOCIETE' and rx is PATTERNS[-3][1]:
                 s = self._outside(s, self._company_after)
+        # 5.6.120 (lot QA, Q1) : formats canadiens (téléphone nord-américain, NAS, NEQ, NE fédéral, code postal, adresse, RAMQ, permis,
+        # coordonnées bancaires), TOUJOURS cumulés aux formats français (ci-dessus et ci-dessous), quel que soit le droit du cabinet ou du
+        # dossier ; après les adresses françaises (rue, code postal et ville d'un seul marqueur), avant les noms en majuscules
+        s = self._outside(s, self._canadiens)
         s = self._outside(s, lambda seg: SIREN_FREE.sub(
             lambda m: self.token('NUMERO', m.group(0)) if siren_ok(m.group(1) + m.group(3) + m.group(4)) else m.group(0), seg))
         s = self._outside(s, lambda seg: CARD_FREE.sub(

@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "territoire": "CA-QC",
+  "verifie_le": "2026-12-08",
+  "avertissement": "Registre des règles de délai du Québec : seules y figurent des règles dont la source a été lue sur le site officiel le 2026-12-08 (annexe « quebec-sources-2026-12-08 »). Aucun délai générique, aucun délai déduit. Toute date reste à vérifier par l’avocat ; une règle sans source qualifiée, ou dont la période ne couvre pas la date du dossier, ne produit jamais une date confirmée. Une ordonnance propre au dossier (protocole de l’instance, jugement) prime sur la règle.",
+  "relecture": "À faire relire par un avocat membre du Barreau du Québec avant tout usage réel.",
+  "computation": {
+    "id": "qc_cpc_83",
+    "libelle": "Computation des délais (C.p.c., art. 83)",
+    "regles": [
+      "Le délai court à compter de l’acte, de l’événement, de la décision ou de la notification qui en est la source.",
+      "Délai en jours : le jour de départ n’est pas compté, le jour de l’échéance l’est.",
+      "Délai en mois : il expire le jour du dernier mois qui porte le même quantième, ou à défaut le dernier jour du mois.",
+      "Le délai expire à 24 h. S’il expire un samedi ou un jour férié, il est prolongé au premier jour ouvrable suivant."
+    ],
+    "sources": [
+      {"reference": "Code de procédure civile, RLRQ c C-25.01, art. 83", "url": "https://www.legisquebec.gouv.qc.ca/fr/document/lc/C-25.01", "statut": "V", "consulte_le": "2026-12-08", "a_jour_au": "2026-10-15", "note": "Version en vigueur depuis le 2016-01-01."}
+    ],
+    "periode": {"debut": "2016-01-01", "fin": ""}
+  },
+  "feries": {
+    "libelle": "Jours fériés pour les délais de procédure civile (C.p.c., art. 82 ; Loi d’interprétation, art. 61, par. 23°)",
+    "sources": [
+      {"reference": "Code de procédure civile, RLRQ c C-25.01, art. 82", "url": "https://www.legisquebec.gouv.qc.ca/fr/document/lc/C-25.01", "statut": "V", "consulte_le": "2026-12-08", "a_jour_au": "2026-10-15", "note": "Le 26 décembre et le 2 janvier sont considérés comme fériés en procédure civile ; les périodes où les tribunaux ne sont pas tenus de siéger ne suspendent pas les délais."},
+      {"reference": "Loi d’interprétation, RLRQ c I-16, art. 61, par. 23°", "url": "https://www.legisquebec.gouv.qc.ca/fr/version/lc/I-16?code=se:61&historique=20261208", "statut": "V", "consulte_le": "2026-12-08", "note": "Dimanches, 1er janvier, Vendredi saint, lundi de Pâques, 24 juin, 1er juillet (2 juillet si le 1er est un dimanche), premier lundi de septembre, deuxième lundi d’octobre, 25 décembre, jour fixé pour l’anniversaire du Souverain, tout autre jour fixé par proclamation ou décret."}
+    ],
+    "a_reverifier": [
+      "Journée nationale des patriotes (lundi précédant le 25 mai) : son statut de jour férié pour les délais du C.p.c. n’est pas établi (anniversaire du Souverain ou décret, art. 61, al. j) ; une échéance ce jour-là reste à vérifier.",
+      "Jour férié qui tombe un dimanche (hors 1er juillet) : aucun report n’est appliqué ; une échéance le lundi qui suit reste à vérifier.",
+      "Autres jours fixés par proclamation ou décret : non recensés."
+    ]
+  },
+  "evenements": {
+    "protocole_instance": "Acceptation présumée ou établissement du protocole de l’instance",
+    "naissance_droit_action": "Point de départ de la prescription retenu par l’avocat"
+  },
+  "objets": {
+    "mise_en_etat": "Mise en état du dossier et demande d’inscription pour instruction et jugement",
+    "prescription": "Prescription extinctive"
+  },
+  "regles": [
+    {
+      "id": "qc_cpc_173_mise_en_etat",
+      "version": 1,
+      "libelle": "Mise en état et demande d’inscription : six mois (C.p.c., art. 173)",
+      "territoire": "CA-QC",
+      "tribunal": "Juridiction civile saisie d’une demande introductive d’instance (procédure contentieuse)",
+      "matiere": "Toute matière civile contentieuse autre que familiale",
+      "objet": "mise_en_etat",
+      "evenement": "protocole_instance",
+      "duree": {"nombre": 6, "unite": "mois"},
+      "conditions": [{"champ": "matiere", "different": "Familial", "question": "Matière du dossier (familiale ou non) ?"}],
+      "exceptions": [
+        "Délai de rigueur : il n’est prolongé que si la partie a été dans l’impossibilité d’agir plus tôt (C.p.c., art. 84).",
+        "Une ordonnance du dossier (protocole de l’instance, jugement) qui fixe un autre délai prime sur cette règle."
+      ],
+      "rigueur": true,
+      "sources": [
+        {"reference": "Code de procédure civile, RLRQ c C-25.01, art. 173", "url": "https://www.legisquebec.gouv.qc.ca/fr/document/lc/C-25.01", "statut": "V", "consulte_le": "2026-12-08", "a_jour_au": "2026-10-15"},
+        {"reference": "Code de procédure civile, RLRQ c C-25.01, art. 84", "url": "https://www.legisquebec.gouv.qc.ca/fr/document/lc/C-25.01", "statut": "V", "consulte_le": "2026-12-08", "a_jour_au": "2026-10-15"}
+      ],
+      "periode": {"debut": "2016-01-01", "fin": "", "note": "Code de procédure civile en vigueur depuis le 2016-01-01 (version de l’art. 83 lue) ; date de la version de l’art. 173 à faire confirmer par le relecteur."},
+      "qualifiee": true,
+      "motif_non_qualifiee": ""
+    },
+    {
+      "id": "qc_cpc_173_mise_en_etat_familial",
+      "version": 1,
+      "libelle": "Mise en état et demande d’inscription en matière familiale : un an (C.p.c., art. 173)",
+      "territoire": "CA-QC",
+      "tribunal": "Juridiction civile saisie d’une demande introductive d’instance (procédure contentieuse)",
+      "matiere": "Familial",
+      "objet": "mise_en_etat",
+      "evenement": "protocole_instance",
+      "duree": {"nombre": 12, "unite": "mois"},
+      "conditions": [{"champ": "matiere", "egal": "Familial", "question": "Matière du dossier (familiale ou non) ?"}],
+      "exceptions": [
+        "Délai de rigueur : il n’est prolongé que si la partie a été dans l’impossibilité d’agir plus tôt (C.p.c., art. 84).",
+        "Une ordonnance du dossier (protocole de l’instance, jugement) qui fixe un autre délai prime sur cette règle."
+      ],
+      "rigueur": true,
+      "sources": [
+        {"reference": "Code de procédure civile, RLRQ c C-25.01, art. 173", "url": "https://www.legisquebec.gouv.qc.ca/fr/document/lc/C-25.01", "statut": "V", "consulte_le": "2026-12-08", "a_jour_au": "2026-10-15"}
+      ],
+      "periode": {"debut": "2016-01-01", "fin": "", "note": "Même réserve que la règle de six mois sur la date de la version de l’art. 173."},
+      "qualifiee": false,
+      "motif_non_qualifiee": "Délai exprimé en an : l’art. 83 lu ne traite que des délais en jours et en mois ; le calcul en douze mois (même quantième) est à vérifier."
+    },
+    {
+      "id": "qc_ccq_2925_prescription",
+      "version": 1,
+      "libelle": "Prescription de droit commun : trois ans (C.c.Q., art. 2925)",
+      "territoire": "CA-QC",
+      "tribunal": "Sans objet (droit substantiel)",
+      "matiere": "Action fondée sur un droit personnel ou un droit réel mobilier, sans autre délai fixé par la loi",
+      "objet": "prescription",
+      "evenement": "naissance_droit_action",
+      "duree": {"nombre": 36, "unite": "mois"},
+      "conditions": [],
+      "exceptions": [
+        "Un autre délai fixé par la loi écarte cette règle (notamment C.c.Q., art. 2923, 2924, 2926 et suivants : non lus, à vérifier).",
+        "Point de départ, suspension et interruption de la prescription : non lus, à vérifier."
+      ],
+      "rigueur": false,
+      "sources": [
+        {"reference": "Code civil du Québec, art. 2925", "url": "https://www.legisquebec.gouv.qc.ca/fr/version/lc/CCQ-1991?code=se:2925&historique=20261207", "statut": "V", "consulte_le": "2026-12-08", "note": "En vigueur depuis le 1994-01-01."}
+      ],
+      "periode": {"debut": "1994-01-01", "fin": ""},
+      "qualifiee": false,
+      "motif_non_qualifiee": "Point de départ et computation de la prescription (règles générales de la prescription du C.c.Q.) non lus : la date reste à vérifier ; la computation de l’art. 83 C.p.c. ne vaut que pour les délais de procédure."
+    }
+  ]
+}

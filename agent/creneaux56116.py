@@ -464,7 +464,7 @@ def apres_envoi(desk, msg):
 
 
 # ================================================================================================ calcul des créneaux libres
-def libres(lecture, reserves, maintenant, r, tz):
+def libres(lecture, reserves, maintenant, r, tz, desk=None):
     """Créneaux libres selon les règles : d'abord le premier de chaque jour (variété), puis les suivants s'il en manque."""
     now = maintenant.astimezone(tz)
     if r['delai_jours'] >= 1:
@@ -472,6 +472,9 @@ def libres(lecture, reserves, maintenant, r, tz):
     else:
         tot = now + timedelta(hours=2)
     from .deadlines450 import holidays
+    if desk is not None:   # 5.6.120 (lot QB) : jours fériés du droit du cabinet (Québec : art. 82 C.p.c. et Loi d'interprétation)
+        from .delais_qc56120 import feries_du_cabinet
+        holidays = lambda annee: feries_du_cabinet(desk, annee)   # noqa: E731
     feries = set(holidays(now.year)) | set(holidays(now.year + 1))
     duree, pas = timedelta(minutes=r['duree']), timedelta(minutes=PAS_MINUTES)
     occupe = list(lecture.occupe) + list(reserves)
@@ -517,7 +520,7 @@ def calculer(desk, owner='cabinet', maintenant=None, exclure_cle='', dav=None, c
         return {**base, 'statut': 'injoignable'}
     if not lecture.relie:
         return {**base, 'statut': 'non_relie'}
-    creneaux = libres(lecture, reservations(desk, now, exclure_cle), now, r, tz)
+    creneaux = libres(lecture, reservations(desk, now, exclure_cle), now, r, tz, desk)
     return {**base, 'statut': 'ok' if creneaux else 'aucun', 'creneaux': creneaux}
 
 

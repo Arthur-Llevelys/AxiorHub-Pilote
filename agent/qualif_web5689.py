@@ -12,6 +12,7 @@ import uuid
 
 from . import banc5689 as banc
 from . import banc_corpus5689 as corpus
+from . import banc_missions56120 as missions_banc   # 5.6.120 (lot PV4) : banc de missions, même page, mêmes droits de lecture
 from . import fonctions5631 as registre
 from . import fonctions_etat5689 as etat
 from .common import Stop
@@ -20,6 +21,7 @@ ROUTE_RUN = re.compile(r'benchmarks/((?:reg|eva)-[0-9a-f]{32})(?:/(demarrer|clor
 ROUTE_PROTOCOLE = re.compile(r'benchmarks/protocoles/([0-9a-f]{32})(?:/(cas|figer|nouvelle-version))?')
 ROUTE_CONFIGURATION = re.compile(r'benchmarks/configurations/([0-9a-f]{32})')
 ROUTE_FONCTION = re.compile(r'fonctions/([a-z_0-9]{1,60})')
+ROUTES_MISSIONS = ('benchmarks/missions', 'benchmarks/missions/executer', 'benchmarks/missions/correction', 'benchmarks/missions/reglages')   # 5.6.120 (PV4)
 LECTURES_RUN = ('', 'comparaison', 'reception', 'relecture', 'plan')
 MESSAGES = {'protocole_fige': 'Ce protocole est figé : créez une nouvelle version pour le changer.', 'revision_perimee': 'Ces informations ont changé depuis leur ouverture : rechargez la page.',
             'corpus_altere': 'L’empreinte du corpus ne correspond plus au protocole figé : cet essai n’est pas fiable.', 'essai_api_presente_comme_desktop': 'Un essai par API ne peut pas être présenté comme un essai de Claude Desktop ou Cowork. Choisissez le canal réellement utilisé.',
@@ -45,7 +47,7 @@ def allowed(role, route):
         return False
     if route in ('fonctions', 'fonctions/conservation', 'fonctions/limites', 'fonctions/etapes') or ROUTE_FONCTION.fullmatch(route):
         return True
-    connue = route in ('benchmarks', 'benchmarks/protocoles', 'benchmarks/configurations', 'benchmarks/exercice') or ROUTE_RUN.fullmatch(route) or ROUTE_PROTOCOLE.fullmatch(route) or ROUTE_CONFIGURATION.fullmatch(route)
+    connue = route in ('benchmarks', 'benchmarks/protocoles', 'benchmarks/configurations', 'benchmarks/exercice') or route in ROUTES_MISSIONS or ROUTE_RUN.fullmatch(route) or ROUTE_PROTOCOLE.fullmatch(route) or ROUTE_CONFIGURATION.fullmatch(route)
     return bool(connue) and _lecture_banc(role)
 
 
@@ -54,6 +56,8 @@ def droit_requis(route, method):
     if method in ('GET', 'HEAD'):
         return None
     match = ROUTE_RUN.fullmatch(route.split('?', 1)[0])
+    if route.split('?', 1)[0] == 'benchmarks/missions/correction':
+        return 'valider'                  # 5.6.120 (PV4) : minutes de correction saisies par l'avocat qui valide
     return 'valider' if match and match.group(2) == 'avis' else 'reglages'
 
 
@@ -61,7 +65,7 @@ def _autorise(role, route, method):
     if method in ('GET', 'HEAD'):
         return True
     match = ROUTE_RUN.fullmatch(route)
-    if match and match.group(2) == 'avis':
+    if (match and match.group(2) == 'avis') or route == 'benchmarks/missions/correction':
         return role in ('administrateur', 'avocat')
     return role == 'administrateur'
 
@@ -70,8 +74,8 @@ def _erreur(erreur):
     from .erreurs5634 import explain
     from .web440 import json_out
     code = str(erreur).split(':')[0]
-    message = MESSAGES.get(code) or explain(code, getattr(erreur, 'detail', None))
-    statut = '403 Forbidden' if code in INTERDITS else '409 Conflict' if code in CONFLITS else '404 Not Found' if code.endswith(('_absent', '_absente')) or code == 'fonction_inconnue' else '400 Bad Request'
+    message = MESSAGES.get(code) or missions_banc.MESSAGES.get(code) or explain(code, getattr(erreur, 'detail', None))
+    statut = '403 Forbidden' if code in INTERDITS or code == 'banc_missions_role' else '409 Conflict' if code in CONFLITS else '404 Not Found' if code.endswith(('_absent', '_absente')) or code == 'fonction_inconnue' else '400 Bad Request'
     return json_out({'error': code, 'message': message}, statut)
 
 
@@ -111,7 +115,7 @@ def api(env, desk, auth, prefix, name, args, method):
             return json_out(_lire(desk, owner, role, route, args))
         if method != 'POST':
             raise Stop('methode_refusee')
-        return json_out(_ecrire(desk, owner, route, check_post(env, auth)))
+        return json_out(_ecrire(desk, owner, route, check_post(env, auth), role))
     except Stop as ex:
         return _erreur(ex)
 
@@ -130,6 +134,8 @@ def _lire(desk, owner, role, route, args):
         return {**etat.etat_fonction(desk, fonction.group(1), owner, role), 'historique': etat.historique(desk, fonction.group(1))}
     if route == 'benchmarks':
         return banc.tableau(desk)
+    if route == 'benchmarks/missions':
+        return missions_banc.etat(desk)
     if route == 'benchmarks/protocoles':
         return {'protocoles': banc.tableau(desk)['protocoles']}
     if route == 'benchmarks/configurations':
@@ -148,13 +154,19 @@ def _lire(desk, owner, role, route, args):
     raise Stop('route_inconnue')
 
 
-def _ecrire(desk, owner, route, data):
+def _ecrire(desk, owner, route, data, role='administrateur'):
     if route == 'fonctions/relever':
         return etat.relever(desk, owner)
     if route == 'benchmarks':
         return banc.ouvrir(desk, data, owner)
     if route == 'benchmarks/exercice':
         return banc.charger_exercice(desk, owner, data.get('cle'))
+    if route == 'benchmarks/missions/executer':
+        return missions_banc.executer(desk, owner, role, data)
+    if route == 'benchmarks/missions/correction':
+        return missions_banc.saisir_correction(desk, owner, role, data)
+    if route == 'benchmarks/missions/reglages':
+        return missions_banc.regler(desk, owner, role, data)
     if route == 'benchmarks/protocoles':
         return banc.creer_protocole(desk, {k: v for k, v in data.items() if not k.startswith('_')}, owner)
     if route == 'benchmarks/configurations':
@@ -396,4 +408,4 @@ def page(desk, auth, prefix, env, args):
         except Stop:
             detail = '<section class="ax-card"><p role="alert">Cet essai n’existe pas.</p></section>'
     return ('<h1>Banc d’essai et état des fonctions</h1><p class="ax-muted">Comparer des missions complètes sur un protocole figé, et savoir ce que chaque fonction a réellement prouvé.</p>' +
-            _section_avertissement(desk) + detail + _section_fonctions(desk, owner, role, prefix) + _section_protocoles(t, admin) + _section_configurations(t, admin) + _section_essais(t, admin, prefix) + _section_sources())
+            _section_avertissement(desk) + detail + missions_banc.section_html(desk, role) + _section_fonctions(desk, owner, role, prefix) + _section_protocoles(t, admin) + _section_configurations(t, admin) + _section_essais(t, admin, prefix) + _section_sources())

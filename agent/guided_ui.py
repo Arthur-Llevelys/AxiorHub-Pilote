@@ -3,6 +3,7 @@ from html import escape as e
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 from .guide import catalogue
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 
 def home(desk,form,link,url):
@@ -10,7 +11,7 @@ def home(desk,form,link,url):
     from .improvements36 import matter_option
     from .common import load_matters
     from .workstation import daily_briefing, external_links, why_nothing
-    info=dashboard(desk);counts=info['counts'];tz=ZoneInfo(desk.c.get('calendar',{}).get('timezone','Europe/Paris'))
+    info=dashboard(desk);counts=info['counts'];tz=ZoneInfo(juridiction56120.fuseau(desk))
     briefing=daily_briefing(desk);outside=external_links(desk);why=why_nothing(desk)
     def external(key,label,icon):
         target=outside.get(key,'')

@@ -291,9 +291,24 @@ def defaut():
     return {'durees': {c[0]: c[3] for c in CATEGORIES}, 'auto': {c[0]: False for c in CATEGORIES}, 'revision': 0}
 
 
+DUREES_QUEBEC = {'dossiers': 7 * ANNEE}   # 5.6.120 (lot QD, Q7) : dossiers au moins 7 ans après la fermeture (règlement B-1, r. 5, art. 18)
+
+
+def defauts_profil(desk):
+    """Durées par défaut du profil du cabinet : celles du Québec pour un cabinet de droit québécois (un choix enregistré l'emporte toujours)."""
+    out = defaut()
+    try:
+        from .juridiction56120 import droit_cabinet
+        if droit_cabinet(desk) == 'CA-QC':
+            out['durees'].update(DUREES_QUEBEC)
+    except Exception:   # noqa: BLE001 — profil illisible : durées d'origine
+        pass
+    return out
+
+
 def reglage(desk):
     v = desk.settings(CLE, None)
-    out = defaut()
+    out = defauts_profil(desk)
     if isinstance(v, dict):
         for k, j in (v.get('durees') or {}).items():
             if k in PAR_CLE and (j is None or (isinstance(j, int) and j > 0)):

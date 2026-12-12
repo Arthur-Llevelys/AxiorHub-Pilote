@@ -3,6 +3,49 @@
 AxiorHub — créé par Timo RAINIO. Les notes détaillées des versions antérieures à la publication ouverte ne sont pas
 reprises ici ; seules les grandes étapes le sont.
 
+## 5.6.120 — Messagerie par l'adresse et le mot de passe ; envoi Microsoft 365 sans mot de passe ; profil Québec ; espace client ; Situation du cabinet ; modèles de mission ; secrétariat téléphonique ; preuves mesurées
+
+- Messagerie (lot M) : serveurs trouvés à partir de l'adresse (fournisseurs connus, configuration publiée par le domaine, DNS, base
+  publique de Mozilla en dernier recours et jamais en mode « IA locale uniquement ») ; test IMAP et SMTP avant d'enregistrer, jamais de
+  mot de passe sur un canal non chiffré ; formulaire prérempli avec le motif en cas d'échec.
+- Microsoft 365 (lot S2) : envoi et lecture par jeton Microsoft (XOAUTH2), portée d'envoi demandée seulement quand le cabinet l'active ;
+  avertissement sur les réglages par mot de passe (fin de SMTP AUTH par défaut annoncée par Microsoft).
+- Connexions guidées (lots N, G, S1) : agenda Nextcloud par la page de connexion de Nextcloud (mot de passe d'application révocable),
+  assistants Google et Microsoft pas à pas pour l'application du cabinet, mode accompagné sur la console du fournisseur.
+- Documents de procédure (lot P) : depuis l'assistant, dates sourcées inscrites dans plusieurs agendas, courriels d'information au
+  client et au dominus litis préparés en brouillon ; rien ne part sans validation.
+- Produire en cartes (lot PR) : catalogue unique de cartes, questions en cartes, récapitulatif puis mission ; l'assistant voit l'écran
+  et propose des valeurs à retenir, confirmées par l'avocat.
+- Modèles de mission (lots MM, MM3) : format `axiorhub-modele-mission-1`, carte à quatre éléments (objectif, ce qui manque, travaux
+  prêts, prochaine action) ; parcours Prospect, Conseil et Contentieux qualifiés ; modèles métier expérimentaux (prud'hommes,
+  désordres après travaux) avec calculs par le code.
+- Situation du cabinet et Situation du dossier (lot AB) : dossiers à suivre, échéances, engagements envers les clients et travaux
+  prêts dans Aujourd'hui ; Préparer une synthèse, Organiser un relais, Transmettre un dossier à un confrère (accès en liste blanche,
+  refus neutre), Consulter les interventions réalisées.
+- Espace client (lot EC, version serveur) : invitation relue, lien à usage unique (48 h), comptes nommés et double authentification
+  obligatoire, sessions courtes ; publication de versions exactes, documents demandés, échanges écrits et vocaux transcrits sur le
+  serveur du cabinet ; « Voir comme ce client » ; cloisonnement vérifié route par route.
+- Profil Québec (lots QA, QA2, QB, QC, QD) : droit du cabinet distinct du droit du dossier, jamais déduit de la langue ni de
+  l'adresse ; identités, vocabulaire, formats et fuseau ; contrôles français jamais bloquants pour un dossier canadien ; délais avec
+  source et période d'application, états d'un acte jusqu'à « accepté » ; bibliothèque d'actes avec relecteur identifié ; TPS, TVQ et
+  TVH selon le lieu de fourniture, avance distinguée d'un règlement ; fidéicommis par relevé et export, couverture affichée ; Loi 25
+  (responsable, EFVP, art. 17, registre des incidents). Modèles à faire relire par des professionnels québécois.
+- Secrétariat téléphonique (lots FO, ST) : une seule carte « Accueil téléphonique » (Twilio ou Fonoster), jeton de liaison généré par
+  AxiorHub ; standard à règles (annonce de l'assistante automatique, urgence, créneau « à confirmer », message transcrit, rattachement
+  par geste). Non qualifié sur une ligne réelle : essai à faire par le cabinet.
+- Avatar sur Aujourd'hui (lot AV) : conversation vocale lancée d'un clic, témoin du micro avec texte accessible.
+- Plusieurs postes sans serveur (lot PV2) : autorité de secours et bascule, remplacement d'un poste, sauvegarde sur disque externe ou
+  NAS, fusion par champ, rôles revérifiés ; procédure d'essai sur deux postes.
+- Méthodes du cabinet (lots PV3, PV6) : export et import en aperçu des méthodes (`axiorhub-methodes-1`), paquets de parcours en
+  quarantaine, expérimentaux jusqu'à relecture.
+- Preuves mesurées (lots PV1, PV4, PV5) : recette hors ligne (IA en pause, réseau coupé : 8 fonctions locales sur 8 sous Windows) ;
+  banc de missions sur cas fictifs réservés à l'évaluation, règle « expérimental » réglable ; chaîne de la demande au règlement
+  reliée dans la carte de mission.
+- Audit de la 5.6.119 (lot AU) : redirections contrôlées par la politique des données (B119-01), apprentissage arrêté si un filtre
+  manque (B119-02), extraction qualifiée des fichiers d'entraînement (B119-03), aucune adoption sur une comparaison vide (B119-04),
+  créneau passé non réservable (B119-05), délai de lecture borné (B119-06).
+- Corrections : icône de l'espace client servie par sa propre route ; fuseau par défaut pris du profil ; traductions des délais.
+
 ## 5.6.119 — Unsloth en quelques clics et entraînement simplifié ; citations contrôlées ; roue crantée pour forcer l'IA, les compétences et les connecteurs ; corrections de l'audit
 
 - Audit de la 5.6.118 (lot H) : compte, rôle et dossier relus au démarrage et avant chaque écriture d'un devis (B118-01) ; droits

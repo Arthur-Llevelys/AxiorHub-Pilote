@@ -24,6 +24,7 @@ import shutil
 
 from .common import Stop, read_secret
 from . import i18n5631 as i18n
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 GUIDE_VERSION = 1
 FEATURES = ('documents', 'messagerie', 'agenda', 'recherches', 'veille', 'facturation', 'telephonie')
@@ -85,7 +86,7 @@ CAPABILITY_NAMES = {('stockage', 'read'): 'storage.read', ('stockage', 'write'):
 VALIDITY = {'generate': timedelta(days=1)}
 DEFAULT_VALIDITY = timedelta(days=7)
 TIMEZONES = ('Europe/Paris', 'Europe/Brussels', 'Europe/Luxembourg', 'Europe/Zurich', 'Europe/Berlin', 'Europe/Madrid', 'Europe/London',
-             'America/Martinique', 'America/Guadeloupe', 'America/Cayenne', 'Indian/Reunion', 'Indian/Mayotte', 'Pacific/Noumea', 'Pacific/Tahiti', 'UTC')
+             'America/Martinique', 'America/Guadeloupe', 'America/Cayenne', 'Indian/Reunion', 'Indian/Mayotte', 'Pacific/Noumea', 'Pacific/Tahiti', 'America/Toronto', 'UTC')
 DOMAINS = ('penal', 'travail', 'affaires', 'baux', 'immobilier', 'famille', 'execution', 'fiscal')
 SESSION_DAYS = 30
 # 5.6.96 (I06) : trois entrées conservées. « Ajouter une fonction » ne reprend que les étapes des fonctions choisies (plus les
@@ -108,10 +109,14 @@ REGLAGES = {'documents': '/parametres?rubrique=stockage', 'messagerie': '/parame
 REGLAGES['comptes'] = '/parametres?rubrique=connexions#mise56103'   # 5.6.103 (lot G)
 CARTES['avocatfr'] = ('avocatfr56106:carte_guide',)   # 5.6.106 (lot P) : adresse @avocat.fr (CNB), en tête de l'étape « Messagerie »
 REGLAGES['avocatfr'] = '/parametres?rubrique=connexions#avocatfr56106'   # 5.6.106 (lot P)
+CARTES['autoconfig'] = ('autoconfig56120:carte_guide',)   # 5.6.120 (lot M) : messagerie par adresse et mot de passe, en tête de l'étape « Messagerie »
+REGLAGES['autoconfig'] = '/parametres?rubrique=connexions#autoconfig56120'   # 5.6.120 (lot M)
 CARTES['ia_locale'] = ('ia_locale56108:carte_guide',)   # 5.6.108 (lot L) : « Configurer l'IA locale », en tête de l'étape « IA » (même assistant que Paramètres › IA)
 REGLAGES['ia_locale'] = '/parametres?rubrique=ia#ia-locale56108'   # 5.6.108 (lot L)
 CARTES['moteur_local'] = ('installation_moteur56118:carte_guide',)   # 5.6.118 (lot E2) : moteur local (llama-server), état et lien « Installer et configurer »
 REGLAGES['moteur_local'] = '/parametres?rubrique=ia#moteur56118'   # 5.6.118 (lot E2)
+CARTES['telephonie'] = ('telephonie56120:carte_guide',)   # 5.6.120 (lot FO) : carte « Accueil téléphonique » (Twilio ou Fonoster, mêmes champs que Paramètres)
+REGLAGES['telephonie'] = '/parametres?rubrique=connexions#telephonie56120'   # 5.6.120 (lot FO) : lien direct vers la carte
 
 
 def _now():
@@ -268,7 +273,7 @@ def current_value(desk, target, prof=None):
         if key == 'stockage':
             nc = desk.c.get('nextcloud') or {}
             return 'local' if nc.get('local_path') else ('nextcloud' if 'example.com' not in str(nc.get('url', 'example.com')) else '')
-        default = {'fuseau': 'Europe/Paris', 'langue_redaction': 'fr'}.get(key, '')
+        default = {'fuseau': juridiction56120.fuseau(desk), 'langue_redaction': 'fr'}.get(key, '')
         return desk.settings('cabinet5631:' + key, default) or default
     value = _get(desk.c, target, '')
     if target.endswith('_file'):
@@ -544,7 +549,10 @@ def _smtp_auth(cfg):
         client.starttls(context=context)
         client.ehlo()
     try:
-        if smtp.get('username'):
+        from .messagerie_microsoft56120 import mode_auth, boite as _boite120, authentifier_smtp
+        if mode_auth(cfg.get('mail')) == 'microsoft':   # 5.6.120 (lot S2) : jeton Microsoft de la boîte (XOAUTH2), aucun mot de passe
+            authentifier_smtp(client, {**smtp, 'authentification': 'microsoft', '_state_dir': str(cfg.get('state_dir') or ''), '_boite': _boite120(cfg)})
+        elif smtp.get('username'):
             client.login(smtp['username'], read_secret(smtp['password_file']) if smtp.get('password_file') else '')
     except smtplib.SMTPAuthenticationError:
         raise Stop('smtp_identifiants_refuses') from None
@@ -1163,6 +1171,8 @@ def _cartes_etape(desk, env, prefix, step, data, owner, admin):
         return _presentation_html(desk, env, prefix, owner, admin)
     if step == 'messagerie':
         _af106 = _carte('avocatfr', desk, env, prefix, admin, owner) if _carte_disponible('avocatfr') else ''   # 5.6.106 (lot P) : adresse @avocat.fr en tête
+        if _carte_disponible('autoconfig'):   # 5.6.120 (lot M) : adresse et mot de passe (serveurs trouvés et testés), avant @avocat.fr
+            _af106 = _carte('autoconfig', desk, env, prefix, admin, owner) + _af106
         out = '<section class="g5631-sub g5696-messagerie"><p>%s</p>%s<h3>%s</h3>%s' % (
             th('w5696.mail_readonly'), _af106, th('w5696.vue_assistee_title'), _carte('vue_assistee', desk, env, prefix, admin, owner))
         if _carte_disponible('gmail'):   # Gmail : seulement si son connecteur est livré (5.6.97)
@@ -1184,6 +1194,8 @@ def _cartes_etape(desk, env, prefix, step, data, owner, admin):
                         '<p class="g5631-later-row">%s</p></section>') % (
             th('w5697.ia_connect_title'), th('w5697.ia_connect_lead'), th('w5697.ia_mistral'), _carte('ia', desk, env, prefix, admin), chatgpt,
             _plus_tard('ia_connexion'))
+    if step == 'telephonie' and _carte_disponible('telephonie'):   # 5.6.120 (lot FO) : choix Twilio / Fonoster, ligne SIP, jeton, voix
+        return _carte('telephonie', desk, env, prefix, admin, owner)
     if step in FIELDS or step in ('fonctions', 'fin'):
         return ''
     return _info_step_html(step, prefix)
@@ -1194,11 +1206,11 @@ def _salutation(desk, owner):
     from zoneinfo import ZoneInfo
     from .assistant567 import profile as preferences
     from .settings568 import profile as reglages
-    fuseau = str(reglages(desk, owner).get('timezone') or 'Europe/Paris')
+    fuseau = str(reglages(desk, owner).get('timezone') or juridiction56120.fuseau(desk))
     try:
         zone = ZoneInfo(fuseau)
     except Exception:   # noqa: BLE001 — fuseau illisible : celui du cabinet
-        zone = ZoneInfo('Europe/Paris')
+        zone = juridiction56120.zone(desk)
     prenom = str(preferences(desk, owner).get('prenom') or '').strip()[:40]
     moment = _now().astimezone(zone)
     return i18n.t('w5696.greeting', name=(' ' + prenom) if prenom else '', date=i18n.format_date(moment.date()), time=moment.strftime('%H:%M'))

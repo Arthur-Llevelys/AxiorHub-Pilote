@@ -8,6 +8,7 @@ from .common import load_matters
 from .improvements36 import matter_label, matter_option
 from .operating380 import action_center
 from .production420 import STUDIO_TYPES, dashboard, estimate_studio
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 
 def e(value): return escape(str(value if value is not None else ''), quote=True)
@@ -39,7 +40,7 @@ def _when(value):
         return ''
     try:
         from zoneinfo import ZoneInfo
-        zone=ZoneInfo('Europe/Paris')
+        zone=juridiction56120.zone()
     except Exception:   # noqa: BLE001 — base des fuseaux absente : heure locale du système
         zone=None
     when=when if when.tzinfo else when.replace(tzinfo=timezone.utc)

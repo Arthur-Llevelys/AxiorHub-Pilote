@@ -1,0 +1,17 @@
+/* AxiorHub 5.6.120 (lot PV2) — plusieurs postes sans serveur Linux : « Ne rien perdre », autorité de secours et bascule, rôles, détenteurs,
+   conflits (champs à trancher), recommandation de chiffrement du disque. Jetons du thème (clair et sombre : --cds-*), une colonne à 390 px,
+   aucun débordement horizontal. */
+.s120-perte li, .s108 [data-s120-detenteurs] li, .s108 [data-s120-roles] li { overflow-wrap: anywhere; }
+.s120-alerte { color: var(--cds-text-error, #a2191f); font-weight: 600; }
+li.s120-alerte, p.s120-alerte { padding: .375rem .625rem; background: var(--cds-notification-background-error, #fff1f1);
+  border-inline-start: 4px solid var(--cds-support-error, #da1e28); color: var(--cds-text-primary, #161616); font-weight: 400; list-style: none; }
+.s120-reco { margin: .5rem 0; padding: .375rem .625rem; background: var(--cds-notification-background-warning, #fcf4d6);
+  border-inline-start: 4px solid var(--cds-support-warning, #8e6a00); color: var(--cds-text-primary, #161616); font-size: .875rem; list-style: none;
+  overflow-wrap: anywhere; }
+.s108 [data-s120-autorite] { overflow-wrap: anywhere; }
+.s108 [data-s120-conflit] table { max-inline-size: 100%; }
+@media (max-width: 600px) {
+  .s108 [data-s120-conflit] table, .s108 [data-s120-conflit] tbody, .s108 [data-s120-conflit] tr { display: block; }
+  .s108 [data-s120-conflit] th, .s108 [data-s120-conflit] td { display: block; inline-size: auto; }
+  .s108 .s108-ligne select, .s108 .s108-ligne input:not([type=checkbox]) { max-inline-size: 100%; }
+}

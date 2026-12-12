@@ -285,7 +285,9 @@ def _transport(methode, url, entetes, corps):
         if not statut:
             raise                                   # délai dépassé, réseau coupé : l'appelant décide (résultat incertain pour un effet)
         oauth = (detail.get('provider_error') or {}).get('oauth', '')
-        return statut, ({'Retry-After': str(detail['retry_after'])} if detail.get('retry_after') is not None else {}), json.dumps({'error': oauth}).encode()
+        raison = (detail.get('provider_error') or {}).get('reason', '')   # 5.6.120 (lot CX) : API non activée, etc. (assistant Google)
+        return statut, ({'Retry-After': str(detail['retry_after'])} if detail.get('retry_after') is not None else {}), json.dumps(
+            {'error': oauth, **({'raison': raison} if raison else {})}).encode()
 
 
 class ErreurGoogle(Stop):

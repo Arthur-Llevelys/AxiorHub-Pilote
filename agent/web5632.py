@@ -15,12 +15,17 @@ LAWYER_ROUTES = frozenset({'m5632/controle/run', 'm5632/veille/profile', 'm5632/
                            'm5632/dossiers/state', 'm5632/dossiers/create', 'm5632/briefing/oral',
                            'm5632/courrier/prefs', 'm5632/courrier/rule', 'm5632/courrier/rule/enable', 'm5632/courrier/rule/delete', 'm5632/courrier/apply', 'm5632/modeles/exemple.docx',
                            # 5.6.119 (C3) : lecture de l'index local Service-Public (coordonnées de la juridiction, fiches)
-                           'm5632/sources56119/service-public/trouver', 'm5632/sources56119/service-public/fiches', 'm5632/sources56119/service-public/fiche'})
+                           'm5632/sources56119/service-public/trouver', 'm5632/sources56119/service-public/fiches', 'm5632/sources56119/service-public/fiche',
+                           # 5.6.120 (lot P) : carte « Résultat à valider » des documents de procédure (dates cochées, brouillons) ; accord du client
+                           'm5632/dp/carte', 'm5632/dp/inscrire', 'm5632/dp/deposer', 'm5632/dp/accord'})
 
 
 def api(env, desk, auth, prefix, name, args, method):
     from .web440 import check_post, json_out
     from .web567 import actor
+    from . import procedure56120
+    if name in procedure56120.ROUTES:   # 5.6.120 (lot P) : carte des documents de procédure et accord du client (messages lisibles, no-store)
+        return procedure56120.api(env, desk, auth, prefix, name, args, method)
     owner, role = actor(env)
     route = name[len('m5632/'):]
     admin = role == 'administrateur'

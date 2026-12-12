@@ -458,6 +458,8 @@ def load_config(path):
         if not all(document_account.get(key) for key in ('url','username','password_file')):
             raise Stop('compte_documents_nextcloud_incomplet')
     c['_path'] = str(Path(path).resolve())
+    if str(mail.get('authentification') or '').strip().lower() == 'microsoft':   # 5.6.120 (lot S2) : coffre de la connexion Microsoft de la boîte (en mémoire, jamais écrit)
+        mail['_state_dir'] = str(c.get('state_dir') or '')
     from .ai_gateway import load_config_settings
     load_config_settings(c)
     from .extensions364 import load_config_settings as load_extension_settings

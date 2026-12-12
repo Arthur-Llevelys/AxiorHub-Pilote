@@ -95,6 +95,12 @@ SERVICES = (
     ('modeles_locaux', 'Téléchargement de modèles (Hugging Face, Ollama)', ('huggingface.co', 'ollama.com'), AVERIFIER,
      'Aucune donnée du cabinet (téléchargement d’un modèle)', 'Lecture seule', ''),
 )
+SERVICES += (('mozilla_ispdb', 'Mozilla (base de configuration des messageries, ISPDB)', ('autoconfig.thunderbird.net',), AVERIFIER,
+               'Nom de domaine de l’adresse de messagerie (jamais l’adresse ni le mot de passe)',
+               'À la demande de l’administrateur (« Trouver et tester ») ; jamais en mode local strict', 'https://www.mozilla.org/privacy/'),
+             ('dns_messagerie', 'DNS (recherche des serveurs de messagerie)', (), 'Serveurs DNS du système (fournisseur d’accès ou réseau du cabinet)',
+              'Nom de domaine de l’adresse de messagerie, préfixé (SRV) ou non (MX) ; jamais l’adresse ni le mot de passe',
+              'À la demande de l’administrateur (« Trouver et tester ») ; enregistrements SRV et MX seulement', ''),)   # 5.6.120 (lot M)
 INDEX = {s[0]: s for s in SERVICES}
 _local = threading.local()
 
@@ -190,7 +196,7 @@ def noter(config, client, methode, url, corps, decision):
                 if ligne.strip():
                     db.execute(ligne)
             db.execute('INSERT INTO sorties56113(at,service,hote,fonction,dossiers,volume,pseudonymise,decision) VALUES(?,?,?,?,?,?,?,?)',
-                       (datetime.now(timezone.utc).isoformat(timespec='seconds'), service_de(config, hote), hote, c['fonction'] or str(methode or '').upper()[:10],
+                       (datetime.now(timezone.utc).isoformat(timespec='seconds'), getattr(client, 'service56113', None) or service_de(config, hote), hote, c['fonction'] or str(methode or '').upper()[:10],
                         ','.join(c['dossiers']), volume, None if c['pseudonymise'] is None else int(c['pseudonymise']), decision))
             db.commit()
         finally:

@@ -1,0 +1,35 @@
+[Unit]
+Description=AxiorHub Pilote — pont entre Fonoster et l’accueil téléphonique d’AxiorHub (événements signés, adresse locale)
+After=network-online.target docker.service axiorhub-mail-ui.service
+Wants=network-online.target
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=axiorhub-fonoster
+Group=axiorhub-fonoster
+EnvironmentFile=/etc/axiorhub-mail-agent/fonoster-pont.env
+ExecStart=/usr/bin/python3 -I -B /opt/axiorhub-fonoster/pont/pont_axiorhub.py --service
+Restart=on-failure
+RestartSec=15
+# Code 78 : configuration incomplète (jeton absent, adaptateur Fonoster non livré) : arrêt voulu, jamais relancé
+RestartPreventExitStatus=78
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+IPAddressAllow=10.0.0.0/8 172.16.0.0/12 192.168.0.0/16
+MemoryMax=256M
+
+[Install]
+WantedBy=multi-user.target

@@ -29,6 +29,7 @@ from html import escape as e
 import json
 
 from .common import Stop
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 EXPORT = (('contacts', 'annonces_relevees_versions', 'annonces_versions56117', 'desk.sqlite3', None),)
 CLE_EXECUTION = 'veille5688'
@@ -157,7 +158,7 @@ def _local(iso):
     when = when if when.tzinfo else when.replace(tzinfo=timezone.utc)
     try:
         from zoneinfo import ZoneInfo
-        return when.astimezone(ZoneInfo('Europe/Paris'))
+        return when.astimezone(juridiction56120.zone())
     except Exception:   # noqa: BLE001
         return when
 

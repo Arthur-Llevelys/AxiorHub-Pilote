@@ -250,7 +250,7 @@ class Meteo(Base):
         out = met.previsions(self.d, AVOCATE, maintenant=maintenant)
         self.assertEqual(out['statut'], 'ok', out)
         self.assertEqual([j['date'] for j in out['jours']], [(maintenant.date() + timedelta(days=i)).isoformat() for i in range(4)])
-        self.assertEqual([j['icone'] for j in out['jours']], ['soleil', 'pluie', 'nuages', 'neige'])
+        self.assertEqual([j['icone'] for j in out['jours']], ['soleil', 'pluie_faible', 'nuages', 'neige'])   # 5.6.120 : le code 500 (pluie légère) devient « Petite pluie »
         for i, j in enumerate(out['jours']):
             self.assertLessEqual(j['min'], j['max'])
             self.assertEqual(j['max'], 5 + i + 5)                                             # max des créneaux du jour (arrondi)

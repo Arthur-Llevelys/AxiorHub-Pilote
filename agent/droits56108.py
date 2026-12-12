@@ -19,6 +19,7 @@ import json
 import re
 
 from .common import Stop, fold
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 # ------------------------------------------------------------------------------------------------ systèmes juridiques (liste fermée)
 # code : (libellé, langues usuelles des actes, source officielle de contrôle (nom, adresse), précision exigée avant une rédaction automatique)
@@ -326,7 +327,7 @@ def jour_du_cabinet(desk, owner='cabinet'):
     except Exception:   # noqa: BLE001
         from datetime import datetime
         from zoneinfo import ZoneInfo
-        return datetime.now(ZoneInfo('Europe/Paris')).date().isoformat()
+        return datetime.now(juridiction56120.zone(desk)).date().isoformat()
 
 
 # ------------------------------------------------------------------------------------------------ sélection déterministe

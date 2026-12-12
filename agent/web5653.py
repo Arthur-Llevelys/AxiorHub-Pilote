@@ -6,6 +6,7 @@ formulaire (dessous sur mobile) ; les paramètres XML restent masqués ; les con
 prestataires restent dans Paramètres › Connexions.
 """
 import base64
+from contextvars import ContextVar
 from html import escape as e
 import json
 import re
@@ -15,14 +16,27 @@ from .common import Stop, load_matters, matter_display
 from . import facturation5653 as fact
 from . import honoraires5653 as fees
 from . import modeles5653 as models
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 READ = ('documents', 'document', 'apercu', 'apercu-fichier', 'resume', 'propositions', 'modeles', 'bibliotheque/modeles', 'bibliotheque/diligences', 'estimation/calculer',
-        'contribution/releve', 'contribution/export')   # 5.6.88 : le service exige en plus le droit « facturation » (lecture réservée)
-SETTINGS = ('cabinet/enregistrer', 'honoraires/reglages', 'logo/importer', 'bibliotheque/importer')
+        'contribution/releve', 'contribution/export',   # 5.6.88 : le service exige en plus le droit « facturation » (lecture réservée)
+        'fideicommis/releve', 'fideicommis/export', 'taxes/taux')   # 5.6.120 (lot QC) : relevé du fidéicommis, export CSV, taux datés
+SETTINGS = ('cabinet/enregistrer', 'honoraires/reglages', 'logo/importer', 'bibliotheque/importer', 'taxes/inscrire', 'fideicommis/compte')
 WRITE = ('client/enregistrer', 'client/siren', 'estimation/enregistrer', 'estimation/retenir', 'estimation/refuser', 'document/preparer', 'document/modifier',
          'document/controler', 'document/approuver', 'document/emettre', 'document/deposer', 'document/etat', 'document/abandonner', 'document/avoir',
          'document/reglement', 'document/restaurer', 'document/transmettre', 'proposition/decider', 'proposition/preparer', 'modele/importer', 'modele/choisir', 'epingler',
-         'dossier/perimetre', 'contribution/parts', 'contribution/parts/retirer', 'contribution/cle', 'contribution/cle/retirer', 'accuse/deposer')   # 5.6.88
+         'dossier/perimetre', 'contribution/parts', 'contribution/parts/retirer', 'contribution/cle', 'contribution/cle/retirer', 'accuse/deposer',   # 5.6.88
+         'fideicommis/inscrire', 'fideicommis/contre-ecriture', 'fideicommis/transfert', 'fideicommis/appliquer')   # 5.6.120 (lot QC)
+# 5.6.120 (lot QC) : montants de la requête en cours mis en forme selon la devise du cabinet (CAD, fr-CA ou en-CA pour un cabinet québécois)
+_MONTANT = ContextVar('axiorhub_montant56120', default=None)
+
+
+def _poser_devise(desk):
+    """Jeton à rendre à ``_MONTANT.reset`` ; cabinet français : rien ne change (format euro historique)."""
+    if fact._regime_ca(desk):
+        from .profil56120 import montant as _m
+        return _MONTANT.set(lambda c: _m(desk, c))
+    return _MONTANT.set(None)
 
 
 def allowed(role, route):
@@ -49,9 +63,13 @@ def _lines_from_form(data, existing):
             continue
         lid = str(data.get('ligne_%d_id' % i) or '')
         prev = by_id.get(lid, {})
-        out.append({'id': lid or 'L%d' % (i + 1), 'nature': data.get('ligne_%d_nature' % i) or prev.get('nature') or 'honoraires', 'libelle': label,
-                    'quantite': str(data.get('ligne_%d_quantite' % i) or '1'), 'unite': data.get('ligne_%d_unite' % i) or prev.get('unite') or 'forfait',
-                    'prix_unitaire_ht': str(data.get('ligne_%d_prix' % i) or '0'), 'periode': prev.get('periode', ''), 'sources': prev.get('sources') or []})
+        line = {'id': lid or 'L%d' % (i + 1), 'nature': data.get('ligne_%d_nature' % i) or prev.get('nature') or 'honoraires', 'libelle': label,
+                'quantite': str(data.get('ligne_%d_quantite' % i) or '1'), 'unite': data.get('ligne_%d_unite' % i) or prev.get('unite') or 'forfait',
+                'prix_unitaire_ht': str(data.get('ligne_%d_prix' % i) or '0'), 'periode': prev.get('periode', ''), 'sources': prev.get('sources') or []}
+        taxes = data['ligne_%d_taxes' % i] if ('ligne_%d_taxes' % i) in data else prev.get('traitement_taxes', '')   # 5.6.120 (lot QC)
+        if taxes:
+            line['traitement_taxes'] = taxes
+        out.append(line)
     return out
 
 
@@ -80,6 +98,8 @@ def _changes_from_form(desk, d, data):
         changes['profil_secret'] = data['profil_secret']
     if data.get('template_id'):
         changes['template_id'] = data['template_id']
+    if any(str(k).startswith('lieu_') for k in data):         # 5.6.120 (lot QC) : lieu de fourniture choisi pour cette facture
+        changes['lieu_fourniture'] = {str(k)[5:]: v for k, v in data.items() if str(k).startswith('lieu_')}
     return changes
 
 
@@ -95,13 +115,37 @@ def _b64(data, name='contenu'):
 
 # ------------------------------------------------------------------------------------------------ API
 def api(env, desk, auth, prefix, name, args, method):
-    from .web440 import json_out
     from .web567 import actor
-    from .web5634 import _post
     owner, role = actor(env)
     route = name[len('m5653/'):].split('?', 1)[0]
     if not allowed(role, route):
         raise Stop('role_insuffisant')
+    jeton = _poser_devise(desk)
+    try:
+        return _api(env, desk, auth, prefix, name, args, method, owner, role, route)
+    finally:
+        _MONTANT.reset(jeton)
+
+
+def _api(env, desk, auth, prefix, name, args, method, owner, role, route):
+    from .web440 import json_out
+    from .web5634 import _post
+    if method == 'GET' and route.startswith('fideicommis/'):   # 5.6.120 (lot QC) : relevé (JSON) et export CSV documenté
+        from . import fideicommis56120 as fid
+        if route == 'fideicommis/export':
+            corps, nom, partiel = fid.export_csv(desk, owner, role, str(args.get('compte') or ''), str(args.get('debut') or '')[:10],
+                                                 str(args.get('fin') or '')[:10])
+            from urllib.parse import quote as _q
+            return {'status': '200 OK', 'kind': 'text/csv; charset=utf-8', 'body': corps,
+                    'headers': [('Content-Disposition', 'attachment; filename*=UTF-8\'\'' + _q(nom)), ('Cache-Control', 'private, no-store'),
+                                ('X-AxiorHub-Export-Partiel', '1' if partiel else '0')]}
+        fid._exiger(desk, owner, role)
+        mid = str(args.get('dossier') or '')
+        return json_out({'soldes': fid.soldes(desk), 'journal': fid.carte_client(desk, mid) if mid else fid.journal(desk),
+                         'couverture': {'fait': fid.COUVERTURE_FAIT, 'ne_fait_pas': fid.COUVERTURE_PAS}, 'format_export': fid.FORMAT_EXPORT})
+    if method == 'GET' and route == 'taxes/taux':
+        from . import taxes_ca56120 as tx
+        return json_out({'taux': tx.taux(desk), 'arrondi': tx.ARRONDI})
     if method == 'GET':
         if route == 'documents':
             return json_out({'documents': fact.documents(desk, str(args.get('dossier') or ''))})
@@ -151,6 +195,19 @@ def _estimate_inputs(desk, data):
 
 def post(desk, owner, role, route, data, prefix=''):
     did = str(data.get('id') or '')
+    if route.startswith('fideicommis/'):                       # 5.6.120 (lot QC) : relevé du fidéicommis (aucun mouvement d'argent)
+        from . import fideicommis56120 as fid
+        action = {'fideicommis/inscrire': fid.inscrire, 'fideicommis/contre-ecriture': fid.contre_ecriture, 'fideicommis/transfert': fid.transferer_vers_facture,
+                  'fideicommis/appliquer': fid.appliquer, 'fideicommis/compte': fid.ajouter_compte}.get(route)
+        if not action:
+            raise Stop('route_inconnue')
+        out = action(desk, owner, role, data)
+        if out.get('alertes_libelles'):
+            out['message'] = out.get('message', '') + ' Alertes : ' + ' ; '.join(out['alertes_libelles'])
+        return out
+    if route == 'taxes/inscrire':                              # 5.6.120 (lot QC) : taux daté et sourcé (administrateur)
+        from . import taxes_ca56120 as tx
+        return tx.inscrire_taux(desk, owner, role, data)
     if route == 'cabinet/enregistrer':
         fact.save_entity(desk, owner, role, data)
         return {'message': 'Fiche du cabinet enregistrée.'}
@@ -298,14 +355,17 @@ def _fr_stamp(iso):
     from datetime import datetime
     try:
         from zoneinfo import ZoneInfo
-        dt = datetime.fromisoformat(iso).astimezone(ZoneInfo('Europe/Paris'))
+        dt = datetime.fromisoformat(iso).astimezone(juridiction56120.zone())
     except Exception:   # noqa: BLE001
         return str(iso)[:16].replace('T', ' ')
     return dt.strftime('%d/%m/%Y %H:%M')
 
 
 def _money(c):
-    return fees.fmt(c) if c is not None else '—'
+    if c is None:
+        return '—'
+    f = _MONTANT.get()                                         # 5.6.120 (lot QC) : CAD pour un cabinet québécois
+    return f(c) if f else fees.fmt(c)
 
 
 def _form(api, body, button, reload=True, extra='', cls='', confirm=''):
@@ -315,7 +375,8 @@ def _form(api, body, button, reload=True, extra='', cls='', confirm=''):
 
 
 def _money_txt(cents):
-    return fees.fmt(int(cents or 0))
+    f = _MONTANT.get()
+    return f(int(cents or 0)) if f else fees.fmt(int(cents or 0))
 
 
 def _hidden(**kw):
@@ -356,6 +417,20 @@ def _client_options(desk, selected=''):
 
 
 def page(desk, auth, prefix, env, args):
+    jeton = _poser_devise(desk)                                # 5.6.120 (lot QC) : montants dans la devise du cabinet
+    try:
+        return _page(desk, auth, prefix, env, args)
+    finally:
+        _MONTANT.reset(jeton)
+
+
+def _views(desk):
+    """Onglets ; 5.6.120 (lot QC) : « Fidéicommis » pour un cabinet de droit québécois (relevé et export)."""
+    from . import fideicommis56120
+    return VIEWS + ((('fideicommis', 'Fidéicommis'),) if fideicommis56120.actif(desk) else ())
+
+
+def _page(desk, auth, prefix, env, args):
     from .web567 import actor
     owner, role = actor(env)
     view = OLD_VIEWS.get(str(args.get('vue') or ''), str(args.get('vue') or 'tableau'))
@@ -373,7 +448,7 @@ def page(desk, auth, prefix, env, args):
         except Stop as ex:
             body = '<p class="b53-error">%s</p></div>' % e(_message(str(ex).split(':')[0]))
         return head + body
-    tabs = ''.join('<a href="%s"%s>%s</a>' % (e('?' + urlencode({'vue': k}), quote=True), ' aria-current="page"' if k == view else '', e(v)) for k, v in VIEWS)
+    tabs = ''.join('<a href="%s"%s>%s</a>' % (e('?' + urlencode({'vue': k}), quote=True), ' aria-current="page"' if k == view else '', e(v)) for k, v in _views(desk))
     head += '<nav class="b53-tabs" aria-label="Vues de la facturation">%s</nav>' % tabs
     try:
         if view == 'documents':
@@ -387,6 +462,9 @@ def page(desk, auth, prefix, env, args):
         elif view == 'electronique':
             from .efacture5670 import html as _efacture
             body = _efacture(desk, prefix, owner, role) + '</div>'
+        elif view == 'fideicommis':                             # 5.6.120 (lot QC) : relevé du fidéicommis, contrôles, export
+            from .fideicommis56120 import page_html as _fidei
+            body = _fidei(desk, prefix, owner, role, args, _form, _hidden, _money, _client_options)
         else:
             body = dashboard_html(desk, prefix)
     except Stop as ex:
@@ -610,7 +688,7 @@ def settings_html(desk, prefix, owner, role):
     upload = ('<label>Type<select name="type">%s</select></label><label>Titre<input name="titre" maxlength="120"></label><label>Fichier Word (.docx)<input type="file" accept=".docx" '
               'data-b53-file required></label>') % ''.join('<option value="%s">%s</option>' % (k, e(v)) for k, v in models.KINDS.items())
     logo = '<label>Logo (PNG ou JPEG, 1 Mo au plus)<input type="file" accept="image/png,image/jpeg" data-b53-file required></label>'
-    return ('<section class="b53-section" id="b55-cabinet"><h2>Cabinet émetteur et fiscalité</h2><p class="b53-note">%s</p><p class="b53-note">Un taux de 0 %% ne vaut jamais franchise : le régime est choisi ici et '
+    return _fin_reglages(desk, role, ('<section class="b53-section" id="b55-cabinet"><h2>Cabinet émetteur et fiscalité</h2><p class="b53-note">%s</p><p class="b53-note">Un taux de 0 %% ne vaut jamais franchise : le régime est choisi ici et '
             'justifié. Ces réglages relèvent du droit « Réglages ».</p>%s</section><section class="b53-section"><h2>Honoraires (moteur Honorium)</h2><p class="b53-note">'
             'Coût de revient : %s €/h ; taux cible : %s €/h (majoration sur le coût, pas une marge sur le chiffre d’affaires).</p>%s'
             # 5.6.109 (lot D, F05) : le catalogue de prestations et ses barèmes se règlent à un seul endroit (Paramètres › Cabinet)
@@ -621,7 +699,21 @@ def settings_html(desk, prefix, owner, role):
         _form('honoraires/reglages', fee_form, 'Enregistrer'), e(prefix + '/parametres?rubrique=cabinet#catalogue56109', quote=True),
         _form('bibliotheque/importer', '<label>Fichier JSON<input type="file" accept=".json" data-b53-file required></label>',
                                                                      'Importer'),
-        tpl_rows, _form('modele/importer', upload, 'Importer le modèle'), _form('logo/importer', logo, 'Enregistrer le logo'))
+        tpl_rows, _form('modele/importer', upload, 'Importer le modèle'), _form('logo/importer', logo, 'Enregistrer le logo')))
+
+
+def _fin_reglages(desk, role, html):
+    """5.6.120 (lot QC) : taux de taxes datés ajoutés en fin de Réglages (avant la fermeture du bloc de la page)."""
+    suite = _taux_html(desk, role)
+    return (html[:-len('</div>')] + suite + '</div>') if suite and html.endswith('</div>') else html
+
+
+def _taux_html(desk, role):
+    """5.6.120 (lot QC) : table des taux de taxes datés (cabinet de droit canadien seulement)."""
+    if not fact._regime_ca(desk):
+        return ''
+    from .taxes_ca56120 import section_taux_html
+    return section_taux_html(desk, role)
 
 
 def document_html(desk, prefix, owner, role, doc_id):
@@ -633,16 +725,23 @@ def document_html(desk, prefix, owner, role, doc_id):
     editable = d['state'] in fact.EDITABLE
     m = fact._matter(desk, d['matter'])
     cli = fact.client(desk, d['matter'])
+    ca = fact._est_ca(desk, snap) and d['kind'] in ('facture', 'avoir')   # 5.6.120 (lot QC) : facture canadienne (lieu de fourniture, taxes)
     lines = ''
     for i, l in enumerate(snap['lignes'] + ([{}] if editable else [])):
+        taxes_sel = ''
+        if ca:
+            from .taxes_ca56120 import TRAITEMENTS
+            taxes_sel = '<select name="ligne_%d_taxes" aria-label="Taxes de la ligne"%s><option value="">Taxes selon la nature</option>%s</select>' % (
+                i, '' if editable else ' disabled', ''.join('<option value="%s"%s>%s</option>' % (k, ' selected' if l.get('traitement_taxes') == k else '', e(v))
+                                                            for k, v in TRAITEMENTS.items()))
         lines += ('<div class="b53-row">%s<input name="ligne_%d_libelle" value="%s" placeholder="Prestation" maxlength="300"%s><input name="ligne_%d_quantite" value="%s" '
                   'inputmode="decimal" aria-label="Quantité"%s><select name="ligne_%d_unite"%s>%s</select><input name="ligne_%d_prix" value="%s" inputmode="decimal" '
-                  'aria-label="Prix unitaire HT"%s><select name="ligne_%d_nature"%s>%s</select>%s</div>') % (
+                  'aria-label="Prix unitaire HT"%s><select name="ligne_%d_nature"%s>%s</select>' + taxes_sel + '%s</div>') % (
             _hidden(**{'ligne_%d_id' % i: l.get('id', '')}), i, e(l.get('libelle', ''), quote=True), '' if editable else ' disabled', i, e(l.get('quantite', '1'), quote=True),
             '' if editable else ' disabled', i, '' if editable else ' disabled',
             ''.join('<option value="%s"%s>%s</option>' % (k, ' selected' if l.get('unite') == k else '', v) for k, v in fact.UNITS.items()), i,
             e(str(fees.euros(l['prix_unitaire_ht_cents'])) if l else '', quote=True), '' if editable else ' disabled', i, '' if editable else ' disabled',
-            ''.join('<option value="%s"%s>%s</option>' % (k, ' selected' if l.get('nature') == k else '', e(v)) for k, v in fact.NATURES.items()),
+            ''.join('<option value="%s"%s>%s</option>' % (k, ' selected' if l.get('nature') == k else '', e(v)) for k, v in fact.natures(desk).items()),
             ('<label class="r52-day"><input type="checkbox" name="ligne_%d_retirer"> retirer</label>' % i) if editable and l else '')
     missing = ''.join('<label>%s<input name="texte_%s" value="%s" maxlength="2000"></label>' % (e(v.replace('_', ' ').capitalize()), e(v), e(snap['textes'].get(v, ''), quote=True))
                       for v in checks['variables_manquantes'] if v not in ('numero_facture', 'numero_avoir', 'date_emission', 'date_echeance'))
@@ -654,6 +753,9 @@ def document_html(desk, prefix, owner, role, doc_id):
                    '</fieldset>') % (e(fis['regime_libelle']), ' selected' if fis['regime'] == 'autre_qualifie' else '',
                                      ''.join('<option%s>%s</option>' % (' selected' if str(fis.get('taux')) == r else '', r) for r in ('20', '10', '5.5', '2.1', '8.5', '0')),
                                      ' checked' if (snap.get('choix_fiscal') or {}).get('confirme') else '')
+    if ca:                                                     # 5.6.120 (lot QC) : lieu de fourniture et taxes calculées, avec le motif
+        from .taxes_ca56120 import formulaire_lieu
+        fiscal_form = formulaire_lieu(snap, _money)
     editor = ''
     if editable:
         editor = _form('document/modifier', _hidden(id=d['id'], version=d['version']) + '<fieldset><legend>Lignes</legend>%s</fieldset>%s%s<label>Date de la prestation'
@@ -672,7 +774,8 @@ def document_html(desk, prefix, owner, role, doc_id):
                     ('siren', 'SIREN (professionnel)'), ('vat_number', 'N° TVA intracommunautaire'), ('email', 'Courriel'), ('representant', 'Représentant'),
                     ('qualite_representant', 'Qualité du signataire'))) +
                   '<label>Qualité<select name="kind"><option value="">À qualifier</option>%s</select></label>' % ''.join(
-                      '<option value="%s"%s>%s</option>' % (k, ' selected' if cli.get('kind') == k else '', e(v)) for k, v in fact.fiscal.CLIENT_KINDS.items()),
+                      '<option value="%s"%s>%s</option>' % (k, ' selected' if cli.get('kind') == k else '', e(v)) for k, v in fact.fiscal.CLIENT_KINDS.items()) +
+                  (_province_client(cli) if ca else ''),
                   'Enregistrer le client'),
             _form('client/siren', _hidden(dossier=d['matter']) + '<label>SIREN ou nom<input name="recherche" maxlength="120"></label>', 'Rechercher (données publiques)',
                   reload=False, cls='b53-inline b56-siren', extra='<div class="b56-candidates" aria-live="polite"></div>'))
@@ -735,7 +838,8 @@ def document_html(desk, prefix, owner, role, doc_id):
         for k in ('numero facture', 'numero avoir', 'date emission', 'date echeance'):
             preview_text = preview_text.replace('[à compléter : %s]' % k, '(attribué à l’émission)')
     return ('<article class="b53-doc"><header class="b53-doc-head"><h2>%s %s</h2><p class="b53-matter"><a href="%s">%s</a> — %s</p><p class="b53-state">%s%s · version %d</p>'
-            '<p class="b53-totals">HT %s · TVA %s · TTC %s%s · <strong>net à payer %s</strong></p></header><div class="b53-grid"><div class="b53-edit">%s%s'
+            '<p class="b53-totals">' + ('Avant taxes %s · Taxes %s · Total %s%s · <strong>solde à payer %s</strong>' if ca else
+                                        'HT %s · TVA %s · TTC %s%s · <strong>net à payer %s</strong>') + '</p></header><div class="b53-grid"><div class="b53-edit">%s%s'
             '<ul class="b53-issues">%s</ul>' + states + '<div class="b53-actions b53-doc-actions">%s</div>%s%s</div><div class="b53-preview-wrap"><p class="b53-note">Aperçu textuel %s '
             '— mise en page indicative : le Word et le PDF produits font foi.</p>'
             '<p class="b57-pdf"><button type="button" class="ax-btn ghost" data-b57-pdf="%s">Ouvrir l’aperçu PDF réel</button> '
@@ -748,6 +852,13 @@ def document_html(desk, prefix, owner, role, doc_id):
         'non fiscal (brouillon)' if not d['number'] or d['state'] in fact.EDITABLE else 'du document émis', e(d['id'], quote=True),
         '' if d['number'] and d['kind'] in ('facture', 'avoir') else ' b53-draft',
         markdown_html(preview_text))
+
+
+def _province_client(cli):
+    """5.6.120 (lot QC) : province de l'adresse du client (lieu de fourniture), choisie par l'avocat, jamais déduite."""
+    from .identites56120 import PROVINCES
+    return '<label>Province (adresse du client)<select name="province" data-c5670="sans"><option value="">À indiquer</option>%s</select></label>' % ''.join(
+        '<option value="%s"%s>%s</option>' % (k, ' selected' if cli.get('province') == k else '', e(v[0])) for k, v in PROVINCES.items())
 
 
 def markdown_html(text):

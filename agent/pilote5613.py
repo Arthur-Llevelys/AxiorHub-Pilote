@@ -172,6 +172,12 @@ def preview(desk, data, owner='cabinet'):
         except Stop as ex:
             out['facturation'] = {'missing': [str(ex)], 'ready': False}
     out['options'] = [{'intent': k, 'label': v} for k, v in DELIVERABLES.items()]
+    if requested in ('auto', 'document', 'mission'):   # 5.6.120 (lot P1) : documents de procédure : plan dit avant l'envoi (agendas, destinataires)
+        try:
+            from .procedure56120 import apercu as _apercu120
+            out.update(_apercu120(desk, data, owner, out))
+        except Exception:   # noqa: BLE001 — l'aperçu reste celui d'avant
+            pass
     out['summary'] = out['label'] + (' · ' + out['matter_label'] if out['matter_label'] else ' · dossier à préciser' if out['needs_matter'] or out['ambiguous']
                                      else ' · question publique' if cadre['perimetre'] == 'public' else ' · tout le cabinet')
     return out

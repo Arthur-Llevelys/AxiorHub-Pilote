@@ -41,6 +41,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .common import HTTP, Stop, read_secret
 from .data_policy5689 import exiger
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 SOURCE = 'openweathermap'
 ATTRIBUTION = 'Données météo fournies par OpenWeather'
@@ -56,7 +57,10 @@ CLE_REGLAGE = 'meteo5696:reglage'
 LIMITE_REPONSE = 400_000
 HTTP_FACTORY = None            # tests et banc de parcours : fabrique d'un faux client (aucun appel réel)
 # Identifiants de conditions d'OpenWeather → icône (SVG dessiné dans v5696-accueil.js) ; le libellé vient du catalogue (f96.meteo.<icone>).
-ICONES = ('soleil', 'eclaircies', 'nuages', 'brouillard', 'bruine', 'pluie', 'averses', 'neige', 'orage', 'inconnu')
+ICONES = ('soleil', 'eclaircies', 'nuages', 'brouillard', 'bruine', 'pluie_faible', 'pluie', 'averses', 'neige', 'tempete', 'orage', 'inconnu')
+# 5.6.120 : vent de tempête (force 8 de Beaufort, 17,2 m/s, ou rafales de 24,5 m/s) sur un créneau de la journée : « Tempête », sauf orage.
+# OpenWeather ne signale pas la grêle dans ses prévisions : aucune icône de grêle (jamais une condition devinée).
+VENT_TEMPETE, RAFALE_TEMPETE = 17.2, 24.5
 GRAVITE = {i: n for n, i in enumerate(ICONES)}     # départage d'une égalité : la condition la plus marquée l'emporte
 CODES_SERVICE = {'http_401': 'cle_refusee', 'http_403': 'cle_refusee', 'http_429': 'limite_atteinte', 'delai_http_depasse': 'service_injoignable',
                  'connexion_http_indisponible': 'service_injoignable'}
@@ -86,6 +90,8 @@ def icone_de(code):
         return 'orage'
     if 300 <= code < 400:
         return 'bruine'
+    if code == 500:                       # 5.6.120 : « pluie légère » d'OpenWeather → petite pluie
+        return 'pluie_faible'
     if 500 <= code < 520:
         return 'pluie'
     if 520 <= code < 600:
@@ -315,22 +321,20 @@ def activer(desk, acteur, actif, revision=None):
 
 # ------------------------------------------------------------------------------------------------ fuseau du compte
 def fuseau(desk, owner):
-    """Fuseau IANA du compte (``settings568`` : réglage propre à la personne), sinon celui du cabinet, sinon celui de l'agenda, sinon Europe/Paris.
+    """Fuseau IANA du compte (``settings568`` : réglage propre à la personne), sinon celui du cabinet, sinon celui de l'agenda, sinon celui du profil de juridiction.
     Le profil ``settings568.profile`` complète toujours par une valeur par défaut : on lit donc la valeur enregistrée pour la personne elle-même."""
     candidats = []
     for qui in ([str(owner)] if owner and owner != 'cabinet' else []) + ['cabinet']:
         brut = desk.settings('proactive568:profile:' + qui, {}) or {}
         if isinstance(brut, dict):
             candidats.append(brut.get('timezone'))
-    agenda = desk.c.get('calendar')
-    candidats.append(agenda.get('timezone') if isinstance(agenda, dict) else None)
     for nom in candidats:
         try:
             if nom and isinstance(nom, str):
                 return str(ZoneInfo(nom).key)
         except (ZoneInfoNotFoundError, ValueError, TypeError):
             continue
-    return 'Europe/Paris'
+    return juridiction56120.fuseau(desk)   # 5.6.120 (lot QA) : agenda du cabinet, puis profil de juridiction
 
 
 # ------------------------------------------------------------------------------------------------ prévisions
@@ -360,7 +364,12 @@ def regrouper(payload, debut, tz):
         bas, haut = _temperature(principal['temp_min']), _temperature(principal['temp_max'])
         meteo = creneau.get('weather') or [{}]
         code = meteo[0].get('id') if isinstance(meteo[0], dict) else None
-        par_jour.setdefault(jour, []).append((moment.hour, min(bas, haut), max(bas, haut), icone_de(code)))
+        vent = creneau.get('wind') if isinstance(creneau.get('wind'), dict) else {}
+        try:
+            tempete = float(vent.get('speed') or 0) >= VENT_TEMPETE or float(vent.get('gust') or 0) >= RAFALE_TEMPETE
+        except (TypeError, ValueError):
+            tempete = False
+        par_jour.setdefault(jour, []).append((moment.hour, min(bas, haut), max(bas, haut), icone_de(code), tempete))
     jours = []
     for i in range(JOURS):
         jour = debut + timedelta(days=i)
@@ -373,6 +382,8 @@ def regrouper(payload, debut, tz):
         journee = [c[3] for c in creneaux if 6 <= c[0] <= 21] or [c[3] for c in creneaux]
         compte = Counter(journee)
         icone = max(compte, key=lambda k: (compte[k], GRAVITE[k] if k != 'inconnu' else -1))
+        if icone != 'orage' and any(c[4] for c in creneaux if 6 <= c[0] <= 21):
+            icone = 'tempete'
         jours.append({'date': jour.isoformat(), 'icone': icone, 'libelle': _libelle(icone),
                       'min': int(round(min(c[1] for c in creneaux))), 'max': int(round(max(c[2] for c in creneaux)))})
     return jours

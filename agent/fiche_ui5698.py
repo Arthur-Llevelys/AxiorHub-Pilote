@@ -94,6 +94,10 @@ def _corps_partie(p, avocats, groupe=None):
             + _champ('SIREN (société)', 'siren', p.get('siren'), 11, aide='Facultatif, personne morale : 9 chiffres')
             + ('<label class="d98-champ">Représenté(e) par<select name="avocat_id">%s</select>%s</label>' % (choix_avocat, _erreur('avocat_id')))
             + '<label class="d98-champ d98-large">Note<textarea name="note" rows="2" maxlength="1000">%s</textarea>%s</label>' % (e(p.get('note') or ''), _erreur('note'))
+            # 5.6.120 (lot P2) : référence de sinistre ou de dossier du dominus litis (facultative), reprise en objet de ses courriels d'information
+            + (_champ('Référence de sinistre ou de dossier', 'reference_sinistre', p.get('reference_sinistre'), 80,
+                      aide='Facultatif : reprise en objet des courriels d’information au dominus litis')
+               if (groupe == 'dominus' or p.get('role') == 'dominus_litis') else '')
             + '</div>')
 
 
@@ -147,6 +151,8 @@ def _ligne_partie(prefix, did, p, avocats, plus=None, instances=()):
         details.append(e(p['type_libelle']))
     if p['siren']:
         details.append('SIREN ' + e(p['siren']))
+    if p.get('reference_sinistre'):   # 5.6.120 (lot P2)
+        details.append('Réf. ' + e(p['reference_sinistre']))
     contact = ' · '.join(e(x) for x in (p['courriel'], p['telephone']) if x)
     adresse = ('<span class="d98-adresse">%s</span>' % e(p['adresse'])) if p['adresse'] else ''
     avocat = ('<p class="d98-avocat">Représenté(e) par <strong>%s</strong></p>' % e(p['avocat'])) if p['avocat'] else ''
@@ -181,10 +187,24 @@ def _verifier56117(did, p):
 
 
 AJOUTER = {'clients': 'Ajouter un client', 'adverses': 'Ajouter une partie adverse', 'avocats': 'Ajouter un avocat', 'autres': 'Ajouter un intervenant',
-           'contractants': 'Ajouter un cocontractant ou un tiers'}
+           'contractants': 'Ajouter un cocontractant ou un tiers', 'dominus': 'Ajouter un dominus litis'}
 VIDES = {'clients': 'Aucun client inscrit.', 'adverses': 'Aucune partie adverse inscrite.', 'avocats': 'Aucun avocat inscrit (du client, adverse ou postulant).',
          'autres': 'Aucun autre intervenant (expert, commissaire de justice, mandataire, notaire, assureur…).',
-         'contractants': 'Aucun cocontractant ni tiers inscrit (vendeur, bailleur, cessionnaire… : une contrepartie n’est pas une partie adverse).'}
+         'contractants': 'Aucun cocontractant ni tiers inscrit (vendeur, bailleur, cessionnaire… : une contrepartie n’est pas une partie adverse).',
+         'dominus': 'Aucun dominus litis inscrit (assureur de protection juridique, mandant, société mère…).'}
+
+
+def _accord_dominus_html(desk, did):
+    """5.6.120 (lot P2) : case « le client autorise l'information du dominus litis », décochée par défaut ; sans elle, les brouillons au
+    dominus litis sont préparés mais signalés « Accord du client à confirmer »."""
+    from .procedure56120 import accord_client
+    a = accord_client(desk, did)
+    trace = (' <span class="ax-muted">(%s, %s)</span>' % (e(a['par']), e(_date_fr(a['le'])))) if a['le'] else ''
+    corps = ('<input type="hidden" name="dossier" value="%s"><label class="d98-champ d98-large p120-accord"><span><input type="checkbox" name="accord"%s> '
+             'Le client autorise l’information du dominus litis</span><span class="d97-aide">Décochée : les brouillons au dominus litis sont préparés '
+             'mais signalés « Accord du client à confirmer », et ne contiennent que les dates de procédure.</span>%s</label>%s') % (
+        e(did, quote=True), ' checked' if a['accord'] else '', _erreur('accord'), trace)
+    return _formulaire('m5632/dp/accord', corps, 'Enregistrer l’accord', 'p120-accord-form')
 
 
 def parties_html(desk, acteur, prefix, m):
@@ -209,6 +229,11 @@ def parties_html(desk, acteur, prefix, m):
         lignes = ''.join(_ligne_partie(prefix, did, p, avocats, plus.get(p['id']), instances) for p in liste) or '<li class="ax-muted d98-vide">%s</li>' % e(VIDES[cle])
         ajout = '<details class="d98-ajout"><summary class="ax-btn ghost">%s</summary>%s</details>' % (
             e(AJOUTER[cle]), _formulaire(_api(did, 'parties'), _corps_partie(None, avocats, cle), 'Ajouter'))
+        if cle == 'dominus':   # 5.6.120 (lot P2) : accord du client, dans le groupe du dominus litis
+            try:
+                ajout = _accord_dominus_html(desk, did) + ajout
+            except Exception:   # noqa: BLE001 — accord illisible : le groupe reste affiché (brouillons signalés par défaut)
+                pass
         out.append('<section class="d98-groupe d79-card" aria-labelledby="d98-g-%s"><div class="d79-card-head"><h2 id="d98-g-%s">%s <span class="d98-compte">%d</span></h2></div>'
                    '<ul class="d98-liste">%s</ul>%s</section>' % (cle, cle, e(libelle), len(liste), lignes, ajout))
     try:
@@ -549,7 +574,7 @@ def fiche_html(desk, acteur, prefix, m, args=None):
 
 
 # ------------------------------------------------------------------------------------------------ Juridiction
-def _corps_instance(i=None, principale_figee=False):
+def _corps_instance(i=None, principale_figee=False, quebec=False):
     i = i or {}
     if principale_figee:
         principale = ('<input type="hidden" name="principale" value="1"><input type="hidden" name="version_dossier" value="%d">'
@@ -559,10 +584,11 @@ def _corps_instance(i=None, principale_figee=False):
             ' checked' if i.get('principale') else '', _erreur('principale'))
     return ('<div class="d98-grille">'
             + '<label class="d98-champ">Degré<select name="degre">%s</select>%s</label>' % (_options(F.DEGRES, i.get('degre') or 'premiere_instance'), _erreur('degre'))
-            + _champ('Juridiction', 'juridiction', i.get('juridiction'), 160, aide='Ex. Tribunal judiciaire de Valbrune')
+            + _champ('Juridiction', 'juridiction', i.get('juridiction'), 160, aide='Ex. Cour supérieure (district de Montréal)' if quebec else 'Ex. Tribunal judiciaire de Valbrune')
             + _champ('Chambre ou formation', 'chambre', i.get('chambre'), 160)
-            + _champ('Numéro RG', 'rg', i.get('rg'), 40, aide='Ex. 24/01234')
-            + _champ('Numéro Portalis', 'portalis', i.get('portalis'), 40)
+            + (_champ('Numéro du dossier de la cour', 'rg', i.get('rg'), 40) if quebec else _champ('Numéro RG', 'rg', i.get('rg'), 40, aide='Ex. 24/01234'))
+            # 5.6.120 (lot QB) : Portalis masqué pour un dossier québécois (une valeur déjà saisie reste affichée et conservée)
+            + ('' if quebec and not i.get('portalis') else _champ('Numéro Portalis', 'portalis', i.get('portalis'), 40))
             + '<label class="d98-champ">Nature<select name="nature">%s</select>%s</label>' % (_options(F.NATURES_INSTANCE, i.get('nature') or ''), _erreur('nature'))
             + _champ('Date de saisine', 'saisine', i.get('saisine'), 10, 'date')
             + _champ('Magistrat (facultatif)', 'magistrat', i.get('magistrat'), 160)
@@ -571,12 +597,14 @@ def _corps_instance(i=None, principale_figee=False):
             + principale + '</div>')
 
 
-def _carte_instance(did, i):
-    lignes = [('Chambre ou formation', i['chambre']), ('Numéro RG', i['rg']), ('Numéro Portalis', i['portalis']), ('Nature', i['nature_libelle']),
-              ('Saisine', _date_fr(i['saisine'])), ('Magistrat', i['magistrat']), ('Greffe', i['greffe']), ('État', i['etat_libelle'])]
+def _carte_instance(did, i, quebec=False):
+    lignes = [('Chambre ou formation', i['chambre']), ('Numéro du dossier de la cour' if quebec else 'Numéro RG', i['rg']), ('Numéro Portalis', i['portalis']),
+              ('Nature', i['nature_libelle']), ('Saisine', _date_fr(i['saisine'])), ('Magistrat', i['magistrat']), ('Greffe', i['greffe']), ('État', i['etat_libelle'])]
+    if quebec and not i['portalis']:   # 5.6.120 (lot QB) : Portalis masqué pour un dossier québécois
+        lignes = [x for x in lignes if x[0] != 'Numéro Portalis']
     dl = ''.join('<div><dt>%s</dt><dd>%s</dd></div>' % (e(t), e(v) if v else '<span class="ax-muted">—</span>') for t, v in lignes)
     modifier = '<details class="d98-editer"><summary>Modifier</summary>%s</details>' % _formulaire(
-        _api(did, 'instances', i['id']), '<input type="hidden" name="version" value="%d">' % i['version'] + _corps_instance(i, i['principale']), 'Enregistrer')
+        _api(did, 'instances', i['id']), '<input type="hidden" name="version" value="%d">' % i['version'] + _corps_instance(i, i['principale'], quebec), 'Enregistrer')
     retirer = '' if i['principale'] else _formulaire(_api(did, 'instances', i['id'], 'retirer'), '<input type="hidden" name="version" value="%d">' % i['version'],
                                                     'Retirer', 'd98-retirer', 'Retirer cette instance du dossier ?')
     return ('<article class="d98-instance%s"><h3>%s — %s%s</h3><dl class="d98-dl">%s</dl><div class="d98-gestes">%s%s</div></article>') % (
@@ -645,6 +673,8 @@ def juridiction_html(desk, acteur, prefix, m):
     blocs += portail56111(desk, acteur, prefix, m)
     from .service_public56119 import montage_fiche as service_public56119   # 5.6.119 (lot C, C3) : « Coordonnées de la juridiction » (index local ; ne lève jamais)
     blocs += service_public56119(desk, acteur, prefix, m)
+    from .juridiction56120 import montage_fiche as juridiction56120   # 5.6.120 (lot QA, Q0.3) : « Droit applicable » du dossier (ne lève jamais)
+    blocs = juridiction56120(desk, acteur, prefix, m) + blocs
     try:
         data = F.instances(desk, acteur, mid)
     except Stop as ex:
@@ -652,10 +682,12 @@ def juridiction_html(desk, acteur, prefix, m):
             raise
         return '<div class="d98" id="d98-juridiction">' + _hors_registre(prefix, acteur) + blocs + '</div>'
     did = data['dossier']
-    cartes = ''.join(_carte_instance(did, i) for i in data['instances']) or \
+    from .vocabulaire_qc56120 import quebecois   # 5.6.120 (lot QB) : vocabulaire québécois, Portalis masqué
+    quebec = quebecois(desk, mid)
+    cartes = ''.join(_carte_instance(did, i, quebec) for i in data['instances']) or \
         '<p class="ax-muted">Aucune instance. Ajoutez la juridiction saisie : la première instance devient l’instance principale du dossier.</p>'
     ajout = '<details class="d98-ajout"%s><summary class="ax-btn ghost">Ajouter une instance</summary>%s</details>' % (
-        '' if data['instances'] else ' open', _formulaire(_api(did, 'instances'), _corps_instance(), 'Ajouter'))
+        '' if data['instances'] else ' open', _formulaire(_api(did, 'instances'), _corps_instance(quebec=quebec), 'Ajouter'))
     return ('<div class="d98" id="d98-juridiction"><section class="d79-card" aria-labelledby="d98-inst-t"><div class="d79-card-head"><h2 id="d98-inst-t">Instances</h2></div>'
             '<p class="ax-muted">Première instance, appel, cassation, référé… L’instance principale donne la juridiction et le RG affichés partout dans le dossier.</p>'
             '%s%s</section>%s%s</div>') % (cartes, ajout, blocs, _lues_html(desk, did, data['instances']))

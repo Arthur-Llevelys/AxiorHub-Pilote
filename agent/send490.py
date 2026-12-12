@@ -121,6 +121,11 @@ def smtp_config(desk):
     smtp.setdefault('password_file', mail.get('password_file', ''))
     if smtp['security'] not in ('starttls', 'ssl'):
         raise Stop('smtp_securite_invalide')
+    # 5.6.120 (lot S2) : authentification de la messagerie (mot de passe, ou jeton Microsoft pour la boîte du cabinet) ; en mémoire seulement
+    smtp.setdefault('authentification', mail.get('authentification') or 'mot_de_passe')
+    if str(smtp['authentification']).strip().lower() == 'microsoft':
+        from .messagerie_microsoft56120 import boite
+        smtp['_state_dir'], smtp['_boite'] = str(desk.c['state_dir']), boite(desk.c)
     return smtp
 
 
@@ -379,7 +384,13 @@ def _smtp_send(smtp_cfg, message, envelope_from, recipients):
     """5.6.108 (lot C, B03, B04) : un refus de certains destinataires seulement lève ``smtp_envoi_partiel``, une rupture pendant la
     transmission ``smtp_envoi_incertain`` (jamais un échec certain) ; les refus par adresse accompagnent l'arrêt (``ArretSmtp.refuses``)."""
     trace = {'refuses': {}}
-    password = read_secret(smtp_cfg['password_file'])
+    microsoft = str(smtp_cfg.get('authentification') or '').strip().lower() == 'microsoft'
+    if microsoft:   # 5.6.120 (lot S2) : jeton Microsoft prêt AVANT toute connexion (« À reconnecter » : rien n'est tenté, aucun mot de passe lu)
+        from .messagerie_microsoft56120 import jeton_smtp, authentifier_smtp
+        prepare = jeton_smtp(smtp_cfg)
+        password = ''
+    else:
+        password = read_secret(smtp_cfg['password_file'])
     factory = smtp_factory
     transmission = False
     try:
@@ -392,7 +403,10 @@ def _smtp_send(smtp_cfg, message, envelope_from, recipients):
         try:
             if factory is None and smtp_cfg['security'] == 'starttls':
                 client.starttls(context=ssl.create_default_context())
-            client.login(smtp_cfg['username'], password)
+            if microsoft:   # un refus lève Stop avant toute transmission : jamais un « envoi incertain »
+                authentifier_smtp(client, smtp_cfg, prepare)
+            else:
+                client.login(smtp_cfg['username'], password)
             transmission = True
             refused = client.send_message(message, from_addr=envelope_from, to_addrs=recipients)
         finally:

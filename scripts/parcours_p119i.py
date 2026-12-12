@@ -1,9 +1,8 @@
 """5.6.119 (lot D1) : parcours P119i du banc ``scripts/parcours-navigateur.py`` (vrai navigateur, données fictives, aucun service réel).
 
-Paramètres › Connexions › Accueil administratif, en administrateur :
-1. réglages : moteur « Fonoster, sur le serveur du cabinet », adresse locale du FAUX serveur Fonoster (``tests/faux_fonoster56119.py``),
-   jeton de liaison et identifiants SIP manifestement fictifs saisis dans les champs secrets, domaine SIP ``sip.example.test`` ;
-   « Enregistrer les changements » ; après rechargement, aucun secret n'apparaît dans la page ;
+Paramètres › Connexions › carte « Accueil téléphonique » (5.6.120, lot FO), en administrateur :
+1. réglages : moteur « Fonoster » (bouton), adresse locale du FAUX serveur Fonoster (``tests/faux_fonoster56119.py``), identifiants SIP
+   manifestement fictifs saisis dans les champs secrets, domaine SIP ``sip.example.test`` ; « Enregistrer » ; « Générer le jeton de liaison » ; après rechargement, aucun secret n'apparaît dans la page ;
 2. carte « Accueil administratif : moteur téléphonique » : texte « Fonoster remplace Twilio… », moteur choisi, jeton enregistré, ligne
    SIP renseignée ; « Vérifier l'état de Fonoster » → joignable (une seule requête GET, sans identifiant) ; faux serveur arrêté →
    non joignable ;
@@ -17,7 +16,6 @@ import sys
 import parcours_p109h as H
 
 ROOT = Path(__file__).resolve().parent.parent
-JETON = 'jeton-de-liaison-fictif-p119i'
 SIP_ID = 'identifiant-sip-fictif-p119i'
 SIP_MDP = 'motdepasse-sip-fictif-p119i'
 
@@ -27,15 +25,14 @@ def verifier(condition, message):
 
 
 def _ouvrir_reglages(p):
-    """Rubrique « Accueil administratif » du formulaire des connexions, dépliée (ainsi que ses parents)."""
-    p.wait_for_selector('[data-config567="reception.moteur"]', state='attached', timeout=15000)
-    p.evaluate("""() => { for (const s of ['[data-config567="reception.moteur"]', '#fonoster56119']) {
-                            let n = document.querySelector(s);
-                            while (n) { if (n.tagName === 'DETAILS') n.open = true; n = n.parentElement; } } }""")
+    """5.6.120 (lot FO) : carte « Accueil téléphonique » de Paramètres › Connexions, dépliée (ainsi que ses parents)."""
+    p.wait_for_selector('#telephonie56120', state='attached', timeout=15000)
+    p.evaluate("""() => { let n = document.querySelector('#telephonie56120');
+                          while (n) { if (n.tagName === 'DETAILS') n.open = true; n = n.parentElement; } }""")
 
 
 def _champ(p, cle):
-    return p.locator('[data-config567="%s"]' % cle)
+    return p.locator('#telephonie56120 [data-t120="%s"]' % cle)
 
 
 def p119i_fonoster(banc, s):
@@ -52,37 +49,43 @@ def p119i_fonoster(banc, s):
         p.set_viewport_size({'width': 1920, 'height': 1080})
         s.aller('/parametres?rubrique=connexions')
         _ouvrir_reglages(p)
-        verifier(_champ(p, 'reception.moteur').evaluate('e => e.tagName') == 'SELECT', 'le moteur n’est pas une liste de choix')
-        verifier(_champ(p, 'reception.moteur').input_value() == 'twilio', 'Twilio n’est pas le moteur par défaut')
-        carte = p.locator('#fonoster56119')
-        verifier(carte.count() == 1, 'carte « moteur téléphonique » absente')
+        carte = p.locator('#telephonie56120')
+        verifier(carte.count() == 1, 'carte « Accueil téléphonique » absente')
+        verifier(carte.get_attribute('data-moteur') == 'twilio', 'Twilio n’est pas le moteur par défaut')
         verifier(F.TEXTE_ECRAN in carte.inner_text(), 'texte « Fonoster remplace Twilio… » absent : %r' % carte.inner_text()[:400])
 
-        # ------------------------------------------------------------------ 1. réglages saisis puis enregistrés
+        # ------------------------------------------------------------------ 1. réglages saisis puis enregistrés (5.6.120 : carte unique)
+        with p.expect_response(lambda r: r.url.endswith('/m56119/fonoster/moteur')) as rep:
+            carte.locator('[data-t120-moteur="fonoster"]').click()
+        verifier(rep.value.ok, 'moteur refusé (HTTP %d) : %s' % (rep.value.status, rep.value.text()[:300]))
+        p.wait_for_function("() => document.getElementById('telephonie56120').getAttribute('data-moteur') === 'fonoster'", timeout=15000)
         for cle in ('reception.administrative_scope_approved', 'reception.telephone_enabled'):
             _champ(p, cle).check()
-        _champ(p, 'reception.moteur').select_option('fonoster')
         _champ(p, 'reception.fonoster_adresse').fill(faux.adresse)
-        _champ(p, 'reception.fonoster_jeton_file').fill(JETON)
         _champ(p, 'reception.sip_domaine').fill('sip.example.test')
         _champ(p, 'reception.sip_identifiant_file').fill(SIP_ID)
         _champ(p, 'reception.sip_mot_de_passe_file').fill(SIP_MDP)
-        with p.expect_response(lambda r: '/config/save' in r.url and r.request.method == 'POST') as rep:
-            p.locator('#connections567-form button[type=submit]').click()
+        with p.expect_response(lambda r: r.url.endswith('/m56119/fonoster/enregistrer')) as rep:
+            carte.locator('[data-t120-enregistrer]').click()
         verifier(rep.value.ok, 'réglages refusés (HTTP %d) : %s' % (rep.value.status, rep.value.text()[:300]))
-        p.wait_for_function("() => /Réglages enregistrés/.test(document.getElementById('connections567-status').textContent)", timeout=15000)
+        p.wait_for_function("() => /Accueil téléphonique enregistré/.test(document.getElementById('t120-statut').textContent)", timeout=15000)
+        with p.expect_response(lambda r: r.url.endswith('/m56119/fonoster/jeton')) as rep:
+            carte.locator('[data-t120-jeton]').click()
+        verifier(rep.value.ok, 'jeton refusé (HTTP %d) : %s' % (rep.value.status, rep.value.text()[:300]))
+        p.wait_for_function("() => document.getElementById('t120-jeton-etat').getAttribute('data-present') === 'oui'", timeout=15000)
         with banc.desk() as d:
             reception = d.c.get('reception') or {}
         verifier(reception.get('moteur') == 'fonoster' and reception.get('fonoster_adresse') == faux.adresse, 'réglages non relus : %s' %
                  {k: reception.get(k) for k in ('moteur', 'fonoster_adresse')})
+        verifier(reception.get('fonoster_jeton_file'), 'jeton de liaison non rangé au coffre')
         for cle in ('fonoster_jeton_file', 'sip_identifiant_file', 'sip_mot_de_passe_file'):
-            verifier(JETON not in str(reception.get(cle)) and SIP_MDP not in str(reception.get(cle)), 'secret en clair dans la configuration : %s' % cle)
+            verifier(SIP_ID not in str(reception.get(cle)) and SIP_MDP not in str(reception.get(cle)), 'secret en clair dans la configuration : %s' % cle)
         s.aller('/parametres?rubrique=connexions')
         _ouvrir_reglages(p)
         html = p.content()
-        for secret in (JETON, SIP_ID, SIP_MDP):
+        for secret in (SIP_ID, SIP_MDP):
             verifier(secret not in html, 'secret affiché dans la page')
-        carte = p.locator('#fonoster56119')
+        carte = p.locator('#telephonie56120')
         texte = carte.inner_text()
         for morceau in ('Fonoster, sur le serveur du cabinet', 'enregistré', 'renseignée', 'non vérifié'):
             verifier(morceau in texte, '« %s » absent de la carte : %r' % (morceau, texte[:600]))

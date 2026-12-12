@@ -26,7 +26,8 @@ PREFIXE = 'm56108/sync/'
 ROLES = ('administrateur', 'avocat', 'assistant')
 ROUTES_GET = ('etat',)
 ROUTES_ADMIN = ('creer', 'rejoindre', 'code', 'appairer', 'adhesion/accepter', 'adhesion/refuser', 'retirer', 'desactiver', 'categories',
-                'pause_cabinet', 'mission/attribuer')
+                'pause_cabinet', 'mission/attribuer',
+                'secours', 'basculer', 'remplacer', 'role', 'vpn', 'contacts')   # 5.6.120 (lot PV2) : plusieurs postes sans serveur Linux
 ROUTES_AVOCAT = ('partager', 'resoudre', 'rapprocher', 'mission/decider', 'mission/transferer', 'mission/reprendre')
 CLE = re.compile(r'^[A-Za-z0-9_-]{16,80}$')
 NEUTRES = ('introuvable', 'poste_absent', 'dossier_local_absent', 'version_inconnue', 'mission_inconnue')
@@ -54,13 +55,23 @@ MESSAGES = {
     'cle_idempotence_deja_utilisee': 'Ce formulaire a déjà servi pour une autre demande : rechargez la page.',
     'role_insuffisant': 'Action réservée à l’administrateur (ou à un avocat) de ce poste.',
     'sync_reservee_au_poste': 'La synchronisation des postes n’existe que sur les postes de travail.',
+    # 5.6.120 (lot PV2)
+    'secours_invalide': 'Choisissez comme autorité de secours un autre poste membre de l’espace.',
+    'postes_a_mettre_a_jour': 'Mettez d’abord tous les postes du cabinet en version 5.6.120, puis faites un échange : un poste plus ancien ne '
+                              'comprendrait pas ce réglage.',
+    'confirmation_bascule_requise': 'Cochez la confirmation : ce poste deviendra l’autorité de l’espace à la place du poste actuel.',
+    'motif_bascule_requis': 'Indiquez le motif de la bascule (par exemple : poste autorité volé, en panne ou remplacé).',
+    'secours_non_designe': 'Ce poste n’est pas désigné comme autorité de secours : seul le poste désigné par l’autorité peut basculer.',
+    'role_invalide': 'Rôle inconnu : administrateur, avocat ou assistant(e).',
+    'role_refuse': 'Opération refusée : le rôle de cette personne, publié par le poste autorité, ne la permet pas.',
+    'role_insuffisant_partage': 'Modification gardée sur ce poste : votre rôle dans l’espace partagé ne permet pas de la transmettre aux autres postes.',
 }
 ETATS = {'desactivee': 'Synchronisation désactivée', 'seul': 'Ce poste travaille seul', 'refusee': 'Connexion refusée',
          'conflit': 'Conflit à résoudre', 'en_cours': 'Synchronisation en cours', 'absent': 'Poste absent', 'partiel': 'Poste en version ancienne',
          'premier': 'Premier échange en attente', 'a_jour': 'À jour'}
 REFUS_LIAISON = ('poste_non_appaire', 'signature_refusee', 'poste_refuse', 'poste_inattendu')
 REFUS_SYNC = ('signature_refusee', 'espace_non_membre', 'poste_retire', 'origine_non_membre', 'relais_non_membre', 'acteur_refuse',
-              'synchronisation_desactivee')
+              'synchronisation_desactivee', 'role_refuse', 'autorite_requise')   # 5.6.120 (lot PV2)
 CHAMPS = {'titre': 'Intitulé', 'reference': 'Référence', 'client': 'Client', 'client_etat': 'État du client', 'nature': 'Nature', 'statut': 'Statut',
           'responsable': 'Responsable', 'juridiction': 'Juridiction', 'rg': 'Numéro RG', 'resume': 'Résumé', 'confidentialite': 'Confidentialité',
           'echeance': 'Échéance', 'etat': 'État', 'rappel': 'Rappel', 'priorite': 'Priorité', 'dossier': 'Dossier', 'origine': 'Origine',
@@ -182,13 +193,14 @@ def _effet(desk, auth, env, me, role, route, data):
                                    else 'Synchronisation réactivée.')}
     if S.desactivee(desk):
         raise Stop('synchronisation_desactivee')
+    from . import sync56120_postes as P
     if route == 'creer':
         out = S.creer_espace(desk, data.get('nom'), data.get('personne') or _nom_personne(desk, auth, me), me, me)
-        return {**out, 'message': 'Espace partagé « %s » créé. Affichez un code pour relier un autre poste.' % out['nom']}
+        return {**out, 'message': _avec_reco(desk, 'Espace partagé « %s » créé. Affichez un code pour relier un autre poste.' % out['nom'])}
     if route == 'rejoindre':
         S.ouvrir_rejoindre(desk, data.get('personne') or _nom_personne(desk, auth, me), me, str(data.get('poste') or ''), me)
-        return {'message': 'Ce poste peut rejoindre le cabinet pendant 10 minutes : choisissez le poste du cabinet (ou saisissez son adresse) '
-                           'et tapez le code affiché sur lui.'}
+        return {'message': _avec_reco(desk, 'Ce poste peut rejoindre le cabinet pendant 10 minutes : choisissez le poste du cabinet (ou saisissez son '
+                                            'adresse) et tapez le code affiché sur lui.')}
     if route == 'code':
         out = L.nouveau_code(desk)
         desk.audit('sync56108_code_affiche', {'par': me})
@@ -196,14 +208,42 @@ def _effet(desk, auth, env, me, role, route, data):
                                                 'l’empreinte affichée est la même des deux côtés.' % out['code']}
     if route == 'appairer':
         out = L.appairer(desk, data.get('adresse'), data.get('port') or L.PORT_TCP, data.get('code'))
-        return {**out, 'message': 'Poste « %s » appairé (empreinte %s). La demande d’adhésion part au prochain échange.' % (
-            out['nom'], L.empreinte_lisible(out['id'])[:19])}
+        return {**out, 'message': _avec_reco(desk, 'Poste « %s » appairé (empreinte %s). La demande d’adhésion part au prochain échange.' % (
+            out['nom'], L.empreinte_lisible(out['id'])[:19]))}
     if route in ('adhesion/accepter', 'adhesion/refuser'):
-        out = S.accepter_adhesion(desk, str(data.get('poste') or ''), me, refuser=route == 'adhesion/refuser')
+        out = S.accepter_adhesion(desk, str(data.get('poste') or ''), me, refuser=route == 'adhesion/refuser', role=_role_demande(desk, data))
         return {**out, 'message': ('Poste « %s » accepté dans l’espace.' if out['etat'] == 'acceptee' else 'Demande de « %s » refusée.') % out['nom']}
     if route == 'retirer':
         S.retirer_poste(desk, str(data.get('poste') or ''), me)
-        return {'message': 'Poste retiré : il ne reçoit plus rien. Ce qu’il a déjà reçu reste sur lui (rien ne peut l’effacer à distance).'}
+        controle = P.liste_controle_retrait(desk, str(data.get('poste') or ''))
+        return {'controle': controle, 'message': 'Poste retiré : il ne reçoit plus rien. Ce qu’il a déjà reçu reste sur lui (rien ne peut l’effacer à '
+                                                 'distance). À faire maintenant : ' + ' '.join(controle)}
+    if route == 'secours':
+        out = P.designer_secours(desk, str(data.get('poste') or ''), me)
+        return {**out, 'message': ('Autorité de secours désignée : en cas de perte de ce poste, son administrateur pourra basculer.' if out['secours']
+                                   else 'Autorité de secours retirée.')}
+    if route == 'basculer':
+        out = P.basculer(desk, me, str(data.get('motif') or ''), data.get('confirme') is True, data.get('retirer_ancien') is True)
+        return {**out, 'message': 'Bascule faite et journalisée : ce poste est désormais l’autorité de l’espace. Elle part vers les autres postes au '
+                                  'prochain échange.'}
+    if route == 'remplacer':
+        out = P.remplacer_poste(desk, str(data.get('ancien') or ''), str(data.get('nouveau') or ''), me, _role_demande(desk, data))
+        return {**out, 'message': 'Poste « %s » accepté et ancien poste retiré. À faire maintenant : %s' % (out['nouveau'], ' '.join(out['controle']))}
+    if route == 'role':
+        out = P.definir_role(desk, str(data.get('personne') or ''), str(data.get('role') or ''), me)
+        return {**out, 'message': 'Rôle enregistré et publié : chaque poste le vérifie à la réception.'}
+    if route == 'vpn':
+        actif = data.get('vpn') is True
+        desk.setting(L.REGLAGE_VPN, actif)
+        L.rafraichir_vpn(desk)
+        desk.audit('sync56120_vpn', {'actif': actif, 'par': me})
+        return {'actif': actif, 'message': ('Adresses du VPN admises (100.64/10) : les postes appairés se synchronisent aussi en télétravail.' if actif
+                                            else 'Réseau local seulement : les adresses du VPN ne sont plus admises.')}
+    if route == 'contacts':
+        from .sync56120_domaines import publier_contacts
+        out = publier_contacts(desk, data.get('contacts') is True, me)
+        return {**out, 'message': ('Contacts publiés vers les autres postes (sauf ceux d’un dossier réservé).' if out['actif']
+                                   else 'Les nouveaux contacts de ce poste ne sont plus publiés.')}
     if route == 'categories':
         esp = S.espace_cabinet(desk)
         if esp is None or esp['autorite'] != S._ident(desk).id:
@@ -256,6 +296,18 @@ def _effet(desk, auth, env, me, role, route, data):
         M.reprendre_force(desk, data.get('objet'), data.get('confirme') is True, str(data.get('motif') or ''))
         return {'message': 'Reprise explicite enregistrée sur ce poste (journalisée).'}
     raise Stop('route_inconnue')
+
+
+def _avec_reco(desk, message):
+    """5.6.120 (lot PV2) : recommandation de chiffrement du disque ajoutée au message (jamais bloquante)."""
+    from .sync56120_postes import recommandation_chiffrement
+    reco = recommandation_chiffrement(desk)
+    return message + (' ' + reco if reco else '')
+
+
+def _role_demande(desk, data):
+    role = str(data.get('role') or '')
+    return role if role in ('administrateur', 'avocat', 'assistant') else None
 
 
 # ------------------------------------------------------------------------------------------------ indicateur
@@ -415,22 +467,27 @@ def section_html(desk, auth, prefix, env):
                                'Créer un espace partagé'))
             corps.append(_form('rejoindre', '<label>Votre nom (la personne, pas l’ordinateur)<input name="personne" maxlength="120" required></label>',
                                'Rejoindre le cabinet', 'ghost'))
+            corps.append(_reco_html(desk))   # 5.6.120 (lot PV2) : chiffrement du disque recommandé, non exigé
         elif rej:
             corps.append('<p class="s108-etat" role="status">Rejoindre le cabinet : choisissez le poste qui a créé l’espace et tapez le code '
                          'qu’il affiche. Ensuite, son administrateur accepte votre poste.</p>')
             corps.append(_appairage(desk, admin))
     else:
         corps.append(_indicateur_detail(desk, i))
+        corps.append(_ne_rien_perdre(desk, admin))   # 5.6.120 (lot PV2)
         if admin:
             corps.append(_adhesions(desk, esp))
+            corps.append(_autorite(desk, esp))         # 5.6.120 (lot PV2) : secours, bascule, remplacement, rôles
             corps.append('<h3>Relier un autre poste</h3>')
             corps.append(_appairage(desk, admin))
         if avocat:
             corps.append(_a_partager(desk, env, esp))
+        corps.append(_detenteurs(desk))                # 5.6.120 (lot PV2)
         corps.append(_conflits(desk))
         corps.append(_missions(desk))
         corps.append(_executeurs(desk, admin))
         if admin:
+            corps.append(_reseau_contacts(desk))       # 5.6.120 (lot PV2) : VPN, contacts
             corps.append(_form('desactiver', '<input type="hidden" name="desactive" value="1">', 'Désactiver la synchronisation sur ce poste',
                                'ghost', 'Désactiver ? L’écoute se ferme ; les autres postes verront ce poste absent.'))
     corps.append('<script defer src="%s"></script>' % e(prefix + '/static/v56108-sync.js', quote=True))
@@ -479,7 +536,7 @@ def _indicateur_detail(desk, i):
         cats = ' · '.join(DOMAINES.get(d, d) for d in p['domaines']) or 'inconnues (pas encore d’échange)'
         lignes.append('<tr><td><strong>%s</strong><br><span class="ax-muted">%s</span></td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
             e(p['nom']), e(', '.join(p['personnes'])), e({'en_ligne': 'en ligne', 'absent': 'absent', 'hors_ligne': 'hors ligne'}.get(p['presence'], '')),
-            e(_heure(p['dernier_echange']) or 'jamais'), e(('%d en attente' % p['attente']) if p['attente'] else 'rien en attente'), e(cats)))
+            _anciennete(p['dernier_echange']), e(('%d en attente' % p['attente']) if p['attente'] else 'rien en attente'), e(cats)))
     table = ('<table class="ax-table s108-table"><thead><tr><th>Poste</th><th>Présence</th><th>Dernier échange</th><th>Changements</th>'
              '<th>Catégories prises en charge</th></tr></thead><tbody>%s</tbody></table>' % ''.join(lignes)) if lignes else ''
     return '<p class="s108-pastille s108-%s" data-s108-indicateur role="status">%s</p>%s' % (e(i['etat']), e(i['libelle']), table)
@@ -493,7 +550,8 @@ def _adhesions(desk, esp):
     for r in desk.db.execute("SELECT * FROM sync56108_adhesions WHERE etat='en_attente'").fetchall():
         items.append('<li><strong>%s</strong> · <span>%s</span> · <code>%s</code><p>Demande à rejoindre l’espace.</p>%s%s</li>' % (
             e(r['personne_nom']), e(r['nom_poste']), e(empreinte_lisible(r['poste'])[:19]),
-            _form('adhesion/accepter', _cache('poste', r['poste']), 'Accepter'), _form('adhesion/refuser', _cache('poste', r['poste']), 'Refuser', 'ghost')))
+            _form('adhesion/accepter', _cache('poste', r['poste']) + _choix_role(desk, esp), 'Accepter'),
+            _form('adhesion/refuser', _cache('poste', r['poste']), 'Refuser', 'ghost')))
     return ('<h3>Demandes d’adhésion</h3><ul class="s108-liste">%s</ul>' % ''.join(items)) if items else ''
 
 
@@ -541,16 +599,23 @@ def _conflits(desk):
             continue
         cles = sorted({k for v in versions for k in v['charge']} - {'parties', 'blocs'})
         diff = [k for k in cles if len({json.dumps(v['charge'].get(k), sort_keys=True) for v in versions}) > 1]
+        from .sync56120_postes import info_conflit   # 5.6.120 (lot PV2) : champs distincts déjà fusionnés ; seuls les champs à trancher sont montrés
+        info = info_conflit(desk, o['objet'])
+        if info['conflits']:
+            diff = [k for k in info['conflits'] if k in cles] or diff
         colonnes = ''.join('<th><span>%s</span><br><span>%s</span> <span>%s</span></th>' % (
             e('Suppression' if v['charge'].get('supprime') else 'Version'), e(v['acteur'] or 'Poste'), e(_heure(v['quand']))) for v in versions)
         lignes = ''.join('<tr><th>%s</th>%s</tr>' % (e(CHAMPS.get(k, k)), ''.join('<td>%s</td>' % e(str(v['charge'].get(k, ''))[:200]) for v in versions))
                          for k in diff)
         boutons = ''.join('<td>%s</td>' % _form('resoudre', _cache('objet', o['objet']) + _cache('choix', v['id']), 'Retenir cette version')
                           for v in versions)
-        items.append('<li><strong>%s</strong><p>Versions concurrentes : aucune n’est choisie à votre place.</p><table class="ax-table s108-table"><thead><tr>'
-                     '<th></th>%s</tr></thead><tbody>%s<tr><th></th>%s</tr></tbody></table></li>' % (
-                         e({'dossier': 'Dossier', 'tache': 'Tâche', 'evenement': 'Événement', 'document': 'Document'}.get(o['genre'], o['genre'])),
-                         colonnes, lignes, boutons))
+        deja = ('<p class="ax-muted"><span>Déjà fusionné automatiquement :</span> %s</p>' % e(', '.join(CHAMPS.get(k, k) for k in info['champs']))
+                if info['champs'] else '')
+        proche = _date_proche(diff, versions)
+        items.append('<li data-s120-conflit><strong>%s</strong><p>Versions concurrentes : aucune n’est choisie à votre place.</p>%s%s'
+                     '<table class="ax-table s108-table"><thead><tr><th></th>%s</tr></thead><tbody>%s<tr><th></th>%s</tr></tbody></table></li>' % (
+                         e({'dossier': 'Dossier', 'tache': 'Tâche', 'evenement': 'Événement', 'document': 'Document', 'temps': 'Temps passé',
+                            'contact': 'Contact'}.get(o['genre'], o['genre'])), deja, proche, colonnes, lignes, boutons))
     return ('<h3>Conflits à résoudre</h3><ul class="s108-liste">%s</ul>' % ''.join(items)) if items else ''
 
 
@@ -579,3 +644,152 @@ def _missions(desk):
         if m['etat'] in ('en_attente', 'en_cours') else '') for m in ms)
     return ('<h3>Missions partagées</h3><p>Chaque mission n’est exécutée que par un poste ; les autres voient son état et son résultat.</p>'
             '<ul class="s108-liste">%s</ul>' % items)
+
+
+# ------------------------------------------------------------------------------------------------ 5.6.120 (lot PV2) : plusieurs postes sans serveur
+def _anciennete(iso):
+    from .sync56120_postes import jours_depuis
+    if not iso:
+        return '<span>jamais</span>'
+    n = jours_depuis(iso)
+    texte = e(_heure(iso))
+    if n is None:
+        return texte
+    if n >= 7:
+        return '%s <span class="s120-alerte">(il y a %d jours)</span>' % (texte, n)
+    if n >= 1:
+        return '%s <span class="ax-muted">(il y a %d jour(s))</span>' % (texte, n)
+    return texte
+
+
+def _reco_html(desk):
+    from .sync56120_postes import recommandation_chiffrement
+    reco = recommandation_chiffrement(desk)
+    return '<p class="s120-reco" role="note" data-s120-reco>%s</p>' % e(reco) if reco else ''
+
+
+def _ne_rien_perdre(desk, admin):
+    """Ce que ce poste est seul à détenir, dernière sauvegarde et second emplacement, numérotation des factures, chiffrement du disque."""
+    from . import sync56120_postes as P
+    seul = P.seul_detenteur(desk)
+    lignes = []
+    if seul['non_partages'] or seul['sans_copie']:
+        lignes.append('<li class="s120-alerte"><span>Ce poste est seul à détenir</span> <strong>%d</strong> <span>dossier(s) :</span> <span>%d non partagé(s), '
+                      '%d partagé(s) sans copie connue ailleurs.</span> <span>Partagez-les, ou sauvegardez ce poste sur un disque externe ou un NAS.</span></li>'
+                      % (seul['non_partages'] + seul['sans_copie'], seul['non_partages'], seul['sans_copie']))
+    else:
+        lignes.append('<li><span>Aucun dossier actif n’est détenu par ce seul poste.</span></li>')
+    try:
+        from . import sauvegarde5688 as sv
+        derniere = desk.settings(sv.REUSSITE, '') or ''
+        distant = (sv.config(desk).get('distant') or {}).get('type') or ''
+    except Exception:   # noqa: BLE001 — sauvegarde jamais réglée
+        derniere, distant = '', ''
+    lignes.append('<li><span>Dernière sauvegarde vérifiée de ce poste :</span> %s · <span>second emplacement :</span> <span>%s</span></li>' % (
+        _anciennete(derniere) if derniere else '<span class="s120-alerte">aucune</span>',
+        e({'dossier': 'disque externe ou NAS', 'webdav': 'WebDAV', 's3': 'stockage S3'}.get(distant, 'aucun'))))
+    if P.numerotation_a_regler(desk):
+        lignes.append('<li class="s120-alerte" data-s120-numerotation><span>Factures : plusieurs postes synchronisés. Choisissez l’outil de facturation en '
+                      'ligne comme autorité de numérotation (Réglages de facturation) ; AxiorHub ne délivre plus de numéro local.</span></li>')
+    reco = P.recommandation_chiffrement(desk)
+    if reco:
+        lignes.append('<li class="s120-reco" data-s120-reco><span>%s</span></li>' % e(reco))
+    return ('<h3>Ne rien perdre</h3><ul class="s108-liste s120-perte" data-s120-perte>%s</ul><p class="ax-muted">Sans serveur, deux postes jamais '
+            'allumés en même temps ne se synchronisent pas : un troisième poste allumé relaie les changements.</p>' % ''.join(lignes))
+
+
+def _choix_role(desk, esp, actuel=''):
+    from . import sync56120_postes as P
+    if not P.capables(desk, esp['id'], 'roles'):
+        return ''
+    options = ''.join('<option value="%s"%s>%s</option>' % (r, ' selected' if r == (actuel or 'avocat') else '', e(lib))
+                      for r, lib in (('administrateur', 'Administrateur'), ('avocat', 'Avocat'), ('assistant', 'Assistant(e)')))
+    return '<label>Rôle dans l’espace<select name="role">%s</select></label>' % options
+
+
+def _autorite(desk, esp):
+    """Autorité, autorité de secours (désigner, basculer), remplacer un poste perdu, rôles par personne."""
+    from . import sync56120_postes as P
+    moi = S._ident(desk).id
+    noms = {r['poste']: (r['nom'] or 'Poste') for r in desk.db.execute('SELECT poste, nom FROM sync56108_membres WHERE espace=?', (esp['id'],))}
+    sec = P.secours_de(desk, esp['id'])
+    out = ['<h3>Autorité de l’espace</h3><p data-s120-autorite><span>Poste autorité :</span> <strong>%s</strong> · <span>autorité de secours :</span> '
+           '<strong>%s</strong></p>' % (e('ce poste' if esp['autorite'] == moi else noms.get(esp['autorite'], 'Poste')),
+                                        e(('ce poste' if sec == moi else noms.get(sec, 'Poste')) if sec else 'aucune'))]
+    autres = desk.db.execute('SELECT poste, nom FROM sync56108_membres WHERE espace=? AND retire=0 AND poste<>? ORDER BY nom', (esp['id'], moi)).fetchall()
+    if esp['autorite'] == moi:
+        options = '<option value="">Aucune</option>' + ''.join('<option value="%s"%s>%s</option>' % (
+            e(r['poste'], quote=True), ' selected' if r['poste'] == sec else '', e(r['nom'] or 'Poste')) for r in autres)
+        out.append('<p>Si ce poste est perdu, volé ou en panne, l’administrateur du poste de secours pourra devenir l’autorité (bascule journalisée). '
+                   'Désignez de préférence le poste d’un second avocat ou d’un associé.</p>')
+        out.append(_form('secours', '<label>Poste de secours<select name="poste">%s</select></label>' % options, 'Enregistrer l’autorité de secours', 'ghost'))
+        adhesions = desk.db.execute("SELECT * FROM sync56108_adhesions WHERE etat='en_attente'").fetchall()
+        if autres and adhesions:
+            out.append('<h4>Remplacer un poste perdu</h4><p>Le poste neuf a demandé à rejoindre le cabinet : en un seul geste, il est accepté et l’ancien '
+                       'poste est retiré (il ne reçoit plus rien ; ce qu’il détenait déjà ne peut pas être effacé à distance).</p>' + _form(
+                           'remplacer', '<label>Poste perdu<select name="ancien">%s</select></label><label>Poste neuf<select name="nouveau">%s</select></label>%s' % (
+                               ''.join('<option value="%s">%s</option>' % (e(r['poste'], quote=True), e(r['nom'] or 'Poste')) for r in autres),
+                               ''.join('<option value="%s">%s · %s</option>' % (e(a['poste'], quote=True), e(a['personne_nom']), e(a['nom_poste'])) for a in adhesions),
+                               _choix_role(desk, esp)), 'Remplacer le poste', 'ghost',
+                           'Remplacer ? L’ancien poste sera retiré de l’espace et le poste neuf accepté.'))
+        out.append(_roles(desk, esp))
+    elif sec == moi:
+        out.append('<h4>Basculer l’autorité vers ce poste</h4><p>À faire seulement si le poste autorité est perdu, volé ou durablement en panne. La '
+                   'bascule est journalisée sur chaque poste ; elle ne se fait jamais toute seule.</p>' + _form(
+                       'basculer', '<label>Motif<input name="motif" maxlength="300" required placeholder="Poste autorité volé"></label>'
+                                   '<label class="m50-check"><input type="checkbox" name="retirer_ancien" checked> Retirer l’ancien poste autorité de l’espace</label>'
+                                   '<label class="m50-check"><input type="checkbox" name="confirme" required> Je confirme : ce poste devient l’autorité de l’espace</label>',
+                       'Basculer l’autorité vers ce poste', '', 'Basculer ? Ce poste deviendra l’autorité de l’espace partagé.'))
+    return ''.join(out)
+
+
+def _roles(desk, esp):
+    from . import sync56120_postes as P
+    if not P.capables(desk, esp['id'], 'roles'):
+        return ('<p class="ax-muted"><span>Rôles par personne : disponibles quand tous les postes seront en version 5.6.120.</span> '
+                '<span>Postes à mettre à jour :</span> %s</p>' % e(', '.join(P.postes_a_mettre_a_jour(desk, esp['id'], 'roles')) or '—'))
+    items = []
+    for r in desk.db.execute('SELECT poste, nom, personnes FROM sync56108_membres WHERE espace=? AND retire=0 ORDER BY nom', (esp['id'],)).fetchall():
+        for p in json.loads(r['personnes'] or '[]'):
+            items.append('<li><strong>%s</strong> · <span>%s</span>%s</li>' % (e(p['nom']), e(r['nom'] or 'Poste'), _form(
+                'role', _cache('personne', p['gid']) + _choix_role(desk, esp, p.get('role') or ''), 'Enregistrer le rôle', 'ghost')))
+    return ('<h4>Rôles dans l’espace</h4><p>Publiés par ce poste et vérifiés par chaque poste à la réception : un poste ne peut jamais s’attribuer '
+            'un rôle. Un(e) assistant(e) ne clôt pas un dossier, ne change ni sa référence, ni son client, ni sa confidentialité, et ne transmet pas '
+            'de temps passés.</p><ul class="s108-liste" data-s120-roles>%s</ul>' % ''.join(items)) if items else ''
+
+
+def _detenteurs(desk):
+    from .sync56120_postes import detenteurs
+    items = []
+    for o in desk.db.execute("SELECT o.objet, d.ref, d.titre FROM sync56108_objets o JOIN dossiers5697 d ON d.id=o.local_id WHERE o.genre='dossier' "
+                             "ORDER BY d.modifie_le DESC LIMIT 20").fetchall() if S._table(desk.db, 'dossiers5697') else []:
+        ds = detenteurs(desk, o['objet'])
+        items.append('<li><strong>%s</strong> · <span>%s</span> — %s</li>' % (e(o['ref']), e(o['titre']), (', '.join(
+            '%s <span class="ax-muted">(%s)</span>' % (e(d['nom']), e(_heure(d['depuis']))) for d in ds) or '<span>aucune copie connue ailleurs</span>')))
+    return ('<details class="s108-aide"><summary>Qui détient une copie ?</summary><p>Postes connus pour détenir une copie de chaque dossier partagé '
+            '(accusés de réception et transmissions reçues).</p><ul class="s108-liste" data-s120-detenteurs>%s</ul></details>' % ''.join(items)) if items else ''
+
+
+def _reseau_contacts(desk):
+    from . import liaison56103 as L
+    from .sync56120_domaines import REGLAGE_CONTACTS
+    vpn = desk.settings(L.REGLAGE_VPN, False) is True
+    contacts = desk.settings(REGLAGE_CONTACTS, False) is True
+    return ('<h3>Télétravail et contacts</h3><p>Par défaut, la synchronisation reste sur le réseau local du cabinet. Pour le télétravail, le cabinet '
+            'installe un VPN (par exemple WireGuard ou un VPN maillé) : aucun port n’est ouvert vers Internet, et les échanges restent chiffrés entre '
+            'postes appairés.</p>' +
+            _form('vpn', '<label class="m50-check"><input type="checkbox" name="vpn"%s> Admettre les adresses du VPN (100.64/10)</label>' % (
+                ' checked' if vpn else ''), 'Enregistrer', 'ghost') +
+            _form('contacts', '<label class="m50-check"><input type="checkbox" name="contacts"%s> Publier les contacts de ce poste vers les autres postes '
+                              '(jamais ceux d’un dossier réservé)</label>' % (' checked' if contacts else ''), 'Enregistrer', 'ghost'))
+
+
+def _date_proche(diff, versions):
+    """Échéance ou début en conflit : les deux dates sont montrées ; par prudence, la plus proche est rappelée."""
+    for k in ('echeance', 'debut', 'jour'):
+        if k in diff:
+            dates = sorted(str(v['charge'].get(k) or '') for v in versions if v['charge'].get(k))
+            if dates:
+                return '<p class="s120-alerte"><span>Dates en conflit :</span> %s · <span>par prudence, retenez la plus proche :</span> <strong>%s</strong></p>' % (
+                    e(' / '.join(dates)), e(dates[0]))
+    return ''

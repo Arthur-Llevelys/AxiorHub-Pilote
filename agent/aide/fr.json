@@ -195,8 +195,8 @@
 "steps": [
 "Ouvrez Produire.",
 "Parcourez les rubriques (courriers, conclusions, audiences, pièces, facturation).",
-"Cliquez sur « Lancer la production » pour démarrer.",
-"Reprenez un parcours en cours avec « Continuer les playbooks »."
+"Choisissez une carte, puis cliquez sur « Commencer ».",
+"Retrouvez un travail en cours dans « Missions »."
 ],
 "result": "Le livrable apparaît dans sa rubrique avec son état de contrôle.",
 "verify": "Chaque livrable indique sa date et les contrôles effectués.",
@@ -208,8 +208,7 @@
 ],
 "example": "Projet de courrier fictif pour DEMO-A, à relire.",
 "buttons": [
-"Lancer la production",
-"Continuer les playbooks"
+"Commencer"
 ],
 "version": "5.6.36"
 },

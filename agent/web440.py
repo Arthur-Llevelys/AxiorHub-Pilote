@@ -36,6 +36,17 @@ STATIC.update({'/static/v56119-versions.js': 'text/javascript', '/static/v56119-
 STATIC.update({'/static/v56119-service-public.js': 'text/javascript', '/static/v56119-sources.css': 'text/css'})   # 5.6.119 (lot C, C3 et C7) : coordonnées de la juridiction (Service-Public), registres étrangers, Service-Public dans Paramètres › Sources
 STATIC.update({'/static/v56119-enregistrement.js': 'text/javascript', '/static/v56119-enregistrement.css': 'text/css'})   # 5.6.119 (lot A4) : « Enregistrer un parcours »
 STATIC.update({'/static/v56119-fonoster.js': 'text/javascript'})   # 5.6.119 (lot D1) : accueil Fonoster (état, appel d'essai)
+STATIC.update({'/static/v56120-messagerie.js': 'text/javascript'})   # 5.6.120 (lot S2) : messagerie Microsoft sans mot de passe (connexion, tests, mode)
+STATIC.update({'/static/v56120-connexions.js': 'text/javascript'})   # 5.6.120 (lot CX) : agenda Nextcloud, assistants Google et Microsoft, demandes du serveur sur le poste
+STATIC.update({'/static/v56120-autoconfig.js': 'text/javascript'})   # 5.6.120 (lot M) : messagerie par adresse et mot de passe (trouver et tester, enregistrer, régler à la main)
+STATIC.update({'/static/v56120-avatar.js': 'text/javascript', '/static/v56120-avatar.css': 'text/css'})   # 5.6.120 (lot AV) : carte de l'avatar sur Aujourd'hui
+STATIC.update({'/static/v56120-procedure.js': 'text/javascript', '/static/v56120-procedure.css': 'text/css'})   # 5.6.120 (lot P) : documents de procédure — carte « Résultat à valider » (dates à cocher par agenda, brouillons à relire)
+STATIC.update({'/static/v56120-situation.js': 'text/javascript', '/static/v56120-situation.css': 'text/css'})   # 5.6.120 (lot AB) : Situation du cabinet et du dossier, relais, transmission, interventions
+STATIC.update({'/static/v56120-produire.js': 'text/javascript', '/static/v56120-produire.css': 'text/css'})   # 5.6.120 (lot PR) : Produire en cartes, questions en cartes, contexte d'écran
+STATIC.update({'/static/v56120-standard.js': 'text/javascript'})   # 5.6.120 (lot ST) : standard du cabinet (/accueil-administratif : appels, messages, appeler, réglages ; simulateur du pont factice)
+STATIC.update({'/static/v56120-modeles-mission.js': 'text/javascript', '/static/v56120-modeles-mission.css': 'text/css'})   # 5.6.120 (lot MM) : missions guidées — carte à quatre éléments, lancement depuis le dossier et Produire
+STATIC.update({'/static/v56120-qb.css': 'text/css'})   # 5.6.120 (lot QB) : délais québécois, actes et dépôt au greffe, ouverture de mandat
+STATIC.update({'/static/v56120-methodes.js': 'text/javascript', '/static/v56120-methodes.css': 'text/css'})   # 5.6.120 (lots PV3, PV6) : Paramètres › Méthodes du cabinet (exporter, aperçu d’import, paquets de parcours)
 STATIC.update({'/static/v56119-forcages.js': 'text/javascript', '/static/v56119-forcages.css': 'text/css'})   # 5.6.119 (lot E1) : roue crantée « Forcer l'IA, les compétences ou les connecteurs »
 STATIC.update({'/static/v56119-creneaux.js': 'text/javascript', '/static/v56119-creneaux.css': 'text/css',
                '/static/v56119-dossier.js': 'text/javascript', '/static/v56119-dossier.css': 'text/css'})   # 5.6.119 (C8) : « Placer mes tâches », carte mentale, impôt latent
@@ -92,6 +103,9 @@ STATIC.update({'/static/v56109-historique.js': 'text/javascript', '/static/v5610
 STATIC.update({'/static/v56109-fonds.js': 'text/javascript', '/static/v56109-fonds.css': 'text/css'})   # 5.6.109 (lot Q) : « Fonds juridique local » (G23) et « Fichiers de ce poste » (F13) dans les Paramètres
 STATIC.update({'/static/v56109-bland.css': 'text/css'})   # 5.6.109 (lot B) : carte Bland (Paramètres › Connexions API), demande à confirmer, routines « Mes agents IA »
 STATIC.update({'/static/v56109-relations.js': 'text/javascript', '/static/v56109-relations.css': 'text/css'})   # 5.6.109 (lot G2) : partage client, appels, remplacements, kit d'audience (téléchargement d'un paquet rendu une fois ; formulaires communs)
+STATIC.update({'/static/v56120-confidentialite.css': 'text/css'})   # 5.6.120 (lot QD) : Confidentialité (Loi 25), sources du Québec et du Canada, langue, registres des entreprises
+STATIC.update({'/static/v56120-postes.css': 'text/css'})   # 5.6.120 (lot PV2) : plusieurs postes sans serveur (feuille aussi dans app520.css)
+STATIC.update({'/static/v56120-espace-client.js': 'text/javascript', '/static/v56120-espace-client.css': 'text/css'})   # 5.6.120 (lot EC) : bloc « Espace client » du dossier (lien d'activation rendu une fois) ; les pages du client servent les mêmes fichiers sous /espace-client/static/
 STATIC.update({'/static/v56109-operations.css': 'text/css'})   # 5.6.109 (lot G3) : « À finaliser », Suites et exécution, formalités supervisées, RIB CARPA (aucun script propre : formulaires communs m5-form)
 STATIC.update({'/static/v56109-gestion.css': 'text/css'})   # 5.6.109 (lot G1) : Préfacturation, Assistance régulière, Fonds, frais et débours (aucun script propre : formulaires communs d97)
 STATIC.update({'/static/v56109-parcours.css': 'text/css'})   # 5.6.109 (lot G4) : cartes de collecte de portail, d'offre et PDF joint, de documents Pappers (aucun script propre : formulaires communs m5-form)
@@ -687,6 +701,8 @@ def _pages5636():
 
 def api(env, desk, auth, prefix, name, args, method):
     from . import drafts440, office440, notices440
+    from .juridiction56120 import poser as _poser56120
+    _poser56120(desk)   # 5.6.120 (lot QA) : fuseau du cabinet pour les mises en forme sans bureau de cette requête
     if name.startswith('m5636/'):   # 5.6.36 : points à vérifier, demandes écartées, contacts, initiatives, GED, outils, corporate…
         from . import web5636
         try:
@@ -1331,6 +1347,48 @@ def api(env, desk, auth, prefix, name, args, method):
     if name.startswith('m56106/routine/'):   # 5.6.106 (lot O) : routines sur message (assistant, aperçu, propositions ; 404 neutre, 409, no-store, clé d'idempotence)
         from . import routine_message56106
         return routine_message56106.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56120/autoconfig/'):   # 5.6.120 (lot M) : messagerie par adresse et mot de passe (trouver et tester, enregistrer, préparer Microsoft ; administrateur, 409, no-store, clé d'idempotence)
+        from . import autoconfig56120
+        return autoconfig56120.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56120/connexions/'):   # 5.6.120 (lot CX) : agenda Nextcloud sans adresse, assistants Google et Microsoft, connexion du serveur depuis un poste (no-store, 409)
+        from . import connexions_web56120
+        return connexions_web56120.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56120/situation/'):   # 5.6.120 (lot AB) : situation du cabinet et du dossier, synthèse, relais, transmission, délégation à un confrère, interventions (404 neutre, 409, no-store, clé)
+        from . import situation_web56120
+        return situation_web56120.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56120/produire/'):   # 5.6.120 (lot PR) : cartes d'un questionnaire (GET, lecture seule) ; « Cherche dans le dossier » (POST, sans modèle, propositions sourcées ; 404 neutre, no-store, clé)
+        from . import produire56120
+        return produire56120.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56120/methodes/'):   # 5.6.120 (lots PV3, PV6) : méthodes du cabinet — exporter (administrateur, avocat), importer / appliquer / abandonner (administrateur), paquets de parcours (administrateur, avocat ; relecture : droit « Valider un modèle ») ; no-store
+        from . import methodes56120
+        return methodes56120.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56120/mm/'):   # 5.6.120 (lot MM) : missions guidées — carte (GET), lancer, répondre, avancer, vérifier, version remise (trois rôles), valider (avocat, administrateur) ; mission, dossier et révision relus par le service ; no-store
+        from . import modeles_mission56120
+        return modeles_mission56120.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56120/espace/'):   # 5.6.120 (lot EC) : espace client — vue du dossier, aperçu « Voir comme ce client » (GET) ; inviter, envoyer l'invitation relue, publier une version exacte, révoquer, droits, état, informations, réponses, créneaux, réglages (POST ; droits relus par le service ; 403, 404 neutre, 409, no-store, clé d'idempotence)
+        from . import espace_client56120
+        return espace_client56120.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56120/messagerie/'):   # 5.6.120 (lot S2) : messagerie Microsoft sans mot de passe (connexion, tests sans envoi, mode ; administrateur, no-store)
+        from . import messagerie_microsoft_web56120
+        return messagerie_microsoft_web56120.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56120/qb/'):   # 5.6.120 (lot QB) : délais québécois (registre, calcul, ordonnances, confirmation), actes et leurs états, ouverture de mandat, identité, conflits, cloisonnement ; rôles relus par chaque service, CSRF, 409, no-store, clé d'idempotence
+        from . import quebec_web56120
+        return quebec_web56120.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56120/loi25/'):   # 5.6.120 (lot QD, Q7) : Loi 25 — état, guide, export d'une évaluation (GET, avocat ou administrateur) ; évaluation (POST, avocat ou administrateur) ; gouvernance, révocation, entente, flux, incident, demande (POST, administrateur) ; CSRF, 409, no-store, clé d'idempotence
+        from . import loi25_56120
+        return loi25_56120.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56120/sources-qc/'):   # 5.6.120 (lot QD, Q5) : sources du Québec et du Canada — état (GET) ; références (POST, trois rôles) ; clé CanLII au coffre (POST, administrateur) ; aucun réseau
+        from . import sources_qc56120
+        return sources_qc56120.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56120/registres-qc/'):   # 5.6.120 (lot QD, Q6) : registres des entreprises — registres selon le régime choisi (GET) ; constat saisi par l'avocat (POST, avocat ou administrateur, droits du dossier relus) ; aucun réseau
+        from . import registres_qc56120
+        return registres_qc56120.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56120/standard/'):   # 5.6.120 (lot ST) : standard du cabinet — appels, messages, audio (GET, trois rôles) ; fiches, créneaux « à confirmer », appels programmés, simulateur, conservation proposée, réglages (POST ; rôle relu par le service ; no-store)
+        from . import standard_web56120
+        return standard_web56120.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56120/juridiction/'):   # 5.6.120 (lot QA) : droit applicable — profil (GET), aperçu « ce qui change » (GET, administrateur), cabinet (POST, administrateur), dossier (POST, avocat ou administrateur) ; CSRF, 409, no-store, clé d'idempotence
+        from . import juridiction56120
+        return juridiction56120.api(env, desk, auth, prefix, name, args, method)
     if name.startswith('m56106/avocatfr/'):   # 5.6.106 (lot P) : adresse @avocat.fr (tester sans envoi, enregistrer ; administrateur, 409, no-store, clé d'idempotence)
         from . import avocatfr56106
         return avocatfr56106.api(env, desk, auth, prefix, name, args, method)

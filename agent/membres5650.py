@@ -118,7 +118,11 @@ def _strict(raw):
             raise ValueError('reserves')
         if owners:
             out_r[matter] = sorted(set(owners))
-    return {'version': version, 'droits': out_d, 'reserves': out_r}
+    # 5.6.120 (lot AB) : comptes désignés comme confrères de suppléance (``situation56120``) : cloisonnés à leurs délégations actives
+    confreres = raw.get('confreres', [])
+    if not isinstance(confreres, list) or not all(isinstance(o, str) and o.strip() for o in confreres):
+        raise ValueError('confreres')
+    return {'version': version, 'droits': out_d, 'reserves': out_r, 'confreres': sorted(set(confreres))}
 
 
 def _read(path):
@@ -148,7 +152,7 @@ def load(state_dir):
         return record
     except FileNotFoundError:
         if active is None:
-            return {'version': 0, 'droits': {}, 'reserves': {}}   # jamais configuré
+            return {'version': 0, 'droits': {}, 'reserves': {}, 'confreres': []}   # jamais configuré
     except (OSError, ValueError, UnicodeError):
         if active is None and not (Path(str(state_dir)) / MIRROR).exists():
             raise Stop('controle_acces_indisponible') from None   # fichier présent mais illisible : jamais « aucune restriction »
@@ -210,8 +214,9 @@ def _update(state_dir, change):
     """Modification transactionnelle : lecture stricte, version + 1, registre puis copie puis indicateur."""
     with _Locked(state_dir):
         current = load(state_dir)
-        data = change({'droits': dict(current['droits']), 'reserves': dict(current['reserves'])})
-        record = _strict({'version': current['version'] + 1, 'droits': data['droits'], 'reserves': data['reserves']})
+        data = change({'droits': dict(current['droits']), 'reserves': dict(current['reserves']), 'confreres': list(current.get('confreres') or [])})
+        record = _strict({'version': current['version'] + 1, 'droits': data['droits'], 'reserves': data['reserves'],
+                          'confreres': data.get('confreres', current.get('confreres') or [])})
         private_json(_path(state_dir), record)
         private_json(Path(str(state_dir)) / MIRROR, record)
         marker = Path(str(state_dir)) / MARKER
@@ -228,8 +233,12 @@ def restore(state_dir, choice):
     with _Locked(state_dir):
         if choice == 'copie':
             record = _read(Path(str(state_dir)) / MIRROR)
-        elif choice == 'vide':
-            record = {'version': 0, 'droits': {}, 'reserves': {}}
+        elif choice == 'vide':   # 5.6.120 (lot AB) : « aucune restriction » ne rouvre jamais tout à un confrère désigné (désignation gardée si lisible)
+            try:
+                garde = _read(Path(str(state_dir)) / MIRROR).get('confreres') or []
+            except (OSError, ValueError, UnicodeError):
+                garde = []
+            record = {'version': 0, 'droits': {}, 'reserves': {}, 'confreres': garde}
         else:
             raise Stop('restauration_invalide')
         version = max(record['version'], (_marker(state_dir) or 0)) + 1
@@ -244,8 +253,35 @@ def effective_rights(state_dir, owner, role):
     base = dict(ROLE_DEFAULTS.get(role, ROLE_DEFAULTS['assistant']))
     if role == 'administrateur':
         return base
-    base.update(load(state_dir)['droits'].get(str(owner), {}))
+    record = load(state_dir)
+    if str(owner) in (record.get('confreres') or ()):   # 5.6.120 (lot AB) : confrère désigné — droits de ses délégations actives seulement
+        from .situation56120 import droits_confrere
+        return droits_confrere(state_dir, owner, role)
+    base.update(record['droits'].get(str(owner), {}))
     return base
+
+
+def is_confrere(state_dir, owner):
+    """5.6.120 (lot AB) : compte désigné comme confrère de suppléance (registre relu à chaque appel ; illisible : Stop)."""
+    return bool(state_dir) and str(owner or '') in (load(state_dir).get('confreres') or ())
+
+
+def set_confrere(state_dir, owner, present):
+    """5.6.120 (lot AB) : inscrit ou retire un compte de la rubrique « confrères » (même transaction et même copie que les droits)."""
+    owner = str(owner or '').strip()
+    if not owner:
+        raise Stop('droits_compte_invalide')
+
+    def change(data):
+        actuels = set(data.get('confreres') or [])
+        if present:
+            actuels.add(owner)
+        else:
+            actuels.discard(owner)
+        data['confreres'] = sorted(actuels)
+        return data
+    _update(state_dir, change)
+    return present
 
 
 def set_rights(state_dir, actor, owner, role, values):
@@ -301,7 +337,7 @@ def category(method, path, action=''):
         return 'reglages'
     if api.startswith('m5653/') and method not in ('GET', 'HEAD'):   # 5.6.53 : facturation et honoraires
         route5653 = api[len('m5653/'):].split('?', 1)[0]
-        if route5653 in ('cabinet/enregistrer', 'honoraires/reglages', 'logo/importer', 'bibliotheque/importer'):
+        if route5653 in ('cabinet/enregistrer', 'honoraires/reglages', 'logo/importer', 'bibliotheque/importer', 'taxes/inscrire', 'fideicommis/compte'):   # 5.6.120 (lot QC)
             return 'reglages'
         if route5653 not in ('estimation/calculer', 'epingler'):
             return 'facturation'
@@ -449,6 +485,8 @@ def can_manage_accounts(state_dir, owner, role):
     if role == 'administrateur':
         return True
     try:
+        if is_confrere(state_dir, owner):   # 5.6.120 (lot AB) : jamais pour un confrère désigné
+            return False
         return load(state_dir)['droits'].get(str(owner), {}).get('gerer_comptes') is True
     except Stop:
         return False
@@ -458,6 +496,14 @@ def allowed(state_dir, owner, role, method, path, action=''):
     """5.6.88 : règle par famille (``family_allowed``), puis droits fins. Sans réglage propre au compte, le résultat est celui d'avant la
     mise à jour, quelle que soit la valeur affichée par défaut : aucun droit ne se retire ni ne s'ouvre tout seul."""
     from .standalone_auth import allowed as role_allowed, normalize
+    if role != 'administrateur' and owner and state_dir:   # 5.6.120 (lot AB) : confrère désigné — pages et routes de suppléance seulement
+        try:
+            if is_confrere(state_dir, owner):
+                from .situation56120 import route_permise
+                if not route_permise(state_dir, owner, method, path, action):
+                    return False
+        except Stop:
+            return False
     base = family_allowed(state_dir, owner, role, method, path, action)
     if role == 'administrateur' or not owner or not state_dir:
         return base
@@ -509,8 +555,16 @@ def family_allowed(state_dir, owner, role, method, path, action=''):
 def hidden_for(state_dir, owner, role):
     if role == 'administrateur' or not state_dir:
         return frozenset()
-    reserves = load(state_dir)['reserves']
-    return frozenset(m for m, owners in reserves.items() if str(owner) not in owners)
+    record = load(state_dir)
+    reserves = record['reserves']
+    hidden = frozenset(m for m, owners in reserves.items() if str(owner) not in owners)
+    if str(owner) in (record.get('confreres') or ()):   # 5.6.120 (lot AB) : tout est masqué sauf les dossiers des délégations actives (relu à chaque appel)
+        from .situation56120 import masques_confrere
+        hidden = hidden | masques_confrere(state_dir, str(owner))
+    # 5.6.120 (lot QB, cahier Québec § 10, Code de déontologie des avocats art. 75) : cloisonnement d'un compte pour un dossier ; registre
+    # illisible : ``Stop('controle_acces_indisponible')`` (jamais « aucune restriction »)
+    from .mandat_qc56120 import exclus_pour
+    return hidden | exclus_pour(state_dir, owner)
 
 
 def viewer_hidden():
@@ -528,6 +582,8 @@ def clear():
     _author.set('')
     _viewer_role.set('')
     _ai_denied.set(frozenset())
+    from .juridiction56120 import effacer   # 5.6.120 (lot QA) : aucun fuseau hérité de la requête précédente de ce fil
+    effacer()
 
 
 def new_job():
@@ -725,11 +781,69 @@ def gate(env, state_dir, path, args, matter_paths=None):
     set_author('jeton_service' if service else owner)   # 5.6.88 : le jeton de service n'a pas d'identité : il est nommé comme tel
     _presence(state_dir, owner, role, env)
     named = API_MATTER.match(str(path or ''))   # 5.6.88 : l'API désigne un dossier dans son adresse
+    confrere = role != 'administrateur' and is_confrere(state_dir, owner)
     if hidden and named and named.group(1) in hidden:
-        return 'dossier_reserve'
-    if hidden and (_matters_of(state_dir, _request_values(env, path, args), matter_paths) | route_objects(state_dir, path, args)) & hidden:
-        return 'dossier_reserve'
+        return 'introuvable' if confrere else 'dossier_reserve'
+    if hidden or confrere:
+        pairs = _request_values(env, path, args)
+        designes = _matters_of(state_dir, pairs, matter_paths) | route_objects(state_dir, path, args)
+        if designes & hidden:
+            return 'introuvable' if confrere else 'dossier_reserve'
+        if confrere:   # 5.6.120 (lot AB) : un chemin hors des dossiers délégués est refusé ; chaque demande du confrère est consignée
+            from .situation56120 import consigner_acces
+            if matter_paths and _chemin_hors_dossiers(pairs, matter_paths, hidden):
+                return 'introuvable'
+            if not consigner_acces(state_dir, owner, env, path, args, designes):
+                return 'controle_acces_indisponible'
     return None
+
+
+def reponse_neutre(env, prefix, path):
+    """5.6.120 (lot AB) : refus d'une route à un confrère désigné, identique à la réponse d'une route inexistante (aucune existence divulguée) :
+    API → 400 « route_inconnue » ; page → 404 « Page introuvable » ; la racine (liste des courriels du cabinet) renvoie vers Aujourd'hui."""
+    from .standalone_auth import normalize
+    chemin = (normalize(path) or '').split('?', 1)[0].rstrip('/') or '/'
+    methode = str(env.get('REQUEST_METHOD') or 'GET')
+    if chemin == '/' and methode in ('GET', 'HEAD'):
+        return {'status': '303 See Other', 'kind': 'text/html; charset=utf-8', 'body': '', 'headers': [('Location', (prefix or '') + '/aujourdhui')]}
+    try:
+        from .web import REASONS
+    except Exception:   # noqa: BLE001
+        REASONS = {}
+    if chemin.startswith(('/api', '/live/')) or methode not in ('GET', 'HEAD'):
+        from .web440 import human   # même message qu'une route inconnue de l'API
+        return {'status': '400 Bad Request', 'kind': 'application/json; charset=utf-8',
+                'body': json.dumps({'error': 'route_inconnue', 'message': human('route_inconnue')}, ensure_ascii=False)}
+    from .erreurs_pages5639 import refused
+    status, body = refused(env, 'page_absente', REASONS.get('page_absente', 'page absente'), '', prefix, '')
+    return {'status': status, 'kind': 'text/html; charset=utf-8', 'body': body}
+
+
+def refus_neutre(env, state_dir, owner, role, prefix, path):
+    """5.6.120 (lot AB) : réponse neutre pour un confrère désigné ; None pour tout autre compte (réponse habituelle du refus)."""
+    try:
+        if role == 'administrateur' or not is_confrere(state_dir, owner):
+            return None
+    except Stop:
+        return None
+    return reponse_neutre(env, prefix, path)
+
+
+def _chemin_hors_dossiers(pairs, matter_paths, hidden):
+    """5.6.120 (lot AB) : vrai si un chemin de la requête n'est dans aucun dossier visible (un confrère n'ouvre aucun fichier hors délégation)."""
+    from .common import clean_path, under
+    chemins = [v for k, v in pairs if k in PATH_KEYS]
+    if not chemins:
+        return False
+    racines = {mid: root for mid, root in matter_paths().items() if root and mid not in hidden}
+    for value in chemins:
+        try:
+            target = clean_path(value)
+        except Stop:
+            return True
+        if not any(under(target, clean_path(root)) for root in racines.values()):
+            return True
+    return False
 
 
 def _presence(state_dir, owner, role, env):
@@ -855,7 +969,18 @@ def page_html(desk, auth, prefix, args):
             '<p class="ax-muted">Un dossier réservé n’est visible que des comptes choisis et des administrateurs : listes, recherches, assistant, '
             'messagerie. La réservation se règle dans la page du dossier (rubrique « Accès au dossier »).</p>%s</section>') % (
         ''.join(cards) or '<p>Aucun membre connu pour l’instant.</p>',
-        ('<ul>%s</ul>' % res_rows) if res_rows else '<p>Aucun dossier réservé : tous les comptes voient tous les dossiers.</p>')
+        ('<ul>%s</ul>' % res_rows) if res_rows else '<p>Aucun dossier réservé : tous les comptes voient tous les dossiers.</p>') + _confreres120(desk, auth, prefix)
+
+
+def _confreres120(desk, auth, prefix):
+    """5.6.120 (lot AB) : « Confrères désignés et règles de délégation » (une erreur retire la section, jamais la page)."""
+    try:
+        from .situation_web56120 import parametres_html
+        return parametres_html(desk, auth, prefix, viewer_role(), current_author() or 'cabinet')
+    except Exception:   # noqa: BLE001
+        import logging
+        logging.getLogger(__name__).exception('confrères désignés 5.6.120')
+        return ''
 
 
 def access_card(desk, auth, prefix, mid, role):

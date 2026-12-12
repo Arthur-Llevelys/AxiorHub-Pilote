@@ -17,6 +17,7 @@ import sqlite3
 from urllib.parse import quote, urlencode
 
 from .common import HTTP, Stop, digest, fold, load_matters, matter_display, read_secret
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 SCHEMA = '''CREATE TABLE IF NOT EXISTS invoice_ninja_map5614(
  company TEXT NOT NULL, entity TEXT NOT NULL, local_id TEXT NOT NULL, remote_id TEXT NOT NULL, content_hash TEXT NOT NULL DEFAULT '',
@@ -424,7 +425,7 @@ def office_today(desk):
     """Date du jour dans le fuseau du cabinet (réglage ``calendar.timezone``, Europe/Paris par défaut)."""
     try:
         from zoneinfo import ZoneInfo
-        return datetime.now(ZoneInfo(desk.c.get('calendar', {}).get('timezone', 'Europe/Paris'))).date()
+        return datetime.now(ZoneInfo(juridiction56120.fuseau(desk))).date()
     except Exception:
         return date.today()
 

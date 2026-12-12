@@ -4,6 +4,7 @@ import json
 import re
 import time
 
+from . import masquage56120
 from .common import Stop, digest, fold
 
 
@@ -46,7 +47,8 @@ def _lines(value, maximum=60):
 
 
 def _obviously_identifying(text):
-    return bool(re.search(r'[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|(?<!\d)(?:\+33|0)[1-9](?:[ .-]?\d{2}){4}(?!\d)|/(?:CABINET|Dossiers?|Clients?)/', text, re.I))
+    return bool(re.search(r'[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|(?<!\d)(?:\+33|0)[1-9](?:[ .-]?\d{2}){4}(?!\d)|/(?:CABINET|Dossiers?|Clients?)/', text, re.I)
+                or masquage56120.contient(text, ('CA',), seulement=True))   # 5.6.120 (lot QA, Q1) : formats canadiens, toujours cumulés
 
 
 def save_case(desk, name, task_kind, prompt, expected, anonymized=False):

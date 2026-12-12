@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 import sqlite3
 
+from . import masquage56120
 from .common import Stop, fold, load_matters
 
 DEFAULT_ALLOWED = ('assistant', 'legal_analysis', 'hearing', 'document_drafting', 'control')
@@ -280,8 +281,11 @@ def anonymize(config, value, matter_ids=None):
             counts['matter'] += number
         current, number = re.subn(r'(?<![\w.+-])[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}(?![\w.-])', '[COURRIEL]', current)
         counts['email'] += number
-        current, number = re.subn(r'(?<!\d)(?:\+33|0)[1-9](?:[ .-]?\d{2}){4}(?!\d)', '[TÉLÉPHONE]', current)
+        current, number = masquage56120.TELEPHONE_FR_LARGE.subn('[TÉLÉPHONE]', current)   # 5.6.120 (lot QA, Q1) : motifs partagés
         counts['phone'] += number
+        current, trouves = masquage56120.masquer(current, familles=('CA',), seulement=True)   # formats canadiens, toujours cumulés
+        counts['phone'] += sum(n for k, n in trouves.items() if k == 'telephone_ca')
+        counts['canadien'] = counts.get('canadien', 0) + sum(n for k, n in trouves.items() if k != 'telephone_ca')
         current, number = re.subn(r'(?<!\w)/(?:CABINET|Dossiers?|Clients?|Affaires?)[^\s\]\[{}<>"\']{3,}', '[CHEMIN]', current, flags=re.I)
         counts['path'] += number
         return current

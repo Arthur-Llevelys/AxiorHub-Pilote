@@ -21,8 +21,20 @@ import uuid
 from .common import Stop
 from . import sync56108 as S
 
-PREFIXES = {'dossier': 'dos', 'tache': 'tac', 'evenement': 'evt'}
+PREFIXES = {'dossier': 'dos', 'tache': 'tac', 'evenement': 'evt', 'temps': 'tps', 'contact': 'ctc'}   # 5.6.120 (lot PV2) : temps et contacts
+NOUVEAUX = {'temps': 'temps', 'contact': 'contacts'}   # 5.6.120 (lot PV2) : genre → domaine que tous les postes doivent annoncer
 ACTEUR_SYNC = None
+_SUITES = []   # 5.6.120 (lot PV2) : suites d'une fusion faite pendant une émission locale (exécutées après la validation)
+
+
+def vider_suites():
+    """Hors transaction : exécute les suites en attente (registre JSON des dossiers, journal d'audit)."""
+    while _SUITES:
+        suite = _SUITES.pop(0)
+        try:
+            suite()
+        except Exception:   # noqa: BLE001 — projection secondaire refaite au prochain passage
+            pass
 
 
 def _acteur():
@@ -32,9 +44,12 @@ def _acteur():
 
 def preparer(desk):
     """Hors transaction : schémas des modules projetés et identifiant du cabinet (``cabinet_id`` l'écrit au premier appel)."""
-    from . import dossiers5697 as D
+    from . import dossiers5697 as D, crm5636
     D.ensure_schema(desk)
     D._cabinet(desk)
+    if desk.db.in_transaction:
+        desk.db.commit()
+    crm5636.schema(desk)   # 5.6.120 (lot PV2) : contacts reçus projetés dans la transaction de réception
     if desk.db.in_transaction:
         desk.db.commit()
 
@@ -105,6 +120,9 @@ def valider_charge(type_, charge):
     if genre in ('mission', 'espace'):
         from .sync56108_missions import valider_charge as v
         return v(type_, charge)
+    if genre in ('temps', 'contact'):   # 5.6.120 (lot PV2)
+        from .sync56120_domaines import valider_charge as v
+        return v(type_, charge)
     spec = {'dossier': DOSSIER, 'tache': TACHE, 'evenement': EVENEMENT}.get(genre)
     if spec is None:
         raise Stop('charge_invalide')
@@ -158,6 +176,9 @@ def _ref_partagee(desk, objet, ref_locale):
 # ------------------------------------------------------------------------------------------------ instantanés
 def snapshot(desk, genre, local_id):
     db = desk.db
+    if genre in ('temps', 'contact'):   # 5.6.120 (lot PV2)
+        from .sync56120_domaines import snapshot as sn
+        return sn(desk, genre, local_id)
     if genre == 'dossier':
         r = db.execute('SELECT * FROM dossiers5697 WHERE id=?', (local_id,)).fetchone()
         if not r:
@@ -198,6 +219,12 @@ def snapshot(desk, genre, local_id):
 
 def _partage_de(desk, dossier_local):
     r = desk.db.execute('SELECT espace FROM sync56108_partages WHERE dossier=?', (dossier_local,)).fetchone()
+    if r:
+        return r[0]
+    # 5.6.120 (lot PV2) : dossier REÇU d'un autre poste (projeté ici) : ses tâches, événements et temps vivent dans son espace. Avant, une tâche
+    # reçue puis modifiée sur ce poste partait comme une suppression (aucun partage local trouvé).
+    r = desk.db.execute("SELECT espace FROM sync56108_objets WHERE genre='dossier' AND local_id=? AND projection='faite' AND bloque=0",
+                        (dossier_local,)).fetchone()
     return r[0] if r else None
 
 
@@ -205,6 +232,9 @@ def espace_pour(desk, genre, local_id, snap):
     """Espace où l'objet est partagé ; None : non partagé (choix explicite des dossiers ; privé exclu)."""
     if genre == 'dossier':
         return _partage_de(desk, local_id)
+    if genre in ('temps', 'contact'):   # 5.6.120 (lot PV2)
+        from .sync56120_domaines import espace_pour as ep
+        return ep(desk, genre, local_id, snap)
     if genre == 'evenement' and snap.get('_visibilite') == 'privee':
         return None
     matter = desk.db.execute('SELECT matter FROM %s WHERE id=?' % ('tasks' if genre == 'tache' else 'agenda5634'), (local_id,)).fetchone()
@@ -223,6 +253,11 @@ def _propre(snap):
 # ------------------------------------------------------------------------------------------------ journalisation d'une commande locale
 def journaliser_un(desk, ident, genre, local_id):
     """Dans la transaction ouverte : capture → opération signée (création, modification, clôture, annulation, suppression). Rend 0 ou 1."""
+    if genre in NOUVEAUX:   # 5.6.120 (lot PV2) : temps et contacts émis seulement quand tous les postes les comprennent (capture gardée)
+        from .sync56120_postes import capables
+        esp_c = S.espace_cabinet(desk)
+        if esp_c is None or not capables(desk, esp_c['id'], NOUVEAUX[genre]):
+            return 0
     desk.db.execute('DELETE FROM sync56108_capture WHERE genre=? AND local_id=?', (genre, local_id))
     if genre not in PREFIXES:
         return 0
@@ -247,9 +282,11 @@ def journaliser_un(desk, ident, genre, local_id):
     if snap is None:
         if genre == 'dossier':
             return 0
-        return _emettre(desk, ident, o['espace'], genre, o['objet'], genre + '.suppression', {'supprime': True}, _parents(o), None, o)
+        return _emettre(desk, ident, o['espace'], genre, o['objet'], genre + '.suppression', {'supprime': True}, _parents(o, desk), None, o)
+    if esp is None and genre == 'contact':   # 5.6.120 (lot PV2) : contact qui cesse d'être publié : rien ne part (jamais une suppression ailleurs)
+        return 0
     if esp != o['espace'] and genre != 'dossier':   # tâche ou événement déplacé : retiré de l'ancien espace, recréé dans le nouveau s'il y en a un
-        _emettre(desk, ident, o['espace'], genre, o['objet'], genre + '.suppression', {'supprime': True}, _parents(o), None, o)
+        _emettre(desk, ident, o['espace'], genre, o['objet'], genre + '.suppression', {'supprime': True}, _parents(o, desk), None, o)
         desk.db.execute('UPDATE sync56108_objets SET local_id=NULL WHERE objet=?', (o['objet'],))
         if esp is None:
             return 1
@@ -263,14 +300,21 @@ def journaliser_un(desk, ident, genre, local_id):
         type_ = 'dossier.cloture'
     if genre == 'evenement' and charge['statut'] == 'annule' and avant.get('statut') != 'annule':
         type_ = 'evenement.annulation'
-    return _emettre(desk, ident, o['espace'], genre, o['objet'], type_, charge, _parents(o), local_id, o)
+    return _emettre(desk, ident, o['espace'], genre, o['objet'], type_, charge, _parents(o, desk), local_id, o)
 
 
-def _parents(o):
+def _parents(o, desk=None):
+    if o is not None and desk is not None:   # 5.6.120 (lot PV2) : têtes fusionnées automatiquement : la modification les référence toutes
+        from .sync56120_postes import parents_fusion
+        hs = parents_fusion(desk, o['objet'])
+        if hs:
+            return hs
     return [o['projete_op']] if o and o['projete_op'] else []
 
 
 def _emettre(desk, ident, espace, genre, objet, type_, charge, parents, local_id, o):
+    from . import sync56120_postes as P
+    P.verifier_role_local(desk, espace, type_, charge, objet if o is not None else None)   # 5.6.120 (lot PV2) : jamais au-delà de son rôle publié
     op = S.emettre(desk, espace, type_, objet, charge, parents, ident)
     n = len(S.tetes(desk, objet))
     etat = dict(charge)
@@ -285,6 +329,8 @@ def _emettre(desk, ident, espace, genre, objet, type_, charge, parents, local_id
     else:
         desk.db.execute('UPDATE sync56108_objets SET etat=?,digest=?,projete_op=?,conflit=?,maj_le=? WHERE objet=?',
                         (S.canon(etat), S._sha(S.canon(charge)), op['id'], int(n > 1), S._maintenant(), objet))
+    if n > 1 and genre in P.GENRES_FUSION:   # 5.6.120 (lot PV2) : version locale concurrente : fusion des champs distincts si elle est certaine
+        _SUITES.extend(P.fusion_auto(desk, op) or [])
     return 1
 
 
@@ -305,8 +351,21 @@ def apres_reception(desk, op, moi):
         desk.db.execute("INSERT INTO sync56108_objets(objet,genre,espace,local_id,projection,maj_le) VALUES(?,?,?,NULL,'a_faire',?)",
                         (op['objet'], genre, op['espace'], S._maintenant()))
     elif o['local_id'] and desk.db.execute('SELECT 1 FROM sync56108_capture WHERE genre=? AND local_id=?', (genre, o['local_id'])).fetchone():
-        journaliser_un(desk, S._ident(desk), genre, o['local_id'])   # la modification locale en attente devient une version concurrente
+        desk.db.execute('SAVEPOINT sync56120_locale')
+        try:
+            journaliser_un(desk, S._ident(desk), genre, o['local_id'])   # la modification locale en attente devient une version concurrente
+            desk.db.execute('RELEASE sync56120_locale')
+        except Stop as ex:   # 5.6.120 (lot PV2) : modification locale hors du rôle publié : jamais un refus de la réception
+            desk.db.execute('ROLLBACK TO sync56120_locale')
+            desk.db.execute('RELEASE sync56120_locale')
+            desk.db.execute('DELETE FROM sync56108_capture WHERE genre=? AND local_id=?', (genre, o['local_id']))
+            desk.db.execute('UPDATE sync56108_objets SET motif=? WHERE objet=?', (str(ex).split(':')[0][:60], op['objet']))
     if len(S.tetes(desk, op['objet'])) > 1:
+        if genre != 'document':   # 5.6.120 (lot PV2) : champs distincts fusionnés ; même champ des deux côtés : conflit présenté à une personne
+            from .sync56120_postes import fusion_auto
+            fusionnees = fusion_auto(desk, op)
+            if fusionnees is not None:
+                return suites + fusionnees
         desk.db.execute("UPDATE sync56108_objets SET conflit=1, maj_le=? WHERE objet=?", (S._maintenant(), op['objet']))
         return suites
     if genre == 'document':
@@ -334,7 +393,8 @@ def projeter(desk, op):
     suites = []
     desk.db.execute('SAVEPOINT sync56108_projection')
     try:
-        local_id = {'dossier': _projeter_dossier, 'tache': _projeter_tache, 'evenement': _projeter_evenement}[genre](
+        from .sync56120_domaines import PROJECTIONS   # 5.6.120 (lot PV2) : temps et contacts
+        local_id = {'dossier': _projeter_dossier, 'tache': _projeter_tache, 'evenement': _projeter_evenement, **PROJECTIONS}[genre](
             desk, op, o['local_id'] if o else None, o, suites)
         desk.db.execute('RELEASE sync56108_projection')
     except Stop as ex:

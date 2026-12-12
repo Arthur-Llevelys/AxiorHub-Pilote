@@ -423,6 +423,11 @@ def _context(desk, data, matter, owner='cabinet'):
         extra['images56106'] = _choix56106(raw['images56106'], matter)
     if raw.get('outils118') in ('accepte', 'refuse'):   # 5.6.118 (lot L) : « Refuser » de 3 s vu avant l'envoi dans le volet ; rien d'autre n'est admis
         extra['outils118'] = raw['outils118']
+    if raw.get('ecran56120'):   # 5.6.120 (lot PR, PR3) : carte affichée (question, aide, réponses non secrètes), revalidée et bornée ; jamais un refus
+        from .produire56120 import valider_ecran
+        ecran = valider_ecran(raw['ecran56120'], matter['id'] if matter else '')
+        if ecran:
+            extra['ecran56120'] = ecran
     return {'page': page, 'selected_documents': paths, 'mail_key': key,
             'attachments': list(dict.fromkeys(str(a) for a in attachments)),
             'parent_mission':parent_id, 'active_mission':active, 'recent_results':recent, 'thread_id':thread_id,
@@ -462,6 +467,24 @@ def create(desk, data, owner='cabinet', role=None):
         # 5.6.118 (lot P1) : « Convertis ce document en Markdown » : le format est lu dans la demande (liste fermée), le code choisit l'outil ;
         # nouveau fichier à côté du document coché, rouvert et contrôlé, inscrit « À relire » (pièce à valider) ; même carte depuis Missions
         return _carte_conversion118(desk, data, owner)
+    if requested in ('auto', 'document', 'mission') and not isinstance(data.get('conseil5689'), dict):
+        # 5.6.120 (lot MM) : modèle de mission reconnu par le CODE dans l'instruction (« Prépare la lettre de mission de ce prospect… »,
+        # « Voici les nouvelles conclusions adverses : mets à jour notre projet… ») : carte de la mission guidée (Objectif, Ce qui manque,
+        # Travaux prêts, Prochaine action) ; même objet depuis Missions, Aujourd'hui, Courriels, Produire et le dossier ; rien n'est envoyé
+        from .modeles_mission56120 import depuis_assistant as _carte_mm120
+        _carte_mm = _carte_mm120(desk, data, owner, role)
+        if _carte_mm is not None:
+            return _carte_mm
+    if requested in ('auto', 'document', 'mission') and not isinstance(data.get('conseil5689'), dict):
+        # 5.6.120 (lot P1) : « Analyse les documents de procédure ci-joints, note les dates dans mes agendas… et rédige les mails
+        # d'information… » : intention reconnue par le code (pièces jointes ou documents cochés + agenda ou information) ; une carte
+        # « Résultat à valider » (dates à cocher par agenda, brouillons à relire) ; rien n'est inscrit ni déposé sans geste
+        from .procedure56120 import detecter as _procedure120, depuis_assistant as _carte_procedure120
+        _ctx120 = data.get('context') if isinstance(data.get('context'), dict) else {}
+        if _procedure120(text, len([a for a in (data.get('attachments') or []) if a]) + len([p for p in (_ctx120.get('selected_documents') or []) if p])):
+            _carte120 = _carte_procedure120(desk, data, owner, role)
+            if _carte120 is not None:
+                return _carte120
     from .factures56118 import detecter as _facture118, depuis_assistant as _carte_facture118, libre as _facture118_libre
     if requested in ('auto', 'document', 'mission', 'facturation') and not isinstance(data.get('conseil5689'), dict) and _facture118(text) \
             and (requested != 'facturation' or _facture118_libre(text)):   # « Facturation » choisie sans montant ni client : parcours d'Honoraires (5.6.14)
@@ -741,7 +764,7 @@ def _launch(desk, row):
         else:
             from .integration import submit_question
             out = submit_question(desk, row['instruction'], row['matter'], ctx['mail_key'], attachment_ids=ctx['attachments'],
-                                  thread_id=ctx.get('thread_id',''), page_context={k:ctx.get(k) for k in ('page','selected_documents','active_mission','recent_results','fonction','objets','images56106','outils118')}, mission_id=row['id'],   # 5.6.106 (lot I) : images jointes
+                                  thread_id=ctx.get('thread_id',''), page_context={k:ctx.get(k) for k in ('page','selected_documents','active_mission','recent_results','fonction','objets','images56106','outils118','ecran56120')}, mission_id=row['id'],   # 5.6.106 (lot I) : images jointes
                                   purpose='voice_conversation' if ctx.get('channel')=='voice' else 'assistant', auteur=row['owner'])
             job, ref = out['job_id'], 'ask:' + out['thread_id']
         desk.db.execute("UPDATE missions_v567 SET state='queued',job_id=?,ref=?,updated=? WHERE id=?", (job, ref, desk.now(), row['id']))
@@ -1045,7 +1068,12 @@ def listing(desk, owner='cabinet', admin=False, prefix=''):
     ensure_schema(desk)
     rows = desk.db.execute('SELECT id FROM missions_v567 WHERE id NOT IN (SELECT id FROM missions_hidden5636)' + ('' if admin else ' AND owner=?') +
                           ' ORDER BY created DESC LIMIT 40', () if admin else (owner,)).fetchall()
-    return [get(desk, r['id'], owner, admin, prefix) for r in rows]
+    out = [get(desk, r['id'], owner, admin, prefix) for r in rows]
+    from .modeles_mission56120 import listing as _guidees   # 5.6.120 (lot MM) : missions guidées, même identifiant que leur carte (« #mission-mm120-… »)
+    guidees = _guidees(desk, owner, admin)
+    if guidees:
+        out = sorted(out + guidees, key=lambda m: str(m.get('created') or ''), reverse=True)[:40]
+    return out
 
 
 def control(desk, data, owner='cabinet', admin=False, fond=False):

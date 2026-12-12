@@ -20,6 +20,7 @@ import re
 import secrets
 
 from .common import Stop
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 ROOT = Path(__file__).resolve().parents[1]
 ACTIONS = ('verifier', 'mettre_a_jour', 'revenir', 'redemarrer', 'appliquer_reglages')
@@ -228,7 +229,7 @@ def carte_html(desk):
               '> <span>Les administrateurs lisent les conversations de tous</span></label><label><input type="checkbox" name="ENABLE_ADMIN_EXPORT"' +
               coche('ENABLE_ADMIN_EXPORT') + '> <span>Export par les administrateurs</span></label><label><input type="checkbox" name="OFFLINE_MODE"' +
               coche('OFFLINE_MODE') + '> <span>Mode hors ligne</span></label><label><span>Fuseau horaire</span> <input name="TZ" maxlength="40" value="' +
-              e(str(r.get('TZ') or 'Europe/Paris'), quote=True) + '" autocomplete="off"></label><label><span>Mémoire maximale du conteneur (Mo)</span> '
+              e(str(r.get('TZ') or juridiction56120.fuseau(desk)), quote=True) + '" autocomplete="off"></label><label><span>Mémoire maximale du conteneur (Mo)</span> '
               '<input name="MEMOIRE_MO" inputmode="numeric" maxlength="6" value="' + e(str(etat.get('memoire_mo') or ''), quote=True) + '"></label>'
               '<label><input type="checkbox" name="REGENERER_SECRET"> <span>Régénérer la clé de session (déconnecte tout le monde)</span></label>')
     corps += ('<details class="cv113-maj-reglages"><summary>Réglages par l’environnement</summary><p class="cv112-aide">' + e(COUPURE) + '</p>' +

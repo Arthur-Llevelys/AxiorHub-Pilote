@@ -21,6 +21,12 @@ def api(env, desk, auth, prefix, name, args, method):
             if str(args.get('id', '')).startswith('f118-'):   # 5.6.118 (lot D) : carte « devis ou facture en brouillon » relue au rechargement
                 from .factures56118 import carte_mission as carte_f118
                 return json_out(carte_f118(desk, args.get('id', ''), owner))
+            if str(args.get('id', '')).startswith('p120-'):   # 5.6.120 (lot P) : carte « documents de procédure : dates et informations » relue
+                from .procedure56120 import carte_mission as carte_p120
+                return json_out(carte_p120(desk, args.get('id', ''), owner))
+            if str(args.get('id', '')).startswith('mm120-'):   # 5.6.120 (lot MM) : mission guidée (quatre éléments) relue au rechargement, même objet partout
+                from .modeles_mission56120 import carte_mission as carte_mm120
+                return json_out(carte_mm120(desk, args.get('id', ''), owner, role, prefix))
             if str(args.get('id', '')).startswith('p117h-'):   # 5.6.117 (lot H) : carte « pièces au soutien de l'acte » relue au rechargement
                 from .pieces56117 import carte_mission
                 return json_out(carte_mission(desk, args.get('id', ''), owner))
@@ -189,16 +195,30 @@ def connections_page(desk,auth,prefix,env,shell=None,groups=None,exclude=(),test
     data=catalog(desk,env)
     if groups is not None or exclude:
         data={**data,'fields':[f for f in data['fields'] if (groups is None or f['group'] in groups) and f['group'] not in exclude]}
+    try:   # 5.6.120 (lot FO) : le téléphone se règle dans la carte « Accueil téléphonique » (telephonie56120) ; plus de champ en double ici
+        from .telephonie56120 import CLES as _cles120, renvoi_html as _renvoi120
+        data={**data,'fields':[f for f in data['fields'] if f['key'] not in _cles120]}
+    except Exception:   # noqa: BLE001 — sans la carte, les champs restent dans leur groupe
+        _cles120,_renvoi120=(),None
     body='<h1>'+e(heading or 'Connexions et configuration')+'</h1><p>Les secrets existants ne sont jamais affichés. Une valeur vide conserve le secret. Les paramètres Docker demandent un plan de déploiement et un redémarrage.</p><form id="connections567-form">'
     groups={}
     for field in data['fields']:groups.setdefault(field['group'],[]).append(field)
     for group,fields in groups.items():
         body+='<details'+(' open' if group in ('Courriels','Nextcloud') else '')+'><summary>'+e(group)+'</summary>'
+        if group=='Courriels':   # 5.6.120 (lot S2) : avertissement Microsoft (fin de SMTP AUTH par mot de passe), lecture seule
+            try:
+                from .messagerie_microsoft56120 import avertissement_html as _avert120
+                body+=_avert120(desk,prefix,avec_texte=False)
+            except Exception:   # noqa: BLE001 — la page reste affichée sans l'avertissement
+                pass
         if group=='Courriels':   # 5.6.30 : aide aux réglages de la messagerie
             body+=('<p class="ax-muted cfg567-help">Réglages habituels : <strong>port 993 avec « TLS direct »</strong> (la plupart des hébergeurs) ou '
-                   '<strong>port 143 avec « STARTTLS »</strong>. L’identifiant est en général l’adresse complète. Certains hébergeurs (Gmail, '
-                   'Microsoft 365…) exigent un mot de passe d’application. Après « Enregistrer les changements », cliquez sur « Tester IMAP » : '
+                   '<strong>port 143 avec « STARTTLS »</strong>. L’identifiant est en général l’adresse complète. Certains hébergeurs (Gmail…) '
+                   'exigent un mot de passe d’application ; Microsoft 365 et Outlook.com passent par la connexion Microsoft (section « Messagerie '
+                   'Microsoft 365 / Outlook.com sans mot de passe »). Après « Enregistrer les changements », cliquez sur « Tester IMAP » : '
                    'le message indique la cause exacte d’un échec (serveur introuvable, mauvais port, certificat, mot de passe).</p>')
+        if group=='Accueil administratif' and _renvoi120:   # 5.6.120 (lot FO) : lien direct vers la carte « Accueil téléphonique »
+            body+=_renvoi120(prefix)
         if group=='Nextcloud':
             body+=('<p class="ax-muted cfg567-help">Avec un dossier de travail local, indiquez le dossier synchronisé principal (par exemple '
                    'C:\\Users\\vous\\Nextcloud sous Windows) et gardez les racines telles qu’elles apparaissent dans Nextcloud '
@@ -225,6 +245,9 @@ def connections_page(desk,auth,prefix,env,shell=None,groups=None,exclude=(),test
                 options=([('','Automatique (d’après le port : 993 → TLS direct, 143 → STARTTLS)')] if typ=='imap_security' else [])+[
                     ('ssl','TLS direct (SSL) — en général port 993 (IMAP) ou 465 (SMTP)'),('starttls','STARTTLS — en général port 143 (IMAP) ou 587 (SMTP)')]
                 body+='<select data-config567="'+e(key)+'">'+''.join('<option value="'+e(v)+'"'+(' selected' if str(value or '')==v else '')+'>'+e(l)+'</option>' for v,l in options)+'</select>'
+            elif typ=='mail_authentification':   # 5.6.120 (lot S2) : mot de passe ou connexion Microsoft (la boîte se relie dans « Messagerie Microsoft… »)
+                from .messagerie_microsoft56120 import OPTIONS as _options120
+                body+='<select data-config567="'+e(key)+'">'+''.join('<option value="'+e(v)+'"'+(' selected' if str(value or 'mot_de_passe')==v else '')+'>'+e(l)+'</option>' for v,l in _options120)+'</select>'
             elif typ in ('reception_moteur','fonoster_reconnaissance','fonoster_voix'):   # 5.6.119 (lot D1) : choix fermés de l'accueil Fonoster
                 from .fonoster56119 import options as _options119
                 body+='<select data-config567="'+e(key)+'">'+''.join('<option value="'+e(v)+'"'+(' selected' if str(value or '')==v else '')+'>'+e(l)+'</option>' for v,l in _options119(typ))+'</select>'
@@ -247,10 +270,23 @@ def connections_page(desk,auth,prefix,env,shell=None,groups=None,exclude=(),test
 
 
 def reception_page(desk, auth, prefix, env):
+    try:   # 5.6.120 (lot ST) : la page devient le standard du cabinet (Appels, Messages, Appeler, Réglages) ; même route, aucun menu ajouté
+        from urllib.parse import parse_qs as _pq120
+        from .standard_web56120 import page as _standard120
+        _args120={k:v[0] for k,v in _pq120(env.get('QUERY_STRING',''),max_num_fields=20).items()}
+        return _standard120(desk,auth,prefix,env,_args120)
+    except Exception:   # noqa: BLE001 — repli : l'ancienne page des demandes reste affichée
+        import logging
+        logging.getLogger(__name__).exception('standard56120 : page indisponible, repli sur la liste des demandes')
     from .web440 import shell
     from .reception567 import listing
     body='<h1>Accueil administratif</h1><p>Le numéro appelant ne constitue pas une preuve d’identité. Les demandes de conseil ou de contenu de dossier restent réservées à l’accueil humain.</p>'
     for r in listing(desk):
         body+='<article class="mission567-card"><h2>'+e(r['channel']+' — '+(r['caller'] or 'coordonnées purgées'))+'</h2><p>'+e(r['at'])+'</p><pre>'+e(r['text'] or 'Message purgé selon la rétention configurée.')+'</pre><p>Tâche locale relue : '+e(r['task_id'])+'</p><a href="'+e(prefix)+'/taches">Traiter dans les tâches</a></article>'
     body+='<p>Aucun enregistrement audio. Les frais de téléphone et de WhatsApp sont facturés par leurs fournisseurs ; AxiorHub ne les a pas mesurés et ne les présente pas comme nuls.</p>'
+    try:   # 5.6.120 (lot FO) : section « Réglages » (administrateur) : même carte « Accueil téléphonique » que Paramètres › Connexions
+        from .telephonie56120 import reglages_accueil
+        body+=reglages_accueil(desk,prefix,actor(env)[1],env)
+    except Exception:   # noqa: BLE001 — la page des demandes reste affichée sans la carte
+        pass
     return shell('Accueil administratif',body,prefix,auth['csrf'],'/accueil-administratif')

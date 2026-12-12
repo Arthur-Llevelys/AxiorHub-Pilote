@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 from .common import Stop, digest, fold, load_matters
 from .index import DocumentIndex
 from .portfolio import portfolio_rows
+from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 RULE = 'proactive34-v1'
 SLOT_SECONDS = 4 * 3600
@@ -75,7 +76,7 @@ def schedule(desk,when=None):
             (slot,cycle_job,(current['attempts']+1 if current else 1),'scheduled',now.isoformat(),'',
              current['data'] if current else '{}'))
         desk.db.commit()
-    local=now.astimezone(ZoneInfo(cfg.get('timezone','Europe/Paris')))
+    local=now.astimezone(ZoneInfo(cfg.get('timezone') or juridiction56120.fuseau(desk)))
     start=local.replace(hour=7,minute=30,second=0,microsecond=0)
     if local>=start:
         day=local.date().isoformat()
@@ -271,7 +272,7 @@ def run_cycle(desk,args,now=None,calendar=None,writing_selector=None):
 
 
 def briefing(desk,args,now=None):
-    ensure_schema(desk);local=_now(now).astimezone(ZoneInfo(desk.c.get('preparation34',{}).get('timezone','Europe/Paris')))
+    ensure_schema(desk);local=_now(now).astimezone(ZoneInfo(desk.c.get('preparation34',{}).get('timezone') or juridiction56120.fuseau(desk)))
     day=str(args.get('day') or local.date().isoformat())
     if day!=local.date().isoformat():raise Stop('jour_briefing_invalide')
     old=desk.db.execute('SELECT data FROM morning_briefings_v340 WHERE day=?',(day,)).fetchone()
@@ -313,7 +314,7 @@ def latest(desk):
     brief=desk.db.execute('SELECT data FROM morning_briefings_v340 ORDER BY day DESC LIMIT 1').fetchone()
     notices=[dict(r) for r in desk.db.execute('SELECT * FROM proactive_notices_v340 ORDER BY created DESC LIMIT 80')]
     return {'cycle':dict(cycle) if cycle else None,'briefing':json.loads(brief[0]) if brief else None,
-            'notices':notices,'schedule':'4 h UTC et 07:30 Europe/Paris',
+            'notices':notices,'schedule':'4 h UTC et 07:30 '+str(desk.c.get('preparation34',{}).get('timezone') or juridiction56120.fuseau(desk)),
             'enabled':desk.settings('automation:preparation34_enabled',
                                      desk.c.get('preparation34',{}).get('enabled',True))}
 

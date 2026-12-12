@@ -1,0 +1,21 @@
+/* 5.6.120 : icônes météo en couleur (demande de l'avocat : une page Aujourd'hui moins triste) ; l'icône du jour est plus grande */
+.f96-meteo-jour .f96-icone { height: 2.25rem; width: 2.25rem; }
+.f96-icone .sol { fill: #ffc53d; stroke: #e89b00; }
+.f96-icone .rayon { stroke: #e89b00; }
+.f96-icone .nuage { fill: #eef1f5; stroke: #8a96a3; }
+.f96-icone .nuage-sombre { fill: #a3adb8; stroke: #66717d; }
+.f96-icone .goutte { stroke: #2f7de1; stroke-width: 2; }
+.f96-icone .flocon { stroke: #4aa3e8; }
+.f96-icone .eclair { fill: #ffcc29; stroke: #d99a00; }
+.f96-icone .brume { stroke: #9aa3ad; stroke-width: 2; }
+.f96-icone .vent { stroke: #4f7cac; stroke-width: 1.9; }
+:root[data-theme=dark] .f96-icone .nuage { fill: #59636e; stroke: #b8c1cb; }
+:root[data-theme=dark] .f96-icone .nuage-sombre { fill: #3c444d; stroke: #9aa5b1; }
+:root[data-theme=dark] .f96-icone .goutte { stroke: #6aa8ff; }
+:root[data-theme=dark] .f96-icone .vent { stroke: #8fb4dc; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .f96-icone .nuage { fill: #59636e; stroke: #b8c1cb; }
+  :root:not([data-theme=light]) .f96-icone .nuage-sombre { fill: #3c444d; stroke: #9aa5b1; }
+  :root:not([data-theme=light]) .f96-icone .goutte { stroke: #6aa8ff; }
+  :root:not([data-theme=light]) .f96-icone .vent { stroke: #8fb4dc; }
+}
