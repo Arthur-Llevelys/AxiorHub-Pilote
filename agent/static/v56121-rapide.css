@@ -1,0 +1,26 @@
+/* AxiorHub 5.6.121 (lot RR) — « Réponse rapide » du panneau de l'assistant : bouton à doubles flèches juste à gauche d'« Envoyer », réponse
+   écrite en direct dans le fil (mention « Réponse rapide, à vérifier », modèle utilisé, Arrêter, Approfondir). */
+
+/* rangée d'envoi : Réponse rapide et Envoyer groupés à droite, la rangée reste sur une ligne (390 px compris) */
+#ws-ai-dock .ws-ai-sendrow #ws-ai-rapide.v119-icone { margin-left: auto; }
+#ws-ai-dock .ws-ai-sendrow #ws-ai-rapide + #ws-ai-send.v119-envoyer,
+#ws-ai-dock .ws-ai-sendrow #ws-ai-rapide + #ws-ai-send { margin-left: 0 !important; }
+#ws-ai-dock .ws-ai-sendrow #ws-ai-rapide .rr121-ico { block-size: 1.375rem; inline-size: 1.375rem; }
+#ws-ai-dock .ws-ai-sendrow #ws-ai-rapide:focus-visible { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: 1px; }
+
+/* réponse rapide dans le fil */
+#ws-ai-dock .rr121-carte { border-inline-start: 3px solid var(--cds-interactive, #0f62fe); padding-inline-start: .625rem; }
+#ws-ai-dock .rr121-carte .rr121-badge { background: var(--ui-action-doux, #edf5ff); border-radius: .25rem; color: var(--cds-text-primary, #161616);
+  font-size: .75rem; font-weight: 600; padding: .0625rem .375rem; white-space: nowrap; }
+#ws-ai-dock .rr121-carte .rr121-texte { color: var(--cds-text-primary, #161616); line-height: 1.5; margin: .375rem 0 0; min-height: 1.25rem;
+  overflow-wrap: anywhere; white-space: pre-wrap; }
+#ws-ai-dock .rr121-carte .rr121-mention, #ws-ai-dock .rr121-carte .rr121-etat, #ws-ai-dock .rr121-carte .rr121-note {
+  color: var(--cds-text-secondary, #525252); font-size: .8125rem; margin: .25rem 0 0; }
+#ws-ai-dock .rr121-carte .rr121-mention { font-style: italic; }
+#ws-ai-dock .rr121-carte[data-rr121-etat=indisponible] .rr121-etat, #ws-ai-dock .rr121-carte[data-rr121-etat=erreur] .rr121-etat,
+#ws-ai-dock .rr121-carte[data-rr121-etat=occupe] .rr121-etat { color: var(--cds-text-error, #da1e28); font-style: normal; }
+#ws-ai-dock .rr121-carte .rr121-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .375rem; }
+#ws-ai-dock .rr121-carte .rr121-actions [hidden] { display: none; }
+
+/* Paramètres › Modèles d'IA */
+.rr121-reglage select { max-inline-size: 100%; }

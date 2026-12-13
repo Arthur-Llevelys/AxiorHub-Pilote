@@ -193,7 +193,7 @@
     sousDossier: 'Classer dans un sous-dossier du dossier client (créé au besoin sous « Dossiers clients »)'
   };
   // rang dans les menus : l'ordre du cahier des charges
-  var RANGS = { 'repondre-tous': 1, 'plus-tard': 2, 'repondre-ia': 3, marquer: 1, routine: 2, imprimer: 3, enregistrer: 4, conversation: 5, tache: 6,
+  var RANGS = { 'repondre-tous': 1, 'plus-tard': 2, 'repondre-ia': 3, rediger: 4, marquer: 1, routine: 2, imprimer: 3, enregistrer: 4, conversation: 5, tache: 6,
                 agenda: 7, relancer: 8, affichage: 90 };
   function zone(classe) { return el('span', { 'class': 'q116-zone ' + classe }); }
   function etiqueter(b) {   // « 🗄 Archiver » → icône + libellé (le libellé se replie quand la barre est étroite ; nom accessible gardé)
@@ -250,6 +250,8 @@
     }
     if (est(T.modifier)) { s.slotModifier.appendChild(n); n.setAttribute('data-q116', 'modifier'); return; }
     if (est(T.repondre)) { s.slotRep.appendChild(n); n.setAttribute('data-q116', 'repondre'); return; }
+    if (n.hasAttribute('data-pec121-bouton')) { etiqueter(n); s.slotModifier.appendChild(n); n.setAttribute('data-q116', 'prendre'); return; }   // 5.6.121 (lot PC) : « Prendre en charge », en tête de la barre (le libellé se replie quand elle est étroite)
+    if (n.hasAttribute('data-rd121-ouvrir')) { dansMenu(s.rep.panneau, n, 'rediger'); return; }   // 5.6.121 (lot RD) : dans « Répondre ▾ », après « Répondre avec l'IA » (la barre tient sur une ligne à 1366 px)
     if (est(T.tous)) { dansMenu(s.rep.panneau, n, 'repondre-tous'); return; }
     if (est(T.plusTard)) { dansMenu(s.rep.panneau, n, 'plus-tard'); return; }
     if (n.classList.contains('ai') || est(T.ia)) { dansMenu(s.rep.panneau, n, 'repondre-ia'); n.id = 'q116-repondre-ia'; return; }

@@ -65,7 +65,7 @@ def post(desk, route, data, owner, role, prefix):
     if route.startswith('relances/'):
         _lawyer(role)
         from . import relances5636
-        return relances5636.api_post(desk, route, data, owner)
+        return relances5636.api_post(desk, route, data, owner, role)   # 5.6.121 (lot FA) : rôle relu par le service (suspension d'une relance)
     if route.startswith('initiatives/'):
         _lawyer(role)
         from . import initiatives5636

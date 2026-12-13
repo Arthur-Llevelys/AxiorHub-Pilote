@@ -1,12 +1,21 @@
 {
-  "_": "AxiorHub Pilote — catalogue des versions d'Open WebUI essayées avec AxiorHub (image officielle ghcr.io/open-webui/open-webui, figée par son empreinte). Lu par le lanceur root openwebui-root.py et par la carte Open WebUI des Paramètres. Une version absente de ce catalogue n'est installée qu'après avertissement explicite, depuis l'étiquette officielle vX.Y.Z du même dépôt.",
+  "_": "AxiorHub Pilote — catalogue des versions d'Open WebUI essayées avec AxiorHub (image officielle ghcr.io/open-webui/open-webui, figée par son empreinte). Lu par le lanceur root openwebui-root.py et par la carte Open WebUI des Paramètres. Une version absente de ce catalogue n'est installée qu'après avertissement explicite, depuis l'étiquette officielle vX.Y.Z du même dépôt. 5.6.121 : « essai » vaut « reel » (essayée sur une vraie instance) ou « banc » (routes relues dans les sources et essais au banc seulement : avertissement à cocher) ; « revision » croît à chaque publication d'un catalogue signé (openwebui-versions.json et .sig sur la page des versions, étiquette openwebui-catalogue), un catalogue plus ancien étant refusé.",
   "depot": "ghcr.io/open-webui/open-webui",
   "versions": [
     {
       "version": "0.13.5",
       "empreinte": "sha256:e0dc5a8bf5c71cadf339d1e7b9408b357da75fb2854f82cad57a1609fadf2a22",
       "essayee_avec": "5.6.112",
-      "notes": "Routes employées par AxiorHub relevées le 27/11/2026 : comptes, conversations, dossiers, réglages d'administration, voix ; 500 après enregistrement des réglages de voix si Whisper ne peut se charger (réglage relu)."
+      "notes": "Routes employées par AxiorHub relevées le 27/11/2026 : comptes, conversations, dossiers, réglages d'administration, voix ; 500 après enregistrement des réglages de voix si Whisper ne peut se charger (réglage relu).",
+      "essai": "reel"
+    },
+    {
+      "version": "0.14.0",
+      "empreinte": "sha256:91698f9fdb11b70a07db780f95a1d4dd06ffdfa36a0830424bb0ff4312e12c10",
+      "essayee_avec": "5.6.121",
+      "essai": "banc",
+      "notes": "Empreinte de l'index multi-architecture relevée sur ghcr.io (manifeste de l'étiquette v0.14.0, lu sans tirer l'image, empreinte recalculée sur le contenu ; méthode contrôlée sur la v0.13.5) le 12/12/2026. Routes employées par AxiorHub relues dans les sources v0.13.5 → v0.14.0 : aucune retirée ; clé d'API rendue en indice seulement (GET), outils en « async def », nouveaux réglages d'administration (agendas CalDAV, tâches, équipes). Note de version : correctifs de sécurité. Essai réel à faire sur un serveur d'essai."
     }
-  ]
+  ],
+  "revision": 1
 }

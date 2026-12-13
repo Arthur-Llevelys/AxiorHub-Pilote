@@ -17,6 +17,7 @@ from . import facturation5653 as fact
 from . import honoraires5653 as fees
 from . import modeles5653 as models
 from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
+from . import fiscal_pack56121 as fpack   # 5.6.121 (lot PF) : régime « sans module fiscal vérifié » (ni droit français ni droit québécois)
 
 READ = ('documents', 'document', 'apercu', 'apercu-fichier', 'resume', 'propositions', 'modeles', 'bibliotheque/modeles', 'bibliotheque/diligences', 'estimation/calculer',
         'contribution/releve', 'contribution/export',   # 5.6.88 : le service exige en plus le droit « facturation » (lecture réservée)
@@ -32,7 +33,10 @@ _MONTANT = ContextVar('axiorhub_montant56120', default=None)
 
 
 def _poser_devise(desk):
-    """Jeton à rendre à ``_MONTANT.reset`` ; cabinet français : rien ne change (format euro historique)."""
+    """Jeton à rendre à ``_MONTANT.reset`` ; cabinet français : rien ne change (format euro historique). 5.6.121 (lot PF) : devise et format du
+    profil pour un cabinet dont le droit n'a aucun module fiscal vérifié (£1,234.56, $1,234.56, 1.234,56 €)."""
+    if fact._regime_pack(desk):
+        return _MONTANT.set(lambda c: fpack.montant(desk, c))
     if fact._regime_ca(desk):
         from .profil56120 import montant as _m
         return _MONTANT.set(lambda c: _m(desk, c))
@@ -43,6 +47,9 @@ def allowed(role, route):
     route = route.split('?', 1)[0]
     if role not in ('administrateur', 'avocat', 'assistant'):
         return False
+    if route.startswith('fa56121/'):                           # 5.6.121 (lot FA) : facturation proposée, barème, pilotage, relevés (droits relus par le service)
+        from .facturation_web56121 import allowed as _fa56121
+        return _fa56121(role, route)
     if route in READ:
         return True
     if route in SETTINGS or route in WRITE:
@@ -130,6 +137,10 @@ def api(env, desk, auth, prefix, name, args, method):
 def _api(env, desk, auth, prefix, name, args, method, owner, role, route):
     from .web440 import json_out
     from .web5634 import _post
+    if route.startswith('fa56121/'):                           # 5.6.121 (lot FA) : facturation proposée, barème des diligences, pilotage, relevés bancaires
+        from . import facturation_web56121
+        donnees = _post(env, auth, 4_000_000) if method != 'GET' else {}
+        return json_out(facturation_web56121.api(desk, owner, role, route, method, args, donnees))
     if method == 'GET' and route.startswith('fideicommis/'):   # 5.6.120 (lot QC) : relevé (JSON) et export CSV documenté
         from . import fideicommis56120 as fid
         if route == 'fideicommis/export':
@@ -394,7 +405,8 @@ def _matter_options(desk, selected=''):
 
 
 VIEWS = (('tableau', 'Tableau de bord'), ('documents', 'Documents'), ('dossiers', 'Dossiers'), ('honoraires', 'Chiffrer une mission'),
-         ('electronique', 'Facturation électronique'), ('reglages', 'Réglages et modèles'))   # 5.6.70 : SuperPDP, B2Brouter, e-reporting, export
+         ('electronique', 'Facturation électronique'), ('reglages', 'Réglages et modèles'),   # 5.6.70 : SuperPDP, B2Brouter, e-reporting, export
+         ('pilotage', 'Pilotage et banque'))   # 5.6.121 (lot FA, FA11 et FA12) : tableau de bord, trésorerie par dossier, relevés CSV et OFX
 OLD_VIEWS = {'a-preparer': 'tableau', 'reglements': 'documents'}
 TYPE_LABELS = {'diligences': 'Diligences', 'echue': 'Échue', 'a_emettre': 'À émettre', 'a_envoyer': 'À envoyer', 'brouillon': 'Brouillon', 'temps_a_facturer': 'Proposition',
                'provision_prevue': 'Proposition', 'budget_proche': 'Alerte', 'sans_convention': 'Proposition'}
@@ -419,15 +431,47 @@ def _client_options(desk, selected=''):
 def page(desk, auth, prefix, env, args):
     jeton = _poser_devise(desk)                                # 5.6.120 (lot QC) : montants dans la devise du cabinet
     try:
-        return _page(desk, auth, prefix, env, args)
+        html = _page(desk, auth, prefix, env, args)
+        return _neutre(desk, html) if fact._regime_pack(desk) else html
     finally:
         _MONTANT.reset(jeton)
+
+
+# 5.6.121 (lot PF) : libellés fiscaux français (« HT », « TTC », « TVA », « €/h ») remplacés pour un cabinet dont le droit n'a aucun module fiscal
+# vérifié ; libellés exacts de cet écran seulement (jamais une donnée saisie).
+NEUTRE_PACK = (('<th>TTC</th>', '<th>Total</th>'), ('<th>Facturé HT</th>', '<th>Facturé avant taxes</th>'), (' HT proposés · ', ' avant taxes proposés · '),
+               ('Montant retenu (HT)', 'Montant retenu (avant taxes)'), ('Taux horaire HT<', 'Taux horaire (avant taxes)<'),
+               ('Forfait HT (vide = à proposer)', 'Forfait avant taxes (vide = à proposer)'), ('Taux horaire par défaut (HT)', 'Taux horaire par défaut (avant taxes)'),
+               ('Déjà facturé (HT)', 'Déjà facturé (avant taxes)'), ('Reste à facturer (HT)', 'Reste à facturer (avant taxes)'),
+               ('aria-label="Prix unitaire HT"', 'aria-label="Prix unitaire avant taxes"'),
+               # Facturation › Pilotage et banque (définitions des indicateurs, compte de fonds de tiers)
+               ('Règlements reçus ÷ montant TTC des factures émises', 'Règlements reçus ÷ montant total des factures émises'),
+               ('Honoraires HT encaissés sur la période', 'Honoraires encaissés (avant taxes) sur la période'),
+               ('Compte de fonds de tiers (CARPA ou fidéicommis)', 'Compte de fonds de tiers'), ('Fonds de tiers (CARPA) : ', 'Fonds de tiers : '),
+               ('mouvements de fonds de tiers documentés (CARPA)', 'mouvements de fonds de tiers documentés'))
+
+
+def _neutre(desk, html):
+    if not isinstance(html, str):
+        return html
+    for a, b in NEUTRE_PACK:
+        html = html.replace(a, b)
+    try:
+        from .facturation_web56121 import SYMBOLES
+        from .profil56120 import devise
+        html = html.replace(' €/h', ' %s/h' % SYMBOLES.get(devise(desk), devise(desk)))
+    except Exception:   # noqa: BLE001
+        pass
+    return html
 
 
 def _views(desk):
     """Onglets ; 5.6.120 (lot QC) : « Fidéicommis » pour un cabinet de droit québécois (relevé et export)."""
     from . import fideicommis56120
-    return VIEWS + ((('fideicommis', 'Fidéicommis'),) if fideicommis56120.actif(desk) else ())
+    vues = VIEWS
+    if fact._regime_pack(desk):                                # 5.6.121 (lot PF) : SuperPDP, B2Brouter et Chorus Pro sont des plateformes françaises
+        vues = tuple(v for v in vues if v[0] != 'electronique')
+    return vues + ((('fideicommis', 'Fidéicommis'),) if fideicommis56120.actif(desk) else ())
 
 
 def _page(desk, auth, prefix, env, args):
@@ -459,9 +503,12 @@ def _page(desk, auth, prefix, env, args):
             body = estimate_html(desk, prefix, owner, role, args)
         elif view == 'reglages':
             body = settings_html(desk, prefix, owner, role)
-        elif view == 'electronique':
+        elif view == 'electronique' and not fact._regime_pack(desk):
             from .efacture5670 import html as _efacture
             body = _efacture(desk, prefix, owner, role) + '</div>'
+        elif view == 'pilotage':                                # 5.6.121 (lot FA) : tableau de bord, rapprochement bancaire, trésorerie par dossier
+            from .facturation_web56121 import pilotage_html as _pilotage
+            body = _pilotage(desk, prefix, owner, role, args)
         elif view == 'fideicommis':                             # 5.6.120 (lot QC) : relevé du fidéicommis, contrôles, export
             from .fideicommis56120 import page_html as _fidei
             body = _fidei(desk, prefix, owner, role, args, _form, _hidden, _money, _client_options)
@@ -610,8 +657,9 @@ def matters_html(desk, prefix, args):
 def estimate_html(desk, prefix, owner, role, args):
     mid = str(args.get('dossier') or '')
     cfg = fees.settings(desk)
-    lib = ''.join('<option value="%s">%s — %s (%d diligences)</option>' % (e(m['modele'], quote=True), e(m['categorie']), e(m['modele']), m['diligences'])
-                  for m in fees.models(desk))
+    pack = fact._regime_pack(desk)                            # 5.6.121 (lot PF) : bibliothèque française non proposée pour un autre droit
+    lib = (''.join('<option value="%s">%s — %s (%d diligences)</option>' % (e(m['modele'], quote=True), e(m['categorie']), e(m['modele']), m['diligences'])
+                   for m in fees.models(desk)) if not pack or fpack.bibliotheque_importee(desk) else '')
     est_html = ''
     if mid:
         try:
@@ -642,7 +690,8 @@ def estimate_html(desk, prefix, owner, role, args):
         ''.join('<div class="b53-row"><input name="dil_%d_libelle" placeholder="Diligence (libellé client)" maxlength="200"><input name="dil_%d_minutes" placeholder="Minutes" '
                 'inputmode="numeric"><select name="dil_%d_statut">%s</select></div>' % (i, i, i, ''.join('<option value="%s">%s</option>' % (k, e(v)) for k, v in fees.STATUSES.items()))
                 for i in range(4)))
-    return ('<p class="b53-note">Durées et coefficients : hypothèses du cabinet (bibliothèque Honorium), pas un barème de la profession. Le serveur calcule ; '
+    avis = ('<p class="b53-note fp121-catalogue" role="note" data-fp121-catalogue>%s</p>' % e(fpack.CATALOGUE_A_FOURNIR)) if pack else ''
+    return (avis + '<p class="b53-note">Durées et coefficients : hypothèses du cabinet (bibliothèque Honorium), pas un barème de la profession. Le serveur calcule ; '
             'le montant PROPOSÉ se recalcule, le montant RETENU est votre décision, le montant SIGNÉ est figé par la convention.</p>%s%s</div>') % (
         _form('estimation/enregistrer', form, 'Calculer et enregistrer l’estimation', reload=True, extra='<button class="ax-btn ghost" type="button" data-b53-calc>Calculer sans enregistrer</button>'),
         est_html)
@@ -652,10 +701,26 @@ def settings_html(desk, prefix, owner, role):
     ent = fact.entity(desk)
     ident, fis, terms = ent['identite'], ent['fiscal'], ent['conditions']
     field = lambda name, label, value='', kind='text': '<label>%s<input name="%s" type="%s" value="%s" maxlength="200"></label>' % (e(label), e(name), kind, e(str(value or ''), quote=True))
-    cab = ''.join(field(k, l, ident.get(k)) for k, l in (('nom', 'Nom du cabinet ou de l’avocat'), ('barreau', 'Barreau'), ('adresse_ligne1', 'Adresse'),
+    pack = fact._regime_pack(desk)                            # 5.6.121 (lot PF) : ni SIREN, ni TVA française, ni plateforme française
+    if pack:
+        cab = ''.join(field(k, l, ident.get(k)) for k, l in (('nom', 'Nom du cabinet ou de l’avocat'), ('barreau', 'Barreau'), ('adresse_ligne1', 'Adresse'),
+                                                              ('code_postal', 'Code postal'), ('ville', 'Ville'),
+                                                              ('tva', 'Identifiant fiscal du cabinet (s’il en a un)'), ('email', 'Courriel'),
+                                                              ('telephone', 'Téléphone'), ('banque', 'Coordonnées bancaires (telles qu’elles figurent sur la facture)'),
+                                                              ('beneficiaire', 'Bénéficiaire du virement')))
+        cab += fpack.reglages_html(desk, ent, field)
+        cab += field('delai_paiement_jours', 'Délai de paiement (jours)', terms.get('delai_paiement_jours', 30)) + field('modalites', 'Modalités de règlement',
+                                                                                                                       terms.get('modalites'))
+        cab += field('escompte', 'Escompte', terms.get('escompte'))
+        cab += '<label>Outil qui numérote les factures<select name="autorite">%s</select></label><input type="hidden" name="transport" value="aucun">' % (
+            ''.join('<option value="%s"%s>%s</option>' % (k, ' selected' if ent['autorite'] == k else '', e(v)) for k, v in fact.AUTHORITIES.items()))
+        cab += _hidden(version=ent['version'])
+    else:
+        cab = ''
+    cab = cab or ''.join(field(k, l, ident.get(k)) for k, l in (('nom', 'Nom du cabinet ou de l’avocat'), ('barreau', 'Barreau'), ('adresse_ligne1', 'Adresse'),
                                                           ('code_postal', 'Code postal'), ('ville', 'Ville'), ('siren', 'SIREN'), ('siret', 'SIRET'), ('tva', 'N° de TVA'),
                                                           ('email', 'Courriel'), ('telephone', 'Téléphone'), ('iban', 'IBAN'), ('beneficiaire', 'Bénéficiaire du virement')))
-    cab += ('<label>Régime de TVA du cabinet<select name="regime_cabinet"><option value="">À qualifier</option><option value="normal"%s>TVA française</option>'
+    cab += '' if pack else ('<label>Régime de TVA du cabinet<select name="regime_cabinet"><option value="">À qualifier</option><option value="normal"%s>TVA française</option>'
             '<option value="franchise"%s>Franchise en base (article 293 B), choisie</option></select></label>%s<label>Taux par défaut<select name="taux_defaut">%s</select></label>'
             '<label class="r52-day"><input type="checkbox" name="tva_sur_debits"%s> Option pour la TVA d’après les débits</label>'
             '<label>Catégorie du cabinet<select name="categorie_entreprise">%s</select></label>') % (
@@ -665,13 +730,14 @@ def settings_html(desk, prefix, owner, role):
         ' checked' if fis.get('tva_sur_debits') else '',
         ''.join('<option value="%s"%s>%s</option>' % (k, ' selected' if fis.get('categorie_entreprise') == k else '', v) for k, v in (
             ('', 'À indiquer'), ('micro', 'Micro-entreprise'), ('pme', 'PME'), ('eti', 'ETI'), ('ge', 'Grande entreprise'))))
-    cab += field('delai_paiement_jours', 'Délai de paiement (jours, 60 au plus)', terms.get('delai_paiement_jours', 30)) + field('modalites', 'Modalités de règlement', terms.get('modalites'))
-    cab += field('escompte', 'Escompte', terms.get('escompte'))
-    cab += '<label>Outil qui numérote les factures<select name="autorite">%s</select></label><label>Trajet de facturation électronique<select name="transport">%s</select></label>' % (
-        ''.join('<option value="%s"%s>%s</option>' % (k, ' selected' if ent['autorite'] == k else '', e(v)) for k, v in fact.AUTHORITIES.items()),
-        ''.join('<option value="%s"%s>%s%s</option>' % (k, ' selected' if ent['transport'] == k else '', e(v), '' if k in fact.QUALIFIED_TRANSPORTS else ' — à qualifier')
-                for k, v in fact.TRANSPORTS.items()))
-    cab += _hidden(version=ent['version'])
+    if not pack:
+        cab += field('delai_paiement_jours', 'Délai de paiement (jours, 60 au plus)', terms.get('delai_paiement_jours', 30)) + field('modalites', 'Modalités de règlement', terms.get('modalites'))
+        cab += field('escompte', 'Escompte', terms.get('escompte'))
+        cab += '<label>Outil qui numérote les factures<select name="autorite">%s</select></label><label>Trajet de facturation électronique<select name="transport">%s</select></label>' % (
+            ''.join('<option value="%s"%s>%s</option>' % (k, ' selected' if ent['autorite'] == k else '', e(v)) for k, v in fact.AUTHORITIES.items()),
+            ''.join('<option value="%s"%s>%s%s</option>' % (k, ' selected' if ent['transport'] == k else '', e(v), '' if k in fact.QUALIFIED_TRANSPORTS else ' — à qualifier')
+                    for k, v in fact.TRANSPORTS.items()))
+        cab += _hidden(version=ent['version'])
     cfg = fees.settings(desk)
     eco = cfg['economie']
     fee_form = ''.join(field(k, l, v) for k, l, v in (('taux_horaire', 'Taux horaire par défaut (HT)', cfg['taux_horaire']),
@@ -684,22 +750,36 @@ def settings_html(desk, prefix, owner, role):
                                                                                   e('modèle de base' if t['origin'] == 'defaut' else 'importé par ' + t['author']),
                                                                                   _form('modele/choisir', _hidden(type=t['kind'], modele=t['id']), 'Utiliser par défaut',
                                                                                         cls='b53-inline ghost'))
-                       for t in models.listing(desk))
+                       for t in models.listing(desk) if fpack.modele_visible(desk, t))   # 5.6.121 (lot PF) : modèles neutres pour un autre droit seulement
     upload = ('<label>Type<select name="type">%s</select></label><label>Titre<input name="titre" maxlength="120"></label><label>Fichier Word (.docx)<input type="file" accept=".docx" '
               'data-b53-file required></label>') % ''.join('<option value="%s">%s</option>' % (k, e(v)) for k, v in models.KINDS.items())
     logo = '<label>Logo (PNG ou JPEG, 1 Mo au plus)<input type="file" accept="image/png,image/jpeg" data-b53-file required></label>'
-    return _fin_reglages(desk, role, ('<section class="b53-section" id="b55-cabinet"><h2>Cabinet émetteur et fiscalité</h2><p class="b53-note">%s</p><p class="b53-note">Un taux de 0 %% ne vaut jamais franchise : le régime est choisi ici et '
-            'justifié. Ces réglages relèvent du droit « Réglages ».</p>%s</section><section class="b53-section"><h2>Honoraires (moteur Honorium)</h2><p class="b53-note">'
+    entete = ('<p class="b53-note">%s</p><p class="b53-note">Un taux de 0 %% ne vaut jamais franchise : le régime est choisi ici et justifié. Ces réglages relèvent '
+              'du droit « Réglages ».</p>') % e(fact.emission_obligation(ent)) if not pack else (
+        '<p class="b53-note" data-fp121-reglages>%s : la taxe proposée vient du pack de droit et reste à vérifier. Ces réglages relèvent du droit « Réglages ».</p>'
+        % e(fpack.REGIME_LIBELLE))
+    return _fin_reglages(desk, role, ('<section class="b53-section" id="b55-cabinet"><h2>Cabinet émetteur et fiscalité</h2>%s%s</section><section class="b53-section"><h2>Honoraires (moteur Honorium)</h2><p class="b53-note">'
             'Coût de revient : %s €/h ; taux cible : %s €/h (majoration sur le coût, pas une marge sur le chiffre d’affaires).</p>%s'
             # 5.6.109 (lot D, F05) : le catalogue de prestations et ses barèmes se règlent à un seul endroit (Paramètres › Cabinet)
             '<p class="b53-note"><a href="%s">Prestations et honoraires du cabinet : catalogue, conditions et barèmes</a> (Paramètres › Cabinet).</p>'
             '<details><summary>Importer une bibliothèque Honorium (JSON)</summary>%s</details></section><section class="b53-section"><h2>Modèles et présentation</h2>'
             '<ul class="b53-list">%s</ul><details><summary>Importer un modèle Word</summary>%s</details><details><summary>Logo</summary>%s</details></section></div>') % (
-        e(fact.emission_obligation(ent)), _form('cabinet/enregistrer', cab, 'Enregistrer la fiche du cabinet'), e(econ['cout_horaire'].replace('.', ',')), e(econ['taux_cible'].replace('.', ',')),
+        entete, _form('cabinet/enregistrer', cab, 'Enregistrer la fiche du cabinet'), e(_par_heure(desk, econ['cout_horaire']) if pack else econ['cout_horaire'].replace('.', ',')),
+        e(_par_heure(desk, econ['taux_cible']) if pack else econ['taux_cible'].replace('.', ',')),
         _form('honoraires/reglages', fee_form, 'Enregistrer'), e(prefix + '/parametres?rubrique=cabinet#catalogue56109', quote=True),
         _form('bibliotheque/importer', '<label>Fichier JSON<input type="file" accept=".json" data-b53-file required></label>',
                                                                      'Importer'),
         tpl_rows, _form('modele/importer', upload, 'Importer le modèle'), _form('logo/importer', logo, 'Enregistrer le logo')))
+
+
+def _par_heure(desk, valeur):
+    """5.6.121 (lot PF) : montant horaire dans le format du profil, sans symbole (le libellé porte « /h »)."""
+    from decimal import Decimal, InvalidOperation
+    try:
+        texte = fpack.montant(desk, int((Decimal(str(valeur)) * 100).to_integral_value()))
+    except (InvalidOperation, ValueError):
+        return str(valeur)
+    return re.sub(r'[^\d.,\-]', '', texte)
 
 
 def _fin_reglages(desk, role, html):
@@ -726,14 +806,18 @@ def document_html(desk, prefix, owner, role, doc_id):
     m = fact._matter(desk, d['matter'])
     cli = fact.client(desk, d['matter'])
     ca = fact._est_ca(desk, snap) and d['kind'] in ('facture', 'avoir')   # 5.6.120 (lot QC) : facture canadienne (lieu de fourniture, taxes)
+    pk = fact._est_pack(desk, snap)                            # 5.6.121 (lot PF) : régime « sans module fiscal vérifié »
+    if pk:
+        ca = False
     lines = ''
     for i, l in enumerate(snap['lignes'] + ([{}] if editable else [])):
         taxes_sel = ''
-        if ca:
+        if ca or pk:
             from .taxes_ca56120 import TRAITEMENTS
-            taxes_sel = '<select name="ligne_%d_taxes" aria-label="Taxes de la ligne"%s><option value="">Taxes selon la nature</option>%s</select>' % (
-                i, '' if editable else ' disabled', ''.join('<option value="%s"%s>%s</option>' % (k, ' selected' if l.get('traitement_taxes') == k else '', e(v))
-                                                            for k, v in TRAITEMENTS.items()))
+            choix_taxes = fpack.TRAITEMENTS if pk else TRAITEMENTS   # 5.6.121 (lot PF) : « Taxe du document » ou « Non taxable »
+            taxes_sel = '<select name="ligne_%d_taxes" aria-label="Taxes de la ligne"%s><option value="">%s</option>%s</select>' % (
+                i, '' if editable else ' disabled', 'Taxe du document' if pk else 'Taxes selon la nature', ''.join(
+                    '<option value="%s"%s>%s</option>' % (k, ' selected' if l.get('traitement_taxes') == k else '', e(v)) for k, v in choix_taxes.items()))
         lines += ('<div class="b53-row">%s<input name="ligne_%d_libelle" value="%s" placeholder="Prestation" maxlength="300"%s><input name="ligne_%d_quantite" value="%s" '
                   'inputmode="decimal" aria-label="Quantité"%s><select name="ligne_%d_unite"%s>%s</select><input name="ligne_%d_prix" value="%s" inputmode="decimal" '
                   'aria-label="Prix unitaire HT"%s><select name="ligne_%d_nature"%s>%s</select>' + taxes_sel + '%s</div>') % (
@@ -756,6 +840,8 @@ def document_html(desk, prefix, owner, role, doc_id):
     if ca:                                                     # 5.6.120 (lot QC) : lieu de fourniture et taxes calculées, avec le motif
         from .taxes_ca56120 import formulaire_lieu
         fiscal_form = formulaire_lieu(snap, _money)
+    elif pk:                                                   # 5.6.121 (lot PF) : taxe du pack ou du cabinet, annoncée non relue ; confirmation
+        fiscal_form = fpack.editeur_html(snap, _money, editable)
     editor = ''
     if editable:
         editor = _form('document/modifier', _hidden(id=d['id'], version=d['version']) + '<fieldset><legend>Lignes</legend>%s</fieldset>%s%s<label>Date de la prestation'
@@ -769,16 +855,19 @@ def document_html(desk, prefix, owner, role, doc_id):
         client_form = ('<details class="b53-client"%s><summary>Client cocontractant : %s</summary>%s%s</details>') % (
             ' open' if not cli.get('kind') else '', e(cli.get('nom') or '(à compléter)'),
             _form('client/enregistrer', _hidden(dossier=d['matter'], version=cli.get('version') or 0) + ''.join(
-                '<label>%s<input name="%s" value="%s" maxlength="200"></label>' % (e(l), k, e(str(cli.get(k) or ''), quote=True)) for k, l in (
+                '<label>%s<input name="%s" value="%s" maxlength="200"></label>' % (e(l), k, e(str(cli.get(k) or ''), quote=True)) for k, l in ((
+                    ('nom', 'Nom ou raison sociale'), ('adresse_ligne1', 'Adresse'), ('code_postal', 'Code postal'), ('ville', 'Ville'), ('country', 'Pays (code)'),
+                    ('vat_number', 'Identifiant fiscal du client (s’il en a un)'), ('email', 'Courriel'), ('representant', 'Représentant'),
+                    ('qualite_representant', 'Qualité du signataire')) if pk else (
                     ('nom', 'Nom ou raison sociale'), ('adresse_ligne1', 'Adresse'), ('code_postal', 'Code postal'), ('ville', 'Ville'), ('country', 'Pays (code)'),
                     ('siren', 'SIREN (professionnel)'), ('vat_number', 'N° TVA intracommunautaire'), ('email', 'Courriel'), ('representant', 'Représentant'),
-                    ('qualite_representant', 'Qualité du signataire'))) +
+                    ('qualite_representant', 'Qualité du signataire')))) +
                   '<label>Qualité<select name="kind"><option value="">À qualifier</option>%s</select></label>' % ''.join(
                       '<option value="%s"%s>%s</option>' % (k, ' selected' if cli.get('kind') == k else '', e(v)) for k, v in fact.fiscal.CLIENT_KINDS.items()) +
                   (_province_client(cli) if ca else ''),
                   'Enregistrer le client'),
-            _form('client/siren', _hidden(dossier=d['matter']) + '<label>SIREN ou nom<input name="recherche" maxlength="120"></label>', 'Rechercher (données publiques)',
-                  reload=False, cls='b53-inline b56-siren', extra='<div class="b56-candidates" aria-live="polite"></div>'))
+            '' if pk else _form('client/siren', _hidden(dossier=d['matter']) + '<label>SIREN ou nom<input name="recherche" maxlength="120"></label>',
+                                'Rechercher (données publiques)', reload=False, cls='b53-inline b56-siren', extra='<div class="b56-candidates" aria-live="polite"></div>'))
     actions = []
     if editable:
         actions.append(_form('document/controler', _hidden(id=d['id']), 'Contrôler', cls='b53-inline ghost'))
@@ -838,7 +927,7 @@ def document_html(desk, prefix, owner, role, doc_id):
         for k in ('numero facture', 'numero avoir', 'date emission', 'date echeance'):
             preview_text = preview_text.replace('[à compléter : %s]' % k, '(attribué à l’émission)')
     return ('<article class="b53-doc"><header class="b53-doc-head"><h2>%s %s</h2><p class="b53-matter"><a href="%s">%s</a> — %s</p><p class="b53-state">%s%s · version %d</p>'
-            '<p class="b53-totals">' + ('Avant taxes %s · Taxes %s · Total %s%s · <strong>solde à payer %s</strong>' if ca else
+            '<p class="b53-totals">' + ('Avant taxes %s · Taxes %s · Total %s%s · <strong>solde à payer %s</strong>' if (ca or pk) else
                                         'HT %s · TVA %s · TTC %s%s · <strong>net à payer %s</strong>') + '</p></header><div class="b53-grid"><div class="b53-edit">%s%s'
             '<ul class="b53-issues">%s</ul>' + states + '<div class="b53-actions b53-doc-actions">%s</div>%s%s</div><div class="b53-preview-wrap"><p class="b53-note">Aperçu textuel %s '
             '— mise en page indicative : le Word et le PDF produits font foi.</p>'
@@ -890,7 +979,18 @@ def markdown_html(text):
 
 # ------------------------------------------------------------------------------------------------ bloc du dossier
 def matter_block_html(desk, prefix, mid, owner='cabinet', role='avocat'):
-    """Bloc « Honoraires et facturation » de la page Dossier (onglet Travaux) ; une lecture partielle est signalée comme telle."""
+    """Bloc « Honoraires et facturation » de la page Dossier (onglet Travaux) ; une lecture partielle est signalée comme telle. 5.6.121 (lot PF) :
+    devise et libellés du profil pour un cabinet dont le droit n'a aucun module fiscal vérifié."""
+    if not fact._regime_pack(desk):
+        return _matter_block_html(desk, prefix, mid, owner, role)
+    jeton = _poser_devise(desk)
+    try:
+        return _neutre(desk, _matter_block_html(desk, prefix, mid, owner, role).replace(' HT</dd>', ' avant taxes</dd>'))
+    finally:
+        _MONTANT.reset(jeton)
+
+
+def _matter_block_html(desk, prefix, mid, owner='cabinet', role='avocat'):
     if fact.fees_hidden():                                     # 5.6.88 : droit fin « voir les honoraires », la page Dossier reste ouverte
         return ''
     try:

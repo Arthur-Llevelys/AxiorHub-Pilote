@@ -1,4 +1,4 @@
-# Composants tiers et compatibilité — AxiorHub 5.6.120
+# Composants tiers et compatibilité — AxiorHub 5.6.121
 
 Date de l’audit direct : 6 octobre 2026. Identifiant de licence du code
 AxiorHub : `AGPL-3.0-or-later`.
@@ -44,6 +44,11 @@ pont vocal optionnel. Les paquets transitifs exacts de l’image de base doivent
 | Uvicorn | 0.35.0 | BSD-3-Clause | pont vocal optionnel | compatible |
 | Segno | 1.6.6 | BSD-3-Clause | QR code d’association d’un téléphone (5.6.74), copie locale sans dépendance | texte inclus dans `agent/_vendor/segno/LICENSE` ; modules repris sans modification (`__init__`, `consts`, `encoder`, `utils`, `writers`) |
 | Row-Bot (extraits adaptés) | commit fca083b (25/10/2026) | Apache-2.0 | navigateur supervisé du poste : plan de page, contrôle des conséquences, classement des adresses (`agent/nav5673.py`) | compatible (Apache-2.0 vers AGPL-3.0) ; texte dans `LICENSES/Apache-2.0.txt`, mention dans `NOTICE-row-bot` |
+| pyHanko (MatthiasValvekens/pyHanko) | 0.34.1 | MIT | horodatage RFC 3161 et vérification des jetons (5.6.121, lot SG) : postes Windows et macOS ; le serveur Linux vérifie sans lui | compatible ; texte dans `LICENSES/MIT-pyhanko.txt` ; dépendance installée, aucun code copié dans le dépôt |
+| pyhanko-certvalidator, asn1crypto, oscrypto, uritools, tzlocal, PyYAML | 0.30.2, 1.5.1, 1.3.0, 5.0.0, 5.3.1, 6.0.3 | MIT | dépendances de pyHanko (certificats, ASN.1, fuseaux, configuration) | compatibles |
+| DocuSeal (docusealco/docuseal) | 3.4.2 | AGPL-3.0 | signature électronique auto-hébergée (5.6.121, lot SG) : image Docker officielle téléchargée par le serveur du cabinet à la demande de l’administrateur, non redistribuée | compatible ; service séparé, aucun code copié |
+| Docassemble (jhpyle/docassemble) | 1.10.20 | MIT | questionnaires facultatifs (5.6.121, lot DA) : image Docker officielle téléchargée par le serveur du cabinet à la demande de l’administrateur, non redistribuée | compatible ; service séparé, aucun code copié |
+| SearXNG (searxng/searxng) | 2026.12.11-810901eb5 | AGPL-3.0 | métamoteur de recherche du serveur (5.6.121, lot SX) : image Docker officielle téléchargée par le serveur du cabinet à la demande de l’administrateur, non redistribuée | compatible ; service séparé, aucun code copié |
 
 Les modèles IA, services MCP, plugins Lawve, services Nextcloud, Roundcube,
 Open WebUI et sites AxiorHub connectés ne sont pas incorporés au code par le

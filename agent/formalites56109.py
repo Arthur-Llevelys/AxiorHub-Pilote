@@ -1123,6 +1123,12 @@ def section_operation_html(desk, prefix, op_kind, op_id, hidden=()):
 
 def section_finances_html(desk, prefix, acteur, mid):
     """RIB CARPA documentaire dans la vue financière existante du dossier (sous « Fonds, frais et débours ») ; ne lève jamais."""
+    try:   # 5.6.121 (lot PE) : la CARPA est française : rien pour un dossier d'un autre droit
+        from .juridiction56120 import droit as _droit121
+        if _droit121(desk, mid) != 'FR':
+            return ''
+    except Exception:   # noqa: BLE001
+        pass
     try:
         dossier_visible(desk, acteur, mid)
         rows = desk.db.execute("SELECT id FROM formalites56109 WHERE matter=? AND portail='carpa' ORDER BY cree_le", (mid,)).fetchall()

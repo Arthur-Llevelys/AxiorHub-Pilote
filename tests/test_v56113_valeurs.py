@@ -62,7 +62,13 @@ class Texte(unittest.TestCase):
         directs = set()
         for f in (ROOT / 'agent').glob('*.py'):
             t = f.read_text(encoding='utf-8')
-            if f.name != 'model.py' and re.search(r"json\('POST', ?'/api/(chat|generate)'|API \+ '/responses'|'/chat/completions', ?req", t):
+            m = re.search(r"json\('POST', ?'/api/(chat|generate)'|API \+ '/responses'|'/chat/completions', ?req", t)
+            if f.name != 'model.py' and m:
+                # 5.6.121 : un appel direct qui passe d'abord par ``redaction56121.preparer_messages`` (politique, bouclier, socle de valeurs,
+                # compétences : les étapes de ``Model._feuille``) est accepté ; le socle y est posé avant l'émission
+                avant = t[:m.start()]
+                if 'preparer_messages(' in avant and 'from .redaction56121 import preparer_messages' in avant:
+                    continue
                 directs.add(f.name)
         self.assertEqual(directs, {'profil5634.py', 'guide5631.py', 'ia_locale56108.py', 'chatgpt5662.py'})
 

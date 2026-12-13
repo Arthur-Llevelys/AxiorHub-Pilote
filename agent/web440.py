@@ -40,12 +40,15 @@ STATIC.update({'/static/v56120-messagerie.js': 'text/javascript'})   # 5.6.120 (
 STATIC.update({'/static/v56120-connexions.js': 'text/javascript'})   # 5.6.120 (lot CX) : agenda Nextcloud, assistants Google et Microsoft, demandes du serveur sur le poste
 STATIC.update({'/static/v56120-autoconfig.js': 'text/javascript'})   # 5.6.120 (lot M) : messagerie par adresse et mot de passe (trouver et tester, enregistrer, régler à la main)
 STATIC.update({'/static/v56120-avatar.js': 'text/javascript', '/static/v56120-avatar.css': 'text/css'})   # 5.6.120 (lot AV) : carte de l'avatar sur Aujourd'hui
+STATIC.update({'/static/v56121-aujourdhui.js': 'text/javascript', '/static/v56121-entree.js': 'text/javascript', '/static/v56121-aujourdhui.css': 'text/css'})   # 5.6.121 (lot UI) : Aujourd'hui « Essentiel », avatar vivant
 STATIC.update({'/static/v56120-procedure.js': 'text/javascript', '/static/v56120-procedure.css': 'text/css'})   # 5.6.120 (lot P) : documents de procédure — carte « Résultat à valider » (dates à cocher par agenda, brouillons à relire)
 STATIC.update({'/static/v56120-situation.js': 'text/javascript', '/static/v56120-situation.css': 'text/css'})   # 5.6.120 (lot AB) : Situation du cabinet et du dossier, relais, transmission, interventions
 STATIC.update({'/static/v56120-produire.js': 'text/javascript', '/static/v56120-produire.css': 'text/css'})   # 5.6.120 (lot PR) : Produire en cartes, questions en cartes, contexte d'écran
 STATIC.update({'/static/v56120-standard.js': 'text/javascript'})   # 5.6.120 (lot ST) : standard du cabinet (/accueil-administratif : appels, messages, appeler, réglages ; simulateur du pont factice)
 STATIC.update({'/static/v56120-modeles-mission.js': 'text/javascript', '/static/v56120-modeles-mission.css': 'text/css'})   # 5.6.120 (lot MM) : missions guidées — carte à quatre éléments, lancement depuis le dossier et Produire
 STATIC.update({'/static/v56120-qb.css': 'text/css'})   # 5.6.120 (lot QB) : délais québécois, actes et dépôt au greffe, ouverture de mandat
+STATIC.update({'/static/v56121-facturation.js': 'text/javascript', '/static/v56121-facturation.css': 'text/css'})   # 5.6.121 (lot FA) : onglet Facturation du dossier (barème prérempli), Pilotage et banque (nom du relevé)
+STATIC.update({'/static/v56121-espace-client.css': 'text/css'})   # 5.6.121 (lot EC2) : compléments de l'espace client dans la fiche du dossier
 STATIC.update({'/static/v56120-methodes.js': 'text/javascript', '/static/v56120-methodes.css': 'text/css'})   # 5.6.120 (lots PV3, PV6) : Paramètres › Méthodes du cabinet (exporter, aperçu d’import, paquets de parcours)
 STATIC.update({'/static/v56119-forcages.js': 'text/javascript', '/static/v56119-forcages.css': 'text/css'})   # 5.6.119 (lot E1) : roue crantée « Forcer l'IA, les compétences ou les connecteurs »
 STATIC.update({'/static/v56119-creneaux.js': 'text/javascript', '/static/v56119-creneaux.css': 'text/css',
@@ -138,7 +141,22 @@ STATIC.update({'/static/v56118-conversions.js': 'text/javascript', '/static/v561
 STATIC.update({'/static/v56118-mission.js': 'text/javascript'})   # 5.6.118 (lot I) : accord de mission et échanges réellement effectués dans la carte
 STATIC.update({'/static/v56118-resultat.js': 'text/javascript', '/static/v56118-resultat.css': 'text/css'})   # 5.6.118 (lot O) : carte commune « Résultat à valider » d'une mission (chargée par v567.js à la première carte qui en a une)
 STATIC.update({'/static/v56118-sauvegarde.js': 'text/javascript', '/static/v56118-sauvegarde.css': 'text/css'})   # 5.6.118 (lot F, F1) : sauvegarde sûre commune des zones de rédaction
+STATIC.update({'/static/v56121-redaction.js': 'text/javascript', '/static/v56121-redaction.css': 'text/css'})   # 5.6.121 (lot RD) : « Rédiger la réponse » en direct (lecteur de Courriels)
+STATIC.update({'/static/v56121-rapide.js': 'text/javascript', '/static/v56121-rapide.css': 'text/css'})   # 5.6.121 (lot RR) : « Réponse rapide » du panneau de l'assistant
+STATIC.update({'/static/v56121-premier.js': 'text/javascript', '/static/v56121-premier.css': 'text/css'})   # 5.6.121 (lot PL) : premier écran (« Confiez un travail », trois cartes, dossier fictif « en vrai », préparer ce poste)
+STATIC.update({'/static/v56121-pi.js': 'text/javascript', '/static/v56121-pi.css': 'text/css'})   # 5.6.121 (lot PI) : page « Marques, dessins et modèles, brevets »
+STATIC.update({'/static/v56121-signature.js': 'text/javascript', '/static/v56121-signature.css': 'text/css'})   # 5.6.121 (lot SG) : page « Signature électronique »
+STATIC.update({'/static/v56121-packs.js': 'text/javascript', '/static/v56121-packs.css': 'text/css'})   # 5.6.121 (lot PK) : page « Packs de droit »
+STATIC.update({'/static/v56121-outils.js': 'text/javascript', '/static/v56121-outils.css': 'text/css'})   # 5.6.121 (lots OT et AG) : page « Agents et outils de l'IA »
+STATIC.update({'/static/v56121-preferences.js': 'text/javascript', '/static/v56121-preferences.css': 'text/css'})   # 5.6.121 (lot PM) : « Préréglages du cabinet », « Ce que le logiciel a retenu de vous »
+STATIC.update({'/static/v56121-modeles-cadre.js': 'text/javascript', '/static/v56121-modeles-cadre.css': 'text/css'})   # 5.6.121 (lot MC) : « Importer vos modèles » (modèles du cabinet comme cadre de l'IA)
+STATIC.update({'/static/v56121-cadrage.js': 'text/javascript', '/static/v56121-cadrage.css': 'text/css'})   # 5.6.121 (lot CJ) : « Cadrage de l’IA (avancé) »
+STATIC.update({'/static/v56121-osint.js': 'text/javascript', '/static/v56121-osint.css': 'text/css'})   # 5.6.121 (lot OS) : page « Recherches ouvertes »
+STATIC.update({'/static/v56121-rgpd.css': 'text/css', '/static/v56121-vieprivee.js': 'text/javascript'})   # 5.6.121 (lots RG et QL) : registre RGPD du dossier, demandes des personnes ; recherche dans la copie de la source « vie privée au Canada »
 STATIC.update({'/static/v56118-openwebui.css': 'text/css'})   # 5.6.118 (lot M) : Paramètres › Open WebUI — connecteurs, AxiorHub serveur MCP, moteur local
+STATIC.update({'/static/v56121-masquer.js': 'text/javascript', '/static/v56121-masquer.css': 'text/css'})   # 5.6.121 (lots MP et PS) : page « Masquer une pièce », relevé « ce qui part »
+STATIC.update({'/static/v56121-collab.js': 'text/javascript', '/static/v56121-collab.css': 'text/css'})   # 5.6.121 (lot CO) : onglet « Équipe » du dossier et page « Répartition et charge »
+STATIC.update({'/static/v56121-pec.js': 'text/javascript', '/static/v56121-pec.css': 'text/css'})   # 5.6.121 (lot PC) : « Prendre en charge » (page commune, bouton du courriel et du dossier)
 MAX_JSON = 260_000
 NAV = (('/aujourdhui', 'Aujourd’hui', 'Ce qui demande votre attention'),
        ('/courriels', 'Courriels', 'Relire et corriger les brouillons'),
@@ -467,6 +485,66 @@ def route(env, cfg, auth, prefix, path, args, method):
         from .shell501 import set_context
         set_context(cfg)
         return securite_web56101.page_route(env, cfg, auth, prefix, path, args, shell)
+    if method == 'GET' and path == '/':   # 5.6.121 (lot PL2) : cabinet neuf (aucun stockage, aucun dossier, premier écran jamais quitté) → premier écran
+        from .premier56121 import redirection as _premier121
+        cible121 = _premier121(cfg, prefix, path, args)
+        if cible121:
+            return {'status': '302 Found', 'kind': 'text/plain; charset=utf-8', 'body': '', 'headers': [('Location', cible121)]}
+    if method == 'GET' and path == '/premiers-pas':   # 5.6.121 (lot PL2, PL3) : premier écran (« Confiez un travail », dossier fictif, ouvrir un dossier, configurer) ; trois rôles
+        from . import premier56121
+        from .shell501 import set_context
+        set_context(cfg)
+        return premier56121.page_route(env, cfg, auth, prefix, path, args, shell)
+    if method == 'GET' and path == '/packs-de-droit':   # 5.6.121 (lot PK) : packs de droit (administrateur ; le service refuse les autres rôles)
+        from . import packs56121
+        from .shell501 import set_context
+        set_context(cfg)
+        return packs56121.page_route(env, cfg, auth, prefix, path, args, shell)
+    if method == 'GET' and path == '/signature-electronique':   # 5.6.121 (lot SG) : signature électronique hybride (DocuSeal, prestataire qualifié, acte d'avocat électronique, SignaturePDF) ; trois rôles (lecture)
+        from . import signature_page56121
+        from .shell501 import set_context
+        set_context(cfg)
+        return signature_page56121.page_route(env, cfg, auth, prefix, path, args, shell)
+    if method == 'GET' and path == '/propriete-industrielle':   # 5.6.121 (lot PI) : marques, dessins et modèles (INPI, EUIPO), brevets (OEB) ; trois rôles (lecture)
+        from . import pi56121
+        from .shell501 import set_context
+        set_context(cfg)
+        return pi56121.page_route(env, cfg, auth, prefix, path, args, shell)
+    if method == 'GET' and path == '/repartition':   # 5.6.121 (lot CO) : répartition et charge du cabinet (trois rôles ; dossiers visibles ; réaffecter : administrateur ou associé ; réglages : administrateur)
+        from . import collab_web56121
+        from .shell501 import set_context
+        set_context(cfg)
+        return collab_web56121.page_route(env, cfg, auth, prefix, path, args, shell)
+    if method == 'GET' and path == '/modeles-cadre':   # 5.6.121 (lot MC) : « Importer vos modèles » — import par lot, analyse, validation un par un (trois rôles en lecture ; import et décision : avocat et administrateur, relus par le service)
+        from . import modeles_cadre56121
+        from .shell501 import set_context
+        set_context(cfg)
+        return modeles_cadre56121.page_route(env, cfg, auth, prefix, path, args, shell)
+    if method == 'GET' and path == '/prendre-en-charge':   # 5.6.121 (lot PC) : « Prendre en charge » — travail proposé, résultat à relire (trois rôles ; cible relue par le service)
+        from . import prise_en_charge56121
+        from .shell501 import set_context
+        set_context(cfg)
+        return prise_en_charge56121.page_route(env, cfg, auth, prefix, path, args, shell)
+    if method == 'GET' and path == '/cadrage-ia':   # 5.6.121 (lot CJ, CJ3) : cadrage de l'IA (avancé) — texte complet par couche, brouillon, essai à blanc, activation, retour à l'origine ; administrateur (autres rôles : message)
+        from . import cadrage56121
+        from .shell501 import set_context
+        set_context(cfg)
+        return cadrage56121.page_route(env, cfg, auth, prefix, path, args, shell)
+    if method == 'GET' and path in ('/prereglages', '/ce-que-je-retiens'):   # 5.6.121 (lot PM) : préréglage « Cabinet individuel · France », ce que l'assistant peut lire, ce que le logiciel a retenu de vous ; trois rôles (réglages : administrateur)
+        from . import preferences_web56121
+        from .shell501 import set_context
+        set_context(cfg)
+        return preferences_web56121.page_route(env, cfg, auth, prefix, path, args, shell)
+    if method == 'GET' and path == '/agents-ia':   # 5.6.121 (lots OT et AG) : agents et outils de l'IA — plan visible, propositions, galerie, agent en une phrase ; trois rôles (outils filtrés par les droits)
+        from . import outils_web56121
+        from .shell501 import set_context
+        set_context(cfg)
+        return outils_web56121.page_route(env, cfg, auth, prefix, path, args, shell)
+    if method == 'GET' and path == '/recherches-ouvertes':   # 5.6.121 (lot OS) : recherches ouvertes encadrées (dossier et finalité obligatoires) ; trois rôles (lecture)
+        from . import recherches_ouvertes56121
+        from .shell501 import set_context
+        set_context(cfg)
+        return recherches_ouvertes56121.page_route(env, cfg, auth, prefix, path, args, shell)
     if method == 'GET' and path == '/signature-par-lien':   # 5.6.108 (lot Z) : « Faire signer par lien » sur un PDF d'un dossier (lecture seule ; 404 neutre)
         from . import signaturepdf56108
         from .shell501 import set_context
@@ -1320,6 +1398,21 @@ def api(env, desk, auth, prefix, name, args, method):
     if name.startswith('m56113/donnees/'):   # 5.6.113 (RGPD) : données et conservation — état, liste.csv, document (GET) ; reglage, action (POST, CSRF, 409) ; administrateur
         from . import conservation56113
         return conservation56113.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56121/cadrage/'):   # 5.6.121 (lot CJ, CJ3) : texte (GET) ; brouillon, essai, activer, retablir, fonctionnement (POST, CSRF, 409, no-store) ; administrateur
+        from . import cadrage56121
+        return cadrage56121.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56121/premier/'):   # 5.6.121 (lot PL) : premier écran — état, suivi, document (GET) ; travail fictif, corriger, valider, ouvrir dans Word, dossier local, installer, choix, vu (POST, CSRF, no-store)
+        from . import premier56121
+        return premier56121.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56121/moteur-serveur/'):   # 5.6.121 (lot P12, PL6) : IA du serveur pour les postes — etat (GET) ; regler (POST, CSRF, no-store) ; administrateur
+        from . import moteur_serveur56121
+        return moteur_serveur56121.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56121/masquer/'):   # 5.6.121 (lot MP) : « Masquer une pièce » — état, tables, export d'une table (GET) ; analyser, produire, remettre, listes (POST, CSRF, no-store ; dossier relu par le service)
+        from . import masquer56121
+        return masquer56121.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56121/releve/'):   # 5.6.121 (lot PS, PS2) : relevé « ce qui part » — liste, détail, vérifier, export CSV et PDF (GET, administrateur, no-store)
+        from . import releve56121
+        return releve56121.api(env, desk, auth, prefix, name, args, method)
     if name.startswith('m56113/reunions/'):   # 5.6.113 (lot 9) : réunions — liste, réunion (GET) ; créer, morceau, terminer, note, valider, ranger, supprimer (POST, CSRF, 404 neutre, 409, no-store)
         from . import reunions56113
         return reunions56113.api(env, desk, auth, prefix, name, args, method)
@@ -1365,6 +1458,42 @@ def api(env, desk, auth, prefix, name, args, method):
     if name.startswith('m56120/mm/'):   # 5.6.120 (lot MM) : missions guidées — carte (GET), lancer, répondre, avancer, vérifier, version remise (trois rôles), valider (avocat, administrateur) ; mission, dossier et révision relus par le service ; no-store
         from . import modeles_mission56120
         return modeles_mission56120.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56121/packs/'):   # 5.6.121 (lot PK) : packs de droit — état, pièce, comparer, versions, imports (GET) ; adapter, rétablir, garder, importer, décider, catalogue signé (POST, CSRF) ; administrateur ; no-store
+        from . import packs56121
+        return packs56121.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56121/signature/'):   # 5.6.121 (lot SG) : état, coffre, archive, e-acte (GET) ; aperçu de ce qui part, preuve, horodatage, e-acte, DocuSeal sur le serveur (POST, CSRF ; administrateur pour DocuSeal ; no-store)
+        from . import signature_page56121
+        return signature_page56121.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56121/pi/'):   # 5.6.121 (lot PI) : état, historique (GET, trois rôles) ; aperçu de ce qui part, recherche (POST, trois rôles) ; rattacher au dossier, échéance après accord (POST, avocat et administrateur) ; CSRF, no-store
+        from . import pi56121
+        return pi56121.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56121/outils/'):   # 5.6.121 (lots OT et AG) : catalogue, plan, propositions, journal, galerie, agent (GET, trois rôles) ; planifier, étape, arrêter, écarter, relu (POST, trois rôles) ; confirmer, fiche, essayer, enregistrer, modifier (POST, avocat et administrateur) ; CSRF, no-store
+        from . import outils_web56121
+        return outils_web56121.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56121/osint/'):   # 5.6.121 (lot OS) : état, journal (GET, trois rôles) ; aperçu de ce qui part, recherche (POST, trois rôles ; pseudonymes : avocat et administrateur) ; rattacher (avocat, administrateur) ; réglages (administrateur) ; CSRF, no-store
+        from . import recherches_ouvertes56121
+        return recherches_ouvertes56121.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56121/rgpd/'):   # 5.6.121 (lot RG) : registre du dossier, demandes des personnes (GET : dossier, demandes, demande ; POST : inscrire, prolonger, reponse, valider, reprendre, envoyee, proposer, bases — avocat et administrateur ; exporter, decider, execution — administrateur) ; CSRF, 409, clé, no-store
+        from . import registre_rgpd56121
+        return registre_rgpd56121.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56121/vieprivee/'):   # 5.6.121 (lot QL) : source « vie privée au Canada » — etat (GET), chercher (POST, avocat et administrateur), reglage, actualiser (POST, administrateur) ; CSRF, no-store
+        from . import vieprivee_ca56121
+        return vieprivee_ca56121.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56121/collab/'):   # 5.6.121 (lot CO) : charge, demandes, verrous, fil (GET) ; demander, ecrire, resoudre, retirer, liberer (POST, trois rôles) ; decider, reaffecter (POST, avocat et administrateur, relus par le service) ; circuit, reglages (POST, administrateur) ; CSRF, clé, 409, no-store
+        from . import collab56121
+        return collab56121.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56121/redaction/'):   # 5.6.121 (lot RD) : rédaction en direct — demarrer, arreter, controler, reglage (POST), suivre (GET, attente courte) ; avocat et administrateur ; session du compte seule (404 neutre), no-store
+        from . import redaction56121
+        return redaction56121.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56121/mc/'):   # 5.6.121 (lot MC) : modèles du cabinet comme cadre de l'IA — a-relire, cadre, lot (GET) ; importer (POST octets, CSRF), decider (POST JSON, CSRF) ; avocat et administrateur ; no-store
+        from . import modeles_cadre56121
+        return modeles_cadre56121.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56121/pec/'):   # 5.6.121 (lot PC) : « Prendre en charge » — proposer, travail, parcours (GET) ; lancer, dossier, question, deposer (POST, CSRF) ; trois rôles (dépôt : droit « déposer ») ; no-store
+        from . import prise_en_charge56121
+        return prise_en_charge56121.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56121/rapide/'):   # 5.6.121 (lot RR) : réponse rapide du panneau — demarrer, arreter, reglage (POST), suivre (GET, attente courte) ; trois rôles ; session du compte seule (404 neutre), no-store
+        from . import reponse_rapide56121
+        return reponse_rapide56121.api(env, desk, auth, prefix, name, args, method)
     if name.startswith('m56120/espace/'):   # 5.6.120 (lot EC) : espace client — vue du dossier, aperçu « Voir comme ce client » (GET) ; inviter, envoyer l'invitation relue, publier une version exacte, révoquer, droits, état, informations, réponses, créneaux, réglages (POST ; droits relus par le service ; 403, 404 neutre, 409, no-store, clé d'idempotence)
         from . import espace_client56120
         return espace_client56120.api(env, desk, auth, prefix, name, args, method)
@@ -1679,6 +1808,8 @@ def drafts_page(desk, auth, prefix, args, env=None):
         if separe:   # 5.6.106 (lot O) : bouton « Créer une routine à partir du message » (barre du lecteur) et son assistant
             from .routine_message56106 import tete_html as _tete56106o; head += _tete56106o(prefix)
         from .fraude56106 import tete_html as _tete56106f; head += _tete56106f(prefix)   # 5.6.106 (lot F) : alerte « courriel potentiellement frauduleux » (les deux présentations)
+        from .redaction56121 import tete_html as _tete56121rd; head += _tete56121rd(prefix)   # 5.6.121 (lot RD) : « Rédiger la réponse » en direct (les deux présentations)
+        from .prise_en_charge56121 import tete_html as _tete56121pc; head += _tete56121pc(prefix)   # 5.6.121 (lot PC) : « Prendre en charge » du courriel ouvert
     elif vue == 'assistante':
         from . import courriels_web5696
         body = courriels_web5696.page(desk, prefix, args, owner, role, tabs)

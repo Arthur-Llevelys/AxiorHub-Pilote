@@ -1,0 +1,138 @@
+{
+ "schema": 1,
+ "piece": "metier",
+ "code": "ES",
+ "version": 1,
+ "verifie_le": "2026-12-12",
+ "niveau": "cadrage",
+ "renvois": [],
+ "feries": {
+  "portee": "Fêtes nationales non remplaçables par les communautés autonomes (art. 45 du Real Decreto 2001/1983) ; la relation annuelle publiée au BOE fait foi.",
+  "report": "lundi_si_dimanche_selon_communaute",
+  "source": "https://www.boe.es/buscar/act.php?id=BOE-A-1983-20906",
+  "source_annuelle": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-21254",
+  "regles": [
+   {
+    "nom": "Año Nuevo",
+    "type": "fixe",
+    "mois": 1,
+    "jour": 1
+   },
+   {
+    "nom": "Viernes Santo",
+    "type": "paques",
+    "decalage": -2
+   },
+   {
+    "nom": "Fiesta del Trabajo",
+    "type": "fixe",
+    "mois": 5,
+    "jour": 1
+   },
+   {
+    "nom": "Asunción de la Virgen",
+    "type": "fixe",
+    "mois": 8,
+    "jour": 15
+   },
+   {
+    "nom": "Fiesta Nacional de España",
+    "type": "fixe",
+    "mois": 10,
+    "jour": 12
+   },
+   {
+    "nom": "Todos los Santos",
+    "type": "fixe",
+    "mois": 11,
+    "jour": 1
+   },
+   {
+    "nom": "Día de la Constitución Española",
+    "type": "fixe",
+    "mois": 12,
+    "jour": 6
+   },
+   {
+    "nom": "Inmaculada Concepción",
+    "type": "fixe",
+    "mois": 12,
+    "jour": 8
+   },
+   {
+    "nom": "Natividad del Señor",
+    "type": "fixe",
+    "mois": 12,
+    "jour": 25
+   }
+  ],
+  "note": "Une fête nationale qui tombe un dimanche peut être reportée au lundi ou remplacée par la communauté autonome : à vérifier dans la relation annuelle du BOE. Fêtes remplaçables et fêtes des communautés : à fournir par un relecteur du pays."
+ },
+ "taxes": {
+  "nom": "IVA",
+  "taux_standard": "21",
+  "source": "https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740",
+  "note": "Taux général (art. 90 de la Ley 37/1992). Taux réduits et territoires à régime propre : à fournir par un relecteur du pays."
+ },
+ "facture": {
+  "monnaie": "EUR",
+  "mentions": [],
+  "statut": "à fournir par un relecteur du pays",
+  "reference_controle": "https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696",
+  "note": "Obligations de facturation : Real Decreto 1619/2012, à reprendre par un relecteur du pays."
+ },
+ "registres": [
+  {
+   "nom": "Registro Mercantil Central",
+   "url": "https://www.rmc.es/",
+   "objet": "Dénominations sociales, BORME, notes d’information",
+   "source": "https://www.rmc.es/"
+  },
+  {
+   "nom": "BORME (Boletín Oficial del Registro Mercantil)",
+   "url": "https://www.boe.es/diario_borme/",
+   "objet": "Publications du registre du commerce",
+   "source": "https://www.boe.es/diario_borme/"
+  }
+ ],
+ "monnaie": {
+  "code": "EUR",
+  "symbole": "€",
+  "source": "https://european-union.europa.eu/institutions-law-budget/euro/countries-using-euro_en"
+ },
+ "delais_procedure": {
+  "statut": "à fournir par un relecteur du pays",
+  "regles": [],
+  "note": "Aucun délai de procédure n’est calculé pour ce droit : à fournir par un relecteur du pays, avec sa source."
+ },
+ "fonctions": {
+  "masquees": [
+   "rpva_ebarreau",
+   "acte_avocat_electronique",
+   "controles_siren_tva",
+   "modeles_metier_fr",
+   "delais_fr",
+   "carpa",
+   "registres_fr",
+   "lre_fr",
+   "efacture_fr",
+   "delais_qc",
+   "taxes_tps_tvq",
+   "fideicommis",
+   "loi25",
+   "registres_qc",
+   "formulaires",
+   "cessions",
+   "corporate",
+   "missions_complexes",
+   "prescriptions"
+  ],
+  "montrees": []
+ },
+ "a_fournir": [
+  "délais de procédure",
+  "fêtes des communautés autonomes",
+  "mentions de facture",
+  "taux réduits"
+ ]
+}

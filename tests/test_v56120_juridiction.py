@@ -110,7 +110,8 @@ class Reglage(Base):
         with self.assertRaisesRegex(Stop, 'version_perimee'):
             J.enregistrer_droit_cabinet(self.desk, 'cabinet', 'administrateur', {'droit': 'CA-QC', 'version': 7, 'cle': uuid.uuid4().hex, 'confirme': 1})
         with self.assertRaisesRegex(Stop, 'droit_non_pris_en_charge'):
-            J.enregistrer_droit_cabinet(self.desk, 'cabinet', 'administrateur', {'droit': 'DE', 'version': 0, 'cle': uuid.uuid4().hex, 'confirme': 1})
+            # 5.6.121 (lot CJ, CJ2) : DE, ES, UK-EAW et US sont désormais acceptés en « cadrage seulement » ; un droit hors liste reste refusé
+            J.enregistrer_droit_cabinet(self.desk, 'cabinet', 'administrateur', {'droit': 'IT', 'version': 0, 'cle': uuid.uuid4().hex, 'confirme': 1})
         self.assertEqual(J.droit_cabinet(self.desk), 'FR')
 
     def test_journalise_idempotent_et_rien_d_existant_n_est_modifie(self):

@@ -17,6 +17,17 @@ et l'ancien conteneur repart. « Revenir » restaure la sauvegarde prise avant l
 perdues : l'interface le dit). Verrou partagé avec ``miseajour.py`` : jamais deux opérations root à la fois. État lisible par l'interface :
 ``etat.json`` (0640, groupe du service), sans secret.
 
+5.6.121 (lot OW) :
+- OW8 : après une mise à jour, contrôle du démarrage puis de CHAQUE route employée par AxiorHub (``ROUTES_CONTROLE``, lectures seules) ; un
+  échec remet automatiquement la version précédente ET sa sauvegarde (aucune donnée n'a encore été écrite par les personnes), et l'état lu
+  par la carte le dit (``retour_automatique`` : version essayée, version remise, routes en écart).
+- OW7 : catalogue signé déposé par l'interface (``catalogue-signe.json`` et ``.sig`` dans le dossier des demandes) : root revérifie
+  LUI-MÊME la signature SSHSIG (espace de noms ``axiorhub-release``, clé livrée ``agent/data/maj-signataires`` ou celle du serveur) et la forme
+  de chaque entrée (dépôt officiel, empreinte ``sha256:``) ; non signé, altéré, plus ancien que le dernier accepté ou contraire au catalogue
+  livré : ignoré entièrement. Jamais une image ni une empreinte venue de la demande.
+- OW3 : avant une mise à jour, les variables qui éteignent les fonctions doublant AxiorHub sont ajoutées au fichier d'environnement si elles
+  y manquent (jamais une valeur posée par l'administrateur changée) ; fichier remis tel quel si la mise à jour échoue.
+
     python3 openwebui-root.py --appliquer-demande        # lancé par systemd
 """
 import argparse
@@ -46,6 +57,20 @@ REGLAGES_ENV = {'WEBUI_URL': ('url', None), 'DEFAULT_LOCALE': ('choix', LOCALES)
                 'ENABLE_ADMIN_EXPORT': ('bool', None), 'OFFLINE_MODE': ('bool', None), 'TZ': ('fuseau', None),
                 'MEMOIRE_MO': ('entier', (1024, 65536)), 'REGENERER_SECRET': ('bool', None)}
 MAX_DEMANDE = 8192
+DEPOT_OFFICIEL = 'ghcr.io/open-webui/open-webui'
+CATALOGUE_SIGNE = 'catalogue-signe.json'
+MAX_CATALOGUE = 200_000
+# 5.6.121 (lot OW8) : routes employées par AxiorHub relues après une mise à jour (lectures seules : rien n'est écrit dans Open WebUI) ;
+# (chemin, statuts admis, contrôle de forme). L'outil « AxiorHub » est chargé par Open WebUI pour rendre ses réglages (404 : pas encore installé).
+ROUTES_CONTROLE = (
+    ('/api/version', (200,), 'dict'), ('/api/config', (200,), 'dict'), ('/openai/config', (200,), 'openai'),
+    ('/ollama/config', (200,), 'dict'), ('/api/models', (200,), 'dict'), ('/api/v1/auths/admin/config', (200,), 'admin'),
+    ('/api/v1/users/default/permissions', (200,), 'dict'), ('/api/v1/configs/models', (200,), 'dict'),
+    ('/api/v1/configs/tool_servers', (200,), 'dict'), ('/api/v1/audio/config', (200,), 'dict'), ('/api/v1/chats/?page=1', (200,), 'liste'),
+    ('/api/v1/folders/', (200,), 'liste'), ('/api/v1/tools/', (200,), 'liste'), ('/api/v1/prompts/', (200,), 'liste'),
+    ('/api/v1/tools/id/axiorhub/valves/spec', (200, 404), None), ('/api/v1/tools/id/axiorhub_essentiel/valves/spec', (200, 404), None))
+ENV_DOUBLONS = ('ENABLE_CALENDAR_CALDAV=false', 'ENABLE_AUTOMATIONS=false', 'ENABLE_AUTOMATION_WEBHOOKS=false', 'ENABLE_TASKS=false',
+                'ENABLE_TEAMS=false')
 
 
 class Refus(Exception):
@@ -123,6 +148,68 @@ def catalogue(base=None):
     data = json.loads(p.read_text(encoding='utf-8'))
     return {str(v['version']): str(v['empreinte']) for v in data.get('versions') or []
             if isinstance(v, dict) and VERSION_RX.fullmatch(str(v.get('version') or '')) and EMPREINTE_RX.fullmatch(str(v.get('empreinte') or ''))}
+
+
+def valider_catalogue(data, livre=None):
+    """5.6.121 (lot OW7) : forme d'un catalogue publié : ``{depot, revision, versions: [{version, empreinte}]}`` ; dépôt officiel seul,
+    empreintes ``sha256:`` ; une version déjà au catalogue livré doit y avoir la même empreinte. Rend ``(revision, {version: empreinte})`` ou
+    lève ``Refus('catalogue_altere')`` : une seule entrée fautive écarte tout le catalogue."""
+    if not isinstance(data, dict) or data.get('depot') != DEPOT_OFFICIEL or type(data.get('revision')) is not int or data['revision'] < 1:
+        raise Refus('catalogue_altere')
+    versions = data.get('versions')
+    if not isinstance(versions, list) or not versions or len(versions) > 200:
+        raise Refus('catalogue_altere')
+    out = {}
+    for v in versions:
+        if (not isinstance(v, dict) or not VERSION_RX.fullmatch(str(v.get('version') or '')) or not EMPREINTE_RX.fullmatch(str(v.get('empreinte') or ''))
+                or v['version'] in out):
+            raise Refus('catalogue_altere')
+        if livre and v['version'] in livre and livre[v['version']] != v['empreinte']:
+            raise Refus('catalogue_altere')
+        out[str(v['version'])] = str(v['empreinte'])
+    return data['revision'], out
+
+
+def _module_signature(base=None):
+    import importlib.util
+    p = Path(base or BASE) / 'agent' / 'signature5661.py'
+    spec = importlib.util.spec_from_file_location('signature_catalogue_root', str(p))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def catalogue_signe(dossier=None, base=None, signataires=None, livre=None, revision_min=0, signature=None):
+    """5.6.121 (lot OW7) : catalogue signé déposé par l'interface, revérifié ici (signature, forme, révision) ; ``{}`` s'il n'y en a pas.
+    Lève ``Refus`` (``catalogue_non_signe``, ``catalogue_signature_invalide``, ``catalogue_altere``, ``catalogue_plus_ancien``)."""
+    dossier = Path(dossier or DOSSIER)
+    corps, sig = dossier / CATALOGUE_SIGNE, dossier / (CATALOGUE_SIGNE + '.sig')
+    if not os.path.lexists(corps):
+        return 0, {}
+    try:
+        if corps.is_symlink() or not corps.is_file() or corps.stat().st_size > MAX_CATALOGUE:
+            raise Refus('catalogue_altere')
+        brut = corps.read_bytes()
+        if not os.path.lexists(sig) or sig.is_symlink() or not sig.is_file() or sig.stat().st_size > 8192:
+            raise Refus('catalogue_non_signe')
+        signe = sig.read_bytes()
+    except OSError:
+        raise Refus('catalogue_altere') from None
+    sig_mod = signature or _module_signature(base)
+    try:
+        cles = sig_mod.trusted_keys(signataires)
+        if not cles or sig_mod.verify_bytes(brut, signe, cles) is not True:
+            raise Refus('catalogue_signature_invalide')
+    except sig_mod.SignatureError:
+        raise Refus('catalogue_signature_invalide') from None
+    try:
+        data = json.loads(brut.decode('utf-8'))
+    except ValueError:
+        raise Refus('catalogue_altere') from None
+    revision, versions = valider_catalogue(data, livre)
+    if revision < revision_min:
+        raise Refus('catalogue_plus_ancien')
+    return revision, versions
 
 
 def lire_demande(dossier, uid_service=None):
@@ -222,6 +309,10 @@ def etat_public(prive, derniere):
     pub = {'version': prive.get('version', ''), 'image': prive.get('image', ''), 'maj': maintenant(), 'derniere_action': derniere,
            'precedente': (prive.get('precedent') or {}).get('version', ''), 'reglages': prive.get('reglages') or {},
            'memoire_mo': prive.get('memoire_mo')}
+    if isinstance(prive.get('retour_automatique'), dict):   # 5.6.121 (lot OW8) : dernier retour automatique, jusqu'à la prochaine réussite
+        pub['retour_automatique'] = prive['retour_automatique']
+    if isinstance(prive.get('catalogue_signe'), dict):     # 5.6.121 (lot OW7) : catalogue signé retenu ou écarté par root
+        pub['catalogue_signe'] = prive['catalogue_signe']
     return pub
 
 
@@ -283,15 +374,23 @@ def _basculer(ins, image, port, memoire_mo, controler, etape, image_ancienne=Non
         sauvegarde = ins.sauvegarder(ancien, sortie=etape)
     ins.lancer(['docker', 'stop', ancien['id']], delai=120)
     ins.lancer(['docker', 'rename', ancien['id'], ins.NOM + '-precedent'], delai=60)
+    ecarts = []
     try:
         ins.lancer(ins.arguments_run(port or ancien['port'], image=image, memoire_mo=memoire_mo), delai=300)
         etape('Contrôle de santé et des fonctions employées par AxiorHub')
-        ok = ins.sain(port or ancien['port']) and controler(port or ancien['port'])
+        if not ins.sain(port or ancien['port']):
+            ok, ecarts = False, ['démarrage : Open WebUI ne répond pas']
+        else:
+            ok, ecarts = resultat_controle(controler(port or ancien['port']))
     except Exception:   # noqa: BLE001 — lancement impossible : même retour
-        ok = False
+        ok, ecarts = False, ecarts or ['démarrage : conteneur non lancé']
     if not ok:
+        for e in ecarts[:12]:
+            etape('Écart : ' + e)
         _retour(ins, ancien, sauvegarde, image_ancienne or ancien['image_id'] or ancien['image'], etape)
-        raise Refus('controle_echoue_retour_effectue')
+        refus = Refus('controle_echoue_retour_effectue')
+        refus.ecarts = list(ecarts)[:40]
+        raise refus
     ins.lancer(['docker', 'rm', ancien['id']], delai=120, verifier=False)
     return sauvegarde, ancien
 
@@ -378,15 +477,58 @@ def controle_par_defaut(ins, port, etat_service=Path('/var/lib/axiorhub-mail-age
     r = ins.lancer(['/usr/bin/python3', '-I', '-B', str(BASE / 'configure-openwebui.py'), '--auto', '--url', 'http://127.0.0.1:%d' % port],
                    delai=600, verifier=False)
     if r.returncode != 0:
-        return False
+        return False, ['réglage d’AxiorHub (configure-openwebui.py --auto) en échec']
     cle = lire_secret_sans_lien(Path(etat_service) / 'secrets' / 'openwebui56112' / 'administrateur.secret', etat_service)
     if not cle:
         return True   # pas encore relié à AxiorHub : la santé suffit
-    statut, conf = _http_local(port, '/openai/config', cle)
-    if statut != 200 or not isinstance(conf, dict) or 'OPENAI_API_BASE_URLS' not in conf:
-        return False
-    statut, _ = _http_local(port, '/api/v1/chats/?page=1', cle)
-    return statut == 200
+    return controler_routes(lambda chemin: _http_local(port, chemin, cle))
+
+
+def _forme_ok(forme, corps):
+    if forme is None:
+        return True
+    if forme == 'liste':
+        return isinstance(corps, list) or (isinstance(corps, dict) and isinstance(corps.get('items'), list))
+    if forme == 'openai':
+        return isinstance(corps, dict) and 'OPENAI_API_BASE_URLS' in corps
+    if forme == 'admin':
+        return isinstance(corps, dict) and 'ENABLE_API_KEYS' in corps
+    return isinstance(corps, dict)
+
+
+def controler_routes(appel, routes=ROUTES_CONTROLE):
+    """5.6.121 (lot OW8) : chaque route employée par AxiorHub (lecture seule), statut et forme ; rend ``(bon, écarts lisibles)``."""
+    ecarts = []
+    for chemin, admis, forme in routes:
+        try:
+            statut, corps = appel(chemin)
+        except Exception as ex:   # noqa: BLE001 — Open WebUI tombé pendant le contrôle
+            ecarts.append('%s : %s' % (chemin, type(ex).__name__))
+            continue
+        if statut not in admis:
+            ecarts.append('%s : statut %s' % (chemin, statut))
+        elif statut == 200 and not _forme_ok(forme, corps):
+            ecarts.append('%s : réponse de forme inattendue' % chemin)
+    return not ecarts, ecarts
+
+
+def resultat_controle(r):
+    """Contrôle rendu par ``controler`` : booléen (essais d'avant 5.6.121) ou ``(bon, écarts)``."""
+    if isinstance(r, tuple) and len(r) == 2:
+        return bool(r[0]), [str(x)[:200] for x in (r[1] or [])]
+    return bool(r), ([] if r else ['contrôle des routes employées par AxiorHub échoué'])
+
+
+def completer_env(ins):
+    """5.6.121 (lot OW3) : lignes ``ENV_DOUBLONS`` ajoutées au fichier d'environnement si leur variable n'y est pas ; rend l'ancien contenu
+    (pour le remettre si la mise à jour échoue) ou ``None`` si rien n'a changé."""
+    avant = ins.ENV.read_text(encoding='utf-8') if ins.ENV.is_file() else ''
+    presentes = {l.split('=', 1)[0].strip() for l in avant.splitlines() if '=' in l}
+    manquantes = [l for l in ENV_DOUBLONS if l.split('=', 1)[0] not in presentes]
+    if not manquantes or not avant:
+        return None
+    ins.ecrire_prive(ins.ENV, avant.rstrip('\n') + '\n' + '\n'.join(manquantes) + '\n')
+    return avant
 
 
 def _contenu_env(ins, actuel, reglages):
@@ -442,7 +584,17 @@ def traiter(demande, ins, prive, controler=None, cat=None, etape=print):
             etape('Téléchargement de l’image Open WebUI %s' % version)
             ins.lancer(['docker', 'pull', image], delai=7200)
         avant = {'version': actuelle, 'image': prive.get('image') or ''}
-        sauvegarde, _ancien = _basculer(ins, image, prive.get('port'), prive.get('memoire_mo'), controler, etape)
+        env_avant = completer_env(ins)
+        try:
+            sauvegarde, _ancien = _basculer(ins, image, prive.get('port'), prive.get('memoire_mo'), controler, etape)
+        except Refus as ex:
+            if env_avant is not None:
+                ins.ecrire_prive(ins.ENV, env_avant)
+            if str(ex) == 'controle_echoue_retour_effectue':   # 5.6.121 (lot OW8) : dit dans la carte jusqu'à la prochaine réussite
+                ex.prive = dict(prive, retour_automatique={'version_essayee': version, 'version_remise': actuelle, 'at': maintenant(),
+                                                           'routes_en_ecart': list(getattr(ex, 'ecarts', []))})
+            raise
+        prive.pop('retour_automatique', None)
         prive.update(version=version, image=image, essayee=essayee, precedent=dict(avant, sauvegarde=str(sauvegarde)), installe=maintenant())
         return prive
     if action == 'revenir':
@@ -461,7 +613,7 @@ def traiter(demande, ins, prive, controler=None, cat=None, etape=print):
         try:
             restaurer(ins, prec['sauvegarde'], prec['image'])
             ins.lancer(ins.arguments_run(prive.get('port') or ancien['port'], image=prec['image'], memoire_mo=prive.get('memoire_mo')), delai=300)
-            ok = ins.sain(prive.get('port') or ancien['port']) and controler(prive.get('port') or ancien['port'])
+            ok = ins.sain(prive.get('port') or ancien['port']) and resultat_controle(controler(prive.get('port') or ancien['port']))[0]
         except Exception:   # noqa: BLE001
             ok = False
         if not ok:
@@ -552,8 +704,30 @@ def appliquer_demande(dossier=None, ins=None, controler=None, cat=None, uid_serv
         def etape(texte):
             rapport['etapes'].append('%s %s' % (maintenant()[11:19], str(texte)[:300]))
             ecrire_etat(dossier, etat_public(prive, dict(rapport, etat='en_cours')), gid_service)
+        if cat is None and demande['action'] == 'mettre_a_jour':   # 5.6.121 (lot OW7) : catalogue livré + catalogue signé revérifié ici
+            cat = catalogue()
+            precedente = int((prive.get('catalogue_signe') or {}).get('revision_acceptee') or 0)
+            info = {'at': maintenant(), 'revision_acceptee': precedente}
+            try:
+                revision, signees = catalogue_signe(dossier, livre=cat, revision_min=precedente)
+                if signees:
+                    cat = dict(signees, **cat)
+                    info.update(etat='retenu', revision=revision, revision_acceptee=revision, versions=sorted(signees, key=version_tuple))
+                else:
+                    info = None
+            except Refus as ex:
+                info.update(etat='ecarte', motif=str(ex))
+            if info:
+                prive = dict(prive, catalogue_signe=info)
         with verrou(verrou_chemin):
-            neuf = traiter(demande, ins, prive, controler, cat, etape)
+            try:
+                neuf = traiter(demande, ins, prive, controler, cat, etape)
+            except Refus as ex:
+                if isinstance(getattr(ex, 'prive', None), dict):
+                    rapport['routes_en_ecart'] = ex.prive['retour_automatique']['routes_en_ecart']
+                    ins.ETAT.write_text(json.dumps(ex.prive, ensure_ascii=False) + '\n', encoding='utf-8')
+                    prive = ex.prive
+                raise
         if neuf != prive:
             ins.ETAT.write_text(json.dumps(neuf, ensure_ascii=False) + '\n', encoding='utf-8')
             try:

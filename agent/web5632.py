@@ -101,6 +101,10 @@ def api(env, desk, auth, prefix, name, args, method):
         return json_out(disponibilite(desk, owner))
     if route in ('admin/searxng', 'admin/searxng/test'):   # 5.6.106 (lot S) : SearXNG du cabinet (administrateur ; 409 si version périmée ; no-store)
         return _searxng_api(desk, route, data, owner)
+    if route.startswith('admin/searxng_serveur/') or route.startswith('admin/metarecherche'):   # 5.6.121 (lot SX) : SearXNG installé sur le serveur, métarecherche
+        return _sx121_api(desk, route, data, owner)
+    if route.startswith('admin/docassemble_serveur/'):   # 5.6.121 (lot DA) : Docassemble installé sur le serveur (facultatif), relié à la fiche
+        return _da121_api(desk, route, data, owner)
     if route == 'admin/skills/generale':
         from .competences5632 import listing
         from .competences5643 import GENERAL_SETTING
@@ -229,6 +233,50 @@ def _searxng_api(desk, route, data, owner):
         return {**json_out({'error': code, 'message': sx.message(code)}, '409 Conflict' if code == 'version_en_conflit' else '400 Bad Request'), 'headers': entetes}
     if route == 'admin/searxng/test' and not out['ok']:   # échec lisible, affiché comme une erreur par le formulaire
         return {**json_out({**out, 'error': out['motif']}, '502 Bad Gateway'), 'headers': entetes}
+    return {**json_out(out), 'headers': entetes}
+
+
+def _sx121_api(desk, route, data, owner):
+    """5.6.121 (lot SX) : installation de SearXNG sur le serveur (demandes au lanceur root) et métarecherche intégrée (réglages versionnés,
+    test, essai avec aperçu de ce qui part). Messages lisibles, jamais une erreur brute ; réponses jamais mises en cache."""
+    from .web440 import json_out
+    from . import metarecherche56121 as mr, searxng_serveur56121 as ss
+    entetes = [('Cache-Control', 'private, no-store')]
+    try:
+        if route == 'admin/metarecherche':
+            out = mr.enregistrer(desk, data, owner)
+        elif route == 'admin/metarecherche/test':
+            out = mr.tester(desk, owner)
+        elif route == 'admin/metarecherche/essai':
+            out = mr.essai(desk, owner, data)
+        elif route in ss.ROUTES:
+            out = ss.api(desk, route, data, owner)
+        else:
+            raise Stop('route_inconnue')
+    except Stop as ex:
+        code = str(ex).split(':')[0]
+        texte = ss.message(code) if route.startswith('admin/searxng_serveur/') else mr.message(code)
+        statut = '409 Conflict' if code in ('version_en_conflit', 'demande_en_cours', 'recapitulatif_perime') else '400 Bad Request'
+        return {**json_out({'error': code, 'message': texte}, statut), 'headers': entetes}
+    if route == 'admin/metarecherche/test' and not out['ok']:   # échec lisible, affiché comme une erreur par le formulaire
+        return {**json_out({**out, 'error': out.get('motif') or 'recherche_web_indisponible'}, '502 Bad Gateway'), 'headers': entetes}
+    return {**json_out(out), 'headers': entetes}
+
+
+def _da121_api(desk, route, data, owner):
+    """5.6.121 (lot DA) : installation facultative de Docassemble sur le serveur (demandes au lanceur root), « Relier » (fiche Docassemble
+    renseignée, test), identifiants de l'administrateur de l'instance. Messages lisibles, jamais une erreur brute ; réponses jamais mises en cache."""
+    from .web440 import json_out
+    from . import docassemble_serveur56121 as ds
+    entetes = [('Cache-Control', 'private, no-store')]
+    try:
+        if route not in ds.ROUTES:
+            raise Stop('route_inconnue')
+        out = ds.api(desk, route, data, owner)
+    except Stop as ex:
+        code = str(ex).split(':')[0]
+        statut = '409 Conflict' if code in ('version_en_conflit', 'demande_en_cours', 'recapitulatif_perime', 'fiche_autre_instance') else '400 Bad Request'
+        return {**json_out({'error': code, 'message': ds.message(code)}, statut), 'headers': entetes}
     return {**json_out(out), 'headers': entetes}
 
 
@@ -486,6 +534,10 @@ def veille_settings(desk, env, prefix, admin=True):
     from .searxng56106 import actif as searxng_actif   # 5.6.106 (lot S) : la case « Recherche Internet » interroge aussi SearXNG
     if searxng_actif(desk, 'veille'):
         body += '<p class="f5632-hint">Recherche Internet : interroge aussi SearXNG, l’instance du cabinet (résultats fusionnés avec ceux de Tavily, source de chaque élément conservée).</p>'
+    else:   # 5.6.121 (lot SX) : métarecherche intégrée quand SearXNG n'est pas disponible
+        from . import metarecherche56121 as mr
+        if mr.voie(desk, 'veille') == 'metarecherche':
+            body += '<p class="f5632-hint">%s</p>' % e('Recherche Internet : voie utilisée : ' + mr.libelle_voie(desk, 'veille') + ' (résultats fusionnés, source et date de chaque élément conservées).')
     st = state(desk, owner)
     etat = '<p class="f5632-hint">%s</p>' % (th('vj.next_run', when=st['next_run'][:16].replace('T', ' ')) if st['next_run'] else th('vj.no_next_run'))
     if st['last_status']:
@@ -504,6 +556,8 @@ def veille_settings(desk, env, prefix, admin=True):
         out += recherche_publique_section(desk)   # 5.6.96 (R02) : même clé, plafond partagé avec la veille
         from .searxng56106 import section_html    # 5.6.106 (lot S) : SearXNG auto-hébergé, combiné à Tavily
         out += section_html(desk)
+        from . import metarecherche56121, searxng_serveur56121   # 5.6.121 (lot SX) : SearXNG installé en quelques clics ; métarecherche intégrée
+        out += searxng_serveur56121.section_html(desk) + metarecherche56121.section_html(desk)
     return out + '</section>'
 
 
@@ -514,10 +568,16 @@ def recherche_publique_section(desk):
     th = i18n.th
     q = public.quota(desk)
     statuts = ('ok', 'vide', 'erreur', 'incertain')
+    from .metarecherche56121 import FICHES as moteurs121
+
+    def service(f):   # 5.6.121 (lot SX) : moteurs de la métarecherche intégrée journalisés comme Tavily et SearXNG
+        return 'SearXNG' if f == 'searxng' else (moteurs121[f]['nom'] if f in moteurs121 and f != 'tavily' else '')
+
     def origine(x):   # 5.6.106 (lot S) : le service interrogé est visible (SearXNG journalisé comme Tavily)
         if x.get('profil') == 'test':
-            return 'Test · SearXNG'
-        return th('rp.profil.' + ('veille' if x.get('profil') == 'veille' else 'public')) + (' · SearXNG' if x.get('fournisseur') == 'searxng' else '')
+            return 'Test · ' + (service(x.get('fournisseur')) or 'SearXNG')
+        nom_ = service(x.get('fournisseur'))
+        return th('rp.profil.' + ('veille' if x.get('profil') == 'veille' else 'public')) + (' · ' + nom_ if nom_ else '')
     lignes = ''.join('<tr><td>%s</td><td>%s</td><td>%d</td><td>%s</td></tr>' % (
         e(str(x.get('at') or '')[:16].replace('T', ' ')), origine(x), int(x.get('resultats') or 0),
         th('rp.statut.' + (x.get('statut') if x.get('statut') in statuts else 'erreur'))) for x in public.journal(desk, 30))

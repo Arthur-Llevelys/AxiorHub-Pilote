@@ -650,6 +650,13 @@ def explain(code, detail=None):
     if code == 'regles_francaises_non_applicables':   # 5.6.120 (lot QB) : moteur français refusé pour un dossier d'un autre droit
         from .delais_qc56120 import MESSAGES as _messages_qb
         return _messages_qb[code] + ref
+    if code.startswith(('piece_', 'releve56121_', 'masquer56121_')):   # 5.6.121 (lots PS et MP) : pièces bloquées, relevé « ce qui part », page « Masquer une pièce »
+        from .pieces56121 import MESSAGES as _m121p
+        from .releve56121 import MESSAGES as _m121r
+        from .masquer56121 import MESSAGES as _m121m
+        for _table121 in (_m121p, _m121r, _m121m):
+            if code in _table121:
+                return _table121[code] + ref
     if code == 'demonstration_hors_ligne':   # 5.6.107 (lot M) : mode Démo, aucune connexion extérieure
         from .demo56107 import MESSAGES as _messages107
         return _messages107[code]
@@ -660,10 +667,29 @@ def explain(code, detail=None):
         from .fideicommis56120 import MESSAGES as _messages_fidei, message as _message_fidei
         if code in _messages_fidei:
             return _message_fidei(code, d) + ref
+    if code.startswith(('ot56121_', 'ag56121_')):   # 5.6.121 (lots OT et AG) : registre des outils de l'IA, plan visible, agents créés en une phrase
+        from .outils56121 import MESSAGES as _m121ot
+        from .agents56121 import MESSAGES as _m121ag
+        for _table121 in (_m121ot, _m121ag):
+            if code in _table121:
+                return _table121[code] + ref
+    if code.startswith('collab56121_'):   # 5.6.121 (lot CO) : validation avant envoi au client, verrous de coédition, charge et réaffectation
+        from .collab56121 import MESSAGES as _m121co
+        if code in _m121co:
+            return _m121co[code] + ref
+    if code.startswith('fa56121_'):   # 5.6.121 (lot FA) : facturation proposée, barème des diligences, relances graduées, relevés bancaires
+        from .facturation56121 import MESSAGES as _messages_fa
+        from .banque56121 import MESSAGES as _messages_banque
+        if code in _messages_fa or code in _messages_banque:
+            return {**_messages_fa, **_messages_banque}[code] + ref
     if code.startswith('taxes56120_'):   # 5.6.120 (lot QC) : taux de taxes datés, province du client
         from .taxes_ca56120 import MESSAGES as _messages_taxes
         if code in _messages_taxes:
             return _messages_taxes[code] + ref
+    if code.startswith('fp121_'):   # 5.6.121 (lot PF) : taxe d'un cabinet d'un autre droit (régime « sans module fiscal vérifié »)
+        from .fiscal_pack56121 import MESSAGES as _messages_pf
+        if code in _messages_pf:
+            return _messages_pf[code] + ref
     if code.startswith('messagerie56120_'):   # 5.6.120 (lot S2) : messagerie Microsoft par jeton (XOAUTH2)
         from .messagerie_microsoft56120 import MESSAGES as _messages120
         if code in _messages120:

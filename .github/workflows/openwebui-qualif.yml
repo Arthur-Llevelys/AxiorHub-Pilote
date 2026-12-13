@@ -1,0 +1,107 @@
+name: openwebui-qualif
+
+# 5.6.121 (lot OW6) : chaque semaine et à la demande, la dernière image officielle d'Open WebUI (ou la version demandée) est démarrée dans un
+# conteneur et toutes les routes employées par AxiorHub Pilote y sont rejouées avec des données fictives (scripts/qualifier-openwebui.py).
+# Résultat lisible dans le résumé de l'exécution (réussi, ou routes en écart) et en pièce jointe (JSON, Markdown, journal du conteneur).
+# Aucune donnée réelle, aucun secret du dépôt ; rien n'est publié ni installé ailleurs.
+on:
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version d’Open WebUI à qualifier (ex. 0.14.0 ; vide : la dernière publiée)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qualifier:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Version à qualifier
+        id: version
+        env:
+          DEMANDEE: ${{ github.event.inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ -n "${DEMANDEE:-}" ]; then
+            VERSION="${DEMANDEE#v}"
+          else
+            VERSION="$(gh api repos/open-webui/open-webui/releases/latest --jq .tag_name)"
+            VERSION="${VERSION#v}"
+          fi
+          if ! printf '%s' "$VERSION" | grep -Eq '^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$'; then
+            echo "Version illisible : $VERSION" >&2
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "image=ghcr.io/open-webui/open-webui:v$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Démarrage de l'image officielle
+        env:
+          IMAGE: ${{ steps.version.outputs.image }}
+        run: |
+          set -euo pipefail
+          docker pull "$IMAGE"
+          docker run -d --name owui-qualif -p 127.0.0.1:3000:8080 \
+            -e WEBUI_SECRET_KEY="$(openssl rand -hex 32)" -e ENABLE_API_KEYS=true -e DEFAULT_LOCALE=fr-FR \
+            -e ENABLE_VERSION_UPDATE_CHECK=false -e ENABLE_SIGNUP=true "$IMAGE"
+      - name: Empreinte de l'image et catalogue d'AxiorHub
+        id: empreinte
+        env:
+          IMAGE: ${{ steps.version.outputs.image }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          EMPREINTE="$(docker image inspect --format '{{json .RepoDigests}}' "$IMAGE" | python3 -c 'import json,sys; d=[x for x in json.load(sys.stdin) if x.startswith("ghcr.io/open-webui/open-webui@sha256:")]; print(d[0].split("@",1)[1] if d else "")')"
+          echo "empreinte=$EMPREINTE" >> "$GITHUB_OUTPUT"
+          python3 - "$VERSION" "$EMPREINTE" >> "$GITHUB_STEP_SUMMARY" <<'PY'
+          import json, sys
+          version, empreinte = sys.argv[1], sys.argv[2]
+          cat = {v['version']: v for v in json.load(open('openwebui-versions.json', encoding='utf-8'))['versions']}
+          v = cat.get(version)
+          if not v:
+              print('Open WebUI %s : absente du catalogue d’AxiorHub (empreinte relevée : `%s`).\n' % (version, empreinte))
+          elif v['empreinte'] == empreinte:
+              print('Open WebUI %s : empreinte identique à celle du catalogue d’AxiorHub (`%s`).\n' % (version, empreinte))
+          else:
+              print('**Open WebUI %s : empreinte DIFFÉRENTE de celle du catalogue** (catalogue `%s`, registre `%s`).\n' % (version, v['empreinte'], empreinte))
+          PY
+      - name: Routes employées par AxiorHub (données fictives)
+        env:
+          IMAGE: ${{ steps.version.outputs.image }}
+          EMPREINTE: ${{ steps.empreinte.outputs.empreinte }}
+        run: |
+          code=0
+          python3 scripts/qualifier-openwebui.py --url http://127.0.0.1:3000 --attendre 900 --image "$IMAGE@$EMPREINTE" \
+            --sortie qualif-openwebui.json --resume qualif-openwebui.md || code=$?
+          cat qualif-openwebui.md >> "$GITHUB_STEP_SUMMARY" || true
+          exit $code
+      - name: Journal du conteneur
+        if: always()
+        run: docker logs owui-qualif > owui-qualif.log 2>&1 || true
+      - name: Rapport de qualification
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qualification-openwebui-${{ steps.version.outputs.version }}
+          path: |
+            qualif-openwebui.json
+            qualif-openwebui.md
+            owui-qualif.log
+          if-no-files-found: warn
+      - name: Arrêt du conteneur
+        if: always()
+        run: docker rm -f owui-qualif || true

@@ -21,6 +21,7 @@ import os
 from pathlib import Path, PurePosixPath
 import re
 import secrets
+import sqlite3
 import ssl
 import threading
 import time
@@ -279,6 +280,14 @@ def open_document(desk, auth, path, user_name='Cabinet', mode='edit', client=Non
     file_token = sign(desk, {'t': 'file', 'k': key, 'p': path})
     callback_token = sign(desk, {'t': 'callback', 'k': key, 'p': path})
     editable = ext in EDITABLE and mode == 'edit'
+    verrou = None
+    if editable:   # 5.6.121 (lot CO) : verrou visible (qui modifie, depuis quand, coédition) ; verrou exclusif réglé : lecture seule pour les autres
+        from . import collab56121
+        try:
+            verrou = collab56121.poser_verrou(desk, path, matter_of(desk, path) or matter, user_id, user_name, role, cfg.get('engine') or 'onlyoffice')
+            editable = not verrou['lecture_seule']
+        except (sqlite3.Error, Stop):   # registre des verrous indisponible : l'édition reste possible, sans affichage du verrou
+            verrou = None
     doc_type = EDITABLE.get(ext) or 'pdf'
     config = {
         'documentType': doc_type,
@@ -306,7 +315,9 @@ def open_document(desk, auth, path, user_name='Cabinet', mode='edit', client=Non
         config['token'] = jwt_encode(config, secret)
     desk.audit('document_ouvert_dans_editeur_440', {'path': path, 'mode': config['editorConfig']['mode']})
     return {'config': config, 'server_url': cfg['server_url'], 'path': path, 'etag': info['etag'],
-            'name': PurePosixPath(path).name, 'editable': editable, 'document_id': generation['document_id'], 'generation_id': generation['generation_id']}
+            'name': PurePosixPath(path).name, 'editable': editable, 'document_id': generation['document_id'], 'generation_id': generation['generation_id'],
+            'verrou': ({'message': verrou['message'], 'lecture_seule': verrou['lecture_seule'], 'titulaire': (verrou['verrou'] or {}).get('nom', ''),
+                        'depuis': (verrou['verrou'] or {}).get('depuis', '')} if verrou else None)}
 
 
 # ------------------------------------------------------ routes used by the server
@@ -456,6 +467,7 @@ def handle_callback(desk, token, authorization, body_bytes, client=None, fetcher
         return {'error': 0}
     if status == 4:
         office_gen5684.close(desk, generation['generation_id'])
+        _fermer_verrou(desk, row['path'])
         return {'error': 0}
     if status in (3, 7):    # acquittement du protocole ; l'échec reste durable et visible (5.6.84), jamais une preuve de sauvegarde
         office_gen5684.record_failure(desk, generation, status)
@@ -471,8 +483,18 @@ def handle_callback(desk, token, authorization, body_bytes, client=None, fetcher
                             lambda content, force, copy: save_edited(desk, row, content, status, client, force, copy))
         if status == 2:
             office_gen5684.close(desk, generation['generation_id'])
+            _fermer_verrou(desk, row['path'])
         return {'error': 0}
     return {'error': 0}
+
+
+def _fermer_verrou(desk, path):
+    """5.6.121 (lot CO) : document fermé par tous ses éditeurs (statut 2 ou 4) : verrou clos, sans jamais faire échouer l'acquittement."""
+    try:
+        from . import collab56121
+        collab56121.fermer_document(desk, path)
+    except Exception:   # noqa: BLE001 — le serveur de documents attend error 0 ; le verrou reste libérable à la main
+        pass
 
 
 # --------------------------------------------------------------- diagnostics

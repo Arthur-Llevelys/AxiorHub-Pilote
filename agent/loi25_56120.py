@@ -91,6 +91,7 @@ USAGES = {'ia': 'Modèle d’IA (rédaction, analyse, classement, index sémanti
 USAGE_OUTIL = {'llm': 'ia', 'embeddings': 'ia', 'classement': 'ia', 'connecteur_claude': 'ia', 'ocr': 'ocr', 'voix': 'transcription',
                'recherche_web': 'recherche', 'outil_mcp': 'recherche', 'courriel': 'messagerie', 'connexion_compte': 'connexion',
                'signature_lien': 'partage', 'partage_lien': 'partage', 'journaux': 'support', 'telemetrie': 'support', 'support': 'support'}
+USAGE_OUTIL['horodatage'] = 'partage'   # 5.6.121 (lot SG, SG2) : empreinte envoyée au prestataire d'horodatage (preuve de signature)
 # Flux qui ne portent aucun renseignement personnel par nature : mise à jour signée du logiciel, prévisions météo (position et unités).
 SANS_RENSEIGNEMENT = frozenset(('mise_a_jour', 'meteo'))
 RECHERCHE = frozenset(('recherche_web', 'outil_mcp'))
@@ -1088,9 +1089,14 @@ def section_html(desk, prefix, role, args=None):
                    'personnels dans le secteur privé (Loi 25) s’applique. Un flux vers l’extérieur reste fermé tant qu’il n’a pas été examiné '
                    '(évaluation des facteurs relatifs à la vie privée et, hors du Québec — ailleurs au Canada compris —, entente écrite). Les obligations '
                    'européennes restent applicables à une activité transfrontalière (rubrique Données et conservation).</p>')
-    else:
+    elif v['droit'] == 'FR':
         entete += ('<p class="ax-muted" data-l25-profil="%s">Profil du cabinet : %s. Les registres de la Loi 25 s’affichent pour un cabinet de droit '
                    'québécois ; le RGPD se gère dans Données et conservation.</p>') % (e(v['droit'], quote=True), e(v['droit']))
+    else:                                                      # 5.6.121 (lot PF, M3) : libellé du droit, aucune mention de la Loi 25 hors du Québec
+        from .juridiction56120 import libelle_affiche, profil_du_droit
+        entete += ('<p class="ax-muted" data-l25-profil="%s">Droit du cabinet : %s. Données personnelles : %s ; leur registre se tient dans Données et '
+                   'conservation.</p>') % (e(v['droit'], quote=True), e(libelle_affiche(v['droit'])),
+                                          e(profil_du_droit(v['droit']).get('donnees_personnelles') or 'à vérifier pour ce droit'))
     lieux = _table(('Données ou service', 'Lieu de stockage et de traitement', 'Précision'),
                    [(e(l['quoi']), e(l['ou']), e(l['note'])) for l in v['lieux']], 'Où sont les données')
     restrictions = '<ul class="l25-restrictions">%s</ul>' % ''.join('<li data-l25-restriction="%s"><strong>%s</strong> : %s</li>' % (
@@ -1144,6 +1150,11 @@ def _registres_html(desk, prefix, v, admin, peut_efvp, args):
                                 aide='Un serveur au Québec est recommandé ; ailleurs au Canada aussi demande une évaluation et une entente (art. 17).')
                       + _champ('Hébergeur', 'hebergeur', g['hebergeur'], maxi=160), 'Enregistrer la gouvernance', g['version'])
     out += '<details class="l25-bloc" id="l25-gouvernance"><summary>Responsable et politiques</summary>%s</details>' % gouv
+    try:   # 5.6.121 (lot QL) : liste de contrôle de la source publique movahedi.ca, à côté de la gouvernance (chaque point relié à son écran)
+        from .vieprivee_ca56121 import bloc_loi25_html as _vpca121
+        out += _vpca121(desk, prefix, 'administrateur' if admin else ('avocat' if peut_efvp else 'assistant'))
+    except Exception:   # noqa: BLE001 — la source est facultative : son absence n'empêche pas les registres
+        pass
     # ---- évaluations
     lignes = []
     for ev in v['evaluations']:
@@ -1225,6 +1236,11 @@ def _registres_html(desk, prefix, v, admin, peut_efvp, args):
                      + _champ('Avis à la Commission d’accès à l’information le', 'avis_cai_le', '', type_='date-texte', maxi=10)
                      + _champ('Avis aux personnes concernées le', 'avis_personnes_le', '', type_='date-texte', maxi=10)
                      + _select('État', 'statut', {'ouvert': 'Ouvert', 'clos': 'Clos'}, 'ouvert', vide=None), 'Inscrire l’incident', 0, '', 'l25-incident')
+    try:   # 5.6.121 (lot QL) : règle de notification selon la source publique (la décision reste à l'avocat)
+        from .vieprivee_ca56121 import rappel_incident_html as _vpca121i
+        inc = _vpca121i(desk) + inc
+    except Exception:   # noqa: BLE001
+        pass
     out += '<details class="l25-bloc" id="l25-incidents"><summary>Registre des incidents de confidentialité</summary>%s</details>' % inc
     # ---- demandes
     dem_lignes = [(e(d['numero']), e(TYPES_DEMANDE.get(d['type'], d['type'])), e(d['recue_le']),

@@ -64,6 +64,8 @@
     // 5.6.115 (D2) : « Répondre plus tard » en un clic : la réponse s'ouvre avec « Programmer l'envoi » coché et les horaires proposés
     // (dans 1 h, ce soir 18 h, demain 9 h, lundi 9 h, date choisie) ; rien ne part avant « Envoyer » puis la confirmation de la personne.
     if (c.role !== 'drafts' && c.role !== 'sent') mk('🕑 Répondre plus tard', 'Répondre plus tard (envoi programmé après votre validation)', function () { compose('repondre', m, c, { plusTard: true }); });
+    if (window.axh56121rd) window.axh56121rd.bouton(mk, m, c, compose);   // 5.6.121 (lot RD) : « Rédiger la réponse » en direct (consigne facultative)
+    if (window.axh56121pec) window.axh56121pec.bouton(mk, m, c);   // 5.6.121 (lot PC) : « Prendre en charge » (page commune : réponse préparée, pièces, manque, question)
     mk('↩↩ Répondre à tous', 'Répondre à tous', function () { compose('repondre_tous', m, c); });
     mk('↪ Transférer', 'Transférer', function () { compose('transferer', m, c); });
     if (c.role === 'sent') mk('⏰ Relancer si pas de réponse…', 'Relancer si pas de réponse le… (brouillon de relance à relire, jamais envoyé seul)', function (b) { relance(m, c, bar, b); });   // 5.6.115 (D3)
@@ -304,6 +306,9 @@
     }
     (t.to ? editor : $('input', to)).focus();
     if (R && t.to) R.curseur(editor);
+    // 5.6.121 (lot RD) : rédaction en direct dans cet éditeur ; enregistrement automatique suspendu jusqu'au premier geste de la personne
+    var rd = opts && opts.redaction && window.axh56121rd ? window.axh56121rd.monter({ form: form, editor: editor, t: t, auto: auto, saveBtn: saveBtn,
+      sendBtn: sendBtn, toast: toast, to: $('input', to), cc: $('input', cc) }) : null;
     if (S && R && auto) {   // 5.6.118 (lot F) : saisie non enregistrée gardée sur ce poste : proposée, jamais reprise d'office
       S.reprise({ zone: 'courriel', id: copieId(), texte: function (x) { return texteCopie(x); }, actuel: texteCopie(contenuCopie()),
         identique: function (x) { return texteCopie(x) === texteCopie(contenuCopie()); },
@@ -394,18 +399,21 @@
               function (e) { delete inflight.save; busy(saveBtn, false); throw e; });
     }
     cancel.addEventListener('click', function () {
+      if (rd && rd.nonEnregistre() && !window.confirm('Fermer sans enregistrer le projet rédigé ? Il n’est ni enregistré ni envoyé.')) return;   // 5.6.121 (lot RD)
       if (auto && auto.sale() && !window.confirm('Fermer sans enregistrer les dernières modifications ? Le dernier brouillon enregistré reste dans Brouillons.')) return;
+      if (rd && rd.enCours()) rd.arreter();
       if (auto) auto.arreter(true);   // fermeture voulue (confirmée) : rien n'est enregistré après coup, copie locale retirée
       c.clear();
     });
     saveBtn.addEventListener('click', function () {
       if (inflight.save) return;
-      enregistrer(false).catch(function (e) { toast(e.message, true); });
+      enregistrer(false).then(function () { if (rd) rd.enregistre(); }).catch(function (e) { toast(e.message, true); });   // 5.6.121 (lot RD) : geste de la personne
     });
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
       if (!($('input', to).value + $('input', cc).value + $('input', bcc).value).trim()) { $('input', to).focus(); toast('Indiquez au moins un destinataire.', true); return; }
       if (inflight.send) return; inflight.send = true; busy(sendBtn, true);
+      if (rd) { if (rd.enCours()) rd.arreter(); rd.enregistre(); }   // 5.6.121 (lot RD) : « Envoyer » est le geste ; aperçu et confirmation inchangés
       payload().then(function (p) { return api('m5628/envoyer', p); }).then(function (r) {
         state.draftUid = (r.draft || {}).uid || state.draftUid;
         state.draftValidity = (r.draft || {}).uidvalidity || state.draftValidity;

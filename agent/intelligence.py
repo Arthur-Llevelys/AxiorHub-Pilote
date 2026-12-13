@@ -365,6 +365,11 @@ def prepare_draft(desk,args):
         payload['corrections_approuvees']=correction_guidance(desk,m['id'])
         from .learning392 import learning_context
         payload['apprentissage_metier']=learning_context(desk,m['id'],'mail_drafting')
+        try:   # 5.6.121 (lot SVB, SV4) : écrits validés du cabinet comme exemples (sélection locale bornée, expurgée hors du dossier, droits respectés)
+            from .qualite56121 import exemples_pour as _ex121, CONSIGNE_EXEMPLES as _cx121
+            _e121=_ex121(desk,str(args.get('owner') or ''),m['id'],'reponse',(mail.subject or '')+' '+(instruction or ''))
+            if _e121:payload['exemples_du_cabinet']={'consigne':_cx121,'exemples':_e121}
+        except Exception:pass
         from . import rules480, trace480
         trace480.set_matter(m['id'])
         rules480.prepare(desk,payload,m['id'],recipients,'')

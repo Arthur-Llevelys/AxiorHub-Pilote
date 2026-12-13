@@ -381,6 +381,10 @@ def sources_utilisables(desk, p):
         from .searxng56106 import actif
         if actif(desk, 'veille'):
             out.append('searxng')
+        else:          # 5.6.121 (lot SX) : sinon la métarecherche intégrée, si l'administrateur l'a réglée pour la veille
+            from . import metarecherche56121 as mr
+            if mr.actif(desk, 'veille') and mr.prevus(desk, 'veille')[0]:
+                out.append('metarecherche')
     return out
 
 
@@ -782,15 +786,19 @@ def collect(desk, args, fetch=None, call=None, http=None):
         # 5.6.106 (lot S) : « Recherche Internet » interroge aussi SearXNG (instance du cabinet) quand l'administrateur l'a activé pour la
         # veille ; résultats fusionnés, source de chaque élément conservée ; l'un en panne ou au plafond, l'autre suffit.
         from . import searxng56106 as sx
-        combine = p['tavily'] and sx.actif(desk, 'veille')
-        if p['tavily'] and (tavily_key_path(desk) or combine):
+        from . import metarecherche56121 as mr        # 5.6.121 (lot SX) : voie choisie automatiquement (SearXNG → métarecherche intégrée → Tavily)
+        voie = mr.voie(desk, 'veille') if p['tavily'] else 'aucune'
+        combine = voie == 'searxng'
+        meta = voie == 'metarecherche'
+        if p['tavily'] and (tavily_key_path(desk) or combine or meta):
             for t in p['themes'][:max(0, p['tavily_calls_per_run'])]:
-                etiquette = ('Recherche Internet · ' if combine else 'Tavily · ') + t['name']
+                etiquette = ('Recherche Internet · ' if combine or meta else 'Tavily · ') + t['name']
                 try:
                     requete = requete_publique(desk, requete_theme(t))
                     notes = []
-                    if combine:
-                        out = sx.rechercher(desk, requete, profil='veille', max_results=p['max_results'], days=p['lookback_days'], http=http, p=p, acteur=owner)
+                    if combine or meta:
+                        out = (sx if combine else mr).rechercher(desk, requete, profil='veille', max_results=p['max_results'], days=p['lookback_days'], http=http,
+                                                                 p=p, acteur=owner)
                         if not out['ok']:
                             raise Stop(out['motif'])
                         rows, notes = out['resultats'], out['limites']
@@ -807,7 +815,7 @@ def collect(desk, args, fetch=None, call=None, http=None):
                 except Stop as ex:
                     results.append({'source': etiquette, 'status': 'error', 'error': str(ex)})
                     if str(ex) in ('plafond_tavily_atteint', 'quota_tavily_atteint', 'cle_tavily_refusee', 'recherche_web_indisponible', 'plafond_searxng_atteint',
-                                   'mode_local_strict', 'prestataire_non_admis'):
+                                   'mode_local_strict', 'prestataire_non_admis', 'metarecherche_desactivee', 'aucun_moteur'):
                         break
         added = sum(r.get('added', 0) for r in results)
         ok = [r for r in results if r['status'] == 'ok']

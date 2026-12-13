@@ -610,7 +610,7 @@ En cas d'ambiguïté, confiance low et explique-la.
 """
 MANUAL_DRAFT_PROMPT="""Prépare un projet de réponse prudent selon le style demandé.
 Si « premier_contact » est présent, le courriel ne se rattache à aucun dossier : c'est souvent une personne qui sollicite le cabinet. Rédige alors une vraie réponse d'avocat, utile
-à son lecteur, jamais un simple accusé : remercie, reformule précisément le projet ou la question, puis, à partir de ta connaissance générale du droit français et de la compétence
+à son lecteur, jamais un simple accusé : remercie, reformule précisément le projet ou la question, puis, à partir de ta connaissance générale du droit applicable (voir le CADRAGE JURIDIQUE) et de la compétence
 transmise, indique les questions juridiques que la situation soulève et les régimes à examiner, présentés comme des points à analyser et jamais comme une conclusion. Réponds aux
 questions posées autant que possible à ce stade, en disant de quoi dépend la réponse. Indique les pièces ou informations à transmettre et la suite proposée. Présente la compétence, les modalités
 d'intervention et les honoraires uniquement d'après premier_contact.cabinet ; ce qui n'y figure pas n'est ni inventé ni laissé en marqueur : une phrase complète propose
@@ -955,6 +955,7 @@ class Model:
         from .arret5643 import STOP_CODES
         from .transmission56109 import eligible_au_repli as _repli56109
         for candidate in sec['candidates']:
+            secours564.annoncer(self.cfg.get('state_dir',''),candidate,reason)   # 5.6.121 (lot PL4) : bascule annoncée au moment où elle a lieu, dans le travail concerné
             try:
                 value=self._call_child(candidate,method,*args)
             except Stop as error:
@@ -1086,6 +1087,13 @@ class Model:
         messages=protect_messages(self.cfg,messages,getattr(self,'_trace',('',None))[0])
         from .valeurs56113 import appliquer as _socle56113, texte_de_config as _texte56113   # 5.6.113 (lot 11) : socle de valeurs en tête de la consigne système, tous fournisseurs, une seule fois
         messages=_socle56113(messages,_texte56113(self.cfg))
+        try:   # 5.6.121 (lot CJ, CJ1) : cadrage selon le droit applicable (dossier, sinon cabinet) et la nature de l'acte (déduite de l'étape) : à la
+            # fin de la première consigne système, après le socle, avant les compétences ; une étape technique ou des messages déjà cadrés : inchangés
+            from .cadrage56121 import pour_appel as _cadrage56121
+            _etape56121=getattr(self,'_trace',('',None))
+            messages=_cadrage56121(self.cfg,messages,_etape56121[0] or getattr(self,'stage5689',''),_etape56121[1],getattr(self,'cadrage56121',None))
+        except Exception:   # noqa: BLE001 — cadrage indisponible : l'appel garde le socle et sa consigne
+            pass
         from .competences5632 import current_instructions   # 5.6.32 (R16) : seules les compétences retenues pour la tâche
         from .competences5643 import assemble   # 5.6.43 (§ 7.3) : un seul assemblage, sans doublon, dans un budget unique
         from .competences5683 import budget_chars   # 5.6.83 (SK03) : place réelle du modèle, messages et réponse réservés
@@ -1166,6 +1174,8 @@ class Model:
                 from .navigateur56109 import verifier_externe;verifier_externe(self)
             from .policy567 import check_external
             check_external(self.cfg,payload=getattr(self,'_external_context',None),messages=messages)
+            from .pieces56121 import garde_envoi as _pieces56121   # 5.6.121 (lot PS, PS1) : aucun contenu brut de pièce ; pièces déclarées préparées ; liste pour le relevé
+            _pieces56121(self,messages)
             # 5.4.0 : tout envoi hors du serveur est pseudonymisé ici (mode manuel, mixte ou hybride), puis la réponse est
             # rétablie localement. La table de correspondance ne quitte jamais la mémoire du serveur.
             from .pseudo540 import Pseudonymizer,log_transmission

@@ -429,6 +429,11 @@ def _garder_texte_produit(desk, row, path, data):
         else:
             return
         garder_version(desk, row['document_id'], row['version_id'], texte)
+        try:   # 5.6.121 (lot SVB, SV5) : version produite par AxiorHub = brouillon prêt (contrat, point, mission) ; jamais bloquant
+            from .qualite56121 import livrable_pret
+            livrable_pret(desk, row, texte)
+        except Exception:   # noqa: BLE001
+            pass
     except Exception:   # noqa: BLE001 — l'apprentissage des corrections ne gêne jamais le dépôt d'un livrable
         try:
             desk.audit('corrections56119_texte_non_garde', {'document': str(row['document_id'])[:40]})
@@ -669,6 +674,11 @@ def _inscrire_relecture(desk, row, decision, owner, scope, note='', origin='dire
         try:   # 5.6.119 (lot B, B1) : un livrable modifié puis validé nourrit les corrections répétées (règles proposées) ; jamais bloquant
             from .corrections56119 import apres_validation
             apres_validation(desk, _item(desk, row['id']), owner, decision, scope)
+        except Exception:   # noqa: BLE001
+            pass
+        try:   # 5.6.121 (lot SVB, SV4 et SV5) : livrable validé = brouillon utilisé — mesures, écarts, préférences apprises ; jamais bloquant
+            from .qualite56121 import apres_validation as qualite_validation
+            qualite_validation(desk, _item(desk, row['id']), owner, decision, scope)
         except Exception:   # noqa: BLE001
             pass
     return _item(desk, row['id'])

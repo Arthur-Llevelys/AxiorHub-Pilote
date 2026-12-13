@@ -92,6 +92,17 @@ def procedure_html(desk, acteur, prefix, mid):
         table, saisie, ('<ul class="g97-liste">%s</ul>' % ''.join(depots)) if depots else '<p class="ax-muted">Aucun paquet gelé.</p>')
 
 
+def _montant_pack(desk):
+    """5.6.121 (lot PF) : mise en forme des montants pour un cabinet dont le droit n'a aucun module fiscal vérifié ; ``None`` sinon (écran d'avant)."""
+    try:
+        from . import fiscal_pack56121 as fpack
+        if fpack.est_pack(desk):
+            return lambda c: fpack.montant(desk, c)
+    except Exception:   # noqa: BLE001
+        pass
+    return None
+
+
 def gestion_html(desk, acteur, prefix, mid):
     """Gestion : les quatre indicateurs avec leur définition, la source et sa fraîcheur, le forfait. Sans le droit « voir les honoraires » : rien."""
     from . import honoraires5697
@@ -100,14 +111,17 @@ def gestion_html(desk, acteur, prefix, mid):
         f = honoraires5697.forfait(desk, acteur, mid)
     except Stop as ex:
         return '<p class="ax-muted">Les honoraires de ce dossier relèvent d’un droit que votre compte n’a pas.</p>' if str(ex) == 'role_insuffisant' else _neutre()
+    pack = _montant_pack(desk)                                 # 5.6.121 (lot PF, G13) : devise et format du profil, ni « HT » ni « TTC » hors droit français
     cartes = ''.join('<div class="g97-carte"><h3>%s</h3><p class="g97-montant">%s %s</p><p class="ax-muted">%s</p></div>' % (
-        e(i[k]['libelle']), e((i[k].get('ht') or i[k].get('ttc'))['montant']), 'HT' if 'ht' in i[k] else 'TTC', e(i[k]['definition']))
+        e(i[k]['libelle']), e(pack((i[k].get('ht') or i[k].get('ttc'))['cents']) if pack else (i[k].get('ht') or i[k].get('ttc'))['montant']),
+        ('avant taxes' if 'ht' in i[k] else 'taxes incluses') if pack else ('HT' if 'ht' in i[k] else 'TTC'), e(i[k]['definition']))
         for k in ('travail_a_facturer', 'facture_non_regle', 'impayes_echus', 'encaisse'))
     src = i['sources']
     etat = 'Source : %s%s' % (src['libelle'], (' · dernière synchronisation %s' % src['derniere_synchro'][:16]) if src.get('derniere_synchro') else '')
     anomalies = ''.join('<li>%s</li>' % e(a) for a in i['anomalies'])
     forfait = '<p>Heures validées : %s · en attente : %s%s%s</p><p class="ax-muted">%s</p>' % (
-        e(f['heures_validees']), e(f['heures_en_attente']), (' · reste contractuel : %s € HT' % e(f['reste_contractuel_ht']['montant'])) if f['reste_contractuel_ht'] else '',
+        e(f['heures_validees']), e(f['heures_en_attente']), ((' · reste contractuel : %s avant taxes' % e(pack(f['reste_contractuel_ht']['cents']))) if pack else
+                                                             (' · reste contractuel : %s € HT' % e(f['reste_contractuel_ht']['montant']))) if f['reste_contractuel_ht'] else '',
         (' · prochain jalon : %s' % e(f['prochain_jalon']['libelle'])) if f['prochain_jalon'] else '', e(f['mention']))
     actions = _form('honoraires/brouillon', _cache('dossier', mid), 'Préparer le brouillon de facture', fantome=True)
     return ('<section class="g97-section" aria-labelledby="g97-hon-t"><h2 id="g97-hon-t">Honoraires et encaissement</h2><div class="g97-cartes">%s</div>'

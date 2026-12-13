@@ -1,0 +1,9 @@
+[Unit]
+Description=AxiorHub Pilote — demande d’action sur Docassemble (facultatif) déposée depuis les Paramètres
+
+[Path]
+PathExists=/var/lib/axiorhub-mail-agent/docassemble-serveur/demande.json
+Unit=axiorhub-docassemble-demande.service
+
+[Install]
+WantedBy=multi-user.target

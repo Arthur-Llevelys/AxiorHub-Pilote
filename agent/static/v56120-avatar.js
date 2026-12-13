@@ -33,6 +33,10 @@
   const reduit = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   const repos = etatZone.textContent;
   let portrait = null, demarrage = false, active = false, echec = false, vu = false, bouche = 0, etatVoix = 'repos';
+  /* 5.6.121 (lot UI, UI2) : avatar vivant au repos (clignements du visage) quand la carte le demande ; lecture du résumé de la journée
+     (« reflexion » puis « parole », v56121-aujourdhui.js) : l'avatar parle sans conversation ni micro. */
+  const vivantAuRepos = carte.hasAttribute('data-f121-vivant');
+  let lecture = '';
 
   function salutation(quand) {
     const b = document.querySelector('#f96-bandeau');
@@ -53,11 +57,12 @@
   let minuterie = 0;
   function etat(nom) {
     etatVoix = nom;
-    carte.dataset.etat = active ? nom : (demarrage ? 'demarrage' : 'arrete');
-    try { portrait?.etat?.(nom); portrait?.vivant?.(active && !document.hidden); } catch (e) { /* portrait indisponible : la carte reste utilisable */ }
+    carte.dataset.etat = active ? nom : (demarrage ? 'demarrage' : (lecture || 'arrete'));
+    const anime = (active || Boolean(lecture) || vivantAuRepos) && !document.hidden && !(reduit && reduit.matches);
+    try { portrait?.etat?.(nom); portrait?.vivant?.(anime); } catch (e) { /* portrait indisponible : la carte reste utilisable */ }
     clearInterval(minuterie); minuterie = 0;
     const V = window.axiorhubVoix;
-    if (active && nom === 'parole' && portrait && !(reduit && reduit.matches)) {
+    if ((active || lecture) && nom === 'parole' && portrait && !(reduit && reduit.matches)) {
       minuterie = setInterval(() => { bouche = V?.moteur?.() === 'brindille' ? Number(V.niveau()) || 0 : 0; try { portrait.bouche(bouche); } catch (e) { /* idem */ } }, 80);
     } else { try { portrait?.bouche?.(0); } catch (e) { /* idem */ } }
   }
@@ -134,5 +139,10 @@
     if (!signalerIndisponible() && !active) dire(repos);
   }
   if (document.readyState === 'complete') initialiser(); else window.addEventListener('load', initialiser, {once: true});
-  window.axiorhubAvatarAccueil120 = {salutation, heure, soir};   // exposés pour les essais (aucun effet)
+  /* 5.6.121 : état pendant la lecture du résumé (« reflexion », « parole », '' = fin) ; sans effet pendant une conversation */
+  function lire(nom) {
+    lecture = nom === 'reflexion' || nom === 'parole' ? nom : '';
+    if (!active && !demarrage) etat(lecture || 'repos');
+  }
+  window.axiorhubAvatarAccueil120 = {salutation, heure, soir, lecture: lire};   // salutation, heure, soir : exposés pour les essais (aucun effet)
 })(typeof window !== 'undefined' ? window : globalThis);

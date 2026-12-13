@@ -51,14 +51,29 @@ REGLAGES = {
     'DEFAULT_MODELS': ('modeles', ('DEFAULT_MODELS',), 'modele', (), 'Modèle par défaut'),
     'tts.VOICE': ('voix', ('tts', 'VOICE'), 'texte', (), 'Voix de la lecture à voix haute'),
 }
+# 5.6.121 (lot OW3) : fonctions d'Open WebUI qui doublent AxiorHub, éteintes par défaut par le réglage automatique
+# (``openwebui_reglage56112.DOUBLONS_AXIORHUB``) ; les rallumer ici est le « réglage explicite de l'administrateur ». Proposées seulement si
+# la version installée les a (0.14.0 et suivantes pour les agendas CalDAV, les tâches et les équipes).
+REGLAGES.update({
+    'ENABLE_CALENDAR_CALDAV': ('administration', ('ENABLE_CALENDAR_CALDAV',), 'bool', (),
+                               'Agendas synchronisés dans les deux sens par Open WebUI (CalDAV) — doublon de l’agenda d’AxiorHub'),
+    'ENABLE_AUTOMATIONS': ('administration', ('ENABLE_AUTOMATIONS',), 'bool', (),
+                           'Automatisations programmables d’Open WebUI — doublon des missions d’AxiorHub'),
+    'ENABLE_AUTOMATION_WEBHOOKS': ('administration', ('ENABLE_AUTOMATION_WEBHOOKS',), 'bool', (),
+                                   'Automatisations déclenchées de l’extérieur (webhooks) d’Open WebUI'),
+    'ENABLE_TASKS': ('administration', ('ENABLE_TASKS',), 'bool', (), 'Tâches des dossiers d’Open WebUI — doublon des tâches d’AxiorHub'),
+    'ENABLE_TEAMS': ('administration', ('ENABLE_TEAMS',), 'bool', (), 'Équipes et partage avec des équipes dans Open WebUI'),
+})
+SEULEMENT_SI_PRESENT = frozenset(('ENABLE_CALENDAR_CALDAV', 'ENABLE_AUTOMATIONS', 'ENABLE_AUTOMATION_WEBHOOKS', 'ENABLE_TASKS', 'ENABLE_TEAMS'))
 MESSAGES = {'reglage_inconnu': 'Ce réglage ne fait pas partie de ceux qu’AxiorHub peut changer.',
             'valeur_invalide': 'Valeur refusée pour ce réglage.',
             'ecart_detecte': 'Ce réglage a été changé dans Open WebUI depuis son affichage ou sa dernière application par AxiorHub : rechargez la page '
                              'pour voir sa valeur actuelle, ou cochez « Remplacer la valeur d’Open WebUI ».',
             'conflit_de_revision': 'Les réglages ont changé depuis l’affichage de la page : rechargez-la.',
             'non_enregistre': 'Open WebUI n’a pas enregistré ce réglage.',
-            'modele_inconnu': 'Ce modèle n’est pas proposé par Open WebUI.'}
-STATUTS = {'reglage_inconnu': '400 Bad Request', 'valeur_invalide': '400 Bad Request', 'ecart_detecte': '409 Conflict',
+            'modele_inconnu': 'Ce modèle n’est pas proposé par Open WebUI.',
+            'reglage_absent_version': 'Ce réglage n’existe pas dans la version d’Open WebUI installée.'}
+STATUTS = {'reglage_absent_version': '409 Conflict', 'reglage_inconnu': '400 Bad Request', 'valeur_invalide': '400 Bad Request', 'ecart_detecte': '409 Conflict',
            'conflit_de_revision': '409 Conflict', 'non_enregistre': '502 Bad Gateway', 'modele_inconnu': '400 Bad Request'}
 ROUTES = {'parametres': 'GET', 'parametres/appliquer': 'POST'}
 
@@ -137,6 +152,8 @@ def lire(desk, c=None):
     out = []
     for cle, (groupe, chemin, genre, choix, libelle) in REGLAGES.items():
         valeur, present = _valeur(objets[groupe], chemin)
+        if not present and cle in SEULEMENT_SI_PRESENT:   # 5.6.121 (lot OW3) : fonction absente de cette version : rien à proposer
+            continue
         if valeur is not None and not _forme_ok(genre, choix, valeur, modeles, lecture=True):
             valeur = None   # forme inattendue (version d'Open WebUI) : jamais rendue telle quelle
         ligne = {'reglage': cle, 'libelle': libelle, 'type': genre, 'valeur': valeur, 'present': present,
@@ -218,7 +235,9 @@ def appliquer(desk, qui, data, c=None):
         revision_attendue(enregistre['revision'], revision)
         client = c or _connexion(desk)
         objet = _lire_groupe(client, groupe)
-        actuelle, _ = _valeur(objet, chemin)
+        actuelle, present = _valeur(objet, chemin)
+        if not present and reglage in SEULEMENT_SI_PRESENT:
+            raise Stop('reglage_absent_version')
         if genre == 'modele' and not all(x in _modeles(client) for x in str(valeur).split(',') if x):
             raise Stop('modele_inconnu')
         ecart = actuelle != attendu or (reglage in enregistre['appliques'] and enregistre['appliques'][reglage] != actuelle)

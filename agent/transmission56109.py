@@ -26,7 +26,8 @@ from .common import Stop
 # Codes publics des refus de confidentialité : aucun n'est éligible à un repli (secours, hybride, routeur) ni à une escalade.
 CODES_RETOUR = frozenset(('pseudo_marqueur_inconnu', 'pseudo_marqueur_altere'))
 CODES = CODES_RETOUR | frozenset(('registre_identites_illisible', 'pseudo_identite_residuelle', 'pseudo_schema_avec_identite',
-                                  'pseudo_canal_binaire_non_qualifie', 'pseudo_enveloppe_invalide'))
+                                  'pseudo_canal_binaire_non_qualifie', 'pseudo_enveloppe_invalide',
+                                  'piece_brute_refusee', 'piece_non_preparee'))   # 5.6.121 (lot PS, PS1) : pièce brute ou non préparée, jamais de repli
 _SUITE = ' Votre demande est conservée ; aucune autre IA n’a pris le relais. Vous pouvez la traiter avec le modèle local.'
 MESSAGES = {
     'registre_identites_illisible': 'Le registre des identités du cabinet (dossiers, parties, contacts) n’a pas pu être lu : rien n’a été envoyé à '
@@ -50,6 +51,8 @@ MESSAGES = {
                               'été deviné et rien n’a été déposé. La réponse reçue est gardée à vérifier dans le journal des envois (Paramètres, '
                               'Intelligence artificielle). Relancez la demande.' + _SUITE,
 }
+from .pieces56121 import CODES_ENVOI as _CODES56121, MESSAGES as _MESSAGES56121   # 5.6.121 (lot PS, PS1) : mêmes refus expliqués (et ``web.REASONS``)
+MESSAGES.update({k: _MESSAGES56121[k] for k in _CODES56121})
 # Blocs qui portent autre chose que du texte : admis seulement s'ils sont l'image masquée de cet appel.
 BINAIRES = frozenset(('image', 'image_url', 'input_image', 'input_file', 'input_audio', 'file', 'document', 'audio', 'video'))
 CLES_BINAIRES = ('images', 'image_url', 'file_data', 'file_id', 'file_url', 'filename')

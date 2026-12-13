@@ -1,0 +1,126 @@
+{
+ "schema": 1,
+ "piece": "metier",
+ "code": "GB-EAW",
+ "version": 1,
+ "verifie_le": "2026-12-12",
+ "niveau": "cadrage",
+ "renvois": [],
+ "feries": {
+  "portee": "Bank holidays d’Angleterre et du pays de Galles ; la liste publiée sur GOV.UK fait foi (un jour peut être déplacé ou ajouté).",
+  "report": "jour_ouvre_suivant",
+  "source": "https://www.gov.uk/bank-holidays",
+  "regles": [
+   {
+    "nom": "New Year’s Day",
+    "type": "fixe",
+    "mois": 1,
+    "jour": 1
+   },
+   {
+    "nom": "Good Friday",
+    "type": "paques",
+    "decalage": -2
+   },
+   {
+    "nom": "Easter Monday",
+    "type": "paques",
+    "decalage": 1
+   },
+   {
+    "nom": "Early May bank holiday",
+    "type": "rang",
+    "mois": 5,
+    "jour_semaine": 0,
+    "rang": 1
+   },
+   {
+    "nom": "Spring bank holiday",
+    "type": "rang",
+    "mois": 5,
+    "jour_semaine": 0,
+    "rang": -1
+   },
+   {
+    "nom": "Summer bank holiday",
+    "type": "rang",
+    "mois": 8,
+    "jour_semaine": 0,
+    "rang": -1
+   },
+   {
+    "nom": "Christmas Day",
+    "type": "fixe",
+    "mois": 12,
+    "jour": 25
+   },
+   {
+    "nom": "Boxing Day",
+    "type": "fixe",
+    "mois": 12,
+    "jour": 26
+   }
+  ],
+  "note": "Un bank holiday qui tombe un week-end est remplacé par un jour de semaine, normalement le lundi suivant (GOV.UK)."
+ },
+ "taxes": {
+  "nom": "VAT",
+  "taux_standard": "20",
+  "source": "https://www.gov.uk/vat-rates",
+  "note": "Taux normal. Taux réduit et taux zéro : à fournir par un relecteur du pays."
+ },
+ "facture": {
+  "monnaie": "GBP",
+  "mentions": [],
+  "statut": "à fournir par un relecteur du pays",
+  "reference_controle": "https://www.gov.uk/guidance/vat-guide-notice-700",
+  "note": "Contenu d’une facture TVA : VAT Notice 700, section 16, à reprendre par un relecteur du pays."
+ },
+ "registres": [
+  {
+   "nom": "Companies House — Find and update company information",
+   "url": "https://find-and-update.company-information.service.gov.uk/",
+   "objet": "Registre des sociétés (recherche par nom, numéro ou dirigeant)",
+   "source": "https://find-and-update.company-information.service.gov.uk/"
+  }
+ ],
+ "monnaie": {
+  "code": "GBP",
+  "symbole": "£",
+  "source": "https://www.bankofengland.co.uk/banknotes"
+ },
+ "delais_procedure": {
+  "statut": "à fournir par un relecteur du pays",
+  "regles": [],
+  "note": "Aucun délai de procédure n’est calculé pour ce droit : à fournir par un relecteur du pays, avec sa source."
+ },
+ "fonctions": {
+  "masquees": [
+   "rpva_ebarreau",
+   "acte_avocat_electronique",
+   "controles_siren_tva",
+   "modeles_metier_fr",
+   "delais_fr",
+   "carpa",
+   "registres_fr",
+   "lre_fr",
+   "efacture_fr",
+   "delais_qc",
+   "taxes_tps_tvq",
+   "fideicommis",
+   "loi25",
+   "registres_qc",
+   "formulaires",
+   "cessions",
+   "corporate",
+   "missions_complexes",
+   "prescriptions"
+  ],
+  "montrees": []
+ },
+ "a_fournir": [
+  "délais de procédure",
+  "mentions de facture",
+  "taux réduits"
+ ]
+}

@@ -296,7 +296,16 @@ def section_html(desk, prefix, role):
             'comparatives ; chaque extrait porte sa source, sa date et l’avertissement de version officielle.</p>'
             '<div class="l25-table-zone"><table class="vf-table"><caption>Sources et conditions de réutilisation</caption><thead><tr><th scope="col">Source</th>'
             '<th scope="col">Territoire</th><th scope="col">Usage permis</th><th scope="col">Licence et conditions</th></tr></thead><tbody>%s</tbody></table></div>'
-            '%s%s</section>') % (lignes, pq, canlii)
+            '%s%s%s</section>') % (lignes, pq, canlii, _vie_privee_ca(desk, prefix, role))
+
+
+def _vie_privee_ca(desk, prefix, role):
+    """5.6.121 (lot QL) : source publique « vie privée au Canada » (movahedi.ca), désactivée par défaut, activée ici par l'administrateur."""
+    try:
+        from .vieprivee_ca56121 import carte_reglage_html
+        return carte_reglage_html(desk, prefix, role)
+    except Exception:   # noqa: BLE001 — la rubrique reste utilisable
+        return ''
 
 
 # ------------------------------------------------------------------------------------------------ routes

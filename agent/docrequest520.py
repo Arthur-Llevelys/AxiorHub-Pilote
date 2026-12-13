@@ -713,6 +713,9 @@ def run(desk, args, dav=None):
         conflicts500.gate(desk, matter['id'])
     _set(desk, rid, 'en_cours', matter=matter['id'])
     from .document_projects import _dav
+    if dav is None:   # 5.6.121 (lot PL5) : installation neuve sans aucun stockage réglé : dossier de travail local créé d'office ; cabinet configuré : rien ne change
+        from .premier56121 import stockage_premier_usage
+        stockage_premier_usage(desk)
     client = dav or _dav(desk)
     previous_text, folder = '', clean_path(matter['path'])
     prev_path, raw = '', b''

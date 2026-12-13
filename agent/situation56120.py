@@ -1251,6 +1251,106 @@ def route_permise(state_dir, compte, method, path, action=''):
     return False
 
 
+def operation_requise(method, path, action=''):
+    """5.6.121 (audit 5.6.120, B120-01) : opération déléguée en jeu dans une écriture d'un confrère (« preparer », « deposer ») ; ``''`` pour
+    une lecture ou un réglage personnel ; ``'indeterminee'`` pour ``/action`` dont l'action n'a pas pu être lue (refusée ensuite : jamais
+    « rien à contrôler »). La visibilité d'un dossier ne suffit pas à autoriser une écriture."""
+    from . import membres5650
+    from .standalone_auth import normalize
+    if method != 'POST':
+        return ''
+    chemin = (normalize(path) or '').split('?', 1)[0].rstrip('/') or '/'
+    api = chemin[len('/api440/'):] if chemin.startswith('/api440/') else ''
+    if api in membres5650.DEPOSIT_API or (chemin == '/action' and action in membres5650.DEPOSIT_ACTIONS):
+        return 'deposer'
+    if api in API_POST_PREPARER or api.startswith(API_POST_PREPARER_PREFIXES) or (chemin == '/action' and action in ACTIONS_PREPARER):
+        return 'preparer'
+    if chemin == '/action':
+        return 'indeterminee'
+    return ''
+
+
+def operation_sur_dossiers(state_dir, compte, operation, dossiers):
+    """5.6.121 (B120-01) : autorisation par couple (opération, dossier), relue avant l'effet : chaque dossier désigné doit relever d'une
+    délégation ACTIVE qui porte CETTE opération, avec les droits actuels du titulaire et sans retrait propre au confrère. L'union des
+    délégations (droits de l'une, dossiers de l'autre) n'autorise rien. Aucun dossier résolu, ou opération inconnue : refus."""
+    from . import membres5650
+    if not dossiers:
+        return False
+    registre = _registre(state_dir)
+    designes = set(registre.get('confreres') or ())
+    propres = (registre.get('droits') or {}).get(str(compte), {})
+    requis = DROITS_PAR_OPERATION.get(operation)
+    if requis is None or any(propres.get(r) is False for r in requis):
+        return False
+    permis = set()
+    for d in delegations_actives(state_dir, compte):
+        if operation not in d['operations'] or d['titulaire'] in designes or d['titulaire'] == compte:
+            continue
+        droits = membres5650.effective_rights(state_dir, d['titulaire'], d['role_titulaire'])
+        if any(not droits.get(r) for r in requis):
+            continue
+        caches = membres5650.hidden_for(state_dir, d['titulaire'], d['role_titulaire'])
+        permis.update(mid for mid in d['dossiers'] if mid not in caches)
+    return set(dossiers) <= permis
+
+
+def dossiers_du_courriel(state_dir, cle):
+    """5.6.121 (B120-01) : dossiers que le serveur rattache au courriel de clé ``cle`` (résolveur canonique ``messages5697.dossiers_par_cle`` :
+    éléments de travail, liens du portefeuille, projet de réponse, registre des dossiers, rapport de l'agent), lus pour le contrôle central. Clé mal formée : aucun dossier ; base illisible : ``None`` (l'appelant refuse, jamais « aucun dossier »). Les
+    correspondances conservées (qui exigent le compte de la boîte) ne sont relues que par le service (``controler_depot``).
+    Connexion ordinaire (comme le journal des interventions) : le résolveur prépare au besoin le schéma additif du registre des dossiers
+    (``dossiers5697.ensure_schema``) ; rien d'autre n'est écrit."""
+    from types import SimpleNamespace
+    from .messages5697 import CLE, dossiers_par_cle
+    cle = str(cle or '')
+    if not CLE.match(cle):
+        return frozenset()
+    try:
+        db = sqlite3.connect(str(Path(str(state_dir)) / 'desk.sqlite3'), timeout=2)
+    except sqlite3.Error:
+        return None
+    try:
+        db.row_factory = sqlite3.Row
+        return frozenset(dossiers_par_cle(SimpleNamespace(db=db, c={'state_dir': str(state_dir)}), [cle]).get(cle, ()))
+    except Exception:   # noqa: BLE001 — registre illisible : refus
+        return None
+    finally:
+        db.close()
+
+
+def controler_depot(desk, compte, role, data):
+    """5.6.121 (B120-01) : dépôt d'un brouillon (``m5628/brouillon``) par un confrère désigné, décidé au moment de l'effet par couple
+    (« deposer », dossier). Dossiers du dépôt : celui que déclare le corps et, si le brouillon répond à un courriel ou le transfère, ceux que
+    le serveur rattache à ce courriel (clé canonique : compte de la boîte, dossier IMAP, UIDVALIDITY, UID ; résolveur ``messages5697``).
+    Chacun doit relever d'une délégation active qui porte « Déposer » ; dossier indéterminé ou courriel non identifiable : refus neutre
+    (``route_inconnue``, même réponse qu'une route inexistante). Tout autre compte : rien (aucun changement)."""
+    from . import membres5650
+    from .messages5697 import CLE, cle_canonique, compte_de, dossiers_par_cle
+    etat = desk.c['state_dir']
+    try:
+        if role == 'administrateur' or not membres5650.is_confrere(etat, compte):
+            return
+    except Stop:   # registre des membres illisible : contrôle impossible (même refus que le contrôle central)
+        raise Stop('controle_acces_indisponible') from None
+    dossiers = {str(data.get(k) or '').strip() for k in membres5650.MATTER_KEYS} - {''}
+    cles = [str(data.get(k) or '') for k in ('mail_key', 'key') if CLE.match(str(data.get(k) or ''))]
+    if str(data.get('mode') or '') in ('repondre', 'repondre_tous', 'transferer') and data.get('source_uid'):
+        cfg = desk.c.get('mail') or {}
+        uid, validite = str(data.get('source_uid') or ''), str(data.get('source_uidvalidity') or '')
+        if not re.fullmatch(r'\d{1,12}', uid) or not re.fullmatch(r'\d{1,12}', validite):
+            raise Stop('route_inconnue')          # courriel désigné sans identité complète : son dossier ne peut pas être établi
+        cles.append(cle_canonique(compte_de(cfg), str(data.get('source_folder') or cfg.get('inbox') or 'INBOX'), validite, uid))
+    if cles:
+        try:
+            for valeurs in dossiers_par_cle(desk, cles).values():
+                dossiers |= set(valeurs)
+        except Exception:   # noqa: BLE001 — registre illisible : refus
+            raise Stop('route_inconnue') from None
+    if not operation_sur_dossiers(etat, compte, 'deposer', dossiers):
+        raise Stop('route_inconnue')
+
+
 def consigner_acces(state_dir, compte, env, path, args, dossiers):
     """Journal des demandes d'un confrère désigné : toute écriture (consignée avant d'être servie ; journal impossible → refus) et les pages
     consultées (une fois par page et par dossier toutes les dix minutes)."""

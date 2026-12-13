@@ -26,6 +26,18 @@ PATHS = (('analyser_dossier', ('dossiers', 'documents', 'recherche', 'verificati
          ('etablir_bordereau', ('pieces', 'modeles_word')),
          ('preparer_facture', ('honoraires', 'cabinet', 'assistance_metier')),
          ('mettre_en_place_veille', ('veille', 'sources', 'guide_installation')))
+# 5.6.121 (lot PF, constat R5) : fiches dont les exemples relèvent du droit français (institutions, procédure, TVA) ; pour un cabinet d'un autre
+# droit, elles sont annotées (les fonctions propres au droit français sont déjà absentes : ``fonctions5631.entries`` suit le pack de droit).
+FICHES_DROIT_FRANCAIS = frozenset(('taches', 'audience', 'audiences_suivi', 'pieces', 'profils', 'propriete_industrielle', 'recherches_ouvertes',
+                                   'signature_electronique', 'contacts_crm', 'initiatives', 'facturation', 'relances', 'contribution', 'regles', 'autonomie',
+                                   'prereglages'))
+NOTE_FICHE = ('Fiche rédigée avec des exemples du droit français (institutions, procédure, taxes) : ils ne s’appliquent pas au droit de votre cabinet ; '
+              'vérifiez-les pour votre droit.')
+NOTE_LISTE = 'exemples du droit français'
+
+
+def _hors_fr():
+    return reg.droit_contexte() != 'FR'
 
 
 @lru_cache(maxsize=8)
@@ -113,13 +125,16 @@ def page(desk, auth, prefix, env, args, shell):
 def _famille_html(prefix, famille, items, lang):
     from . import familles56101 as fam
     th = i18n.th
+    hors_fr = _hors_fr()
     body = '<section class="h5631-group" data-f101-famille="%s"><h4>%s</h4><ul>' % (e(famille, quote=True), e(fam.libelle(famille, lang)))
     for r in items:
         art, _ = article(r['id'], lang)
         state = ('<span class="h5631-state todo">%s</span>' % th('help.state_configure')) if r['missing'] else ('<span class="h5631-state ok">%s</span>' % th('help.state_ready'))
-        body += '<li data-search="%s"><a href="%s"><strong>%s</strong></a> %s<br><small>%s</small></li>' % (
+        objectif = r['desc'] if hors_fr and r['id'] in reg.DESC_HORS_FR else (art or {}).get('objective', r['desc'])
+        note = (' <small class="h5631-droit" data-pf121-aide>(%s)</small>' % e(NOTE_LISTE)) if hors_fr and r['id'] in FICHES_DROIT_FRANCAIS else ''
+        body += '<li data-search="%s"><a href="%s"><strong>%s</strong></a> %s<br><small>%s</small>%s</li>' % (
             e(_search_blob(r['id'], art or {}, r) + ' ' + fam.libelle(famille, lang).lower(), quote=True), e(prefix + '/guide-utilisation?fonction=' + r['id'], quote=True),
-            e(r['label']), state, e((art or {}).get('objective', r['desc'])))
+            e(r['label']), state, e(objectif), note)
     return body + '</ul></section>'
 
 
@@ -131,6 +146,8 @@ def _article_html(prefix, entry, lang):
         used, e(prefix + '/guide-utilisation', quote=True), th('help.back'), e(entry['label']))
     if used != lang:
         out += '<p class="h5631-fallback">%s</p>' % th('help.fallback')
+    if entry['id'] in FICHES_DROIT_FRANCAIS and _hors_fr():     # 5.6.121 (lot PF) : limite annoncée pour un cabinet d'un autre droit
+        out += '<p class="h5631-droit" role="note" data-pf121-aide>%s</p>' % e(NOTE_FICHE)
     out += '<p class="h5631-objective">%s</p>' % e(art.get('objective', ''))
     actions = '<a class="h5631-open" href="%s">%s</a>' % (e(prefix + entry['route'], quote=True), th('help.open'))
     if entry['missing']:

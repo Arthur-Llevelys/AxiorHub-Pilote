@@ -1,0 +1,14 @@
+# Internal memorandum
+To: {{to}}
+From: {{from}}
+Date: {{date}}
+Re: {{subject}}
+Governing law (state to be specified): {{governing_law}}
+## Question presented
+{{question}}
+## Facts
+{{facts}}
+## Open points
+{{open_points}}
+## Next steps and deadlines to verify
+{{next_steps}}

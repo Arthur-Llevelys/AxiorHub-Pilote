@@ -15,6 +15,9 @@ Agrégation par type d'écrit → habitudes PROPOSÉES (« Conclusions : plan ha
 9 sur 12 »). L'avocat valide (éventuellement après correction du texte) ou écarte. Une habitude validée devient une règle métier
 explicite et réversible (learning410) : elle est alors appliquée aux brouillons de courriel et aux documents. « Affiner avec l'IA »
 (facultatif) propose quelques habitudes de plus à partir des seuls agrégats et squelettes, avec pseudonymisation si l'IA est externe.
+
+5.6.121 (lot SVB, SV4) : ``drafting_context`` transmet aussi, d'abord, deux écrits validés du cabinet du même type (versions finales des
+brouillons utilisés, ``qualite56121.exemples_pour`` : sélection locale bornée, expurgée, droits et cloisonnement respectés), sans entraînement.
 """
 from collections import Counter
 from datetime import datetime, timezone
@@ -498,10 +501,30 @@ def drafting_context(desk, kind='auto'):
     skeletons = [r['skeleton'] for r in desk.db.execute('SELECT skeleton FROM style550_docs WHERE doc_type IN (%s) AND skeleton<>\'\' ORDER BY analysed DESC LIMIT 2' % marks, types)]
     lengths = {t: desk.settings('style550:length:' + t, None) for t in types}
     lengths = {TYPES.get(t, t): '%d à %d mots (%d écrits)' % (v['min'], v['max'], v['ecrits']) for t, v in lengths.items() if v}
-    if not habits and not skeletons and not lengths:
+    exemples = _exemples_valides(desk, kind)
+    if not habits and not skeletons and not lengths and not exemples:
         return {}
-    return {'habitudes_validees': habits, 'plans_types': skeletons, 'longueur_indicative': lengths,
-            'consigne': 'Reprends le style et le plan habituels du cabinet ci-dessus, sauf si la demande les contredit.'}
+    out = {'habitudes_validees': habits, 'plans_types': skeletons, 'longueur_indicative': lengths,
+           'consigne': 'Reprends le style et le plan habituels du cabinet ci-dessus, sauf si la demande les contredit.'}
+    if exemples:
+        from .qualite56121 import CONSIGNE_EXEMPLES
+        out.update(exemples_valides=exemples, consigne_exemples=CONSIGNE_EXEMPLES)
+    return out
+
+
+# 5.6.121 (lot SVB, SV4) : type de demande de document → travail mesuré dont les versions validées servent d'exemples
+KIND_TRAVAIL = {'courrier': 'reponse', 'courriel': 'reponse', 'mise_en_demeure': 'reponse', 'contrat': 'contrat', 'note': 'point', 'compte_rendu': 'point'}
+
+
+def _exemples_valides(desk, kind):
+    """Écrits validés du cabinet les plus proches pour ce type (``qualite56121.exemples_pour``) : sans dossier désigné ici, chaque exemple est
+    expurgé ; droits de la personne de la requête (dossiers masqués) ; rien si la mémoire est coupée. Jamais bloquant."""
+    try:
+        from .membres5650 import current_author
+        from .qualite56121 import exemples_pour
+        return exemples_pour(desk, current_author() or '', '', KIND_TRAVAIL.get(kind, 'mission'), limite=2)
+    except Exception:   # noqa: BLE001
+        return []
 
 
 def overview(desk):

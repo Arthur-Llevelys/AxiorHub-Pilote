@@ -718,6 +718,7 @@ class Desk:
         from . import questionnaire56117, docassemble56117; questionnaire56117.ensure_schema(self); docassemble56117.ensure_schema(self)   # 5.6.117 (lot C) : questionnaire de mission (réponses de l'avocat, historique, documents produits, reçus) ; Docassemble facultatif (questionnaires approuvés, sessions, réponses reprises)
         from .classement56117 import ensure_schema as ensure_classement56117_schema; ensure_classement56117_schema(self)   # 5.6.117 (lot G) : classements automatiques des courriels (lots, courriels, sous-dossiers créés) annulables 7 jours
         from .situation56120 import ensure_schema as ensure_situation56120_schema; ensure_situation56120_schema(self)   # 5.6.120 (lot AB) : relais, délégations à un confrère, journal ; note l'emplacement du registre des dossiers relu par le contrôle des accès d'un confrère
+        from . import releve56121, masquer56121; releve56121.ensure_schema(self); masquer56121.ensure_schema(self)   # 5.6.121 (lots PS et MP) : relevé « ce qui part » (aucune purge) ; tables de correspondance chiffrées de « Masquer une pièce »
         from .pseudo540 import ensure_schema as ensure_pseudo56109_schema   # 5.6.109 (lot P, P02) : révision durable du registre des identités ; en dernier : déclencheurs sur tous les registres déjà créés
         ensure_pseudo56109_schema(self)
 
@@ -1721,6 +1722,7 @@ class Desk:
                     from .activity431 import mail_outcome
                     mail_outcome(self,key,report)
                     from .routine_message56106 import a_l_arrivee as _arrivee56106o;_arrivee56106o(self,key,report)   # 5.6.106 (lot O) : routines sur message (arrivée notée, jamais bloquant)
+                    from .ebarreau56121 import a_l_arrivee as _avis56121;_avis56121(self,key,report)   # 5.6.121 (lot SG) : avis du RPVA → suivi du dépôt e-Barreau (jamais bloquant)
                     if report.get('status')!='drafted' or not report.get('draft_verified'):return
                     from .production420 import record_job
                     did=record_job(self,{'id':row['id'],'kind':'prepare_reply'},
@@ -2164,6 +2166,11 @@ def worker(c,worker_id='1'):
                             from .maj5661 import auto_tick as _maj_auto, check as _maj_check
                             _maj_check(desk)
                             _maj_auto(desk)   # mode « automatique la nuit », si l'administrateur l'a choisi
+                        except Exception:   # noqa: BLE001 — jamais bloquant pour la file
+                            pass
+                        try:   # 5.6.121 (lot OW5) : veille des versions d'Open WebUI (au plus une lecture par semaine, jamais une installation)
+                            from .openwebui_qualif56121 import tick as _owui_veille
+                            _owui_veille(desk)
                         except Exception:   # noqa: BLE001 — jamais bloquant pour la file
                             pass
                         try:   # 5.6.61 : brouillons de l'agent dans la messagerie (« À relire »), relus au plus toutes les 2 min

@@ -63,8 +63,13 @@ class Pause(t450.Base):
     def test_page_aujourd_hui_avec_le_bouton_dans_l_en_tete(self):
         from agent import cockpit530
         html = cockpit530.page(self.desk, '/p', 'x', 'admin')
-        tete = html[html.index('<header class="c530-top'):html.index('</header>')]
+        # 5.6.121 (lot UI) : en « Essentiel » (défaut), l'en-tête complet est derrière « Tout voir » et l'en-tête simple vient d'abord : on lit
+        # l'en-tête complet jusqu'à SA fermeture ; il porte toujours le bouton de pause, dans les deux présentations
+        debut = html.index('<header class="c530-top')
+        tete = html[debut:html.index('</header>', debut)]
         self.assertIn('id="a92-pause"', tete)
+        self.assertIn('data-u121-presentation="essentiel"', html)
+        self.assertGreater(debut, html.index('<div class="u121-reste" id="u121-reste" hidden>'))
 
 
 if __name__ == '__main__':

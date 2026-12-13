@@ -31,8 +31,11 @@ PAGES = {
     '/parametres/gouvernance': 'Données et budget de l’IA',   # 5.6.89 (administrateur)
     '/banc-essai': 'Banc d’essai et état des fonctions',   # 5.6.89 : hors de /parametres, un avocat y donne son avis de relecteur
     '/reunions': 'Réunions',
+    '/masquer-piece': 'Masquer une pièce',   # 5.6.121 (lot MP) : masquer soi-même une pièce, puis remettre les noms dans un Word (tout en local)
     '/traduction-directe': 'Traduction en direct (essai)',   # 5.6.113 (lot 10) : PolyTalk, page masquée (404) tant qu'elle n'est pas activée   # 5.6.113 (lot 9) : enregistrer, transcrire (local), compte rendu relu, rangé dans le dossier
     '/donnees-personne': 'Données d’une personne',   # 5.6.113 (RGPD) : accès, rectification, effacement, portabilité (administrateur)
+    '/registre-rgpd': 'Registre RGPD du dossier',   # 5.6.121 (lot RG) : catégories, base légale, conservation, destinataires (avocat, administrateur)
+    '/demandes-personnes': 'Demandes des personnes',   # 5.6.121 (lot RG) : accès, rectification, effacement, opposition ; délai d'un mois suivi
     '/envois-externes': 'Envois vers l’extérieur',   # 5.6.113 (RGPD) : sous-traitants, transferts hors UE, journal des envois (administrateur)
     '/parametres/droits': 'Droits et accès',   # 5.6.50 (administrateur)   # 5.6.37 : page du menu « Toutes les fonctions » (interface affichée dans Nextcloud)
 }
@@ -65,12 +68,18 @@ def page(desk, auth, prefix, env, args, path, shell):
     elif path == '/donnees-personne':   # 5.6.113 (RGPD)
         from . import personnes56113
         body = personnes56113.page_html(desk, auth, prefix, env, args)
+    elif path in ('/registre-rgpd', '/demandes-personnes'):   # 5.6.121 (lot RG)
+        from . import registre_rgpd56121
+        body = registre_rgpd56121.page(desk, auth, prefix, env, args, path)
     elif path == '/envois-externes':   # 5.6.113 (RGPD)
         from . import sorties56113
         body = sorties56113.page_html(desk, auth, prefix, env, args)
     elif path == '/traduction-directe':   # 5.6.113 (lot 10)
         from . import traduction56113
         body = traduction56113.page_html(desk, auth, prefix, env, args)
+    elif path == '/masquer-piece':   # 5.6.121 (lot MP)
+        from . import masquer56121
+        body = masquer56121.page_html(desk, auth, prefix, env, args)
     elif path == '/reunions':   # 5.6.113 (lot 9)
         from . import reunions56113
         body = reunions56113.page_html(desk, auth, prefix, env, args)

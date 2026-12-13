@@ -19,6 +19,7 @@ import getpass
 import json
 import os
 from pathlib import Path
+import re
 import sqlite3
 import subprocess
 import sys
@@ -199,8 +200,15 @@ def cle_par_connexion(url, courriel, mot, sortie=print):
         admin.exiger('POST', '/api/v1/auths/admin/config', R.config_admin_a_ecrire(conf))   # double authentification jamais renvoyée
         sortie('Clés d’API activées dans Open WebUI.')
     statut, existante = admin.appel('GET', '/api/v1/auths/api_key')
-    if statut == 200 and isinstance(existante, dict) and existante.get('api_key'):
-        return existante['api_key']          # clé déjà en usage ailleurs : reprise, jamais remplacée
+    valeur = str((existante or {}).get('api_key') or '') if isinstance(existante, dict) else ''
+    if statut == 200 and re.fullmatch(r'[A-Za-z0-9._\-]{8,512}', valeur):
+        return valeur                         # clé déjà en usage ailleurs : reprise, jamais remplacée
+    if statut == 200 and valeur:
+        # 5.6.121 (lot OW) : Open WebUI 0.14.0 ne montre plus une clé existante (indice « sk-…abcd » seulement) ; en créer une nouvelle
+        # rendrait l'ancienne inutilisable là où elle sert : rien n'est remplacé sans le geste de l'administrateur.
+        raise RuntimeError('Ce compte a déjà une clé d’API, qu’Open WebUI (0.14 et suivantes) ne montre plus. Relancez cette commande et '
+                           'collez cette clé quand elle est demandée ; à défaut, créez-en une nouvelle dans Open WebUI (Réglages › Compte), '
+                           'sachant que l’ancienne cessera alors de fonctionner là où elle sert.')
     cree = admin.exiger('POST', '/api/v1/auths/api_key') or {}
     if not cree.get('api_key'):
         raise RuntimeError('Open WebUI n’a pas créé de clé d’API.')

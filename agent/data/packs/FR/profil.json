@@ -1,0 +1,61 @@
+{
+ "schema": 1,
+ "piece": "profil",
+ "version": 1,
+ "code": "FR",
+ "libelles": {
+  "fr": "Droit français",
+  "en": "French law",
+  "de": "Französisches Recht",
+  "es": "Derecho francés"
+ },
+ "langues": [
+  "fr"
+ ],
+ "locale": "fr-FR",
+ "fuseau": "Europe/Paris",
+ "devise": "EUR",
+ "pays": "FR",
+ "donnees_personnelles": "RGPD",
+ "formats": {
+  "telephone": "0X XX XX XX XX",
+  "code_postal": "75001",
+  "date": "JJ/MM/AAAA",
+  "banque": "IBAN"
+ },
+ "sources": [
+  {
+   "nom": "Légifrance",
+   "url": "https://www.legifrance.gouv.fr/"
+  },
+  {
+   "nom": "Judilibre (Cour de cassation)",
+   "url": "https://www.courdecassation.fr/"
+  },
+  {
+   "nom": "EUR-Lex",
+   "url": "https://eur-lex.europa.eu/"
+  }
+ ],
+ "vocabulaire": {
+  "avocat": "avocat",
+  "acte_introductif": "assignation ou requête",
+  "ecritures": "conclusions",
+  "mission": "lettre de mission",
+  "honoraires": "honoraires"
+ },
+ "institutions": [
+  {
+   "nom": "Tribunal judiciaire",
+   "role": "juridiction civile de droit commun"
+  },
+  {
+   "nom": "Cour d’appel",
+   "role": "appel"
+  },
+  {
+   "nom": "Cour de cassation",
+   "role": "cassation"
+  }
+ ]
+}

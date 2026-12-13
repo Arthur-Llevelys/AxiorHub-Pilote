@@ -216,27 +216,43 @@ def preparer_brouillon(desk, acteur, mid, data):
     a = g.acteur_de(acteur)
     elements = a_facturer(desk, mid)
     choisis = set(data.get('elements') or [])
+    ajustes = data.get('ajustements') if isinstance(data.get('ajustements'), dict) else {}   # 5.6.121 (lot FA) : lignes ajustées (montant calculé par facturation56121)
     lignes = []
     for e in elements['temps']:
         if choisis and e['id'] not in choisis:
             continue
-        lignes.append({'nature': 'honoraires', 'libelle': e['label'] or 'Diligences', 'quantite': str(quantite_heures(e['minutes'])), 'unite': 'heure',   # 5.6.109 (G01) : ligne = montant du temps validé
-                       'prix_unitaire_ht_cents': e['rate_cents'], 'periode': e['day'], 'sources': [{'type': 'temps', 'id': e['id']}]})
+        lignes.append(_ajustee({'nature': 'honoraires', 'libelle': e['label'] or 'Diligences', 'quantite': str(quantite_heures(e['minutes'])), 'unite': 'heure',   # 5.6.109 (G01) : ligne = montant du temps validé
+                                'prix_unitaire_ht_cents': e['rate_cents'], 'periode': e['day'], 'sources': [{'type': 'temps', 'id': e['id']}]}, ajustes.get(e['id'])))
     for f in elements['frais']:
         if choisis and f['id'] not in choisis:
             continue
-        lignes.append({'nature': 'frais' if f['nature'] == 'frais' else 'debours', 'libelle': f['libelle'], 'quantite': '1', 'unite': 'forfait',
-                       'prix_unitaire_ht_cents': f['montant_ht_cents'], 'periode': f['jour'], 'sources': [{'type': 'frais', 'id': f['id']}]})
+        lignes.append(_ajustee({'nature': 'frais' if f['nature'] == 'frais' else 'debours', 'libelle': f['libelle'], 'quantite': '1', 'unite': 'forfait',
+                                'prix_unitaire_ht_cents': f['montant_ht_cents'], 'periode': f['jour'], 'sources': [{'type': 'frais', 'id': f['id']}]}, ajustes.get(f['id'])))
     for j in elements['jalons']:
         if choisis and j['id'] not in choisis:
             continue
-        lignes.append({'nature': 'honoraires', 'libelle': j['libelle'], 'quantite': '1', 'unite': 'forfait', 'prix_unitaire_ht_cents': j['montant_ht_cents'],
-                       'sources': [{'type': 'jalon', 'id': j['id']}]})
+        lignes.append(_ajustee({'nature': 'honoraires', 'libelle': j['libelle'], 'quantite': '1', 'unite': 'forfait', 'prix_unitaire_ht_cents': j['montant_ht_cents'],
+                                'sources': [{'type': 'jalon', 'id': j['id']}]}, ajustes.get(j['id'])))
     if not lignes:
         raise Stop('rien_a_facturer')
     return facturation5653.prepare(desk, a.compte, a.role, 'facture', str(mid), {'sous_type': 'libre', 'lignes': lignes,
                                                                                   'date_prestation': str(data.get('date_prestation') or '')[:10]},
                                    str(data.get('cle') or ''))
+
+
+def _ajustee(ligne, ajustement):
+    """5.6.121 (lot FA) : ligne réduite ou majorée par l'avocat (motif conservé dans ``fa56121_ajustements``) ; la source reste la même, donc la
+    réservation empêche toujours une double facturation. Seuls la quantité, l'unité, le prix et le libellé changent."""
+    if not ajustement:
+        return ligne
+    out = dict(ligne)
+    for k in ('quantite', 'unite', 'prix_unitaire_ht_cents', 'libelle'):
+        if ajustement.get(k) not in (None, ''):
+            out[k] = ajustement[k]
+    if ajustement.get('suffixe'):
+        out['libelle'] = out['libelle'] + str(ajustement['suffixe'])
+    out['sources'] = [dict(s, ajustement=str(ajustement.get('ajustement') or '')) for s in out['sources']]
+    return out
 
 
 # ------------------------------------------------------------------------------------------------ indicateurs

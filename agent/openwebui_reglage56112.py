@@ -601,6 +601,11 @@ def permissions(client):
 # un champ absent du corps n'est pas modifié. Ces champs ne sont donc jamais renvoyés : la double authentification reste l'affaire d'une
 # session d'administrateur dans Open WebUI.
 CHAMPS_MFA = ('ENABLE_MFA', 'MFA_ALLOW_OAUTH_BYPASS', 'MFA_ALLOW_TRUSTED_HEADER_BYPASS')
+# 5.6.121 (lot OW3) : réglages d'administration d'Open WebUI (noms relevés dans les sources de la 0.14.0, ``routers/auths.py`` et
+# ``config.py``) des fonctions qui doublent AxiorHub : synchronisation CalDAV des agendas dans les deux sens, automatisations programmables
+# et leurs déclencheurs par webhook, tâches des dossiers, équipes (partage). Les mêmes noms servent de variables d'environnement au premier
+# démarrage (``install-openwebui.py``).
+DOUBLONS_AXIORHUB = ('ENABLE_CALENDAR_CALDAV', 'ENABLE_AUTOMATIONS', 'ENABLE_AUTOMATION_WEBHOOKS', 'ENABLE_TASKS', 'ENABLE_TEAMS')
 
 
 def config_admin_a_ecrire(conf):
@@ -617,14 +622,20 @@ def administration(client, fermer_inscription=False, choix_cabinet=None):
     voulu = {'ENABLE_API_KEYS': True}
     if fermer_inscription:
         voulu['ENABLE_SIGNUP'] = False
+    # 5.6.121 (lot OW3) : fonctions d'Open WebUI qui doublent AxiorHub (agendas synchronisés dans les deux sens, automatisations, tâches des
+    # dossiers, équipes) éteintes par défaut, seulement si la version installée les a (réglage présent) ; l'administrateur les rallume
+    # depuis Paramètres › Open WebUI (choix du cabinet, jamais défait ici).
+    voulu.update({k: False for k in DOUBLONS_AXIORHUB if k in conf})
     voulu = {k: v for k, v in voulu.items() if k not in (choix_cabinet or {})}
     if all(conf.get(k) == v for k, v in voulu.items()):
         return _resultat('administration', 'a_jour', 'Réglages d’administration déjà conformes.')
+    eteintes = [k for k in DOUBLONS_AXIORHUB if k in voulu and conf.get(k) is not False]
     conf = dict(conf)
     conf.update(voulu)
     client.exiger('POST', '/api/v1/auths/admin/config', config_admin_a_ecrire(conf))
     return _resultat('administration', 'fait', 'Clés d’API activées' + (' ; inscription publique fermée (AxiorHub crée les comptes du cabinet)'
-                                                                     if fermer_inscription else '') + '.')
+                                                                     if fermer_inscription else '') +
+                     (' ; fonctions qui doublent AxiorHub éteintes : ' + ', '.join(eteintes) if eteintes else '') + '.')
 
 
 # ------------------------------------------------------------------------------------------------ paramètres de génération

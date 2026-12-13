@@ -151,7 +151,8 @@ def page(desk, auth, prefix, env):
             '<header class="mission115-tete"><h1 id="mission115-titre">Missions</h1>'
             '<div class="mission115-actions-page"><button type="button" data-mission-open>Confier une mission</button>'
             '<button type="button" class="ghost" data-briefing567>Écouter le briefing</button>'
-            '<a href="' + e(prefix) + '/engagements">Engagements et suites</a><a href="' + e(prefix) + '/parametres/proactivite">Régler les initiatives</a></div>'
+            '<a href="' + e(prefix) + '/engagements">Engagements et suites</a><a href="' + e(prefix) + '/parametres/proactivite">Régler les initiatives</a>'
+            '<a href="' + e(prefix) + '/agents-ia#ag121-galerie" data-ag121-galerie-lien>Agents prêts à l’emploi</a></div>'   # 5.6.121 (lot AG)
             '<div class="mission115-filtres" role="group" aria-label="Afficher les missions">' + filtres + '</div>'
             '<div class="mission115-rafraichir"><label class="mission115-auto"><input type="checkbox" data-mission115-auto' + (' checked' if auto else '') + '> '
             'Actualisation automatique</label><button type="button" class="ghost" data-mission115-actualiser>Actualiser</button></div>'

@@ -510,7 +510,7 @@ class Interface(unittest.TestCase):
         self.assertEqual((out['code'], out['json']['error']), ('409', 'pilotage_non_installe'))
 
     def test_carte_versions_retour_et_avertissement_sans_style(self):
-        with patch.object(MAJ, 'catalogue', lambda: [{'version': '0.13.5', 'essayee_avec': '5.6.112', 'notes': ''},
+        with patch.object(MAJ, 'catalogue', lambda desk=None: [{'version': '0.13.5', 'essayee_avec': '5.6.112', 'notes': ''},
                                                       {'version': '0.13.6', 'essayee_avec': '5.6.113', 'notes': ''}]):
             (self.dossier / 'etat.json').write_text(json.dumps({'version': '0.13.5', 'precedente': '0.13.4'}), encoding='utf-8')
             html = MAJ.carte_html(self.d)

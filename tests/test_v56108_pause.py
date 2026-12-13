@@ -382,9 +382,18 @@ class Visibilite(Base):
         self.assertRegex(accueil5689.pause_html(self.desk, '/p', 'martin'), r'id="p108-retenus"[^>]*hidden')
 
     def test_P3_10_page_aujourd_hui_montre_les_deux_commandes(self):
-        from agent import cockpit530
+        from agent import aujourdhui56121, cockpit530
+        # 5.6.121 (lot UI) : présentation « Essentiel » par défaut : les deux commandes sont derrière « Tout voir » (deux clics au plus),
+        # dans l'en-tête complet, masqué ; présentation complète choisie par la personne : dans l'en-tête visible, comme avant
         html = cockpit530.page(self.desk, '/p', 'durand', 'avocat')
-        tete = html[html.index('<header class="c530-top'):html.index('</header>')]
+        reste = html[html.index('<div class="u121-reste" id="u121-reste" hidden>'):]
+        tete = reste[reste.index('<header class="c530-top'):reste.index('</header>')]
+        self.assertIn('id="a92-pause"', tete)
+        self.assertIn('id="p108-envois"', tete)
+        self.desk.setting(aujourdhui56121.CLE + 'durand', 'complet')
+        html = cockpit530.page(self.desk, '/p', 'durand', 'avocat')
+        tete = html[html.index('<header class="c530-top'):]
+        tete = tete[:tete.index('</header>')]
         self.assertIn('id="a92-pause"', tete)
         self.assertIn('id="p108-envois"', tete)
 

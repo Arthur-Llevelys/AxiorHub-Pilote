@@ -31,7 +31,8 @@ from urllib.parse import parse_qs
 
 ROLES = {'administrateur': 'Administrateur (associé)', 'avocat': 'Avocat', 'assistant': 'Assistant(e)'}
 ADMIN_PATHS = ('/parametres', '/ia-externe', '/routage-hybride', '/administration', '/mcp', '/atelier/reglages', '/extensions', '/regles', '/guide-installation',
-               '/envois-externes', '/donnees-personne')   # 5.6.113 (RGPD)
+               '/envois-externes', '/donnees-personne',   # 5.6.113 (RGPD)
+               '/packs-de-droit')   # 5.6.121 (lot PK) : packs de droit (administrateur)
 ADMIN_API = ('m5689/gestion/reglages/', 'm5689/gestion/restauration/', 'm5689/routage/', 'm5689/accueil/reglage/', 'm5689/voix/reglages','m5689/voix/piper/','m5689/ui/drapeaux', 'm5689/capacites/pertinence', 'm5689/politique/enregistrer', 'm5689/politique/prestataire', 'm5689/politique/flux', 'm5689/budget/', 'm5688cloud/', 'rev5688/', 'm5682/', 'm5681/', 'm5634/modeles/profil', 'm5634/modeles/restaurer', 'm5634/modeles/adopter', 'settings/', 'send/settings', 'send/options', 'sources/settings', 'autonomy/set', 'autonomy/prudent', 'templates/save',
              'm568/test/', 'm567/config/', 'm567/reception/settings', 'm540/', 'm520/queue/', 'm530/nextcloud', 'm550/settings', 'm510/profile', 'm510/template/', 'm500/time/bareme', 'm5631/guide/', 'm5632/admin/')
 ADMIN_ACTIONS = {'save_ai_provider', 'test_ai_provider', 'save_ai_route', 'save_hybrid_policy400', 'automation_setting', 'save_update_policy420',
@@ -305,6 +306,9 @@ def allowed(role, method, path, action=''):
     if api.startswith('m56113/donnees/'):   # 5.6.113 (RGPD) : données et conservation (administrateur seulement)
         from .conservation56113 import allowed as allowed56113d
         return allowed56113d(role, method, api)
+    if api.startswith('m56121/masquer/'):   # 5.6.121 (lot MP) : « Masquer une pièce » (trois rôles ; listes du cabinet : avocat et administrateur ; dossier relu par le service)
+        from .masquer56121 import allowed as allowed56121m
+        return allowed56121m(role, method, api)
     if api.startswith('m56113/reunions/'):   # 5.6.113 (lot 9) : réunions (trois rôles ; propriétaire, dossier, révision et clé relus par le service)
         from .reunions56113 import allowed as allowed56113r
         return allowed56113r(role, method, api)
@@ -356,6 +360,51 @@ def allowed(role, method, path, action=''):
     if api.startswith('m56120/mm/'):   # 5.6.120 (lot MM) : missions guidées (trois rôles ; « valider » : avocat et administrateur ; mission, dossier et révision relus par le service)
         from .modeles_mission56120 import allowed as allowed56120mm
         return allowed56120mm(role, method, api)
+    if api.startswith('m56121/signature/'):   # 5.6.121 (lot SG) : page « Signature électronique » (trois rôles ; DocuSeal : administrateur ; e-acte : avocat ; droits relus par le service)
+        from .signature_page56121 import allowed as allowed56121sg
+        return allowed56121sg(role, method, api)
+    if api.startswith('m56121/packs/'):   # 5.6.121 (lot PK) : packs de droit (administrateur seulement ; le service refait le contrôle)
+        from .packs56121 import allowed as allowed56121pk
+        return allowed56121pk(role, method, api)
+    if api.startswith('m56121/pi/'):   # 5.6.121 (lot PI) : aperçu et recherche (trois rôles) ; rattacher et échéance (avocat, administrateur ; dossier relu par le service)
+        from .pi56121 import allowed as allowed56121pi
+        return allowed56121pi(role, method, api)
+    if api.startswith('m56121/outils/'):   # 5.6.121 (lots OT et AG) : lecture, plan et propositions (trois rôles ; outils filtrés par les droits) ; confirmer et agents : avocat, administrateur
+        from .outils_web56121 import allowed as allowed56121ot
+        return allowed56121ot(role, method, api)
+    if api.startswith('m56121/osint/'):   # 5.6.121 (lot OS) : recherches ouvertes (aperçu et recherche : trois rôles ; rattacher : avocat, administrateur ; réglages : administrateur ; dossier relu par le service)
+        from .recherches_ouvertes56121 import allowed as allowed56121os
+        return allowed56121os(role, method, api)
+    if api.startswith('m56121/rgpd/'):   # 5.6.121 (lot RG) : avocat et administrateur ; exporter, decider, execution : administrateur (relu par le service)
+        from .registre_rgpd56121 import allowed as allowed56121rg
+        return allowed56121rg(role, method, api)
+    if api.startswith('m56121/vieprivee/'):   # 5.6.121 (lot QL) : chercher (avocat, administrateur) ; reglage, actualiser (administrateur)
+        from .vieprivee_ca56121 import allowed as allowed56121ql
+        return allowed56121ql(role, method, api)
+    if api.startswith('m56121/collab/'):   # 5.6.121 (lot CO) : collaboration interne (trois rôles ; decider, reaffecter : avocat et administrateur ; circuit, reglages : administrateur ; droits, associé, dossiers relus par le service)
+        from .collab56121 import allowed as allowed56121co
+        return allowed56121co(role, method, api)
+    if api.startswith('m56121/cadrage/'):   # 5.6.121 (lot CJ, CJ3) : cadrage de l'IA (administrateur seulement)
+        from .cadrage56121 import allowed as allowed56121cj
+        return allowed56121cj(role, method, api)
+    if api.startswith('m56121/premier/'):   # 5.6.121 (lot PL) : premier écran (lecture et travail fictif : trois rôles ; dossier local, installation, choix du fournisseur : administrateur)
+        from .premier56121 import allowed as allowed56121pl
+        return allowed56121pl(role, method, api)
+    if api.startswith('m56121/moteur-serveur/'):   # 5.6.121 (lot P12, PL6) : réglage de l'IA du serveur pour les postes (administrateur seulement)
+        from .moteur_serveur56121 import allowed as allowed56121ms
+        return allowed56121ms(role, method, api)
+    if api.startswith('m56121/rapide/'):   # 5.6.121 (lot RR) : réponse rapide du panneau de l'assistant (trois rôles ; session et dossier relus par le service)
+        from .reponse_rapide56121 import allowed as allowed56121rr
+        return allowed56121rr(role, method, api)
+    if api.startswith('m56121/mc/'):   # 5.6.121 (lot MC) : modèles du cabinet comme cadre de l'IA (lectures : trois rôles ; import et décision : avocat et administrateur, droit « Valider un modèle » relu par le service)
+        from .modeles_cadre56121 import allowed as allowed56121mc
+        return allowed56121mc(role, method, api)
+    if api.startswith('m56121/pec/'):   # 5.6.121 (lot PC) : « Prendre en charge » (trois rôles ; cible, travail, dossier et droit « déposer » relus par le service)
+        from .prise_en_charge56121 import allowed as allowed56121pc
+        return allowed56121pc(role, method, api)
+    if api.startswith('m56121/redaction/'):   # 5.6.121 (lot RD) : rédaction en direct (avocat et administrateur ; session du compte relue par le service)
+        from .redaction56121 import allowed as allowed56121rd
+        return allowed56121rd(role, method, api)
     if api.startswith('m56120/espace/'):   # 5.6.120 (lot EC) : espace client (lectures : trois rôles ; publier, inviter, envoyer, révoquer : avocat et administrateur ; réglages : administrateur ; aucun rôle client ici)
         from .espace_client56120 import allowed as allowed56120ec
         return allowed56120ec(role, method, api)

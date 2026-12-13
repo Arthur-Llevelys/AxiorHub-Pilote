@@ -206,11 +206,29 @@ def accueil_html(desk, prefix, owner, role):
                 'aria-controls="ab120-dialogue">Vue détaillée</button></span></header>%s%s%s</section>') % (
             sit['horizon'], rubriques_html(prefix, sit, court=True), verif,
             ('<details class="ab120-organiser"><summary class="ax-btn ghost">Organiser le suivi</summary>%s</details>' % _actions_html()) if a.role in ROLES_POST else '',
-            ('<p class="ab120-court" data-ab120-court>%s</p>' % e(etat_court)) if etat_court else '', _dialogue(), _script(prefix))
+            (('<p class="ab120-court" data-ab120-court>%s</p>' % e(etat_court)) if etat_court else '') + _factures56121(desk, prefix, a), _dialogue(), _script(prefix))
     except Exception:   # noqa: BLE001 — Aujourd'hui s'affiche toujours
         import logging
         logging.getLogger(__name__).exception('situation56120 : accueil')
         return ''
+
+
+def _factures56121(desk, prefix, a):
+    """5.6.121 (lot FA, FA2) : « Facture prête à relire » — une ligne courte par proposition (trois au plus), lien vers l'onglet Facturation du
+    dossier ; vide sans droit de voir les honoraires ou sans proposition. Ne lève jamais."""
+    try:
+        from .facturation56121 import factures_pretes, fmt
+        from urllib.parse import urlencode
+        cartes = factures_pretes(desk, (a.compte, a.role))
+    except Exception:   # noqa: BLE001
+        return ''
+    if not cartes:
+        return ''
+    liens = ''.join('<li><a href="%s">%s</a> — %s (%s HT)</li>' % (
+        e(prefix + '/dossier?' + urlencode({'id': c['matter'], 'vue': 'facturation'}), quote=True), e(c['matter']), e(c['declencheur_libelle']),
+        e(fmt(c['provision_cents'] if c['provision_cents'] is not None else c['total_ht_cents']))) for c in cartes[:3])
+    return ('<div class="fa121-situation-court" data-fa121-situation><strong>Facture%s prête%s à relire (%d)</strong><ul>%s</ul></div>' % (
+        's' if len(cartes) > 1 else '', 's' if len(cartes) > 1 else '', len(cartes), liens))
 
 
 def bandeau_confrere(desk, prefix, a):

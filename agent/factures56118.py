@@ -621,15 +621,22 @@ def controles(desk, fiche, dossier=''):
         out.append({'code': 'total_nul', 'niveau': 'avertissement', 'message': 'Le total HT est nul : vérifiez les prix.'})
     if fr and any(l['tva_pour_mille'] == 0 for l in fiche['lignes']) and not fiche['mentions']:
         out.append({'code': 'mention_tva', 'niveau': 'avertissement', 'message': 'Taux de TVA à 0 % : ajoutez la mention d’exonération ou d’autoliquidation.'})
-    from .facturation5653 import _regime_ca
+    from .facturation5653 import _regime_ca, _regime_pack
     if _regime_ca(desk):   # 5.6.120 (lot QC) : la fiche rapide ne porte que des taux de TVA française ; aucune taxe canadienne inventée
         out.append({'code': 'taxes_canadiennes', 'niveau': 'erreur', 'message': TAXES_CANADIENNES})
+    elif _regime_pack(desk):   # 5.6.121 (lot PF) : aucune TVA française pour un cabinet d'un autre droit
+        out.append({'code': 'taxes_hors_france', 'niveau': 'erreur', 'message': TAXES_HORS_FRANCE})
     return out
 
 
 # 5.6.120 (lot QC) : un cabinet de droit canadien facture par le registre (TPS, TVQ ou TVH calculées selon le lieu de fourniture)
 TAXES_CANADIENNES = ('Cabinet de droit canadien : la fiche rapide (Invoice Ninja, Indy) ne calcule que la TVA française. Préparez la facture dans '
                      'Facturation, qui calcule la TPS, la TVQ ou la TVH selon le lieu de fourniture.')
+
+
+# 5.6.121 (lot PF) : un cabinet dont le droit n'a aucun module fiscal vérifié facture par le registre (taxe du pack ou du cabinet, à vérifier)
+TAXES_HORS_FRANCE = ('Cabinet d’un autre droit que le droit français : la fiche rapide (Invoice Ninja, Indy) ne calcule que la TVA française. Préparez la '
+                     'facture dans Facturation, qui applique la taxe réglée par le cabinet (aucun module fiscal vérifié pour ce droit).')
 
 
 # ======================================================================================== questions : une seule carte

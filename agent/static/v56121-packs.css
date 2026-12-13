@@ -1,0 +1,17 @@
+/* AxiorHub 5.6.121 (lot PK) — page « Packs de droit » */
+.pk121 { max-width: 72rem; }
+.pk121-intro, .pk121-note { color: var(--ax-muted, #555); }
+.pk121-table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+.pk121-table caption { text-align: left; font-weight: 600; margin-bottom: .4rem; }
+.pk121-table th, .pk121-table td { border-bottom: 1px solid var(--ax-border, #ddd); padding: .45rem .5rem; text-align: left; vertical-align: top; }
+.pk121-table small { color: var(--ax-muted, #555); }
+.pk121-maj, .pk121-etat-mise_a_jour_proposee { color: var(--ax-warn, #8a5a00); font-weight: 600; }
+.pk121-etat-ecartee, .pk121-etat-adaptation_invalide { color: var(--ax-danger, #a40000); }
+.pk121-etat-adaptee { color: var(--ax-accent, #1d4f91); }
+.pk121-contenu, .pk121-diff { max-height: 28rem; overflow: auto; background: var(--ax-surface-2, #f6f6f6); padding: .6rem; white-space: pre-wrap; font-size: .85rem; }
+.pk121-adapter textarea { width: 100%; font-family: monospace; font-size: .85rem; }
+.pk121-adapter label, .pk121-imports label { display: block; margin: .4rem 0; }
+.pk121-sortie { min-height: 1.2em; }
+.pk121-erreur { color: var(--ax-danger, #a40000); }
+.pk121-offres li { margin: .3rem 0; }
+.pk121-offres button { margin-left: .5rem; }

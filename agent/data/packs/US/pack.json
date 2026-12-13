@@ -1,0 +1,41 @@
+{
+ "schema": 1,
+ "piece": "pack",
+ "code": "US",
+ "version": 1,
+ "libelles": {
+  "fr": "Droit des États-Unis (État à préciser)",
+  "en": "United States law (state to be specified)",
+  "de": "Recht der Vereinigten Staaten (Bundesstaat anzugeben)",
+  "es": "Derecho de los Estados Unidos (estado por precisar)"
+ },
+ "langue": "en",
+ "niveau": "cadrage",
+ "relecture": {
+  "statut": "non relu"
+ },
+ "description": "Cadrage seulement : assistance générale, aucun module vérifié pour ce droit. Délais de procédure à fournir par un relecteur du pays.",
+ "renvois_trames": [],
+ "trames": {
+  "trames/client-letter.txt": {
+   "titre": "Letter to the client",
+   "nature": "correspondance",
+   "langue": "en",
+   "statut_relecture": "non relu"
+  },
+  "trames/internal-memo.txt": {
+   "titre": "Internal memorandum",
+   "nature": "note_interne",
+   "langue": "en",
+   "statut_relecture": "non relu"
+  }
+ },
+ "empreintes": {
+  "cadrage.json": "sha256:ea6f8499f063495ba2c09b42967b61ff44548859bd0fb30d56507260b95d669f",
+  "metier.json": "sha256:398a38e5890ebf1c20143ff733cf32dac6eb1ca5ffc2ae8ad287479a674e236d",
+  "playbook.json": "sha256:c45b80c540be14df3bd795d0cb3c9114693195ac7e868b2aa366e8aa5ba4e851",
+  "profil.json": "sha256:104dec95d84dbbcd300b5221585dba318f73589b88ad95a21fed87db8f83e8c7",
+  "trames/client-letter.txt": "sha256:476f5e3772e34736f2a70138c4906fb4eede1b465de9f6f9af2740d8206c0253",
+  "trames/internal-memo.txt": "sha256:b06322785b1791d177bd462df463ab52829092575fcfc466368044aea7421916"
+ }
+}

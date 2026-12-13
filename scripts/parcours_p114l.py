@@ -9,7 +9,7 @@ P114l-openwebui-poste :
 - Paramètres › Open WebUI : carte en tête de la rubrique, choix « Open WebUI du cabinet (serveur) » coché, « Open WebUI de ce poste »
   grisé ; « Installer Open WebUI sur ce poste » déplie l'annonce (taille, durée, emplacement, téléchargements) ; rien ne part avant
   « Confirmer l'installation » ;
-- clic : étapes suivies par ``v56114-openwebui-poste.js``, page rechargée à la fin : Open WebUI 0.13.5, adresse 127.0.0.1, compte local,
+- clic : étapes suivies par ``v56114-openwebui-poste.js``, page rechargée à la fin : Open WebUI de la version livrée (``VERSION``), adresse 127.0.0.1, compte local,
   choix « Open WebUI de ce poste » coché, boutons « Régler à nouveau », « Exporter les conversations », « Désinstaller… » ;
 - retour à « Open WebUI du cabinet (serveur) », puis désinstallation (confirmation acceptée) : programmes retirés, données gardées ;
 - thèmes clair et sombre, aucun défilement horizontal à 375 × 812 ; aucune erreur JavaScript ni CSP, aucune requête externe.
@@ -145,7 +145,7 @@ def p114l_openwebui_poste(banc, s):
         _nav().attendre_calme(p)
         p.wait_for_selector(CARTE, state='attached')
         texte = p.inner_text(CARTE)
-        verifier('Open WebUI 0.13.5' in texte and 'http://127.0.0.1:87' in texte and 'en marche' in texte, 'après installation : %s' % texte[:500])
+        verifier(('Open WebUI ' + P.VERSION) in texte and 'http://127.0.0.1:87' in texte and 'en marche' in texte, 'après installation : %s' % texte[:500])
         verifier(p.is_checked('%s input[name=choix][value=poste]' % CARTE), 'choix « ce poste » non coché après installation')
         for bouton in ('Régler à nouveau', 'Afficher le mot de passe', 'Exporter les conversations (JSON)'):
             verifier(bouton in texte, 'bouton « %s » absent' % bouton)

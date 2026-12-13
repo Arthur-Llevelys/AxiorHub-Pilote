@@ -1,0 +1,12 @@
+{
+ "schema": 1,
+ "piece": "playbook",
+ "code": "CA-QC",
+ "version": 1,
+ "langue": "fr",
+ "statut_relecture": "non relu",
+ "domaine": "contrats",
+ "mention": "Renvoi au playbook par défaut québécois (lot QB).",
+ "renvoi": "playbook_defaut_qc56121.json",
+ "regles": []
+}

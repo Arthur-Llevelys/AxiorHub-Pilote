@@ -31,6 +31,7 @@ from . import honoraires5653 as fees
 from . import modeles5653 as models
 from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 from . import taxes_ca56120 as taxes_ca   # 5.6.120 (lot QC) : TPS, TVQ ou TVH selon le lieu de fourniture (cabinet de droit canadien)
+from . import fiscal_pack56121 as fpack   # 5.6.121 (lot PF) : régime « sans module fiscal vérifié » (droit du cabinet ni français ni québécois)
 
 KINDS = {'devis': 'Devis', 'lettre_mission': 'Lettre de mission', 'convention': 'Convention d’honoraires', 'facture': 'Facture', 'avoir': 'Avoir'}
 INVOICE_TYPES = {'libre': 'Facture d’honoraires', 'provision': 'Facture de provision', 'temps': 'Facture au temps passé', 'solde': 'Facture de solde'}
@@ -45,11 +46,24 @@ NATURES = {'honoraires': 'Honoraires', 'frais': 'Frais refacturés (soumis à TV
 
 def _regime_ca(desk):
     """5.6.120 (lot QC) : vrai si les taxes canadiennes s'appliquent aux documents du cabinet — le régime fiscal suit le droit du CABINET
-    (fournisseur inscrit), jamais la langue, l'adresse ni le droit du dossier. Sans bureau ou en cas de panne : faux (TVA française, inchangée)."""
+    (fournisseur inscrit), jamais la langue, l'adresse ni le droit du dossier. Sans bureau ou en cas de panne : faux (TVA française, inchangée).
+    5.6.121 (lot PF) : droit québécois SEULEMENT ; un cabinet allemand, espagnol, anglais ou américain relève du régime « sans module fiscal
+    vérifié » (``_regime_pack``), jamais des taxes canadiennes."""
     if desk is None:
         return False
     try:
-        return juridiction56120.droit_cabinet(desk) != 'FR'
+        return fpack.regime(desk) == 'ca'
+    except Exception:   # noqa: BLE001
+        return False
+
+
+def _regime_pack(desk):
+    """5.6.121 (lot PF) : vrai pour un cabinet dont le droit n'est ni le droit français ni le droit québécois (aucun module fiscal vérifié) ;
+    sans bureau ou en cas de panne : faux."""
+    if desk is None:
+        return False
+    try:
+        return fpack.est_pack(desk)
     except Exception:   # noqa: BLE001
         return False
 
@@ -205,7 +219,8 @@ def entity(desk, eid='cabinet'):
             'autorite': row['authority'], 'transport': row['transport'], 'version': row['version']}
 
 
-IDENTITY_FIELDS = ('nom', 'barreau', 'adresse_ligne1', 'code_postal', 'ville', 'pays', 'siren', 'siret', 'tva', 'email', 'telephone', 'iban', 'beneficiaire')
+IDENTITY_FIELDS = ('nom', 'barreau', 'adresse_ligne1', 'code_postal', 'ville', 'pays', 'siren', 'siret', 'tva', 'email', 'telephone', 'iban', 'beneficiaire',
+                   'banque')   # 5.6.121 (lot PF) : coordonnées bancaires en clair (régime « sans module » : ni IBAN imposé, ni format national)
 
 
 def save_entity(desk, actor, role, data):
@@ -233,11 +248,14 @@ def save_entity(desk, actor, role, data):
             fis[k] = str(data[k] or '').strip()[:400]
     if 'tva_sur_debits' in data:
         fis['tva_sur_debits'] = data['tva_sur_debits'] in (True, 'true', 'on', '1')
+    pack = _regime_pack(desk)
+    if pack:                                                   # 5.6.121 (lot PF) : taxe des documents (pack ou cabinet)
+        fpack.lire_reglage(data, fis, actor, _now())
     terms = dict(cur['conditions'])
     if 'delai_paiement_jours' in data:
         days = int(fees.dec(data['delai_paiement_jours'], 'delai'))
-        if not 0 <= days <= 60:
-            raise Stop('delai_paiement_invalide')              # délai légal maximal entre professionnels (L441-10)
+        if not 0 <= days <= (fpack.DELAI_MAXI if pack else 60):
+            raise Stop('delai_paiement_invalide')              # délai légal maximal entre professionnels (L441-10, droit français seulement)
         terms['delai_paiement_jours'] = days
     for k in ('modalites', 'escompte'):
         if k in data:
@@ -246,8 +264,8 @@ def save_entity(desk, actor, role, data):
     transport = data.get('transport', cur['transport'])
     if authority not in AUTHORITIES:
         raise Stop('autorite_facturation_invalide')
-    if transport not in TRANSPORTS:
-        raise Stop('trajet_facturation_invalide')
+    if transport not in TRANSPORTS or (pack and transport not in fpack.TRANSPORTS and transport != cur['transport']):
+        raise Stop('trajet_facturation_invalide')              # 5.6.121 (lot PF) : aucune plateforme française proposée hors droit français
     now = _now()
     if cur['version']:
         c = desk.db.execute('UPDATE b53_entities SET identity_json=?,fiscal_json=?,terms_json=?,authority=?,transport=?,version=version+1,updated_by=?,updated=? '
@@ -282,7 +300,7 @@ def client(desk, mid):
         return {**json.loads(row['data_json']), 'source': row['source'], 'version': row['version']}
     m = _matter(desk, mid)
     # 5.6.120 (lot QC) : aucun pays présumé pour un cabinet canadien (le lieu de fourniture ne se déduit jamais du cabinet)
-    return {'nom': str(m.get('client_name') or ''), 'kind': '', 'country': '' if _regime_ca(desk) else 'FR', 'source': 'nom du dossier (à compléter)',
+    return {'nom': str(m.get('client_name') or ''), 'kind': '', 'country': '' if (_regime_ca(desk) or _regime_pack(desk)) else 'FR', 'source': 'nom du dossier (à compléter)',
             'version': 0}
 
 
@@ -305,7 +323,7 @@ def save_client(desk, actor, role, mid, data):
         raise Stop('siren_particulier_refuse')
     if out.get('siren') and not re.fullmatch(r'\d{9}', out['siren'].replace(' ', '')):
         raise Stop('siren_invalide')
-    out['country'] = (out.get('country') or ('' if _regime_ca(desk) else 'FR')).upper()[:2]   # 5.6.120 (lot QC) : aucun pays présumé (Canada)
+    out['country'] = (out.get('country') or ('' if (_regime_ca(desk) or _regime_pack(desk)) else 'FR')).upper()[:2]   # 5.6.120 (lot QC) : aucun pays présumé (Canada)
     # 5.6.120 (lot QC) : province de l'adresse du client (lieu de fourniture des taxes canadiennes) ; saisie, jamais déduite
     prov = str(data.get('province', cur.get('province') or '') or '').strip().upper()
     if prov:
@@ -375,9 +393,19 @@ def _est_ca(desk, snap):
     """5.6.120 (lot QC) : régime d'un instantané — avoir d'une facture canadienne (contexte figé) ou français (figé), sinon le cabinet."""
     if snap.get('taxes_ca_fige'):
         return True
-    if snap.get('fiscal_fige') == 'fr':
+    if snap.get('fiscal_fige') == 'fr' or snap.get('pack_fige'):
         return False
     return _regime_ca(desk)
+
+
+def _est_pack(desk, snap):
+    """5.6.121 (lot PF) : régime d'un instantané — avoir d'une facture du régime « sans module » (taxe figée), sinon le cabinet ; un avoir d'une
+    facture française ou canadienne garde son régime."""
+    if snap.get('pack_fige'):
+        return True
+    if snap.get('taxes_ca_fige') or snap.get('fiscal_fige') == 'fr':
+        return False
+    return _regime_pack(desk)
 
 
 def _fiscal_ca(desk, snap, lines, cli, matter, jour=None):
@@ -398,7 +426,9 @@ def compute(snap, ent, cli, desk=None, matter=None, jour=None):
     5.6.120 (lot QC) : ``desk`` donné et cabinet de droit canadien → TPS, TVQ ou TVH selon le lieu de fourniture de la facture, aux taux datés
     du jour ``jour`` (date de la facture, sinon aujourd'hui) ; sans ``desk`` ou cabinet français : TVA française, inchangée."""
     lines = [_line(l, i + 1) for i, l in enumerate(snap.get('lignes') or [])]
-    if desk is not None and _est_ca(desk, snap):
+    if desk is not None and _est_pack(desk, snap):              # 5.6.121 (lot PF) : une taxe, celle du pack ou du cabinet, annoncée non relue
+        fis, breakdown = fpack.calculer(desk, ent, snap, lines)
+    elif desk is not None and _est_ca(desk, snap):
         fis, breakdown = _fiscal_ca(desk, snap, lines, cli, matter, jour)
     else:
         fis = fiscal.qualify(ent, cli, snap.get('choix_fiscal') or {})
@@ -536,7 +566,7 @@ def prepare(desk, actor, role, kind, mid, data, request_key=''):
         snap['provision_pct'] = est['result']['provision_pct']
     snap['termes_confidentiels'] = _confidential_terms(desk, m)
     snap = compute(snap, ent, cli, desk=desk, matter=mid)
-    template = (taxes_modele(desk, kind) if _regime_ca(desk) else None) or models.default_for(
+    template = (taxes_modele(desk, kind) if _regime_ca(desk) else (fpack.modele(desk, kind) if _regime_pack(desk) else None)) or models.default_for(
         desk, TEMPLATE_KIND.get(kind) or ('convention_temps' if subtype == 'temps' else 'convention_forfait'))
     doc_id = 'fin-' + secrets.token_hex(9)                    # 5.6.54 : identifiant technique unique (pas d'horodatage à la seconde)
     now = _now()
@@ -796,9 +826,17 @@ def _values(desk, d, ent, cli, number='', issue_date=''):
     ca = _est_ca(desk, snap) and d['kind'] in ('facture', 'avoir')
     if ca:                                                     # 5.6.120 (lot QC) : facture canadienne (CAD, TPS/TVQ/TVH, mentions québécoises)
         v.update(_valeurs_ca(desk, d, ent, cli, number))
+    pk = _est_pack(desk, snap)
+    if pk:                                                     # 5.6.121 (lot PF) : devise du profil, taxe du pack ou du cabinet, aucune mention d'un pays
+        v.update(fpack.valeurs_communes(desk, snap))
+        if d['kind'] in ('facture', 'avoir'):
+            v.update(fpack.valeurs(desk, d, ent, cli, number))
+        for k in fpack.VIDES:                                  # identifiants et mentions français : jamais exigés pour ce droit
+            if v.get(k) is None:
+                v[k] = ''
     for k in ('date_emission', 'date_devis', 'date_document', 'date_prestation', 'date_echeance', 'date_validite', 'date_acceptation'):
         if isinstance(v.get(k), str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}', v[k]):
-            if ca:                                             # 5.6.120 (lot QC) : date non ambiguë (AAAA-MM-JJ au Canada)
+            if ca or pk:                                       # 5.6.120 (lot QC) : date non ambiguë (AAAA-MM-JJ au Canada) ; 5.6.121 : format du profil
                 from .identites56120 import date_affichee
                 from .profil56120 import locale as _locale
                 v[k] = date_affichee(v[k], _locale(desk))
@@ -806,7 +844,8 @@ def _values(desk, d, ent, cli, number='', issue_date=''):
                 v[k] = '%s/%s/%s' % (v[k][8:10], v[k][5:7], v[k][:4])     # dates lisibles dans le document ; le XML garde le format normalisé
     v['_vides_permis'] = ('logo', 'remises_et_majorations', 'adresse_livraison_si_applicable', 'imputation_acomptes_factures', 'references_factures_anterieures',
                           'detail_client_autorise', 'signature_avocat', 'signature_client', 'date_acceptation', 'information_mediation_consommateur',
-                          'information_consommateur_si_applicable', 'information_retractation_si_applicable', 'representant_client') + (VIDES_CA if ca else ())
+                          'information_consommateur_si_applicable', 'information_retractation_si_applicable', 'representant_client') + (VIDES_CA if ca else ()) + (
+                          fpack.VIDES if pk else ())
     return v
 
 
@@ -921,6 +960,8 @@ def render_inputs(desk, d):
 
 
 def _line_values(d, desk=None):
+    if desk is not None and _est_pack(desk, d['snapshot']):     # 5.6.121 (lot PF) : montants du profil, colonne « Taxe »
+        return fpack.lignes(desk, d)
     if desk is not None and _est_ca(desk, d['snapshot']) and d['kind'] in ('facture', 'avoir'):
         return _line_values_ca(desk, d)
     out = []
@@ -959,7 +1000,9 @@ def preview(desk, actor, role, doc_id):
     ent, cli = render_inputs(desk, d)                          # 5.6.56 (N17)
     template = models.get(desk, d['template_id'])
     text, missing = models.render_text(template, _values(desk, d, ent, cli, number=d['number'] or '', issue_date=d['issue_date']), _line_values(d, desk))
-    if _est_ca(desk, d['snapshot']) and d['kind'] in ('facture', 'avoir'):     # 5.6.120 (lot QC) : en-tête des lignes d'une facture canadienne
+    if _est_pack(desk, d['snapshot']):                          # 5.6.121 (lot PF) : en-tête des lignes sans « HT » ni « TVA »
+        text = text.replace(ENTETE_LIGNES_FR, fpack.ENTETE_LIGNES)
+    elif _est_ca(desk, d['snapshot']) and d['kind'] in ('facture', 'avoir'):     # 5.6.120 (lot QC) : en-tête des lignes d'une facture canadienne
         text = text.replace(ENTETE_LIGNES_FR, ENTETE_LIGNES_CA)
     return {'texte': text, 'variables_manquantes': missing, 'controles': check(desk, actor, role, doc_id, persist=False)}
 
@@ -994,13 +1037,18 @@ def _report(desk, d):
     current_fiscal = snap['fiscal']
     fr = juridiction56120.controles_francais(desk, d['matter'])   # 5.6.120 (lot QA2) : contrôles français pour un cabinet et un dossier français seulement
     ca = _est_ca(desk, snap)                                   # 5.6.120 (lot QC) : taxes canadiennes (le régime suit le droit du cabinet)
+    pk = _est_pack(desk, snap)                                 # 5.6.121 (lot PF) : régime « sans module fiscal vérifié »
+    if pk:
+        ca = False
     if ca and snap['fiscal'].get('regime') != 'taxes_ca':
         blockers = []                                          # questions de TVA française d'un brouillon calculé avant le passage au droit canadien
+    if pk and snap['fiscal'].get('regime') != fpack.REGIME:
+        blockers = []                                          # questions d'un brouillon calculé avant le passage à un autre droit
     if d['state'] in EDITABLE:
         # 5.6.56 (audit 5.6.55, N10 et N11) : qualité du client ou régime du cabinet modifiés depuis le calcul du brouillon -> recalcul
         # explicite exigé (« Enregistrer et recalculer ») ; les montants ne sont jamais réécrits à l'insu de l'avocat.
         recalc = None
-        if ca:                                                 # 5.6.120 (lot QC) : lieu de fourniture, client, inscriptions ou taux datés modifiés
+        if ca or pk:                                           # 5.6.120 (lot QC) : lieu de fourniture, client, inscriptions ou taux datés modifiés
             try:
                 recalc = compute(snap, ent, cli, desk=desk, matter=d['matter'])
                 current_fiscal = recalc['fiscal']
@@ -1011,14 +1059,22 @@ def _report(desk, d):
         if current_fiscal != snap['fiscal']:
             try:
                 after = (recalc or compute(snap, ent, cli))['totaux']
-                fmt = (lambda c: _montant_ca(desk, c)) if ca else fees.fmt
-                delta = ' (%s du brouillon %s ; après recalcul %s, total TTC %s)' % ('Taxes' if ca else 'TVA', fmt(snap['totaux']['tva_cents']),
-                                                                                   fmt(after['tva_cents']), fmt(after['ttc_cents']))
+                fmt = (lambda c: _montant_ca(desk, c)) if ca else ((lambda c: fpack.montant(desk, c)) if pk else fees.fmt)
+                if pk:
+                    delta = ' (taxes du brouillon %s ; après recalcul %s, total %s)' % (fmt(snap['totaux']['tva_cents']), fmt(after['tva_cents']),
+                                                                                       fmt(after['ttc_cents']))
+                else:
+                    delta = ' (%s du brouillon %s ; après recalcul %s, total TTC %s)' % ('Taxes' if ca else 'TVA', fmt(snap['totaux']['tva_cents']),
+                                                                                       fmt(after['tva_cents']), fmt(after['ttc_cents']))
             except Stop:
                 delta = ''
-            blockers.append(('Client, lieu de fourniture, inscriptions ou taux de taxes modifiés depuis le calcul : cliquez sur « Enregistrer et '
-                             'recalculer » avant d’approuver%s.' if ca else 'Client ou régime fiscal du cabinet modifié depuis le calcul : cliquez sur '
-                             '« Enregistrer et recalculer » avant d’approuver%s.') % delta)
+            if pk:
+                blockers.append('Taxe du cabinet, taux du document ou confirmation modifiés depuis le calcul : cliquez sur « Enregistrer et recalculer » '
+                                'avant d’approuver%s.' % delta)
+            else:
+                blockers.append(('Client, lieu de fourniture, inscriptions ou taux de taxes modifiés depuis le calcul : cliquez sur « Enregistrer et '
+                                 'recalculer » avant d’approuver%s.' if ca else 'Client ou régime fiscal du cabinet modifié depuis le calcul : cliquez sur '
+                                 '« Enregistrer et recalculer » avant d’approuver%s.') % delta)
             blockers.extend(b for b in current_fiscal['bloquants'] if b not in blockers)
     if not snap['lignes']:
         blockers.append('Aucune ligne : ajoutez au moins une prestation.')
@@ -1053,7 +1109,9 @@ def _report(desk, d):
     _, missing = models.render_text(template, _values(desk, d, ent, cli, number=d['number'] or 'NUMERO', issue_date=d['issue_date'] or _today(desk).isoformat()),
                                     _line_values(d, desk))
     required = REQUIRED_CA if ca and d['kind'] in ('facture', 'avoir') else REQUIRED_FOR_ISSUE   # 5.6.120 (lot QC)
-    hard = [x for x in missing if (x in required and (fr or x not in REQUIRED_FR_SEULEMENT)) or d['kind'] not in ('facture', 'avoir')]
+    if pk:
+        required = fpack.REQUIS                                # 5.6.121 (lot PF) : aucune mention propre au droit français ou québécois exigée
+    hard = [x for x in missing if (x in required and (fr or x not in REQUIRED_FR_SEULEMENT)) or (d['kind'] not in ('facture', 'avoir') and not pk)]
     if hard:
         blockers.append('Informations à compléter : %s.' % ', '.join(x.replace('_', ' ') for x in hard[:12]))
     soft = [x for x in missing if x not in hard]
@@ -1077,6 +1135,8 @@ def _report(desk, d):
                     fees.fmt(src['ttc_cents']), fees.fmt(done_ttc), fees.fmt(max(0, src['ttc_cents'] - done_ttc))))
         except (TypeError, KeyError):
             blockers.append('Facture d’origine de l’avoir introuvable.')
+    if pk:                                                     # 5.6.121 (lot PF) : taxe annoncée non relue, mentions du pays à vérifier
+        warnings.extend(w for w in current_fiscal.get('avertissements') or [] if w not in warnings)
     if ca and d['kind'] in ('facture', 'avoir'):              # 5.6.120 (lot QC) : taxes canadiennes calculées ; mentions selon le total
         warnings.extend(w for w in current_fiscal.get('avertissements') or [] if w not in warnings)
         tc = current_fiscal.get('taxes_ca') or {}
@@ -1209,7 +1269,9 @@ def issue(desk, actor, role, doc_id, idem_key):
             snap['dates']['echeance'] = (date.fromisoformat(today) + timedelta(days=int(ent['conditions'].get('delai_paiement_jours') or 30))).isoformat()
         snap['emis'] = {'numero': number, 'date': today, 'emetteur': ent['identite'], 'client': client(desk, d['matter']), 'fiscal': snap['fiscal'],
                         'conditions': ent['conditions'], 'fiscal_cabinet': ent['fiscal'], 'modele': d['template_id'], 'entite_version': ent['version']}
-        if _est_ca(desk, snap):                                # 5.6.120 (lot QC) : devise, format, banque, identifiants et avances figés
+        if _est_pack(desk, snap):                              # 5.6.121 (lot PF) : devise et format du profil figés
+            snap['emis']['pack'] = fpack.gel(desk)
+        elif _est_ca(desk, snap):                              # 5.6.120 (lot QC) : devise, format, banque, identifiants et avances figés
             snap['emis']['ca'] = _gel_ca(desk, d)
         cur = desk.db.execute("UPDATE b53_documents SET state='emise',number=?,series=?,issue_date=?,issue_key=?,snapshot_json=?,files_state='a_publier',"
                               "payment_state='impayee',version=version+1,updated=? WHERE id=? AND version=? AND state='approuve' AND number IS NULL "
@@ -1280,9 +1342,11 @@ def build_files(desk, d):
     docx, missing = models.render_docx(template, values, _line_values(d, desk), models.logo(desk), draft=not d['number'] and d['kind'] in ('facture', 'avoir'))
     files = {'docx': docx}
     report = {}
-    if d['kind'] in ('facture', 'avoir') and d['number'] and _est_ca(desk, d['snapshot']):
+    if d['kind'] in ('facture', 'avoir') and d['number'] and (_est_ca(desk, d['snapshot']) or _est_pack(desk, d['snapshot'])):
         # 5.6.120 (lot QC) : aucune facturation électronique obligatoire pour un cabinet d'avocats au Québec ; Factur-X réservé à la France
-        report = {'facturx': 'Sans objet : facture canadienne (aucune facturation électronique obligatoire) ; Word et PDF seulement.'}
+        # 5.6.121 (lot PF) : aucun module de facture électronique vérifié pour les autres droits
+        report = {'facturx': fpack.FACTURX if _est_pack(desk, d['snapshot']) else
+                  'Sans objet : facture canadienne (aucune facturation électronique obligatoire) ; Word et PDF seulement.'}
         try:
             files['pdf'] = fx.office_pdf(docx)
         except Stop as ex:
@@ -1521,17 +1585,21 @@ def credit_note(desk, actor, role, doc_id, reason, lines=None):
     em = src['snapshot'].get('emis') or {}
     hist = {**entity(desk), 'fiscal': em.get('fiscal_cabinet') or entity(desk)['fiscal']}
     tc_src = (src['snapshot'].get('fiscal') or {}).get('taxes_ca')
+    pk_src = (src['snapshot'].get('fiscal') or {}).get('taxe_pack')
     if tc_src:                                                 # 5.6.120 (lot QC) : avoir d'une facture canadienne : lieu, inscriptions et date de la facture
         snap['taxes_ca_fige'] = {'contexte': tc_src.get('contexte') or {}, 'inscriptions': tc_src.get('inscriptions') or {}, 'jour': src['issue_date']}
-    elif _regime_ca(desk):
-        snap['fiscal_fige'] = 'fr'                             # facture française émise avant le passage du cabinet au droit canadien
+    elif pk_src is not None:                                   # 5.6.121 (lot PF) : avoir d'une facture « sans module » : sa taxe, figée
+        snap['pack_fige'] = fpack.taxe_figee(src['snapshot']['fiscal'])
+        snap['choix_fiscal'] = {}
+    elif _regime_ca(desk) or _regime_pack(desk):
+        snap['fiscal_fige'] = 'fr'                             # facture française émise avant le passage du cabinet à un autre droit
     snap = compute(snap, hist, em.get('client') or client(desk, src['matter']), desk=desk, matter=src['matter'])   # 5.6.56 : régime et client HISTORIQUES
     done_ht, done_ttc = _credited(desk, src['id'])
     if snap['totaux']['ttc_cents'] > src['snapshot']['totaux']['ttc_cents']:
         raise Stop('avoir_superieur_a_la_facture')
     if snap['totaux']['ttc_cents'] > src['snapshot']['totaux']['ttc_cents'] - done_ttc or snap['totaux']['ht_cents'] > src['snapshot']['totaux']['ht_cents'] - done_ht:
         raise Stop('avoir_superieur_au_restant')                 # 5.6.56 (N18) : cumul des avoirs émis
-    template = (taxes_modele(desk, 'avoir') if tc_src else None) or models.default_for(desk, 'avoir')
+    template = (taxes_modele(desk, 'avoir') if tc_src else (fpack.modele(desk, 'avoir') if pk_src is not None else None)) or models.default_for(desk, 'avoir')
     did = 'fin-' + secrets.token_hex(9)                       # 5.6.54 : identifiant technique unique
     now = _now()
     desk.db.execute('INSERT INTO b53_documents(id,kind,subtype,matter,state,snapshot_json,template_id,origin,engagement,created_by,created,updated) '

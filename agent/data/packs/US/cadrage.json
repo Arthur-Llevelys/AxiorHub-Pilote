@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "piece": "cadrage",
+ "code": "US",
+ "version": 1,
+ "droit": "Raisonne en droit des États-Unis : distingue le droit fédéral et le droit de l’État concerné ; si l’État n’est pas indiqué, pose la question avant toute analyse et n’en suppose aucun. Sources à privilégier : United States Code, Code of Federal Regulations, codes et jurisprudence de l’État concerné, jurisprudence fédérale publiée. Garde le terme juridique anglais d’origine. Aucune transposition du droit français ni d’un droit civiliste. Assistance générale : aucun module vérifié pour ce droit ; l’analyse doit être validée par un avocat admis au barreau de l’État concerné. Ne cite une loi ou une décision que si elle figure dans les sources fournies ; signale les points incertains.",
+ "natures": {
+  "acte_juridique": "Acte juridique (contract, bylaws, will) : rédige des clauses précises et complètes, définitions et articulation comprises ; aucune clause n’est inventée hors de la demande et des sources ; signale les clauses usuelles absentes et les points à négocier, sans les trancher ; laisse un repère [À COMPLÉTER : …] pour une donnée manquante.",
+  "acte_procedure": "Acte de procédure (complaint, motion, brief) : respecte la structure et les mentions de l’acte dans le droit applicable (faits, moyens, prétentions ou conclusions recherchées) ; chaque fait renvoie à une pièce fournie ; aucun délai ni aucune règle de procédure affirmés sans source ; les délais restent à vérifier par l’avocat.",
+  "consultation": "Consultation : expose la question, le droit applicable, l’analyse et les options avec leurs risques ; distingue ce qui est établi par les sources de ce qui reste à vérifier ; aucune promesse de résultat ; la décision revient à l’avocat.",
+  "correspondance": "Correspondance : texte prêt à relire, clair et courtois, adapté au destinataire (client, confrère, juridiction, administration) ; aucun engagement, montant, délai ni date qui ne figure pas dans les éléments fournis ; rien n’est envoyé : l’avocat relit et décide.",
+  "note_interne": "Note interne : synthèse factuelle et structurée pour l’avocat (faits établis, points ouverts, prochaines étapes, échéances à vérifier) ; chaque élément renvoie à sa source ; aucune formule destinée au client."
+ }
+}

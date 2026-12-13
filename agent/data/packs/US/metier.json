@@ -1,0 +1,157 @@
+{
+ "schema": 1,
+ "piece": "metier",
+ "code": "US",
+ "version": 1,
+ "verifie_le": "2026-12-12",
+ "niveau": "cadrage",
+ "renvois": [],
+ "feries": {
+  "portee": "Jours fériés fédéraux (5 U.S.C. 6103) ; jours fériés de chaque État : à fournir par un relecteur du pays.",
+  "report": "us_federal",
+  "source": "https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/",
+  "regles": [
+   {
+    "nom": "New Year’s Day",
+    "type": "fixe",
+    "mois": 1,
+    "jour": 1
+   },
+   {
+    "nom": "Birthday of Martin Luther King, Jr.",
+    "type": "rang",
+    "mois": 1,
+    "jour_semaine": 0,
+    "rang": 3
+   },
+   {
+    "nom": "Washington’s Birthday",
+    "type": "rang",
+    "mois": 2,
+    "jour_semaine": 0,
+    "rang": 3
+   },
+   {
+    "nom": "Memorial Day",
+    "type": "rang",
+    "mois": 5,
+    "jour_semaine": 0,
+    "rang": -1
+   },
+   {
+    "nom": "Juneteenth National Independence Day",
+    "type": "fixe",
+    "mois": 6,
+    "jour": 19
+   },
+   {
+    "nom": "Independence Day",
+    "type": "fixe",
+    "mois": 7,
+    "jour": 4
+   },
+   {
+    "nom": "Labor Day",
+    "type": "rang",
+    "mois": 9,
+    "jour_semaine": 0,
+    "rang": 1
+   },
+   {
+    "nom": "Columbus Day",
+    "type": "rang",
+    "mois": 10,
+    "jour_semaine": 0,
+    "rang": 2
+   },
+   {
+    "nom": "Veterans Day",
+    "type": "fixe",
+    "mois": 11,
+    "jour": 11
+   },
+   {
+    "nom": "Thanksgiving Day",
+    "type": "rang",
+    "mois": 11,
+    "jour_semaine": 3,
+    "rang": 4
+   },
+   {
+    "nom": "Christmas Day",
+    "type": "fixe",
+    "mois": 12,
+    "jour": 25
+   }
+  ],
+  "note": "Un jour férié qui tombe un samedi est chômé le vendredi précédent, un dimanche le lundi suivant, pour la plupart des agents fédéraux (OPM)."
+ },
+ "taxes": {
+  "nom": "",
+  "taux_standard": "",
+  "source": "",
+  "note": "Taxes de vente : propres à chaque État, à fournir par un relecteur du pays."
+ },
+ "facture": {
+  "monnaie": "USD",
+  "mentions": [],
+  "statut": "à fournir par un relecteur du pays",
+  "reference_controle": "",
+  "note": "Mentions de facture : à fournir par un relecteur du pays."
+ },
+ "registres": [
+  {
+   "nom": "Registres des sociétés des États (Secretary of State ou équivalent)",
+   "url": "https://www.sba.gov/counseling/launch-your-business/state-registration-lookup/",
+   "objet": "Liste fédérale des sites d’enregistrement de chaque État : choisissez l’État concerné, aucun n’est choisi d’office",
+   "source": "https://www.sba.gov/counseling/launch-your-business/state-registration-lookup/"
+  },
+  {
+   "nom": "SEC EDGAR (sociétés cotées et émetteurs)",
+   "url": "https://www.sec.gov/edgar/search/",
+   "objet": "Dépôts publics auprès de la SEC",
+   "source": "https://www.sec.gov/edgar/search/"
+  }
+ ],
+ "monnaie": {
+  "code": "USD",
+  "symbole": "$",
+  "source": "https://www.uscurrency.gov/"
+ },
+ "delais_procedure": {
+  "statut": "à fournir par un relecteur du pays",
+  "regles": [],
+  "note": "Aucun délai de procédure n’est calculé pour ce droit : à fournir par un relecteur du pays, avec sa source."
+ },
+ "fonctions": {
+  "masquees": [
+   "rpva_ebarreau",
+   "acte_avocat_electronique",
+   "controles_siren_tva",
+   "modeles_metier_fr",
+   "delais_fr",
+   "carpa",
+   "registres_fr",
+   "lre_fr",
+   "efacture_fr",
+   "delais_qc",
+   "taxes_tps_tvq",
+   "fideicommis",
+   "loi25",
+   "registres_qc",
+   "formulaires",
+   "cessions",
+   "corporate",
+   "missions_complexes",
+   "prescriptions"
+  ],
+  "montrees": []
+ },
+ "a_fournir": [
+  "État applicable",
+  "délais de procédure",
+  "jours fériés de l’État",
+  "taxes de vente",
+  "mentions de facture"
+ ]
+}

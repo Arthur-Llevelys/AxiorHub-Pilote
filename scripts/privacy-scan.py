@@ -28,6 +28,7 @@ EXCLUDED_FILES |= {'LICENSES/GPL-3.0-piper-tts-espeak-ng.txt', 'LICENSES/Apache-
 EXCLUDED_FILES |= {'LICENSES/MIT-markitdown.txt', 'LICENSES/markitdown56118-dependances.txt', 'LICENSES/GPL-2.0-pandoc.txt'}   # 5.6.118 (lot P) : textes de licence de MarkItDown, de ses dépendances et de Pandoc (intacts)
 EXCLUDED_FILES |= {'LICENSES/MIT-llama.cpp.txt'}   # 5.6.118 (lot E2) : texte de licence de llama.cpp (llama-server téléchargé à la demande, intact)
 EXCLUDED_FILES |= {'.carte-tests.json', '.durees-tests.json'}   # 5.6.118 : fichiers de travail du lanceur de tests (ignorés par git, jamais publiés)
+EXCLUDED_FILES |= {'scripts/pyhanko-requirements.txt'}   # 5.6.121 (lot SG) : noms de paquets et empreintes SHA-256 seulement (une empreinte contient une suite prise pour un numéro)
 EXCLUDED_ROOTS += ('agent/static/excalidraw56103/',)   # 5.6.103 (lot T) : morceaux et polices d'Excalidraw (empreintes : scripts/build-excalidraw.py --verifier)
 EXCLUDED_ROOTS += ('agent/static/wordcraft-0.18.1/',)   # 5.6.108 (lot W) : WordCraft, archive tierce inchangée (empreintes : wordcraft56108.FICHIERS ; noms générés pris pour des numéros)
 EXCLUDED_ROOTS += ('agent/static/gridcraft-0.19.1/', 'agent/static/pdfcraft-0.21.1/', 'agent/static/deckcraft-0.18.1/')   # 5.6.110 (lot E) : archives tierces inchangées (empreintes : craft56109.RELEASES)

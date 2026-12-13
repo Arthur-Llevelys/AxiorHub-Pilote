@@ -59,6 +59,11 @@ SYSTEMD = Path('/etc/systemd/system')
 UNITES = ('axiorhub-openwebui-demande.path', 'axiorhub-openwebui-demande.service')
 DEMANDES = Path('/var/lib/axiorhub-mail-agent/openwebui')
 SERVICE = 'axiorhub-mail'
+# 5.6.121 (lot OW3) : fonctions d'Open WebUI qui doublent AxiorHub éteintes au premier démarrage (noms relevés dans les sources de la 0.14.0 ;
+# ignorés par la 0.13.5, sauf les automatisations qu'elle a déjà). Ensuite c'est la base d'Open WebUI qui compte : le réglage automatique
+# d'AxiorHub (``openwebui_reglage56112.DOUBLONS_AXIORHUB``) les éteint par l'API, sauf choix contraire de l'administrateur dans les Paramètres.
+ENV_DOUBLONS = ('ENABLE_CALENDAR_CALDAV=false', 'ENABLE_AUTOMATIONS=false', 'ENABLE_AUTOMATION_WEBHOOKS=false', 'ENABLE_TASKS=false',
+                'ENABLE_TEAMS=false')
 
 
 def lancer(args, delai=600, verifier=True):
@@ -98,7 +103,7 @@ def contenu_env(secret, origine_axiorhub, url_publique):
         raise RuntimeError('Origine d’AxiorHub illisible dans ui-auth.json.')
     lignes = ['WEBUI_SECRET_KEY=' + secret,
               "CONTENT_SECURITY_POLICY=frame-ancestors 'self' " + origine_axiorhub,
-              'DEFAULT_LOCALE=fr-FR', 'ENABLE_API_KEYS=true']
+              'DEFAULT_LOCALE=fr-FR', 'ENABLE_API_KEYS=true'] + list(ENV_DOUBLONS)
     if url_publique:
         lignes.append('WEBUI_URL=' + url_publique)
     return '\n'.join(lignes) + '\n'

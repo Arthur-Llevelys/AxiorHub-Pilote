@@ -1061,9 +1061,11 @@ def log_transmission(cfg, ps, messages):
                                 int(getattr(ps.known, 'revision', None) or 0), VERSION_DETECTEUR)).lastrowid
             db.execute('DELETE FROM pseudo540_log WHERE id NOT IN (SELECT id FROM pseudo540_log ORDER BY id DESC LIMIT 200)')
             db.commit()
-            return ident
         finally:
             db.close()
+        from .releve56121 import inscrire as _releve56121   # 5.6.121 (lot PS, PS2) : relevé « ce qui part » conservé (aucune purge automatique)
+        _releve56121(cfg, ps, messages, ident)
+        return ident
     except sqlite3.Error:
         return None
 
@@ -1084,6 +1086,8 @@ def noter_etat(cfg, ident, etat, recu=None, code='', retour=''):
             db.close()
     except (sqlite3.Error, ValueError, TypeError):
         pass
+    from .releve56121 import noter_etat as _etat56121   # 5.6.121 (lot PS, PS2) : même état réel dans le relevé (empreinte recalculée)
+    _etat56121(cfg, ident, etat, recu, code)
 
 
 def recent(state_dir, limit=20):

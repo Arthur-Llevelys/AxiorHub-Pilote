@@ -500,9 +500,14 @@ INTENTIONS = ('rendez_vous', 'accuse_reception', 'pieces', 'question')   # 5.6.1
 
 
 def request_reply(desk, uid, matter, instruction='', with_attachments=True, owner='cabinet', box=None, folder=None, without_matter=False, role='', expected_key='', validity=None,
-                  intention=''):
+                  intention='', travail='prepare_reply', extra=None):
     """Réponse demandée par l'avocat pour un courriel choisi : rapport créé ou complété (dossier choisi), puis travail
-    « prepare_reply » (sources du dossier, contrôle, dépôt vérifié dans Brouillons). Rien n'est envoyé."""
+    « prepare_reply » (sources du dossier, contrôle, dépôt vérifié dans Brouillons). Rien n'est envoyé.
+
+    5.6.121 (lot PC, PC1) : ``travail='prepare_draft'`` prépare le même projet SANS le déposer (« Préparer ma réponse » : dépôt sur geste
+    seulement) ; ``extra`` complète les arguments du travail (clés fermées : ``mode_projet``, ``style``, ``pec56121``)."""
+    if travail not in ('prepare_reply', 'prepare_draft'):
+        raise Stop('travail_inconnu')
     cfg = desk.c['mail']
     uid = _uid(uid)
     instruction = re.sub(r'[ \t]+', ' ', str(instruction or '')).strip()
@@ -551,10 +556,11 @@ def request_reply(desk, uid, matter, instruction='', with_attachments=True, owne
     known = state.get(key)
     if not known:
         state.set(key, digest(account + mail.mid), digest(account + mail.root), 'manual', 'reponse_demandee_par_avocat')
-    job = desk.enqueue('prepare_reply', {'key': key, 'matter': matter, 'instruction': instruction, 'pieces_jointes': 'oui' if with_attachments else '',
-                                         'sans_dossier': 'oui' if not matter else '', 'origine': 'boite5625',
-                                         **({'intention': intention} if intention in INTENTIONS else {}),   # 5.6.116 (E4) : « Proposer des rendez-vous » lit toujours l'agenda
-                                         **({'demande_par': str(owner), 'demande_role': str(role)} if role else {})}, priority=0)
+    job = desk.enqueue(travail, {'key': key, 'matter': matter, 'instruction': instruction, 'pieces_jointes': 'oui' if with_attachments else '',
+                                 'sans_dossier': 'oui' if not matter else '', 'origine': 'boite5625',
+                                 **({'intention': intention} if intention in INTENTIONS else {}),   # 5.6.116 (E4) : « Proposer des rendez-vous » lit toujours l'agenda
+                                 **({'demande_par': str(owner), 'demande_role': str(role)} if role else {}),
+                                 **{k: str(v) for k, v in (extra or {}).items() if k in ('mode_projet', 'style', 'pec56121')}}, priority=0)
     desk.audit('boite5625_reponse_demandee', {'key': key[:16], 'matter': matter, 'job': job, 'instruction': bool(instruction), 'attachments': bool(with_attachments)})
     return {'job_id': job, 'key': key, 'message': 'Réponse demandée à l’agent (travail n° %d). Elle arrivera dans « À relire » (dossier Brouillons) ; rien n’est envoyé.' % job}
 

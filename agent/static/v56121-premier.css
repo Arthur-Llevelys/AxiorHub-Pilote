@@ -1,0 +1,82 @@
+/* AxiorHub 5.6.121 (lot PL) — premier écran (v56121-premier.js) : « Confiez un travail », trois cartes, préparer ce poste, étapes du
+   travail fictif, brouillon à relire, « Et pour votre cabinet ? ». Variables --ax-* existantes ; clair et sombre ; 390 px ; moins d'animations. */
+.pl121{display:grid;gap:16px;max-width:1040px;min-width:0}
+.pl121 [hidden]{display:none!important}
+.pl121 h1{margin:0}
+.pl121 h2{margin:0 0 6px;font-size:1.15rem}
+.pl121-lead{margin:4px 0 10px;font-size:1.05rem}
+.pl121-muet{color:var(--ax-muted,#4b5563);font-size:14px;margin:4px 0}
+.pl121-confier{display:grid;gap:6px;min-width:0}
+.pl121-confier label{font-weight:600}
+.pl121-ligne{display:flex;gap:8px;min-width:0}
+.pl121-ligne input{flex:1 1 auto;min-width:0;min-height:40px;padding:6px 10px;font:inherit;border:1px solid var(--ax-line,#d0d7e2);border-radius:8px;
+  background:var(--ax-card,#fff);color:var(--ax-ink,#1b2430);box-sizing:border-box}
+.pl121-cartes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;min-width:0}
+.pl121-carte{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border:1px solid var(--ax-line,#d0d7e2);border-radius:10px;
+  background:var(--ax-card,#fff);min-width:0}
+.pl121-carte p{margin:0;flex:1 1 auto;overflow-wrap:anywhere}
+.pl121-carte .ax-btn{align-self:flex-start}
+.pl121-carte[data-pl121-carte="fictif"]{border-color:var(--ax-accent,#2f5bd3);box-shadow:0 0 0 1px var(--ax-accent,#2f5bd3) inset}
+.pl121-statut{min-height:1.2em;margin:0;font-size:14px;color:var(--ax-muted,#4b5563);overflow-wrap:anywhere}
+.pl121-statut.pl121-erreur{color:#b42318}
+.pl121-poste,.pl121-travail,.pl121-fin{padding:12px 16px;border:1px solid var(--ax-line,#d0d7e2);border-radius:10px;background:var(--ax-card,#fff);min-width:0}
+.pl121-pret{margin:0;font-weight:600;color:#17663a}
+.pl121-alerte{margin:6px 0;padding:6px 10px;border-left:3px solid #d4a106;background:#fff8d6;overflow-wrap:anywhere}
+.pl121-recap{margin:6px 0;padding-left:18px}
+.pl121-poste progress{width:100%;max-width:420px}
+.pl121-choix{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:8px 0}
+.pl121-option{display:grid;gap:6px;align-content:start;padding:10px 12px;border:1px solid var(--ax-line,#d0d7e2);border-radius:8px;min-width:0}
+.pl121-option h3{margin:0;font-size:1rem}
+.pl121-option p{margin:0}
+.pl121-option select{min-height:32px;max-width:100%}
+.pl121-option .ax-btn{justify-self:start}
+.pl121-case{display:flex;gap:6px;align-items:flex-start;font-size:14px}
+.pl121-technique{margin-top:8px;font-size:14px}
+.pl121-technique ul{margin:4px 0;padding-left:18px}
+.pl121-contexte{margin:4px 0 8px;font-size:14px}
+.pl121-courriel{display:grid;gap:4px}
+.pl121-courriel q{display:block;white-space:pre-wrap;padding:6px 10px;border-left:3px solid var(--ax-line,#d0d7e2);quotes:none}
+.pl121-etapes{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px}
+.pl121-etapes li{display:grid;grid-template-columns:20px auto 1fr;gap:4px 8px;align-items:baseline;min-width:0}
+.pl121-puce{width:12px;height:12px;border-radius:50%;border:2px solid var(--ax-line,#9aa4b2);display:inline-block;box-sizing:border-box}
+.pl121-etapes li[data-etat="en_cours"] .pl121-puce{border-color:var(--ax-accent,#2f5bd3);background:var(--ax-accent,#2f5bd3);animation:pl121-pulse 1s ease-in-out infinite}
+.pl121-etapes li[data-etat="fait"] .pl121-puce{border-color:#17663a;background:#17663a}
+.pl121-etapes li[data-etat="a_faire"] .pl121-lib{color:var(--ax-muted,#4b5563)}
+.pl121-detail{grid-column:3;font-size:13px;color:var(--ax-muted,#4b5563);overflow-wrap:anywhere}
+@keyframes pl121-pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.pl121-etapes li[data-etat="en_cours"] .pl121-puce{animation:none}}
+.pl121-resultat{display:grid;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--ax-line,#d0d7e2)}
+.pl121 .pl121-resultat h2{font-size:1.35rem;margin:0}
+.pl121-origine{margin:0;font-weight:600}
+.pl121-note{margin:0;padding:6px 10px;border-left:3px solid #d4a106;background:#fff8d6}
+.pl121-temps{margin:0;font-size:14px;color:var(--ax-muted,#4b5563)}
+.pl121-etiquette{font-size:14px;font-weight:600}
+.pl121-texte{width:100%;box-sizing:border-box;min-height:260px;padding:10px 12px;font:inherit;line-height:1.5;border:1px solid var(--ax-line,#d0d7e2);
+  border-radius:8px;background:var(--ax-card,#fff);color:var(--ax-ink,#1b2430);resize:vertical}
+.pl121-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pl121-simule{margin-top:8px;padding:8px 12px;border-radius:8px;background:var(--ep-f3effd,#f3effd)}
+.pl121-simule p{margin:0 0 6px}
+.pl121-reglages{list-style:none;margin:8px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px}
+.pl121-reglage a{display:grid;gap:2px;padding:10px 12px;border:1px solid var(--ax-line,#d0d7e2);border-radius:8px;text-decoration:none;color:inherit;height:100%;box-sizing:border-box}
+.pl121-reglage a:hover,.pl121-reglage a:focus-visible{border-color:var(--ax-accent,#2f5bd3)}
+.pl121-reglage span{font-size:14px;color:var(--ax-muted,#4b5563)}
+.pl121-plus-tard{margin:0;font-size:14px}
+.pl121-lien{margin:6px 0;font-size:14px}
+:root[data-theme="dark"] .pl121-alerte,:root[data-theme="dark"] .pl121-note{background:#3a3110;color:#fff3c4}
+:root[data-theme="dark"] .pl121-pret{color:#7fd6a4}
+:root[data-theme="dark"] .pl121-simule{background:#2b2147}
+:root[data-theme="dark"] .pl121-statut.pl121-erreur{color:#ff9b8f}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .pl121-alerte,:root:not([data-theme="light"]) .pl121-note{background:#3a3110;color:#fff3c4}
+  :root:not([data-theme="light"]) .pl121-pret{color:#7fd6a4}
+  :root:not([data-theme="light"]) .pl121-simule{background:#2b2147}
+  :root:not([data-theme="light"]) .pl121-statut.pl121-erreur{color:#ff9b8f}
+}
+@media (max-width:520px){
+  .pl121-ligne{flex-direction:column}
+  .pl121-ligne .ax-btn{align-self:flex-start}
+}
+/* 5.6.121 (lot QA, QA2) : « Vous exercez en France / au Québec » */
+.pl121-droit fieldset { border: 0; display: flex; flex-wrap: wrap; gap: .75rem; margin: .75rem 0 0; padding: 0; align-items: center; }
+.pl121-droit legend { float: left; font-weight: 600; margin-inline-end: .5rem; padding: 0; }
+.pl121-droit-choix { align-items: center; display: inline-flex; gap: .25rem; }

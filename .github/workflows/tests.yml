@@ -145,6 +145,8 @@ jobs:
           python-version: '3.12'
       - name: Dépendances du poste Windows
         run: python -m pip install --quiet -r scripts/windows-requirements.txt
+      - name: pyHanko (horodatage RFC 3161, versions et empreintes figées)
+        run: python -m pip install --quiet --no-deps --require-hashes -r scripts/pyhanko-requirements.txt
       - name: Tests du poste Windows (couche portable, session locale, lanceur, déploiement)
         shell: bash
         run: |
@@ -195,6 +197,8 @@ jobs:
         run: test "$(uname -m)" = "${{ matrix.arch }}"
       - name: Dépendances du poste macOS
         run: python -m pip install --quiet -r scripts/macos-requirements.txt
+      - name: pyHanko (horodatage RFC 3161, versions et empreintes figées)
+        run: python -m pip install --quiet --no-deps --require-hashes -r scripts/pyhanko-requirements.txt
       - name: Tests du poste macOS (chemins, LaunchAgent, trousseau réel, ouverture, outils, préparation du paquet)
         run: |
           set -o pipefail

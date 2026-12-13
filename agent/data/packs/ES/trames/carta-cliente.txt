@@ -1,0 +1,18 @@
+# Carta al cliente
+{{lugar}}, {{fecha}}
+Nuestra referencia: {{referencia}}
+Asunto: {{asunto}}
+Estimado/a cliente:
+## Situación del asunto
+{{situacion}}
+## Nuestra valoración
+{{valoracion}}
+[[si opciones]]
+## Opciones posibles
+{{opciones_texto}}
+[[fin]]
+## Próximos pasos
+{{proximos_pasos}}
+Quedamos a su disposición para cualquier aclaración.
+Atentamente,
+{{firmante}}

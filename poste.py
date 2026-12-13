@@ -206,6 +206,12 @@ def first_run(p):
     return not nc.get('local_path') and 'example.com' in str(nc.get('url', 'example.com'))
 
 
+def chemin_ouverture(p):
+    """5.6.121 (lot PL2) : au premier lancement, le premier écran (« Confiez un travail », dossier fictif, ouvrir un dossier, configurer) ;
+    ensuite l'accueil. Paramètres n'est plus le point d'entrée : le guide détaillé reste derrière « Configurer »."""
+    return '/premiers-pas' if first_run(p) else '/'
+
+
 def probe(port, timeout=2):
     """Code HTTP de l'interface locale (401 = service prêt, authentification attendue) ou None."""
     try:
@@ -791,7 +797,7 @@ def main(argv=None):
             supervisor.stop()
             print('L’interface locale n’a pas démarré : consultez ' + str(p['logs'] / 'interface.log'), file=sys.stderr)
             return 1
-    path = '/parametres?rubrique=connexions&premier=1' if first_run(p) else '/'   # 5.6.24 (F19) : premier lancement guidé
+    path = chemin_ouverture(p)   # 5.6.24 (F19) : premier lancement guidé ; 5.6.121 (lot PL2) : premier écran unique, plus Paramètres
     if args.demo:   # 5.6.107 (lot M) : la découverte commence par le courriel ; « Quitter » arrête les services de la démo
         path = '/courriels'
         if supervisor:

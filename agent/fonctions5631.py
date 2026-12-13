@@ -50,6 +50,16 @@ FUNCTIONS = (
     ('verification', 'rechercher', '/verification', ('Vérifier', 'Citations', 'Contrôle des références'), ()),
     ('sources', 'rechercher', '/sources', ('Sources juridiques', 'Légifrance', 'Judilibre'), ()),
     ('veille', 'rechercher', '/veille', ('Veille juridique', 'Nouveautés'), ()),
+    ('propriete_industrielle', 'rechercher', '/propriete-industrielle', ('Marques', 'Brevets', 'Dessins et modèles', 'INPI', 'EUIPO', 'OEB',
+                                                                         'Antériorités', 'Recherche d’antériorités', 'Classes de Nice', 'Renouvellement de marque',
+                                                                         'Trademark search', 'Patent search'), ()),   # 5.6.121 (lot PI)
+    ('recherches_ouvertes', 'rechercher', '/recherches-ouvertes', ('Recherches ouvertes', 'OSINT', 'Sources ouvertes', 'Recherche sur une société',
+                                                                   'Recherche d’un débiteur', 'Vérifier un cocontractant', 'Conflit d’intérêts', 'Contrefaçon',
+                                                                   'WHOIS', 'RDAP', 'Nom de domaine', 'Wayback Machine', 'Archives du web', 'Certificats',
+                                                                   'Pseudonyme', 'Open source intelligence'), ()),   # 5.6.121 (lot OS)
+    ('signature_electronique', 'dossier', '/signature-electronique', ('Signature', 'Faire signer', 'Signer électroniquement', 'DocuSeal', 'Yousign', 'DocuSign',
+                                                                       'Certificat24', 'Acte d’avocat électronique', 'e-acte', 'Horodatage', 'Preuve de signature',
+                                                                       'eIDAS', 'Signature qualifiée', 'e-Barreau', 'RPVA', 'Electronic signature'), ()),   # 5.6.121 (lot SG)
     ('surveillance', 'rechercher', '/surveillance', ('Surveillance proactive', 'Surveillance', 'Alertes du cabinet', 'Alertes'), ('storage',)),
     ('engagements', 'communiquer', '/engagements', ('Engagements et suites', 'Promesses'), ('mail',)),
     ('accueil_administratif', 'communiquer', '/accueil-administratif', ('Accueil téléphonique', 'Twilio', 'WhatsApp'), ('telephony',)),
@@ -60,6 +70,8 @@ FUNCTIONS = (
     ('associations', 'communiquer', '/associations', ('Associations proposées', 'Adresse et dossier'), ('mail',)),
     ('orchestrateur', 'communiquer', '/orchestrateur-avis', ('Orchestrateur et avis', 'Notifications'), ('mail',)),
     ('missions', 'communiquer', '/missions', ('Missions', 'Confier une mission'), ('ai',)),
+    ('agents_ia', 'communiquer', '/agents-ia', ('Agents IA', 'Agents prêts à l’emploi', 'Créer un agent', 'Outils de l’IA', 'Plan d’outils',
+                                                 'Propositions de l’IA', 'Boîte à outils de l’IA'), ('ai',)),   # 5.6.121 (lots OT et AG)
     ('assistant', 'communiquer', '/assistant', ('Assistant', 'Conversation'), ('ai',)),
     ('cabinet', 'temps', '/cabinet', ('Gestion du cabinet',), ()),
     ('facturation', 'temps', '/facturation', ('Honoraires et facturation', 'Facturation et honoraires', 'Factures', 'Devis', 'Convention d’honoraires', 'Lettre de mission', 'Avoir',
@@ -92,6 +104,10 @@ FUNCTIONS = (
     ('preparation', 'modeles', '/preparation-proactive', ('Préparation proactive',), ()),
     ('memoire', 'modeles', '/memoire', ('Mémoire', 'Réponses envoyées'), ()),
     ('parametres', 'regler', '/parametres', ('Réglages', 'Connexions'), ()),
+    ('prereglages', 'regler', '/prereglages', ('Préréglage du cabinet', 'Cabinet individuel', 'Ce que l’assistant peut lire', 'Périmètre de lecture',
+                                                'Boîte dédiée'), ()),   # 5.6.121 (lot PM, PM1 et PM3)
+    ('ce_que_je_retiens', 'regler', '/ce-que-je-retiens', ('Ce que le logiciel a retenu de vous', 'Préférences retenues', 'Mon style',
+                                                            'Corrections apprises', 'Consignes permanentes', 'Mémoire'), ()),   # 5.6.121 (lot PM, PM4)
     ('guide_installation', 'regler', '/guide-installation', ('Installation', 'Configurer', 'Mise en route'), ()),
     ('guide_utilisation', 'regler', '/guide-utilisation', ('Aide', 'Mode d’emploi', 'Guide pratique'), ()),
     ('mise_en_service', 'regler', '/mise-en-service', ('Mise en service', 'Micro', 'Docker'), ()),
@@ -122,6 +138,8 @@ FUNCTIONS = (
                                               'Notes de réunion', 'Meeting', 'Minutes'), ()),   # 5.6.113 (lot 9) : enregistrer, transcrire et ranger le compte rendu (tout en local)
     ('traduction_directe', 'communiquer', '/traduction-directe', ('Traduction en direct', 'Traduction orale', 'Interprète', 'PolyTalk', 'Traduire une conversation',
                                                                  'Live translation'), ()),   # 5.6.113 (lot 10) : essai PolyTalk, visible seulement une fois activé
+    ('masquer_piece', 'regler', '/masquer-piece', ('Masquer une pièce', 'Anonymiser une pièce', 'Pseudonymiser', 'Caviarder un PDF', 'Caviardage',
+                                                  'Remettre les noms', 'Table de correspondance', 'Anonymisation locale', 'Redact'), ()),   # 5.6.121 (lot MP) : tout en local
 )
 INDEX = {row[0]: row for row in FUNCTIONS}
 # 5.6.101 (lot F, F01) : famille de chaque fonction (annexe A du cahier, décision D4 : regroupement tel quel), dans l'ordre des onglets de
@@ -146,7 +164,7 @@ FAMILLE = {
     'traduction_directe': 'talk',   # 5.6.113 (lot 10) : Traduction en direct (essai), à côté de la visioconférence
     'talk': 'talk',
     'contacts': 'contacts', 'contacts_crm': 'contacts', 'associations': 'contacts',
-    'assistant': 'assistant_missions', 'missions': 'assistant_missions', 'initiatives': 'assistant_missions', 'orchestrateur': 'assistant_missions',
+    'assistant': 'assistant_missions', 'missions': 'assistant_missions', 'agents_ia': 'assistant_missions', 'initiatives': 'assistant_missions', 'orchestrateur': 'assistant_missions',
     'accueil_administratif': 'accueil_telephonique', 'telephonie_bland': 'accueil_telephonique',   # 5.6.109 (I2) : téléphonie par IA (Bland)
     'mobile': 'telephone',
     'cabinet': 'gestion_cabinet', 'pilotage_mensuel': 'gestion_cabinet', 'tableau_de_bord': 'gestion_cabinet', 'contribution': 'gestion_cabinet', 'conflits': 'gestion_cabinet',
@@ -158,6 +176,11 @@ FAMILLE = {
     'parametres': 'parametres', 'mcp': 'parametres', 'routage': 'parametres', 'ecosysteme': 'parametres', 'administration': 'parametres',
     'mon_compte': 'mon_compte',
     'vue_ia': 'ia_confiance', 'gouvernance_ia': 'ia_confiance', 'tracabilite': 'ia_confiance', 'securite_ia': 'ia_confiance',
+    'propriete_industrielle': 'rechercher',   # 5.6.121 (lot PI)
+    'recherches_ouvertes': 'rechercher',   # 5.6.121 (lot OS)
+    'signature_electronique': 'pieces_contentieux',   # 5.6.121 (lot SG) : « Signature électronique », dernier onglet de la famille Pièces et contentieux
+    'masquer_piece': 'ia_confiance',   # 5.6.121 (lot MP) : « Masquer une pièce », dernier onglet de la famille IA et confiance
+    'prereglages': 'ia_confiance', 'ce_que_je_retiens': 'ia_confiance',   # 5.6.121 (lot PM) : derniers onglets de la famille IA et confiance
     'securite_serveur': 'securite', 'journal_audit': 'securite',
     'diagnostic': 'etat_depannage', 'etat_systeme': 'etat_depannage', 'qualite': 'etat_depannage', 'mise_en_service': 'etat_depannage', 'guide_installation': 'etat_depannage',
     'evaluations': 'evaluations', 'banc_essai': 'evaluations',
@@ -179,6 +202,38 @@ def _condition(fid):
         return bool(getattr(importlib.import_module('.' + module, __package__), fonction)())
     except Exception:   # noqa: BLE001 — en cas de doute : masquée
         return False
+
+
+def _permise_par_pack(fid):
+    """5.6.121 (lot PK) : « Toutes les fonctions » suit le pack de droit du cabinet (``packs56121.permise_contexte``) ; une fonction propre
+    au droit français (formulaires Cerfa, cessions de fonds de commerce, secrétariat juridique…) n'apparaît pas pour un autre droit. Hors
+    requête ou en cas de panne : rien n'est masqué (comportement d'avant)."""
+    try:
+        from .packs56121 import permise_contexte
+        return permise_contexte(fid)
+    except Exception:   # noqa: BLE001
+        return True
+# 5.6.121 (lot PF, constat R5) : pour un cabinet d'un autre droit que le droit français, les descriptions qui citent une institution ou une
+# procédure française sont remplacées (texte traduit par le dictionnaire des écrans) et les anciens noms français ne servent plus à la recherche.
+DESC_HORS_FR = {
+    'signature_electronique': 'Faire signer un document du dossier : DocuSeal ou prestataire qualifié ; horodatage et preuve exportable',
+    'propriete_industrielle': 'Antériorités, suivi des titres et brevets dans les registres officiels ; pistes à vérifier',
+    'prereglages': 'Un préréglage métier appliqué sur accord, et ce que l’assistant peut lire : un dossier ou une boîte dédiée',
+    'contribution': 'Honoraires encaissés (avant taxes) par personne, relevé mensuel, rétrocession indicative',
+}
+ALIAS_FRANCAIS = frozenset(('e-Barreau', 'RPVA', 'Acte d’avocat électronique', 'e-acte', 'INPI', 'Infogreffe', 'BODACC', 'Légifrance', 'Judilibre', 'Cerfa',
+                            '2759-SD', '2672-SD', 'Injonction de payer', 'Aide juridictionnelle', 'Portail des juridictions', 'Registre des sociétés'))
+
+
+def droit_contexte():
+    """Dossier de pack du droit du cabinet de la requête en cours ; ``FR`` hors requête ou en cas de panne (comportement d'avant)."""
+    try:
+        from .packs56121 import droit_contexte as _d
+        return _d()
+    except Exception:   # noqa: BLE001
+        return 'FR'
+
+
 # 5.6.102 (lot N) : accès principaux du menu servis hors du registre (aucune famille, aucun onglet) mais trouvables par Ctrl+K, sous leur
 # nom et leurs anciens noms : la messagerie interne (5.6.50), renommée « Messagerie instantanée ». Le registre figé n'est pas touché.
 HORS_REGISTRE = (('messagerie', '/messagerie', ('Messagerie', 'Messagerie du cabinet', 'Messages internes', 'Discussion interne', 'Chat',
@@ -188,6 +243,9 @@ HORS_REGISTRE = (('messagerie', '/messagerie', ('Messagerie', 'Messagerie du cab
                 # rubrique « Données et conservation » des Paramètres (point d'extension ``donnees_extensions56113``)
                 ('donnees_personne', '/donnees-personne', ('Données d’une personne', 'Droit d’accès', 'Droit à l’effacement', 'Portabilité', 'Anonymiser',
                                                            'RGPD', 'Demande d’une personne', 'Personal data')),
+                ('repartition', '/repartition', ('Répartition et charge', 'Charge de travail', 'Réaffecter un dossier', 'Circuit de validation',
+                                                 'Validation interne', 'Workload', 'Allocation')),   # 5.6.121 (lot CO)
+                ('demandes_personnes', '/demandes-personnes', ('Demandes des personnes', 'Demande d’accès', 'Droit d’opposition', 'Délai d’un mois', 'RGPD', 'Data subject requests')),   # 5.6.121 (lot RG)
                 ('envois_externes', '/envois-externes', ('Envois vers l’extérieur', 'Sous-traitants', 'Transferts hors UE', 'RGPD', 'Journal des envois',
                                                          'Prestataires', 'Data sent outside')),)
 # Étape du guide d'installation qui configure chaque capacité (NV04 : « Configurer » ouvre directement l'étape pertinente).
@@ -218,6 +276,8 @@ def visible(role, route, fid=''):
     fid = fid or next((row[0] for row in FUNCTIONS if row[2] == route), '')
     if fid in CONDITIONNELLES and not _condition(fid):
         return False
+    if not _permise_par_pack(fid):   # 5.6.121 (lot PK) : fonction masquée par le pack du droit du cabinet (metier.json), pour tous les rôles
+        return False
     if not role or role == 'administrateur':
         return True
     if fid in ROLES and role not in ROLES[fid]:
@@ -229,12 +289,16 @@ def visible(role, route, fid=''):
 def entries(cfg=None, role='administrateur', lang=None):
     caps = capabilities(cfg)
     out = []
+    hors_fr = droit_contexte() != 'FR'                         # 5.6.121 (lot PF) : descriptions et anciens noms sans institution française
     for fid, group, route, aliases, needs in FUNCTIONS:
         if not visible(role, route, fid):
             continue
         missing = [c for c in needs if c not in caps]
+        if hors_fr:
+            aliases = tuple(a for a in aliases if a not in ALIAS_FRANCAIS)
         out.append({'id': fid, 'group': group, 'route': route, 'aliases': aliases, 'missing': missing, 'famille': FAMILLE.get(fid, ''),
-                    'label': i18n.t('fn.%s.label' % fid, lang), 'desc': i18n.t('fn.%s.desc' % fid, lang),
+                    'label': i18n.t('fn.%s.label' % fid, lang),
+                    'desc': DESC_HORS_FR[fid] if hors_fr and fid in DESC_HORS_FR else i18n.t('fn.%s.desc' % fid, lang),
                     'help': fid, 'configure': ('/guide-installation?etape=' + GUIDE_STEP[missing[0]]) if missing else ''})
     return out
 

@@ -283,7 +283,11 @@ def page(desk, prefix, owner, morceaux):
         col = style + morceaux['composeur'] + col
     pause = pause_html(desk, prefix, owner) + _notes_html(desk, prefix, owner, role_courant())
     note = ('<p class="c530-note">%d bloc(s) masqué(s) sur cette page. Vous pouvez les rétablir dans « Personnaliser cette page ».</p>' % len(prefs['masques'])) if prefs['masques'] else ''
-    bandeau, carte, accueil_js = entete_accueil(desk, prefix, owner, role_courant(), morceaux['date'])     # 5.6.96 (F01-F04, I01) : salutation, heure, météo
+    from . import aujourdhui56121 as u121      # 5.6.121 (lot UI) : présentation « Essentiel » (défaut) ou « Complet », choisie par la personne
+    essentiel = u121.presentation(desk, owner) == 'essentiel'
+    bandeau, carte, accueil_js, avatar = entete_accueil(desk, prefix, owner, role_courant(), morceaux['date'], avatar_a_part=True)     # 5.6.96 (F01-F04, I01) : salutation, heure, météo
+    if not essentiel:
+        carte, avatar = avatar + carte, ''
     from . import aujourdhui56101     # 5.6.101 (lot P) : bandeau de sécurité du serveur sous l'en-tête (lot S) ; blocs différés et leur script
     securite = aujourdhui56101.bandeau_securite(desk, prefix, owner, role_courant())
     if nouvelle56100 and accueil_js:
@@ -298,12 +302,22 @@ def page(desk, prefix, owner, morceaux):
     tete_avatar = ''      # 5.6.120 (lot AV) : grille de l'en-tête à trois zones quand la carte de l'avatar est là (deux si la météo est absente)
     if 'data-f120-avatar' in carte:
         tete_avatar = ' f120-tete' + ('' if 'f96-meteo' in carte else ' f120-sans-meteo')
-    return ('<div class="c530 a89%s" id="c530" data-prefix="%s"%s><header class="c530-top a89-tete f96-tete%s"><div class="f96-identite"><h1>Aujourd’hui</h1>%s</div>'
-            '<div class="a89-commandes">%s<div class="c530-statusbar" id="c530-header">%s</div>%s</div>%s</header>%s'
-            '%s%s<div class="a89-layout"><div class="a89-principal">%s<div class="c530-cols c5657-cols">%s</div></div><div class="a89-cote" role="complementary" aria-label="Journée et activité">%s%s%s%s</div></div>%s%s%s%s%s</div>') % (
-        ' f100' if nouvelle56100 else '', e(prefix, quote=True), accent, tete_avatar, bandeau, pause, morceaux['entete'], commande_html(prefix, recherche=not nouvelle56100), carte, securite,
+    # 5.6.121 (lot UI) : en « Essentiel », le titre et l'avatar passent dans l'en-tête simple ; tout le reste de la page (mêmes blocs, mêmes
+    # identifiants, mêmes scripts) est rendu derrière « Tout voir », masqué ; en « Complet », la page d'avant et le bouton « Essentiel »
+    titre = '' if essentiel else '<h1>Aujourd’hui</h1>%s' % u121.bascule_html(prefix, 'complet')
+    contenu = ('<header class="c530-top a89-tete f96-tete%s"><div class="f96-identite">%s%s</div>'
+               '<div class="a89-commandes">%s<div class="c530-statusbar" id="c530-header">%s</div>%s</div>%s</header>%s'
+               '%s%s<div class="a89-layout"><div class="a89-principal">%s<div class="c530-cols c5657-cols">%s</div></div><div class="a89-cote" role="complementary" aria-label="Journée et activité">%s%s%s%s</div></div>%s%s') % (
+        tete_avatar, titre, bandeau, pause, morceaux['entete'], commande_html(prefix, recherche=not nouvelle56100), carte, securite,
         tete, rang, travail_carte(desk, prefix, differe=True) + suivi, col, morceaux['matin'], ''.join(_item(k, blocs[k]) for k in cote), bandeaux_html(morceaux['bandeaux']),
-        cote_bas, bas_html, pied, morceaux['tiroir'], plis_js, accueil_js + aujourdhui56101.script_html(prefix))
+        cote_bas, bas_html, pied)
+    if essentiel:
+        contenu = u121.essentiel_html(desk, prefix, owner, role_courant(), avatar) + '<div class="u121-reste" id="u121-reste" hidden>%s</div>' % contenu
+    from .premiere_impression56121 import bandeau_html as _bandeau121   # 5.6.121 (lot PE) : droit « cadrage seulement » : limite annoncée en tête
+    contenu = _bandeau121(desk, 'aujourdhui', prefix=prefix) + contenu
+    return ('<div class="c530 a89%s" id="c530" data-prefix="%s"%s data-u121-presentation="%s">%s%s%s%s</div>') % (
+        ' f100' if nouvelle56100 else '', e(prefix, quote=True), accent, 'essentiel' if essentiel else 'complet', contenu,
+        morceaux['tiroir'], plis_js, accueil_js + aujourdhui56101.script_html(prefix) + u121.script_html(prefix))
 
 
 def rang_html(desk, prefix, owner, role, blocs, principal, cote, situation=''):
@@ -335,9 +349,10 @@ def rang_html(desk, prefix, owner, role, blocs, principal, cote, situation=''):
     return '<div class="f96-rang%s">%s%s</div>' % ('' if gauche and droite else ' f96-rang-seul', gauche, droite), principal, cote
 
 
-def entete_accueil(desk, prefix, owner, role, date_texte):
+def entete_accueil(desk, prefix, owner, role, date_texte, avatar_a_part=False):
     """5.6.96 (lot accueil) : bandeau « Bonjour {Prénom}, nous sommes le…, il est… » et options d'accueil (F01, F02), cellule météo à droite de
-    l'en-tête (F04) et script de l'heure, de la météo et des fenêtres flottantes (I02). Une erreur ne cache jamais la page : la date seule revient."""
+    l'en-tête (F04) et script de l'heure, de la météo et des fenêtres flottantes (I02). Une erreur ne cache jamais la page : la date seule revient.
+    5.6.121 (lot UI) : ``avatar_a_part`` rend aussi la carte de l'avatar à part (quatrième valeur), pour l'en-tête de la présentation « Essentiel »."""
     try:
         from . import accueil_web5696 as acc
         bandeau = acc.bandeau_html(desk, owner) + acc.options_html(desk, owner)
@@ -350,8 +365,11 @@ def entete_accueil(desk, prefix, owner, role, date_texte):
         except Exception:   # noqa: BLE001 — l'accueil s'affiche toujours
             import logging
             logging.getLogger(__name__).exception('carte de l’avatar 5.6.120')
-        return bandeau, avatar + acc.carte_html(desk, owner, role, prefix), volet_js(prefix) + '<script defer src="%s"></script>' % e(prefix + '/static/v5696-accueil.js', quote=True) + avatar_js
+        scripts = volet_js(prefix) + '<script defer src="%s"></script>' % e(prefix + '/static/v5696-accueil.js', quote=True) + avatar_js
+        if avatar_a_part:
+            return bandeau, acc.carte_html(desk, owner, role, prefix), scripts, avatar
+        return bandeau, avatar + acc.carte_html(desk, owner, role, prefix), scripts
     except Exception:   # noqa: BLE001 — l'accueil s'affiche toujours
         import logging
         logging.getLogger(__name__).exception('bandeau de l’accueil 5.6.96')
-        return '<p class="c530-date">%s</p>' % e(date_texte), '', ''
+        return ('<p class="c530-date">%s</p>' % e(date_texte), '', '') + (('',) if avatar_a_part else ())

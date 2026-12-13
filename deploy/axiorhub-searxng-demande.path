@@ -1,0 +1,9 @@
+[Unit]
+Description=AxiorHub Pilote — demande d’action sur SearXNG déposée depuis les Paramètres
+
+[Path]
+PathExists=/var/lib/axiorhub-mail-agent/searxng-serveur/demande.json
+Unit=axiorhub-searxng-demande.service
+
+[Install]
+WantedBy=multi-user.target

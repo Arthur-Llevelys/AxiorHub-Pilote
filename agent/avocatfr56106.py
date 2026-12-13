@@ -649,6 +649,8 @@ def section_html(desk, prefix, owner, role, env=None):
     env = env or {}
     statut, phrase = etat_texte(desk)
     s = etat(desk)
+    if not s['avocat'] and not _droit_francais(desk):   # 5.6.121 (lot PE) : messagerie du CNB proposée aux cabinets de droit français seulement
+        return ''
     corps = '<p class="%s" role="status">%s</p>' % ({'ok': 'ax-ok', 'echec': 'ax-alert', 'a_tester': 'ax-alert'}.get(statut, 'ax-muted'), e(phrase))
     corps += ('<p>Confirmez ou corrigez votre adresse, saisissez votre mot de passe applicatif, puis « Tester ». Les serveurs de la messagerie du CNB '
               'sont déjà réglés.</p>')
@@ -684,12 +686,23 @@ def section_html(desk, prefix, owner, role, env=None):
             '</section>') % corps
 
 
+def _droit_francais(desk):
+    """5.6.121 (lot PE) : cabinet de droit français (la messagerie @avocat.fr du CNB ne concerne que lui) ; vrai en cas de panne."""
+    try:
+        from .juridiction56120 import droit_cabinet
+        return droit_cabinet(desk) == 'FR'
+    except Exception:   # noqa: BLE001
+        return True
+
+
 def carte_guide(desk, env, prefix, admin=False, owner=''):
     """Carte de l'étape « Messagerie » du guide de mise en service (``guide5631.CARTES['avocatfr']``), en tête de l'étape."""
     from .web567 import actor
     owner = owner or actor(env or {})[0]
-    return '<section class="g5631-sub af106-guide"><h3>Adresse @avocat.fr (CNB)</h3>%s</section>' % (
-        section_html(desk, prefix, owner, 'administrateur' if admin else 'avocat', env))
+    corps = section_html(desk, prefix, owner, 'administrateur' if admin else 'avocat', env)
+    if not corps:   # 5.6.121 (lot PE) : rien pour un cabinet d'un autre droit
+        return ''
+    return '<section class="g5631-sub af106-guide"><h3>Adresse @avocat.fr (CNB)</h3>%s</section>' % corps
 
 
 carte_guide.avec_compte = True   # guide5631._carte : le compte de la personne est transmis

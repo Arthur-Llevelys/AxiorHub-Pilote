@@ -1,0 +1,254 @@
+/* AxiorHub 5.6.121 (lot UI) — page Aujourd'hui : présentation « Essentiel » ou « Complet », « Tout voir », « Me résumer ma journée »,
+   avatar vivant au repos (``aujourdhui56121``, ``v56121-aujourdhui.css``).
+   - Bouton de présentation (« Affichage complet » / « Essentiel ») : le choix est enregistré pour la personne (route accueil/presentation),
+     puis la page est rechargée ; si l'enregistrement échoue, le lien montre l'autre présentation pour cet affichage seulement.
+   - « Tout voir » déplie, dans la même page, le reste d'Aujourd'hui (rendu par le serveur, masqué) ; une ancre vers un bloc masqué le déplie.
+   - « Me résumer ma journée » : lecture vocale du texte écrit par le serveur (phrase d'accueil et cartes) par le mécanisme existant
+     (window.axiorhubVoix.speak) ; JAMAIS de micro ; un second clic arrête la lecture. L'avatar réfléchit puis parle pendant la lecture.
+   - Avatar au repos (carte ``[data-f121-vivant]``, les deux présentations) : regard qui suit discrètement le pointeur (quelques pixels, à chaque
+     mouvement seulement, aucune boucle) ; rien avec « moins d'animations », rien pendant une saisie ou quand l'onglet est caché
+     (``:root[data-u121-cache]`` suspend aussi la respiration et le geste d'accueil en CSS).
+   5.6.121 (lot PB, bureau de l'avocat) :
+   - « Confiez un travail » : le bouton « Confier » n'apparaît qu'une fois le travail écrit (Entrée suffit) ; la demande part vers
+     accueil/confier (clé d'idempotence par demande) ; la réponse est dite dans la zone d'état (message, précision demandée avec les dossiers
+     proposés, lien vers le résultat, marche à suivre sans IA prête) ; « Voir le plan de travail » (sur demande seulement) ouvre le plan
+     proposé dans une boîte de dialogue ; rien n'est exécuté par ce plan.
+   - Ouverture directe : un clic sur une ligne des listes ouvre le brouillon, le document ou la décision (fenêtre de travail existante,
+     v5696-accueil.js) avec un effet de zoom sobre depuis la ligne ; aucun avec « moins d'animations ».
+   Aucune requête hors de l'enregistrement du choix et du travail confié ; aucun texte écrit ici : les textes viennent de la page (traduits à la sortie). */
+(racine => {
+  'use strict';
+  const document = racine.document;
+  if (!document) return;
+  const meta = n => document.querySelector('meta[name="' + n + '"]')?.content || '';
+  const texte = k => String(document.querySelector('[data-u121-texte="' + k + '"]')?.textContent || '').trim();
+  const reduit = racine.matchMedia ? racine.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  const moinsDAnimations = () => Boolean(reduit && reduit.matches);
+  const racineDoc = document.documentElement;
+
+  /* ------------------------------------------------------------------ présentation choisie par la personne */
+  document.addEventListener('click', ev => {
+    const a = ev.target.closest && ev.target.closest('a[data-u121-bascule]');
+    if (!a || ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
+    ev.preventDefault();
+    const suite = a.getAttribute('href');
+    a.setAttribute('aria-busy', 'true');
+    racine.fetch(a.getAttribute('data-url'), {method: 'POST', credentials: 'same-origin',
+      headers: {'Content-Type': 'application/json', 'X-CSRF-Token': meta('axiorhub-csrf')}, body: JSON.stringify({presentation: a.getAttribute('data-u121-bascule')})})
+      .then(r => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
+      .then(() => { racine.location.href = suite.split('?')[0]; })
+      .catch(() => { racine.location.href = suite; });
+  });
+
+  /* ------------------------------------------------------------------ onglet caché, saisie en cours : aucune animation */
+  function enSaisie() {
+    const n = document.activeElement;
+    return Boolean(n && (n.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(n.tagName)));
+  }
+  function marquer() {
+    racineDoc.toggleAttribute('data-u121-cache', Boolean(document.hidden));
+    racineDoc.toggleAttribute('data-u121-saisie', enSaisie());
+  }
+  document.addEventListener('visibilitychange', marquer);
+  document.addEventListener('focusin', marquer);
+  document.addEventListener('focusout', () => setTimeout(marquer, 0));
+  marquer();
+
+  /* ------------------------------------------------------------------ regard qui suit le pointeur (avatar au repos, les deux présentations) */
+  const carte = document.querySelector('[data-f120-avatar="carte"][data-f121-vivant]');
+  const portrait = carte && carte.querySelector('.f120-av-portrait');
+  if (portrait) {
+    let x = 0, y = 0, prevu = 0;
+    const appliquer = () => {
+      prevu = 0;
+      if (moinsDAnimations() || document.hidden || enSaisie()) { portrait.style.removeProperty('--u121-rx'); portrait.style.removeProperty('--u121-ry'); return; }
+      const b = portrait.getBoundingClientRect();
+      if (!b.width) return;
+      const dx = x - (b.left + b.width / 2), dy = y - (b.top + b.height / 2), d = Math.hypot(dx, dy) || 1;
+      const force = Math.min(1, d / 600);                       // discret : quelques pixels au plus, jamais un suivi brusque
+      const max = b.width > 80 ? 4 : 2;
+      portrait.style.setProperty('--u121-rx', (dx / d * force * max).toFixed(2) + 'px');
+      portrait.style.setProperty('--u121-ry', (dy / d * force * max * 0.7).toFixed(2) + 'px');
+    };
+    document.addEventListener('pointermove', ev => {
+      x = ev.clientX; y = ev.clientY;
+      if (!prevu) prevu = racine.requestAnimationFrame(appliquer);
+    }, {passive: true});
+  }
+
+  /* ------------------------------------------------------------------ présentation « Essentiel » */
+  const u = document.querySelector('[data-u121]');
+  if (!u) return;
+  if (racineDoc.hasAttribute('data-u121-entree')) setTimeout(() => racineDoc.removeAttribute('data-u121-entree'), 1600);   // une seule fois
+  const reste = document.getElementById('u121-reste'), tout = u.querySelector('[data-u121-tout]');
+  function ouvrir(oui, cible) {
+    if (!reste || !tout) return;
+    reste.hidden = !oui;
+    tout.setAttribute('aria-expanded', String(oui));
+    tout.textContent = texte(oui ? 'masquer' : 'tout_voir') || tout.textContent;
+    if (oui) {
+      const vers = cible || reste;
+      vers.scrollIntoView({block: 'start', behavior: moinsDAnimations() ? 'auto' : 'smooth'});
+    }
+  }
+  tout?.addEventListener('click', ev => {
+    if (ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
+    ev.preventDefault();
+    ouvrir(Boolean(reste && reste.hidden));
+  });
+  function suivreAncre() {
+    let id = '';
+    try { id = decodeURIComponent(racine.location.hash.slice(1)); } catch (e) { id = ''; }
+    const cible = id && document.getElementById(id);
+    if (cible && reste && reste.contains(cible)) ouvrir(true, cible);
+  }
+  racine.addEventListener('hashchange', suivreAncre);
+  suivreAncre();
+
+  /* ------------------------------------------------------------------ « Me résumer ma journée » (lecture seule, jamais de micro) */
+  const bouton = u.querySelector('[data-u121-resumer]'), statut = u.querySelector('[data-u121-lecture]');
+  const avatar = nom => { try { racine.axiorhubAvatarAccueil120?.lecture?.(nom); } catch (e) { /* carte absente : la lecture continue */ } };
+  const propre = t => String(t || '').replace(/\s+/g, ' ').trim();
+  /* Texte lu : les éléments marqués par le serveur (phrase d'accueil, titre et lignes « À décider », prochain rendez-vous, nombre de documents
+     prêts), environ 20 secondes ; une ligne à deux parties (dossier, raison) est lue « dossier, raison ». */
+  function phrasesDe(n) {
+    const parties = n.hasAttribute('data-u121-phrase') ? [] : [...n.querySelectorAll(':scope > p, :scope > span')].map(x => propre(x.textContent)).filter(Boolean);
+    const t = parties.length > 1 ? parties.join(', ') : propre(n.textContent);
+    return t && !/[.!?…:]$/.test(t) ? t + '.' : t;
+  }
+  function texteResume() {
+    const morceaux = [];
+    u.querySelectorAll('[data-u121-dire]').forEach(n => { const t = phrasesDe(n); if (t) morceaux.push(t); });
+    return morceaux.join(' ').slice(0, 1200);
+  }
+  let enLecture = false;
+  function fin(message) {
+    enLecture = false;
+    avatar('');
+    racine.axiorhubVoix?.monitoriser?.(false);
+    bouton.setAttribute('aria-pressed', 'false');
+    bouton.textContent = texte('resumer') || bouton.textContent;
+    statut.textContent = message || '';
+  }
+  bouton?.addEventListener('click', async () => {
+    const V = racine.axiorhubVoix;
+    if (enLecture) { try { V?.stop?.(); } catch (e) { /* déjà arrêtée */ } fin(''); return; }
+    if (!V || typeof V.speak !== 'function') { statut.textContent = texte('indisponible'); return; }
+    enLecture = true;
+    bouton.setAttribute('aria-pressed', 'true');
+    bouton.textContent = texte('arreter') || bouton.textContent;
+    statut.textContent = texte('lecture');
+    avatar('reflexion');
+    try { V.monitoriser?.(true); } catch (e) { /* niveau sonore facultatif */ }
+    const debut = Date.now();
+    const parle = setInterval(() => {
+      if (!enLecture) { clearInterval(parle); return; }
+      if (V.speaking?.() && (Date.now() - debut > 700 || Number(V.niveau?.()) > 0.01)) { avatar('parole'); clearInterval(parle); }
+    }, 120);
+    let r = null;
+    try { r = await V.speak(texteResume(), {note: m => { statut.textContent = propre(m); }}); } catch (e) { r = {statut: 'erreur', erreur: e && e.message}; }
+    clearInterval(parle);
+    if (!enLecture) return;                                  // arrêtée par la personne : déjà remise au repos
+    fin(r && r.statut === 'termine' ? texte('fin') : (r && r.erreur ? propre(r.erreur) : ''));
+  });
+
+  /* ------------------------------------------------------------------ ouverture directe d'une ligne, avec un zoom sobre (lot PB, PB2) */
+  let zooms = 0;
+  document.addEventListener('click', ev => {
+    const a = ev.target.closest && ev.target.closest('a[data-u121-ouvrir]');
+    if (!a || ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey || moinsDAnimations()) return;
+    const b = a.getBoundingClientRect();
+    a.classList.add('u121-zoom');
+    setTimeout(() => a.classList.remove('u121-zoom'), 260);
+    if (!a.hasAttribute('data-f96-action')) return;
+    racine.requestAnimationFrame(() => racine.requestAnimationFrame(() => {
+      const d = document.querySelector('dialog.f96-fenetre[open]');
+      if (!d || typeof d.animate !== 'function') return;
+      const r = d.getBoundingClientRect();
+      const origine = Math.round(b.left + b.width / 2 - r.left) + 'px ' + Math.round(b.top + b.height / 2 - r.top) + 'px';
+      d.animate([{transform: 'scale(.92)', opacity: 0.55, transformOrigin: origine}, {transform: 'none', opacity: 1, transformOrigin: origine}],
+        {duration: 220, easing: 'cubic-bezier(.2, .7, .2, 1)'});
+      zooms += 1;
+    }));
+  });
+
+  /* ------------------------------------------------------------------ « Confiez un travail » (lot PB, § 10.00) */
+  const form = u.querySelector('form[data-u121-confier]');
+  const champ = form && form.querySelector('input[name=travail]');
+  const ok = form && form.querySelector('.u121-confier-ok');
+  const zone = form && form.querySelector('[data-u121-confier-etat]');
+  let cle = '', envoye = '', enCours = false;
+  const nouvelleCle = () => {
+    const brut = racine.crypto && racine.crypto.randomUUID ? racine.crypto.randomUUID() : Date.now().toString(16) + Math.random().toString(16).slice(2);
+    return ('b121-' + brut).replace(/[^A-Za-z0-9-]/g, '').slice(0, 64);
+  };
+  const majBouton = () => { if (!ok) return; const vide = !champ.value.trim(); ok.toggleAttribute('data-u121-vide', vide); ok.tabIndex = vide ? -1 : 0; };
+  const poster = (url, corps) => racine.fetch(url, {method: 'POST', credentials: 'same-origin',
+    headers: {'Content-Type': 'application/json', 'X-CSRF-Token': meta('axiorhub-csrf')}, body: JSON.stringify(corps)})
+    .then(r => r.json().catch(() => ({})).then(d => ({ok: r.ok, d: d || {}})));
+  const el = (nom, classe, txt) => { const n = document.createElement(nom); if (classe) n.className = classe; if (txt) n.textContent = txt; return n; };
+  function vider() { while (zone.firstChild) zone.removeChild(zone.firstChild); }
+  function lien(href, txt) { const a = el('a', 'u121-lien', txt); a.href = href; return a; }
+  function montrerPlan(texteTravail, dossier) {
+    let boite = document.getElementById('u121-plan');
+    if (!boite) {
+      boite = el('dialog', 'u121-plan'); boite.id = 'u121-plan'; boite.setAttribute('aria-labelledby', 'u121-plan-titre');
+      const h = el('h2', '', texte('plan')); h.id = 'u121-plan-titre';
+      const fermer = el('button', 'ax-btn ghost', texte('fermer') || '×'); fermer.type = 'button'; fermer.addEventListener('click', () => boite.close());
+      boite.append(h, el('p', 'u121-plan-etat'), el('ol', 'u121-plan-etapes'), fermer);
+      document.body.appendChild(boite);
+    }
+    const etat = boite.querySelector('.u121-plan-etat'), liste = boite.querySelector('.u121-plan-etapes');
+    while (liste.firstChild) liste.removeChild(liste.firstChild);
+    etat.textContent = texte('plan_attente');
+    if (!boite.open) boite.showModal();
+    poster(form.getAttribute('data-plan'), {texte: texteTravail, dossier: dossier || ''}).then(({ok: bon, d}) => {
+      etat.textContent = d.message || (bon ? '' : texte('erreur'));
+      (d.etapes || []).forEach(x => { const li = el('li', '', x.quoi + (x.pourquoi ? ' — ' + x.pourquoi : '')); liste.appendChild(li); });
+    }).catch(() => { etat.textContent = texte('erreur'); });
+  }
+  function afficher(d, bon, texteTravail) {
+    vider();
+    zone.appendChild(el('span', 'u121-confier-message', d.message || (bon ? '' : texte('erreur'))));
+    if (d.suite) zone.appendChild(el('span', 'u121-confier-suite', ' ' + d.suite));
+    if (d.lien) { zone.appendChild(document.createTextNode(' ')); zone.appendChild(lien(d.lien, texte('configurer') || d.lien)); }
+    if (bon && d.etat === 'question' && (d.choix || []).length) {
+      const choix = el('span', 'u121-choix'), sel = el('select', 'u121-choix-dossier'), b = el('button', 'ax-btn', texte('choisir'));
+      sel.setAttribute('aria-label', texte('dossier'));
+      d.choix.forEach(c => { const o = el('option', '', c.label || c.id); o.value = c.id; sel.appendChild(o); });
+      b.type = 'button';
+      b.addEventListener('click', () => {
+        b.disabled = true;
+        poster(form.getAttribute('data-preciser'), {mission: d.mission, dossier: sel.value})
+          .then(({ok: ok2, d: d2}) => afficher(d2, ok2, texteTravail)).catch(() => afficher({}, false, texteTravail));
+      });
+      choix.append(' ', sel, ' ', b);
+      zone.appendChild(choix);
+    }
+    if (bon && d.ouvrir) { zone.appendChild(document.createTextNode(' ')); zone.appendChild(lien(d.ouvrir, texte('ouvrir'))); }
+    if (bon && d.etat !== 'question' && texteTravail) {
+      const p = el('button', 'u121-lien u121-voir-plan', texte('plan')); p.type = 'button';
+      p.addEventListener('click', () => montrerPlan(texteTravail, ''));
+      zone.append(' ', p);
+    }
+    zone.toggleAttribute('data-erreur', !bon);
+  }
+  if (form && champ && zone) {
+    champ.addEventListener('input', majBouton);
+    majBouton();
+    form.addEventListener('submit', ev => {
+      ev.preventDefault();
+      const t = champ.value.replace(/\s+/g, ' ').trim();
+      if (!t || enCours) return;
+      if (t !== envoye || !cle) { cle = nouvelleCle(); envoye = t; }      // même texte renvoyé après une coupure : même clé (aucun doublon)
+      enCours = true;
+      form.setAttribute('aria-busy', 'true');
+      vider(); zone.appendChild(el('span', 'u121-confier-message', texte('envoi')));
+      poster(form.getAttribute('data-url'), {texte: t, cle: cle}).then(({ok: bon, d}) => {
+        afficher(d, bon, t);
+        if (bon) { champ.value = ''; cle = ''; envoye = ''; majBouton(); }
+      }).catch(() => afficher({}, false, t)).finally(() => { enCours = false; form.removeAttribute('aria-busy'); });
+    });
+  }
+  racine.axiorhubAujourdhui121 = {texteResume, ouvrir: oui => ouvrir(Boolean(oui)), zooms: () => zooms};   // essais (aucun effet de plus)
+})(typeof window !== 'undefined' ? window : globalThis);

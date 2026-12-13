@@ -1,0 +1,43 @@
+/* AxiorHub 5.6.121 (lot OS) — page « Recherches ouvertes » (v56121-osint.js) : dossier et finalité, « Ce qui part », pistes à vérifier (source,
+   date de lecture), rattachement au dossier, journal, réglages de l'administrateur. Variables --ax-* existantes ; clair et sombre ; 390 px. */
+.os121{display:grid;gap:12px;max-width:1100px;min-width:0}
+.os121 [hidden]{display:none!important}
+.os121 h1{margin:0}
+.os121 h2{margin:0 0 6px;font-size:1.1rem}
+.os121-form{display:grid;gap:10px;min-width:0}
+.os121 fieldset{border:1px solid var(--ax-line,#d0d7e2);border-radius:8px;padding:8px 12px;margin:0;min-width:0}
+.os121-ligne{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;min-width:0}
+.os121-champ{display:grid;gap:3px;flex:1 1 180px;min-width:0;font-size:14px}
+.os121-champ input,.os121-champ select{min-height:32px;padding:3px 8px;font:inherit;border:1px solid var(--ax-line,#d0d7e2);border-radius:6px;
+  background:var(--ax-card,#fff);color:var(--ax-ink,#1b2430);box-sizing:border-box;width:100%;min-width:0}
+.os121-cases{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0 0}
+.os121-case{display:inline-flex;gap:6px;align-items:flex-start;font-size:14px;min-width:0;overflow-wrap:anywhere}
+.os121-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}
+.os121-statut{font-size:14px;color:var(--ax-muted,#4b5563);overflow-wrap:anywhere}
+.os121-apercu,.os121-resultats,.os121-journal,.os121-reglages{border:1px solid var(--ax-line,#d0d7e2);border-radius:8px;padding:10px 12px;background:var(--ax-card,#fff);min-width:0}
+.os121-apercu ul{margin:0 0 6px;padding-left:18px}
+.os121-apercu code{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+.os121-sensible{padding:6px 8px;border-radius:6px;background:#fff4e5;color:#7a3a00;border:1px solid #f3c99b}
+.os121-avert{margin:0 0 8px;font-size:14px;padding:6px 8px;border-left:3px solid #d4a106;background:#fff8d6;overflow-wrap:anywhere}
+.os121-erreur{margin:0 0 6px;font-size:14px;color:#b42318;overflow-wrap:anywhere}
+.os121-liste{margin:0;padding-left:0;list-style:none;display:grid;gap:8px}
+.os121-piste{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;padding:8px;border:1px solid var(--ax-line,#d0d7e2);border-radius:6px;min-width:0}
+.os121-piste-corps{display:grid;gap:2px;min-width:0;font-size:14px;overflow-wrap:anywhere}
+.os121-piste-titre{font-weight:600}
+.os121-detail{font-size:13px}
+.os121-source{display:inline-block;padding:0 6px;margin-right:6px;border-radius:4px;background:var(--ep-f3effd,#f3effd);color:var(--ep-5b2bbf,#5b2bbf);font-size:12px;font-weight:600}
+.os121-lu{color:var(--ax-muted,#4b5563);font-size:13px}
+.os121-journal ul{margin:0;padding-left:18px;font-size:14px;display:grid;gap:3px;overflow-wrap:anywhere}
+.os121-reglages form{display:grid;gap:8px;margin:8px 0}
+.os121-reglages summary{cursor:pointer;font-weight:600}
+:root[data-theme="dark"] .os121-sensible{background:#3a2412;color:#ffd9b0;border-color:#7a4a1c}
+:root[data-theme="dark"] .os121-avert{background:#3a3110;color:#fff3c4}
+:root[data-theme="dark"] .os121-erreur{color:#ff9b8f}
+:root[data-theme="dark"] .os121-source{background:#2b2147;color:#d8ccff}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .os121-sensible{background:#3a2412;color:#ffd9b0;border-color:#7a4a1c}
+  :root:not([data-theme="light"]) .os121-avert{background:#3a3110;color:#fff3c4}
+  :root:not([data-theme="light"]) .os121-erreur{color:#ff9b8f}
+  :root:not([data-theme="light"]) .os121-source{background:#2b2147;color:#d8ccff}
+}
+@media (max-width:480px){.os121-champ{flex-basis:100%}.os121-piste{grid-template-columns:1fr}}

@@ -88,7 +88,11 @@ CONTROLES = {'livrables_indispensables': 'Chaque livrable indispensable est pré
              'aucun_envoi': 'Rien n’a été envoyé, déposé ni signé par AxiorHub'}
 NOTE = 'Rien n’est envoyé, déposé ni signé par AxiorHub : vous relisez et validez, puis vous envoyez vous-même depuis vos Brouillons.'
 MESSAGES = {
+    # 5.6.121 (audit 5.6.120, B120-04) : messagerie injoignable pendant le contrôle d'un brouillon — jamais un contrôle réussi
+    'verification_brouillon_indisponible': 'Le brouillon n’a pas pu être vérifié dans la messagerie : rien n’a été validé ni modifié, la mission reste à valider. '
+                                           'Réessayez après le rétablissement de la messagerie. Aucun document n’a été supprimé ni renvoyé.',
     'modele_inconnu': 'Ce modèle de mission n’existe pas, ou plus.',
+    'modele_autre_droit': 'Ce modèle de mission relève d’un autre droit que celui de ce dossier : il n’est ni proposé ni lancé ici.',
     'mission_absente': 'Mission introuvable, ou vous n’y avez pas accès.',
     'dossier_requis': 'Choisissez le dossier de cette mission : les documents, les parties et les livrables sont ceux d’un dossier.',
     'dossier_absent': 'Dossier introuvable, ou vous n’y avez pas accès.',
@@ -115,7 +119,8 @@ MESSAGES = {
 }
 STATUTS_HTTP = {'mission_absente': '404 Not Found', 'dossier_absent': '404 Not Found', 'modele_inconnu': '404 Not Found', 'route_inconnue': '404 Not Found',
                 'role_insuffisant': '403 Forbidden', 'origine_ou_csrf_refuse': '403 Forbidden', 'version_perimee': '409 Conflict',
-                'empreinte_perimee': '409 Conflict', 'requete_reutilisee_avec_autres_donnees': '409 Conflict', 'requete_trop_longue': '413 Payload Too Large'}
+                'empreinte_perimee': '409 Conflict', 'requete_reutilisee_avec_autres_donnees': '409 Conflict', 'requete_trop_longue': '413 Payload Too Large',
+                'verification_brouillon_indisponible': '503 Service Unavailable'}   # 5.6.121 (B120-04) : messagerie injoignable, rien de conclu
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS modeles_mission56120(id TEXT PRIMARY KEY, auteur TEXT NOT NULL, cle TEXT NOT NULL, modele TEXT NOT NULL,
   modele_version INTEGER NOT NULL DEFAULT 1, dossier TEXT NOT NULL DEFAULT '', origine TEXT NOT NULL DEFAULT '', instruction TEXT NOT NULL DEFAULT '',
@@ -325,6 +330,27 @@ def _cabinet(desk):
         pass
 
 
+# 5.6.121 (lot QB, QB4) : un modèle n'est proposé ni lancé que pour SON droit (droit du dossier, sinon du cabinet : ``juridiction56120``).
+# Un modèle « FR » (les vingt modèles métier, les trois parcours de base) seulement si le droit est 'FR' ; un modèle « QC » seulement si
+# le droit est 'CA-QC' ; pour un autre droit (cadrage seulement), aucun de ces modèles.
+DROITS_JURIDICTION = {'FR': 'FR', 'QC': 'CA-QC'}
+
+
+def droit_modele(m):
+    code = str((m or {}).get('droit') or 'FR')
+    return DROITS_JURIDICTION.get(code, code)
+
+
+def droit_applicable(desk, dossier=''):
+    """Droit qui filtre les modèles : celui du dossier, sinon celui du cabinet (``'FR'`` si illisible)."""
+    from .trames_defaut56121 import droit_de
+    return droit_de(desk, str(dossier or '') or None)
+
+
+def compatible(m, droit):
+    return droit_modele(m) == droit
+
+
 def modele(ident):
     m = MODELES.get(str(ident or ''))
     if not m:
@@ -332,23 +358,26 @@ def modele(ident):
     return m
 
 
-def catalogue():
-    """Modèles du registre (ordre de déclaration), pour la fiche du dossier, Produire et l'assistant."""
+def catalogue(droit=None):
+    """Modèles du registre (ordre de déclaration), pour la fiche du dossier, Produire et l'assistant ; ``droit`` donné : seulement les modèles
+    de ce droit (5.6.121, lot QB, QB4)."""
     return [{'id': m['id'], 'libelle': m['libelle'], 'statut': m['statut'], 'statut_libelle': STATUTS_MODELE[m['statut']], 'famille': m['famille'],
              'famille_libelle': FAMILLES[m['famille']], 'droit': m.get('droit', 'FR'),
              'objectif': m['objectif'], 'resultat': m['resultat'], 'etapes': [x['libelle'] for x in m['etapes']],
-             'livrables': [x['libelle'] for x in m['livrables'] if x['indispensable']]} for m in MODELES.values()]
+             'livrables': [x['libelle'] for x in m['livrables'] if x['indispensable']]} for m in MODELES.values() if droit is None or compatible(m, droit)]
 
 
 # ======================================================================================== instruction libre : intention reconnue par le code
-def candidats(texte):
+def candidats(texte, droit=None):
     """Identifiants de TOUS les modèles visés par une instruction libre (ordre du registre) : tous les mots d'un des groupes du modèle, aucun
-    de ses mots exclus. Le code décide, jamais un modèle de langage."""
+    de ses mots exclus. Le code décide, jamais un modèle de langage. ``droit`` donné : seulement les modèles de ce droit."""
     t = ' ' + re.sub(r'[^a-z0-9]+', ' ', fold(str(texte or '')[:4000])) + ' '
     if len(t.strip()) < 8:
         return []
     out = []
     for m in MODELES.values():
+        if droit is not None and not compatible(m, droit):
+            continue
         d = m['declencheurs']
         if any(' %s ' % x.strip() in t for x in d['exclus'] if x.strip()):
             continue
@@ -359,11 +388,11 @@ def candidats(texte):
     return out
 
 
-def detecter(texte):
+def detecter(texte, droit=None):
     """Identifiant du modèle visé par une instruction libre, ou '' : un seul modèle doit correspondre (5.6.120, MM3 : plusieurs modèles
     proches visés à la fois → aucune mission lancée, une question est posée par ``depuis_assistant``). Une demande ordinaire (question, devis
     seul, pièces) n'est pas prise."""
-    trouves = candidats(texte)
+    trouves = candidats(texte, droit)
     return trouves[0] if len(trouves) == 1 else ''
 
 
@@ -462,6 +491,8 @@ def lancer(desk, owner, role, data):
         raise Stop('dossier_absent')
     if not dossier:
         raise Stop('dossier_requis')
+    if not compatible(m, droit_applicable(desk, dossier)):   # 5.6.121 (lot QB, QB4) : un modèle d'un autre droit n'est jamais lancé
+        raise Stop('modele_autre_droit')
     ctx = data.get('context') if isinstance(data.get('context'), dict) else {}
     documents = _documents_choisis(dossiers[dossier], list(ctx.get('selected_documents') or data.get('documents') or []))
     mail_key = str(ctx.get('mail_key') or data.get('mail_key') or '')
@@ -498,6 +529,16 @@ def depuis_assistant(desk, data, owner, role=None):
     texte = str(data.get('instruction') or '').strip()
     _cabinet(desk)
     trouves = candidats(texte)
+    if not trouves:
+        return None
+    dossier = str(data.get('matter') or '')
+    if not dossier:
+        from .docrequest520 import rattachement
+        trouve = rattachement(desk, texte)
+        dossier = trouve['dossier']['id'] if trouve.get('dossier') else ''
+    # 5.6.121 (lot QB, QB4) : seuls les modèles du droit du dossier (sinon du cabinet) sont retenus ; aucun autre n'est déclenché
+    droit = droit_applicable(desk, dossier)
+    trouves = [i for i in trouves if compatible(MODELES[i], droit)]
     if len(trouves) > 1:   # 5.6.120 (MM3) : modèles proches visés à la fois (bail commercial ou rural…) : une question, aucune mission lancée
         noms = '\n'.join('– %s' % MODELES[i]['libelle'] for i in trouves[:6])
         return carte_fil(texte, MESSAGES['modele_ambigu'] + '\n' + noms, data, perimetre='dossier')
@@ -505,11 +546,6 @@ def depuis_assistant(desk, data, owner, role=None):
     if not ident:
         return None
     role = role or _role(desk, owner)
-    dossier = str(data.get('matter') or '')
-    if not dossier:
-        from .docrequest520 import rattachement
-        trouve = rattachement(desk, texte)
-        dossier = trouve['dossier']['id'] if trouve.get('dossier') else ''
     if not dossier:
         return carte_fil(texte, MESSAGES['dossier_requis'], data, perimetre='dossier')
     ctx = data.get('context') if isinstance(data.get('context'), dict) else {}
@@ -824,7 +860,10 @@ def verifier(desk, owner, role, ident):
     l'étape qui l'a produit « partielle » : rien n'est recréé ni redéposé ici (lecture seulement)."""
     row = _acces(desk, owner, role, ident)
     m = modele(row['modele'])
-    ecarts = controler_livrables(desk, m, row)
+    indisponibles = []
+    ecarts = controler_livrables(desk, m, row, indisponibles)
+    if indisponibles and not ecarts:   # 5.6.121 (B120-04) : rien de constaté, rien de conclu : la mission reste en l'état
+        raise Stop('verification_brouillon_indisponible')
     if ecarts:
         etapes = dict(row['etapes'])
         for lid, motif in ecarts.items():
@@ -838,11 +877,17 @@ def verifier(desk, owner, role, ident):
     row = _avancer(desk, owner, role, row)
     out = carte(desk, row, owner, role)
     out['modele120']['verification'] = {'ecarts': ecarts, 'le': _maintenant()}
+    if indisponibles:   # écarts réels enregistrés ; les brouillons non relus restent à vérifier (ni écart ni succès)
+        out['modele120']['verification'].update({'non_verifies': indisponibles, 'message': MESSAGES['verification_brouillon_indisponible']})
     return out
 
 
-def controler_livrables(desk, m, row):
-    """{livrable: motif} des écarts constatés (lecture seule)."""
+def controler_livrables(desk, m, row, indisponibles=None):
+    """{livrable: motif} des écarts constatés (lecture seule).
+
+    5.6.121 (audit 5.6.120, B120-04) : un brouillon qui n'a pas pu être relu (messagerie injoignable) n'est ni un écart ni un succès. Sans
+    liste ``indisponibles``, le contrôle s'arrête sur ``verification_brouillon_indisponible`` (une validation ne se fait jamais sur un contrôle
+    incomplet) ; avec une liste, le livrable y est ajouté et le contrôle des autres continue."""
     ecarts = {}
     client = None
     for lid, l in row['livrables'].items():
@@ -863,7 +908,11 @@ def controler_livrables(desk, m, row):
             try:
                 trouves = _brouillons(desk, preuve['message_id'])
             except Stop:
-                continue   # messagerie injoignable : rien n'est conclu (ni écart ni succès nouveau)
+                # Indisponibilité ≠ contrôle réussi, ni preuve de disparition du brouillon : états et corrections conservés.
+                if indisponibles is None:
+                    raise Stop('verification_brouillon_indisponible') from None
+                indisponibles.append(lid)
+                continue
             if len(trouves) != 1:
                 ecarts[lid] = 'Brouillon non retrouvé dans « Brouillons ».' if not trouves else 'Plusieurs brouillons portent le même identifiant.'
             elif preuve.get('piece_sha256') and [_sha(p.get_payload(decode=True) or b'') for p in _pieces(trouves[0].msg)] != [preuve['piece_sha256']]:
@@ -1460,9 +1509,7 @@ def a_lettre(ctx):
     if ctx.role not in Q.ROLES_ACTION:
         raise Stop('role_insuffisant')
     mods = Q.modeles(ctx.desk)
-    if not mods['lettre_mission']['valide']:
-        return {'etat': 'bloque', 'message': 'Aucun modèle Word « Lettre de mission » validé : importez la trame d’exemple ou le modèle du cabinet, '
-                                              'puis validez-le (Produire › Modèles). La mission reprendra ensuite.'}
+    defaut = not mods['lettre_mission']['valide']   # 5.6.121 (lot PM, PM2) : sans modèle validé, trame par défaut (dite), jamais de blocage
     et = Q.etat(ctx.desk, acteur, ctx.row['dossier'])
     par = {v['cle']: v for v in et['champs']}
     from .honoraires5653 import fmt
@@ -1483,6 +1530,8 @@ def a_lettre(ctx):
         libelles = {c['cle']: c['libelle'] for c in Q.CHAMPS}
         return {'etat': 'bloque', 'message': 'Questionnaire de mission incomplet : %s (fiche du dossier › Gestion › Convention et lettre de mission).'
                                               % ', '.join(libelles.get(k, k) for k in et['manquants_requis'])}
+    if defaut:
+        return _lettre_trame_defaut(ctx, Q, et)
     cle = ('mm120-%s-l%d' % (ctx.ident[:16], et['revision']))[:64]
     res = Q.produire(ctx.desk, acteur, ctx.row['dossier'], ['lettre_mission'], et['revision'], cle, ctx.client())
     p = next(x for x in res['productions'] if x['type_acte'] == 'lettre_mission')
@@ -1536,6 +1585,41 @@ def a_lettre(ctx):
         recus['fichier_lettre_pdf'] = pdf
     return {'etat': 'fait', 'livrables': livrables, 'recus': recus, 'reste': reste,
             'message': 'Lettre de mission produite sur le modèle du cabinet (Word contrôlé et rouvert, PDF contrôlé).'}
+
+
+def _lettre_trame_defaut(ctx, Q, et):
+    """5.6.121 (lot PM, PM2) : lettre de mission sur la TRAME PAR DÉFAUT quand aucun modèle « Lettre de mission » du cabinet n'est validé :
+    zones remplies avec les valeurs du questionnaire de mission (jamais une valeur d'exemple), Word contrôlé, écrit, relu et inscrit ; PDF du
+    texte du Word par le générateur intégré, rouvert et contrôlé. Le résultat dit « trame par défaut »."""
+    from . import trames_defaut56121 as TD
+    from .pieces56117 import pdf_texte
+    valeurs = Q.valeurs_zones(ctx.desk, et)
+    droit = droit_applicable(ctx.desk, ctx.row['dossier'])   # 5.6.121 (lot QB, QB3)
+    raw, _controle, nom_trame = TD.remplir_defaut('lettre_mission', valeurs, droit)
+    client_nom = next((v['affichage'] for v in et['champs'] if v['cle'] == 'client_nom'), '') or 'client'
+    titre = re.sub(r'[\\/:*?"<>|\x00-\x1f]+', ' ', 'Lettre de mission %s (trame par défaut)' % client_nom).strip()[:150]
+    w = _ecrire_livrable(ctx, titre + '.docx', raw, DOCX, 'convention', 'Lettre de mission (trame par défaut)', 'lettre_word_defaut')
+    livrables = {'lettre_word': {'etat': 'pret', 'libelle': 'Lettre de mission (Word, trame par défaut)', 'etape': ctx.etape['id'], 'chemin': w['chemin'],
+                                 'nom': w['nom'], 'sha256': w['sha256'], 'taille': w['taille'], 'document_id': w['document_id'], 'version_id': w['version_id'],
+                                 'apercu': ' '.join(x for x in _texte_docx(raw) if x.strip())[:400], 'trame_defaut': True}}
+    paragraphes = [x for x in _texte_docx(raw) if x.strip()]
+    raw_pdf = pdf_texte([(i == 0, 13.0 if i == 0 else 10.5, x) for i, x in enumerate(paragraphes)], 'Lettre de mission')
+    presentes = set(TD.zones(TD.trame('lettre_mission', droit)[1]))
+    zones_pdf = {k: v for k, v in valeurs.items() if k in presentes and str(v or '').strip()}
+    controle = Q.verifier_pdf(raw_pdf, zones_pdf)
+    if not controle['lisible']:
+        return {'etat': 'partiel', 'message': 'PDF illisible à la relecture : rien n’est joint.', 'livrables': livrables}
+    pdf = _ecrire_livrable(ctx, titre + '.pdf', raw_pdf, PDF, 'convention', 'Lettre de mission (PDF, trame par défaut)', 'lettre_pdf')
+    pdf.update(pages=controle['pages'], mode='integre', docx_sha256=w['sha256'], manquants=controle['manquants'])
+    livrables['lettre_pdf'] = {'etat': 'pret', 'libelle': 'Lettre de mission (PDF rouvert et contrôlé, trame par défaut)', 'etape': ctx.etape['id'],
+                               'chemin': pdf['chemin'], 'nom': pdf['nom'], 'sha256': pdf['sha256'], 'taille': pdf['taille'], 'pages': pdf.get('pages', 0),
+                               'document_id': pdf['document_id'], 'version_id': pdf['version_id'], 'mode': 'integre'}
+    reste = ['Trame par défaut d’AxiorHub utilisée : aucun modèle « Lettre de mission » du cabinet n’est encore validé (Produire › Modèles).',
+             'PDF produit sans LibreOffice (mise en page simplifiée du texte du Word) : relisez-le avant l’envoi.']
+    if pdf.get('manquants'):
+        reste.append('PDF : valeurs non retrouvées à la relecture (%s), à relire.' % ', '.join(pdf['manquants'])[:200])
+    return {'etat': 'fait', 'livrables': livrables, 'recus': {'trame': 'defaut', 'trame_nom': nom_trame, 'fichier_lettre_pdf': pdf}, 'reste': reste,
+            'message': 'Lettre de mission préparée sur la trame par défaut d’AxiorHub (aucun modèle du cabinet validé) : Word et PDF contrôlés, à relire.'}
 
 
 @action('devis.factures', libelle='Devis en brouillon (Honoraires et facturation)')
@@ -1651,9 +1735,10 @@ def importer_trame_contrat(desk, acteur, role, cle):
     return M.importer(desk, acteur, role, raw, nom, 'contrat', 'FR', '', 'exemple', str(cle or ''), exemple=True)
 
 
-def _modele_valide(desk, type_acte):
-    from . import modele_docx56109 as M
-    return next((r for r in M.lister(desk) if r['type_acte'] == type_acte and r['etat'] == 'valide'), None)
+def _modele_valide(desk, type_acte, droit='FR'):
+    """Modèle Word validé du cabinet pour ce type d'acte ET ce droit (5.6.121, lot QB, QB3 : ``trames_defaut56121.modele_cabinet``)."""
+    from . import trames_defaut56121 as TD
+    return TD.modele_cabinet(desk, type_acte, droit)
 
 
 @action('projet.trame', distante=True, libelle='Projet sur la trame du cabinet (styles conservés)')
@@ -1664,8 +1749,10 @@ def a_projet(ctx):
     from . import modele_docx56109 as M
     from .membres5650 import viewer_hidden
     type_acte = ctx.parametres.get('type_acte', 'contrat')
-    mod = _modele_valide(ctx.desk, type_acte)
-    if not mod:
+    droit = droit_applicable(ctx.desk, ctx.row['dossier'])   # 5.6.121 (lot QB, QB3) : trame du droit du dossier
+    mod = _modele_valide(ctx.desk, type_acte, droit)
+    from . import trames_defaut56121 as TD   # 5.6.121 (lot PM, PM2) : sans trame validée du cabinet, la trame par défaut sert (et le résultat le dit)
+    if not mod and type_acte not in TD.TRAMES:
         return {'etat': 'bloque', 'message': 'Aucun modèle Word « %s » validé : importez la trame du cabinet (ou la trame d’exemple), puis validez-la '
                                               '(Produire › Modèles). La mission reprendra ensuite.' % M.TYPES_ACTE.get(type_acte, type_acte)}
     lecture = (ctx.row['etapes'].get(ctx.parametres.get('etape_document', 'lecture')) or {}).get('recus') or {}
@@ -1678,6 +1765,8 @@ def a_projet(ctx):
                'dossier_reference': str(d.get('id')), 'parties': '%s (%s)' % (ctx.valeur('client_nom') or matter_display(d), ctx.valeur('position_client')),
                'clauses': '\n'.join(clauses)[:60000], 'points_a_arbitrer': str(ctx.valeur('points_prioritaires') or 'Aucun point signalé.'),
                'droit_applicable': str(ctx.valeur('droit_applicable') or '')}
+    if not mod:
+        return _projet_trame_defaut(ctx, type_acte, valeurs, droit)
     zones = M._public(M.modele(ctx.desk, mod['id']))['champs']
     valeurs = {k: v for k, v in valeurs.items() if k in zones}
     cle = ('mm120-%s-p%s' % (ctx.ident[:16], _sha(_canon(valeurs))[:10]))[:80]
@@ -1704,6 +1793,29 @@ def a_projet(ctx):
                 'nom': PurePosixPath(prod['chemin']).name, 'sha256': prod['sha256'], 'taille': len(relu), 'document_id': res.get('document_id', ''),
                 'version_id': res.get('version_id', ''), 'apercu': texte[:400], 'controle_styles': True}},
             'message': 'Projet produit sur le modèle du cabinet : styles, numérotation, en-têtes et pieds conservés (contrôle après réouverture).'}
+
+
+def _projet_trame_defaut(ctx, type_acte, valeurs, droit='FR'):
+    """5.6.121 (lot PM, PM2) : projet sur la TRAME PAR DÉFAUT d'AxiorHub quand le cabinet n'a pas encore validé la sienne (premier usage : la
+    mission ne bloque plus). Copie remplie et contrôlée (``modele_docx56109.remplir`` / ``controler``), écrite, relue et inscrite au registre ;
+    le livrable et le message disent « trame par défaut ». La trame du cabinet, dès qu'elle est validée, prime (``_modele_valide``)."""
+    from . import trames_defaut56121 as TD
+    raw, _controle, nom_trame = TD.remplir_defaut(type_acte, valeurs, droit)
+    titre = re.sub(r'[\\/:*?"<>|\x00-\x1f]+', ' ', '%s (trame par défaut)' % (ctx.valeur('type_document') or nom_trame)).strip()[:150]
+    f = _ecrire_livrable(ctx, titre + '.docx', raw, DOCX, 'contrat' if type_acte == 'contrat' else 'autre_document', '%s (trame par défaut)' % nom_trame, 'projet_trame_defaut')
+    texte = '\n'.join(_texte_docx(raw))
+    try:
+        from . import corrections56119
+        corrections56119.garder_version(ctx.desk, f.get('document_id', ''), f.get('version_id', ''), texte)
+    except (sqlite3.Error, Stop):
+        pass
+    return {'etat': 'fait', 'recus': {'trame': 'defaut', 'trame_nom': nom_trame, 'texte_sha256': _sha(texte)},
+            'livrables': {ctx.parametres.get('livrable', 'projet_word'): {
+                'etat': 'pret', 'libelle': 'Projet sur la trame par défaut (Word)', 'etape': ctx.etape['id'], 'chemin': f['chemin'], 'nom': f['nom'],
+                'sha256': f['sha256'], 'taille': f['taille'], 'document_id': f['document_id'], 'version_id': f['version_id'], 'apercu': texte[:400],
+                'controle_styles': True, 'trame_defaut': True}},
+            'reste': ['Trame par défaut d’AxiorHub utilisée : aucune trame du cabinet n’est encore validée pour ce document (Produire › Modèles).'],
+            'message': 'Projet préparé sur la trame par défaut d’AxiorHub (aucune trame du cabinet validée) : à relire ; la vôtre primera dès qu’elle sera validée.'}
 
 
 def comparer(avant, apres):
@@ -2447,8 +2559,12 @@ def bloc_dossier(desk, prefix, m, owner='cabinet', role='avocat'):
                 '<span class="ax-muted"> %s</span>%s</li>' % (e(x['id'], quote=True), e(x['id'], quote=True), e(str(m['id']), quote=True), e(x['libelle']),
                                                               (' <span class="mm120-badge">%s</span>' % e(x['statut_libelle'])) if x['statut'] == 'experimental' else '',
                                                               e(x['resultat'] or x['objectif']), choix_documents(x)))
-    tous = catalogue()
+    droit = droit_applicable(desk, str(m['id']))   # 5.6.121 (lot QB, QB4) : modèles du droit du dossier seulement
+    tous = catalogue(droit)
     boutons = ''.join(bouton(x) for x in tous if x['statut'] != 'experimental')
+    if not tous:
+        boutons = '<li class="mm120-aucun" data-mm120-droit="%s">%s</li>' % (e(droit, quote=True), e(
+            'Aucune mission guidée pour le droit de ce dossier : les modèles de mission fournis relèvent du droit français.'))
     experimentaux = [x for x in tous if x['statut'] == 'experimental']
     if experimentaux:   # 5.6.120 (MM3) : modèles métier repliés, regroupés par famille ; chacun porte son badge « Expérimental »
         familles = {}
@@ -2470,6 +2586,7 @@ def section_produire(prefix, dossier='', desk=None):
     """Famille « Missions guidées » de la page Produire (cartes du lot PR) : même bouton « Commencer », même mission que depuis le dossier.
     5.6.120 (lot PV6) : ``desk`` donné, les modèles du cabinet relus (expérimentaux) sont proposés aussi."""
     _cabinet(desk)
+    droit = droit_applicable(desk, dossier) if desk is not None else None   # 5.6.121 (lot QB, QB4)
     cartes = ''.join(
         '<li class="p120-carte mm120-carte" data-carte="mm-%s" data-parcours="modele_mission" data-mots="%s"><h4 id="mm120-c-%s">%s</h4>'
         '<p class="p120-obtenu">%s</p>%s<div class="p120-action"><button type="button" class="ax-btn p120-commencer" data-mm120-lancer="%s" data-dossier="%s" '
@@ -2477,7 +2594,7 @@ def section_produire(prefix, dossier='', desk=None):
             e(x['id'], quote=True), e(fold(' '.join((x['libelle'], x['objectif'], 'mission guidee parcours'))), quote=True), e(x['id'], quote=True),
             e(x['libelle']), e(x['resultat'] or x['objectif']),
             ('<p class="p120-meta"><span class="p120-badge mm120-badge">%s</span></p>' % e(x['statut_libelle'])) if x['statut'] == 'experimental' else '',
-            e(x['id'], quote=True), e(dossier, quote=True), e(x['id'], quote=True)) for x in catalogue())
+            e(x['id'], quote=True), e(dossier, quote=True), e(x['id'], quote=True)) for x in catalogue(droit))
     return ('<section class="p120-famille mm120-famille" data-famille="missions" aria-labelledby="p120-f-missions"><h3 id="p120-f-missions">Missions guidées</h3>'
             '<ul class="p120-cartes">%s</ul></section><script defer src="%s/static/v56120-modeles-mission.js"></script>') % (cartes, e(prefix, quote=True))
 

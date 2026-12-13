@@ -13,6 +13,12 @@ DRY = os.environ.get('AXIORHUB_DEB_DRY_RUN') == '1'
 UNITS = ('axiorhub-moteur-demande.path',   # 5.6.119 (lot F) : demandes root du moteur local
          # 5.6.120 (lot FO) : demandes root du pont Fonoster, et le pont lui-même (Fonoster, ses conteneurs et ses données restent)
          'axiorhub-fonoster-demande.path', 'axiorhub-fonoster-pont.service',
+         # 5.6.121 (lot SX) : demandes root de SearXNG, et SearXNG lui-même (réglages, clé et image restent)
+         'axiorhub-searxng-demande.path', 'axiorhub-searxng.service',
+         # 5.6.121 (lot DA) : demandes root de Docassemble, et Docassemble lui-même (données, identifiants et image restent)
+         'axiorhub-docassemble-demande.path', 'axiorhub-docassemble.service',
+         # 5.6.121 (lot SG) : demandes root de DocuSeal, et DocuSeal lui-même (données, clé et image restent)
+         'axiorhub-docuseal-demande.path', 'axiorhub-docuseal.service',
          'axiorhub-mail-agent.timer', 'axiorhub-mail-agent-cleanup.timer', 'axiorhub-mail-ui.service',
          'axiorhub-mail-desk-worker.service', 'axiorhub-mail-watch.service', 'axiorhub-mail-desk-worker@2.service',
          'axiorhub-mail-agent.service',

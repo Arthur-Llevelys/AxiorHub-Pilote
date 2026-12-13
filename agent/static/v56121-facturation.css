@@ -1,0 +1,73 @@
+/* 5.6.121 (lot FA) : onglet « Facturation » du dossier, cartes « Facture prête à relire », barème des diligences, Facturation › Pilotage. */
+.fa121 { display: grid; gap: 1rem; min-width: 0; }
+.fa121 > section, .fa121 > details { background: var(--ax-surface, #fff); border: 1px solid var(--ax-border, #d8dde3); border-radius: 8px; padding: .9rem 1rem; min-width: 0; }
+.fa121 h2 { font-size: 1.05rem; margin: 0 0 .6rem; }
+.fa121 h3 { font-size: 1rem; margin: 0; }
+.fa121-source { display: block; color: var(--ax-muted, #5f6b76); font-size: .78rem; }
+.fa121-dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .5rem 1rem; margin: 0; }
+.fa121-champ dt { font-weight: 600; font-size: .85rem; }
+.fa121-champ dd { margin: 0; overflow-wrap: anywhere; }
+.fa121-defile { overflow-x: auto; max-width: 100%; }
+.fa121-table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+.fa121-table th, .fa121-table td { padding: .35rem .5rem; border-bottom: 1px solid var(--ax-border, #e3e7eb); vertical-align: top; text-align: left; }
+.fa121-table .num, .fa121-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fa121-etat { display: inline-block; padding: .05rem .45rem; border-radius: 999px; font-size: .78rem; background: #eef1f4; }
+.fa121-etat-valide { background: #e6f4ea; }
+.fa121-etat-reserve { background: #fff4d6; }
+.fa121-etat-facture { background: #e3ecfa; }
+.fa121-etat-propose { background: #f3eefc; }
+.fa121-filtres { display: flex; flex-wrap: wrap; gap: .5rem; align-items: flex-end; margin-bottom: .6rem; }
+.fa121-filtres label { display: grid; gap: .15rem; font-size: .85rem; }
+.fa121-totaux { list-style: none; padding: 0; margin: .6rem 0 0; display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; }
+.fa121-total { font-size: 1.02rem; }
+.fa121-form { display: grid; gap: .5rem; min-width: 0; }
+.fa121-form label { display: grid; gap: .15rem; font-size: .88rem; min-width: 0; }
+.fa121-form input, .fa121-form select { max-width: 100%; min-width: 0; }
+.fa121-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.fa121-inline { display: inline-grid; margin: .2rem .4rem .2rem 0; }
+.fa121-inline.ghost .ax-btn, form.ghost .ax-btn { background: transparent; color: inherit; border: 1px solid var(--ax-border, #c9d1d9); }
+.fa121-case { display: flex !important; gap: .4rem; align-items: flex-start; }
+.fa121-cases { border: 1px solid var(--ax-border, #e3e7eb); border-radius: 6px; max-height: 16rem; overflow: auto; }
+.fa121-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1rem; }
+.fa121-ajuster summary { cursor: pointer; color: var(--ax-link, #0b5cad); }
+.fa121-ajuste { margin: .2rem 0 0; font-size: .82rem; }
+.fa121-propositions { display: grid; gap: .8rem; background: transparent !important; border: 0 !important; padding: 0 !important; }
+.fa121-carte { border: 1px solid #b9c9e6; border-left: 4px solid #2f6fd0; border-radius: 8px; padding: .8rem 1rem; background: var(--ax-surface, #fff); min-width: 0; }
+.fa121-carte header { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: space-between; }
+.fa121-badge { font-size: .78rem; padding: .1rem .5rem; border-radius: 999px; background: #e3ecfa; }
+.fa121-liste { list-style: none; padding: 0; margin: .4rem 0; }
+.fa121-liste li { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px dashed #e3e7eb; padding: .15rem 0; }
+.fa121-gestes { display: flex; flex-wrap: wrap; gap: .4rem; align-items: flex-end; }
+.fa121-avertissement, .fa121-notes { background: #fff8e6; border: 1px solid #f0d58c; border-radius: 6px; padding: .5rem .7rem; }
+.fa121-notes ul { margin: .3rem 0 0; padding-left: 1.2rem; }
+.fa121-a-confirmer { color: #8a5300; font-weight: 600; font-size: .8rem; }
+.fa121-confirme { color: #1e6b33; font-size: .8rem; }
+.fa121-bareme input[name$="_libelle"] { min-width: 14rem; }
+.fa121-tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: .7rem; margin: .7rem 0; }
+.fa121-tuile { border: 1px solid var(--ax-border, #d8dde3); border-radius: 8px; padding: .6rem .8rem; }
+.fa121-tuile-t { margin: 0; font-weight: 600; font-size: .85rem; }
+.fa121-tuile-v { margin: .2rem 0; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.fa121-def { margin: 0; color: var(--ax-muted, #5f6b76); font-size: .78rem; }
+.fa121-situation-court { margin: .5rem 0 0; font-size: .88rem; }
+.fa121-situation-court ul { margin: .2rem 0 0; padding-left: 1.1rem; }
+.fa121-suspendre { margin: .4rem 0 0; }
+.fa121-chrono-en-cours { font-weight: 600; }
+.fa121-echue td { background: #fff1f0; }
+:root[data-theme=dark] .fa121-echue td { background: #3a1f1f; }
+@media (max-width: 640px) {
+  .fa121 > section, .fa121 > details { padding: .7rem .6rem; }
+  .fa121-dl { grid-template-columns: 1fr; }
+  .fa121-grille { grid-template-columns: 1fr; }
+  .fa121-bareme input[name$="_libelle"] { min-width: 9rem; }
+}
+@media print {
+  .fa121-noprint, nav, header.ax-top, .ax-sidebar { display: none !important; }
+  .fa121-fiche { font-size: 11pt; }
+}
+:root[data-theme=dark] .fa121-avertissement, :root[data-theme=dark] .fa121-notes { background: #3a3010; border-color: #6b5a1f; }
+:root[data-theme=dark] .fa121-etat, :root[data-theme=dark] .fa121-badge { background: #2b3440; }
+.fa121-hp { border-left-color: #b26a00; }
+.fa121-classement { border-bottom: 1px dashed var(--ax-border, #e3e7eb); padding: .4rem 0; }
+.fa121-phrase { margin: .3rem 0; padding: .3rem .6rem; border-left: 3px solid #9aa7b4; font-style: italic; }
+.fa121-groupe { border: 1px solid var(--ax-border, #d8dde3); border-radius: 8px; padding: .6rem .8rem; margin: .6rem 0; }
+.fa121-hp textarea { width: 100%; max-width: 100%; }

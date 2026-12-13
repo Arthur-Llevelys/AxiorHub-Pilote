@@ -194,6 +194,11 @@ def _schedule_5642(desk,stamp=None):
         jobs.extend(schedule_relances(desk,stamp))
     except Exception as ex:   # noqa: BLE001
         emit(desk,'blocked','Relances d’impayés : planification impossible ('+str(ex)[:120]+').',dedupe='relances5636-schedule')
+    try:   # 5.6.121 (lot FA, FA2) : propositions de facture du jour (mois écoulé, livrable remis, jalon, seuil, provision avant audience) ; aucune facture préparée
+        from . import facturation56121
+        facturation56121.cycle(desk,stamp)
+    except Exception as ex:   # noqa: BLE001
+        emit(desk,'blocked','Propositions de facture : détection impossible ('+str(ex)[:120]+').',dedupe='facturation56121-cycle')
     try:   # 5.6.34 (B07) : rappels d'alertes échus remis en circulation ici, jamais pendant l'affichage d'une page
         from .proactive import release_snoozed
         release_snoozed(desk)

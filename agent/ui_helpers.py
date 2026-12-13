@@ -71,6 +71,12 @@ ICONE_GENERAL = ('<svg class="v119-ico" viewBox="0 0 24 24" aria-hidden="true" f
 ICONE_ENVOYER = ('<svg class="v119-ico v119-fleche" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" '
                  'stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>'
                  '<span class="v119-roue-attente" aria-hidden="true"></span>')
+# 5.6.121 (lot RR) : « Réponse rapide » — doubles flèches vers le haut, traits de vitesse dessous ; juste à gauche d'Envoyer (réponse en direct,
+# sans mission ; v56121-rapide.js)
+ICONE_RAPIDE = ('<svg class="v119-ico rr121-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" '
+                'stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 10.5 12 5l5.5 5.5"/><path d="M6.5 16 12 10.5l5.5 5.5"/>'
+                '<path d="M9 19.5v1.5M12 18.5v3M15 19.5v1.5" stroke-width="1.5"/></svg>')
+TITRE_RAPIDE = 'Réponse rapide (Ctrl+Maj+Entrée)'
 TITRE_DOCUMENTS = 'Joindre des documents (20 au plus)'
 TITRE_ENVOYER = 'Envoyer l’instruction'
 
@@ -157,6 +163,7 @@ def assistant_dock(prefix, csrf, matters, path, audio_enabled, selected_matter='
       '<button type="button" id="ws-ai-talk" class="ws-ai-wave v119-icone" aria-controls="ws-ai-voice" aria-expanded="false" aria-label="Conversation vocale"'+('' if audio_enabled else ' disabled')+' title="Conversation vocale en temps réel : parlez, l’assistant répond à voix haute ; parlez pour l’interrompre">'+vague+'</button>'
       '<button type="button" id="ws-ai-general" class="ws-ai-general v119-icone" aria-pressed="false" aria-label="Question générale (sans dossier)" title="Question générale : sans dossier, sans pièce jointe et sans historique">'+ICONE_GENERAL+'</button>'
       +_roue56119()+   # 5.6.119 (lot E1) : roue crantée « Forcer l’IA, les compétences ou les connecteurs », juste avant l’envoi
+      '<button type="button" id="ws-ai-rapide" class="ws-ai-rapide v119-icone" aria-label="'+TITRE_RAPIDE+'" title="'+TITRE_RAPIDE+'">'+ICONE_RAPIDE+'</button>'   # 5.6.121 (lot RR)
       '<button type="button" id="ws-ai-send" class="ws-ai-send v119-envoyer" aria-label="'+TITRE_ENVOYER+'" title="'+TITRE_ENVOYER+' (Ctrl+Entrée)">'+ICONE_ENVOYER+'</button></div>'
       '<p class="ws-ai-hint">Ctrl+Entrée envoie aussi. Pour dicter : le micro sous l’instruction.</p>'
       '<p id="ws-ai-status" role="status">Assistant repliable. Les résultats restent internes et sourcés.</p>'
@@ -234,6 +241,7 @@ def enhance(html,prefix,csrf,audio_enabled,matters=None,path='',selected_matter=
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56118-moteur.js"></script>'   # 5.6.118 (lot L) : « Refuser » de 3 s avant l'envoi d'une instruction du volet (avant v567.js)
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56119-forcages.js"></script>'   # 5.6.119 (lot E1) : roue crantée (panneau, pastille, rappel) ; avant v567.js (window.AX119F lu à l'envoi)
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v567.js"></script>'
+    head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56121-rapide.js"></script>'   # 5.6.121 (lot RR) : « Réponse rapide » du panneau (flux en direct, Arrêter, Approfondir)
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56108-accueil.js"></script>'   # 5.6.108 (lot A) : reçu des demandes, « Actuellement » sans faux zéro
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56113-ordalie-agent.js"></script>'   # 5.6.113 (lot 12) : mission Ordalie en cours dans la fenêtre de l'agent (question, progression, résultat)
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56108-conseil.js"></script>'   # 5.6.108 (lot K) : « Demander l'avis du conseil » (volet, consultation), annonce puis confirmation
@@ -255,6 +263,7 @@ def enhance(html,prefix,csrf,audio_enabled,matters=None,path='',selected_matter=
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v5647.js"></script>'   # 5.6.47 : recherche dans les listes de dossiers
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v5652.js"></script>'   # 5.6.52 : routines et connexions
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v5653.js"></script>'   # 5.6.53 : facturation et honoraires
+    head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56121-facturation.js"></script>'   # 5.6.121 (lot FA) : barème prérempli (onglet Facturation du dossier), nom du relevé bancaire importé
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v5651.js"></script>'   # 5.6.51 : file « À décider / À relire », page Dossier
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v5650.js"></script>'   # 5.6.50 : messagerie interne (pastille, conversations)
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/rules568.js"></script>'

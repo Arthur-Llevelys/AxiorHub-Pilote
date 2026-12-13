@@ -7,7 +7,9 @@ Interface publique (pour les lots suivants : délais, facturation, sources, regi
   (``bibliotheque5640:droit``) s'il désigne un droit pris en charge, sinon le droit français.
 - ``droit_dossier(desk, matter_id)`` → droit réglé sur la fiche du dossier, ``''`` s'il suit le cabinet.
 - ``droit(desk, matter_id=None)`` → droit du dossier, sinon celui du cabinet. C'est lui qui pilote les délais, les sources, les modèles et le
-  masquage d'un dossier ; la facturation suit le droit du cabinet (``droit_cabinet``).
+  masquage d'un dossier. Facturation : la devise et les taxes des documents suivent le droit du cabinet (``droit_cabinet``, voir
+  ``facturation5653._regime_ca``) ; les relances graduées (mentions, recouvrement, format des dates) suivent le droit du dossier
+  (``facturation56121.qualite_client``).
 - ``profil(desk, matter_id=None)`` → dict des valeurs PAR DÉFAUT du droit retenu (voir ``PROFILS`` : fuseau, devise, taxes, fériés, règles
   de délais, registres, familles de sources, motifs de masquage, formats, fonds des clients, renseignements personnels) ; ``source`` dit
   d'où vient le droit (``dossier`` ou ``cabinet``). Chaque valeur reste modifiable dans sa rubrique : le profil ne donne que le défaut.
@@ -23,6 +25,13 @@ Interface publique (pour les lots suivants : délais, facturation, sources, regi
   IBAN, débours du CGI) : vrais pour un cabinet ET un dossier de droit français seulement ; ``vocabulaire(desk, cle, matter_id, code)`` →
   mandat, services professionnels, débours, fidéicommis (aucun terme de procédure). Profil du cabinet et profil territorial du dossier :
   ``profil56120`` (actions ``profil-cabinet`` et ``profil-dossier/<id>`` de cette API, section et carte ajoutées aux points de montage).
+
+5.6.121 (lot CJ, CJ2) : droits « cadrage seulement » (``DROITS_CADRAGE`` : DE, ES, UK-EAW — Angleterre et pays de Galles, même code que la
+bibliothèque des modèles ``droits56108`` —, US — État à préciser) : choisis expressément pour le cabinet ou un dossier, ils ne règlent que le
+cadrage de l'IA (``cadrage56121``), la langue, le fuseau et la devise par défaut ; aucun module métier (pas de taxes, de jours fériés, de délais, de
+registres ni de contrôles propres au droit français) ; l'écran « ce qui change » le dit : « assistance générale, aucun module vérifié pour ce
+droit ». La reprise de l'ancien réglage de la bibliothèque ne retient jamais l'un d'eux (seuls FR et CA-QC) : aucun changement silencieux.
+``libelle_affiche(code)`` : libellé long (CA-QC : « Droit québécois et canadien (fédéral) »).
 
 Écritures (administrateur pour le cabinet ; avocat ou administrateur pour un dossier) : version attendue (409), clé d'idempotence, point de
 contrôle de la pause, journal d'audit. Le changement du droit du cabinet passe d'abord par l'écran « ce qui change / ce qui ne change pas »
@@ -49,6 +58,15 @@ SETTING_ANCIEN = 'bibliotheque5640:droit'   # réglage « droit par défaut » d
 PREFIXE = 'm56120/juridiction/'
 DROIT_PAR_DEFAUT = 'FR'
 DROITS_PRIS_EN_CHARGE = ('FR', 'CA-QC')     # les autres systèmes de ``droits56108.SYSTEMES`` restent dans la bibliothèque des modèles
+DROITS_CADRAGE = ('DE', 'ES', 'UK-EAW', 'US')   # 5.6.121 (lot CJ, CJ2) : cadrage de l'IA seulement, aucun module métier vérifié
+DROITS_CABINET = DROITS_PRIS_EN_CHARGE + DROITS_CADRAGE   # choix exprès possibles (cabinet, dossier)
+NOTE_CADRAGE = 'assistance générale, aucun module vérifié pour ce droit'
+# 5.6.121 (lot PE) : écrans propres au Québec et à la France (profil territorial, inscriptions aux taxes canadiennes, registres, Charte de la
+# langue française) masqués pour un droit « cadrage seulement » ; la limite est dite.
+NOTE_PROFIL_MASQUE = ('Le profil détaillé du cabinet (province, inscriptions aux taxes, identifiants d’entreprise, langue et formats) est propre '
+                      'au droit français et au droit québécois : il n’est pas proposé pour ce droit.')
+NOTE_DOSSIER_MASQUE = ('Profil territorial, registres des entreprises et délais : aucun module vérifié pour ce droit. Les rubriques propres au droit '
+                       'français et au droit québécois ne sont pas proposées pour ce dossier.')
 
 PROFILS = {
     'FR': {
@@ -84,6 +102,53 @@ PROFILS = {
         'controles_fr': False, 'pays_adresse': 'CA',
     },
 }
+PROFILS['CA-QC']['libelle_affiche'] = 'Droit québécois et canadien (fédéral)'   # 5.6.121 : les deux ordres (provincial et fédéral)
+
+
+def _profil_cadrage(code, libelle_, pays, fuseau_, devise, locale, donnees, langue):
+    """5.6.121 (lot CJ, CJ2) : profil minimal d'un droit « cadrage seulement » — mêmes clés que les autres (aucun module n'échoue), valeurs
+    neutres : aucune taxe, aucun jour férié, aucune règle de délais, aucun registre, aucun contrôle propre au droit français."""
+    return {'droit': code, 'libelle': libelle_, 'pays': pays, 'subdivision': '', 'fuseau': fuseau_, 'devise': devise, 'locale': locale,
+            'taxes': (), 'taxes_libelle': 'à régler par le cabinet (aucun module)', 'feries': '', 'feries_libelle': 'aucun module (à vérifier par l’avocat)',
+            'regles_delais': '', 'regles_delais_libelle': 'aucun module (à vérifier par l’avocat)', 'registres': (), 'registres_libelle': 'aucun module',
+            'familles_sources': ('etranger',), 'famille_par_defaut': ('etranger', pays), 'sources_libelle': 'sources générales du droit étranger',
+            'masquage': ('FR', 'CA'), 'formats': {'telephone': '—', 'code_postal': '—', 'date': 'AAAA-MM-JJ', 'banque': '—'},
+            'fonds_clients': '—', 'donnees_personnelles': donnees,
+            'vocabulaire': {'mission': 'Lettre de mission', 'prestations': 'Honoraires', 'debours': 'Débours', 'fonds_clients': 'Fonds des clients'},
+            'controles_fr': False, 'pays_adresse': pays, 'cadrage_seulement': True, 'langue': langue}
+
+
+PROFILS.update({
+    'DE': _profil_cadrage('DE', 'Droit allemand', 'DE', 'Europe/Berlin', 'EUR', 'de-DE', 'RGPD', 'de'),
+    'ES': _profil_cadrage('ES', 'Droit espagnol', 'ES', 'Europe/Madrid', 'EUR', 'es-ES', 'RGPD', 'es'),
+    'UK-EAW': _profil_cadrage('UK-EAW', 'Droit anglais (Angleterre et pays de Galles)', 'GB', 'Europe/London', 'GBP', 'en-GB', 'UK GDPR', 'en'),
+    'US': _profil_cadrage('US', 'Droit des États-Unis (État à préciser)', 'US', 'America/New_York', 'USD', 'en-US', 'selon l’État et le domaine', 'en'),
+})
+
+
+def _depuis_les_packs():
+    """5.6.121 (lots CJ et PK) : profil minimal des droits « cadrage seulement » lu dans ``agent/data/packs/<CODE>/profil.json`` (validé ;
+    un pack absent ou invalide laisse les valeurs ci-dessus). FR et CA-QC gardent leur profil complet (modules métier)."""
+    try:
+        from .cadrage56121 import lire_piece
+    except Exception:   # noqa: BLE001
+        return
+    for code in DROITS_CADRAGE:
+        try:
+            p = lire_piece(code, 'profil')
+        except Exception:   # noqa: BLE001
+            p = None
+        if not p:
+            continue
+        PROFILS[code].update(libelle=p['libelles']['fr'], pays=p['pays'], fuseau=p['fuseau'], devise=p['devise'], locale=p['locale'],
+                             donnees_personnelles=p['donnees_personnelles'], langue=p['langues'][0], pays_adresse=p['pays'],
+                             formats={k: p['formats'][k] for k in ('telephone', 'code_postal', 'date', 'banque')},
+                             sources_libelle=', '.join(x['nom'] for x in p['sources']), pack_version=p['version'])
+
+
+_depuis_les_packs()
+PROFILS['FR']['langue'] = 'fr'
+PROFILS['CA-QC']['langue'] = 'fr'
 FUSEAU_PAR_DEFAUT = PROFILS[DROIT_PAR_DEFAUT]['fuseau']
 # Valeur écrite par l'installation dans ``calendar.timezone`` (``setup.py``), que Paramètres ne permet pas de modifier : pour un cabinet
 # dont le droit n'est pas le droit français, elle ne vaut pas choix du cabinet et le fuseau du profil s'applique.
@@ -113,6 +178,9 @@ _ZONES = {}
 # Fuseau du cabinet de la requête ou du travail en cours, posé par ``poser`` (raccord web et worker) : les mises en forme qui n'ont pas de
 # bureau sous la main (``zone()`` sans argument) l'emploient ; hors requête, fuseau du droit par défaut.
 _COURANT = ContextVar('axiorhub_fuseau56120', default=None)
+# 5.6.121 (lot PE) : droit du cabinet de la requête en cours, posé avec le fuseau ; sert aux formats de sortie (dates des États-Unis :
+# AAAA-MM-JJ du profil plutôt que JJ/MM/AAAA, illisible pour un avocat américain). Aucun droit posé : '' (rien ne change).
+_DROIT_COURANT = ContextVar('axiorhub_droit56121', default='')
 
 
 # ------------------------------------------------------------------------------------------------ schéma et migration
@@ -153,7 +221,7 @@ def _etat(desk):
         brut = desk.settings(SETTING, None)
     except Exception:   # noqa: BLE001 — bureau sans réglages : droit par défaut
         brut = None
-    if isinstance(brut, dict) and brut.get('droit') in DROITS_PRIS_EN_CHARGE:
+    if isinstance(brut, dict) and brut.get('droit') in DROITS_CABINET:   # choix exprès ; la reprise ci-dessous : FR ou CA-QC seulement
         return {'droit': brut['droit'], 'version': int(brut.get('version') or 0) if str(brut.get('version') or '0').isdigit() else 0,
                 'cle': str(brut.get('cle') or ''), 'modifie_par': str(brut.get('modifie_par') or ''), 'modifie_le': str(brut.get('modifie_le') or ''),
                 'migre_de': str(brut.get('migre_de') or '')}
@@ -167,6 +235,17 @@ def _etat(desk):
 
 
 # ------------------------------------------------------------------------------------------------ lecture
+def libelle_affiche(code):
+    """Libellé long, pour les écrans qui présentent le droit (5.6.121 : « Droit québécois et canadien (fédéral) »)."""
+    p = PROFILS.get(str(code or ''))
+    return (p.get('libelle_affiche') or p['libelle']) if p else libelle(code)
+
+
+def cadrage_seulement(code):
+    """Vrai pour un droit déclaré « cadrage seulement » (aucun module métier vérifié)."""
+    return str(code or '') in DROITS_CADRAGE
+
+
 def libelle(code):
     if code in PROFILS:
         return PROFILS[code]['libelle']
@@ -195,7 +274,7 @@ def droit_dossier(desk, matter_id):
     except Exception:   # noqa: BLE001 — table absente (jamais réglée) ou base de test : le dossier suit le cabinet
         return ''
     code = str((row[0] if row else '') or '')
-    return code if code in DROITS_PRIS_EN_CHARGE else ''
+    return code if code in DROITS_CABINET else ''
 
 
 def droit(desk, matter_id=None):
@@ -267,14 +346,64 @@ def fuseau(desk=None, owner=None):
 def poser(desk):
     """Pose le fuseau du cabinet pour la requête ou le travail en cours ; rend le jeton à passer à ``retirer`` (ne lève jamais)."""
     try:
+        _DROIT_COURANT.set(droit_cabinet(desk))   # 5.6.121 (lot PE)
+    except Exception:   # noqa: BLE001
+        _DROIT_COURANT.set('')
+    try:
         return _COURANT.set(fuseau(desk))
     except Exception:   # noqa: BLE001
         return None
 
 
+def droit_courant(config=None):
+    """5.6.121 (lot PE) : droit du cabinet posé pour la requête en cours (``poser``) ; à défaut, si ``config`` est donnée, droit lu dans sa
+    base (``droit_de_config``) ; '' sinon. Ne lève jamais."""
+    return _DROIT_COURANT.get() or (droit_de_config(config) if config else '')
+
+
+_DROIT_CONFIG = {}
+
+
+def droit_de_config(config, duree=10.0):
+    """5.6.121 (lot PE) : droit choisi du cabinet lu en lecture seule dans ``<state_dir>/desk.sqlite3`` (réglage ``juridiction56120:cabinet``),
+    gardé ``duree`` secondes ; '' si absent ou illisible (aucune écriture, aucune migration). Sert aux mises en forme de sortie des pages qui
+    ne posent pas le droit (``poser``)."""
+    import sqlite3
+    import time
+    try:
+        rep = str((config or {}).get('state_dir') or '')
+    except AttributeError:
+        return ''
+    if not rep:
+        return ''
+    maintenant = time.monotonic()
+    connu = _DROIT_CONFIG.get(rep)
+    if connu and maintenant - connu[1] < duree:
+        return connu[0]
+    code = ''
+    try:
+        from pathlib import Path
+        chemin = Path(rep) / 'desk.sqlite3'
+        if chemin.is_file():
+            db = sqlite3.connect('file:%s?mode=ro' % chemin.as_posix(), uri=True, timeout=1)
+            try:
+                row = db.execute('SELECT value FROM settings WHERE key=?', (SETTING,)).fetchone()
+            finally:
+                db.close()
+            brut = json.loads(row[0]) if row else None
+            code = brut.get('droit') if isinstance(brut, dict) and brut.get('droit') in DROITS_CABINET else ''
+    except Exception:   # noqa: BLE001
+        code = ''
+    if len(_DROIT_CONFIG) > 256:
+        _DROIT_CONFIG.clear()
+    _DROIT_CONFIG[rep] = (code, maintenant)
+    return code
+
+
 def effacer():
     """Aucun fuseau posé pour ce fil (début de requête, fin de travail) : ``zone()`` sans bureau revient au droit par défaut."""
     _COURANT.set(None)
+    _DROIT_COURANT.set('')   # 5.6.121 (lot PE)
 
 
 def retirer(jeton):
@@ -338,7 +467,7 @@ def _fuseau_apres(desk, actuel, nouveau):
 
 def apercu(desk, nouveau):
     """Écran « ce qui change / ce qui ne change pas » pour passer le cabinet au droit ``nouveau`` (aucune écriture)."""
-    if nouveau not in DROITS_PRIS_EN_CHARGE:
+    if nouveau not in DROITS_CABINET:
         raise Stop('droit_non_pris_en_charge')
     actuel = droit_cabinet(desk)
     a, n = profil_du_droit(actuel), profil_du_droit(nouveau)
@@ -357,6 +486,9 @@ def apercu(desk, nouveau):
               ('Renseignements personnels', a['donnees_personnelles'], n['donnees_personnelles'], '')]
     for k, lib in LIBELLES_FORMATS.items():
         lignes.append(('Format : ' + lib.lower(), a['formats'][k], n['formats'][k], ''))
+    if n.get('cadrage_seulement'):   # 5.6.121 (lot CJ, CJ2) : dit d'emblée, en tête de « ce qui change »
+        lignes.insert(1, ('Modules métier', 'modules du droit actuel' if not a.get('cadrage_seulement') else NOTE_CADRAGE, NOTE_CADRAGE,
+                          'cadrage de l’IA seulement : aucune fonction propre au droit français n’est proposée'))
     change = [{'rubrique': r, 'avant': x, 'apres': y, 'note': note} for r, x, y, note in lignes if x != y]
     pareil = [{'rubrique': r, 'valeur': x, 'note': note} for r, x, y, note in lignes if x == y]
     ne_change_pas = ['Dossiers existants : leur contenu, leurs échéances et le droit applicable réglé sur leur fiche.',
@@ -392,7 +524,7 @@ def enregistrer_droit_cabinet(desk, owner, role, data):
     if actuel['cle'] == cle:
         return {**actuel, 'message': 'Droit applicable du cabinet : %s.' % libelle(actuel['droit'])}
     nouveau = str(data.get('droit') or '')
-    if nouveau not in DROITS_PRIS_EN_CHARGE:
+    if nouveau not in DROITS_CABINET:
         raise Stop('droit_non_pris_en_charge')
     try:
         attendue = int(data.get('version'))
@@ -450,7 +582,7 @@ def etat_dossier(desk, matter_id):
         row = desk.db.execute('SELECT droit, version FROM juridiction56120_dossiers WHERE matter=?', (str(matter_id),)).fetchone()
     except Exception:   # noqa: BLE001
         row = None
-    propre = str(row[0]) if row and row[0] in DROITS_PRIS_EN_CHARGE else ''
+    propre = str(row[0]) if row and row[0] in DROITS_CABINET else ''
     return {'droit': propre, 'effectif': propre or droit_cabinet(desk), 'version': int(row[1]) if row else 0, 'cabinet': droit_cabinet(desk)}
 
 
@@ -467,7 +599,7 @@ def enregistrer_droit_dossier(desk, owner, role, matter_id, data):
     if row and row[2] == cle:
         return {**etat_dossier(desk, mid), 'message': 'Droit applicable du dossier enregistré.'}
     nouveau = str(data.get('droit') or '')
-    if nouveau and nouveau not in DROITS_PRIS_EN_CHARGE:
+    if nouveau and nouveau not in DROITS_CABINET:
         raise Stop('droit_non_pris_en_charge')
     version = int(row[1]) if row else 0
     try:
@@ -493,6 +625,8 @@ def _options(actuel, avec_cabinet=None):
     if avec_cabinet:
         out += '<option value=""%s>Celui du cabinet (%s)</option>' % (' selected' if not actuel else '', e(libelle(avec_cabinet)))
     out += ''.join('<option value="%s"%s>%s</option>' % (c, ' selected' if c == actuel else '', e(PROFILS[c]['libelle'])) for c in DROITS_PRIS_EN_CHARGE)
+    out += ''.join('<option value="%s"%s>%s (%s)</option>' % (c, ' selected' if c == actuel else '', e(PROFILS[c]['libelle']), e(NOTE_CADRAGE))
+                   for c in DROITS_CADRAGE)   # 5.6.121 (lot CJ, CJ2)
     return out
 
 
@@ -514,8 +648,8 @@ def section_html(desk, prefix, role, args=None):
         corps += ('<form class="j120-choix" method="get" action="%s#juridiction56120"><input type="hidden" name="rubrique" value="cabinet">'
                   '<label>Droit applicable du cabinet <select name="droit56120">%s</select></label>'
                   '<button class="ax-btn ghost" type="submit">Voir ce qui change</button></form>') % (
-            e(prefix + '/parametres', quote=True), _options(demande if demande in DROITS_PRIS_EN_CHARGE else actuel))
-        if demande in DROITS_PRIS_EN_CHARGE and demande != actuel:
+            e(prefix + '/parametres', quote=True), _options(demande if demande in DROITS_CABINET else actuel))
+        if demande in DROITS_CABINET and demande != actuel:
             a = apercu(desk, demande)
             lignes = ''.join('<tr><th scope="row">%s</th><td>%s</td><td>%s</td><td>%s</td></tr>' % (
                 e(x['rubrique']), e(x['avant']), e(x['apres']), e(x['note'])) for x in a['change'])
@@ -533,6 +667,10 @@ def section_html(desk, prefix, role, args=None):
                 e(prefix + '/parametres?rubrique=cabinet#juridiction56120', quote=True))
     else:
         corps += '<p class="ax-muted">Seul un administrateur peut changer le droit applicable du cabinet.</p>'
+    if cadrage_seulement(actuel):   # 5.6.121 (lot PE) : limite annoncée ; profil du cabinet (Québec, France) et Charte de la langue française masqués
+        from .premiere_impression56121 import bandeau_html as _bandeau121
+        return ('<section class="ax-card j120" id="juridiction56120"><h2>Droit applicable</h2>%s%s%s%s<p class="ax-muted" data-pe121-masque="profil">%s</p>'
+                '</section>') % (_bandeau121(desk, 'parametres', code=actuel), resume, note, corps, e(NOTE_PROFIL_MASQUE))
     try:   # 5.6.120 (lot QA2, § 15.1) : profil du cabinet (province d'exercice, ordres et numéros de membre, langues, inscriptions, bureaux)
         from .profil56120 import section_html as _profil_cabinet
         suite = _profil_cabinet(desk, prefix, role)
@@ -544,6 +682,8 @@ def section_html(desk, prefix, role, args=None):
         suite += _langue120(desk, role)
     except Exception:   # noqa: BLE001
         pass
+    if role == 'admin':   # 5.6.121 (lot PK) : profil, jours fériés, taxes, registres, fonctions et trames de chaque droit
+        corps += '<p><a class="ax-btn ghost" href="%s">Packs de droit</a></p>' % e(prefix + '/packs-de-droit', quote=True)
     return ('<section class="ax-card j120" id="juridiction56120"><h2>Droit applicable</h2>%s%s%s</section>') % (resume, note, corps) + suite
 
 
@@ -556,8 +696,15 @@ def montage_fiche(desk, acteur, prefix, m):
         if not mid:
             return ''
         etat = etat_dossier(desk, mid)
-        texte = ('Ce dossier relève du %s.' % libelle(etat['effectif']).lower()) + (
-            '' if etat['droit'] else ' Il suit le droit du cabinet.')
+        # 5.6.121 (lot PE) : libellé tel qu'il s'affiche (seule l'initiale en minuscule : « droit anglais (Angleterre et pays de Galles) ») et
+        # deux phrases séparées, chacune traduite à la sortie
+        if cadrage_seulement(etat['effectif']):
+            lib = libelle_affiche(etat['effectif'])
+            texte = 'Ce dossier relève du %s.' % (lib[:1].lower() + lib[1:])
+            suit = '' if etat['droit'] else ' <span>Il suit le droit du cabinet.</span>'
+        else:   # FR et CA-QC : texte d'avant, inchangé
+            texte = ('Ce dossier relève du %s.' % libelle(etat['effectif']).lower()) + ('' if etat['droit'] else ' Il suit le droit du cabinet.')
+            suit = ''
         formulaire = ''
         if a.role in ('administrateur', 'avocat'):
             formulaire = ('<form class="d97-form d98-form j120-dossier" data-d97-api="%s" data-d97-apres="recharger" novalidate>'
@@ -566,10 +713,16 @@ def montage_fiche(desk, acteur, prefix, m):
                           '<div class="d98-actions"><button class="ax-btn" type="submit">Enregistrer</button>'
                           '<span class="d97-statut" role="status" aria-live="polite"></span></div></form>') % (
                 e(PREFIXE + 'dossier/' + quote(mid, safe=''), quote=True), secrets.token_hex(12), etat['version'], _options(etat['droit'], etat['cabinet']))
+        bandeau = ''
+        if cadrage_seulement(etat['effectif']):   # 5.6.121 (lot PE)
+            from .premiere_impression56121 import bandeau_html as _bandeau121
+            bandeau = _bandeau121(desk, 'dossier', code=etat['effectif'])
         carte = ('<section class="d79-card j120-carte" id="juridiction56120-dossier" aria-labelledby="j120-dossier-t"><div class="d79-card-head">'
-                 '<h2 id="j120-dossier-t">Droit applicable</h2></div><p data-j120-effectif="%s">%s</p><p class="ax-muted">Le droit du dossier pilote ses délais, '
+                 '<h2 id="j120-dossier-t">Droit applicable</h2></div>%s<p data-j120-effectif="%s"><span>%s</span>%s</p><p class="ax-muted">Le droit du dossier pilote ses délais, '
                  'ses sources, ses modèles et le masquage avant un envoi externe ; la facturation suit le droit du cabinet.</p>%s</section>') % (
-            e(etat['effectif'], quote=True), e(texte), formulaire)
+            bandeau, e(etat['effectif'], quote=True), e(texte), suit, formulaire)
+        if cadrage_seulement(etat['effectif']):   # 5.6.121 (lot PE) : ni profil territorial canadien, ni registres du Québec, ni délais QC/FR
+            return carte + '<p class="ax-muted" data-pe121-masque="dossier">%s</p>' % e(NOTE_DOSSIER_MASQUE)
     except Exception:   # noqa: BLE001
         return ''
     try:   # 5.6.120 (lot QA2, § 15.1) : profil territorial du dossier (droits applicables, juridiction, district, langues, dates) ; ne lève jamais

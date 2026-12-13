@@ -410,7 +410,7 @@ def _authorized(desk, ident, version):
     return bool(row) and row['state'] == 'en_cours' and (version is None or int(row['version'] or 0) == int(version))
 
 
-def _mail_text(desk, purpose, fields, matter_label):
+def _mail_text(desk, purpose, fields, matter_label, matter=''):
     """Brouillon de courriel : rédigé par le modèle du cabinet (sans invention), sinon trame sobre avec [À COMPLÉTER]."""
     facts = {k: fields.get(k, '') for k, _ in FIELDS if k not in ('emplacement',)}
     fallback = {
@@ -429,8 +429,10 @@ def _mail_text(desk, purpose, fields, matter_label):
                                                            _fr(fields.get('date_audience', '')) or '[À COMPLÉTER]', fields.get('juridiction') or '[À COMPLÉTER]')),
     }[purpose]
     try:
-        raw = _model(desk).complete([
-            {'role': 'system', 'content': 'Tu rédiges un projet de courriel pour un avocat français. Utilise uniquement les éléments fournis ; écris '
+        modele = _model(desk)
+        modele.cadrage56121 = {'tache': 'courriel', 'dossier': str(matter or '')}   # 5.6.121 (lot CJ) : droit du dossier, sinon du cabinet
+        raw = modele.complete([
+            {'role': 'system', 'content': 'Tu rédiges un projet de courriel pour un avocat. Utilise uniquement les éléments fournis ; écris '
                                           '[À COMPLÉTER] pour toute information manquante. Ton professionnel, sobre. JSON {"objet", "corps"}.'},
             {'role': 'user', 'content': json.dumps({'destinataire': 'client' if purpose == 'client' else 'avocat adverse', 'dossier': matter_label,
                                                     'elements': facts, 'trame': fallback[1]}, ensure_ascii=False)}],
@@ -514,7 +516,7 @@ def _step(desk, row, sid, fields, owner, dav=None):
     if sid in ('courriel_client', 'courriel_confrere'):
         purpose = 'client' if sid == 'courriel_client' else 'confrere'
         to = fields.get('client_email' if purpose == 'client' else 'confrere_email') or ''
-        subject, body, how = _mail_text(desk, purpose, fields, label)
+        subject, body, how = _mail_text(desk, purpose, fields, label, matter)
         out = _draft(desk, to, subject, body, owner)
         return 'Brouillon déposé dans « Brouillons »%s%s.' % ((' pour ' + to) if to else ' (destinataire à compléter)', ' — trame à compléter' if how == 'trame' else '')
     from .docrequest520 import submit

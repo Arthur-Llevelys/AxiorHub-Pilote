@@ -1,0 +1,43 @@
+/* AxiorHub 5.6.121 (lot PI) — page « Marques, dessins et modèles, brevets » (v56121-pi.js) : formulaire par type de recherche, « Ce qui part »,
+   pistes à vérifier (lien officiel, date de lecture), rattachement au dossier. Variables --ax-* existantes ; clair et sombre ; 390 px. */
+.pi121{display:grid;gap:12px;max-width:1100px;min-width:0}
+.pi121 [hidden]{display:none!important}
+.pi121 h1{margin:0}
+.pi121 h2{margin:0 0 6px;font-size:1.1rem}
+.pi121-offices ul{margin:6px 0;padding-left:18px}
+.pi121-offices li[data-regle="0"]{color:var(--ax-muted,#4b5563)}
+.pi121-form{display:grid;gap:10px;min-width:0}
+.pi121-form fieldset{border:1px solid var(--ax-line,#d0d7e2);border-radius:8px;padding:8px 12px;margin:0;min-width:0}
+.pi121-ligne{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;min-width:0}
+.pi121-champ{display:grid;gap:3px;flex:1 1 180px;min-width:0;font-size:14px}
+.pi121-champ input,.pi121-champ select{min-height:32px;padding:3px 8px;font:inherit;border:1px solid var(--ax-line,#d0d7e2);border-radius:6px;
+  background:var(--ax-card,#fff);color:var(--ax-ink,#1b2430);box-sizing:border-box;width:100%;min-width:0}
+.pi121-cases{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0 0}
+.pi121-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}
+.pi121-statut{font-size:14px;color:var(--ax-muted,#4b5563);overflow-wrap:anywhere}
+.pi121-apercu,.pi121-resultats,.pi121-historique{border:1px solid var(--ax-line,#d0d7e2);border-radius:8px;padding:10px 12px;background:var(--ax-card,#fff);min-width:0}
+.pi121-apercu ul{margin:0 0 6px;padding-left:18px}
+.pi121-apercu code{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+.pi121-sensible{padding:6px 8px;border-radius:6px;background:#fff4e5;color:#7a3a00;border:1px solid #f3c99b}
+.pi121-avert{margin:0 0 8px;font-size:14px;padding:6px 8px;border-left:3px solid #d4a106;background:#fff8d6;overflow-wrap:anywhere}
+.pi121-erreur{margin:0 0 6px;font-size:14px;color:#b42318;overflow-wrap:anywhere}
+.pi121-liste{margin:0;padding-left:0;list-style:none;display:grid;gap:8px}
+.pi121-piste{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;padding:8px;border:1px solid var(--ax-line,#d0d7e2);border-radius:6px;min-width:0}
+.pi121-piste-corps{display:grid;gap:2px;min-width:0;font-size:14px;overflow-wrap:anywhere}
+.pi121-piste-titre{font-weight:600}
+.pi121-office{display:inline-block;padding:0 6px;margin-right:6px;border-radius:4px;background:var(--ep-f3effd,#f3effd);color:var(--ep-5b2bbf,#5b2bbf);font-size:12px;font-weight:600}
+.pi121-lu{color:var(--ax-muted,#4b5563);font-size:13px}
+.pi121-evenements{margin:2px 0 0;padding-left:18px;font-size:13px}
+.pi121-piste .ax-btn{justify-self:start;min-height:28px;padding:2px 10px;margin-top:4px}
+.pi121-historique ul{margin:0;padding-left:18px;font-size:14px;display:grid;gap:3px}
+:root[data-theme="dark"] .pi121-sensible{background:#3a2412;color:#ffd9b0;border-color:#7a4a1c}
+:root[data-theme="dark"] .pi121-avert{background:#3a3110;color:#fff3c4}
+:root[data-theme="dark"] .pi121-erreur{color:#ff9b8f}
+:root[data-theme="dark"] .pi121-office{background:#2b2147;color:#d8ccff}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .pi121-sensible{background:#3a2412;color:#ffd9b0;border-color:#7a4a1c}
+  :root:not([data-theme="light"]) .pi121-avert{background:#3a3110;color:#fff3c4}
+  :root:not([data-theme="light"]) .pi121-erreur{color:#ff9b8f}
+  :root:not([data-theme="light"]) .pi121-office{background:#2b2147;color:#d8ccff}
+}
+@media (max-width:480px){.pi121-champ{flex-basis:100%}.pi121-piste{grid-template-columns:1fr}}

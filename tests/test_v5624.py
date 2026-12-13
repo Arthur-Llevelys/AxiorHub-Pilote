@@ -456,10 +456,11 @@ class Desktop(unittest.TestCase):
             p = poste.paths(home); p['data'].mkdir(parents=True)
             p['config'].write_text(json.dumps({'nextcloud': {'url': 'https://cloud.example.com'}}))
             self.assertTrue(poste.first_run(p))
+            self.assertEqual(poste.chemin_ouverture(p), '/premiers-pas')   # 5.6.121 (lot PL2) : premier écran unique, plus Paramètres
             p['config'].write_text(json.dumps({'nextcloud': {'url': 'https://cloud.example.com', 'local_path': home}}))
             self.assertFalse(poste.first_run(p))
-        text = src('poste.py')
-        self.assertIn("rubrique=connexions&premier=1", text); self.assertIn('Premier lancement', src('agent/parametres5621.py'))
+            self.assertEqual(poste.chemin_ouverture(p), '/')
+        self.assertIn('Premier lancement', src('agent/parametres5621.py'))
 
     def test_f24_supervision_lock_and_webkit_origin(self):
         text = src('poste.py')

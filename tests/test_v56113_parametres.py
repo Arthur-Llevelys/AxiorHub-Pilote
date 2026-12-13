@@ -99,7 +99,8 @@ class Lecture(Base):
         self.assertEqual(out['code'], '200')
         self.assertIn(('Cache-Control', 'private, no-store'), out['headers'])
         reglages = {r['reglage']: r for r in out['json']['reglages']}
-        self.assertEqual(set(reglages), set(P.REGLAGES))
+        absents = {k for k in P.SEULEMENT_SI_PRESENT if k not in self.o.admin_config}   # 5.6.121 (lot OW3) : fonctions absentes de cette version : non proposées
+        self.assertEqual(set(reglages), set(P.REGLAGES) - absents)
         self.assertEqual((reglages['ENABLE_SIGNUP']['valeur'], reglages['JWT_EXPIRES_IN']['valeur'], reglages['tts.VOICE']['valeur']), (True, '4w', 'alloy'))
         self.assertFalse(reglages['ENABLE_COMMUNITY_SHARING']['present'])
         self.assertEqual(reglages['DEFAULT_MODELS']['choix'], ['mistral-large-latest'])

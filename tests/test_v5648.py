@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 import unittest
 from unittest.mock import patch
-from urllib.parse import urlencode, urlsplit, parse_qs
+from urllib.parse import urlencode, urlsplit, parse_qs, quote
 
 from agent import connexion5648 as cx
 from agent.common import private_json
@@ -212,7 +212,7 @@ class FirstRun(Base):
         short = self.request('/connexion/premier-compte', 'POST', {**form, 'code': code, 'password': 'court', 'confirm': 'court'})
         self.assertIn('16 caractères', short['body'])
         ok = self.request('/connexion/premier-compte', 'POST', {**form, 'code': code})
-        self.assertEqual(ok['headers']['Location'], PREFIX + '/connexion?nouveau=1')
+        self.assertEqual(ok['headers']['Location'], PREFIX + '/connexion?nouveau=1&suite=' + quote(PREFIX + '/premiers-pas', safe=''))   # 5.6.121 (lot PL2) : puis le premier écran
         self.assertFalse(code_file.exists())
         self.assertTrue((self.state / 'compte-interface5642.json').is_file())
         self.assertNotIn('hash', json.loads(Path(self.auth).read_text(encoding='utf-8')))   # ui-auth.json jamais réécrit

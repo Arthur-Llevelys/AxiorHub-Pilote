@@ -178,6 +178,22 @@ class Registre(t39._Corp):
         row = M.current(self.desk, 'cgv_b2b')
         self.assertEqual((row['document_type'], row['licence'], row['systeme']), ('type_du_cabinet', 'licence du cabinet', 'FR'))
 
+    def test_B2_migration_base_recreee_sans_colonne_registre_note_pret(self):
+        """5.6.121 (essai n° 2) : registre recréé sans les colonnes 5.6.108 alors que le processus le croit prêt : pas d'arrêt, colonnes rétablies."""
+        M.current(self.desk, 'cgv_b2b')
+        self.desk.db.execute('DROP TABLE template_versions5684')
+        self.desk.db.execute('''CREATE TABLE template_versions5684(template_id TEXT NOT NULL, version INTEGER NOT NULL, parent_version INTEGER NOT NULL DEFAULT 0,
+            state TEXT NOT NULL, sha256 TEXT NOT NULL, text TEXT NOT NULL, legal_sources TEXT NOT NULL DEFAULT '[]', comment TEXT NOT NULL DEFAULT '',
+            author TEXT NOT NULL DEFAULT '', validated_by TEXT NOT NULL DEFAULT '', review_date TEXT NOT NULL DEFAULT '', created TEXT NOT NULL,
+            PRIMARY KEY(template_id, version))''')
+        self.desk.db.commit()
+        cle = str((getattr(self.desk, 'c', None) or {}).get('state_dir') or id(self.desk.db))
+        M._READY56108.add(cle)
+        M._READY_Q56108.add(cle)
+        M.migrer56108(self.desk)
+        colonnes = {r[1] for r in self.desk.db.execute('PRAGMA table_info(template_versions5684)')}
+        self.assertTrue({'qualification', 'systeme', 'questionnaire', 'document_type'} <= colonnes)
+
     # -------------------------------------------------------------------------------- B3 : cycle de vie
     def test_B3_une_ia_ne_valide_jamais(self):
         M.move(self.desk, {'modele': 'en_nda', 'etat': 'review'}, 'avocate', 'avocat')

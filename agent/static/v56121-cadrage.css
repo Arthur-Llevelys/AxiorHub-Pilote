@@ -1,0 +1,13 @@
+/* AxiorHub 5.6.121 (lot CJ) — page « Cadrage de l'IA (avancé) ». */
+.cj121 { display: grid; gap: 1rem; max-width: 72rem; }
+.cj121-choix { align-items: end; display: flex; flex-wrap: wrap; gap: .75rem; }
+.cj121-choix label, .cj121-form label { display: flex; flex-direction: column; gap: .25rem; }
+.cj121-bloc pre, .cj121-essai { background: var(--cds-layer-01, #f4f4f4); max-height: 22rem; overflow: auto; padding: .75rem; white-space: pre-wrap; }
+.cj121-form { display: grid; gap: .5rem; margin-block: .5rem; }
+.cj121-form textarea { font: inherit; width: 100%; }
+.cj121 label.cj121-case { align-items: center; flex-direction: row; }
+.cj121-message[data-erreur] { color: var(--cds-support-error, #da1e28); }
+.cj121-diff del { background: #ffd7d9; }
+.cj121-diff ins { background: #defbe6; text-decoration: none; }
+.cj121-brouillon { border-inline-start: 3px solid var(--cds-support-warning, #f1c21b); padding-inline-start: .75rem; }
+.cj121-journal { list-style: none; margin: 0; padding: 0; }

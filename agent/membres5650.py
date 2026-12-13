@@ -372,6 +372,8 @@ def category(method, path, action=''):
         return 'reglages'
     if api.startswith('m5670/courriels/'):   # 5.6.70 : « Traiter avec l'IA » = dépôt de brouillons (comme « Répondre avec l'IA »)
         return 'deposer'
+    if api.startswith('m56121/redaction/demarrer'):   # 5.6.121 (lot RD) : « Rédiger la réponse » en direct = même droit que « Répondre avec l'IA »
+        return 'deposer'
     if api.startswith('m5689/courriels/preparer'):   # 5.6.96 : « Préparer une réponse » de la vue assistée = même droit que « Répondre avec l'IA »
         return 'deposer'
     if api.startswith('m5689/gmail/') and method not in ('GET', 'HEAD'):   # 5.6.97 (lot gmail) : déposer, envoyer (clic explicite), option du cabinet
@@ -658,6 +660,9 @@ ROUTE_OBJECTS = {
        for r in ('proposer', 'decider', 'retirer')},
     'm5652/operation/valider': (('id', 'SELECT matter FROM connexion_ops5652 WHERE id=?'),),
     'm5652/operation/annuler': (('id', 'SELECT matter FROM connexion_ops5652 WHERE id=?'),),
+    # 5.6.121 (audit 5.6.120, B120-01) : un rendez-vous modifié ou annulé par son identifiant est rattaché à son dossier réel
+    'm5634/agenda/modifier': (('id', 'SELECT matter FROM agenda5634 WHERE id=?'),),
+    'm5634/agenda/annuler': (('id', 'SELECT matter FROM agenda5634 WHERE id=?'),),
 }
 
 
@@ -691,9 +696,52 @@ def route_objects(state_dir, path, args):
     return found
 
 
+def _cles_objets(path):
+    api = str(path or '').split('/api440/', 1)[-1].split('?', 1)[0].rstrip('/') if '/api440/' in str(path or '') else ''
+    return tuple(k for k, _sql in ROUTE_OBJECTS.get(api, ()))
+
+
+def _api_de(path):
+    return str(path or '').split('/api440/', 1)[-1].split('?', 1)[0].rstrip('/') if '/api440/' in str(path or '') else ''
+
+
+def _cles_depot(path):
+    """5.6.121 (B120-01) : clé du courriel désigné par un dépôt (``/action`` : ``key`` ; brouillon de la messagerie : ``mail_key`` ou ``key``)."""
+    if str(path or '').split('?', 1)[0].rstrip('/') == '/action':
+        return ('key',)
+    return ('mail_key', 'key') if _api_de(path) in DEPOSIT_API else ()
+
+
+def _dossiers_du_depot(state_dir, path, action, pairs):
+    """5.6.121 (B120-01) : dossiers réels du courriel désigné par un dépôt (``/action`` de ``DEPOSIT_ACTIONS`` ou brouillon de la messagerie),
+    lus sur le serveur ; ``None`` si le registre est illisible (refus)."""
+    from .situation56120 import dossiers_du_courriel
+    chemin = str(path or '').split('?', 1)[0].rstrip('/')
+    if chemin == '/action' and action not in DEPOSIT_ACTIONS:
+        return set()
+    out = set()
+    for cle in dict.fromkeys(v for k, v in pairs if k in _cles_depot(path)):
+        trouves = dossiers_du_courriel(state_dir, cle)
+        if trouves is None:
+            return None
+        out |= trouves
+    return out
+
+
+def _objets_designes(state_dir, path, args, pairs):
+    """Dossiers réels des objets désignés par la route, que leur identifiant soit dans l'adresse ou dans le corps (chaque valeur résolue)."""
+    found = route_objects(state_dir, path, args)
+    cles = set(_cles_objets(path))
+    for key, value in dict.fromkeys((k, v) for k, v in pairs if k in cles):
+        found |= route_objects(state_dir, path, {key: value})
+    return found
+
+
 def _request_values(env, path, args):
     """(clé, valeur) de la requête : dossier désigné directement, objets indirects et chemins (requête et corps JSON ou formulaire)."""
-    keys = MATTER_KEYS + INDIRECT_KEYS + PATH_KEYS
+    # 5.6.121 (audit 5.6.120, B120-01) : les identifiants propres à la route (``ROUTE_OBJECTS``) et l'action d'un formulaire sont lus aussi
+    # dans le corps, pas seulement dans l'adresse : l'objet désigné est rattaché à son dossier réel avant la décision.
+    keys = tuple(dict.fromkeys(MATTER_KEYS + INDIRECT_KEYS + PATH_KEYS + _cles_objets(path) + ('action',) + _cles_depot(path)))
     pairs = [(k, str(args.get(k) or '')) for k in keys]
     if path.rstrip('/') in MATTER_ID_PATHS:
         pairs.append(('matter', str(args.get('id') or '')))
@@ -786,11 +834,27 @@ def gate(env, state_dir, path, args, matter_paths=None):
         return 'introuvable' if confrere else 'dossier_reserve'
     if hidden or confrere:
         pairs = _request_values(env, path, args)
-        designes = _matters_of(state_dir, pairs, matter_paths) | route_objects(state_dir, path, args)
+        designes = _matters_of(state_dir, pairs, matter_paths) | _objets_designes(state_dir, path, args, pairs)
         if designes & hidden:
             return 'introuvable' if confrere else 'dossier_reserve'
         if confrere:   # 5.6.120 (lot AB) : un chemin hors des dossiers délégués est refusé ; chaque demande du confrère est consignée
-            from .situation56120 import consigner_acces
+            from .situation56120 import consigner_acces, operation_requise, operation_sur_dossiers
+            # 5.6.121 (B120-01) : une écriture déléguée s'autorise par couple opération–dossier (droits actuels du titulaire, retraits propres
+            # au confrère) ; dossier indéterminé, ou formulaire ``/action`` dont le corps n'a pas été lu ici : refus neutre, jamais servie.
+            methode = env.get('REQUEST_METHOD', 'GET')
+            action = next((v for k, v in reversed(pairs) if k == 'action'), '') if _corps_lu(env) else ''   # celle du corps, lue comme le contrôle des droits
+            operation = operation_requise(methode, path, action)
+            if operation == 'deposer':   # dépôt : dossier déclaré ET dossiers du courriel désigné (relus sur le serveur)
+                du_courriel = _dossiers_du_depot(state_dir, path, action, pairs)
+                if du_courriel is None:
+                    return 'introuvable'
+                designes |= du_courriel
+                if not designes and _api_de(path) == 'm5628/brouillon':
+                    # courriel désigné par son identité IMAP (compte de la boîte inconnu ici), ou corps non lu : la décision par couple
+                    # (« deposer », dossier) est prise par le service au moment de l'effet (``situation56120.controler_depot``), avec refus neutre
+                    operation = ''
+            if operation and not operation_sur_dossiers(state_dir, owner, operation, designes):
+                return 'introuvable'
             if matter_paths and _chemin_hors_dossiers(pairs, matter_paths, hidden):
                 return 'introuvable'
             if not consigner_acces(state_dir, owner, env, path, args, designes):
@@ -827,6 +891,16 @@ def refus_neutre(env, state_dir, owner, role, prefix, path):
     except Stop:
         return None
     return reponse_neutre(env, prefix, path)
+
+
+def _corps_lu(env):
+    """Vrai si le corps de la requête a été lu par ``_request_values`` (formulaire ou JSON, taille admise) : seule l'action qu'il porte compte."""
+    ctype = str(env.get('CONTENT_TYPE') or '').split(';')[0].strip()
+    try:
+        length = int(env.get('CONTENT_LENGTH') or 0)
+    except ValueError:
+        return False
+    return ctype in ('application/json', 'application/x-www-form-urlencoded') and 0 < length <= 2_000_000
 
 
 def _chemin_hors_dossiers(pairs, matter_paths, hidden):

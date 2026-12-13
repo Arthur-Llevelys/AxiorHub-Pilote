@@ -1,0 +1,43 @@
+{
+ "schema": 1,
+ "piece": "playbook",
+ "code": "DE",
+ "version": 1,
+ "langue": "de",
+ "statut_relecture": "non relu",
+ "domaine": "contrats",
+ "mention": "Playbook neutre minimal, à adapter et à faire relire par un avocat de ce droit ; aucun article n’est cité.",
+ "renvoi": "",
+ "regles": [
+  {
+   "cle": "gegenstand",
+   "titre": "Vertragsgegenstand und Leistungsumfang",
+   "position": "Gegenstand und Umfang der Leistungen sind genau und überprüfbar beschrieben.",
+   "acceptable": "Verweis auf eine datierte und unterzeichnete Anlage, die Vertragsbestandteil ist.",
+   "repli": "Mindestliste der geschuldeten Leistungen; Weiteres durch Nachtrag.",
+   "motif": "Ein unklarer Leistungsumfang erschwert den Nachweis einer Pflichtverletzung.",
+   "risque": "moyen",
+   "a_adapter": true
+  },
+  {
+   "cle": "verguetung",
+   "titre": "Vergütung und Zahlungsbedingungen",
+   "position": "Die Vergütung ist bestimmt oder bestimmbar; Fälligkeit und Zahlungsfrist sind geregelt.",
+   "acceptable": "Anpassung nur nach einer objektiven, begrenzten Formel.",
+   "repli": "Festpreis für einen ersten Abschnitt.",
+   "motif": "Streit über den Preis ist ein häufiger Konfliktgrund.",
+   "risque": "moyen",
+   "a_adapter": true
+  },
+  {
+   "cle": "recht_gericht",
+   "titre": "Anwendbares Recht und Gerichtsstand",
+   "position": "Anwendbares Recht und zuständiges Gericht sind ausdrücklich vereinbart.",
+   "acceptable": "Schiedsklausel, wenn beide Parteien es wünschen.",
+   "repli": "Hinweis an den Anwalt: Rechtswahl prüfen.",
+   "motif": "Ohne Vereinbarung bleibt unsicher, welches Recht gilt.",
+   "risque": "eleve",
+   "a_adapter": true
+  }
+ ]
+}

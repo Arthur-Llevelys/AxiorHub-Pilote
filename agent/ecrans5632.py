@@ -147,6 +147,36 @@ def dates_texte(text, table):
     return out if out != text else None
 
 
+# 5.6.121 (lot PE) : cabinet de droit des États-Unis, interface en anglais : JJ/MM/AAAA se lirait mois/jour ; les dates complètes écrites
+# par le code au format français sont remises au format du profil (AAAA-MM-JJ, sans ambiguïté). Les autres droits gardent l'usage de la langue.
+DATE_COMPLETE = re.compile(r'(^|[^\d/.])(\d{1,2})/(\d{1,2})/(\d{4})(?![\d/])')
+
+
+def format_iso_du_profil(lang):
+    if lang != 'en':
+        return False
+    try:
+        from .juridiction56120 import droit_courant
+        from .shell501 import context
+        return droit_courant(context()) == 'US'   # droit posé par la requête, sinon celui de la configuration de la page en cours
+    except Exception:   # noqa: BLE001
+        return False
+
+
+def dates_iso(text):
+    """JJ/MM/AAAA → AAAA-MM-JJ dans un texte ; None si rien n'a changé (un n° de rôle « 24/01234 » n'est pas une date)."""
+    if '/' not in text:
+        return None
+
+    def sub(m):
+        j, mo = int(m.group(2)), int(m.group(3))
+        if not (1 <= j <= 31 and 1 <= mo <= 12):
+            return m.group(0)
+        return '%s%s-%02d-%02d' % (m.group(1), m.group(4), mo, j)
+    out = DATE_COMPLETE.sub(sub, text)
+    return out if out != text else None
+
+
 def phrase(text, table):
     """Traduction d'une phrase (espaces conservés autour) ; None si elle n'est pas au dictionnaire."""
     stripped = text.strip()
@@ -209,8 +239,12 @@ def translate_html(html, lang):
     if not table:
         return html
 
+    iso = format_iso_du_profil(lang)   # 5.6.121 (lot PE) : cabinet américain
+
     def traduit(brut):   # 5.6.107 (lot T) : phrase traduite, puis dates restées au format français remises au format de la langue
         got = phrase(brut, table)
+        if iso:
+            return dates_iso(got if got is not None else brut) or got
         return dates_texte(got if got is not None else brut, table) or got
 
     def text_sub(m):

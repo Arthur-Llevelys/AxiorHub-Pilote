@@ -267,6 +267,12 @@ class Calculs(Cabinet):
         self.assertIsNotNone(volet)
         self.assertLess(len(volet.group(0).encode('utf-8')), 12 * 1024)
         propre = propre[:volet.start()] + propre[volet.end():]
+        # 5.6.121 (lot UI) : l'en-tête « Essentiel » (avatar, phrase, trois cartes de trois lignes au plus, une ligne de compteurs) est de taille
+        # bornée, sans liste qui grandit avec les dossiers : borné à part ; le reste de la page (derrière « Tout voir ») garde la limite de 80 ko
+        essentiel = re.search(r'<section class="u121".*?</section>(?=<div class="u121-reste")', propre, re.S)
+        self.assertIsNotNone(essentiel)
+        self.assertLess(len(essentiel.group(0).encode('utf-8')), 12 * 1024)
+        propre = propre[:essentiel.start()] + propre[essentiel.end():]
         self.assertLess(len(propre.encode('utf-8')), 80 * 1024)
 
 

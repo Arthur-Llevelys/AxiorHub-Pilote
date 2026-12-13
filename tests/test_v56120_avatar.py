@@ -20,9 +20,17 @@ def carte(html):
     return m.group(0) if m else ''
 
 
+def complet(desk, owner):
+    """5.6.121 (lot UI) : présentation complète choisie par la personne (défaut : « Essentiel », où la carte de l'avatar est dans l'en-tête simple,
+    ``test_v56121_aujourdhui``) ; les essais de la grille de l'en-tête complet (identité, avatar, météo) s'y placent."""
+    from agent import aujourdhui56121
+    desk.setting(aujourdhui56121.CLE + owner, 'complet')
+
+
 class Rendu(Base):
     def test_carte_par_defaut_robot_a_cote_de_la_meteo(self):
         self.regler()
+        complet(self.d, AVOCATE)
         html = self.page(AVOCATE, 'avocat')
         c = carte(html)
         self.assertTrue(c, 'carte de l’avatar absente')
@@ -102,6 +110,7 @@ class Rendu(Base):
 
     def test_aucun_avatar_carte_discrete_choisir(self):
         assistant567.save_profile(self.d, {'avatar': 'aucun'}, AVOCATE)
+        complet(self.d, AVOCATE)
         html = self.page(AVOCATE, 'avocat')
         self.assertEqual(carte(html), '')
         off = re.search(r'<div class="f120-avatar f120-avatar-off" data-f120-avatar="choisir">.*?</div>', html, re.S).group(0)
@@ -111,6 +120,7 @@ class Rendu(Base):
         self.assertIn('f96-tete f120-tete', html)
 
     def test_sans_meteo_grille_a_deux_zones(self):
+        complet(self.d, AVOCATE)
         html = self.page(AVOCATE, 'avocat')                                       # météo non réglée : pas de carte météo pour un avocat
         self.assertNotIn('id="f96-meteo"', html)
         self.assertIn('class="c530-top a89-tete f96-tete f120-tete f120-sans-meteo"', html)

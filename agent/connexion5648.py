@@ -832,8 +832,8 @@ def _first(db, env, auth, state, prefix):
             except Stop as ex:
                 error = str(ex)
                 _attempt(db, 'ip:' + _client(env))
-            else:
-                return _redirect(prefix + '/connexion?nouveau=1')
+            else:   # 5.6.121 (lot PL2) : après le premier compte du serveur, la connexion mène au premier écran (cabinet neuf)
+                return _redirect(prefix + '/connexion?nouveau=1&suite=' + quote(prefix + '/premiers-pas', safe=''))
     body = (_notice(error) +
             '<div class="cx48-steps"><p>Ce compte sera l’administrateur du cabinet. Pour prouver que vous installez ce serveur, '
             'saisissez le code privé écrit sur le serveur :</p><pre>sudo cat %s</pre></div>'

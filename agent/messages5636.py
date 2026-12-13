@@ -216,6 +216,7 @@ DEFAULTS = {
     'actes_requis_manquants': 'Un acte requis n’a pas été produit : relancez la préparation avant d’enregistrer la réalisation.',
     'operation_non_realisable': 'Cette opération ne peut pas être réalisée dans son état actuel : rechargez la page.',
     'relance_a_relire': 'Le solde a changé : relisez la relance, cochez « J’ai relu la relance avec ce solde » puis déposez-la.',
+    'relance_a_signer': 'Mise en demeure : relisez le projet et cochez « J’ai relu ce projet de mise en demeure et je le signerai » avant de le déposer. Rien n’est envoyé.',   # 5.6.121 (lot FA)
     'modele_bibliotheque_absent': 'Ce modèle n’existe plus dans la bibliothèque : rechargez la page.',
     'document_bibliotheque_expire': 'Ce document n’est plus disponible : préparez-le de nouveau.',
     'dossier_requis': 'Choisissez le dossier où déposer le document (ou une société reliée à un dossier).',

@@ -55,6 +55,9 @@ TYPES_FERMES = {'agent_ia': 'Agent IA (téléphonie Bland)', 'rappel_rdv': 'Rapp
 # 5.6.109 (lot G4, G12) : collecte d'un portail procédural tous les N jours (profil versionné figé dans ``permissions_json``), exécutée par
 # ``collecte_portail56109.executer_routine`` : préparer et collecter seulement (aucun dépôt, aucune confirmation, aucun envoi).
 TYPES_FERMES['collecte_portail'] = 'Relever mes messages procéduraux (portail)'
+# 5.6.121 (lot AG) : agent créé en une phrase ou depuis la galerie (``agents56121``) : outils du registre ``outils56121`` de niveau « lire » ou
+# « préparer » seulement, gardés dans ``permissions_json`` ; absent du formulaire générique (sa fiche est sur la page « Agents et outils de l'IA »)
+TYPES_AGENT = {'agent': 'Agent (outils de lecture et de préparation)'}
 FREQS = {'quotidien': 'Tous les jours', 'jours': 'Certains jours de la semaine', 'hebdomadaire': 'Une fois par semaine',
          'mensuel': 'Une fois par mois', 'ponctuel': 'Une seule fois', 'intervalle': 'Tous les N jours'}
 DAYS = (('1', 'lun.'), ('2', 'mar.'), ('3', 'mer.'), ('4', 'jeu.'), ('5', 'ven.'), ('6', 'sam.'), ('7', 'dim.'))
@@ -73,7 +76,8 @@ TEMPLATES = {
     'documents': {'title': 'Documents à préparer', 'task_type': 'consultation', 'consultation': True},
 }
 CAPABILITIES = {'briefing': ('modele', 'agenda'), 'tri': ('modele', 'messagerie'), 'bilan': ('modele',), 'synthese': ('modele',),
-                'nouveautes': (), 'mission': ('modele', 'stockage'), 'collecte_portail': ('stockage',)}   # 5.6.109 (lot G4) : aucun modèle requis
+                'nouveautes': (), 'mission': ('modele', 'stockage'), 'collecte_portail': ('stockage',),   # 5.6.109 (lot G4) : aucun modèle requis
+                'agent': ('modele',)}   # 5.6.121 (lot AG) : le plan d'outils est proposé par le modèle
 CAP_LABELS = {'modele': 'Modèle d’IA', 'messagerie': 'Lecture de la messagerie', 'agenda': 'Lecture de l’agenda', 'stockage': 'Dossiers (fichiers)'}
 RETRY_MINUTES = (0, 0, 0, 5, 15, 60, 60, 60)
 MAX_ATTEMPTS = len(RETRY_MINUTES)
@@ -292,11 +296,15 @@ def _clean(desk, actor, data, hidden=frozenset(), legacy=''):
     if len(title) < 2:
         raise Stop('nom_routine_requis')
     task = str(data.get('task_type') or data.get('resultat') or 'synthese')
-    if task not in TASK_TYPES:
+    if task not in TASK_TYPES and task not in TYPES_AGENT:
         raise Stop('type_routine_invalide')
     instruction = re.sub(r'[ \t]+', ' ', str(data.get('instruction') or data.get('consigne') or '')).strip()[:4000]
-    if task in ('synthese', 'mission') and len(instruction) < 5:
+    if task in ('synthese', 'mission', 'agent') and len(instruction) < 5:
         raise Stop('consigne_routine_requise')
+    permissions = {'mode': 'preparation', 'effets_externes': False}
+    if task in TYPES_AGENT:   # 5.6.121 (lot AG) : outils du registre, lire et préparer seulement (aucun outil d'action, aucun pouvoir nouveau)
+        from .agents56121 import valider_outils
+        permissions['outils'] = valider_outils(data.get('outils'))
     matters = data.get('matters') or data.get('dossiers') or []
     if isinstance(matters, str):
         matters = [m for m in re.split(r'[\n,;]+', matters) if m.strip()]
@@ -324,7 +332,7 @@ def _clean(desk, actor, data, hidden=frozenset(), legacy=''):
     return {'title': title, 'objective': re.sub(r'\s+', ' ', str(data.get('objective') or data.get('objectif') or '')).strip()[:240],
             'instruction': instruction, 'task_type': task, 'matters_json': json.dumps(matters), 'matter_scope': ','.join(matters),
             'schedule_json': json.dumps(schedule, sort_keys=True), 'timezone': tzname, 'catchup_hours': catchup, 'max_matters': max_matters,
-            'scope': scope, 'permissions_json': json.dumps({'mode': 'preparation', 'effets_externes': False})}
+            'scope': scope, 'permissions_json': json.dumps(permissions)}
 
 
 def create(desk, actor, role, data):
@@ -404,6 +412,8 @@ def update(desk, actor, role, rid, data, version):
                           (fields['title'], fields['objective'], fields['instruction'], fields['task_type'], fields['matters_json'], fields['matter_scope'],
                            fields['schedule_json'], fields['timezone'], fields['catchup_hours'], fields['max_matters'], enabled, fields['scope'], now, actor,
                            enabled, now, rid, int(version)))
+    if cur.rowcount and fields['task_type'] in TYPES_AGENT:   # 5.6.121 (lot AG) : outils de l'agent modifiés avec la fiche
+        desk.db.execute('UPDATE routines5652 SET permissions_json=? WHERE id=?', (fields['permissions_json'], rid))
     if not cur.rowcount:
         desk.db.rollback()
         raise Stop('version_en_conflit')
@@ -425,9 +435,12 @@ def update(desk, actor, role, rid, data, version):
 
 
 def _as_form(row):
-    return {'title': row['title'], 'objective': row['objective'], 'instruction': row['instruction'], 'task_type': row['task_type'],
+    form = {'title': row['title'], 'objective': row['objective'], 'instruction': row['instruction'], 'task_type': row['task_type'],
             'matters': json.loads(row['matters_json']), 'schedule': json.loads(row['schedule_json']), 'timezone': row['timezone'],
             'catchup_hours': row['catchup_hours'], 'max_matters': row['max_matters'], 'scope': row['scope'], 'template': row['legacy_kind']}
+    if row['task_type'] in TYPES_AGENT:   # 5.6.121 (lot AG) : modifier ou dupliquer un agent garde ses outils
+        form['outils'] = json.loads(row['permissions_json'] or '{}').get('outils') or []
+    return form
 
 
 def set_enabled(desk, actor, role, rid, enabled, version):
@@ -849,6 +862,9 @@ def execute(desk, args):
             ref = _run_missions(desk, oid, snap, matters, result, owner)
         elif task == 'synthese':
             ref = _run_synthesis(desk, oid, snap, matters, result)
+        elif task in TYPES_AGENT:   # 5.6.121 (lot AG) : plan d'outils (lire, préparer) relu avec les droits du propriétaire à chaque passage
+            from .agents56121 import executer_routine as _executer_ag121
+            ref = _executer_ag121(desk, oid, snap, matters, result)
         elif task == 'collecte_portail':   # 5.6.109 (lot G4, G12) : avant la branche des types fermés du lot B
             from .collecte_portail56109 import executer_routine as _executer_g4
             ref = _executer_g4(desk, oid, snap, result)

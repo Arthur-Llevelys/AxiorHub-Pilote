@@ -114,6 +114,11 @@ def maintenance(desk, stamp=None):
             desk.db.rollback()
         except Exception:   # noqa: BLE001
             pass
+    try:   # 5.6.121 (lot QL) : copie locale de la source « vie privée au Canada » relue au plus une fois par jour (désactivée par défaut)
+        from . import vieprivee_ca56121
+        vieprivee_ca56121.maintenance(desk)
+    except Exception:   # noqa: BLE001 — la relecture ne doit pas interrompre la maintenance
+        pass
     try:   # 5.6.113 (RGPD) : purge à l'échéance SEULEMENT des catégories cochées par l'administrateur (aucune par défaut)
         from . import conservation56113
         conservation56113.maintenance(desk, stamp)

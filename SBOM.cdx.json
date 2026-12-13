@@ -7,9 +7,9 @@
     "timestamp": "2026-10-06T00:00:00Z",
     "component": {
       "type": "application",
-      "bom-ref": "pkg:generic/axiorhub-pilote@5.6.120",
+      "bom-ref": "pkg:generic/axiorhub-pilote@5.6.121",
       "name": "AxiorHub Pilote",
-      "version": "5.6.120",
+      "version": "5.6.121",
       "licenses": [
         {
           "license": {
@@ -3102,6 +3102,146 @@
         {
           "name": "axiorhub.distribution",
           "value": "telecharge-a-la-demande"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/pyhanko@0.34.1",
+      "name": "pyhanko",
+      "version": "0.34.1",
+      "purl": "pkg:pypi/pyhanko@0.34.1",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "horodatage RFC 3161 (5.6.121, lot SG) : postes Windows et macOS"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/pyhanko-certvalidator@0.30.2",
+      "name": "pyhanko-certvalidator",
+      "version": "0.30.2",
+      "purl": "pkg:pypi/pyhanko-certvalidator@0.30.2",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "dépendance de pyHanko (5.6.121, lot SG) : postes Windows et macOS"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/asn1crypto@1.5.1",
+      "name": "asn1crypto",
+      "version": "1.5.1",
+      "purl": "pkg:pypi/asn1crypto@1.5.1",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "dépendance de pyHanko (5.6.121, lot SG) : postes Windows et macOS"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/oscrypto@1.3.0",
+      "name": "oscrypto",
+      "version": "1.3.0",
+      "purl": "pkg:pypi/oscrypto@1.3.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "dépendance de pyHanko (5.6.121, lot SG) : postes Windows et macOS"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/uritools@5.0.0",
+      "name": "uritools",
+      "version": "5.0.0",
+      "purl": "pkg:pypi/uritools@5.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "dépendance de pyHanko (5.6.121, lot SG) : postes Windows et macOS"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/tzlocal@5.3.1",
+      "name": "tzlocal",
+      "version": "5.3.1",
+      "purl": "pkg:pypi/tzlocal@5.3.1",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "dépendance de pyHanko (5.6.121, lot SG) : postes Windows et macOS"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/pyyaml@6.0.3",
+      "name": "pyyaml",
+      "version": "6.0.3",
+      "purl": "pkg:pypi/pyyaml@6.0.3",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "dépendance de pyHanko (5.6.121, lot SG) : postes Windows et macOS"
         }
       ]
     }

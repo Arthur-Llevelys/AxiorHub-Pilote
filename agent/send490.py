@@ -286,6 +286,8 @@ def _check_sendable(desk, mail):
             raise Stop('piece_jointe_non_envoyable_ici')
     from .creneaux56116 import controle_envoi   # 5.6.116 (C2) : créneaux proposés revérifiés (aperçu, confirmation, départ programmé)
     controle_envoi(desk, msg)
+    from .collab56121 import controle_message   # 5.6.121 (lot CO) : rien ne part au client sans le dernier niveau de validation (inactif sans circuit)
+    controle_message(desk, msg)
     return matter, recipients
 
 

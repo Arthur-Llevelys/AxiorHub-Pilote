@@ -27,11 +27,11 @@ from .common import Stop, matter_display
 # 5.6.98 : Parties, Juridiction et Fichiers juste après Synthèse, comme dans un logiciel de gestion de cabinet (« Documents » devient
 # « Fichiers » : ``vue=documents`` reste un alias, ``fiche_ui5698``)
 TABS = (('synthese', 'Synthèse'), ('parties', 'Parties'), ('juridiction', 'Juridiction'), ('fichiers', 'Fichiers'), ('echanges', 'Correspondances'),
-        ('faits', 'Procédure · Pièces'), ('agenda', 'Agenda et tâches'), ('gestion', 'Gestion'), ('travail', 'Travail de l’IA'),
+        ('faits', 'Procédure · Pièces'), ('agenda', 'Agenda et tâches'), ('equipe', 'Équipe'), ('gestion', 'Gestion'), ('facturation', 'Facturation'), ('travail', 'Travail de l’IA'),
         ('conversation', 'Conversation IA'))   # 5.6.111 (lot F, F01) ; 5.6.112 : Open WebUI du cabinet dans un cadre, sur la conversation propre au dossier (conversations56112)
 ALIASES = {'': 'synthese', 'apercu': 'synthese', 'fiche': 'synthese', 'pieces': 'fichiers', 'documents': 'fichiers', 'procedure': 'faits', 'courriels': 'echanges',
            'correspondances': 'echanges', 'travaux': 'travail', 'taches': 'agenda', 'honoraires': 'gestion', 'intervenants': 'parties', 'instances': 'juridiction',
-           'espace': 'conversation'}   # 5.6.111 : « Espace de travail » du lot proposé, renommé Conversation IA
+           'espace': 'conversation', 'collaboration': 'equipe', 'validation': 'equipe'}   # 5.6.121 (lot CO) : onglet « Équipe »   # 5.6.111 : « Espace de travail » du lot proposé, renommé Conversation IA
 DETAIL_TAB = {'informations': 'faits', 'procedure-detail': 'faits', 'pieces-detail': 'fichiers', 'cloture': 'gestion'}
 DETAIL_VIEWS = ('informations', 'procedure-detail', 'pieces-detail', 'cloture')
 # 5.6.112 : vue de la 5.6.111 (missions AxiorHub du dossier : recherche juridique, sous-agents, questionnaire), ouverte depuis l'onglet « Conversation IA »
@@ -160,6 +160,15 @@ def balance_html(desk, prefix, mid):
     return '<p class="f88-solde"><a href="%s">%s</a></p>' % (e(prefix + '/facturation?' + urlencode({'vue': 'documents', 'q': str(mid)}), quote=True), e(text))
 
 
+def _pec56121(prefix, mid):
+    """5.6.121 (lot PC) : bouton « Prendre en charge » du dossier (faire le point, relire un contrat) ; jamais bloquant pour l'en-tête."""
+    try:
+        from .prise_en_charge56121 import bouton_html
+        return bouton_html(prefix, dossier=mid)
+    except Exception:   # noqa: BLE001
+        return ''
+
+
 def header_html(desk, prefix, m, view):
     from . import modele5651
     from .ui_components5689 import action_ia_html   # 5.6.89 : même icône IA, sur ce dossier
@@ -187,7 +196,9 @@ def header_html(desk, prefix, m, view):
     files = [{'path': d['path'], 'name': d['name']} for d in modele5651.documents(desk, mid, limit=300)]
     more = ''.join('<li><a href="%s">%s</a></li>' % (e(prefix + href, quote=True), e(label)) for href, label in (
         (_q(mid, 'travail') + '#d79-strategie', 'Question stratégique'), (_q(mid, 'travail') + '#d79-courrier', 'Nouveau courrier'),
-        ('/documents?' + urlencode({'matter': mid}), 'Tous les documents (Nextcloud)')))
+        ('/documents?' + urlencode({'matter': mid}), 'Tous les documents (Nextcloud)'),
+        ('/propriete-industrielle?' + urlencode({'dossier': mid}), 'Marques et brevets'),   # 5.6.121 (lot PI) : recherche INPI, EUIPO, OEB depuis le dossier
+        ('/recherches-ouvertes?' + urlencode({'dossier': mid}), 'Recherches ouvertes')))   # 5.6.121 (lot OS) : sources ouvertes, finalité obligatoire, dossier présélectionné
     more += '<li><button type="button" class="d79-linkbtn" data-d27-prepare>Mettre à jour la fiche du dossier</button></li>'
     tabs = ''.join('<a href="%s"%s>%s</a>' % (e(prefix + _q(mid, key), quote=True), ' aria-current="page"' if key == view else '', e(label))
                    for key, label in TABS)
@@ -208,7 +219,8 @@ def header_html(desk, prefix, m, view):
             '%s<nav class="d79-tabs" aria-label="Sections du dossier">%s</nav>') % (
         e(mid, quote=True), e(mid, quote=True), e(prefix + '/dossiers', quote=True), e(matter_display(m)), ' · '.join(meta),
         e(st['state']), e(st['label']), e(('actualisé le ' + _date_fr(when[:10])) if when else ''), running,
-        pause_btn + action_ia_html('dossiers', {'dossier': mid, 'titre': matter_display(m), 'page': True}), e(mid, quote=True), panel_html(mid, files, prefix), more, paused,
+        _pec56121(prefix, mid) + pause_btn + action_ia_html('dossiers', {'dossier': mid, 'titre': matter_display(m), 'page': True}), e(mid, quote=True),
+        panel_html(mid, files, prefix), more, paused,
         _fiche5697(desk, prefix, m) + bandeau56109, tabs)
 
 
@@ -532,7 +544,8 @@ def _interface108(desk):
 # ``fonction(desk, auth, prefix, 'nextcloud', chemin, role, titre)`` ; les pages ouvertes revérifient droits, dossier réservé et format.
 # Lot W : « Modifier dans l'éditeur intégré » (.docx), « Ouvrir dans Word / LibreOffice » ou « avec l'application du poste » (poste).
 # Lot Z : « Faire signer par lien » (PDF ; dossier retrouvé par le chemin, chaîne vide si le service n'est pas configuré).
-MONTAGES_FICHIER108 = (('wordcraft56108', 'boutons_html'), ('signaturepdf56108', 'boutons_fichier_html'))
+MONTAGES_FICHIER108 = (('wordcraft56108', 'boutons_html'), ('signaturepdf56108', 'boutons_fichier_html'),
+                       ('prise_en_charge56121', 'boutons_fichier_html'))   # 5.6.121 (lot PC) : « Prendre en charge » d'un document Word (relire ce contrat)
 
 
 def _boutons_fichier108(desk, auth, prefix, chemin, titre):
@@ -669,10 +682,24 @@ def gestion_html(desk, auth, prefix, m, args):
     from .dossiers_ui5697 import gestion_html as gestion5697
     from .gestion_ui5697 import gestion_html as indicateurs5697   # 5.6.97 (lot gestion) : quatre indicateurs, source, forfait (droit « voir les honoraires »)
     from .questionnaire56117 import lien_gestion as _lien56117c   # 5.6.117 (lot C, C1) : convention d'honoraires et lettre de mission
+    from .registre_rgpd56121 import bloc_dossier as _registre56121
     return (_safe('Gestion', gestion5697, desk, _acteur5697(), prefix, m['id'], _safe('Intervenants', intervenants_html, desk, prefix, m))
             + _safe('Honoraires et encaissement', indicateurs5697, desk, _acteur5697(), prefix, m['id'])
             + _safe('Convention et lettre de mission', _lien56117c, prefix, m)
+            + _safe('Registre RGPD', _registre56121, desk, prefix, m, _acteur5697())   # 5.6.121 (lot RG) : registre vu depuis le dossier, demandes des personnes
             + '<p><a class="ax-btn ghost" href="%s">Préparer la clôture</a></p>' % e(prefix + _q(m['id'], 'cloture'), quote=True))
+
+
+def equipe_html(desk, auth, prefix, m, args):
+    """5.6.121 (lot CO) : onglet « Équipe » — coédition et verrous, validation avant envoi au client, fil de discussion du dossier."""
+    from .collab_web56121 import onglet_html
+    return _safe('Équipe', onglet_html, desk, auth, prefix, m, args)
+
+
+def facturation_html(desk, auth, prefix, m, args):
+    """5.6.121 (lot FA, FA1) : onglet « Facturation » — un seul endroit : propositions, convention, éléments, gestes, barème, chronomètre."""
+    from .facturation_web56121 import onglet_html
+    return _safe('Facturation', onglet_html, desk, auth, prefix, m, args)
 
 
 def cloture_html(desk, auth, prefix, m, args):
@@ -898,7 +925,8 @@ def page(desk, auth, prefix, args, shell):
         content = cloture_html(desk, auth, prefix, m, args) if view == 'cloture' else detail_html(desk, auth, prefix, m, args, view)
     else:
         renderer = {'synthese': synthese_html, 'parties': parties_html, 'juridiction': juridiction_html, 'fichiers': fichiers_html, 'faits': faits_html,
-                    'echanges': echanges_html, 'travail': travail_html, 'agenda': agenda_html, 'gestion': gestion_html}[view]
+                    'echanges': echanges_html, 'travail': travail_html, 'agenda': agenda_html, 'gestion': gestion_html, 'facturation': facturation_html,
+                    'equipe': equipe_html}[view]
         content = renderer(desk, auth, prefix, m, args)
     body += '<div class="d79-layout"><div class="d79-main">%s</div>%s</div></div>' % (content, PREVIEW)
     head = ('<script defer src="%s/static/v5627.js"></script><script defer src="%s/static/v5679.js"></script>'
@@ -907,4 +935,5 @@ def page(desk, auth, prefix, args, shell):
     head += '<script defer src="%s/static/v56109-relations.js"></script>' % e(prefix)   # 5.6.109 (lot G2) : paquet de partage ou pièce du kit rendus une fois (téléchargement du reçu)
     head += '<script defer src="%s/static/v56120-espace-client.js"></script>' % e(prefix)   # 5.6.120 (lot EC) : lien d'activation rendu une fois (« afficher le lien à transmettre »)
     head += '<script defer src="%s/static/v56109-repertoire.js"></script>' % e(prefix)   # 5.6.109 (lot L, F02) : répertoire trié — comptage à la demande, sélection et défilement gardés au retour
+    from .prise_en_charge56121 import tete_html as _tete56121pc; head += _tete56121pc(prefix)   # 5.6.121 (lot PC) : « Prendre en charge » (bouton de l'en-tête)
     return shell(matter_display(m), body, prefix, auth['csrf'], '/dossiers', head)

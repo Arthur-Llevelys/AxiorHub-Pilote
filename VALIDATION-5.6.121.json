@@ -1,0 +1,155 @@
+{
+ "version": "5.6.121",
+ "base": "5.6.120",
+ "date_utc": "2026-12-13T00:00:00+00:00",
+ "demande": "5.6.121 : un travail confié dès le premier lancement (Prendre en charge, Aujourd'hui devenu le bureau), le logiciel qui apprend des corrections, l'IA cadrée par le droit applicable et la nature de l'acte (France, Québec et fédéral canadien, Allemagne, Espagne, Angleterre et pays de Galles, États-Unis), modèles du cabinet comme cadre, packs de droit, présentable à des avocats étrangers, Aujourd'hui « Essentiel », réponse rédigée en direct, facturation proposée et relances graduées, signature électronique, agents et outils de l'IA, recherches encadrées, confidentialité ; corrections de l'audit de la 5.6.120.",
+ "regression": {
+  "command": "scripts/tests-paralleles.py -j 4, PYTHONUTF8=1, PYTHONPATH=shim",
+  "platform": "Windows 11, Python 3.12",
+  "total": 13272,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 184,
+  "remarque": "Suite complète sous Windows 11 (4 processus) sur dev 887aff1 (tous les lots réunis) : 13 272 tests, un seul échec (test des dates allemandes qui attendait l'ancienne traduction « Anwalt »), corrigé en 3b6f498 et relancé avec succès. Correctif de démarrage 8ed1377 (migration du registre des modèles) : 313 tests liés réussis. Suite complète précédente sur 0d5068a : 13 237 tests sans échec."
+ },
+ "lots": [
+  {
+   "id": "AU",
+   "titre": "Corrections de l'audit de la 5.6.120 (B120-01 et suivants)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires"
+  },
+  {
+   "id": "PL",
+   "titre": "Premiers pas : écran « Confiez un travail » au premier lancement, réponse préparée sur un dossier fictif par l'IA du poste",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P121"
+  },
+  {
+   "id": "PC",
+   "titre": "« Prendre en charge » : Préparer ma réponse, Relire ce contrat, Faire le point sur ce dossier, résultat à relire avec pièces utilisées et manques",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P121"
+  },
+  {
+   "id": "PB",
+   "titre": "Aujourd'hui devient le bureau (Confiez un travail, À décider, À relire, Terminé) ; préréglages métier",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P121b2"
+  },
+  {
+   "id": "SVA-SVB",
+   "titre": "Ne demander que ce qui engage ; boucle d'apprentissage transparente (préférences affichées, corrigeables, retirables), écrits validés du cabinet comme exemples",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P121sv",
+   "manque": "aucun entraînement de modèle (choix assumé)"
+  },
+  {
+   "id": "UI",
+   "titre": "Aujourd'hui « Essentiel » par défaut, Affichage complet mémorisé par personne, résumé de la journée lu à voix haute, avatar animé",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P121u"
+  },
+  {
+   "id": "RD-RR",
+   "titre": "« Rédiger la réponse » en direct dans Courriels ; « Réponse rapide » dans l'assistant",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (modèle local simulé) ; parcours P121r2"
+  },
+  {
+   "id": "QA-QB-QC",
+   "titre": "Québec : préréglage, premier lancement, playbook et trames, délais du C.p.c., Loi 25, signature hors procédure française, taxes",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P121qa, P121qb, P121qc",
+   "manque": "trames et playbook québécois à faire relire par des professionnels du Québec"
+  },
+  {
+   "id": "CJ",
+   "titre": "Cadrage de l'IA par droit applicable et nature de l'acte ; écran « Cadrage de l'IA (avancé) » avec essai à blanc et retour à l'origine",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P121cj"
+  },
+  {
+   "id": "MC",
+   "titre": "Modèles du cabinet comme cadre de l'IA (import par lot, validation une par une, « Rédigé sur votre modèle … »)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P121mc"
+  },
+  {
+   "id": "PK",
+   "titre": "Packs de droit : chargeur vérifié (schéma, empreintes, aucun code exécuté), contenu minimal de six droits, adaptation sans écrasement",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; banc des packs (0 écart) ; parcours P121pk",
+   "manque": "packs étrangers « non relus » ; contenu détaillé par pays prévu en 5.6.122"
+  },
+  {
+   "id": "PE-PF",
+   "titre": "Présentable à des avocats étrangers (audit de première impression, terminologie, présentation neutre hors FR et CA-QC) ; régime fiscal sans module vérifié",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P121pe, P121pf",
+   "manque": "environ 2 400 phrases de Paramètres non traduites par langue ; devis, conventions et lettres de mission encore sur modèles français hors FR"
+  },
+  {
+   "id": "FA",
+   "titre": "Facturation proposée depuis la convention et le travail, barème des diligences, relances graduées, relevés CSV et OFX, rapprochement validé",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P121"
+  },
+  {
+   "id": "SG",
+   "titre": "Signature électronique : DocuSeal par bouton, horodatage qualifié, Yousign, DocuSign, acte d'avocat électronique préparé, coffre de preuve",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (services simulés) ; parcours P98p, P121",
+   "manque": "aucun essai sur les comptes réels des prestataires"
+  },
+  {
+   "id": "AG",
+   "titre": "Outils de l'IA (registre unique servi à l'assistant, aux agents et au serveur MCP), actions toujours proposées, plan avant exécution, galerie d'agents",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P121"
+  },
+  {
+   "id": "OS-SX-PI",
+   "titre": "Recherches ouvertes encadrées, SearXNG et métarecherche, propriété industrielle (INPI, EUIPO, OEB)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (services simulés) ; parcours P121",
+   "manque": "offices et SearXNG non essayés sur des comptes réels"
+  },
+  {
+   "id": "PS-RG",
+   "titre": "Pièces jointes masquées avant toute IA externe, relevé de « ce qui part », masquer une pièce, registre RGPD du dossier et demandes des personnes",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P121"
+  },
+  {
+   "id": "EC-CO",
+   "titre": "Espace client (accusé de réception horodaté, notifications validées, questionnaire) ; collaboration interne (coédition, circuit de validation, charge)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P121"
+  },
+  {
+   "id": "OW-P12-DA",
+   "titre": "Open WebUI 0.14.0 (serveur et postes, retour automatique), IA du serveur pour les postes faibles, Docassemble par boutons, pyHanko sur le serveur",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; essai réel Open WebUI 0.14.0 sous Linux et Windows ; parcours P114l-openwebui-poste"
+  }
+ ],
+ "linux": "Suite complète dans un conteneur Python 3.12 sur 887aff1 : 13 275 tests, un seul échec (même test des dates allemandes), corrigé en 3b6f498 ; modules du correctif 8ed1377 relancés sous Linux : 198 tests réussis. GitHub Actions (Ubuntu), essai 55ee9ea = dev 8ed1377, run 49094373787 : suites principale et depuis l'archive réussies (deux tranches), migrations sous root, six horloges et tests de l'ExApp réussis, sans relance.",
+ "navigateur": "Banc complet sous Chromium dans GitHub Actions (run 49094373787) : 258 parcours réussis sur 258, sans relance. L'essai précédent (run 49087274412) avait révélé un défaut de démarrage (P110s : migration du registre des modèles sur une base sans la colonne attendue), corrigé en 8ed1377. Parcours de la 5.6.121 rejoués sous Edge sur le poste.",
+ "paquets": "Paquets Windows et macOS (Apple Silicon et Intel) construits et démarrés par GitHub Actions sur le code de 8ed1377 (run 49094373787) ; paquets .deb (serveur et poste), installateur et archive Windows construits localement, empreintes vérifiées. Essai d'installation des .deb non refait pour cette version.",
+ "changements_de_comportement": [
+  "Au premier lancement, l'écran « Confiez un travail » remplace l'assistant de démarrage.",
+  "Aujourd'hui s'ouvre en « Essentiel » ; « Affichage complet » rend l'ancienne page (choix mémorisé par personne).",
+  "Le droit applicable du cabinet et de chaque dossier cadre l'IA ; il n'est jamais changé sans geste de l'utilisateur.",
+  "Hors droit français et québécois, le logiciel le dit et ne propose ni procédure, ni taxe, ni modèle français.",
+  "Une pièce jointe impossible à masquer n'est jamais envoyée à une IA externe.",
+  "Une action de l'IA (envoi, facture, agenda, signature) n'est qu'une proposition confirmée d'un clic."
+ ],
+ "limites": [
+  "Packs de droit étrangers (Allemagne, Espagne, Angleterre et pays de Galles, États-Unis) : cadrage seulement, non relus par un avocat du pays.",
+  "Québec : trames et playbook à faire relire par des professionnels du Québec ; un dossier québécois n'a pas encore de mission guidée.",
+  "Signature électronique, propriété industrielle, SearXNG, Docassemble : essayés contre des services simulés seulement.",
+  "Interface étrangère : une partie de Paramètres reste en français ; devis, conventions et lettres de mission hors France encore sur modèles français.",
+  "Facture hors droit français : modèle neutre rédigé en français ; confirmation demandée avant émission."
+ ]
+}

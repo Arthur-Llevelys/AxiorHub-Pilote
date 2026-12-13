@@ -256,6 +256,17 @@ def _fiches_us56117():
 
 PROVIDERS_US56117 = _fiches_us56117()
 
+
+def _fiches_pi56121():
+    """5.6.121 (lot PI) : INPI, EUIPO et OEB (marques, dessins et modèles, brevets) ; même registre, même coffre ; hors de ``PROVIDERS`` et de
+    ``TOOLS`` (aucun outil de l'agent) ; désactivés tant que l'administrateur n'a pas réglé la connexion."""
+    from .pi56121 import FAMILLE, SPECS
+    FAMILIES[FAMILLE[0]] = FAMILLE[1]
+    return dict(SPECS)
+
+
+PROVIDERS_PI56121 = _fiches_pi56121()
+
 PUBLIC = {'recherche_entreprises': {'label': 'Recherche d’entreprises (data.gouv.fr)', 'family': 'facturer_encaisser',
                                     'caps': {'company.lookup': ('Rechercher une entreprise par SIREN ou nom', 'lecture', None)}}}
 # outils exposés à l'agent : nom → (capacité, nature)
@@ -413,6 +424,8 @@ def _spec(provider):
         return PROVIDERS_US56117[provider]
     if provider in PROVIDERS_DOCASSEMBLE:   # 5.6.117 (lot C, C2)
         return PROVIDERS_DOCASSEMBLE[provider]
+    if provider in PROVIDERS_PI56121:   # 5.6.121 (lot PI)
+        return PROVIDERS_PI56121[provider]
     from .cloud5688 import PROVIDERS as storages
     return storages.get(provider, {})
 
@@ -478,6 +491,9 @@ def adapter(desk, row):
     if row['provider'] in PROVIDERS_SIGNATURE56117:   # 5.6.117 (lot F, F4 et C3) : Documenso (instance choisie), Certificat24 (Nextcloud du cabinet)
         from .signature56117 import adaptateur
         return adaptateur(desk, _context(desk, row))
+    if row['provider'] in PROVIDERS_PI56121:   # 5.6.121 (lot PI) : garde de sortie (local strict, registre, politique) dans l'adaptateur
+        from .pi56121 import adaptateur as adaptateur_pi
+        return adaptateur_pi(desk, _context(desk, row))
     if row['provider'] in PROVIDERS_US56117 or row['provider'] == 'us_courtlistener':   # 5.6.117 (lot D) : deux transports, local strict relu à chaque appel
         from .sources_us56117 import adaptateur as adaptateur_us
         return adaptateur_us(desk, _context(desk, row))
@@ -1199,7 +1215,8 @@ REMOTE_DRAFT = {'youtrust': ('draft',), 'docusign': ('created',), 'maileva': ('D
 REMOTE_FAILED = {'youtrust': ('declined', 'expired', 'canceled', 'deleted'), 'docusign': ('declined', 'voided'),
                  'maileva': ('REJECTED', 'CANCELED', 'rejected', 'canceled'), 'gocardless': ('failed', 'cancelled', 'charged_back'),
                  'chorus_pro': ('REJETEE', 'rejetee', 'SUSPENDUE'), 'superpdp': ('rejected', 'refused'), 'b2brouter': ('error', 'refused', 'annulled'),
-                 'documenso': ('rejected', 'cancelled', 'expired'), 'certificat24': ('supprimee',)}   # 5.6.117 (lot F) : états rendus par ``signature56117``
+                 'documenso': ('rejected', 'cancelled', 'expired'), 'certificat24': ('supprimee',),   # 5.6.117 (lot F) : états rendus par ``signature56117``
+                 'docuseal': ('declined', 'expired', 'archived')}   # 5.6.121 (lot SG, SG1) : états rendus par ``docuseal56121``
 # Preuves attendues pour qu'une opération soit « terminée » (sinon : « archivage à reprendre »).
 REQUIRED_PROOFS = {('youtrust', 'signature.send_approved'): ('document_signe.pdf', 'piste_audit.pdf'),
                    ('docusign', 'signature.send_approved'): ('document_signe.pdf', 'certificat.pdf')}
@@ -1210,7 +1227,7 @@ def _expected_steps(op):
     if op['provider'] == 'youtrust' and op['capability'] == 'signature.send_approved':
         payload = json.loads(op['payload_json'])
         return ['creation'] + ['document'] * max(1, len(payload.get('documents') or [])) + ['signataire'] * len(payload.get('signers') or []) + ['activation']   # 5.6.117 : plusieurs PDF
-    if op['provider'] == 'documenso' and op['capability'] == 'signature.send_approved':   # 5.6.117 (lot F, C3) : création puis distribution
+    if op['provider'] in ('documenso', 'docuseal') and op['capability'] == 'signature.send_approved':   # 5.6.117 (lot F, C3) ; 5.6.121 (lot SG) : modèle puis envoi
         return ['creation', 'activation']
     return []
 
@@ -1616,7 +1633,8 @@ def settings_html(desk, prefix, owner, role, args=None, redirect=''):
                    + list(PROVIDERS_INFOGREFFE.items())   # 5.6.117 (lot A, A3) : Infogreffe, deux fiches
                    + list(PROVIDERS_SIGNATURE56117.items())   # 5.6.117 (lot F, F4 et C3) : Documenso, Certificat24
                    + list(PROVIDERS_US56117.items())   # 5.6.117 (lot D) : Syfert, DingDuff, Harvey (désactivés par défaut)
-                   + list(PROVIDERS_DOCASSEMBLE.items()),   # 5.6.117 (lot C, C2) : fiche Docassemble
+                   + list(PROVIDERS_DOCASSEMBLE.items())   # 5.6.117 (lot C, C2) : fiche Docassemble
+                   + list(PROVIDERS_PI56121.items()),   # 5.6.121 (lot PI) : INPI, EUIPO, OEB
                    key=lambda kv: (kv[0] not in rows, FAMILIES[kv[1]['family']], kv[1]['label']))
     pays = str(args.get('pays') or '').strip().upper()[:8]   # 5.6.109 (lot S, G21) : filtre Pays (GB, CA, CA-QC, DE, ES, US)
     for pid, spec in order:
@@ -1713,7 +1731,13 @@ def _signature_defaut56117(desk, fam, owner, role):
     if fam not in ('', 'signer_envoyer'):
         return ''
     from .signature56117 import reglage_defaut_html
-    return reglage_defaut_html(desk, owner, role)
+    out = reglage_defaut_html(desk, owner, role)
+    try:   # 5.6.121 (lot SG) : DocuSeal sur ce serveur (administrateur) et horodatage qualifié (RFC 3161)
+        from .signature_page56121 import parametres_html
+        out += parametres_html(desk, owner, role)
+    except Exception:   # noqa: BLE001 — la page des Paramètres reste lisible
+        pass
+    return out
 
 
 def _carte56117(desk, pid, redirect=''):
@@ -1725,6 +1749,9 @@ def _carte56117(desk, pid, redirect=''):
     if pid in PROVIDERS_US56117 or pid == 'us_courtlistener':   # 5.6.117 (lot D) : activation, déclaration, autorisation, plafond, qualification
         from .sources_us56117 import carte_html as carte_us
         return carte_us(desk, pid)
+    if pid in PROVIDERS_PI56121:   # 5.6.121 (lot PI) : étapes d'obtention des identifiants (aucun secret)
+        from .pi56121 import carte_html as carte_pi
+        return carte_pi(desk, pid)
     if pid not in PROVIDERS_INFOGREFFE:
         return ''
     from .infogreffe56117 import carte_html
@@ -1799,6 +1826,12 @@ def matter_panel_html(desk, prefix, mid, owner):
              '<input type="hidden" name="outil" value="entreprise.rechercher"><input type="hidden" name="matter" value="%s">'
              '<label>SIREN ou nom<input name="query" maxlength="120" required></label><button class="ax-btn ghost" type="submit">Rechercher (données publiques)</button>'
              '<p role="status" class="m5-status"></p></form></details>') % e(mid, quote=True)
+    try:   # 5.6.121 (lot PE) : recherche par SIREN (registres français) pour un dossier de droit français seulement
+        from .juridiction56120 import droit as _droit121
+        if _droit121(desk, mid) != 'FR':
+            siren = ''
+    except Exception:   # noqa: BLE001
+        pass
     if not choices:
         body = '<p class="cx52-note">Aucune connexion vérifiée pour signer ou envoyer. Réglez-les dans <a href="%s">Paramètres › Connexions</a>.</p>' % e(
             prefix + '/parametres?rubrique=connexions#cx52', quote=True)
@@ -1818,6 +1851,11 @@ def matter_panel_html(desk, prefix, mid, owner):
         signer = bouton_travaux_html(desk, prefix, mid, pdfs)
     except Exception:   # noqa: BLE001 — la page reste utilisable sans la fenêtre
         signer = ''
+    try:   # 5.6.121 (lot SG) : page « Signature électronique » du dossier (voies, niveau, suivi, preuve)
+        from .signature_page56121 import lien_dossier_html
+        signer = '<p class="sg121-lien-dossier">%s</p>' % lien_dossier_html(prefix, mid) + signer
+    except Exception:   # noqa: BLE001
+        pass
     return ('<section class="d51-card" id="cx52-dossier"><h3>Envois, signatures et vérifications externes</h3>%s%s%s<ul class="cx52-ops">%s</ul></section>'
             % (siren, signer, body, op_list or '<li class="ax-muted">Aucune opération pour ce dossier.</li>'))
 

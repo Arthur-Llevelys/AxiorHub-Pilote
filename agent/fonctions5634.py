@@ -90,6 +90,13 @@ MIGRATION = {
     'fichiers': 'Fichiers (5.6.103) → Toutes les fonctions › Pièces et contentieux : explorateur Nextcloud à deux volets, disque local du poste (nouvelle fonction, aucun ancien lien)',   # 5.6.103 (lot F)
     'telephonie_bland': 'Téléphonie par IA, Bland (5.6.109) → Toutes les fonctions › Accueil téléphonique, onglet « Téléphonie par IA (Bland) » ; même carte dans Paramètres › Connexions API (nouvelle fonction, aucun ancien lien)',   # 5.6.109 (lot B, I2)
     'reunions': 'Réunions (5.6.113) → Toutes les fonctions › Agenda et tâches, onglet « Réunions » (nouvelle fonction, aucun ancien lien)',
+    'propriete_industrielle': 'Marques, dessins et modèles, brevets (5.6.121) → Toutes les fonctions › Rechercher, ou lien « Marques et brevets » du dossier : registres officiels INPI, EUIPO, OEB (nouvelle fonction, aucun ancien lien)',
+    'recherches_ouvertes': 'Recherches ouvertes (5.6.121) → Toutes les fonctions › Rechercher, ou lien « Recherches ouvertes » du dossier : sources ouvertes et officielles, finalité obligatoire, journal (nouvelle fonction, aucun ancien lien)',
+    'prereglages': 'Préréglages du cabinet (5.6.121) → Toutes les fonctions › Régler : préréglages « Cabinet individuel · France » et « Cabinet individuel · Québec » appliqués sur accord (droit applicable changé seulement après confirmation), ce que l’assistant peut lire (nouvelle fonction, aucun ancien lien)',
+    'ce_que_je_retiens': 'Ce que le logiciel a retenu de vous (5.6.121) → Toutes les fonctions › Régler : style, corrections apprises, consignes permanentes, corrigeables (nouvelle fonction, aucun ancien lien)',
+    'agents_ia': 'Agents et outils de l’IA (5.6.121) → Toutes les fonctions › Assistant et missions : plan d’outils visible, propositions à valider, agents prêts à l’emploi (nouvelle fonction, aucun ancien lien)',
+    'signature_electronique': 'Signature électronique (5.6.121) → Toutes les fonctions › Pièces et contentieux, ou lien « Signature électronique » du dossier : DocuSeal, prestataire qualifié, acte d’avocat électronique, preuve horodatée, suivi e-Barreau (nouvelle fonction, aucun ancien lien)',
+    'masquer_piece': 'Masquer une pièce (5.6.121) → Toutes les fonctions › IA et confiance, onglet « Masquer une pièce » : copie masquée relue, noms remis dans un Word, tout en local (nouvelle fonction, aucun ancien lien)',
     'traduction_directe': 'Traduction en direct, essai (5.6.113) → Toutes les fonctions › Visioconférence, visible une fois activée par l’administrateur (nouvelle fonction)',
     # 5.6.36 : fonctions nouvelles (aucun ancien lien à rediriger)
     'contacts_crm': 'Toutes les fonctions → Contacts & CRM ; bloc « Intervenants » dans le Dossier',

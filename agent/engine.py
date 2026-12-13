@@ -543,6 +543,8 @@ class Engine:
                 box.append_draft(draft)
                 report['draft_verified'] = box.verify_draft(draft)
             except Stop as exc:
+                if str(exc).startswith('collab56121_'):   # 5.6.121 (lot CO) : dépôt refusé AVANT toute écriture (validation interne requise) : à relire, jamais « incertain »
+                    return finish('review', str(exc))
                 return finish('append_uncertain', str(exc))
             except Exception:
                 return finish('append_uncertain', 'verification_imap_indisponible')

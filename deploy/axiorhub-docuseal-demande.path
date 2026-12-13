@@ -1,0 +1,9 @@
+[Unit]
+Description=AxiorHub Pilote — demande d’action sur DocuSeal déposée depuis les Paramètres
+
+[Path]
+PathExists=/var/lib/axiorhub-mail-agent/docuseal-serveur/demande.json
+Unit=axiorhub-docuseal-demande.service
+
+[Install]
+WantedBy=multi-user.target

@@ -1,7 +1,7 @@
 """
 title: AxiorHub Avocat
 author: AxiorHub
-version: 5.6.120
+version: 5.6.121
 description: Cabinet opérant avec apprentissage métier explicite, banc juridique et routage local-first contrôlé.
 requirements: pydantic
 """
@@ -118,18 +118,35 @@ def _avec_contexte(fn):
     if "__user__" in signature.parameters:
         return fn
 
-    @functools.wraps(fn)
-    def enveloppe(self, *args, __user__=None, __metadata__=None, **kwargs):
+    def _poser(self, __user__, __metadata__):
         chat = str((__metadata__ or {}).get("chat_id") or "") if isinstance(__metadata__, dict) else ""
         courriel = str((__user__ or {}).get("email") or "") if isinstance(__user__, dict) else ""
         jeton = _CONTEXTE.set({"chat": chat if _CHAT.fullmatch(chat) else "", "courriel": courriel if _COURRIEL.fullmatch(courriel) else ""})
         delai = getattr(getattr(self, "valves", None), "APPEL_MAX_SECONDS", 60)
         echeance = _ECHEANCE.set(time.monotonic() + max(5, int(delai or 60)) if _ECHEANCE.get() is None else _ECHEANCE.get())
-        try:
-            return compacter(fn.__name__, fn(self, *args, **kwargs))
-        finally:
-            _ECHEANCE.reset(echeance)
-            _CONTEXTE.reset(jeton)
+        return jeton, echeance
+
+    if inspect.iscoroutinefunction(fn):
+        # 5.6.121 (lot OW) : Open WebUI 0.14.0 réécrit les fonctions publiques de l'outil en « async def » avant de le lire, puis refuse
+        # toute fonction qui n'est pas une coroutine : l'enveloppe en est une à son tour (la 0.13.5 garde l'enveloppe ordinaire ci-dessous).
+        @functools.wraps(fn)
+        async def enveloppe_async(self, *args, __user__=None, __metadata__=None, **kwargs):
+            jeton, echeance = _poser(self, __user__, __metadata__)
+            try:
+                return compacter(fn.__name__, await fn(self, *args, **kwargs))
+            finally:
+                _ECHEANCE.reset(echeance)
+                _CONTEXTE.reset(jeton)
+        enveloppe = enveloppe_async
+    else:
+        @functools.wraps(fn)
+        def enveloppe(self, *args, __user__=None, __metadata__=None, **kwargs):
+            jeton, echeance = _poser(self, __user__, __metadata__)
+            try:
+                return compacter(fn.__name__, fn(self, *args, **kwargs))
+            finally:
+                _ECHEANCE.reset(echeance)
+                _CONTEXTE.reset(jeton)
     enveloppe.__signature__ = signature.replace(parameters=list(signature.parameters.values()) + [
         inspect.Parameter("__user__", inspect.Parameter.KEYWORD_ONLY, default=None),
         inspect.Parameter("__metadata__", inspect.Parameter.KEYWORD_ONLY, default=None)])

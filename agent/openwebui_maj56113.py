@@ -25,7 +25,8 @@ from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calenda
 ROOT = Path(__file__).resolve().parents[1]
 ACTIONS = ('verifier', 'mettre_a_jour', 'revenir', 'redemarrer', 'appliquer_reglages')
 VERSION_RX = re.compile(r'^\d{1,3}\.\d{1,3}\.\d{1,3}$')
-ROUTES = {'maj/etat': 'GET', 'maj/demander': 'POST'}
+ROUTES = {'maj/etat': 'GET', 'maj/demander': 'POST',
+          'maj/veille': 'POST', 'maj/verifier-versions': 'POST'}   # 5.6.121 (lot OW5) : veille des versions (openwebui_qualif56121)
 MESSAGES = {'pilotage_non_installe': 'Le pilotage d’Open WebUI depuis les Paramètres n’est pas installé : relancez sudo python3 '
                                      '/opt/axiorhub-mail-agent/current/install-openwebui.py sur le serveur.',
             'demande_en_cours': 'Une demande est déjà en cours de traitement : attendez sa fin.',
@@ -55,14 +56,33 @@ def dossier(desk):
     return Path(str(desk.c['state_dir'])) / 'openwebui'
 
 
-def catalogue():
-    """Versions du catalogue livré : [{version, essayee_avec, notes}] (empreintes vérifiées par le lanceur root, jamais par l'interface)."""
+def _livre():
     try:
         data = json.loads((ROOT / 'openwebui-versions.json').read_text(encoding='utf-8'))
     except (OSError, ValueError):
         return []
-    return [{'version': str(v['version']), 'essayee_avec': str(v.get('essayee_avec') or ''), 'notes': str(v.get('notes') or '')}
-            for v in data.get('versions') or [] if isinstance(v, dict) and VERSION_RX.fullmatch(str(v.get('version') or ''))]
+    return [v for v in data.get('versions') or [] if isinstance(v, dict) and VERSION_RX.fullmatch(str(v.get('version') or ''))]
+
+
+def empreintes_livrees():
+    """{version: empreinte} du catalogue livré (contrôle d'un catalogue signé : une version livrée garde son empreinte)."""
+    return {str(v['version']): str(v.get('empreinte') or '') for v in _livre()}
+
+
+def catalogue(desk=None):
+    """Versions du catalogue livré, puis (5.6.121, lot OW7) celles d'un catalogue signé retenu et revérifié :
+    [{version, essayee_avec, essai, notes, origine}] (empreintes revérifiées par le lanceur root avant toute installation). ``essai`` :
+    « reel » (essayée sur une vraie instance) ou « banc » (routes relues et essais au banc seulement : confirmation exigée)."""
+    out = [{'version': str(v['version']), 'essayee_avec': str(v.get('essayee_avec') or ''), 'notes': str(v.get('notes') or ''),
+            'essai': 'banc' if v.get('essai') == 'banc' else 'reel', 'origine': 'livre'} for v in _livre()]
+    if desk is not None:
+        try:
+            from .openwebui_qualif56121 import catalogue_retenu
+            connues = {v['version'] for v in out}
+            out += [v for v in catalogue_retenu(desk) if v['version'] not in connues]
+        except Exception:   # noqa: BLE001 — catalogue signé illisible : le catalogue livré seul
+            pass
+    return sorted(out, key=lambda v: _vt(v['version']))
 
 
 def _vt(v):
@@ -121,7 +141,7 @@ def demander(desk, qui, data):
             raise Stop('version_invalide')
         if _vt(version) <= _vt(etat.get('version')):
             raise Stop('version_plus_ancienne_ou_identique')
-        essayee = any(v['version'] == version for v in catalogue())
+        essayee = any(v['version'] == version and v.get('essai') == 'reel' for v in catalogue(desk))   # 5.6.121 : « au banc » = à confirmer
         confirmation = data.get('confirmation_non_essayee') is True or str(data.get('confirmation_non_essayee') or '') in ('1', 'true', 'on')
         if not essayee and not confirmation:
             raise Stop('confirmation_requise')
@@ -158,7 +178,8 @@ def allowed(role, method, reste):
 
 def api(env, desk, auth, reste, method, qui):
     from .openwebui_comptes56113 import MESSAGES as M2, STATUTS as S2, _json
-    messages, statuts = dict(M2, **MESSAGES), dict(S2, **STATUTS)
+    from . import openwebui_qualif56121 as Q
+    messages, statuts = {**M2, **Q.MESSAGES, **MESSAGES}, {**S2, **Q.STATUTS, **STATUTS}
     reste = str(reste or '').split('?', 1)[0].strip('/')
     if ROUTES.get(reste) != method:
         return _json({'error': 'introuvable', 'message': messages['introuvable']}, '404 Not Found')
@@ -166,11 +187,16 @@ def api(env, desk, auth, reste, method, qui):
         return _json({'error': 'role_insuffisant', 'message': messages['role_insuffisant']}, statuts['role_insuffisant'])
     try:
         if method == 'GET':
-            return _json({'etat': lire_etat(desk), 'catalogue': catalogue()})
+            return _json({'etat': lire_etat(desk), 'catalogue': catalogue(desk), 'veille': Q.etat(desk), 'veille_active': Q.veille_active(desk)})
         if int(env.get('CONTENT_LENGTH') or 0) > 20_000:
             raise Stop('requete_trop_longue')
         from .web440 import check_post
-        return _json(demander(desk, qui, check_post(env, auth) or {}))
+        data = check_post(env, auth) or {}
+        if reste == 'maj/veille':
+            return _json(Q.regler(desk, qui, data))
+        if reste == 'maj/verifier-versions':
+            return _json(Q.verifier_maintenant(desk, qui, data))
+        return _json(demander(desk, qui, data))
     except Stop as ex:
         code = str(ex).split(':')[0]
         return _json({'error': code, 'message': messages.get(code, code.replace('_', ' '))}, statuts.get(code, '400 Bad Request'))
@@ -204,8 +230,15 @@ def carte_html(desk):
             corps += '<ul class="cv113-maj-etapes">' + ''.join('<li>' + e(str(x)) + '</li>' for x in list(derniere['etapes'])[-8:]) + '</ul>'
     if os.path.lexists(dossier(desk) / 'demande.json'):
         corps += '<p class="cv112-aide" role="status">' + e(MESSAGES['demande_en_cours']) + '</p>'
-    proposees = [v for v in catalogue() if _vt(v['version']) > _vt(actuelle)]
+    tout = catalogue(desk)
+    proposees = [v for v in tout if _vt(v['version']) > _vt(actuelle)]
     for v in proposees:
+        if v.get('essai') == 'banc':   # 5.6.121 (lot OW2) : essayée au banc seulement : avertissement à cocher, comme une version non essayée
+            corps += _formulaire('mettre_a_jour', '<input type="hidden" name="version" value="' + e(v['version'], quote=True) + '"><span>Version ' +
+                                 e(v['version']) + '</span> <small>essayée au banc avec AxiorHub ' + e(v['essayee_avec']) + ' ; essai réel à faire '
+                                 'sur un serveur d’essai avant celui du cabinet</small> <label><input type="checkbox" name="confirmation_non_essayee"> '
+                                 '<span>J’ai lu l’avertissement et je confirme</span></label> ', 'Mettre à jour', 'Mettre à jour Open WebUI ? ' + COUPURE)
+            continue
         corps += _formulaire('mettre_a_jour', '<input type="hidden" name="version" value="' + e(v['version'], quote=True) + '"><span>Version ' +
                              e(v['version']) + '</span> <small>essayée avec AxiorHub ' + e(v['essayee_avec']) + '</small> ',
                              'Mettre à jour', 'Mettre à jour Open WebUI ? ' + COUPURE)
@@ -234,4 +267,9 @@ def carte_html(desk):
               '<label><input type="checkbox" name="REGENERER_SECRET"> <span>Régénérer la clé de session (déconnecte tout le monde)</span></label>')
     corps += ('<details class="cv113-maj-reglages"><summary>Réglages par l’environnement</summary><p class="cv112-aide">' + e(COUPURE) + '</p>' +
               _formulaire('appliquer_reglages', champs, 'Appliquer les réglages', COUPURE) + '</details>')
+    try:   # 5.6.121 (lot OW) : veille des versions, catalogue signé, retour automatique, fonctions éteintes
+        from .openwebui_qualif56121 import carte_html as carte121
+        corps += carte121(desk, etat, tout)
+    except Exception:   # noqa: BLE001 — la carte reste affichée sans cette partie
+        pass
     return '<div class="cv113-maj-carte"><h4>Version d’Open WebUI</h4>' + corps + '</div>'

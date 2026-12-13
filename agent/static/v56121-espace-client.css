@@ -1,0 +1,12 @@
+/* AxiorHub 5.6.121 (lot EC2) — espace client, compléments : poste sans serveur, accusés de réception, projets d'avancement, questionnaire
+   d'accueil (bloc « Espace client » de la fiche du dossier). Les pages du client gardent la feuille v56120-espace-client.css (classes ec120-). */
+.ec121-poste { border: 1px solid var(--ax-border, #d4d9e0); border-left: 4px solid var(--ax-warn, #b26a00); border-radius: 8px; padding: 12px 16px; margin: 8px 0;
+  overflow-wrap: anywhere; }
+.ec121-poste h3 { margin: 0 0 6px; font-size: 1rem; }
+.ec121-poste ul { margin: 6px 0 0; padding-left: 20px; }
+.ec121-accuses, .ec121-propositions { list-style: none; padding: 0; margin: 6px 0; }
+.ec121-accuses li, .ec121-propositions li { padding: 6px 0; border-bottom: 1px solid var(--ax-border, #d4d9e0); min-width: 0; overflow-wrap: anywhere; }
+.ec121-accuses code, .ec121-accuse code { word-break: break-all; font-size: .85rem; }
+.ec121-proposition form, .ec121-notification form { margin: 4px 0; }
+.ec121-notification textarea { width: 100%; max-width: 100%; }
+.ec121-qa { margin: 6px 0; }

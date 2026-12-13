@@ -76,11 +76,15 @@ def _zone(nom, exemple, style='Corps'):
             % (e(nom, quote=True), e(nom, quote=True), _p(exemple, style)))
 
 
-def _document(corps):
+# 5.6.121 (lot QB, QB3) : format de page selon le droit — A4 (France), Letter 8,5 × 11 po (Québec, usage nord-américain)
+FORMATS_PAGE = {'A4': '<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1418" w:right="1418" w:bottom="1418" w:left="1418" w:header="709" w:footer="709" w:gutter="0"/>',
+                'Letter': '<w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/>'}
+
+
+def _document(corps, format_page='A4'):
     return ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="%s" xmlns:r="%s"><w:body>%s'
-            '<w:sectPr><w:headerReference w:type="default" r:id="rId3"/><w:footerReference w:type="default" r:id="rId4"/>'
-            '<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1418" w:right="1418" w:bottom="1418" w:left="1418" w:header="709" w:footer="709" w:gutter="0"/>'
-            '</w:sectPr></w:body></w:document>') % (W, R, ''.join(corps))
+            '<w:sectPr><w:headerReference w:type="default" r:id="rId3"/><w:footerReference w:type="default" r:id="rId4"/>%s'
+            '</w:sectPr></w:body></w:document>') % (W, R, ''.join(corps), FORMATS_PAGE[format_page])
 
 
 def _entre_les_parties():
@@ -119,10 +123,10 @@ def lettre_document():
     return _document(corps + _signatures())
 
 
-def paquet(document_xml):
+def paquet(document_xml, header=HEADER, styles=STYLES):
     """DOCX complet (octets déterministes) autour d'un ``word/document.xml``."""
     parts = (('[Content_Types].xml', CONTENT_TYPES), ('_rels/.rels', RELS), ('word/document.xml', document_xml), ('word/_rels/document.xml.rels', DOC_RELS),
-             ('word/styles.xml', STYLES), ('word/numbering.xml', NUMBERING), ('word/header1.xml', HEADER), ('word/footer1.xml', FOOTER))
+             ('word/styles.xml', styles), ('word/numbering.xml', NUMBERING), ('word/header1.xml', header), ('word/footer1.xml', FOOTER))
     out = io.BytesIO()
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
         for nom, texte in parts:
@@ -136,7 +140,113 @@ TRAMES = {'convention_honoraires': ('Convention d’honoraires — trame d’exe
           'lettre_mission': ('Lettre de mission — trame d’exemple (pas un acte conforme)', lettre_document)}
 
 
-def trame(type_acte):
-    """(nom, octets) de la trame d'exemple du type demandé ; ``KeyError`` pour un type inconnu."""
-    nom, fn = TRAMES[type_acte]
-    return nom, paquet(fn())
+# ================================================================================================ 5.6.121 (lot QB, QB3) : trames québécoises
+# Même rôle que les trames françaises (démarrer), pour un cabinet ou un dossier de droit québécois : format Letter, numéro d'entreprise du
+# Québec (NEQ) au lieu du SIREN, TPS et TVQ au lieu de la TVA, vocabulaire du mandat ; structure reprise de la trame de la bibliothèque
+# « Convention d'honoraires et mandat (Québec) » (``bibliotheque_droits56108``, ``qc_convention_honoraires``). Elles ne citent aucun article :
+# À FAIRE RELIRE PAR UN AVOCAT QUÉBÉCOIS (mention en en-tête et dans le corps).
+RELECTURE_QC = 'Trame à faire relire par un avocat québécois avant tout usage.'
+HEADER_QC = HEADER.replace('Trame d’exemple AxiorHub — à remplacer par l’en-tête du cabinet',
+                           'Trame d’exemple AxiorHub (Québec) — à faire relire par un avocat québécois')
+STYLES_QC = STYLES.replace('<w:lang w:val="fr-FR"/>', '<w:lang w:val="fr-CA"/>')
+
+
+def _entre_les_parties_qc():
+    return [_p('Entre les soussignés :'), _zone('client_nom', 'Nom ou dénomination du client', 'Partie'), _zone('client_adresse', 'Adresse du client'),
+            _zone('client_neq', 'Numéro d’entreprise du Québec (NEQ), le cas échéant'), _zone('client_representant', 'Représenté par'),
+            _p('ci-après « le client »,'), _p('Et'), _zone('cabinet_nom', 'Nom du cabinet', 'Partie'),
+            _zone('cabinet_barreau', 'Membre du Barreau du Québec'), _zone('cabinet_adresse', 'Adresse du cabinet'),
+            _zone('avocat_nom', 'Avocat responsable du mandat'), _p('ci-après « l’avocat ».')]
+
+
+def convention_document_qc():
+    corps = [_p('Convention d’honoraires et mandat', 'Titre'), _p(RELECTURE_QC), _p('Dossier :'), _zone('dossier_reference', 'Référence du dossier')]
+    corps += _entre_les_parties_qc()
+    corps += [_p('Objet du mandat', 'Article'), _zone('objet_mission', 'Objet du mandat'),
+              _p('Honoraires', 'Article'), _zone('honoraires_mode', 'Mode d’honoraires (taux horaire, forfait)'), _zone('honoraires_montant', 'Montant avant taxes'),
+              _zone('honoraires_detail', 'Détail du calcul'), _zone('honoraires_taxes', 'Taxes applicables : TPS et TVQ'),
+              _zone('honoraires_source', 'Origine du montant'),
+              _p('Avance et modalités de paiement', 'Article'), _zone('provision', 'Avance (déposée au compte en fidéicommis)'),
+              _zone('modalites_paiement', 'Modalités de paiement'),
+              _p('Débours et frais', 'Article'), _p('Clause à adapter par le cabinet.'),
+              _p('Information du client, fin du mandat et langue', 'Article'), _p('Clauses à adapter par le cabinet.')]
+    return _document(corps + _signatures(), 'Letter')
+
+
+def lettre_document_qc():
+    corps = [_p('Mandat', 'Titre'), _p(RELECTURE_QC), _p('Dossier :'), _zone('dossier_reference', 'Référence du dossier'),
+             _zone('dossier_titre', 'Intitulé du dossier')]
+    corps += _entre_les_parties_qc()
+    corps += [_p('Objet du mandat', 'Article'), _zone('objet_mission', 'Objet du mandat'),
+              _p('Services inclus', 'Article'), _zone('perimetre', 'Services inclus'),
+              _p('Services exclus', 'Article'), _zone('exclusions', 'Services exclus'),
+              _p('Date de début et lois applicables', 'Article'), _zone('date_debut', 'Date de début'),
+              _zone('droit_applicable', 'Lois en vigueur au Québec'),
+              _p('Honoraires', 'Article'), _p('Les honoraires sont fixés par la convention d’honoraires conclue entre les parties :'),
+              _zone('honoraires_montant', 'Montant avant taxes (TPS et TVQ en sus)'),
+              _p('Obligations des parties et confidentialité', 'Article'), _p('Clauses à adapter par le cabinet.')]
+    return _document(corps + _signatures(), 'Letter')
+
+
+TRAMES_QC = {'convention_honoraires': ('Convention d’honoraires et mandat (Québec) — trame d’exemple, à faire relire par un avocat québécois',
+                                       convention_document_qc),
+             'lettre_mission': ('Mandat (Québec) — trame d’exemple, à faire relire par un avocat québécois', lettre_document_qc)}
+
+
+# Autres droits (cadrage seulement : DE, ES, GB-EAW, US…) : trame NEUTRE, sans SIREN, TVA ni NEQ, sans aucune référence de droit.
+HEADER_NEUTRE = HEADER.replace('Trame d’exemple AxiorHub — à remplacer par l’en-tête du cabinet',
+                               'Trame neutre AxiorHub — à faire relire par un avocat du droit applicable')
+RELECTURE_NEUTRE = 'Trame neutre, sans référence de droit : à faire relire par un avocat du droit applicable avant tout usage.'
+
+
+def format_page(droit):
+    """Letter pour le Québec et les droits nord-américains (« US… », « CA… »), A4 sinon."""
+    return 'Letter' if str(droit or '').upper().startswith(('US', 'CA')) else 'A4'
+
+
+def _entre_les_parties_neutre():
+    return [_p('Entre les soussignés :'), _zone('client_nom', 'Nom ou dénomination du client', 'Partie'), _zone('client_adresse', 'Adresse du client'),
+            _zone('client_immatriculation', 'Numéro d’immatriculation de l’entreprise, le cas échéant'), _zone('client_representant', 'Représenté par'),
+            _p('ci-après « le client »,'), _p('Et'), _zone('cabinet_nom', 'Nom du cabinet', 'Partie'), _zone('cabinet_barreau', 'Ordre ou barreau'),
+            _zone('cabinet_adresse', 'Adresse du cabinet'), _zone('avocat_nom', 'Avocat en charge'), _p('ci-après « l’avocat ».')]
+
+
+def convention_document_neutre(format_page_='A4'):
+    corps = [_p('Convention d’honoraires', 'Titre'), _p(RELECTURE_NEUTRE), _p('Dossier :'), _zone('dossier_reference', 'Référence du dossier')]
+    corps += _entre_les_parties_neutre()
+    corps += [_p('Objet de la mission', 'Article'), _zone('objet_mission', 'Objet de la mission'),
+              _p('Honoraires', 'Article'), _zone('honoraires_mode', 'Mode de calcul'), _zone('honoraires_montant', 'Montant hors taxes'),
+              _zone('honoraires_detail', 'Détail du calcul'), _zone('honoraires_taxes', 'Taxes applicables'), _zone('honoraires_source', 'Origine du montant'),
+              _p('Provision et modalités de paiement', 'Article'), _zone('provision', 'Provision'), _zone('modalites_paiement', 'Modalités de paiement'),
+              _p('Frais', 'Article'), _p('Clause à adapter par le cabinet.'), _p('Durée et fin de la mission', 'Article'), _p('Clauses à adapter par le cabinet.')]
+    return _document(corps + _signatures(), format_page_)
+
+
+def lettre_document_neutre(format_page_='A4'):
+    corps = [_p('Lettre de mission', 'Titre'), _p(RELECTURE_NEUTRE), _p('Dossier :'), _zone('dossier_reference', 'Référence du dossier'),
+             _zone('dossier_titre', 'Intitulé du dossier')]
+    corps += _entre_les_parties_neutre()
+    corps += [_p('Objet de la mission', 'Article'), _zone('objet_mission', 'Objet de la mission'),
+              _p('Périmètre de la mission', 'Article'), _zone('perimetre', 'Diligences comprises'),
+              _p('Exclusions', 'Article'), _zone('exclusions', 'Diligences non comprises'),
+              _p('Date de début et droit applicable', 'Article'), _zone('date_debut', 'Date de début'), _zone('droit_applicable', 'Droit applicable'),
+              _p('Honoraires', 'Article'), _zone('honoraires_montant', 'Montant hors taxes'),
+              _p('Obligations des parties et confidentialité', 'Article'), _p('Clauses à adapter par le cabinet.')]
+    return _document(corps + _signatures(), format_page_)
+
+
+TRAMES_NEUTRES = {'convention_honoraires': ('Convention d’honoraires — trame neutre (droit à préciser)', convention_document_neutre),
+                  'lettre_mission': ('Lettre de mission — trame neutre (droit à préciser)', lettre_document_neutre)}
+
+
+def trame(type_acte, droit='FR'):
+    """(nom, octets) de la trame d'exemple du type demandé, selon le droit : trame française SEULEMENT pour ``'FR'``, québécoise pour
+    ``'CA-QC'``, neutre pour tout autre droit ; ``KeyError`` pour un type inconnu."""
+    if droit == 'FR':
+        nom, fn = TRAMES[type_acte]
+        return nom, paquet(fn())
+    if droit == 'CA-QC':
+        nom, fn = TRAMES_QC[type_acte]
+        return nom, paquet(fn(), HEADER_QC, STYLES_QC)
+    nom, fn = TRAMES_NEUTRES[type_acte]
+    return nom, paquet(fn(format_page(droit)), HEADER_NEUTRE, STYLES.replace('<w:lang w:val="fr-FR"/>', '<w:lang w:val="fr"/>'))

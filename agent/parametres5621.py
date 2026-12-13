@@ -39,7 +39,7 @@ KEYWORDS = {'demarrage': 'assistant demarrage profil cabinet identite alias adre
             'stockage': 'stockage cloud nextcloud google drive sharepoint onedrive dropbox copie migration nommage rangement cloisonnement partage oauth',
             'connexions': 'imap smtp mot de passe serveur nextcloud webdav caldav agenda google outlook ollama invoice ninja talk api connexion',
             'messagerie': 'signature police bcc copie cachee regles tri envoyer envoi whatsapp telephone twilio identites adresses',
-            'ia': 'modele profil temperature contexte mistral openai openrouter anthropic economie quota hybride externe pseudonymisation claude connecteur mcp',
+            'ia': 'modele profil temperature contexte mistral openai openrouter anthropic economie quota hybride externe pseudonymisation claude connecteur mcp reponse rapide direct modeles cadre importer playbook',
             'openwebui': 'open webui conversations ia chat comptes synchronisation outil reglages copie instructions mise a jour retour mot de passe administrateurs',   # 5.6.113
             'horaires': 'horaires pause programmee nuit plage fuseau derogation planning arret ia soir matin',
             'voix': 'dictee transcription synthese kokoro espeak whisper micro vitesse',
@@ -268,6 +268,18 @@ def _ia(desk, auth, prefix, env, cap):
     except Exception:   # noqa: BLE001
         pass
     body += _section(ia540.page(desk, prefix, cap, auth['csrf']))
+    body += _section('<section class="ax-card" id="prereglages56121"><h2>Préréglages métier</h2><p>Réglez le logiciel par votre métier '
+                     'plutôt que par des paramètres d’IA.</p><p><a class="ax-btn ghost" href="%s">Préréglages du cabinet</a> '
+                     '<a class="ax-btn ghost" href="%s">Ce que le logiciel a retenu de vous</a></p></section>' % (
+                         e(prefix + '/prereglages', quote=True), e(prefix + '/ce-que-je-retiens', quote=True)))   # 5.6.121 (lot PM)
+    try:   # 5.6.121 (lot CJ, CJ3) : « Cadrage de l'IA (avancé) », administrateur seulement (rien pour les autres rôles)
+        from .cadrage56121 import section_html as _cadrage121
+        from .web567 import actor as _actor121cj
+        _bloc121cj = _cadrage121(prefix, _actor121cj(env)[1])
+        if _bloc121cj:
+            body += _section(_bloc121cj)
+    except Exception:   # noqa: BLE001 — la rubrique reste utilisable
+        pass
     # 5.6.108 (lot L) : assistant « Configurer l'IA locale » (détection, machine, modèles, suggestions, téléchargement confirmé, réglages),
     # placé après « Intelligence artificielle », qui reste la section ouverte de la page (cartes des fournisseurs, dont Mistral)
     try:
@@ -283,6 +295,18 @@ def _ia(desk, auth, prefix, env, cap):
         cap.head += '<script defer src="' + e(prefix, quote=True) + '/static/v56118-moteur.js"></script>'   # E2 (volet 2) : progression de l'installation
     except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
         body += _section('<section class="ax-card" id="moteur56118"><h2>Moteur local compatible OpenAI</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
+    try:   # 5.6.121 (lot P12, PL6) : « IA du serveur pour les postes » (serveur seulement : partage du modèle local, file et plafonds par poste)
+        from .moteur_serveur56121 import section_html as _ms121
+        from .web567 import actor as _actor121ms
+        body += _section(_ms121(desk, prefix, _actor121ms(env)[1]))
+    except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
+        body += _section('<section class="ax-card" id="moteur-serveur56121"><h2>IA du serveur pour les postes</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
+    try:   # 5.6.121 (lot RR) : modèle de la réponse rapide du panneau (local par défaut ; local installé ; externe seulement s'il est choisi, dans les limites du dossier)
+        from .reponse_rapide56121 import section_html as _rr121
+        from .web567 import actor as _actor121rr
+        body += _section(_rr121(desk, prefix, *_actor121rr(env)))
+    except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
+        body += _section('<section class="ax-card" id="rapide56121"><h2>Réponse rapide du panneau de l’assistant</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
     try:   # 5.6.118 (lot J1) : qualification des modèles par tâche (profils, cinquante cas fictifs, mesure en travail de fond par l'administrateur)
         from .qualification56118 import section_html as _qualification118
         from .web567 import actor as _actor118j
@@ -374,6 +398,7 @@ def _ia(desk, auth, prefix, env, cap):
     body += _section(_legacy(desk, prefix, auth['csrf'], 'ia'), 'Fournisseurs : état et tests')
     body += _section(_legacy(desk, prefix, auth['csrf'], 'extensions'), 'Connecteurs et extensions')
     body += _section('<p>L’adresse et le modèle Ollama se règlent dans la rubrique <a href="' + e(prefix + '/parametres?rubrique=connexions') + '">Connexions</a> (locale ou réseau du cabinet).</p>')
+    body += _section(_links(prefix, (('/modeles-cadre', 'Importer vos modèles'),)), 'Vos modèles comme cadre de l’IA')   # 5.6.121 (lot MC)
     return body
 
 
@@ -493,6 +518,12 @@ def _cabinet(desk, auth, prefix, env, cap):
         body += _section(_catalogue109(desk, prefix, *_actor109(env), _args109))
     except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
         body += _section('<section class="ax-card" id="catalogue56109"><h2>Prestations et honoraires</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
+    try:   # 5.6.121 (lot FA, FA10) : Paramètres › Cabinet › Barème des diligences (durées et montants par défaut, « à confirmer » jusqu'à l'enregistrement)
+        from .facturation_web56121 import section_bareme_html as _bareme121
+        from .web567 import actor as _acteur121fa
+        body += _section(_bareme121(desk, prefix, *_acteur121fa(env)))
+    except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
+        body += _section('<section class="ax-card" id="bareme56121"><h2>Barème des diligences</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
     try:   # 5.6.109 (lot H, F09) : Paramètres › Cabinet › Discussions IA (suppression, partage interne, durée de la corbeille : administrateur)
         from .discussions56109 import politique_html as _politique109
         from .web567 import actor as _acteur109
@@ -668,6 +699,11 @@ def _messagerie(desk, auth, prefix, env, cap):
         body += _section(_sans_dossier(desk))
     from .courriels_web5696 import reglage_html as _vue5696   # 5.6.96 : vue « À traiter avec le Pilote » (désactivée par défaut)
     body += _section(_vue5696(desk, *_actor70(env)))
+    try:   # 5.6.121 (lot RD) : modèle de la rédaction en direct (local par défaut ; externe seulement s'il est choisi, dans les limites du dossier)
+        from .redaction56121 import section_html as _rd121
+        body += _section(_rd121(desk, prefix, *_actor70(env)))
+    except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
+        body += _section('<section class="ax-card" id="redaction56121"><h2>Rédaction en direct des réponses</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
     # 5.6.115 (E1, E3) : « Pourquoi peu de brouillons ? » (7 jours) et l'état des sources d'À relire, retirés de la page À relire
     from .web520 import mail_pipeline_html as _pipeline115
     from .relecture56100 import etat_sources_html as _sources115
@@ -795,10 +831,13 @@ def page(desk, auth, prefix, env, args, path='/parametres'):
     from .i18n5631 import th
     guides = ('<div class="p5631-guides"><a class="button" href="' + e(prefix + '/guide-installation', quote=True) + '">' + th('fn.guide_installation.label') +
               '</a><a class="button ghost" href="' + e(prefix + '/guide-utilisation', quote=True) + '">' + th('fn.guide_utilisation.label') + '</a></div>')   # 5.6.31 (GI01, GU01)
+    from .premier56121 import lien_html as _premier121
+    guides += _premier121(prefix)   # 5.6.121 (lot PL2) : lien discret vers le premier écran (dossier fictif, ouvrir un dossier, configurer)
     body = '<p class="p5621-intro"><strong>' + e(label) + '</strong> — ' + e(desc) + '</p>'
     nc = desk.c.get('nextcloud') or {}
     if current == 'connexions' and not nc.get('local_path') and 'example.com' in str(nc.get('url', 'example.com')):   # 5.6.24 (F19)
-        body += ('<section class="p5621-first" role="note"><h2>Premier lancement : trois étapes</h2><ol>'
+        body += ('<section class="p5621-first" role="note"><h2>Premier lancement : trois étapes</h2>'
+                 '<p>Pour un premier document sans rien régler : <a href="' + e(prefix + '/premiers-pas', quote=True) + '">essayez sur un dossier fictif</a>.</p><ol>'
                  '<li><strong>Dossiers</strong> — dans « Nextcloud », cliquez sur <em>📁 Choisir…</em> à côté de « Dossier de travail local » et désignez le dossier de vos dossiers clients '
                  '(ou renseignez l’adresse Nextcloud) ; mettez « / » comme racine si vos dossiers clients sont directement dedans.</li>'
                  '<li><strong>Intelligence artificielle</strong> — vérifiez l’adresse Ollama (locale ou du réseau du cabinet) et le modèle.</li>'

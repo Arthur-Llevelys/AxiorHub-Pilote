@@ -1,0 +1,134 @@
+{
+ "schema": 1,
+ "piece": "metier",
+ "code": "DE",
+ "version": 1,
+ "verifie_le": "2026-12-12",
+ "niveau": "cadrage",
+ "renvois": [],
+ "feries": {
+  "portee": "Neuf jours fériés protégés dans tous les Länder (seul le 3 octobre est fixé par le droit fédéral) ; les autres fêtes relèvent de chaque Land.",
+  "report": "aucun",
+  "source": "https://www.bmi.bund.de/DE/themen/verfassung/staatliche-symbole/nationale-feiertage/nationale-feiertage-node.html",
+  "regles": [
+   {
+    "nom": "Neujahr",
+    "type": "fixe",
+    "mois": 1,
+    "jour": 1
+   },
+   {
+    "nom": "Karfreitag",
+    "type": "paques",
+    "decalage": -2
+   },
+   {
+    "nom": "Ostermontag",
+    "type": "paques",
+    "decalage": 1
+   },
+   {
+    "nom": "Christi Himmelfahrt",
+    "type": "paques",
+    "decalage": 39
+   },
+   {
+    "nom": "Pfingstmontag",
+    "type": "paques",
+    "decalage": 50
+   },
+   {
+    "nom": "1. Mai",
+    "type": "fixe",
+    "mois": 5,
+    "jour": 1
+   },
+   {
+    "nom": "Tag der Deutschen Einheit",
+    "type": "fixe",
+    "mois": 10,
+    "jour": 3
+   },
+   {
+    "nom": "Erster Weihnachtstag",
+    "type": "fixe",
+    "mois": 12,
+    "jour": 25
+   },
+   {
+    "nom": "Zweiter Weihnachtstag",
+    "type": "fixe",
+    "mois": 12,
+    "jour": 26
+   }
+  ],
+  "note": "Jours fériés propres à un Land : à fournir par un relecteur du pays."
+ },
+ "taxes": {
+  "nom": "Umsatzsteuer",
+  "taux_standard": "19",
+  "source": "https://www.gesetze-im-internet.de/ustg_1980/__12.html",
+  "note": "Taux normal (§ 12 Abs. 1 UStG). Taux réduits : à fournir par un relecteur du pays."
+ },
+ "facture": {
+  "monnaie": "EUR",
+  "mentions": [],
+  "statut": "à fournir par un relecteur du pays",
+  "reference_controle": "https://www.gesetze-im-internet.de/ustg_1980/__14.html",
+  "note": "Mentions obligatoires de la facture : § 14 Abs. 4 UStG, à reprendre par un relecteur du pays."
+ },
+ "registres": [
+  {
+   "nom": "Handelsregister (Gemeinsames Registerportal der Länder)",
+   "url": "https://www.handelsregister.de/",
+   "objet": "Registre du commerce de tous les Länder",
+   "source": "https://www.handelsregister.de/"
+  },
+  {
+   "nom": "Unternehmensregister",
+   "url": "https://www.unternehmensregister.de/",
+   "objet": "Publications légales et données des entreprises",
+   "source": "https://www.unternehmensregister.de/"
+  }
+ ],
+ "monnaie": {
+  "code": "EUR",
+  "symbole": "€",
+  "source": "https://european-union.europa.eu/institutions-law-budget/euro/countries-using-euro_en"
+ },
+ "delais_procedure": {
+  "statut": "à fournir par un relecteur du pays",
+  "regles": [],
+  "note": "Aucun délai de procédure n’est calculé pour ce droit : à fournir par un relecteur du pays, avec sa source."
+ },
+ "fonctions": {
+  "masquees": [
+   "rpva_ebarreau",
+   "acte_avocat_electronique",
+   "controles_siren_tva",
+   "modeles_metier_fr",
+   "delais_fr",
+   "carpa",
+   "registres_fr",
+   "lre_fr",
+   "efacture_fr",
+   "delais_qc",
+   "taxes_tps_tvq",
+   "fideicommis",
+   "loi25",
+   "registres_qc",
+   "formulaires",
+   "cessions",
+   "corporate",
+   "missions_complexes",
+   "prescriptions"
+  ],
+  "montrees": []
+ },
+ "a_fournir": [
+  "délais de procédure",
+  "jours fériés des Länder",
+  "mentions de facture",
+  "taux réduits"
+ ]
+}

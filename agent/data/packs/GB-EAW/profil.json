@@ -1,0 +1,60 @@
+{
+ "schema": 1,
+ "piece": "profil",
+ "version": 1,
+ "code": "GB-EAW",
+ "libelles": {
+  "fr": "Droit anglais (Angleterre et pays de Galles)",
+  "en": "Law of England and Wales",
+  "de": "Englisches Recht (England und Wales)",
+  "es": "Derecho inglés (Inglaterra y Gales)"
+ },
+ "langues": [
+  "en"
+ ],
+ "locale": "en-GB",
+ "fuseau": "Europe/London",
+ "devise": "GBP",
+ "pays": "GB",
+ "donnees_personnelles": "UK GDPR",
+ "formats": {
+  "telephone": "—",
+  "code_postal": "—",
+  "date": "AAAA-MM-JJ",
+  "banque": "sort code, account number"
+ },
+ "sources": [
+  {
+   "nom": "legislation.gov.uk",
+   "url": "https://www.legislation.gov.uk/"
+  },
+  {
+   "nom": "Find Case Law (The National Archives)",
+   "url": "https://caselaw.nationalarchives.gov.uk/"
+  }
+ ],
+ "vocabulaire": {
+  "avocat": "solicitor ; barrister",
+  "acte_introductif": "claim form",
+  "ecritures": "statement of case"
+ },
+ "institutions": [
+  {
+   "nom": "County Court",
+   "role": "juridiction civile"
+  },
+  {
+   "nom": "High Court",
+   "role": "juridiction civile supérieure"
+  },
+  {
+   "nom": "Court of Appeal",
+   "role": "appel"
+  },
+  {
+   "nom": "Supreme Court of the United Kingdom",
+   "role": "dernier ressort"
+  }
+ ],
+ "code_interne": "UK-EAW"
+}

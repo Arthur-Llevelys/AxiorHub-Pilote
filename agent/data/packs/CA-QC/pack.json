@@ -1,0 +1,33 @@
+{
+ "schema": 1,
+ "piece": "pack",
+ "code": "CA-QC",
+ "version": 1,
+ "libelles": {
+  "fr": "Droit québécois et canadien (fédéral)",
+  "en": "Quebec and Canadian (federal) law",
+  "de": "Recht von Québec und kanadisches Bundesrecht",
+  "es": "Derecho de Quebec y derecho federal canadiense"
+ },
+ "langue": "fr",
+ "niveau": "modules",
+ "relecture": {
+  "statut": "non relu"
+ },
+ "description": "Droit avec modules métier vérifiés : le pack renvoie aux modules existants du logiciel.",
+ "renvois_trames": [
+  "qc_questionnaire_mandat",
+  "qc_note_consultation",
+  "qc_entente_confidentialite",
+  "qc_contrat_service",
+  "qc_lettre_intention",
+  "qc_suivi_obligations"
+ ],
+ "trames": {},
+ "empreintes": {
+  "cadrage.json": "sha256:b2c4e0a1d84c6631ba7b4b8c68523970cfcbabcd957147f80c2825ec72dfe550",
+  "metier.json": "sha256:198e63c29f6e6cc1819e74b714ca88642197804809e181e6692bdfadb624f1f0",
+  "playbook.json": "sha256:a857090bda8eac43152f5bc17da9737248995a54be796a12a20f2196970b46ec",
+  "profil.json": "sha256:9b4b47f36796099eb477ee7b80221f69a7b8739c67547647d4dd0bedd61da77e"
+ }
+}

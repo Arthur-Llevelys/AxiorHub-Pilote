@@ -69,6 +69,26 @@ def veille_securite():
         note(ligne.replace('veille-securite : ', 'veille de sécurité : '))
 
 
+def pyhanko_serveur():
+    """5.6.121 (lot P12, SG6) : pyHanko dans un environnement séparé (/opt/axiorhub-mail-agent/pyhanko56121), installé hors ligne à partir
+    des roues portées par le paquet (empreintes vérifiées) ; le Python du système n'est pas modifié. Jamais bloquant : sans roues,
+    AxiorHub vérifie seul les jetons d'horodatage."""
+    script = BASE / 'current' / 'deploy' / 'pyhanko' / 'installer-pyhanko.py'
+    if not script.is_file():
+        note('pyHanko : installateur absent de cette version')
+        return
+    commande = [sys.executable if DRY else 'python3', '-B', str(script), '--installer-auto']
+    if DRY:
+        commande += ['--racine', str(ROOT), '--a-blanc']
+    try:
+        fait = subprocess.run(commande, check=False, capture_output=True, text=True, timeout=1800)
+    except (OSError, subprocess.SubprocessError) as exc:
+        note('pyHanko : installation non faite (%s)' % type(exc).__name__)
+        return
+    for ligne in (fait.stdout or '').splitlines():
+        note(ligne.replace('pyhanko : ', 'pyHanko : '))
+
+
 def extract():
     if not PAYLOAD.is_file():
         raise SystemExit('Charge utile absente : ' + str(PAYLOAD))
@@ -115,6 +135,7 @@ def main(argv):
             release = installer.provision_files(source, BASE, CONFIG_DIR, STATE, LAUNCHER, SYSTEMD, uid, gid, root_uid, root_gid)
             systemctl('daemon-reload')
             veille_securite()
+            pyhanko_serveur()
             note('Étape suivante : sudo axiorhub-mail configure, puis sudo python3 ' + str(release / 'install-interface.py')
                  + ', enfin sudo systemctl enable --now axiorhub-mail-agent.timer axiorhub-mail-agent-cleanup.timer')
         elif state == 'upgrade':
@@ -138,6 +159,7 @@ def main(argv):
             if not DRY and helper.is_file():
                 subprocess.run(['python3', '-B', str(helper), '--installer-auto'], check=False)
             veille_securite()
+            pyhanko_serveur()
             note('Puis : sudo python3 ' + str(BASE / 'current' / 'install-interface.py')
                  + ' (lien de configuration, unités, environnement de l’interface), et sudo python3 '
                  + str(BASE / 'current' / 'manage.py') + ' readiness')

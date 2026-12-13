@@ -1,0 +1,54 @@
+# 5.6.121 (lot SG, SG2) : pyHanko (MIT) — vérification des jetons d'horodatage RFC 3161 et de la chaîne du prestataire — et ses dépendances,
+# versions ET empreintes figées (relevées le 2026-12-12 sur l'API JSON de PyPI : https://pypi.org/pypi/<paquet>/<version>/json, champ
+# « digests.sha256 » de chaque roue ; aucune roue téléchargée pendant le relevé).
+#
+# Installation (postes Windows et macOS, après scripts/windows-requirements.txt ou scripts/macos-requirements.txt, Python 3.12) :
+#   python -m pip install --no-deps --require-hashes -r scripts/pyhanko-requirements.txt
+# --no-deps : cryptography (44.0.0) et tzdata viennent du premier fichier ; requests et lxml aussi sous Windows et sur Mac Apple Silicon (ajoutés ici
+# pour le Mac Intel).
+#
+# Pourquoi 0.34.1 : dernière version qui accepte cryptography 44 (pyHanko demande cryptography>=43.0.3 ; à partir de 0.35, >=47 ; 0.38.2,
+# la plus récente, demande aussi aiohttp). Licences : pyHanko, pyhanko-certvalidator, asn1crypto, oscrypto, uritools, tzlocal, PyYAML : MIT ;
+# lxml : BSD-3-Clause.
+# Linux (5.6.121, lot P12, SG6 — serveur Ubuntu 24.04, Python 3.12, x86_64 ou aarch64) : Ubuntu fournit cryptography 41.0.7, trop ancienne
+# pour pyHanko 0.34, et aucun paquet python3-pyhanko. pyHanko y vit donc dans un ENVIRONNEMENT SÉPARÉ (venv sans les paquets du système,
+# /opt/axiorhub-mail-agent/pyhanko56121), avec SA cryptography (44.0.0) : le Python du système n'est jamais modifié. Roues préparées au
+# moment de la construction (scripts/preparer-pyhanko.py, empreintes ci-dessous vérifiées), portées par le paquet Debian
+# (scripts/build-deb.py --pyhanko DOSSIER), installées hors ligne par la post-installation (deploy/pyhanko/installer-pyhanko.py :
+# python3 -m venv, puis pip --no-index --no-deps --require-hashes --only-binary=:all:). Lignes marquées sys_platform == "linux".
+pyhanko==0.34.1 --hash=sha256:5f46bb0230ca8e36069737eec602d7da779bfd61588281b91acd7002a5549a07
+pyhanko-certvalidator==0.30.2 --hash=sha256:c9259f6cce93b8e0a01fd1d2ae0932192832b3adf71bc0fcbb7dec540c49f8c4
+asn1crypto==1.5.1 --hash=sha256:db4e40728b728508912cbb3d44f19ce188f218e9eba635821bb4b68564f8fd67
+oscrypto==1.3.0 --hash=sha256:2b2f1d2d42ec152ca90ccb5682f3e051fb55986e1b170ebde472b133713e7085
+uritools==5.0.0 --hash=sha256:cead3a49ba8fbca3f91857343849d506d8639718f4a2e51b62e87393b493bd6f
+tzlocal==5.3.1 --hash=sha256:eb1a66c3ef5847adf7a834f1be0800581b683b5608e74f86ecbcef8ab91bb85d
+# PyYAML 6.0.3 : roues CPython 3.12 (Windows x64, macOS Intel, macOS Apple Silicon, Linux x86_64 et aarch64)
+pyyaml==6.0.3 \
+    --hash=sha256:5fcd34e47f6e0b794d17de1b4ff496c00986e1c83f7ab2fb8fcfe9616ff7477b \
+    --hash=sha256:7f047e29dcae44602496db43be01ad42fc6f1cc0d8cd6c83d342306c32270196 \
+    --hash=sha256:fc09d0aa354569bc501d4e787133afc08552722d3ab34836a80547331bb5d4a0 \
+    --hash=sha256:ba1cc08a7ccde2d2ec775841541641e4548226580ab850948cbfda66a1befcdc \
+    --hash=sha256:9149cad251584d5fb4981be1ecde53a1ca46c891a79788c0df828d2f166bda28
+# Mac Intel et Linux : lxml et requests (avec ses dépendances) ne viennent pas de macos-requirements.txt (réservés au Mac Apple Silicon)
+# ni du système (Linux : environnement séparé)
+lxml==6.2.1 ; (sys_platform == "darwin" and platform_machine == "x86_64") or sys_platform == "linux" \
+    --hash=sha256:ef22a4a644eb6beb0aa0922baf36b691aedac9e1ecff33c6af99a7ff8d44674e \
+    --hash=sha256:55b9e8ce2531603df4e7e82b2b9a8a9bbd76280cc690e305833e639e0824d85e \
+    --hash=sha256:0871dd64bfd2e230a8ed6d05edcd94add024f8449f973a19dfec53708917ffc8 \
+    --hash=sha256:b9f181f15e04b7e06730c87d437a0b97fbc38d11c46ccf38fdf29af5185bdc7b
+requests==2.34.2 ; (sys_platform == "darwin" and platform_machine == "x86_64") or sys_platform == "linux" --hash=sha256:2a0d60c172f83ac6ab31e4554906c0f3b3588d37b5cb939b1c061f4907e278e0
+idna==3.21 ; (sys_platform == "darwin" and platform_machine == "x86_64") or sys_platform == "linux" --hash=sha256:387ab0bbea1ee7a196ea5b24eb007bad0242cc3127fe96713939942bc9e720d7
+urllib3==2.8.0 ; (sys_platform == "darwin" and platform_machine == "x86_64") or sys_platform == "linux" --hash=sha256:0cf3cae568d36aa9576b28dfb35f11328f1cb974ca7647d9475ebb86c75ac6e3
+certifi==2026.11.20 ; (sys_platform == "darwin" and platform_machine == "x86_64") or sys_platform == "linux" --hash=sha256:7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f
+charset-normalizer==3.5.3 ; (sys_platform == "darwin" and platform_machine == "x86_64") or sys_platform == "linux" \
+    --hash=sha256:92bf85ecec3ad6374ae50d870bd1deb34de12bc1158b5fd09036d4c435c6f58c \
+    --hash=sha256:96e268b0cbda016ac519513294fcd17032264085b600abaac58b93049477e132
+# Linux seulement (environnement séparé du serveur) : cryptography et cffi (roues manylinux_2_28 / manylinux2014, CPython 3.12 ou abi3,
+# x86_64 puis aarch64), pycparser (pur Python). Relevés le 2026-12-12 sur l'API JSON de PyPI.
+cryptography==44.0.0 ; sys_platform == "linux" \
+    --hash=sha256:f53c2c87e0fb4b0c00fa9571082a057e37690a8f12233306161c8f4b819960b7 \
+    --hash=sha256:c5eb858beed7835e5ad1faba59e865109f3e52b3783b9ac21e7e47dc5554e289
+cffi==2.1.1 ; sys_platform == "linux" \
+    --hash=sha256:c1453022f490d2459a11819d83ad1d586e9ff65a12ac3e705ffebd46d3685dcf \
+    --hash=sha256:68e62fe11f30d5ca8289242866f0a5291402d8529ca2178ab8afc5c9694ae890
+pycparser==3.12 ; sys_platform == "linux" --hash=sha256:a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e

@@ -3,6 +3,77 @@
 AxiorHub — créé par Timo RAINIO. Les notes détaillées des versions antérieures à la publication ouverte ne sont pas
 reprises ici ; seules les grandes étapes le sont.
 
+## 5.6.121 — Un travail confié dès le premier lancement ; le logiciel apprend de vos corrections ; l'IA suit le droit applicable (France, Québec et fédéral canadien, Allemagne, Espagne, Angleterre et pays de Galles, États-Unis) et vos modèles ; Aujourd'hui « Essentiel » ; réponse rédigée en direct ; facturation proposée et relances graduées ; signature électronique ; agents et outils de l'IA ; recherches encadrées ; corrections de l'audit de la 5.6.120
+
+- Corrections de l'audit de la 5.6.120 (lot AU) : opérations d'un confrère autorisées par dossier (B120-01), contrôles du fidéicommis
+  dans la transaction (B120-02, B120-03), brouillon invérifiable distinct d'un contrôle réussi (B120-04), reprise et pause de la
+  transcription de l'espace client (B120-05, B120-06), activation atomique de l'invitation (B120-07) ; « Réessayer la transcription ».
+- Aujourd'hui (lot UI) : présentation « Essentiel » par défaut (phrase d'accueil écrite par le code, trois cartes, Situation en une
+  ligne, « Tout voir », « Affichage complet » mémorisé par personne, « Me résumer ma journée ») ; avatar vivant au repos.
+- Courriels (lot RD) : « Rédiger la réponse » en direct par le modèle local, Arrêter, Recommencer, Plus court, Plus formel ; contrôles
+  des créneaux, citations et destinataires en fin d'écriture ; rien d'enregistré ni d'envoyé sans geste.
+- Pseudonymisation (lots PS, MP) : pièces jointes préparées et masquées avant toute IA externe, pièce impossible à masquer bloquée
+  côté serveur ; relevé exportable de « ce qui part » ; page « Masquer une pièce » et « Remettre les noms dans un Word ».
+- Facturation (lot FA) : onglet Facturation du dossier, barème des diligences modifiable par les avocats, facture proposée au livrable
+  et chaque mois sans doublon, travail hors périmètre et projet d'avenant, classement des courriels du client par le modèle local,
+  regroupement de plusieurs dossiers ; relances amiable, appuyée et mise en demeure selon la qualité du client (commande publique,
+  Québec : 45 jours de conciliation) ; tableau de bord, relevés CSV et OFX et rapprochement validé.
+- Propriété industrielle (lot PI) : marques, dessins et modèles (INPI, EUIPO) et brevets (OEB), pistes avec lien officiel, échéance
+  inscrite après accord, pièce datée au dossier.
+- Recherche web (lot SX) : SearXNG installé par boutons sur le serveur ; métarecherche intégrée sur les postes ; voie choisie
+  automatiquement par l'assistant et la veille.
+- Open WebUI (lot OW, § 12 OW9) : 0.14.0 qualifiée sur le banc puis essayée pour de vrai sous Linux et Windows (63 appels sans
+  écart, mise à jour 0.13.5 → 0.14.0 sans perte) ; serveur et postes en 0.14.0 ; fonctions qui doublent
+  AxiorHub éteintes ; veille des versions, essai hebdomadaire, catalogue signé, retour automatique après une mise à jour manquée.
+- Docassemble (lot DA) : réglage retrouvable ; installation facultative par boutons sur le serveur, taille annoncée avant.
+- Signature électronique (lot SG) : page unique ; DocuSeal installé par bouton ; horodatage qualifié RFC 3161 ; Yousign et DocuSign aux
+  niveaux choisis ; acte d'avocat électronique préparé par le navigateur supervisé, envoi laissé à l'avocat ; coffre de preuve
+  exportable ; suivi des dépôts e-Barreau par les avis du RPVA.
+- Agents et outils de l'IA (lots OT, AG) : registre unique d'outils (lire, préparer, agir) pour l'assistant, les agents et le serveur
+  MCP ; actions seulement proposées puis confirmées d'un clic ; plan visible ; galerie d'agents et agent créé en une phrase.
+- Recherches ouvertes (lot OS) : finalité obligatoire, sources officielles et libres, pseudonymes désactivés par défaut, journal.
+- Registre RGPD et Loi 25 (lots RG, QL) : registre vu depuis le dossier, demandes des personnes suivies dans le délai, effacement
+  décidé par l'administrateur ; source « vie privée au Canada » désactivée par défaut.
+- Espace client (lot EC2) : accusé de réception horodaté, notifications d'avancement validées, questionnaire d'accueil.
+- Collaboration (lot CO) : verrou de coédition, circuit de validation par type d'acte et contrôle « rien ne part au client sans la
+  dernière validation », répartition et charge par personne.
+- Premier document en moins de 10 minutes (lots PL, PC) : écran « Confiez un travail » au premier lancement, réponse au courriel
+  d'un dossier fictif préparée par l'IA du poste et relue à l'écran ; « Prendre en charge » : Préparer ma réponse, Relire ce contrat,
+  Faire le point sur ce dossier, avec trames Word par défaut ; poste trop faible : choix explicites, jamais de bascule silencieuse.
+- Bureau (lots PB, PM) : Aujourd'hui devient le bureau — champ « Confiez un travail », listes À décider · À relire · Terminé,
+  « Terminé » seulement avec preuve ; préréglages métier (« Cabinet individuel · France ») ; périmètre de lecture de la messagerie
+  choisi, jamais toute la messagerie par défaut ; page « Ce que le logiciel a retenu de vous ».
+- Moins de validations (lot SVA) : travail lancé d'office depuis sa cible, choix évidents faits et dits en une ligne, au plus deux
+  gestes par travail ; messagerie reliée au moment du dépôt ; « À vérifier » réservé aux affirmations sans source et aux échéances.
+- Apprentissage par les corrections (lot SVB) : un écart revenu dans trois brouillons devient une préférence appliquée d'office,
+  affichée, corrigeable et retirable (l'administrateur peut exiger un accord préalable) ; écrits validés du cabinet pris comme
+  exemples, sur la machine, sans entraînement ; mesures de qualité par travail, indicateur de progrès dans Aujourd'hui ; banc de
+  12 cas fictifs qui empêche de livrer une version qui recule (`scripts/banc-qualite.py`).
+- IA du serveur pour les postes trop faibles (§ 12 PL6) : par la liaison signée du compagnon, jamais par un service externe ; une
+  rédaction à la fois, file de 8 demandes, plafonds par poste ; utilisée par le premier écran.
+- pyHanko sur le serveur Ubuntu (§ 12 SG6) : environnement séparé à empreintes, sans toucher au Python du système ; paquet serveur
+  construit avec `--pyhanko`.
+- Québec, droit québécois et canadien (fédéral) (lots QA, QB, QC) : préréglage « Cabinet individuel · Québec », plus aucune bascule
+  silencieuse du droit ; premier lancement France ou Québec avec dossier fictif québécois ; « Relire ce contrat » avec un playbook québécois
+  (articles relus sur LégisQuébec et Lois du Canada, à faire relire par un avocat québécois) ; « Faire le point » avec les délais du C.p.c. ;
+  trames par défaut québécoises ; modèles de mission seulement pour leur droit ; signature sans procédure française, cadre LCCJTI et
+  LPRPDE ; OPIC, REQ et Corporations Canada ; registre RGPD renvoyé à la Loi 25 ; facturation en devise et taxes du profil.
+- Cadrage de l'IA selon le droit applicable et la nature de l'acte (lot CJ) : socle intouchable, droit du dossier (sinon du cabinet),
+  nature (acte juridique, acte de procédure, consultation, correspondance, note interne), fonctionnement, primauté du modèle validé du
+  cabinet ; aux deux points centraux de tout appel au modèle ; écran « Cadrage de l'IA (avancé) » (texte complet, versions, essai à
+  blanc, retour à l'origine) ; droits allemand, espagnol, anglais (Angleterre et pays de Galles) et américain en « cadrage seulement ».
+- Vos modèles comme cadre de l'IA (lot MC) : analyse locale à l'import, validation un par un, choix par droit, nature et type d'acte,
+  « Rédigé sur votre modèle … » ; page « Importer vos modèles ».
+- Packs de droit (lot PK) : un dossier déclaratif par droit (profil, cadrage, métier, trames, playbook), vérifié au chargement (schéma,
+  empreintes, aucun code exécuté) ; jours fériés, TVA, registres et monnaies d'Allemagne, d'Espagne, du Royaume-Uni et des États-Unis
+  vérifiés aux sources officielles, délais de procédure laissés aux relecteurs ; adaptation du cabinet jamais écrasée ; import signé avec
+  accord de l'administrateur ; page « Packs de droit » ; guide `docs/PACKS-DE-DROIT.md` et banc `scripts/banc-packs.py`.
+- Présentable à des avocats étrangers (lots PE, PF) : audit de première impression sur six couples droit et langue ; premier lancement
+  dans le droit et la langue du cabinet ; bandeau « assistance générale, aucun module vérifié pour ce droit » ; fonctions et institutions
+  françaises masquées hors du droit français ; facturation « sans module fiscal vérifié » (taxe du pack annoncée non relue, aucune taxe
+  proposée aux États-Unis, modèles neutres, devise et format du pays) ; barème à compléter ; terminologie allemande et anglaise corrigée.
+- Corrections de l'essai 1 : case « Prestataire qualifié » collée à son libellé ; barre du courriel tenue sur une ligne à 390 px.
+
 ## 5.6.120 — Messagerie par l'adresse et le mot de passe ; envoi Microsoft 365 sans mot de passe ; profil Québec ; espace client ; Situation du cabinet ; modèles de mission ; secrétariat téléphonique ; preuves mesurées
 
 - Messagerie (lot M) : serveurs trouvés à partir de l'adresse (fournisseurs connus, configuration publiée par le domaine, DNS, base

@@ -64,8 +64,22 @@ import zipfile
 
 from .common import Stop
 
-VERSION = '0.13.5'                              # la même que celle réglée et essayée côté serveur
-EXCLURE_APRES = '2026-11-26T00:00:00Z'          # dépendances telles qu'au lendemain de la publication de 0.13.5 sur PyPI (25/11/2026)
+# 5.6.121 (lot OW2) : 0.14.0, celle du catalogue du serveur. Installation par uv vérifiée d'après ses métadonnées publiées (12/12/2026) :
+# Python >=3.11,<3.13 (3.12 ici), roue « py3-none-any » ; résolution complète des dépendances avec --exclude-newer ci-dessous, roues seules
+# (--no-build), réussie pour Windows x86_64, Linux x86_64 (PyTorch pour processeur seul) et macOS arm64 (macOS 14 ou plus, comme la 0.13.5 :
+# onnxruntime 1.26.0 n'a de roue que pour macOS 14+). Ajoutées : icalendar, pydantic-monty (bac à sable des outils) ; retirée : pypandoc.
+# 5.6.121 (lot P12, OW9) : ESSAI RÉEL d'installation le 12/12/2026, par les fonctions de ce module (uv 0.13.7 vérifié, Python 3.12 de uv,
+# environnement séparé, --exclude-newer ci-dessous), dans des dossiers d'essai jetables : conteneur python:3.12 (Linux x86_64, PyTorch
+# processeur seul) et poste Windows 11 x86_64 ; démarrage sur 127.0.0.1 avec l'environnement de ``environnement_service`` (≈ 30 s) puis
+# ``scripts/qualifier-openwebui.py`` : 63 appels, 0 écart sur les deux systèmes ; mise à jour réelle 0.13.5 → 0.14.0 sur les mêmes données
+# essayée dans le conteneur (journal du lot P12). Mise à jour d'un poste en 0.13.5 : nouvel environnement à côté, retour automatique à
+# l'environnement et à la base précédents si la nouvelle version ne démarre pas (``_mettre_a_jour``).
+VERSION = '0.14.0'
+# Dépendances telles qu'au lendemain de la publication de la version sur PyPI, à 0 h UTC (même règle que pour la 0.13.5, publiée le
+# 25/11/2026 à 09:47 UTC → '2026-11-26T00:00:00Z') : roue d'open-webui 0.14.0 déposée le 07/12/2026 à 23:30 UTC → '2026-12-08T00:00:00Z'.
+# Toutes les dépendances directes de la 0.14.0 sont épinglées (==) et déposées avant elle ; la date ne fixe que les dépendances indirectes
+# (résolution réussie à cette date pour Windows x86_64, Linux x86_64 et macOS arm64 ≥ 14, et installation réelle sous Windows et Linux).
+EXCLURE_APRES = '2026-12-08T00:00:00Z'
 PYTHON = '3.12'
 UV_VERSION = '0.13.7'
 UV_URL = 'https://github.com/astral-sh/uv/releases/download/%s/%s'
@@ -633,7 +647,9 @@ def creer_compte(desk, base):
         raise Stop('compte_non_administrateur')
     session = Client(base, rep['token'], delai=30)
     statut, cle = session.appel('GET', '/api/v1/auths/api_key')
-    if not (statut == 200 and isinstance(cle, dict) and cle.get('api_key')):
+    # 5.6.121 (lot OW) : Open WebUI 0.14.0 ne rend plus une clé existante, seulement un indice (« sk-…abcd ») : sans clé entière lisible,
+    # une nouvelle clé est créée (compte propre à ce poste, clé gardée chiffrée par AxiorHub seul).
+    if not (statut == 200 and isinstance(cle, dict) and re.fullmatch(r'[A-Za-z0-9._\-]{8,512}', str(cle.get('api_key') or ''))):
         statut, cle = session.appel('POST', '/api/v1/auths/api_key')
     if statut != 200 or not isinstance(cle, dict) or not re.fullmatch(r'[A-Za-z0-9._\-]{8,512}', str(cle.get('api_key') or '')):
         raise Stop('compte_refuse')

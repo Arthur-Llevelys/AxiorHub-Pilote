@@ -116,6 +116,43 @@ def record(state_dir, candidate, reason, status, error=''):
         pass
 
 
+def annoncer(state_dir, candidate, reason):
+    """5.6.121 (lot PL4) : jamais de bascule silencieuse — au moment où le travail part chez un fournisseur externe, un message visible
+    s'inscrit dans l'avancement du travail concerné (``live_events_v430``, panneau du travail) et reste lisible par l'appelant
+    (``annonces()``, hors d'un travail). Aucun texte du travail, seulement le fournisseur, le modèle et le motif."""
+    texte = 'Bascule vers un fournisseur externe : %s (%s) — %s. Textes pseudonymisés avant l’envoi.' % (
+        TYPE_LABELS.get(candidate.get('provider_type'), candidate.get('provider_id') or 'fournisseur'), str(candidate.get('model') or '')[:80],
+        REASONS.get(reason, str(reason).replace('_', ' ')))
+    liste = getattr(_context, 'annonces', None)
+    if liste is None:
+        liste = _context.annonces = []
+    liste.append(texte)
+    del liste[:-20]
+    job = current_job()
+    if not state_dir or not job:
+        return texte
+    try:
+        db = sqlite3.connect(Path(state_dir) / 'desk.sqlite3', timeout=10)
+        try:
+            if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='live_events_v430'").fetchone():
+                db.execute('INSERT INTO live_events_v430(at,kind,message,job_id,matter,source_key,dedupe) VALUES (?,?,?,?,?,?,NULL)',
+                           (datetime.now(timezone.utc).isoformat(), 'secours', texte[:600], job, '', ''))
+                db.execute('UPDATE jobs SET progress=? WHERE id=?', (texte[:300], job))
+                db.commit()
+        finally:
+            db.close()
+    except sqlite3.Error:
+        pass
+    return texte
+
+
+def annonces():
+    """Bascules annoncées dans ce fil depuis le dernier appel (vidées à la lecture)."""
+    liste = list(getattr(_context, 'annonces', None) or [])
+    _context.annonces = []
+    return liste
+
+
 def for_job(desk, job_id):
     desk.db.executescript(SCHEMA)
     return [dict(r) for r in desk.db.execute('SELECT * FROM secours564_log WHERE job_id=? ORDER BY id', (job_id,))]
@@ -159,7 +196,8 @@ def section_html(desk, prefix):
     return ('<section class="ax-card" id="secours564"><h2>Secours externe (modèle local trop lent)</h2>'
             '<p class="ax-muted">Pour les rédactions et vos demandes seulement (le tri des courriels, les pièces jointes et le contrôle restent '
             'locaux) : si le modèle local dépasse le délai, ou si un travail a attendu son tour plus longtemps, la génération est confiée au '
-            'premier fournisseur prêt de la liste. <strong>Toujours pseudonymisé.</strong></p>'
+            'premier fournisseur prêt de la liste. <strong>Toujours pseudonymisé.</strong> Désactivé par défaut ; une fois activé, chaque bascule est '
+            'annoncée dans l’avancement du travail concerné, au moment où elle a lieu.</p>'
             '<table class="vf-table"><thead><tr><th>Ordre</th><th>Fournisseur</th><th>État</th></tr></thead><tbody>%s</tbody></table>'
             '<p class="vf-note">Un fournisseur est « prêt » quand il est activé, autorisé (« J’autorise l’envoi… ») et qu’un modèle est indiqué, dans '
             '<a href="%s">Paramètres › IA</a>.</p>'

@@ -283,6 +283,16 @@ CATEGORIES = (
     ('dossiers', 'Dossiers et leurs pièces', 'Jamais supprimés par AxiorHub : un dossier sans activité est seulement signalé, l’avocat décide.',
      5 * ANNEE, '/dossiers', None, None, _el_dossiers),
 )
+
+
+def _el_recherches_ouvertes(desk, limite):   # 5.6.121 (lot OS) : journal des recherches ouvertes (identifiants, dates, dossier ; jamais le contenu)
+    from .recherches_ouvertes56121 import elements_conservation
+    return elements_conservation(desk, limite)
+
+
+CATEGORIES += (('recherches_ouvertes', 'Recherches ouvertes : journal et résultats', 'Recherches en sources ouvertes faites pour un dossier (qui, quand, finalité, '
+                'sources, termes) et leurs résultats rangés avec le dossier : signalées à examiner, jamais supprimées par AxiorHub.',
+                3 * ANNEE, '/recherches-ouvertes', None, None, _el_recherches_ouvertes),)   # 5.6.121 (lot OS) : aucune action de suppression, aucune purge automatique
 PAR_CLE = {c[0]: c for c in CATEGORIES}
 JAMAIS_SUPPRIMES = ('dossiers',)
 

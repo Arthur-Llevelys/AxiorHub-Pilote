@@ -769,6 +769,8 @@ class Mailbox:
         # SMTP, sendmail, or calendar/file mutation is exposed.
         from .connector_readiness5689 import garde_configuration
         garde_configuration(self.cfg)   # 5.6.89 : révocation relue dans la base avant ce dépôt, quel que soit le circuit
+        from .collab56121 import controle_depot
+        controle_depot(self.cfg, message)   # 5.6.121 (lot CO) : rien ne part au client sans le dernier niveau de validation (inactif sans circuit)
         from .traces5694 import etape
         etape('imap', 'append')
         status, _ = self.conn.append(imap_quote(modified_utf7(self.cfg['drafts'])),

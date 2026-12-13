@@ -1,0 +1,38 @@
+{
+ "schema": 1,
+ "piece": "pack",
+ "code": "ES",
+ "version": 1,
+ "libelles": {
+  "fr": "Droit espagnol",
+  "en": "Spanish law",
+  "de": "Spanisches Recht",
+  "es": "Derecho español"
+ },
+ "langue": "es",
+ "niveau": "cadrage",
+ "relecture": {
+  "statut": "non relu"
+ },
+ "description": "Cadrage seulement : assistance générale, aucun module vérifié pour ce droit. Délais de procédure à fournir par un relecteur du pays.",
+ "renvois_trames": [
+  "es_cuestionario_encargo",
+  "es_nota_consulta",
+  "es_seguimiento_obligaciones"
+ ],
+ "trames": {
+  "trames/carta-cliente.txt": {
+   "titre": "Carta al cliente",
+   "nature": "correspondance",
+   "langue": "es",
+   "statut_relecture": "non relu"
+  }
+ },
+ "empreintes": {
+  "cadrage.json": "sha256:69e52108b8b440a29fe86d3e7efd95c2a0a5fbdf8723f4c8726a1d31cc9d183f",
+  "metier.json": "sha256:fd140eba7e0287dbdcb10ea9562c07188d542c36bebe4166938c00c3c61fa60f",
+  "playbook.json": "sha256:5474e85ac4104519a8aedf55f19372c293ce65b7c9b42b546e510a8c0e092ebd",
+  "profil.json": "sha256:1c792337dbdf6b6ed1802cbfbc2f3f563303c7199c880bc3b71794684ae00bf7",
+  "trames/carta-cliente.txt": "sha256:2bb3f55a72ca482fb3c605b79c8544f040ded76e5486e1dca0cf8085c2e1ed10"
+ }
+}

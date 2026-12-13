@@ -1,0 +1,56 @@
+{
+ "schema": 1,
+ "piece": "profil",
+ "version": 1,
+ "code": "ES",
+ "libelles": {
+  "fr": "Droit espagnol",
+  "en": "Spanish law",
+  "de": "Spanisches Recht",
+  "es": "Derecho español"
+ },
+ "langues": [
+  "es"
+ ],
+ "locale": "es-ES",
+ "fuseau": "Europe/Madrid",
+ "devise": "EUR",
+ "pays": "ES",
+ "donnees_personnelles": "RGPD",
+ "formats": {
+  "telephone": "—",
+  "code_postal": "—",
+  "date": "AAAA-MM-JJ",
+  "banque": "IBAN"
+ },
+ "sources": [
+  {
+   "nom": "BOE (Boletín Oficial del Estado)",
+   "url": "https://www.boe.es/"
+  },
+  {
+   "nom": "CENDOJ (Consejo General del Poder Judicial)",
+   "url": "https://www.poderjudicial.es/search/"
+  }
+ ],
+ "vocabulaire": {
+  "avocat": "abogado",
+  "representant": "procurador",
+  "acte_introductif": "demanda",
+  "ecritures": "escrito"
+ },
+ "institutions": [
+  {
+   "nom": "Juzgado de Primera Instancia",
+   "role": "première instance civile"
+  },
+  {
+   "nom": "Audiencia Provincial",
+   "role": "appel"
+  },
+  {
+   "nom": "Tribunal Supremo",
+   "role": "cassation"
+  }
+ ]
+}

@@ -188,12 +188,53 @@ def dictee_files(dossier):
     return out
 
 
-def build(output, archive, mtime=None, variant='serveur', dictee=None):
+# 5.6.121 (lot P12, SG6) : roues Linux de pyHanko (scripts/preparer-pyhanko.py) pour l'environnement séparé du serveur, installé hors ligne
+# par la post-installation (deploy/pyhanko/installer-pyhanko.py) ; sans l'option, le paquet est identique à celui d'avant
+PYHANKO_ROOT = './usr/share/axiorhub-pilote/pyhanko-roues/'
+PYHANKO_MANIFESTE = 'MANIFEST-pyhanko.json'
+
+
+def pyhanko_files(dossier, exigences=None):
+    """Roues de pyHanko vérifiées : exactement celles du manifeste (taille, SHA-256), chacune listée dans scripts/pyhanko-requirements.txt
+    (empreinte d'une ligne retenue pour Linux) ; liste de (chemin dans le paquet, octets, mode)."""
+    src = Path(dossier)
+    racine = Path(__file__).resolve().parents[1]
+    spec = importlib.util.spec_from_file_location('installer_pyhanko_deb', str(racine / 'deploy' / 'pyhanko' / 'installer-pyhanko.py'))
+    inst = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(inst)
+    texte = Path(exigences or racine / 'scripts' / 'pyhanko-requirements.txt').read_text(encoding='utf-8')
+    permises = set().union(*(x['empreintes'] for x in inst.pour_linux(inst.lire_exigences(texte))))
+    try:
+        roues = dict(json.loads((src / PYHANKO_MANIFESTE).read_text(encoding='utf-8'))['roues'])
+    except (OSError, ValueError, KeyError, TypeError):
+        raise RuntimeError('pyHanko : manifeste illisible dans ' + str(src)) from None
+    presents = sorted(p.name for p in src.iterdir() if p.name != PYHANKO_MANIFESTE)
+    if set(presents) != set(roues) or not roues:
+        raise RuntimeError('pyHanko : fichiers hors manifeste ou manquants : ' + ', '.join(sorted(set(presents) ^ set(roues))[:5]))
+    out = []
+    for nom in sorted(roues):
+        f = src / nom
+        if not nom.endswith('.whl') or '/' in nom or '\\' in nom or f.is_symlink() or not f.is_file():
+            raise RuntimeError('pyHanko : roue refusée : ' + nom)
+        data = f.read_bytes()
+        sha = hashlib.sha256(data).hexdigest()
+        attendu = roues[nom] if isinstance(roues[nom], dict) else {}
+        if len(data) != attendu.get('octets') or sha != attendu.get('sha256') or sha not in permises:
+            raise RuntimeError('pyHanko : roue modifiée ou non listée dans pyhanko-requirements.txt : ' + nom)
+        out.append((PYHANKO_ROOT + nom, data, 0o644))
+    out.append((PYHANKO_ROOT + PYHANKO_MANIFESTE, (src / PYHANKO_MANIFESTE).read_bytes(), 0o644))
+    return out
+
+
+def build(output, archive, mtime=None, variant='serveur', dictee=None, pyhanko=None):
     if variant not in VARIANTS:
         raise RuntimeError('Variante inconnue : ' + str(variant))
     if dictee and variant != 'poste':
         raise RuntimeError('Le moteur de dictée (--dictee) ne s’ajoute qu’au paquet poste.')
     moteur = dictee_files(dictee) if dictee else []
+    if pyhanko and variant != 'serveur':
+        raise RuntimeError('Les roues de pyHanko (--pyhanko) ne s’ajoutent qu’au paquet serveur.')
+    roues = pyhanko_files(pyhanko) if pyhanko else []
     archive = Path(archive)
     version = version_of(archive)
     package = VARIANTS[variant]['package']
@@ -210,6 +251,7 @@ def build(output, archive, mtime=None, variant='serveur', dictee=None):
                 if not scripts[name].startswith(b'#!/usr/bin/python3'):
                     raise RuntimeError('Script de maintenance sans interpréteur : ' + name)
             data_files.append(('./usr/share/axiorhub-pilote/axiorhub-mail-agent-' + version + '.tar.gz', archive.read_bytes(), 0o644))
+            data_files += roues   # 5.6.121 (lot P12, SG6) : vide sans --pyhanko
         else:
             poste = tree / 'deploy' / 'poste'
             for path in sorted(p for p in tree.rglob('*') if p.is_file() and '__pycache__' not in p.parts and p.suffix != '.pyc'):
@@ -242,7 +284,7 @@ def build(output, archive, mtime=None, variant='serveur', dictee=None):
     output.write_bytes(deb)
     check(output, archive.read_bytes() if variant == 'serveur' else None)
     return {'package': package, 'version': version, 'variant': variant, 'path': str(output), 'size': len(deb), 'sha256': hashlib.sha256(deb).hexdigest(),
-            'dictee': len(moteur)}
+            'dictee': len(moteur), 'pyhanko': len(roues)}
 
 
 def read_deb(path):
@@ -366,8 +408,9 @@ def main():
     parser.add_argument('--archive', required=True)
     parser.add_argument('--variant', choices=sorted(VARIANTS), default='serveur')
     parser.add_argument('--dictee', metavar='DOSSIER', help='paquet poste : moteur de dictée (copie « linux » de scripts/preparer-dictee.py)')
+    parser.add_argument('--pyhanko', metavar='DOSSIER', help='paquet serveur : roues Linux de pyHanko (scripts/preparer-pyhanko.py)')
     args = parser.parse_args()
-    result = build(args.output, args.archive, variant=args.variant, dictee=args.dictee)
+    result = build(args.output, args.archive, variant=args.variant, dictee=args.dictee, pyhanko=args.pyhanko)
     print('%s : %s %s (%s), %d octets, SHA-256 %s' % (result['path'], result['package'], result['version'], result['variant'], result['size'], result['sha256']))
 
 

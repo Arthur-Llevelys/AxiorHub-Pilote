@@ -1,0 +1,39 @@
+{
+ "schema": 1,
+ "piece": "pack",
+ "code": "GB-EAW",
+ "version": 1,
+ "libelles": {
+  "fr": "Droit anglais (Angleterre et pays de Galles)",
+  "en": "Law of England and Wales",
+  "de": "Englisches Recht (England und Wales)",
+  "es": "Derecho inglés (Inglaterra y Gales)"
+ },
+ "langue": "en",
+ "niveau": "cadrage",
+ "relecture": {
+  "statut": "non relu"
+ },
+ "description": "Cadrage seulement : assistance générale, aucun module vérifié pour ce droit. Délais de procédure à fournir par un relecteur du pays.",
+ "renvois_trames": [
+  "uk_client_questionnaire",
+  "uk_advice_note",
+  "uk_obligations_tracker"
+ ],
+ "trames": {
+  "trames/client-letter.txt": {
+   "titre": "Letter to the client",
+   "nature": "correspondance",
+   "langue": "en",
+   "statut_relecture": "non relu"
+  }
+ },
+ "empreintes": {
+  "cadrage.json": "sha256:2f29049fdecd209078b393278ba5cbbfe85dfc061cc5de8ff169fad928504262",
+  "metier.json": "sha256:bc6f4ac6ce3fca9276c1e8563419accd76a9fb53554c9b29f42cd3d477c8d036",
+  "playbook.json": "sha256:d064988a4143e13cabb0ce876ee30e185538e2ca434ac6ec62a1c696a99aa1c8",
+  "profil.json": "sha256:4f9a44ed6aab1a9b431d61ae7ce92102be8df9ff62bc85df5cd9c2fe326d6754",
+  "trames/client-letter.txt": "sha256:911ec6a058dfcc742511810e4dd7c51eeefda2aacbfedc75daf72ee20e0ee8ac"
+ },
+ "code_interne": "UK-EAW"
+}

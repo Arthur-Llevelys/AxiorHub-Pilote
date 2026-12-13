@@ -574,7 +574,8 @@ def fiche_html(desk, acteur, prefix, m, args=None):
 
 
 # ------------------------------------------------------------------------------------------------ Juridiction
-def _corps_instance(i=None, principale_figee=False, quebec=False):
+def _corps_instance(i=None, principale_figee=False, quebec=False, neutre=False):
+    """``neutre`` (5.6.121, lot PE) : droit « cadrage seulement » — ni exemple de juridiction française, ni RG, ni Portalis."""
     i = i or {}
     if principale_figee:
         principale = ('<input type="hidden" name="principale" value="1"><input type="hidden" name="version_dossier" value="%d">'
@@ -584,11 +585,12 @@ def _corps_instance(i=None, principale_figee=False, quebec=False):
             ' checked' if i.get('principale') else '', _erreur('principale'))
     return ('<div class="d98-grille">'
             + '<label class="d98-champ">Degré<select name="degre">%s</select>%s</label>' % (_options(F.DEGRES, i.get('degre') or 'premiere_instance'), _erreur('degre'))
-            + _champ('Juridiction', 'juridiction', i.get('juridiction'), 160, aide='Ex. Cour supérieure (district de Montréal)' if quebec else 'Ex. Tribunal judiciaire de Valbrune')
+            + (_champ('Juridiction', 'juridiction', i.get('juridiction'), 160) if neutre else
+               _champ('Juridiction', 'juridiction', i.get('juridiction'), 160, aide='Ex. Cour supérieure (district de Montréal)' if quebec else 'Ex. Tribunal judiciaire de Valbrune'))
             + _champ('Chambre ou formation', 'chambre', i.get('chambre'), 160)
-            + (_champ('Numéro du dossier de la cour', 'rg', i.get('rg'), 40) if quebec else _champ('Numéro RG', 'rg', i.get('rg'), 40, aide='Ex. 24/01234'))
-            # 5.6.120 (lot QB) : Portalis masqué pour un dossier québécois (une valeur déjà saisie reste affichée et conservée)
-            + ('' if quebec and not i.get('portalis') else _champ('Numéro Portalis', 'portalis', i.get('portalis'), 40))
+            + (_champ('Numéro du dossier de la cour', 'rg', i.get('rg'), 40) if (quebec or neutre) else _champ('Numéro RG', 'rg', i.get('rg'), 40, aide='Ex. 24/01234'))
+            # 5.6.120 (lot QB) : Portalis masqué pour un dossier québécois (une valeur déjà saisie reste affichée et conservée) ; 5.6.121 (lot PE) : et hors droit français
+            + ('' if (quebec or neutre) and not i.get('portalis') else _champ('Numéro Portalis', 'portalis', i.get('portalis'), 40))
             + '<label class="d98-champ">Nature<select name="nature">%s</select>%s</label>' % (_options(F.NATURES_INSTANCE, i.get('nature') or ''), _erreur('nature'))
             + _champ('Date de saisine', 'saisine', i.get('saisine'), 10, 'date')
             + _champ('Magistrat (facultatif)', 'magistrat', i.get('magistrat'), 160)
@@ -597,14 +599,14 @@ def _corps_instance(i=None, principale_figee=False, quebec=False):
             + principale + '</div>')
 
 
-def _carte_instance(did, i, quebec=False):
-    lignes = [('Chambre ou formation', i['chambre']), ('Numéro du dossier de la cour' if quebec else 'Numéro RG', i['rg']), ('Numéro Portalis', i['portalis']),
+def _carte_instance(did, i, quebec=False, neutre=False):
+    lignes = [('Chambre ou formation', i['chambre']), ('Numéro du dossier de la cour' if (quebec or neutre) else 'Numéro RG', i['rg']), ('Numéro Portalis', i['portalis']),
               ('Nature', i['nature_libelle']), ('Saisine', _date_fr(i['saisine'])), ('Magistrat', i['magistrat']), ('Greffe', i['greffe']), ('État', i['etat_libelle'])]
-    if quebec and not i['portalis']:   # 5.6.120 (lot QB) : Portalis masqué pour un dossier québécois
+    if (quebec or neutre) and not i['portalis']:   # 5.6.120 (lot QB) : Portalis masqué pour un dossier québécois (5.6.121, lot PE : et hors droit français)
         lignes = [x for x in lignes if x[0] != 'Numéro Portalis']
     dl = ''.join('<div><dt>%s</dt><dd>%s</dd></div>' % (e(t), e(v) if v else '<span class="ax-muted">—</span>') for t, v in lignes)
     modifier = '<details class="d98-editer"><summary>Modifier</summary>%s</details>' % _formulaire(
-        _api(did, 'instances', i['id']), '<input type="hidden" name="version" value="%d">' % i['version'] + _corps_instance(i, i['principale'], quebec), 'Enregistrer')
+        _api(did, 'instances', i['id']), '<input type="hidden" name="version" value="%d">' % i['version'] + _corps_instance(i, i['principale'], quebec, neutre), 'Enregistrer')
     retirer = '' if i['principale'] else _formulaire(_api(did, 'instances', i['id'], 'retirer'), '<input type="hidden" name="version" value="%d">' % i['version'],
                                                     'Retirer', 'd98-retirer', 'Retirer cette instance du dossier ?')
     return ('<article class="d98-instance%s"><h3>%s — %s%s</h3><dl class="d98-dl">%s</dl><div class="d98-gestes">%s%s</div></article>') % (
@@ -669,10 +671,13 @@ def juridiction_html(desk, acteur, prefix, m):
         _prochaines_html(desk, prefix, mid), _actes_html(desk, prefix, mid))
     from .suites56109 import montage_fiche as suites56109   # 5.6.109 (lot G3, G05) : point de montage unique du bloc « Suites et exécution » (ne lève jamais)
     blocs += suites56109(desk, acteur, prefix, m)
-    from .envoi_portail56111 import montage_fiche as portail56111   # 5.6.111 (lot P) : « Envois sur le portail » (préparer, confirmer, récapitulatif, accusé ; ne lève jamais)
-    blocs += portail56111(desk, acteur, prefix, m)
-    from .service_public56119 import montage_fiche as service_public56119   # 5.6.119 (lot C, C3) : « Coordonnées de la juridiction » (index local ; ne lève jamais)
-    blocs += service_public56119(desk, acteur, prefix, m)
+    from .premiere_impression56121 import cadrage_seulement as _cadrage121, droit_vu as _droit121
+    neutre = _cadrage121(_droit121(desk, mid))
+    if not neutre:   # 5.6.121 (lot PE) : portails français et annuaire des juridictions françaises : rien pour un droit « cadrage seulement »
+        from .envoi_portail56111 import montage_fiche as portail56111   # 5.6.111 (lot P) : « Envois sur le portail » (préparer, confirmer, récapitulatif, accusé ; ne lève jamais)
+        blocs += portail56111(desk, acteur, prefix, m)
+        from .service_public56119 import montage_fiche as service_public56119   # 5.6.119 (lot C, C3) : « Coordonnées de la juridiction » (index local ; ne lève jamais)
+        blocs += service_public56119(desk, acteur, prefix, m)
     from .juridiction56120 import montage_fiche as juridiction56120   # 5.6.120 (lot QA, Q0.3) : « Droit applicable » du dossier (ne lève jamais)
     blocs = juridiction56120(desk, acteur, prefix, m) + blocs
     try:
@@ -684,10 +689,10 @@ def juridiction_html(desk, acteur, prefix, m):
     did = data['dossier']
     from .vocabulaire_qc56120 import quebecois   # 5.6.120 (lot QB) : vocabulaire québécois, Portalis masqué
     quebec = quebecois(desk, mid)
-    cartes = ''.join(_carte_instance(did, i, quebec) for i in data['instances']) or \
+    cartes = ''.join(_carte_instance(did, i, quebec, neutre) for i in data['instances']) or \
         '<p class="ax-muted">Aucune instance. Ajoutez la juridiction saisie : la première instance devient l’instance principale du dossier.</p>'
     ajout = '<details class="d98-ajout"%s><summary class="ax-btn ghost">Ajouter une instance</summary>%s</details>' % (
-        '' if data['instances'] else ' open', _formulaire(_api(did, 'instances'), _corps_instance(quebec=quebec), 'Ajouter'))
+        '' if data['instances'] else ' open', _formulaire(_api(did, 'instances'), _corps_instance(quebec=quebec, neutre=neutre), 'Ajouter'))
     return ('<div class="d98" id="d98-juridiction"><section class="d79-card" aria-labelledby="d98-inst-t"><div class="d79-card-head"><h2 id="d98-inst-t">Instances</h2></div>'
             '<p class="ax-muted">Première instance, appel, cassation, référé… L’instance principale donne la juridiction et le RG affichés partout dans le dossier.</p>'
             '%s%s</section>%s%s</div>') % (cartes, ajout, blocs, _lues_html(desk, did, data['instances']))

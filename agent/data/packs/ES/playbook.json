@@ -1,0 +1,43 @@
+{
+ "schema": 1,
+ "piece": "playbook",
+ "code": "ES",
+ "version": 1,
+ "langue": "es",
+ "statut_relecture": "non relu",
+ "domaine": "contrats",
+ "mention": "Playbook neutre minimal, à adapter et à faire relire par un avocat de ce droit ; aucun article n’est cité.",
+ "renvoi": "",
+ "regles": [
+  {
+   "cle": "objeto",
+   "titre": "Objeto y alcance",
+   "position": "El objeto y el alcance de las prestaciones están descritos de forma precisa y verificable.",
+   "acceptable": "Remisión a un anexo fechado y firmado que forma parte del contrato.",
+   "repli": "Lista mínima de prestaciones; el resto, por adenda.",
+   "motif": "Un alcance impreciso dificulta probar un incumplimiento.",
+   "risque": "moyen",
+   "a_adapter": true
+  },
+  {
+   "cle": "precio",
+   "titre": "Precio y condiciones de pago",
+   "position": "El precio es determinado o determinable; vencimiento y plazo de pago están regulados.",
+   "acceptable": "Revisión solo según una fórmula objetiva y limitada.",
+   "repli": "Precio cerrado para una primera fase.",
+   "motif": "El precio es una fuente frecuente de litigios.",
+   "risque": "moyen",
+   "a_adapter": true
+  },
+  {
+   "cle": "ley_jurisdiccion",
+   "titre": "Ley aplicable y jurisdicción",
+   "position": "La ley aplicable y la jurisdicción competente están pactadas expresamente.",
+   "acceptable": "Cláusula de arbitraje si ambas partes lo desean.",
+   "repli": "Nota al abogado: verificar la elección de ley.",
+   "motif": "Sin pacto, la ley aplicable queda incierta.",
+   "risque": "eleve",
+   "a_adapter": true
+  }
+ ]
+}

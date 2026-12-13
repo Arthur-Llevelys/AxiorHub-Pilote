@@ -27,7 +27,8 @@ from .common import Stop
 
 ROLES = ('administrateur', 'avocat', 'assistant')
 LECTURE = ('accueil/meteo', 'accueil/action', 'accueil/rang', 'accueil/office', 'accueil/courriel')   # 5.6.101 (lot V) : cadre de l'éditeur, courriel isolé
-ECRITURE = ('accueil/options',)
+ECRITURE = ('accueil/options', 'accueil/presentation')   # 5.6.121 (lot UI) : présentation d'Aujourd'hui choisie par la personne
+ECRITURE += ('accueil/confier', 'accueil/preciser', 'accueil/plan')   # 5.6.121 (lot PB) : « Confiez un travail », précision demandée, plan sur demande
 REGLAGE = ('accueil/reglage/tester', 'accueil/reglage/lieux', 'accueil/reglage/lieu', 'accueil/reglage/activer', 'accueil/reglage/effacer')   # administrateur
 NATURES = ('reponse', 'echeance', 'document')        # I02 : table fermée des détails ouvrables en fenêtre flottante
 NATURES = NATURES + ('gmail', 'note_ia', 'audience', 'file')   # 5.6.101 (lot V) : volet de relecture (``volet56101.NATURES``)
@@ -486,6 +487,12 @@ def _correspond(entete, etag):
 def message_erreur(code):
     """Texte clair d'un refus, dans la langue de la personne ; un code sans texte au catalogue reçoit le message générique (jamais un détail du service)."""
     from .i18n5631 import catalog
+    from .aujourdhui56121 import MESSAGES as M121
+    if code in M121:          # 5.6.121 (lot UI) : refus du choix de présentation (message traduit à la sortie, champ « message »)
+        return M121[code]
+    from .bureau56121 import MESSAGES as MPB
+    if code in MPB:           # 5.6.121 (lot PB) : « Confiez un travail » (message traduit à la sortie, champ « message »)
+        return MPB[code]
     return T('erreur.' + code) if 'f96.erreur.' + code in catalog('fr') else T('erreur.refus')
 
 
@@ -495,7 +502,20 @@ def api(env, desk, auth, prefix, name, args, method):
         return _route(env, desk, auth, prefix, name, args, method)
     except Stop as error:
         code = str(error).split(':')[0]
-        return json_out({'error': code, 'message': message_erreur(code)}, STATUTS.get(code, '400 Bad Request'))
+        from .bureau56121 import STATUTS as SPB, SUITES
+        corps = {'error': code, 'message': message_erreur(code)}
+        if code in SUITES:        # 5.6.121 (lot PB) : sans IA prête, la marche à suivre accompagne le refus
+            corps.update(suite=SUITES[code][0], lien=(prefix + SUITES[code][1]) if SUITES[code][1] else '')
+        elif corps['message'] == T('erreur.refus') and name.split('?', 1)[0] in ('m5689/accueil/confier', 'm5689/accueil/preciser', 'm5689/accueil/plan') \
+                and code not in STATUTS and code not in ('valeur_invalide', 'route_inconnue'):
+            try:                  # 5.6.121 (lot PB) : refus du moteur des missions pour un travail confié : son texte clair, jamais le code brut
+                from .erreurs5634 import explain
+                texte = explain(code)
+                if texte and texte != code:
+                    corps['message'] = texte
+            except Exception:   # noqa: BLE001
+                pass
+        return json_out(corps, STATUTS.get(code) or SPB.get(code) or '400 Bad Request')
 
 
 def _route(env, desk, auth, prefix, name, args, method):
@@ -535,6 +555,18 @@ def _route(env, desk, auth, prefix, name, args, method):
         raise Stop('route_inconnue')
     data = check_post(env, auth)
     revision = data.get('revision')
+    if route == 'accueil/confier':           # 5.6.121 (lot PB) : « Confiez un travail » (compte et rôle de la requête, jamais du corps)
+        from .bureau56121 import confier
+        return json_out(confier(desk, owner, role, data, prefix, auth))
+    if route == 'accueil/preciser':          # 5.6.121 (lot PB) : réponse à la précision demandée (dossier), même demande relancée
+        from .bureau56121 import preciser
+        return json_out(preciser(desk, owner, role, data, prefix))
+    if route == 'accueil/plan':              # 5.6.121 (lot PB) : plan de travail sur demande (proposé, rien n'est exécuté)
+        from .bureau56121 import plan
+        return json_out(plan(desk, owner, role, data, prefix, auth))
+    if route == 'accueil/presentation':      # 5.6.121 (lot UI) : « Essentiel » ou « Complet », mémorisé pour la personne (compte de la requête)
+        from .aujourdhui56121 import enregistrer
+        return json_out(enregistrer(desk, owner, data.get('presentation')))
     if route == 'accueil/options':
         champs = {}
         if 'prenom' in data:

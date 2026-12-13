@@ -2319,8 +2319,8 @@ class App:
                         main+=form('prepare_reply','Préparer une réponse',{'key':key})
                     elif selected:
                         main+=form('prepare_draft','Préparer une réponse neutre',{'key':key,'style':'clarification'})
-                    else:
-                        main+='<span class="disabled-action">Préparer une réponse après choix du dossier</span>'
+                    else:   # 5.6.121 (lot PC) : « Préparer ma réponse » ne bloque plus faute de dossier (dossier proposé, créé en un clic, ou réponse sans dossier)
+                        from .prise_en_charge56121 import lien_ancienne_interface as _pec121;main+=_pec121(prefix,key)
                     main+=form('mark_handled','Ignorer',{'key':key,'back':'inbox'})
                     opts='<option value="">Choisir…</option>'+''.join('<option value="'+e(m['id'])+'"'+(' selected' if m['id']==selected else '')+'>'+e(matter_option(m))+'</option>' for m in matters)
                     chooser='<label>Dossier<select required name="matter">'+opts+'</select></label><p>Le rôle du correspondant pourra être confirmé séparément.</p>'
@@ -2371,7 +2371,8 @@ class App:
             main+='<div class="primary-actions">'
             if selected and selected_role:main+=form('prepare_reply','Préparer une réponse',{'key':key})
             elif selected:main+=form('prepare_draft','Préparer une réponse neutre',{'key':key,'style':'clarification'})
-            else:main+='<span class="disabled-action">Préparer une réponse après choix du dossier</span>'
+            else:   # 5.6.121 (lot PC) : « Préparer ma réponse » ne bloque plus faute de dossier
+                from .prise_en_charge56121 import lien_ancienne_interface as _pec121;main+=_pec121(prefix,key)
             main+=form('mark_handled','Ignorer',{'key':key,'back':'inbox'})
             chooser_matter='<label>Dossier<select required name="matter">'+opts+'</select></label><p>Cette action confirme seulement le dossier ; le rôle reste indépendant.</p>'
             main+='<details class="chooser"><summary>📁 Choisir le dossier</summary>'+form('confirm_matter','Confirmer le dossier et retraiter',{'mail_key':key},chooser_matter)+'<p>'+link('/dossiers','Dossier absent de la liste ? Chercher ou créer dans Nextcloud',state='all',mail_key=key)+'</p></details></div>'

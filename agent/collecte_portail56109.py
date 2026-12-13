@@ -1082,6 +1082,12 @@ def executer_routine(desk, oid, snap, result):
 def carte_html(desk, prefix, role):
     from html import escape as e
     import uuid
+    try:   # 5.6.121 (lot PE) : e-Barreau et Portalis sont des portails français : rien pour un cabinet d'un droit « cadrage seulement »
+        from .juridiction56120 import cadrage_seulement, droit_cabinet
+        if cadrage_seulement(droit_cabinet(desk)):
+            return ''
+    except Exception:   # noqa: BLE001
+        pass
     lignes = []                                       # tables créées au démarrage (``Desk._prepare``) : aucune écriture pendant l'affichage
     for p in profils(desk):
         mission = desk.db.execute('SELECT id FROM collecte_missions56109 WHERE profil_id=? ORDER BY cree_le DESC LIMIT 1', (p['id'],)).fetchone()

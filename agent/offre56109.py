@@ -583,6 +583,12 @@ def carte_html(desk, prefix, role):
     import uuid
     if role not in ('administrateur', 'avocat', 'assistant'):
         return ''
+    try:   # 5.6.121 (lot PE) : offre « forfait HT » et lettre de mission de la facturation française : rien pour un droit « cadrage seulement »
+        from .juridiction56120 import cadrage_seulement, droit_cabinet
+        if cadrage_seulement(droit_cabinet(desk)):
+            return ''
+    except Exception:   # noqa: BLE001
+        pass
     return ('<div class="c5614-routine r52-card g4-carte" id="g4-offre"><div class="r52-head"><strong>Offre et PDF joint depuis un courriel</strong></div>'
             '<span class="r52-meta">Une instruction suffit (expéditeur, jour, prestation, forfait HT). Le PDF est vérifié, le brouillon est déposé '
             'dans le fil ; rien n’est envoyé.</span>'

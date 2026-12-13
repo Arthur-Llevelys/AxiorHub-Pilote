@@ -621,6 +621,9 @@ def garder(dossiers, reserves):
 
 # ------------------------------------------------------------------------------------------------ dictionnaire des données
 COLONNES_CONNUES = {
+    # 5.6.121 (audit 5.6.120, B120-05) : colonne réemployée comme bail pendant une transcription (``espace_client56120.transcrire_en_attente``)
+    'transcrit_le': 'Date de la transcription d’un message vocal (ISO 8601, UTC) ; tant que l’état est « transcription_en_cours », heure de début '
+                    'du traitement en cours (repris s’il dépasse 61 minutes) ; vide : jamais transcrit.',
     'id': 'Identifiant de la ligne (stable : sert aux liens entre fichiers).', 'matter': 'Identifiant du dossier (voir dossiers/registre).',
     'matter_id': 'Identifiant du dossier (voir dossiers/registre).', 'dossier': 'Dossier : identifiant du dossier ou de l’opération parente.',
     'dossier_id': 'Identifiant du dossier (voir dossiers/registre).', 'created': 'Date de création (ISO 8601, UTC sauf mention).',

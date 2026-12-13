@@ -1,0 +1,110 @@
+{
+ "schema": 1,
+ "piece": "metier",
+ "code": "CA-QC",
+ "version": 1,
+ "verifie_le": "2026-12-12",
+ "niveau": "modules",
+ "renvois": [
+  {
+   "objet": "feries",
+   "module": "delais_qc56120",
+   "fonction": "feries",
+   "libelle": "Jours fériés du Québec (C.p.c.)"
+  },
+  {
+   "objet": "delais",
+   "module": "delais_qc56120",
+   "fonction": "",
+   "libelle": "Délais du Code de procédure civile du Québec"
+  },
+  {
+   "objet": "taxes",
+   "module": "taxes_ca56120",
+   "fonction": "",
+   "libelle": "TPS et TVQ datées"
+  },
+  {
+   "objet": "registres",
+   "module": "registres_qc56120",
+   "fonction": "",
+   "libelle": "Registraire des entreprises du Québec et Corporations Canada (liens guidés)"
+  },
+  {
+   "objet": "fonds_clients",
+   "module": "fideicommis56120",
+   "fonction": "",
+   "libelle": "Compte en fidéicommis"
+  },
+  {
+   "objet": "donnees_personnelles",
+   "module": "loi25_56120",
+   "fonction": "",
+   "libelle": "Loi 25 (renseignements personnels)"
+  },
+  {
+   "objet": "mandat",
+   "module": "mandat_qc56120",
+   "fonction": "",
+   "libelle": "Mandat et convention d’honoraires"
+  },
+  {
+   "objet": "actes",
+   "module": "actes_qc56120",
+   "fonction": "",
+   "libelle": "Actes de procédure québécois"
+  },
+  {
+   "objet": "profil",
+   "module": "juridiction56120",
+   "fonction": "profil_du_droit",
+   "libelle": "Profil du droit québécois (devise, taxes, formats)"
+  }
+ ],
+ "feries": {
+  "renvoi": "delais_qc56120.feries",
+  "regles": []
+ },
+ "taxes": {
+  "renvoi": "taxes_ca56120",
+  "taux_standard": "",
+  "source": ""
+ },
+ "facture": {
+  "renvoi": "facturation5653",
+  "mentions": []
+ },
+ "registres": [],
+ "monnaie": {
+  "renvoi": "juridiction56120.PROFILS"
+ },
+ "delais_procedure": {
+  "statut": "renvoi",
+  "regles": [],
+  "renvoi": "delais_qc56120"
+ },
+ "fonctions": {
+  "masquees": [
+   "rpva_ebarreau",
+   "acte_avocat_electronique",
+   "controles_siren_tva",
+   "modeles_metier_fr",
+   "delais_fr",
+   "carpa",
+   "registres_fr",
+   "lre_fr",
+   "efacture_fr",
+   "formulaires",
+   "cessions",
+   "corporate"
+  ],
+  "montrees": [
+   "delais_qc",
+   "taxes_tps_tvq",
+   "fideicommis",
+   "loi25",
+   "registres_qc"
+  ]
+ },
+ "a_fournir": []
+}

@@ -234,6 +234,19 @@ def ocr(path):
 
 
 def extract(raw, name, cfg):
+    """Texte d'une pièce. 5.6.121 (lot PS, PS1) : chaque extraction, réussie ou non, est inscrite pour le fil courant (``pieces56121``) :
+    le relevé « ce qui part » liste ainsi les pièces d'une demande externe et leur traitement (aucun contenu écrit)."""
+    from .pieces56121 import noter_extraction
+    try:
+        text = _extraire(raw, name, cfg)
+    except Stop as ex:
+        noter_extraction(name, raw, code=str(ex))
+        raise
+    noter_extraction(name, raw, text)
+    return text
+
+
+def _extraire(raw, name, cfg):
     from .charge5693 import compter
     compter('extraction')   # 5.6.93 : extraction de texte comptée (page « Charge du serveur »)
     started = time.monotonic()

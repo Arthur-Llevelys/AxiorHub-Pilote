@@ -1,0 +1,107 @@
+{
+ "schema": 1,
+ "piece": "metier",
+ "code": "FR",
+ "version": 1,
+ "verifie_le": "2026-12-12",
+ "niveau": "modules",
+ "renvois": [
+  {
+   "objet": "feries",
+   "module": "deadlines450",
+   "fonction": "holidays",
+   "libelle": "Jours fériés légaux, calculés par le module des délais"
+  },
+  {
+   "objet": "delais",
+   "module": "deadlines450",
+   "fonction": "",
+   "libelle": "Délais de procédure français (règles vérifiées du module des délais)"
+  },
+  {
+   "objet": "prescriptions",
+   "module": "limitation500",
+   "fonction": "",
+   "libelle": "Prescriptions et forclusions"
+  },
+  {
+   "objet": "taxes",
+   "module": "fiscal5653",
+   "fonction": "",
+   "libelle": "TVA et mentions des factures françaises"
+  },
+  {
+   "objet": "facture",
+   "module": "facturation5653",
+   "fonction": "",
+   "libelle": "Factures, conventions et relances"
+  },
+  {
+   "objet": "profil",
+   "module": "juridiction56120",
+   "fonction": "profil_du_droit",
+   "libelle": "Profil du droit français (devise, taxes, formats)"
+  },
+  {
+   "objet": "rpva",
+   "module": "ebarreau56121",
+   "fonction": "",
+   "libelle": "Suivi des dépôts e-Barreau par les avis du RPVA"
+  },
+  {
+   "objet": "acte_electronique",
+   "module": "eacte56121",
+   "fonction": "",
+   "libelle": "Acte d’avocat électronique"
+  },
+  {
+   "objet": "fonds_clients",
+   "module": "banque56121",
+   "fonction": "",
+   "libelle": "Opérations bancaires et fonds des clients (CARPA)"
+  }
+ ],
+ "feries": {
+  "renvoi": "deadlines450.holidays",
+  "regles": []
+ },
+ "taxes": {
+  "renvoi": "fiscal5653",
+  "taux_standard": "",
+  "source": ""
+ },
+ "facture": {
+  "renvoi": "facturation5653",
+  "mentions": []
+ },
+ "registres": [],
+ "monnaie": {
+  "renvoi": "juridiction56120.PROFILS"
+ },
+ "delais_procedure": {
+  "statut": "renvoi",
+  "regles": [],
+  "renvoi": "deadlines450"
+ },
+ "fonctions": {
+  "masquees": [
+   "delais_qc",
+   "taxes_tps_tvq",
+   "fideicommis",
+   "loi25",
+   "registres_qc"
+  ],
+  "montrees": [
+   "rpva_ebarreau",
+   "acte_avocat_electronique",
+   "controles_siren_tva",
+   "modeles_metier_fr",
+   "delais_fr",
+   "carpa",
+   "registres_fr",
+   "lre_fr",
+   "efacture_fr"
+  ]
+ },
+ "a_fournir": []
+}

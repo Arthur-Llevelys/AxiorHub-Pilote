@@ -91,11 +91,12 @@ MESSAGES = {
     'fidei56120_date_invalide': 'Date invalide : format AAAA-MM-JJ, jamais dans le futur (l’écriture se fait dès la réception ou le retrait).',
     'fidei56120_mentions_requises': 'Mentions obligatoires manquantes : payeur ou bénéficiaire, objet et mode (art. 38).',
     'fidei56120_cheque_requis': 'Numéro du chèque obligatoire pour un retrait ou une recette par chèque.',
-    'fidei56120_retrait_superieur_au_solde': 'Retrait supérieur au solde connu du dossier ({solde}) : rien n’a été inscrit. Vérifiez le montant ; si le retrait a '
+    'fidei56120_retrait_superieur_au_solde': 'Retrait supérieur au solde disponible du dossier dans le compte choisi ({solde}) : rien n’a été inscrit. Vérifiez le montant ; si le retrait a '
                                              'réellement eu lieu, confirmez-le expressément (le solde débiteur sera signalé).',
     'fidei56120_retrait_especes': 'Retrait en espèces : interdit sauf exception (art. 56 à 59 et 72). Rien n’a été inscrit ; confirmez-le expressément s’il a eu lieu.',
-    'fidei56120_transfert_superieur_au_solde': 'Transfert supérieur au solde du dossier en fidéicommis ({solde}) : refusé, rien n’a été inscrit.',
-    'fidei56120_transfert_superieur_au_du': 'Transfert supérieur au reste dû de la facture ({du}) : refusé, rien n’a été inscrit.',
+    'fidei56120_transfert_superieur_au_solde': 'Transfert supérieur au solde disponible du dossier dans le compte choisi ({solde}) : refusé, rien n’a été inscrit.',
+    'fidei56120_transfert_superieur_au_du': 'Transfert supérieur au reste dû de la facture ({du}), transferts déjà inscrits et pas encore appliqués déduits : '
+                                            'refusé, rien n’a été inscrit.',
     'fidei56120_facture_requise': 'Choisissez une facture émise et non soldée du dossier.',
     'fidei56120_justificatif_requis': 'Un transfert vers une facture exige son justificatif (avis de virement, copie du chèque) : rien n’a été inscrit.',
     'fidei56120_ecriture_absente': 'Écriture introuvable, ou dossier non accessible avec vos droits.',
@@ -257,6 +258,11 @@ def _compte(desk, cid):
 def solde_dossier(desk, mid, compte=None):
     """Solde connu (cents) des fonds détenus pour le dossier (tous comptes, ou un compte) : recettes moins débours inscrits."""
     ensure_schema(desk)
+    return _solde_brut(desk, mid, compte)
+
+
+def _solde_brut(desk, mid, compte=None):
+    """Même calcul, sans préparation du schéma (aucune validation) : utilisable sous le verrou d'une inscription."""
     sql = "SELECT COALESCE(SUM(CASE WHEN sens='recette' THEN montant_cents ELSE -montant_cents END),0) FROM fideicommis56120_ecritures WHERE matter=?"
     args = [str(mid)]
     if compte:
@@ -288,22 +294,31 @@ def _client_du_dossier(desk, mid, m):
     return _texte(nom or m.get('client_name') or '', 160)
 
 
-def _inscrire(desk, acteur, ligne, cle, contenu_cle):
-    """Insertion sous verrou : numéro chronologique du compte, empreinte chaînée ; idempotence par (auteur, clé)."""
+def _inscrire(desk, acteur, ligne, cle, contenu_cle, controler=None):
+    """Insertion sous verrou : numéro chronologique du compte, empreinte chaînée ; idempotence par (auteur, clé).
+
+    5.6.121 (audit 5.6.120, B120-02 et B120-03) : sous ``BEGIN IMMEDIATE``, le reçu de la même demande (même auteur, même clé, même
+    contenu) est cherché D'ABORD et rendu tel quel (aucune seconde écriture, aucun nouveau contrôle de solde) ; sinon ``controler(ligne)``
+    refait les contrôles variables (soldes, reste dû) et fixe les alertes, puis la ligne est insérée dans la même transaction."""
     if not re.fullmatch(r'[A-Za-z0-9_.:-]{8,80}', str(cle or '')):
         raise Stop('fidei56120_cle_requise')
-    ancien = desk.db.execute('SELECT * FROM fideicommis56120_ecritures WHERE saisi_par=? AND cle=?', (str(acteur or ''), cle)).fetchone()
-    if ancien:
-        a = dict(ancien)
-        if all(str(a.get(k)) == str(v) for k, v in contenu_cle.items()):
-            return a
-        raise Stop('fidei56120_cle_deja_utilisee')
     from .pause5629 import checkpoint
     checkpoint(desk)
     if desk.db.in_transaction:
         desk.db.commit()
     desk.db.execute('BEGIN IMMEDIATE')
     try:
+        # Le reçu antérieur prime sur les soldes actuels, qui ont changé du fait du premier clic.
+        # La lecture sous verrou évite aussi deux insertions simultanées pour la même clé.
+        ancien = desk.db.execute('SELECT * FROM fideicommis56120_ecritures WHERE saisi_par=? AND cle=?', (str(acteur or ''), cle)).fetchone()
+        if ancien:
+            a = dict(ancien)
+            if not all(str(a.get(k)) == str(v) for k, v in contenu_cle.items()):
+                raise Stop('fidei56120_cle_deja_utilisee')
+            desk.db.commit()
+            return a
+        if controler is not None:
+            controler(ligne)
         der = desk.db.execute('SELECT numero, empreinte FROM fideicommis56120_ecritures WHERE compte=? ORDER BY numero DESC LIMIT 1',
                               (ligne['compte'],)).fetchone()
         ligne = {**ligne, 'id': 'fid-' + secrets.token_hex(8), 'numero': (der['numero'] + 1) if der else 1, 'precedente': der['empreinte'] if der else '',
@@ -348,28 +363,42 @@ def _ecriture(desk, acteur, data, nature, facture='', exiger_justificatif=False)
     if exiger_justificatif and not justificatif:
         raise Stop('fidei56120_justificatif_requis')
     confirme = data.get('confirme_depassement') in (True, 'true', 'on', '1', 1)
-    alertes = []
-    solde = solde_dossier(desk, mid)
-    if sens == 'debours':
-        if mode == 'especes':
-            if not confirme:
-                raise Stop('fidei56120_retrait_especes')
-            alertes.append('retrait_especes')
-        if montant > solde:
-            if not confirme:
-                raise Refus('fidei56120_retrait_superieur_au_solde', solde=_montant(desk, solde))
-            alertes.append('retrait_superieur_au_solde')
-        if solde - montant < 0:
-            alertes.append('solde_debiteur')
-    elif mode == 'especes' and montant >= SEUIL_ESPECES_CENTS:
-        alertes.append('especes_7500')
-    if not justificatif:
-        alertes.append('justificatif_manquant')
+    if sens == 'debours' and mode == 'especes' and not confirme:   # règle fixe : contrôlée avant le verrou, comme avant
+        raise Stop('fidei56120_retrait_especes')
     ligne = {'compte': compte, 'sens': sens, 'nature': nature, 'jour': jour, 'montant_cents': montant, 'matter': mid, 'client': _client_du_dossier(desk, mid, m),
              'tiers': tiers, 'objet': objet, 'mode': mode, 'especes': int(mode == 'especes'), 'numero_cheque': cheque, 'justificatif': justificatif,
-             'facture': facture, 'corrige': '', 'motif': '', 'alertes': json.dumps(alertes, ensure_ascii=False)}
+             'facture': facture, 'corrige': '', 'motif': '', 'alertes': '[]'}
     contenu = {k: ligne[k] for k in ('compte', 'nature', 'jour', 'montant_cents', 'matter', 'tiers', 'objet', 'mode', 'numero_cheque', 'facture')}
-    out = _inscrire(desk, acteur, ligne, str(data.get('cle') or ''), contenu)
+
+    def controler(ligne):
+        """5.6.121 (audit 5.6.120, B120-02) : appelé par ``_inscrire`` SOUS ``BEGIN IMMEDIATE``, après la recherche du reçu (B120-03) et avant
+        l'insertion : aucune autre connexion ne peut inscrire une dépense entre ce contrôle et l'écriture. Le disponible est celui du dossier
+        DANS le compte effectivement débité (et jamais plus que celui du dossier tous comptes confondus) ; pour une facture, les transferts
+        inscrits mais pas encore appliqués (ni contre-passés) réservent leur montant. Lectures brutes : rien n'est validé pendant le contrôle."""
+        alertes = []
+        if facture:
+            du = _reste_affectable(desk, facture)
+            if montant > du:
+                raise Refus('fidei56120_transfert_superieur_au_du', du=_montant(desk, max(du, 0)))
+        if sens == 'debours':
+            solde = min(_solde_brut(desk, mid), _solde_brut(desk, mid, compte))
+            if mode == 'especes':
+                alertes.append('retrait_especes')
+            if montant > solde:
+                if facture:   # un transfert ne se confirme jamais au-delà des fonds du dossier
+                    raise Refus('fidei56120_transfert_superieur_au_solde', solde=_montant(desk, solde))
+                if not confirme:
+                    raise Refus('fidei56120_retrait_superieur_au_solde', solde=_montant(desk, solde))
+                alertes.append('retrait_superieur_au_solde')
+            if solde - montant < 0:
+                alertes.append('solde_debiteur')
+        elif mode == 'especes' and montant >= SEUIL_ESPECES_CENTS:
+            alertes.append('especes_7500')
+        if not justificatif:
+            alertes.append('justificatif_manquant')
+        ligne['alertes'] = json.dumps(alertes, ensure_ascii=False)
+
+    out = _inscrire(desk, acteur, ligne, str(data.get('cle') or ''), contenu, controler=controler)
     return _vue_ecriture(desk, out)
 
 
@@ -385,23 +414,29 @@ def contre_ecriture(desk, acteur, role, data):
     _dossier(desk, src['matter'])
     if src['nature'] == 'contre_ecriture':
         raise Stop('fidei56120_contre_ecriture_non_corrigeable')
-    if desk.db.execute('SELECT 1 FROM fideicommis56120_ecritures WHERE corrige=?', (ident,)).fetchone():
-        raise Stop('fidei56120_deja_corrigee')
-    if src['nature'] == 'transfert_honoraires' and _paiement_de(desk, src):
-        raise Stop('fidei56120_transfert_applique')
     motif = _texte(data.get('motif'), 300)
     if not motif:
         raise Stop('fidei56120_motif_requis')
     sens = 'debours' if src['sens'] == 'recette' else 'recette'
-    alertes = []
-    if sens == 'debours' and solde_dossier(desk, src['matter']) - src['montant_cents'] < 0:
-        alertes.append('solde_debiteur')
     from .facturation5653 import _today
     ligne = {'compte': src['compte'], 'sens': sens, 'nature': 'contre_ecriture', 'jour': _today(desk).isoformat(), 'montant_cents': src['montant_cents'],
              'matter': src['matter'], 'client': src['client'], 'tiers': src['tiers'], 'objet': 'Correction de l’écriture n° %d : %s' % (src['numero'], src['objet']),
              'mode': src['mode'], 'especes': src['especes'], 'numero_cheque': src['numero_cheque'], 'justificatif': src['justificatif'], 'facture': src['facture'],
-             'corrige': ident, 'motif': motif, 'alertes': json.dumps(alertes, ensure_ascii=False)}
-    out = _inscrire(desk, acteur, ligne, str(data.get('cle') or ''), {'corrige': ident, 'motif': motif})
+             'corrige': ident, 'motif': motif, 'alertes': '[]'}
+
+    def controler(ligne):
+        """5.6.121 (B120-02, B120-03) : sous le verrou, après la recherche du reçu : une seule contre-écriture par écriture, jamais sur un transfert
+        déjà appliqué à sa facture ; alerte de solde relue."""
+        if desk.db.execute('SELECT 1 FROM fideicommis56120_ecritures WHERE corrige=?', (ident,)).fetchone():
+            raise Stop('fidei56120_deja_corrigee')
+        if src['nature'] == 'transfert_honoraires' and _paiement_de(desk, src):
+            raise Stop('fidei56120_transfert_applique')
+        alertes = []
+        if sens == 'debours' and _solde_brut(desk, src['matter']) - src['montant_cents'] < 0:
+            alertes.append('solde_debiteur')
+        ligne['alertes'] = json.dumps(alertes, ensure_ascii=False)
+
+    out = _inscrire(desk, acteur, ligne, str(data.get('cle') or ''), {'corrige': ident, 'motif': motif}, controler=controler)
     return _vue_ecriture(desk, out)
 
 
@@ -415,6 +450,16 @@ def _paiement_de(desk, ecriture):
         return None
     return desk.db.execute('SELECT * FROM b53_payments WHERE document=? AND upper(trim(reference))=?',
                            (ecriture['facture'], _reference(ecriture).upper())).fetchone()
+
+
+def _reste_affectable(desk, facture):
+    """5.6.121 (B120-02) : reste dû de la facture moins les transferts déjà inscrits vers elle, pas encore appliqués à son règlement et non
+    contre-passés : la même créance ne peut pas être affectée deux fois. Lectures brutes (utilisable sous le verrou)."""
+    from . import facturation5653 as Fa
+    reserves = desk.db.execute("SELECT f.* FROM fideicommis56120_ecritures f WHERE f.nature='transfert_honoraires' AND f.facture=? "
+                               "AND NOT EXISTS(SELECT 1 FROM fideicommis56120_ecritures c WHERE c.corrige=f.id)", (str(facture),)).fetchall()
+    attente = sum(int(r['montant_cents']) for r in reserves if not _paiement_de(desk, dict(r)))
+    return Fa.invoice_balance(desk, facture) - attente
 
 
 def factures_payables(desk, mid):
@@ -446,11 +491,11 @@ def transferer_vers_facture(desk, acteur, role, data):
     montant = _cents(data.get('montant'))
     cle = str(data.get('cle') or '')
     deja = desk.db.execute('SELECT * FROM fideicommis56120_ecritures WHERE saisi_par=? AND cle=?', (str(acteur or ''), cle)).fetchone()
-    if not deja:
-        du = F.invoice_balance(desk, fid)
+    if not deja:   # premier avis lisible ; les mêmes contrôles sont refaits sous le verrou de l'inscription (B120-02)
+        du = _reste_affectable(desk, fid)
         if montant > du:
             raise Refus('fidei56120_transfert_superieur_au_du', du=_montant(desk, max(du, 0)))
-        solde = solde_dossier(desk, mid)
+        solde = min(solde_dossier(desk, mid), solde_dossier(desk, mid, _compte(desk, data.get('compte'))))
         if montant > solde:
             raise Refus('fidei56120_transfert_superieur_au_solde', solde=_montant(desk, solde))
     from .facturation5653 import entity

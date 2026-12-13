@@ -1049,6 +1049,11 @@ def page(desk, auth, prefix, env, args, shell):
                      '<button type="button" class="g5631-later ghost">%s</button></div>' % (th('guide.begin'), th('guide.discover_later')))
         body += '<p class="g5631-note">%s</p></div>' % th('guide.no_send')
         body += _carte_essai118(prefix)
+        try:   # 5.6.121 (lot PL2) : lien discret vers le premier écran (dossier fictif « en vrai », ouvrir un dossier)
+            from .premier56121 import lien_html as _premier121
+            body += _premier121(prefix)
+        except Exception:   # noqa: BLE001 — le guide reste utilisable sans le lien
+            pass
         return shell(i18n.t('guide.title'), body, prefix, auth['csrf'], '/guide-installation', head)
     data = _load(row)
     pub = public(desk, data)

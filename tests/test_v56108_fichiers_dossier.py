@@ -286,7 +286,9 @@ class OngletFichiers(Base):
         self.assertEqual(vus, [doc['path'], docx['path']])
         self.assertEqual(html.count('Remplir ce formulaire'), 1)                                       # PDF seulement
         self.assertEqual(html.count('id="bouton-z"'), 1)                                                # lot Z : PDF seulement
-        self.assertEqual(dossier5679.MONTAGES_FICHIER108, (('wordcraft56108', 'boutons_html'), ('signaturepdf56108', 'boutons_fichier_html')))
+        self.assertEqual(dossier5679.MONTAGES_FICHIER108, (('wordcraft56108', 'boutons_html'), ('signaturepdf56108', 'boutons_fichier_html'),
+                                                           ('prise_en_charge56121', 'boutons_fichier_html')))   # 5.6.121 (lot PC) : « Prendre en charge »
+        self.assertEqual(html.count('data-pec121-bouton'), 1)                                       # lot PC : document Word seulement
 
     def test_F1_ajouter_fichier_rejeu_un_seul_fichier(self):
         pdf = pdf_pages('Courrier fictif DURAND')

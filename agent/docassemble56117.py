@@ -1,9 +1,13 @@
 """5.6.117 (lot C, C2) : Docassemble facultatif — connexion à une instance EXISTANTE du cabinet, questionnaires approuvés seulement.
 
-Décision (cahier 5.6.117, C2, validée par l'avocat le 2026-12-04) : AxiorHub n'installe aucune instance. L'administrateur règle la
+Décision (cahier 5.6.117, C2, validée par l'avocat le 2026-12-04) : connexion à une instance existante. L'administrateur règle la
 connexion dans Paramètres › Connexions (fiche « Docassemble » du registre commun ``connexions5652`` : adresse de l'instance, clé API au
 coffre chiffré du serveur, « Tester » = lecture ``GET /api/user`` sans effet). Sans Docassemble, tout marche avec le formulaire natif
 (``questionnaire56117``) : ce module n'ajoute qu'un panneau facultatif.
+
+5.6.121 (lot DA) : la section dit où est la fiche et y mène par le bouton « Régler la connexion Docassemble » (famille « Questionnaires »,
+ancre de la carte) (DA1) ; sur le serveur installé par paquet, l'administrateur peut installer une instance FACULTATIVE par boutons
+(``docassemble_serveur56121``, DA2), jamais d'office.
 
 **Questionnaires admis** : seul un administrateur approuve un questionnaire, désigné par son nom d'entretien sur l'instance
 (``docassemble.<paquet>:data/questions/<fichier>.yml``) ; AxiorHub relit alors le paquet installé (``GET /api/package`` : nom, version,
@@ -65,8 +69,9 @@ SPEC = {'label': 'Docassemble (instance du cabinet)', 'family': FAMILLE[0],
         'caps': {'questionnaire.read': ('Lire le compte et les paquets installés (approbation des questionnaires)', 'lecture', None),
                  'questionnaire.session': ('Mener un questionnaire approuvé (sessions sur l’instance, valeurs connues du dossier transmises)', 'brouillon', None)},
         'usage': 'Questionnaires longs à embranchements, sur une instance déjà installée par le cabinet. Facultatif : le formulaire natif suffit sans elle.',
-        'note': 'À qualifier : essayé contre un service simulé seulement. AxiorHub n’installe pas Docassemble et n’exécute aucun YAML ; seuls les '
-                'questionnaires approuvés par un administrateur (version figée) sont lancés.'}
+        'note': 'À qualifier : essayé contre un service simulé seulement. AxiorHub n’exécute aucun YAML ; seuls les questionnaires approuvés par un '
+                'administrateur (version figée) sont lancés. Sur le serveur du cabinet, une instance peut être installée (facultatif) depuis la section '
+                '« Questionnaires Docassemble ».'}
 
 EXPORT = (('dossiers', 'reponses_reprises_de_docassemble', 'docassemble56117_resultats', 'desk.sqlite3', 'matter'),
           ('dossiers', 'sessions_docassemble', 'docassemble56117_sessions', 'desk.sqlite3', 'matter'),
@@ -709,7 +714,8 @@ def section_html(desk, prefix, owner, role):
     elif row:
         etat = 'Connexion enregistrée, pas encore testée avec succès : utilisez « Tester » sur la fiche Docassemble.'
     else:
-        etat = 'Aucune instance réglée : le formulaire natif suffit. Pour une instance existante, remplissez la fiche « Docassemble » ci-dessus.'
+        etat = ('Aucune instance réglée : le formulaire natif suffit. Pour une instance existante, réglez la fiche « Docassemble » (Paramètres › '
+                'Connexions API, famille « Questionnaires »).')
     lignes = []
     for q in approuves(desk):
         retirer_html = ''
@@ -731,10 +737,20 @@ def section_html(desk, prefix, owner, role):
             '<fieldset><legend>Variables reprises dans le formulaire (même nom côté Docassemble)</legend>%s</fieldset>'
             '<label class="q117-case"><input type="checkbox" name="relu"> J’ai relu ce questionnaire sur l’instance ; il y est installé par l’administrateur '
             'de l’instance (aucun fichier n’est transmis à AxiorHub).</label>' % cases, 'Approuver (version installée relue sur l’instance)'))
+    # 5.6.121 (lot DA, DA1) : bouton direct vers la fiche (Paramètres › Connexions API, famille « Questionnaires », ancre de la carte)
+    from . import docassemble_serveur56121 as DS
+    regler = '<p class="da121-regler"><a class="ax-btn ghost" id="da121-regler-fiche" href="%s">Régler la connexion Docassemble</a></p>' % e(DS.lien_fiche(prefix), quote=True)
+    installation = ''
+    if role == 'administrateur':   # 5.6.121 (lot DA, DA2) : installation facultative sur le serveur ; aucun appel réseau ni écriture au rendu
+        try:
+            installation = DS.section_html(desk, prefix)
+        except Exception:   # noqa: BLE001 — la section reste utilisable ; l'absence est dite
+            installation = '<div class="da121-serveur"><p class="ax-alert" role="status">Installation de Docassemble : état indisponible pour le moment.</p></div>'
     return ('<section class="ax-card" id="docassemble56117"><h2>Questionnaires Docassemble (facultatif)</h2><p class="ax-muted">%s Seuls les questionnaires '
             'approuvés ici, en version figée, peuvent être lancés depuis un dossier ; un paquet modifié sur l’instance doit être réapprouvé. AxiorHub '
-            'n’installe pas Docassemble et n’exécute aucun fichier de questionnaire. Connexion à qualifier (essayée contre un service simulé seulement).</p>'
-            '<ul class="q117-approuves">%s</ul>%s</section>') % (etat, ''.join(lignes) or '<li class="ax-muted">Aucun questionnaire approuvé.</li>', form)
+            'n’exécute aucun fichier de questionnaire. Connexion à qualifier (essayée contre un service simulé seulement).</p>%s'
+            '<ul class="q117-approuves">%s</ul>%s%s</section>') % (etat, regler, ''.join(lignes) or '<li class="ax-muted">Aucun questionnaire approuvé.</li>',
+                                                               form, installation)
 
 
 # ------------------------------------------------------------------------------------------------ routes

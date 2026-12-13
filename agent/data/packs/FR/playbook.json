@@ -1,0 +1,12 @@
+{
+ "schema": 1,
+ "piece": "playbook",
+ "code": "FR",
+ "version": 1,
+ "langue": "fr",
+ "statut_relecture": "non relu",
+ "domaine": "contrats",
+ "mention": "Renvoi au playbook par défaut du droit français (playbook5689).",
+ "renvoi": "playbook_defaut56121.json",
+ "regles": []
+}

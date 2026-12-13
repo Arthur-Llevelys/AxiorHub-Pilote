@@ -114,6 +114,11 @@ if _iu118.find_spec('markitdown') and _iu118.find_spec('magika') and _iu118.find
     datas += collect_data_files('magika') + collect_data_files('markitdown') + collect_data_files('pptx') + collect_data_files('mammoth')
     binaries += collect_dynamic_libs('onnxruntime') + collect_dynamic_libs('lxml')
     _exclus118 = [x for x in _exclus118 if x not in ('PIL', 'lxml')]   # python-pptx (Pillow, lxml) et mammoth (lxml) en ont besoin
+# 5.6.121 (lot SG) : pyHanko (vérification des jetons d'horodatage RFC 3161, scripts/pyhanko-requirements.txt) ; absent : vérification d'AxiorHub seule
+if _iu118.find_spec('pyhanko') and _iu118.find_spec('pyhanko_certvalidator'):
+    hidden += collect_submodules('pyhanko.sign') + collect_submodules('pyhanko_certvalidator') + collect_submodules('asn1crypto') + ['tzlocal', 'uritools', 'oscrypto', 'yaml', 'lxml.etree']
+    datas += collect_data_files('pyhanko') + collect_data_files('pyhanko_certvalidator')
+    _exclus118 = [x for x in _exclus118 if x != 'lxml']
 a = Analysis([{entry!r}], pathex=[{root!r}], datas=datas, binaries=binaries, hiddenimports=hidden, excludes=_exclus118, noarchive=False)
 pyz = PYZ(a.pure)
 options = [('X utf8=1', None, 'OPTION')]

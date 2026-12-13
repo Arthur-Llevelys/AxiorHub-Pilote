@@ -1,0 +1,38 @@
+{
+ "schema": 1,
+ "piece": "pack",
+ "code": "DE",
+ "version": 1,
+ "libelles": {
+  "fr": "Droit allemand",
+  "en": "German law",
+  "de": "Deutsches Recht",
+  "es": "Derecho alemán"
+ },
+ "langue": "de",
+ "niveau": "cadrage",
+ "relecture": {
+  "statut": "non relu"
+ },
+ "description": "Cadrage seulement : assistance générale, aucun module vérifié pour ce droit. Délais de procédure à fournir par un relecteur du pays.",
+ "renvois_trames": [
+  "de_mandatsfragebogen",
+  "de_beratungsvermerk",
+  "de_pflichtenuebersicht"
+ ],
+ "trames": {
+  "trames/mandantenschreiben.txt": {
+   "titre": "Schreiben an den Mandanten",
+   "nature": "correspondance",
+   "langue": "de",
+   "statut_relecture": "non relu"
+  }
+ },
+ "empreintes": {
+  "cadrage.json": "sha256:e16a3663892d6987656ee5b67435e7835d2b88893cbbd4f0b5033eb9a7fb7a57",
+  "metier.json": "sha256:4a739acd9a49cbf32ea0de965a57ad51abd492b225a6b57363a1ce2d56649009",
+  "playbook.json": "sha256:505d209622d4f7179e12c96c43a8e1718a90fb232f499fd54cd96653b1c5b517",
+  "profil.json": "sha256:3f413f528cbb9ab302e156c69ce0ccbc4a029639f3aa78d5cbaa2460c66b6327",
+  "trames/mandantenschreiben.txt": "sha256:f9317db42526b6f53cab25587a2165c1eec807c29c7cecef77ccc04cfd910d2f"
+ }
+}

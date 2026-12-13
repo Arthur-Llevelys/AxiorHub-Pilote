@@ -22,6 +22,7 @@ from .common import Stop
 
 DATA = Path(__file__).resolve().parent / 'data' / 'modeles5653'
 DATA_QC = Path(__file__).resolve().parent / 'data' / 'modeles56120'   # 5.6.120 (lot QC) : facture et note de crédit d'un cabinet québécois
+DATA_NEUTRE = Path(__file__).resolve().parent / 'data' / 'modeles56121'   # 5.6.121 (lot PF) : facture et avoir neutres (droit sans module fiscal vérifié)
 KINDS = {'facture': 'Facture', 'devis': 'Devis', 'lettre_mission': 'Lettre de mission', 'convention_forfait': 'Convention au forfait',
          'convention_temps': 'Convention au temps passé', 'conditions_generales': 'Conditions générales d’honoraires',
          'annexe_consommateur': 'Information du client consommateur', 'avoir': 'Avoir'}
@@ -62,17 +63,19 @@ def _catalog():
 def _catalog_territoires():
     """5.6.120 (lot QC) : modèles propres à un territoire (``territoire`` : ``CA-QC``), hors du catalogue de base (``_catalog``) ; jamais
     proposés par défaut à un cabinet d'un autre droit (``default_for``)."""
-    f = DATA_QC / 'catalogue-modeles-quebec.json'
-    if not f.is_file():
-        return []
     out = []
-    for item in json.loads(f.read_text(encoding='utf-8')):
-        kind = CATALOG_KIND.get(item.get('type'), item.get('type'))
-        out.append({'id': 'qc:' + item['id'], 'kind': kind, 'title': item.get('title') or KINDS.get(kind, item['id']), 'version': item['version'],
-                    'origin': 'defaut', 'presentation': '', 'defaut': False, 'file': str(DATA_QC / item['word']), 'markdown': str(DATA_QC / item['markdown']),
-                    'variables': item['variables'], 'line_variables': item.get('line_variables') or [], 'statut': item.get('statut'),
-                    'author': 'AxiorHub (modèle de base, expérimental)', 'checked_at': item['version'][:10], 'scope': 'cabinet', 'structured': False,
-                    'territoire': item.get('territoire') or '', 'relecteur': item.get('relecteur') or ''})
+    # 5.6.121 (lot PF) : modèles neutres (``territoire`` : ``neutre``) d'un cabinet dont le droit n'a aucun module fiscal vérifié
+    for dossier, fichier, prefixe in ((DATA_QC, 'catalogue-modeles-quebec.json', 'qc:'), (DATA_NEUTRE, 'catalogue-modeles-neutres.json', 'pk:')):
+        f = dossier / fichier
+        if not f.is_file():
+            continue
+        for item in json.loads(f.read_text(encoding='utf-8')):
+            kind = CATALOG_KIND.get(item.get('type'), item.get('type'))
+            out.append({'id': prefixe + item['id'], 'kind': kind, 'title': item.get('title') or KINDS.get(kind, item['id']), 'version': item['version'],
+                        'origin': 'defaut', 'presentation': '', 'defaut': False, 'file': str(dossier / item['word']), 'markdown': str(dossier / item['markdown']),
+                        'variables': item['variables'], 'line_variables': item.get('line_variables') or [], 'statut': item.get('statut'),
+                        'author': 'AxiorHub (modèle de base, expérimental)', 'checked_at': item['version'][:10], 'scope': 'cabinet', 'structured': False,
+                        'territoire': item.get('territoire') or '', 'relecteur': item.get('relecteur') or ''})
     return out
 
 

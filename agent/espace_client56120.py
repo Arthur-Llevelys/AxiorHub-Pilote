@@ -54,6 +54,7 @@ from urllib.parse import parse_qs, quote
 import uuid
 
 from .common import Stop, fold
+from . import espace_client56121 as _ec121   # 5.6.121 (lot EC2) : accusés de réception, avancement, questionnaire d'accueil
 
 PREFIXE = 'm56120/espace/'
 RACINE = '/espace-client'
@@ -170,7 +171,7 @@ CREATE TABLE IF NOT EXISTS ec_recus56120(acteur TEXT NOT NULL, cle TEXT NOT NULL
 '''
 TABLES = ('ec_designations56120', 'ec_procedure56120', 'ec_personnes56120', 'ec_acces56120', 'ec_invitations56120', 'ec_publications56120', 'ec_etat_dossier56120', 'ec_informations56120',
           'ec_actes56120', 'ec_messages56120', 'ec_propositions56120', 'ec_ia_attente56120', 'ec_creneaux56120', 'ec_visites56120',
-          'ec_journal56120', 'ec_recus56120')
+          'ec_journal56120', 'ec_recus56120') + _ec121.TABLES   # 5.6.121 (lot EC2)
 # Réversibilité (``export5688.MODULES_DECLARANTS``) : tout ce que le cabinet a publié, reçu, décidé, et l'historique ; aucun secret (les mots
 # de passe, sessions, invitations et secrets de la double authentification sont dans la base de comptes à part, jamais exportée).
 EXPORT = (('espace_client', 'personnes_de_l_espace_client', 'ec_personnes56120', 'desk.sqlite3', None),
@@ -185,7 +186,7 @@ EXPORT = (('espace_client', 'personnes_de_l_espace_client', 'ec_personnes56120',
           ('espace_client', 'creneaux_de_rendez_vous', 'ec_creneaux56120', 'desk.sqlite3', 'matter_id'),
           ('espace_client', 'historique_espace_client', 'ec_journal56120', 'desk.sqlite3', 'matter_id'),
           ('espace_client', 'etats_procedure_pour_le_client', 'ec_procedure56120', 'desk.sqlite3', 'matter_id'),
-          ('espace_client', 'representants_et_tiers_designes', 'ec_designations56120', 'desk.sqlite3', 'matter_id'))
+          ('espace_client', 'representants_et_tiers_designes', 'ec_designations56120', 'desk.sqlite3', 'matter_id')) + _ec121.EXPORT   # 5.6.121 (lot EC2)
 EXPORT_EXCLUES = (('ec_ia_attente56120', 'File technique des propositions internes à préparer (aucun contenu propre ; les propositions sont exportées).'),
                   ('ec_visites56120', 'Date de dernière visite du client (affichage « nouveau depuis votre dernière visite ») : technique.'),
                   ('ec_recus56120', 'Reçus d’idempotence (réponses déjà rendues), sans contenu propre.'),
@@ -193,13 +194,14 @@ EXPORT_EXCLUES = (('ec_ia_attente56120', 'File technique des propositions intern
                   ('invitations', 'Base séparée des comptes clients (espace_client56120/comptes.sqlite3) : secrets d’authentification, jamais dans un export.'),
                   ('codes_courriel', 'Base séparée des comptes clients (espace_client56120/comptes.sqlite3) : secrets d’authentification, jamais dans un export.'),
                   ('etapes', 'Base séparée des comptes clients (espace_client56120/comptes.sqlite3) : secrets d’authentification, jamais dans un export.'),
-                  ('sessions', 'Base séparée des comptes clients (espace_client56120/comptes.sqlite3) : secrets d’authentification, jamais dans un export.'))   # 5.6.120 : tables de la base des comptes clients
+                  ('sessions', 'Base séparée des comptes clients (espace_client56120/comptes.sqlite3) : secrets d’authentification, jamais dans un export.')) + _ec121.EXPORT_EXCLUES   # 5.6.120 : tables de la base des comptes clients ; 5.6.121 (lot EC2)
 
 STATUTS = {'courriel_refuse': '409 Conflict', 'introuvable': '404 Not Found', 'route_inconnue': '404 Not Found', 'role_insuffisant': '403 Forbidden', 'origine_ou_csrf_refuse': '403 Forbidden',
            'action_reservee_a_une_personne': '403 Forbidden', 'acteur_requis': '403 Forbidden', 'version_perimee': '409 Conflict',
            'cle_reutilisee': '409 Conflict', 'operation_en_cours': '409 Conflict', 'deja_publiee': '409 Conflict', 'invitation_deja_envoyee': '409 Conflict',
            'espace_client_desactive': '409 Conflict', 'requete_trop_longue': '413 Payload Too Large', 'controle_acces_indisponible': '503 Service Unavailable',
-           'registre_occupe': '503 Service Unavailable', 'envoi_courriel_non_configure': '503 Service Unavailable'}
+           'registre_occupe': '503 Service Unavailable', 'envoi_courriel_non_configure': '503 Service Unavailable',
+           'transcription_non_relancable': '409 Conflict', 'enregistrement_vocal_illisible': '409 Conflict'}   # 5.6.121 (B120-05)
 MESSAGES = {
     'introuvable': NEUTRE,
     'route_inconnue': NEUTRE,
@@ -252,6 +254,11 @@ MESSAGES = {
     'requete_trop_longue': 'Requête trop longue.',
     'controle_acces_indisponible': 'Contrôle des droits indisponible : rien n’est affiché ni modifié.',
     'registre_occupe': 'Registre occupé : réessayez dans un instant.',
+    # 5.6.121 (audit 5.6.120, B120-05) : « Réessayer la transcription »
+    'transcription_non_relancable': 'Seul un message vocal dont la transcription est indisponible peut être relancé ; celui-ci est déjà en file ou transcrit. '
+                                    'Rien n’a été modifié.',
+    'enregistrement_vocal_illisible': 'L’enregistrement de ce message vocal est introuvable ou altéré : la transcription ne peut pas être relancée. '
+                                      'Rien n’a été modifié.',
     # côté client (pages)
     'identifiants_incorrects': 'Adresse ou mot de passe incorrect.',
     'trop_de_tentatives': 'Trop de tentatives : réessayez dans 15 minutes.',
@@ -273,6 +280,8 @@ MESSAGES = {
     'serveur_charge': 'Le serveur est très chargé : réessayez dans un instant.',
     'envoi_code_impossible': 'Le code par courriel n’a pas pu être envoyé : utilisez votre application d’authentification.',
 }
+MESSAGES.update(_ec121.MESSAGES)   # 5.6.121 (lot EC2)
+STATUTS.update(_ec121.STATUTS)
 
 
 # ================================================================================================ outils
@@ -300,6 +309,7 @@ def ensure_schema(desk):
                 desk.db.commit()
             except sqlite3.OperationalError:
                 pass
+    _ec121.ensure_schema(desk)   # 5.6.121 (lot EC2) : tables des compléments (migration additive)
     with _PRET_VERROU:
         if len(_PRET) > 256:
             _PRET.clear()
@@ -397,8 +407,9 @@ def enregistrer_reglages(desk, acteur_, data):
         if not 0 <= jours <= 3650:
             raise Stop('conservation_invalide')
         out['conservation_jours'] = jours
+    complements = _ec121.enregistrer_reglages(desk, a, data)   # 5.6.121 (lot EC2) : questionnaire, accusés, avancement (clés du lot seulement)
     desk.setting(REGLAGE, out)
-    _journal(desk, '', '', '', a.compte, 'reglages', '', out)
+    _journal(desk, '', '', '', a.compte, 'reglages', '', {**out, **complements})
     return out
 
 
@@ -528,7 +539,9 @@ def _succes(db, portee):
     db.commit()
 
 
-def definir_mot_de_passe(db, personne_id, courriel, mdp, encore):
+def definir_mot_de_passe(db, personne_id, courriel, mdp, encore, commit=True):
+    """Mot de passe choisi (scrypt salé) ; sessions précédentes fermées. ``commit=False`` (5.6.121, B120-07) : écrit dans la transaction de
+    l'appelant, qui valide ou annule avec la réservation du lien d'invitation."""
     if len(str(mdp or '')) < MIN_MDP:
         raise Stop('mot_de_passe_trop_court')
     if str(mdp) != str(encore):
@@ -539,7 +552,8 @@ def definir_mot_de_passe(db, personne_id, courriel, mdp, encore):
     db.execute('INSERT INTO identifiants(personne_id,sel,empreinte,defini_le) VALUES(?,?,?,?) ON CONFLICT(personne_id) DO UPDATE SET '
                'sel=excluded.sel, empreinte=excluded.empreinte, defini_le=excluded.defini_le', (personne_id, sel, _hash_mdp(mdp, sel), maintenant()))
     db.execute('DELETE FROM sessions WHERE personne_id=?', (personne_id,))     # nouveau mot de passe : sessions précédentes fermées
-    db.commit()
+    if commit:
+        db.commit()
 
 
 def verifier_mot_de_passe(desk, db, courriel, mdp, client='inconnu'):
@@ -879,6 +893,7 @@ def a_faire(desk, acces, pubs=None):
             out.append({'genre': 'informations', 'libelle': 'Vérifier et confirmer vos informations', 'echeance': '', 'cible': 'documents#informations'})
     if acces['rub'].get('rendezvous') and any(c['etat'] == 'ouvert' for c in creneaux(desk, acces)):
         out.append({'genre': 'creneau', 'libelle': 'Choisir un créneau de rendez-vous', 'echeance': '', 'cible': 'rendezvous'})
+    out += _ec121.a_faire(desk, acces)                           # 5.6.121 (lot EC2) : questionnaire d'accueil à remplir
     return out
 
 
@@ -955,6 +970,7 @@ def deposer(desk, personne_, acces_id, ref, nom, raw):
     empreinte = hashlib.sha256(raw).hexdigest()
     deja = desk.db.execute('SELECT id FROM partages_client_quarantaine56109 WHERE partage_id=? AND sha256=?', (a['id'], empreinte)).fetchone()
     if deja:
+        _ec121.apres_depot(desk, deja['id'])                     # 5.6.121 (lot EC2) : même fichier, même accusé (créé s'il manque)
         return deja['id']
     qid = 'pq-' + uuid.uuid4().hex[:24]
     fichier = qid + '.bin'
@@ -967,6 +983,7 @@ def deposer(desk, personne_, acces_id, ref, nom, raw):
     _journal(desk, a['matter_id'], a['id'], a['personne_id'], 'client', 'depot', qid, {'sha256': empreinte, 'taille': len(raw), 'demande': ref}, commit=False)
     _attente_ia(desk, 'depot', qid, a, commit=False)
     desk.db.commit()
+    _ec121.apres_depot(desk, qid)                                # 5.6.121 (lot EC2) : accusé de réception horodaté (heure du serveur, SHA-256)
     return qid
 
 
@@ -1029,25 +1046,78 @@ def octets_vocal(desk, msg):
     return raw
 
 
+# 5.6.121 (audit 5.6.120, B120-05) : bail d'une transcription en cours. Le moteur local (``dictee56110``) s'arrête au plus tard après 3 600 s ;
+# une réservation plus ancienne que ce bail est celle d'une exécution abandonnée (arrêt brutal du serveur) et redevient « reçu ».
+BAIL_TRANSCRIPTION_SECONDES = 3660
+
+
+def _blocage_transcription(desk, matter):
+    """5.6.121 (B120-06) : contrôle central de la pause (``pause5629.blocked_for_config`` : pause globale, pause du dossier, horaires de
+    l'IA), relu à chaque message ; ``''`` si la transcription automatique peut partir. Contrôle impossible : le message attend."""
+    from .pause5629 import blocked_for_config
+    try:
+        return str(blocked_for_config(desk.c, matter) or '')
+    except (Stop, sqlite3.Error, ValueError, TypeError, OSError):
+        return 'controle_pause_indisponible'
+
+
 def transcrire_en_attente(desk, limite=5, transcrire=None):
     """Transcription locale des messages vocaux reçus (``dictee56110.transcrire`` sur le serveur du cabinet, aucun service externe) :
-    Reçu → Transcription en cours → Transcription disponible (ou indisponible : le cabinet écoutera). Signalée comme automatique."""
+    Reçu → Transcription en cours → Transcription disponible (ou indisponible : le cabinet écoutera). Signalée comme automatique.
+
+    5.6.121 (audit 5.6.120) :
+    - B120-06 : la pause de l'IA (globale, du dossier, horaires) est relue avant la réservation PUIS juste avant le lancement du moteur ; un
+      message d'un dossier en pause reste « reçu » et ne prend pas la place des autres dans le lot ; pause globale : rien ne part.
+    - B120-05 : moteur momentanément occupé (``transcription_en_cours``) : le message redevient « reçu » et le lot s'arrête (reprise au passage
+      suivant, sans boucle serrée) ; aucun échec définitif.
+    - Réemploi TEMPORAIRE de ``transcrit_le`` comme bail, sans changement de schéma : tant que ``etat = 'transcription_en_cours'``, la colonne
+      contient l'heure (UTC, ISO 8601) de la réservation par le travailleur qui transcrit ; une réservation plus ancienne que
+      ``BAIL_TRANSCRIPTION_SECONDES`` (ou vide, état laissé par la 5.6.120) est reprise. Le résultat n'est publié que si le bail est toujours
+      le sien (sinon rien n'est écrit). Dans tout autre état, ``transcrit_le`` est la date du résultat (ou vide : jamais transcrit).
+    - Un message « transcription indisponible » n'est jamais relancé automatiquement : action « Réessayer la transcription » (``retranscrire``)."""
     from . import dictee56110
+    seuil = (_maintenant_dt() - timedelta(seconds=BAIL_TRANSCRIPTION_SECONDES)).isoformat()
+    desk.db.execute("UPDATE ec_messages56120 SET etat='recu', transcrit_le='' WHERE genre='vocal' AND sens='client' "
+                    "AND etat='transcription_en_cours' AND (transcrit_le='' OR transcrit_le<?)", (seuil,))
+    desk.db.commit()
     fait = 0
-    for r in desk.db.execute("SELECT * FROM ec_messages56120 WHERE genre='vocal' AND sens='client' AND etat='recu' ORDER BY cree_le LIMIT ?", (int(limite),)).fetchall():
-        n = desk.db.execute("UPDATE ec_messages56120 SET etat='transcription_en_cours' WHERE id=? AND etat='recu'", (r['id'],)).rowcount
+    for r in desk.db.execute("SELECT * FROM ec_messages56120 WHERE genre='vocal' AND sens='client' AND etat='recu' ORDER BY cree_le").fetchall():
+        if fait >= max(0, int(limite)):
+            break
+        blocage = _blocage_transcription(desk, r['matter_id'])
+        if blocage == 'automatismes_en_pause':
+            break                               # pause globale : aucun message ne part
+        if blocage:
+            continue                            # dossier en pause, hors horaires ou contrôle indisponible : le message attend
+        bail = _maintenant_dt().isoformat()
+        n = desk.db.execute("UPDATE ec_messages56120 SET etat='transcription_en_cours', transcrit_le=? WHERE id=? AND etat='recu'", (bail, r['id'])).rowcount
         desk.db.commit()
         if n != 1:
             continue
         texte_, etat = '', 'transcription_indisponible'
         try:
+            if _blocage_transcription(desk, r['matter_id']):   # pause posée depuis la réservation : rendu à « reçu », moteur non lancé
+                desk.db.execute("UPDATE ec_messages56120 SET etat='recu', transcrit_le='' WHERE id=? AND etat='transcription_en_cours' AND transcrit_le=?", (r['id'], bail))
+                desk.db.commit()
+                continue
             moteur = transcrire or (dictee56110.transcrire if dictee56110.active(desk.c) else None)
             if moteur:
                 texte_ = str(moteur(desk.c, octets_vocal(desk, dict(r))) or '')[:MAX_TEXTE * 2]
                 etat = 'transcription_disponible' if texte_.strip() else 'transcription_indisponible'
-        except (Stop, OSError, ValueError):
+        except Stop as erreur:
+            if str(erreur).split(':')[0] == 'transcription_en_cours':
+                # Le verrou du moteur est temporairement occupé : aucun échec définitif.
+                desk.db.execute("UPDATE ec_messages56120 SET etat='recu', transcrit_le='' WHERE id=? AND etat='transcription_en_cours' AND transcrit_le=?", (r['id'], bail))
+                desk.db.commit()
+                break
             texte_, etat = '', 'transcription_indisponible'
-        desk.db.execute('UPDATE ec_messages56120 SET etat=?, transcription=?, transcrit_le=? WHERE id=?', (etat, texte_, maintenant(), r['id']))
+        except (OSError, ValueError):
+            texte_, etat = '', 'transcription_indisponible'
+        n = desk.db.execute("UPDATE ec_messages56120 SET etat=?, transcription=?, transcrit_le=? WHERE id=? AND etat='transcription_en_cours' AND transcrit_le=?",
+                            (etat, texte_, maintenant(), r['id'], bail)).rowcount
+        if n != 1:
+            desk.db.rollback()
+            continue                            # bail repris depuis : le résultat d'un autre travailleur n'est jamais écrasé
         _journal(desk, r['matter_id'], r['acces_id'], r['personne_id'], 'serveur', 'transcription', r['id'], {'etat': etat}, commit=False)
         if etat == 'transcription_disponible':
             _attente_ia(desk, 'message', r['id'], {'id': r['acces_id'], 'matter_id': r['matter_id']}, commit=False)
@@ -1222,7 +1292,9 @@ def proposer_en_attente(desk, limite=5, modele=None):
 def traiter_en_attente(desk):
     """Tâche périodique (boucle des automatismes) : transcriptions locales, puis propositions internes si l'IA n'est pas en pause."""
     ensure_schema(desk)
-    return {'transcriptions': transcrire_en_attente(desk), 'propositions': proposer_en_attente(desk)}
+    out = {'transcriptions': transcrire_en_attente(desk), 'propositions': proposer_en_attente(desk)}
+    out.update(_ec121.traiter(desk))   # 5.6.121 (lot EC2) : projets d'avancement (jamais envoyés seuls), horodatages qualifiés en option
+    return out
 
 
 # ================================================================================================ cabinet : inviter, publier, révoquer
@@ -1366,12 +1438,16 @@ def inviter(desk, acteur_, mid, data, cle):
     if data.get('qualite') and str(data.get('qualite')) != qualite:
         raise Stop('qualite_non_designee')
     autorisation = contacts[courriel].get('autorisation') or ''
+    # 5.6.121 (lot EC2) : questionnaire d'accueil joint à l'invitation (client ou représentant autorisé ; réglage du cabinet par défaut)
+    questionnaire_ = qualite != 'tiers' and (data['questionnaire_accueil'] is True if 'questionnaire_accueil' in data else _ec121.reglages(desk)['questionnaire_defaut'])
     if qualite == 'tiers':
         rub['honoraires'] = False                               # un tiers concerné ne voit jamais les honoraires du client
         rub['echanges'] = False                                 # décision du 2026-12-09 : Échanges fermés par défaut ; l'avocat les ouvre accès par accès
         if not any(rub.values()):
             rub['documents'] = True
     parametres = {'mid': m['id'], 'courriel': courriel, 'nom': nom, 'societe': societe, 'rub': rub, 'fin': fin, 'q': qualite, 'aut': autorisation}
+    if questionnaire_:
+        parametres['qa'] = True
 
     def faire():
         quand = maintenant()
@@ -1403,9 +1479,13 @@ def inviter(desk, acteur_, mid, data, cle):
                      '(il ne sert qu’une fois) :\n{lien}\n\nVous choisirez un mot de passe, puis vous associerez une application d’authentification '
                      '(code à six chiffres) : ce code sera demandé à chaque connexion.\n\nSi vous n’attendiez pas ce message, ignorez-le et prévenez '
                      'le cabinet.\n\n%s\n') % (nom, _titre_dossier(m), INVITATION_HEURES, _nom_cabinet(desk))
+            if questionnaire_:
+                corps = corps.replace('\n\nPour l’activer,', '\n\n' + _ec121.PARAGRAPHE_INVITATION + '\n\nPour l’activer,', 1)
             desk.db.execute('INSERT INTO ec_invitations56120(id,personne_id,acces_id,matter_id,objet,corps,etat,prepare_par,prepare_le) VALUES(?,?,?,?,?,?,?,?,?)',
                             (iid, pid, acid, m['id'], objet, corps, 'preparee', a.compte, quand))
             _journal(desk, m['id'], acid, pid, a.compte, 'invitation_preparee', iid, {'rubriques': rub, 'fin_le': fin, 'qualite': qualite}, commit=False)
+            if questionnaire_:
+                _ec121.joindre_questionnaire(desk, acid, m['id'], pid, iid, a.compte, commit=False)
             desk.db.commit()
         except BaseException:
             desk.db.rollback()
@@ -1591,6 +1671,8 @@ def publier(desk, acteur_, acid, data, cle):
     if declaree not in NATURES:
         raise Stop('nature_inconnue')
     v = _P().version_registre(desk, a, r['matter_id'], data.get('document_id'), data.get('version_id'))
+    from .collab56121 import exiger_validation   # 5.6.121 (lot CO) : version exacte validée au dernier niveau du circuit (inactif sans circuit)
+    exiger_validation(desk, 'espace_client', r['matter_id'], [v['sha256']], a.compte)
     detectee = nature_detectee(desk, r['matter_id'], v['row'])
     nature = declaree if declaree in SENSIBLES or not detectee else detectee
     decision = ''
@@ -1736,6 +1818,8 @@ def publier_informations(desk, acteur_, acid, data):
         champs.append({'libelle': texte(lib, 120), 'valeur': texte(val, 400)})
     if not champs:
         raise Stop('champs_requis')
+    from .collab56121 import exiger_validation, empreinte_texte   # 5.6.121 (lot CO) : texte exact des informations validé au dernier niveau (inactif sans circuit)
+    exiger_validation(desk, 'espace_client', r['matter_id'], [empreinte_texte('\n'.join(lignes))], a.compte, objet='informations_publiees')
     empreinte = sha(canon(champs), maintenant())
     old = desk.db.execute('SELECT * FROM ec_informations56120 WHERE acces_id=?', (r['id'],)).fetchone()
     if old:
@@ -1786,12 +1870,48 @@ def envoyer_reponse(desk, acteur_, msg_id, data):
     _version(m, data.get('version'))
     if r['etat'] != 'actif':
         raise Stop('acces_revoque')
+    from .collab56121 import exiger_validation, empreinte_texte   # 5.6.121 (lot CO) : texte exact validé au dernier niveau (inactif sans circuit)
+    exiger_validation(desk, 'espace_client', r['matter_id'], [empreinte_texte(m['texte'])], a.compte)
     quand = maintenant()
     desk.db.execute('UPDATE ec_messages56120 SET brouillon=0, envoye_par=?, envoye_le=?, version=version+1 WHERE id=? AND brouillon=1', (a.compte, quand, m['id']))
     if m['en_reponse_a']:
         desk.db.execute("UPDATE ec_messages56120 SET etat='repondu' WHERE id=? AND sens='client'", (m['en_reponse_a'],))
     _journal(desk, r['matter_id'], r['id'], r['personne_id'], a.compte, 'reponse_envoyee', m['id'], {})
     return {'id': m['id'], 'message': 'Réponse envoyée dans l’espace du client.'}
+
+
+def retranscrire(desk, acteur_, msg_id, data):
+    """5.6.121 (audit 5.6.120, B120-05) : « Réessayer la transcription » d'un message vocal marqué « transcription indisponible » (par exemple
+    après une ancienne contention du moteur, que l'on ne peut pas distinguer d'un enregistrement inutilisable). Geste d'un administrateur, après
+    contrôle, jamais automatique : l'enregistrement est conservé tel quel (empreinte relue, rien n'est effacé), le message redevient « reçu »
+    et repasse par la file locale (pause de l'IA respectée) ; le geste est journalisé."""
+    a = _acteur(acteur_)
+    _personne(desk, a)
+    if a.role != 'administrateur':
+        raise Stop('role_insuffisant')
+    if not IDENT.fullmatch(str(msg_id or '')):
+        raise Stop('introuvable')
+    m = desk.db.execute("SELECT * FROM ec_messages56120 WHERE id=? AND sens='client' AND genre='vocal'", (str(msg_id),)).fetchone()
+    if not m:
+        raise Stop('introuvable')
+    r = _acces_cabinet(desk, a, m['acces_id'])
+    _version(m, data.get('version'))
+    if m['etat'] != 'transcription_indisponible':
+        raise Stop('transcription_non_relancable')
+    try:
+        octets_vocal(desk, dict(m))
+    except (Stop, OSError):
+        raise Stop('enregistrement_vocal_illisible') from None
+    n = desk.db.execute("UPDATE ec_messages56120 SET etat='recu', transcription='', transcrit_le='', version=version+1 "
+                        "WHERE id=? AND etat='transcription_indisponible' AND version=?", (m['id'], m['version'])).rowcount
+    if n != 1:
+        desk.db.rollback()
+        raise Stop('version_perimee')
+    _journal(desk, r['matter_id'], r['id'], r['personne_id'], a.compte, 'transcription_relancee', m['id'], {'etat_precedent': 'transcription_indisponible'},
+             commit=False)
+    desk.db.commit()
+    _lancer_transcription(desk.c)
+    return {'id': m['id'], 'message': 'Transcription relancée : le message vocal est de nouveau dans la file de transcription locale. L’enregistrement est conservé.'}
 
 
 def decider_proposition(desk, acteur_, prop_id, data):
@@ -2071,10 +2191,12 @@ def _documents(desk, ctx, acces):
         blocs += _bloc_informations(desk, ctx, acces)
         blocs += _bloc_pieces(desk, ctx, acces)
     deps = depots_client(desk, acces)
-    contenu = ''.join('<li>%s <span class="ec120-muted">%s · %s</span> — %s</li>' % (
-        e(d['nom_neutralise']), e(_taille(d['taille'])), e(mention(acces['qualite'], _date_lisible(desk, d['recu_le']))), e(ETATS_DEPOT.get(d['etat'], d['etat'])))
+    accuses = _ec121.accuses_acces(desk, acces['id'])           # 5.6.121 (lot EC2) : accusé de réception de chaque dépôt
+    contenu = ''.join('<li>%s <span class="ec120-muted">%s · %s</span> — %s%s</li>' % (
+        e(d['nom_neutralise']), e(_taille(d['taille'])), e(mention(acces['qualite'], _date_lisible(desk, d['recu_le']))), e(ETATS_DEPOT.get(d['etat'], d['etat'])),
+        _ec121.accuse_ligne_html(desk, ctx, acces, d, accuses))
         for d in deps) or '<li class="ec120-muted">Vous n’avez encore rien déposé.</li>'
-    blocs += '<section class="ec120-carte" aria-labelledby="ec120-cat-recus"><h2 id="ec120-cat-recus">%s</h2><ul class="ec120-liste">%s</ul></section>' % (
+    blocs += '<section class="ec120-carte" id="recus" aria-labelledby="ec120-cat-recus"><h2 id="ec120-cat-recus">%s</h2><ul class="ec120-liste">%s</ul></section>' % (
         e(CATEGORIES['recus']), contenu)
     return '<div class="ec120-grille">%s</div>' % blocs
 
@@ -2476,9 +2598,21 @@ def _lecture(env, prefix, desk, db, moi, ctx, acid, action, tous, query):
         info = {'ok': 'C’est enregistré : merci.', 'depose': 'Fichier reçu : le cabinet le vérifie avant de le classer dans votre dossier.',
                 'envoye': 'Message envoyé au cabinet.', 'accord': 'Votre accord est enregistré sur cette version exacte (ce n’est pas une signature).'}.get(
             (query.get('fait') or [''])[0], '')
+        info = info or {'questionnaire': 'Vos réponses au questionnaire d’accueil sont envoyées au cabinet : merci.'}.get((query.get('fait') or [''])[0], '')
         erreur = MESSAGES.get((query.get('erreur') or [''])[0], '') if (query.get('erreur') or [''])[0] in MESSAGES else ''
-        corps = _nav(ctx, acces, action[0], tous) + (_notice(texte_=info, genre='ok') if info else '') + (_notice(texte_=erreur) if erreur else '') + rendre_rubrique(desk, ctx, acces, action[0])
+        accuse = _ec121.accuse_notice_html(desk, ctx, acces, (query.get('accuse') or [''])[0]) if action[0] == 'documents' and query.get('accuse') else ''
+        corps = _nav(ctx, acces, action[0], tous) + (_notice(texte_=info, genre='ok') if info else '') + (_notice(texte_=erreur) if erreur else '') + accuse + rendre_rubrique(desk, ctx, acces, action[0])
         return _html(_page(prefix, RUBRIQUES[action[0]], corps, moi, moi['csrf']))
+    if action == ['questionnaire']:                             # 5.6.121 (lot EC2) : questionnaire d'accueil
+        acces = acces_client(desk, moi['id'], acid, None)
+        erreur = MESSAGES.get((query.get('erreur') or [''])[0], '') if (query.get('erreur') or [''])[0] in MESSAGES else ''
+        corps = _nav(ctx, acces, '', tous) + (_notice(texte_=erreur) if erreur else '') + _ec121.questionnaire_html(desk, ctx, acces)
+        return _html(_page(prefix, 'Questionnaire d’accueil', corps, moi, moi['csrf']))
+    if action[0] == 'accuse' and len(action) == 2:              # 5.6.121 (lot EC2) : accusé de réception (texte)
+        acces = acces_client(desk, moi['id'], acid, 'documents')
+        acc = _ec121.accuse_client(desk, acces, action[1])
+        _journal(desk, acces['matter_id'], acces['id'], acces['personne_id'], 'client', 'accuse_telecharge', acc['id'], {})
+        return _fichier(_ec121.texte_accuse(desk, acc).encode('utf-8'), 'accuse-%s.txt' % acc['numero'], 'telecharger')
     if action[0] == 'doc' and len(action) >= 2:
         acces = acces_client(desk, moi['id'], acid, 'documents')
         pub = publication_client(desk, acces, action[1])
@@ -2521,9 +2655,9 @@ def _action(env, prefix, desk, moi, ctx, acid, action):
     base = prefix + RACINE + '/a/%s/' % acid
     multipart = str(env.get('CONTENT_TYPE') or '').startswith('multipart/form-data')
     try:
-        champs, fichiers = _multipart(env) if multipart else (_form(env, 40000), {})
+        champs, fichiers = _multipart(env) if multipart else (_form(env, 160000 if action == ['questionnaire'] else 40000), {})   # 5.6.121 (lot EC2) : six réponses
     except Stop as ex:
-        cible = 'echanges' if action[0] == 'vocal' else 'documents'
+        cible = 'echanges' if action[0] == 'vocal' else ('questionnaire' if action == ['questionnaire'] else 'documents')
         return _redirect(base + cible + '?erreur=' + str(ex).split(':')[0])
     if not hmac.compare_digest(str(champs.get('jeton') or ''), moi['csrf']):
         return _html(_page(prefix, 'Espace client', _notice('origine_refusee'), moi, moi['csrf']), '403 Forbidden')
@@ -2533,8 +2667,13 @@ def _action(env, prefix, desk, moi, ctx, acid, action):
             nom, raw = fichiers.get('fichier') or ('', b'')
             if not raw:
                 raise Stop('fichier_requis')
-            deposer(desk, moi, acid, champs.get('ref') or '', nom, raw)
-            return _redirect(base + 'documents?fait=depose#pieces')
+            qid = deposer(desk, moi, acid, champs.get('ref') or '', nom, raw)
+            acc = _ec121.accuse_de(desk, qid)                    # 5.6.121 (lot EC2) : l'accusé s'affiche aussitôt
+            return _redirect(base + ('documents?fait=depose&accuse=%s#accuse' % acc['id'] if acc else 'documents?fait=depose#pieces'))
+        if action == ['questionnaire']:                         # 5.6.121 (lot EC2) : questionnaire d'accueil
+            retour = 'questionnaire'
+            _ec121.repondre_questionnaire(desk, moi, acid, champs)
+            return _redirect(base + 'accueil?fait=questionnaire')
         if action == ['message']:
             retour = 'echanges'
             ecrire_message(desk, moi, acid, champs.get('texte'))
@@ -2631,14 +2770,25 @@ def _activer(env, prefix, desk, db, secure, query):
             erreur = 'trop_de_tentatives'
         else:
             try:
-                definir_mot_de_passe(db, p['id'], p['courriel'], form.get('password'), form.get('again'))
-            except Stop as ex:
-                erreur = str(ex)
-            else:
-                n = db.execute("UPDATE invitations SET utilise=? WHERE token_hash=? AND utilise=''", (maintenant(), inv['token_hash'])).rowcount
-                db.commit()
+                # 5.6.121 (audit 5.6.120, B120-07) : réserver le lien (usage unique, expiration relue) et changer le mot de passe dans la
+                # MÊME transaction : une activation perdante ne change jamais le mot de passe avant de voir le refus.
+                if db.in_transaction:
+                    db.commit()
+                db.execute('BEGIN IMMEDIATE')
+                n = db.execute("UPDATE invitations SET utilise=? WHERE token_hash=? AND utilise='' AND expire>?",
+                               (maintenant(), inv['token_hash'], _maintenant_dt().isoformat())).rowcount
                 if n != 1:
+                    db.rollback()
                     return _html(_page(prefix, 'Activation', _notice('lien_expire')), '404 Not Found')
+                definir_mot_de_passe(db, p['id'], p['courriel'], form.get('password'), form.get('again'), commit=False)
+                db.commit()
+            except Stop as ex:
+                db.rollback()
+                erreur = str(ex)
+            except BaseException:
+                db.rollback()
+                raise
+            else:
                 desk.db.execute("UPDATE ec_invitations56120 SET etat='utilisee', version=version+1 WHERE id=? AND etat='envoyee'", (inv['invitation_id'],))
                 _journal(desk, '', '', p['id'], 'client', 'mot_de_passe_choisi', inv['invitation_id'], {})
                 etape = ouvrir_etape(db, p['id'], 'activation')
@@ -2804,6 +2954,8 @@ def bloc_dossier(desk, prefix, m, acteur_=None):
         a = _acteur(acteur_ or (current_author() or 'cabinet', viewer_role()))
         ensure_schema(desk)
         reg = reglages(desk)
+        if _ec121.est_poste():   # 5.6.121 (lot EC2) : poste Windows ou macOS sans serveur — pas de BitTorrent ; les alternatives sont expliquées
+            return '<section class="ec120-section" aria-labelledby="ec120-t"><h2 id="ec120-t">Espace client</h2>%s</section>' % _ec121.poste_html()
         if not reg['actif']:
             return ('<section class="ec120-section" aria-labelledby="ec120-t"><h2 id="ec120-t">Espace client</h2><p class="ax-muted">L’espace client n’est pas activé '
                     '(Paramètres › Espace client, administrateur ; version serveur seulement).</p></section>')
@@ -2826,8 +2978,11 @@ def bloc_dossier(desk, prefix, m, acteur_=None):
 
                 '<fieldset><legend>Rubriques visibles par cette personne</legend>%s</fieldset>'
                 '<label>Fin de mission (accès fermé après cette date) <input type="date" name="fin_le"></label>'
+                '<label class="ec120-case"><input type="checkbox" name="questionnaire_accueil"%s> Joindre le questionnaire d’accueil (avant le premier rendez-vous)</label>'
                 '<p class="ax-muted">Préparer n’envoie rien : le courriel d’invitation s’affiche pour relecture.</p>') % (
-                contacts or '<option value="">Aucun contact du client avec une adresse</option>', _cases_rubriques())))
+                contacts or '<option value="">Aucun contact du client avec une adresse</option>', _cases_rubriques(),
+                ' checked' if _ec121.reglages(desk)['questionnaire_defaut'] else '')))   # 5.6.121 (lot EC2)
+        invit += _ec121.bloc_dossier_html(desk, m, peut)   # 5.6.121 (lot EC2) : projets d'avancement depuis les missions guidées
         des = ''.join('<li>%s — %s · %s%s%s</li>' % (e(d['nom']), e(d['courriel']), e(QUALITES[d['qualite']]), (' · autorisation : %s' % e(d['autorisation'])) if d['autorisation'] else '',
                                                     _form_cabinet('designation/%s/retirer' % d['id'], {'version': d['version']}, 'Retirer la désignation', 'ax-btn ghost',
                                                                   'Retirer cette désignation ? Son accès éventuel à ce dossier sera révoqué.',
@@ -2953,6 +3108,9 @@ def _carte_acces(desk, prefix, a, x, options, peut):
         if msg['sens'] == 'client':
             contenu = e(msg['texte']) if msg['genre'] == 'texte' else ('Message vocal — %s%s' % (e(ETATS_MESSAGE.get(msg['etat'], msg['etat'])), (
                 ' : <em>[transcription automatique]</em> ' + e(msg['transcription'][:600])) if msg['transcription'] else ''))
+            if msg['genre'] == 'vocal' and msg['etat'] == 'transcription_indisponible' and a.role == 'administrateur':   # 5.6.121 (B120-05)
+                contenu += _form_cabinet('message/%s/retranscrire' % msg['id'], {'version': msg['version']}, 'Réessayer la transcription', 'ax-btn ghost',
+                                         'Relancer la transcription locale de ce message vocal ? L’enregistrement est conservé.')
             fil += '<li><strong>Client</strong> <span class="ax-muted">%s</span> : %s%s</li>' % (e(_date_lisible(desk, msg['cree_le'])), contenu, _form_cabinet(
                 'acces/%s/repondre' % x['id'], {'en_reponse_a': msg['id']}, 'Préparer la réponse', 'ax-btn ghost',
                 extra='<label>Réponse <textarea name="texte" maxlength="4000" required></textarea></label>') if x['etat'] == 'actif' and msg['etat'] != 'repondu' else '')
@@ -2984,6 +3142,7 @@ def _carte_acces(desk, prefix, a, x, options, peut):
         crs += '<li>%s → %s — %s%s</li>' % (e(_date_lisible(desk, c['debut'])), e(_date_lisible(desk, c['fin'])), e(c['etat']), act)
     if crs:
         out += '<details class="d79-fold"><summary>Créneaux</summary><ul>%s</ul></details>' % crs
+    out += _ec121.bloc_acces_html(desk, a, x, peut)   # 5.6.121 (lot EC2) : accusés de réception, projets d'avancement, questionnaire d'accueil
     if x['phase'] != 'en_attente' and x['etat'] == 'actif':
         out += '<details class="ec120-voir"><summary class="ax-btn ghost">Voir comme ce client</summary>%s</details>' % apercu(desk, a, x['id'], 'accueil', prefix)
     return out + '</li>'
@@ -2999,10 +3158,11 @@ def route(api_, prefixe=PREFIXE):
 
 ECRITURES = {('dossier', 'inviter'): VALIDEURS, ('invitation', 'envoyer'): VALIDEURS, ('acces', 'publier'): VALIDEURS, ('acces', 'revoquer'): VALIDEURS,
              ('acces', 'regler'): VALIDEURS, ('acces', 'etat'): VALIDEURS, ('acces', 'informations'): VALIDEURS, ('acces', 'repondre'): ROLES,
-             ('acces', 'creneau'): VALIDEURS, ('acces', 'procedure'): VALIDEURS, ('publication', 'revoquer'): VALIDEURS, ('publication', 'regler'): VALIDEURS, ('message', 'envoyer'): VALIDEURS,
+             ('acces', 'creneau'): VALIDEURS, ('acces', 'procedure'): VALIDEURS, ('publication', 'revoquer'): VALIDEURS, ('publication', 'regler'): VALIDEURS, ('message', 'envoyer'): VALIDEURS, ('message', 'retranscrire'): ('administrateur',),
              ('proposition', 'decider'): ROLES, ('acte', 'traiter'): ROLES, ('creneau', 'confirmer'): VALIDEURS, ('personne', 'fermer'): VALIDEURS,
              ('personne', 'reinitialiser'): ('administrateur',),
              ('dossier', 'designer'): VALIDEURS, ('designation', 'retirer'): VALIDEURS}
+ECRITURES.update(_ec121.ECRITURES)   # 5.6.121 (lot EC2) : notification/<id>/valider|ecarter, fiche/<id>/accepter|ecarter, dossier/<id>/avancement, acces/<id>/questionnaire
 
 
 def allowed(role, method, api_):
@@ -3032,6 +3192,9 @@ def erreur(ex):
     from . import partage_client56109 as P
     statut = STATUTS.get(code) or P.STATUTS.get(code) or '422 Unprocessable Entity'
     message = MESSAGES.get(code) or P.MESSAGES.get(code) or code.replace('_', ' ')
+    if code.startswith('collab56121_'):   # 5.6.121 (lot CO) : envoi au client refusé avant le dernier niveau de validation
+        from .collab56121 import MESSAGES as _m121co, STATUTS as _s121co
+        message, statut = _m121co.get(code, message), _s121co.get(code, statut)
     if code == 'courriel_refuse':
         from .data_policy5689 import MOTIFS
         motif = str(ex).split(':', 1)[1] if ':' in str(ex) else ''
@@ -3073,6 +3236,8 @@ def _api(env, desk, auth, prefix, name, args, method):
     if any(k.startswith('rubriques.') for k in data):
         data['rubriques'] = {k: data.get('rubriques.' + k) is True for k in RUBRIQUES}
     genre, ident, verbe = parts
+    if (genre, verbe) in _ec121.ECRITURES:                       # 5.6.121 (lot EC2)
+        return sortie(_ec121.api(desk, a, parts, data))
     if (genre, verbe) == ('dossier', 'designer'):
         return sortie(designer(desk, a, ident, data, data.get('cle')))
     if genre == 'designation':
@@ -3095,7 +3260,7 @@ def _api(env, desk, auth, prefix, name, args, method):
     if genre == 'publication':
         return sortie(revoquer_publication(desk, a, ident, data) if verbe == 'revoquer' else regler_publication(desk, a, ident, data))
     if genre == 'message':
-        return sortie(envoyer_reponse(desk, a, ident, data))
+        return sortie(retranscrire(desk, a, ident, data) if verbe == 'retranscrire' else envoyer_reponse(desk, a, ident, data))
     if genre == 'proposition':
         return sortie(decider_proposition(desk, a, ident, data))
     if genre == 'acte':
@@ -3128,6 +3293,7 @@ def reglages_html(desk, owner, role):
         ('paiement', 'Proposer le lien de paiement de l’outil de facturation'))) + (
         '<label>Durée de conservation des publications pour le client (jours ; 0 : tant que l’accès est ouvert) <input type="number" name="conservation_jours" '
         'min="0" max="3650" value="%d"></label><p class="ax-muted">Au-delà, la publication n’est plus montrée au client ; elle reste au dossier (rien n’est supprimé).</p>'
-        % r['conservation_jours'])
-    return ('<section id="espace-client56120" class="ec120-section"><h3>Espace client</h3><p class="ax-muted">Les clients invités se connectent avec un mot de passe '
-            'et un code à six chiffres (obligatoire). Ils ne voient que ce que vous publiez.</p>%s</section>') % _form_cabinet('reglages', {}, 'Enregistrer', 'ax-btn', extra=cases)
+        % r['conservation_jours']) + _ec121.reglages_html(desk)   # 5.6.121 (lot EC2)
+    poste = _ec121.poste_html() if _ec121.est_poste() else ''   # 5.6.121 (lot EC2) : poste sans serveur — pas de BitTorrent, alternatives expliquées
+    return ('<section id="espace-client56120" class="ec120-section"><h3>Espace client</h3>%s<p class="ax-muted">Les clients invités se connectent avec un mot de passe '
+            'et un code à six chiffres (obligatoire). Ils ne voient que ce que vous publiez.</p>%s</section>') % (poste, _form_cabinet('reglages', {}, 'Enregistrer', 'ax-btn', extra=cases))

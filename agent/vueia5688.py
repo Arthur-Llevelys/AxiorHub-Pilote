@@ -52,6 +52,13 @@ def blocked(desk, category):
     """Vrai si cette catégorie est fermée au modèle pour la requête en cours (réglage du cabinet, ou droits de la personne)."""
     from .data_policy5689 import categorie_fermee   # 5.6.89 : politique illisible ou catégorie fermée par la politique commune : même réponse
     from .membres5650 import ai_denied
+    if category == 'courriels':   # 5.6.121 (lot PM, PM3) : nouveau cabinet sans périmètre choisi : aucun courriel lu par l'IA
+        try:
+            from .preferences56121 import courriels_fermes
+            if courriels_fermes(desk):
+                return True
+        except Exception:   # noqa: BLE001 — réglage illisible : fermé (jamais un accès élargi)
+            return True
     return category in ai_denied() or not cabinet(desk).get(category, True) or categorie_fermee(desk, category)
 
 

@@ -10,6 +10,7 @@
   'use strict';
 
   var DEFAUT = { x: 0.58, y: 0.84, l: 0.32, h: 0.08 };
+  var NIVEAUX = { simple: 'signature électronique simple', avancee: 'signature électronique avancée', qualifiee: 'signature électronique qualifiée (eIDAS)' };
   var COURRIEL = /^[^@\s<>"(),;:]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,62}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,62}[A-Za-z0-9])?)+$/;
   function borner(v, a, b) { return Math.min(Math.max(v, a), b); }
   function champDefaut(i, pages) {
@@ -145,7 +146,7 @@
     var note = el('p', { id: 'v117s-prestataire-note', 'class': 'v117s-meta' });
     function maj() {
       var p = prestataire();
-      note.textContent = p ? ['Niveau : ' + p.niveau + '.', p.remarque, p.une_par_pdf && etat.ctx.fichiers.length > 1 && !p.lien ? 'Une demande sera envoyée pour chaque PDF (' + etat.ctx.fichiers.length + ').' : '',
+      note.textContent = p ? ['Niveau : ' + (etat.niveau && NIVEAUX[etat.niveau] ? NIVEAUX[etat.niveau] : p.niveau) + '.', p.remarque, p.une_par_pdf && etat.ctx.fichiers.length > 1 && !p.lien ? 'Une demande sera envoyée pour chaque PDF (' + etat.ctx.fichiers.length + ').' : '',
         p.plusieurs && etat.ctx.fichiers.length > 1 ? 'Une seule demande pour les ' + etat.ctx.fichiers.length + ' PDF.' : ''].filter(Boolean).join(' ') : '';
     }
     sel.addEventListener('change', function () { etat.prestataire = sel.value; maj(); majSections(); });
@@ -170,7 +171,8 @@
       zone.appendChild(el('div', { 'class': 'v117s-grille' }, [
         champTexte('Prénom', moi.prenom, { maxlength: '80', autocomplete: 'given-name' }, function (v) { moi.prenom = v; }),
         champTexte('Nom', moi.nom, { maxlength: '80', autocomplete: 'family-name' }, function (v) { moi.nom = v; }),
-        champTexte('Adresse électronique', moi.courriel, { type: 'email', maxlength: '160', autocomplete: 'email' }, function (v) { moi.courriel = v; })]));
+        champTexte('Adresse électronique', moi.courriel, { type: 'email', maxlength: '160', autocomplete: 'email' }, function (v) { moi.courriel = v; }),
+        etat.niveau === 'avancee' ? champTexte('Téléphone portable (+33…)', moi.telephone, { type: 'tel', maxlength: '20' }, function (v) { moi.telephone = v; }) : null]));
       return zone;
     }
     zone.appendChild(el('legend', { text: 'Signataires, dans l’ordre' }));
@@ -179,7 +181,7 @@
       var ok = courrielValide(s.courriel);
       ol.appendChild(el('li', {}, [
         el('span', { 'class': 'v117s-qui' }, [el('strong', { text: ((s.prenom || '') + ' ' + (s.nom || '')).trim() || '(nom manquant)' }),
-          el('span', { 'class': ok ? 'v117s-meta' : 'v117s-alerte', text: s.courriel + (ok ? '' : ' — adresse invalide') })]),
+          el('span', { 'class': ok ? 'v117s-meta' : 'v117s-alerte', text: s.courriel + (s.telephone ? ' · ' + s.telephone : '') + (ok ? '' : ' — adresse invalide') })]),
         el('span', { 'class': 'v117s-actions' }, [
           bouton('Monter', 'ax-btn ghost', function () { etat.signataires = permuter(etat.signataires, i, -1); majSections(); }, { 'aria-label': 'Monter ' + s.nom, disabled: i === 0 }),
           bouton('Descendre', 'ax-btn ghost', function () { etat.signataires = permuter(etat.signataires, i, 1); majSections(); }, { 'aria-label': 'Descendre ' + s.nom, disabled: i === etat.signataires.length - 1 }),
@@ -191,7 +193,9 @@
       if (etat.signataires.length >= (etat.ctx.max_signataires || 10)) { statut('Dix signataires au plus.'); return false; }
       if (!courrielValide(s.courriel)) { statut('Adresse électronique invalide.'); return false; }
       if (enDouble(etat.signataires.concat([s]))) { statut('Cette adresse figure déjà parmi les signataires.'); return false; }
-      etat.signataires.push({ prenom: (s.prenom || '').trim(), nom: (s.nom || '').trim(), courriel: s.courriel.trim() });
+      var nouveau = { prenom: (s.prenom || '').trim(), nom: (s.nom || '').trim(), courriel: s.courriel.trim() };
+      if (s.telephone) { nouveau.telephone = String(s.telephone).trim(); }   /* 5.6.121 (lot SG) : signature avancée (code par SMS) */
+      etat.signataires.push(nouveau);
       statut(''); majSections(); return true;
     }
     var outils = el('div', { 'class': 'v117s-ajout' });
@@ -200,11 +204,12 @@
       etat.ctx.proposes.forEach(function (p, k) { sel.appendChild(el('option', { value: String(k), text: p.nom_complet + ' — ' + p.courriel + (p.role ? ' (' + p.role + ')' : '') })); });
       outils.appendChild(el('div', { 'class': 'v117s-ligne' }, [sel, bouton('Ajouter', 'ax-btn ghost', function () { if (sel.value !== '') { ajouter(etat.ctx.proposes[+sel.value]); } })]));
     }
-    var saisie = { prenom: '', nom: '', courriel: '' };
+    var saisie = { prenom: '', nom: '', courriel: '', telephone: '' };
     outils.appendChild(el('div', { 'class': 'v117s-grille' }, [
       champTexte('Prénom', '', { maxlength: '80' }, function (v) { saisie.prenom = v; }),
       champTexte('Nom', '', { maxlength: '80' }, function (v) { saisie.nom = v; }),
-      champTexte('Adresse électronique', '', { type: 'email', maxlength: '160' }, function (v) { saisie.courriel = v; })]));
+      champTexte('Adresse électronique', '', { type: 'email', maxlength: '160' }, function (v) { saisie.courriel = v; }),
+      etat.niveau === 'avancee' ? champTexte('Téléphone portable (+33…)', '', { type: 'tel', maxlength: '20', autocomplete: 'off' }, function (v) { saisie.telephone = v; }) : null]));
     outils.appendChild(el('div', { 'class': 'v117s-ligne' }, [
       bouton('Ajouter ce signataire', 'ax-btn ghost', function () { if (!saisie.nom.trim()) { statut('Indiquez le nom du signataire.'); return; } ajouter(saisie); }),
       bouton('M’ajouter', 'ax-btn ghost', function () { ajouter(etat.moi); })]));
@@ -341,7 +346,8 @@
     etat.ctx.fichiers.forEach(function (f, k) { champs[String(k)] = champsDe(k).map(function (c) { return { signataire: c.signataire, page: c.page, x: c.x, y: c.y, l: c.l, h: c.h }; }); });
     return { cle: etat.cle, dossier: etat.ctx.dossier ? etat.ctx.dossier.id : (etat.opts.dossier || ''), prestataire: p.id, parcours: etat.parcours,
       fichiers: etat.ctx.fichiers.map(function (f) { return { source: f.source, chemin: f.chemin }; }), moi: etat.moi,
-      signataires: etat.parcours === 'moi' ? [] : sig, ordre_impose: !!etat.ordre, champs: champs, titre: etat.titre, message: etat.message, expiration: etat.expiration || '' };
+      signataires: etat.parcours === 'moi' ? [] : sig, ordre_impose: !!etat.ordre, champs: champs, titre: etat.titre, message: etat.message, expiration: etat.expiration || '',
+      niveau_demande: etat.niveau || undefined };   /* 5.6.121 (lot SG, SG3) : niveau choisi sur la page « Signature électronique » */
   }
 
   function preparer() {
@@ -413,6 +419,7 @@
         if (tiers && !tiers.checked) { statut('Cochez la seconde case.'); tiers.focus(); return; }
         statut('Envoi au prestataire…');
         api('valider', { demande: r.demande, version: r.version, empreinte: r.empreinte, relu: true, confirmer_tiers: !!(tiers && tiers.checked) }).then(function (x) {
+          if (!etat) { return; }   /* 5.6.121 (lot SG) : fenêtre fermée pendant l'envoi : la réponse ne s'affiche plus (le suivi la montre) */
           if (!x.ok) {
             statut(x.donnees.message || 'Envoi impossible.');
             if (x.statut === 409) { api('demande?id=' + encodeURIComponent(r.demande)).then(function (y) { if (y.ok) { etat.recap = y.donnees; rendreRecap(); statut(x.donnees.message || ''); } }); }
@@ -439,7 +446,7 @@
     if (etat) { fermer(); }
     var c = cadre('Signer électroniquement');
     etat = Object.assign(c, { opts: opts, retour: document.activeElement, apres: opts.apres, ctx: null, parcours: 'autres', prestataire: '', signataires: [], moi: {},
-      champs: {}, ordre: true, titre: '', message: '', expiration: '', cle: cle(), recap: null, modifie: false });
+      champs: {}, ordre: true, titre: '', message: '', expiration: '', cle: cle(), recap: null, modifie: false, niveau: opts.niveau || '' });
     c.dialog.showModal();
     if (!fichiers.length) {
       c.corps.appendChild(el('p', { text: 'Sélectionnez au moins un PDF.' }));
@@ -457,6 +464,7 @@
       }
       etat.ctx = r.donnees;
       etat.prestataire = r.donnees.defaut || '';
+      if (opts.prestataire && (r.donnees.prestataires || []).some(function (x) { return x.id === opts.prestataire; })) { etat.prestataire = opts.prestataire; }   /* 5.6.121 (lot SG) */
       etat.moi = Object.assign({ prenom: '', nom: '', courriel: '' }, r.donnees.moi || {});
       etat.titre = r.donnees.fichiers.length === 1 ? 'Signature : ' + r.donnees.fichiers[0].nom.replace(/\.pdf$/i, '') : 'Signature de ' + r.donnees.fichiers.length + ' documents';
       statut('');

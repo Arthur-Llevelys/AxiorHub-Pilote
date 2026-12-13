@@ -41,3 +41,25 @@ def masques(desk, matter_id):
 
 def masque(desk, matter_id, nom):
     return nom in masques(desk, matter_id)
+
+
+# ------------------------------------------------------------------------------------------------ 5.6.121 (lot QC) : droit retenu
+def droit_retenu(desk, matter_id=None):
+    """Droit qui s'applique (``juridiction56120.droit`` : celui du dossier, sinon celui du cabinet) ; ne lève jamais (panne : droit français,
+    écran d'avant). Règle des nouveautés 5.6.121 : ce qui est propre au droit français ne s'affiche QUE si ce droit vaut ``'FR'`` ; ce qui est
+    propre au Québec seulement s'il vaut ``'CA-QC'`` ; tout autre droit reçoit une présentation neutre."""
+    if desk is None:
+        return 'FR'
+    try:
+        from .juridiction56120 import droit
+        return str(droit(desk, str(matter_id or '') or None) or 'FR')
+    except Exception:   # noqa: BLE001
+        return 'FR'
+
+
+def francais(desk, matter_id=None):
+    return droit_retenu(desk, matter_id) == 'FR'
+
+
+def quebec(desk, matter_id=None):
+    return droit_retenu(desk, matter_id) == 'CA-QC'

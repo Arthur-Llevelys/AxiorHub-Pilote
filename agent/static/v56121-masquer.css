@@ -1,0 +1,31 @@
+/* AxiorHub 5.6.121 (lots MP et PS) — page « Masquer une pièce » et relevé « ce qui part ». Couleurs des jetons uniquement (clair, sombre). */
+.mp121 .mp121-local { border-left: 3px solid var(--cds-border-strong, currentColor); margin: .5rem 0; padding: .25rem .75rem; }
+.mp121 .mp121-onglets { display: flex; flex-wrap: wrap; gap: .5rem; margin: .75rem 0; }
+.mp121 .mp121-form { display: grid; gap: .5rem; max-width: 52rem; }
+.mp121 .mp121-form label { display: grid; gap: .25rem; }
+.mp121 .mp121-form textarea, .mp121 .mp121-form select, .mp121 .mp121-form input:not([type=checkbox]) { max-width: 100%; width: 100%; }
+.mp121 .mp121-cases { border: 0; display: flex; flex-wrap: wrap; gap: .75rem; margin: 0; padding: 0; }
+.mp121 .mp121-case { align-items: center; display: flex !important; gap: .375rem; }
+.mp121 .mp121-note { color: var(--cds-text-secondary, inherit); font-size: var(--ax-texte-petit, .875rem); margin: 0; }
+.mp121 .mp121-listes, .mp121 .mp121-detecteurs { margin: .75rem 0; max-width: 52rem; }
+.mp121 .mp121-relecture { display: grid; gap: .75rem; margin-top: 1rem; }
+.mp121 .mp121-avertissement { border-left: 3px solid var(--cds-support-warning, currentColor); font-weight: 600; margin: 0; padding: .25rem .75rem; }
+.mp121 .mp121-alerte { border-left: 3px solid var(--cds-support-error, currentColor); padding: .25rem .75rem; }
+.mp121 .mp121-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.mp121 .mp121-tableau { max-height: 28rem; max-width: 100%; overflow: auto; }
+.mp121 .mp121-elements { border-collapse: collapse; width: 100%; }
+.mp121 .mp121-elements th, .mp121 .mp121-elements td { border-bottom: 1px solid var(--cds-border-subtle-01, currentColor); padding: .25rem .5rem; text-align: left; }
+.mp121 .mp121-valeur { overflow-wrap: anywhere; }
+.mp121 tr.mp121-refuse .mp121-valeur { text-decoration: line-through; }
+.mp121 .mp121-ajout { align-items: end; display: flex; flex-wrap: wrap; gap: .5rem; }
+.mp121 .mp121-ajout label { display: grid; gap: .25rem; }
+.mp121 .mp121-apercu { border: 1px solid var(--cds-border-subtle-01, currentColor); max-height: 24rem; overflow: auto; overflow-wrap: anywhere; padding: .5rem .75rem;
+  white-space: pre-wrap; }
+.mp121 .mp121-apercu mark { background: var(--cds-highlight, #fde68a); color: inherit; }
+.mp121 .mp121-apercu mark.mp121-refuse { background: transparent; text-decoration: underline dotted; }
+.mp121 [hidden] { display: none !important; }
+.r121-releve .r121-filtre { align-items: end; display: flex; flex-wrap: wrap; gap: .5rem; }
+.r121-releve .r121-tableau { max-width: 100%; overflow-x: auto; }
+.r121-releve table { border-collapse: collapse; }
+.r121-releve th, .r121-releve td { border-bottom: 1px solid var(--cds-border-subtle-01, currentColor); padding: .25rem .5rem; text-align: left; vertical-align: top; }
+.r121-releve .r121-modifie { color: var(--cds-text-error, currentColor); }

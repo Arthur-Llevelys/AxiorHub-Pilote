@@ -342,6 +342,11 @@ def _etat_initial(req, zone):
             'delai_depasse': False, 'complet': False, 'heure_lecture': '', 'compte': '', 'boite': '', 'uidvalidity': '', 'lignes': []}
 
 
+def courriels_permis_refus(desk):
+    from .preferences56121 import MESSAGES
+    return MESSAGES['pm56121_perimetre_a_choisir']
+
+
 def read_mail(desk, question, matter='', hidden=(), voice=False, box=None, today=None, owner='cabinet', just_headers=False, dossier=''):
     """Courriels de la période demandée, du plus récent au plus ancien : liste bornée (en-têtes seulement, ``BODY.PEEK[HEADER]``) et, sauf
     ``just_headers``, texte des plus récents pour le modèle. Retourne (sources, état). L'état porte le contrat de résultat (M03) : ``statut``
@@ -356,7 +361,14 @@ def read_mail(desk, question, matter='', hidden=(), voice=False, box=None, today
     state = _etat_initial(req, zone)
     from . import vueia5688   # 5.6.88 : contrôlé avant toute connexion à la boîte
     if vueia5688.blocked(desk, 'courriels'):
-        return [], {**state, 'statut': 'refuse', 'erreur': vueia5688.REFUSED}
+        from .preferences56121 import courriels_fermes
+        return [], {**state, 'statut': 'refuse', 'erreur': vueia5688.REFUSED if not courriels_fermes(desk) else courriels_permis_refus(desk)}
+    from .preferences56121 import courriels_permis   # 5.6.121 (lot PM, PM3) : périmètre de lecture (un dossier ou une boîte dédiée)
+    permis = courriels_permis(desk, matter, req['dossier_imap'])
+    if permis['refus']:
+        return [], {**state, 'statut': 'refuse', 'erreur': permis['refus']}
+    if permis['dossier']:
+        matter = permis['dossier']
     refus = compte_refuse(desk, owner, cfg)   # 5.6.96 (M04) : compte autorisé de la personne, avant toute connexion
     if refus:
         return [], {**state, 'statut': 'refuse', 'erreur': refus}
@@ -368,7 +380,7 @@ def read_mail(desk, question, matter='', hidden=(), voice=False, box=None, today
     limits = LIMITS['voice' if voice else 'assistant']
     deadline = time.monotonic() + limits['seconds']
     own = box is None
-    folder = cfg.get(folder_key) or cfg.get('inbox') or 'INBOX'
+    folder = permis['boite'] or cfg.get(folder_key) or cfg.get('inbox') or 'INBOX'   # 5.6.121 (lot PM, PM3) : boîte dédiée seulement
     account, identities = _account(cfg), mbx.own_addresses(cfg)
     state.update(compte=account, boite=folder)
     nombre = 1 if UN_SEUL.search(_text(question)) else MAX_LISTED

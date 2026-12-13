@@ -1,0 +1,30 @@
+{
+  "format": "banc-qualite-1",
+  "mesures": {
+    "contrat": {
+      "distance_fin": 0.0,
+      "distance_moyenne": 0.1493,
+      "elements_attendus": 0.9264,
+      "utilisables": 0.25
+    },
+    "point": {
+      "distance_fin": 0.0,
+      "distance_moyenne": 0.2119,
+      "elements_attendus": 0.842,
+      "utilisables": 0.25
+    },
+    "reponse": {
+      "distance_fin": 0.0,
+      "distance_moyenne": 0.0696,
+      "elements_attendus": 0.9792,
+      "utilisables": 0.5
+    },
+    "total": {
+      "distance_fin": 0.0,
+      "distance_moyenne": 0.1436,
+      "elements_attendus": 0.9159,
+      "preferences_apprises": 6,
+      "utilisables": 0.3333
+    }
+  }
+}

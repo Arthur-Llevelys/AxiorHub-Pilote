@@ -312,6 +312,13 @@ class AR24(Adapter):
 
 
 # ------------------------------------------------------------------------------------------------ I02 Youtrust (Yousign v3)
+# 5.6.121 (lot SG, SG3) : niveau choisi par l'avocat → (signature_level, signature_authentication_mode) de Yousign v3 (documentation publique
+# relevée le 2026-12-12 : avancée avec code par SMS, qualifiée sans mode d'authentification ; niveaux activés par Yousign sur le compte, à qualifier).
+YOUSIGN_NIVEAUX = {'simple': ('electronic_signature', 'otp_email'), 'avancee': ('advanced_electronic_signature', 'otp_sms'),
+                   'qualifiee': ('qualified_electronic_signature', None)}
+# DocuSign : fournisseurs de signature « standards » (recipientSignatureProviders) ; noms relevés dans les guides publics de DocuSign, à confirmer
+# pour le compte du cabinet (AccountSignatureProviders::List) : réglables dans la fiche (paramètres ``fournisseur_aes`` et ``fournisseur_qes``).
+DOCUSIGN_FOURNISSEURS = {'avancee': 'UniversalSignaturePen_OpenTrust_Hash_TSP', 'qualifiee': 'docusign_eu_qualified_idnow_tsp'}
 class Youtrust(Adapter):
     provider = 'youtrust'
 
@@ -342,15 +349,19 @@ class Youtrust(Adapter):
                                multipart=({'nature': 'signable_document', 'parse_anchors': 'false'}, {'file': (d['nom'], d['contenu'], 'application/pdf')}))
             step('document', doc.get('id', ''))
             ids.append(doc['id'])
+        niveau = YOUSIGN_NIVEAUX.get(str(p.get('niveau_demande') or 'simple'), YOUSIGN_NIVEAUX['simple'])   # 5.6.121 (lot SG, SG3)
         for i, s in enumerate(p['signers']):
             fields = [{'document_id': ids[j], 'type': 'signature', 'page': int(c['page']), 'x': int(c['x']), 'y': int(c['y']),
                        'width': max(85, int(c['largeur'])), 'height': max(37, int(c['hauteur']))}
                       for j, d in enumerate(docs) for c in d.get('champs') or [] if int(c.get('signataire', -1)) == i]
             if not fields:
                 fields = [{'document_id': ids[0], 'type': 'signature', 'page': int(p.get('page', 1)), 'x': 70 + 160 * (i % 3), 'y': 700}]
+            info = {'first_name': s['first_name'], 'last_name': s['last_name'], 'email': s['email'], 'locale': 'fr'}
+            if s.get('telephone'):
+                info['phone_number'] = s['telephone']
+            mode = s.get('authentication', 'otp_email') if niveau[1] == 'otp_email' else niveau[1]
             out = self.request('POST', '/signature_requests/%s/signers' % rid, {
-                'info': {'first_name': s['first_name'], 'last_name': s['last_name'], 'email': s['email'], 'locale': 'fr'},
-                'signature_level': 'electronic_signature', 'signature_authentication_mode': s.get('authentication', 'otp_email'), 'fields': fields})
+                'info': info, 'signature_level': niveau[0], 'signature_authentication_mode': mode, 'fields': fields})
             step('signataire', (out or {}).get('id', ''), s['email'])
         act = self.request('POST', '/signature_requests/%s/activate' % rid, {})
         step('activation', rid)
@@ -578,13 +589,25 @@ class DocuSign(OAuthCodeMixin, Adapter):
         env = {'emailSubject': p['title'][:100], 'status': 'sent',
                'documents': [{'documentBase64': base64.b64encode(d['contenu']).decode(), 'name': d['nom'], 'fileExtension': 'pdf', 'documentId': str(j + 1)}
                              for j, d in enumerate(docs)],
-               'recipients': {'signers': [{'email': s['email'], 'name': '%s %s' % (s['first_name'], s['last_name']), 'recipientId': str(i + 1),
-                                           'routingOrder': str(s.get('order', 1)), 'tabs': {'signHereTabs': tabs(i)}} for i, s in enumerate(p['signers'])]},
+               'recipients': {'signers': [dict({'email': s['email'], 'name': '%s %s' % (s['first_name'], s['last_name']), 'recipientId': str(i + 1),
+                                                'routingOrder': str(s.get('order', 1)), 'tabs': {'signHereTabs': tabs(i)}}, **self._fournisseur(p, s))
+                                           for i, s in enumerate(p['signers'])]},
                'customFields': {'textCustomFields': [{'name': 'axiorhub_reference', 'value': p['reference'][:100], 'show': 'false'}]}}
         if p.get('expiration_jours'):
             env['notification'] = {'useAccountDefaults': 'false', 'expirations': {'expireEnabled': 'true', 'expireAfter': str(int(p['expiration_jours'])), 'expireWarn': '0'}}
         out = self.request('POST', '', env, url=api + '/envelopes')
         return {'remote_ref': out.get('envelopeId', ''), 'etat': out.get('status', 'sent'), 'documents_distants': [str(j + 1) for j in range(len(docs))]}
+
+    def _fournisseur(self, p, s):
+        """5.6.121 (lot SG, SG3) : signature avancée ou qualifiée par un fournisseur « standards » de DocuSign (à qualifier sur le compte)."""
+        code = str(p.get('niveau_demande') or '')
+        if code not in DOCUSIGN_FOURNISSEURS:
+            return {}
+        nom = str(self.ctx.params.get('fournisseur_' + ('aes' if code == 'avancee' else 'qes')) or DOCUSIGN_FOURNISSEURS[code])
+        fournisseur = {'signatureProviderName': nom}
+        if s.get('telephone'):
+            fournisseur['signatureProviderOptions'] = {'sms': s['telephone']}
+        return {'recipientSignatureProviders': [fournisseur]}
 
     def cap_signature_status(self, p):
         _, api = self._account()

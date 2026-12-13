@@ -274,6 +274,13 @@ def montant(centimes, devise='CAD', locale='fr-CA'):
     if locale == 'en-CA':
         symbole = {'CAD': '$', 'USD': 'US$', 'EUR': '€'}.get(devise, devise + ' ')
         return '%s%s%s.%02d' % (signe, symbole, _groupes(entier, ','), cents)
+    # 5.6.121 (lot PF) : formats des profils « cadrage seulement » (point décimal en anglais, point des milliers en allemand et en espagnol)
+    if locale in ('en-GB', 'en-US'):
+        symbole = {'GBP': '£', 'USD': '$', 'EUR': '€'}.get(devise, devise + ' ')
+        return '%s%s%s.%02d' % (signe, symbole, _groupes(entier, ','), cents)
+    if locale in ('de-DE', 'es-ES'):
+        symbole = {'EUR': '€', 'GBP': '£', 'USD': '$'}.get(devise, devise)
+        return '%s%s,%02d%s%s' % (signe, _groupes(entier, '.'), cents, _ESP, symbole)
     symbole = {'CAD': '$', 'USD': '$' + _ESP + 'US', 'EUR': '€'}.get(devise, devise)
     return '%s%s,%02d%s%s' % (signe, _groupes(entier, _ESP), cents, _ESP, symbole)
 

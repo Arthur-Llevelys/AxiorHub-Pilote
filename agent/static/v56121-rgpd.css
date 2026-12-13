@@ -1,0 +1,43 @@
+/* AxiorHub 5.6.121 (lots RG et QL) — registre RGPD du dossier, demandes des personnes, source « vie privée au Canada » (movahedi.ca).
+   Variables --ax-* existantes ; clair et sombre ; 390 px (aucun débordement horizontal : tableaux dans une zone défilante). */
+.rg121{display:grid;gap:12px;max-width:1100px;min-width:0}
+.rg121 h1{margin:0}
+.rg121 h2{margin:8px 0 4px;font-size:1.1rem}
+.rg121-table{overflow-x:auto;max-width:100%;min-width:0}
+.rg121-table table{border-collapse:collapse;width:100%;font-size:14px}
+.rg121-table caption{text-align:left;font-weight:600;padding:4px 0}
+.rg121-table th,.rg121-table td{border-bottom:1px solid var(--ax-line,#d0d7e2);padding:6px 8px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.rg121-form{display:grid;gap:8px;min-width:0;max-width:760px}
+.rg121-champ{display:grid;gap:3px;min-width:0;font-size:14px}
+.rg121-champ input,.rg121-champ select,.rg121-champ textarea{min-height:32px;padding:4px 8px;font:inherit;border:1px solid var(--ax-line,#d0d7e2);border-radius:6px;
+  background:var(--ax-card,#fff);color:var(--ax-ink,#1b2430);box-sizing:border-box;width:100%;min-width:0}
+.rg121-aide{font-size:13px;color:var(--ax-muted,#4b5563)}
+.rg121-groupe{border:1px solid var(--ax-line,#d0d7e2);border-radius:8px;padding:8px 12px;margin:0;min-width:0;display:grid;gap:4px}
+.rg121-case{display:flex;gap:6px;align-items:flex-start;font-size:14px}
+.rg121-bases,.rg121-dest,.rg121-historique{margin:4px 0;padding-left:18px;font-size:14px}
+.rg121-proposee{padding:6px 8px;border-left:3px solid #d4a106;background:#fff8d6;color:#5a4300;margin:0}
+.rg121-retard{color:#b42318;font-weight:600}
+.rg121-rappels{padding:8px 12px;border:1px solid #f3c99b;border-radius:8px;background:#fff4e5;color:#7a3a00}
+.rg121-rappels ul{margin:4px 0;padding-left:18px}
+.rg121-resume{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:6px 12px;margin:0}
+.rg121-resume div{min-width:0}
+.rg121-resume dt{font-size:13px;color:var(--ax-muted,#4b5563)}
+.rg121-resume dd{margin:0;overflow-wrap:anywhere}
+.rg121-reponse{white-space:pre-wrap;overflow-wrap:anywhere;padding:8px 10px;border:1px solid var(--ax-line,#d0d7e2);border-radius:6px;background:var(--ax-card,#fff);
+  font:inherit;font-size:14px;max-width:760px}
+.rg121-sous{border:1px solid var(--ax-line,#d0d7e2);border-radius:8px;padding:6px 10px;min-width:0}
+.rg121-sous summary{cursor:pointer;font-weight:600}
+.rg121-source{font-size:13px}
+.rg121-secondaire .ax-btn{background:transparent;color:inherit;border:1px solid var(--ax-line,#d0d7e2)}
+.vpca-mention{font-size:13px;color:var(--ax-muted,#4b5563);font-style:italic;margin:6px 0 0}
+.vpca-table td{font-size:14px}
+.vpca-pistes,.vpca-resultats,.vpca-journal{margin:4px 0;padding-left:18px;font-size:14px;overflow-wrap:anywhere}
+.vpca-recherche{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;min-width:0}
+.vpca-recherche .d98-champ{flex:1 1 200px;min-width:0}
+.vpca-recherche .vpca-resultats,.vpca-recherche .d97-statut{flex:1 1 100%}
+.vpca-rappel{padding:6px 8px;border-left:3px solid #2f6fb3;background:var(--ax-card,#eef4fb);margin:0 0 8px;overflow-wrap:anywhere}
+@media (prefers-color-scheme:dark){
+  .rg121-proposee{background:#3a3210;color:#f3e3a1}
+  .rg121-rappels{background:#3b2a16;color:#f6d3ab;border-color:#7a5326}
+  .rg121-retard{color:#ff8a80}
+}

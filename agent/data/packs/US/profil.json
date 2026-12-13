@@ -1,0 +1,63 @@
+{
+ "schema": 1,
+ "piece": "profil",
+ "version": 1,
+ "code": "US",
+ "libelles": {
+  "fr": "Droit des États-Unis (État à préciser)",
+  "en": "United States law (state to be specified)",
+  "de": "Recht der Vereinigten Staaten (Bundesstaat anzugeben)",
+  "es": "Derecho de los Estados Unidos (estado por precisar)"
+ },
+ "langues": [
+  "en"
+ ],
+ "locale": "en-US",
+ "fuseau": "America/New_York",
+ "devise": "USD",
+ "pays": "US",
+ "donnees_personnelles": "selon l’État et le domaine",
+ "formats": {
+  "telephone": "—",
+  "code_postal": "—",
+  "date": "AAAA-MM-JJ",
+  "banque": "routing number, account number"
+ },
+ "sources": [
+  {
+   "nom": "United States Code (Office of the Law Revision Counsel)",
+   "url": "https://uscode.house.gov/"
+  },
+  {
+   "nom": "Electronic Code of Federal Regulations",
+   "url": "https://www.ecfr.gov/"
+  },
+  {
+   "nom": "CourtListener",
+   "url": "https://www.courtlistener.com/"
+  }
+ ],
+ "vocabulaire": {
+  "avocat": "attorney",
+  "acte_introductif": "complaint",
+  "ecritures": "brief ; motion"
+ },
+ "institutions": [
+  {
+   "nom": "State courts",
+   "role": "juridictions de l’État (organisation propre à chaque État)"
+  },
+  {
+   "nom": "United States District Court",
+   "role": "première instance fédérale"
+  },
+  {
+   "nom": "United States Court of Appeals",
+   "role": "appel fédéral"
+  },
+  {
+   "nom": "Supreme Court of the United States",
+   "role": "dernier ressort"
+  }
+ ]
+}

@@ -26,7 +26,10 @@ from .common import Stop, load_matters, matter_display
 from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 SETTINGS = 'relances5636:reglages'
-DEFAULTS = {'enabled': True, 'hour': 8, 'grace_days': 3, 'interval_days': 10, 'max_level': 3, 'paliers': [15, 30, 60], 'factures_internes': True, 'accuse_paiement': True}
+DEFAULTS = {'enabled': True, 'hour': 8, 'grace_days': 3, 'interval_days': 10, 'max_level': 3, 'paliers': [15, 30, 60], 'factures_internes': True, 'accuse_paiement': True,
+            'modele': 'gradue'}   # 5.6.121 (lot FA, décision 3) : relance amiable, relance appuyée, mise en demeure ; « doux » : ton de la 5.6.88
+MODELES = {'gradue': 'Gradué : relance amiable, relance appuyée, mise en demeure à relire et signer',
+           'doux': 'Doux : trois rappels, sans mise en demeure ni pénalités (ton de la 5.6.88)'}
 LEVELS = {1: 'Rappel courtois', 2: 'Relance', 3: 'Dernière relance avant mise en demeure'}
 PALIERS = {1: 'Rappel courtois', 2: 'Deuxième rappel', 3: 'Dernier rappel'}   # 5.6.88 : factures internes, ton adapté au client d'un avocat
 INTERNAL = 'b53:'
@@ -46,7 +49,8 @@ def schema(desk):
     # 5.6.37 (audit F13, F14, F15) : envoi confirmé, contrôle du solde avant dépôt, routine du jour récupérable
     cols = {r[1] for r in desk.db.execute('PRAGMA table_info(relances5636)')}
     for name, decl in (('sent_at', "TEXT NOT NULL DEFAULT ''"), ('checked_at', "TEXT NOT NULL DEFAULT ''"), ('check_note', "TEXT NOT NULL DEFAULT ''"),
-                       ('generated_body', "TEXT NOT NULL DEFAULT ''"), ('previous_balance', "TEXT NOT NULL DEFAULT ''")):
+                       ('generated_body', "TEXT NOT NULL DEFAULT ''"), ('previous_balance', "TEXT NOT NULL DEFAULT ''"),
+                       ('notes', "TEXT NOT NULL DEFAULT ''")):   # 5.6.121 (lot FA) : notes à l'avocat (mentions retenues, échéances), jamais envoyées
         if name not in cols:
             desk.db.execute('ALTER TABLE relances5636 ADD COLUMN %s %s' % (name, decl))
     # un seul projet ouvert (à valider ou déposé, en attente de confirmation) par facture ; les projets écartés restent tracés
@@ -77,6 +81,8 @@ def save_settings(desk, data, owner='cabinet'):
         cur['factures_internes'] = bool(data.get('factures_internes'))
         cur['accuse_paiement'] = bool(data.get('accuse_paiement'))
         cur['paliers'] = _paliers(data)
+        if str(data.get('modele') or '') in MODELES:               # 5.6.121 (lot FA) : modèle des relances des factures internes
+            cur['modele'] = str(data['modele'])
     for k, lo, hi in (('hour', 5, 12), ('grace_days', 0, 60), ('interval_days', 3, 60), ('max_level', 1, 3)):
         if str(data.get(k, '')).strip():
             try:
@@ -278,7 +284,39 @@ def internal_state(desk, row, balance=None):
     balance = fact.invoice_balance(desk, row['id']) if balance is None else balance
     if balance <= 0 or row['payment_state'] == 'reglee':
         return 'facture réglée'
-    return ''
+    return _arret56121(desk, row['id'])
+
+
+def _montant_cabinet(desk, fees, cents):
+    """5.6.121 (lot QC) : solde d'une facture interne dans la devise du profil du cabinet (euros pour le droit français, dollars canadiens au
+    Québec) ; panne : format d'avant."""
+    try:
+        from . import facturation56121
+        return facturation56121.fmt_cabinet(desk, cents)
+    except Exception:   # noqa: BLE001
+        return fees.fmt(cents)
+
+
+def _arret56121(desk, doc_id):
+    """5.6.121 (lot FA, FA7) : échéancier accordé, promesse de paiement datée, règlement repéré dans un relevé bancaire en cours de
+    rapprochement, facture réglée selon Pennylane. Contrôle indisponible : aucune suspension ajoutée (les arrêts historiques restent)."""
+    try:
+        from . import facturation56121
+        return facturation56121.motif_arret_relance(desk, doc_id)
+    except Exception:   # noqa: BLE001
+        return ''
+
+
+def _texte_interne(desk, s, level, row, amount, due, sign, reminded):
+    """5.6.121 (lot FA) : texte d'une facture interne selon le modèle choisi ; (objet, corps, notes)."""
+    if s.get('modele', 'gradue') == 'gradue':
+        try:
+            from . import facturation56121
+            return facturation56121.texte_relance(desk, level, row, amount, due, sign, reminded)
+        except Exception:   # noqa: BLE001 — texte gradué indisponible : ton doux de la 5.6.88 (jamais une relance perdue ni plus dure que prévu)
+            desk.audit('relances56121_texte_indisponible', {'invoice': row['id'], 'level': level})
+    subject, body = _text_cabinet(level, row['number'], amount, due, sign, reminded)
+    return subject, body, None                                 # modèle doux : aucune note (la colonne reste vide)
 
 
 def _suspension5697(desk):
@@ -318,13 +356,14 @@ def _prepare_internal(desk, s, today, sign):
         if marks and (today - datetime.fromisoformat(max(marks)).astimezone(_tz(desk)).date()).days < int(s['interval_days']):
             continue
         balance = fact.invoice_balance(desk, row['id'])       # solde relu au moment de préparer
-        amount = fees.fmt(balance)
+        amount = _montant_cabinet(desk, fees, balance)
         reminded = any(h['state'] == 'envoyee' for h in history)
-        subject, body = _text_cabinet(level, row['number'], amount, due, sign, reminded)
+        subject, body, notes = _texte_interne(desk, s, level, row, amount, due, sign, reminded)
         now = datetime.now(timezone.utc).isoformat()
         cur = desk.db.execute('INSERT OR IGNORE INTO relances5636(invoice,number,client_id,matter,level,recipient,subject,body,balance,currency,due_date,state,'
-                              'created,updated,generated_body) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-                              (ident, row['number'], '', row['matter'], level, internal_recipient(desk, row['matter']), subject, body, amount, 'EUR', due, 'a_valider', now, now, body))
+                              'created,updated,generated_body,notes) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                              (ident, row['number'], '', row['matter'], level, internal_recipient(desk, row['matter']), subject, body, amount, 'EUR', due, 'a_valider', now, now, body,
+                               '' if notes is None else json.dumps(notes, ensure_ascii=False)))
         created += cur.rowcount
     desk.db.commit()
     return created
@@ -429,7 +468,7 @@ def _check_internal(desk, row):
     motif = internal_state(desk, doc, balance)
     if motif:
         return 'perimee', motif
-    amount = fees.fmt(balance)
+    amount = _montant_cabinet(desk, fees, balance)
     desk.db.execute('UPDATE relances5636 SET checked_at=?, check_note=? WHERE id=?', (datetime.now(timezone.utc).isoformat(), 'solde_reverifie', row['id']))
     return ('modifiee', amount) if amount != row['balance'] else ('ok', amount)
 
@@ -496,7 +535,11 @@ def deposit(desk, rid, data, owner='cabinet', http=None):
             sign = (desk.c.get('mail') or {}).get('from_name') or 'Le cabinet'
             if str(row['invoice']).startswith(INTERNAL):
                 reminded = bool(desk.db.execute("SELECT 1 FROM relances5636 WHERE invoice=? AND state='envoyee'", (row['invoice'],)).fetchone())
-                subject, body = _text_cabinet(row['level'], row['number'], info, row['due_date'], sign, reminded)
+                doc = desk.db.execute('SELECT * FROM b53_documents WHERE id=?', (row['invoice'][len(INTERNAL):],)).fetchone()
+                if doc is not None:
+                    subject, body, _notes = _texte_interne(desk, settings(desk), row['level'], doc, info, row['due_date'], sign, reminded)
+                else:
+                    subject, body = _text_cabinet(row['level'], row['number'], info, row['due_date'], sign, reminded)
             else:
                 cached = desk.db.execute('SELECT invoice_url FROM invoice_ninja_cache_v310 WHERE id=?', (row['invoice'],)).fetchone()
                 subject, body = _text(row['level'], row['number'] or row['invoice'], info, row['due_date'], cached['invoice_url'] if cached else '', sign)
@@ -509,6 +552,8 @@ def deposit(desk, rid, data, owner='cabinet', http=None):
             else 'Le projet a été actualisé : relisez-le, cochez « J’ai relu » puis déposez.'))
     if row['state'] == 'a_relire' and str(data.get('relu') or '') not in ('1', 'true', 'on', 'True'):
         raise Qualified('relance_a_relire', precision='Nouveau solde : %s. Cochez « J’ai relu la relance avec ce solde » avant de la déposer.' % row['balance'])
+    if _mise_en_demeure(desk, row) and str(data.get('signe') or '') not in ('1', 'true', 'on', 'True'):   # 5.6.121 (lot FA) : relue et signée par l'avocat
+        raise Qualified('relance_a_signer', precision='Mise en demeure : cochez « J’ai relu ce projet et je le signerai » avant de le déposer. Rien n’est envoyé.')
     from html import escape
     from .webmail5628 import save
     out = save(desk, {'mode': 'nouveau', 'to': to, 'subject': subject,
@@ -579,6 +624,8 @@ def page_html(desk, prefix, args):
              '<label>Premier<input type="number" name="palier_1" min="1" max="365" value="%s"></label><label>Deuxième<input type="number" name="palier_2" min="1" max="365" value="%s"></label>'
              '<label>Troisième<input type="number" name="palier_3" min="1" max="365" value="%s"></label></fieldset>'
              '<label class="e5636-switch"><input type="checkbox" name="accuse_paiement"%s> Proposer un accusé à chaque règlement (projet à relire, jamais envoyé seul)</label>'
+             '<label>Relances des factures émises dans AxiorHub<select name="modele">' + ''.join(   # 5.6.121 (lot FA) : trois paliers gradués (décision 3)
+                 '<option value="%s"%s>%s</option>' % (k, ' selected' if k == s.get('modele') else '', e(v)) for k, v in MODELES.items()).replace('%', '%%') + '</select></label>'
              '<button class="ax-btn" type="submit">Enregistrer</button></form>'
              '<form class="m5-form m5-inline" data-api="m5636/relances/preparer" data-reload="1"><button class="ax-btn ghost" type="submit">'
              'Préparer maintenant</button></form></details>') % (
@@ -596,12 +643,14 @@ def page_html(desk, prefix, args):
                  '<form class="m5-form" data-api="m5636/relances/deposer" data-reload="1"><input type="hidden" name="id" value="%d">'
                  '<label>Destinataire<input type="email" name="recipient" value="%s" placeholder="adresse du client"></label>'
                  '<label>Objet<input name="subject" value="%s"></label><label>Message<textarea name="body" rows="10">%s</textarea></label>%s'
+                 + (_notes_html(r) + ('<label class="e5636-switch fa121-signe"><input type="checkbox" name="signe" value="1"> J’ai relu ce projet de mise en demeure et je le '
+                                      'signerai</label>' if _mise_en_demeure(desk, r) else '')).replace('%', '%%') +
                  '<div class="ax-actions"><button class="ax-btn" type="submit">Déposer dans Brouillons</button>'
                  '<button class="ax-btn ghost" type="submit" data-extra="ecarter=1">Écarter</button>'
                  '<button class="ax-btn ghost" type="submit" data-extra="exclure=1" data-confirm="Ne plus relancer cette facture ?">Ne plus relancer</button>'
                  '<button class="ax-btn ghost" type="submit" data-extra="litige=1" data-confirm="Marquer cette facture en litige et ne plus la relancer ?">Facture en litige</button>'
-                 '</div></form></article>') % (
-            e(r['number'] or r['invoice']), e(r['balance']), e(_level_label(r)), e(r['due_date']),
+                 '</div></form>' + _suspendre_html(r).replace('%', '%%') + '</article>') % (
+            e(r['number'] or r['invoice']), e(r['balance']), e(_level_label(r, desk)), e(r['due_date']),
             e(labels.get(r['matter'], 'dossier non relié') if r['matter'] else 'dossier non relié'), r['id'], e(r['recipient'], quote=True),
             e(r['subject'], quote=True), e(r['body']), _review_html(r))
     sent = [r for r in desk.db.execute("SELECT * FROM relances5636 WHERE state='deposee' ORDER BY updated DESC").fetchall() if r['matter'] not in hidden]
@@ -611,12 +660,58 @@ def page_html(desk, prefix, args):
                     ('<li><strong>Facture %s</strong> — %s · déposée le %s<form class="m5-form m5-inline" data-api="m5636/relances/envoi" data-reload="1">'
                      '<input type="hidden" name="id" value="%d"><button class="ax-btn ghost" type="submit">Marquer comme envoyée</button>'
                      '<button class="ax-btn ghost" type="submit" data-extra="non_envoyee=1">Non envoyée</button></form></li>') % (
-                        e(r['number'] or r['invoice']), e(_level_label(r)), e(r['updated'][:10]), r['id']) for r in sent)
+                        e(r['number'] or r['invoice']), e(_level_label(r, desk)), e(r['updated'][:10]), r['id']) for r in sent)
     return html
 
 
-def _level_label(r):
+def _level_label(r, desk=None):
+    if str(r['invoice']).startswith(INTERNAL) and 'notes' in r.keys() and r['notes'] and desk is not None and settings(desk).get('modele') == 'gradue':
+        from .facturation56121 import PALIERS as _graduees   # 5.6.121 (lot FA) : relance amiable, appuyée, mise en demeure
+        return _graduees.get(r['level'], '')
     return (PALIERS if str(r['invoice']).startswith(INTERNAL) else LEVELS).get(r['level'], '')
+
+
+def _mise_en_demeure(desk, r):
+    """5.6.121 (lot FA) : projet de mise en demeure (dernier palier gradué d'une facture interne) : signature de l'avocat exigée avant dépôt."""
+    return bool(str(r['invoice']).startswith(INTERNAL) and int(r['level']) == 3 and 'notes' in r.keys() and r['notes']
+                and settings(desk).get('modele') == 'gradue')
+
+
+def _notes_html(r):
+    """5.6.121 (lot FA) : notes à l'avocat (mentions retenues selon la qualité du client, échéances avant toute suspension) ; jamais envoyées."""
+    try:
+        notes = json.loads(r['notes'] or '[]') if 'notes' in r.keys() else []
+    except ValueError:
+        notes = []
+    if not notes:
+        return ''
+    return '<div class="fa121-notes" role="note"><strong>Pour vous (non envoyé) :</strong><ul>%s</ul></div>' % ''.join('<li>%s</li>' % e(str(n)) for n in notes)
+
+
+def _suspendre_html(r):
+    """5.6.121 (lot FA, FA7) : échéancier accordé ou promesse de paiement datée (facture interne)."""
+    if not str(r['invoice']).startswith(INTERNAL):
+        return ''
+    return ('<details class="fa121-suspendre"><summary>Échéancier accordé ou promesse de paiement</summary><form class="m5-form" data-api="m5636/relances/suspendre" '
+            'data-reload="1"><input type="hidden" name="invoice" value="%s"><label>Nature<select name="nature"><option value="echeancier">Échéancier accordé</option>'
+            '<option value="promesse">Promesse de paiement datée</option></select></label><label>Jusqu’au (obligatoire pour une promesse)<input type="date" '
+            'name="jusqu_au"></label><label>Motif ou détail<input name="motif" maxlength="300"></label><button class="ax-btn ghost" type="submit">Suspendre les '
+            'relances</button></form></details>' + _infos56121(r).replace('%', '%%')) % e(r['invoice'], quote=True)
+
+
+def _infos56121(r):
+    """5.6.121 (lot FA) : date de transmission au service (marché public), réception du compte et conciliation (Québec), action en recouvrement."""
+    from html import escape
+    doc = escape(str(r['invoice'])[len(INTERNAL):], quote=True)
+    return ('<details class="fa121-infos-facture"><summary>Informations de la facture (marché public, Québec)</summary><form class="m5-form" '
+            'data-api="m5653/fa56121/facture/infos" data-reload="1"><input type="hidden" name="document" value="%s"><label>Facture transmise au service le '
+            '(marché public)<input type="date" name="transmise_le"></label><label>Compte reçu par le client le (Québec)<input type="date" name="recu_compte_le"></label>'
+            '<label>Conciliation (Québec)<select name="conciliation"><option value="aucune">Aucune demande de conciliation</option><option value="demandee">'
+            'Conciliation demandée ou en cours</option><option value="arbitrage">Arbitrage demandé ou en cours</option><option value="terminee">Conciliation ou '
+            'arbitrage terminé</option></select></label><label class="e5636-switch"><input type="checkbox" name="autorisation_syndic" value="1"> Le syndic a autorisé '
+            'une action avant l’expiration du délai</label><button class="ax-btn ghost" type="submit">Enregistrer</button></form><form class="m5-form" '
+            'data-api="m5653/fa56121/recouvrement"><input type="hidden" name="document" value="%s"><button class="ax-btn ghost" type="submit">Proposer la suite '
+            '(action en recouvrement)</button></form></details>') % (doc, doc)
 
 
 def _review_html(r):
@@ -629,11 +724,14 @@ def _review_html(r):
                                e((r['checked_at'] or '')[:16].replace('T', ' ')), e(r['balance']))
 
 
-def api_post(desk, route, data, owner):
+def api_post(desk, route, data, owner, role='avocat'):   # 5.6.121 (lot FA) : rôle transmis par ``fonctions5636`` (avocat ou administrateur)
     if route == 'relances/envoi':   # 5.6.37 (audit F13)
         return confirm_sent(desk, data.get('id'), owner, sent=not data.get('non_envoyee'))
     if route == 'relances/reglages':
         return save_settings(desk, data, owner)
+    if route == 'relances/suspendre':                          # 5.6.121 (lot FA, FA7) : échéancier accordé, promesse de paiement datée
+        from . import facturation56121
+        return facturation56121.suspendre_relance(desk, (owner, role), data)
     if route == 'relances/preparer':
         return prepare(desk, refresh=configured(desk))        # 5.6.88 : Invoice Ninja facultatif
     if route == 'relances/deposer':

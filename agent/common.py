@@ -269,6 +269,7 @@ class HTTP:
         from . import __version__
         self.headers = {'User-Agent': 'AxiorHub-Pilote/%s (+https://github.com/Arthur-Llevelys/AxiorHub-Pilote)' % __version__}
         self.last_headers = {}
+        self.last_cookies = []   # 5.6.121 (lot PI) : en-têtes Set-Cookie de la dernière réponse, tous gardés (session de l’API de l’INPI)
         if username is not None:
             self.headers['Authorization'] = 'Basic ' + base64.b64encode(
                 (username + ':' + password).encode()).decode()
@@ -296,6 +297,7 @@ class HTTP:
                 suivi.commencer()
             with self.opener.open(req, timeout=self.timeout) as r:
                 self.last_headers = {k: v for k, v in r.headers.items()}   # 5.6.14 : en-têtes de réponse (session MCP)
+                self.last_cookies = list(r.headers.get_all('Set-Cookie') or []) if hasattr(r.headers, 'get_all') else []   # 5.6.121 (lot PI)
                 raw = r.read(limit + 1)
                 if len(raw) > limit:
                     raise Stop('reponse_trop_volumineuse')

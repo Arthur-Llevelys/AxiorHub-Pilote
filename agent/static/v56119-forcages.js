@@ -324,8 +324,10 @@
     var rangee = roue.parentNode, envoi = dock.querySelector('#ws-ai-send');
     function ranger() {   // la roue reste JUSTE avant « Envoyer l'instruction », même quand un autre script ajoute un bouton à la ligne
       if (!envoi || envoi.parentNode !== rangee) { return; }
+      // 5.6.121 (lot RR) : « Réponse rapide » est collée à gauche d'« Envoyer » ; la roue se range juste avant ce groupe
+      var rapide = rangee.querySelector('#ws-ai-rapide'), cible = rapide && rapide.parentNode === rangee && rapide.nextElementSibling === envoi ? rapide : envoi;
       var avant = panneau && panneau.parentNode === rangee ? panneau : roue;
-      if (avant.nextElementSibling !== envoi) { rangee.insertBefore(roue, envoi); if (panneau && panneau.parentNode === rangee) { rangee.insertBefore(panneau, envoi); } }
+      if (avant.nextElementSibling !== cible) { rangee.insertBefore(roue, cible); if (panneau && panneau.parentNode === rangee) { rangee.insertBefore(panneau, cible); } }
     }
     ranger();
     new MutationObserver(ranger).observe(rangee, { childList: true });

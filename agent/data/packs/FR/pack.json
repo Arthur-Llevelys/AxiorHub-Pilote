@@ -1,0 +1,30 @@
+{
+ "schema": 1,
+ "piece": "pack",
+ "code": "FR",
+ "version": 1,
+ "libelles": {
+  "fr": "Droit français",
+  "en": "French law",
+  "de": "Französisches Recht",
+  "es": "Derecho francés"
+ },
+ "langue": "fr",
+ "niveau": "modules",
+ "relecture": {
+  "statut": "non relu"
+ },
+ "description": "Droit avec modules métier vérifiés : le pack renvoie aux modules existants du logiciel.",
+ "renvois_trames": [
+  "fr_questionnaire_mission",
+  "fr_note_consultation",
+  "fr_suivi_obligations"
+ ],
+ "trames": {},
+ "empreintes": {
+  "cadrage.json": "sha256:2c1c1ffc47452b311a43805bfff06e8d1d983b7e68f212401380f0427e0c42c2",
+  "metier.json": "sha256:c87f0d9bbab5cd3d38b4e7a7084e58ef22bd86c69b4f477c57f865972db33847",
+  "playbook.json": "sha256:2cce043f0ebb2741190e67075e60097d961b7b652ea064965df3493ab5ebfaf8",
+  "profil.json": "sha256:2c9ff0453afe1826f7373a8d0e69523d43d298461ab193586acc7391e45057c7"
+ }
+}

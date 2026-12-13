@@ -1,0 +1,43 @@
+{
+ "schema": 1,
+ "piece": "playbook",
+ "code": "GB-EAW",
+ "version": 1,
+ "langue": "en",
+ "statut_relecture": "non relu",
+ "domaine": "contrats",
+ "mention": "Playbook neutre minimal, à adapter et à faire relire par un avocat de ce droit ; aucun article n’est cité.",
+ "renvoi": "",
+ "regles": [
+  {
+   "cle": "scope",
+   "titre": "Scope of services",
+   "position": "The scope of the services is described precisely and verifiably.",
+   "acceptable": "Reference to a dated and signed schedule forming part of the agreement.",
+   "repli": "A minimum list of deliverables, the rest by variation.",
+   "motif": "An unclear scope makes a breach hard to prove.",
+   "risque": "moyen",
+   "a_adapter": true
+  },
+  {
+   "cle": "price",
+   "titre": "Price and payment terms",
+   "position": "The price is fixed or objectively determinable; due date and payment period are set out.",
+   "acceptable": "Price review only under an objective, capped formula.",
+   "repli": "Fixed price for a first phase.",
+   "motif": "Price is a frequent source of disputes.",
+   "risque": "moyen",
+   "a_adapter": true
+  },
+  {
+   "cle": "law_jurisdiction",
+   "titre": "Governing law and jurisdiction",
+   "position": "Governing law and jurisdiction are expressly agreed.",
+   "acceptable": "Arbitration clause if both parties wish.",
+   "repli": "Note to the lawyer: check the choice of law.",
+   "motif": "Without agreement, the governing law remains uncertain.",
+   "risque": "eleve",
+   "a_adapter": true
+  }
+ ]
+}

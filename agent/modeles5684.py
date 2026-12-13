@@ -66,8 +66,22 @@ def migrer56108(desk):
     du cabinet ; ancien code « EN » → « UK-EAW » ; date de réexamen des versions déjà validées = validation + un an (au-delà : à revoir, la sélection
     autonome les écarte). Idempotent (marqueur ``qualification``)."""
     from . import bibliotheque5639 as lib
+    import sqlite3
     lib.schema(desk)
-    rows = desk.db.execute("SELECT * FROM template_versions5684 WHERE qualification='' LIMIT 2000").fetchall()
+    sql = "SELECT * FROM template_versions5684 WHERE qualification='' LIMIT 2000"
+    try:
+        rows = desk.db.execute(sql).fetchall()
+    except sqlite3.OperationalError as exc:
+        # 5.6.121 (essai n° 2) : base remplacée (restauration) ou lue sur un état antérieur alors que le registre est noté « prêt » dans ce processus :
+        # les colonnes sont recontrôlées puis la lecture refaite, comme ``bibliotheque5639._query`` (jamais une page d'arrêt au démarrage).
+        if 'no such' not in str(exc):
+            raise
+        oublier_schema(desk)
+        lib._READY.discard(lib._key(desk))
+        desk.db.commit()
+        lib.schema(desk)
+        schema(desk)
+        rows = desk.db.execute(sql).fetchall()
     if not rows:
         return 0
     cab = {r['id']: r for r in desk.db.execute('SELECT * FROM bibliotheque5639')}
@@ -136,6 +150,13 @@ def _colonnes(desk):
 
 
 _READY_Q56108 = set()
+
+
+def oublier_schema(desk):
+    """5.6.121 : les contrôles de colonnes du registre seront refaits pour cette base (base remplacée ou recréée dans le même processus)."""
+    key = str((getattr(desk, 'c', None) or {}).get('state_dir') or id(desk.db))
+    _READY56108.discard(key)
+    _READY_Q56108.discard(key)
 
 
 def _colonnes_questionnaire56108(desk):

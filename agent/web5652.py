@@ -205,7 +205,7 @@ def routines_block(desk, auth, prefix, role=None, compact=False, formulaires_dif
             matters = []
     cards, strip = [], []
     for r in data['routines']:
-        if r['task_type'] in rt.TYPES_FERMES:   # 5.6.109 (lot B) : agents IA et rappel de rendez-vous ont leurs propres cartes (montage ci-dessous)
+        if r['task_type'] in rt.TYPES_FERMES or r['task_type'] in rt.TYPES_AGENT:   # 5.6.109 (lot B), 5.6.121 (lot AG) : cartes propres (montage ci-dessous)
             continue
         legacy = r['legacy_kind']
         nxt = r['next'][0]['label'] if r['next'] else ''
@@ -275,6 +275,7 @@ def routines_block(desk, auth, prefix, role=None, compact=False, formulaires_dif
     from .routine_message56106 import monter_cartes as _o106; _o106(desk, prefix, owner, role, compact, cards, strip)   # 5.6.106 (lot O) : routines « sur message » (pause, modifier, supprimer, historique)
     from .bland56109 import monter_cartes as _b109; _b109(desk, prefix, owner, role, compact, cards, strip)   # 5.6.109 (lot B) : agents IA et rappel de rendez-vous (état réel)
     from .collecte_portail56109 import monter_cartes as _g4; _g4(desk, prefix, owner, role, compact, cards, strip)   # 5.6.109 (lot G4) : collecte de portail, offre et PDF joint, documents Pappers
+    from .agents56121 import monter_cartes as _ag121; _ag121(desk, prefix, owner, role, compact, cards, strip)   # 5.6.121 (lot AG) : agents créés en une phrase ou depuis la galerie
     if compact:   # 5.6.118 : le bandeau replié ne montre que les routines actives (les autres restent dans « Détail », avec leur état)
         strip = [li for li in strip if 'r99-pause' not in li.split('>', 1)[0]]
     paused = bool(desk.settings('missions567:pause', False))
@@ -282,6 +283,8 @@ def routines_block(desk, auth, prefix, role=None, compact=False, formulaires_dif
     if role in ('administrateur', 'avocat'):
         add = '<details class="r52-add" id="r52-add"><summary class="ax-btn">Ajouter une routine</summary>%s</details>' % (
             _formulaire_differe(prefix) if formulaires_differes else _form(desk, prefix, 'routine/creer', None, matters))
+        # 5.6.121 (lot AG) : galerie « Agents prêts à l'emploi » et création d'un agent en une phrase
+        add += '<a class="ax-btn ghost" href="%s" data-ag121-galerie-lien>Agents prêts à l’emploi</a>' % e(prefix + '/agents-ia#ag121-galerie', quote=True)
     if compact:
         return ('<section class="c5614-routines r52 r99-bandeau" id="c5614-routines" aria-label="Mes routines | Mes agents IA"><div class="r99-ligne">'
                 '<h2 class="r99-titre">Mes routines | Mes agents IA</h2><ul class="r99-liste">%s</ul></div>'

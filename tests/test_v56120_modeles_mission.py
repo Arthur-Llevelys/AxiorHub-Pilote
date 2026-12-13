@@ -349,20 +349,30 @@ class Prospect(Base):
         pieces = list(brouillons()[0][2].iter_attachments())
         self.assertEqual(hashlib.sha256(pieces[0].get_payload(decode=True)).hexdigest(), m['livrables']['lettre_pdf']['sha256'])
 
-    def test_P8_sans_modele_valide_etape_bloquee_lisible_puis_reprise(self):
+    def test_P8_sans_modele_valide_trame_par_defaut_dite_puis_modele_du_cabinet(self):
+        # 5.6.121 (lot PM, PM2) : au premier usage, la mission ne bloque plus faute de modèle validé : la lettre est préparée sur la trame
+        # PAR DÉFAUT et le résultat le dit ; dès que le modèle du cabinet est validé, une nouvelle mission l'utilise (il prime).
         self.cabinet()
         c = self.lancer('prospect', context={'mail_key': self.courriel()})
         c = self.repondre(c, {'prestation': 'Conditions générales de vente', 'niveau': 'Standard'})
         c = self.retenir_tout(c)
         c = self.completer(c)
-        self.assertEqual(self.etape(c, 'lettre')['etat'], 'bloque')
-        self.assertIn('Lettre de mission', self.etape(c, 'lettre')['message'])
-        self.assertEqual(c['modele120']['etat'], 'partielle')
-        self.assertNotEqual(c['modele120']['etat'], 'a_valider')
-        self.assertFalse(c['modele120']['validation'])
+        e = self.etape(c, 'lettre')
+        self.assertEqual(e['etat'], 'fait', e['message'])
+        self.assertIn('trame par défaut', e['message'])
+        m = self.mission(c)
+        self.assertTrue(m['livrables']['lettre_word'].get('trame_defaut'))
+        self.assertIn('trame par défaut', m['livrables']['lettre_word']['nom'])
+        self.assertTrue(any('Trame par défaut' in r for r in c['modele120']['reste_a_verifier']))
+        self.assertEqual(c['modele120']['etat'], 'a_valider', [(x['id'], x['etat'], x['message']) for x in c['modele120']['etapes']])
         self.modeles_valides()
-        c = MM.avancer(self.desk, AVOCAT[0], AVOCAT[1], c['id'], geste={'lettre': {}})
-        self.assertEqual(c['modele120']['etat'], 'a_valider')
+        c2 = self.lancer('prospect', context={'mail_key': self.courriel()})
+        c2 = self.repondre(c2, {'prestation': 'Conditions générales de vente', 'niveau': 'Standard'})
+        c2 = self.retenir_tout(c2)
+        c2 = self.completer(c2)
+        self.assertEqual(self.etape(c2, 'lettre')['etat'], 'fait')
+        self.assertNotIn('trame par défaut', self.etape(c2, 'lettre')['message'])
+        self.assertFalse(self.mission(c2)['livrables']['lettre_word'].get('trame_defaut'))
 
     def test_P9_validation_par_empreinte_et_ecart_relu(self):
         c = self.jusqu_au_brouillon()
@@ -535,15 +545,21 @@ class Conseil(Base):
         self.assertEqual(c['modele120']['etat'], 'a_valider', [(x['id'], x['etat'], x['message']) for x in c['modele120']['etapes']])
         self.assertEqual(MM.verifier(self.desk, AVOCAT[0], AVOCAT[1], c['id'])['modele120']['verification']['ecarts'], {})
 
-    def test_C3_sans_modele_du_cabinet_valide_bloque_lisiblement(self):
+    def test_C3_sans_modele_du_cabinet_valide_trame_par_defaut_dite(self):
+        # 5.6.121 (lot PM, PM2) : plus de blocage au premier usage : projet sur la trame par défaut, dit dans le message et le livrable
         self.nc.add(CONTRAT, docx_de(CLAUSES))
         c = self.lancer('conseil', documents=[CONTRAT])
         c = self.retenir_tout(c)
         c = self.repondre(c, {'client_nom': 'SAS KERVILAC', 'position_client': 'Vendeur ou prestataire', 'niveau': 'Simple'})
-        self.assertEqual(self.etape(c, 'projet')['etat'], 'bloque')
-        self.assertIn('modèle Word', self.etape(c, 'projet')['message'])
+        e = self.etape(c, 'projet')
+        self.assertEqual(e['etat'], 'fait', e['message'])
+        self.assertIn('trame par défaut', e['message'])
+        liv = self.mission(c)['livrables']['projet_word']
+        self.assertTrue(liv.get('trame_defaut'))
+        texte = '\n'.join(MM._texte_docx(self.nc.files[liv['chemin']]))
+        self.assertIn('Trame par défaut', texte)
+        self.assertIn('SAS KERVILAC', texte)
         self.assertEqual(self.etape(c, 'honoraires')['etat'], 'fait')      # branche indépendante
-        self.assertEqual(c['modele120']['etat'], 'partielle')
 
 
 # ================================================================================================ 5. parcours Contentieux, de bout en bout

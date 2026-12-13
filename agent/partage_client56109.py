@@ -667,6 +667,8 @@ def confirmer(desk, acteur_, pid, data, client=None, ocs=None):
             v = version_registre(desk, a, r['matter_id'], x['document_id'], x['version_id'])
             if v['sha256'] != x['sha256']:
                 raise Stop('version_modifiee_depuis_l_approbation')
+        from .collab56121 import exiger_validation   # 5.6.121 (lot CO) : versions validées au dernier niveau du circuit (inactif sans circuit)
+        exiger_validation(desk, 'partage', r['matter_id'], [x['sha256'] for x in ressources(desk, r['id'])], a.compte)
         if r['canal'] == 'paquet':
             raw, jeton = _paquet(desk, dict(r), client)
             empreinte = hashlib.sha256(raw).hexdigest()
@@ -1208,6 +1210,9 @@ def sortie(value, status='200 OK'):
 def erreur(ex, statuts=STATUTS, messages=MESSAGES):
     code = str(ex).split(':')[0]
     statut = statuts.get(code) or STATUTS.get(code) or ('404 Not Found' if code in ('audience_absente', 'evenement_absent') else '422 Unprocessable Entity')
+    if code.startswith('collab56121_'):   # 5.6.121 (lot CO) : partage refusé avant le dernier niveau de validation
+        from .collab56121 import MESSAGES as _m121co, STATUTS as _s121co
+        return sortie({'error': code, 'message': _m121co.get(code, code)}, _s121co.get(code, statut))
     return sortie({'error': code, 'message': messages.get(code) or MESSAGES.get(code) or code.replace('_', ' ')}, statut)
 
 

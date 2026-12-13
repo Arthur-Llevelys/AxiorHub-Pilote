@@ -1,0 +1,70 @@
+{
+ "schema": 1,
+ "piece": "profil",
+ "version": 1,
+ "code": "CA-QC",
+ "libelles": {
+  "fr": "Droit québécois et canadien (fédéral)",
+  "en": "Quebec and Canadian (federal) law",
+  "de": "Recht von Québec und kanadisches Bundesrecht",
+  "es": "Derecho de Quebec y derecho federal canadiense"
+ },
+ "langues": [
+  "fr",
+  "en"
+ ],
+ "locale": "fr-CA",
+ "fuseau": "America/Toronto",
+ "devise": "CAD",
+ "pays": "CA",
+ "donnees_personnelles": "Loi 25",
+ "formats": {
+  "telephone": "514 555-0100",
+  "code_postal": "H0H 0H0",
+  "date": "AAAA-MM-JJ",
+  "banque": "transit, institution, compte"
+ },
+ "sources": [
+  {
+   "nom": "LégisQuébec",
+   "url": "https://www.legisquebec.gouv.qc.ca/"
+  },
+  {
+   "nom": "Lois du Canada (Justice Canada)",
+   "url": "https://laws-lois.justice.gc.ca/"
+  },
+  {
+   "nom": "CanLII",
+   "url": "https://www.canlii.org/"
+  }
+ ],
+ "vocabulaire": {
+  "avocat": "avocat (Me)",
+  "acte_introductif": "demande introductive d’instance",
+  "ecritures": "actes de procédure",
+  "mission": "mandat",
+  "honoraires": "services professionnels"
+ },
+ "institutions": [
+  {
+   "nom": "Cour du Québec",
+   "role": "juridiction provinciale (chambre civile notamment)"
+  },
+  {
+   "nom": "Cour supérieure",
+   "role": "juridiction de droit commun du Québec"
+  },
+  {
+   "nom": "Cour d’appel du Québec",
+   "role": "appel"
+  },
+  {
+   "nom": "Cour fédérale",
+   "role": "matières fédérales attribuées"
+  },
+  {
+   "nom": "Cour suprême du Canada",
+   "role": "dernier ressort"
+  }
+ ]
+}

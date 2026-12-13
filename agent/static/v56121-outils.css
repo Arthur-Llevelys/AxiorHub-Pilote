@@ -1,0 +1,59 @@
+/* AxiorHub 5.6.121 (lots OT et AG) — page « Agents et outils de l'IA » (v56121-outils.js) : instruction et plan visible, propositions à
+   valider, galerie d'agents, fiche d'un agent, essai, catalogue des outils par niveau. Variables --ax-* existantes ; clair et sombre ; 390 px. */
+.ot121{display:grid;gap:14px;max-width:1100px;min-width:0}
+.ot121 [hidden]{display:none!important}
+.ot121 h1{margin:0}
+.ot121 h2{margin:0 0 6px;font-size:1.1rem}
+.ot121 h3{margin:0 0 4px;font-size:1rem}
+.ot121>section,.ot121>details{border:1px solid var(--ax-line,#d0d7e2);border-radius:8px;padding:10px 12px;background:var(--ax-card,#fff);min-width:0}
+.ot121-ligne{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;min-width:0}
+.ot121-champ{display:grid;gap:3px;flex:1 1 200px;min-width:0;font-size:14px}
+.ot121-champ input,.ot121-champ select,.ot121-champ textarea,.ag121-creer textarea{min-height:32px;padding:4px 8px;font:inherit;border:1px solid var(--ax-line,#d0d7e2);
+  border-radius:6px;background:var(--ax-card,#fff);color:var(--ax-ink,#1b2430);box-sizing:border-box;width:100%;min-width:0}
+.ag121-creer .ot121-ligne textarea{flex:1 1 260px}
+.ot121-statut{font-size:14px;color:var(--ax-muted,#4b5563);overflow-wrap:anywhere;margin:4px 0 0}
+.ot121-niveau{display:inline-block;padding:0 6px;border-radius:4px;font-size:12px;font-weight:600;vertical-align:baseline}
+.ot121-lire{background:#e6f4ea;color:#1e6b34}
+.ot121-preparer{background:#e8f0fe;color:#1a4fa0}
+.ot121-agir{background:#fdecea;color:#a1271b}
+.ot121-etapes,.ot121-propositions ul{margin:6px 0;padding-left:0;list-style:none;display:grid;gap:6px}
+.ot121-etape,.ot121-prop{padding:6px 8px;border:1px solid var(--ax-line,#d0d7e2);border-radius:6px;min-width:0;overflow-wrap:anywhere;font-size:14px}
+.ot121-etape[data-etat="fait"]{border-left:4px solid #2e7d32}
+.ot121-etape[data-etat="propose"]{border-left:4px solid #1a4fa0}
+.ot121-etape[data-etat="refuse"],.ot121-etape[data-etat="arrete"]{border-left:4px solid #b42318}
+.ot121-etape p{margin:2px 0}
+.ot121-args{font-family:ui-monospace,monospace;font-size:12px;color:var(--ax-muted,#4b5563)}
+.ot121-msg{font-size:13px}
+.ot121-gestes,.ag121-gestes{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.ot121-resume pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;margin:4px 0}
+.ag121-modeles,.ag121-cartes{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;min-width:0}
+.ag121-modele,.ag121-carte{display:grid;gap:4px;align-content:start;padding:8px 10px;border:1px solid var(--ax-line,#d0d7e2);border-radius:8px;min-width:0;font-size:14px;overflow-wrap:anywhere}
+.ag121-modele p{margin:0}
+.ag121-modele dl{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;margin:4px 0;font-size:13px}
+.ag121-modele dt{font-weight:600;color:var(--ax-muted,#4b5563)}
+.ag121-modele dd{margin:0;min-width:0}
+.ag121-fiche{display:grid;gap:8px;margin-top:8px;min-width:0}
+.ag121-fiche fieldset{border:1px solid var(--ax-line,#d0d7e2);border-radius:8px;padding:6px 10px;margin:0;min-width:0;display:flex;flex-wrap:wrap;gap:4px 14px}
+.ag121-outil,.ag121-jour{font-size:14px}
+.ag121-validation{margin:0;padding:6px 8px;border-left:3px solid #1a4fa0;background:#eef3fd;font-size:13px}
+.ag121-ecartes{margin:0;padding-left:18px;color:#a1271b;font-size:13px}
+.ag121-essai{border:1px dashed var(--ax-line,#d0d7e2);border-radius:6px;padding:6px 10px}
+.ag121-essai ol{margin:4px 0;padding-left:18px;font-size:14px}
+.ag121-res{margin:2px 0;padding-left:18px;font-size:13px}
+.ot121-imp{color:#a1271b}
+.ot121-cat ul{margin:4px 0;padding-left:18px;font-size:14px}
+.ot121-journal ul{margin:4px 0;padding-left:18px;font-size:13px}
+:root[data-theme="dark"] .ot121-lire{background:#173a22;color:#b9f0c8}
+:root[data-theme="dark"] .ot121-preparer{background:#16294d;color:#c7d9ff}
+:root[data-theme="dark"] .ot121-agir{background:#4a1b16;color:#ffc9c2}
+:root[data-theme="dark"] .ag121-validation{background:#16294d;color:#dce6ff}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .ot121-lire{background:#173a22;color:#b9f0c8}
+  :root:not([data-theme="light"]) .ot121-preparer{background:#16294d;color:#c7d9ff}
+  :root:not([data-theme="light"]) .ot121-agir{background:#4a1b16;color:#ffc9c2}
+  :root:not([data-theme="light"]) .ag121-validation{background:#16294d;color:#dce6ff}
+}
+@media (max-width:600px){
+  .ot121>section,.ot121>details{padding:8px}
+  .ag121-modeles,.ag121-cartes{grid-template-columns:1fr}
+}

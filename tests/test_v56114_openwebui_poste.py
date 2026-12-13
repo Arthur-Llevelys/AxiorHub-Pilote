@@ -211,7 +211,7 @@ class Installation(_Banc):
         self.assertEqual([x['etat'] for x in t['etapes']], ['fait'] * len(P.ETAPES_INSTALLATION))
         etat = P.lire_etat(self.rac)
         self.assertTrue(etat['installe'])
-        self.assertEqual((etat['version'], etat['env'], etat['choix'], etat['service']), (P.VERSION, 'env-0.13.5', 'poste', 'marche'))
+        self.assertEqual((etat['version'], etat['env'], etat['choix'], etat['service']), (P.VERSION, 'env-' + P.VERSION, 'poste', 'marche'))
         self.assertIn(etat['port'], P.PORTS)
         self.assertNotIn(etat['port'], (8797, 8769))
         self.assertEqual(self.rac, self.state.parent / 'openwebui-poste')     # à côté du dossier d'état, jamais dedans
@@ -227,7 +227,7 @@ class Installation(_Banc):
         self.assertEqual(python[1:], ['python', 'install', '3.12', '--no-bin', '--no-registry'])
         self.assertEqual(venv[1:4], ['venv', '--python', '3.12'])
         self.assertIn('--no-python-downloads', venv)
-        self.assertEqual(pip[-4:], ['--compile-bytecode', '--exclude-newer', P.EXCLURE_APRES, 'open-webui==0.13.5'])
+        self.assertEqual(pip[-4:], ['--compile-bytecode', '--exclude-newer', P.EXCLURE_APRES, 'open-webui==' + P.VERSION])
         self.assertNotIn('--torch-backend', pip)                                       # Windows : PyPI déjà pour processeur seul
         for _args, env in self.uv.appels:
             self.assertEqual(env['UV_PYTHON_INSTALL_DIR'], str(self.rac / 'python'))
@@ -312,7 +312,7 @@ class Installation(_Banc):
             pip = self.uv.appels[2][0]
             self.assertEqual(pip[pip.index('--torch-backend') + 1], 'cpu')                # PyTorch pour processeur seul (pas de CUDA)
             self.assertTrue((self.rac / 'uv' / 'uv').is_file())
-            self.assertTrue(P.executable(self.rac, 'env-0.13.5').as_posix().endswith('env-0.13.5/bin/open-webui'))
+            self.assertTrue(P.executable(self.rac, 'env-' + P.VERSION).as_posix().endswith('env-%s/bin/open-webui' % P.VERSION))
 
     def test_I07_compte_existant_inconnu(self):
         self.owui.comptes['autre@example.test'] = 'x'
@@ -343,7 +343,7 @@ class Service(_Banc):
         etat = P.lire_etat(self.rac)
         self.assertEqual(P.generation_voulue(config), etat['generation'])
         c = P.commande_service(config, 8769)
-        self.assertEqual(c['argv'], [str(P.executable(self.rac, 'env-0.13.5')), 'serve', '--host', '127.0.0.1', '--port', str(etat['port'])])
+        self.assertEqual(c['argv'], [str(P.executable(self.rac, 'env-' + P.VERSION)), 'serve', '--host', '127.0.0.1', '--port', str(etat['port'])])
         env = c['env']
         self.assertEqual(env['DATA_DIR'], str(self.rac / 'donnees'))
         self.assertTrue(env['HF_HOME'].startswith(str(self.rac)))
@@ -523,7 +523,7 @@ class Cycle(_Banc):
         t = P.tache(self.rac)
         self.assertEqual(t['erreur'], '', t)
         etat = P.lire_etat(self.rac)
-        self.assertEqual((etat['version'], etat['env']), ('0.13.5', 'env-0.13.5'))
+        self.assertEqual((etat['version'], etat['env']), (P.VERSION, 'env-' + P.VERSION))
         self.assertGreater(etat['generation'], generation)
         self.assertFalse((self.rac / 'env-0.13.4').exists())                         # retirée une fois la nouvelle démarrée
         [copie] = os.listdir(self.rac / 'sauvegardes')
@@ -544,7 +544,7 @@ class Cycle(_Banc):
         etat = P.lire_etat(self.rac)
         self.assertEqual((etat['version'], etat['env'], etat['service']), ('0.13.4', 'env-0.13.4', 'marche'))
         self.assertTrue((self.rac / 'env-0.13.4').exists())
-        self.assertFalse((self.rac / 'env-0.13.5').exists())
+        self.assertFalse((self.rac / ('env-' + P.VERSION)).exists())
         self.assertEqual(self._lignes(), [('c1',)])
 
     def test_D01_desinstallation_garde_les_donnees(self):
@@ -605,7 +605,7 @@ class Routes(_Banc):
 
     def test_R02_etat_export_et_mot_de_passe(self):
         code, corps, _ = self.api('etat', methode='GET')
-        self.assertEqual((code, corps['installe'], corps['version_livree']), ('200', False, '0.13.5'))
+        self.assertEqual((code, corps['installe'], corps['version_livree']), ('200', False, P.VERSION))
         self.assertEqual(self.api('export', methode='GET')[1]['error'], 'non_installe')
         self.installer()
         code, corps, out = self.api('export', methode='GET')
@@ -629,7 +629,7 @@ class Routes(_Banc):
             self.assertIn(attendu, h)
         self.assertNotIn('Mettre à jour vers', h)
         P.ecrire_etat(self.rac, version='0.13.4')
-        self.assertIn('Mettre à jour vers Open WebUI 0.13.5', P.carte_html(self.d, '/agent-courriel', AUTH, 'administrateur'))
+        self.assertIn('Mettre à jour vers Open WebUI ' + P.VERSION, P.carte_html(self.d, '/agent-courriel', AUTH, 'administrateur'))
 
     def test_R04_rubrique_parametres_et_statique(self):
         from agent import web440

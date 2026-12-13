@@ -79,7 +79,9 @@ def carte_html(desk, owner, role, prefix):
     if cle in avatars56117.IMAGES:      # image livrée : visible tout de suite (le script la remplace par le portrait animé)
         apercu = '<img src="%s" alt="" width="160" height="160" decoding="async">' % e('%s/static/avatars117/%s-160.webp' % (prefix, avatars56117.IMAGES[cle]), quote=True)
     phrases = ''.join('<span hidden data-f120-phrase="%s">%s</span>' % (k, e(v)) for k, v in PHRASES)
-    return ('<section class="f120-avatar" id="f120-avatar" data-f120-avatar="carte" data-etat="arrete" data-cle="%s" data-prenom="%s" data-version="%d" '
+    # 5.6.121 (lot UI, UI2) : ``data-f121-vivant`` : l'avatar vit aussi au repos (respiration, clignements, regard, geste d'accueil), jamais
+    # avec « moins d'animations », suspendu quand l'onglet est caché (``v56120-avatar.js``, ``v56121-aujourdhui.css``)
+    return ('<section class="f120-avatar" id="f120-avatar" data-f120-avatar="carte" data-etat="arrete" data-f121-vivant data-cle="%s" data-prenom="%s" data-version="%d" '
             'aria-labelledby="f120-avatar-nom">'
             '<button type="button" class="f120-av-bouton" data-f120-parler aria-pressed="false" aria-describedby="f120-avatar-etat">'
             '<span class="f120-av-portrait" data-f120-portrait aria-hidden="true">%s</span><span class="sr-only">%s</span></button>'

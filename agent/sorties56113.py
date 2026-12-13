@@ -75,6 +75,13 @@ SERVICES = (
     ('sources_juridiques', 'Sources juridiques connectées (JusticeLibre, OpenLegi, LibreJustice, GoodLegal…)',
      ('justicelibre.org', 'openlegi.fr', 'librejustice.fr', 'goodlegal.fr', 'legaldatahunter.com', 'eulex.ai', 'lawve.ai', 'canlii.org',
       'courtlistener.com'), AVERIFIER, 'Termes de recherche juridique', 'Recherche générique ; activées par le cabinet', ''),
+    ('propriete_industrielle', 'Offices de propriété industrielle (INPI, EUIPO, OEB)', ('api-gateway.inpi.fr', 'euipo.europa.eu', 'epo.org'),
+     'France (INPI) ; Espagne, Alicante (EUIPO) ; Allemagne et Pays-Bas (OEB, organisation européenne)',
+     'Termes de recherche de marques, dessins et modèles ou brevets (signe, classes, titulaire, numéro, mots-clés)',
+     'Désactivé tant que l’administrateur ne l’a pas réglé ; jamais en mode local strict ; ce qui part est montré avant l’envoi', ''),   # 5.6.121 (lot PI) : avant « registres » (motif inpi.fr)
+    ('recherches_ouvertes', 'Recherches ouvertes (RDAP, Wayback Machine, crt.sh, site visé)', ('data.iana.org', 'archive.org', 'crt.sh', 'rdap.nic.fr'),
+     'Selon la source : IANA et Internet Archive (États-Unis) ; crt.sh (Sectigo, Royaume-Uni) ; registre du domaine (selon l’extension)',
+     'Nom de domaine, adresse d’une page ou terme de recherche choisi pour un dossier', 'Finalité obligatoire ; ce qui part est montré avant l’envoi ; jamais en mode local strict', ''),   # 5.6.121 (lot OS)
     ('registres', 'Registres d’entreprises (Pappers, Annuaire des entreprises, INPI, BODACC…)',
      ('pappers.fr', 'pappers.in', 'recherche-entreprises.api.gouv.fr', 'inpi.fr', 'bodacc.fr', 'data.gouv.fr', 'infogreffe.fr', 'opencorporates.com',
       'company-information.service.gov.uk', 'sec.gov'), 'Selon le registre : France pour Pappers, l’Annuaire des entreprises, l’INPI et le BODACC ; à vérifier pour les autres',
@@ -101,6 +108,10 @@ SERVICES += (('mozilla_ispdb', 'Mozilla (base de configuration des messageries, 
              ('dns_messagerie', 'DNS (recherche des serveurs de messagerie)', (), 'Serveurs DNS du système (fournisseur d’accès ou réseau du cabinet)',
               'Nom de domaine de l’adresse de messagerie, préfixé (SRV) ou non (MX) ; jamais l’adresse ni le mot de passe',
               'À la demande de l’administrateur (« Trouver et tester ») ; enregistrements SRV et MX seulement', ''),)   # 5.6.120 (lot M)
+SERVICES += (('vie_privee_ca', 'movahedi.ca (vie privée au Canada, contenu éducatif)', ('movahedi.ca',), AVERIFIER,
+              'Demandes générales (liste de contrôle de la Loi 25, glossaire, décisions, nom d’un témoin) ; jamais une donnée de dossier',
+              'Désactivée par défaut ; jamais en mode local strict ; une demande contenant une donnée de dossier est refusée par le serveur',
+              'https://movahedi.ca/api/v1/terms'),)   # 5.6.121 (lot QL)
 INDEX = {s[0]: s for s in SERVICES}
 _local = threading.local()
 
@@ -385,14 +396,35 @@ ETATS = {'configure': 'Activé dans ce cabinet', 'utilise': 'Utilisé (envoi rel
 
 
 # ------------------------------------------------------------------------------------------------ affichage
+# 5.6.121 (lot PF, constats G16 et M7) : prestataires propres au droit français, rattachés à leur fonction logique du pack de droit
+FRANCAIS = {'recommande': 'lre_fr', 'facturation': 'efacture_fr', 'registres': 'registres_fr'}
+
+
+def _francais_hors_droit(desk, s):
+    """Vrai pour un prestataire français non activé quand le pack du droit du cabinet masque sa fonction (regroupé, replié)."""
+    if s['id'] not in FRANCAIS or s['etat'] != 'inactif':
+        return False
+    try:
+        from .packs56121 import fonction_disponible
+        return not fonction_disponible(desk, FRANCAIS[s['id']])
+    except Exception:   # noqa: BLE001
+        return False
+
+
 def carte_html(desk, prefix, args=None):
     """Carte « Sous-traitants et envois vers l'extérieur » (administrateur) : tableau des services, puis journal filtrable, exportable."""
-    lignes_services = ''.join(
-        '<tr><th scope="row">%s</th><td>%s%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
+    def ligne(s):
+        return '<tr><th scope="row">%s</th><td>%s%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
             e(s['nom']), e(ETATS[s['etat']]), ('<br><small>Dernier envoi : %s</small>' % e(s['dernier_envoi'][:16].replace('T', ' '))) if s['dernier_envoi'] else '',
             e(s['pays']), e(s['donnees']), e(s['garanties']),
             ('<a href="%s" target="_blank" rel="noopener noreferrer">Politique du fournisseur</a>' % e(s['politique'], quote=True)) if s['politique'] else 'Lien à vérifier')
-        for s in etat_services(desk))
+    etats = etat_services(desk)
+    francais = [s for s in etats if _francais_hors_droit(desk, s)]
+    lignes_services = ''.join(ligne(s) for s in etats if s not in francais)
+    repli = ('<details class="s113-francais" data-pf121-francais><summary>Prestataires français (non activés, non proposés pour le droit du cabinet) : %d</summary>'
+             '<div class="s113-tableau"><table><thead><tr><th scope="col">Service</th><th scope="col">Dans ce cabinet</th><th scope="col">Pays ou lieu</th>'
+             '<th scope="col">Données envoyées</th><th scope="col">Garanties</th><th scope="col">Politique</th></tr></thead><tbody>%s</tbody></table></div></details>') % (
+        len(francais), ''.join(ligne(s) for s in francais)) if francais else ''
     j = lignes(desk, args, (args or {}).get('page') or 1)
     f = j['filtre']
     options = ''.join('<option value="%s"%s>%s</option>' % (e(i, quote=True), ' selected' if f.get('service') == i else '', e(n))
@@ -421,7 +453,7 @@ def carte_html(desk, prefix, args=None):
             '<p>Services externes que le logiciel peut contacter. Le pays indiqué est un fait public connu, sinon « à vérifier » : '
             'consultez la politique du fournisseur et votre contrat avant de conclure à un transfert hors de l’Union européenne.</p>'
             '<div class="s113-tableau"><table><thead><tr><th scope="col">Service</th><th scope="col">Dans ce cabinet</th><th scope="col">Pays ou lieu</th>'
-            '<th scope="col">Données envoyées</th><th scope="col">Garanties</th><th scope="col">Politique</th></tr></thead><tbody>%s</tbody></table></div>'
+            '<th scope="col">Données envoyées</th><th scope="col">Garanties</th><th scope="col">Politique</th></tr></thead><tbody>%s</tbody></table></div>%s'
             '<h3>Journal des envois vers l’extérieur</h3><p>Date, service, fonction, dossier, volume, pseudonymisation : jamais le contenu envoyé. '
             'Relevé à la passerelle des sorties, par où passe tout envoi.</p>%s'
             '<form method="get" action="%s" class="s113-filtre"><label>Service <select name="service"><option value="">Tous</option>%s</select></label>'
@@ -432,7 +464,7 @@ def carte_html(desk, prefix, args=None):
             '<p>%d envoi(s) relevé(s). <a class="ax-btn ghost" href="%s">Exporter en CSV</a></p>'
             '<div class="s113-tableau"><table><thead><tr><th scope="col">Date (UTC)</th><th scope="col">Service</th><th scope="col">Fonction</th>'
             '<th scope="col">Dossier</th><th scope="col">Volume</th><th scope="col">Pseudonymisé</th><th scope="col">Décision</th></tr></thead><tbody>%s</tbody></table></div>%s'
-            '</section>') % (lignes_services, avert, e(prefix + '/envois-externes', quote=True), options, e(f.get('depuis', ''), quote=True),
+            '</section>') % (lignes_services, repli, avert, e(prefix + '/envois-externes', quote=True), options, e(f.get('depuis', ''), quote=True),
                              e(f.get('jusque', ''), quote=True), e(f.get('dossier', ''), quote=True), ' selected' if f.get('pseudonymise') == 'oui' else '',
                              ' selected' if f.get('pseudonymise') == 'non' else '', j['total'], e(lien_csv, quote=True),
                              corps or '<tr><td colspan="7">Aucun envoi relevé.</td></tr>', pages)
@@ -443,7 +475,8 @@ def page_html(desk, auth, prefix, env, args):
     from .web567 import actor
     if actor(env)[1] != 'administrateur':
         raise Stop('role_insuffisant')
-    return '<h1>Envois vers l’extérieur</h1>' + carte_html(desk, prefix, args)
+    from .releve56121 import section_html as _releve56121   # 5.6.121 (lot PS, PS2) : relevé « ce qui part », exportable (CSV, PDF), avec empreinte
+    return '<h1>Envois vers l’extérieur</h1>' + carte_html(desk, prefix, args) + _releve56121(desk, prefix, args)
 
 
 # ------------------------------------------------------------------------------------------------ routes

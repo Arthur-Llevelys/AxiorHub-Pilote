@@ -61,13 +61,21 @@ from .common import Stop, clean_path, load_matters, matter_display, under
 PREFIXE = 'm56117/signature/'
 ROUTE_NOTIFICATION = '/signature/documenso/notification'
 SETTING_DEFAUT = 'signature56117:prestataire_defaut'
-PRESTATAIRES = ('youtrust', 'docusign', 'documenso', 'certificat24', 'signaturepdf')
-LIBELLES = {'youtrust': 'Yousign', 'docusign': 'DocuSign', 'documenso': 'Documenso', 'certificat24': 'Certificat24', 'signaturepdf': 'SignaturePDF (lien)'}
+PRESTATAIRES = ('youtrust', 'docusign', 'documenso', 'certificat24', 'signaturepdf', 'docuseal')   # 5.6.121 (lot SG, SG1) : DocuSeal auto-hébergé
+LIBELLES = {'youtrust': 'Yousign', 'docusign': 'DocuSign', 'documenso': 'Documenso', 'certificat24': 'Certificat24', 'signaturepdf': 'SignaturePDF (lien)',
+            'docuseal': 'DocuSeal (serveur du cabinet)'}
 SIMPLE = 'signature électronique simple'
 NIVEAUX_DOCUMENSO = {'': SIMPLE + ' (réglage par défaut de Documenso)', 'simple': SIMPLE, 'avancee': 'signature électronique avancée',
                      'avancée': 'signature électronique avancée', 'qualifiee': 'signature électronique qualifiée', 'qualifiée': 'signature électronique qualifiée'}
-PLUSIEURS = ('youtrust', 'docusign', 'documenso')          # une demande pour tous les PDF
-EXPIRATION = ('youtrust', 'docusign')                       # date d'expiration transmise
+PLUSIEURS = ('youtrust', 'docusign', 'documenso', 'docuseal')   # une demande pour tous les PDF
+EXPIRATION = ('youtrust', 'docusign', 'docuseal')             # date d'expiration transmise
+# 5.6.121 (lot SG, SG3) : niveau choisi par l'avocat pour la demande, parmi ceux que propose le prestataire (« avancée » et « qualifiée » :
+# activées par le prestataire sur le compte du cabinet, à qualifier sur un envoi réel) ; DocuSeal, Certificat24, Documenso et SignaturePDF :
+# signature simple seulement (jamais « qualifiée »).
+NIVEAUX = {'simple': SIMPLE, 'avancee': 'signature électronique avancée', 'qualifiee': 'signature électronique qualifiée (eIDAS)'}
+NIVEAUX_PROPOSES = {'youtrust': ('simple', 'avancee', 'qualifiee'), 'docusign': ('simple', 'avancee', 'qualifiee'), 'certificat24': ('simple',),
+                    'documenso': ('simple',), 'docuseal': ('simple',), 'signaturepdf': ('simple',)}
+TELEPHONE = re.compile(r'^\+[1-9]\d{7,14}$')
 UNITE_CERTIFICAT24 = 'points'                               # à qualifier : points PDF, origine en haut à gauche
 CHAMP_DEFAUT = {'x': 0.58, 'y': 0.84, 'l': 0.32, 'h': 0.08}  # bas à droite de la dernière page (fractions, origine en haut à gauche)
 PAGE_A4 = (595.0, 842.0)
@@ -109,6 +117,8 @@ SPECS = {
         'usage': 'Signature électronique simple d’un PDF rangé dans Nextcloud ; une demande par PDF.',
         'note': 'L’identifiant et le secret du compte Certificate24 restent dans les réglages de l’application sur Nextcloud : AxiorHub n’en a pas besoin.'},
 }
+from .docuseal56121 import SPEC as _SPEC_DOCUSEAL   # noqa: E402 — 5.6.121 (lot SG, SG1) : fiche DocuSeal, même registre et même coffre
+SPECS['docuseal'] = _SPEC_DOCUSEAL
 MESSAGES = {
     'introuvable': 'Fichier ou dossier introuvable.', 'pdf_requis': 'Seuls les fichiers PDF peuvent être signés.', 'pdf_invalide': 'Ce fichier n’est pas un PDF lisible.',
     'fichier_trop_volumineux': 'PDF trop volumineux (25 Mo au plus).', 'aucun_fichier': 'Choisissez au moins un PDF.',
@@ -146,7 +156,9 @@ MESSAGES = {
     'adresse_documenso_invalide': 'Adresse Documenso invalide : https://… (http seulement pour une instance sur ce poste).',
     'signaturepdf_dossier_serveur_requis': 'SignaturePDF ne prend que les PDF d’un dossier client rangé sur le serveur.',
     'confirmation_tiers_requise': 'Cochez la seconde case : le PDF est déposé tel quel chez un tiers.',
-    'secret_notification_refuse': 'Notification refusée.', 'notification_invalide': 'Notification illisible.'}
+    'secret_notification_refuse': 'Notification refusée.', 'notification_invalide': 'Notification illisible.',
+    'niveau_non_propose': 'Ce prestataire ne propose pas ce niveau de signature : choisissez-en un autre.',
+    'telephone_requis': 'Ce niveau demande le téléphone portable de chaque signataire (code par SMS, format +33…) : renseignez-le.'}
 STATUTS = {'introuvable': '404 Not Found', 'role_insuffisant': '403 Forbidden', 'droit_envoyer_requis': '403 Forbidden', 'origine_ou_csrf_refuse': '403 Forbidden',
            'version_en_conflit': '409 Conflict', 'cle_reutilisee': '409 Conflict', 'recapitulatif_modifie': '409 Conflict',
            'document_modifie_depuis_validation': '409 Conflict', 'operation_deja_transmise': '409 Conflict', 'demande_annulee': '409 Conflict',
@@ -163,6 +175,7 @@ CREATE TABLE IF NOT EXISTS signature56117_fichiers(demande TEXT NOT NULL, rang I
 CREATE INDEX IF NOT EXISTS signature56117_fichiers_chemin ON signature56117_fichiers(source, chemin);
 CREATE INDEX IF NOT EXISTS signature56117_fichiers_signe ON signature56117_fichiers(source, signe_chemin);
 '''
+MIGRATIONS = (('signature56117_fichiers', 'releve_chemin', "ALTER TABLE signature56117_fichiers ADD COLUMN releve_chemin TEXT NOT NULL DEFAULT ''"),)   # 5.6.121 (lot SG)
 EXPORT = (('dossiers', 'demandes_de_signature', 'signature56117', 'desk.sqlite3', 'dossier'),
           ('dossiers', 'fichiers_des_demandes_de_signature', 'signature56117_fichiers', 'desk.sqlite3', 'dossier'))
 
@@ -189,6 +202,9 @@ def ensure_schema(desk):
     if desk.db.in_transaction:
         desk.db.commit()
     desk.db.executescript(SCHEMA)
+    for table, colonne, sql in MIGRATIONS:   # 5.6.121 (lot SG) : migration additive (relevé du prestataire rangé à côté de sa preuve)
+        if colonne not in {r[1] for r in desk.db.execute('PRAGMA table_info(%s)' % table)}:
+            desk.db.execute(sql)
     desk.db.commit()
     if len(_PRET) > 256:   # 5.6.119 (R2) : une clé par connexion ouverte (id) : ensemble borné, préparation rejouable refaite une fois
         _PRET.clear()
@@ -459,6 +475,9 @@ class Certificat24(Adapter):
 
 
 def adaptateur(desk, ctx):
+    if ctx.provider == 'docuseal':   # 5.6.121 (lot SG, SG1)
+        from .docuseal56121 import DocuSeal
+        return DocuSeal(ctx)
     if ctx.provider == 'documenso':
         return Documenso(ctx)
     return Certificat24(ctx, (desk.c.get('nextcloud') or {}) if isinstance(getattr(desk, 'c', None), dict) else {})
@@ -622,6 +641,16 @@ def niveau(prestataire, row=None):
     return SIMPLE
 
 
+def niveau_demande(prestataire, code, offre_niveau=''):
+    """5.6.121 (lot SG, SG3) : (code, libellé) du niveau choisi par l'avocat ; sans choix : niveau d'origine du prestataire."""
+    code = str(code or '').strip().lower()
+    if not code:
+        return '', offre_niveau or niveau(prestataire)
+    if code not in NIVEAUX_PROPOSES.get(prestataire, ('simple',)):
+        raise Stop('niveau_non_propose')
+    return code, NIVEAUX[code]
+
+
 def prestataires(desk, owner, role):
     """Prestataires proposés : connexions vérifiées dont l'envoi est activé (``_connections_for``), et SignaturePDF réglé et testé."""
     from . import connexions5652 as cx
@@ -637,15 +666,17 @@ def prestataires(desk, owner, role):
             continue
         vus.add(p)
         out.append({'id': p, 'libelle': LIBELLES[p], 'connexion': row['id'], 'environnement': row['environment'], 'niveau': niveau(p, row),
+                    'niveaux': list(NIVEAUX_PROPOSES.get(p, ('simple',))),
                     'plusieurs': p in PLUSIEURS, 'une_par_pdf': p == 'certificat24', 'expiration': p in EXPIRATION, 'emplacement': True,
                     'nextcloud_seulement': p == 'certificat24',
                     'remarque': {'certificat24': 'Une demande par PDF ; fichiers rangés dans Nextcloud seulement.',
-                                 'documenso': 'Expiration réglée dans Documenso.'}.get(p, '')})
+                                 'documenso': 'Expiration réglée dans Documenso.',
+                                 'docuseal': 'Instance DocuSeal du cabinet ; signataires identifiés par un code envoyé à leur adresse.'}.get(p, '')})
     try:
         from . import signaturepdf56108 as sp
         if sp.configure(desk) and role in sp.SIGNATAIRES:
             out.append({'id': 'signaturepdf', 'libelle': LIBELLES['signaturepdf'], 'connexion': '', 'environnement': '', 'niveau': SIMPLE, 'plusieurs': False,
-                        'une_par_pdf': True, 'expiration': False, 'emplacement': False, 'lien': True, 'cabinet': bool(sp.reglages(desk)['cabinet']),
+                        'une_par_pdf': True, 'expiration': False, 'emplacement': False, 'lien': True, 'niveaux': ['simple'], 'cabinet': bool(sp.reglages(desk)['cabinet']),
                         'remarque': 'Un lien par PDF, à copier et adresser vous-même ; les signataires placent eux-mêmes leur signature.'})
     except Exception:   # noqa: BLE001
         pass
@@ -805,6 +836,8 @@ def _fileid(desk, s, chemin, ad):
 
 def _empreinte_requete(data):
     garde = {k: data.get(k) for k in ('dossier', 'fichiers', 'parcours', 'prestataire', 'signataires', 'moi', 'ordre_impose', 'champs', 'titre', 'message', 'expiration')}
+    if data.get('niveau_demande'):   # 5.6.121 (lot SG, SG3) : sans choix de niveau, l'empreinte d'origine est inchangée
+        garde['niveau_demande'] = data.get('niveau_demande')
     return hashlib.sha256(json.dumps(garde, sort_keys=True, ensure_ascii=False, default=str).encode('utf-8')).hexdigest()
 
 
@@ -829,6 +862,7 @@ def preparer(desk, auth, acteur, data):
     if not offre:
         raise Stop('prestataire_indisponible')
     parcours = 'moi' if data.get('parcours') == 'moi' else 'autres'
+    code_niveau, libelle_niveau = niveau_demande(prestataire, data.get('niveau_demande'), offre['niveau'])   # 5.6.121 (lot SG, SG3)
     titre = re.sub(r'\s+', ' ', str(data.get('titre') or '')).strip()[:120]
     if not titre and prestataire != 'signaturepdf':
         raise Stop('titre_requis')
@@ -860,6 +894,13 @@ def preparer(desk, auth, acteur, data):
         signataires = []
     else:
         signataires = _signataires(data, parcours, moi, prestataire)
+        if code_niveau == 'avancee' and prestataire in ('youtrust', 'docusign'):   # 5.6.121 (lot SG, SG3) : code par SMS
+            brut = [x for x in (data.get('signataires') or [data.get('moi') or {}]) if isinstance(x, dict)]
+            for s, b in zip(signataires, brut):
+                tel = re.sub(r'[\s.]', '', str(b.get('telephone') or ''))
+                if not TELEPHONE.match(tel):
+                    raise Stop('telephone_requis')
+                s['telephone'] = tel
         _politique(desk, mid, [x['nom'] for x in lus], acteur, prestataire)
     expiration, jours = _expiration(desk, data.get('expiration'), prestataire)
     champs_brut = data.get('champs') if isinstance(data.get('champs'), dict) else {}
@@ -875,7 +916,7 @@ def preparer(desk, auth, acteur, data):
     now = _now()
     mid_cx = str(m['id']) if m is not None else ''
     options = {'expiration': expiration, 'ordre_impose': _bool(data.get('ordre_impose')) and len(signataires) > 1, 'message': str(data.get('message') or '')[:1000],
-               'niveau': offre['niveau'], 'connexion': offre['connexion']}
+               'niveau': libelle_niveau, 'niveau_code': code_niveau, 'connexion': offre['connexion']}
     desk.db.execute('INSERT INTO signature56117(id,owner,role,cle,empreinte_requete,dossier,prestataire,connexion,parcours,titre,etat,signataires_json,options_json,'
                     'cree_le,maj_le) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
                     (did, owner, role, cle, empreinte, mid, prestataire, offre['connexion'], parcours, titre, 'preparee',
@@ -886,15 +927,15 @@ def preparer(desk, auth, acteur, data):
                          json.dumps(x['champs']), now))
     desk.db.commit()
     if prestataire != 'signaturepdf':
-        signers = [{'first_name': s['prenom'] or '-', 'last_name': s['nom'], 'email': s['courriel'], 'order': (i + 1) if options['ordre_impose'] else 1}
-                   for i, s in enumerate(signataires)]
+        signers = [{'first_name': s['prenom'] or '-', 'last_name': s['nom'], 'email': s['courriel'], 'order': (i + 1) if options['ordre_impose'] else 1,
+                    **({'telephone': s['telephone']} if s.get('telephone') else {})} for i, s in enumerate(signataires)]
         if prestataire == 'certificat24' and parcours == 'moi' and ad is not None and ad._compte() and not COURRIEL.match(ad._compte()):
             signers[0]['nextcloud'] = ad._compte()                    # « Je signe » : l'avocat signe dans son propre Nextcloud
         groupes = [[x] for x in lus] if prestataire == 'certificat24' else [lus]
         try:
             for groupe in groupes:
                 payload = {'title': titre, 'message': options['message'], 'signers': signers, 'ordre_impose': options['ordre_impose'], 'parcours': parcours,
-                           'niveau': offre['niveau'], 'demande56117': did, 'expiration': expiration, 'expiration_jours': jours,
+                           'niveau': libelle_niveau, 'niveau_demande': code_niveau, 'demande56117': did, 'expiration': expiration, 'expiration_jours': jours,
                            'documents56117': [{'source': x['source'], 'chemin': x['chemin'], 'nom': x['nom'], 'sha': x['sha'], 'taille': x['taille'],
                                                'fileid': x.get('fileid', ''), 'champs': x['champs']} for x in groupe]}
                 op = cx.prepare(desk, owner, role, 'signature.preparer', {**payload, 'matter': mid_cx, 'connection': offre['connexion'], 'declencheur': 'fenetre_signature'})
@@ -1104,6 +1145,9 @@ def valider(desk, auth, acteur, data):
             _a_revoir(desk, d['id'], d['version'], ops)
             raise Stop('document_modifie_depuis_validation')
         contenus[(f['source'], f['chemin'])] = octets
+    if d['parcours'] != 'moi':   # 5.6.121 (lot CO) : envoi à d'autres signataires : versions exactes validées au dernier niveau (inactif sans circuit)
+        from .collab56121 import exiger_validation
+        exiger_validation(desk, 'signature', d['dossier'], [f['sha'] for f in fichiers], owner)
     pause5629.checkpoint(desk)
     version = _maj(desk, d['id'], d['version'], erreur='')
     erreurs = []
@@ -1289,6 +1333,8 @@ def archiver_preuves(desk, op, ad, ref, result):
         a_ranger = [('signe:%d' % j, x, fichiers.get('%d/document_signe.pdf' % j), ' - signé.pdf') for j, x in enumerate(docs)]
         if docs and preuve:
             a_ranger.append(('preuve', docs[0], preuve, ' - preuve de signature' + ('.pdf' if 'preuve.pdf' in fichiers else '.json')))
+        if docs and 'preuve.pdf' in fichiers and fichiers.get('releve.json'):   # 5.6.121 (lot SG) : relevé (événements, identifications) gardé aussi
+            a_ranger.append(('releve', docs[0], fichiers['releve.json'], ' - relevé de signature.json'))
         for kind, x, octets, suffixe in a_ranger:
             if not isinstance(octets, (bytes, bytearray)) or not octets:
                 continue
@@ -1310,7 +1356,9 @@ def archiver_preuves(desk, op, ad, ref, result):
                             (op['id'], kind, ref, cible, _sha(bytes(octets)), etat, err, _now()))
             if etat == 'archive' and d is not None:
                 colonne = 'preuve_chemin' if kind == 'preuve' else 'signe_chemin'
-                if kind == 'preuve':
+                if kind == 'releve':
+                    desk.db.execute('UPDATE signature56117_fichiers SET releve_chemin=?, maj_le=? WHERE demande=? AND operation=?', (cible, _now(), d['id'], op['id']))
+                elif kind == 'preuve':
                     desk.db.execute('UPDATE signature56117_fichiers SET preuve_chemin=?, maj_le=? WHERE demande=? AND operation=?', (cible, _now(), d['id'], op['id']))
                 else:
                     desk.db.execute('UPDATE signature56117_fichiers SET %s=?, maj_le=? WHERE demande=? AND source=? AND chemin=?' % colonne,
@@ -1402,6 +1450,9 @@ def carte_html(desk, pid, redirect=''):
         return ('<div class="cx52-links v117s-liens">%s</div>%s<ol class="cx52-note v117s-etapes">%s</ol><p class="cx52-note">Niveau affiché : %s. Les PDF doivent '
                 'être rangés dans Nextcloud.</p>') % (''.join(liens), '' if nc else '<p class="cx52-note">Adresse Nextcloud non enregistrée : réglez d’abord la connexion Nextcloud.</p>',
                                                        ''.join('<li>%s</li>' % e(x) for x in etapes), e(SIMPLE))
+    if pid == 'docuseal':   # 5.6.121 (lot SG, SG1)
+        from .docuseal56121 import carte_html as carte_docuseal
+        return carte_docuseal(desk)
     if pid == 'documenso':
         adresse = ''
         p = urlsplit(str(redirect or ''))
@@ -1458,6 +1509,9 @@ def _sortie(data, status='200 OK'):
 def message(code):
     if code in MESSAGES:
         return MESSAGES[code]
+    if str(code).startswith('collab56121_'):   # 5.6.121 (lot CO) : envoi en signature refusé avant le dernier niveau de validation
+        from .collab56121 import message as _m121co
+        return _m121co(code)
     try:
         from .erreurs5634 import explain
         return explain(code)

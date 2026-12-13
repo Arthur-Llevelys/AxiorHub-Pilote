@@ -706,9 +706,19 @@ def bibliotheque():
     return _TRAMES['data']
 
 
+def _pack(desk):
+    """5.6.121 (lot PF, constat R6) : vrai pour un cabinet dont le droit n'a aucun module vérifié — la bibliothèque française (trames et
+    domaines : postulation, commande publique…) n'y est pas proposée ; le cabinet ajoute ses propres prestations."""
+    try:
+        from .fiscal_pack56121 import est_pack
+        return est_pack(desk)
+    except Exception:   # noqa: BLE001
+        return False
+
+
 def categories(desk):
     """Domaines du catalogue : ceux de la bibliothèque et ceux ajoutés par le cabinet (réglage, sans modifier de code)."""
-    out = {c['id']: c['libelle'] for c in bibliotheque()['categories']}
+    out = {} if _pack(desk) else {c['id']: c['libelle'] for c in bibliotheque()['categories']}
     ajoutees = desk.settings(REGLAGE_CATEGORIES, None) or {}
     if isinstance(ajoutees, dict):
         out.update({str(k)[:60]: str(v)[:80] for k, v in ajoutees.items()})
@@ -1394,8 +1404,20 @@ def _editeur(desk, v, cats):
         general, regulier, perimetre, ''.join('<option value="%s">' % e(k, quote=True) for k in champs), rangs_champs, rangs_regles, interne, ia)
 
 
-def _prix_html(c):
+def _prix_html(c, desk=None):
     from html import escape as e
+    if desk is not None and _pack(desk):                       # 5.6.121 (lot PF) : devise et format du profil, « avant taxes »
+        from .fiscal_pack56121 import montant
+        if c.get('gratuite') and c.get('fixe_ht_cents') == 0:
+            return 'mission gratuite'
+        morceaux = []
+        if c.get('mode') != 'temps':
+            morceaux.append(('forfait %s avant taxes' % montant(desk, c['fixe_ht_cents'])) if c.get('fixe_ht_cents') is not None else 'forfait non renseigné')
+        if c.get('mode') in ('temps', 'mixte'):
+            morceaux.append(('%s avant taxes de l’heure' % montant(desk, c['taux_ht_cents'])) if c.get('taux_ht_cents') is not None else 'taux non renseigné')
+        if c.get('mode') == 'abonnement' and c.get('periode'):
+            morceaux.append(PERIODES[c['periode']])
+        return e(' · '.join(morceaux))
     if c.get('gratuite') and c.get('fixe_ht_cents') == 0:
         return 'mission gratuite'
     morceaux = []
@@ -1423,11 +1445,19 @@ def section_html(desk, prefix, owner, role, args=None):
     cats, gerer = data['categories'], data['peut_gerer']
     intro = ('<p class="ax-muted">Les prestations que le cabinet propose, leur prix et leurs conditions. Seule une prestation publiée sert à un chiffrage ; '
              'le montant est toujours calculé par le logiciel, jamais par l’IA. Ce catalogue exprime les choix du cabinet : il ne contient aucun barème de la profession.</p>')
+    pack = _pack(desk)                                         # 5.6.121 (lot PF) : ni « € HT », ni trames françaises pour un autre droit
     if not fees.tarifs_confirmes(desk):
         cfg = fees.settings(desk)
-        intro += ('<div class="h109-avis" role="note"><p>Le taux horaire par défaut (%s € HT) et les autres réglages d’honoraires sont des valeurs techniques d’installation : '
+        taux_txt = str(cfg['taux_horaire']) + ' € HT'
+        if pack:
+            from .fiscal_pack56121 import montant
+            try:
+                taux_txt = montant(desk, int((Decimal(str(cfg['taux_horaire']).replace(',', '.')) * 100).to_integral_value())) + ' avant taxes'
+            except (InvalidOperation, ValueError):
+                taux_txt = str(cfg['taux_horaire'])
+        intro += ('<div class="h109-avis" role="note"><p>Le taux horaire par défaut (%s) et les autres réglages d’honoraires sont des valeurs techniques d’installation : '
                   'tant qu’ils ne sont pas confirmés, ils ne sont jamais présentés comme le tarif du cabinet. <a href="%s">Les modifier</a></p>%s</div>') % (
-            e(str(cfg['taux_horaire'])), e(prefix + '/facturation?vue=reglages', quote=True),
+            e(taux_txt), e(prefix + '/facturation?vue=reglages', quote=True),
             _form('tarifs/confirmer', '', 'Confirmer ces valeurs comme tarifs du cabinet', cls='d98-form-ligne') if gerer else '')
     filtres = ('<form class="h109-filtres" method="get" action="%s#catalogue56109"><input type="hidden" name="rubrique" value="cabinet">'
                '<label>Rechercher<input type="search" name="h109_q" value="%s" maxlength="80"></label><label>Domaine<select name="h109_categorie"><option value="">Tous</option>%s</select></label>'
@@ -1471,10 +1501,13 @@ def section_html(desk, prefix, owner, role, args=None):
                                                                 'Calculer', recharger=False))
         lignes.append('<li class="h109-offre"><div class="h109-tete"><strong>%s</strong> %s</div><p class="ax-muted">%s · %s · <span class="h109-prix">%s</span>%s</p>'
                       '<div class="h109-gestes">%s</div></li>' % (
-                          e(c.get('libelle') or v['id']), etat, e(v['categorie_libelle']), e(v['mode_libelle']), _prix_html(c),
+                          e(c.get('libelle') or v['id']), etat, e(v['categorie_libelle']), e(v['mode_libelle']), _prix_html(c, desk),
                           (' · profil de %s' % e(v['profil_avocat'])) if v['profil_avocat'] else '', gestes))
     liste = ('<ul class="h109-liste">%s</ul>' % ''.join(lignes)) if lignes else \
         '<p class="ax-muted">Aucune prestation%s. La bibliothèque ci-dessous propose des trames à adapter, sans prix.</p>' % (' pour ces filtres' if any(args.get('h109_' + k) for k in ('q', 'categorie', 'type_mission', 'etat')) else '')
+    if pack and not lignes:
+        from .fiscal_pack56121 import CATALOGUE_A_FOURNIR
+        liste = '<p class="ax-muted" data-fp121-catalogue>%s</p>' % e(CATALOGUE_A_FOURNIR)
     ajout = ''
     if gerer:
         b = bibliotheque()
@@ -1491,7 +1524,25 @@ def section_html(desk, prefix, owner, role, args=None):
             _form('importer', '<label class="h109-large">Contenu du fichier JSON<textarea name="contenu" rows="5" maxlength="250000"></textarea></label>'
                               '<label class="d98-case"><input type="checkbox" name="appliquer"> Importer en brouillon les prestations nouvelles ou différentes</label>', 'Comparer ou importer'))
     lien = '<p class="ax-muted"><a href="%s">Honoraires et facturation</a> : estimations, devis, conventions et factures du cabinet.</p>' % e(prefix + '/facturation?' + urlencode({'vue': 'honoraires'}), quote=True)
+    if pack:                                                   # 5.6.121 (lot PF, R6) : trames françaises retirées, libellés sans « HT » ni euro imposé
+        ajout = re.sub(r'<details><summary class="ax-btn ghost">Partir d’une trame de la bibliothèque.*?</details>', '', ajout, count=1, flags=re.S)
+        return _neutre_pack(desk, titre % (intro + filtres + liste + '<div class="h109-gestes">%s</div>' % ajout + lien))
     return titre % (intro + filtres + liste + '<div class="h109-gestes">%s</div>' % ajout + lien)
+
+
+def _neutre_pack(desk, html):
+    """5.6.121 (lot PF) : libellés de l'éditeur des prestations dans la devise du profil, sans abréviation fiscale française."""
+    try:
+        from .facturation_web56121 import SYMBOLES
+        from .profil56120 import devise
+        sym = SYMBOLES.get(devise(desk), devise(desk))
+    except Exception:   # noqa: BLE001
+        return html
+    for a, b in (('Forfait de base HT (€)', 'Forfait de base (%s, avant taxes)' % sym), ('Taux horaire HT (€)', 'Taux horaire (%s, avant taxes)' % sym),
+                 ('Montant HT (€), pourcentage ou minutes', 'Montant (%s, avant taxes), pourcentage ou minutes' % sym), ('Coût interne (€)', 'Coût interne (%s)' % sym),
+                 ('Taux de TVA (%)', 'Taux de taxe (%)'), ('Non confirmée : aucun montant TTC n’est annoncé.', 'Non confirmé : aucun montant taxes incluses n’est annoncé.')):
+        html = html.replace(a, b)
+    return re.sub(r'<option value="postulation"[^>]*>Postulation</option>', '', html)   # notion de la procédure française
 
 
 # ------------------------------------------------------------------------------------------------ routes

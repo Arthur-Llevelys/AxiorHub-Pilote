@@ -54,7 +54,7 @@ def p113d_donnees(banc, s):
         lien.click()
     _nav().attendre_calme(p)
     verifier(p.locator('[data-cons113]').is_visible(), 'P113d : rubrique non affichée')
-    verifier(p.locator('.cons113-table tbody tr').count() == 13, 'P113d : %d catégorie(s) au tableau' % p.locator('.cons113-table tbody tr').count())   # 13 avec le journal des envois
+    verifier(p.locator('.cons113-table tbody tr').count() == 14, 'P113d : %d catégorie(s) au tableau' % p.locator('.cons113-table tbody tr').count())   # 13 avec le journal des envois, 14 avec les recherches ouvertes (5.6.121, lot OS)
     verifier(p.locator('#p113-carte').count() == 1 and p.locator('#s113-sorties').count() == 1, 'P113d : cartes « Données d’une personne » ou « Sous-traitants » absentes de la rubrique')
     cochees = p.evaluate("() => [...document.querySelectorAll('[data-cons113-reglage] input[type=checkbox]')].filter(c => c.checked).length")
     verifier(cochees == 0, 'P113d : %d purge(s) automatique(s) cochée(s) par défaut' % cochees)

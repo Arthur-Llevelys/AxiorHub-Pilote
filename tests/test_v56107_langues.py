@@ -277,7 +277,7 @@ class Dates(unittest.TestCase):
                             (' 17/11/2026 ', ' 17.11.2026 ')):
             self.assertEqual(E.phrase(fr, de), attendu)
         self.assertEqual(E.phrase('Résumé par l’IA de 2 courriel(s), le 17/11/2026 11:02 — à relire par l’avocat.', de),
-                         'KI-Zusammenfassung von 2 E-Mail(s), am 17.11.2026 11:02 Uhr — vom Anwalt zu prüfen.')
+                         'KI-Zusammenfassung von 2 E-Mail(s), am 17.11.2026 11:02 Uhr — vom Rechtsanwalt zu prüfen.')
         self.assertEqual(E.translate_html('<span>17/11 10:02</span><p>RG 24/01234</p>', 'de'), '<span>17.11. 10:02</span><p>RG 24/01234</p>')
         self.assertEqual(E.translate_html('<p>Montag, 16/11/2026</p><p>(30/11/2026)</p><p>Seite 1/40</p>', 'de'),   # dates au milieu d'un texte
                          '<p>Montag, 16.11.2026</p><p>(30.11.2026)</p><p>Seite 1/40</p>')

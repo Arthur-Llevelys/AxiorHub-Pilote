@@ -268,7 +268,9 @@ class Outils(Base):
     def test_outils_declares_et_pseudonymisation_stable(self):
         listed = json.loads(self.rpc(self.access, 'tools/list')['body'])['result']['tools']
         names = {t['name'] for t in listed}
-        self.assertEqual(names, {t[0] for t in cl.TOOLS})
+        self.assertTrue({t[0] for t in cl.TOOLS} <= names)                       # 5.6.121 (lot OT) : les seize outils d'origine, et ceux du registre unique
+        from agent import outils56121
+        self.assertEqual(names, {o['nom'] for o in outils56121.tous() if o['mcp']})
         self.assertTrue(all(t['annotations']['destructiveHint'] is False for t in listed))
         _r, text = self.tool(self.access, 'lister_dossiers')
         self.assertNotIn('Client DEMO', text)

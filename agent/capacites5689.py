@@ -236,6 +236,27 @@ LIGNES = (
     # 5.6.113 (lot 10) : Traduction en direct (essai) — aide seulement ; PolyTalk n'est joint que par AxiorHub, sur le serveur
     ('traduction_directe', 'courriels', 'Expliquer l’essai de traduction en direct, ses limites et le rangement de la trace bilingue.', ('traduction56113.seance_lignes',),
      ('expliquer',), (), ('Traduction automatique : elle ne remplace pas un interprète.',)),
+    # 5.6.121 (lot PM) : préréglages et préférences retenues — aide seulement
+    ('prereglages', 'reglages', 'Expliquer les préréglages « Cabinet individuel · France » et « Cabinet individuel · Québec » et le choix de ce que l’assistant peut lire.',
+     ('preferences56121.perimetre',), ('expliquer',), (), ('Un préréglage ne s’applique que sur accord de l’administrateur.',
+                                                       'Un préréglage ne change le droit applicable du cabinet qu’après « ce qui change » et une confirmation expresse.')),
+    ('ce_que_je_retiens', 'reglages', 'Expliquer ce que le logiciel a retenu (style, corrections, consignes) et comment le corriger.', ('preferences56121.perimetre',),
+     ('expliquer',), (), ('Chaque préférence retenue est affichée et retirable ; rien n’est effacé, l’ancienne version est archivée.',)),
+    # 5.6.121 (lots OT et AG) : agents et outils de l'IA — l'IA lit et prépare ; une action n'est qu'une proposition confirmée d'un clic
+    ('agents_ia', 'reglages', 'Expliquer un plan d’outils, une proposition à valider ou la fiche d’un agent.', ('outils56121.catalogue', 'agents56121.galerie'),
+     ('expliquer',), (), ('Aucune action exécutée par l’IA : chaque action est une proposition confirmée par l’avocat.',)),
+    # 5.6.121 (lot OS) : Recherches ouvertes — aide seulement : les recherches passent par la page, après « Voir ce qui part »
+    ('recherches_ouvertes', 'recherche', 'Expliquer les recherches ouvertes encadrées (finalité, dossier, sources, journal) et le rattachement au dossier.',
+     ('recherches_ouvertes56121.etat',), ('expliquer',), (), ('Résultats présentés comme des pistes à vérifier ; aucune base de fuites.',)),
+    # 5.6.121 (lot PI) : Marques, dessins et modèles, brevets — aide seulement : les recherches passent par la page, après « Voir ce qui part »
+    ('propriete_industrielle', 'recherche', 'Expliquer la recherche de marques, dessins et modèles et brevets dans les registres officiels, et le rattachement au dossier.',
+     ('pi56121.etat_offices',), ('expliquer',), (), ('Résultats présentés comme des pistes à vérifier sur les registres officiels.',)),
+    # 5.6.121 (lot SG) : Signature électronique — aide seulement : tout envoi en signature passe par la page (« Voir ce qui part », validation)
+    ('signature_electronique', 'documents', 'Expliquer les voies de signature électronique, les niveaux, la preuve horodatée et le suivi des dépôts e-Barreau.',
+     ('signature_page56121.voies',), ('expliquer',), (), ('Aucun document n’est envoyé en signature sans le geste de l’avocat.',)),
+    # 5.6.121 (lot MP) : Masquer une pièce — aide seulement : le masquage et la remise des noms sont faits par le code, sur le poste ou le serveur
+    ('masquer_piece', 'reglages', 'Expliquer le masquage d’une pièce, la relecture des éléments, la table de correspondance et la remise des noms.',
+     ('masquer56121.etat',), ('expliquer',), (), ('Aucune pièce ni table de correspondance n’est envoyée à une IA ou à un service externe.',)),
 )
 FICHES = {}
 

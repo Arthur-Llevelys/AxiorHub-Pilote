@@ -1,0 +1,13 @@
+[Unit]
+Description=AxiorHub Pilote — applique la demande de l’interface sur SearXNG (liste fermée : préparer, installer, régler les moteurs, démarrer, arrêter, mettre à jour, désinstaller)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/usr/bin/python3 -I -B /usr/local/lib/axiorhub-mail-agent/configure-searxng-serveur.py --appliquer-demande
+TimeoutStartSec=1h
+UMask=0027
+PrivateTmp=yes
+ProtectHome=yes

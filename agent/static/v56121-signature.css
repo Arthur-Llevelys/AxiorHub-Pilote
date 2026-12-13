@@ -1,0 +1,41 @@
+/* AxiorHub 5.6.121 (lot SG) — page « Signature électronique » et sections des Paramètres (DocuSeal sur ce serveur, horodatage). */
+.sg121 { display: grid; gap: 1rem; max-width: 72rem; }
+.sg121 h1 { margin: 0; }
+.sg121-lede, .sg121-note { color: var(--ax-muted, #4b5563); max-width: 60rem; overflow-wrap: anywhere; }
+.sg121-dossier label, .sg121-nouvelle label { display: grid; gap: .25rem; }
+.sg121-nouvelle { display: grid; gap: .75rem; }
+.sg121-nouvelle fieldset { border: 1px solid var(--ax-border, #d1d5db); border-radius: .5rem; padding: .75rem; min-width: 0; }
+.sg121-cases { list-style: none; margin: 0; padding: 0; display: grid; gap: .25rem; }
+.sg121-cases label, .sg121-voie { display: flex; gap: .5rem; align-items: baseline; flex-wrap: wrap; }
+.sg121-voie { padding: .35rem 0; }
+.sg121-voie .sg121-raison { flex-basis: 100%; padding-left: 1.6rem; color: var(--ax-muted, #4b5563); font-size: .92em; overflow-wrap: anywhere; }
+.sg121-indisponible strong { color: var(--ax-muted, #6b7280); }
+.sg121-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.sg121-apercu { border-left: 4px solid var(--ax-accent, #c2410c); padding: .5rem .75rem; background: var(--ax-surface-2, #fff7ed); overflow-wrap: anywhere; }
+.sg121-apercu code, .sg121-coffre code { font-size: .85em; word-break: break-all; }
+.sg121-dl { display: grid; grid-template-columns: max-content 1fr; gap: .2rem .75rem; margin: 0; }
+.sg121-dl dt { font-weight: 600; }
+.sg121-dl dd { margin: 0; overflow-wrap: anywhere; }
+.sg121-docs { margin: .5rem 0; padding-left: 1.2rem; }
+.sg121-signataires { display: grid; gap: .5rem; padding-left: 1.2rem; }
+.sg121-signataire { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .5rem; }
+.sg121-carte { display: grid; gap: .5rem; min-width: 0; }
+.sg121-carte .table { overflow-x: auto; }
+.sg121-etapes { display: grid; gap: .2rem; padding-left: 1.4rem; }
+.sg121-etapes li[data-etat="fait"] .sg121-etape-etat { color: var(--ax-ok, #166534); }
+.sg121-etapes li[data-etat="echec"] .sg121-etape-etat, .sg121-etapes li[data-etat="arrete"] .sg121-etape-etat { color: var(--ax-danger, #b91c1c); }
+.sg121-etapes li[data-etat="a_vous"] .sg121-etape-etat { color: var(--ax-accent, #c2410c); font-weight: 600; }
+.sg121-etape-etat { display: inline-block; min-width: 5.5rem; font-weight: 600; }
+.sg121-eacte, .sg121-coffre { border-top: 1px solid var(--ax-border, #e5e7eb); padding-top: .75rem; display: grid; gap: .5rem; min-width: 0; }
+.sg121-fichier { cursor: pointer; }
+.sg121-vide { color: var(--ax-muted, #6b7280); }
+.sg121-serveur { display: grid; gap: .5rem; min-width: 0; }
+.sg121-serveur pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.sg121-form label { display: grid; gap: .25rem; }
+@media (max-width: 40rem) {
+  .sg121-dl { grid-template-columns: 1fr; }
+  .sg121-actions .ax-btn { flex: 1 1 100%; }
+}
+/* 5.6.121 : case « Prestataire qualifié » de l'horodatage (Paramètres › Connexions) collée à son libellé, jamais étirée */
+.sg121-form label.sg121-case,.m5-form label.sg121-case,.sg121-case{display:flex;gap:.5rem;align-items:baseline;justify-items:start}
+.sg121-form label.sg121-case>input[type=checkbox],.m5-form label.sg121-case>input[type=checkbox]{width:auto;min-width:0;flex:0 0 auto;margin:0}

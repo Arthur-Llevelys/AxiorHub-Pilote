@@ -39,6 +39,12 @@ PANEL = ('facturation', 'contribution', 'cessions', 'recherche', 'navigateur', '
          'securite_serveur',   # 5.6.101 (lot S) : famille « Sécurité », visible des administrateurs sans recherche
          'fichiers',   # 5.6.103 (lot F) : page « Fichiers », visible dans « Toutes les fonctions » sans passer par la recherche
          'reunions',   # 5.6.113 (lot 9) : page « Réunions » (famille Agenda et tâches)
+         'propriete_industrielle',   # 5.6.121 (lot PI) : « Marques, dessins et modèles, brevets » (famille Rechercher), visible sans passer par la recherche
+         'recherches_ouvertes',   # 5.6.121 (lot OS) : « Recherches ouvertes » (famille Rechercher), visible sans passer par la recherche
+         'agents_ia',   # 5.6.121 (lots OT et AG) : « Agents et outils de l’IA », visible sans passer par la recherche
+         'signature_electronique',   # 5.6.121 (lot SG) : « Signature électronique » (famille Pièces et contentieux), visible sans passer par la recherche
+         'masquer_piece',   # 5.6.121 (lot MP) : « Masquer une pièce » (famille IA et confiance), visible sans passer par la recherche
+         'prereglages', 'ce_que_je_retiens',   # 5.6.121 (lot PB) : « Préréglages métier » et « Ce que le logiciel a retenu de vous » (famille IA et confiance)
          'traduction_directe')   # 5.6.113 (lot 10) : essai PolyTalk, visible seulement une fois activé (fonctions5631.CONDITIONNELLES)
 
 # Destination canonique des sous-sections (trouvées par la recherche ; leur page reste servie).

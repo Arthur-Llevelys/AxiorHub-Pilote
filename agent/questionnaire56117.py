@@ -764,8 +764,10 @@ def importer_trame(desk, acteur, type_acte, cle):
         raise Stop('role_insuffisant')
     if type_acte not in TYPES_DOC:
         raise Stop('type_inconnu')
-    nom, raw = trames56117.trame(type_acte)
-    out = M.importer(desk, a.compte, a.role, raw, nom, type_acte, 'FR', '', 'exemple', str(cle or ''), exemple=True)
+    from .trames_defaut56121 import droit_de   # 5.6.121 (lot QB, QB3) : trame d'exemple du droit du cabinet (Québec : Letter, NEQ, TPS et TVQ)
+    droit = droit_de(desk)
+    nom, raw = trames56117.trame(type_acte, droit)
+    out = M.importer(desk, a.compte, a.role, raw, nom, type_acte, droit, '', 'exemple', str(cle or ''), exemple=True)
     return {'modele': {k: out[k] for k in ('id', 'nom', 'type_acte', 'version', 'etat', 'etat_label', 'champs')}, 'replayed': out.get('replayed', False),
             'message': 'Trame d’exemple importée : à relire puis valider par un avocat dans Produire › Modèles.'}
 

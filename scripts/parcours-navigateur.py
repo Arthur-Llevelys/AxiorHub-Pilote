@@ -356,6 +356,7 @@ class Banc:
         threading.Thread(target=self.serveur.run, daemon=True, name='banc-waitress').start()
         self.url = self.origine + PREFIX
         self.poser_style(os.environ.get('AXIORHUB_BANC_STYLE') or 'classique')   # 5.6.113 (lot 7) : parcours historiques en « Classique » (AXIORHUB_BANC_STYLE=epure pour les voir en Épuré) ; P113s rend le défaut
+        self.poser_presentation('complet')   # 5.6.121 (lot UI) : parcours historiques sur Aujourd'hui complet (défaut du produit : « Essentiel ») ; P121u rend le défaut
 
     def poser_style(self, style):
         """Défaut du cabinet pour le style d'affichage : ``classique``, ``epure``, ou ``None`` (aucun réglage : défaut du produit, Épuré)."""
@@ -367,6 +368,17 @@ class Banc:
             else:
                 d.setting(apparence56109.CLE_STYLE_CABINET, {'style': style, 'revision': 0})
         apparence56109.oublier_style()
+
+    def poser_presentation(self, valeur):
+        """5.6.121 (lot UI) : présentation d'Aujourd'hui par défaut du cabinet : ``complet``, ``essentiel`` ou ``None`` (aucun réglage :
+        défaut du produit, « Essentiel »). Le choix mémorisé par une personne prime toujours."""
+        from agent import aujourdhui56121
+        with self.desk() as d:
+            if valeur is None:
+                d.db.execute('DELETE FROM settings WHERE key=?', (aujourdhui56121.CLE_CABINET,))
+                d.db.commit()
+            else:
+                d.setting(aujourdhui56121.CLE_CABINET, valeur)
 
     def arreter(self):
         if self.serveur is not None:
@@ -2219,6 +2231,68 @@ import parcours_p120pv3   # noqa: E402 — 5.6.120 (lots PV3, PV6) : méthodes d
 PARCOURS = PARCOURS + parcours_p120pv3.PARCOURS
 import parcours_p120pv5   # noqa: E402 — 5.6.120 (lot PV5) : de la demande au règlement, IA en pause, à la main — accord inscrit puis signé, version remise au registre des remises, forfait facturable, facture préparée, émise et réglée, engagements restants (1920, 390 px)
 PARCOURS = PARCOURS + parcours_p120pv5.PARCOURS
+import parcours_p121d   # noqa: E402 — 5.6.121 (lot RD) : « Rédiger la réponse » en direct — premier mot < 2 s, correction pendant l'écriture, Arrêter, Recommencer, créneau corrigé en fin de flux, Plus court, rien d'enregistré sans geste, modèle occupé → arrière-plan
+PARCOURS = PARCOURS + parcours_p121d.PARCOURS
+import parcours_p121u   # noqa: E402 — 5.6.121 (lot UI) : Aujourd'hui « Essentiel » par défaut (sans défilement à 1366 × 768, 12 cliquables au plus, < 300 ms, rien qui bouge), Me résumer ma journée sans micro, avatar vivant, Tout voir, Affichage complet mémorisé, sombre, 1920, 390 px, moins d'animations
+PARCOURS = PARCOURS + parcours_p121u.PARCOURS
+import parcours_p121m   # noqa: E402 — 5.6.121 (lots MP et PS) : « Masquer une pièce » — relecture, copie masquée, table chiffrée, remise des noms (P121m) ; pièce brute refusée avant une IA externe, archive bloquée, relevé « ce qui part » exporté en CSV et PDF (P121p) (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p121m.PARCOURS
+import parcours_p121i   # noqa: E402 — 5.6.121 (lot PI) : antériorités d'une marque (INPI, EUIPO simulés) — ce qui part montré, pistes datées avec lien officiel, pièce datée au dossier, échéance après accord
+PARCOURS = PARCOURS + parcours_p121i.PARCOURS
+import parcours_p121o   # noqa: E402 — 5.6.121 (lot PI) : brevets de l'OEB (OPS simulé) — confirmation d'un nom du cabinet, statut légal et famille, pièce datée, quota lisible
+PARCOURS = PARCOURS + parcours_p121o.PARCOURS
+import parcours_p121s   # noqa: E402 — 5.6.121 (lot SX) : métarecherche intégrée (réglage, test, aperçu de ce qui part, recherche sur faux moteurs, panne) ; SearXNG installé en quelques clics sur le serveur simulé (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p121s.PARCOURS
+import parcours_p121f   # noqa: E402 — 5.6.121 (lot FA) : onglet « Facturation » du dossier — barème des diligences confirmé, carte « Facture prête à relire », sources de la convention, ajustement motivé, brouillons sans double facturation, diligence du barème, fiche de pré-facturation (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p121f.PARCOURS
+import parcours_p121r   # noqa: E402 — 5.6.121 (lot FA) : relances graduées — relance appuyée d’un professionnel (40 €, L441-10, D441-5), mise en demeure d’un consommateur sans mention professionnelle et refusée sans signature, échéancier accordé (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p121r.PARCOURS
+import parcours_p121b   # noqa: E402 — 5.6.121 (lot FA) : tableau de bord, relevés CSV et OFX, rapprochement proposé puis validé, trésorerie du dossier, aucun doublon (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p121b.PARCOURS
+import parcours_p121a   # noqa: E402 — 5.6.121 (lot DA) : Docassemble — bouton « Régler la connexion Docassemble » vers la fiche, présentation avant tout bouton (ce qu'il permet, taille, ressources, licence), installation simulée, Relier (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p121a.PARCOURS
+import parcours_p121w   # noqa: E402 — 5.6.121 (lot OW) : Paramètres › Open WebUI — veille des versions (correctif de sécurité, non encore essayée), version au banc à confirmer, retour automatique, fonctions qui doublent AxiorHub ; couper et rallumer la veille (aucune lecture réelle)
+PARCOURS = PARCOURS + parcours_p121w.PARCOURS
+import parcours_p121g   # noqa: E402 — 5.6.121 (lot SG) : signature électronique — page et envoi DocuSeal simulé (P121g), horodatage RFC 3161 et coffre de preuve (P121h), acte d'avocat électronique supervisé sur faux site (P121e) ; 1920, 390 px
+PARCOURS = PARCOURS + parcours_p121g.PARCOURS
+import parcours_p121x   # noqa: E402 — 5.6.121 (lots OT et AG) : agents et outils de l'IA — plan visible (niveaux, rien avant « Exécuter »), lectures puis révision, propositions confirmées d'un clic, arrêt (P121x) ; galerie, fiche d'après une phrase, essai sans effet, agent activé puis en pause (P121y) ; 390 px, sombre
+PARCOURS = PARCOURS + parcours_p121x.PARCOURS
+import parcours_p121k   # noqa: E402 — 5.6.121 (lot OS) : recherches ouvertes — depuis le dossier, finalité obligatoire, ce qui part montré, RDAP, archives, certificats et site simulés, fiche entreprise, pièce datée, journal (390 px, sombre)
+PARCOURS = PARCOURS + parcours_p121k.PARCOURS
+import parcours_p121j   # noqa: E402 — 5.6.121 (lots RG et QL) : registre RGPD du dossier et demande d'une personne jusqu'à la réponse validée, effacement proposé jamais exécuté sans l'administrateur (P121j) ; Loi 25 avec la source movahedi.ca simulée, jamais « conforme » (P121q) (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p121j.PARCOURS
+import parcours_p121c   # noqa: E402 — 5.6.121 (lot EC2) : espace client — questionnaire d’accueil joint à l’invitation, réponses déclarées par le client, accusé de réception d’un dépôt (heure du serveur, empreinte SHA-256), valeurs acceptées une à une dans la fiche (390, 1920 px)
+PARCOURS = PARCOURS + parcours_p121c.PARCOURS
+import parcours_p121v   # noqa: E402 — 5.6.121 (lot CO) : validation interne avant envoi au client — circuit collaborateur → associé, demande, partage refusé avant le dernier niveau, commentaire sur un passage, validation tracée, partage permis (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p121v.PARCOURS
+import parcours_p121l   # noqa: E402 — 5.6.121 (lot CO) : répartition et charge — seuils, attribution en un geste, alertes de surcharge, réaffectation journalisée avec les tâches, vue du collaborateur (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p121l.PARCOURS
+import parcours_p121z   # noqa: E402 — 5.6.121 (lot RR) : panneau de l'assistant, « Réponse rapide » — bouton à gauche d'Envoyer, premier mot < 1 s, réponse en direct avec « à vérifier » et le modèle, aucune mission, Ctrl+Maj+Entrée, Arrêter, Approfondir, refus lisible, 390 px, sombre
+PARCOURS = PARCOURS + parcours_p121z.PARCOURS
+import parcours_p121n   # noqa: E402 — 5.6.121 (lot PL) : premier lancement — premier écran (« Confiez un travail », trois cartes), dossier fictif « en vrai » chronométré jusqu'au Word, corriger, valider, « Et pour votre cabinet ? », exemple préparé, dossier de travail créé d'office ; poste trop faible (deux choix, consentement, aucune bascule silencieuse)
+PARCOURS = PARCOURS + parcours_p121n.PARCOURS
+import parcours_p121pc   # noqa: E402 — 5.6.121 (lot PC) : « Prendre en charge » — Préparer ma réponse (dossier retrouvé, projet, pièces utilisées, ce qui manque, une question, dépôt sur geste ; sans dossier) (P121h2) ; Relire ce contrat et Faire le point (P121o2)
+PARCOURS = PARCOURS + parcours_p121pc.PARCOURS
+import parcours_p121b2   # noqa: E402 — 5.6.121 (lots PB et PM) : bureau de l'avocat — Confiez un travail, trois listes, ouverture directe avec zoom, Terminé seulement avec preuve (P121b2) ; préréglage « Cabinet individuel · France », ce que l'assistant peut lire, ce que le logiciel a retenu de vous (P121r2)
+PARCOURS = PARCOURS + parcours_p121b2.PARCOURS
+import parcours_p121sv   # noqa: E402 — 5.6.121 (lot SVA) : utile sans dizaines de validations — budgets de gestes (Préparer ma réponse, Relire ce contrat, Faire le point : deux gestes), choix dits en une ligne, messagerie reliée au moment du dépôt puis reprise, « À vérifier » réservé
+PARCOURS = PARCOURS + parcours_p121sv.PARCOURS
+import parcours_p121ms   # noqa: E402 — 5.6.121 (lot P12, PL6) : poste trop faible — IA du serveur du cabinet (lien pour relier, choix, rédaction par le serveur simulé, serveur occupé)
+PARCOURS = PARCOURS + parcours_p121ms.PARCOURS
+import parcours_p121q2   # noqa: E402 — 5.6.121 (lot SVB) : « Ce que le logiciel a retenu de vous » — préférence apprise de corrections concordantes, indicateur « Vos corrections ont baissé de … % », qualité des brouillons, « Retirer », seuil réglé (P121q2) ; 1920 et 390 px
+PARCOURS = PARCOURS + parcours_p121q2.PARCOURS
+import parcours_p121qc   # noqa: E402 — 5.6.121 (lot QC) : cabinet québécois — signature sans acte d’avocat électronique ni e-Barreau, cadre LCCJTI ; barème et facturation en dollars « avant taxes » (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p121qc.PARCOURS
+import parcours_p121qb   # noqa: E402 — 5.6.121 (lots QB et MC) : dossier québécois — Faire le point (échéance du registre québécois, renvoi vers l’onglet Juridiction), Relire ce contrat (playbook québécois) (P121qb) ; Importer vos modèles — analyse, validation un par un (P121mc)
+PARCOURS = PARCOURS + parcours_p121qb.PARCOURS
+import parcours_p121qa   # noqa: E402 — 5.6.121 (lots QA et CJ) : Québec — préréglage proposé selon le droit, aucune bascule sans confirmation, premier écran québécois (P121qa) ; cadrage de l'IA (avancé) — couches, brouillon, essai à blanc, activation, retour à l'origine (P121cj)
+PARCOURS = PARCOURS + parcours_p121qa.PARCOURS
+import parcours_p121pk   # noqa: E402 — 5.6.121 (lot PK) : packs de droit — liste des six droits, pack allemand « cadrage seulement », version du cabinet enregistrée, comparée, origine rétablie (1920, 390 px)
+PARCOURS = PARCOURS + parcours_p121pk.PARCOURS
+import parcours_p121pe   # noqa: E402 — 5.6.121 (lot PE) : présentable à des avocats étrangers — droit allemand en allemand, droit anglais en anglais : bandeau « cadrage seulement », dossier fictif neutre, Aujourd'hui, Paramètres › Droit applicable, onglet Juridiction sans institution française
+PARCOURS = PARCOURS + parcours_p121pe.PARCOURS
+import parcours_p121pf   # noqa: E402 — 5.6.121 (lot PF) : facturation et Toutes les fonctions d'un cabinet d'un autre droit (allemand en allemand, États-Unis en anglais) : taxe du pack annoncée non relue ou aucune taxe, confirmation de l'avocat, devise du profil, ni taxe canadienne ni plateforme ou fonction française
+PARCOURS = PARCOURS + parcours_p121pf.PARCOURS
 import parcours_p118u   # noqa: E402 — 5.6.118 (lot L, L1 à L4) : bout en bout — pagination annulée, dix courriels sans quitter le lecteur, IA en pause et reprise sans perte, réseau coupé après une écriture, accès révoqué, tailles (1920, 1024 × 576, 390 px) ; en dernier
 PARCOURS = PARCOURS + parcours_p118u.PARCOURS
 
@@ -2444,8 +2518,24 @@ TOUCHE = {
     'P120qb': ('agent/quebec_web56120.py', 'agent/delais_qc56120.py', 'agent/actes_qc56120.py', 'agent/mandat_qc56120.py', 'agent/bibliotheque_qc56120.py',
                'agent/vocabulaire_qc56120.py', 'agent/data/regles_delais_caqc56120.json', 'agent/juridiction56120.py', 'agent/profil56120.py',
                'agent/envoi_portail56111.py', 'agent/fiche_ui5698.py', 'agent/static/v56120-qb.css', 'agent/static/v5697-dossiers.js'),   # 5.6.120 (lot QB)
+    'P121f': ('agent/facturation56121.py', 'agent/facturation_web56121.py', 'agent/static/v56121-facturation.*', 'agent/dossier5679.py', 'agent/honoraires5697.py',
+              'agent/parametres5621.py', 'agent/web5653.py'),   # 5.6.121 (lot FA)
+    'P121r': ('agent/facturation56121.py', 'agent/relances5636.py', 'agent/fonctions5636.py', 'agent/messages5636.py'),   # 5.6.121 (lot FA)
+    'P121b': ('agent/banque56121.py', 'agent/facturation56121.py', 'agent/facturation_web56121.py', 'agent/web5653.py', 'agent/static/v56121-facturation.*'),   # 5.6.121 (lot FA)
     'P120qc': ('agent/taxes_ca56120.py', 'agent/fideicommis56120.py', 'agent/facturation5653.py', 'agent/web5653.py', 'agent/modeles5653.py',
                'agent/data/modeles56120/*', 'agent/static/v5653.js', 'agent/profil56120.py', 'agent/juridiction56120.py'),   # 5.6.120 (lot QC)
+    'P121s': ('agent/metarecherche56121.py', 'agent/recherche_publique5696.py', 'agent/veille5632.py', 'agent/web5632.py', 'agent/searxng56106.py',
+              'agent/static/v5632.js', 'tests/faux_moteurs56121.py'),   # 5.6.121 (lot SX) : métarecherche intégrée
+    'P121k': ('agent/recherches_ouvertes56121.py', 'agent/static/v56121-osint.*', 'agent/registres5688.py', 'agent/dossier5679.py',
+              'agent/conservation56113.py', 'agent/searxng56106.py', 'agent/metarecherche56121.py', 'tests/faux_osint56121.py'),   # 5.6.121 (lot OS)
+    'P121g': ('agent/signature_page56121.py', 'agent/signature56117.py', 'agent/docuseal56121.py', 'agent/static/v56121-signature.js',
+              'agent/static/v56117-signature.js', 'tests/faux_docuseal56121.py'),   # 5.6.121 (lot SG)
+    'P121h': ('agent/horodatage56121.py', 'agent/coffre_preuve56121.py', 'agent/signature_page56121.py', 'tests/faux_horodateur56121.py'),
+    'P121e': ('agent/eacte56121.py', 'agent/signature_page56121.py', 'agent/navigateur5673.py', 'tests/faux_eacte56121.py'),
+    'P121a': ('agent/docassemble_serveur56121.py', 'configure-docassemble-serveur.py', 'agent/docassemble56117.py', 'agent/connexions5652.py',
+              'agent/web5632.py', 'agent/static/v5632.js', 'agent/static/v5660.js', 'tests/faux_docassemble56121.py'),   # 5.6.121 (lot DA) : Docassemble
+    'P121t': ('agent/searxng_serveur56121.py', 'configure-searxng-serveur.py', 'agent/searxng56106.py', 'agent/web5632.py', 'agent/static/v5632.js',
+              'tests/faux_searxng56121.py'),   # 5.6.121 (lot SX) : SearXNG installé en quelques clics sur le serveur
     'P120st': ('agent/standard56120.py', 'agent/standard_web56120.py', 'agent/static/v56120-standard.*', 'agent/web567.py', 'agent/telephonie56120.py',
                'agent/creneaux56116.py', 'agent/agenda5634.py', 'agent/export5688.py'),
     'P120f': ('agent/telephonie56120.py', 'agent/fonoster_serveur56120.py', 'configure-fonoster-serveur.py', 'agent/fonoster56119.py',

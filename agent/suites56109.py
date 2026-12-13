@@ -543,9 +543,15 @@ def vue(desk, acteur, matter):
             st, recu = statut_ligne(desk, acteur, r, aujourdhui)
             lignes.append({**dict(r), 'statut': st, 'statut_libelle': STATUTS_LIGNE[st], 'recu_minor': recu})
         out.append({**dict(s), 'source_libelle': SOURCES[s['source_kind']], 'obligations': obs, 'actions': acts, 'echeancier': lignes})
+    try:   # 5.6.121 (lot PE) : RPVA et CARPA sont français : phrase neutre pour un dossier d'un autre droit
+        from .juridiction56120 import droit as _droit121
+        francais = _droit121(desk, mid) == 'FR'
+    except Exception:   # noqa: BLE001
+        francais = True
     return {'dossier': mid, 'suites': out, 'mentions': ['Aucune date n’est calculée ici : une échéance vient de l’acte (avec sa source) ou du moteur de délais.',
                                                         'Un échéancier conventionnel n’est pas un délai de recours.',
-                                                        'Aucun paiement, aucune transmission RPVA ni opération CARPA n’est exécuté depuis cet onglet.']}
+                                                        'Aucun paiement, aucune transmission RPVA ni opération CARPA n’est exécuté depuis cet onglet.' if francais else
+                                                        'Aucun paiement ni aucune transmission n’est exécuté depuis cet onglet.']}
 
 
 ROUTES = {'creer': creer, 'proposer': proposer, 'confirmer': confirmer, 'action': action, 'accomplir': accomplir, 'echeance': echeance, 'lier': lier}

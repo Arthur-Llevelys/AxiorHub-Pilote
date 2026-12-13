@@ -1,0 +1,10 @@
+/* AxiorHub 5.6.121 (lot MC) — page « Importer vos modèles » (/modeles-cadre) */
+.mc121{display:grid;gap:16px;max-width:70rem;min-width:0}
+.mc121 form p{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+.mc121 select,.mc121 input[type=text],.mc121 input:not([type]){max-width:100%;min-width:0}
+.mc121-carte{border:1px solid var(--ax-border,#c8c8c8);border-radius:8px;padding:12px 16px;min-width:0;overflow-wrap:anywhere}
+.mc121-carte ul{margin:4px 0 8px 1.2em;padding:0}
+.mc121-carte h4{margin:10px 0 2px;font-size:1rem}
+.mc121-gestes{gap:12px}
+.mc121-statut:empty{display:none}
+.mc121-cadre ul{margin:4px 0 0 1.2em;padding:0}

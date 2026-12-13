@@ -267,7 +267,10 @@ def setup_missing(desk):
         missing.append('régime de TVA')
     if fr and not ident.get('iban'):
         missing.append('IBAN')
-    if not fr:
+    if not fr and fact._regime_pack(desk):   # 5.6.121 (lot PF) : coordonnées en clair de la fiche du cabinet (aucun format national imposé)
+        if not ident.get('banque') and not ident.get('iban'):
+            missing.append('coordonnées bancaires')
+    elif not fr:
         from .profil56120 import profil_cabinet
         if not profil_cabinet(desk)['banque'] and not ident.get('iban'):
             missing.append('coordonnées bancaires (transit, institution, compte : Paramètres › Cabinet)')

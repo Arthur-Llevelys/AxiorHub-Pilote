@@ -857,6 +857,9 @@ def deposer(desk, owner, role, projet_id, version, idempotence):
         if distant is None:
             p['draft_id'] = ''
     raw = _mime(p, row['adresse'], signature=_signature(desk, owner, row['id']))   # 5.6.102 (lot S)
+    from email import message_from_bytes, policy as _policy121
+    from .collab56121 import controle_message   # 5.6.121 (lot CO) : rien ne part au client sans le dernier niveau de validation (inactif sans circuit)
+    controle_message(desk, message_from_bytes(raw, policy=_policy121.default), owner)
     attendu = empreinte(releve(raw))
     desk.db.execute('BEGIN IMMEDIATE')
     try:

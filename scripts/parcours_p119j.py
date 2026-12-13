@@ -127,7 +127,8 @@ def p119j_roue(banc, s):
         _ouvrir_volet(p)
         verifier(p.is_visible('#ws-ai-forcer'), 'roue crantée absente de la ligne d’envoi')
         voisins = p.evaluate('() => [...document.querySelector("#ws-ai-forcer").parentElement.children].map(x => x.id || x.className)')
-        verifier(voisins.index('ws-ai-forcer') + 1 == voisins.index('ws-ai-send') or voisins.index('ws-ai-forcer') + 2 == voisins.index('ws-ai-send') == voisins.index('ws-ai-forcages') + 1, 'la roue n’est pas juste avant « Envoyer l’instruction » : %r' % voisins)
+        suite = [v for v in voisins[voisins.index('ws-ai-forcer') + 1:] if v != 'ws-ai-forcages']   # 5.6.121 (lot RR) : « Réponse rapide » collée à gauche d'« Envoyer »
+        verifier(suite[:1] == ['ws-ai-send'] or suite[:2] == ['ws-ai-rapide', 'ws-ai-send'], 'la roue n’est pas juste avant « Envoyer l’instruction » (ou « Réponse rapide » + « Envoyer ») : %r' % voisins)
         verifier(p.get_attribute('#ws-ai-forcer', 'title') == 'Forcer l’IA, les compétences ou les connecteurs', 'title de la roue')
         p.fill('#ws-ai-question', QUESTION)
 

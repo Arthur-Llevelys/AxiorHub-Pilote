@@ -28,6 +28,7 @@ DOMAINES = {
     'actuellement': 'actuellement_web5695',   # 5.6.95 : encadré « Actuellement » d'Aujourd'hui (réponse conditionnelle), choix de mise à jour
     'routage': 'routage_web5695',         # 5.6.95 : routage mesuré (mesures, export CSV, mode conseil ou actif ; administrateur)
     'accueil': 'accueil_web5696',         # 5.6.96 (lot accueil) : météo, options d'accueil, actions d'Aujourd'hui en fenêtre flottante
+    'preferences': 'preferences_web56121',   # 5.6.121 (lot PM) : préréglage du cabinet, ce que l'assistant peut lire, ce que le logiciel a retenu de vous
     'courriels': 'courriels_web5696',     # 5.6.96 (lot courriels) : vue « À traiter avec le Pilote » (IMAP), fil à la demande, suivi et option
     'gmail': 'gmail_web5697',             # 5.6.97 (lot gmail) : connexion Gmail, relève, projet local, brouillon et envoi sur clic
     'oauth': 'google_web5697',            # 5.6.97 (lot gmail) : retour OAuth Google commun (Gmail, agenda) : /oauth/google/callback

@@ -674,6 +674,9 @@ def save(desk, data, owner='cabinet', acteur=None):
     dépôt (reçu ``sauvegarde56118``) ; champ facultatif ``redaction`` (repère de la rédaction ouverte dans CET onglet) : un brouillon
     précédent disparu n'entraîne jamais la suppression de celui d'un autre onglet (voir ``_apres_precedent_disparu``). Sans ces champs
     (clients antérieurs) : comportement inchangé."""
+    if acteur is not None:   # 5.6.121 (audit 5.6.120, B120-01) : confrère désigné — dépôt permis seulement sur un dossier délégué en « Déposer »
+        from .situation56120 import controler_depot
+        controler_depot(desk, acteur[0], acteur[1], data)
     cle = str(data.get('cle') or '')
     if not cle:
         return _enregistrer(desk, data, owner, acteur)
@@ -986,7 +989,14 @@ def api(env, desk, auth, prefix, name, args, method):
         return json_out(act(desk, str(data.get('action') or ''), data.get('uid'), data.get('dossier') or None, data.get('cible') or None, owner,
                             acteur=(owner, role), validity=data.get('uidvalidity') or None))
     if route == 'brouillon':
-        return json_out(save(desk, data, owner, acteur=(owner, role)))
+        sortie = save(desk, data, owner, acteur=(owner, role))
+        if str(data.get('mode') or '') in ('repondre', 'repondre_tous'):
+            try:   # 5.6.121 (lot SVB, SV5) : réponse en direct utilisée — la dernière rédaction en direct de ce compte (72 h au plus)
+                from . import qualite56121
+                qualite56121.brouillon_utilise(desk, 'redaction56121', owner, html_to_text(str(data.get('html') or '')), 'messagerie')
+            except Exception:   # noqa: BLE001
+                pass
+        return json_out(sortie)
     if route in ('envoyer', 'envoyer/confirmer'):   # l'envoi reste dans la couche web d'envoi (aperçu puis confirmation)
         from . import web490
         from .acces_courriel56100 import garde_envoi

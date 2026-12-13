@@ -1,0 +1,61 @@
+/* AxiorHub 5.6.121 (lot PC) — « Prendre en charge » : page commune, résultat d'un travail, bouton du courriel et de la fiche du dossier. */
+.bx5628-btn.pec121-btn{background:var(--ep-e9f6ef,#e9f6ef);border-color:var(--ep-9fd3b5,#9fd3b5);color:var(--ep-1d6b3f,#1d6b3f)}
+.pec121{max-width:960px;display:grid;gap:12px;min-width:0}
+.pec121 h1{margin:0}
+.pec121-intro{margin:0;color:var(--ax-muted,#4b5563)}
+.pec121-cible,.pec121-travail{display:grid;gap:8px;padding:12px 14px;border:1px solid var(--ax-line,#d0d7e2);border-radius:10px;background:var(--ax-card,#fff);min-width:0}
+.pec121-cible h2,.pec121-travail h2{margin:0;font-size:1.15rem;overflow-wrap:anywhere}
+.pec121-cible p,.pec121-travail p{margin:0;overflow-wrap:anywhere}
+.pec121-actions{display:grid;gap:6px}
+.pec121-actions p{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.pec121-expl{font-size:14px;color:var(--ax-muted,#4b5563)}
+.pec121 label{display:block;font-weight:600;margin:4px 0 2px}
+.pec121 input[type=text],.pec121 select,.pec121 textarea{width:100%;max-width:640px;box-sizing:border-box;font:inherit;padding:5px 8px;border:1px solid var(--ax-line,#d0d7e2);
+  border-radius:6px;background:var(--ax-card,#fff);color:var(--ax-ink,#1b2430)}
+.pec121-tete{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px}
+.pec121-etat{font-weight:600;padding:2px 8px;border-radius:999px;background:var(--ax-soft,#eef2f7)}
+.pec121-etat-pret{background:var(--ep-e9f6ef,#e9f6ef);color:var(--ep-1d6b3f,#1d6b3f)}
+.pec121-etat-a_completer,.pec121-etat-dossier_a_choisir,.pec121-etat-a_preciser{background:var(--ep-fff4df,#fff4df);color:var(--ep-7a4b00,#7a4b00)}
+.pec121-etat-interrompu{background:var(--ep-fdecec,#fdecec);color:var(--ep-9b1c1c,#9b1c1c)}
+.pec121-statut{color:var(--ax-ink,#1b2430)}
+.pec121-statut.pec121-erreur{color:var(--ep-9b1c1c,#9b1c1c);font-weight:600}
+.pec121-attente{letter-spacing:4px;color:var(--ax-muted,#4b5563);animation:pec121-pulse 1.2s ease-in-out infinite}
+@keyframes pec121-pulse{50%{opacity:.35}}
+.pec121-bloc{display:grid;gap:4px;min-width:0}
+.pec121-bloc h3,.pec121-question h3{margin:4px 0 0;font-size:1rem}
+.pec121-bloc ul{margin:0;padding-left:20px}
+.pec121-texte{white-space:pre-wrap;overflow-wrap:anywhere;padding:10px 12px;border-radius:8px;border:1px solid var(--ax-line,#d0d7e2);background:var(--ax-soft,#f7f9fc);
+  font-family:inherit;line-height:1.5;max-height:420px;overflow:auto}
+.pec121-question{display:grid;gap:4px;padding:10px 12px;border-left:4px solid var(--ep-e0a100,#e0a100);background:var(--ep-fff9ec,#fff9ec);border-radius:6px}
+.pec121-manque li{color:var(--ep-7a4b00,#7a4b00)}
+.pec121-gestes{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pec121-depose{color:var(--ep-1d6b3f,#1d6b3f);font-weight:600}
+.pec121-mention{font-style:italic;color:var(--ax-muted,#4b5563)}
+.pec121-table{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}
+.pec121-table th,.pec121-table td{border:1px solid var(--ax-line,#d0d7e2);padding:4px 6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.pec121-choix .pec121-creer{display:grid;gap:2px;max-width:640px}
+.pec121-technique pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;max-height:240px;overflow:auto}
+.pec121-recents ul,.pec121-parcours ul{margin:4px 0 0;padding-left:20px}
+.pec121-recents summary,.pec121-parcours summary,.pec121-consultees summary,.pec121-technique summary{cursor:pointer;color:var(--ax-muted,#4b5563)}
+.d79-actions .pec121-btn{white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.pec121-attente{animation:none}}
+@media (max-width:520px){.pec121-table{table-layout:auto;display:block;overflow-x:auto}}
+.pec121 [hidden]{display:none!important}
+/* 5.6.121 (lot SVA, cahier § 11) : choix faits pour vous (une ligne), corrections après coup, remarques sans bandeau, « À vérifier » réservé,
+   carte « Reliez votre messagerie » au moment du besoin. */
+.pec121-auto{color:var(--ax-ink,#1b2430)}
+.pec121-choix-auto{font-size:14px;color:var(--ax-muted,#4b5563);overflow-wrap:anywhere}
+.pec121-choix-titre{font-weight:600}
+.pec121-corriger summary,.pec121-autres summary,.pec121-remarques summary{cursor:pointer;color:var(--ax-muted,#4b5563)}
+.pec121-corriger[open],.pec121-autres[open]{padding:6px 0}
+.pec121-corriger p{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+.pec121-remarques ul{margin:4px 0 0;padding-left:20px;color:var(--ax-muted,#4b5563)}
+.pec121-verifier{padding:8px 10px;border-left:4px solid var(--ep-e0a100,#e0a100);background:var(--ep-fff9ec,#fff9ec);border-radius:6px}
+.pec121-relier{display:grid;gap:8px;padding:12px 14px;border:1px solid var(--ep-9fd3b5,#9fd3b5);border-radius:10px;background:var(--ax-card,#fff);min-width:0}
+.pec121-relier h2{margin:0;font-size:1.1rem}
+.pec121-relier .ax-card{border:0;padding:0;margin:0;box-shadow:none}
+.pec121-relier input{max-width:100%}
+/* 5.6.121 : barre du courriel très étroite (390 px) — « Prendre en charge » en tête : boutons resserrés pour que la barre tienne sur une ligne */
+@container (max-width:470px){
+  #bx5625 .q116-barre.q116-barre .bx5628-btn{padding-left:5px;padding-right:5px}
+}

@@ -1,0 +1,55 @@
+{
+ "schema": 1,
+ "piece": "profil",
+ "version": 1,
+ "code": "DE",
+ "libelles": {
+  "fr": "Droit allemand",
+  "en": "German law",
+  "de": "Deutsches Recht",
+  "es": "Derecho alemán"
+ },
+ "langues": [
+  "de"
+ ],
+ "locale": "de-DE",
+ "fuseau": "Europe/Berlin",
+ "devise": "EUR",
+ "pays": "DE",
+ "donnees_personnelles": "RGPD",
+ "formats": {
+  "telephone": "—",
+  "code_postal": "—",
+  "date": "AAAA-MM-JJ",
+  "banque": "IBAN"
+ },
+ "sources": [
+  {
+   "nom": "Gesetze im Internet",
+   "url": "https://www.gesetze-im-internet.de/"
+  },
+  {
+   "nom": "Rechtsprechung im Internet",
+   "url": "https://www.rechtsprechung-im-internet.de/"
+  }
+ ],
+ "vocabulaire": {
+  "avocat": "Rechtsanwalt",
+  "acte_introductif": "Klageschrift",
+  "ecritures": "Schriftsatz"
+ },
+ "institutions": [
+  {
+   "nom": "Amtsgericht",
+   "role": "tribunal de première instance"
+  },
+  {
+   "nom": "Landgericht",
+   "role": "tribunal régional"
+  },
+  {
+   "nom": "Bundesgerichtshof",
+   "role": "cour fédérale de justice"
+  }
+ ]
+}

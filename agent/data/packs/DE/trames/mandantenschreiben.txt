@@ -1,0 +1,18 @@
+# Schreiben an den Mandanten
+{{ort}}, {{datum}}
+Unser Zeichen: {{aktenzeichen}}
+Betreff: {{betreff}}
+Sehr geehrte Damen und Herren,
+## Sachstand
+{{sachstand}}
+## Unsere Einschätzung
+{{einschaetzung}}
+[[si optionen]]
+## Handlungsmöglichkeiten
+{{optionen_text}}
+[[fin]]
+## Nächste Schritte
+{{naechste_schritte}}
+Für Rückfragen stehen wir Ihnen gern zur Verfügung.
+Mit freundlichen Grüßen
+{{unterzeichner}}

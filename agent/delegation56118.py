@@ -51,6 +51,8 @@ ROUTES = ('identite', 'associer', 'battement', 'controle', 'recu')
 SIGNEES = ('battement', 'controle', 'recu')
 ROUTES += ('connexion_recue',)   # 5.6.120 (lot S3) : connexion Microsoft faite sur le poste, transmise chiffrée au serveur (transfert_poste56120)
 SIGNEES += ('connexion_recue',)
+ROUTES += ('ia_etat', 'ia_demande', 'ia_resultat')   # 5.6.121 (lot P12, PL6) : moteur d'IA du serveur utilisé par un poste trop faible (moteur_serveur56121)
+SIGNEES += ('ia_etat', 'ia_demande', 'ia_resultat')
 CORPS_MAX = 64 * 1024
 FENETRE_SECONDES = 300               # horodatage d'une enveloppe : à cinq minutes près
 JOIGNABLE_SECONDES = 300             # même seuil que ``poste56109.etat_delegation``
@@ -595,6 +597,11 @@ def associer_par_code(desk, data):
 STATUTS = {'poste_inconnu': '403 Forbidden', 'poste_revoque': '403 Forbidden', 'poste_non_approuve': '403 Forbidden', 'signature_invalide': '403 Forbidden',
            'enveloppe_rejouee': '409 Conflict', 'horloge_decalee': '409 Conflict', 'recu_deja_enregistre': '409 Conflict', 'bail_perime': '409 Conflict',
            'trop_de_tentatives': '429 Too Many Requests'}
+try:   # 5.6.121 (lot P12, PL6) : refus lisibles du moteur du serveur (file pleine, plafond du poste, compte sans droit…)
+    from .moteur_serveur56121 import STATUTS as _STATUTS_IA
+    STATUTS.update(_STATUTS_IA)
+except ImportError:   # pragma: no cover
+    pass
 
 
 def route_compagnon(desk, env, path, origin):
@@ -611,7 +618,10 @@ def route_compagnon(desk, env, path, origin):
         longueur = int(env.get('CONTENT_LENGTH') or 0)
     except ValueError:
         longueur = -1
-    if longueur < 0 or longueur > CORPS_MAX:
+    limite = CORPS_MAX
+    if route == 'ia_demande':   # 5.6.121 (lot P12, PL6) : une rédaction confiée au serveur porte ses messages
+        from .moteur_serveur56121 import CORPS_MAX as limite
+    if longueur < 0 or longueur > limite:
         return out('413 Payload Too Large', {'error': 'requete_trop_longue'})
     if str(env.get('CONTENT_TYPE') or '').split(';')[0].strip() != 'application/json':
         return out('415 Unsupported Media Type', {'error': 'json_requis'})
@@ -644,6 +654,9 @@ def route_compagnon(desk, env, path, origin):
         if route == 'connexion_recue':   # 5.6.120 (lot S3)
             from .transfert_poste56120 import recevoir
             return out('200 OK', recevoir(desk, poste, corps))
+        if route in ('ia_etat', 'ia_demande', 'ia_resultat'):   # 5.6.121 (lot P12, PL6)
+            from .moteur_serveur56121 import route_signee
+            return out('200 OK', route_signee(desk, route, poste, corps))
         return out('200 OK', deposer_recu(desk, poste, corps))
     except Stop as ex:
         code = str(ex).split(':')[0]
