@@ -1,0 +1,10 @@
+# Analyse d’une assignation reçue – défense
+Date et mode de réception : {{acte_recu}}. Personne touchée : {{destinataire}}. Audience à contrôler sur l’original : {{audience}}.
+## Demande et contestations
+{{pretentions_fondements_et_pieces_adverses}}
+## Contrôles de procédure
+{{juge_ressort_comparution_delais_a_verifier_et_incidents}}
+## Mission proposée
+{{points_acceptables_limites_extensions_et_parties_a_appeler}}
+## Arbitrage
+{{reponse_proposee_risques_et_questions_client}}

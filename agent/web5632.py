@@ -84,6 +84,9 @@ def api(env, desk, auth, prefix, name, args, method):
         return json_out({'connector': enable(desk, str(data.get('provider') or ''), data.get('on') in (True, 'true', '1', 'on'))})
     if route.startswith('admin/sources/') and route[len('admin/sources/'):] in SOURCES_5697:   # 5.6.97 : OAuth MCP, synchronisation
         return sources_api5697(env, desk, auth, prefix, route[len('admin/sources/'):], data, owner)
+    if route.startswith('admin/confidentialite56122/'):   # 5.6.122 (lot IE) : fiches des fournisseurs, pertinence juridique, relevé (administrateur)
+        from .confidentialite56122 import api_admin as api_confidentialite
+        return api_confidentialite(desk, route, data, owner, role)
     if route == 'admin/sources56119/registre':   # 5.6.119 (C7) : registres étrangers (activation par un administrateur)
         from .registres_etrangers56119 import api_admin
         return api_admin(desk, route, data, owner, role)
@@ -730,7 +733,8 @@ def courrier_section(desk, prefix):
     editor = ('<div class="m5632-sigbar" role="toolbar" aria-label="Mise en forme de la signature">'
               '<button type="button" data-m5632-cmd="bold" aria-label="Gras"><b>G</b></button><button type="button" data-m5632-cmd="italic" aria-label="Italique"><i>I</i></button>'
               '<button type="button" data-m5632-cmd="underline" aria-label="Souligné"><u>S</u></button><button type="button" data-m5632-cmd="createLink" aria-label="Lien">🔗</button></div>'
-              '<div class="m5632-sig" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Signature" data-m5632-html="signature_html" data-m5632-style="%s">%s</div>') % (
+              '<div class="m5632-sig" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Signature" data-placeholder="Collez ici votre signature" '
+              'data-m5632-html="signature_html" data-m5632-style="%s">%s</div>') % (
         e(c32.font_css(desk), quote=True), p['signature_html'])   # déjà nettoyée à l'enregistrement (liste fermée de balises)
     sig_ligne = ''
     try:   # 5.6.102 (lot S) : source de la signature ajoutée aux réponses préparées (lecture des réglages seulement, aucun appel réseau)

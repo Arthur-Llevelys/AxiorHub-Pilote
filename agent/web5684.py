@@ -133,6 +133,9 @@ def api(env, desk, auth, prefix, name, args, method):
         return json_out(bridge.decide(desk, document, data.get('commande'), str(data.get('decision') or ''), owner, role))
     if route == 'office/retour':
         return json_out(bridge.invert(desk, document, data.get('commande'), owner))
+    if route == 'office/instruction':   # 5.6.122 (lot RW1) : instruction libre sur le document ouvert → propositions à appliquer ou rejeter
+        from . import instruction56122
+        return json_out(instruction56122.demander(desk, document, owner, data.get('instruction')))
     if route == 'office/mode':
         return json_out(bridge.set_mode(desk, document, owner, str(data.get('mode') or '')))
     if not active:

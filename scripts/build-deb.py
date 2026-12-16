@@ -275,7 +275,7 @@ def build(output, archive, mtime=None, variant='serveur', dictee=None, pyhanko=N
     md5sums = ''.join(hashlib.md5(data).hexdigest() + '  ' + name[2:] + '\n' for name, data, _ in data_files)
     control = control_text(version, installed_kib, variant, DICTEE_DEPENDS if moteur else ())
     control_entries = [('./', None, 0o755), ('./control', control.encode('utf-8'), 0o644),
-                       ('./md5sums', md5sums.encode('ascii'), 0o644)]
+                       ('./md5sums', md5sums.encode('utf-8'), 0o644)]
     control_entries += [('./' + name, scripts[name], 0o755) for name in SCRIPTS if name in scripts]
     deb = _ar([('debian-binary', b'2.0\n', mtime), ('control.tar.gz', _tar_bytes(control_entries, mtime), mtime),
                ('data.tar.gz', _tar_bytes(data_entries, mtime), mtime)])
@@ -323,7 +323,7 @@ def read_deb(path):
             last, _, value = line.partition(': ')
             fields[last] = value
     md5 = {}
-    for line in control['./md5sums']['data'].decode('ascii').splitlines():
+    for line in control['./md5sums']['data'].decode('utf-8').splitlines():
         digest, _, name = line.partition('  ')
         md5[name] = digest
     return {'fields': fields, 'control': control, 'data': data, 'md5sums': md5}

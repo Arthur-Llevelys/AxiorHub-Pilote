@@ -1,0 +1,8 @@
+# Todisteluettelo – työversio – Suomi
+Luonnos tarkastettavaksi
+
+Asianumero {{asia}}. Asianosainen {{asianosainen}}. Tuomioistuin {{tuomioistuin}}.
+
+Kirjallinen todiste {{numero}}, {{otsikko}}, päivätty {{paivamaara}}, sivut {{sivut}}. Laatija ja vastaanottaja: {{osalliset}}.
+
+Luettavuus, käännös ja toimittaminen: {{tarkastus}}. Näyttö vastaanotosta: {{todiste}}.

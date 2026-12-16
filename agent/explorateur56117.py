@@ -1365,7 +1365,8 @@ def config(desk, auth, acteur, prefix, mode, racine='', chemin='', dossier=None,
            'suppression_definitive': peut_supprimer_definitivement(desk, acteur[1]),
            'explorateur': prefix + '/fichiers', 'fiche': prefix + '/dossier?vue=fichiers&sous=repertoire&id=', 'document': prefix + '/documents/edit',
            'apercu': prefix + '/dossier/apercu', 'deux_volets': prefix + '/fichiers?volets=2', 'signature': prefix + '/static/v56117-signature.js',
-           'lien_jours': LIEN_JOURS_DEFAUT, 'lien_max': LIEN_JOURS_MAX}
+           'lien_jours': LIEN_JOURS_DEFAUT, 'lien_max': LIEN_JOURS_MAX,
+           'm5689': prefix + '/api440/m5689/'}   # 5.6.122 (CJ6, R29) : « Ajouter au bordereau » (registre des pièces du dossier)
     try:   # 5.6.118 (lot P) : formats de conversion possibles maintenant (Pandoc, LibreOffice) et analyse des archives ZIP
         from . import conversion56118
         out['conversion118'] = conversion56118.capacites(desk)

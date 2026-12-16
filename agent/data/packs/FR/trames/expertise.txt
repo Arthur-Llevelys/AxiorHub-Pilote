@@ -1,0 +1,31 @@
+# Assignation en référé aux fins d’expertise avant tout procès
+PROJET À RELIRE – NON SIGNIFIABLE EN L’ÉTAT
+Devant {{presidence}} du tribunal judiciaire de {{ville}}
+Audience du {{date_audience}} à {{heure}} – {{adresse_chambre_salle}}
+## Comparution et parties
+À la demande de {{identite_complete_demandeur}}, représenté par {{avocat_et_constitution}}.
+Acte de {{commissaire_et_mentions_de_signification}} à {{identites_et_adresses_des_defendeurs}}.
+Vous êtes appelé à comparaître à l’audience précitée selon les modalités suivantes.
+{{mentions_de_comparution_et_consequences_du_defaut_validees}}
+## Objet et faits
+La partie demanderesse sollicite une mesure d’expertise portant sur {{objet_delimite}}.
+{{chronologie_datee_avec_numero_et_page_de_piece}}
+Les points suivants restent contestés entre les parties.
+{{contestations_et_justificatifs}}
+## Compétence et recevabilité
+{{competence_materielle_et_territoriale_motivee}}
+{{situation_de_l_immeuble_si_concerne_et_version_applicable}}
+{{etat_des_instances_au_fond_et_demarches_prealables}}
+## Motif légitime et utilité de la mesure
+Le litige envisagé porte sur {{litige_plausible}}. Les faits à conserver ou établir sont {{faits_pertinents}}. Leur incidence possible sur la solution du litige tient à {{lien_avec_la_solution}}.
+{{discussion_de_la_mesure_des_preuves_existantes_et_des_objections}}
+## Par ces motifs
+Au visa de {{textes_dates_verifies}}, il est demandé à {{juge_saisi}} de désigner un expert en {{specialite}} avec la mission suivante, au contradictoire de {{parties_concernees}}.
+1. Recueillir les observations des parties et les seuls documents utiles énumérés ci-après : {{liste_documents}}.
+2. Examiner {{lieux_ou_objets}} et décrire {{constats_recherches}} en en précisant la chronologie.
+3. Rechercher les causes techniques possibles et indiquer les éléments qui étayent ou contredisent chaque hypothèse.
+4. Décrire et chiffrer, lorsque pertinent, les mesures correctives et leur durée prévisible, selon {{perimetre_du_chiffrage}}.
+5. Présenter les éléments techniques utiles sans porter d’appréciation juridique. Recueillir et traiter les observations selon {{modalites_contradictoires}}.
+{{demandes_sur_consignation_suivi_rapport_et_depens}}
+## Bordereau annexé
+{{pieces_numerotees_titres_dates_et_correspondance_avec_les_faits}}

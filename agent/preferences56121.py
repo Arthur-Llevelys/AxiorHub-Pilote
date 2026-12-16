@@ -418,8 +418,14 @@ def retenu(desk, owner, role, hidden=frozenset()):
     except Exception:   # noqa: BLE001
         pass
     out.sort(key=lambda x: x['quand'], reverse=True)
-    return {'actives': [x for x in out if x['etat'] == 'active'], 'retirees': [x for x in out if x['etat'] != 'active'][:50], 'en_attente': attente,
-            'proposees': proposees, 'progres': qa.progres(desk, owner)}
+    resultat = {'actives': [x for x in out if x['etat'] == 'active'], 'retirees': [x for x in out if x['etat'] != 'active'][:50], 'en_attente': attente,
+                'proposees': proposees, 'progres': qa.progres(desk, owner)}
+    try:   # 5.6.122 (HV13) : fiche de chaque règle du cabinet (auteur, champ, source, réexamen)
+        from .apprentissage56122 import completer_retenu
+        completer_retenu(desk, resultat)
+    except Exception:   # noqa: BLE001
+        pass
+    return resultat
 
 
 def _texte(valeur):

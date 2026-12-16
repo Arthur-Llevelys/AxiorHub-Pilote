@@ -1,0 +1,10 @@
+# Mahnung wegen ausstehender Leistung – Deutschland
+Entwurf zur Prüfung
+
+An {{empfaenger}}, {{datum}}
+
+Wir vertreten {{mandant}}. Nach {{vertrag}} schulden Sie {{leistung}}. Die Leistung ist seit {{faelligkeit}} fällig. Der bisherige Ablauf ergibt sich aus {{anlagen}}.
+
+Wir fordern Sie auf, {{forderung}} bis {{gepruefter_termin}} zu erfüllen. Bitte bestätigen Sie die Erfüllung schriftlich und erläutern Sie etwaige Einwendungen unter Vorlage der Belege.
+
+{{unterschrift}}

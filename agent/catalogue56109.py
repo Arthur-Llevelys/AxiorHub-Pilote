@@ -1190,11 +1190,50 @@ def proposer(desk, acteur, offre_id, donnees, dossier, au=None):
                         (estimation['id'], s['dossier'], sid, offre['id'], offre['version'], complet['empreinte'], quand))
     desk.db.commit()
     desk.audit('catalogue56109', {'action': 'proposer', 'simulation': sid, 'dossier': s['dossier'], 'owner': a.compte, 'statut': complet['statut']})
+    el = elements_de_la_prestation(offre)   # 5.6.122 : pièces à demander et modèles associés, proposés avec la prestation choisie
+    suite = ((' Pièces à demander au client : %s.' % ' ; '.join(el['pieces'])) if el['pieces'] else '') + (
+        (' Modèles de documents associés : %s.' % ' ; '.join(el['documents_modeles'])) if el['documents_modeles'] else '')
     return {'simulation': sid, 'dossier': s['dossier'], 'statut': complet['statut'], 'estimation': estimation['id'] if estimation else None,
-            'resultat': s['resultat'], 'explication': s['explication'],
-            'message': ('Proposition enregistrée : %s HT (prestation « %s », version %d). À confirmer par l’avocat ; rien n’est envoyé.' % (
+            'resultat': s['resultat'], 'explication': s['explication'], 'pieces_a_demander': el['pieces'], 'documents_modeles': el['documents_modeles'],
+            'message': (('Proposition enregistrée : %s HT (prestation « %s », version %d). À confirmer par l’avocat ; rien n’est envoyé.' % (
                 fmt(complet['total_ht_cents']), offre['libelle'], offre['version'])) if estimation else
-            'Simulation enregistrée sans montant : ' + ' '.join(s['explication'][:2])}
+                'Simulation enregistrée sans montant : ' + ' '.join(s['explication'][:2])) + suite}
+
+
+def elements_de_la_prestation(contenu):
+    """5.6.122 : ce qu'une prestation choisie apporte au dossier en plus du prix : pièces à demander au client, modèles de documents à
+    proposer, et (abonnement) prestations incluses, report et résiliation. Rien n'est inventé : un champ vide reste absent."""
+    c = contenu if isinstance(contenu, dict) else {}
+    lignes = lambda v: [str(x).strip() for x in (v or []) if str(x).strip()]   # noqa: E731
+    return {'pieces': lignes(c.get('pieces')), 'documents_modeles': lignes(c.get('documents_modeles')),
+            'prestations_incluses': str(c.get('prestations_incluses') or '').strip(), 'report': str(c.get('report') or '').strip(),
+            'resiliation': str(c.get('resiliation') or '').strip(), 'inclus': lignes(c.get('inclus')), 'exclus': lignes(c.get('exclus'))}
+
+
+def textes_pour_document(desk, offre_id, version):
+    """5.6.122 : textes d'une convention, d'une lettre de mission ou d'un devis préparés depuis une estimation du catalogue
+    (``facturation5653.prepare``) : variables des modèles existants (``elements_attendus``, ``modalites_fin_mission``, ``perimetre_inclus``,
+    ``perimetre_exclu``, ``budget_et_plafond``). Lus dans la version PUBLIÉE figée qui a servi au calcul ; ce que l'avocat a saisi prime."""
+    try:
+        v = _publiee(desk, str(offre_id or ''), version) if offre_id else None
+    except (TypeError, ValueError):
+        v = None
+    if not v:
+        return {}
+    el = elements_de_la_prestation(v['contenu'])
+    out = {}
+    if el['pieces']:
+        out['elements_attendus'] = ' ; '.join(el['pieces'])
+    inclus = el['inclus'] + ([el['prestations_incluses']] if el['prestations_incluses'] else [])
+    if inclus:
+        out['perimetre_inclus'] = '\n'.join('— ' + x for x in inclus)
+    if el['exclus']:
+        out['perimetre_exclu'] = '\n'.join('— ' + x for x in el['exclus'])
+    if el['resiliation']:
+        out['modalites_fin_mission'] = 'engagement et résiliation : ' + el['resiliation']
+    if el['report']:
+        out['budget_et_plafond'] = 'report éventuel des prestations non consommées : ' + el['report']
+    return out
 
 
 def vers_estimation(resultat, simulation=''):

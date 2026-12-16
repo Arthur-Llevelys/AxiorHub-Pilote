@@ -1,7 +1,6 @@
 /* AxiorHub 5.6.119 (lot V) — volet « Assistant AxiorHub » allégé, et contrastes du mode sombre.
-   - Carte de mission dans le volet : la réponse se lit sans clic ; une seule ligne de petits liens discrets (Sources, Comment la réponse a été
-     préparée, Retrouver dans Missions, Annuler la mission) ; les volets correspondants s'ouvrent sous cette ligne (résumé masqué, le lien
-     porte aria-expanded) ; « Réessayer » est un vrai bouton.
+   - Carte de mission dans le volet : la réponse se lit sans clic ; « Réessayer » est un vrai bouton. 5.6.122 (lot assistant) : les liens
+     discrets (Retrouver dans Missions, Annuler la mission) sont au bas du pli unique « Détails ».
    - Rangée d'envoi en icônes (SVG en currentColor) sur UNE ligne, de 390 px à 1920 px ; Envoyer : bouton rond, flèche, état « en cours ».
    - En-tête : Historique, Nouvelle discussion (mise en avant), Ouvrir en grand : trois boutons homogènes, icône et libellé.
    - Mode sombre : corrections de contraste (texte/fond ≥ 4,5:1) relevées par le parcours P119w ; liste au bas de cette feuille.
@@ -29,11 +28,47 @@ body:not([data-details-techniques]) #ws-ai-dock .mission567-card > .ax108-recu:n
 #ws-ai-dock .mission567-card .v119-actions .v119-lien[aria-expanded=true]::after { transform: translateY(.1em) rotate(-135deg); }
 #ws-ai-dock .mission567-card .v119-actions .v119-annuler { color: var(--cds-text-secondary, #525252); margin-left: auto; }
 #ws-ai-dock .mission567-card .v119-actions .v119-lien:focus-visible { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: 1px; }
-#ws-ai-dock .mission567-card > .v119-pli { border-inline-start: 2px solid var(--cds-border-subtle-01, #e0e0e0); margin: .25rem 0 0; padding: 0 0 0 .625rem; }
-#ws-ai-dock .mission567-card > .v119-pli > summary { display: none; }
-#ws-ai-dock .mission567-card > .v119-pli:not([open]) { display: none; }   /* fermé : rien (ni bord ni marge) sous la ligne des actions */
-#ws-ai-dock .mission567-card > .v119-pli ul, #ws-ai-dock .mission567-card > .v119-pli ol { margin: .25rem 0; padding-inline-start: 1.25rem; }
 #ws-ai-dock .mission567-card .v119-reessayer { min-height: 2.25rem; }
+
+/* ------------------------------------------------------------------ 5.6.122 (lot assistant) : carte allégée dans le volet
+   Visible : état, titre court, réponse ou aperçu du brouillon, gestes principaux, « N point(s) à compléter » ; le reste dans le pli
+   « Détails » (v567.js, compacter), dont le résumé est un petit lien et qui s'ouvre sous la carte ; « Retrouver dans Missions » et
+   « Annuler la mission » au bas du pli. */
+/* plis du volet en lignes discrètes (la règle générale « details » en fait des cartes encadrées) */
+#ws-ai-dock .mission567-card :is(.mission115-demande-entiere, .v122-completer, .v122-details, .v122-corps details) { background: transparent; border: 0;
+  border-radius: 0; box-shadow: none; margin: .25rem 0; padding: 0; }
+#ws-ai-dock .mission567-card :is(.mission115-demande-entiere, .v122-corps details) > summary { color: var(--cds-link-primary, #0f62fe); cursor: pointer;
+  font-size: var(--ui-taille-petit, .8125rem); min-height: 1.5rem; width: fit-content; }
+#ws-ai-dock .mission567-card > .v122-apercu { border-inline-start: 3px solid var(--cds-border-subtle-01, #e0e0e0); color: var(--cds-text-primary, #161616);
+  font-size: var(--ui-taille-petit, .875rem); line-height: 1.45; margin: .375rem 0; overflow-wrap: anywhere; padding: .25rem 0 .25rem .625rem; white-space: pre-line; }
+#ws-ai-dock .mission567-card > .v122-completer { margin: .375rem 0; }
+#ws-ai-dock .mission567-card > .v122-completer > summary { cursor: pointer; font-weight: 600; min-height: 1.75rem; }
+#ws-ai-dock .mission567-card > .v122-completer ul { margin: .25rem 0; padding-inline-start: 1.25rem; }
+#ws-ai-dock .mission567-card > .v122-details { border-top: 1px solid var(--cds-border-subtle-01, #e0e0e0); margin: .5rem 0 0; padding: .375rem 0 0; }
+#ws-ai-dock .mission567-card > .v122-details > summary { color: var(--cds-link-primary, #0f62fe); cursor: pointer; font-size: var(--ui-taille-petit, .8125rem);
+  min-height: 1.75rem; padding: .25rem .125rem; width: fit-content; }
+#ws-ai-dock .mission567-card > .v122-details > summary:focus-visible { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: 1px; }
+#ws-ai-dock .mission567-card > .v122-details[open] > summary { font-weight: 600; }
+#ws-ai-dock .mission567-card .v122-corps { border-inline-start: 2px solid var(--cds-border-subtle-01, #e0e0e0); display: flex; flex-direction: column; gap: .375rem;
+  margin: .25rem 0 0; padding: 0 0 0 .625rem; }
+#ws-ai-dock .mission567-card .v122-corps > * { margin: 0; }
+#ws-ai-dock .mission567-card .v122-corps ul, #ws-ai-dock .mission567-card .v122-corps ol { margin: .25rem 0; padding-inline-start: 1.25rem; }
+#ws-ai-dock .mission567-card .v122-corps > [data-paire118] { align-self: flex-start; }
+#ws-ai-dock .mission567-card .v122-corps > .v119-actions { align-items: center; display: flex; flex-wrap: wrap; gap: .125rem .75rem; padding: .125rem 0 0; }
+
+/* ------------------------------------------------------------------ 5.6.122 (lot assistant) : composeur allégé, toutes largeurs
+   - dossier en pastille : la liste seule, sur une ligne ; « Dossier facultatif » et sa recherche reviennent avec « Changer le contexte »
+     (data-a96-contexte, v5696-affichage.js), comme en largeur réduite (v56118-ergonomie.css) ; le rappel #m82-active reste lu ;
+   - aide « Ctrl+Entrée… » : masquée à l'écran, son texte est l'info-bulle de l'instruction (et « (Ctrl+Entrée) » celle d'Envoyer) ;
+   - état #ws-ai-status : lu par le lecteur d'écran, affiché seulement quand il porte un message à voir (data-v122-voir : erreur, refus,
+     consigne) ; l'état d'une mission est déjà dit par sa carte. */
+#ws-ai-dock:not([data-a96-contexte]) .ws-ai-dossier :is(label, input[type=search]) { display: none; }
+#ws-ai-dock:not([data-a96-contexte]) .ws-ai-dossier > select { border: 1px solid var(--cds-border-subtle-01, #c6c6c6); border-radius: 1rem; flex: 0 1 auto;
+  font-size: var(--ui-taille-petit, .875rem); max-width: 100%; min-height: 2rem; padding-block: .125rem; padding-inline-start: .75rem; width: auto; }
+#ws-ai-dock .ws-ai-hint, #ws-ai-dock:not([data-a96-contexte]) .m82-active, #ws-ai-dock #ws-ai-status:not([data-v122-voir]) { block-size: 1px; clip-path: inset(50%);
+  inline-size: 1px; overflow: hidden; position: absolute; white-space: nowrap; }
+#ws-ai-dock #ws-ai-status[data-v122-voir] { block-size: auto; clip-path: none; color: var(--cds-text-primary, #161616); inline-size: auto; overflow: visible;
+  position: static; white-space: normal; }
 
 /* ------------------------------------------------------------------ rangée d'envoi : icônes sur une ligne */
 #ws-ai-dock .ws-ai-sendrow.v119-rangee { align-items: center; display: flex; flex-wrap: nowrap; gap: .25rem; min-width: 0; }
@@ -96,3 +131,16 @@ body:not([data-details-techniques]) #ws-ai-dock .mission567-card > .ax108-recu:n
 /* 2. Volet : bouton « ⤢ » (mode élargi) blanc sur blanc en thème clair (1,00:1) : couleur du texte de l'en-tête, dans tous les thèmes. */
 #ws-ai-dock header > #ws-ai-wide { color: var(--cds-text-primary, #161616); }
 #ws-ai-dock header > #ws-ai-wide:hover { background: var(--cds-layer-hover-01, #e8e8e8); }
+/* 5.6.122 : zone des résultats sans rien à montrer (aucune carte, fil vide, mission masquée) : plus de bandeau bleu vide sous le contexte. */
+#ws-ai-dock #ws-ai-result:not(:has(> #ws-ai-current:not(:empty), > #ws-ai-history:not(:empty), > .o113-mission:not([hidden]), > :not(#ws-ai-current):not(#ws-ai-history):not(.o113-mission))) { display: none; }
+/* 5.6.122 : avec « Réfléchir », la ligne d'envoi compte huit boutons : sur un téléphone (375 à 480 px) les icônes se resserrent (34 px de
+   large, 44 px de haut : cibles tactiles au-delà du minimum de 24 px) pour que la rangée tienne sur une ligne, « Envoyer » à droite ; en
+   dessous de 360 px seulement, elle passe à la ligne plutôt que de pousser « Envoyer » hors de l'écran (après la règle « nowrap » ci-dessus). */
+@media (max-width: 30rem) {
+  #ws-ai-dock .ws-ai-sendrow.v119-rangee { gap: .125rem; }
+  #ws-ai-dock .ws-ai-sendrow.v119-rangee .v119-icone { min-width: 2.125rem; padding: 0 .25rem; }
+}
+@media (max-width: 22.5rem) {
+  #ws-ai-dock .ws-ai-sendrow.v119-rangee { flex-wrap: wrap; row-gap: .25rem; }
+  #ws-ai-dock .ws-ai-sendrow.v119-rangee #ws-ai-rapide + #ws-ai-send.v119-envoyer, #ws-ai-dock .ws-ai-sendrow.v119-rangee #ws-ai-send.v119-envoyer { margin: 0 0 0 auto !important; }
+}

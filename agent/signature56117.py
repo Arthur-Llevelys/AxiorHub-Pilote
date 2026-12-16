@@ -1145,6 +1145,10 @@ def valider(desk, auth, acteur, data):
             _a_revoir(desk, d['id'], d['version'], ops)
             raise Stop('document_modifie_depuis_validation')
         contenus[(f['source'], f['chemin'])] = octets
+    if d['parcours'] != 'moi':   # 5.6.122 (HV7) : PDF exacts relus ci-dessus, vérifiés avant tout envoi à d'autres signataires
+        from . import controle_envoi56122 as hv7
+        if hv7.actif(desk):
+            hv7.exiger(desk, *_manifeste_demande(d, fichiers, contenus))
     if d['parcours'] != 'moi':   # 5.6.121 (lot CO) : envoi à d'autres signataires : versions exactes validées au dernier niveau (inactif sans circuit)
         from .collab56121 import exiger_validation
         exiger_validation(desk, 'signature', d['dossier'], [f['sha'] for f in fichiers], owner)
@@ -1208,6 +1212,32 @@ def valider(desk, auth, acteur, data):
     if erreurs and not envoyees:
         raise Stop(erreurs[0])
     return recapitulatif(desk, acteur, d['id'])
+
+
+def _manifeste_demande(d, fichiers, contenus):
+    from .controle_envoi56122 import manifeste_fichiers
+    signataires = [x for x in json.loads(d['signataires_json'] or '[]') if isinstance(x, dict)]
+    m = manifeste_fichiers([{'nom': f['nom'], 'octets': contenus[(f['source'], f['chemin'])]} for f in fichiers], 'signature',
+                           [str(x.get('courriel') or '') for x in signataires if not x.get('moi')], 'Demande de signature', '')
+    return m, d['dossier'] or '', 'signature:' + d['id']
+
+
+def manifeste_controle(desk, auth, acteur, did):
+    """5.6.122 (HV7) : PDF de la demande relus dans leur source (empreinte comparée) et signataires, pour « Vérifier avant remise »."""
+    acteur = _acteur(acteur)
+    d = _demande(desk, acteur, did)
+    if d['parcours'] == 'moi':
+        raise Stop('controle_envoi_source')
+    toutes = _sources(desk, auth, acteur)
+    fichiers = _fichiers(desk, d['id'])
+    contenus = {}
+    for f in fichiers:
+        s, ch = _ouvrir(desk, auth, acteur, f['source'], f['chemin'], toutes)
+        octets = _lire(s, ch)
+        if _sha(octets) != f['sha']:
+            raise Stop('document_modifie_depuis_validation')
+        contenus[(f['source'], f['chemin'])] = octets
+    return _manifeste_demande(d, fichiers, contenus)
 
 
 def annuler(desk, acteur, data):

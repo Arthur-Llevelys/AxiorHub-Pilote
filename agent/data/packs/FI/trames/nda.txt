@@ -1,0 +1,10 @@
+# Salassapitosopimus – Suomi
+Luonnos tarkastettavaksi
+
+{{osapuoli_a}} ja {{osapuoli_b}} käyttävät tietoja {{tiedot}} ainoastaan tarkoitukseen {{tarkoitus}}. Poikkeuksiin sovelletaan {{poikkeukset}}.
+
+Tietoihin pääsevät vain {{oikeutetut}}. Osapuolet sopivat suojaustoimista {{suojaus}} ja lakisääteisestä luovuttamisesta {{menettely}}.
+
+Palauttaminen ja poistaminen: {{palautus}}. Voimassaolo ja jälkivaikutus: {{kesto}}. Sovellettava laki ja riidanratkaisu: {{lauseke}}.
+
+{{allekirjoitus}}

@@ -210,7 +210,12 @@ def settings_page(desk,args,form,link):
                     '<label>Plafond par requête en USD<input type="number" min="0" max="100000" step="0.001" name="per_request_budget_usd" value="'+e(row.get('per_request_budget_usd') or DEFAULT_REQUEST_USD)+'"></label>'
                     '<label>Tarif entrée / million de jetons<input type="number" min="0" max="100000" step="0.001" name="input_usd_per_million" value="'+e(row.get('input_usd_per_million') or prices[0])+'"></label>'
                     '<label>Tarif sortie / million de jetons<input type="number" min="0" max="100000" step="0.001" name="output_usd_per_million" value="'+e(row.get('output_usd_per_million') or prices[1])+'"></label>'
-                    '<label class="ws-check"><input type="checkbox" name="zdr_required" value="yes"'+(' checked' if row.get('zdr_required') else '')+'> Exiger le routage sans conservation (ZDR) lorsqu’il est pris en charge</label></fieldset>'
+                    '<label class="ws-check"><input type="checkbox" name="zdr_required" value="yes"'+(' checked' if row.get('zdr_required') else '')+'> '
+                    # 5.6.122 : libellé honnête : seul OpenRouter permet d'exiger la non-conservation par l'API ; ailleurs la case est gardée mais sans effet
+                    +('Exiger le routage sans conservation (ZDR) : seuls les hébergeurs OpenRouter qui ne conservent pas les données sont utilisés, sans repli'
+                      if row['type']=='openrouter' else
+                      'Exiger le routage sans conservation (ZDR) — sans effet pour ce fournisseur : son API ne permet pas de le demander ; la non-conservation relève de votre contrat avec lui')
+                    +'</label></fieldset>'
                     '<label class="ws-check"><input type="checkbox" name="enabled" value="yes"'+(' checked' if row.get('enabled') else '')+'> Activer ce fournisseur</label>'
                     '<label class="ws-check"><input type="checkbox" name="allow_external" value="yes"'+(' checked' if row.get('external_data_allowed') else '')+'> J’autorise l’envoi au fournisseur des données nécessaires aux fonctions qui lui seront attribuées</label>')
                 if row.get('secret_configured'):out+=form('test_ai_provider','Tester la connexion',{'provider_id':provider_id})
@@ -224,14 +229,14 @@ def settings_page(desk,args,form,link):
         from .budget5668 import settings_html as _budget5668   # 5.6.68 : plafond, dépensé, réservé incertain, reste
         from .i18n5631 import role as _role5668
         out+=_budget5668(desk,'',_role5668())
-        out+='<h3>Modèle utilisé par fonction</h3><p>Le changement est testé avant activation. Pour préserver le secret professionnel, les fonctions restent sur Ollama tant qu’un fournisseur externe n’est pas expressément sélectionné.</p>'
+        out+=('<h3>Modèle utilisé par fonction</h3><p>Le changement est testé avant activation. Pour préserver le secret professionnel, les fonctions restent sur Ollama tant qu’un fournisseur externe n’est pas expressément sélectionné.</p>'
+              '<p class="hint">Même réglage que le tableau '+link('/parametres','« Modèles locaux et routage »',tab='ia')+' : un modèle choisi ici y apparaît comme « Choisi par vous » (ce modèle seul pour la fonction), et inversement.</p>')   # 5.6.122 : une seule donnée
         active={key:row for key,row in providers.items() if row.get('enabled') or key=='ollama'}
         options=''.join('<option value="'+e(key)+'">'+e(key+' · '+row['type'])+'</option>' for key,row in active.items())
         routing=c.get('model_routing',{})
         for purpose,(label,role) in PURPOSES.items():
-            saved=desk.settings('ai:route:'+purpose,routing.get(purpose,{})) or {}
-            provider_id=saved.get('provider') or routing.get(role+'_provider') or 'ollama'
-            model=saved.get('model') or routing.get(role+'_model') or c.get('ollama',{}).get('model','')
+            from .choix_modele56109 import valeur_affichee as _valeur56122   # 5.6.122 : même donnée que « Modèles locaux et routage »
+            provider_id,model,_fixe56122=_valeur56122(desk,purpose,routing,role)
             selected_options=options.replace('value="'+e(provider_id)+'"','value="'+e(provider_id)+'" selected',1)
             from .modeles_catalogue56109 import a_choisir,connus   # 5.6.109 (lot E) : modèle absent du catalogue de la clé : « Modèle à choisir » (lecture seule)
             choix=''
@@ -240,7 +245,7 @@ def settings_page(desk,args,form,link):
                 choix=('<p class="notice" role="status"><strong>Modèle à choisir</strong> : « '+e(model)+' » ne figure pas dans le catalogue de la clé de cette connexion ; il n’est pas envoyé. Choisissez un modèle listé, puis « Tester et utiliser ».</p>'
                        '<datalist id="'+liste+'">'+''.join('<option value="'+e(s)+'">' for s in sorted(connus(c.get('state_dir',''),provider_id) or [],key=str.lower))+'</datalist>')
             out+=form('save_ai_route','Tester et utiliser',{'purpose':purpose},
-                '<label>'+e(label)+' — fournisseur<select name="provider_id">'+selected_options+'</select></label>'
+                '<label>'+e(label)+' — fournisseur<select name="provider_id">'+selected_options+'</select></label>'+('<p class="hint">Choix fixé (tableau « Modèles locaux et routage »).</p>' if _fixe56122 else '')+
                 '<label>Nom exact du modèle<input name="model" required maxlength="160" value="'+e(model)+'"'+(' list="ws109-'+e(purpose)+'"' if choix else '')+'></label>'+choix)
         out+='<p>Le contrôle indépendant peut utiliser un autre fournisseur et un autre modèle. Les contenus envoyés, les clés et les réponses complètes ne sont jamais inscrits dans le journal technique.</p>'
     elif selected=='extensions':

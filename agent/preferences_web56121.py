@@ -200,7 +200,9 @@ def _element_html(x, prefix, desk, actif):
                    '<input type="hidden" name="action" value="retablir"><input type="hidden" name="version" value="%s">'
                    '<button class="ax-btn ghost" type="submit">Rétablir</button><p class="pm121-message" role="status"></p></form>') % (
             e(prefix + '/api440/m5689/preferences/retenu', quote=True), ident, x['version'])
-    return '<li class="pm121-pref" data-pm121-pref="%s"><p class="pm121-texte">%s</p><p class="pm121-meta">%s</p>%s</li>' % (ident, e(x['texte']), meta, actions)
+    from .apprentissage56122 import fiche_html   # 5.6.122 (HV13) : auteur, champ, source et date de réexamen d'une règle du cabinet
+    fiche = fiche_html(x, prefix) if x.get('modifiable') else ''
+    return '<li class="pm121-pref" data-pm121-pref="%s"><p class="pm121-texte">%s</p><p class="pm121-meta">%s</p>%s%s</li>' % (ident, e(x['texte']), meta, fiche, actions)
 
 
 def _actions_proposee(x, prefix, desk):
@@ -227,16 +229,26 @@ def _actions_proposee(x, prefix, desk):
 
 
 def _progres_html(p):
-    """Indicateur discret (SV5) : chaque morceau fixe dans sa balise (traduit à la sortie), le nombre et la date à part."""
+    """Indicateur discret (SV5) : chaque morceau fixe dans sa balise (traduit à la sortie), le nombre et la date à part. 5.6.122 (HV0.3) : la
+    hausse et la stabilité s'affichent aussi (une hausse n'est jamais tue)."""
     if not p:
         return ''
     jour = p['depuis'][8:10] + '/' + p['depuis'][5:7] + '/' + p['depuis'][:4]
-    return ('<p class="ax-muted q121-progres" data-q121-progres role="status"><span>Vos corrections ont baissé de</span> <strong>%d %%</strong> '
-            '<span>depuis le</span> <time datetime="%s">%s</time>.</p>') % (int(p['baisse_pct']), e(p['depuis'], quote=True), e(jour))
+    sens = p.get('tendance') or 'baisse'
+    date = '<time datetime="%s">%s</time>' % (e(p['depuis'], quote=True), e(jour))
+    if sens == 'baisse':
+        corps = '<span>Vos corrections ont baissé de</span> <strong>%d %%</strong> <span>depuis le</span> %s.' % (int(p['baisse_pct']), date)
+    elif sens == 'hausse' and p.get('hausse_pct') is not None:
+        corps = '<span>Vos corrections ont augmenté de</span> <strong>%d %%</strong> <span>depuis le</span> %s.' % (int(p['hausse_pct']), date)
+    elif sens == 'hausse':
+        corps = '<span>Vos corrections ont augmenté depuis le</span> %s.' % date
+    else:
+        corps = '<span>Vos corrections sont stables depuis le</span> %s.' % date
+    return '<p class="ax-muted q121-progres" data-q121-progres="%s" role="status">%s</p>' % (e(sens, quote=True), corps)
 
 
 def progres_ligne_html(desk, prefix, owner):
-    """Indicateur discret pour Aujourd'hui (raccord du lot SVB) : une ligne, seulement avec assez de données et une baisse ; sinon ''."""
+    """Indicateur discret pour Aujourd'hui (raccord du lot SVB) : une ligne, seulement avec assez de données (baisse, hausse ou stabilité) ; sinon ''."""
     try:
         from .qualite56121 import progres
         p = progres(desk, owner)
@@ -252,18 +264,26 @@ def _qualite_html(desk, prefix, owner, role):
     from . import qualite56121 as qa
     admin = role == 'administrateur'
     lignes = []
+    tend = {t['travail']: t for t in qa.tendances(desk, None if admin else owner)}   # 5.6.122 (HV0.3) : tendance et corrections de fond
+    sens_lib = {'baisse': 'En baisse', 'hausse': 'En hausse', 'stable': 'Stable'}
     for m in qa.mesures(desk, None if admin else owner):
         taux = '—' if m['taux'] is None else '%d %%' % round(100 * m['taux'])
         corr = '—' if m['distance_mediane'] is None else '%d %%' % round(100 * m['distance_mediane'])
-        lignes.append('<tr data-q121-travail="%s"><th scope="row">%s</th><td>%d</td><td>%d</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
-            e(m['travail'], quote=True), e(m['libelle']), m['prets'], m['utilises'], e(taux), e(qa.delai_lisible(m['delai_median_s'])), e(corr)))
+        t = tend.get(m['travail']) or {}
+        sens = sens_lib.get(t.get('tendance') or '', '—')
+        fond = '—' if t.get('fond_apres') is None else ('%d → %d' % (t['fond_avant'] or 0, t['fond_apres']) if t.get('fond_avant') is not None else '%d' % t['fond_apres'])
+        lignes.append('<tr data-q121-travail="%s"><th scope="row">%s</th><td>%d</td><td>%d</td><td>%s</td><td>%s</td><td>%s</td>'
+                      '<td data-q122-tendance="%s">%s</td><td data-q122-fond>%s</td></tr>' % (
+            e(m['travail'], quote=True), e(m['libelle']), m['prets'], m['utilises'], e(taux), e(qa.delai_lisible(m['delai_median_s'])), e(corr),
+            e(t.get('tendance') or '', quote=True), e(sens), e(fond)))
     tableau = ('<table class="pm121-table q121-mesures"><thead><tr><th scope="col">Travail</th><th scope="col">Brouillons prêts</th>'
                '<th scope="col">Utilisés</th><th scope="col">Taux d’utilisation</th><th scope="col">Délai médian</th><th scope="col">Correction médiane</th>'
-               '</tr></thead><tbody>%s</tbody></table>') % ''.join(lignes)
+               '<th scope="col">Tendance</th><th scope="col">Corrections de fond (début → fin)</th></tr></thead><tbody>%s</tbody></table>') % ''.join(lignes)
     portee = 'Tout le cabinet, 90 derniers jours.' if admin else 'Vos brouillons, 90 derniers jours.'
     carte1 = ('<section class="ax-card pm121-carte q121-carte" id="q121-qualite" aria-labelledby="q121-qu-titre"><h2 id="q121-qu-titre">Qualité des brouillons</h2>'
               '<p class="ax-muted"><span>%s</span> <span>Mesuré sur ce poste : temps entre le brouillon prêt et son utilisation, part du texte corrigée, '
-              'brouillons réellement utilisés.</span></p>%s</section>') % (e(portee), tableau)
+              'brouillons réellement utilisés.</span> <span>Corrections de fond : montants, dates et délais, références juridiques et négations '
+              'modifiés par vous, une retouche minime pouvant corriger une erreur grave.</span></p>%s</section>') % (e(portee), tableau)
     reg = qa.reglages(desk)
     ent = qa.proposition_entrainement(desk)
     if admin:

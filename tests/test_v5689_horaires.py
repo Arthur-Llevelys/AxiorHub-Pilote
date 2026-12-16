@@ -1003,7 +1003,9 @@ class Reprise(Base):
         self.assertEqual(erreurs, [])
         pris = [r for r in resultats if r]
         self.assertEqual(len(pris), 1)
-        self.assertEqual(pris[0]['repris'], 1)
+        # Le travail est repris une seule fois : par le gagnant de la transition, ou par un autre travailleur qui voit l'état déjà « libre »
+        # (reliquat) entre la validation de la transition et la reprise du gagnant.
+        self.assertEqual(self.desk.db.execute("SELECT count(*) FROM audit WHERE action='horaires_ia5689_reprise'").fetchone()[0], 1)
         self.assertEqual([t['vers'] for t in self.transitions()], ['pause', 'libre'])
         self.assertEqual(self.statut(suspendu)['status'], 'pending')
 

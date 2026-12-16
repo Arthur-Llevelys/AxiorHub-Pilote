@@ -154,7 +154,7 @@ def day_value(value, required=True):
         raise Stop('date_invalide') from None
 
 
-IBAN_LENGTHS = {'FR': 27, 'MC': 27, 'BE': 16, 'LU': 20, 'DE': 22, 'ES': 24, 'IT': 27, 'CH': 21, 'GB': 22, 'NL': 18, 'PT': 25, 'IE': 22, 'AT': 20}
+IBAN_LENGTHS = {'FR': 27, 'MC': 27, 'BE': 16, 'LU': 20, 'DE': 22, 'ES': 24, 'IT': 27, 'CH': 21, 'GB': 22, 'NL': 18, 'PT': 25, 'IE': 22, 'AT': 20, 'FI': 18}
 
 
 def iban_ok(value):
@@ -520,6 +520,12 @@ def prepare(desk, actor, role, kind, mid, data, request_key=''):
     if conv:
         snap['reference_convention'] = {'id': conv['id'], 'numero': conv['number'] or '', 'version': conv['version']}
     if kind in ('devis', 'convention', 'lettre_mission') and est:
+        origine = (est.get('inputs') or {}).get('origine_forfait')
+        if isinstance(origine, dict) and origine.get('type') == 'catalogue':   # 5.6.122 : prestation du cabinet : pièces attendues, périmètre,
+            from .catalogue56109 import textes_pour_document                    # report et résiliation de la version publiée (saisie de l'avocat prioritaire)
+            for k, val in textes_pour_document(desk, origine.get('offre_id'), origine.get('offre_version')).items():
+                if not str(snap['textes'].get(k) or '').strip():
+                    snap['textes'][k] = val[:4000]
         amount = est['retained_cents'] if est['retained_cents'] is not None else est['proposed_cents']
         snap['lignes'] = [{'nature': 'honoraires', 'libelle': 'Honoraires — %s' % (snap['textes'].get('mission') or 'mission convenue'), 'quantite': '1',
                            'unite': 'forfait', 'prix_unitaire_ht_cents': amount, 'sources': [sources[-1]]}]

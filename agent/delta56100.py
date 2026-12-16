@@ -232,6 +232,11 @@ def reception(desk, mid, version_id, acteur=None, origine='classement', reprises
     v = _version(desk, mid, version_id)
     if not v or v['etat'] == 'retiree' or v['categorie'] in CATEGORIES_EXCLUES:
         return None
+    try:   # 5.6.122 (lot HV, HV2) : reprise après une nouvelle pièce, pour tout dossier (sans modèle ; jamais bloquant)
+        from . import reprise56122
+        reprise56122.signaler(desk, mid, v, acteur)
+    except (Stop, sqlite3.Error) as ex:
+        desk.audit('reprise56122_signalement_impossible', {'matter': str(mid), 'cause': str(ex)[:80]})
     dossier = canonique(desk, mid)
     if not est_contentieux(desk, dossier):
         return None

@@ -88,6 +88,11 @@ def p116a_gros_courriel(banc, s):
         p.wait_for_selector('#bx5625-panel .lx56106-piece:has-text("scan-DOS-001.pdf")', timeout=20000)
         piece = p.locator('#bx5625-panel .lx56106-piece:has-text("scan-DOS-001.pdf")')
         verifier('Mo' in piece.inner_text(), 'taille de la pièce absente : %s' % piece.inner_text())
+        # 5.6.122 (essais 1 et 4) : la pièce s'affiche dès la liste, le bandeau arrive avec la réponse du serveur (« courriel ») : on l'attend
+        try:
+            p.wait_for_selector('#bx5625-panel .lx56106-bandeau:has-text("Courriel volumineux")', timeout=20000)
+        except Exception:   # noqa: BLE001
+            pass
         verifier(p.locator('#bx5625-panel .lx56106-bandeau:has-text("Courriel volumineux")').count() == 1, '« Courriel volumineux » non signalé')
         texte = ''
         for _ in range(60):                                                  # le faux serveur relit 26 Mo à chaque commande : cadre lent

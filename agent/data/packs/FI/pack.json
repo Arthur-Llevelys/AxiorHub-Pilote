@@ -1,0 +1,78 @@
+{
+ "schema": 1,
+ "piece": "pack",
+ "code": "FI",
+ "version": 1,
+ "libelles": {
+  "fr": "Droit finlandais",
+  "en": "Finnish law",
+  "de": "Finnisches Recht",
+  "es": "Derecho finlandés",
+  "fi": "Suomen oikeus",
+  "sv": "Finsk rätt"
+ },
+ "langue": "fi",
+ "niveau": "cadrage",
+ "relecture": {
+  "statut": "non relu"
+ },
+ "description": "Cadrage seulement : assistance générale, aucun module vérifié pour ce droit. Délais de procédure à fournir par un relecteur du pays.",
+ "renvois_trames": [],
+ "trames": {
+  "trames/asiakaskirje.txt": {
+   "titre": "Kirje päämiehelle",
+   "nature": "correspondance",
+   "langue": "fi",
+   "statut_relecture": "non relu"
+  },
+  "trames/demand.txt": {
+   "titre": "Maksumuistutus erääntyneestä suorituksesta – Suomi",
+   "nature": "correspondance",
+   "langue": "fi",
+   "statut_relecture": "non relu"
+  },
+  "trames/nda.txt": {
+   "titre": "Salassapitosopimus – Suomi",
+   "nature": "acte_juridique",
+   "langue": "fi",
+   "statut_relecture": "non relu"
+  },
+  "trames/amendment.txt": {
+   "titre": "Sopimusmuutos – Suomi",
+   "nature": "acte_juridique",
+   "langue": "fi",
+   "statut_relecture": "non relu"
+  },
+  "trames/review.txt": {
+   "titre": "Sisäinen sopimustarkastusmuistio – Suomi",
+   "nature": "note_interne",
+   "langue": "fi",
+   "statut_relecture": "non relu"
+  },
+  "trames/research.txt": {
+   "titre": "Oikeudellinen muistio tarkasteluhetkellä – Suomi",
+   "nature": "consultation",
+   "langue": "fi",
+   "statut_relecture": "non relu"
+  },
+  "trames/exhibits.txt": {
+   "titre": "Todisteluettelo – työversio – Suomi",
+   "nature": "note_interne",
+   "langue": "fi",
+   "statut_relecture": "non relu"
+  }
+ },
+ "empreintes": {
+  "cadrage.json": "sha256:2c138879e3f6d69fa8d876d07b7d75a6a0144c3b972859ef743611151f08ce4e",
+  "metier.json": "sha256:f51cb28a1aa377e079fc11dc681bb2ee664a0185c73803db019fcecea2e5e9aa",
+  "playbook.json": "sha256:6b40187e7c1cbf353ebc9da607acaecc543e2b8c97965e446b5738bd21692ea1",
+  "profil.json": "sha256:1f3f0827b0f27578414acf0d9471d7f6491ba110698aea43ef508bef9edc3a57",
+  "trames/amendment.txt": "sha256:02cbb01181ffc182a1ee6840b99b82e333d7d29aa878d9e71c88c60b62a63a9a",
+  "trames/asiakaskirje.txt": "sha256:1dfc99dc7926b24abd89c3a1e4c7e9a52e4f9d2d9446088c1d6b13800833f982",
+  "trames/demand.txt": "sha256:948bb071204d2b6780f5d0ab655f360029381ac7528f9e764c9af1ad0ff876fe",
+  "trames/exhibits.txt": "sha256:d0dec53a0e02f1b1ea88133c31c68b84fb4772b0449cdfbf5891caf7c6a22619",
+  "trames/nda.txt": "sha256:afed83d1624b576d9e64317592187df3119ccc5eee77d124566087136646c5c7",
+  "trames/research.txt": "sha256:fccfb1c267801362c24b4b6e618c1a9a39b895b6feffc08170e1392c0773ac72",
+  "trames/review.txt": "sha256:d14eaed01aac34a2d41c556cd12b9df7077bea62e4d3e6b4140fb127cd0965ad"
+ }
+}

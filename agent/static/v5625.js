@@ -288,11 +288,11 @@
       var instr = el('textarea', { id: 'bx5625-instruction', rows: '3', maxlength: '4000', placeholder: 'Exemple : réponds que nous acceptons le report au 15 et demande la pièce 4 ; ton cordial.' });
       var pjBox = el('input', { type: 'checkbox', id: 'bx5625-pj' }); pjBox.checked = true;
       // 5.6.119 (R04) : bouton secondaire — l'action principale du courriel ouvert est « ↩ Répondre » (barre du courriel, menu « Répondre avec l'IA » compris)
-      var go = el('button', { type: 'button', 'class': 'ax-btn ghost', text: '✨ Répondre avec l’IA', 'data-r116-ouvrir': '1' });
+      var go = el('button', { type: 'button', 'class': 'ax-btn ghost', text: '✨ Générer une réponse avec l’IA dans les projets à relire', 'data-r116-ouvrir': '1' });
       go.addEventListener('click', function () {   // 5.6.116 (E4) : fenêtre guidée (choix d'un clic et zone libre), sinon l'ancien chemin
         if (window.axh56116Repondre) { window.axh56116Repondre.ouvrir({ bouton: go, libre: instr.value, envoyer: function (g) { instr.value = g.libre; ask(go, g); } }); } else { ask(go); }
       });
-      panel.appendChild(el('div', { 'class': 'bx5625-ask', id: 'bx5625-ask' }, [el('h3', { text: 'Répondre avec l’IA' }), ownNote,
+      panel.appendChild(el('div', { 'class': 'bx5625-ask', id: 'bx5625-ask' }, [el('h3', { text: 'Générer une réponse avec l’IA dans les projets à relire' }), ownNote,
         el('label', { 'data-demo-dossier': m.matter || '' }, [el('span', { text: 'Dossier' + (m.matter_reason ? ' (' + m.matter_reason + ')' : '') }), select]), creator,   /* 5.6.107 (lot M) : repère stable (vidéo) */
         el('label', {}, [el('span', { text: 'Instruction à l’agent (facultative)' }), instr]),
         el('label', { 'class': 'm5-check' }, [pjBox, el('span', { text: ' Utiliser le texte des pièces jointes' })]),

@@ -1,0 +1,8 @@
+# Oikeudellinen muistio tarkasteluhetkellä – Suomi
+Luonnos tarkastettavaksi
+
+Kysymys ja tosiseikat: {{kysymys}}. Tarkasteluhetket ja tositteet: {{paivat}}.
+
+Säännös, virallinen lähde, versio, voimaantulo ja säädösnumero: {{versiot}}. Siirtymäsäännökset: {{siirtyma}}.
+
+Poikkeava oikeuskäytäntö: {{vastakanta}}. Vaikutukset ja suositus varauksin: {{tulos}}.

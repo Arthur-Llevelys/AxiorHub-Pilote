@@ -248,17 +248,27 @@ def _download(url, dest, limit=MAX_BYTES):
     _presenter113('GET', url, controler=True)   # 5.6.113 (RGPD) : passerelle des sorties (mise à jour, journal des envois)
     req = urllib.request.Request(url, headers={'User-Agent': 'AxiorHub-Pilote-maj'})
     size = 0
-    with urllib.request.urlopen(req, timeout=60) as resp, open(dest, 'wb') as out:
-        if not resp.geturl().startswith('https://'):
-            raise Stop('redirection_non_https')
-        while True:
-            chunk = resp.read(1 << 20)
-            if not chunk:
-                break
-            size += len(chunk)
-            if size > limit:
-                raise Stop('fichier_trop_volumineux')
-            out.write(chunk)
+    # 5.6.122 (CJ7, intégrité) : écriture dans « .part » puis renommage ; un téléchargement interrompu ne laisse aucun fichier partiel.
+    partiel = Path(str(dest) + '.part')
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp, open(partiel, 'wb') as out:
+            if not resp.geturl().startswith('https://'):
+                raise Stop('redirection_non_https')
+            while True:
+                chunk = resp.read(1 << 20)
+                if not chunk:
+                    break
+                size += len(chunk)
+                if size > limit:
+                    raise Stop('fichier_trop_volumineux')
+                out.write(chunk)
+        os.replace(partiel, dest)
+    except BaseException:
+        try:
+            partiel.unlink()
+        except OSError:
+            pass
+        raise
     return dest
 
 

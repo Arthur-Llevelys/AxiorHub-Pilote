@@ -101,3 +101,8 @@
   #c530.f100 > .c530-top.f96-tete.f120-tete { grid-template-areas: "identite avatar meteo" "commandes avatar meteo"; }
   #c530.f100 > .c530-top.f96-tete.f120-tete.f120-sans-meteo { grid-template-areas: "identite avatar" "commandes avatar"; }
 }
+/* 5.6.122 : le micro du témoin est un bouton (couper ou reprendre l'écoute seulement) : même apparence, cible de 24 px au moins */
+.f120-av-micro-bouton { align-items: center; background: transparent; border: 0; border-radius: .25rem; color: inherit; cursor: pointer; display: inline-flex;
+  font: inherit; gap: .25rem; margin: -.125rem -.25rem; min-height: 1.5rem; padding: .125rem .25rem; }
+.f120-av-micro-bouton:hover { background: var(--cds-layer-hover-01, #e8e8e8); }
+.f120-av-micro-bouton:focus-visible { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: 1px; }

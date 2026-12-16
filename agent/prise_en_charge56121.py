@@ -20,7 +20,9 @@ manque, question posée), jamais d'outils ni de modèles ; le détail technique 
   propositions du modèle contrôlées (clause, règle, ancre, aucune donnée interne dans le motif), Word avec modifications suivies
   (``word_legal.render_docx(…, tracked=True)``) et tableau Word des points à négocier ; playbook PUBLIÉ du cabinet, sinon playbook par défaut
   « à adapter » (``trames_defaut56121.playbook_pour``). Sans modèle disponible, le tableau des points de contrôle du playbook est rendu
-  quand même (rien n'est bloqué) et le manque est dit.
+  quand même (rien n'est bloqué) et le manque est dit. 5.6.122 (lot CJ3) : c'est la revue de contrat du routage commun
+  (``branchement56122``) : plan préparé à la création, revalidé à l'exécution ; plan retenu : sa méthode (celle du cabinet d'abord) et sa
+  trame, sans autre sélection ; plan à préciser : la question est posée et seul le tableau du playbook est produit.
 - ``point`` — **Faire le point sur ce dossier** (PC3) : un livrable unique en Word — chronologie sourcée (``vue5651.timeline``), situation et
   représentation (``resume5659``), prochaines actions (lacunes et pièces à obtenir, échéances proposées, et, si un modèle est disponible, la
   prochaine étape proposée avec ses sources), échéances « à confirmer ».
@@ -671,7 +673,38 @@ def choix_faits(desk, r, resultat, dossier):
         out.append({'quoi': 'Sources', 'valeur': 'données du dossier', 'raison': 'faits, actes, échéances et lacunes enregistrés'})
     if c.get('consigne'):
         out.append({'quoi': 'Consigne', 'valeur': _texte(c['consigne'], 160), 'raison': 'donnée par vous'})
+    out = choix_hv14(desk, r, resultat, out)
     return out
+
+
+def choix_hv14(desk, r, resultat, out):
+    """5.6.122 (HV14, kit § 5 H) : ce qu'AxiorHub a compris, dit avant tout le reste — le travail compris, le droit retenu (dossier, cabinet ou
+    deux droits) et, si aucune IA n'a pu servir, ce qui reste bloqué (le travail est conservé). Aucun choix de modèle, de compétence ni de
+    connecteur n'est demandé : ils restent dans les réglages."""
+    tete = [{'quoi': 'Travail compris', 'valeur': INTENTIONS.get(r['intention'], r['intention']),
+             'raison': 'consigne donnée par vous' if json.loads(r['cible'] or '{}').get('consigne') else 'déduit de ce que vous avez désigné'}]
+    try:
+        from . import juridiction56120 as J
+        codes = J.droits(desk, r['dossier'] or None)
+        libelles = [J.libelle_affiche(x) for x in codes]
+        if len(codes) > 1:
+            raison = 'dossier à deux droits : chaque question est rattachée à son droit'
+        elif r['dossier'] and J.droit_dossier(desk, r['dossier']):
+            raison = 'droit réglé sur la fiche du dossier'
+        else:
+            raison = 'droit du cabinet (le dossier n’en précise pas)' if r['dossier'] else 'droit du cabinet (aucun dossier)'
+        tete.append({'quoi': 'Droit applicable', 'valeur': ' et '.join(libelles), 'raison': raison})
+    except Exception:   # noqa: BLE001 — la ligne du droit manque ; le reste s'affiche
+        pass
+    code = str(((resultat or {}).get('technique') or {}).get('code') or '')
+    try:
+        from .continuite56122 import SANS_IA
+    except Exception:   # noqa: BLE001
+        SANS_IA = frozenset()
+    if code in SANS_IA:
+        tete.append({'quoi': 'Ce qui reste bloqué', 'valeur': 'aucun moteur d’IA disponible',
+                     'raison': 'le travail est conservé sur ce poste ; reprenez-le depuis « Travail à reprendre » quand l’IA est disponible'})
+    return tete + out
 
 
 def formuler(libelle):
@@ -857,6 +890,8 @@ def _lancer_fil(desk, a, intention, c, d, prefix, lancer):
     tid = _nouveau(desk, a, intention, c, 'en_cours', dossier=d['id'],
                    message_='%s : en préparation. Le résultat apparaîtra ici et dans « À relire ». Rien n’est envoyé.' % INTENTIONS[intention])
     desk.audit('pec56121_lance', {'travail': tid, 'intention': intention, 'dossier': d['id']})
+    if intention == 'contrat':   # 5.6.122 (lot CJ3) : plan du routage commun à la création (tracé) ; revalidé à l'exécution
+        plan_contrat(desk, a, c, d['id'], 'creation', tid)
     if lancer:
         cfg = desk.c
         fil = threading.Thread(target=_fil, args=(cfg, tid), daemon=True, name='pec56121-' + tid)
@@ -899,6 +934,11 @@ def executer(desk, tid):
     try:
         d = _dossier_visible(desk, a, r['dossier'])
         resultat = (_executer_contrat if r['intention'] == 'contrat' else _executer_point)(desk, a, c, d, tid)
+        from .suite56122 import tracer
+        try:
+            tracer(desk, tid, r['dossier'], resultat.get('fichiers', []), resultat.pop('_empreintes', []))
+        except sqlite3.Error:
+            resultat.setdefault('a_verifier', []).append('Suivi des versions incomplet. Vérifiez les sources du travail.')
         q = resultat.pop('question', None) or {}
         _maj(desk, tid, etat='a_completer' if q else 'pret', resultat=resultat, question=q, message=resultat.pop('message', ''))
         desk.audit('pec56121_termine', {'travail': tid, 'intention': r['intention']})
@@ -961,12 +1001,25 @@ def libelle_cadre(cadre, nature, pb=None):
         'votre playbook' if pb and pb.get('source') == 'cabinet' else 'le playbook par défaut du droit')}
 
 
+def plan_contrat(desk, a, c, dossier, moment, tid):
+    """5.6.122 (lot CJ3) : « Relire ce contrat » est la revue de contrat du routage commun (tâche ``review``), dans le dossier désigné.
+    L'instruction transmise au routeur est la demande de relecture, complétée de la consigne de l'avocat si elle reste une relecture de
+    contrat (un conflit de droit qu'elle signale est alors relevé) ; sinon la seule demande de relecture."""
+    from . import branchement56122 as B
+    instruction = ('Relire le contrat. ' + str(c.get('consigne') or '').strip()).strip()
+    if B.tache_reconnue(instruction) != 'review':
+        instruction = 'Relire le contrat.'
+    return B.plan_travail(desk, (a.compte, a.role), 'prise_en_charge', dossier, instruction, moment=moment, travail=tid, tache='review')
+
+
 def _executer_contrat(desk, a, c, d, tid):
     from . import playbook5689 as P, trames_defaut56121 as TD, word_legal
+    from . import branchement56122 as B
     from .verification5689 import paragraphes
     client = _client(desk)
     info = client.stat(c['chemin'])
     raw = client.download({**info, 'path': c['chemin']})
+    empreinte_lue = {'path': c['chemin'], 'sha256': hashlib.sha256(raw).hexdigest()}
     paras = paragraphes(raw)
     clauses, incoherences = P.dependances(P.decouper(paras))
     if not [x for x in clauses if x['id'] != 'preambule']:
@@ -986,9 +1039,31 @@ def _executer_contrat(desk, a, c, d, tid):
         charge['modele_du_cabinet'] = {'nom': cadre['nom'], 'structure': extrait(desk, cadre, 2500)}
     # 5.6.121 (lot QB, QB1) : le droit retenu (dossier, sinon cabinet) est transmis à la relecture par un contexte local
     systeme = P.SYSTEME + (' Contexte : %s ; tiens compte de ce droit seulement et ne transpose aucune règle d’un autre droit.' % pb['contexte'])
+    try:   # 5.6.122 (lot DM) : dossier mixte — chaque droit analysé séparément, puis une synthèse
+        from .juridiction56120 import droit_secondaire_dossier, libelle as _lib
+        _second = droit_secondaire_dossier(desk, d['id'])
+    except Exception:   # noqa: BLE001
+        _second = ''
+    if _second:
+        systeme = P.SYSTEME + (' Contexte : %s ; dossier mixte : relève aussi du %s. Analyse séparément chaque droit avec ses propres règles, sans '
+                               'transposer une règle de l’un à l’autre, puis signale les points de conflit.' % (pb['contexte'], _lib(_second).lower()))
+    # 5.6.122 (lot CJ3) : plan revalidé à la reprise ; plan retenu : sa méthode et sa trame, sans autre sélection ; plan à préciser ou IA en
+    # pause : aucun appel au modèle, le tableau des points de contrôle (opération indépendante) est rendu quand même
+    routage = plan_contrat(desk, a, c, d['id'], 'reprise', tid)
+    question_routage = None
     try:
         from . import chaine5689
-        data = chaine5689.appeler(desk, 'revue_contrat56121', systeme, charge, d['id'], max_tokens=7000, schema=P.SCHEMA_SORTIE, owner=a.compte, role=a.role)
+        if routage is None:
+            data = chaine5689.appeler(desk, 'revue_contrat56121', systeme, charge, d['id'], max_tokens=7000, schema=P.SCHEMA_SORTIE, owner=a.compte, role=a.role)
+        else:
+            if B.retenu(routage):
+                charge['plan_du_routage'] = {'tache': routage['tache'], 'droit': routage['code'], 'points_a_verifier': routage['points']}
+                if routage.get('droits'):   # 5.6.122 (lot DM)
+                    charge['plan_du_routage']['droits'] = list(routage['droits'])
+            elif routage['statut'] != 'manuel':
+                question_routage = {'genre': 'routage', 'texte': routage['question']}
+            data = B.appeler(desk, 'revue_contrat56121', systeme, charge, d['id'], routage, max_tokens=7000, schema=P.SCHEMA_SORTIE, owner=a.compte,
+                             role=a.role)
         par_id = {x['id']: x for x in clauses}
         for p in (data.get('propositions') or [])[:60]:
             if P._controle(p, par_id, regles):
@@ -1007,8 +1082,12 @@ def _executer_contrat(desk, a, c, d, tid):
                 questions.append({'texte': _texte(q['texte'], 500), 'determinante': bool(q.get('determinante'))})
     except Stop as ex:
         code = str(ex).split(':')[0]
-        limites.append('Propositions rédigées non préparées (%s) : le tableau des points de contrôle du playbook est prêt ; relancez quand le travail '
-                       'pourra reprendre.' % message(code).rstrip('.'))
+        if code == 'routage_a_preciser':
+            limites.append('Propositions rédigées non préparées : le travail est à préciser (question ci-dessous) ; le tableau des points de contrôle '
+                           'du playbook est prêt.')
+        else:
+            limites.append('Propositions rédigées non préparées (%s) : le tableau des points de contrôle du playbook est prêt ; relancez quand le travail '
+                           'pourra reprendre.' % message(code).rstrip('.'))
     if ecartees:
         limites.append('%d proposition(s) écartée(s) au contrôle (clause, règle ou passage introuvable).' % ecartees)
     # ancres uniques seulement (le Word ne doit jamais modifier un autre paragraphe que celui visé)
@@ -1065,7 +1144,7 @@ def _executer_contrat(desk, a, c, d, tid):
     blocs.append(('mention', 'Document interne au cabinet : la colonne « Position souhaitée » vient du playbook et ne doit pas être transmise telle quelle.'))
     tableau = TD.document_simple('Points à négocier — %s' % nom, blocs, entete='AxiorHub — document interne, à relire par l’avocat')
     fichiers.append(_deposer_fichier(desk, a, client, d, 'contrat', '%s — points à négocier' % nom, tableau, 'note', 'Points à négocier (tableau)', 'tableau', tid))
-    question = next(({'genre': 'contrat', 'texte': q['texte']} for q in questions if q['determinante']), None) or \
+    question = question_routage or next(({'genre': 'contrat', 'texte': q['texte']} for q in questions if q['determinante']), None) or \
         next(({'genre': 'contrat', 'texte': q['texte']} for q in questions), None)
     texte = ('Relecture prête : %d modification(s) suivie(s) dans le Word et %d point(s) dans le tableau à négocier.' % (len(gardees), len(lignes)) if gardees else
              'Tableau des points à négocier prêt (%d point(s)) ; aucune modification n’a pu être reportée dans le Word.' % len(lignes))
@@ -1073,10 +1152,12 @@ def _executer_contrat(desk, a, c, d, tid):
             'controles': controles[:MAX_LISTE], 'playbook': {'source': pb['source'], 'titre': pb['titre'], 'mention': pb['mention'], 'droit': pb['droit'],
                                                               'contexte': pb['contexte']},
             'modifications': len(gardees), 'manque': [x['regle'] for x in controles if x['absente']], 'a_verifier': limites[:12],
+            '_empreintes': [empreinte_lue],
             'utilisees': [{'libelle': PurePosixPath(c['chemin']).name, 'genre': 'Contrat relu'}, {'libelle': pb['titre'], 'genre': 'Playbook'}]
             + ([{'libelle': cadre['nom'], 'genre': 'Modèle du cabinet'}] if cadre else []), 'cadre': libelle_cadre(cadre, 'acte_juridique', pb),
             'question': question, 'message': texte,
-            'technique': {'clauses': len(clauses), 'propositions': len(propositions), 'ecartees': ecartees, 'playbook': pb['version']}}
+            'technique': {'clauses': len(clauses), 'propositions': len(propositions), 'ecartees': ecartees, 'playbook': pb['version'],
+                          'routage': B.resume(routage)}}
 
 
 def _risque(code):
@@ -1263,7 +1344,8 @@ def _executer_point(desk, a, c, d, tid):
     client = _client(desk)
     fichier = _deposer_fichier(desk, a, client, d, 'note', 'Point sur le dossier — %s' % date.today().isoformat(), raw, 'note', 'Point sur le dossier', 'point', tid)
     texte = 'Point du dossier prêt : %d événement(s) daté(s), %d action(s), %d échéance(s) à confirmer.' % (len(chronologie), len(actions), len(echeances))
-    return {'fichiers': [fichier], 'chronologie': chronologie[-MAX_LISTE:], 'actions': actions[:MAX_LISTE], 'echeances': echeances[:MAX_LISTE],
+    return {'_empreintes': [x for i in evenements for x in (i.get('sources') or []) if isinstance(x, dict) and (x.get('sha256') or x.get('version_id'))],
+            'fichiers': [fichier], 'chronologie': chronologie[-MAX_LISTE:], 'actions': actions[:MAX_LISTE], 'echeances': echeances[:MAX_LISTE],
             'droit': droit, 'a_verifier': limites, 'manque': [x['texte'] for x in actions if x['origine'] == 'dossier' and x['texte'].startswith('Obtenir')][:12],
             'utilisees': [{'libelle': 'Données du dossier (faits, actes, échéances, lacunes)', 'genre': 'Dossier'}], 'message': texte,
             'technique': {'evenements': len(chronologie), 'sans_date': len(sans_date)}}

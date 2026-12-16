@@ -1,0 +1,51 @@
+/* AxiorHub 5.6.122 (lot RW2) — vue scindée « Rédiger à deux » : instructions et propositions à gauche, document à droite. */
+.vs122-barre { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-bottom: .75rem; }
+.vs122-barre .vs122-titre { font-size: 1.25rem; margin: 0; overflow-wrap: anywhere; }
+.vs122-colonnes { display: grid; grid-template-columns: minmax(20rem, 2fr) minmax(0, 3fr); gap: 1rem; align-items: start; }
+.vs122 { color: var(--cds-text-primary, #161616); }
+.vs122-gauche { color: var(--cds-text-primary, #161616); position: sticky; top: .5rem; max-height: calc(100vh - 1rem); overflow-y: auto; display: grid; gap: .5rem; align-content: start; }
+.vs122-gauche form { display: grid; gap: .375rem; }
+.vs122-gauche label { display: grid; gap: .25rem; font-weight: 600; }
+.vs122-gauche textarea { font: inherit; width: 100%; box-sizing: border-box; resize: vertical; }
+.vs122-gauche h2 { font-size: 1rem; margin: .5rem 0 0; }
+.vs122-etat { margin: 0; min-height: 1.2em; }
+.vs122-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.vs122-prop { border: 1px solid var(--ax-line, #d5d9e2); border-radius: 6px; padding: .5rem; display: grid; gap: .25rem; }
+.vs122-prop p { margin: 0; }
+.vs122-prop button { justify-self: start; }
+.vs122-prop .vs122-insertion { display: block; white-space: pre-wrap; text-decoration: underline; }
+.vs122-prop.vs122-appliquee, .vs122-prop.vs122-rejetee, .vs122-prop.vs122-perimee, .vs122-prop.vs122-annulee { opacity: .75; }
+.vs122-impact { margin: 0; font-size: .875rem; }
+.vs122-impact.vs122-non_conforme, .vs122-impact.vs122-manquant { color: var(--cds-text-error, #da1e28); }
+.vs122-instruction { font-style: italic; margin: 0; }
+.vs122-document { background: var(--cds-layer, #fff); border: 1px solid var(--ax-line, #d5d9e2); border-radius: 6px; padding: 2rem 2.5rem;
+  font-family: Garamond, 'Times New Roman', serif; font-size: 1rem; line-height: 1.5; min-height: 60vh; overflow-wrap: anywhere; }
+.vs122-document .vs122-p { margin: 0 0 .6em; white-space: pre-wrap; }
+.vs122-document h3.vs122-p { font-size: 1.05rem; }
+.vs122-document .vs122-ins { text-decoration: underline; color: var(--cds-support-success, #198038); }
+.vs122-document .vs122-del { text-decoration: line-through; color: var(--cds-text-error, #da1e28); }
+.vs122-document .vs122-commentaire { font-family: inherit; font-size: .8125rem; border-inline-start: 3px solid var(--cds-support-warning, #f1c21b);
+  padding: .125rem .5rem; margin: -.3em 0 .6em; color: var(--cds-text-secondary, #525252); }
+.vs122-document .vs122-vise { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: 2px; }
+@media (max-width: 56rem) { .vs122-colonnes { grid-template-columns: 1fr; } .vs122-gauche { position: static; max-height: none; } .vs122-document { padding: 1rem; } }
+
+
+.vs122 .v122-revue { border-block: 1px solid var(--ax-line,#ccd6df); padding: .7rem 0; min-width: 0; }
+.v122-revue summary { font-weight: 600; cursor: pointer; }
+.v122-revue select,.v122-revue textarea { font: inherit; box-sizing: border-box; width: 100%; max-width: 100%; margin: .35rem 0; }
+.v122-revue p { font-size: .9rem; margin: .35rem 0; overflow-wrap: anywhere; }
+.v122-revue button { white-space: normal; margin: .15rem 0; }
+.v122-risque { padding: .8rem; margin-block: .6rem; border: 1px solid var(--ax-line,#ccd6df); border-inline-start: 3px solid #bf812e; border-radius: .35rem; }
+.v122-risque h3 { margin: 0; font-size: 1rem; }
+.v122-risque strong { display: block; font-size: .78rem; margin-top: .55rem; }
+.v122-extrait { white-space: pre-wrap; padding-inline-start: .6rem; border-inline-start: 2px solid var(--ax-line,#ccd6df); }
+.v122-risque details { margin-top: .8rem; }
+.v122-risque label { margin-top: .45rem; }
+.v122-revue [data-revue-resultat] a { overflow-wrap: anywhere; }
+
+.v122-accueil[hidden] { display: none; }
+.v122-accueil { margin-block: .7rem; }
+.v122-accueil h2 { font-size: 1.05rem; margin-block: .4rem; }
+.v122-alerte { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding-block: .4rem; border-top: 1px solid var(--ax-line,#ccd6df); }
+.v122-alerte span { flex: 1 1 18rem; overflow-wrap: anywhere; }
+.v122-alerte a { text-decoration: underline; font-weight: 600; }

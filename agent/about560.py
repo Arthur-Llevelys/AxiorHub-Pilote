@@ -28,6 +28,7 @@ def page(prefix, shell, csrf):
             '« %s » dans cette page, dans le pied du menu et dans le fichier NOTICE.</p>'
             '<p>Le nom AxiorHub et son logo relèvent de règles propres (TRADEMARKS.md, LOGO-LICENSE.md) : une version modifiée doit porter son propre nom.</p></section>'
             '<section class="ax-card"><h2>Confidentialité</h2><p>Une installation = un cabinet. Les données restent sur votre serveur ; seule une IA externe, si vous '
-            'l’activez, reçoit des textes pseudonymisés. Aucune donnée n’est transmise à l’auteur du logiciel.</p></section></div>') % (
-        escape(PROJECT), escape(__version__), escape(AUTHOR), escape(AUTHOR_TITLE), repo, escape(LICENSE), escape(ATTRIBUTION))
+            'l’activez, reçoit des textes pseudonymisés. Aucune donnée n’est transmise à l’auteur du logiciel.</p>'
+            '<p><a class="ax-btn ghost" href="%s/garanties">Nos garanties</a></p></section></div>') % (
+        escape(PROJECT), escape(__version__), escape(AUTHOR), escape(AUTHOR_TITLE), repo, escape(LICENSE), escape(ATTRIBUTION), escape(prefix, quote=True))
     return shell('À propos', body, prefix, csrf, '/a-propos')

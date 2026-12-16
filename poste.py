@@ -208,8 +208,9 @@ def first_run(p):
 
 def chemin_ouverture(p):
     """5.6.121 (lot PL2) : au premier lancement, le premier écran (« Confiez un travail », dossier fictif, ouvrir un dossier, configurer) ;
-    ensuite l'accueil. Paramètres n'est plus le point d'entrée : le guide détaillé reste derrière « Configurer »."""
-    return '/premiers-pas' if first_run(p) else '/'
+    ensuite l'accueil. Paramètres n'est plus le point d'entrée : le guide détaillé reste derrière « Configurer ». 5.6.122 : l'accueil est
+    la page Aujourd'hui (« / » affiche encore l'ancien tableau de la messagerie)."""
+    return '/premiers-pas' if first_run(p) else '/aujourdhui'
 
 
 def probe(port, timeout=2):

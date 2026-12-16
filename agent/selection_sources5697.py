@@ -140,7 +140,7 @@ def rapports_ecartes(selection):
 # ================================================================================================ 5.6.119 (lot C, C6) : choix en deux temps
 FAMILLES = {'france': 'France', 'ue': 'Union européenne', 'registres': 'Registres et données publiques', 'etranger': 'Étranger',
             'americain': 'États-Unis'}
-PAYS_LIBELLES = {'DE': 'Allemagne', 'ES': 'Espagne', 'GB': 'Royaume-Uni', 'CA': 'Canada', 'US': 'États-Unis'}
+PAYS_LIBELLES = {'DE': 'Allemagne', 'ES': 'Espagne', 'GB': 'Royaume-Uni', 'CA': 'Canada', 'US': 'États-Unis', 'FI': 'Finlande'}
 CATEGORIES_REGISTRES = frozenset(('entreprises', 'donnees_publiques', 'patrimoine'))
 TERRITOIRES_UE = frozenset(('UE', 'CEDH', 'INT'))
 # Mots repliés (minuscules, sans accents) qui rapprochent une question d'une famille ; « pays » pour l'étranger.
@@ -157,7 +157,8 @@ MOTS_FAMILLES = {
 }
 MOTS_PAYS = {'DE': ('allemagne', 'allemand', 'bgb', 'hgb', 'bundes', 'gesetz'), 'ES': ('espagne', 'espagnol', 'boe', 'codigo'),
              'GB': ('royaume-uni', 'royaume uni', 'angleterre', 'anglais', 'england', 'legislation.gov', 'act 19', 'act 20'),
-             'CA': ('canada', 'canadien', 'quebec', 'quebecois', 'ontario')}
+             'CA': ('canada', 'canadien', 'quebec', 'quebecois', 'ontario'),
+             'FI': ('finlande', 'finlandais', 'suomi', 'finlex')}   # 5.6.122 (lot FI)
 DESCRIPTIONS = {'france': 'droit français : codes, lois, décrets, Cour de cassation, Conseil d’État',
                 'ue': 'droit de l’Union européenne : directives, règlements, CJUE, CEDH',
                 'registres': 'registres d’entreprises et données publiques : SIREN, dirigeants, comptes, BODACC',
@@ -202,6 +203,8 @@ def droit_de(desk, matter_id=None):
 def famille_par_defaut(droit=None):
     """(famille, pays) « chez soi » du droit : France pour le droit français, Canada (étranger) pour le droit québécois."""
     from .juridiction56120 import PROFILS
+    if droit == 'US':
+        return 'americain', 'US'
     return tuple(PROFILS[_droit(droit)]['famille_par_defaut'])
 
 
@@ -212,7 +215,8 @@ def familles_de(entree, droit=None):
     from .juridiction56120 import PROFILS
     pays_droit = PROFILS[_droit(droit)]['pays']
     if str(entree.get('category') or '') in CATEGORIES_REGISTRES or 'entreprise' in fold(str(entree.get('coverage') or '')):
-        out.append(('registres', pays_droit))
+        zones = {str(z).upper().split('-')[0] for z in entree.get('territories') or () if z}
+        out.extend(('registres', z) for z in sorted(zones or {pays_droit}))
     else:
         for t in entree.get('territories') or ():
             t = str(t).upper()
@@ -278,11 +282,23 @@ def scores_familles(question, semantique=None):
     return scores, pays
 
 
+NEGATION = re.compile(
+    r"\b(?:ne\s+(?:pas|jamais)\s+(?:utiliser|citer|retenir|mobiliser|appliquer|invoquer|consulter|interroger|chercher\s+dans)"
+    r"|n'(?:utilise|utilisez|applique|appliquez|invoque|invoquez|consulte|consultez)\s+(?:pas|jamais)"
+    r"|sans\s+(?:recourir\s+(?:a|aux?)|utiliser|appliquer|invoquer|consulter|se\s+referer\s+(?:a|aux?))"
+    r"|a\s+l'exclusion\s+(?:de|des|du)|en\s+excluant|ni|except(?:e|ing)?|excluding|do\s+not\s+use|without|ohne)\b[^.;:!?\n]*")
+
+
 def choisir_famille(question, zones=None, semantique=None, droit=None):
     """(famille, pays, scores, motif) : zone demandée d'abord (elle fixe la famille), sinon la meilleure proximité ; aucune proximité : famille
     du droit du dossier ou du cabinet (France pour un cabinet français, Canada pour le droit québécois), motif ``famille_par_defaut``."""
     zones = [str(z).strip().upper() for z in (zones or ()) if str(z).strip()]
-    scores, pays = scores_familles(question, semantique)
+    # L'instruction de langue concerne la sortie, jamais le territoire.
+    q = re.sub(r'\b(?:en|in|auf)\s+(?:anglais|espagnol|allemand|francais|english|spanish|german|french|deutsch|englisch)\b', ' ', fold(question or ''))
+    # 5.6.122 (CJ7) : un territoire écarté par l'avocat (« ne pas utiliser la fiscalité espagnole », « ni le droit allemand », « sans
+    # recourir au droit espagnol ») ne compte jamais pour lui ; la proposition niée est retirée jusqu'à la ponctuation suivante.
+    q = NEGATION.sub(' ', q)
+    scores, pays = scores_familles(q, semantique)
     if zones:
         f, p = familles_de({'territories': zones}, droit)[0]
         return f, p, scores, 'zone_demandee'

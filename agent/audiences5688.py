@@ -21,13 +21,15 @@ TYPES = {'mise_en_etat': 'Mise en état', 'plaidoiries': 'Plaidoiries', 'refere'
 STATUTS = {'a_venir': 'À venir', 'tenue': 'Tenue', 'renvoyee': 'Renvoyée', 'annulee': 'Annulée', 'ecartee': 'Écartée (pas une audience)'}
 SANS_AVOCAT = 'Sans avocat désigné'
 SANS = 'sans'   # valeur du filtre « Sans avocat désigné »
+AUTRE = '__autre__'   # 5.6.122 : « Autre avocat… » (confrère, substitut, postulant) : nom libre gardé avec l'audience
+AUTRE_AVOCAT = 'Autre avocat…'
 AGENT_ACTORS = ('agent', 'ia', 'modele')
 
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS audiences5688(id TEXT PRIMARY KEY, event_id TEXT NOT NULL DEFAULT '', event_uid TEXT NOT NULL DEFAULT '',
   cal_key TEXT NOT NULL DEFAULT '', matter TEXT NOT NULL DEFAULT '', juridiction TEXT NOT NULL DEFAULT '', juridiction_source TEXT NOT NULL DEFAULT '',
   chambre TEXT NOT NULL DEFAULT '', type_audience TEXT NOT NULL DEFAULT 'autre', rg TEXT NOT NULL DEFAULT '', avocat TEXT NOT NULL DEFAULT '',
-  notes TEXT NOT NULL DEFAULT '', statut TEXT NOT NULL DEFAULT 'a_venir', origine TEXT NOT NULL DEFAULT 'saisie', propagate INTEGER NOT NULL DEFAULT 0,
+  avocat_libre TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '', statut TEXT NOT NULL DEFAULT 'a_venir', origine TEXT NOT NULL DEFAULT 'saisie', propagate INTEGER NOT NULL DEFAULT 0,
   title TEXT NOT NULL DEFAULT '', location TEXT NOT NULL DEFAULT '', starts TEXT NOT NULL DEFAULT '', ends TEXT NOT NULL DEFAULT '',
   all_day INTEGER NOT NULL DEFAULT 0, version INTEGER NOT NULL DEFAULT 1, created TEXT NOT NULL, updated TEXT NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS audiences5688_event ON audiences5688(event_id) WHERE event_id<>'';
@@ -40,6 +42,8 @@ def schema(desk):
     from . import agenda5634
     agenda5634.schema(desk)
     desk.db.executescript(SCHEMA)
+    if 'avocat_libre' not in {r[1] for r in desk.db.execute('PRAGMA table_info(audiences5688)')}:   # 5.6.122 : avocat hors cabinet
+        desk.db.execute("ALTER TABLE audiences5688 ADD COLUMN avocat_libre TEXT NOT NULL DEFAULT ''")
     desk.db.commit()
 
 
@@ -247,7 +251,7 @@ def sync_nextcloud(desk, now=None):
 
 
 # ------------------------------------------------------------------------------------------------ lecture
-SELECT = ('SELECT h.id,h.event_id,h.event_uid,h.cal_key,h.matter,h.juridiction,h.juridiction_source,h.chambre,h.type_audience,h.rg,h.avocat,h.notes,h.statut,h.origine,h.propagate,'
+SELECT = ('SELECT h.id,h.event_id,h.event_uid,h.cal_key,h.matter,h.juridiction,h.juridiction_source,h.chambre,h.type_audience,h.rg,h.avocat,h.avocat_libre,h.notes,h.statut,h.origine,h.propagate,'
           'h.version,h.created,h.updated,COALESCE(a.title,h.title) AS title, COALESCE(a.location,h.location) AS location, COALESCE(a.starts,h.starts) AS starts, '
           'COALESCE(a.ends,h.ends) AS ends, COALESCE(a.all_day,h.all_day) AS all_day, a.description AS description, a.reminders AS reminders, a.status AS event_status '
           'FROM audiences5688 h LEFT JOIN agenda5634 a ON a.id=h.event_id')
@@ -257,8 +261,10 @@ def view(desk, row, known=None):
     from .agenda5634 import _tz
     item = dict(row)
     known = members(desk) if known is None else known
-    item['avocat_nom'] = member_name(known, item['avocat']) if item['avocat'] else SANS_AVOCAT
-    item['sans_avocat'] = not item['avocat']
+    libre = str(item.get('avocat_libre') or '')
+    item['avocat_libre'] = libre
+    item['avocat_nom'] = member_name(known, item['avocat']) if item['avocat'] else (libre or SANS_AVOCAT)
+    item['sans_avocat'] = not item['avocat'] and not libre
     item['type_label'] = TYPES.get(item['type_audience'], item['type_audience'])
     item['statut_label'] = STATUTS.get(item['statut'], item['statut'])
     item['lecture_seule'] = not item['event_id']
@@ -308,9 +314,13 @@ def listing(desk, avocat='', start='', end='', statut='', matter='', limit=400, 
         params.append(statut)
     else:
         sql += " AND h.statut<>'ecartee'"
-    if avocat:
+    if avocat == SANS:
+        sql += " AND h.avocat='' AND h.avocat_libre=''"
+    elif avocat == AUTRE:
+        sql += " AND h.avocat='' AND h.avocat_libre<>''"
+    elif avocat:
         sql += ' AND h.avocat=?'
-        params.append('' if avocat == SANS else avocat)
+        params.append(avocat)
     if matter:
         sql += ' AND h.matter=?'
         params.append(matter)
@@ -346,7 +356,16 @@ def _clean(desk, data, current=None, auth=None):
         raise Stop('dossier_absent')
     guard(matter)
     out['matter'] = matter
-    out['avocat'] = check_person(desk, str(data['avocat'] if 'avocat' in data else cur.get('avocat', '')), matter, auth)
+    if 'avocat' in data and str(data['avocat']) == AUTRE:   # 5.6.122 : confrère, substitut ou postulant hors cabinet
+        libre = _text(data, 'avocat_libre', 120)
+        if not libre:
+            raise Stop('avocat_libre_vide')
+        out['avocat'], out['avocat_libre'] = '', libre
+    elif 'avocat' in data:
+        out['avocat'], out['avocat_libre'] = check_person(desk, str(data['avocat']), matter, auth), ''
+    else:
+        out['avocat'] = check_person(desk, str(cur.get('avocat', '')), matter, auth)
+        out['avocat_libre'] = str(cur.get('avocat_libre') or '')
     return out
 
 
@@ -409,14 +428,15 @@ def save(desk, data, owner='cabinet', auth=None):
     if not ident and not data.get('juridiction'):   # fiche créée à l'instant : ce qu'elle a repris de la fiche du dossier est conservé
         fields.update(juridiction=hearing['juridiction'], chambre=fields['chambre'] or hearing['chambre'], rg=fields['rg'] or hearing['rg'])
         source = hearing['juridiction_source']
-    desk.db.execute('UPDATE audiences5688 SET juridiction=?,juridiction_source=?,chambre=?,type_audience=?,rg=?,avocat=?,notes=?,statut=?,matter=?,propagate=?,version=version+1,updated=? WHERE id=?',
-                    (fields['juridiction'], source, fields['chambre'], fields['type_audience'], fields['rg'], fields['avocat'], fields['notes'], fields['statut'],
+    desk.db.execute('UPDATE audiences5688 SET juridiction=?,juridiction_source=?,chambre=?,type_audience=?,rg=?,avocat=?,avocat_libre=?,notes=?,statut=?,matter=?,propagate=?,'
+                    'version=version+1,updated=? WHERE id=?',
+                    (fields['juridiction'], source, fields['chambre'], fields['type_audience'], fields['rg'], fields['avocat'], fields['avocat_libre'], fields['notes'], fields['statut'],
                      fields['matter'], 1 if not ident else hearing['propagate'], desk.now(), hearing['id']))
     desk.db.commit()
     desk.audit('audience5688_enregistree', {'id': hearing['id'], 'matter': fields['matter'], 'statut': fields['statut'], 'par': owner})
     from . import propagation5688
     propagation5688.follow_hearing(desk, hearing['id'])
-    return {'id': hearing['id'], 'message': 'Audience enregistrée.' if fields['avocat'] else 'Audience enregistrée. ' + SANS_AVOCAT + '.'}
+    return {'id': hearing['id'], 'message': 'Audience enregistrée.' if fields['avocat'] or fields['avocat_libre'] else 'Audience enregistrée. ' + SANS_AVOCAT + '.'}
 
 
 def propose_copy(desk, ident, owner='cabinet'):
@@ -458,6 +478,6 @@ def linked_tasks(desk, ident):
 
 
 def public(row):
-    keep = ('id', 'matter', 'juridiction', 'chambre', 'type_audience', 'type_label', 'rg', 'avocat', 'avocat_nom', 'sans_avocat', 'notes', 'statut', 'statut_label',
+    keep = ('id', 'matter', 'juridiction', 'chambre', 'type_audience', 'type_label', 'rg', 'avocat', 'avocat_libre', 'avocat_nom', 'sans_avocat', 'notes', 'statut', 'statut_label',
             'title', 'location', 'starts', 'ends', 'quand', 'origine', 'version', 'lecture_seule')
     return {k: row.get(k) for k in keep}

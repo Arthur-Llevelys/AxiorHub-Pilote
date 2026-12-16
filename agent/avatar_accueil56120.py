@@ -33,6 +33,7 @@ MESSAGES = {
     'parler': 'Parler à l’assistant (conversation vocale)',
     'ouvrir': 'Ouvrir la conversation vocale en fenêtre',
     'sous_titre': 'Assistant vocal',
+    'micro': 'Couper ou reprendre l’écoute (la demande en cours se poursuit)',
     'coupe': 'Micro coupé',
     'ecoute': 'À l’écoute',
 }
@@ -87,14 +88,17 @@ def carte_html(desk, owner, role, prefix):
             '<span class="f120-av-portrait" data-f120-portrait aria-hidden="true">%s</span><span class="sr-only">%s</span></button>'
             '<div class="f120-av-corps"><div class="f120-av-haut"><p class="f120-av-titre"><span class="f120-av-nom" id="f120-avatar-nom">%s</span> '
             '<span class="f120-av-sous">%s</span></p>'
-            '<p class="f120-av-temoin" data-f120-temoin data-etat="arrete">%s<span class="f120-av-diode" aria-hidden="true"></span>'
-            '<span class="f120-av-temoin-texte" data-f120-temoin-texte>%s</span></p></div>'
+            # 5.6.122 : le micro est un bouton : il coupe ou reprend l'écoute seulement (la demande en cours se poursuit et sa réponse est lue)
+            '<p class="f120-av-temoin" data-f120-temoin data-etat="arrete"><button type="button" class="f120-av-micro-bouton" data-f120-micro '
+            'aria-pressed="false" title="%s">%s<span class="f120-av-diode" aria-hidden="true"></span>'
+            '<span class="f120-av-temoin-texte" data-f120-temoin-texte>%s</span></button></p></div>'
             '<div class="f120-av-bas"><p class="f120-av-etat" id="f120-avatar-etat" role="status" data-f120-etat>%s</p>'
             '<button type="button" class="f120-av-plus" data-f120-ouvrir aria-label="%s" title="%s" aria-controls="ws-ai-dock">'
             '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" '
             'stroke-width="1.8" stroke-linecap="round"/></svg></button></div></div>'
             '<span hidden data-f120-phrase="temoin_coupe">%s</span><span hidden data-f120-phrase="temoin_ecoute">%s</span>%s</section>') % (
-        e(cle, quote=True), e(prenom, quote=True), version, apercu, e(MESSAGES['parler']), e(prenom), e(MESSAGES['sous_titre']), _MICRO,
+        e(cle, quote=True), e(prenom, quote=True), version, apercu, e(MESSAGES['parler']), e(prenom), e(MESSAGES['sous_titre']),
+        e(MESSAGES['micro'], quote=True), _MICRO,
         e(MESSAGES['coupe']), e(MESSAGES['repos']), e(MESSAGES['ouvrir'], quote=True), e(MESSAGES['ouvrir'], quote=True),
         e(MESSAGES['coupe']), e(MESSAGES['ecoute']), phrases)
 

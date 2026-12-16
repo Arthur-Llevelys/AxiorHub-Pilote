@@ -221,6 +221,14 @@ class RelireCeContrat(Base):
         self.assertEqual(r['modifications'], 2)
         noms = [f['nom'] for f in r['fichiers']]
         self.assertEqual(len(noms), 2, noms)
+        from agent import suite56122
+        import json
+        liens = self.desk.db.execute('SELECT * FROM hv56122_usages WHERE travail=?',(v['id'],)).fetchall()
+        self.assertEqual(len(liens),2)
+        for ligne in liens:
+            self.assertEqual([x['path'] for x in json.loads(ligne['sources'])],[CONTRAT])
+            actions = suite56122.ouvrir_word(self.desk,'/cab',[dict(nature='document',cle=ligne['document'])],ADMIN)
+            self.assertIn('/documents/edit?vue=scindee',actions[0]['href'])
         suivi = (self.stockage / r['fichiers'][0]['chemin'].lstrip('/')).read_bytes()
         doc = lire(suivi)
         self.assertIn('<w:ins', doc)

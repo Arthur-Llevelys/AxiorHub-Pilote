@@ -126,8 +126,8 @@ def prepare(desk,eid,owner='cabinet',box=None):
             proof=client.verify_draft(draft)
             private_json(path,{'state':'verified','body':body,'message_id':str(draft['Message-ID']),'proof':proof,'at':desk.now()})
             desk.db.execute("UPDATE events_v568 SET state='verified',explanation=?,updated=? WHERE id=?",('Brouillon de relance neutre relu dans '+cfg['drafts']+'. Aucun envoi.',desk.now(),eid));desk.db.commit()
-            from .live430 import emit
-            emit(desk,'produced','Brouillon de relance neutre vérifié dans '+cfg['drafts'],matter=c['matter'],dedupe='followup568-'+eid)
+            # 5.6.122 : notification non urgente, retenue pendant les vacances ou la tranquillité puis émise à la reprise
+            proactive568.notifier(desk,owner,'produced','Brouillon de relance neutre vérifié dans '+cfg['drafts'],c['matter'],'followup568-'+eid)
             return {'brouillon_imap':'verifie','draft_verified':proof,'proof':proof,'sent':False,'event':eid,
                     'matter':c['matter'],'dossier':cfg['drafts'],'source_ids':[source['message_id']]}
     finally:

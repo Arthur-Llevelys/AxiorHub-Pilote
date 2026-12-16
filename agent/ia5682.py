@@ -192,7 +192,9 @@ def card(desk, prefix=None):
         _plan_state(desk), modes, prefs,
         check('consentement', 'J’autorise l’envoi au fournisseur choisi des données pseudonymisées nécessaires', rule['consentement']),
         check('sans_cle_api', 'Aucun recours à une clé API OpenAI (toujours respecté en mode abonnement)', True),
-        check('credits_autorises', 'Crédits achetés autorisés pour cette application', rule['credits_autorises']),
+        # 5.6.122 : libellé honnête : le forfait et les crédits achetés ne se distinguent pas à l'usage ; AxiorHub ne peut pas les bloquer (case notée seulement)
+        check('credits_autorises', 'J’accepte que des crédits achetés soient consommés (note pour le cabinet : AxiorHub ne peut pas les bloquer ; limite à régler dans ChatGPT)',
+              rule['credits_autorises']),
         check('niveau_maximal', 'Autoriser le niveau maximal (Astra, Claude Fable) pour les travaux les plus exigeants', rule['niveau_maximal']),
         _fr(rule['plafond_mission_credits'], 0), _fr(rule['plafond_mission_usd'], 2), rule['plafond_auto_jour'], rule['plafond_auto_avance_jour'], *counters(desk.c['state_dir']),
         check('semantique_locale', 'Recherche par le sens avec un modèle local (option distincte)', rule['semantique_locale']),

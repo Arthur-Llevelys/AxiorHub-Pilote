@@ -74,6 +74,10 @@ def p108f_onglet(banc, s):
     p = s.page
     d = _dossier(banc)
     s.aller('/dossier?' + urlencode({'id': 'DOS-001', 'vue': 'fichiers', 'sous': 'repertoire'}))
+    try:   # 5.6.122 (essai 5) : barre de l'onglet construite après le chargement de la liste ; machine d'essai lente
+        p.wait_for_selector('[data-f108-barre] .m97-nouveau-doc', state='attached', timeout=30000)
+    except Exception:   # noqa: BLE001
+        pass
     verifier(p.locator('[data-f108-barre] .m97-nouveau-doc').count() == 1, 'P108f : « Nouveau document » absent de l’onglet Fichiers')
     verifier('dossier=DOS-001' in (p.get_attribute('[data-f108-barre] .m97-nouveau-doc', 'href') or ''), 'P108f : « Nouveau document » sans le dossier prérempli')
     verifier(p.locator('label[for=f108-fichiers]').inner_text().strip() == 'Ajouter un fichier', 'P108f : bouton « Ajouter un fichier » absent')

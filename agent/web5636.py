@@ -6,7 +6,7 @@ from .web5634 import _post
 # Droits en écriture des routes m5636 (mode autonome : même règle que le serveur, testée).
 ADMIN_ONLY = ('nextcloud/app', 'nextcloud/cle/revoquer', 'microsoft/', 'compte/', 'comptes/', 'travaux-sans-suite/')   # 5.6.42 : compte de l'interface
 ASSISTANT_ROUTES = ('contacts/', 'pieces/analyser', 'pieces/ranger-pj', 'corporate/operation', 'corporate/societe', 'corporate/souscription',
-                    'outils/memo/rediger', 'travail/ecarter', 'office/reformuler',
+                    'outils/memo/rediger', 'travail/ecarter', 'office/reformuler', 'office/controle-cgv', 'office/outlook-',
                     'talk/')   # 5.6.43 (§ 22) : chacun règle sa propre page Talk
 
 
@@ -106,6 +106,11 @@ def api(env, desk, auth, prefix, name, args, method):
         from . import missions567
         return json_out(missions567.control(desk, {'id': data.get('id'), 'action': 'cancel' if route == 'mission/annuler' else 'hide'}, owner,
                                            role == 'administrateur'))
+    if route.startswith('office/outlook-'):   # 5.6.122 (AD13) : complément Outlook (message ouvert lu au clic, réponse préparée, rien n'est envoyé)
+        from . import outlook_complement56122
+        out = outlook_complement56122.api_post(desk, route, data, (owner, role))
+        if out is not None:
+            return json_out(out)
     if route.startswith('office/'):
         from . import office5636
         out = office5636.api_post(desk, route, data, owner)

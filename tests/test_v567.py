@@ -297,7 +297,7 @@ class Proxy(unittest.TestCase):
         with self.assertRaises(RuntimeError):trusted_proxy('auto-gateway',container=False,routes=routes)
         with self.assertRaises(RuntimeError):trusted_proxy('*')
 
-    @unittest.skipUnless(os.geteuid()==0,'migration systemd réservée à root')
+    @unittest.skipUnless(hasattr(os, 'geteuid') and os.geteuid()==0,'migration systemd réservée à root')
     def test_native_configuration_can_be_changed_without_writable_etc_directory(self):
         from agent.runtime_config567 import enable
         with tempfile.TemporaryDirectory() as root:

@@ -92,6 +92,12 @@ def learning_context(desk, matter='', purpose='assistant', limit=8, record=True)
       'limits':['Les anciennes corrections 3.9 restent des préférences de forme.',
         'Les règles 4.1 sont explicitement approuvées, versionnées et réversibles.',
         'Ne jamais généraliser un fait, un montant ou une source de droit.']+advanced['limits']}
+    try:   # 5.6.122 : « Règles professionnelles et documentaires applicables » du profil du cabinet, remises à chaque rédaction
+        from .profil56120 import profil_cabinet
+        regles=str(profil_cabinet(desk).get('regles') or '').strip()
+    except Exception:   # noqa: BLE001 — profil illisible : le contexte reste celui d'avant
+        regles=''
+    if regles:result['cabinet_style']['regles_professionnelles']=regles[:500]
     if matter:   # 5.6.120 (lot QA2, § 15.1 et 15.9) : profil territorial du dossier et questions à poser (rien pour un dossier français sans profil)
         try:
             from .profil56120 import contexte_assistant

@@ -91,6 +91,8 @@ EXPORT_EXCLUES = (('fa56121_gestes', 'Suivi technique du logiciel (reçus d’id
 REGLAGE_BAREME = 'facturation56121:bareme'
 REGLAGE_TAUX_BCE = 'facturation56121:taux_bce'   # taux BCE datés par semestre, saisis par le cabinet (commande publique)
 REGLAGE_DETECTION = 'facturation56121:detection'   # jour de la dernière détection de tous les dossiers
+# 5.6.122 : champs du formulaire du barème qui commencent par « taux_ » sans être le taux d'un intervenant
+CHAMPS_TAUX_RESERVES = frozenset(('taux_defaut', 'taux_interets', 'taux_bce'))
 TAUX_DEFAUT_CENTS = 20000                      # 200 € HT, « à confirmer » tant que le cabinet ne l'a pas confirmé (§ 1.7)
 # (identifiant, diligence, durée par défaut en minutes ; None = temps réel)
 BAREME_DEFAUT = (('appel', 'Appel téléphonique', 15), ('courriel', 'Courriel ou courrier simple', 30), ('rdv_client', 'Rendez-vous client', 60),
@@ -159,6 +161,7 @@ MESSAGES = {
     'fa56121_ligne_bareme_absente': 'Cette diligence n’est plus dans le barème : rechargez la page.',
     'fa56121_duree_requise': 'Indiquez la durée réellement passée (minutes) : cette diligence est au temps réel.',
     'fa56121_taux_invalide': 'Taux horaire invalide : un montant positif en euros HT.',
+    'fa56121_intervenant_invalide': 'Compte d’intervenant invalide : ce nom est réservé, indiquez l’identifiant ou l’adresse de la personne.',
     'fa56121_reglages_invalides': 'Réglages invalides : seuils positifs, taux d’intérêt de 0 à 50 %.',
     'fa56121_cle_requise': 'Demande incomplète : rechargez la page.',
     'fa56121_cle_deja_utilisee': 'Cette demande a déjà servi avec un autre contenu : rechargez la page. Rien n’a été fait.',
@@ -440,15 +443,22 @@ def enregistrer_bareme(desk, acteur, data):
     if str(data.get('taux_defaut') or '').strip():
         taux = _cents(data.get('taux_defaut'), 'fa56121_taux_invalide')
     intervenants = dict(ancien['taux_intervenants'])
+    # 5.6.122 : chaque intervenant déjà enregistré a son champ « taux_<compte> » (modifier ; vide = retirer), quel que soit la forme de son
+    # identifiant (adresse, identifiant de connexion sans « @ ») ; un nouveau compte passe par « intervenant_compte » (ou « taux_<adresse> »).
     for k, v in data.items():
-        m = re.match(r'^taux_(.+@.+)$', str(k))
-        if m:
-            compte = _texte(m.group(1), 160)
-            if str(v or '').strip():
-                intervenants[compte] = _cents(v, 'fa56121_taux_invalide')
-            else:
-                intervenants.pop(compte, None)
+        k = str(k)
+        if not k.startswith('taux_') or k in CHAMPS_TAUX_RESERVES:
+            continue
+        compte = _texte(k[len('taux_'):], 160)
+        if not compte or (compte not in ancien['taux_intervenants'] and '@' not in compte):
+            continue
+        if str(v or '').strip():
+            intervenants[compte] = _cents(v, 'fa56121_taux_invalide')
+        else:
+            intervenants.pop(compte, None)
     if data.get('intervenant_compte') and str(data.get('intervenant_taux') or '').strip():
+        if 'taux_' + _texte(data['intervenant_compte'], 160) in CHAMPS_TAUX_RESERVES:
+            raise Stop('fa56121_intervenant_invalide')
         intervenants[_texte(data['intervenant_compte'], 160)] = _cents(data['intervenant_taux'], 'fa56121_taux_invalide')
     valeur = {'lignes': out, 'taux_defaut_cents': taux, 'taux_confirme': True, 'taux_intervenants': intervenants, 'version': ancien['version'] + 1,
               'maj_par': _acteur(acteur).compte, 'maj_le': _maintenant()}

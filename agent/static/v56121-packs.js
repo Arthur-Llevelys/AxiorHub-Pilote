@@ -49,6 +49,18 @@
     });
   }
 
+  var test = page.querySelector('[data-ax-test]');
+  if (test) {
+    test.addEventListener('click', function () {
+      function val(k) { return page.querySelector('[data-ax-' + k + ']').value; }
+      var r = page.querySelector('[data-ax-result]');
+      test.disabled = true;
+      api('simuler', {code: val('law'), instruction: val('task'), etat: val('state'), canton: val('canton')}).then(function (d) {
+        var x = d.choix || {};
+        r.textContent = [d.message, (x.skills || []).join(', '), (x.templates || []).join(', '), (x.knowledge || []).join(', ')].filter(Boolean).join(' — ');
+      }).finally(function () { test.disabled = false; });
+    });
+  }
   var imports = page.querySelector('.pk121-imports');
   if (imports) {
     var sortieI = imports.querySelector('.pk121-sortie');
@@ -85,7 +97,7 @@
           var li = document.createElement('li');
           li.textContent = o.code + ' — version ' + o.version + (o.version_actuelle ? ' (en service : ' + o.version_actuelle + ') ' : ' (nouveau) ');
           var b = document.createElement('button');
-          b.type = 'button'; b.className = 'ax-btn ghost'; b.textContent = 'Récupérer et vérifier';
+          b.type = 'button'; b.className = 'ax-btn ghost'; b.textContent = 'Télécharger et vérifier';
           b.addEventListener('click', function () { api('catalogue/recuperer', { code: o.code }).then(function (r) { recharger(r, sortieI); }); });
           li.appendChild(b);
           offres.appendChild(li);

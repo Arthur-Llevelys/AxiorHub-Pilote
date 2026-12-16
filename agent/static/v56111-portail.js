@@ -60,7 +60,20 @@
       appel('confirmer', { id: envoi, code: champ.value.trim() }).then(function (d) {
         etat.textContent = d.message || 'Envoi confirmé.';
         setTimeout(function () { location.reload(); }, 600);
-      }).catch(function (e) { etat.textContent = e.message; champ.focus(); }).then(function () { b.disabled = false; });
+      }).catch(function (e) {
+        etat.textContent = e.message;
+        if (/^controle_envoi_(a_valider|a_revalider)$/.test(String(e.code || ''))) {   // 5.6.122 (HV7) : vérifier avant remise, puis confirmer
+          var hote = zone.querySelector('[data-ce122-hote]') || el('div', { 'data-ce122-hote': '' });
+          if (!hote.parentNode) zone.appendChild(hote);
+          var charger = window.ax122Controle ? Promise.resolve(window.ax122Controle) : new Promise(function (ok, ko) {
+            var s = document.createElement('script'); s.src = prefix + '/static/v56122-controle.js';
+            s.onload = function () { ok(window.ax122Controle); }; s.onerror = ko; document.head.appendChild(s);
+          });
+          charger.then(function (c) { c.ouvrir(hote, { portail: envoi }, function () { hote.textContent = ''; form.requestSubmit(); }); });
+          return;
+        }
+        champ.focus();
+      }).then(function () { b.disabled = false; });
     });
     zone.appendChild(form);
     zone.hidden = false;

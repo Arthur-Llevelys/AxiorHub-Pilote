@@ -2,7 +2,7 @@
  "schema": 1,
  "piece": "cadrage",
  "code": "ES",
- "version": 1,
+ "version": 2,
  "droit": "Raisonne en droit espagnol, droit de l’Union européenne applicable en Espagne compris ; distingue le droit de l’État et, s’il y a lieu, celui de la communauté autonome concernée (droits civils propres compris). Sources à privilégier : le BOE (Boletín Oficial del Estado) et la jurisprudence publiée (CENDOJ). Garde entre parenthèses le terme juridique espagnol d’origine quand tu le traduis. Aucune transposition du droit français. Assistance générale : aucun module vérifié pour ce droit ; l’analyse doit être validée par un avocat habilité en Espagne. Ne cite un article ou une décision que s’il figure dans les sources fournies ; signale les points incertains.",
  "natures": {
   "acte_juridique": "Acte juridique (contrato, estatutos, testamento) : rédige des clauses précises et complètes, définitions et articulation comprises ; aucune clause n’est inventée hors de la demande et des sources ; signale les clauses usuelles absentes et les points à négocier, sans les trancher ; laisse un repère [À COMPLÉTER : …] pour une donnée manquante.",

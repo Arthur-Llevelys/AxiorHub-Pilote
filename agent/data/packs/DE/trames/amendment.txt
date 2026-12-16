@@ -1,0 +1,12 @@
+# Nachtrag zum Vertrag – Deutschland
+Entwurf zur Prüfung
+
+{{parteien}} ändern den Vertrag vom {{datum}} mit den Anlagen {{anlagen}}. Vertretungsbefugnis: {{vollmacht}}.
+
+Ab {{beginn}} erhält Ziffer {{nummer}} folgende Fassung.
+{{wortlaut}}
+Für laufende Aufträge gilt {{uebergang}}.
+
+Rangfolge der Unterlagen: {{rang}}. Im Übrigen bleibt der Vertrag mit folgenden Ausnahmen bestehen: {{ausnahmen}}.
+
+{{unterschrift}}

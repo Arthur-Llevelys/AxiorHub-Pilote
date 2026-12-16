@@ -6,7 +6,8 @@ P120a — page Aujourd'hui, carte de l'avatar à côté de la météo (faux Open
   configuration du banc (rien n'est transcrit : le flux est muet) ;
 - 1920 × 1080, clair : carte à gauche de la météo, témoin « Micro coupé » (diode rouge) ; clic sur l'avatar → phrase d'accueil émise
   (« Bonjour » ou « Bonsoir » selon l'heure du compte, prénom, question), avatar « parle » puis « À l'écoute » (diode verte), fenêtre flottante
-  NON ouverte, mode « discussion » ; second clic → arrêté (diode rouge), micro coupé (pistes arrêtées) ; « + » → fenêtre flottante de la
+  NON ouverte, mode « discussion » ; 5.6.122 : clic sur le micro → écoute coupée (piste muette) sans arrêter la conversation, second clic sur le
+  micro → écoute reprise ; second clic sur l'avatar → arrêté (diode rouge), micro coupé (pistes arrêtées) ; « + » → fenêtre flottante de la
   conversation, sans rouvrir le micro ; clavier : Entrée démarre, Espace arrête, focus visible ; contrastes ≥ 4,5:1 ;
 - micro refusé : la carte le dit en clair, diode rouge ; dictée absente : la carte le dit, diode rouge ;
 - sombre (système) en Classique et en Épuré : contrastes ≥ 4,5:1 ; 390 × 844 : carte sous la salutation, sans défilement horizontal ;
@@ -171,6 +172,19 @@ def p120a_avatar(banc, s):
         p.locator('#f120-avatar').screenshot(path=str(sortie / 'lot-AV-carte-ecoute.png'))
         s.propre('démarrage par l’avatar')
 
+        # ------------------------------------------------------------------ 2 bis. 5.6.122 : le micro coupe l'ÉCOUTE seulement, la conversation continue
+        pistes_actives = "() => (window.__f120pistes || []).filter(t => t.readyState === 'live').map(t => t.enabled)"
+        p.click('[data-f120-micro]')
+        e = _attendre(p, lambda x: x['temoin'] == 'arrete', 'micro coupé par le bouton du micro')
+        verifier(e['enCours'] and e['presse'] == 'true' and e['texte'] == 'Micro coupé' and e['diode'] in ROUGE,
+                 'le micro a arrêté la conversation ou le témoin ne le dit pas : %s' % e)
+        verifier(p.evaluate(pistes_actives) == [False], 'micro non rendu muet : %s' % p.evaluate(pistes_actives))
+        verifier(p.get_attribute('[data-f120-micro]', 'aria-pressed') == 'false', 'état du bouton du micro non annoncé')
+        p.click('[data-f120-micro]')
+        e = _attendre(p, lambda x: x['temoin'] == 'ecoute', 'écoute reprise par le bouton du micro')
+        verifier(e['enCours'] and e['diode'] in VERT and p.evaluate(pistes_actives) == [True], 'écoute non reprise : %s' % e)
+        s.propre('micro coupé puis repris')
+
         # ------------------------------------------------------------------ 3. second clic : arrêté, micro coupé
         p.click('[data-f120-parler]')
         e = _attendre(p, lambda x: x['temoin'] == 'arrete' and not x['enCours'], 'arrêt')
@@ -192,6 +206,10 @@ def p120a_avatar(banc, s):
 
         # ------------------------------------------------------------------ 5. clavier : Entrée démarre, Espace arrête, focus visible
         p.locator('[data-f120-ouvrir]').focus()
+        p.keyboard.press('Shift+Tab')       # 5.6.122 : le bouton du micro, entre l'avatar et « + », reçoit d'abord le focus (visible)
+        micro = p.evaluate("() => { const b = document.activeElement; return {micro: b.matches('[data-f120-micro]'), visible: b.matches(':focus-visible'), "
+                           "contour: getComputedStyle(b).outlineStyle}; }")
+        verifier(micro['micro'] and micro['visible'] and micro['contour'] != 'none', 'focus du micro : %s' % micro)
         p.keyboard.press('Shift+Tab')
         focus = p.evaluate("""() => { const b = document.activeElement; const cs = getComputedStyle(b);
             return {avatar: b.matches('[data-f120-parler]'), visible: b.matches(':focus-visible'), contour: cs.outlineStyle + ' ' + cs.outlineWidth}; }""")

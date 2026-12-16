@@ -42,7 +42,7 @@ from .common import Stop
 RACINE = Path(__file__).resolve().parent / 'data' / 'packs'
 PAGE = '/packs-de-droit'
 PREFIXE = 'm56121/packs/'
-CODES = ('FR', 'CA-QC', 'DE', 'ES', 'GB-EAW', 'US')
+CODES = ('FR', 'CA-QC', 'DE', 'ES', 'GB-EAW', 'US', 'FI')
 ALIAS = {'UK-EAW': 'GB-EAW', 'EN': 'GB-EAW', 'GB': 'GB-EAW', 'QC': 'CA-QC'}   # code du droit (juridiction56120, droits56108) → dossier du pack
 CODE_INTERNE = {'GB-EAW': 'UK-EAW'}
 CODE_RX = re.compile(r'^[A-Z]{2}(?:-[A-Z]{2,3})?$')
@@ -88,7 +88,8 @@ FONCTIONS_QUEBECOISES = ('delais_qc', 'taxes_tps_tvq', 'fideicommis', 'loi25', '
 # Sources officielles reconnues par le banc d'essai (une autre adresse est signalée, jamais refusée au chargement).
 SOURCES_OFFICIELLES = ('gesetze-im-internet.de', 'bmi.bund.de', 'handelsregister.de', 'unternehmensregister.de', 'boe.es', 'rmc.es', 'gov.uk',
                        'service.gov.uk', 'bankofengland.co.uk', 'opm.gov', 'sba.gov', 'sec.gov', 'uscurrency.gov', 'europa.eu', 'legifrance.gouv.fr',
-                       'legisquebec.gouv.qc.ca', 'justice.gc.ca')
+                       'legisquebec.gouv.qc.ca', 'justice.gc.ca', 'bankofcanada.ca', 'snb.ch', 'bj.admin.ch', 'nbb.be', 'economie.fgov.be',
+                       'finlex.fi', 'vero.fi', 'prh.fi', 'ytj.fi')   # 5.6.122 (lot FI)
 
 MESSAGES = {
     'role_insuffisant': 'Les packs de droit se règlent par l’administrateur du cabinet.',
@@ -242,7 +243,7 @@ def valider_pack(d, code):
         return erreurs
     _entete(d, 'pack', code, erreurs)
     lib = d.get('libelles')
-    if not isinstance(lib, dict) or not _texte(lib.get('fr'), 160, vide=False) or not all(k in ('fr', 'en', 'de', 'es') and _texte(v, 160) for k, v in lib.items()):
+    if not isinstance(lib, dict) or not _texte(lib.get('fr'), 160, vide=False) or not all(k in ('fr', 'en', 'de', 'es', 'fi', 'sv') and _texte(v, 160) for k, v in lib.items()):
         erreurs.append('libellés (fr obligatoire ; en, de, es) attendus')
     if 'langue' in d and not (isinstance(d['langue'], str) and re.fullmatch(r'[a-z]{2}', d['langue'])):
         erreurs.append('langue (code à deux lettres) attendue')
@@ -307,17 +308,24 @@ def _regle_ferie(r, chemin, erreurs):
         ok = entier('mois', 1, 12) and entier('jour', 1, 31)
         if ok:
             try:
-                date(2024, r['mois'], r['jour'])
+                date(2023, r['mois'], r['jour'])  # règle annuelle valide aussi les années communes
             except ValueError:
                 ok = False
     elif t == 'paques':
         ok = entier('decalage', -60, 70)
     elif t == 'rang':
         ok = entier('mois', 1, 12) and entier('jour_semaine', 0, 6) and r.get('rang') in (1, 2, 3, 4, -1)
+    elif t == 'a_partir_du':   # 5.6.122 (lot FI) : premier jour de la semaine donné à partir d'une date (Saint-Jean et Toussaint finlandaises)
+        ok = entier('mois', 1, 12) and entier('jour', 1, 31) and entier('jour_semaine', 0, 6)
+        if ok:
+            try:
+                date(2023, r['mois'], r['jour'])
+            except ValueError:
+                ok = False
     else:
         ok = False
     if not ok:
-        erreurs.append('%s : règle de calcul invalide (fixe, paques ou rang)' % chemin)
+        erreurs.append('%s : règle de calcul invalide (fixe, paques, rang ou a_partir_du)' % chemin)
 
 
 REPORTS = ('aucun', 'us_federal', 'jour_ouvre_suivant', 'lundi_si_dimanche_selon_communaute')
@@ -942,6 +950,9 @@ def feries(code, annee, desk=None):
             d = date(annee, r['mois'], r['jour'])
         elif r['type'] == 'paques':
             d = paques + timedelta(days=r['decalage'])
+        elif r['type'] == 'a_partir_du':
+            d = date(annee, r['mois'], r['jour'])
+            d += timedelta(days=(r['jour_semaine'] - d.weekday()) % 7)
         else:
             d = _rang(annee, r['mois'], r['jour_semaine'], r['rang'])
         legaux.append((d, r['nom']))
@@ -1132,6 +1143,20 @@ def lire_archive(octets):
     return out
 
 
+def _complet(res):
+    """Une mise à jour est indivisible. Le mode de récupération à la lecture reste distinct."""
+    if not res['valide']:
+        return False
+    requis = set(JSON_PIECES[1:]) | set(res['pack'].get('trames', {}))
+    return (requis == set(res['pieces']) == set(res['pack']['empreintes']) and
+            all(res['pieces'][n]['etat'] == 'valide' for n in requis))
+
+
+def codes_installes(desk):
+    rows = _requete(desk, "SELECT DISTINCT code FROM packs56121_imports WHERE etat='accepte'")
+    return codes_livres() + sorted({r[0] for r in rows} - set(codes_livres()))
+
+
 def proposer_import(desk, acteur, archive, signature, source='fichier', signataires=None):
     """Vérifie la signature de l'archive (SSHSIG, clé des versions), analyse le pack, puis l'enregistre « proposé » : RIEN n'est appliqué
     avant l'accord de l'administrateur (``decider_import``)."""
@@ -1149,7 +1174,9 @@ def proposer_import(desk, acteur, archive, signature, source='fichier', signatai
         raise Stop('pack_invalide') from None
     code = dossier_du_code(code)
     res = analyser(code, fichiers, 'importe')
-    if not res['valide']:
+    if not _complet(res):
+        if res['valide']:
+            raise Stop('pack_invalide')
         from .erreurs5634 import Qualified
         raise Qualified('pack_invalide', precision='; '.join(res['erreurs'][:2]))
     actuel = origine(desk, code)
@@ -1214,7 +1241,7 @@ def decider_import(desk, acteur, ident, accepter, confirme=False):
             raise Stop('accord_requis')
         fichiers = {k: v.encode('utf-8') for k, v in json.loads(row[3]).items()}
         res = analyser(row[1], fichiers, 'importe')
-        if not res['valide']:
+        if not _complet(res) or res['version'] != row[2]:
             raise Stop('pack_invalide')
         actuel = origine(desk, row[1])
         if actuel['valide'] and res['version'] <= actuel['version']:
@@ -1351,7 +1378,7 @@ def _url_page(prefix, **args):
 
 def _liste_html(desk, prefix):
     lignes = []
-    for code in codes_livres() + sorted({i['code'] for i in imports(desk, 'accepte')} - set(codes_livres())):
+    for code in codes_installes(desk):
         st = etat(desk, code)
         lignes.append('<tr data-pk121-code="%s"><th scope="row"><a href="%s">%s</a><br><small>%s</small></th><td>%s%s</td><td>%s</td><td>%d / %d%s</td>'
                       '<td>%d</td><td>%s</td></tr>' % (
@@ -1452,7 +1479,7 @@ def _imports_html(desk, prefix):
             '<form data-pk121-importer><label>Archive du pack (.zip)<input type="file" name="archive" accept=".zip" required></label>'
             '<label>Signature (.sig)<input type="file" name="signature" accept=".sig" required></label>'
             '<p><button type="submit" class="ax-btn">Vérifier et proposer</button></p></form>'
-            '<p><button type="button" class="ax-btn ghost" data-pk121-catalogue>Chercher dans le catalogue signé</button></p><ul class="pk121-offres"></ul>'
+            '<p><button type="button" class="ax-btn ghost" data-pk121-catalogue>Chercher dans le catalogue signé sur GitHub</button></p><ul class="pk121-offres"></ul>'
             '<h3>Imports en attente de votre accord</h3>%s<p class="pk121-sortie" role="status" aria-live="polite"></p></section>' % (
                 '<ul>%s</ul>' % ''.join(items) if items else '<p>Aucun import en attente.</p>'))
 
@@ -1470,13 +1497,20 @@ def page_html(desk, prefix, args, owner, role):
         cab = 'FR'
     entete = ('<h1>Packs de droit</h1><p class="pk121-intro">Un pack décrit un droit sans code : profil, cadrage de l’IA, jours fériés, taxes, registres, '
               'fonctions proposées, trames et playbook. Rien de juridique n’y est inventé : chaque valeur renvoie à sa source officielle ou reste vide, '
-              '« à fournir par un relecteur du pays ». Droit du cabinet : <strong>%s</strong>.</p>' % e(_libelle(charger(cab))))
+              '« à fournir par un relecteur du pays ». Droit du cabinet : <strong>%s</strong>.</p>' % e(_libelle(origine(desk, cab))))
     if code and nom:
         corps = _piece_html(desk, prefix, code, nom, bool(args.get('comparer')))
     elif code:
         corps = _detail_html(desk, prefix, code)
     else:
         corps = _liste_html(desk, prefix) + _imports_html(desk, prefix)
+        opts = ''.join('<option value="%s">%s</option>' % (e(k, quote=True), e(_libelle(origine(desk, k)))) for k in codes_installes(desk))
+        corps += ('<section><h2>Tester le choix des ressources</h2><p>Essai sur une instruction fictive. Aucune IA et aucun appel sortant.</p>'
+                  '<label>Droit <select data-ax-law>%s</select></label> <label>État US ou FED <input maxlength="3" data-ax-state></label> '
+                  '<label>Canton ou FED <input maxlength="3" data-ax-canton></label>'
+                  '<p><label>Instruction fictive <textarea data-ax-task maxlength="12000">Rédige une assignation en référé-expertise devant le président du tribunal judiciaire.</textarea></label></p>'
+                  '<button type="button" class="ax-btn" data-ax-test>Voir les ressources retenues</button>'
+                  '<p role="status" data-ax-result></p></section>') % opts
     return '<section class="pk121" data-pk121-page>%s%s</section>' % (entete, corps)
 
 
@@ -1506,7 +1540,7 @@ def page_route(env, cfg, auth, prefix, path, args, shell):
 
 
 LECTURES = ('liste', 'etat', 'piece', 'comparer', 'versions', 'imports', 'feries')
-ECRITURES = ('adapter', 'retablir', 'garder', 'importer', 'decider', 'catalogue/rechercher', 'catalogue/recuperer')
+ECRITURES = ('simuler', 'adapter', 'retablir', 'garder', 'importer', 'decider', 'catalogue/rechercher', 'catalogue/recuperer')
 
 
 def allowed(role, method, api_):
@@ -1544,7 +1578,7 @@ def api(env, desk, auth, prefix, name, args, method):
             code = str(args.get('code') or '')
             if route == 'liste':
                 return _sortie({'packs': [{k: v for k, v in etat(desk, c).items() if k in ('code', 'version', 'valide', 'source', 'valides', 'ecartees',
-                                                                                           'absentes', 'adaptees', 'mises_a_jour')} for c in codes_livres()]})
+                                                                                           'absentes', 'adaptees', 'mises_a_jour')} for c in codes_installes(desk)]})
             if route == 'etat':
                 return _sortie(_sans_valeurs(etat(desk, code)))
             if route == 'piece':
@@ -1565,6 +1599,16 @@ def api(env, desk, auth, prefix, name, args, method):
         from .web440 import check_post
         data = check_post(env, auth)
         code, nom = str(data.get('code') or ''), str(data.get('nom') or '')
+        if route == 'simuler':
+            from .routage56122 import plan, catalogue
+            c = dossier_du_code(code)
+            info = catalogue().get(c, {})
+            org = origine(desk, c)
+            if not _complet(org) or org['version'] != info.get('version'):
+                return _sortie({'message': 'Installer la version correspondante du pack de droit.'})
+            choix = plan(str(data.get('instruction') or ''), cabinet=code, state=str(data.get('etat') or '').upper(),
+                         canton=str(data.get('canton') or '').upper(), strict=True, installed=codes_installes(desk))
+            return _sortie({'message': choix['reason'], 'choix': choix})
         if route == 'adapter':
             return _sortie(adapter(desk, acteur, code, nom, data.get('contenu'), data.get('numero'), data.get('motif') or ''))
         if route == 'retablir':

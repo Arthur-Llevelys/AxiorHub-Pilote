@@ -15,6 +15,7 @@ from html import escape as e
 import json
 from pathlib import PurePosixPath
 import re
+import sqlite3
 import uuid
 
 from .common import Stop, fold
@@ -32,6 +33,7 @@ CREATE TABLE IF NOT EXISTS revue_propositions5689(id TEXT PRIMARY KEY, revue TEX
 '''
 RISQUES = ('faible', 'moyen', 'eleve', 'bloquant')
 ETATS_PLAYBOOK = {'brouillon': 'Brouillon', 'publie': 'Publié', 'remplace': 'Remplacé', 'retire': 'Retiré'}
+ORIGINES_EXTERNES = ('courriel', 'message', 'externe', 'cocontractant', 'adversaire', 'adverse', 'recu', 'entrant')
 ETATS_PROPOSITION = {'proposee': 'À décider', 'acceptee': 'Acceptée', 'refusee': 'Refusée', 'conflit': 'Conflit à résoudre', 'perimee': 'Périmée'}
 TYPES_CLAUSE = (('resiliation', r'resili|rupture|preavis'), ('responsabilite', r'responsabil|garantie|indemni'), ('prix', r'\bprix\b|redevance|honoraire|remuneration|paiement'), ('delai', r'\bdelai|duree|echeance'), ('confidentialite', r'confidential'), ('definitions', r'definition'),
                 ('propriete', r'propriete'), ('litiges', r'litige|competence|droit applicable'))
@@ -54,6 +56,9 @@ def _now():
 
 def schema(desk):
     desk.db.executescript(SCHEMA)
+    colonnes = {r[1] for r in desk.db.execute('PRAGMA table_info(revue_propositions5689)')}
+    if 'accepte_contexte' not in colonnes:   # 5.6.122 (lot CJ5, A4) : côté, playbook et version du contrat au moment de l'acceptation
+        desk.db.execute("ALTER TABLE revue_propositions5689 ADD COLUMN accepte_contexte TEXT NOT NULL DEFAULT ''")
     desk.db.commit()
 
 
@@ -224,6 +229,10 @@ def proposer_regle(desk, playbook_id, data, acteur, role):
     texte = re.sub(r'\s+', ' ', str(data.get('texte') or '')).strip()
     clause_type = str(data.get('clause_type') or '').strip()[:40]
     portee = str(data.get('portee') or 'dossier')
+    origine = fold(str(data.get('origine') or 'correction'))
+    if data.get('message_externe') or any(m in origine for m in ORIGINES_EXTERNES):
+        # 5.6.122 (lot CJ5, A5) : une concession ne s'apprend jamais d'un message externe (cocontractant, adversaire, courriel reçu)
+        raise Stop('regle_depuis_message_externe')
     if not (texte and clause_type) or portee not in ('dossier', 'cabinet'):
         raise Stop('proposition_regle_incomplete')
     matter = str(data.get('matter') or '')
@@ -486,15 +495,88 @@ def _admises(desk, revue, acceptees=False):
     return [p for p in propositions(desk, revue['id']) if p['state'] in (('acceptee',) if acceptees else ('proposee', 'acceptee'))]
 
 
-def controle_sortie(desk, revue, rows, message):
-    """Dernier contrôle avant toute écriture : une note interne ou un seuil dans le message bloque le dépôt de ce message."""
+_QUANTITE = re.compile(r'(\d+(?:[.,]\d+)?)\s*(jours?|mois|ans?|annees?|semaines?|heures?|%|pour ?cent|eur(?:os?)?|€)', re.I)
+
+
+def quantites(texte):
+    """5.6.122 (lot CJ5, A4) : quantités chiffrées d'un texte (« 30 jours », « 10 % », « 5 000 € »), normalisées."""
+    out = set()
+    for n, u in _QUANTITE.findall(A.normaliser(str(texte or '')).replace('\u202f', ' ')):
+        u = u.lower().rstrip('s')
+        u = {'annee': 'an', 'pour cent': '%', 'pourcent': '%', 'euro': '€', 'eur': '€'}.get(u, u)
+        out.add('%s %s' % (n.replace(',', '.'), u))
+    return out
+
+
+def secrets_sortie(desk, revue, rows):
+    """Ce qui ne sort jamais : note interne, seuil, motif et REPLI de chaque règle (5.6.122, A4 : le repli manquait au dernier contrôle)."""
     regles = {r['cle']: r for r in regles_de(desk, revue['playbook_id'])}
     secrets = []
     for p in rows:
         r = regles.get(p['regle_cle']) or {}
-        secrets += [x for x in (p['note_interne'], r.get('seuil'), r.get('motif')) if x and len(x.strip()) >= 3]
-    if _fuite(message, secrets):
+        secrets += [x for x in (p.get('note_interne'), r.get('seuil'), r.get('motif'), r.get('repli')) if x and len(x.strip()) >= 3]
+    return secrets
+
+
+def fuite_sortie(texte, secrets, admis=''):
+    """Une donnée interne recopiée, ou l'une de ses quantités (« 30 jours » d'un repli) absente des textes admis (contrat, propositions
+    acceptées), signe une divulgation."""
+    if _fuite(texte, secrets):
+        return True
+    connues = quantites(admis)
+    interdites = set().union(*[quantites(x) for x in secrets]) - connues if secrets else set()
+    return bool(interdites & quantites(texte))
+
+
+def controle_sortie(desk, revue, rows, message, admis=None):
+    """Dernier contrôle avant toute écriture : une note interne, un seuil, un motif ou un repli (ou sa quantité) dans le message bloque le
+    dépôt de ce message."""
+    if admis is None:
+        admis = '\n'.join('%s\n%s' % (p.get('ancre') or '', p.get('texte_propose') or '') for p in rows)
+    if fuite_sortie(message, secrets_sortie(desk, revue, rows), admis):
         raise Stop('donnee_interne_dans_le_message')
+
+
+def annexes_docx(contenu):
+    """5.6.122 (lot CJ5, A4) : texte des commentaires et des révisions (insertions, suppressions) d'un fichier Word, et leur nombre."""
+    import io
+    import zipfile
+    textes, n_commentaires, n_revisions = [], 0, 0
+    try:
+        with zipfile.ZipFile(io.BytesIO(contenu)) as z:
+            noms = set(z.namelist())
+            for nom in ('word/comments.xml', 'word/commentsExtended.xml'):
+                if nom in noms:
+                    xml = z.read(nom).decode('utf-8', 'replace')
+                    n_commentaires += len(re.findall(r'<w:comment\b', xml)) if nom == 'word/comments.xml' else 0
+                    textes += re.findall(r'<w:t[^>]*>([^<]*)</w:t>', xml)
+            if 'word/document.xml' in noms:
+                xml = z.read('word/document.xml').decode('utf-8', 'replace')
+                for bloc in re.findall(r'<w:(?:ins|del)\b[^>]*>(.*?)</w:(?:ins|del)>', xml, re.S):
+                    n_revisions += 1
+                    textes += re.findall(r'<w:(?:t|delText)[^>]*>([^<]*)</w:(?:t|delText)>', bloc)
+    except zipfile.BadZipFile:
+        return '', 0, 0
+    return ' '.join(textes), n_commentaires, n_revisions
+
+
+def _contexte_acceptation(desk, revue_id):
+    """Côté conseillé, version du playbook et version du contrat au moment d'une acceptation (5.6.122, A4)."""
+    r = desk.db.execute('SELECT mission, version_id, playbook_id FROM revues5689 WHERE id=?', (revue_id,)).fetchone()
+    cote, version_playbook = '', ''
+    try:
+        m = desk.db.execute('SELECT advised_side, playbook_version FROM missions_conseil5689 WHERE mission_id=?', (r['mission'],)).fetchone()
+        if m:
+            cote, version_playbook = m['advised_side'] or '', m['playbook_version'] or ''
+    except sqlite3.OperationalError:
+        pass
+    return json.dumps({'cote': cote, 'playbook': version_playbook or r['playbook_id'], 'version_contrat': r['version_id']}, sort_keys=True)
+
+
+def acceptations_perimees(desk, revue):
+    """Propositions acceptées sous un autre côté, un autre playbook ou une autre version du contrat : l'autorisation ne vaut plus."""
+    actuel = _contexte_acceptation(desk, revue['id'])
+    return [p for p in propositions(desk, revue['id']) if p['state'] == 'acceptee' and (p.get('accepte_contexte') or '') not in ('', actuel)]
 
 
 def etape_rendu(c, acceptees=False):
@@ -503,22 +585,41 @@ def etape_rendu(c, acceptees=False):
     from .document_projects import _blank_docx
     from .pause5629 import checkpoint
     from .word_legal import _simple_docx, render_docx
+    schema(c.desk)
     revue = _revue(c.desk, c.id)
     version_row = A.version(c.desk, c.mid, revue['version_id'])
     raw, _ = _texte_source(c, version_row)
     conflits = detecter_conflits(c.desk, revue, raw) if hashlib.sha256(raw).hexdigest() != revue['sha256'] else []
-    rows = _admises(c.desk, revue, acceptees)
     limites = []
+    if acceptees:   # 5.6.122 (lot CJ5, A4) : changer de côté ou de version invalide les acceptations concernées
+        perimees = acceptations_perimees(c.desk, revue)
+        if perimees:
+            with A.transaction(c.desk):
+                for p in perimees:
+                    c.desk.db.execute("UPDATE revue_propositions5689 SET state='perimee', revision=revision+1 WHERE id=?", (p['id'],))
+            limites.append('%d point(s) accepté(s) sous un autre côté ou une autre version : acceptation à renouveler.' % len(perimees))
+    rows = _admises(c.desk, revue, acceptees)
     if conflits:
         limites.append('%d clause(s) modifiée(s) après l’analyse : proposition(s) suspendue(s), un choix est demandé.' % len(conflits))
     if not rows:
         return 'partielle', {'documents': [], 'conflits': conflits}, limites + ['Aucune proposition à reporter.']
     message = vue_message(rows)
-    controle_sortie(c.desk, revue, rows, message)
+    try:
+        admis = '\n'.join(_paragraphes(raw))
+    except Exception:   # noqa: BLE001 — texte du contrat illisible : seules les propositions acceptées valent texte admis
+        admis = ''
+    admis += '\n'.join('%s\n%s' % (p['ancre'], p['texte_propose']) for p in rows)
+    controle_sortie(c.desk, revue, rows, message, admis)
     dossier = version_row['path'].rsplit('/', 1)[0]
     empreinte = _sha(json.dumps([[p['clause_id'], p['texte_propose'], p['motif_externe']] for p in rows], ensure_ascii=False))
     tableau = ['%s | actuel : %s | proposé : %s | motif : %s' % (x['clause'], x['texte_actuel'], x['texte_propose'], x['motif'] or '—') for x in vue_negociation(rows)]
-    sorties = [('word', 'Contrat_propositions', 'contrat', render_docx(raw, vue_word(rows), True)), ('tableau', 'Tableau_negociation', 'note', _simple_docx('Tableau de négociation', tableau)), ('message', 'Message_cocontractant_projet', 'courrier', _simple_docx('Projet de message au cocontractant', message.split('\n') + [CONSEIL]))]
+    word = render_docx(raw, vue_word(rows), True)
+    annexes, n_commentaires, _n_revisions = annexes_docx(word)   # 5.6.122 (lot CJ5, A4) : commentaires et révisions du Word contrôlés aussi
+    if fuite_sortie(annexes, secrets_sortie(c.desk, revue, rows), admis):
+        raise Stop('donnee_interne_dans_le_message')
+    if n_commentaires:
+        limites.append('Le contrat contient %d commentaire(s) : à relire et retirer avant toute transmission.' % n_commentaires)
+    sorties = [('word', 'Contrat_propositions', 'contrat', word), ('tableau', 'Tableau_negociation', 'note', _simple_docx('Tableau de négociation', tableau)), ('message', 'Message_cocontractant_projet', 'courrier', _simple_docx('Projet de message au cocontractant', message.split('\n') + [CONSEIL]))]
     documents = []
     client = c.client()
     for nature_sortie, nom, genre, contenu in sorties:
@@ -586,6 +687,7 @@ def actualiser(desk, mission, acteur, role, client=None):
 def resoudre(desk, ident, choix, acteur, role, attendue, texte=''):
     """Choix précis de l'avocat sur une clause en conflit. Garder son texte clôt la proposition ; reprendre la proposition exige un nouveau texte relu ; relancer repart de la version courante."""
     A._peut_valider(desk, acteur, role)
+    schema(desk)
     row = desk.db.execute('SELECT p.*, r.matter, r.mission FROM revue_propositions5689 p JOIN revues5689 r ON r.id=p.revue WHERE p.id=?', (str(ident),)).fetchone()
     if not row:
         raise Stop('proposition_absente')
@@ -607,7 +709,8 @@ def resoudre(desk, ident, choix, acteur, role, attendue, texte=''):
         etat = 'acceptee'
     else:
         raise Stop('decision_invalide')
-    desk.db.execute('UPDATE revue_propositions5689 SET state=?, revision=revision+1 WHERE id=?', (etat, row['id']))
+    desk.db.execute('UPDATE revue_propositions5689 SET state=?, accepte_contexte=?, revision=revision+1 WHERE id=?',
+                    (etat, _contexte_acceptation(desk, row['revue']) if etat == 'acceptee' else '', row['id']))
     desk.db.execute('UPDATE revues5689 SET revision=revision+1, updated=? WHERE id=?', (_now(), row['revue']))
     desk.db.commit()
     desk.audit('revue5689_conflit_resolu', {'proposition': row['id'], 'choix': choix, 'par': str(acteur)[:80]})
@@ -617,6 +720,7 @@ def resoudre(desk, ident, choix, acteur, role, attendue, texte=''):
 def decider_proposition(desk, ident, data, acteur, role):
     """Décision de l'avocat sur une proposition : accepter, adapter son texte ou refuser, à la version affichée. La décision reste dans la revue ; les documents ne changent qu'au report explicite."""
     A._peut_valider(desk, acteur, role)
+    schema(desk)
     row = desk.db.execute('SELECT p.*, r.matter, r.id AS revue_id FROM revue_propositions5689 p JOIN revues5689 r ON r.id=p.revue WHERE p.id=?', (str(ident),)).fetchone()
     if not row:
         raise Stop('proposition_absente')
@@ -634,7 +738,8 @@ def decider_proposition(desk, ident, data, acteur, role):
         if not texte:
             raise Stop('proposition_invalide')
     with A.transaction(desk):
-        desk.db.execute('UPDATE revue_propositions5689 SET state=?, texte_propose=?, revision=revision+1 WHERE id=?', ('refusee' if decision == 'refuser' else 'acceptee', texte, row['id']))
+        desk.db.execute('UPDATE revue_propositions5689 SET state=?, texte_propose=?, accepte_contexte=?, revision=revision+1 WHERE id=?',
+                        ('refusee' if decision == 'refuser' else 'acceptee', texte, '' if decision == 'refuser' else _contexte_acceptation(desk, row['revue_id']), row['id']))
         desk.db.execute('UPDATE revues5689 SET revision=revision+1, updated=? WHERE id=?', (_now(), row['revue_id']))
         desk.audit('revue5689_decision', {'proposition': row['id'], 'decision': decision, 'par': str(acteur)[:80]})
     return {'id': row['id'], 'state': 'refusee' if decision == 'refuser' else 'acceptee', 'message': 'Décision enregistrée. Les documents seront refaits quand vous reporterez les propositions acceptées.'}

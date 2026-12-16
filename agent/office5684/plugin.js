@@ -115,22 +115,29 @@
       plan.push({op: op, p: p, id: id});
     }
     if (out.length) return {results: out.concat(plan.map(function (x) { return {op_id: x.op.op_id, status: 'not_applied'}; })), texts: {}};
-    var texts = {};
+    var texts = {}, suivi = !!c.suivi, avant = null;
+    // 5.6.122 (lot RW1) : une opération venue d'une instruction de l'avocat s'écrit en modification suivie (révision acceptable ou refusable)
+    if (suivi) { try { avant = d.IsTrackRevisions(); if (!avant) d.SetTrackRevisions(true); } catch (e0) { avant = null; } }
     plan.forEach(function (x) {
       if (x.op.action === 'replace_text') {
         var first = x.p.Search(x.op.anchor.expected_text, true);
         first[0].AddText(x.op.replacement, 'after');
         x.p.Search(x.op.anchor.expected_text, true)[0].Delete();
       } else if (x.op.action === 'insert_after_block') {
-        var np = Api.CreateParagraph();
-        np.AddText(x.op.replacement);
-        x.p.InsertParagraph(np, 'after', true);
+        var apres = x.p;   // 5.6.122 (lot RW1) : une clause ou une annexe de plusieurs paragraphes, dans l'ordre
+        String(x.op.replacement).split('\n').forEach(function (ligne) {
+          var np = Api.CreateParagraph();
+          np.AddText(ligne);
+          apres.InsertParagraph(np, 'after', true);
+          apres = np;
+        });
       } else if (x.op.action === 'add_comment') {
         x.p.GetRange().AddComment(x.op.replacement, 'AxiorHub');
       }
       texts[x.id] = clean(x.p.GetText());
       out.push({op_id: x.op.op_id, status: 'applied'});
     });
+    if (suivi && avant === false) { try { d.SetTrackRevisions(false); } catch (e1) { /* réglage de l'avocat rétabli si possible */ } }
     return {results: out, texts: texts};
   }
 

@@ -15,6 +15,16 @@ Règles de rédaction :
 """
 
 _R = lambda fr, en, de, es: {'fr': fr, 'en': en, 'de': de, 'es': es}   # noqa: E731
+
+
+def _officiel(ident, repli):
+    """5.6.122 (lot RW3) : texte officiel repris mot pour mot de sa copie datée et vérifiée (``conformite56122``) ; copie absente : repère à compléter."""
+    try:
+        from .conformite56122 import textes
+        t = textes().get(ident)
+    except Exception:   # noqa: BLE001 — copie illisible : la trame reste utilisable, le repère le dit
+        t = None
+    return t['text'].split('\n') if t else [repli]
 CONSEIL = 'conseil'
 
 
@@ -681,15 +691,19 @@ FR56111 = [
        ('conditions générales de vente aux consommateurs', 'cgv consommateurs', 'cgv grand public'),
        [('vendeur', 'Vendeur (dénomination, forme, capital, siège, RCS, coordonnées)', ''), ('produits', 'Produits ou services vendus', ''),
         ('modes_paiement', 'Moyens de paiement acceptés', ''), ('delai_livraison', 'Délai de livraison annoncé', ''),
-        ('service_client', 'Service client (adresse, courriel, téléphone)', ''), ('mediateur', 'Médiateur de la consommation (nom, site internet)', '')],
+        ('service_client', 'Service client (adresse, courriel, téléphone)', ''), ('mediateur', 'Médiateur de la consommation (nom, site internet)', ''),
+        ('site_retractation', 'Adresse de la fonctionnalité de rétractation en ligne', ''), ('adresse_retour', 'Adresse de retour des biens', '')],
        [('distance', 'Vente à distance ou hors établissement (droit de rétractation)', True), ('garantie_commerciale', 'Garantie commerciale', False),
-        ('reserve_propriete', 'Réserve de propriété', False)],
+        ('reserve_propriete', 'Réserve de propriété', False),
+        ('en_ligne', 'Contrat conclu au moyen d’une interface en ligne (fonctionnalité de rétractation, depuis le 19 juin 2026)', True),
+        ('biens', 'Vente de biens (encadré des garanties légales)', True), ('services', 'Prestations de services', False)],
        ['# CONDITIONS GÉNÉRALES DE VENTE', '{{vendeur}}',
         '## Champ d’application', 'Les présentes conditions s’appliquent aux ventes de {{produits}} conclues avec des consommateurs et des '
         'non-professionnels. Elles sont communiquées avant la commande et acceptées lors de celle-ci.',
         '## Information précontractuelle', 'Avant la commande, l’acheteur reçoit les informations prévues aux articles L. 111-1 et suivants du Code de '
-        'la consommation (caractéristiques essentielles, prix, délai de livraison, garanties, coordonnées du vendeur) [À VÉRIFIER : informations '
-        'propres à la vente à distance].',
+        'la consommation (caractéristiques essentielles, prix, délai de livraison, garanties, coordonnées du vendeur) et, pour un contrat à distance '
+        'ou hors établissement, celles de l’article L. 221-5 (droit de rétractation et formulaire type, médiateur, garanties légales) '
+        '[À VÉRIFIER : texte en vigueur à la date des CGV].',
         '## Prix', 'Les prix sont indiqués en euros toutes taxes comprises ; les frais de livraison sont précisés avant la validation de la commande.',
         '## Commande', 'La commande est définitive après récapitulatif, possibilité de corriger les erreurs et confirmation par l’acheteur ; le vendeur '
         'en accuse réception sans délai [À VÉRIFIER : commande par voie électronique, articles 1127-1 et 1127-2 du Code civil].',
@@ -698,11 +712,38 @@ FR56111 = [
         '## Livraison', 'Les biens sont livrés dans un délai de {{delai_livraison}}. À défaut d’indication, la livraison intervient au plus tard trente '
         'jours après la conclusion du contrat (article L. 216-1 du Code de la consommation) [À VÉRIFIER : texte en vigueur à la date des CGV]. Le '
         'risque de perte ou d’endommagement est transféré à l’acheteur lorsqu’il prend physiquement possession des biens (article L. 216-4).',
-        '[[si distance]]', '## Droit de rétractation', 'L’acheteur dispose d’un délai de quatorze jours pour se rétracter, sans motif (articles L. 221-18 '
-        'et suivants du Code de la consommation), sous réserve des exceptions de l’article L. 221-28. Le formulaire type de rétractation est annexé '
-        '[À COMPLÉTER : modalités de retour et frais].', '[[fin]]',
-        '## Garanties légales', 'Le vendeur répond des défauts de conformité (articles L. 217-3 et suivants du Code de la consommation) et des vices '
-        'cachés (articles 1641 et suivants du Code civil) dans les conditions de la loi [À VÉRIFIER : mentions à reproduire].',
+        '[[si distance]]', '## Droit de rétractation',
+        'L’acheteur a le droit de se rétracter du contrat sans donner de motif dans un délai de quatorze jours (article L. 221-18 du Code de la '
+        'consommation).',
+        '[[si biens]]Pour une vente de biens, le délai expire quatorze jours après le jour où l’acheteur, ou un tiers autre que le transporteur et '
+        'désigné par lui, prend physiquement possession du bien ; en cas de livraison séparée de plusieurs biens d’une même commande, du dernier '
+        'bien.[[fin]][[si services]] Pour une prestation de services, le délai expire quatorze jours après le jour de la conclusion du contrat.[[fin]]',
+        'Pour exercer ce droit, l’acheteur notifie sa décision au vendeur ({{service_client}}) au moyen d’une déclaration dénuée d’ambiguïté (par '
+        'exemple, lettre envoyée par la poste ou courrier électronique). Il peut utiliser le modèle de formulaire de rétractation figurant en annexe, '
+        'mais ce n’est pas obligatoire (article L. 221-21). Il suffit que la communication soit transmise avant l’expiration du délai.',
+        '[[si en_ligne]]L’acheteur peut également exercer son droit de rétractation en ligne sur {{site_retractation}}. S’il utilise cette '
+        'fonctionnalité, le vendeur lui envoie, dans les meilleurs délais, un accusé de réception de la rétractation sur un support durable (par '
+        'exemple, par courriel), y compris son contenu ainsi que la date et l’heure de sa soumission (article L. 221-21).[[fin]]',
+        'En cas de rétractation, le vendeur rembourse tous les paiements reçus, y compris les frais de livraison (à l’exception des frais '
+        'supplémentaires découlant du choix d’un mode de livraison plus coûteux que la livraison standard), sans retard excessif et au plus tard '
+        'quatorze jours à compter du jour où il est informé de la décision de rétractation, par le même moyen de paiement sauf accord exprès de '
+        'l’acheteur, sans frais pour lui (article L. 221-24).',
+        '[[si biens]]Le vendeur peut différer le remboursement jusqu’à réception du bien ou jusqu’à la preuve de son expédition, la date retenue '
+        'étant celle du premier de ces faits. L’acheteur renvoie le bien à {{adresse_retour}} sans retard excessif et au plus tard quatorze jours '
+        'après avoir communiqué sa décision [À COMPLÉTER : frais directs de renvoi à la charge de l’acheteur ou du vendeur]. Sa responsabilité n’est '
+        'engagée qu’à l’égard de la dépréciation du bien résultant de manipulations autres que celles nécessaires pour établir sa nature, ses '
+        'caractéristiques et son bon fonctionnement.[[fin]]',
+        '[[si services]]Si l’acheteur a demandé que la prestation commence pendant le délai de rétractation, il paie un montant proportionnel à ce '
+        'qui lui a été fourni jusqu’à la communication de sa rétractation.[[fin]]',
+        'Le droit de rétractation ne peut être exercé dans les cas prévus à l’article L. 221-28 du Code de la consommation [À COMPLÉTER : cas '
+        'applicables aux produits ou services vendus, par exemple biens confectionnés selon les spécifications de l’acheteur ou nettement '
+        'personnalisés].', '[[fin]]',
+        '## Garanties légales',
+        '[[si biens]]'] + _officiel('C. consom., annexe à l’art. D. 211-2 (A)', '[À INSÉRER : encadré du modèle annexé à l’article D. 211-2 du Code de la '
+                                    'consommation, à reprendre mot pour mot]') + ['[[fin]]',
+        '[[si services]]Le prestataire répond de la bonne exécution des services dans les conditions du droit commun des contrats [À VÉRIFIER : '
+        'garanties propres aux contenus et services numériques, articles L. 224-25-1 et suivants, et encadrés annexés aux articles D. 211-3 ou '
+        'D. 211-4].[[fin]]',
         '[[si garantie_commerciale]]', '## Garantie commerciale', 'Une garantie commerciale est consentie : [À COMPLÉTER : contenu, durée, étendue, '
         'conditions de mise en œuvre]. Elle s’ajoute aux garanties légales.', '[[fin]]',
         '## Service client et réclamations', 'Réclamations : {{service_client}}.',
@@ -713,7 +754,9 @@ FR56111 = [
         '## Droit applicable — Litiges', 'Les présentes conditions sont soumises au droit français, sans priver l’acheteur de la protection des '
         'dispositions impératives du pays de sa résidence habituelle lorsque celles-ci s’appliquent (règlement (CE) n° 593/2008, article 6). '
         'L’acheteur peut saisir, à son choix, l’une des juridictions territorialement compétentes ou celle du lieu où il demeurait lors de la '
-        'conclusion du contrat (article R. 631-3 du Code de la consommation).'],
+        'conclusion du contrat (article R. 631-3 du Code de la consommation).',
+        '[[si distance]]', '# ANNEXE — MODÈLE DE FORMULAIRE DE RÉTRACTATION'] + _officiel('C. consom., annexe à l’art. R. 221-1', '[À INSÉRER : modèle de '
+        'formulaire de rétractation annexé à l’article R. 221-1 du Code de la consommation, à reprendre mot pour mot]')[1:] + ['[[fin]]'],
        ['Code de la consommation, art. L. 111-1, L. 216-1, L. 216-4, L. 217-3 et s., L. 221-18, L. 221-28, L. 612-1, L. 616-1, R. 631-3 — Légifrance',
         'Code civil, art. 1127-1, 1127-2, 1641 et s. — Légifrance', 'Règlement (CE) n° 593/2008 (Rome I), art. 6 — EUR-Lex'],
        ('vendeur professionnel', 'consommateurs et non-professionnels')),

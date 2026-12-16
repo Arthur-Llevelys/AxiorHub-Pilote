@@ -68,8 +68,12 @@ def _semer(banc):
     from agent import collecte_portail56109 as C, livrables5689 as liv, modele5651
     dossier = next(p for p in (banc.cloud / 'Dossiers').iterdir() if p.name.startswith('DOS-001'))
     base = '/Dossiers/%s' % dossier.name
-    conclusions = b'PK\x03\x04 conclusions fictives DURAND contre MARTIN (parcours P111p)'
-    piece = b'%PDF-1.4 piece 1 contrat fictif DURAND (parcours P111p)'
+    import sys as _sys   # 5.6.122 (HV7) : vrais fichiers Word et PDF, propres : « Vérifier avant remise » n'a rien à demander
+    _sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'tests'))
+    from test_v56122_hv7 import pdf_avec
+    from agent import bibliotheque5639 as _L
+    conclusions = _L.build_docx([('Conclusions fictives DURAND contre MARTIN (parcours P111p)', 'normal')], notice=False)
+    piece = pdf_avec()
     (dossier / 'PROJETS').mkdir(exist_ok=True)
     (dossier / 'PIECES').mkdir(exist_ok=True)
     (dossier / 'PROJETS' / 'Conclusions DURAND.docx').write_bytes(conclusions)

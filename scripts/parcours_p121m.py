@@ -228,6 +228,11 @@ def p121p_blocage_et_releve(banc, s):
                 verifier(str(ex) == 'piece_brute_refusee', 'refus attendu « piece_brute_refusee », obtenu « %s »' % ex)
             verifier(_Fournisseur.corps == [], 'le faux fournisseur a reçu une demande malgré le refus')
             # -------------------------------------------------------------- 2. texte préparé + archive bloquée
+            # 5.6.122 (lot IE) : la copie du texte transmis dans le relevé est désactivée par défaut ; activée ici pour vérifier le masquage
+            from agent import confidentialite56122 as CF
+            regl = CF.reglages(d)
+            regl.update(releve_texte=True, releve_jours=30)
+            d.setting(CF.REGLAGE, regl)
             PC.oublier()
             entree, texte = PC.preparer(FX.docx_fictif(), 'conclusions-DOS-001.docx', d.c)
             archive = io.BytesIO()

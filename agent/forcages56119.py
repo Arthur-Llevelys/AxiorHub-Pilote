@@ -72,6 +72,10 @@ SANS_REPONSE = frozenset(('moteur_ollama_injoignable', 'fournisseur_ia_injoignab
 LIBELLES_TYPES = {'ollama': 'Ollama', 'openai': 'OpenAI', 'mistral': 'Mistral', 'openrouter': 'OpenRouter', 'anthropic': 'Anthropic',
                   'gemini': 'Gemini', 'chatgpt': 'ChatGPT', 'openai_local': 'Moteur local'}
 ORIGINE = 'choisi par l’utilisateur'
+# 5.6.122 : bouton « Réfléchir » du composeur (réflexion approfondie pour cette mission : plus lent)
+LIGNE_REFLEXION = 'Réflexion approfondie demandée'
+RESERVE_REFLEXION = 4096                   # jetons de sortie ajoutés pour la réflexion du modèle (au moins le budget de la réponse)
+TITRE_REFLECHIR = 'Réflexion approfondie pour une instruction complexe : plus lent'
 TABLE = 'missions_forcages56119'
 SCHEMA = ('CREATE TABLE IF NOT EXISTS missions_forcages56119(mission TEXT PRIMARY KEY, owner TEXT NOT NULL, forcages TEXT NOT NULL, '
           "portee TEXT NOT NULL, etat TEXT NOT NULL DEFAULT 'actif', cree TEXT NOT NULL, maj TEXT NOT NULL)")
@@ -179,9 +183,22 @@ def normaliser(forcages):
     portee = str(forcages.get('portee') or PORTEE_DEFAUT)
     if portee not in PORTEES:
         raise Stop('forcage_portee_invalide')
-    if modele is None and not competences and not connecteurs:
+    reflexion = forcages.get('reflexion')   # 5.6.122 : bouton « Réfléchir » (booléen strict ; absent : rien ne change)
+    reflexion = False if reflexion is None else reflexion
+    if not isinstance(reflexion, bool):
+        raise Stop('forcages_invalides')
+    if modele is None and not competences and not connecteurs and not reflexion:
         return None
-    return {'modele': modele, 'competences': competences, 'connecteurs': connecteurs, 'portee': portee}
+    out = {'modele': modele, 'competences': competences, 'connecteurs': connecteurs, 'portee': portee}
+    if reflexion:
+        out['reflexion'] = True
+    return out
+
+
+def seulement_reflexion(forcages):
+    """5.6.122 : la demande ne porte que « Réfléchir » (aucun modèle, compétence ni connecteur imposé)."""
+    f = forcages or {}
+    return bool(f.get('reflexion')) and not f.get('modele') and not f.get('competences') and not f.get('connecteurs')
 
 
 def nombre(forcages):
@@ -463,7 +480,7 @@ def valider(desk, owner, role, forcages, matter='', portee=None, contexte=None):
     if portee not in PORTEES:
         raise Stop('forcage_portee_invalide')
     code = refus_role(reglage(desk.c), role)
-    if code:
+    if code and not seulement_reflexion(f):   # 5.6.122 : « Réfléchir » seul n'impose ni IA, ni compétence, ni connecteur
         raise Stop(code)
     libelles = {'modele': '', 'competences': [], 'connecteurs': []}
     modele = None
@@ -480,8 +497,11 @@ def valider(desk, owner, role, forcages, matter='', portee=None, contexte=None):
         libelles['competences'] = [permises[sid]['nom'] for sid in f['competences']]
     if f['connecteurs']:
         libelles['connecteurs'] = [c['nom'] for c in _valider_connecteurs(desk, f['connecteurs'])]
-    return {'modele': {k: modele[k] for k in ('connexion', 'modele', 'type', 'acces')} if modele else None, 'competences': f['competences'],
-            'connecteurs': f['connecteurs'], 'portee': portee, 'role': str(role or ''), 'libelles': libelles}
+    out = {'modele': {k: modele[k] for k in ('connexion', 'modele', 'type', 'acces')} if modele else None, 'competences': f['competences'],
+           'connecteurs': f['connecteurs'], 'portee': portee, 'role': str(role or ''), 'libelles': libelles}
+    if f.get('reflexion'):
+        out['reflexion'] = True
+    return out
 
 
 # ================================================================================================ stockage (table compagne)
@@ -527,6 +547,8 @@ def lignes_carte(f):
         out.append('Compétences imposées : ' + ', '.join(lib['competences']))
     if lib.get('connecteurs'):
         out.append('Connecteurs imposés : ' + ', '.join(lib['connecteurs']))
+    if f.get('reflexion'):
+        out.append(LIGNE_REFLEXION)
     return out
 
 
@@ -593,6 +615,34 @@ def un_modele(provider_id, model, matter=''):
 
 def modele_impose():
     return getattr(_etat, 'modele', None)
+
+
+@contextmanager
+def reflexion(active=True):
+    """5.6.122 : « Réfléchir » demandé pour cette mission, le temps de ce travail et sur ce fil (même mécanisme que ``un_modele``)."""
+    avant = getattr(_etat, 'reflexion', False)
+    _etat.reflexion = bool(active)
+    try:
+        yield
+    finally:
+        _etat.reflexion = avant
+
+
+def reflexion_imposee(purpose=None):
+    """Réflexion approfondie demandée pour ce travail. Avec ``purpose`` : seulement pour les fonctions de rédaction, d'analyse et de
+    réponse (``FONCTIONS``) ; jamais pour le contrôle, le navigateur supervisé ni le tri."""
+    if not getattr(_etat, 'reflexion', False):
+        return False
+    return purpose is None or purpose in FONCTIONS
+
+
+def reserve_reflexion(max_tokens, place=None):
+    """Jetons de sortie ajoutés quand la réflexion est demandée (la réflexion du modèle consomme le même budget que la réponse),
+    bornés par la place restante de la fenêtre (``place``) : jamais un dépassement qui ferait refuser l'appel."""
+    extra = max(RESERVE_REFLEXION, int(max_tokens or 0))
+    if place is not None:
+        extra = min(extra, max(0, int(place)))
+    return int(extra)
 
 
 @contextmanager
@@ -693,9 +743,11 @@ def au_travail(desk, row, args):
         piles.enter_context(des_connecteurs(f['connecteurs']))
     if f.get('competences'):
         piles.enter_context(des_competences(f['competences']))
+    if f.get('reflexion'):
+        piles.enter_context(reflexion(True))   # 5.6.122 : « Réfléchir » : réflexion du modèle et budget de sortie relevé (model.py)
     try:
         from . import trace480
-        trace480.note(forcage56119={'mission': mission, 'nombre': nombre(f), 'origine': ORIGINE})
+        trace480.note(forcage56119={'mission': mission, 'nombre': nombre(f), 'origine': ORIGINE, **({'reflexion': True} if f.get('reflexion') else {})})
     except Exception:   # noqa: BLE001 — la trace ne change jamais l'issue
         pass
     try:

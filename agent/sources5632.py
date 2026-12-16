@@ -94,7 +94,7 @@ CAPACITES = ('textes', 'decisions', 'donnees_publiques', 'entreprise', 'justice'
 TRANSPORTS = ('streamable_http', 'integre', 'api_rest')
 # Zones du guide (J01) : France et Union européenne séparées, puis Allemagne, Espagne, Angleterre et pays de Galles, Canada
 # (fédéral et Québec séparés), puis les données publiques et entreprises.
-ZONES_GUIDE = (('FR', 'zone.fr'), ('UE', 'zone.ue'), ('DE-BUND', 'zone.de'), ('AT-BUND', 'zone.at'), ('ES-ETAT', 'zone.es'), ('GB-EAW', 'zone.gb'),
+ZONES_GUIDE = (('FR', 'zone.fr'), ('UE', 'zone.ue'), ('DE-BUND', 'zone.de'), ('AT-BUND', 'zone.at'), ('ES-ETAT', 'zone.es'), ('FI', 'zone.fi'), ('GB-EAW', 'zone.gb'),
                ('CA-FED', 'zone.ca_fed'), ('CA-QC', 'zone.ca_qc'), ('ENTREPRISES', 'zone.entreprises'))   # 5.6.119 (C7) : Autriche
 
 _COMPLEMENTS = {
@@ -117,6 +117,7 @@ _COMPLEMENTS = {
 }
 for _pid, _extra in _COMPLEMENTS.items():
     PROVIDERS[_pid].update(_extra)
+
 
 
 def _fiche(name, endpoint, category, transport, territories, capabilities, zone_guide, qualified, auth=('none',), default_auth='none',
@@ -229,7 +230,41 @@ PROVIDERS.update({
                           'relu sur l’hôte officiel.',
                      tools=_INTEGRE_OUTILS, outils_revus=_INTEGRE_REVUS,
                      decisions={'etat': 'lien_seulement', 'lien': 'https://www.ris.bka.gv.at/Judikatur/'}),
+    # 5.6.122 (lot FI, FI2) : Finlex (ministère de la Justice) — API REST publique sans clé (en-tête User-Agent, limite d'appels, réponse
+    # 429), documents Akoma Ntoso XML. Conditions de réutilisation non trouvées sur la page des données ouvertes (relue le 2026-12-15) :
+    # fiche NON qualifiée, aucune synchronisation ni appel tant qu'elles ne sont pas confirmées.
+    'fi_finlex': _fiche('Finlande — législation (Finlex)', '', 'droit', 'integre', ('FI',), ('textes',), 'FI', False,
+                        help_url='https://www.finlex.fi/en/open-data/integration-quick-guide', terms_url='https://www.finlex.fi/en/open-data',
+                        coverage='Législation consolidée et recueil des lois de Finlande (finnois et suédois). Décisions des cours suprêmes : lien seulement.',
+                        note='API publique de données ouvertes, sans clé ; conditions de réutilisation à confirmer avant tout branchement.',
+                        tools=_INTEGRE_OUTILS, outils_revus=_INTEGRE_REVUS,
+                        decisions={'etat': 'lien_seulement', 'lien': 'https://www.finlex.fi/en/case-law/supreme-court/precedents'}),
 })
+
+
+# 5.6.122 (demande de l'avocat, 2026-12-13) : ArianeWeb (jurisprudence du Conseil d'État, des CAA et du Tribunal des conflits, avec les
+# analyses et les conclusions publiées) activé par défaut pour le droit français. Passage par le serveur MCP public de JusticeLibre, déjà
+# qualifié (même adresse, mêmes conditions d'utilisation, sans compte ni clé), avec le fonds ArianeWeb imposé : ``arguments_fixes`` est
+# ajouté à chaque appel de l'outil et l'emporte sur l'argument venu de l'agent. Aucun programme tiers n'est installé sur le poste.
+PROVIDERS['arianeweb'] = _fiche(
+    'ArianeWeb (Conseil d’État)', 'https://justicelibre.org/mcp', 'droit', 'streamable_http', ('FR',), ('decisions',), 'FR', True,
+    access_url='https://www.conseil-etat.fr/arianeweb/', help_url='https://justicelibre.org/serveur-mcp.html',
+    terms_url='https://justicelibre.org/conditions-utilisation.html',
+    coverage='Jurisprudence administrative d’ArianeWeb : décisions du Conseil d’État et des cours administratives d’appel, Tribunal des '
+             'conflits, analyses et conclusions publiées (fonds interrogé par JusticeLibre).',
+    note='Recherche publique sans compte ni clé, par le service JusticeLibre (mêmes conditions que JusticeLibre) ; la date de décision '
+         'ne peut pas filtrer ce fonds. Vérifier chaque décision sur le site du Conseil d’État avant de la citer.',
+    tools={'search': 'search_case_law', 'case_search': 'search_case_law', 'text': 'get_decision', 'citation': 'check_citations'},
+    outils_revus={'decisions': ('search_case_law', 'get_decision')},
+    outils_interdits=r'(?i)(dossier|folder|account|compte|upload|save|delete)',
+    arguments_fixes={'search_case_law': {'court': 'ARIANEWEB'}},
+    question_sonde='responsabilité sans faute travaux publics')
+
+
+def arguments_avec_fixes(pid, outil, arguments):
+    """Arguments d'un appel d'outil, avec ceux que la fiche impose (fonds ArianeWeb…) ; les arguments imposés l'emportent toujours."""
+    fixes = ((PROVIDERS.get(pid) or {}).get('arguments_fixes') or {}).get(outil) or {}
+    return {**dict(arguments or {}), **fixes}
 
 
 def provider(pid):
@@ -470,7 +505,7 @@ def _essai(p, item, profondeur, appel):
                 continue
             tool = next(t for t in tools if t.get('name') == p['outils_revus'][cap][0])
             try:
-                args = mcp5614.search_arguments(tool, question, 3)
+                args = arguments_avec_fixes(item.get('provider'), tool['name'], mcp5614.search_arguments(tool, question, 3))
                 result = appel(item, 'tools/call', {'name': tool['name'], 'arguments': args}) or {}
                 if isinstance(result, dict) and result.get('isError'):
                     raise Stop('outil_mcp_en_erreur')
@@ -653,7 +688,7 @@ def call(item, capability, arguments):
     tool = tool_for(item, capability, tools)
     if tool is None:
         raise Stop('capacite_source_indisponible')
-    return mcp5614.text_from(session.call_tool(tool['name'], arguments))
+    return mcp5614.text_from(session.call_tool(tool['name'], arguments))   # arguments imposés : ajoutés par CallSession.call_tool
 
 
 def liens_guide():

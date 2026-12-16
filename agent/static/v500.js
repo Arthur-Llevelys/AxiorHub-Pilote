@@ -50,7 +50,8 @@
     var adapte = window.ax89Form;
     if (adapte && form.getAttribute('data-ui89-envoi') === '1') return;   // 5.6.89 (FM02) : double clic ou Entrée répétée : un seul envoi
     var conf = form.getAttribute('data-confirm');
-    if (conf && !window.confirm(conf)) return;
+    if (conf && !form.__hv7Revu && !window.confirm(conf)) return;   // 5.6.122 (HV7) : renvoi après « Vérifier avant remise » : déjà confirmé
+    form.__hv7Revu = false;
     if (adapte && !adapte.avant(form)) return;
     var data = collect(form), btn = ev.submitter || $('button[type=submit]', form);
     var extra = btn && btn.getAttribute('data-extra');
@@ -80,7 +81,34 @@
         var dest = res.goto;
         setTimeout(function () { location.href = location.pathname + dest; }, 500);
       }
-    }).catch(function (e) { toast(e.message, true); if (adapte) adapte.erreur(form, e); }).then(function () { busy(btn, false); if (adapte) adapte.apres(form); });
+    }).catch(function (e) {
+      toast(e.message, true); if (adapte) adapte.erreur(form, e);
+      try { form.dispatchEvent(new CustomEvent('ax:refus', { bubbles: true, detail: { code: e.code || '', message: e.message } })); } catch (x) { /* navigateur ancien */ }   // 5.6.122 (HV7)
+    }).then(function () { busy(btn, false); if (adapte) adapte.apres(form); });
+  });
+
+  /* 5.6.122 (HV7, suite) : un formulaire porteur de « data-hv7 » (source du contrôle, « @champ » = valeur du champ) dont l'envoi est retenu
+     ouvre « Vérifier avant remise » sous lui ; après validation, il est renvoyé tel quel. */
+  document.addEventListener('ax:refus', function (ev) {
+    var form = ev.target, d = ev.detail || {};
+    if (!form || !form.getAttribute || !form.getAttribute('data-hv7')) return;
+    if (!/^controle_envoi_(a_valider|a_revalider)$/.test(String(d.code || ''))) return;
+    var source;
+    try { source = JSON.parse(form.getAttribute('data-hv7')); } catch (x) { return; }
+    var remplir = function (v) {
+      if (typeof v === 'string' && v.charAt(0) === '@') { var c = form.querySelector('[name="' + v.slice(1).replace(/"/g, '') + '"]'); return c ? c.value : ''; }
+      if (v && typeof v === 'object') { var o = {}; Object.keys(v).forEach(function (k) { o[k] = remplir(v[k]); }); return o; }
+      return v;
+    };
+    source = remplir(source);
+    var hote = form.nextElementSibling && form.nextElementSibling.hasAttribute('data-ce122-hote') ? form.nextElementSibling : null;
+    if (!hote) { hote = document.createElement('div'); hote.setAttribute('data-ce122-hote', ''); form.after(hote); }
+    var charger = window.ax122Controle ? Promise.resolve(window.ax122Controle) : new Promise(function (ok, ko) {
+      var s = document.createElement('script');
+      s.src = ((document.querySelector('meta[name="axiorhub-prefix"]') || {}).content || '') + '/static/v56122-controle.js';
+      s.onload = function () { ok(window.ax122Controle); }; s.onerror = ko; document.head.appendChild(s);
+    });
+    charger.then(function (c) { c.ouvrir(hote, source, function () { hote.replaceChildren(); form.__hv7Revu = true; form.requestSubmit(); }); });
   });
 
   document.addEventListener('click', function (ev) {

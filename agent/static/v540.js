@@ -28,7 +28,8 @@
           tbody.appendChild(tr);
         });
         // 5.6.109 (lot P) : l'aperçu dit aussi ce qu'il ne prouve pas (texte du serveur, déjà dans la langue de l'écran)
-        $('#p540-check').textContent = (res.restored_ok ? 'Contrôle : la réponse peut être rétablie à l’identique sur le serveur.' : 'Attention : rétablissement incomplet.') +
+        // 5.6.122 : dossier choisi : identités propres du dossier comptées, exclusion de l'IA externe signalée (texte du serveur)
+        $('#p540-check').textContent = (res.dossier && res.message ? res.message + ' ' : '') + (res.restored_ok ? 'Contrôle : la réponse peut être rétablie à l’identique sur le serveur.' : 'Attention : rétablissement incomplet.') +
           (res.note ? ' ' + res.note : '');
       }).catch(function (err) { alert(err.message); }).then(function () { btn.disabled = false; });
     });

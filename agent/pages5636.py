@@ -17,6 +17,7 @@ PAGES = {
     '/operation': 'Opération externe',   # 5.6.53 (U01) : fiche de ce qui engage le cabinet, avant « Valider et transmettre »
     '/connexions-retour': 'Connexions',   # 5.6.52 : retour d'autorisation OAuth (Microsoft Graph, Google Workspace, DocuSign)
     '/complement-word/volet': 'AxiorHub',
+    '/complement-word/outlook': 'AxiorHub',   # 5.6.122 (AD13) : volet du complément Outlook
     '/toutes-les-fonctions': 'Toutes les fonctions',
     '/messagerie': 'Messagerie instantanée',
     '/conversations-ia': 'Conversations IA',   # 5.6.112 : instance Open WebUI du cabinet dans un cadre (conversations de tous les dossiers)   # 5.6.50 ; 5.6.102 (lot N) : ancien titre « Messagerie du cabinet »
@@ -46,6 +47,9 @@ def page(desk, auth, prefix, env, args, path, shell):
     if path == '/complement-word/volet':   # volet affiché dans Word : page autonome (en-têtes propres à Office)
         from . import office5636
         return office5636.taskpane(desk, auth, prefix)
+    if path == '/complement-word/outlook':   # 5.6.122 (AD13) : volet affiché dans Outlook
+        from . import outlook_complement56122
+        return outlook_complement56122.volet(desk, auth, prefix)
     if path == '/messagerie':   # 5.6.50 : messagerie interne du cabinet
         from . import web5650
         body = web5650.messagerie_page(desk, auth, prefix, env, args)

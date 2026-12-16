@@ -1,0 +1,43 @@
+{
+ "schema": 1,
+ "piece": "playbook",
+ "code": "FI",
+ "version": 1,
+ "langue": "fi",
+ "statut_relecture": "non relu",
+ "domaine": "contrats",
+ "mention": "Playbook neutre minimal, à adapter et à faire relire par un avocat de ce droit ; aucun article n’est cité.",
+ "renvoi": "",
+ "regles": [
+  {
+   "cle": "kohde",
+   "titre": "Sopimuksen kohde ja suoritusten laajuus",
+   "position": "Sopimuksen kohde ja suoritusten laajuus on kuvattu täsmällisesti ja todennettavasti.",
+   "acceptable": "Viittaus päivättyyn ja allekirjoitettuun liitteeseen, joka on osa sopimusta.",
+   "repli": "Vähimmäisluettelo suorituksista; muut asiat sopimusmuutoksella.",
+   "motif": "Epäselvä suoritusten laajuus vaikeuttaa sopimusrikkomuksen näyttämistä.",
+   "risque": "moyen",
+   "a_adapter": true
+  },
+  {
+   "cle": "hinta",
+   "titre": "Hinta ja maksuehdot",
+   "position": "Hinta on määritelty tai määriteltävissä; erääntyminen ja maksuaika on sovittu.",
+   "acceptable": "Hinnanmuutos vain objektiivisen ja rajatun kaavan mukaan.",
+   "repli": "Kiinteä hinta ensimmäiselle vaiheelle.",
+   "motif": "Riita hinnasta on yleinen erimielisyyden syy.",
+   "risque": "moyen",
+   "a_adapter": true
+  },
+  {
+   "cle": "laki_tuomioistuin",
+   "titre": "Sovellettava laki ja riidanratkaisu",
+   "position": "Sovellettava laki ja toimivaltainen tuomioistuin on sovittu nimenomaisesti.",
+   "acceptable": "Välimiesmenettely, jos molemmat osapuolet haluavat.",
+   "repli": "Huomautus asianajajalle: lakiviittaus tarkistettava.",
+   "motif": "Ilman sopimusta jää epävarmaksi, mitä lakia sovelletaan.",
+   "risque": "eleve",
+   "a_adapter": true
+  }
+ ]
+}

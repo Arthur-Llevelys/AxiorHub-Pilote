@@ -1,0 +1,8 @@
+# Anlagenverzeichnis – Arbeitsfassung – Deutschland
+Entwurf zur Prüfung
+
+Aktenzeichen {{akte}}. Partei {{partei}}. Gericht {{gericht}}.
+
+Anlage {{nummer}}, {{titel}} vom {{datum}}, Seiten {{seiten}}. Verfasser und Empfänger: {{beteiligte}}.
+
+Lesbarkeit, Übersetzung und Übermittlung: {{kontrolle}}. Beleg des Zugangs: {{beleg}}.

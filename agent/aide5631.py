@@ -67,7 +67,8 @@ def check():
         for lang in i18n.LANGS:
             art = articles(lang).get(fid)
             if not art:
-                problems.append((lang, fid, 'absent'))
+                if lang in i18n.LANGS_COMPLETES:   # 5.6.122 (FI3) : langue « à relire » — article absent : français, avec la mention habituelle
+                    problems.append((lang, fid, 'absent'))
                 continue
             for key in required:
                 if key not in art or art[key] in ('', None):

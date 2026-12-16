@@ -332,7 +332,14 @@
       return true;
     }
 
-    return { ouvrir: ouvrir, saisir: saisir, voirSection: voirSection, decider: decider, deposer: deposer, enregistrer: enregistrer,
+    /* 5.6.122 : réponse préparée déposée dans Brouillons par « Envoyer… » (v56111-envoi-relecture.js) : même suite qu'après « Mettre dans
+       mes brouillons » (reçu du serveur, rangement, élément suivant). */
+    async function apresDepot(id, recu) {
+      if (!projet || projet.id !== id || !recu || recu.id !== id) return false;
+      return apresRecu(id, recu, typeDe(projet), 'deposer');
+    }
+
+    return { ouvrir: ouvrir, saisir: saisir, voirSection: voirSection, decider: decider, deposer: deposer, apresDepot: apresDepot, enregistrer: enregistrer,
              corriger: corriger, deciderProposition: deciderProposition, fermer: fermer, sale: sale, projet: function () { return projet; }, occupe: function () { return enCours || chargement; },
              versionActuelle: versionActuelle, adopter: adopter, rebaser: rebaser, commandeEnregistrement: commandeEnregistrement, texte: function () { return texte; } };
   }
@@ -731,9 +738,17 @@
       var modifier = !permis('enregistrer') && permis('corriger') ? bouton('corriger') : bouton('enregistrer');
       var ecarter = !permis('ecarter') && permis('rejeter') ? bouton('rejeter') : bouton('ecarter');
       var report = q('.ax100-report');
-      [primaire, modifier, ecarter].forEach(function (n) { if (n) principales.appendChild(n); });
-      [bouton('valider'), bouton('retenir'), bouton('deposer'), report, bouton('rejeter'), bouton('corriger'), ouvrirLien, portailLien, envoiBloc]
-        .forEach(function (n) { if (n && n !== primaire && n !== modifier && n !== ecarter) menu.appendChild(n); });
+      /* 5.6.122 : rangement idempotent : un élément déjà à sa place n'est pas déplacé (déplacer l'élément qui a le focus le lui retire et
+         refermait le menu « Plus » ouvert au clavier quand l'état de l'envoi arrive après coup). */
+      var placer = function (parent, liste) {
+        liste = liste.filter(Boolean);
+        var dedans = Array.prototype.filter.call(parent.children, function (n) { return liste.indexOf(n) >= 0; });
+        if (dedans.length === liste.length && dedans.every(function (n, i) { return n === liste[i]; })) return;
+        liste.forEach(function (n) { parent.appendChild(n); });
+      };
+      placer(principales, [primaire, modifier, ecarter]);
+      placer(menu, [bouton('valider'), bouton('retenir'), bouton('deposer'), report, bouton('rejeter'), bouton('corriger'), ouvrirLien, portailLien, envoiBloc]
+        .filter(function (n) { return n && n !== primaire && n !== modifier && n !== ecarter; }));
       var retenir = bouton('retenir');
       if (retenir && !(d0.libelles || {}).retenir) retenir.textContent = retenir.parentNode === menu ? 'Valider sans envoyer' : 'Valider';
       var reste = Array.prototype.some.call(menu.children, function (n) {
@@ -1026,6 +1041,7 @@
 
   function relier(article, lecteur, ui101) {
     var zone = article.querySelector('[data-ax100-texte]');
+    article.axApresDepot = function (id, recu) { return lecteur.apresDepot(id, recu); };   // 5.6.122 : « Envoyer… » d'une réponse préparée
     // 5.6.118 (lot L, recette « fermer et reprendre sans perte ») : sur la page « À relire », ce script s'exécute AVANT v56118-sauvegarde.js
     // (scripts différés, dans l'ordre du document) : la sauvegarde sûre n'était jamais branchée et une saisie quittée était perdue. Elle est
     // branchée dès que le module est là (au plus tard à DOMContentLoaded, qui suit tous les scripts différés).

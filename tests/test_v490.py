@@ -351,6 +351,16 @@ class Send(SendBase):
             send490.prepare(self.desk, self.uid, '7')
         self.assertEqual(str(ctx.exception), 'trop_de_destinataires')
         FakeIMAP.folders['Drafts'][self.uid]['raw'] = raw_draft(attach=True)
+        # 5.6.122 (HV7) : la pièce d'essai n'est pas un PDF lisible : « Vérifier avant remise » demande de la confirmer avant l'aperçu
+        from agent import controle_envoi56122 as HV7
+        with self.assertRaisesRegex(Stop, 'controle_envoi_a_valider'):
+            send490.prepare(self.desk, self.uid, '7')
+        acteur = ('durand', 'administrateur')
+        v = HV7.vue_inspection(self.desk, acteur, {'uid': self.uid, 'uidvalidity': '7'})
+        a_cocher = [c['cle'] for c in v['constats'] if c['gravite'] != 'info']
+        self.assertEqual([c['code'] for c in v['constats'] if c['gravite'] != 'info'], ['fichier_illisible'])
+        m, matter, ref = HV7._source(self.desk, acteur, {'uid': self.uid, 'uidvalidity': '7'})
+        HV7.valider(self.desk, acteur, m, matter, ref, v['empreinte'], a_cocher)
         p, r = self.flow()
         self.assertEqual(p['summary']['attachments'][0]['filename'], 'pièce.pdf')
         self.assertTrue(FakeSMTP.sent[0]['message'].get_payload()[-1].get_filename() == 'pièce.pdf')

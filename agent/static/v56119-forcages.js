@@ -8,7 +8,9 @@
    s'effacent au reçu du serveur (ax108:recu) ; ceux « Pour toute la conversation » sont gardés avec le fil (sessionStorage, sous try/catch)
    et s'effacent au changement de fil ou de dossier. Rien n'est enregistré comme réglage du cabinet. Le serveur revérifie tout à l'envoi.
    Carte d'une mission : « IA forcée : … », « Compétences imposées : … », « Connecteurs imposés : … » ; modèle forcé muet : « Réessayer »
-   et « Revenir au choix automatique ». Aucun HTML venant du serveur : tout passe par textContent. */
+   et « Revenir au choix automatique ». Aucun HTML venant du serveur : tout passe par textContent.
+   5.6.122 : bascule « Réfléchir » (#ws-ai-reflechir, aria-pressed, éteinte par défaut) : « reflexion: true » dans les choix de CETTE
+   demande, éteinte au reçu du serveur. */
 (function (root) {
   'use strict';
   if (root.AX119F) { return; }
@@ -314,9 +316,24 @@
     egalites();
   }
 
+  // ------------------------------------------------------------------ 5.6.122 : bascule « Réfléchir » (cette mission seulement)
+  function boutonReflexion() { return dock ? dock.querySelector('#ws-ai-reflechir') : null; }
+  function reflexion() { var b = boutonReflexion(); return !!b && b.getAttribute('aria-pressed') === 'true'; }
+  function installerReflexion() {
+    var b = boutonReflexion();
+    if (!b) { return; }
+    b.addEventListener('click', function () {
+      b.setAttribute('aria-pressed', reflexion() ? 'false' : 'true');
+      var q = dock.querySelector('#ws-ai-question');
+      if (q) { q.dispatchEvent(new Event('input', { bubbles: true })); }   // une demande modifiée n'est jamais confondue avec une tentative incertaine
+    });
+    dock.addEventListener('ax108:recu', function () { b.setAttribute('aria-pressed', 'false'); });   // éteinte après chaque envoi reçu
+  }
+
   // ------------------------------------------------------------------ mise en place
   function installer() {
     dock = document.querySelector('#ws-ai-dock');
+    installerReflexion();
     roue = dock && dock.querySelector('#ws-ai-forcer');
     if (!roue) { return; }
     filVu = filCourant(); dossierVu = dossierCourant();
@@ -369,9 +386,12 @@
 
   root.AX119F = {
     lire: function () {
-      if (!nombre()) { return null; }
-      return { modele: etat.modele ? { connexion: etat.modele.connexion, modele: etat.modele.modele } : null,
-               competences: etat.competences.slice(), connecteurs: etat.connecteurs.slice(), portee: etat.portee };
+      var r = reflexion();
+      if (!nombre() && !r) { return null; }
+      var choix = { modele: etat.modele ? { connexion: etat.modele.connexion, modele: etat.modele.modele } : null,
+                    competences: etat.competences.slice(), connecteurs: etat.connecteurs.slice(), portee: etat.portee };
+      if (r) { choix.reflexion = true; }   // 5.6.122 : « Réfléchir » (absent quand la bascule est éteinte : envoi inchangé)
+      return choix;
     },
     cleModele: function () { return cleModeleDe(etat.modele); },
     ouvrir: function (rubriqueOuverte, filtre) { return roue ? ouvrirPanneau(rubriqueOuverte, filtre) : Promise.resolve(); },

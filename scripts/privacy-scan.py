@@ -35,7 +35,7 @@ EXCLUDED_ROOTS += ('agent/static/gridcraft-0.19.1/', 'agent/static/pdfcraft-0.21
 BINARY = {'.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico', '.pdf', '.zip', '.gz', '.tgz', '.woff', '.woff2', '.ttf', '.sqlite3'}
 OFFICE = {'.docx', '.xlsx', '.pptx', '.odt', '.ods'}
 # L'auteur est nommé volontairement (attribution, licence AGPL §7 b) dans ces fichiers seulement.
-AUTHOR_FILES = {'nextcloud-app/axiorhub_pilote/appinfo/info.xml', 'NOTICE', 'AUTHORS.md', 'deploy/debian/copyright', 'scripts/build-deb.py', 'README.md', 'README.en.md', 'README.de.md', 'README.es.md', 'agent/locales/ecrans_en.json', 'agent/locales/ecrans_de.json', 'agent/locales/ecrans_es.json', 'CHANGELOG.md', 'LOGO-LICENSE.md', 'TRADEMARKS.md', 'SECURITY.md', 'CONTRIBUTING.md',
+AUTHOR_FILES = {'nextcloud-app/axiorhub_pilote/appinfo/info.xml', 'NOTICE', 'AUTHORS.md', 'deploy/debian/copyright', 'scripts/build-deb.py', 'README.md', 'README.en.md', 'README.de.md', 'README.es.md', 'agent/locales/ecrans_en.json', 'agent/locales/ecrans_de.json', 'agent/locales/ecrans_es.json', 'agent/locales/ecrans_fi.json', 'CHANGELOG.md', 'LOGO-LICENSE.md', 'TRADEMARKS.md', 'SECURITY.md', 'CONTRIBUTING.md',
                 'agent/about560.py', 'agent/standalone_auth.py', 'tests/test_v560.py', 'docker/Dockerfile'}
 AUTHOR = re.compile(r'\b(?:' + '|'.join(['ti' + 'mo', 'rai' + 'nio']) + r')\b', re.I)
 PRIVATE_NAMES = re.compile(r'\b(?:' + '|'.join(['lle' + 'velys', 'more' + 'stin', 'resto' + 'group', 'bodi' + 'kian', 'jul' + 'lien', 'bu' + 'vat']) + r')\b', re.I)
@@ -150,6 +150,9 @@ def scan_text(rel, text, deny=None):
         if max(int(p) for p in m.group(0).split('.')) > 255 or ALLOWED_IP.match(m.group(0)):
             continue
         if re.search(r'(?:version|==|>=|<=|~=|:)\s*v?$', text[max(0, m.start() - 12):m.start()], re.I):
+            continue
+        # 5.6.122 (lot MT7) : dans les modèles d'actes fournis, « 25.2.7.2 » est un numéro de clause (chaque niveau < 100), pas une adresse
+        if rel.startswith('agent/data/modeles_fournis56122/') and all(int(p) < 100 for p in m.group(0).split('.')):
             continue
         found.append('adresse IP ' + m.group(0))
     for label, pattern in SECRETS.items():

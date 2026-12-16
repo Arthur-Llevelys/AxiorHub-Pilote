@@ -13,7 +13,9 @@
   var title = pane.querySelector('[data-d79-title]'), body = pane.querySelector('[data-d79-body]'), note = pane.querySelector('[data-d79-note]');
   var openLink = pane.querySelector('[data-d79-open]'), dl = pane.querySelector('[data-d79-dl]'), close = pane.querySelector('[data-d79-close]');
   var current = '', lastTrigger = null, seq = 0;
-  var editLinks = [pane.querySelector('[data-d79-wordcraft]'), pane.querySelector('[data-d79-traitement]'), pane.querySelector('[data-d79-craft]')];   // 5.6.108 (lot W) ; 5.6.110 (lot E) : éditeurs Craft
+  var editLinks = [pane.querySelector('[data-d79-wordcraft]'), pane.querySelector('[data-d79-traitement]'), pane.querySelector('[data-d79-craft]')];
+  var negociation = pane.querySelector('[data-d79-negociation]');   // 5.6.122 (HV11) : mémoire des négociations
+  var adverse = pane.querySelector('[data-d79-adverse]');   // 5.6.122 (HV1) : relire comme le confrère adverse   // 5.6.108 (lot W) ; 5.6.110 (lot E) : éditeurs Craft
 
   function pathOf(a) {
     if (a.hasAttribute('data-d79-doc')) return a.getAttribute('data-d79-doc');
@@ -37,6 +39,8 @@
     note.hidden = true; note.textContent = '';
     openLink.hidden = true; openLink.removeAttribute('href');
     editLinks.forEach(function (a) { if (a) { a.hidden = true; a.removeAttribute('href'); } });
+    if (adverse) { adverse.hidden = true; adverse.removeAttribute('href'); }
+    if (negociation) { negociation.hidden = true; negociation.removeAttribute('href'); }
   }
   function load(path, trigger) {
     var mine = ++seq;
@@ -56,6 +60,8 @@
       title.textContent = v.title || title.textContent;
       dl.href = v.download_url || '#';
       if (v.open_url) { openLink.href = v.open_url; openLink.hidden = false; }
+      if (adverse && typeof v.adverse_url === 'string' && v.adverse_url.indexOf(prefix + '/documents/edit?') === 0) { adverse.href = v.adverse_url; adverse.hidden = false; }
+      if (negociation && typeof v.negociation_url === 'string' && v.negociation_url.indexOf(prefix + '/documents/edit?') === 0) { negociation.href = v.negociation_url; negociation.hidden = false; }
       [v.wordcraft_url, v.traitement_url, v.craft_url].forEach(function (u, i) {   // 5.6.108 (lot W) : adresses calculées par le serveur, même origine seulement
         var a = editLinks[i];
         if (a && typeof u === 'string' && u.indexOf(prefix + '/editeur/') === 0) { a.href = u; a.hidden = false; }

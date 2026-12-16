@@ -797,6 +797,58 @@ Vérifie aussi la période, la durée et les jours des créneaux par rapport à 
 """
 
 
+# 5.6.122 : langue de rédaction du cabinet (Paramètres › Identité du cabinet, ou assistant de configuration). Distincte de la langue de
+# l'interface. Seules les étapes qui rédigent un texte destiné au client, à un confrère ou à une juridiction la reçoivent ; en français
+# (ou sans réglage), aucune consigne n'est ajoutée : comportement historique strictement inchangé.
+REDACTION_DESTINEE=('compose','manual_draft','act_project','document_project')
+NOMS_LANGUES_REDACTION={'en':'anglais (English)','de':'allemand (Deutsch)','es':'espagnol (español)','fi':'finnois (suomi)'}
+
+
+def langue_redaction(cfg):
+    """Code de la langue de rédaction ('fr' par défaut) : clé ``langue_redaction`` de la configuration de l'appel, sinon champ ``langue`` du
+    profil du cabinet, sinon réglage ``cabinet5631:langue_redaction``. Lecture seule de la base ; toute erreur donne le français."""
+    from .i18n5631 import clean
+    cfg=cfg if isinstance(cfg,dict) else {}
+    direct=clean(cfg.get('langue_redaction'))
+    if direct:return direct
+    policy=cfg.get('external_policy_config') if isinstance(cfg.get('external_policy_config'),dict) else {}
+    state_dir=cfg.get('state_dir') or policy.get('state_dir')
+    if not state_dir:return 'fr'
+    import sqlite3
+    from pathlib import Path
+    chemin=Path(str(state_dir))/'desk.sqlite3'
+    if not chemin.is_file():return 'fr'
+    db=None
+    try:
+        db=sqlite3.connect(chemin.resolve().as_uri()+'?mode=ro',uri=True,timeout=2)
+        def reglage(key):
+            row=db.execute('SELECT value FROM settings WHERE key=?',(key,)).fetchone()
+            return json.loads(row[0]) if row and row[0] is not None else ''
+        langue=''
+        cid=reglage('cabinet5689:id')
+        if cid:
+            try:
+                row=db.execute('SELECT data_json FROM cabinet_profile5689 WHERE cabinet_id=?',(str(cid),)).fetchone()
+                langue=clean((json.loads(row[0]) if row else {}).get('langue'))
+            except sqlite3.OperationalError:   # profil du cabinet pas encore créé
+                langue=''
+        return langue or clean(reglage('cabinet5631:langue_redaction')) or 'fr'
+    except (sqlite3.Error,ValueError,TypeError,AttributeError):
+        return 'fr'
+    finally:
+        if db is not None:db.close()
+
+
+def consigne_langue(stage,cfg):
+    """Phrase ajoutée à la consigne système d'une étape de rédaction quand la langue du cabinet n'est pas le français ; '' sinon."""
+    if stage not in REDACTION_DESTINEE:return ''
+    nom=NOMS_LANGUES_REDACTION.get(langue_redaction(cfg))
+    if not nom:return ''
+    return ('\n\nLANGUE DE RÉDACTION DU CABINET : '+nom+'. Rédige dans cette langue le texte destiné au client, à un confrère ou à '
+            'une juridiction (objet et corps du courriel, projet d’acte, contenu du document). Quand tu réponds à un courriel écrit dans une '
+            'autre langue, la langue de ce courriel prime. Les noms des champs JSON et les valeurs imposées par le schéma restent inchangés.')
+
+
 def validate(value, schema):
     """5.6.34 (B12) : validation JSON Schema complète (agent/schema5634.py) : types stricts (un entier refuse 3,5 et True), tailles,
     énumérations, champs requis et facultatifs, propriétés interdites ; erreurs à chemin précis conservées dans l'exception."""
@@ -1126,6 +1178,10 @@ class Model:
                 from . import navigateur56109 as _nav56109
                 options,ignored=_nav56109.options_transport(self.cfg)
             options.update({'num_ctx':num_ctx,'num_predict':max_tokens})
+            from .forcages56119 import reflexion_imposee as _reflexion122,reserve_reflexion as _reserve122
+            reflexion122=not self.cfg.get('browser_pin109') and _reflexion122(self.cfg.get('purpose') or 'assistant')   # 5.6.122 : « Réfléchir »
+            if reflexion122:   # la réflexion consomme num_predict : budget relevé dans la place restante de la fenêtre
+                options['num_predict']=int(max_tokens)+_reserve122(max_tokens,num_ctx-256-estimated-int(max_tokens))
             # 5.6.47 : en flux, le délai porte sur le silence entre deux morceaux et non sur toute la génération (longues fiches de dossier)
             req={'model':self.cfg['model'],'stream':True,'messages':messages,'options':options}
             # 5.6.80 : le modèle reste chargé 30 min (5 par défaut) : plus de rechargement de plusieurs dizaines de secondes à la première question
@@ -1133,7 +1189,9 @@ class Model:
             if json_schema is not None:req['format']=json_schema
             from .vision56106 import monter as _monter56106;_monter56106(self,req)   # 5.6.106 (lot I) : « images » en base64 (modèle local)
             caps=getattr(self,'capabilities',None)
-            if self.cfg.get('disable_thinking',True) and (caps is None or 'thinking' in caps):req['think']=False   # option non envoyée si non prise en charge
+            if reflexion122:   # 5.6.122 : « Réfléchir » : jamais think=False ; think=True si le modèle sait réfléchir (capacités relevées)
+                if caps is not None and 'thinking' in caps:req['think']=True
+            elif self.cfg.get('disable_thinking',True) and (caps is None or 'thinking' in caps):req['think']=False   # option non envoyée si non prise en charge
             self.last_options=dict(options)
             if _nav56109 is not None:_nav56109.verifier_requete(self,req)   # modèle exact, profil, schéma et « think » de la requête réellement émise
             from .arret5643 import interruptible   # 5.6.43 (§ 16.3) : appel surveillé, interrompu sur arrêt ou pause
@@ -1145,7 +1203,7 @@ class Model:
                 if prompt_tokens+produced>=num_ctx-16:raise Stop('contexte_ia_insuffisant')   # fenêtre pleine : compresser l'entrée
                 if room>int(max_tokens)*1.25 and not self.cfg.get('relance_interdite56109'):   # 5.6.109 (lot K, F07) : classement court : aucune relance
                     # Réponse coupée par la longueur demandée alors que la fenêtre a de la place : une relance, plus longue.
-                    req['options']['num_predict']=int(min(room,int(max_tokens)*2.5))
+                    req['options']['num_predict']=int(min(room,int(req['options']['num_predict'] if reflexion122 else max_tokens)*2.5))
                     try:result=interruptible(lambda:self.http.json('POST','/api/chat',req),self.cfg)
                     except Stop as error:raise self._translate_error(error) from None
             if result.get('done') is not True or result.get('done_reason')=='length':
@@ -1186,6 +1244,10 @@ class Model:
             messages=pseudo.apply_messages(messages,method_at=skill_at)
             self.last_pseudonymization=pseudo.summary()
             self._pseudo56109=pseudo
+            # 5.6.122 (lot IE) : niveau de confidentialité de ce qui part réellement (calculé ici, sur le poste) contre le niveau admis par le
+            # fournisseur ; insuffisant : rien ne part, aucune donnée retirée en silence (la demande reste entière dans le cabinet)
+            from .confidentialite56122 import garde as _garde122
+            self.last_confidentialite=_garde122(self.cfg,messages,pseudo.summary())
             self._journal56109=log_transmission(self.cfg,pseudo,messages)
             _t56109.controler_schema(self,pseudo,json_schema)   # (P05) aucun fournisseur ne reçoit un schéma portant une identité
             from .sorties56113 import contexte as _sortie113   # 5.6.113 (RGPD) : journal des envois : cet envoi est pseudonymisé
@@ -1415,7 +1477,7 @@ class Model:
         if len(payload) > self.cfg.get('max_context_chars', 65000):
             raise Stop('contexte_trop_long')
         messages=[{'role':'system','content':prompt if stage=='chat' else
-                  (INTERNAL_SAFETY+prompt if stage in ('case_brief','case_brief_part','dossier_fiche','legal_memory','strategy_analysis','evidence_matrix','act_project','document_project','document_control','hearing_preparation','word_revision_plan','mail_orchestration_classification','mail_case_differential','legal_opinion_simulation','opinion_control','meeting_preparation','transcript_report','preparation_control','second_model_review','attachment_review','deadline_review','memory_insight') else BASE+prompt)},
+                  (INTERNAL_SAFETY+prompt if stage in ('case_brief','case_brief_part','dossier_fiche','legal_memory','strategy_analysis','evidence_matrix','act_project','document_project','document_control','hearing_preparation','word_revision_plan','mail_orchestration_classification','mail_case_differential','legal_opinion_simulation','opinion_control','meeting_preparation','transcript_report','preparation_control','second_model_review','attachment_review','deadline_review','memory_insight') else BASE+prompt)+consigne_langue(stage,self.cfg)},   # 5.6.122 : langue de rédaction
                   {'role':'user','content':payload}]
         maximum=7000 if stage in ('hearing_preparation','word_revision_plan','legal_opinion_simulation') else (6000 if stage in ('case_brief','case_brief_part','dossier_fiche','strategy_analysis','evidence_matrix','act_project','document_project','mail_case_differential') else 3500)
         from .schema5634 import SchemaError, describe

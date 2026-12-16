@@ -68,7 +68,7 @@ def html(desk, prefix, owner, day=None):
     hearings = []
     for h in data['audiences']:
         head = '<a href="%s">%s</a>' % (e(prefix + '/audiences?onglet=suivi&id=' + h['id'], quote=True), e(h['quand'] + ' — ' + h['title']))
-        extra = ' · '.join(x for x in (e(h['juridiction']), e(h['chambre']), matter(h['matter']), ('<strong>%s</strong>' % e(h['avocat_nom'])) if h['sans_avocat'] else '') if x)
+        extra = ' · '.join(x for x in (e(h['juridiction']), e(h['chambre']), matter(h['matter']), ('<strong>%s</strong>' % e(h['avocat_nom'])) if h['sans_avocat'] else e(h.get('avocat_libre') or '')) if x)
         hearings.append(head + ((' <small>%s</small>' % extra) if extra else ''))
     tasks = ['<a href="%s" title="%s">%s</a>%s' % (e(prefix + '/mes-taches#tache-' + t['id'], quote=True), e(t['title'][:500], quote=True), e(t['title'][:200]),   # 5.6.95 (A03) : titre complet en infobulle
                                               ' <small class="t88-late">en retard</small>' if t['retard'] else '') for t in data['taches']]

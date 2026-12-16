@@ -1,0 +1,10 @@
+# Note de recherche datée – France
+Projet à relire
+
+Question et périmètre : {{question}}. Faits retenus et source : {{faits}}. Date des faits : {{date_faits}}. Date de la saisine : {{date_saisine}}.
+
+Pour chaque date, indiquer l’identifiant officiel, le lien, la version, les bornes, le passage et sa portée.
+{{sources_datees}}
+Règle transitoire et conditions : {{transition}}.
+
+Argument contraire et autorité : {{objection}}. Conséquence pour le client : {{impact}}. Option recommandée et vérifications en suspens : {{suite}}.

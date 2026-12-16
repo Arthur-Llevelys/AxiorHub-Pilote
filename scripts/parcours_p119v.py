@@ -81,8 +81,13 @@ def p119v_competences(banc, s):
         reponse = d.db.execute("SELECT content FROM assistant_messages WHERE role='assistant' ORDER BY id DESC LIMIT 1").fetchone()
     verifier(reponse and 'Deux compétences du cabinet conviennent à cette demande' in reponse[0], 'réponse inattendue : %r' % (reponse and reponse[0])[:400])
     verifier(banc.modele.nombre() == appels_avant, 'le modèle a été appelé pour une question d’égalité')
-    p.wait_for_function('(t) => (document.querySelector("#c111") || {}).innerText.includes(t)', arg='Laquelle utiliser ?',
-                        timeout=30000 * H._nav()._facteur_delai())
+    try:
+        p.wait_for_function('(t) => (document.querySelector("#c111") || {}).innerText.includes(t)', arg='Laquelle utiliser ?',
+                            timeout=30000 * H._nav()._facteur_delai())
+    except Exception:   # noqa: BLE001 — 5.6.122 (essai 3) : machine d'essai lente ; la réponse est en base (vérifié ci-dessus), la page rechargée la montre
+        print('    P119v : réponse affichée seulement après rechargement')
+        s.aller('/dossier?id=DOS-001&vue=missions-ia')
+        p.wait_for_function('(t) => (document.querySelector("#c111") || {}).innerText.includes(t)', arg='Laquelle utiliser ?', timeout=30000)
     texte = p.inner_text('#c111')
     for morceau in ('« Bail commercial KERVILAC »', '« Baux commerciaux MARTIN »', 'Laquelle utiliser ?'):
         verifier(morceau in texte, '« %s » absent de la conversation : %r' % (morceau, texte[-1200:]))

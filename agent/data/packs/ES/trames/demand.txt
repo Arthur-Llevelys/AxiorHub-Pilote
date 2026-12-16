@@ -1,0 +1,10 @@
+# Requerimiento de cumplimiento contractual – España
+Borrador para revisión
+
+A {{destinatario}}, {{fecha}}
+
+Actuamos en nombre de {{cliente}} en relación con {{contrato}}. La obligación de {{prestacion}} venció el {{fecha}}. Los documentos {{anexos}} acreditan {{hechos}}.
+
+Le requerimos para que {{peticion}} en el plazo de {{plazo_validado}}. Rogamos que remita su respuesta y los justificantes a {{contacto}}.
+
+{{firma}}

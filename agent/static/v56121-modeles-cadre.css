@@ -8,3 +8,17 @@
 .mc121-gestes{gap:12px}
 .mc121-statut:empty{display:none}
 .mc121-cadre ul{margin:4px 0 0 1.2em;padding:0}
+/* 5.6.122 (lot MT3) : blancs du modèle → zones à remplir */
+.mc121-blancs{border:1px solid var(--ax-border,#c8c8c8);border-radius:8px;padding:8px 12px;margin:8px 0}
+.mc121-blancs>summary{cursor:pointer;font-weight:600}
+.mc121-famille{border:1px solid var(--ax-border,#c8c8c8);border-radius:6px;margin:8px 0;padding:6px 10px;min-width:0}
+.mc121-famille legend{font-weight:600;padding:0 4px}
+.mc121-famille>.ax-btn{margin:0 8px 6px 0}
+.mc121-blancs-table{border-collapse:collapse;width:100%;table-layout:fixed}
+.mc121-blancs-table th,.mc121-blancs-table td{border-top:1px solid var(--ax-border,#e0e0e0);padding:4px 6px;text-align:left;vertical-align:top}
+.mc121-blancs-table th:first-child,.mc121-blancs-table td:first-child{width:4.5rem}
+.mc121-blancs-table input:not([type=checkbox]){width:100%;box-sizing:border-box}
+.mc121-contexte{font-size:.9em;overflow-wrap:anywhere}
+.mc121-suspect{margin:4px 0;font-size:.9em;font-style:italic}
+.mc121-fixe{display:flex;gap:6px;align-items:center;margin:4px 0 6px;flex-wrap:wrap}
+.mc121-fixe input{flex:1 1 12rem;min-width:0}

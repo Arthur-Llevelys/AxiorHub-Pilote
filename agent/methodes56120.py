@@ -57,7 +57,8 @@ SCHEMA_VERSION = 1
 PREFIXE = 'm56120/methodes/'
 SERVICE = 'methodes56120'
 ROUTES_GET = ('etat',)
-ROUTES_POST = ('exporter', 'importer', 'appliquer', 'abandonner', 'parcours/exporter', 'parcours/importer', 'parcours/relire', 'parcours/retirer')
+ROUTES_POST = ('exporter', 'importer', 'appliquer', 'abandonner', 'parcours/exporter', 'parcours/importer', 'parcours/relire', 'parcours/retirer',
+               'carte')   # 5.6.122 : « + Nouvelle carte » de Produire › Rédiger (avocat ayant le droit « Valider un modèle »)
 ROUTES_ADMIN = ('importer', 'appliquer', 'abandonner')
 ROLES = ('administrateur', 'avocat')
 DOSSIER = 'methodes56120'
@@ -141,8 +142,15 @@ MESSAGES = {
     'element_illisible': 'Élément illisible dans l’archive.',
     'trame_inconnue': 'Trame de la bibliothèque inconnue sur cette installation.',
     'fourni_par_axiorhub': 'Modèle fourni avec AxiorHub sous le même identifiant : importez-le comme copie.',
+    # 5.6.122 : « + Nouvelle carte » (Produire › Rédiger)
+    'carte_titre_requis': 'Indiquez le titre de la carte (3 à 120 caractères).',
+    'carte_instructions_requises': 'Indiquez les instructions de rédaction (10 à 4 000 caractères).',
+    'carte_description_trop_longue': 'La description courte tient en 300 caractères au plus.',
+    'carte_categorie_inconnue': 'Choisissez une catégorie de la page Rédiger.',
+    'carte_questions_invalides': 'Douze questions au plus, de 200 caractères chacune au plus (une par ligne).',
+    'carte_creation_reservee': 'La création d’une carte est réservée à un avocat du cabinet (droit « Valider un modèle »).',
 }
-STATUTS_HTTP = {'role_insuffisant': '403 Forbidden', 'validation_avocat_requise': '403 Forbidden', 'origine_ou_csrf_refuse': '403 Forbidden',
+STATUTS_HTTP = {'role_insuffisant': '403 Forbidden', 'validation_avocat_requise': '403 Forbidden', 'carte_creation_reservee': '403 Forbidden', 'origine_ou_csrf_refuse': '403 Forbidden',
                 'route_inconnue': '404 Not Found', 'import_absent': '404 Not Found', 'modele_inconnu': '404 Not Found',
                 'version_perimee': '409 Conflict', 'empreinte_perimee': '409 Conflict', 'deja_traite': '409 Conflict',
                 'requete_trop_longue': '413 Payload Too Large', 'archive_trop_volumineuse': '413 Payload Too Large'}
@@ -1267,6 +1275,100 @@ def charger_modeles(desk):
             _declarer(desk, ident)
 
 
+# ======================================================================================== 5.6.122 : « + Nouvelle carte »
+CATEGORIES_CARTE = ('contentieux', 'contrats', 'societes', 'conformite', 'cabinet')   # catégories de Produire › Rédiger (``produire56120.FAMILLES``)
+TYPES_QUESTION = {'(date)': 'date', '(montant)': 'montant'}
+MAX_QUESTIONS_CARTE = 12
+
+
+def _questions_carte(brut):
+    """Questions de la carte : une par ligne (liste ou texte) ; « (date) » ou « (montant) » en fin de ligne donne le type. Aucune question : une
+    question ouverte sur le dossier (la rédaction attend toujours au moins une réponse de l'avocat)."""
+    lignes = brut.splitlines() if isinstance(brut, str) else list(brut or [])
+    lignes = [re.sub(r'\s+', ' ', str(x)).strip() for x in lignes if isinstance(x, str) and str(x).strip()]
+    if len(lignes) > MAX_QUESTIONS_CARTE or any(len(x) > 200 for x in lignes):
+        raise Refus('carte_questions_invalides')
+    champs = []
+    for n, ligne in enumerate(lignes, 1):
+        genre = 'texte'
+        for marque, t in TYPES_QUESTION.items():
+            if ligne.lower().endswith(marque):
+                genre, ligne = t, ligne[:-len(marque)].strip()
+        if not ligne:
+            raise Refus('carte_questions_invalides')
+        champ = {'id': 'q%d' % n, 'libelle': ligne, 'type': genre, 'groupe': 'operation'}
+        if genre == 'texte':
+            champ.update(multiligne=True, longueur_max=2000)
+        champs.append(champ)
+    if not champs:
+        champs = [{'id': 'precisions', 'libelle': 'Ce qu’il faut savoir sur ce dossier pour cette rédaction', 'type': 'texte', 'groupe': 'operation',
+                   'multiligne': True, 'longueur_max': 2000, 'aide': 'Faits, demandes du client, points d’attention (« rien de particulier » convient).'}]
+    return champs
+
+
+def declaration_carte(ident, titre, description, instructions, categorie, questions):
+    """Modèle de mission d'une carte du cabinet (format ``axiorhub-modele-mission-1``) : note de travail (code), puis rédaction par l'IA."""
+    from . import modeles_mission56120 as MM
+    champs = _questions_carte(questions)
+    requis = [c['id'] for c in champs]
+    return {'format': MM.FORMAT, 'id': ident, 'version': 1, 'libelle': titre, 'statut': 'experimental', 'famille': categorie,
+            'objectif': description or titre, 'role_avocat': 'Répond aux questions, relit et valide le travail préparé ; envoie lui-même.',
+            'interdits': ['envoyer_courriel', 'signer_document', 'deposer_juridiction', 'supprimer'],
+            'questionnaire': {'format': 'axiorhub-questionnaire-1', 'systeme_juridique': 'FR', 'langue': 'fr', 'champs': champs, 'origine': 'cabinet'},
+            'etapes': [{'id': 'note', 'libelle': 'Note de travail (instructions et réponses)', 'action': 'consigne.note', 'competence': 'redaction_cabinet',
+                        'requiert': requis, 'livrables': ['note_travail'], 'parametres': {'instructions': instructions}},
+                       {'id': 'redaction', 'libelle': 'Rédaction par l’IA (résultat à valider)', 'action': 'consigne.redaction', 'competence': 'redaction_cabinet',
+                        'requiert': requis, 'apres': ['note'], 'ia': True, 'facultative': True, 'parametres': {'instructions': instructions}}],
+            'livrables': [{'id': 'note_travail', 'role': 'document', 'libelle': 'Note de travail (instructions et réponses)', 'indispensable': True}],
+            'controles_fin': ['livrables_indispensables', 'aucun_envoi'],
+            'prochaine_action': {'libelle': 'Relire la note de travail et le projet rédigé, puis valider.'},
+            'resultat': (description or 'Projet rédigé selon les instructions du cabinet, à valider.')[:400]}
+
+
+def creer_carte(desk, owner, role, data):
+    """« + Nouvelle carte » : modèle de mission du cabinet rangé dans une catégorie de Produire › Rédiger. Mêmes règles que la relecture d'un
+    paquet de parcours (avocat du cabinet, droit « Valider un modèle ») ; textes contrôlés (aucun script, aucune adresse web) ; nouvelle ligne
+    de ``methodes56120_modeles`` au statut « expérimental » imposé, déclarée au registre unique, puis proposée dans sa catégorie."""
+    from . import modeles_mission56120 as MM
+    try:
+        _peut_relire(desk, owner, role)
+    except Stop:
+        raise Refus('carte_creation_reservee') from None
+    ensure_schema(desk)
+    titre = re.sub(r'\s+', ' ', str(data.get('titre') or '')).strip()
+    description = re.sub(r'\s+', ' ', str(data.get('description') or '')).strip()
+    instructions = str(data.get('instructions') or '').replace('\r\n', '\n').strip()
+    categorie = str(data.get('categorie') or '')
+    if not 3 <= len(titre) <= 120:
+        raise Refus('carte_titre_requis')
+    if len(description) > 300:
+        raise Refus('carte_description_trop_longue')
+    if not 10 <= len(instructions) <= 4000:
+        raise Refus('carte_instructions_requises')
+    if categorie not in CATEGORIES_CARTE:
+        raise Refus('carte_categorie_inconnue')
+    racine = MM.PREFIXE_CARTE + (_slug(titre).replace('-', '_')[:24].strip('_') or 'carte')
+    pris = set(MM.MODELES) | {r[0] for r in desk.db.execute('SELECT DISTINCT id FROM methodes56120_modeles')}
+    ident = racine
+    while ident in pris:
+        ident = '%s_%s' % (racine, secrets_hex(3))
+    decl = declaration_carte(ident, titre, description, instructions, categorie, data.get('questions'))
+    maintenant = _maintenant()
+    ident, version = _ecrire_modele(desk, owner, decl, 'carte', 'nouveau', meta={'relu_par': owner, 'relu_le': maintenant, 'auteur': owner,
+                                                                              'note': 'Carte créée dans Produire › Rédiger'})
+    _journal(desk, '', 'carte_creee', {'id': ident, 'version': version, 'categorie': categorie}, owner)
+    desk.db.commit()
+    desk.audit('methodes56120_carte', {'id': ident, 'categorie': categorie, 'par': str(owner)[:80]})
+    charger_modeles(desk)
+    return {'id': ident, 'version': version, 'categorie': categorie, 'libelle': titre,
+            'message': 'Carte « %s » créée dans sa catégorie (expérimentale) : « Commencer » la lance dans le dossier choisi.' % titre}
+
+
+def secrets_hex(n):
+    import secrets
+    return secrets.token_hex(n)
+
+
 # ======================================================================================== PV6 : export d'un parcours
 CLES_PARCOURS = frozenset(('format', 'schema', 'id', 'version', 'titre', 'resume', 'droit', 'langue', 'licence', 'auteur', 'relecteurs', 'date_relecture',
                            'sources', 'conditions_utilisation', 'limites_connues', 'controles_automatiques', 'exemples_fictifs', 'resultats_tests',
@@ -1860,6 +1962,8 @@ def api(env, desk, auth, prefix, name, args, method):
             return _out(appliquer(desk, owner, role, str(data.get('id') or ''), data.get('revision'), data.get('decisions')))
         if route == 'abandonner':
             return _out(abandonner(desk, owner, role, str(data.get('id') or '')))
+        if route == 'carte':
+            return _out(creer_carte(desk, owner, role, data))
         if route == 'parcours/relire':
             return _out(relire(desk, owner, role, str(data.get('id') or ''), data.get('empreinte'), data.get('confirme'), str(data.get('note') or '')[:500]))
         return _out(retirer(desk, owner, role, str(data.get('id') or '')))

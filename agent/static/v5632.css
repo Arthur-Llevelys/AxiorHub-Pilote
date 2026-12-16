@@ -111,3 +111,8 @@ main aside:where(:not([id])){position:static;inset:auto;width:auto;height:auto;m
 .m5632-tags table{width:100%;border-collapse:collapse;font-size:13px}
 .m5632-tags th,.m5632-tags td{border-bottom:1px solid var(--x32-line);padding:6px 8px;text-align:left;vertical-align:top}
 .m5632-tags code{background:var(--x32-soft);padding:0 4px;border-radius:4px}
+/* 5.6.122 : zone de la signature pleine largeur (~8 lignes), barre au-dessus, cases « Ajoutée à » en dessous ; texte d'invite si vide */
+#signature-webmail>.m5632-sigbar,#signature-webmail>.m5632-sig,#signature-webmail>.f5632-hint{flex:1 1 100%;min-width:0}
+.m5632-sig{display:block;width:100%;box-sizing:border-box;min-height:calc(8 * 1.5em + 20px);line-height:1.5;overflow:auto;border:1px solid var(--x32-mute,#5b6676);cursor:text}
+.m5632-sig:focus{outline:2px solid var(--x32-accent,#1f4e9c);outline-offset:1px}
+.m5632-sig:empty::before{content:attr(data-placeholder);color:var(--x32-mute,#5b6676);pointer-events:none}

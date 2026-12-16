@@ -235,6 +235,31 @@ def calcul_capital(v, p=None):
     return res
 
 
+@calcul('prix_cession')
+def calcul_prix_cession(v, p=None):
+    """5.6.122 (lot CJ5, ticket A3) : contrôle du prix d'une cession, indépendant du tableau du capital (``controles56122.controler_prix``).
+    Réponses attendues : ``valeur_entreprise``, ``dette_brute``, ``tresorerie``, ``bfr_constate``, ``bfr_cible`` (montants), et pour chacun
+    ``<poste>_devise``, ``<poste>_date``, ``<poste>_clause``, ``<poste>_emplacement`` ; ``ajout_tresorerie`` (oui/non), ``dette_retenue``
+    (« brute » ou « nette »). Une cible absente : « Prix à compléter »."""
+    from .controles56122 import POSTES_PRIX, controler_prix
+    res = _res('Contrôle du prix de cession')
+    saisies = {}
+    for cle, libelle in POSTES_PRIX:
+        saisies[cle] = {k: v.get('%s_%s' % (cle, k)) for k in ('devise', 'date', 'clause', 'emplacement')}
+        saisies[cle]['montant'] = v.get(cle)
+        montant = nombre(v.get(cle))
+        _hyp(res, libelle, montant, eur(montant) if montant is not None else None)
+        if montant is not None:
+            saisies[cle]['montant'] = str(montant)
+    ajout = str(v.get('ajout_tresorerie') or '').strip().lower() in ('oui', 'true', '1', 'on')
+    r = controler_prix(saisies, 'gross' if 'brut' in fold(str(v.get('dette_retenue') or '')) else 'net', ajout)
+    res['colonnes'] = ['Contrôle', 'Calcul', 'Résultat']
+    res['lignes'] = [list(x) for x in r['lignes']]
+    res['alertes'] += [r['statut']] + r['questions'] + r['provenance_a_completer']
+    res['resultats'].update(statut=r['statut'], **(r.get('resultats') or {}))
+    return res
+
+
 @calcul('prudhommes')
 def calcul_prudhommes(v, p=None):
     """Calculs prud'homaux détaillés : ancienneté (mois entiers), indemnité compensatrice de préavis et congés afférents, indemnité de

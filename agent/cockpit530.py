@@ -1216,7 +1216,7 @@ def page(desk, prefix, csrf='', owner='cabinet', queue=''):
             '<div class="c5656-wide c5662-reprise">__REPRISE5657__</div><!--/b88:reprise--><!--/t88-bas-->'
             '<!--t88-panneau--><p class="c530-note"><a href="%s">Vue « essentiel du jour » (5.2)</a> · <a href="%s">Ancien cockpit</a></p>'
             '%s</div>') % (
-        e(prefix, quote=True), e(when), header, _securite56101(desk, prefix, owner) + _banner5672(desk, prefix) + _banner5668(desk, prefix, owner=owner) + _banner5688(desk, prefix) + _donnees56113(desk, prefix) + routines_bar_html(desk, prefix, {'owner': owner}) + matin, routines, style_html(desk, prefix),
+        e(prefix, quote=True), e(when), header, _securite56101(desk, prefix, owner) + _hv10(desk, prefix, owner) + _banner5672(desk, prefix) + _banner5668(desk, prefix, owner=owner) + _banner5688(desk, prefix) + _donnees56113(desk, prefix) + routines_bar_html(desk, prefix, {'owner': owner}) + matin, routines, style_html(desk, prefix),
         COMPOSEUR % (thread_html(desk, prefix), options), '',
         feed_html(desk, prefix), day_html(desk, prefix),
         e(prefix + '/aujourdhui?vue=essentiel'), e(prefix + '/aujourdhui?vue=cockpit'), TIROIR)
@@ -1318,6 +1318,23 @@ def _page5689(desk, prefix, owner, when, header, bandeaux, barre, matin, routine
 def _attente56101(nom, prefix):
     from .aujourdhui56101 import attente
     return attente(nom, prefix)
+
+
+def _hv10(desk, prefix, owner):
+    """5.6.122 (HV10) : « Travail à reprendre » en tête d'Aujourd'hui (jamais replié : une interruption doit se voir) ; vide s'il n'y a rien."""
+    r = ''
+    try:
+        from .continuite56122 import bloc_html
+        r = bloc_html(desk, owner, prefix)
+    except Exception:   # noqa: BLE001 — Aujourd'hui s'affiche sans ce bloc
+        pass
+    try:   # 5.6.122 (HV12) : prochaines diligences d'exécution (suites après signature ou jugement)
+        from .i18n5631 import role as _role122
+        from .suivi56122 import bloc_html as _suivi122
+        r += _suivi122(desk, (owner, _role122()), prefix)
+    except Exception:   # noqa: BLE001
+        pass
+    return ('<section class="c530-card c5656-wide hv10-carte" aria-label="Travail à reprendre">%s</section>' % r) if r else ''
 
 
 def _reprise5689(desk, owner, prefix):

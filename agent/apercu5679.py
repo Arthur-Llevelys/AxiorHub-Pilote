@@ -240,6 +240,9 @@ def preview(desk, prefix, mid, path):
     except Exception:   # noqa: BLE001 — éditeur non configuré : pas de bouton « Modifier »
         pass
     kind = kind_of(path)
+    if path.lower().endswith('.docx'):   # 5.6.122 (HV1) : « Relire comme le confrère adverse » sur chaque document Word
+        out['adverse_url'] = prefix + '/documents/edit?' + urlencode({'vue': 'adverse', 'path': path, 'matter': m['id']})
+        out['negociation_url'] = prefix + '/documents/edit?' + urlencode({'vue': 'negociation', 'path': path, 'matter': m['id']})   # 5.6.122 (HV11)
     if kind in ('pdf', 'image'):
         return {**out, 'kind': kind, 'url': prefix + '/dossier/fichier?' + q}
     if kind == 'docx':

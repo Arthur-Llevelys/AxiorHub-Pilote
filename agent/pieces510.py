@@ -93,14 +93,20 @@ def profile(desk):
     return {k: str(stored.get(k, '')) for k, _ in PROFILE_FIELDS}
 
 
-def save_profile(desk, data):
+def save_profile(desk, data, synchroniser=True):
+    """5.6.122 : une toque, un téléphone, une adresse ou une ville (barreau) qui change est aussi reportée dans le profil du cabinet
+    (Paramètres › Identité du cabinet), s'il existe ; ``synchroniser=False`` quand l'écriture vient justement de ce profil (pas de boucle)."""
     out = {}
     for key, _ in PROFILE_FIELDS:
         out[key] = _text(data.get(key, ''), 200 if key == 'adresse_cabinet_avocat' else 120)
     if out['email_avocat'] and not re.fullmatch(r'[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+', out['email_avocat']):
         raise Stop('adresse_invalide')
+    avant = profile(desk) if synchroniser else {}
     desk.setting('pieces510:avocat', out)
     desk.audit('pieces_510_profil', {'fields': sorted(k for k, v in out.items() if v)})
+    if synchroniser:
+        from .cabinet_profile5689 import VERS_AVOCAT, recevoir
+        recevoir(desk, {cab: out[av] for cab, av in VERS_AVOCAT.items() if out[av].strip() and out[av].strip() != avant.get(av, '').strip()})
     return out
 
 

@@ -548,6 +548,29 @@ def enregistrer(desk, acteur, purpose, connexion, modele, contexte='normal', ver
     return {'ok': True, 'version': value['version'], 'message': texte}
 
 
+def enregistrer_depuis_fournisseurs(desk, acteur, purpose, provider_id, model):
+    """5.6.122 : le formulaire « Modèle utilisé par fonction » (Paramètres › IA › Fournisseurs, action ``save_ai_route``) écrit la MÊME donnée
+    que le tableau « Modèles locaux et routage » : un choix de modèle pour une fonction y devient ce choix fixé (contexte transmis conservé).
+    Les anciennes routes ``ai:route:*`` ne sont ni effacées ni réécrites : elles restent en vigueur « selon le mode général ». Le navigateur
+    supervisé garde son mécanisme (route verrouillée, déjà partagée avec sa ligne du tableau)."""
+    if purpose == 'browser_navigation':
+        from .ai_gateway import save_route
+        return save_route(desk, purpose, provider_id, model)
+    contexte = (lire(desk.c)['fonctions'].get(purpose) or {}).get('contexte', 'normal')
+    return enregistrer(desk, acteur, purpose, str(provider_id or '').strip(), str(model or '').strip(), contexte)
+
+
+def valeur_affichee(desk, purpose, routing, role):
+    """5.6.122 : (connexion, modèle, fixé ?) montrés par « Modèle utilisé par fonction » : le choix fixé du tableau s'il existe, sinon la
+    route héritée (même lecture qu'avant)."""
+    pin = choix_de(desk.c, purpose) if purpose != 'browser_navigation' else None
+    if pin:
+        return pin['connexion'], pin['modele'], True
+    saved = desk.settings('ai:route:' + purpose, routing.get(purpose, {})) or {}
+    return (saved.get('provider') or routing.get(role + '_provider') or 'ollama',
+            saved.get('model') or routing.get(role + '_model') or (desk.c.get('ollama') or {}).get('model', ''), False)
+
+
 def remettre(desk, acteur, version=None):
     """« Tout remettre selon le mode général » : aucun modèle fixé, contexte normal partout. Le navigateur supervisé garde son réglage (lot O)."""
     actuel = lire(desk.c)

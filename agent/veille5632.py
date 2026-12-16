@@ -209,6 +209,12 @@ def save_profile(desk, owner, data):
             p['anchor_date'] = premiere_date(p).isoformat()
     desk.setting('veille5632:profile:' + owner, p)
     desk.audit('veille5632_profil', {'owner': owner, 'themes': len(p['themes']), 'mode': p['mode'], 'tavily': p['tavily']})
+    if 'enabled' in data:
+        # 5.6.122 : cette veille fait foi ; la case « Veille du matin » des Routines (``proactive568``) reflète son activation. Seul ce
+        # drapeau de l'ancien profil est réécrit (aucun autre réglage touché, aucun profil créé).
+        ancien = desk.settings('proactive568:profile:' + owner, None)
+        if isinstance(ancien, dict) and ancien.get('news_enabled') is not bool(p['enabled']):
+            desk.setting('proactive568:profile:' + owner, {**ancien, 'news_enabled': bool(p['enabled'])})
     return p
 
 

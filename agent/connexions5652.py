@@ -40,6 +40,8 @@ OP_STATES = {'a_valider': 'À valider', 'validee': 'Validée, en cours d’envoi
              'archivage_a_reprendre': 'Terminée chez le prestataire — archivage des preuves à reprendre',
              'archivage_en_echec': 'Terminée chez le prestataire — archivage des preuves en échec : à décider',
              'refusee_distante': 'Refusée, expirée ou annulée chez le prestataire', 'remplacee': 'Remplacée par une nouvelle préparation'}
+# 5.6.122 : champ du dossier sans lequel la capacité « documents.read_selected » ne lit rien, et refus expliqué s'il manque
+DOSSIER_REQUIS = {'microsoft_graph': ('drive_folder', 'dossier_onedrive_requis'), 'google_workspace': ('drive_folder_id', 'dossier_drive_requis')}
 F = lambda name, label, secret=False, required=True, help='': {'name': name, 'label': label, 'secret': secret, 'required': required, 'help': help}
 # capacité → (libellé, nature : lecture | ecriture | ia_externe, droit requis pour valider l'effet)
 PROVIDERS = {
@@ -138,7 +140,7 @@ PROVIDERS = {
     'microsoft_graph': {'label': 'Microsoft 365 (Graph)', 'family': 'travail', 'auth': 'Application Entra + consentement OAuth délégué, par capacité',
                         'access': 'https://learn.microsoft.com/en-us/graph/auth-register-app-v2', 'docs': 'https://learn.microsoft.com/en-us/graph/overview',
                         'fields': [F('client_id', 'Identifiant de l’application'), F('tenant', 'Annuaire (tenant)', required=False), F('client_secret', 'Secret (application confidentielle, facultatif)', True, False),
-                                   F('drive_folder', 'Dossier OneDrive autorisé (facultatif)', required=False)],
+                                   F('drive_folder', 'Dossier OneDrive autorisé (requis pour lire des fichiers)', required=False)],
                         'oauth': True,
                         'caps': {'calendar.read': ('Lire l’agenda', 'lecture', None), 'mail.read': ('Lire les courriels', 'lecture', None),
                                  'mail.create_draft': ('Créer un brouillon (jamais d’envoi)', 'brouillon', None), 'contacts.read': ('Lire les contacts', 'lecture', None),
@@ -147,7 +149,7 @@ PROVIDERS = {
     'google_workspace': {'label': 'Google Workspace', 'family': 'travail', 'auth': 'Client OAuth + consentement de l’utilisateur, par capacité',
                          'access': 'https://developers.google.com/workspace/guides/create-credentials', 'docs': 'https://developers.google.com/workspace/products',
                          'fields': [F('client_id', 'Identifiant client OAuth'), F('client_secret', 'Secret client OAuth', True), F('calendar_id', 'Agenda (facultatif)', required=False),
-                                    F('drive_folder_id', 'Dossier Drive autorisé (facultatif)', required=False)],
+                                    F('drive_folder_id', 'Dossier Drive autorisé (identifiant, requis pour lister des fichiers)', required=False)],
                          'oauth': True,
                          'caps': {'calendar.read': ('Lire l’agenda', 'lecture', None), 'mail.read': ('Lire les courriels', 'lecture', None),
                                   'calendar.write': ('Copier les audiences dans cet agenda', 'ecriture', 'agenda'),   # 5.6.88 : absent de TOOLS, jamais un outil de l'agent
@@ -565,6 +567,12 @@ def save(desk, owner, role, data):
         params[f['name']] = value
     if spec.get('piste'):
         params['partage_piste'] = data.get('partage_piste') in (True, 'true', 'on', '1')
+    # 5.6.122 : « Lire le dossier … choisi » activé expressément sans dossier : la capacité ne pourrait rien lire ; message clair plutôt qu'un
+    # échec au premier usage (un enregistrement qui ne touche pas à cette case reste admis) ;
+    # contrôlé avant toute écriture (coffre des secrets compris)
+    dossier_requis = DOSSIER_REQUIS.get(provider)
+    if dossier_requis and data.get('cap_documents_read_selected') in (True, 'true', 'on', '1') and not params.get(dossier_requis[0]):
+        raise Stop(dossier_requis[1])
     changed = bool(row) and (before != json.dumps(params, sort_keys=True) or env != row['environment'])
     secrets_set = json.loads(row['secrets_json']) if row else {}
     from .vault567 import write
@@ -1060,6 +1068,24 @@ def steps(desk, op_id):
 
 
 START_STATES = ('a_valider', 'echec_avant_envoi')
+HV7_CAPS = {'registered_mail.send_approved': 'recommande', 'paper_mail.send_approved': 'courrier', 'signature.send_approved': 'signature'}
+
+
+def manifeste_controle(desk, owner, role, op_id):
+    """5.6.122 (HV7) : ce qui partira chez le prestataire — document figé relu, destinataires ou signataires, données transmises.
+    Rend ``(manifeste, dossier, référence)``. Les demandes à plusieurs PDF (``signature56117``) sont vérifiées par leur demande."""
+    from .controle_envoi56122 import manifeste_fichiers
+    op, _row = _op_access(desk, owner, role, op_id)
+    if op['capability'] not in HV7_CAPS or not op['document_path']:
+        raise Stop('controle_envoi_source')
+    raw, _ = _document(desk, op['matter'], op['document_path'])
+    s = sheet(desk, owner, role, op['id'])
+    courriels = [p['courriel'] for p in s['personnes'] if '@' in str(p.get('courriel') or '')]
+    texte = '\n'.join(str(v) for k, v in s['donnees_transmises'].items() if isinstance(v, str) and k not in ('filename',))
+    m = manifeste_fichiers([{'nom': PurePosixPath(op['document_path']).name, 'octets': raw}], HV7_CAPS[op['capability']], courriels, s['action'], texte)
+    if not courriels:
+        m['a'] = [('%s %s' % (p.get('nom') or '', p.get('adresse') or '')).strip()[:200] for p in s['personnes']]
+    return m, op['matter'], 'operation:' + op['id']
 LEASE_MINUTES = 15
 
 
@@ -1110,6 +1136,12 @@ def validate(desk, owner, role, op_id, version, sheet_hash='', documents=None):
     current = sheet(desk, owner, role, op['id'])['empreinte']
     if sheet_hash and sheet_hash != current:
         raise Stop('fiche_modifiee_depuis_affichage')
+    if op['capability'] in HV7_CAPS and op['document_path'] and documents is None:   # 5.6.122 (HV7) : avant toute réservation, rien n'est parti
+        from . import controle_envoi56122 as hv7
+        if hv7.actif(desk):
+            m7 = manifeste_controle(desk, owner, role, op['id'])
+            if m7[0]['fichiers'][0]['sha256'] == op['document_sha']:   # document changé : la règle « à revoir » ci-dessous répond d'abord
+                hv7.exiger(desk, *m7)
     now = _now()
     lease = (datetime.now(timezone.utc) + timedelta(minutes=LEASE_MINUTES)).isoformat(timespec='seconds')
     cur = desk.db.execute("UPDATE connexion_ops5652 SET state='envoi_en_cours',validated_by=?,validated_at=?,approved_hash=?,locked_until=?,attempt=attempt+1,"
@@ -1515,6 +1547,11 @@ def sheet(desk, owner, role, op_id):
     return data
 
 
+def _hv7_op(desk, op_id):
+    r = desk.db.execute('SELECT capability, document_path FROM connexion_ops5652 WHERE id=?', (str(op_id or ''),)).fetchone()
+    return bool(r and r['capability'] in HV7_CAPS and r['document_path'])
+
+
 def sheet_html(desk, prefix, owner, role, op_id):
     from html import escape as e
     fournisseur = _row_op_provider(desk, op_id)
@@ -1545,7 +1582,8 @@ def sheet_html(desk, prefix, owner, role, op_id):
                      for x in s['preuves'])
     actions = ''
     if s['etat'] in START_STATES:
-        actions = ('<form class="m5-form" data-api="m5652/operation/valider" data-reload><input type="hidden" name="id" value="%s"><input type="hidden" name="version" '
+        hv7 = (' data-hv7="%s"' % e(json.dumps({'operation': s['operation']}), quote=True)) if (_hv7_op(desk, op_id)) else ''   # 5.6.122 (HV7)
+        actions = ('<form class="m5-form" data-api="m5652/operation/valider" data-reload' + hv7 + '><input type="hidden" name="id" value="%s"><input type="hidden" name="version" '
                    'value="%d"><input type="hidden" name="fiche" value="%s"><label class="r52-day"><input type="checkbox" name="relu" required> J’ai relu le compte, '
                    'le document et les destinataires ci-dessus</label><button class="ax-btn" type="submit">Valider et transmettre</button><p role="status" class="m5-status"></p></form>'
                    % (e(s['operation'], quote=True), s['version'], e(s['empreinte'], quote=True)))

@@ -1,0 +1,66 @@
+{
+ "schema": 1,
+ "piece": "profil",
+ "version": 1,
+ "code": "FI",
+ "libelles": {
+  "fr": "Droit finlandais",
+  "en": "Finnish law",
+  "de": "Finnisches Recht",
+  "es": "Derecho finlandés",
+  "fi": "Suomen oikeus",
+  "sv": "Finsk rätt"
+ },
+ "langues": [
+  "fi",
+  "sv"
+ ],
+ "locale": "fi-FI",
+ "fuseau": "Europe/Helsinki",
+ "devise": "EUR",
+ "pays": "FI",
+ "donnees_personnelles": "RGPD",
+ "formats": {
+  "telephone": "—",
+  "code_postal": "—",
+  "date": "JJ.MM.AAAA",
+  "banque": "IBAN"
+ },
+ "sources": [
+  {
+   "nom": "Finlex",
+   "url": "https://www.finlex.fi/"
+  },
+  {
+   "nom": "Korkolaki (633/1982)",
+   "url": "https://www.finlex.fi/fi/lainsaadanto/1982/633"
+  }
+ ],
+ "vocabulaire": {
+  "avocat": "asianajaja",
+  "acte_introductif": "haastehakemus",
+  "ecritures": "kirjelmä"
+ },
+ "institutions": [
+  {
+   "nom": "Käräjäoikeus",
+   "role": "tribunal de première instance"
+  },
+  {
+   "nom": "Hovioikeus",
+   "role": "cour d’appel"
+  },
+  {
+   "nom": "Korkein oikeus",
+   "role": "Cour suprême"
+  },
+  {
+   "nom": "Hallinto-oikeus",
+   "role": "tribunal administratif"
+  },
+  {
+   "nom": "Korkein hallinto-oikeus",
+   "role": "Cour administrative suprême"
+  }
+ ]
+}

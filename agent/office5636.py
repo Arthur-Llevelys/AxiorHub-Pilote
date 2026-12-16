@@ -28,8 +28,20 @@ def base_url(env, prefix):
     return '%s://%s%s' % (scheme, host, prefix)
 
 
-def manifest(env, prefix):
-    base = base_url(env, prefix)
+def base_office(desk, env, prefix):
+    """5.6.122 (AD13) : adresse donnée à Office. Sur la version poste, l'adresse HTTPS du réseau privé quand l'accès à distance est
+    ouvert en HTTPS (Office exige HTTPS ; une requête relayée garde sinon l'adresse locale du poste)."""
+    env = env or {}
+    if desk is not None:   # l'accès à distance ne s'ouvre que sur un poste : son adresse HTTPS suffit à le reconnaître
+        from .acces_distance56122 import adresse_https
+        prive = adresse_https(desk.c.get('state_dir') or '')
+        if prive:
+            return prive + prefix
+    return base_url(env, prefix)
+
+
+def manifest(env, prefix, base=None):
+    base = base or base_url(env, prefix)
     ident = str(uuid.uuid5(uuid.NAMESPACE_URL, 'axiorhub-word|' + base))
     host = re.match(r'https?://[^/]+', base).group(0)
     icon = base + '/static/axiorhub-icon-192.png'
@@ -70,7 +82,7 @@ def manifest(env, prefix):
 
 def page_html(desk, prefix, args, env=None):
     env = env or {}
-    base = base_url(env, prefix)
+    base = base_office(desk, env, prefix)
     https = base.startswith('https://')
     return ('<h1>Complément Word</h1><p class="ax-muted">AxiorHub dans Word, sur le document ouvert : vos playbooks appliqués en modifications suivies, '
             'les mémos validés du cabinet insérés au curseur, la sélection reformulée selon votre consigne. Le complément se connecte à ce serveur '
@@ -86,10 +98,31 @@ def page_html(desk, prefix, args, env=None):
             '<li><strong>Word sur le web</strong> : Accueil › Compléments › Autres compléments › Mes compléments › Charger mon complément.</li></ul>'
             '<p>Le bouton « AxiorHub » apparaît ensuite dans l’onglet Accueil de Word. À la première ouverture, connectez-vous à AxiorHub dans le volet.</p></section>'
             '<section class="ax-card"><h2>3. Préparer vos outils</h2><p>Les playbooks et les mémos se gèrent dans <a href="%s">Outils IA</a> ; seuls les mémos '
-            'validés sont proposés dans Word.</p><p><a class="ax-btn ghost" href="%s">Aperçu du volet dans le navigateur</a></p></section>') % (
-        '' if https else '<p class="ax-alert">Office exige une adresse HTTPS : ce serveur est consulté en HTTP. Publiez AxiorHub derrière HTTPS '
-                         '(certificat valide) avant d’installer le complément.</p>',
-        e(base), e(prefix + '/outils-ia?onglet=playbooks', quote=True), e(prefix + '/complement-word/volet', quote=True))
+            'validés sont proposés dans Word.</p><p><a class="ax-btn ghost" href="%s">Aperçu du volet dans le navigateur</a></p></section>'
+            '<section class="ax-card" id="complement-outlook"><h2>Complément Outlook</h2><p>Dans Outlook, sur le message ouvert : le dossier '
+            'proposé (mêmes règles que le classement des courriels), les dates relevées (à vérifier) et une réponse préparée qui s’ouvre dans '
+            'le formulaire de réponse d’Outlook. Le complément lit seulement le message ouvert, à votre clic ; il n’envoie rien : vous relisez '
+            'et envoyez vous-même.</p><button type="button" class="ax-btn m5-export" data-api="m5636/office/outlook-manifeste">Télécharger le '
+            'manifeste Outlook (manifest-outlook.xml)</button><ul><li><strong>Outlook pour Windows ou Mac, nouvel Outlook, Outlook sur le web'
+            '</strong> : Accueil › Compléments (ou « Obtenir des compléments ») › Mes compléments › Ajouter un complément personnalisé › '
+            '« Ajouter à partir d’un fichier » › manifest-outlook.xml.</li><li><strong>Pour tout le cabinet</strong> : centre d’administration '
+            'Microsoft 365 › Applications intégrées, comme pour Word.</li></ul><p>Le bouton « AxiorHub » apparaît dans la lecture d’un message.'
+            '</p><p><a class="ax-btn ghost" href="%s">Aperçu du volet Outlook dans le navigateur</a></p></section>') % (
+        '' if https else ('<p class="ax-alert">Office exige une adresse HTTPS : ouvrez l’accès à distance en HTTPS (Paramètres › Accès à '
+                          'distance) ; le réseau privé donne au poste une adresse HTTPS que Word et Outlook acceptent. Les ordinateurs '
+                          'qui utilisent le complément doivent être reliés au même réseau privé.</p>' if _poste(env) else
+                          '<p class="ax-alert">Office exige une adresse HTTPS : ce serveur est consulté en HTTP. Publiez AxiorHub derrière HTTPS '
+                          '(certificat valide) avant d’installer le complément.</p>'),
+        e(base), e(prefix + '/outils-ia?onglet=playbooks', quote=True), e(prefix + '/complement-word/volet', quote=True),
+        e(prefix + '/complement-word/outlook', quote=True))
+
+
+def _poste(env):
+    from .integration5634 import workstation
+    try:
+        return bool(workstation(env or {}))
+    except Exception:   # noqa: BLE001
+        return False
 
 
 def taskpane(desk, auth, prefix):
@@ -105,6 +138,12 @@ def taskpane(desk, auth, prefix):
             '<details><summary>Mémos du cabinet</summary><input id="w-q" type="search" placeholder="Rechercher un mémo validé"><div id="w-memos"></div></details>'
             '<details><summary>Reformuler la sélection</summary><textarea id="w-instr" rows="3" placeholder="Ex. : plus concis, ton ferme, ajouter une clause de réserve"></textarea>'
             '<button type="button" id="w-rewrite" class="w-btn">Proposer une reformulation</button><div id="w-proposal"></div></details>'
+            '<details><summary>CGV consommateurs : contrôle daté</summary><p class="w-note">Points précis du Code de la consommation, vérifiés sur des '
+            'copies datées des textes officiels ; aucun modèle d’IA. À relire par l’avocat.</p>'
+            '<label class="w-row"><input type="checkbox" id="w-en-ligne" checked> Contrat conclu en ligne</label>'
+            '<button type="button" id="w-cgv" class="w-btn">Contrôler le document</button><div id="w-cgv-res"></div></details>'
+            '<details><summary>Clauses du cabinet</summary><label class="w-row">Clause<select id="w-clause"></select></label>'
+            '<button type="button" id="w-clause-ins" class="w-btn">Insérer après la sélection (suivi)</button><div id="w-clause-points"></div></details>'
             '<p class="w-note">Toute modification est insérée en modification suivie : acceptez-la ou refusez-la dans Word (Révision).</p></body></html>') % (
         e(prefix, quote=True), e(auth['csrf'], quote=True), e(prefix, quote=True), OFFICE_JS, e(prefix, quote=True))
     csp = ("default-src 'none'; script-src 'self' https://appsforoffice.microsoft.com; connect-src 'self'; img-src 'self' data:; style-src 'self'; "
@@ -156,12 +195,36 @@ def context(desk):
 def api_get(desk, route, args, env=None, prefix=''):
     if route == 'office/contexte':
         return context(desk)
+    if route == 'office/clauses':   # 5.6.122 (lot RW3) : clauses du cabinet insérables (trames à relire)
+        return clauses()
     if route == 'office/manifeste':
-        return {'download': {'filename': 'manifest.xml', 'mime': 'application/xml', 'text': manifest(env or {}, prefix)}}
+        return {'download': {'filename': 'manifest.xml', 'mime': 'application/xml', 'text': manifest(env or {}, prefix, base_office(desk, env, prefix))}}
+    if route.startswith('office/outlook-'):   # 5.6.122 (AD13) : complément Outlook
+        from . import outlook_complement56122 as O
+        return O.api_get(desk, route, env, prefix, base_office(desk, env, prefix))
     return None
+
+
+def controle_cgv(data):
+    """5.6.122 (lot RW4) : contrôle daté et sourcé des CGV consommateurs du document ouvert dans Word (paragraphes lus par Office.js). Aucun modèle."""
+    from . import conformite56122 as conf
+    paragraphes = data.get('paragraphs') if isinstance(data.get('paragraphs'), list) else []
+    texte = '\n'.join(str(p) for p in paragraphes[:5000])[:600_000]
+    if not texte.strip():
+        raise Stop('document_word_vide')
+    en_ligne = data.get('en_ligne')
+    res = conf.controler_cgv(texte, en_ligne=None if en_ligne is None else bool(en_ligne))
+    return dict(res, resume=conf.resume(res))
+
+
+def clauses():
+    from . import clauses56122
+    return {'clauses': [{'id': c['id'], 'titre': c['titre'], 'texte': c['texte'], 'points': c['points']} for c in clauses56122.CLAUSES]}
 
 
 def api_post(desk, route, data, owner):
     if route == 'office/reformuler':
         return rewrite(desk, data)
+    if route == 'office/controle-cgv':   # 5.6.122 (lot RW4)
+        return controle_cgv(data)
     return None

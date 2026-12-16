@@ -459,7 +459,7 @@ class Desktop(unittest.TestCase):
             self.assertEqual(poste.chemin_ouverture(p), '/premiers-pas')   # 5.6.121 (lot PL2) : premier écran unique, plus Paramètres
             p['config'].write_text(json.dumps({'nextcloud': {'url': 'https://cloud.example.com', 'local_path': home}}))
             self.assertFalse(poste.first_run(p))
-            self.assertEqual(poste.chemin_ouverture(p), '/')
+            self.assertEqual(poste.chemin_ouverture(p), '/aujourdhui')   # 5.6.122 : la fenêtre s'ouvre sur Aujourd'hui
         self.assertIn('Premier lancement', src('agent/parametres5621.py'))
 
     def test_f24_supervision_lock_and_webkit_origin(self):

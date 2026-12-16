@@ -41,6 +41,20 @@ def bounded_sources(c,sources,reserve=12000):
     return sources
 
 
+# 5.6.122 (rapidité) : données de rédaction sans objet pour le contrôle (style, exemples, apprentissage) : jamais renvoyées au contrôle
+HORS_CONTROLE=('exemples_du_cabinet','apprentissage_metier','corrections_approuvees','preferences_assistant','profil_de_ton')
+
+
+def control_payload_for(payload,cited):
+    """5.6.122 : charge du contrôle « verify » allégée : le courriel reçu (champ ``incoming`` et sa source de renvoi), le corps proposé
+    (ajouté par l'appelant) et les SEULES sources citées par le projet ; les champs que le contrôle juge (intention, destinataires,
+    dossier et décisions de l'avocat, consignes, règles, créneaux, pièces non lues, alertes) sont gardés. Le dépôt dépend toujours du contrôle."""
+    cited=set(str(x) for x in cited or ())
+    out={k:v for k,v in payload.items() if k not in HORS_CONTROLE}
+    out['sources']=[s for s in payload.get('sources') or [] if isinstance(s,dict) and (str(s.get('id'))in cited or s.get('content_ref')=='incoming')]
+    return out
+
+
 def fit_manual_draft_context(payload,limit):
     """Reserve room for the verification pass without dropping the incoming email."""
     from .context import payload_size
@@ -434,7 +448,7 @@ def prepare_draft(desk,args):
         # savoir si le projet peut être déposé « à compléter » (sûreté), jamais à lever l'exigence de décision.
         if result['body'] and not (result['requires_decision'] and dropped):   # sources omises : ni dépôt ni projet « à compléter »
             decided_before=bool(result['requires_decision'])
-            control_payload={**payload,'intent':intent,'proposed_body':redaction5695.corps_pour_controle(result['body']),
+            control_payload={**control_payload_for(payload,result['source_ids']),'intent':intent,'proposed_body':redaction5695.corps_pour_controle(result['body']),
                              'referenced_sources':result['source_ids'],'selected_slots':slots[:3]}
             if redaction5695.blocs(result['body']):   # v3 : corps complet, options « Option A / Option B » jugées chacune
                 control_payload['consigne_options']=redaction5695.CONSIGNE_OPTIONS
@@ -482,6 +496,17 @@ def prepare_draft(desk,args):
         if box is not None:box.close()
 
 
+def _signature_depot(desk,args):
+    """5.6.122 : brouillon du tri du matin : signature des Réglages des routines quand elle est réglée ; sinon (et pour tout autre
+    circuit) celle de la messagerie, à défaut celle de Paramètres (lot S, 5.6.102)."""
+    if args.get('origine')=='tri_matinal':
+        from .routines520 import signature_brouillon
+        propre=signature_brouillon(desk)
+        if propre:return propre
+    from .signature56102 import effective
+    return effective(desk,args.get('owner'))
+
+
 def deposit_draft(desk,args):
     if args.get('confirm')!='yes':raise Stop('confirmation_explicite_requise')
     key=args.get('key','');row=desk.db.execute('SELECT data FROM manual_drafts WHERE mail_key=?',(key,)).fetchone()
@@ -518,9 +543,8 @@ def deposit_draft(desk,args):
         from .verify470 import gate_for_config,mark_message
         checked_body,citations_marked,_citation_report=gate_for_config(desk.c,result['body'],data['matter'],'mail',key)
         from .courrier5632 import add_agent_bcc   # 5.6.32 : règle « Cci » de la messagerie
-        from .signature56102 import effective as _signature   # 5.6.102 (lot S) : signature de la messagerie, sinon de Paramètres
         draft=mark_message(add_agent_bcc(desk.c['state_dir'],make_draft(mail,desk.c['mail'],checked_body,manual_key,cc=cc,to=to,
-                                                                    signature=_signature(desk,args.get('owner')))),
+                                                                    signature=_signature_depot(desk,args))),
                            citations_marked or bool(result.get('faits_a_verifier')))
         if to_complete:
             from .prudent5667 import mark_subject
@@ -601,7 +625,7 @@ def prepare_reply(desk,args):
         if requested and prepared.get('a_completer_possible') and _to_complete_enabled(desk):
             from .missions567 import check_authority
             check_authority(desk,args)
-            deposited=deposit_draft(desk,{'key':args.get('key',''),'confirm':'yes','a_completer':'oui'})
+            deposited=deposit_draft(desk,{'key':args.get('key',''),'confirm':'yes','a_completer':'oui','origine':str(args.get('origine') or '')})
             if args.get('matter'):
                 from .messagerie5650 import notice
                 notice(desk,str(args['matter']),'Projet de réponse « à compléter » déposé dans les brouillons : votre position est à arrêter avant envoi.',
@@ -612,7 +636,7 @@ def prepare_reply(desk,args):
     progress(desk,'Contrôle réussi ; dépôt du brouillon et relecture IMAP',str(args.get('matter','')),str(args.get('key','')))
     from .missions567 import check_authority
     check_authority(desk,args)
-    deposited=deposit_draft(desk,{'key':args.get('key',''),'confirm':'yes'})
+    deposited=deposit_draft(desk,{'key':args.get('key',''),'confirm':'yes','origine':str(args.get('origine') or '')})
     progress(desk,'Brouillon effectivement relu dans le dossier Brouillons configuré',str(args.get('matter','')),str(args.get('key','')))
     if args.get('matter'):   # 5.6.50 : avis de l'agent dans le fil du dossier
         from .messagerie5650 import notice

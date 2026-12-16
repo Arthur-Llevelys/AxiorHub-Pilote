@@ -26,7 +26,12 @@
   const cleIncertaine = 'axiorhub5697-incertaine:' + prefix;   // la tentative au reçu incertain survit au rechargement de l'onglet
   const memoIncertaine = {get: () => {try {return JSON.parse(sessionStorage.getItem(cleIncertaine) || 'null');} catch {return null;}},
                           set: v => {try {v ? sessionStorage.setItem(cleIncertaine, JSON.stringify(v)) : sessionStorage.removeItem(cleIncertaine);} catch {}}};
-  const note = text => { status.textContent = text; if (pageStatus) pageStatus.textContent = text; };
+  // 5.6.122 (lot assistant) : l'état du volet est lu par le lecteur d'écran ; il ne s'affiche que s'il dit quelque chose à voir (erreur,
+  // refus, consigne). Une écriture « courante » (état de la mission déjà montré par la carte, progression « … ») le laisse masqué ; le
+  // compteur data-v122-ecrit distingue cette écriture d'une autre (autre script) et d'une traduction (v5696-affichage.js).
+  let ecrits122 = 0;
+  const note = (text, courant) => { status.textContent = text; status.dataset.v122Courant = courant ? '1' : ''; status.dataset.v122Ecrit = String(++ecrits122);
+                                    if (pageStatus) pageStatus.textContent = text; };
   const storageKey = 'axiorhub567-last-mission:' + prefix;
   const storage = {get: () => {try {return sessionStorage.getItem(storageKey);} catch {return null;}},
                    set: value => {try {sessionStorage.setItem(storageKey, value);} catch {}}};
@@ -130,11 +135,11 @@
     const files = [...file.files], scope = matter.value;
     if (!files.length) return;
     if (attachments.length + files.length > 20 || files.some(x => x.size < 1 || x.size > 30000000)) {note('Vingt documents maximum, 30 Mo chacun.'); return;}
-    uploadBusy = true; send.disabled = true; note('Extraction locale des documents…');
+    uploadBusy = true; send.disabled = true; note('Extraction locale des documents…', true);
     try {
       let done = 0;
       for (const f of files) {
-        note('Extraction locale… document ' + (++done) + ' sur ' + files.length);
+        note('Extraction locale… document ' + (++done) + ' sur ' + files.length, true);
         const r = await fetch(prefix + '/assistant/attachment', {method: 'POST', credentials: 'same-origin', body: f,
           headers: {'Content-Type': 'application/octet-stream', 'X-CSRF-Token': csrf,
                     'X-Attachment-Name': encodeURIComponent(f.name), 'X-Attachment-Matter': scope}});
@@ -192,10 +197,13 @@
   // 5.6.115 (E1, E3) : un seul gabarit de carte (volet de l'assistant et détail de la page Missions). Le détail technique porte la classe
   // ax-technique (masquée sans « Afficher les détails techniques ») ; l'état est dit en une phrase ; la demande tient sur trois lignes au plus.
   const technique = (node) => { node.classList.add('ax-technique'); return node; };
-  function demandeBloc(m) {
+  // 5.6.122 (lot assistant) : dans le volet, le titre court du serveur (« Réponse à <nom> : <objet> ») ; la demande entière reste repliée
+  function demandeBloc(m, court) {
     const t = String(m.title || m.instruction || ''), w = el('div', undefined, 'mission115-demande-bloc');
-    w.append(el('h3', t, 'mission115-demande-texte'));
-    if (t.length > 160 || (t.match(/\n/g) || []).length > 2) {
+    const h = el('h3', t, 'mission115-demande-texte'), abrege = !!(court && m.titre_court && m.titre_court !== t);
+    if (abrege) { h.textContent = String(m.titre_court); h.classList.add('v122-titre-court'); }
+    w.append(h);
+    if (abrege || t.length > 160 || (t.match(/\n/g) || []).length > 2) {
       w.classList.add('mission115-longue');
       const d = el('details', undefined, 'mission115-demande-entiere'); d.dataset.cle = 'demande';
       d.append(el('summary', 'Voir la demande entière'), el('p', t)); w.append(d);
@@ -214,7 +222,7 @@
   }
   function card(m, options = {}) {
     const c = el('article', undefined, 'mission567-card'); c.dataset.missionId = m.id; c.dataset.etat = m.panneau?.code || '';
-    c.append(el('div', m.panneau?.libelle || m.label, 'mission567-state'), demandeBloc(m));   // 5.6.97 : état explicite, en mots
+    c.append(el('div', m.panneau?.libelle || m.label, 'mission567-state'), demandeBloc(m, !options.page));   // 5.6.97 : état explicite, en mots
     window.AX108accueil?.recu(m, c);   // 5.6.108 (lot A) : reçu (numéro technique) ; « Retrouver dans Missions » reste visible
     // 5.6.119 (lot V) : la réponse est affichée dans la carte : « Lisez la réponse… ci-dessous », « Résultat attendu : Réponse dans le fil » et
     // « Résultat préparé : réponse disponible ci-dessous » ne disent rien de plus ; ils restent pour un livrable (projet, brouillon, Ordalie)
@@ -237,11 +245,13 @@
     if (m.job?.progress) c.append(el('p', m.job.progress, 'muted'));
     const r = m.result || {};
     if (lignes.demande && !(reponseIci && m.kind === 'question')) c.append(el('p', lignes.demande, 'muted'));
-    if (lignes.prepare && !(reponseIci && !r.message && !r.location)) c.append(el('p', lignes.prepare, 'ws-ai-result-meta'));
-    if (lignes.depot) c.append(el('p', '✓ ' + lignes.depot, 'ws-ai-result-meta'));
+    if (lignes.prepare && !(reponseIci && !r.message && !r.location)) c.append(el('p', lignes.prepare, 'ws-ai-result-meta v122-prepare'));
+    if (lignes.depot) c.append(el('p', '✓ ' + lignes.depot, 'ws-ai-result-meta v122-depot'));
     window.AX56118mission?.echanges(m, c);   // 5.6.118 (lot I, I2) : échanges réellement effectués (une ligne, « Détails des échanges »)
     // 5.6.119 (lot V) : le texte de la réponse est lu sans clic (volet et page Missions) ; seuls les sources et le détail restent repliables
     if (r.text) {const d = el('div', undefined, 'mission115-reponse v119-reponse'); d.dataset.cle = 'reponse'; d.append(el('pre', r.text)); c.append(d);}
+    // 5.6.122 (lot assistant) : volet — début du brouillon déposé (texte simple, ~300 caractères, extrait par le serveur)
+    else if (r.apercu && !options.page) { const a = el('blockquote', r.apercu, 'v122-apercu'); a.setAttribute('aria-label', 'Aperçu du brouillon'); c.append(a); }
     if (m.ordalie?.documents?.length) window.AX113documents?.(m.ordalie.documents, m.ordalie.id, c);   // 5.6.113 : documents d'Ordalie : Ouvrir, Afficher dans le dossier
     (r.sources || []).filter(x => x && x.kind === 'situation_societe').forEach(x => c.append(societeCard(x)));   // 5.6.88 : contrôle posé par le logiciel
     if (m.choix_ia) {   // 5.6.82 : ce qui a été choisi et pourquoi, sans raisonnement interne (5.6.115 : détail technique)
@@ -263,9 +273,9 @@
     }
     window.axiorhubIa5689?.carte(m, c);   // 5.6.89 : pastille « IA locale » / « IA externe (pseudonymisée) », label IA en détail technique
     // 5.6.13 : résultat produit — fichier ou brouillon, emplacement, contrôles effectués, points à compléter
-    if (r.location) c.append(el('p', (m.kind === 'mail' ? '' : 'Emplacement : ') + r.location + (r.template ? ' · modèle : ' + r.template : ''), 'ws-ai-result-meta'));   // 5.6.115 (E2) : « Rangé dans vos brouillons »
-    if (r.checks) { c.append(checksLine(r.checks)); if (r.checks.legal_control_detail) c.append(el('p', 'Contrôle : ' + r.checks.legal_control_detail, 'ws-ai-result-meta')); }
-    if (r.to_complete?.length) { const d = el('details'); d.dataset.cle = 'completer'; d.append(el('summary', r.to_complete.length + ' point(s) à compléter')); const ul = el('ul'); r.to_complete.forEach(x => ul.append(el('li', x))); d.append(ul); c.append(d); }
+    if (r.location) c.append(el('p', (m.kind === 'mail' ? '' : 'Emplacement : ') + r.location + (r.template ? ' · modèle : ' + r.template : ''), 'ws-ai-result-meta v122-emplacement'));   // 5.6.115 (E2) : « Rangé dans vos brouillons »
+    if (r.checks) { c.append(checksLine(r.checks)); if (r.checks.legal_control_detail) c.append(el('p', 'Contrôle : ' + r.checks.legal_control_detail, 'ws-ai-result-meta v122-controle')); }
+    if (r.to_complete?.length) { const d = el('details', undefined, 'v122-completer'); d.dataset.cle = 'completer'; d.append(el('summary', r.to_complete.length + ' point(s) à compléter')); const ul = el('ul'); r.to_complete.forEach(x => ul.append(el('li', x))); d.append(ul); c.append(d); }
     if (r.revision_diff) { const d = el('details', undefined, 'ws-ai-diff'); d.dataset.cle = 'versions'; d.append(el('summary', 'Comparaison des versions : ' + r.revision_diff.summary));
       const ul = el('ul'); r.revision_diff.added.slice(0, 10).forEach(x => ul.append(el('li', '+ ' + x))); r.revision_diff.removed.slice(0, 10).forEach(x => ul.append(el('li', '− ' + x))); d.append(ul); c.append(d); }
     if (r.rule_proposal && r.rule_proposal.state === 'proposed') {
@@ -312,53 +322,95 @@
     (r.notes || []).forEach(x => d.append(el('p', x, 'muted')));
     if (r.proof) d.append(technique(el('p', 'Relecture : ' + r.proof))); c.append(d);
     c.append(pied(m, r, options));
-    if (!options.page) actionsSecondaires(m, c);   // 5.6.119 (lot V) : volet allégé ; la page Missions garde ses volets et son pied
+    if (!options.page) compacter(m, c);   // 5.6.122 (lots AGD5 et assistant) : volet — l'essentiel visible, le reste dans un seul pli « Détails »
     if (m.id) c.append(details(m)); return c;
+  }
+  // 5.6.122 (lot assistant, signalement du 2026-12-14 : « la fenêtre est surchargée ») : dans le volet, la carte montre l'état, le titre court,
+  // la réponse ou l'aperçu du brouillon, les gestes principaux (Relire le brouillon, Prendre en charge, Pause) et UNE ligne « N point(s) à
+  // compléter » (informations manquantes de l'IA comprises). Tout le reste est réuni dans UN pli « Détails » (data-cle : état ouvert gardé
+  // au rafraîchissement) : résultat attendu, résultat préparé, brouillon enregistré, rangé dans vos brouillons, contrôles, échanges réellement
+  // effectués (détails et coût), ce que couvre l'accord, ligne du dossier, sources, « Comment la réponse a été préparée », puis « Retrouver
+  // dans Missions » et « Annuler la mission ». Rien n'est retiré, tout est déplacé. Appelée de nouveau quand un script différé a complété la
+  // carte (data-v122). La page Missions garde sa présentation complète (compacter n'y est jamais appelée).
+  const FINIS122 = ['answered', 'verified', 'prepared', 'abstained', 'cancelled', 'error'];
+  function compacter(m, c) {
+    c.dataset.v122 = '1';
+    const enfant = sel => c.querySelector(':scope > ' + sel), tous = sel => [...c.querySelectorAll(':scope > ' + sel)];
+    const dem = enfant('.mission115-demande-bloc'), rep = enfant('.mission115-reponse, .v122-apercu');
+    if (rep && dem) dem.after(rep);
+    const completer = completer122(c);
+    if (completer) (rep || dem || c.firstElementChild).after(completer);
+    const fini = FINIS122.includes(m.state), pied115 = enfant('.mission115-pied');
+    const accord = enfant('.n56118-accord'), geste = accord && accord.querySelector('.n56118-extension, [data-accord56118="prendre"]');
+    const plis = [...tous('p.muted'), ['answered', 'verified', 'prepared'].includes(m.state) ? enfant('.mission5697-geste') : null,   // un échec garde sa phrase visible
+                  enfant('.v122-prepare'), enfant('.v122-depot'), enfant('.v122-emplacement'),
+                  enfant('.ws-ai-checks'), enfant('.v122-controle'), enfant('.ws-ai-diff'), enfant('.n56118-echanges'),
+                  geste ? accord.querySelector(':scope > .n56118-detail') : accord, enfant('.mission115-dossier-carte'), enfant('.mission115-rattachee'),
+                  enfant('.ia89-proposees'), enfant('.mission115-sources'), enfant('.mission115-preparation'),
+                  fini && pied115 ? pied115.querySelector('[data-paire118][data-mission-control="pause"]') : null].filter(Boolean);
+    let d = enfant('.v122-details');
+    const neuf = !d;
+    // libellé explicite (le mode simple de la 5.6.115 écarte un « Détails » seul, jugé technique)
+    if (neuf) { d = el('details', undefined, 'v122-details'); d.dataset.cle = 'details122'; d.append(el('summary', 'Détails de la mission', 'v122-resume'), el('div', undefined, 'v122-corps')); }
+    const corps = d.querySelector(':scope > .v122-corps');
+    // mission en cours : « Annuler la mission » reste visible sous le pli (geste rapide, 5.6.119) ; terminée : liens au bas du pli
+    const dehors = annulable(m);
+    let ligne = c.querySelector('.v122-actions');
+    if (!ligne) { ligne = actionsSecondaires(m, c); if (ligne && !dehors) corps.append(ligne); }
+    plis.forEach(x => (ligne && ligne.parentNode === corps ? ligne.before(x) : corps.append(x)));
+    if (corps.childElementCount && neuf) c.append(d);
+    // contenu principal posé après coup par un script différé (résultat à valider, procédure, mission guidée) : avant le pied, jamais sous le pli
+    if (d.isConnected) {
+      let x = d.nextElementSibling;
+      while (x) { const suivant = x.nextElementSibling; if (!x.classList.contains('ax-technique')) (pied115 || d).before(x); x = suivant; }
+    }
+    if (ligne && dehors && ligne.parentNode !== c) (d.isConnected ? d.after(ligne) : c.append(ligne));
+  }
+  // 5.6.122 : « Informations manquantes » (label IA) fusionnées dans le pli des points à compléter : une seule ligne « N point(s) à compléter »
+  function completer122(c) {
+    let d = c.querySelector(':scope > .v122-completer');
+    const manque = c.querySelector(':scope > .ia89-manquantes');
+    if (manque) {
+      if (!d) { d = el('details', undefined, 'v122-completer'); d.dataset.cle = 'completer'; d.append(el('summary'), el('ul')); }
+      const ul = d.querySelector(':scope > ul') || d.appendChild(el('ul')), deja = new Set([...ul.children].map(x => x.textContent));
+      manque.querySelectorAll('li').forEach(x => { if (!deja.has(x.textContent)) { deja.add(x.textContent); ul.append(el('li', x.textContent)); } });
+      d.querySelector(':scope > summary').textContent = ul.childElementCount + ' point(s) à compléter';
+      manque.remove();
+    }
+    return d;
   }
   // 5.6.119 (lot V) : « Annuler la mission » seulement tant que la mission n'est pas terminée (ni réponse prête, ni annulée, ni en échec)
   const annulable = m => !!m.id && !m.complex && m.kind !== 'modele_mission56120' && !['cancelled', 'verified', 'prepared', 'abstained', 'answered', 'error'].includes(m.state);   // 5.6.120 (lot MM) : mission guidée gérée par sa carte
-  // 5.6.119 (lot V) : dans le volet, une seule ligne de petits liens discrets sous le pied : Sources, Comment la réponse a été préparée,
-  // Retrouver dans Missions, Annuler la mission. Les <details> restent (état ouvert gardé par remplacerCarte) mais s'ouvrent SOUS la ligne,
-  // commandés par un bouton (aria-expanded, aria-controls) ; leur résumé est masqué.
+  // 5.6.119 (lot V), 5.6.122 : petits liens discrets au bas du pli « Détails » : Retrouver dans Missions, Annuler la mission
   function actionsSecondaires(m, c) {
-    const ligne = el('div', undefined, 'v119-actions'); ligne.setAttribute('role', 'group'); ligne.setAttribute('aria-label', 'Autres actions de la mission');
-    const plis = [];
-    [['.mission115-sources', 'Sources'], ['.mission115-preparation', 'Comment la réponse a été préparée']].forEach(([sel, texte]) => {
-      const d = c.querySelector(':scope > ' + sel); if (!d) return;
-      d.id = 'v119-pli-' + (++nCarte); d.classList.add('v119-pli');
-      const b = el('button', texte, 'v119-lien'); b.type = 'button'; b.setAttribute('aria-controls', d.id); b.setAttribute('aria-expanded', String(d.open));
-      b.addEventListener('click', () => { d.open = !d.open; b.setAttribute('aria-expanded', String(d.open)); });
-      d.addEventListener('toggle', () => b.setAttribute('aria-expanded', String(d.open)));
-      ligne.append(b); plis.push(d);
-    });
+    const ligne = el('div', undefined, 'v119-actions v122-actions'); ligne.setAttribute('role', 'group'); ligne.setAttribute('aria-label', 'Autres actions de la mission');
     const lien = c.querySelector('a.ax108-recu-lien'); if (lien) { lien.classList.add('v119-lien'); ligne.append(lien); }
     if (annulable(m)) {
       const x = el('button', 'Annuler la mission', 'v119-lien v119-annuler'); x.type = 'button'; x.dataset.mission5636 = 'annuler';
       x.dataset.confirm = 'Annuler définitivement cette mission ? Un projet déjà déposé reste dans le dossier.'; ligne.append(x);
     }
-    if (!ligne.childElementCount) return;
-    c.append(ligne, ...plis);
+    return ligne.childElementCount ? ligne : null;
   }
   // 5.6.118 (lot O) : script de la carte « Résultat à valider » chargé à la première mission qui en a une (même origine, sans changer l'en-tête des pages)
   function resultat118(m, c) {
     if (window.axiorhubResultat56118) { window.axiorhubResultat56118.carte(m, c); return; }
     let s = document.querySelector('script[data-r118]');
     if (!s) { s = document.createElement('script'); s.src = prefix + '/static/v56118-resultat.js'; s.dataset.r118 = '1'; document.head.append(s); }
-    s.addEventListener('load', () => window.axiorhubResultat56118?.carte(m, c), {once: true});
+    s.addEventListener('load', () => { window.axiorhubResultat56118?.carte(m, c); if (c.dataset.v122) compacter(m, c); }, {once: true});
   }
   // 5.6.120 (lot P) : script de la carte des documents de procédure chargé à la première carte qui en a besoin (même origine, en-têtes inchangés)
   function procedure120(m, c) {
     if (window.axiorhubProcedure56120) { window.axiorhubProcedure56120.carte(m, c); return; }
     let s = document.querySelector('script[data-p120]');
     if (!s) { s = document.createElement('script'); s.src = prefix + '/static/v56120-procedure.js'; s.dataset.p120 = '1'; document.head.append(s); }
-    s.addEventListener('load', () => window.axiorhubProcedure56120?.carte(m, c), {once: true});
+    s.addEventListener('load', () => { window.axiorhubProcedure56120?.carte(m, c); if (c.dataset.v122) compacter(m, c); }, {once: true});
   }
   // 5.6.120 (lot MM) : script de la carte des missions guidées chargé à la première carte qui en a besoin (même origine, en-têtes inchangés)
   function modeleMission120(m, c) {
     if (window.axiorhubModeles56120) { window.axiorhubModeles56120.carte(m, c); return; }
     let s = document.querySelector('script[data-mm120]');
     if (!s) { s = document.createElement('script'); s.src = prefix + '/static/v56120-modeles-mission.js'; s.dataset.mm120 = '1'; document.head.append(s); }
-    s.addEventListener('load', () => window.axiorhubModeles56120?.carte(m, c), {once: true});
+    s.addEventListener('load', () => { window.axiorhubModeles56120?.carte(m, c); if (c.dataset.v122) compacter(m, c); }, {once: true});
   }
   // 5.6.115 (E3) : actions de la mission dans un pied (Ouvrir / Relire, Relancer, Annuler), toujours visible dans le détail de la page Missions
   function pied(m, r, options) {
@@ -415,7 +467,7 @@
   }
   async function basculer(c, b, action) {
     b.disabled = true; ++revision; let erreur = '';
-    note(action === 'pause' ? 'Mise en pause…' : 'Reprise…');
+    note(action === 'pause' ? 'Mise en pause…' : 'Reprise…', true);
     if (b.dataset.accordId && window.AX56118mission?.changer) {
       try { await window.AX56118mission.changer(action === 'pause' ? 'pause' : 'reprendre', b.dataset.accordId, b.dataset.accordVersion); }
       catch (e) { erreur = e.message; }
@@ -429,7 +481,7 @@
       const m = await api('mission?id=' + encodeURIComponent(c.dataset.missionId));   // état RELU par le serveur après l'action
       if (rev === revision && (currentMission?.id === m.id || current.contains(c))) show(m);
       if (PM) PM.recevoir(m);
-      if (!erreur) note(m.panneau?.libelle || m.label);
+      if (!erreur) note(m.panneau?.libelle || m.label, true);
     } catch (e) { erreur = erreur || e.message; }
     if (erreur) note(erreur);
     b.disabled = false;
@@ -554,7 +606,7 @@
     currentMission = m; storage.set(m.id);
     if (!meme) { current.dataset.sig = sig; current.replaceChildren(card(m)); }
     else if (current.dataset.sig !== sig) { current.dataset.sig = sig; remplacerCarte(current, card(m)); }
-    note(m.panneau?.libelle || m.label);
+    note(m.panneau?.libelle || m.label, true);
     const choix = focus && m.state === 'decision' && current.querySelector('.mission567-choice');   // 5.6.97 : le choix attendu reçoit le focus, dans la vue du volet
     if (choix) { choix.closest('.mission5697-choix').scrollIntoView({block: 'nearest'}); choix.focus({preventScroll: true}); }
     const final = ['answered', 'verified', 'prepared', 'abstained', 'error', 'interrupted'].includes(m.state);
@@ -626,7 +678,7 @@
     const ancienne = tentativeIncertaine && tentativeIncertaine.payload !== payload ? tentativeIncertaine : null;
     const rev = ++revision; sending = true; send.disabled = true; enCours(true);
     afficherProvisoire(carteProvisoire('envoi', 'Envoi en cours', payload.instruction, 'Transmission au serveur… Le texte reste dans le champ tant que le serveur n’a pas confirmé la réception.'));
-    note('Envoi en cours…');
+    note('Envoi en cours…', true);
     try {
       // 5.6.80 : si l'IA tarde, les passages trouvés sans modèle s'affichent après 4 s
       const asked = payload.instruction, scope5680 = payload.matter;
@@ -715,7 +767,7 @@
   // carte remplace l'ancienne dans le volet, et la page Missions la reçoit aussitôt
   async function reessayer(b) {
     if (b.disabled || sending) return;
-    b.disabled = true; const rev = ++revision; note('Nouvel essai…');
+    b.disabled = true; const rev = ++revision; note('Nouvel essai…', true);
     const dansVolet = current.contains(b);
     try {
       const m = await api('mission/create', {request_key: token(), instruction: b.dataset.instruction || '', matter: b.dataset.matter || '', attachments: [],
@@ -730,7 +782,7 @@
   async function controler(c, b, action, dossier) {
     const zone = ['resolve', 'rattacher'].includes(action) ? (b.closest('.mission5697-choix, .mission115-possible') || b.parentElement) : null;
     const attente = zone ? el('p', action === 'rattacher' ? 'Relance dans le dossier en cours…' : 'Lancement en cours…', 'mission115-lancement') : null;
-    if (zone) { attente.setAttribute('role', 'status'); zone.dataset.lancement115 = '1'; zone.querySelectorAll('button, select, input').forEach(x => { x.disabled = true; }); zone.append(attente); note(attente.textContent); }
+    if (zone) { attente.setAttribute('role', 'status'); zone.dataset.lancement115 = '1'; zone.querySelectorAll('button, select, input').forEach(x => { x.disabled = true; }); zone.append(attente); note(attente.textContent, true); }
     b.disabled = true; const rev = ++revision;   // 5.6.97 (B08) : un suivi lancé avant ce geste ne remplace pas son résultat
     const dansVolet = current.contains(c);
     try {
@@ -751,7 +803,7 @@
     if (!titre) { note('Indiquez l’intitulé du dossier.'); form.elements.titre.focus({preventScroll: true}); return; }
     if (bouton.disabled) return; bouton.disabled = true;
     form.dataset.cle = form.dataset.cle || ('mission115-' + token().replace(/[^A-Za-z0-9]/g, '').slice(0, 32));   // même clé si l'avocat reclique : un seul dossier
-    note('Création du dossier…');
+    note('Création du dossier…', true);
     try {
       const r = await fetch(prefix + '/api440/m57/dossiers', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf},
         body: JSON.stringify({titre, client, client_etat: client ? 'identifie' : 'a_identifier', cle: form.dataset.cle})});
@@ -899,7 +951,7 @@
   })();
   function stopAudio() {window.axiorhubVoix?.stop(); if (liveAudio) {liveAudio.pause(); liveAudio.src = ''; liveAudio = null;} if (audioURL) {URL.revokeObjectURL(audioURL); audioURL = '';}}
   async function read(text) {
-    stopAudio(); if (!text) {note('Aucun texte à lire.'); return;} note('Préparation de la lecture vocale…');
+    stopAudio(); if (!text) {note('Aucun texte à lire.'); return;} note('Préparation de la lecture vocale…', true);
     // 5.6.94 (V03, V05) : lecture commune (Brindille dans le navigateur, sinon voix du serveur), phrase par phrase, coupée par « Arrêter »
     if (window.axiorhubVoix) {try {await window.axiorhubVoix.speak(text, {matter: matter.value, note});} catch (e) {note(e.message);} return;}
     try {
@@ -907,7 +959,7 @@
         headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf}, body: JSON.stringify({text,matter:matter.value})});
       if (!response.ok) {const error = await response.json(); throw new Error(error.message || error.error);}
       audioURL = URL.createObjectURL(await response.blob()); liveAudio = new Audio(audioURL);
-      liveAudio.onended = stopAudio; await liveAudio.play(); note('Lecture vocale. Pause, reprise et arrêt sont disponibles.');
+      liveAudio.onended = stopAudio; await liveAudio.play(); note('Lecture vocale. Pause, reprise et arrêt sont disponibles.', true);
     } catch (e) {stopAudio(); note(e.message);}
   }
   document.querySelectorAll('[data-briefing567]').forEach(b => b.addEventListener('click', async () => {
@@ -936,7 +988,7 @@
         clearTimeout(timeout); stream.getTracks().forEach(t => t.stop()); recorder = null; button.textContent = '🎙 Dicter'; window.axiorhubPilot.setMic(false);
         if (hiddenExit || bytes > 8000000) {if (bytes > 8000000) note('Dictée trop volumineuse : recommencez plus brièvement.'); return;}
         try {
-          note('Transcription locale…'); const r = await fetch(prefix + '/dictation', {method: 'POST', credentials: 'same-origin',
+          note('Transcription locale…', true); const r = await fetch(prefix + '/dictation', {method: 'POST', credentials: 'same-origin',
             body: new Blob(chunks, {type: rec.mimeType}), headers: {'Content-Type': rec.mimeType.split(';')[0], 'X-CSRF-Token': csrf}});
           const data = await r.json(); if (!r.ok || !data.text) throw new Error(data.error || 'Transcription non obtenue.');
           let text = data.text, corrections = 0;

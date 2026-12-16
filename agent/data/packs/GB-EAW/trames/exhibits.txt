@@ -1,0 +1,8 @@
+# Working exhibit index – England and Wales
+Draft for review
+
+Matter {{matter}}. Producing party {{party}}. Court, venue and language: {{forum}}.
+
+Exhibit {{number}}. {{description}}, dated {{date}}, from {{author}} to {{recipient}}. Pages {{pages}}. Authentication and translation status: {{status}}.
+
+Record version, disclosure status and receipt: {{record}}. Review privilege and redactions before any production.

@@ -1,0 +1,15 @@
+# Avenant à la convention – Québec
+Projet à relire
+
+Entre {{parties}}, concernant la convention du {{date}} et ses annexes {{versions}}. Les signataires interviennent en vertu de {{pouvoirs}}.
+
+À compter de {{effet}}, la clause {{numero}} est remplacée par le texte suivant.
+{{nouveau_texte}}
+Les conséquences sur les prestations en cours sont les suivantes.
+{{transition}}
+
+Le rang du présent avenant et des annexes est fixé comme suit.
+{{priorite_validee}}
+Les autres dispositions demeurent inchangées sous réserve de {{exceptions}}.
+
+{{signataire_et_qualite}}

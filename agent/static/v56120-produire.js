@@ -174,6 +174,46 @@
     var vide = page.querySelector('[data-p120-vide]');
     var memo = lire('ax120:dossier');
     if (choixDossier && !choixDossier.value && memo && Array.prototype.some.call(choixDossier.options, function (o) { return o.value === memo; })) choixDossier.value = memo;
+    else if (choixDossier && choixDossier.value) ecrire('ax120:dossier', choixDossier.value);   // 5.6.122 : dossier créé depuis « Nouveau dossier »
+    /* 5.6.122 : « Rédiger sans dossier » : les cartes qui se rédigent dans un dossier le disent sur elles-mêmes ; les autres s'ouvrent sans dossier. */
+    var sansDossier = page.querySelector('[data-p122-sans-dossier]');
+    function notesRequis(montrer) {
+      Array.prototype.forEach.call(page.querySelectorAll('[data-dossier-requis] [data-p120-requis]'), function (n) { n.hidden = !montrer; });
+    }
+    function modeSansDossier(actif) {
+      if (!sansDossier) return;
+      sansDossier.setAttribute('aria-pressed', actif ? 'true' : 'false');
+      if (actif) { page.setAttribute('data-p122-sans-dossier', '1'); if (choixDossier) { choixDossier.value = ''; ecrire('ax120:dossier', null); } }
+      else page.removeAttribute('data-p122-sans-dossier');
+      notesRequis(actif);
+      if (etatPage) {
+        etatPage.removeAttribute('data-erreur');
+        etatPage.textContent = actif ? 'Sans dossier : les cartes marquées se rédigent dans un dossier ; les autres s’ouvrent sans dossier.' : '';
+      }
+    }
+    if (sansDossier) sansDossier.addEventListener('click', function () { modeSansDossier(sansDossier.getAttribute('aria-pressed') !== 'true'); if (typeof liens === 'function') liens(); });
+    function dossierRequis(b) {   // carte qui exige un dossier, lancée sans dossier : le message est sur la carte, le choix du dossier reçoit le focus
+      var carte = b.closest('.p120-carte'), note = carte && carte.querySelector('[data-p120-requis]');
+      if (note) { note.hidden = false; } else if (etatPage) { etatPage.textContent = 'Choisissez d’abord le dossier en cours (en haut de la page).'; }
+      if (choixDossier) choixDossier.focus();
+    }
+    page.axDossierRequis = dossierRequis;   // aussi pour « Commencer » des missions guidées (v56120-modeles-mission.js)
+    /* 5.6.122 : « + Nouvelle carte » : modèle de mission du cabinet rangé dans sa catégorie (route m56120/methodes/carte), puis la page est relue. */
+    page.addEventListener('submit', function (ev) {
+      var f = ev.target.closest && ev.target.closest('[data-p122-nouvelle-carte]');
+      if (!f) return;
+      ev.preventDefault();
+      var etatF = f.querySelector('[data-p122-etat]'), bouton = f.querySelector('button[type=submit]');
+      var champ = function (n) { var x = f.querySelector('[name="' + n + '"]'); return x ? x.value : ''; };
+      if (champ('titre').trim().length < 3) { etatF.textContent = 'Indiquez le titre de la carte (3 à 120 caractères).'; f.querySelector('[name="titre"]').focus(); return; }
+      if (champ('instructions').trim().length < 10) { etatF.textContent = 'Indiquez les instructions de rédaction (10 à 4 000 caractères).'; f.querySelector('[name="instructions"]').focus(); return; }
+      bouton.disabled = true; etatF.textContent = 'Création de la carte…';
+      appel('m56120/methodes/carte', { titre: champ('titre'), description: champ('description'), instructions: champ('instructions'),
+                                       questions: champ('questions'), categorie: champ('categorie') }).then(function (r) {
+        etatF.textContent = r.message || 'Carte créée.';
+        racine.setTimeout(function () { racine.location.reload(); }, 900);
+      }).catch(function (e) { bouton.disabled = false; etatF.textContent = e.message; });
+    });
     function filtrer() {
       var n = 0;
       Array.prototype.forEach.call(page.querySelectorAll('.p120-carte'), function (c) { var ok = correspond(c.getAttribute('data-mots'), recherche.value); c.hidden = !ok; if (ok) n++; });
@@ -192,7 +232,11 @@
       });
     }
     if (recherche) recherche.addEventListener('input', filtrer);
-    if (choixDossier) choixDossier.addEventListener('change', function () { ecrire('ax120:dossier', choixDossier.value || null); liens(); if (etatPage) etatPage.textContent = ''; });
+    if (choixDossier) choixDossier.addEventListener('change', function () {
+      ecrire('ax120:dossier', choixDossier.value || null); liens(); if (etatPage) etatPage.textContent = '';
+      if (choixDossier.value && sansDossier && sansDossier.getAttribute('aria-pressed') === 'true') modeSansDossier(false);   // 5.6.122
+      if (choixDossier.value) notesRequis(false);
+    });
     liens();
     page.addEventListener('click', function (ev) {
       var aller = ev.target.closest && ev.target.closest('[data-p120-aller]');
@@ -204,7 +248,7 @@
       var b = ev.target.closest && ev.target.closest('[data-p120-commencer]');
       if (!b) return;
       var d = choixDossier ? choixDossier.value : '';
-      if (!d) { etatPage.textContent = 'Choisissez d’abord le dossier en cours (en haut de la page).'; etatPage.setAttribute('data-erreur', '1'); choixDossier.focus(); return; }
+      if (!d) { dossierRequis(b); return; }   // 5.6.122 : dit sur la carte (ce questionnaire se remplit dans un dossier), plus d'erreur en haut de page
       etatPage.removeAttribute('data-erreur');
       b.disabled = true; etatPage.textContent = 'Ouverture des questions…';
       appel('m56108/questionnaire/creer', { dossier: d, modele: b.getAttribute('data-modele'), reprendre: true, cle: cle().slice(0, 64) }).then(function (r) {

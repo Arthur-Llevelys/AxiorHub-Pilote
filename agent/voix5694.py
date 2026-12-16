@@ -24,6 +24,10 @@ Aucun modèle d'IA n'est appelé : la pause de l'IA n'a pas à intervenir. Aucun
 5.6.117 (lot E) : ``PORTRAITS`` = les deux portraits dessinés d'origine et les quatorze images livrées (catalogue ``avatars56117``, fichiers
 WebP de ``static/avatars117/``, servis en octets) ; « Mon image » (``avatars56117.MON_IMAGE``) ne vaut que si le compte a importé une image.
 ``etat`` rend aussi le prénom de l'assistant à l'oral et le prénom de chaque avatar pour le compte.
+
+5.6.122 (lot « Ma voix », ``ma_voix56122``) : un compte qui a activé sa propre voix est lu par le serveur Chatterbox local
+(``provider`` « ma_voix », ``browser`` faux) ; si le serveur ne répond pas à la vérification courte, la lecture garde la voix habituelle
+(Brindille dans le navigateur, ou la voix du serveur) et ``note_voix`` l'annonce une fois par panne.
 """
 import re
 
@@ -83,7 +87,8 @@ FICHIERS = {
 }
 SCRIPTS = {'v5694-voix.js': JS, 'v5694-brindille.js': JS, 'v5694-voix-page.js': JS, 'v5694-voix.css': 'text/css',
            'v5696-avatar.js': JS,   # 5.6.96 (V06) : portraits vectoriels ; déclaré dans une page seulement si un portrait est choisi
-           'v56117-visage.js': JS}   # 5.6.117 (lot E) : visage animé des images livrées, chargé à la demande par v5696-avatar.js
+           'v56117-visage.js': JS,   # 5.6.117 (lot E) : visage animé des images livrées, chargé à la demande par v5696-avatar.js
+           'v56122-ma-voix.js': JS}  # 5.6.122 (lot « Ma voix ») : enregistrement de l'extrait au micro, essai, activation, suppression
 BINAIRES = (WASM, BINAIRE, JSON, 'image/webp')   # 5.6.117 (lot E) : images des avatars livrées    # servis en octets, sans jeu de caractères ni traduction des écrans
 
 
@@ -160,7 +165,9 @@ def preparer(desk, texte, owner='cabinet', matter='', profil=None):
     if not texte:
         raise Stop('texte_lecture_vide')
     choisi = fournisseur(desk.c)
-    externe = choisi == 'elevenlabs'
+    from . import ma_voix56122   # 5.6.122 (lot « Ma voix ») : voix du compte sur le serveur Chatterbox local, vérifiée avant la lecture
+    mienne = ma_voix56122.preparation(desk, owner)
+    externe = choisi == 'elevenlabs' and not (mienne and mienne['prete'])
     texte, limite = couper_au_plafond(texte, PLAFOND_EXTERNE if externe else PLAFOND_LECTURE)
     try:
         from .i18n5631 import current
@@ -169,7 +176,7 @@ def preparer(desk, texte, owner='cabinet', matter='', profil=None):
         langue = 'fr'
     from . import voix_avatar56118 as va   # 5.6.118 (lot N1) : voix selon l'avatar et la langue
     plan_voix = va.plan(desk, owner, langue, compte)
-    navigateur = choisi == 'brindille' and plan_voix['moteur'] == 'navigateur'
+    navigateur = choisi == 'brindille' and plan_voix['moteur'] == 'navigateur' and not (mienne and mienne['prete'])
     if externe:                         # chemin ElevenLabs inchangé : ni développement ni nettoyage côté serveur
         morceaux = phrases(texte, PLAFOND_SEGMENT)
     else:
@@ -177,8 +184,10 @@ def preparer(desk, texte, owner='cabinet', matter='', profil=None):
     if navigateur:
         desk.audit('synthese_vocale', {'owner': owner, 'provider': 'brindille', 'characters': len(texte), 'external': False, 'browser': True,
                                        'profil': identifiant})
-    return {'provider': choisi if navigateur or choisi != 'brindille' else plan_voix['provider'], 'browser': navigateur, 'fallback': repli(desk.c),
-            'genre': plan_voix['genre'], 'langue': plan_voix['langue'], 'note_voix': plan_voix['note'], 'robot': plan_voix['robot'],
+    fourni = choisi if navigateur or choisi != 'brindille' else plan_voix['provider']
+    return {'provider': 'ma_voix' if mienne and mienne['prete'] else fourni, 'browser': navigateur, 'fallback': repli(desk.c),
+            'genre': plan_voix['genre'], 'langue': plan_voix['langue'], 'note_voix': (mienne and mienne['annonce']) or plan_voix['note'],
+            'robot': plan_voix['robot'] and not (mienne and mienne['prete']), 'ma_voix': bool(mienne and mienne['prete']),   # 5.6.122 : sa propre voix, jamais robotisée
             'paragraphs': morceaux, 'rate': compte['speech_rate'],
             'pause_ms': paragraph_pause_ms(desk.c, langue), 'characters': limite['caracteres'] if limite else len(texte), 'external': externe,
             'transmitted_text': None, 'matter': str(matter or ''), 'segments': sum(len(p) for p in morceaux), 'limite': limite,
@@ -192,8 +201,9 @@ def dernier_repli(desk, owner='cabinet'):
         return None
     raison = str(valeur.get('reason') or '')
     try:
+        from .ma_voix56122 import MESSAGES as _ma_voix   # 5.6.122 : panne du serveur de « Ma voix » dite en clair
         from .erreurs5634 import explain
-        message = explain(raison.split(':')[0]) or raison
+        message = _ma_voix.get(raison.split(':')[0]) or explain(raison.split(':')[0]) or raison
     except Exception:   # noqa: BLE001 — la cause brute reste lisible
         message = raison
     return {'at': str(valeur['at']), 'reason': raison, 'message': message, 'provider': str(valeur.get('provider') or REPLI_DEFAUT),
@@ -216,7 +226,15 @@ def etat(desk, owner='cabinet'):
             'interruption_vocale': profil.get('interruption_vocale') is True, 'profil': profil_voix(profil), 'profils': list(PROFILS),
             'avatar': choisi, 'avatar_image': image, 'prenom_vocal': avatars56117.prenom_vocal(desk, owner),
             'prenoms_avatar': avatars56117.prenoms(profil), 'last_fallback': dernier_repli(desk, owner),
-            'plafond': PLAFOND_LECTURE, 'plafond_externe': PLAFOND_EXTERNE}
+            'plafond': PLAFOND_LECTURE, 'plafond_externe': PLAFOND_EXTERNE,
+            'ma_voix': _ma_voix_resume(desk, owner)}
+
+
+def _ma_voix_resume(desk, owner):
+    """5.6.122 : « Ma voix » du compte (présente, active), sans contenu audio ni adresse."""
+    from . import ma_voix56122
+    st = ma_voix56122.etat(desk, owner)
+    return {'presente': st['presente'], 'actif': st['actif'], 'serveur': st['serveur']}
 
 
 def fichiers_presents():

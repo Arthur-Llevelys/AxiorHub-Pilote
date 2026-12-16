@@ -2,7 +2,7 @@
  "schema": 1,
  "piece": "cadrage",
  "code": "US",
- "version": 1,
+ "version": 2,
  "droit": "Raisonne en droit des États-Unis : distingue le droit fédéral et le droit de l’État concerné ; si l’État n’est pas indiqué, pose la question avant toute analyse et n’en suppose aucun. Sources à privilégier : United States Code, Code of Federal Regulations, codes et jurisprudence de l’État concerné, jurisprudence fédérale publiée. Garde le terme juridique anglais d’origine. Aucune transposition du droit français ni d’un droit civiliste. Assistance générale : aucun module vérifié pour ce droit ; l’analyse doit être validée par un avocat admis au barreau de l’État concerné. Ne cite une loi ou une décision que si elle figure dans les sources fournies ; signale les points incertains.",
  "natures": {
   "acte_juridique": "Acte juridique (contract, bylaws, will) : rédige des clauses précises et complètes, définitions et articulation comprises ; aucune clause n’est inventée hors de la demande et des sources ; signale les clauses usuelles absentes et les points à négocier, sans les trancher ; laisse un repère [À COMPLÉTER : …] pour une donnée manquante.",

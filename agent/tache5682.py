@@ -89,6 +89,12 @@ def profile(purpose, stage='', payload=None, messages=None, preference='auto', m
     """TaskProfile : ce qu'il faut savoir pour choisir, sans le texte du dossier (rien de ce dictionnaire n'est un extrait)."""
     task, level, effort, risk = STAGES.get(stage) or PURPOSES.get(purpose) or ('conversation', 'standard', 'medium', 'moyen')
     reasons = ['base_' + task]
+    try:   # 5.6.122 : « Réfléchir » demandé pour cette mission : traité comme « approfondi » (effort plus élevé pour Claude, ChatGPT…)
+        from .forcages56119 import reflexion_imposee
+        if reflexion_imposee(purpose or 'assistant'):
+            preference = 'approfondi'
+    except Exception:   # noqa: BLE001 — jamais un blocage du choix de l'IA
+        pass
     sources = _walk(payload, set(LIST_KEYS))
     contradictions = _contradictions(payload)
     triage = payload.get('triage') if isinstance(payload, dict) and isinstance(payload.get('triage'), dict) else {}

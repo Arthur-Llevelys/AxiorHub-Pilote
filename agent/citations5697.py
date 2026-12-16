@@ -24,10 +24,11 @@ HOTES = {
     'GB': ('www.legislation.gov.uk', 'caselaw.nationalarchives.gov.uk'),
     'CA-FED': ('laws-lois.justice.gc.ca',),
     'CA-QC': ('www.legisquebec.gouv.qc.ca',),
+    'FI': ('www.finlex.fi', 'finlex.fi'),   # 5.6.122 (lot FI)
 }
-PAYS = {'FR': 'FR', 'UE': 'UE', 'CEDH': 'CEDH', 'DE-BUND': 'DE', 'ES-ETAT': 'ES', 'GB-EAW': 'GB', 'GB': 'GB', 'CA-FED': 'CA', 'CA-QC': 'CA'}
+PAYS = {'FR': 'FR', 'UE': 'UE', 'CEDH': 'CEDH', 'DE-BUND': 'DE', 'ES-ETAT': 'ES', 'GB-EAW': 'GB', 'GB': 'GB', 'CA-FED': 'CA', 'CA-QC': 'CA', 'FI': 'FI'}
 LANGUES = {'FR': ('fr',), 'DE-BUND': ('de',), 'ES-ETAT': ('es',), 'GB-EAW': ('en', 'cy'), 'GB': ('en', 'cy'), 'CA-FED': ('fr', 'en'),
-           'CA-QC': ('fr', 'en'), 'CEDH': ('fr', 'en'),
+           'CA-QC': ('fr', 'en'), 'CEDH': ('fr', 'en'), 'FI': ('fi', 'sv'),
            'UE': ('bg', 'es', 'cs', 'da', 'de', 'et', 'el', 'en', 'fr', 'ga', 'hr', 'it', 'lv', 'lt', 'hu', 'mt', 'nl', 'pl', 'pt', 'ro', 'sk', 'sl', 'fi', 'sv')}
 MOTIFS = (('ecli', r'\bECLI:[A-Z]{2}:[A-Z0-9.]{1,10}:[0-9]{4}:[A-Z0-9.:]{1,40}'),
           ('celex', r'\b[0-9CE][0-9]{4}[A-Z]{1,2}[0-9]{4}(?:\([0-9]{1,2}\))?\b'),

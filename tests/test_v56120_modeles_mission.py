@@ -487,6 +487,26 @@ class Conseil(Base):
                               'points_prioritaires': 'Pénalités de retard\nClause de réserve de propriété'})
         return self.retenir_tout(c)
 
+    def test_C1b_modele_importe_du_cabinet_avec_ses_propres_questions(self):
+        # 5.6.122 (lot MT) : modèle du cabinet aux zones posées depuis ses blancs ([DENOMINATION], « Prix : …… euros ») ; la mission ne
+        # connaît pas ces questions : elle produit quand même le projet et dit ce qui reste à compléter (rien d'inventé)
+        from agent import blancs56122 as B
+        from faux_pec56121 import docx_paragraphes
+        raw = docx_paragraphes(['CONDITIONS GÉNÉRALES DE VENTE DE [DENOMINATION]', 'Prix : ........ euros hors taxes.', 'Texte fixe du modèle.'])
+        octets, _a = B.transformer(raw, [dict(x, garder=True) for x in B.reperer(raw)])
+        m = M.importer(self.desk, AVOCAT[0], AVOCAT[1], octets, 'CGV du cabinet', 'contrat', 'FR', '', 'cadre', self.cle())
+        M.valider(self.desk, AVOCAT[0], AVOCAT[1], {'valider_modele': True}, m['id'], M.modele(self.desk, m['id'])['sha256'], self.cle())
+        self.nc.add(CONTRAT, docx_de(CLAUSES))
+        c = self.lancer('conseil', documents=[CONTRAT], instruction='Refonte des CGV de KERVILAC : clause de prix à revoir')
+        c = self.retenir_tout(c)
+        c = self.repondre(c, {'client_nom': 'SAS KERVILAC', 'position_client': 'Vendeur ou prestataire', 'niveau': 'Standard',
+                              'points_prioritaires': 'Pénalités de retard'})
+        c = self.retenir_tout(c)
+        projet = self.etape(c, 'projet')
+        self.assertEqual(projet['etat'], 'fait', projet['message'])
+        self.assertIn('À compléter dans le document', projet['message'])
+        self.assertIn('Denomination', projet['message'])
+
     def test_C1_questions_ciblees_projet_sur_la_trame_styles_conserves_apres_reouverture(self):
         c = self.preparer()
         self.assertEqual(self.etape(c, 'projet')['etat'], 'fait', self.etape(c, 'projet')['message'])

@@ -169,6 +169,7 @@ def job_html(desk, prefix, job_id):
             done.append(e(text))
     except Exception:
         pass
+    appels = appels_html(desk, jid, row['status'], row['stop_reason'] if 'stop_reason' in keys else '')
     retry = ('<button type="button" class="ax-btn" data-retry="%d" data-close-after="1">Relancer</button>' % jid) if row['status'] == 'error' else (
         ('<button type="button" class="ax-btn danger" data-cancel-job="%d">Annuler ce travail</button>' % jid) if row['status'] in ('pending', 'running') else '')
     if _prepared(desk, args.get('key')):       # 5.6.86 : le travail mène à la réponse, avec ou sans dossier
@@ -181,6 +182,7 @@ def job_html(desk, prefix, job_id):
     body += ('<h3>Avancement</h3><ol class="c561-steps">%s</ol>' % ''.join('<li><span class="c530-when">%s</span> %s</li>' % (e(_fmt(desk, s['at'])), e(s['message']))
                                                                          for s in steps)) if steps else ''
     body += ('<h3>Résultat</h3><ul>%s</ul>' % ''.join('<li>%s</li>' % x for x in done)) if done else ''
+    body += appels
     return ('<div class="c530-drawer-head"><span class="c530-type doc">Travail n° %d</span><h2 id="c530-drawer-title">%s</h2><p class="c530-sub">%s · %s</p>'
             '<p class="c530-meta">%s</p></div><div class="c530-drawer-body">%s</div>'
             '<div class="c530-drawer-foot"><div class="c530-actions">%s<a class="ax-btn ghost" href="%s">File de travail</a>'
@@ -199,3 +201,52 @@ def open_url(desk, path, matter):
             raise Stop('fichier_hors_dossier')
     from .document_projects import _dav
     return {'url': _dav(desk).file_web_url(path)}
+
+
+# 5.6.122 (lot HV, HV0.2) : pause et annulation observables. Le dernier appel au modèle, le moteur (local ou externe) et l'état réel du
+# travail, sans aucun contenu (le journal ``trace_calls480`` ne garde ni texte ni requête). Après une demande d'arrêt, le tiroir dit que la
+# connexion a été fermée mais que le fournisseur peut encore calculer un moment : son résultat éventuel sera ignoré.
+ETATS_APPEL = {'ok': 'terminé', 'error': 'interrompu ou en échec'}
+
+
+def appels(desk, job_id, limite=5):
+    try:
+        return [dict(r) for r in desk.db.execute('SELECT at, provider, model, external, status, error, duration_ms FROM trace_calls480 WHERE job_id=? '
+                                                 'ORDER BY id DESC LIMIT ?', (str(job_id), int(limite)))]
+    except Exception:   # noqa: BLE001 — journal absent : rien à montrer
+        return []
+
+
+def etat_reel(status, stop_reason, derniers):
+    """Phrase d'état sans contenu : ce que fait réellement le travail et ce qu'on sait du fournisseur."""
+    motif = {'pause': 'pause de l’IA', 'pause_dossier': 'pause du dossier', 'pause_horaire': 'pause programmée', 'user': 'votre demande',
+             'parent': 'annulation du travail parent'}.get(str(stop_reason or ''), '')
+    if status == 'cancel_requested':
+        return ('Arrêt demandé%s : la connexion au modèle est fermée dès la prochaine vérification (chaque seconde). Le fournisseur peut encore '
+                'calculer un moment ; son résultat éventuel sera ignoré.') % ((' (%s)' % motif) if motif else '')
+    if status == 'cancelled':
+        tardif = bool(derniers) and derniers[0]['status'] != 'ok'
+        return 'Annulé%s. Aucun résultat ne sera plus accepté pour ce travail%s.' % (
+            (' (%s)' % motif) if motif else '', ' ; le dernier appel au modèle a été interrompu' if tardif else '')
+    if status == 'suspended':
+        return 'Suspendu (%s) : aucun appel au modèle ; il repartira à la levée de la pause.' % (motif or 'pause')
+    if status == 'running':
+        return 'En cours : appel au modèle surveillé (pause et annulation relues chaque seconde).'
+    if status == 'pending':
+        return 'En file : aucun appel au modèle n’a encore commencé.' if not derniers else 'En file : il reprendra là où il s’est arrêté.'
+    return ''
+
+
+def appels_html(desk, job_id, status, stop_reason=''):
+    derniers = appels(desk, job_id)
+    phrase = etat_reel(status, stop_reason, derniers)
+    lignes = ''.join('<li data-c122-appel="%s"><span class="c530-when">%s</span> %s · %s · %s%s</li>' % (
+        e(a['status'], quote=True), e(_fmt(desk, a['at'])), e('%s · %s' % (a['provider'] or '—', a['model'] or '—')),
+        'externe' if a['external'] else 'local', e(ETATS_APPEL.get(a['status'], a['status'])),
+        (' · %d s' % round((a['duration_ms'] or 0) / 1000)) if a['duration_ms'] else '') for a in derniers)
+    if not phrase and not lignes:
+        return ''
+    return ('<h3>État réel et appels au modèle</h3>%s%s') % (
+        ('<p class="c530-sub" data-c122-etat="%s" role="status">%s</p>' % (e(status, quote=True), e(phrase))) if phrase else '',
+        ('<ol class="c561-steps c122-appels">%s</ol><p class="ax-muted">Sans aucun contenu : date, moteur, issue et durée seulement.</p>' % lignes)
+        if lignes else '')

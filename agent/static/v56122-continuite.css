@@ -1,0 +1,34 @@
+/* AxiorHub 5.6.122 (lot HV, HV10) — « Travail à reprendre » en tête de « Reprendre là où j'en étais ». */
+.hv10 { display: grid; gap: .5rem; margin: .25rem 0 .75rem; }
+.hv10-titre { font-size: 1rem; margin: 0; }
+.hv10-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.hv10-item { border: 1px solid var(--ax-line, #d5d9e2); border-inline-start-width: 4px; border-radius: 6px; padding: .5rem .625rem; display: grid; gap: .25rem;
+  background: var(--cds-layer, #fff); color: var(--cds-text-primary, #161616); }
+.hv10-item p { margin: 0; overflow-wrap: anywhere; }
+.hv10-item[hidden] { display: none; }
+.hv10-envoi { border-inline-start-color: var(--cds-support-error, #da1e28); }
+.hv10-interrompu, .hv10-sans_ia { border-inline-start-color: var(--cds-support-warning, #f1c21b); }
+.hv10-piece, .hv10-document, .hv10-relecture, .hv10-suspendu { border-inline-start-color: var(--cds-support-info, #0043ce); }
+.hv10-genre { font-size: .8125rem; border: 1px solid var(--ax-line, #d5d9e2); border-radius: 999px; padding: 0 .5rem; }
+.hv10-explication { font-size: .875rem; }
+.hv10-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+/* Aujourd'hui (grille à hauteur de fenêtre, 5.6.115) : bloc borné comme « Actuellement », défilement interne, juste au-dessus de lui */
+.hv10-carte { padding: .625rem .75rem; }
+.hv10-carte .hv10 { margin: 0; }
+.hv10-carte .hv10-item { padding: .375rem .625rem; gap: .125rem; }
+@media screen and (min-width: 75rem) and (min-height: 40rem) {
+  #c530.f100 > .hv10-carte { max-height: 22vh; overflow-y: auto; overscroll-behavior: contain; margin-top: .5rem; }
+}
+/* 5.6.122 (HV12) : prochaines diligences d'exécution */
+.hv12-echeance, .hv12-action, .hv12-paiement { border-inline-start-color: var(--cds-support-warning, #f1c21b); }
+.hv12-condition, .hv12-preparer { border-inline-start-color: var(--cds-support-info, #0043ce); }
+.hv10-item.hv12-retard { border-inline-start-color: var(--cds-support-error, #da1e28); }   /* après les genres : le retard l'emporte */
+.hv12-survenu form { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; margin-top: .375rem; }
+.hv12-survenu label { display: grid; gap: .125rem; font-size: .875rem; }
+.hv12-survenu input { font: inherit; max-width: 100%; box-sizing: border-box; }
+/* 5.6.122 (HV13) : fiche d'une règle du cabinet (page « Ce que le logiciel a retenu de vous ») */
+.hv13-fiche.hv13-du { color: var(--cds-text-error, #da1e28); }
+.hv13-form { display: grid; gap: .375rem; max-width: 40rem; margin-top: .375rem; }
+.hv13-form label { display: grid; gap: .125rem; }
+.hv13-form input { font: inherit; max-width: 100%; box-sizing: border-box; }
+.hv10-reexamen { border-inline-start-color: var(--cds-support-warning, #f1c21b); }

@@ -299,6 +299,7 @@ def research_page(desk, auth, prefix, env, args, shell):
     missing = ''.join('<li>%s : %s</li>' % (e(s['name']), e(s['reason'])) for s in sources if not s['active'])
     body += ('<form class="m34-form" data-m34-form="recherche" data-matter="%s"><label>Question<textarea name="question" required maxlength="3000" rows="4"></textarea></label>'
              '<div class="m34-row"><label>Domaine ou procédure<input name="domaine" maxlength="120"></label><label>Territoire<select name="territoire">'
+             + _options_droits(desk, mid) +
              '<option value="FR">France</option><option value="UE">Union européenne</option><option value="CEDH">CEDH</option><option value="INT">Autre</option></select></label>'
              '<label>Date d’application<input type="date" name="date"></label></div><details class="m34-sources"%s><summary>Sources (%d actives)</summary>%s%s</details>'
              '%s<button class="ax-btn" type="submit"%s>Rechercher</button><p role="status" class="m34-status"></p></form>') % (
@@ -311,6 +312,34 @@ def research_page(desk, auth, prefix, env, args, shell):
         body += ('<p class="m34-muted">Les commandes « Identifier les dernières écritures » et « Actualiser le registre des pièces » se trouvent désormais dans '
                  '<a href="%s">l’onglet Pièces du dossier</a>.</p>') % e(prefix + '/dossier?' + urlencode({'id': mid, 'vue': 'pieces'}), quote=True)
     return shell('Recherche juridique', body, prefix, auth['csrf'], '/recherche')
+
+
+def _options_droits(desk, mid):
+    """5.6.122 (lot DM, DM4) : dossier mixte (choisi par défaut) ou droits pratiqués par le cabinet — un groupe de résultats par droit."""
+    try:
+        from . import juridiction56120 as J
+        if mid and len(J.droits(desk, mid)) > 1:
+            return '<option value="DOSSIER" selected>Droits du dossier (%s), un groupe par droit</option>' % e(' et '.join(J.libelle(c) for c in J.droits(desk, mid)))
+        if len(J.droits_pratiques(desk)) > 1:
+            return '<option value="PRATIQUES">Droits pratiqués par le cabinet (%s), un groupe par droit</option>' % e(
+                ', '.join(J.libelle(c) for c in J.droits_pratiques(desk)))
+    except Exception:   # noqa: BLE001
+        pass
+    return ''
+
+
+def _pistes_html(leads, verified):
+    items = ''
+    for lead in leads[:20]:
+        ident = str(lead.get('identifier') or lead.get('ecli') or '')
+        ok = ident and ident in verified
+        items += ('<li class="m34-lead"><span class="m34-badge %s">%s</span> <strong>%s</strong><br><small>%s · %s · %s · source : %s</small>%s%s</li>') % (
+            'ok' if ok else 'piste', 'vérifiée sur la source officielle' if ok else 'piste à vérifier', e(lead.get('title') or ident or 'Résultat'),
+            e(lead.get('court', '')), e(lead.get('date', '')), e(ident), e(lead.get('provider', '')),
+            ('<blockquote>%s</blockquote>' % e(str(lead.get('exact_excerpt') or lead.get('summary') or '')[:600])) if (lead.get('exact_excerpt') or lead.get('summary')) else '',
+            (' <a href="%s" target="_blank" rel="noopener noreferrer">Ouvrir la source</a>' % e(lead.get('official_url') or lead.get('provider_url'), quote=True))
+            if str(lead.get('official_url') or lead.get('provider_url') or '').startswith('https://') else '')
+    return items
 
 
 def results_html(desk, prefix, mid=''):
@@ -327,16 +356,13 @@ def results_html(desk, prefix, mid=''):
         head = '<header><strong>%s</strong> <small>%s · %s</small></header>' % (e(str(a.get('question', ''))[:200]), e(str(r['finished'] or '')[:16].replace('T', ' ')),
                                                                             e({'done': 'terminée', 'error': 'échec', 'pending': 'en file', 'running': 'en cours'}.get(r['status'], r['status'])))
         verified = {str(v.get('identifier') or v.get('ecli') or '') for v in res.get('verified_authorities', [])}
-        items = ''
-        for lead in res.get('leads', [])[:20]:
-            ident = str(lead.get('identifier') or lead.get('ecli') or '')
-            ok = ident and ident in verified
-            items += ('<li class="m34-lead"><span class="m34-badge %s">%s</span> <strong>%s</strong><br><small>%s · %s · %s · source : %s</small>%s%s</li>') % (
-                'ok' if ok else 'piste', 'vérifiée sur la source officielle' if ok else 'piste à vérifier', e(lead.get('title') or ident or 'Résultat'),
-                e(lead.get('court', '')), e(lead.get('date', '')), e(ident), e(lead.get('provider', '')),
-                ('<blockquote>%s</blockquote>' % e(str(lead.get('exact_excerpt') or lead.get('summary') or '')[:600])) if (lead.get('exact_excerpt') or lead.get('summary')) else '',
-                (' <a href="%s" target="_blank" rel="noopener noreferrer">Ouvrir la source</a>' % e(lead.get('official_url') or lead.get('provider_url'), quote=True))
-                if str(lead.get('official_url') or lead.get('provider_url') or '').startswith('https://') else '')
+        if res.get('par_droit'):   # 5.6.122 (lot DM, DM4) : un groupe par droit
+            items = ''.join('<li class="m34-droit" data-m34-droit="%s"><h3>%s</h3>%s<ul>%s</ul></li>' % (
+                e(g.get('droit', ''), quote=True), e(g.get('libelle', '')),
+                ('<p class="m34-muted">%s</p>' % e(g['warning'])) if g.get('status') == 'aucune_source' and g.get('warning') else '',
+                _pistes_html(g.get('leads', []), verified) or '<li class="m34-muted">Aucun résultat pour ce droit.</li>') for g in res['par_droit'])
+        else:
+            items = _pistes_html(res.get('leads', []), verified)
         reports = ''.join('<li>%s : %s</li>' % (e(x.get('provider') or x.get('connector') or ''), e(x.get('error') or x.get('status') or ''))
                           for x in res.get('reports', []) if x.get('status') not in ('ok', 'completed'))
         err = ''
@@ -354,10 +380,15 @@ def results_html(desk, prefix, mid=''):
 def research_job(desk, args):
     from . import registre5634
     question = str(args.get('question') or '').strip()
-    extra = ' '.join(x for x in (('Domaine : ' + args['domaine']) if args.get('domaine') else '', ('Territoire : ' + args['territoire']) if args.get('territoire') else '',
+    extra = ' '.join(x for x in (('Domaine : ' + args['domaine']) if args.get('domaine') else '', ('Territoire : ' + args['territoire']) if args.get('territoire') and str(args['territoire']).upper() not in ('DOSSIER', 'PRATIQUES') else '',
                                  ('Droit applicable à la date du ' + args['date']) if args.get('date') else '') if x)
     # 5.6.97 (B02) : liste vide = aucune source (jamais « toutes ») ; territoire choisi = zones de la demande (« Autre » : sans filtre)
     zone = str(args.get('territoire') or '').upper()
+    if zone in ('DOSSIER', 'PRATIQUES'):   # 5.6.122 (lot DM, DM4) : sources de chaque droit, résultats rangés par droit
+        from . import juridiction56120 as J
+        mid = str(args.get('matter') or '')
+        codes = J.droits(desk, mid) if zone == 'DOSSIER' and mid else J.droits_pratiques(desk)
+        return registre5634.search_par_droit(desk, (question + ('\n' + extra if extra else ''))[:3000], mid, codes, args.get('providers'))
     out = registre5634.search(desk, (question + ('\n' + extra if extra else ''))[:3000], str(args.get('matter') or ''), args.get('providers'),
                               zones=(zone,) if zone in ('FR', 'UE', 'CEDH') else None)
     if args.get('comparaison_us') is True:   # 5.6.117 (lot D) : demande comparative explicite seulement ; jamais dans une recherche ordinaire

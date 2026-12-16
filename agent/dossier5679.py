@@ -237,6 +237,8 @@ PREVIEW = ('<section class="d79-preview" id="d79-preview" role="complementary" h
            '<span class="d79-preview-actions"><a class="ax-btn ghost" data-d79-open hidden>Modifier</a>'
            '<a class="ax-btn ghost" data-d79-wordcraft hidden>Modifier dans l’éditeur intégré (WordCraft, version d’essai)</a>'   # 5.6.108 (lot W)
            '<a class="ax-btn ghost" data-d79-traitement hidden>Ouvrir dans Word / LibreOffice</a>'
+           '<a class="ax-btn ghost" data-d79-adverse hidden>Relire comme le confrère adverse</a>'   # 5.6.122 (HV1)
+           '<a class="ax-btn ghost" data-d79-negociation hidden>Mémoire des négociations</a>'   # 5.6.122 (HV11)
            '<a class="ax-btn ghost" data-d79-craft hidden>Modifier dans GridCraft (version d’essai)</a>'   # 5.6.110 (lot E) : libellé exact donné par le serveur (GridCraft, PdfCraft ou DeckCraft)
            '<a class="ax-btn ghost" data-f108-apercu-remplir hidden>Remplir ce formulaire</a><a class="ax-btn ghost" data-f108-apercu-outils hidden>Outils PDF</a>'   # 5.6.108 (lot F) : PDF seulement (v56108-fichiers.js)
            '<a class="ax-btn ghost" data-d79-dl>Télécharger</a>'
@@ -388,10 +390,42 @@ def _bouton56117(desk, prefix, m):
         return ''
 
 
+def _hv8(desk, auth, prefix, m):
+    """5.6.122 (HV8) : carte « Objectif et mandat » ; rien si l'affaire n'est pas au registre."""
+    try:
+        from . import dossiers5697
+        if not dossiers5697.resoudre(desk, m['id']):
+            return ''
+        from .strategie56122 import carte_html
+        return carte_html(desk, auth, prefix, dict(m, id=dossiers5697.resoudre(desk, m['id'])))
+    except Exception:   # noqa: BLE001 — la Synthèse s'affiche sans la carte
+        return ''
+
+
+def _controles56122(desk, prefix, m):
+    """5.6.122 (lot CJ5, A1 à A3) : contrôles sans IA (date du contrat, prix, registre étranger) ; rien si l'affaire n'est pas au registre."""
+    try:
+        from . import dossiers5697
+        did = dossiers5697.resoudre(desk, m['id'])
+        if not did:
+            return ''
+        from . import parties56117
+        from .controles56122 import panneau_html
+        try:
+            _, parties = parties56117._parties(desk, _acteur5697(), did)
+        except Exception:   # noqa: BLE001 — droits relus à chaque action ; le panneau s'affiche sans liste
+            parties = []
+        return panneau_html(prefix, did, parties)
+    except Exception:   # noqa: BLE001 — la Synthèse s'affiche toujours
+        return ''
+
+
 def synthese_html(desk, auth, prefix, m, args):
     from .vue5651 import news_html
     owner = str(auth.get('owner') or 'cabinet')
     out = _bouton56117(desk, prefix, m)   # 5.6.117 (lot A, A2) : « Vérifier les parties » en tête de la Synthèse
+    out += _controles56122(desk, prefix, m)   # 5.6.122 (lot CJ5) : contrôles du dossier sans IA
+    out += _hv8(desk, auth, prefix, m)   # 5.6.122 (HV8) : objectif et mandat (objectif, limite, instruction qui fait foi)
     out += _safe('L’essentiel', essentials_html, desk, prefix, m)
 
     def volet():   # 5.6.100 (lot D, § 22) : Conseil (points à négocier, obligations) ou Contentieux (actes, pièces, échéances vérifiées)

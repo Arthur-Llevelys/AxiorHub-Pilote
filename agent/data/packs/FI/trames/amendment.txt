@@ -1,0 +1,12 @@
+# Sopimusmuutos – Suomi
+Luonnos tarkastettavaksi
+
+{{osapuolet}} muuttavat {{paivamaara}} tehtyä sopimusta liitteineen {{liitteet}}. Edustusvalta: {{valtuutus}}.
+
+Alkaen {{alkaen}} kohta {{numero}} kuuluu seuraavasti.
+{{sanamuoto}}
+Käynnissä oleviin toimeksiantoihin sovelletaan {{siirtyma}}.
+
+Asiakirjojen etusijajärjestys: {{etusija}}. Muilta osin sopimus pysyy voimassa seuraavin poikkeuksin: {{poikkeukset}}.
+
+{{allekirjoitus}}

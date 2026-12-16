@@ -1136,17 +1136,103 @@ NOTE_APERCU = ('Ce qui n’a pas été remplacé ci-dessus partirait tel quel : 
                'l’absence de donnée personnelle.')
 
 
+def identites_du_dossier(config, matter):
+    """5.6.122 : identités propres à UN dossier (fichier des dossiers, registre courant, parties lues dans les pièces), lues sans limite de
+    registre : l'aperçu « avec ce dossier » les masque même quand le registre du cabinet est tronqué. Lecture seule ; rien n'est envoyé."""
+    matter = str(matter or '').strip()
+    items = []
+    if not matter:
+        return items
+    matters_file = str(config.get('matters_file') or '')
+    if matters_file:
+        try:
+            lus = json.loads(Path(matters_file).read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            lus = []
+        _du_fichier_des_dossiers_liste([m for m in lus if isinstance(m, dict) and str(m.get('id') or '') == matter] if isinstance(lus, list) else [], items)
+    path = _base(str(config.get('state_dir') or ''))
+    if path is not None:
+        db = sqlite3.connect(path, timeout=5)
+        try:
+            tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            ids = {matter}
+            if 'dossiers5697' in tables:
+                for ident, ref, titre, client, rg in db.execute('SELECT id,ref,titre,client,rg FROM dossiers5697 WHERE id=? OR ref=?', (matter, matter)):
+                    ids.add(str(ident))
+                    for valeur, cat in ((client, _genre(str(client or ''))), (ref, 'REFERENCE'), (rg, 'REFERENCE'), (titre, 'DOSSIER')):
+                        if str(valeur or '').strip():
+                            items.append((str(valeur).strip(), cat))
+            marques = ','.join('?' * len(ids))
+            if 'dossier_parties5697' in tables:
+                cols = {r[1] for r in db.execute('PRAGMA table_info(dossier_parties5697)')}
+                extra = [c for c in ('courriel', 'telephone', 'adresse') if c in cols]
+                for row in db.execute('SELECT nom%s FROM dossier_parties5697 WHERE dossier_id IN (%s)' % (''.join(',' + c for c in extra), marques), tuple(ids)):
+                    if str(row[0] or '').strip():
+                        items.append((str(row[0]).strip(), _genre(str(row[0]))))
+                    for c, v in zip(extra, row[1:]):
+                        if str(v or '').strip():
+                            items.append((str(v).strip(), {'courriel': 'COURRIEL', 'telephone': 'TELEPHONE', 'adresse': 'ADRESSE'}[c]))
+            if 'dossier_alias5697' in tables:
+                for genre, alias in db.execute('SELECT genre,alias FROM dossier_alias5697 WHERE dossier_id IN (%s)' % marques, tuple(ids)):
+                    if str(alias or '').strip():
+                        items.append((str(alias).strip(), 'REFERENCE' if genre == 'ref' else 'DOSSIER'))
+            if 'd51_parties' in tables:
+                for kind, nom, counsel in db.execute("SELECT kind,display_name,counsel FROM d51_parties WHERE matter IN (%s) AND status='active'" % marques, tuple(ids)):
+                    if str(nom or '').strip():
+                        items.append((str(nom).strip(), _genre(str(nom), kind in ('morale', 'societe', 'pm'))))
+                    if str(counsel or '').strip():
+                        items.append((str(counsel).strip(), 'PERSONNE'))
+        except sqlite3.Error:
+            from .common import Stop
+            raise Stop(ILLISIBLE) from None
+        finally:
+            db.close()
+    vus, out = set(), []
+    for texte, cat in items:
+        texte = re.sub(r'\s+', ' ', texte).strip()
+        cle = _cle_connue(texte)
+        if len(texte) < 3 or not cle or cle in vus or texte.upper() in NOT_NAMES or (cat == 'DOSSIER' and len(texte.split()) < 2):
+            continue
+        vus.add(cle)
+        out.append((texte, cat))
+    return out
+
+
+def _du_fichier_des_dossiers_liste(matters, items):
+    """Même lecture que ``_du_fichier_des_dossiers``, sur une liste de dossiers déjà lue."""
+    for m in matters:
+        name = str(m.get('client_name') or '').strip()
+        if name:
+            items.append((name, _genre(name)))
+        for alias in m.get('aliases') or []:
+            items.append((str(alias), 'PERSONNE'))
+        for ref in [m.get('id', '')] + list(m.get('references') or []):
+            items.append((str(ref), 'REFERENCE'))
+        for person in m.get('correspondents') or []:
+            if isinstance(person, dict):
+                if person.get('name'):
+                    items.append((str(person['name']), 'PERSONNE'))
+                if person.get('email'):
+                    items.append((str(person['email']), 'COURRIEL'))
+
+
 def preview(config, text, matter=''):
     """Aperçu : texte tel qu'il partirait, et tableau des remplacements (affiché à l'avocat seulement, jamais envoyé). 5.6.109 (P01) :
-    l'aperçu dit aussi ce qu'il couvre (nombres seulement) et ce que le masquage ne sait pas reconnaître."""
+    l'aperçu dit aussi ce qu'il couvre (nombres seulement) et ce que le masquage ne sait pas reconnaître. 5.6.122 : un dossier choisi ajoute
+    ses propres identités (lues sans limite de registre) et l'aperçu le dit (``dossier``)."""
     text = str(text or '')
     if not 1 <= len(text) <= 60000:
         from .common import Stop
         raise Stop('apercu_taille_invalide')
     ps = Pseudonymizer(config)
+    propres = identites_du_dossier(config, matter) if matter else []
+    if propres:
+        ps.ajouter(propres)
     sent = ps.text(text)
     table = [{'token': tok, 'original': original, 'category': LABELS.get(tok[1:].rsplit('_', 1)[0], '')} for tok, original in ps.back.items()]
-    return {'sent': sent, 'replacements': table, 'counts': ps.summary(), 'restored_ok': ps.restore(sent) == text,
+    cles = {_cle_connue(x) for x, _ in propres}
+    dossier = ({'id': str(matter), 'identites': len(propres), 'masquees': sum(1 for r in table if _cle_connue(r['original']) in cles)} if matter else None)
+    return {'sent': sent, 'replacements': table, 'counts': ps.summary(), 'restored_ok': ps.restore(sent) == text, 'dossier': dossier,
             'limites': list(LIMITES), 'note': NOTE_APERCU, 'litteraux': sorted(ps.litteraux | ps.echappes),
             'couverture': {'identites': len(ps.known), 'registres': dict(getattr(ps.known, 'registres', {}) or {}),
                            'tronques': list(getattr(ps.known, 'tronques', ()) or ()), 'revision': getattr(ps.known, 'revision', None),

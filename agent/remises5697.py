@@ -166,13 +166,24 @@ def demander(desk, acteur, mid, data):
     revoir = g.jour(data.get('revoir_le'))
     a = g.acteur_de(acteur)
     demande = parcours5657.prepare_request(desk, a.compte, str(mid), (), '\n'.join(elements))
+    deja = demande.get('deja_demandes') or []
+    if deja and {fold(i['label']) for i in demande['items']} <= {fold(x) for x in deja}:
+        # 5.6.122 (CJ6, R28) : tout était déjà demandé : aucune seconde attente, la demande ouverte reste telle quelle (destinataire compris)
+        v = vue_demande(desk, acteur, demande['id'])
+        v['deja_demandes'] = deja
+        v['message'] = 'Déjà demandé, attente en cours : %s. Aucune nouvelle demande créée ; relancez depuis la demande existante.' % ', '.join(deja[:5])
+        return v
     with g.transaction(desk):
         desk.db.execute('UPDATE p57_requests SET recipient=?,updated=? WHERE id=?', (destinataire, g.maintenant(), demande['id']))
         desk.db.execute('INSERT INTO pieces_suivi5697(request,matter,destinataire,verifie_par,revoir_le,updated) VALUES(?,?,?,?,?,?) ON CONFLICT(request) DO UPDATE SET '
                         'destinataire=excluded.destinataire,verifie_par=excluded.verifie_par,revoir_le=excluded.revoir_le,updated=excluded.updated',
                         (demande['id'], str(mid), destinataire, verifie_par, revoir, g.maintenant()))
         g.journal(desk, mid, 'demande_pieces', demande['id'], 'demande', acteur, '', {}, {'elements': len(elements), 'revoir_le': revoir})
-    return vue_demande(desk, acteur, demande['id'])
+    v = vue_demande(desk, acteur, demande['id'])
+    if deja:
+        v['deja_demandes'] = deja
+        v['message'] = 'Déjà demandé, attente en cours (non redemandé) : %s.' % ', '.join(deja[:5])
+    return v
 
 
 def _etat_element(item, reception):
@@ -340,8 +351,36 @@ def _destinataire(desk, acteur, m, data):
     return genre, ident[:160], 'identité vérifiée par ' + g.compte(acteur)
 
 
-def remettre(desk, acteur, mid, data, client=None, ocs=None):
-    """Remise des versions exactes choisies. Réserver (transaction) → copier → partager (Nextcloud) → constater. Rien ne part sans cette action."""
+def manifeste_controle(desk, acteur, mid, data, client=None):
+    """5.6.122 (HV7) : remise directe telle qu'elle partirait (fichiers choisis relus, destinataire) ; rien n'est réservé ni copié.
+    Rend ``(manifeste, dossier, référence)`` ; la référence suit les paramètres de la remise (mêmes fichiers, même destinataire)."""
+    from .controle_envoi56122 import manifeste_fichiers
+    from .office440 import dav_client
+    m = g.dossier(desk, acteur, mid)
+    genre, destinataire, _verifie = _destinataire(desk, acteur, m, data)
+    choix = [f for f in (data.get('fichiers') or []) if isinstance(f, dict) and f.get('path')]
+    if not choix:
+        raise Stop('remise_vide')
+    client = client or dav_client(desk)
+    racine = str(m.get('path') or '').rstrip('/')
+    fichiers = []
+    for f in choix:
+        path = str(f['path'])
+        if not path.startswith(racine + '/'):
+            raise Stop('fichier_hors_dossier')
+        info = client.stat(path)
+        fichiers.append({'nom': PurePosixPath(path).name, 'octets': client.download(info)})
+    canal = str(data.get('canal') or '')
+    params = g.empreinte([str(mid), canal, genre, destinataire, [(f['path'], str(f.get('version_id') or '')) for f in choix]])
+    man = manifeste_fichiers(fichiers, 'remise', [destinataire] if '@' in destinataire else (), 'Remise au client', '')
+    if '@' not in destinataire:
+        man['a'] = [destinataire]
+    return man, str(mid), 'remise:' + params
+
+
+def remettre(desk, acteur, mid, data, client=None, ocs=None, controle=True):
+    """Remise des versions exactes choisies. Réserver (transaction) → copier → partager (Nextcloud) → constater. Rien ne part sans cette action.
+    5.6.122 (HV7) : « Vérifier avant remise » avant la réservation (``controle=False`` : déjà vérifié par l'appelant, partage au client)."""
     from . import contentieux5689, contentieux_pieces5689 as pieces, pause5629
     from .office440 import dav_client
     m = g.dossier(desk, acteur, mid)
@@ -370,6 +409,10 @@ def remettre(desk, acteur, mid, data, client=None, ocs=None):
     client = client or dav_client(desk)
     racine = str(m.get('path') or '').rstrip('/')
     contentieux5689.schema(desk)
+    if not old and controle:
+        from .controle_envoi56122 import exiger
+        m_hv7, mid_hv7, ref_hv7 = manifeste_controle(desk, acteur, mid, data, client)
+        exiger(desk, m_hv7, mid_hv7, ref_hv7)
     if not old:
         fichiers = []
         for rang, f in enumerate(choix, 1):

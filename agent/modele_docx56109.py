@@ -53,6 +53,51 @@ NATURE_REGISTRE.update({'convention_honoraires': 'convention', 'lettre_mission':
 # 5.6.120 (lot MM) : projet de contrat ou de conditions générales du parcours Conseil (missions guidées) ; registre commun : nature « contrat »
 TYPES_ACTE.update({'contrat': 'Contrat ou conditions générales'})
 NATURE_REGISTRE.update({'contrat': 'contrat'})
+# 5.6.122 (lot MT2) : actes du cabinet plus précis (modèles d'actes importés : sociétés, cessions, formalités) ; l'ordre sert aussi à la
+# reconnaissance du type d'après le titre (``TITRES_TYPES``, du plus précis au plus général)
+TYPES_ACTE.update({
+    'statuts': 'Statuts', 'pacte_associes': 'Pacte d’associés ou d’actionnaires', 'cession_titres': 'Cession d’actions ou de parts sociales',
+    'cession_fonds': 'Cession de fonds de commerce ou de clientèle', 'cession_pi': 'Cession de droits de propriété intellectuelle',
+    'decisions_associes': 'Décisions d’associés ou procès-verbal', 'operation_capital': 'Augmentation ou réduction de capital',
+    'garantie_passif': 'Garantie d’actif et de passif', 'lettre_intention': 'Lettre d’intention ou protocole d’accord',
+    'confidentialite': 'Accord de confidentialité', 'compte_courant': 'Convention de compte courant d’associé', 'bail': 'Bail',
+    'formalites': 'Formalités (annonce, attestation, déclaration, pouvoir)', 'contrat_travail': 'Contrat de travail ou acte du salarié',
+    'dissolution_liquidation': 'Dissolution ou liquidation amiable', 'capitaux_propres': 'Capitaux propres inférieurs à la moitié du capital',
+    'convention_divorce': 'Convention de divorce par consentement mutuel', 'donnees_personnelles': 'Données personnelles (sous-traitance, registre)',
+    'mise_en_demeure': 'Mise en demeure'})
+NATURE_REGISTRE.update({k: 'contrat' for k in ('statuts', 'pacte_associes', 'cession_titres', 'cession_fonds', 'cession_pi', 'operation_capital',
+                                               'garantie_passif', 'lettre_intention', 'confidentialite', 'compte_courant', 'bail', 'contrat_travail',
+                                               'convention_divorce', 'donnees_personnelles')})
+NATURE_REGISTRE.update({'dissolution_liquidation': 'autre_document', 'capitaux_propres': 'autre_document'})
+NATURE_REGISTRE.update({'decisions_associes': 'autre_document', 'formalites': 'autre_document', 'mise_en_demeure': 'courrier'})
+TITRES_TYPES = (
+    # séries d'actes d'une même opération (le nom du DOSSIER d'origine compte : « SAS - Dissolution amiable », « … Perte moitié capital »)
+    ('dissolution_liquidation', r'\bdissolution\b(?! (?:du|de leur) mariage)|liquidation amiable|\bliquidateur|boni de liquidation|cloture (?:des operations )?de (?:la )?liquidation'),
+    ('capitaux_propres', r'perte (?:de )?(?:la )?moitiee? (?:du )?capital|capitaux propres (?:inferieurs|devenus)|moitiee? du capital social'),
+    ('garantie_passif', r'garantie d.actif|garantie de passif|garantie d.actif et de passif'),
+    ('pacte_associes', r'pacte d.(?:associes|actionnaires)|shareholders.? agreement'),
+    ('operation_capital', r'(?:augmentation|reduction) (?:de|du) capital'),
+    ('decisions_associes', r'convocation a l.assemblee|feuille de presence|vote a distance|document unique de vote|procuration a l.assemblee'
+                           r'|projets? de (?:resolution|decision)|rapport du (?:president|gerant)|associe unique|approbation des comptes|\bagoa?\b|proces.verbal|assemblee generale|decisions? (?:de l.associe|des associes|unanimes|collectives)|\bdae\b|\bpv\b|\bag[eo]\b'),
+    ('cession_titres', r'cession (?:d.actions|de parts|de titres|des titres|des actions|des parts|de droits sociaux)|ordre de mouvement|share purchase'
+                       r'|ratification de la cession|consentement (?:du conjoint|de l.epou)'),
+    ('convention_divorce', r'convention de divorce|divorce par consentement mutuel|divorce sans juge'),
+    ('donnees_personnelles', r'sous.?traitance (?:des donnees|rgpd)|\brgpd\b|donnees personnelles|registre (?:des|de) (?:activites de )?traitements?'),
+    ('contrat_travail', r'accord collectif|referendum d.entreprise|contrat de travail|\bcdi\b|\bcdd\b|lettre de demission|rupture conventionnelle|promesse d.embauche'),
+    ('cession_fonds', r'cession (?:du |de |d.un )?fonds|cession de clientele|presentation de clientele'),
+    ('cession_pi', r'cession (?:de|des) (?:droits d.auteur|droits de propriete|marques?|brevets?|logiciels?|dessins? (?:ou|et) modeles?)'
+                   r'|licence de marque'),
+    ('compte_courant', r'compte courant'),
+    ('lettre_intention', r'lettre d.intention|protocole d.accord|term sheet|memorandum of understanding'),
+    ('confidentialite', r'accord de confidentialite|engagement de confidentialite|non.divulgation|\bnda\b'),
+    ('statuts', r'\bstatuts\b'),
+    ('bail', r'\bbail\b'),
+    ('formalites', r'annonce legale|avis de constitution|attestation|declaration (?:de non.condamnation|des beneficiaires)|liste des souscripteurs'
+                   r'|pouvoirs? pour|note de formalites|check.?list|notification d.un projet de nantissement|support d.annonces legales'
+                   r'|avis de publicite|envoi a l.enregistrement'),
+    ('courrier', r'lettre.avis|^courrier\b|\bcourrier d.avocat|\blettre (?:au|aux|a la|a l.|de notification|recommandee)|prise (?:d.)?acte'),
+    ('mise_en_demeure', r'mise en demeure'),
+)
 ETATS = {'brouillon': 'À valider', 'valide': 'Validé', 'remplace': 'Remplacé par une version plus récente', 'retire': 'Retiré'}
 ROLES_IMPORT = ('administrateur', 'avocat')
 ROLES_PRODUCTION = ('administrateur', 'avocat', 'assistant')
@@ -118,7 +163,10 @@ def _ouvrir(raw):
     for nom, data in parts.items():
         if nom.endswith(('.xml', '.rels')):
             racine = _xml(data)
-            if nom.endswith('.rels') and any(str(el.get('TargetMode', '')).lower() == 'external' for el in racine.iter()):
+            # 5.6.122 (lot MT) : un lien hypertexte externe n'est jamais chargé par Word (il s'ouvre au clic) : admis ; toute autre ressource
+            # externe (modèle attaché, image ou objet distant, cadre) reste refusée
+            if nom.endswith('.rels') and any(str(el.get('TargetMode', '')).lower() == 'external'
+                                             and not str(el.get('Type', '')).endswith('/hyperlink') for el in racine.iter()):
                 raise ModeleRefuse('relation_externe')
     return infos, parts
 
@@ -196,6 +244,20 @@ def _noeud_simple(noeud):
     return nature
 
 
+def base(nom):
+    """5.6.122 (lot MT) : « denomination__2 » est une autre zone du MÊME champ « denomination » (une information répétée dans l'acte :
+    une seule question, la même valeur partout)."""
+    return re.sub(r'__\d+$', '', str(nom))
+
+
+def champs_de(noms):
+    out = []
+    for n in noms:
+        if base(n) not in out:
+            out.append(base(n))
+    return out
+
+
 def _zones(doc, remplie=False):
     """Zones axh du texte de ``word/document.xml`` : liste de dict (nom, nature, début, fin, élément)."""
     p, racine = _prefixe(doc)
@@ -209,7 +271,9 @@ def _zones(doc, remplie=False):
             raise ModeleRefuse('xml_invalide') from None
         z = _zone(el, remplie)
         if z:
-            zones.append({'nom': z[0], 'nature': z[1], 'debut': debut, 'fin': fin, 'element': z[2]})
+            alias = el.find('./%ssdtPr/%salias' % (WT, WT))
+            zones.append({'nom': z[0], 'nature': z[1], 'debut': debut, 'fin': fin, 'element': z[2],
+                          'libelle': (alias.get(WT + 'val') or '')[:120] if alias is not None else ''})
     for a, b in zip(zones, zones[1:]):
         if b['debut'] < a['fin']:
             raise ModeleRefuse('zone_complexe')        # zone axh dans une zone axh
@@ -220,7 +284,7 @@ def _zones(doc, remplie=False):
 
 
 def _valeurs(valeurs, attendus):
-    if not isinstance(valeurs, dict) or len(valeurs) > 100:
+    if not isinstance(valeurs, dict) or len(valeurs) > 300:
         raise ModeleRefuse('valeurs_invalides')
     total = 0
     for k, v in valeurs.items():
@@ -263,7 +327,7 @@ def remplir(raw, valeurs):
     except UnicodeDecodeError:
         raise ModeleRefuse('encodage_non_pris_en_charge') from None
     p, zones = _zones(doc)
-    _valeurs(valeurs, [z['nom'] for z in zones])
+    _valeurs(valeurs, champs_de(z['nom'] for z in zones))
     morceaux, curseur = [], 0
     for z in zones:
         fragment = doc[z['debut']:z['fin']]
@@ -271,7 +335,7 @@ def remplir(raw, valeurs):
         if not m:
             raise ModeleRefuse('zone_complexe')
         prototype = m.group(2).strip()
-        lignes = _lignes(valeurs[z['nom']])
+        lignes = _lignes(valeurs[base(z['nom'])])
         if z['nature'] == 'inline' and len(lignes) > 1:
             raise ModeleRefuse('saut_dans_champ_inline')
         nouveau = fragment[:m.start(2)] + ''.join(_copie(prototype, p, t) for t in lignes) + fragment[m.end(2):]
@@ -285,7 +349,7 @@ def remplir(raw, valeurs):
     with zipfile.ZipFile(out, 'w') as zout:
         for i in infos:
             zout.writestr(i, document if i.filename == 'word/document.xml' else parts[i.filename])
-    return {'bytes': out.getvalue(), 'template_sha256': hashlib.sha256(bytes(raw)).hexdigest(), 'fields': sorted(z['nom'] for z in zones),
+    return {'bytes': out.getvalue(), 'template_sha256': hashlib.sha256(bytes(raw)).hexdigest(), 'fields': sorted(champs_de(z['nom'] for z in zones)),
             'changed_parts': ['word/document.xml'], 'preserved_parts': {k: hashlib.sha256(v).hexdigest() for k, v in parts.items() if k != 'word/document.xml'}}
 
 
@@ -337,12 +401,12 @@ def controler(raw_modele, raw_sortie, valeurs):
     if _sans_zones(doc_m, zm) != _sans_zones(doc_s, zs):
         constats.append({'code': 'texte_fixe', 'libelle': 'Le texte hors des zones a changé'})
     proto = {z['nom']: z for z in zm}
-    if sorted(proto) != sorted(z['nom'] for z in zs) or set(proto) != set(valeurs or {}):
+    if sorted(proto) != sorted(z['nom'] for z in zs) or set(champs_de(proto)) != set(valeurs or {}):
         constats.append({'code': 'zones', 'libelle': 'Les zones du document produit ne correspondent pas au modèle'})
     for z in zs:
-        if z['nom'] not in proto or z['nom'] not in (valeurs or {}):
+        if z['nom'] not in proto or base(z['nom']) not in (valeurs or {}):
             continue
-        attendu = _lignes(valeurs[z['nom']])
+        attendu = _lignes(valeurs[base(z['nom'])])
         fragment = ET.fromstring('<axh-enveloppe %s>%s</axh-enveloppe>' % (_declarations(_prefixe(doc_s)[1]), doc_s[z['debut']:z['fin']]))[0]
         noeuds = list(fragment.find(WT + 'sdtContent'))
         textes = [''.join(t.text or '' for t in n.iter(WT + 't')) for n in noeuds]
@@ -381,7 +445,11 @@ def inspecter(raw):
                            (b'footnoteReference', 'notes'), (b'w:ins ', 'suivi des modifications'), (b'commentReference', 'commentaires')):
         if motif in corps and libelle not in infos:
             infos.append(libelle)
-    return {'champs': [z['nom'] for z in zones],
+    libelles = {}
+    for z in zones:
+        if z['libelle'] and base(z['nom']) not in libelles:
+            libelles[base(z['nom'])] = z['libelle']
+    return {'champs': champs_de(z['nom'] for z in zones), 'libelles': libelles,
             'zones': [{'nom': z['nom'], 'nature': z['nature'], 'style': (z['element'].find('.//%spStyle' % WT).get(WT + 'val') if z['element'].find('.//%spStyle' % WT) is not None else ''),
                        'exemple': ''.join(t.text or '' for t in z['element'].iter(WT + 't'))[:200]} for z in zones],
             'textes_fixes': fixes, 'conserves': infos, 'parties': sorted(parts),
@@ -533,7 +601,8 @@ def _public(row):
     return {'id': row['id'], 'nom': row['nom'], 'type_acte': row['type_acte'], 'type_label': TYPES_ACTE.get(row['type_acte'], ''), 'droit': row['droit'],
             'juridiction': row['juridiction'], 'variante': row['variante'], 'version': row['version'], 'sha256': row['sha256'], 'etat': row['etat'],
             'etat_label': ETATS.get(row['etat'], row['etat']), 'champs': analyse.get('champs', []), 'zones': analyse.get('zones', []),
-            'textes_fixes': analyse.get('textes_fixes', []), 'conserves': analyse.get('conserves', []), 'exemple': bool(row.get('exemple'))}
+            'textes_fixes': analyse.get('textes_fixes', []), 'conserves': analyse.get('conserves', []), 'exemple': bool(row.get('exemple')),
+            'libelles': analyse.get('libelles', {})}
 
 
 def _nom_fichier(type_acte, titre, version, quand):
@@ -796,7 +865,8 @@ def section_html(desk, prefix, owner, role):
                        '<button class="ax-btn" type="submit">Valider ce modèle</button><p class="v109-etat" role="status" aria-live="polite"></p></form>') % (
                 e(api + p['id'] + '/valider', quote=True), e(p['sha256'], quote=True))
         elif p['etat'] == 'valide' and role in ROLES_PRODUCTION:
-            champs = ''.join('<label>%s<textarea name="champ:%s" rows="2" required></textarea></label>' % (e(c), e(c, quote=True)) for c in p['champs'])
+            libelles = p.get('libelles') or {}
+            champs = ''.join('<label>%s<textarea name="champ:%s" rows="2" required></textarea></label>' % (e(libelles.get(c) or c), e(c, quote=True)) for c in p['champs'])
             actions = ('<details class="v109-produire"><summary class="ax-btn ghost">Produire un acte avec ce modèle</summary><form class="v109-form" data-v109="produire" '
                        'data-v109-api="%s"><label>Dossier<select name="dossier" required><option value="">Choisir…</option>%s</select></label><label>Titre<input name="titre" '
                        'maxlength="160"></label>%s<button class="ax-btn" type="submit">Produire et contrôler</button><p class="v109-etat" role="status" aria-live="polite">'

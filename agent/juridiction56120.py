@@ -58,7 +58,8 @@ SETTING_ANCIEN = 'bibliotheque5640:droit'   # réglage « droit par défaut » d
 PREFIXE = 'm56120/juridiction/'
 DROIT_PAR_DEFAUT = 'FR'
 DROITS_PRIS_EN_CHARGE = ('FR', 'CA-QC')     # les autres systèmes de ``droits56108.SYSTEMES`` restent dans la bibliothèque des modèles
-DROITS_CADRAGE = ('DE', 'ES', 'UK-EAW', 'US')   # 5.6.121 (lot CJ, CJ2) : cadrage de l'IA seulement, aucun module métier vérifié
+DROITS_TELECHARGEABLES = ('BE', 'CH', 'CA-ON', 'CA-BC', 'CA-AB', 'CA-SK', 'CA-MB', 'CA-NB', 'CA-NS', 'CA-PE', 'CA-NL', 'CA-YT', 'CA-NT', 'CA-NU', 'CA-FED')
+DROITS_CADRAGE = ('DE', 'ES', 'UK-EAW', 'US', 'FI') + DROITS_TELECHARGEABLES   # 5.6.121 (lot CJ, CJ2) : cadrage de l'IA seulement, aucun module métier vérifié
 DROITS_CABINET = DROITS_PRIS_EN_CHARGE + DROITS_CADRAGE   # choix exprès possibles (cabinet, dossier)
 NOTE_CADRAGE = 'assistance générale, aucun module vérifié pour ce droit'
 # 5.6.121 (lot PE) : écrans propres au Québec et à la France (profil territorial, inscriptions aux taxes canadiennes, registres, Charte de la
@@ -119,10 +120,26 @@ def _profil_cadrage(code, libelle_, pays, fuseau_, devise, locale, donnees, lang
 
 
 PROFILS.update({
+    'BE': _profil_cadrage('BE', 'Droit belge', 'BE', 'Europe/Brussels', 'EUR', 'fr-BE', 'RGPD et droit belge à vérifier', 'fr'),
+    'CH': _profil_cadrage('CH', 'Droit suisse', 'CH', 'Europe/Zurich', 'CHF', 'fr-CH', 'LPD et régime cantonal à vérifier', 'fr'),
+    'CA-ON': _profil_cadrage('CA-ON', 'Droit de l’Ontario (Canada)', 'CA', 'America/Toronto', 'CAD', 'en-CA', 'Régime territorial et fédéral à vérifier', 'en'),
+    'CA-BC': _profil_cadrage('CA-BC', 'Droit de la Colombie-Britannique (Canada)', 'CA', 'America/Vancouver', 'CAD', 'en-CA', 'Régime territorial et fédéral à vérifier', 'en'),
+    'CA-AB': _profil_cadrage('CA-AB', 'Droit de l’Alberta (Canada)', 'CA', 'America/Edmonton', 'CAD', 'en-CA', 'Régime territorial et fédéral à vérifier', 'en'),
+    'CA-SK': _profil_cadrage('CA-SK', 'Droit de la Saskatchewan (Canada)', 'CA', 'America/Regina', 'CAD', 'en-CA', 'Régime territorial et fédéral à vérifier', 'en'),
+    'CA-MB': _profil_cadrage('CA-MB', 'Droit du Manitoba (Canada)', 'CA', 'America/Winnipeg', 'CAD', 'en-CA', 'Régime territorial et fédéral à vérifier', 'en'),
+    'CA-NB': _profil_cadrage('CA-NB', 'Droit du Nouveau-Brunswick (Canada)', 'CA', 'America/Moncton', 'CAD', 'en-CA', 'Régime territorial et fédéral à vérifier', 'en'),
+    'CA-NS': _profil_cadrage('CA-NS', 'Droit de la Nouvelle-Écosse (Canada)', 'CA', 'America/Halifax', 'CAD', 'en-CA', 'Régime territorial et fédéral à vérifier', 'en'),
+    'CA-PE': _profil_cadrage('CA-PE', 'Droit de l’Île-du-Prince-Édouard (Canada)', 'CA', 'America/Halifax', 'CAD', 'en-CA', 'Régime territorial et fédéral à vérifier', 'en'),
+    'CA-NL': _profil_cadrage('CA-NL', 'Droit de Terre-Neuve-et-Labrador (Canada)', 'CA', 'America/St_Johns', 'CAD', 'en-CA', 'Régime territorial et fédéral à vérifier', 'en'),
+    'CA-YT': _profil_cadrage('CA-YT', 'Droit du Yukon (Canada)', 'CA', 'America/Whitehorse', 'CAD', 'en-CA', 'Régime territorial et fédéral à vérifier', 'en'),
+    'CA-NT': _profil_cadrage('CA-NT', 'Droit des Territoires du Nord-Ouest (Canada)', 'CA', 'America/Yellowknife', 'CAD', 'en-CA', 'Régime territorial et fédéral à vérifier', 'en'),
+    'CA-NU': _profil_cadrage('CA-NU', 'Droit du Nunavut (Canada)', 'CA', 'America/Iqaluit', 'CAD', 'en-CA', 'Régime territorial et fédéral à vérifier', 'en'),
+    'CA-FED': _profil_cadrage('CA-FED', 'Droit fédéral canadien (périmètre fédéral seulement)', 'CA', 'America/Toronto', 'CAD', 'en-CA', 'Régime territorial et fédéral à vérifier', 'en'),
     'DE': _profil_cadrage('DE', 'Droit allemand', 'DE', 'Europe/Berlin', 'EUR', 'de-DE', 'RGPD', 'de'),
     'ES': _profil_cadrage('ES', 'Droit espagnol', 'ES', 'Europe/Madrid', 'EUR', 'es-ES', 'RGPD', 'es'),
     'UK-EAW': _profil_cadrage('UK-EAW', 'Droit anglais (Angleterre et pays de Galles)', 'GB', 'Europe/London', 'GBP', 'en-GB', 'UK GDPR', 'en'),
     'US': _profil_cadrage('US', 'Droit des États-Unis (État à préciser)', 'US', 'America/New_York', 'USD', 'en-US', 'selon l’État et le domaine', 'en'),
+    'FI': _profil_cadrage('FI', 'Droit finlandais', 'FI', 'Europe/Helsinki', 'EUR', 'fi-FI', 'RGPD', 'fi'),   # 5.6.122 (lot FI)
 })
 
 
@@ -134,6 +151,8 @@ def _depuis_les_packs():
     except Exception:   # noqa: BLE001
         return
     for code in DROITS_CADRAGE:
+        if code in DROITS_TELECHARGEABLES:
+            continue
         try:
             p = lire_piece(code, 'profil')
         except Exception:   # noqa: BLE001
@@ -169,6 +188,8 @@ MESSAGES = {
     'introuvable': 'Dossier introuvable, ou non accessible avec vos droits.',
     'requete_trop_longue': 'Demande trop longue.',
     'droit_inchange': 'Ce droit est déjà celui du cabinet : rien n’a été modifié.',
+    'trop_de_droits': 'Trois droits secondaires au plus.',
+    'second_droit_identique': 'Le second droit doit être différent du premier.',
 }
 STATUTS = {'role_insuffisant': '403 Forbidden', 'profil_role_insuffisant': '403 Forbidden', 'origine_ou_csrf_refuse': '403 Forbidden', 'introuvable': '404 Not Found',
            'version_perimee': '409 Conflict', 'requete_trop_longue': '413 Payload Too Large'}
@@ -192,8 +213,19 @@ def ensure_schema(desk):
     """Table additive des droits par dossier ; reprise de l'ancien réglage de la bibliothèque (une fois, rien n'est réécrit ni supprimé)."""
     cle = _cle_schema(desk)
     if cle in _PRETS:
-        return
+        # Un bureau recréé peut réutiliser la clé d’une connexion fermée.
+        # Contrôler la structure réelle avant d'utiliser l'indicateur en mémoire.
+        presentes = {r[1] for r in desk.db.execute('PRAGMA table_info(juridiction56120_dossiers)')}
+        if {'matter', 'droit', 'version', 'secondaire'} <= presentes:
+            return
+        _PRETS.discard(cle)
     desk.db.executescript(SCHEMA)
+    try:   # 5.6.122 (lot DM, DM2) : second droit d'un dossier mixte (colonne additive, vide = un seul droit)
+        colonnes = {r[1] for r in desk.db.execute('PRAGMA table_info(juridiction56120_dossiers)')}
+        if 'secondaire' not in colonnes:
+            desk.db.execute("ALTER TABLE juridiction56120_dossiers ADD COLUMN secondaire TEXT NOT NULL DEFAULT ''")
+    except Exception:   # noqa: BLE001 — base en lecture seule : le dossier garde un seul droit
+        pass
     try:
         if desk.settings(SETTING, None) is None:
             etat = _etat(desk)
@@ -280,6 +312,111 @@ def droit_dossier(desk, matter_id):
 def droit(desk, matter_id=None):
     """Droit qui s'applique : celui du dossier, sinon celui du cabinet."""
     return droit_dossier(desk, matter_id) or droit_cabinet(desk)
+
+
+# ------------------------------------------------------------------------------------------------ 5.6.122 (lot DM) : deux droits
+SETTING_SECONDAIRES = 'juridiction56122:secondaires'
+MAX_SECONDAIRES = 3
+
+
+def _secondaires_bruts(desk):
+    try:
+        brut = desk.settings(SETTING_SECONDAIRES, None)
+    except Exception:   # noqa: BLE001
+        brut = None
+    brut = brut if isinstance(brut, dict) else {}
+    codes = [str(c) for c in brut.get('codes') or [] if isinstance(c, str)]
+    version = int(brut.get('version') or 0) if str(brut.get('version') or '0').isdigit() else 0
+    return {'codes': codes, 'version': version, 'cle': str(brut.get('cle') or ''), 'modifie_par': str(brut.get('modifie_par') or ''),
+            'modifie_le': str(brut.get('modifie_le') or '')}
+
+
+def droits_secondaires_cabinet(desk):
+    """DM1 : droits pratiqués en plus du droit principal (analyses, recherches, dossiers mixtes). La devise, les taxes, la facturation et le
+    fuseau suivent toujours le droit principal. Un droit devenu indisponible (pack retiré ou désactivé) n'est plus rendu ; rien n'est effacé."""
+    principal = droit_cabinet(desk)
+    out = []
+    for c in _secondaires_bruts(desk)['codes']:
+        if c != principal and c not in out and disponible(desk, c):
+            out.append(c)
+    return out[:MAX_SECONDAIRES]
+
+
+def droits_pratiques(desk):
+    """Droit principal puis droits secondaires du cabinet."""
+    return [droit_cabinet(desk)] + droits_secondaires_cabinet(desk)
+
+
+def droit_secondaire_dossier(desk, matter_id):
+    """DM2 : second droit d'un dossier mixte (``''`` : un seul droit)."""
+    mid = str(matter_id or '').strip()
+    if not mid:
+        return ''
+    try:
+        row = desk.db.execute('SELECT secondaire FROM juridiction56120_dossiers WHERE matter=?', (mid,)).fetchone()
+    except Exception:   # noqa: BLE001 — colonne ou table absente : un seul droit
+        return ''
+    code = str((row[0] if row else '') or '')
+    return code if code in DROITS_CABINET and code != droit(desk, mid) and disponible(desk, code) else ''
+
+
+def droits(desk, matter_id=None):
+    """Droits qui s'appliquent au dossier : ``[principal]`` ou ``[principal, second]`` (dossier mixte)."""
+    premier = droit(desk, matter_id)
+    second = droit_secondaire_dossier(desk, matter_id) if matter_id else ''
+    return [premier, second] if second else [premier]
+
+
+def enregistrer_droits_secondaires(desk, owner, role, data):
+    """Administrateur ; ``data`` : ``codes`` (liste, au plus trois), ``version`` (attendue), ``cle`` (idempotence)."""
+    if role != 'administrateur':
+        raise Stop('role_insuffisant')
+    cle = str(data.get('cle') or '')
+    if not _cle_ok(cle):
+        raise Stop('cle_requise')
+    actuel = _secondaires_bruts(desk)
+    brut = data.get('codes')
+    if isinstance(data.get('pratique'), dict):   # formulaire : une case par droit (``pratique.ES`` cochée)
+        brut = [c for c in DROITS_CABINET if data['pratique'].get(c) is True]
+    if isinstance(brut, str):
+        brut = [x for x in brut.split(',') if x]
+    if not isinstance(brut, list):
+        brut = []
+    principal = droit_cabinet(desk)
+    codes = []
+    for c in brut:
+        c = str(c or '').strip()
+        if not c or c == principal or c in codes:
+            continue
+        if not disponible(desk, c):
+            raise Stop('droit_non_pris_en_charge')
+        codes.append(c)
+    if len(codes) > MAX_SECONDAIRES:
+        raise Stop('trop_de_droits')
+    if actuel['cle'] == cle:
+        if actuel['codes'] != codes or actuel['modifie_par'] != str(owner or '')[:120]:
+            raise Stop('version_perimee')
+        return {'codes': codes, 'version': actuel['version'], 'message': _message_secondaires(codes)}
+    try:
+        attendue = int(data.get('version'))
+    except (TypeError, ValueError):
+        raise Stop('version_perimee') from None
+    if attendue != actuel['version']:
+        raise Stop('version_perimee')
+    from .pause5629 import checkpoint
+    checkpoint(desk)
+    etat = {'codes': codes, 'version': actuel['version'] + 1, 'cle': cle, 'modifie_par': str(owner or '')[:120], 'modifie_le': _maintenant()}
+    desk.db.execute('INSERT OR REPLACE INTO settings VALUES (?,?)', (SETTING_SECONDAIRES, json.dumps(etat, ensure_ascii=False)))
+    desk.db.commit()
+    desk.audit('juridiction56122_droits_secondaires', {'avant': actuel['codes'], 'apres': codes, 'version': etat['version'], 'owner': owner})
+    return {'codes': codes, 'version': etat['version'], 'message': _message_secondaires(codes)}
+
+
+def _message_secondaires(codes):
+    if not codes:
+        return 'Droits pratiqués : droit principal seulement.'
+    return 'Droits secondaires enregistrés : %s. La devise, les taxes, la facturation et le fuseau suivent le droit principal.' % ', '.join(
+        libelle(c) for c in codes)
 
 
 def profil_du_droit(code):
@@ -465,9 +602,25 @@ def _fuseau_apres(desk, actuel, nouveau):
     return avant, (avant if personnalise else fuseau_du_droit(nouveau)), personnalise
 
 
+def disponible(desk, code):
+    if code not in DROITS_CABINET:
+        return False
+    if code != 'FR' and desk is not None:   # 5.6.122 (lot PT1) : un pack désactivé n'est plus proposé (rien n'est supprimé)
+        try:
+            from .droit56122 import desactives
+            if code in desactives(desk):
+                return False
+        except Exception:   # noqa: BLE001 — réglage illisible : le pack reste proposé
+            pass
+    if code not in DROITS_TELECHARGEABLES:
+        return True
+    from . import packs56121 as P
+    return P._complet(P.origine(desk, code))
+
+
 def apercu(desk, nouveau):
     """Écran « ce qui change / ce qui ne change pas » pour passer le cabinet au droit ``nouveau`` (aucune écriture)."""
-    if nouveau not in DROITS_CABINET:
+    if not disponible(desk, nouveau):
         raise Stop('droit_non_pris_en_charge')
     actuel = droit_cabinet(desk)
     a, n = profil_du_droit(actuel), profil_du_droit(nouveau)
@@ -522,9 +675,11 @@ def enregistrer_droit_cabinet(desk, owner, role, data):
         raise Stop('cle_requise')
     actuel = _etat(desk)
     if actuel['cle'] == cle:
+        if actuel['droit'] != data.get('droit') or actuel['modifie_par'] != str(owner or '')[:120]:
+            raise Stop('version_perimee')
         return {**actuel, 'message': 'Droit applicable du cabinet : %s.' % libelle(actuel['droit'])}
     nouveau = str(data.get('droit') or '')
-    if nouveau not in DROITS_CABINET:
+    if not disponible(desk, nouveau):
         raise Stop('droit_non_pris_en_charge')
     try:
         attendue = int(data.get('version'))
@@ -583,7 +738,8 @@ def etat_dossier(desk, matter_id):
     except Exception:   # noqa: BLE001
         row = None
     propre = str(row[0]) if row and row[0] in DROITS_CABINET else ''
-    return {'droit': propre, 'effectif': propre or droit_cabinet(desk), 'version': int(row[1]) if row else 0, 'cabinet': droit_cabinet(desk)}
+    return {'droit': propre, 'effectif': propre or droit_cabinet(desk), 'version': int(row[1]) if row else 0, 'cabinet': droit_cabinet(desk),
+            'secondaire': droit_secondaire_dossier(desk, matter_id)}
 
 
 def enregistrer_droit_dossier(desk, owner, role, matter_id, data):
@@ -595,12 +751,17 @@ def enregistrer_droit_dossier(desk, owner, role, matter_id, data):
     cle = str(data.get('cle') or '')
     if not _cle_ok(cle):
         raise Stop('cle_requise')
-    row = desk.db.execute('SELECT droit, version, cle FROM juridiction56120_dossiers WHERE matter=?', (mid,)).fetchone()
+    row = desk.db.execute('SELECT droit, version, cle, modifie_par, secondaire FROM juridiction56120_dossiers WHERE matter=?', (mid,)).fetchone()
+    secondaire = str(data.get('secondaire') or '')      # 5.6.122 (lot DM, DM2) : dossier mixte ; absent : le second droit est retiré
     if row and row[2] == cle:
+        if row[0] != (data.get('droit') or '') or row[3] != str(owner or '')[:120] or str(row[4] or '') != secondaire:
+            raise Stop('version_perimee')
         return {**etat_dossier(desk, mid), 'message': 'Droit applicable du dossier enregistré.'}
     nouveau = str(data.get('droit') or '')
-    if nouveau and nouveau not in DROITS_CABINET:
+    if nouveau and not disponible(desk, nouveau):
         raise Stop('droit_non_pris_en_charge')
+    if secondaire and (not disponible(desk, secondaire) or secondaire == (nouveau or droit_cabinet(desk))):
+        raise Stop('droit_non_pris_en_charge' if not disponible(desk, secondaire) else 'second_droit_identique')
     version = int(row[1]) if row else 0
     try:
         attendue = int(data.get('version', version))
@@ -611,22 +772,26 @@ def enregistrer_droit_dossier(desk, owner, role, matter_id, data):
     from .pause5629 import checkpoint
     checkpoint(desk)
     avant = str(row[0]) if row else ''
-    desk.db.execute('INSERT OR REPLACE INTO juridiction56120_dossiers(matter, droit, version, modifie_par, modifie_le, cle) VALUES(?,?,?,?,?,?)',
-                    (mid, nouveau, version + 1, str(owner or '')[:120], _maintenant(), cle))
+    desk.db.execute('INSERT OR REPLACE INTO juridiction56120_dossiers(matter, droit, version, modifie_par, modifie_le, cle, secondaire) VALUES(?,?,?,?,?,?,?)',
+                    (mid, nouveau, version + 1, str(owner or '')[:120], _maintenant(), cle, secondaire))
     desk.db.commit()
-    desk.audit('juridiction56120_droit_dossier', {'matter': mid, 'avant': avant or 'cabinet', 'apres': nouveau or 'cabinet', 'owner': owner})
+    desk.audit('juridiction56120_droit_dossier', {'matter': mid, 'avant': avant or 'cabinet', 'apres': nouveau or 'cabinet', 'owner': owner,
+                                                  'secondaire': secondaire})
     effectif = nouveau or droit_cabinet(desk)
-    return {**etat_dossier(desk, mid), 'message': 'Droit applicable du dossier : %s%s.' % (libelle(effectif), '' if nouveau else ' (celui du cabinet)')}
+    texte = 'Droit applicable du dossier : %s%s.' % (libelle(effectif), '' if nouveau else ' (celui du cabinet)')
+    if secondaire:
+        texte = 'Dossier mixte : %s et %s.' % (libelle(effectif), libelle(secondaire))
+    return {**etat_dossier(desk, mid), 'message': texte}
 
 
 # ------------------------------------------------------------------------------------------------ écrans
-def _options(actuel, avec_cabinet=None):
+def _options(actuel, avec_cabinet=None, desk=None):
     out = ''
     if avec_cabinet:
         out += '<option value=""%s>Celui du cabinet (%s)</option>' % (' selected' if not actuel else '', e(libelle(avec_cabinet)))
     out += ''.join('<option value="%s"%s>%s</option>' % (c, ' selected' if c == actuel else '', e(PROFILS[c]['libelle'])) for c in DROITS_PRIS_EN_CHARGE)
     out += ''.join('<option value="%s"%s>%s (%s)</option>' % (c, ' selected' if c == actuel else '', e(PROFILS[c]['libelle']), e(NOTE_CADRAGE))
-                   for c in DROITS_CADRAGE)   # 5.6.121 (lot CJ, CJ2)
+                   for c in DROITS_CADRAGE if disponible(desk, c))   # 5.6.121 (lot CJ, CJ2)
     return out
 
 
@@ -648,8 +813,9 @@ def section_html(desk, prefix, role, args=None):
         corps += ('<form class="j120-choix" method="get" action="%s#juridiction56120"><input type="hidden" name="rubrique" value="cabinet">'
                   '<label>Droit applicable du cabinet <select name="droit56120">%s</select></label>'
                   '<button class="ax-btn ghost" type="submit">Voir ce qui change</button></form>') % (
-            e(prefix + '/parametres', quote=True), _options(demande if demande in DROITS_CABINET else actuel))
-        if demande in DROITS_CABINET and demande != actuel:
+            e(prefix + '/parametres', quote=True), _options(demande if disponible(desk, demande) else actuel, desk=desk))
+        corps += '<a class="ax-btn ghost" href="%s">Télécharger les packs de droit depuis GitHub</a>' % e(prefix + '/packs-de-droit', quote=True)
+        if disponible(desk, demande) and demande != actuel:
             a = apercu(desk, demande)
             lignes = ''.join('<tr><th scope="row">%s</th><td>%s</td><td>%s</td><td>%s</td></tr>' % (
                 e(x['rubrique']), e(x['avant']), e(x['apres']), e(x['note'])) for x in a['change'])
@@ -667,6 +833,7 @@ def section_html(desk, prefix, role, args=None):
                 e(prefix + '/parametres?rubrique=cabinet#juridiction56120', quote=True))
     else:
         corps += '<p class="ax-muted">Seul un administrateur peut changer le droit applicable du cabinet.</p>'
+    corps += pratiques_html(desk, role)   # 5.6.122 (lot DM, DM1)
     if cadrage_seulement(actuel):   # 5.6.121 (lot PE) : limite annoncée ; profil du cabinet (Québec, France) et Charte de la langue française masqués
         from .premiere_impression56121 import bandeau_html as _bandeau121
         return ('<section class="ax-card j120" id="juridiction56120"><h2>Droit applicable</h2>%s%s%s%s<p class="ax-muted" data-pe121-masque="profil">%s</p>'
@@ -687,6 +854,40 @@ def section_html(desk, prefix, role, args=None):
     return ('<section class="ax-card j120" id="juridiction56120"><h2>Droit applicable</h2>%s%s%s</section>') % (resume, note, corps) + suite
 
 
+def pratiques_html(desk, role):
+    """DM1 : « Droits pratiqués » — droit principal (devise, taxes, facturation, fuseau) et droits secondaires (analyses et recherches)."""
+    principal = droit_cabinet(desk)
+    actuels = droits_secondaires_cabinet(desk)
+    candidats = [c for c in DROITS_CABINET if c != principal and disponible(desk, c)]
+    lib = lambda c: PROFILS[c]['libelle'] if c in PROFILS else libelle(c)   # noqa: E731
+    resume = ('<p data-j122-pratiques="%s"><span>Droit principal : %s.</span> <span>%s</span></p>') % (
+        e(','.join([principal] + actuels), quote=True), e(lib(principal)),
+        e('Droits secondaires : %s.' % ', '.join(lib(c) for c in actuels)) if actuels else e('Aucun droit secondaire.'))
+    aide = ('<p class="ax-muted">Un droit secondaire sert aux analyses, aux recherches et aux dossiers mixtes (par exemple un cabinet '
+            'franco-espagnol). La devise, les taxes, la facturation et le fuseau suivent toujours le droit principal.</p>')
+    formulaire = ''
+    if role == 'administrateur' and candidats:
+        cases = ''.join('<label class="j122-case"><input type="checkbox" name="pratique.%s"%s> %s</label><small class="ax-muted j122-aide">%s</small>' % (
+            e(c, quote=True), ' checked' if c in actuels else '', e(lib(c)),
+            e(NOTE_CADRAGE[:1].upper() + NOTE_CADRAGE[1:] if cadrage_seulement(c) else 'Modules vérifiés pour ce droit (délais, sources, modèles)'))
+            for c in candidats)
+        formulaire = ('<form class="d97-form j122-pratiques" data-d97-api="%spratiques" data-d97-apres="recharger" novalidate>'
+                      '<input type="hidden" name="cle" value="%s"><input type="hidden" name="version" value="%d">'
+                      '<fieldset><legend>Droits secondaires (trois au plus)</legend>%s</fieldset>'
+                      '<div class="d98-actions"><button class="ax-btn" type="submit">Enregistrer les droits pratiqués</button>'
+                      '<span class="d97-statut" role="status" aria-live="polite"></span></div></form>') % (
+            e(PREFIXE, quote=True), secrets.token_hex(12), _secondaires_bruts(desk)['version'], cases)
+    return '<div class="j122-bloc" id="droits-pratiques56122"><h3>Droits pratiqués</h3>%s%s%s</div>' % (resume, aide, formulaire)
+
+
+def _options_second(actuel, premier, desk):
+    out = '<option value=""%s>Aucun (un seul droit)</option>' % (' selected' if not actuel else '')
+    for c in DROITS_CABINET:
+        if c != premier and disponible(desk, c):
+            out += '<option value="%s"%s>%s</option>' % (c, ' selected' if c == actuel else '', e(PROFILS[c]['libelle'] if c in PROFILS else libelle(c)))
+    return out
+
+
 def montage_fiche(desk, acteur, prefix, m):
     """Onglet Juridiction de la fiche du dossier : carte « Droit applicable » ; ne lève jamais (le reste de l'onglet reste utilisable)."""
     try:
@@ -702,25 +903,33 @@ def montage_fiche(desk, acteur, prefix, m):
             lib = libelle_affiche(etat['effectif'])
             texte = 'Ce dossier relève du %s.' % (lib[:1].lower() + lib[1:])
             suit = '' if etat['droit'] else ' <span>Il suit le droit du cabinet.</span>'
-        else:   # FR et CA-QC : texte d'avant, inchangé
-            texte = ('Ce dossier relève du %s.' % libelle(etat['effectif']).lower()) + ('' if etat['droit'] else ' Il suit le droit du cabinet.')
-            suit = ''
+        else:   # FR et CA-QC : même texte, en deux phrases séparées (5.6.122 : chacune traduite à la sortie, comme ci-dessus)
+            texte = 'Ce dossier relève du %s.' % libelle(etat['effectif']).lower()
+            suit = '' if etat['droit'] else ' <span>Il suit le droit du cabinet.</span>'
         formulaire = ''
         if a.role in ('administrateur', 'avocat'):
             formulaire = ('<form class="d97-form d98-form j120-dossier" data-d97-api="%s" data-d97-apres="recharger" novalidate>'
                           '<input type="hidden" name="cle" value="%s"><input type="hidden" name="version" value="%d">'
                           '<label class="d98-champ">Droit applicable<select name="droit">%s</select><span class="d97-erreur" data-erreur="droit" role="alert"></span></label>'
+                          '<label class="d98-champ">Second droit (dossier mixte)<select name="secondaire">%s</select>'
+                          '<span class="d97-erreur" data-erreur="secondaire" role="alert"></span></label>'
                           '<div class="d98-actions"><button class="ax-btn" type="submit">Enregistrer</button>'
                           '<span class="d97-statut" role="status" aria-live="polite"></span></div></form>') % (
-                e(PREFIXE + 'dossier/' + quote(mid, safe=''), quote=True), secrets.token_hex(12), etat['version'], _options(etat['droit'], etat['cabinet']))
+                e(PREFIXE + 'dossier/' + quote(mid, safe=''), quote=True), secrets.token_hex(12), etat['version'], _options(etat['droit'], etat['cabinet'], desk),
+                _options_second(etat['secondaire'], etat['effectif'], desk))
         bandeau = ''
         if cadrage_seulement(etat['effectif']):   # 5.6.121 (lot PE)
             from .premiere_impression56121 import bandeau_html as _bandeau121
             bandeau = _bandeau121(desk, 'dossier', code=etat['effectif'])
+        mixte = ''
+        if etat['secondaire']:   # 5.6.122 (lot DM, DM2)
+            l2 = libelle_affiche(etat['secondaire'])
+            mixte = (' <span data-j122-second="%s">Dossier mixte : il relève aussi du %s. Chaque analyse est faite par droit, puis une synthèse '
+                     'signale les points de conflit.</span>') % (e(etat['secondaire'], quote=True), e(l2[:1].lower() + l2[1:]))
         carte = ('<section class="d79-card j120-carte" id="juridiction56120-dossier" aria-labelledby="j120-dossier-t"><div class="d79-card-head">'
-                 '<h2 id="j120-dossier-t">Droit applicable</h2></div>%s<p data-j120-effectif="%s"><span>%s</span>%s</p><p class="ax-muted">Le droit du dossier pilote ses délais, '
+                 '<h2 id="j120-dossier-t">Droit applicable</h2></div>%s<p data-j120-effectif="%s"><span>%s</span>%s%s</p><p class="ax-muted">Le droit du dossier pilote ses délais, '
                  'ses sources, ses modèles et le masquage avant un envoi externe ; la facturation suit le droit du cabinet.</p>%s</section>') % (
-            bandeau, e(etat['effectif'], quote=True), e(texte), suit, formulaire)
+            bandeau, e(etat['effectif'], quote=True), e(texte), suit, mixte, formulaire)
         if cadrage_seulement(etat['effectif']):   # 5.6.121 (lot PE) : ni profil territorial canadien, ni registres du Québec, ni délais QC/FR
             return carte + '<p class="ax-muted" data-pe121-masque="dossier">%s</p>' % e(NOTE_DOSSIER_MASQUE)
     except Exception:   # noqa: BLE001
@@ -766,7 +975,7 @@ def allowed(role, method, api_):
         return action == 'profil' or (action == 'apercu' and role == 'administrateur')
     if method != 'POST':
         return False
-    if action in ('cabinet', 'profil-cabinet'):   # 5.6.120 (lot QA2) : profil du cabinet, administrateur seulement
+    if action in ('cabinet', 'profil-cabinet', 'pratiques'):   # 5.6.120 (lot QA2) : profil du cabinet ; 5.6.122 (DM1) : droits pratiqués
         return role == 'administrateur'
     return (action.startswith('dossier/') or action.startswith('profil-dossier/')) and role in ('administrateur', 'avocat')
 
@@ -805,6 +1014,8 @@ def api(env, desk, auth, prefix, name, args, method):
         data = check_post(env, auth)
         if action == 'cabinet':
             return out(enregistrer_droit_cabinet(desk, owner, role, data))
+        if action == 'pratiques':   # 5.6.122 (lot DM, DM1)
+            return out(enregistrer_droits_secondaires(desk, owner, role, data))
         from urllib.parse import unquote
         if action == 'profil-cabinet' or action.startswith('profil-dossier/'):   # 5.6.120 (lot QA2)
             from . import profil56120 as P

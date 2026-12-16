@@ -257,11 +257,22 @@ def handle(desk, name, data, method='POST', args=None):
     n = name[len('m540/'):]
     args = args or {}
     if n == 'preview' and method == 'POST':
-        out = pseudo540.preview(pseudo_sources(desk.c), data.get('text', ''), data.get('matter', ''))
+        matter = str(data.get('matter') or '').strip()
+        if matter and matter not in {str(m.get('id') or '') for m in _matters(desk)}:   # 5.6.122 : seulement un dossier que la personne voit
+            raise Stop('dossier_inconnu')
+        out = pseudo540.preview(pseudo_sources(desk.c), data.get('text', ''), matter)
         desk.audit('ia540_apercu', {'counts': out['counts']})
         from .transmission56109 import traduire as _traduire56109   # 5.6.109 (lot P) : note et limites de l'aperçu, dans la langue de l'écran
         out.update(note=_traduire56109(out['note']), limites=[_traduire56109(x) for x in out['limites']])
-        return {**out, 'message': 'Aperçu prêt : %d remplacement(s). Rien n’a été envoyé.' % len(out['replacements'])}
+        message = 'Aperçu prêt : %d remplacement(s). Rien n’a été envoyé.' % len(out['replacements'])
+        if out.get('dossier'):   # 5.6.122 : l'aperçu est réellement calculé avec le dossier choisi (ses identités, son exclusion éventuelle)
+            from .hybrid400 import policy as _politique400
+            out['dossier']['exclu'] = matter in set(_politique400(desk.c).get('excluded_matters') or ())
+            message += ' Dossier %s : %d identité(s) propre(s) connue(s), %d masquée(s) dans ce texte.' % (
+                matter, out['dossier']['identites'], out['dossier']['masquees'])
+            if out['dossier']['exclu']:
+                message += ' Ce dossier est exclu de l’IA externe : rien ne partirait pour lui.'
+        return {**out, 'message': message}
     if n == 'sample' and method == 'GET':
         try:
             ident = int(args.get('id', ''))

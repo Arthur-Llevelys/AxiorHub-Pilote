@@ -55,7 +55,7 @@ def p121pk_packs_de_droit(banc, s):
     for morceau in ('Packs de droit', 'Droit allemand', 'Droit espagnol', 'Droit anglais (Angleterre et pays de Galles)', 'Droit des États-Unis',
                     'Droit québécois et canadien (fédéral)', 'Droit français', 'Non relu', 'Importer un pack signé', 'Aucun import en attente.'):
         verifier(morceau.lower() in texte.lower(), '« %s » absent de la page : %r' % (morceau, texte[:800]))   # en-têtes de tableau en capitales (feuille commune)
-    verifier(p.locator('tr[data-pk121-code]').count() == 6, 'six packs attendus')
+    verifier(p.locator('tr[data-pk121-code]').count() == 7, 'sept packs attendus (5.6.122 : FI)')
     _sans_defilement(p, 'liste (1920 × 1080)')
     s.capture(sortie / 'P121pk-liste-1920.png')
     p.click('tr[data-pk121-code="DE"] a')

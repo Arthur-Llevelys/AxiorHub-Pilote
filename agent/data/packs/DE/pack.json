@@ -2,7 +2,7 @@
  "schema": 1,
  "piece": "pack",
  "code": "DE",
- "version": 1,
+ "version": 2,
  "libelles": {
   "fr": "Droit allemand",
   "en": "German law",
@@ -26,13 +26,55 @@
    "nature": "correspondance",
    "langue": "de",
    "statut_relecture": "non relu"
+  },
+  "trames/demand.txt": {
+   "titre": "Mahnung wegen ausstehender Leistung – Deutschland",
+   "langue": "de",
+   "nature": "correspondance",
+   "statut_relecture": "non relu"
+  },
+  "trames/nda.txt": {
+   "titre": "Vertraulichkeitsvereinbarung – Deutschland",
+   "langue": "de",
+   "nature": "acte_juridique",
+   "statut_relecture": "non relu"
+  },
+  "trames/amendment.txt": {
+   "titre": "Nachtrag zum Vertrag – Deutschland",
+   "langue": "de",
+   "nature": "acte_juridique",
+   "statut_relecture": "non relu"
+  },
+  "trames/review.txt": {
+   "titre": "Interner Prüfvermerk zum Vertrag – Deutschland",
+   "langue": "de",
+   "nature": "note_interne",
+   "statut_relecture": "non relu"
+  },
+  "trames/research.txt": {
+   "titre": "Rechtsvermerk zum Stichtag – Deutschland",
+   "langue": "de",
+   "nature": "consultation",
+   "statut_relecture": "non relu"
+  },
+  "trames/exhibits.txt": {
+   "titre": "Anlagenverzeichnis – Arbeitsfassung – Deutschland",
+   "langue": "de",
+   "nature": "note_interne",
+   "statut_relecture": "non relu"
   }
  },
  "empreintes": {
-  "cadrage.json": "sha256:e16a3663892d6987656ee5b67435e7835d2b88893cbbd4f0b5033eb9a7fb7a57",
-  "metier.json": "sha256:4a739acd9a49cbf32ea0de965a57ad51abd492b225a6b57363a1ce2d56649009",
-  "playbook.json": "sha256:505d209622d4f7179e12c96c43a8e1718a90fb232f499fd54cd96653b1c5b517",
-  "profil.json": "sha256:3f413f528cbb9ab302e156c69ce0ccbc4a029639f3aa78d5cbaa2460c66b6327",
-  "trames/mandantenschreiben.txt": "sha256:f9317db42526b6f53cab25587a2165c1eec807c29c7cecef77ccc04cfd910d2f"
+  "cadrage.json": "sha256:6dd3ca560f9e05419276c925701cceeb85ff6ef984f15a68d252a06988debcd5",
+  "metier.json": "sha256:dc1789c22d44799a64c226fd90f9f536d7e8ed44b1c45c89d8f65a23f075d2dc",
+  "playbook.json": "sha256:72000beb19196f5dca69995601abe997318e8507ab2ee798b650c13879f77d86",
+  "profil.json": "sha256:b38dda0c06cb0a5aaab25799b40ef6041a513cef007f4ff94df0172c47a1413e",
+  "trames/amendment.txt": "sha256:95643e869f3cd2f980f06a5942279900c861b2bcf4e775447c45f75fa3d14ac1",
+  "trames/demand.txt": "sha256:14819ed7a844acd749a6e83f12ea0087e9d47c3fe4269f70d57bf3b11e936c9b",
+  "trames/exhibits.txt": "sha256:9c8445f52ca6537b230ffd56236487a7e149879240a6532323d1d9745641e3ec",
+  "trames/mandantenschreiben.txt": "sha256:f9317db42526b6f53cab25587a2165c1eec807c29c7cecef77ccc04cfd910d2f",
+  "trames/nda.txt": "sha256:53c24398523c461d29be28864912dca25ac24970ebe7c5f67f8fde56274f912f",
+  "trames/research.txt": "sha256:4b65404cf5aeef440f3930f733329b5236c9f8894836e0f165de64a154843de5",
+  "trames/review.txt": "sha256:f7d9e359fe1579cdd06334cb87d4e9a98c7241efc16be62089542050866c11f9"
  }
 }

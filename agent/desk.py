@@ -89,13 +89,16 @@ JOBS |= {'pieces_scan510','pieces_create510'}
 JOBS |= {'edit_personal_event','edit_personal_task'}
 JOBS |= {'routine520','docrequest520','deck530_sync','style550_scan','maildraft5613','task5614'}
 JOBS |= {'office_analysis5684','cession5684_run'}   # 5.6.84
+JOBS |= {'vue_scindee56122'}   # 5.6.122 (lot RW2) : instruction de la vue scindée (voie « modèle »)
+JOBS |= {'modeles56122_dossier'}   # 5.6.122 (lot MT6) : import des nouveaux modèles du dossier du cabinet
 JOBS |= {'document568_run','document568_scan','document568_compile'}
 JOBS |= {'sent568_scan','received568_scan','followup568_prepare','proactive568_cycle','talk568_prepare','news568_collect'}
 
-USER_JOBS = {'office_analysis5684','cession5684_run','prepare_reply','deposit_draft','associate','approve','retry','retry_matter',
+USER_JOBS = {'office_analysis5684','vue_scindee56122','cession5684_run','prepare_reply','deposit_draft','associate','approve','retry','retry_matter',
              'run','chat','assistant_answer','review','prepare_draft','execute_actions',
              'mark_handled','analyze_strategy','build_matrix','draft_act','monitor_matter',
              'ack_signal','snooze_signal','resolve_signal','build_daily_dashboard'}
+USER_JOBS |= {'modeles56122_dossier'}   # 5.6.122 (lot MT6) : « Importer maintenant »
 USER_JOBS |= {'organize_cabinet','classify_portfolio','reconcile_inbox','set_matter_state','confirm_matter','reject_group'}
 USER_JOBS |= {'propose_work_plan','sync_caldav_tasks','apply_work_plan','update_work_task','edit_work_task','schedule_work_task',
               'create_agenda_event','edit_agenda_event','cancel_agenda_event'}
@@ -141,6 +144,13 @@ JOBS |= {'pandoc56118', 'archive56118'}   # 5.6.118 (lot P) : Pandoc télécharg
 USER_JOBS |= {'pandoc56118', 'archive56118'}
 JOBS |= {'moteur_local56118'}   # 5.6.118 (lot E2) : installation du moteur local (llama-server et modèle GGUF, empreintes figées) par l'administrateur
 USER_JOBS |= {'moteur_local56118'}
+JOBS |= {'unsloth_poste56122'}   # 5.6.122 (lot US) : Unsloth Studio sur le poste (script officiel à empreinte contrôlée, modèle vérifié, outils coupés)
+USER_JOBS |= {'unsloth_poste56122'}
+JOBS |= {'reprise56122'}   # 5.6.122 (lot HV, HV2) : reprise après une nouvelle pièce — mesure de l'effet sur les documents du cabinet (sans modèle)
+JOBS |= {'relecture_adverse56122'}   # 5.6.122 (lot HV, HV1) : relecture approfondie par l'IA, voix du confrère adverse (objections ancrées à l'identique)
+USER_JOBS |= {'relecture_adverse56122'}
+JOBS |= {'conduite56122'}   # 5.6.122 (lot HN) : conduite vérifiée d'un travail (négociation en quatre étapes ; moteur interne ou Harness en préversion)
+USER_JOBS |= {'conduite56122'}
 JOBS |= {'qualification56118'}   # 5.6.118 (lot J1) : qualification d'un modèle par tâche sur les cinquante cas fictifs (administrateur ; schémas fermés, une reprise bornée)
 USER_JOBS |= {'qualification56118'}
 JOBS |= {'pilote_messagerie56102'}   # 5.6.102 (lot M) : réponse de Pilote dans la messagerie instantanée (« @pilote », « Résumer »)
@@ -1285,6 +1295,18 @@ class Desk:
         if kind=='voix_piper56118':   # 5.6.118 (lot N2) : téléchargement contrôlé (révision figée, sha256) des voix Piper
             from .piper56118 import job as piper56118_job
             return piper56118_job(self,args)
+        if kind=='reprise56122':   # 5.6.122 (HV2) : reprise après une nouvelle pièce (sans modèle)
+            from .reprise56122 import executer as rp56122_executer
+            return rp56122_executer(self,args)
+        if kind=='conduite56122':   # 5.6.122 (lot HN) : conduite vérifiée (étapes reprises, arrêt réel, livraison contrôlée)
+            from .conduite56122 import executer as hn56122_executer
+            return hn56122_executer(self,args)
+        if kind=='relecture_adverse56122':   # 5.6.122 (HV1) : relecture approfondie par l'IA
+            from .relecture_adverse56122 import executer as ra56122_executer
+            return ra56122_executer(self,args)
+        if kind=='unsloth_poste56122':   # 5.6.122 (lot US) : installation d'Unsloth Studio sur le poste
+            from .unsloth_poste56122 import job as unsloth56122_job
+            return unsloth56122_job(self,args)
         if kind=='moteur_local56118':   # 5.6.118 (lot E2) : téléchargement reprenable, empreintes, extraction sûre, lancement de llama-server, essai fictif
             from .installation_moteur56118 import job as moteur56118_job
             return moteur56118_job(self,args)
@@ -1433,6 +1455,12 @@ class Desk:
         if kind=='assistant_answer':
             from .integration import answer_question
             return answer_question(self,args)
+        if kind=='modeles56122_dossier':   # 5.6.122 (lot MT6) : un passage sur le dossier des modèles du cabinet
+            from .dossier_modeles56122 import executer as dossier_modeles_executer
+            return dossier_modeles_executer(self,args)
+        if kind=='vue_scindee56122':   # 5.6.122 (lot RW2) : propositions du modèle pour la vue scindée
+            from .vue_scindee56122 import executer as vue_scindee_executer
+            return vue_scindee_executer(self,args)
         if kind=='office_analysis5684':   # 5.6.84 : analyse d'une modification pendant l'édition
             from .office_bridge5684 import run_analysis
             return run_analysis(self,args)

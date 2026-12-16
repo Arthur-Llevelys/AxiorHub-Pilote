@@ -31,6 +31,8 @@ from .common import Stop
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS fa56121_releves(id TEXT PRIMARY KEY, nom TEXT NOT NULL, format TEXT NOT NULL, compte TEXT NOT NULL, nature_compte TEXT NOT NULL,
   operations INTEGER NOT NULL DEFAULT 0, doublons INTEGER NOT NULL DEFAULT 0, empreinte TEXT NOT NULL, importe_par TEXT NOT NULL, importe_le TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS fa56122_valeurs_source(operation TEXT PRIMARY KEY, date_source TEXT NOT NULL DEFAULT '', montant_source TEXT NOT NULL DEFAULT '',
+  avertissements TEXT NOT NULL DEFAULT '[]');
 CREATE TABLE IF NOT EXISTS fa56121_operations(id TEXT PRIMARY KEY, releve TEXT NOT NULL, compte TEXT NOT NULL, nature_compte TEXT NOT NULL, jour TEXT NOT NULL,
   montant_cents INTEGER NOT NULL, libelle TEXT NOT NULL DEFAULT '', reference TEXT NOT NULL DEFAULT '', fitid TEXT NOT NULL DEFAULT '', empreinte TEXT NOT NULL,
   etat TEXT NOT NULL, cible_source TEXT NOT NULL DEFAULT '', cible_id TEXT NOT NULL DEFAULT '', matter TEXT NOT NULL DEFAULT '', paiement TEXT NOT NULL DEFAULT '',
@@ -38,7 +40,8 @@ CREATE TABLE IF NOT EXISTS fa56121_operations(id TEXT PRIMARY KEY, releve TEXT N
 CREATE INDEX IF NOT EXISTS fa56121_operations_e ON fa56121_operations(etat, jour);
 '''
 EXPORT = (('facturation', 'operations_bancaires_importees', 'fa56121_operations', 'desk.sqlite3', 'matter'),
-          ('facturation', 'releves_bancaires_importes', 'fa56121_releves', 'desk.sqlite3', None))
+          ('facturation', 'releves_bancaires_importes', 'fa56121_releves', 'desk.sqlite3', None),
+          ('facturation', 'valeurs_source_des_operations', 'fa56122_valeurs_source', 'desk.sqlite3', None))   # 5.6.122 (CJ6, R11)
 NATURES_COMPTE = {'cabinet': 'Compte du cabinet (honoraires)', 'fonds_tiers': 'Compte de fonds de tiers (CARPA ou fidéicommis)'}
 ETATS = {'a_rapprocher': 'À rapprocher', 'rapprochee': 'Rapprochée', 'ignoree': 'Ignorée', 'fonds_tiers': 'Fonds de tiers (non rapprochée)'}
 SOURCES = {'b53': 'AxiorHub', 'invoice_ninja': 'Invoice Ninja', 'indy': 'Indy', 'groupe': 'Facturation groupée (plusieurs dossiers)'}
@@ -140,10 +143,14 @@ def lire_csv(texte):
     lignes = [l for l in texte.splitlines() if l.strip()]
     if not lignes:
         return []
-    sep = max((';', ',', '\t'), key=lambda c: lignes[0].count(c))
-    rows = list(csv.reader(io.StringIO('\n'.join(lignes)), delimiter=sep))
+    # Le préambule peut ne contenir aucun séparateur ou contenir celui d'un autre format.
+    candidats = []
     pos, debut = None, 0
-    for i, row in enumerate(rows[:15]):          # en-tête après quelques lignes d'information (numéro de compte, période)
+    for i, ligne in enumerate(lignes[:15]):
+        for sep in (';', ',', '\t'):
+            if sep in ligne:
+                candidats.append((i, sep, next(csv.reader([ligne], delimiter=sep))))
+    for i, sep, row in candidats:          # en-tête après quelques lignes d'information (numéro de compte, période)
         cles = [_plier(c) for c in row]
         trouve = {}
         for nom, variantes in EN_TETES.items():
@@ -151,12 +158,13 @@ def lire_csv(texte):
                 if c in [_plier(v) for v in variantes] and nom not in trouve:
                     trouve[nom] = j
         if 'date' in trouve and ('montant' in trouve or 'credit' in trouve) and 'libelle' in trouve:
-            pos, debut = trouve, i + 1
+            pos = trouve
+            rows = csv.reader(io.StringIO('\n'.join(lignes[i + 1:])), delimiter=sep)
             break
     if pos is None:
         return []
     out = []
-    for row in rows[debut:]:
+    for row in rows:
         def champ(nom):
             j = pos.get(nom)
             return row[j] if j is not None and j < len(row) else ''
@@ -168,7 +176,10 @@ def lire_csv(texte):
             montant = (cr or 0) - abs(de or 0) if (cr is not None or de is not None) else None
         if not jour or montant is None or montant == 0:
             continue
-        out.append({'jour': jour, 'montant_cents': montant, 'libelle': _texte(champ('libelle'), 300), 'reference': _texte(champ('reference'), 120), 'fitid': ''})
+        source = {'date': _texte(champ('date'), 40), 'montant': _texte(champ('montant') if 'montant' in pos else
+                  '%s | %s' % (champ('credit'), champ('debit')), 60)}   # 5.6.122 (CJ6, R11) : valeur lue, gardée telle quelle
+        out.append({'jour': jour, 'montant_cents': montant, 'libelle': _texte(champ('libelle'), 300), 'reference': _texte(champ('reference'), 120), 'fitid': '',
+                    'source': source})
     return out
 
 
@@ -208,6 +219,39 @@ def lire(texte, nom=''):
 
 
 # ------------------------------------------------------------------------------------------------ import
+# 5.6.122 (CJ6, R11) : un tableau importé garde sa valeur source et signale ce qui a été interprété. Conception propre (aucun code repris) :
+# - date « 03/04/2026 » : si AUCUNE date du relevé n'a un jour supérieur à 12, la convention jour/mois n'est pas démontrée par le fichier ;
+#   elle est appliquée (format français) et signalée, jamais tue ;
+# - montant « 1.250 » ou « 1,250 » (un seul séparateur suivi de trois chiffres) : millier ou décimale ? lu comme décimale par la règle
+#   générale, et signalé ligne par ligne ; « 1 250,50 » et « 1.250,50 » restent sans ambiguïté ;
+# - la référence reste du texte (zéros initiaux conservés) ;
+# - chaque opération garde sa valeur source (table ``fa56122_valeurs_source``) : le journal des transformations est la paire source / lu.
+_AMBIGU_RX = re.compile(r'^[+-]?\(?\d{1,3}[.,]\d{3}\)?(?:(?:€|EUR|CAD|\$))?$')
+
+
+def ambiguites(ops):
+    """Avertissements d'un relevé lu : {'dates': bool, 'montants': [indices], 'messages': [..]} (aucune écriture)."""
+    dates_dmy = [o for o in ops if re.match(r'^\d{2}[/.-]\d{2}[/.-]\d{2,4}', str((o.get('source') or {}).get('date') or ''))]
+    dates = bool(dates_dmy) and all(int(str(o['source']['date'])[:2]) <= 12 for o in dates_dmy)
+    montants = [i for i, o in enumerate(ops)
+                if _AMBIGU_RX.match(re.sub(r'[\s\u00a0\u202f]', '', str((o.get('source') or {}).get('montant') or '')))]
+    messages = []
+    if dates:
+        messages.append('Dates ambiguës : aucun jour supérieur à 12 dans ce relevé ; lues au format jour/mois (vérifiez la première et la dernière opération).')
+    if montants:
+        messages.append('%d montant(s) ambigu(s) (« 1.250 » : millier ou décimale ?) ; lus comme décimale ; valeur source gardée, à vérifier.' % len(montants))
+    return {'dates': dates, 'montants': montants, 'messages': messages}
+
+
+def valeurs_source(desk, operation):
+    """Valeur lue dans le fichier et avertissements d'une opération importée ; ``None`` si inconnue (OFX ou import antérieur)."""
+    ensure_schema(desk)
+    r = desk.db.execute('SELECT date_source, montant_source, avertissements FROM fa56122_valeurs_source WHERE operation=?', (str(operation),)).fetchone()
+    if not r:
+        return None
+    return {'date': r[0], 'montant': r[1], 'avertissements': json.loads(r[2] or '[]')}
+
+
 def importer(desk, acteur, data):
     """Import d'un relevé (droit « facturation ») : opérations nouvelles seulement ; rien n'est rapproché sans validation."""
     from . import facturation56121 as FA
@@ -233,25 +277,31 @@ def importer(desk, acteur, data):
     compte = _texte(data.get('compte') or (compte_ofx(contenu) if fmt_ == 'ofx' else '') or 'compte principal', 60)
     rid = 'rel-' + uuid.uuid4().hex
     nouveaux = doublons = 0
+    amb = ambiguites(ops)
     with _g().transaction(desk):
-        for o in ops:
+        for i_o, o in enumerate(ops):
             emp = hashlib.sha256(json.dumps([o['fitid'] or '', o['jour'], o['montant_cents'], '' if o['fitid'] else o['libelle'], o['reference']],
                                             ensure_ascii=False).encode()).hexdigest()
             etat = 'fonds_tiers' if nature == 'fonds_tiers' else 'a_rapprocher'
+            op_id = 'op-' + uuid.uuid4().hex
             cur = desk.db.execute('INSERT OR IGNORE INTO fa56121_operations(id,releve,compte,nature_compte,jour,montant_cents,libelle,reference,fitid,empreinte,etat) '
-                                  'VALUES(?,?,?,?,?,?,?,?,?,?,?)', ('op-' + uuid.uuid4().hex, rid, compte, nature, o['jour'], o['montant_cents'], o['libelle'],
+                                  'VALUES(?,?,?,?,?,?,?,?,?,?,?)', (op_id, rid, compte, nature, o['jour'], o['montant_cents'], o['libelle'],
                                                                      o['reference'], o['fitid'], emp, etat))
             if cur.rowcount:
                 nouveaux += 1
+                if o.get('source'):
+                    notes = [n for n, vrai in (('date_ambigue', amb['dates']), ('montant_ambigu', i_o in amb['montants'])) if vrai]
+                    desk.db.execute('INSERT OR REPLACE INTO fa56122_valeurs_source(operation,date_source,montant_source,avertissements) VALUES(?,?,?,?)',
+                                    (op_id, o['source']['date'], o['source']['montant'], json.dumps(notes)))
             else:
                 doublons += 1
         desk.db.execute('INSERT INTO fa56121_releves(id,nom,format,compte,nature_compte,operations,doublons,empreinte,importe_par,importe_le) VALUES(?,?,?,?,?,?,?,?,?,?)',
                         (rid, nom or 'relevé', fmt_, compte, nature, nouveaux, doublons, hashlib.sha256(contenu.encode('utf-8')).hexdigest(), FA._acteur(acteur).compte,   # noqa: SLF001
                          _maintenant()))
     desk.audit('fa56121_releve_importe', {'format': fmt_, 'operations': nouveaux, 'doublons': doublons, 'nature': nature})
-    return {'id': rid, 'format': fmt_, 'operations': nouveaux, 'doublons': doublons,
-            'message': 'Relevé %s importé : %d opération(s) nouvelle(s)%s. Aucun règlement n’est enregistré sans votre validation.' % (
-                fmt_.upper(), nouveaux, (', %d déjà connue(s)' % doublons) if doublons else '')}
+    return {'id': rid, 'format': fmt_, 'operations': nouveaux, 'doublons': doublons, 'avertissements': amb['messages'],
+            'message': 'Relevé %s importé : %d opération(s) nouvelle(s)%s. Aucun règlement n’est enregistré sans votre validation.%s' % (
+                fmt_.upper(), nouveaux, (', %d déjà connue(s)' % doublons) if doublons else '', ''.join(' ' + m for m in amb['messages']))}
 
 
 # ------------------------------------------------------------------------------------------------ factures ouvertes

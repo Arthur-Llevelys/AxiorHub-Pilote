@@ -290,8 +290,12 @@ def entries(cfg=None, role='administrateur', lang=None):
     caps = capabilities(cfg)
     out = []
     hors_fr = droit_contexte() != 'FR'                         # 5.6.121 (lot PF) : descriptions et anciens noms sans institution française
+    from . import socle56122 as SOC   # 5.6.122 (AD5, AD6) : socle par défaut d'un cabinet neuf, maturité de chaque fonction
+    socle = SOC.lire(cfg) if cfg is not None else None   # lu une fois pour tout le menu
     for fid, group, route, aliases, needs in FUNCTIONS:
         if not visible(role, route, fid):
+            continue
+        if socle is not None and not SOC.active_selon(socle, fid):
             continue
         missing = [c for c in needs if c not in caps]
         if hors_fr:
@@ -299,7 +303,8 @@ def entries(cfg=None, role='administrateur', lang=None):
         out.append({'id': fid, 'group': group, 'route': route, 'aliases': aliases, 'missing': missing, 'famille': FAMILLE.get(fid, ''),
                     'label': i18n.t('fn.%s.label' % fid, lang),
                     'desc': DESC_HORS_FR[fid] if hors_fr and fid in DESC_HORS_FR else i18n.t('fn.%s.desc' % fid, lang),
-                    'help': fid, 'configure': ('/guide-installation?etape=' + GUIDE_STEP[missing[0]]) if missing else ''})
+                    'help': fid, 'configure': ('/guide-installation?etape=' + GUIDE_STEP[missing[0]]) if missing else '',
+                    'maturite': SOC.maturite(fid)})
     return out
 
 
@@ -327,6 +332,7 @@ def panel_html(prefix, path, cfg=None, role='administrateur', lang=None):
     """Panneau « Toutes les fonctions » : 5.6.101 (lot F, F01, V101-07) les 33 familles de l'annexe A, par section, au lieu des fonctions
     une à une ; recherche par nom ou besoin (alias compris) sur toutes les fonctions, affichées « Fonction (famille) »."""
     lang = lang or i18n.current()
+    from . import socle56122 as SOC
     from .navigation5643 import canonical, visibility   # 5.6.43 (cahier v9, § 20) : l'ancien tableau de bord mène toujours à l'accueil unique
     from . import familles56101 as fam
     rows = entries(cfg, role, lang)
@@ -345,7 +351,7 @@ def panel_html(prefix, path, cfg=None, role='administrateur', lang=None):
         # data-search ne garde que les anciens noms et la famille
         index.append('<li hidden data-search-only data-search="' + e(' '.join(tuple(r['aliases']) + ((nom,) if nom else ())).lower(), quote=True) + '">'
                      '<a href="' + e(prefix + target['route'], quote=True) + '"><strong>' + e(target['label'] if kind == 'hidden' else fam.titre_fonction(r['id'], lang)) +
-                     '</strong><small>' + e(r['desc']) + '</small></a>' +
+                     '</strong>' + SOC.badge_html(r['id']) + '<small>' + e(r['desc']) + '</small></a>' +
                      ('<a class="f5631-configure" href="' + e(prefix + r['configure'], quote=True) + '">' + i18n.th('menu.configure', lang) + '</a>' if r['missing'] else '') +
                      '</li>')
     if index:
@@ -355,8 +361,26 @@ def panel_html(prefix, path, cfg=None, role='administrateur', lang=None):
             '<div class="f5631-panel" role="region" aria-label="' + i18n.th('menu.all', lang) + '">'
             '<label class="f5631-search"><span>' + i18n.th('menu.search', lang) + '</span><input type="search" id="f5631-q" autocomplete="off" placeholder="' +
             i18n.th('menu.search_hint', lang) + '"></label><p class="f5631-empty" id="f5631-empty" hidden>' + i18n.th('menu.no_result', lang) + '</p>' +
-            ''.join(groups) + '<p class="f5631-help"><a href="' + e(prefix + '/guide-utilisation', quote=True) + '">' + i18n.th('menu.usage_guide', lang) +
-            '</a></p></div></details>')
+            ''.join(groups) + _a_activer(prefix, cfg, role) + '<p class="f5631-help"><a href="' + e(prefix + '/guide-utilisation', quote=True) + '">' +
+            i18n.th('menu.usage_guide', lang) + '</a> · <a href="' + e(prefix + '/garanties', quote=True) + '">' + i18n.th('fn.garanties.label', lang) +
+            '</a></p></div></details>')   # 5.6.122 (AD11) : « Nos garanties » (page hors du registre figé des fonctions)
+
+
+def _a_activer(prefix, cfg, role):
+    """5.6.122 (AD6) : en mode socle, lien vers les fonctions à activer (administrateur) ou simple mention."""
+    if cfg is None:
+        return ''
+    from . import socle56122 as SOC
+    r = SOC.lire(cfg)
+    if r['mode'] != 'socle':
+        return ''
+    reste = sum(1 for row in FUNCTIONS if row[0] not in SOC.SOCLE and row[0] not in r['activees'])
+    if not reste:
+        return ''
+    if role == 'administrateur':
+        return ('<p class="f5631-help soc122-reste"><a href="' + e(prefix + '/parametres?rubrique=demarrage#fonctions-cabinet', quote=True) + '">'
+                + e('%d autre(s) fonction(s) à activer selon vos besoins' % reste) + '</a></p>')
+    return '<p class="f5631-help soc122-reste">' + e('%d autre(s) fonction(s) peuvent être activées par un administrateur.' % reste) + '</p>'
 
 
 def audit():

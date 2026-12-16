@@ -5,7 +5,7 @@
 <p align="center"><strong>El agente de IA de ejecución del despacho de abogados</strong><br>
 Correos, expedientes, documentos, plazos, agenda y proyectos de escritos, en su propio servidor, con una IA local o una IA externa seudonimizada.</p>
 
-<p align="center">Creado por <strong>Timo RAINIO</strong>, abogado del Colegio de Lyon · Licencia <a href="LICENSE">AGPL-3.0-or-later</a> · Versión 5.6.121</p>
+<p align="center">Creado por <strong>Timo RAINIO</strong>, abogado del Colegio de Lyon · Licencia <a href="LICENSE">AGPL-3.0-or-later</a> · Versión 5.6.122</p>
 
 <p align="center"><a href="README.md">Français</a> · <a href="README.en.md">English</a> · <a href="README.de.md">Deutsch</a> · <strong>Español</strong></p>
 
@@ -26,10 +26,12 @@ AxiorHub Pilote lee el correo y los expedientes del despacho, comprende lo que l
 borradores de respuesta, proyectos de escritos, índices de documentos, plazos, tareas. No envía nada, no firma nada y no
 presenta nada. Cada resultado es un borrador que el abogado revisa, corrige y valida.
 
+**Un primer borrador útil en 10 minutos; después, sus datos se quedan con usted.**
+
 | | |
 |---|---|
 | **Para quién** | Abogados que ejercen solos o en pequeños despachos, con sus colaboradores y asistentes. |
-| **Dónde** | En el servidor del despacho (basta un VPS) o en un puesto Windows o Ubuntu: el correo y Nextcloud siguen siendo suyos. |
+| **Dónde** | Primero en su ordenador (Windows, macOS, Ubuntu), luego varios ordenadores enlazados sin servidor; un servidor con Nextcloud, con un proveedor. |
 | **Con qué IA** | Local (Ollama), externa (Anthropic, OpenAI, Mistral…) **seudonimizada**, o ambas. |
 | **Lo que no hace por sí solo** | Enviar un correo (solo su clic en «Enviar», si lo ha autorizado), firmar, presentar, fijar una fecha procesal. |
 | **Fuentes** | Controladas en la medida de lo posible, nunca garantizadas: véase «[Fuentes y controles](#fuentes-y-controles-qué-se-verifica-y-qué-le-corresponde-a-usted)». |
@@ -290,15 +292,23 @@ Detalles: [docs/CONFIDENTIALITE.md](docs/CONFIDENTIALITE.md) (en francés).
 AxiorHub Pilote existe en tres versiones. **Para el trabajo del despacho, elija la versión servidor**; las versiones de puesto de
 trabajo sirven para un abogado solo en su ordenador, o para probar. Las guías detalladas están en francés.
 
+
+**Empiece con un puesto**: un abogado en su ordenador (Windows, macOS o Ubuntu), y después varios puestos enlazados, sin servidor.
+**El servidor con Nextcloud es una opción, con un proveedor** que lo mantenga actualizado. Archivos y copias sin Nextcloud:
+[docs/POSTE-SANS-NEXTCLOUD.md](docs/POSTE-SANS-NEXTCLOUD.md) (en francés).
+
+> **Seguridad, sin rodeos.** Un servidor mal mantenido es a veces peor que un SaaS. Si no tiene proveedor, o no tiene los conocimientos para
+> intervenir en un servidor Linux o un VPS (actualizarlo, protegerlo cuando se descubren nuevas fallas: PHP, HTTP/2…), elija la versión puesto.
+
 | Versión | Para qué | Acceso | Guía detallada |
 |---|---|---|---|
-| **Servidor Linux** (Ubuntu 24.04 LTS, Debian 12) — **recomendada** | el despacho, todos sus ordenadores, la aplicación Nextcloud | HTTPS, desde todos los ordenadores | más abajo, [VPS llave en mano](docs/INSTALLATION-VPS.md), [servidor existente](docs/INSTALLATION-SERVEUR.md), [Docker](DOCKER-INSTALLATION.md) |
+| **Servidor Linux** (Ubuntu 24.04 LTS, Debian 12) — con un proveedor | el despacho, todos sus ordenadores, la aplicación Nextcloud | HTTPS, desde todos los ordenadores | más abajo, [VPS llave en mano](docs/INSTALLATION-VPS.md), [servidor existente](docs/INSTALLATION-SERVEUR.md), [Docker](DOCKER-INSTALLATION.md) |
 | **Puesto Windows 11** | un abogado en su ordenador, prueba | solo este ordenador | [docs/INSTALLATION-WINDOWS.md](docs/INSTALLATION-WINDOWS.md) |
 | **Puesto macOS** (12 o posterior, Apple Silicon o Intel; 5.6.117, nuevo) | un abogado en su Mac, prueba | solo este Mac | [docs/INSTALLATION-MACOS.md](docs/INSTALLATION-MACOS.md) (en francés) |
 | **Puesto Ubuntu 24.04** | un abogado en su ordenador, prueba | solo este ordenador | [docs/GUIDE-POSTE-10-MINUTES.md](docs/GUIDE-POSTE-10-MINUTES.md) |
 | **ExApp de Nextcloud** (desarrollo 0.1, solo pruebas) | motor instalado desde la tienda de Nextcloud, en un contenedor gestionado por Nextcloud | cuentas de Nextcloud, desde todos los ordenadores | [AxiorHub-Pilote-ExApp](https://github.com/Arthur-Llevelys/AxiorHub-Pilote-ExApp) |
 
-### 1. Versión servidor (Linux) — recomendada
+### 1. Versión servidor (Linux) — con un proveedor
 
 **Requisitos**: un servidor Ubuntu 24.04 LTS o Debian 12 (64 bits) con acceso `sudo`; al menos 8 GB de memoria sin IA local (32 GB e
 idealmente una tarjeta gráfica para una IA local); 80 GB de disco; un nombre de dominio con HTTPS; los parámetros del correo del
@@ -315,12 +325,12 @@ sudo apt update && sudo apt full-upgrade -y
 sudo apt install -y git python3 python3-venv
 
 # 2. Descargar AxiorHub Pilote y construir el archivo verificado (manifiesto de huellas controlado por el instalador)
-sudo git clone --branch v5.6.121 https://github.com/Arthur-Llevelys/AxiorHub-Pilote.git /opt/axiorhub-src
+sudo git clone --branch v5.6.122 https://github.com/Arthur-Llevelys/AxiorHub-Pilote.git /opt/axiorhub-src
 cd /opt/axiorhub-src
-sudo python3 scripts/build-release.py /tmp/axiorhub-mail-agent-5.6.121.tar.gz
+sudo python3 scripts/build-release.py /tmp/axiorhub-mail-agent-5.6.122.tar.gz
 
 # 3. Instalar (o actualizar): código en /opt/axiorhub-mail-agent, configuración en /etc/axiorhub-mail-agent
-cd /tmp && tar -xzf axiorhub-mail-agent-5.6.121.tar.gz && cd axiorhub-mail-agent-5.6.121
+cd /tmp && tar -xzf axiorhub-mail-agent-5.6.122.tar.gz && cd axiorhub-mail-agent-5.6.122
 sudo bash install.sh
 
 # 4. Configurar el correo, Nextcloud, las agendas y la IA (contraseñas introducidas ocultas), y después comprobar
@@ -331,7 +341,7 @@ sudo axiorhub-mail doctor
 sudo python3 /opt/axiorhub-mail-agent/current/install-interface.py
 ```
 
-Alternativa: el paquete Debian `axiorhub-pilote_5.6.121_all.deb` (`sudo apt install ./axiorhub-pilote_5.6.121_all.deb`, construido con
+Alternativa: el paquete Debian `axiorhub-pilote_5.6.122_all.deb` (`sudo apt install ./axiorhub-pilote_5.6.122_all.deb`, construido con
 `scripts/build-deb.py`, véase [Desarrollar](#desarrollar)) sustituye el paso 3; los pasos 4 y 5 siguen siendo necesarios. Para
 actualizar, ejecute el archivo de la nueva versión (`sudo bash install.sh`); si falla, la versión anterior sigue activa (vuelta atrás:
 `sudo python3 upgrade.py --rollback`).
@@ -341,9 +351,9 @@ actualizar, ejecute el archivo de la nueva versión (`sudo bash install.sh`); si
 **Requisitos**: Windows 11 de 64 bits y Microsoft Edge (incluido); [Ollama para Windows](https://ollama.com/download/windows) o un
 proveedor de IA externo; opcionales: Tesseract OCR, LibreOffice, componente Microsoft Visual C++ (dictado). Python está incluido.
 
-1. Descargue `AxiorHub-Pilote-Setup-5.6.121.exe` y su archivo `.sha256` desde la página *Releases* del repositorio, o constrúyalos
+1. Descargue `AxiorHub-Pilote-Setup-5.6.122.exe` y su archivo `.sha256` desde la página *Releases* del repositorio, o constrúyalos
    (`python scripts\build-windows.py dist\windows`).
-2. Compruebe la huella en PowerShell: `Get-FileHash .\AxiorHub-Pilote-Setup-5.6.121.exe -Algorithm SHA256`.
+2. Compruebe la huella en PowerShell: `Get-FileHash .\AxiorHub-Pilote-Setup-5.6.122.exe -Algorithm SHA256`.
 3. Ejecute el instalador (sin derechos de administrador). Si SmartScreen muestra «Windows protegió su PC»: **Más información ›
    Ejecutar de todas formas**.
 4. Abra **AxiorHub Pilote** desde el menú Inicio: la ventana se abre, ya conectada, en los primeros ajustes.
@@ -361,8 +371,8 @@ curl -fsSL https://ollama.com/install.sh | sh
 ollama pull qwen3:8b
 
 # AxiorHub Pilote (paquete y su .sha256 desde la página Releases del repositorio)
-sha256sum -c axiorhub-pilote-poste_5.6.121_amd64.deb.sha256
-sudo apt install ./axiorhub-pilote-poste_5.6.121_amd64.deb
+sha256sum -c axiorhub-pilote-poste_5.6.122_amd64.deb.sha256
+sudo apt install ./axiorhub-pilote-poste_5.6.122_amd64.deb
 ```
 
 Inicie **AxiorHub Pilote** desde el menú de aplicaciones (o `axiorhub-pilote` en un terminal): la ventana se abre, ya conectada, en la
@@ -461,6 +471,17 @@ Calcule una hora aproximadamente, incluida la propagación de los nombres de dom
     Las copias de seguridad contienen datos de clientes: **cífrelas, cópielas fuera del servidor** y pruebe una
     restauración.
 
+## Garantías, continuidad y modelo económico
+
+- **Nuestras garantías** (página del programa): la IA dice «no lo sé», cada fallo se explica, el trabajo sigue sin IA ni red, reanudación
+  limpia tras un corte, copias verificadas, sus datos se quedan con usted.
+- **Qué modelo de IA para qué ordenador**: [docs/CHOIX-MODELE-IA.md](docs/CHOIX-MODELE-IA.md) (en francés).
+- **Base activada por defecto**: correo, expedientes, redacción, agenda y plazos; el resto se activa según sus necesidades, con su madurez
+  indicada (estable, en prueba, experimental). El programa nunca es la única fuente de sus plazos.
+- **Continuidad**: qué hacer si el proyecto se detiene, exportación completa, firma de las actualizaciones: [CONTINUITE.md](CONTINUITE.md) (en francés).
+- **Modelo económico**: el programa sigue siendo gratuito y libre. Da a conocer a su autor, abogado de derecho mercantil y de empresa.
+  Instalación, soporte y alojamiento por proveedores nombrados, o por el autor como actividad accesoria; condiciones a petición.
+
 ## Arquitectura
 
 ```
@@ -484,8 +505,8 @@ Véase [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (en francés).
 ```bash
 python3 -m unittest discover -s tests -p 'test_*.py' -q
 python3 scripts/privacy-scan.py
-python3 scripts/build-release.py dist/axiorhub-mail-agent-5.6.121.tar.gz
-python3 scripts/build-deb.py dist/axiorhub-pilote_5.6.121_all.deb --archive dist/axiorhub-mail-agent-5.6.121.tar.gz
+python3 scripts/build-release.py dist/axiorhub-mail-agent-5.6.122.tar.gz
+python3 scripts/build-deb.py dist/axiorhub-pilote_5.6.122_all.deb --archive dist/axiorhub-mail-agent-5.6.122.tar.gz
 python scripts/build-windows.py dist/windows   # en Windows, tras pip install -r scripts/windows-requirements.txt
 ```
 

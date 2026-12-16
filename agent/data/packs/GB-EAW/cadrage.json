@@ -2,7 +2,7 @@
  "schema": 1,
  "piece": "cadrage",
  "code": "GB-EAW",
- "version": 1,
+ "version": 2,
  "droit": "Raisonne en droit d’Angleterre et du pays de Galles (common law, législation et précédents) ; l’Écosse et l’Irlande du Nord ne sont pas couvertes. Sources à privilégier : legislation.gov.uk et la jurisprudence publiée (Find Case Law des Archives nationales). Le sort du droit d’origine européenne après la sortie de l’Union est à vérifier au cas par cas. Garde le terme juridique anglais d’origine. Aucune transposition du droit français ni d’un droit civiliste. Assistance générale : aucun module vérifié pour ce droit ; l’analyse doit être validée par un solicitor ou un barrister. Ne cite une loi ou une décision que si elle figure dans les sources fournies ; signale les points incertains.",
  "natures": {
   "acte_juridique": "Acte juridique (contract, articles of association, will) : rédige des clauses précises et complètes, définitions et articulation comprises ; aucune clause n’est inventée hors de la demande et des sources ; signale les clauses usuelles absentes et les points à négocier, sans les trancher ; laisse un repère [À COMPLÉTER : …] pour une donnée manquante.",

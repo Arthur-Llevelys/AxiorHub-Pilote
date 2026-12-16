@@ -1,0 +1,10 @@
+# Letter before claim – England and Wales
+Draft for review
+
+To {{recipient}}, {{date}}
+
+We act for {{client}}. The applicable pre-action framework is {{protocol}}. The material facts are {{facts}}. The proposed claim rests on {{basis}}. Please see {{key_documents}}.
+
+Our client seeks {{relief}}. The calculation is {{calculation}}. Please provide your reasoned response and relevant documents by {{approved_date}}. Our proposal for resolving this dispute is {{approved_adr}}.
+
+{{signature_and_capacity}}

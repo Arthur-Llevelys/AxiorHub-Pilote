@@ -25,7 +25,7 @@ agent/data/packs/<DOSSIER>/
   trames/*.txt     trames au format de la bibliothèque des modèles
 ```
 
-Dossiers livrés : `FR`, `CA-QC`, `DE`, `ES`, `GB-EAW`, `US`. Le code de droit `UK-EAW` (bibliothèque des modèles, `juridiction56120`)
+Dossiers livrés : `FR`, `CA-QC`, `DE`, `ES`, `GB-EAW`, `US`, `FI` (5.6.122, cadrage seulement, v1). Le code de droit `UK-EAW` (bibliothèque des modèles, `juridiction56120`)
 correspond au dossier `GB-EAW` (`packs56121.dossier_du_code`).
 
 Toute pièce JSON commence par le même en-tête : `"schema": 1`, `"piece"` (« pack », « metier », « playbook », « profil », « cadrage »),
@@ -53,7 +53,7 @@ est écarté et le logiciel applique un repli prudent (fonctions françaises mas
 ### metier.json
 | Clé | Contenu |
 |---|---|
-| `feries` | `regles` : `{"type": "fixe", "mois", "jour"}`, `{"type": "paques", "decalage"}` (jours après Pâques), `{"type": "rang", "mois", "jour_semaine" (0 = lundi), "rang" (1 à 4, -1 = dernier)}` ; `report` : `aucun`, `us_federal` (samedi → vendredi, dimanche → lundi), `jour_ouvre_suivant` (week-end → prochain jour de semaine libre), `lundi_si_dimanche_selon_communaute` (à vérifier) ; `source` obligatoire dès qu'une règle est donnée. FR et CA-QC : `renvoi` vers `deadlines450.holidays` ou `delais_qc56120.feries` |
+| `feries` | `regles` : `{"type": "fixe", "mois", "jour"}`, `{"type": "paques", "decalage"}` (jours après Pâques), `{"type": "rang", "mois", "jour_semaine" (0 = lundi), "rang" (1 à 4, -1 = dernier)}`, `{"type": "a_partir_du", "mois", "jour", "jour_semaine"}` (premier jour de la semaine donné à partir de cette date : Saint-Jean et Toussaint finlandaises) ; `report` : `aucun`, `us_federal` (samedi → vendredi, dimanche → lundi), `jour_ouvre_suivant` (week-end → prochain jour de semaine libre), `lundi_si_dimanche_selon_communaute` (à vérifier) ; `source` obligatoire dès qu'une règle est donnée. FR et CA-QC : `renvoi` vers `deadlines450.holidays` ou `delais_qc56120.feries` |
 | `taxes` | `taux_standard` (chaîne, vide si non vérifié), `nom`, `source` obligatoire pour un taux |
 | `facture` | `monnaie`, `mentions` (seulement après relecture, statut `relu`), `reference_controle` (texte officiel), `statut` |
 | `registres` | liens guidés : `nom`, `url`, `objet`, `source` |
@@ -84,6 +84,27 @@ Un pack nouveau ou mis à jour se distribue en archive ZIP (pièces à la racine
 `packs` : `code`, `version`, `fichier`, `empreinte`). L'administrateur l'importe depuis la page « Packs de droit » (fichier et signature, ou
 « Chercher dans le catalogue signé ») : signature vérifiée, pack validé, import **proposé** ; rien n'est appliqué sans sa case d'accord.
 
+**Préparer une publication (5.6.122, lot CJ2).** Le dossier de distribution contient `packs-catalogue.json` et les archives
+`axiorhub-<CODE>-v<N>.zip` qu'il liste. Dans l'ordre :
+
+1. `python scripts/banc-packs.py --distribution <dossier>` (aucun réseau, rien n'est écrit) : catalogue au bon format, chaque archive
+   présente avec l'empreinte du catalogue, lisible, pack valide et complet, code et version conformes au catalogue et au registre de
+   routage (`agent/data/routage56122.json` : empreintes de `pack.json` et de l'archive), aucune archive hors catalogue, aucune donnée
+   personnelle ni terme de la liste personnelle `.privacy-denylist` ; les signatures `.sig` présentes sont vérifiées.
+2. Relecture du pack par un avocat habilité dans le pays concerné (§ 8) et accord de l'auteur des versions.
+3. `powershell -ExecutionPolicy Bypass -File scripts\signer-packs.ps1 -Dossier <dossier>`, lancé par l'auteur des versions lui-même :
+   le script refait le contrôle du point 1 (le moindre écart arrête tout, rien n'est signé), signe chaque archive puis le catalogue
+   (`ssh-keygen -Y sign -n axiorhub-release`, clé restée sur le poste) et vérifie aussitôt chaque signature.
+4. Publication à la main, après accord : version d'étiquette `packs-de-droit` du dépôt ; déposer d'abord les archives et leurs
+   signatures, puis seulement le catalogue et sa signature (un cabinet ne voit jamais un catalogue qui renvoie à une archive absente).
+   Augmenter `revision` du catalogue à chaque publication (un catalogue plus ancien est refusé par les cabinets) ; ne jamais modifier un
+   fichier après sa signature.
+
+Les six packs intégrés au logiciel (FR, CA-QC, DE, ES, GB-EAW, US) sont livrés en v2 depuis la 5.6.122 ; le pack finlandais (FI) est livré en v1 (cadrage seulement) (trames des tâches routées et
+sources du profil ajoutées ; empreintes conformes au registre de routage) ; ils restent « non relus » tant que la relecture du § 8
+n'est pas faite. Les quinze autres (BE, CH, CA-FED et les provinces et territoires hors Québec) ne sont distribués que par le catalogue
+signé, une fois publiés.
+
 ## 6. Adaptation par le cabinet
 
 Le cabinet adapte `metier.json`, `playbook.json` et les trames depuis la page « Packs de droit » ; chaque version est gardée (auteur, date,
@@ -103,3 +124,20 @@ listes publiées, renvois ; puis des dossiers fictifs par pays (DURAND, MARTIN, 
 Une contribution passe par : sources vérifiées et citées → banc d'essai sans écart → relecture par un avocat habilité dans le pays
 (`relecture` « relu », nom, date, pièces) → signature du pack par l'auteur des versions. Tant que ce n'est pas fait, le pack reste « non relu »
 et l'écran le dit.
+
+## 9. Recette de référence : assignation en référé-expertise (5.6.122, lot CJ4)
+
+Demande type : « Rédige une assignation en référé-expertise devant le président du tribunal judiciaire », dans un dossier de droit français.
+Ce que le logiciel garantit (essais : `tests/test_v56122_recette_expertise.py`) :
+
+- **Ressources** : compétence `ax-fr-expertise`, trame `pack:FR:expertise` et fiche `FR/expertise`, et rien d'autre. Une demande écrite
+  « en anglais » ne change pas le droit. Tribunal de commerce, juridiction non précisée, fond déjà engagé ou dossier d'un autre droit :
+  la question est posée, aucun projet n'est rédigé.
+- **Textes à la date utile** (`agent/textes_dates56122.py`) : articles 145, 56, 238 et 472 du code de procédure civile, dans leur version
+  à la date prévue de délivrance (aujourd'hui par défaut ; « délivrance prévue le AAAA-MM-JJ » dans la demande pour une autre date).
+  Deux bascules : article 145 au 1er septembre 2025 (choix de la juridiction, immeuble), articles 56 et 472 au 1er octobre 2026 (renvoi
+  au troisième alinéa de l'article 472). Versions relevées sur Légifrance le 2026-12-14 : **à relire par le cabinet**. Le contrôle en ligne
+  passe par OpenLegi seulement s'il est déclaré qualifié ; sinon, la liste demande une vérification manuelle sur Légifrance.
+- **Sorties** : projet interne à relire (jamais un courriel), mission technique sans appréciation juridique, bordereau, et une liste
+  **unique** des points à vérifier (fond, compétence, mentions, comparution, représentation, audience, signification, placement,
+  consignation, dépens). Rien n'est signifié, réservé, déposé ni transmis. Une assignation reçue s'analyse avec la trame `received`.

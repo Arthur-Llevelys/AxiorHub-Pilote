@@ -189,7 +189,7 @@
     modifier: 'Modifier ce brouillon (le prochain enregistrement le remplace)', repondre: 'Répondre', tous: 'Répondre à tous',
     plusTard: 'Répondre plus tard (envoi programmé après votre validation)', transferer: 'Transférer',
     relancer: 'Relancer si pas de réponse le… (brouillon de relance à relire, jamais envoyé seul)',
-    ia: 'Répondre avec l’IA (brouillon préparé par l’agent, même pour un courriel ignoré)', archiver: 'Archiver', supprimer: 'Supprimer (corbeille)',
+    ia: 'Générer une réponse avec l’IA dans les projets à relire (brouillon préparé par l’agent, même pour un courriel ignoré)', archiver: 'Archiver', supprimer: 'Supprimer (corbeille)',
     sousDossier: 'Classer dans un sous-dossier du dossier client (créé au besoin sous « Dossiers clients »)'
   };
   // rang dans les menus : l'ordre du cahier des charges

@@ -1,0 +1,8 @@
+# Contract review memorandum – internal – England and Wales
+Draft for review
+
+Client, side and objective: {{client_role}}. Document and version: {{version}}. Governing law and forum: {{law_forum}}. Decisions needed: {{decisions}}.
+
+Clause {{pinpoint}} reads {{quote}}. Difference from {{comparison}}: {{change}}. Exposure and opposing position: {{exposure}}.
+
+Proposed change: {{proposal}}. Privileged internal limits: {{internal}}. Unresolved issues: {{gaps}}. Cleared points for a separate outward draft: {{approved}}.

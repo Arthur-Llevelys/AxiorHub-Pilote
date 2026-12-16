@@ -106,8 +106,10 @@
   function carte(m, c) {
     const r = m.resultat5689; if (!r) return;
     if (r.etat === 'partiel') c.append(el('p', r.etat_libelle + ' : à compléter avant tout usage.', 'ia89-reserve'));
-    const blocs = [liste('Informations manquantes', r.informations_manquantes || []), liste('Points à décider', r.points_a_decider || []),
-      liste('Actions proposées, rien n’est exécuté', (r.actions_proposees || []).map(a => a.libelle + (a.garde_libelle ? ' · ' + a.garde_libelle + ' reste à vous' : '')))];
+    // 5.6.122 (lot assistant) : classes stables : dans le volet, les informations manquantes rejoignent « N point(s) à compléter » et les
+    // actions proposées le pli « Détails » (v567.js, compacter) ; la page Missions les garde à leur place
+    const blocs = [liste('Informations manquantes', r.informations_manquantes || [], 'ia89-manquantes'), liste('Points à décider', r.points_a_decider || [], 'ia89-a-decider'),
+      liste('Actions proposées, rien n’est exécuté', (r.actions_proposees || []).map(a => a.libelle + (a.garde_libelle ? ' · ' + a.garde_libelle + ' reste à vous' : '')), 'ia89-proposees')];
     blocs.forEach(x => x && c.append(x));
     const manquants = r.champs_manquants || [];
     if (r.question_regroupee && r.assistance) {

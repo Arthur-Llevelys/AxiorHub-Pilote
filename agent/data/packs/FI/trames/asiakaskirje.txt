@@ -1,0 +1,18 @@
+# Kirje päämiehelle
+{{paikka}}, {{paivamaara}}
+Viitteemme: {{viite}}
+Asia: {{asia}}
+Hyvä vastaanottaja,
+## Tilanne
+{{tilanne}}
+## Arviomme
+{{arvio}}
+[[si vaihtoehdot]]
+## Vaihtoehdot
+{{vaihtoehdot_teksti}}
+[[fin]]
+## Seuraavat vaiheet
+{{seuraavat_vaiheet}}
+Vastaamme mielellämme lisäkysymyksiin.
+Ystävällisin terveisin
+{{allekirjoittaja}}

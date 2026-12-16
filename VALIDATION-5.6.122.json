@@ -1,0 +1,118 @@
+{
+ "version": "5.6.122",
+ "base": "5.6.121",
+ "date_utc": "2026-12-16T00:00:00+00:00",
+ "demande": "5.6.122 : adoption (le poste d'abord, socle par défaut, garanties, accès à distance, compléments Office), Paramètres rangés par besoin, rédiger à deux dans Word, modèles d'actes du cabinet et pack de modèles fournis, assistant plus rapide, voix, Unsloth Studio par défaut, confidentialité par niveaux pour l'IA externe, cahier joint (CJ1-CJ7), qualité du travail juridique (HV0-HV14), conduite vérifiée d'un travail (HN), deux droits applicables, Finlande en cadrage et interface finnoise.",
+ "regression": {
+  "command": "scripts/tests-paralleles.py -j 4, PYTHONUTF8=1, PYTHONPATH=shim",
+  "platform": "Windows 11, Python 3.12",
+  "total": 13906,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 184,
+  "remarque": "Suite complète sous Windows 11 (4 processus) sur dev c53a322 (tous les lots réunis) : 13 906 tests sans échec. Correctifs suivants (audit de fin du serveur de documents, numéro de version, paquet du poste, test HO19, parcours) : modules liés relancés avec succès (534 tests de version, 100 tests d'horaires, 24 tests de paquets, 40 tests du serveur de documents). Correctif des écritures simultanées de réglages (7900a2a, private_json) : 138 modules liés relancés sous Windows, 4 247 tests réussis."
+ },
+ "lots": [
+  {
+   "id": "AD",
+   "titre": "Adoption : le poste d'abord, socle par défaut, garanties, protocoles, accès à distance (Tailscale, Headscale), compléments Outlook et Office",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P122"
+  },
+  {
+   "id": "PT",
+   "titre": "Paramètres rangés par besoin, Droit applicable et packs, aide sous chaque réglage, inventaire et recherche des réglages",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P122"
+  },
+  {
+   "id": "RW-RW2",
+   "titre": "Rédiger à deux dans Word : instruction libre, vue scindée sans serveur de documents, révisions Word dans le fichier",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P122"
+  },
+  {
+   "id": "MT",
+   "titre": "Modèles d'actes du cabinet (formulaires, génération), pack de 56 modèles fournis anonymisés",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P122"
+  },
+  {
+   "id": "AGD-CJ3",
+   "titre": "Assistant : inscription réelle à l'agenda, mode Réfléchir, routage commun",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (modèle local simulé)"
+  },
+  {
+   "id": "VOIX",
+   "titre": "Carte vocale d'Aujourd'hui, mode instantané, « Ma voix » (voix clonée sur le poste, avec consentement)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires",
+   "manque": "clonage essayé avec un moteur simulé"
+  },
+  {
+   "id": "US",
+   "titre": "Unsloth Studio moteur local par défaut (script officiel), Ollama au choix",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires"
+  },
+  {
+   "id": "IE",
+   "titre": "Confidentialité par niveaux pour l'IA externe, dérogations, relevé « ce qui part » sans copie du texte par défaut",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P121p"
+  },
+  {
+   "id": "CJ1-CJ7",
+   "titre": "Cahier joint : correctifs B01-B13, packs de droit v2 signés, recette du référé-expertise, textes à date, compléments natifs, campagne de recette",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; docs/RECETTE-5.6.122.md"
+  },
+  {
+   "id": "HV0-HV14",
+   "titre": "Qualité du travail juridique : relecture adverse, reprise après une nouvelle pièce, vérifier avant remise, recommandation, raisonnement, continuité, négociations, suivi, apprentissage, simplicité",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P122z, P115j"
+  },
+  {
+   "id": "HN",
+   "titre": "Conduite vérifiée d'un travail : négociation en quatre étapes et nouvelle pièce, propositions de l'IA vérifiées par le code",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (modèle simulé) ; parcours P122hn, P122hn2",
+   "manque": "moteur DeepSeek Harness en préversion, non essayé avec un vrai modèle local"
+  },
+  {
+   "id": "DM",
+   "titre": "Deux droits applicables ; sources officielles BOE, LégisQuébec, lois fédérales du Canada",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P122p"
+  },
+  {
+   "id": "FI",
+   "titre": "Finlande : pack de droit en cadrage, source Finlex fermée, interface finnoise « à relire »",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P122q",
+   "manque": "interface finnoise à relire par un locuteur natif"
+  }
+ ],
+ "linux": "Suite complète dans un conteneur Python 3.12 sur c53a322 : 13 909 tests, un seul échec (audit de fin du serveur de documents perdu sous charge), corrigé en 4487053 ; modules de version relancés sous Linux (503 tests). GitHub Actions (Ubuntu), essais 4 (run 49818192306) et 5 (run 49829804591, essai 4b997ff = dev 71c2971, code du logiciel identique depuis 7900a2a) : suites principale et depuis l'archive (deux tranches), migrations sous root, six horloges et tests de l'ExApp réussis. Version finale poussée comme essai 6.",
+ "navigateur": "Banc complet sous Chromium sur le poste : 285 parcours réussis sur 286 (P121u à 304 ms pour 300 sous quatre navigateurs simultanés). GitHub Actions : l'essai 1 a relevé sept parcours dépassés par les nouveautés (corrigés en 44014b8) ; l'essai 3 a révélé un vrai défaut (écritures simultanées d'un réglage mélangées, « Extra data » à la lecture du registre), corrigé en 7900a2a ; les essais 2 à 5 ont chacun laissé un à trois parcours en échec par délai dépassé sur la machine d'essai, jamais les mêmes, tous réussis sur le poste et rendus plus patients (P119e, P119v, P116a, P121t, P100r, P108f). Essai 5 : 283 sur 286.",
+ "paquets": "Paquets Windows et macOS (Apple Silicon et Intel) construits et démarrés par GitHub Actions (essai 5, run 49829804591, et version finale) ; paquets .deb (serveur et poste), installateur et archive Windows construits localement, empreintes vérifiées ; le paquet du poste accepte désormais les noms accentués (modèles fournis). Essai d'installation des .deb non refait pour cette version.",
+ "changements_de_comportement": [
+  "Un socle de fonctions est activé par défaut ; les autres s'ajoutent au choix.",
+  "Unsloth Studio devient le moteur local par défaut ; Ollama reste au choix.",
+  "« Vérifier avant remise » : un envoi, une publication, un partage ou une signature dont un point est à confirmer attend la vérification.",
+  "Le relevé « ce qui part » ne copie plus le texte transmis par défaut.",
+  "ArianeWeb (Conseil d'État) est activé par défaut en droit français.",
+  "Les propositions de l'IA dans la conduite d'un travail ne sont montrées qu'après vérification par le code (citation exacte, montants présents dans les sources).",
+  "Les réglages sont écrits par un fichier temporaire propre à chaque écriture (plus de mélange entre deux écritures simultanées)."
+ ],
+ "limites": [
+  "Moteur DeepSeek Harness : préversion, local seulement, installé par l'administrateur, non essayé avec un vrai modèle.",
+  "Finlande : cadrage seulement, Finlex fermée tant que ses conditions de réutilisation ne sont pas confirmées ; interface finnoise à relire.",
+  "Packs de droit étrangers : cadrage seulement, non relus par un avocat du pays.",
+  "Accès à distance, compléments Office et « Ma voix » : essayés contre des services simulés seulement.",
+  "Recette du § 43 (docs/RECETTE-5.6.122.md) à jouer par l'avocat.",
+  "Aujourd'hui : un décalage d'affichage au chargement (CLS 0,096) a été mesuré une fois sur la machine d'essai lente (P121u, essai 5) ; jamais sur le poste ; à examiner en 5.6.123."
+ ]
+}

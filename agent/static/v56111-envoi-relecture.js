@@ -7,7 +7,11 @@
    programmés (m56106/envoi/confirmer, via window.axh56106Envoi), avec le choix du départ : maintenant (délai d'annulation du compte,
    bandeau « Annuler »), dans 1 h, ce soir 18 h, demain 9 h, lundi 9 h ou à la date choisie ; trace et annulation dans « Envois programmés ».
    Garde-fous inchangés : seul le second clic d'une personne met en file, droits et compte relus au départ, suspension, plafond, journal ;
-   un brouillon qui contient encore un choix (« [[…]] », variantes) est refusé dès l'aperçu (sens5643.blocage_envoi). */
+   un brouillon qui contient encore un choix (« [[…]] », variantes) est refusé dès l'aperçu (sens5643.blocage_envoi).
+   5.6.122 : un seul geste. « Envoyer… » est aussi proposé sur une réponse préparée (proposition) : le clic enregistre la saisie en cours,
+   dépose le projet dans Brouillons (même commande que « Mettre dans mes brouillons », rien n'est envoyé), demande l'aperçu, puis ouvre la
+   SEULE confirmation (destinataires, objet, quand). Rien ne part sans « Confirmer l'envoi » ; droits, réglages et règles par dossier sont
+   ceux de l'aperçu (send/prepare). Annuler : le projet reste dans Brouillons, rien n'est parti. */
 (function () {
   'use strict';
   function meta(nom) { var m = document.querySelector('meta[name="' + nom + '"]'); return m ? m.content : ''; }
@@ -30,10 +34,15 @@
     }
     return fetch(prefix + chemin, init).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (d) {
-        if (!r.ok) { var ex = new Error(d.message || 'Envoi impossible pour le moment.'); throw ex; }
+        if (!r.ok) { var ex = new Error(d.message || 'Envoi impossible pour le moment.'); ex.code = d.error || d.reason || ''; throw ex; }
         return d;
       });
     });
+  }
+  function cle() {   // clé d'idempotence du dépôt (un double clic ne dépose qu'un brouillon)
+    var a = new Uint8Array(16);
+    (window.crypto || window.msCrypto).getRandomValues(a);
+    return Array.prototype.map.call(a, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
   }
   function el(tag, attrs, texte) {
     var n = document.createElement(tag);
@@ -111,20 +120,28 @@
     var jeton = '';
     var ranger = function () { if (typeof article.axRanger === 'function') article.axRanger(); };
 
+    var depot = null;   // 5.6.122 : réponse préparée déposée dans Brouillons par ce clic (le lecteur passe à la suite après la décision)
+    var cible = null, hote122 = el('div', { 'data-ce122-hote': '' });   // 5.6.122 (HV7) : brouillon visé par l'aperçu ; panneau de vérification
+    hote122.hidden = true; pied.appendChild(hote122);
+    function controle122(cb) {
+      if (window.ax122Controle) { cb(window.ax122Controle); return; }
+      var sc = document.createElement('script'); sc.src = prefix + '/static/v56122-controle.js';
+      sc.onload = function () { cb(window.ax122Controle); }; document.head.appendChild(sc);
+    }
     function fermer() { panneau.hidden = true; jeton = ''; bouton.setAttribute('aria-expanded', 'false'); }
+    function finDepot(message) {   // le lecteur range la réponse déposée et ouvre la suivante, puis le message de l'envoi est redit
+      var d = depot; depot = null;
+      if (!d || typeof article.axApresDepot !== 'function') { annonce.textContent = message; return Promise.resolve(); }
+      return Promise.resolve(article.axApresDepot(d.id, d.recu)).catch(function () { return null; }).then(function () { annonce.textContent = message; });
+    }
     function maj() {
       var type = article.getAttribute('data-type') || '', etat = article.getAttribute('data-etat') || '';
       fermer();
       annonce.textContent = '';
       suivi.hidden = true;
       if (!article.getAttribute('data-id')) { bloc.hidden = true; ranger(); return; }
-      if (type === 'proposition') {
-        bloc.hidden = false; bouton.hidden = true; activer.hidden = true;
-        note.textContent = 'Pour envoyer : « Mettre dans mes brouillons » (menu « Plus »), puis « Envoyer… » sur le brouillon.';
-        ranger();
-        return;
-      }
-      if (type !== 'imap' || etat === 'remplace' || etat === 'ecarte') { bloc.hidden = true; ranger(); return; }
+      // 5.6.122 : une réponse préparée s'envoie aussi d'ici (dépôt dans Brouillons puis la même confirmation), sans repasser par Brouillons
+      if ((type !== 'imap' && type !== 'proposition') || etat === 'remplace' || etat === 'ecarte' || etat === 'depose') { bloc.hidden = true; ranger(); return; }
       bloc.hidden = false; note.textContent = '';
       ranger();
       etatEnvoi().then(function (s) {
@@ -141,15 +158,30 @@
     bouton.addEventListener('click', function () {
       var id = article.getAttribute('data-id');
       if (!id) return;
+      var type = article.getAttribute('data-type') || '';
       bouton.disabled = true;
       annonce.textContent = 'Préparation de l’aperçu d’envoi…';
-      appel('/api440/m56100/relecture/' + encodeURIComponent(id)).then(function (d) {
+      // 5.6.122 : la saisie en cours est d'abord enregistrée (plus de « Enregistrez d'abord votre texte » à la main)
+      Promise.resolve(typeof article.axSauver === 'function' ? article.axSauver() : false).catch(function () { return false; }).then(function () {
+        return appel('/api440/m56100/relecture/' + encodeURIComponent(id));
+      }).then(function (d) {
         var zone = article.querySelector('[data-ax100-texte]');
+        if (type === 'proposition') {   // dépôt dans Brouillons (rien n'est envoyé), puis aperçu du brouillon déposé
+          annonce.textContent = 'Dépôt du projet dans Brouillons (rien n’est envoyé)…';
+          return appel('/api440/m56100/relecture/' + encodeURIComponent(id) + '/deposer',
+            { revision: d.revision, corps: zone ? zone.value : d.corps, cle: cle() }).then(function (recu) {
+            if (!recu || recu.etat !== 'depose' || !recu.uid) throw new Error((recu && recu.message) || 'Dépôt dans Brouillons non confirmé : rien n’est envoyé.');
+            depot = { id: id, recu: recu };
+            cible = { uid: recu.uid, uidvalidity: '' };
+            return appel('/api440/send/prepare', { uid: recu.uid, uidvalidity: '' });
+          });
+        }
         if (zone && typeof d.corps === 'string' && zone.value !== d.corps) {
           throw new Error('Enregistrez d’abord votre texte : c’est la version enregistrée dans Brouillons qui part.');
         }
         var m = /^v(\d+)u(\d+)$/.exec(String(d.revision || ''));
         if (!m) throw new Error('Brouillon introuvable dans la messagerie : rien n’est envoyé.');
+        cible = { uid: m[2], uidvalidity: m[1] };
         return appel('/api440/send/prepare', { uid: m[2], uidvalidity: m[1] });
       }).then(function (p) {
         var s = p.summary || {};
@@ -163,7 +195,16 @@
         annonce.textContent = 'Vérifiez les destinataires et l’objet, choisissez quand l’envoyer, puis confirmez. Rien n’est parti.';
         confirmer.disabled = true;
         window.setTimeout(function () { confirmer.disabled = false; maintenant.focus({ preventScroll: true }); }, Math.max(1000, (p.min_delay || 1) * 1000));
-      }).catch(function (ex) { annonce.textContent = ex.message; }).then(function () { bouton.disabled = false; });
+      }).catch(function (ex) {
+        if (/^controle_envoi_(a_valider|a_revalider)$/.test(String(ex.code || '')) && cible) {   // 5.6.122 (HV7) : vérifier, puis préparer de nouveau
+          annonce.textContent = ex.message;
+          var c = cible;
+          controle122(function (C) { C.ouvrir(hote122, c, function () { hote122.hidden = true; bouton.click(); }); });
+          return;
+        }
+        if (depot) return finDepot('Le projet est dans Brouillons ; l’envoi n’a pas été préparé : ' + ex.message);
+        annonce.textContent = ex.message;
+      }).then(function () { bouton.disabled = false; });
     });
     confirmer.addEventListener('click', function () {
       if (!jeton) return;
@@ -175,12 +216,18 @@
       envoi().confirmerQuand(t, heure, {}).then(function (r) {
         panneau.hidden = true;
         bouton.setAttribute('aria-expanded', 'false');
-        annonce.textContent = r.genre === 'programme' ? (r.message || 'Envoi programmé.') :
+        var message = r.genre === 'programme' ? (r.message || 'Envoi programmé.') :
           'Envoi dans quelques secondes : « Annuler » reste possible dans le bandeau. Rien ne part sans ce délai.';
+        annonce.textContent = message;
         suivi.hidden = false;
+        if (depot) return finDepot(message).then(function () { suivi.hidden = false; });
       }).catch(function (ex) { annonce.textContent = ex.message; confirmer.disabled = false; jeton = t; });
     });
-    annuler.addEventListener('click', function () { fermer(); annonce.textContent = 'Envoi annulé : rien n’est parti.'; bouton.focus({ preventScroll: true }); });
+    annuler.addEventListener('click', function () {
+      fermer();
+      if (depot) { finDepot('Envoi annulé : rien n’est parti. Le projet est dans Brouillons.'); return; }
+      annonce.textContent = 'Envoi annulé : rien n’est parti.'; bouton.focus({ preventScroll: true });
+    });
   }
 
   function tout() { Array.prototype.forEach.call(document.querySelectorAll('[data-ax100-lecteur]'), equiper); }

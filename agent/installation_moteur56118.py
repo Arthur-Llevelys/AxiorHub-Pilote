@@ -904,6 +904,11 @@ def section_html(desk, prefix, role):
     version = M.version_installation(desk.c)
     if version == 'serveur':
         return serveur_html(desk, prefix)
+    from .unsloth_poste56122 import section_html as _unsloth122   # 5.6.122 (lot US) : Unsloth Studio, moteur local par défaut du poste
+    try:
+        us122 = _unsloth122(desk, prefix, role)
+    except Exception:   # noqa: BLE001 — la section du moteur s'affiche toujours
+        us122 = ''
     st = etat(desk)
     travail = st['travail']
     titre = '<h3 id="m118-installation-titre">Installation sur ce poste</h3>'
@@ -918,7 +923,7 @@ def section_html(desk, prefix, role):
             e(travail.get('etat', ''), quote=True), e(ETAPES.get(travail.get('etape'), 'Installation')),
             (' · <span>%s</span>' % e(fichier)) if fichier else '', st['pourcent'], e(st.get('message', '')),
             e('Annuler l’installation ? Les fichiers déjà téléchargés sont gardés pour la reprise.', quote=True))
-        return '<div class="m118-installation" id="m118-installation">%s%s%s</div>' % (titre, corps, _journal_html(desk))
+        return us122 + '<div class="m118-installation" id="m118-installation">%s%s%s</div>' % (titre, corps, _journal_html(desk))
     alerte = ''
     if travail.get('etat') in ('echec', 'annule', 'suspendu') and travail.get('erreur'):
         alerte = '<p class="ax-alert m118-alerte" role="status"><strong>%s</strong> : %s</p>' % (e(ETAPES.get(travail['etat'], 'Installation')),
@@ -945,21 +950,24 @@ def section_html(desk, prefix, role):
         if pe['journal']:
             journal_moteur = '<details class="m118-journal"><summary>Journal de llama-server</summary><pre>%s</pre></details>' % e('\n'.join(pe['journal']))
         taille_modeles = sum(f.stat().st_size for f in (racine(desk) / 'modeles').rglob('*') if f.is_file()) if (racine(desk) / 'modeles').is_dir() else 0
-        corps = ('<p class="m118-processus" data-m118-processus="%s"><span class="m118-badge m118-proc-%s">%s</span> · <span>llama.cpp %s</span> · '
+        corps = ('<p class="m118-processus" data-m118-processus="%s"><span class="m118-badge m118-proc-%s">%s</span> · <span>%s</span> · '
                  '<span>%s</span> · <span>127.0.0.1:%d</span>%s</p>%s<div class="m118-boutons">%s</div>%s'
                  '<form class="m5-form m118-desinstaller" data-api="m56118/moteur/desinstaller" data-reload="1" data-confirm="%s">'
                  '<input type="hidden" name="confirme" value="1">'
                  '<label class="m118-case"><input type="checkbox" name="modeles"> Supprimer aussi les modèles téléchargés (%s)</label>'
                  '<button class="ax-btn ghost" type="submit">Désinstaller</button></form>') % (
-            pe['etat'], pe['etat'], e(pe['libelle']), e(inst.get('tag', '')), e(m.get('alias') or inst.get('modele_actif', '')), P.PORT,
+            pe['etat'], pe['etat'], e(pe['libelle']), e('Unsloth Studio' if inst.get('famille') == 'unsloth' else 'llama.cpp %s' % inst.get('tag', '')),
+            e(m.get('alias') or inst.get('modele_actif', '')), int(pe.get('port') or P.PORT),
             (' · <span>%s</span>' % e(MESSAGES['moteur_port_occupe'])) if pe['etat'] == 'port_occupe' else '', index_moteur, boutons, journal_moteur,
             e('Désinstaller le moteur local de ce poste ? Le programme est retiré ; les modèles ne le sont que si la case est cochée.', quote=True),
             e(_go(taille_modeles)))
-        return '<div class="m118-installation" id="m118-installation">%s%s%s%s%s</div>' % (titre, alerte, corps, _installer_html(desk, autre=True), _journal_html(desk))
+        return us122 + '<div class="m118-installation" id="m118-installation">%s%s%s%s%s</div>' % (titre, alerte, corps, _installer_html(desk, autre=True), _journal_html(desk))
     intro = ('<p class="m118-etat" data-m118-etat="non_installe"><strong>Moteur non installé sur ce poste.</strong> « Installer et configurer » télécharge '
              'llama-server (llama.cpp %s, licence MIT) depuis GitHub et le modèle depuis Hugging Face, contrôle leurs empreintes, range la clé au coffre, '
              'lance le moteur sur cet ordinateur et fait un essai avec une question fictive.</p>') % e(LLAMA['tag'])
-    return '<div class="m118-installation" id="m118-installation">%s%s%s%s%s</div>' % (titre, alerte, intro, _installer_html(desk), _journal_html(desk))
+    autre = ('<details class="m122-autre-moteur"><summary>Autre moteur : llama-server (avancé)</summary>%s%s</details>' % (intro, _installer_html(desk))
+             if us122 else intro + _installer_html(desk))   # 5.6.122 (lot US) : Unsloth Studio d'abord ; llama-server reste possible
+    return us122 + '<div class="m118-installation" id="m118-installation">%s%s%s%s</div>' % (titre, alerte, autre, _journal_html(desk))
 
 
 def _installer_html(desk, autre=False):
@@ -1036,9 +1044,12 @@ def carte_guide(desk, env, prefix, admin=False):
                  if type_installation(desk.c) == 'paquet' else
                  'Sur le serveur, le moteur local se règle dans Paramètres › IA après l’installation décrite dans DOCKER-INSTALLATION.md.')
     elif P.installation(desk.c['state_dir']):
-        texte = 'Moteur local installé sur ce poste (llama-server).'
+        texte = 'Moteur local installé sur ce poste (%s).' % ('Unsloth Studio' if P.famille(desk.c['state_dir']) == 'unsloth' else 'llama-server')
     else:
-        texte = ('Moteur local facultatif, à côté d’Ollama : llama-server et un modèle Qwen, installés par l’administrateur après un récapitulatif '
-                 '(taille, espace disque, durée).')
+        from .unsloth_poste56122 import moteur_par_defaut   # 5.6.122 (lot US) : Unsloth Studio par défaut, Ollama au choix
+        texte = ('Moteur local par défaut : Unsloth Studio, installé par l’administrateur avec le script officiel d’Unsloth (empreinte montrée avant '
+                 'l’installation, outils coupés) et un modèle Qwen vérifié. Ollama reste disponible à la place.'
+                 if moteur_par_defaut(desk) == 'unsloth' else
+                 'Votre cabinet travaille avec Ollama et le garde ; Unsloth Studio peut être installé quand vous le souhaitez.')
     lien = ('<p><a class="g5631-open" href="%s">Installer et configurer le moteur local</a></p>' % e(prefix + '/parametres?rubrique=ia#moteur56118', quote=True)) if admin else ''
     return '<section class="g5631-sub m118-guide"><h3>Moteur local compatible OpenAI</h3><p>%s</p>%s</section>' % (e(texte), lien)

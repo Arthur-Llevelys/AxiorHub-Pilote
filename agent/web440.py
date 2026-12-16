@@ -142,7 +142,21 @@ STATIC.update({'/static/v56118-mission.js': 'text/javascript'})   # 5.6.118 (lot
 STATIC.update({'/static/v56118-resultat.js': 'text/javascript', '/static/v56118-resultat.css': 'text/css'})   # 5.6.118 (lot O) : carte commune « Résultat à valider » d'une mission (chargée par v567.js à la première carte qui en a une)
 STATIC.update({'/static/v56118-sauvegarde.js': 'text/javascript', '/static/v56118-sauvegarde.css': 'text/css'})   # 5.6.118 (lot F, F1) : sauvegarde sûre commune des zones de rédaction
 STATIC.update({'/static/v56121-redaction.js': 'text/javascript', '/static/v56121-redaction.css': 'text/css'})   # 5.6.121 (lot RD) : « Rédiger la réponse » en direct (lecteur de Courriels)
-STATIC.update({'/static/v56121-rapide.js': 'text/javascript', '/static/v56121-rapide.css': 'text/css'})   # 5.6.121 (lot RR) : « Réponse rapide » du panneau de l'assistant
+STATIC.update({'/static/v56121-rapide.js': 'text/javascript', '/static/v56121-rapide.css': 'text/css'})
+STATIC.update({'/static/v56122-agenda-ia.js': 'text/javascript', '/static/v56122-agenda-ia.css': 'text/css'})
+STATIC.update({'/static/v56122-actes.js': 'text/javascript', '/static/v56122-actes.css': 'text/css'})   # 5.6.122 (lot MT5)
+STATIC.update({'/static/v56122-derogation.js': 'text/javascript'})   # 5.6.122 (lot IE) : bouton rouge « Confier quand même, sous ma responsabilité »
+STATIC.update({'/static/v56122-controles.js': 'text/javascript', '/static/v56122-controles.css': 'text/css'})   # 5.6.122 (lot CJ5, A1 à A3) : contrôles du dossier sans IA (Synthèse)
+STATIC.update({'/static/v56122-scinde.js': 'text/javascript', '/static/v56122-scinde.css': 'text/css'})
+STATIC.update({'/static/v56122-adverse.js': 'text/javascript', '/static/v56122-adverse.css': 'text/css'})
+STATIC.update({'/static/v56122-continuite.js': 'text/javascript', '/static/v56122-continuite.css': 'text/css'})
+STATIC.update({'/static/v56122-conduite.js': 'text/javascript'})   # 5.6.122 (lot HN) : contrôle approfondi en quatre étapes
+STATIC.update({'/static/v56122-negociation.js': 'text/javascript'})   # 5.6.122 (HV11) : mémoire des négociations   # 5.6.122 (HV10) : travail à reprendre   # 5.6.122 (HV1) : relire comme le confrère adverse
+STATIC['/static/v56122-chrono.js'] = 'text/javascript'
+STATIC.update({'/static/v56122-reprise.js': 'text/javascript', '/static/v56122-reprise.css': 'text/css'})   # 5.6.122 (HV2) : reprise après une nouvelle pièce
+STATIC.update({'/static/v56122-controle.js': 'text/javascript', '/static/v56122-controle.css': 'text/css'})   # 5.6.122 (HV7) : vérifier avant remise
+STATIC.update({'/static/outlook56122.js': 'text/javascript'})   # 5.6.122 (AD13) : volet du complément Outlook
+STATIC.update({'/static/v56122-reglages.js': 'text/javascript', '/static/v56122-reglages.css': 'text/css'})   # 5.6.122 (lot PT3) : Paramètres   # 5.6.122 (lot RW2) : vue scindée   # 5.6.122 (lot AGD) : inscription d'un événement depuis le panneau de l'assistant   # 5.6.121 (lot RR) : « Réponse rapide » du panneau de l'assistant
 STATIC.update({'/static/v56121-premier.js': 'text/javascript', '/static/v56121-premier.css': 'text/css'})   # 5.6.121 (lot PL) : premier écran (« Confiez un travail », trois cartes, dossier fictif « en vrai », préparer ce poste)
 STATIC.update({'/static/v56121-pi.js': 'text/javascript', '/static/v56121-pi.css': 'text/css'})   # 5.6.121 (lot PI) : page « Marques, dessins et modèles, brevets »
 STATIC.update({'/static/v56121-signature.js': 'text/javascript', '/static/v56121-signature.css': 'text/css'})   # 5.6.121 (lot SG) : page « Signature électronique »
@@ -459,7 +473,7 @@ def route(env, cfg, auth, prefix, path, args, method):
         from urllib.parse import urlencode as _ue
         target = prefix + '/audiences?' + _ue({'onglet': 'fiche' if path == '/audience' else 'preparer', **({'matter': args['matter']} if args.get('matter') else {})})
         return {'status': '302 Found', 'kind': 'text/plain; charset=utf-8', 'body': '', 'headers': [('Location', target)]}
-    if method == 'GET' and path in ('/static/ecrans-en.json', '/static/ecrans-de.json', '/static/ecrans-es.json'):
+    if method == 'GET' and path in ('/static/ecrans-en.json', '/static/ecrans-de.json', '/static/ecrans-es.json', '/static/ecrans-fi.json'):
         # 5.6.34 : dictionnaire des écrans pour les textes écrits par les scripts (v5634t.js) ; mis en cache dans la session du navigateur
         from .ecrans5632 import dictionary
         import json as _json
@@ -604,7 +618,7 @@ def route(env, cfg, auth, prefix, path, args, method):
             return {'status': '200 OK', 'kind': STATIC[path], 'body': (Path(__file__).parent / 'static' / name).read_bytes()}
         return {'status': '200 OK', 'kind': STATIC[path] + '; charset=utf-8',
                 'body': (Path(__file__).parent / 'static' / name).read_text(encoding='utf-8')}
-    if not (path in ('/parametres', '/parametres/agents', '/parametres/agendas', '/agents-documents', '/engagements', '/veille', '/parametres/proactivite', '/accueil-administratif', '/missions', '/audience', '/missions-complexes', '/profils', '/parametres/assistant', '/parametres/connexions', '/mise-en-service', '/courriels', '/a-relire', '/documents', '/documents/edit', '/atelier/reglages', '/echeances', '/fiche', '/dossier', '/chronologie', '/verification', '/sources', '/modeles', '/progres', '/autonomie', '/tracabilite', '/recherche', '/confort', '/sw.js', '/hors-ligne', '/pieces', '/diagnostic', '/ia-externe', '/mon-style', '/a-propos', '/guide-installation', '/guide-utilisation', '/competences', '/decision', '/audiences', '/reviser', '/recherche-juridique', '/surveillance') or path in _pages500() or path.startswith('/api440/') or path in _pages5636()):
+    if not (path in ('/parametres', '/parametres/agents', '/parametres/agendas', '/agents-documents', '/engagements', '/veille', '/parametres/proactivite', '/accueil-administratif', '/missions', '/audience', '/missions-complexes', '/profils', '/parametres/assistant', '/parametres/connexions', '/mise-en-service', '/courriels', '/a-relire', '/documents', '/documents/edit', '/atelier/reglages', '/echeances', '/fiche', '/dossier', '/chronologie', '/verification', '/sources', '/modeles', '/progres', '/autonomie', '/tracabilite', '/recherche', '/confort', '/sw.js', '/hors-ligne', '/pieces', '/diagnostic', '/ia-externe', '/mon-style', '/a-propos', '/garanties', '/reprise', '/guide-installation', '/guide-utilisation', '/competences', '/decision', '/audiences', '/reviser', '/recherche-juridique', '/surveillance') or path in _pages500() or path.startswith('/api440/') or path in _pages5636()):
         return None
     from . import shell501
     shell501.set_context(cfg)
@@ -725,6 +739,12 @@ def route(env, cfg, auth, prefix, path, args, method):
         if path == '/ia-externe':
             from . import ia540
             return page_out(ia540.page(desk, prefix, shell, auth['csrf']))
+        if path == '/reprise':   # 5.6.122 (HV2) : reprise après une nouvelle pièce (trois rôles ; reprise relue par le service)
+            from . import reprise56122
+            return page_out(reprise56122.page(desk, prefix, shell, auth['csrf'], args))
+        if path == '/garanties':   # 5.6.122 (AD11) : « Nos garanties » (trois rôles, lecture seule)
+            from . import garanties56122
+            return page_out(garanties56122.page(desk, prefix, shell, auth['csrf']))
         if path == '/a-propos':
             from . import about560
             return page_out(about560.page(prefix, shell, auth['csrf']))
@@ -1383,6 +1403,46 @@ def api(env, desk, auth, prefix, name, args, method):
     if name.startswith('m56117/pieces/'):   # 5.6.117 (lot H) : pièces au soutien d'un acte — carte de la demande, tableau (GET) ; dossier, acte, modifier, IA, valider, rouvrir, produire 202 (POST, CSRF, 404 neutre, 409 version, no-store)
         from . import pieces56117
         return pieces56117.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56122/unsloth/'):   # 5.6.122 (lot US) : Unsloth Studio sur le poste — préparer, installer, choisir (administrateur, POST, CSRF)
+        from . import unsloth_poste56122
+        from .web567 import actor as _actor122us
+        return unsloth_poste56122.api(env, desk, auth, prefix, name[len('m56122/unsloth/'):], method, _actor122us(env))
+    if name.startswith('m56122/confidentialite/'):   # 5.6.122 (lot IE) : dérogation sous la responsabilité de l'avocat (POST, CSRF, avocat et administrateur)
+        from . import confidentialite56122
+        return confidentialite56122.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56122/apprentissage/'):   # 5.6.122 (HV13) : apprentissage du cabinet — documenter, promouvoir (POST, CSRF)
+        from . import apprentissage56122
+        return apprentissage56122.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56122/suivi/'):   # 5.6.122 (HV12) : suivi après signature ou jugement — preparer, survenu (POST, CSRF ; dossier relu)
+        from . import suivi56122
+        return suivi56122.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56122/conduite/'):   # 5.6.122 (lot HN) : conduite vérifiée — lancer, etat, arreter, moteur (POST, CSRF ; document et dossier relus)
+        from . import conduite56122
+        return conduite56122.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56122/negociation/'):   # 5.6.122 (HV11) : mémoire des négociations — positions, noter, retirer, examiner (POST, CSRF ; document et dossier relus)
+        from . import negociation56122
+        return negociation56122.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56122/continuite/'):   # 5.6.122 (HV10) : continuité du travail — reprendre (POST, CSRF ; une seule reprise par travail)
+        from . import continuite56122
+        return continuite56122.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56122/raisonnement/'):   # 5.6.122 (HV9) : vérification du raisonnement — examiner (POST, CSRF ; relecture relue par le service)
+        from . import raisonnement56122
+        return raisonnement56122.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56122/strategie/'):   # 5.6.122 (HV8) : recommandation stratégique — cadre, demande, brouillon (POST, CSRF, trois rôles ; dossier et relecture relus par le service)
+        from . import strategie56122
+        return strategie56122.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56122/controle/'):   # 5.6.122 (HV7) : vérifier avant remise — inspecter, valider (POST, CSRF, trois rôles ; brouillon et dossier relus par le serveur)
+        from . import controle_envoi56122
+        return controle_envoi56122.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56122/reprise/'):   # 5.6.122 (HV2) : reprise après une nouvelle pièce — vue (GET) ; rattacher, mesurer, decider, appliquer, courriel, bordereau, note, terminer, ecarter (POST, CSRF, trois rôles ; dossier relu par le service)
+        from . import reprise56122
+        return reprise56122.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56122/adverse/'):   # 5.6.122 (HV1) : relire comme le confrère adverse — vue (GET) ; relire, decider, appliquer, ia (POST, CSRF, trois rôles ; relecture propre à son auteur)
+        from . import relecture_adverse56122
+        return relecture_adverse56122.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56122/controles/'):   # 5.6.122 (lot CJ5, A1 à A3) : contrôles du dossier sans IA (POST, CSRF, trois rôles ; dossier relu par le service)
+        from . import controles56122
+        return controles56122.api(env, desk, auth, prefix, name, args, method)
     if name.startswith('m56117/parties/'):   # 5.6.117 (lot A, A2) : « Vérifier les parties » — fenêtre, homonymes, contrôle (GET) ; SIREN, lancement 202, appliquer (POST, CSRF, 404 neutre, 409, no-store)
         from . import parties56117
         return parties56117.api(env, desk, auth, prefix, name, args, method)
@@ -1491,6 +1551,27 @@ def api(env, desk, auth, prefix, name, args, method):
     if name.startswith('m56121/pec/'):   # 5.6.121 (lot PC) : « Prendre en charge » — proposer, travail, parcours (GET) ; lancer, dossier, question, deposer (POST, CSRF) ; trois rôles (dépôt : droit « déposer ») ; no-store
         from . import prise_en_charge56121
         return prise_en_charge56121.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56122/reglages/'):   # 5.6.122 (lot PT3) : chercher un réglage (GET, trois rôles ; rubriques de l'administrateur pour lui seul) ; no-store
+        from . import reglages56122
+        return reglages56122.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56122/droit/'):   # 5.6.122 (lots PT1 et PT4) : droit applicable et outils — apercu (GET, avocat et administrateur) ; appliquer, revenir, pack-actif (POST, administrateur, CSRF) ; no-store
+        from . import droit56122
+        return droit56122.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56122/scinde/'):   # 5.6.122 (lot RW2) : vue scindée — vue, exporter (GET) ; ouvrir, demander, decider, annuler, enregistrer (POST, CSRF) ; trois rôles ; session de son auteur seule ; dossier réservé refusé ; no-store
+        from . import vue_scindee56122
+        return vue_scindee56122.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56122/distant/'):   # 5.6.122 (AD2, AD12) : accès à distance (POST, CSRF ; QR et script en GET) ; administrateur, sur le poste ; jamais depuis un appareil distant
+        from . import acces_distance56122
+        return acces_distance56122.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56122/socle/'):   # 5.6.122 (AD5, AD6) : socle et fonctions activées (POST, CSRF ; administrateur)
+        from . import socle56122
+        return socle56122.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56122/actes/'):   # 5.6.122 (lot MT5) : « prépare les statuts de… » — proposer (POST, CSRF ; aucun effet) ; trois rôles ; la production passe par m56109/modeles/<id>/produire
+        from . import actes56122
+        return actes56122.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56122/agenda-ia/'):   # 5.6.122 (lot AGD) : « inscris dans mon agenda … » — proposer (POST, CSRF ; aucun effet, aucun modèle) ; trois rôles ; l'inscription passe par m5689/agenda/evenements ; no-store
+        from . import agenda_ia56122
+        return agenda_ia56122.api(env, desk, auth, prefix, name, args, method)
     if name.startswith('m56121/rapide/'):   # 5.6.121 (lot RR) : réponse rapide du panneau — demarrer, arreter, reglage (POST), suivre (GET, attente courte) ; trois rôles ; session du compte seule (404 neutre), no-store
         from . import reponse_rapide56121
         return reponse_rapide56121.api(env, desk, auth, prefix, name, args, method)
@@ -2024,12 +2105,30 @@ def editor_page(desk, auth, prefix, args):
     except Stop as ex:
         return page_out(shell('Document', '<p class="ax-alert">%s</p><p><a class="ax-btn" href="%s">Retour aux documents</a></p>' % (
             e(human(str(ex))), e(prefix + '/documents')), prefix, auth['csrf'], '/documents'))
+    scindee = prefix + '/documents/edit?' + urlencode({'vue': 'scindee', 'path': path, 'matter': args.get('matter', '')})
+    adverse = prefix + '/documents/edit?' + urlencode({'vue': 'adverse', 'path': path, 'matter': args.get('matter', '')})   # 5.6.122 (HV1)
+    if args.get('vue') == 'scindee' and path.lower().endswith('.docx'):   # 5.6.122 (lot RW2) : vue scindée, sans serveur de documents
+        from .vue_scindee56122 import page_html as _vs122
+        return page_out(shell('Rédiger à deux', _vs122(prefix, path, args.get('matter', ''), args.get('session', '')), prefix, auth['csrf'], '/documents'))
+    if args.get('vue') == 'negociation' and path.lower().endswith('.docx'):   # 5.6.122 (HV11) : mémoire des négociations
+        from .negociation56122 import page_html as _ng122
+        _mid122 = args.get('matter', '') or (office440.matter_of(desk, path) or '')
+        return page_out(shell('Mémoire des négociations', _ng122(desk, prefix, path, _mid122), prefix, auth['csrf'], '/documents'))
+    if args.get('vue') == 'adverse' and path.lower().endswith('.docx'):   # 5.6.122 (HV1) : relire comme le confrère adverse
+        from .relecture_adverse56122 import page_html as _ra122
+        return page_out(shell('Relire comme le confrère adverse', _ra122(prefix, path, args.get('matter', '')), prefix, auth['csrf'], '/documents'))
+    if not cfg['enabled'] and path.lower().endswith('.docx'):
+        return page_out(shell('Document', '<p class="ax-alert">%s <a href="%s">Configurer l’éditeur</a></p><p><a class="ax-btn" href="%s">Rédiger à deux '
+                              'dans la vue scindée</a> <span class="ax-muted">instructions à gauche, document à droite, modifications suivies ; aucun '
+                              'éditeur à installer</span></p><p><a class="ax-btn ghost" href="%s">Relire comme le confrère adverse</a></p>' % (
+                                  e(human('editeur_documents_non_configure')), e(prefix + '/atelier/reglages'), e(scindee, quote=True), e(adverse, quote=True)),
+                              prefix, auth['csrf'], '/documents'))
     if not cfg['enabled']:
         return page_out(shell('Document', '<p class="ax-alert">%s <a href="%s">Configurer l’éditeur</a></p>' % (
             e(human('editeur_documents_non_configure')), e(prefix + '/atelier/reglages')), prefix, auth['csrf'], '/documents'))
     name = PurePosixPath(path).name
     body = ('<div class="ax-docbar"><a class="ax-btn ghost" href="%s">← Documents</a><h1>%s</h1>'
-            '<a class="ax-btn ghost" href="%s">Vérifier les citations</a>'
+            '<a class="ax-btn ghost" href="%s">Vérifier les citations</a>%s'
             '<span id="ax-docstate" class="ax-muted">Chargement de l’éditeur…</span>'
             '<button type="button" id="ax-diag" class="ax-btn ghost">Un problème ?</button></div>'
             '<div class="o84-editor"><div id="ax-office-wrap"><div id="ax-office"></div></div><div id="ax-office-panel" class="o84-panel" role="complementary" aria-label="Suivi du document" hidden></div></div>'
@@ -2038,6 +2137,8 @@ def editor_page(desk, auth, prefix, args):
             '<script defer src="%s"></script><script defer src="%s"></script>') % (
         e(prefix + '/documents'), e(name),
         e(prefix + '/verification?' + urlencode({'path': path, 'matter': args.get('matter', '')}), quote=True),
+        ('<a class="ax-btn ghost" href="%s">Vue scindée</a><a class="ax-btn ghost" href="%s">Relire comme le confrère adverse</a>' % (
+            e(scindee, quote=True), e(adverse, quote=True))) if path.lower().endswith('.docx') else '',
         json.dumps({'path': path, 'server': cfg['server_url'], 'matter': args.get('matter', ''),
                     'mode': 'view' if args.get('mode') == 'view' else 'edit'}).replace('</', '<\\/'),
         e(prefix + '/static/v440-office.js'), e(prefix + '/static/v5684-office.js'))

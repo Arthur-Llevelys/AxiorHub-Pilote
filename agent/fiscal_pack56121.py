@@ -163,7 +163,7 @@ def calculer(desk, ent, snap, lines):
     choix = snap.get('choix_fiscal') or {}
     bloquants, avertissements = [], [NOTE_MENTIONS]
     taux = base.get('taux') or ''
-    if str(choix.get('taux') or '').strip() and not fige:
+    if str(choix.get('taux') if choix.get('taux') is not None else '').strip() and not fige:
         try:
             taux = taux_lu(choix['taux'])
         except Stop:
@@ -185,7 +185,7 @@ def calculer(desk, ent, snap, lines):
     fis = {'regime': REGIME, 'regime_libelle': REGIME_LIBELLE, 'perimetre': REGIME, 'categorie_tva': cat, 'taux': rate, 'mention': '', 'fondement': '',
            'source': base.get('source') or '', 'tva_sur_debits': False, 'verifie_le': '', 'bloquants': bloquants, 'avertissements': avertissements,
            'taxe_pack': {'libelle': libelle, 'taux': taux, 'origine': base.get('origine') or ('cabinet' if fige else 'aucune'), 'code': base.get('code') or '',
-                         'source': base.get('source') or '', 'document': bool(str(choix.get('taux') or '').strip() and not fige)}}
+                         'source': base.get('source') or '', 'document': bool(str(choix.get('taux') if choix.get('taux') is not None else '').strip() and not fige)}}
     breakdown = fiscal5653.vat_breakdown(taxables, fis) if lines else []
     for v in breakdown:
         v['code'] = libelle if v['categorie'] == 'S' else ''

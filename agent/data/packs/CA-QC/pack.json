@@ -2,7 +2,7 @@
  "schema": 1,
  "piece": "pack",
  "code": "CA-QC",
- "version": 1,
+ "version": 2,
  "libelles": {
   "fr": "Droit québécois et canadien (fédéral)",
   "en": "Quebec and Canadian (federal) law",
@@ -23,11 +23,54 @@
   "qc_lettre_intention",
   "qc_suivi_obligations"
  ],
- "trames": {},
+ "trames": {
+  "trames/demand.txt": {
+   "titre": "Mise en demeure au Québec – Québec",
+   "langue": "fr",
+   "nature": "correspondance",
+   "statut_relecture": "non relu"
+  },
+  "trames/nda.txt": {
+   "titre": "Accord de confidentialité – Québec",
+   "langue": "fr",
+   "nature": "acte_juridique",
+   "statut_relecture": "non relu"
+  },
+  "trames/amendment.txt": {
+   "titre": "Avenant à la convention – Québec",
+   "langue": "fr",
+   "nature": "acte_juridique",
+   "statut_relecture": "non relu"
+  },
+  "trames/review.txt": {
+   "titre": "Revue contradictoire du contrat – note interne – Québec",
+   "langue": "fr",
+   "nature": "note_interne",
+   "statut_relecture": "non relu"
+  },
+  "trames/research.txt": {
+   "titre": "Note de recherche datée – Québec",
+   "langue": "fr",
+   "nature": "consultation",
+   "statut_relecture": "non relu"
+  },
+  "trames/exhibits.txt": {
+   "titre": "Bordereau de travail des pièces – Québec",
+   "langue": "fr",
+   "nature": "note_interne",
+   "statut_relecture": "non relu"
+  }
+ },
  "empreintes": {
-  "cadrage.json": "sha256:b2c4e0a1d84c6631ba7b4b8c68523970cfcbabcd957147f80c2825ec72dfe550",
-  "metier.json": "sha256:198e63c29f6e6cc1819e74b714ca88642197804809e181e6692bdfadb624f1f0",
-  "playbook.json": "sha256:a857090bda8eac43152f5bc17da9737248995a54be796a12a20f2196970b46ec",
-  "profil.json": "sha256:9b4b47f36796099eb477ee7b80221f69a7b8739c67547647d4dd0bedd61da77e"
+  "cadrage.json": "sha256:6a9d8c9e231635f43edf36e3a16d7a2ba557d482932d80dca0519bdf813848e4",
+  "metier.json": "sha256:1e876415d86366b7f650bf6657170913860911b6bcb83fe7622e9f21a7794ef8",
+  "playbook.json": "sha256:91468e7a37b2d4f894b2281b1a4986ceceeda8f3eab6bbb22c06e0da2f4eafc5",
+  "profil.json": "sha256:3f7d7da32ee9a0a565780c01035cf16c9380ea2ce9f8aefd920925e58e59a365",
+  "trames/amendment.txt": "sha256:8bf5a717bacbc3b18630f95eb71374bbba559abd6116db18c2db3d4e580168c4",
+  "trames/demand.txt": "sha256:6fc4a4d074b69562ed2e8444d87cf47405e12420b3045795174692a976e9b4da",
+  "trames/exhibits.txt": "sha256:da1559f1624f003723430d6f794e819b8447722324bcb518385a9e61d212ea64",
+  "trames/nda.txt": "sha256:842a9070830be48331409cf94efc83c5394753e7417f52163cbc83d852c31198",
+  "trames/research.txt": "sha256:5a3ddd58c28c74c273f87909baf47b562faa4358591c269759f07589b0e3af59",
+  "trames/review.txt": "sha256:a585e063166020b76b4261f7237e5b2094a712ba5e1ebd2548e793449334dbbc"
  }
 }

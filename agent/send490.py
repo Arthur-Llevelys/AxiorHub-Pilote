@@ -62,6 +62,9 @@ def ensure_schema(desk):
     for nom, decl in JOURNAL:
         if nom not in colonnes:
             desk.db.execute('ALTER TABLE send_log490 ADD COLUMN %s %s' % (nom, decl))
+    if 'acteur' not in {r[1] for r in desk.db.execute('PRAGMA table_info(send_pending490)')}:
+        # 5.6.122 (lot CJ5, A6) : l'accord d'envoi (aperçu) est lié à la personne qui l'a vu ; une autre ne peut pas le confirmer
+        desk.db.execute("ALTER TABLE send_pending490 ADD COLUMN acteur TEXT NOT NULL DEFAULT ''")
     desk.db.commit()
     migrer_jetons(desk)
 
@@ -288,6 +291,9 @@ def _check_sendable(desk, mail):
     controle_envoi(desk, msg)
     from .collab56121 import controle_message   # 5.6.121 (lot CO) : rien ne part au client sans le dernier niveau de validation (inactif sans circuit)
     controle_message(desk, msg)
+    # 5.6.122 (HV7) : « Vérifier avant remise » — points à confirmer validés sur CE contenu exact (aperçu, confirmation et départ)
+    from .controle_envoi56122 import exiger as _hv7, manifeste_message as _hv7m, ref_message as _hv7r
+    _hv7(desk, _hv7m(msg), matter, _hv7r(msg))
     return matter, recipients
 
 
@@ -306,8 +312,10 @@ def _summary(msg, recipients, matter):
             'words': len(body.split()), 'preview': body[:600]}
 
 
-def prepare(desk, uid, validity):
-    """Premier clic : contrôle le brouillon et rend l'aperçu à confirmer. N'envoie rien."""
+def prepare(desk, uid, validity, acteur=''):
+    """Premier clic : contrôle le brouillon et rend l'aperçu à confirmer. N'envoie rien. 5.6.122 (lot CJ5, A6) : l'aperçu vaut accord EXACT —
+    personne (``acteur``), dossier, destinataires, objet, texte et empreinte de chaque pièce jointe (``fingerprint``), échéance
+    (``TOKEN_TTL``), consommé une seule fois ; un brouillon ou une pièce remplacés entre-temps ne sont plus couverts."""
     ensure_schema(desk)
     mail = _load(desk, uid, validity)
     matter, recipients = _check_sendable(desk, mail)
@@ -316,8 +324,8 @@ def prepare(desk, uid, validity):
     fp = fingerprint(mail.msg)
     token = secrets.token_hex(24)
     desk.db.execute('DELETE FROM send_pending490 WHERE created<?', (time.time() - 3600,))
-    desk.db.execute('INSERT INTO send_pending490(token,fingerprint,uid,validity,matter,created) VALUES(?,?,?,?,?,?)',
-                    (empreinte_jeton(token), fp, str(mail.uid), mail.uidvalidity, matter, time.time()))   # 5.6.111 (C07) : empreinte seule
+    desk.db.execute('INSERT INTO send_pending490(token,fingerprint,uid,validity,matter,created,acteur) VALUES(?,?,?,?,?,?,?)',
+                    (empreinte_jeton(token), fp, str(mail.uid), mail.uidvalidity, matter, time.time(), str(acteur or '')[:200]))   # 5.6.111 (C07) : empreinte seule
     desk.db.commit()
     desk.audit('envoi_490_apercu', {'matter': matter, 'recipients': len(recipients)})
     return {'token': token, 'expires_in': TOKEN_TTL, 'min_delay': MIN_DELAY,
@@ -446,14 +454,14 @@ def _copy_to_sent(desk, message, draft_msg):
         box.close()
 
 
-def confirm(desk, token, now=None):
+def confirm(desk, token, now=None, acteur=None):
     """Second clic : relit le brouillon, compare l'empreinte, envoie, copie dans Envoyés."""
     now = time.time() if now is None else now
-    mail, matter, recipients, fp = _claim(desk, token, now)
+    mail, matter, recipients, fp = _claim(desk, token, now, acteur)
     return _deliver(desk, mail, matter, recipients, fp)
 
 
-def _claim(desk, token, now):
+def _claim(desk, token, now, acteur=None):
     """5.6.106 (lot E) : consomme le jeton de l'aperçu (usage unique) et relit le brouillon ; il doit être identique à l'aperçu."""
     ensure_schema(desk)
     h = empreinte_jeton(token)   # 5.6.111 (C07) : recherche par empreinte ; le jeton n'est jamais écrit en base
@@ -464,6 +472,8 @@ def _claim(desk, token, now):
         raise Stop('apercu_envoi_expire')
     if now - row['created'] < MIN_DELAY:
         raise Stop('confirmation_trop_rapide')
+    if acteur is not None and (row['acteur'] if 'acteur' in row.keys() else '') and str(acteur) != row['acteur']:
+        raise Stop('apercu_d_une_autre_personne')   # 5.6.122 (lot CJ5, A6) : l'accord est celui de la personne qui a vu l'aperçu
     claimed = desk.db.execute('UPDATE send_pending490 SET used=1 WHERE token=? AND used=0', (h,)).rowcount
     if claimed != 1:
         raise Stop('apercu_envoi_absent')
@@ -606,12 +616,12 @@ def brouillon_du_jeton(desk, token):
     return {'uid': str(row[0]), 'uidvalidity': str(row[1])} if row else {}
 
 
-def confirm_to_queue(desk, token, now=None):
+def confirm_to_queue(desk, token, now=None, acteur=None):
     """Second clic, circuit de la file (5.6.106, lot E) : mêmes contrôles que ``confirm`` (jeton à usage unique, délai minimal, brouillon
     identique à l'aperçu, déjà envoyé, envoi incertain) mais RIEN n'est envoyé : rend de quoi mettre le message dans la file. Le départ
     réel est fait plus tard par le travailleur (``deliver_queued``)."""
     now = time.time() if now is None else now
-    mail, matter, recipients, fp = _claim(desk, token, now)
+    mail, matter, recipients, fp = _claim(desk, token, now, acteur)
     _duplicate_check(desk, fp)
     return {'uid': str(mail.uid), 'validity': str(mail.uidvalidity), 'fingerprint': fp, 'matter': matter,
             'summary': _summary(mail.msg, recipients, matter), 'sender': sender_address(desk, mail.msg)}

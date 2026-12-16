@@ -161,7 +161,7 @@ TABLES = (
 )
 
 # 5.6.108 (lot C, B07) : modules qui déclarent eux-mêmes leurs tables (``EXPORT`` : mêmes quintuplets que ``TABLES`` ; ``EXPORT_EXCLUES`` : (table, motif)).
-MODULES_DECLARANTS = ('assistance35', 'export56108', 'reunions56113', 'traduction56113', 'notes56113', 'ordalie56113', 'openwebui_synchro56114', 'relance56115', 'creneaux56116', 'citations56117', 'revue56117', 'avatars56117', 'veille56117', 'infogreffe56117', 'parties56117', 'signature56117', 'explorateur56117', 'sources_us56117', 'questionnaire56117', 'docassemble56117', 'classement56117', 'pieces56117', 'intentions56118', 'sauvegarde56118', 'completer56118', 'echanges56118', 'delegation56118', 'moteur56118', 'factures56118', 'archives56118', 'conversion56118', 'qualification56118', 'essai56118', 'enregistrement56119', 'service_public56119', 'corrections56119', 'competences56109', 'forcages56119', 'procedure56120', 'modeles_mission56120', 'juridiction56120', 'espace_client56120', 'situation56120', 'profil56120', 'delais_qc56120', 'actes_qc56120', 'mandat_qc56120', 'taxes_ca56120', 'fideicommis56120', 'loi25_56120', 'registres_qc56120', 'standard56120', 'sync56120_postes', 'methodes56120', 'banc_missions56120', 'releve56121', 'masquer56121', 'pi56121', 'facturation56121', 'banque56121', 'coffre_preuve56121', 'eacte56121', 'ebarreau56121', 'outils56121', 'assistant56121', 'registre_rgpd56121', 'vieprivee_ca56121', 'recherches_ouvertes56121', 'collab56121', 'prise_en_charge56121', 'qualite56121', 'modeles_cadre56121', 'cadrage56121', 'packs56121')   # 5.6.108 (lot X) : registre des tables métier restantes, rangées par module propriétaire
+MODULES_DECLARANTS = ('assistance35', 'export56108', 'reunions56113', 'traduction56113', 'notes56113', 'ordalie56113', 'openwebui_synchro56114', 'relance56115', 'creneaux56116', 'citations56117', 'revue56117', 'avatars56117', 'veille56117', 'infogreffe56117', 'parties56117', 'signature56117', 'explorateur56117', 'sources_us56117', 'questionnaire56117', 'docassemble56117', 'classement56117', 'pieces56117', 'intentions56118', 'sauvegarde56118', 'completer56118', 'echanges56118', 'delegation56118', 'moteur56118', 'factures56118', 'archives56118', 'conversion56118', 'qualification56118', 'essai56118', 'enregistrement56119', 'service_public56119', 'corrections56119', 'competences56109', 'forcages56119', 'procedure56120', 'modeles_mission56120', 'juridiction56120', 'espace_client56120', 'situation56120', 'profil56120', 'delais_qc56120', 'actes_qc56120', 'mandat_qc56120', 'taxes_ca56120', 'fideicommis56120', 'loi25_56120', 'registres_qc56120', 'standard56120', 'sync56120_postes', 'methodes56120', 'banc_missions56120', 'releve56121', 'masquer56121', 'pi56121', 'facturation56121', 'banque56121', 'coffre_preuve56121', 'eacte56121', 'ebarreau56121', 'outils56121', 'assistant56121', 'registre_rgpd56121', 'vieprivee_ca56121', 'recherches_ouvertes56121', 'collab56121', 'prise_en_charge56121', 'qualite56121', 'modeles_cadre56121', 'cadrage56121', 'packs56121', 'instruction56122', 'vue_scindee56122', 'droit56122', 'acces_distance56122', 'branchement56122', 'controles56122', 'confidentialite56122', 'relecture_adverse56122', 'reprise56122', 'controle_envoi56122', 'strategie56122', 'raisonnement56122', 'continuite56122', 'negociation56122', 'apprentissage56122', 'conduite56122')   # 5.6.108 (lot X) : registre des tables métier restantes, rangées par module propriétaire
 _SECRETS = 'Comptes, connexions, secrets ou jetons : jamais dans un export (sauvegarde chiffrée seulement).'
 _TECHNIQUE = 'Suivi technique du logiciel (file de travaux, réglages, journaux, verrous, reçus d’idempotence), sans contenu propre au cabinet.'
 _CACHE = 'Cache ou projection recalculés depuis une source exportée ou externe.'
@@ -284,6 +284,7 @@ LIBELLES = {'qualification': 'banc d’essai : protocoles, cas, configurations, 
             'recherche_juridique': 'recherches, autorités, consultations, contrôles de citations et veille retenue', 'societes': 'décisions, titres, dirigeants et opérations des sociétés suivies',
             'correspondances': 'originaux EML des courriels archivés et leur inventaire', 'rapports': 'exclusions et éléments non inclus',
             'dictionnaire': 'description de chaque fichier et de chaque colonne'}
+LIBELLES['actes'] = 'actes, versions, décisions de relecture et reçus reliés (page hors ligne)'   # 5.6.122 (CJ6, R30)
 
 
 # ------------------------------------------------------------------------------------------------ nettoyage
@@ -670,7 +671,9 @@ def _depart_ecrire(desk, paquet, donnees, rows, reserves, verifier, progres):
 
 
 _FIXES = {'LISEZMOI.txt': 'Présentation de l’export, en texte.', 'MANIFEST.json': 'Manifeste : taille et empreinte SHA-256 de chaque fichier, périmètre par domaine.',
-          'index.html': 'Sommaire ouvrable hors ligne, sans script ni ressource externe.', 'agenda/evenements.ics': 'Agenda au format iCalendar (RFC 5545) : un VEVENT par occurrence.',
+          'index.html': 'Sommaire ouvrable hors ligne, sans script ni ressource externe.',
+          'actes/sommaire_des_actes.html': 'Actes, versions, décisions de relecture et reçus reliés ; le dernier acte et sa preuve en tête (hors ligne).',
+          'actes/actes_versions_recus.json': 'Les mêmes liens entre actes, versions, décisions et reçus, en JSON.', 'agenda/evenements.ics': 'Agenda au format iCalendar (RFC 5545) : un VEVENT par occurrence.',
           'taches/taches.ics': 'Tâches au format iCalendar (RFC 5545) : un VTODO par tâche.', 'contacts/contacts.vcf': 'Contacts au format vCard 4.0 (RFC 6350).',
           'rapports/exclusions.json': 'Exclusions par motif, lignes exclues par domaine, documents et courriels non inclus.',
           'dictionnaire/dictionnaire.json': 'Ce dictionnaire, en JSON.', 'dictionnaire/dictionnaire.csv': 'Ce dictionnaire, en CSV (une ligne par colonne).',
@@ -763,6 +766,8 @@ def construire(desk, chemin, options, verifier=None, progres=None):
             pieces56113_absentes = []   # 5.6.113 (lot 8.3) : pièces des notes (audio, documents, images, schémas), lues dans l'instantané
             from .standard56120 import audios_a_exporter
             audios56120, audios56120_absents = audios_a_exporter(db, reserves), []   # 5.6.120 (lot ST) : audio des messages du standard, selon la règle du cabinet
+            from . import export_actes56122   # 5.6.122 (CJ6, R30) : actes, versions et reçus reliés, lus dans le même instantané
+            actes122 = export_actes56122.lire(db, reserves)
             db.rollback()
         finally:
             db.close()
@@ -780,6 +785,10 @@ def construire(desk, chemin, options, verifier=None, progres=None):
             from .standard56120 import exporter_audios
             progres('Messages du standard', 83)
             audios56120_absents = exporter_audios(desk, paquet, audios56120, verifier)
+        with paquet.fichier('actes/sommaire_des_actes.html', domaine='actes') as sortie:   # 5.6.122 (CJ6, R30) : lisible sans AxiorHub
+            sortie.write(export_actes56122.page(actes122, desk.now()))
+        with paquet.fichier('actes/actes_versions_recus.json', domaine='actes') as sortie:
+            sortie.write(export_actes56122.json_octets(actes122))
         rapports = _depart_ecrire(desk, paquet, depart_donnees, rows, reserves, verifier, progres) if depart else None
         progres('Manifeste', 92)
         meta = {'format': FORMAT, 'cree': desk.now(), 'version': __version__, 'documents_inclus': inclure,

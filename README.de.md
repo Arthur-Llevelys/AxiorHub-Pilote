@@ -5,7 +5,7 @@
 <p align="center"><strong>Der KI-Ausführungsagent für die Anwaltskanzlei</strong><br>
 E-Mails, Akten, Anlagen, Fristen, Kalender und Schriftsatzentwürfe, auf Ihrem eigenen Server, mit lokaler KI oder pseudonymisierter externer KI.</p>
 
-<p align="center">Erstellt von <strong>Timo RAINIO</strong>, Rechtsanwalt (Barreau de Lyon) · Lizenz <a href="LICENSE">AGPL-3.0-or-later</a> · Version 5.6.121</p>
+<p align="center">Erstellt von <strong>Timo RAINIO</strong>, Rechtsanwalt (Barreau de Lyon) · Lizenz <a href="LICENSE">AGPL-3.0-or-later</a> · Version 5.6.122</p>
 
 <p align="center"><a href="README.md">Français</a> · <a href="README.en.md">English</a> · <strong>Deutsch</strong> · <a href="README.es.md">Español</a></p>
 
@@ -26,10 +26,12 @@ AxiorHub Pilote liest das Postfach und die Akten der Kanzlei, versteht, was eing
 Antwortentwürfe, Schriftsatzentwürfe, Anlagenverzeichnisse, Fristen, Aufgaben. Es versendet nichts, unterschreibt nichts
 und reicht nichts ein. Jedes Ergebnis ist ein Entwurf, den der Anwalt prüft, korrigiert und freigibt.
 
+**Ein erster brauchbarer Entwurf in 10 Minuten; danach bleiben Ihre Daten bei Ihnen.**
+
 | | |
 |---|---|
 | **Für wen** | Einzelanwälte und kleine Kanzleien, mit ihren Mitarbeitern und Assistenten. |
-| **Wo** | Auf dem Server der Kanzlei (ein VPS genügt) oder auf einem Windows- oder Ubuntu-Arbeitsplatz: Postfach und Nextcloud bleiben Ihre. |
+| **Wo** | Zuerst auf Ihrem Computer (Windows, macOS, Ubuntu), dann mehrere verbundene Computer ohne Server; ein Server mit Nextcloud, mit einem Dienstleister. |
 | **Mit welcher KI** | Lokal (Ollama), extern (Anthropic, OpenAI, Mistral…) **pseudonymisiert**, oder beides. |
 | **Was es nicht von selbst tut** | Eine E-Mail senden (nur Ihr Klick auf „Senden“, sofern erlaubt), unterschreiben, einreichen, einen Verfahrenstermin festlegen. |
 | **Quellen** | Soweit möglich geprüft, nie garantiert: siehe „[Quellen und Kontrollen](#quellen-und-kontrollen-was-geprüft-wird-was-bei-ihnen-bleibt)“. |
@@ -289,15 +291,24 @@ AxiorHub Pilote gibt es in drei Versionen. **Für die Arbeit der Kanzlei wählen
 für eine einzelne Anwältin oder einen einzelnen Anwalt am eigenen Computer oder zum Ausprobieren gedacht. Die ausführlichen Anleitungen
 sind auf Französisch.
 
+
+**Beginnen Sie mit einem Arbeitsplatz**: ein Anwalt auf seinem Computer (Windows, macOS oder Ubuntu), dann mehrere verbundene Arbeitsplätze ohne
+Server. **Der Server mit Nextcloud ist eine Option, mit einem Dienstleister**, der ihn aktuell hält. Dateien und Sicherung ohne Nextcloud:
+[docs/POSTE-SANS-NEXTCLOUD.md](docs/POSTE-SANS-NEXTCLOUD.md) (auf Französisch).
+
+> **Sicherheit, offen gesagt.** Ein schlecht gewarteter Server ist manchmal schlimmer als ein SaaS. Wenn Sie keinen Dienstleister haben oder
+> nicht die Kenntnisse, um einen Linux-Server oder VPS zu betreuen (aktualisieren, absichern, wenn neue Lücken bekannt werden: PHP, HTTP/2…),
+> wählen Sie die Arbeitsplatzversion.
+
 | Version | Wofür | Zugriff | Ausführliche Anleitung |
 |---|---|---|---|
-| **Linux-Server** (Ubuntu 24.04 LTS, Debian 12) — **empfohlen** | die Kanzlei, alle ihre Computer, die Nextcloud-App | HTTPS, von jedem Computer | unten, [VPS schlüsselfertig](docs/INSTALLATION-VPS.md), [vorhandener Server](docs/INSTALLATION-SERVEUR.md), [Docker](DOCKER-INSTALLATION.md) |
+| **Linux-Server** (Ubuntu 24.04 LTS, Debian 12) — mit einem Dienstleister | die Kanzlei, alle ihre Computer, die Nextcloud-App | HTTPS, von jedem Computer | unten, [VPS schlüsselfertig](docs/INSTALLATION-VPS.md), [vorhandener Server](docs/INSTALLATION-SERVEUR.md), [Docker](DOCKER-INSTALLATION.md) |
 | **Arbeitsplatz Windows 11** | eine Person am eigenen Computer, Test | nur dieser Computer | [docs/INSTALLATION-WINDOWS.md](docs/INSTALLATION-WINDOWS.md) |
 | **Arbeitsplatz macOS** (ab 12, Apple Silicon oder Intel; 5.6.117, neu) | eine Person am eigenen Mac, Test | nur dieser Mac | [docs/INSTALLATION-MACOS.md](docs/INSTALLATION-MACOS.md) (auf Französisch) |
 | **Arbeitsplatz Ubuntu 24.04** | eine Person am eigenen Computer, Test | nur dieser Computer | [docs/GUIDE-POSTE-10-MINUTES.md](docs/GUIDE-POSTE-10-MINUTES.md) |
 | **Nextcloud-ExApp** (Entwicklung 0.1, nur Tests) | Engine aus dem Nextcloud App Store installiert, in einem von Nextcloud verwalteten Container | Nextcloud-Konten, von jedem Computer | [AxiorHub-Pilote-ExApp](https://github.com/Arthur-Llevelys/AxiorHub-Pilote-ExApp) |
 
-### 1. Serverversion (Linux) — empfohlen
+### 1. Serverversion (Linux) — mit einem Dienstleister
 
 **Voraussetzungen**: ein Server mit Ubuntu 24.04 LTS oder Debian 12 (64 Bit) und `sudo`-Zugang; mindestens 8 GB Arbeitsspeicher ohne
 lokale KI (32 GB und idealerweise eine Grafikkarte für lokale KI); 80 GB Festplatte; ein Domainname mit HTTPS; die Einstellungen des
@@ -315,12 +326,12 @@ sudo apt update && sudo apt full-upgrade -y
 sudo apt install -y git python3 python3-venv
 
 # 2. AxiorHub Pilote herunterladen und das geprüfte Archiv bauen (Prüfsummenmanifest, vom Installer kontrolliert)
-sudo git clone --branch v5.6.121 https://github.com/Arthur-Llevelys/AxiorHub-Pilote.git /opt/axiorhub-src
+sudo git clone --branch v5.6.122 https://github.com/Arthur-Llevelys/AxiorHub-Pilote.git /opt/axiorhub-src
 cd /opt/axiorhub-src
-sudo python3 scripts/build-release.py /tmp/axiorhub-mail-agent-5.6.121.tar.gz
+sudo python3 scripts/build-release.py /tmp/axiorhub-mail-agent-5.6.122.tar.gz
 
 # 3. Installieren (oder aktualisieren): Code in /opt/axiorhub-mail-agent, Konfiguration in /etc/axiorhub-mail-agent
-cd /tmp && tar -xzf axiorhub-mail-agent-5.6.121.tar.gz && cd axiorhub-mail-agent-5.6.121
+cd /tmp && tar -xzf axiorhub-mail-agent-5.6.122.tar.gz && cd axiorhub-mail-agent-5.6.122
 sudo bash install.sh
 
 # 4. Postfach, Nextcloud, Kalender und KI einrichten (Passwörter verdeckt eingegeben), dann prüfen
@@ -331,7 +342,7 @@ sudo axiorhub-mail doctor
 sudo python3 /opt/axiorhub-mail-agent/current/install-interface.py
 ```
 
-Alternative: Das Debian-Paket `axiorhub-pilote_5.6.121_all.deb` (`sudo apt install ./axiorhub-pilote_5.6.121_all.deb`, gebaut mit
+Alternative: Das Debian-Paket `axiorhub-pilote_5.6.122_all.deb` (`sudo apt install ./axiorhub-pilote_5.6.122_all.deb`, gebaut mit
 `scripts/build-deb.py`, siehe [Entwickeln](#entwickeln)) ersetzt Schritt 3; die Schritte 4 und 5 bleiben. Zum Aktualisieren das Archiv
 der neuen Version ausführen (`sudo bash install.sh`); schlägt es fehl, bleibt die bisherige Version aktiv (zurück:
 `sudo python3 upgrade.py --rollback`).
@@ -341,9 +352,9 @@ der neuen Version ausführen (`sudo bash install.sh`); schlägt es fehl, bleibt 
 **Voraussetzungen**: Windows 11 (64 Bit) und Microsoft Edge (vorinstalliert); [Ollama für Windows](https://ollama.com/download/windows)
 oder ein externer KI-Anbieter; optional: Tesseract OCR, LibreOffice, Microsoft Visual C++ Runtime (Diktat). Python ist enthalten.
 
-1. Laden Sie `AxiorHub-Pilote-Setup-5.6.121.exe` und die zugehörige `.sha256`-Datei von der Seite *Releases* des Repositorys herunter,
+1. Laden Sie `AxiorHub-Pilote-Setup-5.6.122.exe` und die zugehörige `.sha256`-Datei von der Seite *Releases* des Repositorys herunter,
    oder bauen Sie sie (`python scripts\build-windows.py dist\windows`).
-2. Prüfsumme in PowerShell kontrollieren: `Get-FileHash .\AxiorHub-Pilote-Setup-5.6.121.exe -Algorithm SHA256`.
+2. Prüfsumme in PowerShell kontrollieren: `Get-FileHash .\AxiorHub-Pilote-Setup-5.6.122.exe -Algorithm SHA256`.
 3. Installer starten (ohne Administratorrechte). Zeigt SmartScreen „Der Computer wurde durch Windows geschützt“: **Weitere
    Informationen › Trotzdem ausführen**.
 4. **AxiorHub Pilote** im Startmenü öffnen: Das Fenster öffnet sich, bereits angemeldet, auf den ersten Einstellungen.
@@ -361,8 +372,8 @@ curl -fsSL https://ollama.com/install.sh | sh
 ollama pull qwen3:8b
 
 # AxiorHub Pilote (Paket und .sha256 von der Seite Releases des Repositorys)
-sha256sum -c axiorhub-pilote-poste_5.6.121_amd64.deb.sha256
-sudo apt install ./axiorhub-pilote-poste_5.6.121_amd64.deb
+sha256sum -c axiorhub-pilote-poste_5.6.122_amd64.deb.sha256
+sudo apt install ./axiorhub-pilote-poste_5.6.122_amd64.deb
 ```
 
 **AxiorHub Pilote** über das Anwendungsmenü starten (oder `axiorhub-pilote` im Terminal): Das Fenster öffnet sich, bereits angemeldet,
@@ -462,6 +473,17 @@ Rechnen Sie mit etwa einer Stunde, einschließlich der Verbreitung der Domainnam
     Die Sicherungen enthalten Mandantendaten: **verschlüsseln Sie sie, kopieren Sie sie außerhalb des Servers** und
     testen Sie eine Wiederherstellung.
 
+## Garantien, Kontinuität und Geschäftsmodell
+
+- **Unsere Garantien** (Seite in der Software): Die KI sagt „Ich weiß es nicht“, jede Störung wird erklärt, die Arbeit geht ohne KI und Netz
+  weiter, saubere Wiederaufnahme nach einem Stromausfall, geprüfte Sicherungen, Ihre Daten bleiben bei Ihnen.
+- **Welches KI-Modell für welchen Computer**: [docs/CHOIX-MODELE-IA.md](docs/CHOIX-MODELE-IA.md) (auf Französisch).
+- **Grundausstattung standardmäßig aktiv**: E-Mail, Akten, Entwürfe, Kalender und Fristen; der Rest wird bei Bedarf aktiviert, mit
+  angezeigter Reife (stabil, in Erprobung, experimentell). Die Software ist nie die einzige Quelle Ihrer Fristen.
+- **Kontinuität**: was tun, wenn das Projekt endet, vollständiger Export, Signatur der Updates: [CONTINUITE.md](CONTINUITE.md) (auf Französisch).
+- **Geschäftsmodell**: Die Software bleibt kostenlos und frei. Sie macht ihren Autor bekannt, Anwalt für Wirtschafts- und Gesellschaftsrecht.
+  Installation, Support und Hosting durch benannte Dienstleister oder durch den Autor als Nebentätigkeit; Bedingungen auf Anfrage.
+
 ## Architektur
 
 ```
@@ -485,8 +507,8 @@ Siehe [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (auf Französisch).
 ```bash
 python3 -m unittest discover -s tests -p 'test_*.py' -q
 python3 scripts/privacy-scan.py
-python3 scripts/build-release.py dist/axiorhub-mail-agent-5.6.121.tar.gz
-python3 scripts/build-deb.py dist/axiorhub-pilote_5.6.121_all.deb --archive dist/axiorhub-mail-agent-5.6.121.tar.gz
+python3 scripts/build-release.py dist/axiorhub-mail-agent-5.6.122.tar.gz
+python3 scripts/build-deb.py dist/axiorhub-pilote_5.6.122_all.deb --archive dist/axiorhub-mail-agent-5.6.122.tar.gz
 python scripts/build-windows.py dist/windows   # unter Windows, nach pip install -r scripts/windows-requirements.txt
 ```
 

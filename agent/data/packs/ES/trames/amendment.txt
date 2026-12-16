@@ -1,0 +1,12 @@
+# Adenda al contrato – España
+Borrador para revisión
+
+{{partes}} modifican el contrato de {{fecha}} con sus anexos {{anexos}}. Representación acreditada por {{poderes}}.
+
+Desde {{efecto}}, la cláusula {{numero}} se sustituye por el texto siguiente.
+{{texto}}
+Para prestaciones en curso se acuerda {{transicion}}.
+
+El orden de prelación es {{prioridad}}. El resto del contrato se mantiene salvo {{excepciones}}.
+
+{{firma}}

@@ -1,0 +1,20 @@
+/* AxiorHub 5.6.122 (lot HV, HV7) — « Vérifier avant remise ». */
+.ce122 { border: 1px solid var(--ax-line, #d5d9e2); border-radius: 6px; padding: .75rem; margin: .5rem 0; background: var(--cds-layer, #fff);
+  color: var(--cds-text-primary, #161616); overflow-wrap: anywhere; }
+.ce122-titre { font-size: 1rem; margin: 0 0 .5rem; }
+.ce122-sous { font-weight: 600; margin: .5rem 0 .25rem; }
+.ce122-envoi, .ce122-ecarts, .ce122-constats { list-style: none; padding: 0; margin: 0; display: grid; gap: .25rem; }
+.ce122-ligne { display: flex; flex-wrap: wrap; gap: .375rem; }
+.ce122-ecarts li { padding-left: .5rem; border-left: 3px solid var(--cds-support-warning, #f1c21b); }
+.ce122-constat { border: 1px solid var(--ax-line, #d5d9e2); border-radius: 4px; padding: .5rem; }
+.ce122-bloquant { border-left: 4px solid var(--cds-support-error, #da1e28); }
+.ce122-a_confirmer { border-left: 4px solid var(--cds-support-warning, #f1c21b); }
+.ce122-info { border-left: 4px solid var(--cds-border-subtle, #c6c6c6); }
+.ce122-tete { display: flex; flex-wrap: wrap; gap: .5rem; align-items: baseline; }
+.ce122-gravite { font-size: .8125rem; font-weight: 600; text-transform: uppercase; letter-spacing: .02em; }
+.ce122-detail { margin: .25rem 0; font-size: .875rem; color: var(--cds-text-secondary, #525252); }
+.ce122-acquit { display: flex; gap: .375rem; align-items: baseline; font-size: .875rem; }
+.ce122-ok { color: var(--cds-support-success, #198038); }
+.ce122-etat { min-height: 1.2em; margin: .5rem 0 0; }
+.ce122-limite { font-size: .8125rem; margin: .5rem 0 0; }
+.ce122 [data-ce122-valider] { margin-top: .5rem; }

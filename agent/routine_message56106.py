@@ -1439,6 +1439,8 @@ def _action_reponse(ctx):
     corps = str(data.get('corps') or '').strip()[:12000]
     if not corps:
         raise Stop('reponse_modele_invalide')
+    from . import routines520   # 5.6.122 : signature des Réglages des routines, ajoutée une seule fois (non réglée : texte inchangé)
+    corps = routines520.signer(ctx['desk'], corps)
     objet = re.sub(r'\s+', ' ', str(data.get('objet') or ('Re : ' + _sans_prefixe(ctx['mail'].subject)))).strip()[:200]
     _element(ctx, 'reponse', 'produit', {'objet': objet, 'courriel': {'objet': ctx['mail'].subject[:200]}},
              motif='projet de réponse — jamais envoyé, ni déposé dans les brouillons', texte=corps)
@@ -1483,7 +1485,8 @@ def _action_type(ctx, action):
     box = ctx.get('boite_depot') or Mailbox(cfg)
     try:
         if not box.find_own_draft(mid):            # une seule fois par courriel, routine et version (clé stable)
-            draft = make_draft(mail, cfg, texte, cle)
+            from . import routines520   # 5.6.122 : signature des Réglages des routines si elle est réglée (une seule fois, sans doublon) ;
+            draft = make_draft(mail, cfg, texte, cle, signature=routines520.signature_brouillon(desk))   # sinon celle par défaut (inchangée)
             draft['X-AxiorHub-Automation'] = 'routine56115'
             box.append_draft(draft)
             box.verify_draft(draft)

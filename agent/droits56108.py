@@ -44,6 +44,26 @@ SYSTEMES = {
     'CA-NU': ('Droit du Nunavut (Canada)', ('en', 'fr'), ('Recueil officiel des lois du Nunavut', '')),
     'CA-FED': ('Droit fédéral canadien (périmètre fédéral seulement)', ('fr', 'en'), _FED),
 }
+for _code, _fiche in {   # 5.6.122 (lot CJ1) : ajouts seulement ; les fiches existantes (provinces, fédéral canadien) gardent langues et sources
+    'BE': ('Droit belge', ('fr',), ('SPF Justice – législation', 'https://www.justice.belgium.be/fr/legislation_et_reglementation_belge')),
+    'CH': ('Droit suisse', ('fr',), ('Office fédéral de la justice – Zefix', 'https://www.bj.admin.ch/fr/registre-du-commerce-zefix-et-regix')),
+    'FI': ('Droit finlandais', ('fi', 'sv'), ('Finlex', 'https://www.finlex.fi/')),   # 5.6.122 (lot FI)
+    'CA-ON': ('Droit de l’Ontario (Canada)', ('en',), ('Ontario e-Laws', 'https://www.ontario.ca/laws')),
+    'CA-BC': ('Droit de la Colombie-Britannique (Canada)', ('en',), ('BC Laws', 'https://www.bclaws.gov.bc.ca/')),
+    'CA-AB': ('Droit de l’Alberta (Canada)', ('en',), ('Alberta King’s Printer', 'https://www.alberta.ca/laws-online-catalogue')),
+    'CA-SK': ('Droit de la Saskatchewan (Canada)', ('en',), ('Publications Saskatchewan', 'https://publications.saskatchewan.ca/')),
+    'CA-MB': ('Droit du Manitoba (Canada)', ('en',), ('Manitoba Laws', 'https://web2.gov.mb.ca/laws/')),
+    'CA-NB': ('Droit du Nouveau-Brunswick (Canada)', ('en',), ('Laws of New Brunswick', 'https://laws.gnb.ca/')),
+    'CA-NS': ('Droit de la Nouvelle-Écosse (Canada)', ('en',), ('Nova Scotia Legislature', 'https://nslegislature.ca/legislative-business/bills-statutes/consolidated-public-statutes')),
+    'CA-PE': ('Droit de l’Île-du-Prince-Édouard (Canada)', ('en',), ('PEI Statutes and Regulations', 'https://www.princeedwardisland.ca/en/legislation')),
+    'CA-NL': ('Droit de Terre-Neuve-et-Labrador (Canada)', ('en',), ('House of Assembly', 'https://assembly.nl.ca/Legislation/sr/consolidation/')),
+    'CA-YT': ('Droit du Yukon (Canada)', ('en',), ('Yukon Legislation', 'https://laws.yukon.ca/cms/')),
+    'CA-NT': ('Droit des Territoires du Nord-Ouest (Canada)', ('en',), ('NWT Justice', 'https://www.justice.gov.nt.ca/fr/recherche-de-legislation/')),
+    'CA-NU': ('Droit du Nunavut (Canada)', ('en',), ('Nunavut Legislation', 'https://www.nunavutlegislation.ca/')),
+    'CA-FED': ('Droit fédéral canadien (périmètre fédéral seulement)', ('en',), ('Justice Laws', 'https://laws-lois.justice.gc.ca/')),
+    'US': ('Droit des États-Unis, périmètre à confirmer', ('en',), ('US Code', 'https://uscode.house.gov/')),
+}.items():
+    SYSTEMES.setdefault(_code, _fiche)
 LIBELLES = {k: v[0] for k, v in SYSTEMES.items()}
 PRIORITAIRES = ('FR', 'UK-EAW', 'DE', 'ES', 'CA-QC', 'CA-ON')
 # Canada : province (ou seul périmètre fédéral) fixée avant le modèle ; jamais retenue sur la seule base d'un réglage par défaut
@@ -56,7 +76,7 @@ AMBIGUS = {
 }
 ALIAS_MIGRATION = {'EN': 'UK-EAW'}   # ancien code de la bibliothèque (5.6.39 à 5.6.107) : England & Wales — seulement pour les données enregistrées
 LANGUE_PRINCIPALE = {k: v[1][0] for k, v in SYSTEMES.items()}
-TAG_LANGUE = {('fr', 'CA'): 'fr-CA', ('en', 'CA'): 'en-CA', ('fr', ''): 'fr-FR', ('en', ''): 'en-GB', ('de', ''): 'de-DE', ('es', ''): 'es-ES'}
+TAG_LANGUE = {('fr', 'CA'): 'fr-CA', ('en', 'CA'): 'en-CA', ('fr', ''): 'fr-FR', ('en', ''): 'en-GB', ('de', ''): 'de-DE', ('es', ''): 'es-ES', ('fi', ''): 'fi-FI', ('sv', ''): 'sv-FI'}
 
 # ------------------------------------------------------------------------------------------------ cycle de vie (états du registre modeles5684)
 ETATS = {'draft': 'Brouillon', 'review': 'À relire', 'validated': 'Validé', 'needs_update': 'À revoir', 'withdrawn': 'Retiré'}
@@ -173,6 +193,7 @@ _TERMES = [   # (motif sur texte replié, code) ; les plus précis d'abord
     (r'\bfrance\b|\bfrancais(e)?\b|\bdroit francais\b|french law|franzosisches recht|derecho frances', 'FR'),
     (r'\ballemagne\b|\ballemand\b|\bdeutschland\b|\bdeutsche(s|m|n)? recht\b|german law|derecho aleman', 'DE'),
     (r'\bespagne\b|\bespagnol\b|\bespana\b|\bespanol(a)?\b|spanish law|spanisches recht', 'ES'),
+    (r'\bfinlande\b|\bfinlandais(e)?\b|\bfinland\b|finnish law|finnisches recht|derecho finlandes|\bsuomen oikeus\b', 'FI'),
     (r'\bcanada\b|\bcanadien(ne)?\b|\bcanadian\b', 'CA'), (r'royaume-uni|united kingdom|\bbritannique\b|\bbritish\b|grande-bretagne', 'UK'),
 ]
 _CODES_SEULS = {'fr': 'FR', 'de': 'DE', 'es': 'ES', 'ca': 'CA', 'uk': 'UK', 'gb': 'UK', 'en': 'EN', 'uk-eaw': 'UK-EAW', 'ca-fed': 'CA-FED'}
@@ -218,6 +239,7 @@ _MENTIONS = [
     ('FR', r"francais(?:e)?|france|french|franzosisch(?:en|em|es)?|frances(?:a)?"),
     ('DE', r"allemand(?:e)?|allemagne|german(?:y)?|deutsch(?:en|em|es)?|aleman(?:a)?"),
     ('ES', r"espagnol(?:e)?|espagne|spain|spanish|spanisch(?:en|em|es)?|espanol(?:a)?|espana"),
+    ('FI', r"finlandais(?:e)?|finlande|finland|finnish|finnisch(?:en|em|es)?|finlandes(?:a)?"),
     ('CA', r"canadien(?:ne)?|canada|canadian"), ('UK', r"britannique|royaume-uni|united kingdom|british"),
 ]
 _AVANT = (r"\b(?:droit|loi|lois|legislation|law|laws|recht|derecho|ley|leyes)\s+(?:applicable\s+)?(?:(?:du|de la|de l'|des|d'|de|of|of the|"

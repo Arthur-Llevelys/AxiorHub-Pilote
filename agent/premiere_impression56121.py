@@ -19,10 +19,10 @@ local (lot PK, packs de droit) et ne sont pas imités ici.
 from datetime import timedelta
 from html import escape as e
 
-LANGUE = {'DE': 'de', 'ES': 'es', 'UK-EAW': 'en', 'US': 'en'}
+LANGUE = {'DE': 'de', 'ES': 'es', 'UK-EAW': 'en', 'US': 'en', 'FI': 'fi'}
 ALIAS = {'GB-EAW': 'UK-EAW'}
 # « Vous exercez … » (premier écran) : libellés français, traduits à la sortie
-LIEU = {'DE': 'en Allemagne', 'ES': 'en Espagne', 'UK-EAW': 'en Angleterre et au pays de Galles', 'US': 'aux États-Unis'}
+LIEU = {'DE': 'en Allemagne', 'ES': 'en Espagne', 'UK-EAW': 'en Angleterre et au pays de Galles', 'US': 'aux États-Unis', 'FI': 'en Finlande'}
 PHRASE_BANDEAU = ('AxiorHub vous aide à lire, classer, rédiger et relire. Les délais, les taxes, les registres et les modèles propres à ce '
                   'droit ne sont pas fournis : vérifiez-les vous-même.')
 LIEN_BANDEAU = 'Ce qui est pris en charge'
@@ -72,6 +72,52 @@ def bandeau_html(desk, lieu, matter_id=None, code=None, prefix=None):
 # Mêmes faits que le dossier fictif français (travaux de rénovation impayés, réception contestée, expertise demandée), sans juridiction ni
 # référence de procédure : chaque droit garde ses mots courants (Klageerwiderung, contestación a la demanda, defence, answer), aucun article.
 NEUTRE = {
+    'FI': {   # 5.6.122 (lot FI) : dossier fictif finlandais (texte « non relu »)
+        'titre': 'DURAND Rakennus Oy vs. MARTIN Kiinteistöt Oy', 'client': 'DURAND Rakennus Oy', 'adverses': ['MARTIN Kiinteistöt Oy'],
+        'juridiction': 'Riita-asia vireillä (kuvitteellinen asia, tuomioistuinta ei mainita)',
+        'resume': ('Toimeksianto: korjausurakan avoimen loppusumman (48 600 €) periminen; MARTIN Kiinteistöt Oy kiistää työn vastaanoton. '
+                   'Kanne on nostettu, ja asia on vireillä.'),
+        'chronologie': [(-120, 'Rakennuksen Esimerkkikatu 1 korjaustyöt valmistuivat.'), (-95, 'Loppulasku 48 600 €:sta lähetettiin.'),
+                        (-60, 'Maksukehotus määräaikoineen lähetettiin MARTIN Kiinteistöt Oy:lle, eikä siihen vastattu.'),
+                        (-30, 'Haastehakemus jätettiin ja annettiin tiedoksi.'),
+                        (-7, 'MARTIN Kiinteistöt Oy:n vastaus saapui: se kiistää vastaanoton ja pyytää asiantuntijalausuntoa.')],
+        'pieces': [('Todiste 1 - Urakkasopimus.pdf', 'Urakkasopimus', ['DURAND Rakennus Oy:n ja MARTIN Kiinteistöt Oy:n välillä.',
+                                                                    'Kohde: rakennuksen Esimerkkikatu 1 korjaus.',
+                                                                    'Kokonaishinta: 162 000 €, maksetaan työn edistymisen mukaan.',
+                                                                    'Vastaanotto: yhteinen pöytäkirja, johon mahdolliset huomautukset kirjataan.']),
+                   ('Todiste 2 - Vastaanottopöytäkirja.pdf', 'Vastaanottopöytäkirja', ['Vastaanotto kahdella vähäisellä huomautuksella (aulan '
+                                                                                       'maalaus, oven säätö).', 'Molempien osapuolten allekirjoittama.']),
+                   ('Todiste 3 - Maksukehotus.pdf', 'Maksukehotus määräaikoineen', [
+                       'Pyydämme teitä maksamaan 48 600 € kahdeksan päivän kuluessa.',
+                       'Muussa tapauksessa päämiehemme ryhtyy oikeudellisiin toimiin ilman eri ilmoitusta.']),
+                   ('Todiste 4 - Vastaus.pdf', 'MARTIN Kiinteistöt Oy:n vastaus', [
+                       'MARTIN Kiinteistöt Oy katsoo, ettei töitä ole vastaanotettu.',
+                       'Se pyytää asiantuntijalausuntoa ja kanteen hylkäämistä.'])],
+        'reference': 'Todiste %d', 'motif': r'Todiste\s+(\d+)', 'completer': '[TÄYDENNETTÄVÄ', 'objet': ('asia',),
+        'cabinet': {'nom': '[Asianajotoimistonne]', 'avocate': '[Nimenne], asianajaja'},
+        'courriel': {'de': 'J. DURAND <johto@durand-rakennus.example.test>', 'objet': 'DURAND vs. MARTIN — sovinto?',
+                     'texte': 'Hei,\n\njos MARTIN Kiinteistöt Oy tarjoaa maksavansa heti 40 000 €, pitäisikö meidän hyväksyä? Haluaisin keskustella '
+                              'tästä kanssanne.\n\nJ. DURAND'},
+        'langue_consigne': 'finnois', 'note_reel': 'AxiorHubin kuvitteellisesta asiasta laatima luonnos, tarkistettava ennen käyttöä.',
+        'note_simule': 'Kuvitteellista asiaa varten etukäteen laadittu esimerkki: tekoäly ei ole kirjoittanut tätä tekstiä.',
+        'titre_docx': 'kuvitteellinen asia',
+        'exemple': (
+            'Asia: MARTIN Kiinteistöt Oy:n sovintotarjous — DURAND Rakennus Oy vs. MARTIN Kiinteistöt Oy\n\n'
+            'Hyvä herra DURAND,\n\n'
+            'Kysytte, pitäisikö teidän hyväksyä 40 000 €:n välitön maksu, jos MARTIN Kiinteistöt Oy sitä tarjoaa.\n\n'
+            'Saatavamme on 48 600 €, urakkasopimuksen mukainen loppusumma (Todiste 1). Vastaanottopöytäkirjan ovat allekirjoittaneet molemmat '
+            'osapuolet kahdella vähäisellä huomautuksella (Todiste 2). Tämä on asian keskeinen kohta, sillä MARTIN Kiinteistöt Oy kiistää '
+            'vastauksessaan vastaanoton ja pyytää asiantuntijalausuntoa (Todiste 4).\n\n'
+            '40 000 €:n hyväksyminen tarkoittaisi 8 600 €:sta eli noin 18 %:sta saatavasta luopumista välitöntä maksua ja riidan päättymistä '
+            'vastaan: ei asiantuntijalausuntoa, ei odotusta tuomioon ja sen täytäntöönpanoon. Hylkääminen tarkoittaa koko saatavan tavoittelemista '
+            'korkoineen ja kuluineen, mutta asiantuntijalausunnon aiheuttaman viiveen uhalla, jos tuomioistuin sellaisen määrää.\n\n'
+            'Suosittelen, ettei tarjousta hylätä heti: vastatarjous noin [TÄYDENNETTÄVÄ: hyväksyttävänä pitämänne summa], maksettavaksi kahdeksan '
+            'päivän kuluessa, ja sovinto, joka ratkaisee myös kaksi huomautusta, vaikuttaa minusta parhaalta tasapainolta.\n\n'
+            'Ehdotan, että keskustelemme tästä [TÄYDENNETTÄVÄ: tapaamisen ajankohta]. Mitään vastausta ei lähetetä MARTIN Kiinteistöt Oy:lle '
+            'ilman suostumustanne.\n\n'
+            'Ystävällisin terveisin\n\n'
+            '[Nimenne], asianajaja\n[Asianajotoimistonne]'),
+    },
     'DE': {
         'titre': 'DURAND Bau GmbH ./. MARTIN Immobilien GmbH', 'client': 'DURAND Bau GmbH', 'adverses': ['MARTIN Immobilien GmbH'],
         'juridiction': 'Zivilverfahren anhängig (fiktive Akte, kein Gericht angegeben)',

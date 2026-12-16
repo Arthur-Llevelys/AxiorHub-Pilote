@@ -376,10 +376,48 @@ def carte_html(prefix, c, role, dossier='', etats=None, personnalisees=frozenset
     else:
         action = '<button type="button" class="ax-btn p120-commencer" data-p120-commencer="%s" data-modele="%s" aria-describedby="%s">Commencer</button>' % (
             e(c['id'], quote=True), e(c['trame'], quote=True), titre_id)
-    return ('<li class="p120-carte" data-carte="%s" data-parcours="%s" data-mots="%s"><h4 id="%s">%s</h4><p class="p120-obtenu">%s</p>%s'
+    # 5.6.122 : une carte qui exige un dossier le dit sur elle-même (mode « Rédiger sans dossier », ou « Commencer » sans dossier choisi)
+    requis = c['parcours'] in ('questionnaire', 'mission')
+    return ('<li class="p120-carte" data-carte="%s" data-parcours="%s"%s data-mots="%s"><h4 id="%s">%s</h4><p class="p120-obtenu">%s</p>%s%s'
             '<div class="p120-action">%s</div></li>') % (
-        e(c['id'], quote=True), c['parcours'], e(_plat(' '.join((c['libelle'], LIBELLES_FAMILLES[c['famille']], c['obtenu'], c['mots'], c['id'].replace('_', ' ')))), quote=True),
-        titre_id, e(c['libelle']), e(c['obtenu']), ('<p class="p120-meta">%s</p>' % ''.join(meta)) if meta else '', action)
+        e(c['id'], quote=True), c['parcours'], ' data-dossier-requis="1"' if requis else '',
+        e(_plat(' '.join((c['libelle'], LIBELLES_FAMILLES[c['famille']], c['obtenu'], c['mots'], c['id'].replace('_', ' ')))), quote=True),
+        titre_id, e(c['libelle']), e(c['obtenu']), ('<p class="p120-meta">%s</p>' % ''.join(meta)) if meta else '', REQUIS_HTML if requis else '', action)
+
+
+REQUIS_HTML = '<p class="p120-requis" data-p120-requis hidden>Cette carte se rédige dans un dossier : choisissez-le ou créez-le en haut de la page.</p>'
+ROLES_NOUVELLE_CARTE = ('administrateur', 'avocat')   # 5.6.122 : le serveur exige en plus le droit « Valider un modèle » (methodes56120.creer_carte)
+
+
+def nouvelle_carte_html(famille):
+    """5.6.122 : dernière carte d'une catégorie, « + Nouvelle carte » : titre, description courte, instructions, questions facultatives (une par
+    ligne) et catégorie (celle de la section, modifiable). Enregistrée par la route ``m56120/methodes/carte`` (modèle de mission du cabinet)."""
+    fid = e(famille, quote=True)
+    options = ''.join('<option value="%s"%s>%s</option>' % (k, ' selected' if k == famille else '', e(v)) for k, v in FAMILLES)
+    return ('<li class="p120-carte p122-nouvelle" data-carte="nouvelle-%s" data-parcours="nouvelle" data-mots="nouvelle carte creer modele cabinet">'
+            '<details class="p122-nouvelle-plis"><summary class="ax-btn ghost">+ Nouvelle carte</summary>'
+            '<form class="p122-nouvelle-form" data-p122-nouvelle-carte novalidate>'
+            '<label for="p122-titre-%s">Titre</label><input id="p122-titre-%s" name="titre" maxlength="120" required autocomplete="off">'
+            '<label for="p122-desc-%s">Description courte (facultative)</label><input id="p122-desc-%s" name="description" maxlength="300" autocomplete="off">'
+            '<label for="p122-instr-%s">Instructions de rédaction</label><textarea id="p122-instr-%s" name="instructions" rows="5" maxlength="4000" required></textarea>'
+            '<label for="p122-q-%s">Questions à poser (facultatif, une par ligne ; « (date) » ou « (montant) » en fin de ligne)</label>'
+            '<textarea id="p122-q-%s" name="questions" rows="4" maxlength="2600"></textarea>'
+            '<label for="p122-cat-%s">Catégorie</label><select id="p122-cat-%s" name="categorie">%s</select>'
+            '<button type="submit" class="ax-btn">Créer la carte</button>'
+            '<p class="p122-nouvelle-etat" role="status" aria-live="polite" data-p122-etat></p></form></details></li>') % (
+        fid, fid, fid, fid, fid, fid, fid, fid, fid, fid, fid, options)
+
+
+def _cartes_cabinet(desk, famille, dossier):
+    """5.6.122 : cartes créées par le cabinet dans cette catégorie (modèles de mission ``carte_…`` relus et actifs). Registre illisible : aucune."""
+    if desk is None:
+        return ''
+    try:
+        from . import modeles_mission56120 as MM
+        droit = MM.droit_applicable(desk, dossier)
+        return ''.join(MM.carte_cabinet_html(x, dossier) for x in MM.cartes_cabinet(desk, famille, droit))
+    except Exception:   # noqa: BLE001 — la page des cartes reste utilisable
+        return ''
 
 
 def _reprendre_html(prefix, liste, labels):
@@ -409,8 +447,10 @@ def page_cartes_html(desk, prefix, owner, role, args):
     en_cours = miens[:4]          # questionnaires récents, rédaction demandée ou non (une réponse peut encore être attendue)
     recents = list(dict.fromkeys(x['carte'] for x in miens if x['carte'] in PAR_ID))[:6]
     familles = []
+    creer = role in ROLES_NOUVELLE_CARTE
     for fid, flib in FAMILLES:
         cartes = ''.join(carte_html(prefix, c, role, dossier, etats, personnalisees) for c in CATALOGUE if c['famille'] == fid)
+        cartes += _cartes_cabinet(desk, fid, dossier) + (nouvelle_carte_html(fid) if creer else '')   # 5.6.122
         familles.append('<section class="p120-famille" data-famille="%s" aria-labelledby="p120-f-%s"><h3 id="p120-f-%s">%s</h3><ul class="p120-cartes">%s</ul></section>' % (
             fid, fid, fid, e(flib), cartes))
     options = ''.join('<option value="%s"%s>%s</option>' % (e(k, quote=True), ' selected' if k == dossier else '', e(v)) for k, v in dossiers)
@@ -425,22 +465,25 @@ def page_cartes_html(desk, prefix, owner, role, args):
             '<header class="p120-tete"><h2 id="p120-titre">Que voulez-vous rédiger ?</h2>'
             '<div class="p120-outils"><label class="p120-champ" for="p120-recherche"><span>Rechercher</span>'
             '<input id="p120-recherche" type="search" autocomplete="off" placeholder="cession, CGV, assignation…" aria-controls="p120-familles"></label>'
-            '<label class="p120-champ" for="p120-dossier"><span>Dossier en cours</span><select id="p120-dossier"><option value="">Choisir un dossier…</option>%s</select></label></div>'
+            '<label class="p120-champ" for="p120-dossier"><span>Dossier en cours</span><select id="p120-dossier"><option value="">Choisir un dossier…</option>%s</select></label>'
+            '<span class="p122-dossier-actions"><a class="ax-btn ghost" href="%s" data-p122-nouveau-dossier>Nouveau dossier</a>'
+            '<button type="button" class="ax-btn ghost" data-p122-sans-dossier aria-pressed="false">Rédiger sans dossier</button></span></div>'
             '<p class="p120-etat" role="status" aria-live="polite" data-p120-etat></p></header>%s'
             '<div class="p120-familles" id="p120-familles">%s%s</div>'
             '<p class="p120-vide" hidden data-p120-vide>Aucune carte ne correspond : essayez un autre mot (cession, CGV, assignation…).</p>'
             '<p class="p120-autres"><a href="%s">Enregistrer une demande de client</a> · <a href="%s">Formulaire « Nouveau document »</a> · '
             '<a href="%s">Autres départs (studio, parcours guidés, outils IA)</a></p></section>%s') % (
-        options, haut, ''.join(familles), _missions_guidees(prefix, dossier, desk), e(prefix + '/demandes?' + urlencode({'nouvelle': '1', 'origine': 'saisie'}), quote=True),
+        options, e(prefix + '/dossiers/nouveau?retour=production', quote=True), haut, ''.join(familles),
+        _missions_guidees(prefix, dossier, desk, nouvelle_carte_html('cabinet') if creer else ''), e(prefix + '/demandes?' + urlencode({'nouvelle': '1', 'origine': 'saisie'}), quote=True),
         e(prefix + '/nouveau-document', quote=True), e(prefix + '/production?vue=creer#v109-t-creer', quote=True), _script(prefix))
 
 
-def _missions_guidees(prefix, dossier, desk=None):
+def _missions_guidees(prefix, dossier, desk=None, nouvelle=''):
     """5.6.120 (lot MM) : famille « Missions guidées » (modèles de mission du registre unique ``modeles_mission56120``) ; « Commencer » lance la
     mission dans le dossier en cours, ouverte ensuite dans Missions (même objet que depuis le dossier). Indisponible : la page reste entière."""
     try:
         from .modeles_mission56120 import section_produire
-        return section_produire(prefix, dossier, desk)   # 5.6.120 (lot PV6) : modèles du cabinet relus compris
+        return section_produire(prefix, dossier, desk, nouvelle)   # 5.6.120 (lot PV6) : modèles du cabinet relus compris ; 5.6.122 : « + Nouvelle carte »
     except Exception:   # noqa: BLE001 — registre des modèles illisible : la page des cartes reste utilisable
         return ''
 

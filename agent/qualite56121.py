@@ -49,6 +49,7 @@ import difflib
 import hashlib
 import json
 import re
+import sqlite3
 import statistics
 
 from .common import Stop, fold
@@ -56,7 +57,8 @@ from .common import Stop, fold
 # 5.6.121 (lot SVB) : export de réversibilité (le dossier sert de filtre : dossiers réservés exclus)
 EXPORT = (('relecture', 'mesures_des_brouillons', 'qualite56121_brouillons', 'desk.sqlite3', 'dossier'),
           ('relecture', 'ecarts_des_brouillons', 'qualite56121_ecarts', 'desk.sqlite3', 'dossier'),
-          ('relecture', 'preferences_apprises', 'qualite56121_preferences', 'desk.sqlite3', 'dossier'))
+          ('relecture', 'preferences_apprises', 'qualite56121_preferences', 'desk.sqlite3', 'dossier'),
+          ('relecture', 'corrections_de_fond', 'qualite56122_fond', 'desk.sqlite3', None))   # 5.6.122 (HV0.3) : nombres seulement
 EXPORT_EXCLUES = (('qualite56121_textes', 'Copies de travail du brouillon proposé et de sa version finale, gardées pour mesurer la correction et '
                    'servir d’exemples ; les écrits eux-mêmes sont exportés avec la messagerie et les dossiers.'),)
 
@@ -97,6 +99,7 @@ CREATE TABLE IF NOT EXISTS qualite56121_brouillons(id TEXT PRIMARY KEY, travail 
   etat TEXT NOT NULL DEFAULT 'pret', banc INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS qualite56121_brouillons_etat ON qualite56121_brouillons(etat, source, owner, pret_le);
 CREATE INDEX IF NOT EXISTS qualite56121_brouillons_travail ON qualite56121_brouillons(travail, utilise_le);
+CREATE TABLE IF NOT EXISTS qualite56122_fond(id TEXT PRIMARY KEY, total INTEGER NOT NULL, detail TEXT NOT NULL, le TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS qualite56121_textes(id TEXT PRIMARY KEY, texte_pret TEXT NOT NULL DEFAULT '', texte_final TEXT NOT NULL DEFAULT '',
   exemple INTEGER NOT NULL DEFAULT 0, le TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS qualite56121_ecarts(id INTEGER PRIMARY KEY AUTOINCREMENT, brouillon TEXT NOT NULL, nature TEXT NOT NULL, cle TEXT NOT NULL,
@@ -310,6 +313,9 @@ def brouillon_utilise(desk, source, owner, texte_final, geste, ref='', cle='', q
             desk.db.execute('UPDATE qualite56121_textes SET texte_final=?, exemple=1 WHERE id=?', (final, row['id']))
         desk.db.commit()
         mesures_ = {'id': row['id'], 'travail': row['travail'], 'delai_s': delai, 'distance': dist, 'ecarts': 0, 'preferences': [], 'exclu': motif}
+        if propose.strip() and final.strip():   # 5.6.122 (HV0.3) : corrections de fond comptées (nombres seulement), apprentissage permis ou non
+            fond = noter_fond(desk, row['id'], propose, final)
+            mesures_['fond'] = fond['total'] if fond else None
         if not motif and propose.strip() and final.strip() and dist:
             appris = apprendre(desk, row, propose, final)
             mesures_.update(ecarts=appris['ecarts'], preferences=appris['preferences'])
@@ -936,9 +942,10 @@ def delai_lisible(secondes):
 
 
 def progres(desk, owner, maintenant=None):
-    """« Vos corrections ont baissé de … % depuis le … » : médiane de la distance des ``progres_min`` premiers brouillons utilisés de la
-    personne, comparée à celle des ``progres_min`` derniers ; au moins deux fois ``progres_min`` mesures sur ``PROGRES_JOURS`` jours ou plus.
-    ``None`` sans assez de données, ou sans baisse d'au moins 5 points de pourcentage."""
+    """Tendance des corrections de la personne : médiane de la distance des ``progres_min`` premiers brouillons utilisés, comparée à celle des
+    ``progres_min`` derniers ; au moins deux fois ``progres_min`` mesures sur ``PROGRES_JOURS`` jours ou plus. ``None`` sans assez de données.
+    5.6.122 (HV0.3) : les trois tendances sont rendues (``tendance`` : baisse, hausse, stable), pas seulement la baisse ; ``baisse_pct``
+    reste présent pour une baisse, ``hausse_pct`` pour une hausse."""
     try:
         ensure_schema(desk)
         k = reglages(desk)['progres_min']
@@ -950,13 +957,18 @@ def progres(desk, owner, maintenant=None):
         if not debut or not fin or (fin - debut).days < PROGRES_JOURS:
             return None
         avant, apres = statistics.median(r['distance'] for r in rows[:k]), statistics.median(r['distance'] for r in rows[-k:])
-        if avant <= 0 or apres >= avant:
-            return None
-        baisse = int(round(100 * (avant - apres) / avant))
-        if baisse < 5:
-            return None
-        return {'baisse_pct': baisse, 'depuis': debut.date().isoformat(), 'mesures': len(rows),
-                'texte': 'Vos corrections ont baissé de %d %% depuis le %s.' % (baisse, debut.strftime('%d/%m/%Y'))}
+        sens = tendance(avant, apres)
+        base = {'tendance': sens, 'depuis': debut.date().isoformat(), 'mesures': len(rows), 'avant': avant, 'apres': apres}
+        jour = debut.strftime('%d/%m/%Y')
+        if sens == 'baisse':
+            baisse = int(round(100 * (avant - apres) / avant))
+            return dict(base, baisse_pct=baisse, texte='Vos corrections ont baissé de %d %% depuis le %s.' % (baisse, jour))
+        if sens == 'hausse':
+            hausse = int(round(100 * (apres - avant) / avant)) if avant > 0 else None
+            texte = ('Vos corrections ont augmenté de %d %% depuis le %s.' % (hausse, jour)) if hausse is not None else (
+                'Vos corrections ont augmenté depuis le %s.' % jour)
+            return dict(base, hausse_pct=hausse, texte=texte)
+        return dict(base, texte='Vos corrections sont stables depuis le %s.' % jour)
     except Exception:   # noqa: BLE001
         return None
 
@@ -969,3 +981,104 @@ def nouvelles_depuis(desk, owner, depuis):
                                (str(depuis or ''), str(owner or ''))).fetchone()[0]
     except Exception:   # noqa: BLE001
         return 0
+
+
+# ================================================================================================ 5.6.122 (lot HV, HV0.3) : gravité et tendances
+# Constat de l'avocat (document « Harvey », 2026-12-14) : la distance de réécriture mesure une quantité de texte corrigé ; une retouche
+# minime peut corriger une erreur majeure (un montant, une date, un article, une négation). On compte donc à part, sans modèle, les
+# corrections DE FOND : éléments de ces quatre familles présents dans le brouillon et absents du texte final, ou l'inverse. Seuls les
+# nombres sont gardés (jamais le texte). Et ``progres`` signale les trois tendances (baisse, hausse, stabilité), pas seulement la baisse.
+FAMILLES_FOND = {'montants': 'Montants', 'dates': 'Dates et délais', 'references': 'Références juridiques', 'negations': 'Négations'}
+_MONTANT_RX = re.compile(r'(?<![\w.,])\d{1,3}(?:[   .]\d{3})*(?:,\d+)?\s?(?:€|euros?|EUR|%)|(?<![\w.,])\d+(?:,\d+)?\s?(?:€|euros?|EUR|%)', re.I)
+_DATE_RX = re.compile(r'\b\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}\b|\b(?:1er|\d{1,2})\s+(?:janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|'
+                      r'novembre|décembre)\s+\d{4}\b|\b\d+\s+(?:jours?|mois|ans?|semaines?)\b', re.I)
+_REF_RX = re.compile(r'\b(?:art(?:icle)?\.?\s*[LRD]?\.?\s?\d[\d\-.]*|n°\s?RG\s?[\w/\-]+|pourvoi\s+n°\s?[\w.\-]+|[LRD]\.\s?\d[\d\-.]*)', re.I)
+_NEG_RX = re.compile(r"\b(?:ne|n')\b[^.;:!?]{0,40}?\b(?:pas|plus|jamais|aucun(?:e)?|rien|nullement)\b|\b(?:sans|aucun(?:e)?|non)\b", re.I)
+
+
+def _elements(rx, texte):
+    from collections import Counter
+    return Counter(re.sub(r'[\s  ]+', ' ', m.group(0).lower()).strip() for m in rx.finditer(str(texte or '')))
+
+
+def corrections_de_fond(propose, final):
+    """{famille: nombre d'éléments modifiés} entre le brouillon et le texte final (ajoutés + retirés), et ``total``. Aucun texte rendu."""
+    out = {}
+    for famille, rx in (('montants', _MONTANT_RX), ('dates', _DATE_RX), ('references', _REF_RX), ('negations', _NEG_RX)):
+        a, b = _elements(rx, propose), _elements(rx, final)
+        out[famille] = sum(((a - b) + (b - a)).values())
+    out['total'] = sum(out.values())
+    return out
+
+
+def noter_fond(desk, ident, propose, final):
+    """Mesure de fond d'un brouillon utilisé (table compagne ``qualite56122_fond`` : nombres seulement). Jamais d'erreur."""
+    try:
+        f = corrections_de_fond(propose, final)
+        desk.db.execute('INSERT OR REPLACE INTO qualite56122_fond(id, total, detail, le) VALUES(?,?,?,?)',
+                        (str(ident), f['total'], json.dumps({k: v for k, v in f.items() if k != 'total'}), _maintenant()))
+        desk.db.commit()
+        return f
+    except Exception:   # noqa: BLE001
+        return None
+
+
+def _fond_de(desk, ids):
+    try:
+        if not ids:
+            return {}
+        rows = desk.db.execute('SELECT id, total FROM qualite56122_fond WHERE id IN (%s)' % ','.join('?' * len(ids)), list(ids)).fetchall()
+        return {r['id']: r['total'] for r in rows}
+    except sqlite3.Error:
+        return {}
+
+
+def tendance(avant, apres):
+    """'baisse' | 'hausse' | 'stable' (écart relatif de moins de 5 %, ou de moins de 2 points si le départ est nul)."""
+    if avant is None or apres is None:
+        return None
+    if avant <= 0:
+        return 'hausse' if apres >= 0.02 else 'stable'
+    rel = (apres - avant) / avant
+    if rel <= -0.05:
+        return 'baisse'
+    if rel >= 0.05:
+        return 'hausse'
+    return 'stable'
+
+
+def tendances(desk, owner=None, maintenant=None):
+    """Par type de travail : effectif, médianes des ``progres_min`` premiers et derniers brouillons utilisés, tendance, corrections de fond
+    (début, fin), brouillons non utilisés. ``owner`` : ses brouillons ; ``None`` : le cabinet. Les trois tendances sont rendues."""
+    ensure_schema(desk)
+    k = reglages(desk)['progres_min']
+    sql = "SELECT id, travail, distance, etat, pret_le, utilise_le FROM qualite56121_brouillons WHERE banc=0"
+    params = []
+    if owner is not None:
+        sql += ' AND owner=?'
+        params.append(str(owner))
+    par = {}
+    for r in desk.db.execute(sql + ' ORDER BY utilise_le, rowid', params):
+        par.setdefault(r['travail'], []).append(dict(r))
+    recent = ((maintenant or datetime.now(timezone.utc)) - timedelta(hours=EN_ATTENTE_HEURES)).isoformat(timespec='seconds')
+    out = []
+    for t in TRAVAUX:
+        rows = par.get(t) or []
+        utilises = [r for r in rows if r['etat'] == 'utilise' and r['distance'] is not None]
+        non_utilises = sum(1 for r in rows if r['etat'] != 'utilise' and r['pret_le'] < recent)
+        if not rows:
+            continue
+        ligne = {'travail': t, 'libelle': TRAVAUX[t], 'mesures': len(utilises), 'non_utilises': non_utilises, 'tendance': None,
+                 'avant': None, 'apres': None, 'fond_avant': None, 'fond_apres': None}
+        fond = _fond_de(desk, [r['id'] for r in utilises])
+        if fond:
+            debut = [fond[r['id']] for r in utilises[:k] if r['id'] in fond]
+            fin = [fond[r['id']] for r in utilises[-k:] if r['id'] in fond]
+            ligne['fond_avant'] = sum(debut) if debut else None
+            ligne['fond_apres'] = sum(fin) if fin else None
+        if len(utilises) >= 2 * k:
+            ligne['avant'] = statistics.median(r['distance'] for r in utilises[:k])
+            ligne['apres'] = statistics.median(r['distance'] for r in utilises[-k:])
+            ligne['tendance'] = tendance(ligne['avant'], ligne['apres'])
+        out.append(ligne)
+    return out

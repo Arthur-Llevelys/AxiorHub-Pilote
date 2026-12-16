@@ -69,7 +69,7 @@
     mk('↩↩ Répondre à tous', 'Répondre à tous', function () { compose('repondre_tous', m, c); });
     mk('↪ Transférer', 'Transférer', function () { compose('transferer', m, c); });
     if (c.role === 'sent') mk('⏰ Relancer si pas de réponse…', 'Relancer si pas de réponse le… (brouillon de relance à relire, jamais envoyé seul)', function (b) { relance(m, c, bar, b); });   // 5.6.115 (D3)
-    mk('✨ Répondre avec l’IA', 'Répondre avec l’IA (brouillon préparé par l’agent, même pour un courriel ignoré)', function () {
+    mk('✨ Générer une réponse avec l’IA dans les projets à relire', 'Générer une réponse avec l’IA dans les projets à relire (brouillon préparé par l’agent, même pour un courriel ignoré)', function () {
       // 5.6.116 (E4) : ouvre directement la fenêtre guidée (Proposer des rendez-vous, Accuser réception…) ; sinon l'ancien défilement
       if (window.axh56116Repondre && window.axh56116Repondre.depuisCourriel()) return;
       var ask = document.getElementById('bx5625-ask');
@@ -446,12 +446,68 @@
           .catch(function (e) { toast(e.message, true); }).then(function () { delete inflight.confirm; busy(sendBtn, false); });
       }, Math.round(((r.min_delay || 1) * 1000) + 250));
     }
+    function controle122(cb) {   // 5.6.122 (HV7) : script de vérification chargé à la demande
+      if (window.ax122Controle) { cb(window.ax122Controle); return; }
+      var sc = document.createElement('script');
+      sc.src = prefix + '/static/v56122-controle.js';
+      sc.onload = function () { cb(window.ax122Controle); };
+      document.head.appendChild(sc);
+    }
     function showRefusal(r) {
       confirmBox.textContent = ''; confirmBox.hidden = false; confirmBox.className = 'bx5628-confirm bad';
       confirmBox.appendChild(el('p', { text: r.message }));
+      if (/^controle_envoi_(a_valider|a_revalider)$/.test(String(r.reason || ''))) {   // 5.6.122 (HV7) : vérification puis nouvel essai
+        var hote = el('div', { 'data-ce122-hote': '' });
+        var verif = el('button', { type: 'button', 'class': 'ax-btn', 'data-ce122-ouvrir': '', text: 'Vérifier avant remise' });
+        verif.addEventListener('click', function () {
+          controle122(function (C) {
+            C.ouvrir(hote, { uid: state.draftUid, uidvalidity: state.draftValidity }, function () {
+              confirmBox.hidden = true;
+              if (form.requestSubmit) form.requestSubmit(); else sendBtn.click();
+            });
+          });
+        });
+        confirmBox.appendChild(verif); confirmBox.appendChild(hote);
+      }
       if (r.reason === 'envoi_desactive' || r.reason === 'smtp_non_configure') {
         confirmBox.appendChild(el('p', {}, [el('a', { href: prefix + '/parametres?rubrique=messagerie#envoi5636', text: 'Activer l’envoi depuis AxiorHub (Paramètres › Messagerie › Envoi depuis AxiorHub)' })]));
       }
+    }
+    // 5.6.122 : « Quand l'envoyer ? » dans la confirmation elle-même (une seule étape : destinataires, objet, quand) ; mêmes horaires que
+    // À relire. Le choix est reporté dans la zone « Options d'envoi » avant la confirmation : même file, mêmes garde-fous.
+    function blocQuand() {
+      var serie = 'u115-quand-' + Math.random().toString(36).slice(2, 8), choix = { maintenant: '' };
+      var quand = el('fieldset', { 'class': 'u115-quand', 'data-u115-quand': '' }, [el('legend', { text: 'Quand l’envoyer ?' })]);
+      var date = el('input', { type: 'datetime-local', step: '60', 'data-u115-date': '', 'aria-label': 'Date et heure d’envoi (heure du cabinet)', hidden: 'hidden' });
+      var option = function (cle, libelle) {
+        var id = serie + '-' + cle, radio = el('input', { type: 'radio', name: serie, id: id, value: cle, 'data-u115-choix': cle });
+        quand.appendChild(el('label', { 'for': id, 'class': 'u115-choix' }, [radio, document.createTextNode(' ' + libelle)]));
+        return radio;
+      };
+      var d = envoi().delai ? envoi().delai() : 10;
+      var maintenant = option('maintenant', 'Maintenant' + (d ? ' (annulation possible pendant ' + d + ' s)' : ' (sans délai d’annulation : réglage du compte)'));
+      envoi().horaires().forEach(function (h) { option(h.cle, h.libelle); choix[h.cle] = h.quand; });
+      option('date', 'Date choisie…');
+      quand.appendChild(date);
+      maintenant.checked = true;
+      var choisi = function () { var x = quand.querySelector('input[type=radio]:checked'); return x ? x.value : 'maintenant'; };
+      quand.addEventListener('change', function () {
+        date.hidden = choisi() !== 'date';
+        if (!date.hidden) {
+          var min = new Date(Date.now() + 2 * 60 * 1000), pad = function (n) { return (n < 10 ? '0' : '') + n; };
+          date.min = min.getFullYear() + '-' + pad(min.getMonth() + 1) + '-' + pad(min.getDate()) + 'T' + pad(min.getHours()) + ':' + pad(min.getMinutes());
+          date.focus({ preventScroll: true });
+        }
+      });
+      // heure choisie : '' = maintenant, null = date manquante
+      return { node: quand, choisi: choisi, heure: function () { var c = choisi(); return c === 'date' ? (date.value || null) : (choix[c] || ''); },
+               focusDate: function () { date.focus({ preventScroll: true }); } };
+    }
+    function reporterQuand(heure) {   // l'horaire choisi dans la confirmation devient celui de « Programmer l'envoi » (zone « Options d'envoi »)
+      var zone = form.querySelector('.bx5628-options-envoi'), prog = zone && zone.querySelector('.e106-programmer'), champ = zone && zone.querySelector('.e106-quand');
+      if (!prog || !champ) return false;
+      if (heure) { champ.value = heure; if (!prog.checked) { prog.checked = true; prog.dispatchEvent(new Event('change', { bubbles: true })); } champ.value = heure; }
+      return true;
     }
     function showConfirm(r) {
       var s = r.summary || {};
@@ -459,17 +515,27 @@
       confirmBox.appendChild(el('h3', { text: 'Confirmer l’envoi' }));
       var dl = el('dl');
       var opts = envoi() ? envoi().resume(form) : { lignes: [], programme: false };   // 5.6.106 (lot E) : options choisies, rappelées ici
+      var bq = !opts.programme && envoi() && envoi().horaires && form.querySelector('.e106-programmer') ? blocQuand() : null;   // 5.6.122
       [['À', s.to], ['Cc', s.cc], ['Cci', s.bcc], ['Objet', s.subject], ['Pièces jointes', (s.attachments || []).map(function (a) { return a.filename; }).join(', ')]].concat(opts.lignes).forEach(function (row) {
+        if (bq && row[0] === 'Départ') return;   // le départ se choisit juste en dessous
         if (row[1]) { dl.appendChild(el('dt', { text: row[0] })); dl.appendChild(el('dd', { text: row[1] })); }
       });
       confirmBox.appendChild(dl);
+      if (bq) confirmBox.appendChild(bq.node);
       var go = el('button', { type: 'button', 'class': 'ax-btn', text: opts.programme ? 'Confirmer l’envoi programmé' : 'Confirmer l’envoi', disabled: 'disabled' });
+      if (bq) bq.node.addEventListener('change', function () { go.textContent = bq.choisi() === 'maintenant' ? 'Confirmer l’envoi' : 'Programmer l’envoi'; });
       var back = el('button', { type: 'button', 'class': 'ax-btn ghost', text: 'Revenir au message' });
       confirmBox.appendChild(el('div', { 'class': 'bx5628-actions' }, [go, back]));
       setTimeout(function () { go.disabled = false; go.focus(); }, Math.round(((r.min_delay || 1) * 1000) + 250));
       back.addEventListener('click', function () { confirmBox.hidden = true; });
       go.addEventListener('click', function () {
-        if (inflight.confirm) return; inflight.confirm = true; busy(go, true);
+        if (inflight.confirm) return;
+        if (bq) {
+          var heure = bq.heure();
+          if (heure === null) { toast('Choisissez la date et l’heure d’envoi.', true); bq.focusDate(); return; }
+          reporterQuand(heure);
+        }
+        inflight.confirm = true; busy(go, true);
         confirmer(r).then(fini).catch(function (e) { toast(e.message, true); }).then(function () { delete inflight.confirm; busy(go, false); });
       });
     }

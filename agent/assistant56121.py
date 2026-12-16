@@ -10,6 +10,10 @@ l'assistant l'affiche, exécute les lectures, puis présente les propositions ; 
   des appels reste sous ``PLAFOND_ETAPES``.
 - Dossier exclu des envois externes : modèle local seul (``model.modele_local_seul``) et aucun outil extérieur ; un modèle externe n'est
   jamais appelé pour ce dossier (``data_policy5689`` refuse aussi en dernier ressort).
+- 5.6.122 (lot CJ3) : routage commun (``branchement56122``). Quand l'instruction désigne une nature d'acte reconnue et qu'un dossier est
+  désigné, le plan du routage est préparé à la création (puis revalidé avant la révision) ; il est joint à la demande (compétence, trame,
+  sources admises), sa méthode est la seule transmise et aucun outil extérieur hors des sources admises n'est offert. Plan à préciser : la
+  question est rendue comme explication, sans étape et sans appel au modèle. Sinon, rien ne change.
 """
 from contextlib import nullcontext
 from datetime import datetime, timezone
@@ -77,8 +81,9 @@ def modele_pour(desk, dossier, exclu):
         raise Stop('ot56121_modele_indisponible') from None
 
 
-def demander(desk, ctx, consigne, outils, modele, maximum, lectures=None, revision=False):
-    """Un appel au modèle : rend (explication, étapes) filtrées sur les outils offerts ; jamais plus de ``maximum`` étapes."""
+def demander(desk, ctx, consigne, outils, modele, maximum, lectures=None, revision=False, routage=None):
+    """Un appel au modèle : rend (explication, étapes) filtrées sur les outils offerts ; jamais plus de ``maximum`` étapes.
+    ``routage`` (5.6.122, lot CJ3) : plan retenu du routage commun, joint à la demande ; sa méthode est la seule transmise."""
     from . import chaine5689
     from .model import modele_local_seul
     noms = [o['nom'] for o in outils]
@@ -90,12 +95,23 @@ def demander(desk, ctx, consigne, outils, modele, maximum, lectures=None, revisi
         brut = json.dumps(lectures[:8], ensure_ascii=False, default=str)
         charge['resultats_des_lectures'] = json.loads(brut) if len(brut) <= 12000 else [{'outil': x['outil'], 'resultat': json.dumps(x.get('resultat'), ensure_ascii=False,
                                                                                                                                  default=str)[:1400]} for x in lectures[:8]]
+    if routage is not None:
+        charge['plan_du_routage'] = {'tache': routage.get('tache', ''), 'droit': routage.get('code', ''), 'competence': routage.get('competence_id', ''),
+                                     'trame': routage.get('trame_id', ''), 'sources_admises': list(routage.get('sources') or []),
+                                     'points_a_verifier': list(routage.get('points') or [])}
+        if routage.get('droits'):   # 5.6.122 (lot DM) : une analyse par droit, puis une synthèse
+            charge['plan_du_routage']['droits'] = list(routage['droits'])
     systeme = (SYSTEME % maximum) + ((' ' + REVISION % maximum) if revision else '')
     exclu = bool(ctx.dossier and ctx.dossier in ctx.exclus)
     try:
         with (modele_local_seul() if exclu else nullcontext()):
-            data = chaine5689.appeler(desk, 'plan_outils56121', systeme, charge, ctx.dossier, modele=modele, purpose='assistant', max_tokens=1500,
-                                      schema=schema_plan(noms, maximum), owner=ctx.owner, role=ctx.role, labels=('dossier',))
+            if routage is not None:
+                from . import branchement56122 as B
+                data = B.appeler(desk, 'plan_outils56121', systeme, charge, ctx.dossier, routage, modele=modele, purpose='assistant', max_tokens=1500,
+                                 schema=schema_plan(noms, maximum), owner=ctx.owner, role=ctx.role, labels=('dossier',))
+            else:
+                data = chaine5689.appeler(desk, 'plan_outils56121', systeme, charge, ctx.dossier, modele=modele, purpose='assistant', max_tokens=1500,
+                                          schema=schema_plan(noms, maximum), owner=ctx.owner, role=ctx.role, labels=('dossier',))
     except Stop as ex:
         if str(ex).split(':')[0] in ('reponse_modele_invalide', 'json_ia_invalide'):
             raise Stop('ot56121_plan_invalide') from None
@@ -125,6 +141,29 @@ def offerts(ctx, restreints=None):
     if ctx.dossier and ctx.dossier in ctx.exclus:
         out = [o for o in out if not o['externe']]
     return out
+
+
+def routage_pour(desk, ctx, instruction, moment='creation', travail=''):
+    """5.6.122 (lot CJ3) : plan du routage commun pour cette instruction et ce dossier (``None`` : le routage ne s'applique pas)."""
+    from . import branchement56122 as B
+    return B.plan_travail(desk, (ctx.owner, ctx.role), 'assistant', ctx.dossier, instruction, moment=moment, travail=travail)
+
+
+def selon_routage(outils, routage):
+    """Plan retenu : aucun outil extérieur hors des sources admises par le plan (aucune n'est qualifiée dans cette version)."""
+    if routage is None or routage.get('providers'):
+        return outils
+    return [o for o in outils if not o['externe']]
+
+
+def _a_preciser(routage):
+    """Plan non retenu : IA en pause (refus) ou question à poser (rendue comme explication, sans étape ni appel au modèle)."""
+    from . import branchement56122 as B
+    if routage is None or B.retenu(routage):
+        return None
+    if routage['statut'] == 'manuel':
+        raise Stop('ia_en_pause')
+    return routage['question']
 
 
 def executer_etape(ctx, e):
@@ -181,18 +220,27 @@ def planifier(desk, owner, role, instruction, dossier='', prefix='', auth=None, 
     if not 3 <= len(instruction) <= 2000:
         raise Stop('ot56121_instruction_requise')
     ctx = _contexte(desk, owner, role, str(dossier or ''), prefix, auth)
+    pid = 'pl-' + secrets.token_hex(8)
     with ot.portee(ctx):
         if ctx.dossier:
             from .claude5675 import _matter
             ctx.dossier = _matter(ctx, ctx.dossier)['id']
-        modele = modele or modele_pour(desk, ctx.dossier, ctx.dossier in ctx.exclus)
-        explication, etapes = demander(desk, ctx, instruction, offerts(ctx), modele, ot.PLAFOND_ETAPES)
-    pid = 'pl-' + secrets.token_hex(8)
+        routage = routage_pour(desk, ctx, instruction, 'creation', pid)
+        question = _a_preciser(routage)
+        if question is not None:
+            explication, etapes = question, []
+        else:
+            modele = modele or modele_pour(desk, ctx.dossier, ctx.dossier in ctx.exclus)
+            explication, etapes = demander(desk, ctx, instruction, selon_routage(offerts(ctx), routage), modele, ot.PLAFOND_ETAPES, routage=routage)
     now = _iso()
     desk.db.execute('INSERT INTO outils56121_plans(id,compte,role,dossier,canal,instruction,explication,etapes,etat,cree_le,maj_le) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
                     (pid, owner[:160], role, ctx.dossier, 'assistant', instruction, explication, json.dumps(etapes, ensure_ascii=False), 'propose', now, now))
     desk.db.commit()
-    return public(_charger(desk, owner, role, pid))
+    out = public(_charger(desk, owner, role, pid))
+    if routage is not None:
+        from . import branchement56122 as B
+        out['routage'] = B.resume(routage)
+    return out
 
 
 def etape(desk, owner, role, pid, prefix='', auth=None, modele=None):
@@ -218,10 +266,13 @@ def etape(desk, owner, role, pid, prefix='', auth=None, modele=None):
             revise = 1
             restants = ot.PLAFOND_ETAPES - r['appels']
             try:
+                routage = routage_pour(desk, ctx, r['instruction'], 'reprise', r['id'])   # 5.6.122 (lot CJ3) : plan revalidé avant la révision
+                if _a_preciser(routage) is not None:
+                    raise Stop('routage_a_preciser')
                 modele = modele or modele_pour(desk, ctx.dossier, ctx.dossier in ctx.exclus)
                 lectures = [{'outil': x['outil'], 'resultat': x.get('resultat')} for x in faites]
-                _expl, nouvelles = demander(desk, ctx, r['instruction'], [o for o in offerts(ctx) if o['niveau'] != 'lire'], modele, restants,
-                                            lectures=lectures, revision=True)
+                _expl, nouvelles = demander(desk, ctx, r['instruction'], selon_routage([o for o in offerts(ctx) if o['niveau'] != 'lire'], routage), modele,
+                                            restants, lectures=lectures, revision=True, routage=routage)
                 if nouvelles:
                     etapes = etapes[:suivante] + nouvelles
             except Stop:
@@ -253,9 +304,13 @@ def derouler(desk, ctx, consigne, restreints, modele=None):
     """Plan puis exécution de toutes les étapes, sans action (« agir » est refusé aux agents par le registre) ; révision après les lectures.
     Rend (explication, étapes publiques)."""
     with ot.portee(ctx):
+        routage = routage_pour(desk, ctx, consigne, 'creation', getattr(ctx, 'plan', '') or '')   # 5.6.122 (lot CJ3)
+        question = _a_preciser(routage)
+        if question is not None:
+            return question, []
         modele = modele or modele_pour(desk, ctx.dossier, ctx.dossier in ctx.exclus)
-        outils = [o for o in offerts(ctx, restreints) if o['niveau'] != 'agir']
-        explication, etapes = demander(desk, ctx, consigne, outils, modele, ot.PLAFOND_ETAPES)
+        outils = selon_routage([o for o in offerts(ctx, restreints) if o['niveau'] != 'agir'], routage)
+        explication, etapes = demander(desk, ctx, consigne, outils, modele, ot.PLAFOND_ETAPES, routage=routage)
         faits, revise, i = 0, False, 0
         while i < len(etapes) and faits < ot.PLAFOND_ETAPES:
             o = ot.REGISTRE.get(etapes[i]['outil']) or {'niveau': 'lire'}
@@ -264,7 +319,7 @@ def derouler(desk, ctx, consigne, restreints, modele=None):
                 revise = True
                 try:
                     _e, nouvelles = demander(desk, ctx, consigne, [x for x in outils if x['niveau'] != 'lire'], modele, ot.PLAFOND_ETAPES - faits,
-                                             lectures=[{'outil': x['outil'], 'resultat': x.get('resultat')} for x in lus], revision=True)
+                                             lectures=[{'outil': x['outil'], 'resultat': x.get('resultat')} for x in lus], revision=True, routage=routage)
                     if nouvelles:
                         etapes = etapes[:i] + nouvelles
                 except Stop:

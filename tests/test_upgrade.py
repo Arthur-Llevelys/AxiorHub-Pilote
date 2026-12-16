@@ -72,7 +72,7 @@ class UpgradeTests(unittest.TestCase):
             self.assertEqual({x['id'] for x in json.loads(registry.read_text())},{'GOOD','KEPT'})
 
 
-@unittest.skipUnless(os.geteuid() == 0, 'Installation root simulée dans un dossier temporaire')
+@unittest.skipUnless(hasattr(os, 'geteuid') and os.geteuid() == 0, 'Installation root simulée dans un dossier temporaire')
 class UpgradeFilesystemTests(unittest.TestCase):
     def test_upgrade_from_56108_is_supported_and_reversible(self):
         later=self.base/'releases'/'5.6.108'

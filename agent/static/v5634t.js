@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   var lang = (document.documentElement.getAttribute('lang') || 'fr').slice(0, 2);
-  if (lang === 'fr' || ['en', 'de', 'es'].indexOf(lang) < 0) return;
+  if (lang === 'fr' || ['en', 'de', 'es', 'fi'].indexOf(lang) < 0) return;
   var meta = document.querySelector('meta[name="axiorhub-prefix"]');
   var prefix = meta ? meta.getAttribute('content') || '' : '';
   var css = document.querySelector('link[href*="app520.css?v="]');
@@ -63,10 +63,11 @@
   // 5.6.107 (lot T) : date écrite au format français (« 26/11/2026 09:30 », « 17/11 10:02 ») remise au format de la langue quand le
   // dictionnaire le demande (« _dates » : « point » en allemand) ; même règle que ecrans5632.date_locale
   function dateLocale(n) {
-    var m = table._dates === 'point' ? /^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?(?: (\d{1,2}):(\d{2}))?$/.exec(n) : null;
+    var mode = table._dates;
+    var m = (mode === 'point' || mode === 'point_fi') ? /^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?(?: (\d{1,2}):(\d{2}))?$/.exec(n) : null;
     if (!m) return null;
     var out = m[1] + '.' + m[2] + '.' + (m[3] || '');
-    if (m[4] !== undefined) out += ' ' + m[4] + ':' + m[5] + (m[3] ? ' Uhr' : '');
+    if (m[4] !== undefined) out += mode === 'point_fi' ? ' klo ' + parseInt(m[4], 10) + '.' + m[5] : ' ' + m[4] + ':' + m[5] + (m[3] ? ' Uhr' : '');
     return out;
   }
 
@@ -112,7 +113,7 @@
 
   // dates JJ/MM[/AAAA] au milieu d'un texte, même règle que ecrans5632.dates_texte (un n° RG « 24/01234 » n'est pas une date)
   function datesTexte(t) {
-    if (!table || table._dates !== 'point' || t.indexOf('/') < 0) return null;
+    if (!table || (table._dates !== 'point' && table._dates !== 'point_fi') || t.indexOf('/') < 0) return null;
     var out = t.replace(/(^|[^\d\/.])(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?(?![\d\/])/g, function (all, a, j, m, y) {
       return (+j >= 1 && +j <= 31 && +m >= 1 && +m <= 12) ? a + j + '.' + m + '.' + (y || '') : all;
     });

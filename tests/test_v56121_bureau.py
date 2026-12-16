@@ -104,7 +104,9 @@ class Listes(Semis):
         html = essentiel(self.page(AVOCATE, 'avocat'))
         sans_caches = re.sub(r'<span hidden[^>]*>.*?</span>', '', html)
         liens = re.findall(r'<a [^>]*href=', sans_caches)
-        boutons = [x for x in re.findall(r'<button[^>]*>', sans_caches) if 'data-u121-vide' not in x]    # « Confier » : visible une fois le travail écrit
+        # « Confier » : visible une fois le travail écrit ; 5.6.122 : le micro de la carte vocale était déjà affiché (témoin) et devient seulement
+        # cliquable (couper ou reprendre l'écoute, demande de l'avocat du 2026-12-14) : rien de plus à l'écran
+        boutons = [x for x in re.findall(r'<button[^>]*>', sans_caches) if 'data-u121-vide' not in x and 'data-f120-micro' not in x]
         champs = re.findall(r'<input (?![^>]*type="hidden")', sans_caches)
         total = len(liens) + len(boutons) + len(champs)
         self.assertLessEqual(total, 12, (len(liens), len(boutons), len(champs)))

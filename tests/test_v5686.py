@@ -25,6 +25,12 @@ def key(n):
 
 
 class Base(base.Base):
+    def setUp(self):
+        super().setUp()
+        garde = patch('agent.confidentialite56122.garde', lambda *a, **k: {})   # 5.6.122 (lot IE) : niveaux essayés dans test_v56122_ie
+        garde.start()
+        self.addCleanup(garde.stop)
+
     def draft(self, ident=KEY, matter='', requires=True, when=None):
         data = {'result': {'body': 'Bonjour,\nProjet de réponse.', 'requires_decision': requires, 'limits': ['Contrôle de sécurité non satisfait : dépôt bloqué.'], 'source_ids': []},
                 'verification': None, 'matter': matter, 'matter_path': '', 'key': ident, 'source_hash': 'h', 'created_at': self.desk.now(), 'style': 'prudent', 'recipients': ['client@example.test'], 'sources': []}

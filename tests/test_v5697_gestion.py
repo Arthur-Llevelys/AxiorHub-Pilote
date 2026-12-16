@@ -157,6 +157,9 @@ class Base(unittest.TestCase):
         self.f.c['nextcloud'] = {**self.f.c['nextcloud'], 'local_path': str(self.root)}
         self.desk = Desk(self.f.c)
         self.addCleanup(self.desk.db.close)
+        # 5.6.122 (HV7) : « Vérifier avant remise » est essayé à part (test_v56122_hv7b) ; les pièces fictives de ces essais (octets factices)
+        # seraient « illisibles » et demanderaient une vérification à chaque remise, partage ou envoi par portail.
+        self.desk.setting('controle_envoi56122:actif', False)
         p = patch('agent.common.HTTP.request', side_effect=reseau_interdit)
         p.start()
         self.addCleanup(p.stop)

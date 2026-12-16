@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "piece": "profil",
- "version": 1,
+ "version": 2,
  "code": "DE",
  "libelles": {
   "fr": "Droit allemand",
@@ -31,6 +31,10 @@
   {
    "nom": "Rechtsprechung im Internet",
    "url": "https://www.rechtsprechung-im-internet.de/"
+  },
+  {
+   "nom": "BGB § 286",
+   "url": "https://www.gesetze-im-internet.de/bgb/__286.html"
   }
  ],
  "vocabulaire": {

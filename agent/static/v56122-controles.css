@@ -1,0 +1,20 @@
+/* AxiorHub 5.6.122 (lot CJ5, A1 à A3) — panneau « Contrôles du dossier (sans IA) » de la Synthèse. */
+.v122-controles { margin: .75rem 0; border: 1px solid var(--ax-line, #d6dbe1); border-radius: 8px; padding: .5rem .75rem; background: var(--ax-card, #fff); }
+.v122-controles > summary { cursor: pointer; font-weight: 600; }
+.v122-form { margin: .75rem 0; padding-top: .5rem; border-top: 1px solid var(--ax-line, #e4e7eb); }
+.v122-form h4 { margin: .25rem 0 .5rem; }
+.v122-champ { display: inline-flex; flex-direction: column; gap: .15rem; margin: 0 .75rem .5rem 0; min-width: 9rem; max-width: 100%; }
+.v122-champ small { color: var(--ax-muted, #5b6470); }
+.v122-poste { display: flex; flex-wrap: wrap; border: 1px solid var(--ax-line, #e4e7eb); border-radius: 6px; margin: 0 0 .5rem; padding: .25rem .5rem; }
+.v122-table { border-collapse: collapse; margin: .5rem 0; max-width: 100%; display: block; overflow-x: auto; }
+.v122-table th, .v122-table td { border: 1px solid var(--ax-line, #e4e7eb); padding: .25rem .5rem; text-align: left; vertical-align: top; }
+.v122-ecart td, .v122-ecart th { background: var(--ax-warn-bg, #fff6e0); }
+.v122-diff { list-style: none; padding-left: 0; }
+.v122-diff-moins { color: var(--ax-danger, #a12622); }
+.v122-diff-plus { color: var(--ax-ok, #1f6b3a); }
+.v122-motif, .v122-question, .v122-transitoire, .v122-erreur { margin: .35rem 0; }
+.v122-transitoire, .v122-question { font-weight: 600; }
+.v122-erreur { color: var(--ax-danger, #a12622); }
+.v122-ok { color: var(--ax-ok, #1f6b3a); }
+.v122-empreinte { font-family: monospace; }
+@media (max-width: 480px) { .v122-champ { min-width: 100%; margin-right: 0; } }

@@ -126,6 +126,21 @@
     if (!qs.length) {
       s.appendChild(el('p', { 'class': 'mm120-rien', text: 'Rien ne manque : toutes les informations utiles sont connues.' }));
     } else {
+      var arb = (v.manque || {}).arbitrages || [];   // 5.6.122 (CJ6, R21) : trois arbitrages prioritaires, source, effet et choix
+      if (arb.length) {
+        var boite = el('div', { 'class': 'mm122-arbitrages', role: 'group', 'aria-label': 'Arbitrages prioritaires' },
+          [el('p', { 'class': 'mm122-arbitrages-titre', text: arb.length === 1 ? 'L’arbitrage prioritaire' : 'Les ' + arb.length + ' arbitrages prioritaires' })]);
+        var liste = el('ol', {});
+        arb.forEach(function (a) {
+          var lien = el('a', { href: '#' + id + '-q-' + a.champ, text: a.libelle });
+          liste.appendChild(el('li', { 'data-champ': a.champ, 'data-choix': a.choix.nature }, [lien,
+            el('span', { 'class': 'mm122-effet', text: a.effet }),
+            el('span', { 'class': 'mm122-source', text: a.source ? 'Source : ' + a.source : 'Aucune source : à décider' }),
+            el('span', { 'class': 'mm122-choix', text: a.choix.libelle })]));
+        });
+        boite.appendChild(liste);
+        s.appendChild(boite);
+      }
       var form = el('form', { 'class': 'mm120-questions', 'aria-label': 'Informations à compléter', novalidate: true });
       var groupe = '';
       qs.forEach(function (q) {
@@ -369,7 +384,11 @@
     var choix = document.querySelector('#p120-dossier');
     var dossier = b.getAttribute('data-dossier') || (choix ? choix.value : '');
     function dire(t) { if (statut) { statut.textContent = t; } }
-    if (!dossier) { dire('Choisissez d’abord le dossier en cours : la mission et ses travaux sont ceux d’un dossier.'); if (choix) { choix.focus(); } return; }
+    if (!dossier) {   // 5.6.122 : sur la page Rédiger, le message est sur la carte (elle se rédige dans un dossier)
+      var p120 = b.closest('[data-p120]');
+      if (p120 && typeof p120.axDossierRequis === 'function') { p120.axDossierRequis(b); return; }
+      dire('Choisissez d’abord le dossier en cours : la mission et ses travaux sont ceux d’un dossier.'); if (choix) { choix.focus(); } return;
+    }
     if (b.disabled) { return; }
     b.disabled = true; b.setAttribute('aria-busy', 'true');
     dire('Lancement de la mission…');

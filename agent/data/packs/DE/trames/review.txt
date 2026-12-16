@@ -1,0 +1,8 @@
+# Interner Prüfvermerk zum Vertrag – Deutschland
+Entwurf zur Prüfung
+
+Mandant und Rolle: {{rolle}}. Vertragsfassung: {{fassung}}. Rechtswahl und Gericht: {{recht}}. Entscheidungen: {{fragen}}.
+
+Klausel {{stelle}} lautet {{zitat}}. Abweichung und Folgen: {{wirkung}}. Gegenargument: {{einwand}}.
+
+Änderungsvorschlag: {{vorschlag}}. Interne Grenze: {{intern}}. Freigegeben: {{freigabe}}. Fehlende Unterlagen: {{luecken}}.

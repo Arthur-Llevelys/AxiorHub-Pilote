@@ -1,0 +1,8 @@
+# Rechtsvermerk zum Stichtag – Deutschland
+Entwurf zur Prüfung
+
+Fragestellung und Sachverhalt: {{frage}}. Stichtage und Belege: {{daten}}.
+
+Norm, amtliche Quelle, Fassung, Inkrafttreten und Fundstelle: {{fassungen}}. Übergangsrecht: {{uebergang}}.
+
+Abweichende Rechtsprechung: {{gegenansicht}}. Auswirkungen und Empfehlung unter Vorbehalt: {{ergebnis}}.

@@ -294,6 +294,13 @@ def retirer_source(desk, mid, version_id, acteur, role, motif=''):
     with transaction(desk):
         desk.db.execute("UPDATE source_versions5689 SET etat='retiree', retiree_le=? WHERE version_id=?", (_now(), row['version_id']))
         dependants = _marquer_dependants(desk, mid, row['source_id'], '', 'source_retiree', row['path'])
+        if desk.db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='rp56122_reprises'").fetchone():
+            for reprise in desk.db.execute("SELECT id,effet FROM rp56122_reprises WHERE dossier=? AND version_id=? "
+                                           "AND etat IN ('a_mesurer','a_decider','sans_effet')",(mid,row['version_id'])).fetchall():
+                effet = json.loads(reprise['effet'] or '{}')
+                effet['precautions'] = ['Pièce retirée. Vérifier le dossier.']
+                desk.db.execute("UPDATE rp56122_reprises SET etat='a_decider',effet=?,updated=? WHERE id=?",
+                                (json.dumps(effet,ensure_ascii=False),_now(),reprise['id']))
         desk.audit('source_retiree5689', {'matter': mid, 'version': row['version_id'], 'motif': str(motif)[:200], 'elements': len(dependants)})
     _apres_changement_source(desk, mid, row['sha256'], dependants, 'source_retiree')
     return {'version_id': row['version_id'], 'elements_a_reexaminer': len(dependants)}

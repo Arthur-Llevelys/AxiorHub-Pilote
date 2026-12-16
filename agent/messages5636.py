@@ -190,6 +190,8 @@ DEFAULTS = {
     'selection_word_requise': 'Sélectionnez un passage (12 000 caractères au plus) dans le document.',
     'consigne_requise': 'Indiquez la consigne de reformulation.',
     'reformulation_vide': 'Le modèle n’a pas proposé de texte : reformulez la consigne.',
+    'message_outlook_vide': 'Ouvrez un message dans Outlook, puis cliquez « Lire ce message ».',   # 5.6.122 (AD13) : complément Outlook
+    'reponse_vide': 'Le modèle n’a pas proposé de réponse : reformulez la consigne.',
     'microsoft365_non_configure': 'Microsoft 365 n’est pas encore relié : renseignez l’application Microsoft (Paramètres › Connexions › '
                                   'Microsoft 365) puis cliquez « Se connecter à Microsoft 365 ».',
     # 5.6.37 : audit 5.6.36 et interface dans Nextcloud

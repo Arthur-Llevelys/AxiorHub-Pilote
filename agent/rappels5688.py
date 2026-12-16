@@ -277,7 +277,7 @@ def _hearings(desk, now, known):
             continue
         place = ' · '.join(x for x in (item['juridiction'], item['chambre'], ('RG ' + item['rg']) if item['rg'] else '') if x)
         message = 'Audience %s : %s, le %s%s%s' % (_label(offset), item['title'], au.when_label(item['starts'], item['all_day'], tz),
-                                                  (' — ' + place) if place else '', '' if item['avocat'] else ' — ' + au.SANS_AVOCAT)
+                                                  (' — ' + place) if place else '', '' if item['avocat'] else (' — ' + (item.get('avocat_libre') or au.SANS_AVOCAT)))
         row = _add(desk, owner, 'audience', item['id'], offset, begins, message, item['matter'], '/audiences?onglet=suivi&id=' + item['id'])
         if row:
             created.append(row)

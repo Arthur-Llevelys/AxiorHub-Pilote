@@ -1,0 +1,10 @@
+# Acuerdo de confidencialidad – España
+Borrador para revisión
+
+{{parte_a}} y {{parte_b}} limitan el uso de {{informacion}} a {{finalidad}}. Se excluyen {{exclusiones}}.
+
+El acceso se restringe a {{personas}} con {{medidas}}. En caso de comunicación obligatoria se seguirá {{procedimiento}}.
+
+Devolución y supresión: {{salida}}. Duración y vigencia posterior: {{plazo}}. Ley y resolución de controversias: {{clausula}}.
+
+{{firma}}

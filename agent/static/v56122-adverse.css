@@ -1,0 +1,95 @@
+/* AxiorHub 5.6.122 (lot HV, HV1) — « Relire comme le confrère adverse » : objections classées par effet, preuve, raisonnement, correction. */
+.ra122 { color: var(--cds-text-primary, #161616); max-width: 72rem; }
+.ra122-barre { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-bottom: .5rem; }
+.ra122-barre h1 { font-size: 1.25rem; margin: 0; overflow-wrap: anywhere; }
+.ra122-form { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; margin: .5rem 0; }
+.ra122-form label { display: grid; gap: .25rem; font-weight: 600; }
+.ra122-etat { margin: 0 0 .5rem; min-height: 1.2em; }
+.ra122-compte { font-size: 1rem; margin: .25rem 0; }
+.ra122-n-critique { color: var(--cds-text-error, #da1e28); }
+.ra122-filtres { display: flex; flex-wrap: wrap; gap: .375rem; margin: .5rem 0; }
+.ra122-filtres [aria-pressed="true"] { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: 1px; }
+.ra122-liste { list-style: none; padding: 0; margin: 0; display: grid; gap: .625rem; }
+.ra122-obj { border: 1px solid var(--ax-line, #d5d9e2); border-inline-start-width: 4px; border-radius: 6px; padding: .625rem .75rem; display: grid; gap: .375rem;
+  background: var(--cds-layer, #fff); }
+.ra122-obj.ra122-critique { border-inline-start-color: var(--cds-support-error, #da1e28); }
+.ra122-obj.ra122-important { border-inline-start-color: var(--cds-support-warning, #f1c21b); }
+.ra122-obj.ra122-suggestion { border-inline-start-color: var(--cds-support-info, #0043ce); }
+.ra122-obj p { margin: 0; }
+.ra122-tete { display: flex; flex-wrap: wrap; gap: .375rem; font-size: .8125rem; }
+.ra122-tete span { border: 1px solid var(--ax-line, #d5d9e2); border-radius: 999px; padding: 0 .5rem; color: var(--cds-text-primary, #161616); }
+.ra122-critique .ra122-gravite { background: var(--cds-support-error, #da1e28); border-color: transparent; color: #fff; }
+.ra122-important .ra122-gravite { background: var(--cds-support-warning, #f1c21b); border-color: transparent; color: #161616; }
+.ra122-suggestion .ra122-gravite { background: var(--cds-support-info, #0043ce); border-color: transparent; color: #fff; }
+.ra122-objection { font-weight: 600; }
+.ra122-extrait, .ra122-source blockquote { margin: 0; padding: .25rem .625rem; border-inline-start: 3px solid var(--ax-line, #d5d9e2); font-style: italic;
+  white-space: pre-wrap; overflow-wrap: anywhere; color: var(--cds-text-secondary, #525252); }
+.ra122-alerte { color: var(--cds-text-error, #da1e28); font-size: .875rem; }
+.ra122-obj details > summary { cursor: pointer; color: var(--cds-link-primary, #0f62fe); }
+.ra122-source { display: grid; gap: .25rem; margin: .25rem 0; }
+.ra122-decision { display: grid; gap: .5rem; margin-top: .375rem; }
+.ra122-decision fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .75rem; }
+.ra122-decision legend { font-weight: 600; padding: 0; margin-bottom: .25rem; }
+.ra122-champ { display: grid; gap: .25rem; font-weight: 600; }
+.ra122-champ[hidden], .ra122 [hidden] { display: none; }
+.ra122-champ textarea, .ra122-champ input { font: inherit; width: 100%; box-sizing: border-box; }
+.ra122-boutons { display: flex; flex-wrap: wrap; gap: .5rem; }
+.ra122-statut { font-size: .875rem; color: var(--cds-text-secondary, #525252); }
+.ra122-pied { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: .625rem 0; background: var(--cds-background, #f4f4f4); }
+.ra122-limites { margin-top: 1rem; font-size: .875rem; }
+/* 5.6.122 (HV8) : décisions à prendre (au plus trois, triées par conséquence) et carte « Objectif et mandat » de la fiche */
+.ra122-decisions { border: 1px solid var(--ax-line, #d5d9e2); border-radius: 8px; padding: .75rem; margin: .5rem 0 1rem; background: var(--cds-layer, #fff); display: grid; gap: .5rem; }
+.ra122-decisions h2 { font-size: 1.0625rem; margin: 0; }
+.ra122-cadre { margin: 0; font-size: .875rem; overflow-wrap: anywhere; }
+.ra122-decisions-liste { margin: 0; padding-inline-start: 1.25rem; display: grid; gap: .75rem; }
+.ra122-dec { display: grid; gap: .375rem; padding-inline-start: .5rem; border-inline-start: 4px solid var(--ax-line, #d5d9e2); }
+.ra122-dec.ra122-critique { border-inline-start-color: var(--cds-support-error, #da1e28); }
+.ra122-dec.ra122-important { border-inline-start-color: var(--cds-support-warning, #f1c21b); }
+.ra122-dec.ra122-suggestion { border-inline-start-color: var(--cds-support-info, #0043ce); }
+.ra122-dec p { margin: 0; overflow-wrap: anywhere; }
+.ra122-dec .ra122-gravite { border-radius: 999px; padding: 0 .5rem; }
+.ra122-dec.ra122-critique .ra122-gravite { background: var(--cds-support-error, #da1e28); color: #fff; }
+.ra122-dec.ra122-important .ra122-gravite { background: var(--cds-support-warning, #f1c21b); color: #161616; }
+.ra122-dec.ra122-suggestion .ra122-gravite { background: var(--cds-support-info, #0043ce); color: #fff; }
+.ra122-recommandation { font-weight: 700; font-size: 1rem; }
+.ra122-demande { display: grid; gap: .5rem; max-width: 48rem; }
+.ra122-demande input, .ra122-demande textarea { font: inherit; width: 100%; box-sizing: border-box; }
+.hv8-form { display: grid; gap: .625rem; max-width: 48rem; margin-top: .5rem; }
+.hv8-champ { display: grid; gap: .25rem; font-weight: 600; }
+.hv8-champ textarea { font: inherit; width: 100%; box-sizing: border-box; }
+.hv8-champ small { font-weight: 400; }
+.hv8-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+/* 5.6.122 (HV9) : présence, portée et sources contraires d'une décision citée — trois contrôles distincts */
+.ra122-hv9-bloc { display: grid; gap: .375rem; border: 1px dashed var(--ax-line, #d5d9e2); border-radius: 6px; padding: .5rem .625rem; }
+.ra122-hv9 { display: grid; grid-template-columns: max-content 1fr; gap: .25rem .75rem; margin: 0; font-size: .875rem; }
+.ra122-hv9 dt { font-weight: 600; }
+.ra122-hv9 dd { margin: 0; overflow-wrap: anywhere; }
+.ra122-hv9-etat { font-weight: 600; }
+.ra122-hv9-ok .ra122-hv9-etat { color: var(--cds-support-success, #198038); }
+.ra122-hv9-attention .ra122-hv9-etat { color: var(--cds-text-primary, #161616); text-decoration: underline dotted; }
+.ra122-hv9-alerte .ra122-hv9-etat { color: var(--cds-text-error, #da1e28); }
+@media (max-width: 480px) { .ra122-hv9 { grid-template-columns: 1fr; } }
+/* 5.6.122 (HV11) : mémoire des négociations (mêmes cartes que la relecture adverse) */
+.ng122 { color: var(--cds-text-primary, #161616); max-width: 72rem; display: grid; gap: .5rem; }
+.ng122-titre { font-size: 1.0625rem; margin: .75rem 0 0; }
+.ng122-positions { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.ng122-position { border: 1px solid var(--ax-line, #d5d9e2); border-radius: 6px; padding: .5rem .625rem; display: grid; gap: .25rem; background: var(--cds-layer, #fff); }
+.ng122-position p, .ng122-resume { margin: 0; overflow-wrap: anywhere; }
+.ng122-refus { border-inline-start: 4px solid var(--cds-support-error, #da1e28); }
+.ng122-limite { border-inline-start: 4px solid var(--cds-support-warning, #f1c21b); }
+.ng122 select, .ng122 input, .ng122 textarea { font: inherit; max-width: 100%; box-sizing: border-box; }
+/* 5.6.122 (lot HN) : contrôle approfondi en quatre étapes */
+.hn122 { display: grid; gap: .5rem; }
+.hn122 [hidden] { display: none !important; }
+.hn122 h2 { margin-top: 0; }
+.hn122-actions { margin: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
+.hn122-etapes { margin: 0; padding-inline-start: 1.25rem; display: grid; gap: .125rem; }
+.hn122-etapes li[data-faite]::marker { color: var(--cds-support-success, #24a148); }
+.hn122-etapes li[data-faite] { color: var(--cds-text-secondary, #525252); }
+.hn122-point { border: 1px solid var(--ax-line, #d5d9e2); border-inline-start: 4px solid var(--cds-support-error, #da1e28); border-radius: 6px;
+  padding: .5rem .625rem; display: grid; gap: .375rem; background: var(--cds-layer, #fff); overflow-wrap: anywhere; }
+.hn122-point.hn122-important { border-inline-start-color: var(--cds-support-warning, #f1c21b); }
+.hn122-point p, .hn122-point ul { margin: 0; }
+.hn122-reco { border-top: 1px dashed var(--ax-line, #d5d9e2); padding-top: .375rem; display: grid; gap: .25rem; }
+.hn122-texte { white-space: pre-wrap; background: var(--cds-layer-accent, #f4f4f4); border-radius: 4px; padding: .375rem .5rem; margin: 0; }
+.hn122-mesures { font-size: .875rem; color: var(--cds-text-secondary, #525252); margin: 0; }

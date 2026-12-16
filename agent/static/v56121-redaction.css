@@ -46,3 +46,7 @@
   :root:not([data-theme="light"]) .bx5628-editor mark.rd121-alerte{background:#5a2414;color:#ffd9cc}
 }
 @media (prefers-reduced-motion:reduce){.rd121[data-rd121-etat="ecriture"] .rd121-etat::before{animation:none}}
+/* 5.6.122 : micro de la consigne, à côté de « Rédiger » */
+.rd121-boutons .ax108-dictee{inline-size:30px;block-size:30px}
+.rd121-boutons .ax108-dictee-statut{align-self:center;font-size:.8125rem}
+.rd121-boutons .ax108-dictee-statut:empty{display:none}

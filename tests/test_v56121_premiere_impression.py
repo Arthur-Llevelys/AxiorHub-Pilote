@@ -220,7 +220,8 @@ class DroitApplicable(T.Base, Verif):
         mid = self.creer()['id']
         regler_droit(self.desk, 'FR')
         carte = J.montage_fiche(self.desk, T.ADMIN, '/p', {'id': mid})
-        self.assertIn('Ce dossier relève du droit français. Il suit le droit du cabinet.', carte)
+        # 5.6.122 : mêmes phrases, chacune dans son élément (traduites séparément à la sortie)
+        self.assertIn('<span>Ce dossier relève du droit français.</span> <span>Il suit le droit du cabinet.</span>', carte)
         self.assertNotIn('data-pe121', carte)
         onglet = fiche_ui5698.juridiction_html(self.desk, T.ADMIN, '/p', {'id': mid})
         self.assertNotIn('data-pe121', onglet)

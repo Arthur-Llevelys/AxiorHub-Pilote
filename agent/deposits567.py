@@ -34,6 +34,19 @@ def stage(desk, rid, path, data, result):
     _set(desk, rid, 'depot_en_cours', path, result)
 
 
+def _depart(desk, path, raw, sha):
+    """5.6.122 (HV2) : la première version déposée et relue d'un projet Word devient son « projet de départ » (reprise après une nouvelle
+    pièce : ce qui a changé depuis est l'œuvre de l'avocat). Jamais remplacé une fois posé ; n'empêche jamais le dépôt."""
+    try:
+        from .docx_suivi56122 import blocs
+        from .reprise56122 import enregistrer_depart
+        textes = [b['text'] for b in blocs(raw)]
+        if textes:
+            enregistrer_depart(desk, path, textes, 'depot_ia', sha)
+    except Exception:   # noqa: BLE001 — fichier illisible comme Word ou registre indisponible : la reprise retombe sur la mémoire du dossier
+        pass
+
+
 def finish(desk, row, client, args):
     from .pause5629 import checkpoint
     checkpoint(desk)
@@ -73,6 +86,7 @@ def finish(desk, row, client, args):
         result['url'] = ''
     _set(desk, row['id'], 'cree', row['path'], result)
     staged_path(desk, row['id']).unlink(missing_ok=True)
+    _depart(desk, row['path'], raw, expected)
     return {'request': row['id'], 'message': 'Projet Word déposé et relu dans Nextcloud.',
             'created_files': [{'path': row['path'], 'edit_url': result.get('url', '')}],
             'verification': {'sha256': expected, 'readback_sha256': expected, 'at': result['verified_at']}}

@@ -36,7 +36,8 @@ def _finding(kind, severity, message, sources):
 
 
 def _act_source(text, start, end, label='Acte relu'):
-    return {'kind': 'acte', 'label': label, 'path': '', 'excerpt': _excerpt(text, start, end)}
+    # 5.6.122 (HV1) : position dans l'acte gardée, pour rattacher le constat à son paragraphe
+    return {'kind': 'acte', 'label': label, 'path': '', 'excerpt': _excerpt(text, start, end), 'debut': start, 'fin': end}
 
 
 def _dates_by_label(text):

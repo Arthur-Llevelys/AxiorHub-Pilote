@@ -5,7 +5,7 @@
 <p align="center"><strong>L'agent IA d'exécution du cabinet d'avocats</strong><br>
 Courriels, dossiers, pièces, échéances, agenda et projets d'actes, sur votre serveur, avec une IA locale ou une IA externe pseudonymisée.</p>
 
-<p align="center">Créé par <strong>Timo RAINIO</strong>, avocat au Barreau de Lyon · Licence <a href="LICENSE">AGPL-3.0-or-later</a> · Version 5.6.121</p>
+<p align="center">Créé par <strong>Timo RAINIO</strong>, avocat au Barreau de Lyon · Licence <a href="LICENSE">AGPL-3.0-or-later</a> · Version 5.6.122</p>
 
 <p align="center"><strong>Français</strong> · <a href="README.en.md">English</a> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a></p>
 
@@ -25,10 +25,12 @@ ne dépose rien. Chaque production est un brouillon ou un projet que l'avocat re
 
 **ATTENTION : VERSION EXPERIMENTALE**
 
+**Un premier brouillon utile en 10 minutes ; ensuite, vos données restent chez vous.**
+
 | | |
 |---|---|
 | **Pour qui** | Avocats exerçant seuls ou en petite structure, avec leurs collaborateurs et assistants. |
-| **Où** | Sur le serveur du cabinet (un VPS suffit) : la messagerie et Nextcloud restent les vôtres. |
+| **Où** | Sur votre poste d'abord (Windows, macOS, Ubuntu), puis plusieurs postes reliés sans serveur ; un serveur avec Nextcloud, avec un prestataire. |
 | **Avec quelle IA** | Locale (Ollama), externe (Anthropic, OpenAI, Mistral…) **pseudonymisée**, ou les deux. |
 | **Ce qu'il ne fait pas de lui-même** | Envoyer un courriel (seul votre clic sur « Envoyer » le fait, si vous l'avez autorisé), signer, déposer, fixer une date de procédure. |
 | **Sources** | Contrôlées dans la mesure du possible, jamais garanties : voir « [Sources et contrôles](#sources-et-contrôles--ce-qui-est-vérifié-ce-qui-reste-à-vous) ». |
@@ -287,18 +289,23 @@ Détails : [docs/CONFIDENTIALITE.md](docs/CONFIDENTIALITE.md).
 
 ## Installer
 
-AxiorHub Pilote existe en trois versions. **Pour le travail du cabinet, choisissez la version serveur** ; les versions poste servent à
-un avocat seul sur son ordinateur, ou à l'essai.
+AxiorHub Pilote existe en trois versions. **Commencez par un poste** : un avocat seul sur son ordinateur (Windows, macOS ou Ubuntu),
+puis plusieurs postes reliés entre eux, sans serveur. **Le serveur avec Nextcloud est une option, avec un prestataire** qui le tient à
+jour. Où sont vos fichiers et comment les sauvegarder sans Nextcloud : [docs/POSTE-SANS-NEXTCLOUD.md](docs/POSTE-SANS-NEXTCLOUD.md).
+
+> **Sécurité, dite franchement.** Un serveur mal tenu est parfois pire qu'un SaaS. Si vous n'avez pas de prestataire, ou pas les
+> compétences pour intervenir sur un serveur Linux ou un VPS (le mettre à jour, le sécuriser quand de nouvelles failles sont découvertes :
+> PHP, HTTP/2…), prenez la version poste.
 
 | Version | Pour quoi | Accès | Guide détaillé |
 |---|---|---|---|
-| **Serveur Linux** (Ubuntu 24.04 LTS, Debian 12) — **recommandée** | le cabinet, tous ses postes, l'application Nextcloud | HTTPS, depuis tous les postes | ci-dessous, [VPS clé en main](docs/INSTALLATION-VPS.md), [serveur existant](docs/INSTALLATION-SERVEUR.md), [Docker](DOCKER-INSTALLATION.md) |
+| **Serveur Linux** (Ubuntu 24.04 LTS, Debian 12) — avec un prestataire | le cabinet, tous ses postes, l'application Nextcloud | HTTPS, depuis tous les postes | ci-dessous, [VPS clé en main](docs/INSTALLATION-VPS.md), [serveur existant](docs/INSTALLATION-SERVEUR.md), [Docker](DOCKER-INSTALLATION.md) |
 | **Poste Windows 11** | un avocat sur son ordinateur, essai | cet ordinateur seulement | [docs/INSTALLATION-WINDOWS.md](docs/INSTALLATION-WINDOWS.md) |
 | **Poste macOS** (12 ou plus, Apple Silicon ou Intel ; 5.6.117, nouveau) | un avocat sur son Mac, essai | ce Mac seulement | [docs/INSTALLATION-MACOS.md](docs/INSTALLATION-MACOS.md) |
 | **Poste Ubuntu 24.04** | un avocat sur son ordinateur, essai | cet ordinateur seulement | [docs/GUIDE-POSTE-10-MINUTES.md](docs/GUIDE-POSTE-10-MINUTES.md) |
 | **ExApp Nextcloud** (développement 0.1, tests seulement) | moteur installé depuis la boutique Nextcloud, dans un conteneur géré par Nextcloud | comptes Nextcloud, depuis tous les postes | [AxiorHub-Pilote-ExApp](https://github.com/Arthur-Llevelys/AxiorHub-Pilote-ExApp) |
 
-### 1. Version serveur (Linux) — recommandée
+### 1. Version serveur (Linux) — avec un prestataire
 
 **Prérequis** : un serveur Ubuntu 24.04 LTS ou Debian 12 (64 bits) avec accès `sudo` ; 8 Go de mémoire au moins sans IA locale (32 Go
 et idéalement une carte graphique pour une IA locale) ; 80 Go de disque ; un nom de domaine en HTTPS ; les paramètres de la messagerie
@@ -315,12 +322,12 @@ sudo apt update && sudo apt full-upgrade -y
 sudo apt install -y git python3 python3-venv
 
 # 2. Télécharger AxiorHub Pilote et construire l'archive vérifiée (manifeste d'empreintes contrôlé par l'installateur)
-sudo git clone --branch v5.6.121 https://github.com/Arthur-Llevelys/AxiorHub-Pilote.git /opt/axiorhub-src
+sudo git clone --branch v5.6.122 https://github.com/Arthur-Llevelys/AxiorHub-Pilote.git /opt/axiorhub-src
 cd /opt/axiorhub-src
-sudo python3 scripts/build-release.py /tmp/axiorhub-mail-agent-5.6.121.tar.gz
+sudo python3 scripts/build-release.py /tmp/axiorhub-mail-agent-5.6.122.tar.gz
 
 # 3. Installer (ou mettre à jour) : code dans /opt/axiorhub-mail-agent, configuration dans /etc/axiorhub-mail-agent
-cd /tmp && tar -xzf axiorhub-mail-agent-5.6.121.tar.gz && cd axiorhub-mail-agent-5.6.121
+cd /tmp && tar -xzf axiorhub-mail-agent-5.6.122.tar.gz && cd axiorhub-mail-agent-5.6.122
 sudo bash install.sh
 
 # 4. Configurer la messagerie, Nextcloud, les agendas et l'IA (mots de passe saisis masqués), puis contrôler
@@ -331,7 +338,7 @@ sudo axiorhub-mail doctor
 sudo python3 /opt/axiorhub-mail-agent/current/install-interface.py
 ```
 
-Variante : le paquet Debian `axiorhub-pilote_5.6.121_all.deb` (`sudo apt install ./axiorhub-pilote_5.6.121_all.deb`, construit par
+Variante : le paquet Debian `axiorhub-pilote_5.6.122_all.deb` (`sudo apt install ./axiorhub-pilote_5.6.122_all.deb`, construit par
 `scripts/build-deb.py`, voir [Développer](#développer)) remplace l'étape 3 ; les étapes 4 et 5 restent à faire. Une mise à jour se fait avec l'archive de la nouvelle version (`sudo bash install.sh`) ; en cas d'échec,
 l'ancienne version reste active (retour arrière : `sudo python3 upgrade.py --rollback`).
 
@@ -340,9 +347,9 @@ l'ancienne version reste active (retour arrière : `sudo python3 upgrade.py --ro
 **Prérequis** : Windows 11 64 bits et Microsoft Edge (présent d'origine) ; [Ollama pour Windows](https://ollama.com/download/windows)
 ou un fournisseur d'IA externe ; facultatifs : Tesseract OCR, LibreOffice, composant Microsoft Visual C++ (dictée). Python est inclus.
 
-1. Téléchargez `AxiorHub-Pilote-Setup-5.6.121.exe` et son fichier `.sha256` depuis la page des versions du dépôt (onglet *Releases*),
+1. Téléchargez `AxiorHub-Pilote-Setup-5.6.122.exe` et son fichier `.sha256` depuis la page des versions du dépôt (onglet *Releases*),
    ou construisez-les (`python scripts\build-windows.py dist\windows`).
-2. Vérifiez l'empreinte dans PowerShell : `Get-FileHash .\AxiorHub-Pilote-Setup-5.6.121.exe -Algorithm SHA256`.
+2. Vérifiez l'empreinte dans PowerShell : `Get-FileHash .\AxiorHub-Pilote-Setup-5.6.122.exe -Algorithm SHA256`.
 3. Lancez l'installateur (sans droits d'administrateur). Si SmartScreen affiche « Windows a protégé votre ordinateur » : **Informations
    complémentaires › Exécuter quand même**.
 4. Ouvrez **AxiorHub Pilote** depuis le menu Démarrer : la fenêtre s'ouvre, déjà connectée, sur le premier réglage.
@@ -360,8 +367,8 @@ curl -fsSL https://ollama.com/install.sh | sh
 ollama pull qwen3:8b
 
 # AxiorHub Pilote (paquet et son .sha256 depuis la page des versions du dépôt)
-sha256sum -c axiorhub-pilote-poste_5.6.121_amd64.deb.sha256
-sudo apt install ./axiorhub-pilote-poste_5.6.121_amd64.deb
+sha256sum -c axiorhub-pilote-poste_5.6.122_amd64.deb.sha256
+sudo apt install ./axiorhub-pilote-poste_5.6.122_amd64.deb
 ```
 
 Lancez **AxiorHub Pilote** depuis le menu des applications (ou `axiorhub-pilote` dans un terminal) : la fenêtre s'ouvre, déjà
@@ -602,6 +609,22 @@ cd deploy/vps && sudo docker compose --env-file .env up -d --build
 Problèmes fréquents (certificat refusé, domaine non approuvé par Nextcloud, document OnlyOffice inaccessible…) :
 voir [docs/INSTALLATION-VPS.md](docs/INSTALLATION-VPS.md#8-problèmes-fréquents).
 
+## Garanties, continuité et modèle économique
+
+- **Nos garanties** (page du logiciel) : l'IA dit « je ne sais pas », chaque panne est expliquée, le travail continue sans IA ni réseau,
+  reprise propre après une coupure, sauvegardes vérifiées, vos données restent chez vous.
+- **Quel modèle d'IA pour quel poste** : [docs/CHOIX-MODELE-IA.md](docs/CHOIX-MODELE-IA.md).
+- **Socle activé par défaut** : messagerie, dossiers, rédaction, agenda et délais ; le reste s'active selon vos besoins, avec sa
+  maturité affichée (stable, à l'essai, expérimental). Le logiciel n'est jamais la seule source de vos délais.
+- **Continuité** : que faire si le projet s'arrête, export intégral, signature des mises à jour : [CONTINUITE.md](CONTINUITE.md).
+- **Dossier de conformité** (RGPD, secret professionnel, Loi 25), à adapter par le cabinet : [docs/CONFORMITE-CABINET.md](docs/CONFORMITE-CABINET.md).
+- **Adoption mesurée et testeurs** : [docs/PROTOCOLE-ADOPTION.md](docs/PROTOCOLE-ADOPTION.md), [docs/TESTEURS-PACKS.md](docs/TESTEURS-PACKS.md).
+- **Accès à distance** (Tailscale ou Headscale, téléphone relié au poste, sans serveur Linux) : [docs/ACCES-DISTANCE.md](docs/ACCES-DISTANCE.md).
+- **Outils du cabinet** (Word, Outlook, messagerie, e-Barreau, Portalis : ce qui est préparé, ce qui reste votre geste) : [docs/INTEGRATIONS-OUTILS.md](docs/INTEGRATIONS-OUTILS.md).
+- **Modèle économique** : le logiciel reste gratuit et libre. Il fait connaître son auteur, avocat en droit des affaires et de
+  l'entreprise. L'installation, le support et l'hébergement peuvent être confiés à des prestataires nommés, ou à l'auteur à titre
+  accessoire de son activité ; conditions sur demande.
+
 ## Architecture
 
 ```
@@ -625,9 +648,9 @@ Voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 ```bash
 python3 -m unittest discover -s tests -p 'test_*.py' -q
 python3 scripts/privacy-scan.py
-python3 scripts/build-release.py dist/axiorhub-mail-agent-5.6.121.tar.gz
-python3 scripts/build-deb.py dist/axiorhub-pilote_5.6.121_all.deb --archive dist/axiorhub-mail-agent-5.6.121.tar.gz
-python3 scripts/build-deb.py dist/axiorhub-pilote-poste_5.6.121_amd64.deb --archive dist/axiorhub-mail-agent-5.6.121.tar.gz --variant poste
+python3 scripts/build-release.py dist/axiorhub-mail-agent-5.6.122.tar.gz
+python3 scripts/build-deb.py dist/axiorhub-pilote_5.6.122_all.deb --archive dist/axiorhub-mail-agent-5.6.122.tar.gz
+python3 scripts/build-deb.py dist/axiorhub-pilote-poste_5.6.122_amd64.deb --archive dist/axiorhub-mail-agent-5.6.122.tar.gz --variant poste
 python scripts/build-windows.py dist/windows   # sous Windows, après pip install -r scripts/windows-requirements.txt
 ```
 

@@ -1335,6 +1335,8 @@
     if (sel.length !== 1) { this.apercu.appendChild(el('p', { 'class': 'x117-aide' }, sel.length ? pluriel(sel.length, 'élément') + ' sélectionnés.' : 'Sélectionnez un fichier pour voir son aperçu et ses propriétés.')); return; }
     var x = sel[0], mine = (this.seqApercu = (this.seqApercu || 0) + 1);
     this.apercu.appendChild(el('h2', { 'class': 'x117-apercu-titre' }, x.nom));
+    var nav122 = this.navigationPieces(x);   /* 5.6.122 (CJ6, R29) : rang dans la liste triée, pièce précédente et suivante */
+    if (nav122) { this.apercu.appendChild(nav122); }
     var zone = el('div', { 'class': 'x117-apercu-zone' }, 'Chargement…');
     this.apercu.appendChild(zone);
     var dl = el('dl', { 'class': 'x117-props' });
@@ -1353,11 +1355,76 @@
       vider(zone);
       var v = r.j || {};
       if (!r.ok) { zone.appendChild(el('p', { 'class': 'x117-aide' }, v.message || 'Aperçu indisponible.')); return; }
-      if (v.kind === 'pdf' && v.url) { zone.appendChild(el('iframe', { src: v.url, title: 'Aperçu : ' + x.nom, 'class': 'x117-cadre' })); }
+      if (v.kind === 'pdf' && v.url) { self.cadrePdf(zone, v.url, x); }
       else if (v.kind === 'image' && v.url) { zone.appendChild(el('img', { src: v.url, alt: x.nom, 'class': 'x117-image' })); }
       else { zone.appendChild(el('p', { 'class': 'x117-aide' }, v.note || 'Aperçu complet dans la fiche du dossier.')); }
       zone.appendChild(el('a', { href: cfg.document + '?path=' + encodeURIComponent(x.chemin) + '&matter=' + encodeURIComponent(dossier) }, 'Ouvrir dans une nouvelle page'));
-    }, function () { vider(zone); zone.appendChild(el('p', { 'class': 'x117-aide' }, 'Aperçu indisponible.')); });
+    }, function () { vider(zone); zone.appendChild(el('p', { 'class': 'x117-aide' }, 'Aperçu indisponible : passez à la pièce suivante.')); });
+    if (cfg.m5689) { this.apercu.appendChild(this.boutonBordereau(x, dossier)); }
+  };
+
+  /* ---------------------------------------------------------------------------- 5.6.122 (CJ6, R29) : naviguer dans les pièces
+     Le volet garde la liste et son tri ; « Pièce précédente / suivante » suit l'ordre affiché (dossiers sautés) ; une pièce illisible ne
+     bloque pas la suivante ; la page d'un PDF est retenue pour la séance (sessionStorage) et rendue au retour sur la pièce. */
+  var CLE_PAGES = 'x122-pages';
+  P.fichiersAffiches = function () { return this.entreesAffichees().filter(function (y) { return !y.dossier; }); };
+  P.navigationPieces = function (x) {
+    var self = this, fichiers = this.fichiersAffiches(), rang = -1;
+    fichiers.forEach(function (y, i) { if (y.chemin === x.chemin) { rang = i; } });
+    if (rang < 0 || fichiers.length < 2) { return null; }
+    var nav = el('p', { 'class': 'x122-nav-pieces', 'data-x122-rang': String(rang + 1) });
+    function aller(j) {
+      var cible = fichiers[j], tous = self.entreesAffichees(), k = -1;
+      tous.forEach(function (y, i) { if (y.chemin === cible.chemin) { k = i; } });
+      if (k >= 0) { self.choisir(k); }
+    }
+    var prec = el('button', { type: 'button', 'class': 'ax-btn ghost x117-b', 'data-x122-precedente': '', disabled: rang === 0 ? true : null }, '‹ Pièce précédente');
+    var suiv = el('button', { type: 'button', 'class': 'ax-btn ghost x117-b', 'data-x122-suivante': '', disabled: rang === fichiers.length - 1 ? true : null }, 'Pièce suivante ›');
+    prec.addEventListener('click', function () { aller(rang - 1); });
+    suiv.addEventListener('click', function () { aller(rang + 1); });
+    nav.appendChild(prec);
+    nav.appendChild(el('span', { 'class': 'x122-rang', 'aria-live': 'polite' }, 'Pièce ' + (rang + 1) + ' sur ' + fichiers.length));
+    nav.appendChild(suiv);
+    return nav;
+  };
+  P.cadrePdf = function (zone, url, x) {
+    var pages = memoire('sessionStorage', CLE_PAGES) || {}, cle122 = this.source + '|' + x.chemin, page = parseInt(pages[cle122], 10) || 1;
+    var ligne = el('p', { 'class': 'x122-page' }), champ = el('input', { type: 'number', min: '1', value: String(page), 'data-x122-page': '', 'aria-label': 'Page affichée' });
+    var cadre = el('iframe', { src: url + '#page=' + page, title: 'Aperçu : ' + x.nom, 'class': 'x117-cadre' });
+    champ.addEventListener('change', function () {
+      var n = Math.max(1, parseInt(champ.value, 10) || 1), p = memoire('sessionStorage', CLE_PAGES) || {};
+      p[cle122] = n; memoire('sessionStorage', CLE_PAGES, p);
+      cadre.src = url + '#page=' + n;
+    });
+    var lab = el('label', null, 'Page ');
+    lab.appendChild(champ);
+    ligne.appendChild(lab);
+    zone.appendChild(ligne);
+    zone.appendChild(cadre);
+  };
+  P.boutonBordereau = function (x, dossier) {
+    var self = this, b = el('button', { type: 'button', 'class': 'ax-btn ghost x117-b', 'data-x122-bordereau': '' }, 'Ajouter au bordereau');
+    if (x.dossier || !dossier || this.source !== 'nextcloud') { b.hidden = true; return b; }
+    b.addEventListener('click', function () {
+      fetch(self.cfg.m5689 + 'contentieux/pieces?dossier=' + encodeURIComponent(dossier), { credentials: 'same-origin', cache: 'no-store' }).then(reponse).then(function (r) {
+        var max = 0;
+        ((r.ok && r.j.pieces) || []).forEach(function (p) { var n = parseInt(String(p.numero || ''), 10); if (p.cote === 'cabinet' && n > max) { max = n; } });
+        var numero = el('input', { type: 'text', name: 'numero', value: String(max + 1), required: true, 'aria-label': 'Numéro de pièce' });
+        var titre = el('input', { type: 'text', name: 'titre', value: x.nom.replace(/\.[^.]+$/, ''), 'aria-label': 'Intitulé' });
+        dialogue({ titre: 'Ajouter « ' + x.nom + ' » au bordereau', corps: [el('label', null, 'Numéro '), numero, el('label', null, 'Intitulé '), titre,
+          el('p', { 'class': 'x117-aide' }, 'La pièce entre au registre des pièces du dossier (cote du cabinet), avec l’empreinte du fichier relue sur le serveur. Rien n’est communiqué.')],
+          boutons: [{ libelle: 'Ajouter', valeur: 'ok', primaire: true }, { libelle: 'Annuler', valeur: null }] }).then(function (v) {
+          if (!v || v.valeur !== 'ok') { return; }
+          var num122 = String(v.donnees.numero || '').trim(), tit122 = String(v.donnees.titre || '').trim();
+          fetch(self.cfg.m5689 + 'contentieux/pieces/ajouter', { method: 'POST', credentials: 'same-origin', cache: 'no-store',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': meta('axiorhub-csrf') },
+            body: JSON.stringify({ dossier: dossier, cle: cle(), cote: 'cabinet', numero: num122, titre: tit122, path: x.chemin }) }).then(reponse).then(function (a) {
+            self.dire(a.ok ? 'Pièce n° ' + num122 + ' ajoutée au bordereau.' : erreur(a));
+          });
+        });
+      });
+    });
+    return b;
   };
 
   /* ---------------------------------------------------------------------------- corbeille */

@@ -58,6 +58,10 @@ def _connexions_vivantes():
 def _croissance(fonction, echauffement, total):
     """Octets suivis gagnés après l'échauffement ; (croissance, première moitié, seconde moitié)."""
     fonction(echauffement)
+    # 5.6.122 : la table des chaînes internes de Python s'agrandit d'un coup (plusieurs Mo, une seule allocation) quand les modules chargés
+    # à la demande y ajoutent leurs noms ; agrandie ici une fois pour toutes, elle ne fausse plus la mesure, qui ne porte que sur l'application.
+    reserve = [sys.intern('axiorhub-reserve-%d' % i) for i in range(400000)]
+    del reserve
     gc.collect()
     tracemalloc.start(1)
     try:

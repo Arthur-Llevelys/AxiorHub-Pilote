@@ -1,0 +1,10 @@
+# Pre-suit demand and request for response – United States
+Draft for review
+
+To {{recipient}}, {{date}}
+
+We represent {{client}} in connection with {{transaction}}. Section {{provision}} requires {{performance}}. The records identified in {{exhibits}} show {{breach}}.
+
+Our client requests {{relief}} on the following basis: {{calculation}}. Please respond by {{approved_date}} using {{notice_method}}. Please identify each disputed item and the supporting records.
+
+{{signature_and_capacity}}

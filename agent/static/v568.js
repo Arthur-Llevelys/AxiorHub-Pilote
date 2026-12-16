@@ -112,7 +112,7 @@
   const main=document.querySelector('#ws-main');main?.append(pulse);let pulseBusy=false;
   async function refreshPulse(){
     if(pulseBusy||document.hidden)return;pulseBusy=true;
-    try{const v=await api('pulse');pulse.textContent=(v.enabled?'Suivi des engagements actif':'Suivi des engagements désactivé')+' · '+v.active+' suite(s) en cours · '+v.ready+' résultat(s) disponible(s)'+(v.quiet?' · mode discret':'');
+    try{const v=await api('pulse');pulse.textContent=(v.enabled?'Suivi des engagements actif':'Suivi des engagements désactivé')+' · '+v.active+' suite(s) en cours · '+v.ready+' résultat(s) disponible(s)'+(v.etat?' · '+v.etat:(v.quiet?' · mode discret':''))+(v.retenues?' · '+v.retenues+' notification(s) retenue(s)':'');
       pulse.title=v.last_fallback?.reason?'Dernière lecture revenue au local : '+v.last_fallback.reason:'Ouvrir les engagements et les suites de missions';}
     catch(e){pulse.textContent='Suivi des engagements : état indisponible';pulse.title=e.message;}finally{pulseBusy=false;}
   }
@@ -141,6 +141,7 @@
   pane.append(header,context,ecranVu,mode,el('p','La discussion donne des réponses. Le mode mission autorise les préparations internes ; aucun envoi ni invitation automatique.'),status,answer,transcript,send,transmission,start,stop);if(dockVoice){pane.classList.add('voice568-embedded');dockVoice.append(pane);}else document.body.append(launch,pane);
   let running=false,stream=null,rec=null,chunks=[],bytes=0,audioContext=null,analyser=null,vad=null,lastSound=0,turnStart=0,voiced=false,processing=false,scope='',parent='',generation=0;
   let controller=null,lastPayload=null,micSession=null,cueReady=false;   // 5.6.94 (V07) : capture Alkove (Focus, Cue)
+  let ecoutePause=false;   // 5.6.122 : micro coupé par la personne (carte d'Aujourd'hui) : la conversation continue, rien n'est écouté
   const token=()=>crypto.randomUUID();
   let dictationFailures=0;
   // 5.6.81 : ni affichés ni lus à voix haute : les balises de mise en forme de la réponse
@@ -150,7 +151,7 @@
   function etatVisage(){try{portrait?.etat?.(lecture?'parole':processing?'reflexion':running?'ecoute':'repos');}catch(e){}signaler();}
   // 5.6.120 (lot AV) : la carte de l'avatar d'Aujourd'hui suit l'état de cette même conversation (aucun second moteur) ; rien n'est envoyé
   function signaler(){try{document.dispatchEvent(new CustomEvent('axiorhub:voix-etat',{detail:{etat:lecture?'parole':processing?'reflexion':running?'ecoute':'repos',
-    running,message:status.textContent,disponible:!launch.disabled}}));}catch(e){}}
+    running,ecoute:running&&!ecoutePause,message:status.textContent,disponible:!launch.disabled}}));}catch(e){}}
   // 5.6.11 : une interruption (parole, Arrêter, fermeture) rend la main tout de suite : la conversation revient à l'écoute.
   // 5.6.96 (V03) : motif 'voix' (parole détectée) ou 'utilisateur' ; la lecture commune (v5694-voix.js) annule aussi ses requêtes audio.
   function stopSpeech(motif){window.axiorhubVoix?.stop(motif==='voix'?'voix':'utilisateur');}
@@ -262,7 +263,7 @@
     reprise.hidden=true;lectureEnCours(true);
     try{const r=await window.axiorhubVoix.speak(text,{matter:scope,note:voiceNote,depuis,tour:'voix-'+g});
       if(g!==generation||!running)return;
-      if(r.statut==='termine')voiceNote(((r.fallback||r.secours_serveur)?status.textContent+' ':'')+'À vous. Le microphone reste actif.');
+      if(r.statut==='termine')voiceNote(((r.fallback||r.secours_serveur)?status.textContent+' ':'')+(ecoutePause?'Réponse lue. Micro coupé : touchez le micro pour reprendre l’écoute.':'À vous. Le microphone reste actif.'));
       else if(r.statut==='interrompu_voix')voiceNote('Lecture interrompue par votre voix. À vous.');
       else if(r.statut==='interrompu_utilisateur')voiceNote('Lecture interrompue. À vous.');
     }catch(e){if(g!==generation||!running)return;voiceNote(e.message);
@@ -272,7 +273,7 @@
           try{await lire(text,generation,n);}finally{processing=false;if(running&&!rec)recordTurn();}};}}
     finally{lectureEnCours(false);}
   }
-  function stopSession(){window.axiorhubPilot?.setMic(false);liveState(false);running=false;generation++;processing=false;controller?.abort();controller=null;clearInterval(vad);vad=null;
+  function stopSession(){ecoutePause=false;window.axiorhubPilot?.setMic(false);liveState(false);running=false;generation++;processing=false;controller?.abort();controller=null;clearInterval(vad);vad=null;
     if(rec&&rec.state!=='inactive')rec.stop();rec=null;stream?.getTracks().forEach(t=>t.stop());stream=null;micSession?.close?.();micSession=null;cueReady=false;audioContext?.close().catch(()=>{});audioContext=null;stopSpeech();mode.disabled=false;start.disabled=false;voiceNote('Microphone et lecture arrêtés. Une mission déjà confiée garde son état dans Missions.');}
   async function read(text,g){
     if(!text||g!==generation||!running)return;stopSpeech();
@@ -285,6 +286,47 @@
     if(!window.axiorhubVoix){voiceNote('Lecture indisponible : rechargez la page. La réponse écrite reste visible.');return;}
     await lire(text,g,1);
   }
+  // 5.6.122 : mode instantané — en discussion, une question générale part en réponse rapide (flux du modèle de la réponse rapide, sans
+  // mission ni file d'attente) ; la réponse s'affiche en direct et se lit phrase par phrase dès qu'elle arrive. Une question sur les
+  // données du cabinet (agenda, courriels, échéances, pièces…) garde le chemin habituel (mission, sources et contrôles). Modèle occupé ou
+  // réponse rapide indisponible : chemin habituel, sans rien perdre.
+  const DONNEES_CABINET=/\b(agenda|rendez-vous|rdv|audiences?|echeances?|delais?|courriels?|e-?mails?|mails?|messages?|factures?|honoraires|taches?|relances?|pieces?|documents?|missions?|dossiers|aujourd.hui|demain|hier|cette semaine|semaine prochaine)\b/;
+  async function rapideAppel(nom,corps,signal){
+    const r=await fetch(prefix+'/api440/m56121/rapide/'+nom,{method:corps===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',signal,keepalive:!signal,
+      headers:corps===undefined?{}:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:corps===undefined?undefined:JSON.stringify(corps)});
+    const v=await r.json().catch(()=>({}));
+    if(!r.ok){const x=new Error(v.message||'Réponse rapide indisponible.');x.repli=!!(v.indisponible||v.occupe)||r.status===403||r.status===404;throw x;}
+    return v;
+  }
+  async function rapideVoix(text,g){
+    const signal=controller.signal;let v;
+    try{v=await rapideAppel('demarrer',{question:text,dossier:scope},signal);}catch(e){if(e.name!=='AbortError'&&e.repli)return false;throw e;}
+    let recu='',fini=false,depuis=0,reveil=null;
+    const reveiller=()=>{const r=reveil;reveil=null;if(r)r();};
+    voiceNote('Réponse rapide · '+((v.modele||{}).libelle||'modèle local'));
+    const lecteur=(async()=>{let lu=0;
+      while(g===generation&&running){
+        const reste=recu.slice(lu);let coupe=fini?reste.length:0;
+        if(!fini){const re=/[.!?…](?=\s)/g;let x;while((x=re.exec(reste)))coupe=x.index+1;if(coupe<40&&reste.length<240)coupe=0;}
+        if(coupe>0){const morceau=reste.slice(0,coupe).trim();lu+=coupe;if(morceau)await read(plain(morceau),g);continue;}
+        if(fini)break;
+        await new Promise(r=>{reveil=r;});
+      }})();
+    try{
+      while(g===generation&&running){
+        const s=await rapideAppel('suivre?id='+encodeURIComponent(v.id)+'&depuis='+depuis,undefined,signal);
+        if(s.ajout){recu+=s.ajout;depuis=s.longueur;answer.replaceChildren(el('pre',plain(recu)));reveiller();}
+        if(s.fini&&s.longueur<=depuis){if(s.etat!=='termine'&&!recu.trim())throw new Error(s.message||'Réponse arrêtée.');break;}
+      }
+    }catch(e){if(e.name==='AbortError')rapideAppel('arreter',{id:v.id}).catch(()=>{});throw e;}
+    finally{fini=true;reveiller();}
+    await lecteur;
+    if(g===generation&&recu.trim()){
+      if(window.axiorhubPilot)window.axiorhubPilot.addTurn(text,plain(recu),'voice');
+      if(!lecture)voiceNote('Réponse rapide, à vérifier.'+(ecoutePause?' Micro coupé : touchez le micro pour reprendre l’écoute.':' À vous.'));
+    }
+    return true;
+  }
   async function submit(text,g){
     if(!text.trim()||g!==generation){if(g===generation){processing=false;if(running&&!rec)recordTurn();}return;}
     const appel=retirerAppel(text,prenomVocal);   // 5.6.117 (lot E) : « Lina, … » : adressé à l'assistant, prénom retiré du texte
@@ -295,6 +337,12 @@
       processing=true;try{if(running)await read(pourLaCarte,g);}catch(e){}finally{if(g===generation){processing=false;if(running&&!rec)recordTurn();}}return;}
     if(lastPayload&&lastPayload.instruction!==text.trim()){voiceNote('Une demande précédente attend un accusé. Réessayez son texte avant de confier une autre demande, ou consultez Missions.');processing=false;if(running&&!rec)recordTurn();return;}
     processing=true;controller=new AbortController();stopSpeech();
+    if(mode.value==='conversation'&&!lastPayload&&!DONNEES_CABINET.test(sansAccents(text))){
+      let fait=false;
+      try{fait=await rapideVoix(text.trim(),g);}catch(e){fait=true;if(e.name!=='AbortError'&&g===generation)voiceNote(e.message+' Le texte reste disponible.');}
+      if(fait){if(g===generation){processing=false;if(running&&!rec)recordTurn();}return;}
+      if(g!==generation)return;      // repli : chemin habituel ci-dessous
+    }
     // 5.6.13 : même état de conversation que le texte — dossier, pièces jointes téléversées, documents sélectionnés, courriel, mission courante
     const pilot=window.axiorhubPilot;
     const selectedDocs=pilot?pilot.selectedDocuments():[...document.querySelectorAll('input[data-document-path]:checked')].map(x=>x.dataset.documentPath).slice(0,20);
@@ -326,7 +374,7 @@
     finally{if(g===generation){processing=false;if(running&&!rec)recordTurn();}}
   }
   function recordTurn(){
-    if(!running||processing||!stream)return;
+    if(!running||processing||!stream||ecoutePause)return;
     const mime=['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/mp4'].find(x=>MediaRecorder.isTypeSupported(x));
     const r=new MediaRecorder(stream,mime?{mimeType:mime}:{}),turnChunks=[],turnGeneration=generation;rec=r;chunks=turnChunks;bytes=0;voiced=false;lastSound=Date.now();turnStart=Date.now();
     r.ondataavailable=e=>{chunks.push(e.data);bytes+=e.data.size;};
@@ -349,7 +397,7 @@
   }
   async function startSession(){
     if(running)return;if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder||!window.AudioContext){voiceNote('La conversation requiert HTTPS, microphone, MediaRecorder et AudioContext.');return;}
-    const g=++generation;start.disabled=true;scope=(window.axiorhubPilot?window.axiorhubPilot.matter():document.querySelector('#ws-ai-matter')?.value)||cfg.selected_matter||'';parent='';lastPayload=null;
+    const g=++generation;ecoutePause=false;start.disabled=true;scope=(window.axiorhubPilot?window.axiorhubPilot.matter():document.querySelector('#ws-ai-matter')?.value)||cfg.selected_matter||'';parent='';lastPayload=null;
     context.textContent='Contexte de la session : '+(scope||'tout le cabinet')+'. Arrêtez puis redémarrez pour changer de dossier.';
     try{
       const capabilities=await api('capabilities');if(!capabilities.dictation)throw new Error('Configurez d’abord la transcription locale dans Paramètres › Connexions › Voix.');
@@ -372,7 +420,7 @@
       else recordTurn();
       const data=new Float32Array(analyser.fftSize);
       vad=setInterval(()=>{
-        if(!running||!analyser)return;analyser.getFloatTimeDomainData(data);const rms=Math.sqrt(data.reduce((sum,x)=>sum+x*x,0)/data.length),now=Date.now();
+        if(!running||!analyser||ecoutePause)return;analyser.getFloatTimeDomainData(data);const rms=Math.sqrt(data.reduce((sum,x)=>sum+x*x,0)/data.length),now=Date.now();
         if(window.axiorhubVoix?.speaking()){   // 5.6.96 (V03) : pendant la lecture, la voix n'interrompt que sur choix, après 4 trames stables (400 ms)
           if(detecteur()?.trame(rms))stopSpeech('voix');return;}
         detecteur()?.reinitialiser();if(rms>0.035){lastSound=now;voiced=true;}
@@ -395,6 +443,13 @@
     demarrer:(o={})=>{if(running||launch.disabled)return false;mode.value='conversation';accueilEnAttente=String(o.accueil||'').slice(0,300);
       suiviCarte=o.suivre===true;startSession();return true;},
     arreter:()=>{accueilEnAttente='';stopSession();},
+    // 5.6.122 : micro de la carte d'Aujourd'hui : couper ou reprendre l'ÉCOUTE seulement ; la demande déjà envoyée se poursuit et sa réponse est lue
+    couperEcoute:()=>{if(!running)return false;ecoutePause=true;if(rec&&rec.state==='recording'){rec.skipTranscript=true;rec.stop();rec=null;}
+      stream?.getAudioTracks().forEach(t=>{t.enabled=false;});
+      voiceNote(processing||lecture?'Micro coupé : la demande en cours se poursuit et sa réponse sera lue.':'Micro coupé. Touchez le micro pour reprendre l’écoute.');return true;},
+    reprendreEcoute:()=>{if(!running)return false;ecoutePause=false;stream?.getAudioTracks().forEach(t=>{t.enabled=true;});
+      voiceNote(prenomVocal+' vous écoute.');if(!processing&&!rec)recordTurn();return true;},
+    ecouteCoupee:()=>running&&ecoutePause,
     ouvrir:()=>{if(dockEl&&dockEl.hidden)document.querySelector('#ws-ai-launcher')?.click();showVoice(true);},
     suivreNiveau:on=>{suiviCarte=on===true;animer(lecture);}};
   launch.addEventListener('click',()=>{

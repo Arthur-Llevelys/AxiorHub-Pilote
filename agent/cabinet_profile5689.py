@@ -77,6 +77,9 @@ CREATE TABLE IF NOT EXISTS cabinet_wizard5689(cabinet_id TEXT PRIMARY KEY, step 
 CREATE TABLE IF NOT EXISTS demo_missions5689(id TEXT PRIMARY KEY, owner TEXT NOT NULL, cle TEXT NOT NULL, langue TEXT NOT NULL, state TEXT NOT NULL, result_json TEXT NOT NULL, created TEXT NOT NULL, UNIQUE(owner, cle));
 '''
 EXEMPLE_RESERVE = 'cabinet@example.com'     # valeur neutre posée par load_config quand la messagerie n'est pas choisie
+# 5.6.122 : champs du profil du cabinet repris par le profil de l'avocat (``pieces510``, tampon et bordereau) ; la langue par ``cabinet5631:langue_redaction``.
+VERS_AVOCAT = {'toque': 'numero_toque_avocat', 'telephone': 'numero_telephone_avocat', 'adresse': 'adresse_cabinet_avocat', 'barreau': 'ville_avocat'}
+LANGUE_REDACTION = 'cabinet5631:langue_redaction'
 
 
 def _now():
@@ -259,8 +262,10 @@ def lire(desk):
             'propositions': propositions(desk), 'mis_a_jour': row['updated'], 'origine': row['origin']}
 
 
-def _ecrire(desk, row, data, owner):
-    """Nouvelle révision, conditionnée à la révision lue : deux écritures concurrentes ne s'écrasent jamais."""
+def _ecrire(desk, row, data, owner, reporter=True):
+    """Nouvelle révision, conditionnée à la révision lue : deux écritures concurrentes ne s'écrasent jamais.
+    5.6.122 : une toque, un téléphone, une adresse, un barreau ou une langue qui change est reporté là où il sert (``_reporter``)."""
+    avant = json.loads(row['data_json'])
     now = _now()
     payload = json.dumps(data, ensure_ascii=False, sort_keys=True)
     revision = row['revision'] + 1
@@ -272,7 +277,70 @@ def _ecrire(desk, row, data, owner):
     desk.db.execute('INSERT INTO cabinet_profile_versions5689(cabinet_id,revision,data_json,author,created) VALUES(?,?,?,?,?)', (row['cabinet_id'], revision, payload, str(owner)[:200], now))
     desk.db.commit()
     desk.audit('cabinet5689_profil', {'revision': revision, 'champs': sorted(k for k in data if data[k])})
+    if reporter:
+        _reporter(desk, avant, data)
     return revision
+
+
+def _ville(barreau):
+    """Le tampon écrit « Avocat au Barreau de <ville> » : un « Barreau de » saisi en tête n'est pas doublé."""
+    return re.sub(r"(?i)^\s*barreau\s+(?:de\s+la\s+|de\s+l['’]\s*|des\s+|du\s+|de\s+|d['’]\s*)", '', str(barreau or '')).strip()
+
+
+def _reporter(desk, avant, apres):
+    """5.6.122 : une valeur du profil du cabinet qui CHANGE (et n'est pas vide) est reportée dans le profil de l'avocat (tampon, bordereau,
+    en-têtes) et, pour la langue, dans ``cabinet5631:langue_redaction`` (rédaction par l'IA). Une valeur vide n'efface jamais une valeur remplie.
+    Le profil du cabinet est déjà enregistré : un report impossible est journalisé, sans annuler la révision."""
+    changes = {k: str(apres.get(k) or '').strip() for k in VERS_AVOCAT
+               if str(apres.get(k) or '').strip() and str(apres.get(k) or '').strip() != str(avant.get(k) or '').strip()}
+    if changes:
+        try:
+            from .pieces510 import profile as avocat, save_profile
+            actuel = avocat(desk)
+            fusion = dict(actuel)
+            for key, value in changes.items():
+                value = _ville(value) if key == 'barreau' else value
+                if value:
+                    fusion[VERS_AVOCAT[key]] = value
+            if fusion != actuel:
+                save_profile(desk, fusion, synchroniser=False)
+        except Stop as ex:
+            desk.audit('cabinet5689_report_avocat_impossible', {'champs': sorted(changes), 'erreur': str(ex)[:80]})
+    langue = str(apres.get('langue') or '').strip()
+    if langue and langue != str(avant.get('langue') or '').strip() and str(desk.settings(LANGUE_REDACTION, '') or '') != langue:
+        desk.setting(LANGUE_REDACTION, langue)
+
+
+def recevoir(desk, valeurs, auteur='reglages'):
+    """5.6.122 : sens inverse. Des valeurs saisies ailleurs (Démarrer, assistant de configuration : profil de l'avocat, langue de rédaction)
+    mettent à jour le profil du cabinet S'IL EXISTE (sinon la reprise les lira) : nouvelle révision, sans nouveau report (pas de boucle),
+    jamais une valeur vide, jamais d'erreur levée (table absente, révision concurrente, valeur refusée : rien n'est écrit). Renvoie True si écrit."""
+    valeurs = {k: str(v or '').strip() for k, v in (valeurs or {}).items() if k in CHAMPS_TEXTE and str(v or '').strip()}
+    if not valeurs or getattr(desk, 'db', None) is None:
+        return False
+    try:
+        cid = desk.settings('cabinet5689:id', '')
+        row = desk.db.execute('SELECT * FROM cabinet_profile5689 WHERE cabinet_id=?', (str(cid),)).fetchone() if cid else None
+    except sqlite3.Error:                                         # table pas encore créée
+        return False
+    if not row:
+        return False
+    data = json.loads(row['data_json'])
+    nouveau = dict(data)
+    for key, value in valeurs.items():
+        try:
+            propre = _nettoyer({key: value[:CHAMPS_TEXTE[key]]}).get(key, '')
+        except Stop:                                              # langue inconnue, caractère de contrôle, secret : la valeur n'est pas reprise
+            continue
+        if propre and propre != str(data.get(key) or ''):
+            nouveau[key] = propre
+    if nouveau == data:
+        return False
+    try:
+        _ecrire(desk, row, nouveau, auteur, reporter=False)
+    except (Stop, sqlite3.Error):
+        return False
+    return True
 
 
 def enregistrer(desk, owner, role, data):

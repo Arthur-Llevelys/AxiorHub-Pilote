@@ -1,0 +1,8 @@
+# Informe jurídico a dos fechas – España
+Borrador para revisión
+
+Cuestión, hechos y documentos: {{cuestion}}. Fechas relevantes: {{fechas}}.
+
+Por cada fecha, citar fuente oficial, precepto, vigencia, versión y pasaje: {{versiones}}. Régimen transitorio: {{transicion}}.
+
+Jurisprudencia favorable y contraria: {{resoluciones}}. Efectos y recomendación condicionada: {{resultado}}.

@@ -2,7 +2,7 @@
  "schema": 1,
  "piece": "pack",
  "code": "FR",
- "version": 1,
+ "version": 2,
  "libelles": {
   "fr": "Droit français",
   "en": "French law",
@@ -18,13 +18,78 @@
  "renvois_trames": [
   "fr_questionnaire_mission",
   "fr_note_consultation",
-  "fr_suivi_obligations"
+  "fr_suivi_obligations",
+  "fr_note_analyse_contrat"
  ],
- "trames": {},
+ "trames": {
+  "trames/demand.txt": {
+   "titre": "Mise en demeure d’exécuter – France",
+   "langue": "fr",
+   "nature": "correspondance",
+   "statut_relecture": "non relu"
+  },
+  "trames/nda.txt": {
+   "titre": "Accord de confidentialité – France",
+   "langue": "fr",
+   "nature": "acte_juridique",
+   "statut_relecture": "non relu"
+  },
+  "trames/amendment.txt": {
+   "titre": "Avenant à la convention – France",
+   "langue": "fr",
+   "nature": "acte_juridique",
+   "statut_relecture": "non relu"
+  },
+  "trames/review.txt": {
+   "titre": "Revue contradictoire du contrat – note interne – France",
+   "langue": "fr",
+   "nature": "note_interne",
+   "statut_relecture": "non relu"
+  },
+  "trames/research.txt": {
+   "titre": "Note de recherche datée – France",
+   "langue": "fr",
+   "nature": "consultation",
+   "statut_relecture": "non relu"
+  },
+  "trames/exhibits.txt": {
+   "titre": "Bordereau de travail des pièces – France",
+   "langue": "fr",
+   "nature": "note_interne",
+   "statut_relecture": "non relu"
+  },
+  "trames/expertise.txt": {
+   "titre": "Référé-expertise avant procès au tribunal judiciaire",
+   "langue": "fr",
+   "nature": "acte_procedure",
+   "statut_relecture": "non relu"
+  },
+  "trames/received.txt": {
+   "titre": "Analyse de l’assignation reçue",
+   "langue": "fr",
+   "nature": "note_interne",
+   "statut_relecture": "non relu"
+  },
+  "trames/price.txt": {
+   "titre": "Contrôle du prix de cession",
+   "langue": "fr",
+   "nature": "note_interne",
+   "statut_relecture": "non relu"
+  }
+ },
  "empreintes": {
-  "cadrage.json": "sha256:2c1c1ffc47452b311a43805bfff06e8d1d983b7e68f212401380f0427e0c42c2",
-  "metier.json": "sha256:c87f0d9bbab5cd3d38b4e7a7084e58ef22bd86c69b4f477c57f865972db33847",
-  "playbook.json": "sha256:2cce043f0ebb2741190e67075e60097d961b7b652ea064965df3493ab5ebfaf8",
-  "profil.json": "sha256:2c9ff0453afe1826f7373a8d0e69523d43d298461ab193586acc7391e45057c7"
+  "cadrage.json": "sha256:23f4e98daf208b7074ecad18960691b38249e9f5cfac4f881a179220157bdd50",
+  "metier.json": "sha256:7a006b90fef6d3959e5f20b2c0a6f1c9e7919a202e60ff731511d5a942f2eda7",
+  "playbook.json": "sha256:9fa67d38421e34e98eaa6043785f7ba1b552098d6d95eeb73d29d7f11abe3506",
+  "profil.json": "sha256:d3e757f423cf8cfe3e1c840c6383b14546cea10f9466dcecb6a77675d1730c60",
+  "trames/amendment.txt": "sha256:9f8831195a9af6c4924f8cf842cddedfd342e8b88b3d7e4cdea907f086e8b636",
+  "trames/demand.txt": "sha256:7f11758d283e29b0f19869a1b3cf108042e77b028903ee0673d2c36bf4a59938",
+  "trames/exhibits.txt": "sha256:0e345e6384f9a8589c09507cdfe420ca0aa1908142df83ebafa4b7797075c795",
+  "trames/expertise.txt": "sha256:b4d52c043aac9b3152a87dc4fa59dbae9cbf64c6037d165190c10555122393fd",
+  "trames/nda.txt": "sha256:a9aefdb504c53f865f738b897889b266d1ae46c8f5212c585c261349773936bc",
+  "trames/price.txt": "sha256:026e9ef0040a9de369be42b40eb2f56f605c5f9a424f680619633333559bbd18",
+  "trames/received.txt": "sha256:2084d155851be322c92ce64c35876dd292fcecddbfaad8e13eabd1a34cc3145d",
+  "trames/research.txt": "sha256:cf403bc7709211fb36dc77783dcada661ae7cce6414c392c067eecf56dd16ac8",
+  "trames/review.txt": "sha256:a36a530a5ce94e12cf2413d1e43c4535c9e71769f022bd9438a2055d1320c223"
  }
 }

@@ -94,6 +94,28 @@
   });
   if (changer && recherche) changer.addEventListener('click', function () { dock.dataset.a96Contexte = '1'; recherche.focus({ preventScroll: true }); recherche.select(); });
 
+  /* ------------------------------------------------------------ 5.6.122 (lot assistant) : composeur allégé
+     - l'aide « Ctrl+Entrée… » est masquée à l'écran (v56119-volet.css) : son texte devient l'info-bulle de l'instruction ;
+     - l'état (#ws-ai-status) reste lu par le lecteur d'écran ; il s'affiche (data-v122-voir) quand il porte un message à voir : toute
+       écriture qui n'est pas marquée « courante » par v567.js (erreur, refus, consigne, message d'un autre script). Une traduction du
+       même texte (modification du nœud de texte, v5634t.js) ne change rien ; le texte d'accueil reste masqué. */
+  var aide = dock.querySelector('.ws-ai-hint');
+  if (aide && question && !question.title) question.title = aide.textContent.trim();
+  var statut = dock.querySelector('#ws-ai-status');
+  if (statut) {
+    var accueil = statut.textContent.trim();
+    new MutationObserver(function (records) {
+      var ecrit = false, parNote = false;
+      records.forEach(function (r) {
+        if (r.type === 'childList') ecrit = true;
+        else if (r.type === 'attributes' && r.attributeName === 'data-v122-ecrit') parNote = true;
+      });
+      if (!ecrit) return;                                 // traduction sur place ou marque seule : l'affichage ne change pas
+      var t = statut.textContent.trim();
+      statut.toggleAttribute('data-v122-voir', !!t && t !== accueil && !(parNote && statut.dataset.v122Courant === '1'));
+    }).observe(statut, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-v122-ecrit'] });
+  }
+
   /* ------------------------------------------------------------ volet modal (variante flottante) */
   var ouvreur = null, defilement = null, inertes = [], hote = null, place = null, retour = null, position = null;
   defilement = [root.scrollX, root.scrollY];

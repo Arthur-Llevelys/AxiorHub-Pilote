@@ -112,6 +112,8 @@ MESSAGES = {
     'automatismes_en_pause': 'Départ bloqué : la pause générale est active. Le message partira à la reprise (il sera marqué « envoyé en retard »).',
     'ia_en_pause': 'Départ bloqué : la pause générale est active. Le message partira à la reprise.',
     'plafond_horaire_envois': 'Plafond de 20 envois par heure atteint : le message partira dès que possible.',
+    'controle_envoi_a_valider': 'Retenu : des points sont à confirmer avant remise. Ouvrez le brouillon et « Vérifier avant remise ».',
+    'controle_envoi_a_revalider': 'Retenu : le message ou ses pièces ont changé depuis votre vérification. Vérifiez de nouveau avant remise.',
     'brouillon_modifie_depuis_confirmation': 'Le brouillon a été modifié ou retiré après la confirmation : rien n’est parti. Renvoyez-le depuis Brouillons.',
     'envoi_incertain_verifiez_les_envoyes': 'Un envoi de ce message a été interrompu : vérifiez vos éléments envoyés avant de le renvoyer.',
     'envoi_interrompu_a_verifier': 'Le départ a été interrompu en plein envoi et le message est introuvable dans Envoyés : vérifiez (Envoyés, '
@@ -308,7 +310,7 @@ def mettre_en_file(desk, owner, role, token, quand='', accuse=False, importance=
     fp = web490.file_jeton(desk, token)
     if fp and desk.db.execute("SELECT 1 FROM envoi_file56106 WHERE fingerprint=? AND etat IN ('en_attente','en_cours')", (fp,)).fetchone():
         raise Stop('deja_en_file')
-    info = web490.file_confirmer(desk, token, now)
+    info = web490.file_confirmer(desk, token, now, owner)   # 5.6.122 (lot CJ5, A6) : la personne qui a vu l'aperçu
     attente = delai(desk, owner)
     genre = 'programme' if depart is not None else 'differe'
     depart = depart if depart is not None else now + attente
@@ -874,6 +876,10 @@ def partir(desk, row, bail, now=None):
         if etape == 'reserve' and (code in PASSAGERS or code.startswith('imap_')):
             _attendre(desk, row, code, now)
             return 'en_attente'
+        if etape == 'reserve' and code in ('controle_envoi_a_valider', 'controle_envoi_a_revalider'):   # 5.6.122 (HV7) : retenu jusqu'à nouvelle vérification
+            _terminer(desk, row['id'], 'retenu', code, now)
+            desk.audit('envoi56106_retenu', {'motif': code})
+            return 'retenu'
         if etape == 'reserve' and code == 'creneau_indisponible':   # 5.6.116 (C2) : créneau devenu occupé : retenu, jamais envoyé en silence
             _terminer(desk, row['id'], 'retenu', code, now)
             desk.audit('envoi56106_retenu', {'motif': code})

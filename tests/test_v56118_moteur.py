@@ -313,6 +313,17 @@ class E4Outils(Base):
     famille = 'unsloth'
     cle = ''
 
+    def setUp(self):
+        super().setUp()
+        # 5.6.122 (lot US) : outils coupés par défaut sur les dossiers ; ces essais vérifient les AUTRES règles, case de l'administrateur cochée
+        self.desk.setting(M.CLE_REGLAGES, {'outils_sur_dossiers': True, 'separation_outils': True, 'version': 0})
+
+    def test_outils_coupes_par_defaut_sur_un_dossier(self):
+        self.regler()
+        self.desk.setting(M.CLE_REGLAGES, {'separation_outils': True, 'version': 2})
+        self.assertEqual(self.decision(fil='9' * 32)['motif'], 'dossier_outils_coupes')
+        self.assertTrue(self.decision(fil='8' * 32, dossier='')['actifs'])                        # question générale : règles habituelles
+
     def cfg(self, **plus):
         f = M.fournisseur(self.desk.c) or {'type': M.TYPE, 'url': self.moteur.url, 'famille': self.famille}
         return {**f, 'provider_type': M.TYPE, 'provider_id': M.ID, 'model': MODELE, 'state_dir': self.desk.c['state_dir'],
@@ -361,7 +372,7 @@ class E4Outils(Base):
         self.desk.c['moteur56118_version'] = 'serveur'
         d = self.decision(fil='4' * 32)
         self.assertEqual(d['outils'], ['web_search'])                         # exécution de code coupée sur le serveur
-        M.enregistrer_reglages(self.desk, {'separation_outils': False}, 'admin')
+        M.enregistrer_reglages(self.desk, {'separation_outils': False, 'outils_sur_dossiers': True}, 'admin')
         self.assertEqual(self.decision(fil='5' * 32)['motif'], 'serveur_sans_separation')
 
     def test_toujours_refuser_strict_et_dossier_confidentiel(self):
@@ -369,7 +380,7 @@ class E4Outils(Base):
         self.regler()
         M.enregistrer_reglages(self.desk, {'toujours_refuser': True}, 'admin')
         self.assertEqual(self.decision(fil='6' * 32)['motif'], 'toujours_refuser')
-        M.enregistrer_reglages(self.desk, {'toujours_refuser': False, 'version': 1}, 'admin')
+        M.enregistrer_reglages(self.desk, {'toujours_refuser': False, 'version': 1, 'outils_sur_dossiers': True}, 'admin')
         self.desk.c['hybrid_routing'] = {'excluded_matters': ['DOS-001']}
         self.assertEqual(self.decision(fil='7' * 32)['motif'], 'dossier_confidentiel')
         self.desk.c['hybrid_routing'] = {}
@@ -413,7 +424,7 @@ class E4Outils(Base):
         self.assertEqual(len(j), 1)
         self.assertEqual((j[0]['dossier'], j[0]['texte']), ('DOS-001', ''))      # date, dossier, poste ; pas le texte
         self.assertTrue(j[0]['poste'])
-        M.enregistrer_reglages(self.desk, {'journal_texte': True}, 'admin')
+        M.enregistrer_reglages(self.desk, {'journal_texte': True, 'outils_sur_dossiers': True}, 'admin')
         with M.conversation(self.desk.c['state_dir'], 'a2' * 16, 'accepte', 'DOS-001'):
             Model(self.cfg()).ask('chat', dict(payload))
         self.assertEqual(M.journal(self.desk.c['state_dir'])[0]['texte'], 'bail commercial DURAND')

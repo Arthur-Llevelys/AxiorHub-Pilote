@@ -79,7 +79,7 @@ MAX_PROPOSITIONS = 60
 
 DISPOSITIF = re.compile(r'\bPAR\s+CES\s+MOTIFS\b', re.I)
 CHEF = re.compile(r'^\s*(?:[-–•]\s*)?(Condamne|Ordonne|Dit|Déboute|Rejette|Fixe|Constate|Prononce|Autorise|Accorde|Enjoint|Alloue|Laisse|Donne acte|Homologue|Renvoie)\b',
-                  re.M)
+                  re.M | re.I)   # 5.6.122 (HV12) : chefs du dispositif aussi en capitales (« CONDAMNE », « ORDONNE »)
 CLAUSE = re.compile(r'(?im)^\s*(?:article|art\.)\s*\d+[^\n]*')
 ENGAGEMENT = re.compile(r"(?i)\b(s['’]engage|versera|paiera|remettra|restituera|s['’]oblige|renonce)")
 ANTECEDENT = re.compile(r'(?i)\b(Cass\.|Cour de cassation|CE,|Conseil d[’\']État|arrêt du|jurisprudence)\b')

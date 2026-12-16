@@ -1,0 +1,10 @@
+# Vertraulichkeitsvereinbarung – Deutschland
+Entwurf zur Prüfung
+
+{{partei_a}} und {{partei_b}} verwenden {{informationen}} ausschließlich für {{zweck}}. Für Ausnahmen gilt {{ausnahmen}}.
+
+Zugang erhalten nur {{berechtigte}}. Die Parteien vereinbaren {{schutz}} und bei gesetzlicher Offenlegung {{verfahren}}.
+
+Rückgabe und Löschung richten sich nach {{rueckgabe}}. Dauer und Fortgeltung: {{dauer}}. Rechtswahl und Streitbeilegung: {{klausel}}.
+
+{{unterschrift}}

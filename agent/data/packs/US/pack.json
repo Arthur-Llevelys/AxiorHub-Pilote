@@ -2,7 +2,7 @@
  "schema": 1,
  "piece": "pack",
  "code": "US",
- "version": 1,
+ "version": 2,
  "libelles": {
   "fr": "Droit des États-Unis (État à préciser)",
   "en": "United States law (state to be specified)",
@@ -28,14 +28,56 @@
    "nature": "note_interne",
    "langue": "en",
    "statut_relecture": "non relu"
+  },
+  "trames/demand.txt": {
+   "titre": "Pre-suit demand and request for response – United States",
+   "langue": "en",
+   "nature": "correspondance",
+   "statut_relecture": "non relu"
+  },
+  "trames/nda.txt": {
+   "titre": "Mutual confidentiality agreement – United States",
+   "langue": "en",
+   "nature": "acte_juridique",
+   "statut_relecture": "non relu"
+  },
+  "trames/amendment.txt": {
+   "titre": "Amending agreement – United States",
+   "langue": "en",
+   "nature": "acte_juridique",
+   "statut_relecture": "non relu"
+  },
+  "trames/review.txt": {
+   "titre": "Contract review memorandum – internal – United States",
+   "langue": "en",
+   "nature": "note_interne",
+   "statut_relecture": "non relu"
+  },
+  "trames/research.txt": {
+   "titre": "Research memorandum as of two dates – United States",
+   "langue": "en",
+   "nature": "consultation",
+   "statut_relecture": "non relu"
+  },
+  "trames/exhibits.txt": {
+   "titre": "Working exhibit index – United States",
+   "langue": "en",
+   "nature": "note_interne",
+   "statut_relecture": "non relu"
   }
  },
  "empreintes": {
-  "cadrage.json": "sha256:ea6f8499f063495ba2c09b42967b61ff44548859bd0fb30d56507260b95d669f",
-  "metier.json": "sha256:398a38e5890ebf1c20143ff733cf32dac6eb1ca5ffc2ae8ad287479a674e236d",
-  "playbook.json": "sha256:c45b80c540be14df3bd795d0cb3c9114693195ac7e868b2aa366e8aa5ba4e851",
-  "profil.json": "sha256:104dec95d84dbbcd300b5221585dba318f73589b88ad95a21fed87db8f83e8c7",
+  "cadrage.json": "sha256:a2c793c9fd1c360d6420ea9a202082edd06d83d9fe22e9b60c1f49cb37ff5a56",
+  "metier.json": "sha256:577310f1cf46bfeb5584ce4b971ee726d7d1047e67d05459808efd3eb2434101",
+  "playbook.json": "sha256:55db73a1d298eb42bd2fbd7f0ec5f440d9cae000ac626e82ffacdb9b80fe4142",
+  "profil.json": "sha256:83f0c0bab3052f619008e5a32e9c391c626f213b2837b99fcd7a71f1b92f2cc2",
+  "trames/amendment.txt": "sha256:3922f1c3c62e0b3df90e2d21d95004791f48251de1149ba2b38dda94da8c32dc",
   "trames/client-letter.txt": "sha256:476f5e3772e34736f2a70138c4906fb4eede1b465de9f6f9af2740d8206c0253",
-  "trames/internal-memo.txt": "sha256:b06322785b1791d177bd462df463ab52829092575fcfc466368044aea7421916"
+  "trames/demand.txt": "sha256:ca39d1bb6cb08fd896dbe3960850a1a00539e30e4d34d18174fdbb58f0a701cb",
+  "trames/exhibits.txt": "sha256:d7a338649940e2ac1f6bbb5b04672a68a60f874e81220af0d8425a336cbb9b6b",
+  "trames/internal-memo.txt": "sha256:b06322785b1791d177bd462df463ab52829092575fcfc466368044aea7421916",
+  "trames/nda.txt": "sha256:90186383df35fe3b0e57e03ad9141ed07ae0f01fcf08c28fed0635f0bacae855",
+  "trames/research.txt": "sha256:ed6446b0f5ff9ad64f9b260894806dd3018cbd739775d997376df53c220bdf10",
+  "trames/review.txt": "sha256:aae178e87d1b52291cfeb5874ba9e81547decd9a2f31fc3262c7684a6ba96385"
  }
 }

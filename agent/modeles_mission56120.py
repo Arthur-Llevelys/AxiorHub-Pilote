@@ -81,6 +81,8 @@ INTERDITS = {'envoyer_courriel': 'Aucun envoi de courriel', 'emettre_facture': '
              'deposer_juridiction': 'Aucun dépôt auprès d’une juridiction', 'supprimer': 'Aucune suppression'}
 CONTROLES = {'livrables_indispensables': 'Chaque livrable indispensable est présent et relu',
              'fichiers_identiques': 'Fichiers relus dans le stockage : empreintes identiques',
+             'pdf_lisible': 'Le PDF produit se rouvre et son texte se lit (sinon rien n’est joint)',   # 5.6.122 (CJ6, R38) : trois contrôles distincts
+             'destinataire_controle': 'Le destinataire du brouillon est celui prévu pour le dossier',
              'piece_jointe_identique': 'La pièce jointe du brouillon est le PDF contrôlé (même empreinte)',
              'brouillon_retrouve': 'Brouillon retrouvé dans « Brouillons », jamais envoyé',
              'corrections_conservees': 'Corrections de l’avocat conservées dans la nouvelle version',
@@ -300,7 +302,7 @@ def valider_modele(brut):
     return {'format': FORMAT, 'id': ident, 'version': brut['version'], 'libelle': brut['libelle'].strip(), 'statut': brut['statut'], 'famille': brut['famille'],
             'objectif': brut['objectif'].strip(), 'role_avocat': brut['role_avocat'].strip(), 'perimetre': [str(x)[:300] for x in brut.get('perimetre') or ()][:12],
             'interdits': list(brut.get('interdits') or ()), 'declencheurs': {'groupes': groupes, 'exclus': [fold(m) for m in decl.get('exclus') or ()]},
-            'documents_entree': entrees, 'questionnaire': schema, 'etapes': etapes, 'livrables': livrables, 'controles_fin': list(brut.get('controles_fin') or ()),
+            'documents_entree': entrees, 'questionnaire': schema, 'etapes': etapes, 'livrables': livrables, 'controles_fin': _controles_distincts(brut.get('controles_fin') or ()),
             'prochaine_action': {'libelle': str(prochaine['libelle'])[:300], 'detail': str(prochaine.get('detail') or '')[:600],
                                  'suivi_jours': int(prochaine.get('suivi_jours') or 0), 'suivi': str(prochaine.get('suivi') or '')[:300]},
             'sources_officielles': [str(x)[:300] for x in brut.get('sources_officielles') or ()][:12], 'resultat': str(brut.get('resultat') or '')[:400],
@@ -985,6 +987,46 @@ def _questions(m, row, plan):
     return out
 
 
+def arbitrages(m, questions, n=3):
+    """5.6.122 (CJ6, R21) : les trois arbitrages prioritaires de « Ce qui manque », chacun avec sa SOURCE (où la valeur a été trouvée, ou
+    « aucune source » : à décider), son EFFET (les travaux qu'il débloque) et le CHOIX proposé (valeur sourcée à retenir, options, ou saisie).
+    Priorité : indispensable d'abord, puis le nombre de travaux bloqués, puis l'ordre du questionnaire. Lecture seule ; rien n'est retenu
+    sans geste ; deux valeurs différentes restent un choix de l'avocat (jamais départagées par le code)."""
+    bloques = {}
+    for x in m['etapes']:
+        for c in x['requiert']:
+            bloques[c] = bloques.get(c, 0) + 1
+    rang = sorted(enumerate(questions), key=lambda iq: (not iq[1]['indispensable'], -bloques.get(iq[1]['champ'], 0), iq[0]))
+    out = []
+    for _, q in rang[:n]:
+        sources = q.get('sources') or []
+        if q.get('proposition') is not None and len(sources) <= 1:
+            choix = {'nature': 'retenir', 'libelle': 'Retenir « %s » ou saisir une autre valeur' % (q.get('proposition_affichee') or q['proposition'])}
+        elif len(sources) > 1:
+            choix = {'nature': 'departager', 'libelle': 'Deux valeurs trouvées : choisir laquelle retenir'}
+        elif q.get('options'):
+            choix = {'nature': 'options', 'libelle': 'Choisir parmi : %s' % ', '.join(str(o.get('libelle', o) if isinstance(o, dict) else o) for o in q['options'][:4])}
+        else:
+            choix = {'nature': 'saisir', 'libelle': 'Saisir la réponse'}
+        src = sources[0] if sources else None
+        out.append({'champ': q['champ'], 'libelle': q['libelle'],
+                    'source': (' — '.join(x for x in (src.get('titre'), src.get('emplacement')) if x) if src else ''),
+                    'effet': ('Débloque : %s' % ', '.join(q['pour'])) if q.get('pour') else 'Précise le travail ; rien n’en dépend directement',
+                    'bloques': bloques.get(q['champ'], 0), 'choix': choix})
+    return out
+
+
+def _controles_distincts(liste):
+    """5.6.122 (CJ6, R38) : un résultat envoyé en brouillon avec un PDF se prouve par TROIS contrôles distincts, jamais confondus : PDF lisible,
+    bon destinataire, pièce jointe retrouvée dans le brouillon (même empreinte). Ajoutés d'office avant « piece_jointe_identique »."""
+    out = []
+    for c in liste:
+        if c == 'piece_jointe_identique':
+            out += [x for x in ('pdf_lisible', 'destinataire_controle') if x not in liste and x not in out]
+        out.append(c)
+    return out
+
+
 def _prochaine(m, row, plan, questions):
     etat = row['etat']
     etapes = row['etapes']
@@ -1062,7 +1104,7 @@ def vue(desk, row, owner='', role='', prefix=''):
             'objectif': {'texte': m['objectif'], 'client': str(client_nom), 'dossier': matter_display(d) if d else row['dossier'], 'role_avocat': m['role_avocat'],
                          'perimetre': m['perimetre'], 'interdits': [INTERDITS[x] for x in m['interdits']], 'resultat': m['resultat'],
                          'origine': ORIGINES.get(row['origine'], ''), 'instruction': row['instruction'][:600]},
-            'manque': {'questions': questions, 'continuent': [x['libelle'] for x in m['etapes'] if (row['etapes'].get(x['id']) or {}).get('etat') == 'fait']},
+            'manque': {'questions': questions, 'arbitrages': arbitrages(m, questions), 'continuent': [x['libelle'] for x in m['etapes'] if (row['etapes'].get(x['id']) or {}).get('etat') == 'fait']},
             'travaux': travaux, 'reste_a_verifier': carte_commune['reste_a_verifier'],
             'prochaine': _prochaine(m, row, plan, questions), 'etapes': etapes, 'empreinte': empreinte_travaux(m, row),
             'controles': [CONTROLES[c] for c in m['controles_fin']], 'note': NOTE, 'validation': row['validation'] or None,
@@ -1767,8 +1809,23 @@ def a_projet(ctx):
                'droit_applicable': str(ctx.valeur('droit_applicable') or '')}
     if not mod:
         return _projet_trame_defaut(ctx, type_acte, valeurs, droit)
-    zones = M._public(M.modele(ctx.desk, mod['id']))['champs']
+    public = M._public(M.modele(ctx.desk, mod['id']))
+    zones = public['champs']
     valeurs = {k: v for k, v in valeurs.items() if k in zones}
+    # 5.6.122 (lot MT) : un modèle du cabinet importé porte SES questions (dénomination, capital…) : celles que la mission ne connaît pas
+    # sont préremplies à partir de ses réponses et de son instruction (valeurs écrites, jamais inventées), sinon laissées vides et dites
+    a_completer = [z for z in zones if z not in valeurs]
+    if a_completer:
+        try:
+            from .actes56122 import par_regles
+            source = '\n'.join(str(x) for x in (ctx.row.get('instruction') or '', ctx.valeur('client_nom') or '', ctx.valeur('points_prioritaires') or '') if x)
+            libelles = public.get('libelles') or {}
+            trouve = par_regles(source, [{'nom': z, 'libelle': libelles.get(z) or z.replace('_', ' '), 'type': 'texte'} for z in a_completer])
+        except Exception:   # noqa: BLE001 — préremplissage d'appoint
+            trouve = {}
+        for z in a_completer:
+            valeurs[z] = trouve.get(z, '')
+        a_completer = [z for z in a_completer if not valeurs[z]]
     cle = ('mm120-%s-p%s' % (ctx.ident[:16], _sha(_canon(valeurs))[:10]))[:80]
     res = M.produire(ctx.desk, ctx.owner, ctx.role, viewer_hidden() or frozenset(), mod['id'], ctx.row['dossier'], valeurs,
                      ('%s %s' % (ctx.valeur('type_document'), ctx.valeur('client_nom') or ''))[:160], cle, ctx.client())
@@ -1792,7 +1849,8 @@ def a_projet(ctx):
                 'etat': 'pret', 'libelle': 'Projet sur le modèle du cabinet (Word)', 'etape': ctx.etape['id'], 'chemin': prod['chemin'],
                 'nom': PurePosixPath(prod['chemin']).name, 'sha256': prod['sha256'], 'taille': len(relu), 'document_id': res.get('document_id', ''),
                 'version_id': res.get('version_id', ''), 'apercu': texte[:400], 'controle_styles': True}},
-            'message': 'Projet produit sur le modèle du cabinet : styles, numérotation, en-têtes et pieds conservés (contrôle après réouverture).'}
+            'message': 'Projet produit sur le modèle du cabinet : styles, numérotation, en-têtes et pieds conservés (contrôle après réouverture).' + (
+                ' À compléter dans le document : %s.' % ', '.join((public.get('libelles') or {}).get(z) or z for z in a_completer[:12]) if a_completer else '')}
 
 
 def _projet_trame_defaut(ctx, type_acte, valeurs, droit='FR'):
@@ -2582,21 +2640,25 @@ def bloc_dossier(desk, prefix, m, owner='cabinet', role='avocat'):
         ('<h4>Missions de ce dossier</h4><ul class="mm120-missions">%s</ul>' % ''.join(lignes)) if lignes else '', e(prefix, quote=True))
 
 
-def section_produire(prefix, dossier='', desk=None):
+def section_produire(prefix, dossier='', desk=None, nouvelle_carte=''):
     """Famille « Missions guidées » de la page Produire (cartes du lot PR) : même bouton « Commencer », même mission que depuis le dossier.
-    5.6.120 (lot PV6) : ``desk`` donné, les modèles du cabinet relus (expérimentaux) sont proposés aussi."""
+    5.6.120 (lot PV6) : ``desk`` donné, les modèles du cabinet relus (expérimentaux) sont proposés aussi. 5.6.122 : ``nouvelle_carte`` (carte
+    « + Nouvelle carte » rendue par Produire) en dernier."""
     _cabinet(desk)
     droit = droit_applicable(desk, dossier) if desk is not None else None   # 5.6.121 (lot QB, QB4)
+    # 5.6.122 : les cartes créées par le cabinet (``carte_…``) sont rangées dans leur catégorie, pas ici ; une carte qui exige un dossier le dit
     cartes = ''.join(
-        '<li class="p120-carte mm120-carte" data-carte="mm-%s" data-parcours="modele_mission" data-mots="%s"><h4 id="mm120-c-%s">%s</h4>'
-        '<p class="p120-obtenu">%s</p>%s<div class="p120-action"><button type="button" class="ax-btn p120-commencer" data-mm120-lancer="%s" data-dossier="%s" '
+        '<li class="p120-carte mm120-carte" data-carte="mm-%s" data-parcours="modele_mission" data-dossier-requis="1" data-mots="%s"><h4 id="mm120-c-%s">%s</h4>'
+        '<p class="p120-obtenu">%s</p>%s<p class="p120-requis" data-p120-requis hidden>Cette carte se rédige dans un dossier : choisissez-le ou créez-le en haut de la page.</p>'
+        '<div class="p120-action"><button type="button" class="ax-btn p120-commencer" data-mm120-lancer="%s" data-dossier="%s" '
         'aria-describedby="mm120-c-%s">Commencer</button></div></li>' % (
             e(x['id'], quote=True), e(fold(' '.join((x['libelle'], x['objectif'], 'mission guidee parcours'))), quote=True), e(x['id'], quote=True),
             e(x['libelle']), e(x['resultat'] or x['objectif']),
             ('<p class="p120-meta"><span class="p120-badge mm120-badge">%s</span></p>' % e(x['statut_libelle'])) if x['statut'] == 'experimental' else '',
-            e(x['id'], quote=True), e(dossier, quote=True), e(x['id'], quote=True)) for x in catalogue(droit))
+            e(x['id'], quote=True), e(dossier, quote=True), e(x['id'], quote=True)) for x in catalogue(droit) if not est_carte_cabinet(x['id']))
     return ('<section class="p120-famille mm120-famille" data-famille="missions" aria-labelledby="p120-f-missions"><h3 id="p120-f-missions">Missions guidées</h3>'
-            '<ul class="p120-cartes">%s</ul></section><script defer src="%s/static/v56120-modeles-mission.js"></script>') % (cartes, e(prefix, quote=True))
+            '<ul class="p120-cartes">%s%s</ul></section><script defer src="%s/static/v56120-modeles-mission.js"></script>') % (
+        cartes, nouvelle_carte, e(prefix, quote=True))
 
 
 # ======================================================================================== 5.6.120 (PV5) : de la demande au règlement
@@ -2897,6 +2959,83 @@ def gestion(desk, owner, role, ident, action, data=None):
     _journal(desk, row['id'], '', 'gestion:' + action, detail, owner)
     desk.db.commit()
     return carte_mission(desk, PREFIXE_ID + row['id'], owner, role)
+
+
+# ======================================================================================== 5.6.122 : cartes créées par le cabinet
+# « + Nouvelle carte » (Produire › Rédiger, dans chaque catégorie) : un modèle de mission du cabinet (``methodes56120.creer_carte`` : même table,
+# même relecture par un avocat ayant le droit « Valider un modèle », statut « expérimental » imposé) dont l'identifiant commence par ``carte_``.
+# Deux étapes : la note de travail (code seul : instructions du cabinet et réponses, écrite dans le dossier) puis la rédaction demandée à l'IA
+# (mission d'assistance existante ``missions567`` : résultat à valider, rien n'est envoyé ; IA en pause : l'étape attend la reprise).
+PREFIXE_CARTE = 'carte_'
+NOTE_CARTE = 'Carte du cabinet : la mission se fait dans un dossier ; le résultat est à valider, rien n’est envoyé.'
+
+
+def est_carte_cabinet(ident):
+    return str(ident or '').startswith(PREFIXE_CARTE)
+
+
+def cartes_cabinet(desk, famille, droit=None):
+    """Cartes créées par le cabinet pour une catégorie de Produire (modèles relus et actifs déclarés au registre)."""
+    _cabinet(desk)
+    return [x for x in catalogue(droit) if est_carte_cabinet(x['id']) and x['famille'] == famille]
+
+
+def _reponses_texte(ctx):
+    lignes = []
+    for c in ctx.modele['questionnaire']['champs']:
+        v = ctx.valeur(c['id'])
+        lignes.append('- %s : %s' % (c['libelle'], '' if v in (None, '') else str(v)[:2000]))
+    return lignes
+
+
+@action('consigne.note', distante=True, libelle='Note de travail : instructions du cabinet et réponses')
+def a_consigne_note(ctx):
+    """Note de travail en Markdown (code seul) : titre de la carte, instructions du cabinet, réponses retenues. Aucune valeur inventée."""
+    m = ctx.modele
+    lignes = ['# %s' % m['libelle'], '', m['objectif'], '', '## Instructions du cabinet', '', str(ctx.parametres.get('instructions') or '').strip(), '',
+              '## Réponses', ''] + _reponses_texte(ctx) + ['', NOTE]
+    md = '\n'.join(lignes).encode('utf-8')
+    titre = re.sub(r'[\\/:*?"<>|\x00-\x1f]+', ' ', m['libelle']).strip()[:100] or 'Carte du cabinet'
+    f = _ecrire_livrable(ctx, 'Note de travail - %s - %s.md' % (titre, ctx.ident[:8]), md, 'text/markdown', 'note', 'Note de travail — ' + m['libelle'],
+                         'consigne:' + _sha(md)[:12])
+    return {'etat': 'fait', 'recus': {'questions': len(m['questionnaire']['champs'])},
+            'livrables': {ctx.parametres.get('livrable', 'note_travail'): {'etat': 'pret', 'libelle': 'Note de travail (instructions et réponses)',
+                                                                          'etape': ctx.etape['id'], **f, 'apercu': md.decode('utf-8')[:400]}},
+            'message': 'Note de travail préparée : instructions du cabinet et réponses.'}
+
+
+@action('consigne.redaction', libelle='Rédaction demandée à l’IA (résultat à valider)')
+def a_consigne_redaction(ctx):
+    """Rédaction en arrière-plan par la mission d'assistance existante (``missions567``), une seule fois par jeu de réponses : instruction =
+    instructions du cabinet + réponses. Le résultat se valide dans Missions ; rien n'est envoyé. Échec : étape bloquée, message lisible."""
+    from . import missions567
+    instruction = '\n'.join(['Rédiger « %s » selon les instructions du cabinet.' % ctx.modele['libelle'], '', 'Instructions du cabinet :',
+                             str(ctx.parametres.get('instructions') or '').strip(), '', 'Réponses de l’avocat :'] + _reponses_texte(ctx))[:8000]
+    cle = 'mm120c-' + _sha(ctx.ident + '|' + instruction)[:32]
+    if ctx.recus.get('cle') == cle and ctx.recus.get('mission_ia'):
+        return {'etat': 'fait', 'recus': ctx.recus, 'message': 'Rédaction déjà demandée à l’IA : résultat à valider dans Missions.'}
+    proprietaire = missions567.owner_for(ctx.owner)
+    mission = missions567.create(ctx.desk, {'instruction': instruction, 'matter': ctx.row['dossier'], 'intent': 'question', 'autonomy': 'suggest',
+                                            'request_key': cle, 'context': {'page': '/production'}}, proprietaire)
+    if mission.get('state') != 'decision':
+        try:
+            missions567.control(ctx.desk, {'id': mission['id'], 'action': 'resume'}, proprietaire)
+        except Stop as ex:
+            if str(ex) != 'preparation_suspendue':
+                raise
+    return {'etat': 'fait', 'recus': {'mission_ia': str(mission['id']), 'cle': cle},
+            'message': 'Rédaction demandée à l’IA : le résultat sera à valider dans Missions (rien n’est envoyé).'}
+
+
+def carte_cabinet_html(x, dossier=''):
+    """Carte d'une catégorie de Produire pour un modèle créé par le cabinet : même bouton « Commencer » que les missions guidées."""
+    return ('<li class="p120-carte mm120-carte p122-carte-cabinet" data-carte="mm-%s" data-parcours="modele_mission" data-dossier-requis="1" data-mots="%s">'
+            '<h4 id="mm120-c-%s">%s</h4><p class="p120-obtenu">%s</p><p class="p120-meta"><span class="p120-badge">Carte du cabinet</span></p>'
+            '<p class="p120-requis" data-p120-requis hidden>Cette carte se rédige dans un dossier : choisissez-le ou créez-le en haut de la page.</p>'
+            '<div class="p120-action"><button type="button" class="ax-btn p120-commencer" data-mm120-lancer="%s" data-dossier="%s" aria-describedby="mm120-c-%s">'
+            'Commencer</button></div></li>') % (
+        e(x['id'], quote=True), e(fold(' '.join((x['libelle'], x['objectif'], 'carte du cabinet'))), quote=True), e(x['id'], quote=True), e(x['libelle']),
+        e(x['resultat'] or x['objectif']), e(x['id'], quote=True), e(dossier, quote=True), e(x['id'], quote=True))
 
 
 # ======================================================================================== routes

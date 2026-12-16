@@ -54,7 +54,7 @@ PROVIDERS = {
         'label': 'SharePoint ou OneDrive', 'family': 'stockage', 'auth': 'Application Entra du cabinet (code d’autorisation + PKCE)',
         'access': 'https://learn.microsoft.com/graph/auth-register-app-v2', 'docs': 'https://learn.microsoft.com/graph/api/resources/onedrive',
         'fields': [F('client_id', 'Identifiant de l’application'), F('tenant', 'Annuaire (tenant)', required=False), F('client_secret', 'Secret de l’application, facultatif', True, False),
-                   F('site', 'Site SharePoint, facultatif (exemple : valbrune.sharepoint.com:/sites/cabinet)', required=False),
+                   F('site', 'Site SharePoint, facultatif (exemple : moncabinet.sharepoint.com:/sites/cabinet)', required=False),
                    F('bibliotheque', 'Bibliothèque SharePoint, facultative', required=False), F('base', 'Nom du dossier AxiorHub', required=False)],
         'oauth': True, 'caps': CAPS, 'usage': 'Documents du cabinet sur OneDrive, ou dans une bibliothèque SharePoint.'},
     'cloud_dropbox': {

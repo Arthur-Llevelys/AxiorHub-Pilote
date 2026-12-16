@@ -142,6 +142,7 @@ MOTIFS_OUTILS = {
     'sans_notification': 'aucune notification vue pour cette demande',
     'refuse': 'refusés pour cette conversation',
     'dossier_confidentiel': 'dossier confidentiel',
+    'dossier_outils_coupes': 'demande sur un dossier : outils coupés par défaut (décision du cabinet du 2026-12-15)',
     'correspondance_entre_avocats': 'correspondance entre avocats',
     'piece_suspecte': 'pièce suspecte signalée par le contrôle des sources',
     'serveur_sans_separation': 'serveur : recherche et code non séparables',
@@ -329,7 +330,8 @@ def reglages(state_dir):
     brut = _lire_setting(state_dir, CLE_REGLAGES)
     brut = brut if isinstance(brut, dict) else {}
     return {'toujours_refuser': brut.get('toujours_refuser') is True, 'journal_texte': brut.get('journal_texte') is True,
-            'separation_outils': brut.get('separation_outils') is not False, 'version': int(brut.get('version') or 0)}
+            'separation_outils': brut.get('separation_outils') is not False, 'version': int(brut.get('version') or 0),
+            'outils_sur_dossiers': brut.get('outils_sur_dossiers') is True}   # 5.6.122 (lot US) : coupés par défaut sur les dossiers
 
 
 def version_installation(config=None):
@@ -415,8 +417,11 @@ def ouvrir(model, cfg):
         lister_modeles(cfg, model.http)
 
 
-def _reflexion(cfg, req):
+def _reflexion(cfg, req, mission=False):
     active = str(cfg.get('reflexion') or 'desactivee') == 'activee'
+    if mission and not active and not cfg.get('browser_pin109'):   # 5.6.122 : « Réfléchir » demandé pour cette mission (jamais pour l'essai)
+        from .forcages56119 import reflexion_imposee
+        active = reflexion_imposee(cfg.get('purpose') or 'assistant')
     req['chat_template_kwargs'] = {'enable_thinking': active}       # llama-server (gabarit Qwen) et Unsloth
     if str(cfg.get('famille') or '') == 'unsloth':
         req['enable_thinking'] = active                             # paramètre propre à Unsloth Studio (E6)
@@ -489,6 +494,8 @@ def decision_outils(cfg, messages, stage=''):
         motif = 'toujours_refuser'
     elif stage != 'chat':
         motif = 'tache_interne'
+    elif ctx and ctx.get('dossier') and not r['outils_sur_dossiers']:   # 5.6.122 (lot US) : outils coupés par défaut sur les dossiers
+        motif = 'dossier_outils_coupes'
     elif not ctx or ctx.get('choix') != 'accepte':
         motif = 'refuse' if ctx and ctx.get('choix') == 'refuse' else 'sans_notification'
     elif dossier_confidentiel(config, ctx.get('dossier')):
@@ -534,7 +541,11 @@ def completer(model, messages, temperature, max_tokens, json_schema):
            'temperature': max(0.0, min(float(temperature or 0), 2.0))}
     if json_schema is not None:
         req['response_format'] = {'type': 'json_schema', 'json_schema': {'name': 'axiorhub_result', 'schema': json_schema}}
-    _reflexion(cfg, req)
+    _reflexion(cfg, req, mission=not nav)
+    if not nav and str(cfg.get('reflexion') or 'desactivee') != 'activee' and req['chat_template_kwargs']['enable_thinking']:
+        # 5.6.122 : « Réfléchir » : la réflexion consomme max_tokens : budget relevé dans la place restante (fenêtre connue)
+        from .forcages56119 import reserve_reflexion
+        req['max_tokens'] = int(max_tokens) + reserve_reflexion(max_tokens, (limite - 256 - estime - int(max_tokens)) if limite else None)
     from .vision56106 import monter as _monter56106
     _monter56106(model, req)
     if nav:      # profil du navigateur transmis tel quel ; aucun outil d'Unsloth ; requête finale contrôlée avant l'envoi
@@ -742,6 +753,8 @@ def notification(desk, dossier='', fil=''):
         out['motif'] = 'local_strict'
     elif r['toujours_refuser']:
         out['motif'] = 'toujours_refuser'
+    elif dossier and not r['outils_sur_dossiers']:   # 5.6.122 (lot US)
+        out['motif'] = 'dossier_outils_coupes'
     elif dossier_confidentiel(desk.c, dossier):
         out['motif'] = 'dossier_confidentiel'
     elif serveur and not r['separation_outils']:
@@ -1245,9 +1258,10 @@ def enregistrer_reglages(desk, data, acteur):
     if data.get('version') not in (None, '') and str(data.get('version')) != str(actuel['version']):
         raise Stop('version_perimee')
     valeur = {'toujours_refuser': data.get('toujours_refuser') is True, 'journal_texte': data.get('journal_texte') is True,
-              'separation_outils': data.get('separation_outils') is not False, 'version': actuel['version'] + 1}
+              'separation_outils': data.get('separation_outils') is not False, 'version': actuel['version'] + 1,
+              'outils_sur_dossiers': data.get('outils_sur_dossiers') is True}
     desk.setting(CLE_REGLAGES, valeur)
-    desk.audit('moteur56118_outils', {**{k: valeur[k] for k in ('toujours_refuser', 'journal_texte', 'separation_outils')}, 'par': str(acteur)[:120]})
+    desk.audit('moteur56118_outils', {**{k: valeur[k] for k in ('toujours_refuser', 'journal_texte', 'separation_outils', 'outils_sur_dossiers')}, 'par': str(acteur)[:120]})
     return {'ok': True, 'version': valeur['version'], 'message': 'Réglages des outils d’Unsloth enregistrés.'}
 
 
@@ -1387,8 +1401,8 @@ def section_html(desk, prefix, role):
     """Paramètres › IA : connexion du moteur local, capacités, moteur par rôle, modèles proposés, profils, outils d'Unsloth et journal.
     Lecture seule : aucun appel réseau (la sonde de la machine est celle, gardée 10 minutes, de ``ia_locale56108``)."""
     titre = '<h2>Moteur local compatible OpenAI</h2>'
-    intro = ('<p>À côté d’Ollama, qui reste inchangé : llama-server (llama.cpp) sur les postes Windows et macOS, Unsloth Studio sur le serveur '
-             'Ubuntu, ou tout serveur compatible OpenAI du cabinet. Une adresse locale seulement : cet ordinateur, ou une adresse privée que vous déclarez.</p>')
+    intro = ('<p>À côté d’Ollama : Unsloth Studio (moteur local par défaut, sur les postes et le serveur), llama-server (llama.cpp) en option sur les '
+             'postes, ou tout serveur compatible OpenAI du cabinet. Une adresse locale seulement : cet ordinateur, ou une adresse privée que vous déclarez.</p>')
     if role != 'administrateur':
         return '<section class="ax-card m118" id="moteur56118">%s%s<p class="ax-muted">Seul l’administrateur règle le moteur local.</p></section>' % (titre, intro)
     f = fournisseur(desk.c) or {}
@@ -1510,14 +1524,16 @@ def section_html(desk, prefix, role):
            '(sinon les deux sont coupés sur le serveur)</label>') % (' checked' if rg['separation_outils'] else '') if version == 'serveur' else \
         '<input type="hidden" name="separation_outils" value="1">'
     outils_html = ('<h3>Outils intégrés d’Unsloth</h3><p class="ax-muted">Recherche web et exécution de code d’Unsloth : actives après un « Refuser » de 3 secondes, '
-                   'affiché avant l’envoi, une fois par conversation. Coupées d’office, sans notification, en mode local strict, sur un dossier confidentiel, pour une '
+                   'affiché avant l’envoi, une fois par conversation. Coupées d’office, sans notification, en mode local strict, sur toute demande liée à un dossier (sauf case ci-dessous), pour une '
                    'correspondance entre avocats, pour les demandes sans notification et quand une pièce suspecte est signalée. Sur le serveur, l’exécution de code '
                    'est toujours coupée. llama-server n’a pas d’outils intégrés. Les résultats des sources juridiques consultées par AxiorHub sont toujours transmis.</p>'
                    '<form class="m5-form m118-form" data-api="m56118/moteur/reglages" data-reload="1"><input type="hidden" name="version" value="%d">'
                    '<label class="m118-case"><input type="checkbox" name="toujours_refuser"%s> Toujours refuser les outils d’Unsloth</label>'
+                   '<label class="m118-case"><input type="checkbox" name="outils_sur_dossiers"%s> Permettre les outils d’Unsloth sur les demandes liées à un dossier '
+                   '(déconseillé : coupés par défaut)</label>'
                    '<label class="m118-case"><input type="checkbox" name="journal_texte"%s> Inscrire aussi le texte des recherches web au journal</label>%s'
                    '<div class="m118-boutons"><button class="ax-btn ghost" type="submit">Enregistrer les réglages des outils</button></div></form>') % (
-        rg['version'], ' checked' if rg['toujours_refuser'] else '', ' checked' if rg['journal_texte'] else '', sep)
+        rg['version'], ' checked' if rg['toujours_refuser'] else '', ' checked' if rg['outils_sur_dossiers'] else '', ' checked' if rg['journal_texte'] else '', sep)
     j = journal(desk.c.get('state_dir'))
     if j:
         lj = ''.join('<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (e(x['le'][:16].replace('T', ' ')), e(x['dossier'] or '—'), e(x['poste'] or '—'),

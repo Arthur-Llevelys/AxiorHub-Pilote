@@ -33,7 +33,8 @@ def _envoyer(p, motif, clic, quoi, delai=30.0):
 
 
 def _section(p, ident):
-    p.evaluate("(i) => { const s = document.getElementById(i); const d = s && s.closest('details'); if (d) d.open = true; }", ident)
+    p.evaluate("(i) => { const s = document.getElementById(i); let d = s && s.closest('details'); while (d) { d.open = true; "
+               "d = d.parentElement && d.parentElement.closest('details'); } }", ident)
     p.locator('#' + ident).scroll_into_view_if_needed()
     return p.locator('#' + ident)
 
@@ -48,6 +49,7 @@ def _qualification(banc, s, sortie):
     for morceau in ('À tester pour classement et extraction', 'À tester pour choix d’outil', 'À tester pour rédaction d’actes'):
         verifier(morceau in texte, '« %s » absent avant la mesure : %r' % (morceau, texte))
     verifier('Aucun chiffre n’est annoncé avant une mesure' in sec.inner_text(), 'mention « aucun chiffre » absente')
+    _section(p, 'ia5613-local')   # 5.6.122 (PT1-PT4) : carte rangée dans une section repliable
     resume = p.locator('#ia5613-local .q118-resume')
     verifier(resume.count() == 1 and 'À tester pour rédaction d’actes' in resume.inner_text(), 'qualification absente du tableau « Modèles locaux et routage »')
     _sans_defilement(p, 'Paramètres › IA avant la mesure (1920)')
@@ -79,6 +81,7 @@ def _qualification(banc, s, sortie):
     lien = ligne.locator('a[download]').get_attribute('href')
     rep = p.request.get(banc.origine + lien)
     verifier(rep.ok and len(rep.json().get('cas') or []) == 50, 'rapport de la mesure illisible')
+    _section(p, 'ia5613-local')   # 5.6.122 (PT1-PT4) : carte rangée dans une section repliable
     resume = p.locator('#ia5613-local .q118-resume')
     verifier('Testé pour rédaction d’actes' in resume.inner_text(), 'tableau « Modèles locaux et routage » non mis à jour')
     _sans_defilement(p, 'Paramètres › IA après la mesure (1920)')

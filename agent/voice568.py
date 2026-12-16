@@ -1,9 +1,12 @@
 """TTS interchangeable, cache privé et budget réservé avant l'appel externe.
 
 La conversation réutilise la dictée locale et les missions authentifiées.
-Les clés n'atteignent jamais le navigateur ; aucun clonage de voix.
+Les clés n'atteignent jamais le navigateur ; aucun clonage de voix, sauf un seul cas (5.6.122, lot « Ma voix », ``ma_voix56122``) : la voix
+de la personne elle-même, enregistrée par elle dans l'application, avec son accord affiché, utilisée par l'assistant de son seul compte et
+produite par un serveur Chatterbox local. Jamais la voix d'une autre personne.
 """
 from datetime import datetime,timezone
+import sqlite3
 from decimal import Decimal
 from .portable import fcntl   # 5.6.25 : verrous portables Linux / Windows
 import hashlib
@@ -116,6 +119,21 @@ def synthesize(desk,text,owner='cabinet',matter=''):
     text=str(text or '').strip();p=assistant567.profile(desk,owner)
     if not p['speech_enabled']:raise Stop('lecture_vocale_desactivee')
     if not 1<=len(text)<=7000:raise Stop('texte_lecture_trop_long_7000_maximum')
+    # 5.6.122 (lot « Ma voix ») : le compte qui a activé sa propre voix est lu par le serveur Chatterbox local ; s'il ne répond pas,
+    # la voix habituelle reprend ci-dessous (panne annoncée une fois par voix5694.preparer)
+    from . import ma_voix56122
+    mienne=ma_voix56122.active(desk,owner)
+    if mienne:
+        try:
+            raw=ma_voix56122.synthetiser(desk,owner,text,p['speech_rate'],mienne)
+            ma_voix56122.retablie(desk,owner)
+            desk.audit('synthese_vocale',{'owner':owner,'provider':'ma_voix','characters':len(text),'external':False})
+            return raw
+        except Stop as exc:
+            if ma_voix56122.est_panne(exc):
+                ma_voix56122.signaler_panne(desk,owner,str(exc))
+                from .voix5694 import fournisseur_serveur as _habituelle
+                desk.setting('voice568:last_fallback:'+owner,{'at':desk.now(),'reason':str(exc).split(':')[0],'provider':_habituelle(desk.c),'requested':'ma_voix'})
     from .voix5694 import FOURNISSEURS, fournisseur_serveur
     from .lecture5694 import developper
     cfg=desk.c.get('speech568',{});requested=cfg.get('provider') or 'brindille'
@@ -247,12 +265,24 @@ def briefing(desk,owner='cabinet'):
     else:
         base={**base,'source':'instantane_anonymise' if profile.get('discreet') else 'instantane'}
     count=desk.db.execute("SELECT count(*) FROM commitments_v568 WHERE owner=? AND state NOT IN ('satisfied','cancelled')",(owner,)).fetchone()[0]
-    news=desk.db.execute('SELECT title,published FROM news_v568 WHERE owner=? ORDER BY published DESC LIMIT 3',(owner,)).fetchall()
+    news=_veille_recente(desk,owner)
     from zoneinfo import ZoneInfo
     local=datetime.now(ZoneInfo(settings568.profile(desk,owner)['timezone']))
     extra=('\n'+str(count)+' engagement(s) suivis.' if count else '')
     if news:extra+='\nVeille publique : '+'. '.join(str(r['title'])[:180] for r in news)+'. Consultez les sources avant utilisation juridique.'
     return {**base,'text':str(base['text'])+extra,'timezone':settings568.profile(desk,owner)['timezone'],'local_date':local.date().isoformat(),'commitments':count,'news_count':len(news)}
+
+
+
+def _veille_recente(desk,owner):
+    """5.6.122 : la Veille juridique planifiée (Paramètres › Recherche) fait foi ; l'ancienne veille du matin (``news_v568``) n'est plus
+    alimentée et ne sert qu'à défaut (installation sans nouveauté de la veille planifiée)."""
+    try:
+        rows=desk.db.execute("SELECT title,published FROM veille_items5632 WHERE owner=? AND status NOT IN ('hidden') "
+                             "ORDER BY COALESCE(NULLIF(published,''),NULLIF(decided,''),consulted) DESC LIMIT 3",(owner,)).fetchall()
+    except sqlite3.OperationalError:   # table pas encore créée
+        rows=[]
+    return rows or desk.db.execute('SELECT title,published FROM news_v568 WHERE owner=? ORDER BY published DESC LIMIT 3',(owner,)).fetchall()
 
 
 def diagnostic(desk):

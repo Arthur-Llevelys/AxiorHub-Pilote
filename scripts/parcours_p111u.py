@@ -445,8 +445,12 @@ def p111u_relecture(banc, s):
                  'P111u relecture : commandes absentes : %s' % m['boutons'])
         s.capture(_sortie(banc) / ('P111u-relecture-%d.png' % l))
     # effets distincts : Retenir, Déposer dans Brouillons (sans envoi), Envoyer… (après dépôt, sur le brouillon)
-    note = p.locator('[data-u111-envoi-note]')
-    verifier(note.count() == 1 and 'Mettre dans mes brouillons' in note.inner_text(), 'P111u relecture : chemin d’envoi non visible dans le lecteur')   # 5.6.115 (E2)
+    # 5.6.122 : envoi en un geste : une réponse préparée s'envoie depuis le lecteur (« Envoyer… », ou « à activer » sans envoi configuré)
+    # (envoi non activé sur le banc : le lien « à activer » est rangé dans le menu « Plus », comme les autres actions secondaires)
+    p.wait_for_function("() => { const b = document.querySelector('[data-u111-envoi]'); return !!b && !b.hidden && "
+                        "[...b.querySelectorAll('[data-u111-envoyer], [data-u111-activer]')].some(x => !x.hidden); }", timeout=10000)
+    verifier(p.evaluate("!!document.querySelector('[data-u111-envoi]').closest('[data-ax115-principales], [data-ax115-plus-menu]')"),
+             'P111u relecture : chemin d’envoi non visible dans le lecteur')   # 5.6.115 (E2)
     libelles = {a: p.locator('[data-ax100-actions] [data-action="%s"]' % a).inner_text().strip() for a in ('retenir', 'deposer')}
     out['libelles'] = libelles
     verifier(libelles['deposer'] == 'Mettre dans mes brouillons' and libelles['retenir'] == 'Valider', 'P111u relecture : libellés inattendus : %s' % libelles)   # 5.6.115 (E2)

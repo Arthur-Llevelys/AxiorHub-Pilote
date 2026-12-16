@@ -24,7 +24,7 @@ import test_agent as fixtures
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / 'agent' / 'static'
-LANGUES = ('en', 'de', 'es')
+LANGUES = ('en', 'de', 'es', 'fi')
 SKIP = re.compile(r'<(script|style|textarea|pre|code)\b[^>]*>.*?</\1\s*>', re.S | re.I)
 TEXTE = re.compile(r'(?:^|>)([^<>]+)(?=<|$)')
 ATTRIBUT = re.compile(r'\b(?:placeholder|title|aria-label|alt|data-confirm)="([^"]*)"')
@@ -290,7 +290,7 @@ class Dates(unittest.TestCase):
         self.assertIs(E.translate_html(html, 'fr'), html)
         self.assertIsNone(E.date_locale('17/11 10:02', {}))                               # sans « _dates » : aucune conversion
         js = (STATIC / 'v5634t.js').read_text(encoding='utf-8')
-        self.assertIn("table._dates === 'point'", js)                                     # même règle dans le navigateur
+        self.assertIn("mode === 'point'", js)                                             # même règle dans le navigateur (5.6.122 : « point_fi »)
         self.assertIn('|| dateLocale(seg)', js)
 
     def test_T6_heures_locales(self):

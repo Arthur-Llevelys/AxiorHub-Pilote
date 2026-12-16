@@ -165,6 +165,11 @@ def p120xa_prospect(banc, s):
         for morceau in ('Objectif', 'Ce qui manque', 'Travaux prêts', 'Prochaine action', 'Prospect : de la demande à la lettre de mission',
                         'Proposé : prospect@example.test', 'Trouvé dans : Courriel reçu', 'Retenir', 'Je ne sais pas', 'Plus tard'):
             verifier(morceau in texte, '« %s » absent de la carte : %r' % (morceau, texte[:1500]))
+        arb = p.locator(CARTE_VOLET + ' .mm122-arbitrages li')   # 5.6.122 (CJ6, R21) : arbitrages prioritaires en tête de « Ce qui manque »
+        verifier(1 <= arb.count() <= 3, 'arbitrages prioritaires absents ou trop nombreux : %d' % arb.count())
+        texte_arb = p.locator(CARTE_VOLET + ' .mm122-arbitrages').inner_text()
+        verifier(('Source :' in texte_arb or 'Aucune source' in texte_arb) and ('Débloque' in texte_arb or 'Précise' in texte_arb),
+                 'arbitrage sans source ou sans effet : %r' % texte_arb[:400])
         verifier(not mel.FakeIMAP.log, 'messagerie touchée avant tout geste : %s' % mel.FakeIMAP.log[:3])
         verifier('client_courriel' not in _mission(banc, ident)['reponses'], 'une valeur proposée a été retenue sans geste')
         verifier(p.evaluate(H.SANS_DEFILEMENT), 'défilement horizontal (1920 × 1080)')

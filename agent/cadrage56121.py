@@ -44,8 +44,9 @@ from .common import Stop
 PREFIXE = 'm56121/cadrage/'
 PAGE = '/cadrage-ia'
 MARQUE = 'CADRAGE JURIDIQUE'
-DROITS = ('FR', 'CA-QC', 'DE', 'ES', 'UK-EAW', 'US')
-ALIAS = {'GB-EAW': 'UK-EAW', 'EN': 'UK-EAW', 'QC': 'CA-QC'}
+DROITS = ('FR', 'CA-QC', 'DE', 'ES', 'UK-EAW', 'US', 'FI')
+AJOUTS = ('BE', 'CH', 'CA-ON', 'CA-BC', 'CA-AB', 'CA-SK', 'CA-MB', 'CA-NB', 'CA-NS', 'CA-PE', 'CA-NL', 'CA-YT', 'CA-NT', 'CA-NU', 'CA-FED')
+ALIAS = {'GB-EAW': 'UK-EAW', 'QC': 'CA-QC'}
 NATURES = {
     'acte_juridique': 'Acte juridique (contrat, statuts, convention, testament)',
     'acte_procedure': 'Acte de procédure (assignation ou demande introductive d’instance, conclusions, requête)',
@@ -68,7 +69,7 @@ CHOIX_FONCTIONNEMENT = {
     'prudence': {'normale': 'Normale', 'renforcee': 'Renforcée : chaque affirmation de droit présentée comme une piste à vérifier'},
     'sources': {'recommandees': 'Recommandées', 'obligatoires': 'Obligatoires : aucune affirmation de droit sans source fournie'},
     'longueur': {'courte': 'Courte', 'normale': 'Normale', 'detaillee': 'Détaillée'},
-    'langue': {'auto': 'Celle de la demande', 'fr': 'Français', 'en': 'Anglais', 'de': 'Allemand', 'es': 'Espagnol'},
+    'langue': {'auto': 'Celle de la demande', 'fr': 'Français', 'en': 'Anglais', 'de': 'Allemand', 'es': 'Espagnol', 'fi': 'Finnois', 'sv': 'Suédois'},
 }
 LIBELLES_FONCTIONNEMENT = {'prudence': 'Prudence', 'sources': 'Sources', 'longueur': 'Longueur', 'langue': 'Langue de sortie'}
 
@@ -110,7 +111,7 @@ def _valider_profil(d, code):
     erreurs = []
     if d.get('schema') != 1 or d.get('piece') != 'profil' or d.get('code') != code:
         erreurs.append('en-tête (schema 1, piece « profil », code %s) attendu' % code)
-    if not isinstance(d.get('version'), int) or d['version'] < 1:
+    if type(d.get('version')) is not int or not 1 <= d['version'] <= 1_000_000:
         erreurs.append('version entière ≥ 1 attendue')
     lib = d.get('libelles')
     if not isinstance(lib, dict) or not _texte_court(lib.get('fr'), 120) or not all(_texte_court(v, 160) for v in lib.values()):
@@ -144,7 +145,7 @@ def _valider_cadrage(d, code):
     erreurs = []
     if d.get('schema') != 1 or d.get('piece') != 'cadrage' or d.get('code') != code:
         erreurs.append('en-tête (schema 1, piece « cadrage », code %s) attendu' % code)
-    if not isinstance(d.get('version'), int) or d['version'] < 1:
+    if type(d.get('version')) is not int or not 1 <= d['version'] <= 1_000_000:
         erreurs.append('version entière ≥ 1 attendue')
     if not isinstance(d.get('droit'), str) or not TEXTE_MIN <= len(d['droit']) <= TEXTE_MAX:
         erreurs.append('couche « droit » (20 à 4 000 caractères) attendue')
@@ -165,15 +166,15 @@ def lire_piece(code, nom):
     ajouté à ``ERREURS_PACKS``). JSON seulement, aucune exécution ; gardée en mémoire. Point de branchement du chargeur commun des packs."""
     dossier = PACK_DE_CODE.get(str(code), str(code))
     cle = (dossier, nom)
-    if cle in _PIECES:
-        return _PIECES[cle]
+    if nom not in VALIDATEURS or not CODE_RX.fullmatch(dossier):
+        return None
     valeur = None
     try:   # 5.6.121 (lot PK) : chargeur commun des packs — origine retenue (pack livré ou importé accepté), empreinte et schéma vérifiés
         from . import packs56121
         if Path(DOSSIER_PACKS).resolve() == Path(packs56121.RACINE).resolve():   # dossier des packs livré (pas un dossier d'essai)
-            valeur = packs56121.piece(None, code, nom + '.json')
-    except Exception:   # noqa: BLE001 — chargeur commun indisponible : lecture directe ci-dessous
-        valeur = None
+            return packs56121.piece(None, code, nom + '.json')
+    except Exception:   # chargeur commun indisponible, aucune relecture directe
+        return None
     if valeur is None and nom in VALIDATEURS and CODE_RX.fullmatch(dossier):
         chemin = DOSSIER_PACKS / dossier / (nom + '.json')
         try:
@@ -197,8 +198,8 @@ def lire_piece(code, nom):
 
 def _charger_origines():
     droits, natures, versions = {}, {}, {}
-    for code in DROITS:
-        c = lire_piece(code, 'cadrage')
+    for code in DROITS + AJOUTS:
+        c = lire_piece(code, 'cadrage') if code in DROITS else None
         droits[code] = c['droit'] if c else GENERIQUE_DROIT
         versions['droit:' + code] = c['version'] if c else 1
         for n in NATURES:
@@ -269,7 +270,7 @@ def _empreinte(texte):
 def normaliser_droit(code):
     code = str(code or '').strip().upper()
     code = ALIAS.get(code, code)
-    return code if code in DROITS else ''
+    return code if code in DROITS + AJOUTS else ''
 
 
 def nature_de(tache=None, nature=None):
@@ -317,15 +318,28 @@ def _cle_valide(cle):
     raise Stop('cj_cle')
 
 
+def _origine_effective(db, cle):
+    """La base appartient au cabinet de l'appel. Ne jamais partager le cache entre cabinets."""
+    if db is not None:
+        from types import SimpleNamespace
+        from . import packs56121 as P
+        k, code, *reste = cle.split(':')
+        piece = P.piece(SimpleNamespace(db=db), code, 'cadrage.json')
+        if piece:
+            return (piece['droit'] if k == 'droit' else piece['natures'][reste[0]]), piece['version']
+        return (GENERIQUE_DROIT if k == 'droit' else GENERIQUE_NATURE[reste[0]]), 0
+    return origine(cle), ORIGINE_VERSIONS.get(cle, 1)
+
+
 def etat_texte(db, cle):
     """Texte en vigueur (modifié par le cabinet, sinon d'origine), brouillon, version et mise à jour d'origine proposée."""
-    o = origine(cle)
+    o, version_active = _origine_effective(db, cle)
     r = _ligne(db, cle) or {'texte': '', 'brouillon': '', 'origine_version': 0, 'version': 0, 'essai': '', 'modifie_par': '', 'modifie_le': ''}
     modifie = bool(r['texte'])
     return {'cle': cle, 'origine': o, 'texte': r['texte'] or o, 'modifie': modifie, 'brouillon': r['brouillon'], 'version': r['version'],
             'essai_fait': bool(r['brouillon']) and r['essai'] == _empreinte(r['brouillon']), 'modifie_par': r['modifie_par'], 'modifie_le': r['modifie_le'],
-            'origine_version': ORIGINE_VERSIONS.get(cle, 1),
-            'nouvelle_origine': modifie and r['origine_version'] < ORIGINE_VERSIONS.get(cle, 1)}
+            'origine_version': version_active,
+            'nouvelle_origine': modifie and r['origine_version'] < version_active}
 
 
 class _Lecture:
@@ -381,7 +395,7 @@ def _texte_fonctionnement(f):
         lignes.append('Longueur : courte, à l’essentiel.')
     elif f.get('longueur') == 'detaillee':
         lignes.append('Longueur : détaillée, chaque point développé.')
-    if f.get('langue') in ('fr', 'en', 'de', 'es'):
+    if f.get('langue') in CHOIX_FONCTIONNEMENT['langue'] and f.get('langue') != 'auto':
         lignes.append('Langue de sortie : %s.' % CHOIX_FONCTIONNEMENT['langue'][f['langue']].lower())
     return ' '.join(lignes)
 
@@ -389,6 +403,8 @@ def _texte_fonctionnement(f):
 def _droit_et_source(source, matter_id, droit):
     from . import juridiction56120 as J
     impose = normaliser_droit(droit)
+    if str(droit or '').strip() and not impose:
+        raise Stop('droit_non_pris_en_charge')
     if impose:
         return impose, 'précisé pour ce travail'
     if source is None:
@@ -417,8 +433,8 @@ def couches(source, matter_id=None, nature=None, tache=None, droit=None, remplac
     substitués (essai à blanc)."""
     from . import juridiction56120 as J
     code, d_source = _droit_et_source(source, matter_id, droit)
-    if code not in DROITS:
-        code = J.DROIT_PAR_DEFAUT
+    if not J.disponible(source, code):
+        raise Stop('droit_non_pris_en_charge')
     n = nature_de(tache, nature)
     db = getattr(source, 'db', None)
     rempl = remplacements or {}
@@ -437,13 +453,22 @@ def couches(source, matter_id=None, nature=None, tache=None, droit=None, remplac
     profil = _profil_dossier(source, matter_id, code)
     if profil:
         morceaux.append(profil)
+    second = ''
+    if matter_id and source is not None and not normaliser_droit(droit):   # 5.6.122 (lot DM, DM2) : dossier mixte
+        try:
+            second = J.droit_secondaire_dossier(source, matter_id)
+        except Exception:   # noqa: BLE001
+            second = ''
+    if second:
+        morceaux.append('Second droit applicable (dossier mixte) : %s. Analysez séparément chaque droit avec ses propres sources, sans transposer '
+                        'une règle de l’un à l’autre, puis faites une synthèse qui signale les points de conflit.' % J.libelle_affiche(second))
     if n:
         morceaux += ['Nature de l’acte : %s.' % NATURES[n], t_nature, PRIMAUTE_MODELE]
     if t_f:
         morceaux.append('Fonctionnement réglé par le cabinet : ' + t_f)
     return {'droit': code, 'droit_libelle': J.libelle_affiche(code), 'droit_source': d_source, 'cadrage_seulement': J.cadrage_seulement(code),
             'texte_droit': t_droit, 'nature': n, 'nature_libelle': NATURES.get(n, ''), 'texte_nature': t_nature, 'fonctionnement': f,
-            'texte': '\n'.join(x for x in morceaux if x)}
+            'second_droit': second, 'texte': '\n'.join(x for x in morceaux if x)}
 
 
 def cadre(desk, matter_id=None, nature=None, tache=None, droit=None):
@@ -451,8 +476,10 @@ def cadre(desk, matter_id=None, nature=None, tache=None, droit=None):
     ou ``droit`` imposé). Ne lève jamais : en cas de panne, cadrage d'origine du droit retenu."""
     try:
         return couches(desk, matter_id, nature, tache, droit)['texte']
-    except Exception:   # noqa: BLE001
-        return couches(None, None, nature, tache, droit)['texte']
+    except Stop:
+        raise
+    except Exception:
+        return GENERIQUE_DROIT
 
 
 def cadre_de_config(cfg, matter_id=None, nature=None, tache=None, droit=None):
@@ -460,8 +487,10 @@ def cadre_de_config(cfg, matter_id=None, nature=None, tache=None, droit=None):
     source = _Lecture(cfg)
     try:
         return couches(source if source.db is not None else None, matter_id, nature, tache, droit)['texte']
-    except Exception:   # noqa: BLE001
-        return couches(None, None, nature, tache, droit)['texte']
+    except Stop:
+        raise
+    except Exception:
+        return GENERIQUE_DROIT
     finally:
         source.close()
 
@@ -568,7 +597,7 @@ def enregistrer_brouillon(desk, owner, role, data):
     r = _version(desk, cle, data)
     texte = _valider_texte(data.get('texte'))
     _ecrire(desk, cle, brouillon=texte, essai='', version=(r['version'] if r else 0) + 1, modifie_par=str(owner or '')[:120], modifie_le=_maintenant())
-    _historique(desk, cle, 'brouillon', texte, ORIGINE_VERSIONS[cle], owner)
+    _historique(desk, cle, 'brouillon', texte, _origine_effective(desk.db, cle)[1], owner)
     desk.db.commit()
     desk.audit('cadrage56121_brouillon', {'cle': cle, 'caracteres': len(texte)})
     return {'ok': True, 'message': 'Brouillon enregistré : faites l’essai à blanc, puis activez-le.', 'etat': etat_texte(desk.db, cle)}
@@ -587,7 +616,7 @@ def essai(desk, owner, role, data):
     nature = morceaux[2] if morceaux[0] == 'nature' else (str(data.get('nature') or '') or 'correspondance')
     texte = texte_complet(desk, droit, nature, None, remplacements={cle: r['brouillon']}, fictif=True)
     _ecrire(desk, cle, essai=_empreinte(r['brouillon']))
-    _historique(desk, cle, 'essai', '', ORIGINE_VERSIONS[cle], owner)
+    _historique(desk, cle, 'essai', '', _origine_effective(desk.db, cle)[1], owner)
     desk.db.commit()
     desk.audit('cadrage56121_essai', {'cle': cle})
     return {'ok': True, 'message': 'Essai à blanc fait sur le dossier fictif DOS-001 : aucun texte n’a été envoyé à une IA.', 'texte': texte['texte'],
@@ -606,9 +635,9 @@ def activer(desk, owner, role, data):
         raise Stop('cj_essai_requis')
     if data.get('confirme') not in (True, '1', 'on', 'oui', 'true'):
         raise Stop('cj_confirme')
-    _ecrire(desk, cle, texte=r['brouillon'], brouillon='', essai='', origine_version=ORIGINE_VERSIONS[cle], version=r['version'] + 1,
+    _ecrire(desk, cle, texte=r['brouillon'], brouillon='', essai='', origine_version=_origine_effective(desk.db, cle)[1], version=r['version'] + 1,
             modifie_par=str(owner or '')[:120], modifie_le=_maintenant())
-    _historique(desk, cle, 'active', r['brouillon'], ORIGINE_VERSIONS[cle], owner)
+    _historique(desk, cle, 'active', r['brouillon'], _origine_effective(desk.db, cle)[1], owner)
     desk.db.commit()
     desk.audit('cadrage56121_active', {'cle': cle, 'version': r['version'] + 1})
     return {'ok': True, 'message': 'Texte activé : il s’applique aux prochains travaux de l’IA.', 'etat': etat_texte(desk.db, cle)}
@@ -623,7 +652,7 @@ def retablir(desk, owner, role, data):
     if not r or not (r['texte'] or r['brouillon']):
         raise Stop('cj_deja_origine')
     _historique(desk, cle, 'retabli', r['texte'], r['origine_version'], owner)
-    _ecrire(desk, cle, texte='', brouillon='', essai='', origine_version=ORIGINE_VERSIONS[cle], version=r['version'] + 1,
+    _ecrire(desk, cle, texte='', brouillon='', essai='', origine_version=_origine_effective(desk.db, cle)[1], version=r['version'] + 1,
             modifie_par=str(owner or '')[:120], modifie_le=_maintenant())
     desk.db.commit()
     desk.audit('cadrage56121_retabli', {'cle': cle})
@@ -833,7 +862,7 @@ def page_html(desk, prefix, owner, role, args=None):
     tache = str(args.get('tache') or '')[:60]
     t = texte_complet(desk, droit, nature, tache or None, fictif=True)
     opt_droits = ''.join('<option value="%s"%s>%s%s</option>' % (c, ' selected' if c == droit else '', e(J.libelle_affiche(c)),
-                                                                ' — ' + e(J.NOTE_CADRAGE) if J.cadrage_seulement(c) else '') for c in DROITS)
+                                                                ' — ' + e(J.NOTE_CADRAGE) if J.cadrage_seulement(c) else '') for c in DROITS + AJOUTS if J.disponible(desk, c))
     opt_natures = ''.join('<option value="%s"%s>%s</option>' % (k, ' selected' if k == nature else '', e(v)) for k, v in NATURES.items())
     choix = ('<form class="cj121-choix" method="get" action="%s"><label>Droit applicable <select name="droit">%s</select></label>'
              '<label>Nature de l’acte <select name="nature">%s</select></label><label>Tâche (facultatif) <input name="tache" maxlength="60" value="%s" '

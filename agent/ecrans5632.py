@@ -27,7 +27,7 @@ ATTR = re.compile(r'\b(placeholder|title|aria-label|alt|data-confirm)="([^"]*)"'
 BUTTON_VALUE = re.compile(r'(<input\b[^>]*\btype="(?:submit|button)"[^>]*\bvalue=")([^"]*)(")', re.I)
 DIGITS = re.compile(r'\d+')
 PREFIXES = (('Page : ', None),)
-LOCAL_PREFIXES = ('Workspace / ', 'Arbeitsbereich / ', 'Espacio de trabajo / ')
+LOCAL_PREFIXES = ('Workspace / ', 'Arbeitsbereich / ', 'Espacio de trabajo / ', 'Työtila / ')
 
 
 def dictionary(lang):
@@ -119,13 +119,14 @@ DATE_FR = re.compile(r'^(\d{1,2})/(\d{1,2})(?:/(\d{4}))?(?: (\d{1,2}):(\d{2}))?$
 
 
 def date_locale(norm, table):
-    m = DATE_FR.match(norm) if table.get('_dates') == 'point' else None
+    mode = table.get('_dates')
+    m = DATE_FR.match(norm) if mode in ('point', 'point_fi') else None
     if not m:
         return None
     jour, mois, an, h, mn = m.groups()
     out = '%s.%s.%s' % (jour, mois, an or '')
-    if h is not None:
-        out += ' %s:%s' % (h, mn) + (' Uhr' if an else '')
+    if h is not None:   # 5.6.122 (FI3) : finnois « 26.11.2026 klo 9.30 »
+        out += (' klo %d.%s' % (int(h), mn)) if mode == 'point_fi' else (' %s:%s' % (h, mn) + (' Uhr' if an else ''))
     return out
 
 
@@ -135,7 +136,7 @@ DATE_DANS_TEXTE = re.compile(r'(^|[^\d/.])(\d{1,2})/(\d{1,2})(?:/(\d{4}))?(?![\d
 def dates_texte(text, table):
     """Dates JJ/MM[/AAAA] au milieu d'un texte (« Montag, 16/11/2026 », « (30/11/2026) ») au format de la langue si le dictionnaire le
     demande ; None si rien n'a changé. Un n° RG (« 24/01234 ») n'est pas une date."""
-    if table.get('_dates') != 'point' or '/' not in text:
+    if table.get('_dates') not in ('point', 'point_fi') or '/' not in text:
         return None
 
     def sub(m):

@@ -26,16 +26,22 @@ RUBRIQUES = (
     ('routines', 'Routines et automatismes', 'Heures, jours, signature, exclusions, briefing, rôles, automatismes, agents documentaires'),
     ('documents', 'Documents et procédure', 'Éditeur de documents, brouillons, avis de procédure, rôle par dossier, agendas, modèles Word'),
     ('agenda', 'Agenda', 'Rendez-vous proposés par l’IA : jours, heures, durée, délai, nombre de créneaux ; agendas consultés'),   # 5.6.116 (C2)
+    ('droit', 'Droit applicable et packs', 'Droit du cabinet, packs de droit (télécharger, mettre à jour, désactiver), ce que le droit active ou désactive (compétences, connecteurs, connaissances), cadrage de l’IA'),   # 5.6.122 (lots PT1, PT4)
     ('cabinet', 'Cabinet, comptes et confidentialité', 'Comptes et mots de passe, cabinet et utilisateurs, confidentialité, droits et sécurité'),
+    ('distance', 'Accès à distance', 'Tailscale ou Headscale : relier le poste à un réseau privé, ouvrir l’accès aux appareils, relier un téléphone'),   # 5.6.122 (AD2, AD12)
     ('donnees', 'Données et conservation', 'Durées de conservation indicatives, données à examiner, purge automatique facultative, documents RGPD du cabinet'),   # 5.6.113 (RGPD)
     ('poste', 'Confort et maintenance', 'Mobile, recherche, raccourcis clavier, sauvegarde et export, maintenance, diagnostic de l’agent'),
     ('interface', 'Interface', 'Présentation Carbon, nouvelle page Aujourd’hui, anciennes vues'),
     ('apparence', 'Apparence', 'Couleur du menu de gauche (clair et sombre), mode d’affichage, épingler Discussions IA'),   # 5.6.109 (lot H, F10)
 )
-FAMILIES = (('Démarrer', ('apercu', 'demarrage')), ('Connexions et courriels', ('connexions', 'stockage', 'messagerie')),
-            ('IA et automatisations', ('ia', 'openwebui', 'horaires', 'voix', 'recherche')), ('Travail de l’agent', ('routines', 'documents', 'agenda')),
-            ('Cabinet', ('cabinet', 'donnees', 'poste', 'interface', 'apparence')))
-KEYWORDS = {'demarrage': 'assistant demarrage profil cabinet identite alias adresses propres qualification preuves preparation demonstration fictive hebergement',
+# 5.6.122 (lot PT3) : familles rangées par besoin (cabinet et accès, messagerie et agendas, IA, droit, documents, postes, apparence) ;
+# « IA et automatisations » garde son nom (les messages de l'application y renvoient)
+FAMILIES = (('Démarrer', ('apercu', 'demarrage')), ('Cabinet et accès', ('cabinet', 'distance', 'donnees')), ('Messagerie et agendas', ('connexions', 'messagerie', 'agenda')),
+            ('IA et automatisations', ('ia', 'openwebui', 'horaires', 'voix', 'routines')), ('Droit et recherche', ('droit', 'recherche')),
+            ('Documents', ('documents', 'stockage')), ('Postes et sauvegarde', ('poste',)), ('Apparence', ('interface', 'apparence')))
+KEYWORDS = {'droit': 'droit applicable pack packs telecharger github catalogue signe mettre a jour desactiver quebec canada allemand espagnol anglais americain belge suisse competences skills connecteurs mcp connaissances cadrage',   # 5.6.122
+            'distance': 'acces a distance teletravail tailscale headscale vpn reseau prive wireguard telephone mobile relier appareil qr serve',   # 5.6.122 (AD2)
+            'demarrage': 'assistant demarrage profil cabinet identite alias adresses propres qualification preuves preparation demonstration fictive hebergement',
             'stockage': 'stockage cloud nextcloud google drive sharepoint onedrive dropbox copie migration nommage rangement cloisonnement partage oauth',
             'connexions': 'imap smtp mot de passe serveur nextcloud webdav caldav agenda google outlook ollama invoice ninja talk api connexion',
             'messagerie': 'signature police bcc copie cachee regles tri envoyer envoi whatsapp telephone twilio identites adresses',
@@ -54,7 +60,7 @@ KEYWORDS = {'demarrage': 'assistant demarrage profil cabinet identite alias adre
             'poste': 'mobile telephone smartphone telephones associes qr appareil notification clavier raccourcis maintenance purge sauvegarde chiffree restauration phrase export reversibilite manifeste webdav s3 diagnostic blocage file etat systeme '
                      'charge serveur frequence surveillance documents requetes nextcloud'}
 # 5.6.113 : rubriques réservées à l'administrateur (absentes du menu des autres rôles, refusées par 403 ; web440 et ``refuse``)
-ADMIN_ONLY = ('openwebui', 'donnees')
+ADMIN_ONLY = ('openwebui', 'donnees', 'distance')   # 5.6.122 : accès à distance (administrateur)
 RUBRIQUE_ALIASES = {'sources': 'recherche', 'veille': 'recherche', 'comptes': 'cabinet'}   # anciennes rubriques fusionnées
 ALIASES = {'/parametres/connexions': 'connexions', '/parametres/assistant': 'voix', '/parametres/proactivite': 'routines',
            '/ia-externe': 'ia', '/confort': 'poste', '/atelier/reglages': 'documents', '/parametres/agendas': 'documents'}
@@ -261,6 +267,19 @@ def _stockage(desk, auth, prefix, env, cap):   # 5.6.88 : stockages cloud, copie
 def _ia(desk, auth, prefix, env, cap):
     from . import ia540, web5634
     body = web5634.profile_panel(desk, prefix)   # 5.6.34 : Modèles locaux, profil Juridique, Tester, Restaurer
+    try:   # 5.6.122 (lot IE) : « Confidentialité et secret professionnel » — encadré permanent, niveaux, fiches des fournisseurs, pertinence, relevé
+        from .confidentialite56122 import section_html as _confidentialite122
+        from .web567 import actor as _actor122ie
+        body = _section(_confidentialite122(desk, prefix, _actor122ie(env)[1])) + body
+    except Exception:   # noqa: BLE001 — l'encadré s'affiche toujours, même si le reste de la section est indisponible
+        from .confidentialite56122 import ENCADRE as _encadre122
+        body = _section('<section class="ax-card" id="confidentialite56122"><h2>Confidentialité et secret professionnel</h2>%s</section>' % ''.join('<p>%s</p>' % e(x) for x in _encadre122)) + body
+    try:   # 5.6.122 (lot HN) : moteur de conduite des travaux (interne ; Harness en préversion) et mesures par moteur
+        from .conduite56122 import reglage_html as _conduite122
+        from .web567 import actor as _actor122hn
+        body += _section(_conduite122(desk, prefix, _actor122hn(env)[1]))
+    except Exception:   # noqa: BLE001 — la section IA s'affiche toujours
+        pass
     try:   # 5.6.67 (point 6) : répartition recommandée et banc d'essai sur les cas du cabinet
         from .modeles5667 import html as _models_html
         from .web567 import actor as _actor67
@@ -413,6 +432,12 @@ def _voix(desk, auth, prefix, env, cap):
     if not _illustre5696(desk.c, actor(env)[0]):   # 5.6.96 (V06) : aperçu des portraits avant le choix (déjà déclaré si un portrait est choisi)
         cap.head += _avatar5696(prefix, desk.c, actor(env)[0], toujours=True)
     body = _section(_voix5694(desk, prefix, *actor(env), env))
+    try:   # 5.6.122 (lot « Ma voix ») : voix de l'assistant remplacée par la voix de la personne (Chatterbox local), juste après la voix
+        from .ma_voix56122 import section_html as _ma_voix122
+        cap.head += '<script defer src="' + e(prefix, quote=True) + '/static/v56122-ma-voix.js"></script>'
+        body += _section(_ma_voix122(desk, prefix, *actor(env)))
+    except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
+        body += _section('<section class="ax-card" id="v122-ma-voix"><h2>Ma voix (voix clonée)</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
     try:   # 5.6.111 (lot U, B6) : « Précontrôle du poste », juste avant la dictée : ce qui manque (moteur, Visual C++, libgomp1, micro, lecteur)
         from .precontrole56111 import section_html as _precontrole111
         body += _section(_precontrole111(desk, prefix, actor(env)[1]))
@@ -758,7 +783,9 @@ def _demarrage(desk, auth, prefix, env, cap):   # 5.6.89 : assistant de démarra
     from .cabinet_web5689 import settings_html
     from .identite56106 import section_html as _logo106   # 5.6.106 (lot D) : logo carré du cabinet (administrateur), affiché en tête de la barre latérale
     from .web567 import actor as _actor106
-    return _section(_logo106(desk, prefix, _actor106(env)[1])) + _section(settings_html(desk, auth, prefix, env))
+    from .socle56122 import section_html as _socle122   # 5.6.122 (AD5, AD6) : socle et fonctions à activer, maturité de chacune
+    return (_section(_logo106(desk, prefix, _actor106(env)[1])) + _socle122(desk.c, prefix, _actor106(env)[1]) +
+            _section(settings_html(desk, auth, prefix, env)))
 
 
 def _interface(desk, auth, prefix, env, cap):   # 5.6.89 : drapeaux de la nouvelle interface, anciennes vues rangées
@@ -766,7 +793,19 @@ def _interface(desk, auth, prefix, env, cap):   # 5.6.89 : drapeaux de la nouvel
     from .web567 import actor
     from .reactivite56100 import section_cabinet   # 5.6.100 (lot F) : nouvelle interface pour le cabinet (administrateur), le reste dans Mon compte
     from .apparence56109 import section_style_cabinet   # 5.6.113 (lot 7) : style d'affichage proposé par le cabinet (Épuré par défaut)
-    return section_style_cabinet(desk, actor(env)[1]) + section_cabinet(desk, prefix, actor(env)[1]) + reglages_html(desk, actor(env)[1] == 'administrateur') + anciennes_vues_html(prefix)
+    return (_aujourdhui_defaut(desk, actor(env)[0]) + section_style_cabinet(desk, actor(env)[1]) + section_cabinet(desk, prefix, actor(env)[1])
+            + reglages_html(desk, actor(env)[1] == 'administrateur') + anciennes_vues_html(prefix))
+
+
+def _aujourdhui_defaut(desk, owner):   # 5.6.122 (lot PT2) : présentation par défaut de la page Aujourd'hui, choisie par chaque personne
+    from .aujourdhui56121 import enregistree
+    from html import escape as _e
+    actuelle = enregistree(desk, owner)
+    options = ''.join('<option value="%s"%s>%s</option>' % (v, ' selected' if v == actuelle else '', _e(l)) for v, l in (('essentiel', 'Essentiel'), ('complet', 'Complet')))
+    return ('<details class="p5621-section p5660-sec" id="aujourdhui-defaut"><summary>Page Aujourd’hui : présentation par défaut</summary><section class="ax-card">'
+            '<form class="m5-form" data-api="m5689/accueil/presentation" data-reload><label>Présentation à l’ouverture d’Aujourd’hui <select name="presentation">%s</select></label>'
+            '<button class="ax-btn" type="submit">Enregistrer pour moi</button></form><p class="ax-muted">« Essentiel » : l’essentiel de la journée en trois '
+            'cartes ; « Complet » : toutes les listes. Par défaut : Essentiel. Le bouton de la page Aujourd’hui change aussi ce choix.</p></section></details>') % options
 
 
 def _apparence(desk, auth, prefix, env, cap):   # 5.6.109 (lot H, F10) : couleur du menu de gauche, mode, épingle « Discussions IA » (préférence du compte)
@@ -776,7 +815,19 @@ def _apparence(desk, auth, prefix, env, cap):   # 5.6.109 (lot H, F10) : couleur
             '<details class="p5621-section p5660-sec" id="apparence"><summary>Couleur du menu et affichage</summary>' + section_html(desk, prefix, actor(env)[0]) + '</details>')
 
 
-BUILDERS = {'openwebui': _openwebui, 'donnees': _donnees, 'apercu': _apercu, 'interface': _interface, 'apparence': _apparence, 'demarrage': _demarrage, 'connexions': _connexions, 'stockage': _stockage, 'ia': _ia, 'horaires': _horaires, 'agenda': _agenda, 'voix': _voix, 'routines': _routines, 'documents': _documents,
+def _distance(desk, auth, prefix, env, cap):   # 5.6.122 (AD2, AD12) : Tailscale ou Headscale, téléphones reliés au poste
+    from .acces_distance56122 import section_html
+    from .web567 import actor
+    return section_html(desk, auth, prefix, actor(env)[1])
+
+
+def _droit(desk, auth, prefix, env, cap):   # 5.6.122 (lots PT1, PT4) : droit du cabinet, packs, outils réglés par le droit, cadrage
+    from .droit56122 import section_html
+    from .web567 import actor
+    return section_html(desk, prefix, actor(env)[1])
+
+
+BUILDERS = {'distance': _distance, 'droit': _droit, 'openwebui': _openwebui, 'donnees': _donnees, 'apercu': _apercu, 'interface': _interface, 'apparence': _apparence, 'demarrage': _demarrage, 'connexions': _connexions, 'stockage': _stockage, 'ia': _ia, 'horaires': _horaires, 'agenda': _agenda, 'voix': _voix, 'routines': _routines, 'documents': _documents,
             'cabinet': _cabinet, 'poste': _poste, 'recherche': _recherche, 'messagerie': _messagerie}
 
 
@@ -845,10 +896,14 @@ def page(desk, auth, prefix, env, args, path='/parametres'):
                  '<p>La messagerie, les agendas et Invoice Ninja sont facultatifs : leurs fonctions restent inactives tant qu’ils ne sont pas configurés. '
                  'Ce guide disparaît dès qu’un dossier de travail ou Nextcloud est enregistré.</p></section>')
     content = BUILDERS[current](desk, auth, prefix, env, cap)
+    from .reglages56122 import ajouter_aides as _aides122, bascule_html as _bascule122, marquer_avances as _avances122
+    content = _aides122(content, current)   # 5.6.122 (lot PT3) : une phrase d'aide sous chaque réglage
     content = content.replace('<details class="p5621-section p5660-sec"', '<details open class="p5621-section p5660-sec"', 1)   # la première ouverte
-    body += _toc(content.replace('<details open class=', '<details class=', 1)) + content
+    # 5.6.122 (lot PT3) : sections sans réglage essentiel masquées en mode « Essentiel » (marquées après la table des matières)
+    body += _bascule122() + _toc(content.replace('<details open class=', '<details class=', 1)) + _avances122(content)
     from .web567 import actor as _actor113
     page_html = ('<h1>Paramètres</h1>' + guides + '<div class="p5660-layout">' + _sidebar(prefix, current, _actor113(env)[1] == 'administrateur') +
                  '<div class="p5660-main">' + body + '</div></div>')
     head = cap.head + '<script defer src="' + e(prefix, quote=True) + '/static/v5660.js"></script>'
+    head += '<script defer src="' + e(prefix, quote=True) + '/static/v56122-reglages.js"></script>'   # 5.6.122 (lot PT3) : recherche réglage par réglage, Essentiel / Tout
     return shell('Paramètres · ' + label, page_html, prefix, auth['csrf'], '/parametres', head)

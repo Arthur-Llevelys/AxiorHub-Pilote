@@ -138,7 +138,7 @@ class ImportEtValidation(Base):
     def test_import_par_lot_borne(self):
         lot = MC.nouveau_lot()
         with self.assertRaises(Stop) as ctx:
-            self.importer(docx_paragraphes(LETTRE), 'Lettre.pdf', lot)
+            self.importer(docx_paragraphes(LETTRE), 'Lettre.xls', lot)    # 5.6.122 (lot MT1) : .doc, .rtf, .odt et .pdf sont admis
         self.assertEqual(str(ctx.exception), 'docx_requis')
         with self.assertRaises(Stop) as ctx:
             self.importer(b'x' * (MC.MAX_DOCX + 1), 'Gros.docx', lot)
@@ -153,10 +153,10 @@ class ImportEtValidation(Base):
         anciens = MC.MAX_FICHIERS_LOT
         MC.MAX_FICHIERS_LOT = 3
         try:
-            for i in range(3):
-                self.importer(raw, 'Lettre %d.docx' % i, lot)
+            for i in range(3):     # 5.6.122 (lot MT1) : un fichier identique n'est pas réimporté ; contenus distincts
+                self.importer(docx_paragraphes(LETTRE + ['Variante %d.' % i]), 'Lettre %d.docx' % i, lot)
             with self.assertRaises(Stop) as ctx:
-                self.importer(raw, 'Lettre 4.docx', lot)
+                self.importer(docx_paragraphes(LETTRE + ['Variante 4.']), 'Lettre 4.docx', lot)
             self.assertEqual(str(ctx.exception), 'lot_trop_grand')
         finally:
             MC.MAX_FICHIERS_LOT = anciens

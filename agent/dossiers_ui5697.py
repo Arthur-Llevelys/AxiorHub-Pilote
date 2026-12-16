@@ -275,7 +275,7 @@ def page_nouveau(desk, env, auth, prefix, args):
     html = ('<section id="d97n" class="d97 d97-nouveau-page" aria-labelledby="d97n-titre">'
             '<p class="d97-ariane"><a href="%(liste)s">Dossiers</a> › <span aria-current="page">Nouveau dossier</span></p>'
             '<h1 id="d97n-titre">Nouveau dossier</h1>'
-            '<form id="d97-nouveau" class="d97-form" data-d97-api="m57/dossiers" data-d97-apres="ouvrir" novalidate>'
+            '<form id="d97-nouveau" class="d97-form" data-d97-api="m57/dossiers" data-d97-apres="ouvrir"%(retour)s novalidate>'
             '<input type="hidden" name="cle" value="%(cle)s">%(msg)s'
             '<fieldset class="d97-bloc"><legend>L’essentiel</legend>'
             '<label class="d97-champ">Intitulé <span class="d97-requis">(obligatoire)</span><input name="titre" required maxlength="160" value="%(titre)s" autocomplete="off">'
@@ -318,6 +318,8 @@ def page_nouveau(desk, env, auth, prefix, args):
             '<div class="d97-actions"><button type="submit" class="ax-btn">Créer le dossier</button> <a class="ax-btn ghost" href="%(liste)s">Annuler</a>'
             '<p class="d97-statut" role="status" aria-live="polite"></p></div></form>'
             '<datalist id="d97-clients">%(clients)s</datalist></section>') % {
+        # 5.6.122 : « Nouveau dossier » depuis Produire › Rédiger : retour sur Produire avec le dossier créé choisi (adresse fixe, jamais reprise de la requête)
+        'retour': (' data-d97-retour="%s"' % e(prefix + '/production?dossier=', quote=True)) if args.get('retour') == 'production' else '',
         'liste': _lien(prefix, '/dossiers'), 'cle': _cle(), 'msg': bloc_msg, 'titre': e(titre, quote=True), 'ref': e(reference, quote=True),
         'natures': ''.join('<label><input type="radio" name="nature" value="%s"%s> %s</label>' % (k, ' checked' if k == 'a_qualifier' else '', e(v))
                            for k, v in D.NATURES.items()),

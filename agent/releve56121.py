@@ -14,7 +14,9 @@ faits sur la page « Masquer une pièce » (``masquer56121``) y sont inscrits au
 - **Export** par période ou par dossier : CSV (une ligne par relevé, empreinte comprise) et PDF (texte transmis compris) ; l'export est
   journalisé (audit) avec son empreinte.
 - **Conservation** : catégorie « traces des envois externes » du registre (« Données et conservation »), comme le journal des envois.
-  AUCUNE suppression automatique : la page dit seulement combien de relevés dépassent la durée indicative.
+  Aucune ligne n'est supprimée automatiquement : la page dit combien de relevés dépassent la durée indicative. 5.6.122 (lot IE) : le TEXTE
+  transmis n'est copié que si l'administrateur l'a activé (Paramètres › Intelligence artificielle › Confidentialité et secret
+  professionnel), avec une durée en jours : à l'échéance, le texte est effacé du relevé (``effacer_textes``), la ligne reste.
 - Lecture et export réservés à l'administrateur (le relevé contient le texte masqué de tous les comptes). Une panne du relevé ne bloque ni
   n'ouvre aucun envoi.
 """
@@ -127,6 +129,14 @@ def inscrire(cfg, ps, messages, journal=None):
         return None
     texte = '\n\n'.join('[%s]\n%s' % (m.get('role', ''), m.get('content', '') if isinstance(m.get('content'), str) else json.dumps(m.get('content'), ensure_ascii=False))
                         for m in messages or () if isinstance(m, dict))
+    longueur = len(texte)
+    try:   # 5.6.122 (lot IE) : copie du texte désactivée par défaut ; activée, elle a une durée fixée par l'administrateur
+        from .confidentialite56122 import releve_texte
+        copier, jours = releve_texte(cfg)
+    except Exception:   # noqa: BLE001 — réglage illisible : la prudence l'emporte (aucune copie)
+        copier, jours = False, 0
+    if not copier:
+        texte = ''
     compte, dossiers = _contexte()
     categories = {str(k): int(v) for k, v in (ps.summary() if ps is not None else {}).items() if int(v or 0)}
     try:
@@ -137,8 +147,10 @@ def inscrire(cfg, ps, messages, journal=None):
                                (_maintenant().isoformat(), 'envoi', compte[:120], json.dumps(sorted(set(dossiers))[:20]),
                                 str(cfg.get('provider_id') or cfg.get('id') or cfg.get('provider_type') or '')[:80], str(cfg.get('model') or '')[:120],
                                 str(cfg.get('purpose') or '')[:120], texte[:MAX_TEXTE], int(len(texte) > MAX_TEXTE), json.dumps(pieces, ensure_ascii=False),
-                                json.dumps(categories, sort_keys=True), len(texte), 'prepare', int(journal) if journal else None)).lastrowid
+                                json.dumps(categories, sort_keys=True), longueur, 'prepare', int(journal) if journal else None)).lastrowid
             _sceller(db, ident)
+            if copier and jours:
+                effacer_textes(db, jours)
             db.commit()
             return ident
         finally:
@@ -328,7 +340,18 @@ def export_pdf(desk, args=None):
     return octets, hashlib.sha256(octets).hexdigest()
 
 
-# ------------------------------------------------------------------------------------------------ conservation (jamais automatique)
+# ------------------------------------------------------------------------------------------------ conservation
+def effacer_textes(db, jours):
+    """5.6.122 (lot IE) : efface le TEXTE des relevés plus anciens que la durée fixée par l'administrateur (réglage « Copier le texte
+    transmis », qui vaut accord) ; la ligne, ses nombres et ses catégories restent, l'empreinte est recalculée. Rend le nombre de relevés."""
+    limite = (_maintenant() - timedelta(days=int(jours))).isoformat()
+    ids = [r[0] for r in db.execute("SELECT id FROM releves56121 WHERE at<? AND texte<>''", (limite,))]
+    for ident in ids:
+        db.execute("UPDATE releves56121 SET texte='', tronque=0 WHERE id=?", (ident,))
+        _sceller(db, ident)
+    return len(ids)
+
+
 def au_dela(desk):
     """Relevés plus anciens que la durée indicative de la catégorie (avertissement seulement) ; None sans durée réglée."""
     try:

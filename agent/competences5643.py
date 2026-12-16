@@ -120,7 +120,7 @@ def general_skill(desk, rows):
     return next((s for s in rows if s['id'] == chosen), None) if chosen else next((s for s in rows if fold(s['name']) == GENERAL_DEFAULT), None)
 
 
-def select(desk, text, phase, owner='cabinet', manual=None, auto=None, kind=''):
+def select(desk, text, phase, owner='cabinet', manual=None, auto=None, kind='', *, matter_id=None):
     """Méthode de phase (une au plus) puis spécialisation par mots-clés (une au plus). Le choix manuel de l'avocat prime.
 
     Proposition : la compétence générale choisie (Assistant juridique par défaut)
@@ -130,11 +130,14 @@ def select(desk, text, phase, owner='cabinet', manual=None, auto=None, kind=''):
     compétence spécialisée (comptes annuels) pouvait servir de méthode à des travaux sans rapport, et une compétence générale ne servait jamais aux réponses ni à la discussion."""
     from . import competences5632 as c
     if manual:
-        return c.resolve(desk, text, owner, manual=manual)
+        return c.resolve(desk, text, owner, manual=manual, matter_id=matter_id)
     if auto is False or (auto is None and not c.auto_mode(desk)):
         return []
     caps = c.available_capabilities(desk)
     rows = [s for s in c.listing(desk, owner, caps) if s['enabled'] and not s['missing']]
+    from .juridiction56120 import droit
+    effectif = droit(desk, matter_id)
+    rows = [s for s in rows if c.compatible_droit(json.loads(c._row(desk, s['id'], s['version'])['manifest']), effectif)]
     chosen, methods, declared = [], set(), set()
     if phase:
         for s in rows:
@@ -166,11 +169,11 @@ def select(desk, text, phase, owner='cabinet', manual=None, auto=None, kind=''):
     ecartees = {x['id'] for x in tri['candidats']} if tri['ambigu'] else set()
     cabinet = [{'id': tri['choix']['id'], 'version': tri['choix']['version'], 'mode': 'automatique',
                 'reason': 'Compétence du cabinet la plus proche de la demande (score %.2f)' % tri['choix']['score']}] if tri['choix'] else []
-    for extra in candidats(desk, text, phase, kind, rows) + cabinet + [x for x in c.resolve(desk, text, owner, auto=True) if x['id'] not in ecartees]:
+    for extra in candidats(desk, text, phase, kind, rows) + cabinet + [x for x in c.resolve(desk, text, owner, auto=True, matter_id=matter_id) if x['id'] not in ecartees]:
         if extra['id'] in methods or any(x['id'] == extra['id'] for x in chosen):
             continue     # pas une deuxième méthode de phase
         manifest = json.loads(c._row(desk, extra['id'], extra['version'])['manifest'])
-        if not usage_admis(manifest,text,phase):
+        if not c.compatible_droit(manifest, effectif) or not usage_admis(manifest,text,phase):
             continue  # Le repli par mots-clés ne doit pas contourner le filtre du parcours.
         if manifest.get('role') == 'specialisation' and phase not in (manifest.get('allowed_phases') or []):
             continue

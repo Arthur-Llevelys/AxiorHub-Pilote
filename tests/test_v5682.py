@@ -61,6 +61,9 @@ class Strict(base.Base):
         self.http = patch.object(chatgpt5662, 'http', self.fake)
         self.http.start()
         self.addCleanup(self.http.stop)
+        garde = patch('agent.confidentialite56122.garde', lambda *a, **k: {})   # 5.6.122 (lot IE) : niveaux essayés dans test_v56122_ie
+        garde.start()
+        self.addCleanup(garde.stop)
         connect(self.desk)
         return politique5682.save(self.desk, {'mode': 'chatgpt', 'consentement': True, **extra}, 'avocat')
 

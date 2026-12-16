@@ -94,9 +94,36 @@ def _suffixe(instance):
     return '' if instance == 'principal' else '-' + instance
 
 
-def port_de(instance='principal'):
-    """Port de l'instance (lu à chaque appel : les essais le remplacent)."""
+def port_de(instance='principal', state_dir=None):
+    """Port de l'instance (lu à chaque appel : les essais le remplacent). 5.6.122 (lot US) : Unsloth Studio garde le port choisi à
+    l'installation (premier libre à partir de 8890), écrit dans ``installation.json``."""
+    if instance == 'principal' and state_dir is not None:
+        inst = installation(state_dir)
+        if inst.get('famille') == 'unsloth' and inst.get('port'):
+            return int(inst['port'])
     return PORT if instance == 'principal' else PORT_EMBEDDINGS
+
+
+def famille(state_dir):
+    """« unsloth » (Unsloth Studio, 5.6.122) ou « llama_server » (5.6.118)."""
+    return 'unsloth' if installation(state_dir).get('famille') == 'unsloth' else 'llama_server'
+
+
+def sonde_de(state_dir, port=None, delai=2):
+    """Sonde adaptée au moteur installé : llama-server répond ``/health`` ; Unsloth Studio répond ``/v1/models`` (401 ou 403 sans clé :
+    il écoute et répond, il est donc prêt)."""
+    port = int(port or port_de('principal', state_dir))
+    if famille(state_dir) != 'unsloth':
+        return sonde(port, delai)
+    code = _connexion(port, max(3, delai))
+    if code != 0:
+        return 'absent' if code in REFUS else 'autre'
+    try:
+        HTTP('http://%s:%d' % (HOTE, port), local_only=True, timeout=delai).request('GET', 'http://%s:%d/v1/models' % (HOTE, port), limit=65536)
+        return 'pret'
+    except Stop as ex:
+        c = str(ex).split(':')[0]
+        return 'pret' if c in ('http_401', 'http_403') else ('chargement' if c == 'http_503' else 'autre')
 
 
 def _cle_proc(state_dir, instance='principal'):
@@ -144,6 +171,10 @@ def commande(state_dir, instance='principal'):
     binaire = (rac / inst['binaire']).resolve()
     if not binaire.is_file() or rac.resolve() not in binaire.parents:
         raise Stop('moteur_binaire_absent')
+    if inst.get('famille') == 'unsloth':   # 5.6.122 (lot US) : Unsloth Studio, bouclage seulement, outils coupés par défaut
+        port = port_de('principal', state_dir)
+        argv = lanceur(binaire) + ['studio', '-H', HOTE, '-p', str(port)] + (['--disable-tools'] if inst.get('outils_coupes', True) else [])
+        return {'argv': argv, 'env': _env_unsloth(state_dir, inst), 'cwd': str(binaire.parent), 'port': port}
     if instance == 'embeddings':
         return _commande_embeddings(state_dir, inst, rac, binaire)
     m = (inst.get('modeles') or {}).get(inst['modele_actif']) or {}
@@ -164,6 +195,14 @@ def _env(state_dir):
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith('LLAMA_') and not k.startswith(('_PYI', '_MEIPASS'))
            and k not in ('PYTHONHOME', 'PYTHONPATH')}
     env['LLAMA_API_KEY'] = _cle(state_dir)
+    return env
+
+
+def _env_unsloth(state_dir, inst):
+    """Environnement d'Unsloth Studio : dossier propre à AxiorHub (``UNSLOTH_STUDIO_HOME``) ; variables Python du programme AxiorHub retirées."""
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith(('LLAMA_', 'UNSLOTH_')) and not k.startswith(('_PYI', '_MEIPASS'))
+           and k not in ('PYTHONHOME', 'PYTHONPATH')}
+    env['UNSLOTH_STUDIO_HOME'] = str((racine(state_dir) / inst.get('studio', 'unsloth/studio')).resolve())
     return env
 
 
@@ -280,16 +319,17 @@ def etat(state_dir):
     """État réel, en lecture seule : ``{etat, libelle, pid, port, voulu, defaut, journal}``."""
     inst = installation(state_dir)
     p = pilotage(state_dir)
-    out = {'etat': 'non_installe', 'pid': 0, 'port': PORT, 'voulu': p['voulu'], 'defaut': p['defaut'], 'code': None, 'journal': []}
+    out = {'etat': 'non_installe', 'pid': 0, 'port': port_de('principal', state_dir), 'voulu': p['voulu'], 'defaut': p['defaut'], 'code': None,
+           'journal': [], 'famille': famille(state_dir)}
     if not inst:
         out['libelle'] = ETATS['non_installe']
         return out
     pid, code = processus(state_dir)
     out['pid'], out['code'] = pid, code
     if pid:
-        s = sonde()
+        s = sonde_de(state_dir)
         out['etat'] = 'en_marche' if s == 'pret' else 'chargement'
-    elif not port_libre():
+    elif not port_libre(out['port']):
         out['etat'] = 'port_occupe'
     elif p['defaut'] or p['voulu'] == 'marche':
         out['etat'] = 'erreur'                       # il devait tourner : arrêté seul (journal à l'écran)
@@ -369,7 +409,7 @@ def demarrer(state_dir, par='', relance=False):
             poser(state_dir, voulu='marche')
             out = {'pid': pid, 'deja': True}
         else:
-            if not port_libre():
+            if not port_libre(port_de('principal', state_dir)):
                 poser(state_dir, voulu='marche', defaut='port_occupe')
                 raise Stop('moteur_port_occupe')
             out = _lancer(state_dir, 'principal', par, relance)
@@ -397,7 +437,7 @@ def _lancer(state_dir, instance, par, relance):
     cmd = commande(state_dir, instance)
     journal_f = _ouvrir_journal(state_dir, instance)
     try:
-        journal_f.write(('\n=== %s : démarrage de llama-server%s (port %d)%s ===\n' % (
+        journal_f.write(('\n=== %s : démarrage du moteur local%s (port %d)%s ===\n' % (
             time.strftime('%Y-%m-%dT%H:%M:%S'), ', index de recherche' if instance != 'principal' else '', cmd['port'],
             ', relance automatique' if relance else '')).encode('utf-8'))
         journal_f.flush()
@@ -481,7 +521,7 @@ def attendre_pret(state_dir, delai=600, verifier=None, instance='principal'):
         pid, _code = processus(state_dir, instance)
         if not pid:
             raise Stop('moteur_arrete_au_demarrage')
-        if sonde(port_de(instance)) == 'pret':
+        if (sonde_de(state_dir) if instance == 'principal' else sonde(port_de(instance))) == 'pret':
             return True
         time.sleep(0.5)
     raise Stop('moteur_demarrage_trop_long')

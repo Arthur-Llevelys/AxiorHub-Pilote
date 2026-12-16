@@ -119,7 +119,18 @@ def p115j_programmer_demain(banc, s):
         _ouvrir_brouillon(s, 'à programmer')
         with p.expect_response(lambda r: '/api440/send/prepare' in r.url) as rep:
             p.locator('[data-u111-envoyer]').click()
-        verifier(rep.value.ok, 'aperçu d’envoi refusé (HTTP %d)' % rep.value.status)
+        # 5.6.122 (HV7) : « Veuillez trouver … » sans fichier joint = point à confirmer ; vérifier avant remise, puis l'aperçu se refait seul
+        verifier(rep.value.status == 400 and rep.value.json().get('error') == 'controle_envoi_a_valider',
+                 'aperçu d’envoi non retenu pour vérification (HTTP %d) : %s' % (rep.value.status, rep.value.text()[:300]))
+        s.erreurs[:] = [x for x in s.erreurs if 'status of 400' not in x]   # refus VOULU : contenu à vérifier avant l'envoi
+        hote = p.locator('[data-ce122-hote] [data-ce122]')
+        hote.locator('.ce122-constat').first.wait_for(timeout=15000)
+        verifier('pièce jointe' in hote.inner_text(), 'pièce annoncée absente non signalée : %s' % hote.inner_text()[:300])
+        for case in hote.locator('input[type=checkbox]').all():
+            case.check()
+        with p.expect_response(lambda r: '/api440/send/prepare' in r.url) as rep:
+            hote.locator('[data-ce122-valider]').click()
+        verifier(rep.value.ok, 'aperçu d’envoi refusé après vérification (HTTP %d) : %s' % (rep.value.status, rep.value.text()[:300]))
         p.locator('[data-u111-confirmer]').wait_for(state='visible', timeout=10000)
         choix = [x.get_attribute('data-u115-choix') for x in p.locator('[data-u115-quand] input[type=radio]').all()]
         verifier({'maintenant', 'heure', 'demain', 'date'} <= set(choix), 'horaires proposés incomplets : %r' % choix)

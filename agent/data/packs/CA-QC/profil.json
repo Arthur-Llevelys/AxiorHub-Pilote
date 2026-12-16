@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "piece": "profil",
- "version": 1,
+ "version": 2,
  "code": "CA-QC",
  "libelles": {
   "fr": "Droit québécois et canadien (fédéral)",
@@ -36,6 +36,10 @@
   {
    "nom": "CanLII",
    "url": "https://www.canlii.org/"
+  },
+  {
+   "nom": "Code civil du Québec",
+   "url": "https://www.legisquebec.gouv.qc.ca/fr/document/lc/CCQ-1991"
   }
  ],
  "vocabulaire": {

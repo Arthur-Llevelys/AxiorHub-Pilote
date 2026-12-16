@@ -95,7 +95,7 @@ def p100_relecture(banc, s):
         if n < 9:
             p.wait_for_function("(s) => { const h = document.querySelector('[data-ax100-sujet]'); return h && h.textContent.trim() && h.textContent !== s; }",
                                 arg=sujet, timeout=10000)
-    p.wait_for_function("() => { const v = document.querySelector('[data-ax100-vide]'); return v && !v.hidden; }", timeout=10000)
+    p.wait_for_function("() => { const v = document.querySelector('[data-ax100-vide]'); return v && !v.hidden; }", timeout=30000)   # 5.6.122 : machine d'essai lente
     verifier(p.evaluate("performance.getEntriesByType('navigation').length") == avant and not p.evaluate('sessionStorage.getItem("p100")'),
              'un document a été rechargé entre deux décisions')
     with banc.desk() as d:

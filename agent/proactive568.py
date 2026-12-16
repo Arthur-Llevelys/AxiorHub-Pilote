@@ -89,9 +89,72 @@ def record(desk,owner,source,key,version,kind,payload,matter='',occurred=''):
     # Explicit column count protects migrations; no LLM controls the type/source.
     desk.db.commit()
     if cur.rowcount:
-        from .live430 import emit
-        emit(desk,'detected','Nouvelle suite de travail détectée : '+str(payload.get('title') or payload.get('subject') or kind)[:220],dedupe='event568-'+eid,matter=matter)
+        notifier(desk,owner,'detected','Nouvelle suite de travail détectée : '+str(payload.get('title') or payload.get('subject') or kind)[:220],
+                 matter,'event568-'+eid,urgent(kind,payload,settings568.profile(desk,owner)))
     return eid
+
+
+# ------------------------------------------------------------------------------------------------ 5.6.122 : vacances et tranquillité
+# Échéances jamais retenues : audience (E10) et conclusions adverses (E06, délais de réplique), tout événement marqué urgent ou critique,
+# engagement dont l'échéance tombe aujourd'hui ou demain. Les relances (E05) ne sont jamais urgentes.
+URGENT_KINDS={'E06','E10'}
+SCHEMA_RETENUES='''CREATE TABLE IF NOT EXISTS notifications_retenues568(
+  id TEXT PRIMARY KEY, owner TEXT NOT NULL, kind TEXT NOT NULL, message TEXT NOT NULL, matter TEXT NOT NULL DEFAULT '',
+  dedupe TEXT NOT NULL, motif TEXT NOT NULL, retenue_le TEXT NOT NULL, reprise_prevue TEXT NOT NULL DEFAULT '', liberee_le TEXT NOT NULL DEFAULT '')'''
+
+
+def urgent(kind,payload,p=None,now=None):
+    payload=payload if isinstance(payload,dict) else {}
+    if kind in URGENT_KINDS or any(payload.get(k) for k in ('urgent','critique','critical','delai_procedure')):return True
+    due=str(payload.get('due') or '')
+    if kind in ('E02','E03') and re.fullmatch(r'\d{4}-\d{2}-\d{2}',due):
+        today=settings568._local(p or {},now).date()
+        return due<=(today+timedelta(days=1)).isoformat()
+    return False
+
+
+def _schema_retenues(desk):
+    desk.db.execute(SCHEMA_RETENUES);desk.db.commit()
+
+
+def notifier(desk,owner,kind,message,matter='',dedupe=None,est_urgent=False,now=None):
+    """Notification du suivi : émise tout de suite, sauf si elle n'est pas urgente pendant les vacances ou la plage de tranquillité. Elle
+    est alors gardée (``notifications_retenues568``) puis émise à la reprise (``liberer``) : rien n'est perdu ni effacé."""
+    from .live430 import emit
+    r=settings568.retenue(settings568.profile(desk,owner),now)
+    if est_urgent or not r['motif']:
+        emit(desk,kind,message,matter=matter,dedupe=dedupe);return 'emise'
+    _schema_retenues(desk)
+    dedupe=dedupe or 'retenue568-'+ident(owner,kind,message,matter)
+    desk.db.execute('INSERT OR IGNORE INTO notifications_retenues568 VALUES(?,?,?,?,?,?,?,?,?,?)',
+                    (ident(owner,dedupe),owner,str(kind)[:40],str(message)[:600],str(matter or '')[:120],dedupe,r['motif'],desk.now(),r['jusqua'],''))
+    desk.db.commit()
+    return 'retenue'
+
+
+def retenues(desk,owner):
+    if not desk.db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='notifications_retenues568'").fetchone():return 0
+    return desk.db.execute("SELECT count(*) FROM notifications_retenues568 WHERE owner=? AND liberee_le=''",(owner,)).fetchone()[0]
+
+
+def liberer(desk,owner=None,now=None):
+    """Émet les notifications retenues des propriétaires dont la période est finie (ordre d'arrivée). La ligne est conservée et datée."""
+    if not desk.db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='notifications_retenues568'").fetchone():return 0
+    from .live430 import emit
+    sql,args="SELECT * FROM notifications_retenues568 WHERE liberee_le=''",[]
+    if owner is not None:sql+=' AND owner=?';args.append(owner)
+    rows=desk.db.execute(sql+' ORDER BY retenue_le,id LIMIT 500',args).fetchall();n=0;suspendus={}
+    for r in rows:
+        if r['owner'] not in suspendus:suspendus[r['owner']]=bool(settings568.retenue(settings568.profile(desk,r['owner']),now)['motif'])
+        if suspendus[r['owner']]:continue
+        emit(desk,r['kind'],r['message'],matter=r['matter'],dedupe=r['dedupe'])
+        desk.db.execute('UPDATE notifications_retenues568 SET liberee_le=? WHERE id=?',(desk.now(),r['id']));desk.db.commit();n+=1
+    return n
+
+
+def _suspendu(desk,owner,now=None):
+    """Motif ('vacances', 'tranquillite') qui reporte les relances non urgentes ; '' sinon."""
+    return settings568.retenue(settings568.profile(desk,owner),now)['motif']
 
 
 def sent_scan(desk,owner='cabinet',box=None):
@@ -380,12 +443,14 @@ def advance_all(desk,owner):
 
 
 def pulse(desk,owner='cabinet'):
-    p=settings568.profile(desk,owner);local=datetime.now(ZoneInfo(p['timezone']));hour=local.strftime('%H:%M')
-    quiet=p['quiet_start']<=hour<p['quiet_end'] if p['quiet_start']<p['quiet_end'] else (hour>=p['quiet_start'] or hour<p['quiet_end'])
+    p=settings568.profile(desk,owner)
+    quiet=settings568.tranquillite(p);pause=settings568.vacances(p)   # 5.6.122 : plage pouvant passer minuit ; vacances effectives
     counts={r['state']:r['n'] for r in desk.db.execute('SELECT state,count(*) AS n FROM plans_v568 WHERE owner=? GROUP BY state',(owner,))}
     n=desk.db.execute("SELECT count(*) FROM commitments_v568 WHERE owner=? AND state NOT IN ('satisfied','cancelled')",(owner,)).fetchone()[0]
+    etat=settings568.retenue(p)['libelle']
     return {'enabled':p['enabled'],'quiet':quiet,'active':counts.get('active',0),'ready':counts.get('verified',0),
-            'blocked':counts.get('blocked',0),'commitments':n,'last_fallback':desk.settings('voice568:last_fallback:'+owner,{})}
+            'blocked':counts.get('blocked',0),'commitments':n,'last_fallback':desk.settings('voice568:last_fallback:'+owner,{}),
+            'pause_until':pause,'etat':etat,'retenues':retenues(desk,owner)}
 
 
 def needs_cycle(desk,owner):
@@ -407,6 +472,7 @@ def needs_cycle(desk,owner):
 
 def schedule(desk,stamp=None):
     stamp=time.time() if stamp is None else stamp;jobs=[]
+    liberer(desk,now=datetime.fromtimestamp(stamp,timezone.utc))   # 5.6.122 : fin des vacances ou de la tranquillité : notifications retenues émises
     for owner in settings568.owners(desk):
         p=settings568.profile(desk,owner)
         if not p['enabled']:continue
@@ -423,6 +489,9 @@ def schedule(desk,stamp=None):
             if stamp-float(desk.settings(key,0))>=interval and allow(desk,kind,interval/60):
                 jobs.append(desk.enqueue(kind,{'owner':owner},priority=55));desk.setting(key,stamp)
         local=datetime.fromtimestamp(stamp,ZoneInfo(p['timezone']))
+        # 5.6.122 : la « Veille juridique planifiée » (veille5632, Paramètres › Recherche) fait foi dès qu'elle a un profil pour cette
+        # personne (elle a repris domaines et flux) : l'ancienne collecte du matin n'est plus lancée en double. Collecte manuelle inchangée.
+        if desk.settings('veille5632:profile:'+owner,None) is not None:continue
         if p['news_enabled'] and 'A6' in p['roles'] and local.weekday() in p['weekdays'] and local.strftime('%H:%M')>=p['briefing_time']:
             key='proactive568:news_day:'+owner
             if desk.settings(key,'')!=local.date().isoformat():
@@ -439,18 +508,32 @@ def _relances115(desk,owner):
         import logging;logging.getLogger(__name__).warning('relances 5.6.115 reportées : %s',type(exc).__name__)
 
 
+def _relances(desk,owner):
+    """Relances non urgentes (suivi des demandes de pièces, relances « si pas de réponse ») : reportées pendant les vacances et la plage
+    de tranquillité (5.6.122). Rien n'est perdu : échéances et relances programmées restent en base et sont reprises au passage suivant."""
+    motif=_suspendu(desk,owner)
+    if motif:return motif
+    from .followup568 import due
+    due(desk,owner);_relances115(desk,owner)
+    return ''
+
+
 def perform(desk,kind,args):
     owner=str(args.get('owner') or 'cabinet')
     if kind=='sent568_scan':return sent_scan(desk,owner)
     if kind=='received568_scan':
-        from .followup568 import scan,due
-        result=scan(desk,owner);due(desk,owner);_relances115(desk,owner);return result
+        from .followup568 import scan
+        result=scan(desk,owner);motif=_relances(desk,owner)
+        return {**result,'relances_reportees':motif} if motif and isinstance(result,dict) else result
     if kind=='followup568_prepare':
+        p=settings568.profile(desk,owner)
+        if settings568.vacances(p):   # vacances : la relance reste à préparer (``followup568.due`` la remet en file au retour), jamais en erreur
+            return {'reporte':'vacances','event':str(args.get('event') or ''),'message':'Relance reportée : suivi '+settings568.retenue(p)['libelle']+'.'}
+        # plage de tranquillité : la relance déjà en file est préparée ; sa notification est retenue (``notifier``)
         from .followup568 import prepare
         return effect(desk,prepare,str(args.get('event') or ''),owner)
     if kind=='proactive568_cycle':
-        from .followup568 import due
-        advance_all(desk,owner);due(desk,owner);_relances115(desk,owner)
+        advance_all(desk,owner);_relances(desk,owner);liberer(desk,owner)
         from .procedure568 import update_waiting
         update_waiting(desk,owner);return process(desk,owner)
     if kind=='talk568_prepare':

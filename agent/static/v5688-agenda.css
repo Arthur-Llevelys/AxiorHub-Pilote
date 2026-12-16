@@ -27,3 +27,5 @@
 .t88-matin-block li{overflow-wrap:anywhere}
 .t88-mail{margin:12px 0}
 @media (max-width:640px){.t88-facts{grid-template-columns:1fr}.t88-filters{align-items:stretch;flex-direction:column}}
+.t88-avocat .t88-libre{display:none}
+.t88-avocat:has(select[name=avocat] option[value="__autre__"]:checked) .t88-libre{display:grid}

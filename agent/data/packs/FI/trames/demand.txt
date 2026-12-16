@@ -1,0 +1,10 @@
+# Maksumuistutus erääntyneestä suorituksesta – Suomi
+Luonnos tarkastettavaksi
+
+Vastaanottaja {{vastaanottaja}}, {{paivamaara}}
+
+Edustamme {{paamies}}. Sopimuksen {{sopimus}} mukaan olette velvollinen suorittamaan {{suoritus}}. Suoritus on erääntynyt {{erapaiva}}. Aiemmat vaiheet ilmenevät liitteistä {{liitteet}}.
+
+Pyydämme teitä suorittamaan {{vaatimus}} viimeistään {{tarkistettu_maaraaika}}. Pyydämme vahvistamaan suorituksen kirjallisesti ja esittämään mahdolliset vastaväitteet tositteineen.
+
+{{allekirjoitus}}

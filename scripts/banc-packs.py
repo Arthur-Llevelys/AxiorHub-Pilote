@@ -12,6 +12,7 @@ Aucun réseau, aucune écriture hors de ``--empreintes``. Sortie lisible ; code 
     python scripts/banc-packs.py                 # banc complet
     python scripts/banc-packs.py --strict        # une pièce du lot CJ sans empreinte compte comme un écart
     python scripts/banc-packs.py --empreintes    # inscrit dans chaque pack.json les empreintes SHA-256 des pièces présentes
+    python scripts/banc-packs.py --distribution DOSSIER   # 5.6.122 (CJ2) : archives et catalogue contrôlés avant signature
 """
 import argparse
 import json
@@ -215,12 +216,139 @@ def verifier_dossiers(r):
             pass
 
 
+def _scan_confidentialite():
+    """Contrôles de ``scripts/privacy-scan.py`` (noms réels, adresses, numéros, liste personnelle ``.privacy-denylist``) appliqués au texte
+    des archives : un pack publié ne doit rien contenir de ce que le dépôt refuse."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('privacy_scan_banc', RACINE_DEPOT / 'scripts' / 'privacy-scan.py')
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.scan_text, mod.denylist()
+
+
+def verifier_distribution(dossier, r, signataires=None):
+    """5.6.122 (lot CJ2) : dossier de distribution (``packs-catalogue.json`` et les archives qu'il liste), contrôlé avant signature et
+    publication, comme le fera le serveur : forme du catalogue, chaque archive présente avec l'empreinte du catalogue, lisible
+    (``lire_archive``), pack valide et complet, code et version conformes au catalogue et au registre de routage (``routage56122.json`` :
+    empreintes de ``pack.json`` et de l'archive), aucune archive hors catalogue, confidentialité ; signatures ``.sig`` vérifiées si présentes
+    (``--signataires`` : fichier des clés autorisées ; sinon la clé des versions du logiciel). Aucun réseau, aucune écriture."""
+    import hashlib
+    import re
+    from agent import routage56122 as R
+    dossier = Path(dossier)
+    r.titre('Distribution : %s' % dossier.name)
+    chemin = dossier / 'packs-catalogue.json'
+    if not chemin.is_file():
+        r.ecart('packs-catalogue.json absent')
+        return
+    corps = chemin.read_bytes()
+    try:
+        data = json.loads(corps.decode('utf-8'))
+    except (ValueError, UnicodeDecodeError):
+        r.ecart('packs-catalogue.json illisible')
+        return
+    if not isinstance(data, dict) or data.get('format') != 'axiorhub-packs-1' or not isinstance(data.get('revision'), int) \
+            or isinstance(data.get('revision'), bool) or not isinstance(data.get('packs'), list) or not data['packs']:
+        r.ecart('catalogue mal formé (format axiorhub-packs-1, revision entière, liste packs non vide)')
+        return
+    r.ok('catalogue : révision %d, %d pack(s)' % (data['revision'], len(data['packs'])))
+    registre = R.catalogue()
+    scan_text, deny = _scan_confidentialite()
+    if deny is None:
+        r.note('liste personnelle .privacy-denylist absente : seuls les contrôles génériques de confidentialité sont appliqués')
+    listes, codes = set(), set()
+    for x in data['packs']:
+        if not isinstance(x, dict):
+            r.ecart('entrée du catalogue mal formée')
+            continue
+        code, fichier, version = P.dossier_du_code(x.get('code')), str(x.get('fichier') or ''), x.get('version')
+        if not code or not re.fullmatch(r'[A-Za-z0-9._-]{1,80}\.zip', fichier) or not isinstance(version, int) or isinstance(version, bool) \
+                or not P.EMPREINTE_RX.fullmatch(str(x.get('empreinte') or '')):
+            r.ecart('entrée du catalogue mal formée : %s' % (fichier or code or '?'))
+            continue
+        if code in codes:
+            r.ecart('%s : listé deux fois dans le catalogue' % code)
+        codes.add(code)
+        listes.add(fichier)
+        f = dossier / fichier
+        if not f.is_file():
+            r.ecart('%s : archive absente' % fichier)
+            continue
+        octets = f.read_bytes()
+        empreinte = 'sha256:' + hashlib.sha256(octets).hexdigest()
+        if empreinte != x['empreinte']:
+            r.ecart('%s : empreinte différente de celle du catalogue' % fichier)
+            continue
+        try:
+            fichiers = P.lire_archive(octets)
+        except Exception as ex:   # noqa: BLE001 — Stop ou erreur de lecture : écart nommé
+            r.ecart('%s : archive refusée (%s)' % (fichier, ex))
+            continue
+        try:
+            entete = json.loads(fichiers['pack.json'].decode('utf-8'))
+        except (ValueError, UnicodeDecodeError):
+            r.ecart('%s : pack.json illisible' % fichier)
+            continue
+        if P.dossier_du_code(entete.get('code')) != code:
+            r.ecart('%s : code du pack différent de celui du catalogue' % fichier)
+            continue
+        res = P.analyser(code, fichiers, 'importe')
+        if not P._complet(res):
+            r.ecart('%s : pack invalide ou incomplet (%s)' % (fichier, '; '.join(res['erreurs'][:2]) or 'pièce écartée'))
+            continue
+        if res['version'] != version:
+            r.ecart('%s : version %s dans le pack, %s dans le catalogue' % (fichier, res['version'], version))
+            continue
+        reg = registre.get(code)
+        if reg is None:
+            r.note('%s : absent du registre de routage (aucune tâche routée vers ce droit)' % code)
+        elif reg.get('version') != version or reg.get('archive') != empreinte or reg.get('manifest') != P.empreinte_piece(fichiers['pack.json']):
+            r.ecart('%s : version ou empreintes différentes du registre de routage (routage56122.json)' % code)
+            continue
+        problemes = []
+        for nom, contenu in sorted(fichiers.items()):
+            texte = re.sub(r'sha256:[0-9a-f]{64}', 'sha256:…', contenu.decode('utf-8', 'replace'))   # empreintes : pas des numéros de téléphone
+            problemes += ['%s : %s' % (nom, p) for p in sorted(set(scan_text('packs/%s/%s' % (code, nom), texte, deny)))]
+        if problemes:
+            r.ecart('%s : confidentialité : %s' % (fichier, ' | '.join(problemes[:3])))
+            continue
+        sig = f.with_name(f.name + '.sig')
+        if sig.is_file():
+            try:
+                P._signature_valide(octets, sig.read_bytes(), signataires)
+            except Exception as ex:   # noqa: BLE001
+                r.ecart('%s : signature refusée (%s)' % (fichier, ex))
+                continue
+            r.ok('%s : v%d, %d pièce(s), signature valide' % (fichier, version, len(fichiers)))
+        else:
+            r.ok('%s : v%d, %d pièce(s), non signé' % (fichier, version, len(fichiers)))
+    for f in sorted(dossier.glob('*.zip')):
+        if f.name not in listes:
+            r.ecart('%s : archive hors catalogue (ni signée ni publiée)' % f.name)
+    sig = dossier / 'packs-catalogue.json.sig'
+    if sig.is_file():
+        try:
+            P.verifier_catalogue(corps, sig.read_bytes(), signataires)
+            r.ok('packs-catalogue.json : signature valide')
+        except Exception as ex:   # noqa: BLE001
+            r.ecart('packs-catalogue.json : signature refusée (%s)' % ex)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description='Banc d’essai des packs de droit (aucun réseau).')
     ap.add_argument('--racine', default=str(P.RACINE))
     ap.add_argument('--strict', action='store_true', help='une pièce du lot CJ sans empreinte compte comme un écart')
     ap.add_argument('--empreintes', action='store_true', help='inscrit les empreintes des pièces présentes dans chaque pack.json')
+    ap.add_argument('--distribution', metavar='DOSSIER', help='5.6.122 (CJ2) : contrôle avant signature d’un dossier de distribution '
+                    '(packs-catalogue.json et archives) ; rien n’est écrit')
+    ap.add_argument('--signataires', metavar='FICHIER', help='avec --distribution : clés autorisées pour vérifier les .sig (défaut : clé des versions)')
     a = ap.parse_args(argv)
+    if a.distribution:
+        r = Rapport()
+        verifier_distribution(a.distribution, r, a.signataires)
+        print('\n'.join(r.lignes))
+        print('\n%s : %d écart(s).' % ('Distribution des packs conforme' if not r.ecarts else 'Distribution des packs en échec', r.ecarts))
+        return 1 if r.ecarts else 0
     if a.empreintes:
         ecrire_empreintes(a.racine)
         return 0

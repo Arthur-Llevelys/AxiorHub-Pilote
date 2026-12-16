@@ -1,0 +1,26 @@
+/* AxiorHub 5.6.122 (lot AGD) — carte « Événement à inscrire » du panneau de l'assistant : compacte, la proposition d'abord ; aucun cadre
+   d'accord, de périmètre ou d'échanges (aucun modèle n'est appelé). */
+#ws-ai-dock .ag122-carte { border-inline-start: 3px solid var(--cds-support-success, #24a148); padding-inline-start: .625rem; }
+#ws-ai-dock .ag122-carte .ag122-badge { background: var(--ui-succes-doux, #defbe6); border-radius: .25rem; color: var(--cds-text-primary, #161616);
+  font-size: .75rem; font-weight: 600; padding: .0625rem .375rem; white-space: nowrap; }
+#ws-ai-dock .ag122-carte .ag122-question { font-weight: 400; color: var(--cds-text-secondary, #525252); font-size: .8125rem; overflow-wrap: anywhere; }
+#ws-ai-dock .ag122-form { display: grid; gap: .375rem; margin: .25rem 0 0; }
+#ws-ai-dock .ag122-form label { display: grid; gap: .125rem; font-size: .8125rem; color: var(--cds-text-secondary, #525252); }
+#ws-ai-dock .ag122-form input, #ws-ai-dock .ag122-form select, #ws-ai-dock .ag122-form textarea { font: inherit; font-size: .875rem; min-inline-size: 0;
+  inline-size: 100%; box-sizing: border-box; }
+#ws-ai-dock .ag122-form .ag122-titre input { font-weight: 600; }
+#ws-ai-dock .ag122-form .ag122-ligne { display: grid; gap: .375rem; grid-template-columns: minmax(8.5rem, 1.4fr) minmax(5.5rem, 1fr) minmax(6rem, 1fr); }
+#ws-ai-dock .ag122-form .ag122-plus summary { cursor: pointer; font-size: .8125rem; color: var(--cds-text-secondary, #525252); }
+#ws-ai-dock .ag122-form .ag122-plus label { margin-top: .25rem; }
+#ws-ai-dock .ag122-carte .ag122-verifier { color: var(--cds-text-secondary, #525252); font-size: .8125rem; font-style: italic; margin: 0; }
+#ws-ai-dock .ag122-carte .ag122-dossier { font-size: .8125rem; margin: 0; }
+#ws-ai-dock .ag122-carte .ag122-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .25rem; }
+#ws-ai-dock .ag122-carte .ag122-etat { color: var(--cds-text-secondary, #525252); font-size: .8125rem; margin: .125rem 0 0; min-block-size: 1em; }
+#ws-ai-dock .ag122-carte .ag122-fait p { margin: .125rem 0; }
+#ws-ai-dock .ag122-carte .ag122-ok { color: var(--cds-text-primary, #161616); }
+#ws-ai-dock .ag122-carte .ag122-quand { font-size: .875rem; }
+#ws-ai-dock .ag122-carte[data-ag122-etat=annule] .ag122-ok { color: var(--cds-text-secondary, #525252); text-decoration: line-through; }
+#ws-ai-dock .ag122-carte .ag122-suites { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; margin-top: .375rem; }
+#ws-ai-dock .ag122-carte .ag122-suites[hidden] { display: none; }
+#ws-ai-dock .ag122-carte .ag122-ensuite { font-size: .8125rem; color: var(--cds-text-secondary, #525252); }
+@media (max-width: 30rem) { #ws-ai-dock .ag122-form .ag122-ligne { grid-template-columns: 1fr 1fr; } }

@@ -7,6 +7,7 @@ prompt de 60 000 caractères, puis contrôle par un second modèle. Ce module fo
 - **une voie rapide** : un fil du worker 1 ne traite que les questions (``INTERACTIVE``), quelle que soit la file ; il interroge la base
   en lecture seule toutes les 0,5 s ;
 - **la priorité sur le modèle** : pendant une question, les travaux automatiques attendent avant leur prochain appel au modèle (90 s au plus) ;
+  5.6.122 : les missions non interactives de l'avocat aussi (même borne, entre deux appels seulement) ;
 - **un contexte réduit** : seuls les passages utiles partent au modèle ; pièces jointes choisies par pertinence (BM25) ;
 - **des replis** : délai court sur le modèle, puis réponse extractive (passages trouvés, sans rédaction, annoncée comme telle) ; recherche
   juridique bornée ; recherche sans IA disponible en quelques millisecondes pour l'affichage immédiat.
@@ -23,7 +24,7 @@ import time
 
 from .common import Stop, fold
 
-INTERACTIVE = ('assistant_answer', 'office_analysis5684')   # 5.6.84 : l'avocat attend dans l'éditeur
+INTERACTIVE = ('assistant_answer', 'office_analysis5684', 'vue_scindee56122')   # 5.6.84 : l'avocat attend dans l'éditeur
 LANE_ID = 'rapide'
 FLAG = 'interactif5680.flag'
 FLAG_MAX_AGE = 240            # un drapeau plus ancien (processus arrêté en pleine réponse) n'a plus d'effet
@@ -100,10 +101,34 @@ def busy(state_dir):
         return False
 
 
+def _mission_de_l_avocat(job):
+    """5.6.122 : travail non interactif demandé par l'avocat (origine « user », hors questions servies par la voie rapide) : il cède aussi
+    le passage à une question en cours, entre deux appels au modèle. Lu une fois par travail (base en lecture seule) ; illisible : non."""
+    if 'cede56122' in job:
+        return job['cede56122']
+    cede = False
+    if job.get('job_id'):
+        try:
+            path = Path(job['state_dir']) / 'desk.sqlite3'
+            db = sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True, timeout=1)
+            try:
+                row = db.execute('SELECT kind,origin FROM jobs WHERE id=?', (job['job_id'],)).fetchone()
+            finally:
+                db.close()
+            cede = bool(row) and row[1] == 'user' and row[0] not in INTERACTIVE
+        except (sqlite3.Error, OSError, ValueError):
+            cede = False
+    job['cede56122'] = cede
+    return cede
+
+
 def yield_to_questions(job, sleep=time.sleep, max_seconds=YIELD_MAX_SECONDS):
     """Un travail automatique attend qu'une question en cours soit servie, avant son prochain appel au modèle. Le temps est borné : un
-    travail de fond n'est jamais bloqué durablement. Retourne le nombre de secondes attendues."""
-    if not job or not job.get('automatic') or not job.get('state_dir'):
+    travail de fond n'est jamais bloqué durablement. Retourne le nombre de secondes attendues. 5.6.122 : les missions non interactives de
+    l'avocat (origine « user ») cèdent aussi, avec la même borne ; jamais un appel en cours n'est interrompu."""
+    if not job or not job.get('state_dir'):
+        return 0
+    if not job.get('automatic') and not (busy(job['state_dir']) and _mission_de_l_avocat(job)):
         return 0
     waited = 0
     while waited < max_seconds and busy(job['state_dir']):

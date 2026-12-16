@@ -250,5 +250,52 @@
       }).catch(() => afficher({}, false, t)).finally(() => { enCours = false; form.removeAttribute('aria-busy'); });
     });
   }
+  // Activité récente, chargée après le rendu. Ne jamais bloquer les autres cartes.
+  const suivi = u.querySelector('[data-revue122-accueil]');
+  if (suivi && racine.fetch) {
+    const route = suivi.dataset.revue122Accueil;
+    const erreur = () => {
+      suivi.hidden = false;
+      suivi.textContent = 'Suivi des pièces indisponible. Vérifiez le dossier.';
+    };
+    racine.fetch(route + 'alertes', {credentials: 'same-origin', cache: 'no-store'})
+      .then(r => r.ok ? r.json() : Promise.reject(new Error()))
+      .then(d => {
+        if (!d.lignes.length && !d.partiel) return;
+        suivi.hidden = false;
+        suivi.appendChild(el('h2', '', 'Pièces à rapprocher de vos projets Word'));
+        const etat = el('p', 'ax-muted', d.partiel ? 'Liste partielle des travaux récents.' : 'D’après l’index du cabinet. Les documents restent inchangés.');
+        etat.setAttribute('role','status');
+        suivi.appendChild(etat);
+        d.lignes.forEach(item => {
+          const ligne = el('div', 'v122-alerte');
+          const nom = el('span', '', item.type + ' · ' + item.nom + ' → ' + item.projet);
+          const voir = lien(item.ouvrir, item.disponible ? 'Comparer' : 'Vérifier la lecture');
+          const vu = el('button', 'ax-btn ghost', 'Marquer comme lu');
+          vu.type = 'button';
+          vu.title = 'Retirer cette alerte. Aucun document ne sera validé.';
+          vu.addEventListener('click', () => {
+            vu.disabled = true;
+            poster(route + 'vu', {id:item.session, repere:item.repere}).then(({ok,d: reponse}) => {
+              if (!ok || !reponse.ok) throw new Error();
+              ligne.remove();
+              etat.textContent = 'Alerte retirée. Le projet reste à valider.' + (d.partiel ? ' Rechargez la page pour voir la suite.' : '');
+            }).catch(() => { vu.disabled = false; (ligne.querySelector('[role=status]') || etat).textContent = 'Alerte non classée. Actualisez la page.'; });
+          });
+          ligne.append(nom, voir, vu);
+          const cartes = item.reprise ? u.querySelectorAll('[data-u121-carte="decider"] a[href]') : [];
+          const carte = Array.from(cartes).find(a => a.getAttribute('href') === item.reprise);
+          if (carte && carte.closest('li')) {
+            nom.textContent = item.projet;
+            const retour = el('span', 'ax-muted', '');
+            retour.setAttribute('role','status');
+            ligne.append(retour);
+            carte.closest('li').append(ligne);
+          } else suivi.appendChild(ligne);
+        });
+        if (!d.partiel && !suivi.querySelector('.v122-alerte')) suivi.hidden = true;
+      }).catch(erreur);
+  }
+
   racine.axiorhubAujourdhui121 = {texteResume, ouvrir: oui => ouvrir(Boolean(oui)), zooms: () => zooms};   // essais (aucun effet de plus)
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1,0 +1,22 @@
+/* AxiorHub 5.6.122 (lot MT5) — carte « Acte à préparer sur votre modèle » du panneau de l'assistant */
+#ws-ai-dock .mt122-carte { border-inline-start: 3px solid var(--cds-interactive, #0f62fe); padding-inline-start: .625rem; }
+#ws-ai-dock .mt122-carte .mt122-badge { background: var(--cds-highlight, #d0e2ff); border-radius: .25rem; color: var(--cds-text-primary, #161616);
+  font-size: .75rem; font-weight: 600; padding: .0625rem .375rem; white-space: nowrap; }
+#ws-ai-dock .mt122-carte .mt122-question { font-weight: 400; color: var(--cds-text-secondary, #525252); font-size: .8125rem; overflow-wrap: anywhere; }
+#ws-ai-dock .mt122-form { display: grid; gap: .375rem; margin: .25rem 0 0; }
+#ws-ai-dock .mt122-form label { display: grid; gap: .125rem; font-size: .8125rem; color: var(--cds-text-secondary, #525252); }
+#ws-ai-dock .mt122-form input, #ws-ai-dock .mt122-form select, #ws-ai-dock .mt122-form textarea { font: inherit; font-size: .875rem; min-inline-size: 0;
+  inline-size: 100%; box-sizing: border-box; }
+#ws-ai-dock .mt122-form .mt122-ligne { display: grid; gap: .375rem; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
+#ws-ai-dock .mt122-form .mt122-modele { margin: 0; font-size: .8125rem; overflow-wrap: anywhere; }
+#ws-ai-dock .mt122-form .mt122-formulaire summary { cursor: pointer; font-size: .8125rem; color: var(--cds-text-secondary, #525252); }
+#ws-ai-dock .mt122-form .mt122-champs { display: grid; gap: .375rem; margin-top: .25rem; max-block-size: 24rem; overflow: auto; }
+#ws-ai-dock .mt122-form .mt122-source { font-size: .75rem; font-style: italic; color: var(--cds-text-secondary, #525252); }
+#ws-ai-dock .mt122-form .mt122-rempli textarea { border-inline-start: 3px solid var(--cds-support-success, #24a148); }
+#ws-ai-dock .mt122-carte .mt122-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .25rem; }
+#ws-ai-dock .mt122-carte .mt122-etat { color: var(--cds-text-secondary, #525252); font-size: .8125rem; margin: .125rem 0 0; }
+#ws-ai-dock .mt122-form .mt122-faits summary { cursor: pointer; font-size: .8125rem; color: var(--cds-text-secondary, #525252); }
+#ws-ai-dock .mt122-form .mt122-fait-partie { margin: .25rem 0; font-size: .8125rem; display: flex; flex-wrap: wrap; gap: .25rem; align-items: center; }
+#ws-ai-dock .mt122-form .mt122-fait { font: inherit; font-size: .75rem; border: 1px solid var(--cds-border-subtle, #c6c6c6); border-radius: 1rem;
+  background: var(--cds-layer, #fff); padding: .0625rem .5rem; cursor: pointer; max-inline-size: 100%; overflow-wrap: anywhere; text-align: start; }
+#ws-ai-dock .mt122-form .mt122-fait:hover, #ws-ai-dock .mt122-form .mt122-fait:focus-visible { border-color: var(--cds-interactive, #0f62fe); }

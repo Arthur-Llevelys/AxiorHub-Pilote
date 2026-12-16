@@ -520,7 +520,8 @@ def section_bareme_html(desk, prefix, owner, role):
             e(l['id'], quote=True), n, e(l['id'], quote=True), n, e(l['libelle'], quote=True), n, '' if l['minutes'] is None else l['minutes'], n, modes, n,
             '' if l['montant_cents'] is None else e(str(l['montant_cents'] / 100), quote=True),
             '<span class="fa121-confirme">confirmée</span>' if l.get('confirme') and b['confirme'] else '<span class="fa121-a-confirmer">à confirmer</span>', n)
-    intervenants = ''.join('<li>%s : %s ⟦HT⟧ <label class="fa121-case"><input type="hidden" name="taux_%s" value="%s"></label></li>' % (
+    # 5.6.122 : champ visible et modifiable pour chaque intervenant (vide = taux retiré), quel que soit l'identifiant du compte
+    intervenants = ''.join('<li>%s : %s ⟦HT⟧ <label class="fa121-case">Taux (⟦UNITE⟧, vide pour retirer)<input name="taux_%s" value="%s" inputmode="decimal"></label></li>' % (
         e(k), e(_m(v)), e(k, quote=True), e(str(v / 100), quote=True)) for k, v in sorted(b['taux_intervenants'].items()))
     corps = ('<div class="fa121-defile"><table class="b53-table fa121-table fa121-bareme"><thead><tr><th scope="col">Diligence</th><th scope="col">Durée par défaut (min)</th>'
              '<th scope="col">Mode</th><th scope="col">Montant par défaut (⟦UNITE⟧, forfait)</th><th scope="col">État</th><th scope="col"></th></tr></thead><tbody>%s</tbody>'

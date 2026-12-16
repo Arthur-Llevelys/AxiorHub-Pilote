@@ -1,0 +1,266 @@
+"""5.6.122 (lot RW2) : lire les paragraphes d'un document Word et y écrire des MODIFICATIONS SUIVIES (révisions Word), sans dépendance.
+
+Utilisé par la vue scindée (``vue_scindee56122``) quand aucun serveur de documents n'est installé : l'avocat donne ses instructions à gauche,
+voit le document à droite, et chaque proposition acceptée est écrite dans le fichier comme une révision que Word, LibreOffice, OnlyOffice
+ou Collabora montrent et permettent d'accepter ou de refuser :
+- insertion d'un ou plusieurs paragraphes après un paragraphe (``w:ins`` sur les passages et sur la marque de paragraphe) ;
+- remplacement d'un extrait (ancien texte en ``w:del``/``w:delText``, nouveau en ``w:ins``) — seulement dans un paragraphe simple (sans
+  lien, champ, contrôle de contenu ni révision déjà présente) ; sinon refus lisible, jamais une écriture approximative ;
+- commentaire rattaché à un paragraphe (partie ``word/comments.xml`` créée au besoin, relation et type déclarés).
+Le XML est modifié comme du texte, à l'endroit exact du paragraphe visé : tout le reste du fichier (styles, numérotation, en-têtes, images,
+autres parties de l'archive) est recopié à l'identique. Le résultat est relu (XML bien formé) avant d'être rendu.
+"""
+from datetime import datetime, timezone
+from html import unescape
+import io
+import re
+import xml.etree.ElementTree as ET
+import zipfile
+
+from .common import Stop
+
+W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
+AUTEUR = 'AxiorHub (IA)'
+TAILLE_MAX = 15 * 1024 * 1024
+DOCUMENT = 'word/document.xml'
+COMMENTAIRES = 'word/comments.xml'
+RELATIONS = 'word/_rels/document.xml.rels'
+TYPES = '[Content_Types].xml'
+REL_COMMENTAIRES = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments'
+TYPE_COMMENTAIRES = 'application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml'
+COMPLEXES = ('<w:hyperlink', '<w:fldSimple', '<w:fldChar', '<w:sdt', '<w:ins ', '<w:ins>', '<w:del ', '<w:del>', '<w:smartTag', '<w:moveFrom', '<w:moveTo',
+             '<w:customXml', '<w:object', '<mc:AlternateContent')
+_JETON = re.compile(r'<w:p(?=[\s>/])[^>]*?(/?)>|</w:p>')
+
+
+def _esc(texte):
+    return str(texte).replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+
+
+def lire(raw):
+    """(archive ouverte, XML du document) ; contrôle de taille et de forme."""
+    if not isinstance(raw, (bytes, bytearray)) or len(raw) > TAILLE_MAX:
+        raise Stop('document_word_trop_volumineux')
+    try:
+        z = zipfile.ZipFile(io.BytesIO(raw))
+        xml = z.read(DOCUMENT).decode('utf-8')
+    except (zipfile.BadZipFile, KeyError, UnicodeDecodeError):
+        raise Stop('document_word_illisible') from None
+    return z, xml
+
+
+def _spans(xml):
+    """Positions (début, fin) des paragraphes de premier niveau du corps (un paragraphe dans une zone de texte reste dans son paragraphe)."""
+    corps = xml.find('<w:body')
+    out, pile = [], []
+    for m in _JETON.finditer(xml, corps if corps >= 0 else 0):
+        if m.group(0) == '</w:p>':
+            if pile:
+                debut = pile.pop()
+                if not pile:
+                    out.append((debut, m.end()))
+        elif m.group(1) == '/':
+            if not pile:
+                out.append((m.start(), m.end()))
+        else:
+            pile.append(m.start())
+    return out
+
+
+def _segments(px):
+    """Texte du paragraphe par morceaux : normal, inséré, supprimé (révisions déjà présentes comprises)."""
+    out, etat = [], []
+    for m in re.finditer(r'<w:(ins|del)\b[^>]*?(/?)>|</w:(ins|del)>|<w:t(?:\s[^>]*)?>([^<]*)</w:t>|<w:delText(?:\s[^>]*)?>([^<]*)</w:delText>|<w:tab/>|<w:br/>', px):
+        g = m.group(0)
+        if m.group(1) and not m.group(2):
+            etat.append(m.group(1))
+        elif m.group(3):
+            if etat:
+                etat.pop()
+        elif m.group(4) is not None or m.group(5) is not None or g in ('<w:tab/>', '<w:br/>'):
+            texte = '\t' if g == '<w:tab/>' else '\n' if g == '<w:br/>' else unescape(m.group(4) if m.group(4) is not None else m.group(5))
+            genre = 'del' if 'del' in etat or m.group(5) is not None else ('ins' if 'ins' in etat else 'normal')
+            if out and out[-1]['genre'] == genre:
+                out[-1]['texte'] += texte
+            else:
+                out.append({'genre': genre, 'texte': texte})
+    return out
+
+
+def _style(px):
+    m = re.search(r'<w:pStyle w:val="([^"]+)"', px)
+    return m.group(1) if m else ''
+
+
+def paragraphes(xml):
+    out = []
+    for i, (a, b) in enumerate(_spans(xml)):
+        px = xml[a:b]
+        seg = _segments(px)
+        texte = ''.join(s['texte'] for s in seg if s['genre'] != 'del')
+        out.append({'index': i, 'debut': a, 'fin': b, 'xml': px, 'texte': texte, 'segments': seg, 'style': _style(px),
+                    'simple': not any(c in px for c in COMPLEXES)})
+    return out
+
+
+def blocs(raw):
+    """Blocs au format du pont (``block_id``, ``text``, ``patchable``) pour la préparation des propositions ; paragraphes vides écartés."""
+    _z, xml = lire(raw)
+    return [{'block_id': 'b%d' % p['index'], 'text': p['texte'], 'patchable': True, 'style': p['style'], 'simple': p['simple']}
+            for p in paragraphes(xml) if p['texte'].strip()]
+
+
+def _ids(texte):
+    return [int(x) for x in re.findall(r'w:id="(\d+)"', texte)]
+
+
+def _quand(quand=None):
+    return (quand or datetime.now(timezone.utc)).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+
+def _run_props(px):
+    """Mise en forme du premier passage du paragraphe (reprise pour le texte nouveau)."""
+    m = re.search(r'<w:r\b[^>]*>\s*(<w:rPr>.*?</w:rPr>)', px, re.S)
+    return m.group(1) if m else ''
+
+
+def _para_insere(ligne, rev, auteur, date, ppr=''):
+    marque = '<w:rPr><w:ins w:id="%d" w:author="%s" w:date="%s"/></w:rPr>' % (rev(), _esc(auteur), date)
+    if ppr:
+        ppr = re.sub(r'<w:rPr>.*?</w:rPr>', '', ppr, flags=re.S).replace('</w:pPr>', marque + '</w:pPr>')
+    else:
+        ppr = '<w:pPr>%s</w:pPr>' % marque
+    return ('<w:p>%s<w:ins w:id="%d" w:author="%s" w:date="%s"><w:r><w:t xml:space="preserve">%s</w:t></w:r></w:ins></w:p>'
+            % (ppr, rev(), _esc(auteur), date, _esc(ligne)))
+
+
+def _remplacer(px, attendu, nouveau, rev, auteur, date):
+    """Paragraphe simple : tous ses passages supprimés en révision, puis le texte modifié inséré en révision (mise en forme du premier passage)."""
+    debut_runs = re.search(r'<w:r[\s>]', px)
+    fin = px.rfind('</w:p>')
+    if not debut_runs:
+        raise Stop('paragraphe_sans_texte')
+    texte = ''.join(s['texte'] for s in _segments(px) if s['genre'] != 'del')
+    if texte.count(attendu) != 1:
+        raise Stop('texte_change')
+    zone = px[debut_runs.start():fin]
+    seuls = re.findall(r'<w:r\b[^>]*>.*?</w:r>', zone, re.S)
+    if len(seuls) == 1 and zone.strip() == seuls[0].strip() and '<w:tab/>' not in zone and '<w:br/>' not in zone:
+        # un seul passage : seul l'extrait change (avant, ancien barré, nouveau inséré, après), même mise en forme
+        rpr = _run_props(px)
+        avant, apres = texte.split(attendu, 1)
+        run = lambda t: '<w:r>%s<w:t xml:space="preserve">%s</w:t></w:r>' % (rpr, _esc(t)) if t else ''
+        return (px[:debut_runs.start()] + run(avant)
+                + '<w:del w:id="%d" w:author="%s" w:date="%s"><w:r>%s<w:delText xml:space="preserve">%s</w:delText></w:r></w:del>' % (rev(), _esc(auteur), date, rpr, _esc(attendu))
+                + '<w:ins w:id="%d" w:author="%s" w:date="%s"><w:r>%s<w:t xml:space="preserve">%s</w:t></w:r></w:ins>' % (rev(), _esc(auteur), date, rpr, _esc(nouveau))
+                + run(apres) + px[fin:])
+    supprime = re.sub(r'<w:t(\s[^>]*)?>', lambda m: '<w:delText%s>' % (m.group(1) or ' xml:space="preserve"'), zone).replace('</w:t>', '</w:delText>')
+    rpr = _run_props(px)
+    ajout = texte.replace(attendu, nouveau, 1)
+    return (px[:debut_runs.start()] + '<w:del w:id="%d" w:author="%s" w:date="%s">%s</w:del>' % (rev(), _esc(auteur), date, supprime)
+            + '<w:ins w:id="%d" w:author="%s" w:date="%s"><w:r>%s<w:t xml:space="preserve">%s</w:t></w:r></w:ins>' % (rev(), _esc(auteur), date, rpr, _esc(ajout))
+            + px[fin:])
+
+
+def _commenter(px, cid):
+    ppr = re.search(r'<w:pPr>.*?</w:pPr>|<w:pPr/>', px, re.S)
+    ouverture = re.match(r'<w:p\b[^>]*>', px)
+    if px.endswith('/>'):   # paragraphe vide auto-fermant
+        return px[:-2] + '><w:commentRangeStart w:id="%d"/><w:commentRangeEnd w:id="%d"/><w:r><w:commentReference w:id="%d"/></w:r></w:p>' % (cid, cid, cid)
+    pos = ppr.end() if ppr else ouverture.end()
+    fin = px.rfind('</w:p>')
+    return (px[:pos] + '<w:commentRangeStart w:id="%d"/>' % cid + px[pos:fin] + '<w:commentRangeEnd w:id="%d"/><w:r><w:commentReference w:id="%d"/></w:r>' % (cid, cid)
+            + px[fin:])
+
+
+def appliquer(raw, operations, auteur=AUTEUR, quand=None):
+    """Applique des opérations du pont (``action``, ``block_id`` = « b<index> », ``expected``, ``replacement``) en révisions Word ; rend les octets.
+    Chaque ancre est relue : un paragraphe changé, absent ou complexe (pour un remplacement) arrête tout, rien n'est écrit."""
+    z, xml = lire(raw)
+    paras = {'b%d' % p['index']: p for p in paragraphes(xml)}
+    date = _quand(quand)
+    parties = {n: z.read(n) for n in z.namelist()}
+    commentaires = parties.get(COMMENTAIRES, b'').decode('utf-8')
+    compteur = [max(_ids(xml) + _ids(commentaires) + [0])]
+
+    def rev():
+        compteur[0] += 1
+        return compteur[0]
+    changements = {}       # index du paragraphe → [XML du paragraphe visé, paragraphes insérés après lui]
+    nouveaux_commentaires = []
+    for op in operations:
+        p = paras.get(str(op.get('block_id') or ''))
+        if p is None:
+            raise Stop('ancre_absente')
+        action, attendu, texte = op.get('action'), str(op.get('expected') or ''), str(op.get('replacement') or '')
+        cible = changements.setdefault(p['index'], [p['xml'], ''])
+        if action == 'replace_text':
+            if not p['simple']:
+                raise Stop('paragraphe_complexe')
+            if not attendu or p['texte'].count(attendu) != 1:
+                raise Stop('texte_change')
+            cible[0] = _remplacer(cible[0], attendu, texte, rev, auteur, date)
+        elif action in ('insert_after_block', 'add_comment'):
+            if p['texte'] != attendu:
+                raise Stop('texte_change')
+            if action == 'insert_after_block':
+                ppr = re.search(r'<w:pPr>.*?</w:pPr>', p['xml'], re.S)
+                corps = ppr.group(0) if ppr and not re.search(r'Heading|Titre|Title', ppr.group(0)) and '<w:numPr>' not in ppr.group(0) else ''
+                cible[1] += ''.join(_para_insere(ligne, rev, auteur, date, corps) for ligne in texte.split('\n'))
+            else:
+                cid = rev()
+                cible[0] = _commenter(cible[0], cid)
+                nouveaux_commentaires.append('<w:comment w:id="%d" w:author="%s" w:date="%s" w:initials="IA"><w:p><w:r><w:t xml:space="preserve">%s</w:t></w:r></w:p></w:comment>'
+                                             % (cid, _esc(auteur), date, _esc(texte)))
+        else:
+            raise Stop('commande_invalide')
+    morceaux, pos = [], 0
+    for p in sorted(paras.values(), key=lambda x: x['debut']):
+        if p['index'] in changements:
+            morceaux.append(xml[pos:p['debut']])
+            morceaux.extend(changements[p['index']])
+            pos = p['fin']
+    morceaux.append(xml[pos:])
+    xml2 = ''.join(morceaux)
+    parties[DOCUMENT] = xml2.encode('utf-8')
+    if nouveaux_commentaires:
+        if not commentaires:
+            commentaires = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:comments xmlns:w="%s"></w:comments>' % W)
+        parties[COMMENTAIRES] = commentaires.replace('</w:comments>', ''.join(nouveaux_commentaires) + '</w:comments>').encode('utf-8')
+        rels = parties.get(RELATIONS, b'').decode('utf-8')
+        if rels and REL_COMMENTAIRES not in rels:
+            n = max([int(x) for x in re.findall(r'Id="rId(\d+)"', rels)] + [0]) + 1
+            parties[RELATIONS] = rels.replace('</Relationships>', '<Relationship Id="rId%d" Type="%s" Target="comments.xml"/></Relationships>' % (n, REL_COMMENTAIRES)).encode('utf-8')
+        types = parties.get(TYPES, b'').decode('utf-8')
+        if types and '/word/comments.xml' not in types:
+            parties[TYPES] = types.replace('</Types>', '<Override PartName="/word/comments.xml" ContentType="%s"/></Types>' % TYPE_COMMENTAIRES).encode('utf-8')
+    for nom in (DOCUMENT, COMMENTAIRES, RELATIONS, TYPES):
+        if nom in parties:
+            try:
+                ET.fromstring(parties[nom])
+            except ET.ParseError:
+                raise Stop('document_word_resultat_invalide') from None
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as dest:
+        for info in z.infolist():
+            dest.writestr(info, parties[info.filename])
+        for nom in parties:
+            if nom not in z.namelist():
+                dest.writestr(nom, parties[nom])
+    return out.getvalue()
+
+
+def apercu(raw):
+    """Paragraphes à afficher (style, morceaux normal / inséré / supprimé, commentaires de l'IA)."""
+    z, xml = lire(raw)
+    try:
+        com = z.read(COMMENTAIRES).decode('utf-8')
+    except KeyError:
+        com = ''
+    textes = {int(i): unescape(re.sub(r'<[^>]+>', '', t)) for i, t in re.findall(r'<w:comment w:id="(\d+)"[^>]*>(.*?)</w:comment>', com, re.S)}
+    out = []
+    for p in paragraphes(xml):
+        ids = [int(x) for x in re.findall(r'<w:commentReference w:id="(\d+)"', p['xml'])]
+        out.append({'id': 'b%d' % p['index'], 'style': p['style'], 'titre': bool(re.search(r'Heading|Titre|Title', p['style'])),
+                    'segments': p['segments'], 'commentaires': [textes[i] for i in ids if i in textes]})
+    return out

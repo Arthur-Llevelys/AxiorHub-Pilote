@@ -77,6 +77,12 @@ ICONE_RAPIDE = ('<svg class="v119-ico rr121-ico" viewBox="0 0 24 24" aria-hidden
                 'stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 10.5 12 5l5.5 5.5"/><path d="M6.5 16 12 10.5l5.5 5.5"/>'
                 '<path d="M9 19.5v1.5M12 18.5v3M15 19.5v1.5" stroke-width="1.5"/></svg>')
 TITRE_RAPIDE = 'Réponse rapide (Ctrl+Maj+Entrée)'
+# 5.6.122 : « Réfléchir » — ampoule ; bascule de la mission (aria-pressed, éteinte par défaut ; v56119-forcages.js l'envoie dans « forcages »)
+ICONE_REFLECHIR = ('<svg class="v119-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" '
+                   'stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/>'
+                   '<path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3Z"/></svg>')
+LIBELLE_REFLECHIR = 'Réfléchir'
+TITRE_REFLECHIR = 'Réflexion approfondie pour une instruction complexe : plus lent'
 TITRE_DOCUMENTS = 'Joindre des documents (20 au plus)'
 TITRE_ENVOYER = 'Envoyer l’instruction'
 
@@ -162,6 +168,7 @@ def assistant_dock(prefix, csrf, matters, path, audio_enabled, selected_matter='
       '<input type="file" multiple id="ws-ai-file" aria-label="'+TITRE_DOCUMENTS+'" accept=".pdf,.docx,.txt,.md,.csv,.odt,.eml,.zip"></label>'
       '<button type="button" id="ws-ai-talk" class="ws-ai-wave v119-icone" aria-controls="ws-ai-voice" aria-expanded="false" aria-label="Conversation vocale"'+('' if audio_enabled else ' disabled')+' title="Conversation vocale en temps réel : parlez, l’assistant répond à voix haute ; parlez pour l’interrompre">'+vague+'</button>'
       '<button type="button" id="ws-ai-general" class="ws-ai-general v119-icone" aria-pressed="false" aria-label="Question générale (sans dossier)" title="Question générale : sans dossier, sans pièce jointe et sans historique">'+ICONE_GENERAL+'</button>'
+      '<button type="button" id="ws-ai-reflechir" class="ax122-reflechir v119-icone" aria-pressed="false" aria-label="'+LIBELLE_REFLECHIR+'" title="'+TITRE_REFLECHIR+'">'+ICONE_REFLECHIR+'</button>'   # 5.6.122
       +_roue56119()+   # 5.6.119 (lot E1) : roue crantée « Forcer l’IA, les compétences ou les connecteurs », juste avant l’envoi
       '<button type="button" id="ws-ai-rapide" class="ws-ai-rapide v119-icone" aria-label="'+TITRE_RAPIDE+'" title="'+TITRE_RAPIDE+'">'+ICONE_RAPIDE+'</button>'   # 5.6.121 (lot RR)
       '<button type="button" id="ws-ai-send" class="ws-ai-send v119-envoyer" aria-label="'+TITRE_ENVOYER+'" title="'+TITRE_ENVOYER+' (Ctrl+Entrée)">'+ICONE_ENVOYER+'</button></div>'
@@ -242,6 +249,9 @@ def enhance(html,prefix,csrf,audio_enabled,matters=None,path='',selected_matter=
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56119-forcages.js"></script>'   # 5.6.119 (lot E1) : roue crantée (panneau, pastille, rappel) ; avant v567.js (window.AX119F lu à l'envoi)
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v567.js"></script>'
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56121-rapide.js"></script>'   # 5.6.121 (lot RR) : « Réponse rapide » du panneau (flux en direct, Arrêter, Approfondir)
+    head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56122-agenda-ia.js"></script>'   # 5.6.122 (lot AGD) : « inscris dans mon agenda … » — carte « Événement à inscrire » avant toute mission
+    head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56122-derogation.js"></script>'   # 5.6.122 (lot IE) : « Confier quand même, sous ma responsabilité » sous le refus de confidentialité
+    head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56122-actes.js"></script>'   # 5.6.122 (lot MT5) : « prépare les statuts de… » — carte « Acte à préparer sur votre modèle » (après l'agenda : une demande refusée par l'un passe à l'autre)
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56108-accueil.js"></script>'   # 5.6.108 (lot A) : reçu des demandes, « Actuellement » sans faux zéro
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56113-ordalie-agent.js"></script>'   # 5.6.113 (lot 12) : mission Ordalie en cours dans la fenêtre de l'agent (question, progression, résultat)
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56108-conseil.js"></script>'   # 5.6.108 (lot K) : « Demander l'avis du conseil » (volet, consultation), annonce puis confirmation

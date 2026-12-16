@@ -271,6 +271,11 @@ def redirection(config, prefix, path, args):
     """``/`` sans paramètre d'un cabinet neuf → premier écran (raccord de ``web440.route``) ; sinon None."""
     if path != '/' or args or not a_montrer(config):
         return None
+    try:   # 5.6.122 (AD6) : un cabinet neuf démarre sur le socle (messagerie, dossiers, rédaction, agenda et délais)
+        from .socle56122 import initialiser
+        initialiser(config)
+    except Exception:   # noqa: BLE001 — le premier écran passe avant ce réglage
+        pass
     return prefix + PAGE
 
 
@@ -432,6 +437,23 @@ def _go(x):
         return '?'
 
 
+# 5.6.122 (AD15) : ce que ce poste permet, écrit noir sur blanc (même texte que docs/CHOIX-MODELE-IA.md) ; un service externe n'est
+# jamais activé d'ici : il se relie dans Paramètres › IA, avec l'accord du cabinet
+_EXTERNE = ('Pour la rédaction longue et l’analyse fine, si cela ne suffit pas, reliez un abonnement (ChatGPT, Mistral) ou une clé d’API '
+            '(Claude, OpenRouter) dans Paramètres › IA, en choisissant l’option de non-conservation des données quand le fournisseur la propose ; '
+            'les textes envoyés sont pseudonymisés.')
+CONSEILS = {
+    'legere': 'Ce poste fait tourner un modèle d’environ 9 milliards de paramètres : bien pour les courriels, les résumés, le tri et les '
+              'brouillons courts. ' + _EXTERNE,
+    'moyenne': 'Ce poste fait tourner un modèle jusqu’à 14 milliards de paramètres : bien pour la plupart des courriers, notes et projets. ' + _EXTERNE,
+    'forte': 'Ce poste fait tourner les grands modèles locaux (24 à 35 milliards de paramètres) : rédaction longue et analyse fine sur le '
+             'poste, sans rien envoyer à l’extérieur.',
+    'trop_faible': 'Ce poste n’a pas assez de mémoire pour un modèle local utile : utilisez l’IA du serveur du cabinet, ou reliez un abonnement '
+                   '(ChatGPT, Mistral) ou une clé d’API (Claude, OpenRouter) avec l’option de non-conservation des données.',
+    'inconnue': 'Machine non mesurée : « Configurer l’IA locale » mesure la mémoire et propose le bon modèle.',
+}
+
+
 def mesurer(desk):
     """Mesure de la machine (sans réseau), mode recommandé et installation proposée. Jamais d'exception."""
     from . import ia_locale56108 as L
@@ -448,7 +470,7 @@ def mesurer(desk):
     out = {'classe': classe, 'mode': mode, 'mode_libelle': libelles.get(mode, mode), 'trop_faible': trop_faible,
            'ram': _go(ram) if ram else '', 'vram': _go(vram) if vram else '', 'disque': _go(m.get('disque_libre_go')) if m.get('disque_libre_go') else '',
            'cartes': [str(c.get('nom') or '')[:80] for c in (m.get('cartes') or []) if isinstance(c, dict)][:4], 'explication': str(m.get('explication') or ''),
-           'installation': None}
+           'installation': None, 'conseil': CONSEILS.get(mode, '')}
     if trop_faible:
         return out
     try:

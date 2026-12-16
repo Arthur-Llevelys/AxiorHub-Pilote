@@ -2,7 +2,7 @@
  "schema": 1,
  "piece": "pack",
  "code": "GB-EAW",
- "version": 1,
+ "version": 2,
  "libelles": {
   "fr": "Droit anglais (Angleterre et pays de Galles)",
   "en": "Law of England and Wales",
@@ -26,14 +26,56 @@
    "nature": "correspondance",
    "langue": "en",
    "statut_relecture": "non relu"
+  },
+  "trames/demand.txt": {
+   "titre": "Letter before claim – England and Wales",
+   "langue": "en",
+   "nature": "correspondance",
+   "statut_relecture": "non relu"
+  },
+  "trames/nda.txt": {
+   "titre": "Mutual confidentiality agreement – England and Wales",
+   "langue": "en",
+   "nature": "acte_juridique",
+   "statut_relecture": "non relu"
+  },
+  "trames/amendment.txt": {
+   "titre": "Amending agreement – England and Wales",
+   "langue": "en",
+   "nature": "acte_juridique",
+   "statut_relecture": "non relu"
+  },
+  "trames/review.txt": {
+   "titre": "Contract review memorandum – internal – England and Wales",
+   "langue": "en",
+   "nature": "note_interne",
+   "statut_relecture": "non relu"
+  },
+  "trames/research.txt": {
+   "titre": "Research memorandum as of two dates – England and Wales",
+   "langue": "en",
+   "nature": "consultation",
+   "statut_relecture": "non relu"
+  },
+  "trames/exhibits.txt": {
+   "titre": "Working exhibit index – England and Wales",
+   "langue": "en",
+   "nature": "note_interne",
+   "statut_relecture": "non relu"
   }
  },
  "empreintes": {
-  "cadrage.json": "sha256:2f29049fdecd209078b393278ba5cbbfe85dfc061cc5de8ff169fad928504262",
-  "metier.json": "sha256:bc6f4ac6ce3fca9276c1e8563419accd76a9fb53554c9b29f42cd3d477c8d036",
-  "playbook.json": "sha256:d064988a4143e13cabb0ce876ee30e185538e2ca434ac6ec62a1c696a99aa1c8",
-  "profil.json": "sha256:4f9a44ed6aab1a9b431d61ae7ce92102be8df9ff62bc85df5cd9c2fe326d6754",
-  "trames/client-letter.txt": "sha256:911ec6a058dfcc742511810e4dd7c51eeefda2aacbfedc75daf72ee20e0ee8ac"
+  "cadrage.json": "sha256:6b42c0f8ac36183d37ad2b5d9d3599fd9e9c80ea1539490fc9e85f911a039b5e",
+  "metier.json": "sha256:e0576a08e3632d5b92f466ada4ac690057b29cf78ba0133e8db0f0ff9316d13c",
+  "playbook.json": "sha256:2a00c43b6eb6cdd470afe3d7f7b8bb7af02233e3d29fc2216af47b1d60c4c4ea",
+  "profil.json": "sha256:41d4d6eb0f9914d5c0643b2367c86dd458b53ce96737b0817667f7c740cf3834",
+  "trames/amendment.txt": "sha256:5760f755434789cf2b763abd0f7b459d84695f3d4fe145f75b711e6a1f5ea325",
+  "trames/client-letter.txt": "sha256:911ec6a058dfcc742511810e4dd7c51eeefda2aacbfedc75daf72ee20e0ee8ac",
+  "trames/demand.txt": "sha256:74e458768fd049a1237ca345f0550e1398b5df1fb2d2138a81e04df22780b0c1",
+  "trames/exhibits.txt": "sha256:ba3cf6572801c251358e4473e56ac13b26e6531ae6ec6cb6ce11273945c2550f",
+  "trames/nda.txt": "sha256:cd5abc144de43f26825e38599cf83c9499806c396846ccb17ca98eef988ffd82",
+  "trames/research.txt": "sha256:a1a9ee41c916bacaad1abbc10422a3b9411959f2e558eef69bec28bb0dff2408",
+  "trames/review.txt": "sha256:4fbc068879a7531af2ff0e98a81b728262cd917eb7269d966f8d5e52612bbd2a"
  },
  "code_interne": "UK-EAW"
 }

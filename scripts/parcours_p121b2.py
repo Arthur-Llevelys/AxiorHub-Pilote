@@ -294,7 +294,8 @@ def p121r2_prereglages(banc, s):
     _nav().attendre_calme(p)
     verifier(p.locator('.pm121-carte').nth(1).locator('[data-pm121-pref="%s"]' % ident).count() == 1, 'préférence retirée absente de « Retirées »')
     with p.expect_navigation(timeout=int(15000 * f)):
-        p.locator('[data-pm121-pref="%s"] button' % ident).click()
+        # 5.6.122 (HV13) : la fiche de la règle a ses propres boutons ; on vise « Rétablir »
+        p.locator('[data-pm121-pref="%s"] button' % ident, has_text='Rétablir').click()
     _nav().attendre_calme(p)
     rendu = p.locator('.pm121-carte').first.locator('[data-pm121-pref="%s"]' % ident)
     verifier(rendu.count() == 1, 'préférence non rétablie')

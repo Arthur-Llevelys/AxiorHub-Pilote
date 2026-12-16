@@ -644,6 +644,26 @@ def _paquet(desk, row, client=None):
     return tampon.getvalue(), jeton
 
 
+def manifeste_controle(desk, acteur_, pid, client=None):
+    """5.6.122 (HV7) : ce qui quittera le cabinet par ce partage — octets EXACTS des versions approuvées (``octets_version``), destinataire
+    Nextcloud ou client du paquet. Rend ``(manifeste, dossier, référence)``."""
+    from .controle_envoi56122 import manifeste_fichiers
+    a = acteur(acteur_)
+    personne(desk, a)
+    row = _partage(desk, a, pid)
+    fichiers = []
+    for x in ressources(desk, row['id']):
+        item = dict(desk.db.execute('SELECT * FROM prepared_items5689 WHERE id=?', (x['item_id'],)).fetchone())
+        raw, nom = octets_version(desk, item, client, x['sha256'])
+        fichiers.append({'nom': nom, 'octets': raw})
+    nc = json.loads(row['nextcloud_destinataire'] or '{}') if row['canal'] == 'nextcloud' else {}
+    adresse = str(nc.get('id') or '') if '@' in str(nc.get('id') or '') else ''
+    m = manifeste_fichiers(fichiers, 'partage', [adresse] if adresse else (), 'Partage au client', '')
+    if nc.get('id') and not adresse:
+        m['a'] = [str(nc['id'])[:200]]
+    return m, row['matter_id'], 'partage:' + row['id']
+
+
 def confirmer(desk, acteur_, pid, data, client=None, ocs=None):
     """« Confirmer le partage » : geste d'une personne (avocat, administrateur, droit « envoyer »), version attendue, versions relues une
     dernière fois. Paquet : archive rendue UNE fois (le jeton de retour n'est conservé que haché). Nextcloud : copie de remise et lien de
@@ -654,6 +674,10 @@ def confirmer(desk, acteur_, pid, data, client=None, ocs=None):
     valideur(a)
     row = _partage(desk, a, pid)
     g.droit(desk, a, 'envoyer')
+    if row['etat'] == 'prepare':   # 5.6.122 (HV7) : « Vérifier avant remise » avant que rien ne parte (paquet ou lien)
+        from .controle_envoi56122 import exiger
+        m_hv7, mid_hv7, ref_hv7 = manifeste_controle(desk, acteur_, row['id'], client)
+        exiger(desk, m_hv7, mid_hv7, ref_hv7)
     unique = {}                                                 # paquet (il contient le jeton en clair) : rendu, jamais rangé dans le reçu
 
     def faire():
@@ -711,7 +735,7 @@ def _nextcloud(desk, a, row, client, ocs):
     jour = datetime.fromisoformat(row['expire_le']).astimezone(tz(desk)).date() - timedelta(days=1)
     out = rem.remettre(desk, a, row['matter_id'], {'cle': 'p109-' + row['id'], 'canal': 'nextcloud', 'destinataire': nc, 'identite_verifiee': True,
                                                    'fichiers': [{k: v for k, v in f.items() if k != 'sha256'} for f in fichiers], 'expiration': jour.isoformat()},
-                       client, ocs)
+                       client, ocs, controle=False)   # 5.6.122 (HV7) : déjà vérifié à la confirmation du partage
     if [f.get('sha256') for f in out.get('fichiers') or []] != [f['sha256'] for f in fichiers]:
         if out.get('share_id'):
             rem.revoquer(desk, a, out['id'], ocs)
@@ -1213,7 +1237,8 @@ def erreur(ex, statuts=STATUTS, messages=MESSAGES):
     if code.startswith('collab56121_'):   # 5.6.121 (lot CO) : partage refusé avant le dernier niveau de validation
         from .collab56121 import MESSAGES as _m121co, STATUTS as _s121co
         return sortie({'error': code, 'message': _m121co.get(code, code)}, _s121co.get(code, statut))
-    return sortie({'error': code, 'message': messages.get(code) or MESSAGES.get(code) or code.replace('_', ' ')}, statut)
+    from .controle_envoi56122 import MESSAGES as _hv7   # 5.6.122 (HV7) : vérifier avant remise
+    return sortie({'error': code, 'message': messages.get(code) or MESSAGES.get(code) or _hv7.get(code) or code.replace('_', ' ')}, statut)
 
 
 def corps(env, auth, limite):

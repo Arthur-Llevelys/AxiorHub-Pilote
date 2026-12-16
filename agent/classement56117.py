@@ -812,7 +812,7 @@ ETATS_SUIVI = {
     'a_decider': 'Réponse préparée qui attend votre décision : ouvrez « À relire ».',
     'en_cours': 'En préparation…',
     'attente': 'En attente : l’IA est en pause ou hors de ses horaires ; la préparation reprendra seule.',
-    'echec': 'La réponse n’a pas pu être préparée : rouvrez le courriel et utilisez « Répondre avec l’IA ».',
+    'echec': 'La réponse n’a pas pu être préparée : rouvrez le courriel et utilisez « Générer une réponse avec l’IA dans les projets à relire ».',
     'annule': 'Préparation annulée ou écartée.',
 }
 

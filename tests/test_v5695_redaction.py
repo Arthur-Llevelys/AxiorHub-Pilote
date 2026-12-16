@@ -244,7 +244,8 @@ class D04Envoi(base.Base):
         from agent import send490
         module = module or send490
         with patch.object(module, 'smtp_config', return_value={'host': 'smtp.example.test'}), patch.object(module, '_matter_of', return_value=MID), \
-                patch.object(self.desk, 'settings', side_effect=lambda k, d=None: True if k in ('send490:enabled', 'send5636:all_matters') else d):
+                patch.object(self.desk, 'settings', side_effect=lambda k, d=None: True if k in ('send490:enabled', 'send5636:all_matters') else
+                             (False if k == 'controle_envoi56122:actif' else d)):   # 5.6.122 (HV7) : contrôle avant remise testé à part (test_v56122_hv7)
             return module._check_sendable(self.desk, mail)
 
     def test_D04_envoi_bloque_tant_qu_un_choix_ou_un_marqueur_reste(self):

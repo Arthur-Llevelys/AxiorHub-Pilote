@@ -586,7 +586,7 @@ def _page(prefix, title, body, lead=''):
     p = e(prefix, quote=True)
     try:
         from .i18n5631 import current
-        lang = current() if current() in ('fr', 'en', 'de', 'es') else 'fr'
+        lang = current() if current() in ('fr', 'en', 'de', 'es', 'fi') else 'fr'
     except Exception:   # noqa: BLE001
         lang = 'fr'
     return ('<!doctype html><html lang="%s"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -670,7 +670,7 @@ def handle(env, auth, cfg, prefix, path):
     secure = str(auth.get('origin') or '').startswith('https://')
     query = parse_qs(env.get('QUERY_STRING') or '')
     lang_headers = []
-    if query.get('lang', [''])[0] in ('fr', 'en', 'de', 'es'):
+    if query.get('lang', [''])[0] in ('fr', 'en', 'de', 'es', 'fi'):
         from .i18n5631 import cookie_header as _lang_cookie, set_lang
         lang_headers = [_lang_cookie(query['lang'][0], prefix + '/')]
         set_lang(query['lang'][0])

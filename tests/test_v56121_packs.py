@@ -199,7 +199,7 @@ class Chargement(Base):
         r = P.charger('DE')
         self.assertEqual(r['pieces']['trames/mandantenschreiben.txt']['etat'], 'ecartee')
         self.assertIn('empreinte différente', r['pieces']['trames/mandantenschreiben.txt']['message'])
-        self.assertEqual(P.trames(None, 'DE'), [])
+        self.assertNotIn('pack:DE:mandantenschreiben', [t['id'] for t in P.trames(None, 'DE')])   # 5.6.122 : les autres trames (v2) restent servies
 
     def test_piece_sans_empreinte_ecartee_sauf_cj_livree(self):
         self.ecrire('ES', 'trames/nueva.txt', '# Nota\n{{texto}}\n')
@@ -320,11 +320,12 @@ class Adaptation(Base):
         m['a_fournir'].append('Practice directions to check (firm note, fictitious)')
         P.adapter(self.desk, ADMIN, 'GB-EAW', 'metier.json', json.dumps(m, ensure_ascii=False), 0)
         neuf = self.lire('GB-EAW', 'metier.json')                       # « mise à jour du logiciel » : nouvelle origine livrée
-        neuf['version'] = 2
+        v = self.lire('GB-EAW', 'pack.json')['version'] + 1             # 5.6.122 : indépendant de la version livrée (v2 depuis CJ2)
+        neuf['version'] = v
         neuf['taxes']['note'] = 'Taux normal (note revue, fictive).'
         self.ecrire('GB-EAW', 'metier.json', neuf)
         p = self.lire('GB-EAW', 'pack.json')
-        p['version'] = 2
+        p['version'] = v
         self.ecrire('GB-EAW', 'pack.json', p)
         reempreinter(self.racine / 'GB-EAW')
         P._CACHE.clear()
@@ -368,18 +369,19 @@ class ImportSigne(Base):
         m = self.lire('DE', 'metier.json')
         m['a_fournir'].append('Hinweis des Kabinetts (fiktiv)')
         P.adapter(self.desk, ADMIN, 'DE', 'metier.json', json.dumps(m, ensure_ascii=False), 0)
-        a = archive(self.racine / 'DE', lambda f: version_metier(f, 2, taux=True))
+        v0 = P.origine(self.desk, 'DE')['version']                     # 5.6.122 : version livrée (v2 depuis CJ2)
+        a = archive(self.racine / 'DE', lambda f: version_metier(f, v0 + 1, taux=True))
         out = P.proposer_import(self.desk, ADMIN, a, self.cle.signer(a), signataires=self.sign)
-        self.assertEqual(out['version'], 2)
+        self.assertEqual(out['version'], v0 + 1)
         self.assertTrue(any(r['piece'] == 'metier.json' and 'votre version reste en service' in r['message'] for r in out['resume']))
-        self.assertEqual(P.origine(self.desk, 'DE')['version'], 1)                       # rien d'appliqué avant l'accord
+        self.assertEqual(P.origine(self.desk, 'DE')['version'], v0)                      # rien d'appliqué avant l'accord
         with self.assertRaisesRegex(Stop, 'accord_requis'):
             P.decider_import(self.desk, ADMIN, out['id'], True, confirme=False)
         with self.assertRaisesRegex(Stop, 'role_insuffisant'):
             P.decider_import(self.desk, AVOCAT, out['id'], True, confirme=True)
         P.decider_import(self.desk, ADMIN, out['id'], True, confirme=True)
         org = P.origine(self.desk, 'DE')
-        self.assertEqual((org['version'], org['source']), (2, 'importe'))
+        self.assertEqual((org['version'], org['source']), (v0 + 1, 'importe'))
         self.assertIn('Hinweis des Kabinetts (fiktiv)', P.piece(self.desk, 'DE', 'metier.json')['a_fournir'])
         self.assertEqual(next(x for x in P.etat(self.desk, 'DE')['pieces'] if x['nom'] == 'metier.json')['etat'], 'mise_a_jour_proposee')
         with self.assertRaisesRegex(Stop, 'import_introuvable'):
@@ -388,10 +390,11 @@ class ImportSigne(Base):
             P.proposer_import(self.desk, ADMIN, a, self.cle.signer(a), signataires=self.sign)
 
     def test_refus_d_import_et_archives_piegees(self):
-        a = archive(self.racine / 'ES', lambda f: version_metier(f, 3))
+        v0 = P.origine(self.desk, 'ES')['version']
+        a = archive(self.racine / 'ES', lambda f: version_metier(f, v0 + 2))
         out = P.proposer_import(self.desk, ADMIN, a, self.cle.signer(a), signataires=self.sign)
         P.decider_import(self.desk, ADMIN, out['id'], False)
-        self.assertEqual(P.origine(self.desk, 'ES')['version'], 1)
+        self.assertEqual(P.origine(self.desk, 'ES')['version'], v0)
         for nom in ('../pack.json', 'trames/../../x.txt', '/abs.json', 'outil.py'):
             t = io.BytesIO()
             with zipfile.ZipFile(t, 'w') as z:
@@ -408,8 +411,9 @@ class ImportSigne(Base):
 
 
     def test_catalogue_signe_faux_catalogue_local(self):
-        a = archive(self.racine / 'US', lambda f: version_metier(f, 2))
-        cat = json.dumps({'format': 'axiorhub-packs-1', 'revision': 3, 'packs': [{'code': 'US', 'version': 2, 'fichier': 'US-2.zip', 'empreinte': P._sha(a)}]}).encode()
+        v0 = P.origine(self.desk, 'US')['version']
+        a = archive(self.racine / 'US', lambda f: version_metier(f, v0 + 1))
+        cat = json.dumps({'format': 'axiorhub-packs-1', 'revision': 3, 'packs': [{'code': 'US', 'version': v0 + 1, 'fichier': 'US-2.zip', 'empreinte': P._sha(a)}]}).encode()
         servis = {P.CATALOGUE_URL: cat, P.CATALOGUE_URL + '.sig': self.cle.signer(cat), P.CATALOGUE_BASE + 'US-2.zip': a,
                   P.CATALOGUE_BASE + 'US-2.zip.sig': self.cle.signer(a)}
         demandes = []
@@ -420,12 +424,12 @@ class ImportSigne(Base):
         with patch.object(P, '_local_strict', return_value=False), patch('agent.data_policy5689.exiger', return_value={'allowed': True}), \
                 patch('agent.openwebui_qualif56121._inscrire_prestataire'):
             out = P.rechercher_catalogue(self.desk, ADMIN, telecharger, self.sign)
-            self.assertEqual([(o['code'], o['version']) for o in out['offres']], [('US', 2)])
+            self.assertEqual([(o['code'], o['version']) for o in out['offres']], [('US', v0 + 1)])
             prop = P.recuperer_du_catalogue(self.desk, ADMIN, 'US', telecharger, self.sign)
             self.assertEqual(P.imports(self.desk, 'propose')[0]['source'], 'catalogue')
-            self.assertEqual(P.origine(self.desk, 'US')['version'], 1)                   # proposé seulement
+            self.assertEqual(P.origine(self.desk, 'US')['version'], v0)                  # proposé seulement
             P.decider_import(self.desk, ADMIN, prop['id'], True, confirme=True)
-            self.assertEqual(P.origine(self.desk, 'US')['version'], 2)
+            self.assertEqual(P.origine(self.desk, 'US')['version'], v0 + 1)
             servis[P.CATALOGUE_BASE + 'US-2.zip'] = a + b'altere'
             with self.assertRaisesRegex(Stop, 'empreinte_archive_fausse'):
                 P.recuperer_du_catalogue(self.desk, ADMIN, 'US', telecharger, self.sign)

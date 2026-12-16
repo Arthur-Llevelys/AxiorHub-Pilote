@@ -15,6 +15,9 @@ passage du serveur à sa voix de secours, avec la cause (V04).
 5.6.117 (lot E) : l'avatar se choisit dans une galerie de vignettes (boutons radio natifs du formulaire des préférences, dessins ajoutés par
 ``v5696-avatar.js``) ; « Mon image » s'importe, se remplace ou se retire par ``voix/avatar/image`` et ``voix/avatar/image/retirer``
 (``avatars56117`` : chacun pour son compte, image re-servie à lui seul).
+
+5.6.122 (lot « Ma voix ») : ``voix/ma-voix/*`` (``ma_voix56122``) : état, extrait du compte (à lui seul), vérification du serveur,
+enregistrement avec accord, envoi, activation, essai et suppression ; chacun pour son propre compte (le compte vient de la requête).
 """
 from html import escape as e
 
@@ -35,6 +38,9 @@ def allowed(role, route):
     from .avatars56117 import ROUTES as ROUTES_AVATAR
     if route in ROUTES_AVATAR:   # 5.6.117 (lot E) : « Mon image » — chacun pour son propre compte (le compte vient de la requête)
         return role in ('administrateur', 'avocat', 'assistant')
+    from .ma_voix56122 import ROLES as ROLES_MA_VOIX, ROUTES as ROUTES_MA_VOIX
+    if route in ROUTES_MA_VOIX:   # 5.6.122 (lot « Ma voix ») : chacun pour son propre compte
+        return role in ROLES_MA_VOIX
     if route in LECTURE:
         return role in ('administrateur', 'avocat', 'assistant')
     if route in ('voix/preparer', 'voix/piper/essai'):
@@ -76,6 +82,11 @@ def _route(env, desk, auth, name, args, method):
         if not allowed(role, route):
             raise Stop('role_insuffisant')
         return avatars56117.api(env, desk, auth, route, method, owner, role, args)
+    from . import ma_voix56122
+    if route in ma_voix56122.ROUTES:   # 5.6.122 (lot « Ma voix ») : réponses et erreurs propres (son servi, corps borné)
+        if not allowed(role, route):
+            raise Stop('role_insuffisant')
+        return ma_voix56122.api(env, desk, auth, route, method, owner, role)
     if method == 'GET':
         if route not in LECTURE:
             raise Stop('route_inconnue')
@@ -156,7 +167,7 @@ def section_html(desk, prefix, owner, role, env):
     from .ui_components5689 import case, etat_html, etiquette, formulaire, liste
     actuel, secours = voix5694.fournisseur(desk.c), voix5694.repli(desk.c)
     profil = assistant567.profile(desk, owner)
-    nom = lambda cle: NOMS.get(cle, cle)
+    nom = lambda cle: NOMS.get(cle) or ('Ma voix' if cle == 'ma_voix' else cle)   # 5.6.122 : repli après « Ma voix »
     corps = '<p class="v94-intro">%s</p>' % th('voix5694.intro')
     corps += '<p class="v94-actuelle">%s %s</p>' % (
         th('voix5694.actuelle', voix=nom(actuel)), etiquette(th('voix5694.tag_choisie'), 'succes') if actuel in NOMS else etiquette(th('voix5694.tag_inconnue'), 'erreur'))

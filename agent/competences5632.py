@@ -452,11 +452,34 @@ def auto_mode(desk):
     return bool(desk.settings('competences5632:auto', True))
 
 
-def resolve(desk, text, owner='cabinet', manual=None, auto=None):
+def compatible_droit(manifest, droit):
+    """5.6.122 (lot CJ1, B05) : une compétence déclarée pour un AUTRE droit que celui du dossier n'est jamais candidate (compétence espagnole
+    sous un dossier français). Une compétence française reste admise sous un autre droit : ``instructions_for`` la réduit à sa méthode
+    générale (``competences5683.droit_etranger``), comme avant. Droit inconnu (valeur vide) : aucune exclusion."""
+    from .packs56121 import dossier_du_code
+    zones = manifest.get('jurisdictions') or []
+    if not zones:
+        return True  # compatibilité des compétences génériques historiques
+    if isinstance(zones, str):
+        zones = [zones]
+    if not isinstance(zones, (list, tuple)):
+        return False
+    if isinstance(droit, dict):
+        droit = droit.get('valeur')
+    code = dossier_du_code(droit) if str(droit or '').strip() else ''
+    if not code:
+        return True
+    return any(dossier_du_code(x) == code for x in zones) or 'FR' in zones
+
+
+def resolve(desk, text, owner='cabinet', manual=None, auto=None, *, matter_id=None, droit=None):
     """Compétences retenues pour une tâche : choix manuel d'abord ; sinon (mode automatique) rapprochement déterministe des situations
     d'emploi et mots-clés ; seulement parmi les compétences activées, visibles et dont les prérequis d'analyse sont réunis."""
     caps = available_capabilities(desk)
     rows = [s for s in listing(desk, owner, caps) if s['enabled'] and not s['missing'] and not perimee(json.loads(_row(desk, s['id'], s['version'])['manifest']))]
+    from .juridiction56120 import droit as droit_du_dossier
+    effectif = droit or droit_du_dossier(desk, matter_id)
+    rows = [s for s in rows if compatible_droit(json.loads(_row(desk, s['id'], s['version'])['manifest']), effectif)]
     chosen = []
     if manual:
         for sid in manual:
@@ -497,6 +520,8 @@ def _construire(desk, selection, budget=BUDGET, query='', phase='', contexte=Non
             blocks.append('[Compétence « %s » non transmise : son contenu ne correspond plus à la version approuvée.]' % row['name'])
             continue
         manifest = json.loads(row['manifest'])
+        if ctx.get('droit') and not compatible_droit(manifest, ctx['droit']):
+            continue
         if manifest.get('role') == 'specialisation' and 'FR' in (manifest.get('jurisdictions') or []):
             from .competences5683 import droit_etranger
             autre = droit_etranger(ctx.get('droit'), {'droit_etranger': {
@@ -551,6 +576,9 @@ def _contexte(desk, kind, livrable, query, matter):
         droit = droit_du_dossier(desk, matter)
     except Exception:   # noqa: BLE001 — lecture impossible : aucun droit étranger présumé
         droit = {'valeur': '', 'source': '', 'juridiction': ''}
+    if not droit.get('valeur'):
+        from .juridiction56120 import droit as effectif
+        droit['valeur'] = effectif(desk, matter)
     return {'kind': str(kind or ''), 'livrable': str(livrable or ''), 'query': str(query or ''), 'matter': str(matter or ''), 'droit': droit}
 
 
@@ -683,7 +711,7 @@ def pour_etape(desk, mission, etape, texte, owner='cabinet', matter=''):
     job = (avant[2] or {}).get('job')
     phase = ETAPE_PHASE.get(etape, etape)       # étape d'une mission (« redaction », « assistance_contextuelle ») ramenée à une phase de méthode
     try:
-        selection = figer(desk, mission, etape, resolve(desk, texte, owner))
+        selection = figer(desk, mission, etape, resolve(desk, texte, owner, matter_id=matter))
         contexte = _contexte(desk, '', '', texte, matter) if selection else {}
         _ctx.selection, _ctx.text = selection, instructions_for(desk, selection, query=texte, phase=phase, contexte=contexte) if selection else ''
         _poser_plan(desk, selection, BUDGET, texte, phase, contexte, job, mission) if selection else setattr(_ctx, 'plan', None)
@@ -712,7 +740,7 @@ def for_job(desk, row, args):
         owner = str((args or {}).get('owner') or 'cabinet')
         if manual or text or phase:
             mission = _racine(desk, row, args)
-            selection = figer(desk, mission, phase, select(desk, text, phase, owner, manual=[str(x) for x in manual] if isinstance(manual, list) else None, kind=kind))
+            selection = figer(desk, mission, phase, select(desk, text, phase, owner, manual=[str(x) for x in manual] if isinstance(manual, list) else None, kind=kind, matter_id=(args or {}).get('matter') or (args or {}).get('matter_id')))
     except Exception:   # noqa: BLE001 — une compétence indisponible n'empêche jamais le travail
         selection = []
     _ctx.selection = selection

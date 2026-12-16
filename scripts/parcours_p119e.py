@@ -76,7 +76,13 @@ def p119e_citations(banc, s):
                                 timeout=60000)
             if O._etat(p) == 'a_valider' and not p.locator('#ws-ai-current .r118-carte form.r118-questions').count():
                 break
-            p.wait_for_selector('#ws-ai-current .r118-carte form.r118-questions fieldset', timeout=20000)
+            # 5.6.122 (essai 2) : la carte peut passer « à valider » pendant l'attente des questions (rafraîchissement) ; on attend l'un ou l'autre
+            p.wait_for_function('() => { const c = document.querySelector("#ws-ai-current .r118-carte"); if (!c) return false;'
+                                ' if (c.querySelector("form.r118-questions fieldset")) return true;'
+                                ' const e = c.querySelector(".r118-etat"); return !!e && e.dataset.etat === "a_valider" && !c.querySelector("form.r118-questions"); }',
+                                timeout=40000)
+            if not p.locator('#ws-ai-current .r118-carte form.r118-questions fieldset').count():
+                break
             p.wait_for_timeout(600)
             O._repondre(p, O._carte(p))
             O._travailler(banc)

@@ -111,10 +111,11 @@ class Catalogue(Base):
             # enregistrée, sans réseau) ; aucune n'est ACTIVE ni n'a de secret avant la preuve ; les autres restent non configurées.
             # 5.6.109 (intégration I1, relecture) : liste attendue FIGÉE dans le test (et non relue dans le produit) : une source préconfigurée
             # ajoutée ou retirée fait échouer ce test tant qu'on ne l'a pas voulue
-            PRECONFIGUREES = ('datagouv', 'justicelibre', 'de_bund', 'es_boe', 'gb_legislation', 'ca_federal', 'ca_quebec')
+            PRECONFIGUREES = ('datagouv', 'justicelibre', 'de_bund', 'es_boe', 'gb_legislation', 'ca_federal', 'ca_quebec',
+                              'arianeweb')   # 5.6.122 : ArianeWeb (Conseil d'État) par JusticeLibre, par défaut pour le droit français
             from agent import sources_publiques56109
             self.assertEqual(set(sources_publiques56109.PRECONFIGUREES), set(PRECONFIGUREES))
-            self.assertEqual(len(sources_publiques56109.PRECONFIGUREES), 7)
+            self.assertEqual(len(sources_publiques56109.PRECONFIGUREES), 8)   # 5.6.122 : + ArianeWeb
             self.assertEqual(p['configured'], pid in PRECONFIGUREES, pid)
             self.assertEqual(p['activation_demandee'], pid in PRECONFIGUREES, pid)
             self.assertFalse(p['enabled'] or p['secret_configured'])
@@ -647,7 +648,7 @@ class Ecrans(SansReseau):
         params = cartes(self.request('/parametres', query='rubrique=recherche')['body'])
         guide = cartes(self.request('/guide-installation', query='session=%s&etape=sources' % session['id'])['body'])
         self.assertEqual({k: v['liens'] for k, v in params.cartes.items()}, {k: v['liens'] for k, v in guide.cartes.items()})
-        self.assertEqual(guide.zones, ['FR', 'UE', 'DE-BUND', 'AT-BUND', 'ES-ETAT', 'GB-EAW', 'CA-FED', 'CA-QC', 'ENTREPRISES'])   # 5.6.119 (C7) : Autriche
+        self.assertEqual(guide.zones, ['FR', 'UE', 'DE-BUND', 'AT-BUND', 'ES-ETAT', 'FI', 'GB-EAW', 'CA-FED', 'CA-QC', 'ENTREPRISES'])   # 5.6.119 (C7) : Autriche ; 5.6.122 : Finlande
         modes = {k: v['mode'] for k, v in guide.cartes.items()}
         self.assertEqual((modes['goodlegal'], modes['justicelibre'], modes['eulex'], modes['openeu_auto'], modes['de_bund']),
                          ('cle', 'sans_cle', 'oauth', 'a_verifier', 'integre'))

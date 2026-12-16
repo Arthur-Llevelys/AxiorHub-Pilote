@@ -10,6 +10,7 @@ and creates a bounded job executed by the service account, never by root.
 from .navigation5643 import PRODUCTION_VIEWS   # 5.6.43 (§ 20) : sous-vues de Produire
 from .produire56120 import redirection as _redirection120   # 5.6.120 (lot PR) : anciens liens de Produire (/produire, cartes des autres vocabulaires)
 from .common import matter_display
+from . import acces_distance56122 as _acces_distant122   # 5.6.122 (AD12) : garde des requêtes arrivées par le réseau privé
 import base64
 from datetime import datetime, timezone, timedelta
 from email.utils import parsedate_to_datetime
@@ -245,6 +246,13 @@ CONFIRM_REASONS = {
     'divulgation_a_un_tiers_a_valider', 'index_dossier_a_completer',
     'demande_ambigue', 'aucun_document_exploitable',
 }
+REASONS.update({   # 5.6.122 (lot RW) : instruction libre sur le document ouvert, contrôle des CGV dans Word
+    'instruction_document_vide': 'Écrivez votre instruction (par exemple : ajoute une clause de confidentialité renforcée).',
+    'instruction_document_trop_longue': 'Instruction trop longue (2 000 caractères au plus) : découpez-la.',
+    'document_non_observe': 'Le document n’est pas encore lu par AxiorHub (suivi du document désactivé dans Paramètres, ou éditeur en cours de chargement) : aucune proposition possible.',
+    'generation_terminee': 'Le document n’est plus ouvert dans l’éditeur : rouvrez-le puis recommencez.',
+    'analyse_suspendue': 'L’IA est en pause pour ce document : reprenez-la (bouton « Reprendre ») avant de donner une instruction.',
+    'document_word_vide': 'Le document Word est vide : rien à contrôler.'})
 REASONS['transcription_locale_en_echec']='La transcription locale a échoué : le moteur Vocal du serveur est arrêté ou en erreur.'   # 5.6.81
 REASONS['pont_vocal_injoignable']='Le service de transcription locale ne répond pas : le pont vocal du serveur est arrêté.'
 from .demo56107 import MESSAGES as _M56107;REASONS['demonstration_hors_ligne']=_M56107['demonstration_hors_ligne']   # 5.6.107 (lot M) : mode Démo, aucune connexion extérieure
@@ -273,7 +281,9 @@ REASONS['piece_extraite_plus_de_2000000_caracteres']='Document trop long : plus 
 REASONS.setdefault('introuvable','Élément introuvable.')   # 5.6.100 (R04) : même texte pour un objet absent ou réservé à d’autres
 REASONS.setdefault('controle_indisponible','Contrôle des accès indisponible : réessayez dans un instant. Rien n’a été affiché ni modifié.')
 from .transmission56109 import MESSAGES as _MESSAGES56109P;REASONS.update(_MESSAGES56109P)   # 5.6.109 (lot P) : refus de confidentialité avant une IA externe : arrêts expliqués, jamais une erreur de transport
-JOB_LABELS.update({'office_analysis5684':'Analyse d’une modification dans l’éditeur','cession5684_run':'Cession : analyses et brouillons internes'})   # 5.6.84
+JOB_LABELS.update({'modeles56122_dossier':'Import des modèles du dossier du cabinet'})   # 5.6.122 (lot MT6)
+JOB_LABELS.update({'conduite56122':'Contrôle approfondi vérifié (négociation ou nouvelle pièce)'})   # 5.6.122 (lot HN)
+JOB_LABELS.update({'vue_scindee56122':'Propositions de l’IA dans la vue scindée','office_analysis5684':'Analyse d’une modification dans l’éditeur','cession5684_run':'Cession : analyses et brouillons internes'})   # 5.6.84
 JOB_LABELS['efacture5688']='Relevé des plateformes de facturation électronique'   # 5.6.88
 JOB_LABELS['gmail5697']='Relève Gmail (lecture seule)'   # 5.6.97 (lot gmail)
 JOB_LABELS['delta56100']='Analyse de nouvelles écritures (note et proposition à relire)'   # 5.6.100 (lot G)
@@ -283,6 +293,9 @@ JOB_LABELS['voix_piper56118']='Voix : téléchargement des voix naturelles (Pipe
 JOB_LABELS['pandoc56118']='Conversions : téléchargement de Pandoc'   # 5.6.118 (lot P1)
 JOB_LABELS['archive56118']='Archive ZIP : extraction contrôlée et lecture des fichiers'   # 5.6.118 (lot P2)
 JOB_LABELS['moteur_local56118']='Moteur local : installation de llama-server et du modèle'   # 5.6.118 (lot E2)
+JOB_LABELS['reprise56122']='Reprise après une nouvelle pièce : effet sur vos documents'   # 5.6.122 (HV2)
+JOB_LABELS['relecture_adverse56122']='Relecture du confrère adverse : objections de l’IA'   # 5.6.122 (HV1)
+JOB_LABELS['unsloth_poste56122']='Moteur local : installation d’Unsloth Studio et du modèle'   # 5.6.122 (lot US)
 JOB_LABELS['qualification56118']='Qualification d’un modèle par tâche (cinquante cas fictifs)'   # 5.6.118 (lot J1)
 JOB_LABELS['pilote_messagerie56102']='Pilote : réponse dans la messagerie instantanée'   # 5.6.102 (lot M)
 JOB_LABELS['ordalie56113_comparer']='Ordalie : comparaison avec la réponse d’AxiorHub (modèle local)'   # 5.6.113 (lot 12)
@@ -684,6 +697,9 @@ class App:
         return found
 
     def authenticate(self, environ, auth):
+        if environ.get('axiorhub.distant'):   # 5.6.122 (AD12) : par le réseau privé, seule la session d'un téléphone relié vaut
+            from .acces_distance56122 import session_valide as _sv122
+            return _sv122(environ,self._state_dir5642())
         # 5.6.38 : la session Nextcloud (cookie axh_nc) est vérifiée même si le navigateur envoie aussi l'identifiant Basic mémorisé
         # d'AxiorHub (même domaine) ; sans cela, la page partait avec « X-Frame-Options: DENY » et Nextcloud affichait « … n'autorise pas
         # la connexion ».
@@ -825,6 +841,12 @@ class App:
             from .web567 import actor
             auth['owner']=actor(env)[0]   # 5.6.9 : utilisateur courant pour les blocs personnels des pages (« À décider »)
             origin=urlsplit(auth['origin'])
+            if auth.get('poste'):   # 5.6.122 (AD2, AD12) : requête arrivée par le réseau privé (tailscale serve) — jamais tenue pour le poste lui-même
+                from . import acces_distance56122 as _ad122
+                _d122=_ad122.qualifier(env,auth,self._state_dir5642())
+                if _d122=='refus':raise Stop('hote_refuse')
+                if _d122:
+                    _ad122.normaliser(env,auth,_d122);start_response=_ad122.reponse_distante(start_response,auth,_d122)
             if not same_host(env.get('HTTP_HOST',''),origin) and not docker_alias(env,auth,origin):
                 # 5.6.39 : sur le poste, une page ouverte sous l'autre nom de la machine (localhost / 127.0.0.1, même port) est redirigée
                 # vers l'adresse configurée au lieu d'afficher une erreur ; tout autre nom reste refusé (protection contre le DNS rebinding),
@@ -926,6 +948,13 @@ class App:
                 _public={'status':'200 OK','kind':'application/manifest+json; charset=utf-8',
                          'body':json.dumps(_manifest490(_prefix),ensure_ascii=False) if env['REQUEST_METHOD']=='GET' else '',
                          'csp':"default-src 'none'"}
+            if _public is None and env.get('axiorhub.distant') and _path in ('/appareil-distant','/appareil-distant/style.css'):   # 5.6.122 (AD12)
+                from . import acces_distance56122 as _ad122p
+                if _path=='/appareil-distant/style.css':
+                    _public={'status':'200 OK','kind':'text/css; charset=utf-8','body':_ad122p.CSS_PUBLIC,'csp':"default-src 'none'"}
+                else:
+                    set_request_mode('write')
+                    _public=_ad122p.appairage(env,auth,self._state_dir5642(),_prefix)
             if _public is None:
                 from . import claude5675 as _cl75
                 if _cl75.is_route(_path,_prefix):   # 5.6.75 : connecteur Claude (OAuth 2.1 et MCP distant, jeton propre au connecteur)
@@ -969,6 +998,15 @@ class App:
                         _back=_prefix+_path+('?'+env['QUERY_STRING'] if env.get('QUERY_STRING') else '')
                         status='303 See Other';body=''
                         headers.append(('Location',_prefix+('/connexion/premier-compte' if _cx48.first_run(auth) else '/connexion?suite='+_q48(_back,safe=''))))
+                elif env.get('axiorhub.distant'):   # 5.6.122 (AD12) : appareil non relié
+                    status='401 Unauthorized'
+                    if _path.startswith(('/api','/live/')) or env.get('REQUEST_METHOD') not in ('GET','HEAD'):
+                        kind='application/json; charset=utf-8';body=json.dumps({'error':'appareil_non_relie'})
+                    else:
+                        from .acces_distance56122 import page_non_relie as _pnr122, RETOURS as _ret122
+                        from .office5636 import FRAME_ANCESTORS as _fa122
+                        body=_pnr122(_prefix,_path if _path in _ret122 else '')   # 5.6.122 (AD13) : volet Word ou Outlook relié par un lien collé
+                        headers=[(n,v) for n,v in headers if n!='Content-Security-Policy']+[('Content-Security-Policy',"default-src 'none'; style-src 'self'; frame-ancestors %s; base-uri 'none'"%(_fa122 if _path in _ret122 else "'none'"))]
                 else:
                     status='401 Unauthorized'
                     # 5.6.110 : session du poste expirée (cookie présent, non valable, aucun identifiant envoyé) : pas de demande d'identifiants
@@ -985,6 +1023,8 @@ class App:
                         body=_pe110()
                     if _path.startswith(('/api','/live/')):
                         kind='application/json; charset=utf-8';body=json.dumps({'error':'authentification_requise'})
+            elif env.get('axiorhub.distant') and (_deny122:=_acces_distant122.garde(env,_prefix,_path)) is not None:   # 5.6.122 (AD12) : droits d'un avocat, réglages sur le poste
+                status,kind,body=_deny122['status'],_deny122['kind'],_deny122['body']
             elif (_deny48:=self._identity5648(env,auth,_prefix,_path)) is not None:
                 status,kind,body=_deny48['status'],_deny48['kind'],_deny48['body'];headers.extend(_deny48.get('headers',[]))
             elif (_deny50:=self._gate5650(env,_prefix,_path)) is not None:
@@ -1314,9 +1354,10 @@ class App:
                     elif action=='test_ai_provider':
                         from .ai_gateway import test_provider
                         test_provider(desk_action,form.get('provider_id',''));job=0
-                    elif action=='save_ai_route':
-                        from .ai_gateway import save_route
-                        save_route(desk_action,form.get('purpose',''),form.get('provider_id',''),form.get('model',''));job=0
+                    elif action=='save_ai_route':   # 5.6.122 : même donnée que le tableau « Modèles locaux et routage » (choix fixé par fonction)
+                        from .choix_modele56109 import enregistrer_depuis_fournisseurs
+                        from .membres5650 import current_author
+                        enregistrer_depuis_fournisseurs(desk_action,current_author() or 'administrateur',form.get('purpose',''),form.get('provider_id',''),form.get('model',''));job=0
                     elif action=='save_hybrid_policy400':
                         from .hybrid400 import save_policy
                         excluded=[x.strip() for x in str(form.get('excluded_matters','')).splitlines() if x.strip()]

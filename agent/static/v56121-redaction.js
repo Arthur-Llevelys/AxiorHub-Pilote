@@ -82,6 +82,11 @@
       etat, note, occupe, controles]);
     var tete = form.querySelector('.bx5628-compose-head');
     form.insertBefore(zone, tete ? tete.nextSibling : form.firstChild);
+    // 5.6.122 : micro à côté de « Rédiger » : la consigne se dicte avec la dictée locale commune (v56108-dictee.js), puis « Rédiger »
+    if (window.axiorhubDictee108 && window.axiorhubDictee108.monter) {
+      var micro = window.axiorhubDictee108.monter(consigne, { type: 'texte', apres: b.rediger });
+      if (micro) { micro.setAttribute('data-rd121', 'micro'); micro.classList.add('rd121-micro'); }
+    }
     var ajuster = function () { if (window.axh56106r && window.axh56106r.ajuster) window.axh56106r.ajuster(form); };   // éditeur : place restante
     if (window.ResizeObserver) new ResizeObserver(ajuster).observe(zone);
     ajuster();
@@ -318,7 +323,7 @@
   /* Bouton du courriel ouvert (barre de v5628.js). */
   function bouton(mk, m, c, compose) {
     if (!m || c.role === 'drafts') return null;
-    var btn = mk('✍ Rédiger la réponse', 'Rédiger la réponse en direct avec l’IA (consigne facultative ; rien n’est enregistré ni envoyé sans vous)', function () {
+    var btn = mk('✍ Rédiger en direct la réponse avec l’IA', 'Rédiger en direct la réponse avec l’IA (consigne facultative ; rien n’est enregistré ni envoyé sans vous)', function () {
       compose('repondre', m, c, { redaction: true });
     }, 'rd121-btn');
     btn.setAttribute('data-rd121-ouvrir', '');

@@ -69,6 +69,29 @@ class DockerSimule:
 class Lanceur(unittest.TestCase):
     def setUp(self):
         self.root = _module('openwebui_root_essai', 'openwebui-root.py')
+        # Le lanceur déployé utilise fcntl sous Linux. Pour les seuls essais du Docker
+        # simulé sous Windows, prendre un véritable verrou non bloquant sur le fichier temporaire.
+        if os.name == 'nt':
+            from contextlib import contextmanager
+            import errno
+            import msvcrt
+
+            @contextmanager
+            def verrou_nt(chemin=None):
+                with open(chemin, 'a+b') as fichier:
+                    fichier.seek(0)
+                    try:
+                        msvcrt.locking(fichier.fileno(), msvcrt.LK_NBLCK, 1)
+                    except OSError as ex:
+                        if ex.errno not in (errno.EACCES,errno.EAGAIN,errno.EDEADLK):
+                            raise
+                        raise self.root.Refus('autre_operation_en_cours') from ex
+                    try:
+                        yield
+                    finally:
+                        fichier.seek(0)
+                        msvcrt.locking(fichier.fileno(), msvcrt.LK_UNLCK, 1)
+            self.root.verrou = verrou_nt
         self.ins = _module('install_openwebui_lot6', 'install-openwebui.py')
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
@@ -221,6 +244,15 @@ class Lanceur(unittest.TestCase):
             r = self.demander(action='appliquer_reglages', reglages={'OFFLINE_MODE': True})
         self.assertEqual(r['etat'], 'echec')
         self.assertEqual(self.ins.ENV.read_text(encoding='utf-8'), avant)
+
+    def test_verrou_concurrent_et_liberation(self):
+        chemin = Path(self.tmp.name) / 'verrou-simule'
+        with self.root.verrou(chemin):
+            with self.assertRaisesRegex(self.root.Refus,'autre_operation_en_cours'):
+                with self.root.verrou(chemin):
+                    self.fail('La seconde opération doit attendre.')
+        with self.root.verrou(chemin):
+            pass
 
     def test_verrou_partage_avec_la_mise_a_jour_d_axiorhub(self):
         maj = _module('miseajour_lot6', 'miseajour.py')

@@ -187,6 +187,11 @@ class CallSession:
         return tools
 
     def call_tool(self, name, arguments):
+        try:   # 5.6.122 : arguments imposés par la fiche du connecteur (fonds ArianeWeb…), quel que soit l'appelant
+            from .sources5632 import arguments_avec_fixes
+            arguments = arguments_avec_fixes((self.item or {}).get('provider'), name, arguments)
+        except ImportError:   # pragma: no cover
+            pass
         result = self._call(self.item, 'tools/call', {'name': name, 'arguments': arguments})
         if isinstance(result, dict) and result.get('isError'):
             raise Stop('outil_mcp_en_erreur')

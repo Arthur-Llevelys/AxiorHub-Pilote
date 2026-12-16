@@ -142,7 +142,10 @@ def p120r_produire(banc, s):
         carte = '.p120-carte[data-carte="compromis_fonds"] [data-p120-commencer]'
         p.select_option('#p120-dossier', '')
         p.click(carte)
-        verifier('dossier' in p.locator('[data-p120-etat]').inner_text(), 'Commencer sans dossier : le choix du dossier n’est pas demandé')
+        # 5.6.122 : le message est sur la carte elle-même (« Cette carte se rédige dans un dossier… ») et le choix du dossier reçoit le focus
+        requis = p.locator('.p120-carte[data-carte="compromis_fonds"] [data-p120-requis]')
+        verifier(requis.is_visible() and 'dossier' in requis.inner_text() and p.evaluate("document.activeElement && document.activeElement.id") == 'p120-dossier',
+                 'Commencer sans dossier : le choix du dossier n’est pas demandé')
         p.select_option('#p120-dossier', 'DOS-001')
         with p.expect_navigation(timeout=20000):
             p.click(carte)

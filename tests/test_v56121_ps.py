@@ -191,6 +191,10 @@ class FournisseursPS1(unittest.TestCase):
         from support567 import authorize_external
         authorize_external(self.c)
         pseudo540._CACHE['key'] = None
+        # 5.6.122 (lot IE) : fiches de validation remplies (offre professionnelle pour le canal ChatGPT) et copie du texte au relevé activée,
+        # pour que ces essais d'envoi d'un dossier pseudonymisé restent possibles et que le relevé garde le texte
+        fiche = {'entrainement': True, 'conditions': True, 'dpa': True, 'conservation': True, 'pseudonymisation': True, 'offre': 'business'}
+        self.d.setting('confidentialite56122', {'fiches': {'openai': fiche, 'anthropic': fiche}, 'releve_texte': True, 'releve_jours': 30})
         FauxFournisseur.corps = []
         PC.oublier()
         self.addCleanup(PC.oublier)
@@ -468,6 +472,9 @@ class MasquerMP(Base):
         a, p, copie = self.analyser_et_produire('scan.pdf', scan)
         self.assertIn('Paul DURAND', {x['texte'] for x in a['elements']})
         self.assertGreater(p['zones'], 0)
+        avant_page, apres_page = M._lecteur(scan).pages[0], M._lecteur(copie).pages[0]
+        self.assertAlmostEqual(float(avant_page.mediabox.width),float(apres_page.mediabox.width),delta=0.1)
+        self.assertAlmostEqual(float(avant_page.mediabox.height),float(apres_page.mediabox.height),delta=0.1)
         apres = M.pdf_texte(copie)
         self.assertNotIn('DURAND', apres)
         self.assertIn('Valbrune', apres)

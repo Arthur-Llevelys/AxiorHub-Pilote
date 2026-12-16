@@ -65,7 +65,7 @@ PARTIE = re.compile(r'^axiorhub-\d{8}-\d{4}-[0-9a-f]{12}\.axbk\.part$')
 MODE_DOSSIER = 'sauvegardes5688'          # dossier par défaut, dans le dossier d'état : le seul qu'un service systemd puisse écrire sans réglage
 TRAVAIL = '.travail5688'                  # copies temporaires EN CLAIR : toujours à côté des données d'origine, jamais à l'emplacement de sauvegarde
 # Rien de ce qui suit n'entre dans une archive : ses propres sorties, caches, verrous et copies déjà faites par les mises à jour.
-EXCLUS_DOSSIERS = frozenset((MODE_DOSSIER, TRAVAIL, 'exports5688', 'voice568-cache', 'producer-locks567', 'calendar-locks568', 'navigateur5673',
+EXCLUS_DOSSIERS = frozenset((MODE_DOSSIER, TRAVAIL, 'exports5688', 'voice568-cache', 'ma-voix56122', 'producer-locks567', 'calendar-locks568', 'navigateur5673',
                              'maj', 'backups', '__pycache__', 'extension-quarantine',
                              'moteur56118'))   # 5.6.118 (lot E2) : llama-server et modèles GGUF publics (jusqu'à 36 Go), retéléchargeables
 EXCLUS_FICHIERS = re.compile(r'(\.lock|\.lock\.json|-wal|-shm|-journal|\.tmp|\.part|\.axbk)$|^\.secret-|-before-.*\.sqlite3$|^bootstrap-token$')

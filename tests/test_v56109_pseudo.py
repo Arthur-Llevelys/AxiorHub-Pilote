@@ -57,6 +57,9 @@ class Externe(unittest.TestCase):
     def setUp(self):
         self.setUp0()
         self.desk = self.d
+        garde = patch('agent.confidentialite56122.garde', lambda *a, **k: {})   # 5.6.122 (lot IE) : niveaux essayés dans test_v56122_ie
+        garde.start()
+        self.addCleanup(garde.stop)
         self.addCleanup(self.desk.db.close)
         p = patch.object(D, '_client_stockage', lambda desk: FauxStockage())
         p.start()

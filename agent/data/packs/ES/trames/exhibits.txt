@@ -1,0 +1,8 @@
+# Índice de documentos de trabajo – España
+Borrador para revisión
+
+Expediente {{expediente}}. Parte {{parte}}. Órgano {{organo}}.
+
+Documento {{numero}}, {{titulo}} de {{fecha}}. Autor, destinatario y páginas: {{detalle}}.
+
+Versión, traducción y comunicación: {{estado}}. Justificante: {{prueba}}.

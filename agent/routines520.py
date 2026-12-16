@@ -135,6 +135,33 @@ def settings(desk):
     return out
 
 
+def signature_routines(desk):
+    """5.6.122 : signature saisie dans « Réglages des routines » (texte, 600 caractères au plus) ; '' si elle n'a jamais été réglée."""
+    stored = desk.settings('routines520', {}) or {}
+    return str(stored.get('signature') or '').replace('\r', '').strip()[:600] if isinstance(stored, dict) else ''
+
+
+def signature_brouillon(desk):
+    """Signature des Réglages des routines au format de ``signature56102`` (``{'texte', 'html', 'source', 'libelle', 'html_propre',
+    'style', 'note'}``), à passer à ``mailbox.make_draft`` ; ``None`` si elle n'est pas réglée : le brouillon garde alors la signature
+    par défaut existante de son circuit (``make_draft`` : celle de Paramètres). Lecture seule."""
+    texte = signature_routines(desk)
+    if not texte:
+        return None
+    return {'texte': texte, 'html': '', 'source': 'routines', 'libelle': 'Réglages des routines', 'html_propre': False, 'style': '', 'note': ''}
+
+
+def signer(desk, corps):
+    """Ajoute la signature des Réglages des routines à la fin d'un brouillon de réponse, une seule fois : rien n'est ajouté si le texte la
+    contient déjà (lignes comparées sans tenir compte des espaces) ni si elle n'est pas réglée (comportement par défaut inchangé)."""
+    from .signature56102 import position
+    corps = str(corps or '').replace('\r\n', '\n').strip()
+    sig = signature_brouillon(desk)
+    if not sig or position(corps, sig):
+        return corps
+    return corps + '\n\n' + sig['texte']
+
+
 def _intro(desk):
     from .cabinet560 import writer_intro
     return writer_intro(desk)

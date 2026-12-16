@@ -77,6 +77,7 @@ FIELDS = (
  ('speech568.provider','Synthèse vocale : brindille (dans le navigateur, par défaut), kokoro, espeak, chatterbox ou elevenlabs','voice_provider','brindille','Synthèse vocale'),
  ('speech568.fallback_provider','Voix de repli du serveur si la voix du navigateur ne démarre pas : espeak, kokoro ou chatterbox','voice_fallback','espeak','Synthèse vocale'),   # 5.6.94 (V06)
  ('speech568.url','API TTS Kokoro / Chatterbox (locale ou réseau du cabinet, base sans /v1)','local_url','http://127.0.0.1:8880','Synthèse vocale'),
+ ('speech568.ma_voix_url','Serveur Chatterbox de « Ma voix » (voix clonée de la personne ; local ou réseau du cabinet, base sans /v1)','local_url','http://127.0.0.1:4123','Synthèse vocale'),   # 5.6.122
  ('speech568.voice','Identifiant de la voix (ff_siwis pour Kokoro français)','text','ff_siwis','Synthèse vocale'),
  ('speech568.model','Modèle TTS (kokoro ou eleven_multilingual_v2 par exemple)','text','kokoro','Synthèse vocale'),
  ('speech568.api_key_file','Clé API TTS / ElevenLabs','secret','','Synthèse vocale'),

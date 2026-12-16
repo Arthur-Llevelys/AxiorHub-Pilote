@@ -793,14 +793,16 @@ def _fil(action, ctx, owner):
         _TACHE['en_cours'] = False
         _TACHE['fin'] = time.monotonic()
         _VERROU.release()
-    try:
-        d = _desk(ctx['config'])
+    for essai in range(3):   # base occupée sous forte charge : on réessaie avant de renoncer
         try:
-            d.audit(audit, dict(detail, auteur=str(owner)[:120]))
-        finally:
-            d.db.close()
-    except Exception:   # noqa: BLE001 — l'audit de fin ne doit pas masquer l'état affiché
-        pass
+            d = _desk(ctx['config'])
+            try:
+                d.audit(audit, dict(detail, auteur=str(owner)[:120]))
+            finally:
+                d.db.close()
+            break
+        except Exception:   # noqa: BLE001 — l'audit de fin ne doit pas masquer l'état affiché
+            time.sleep(0.5 * (essai + 1))
 
 
 def lancer(action, config, auth, owner='cabinet', **options):

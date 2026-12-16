@@ -310,6 +310,7 @@ MESSAGES = {
     'type_audience_invalide': 'Ce type d’audience n’existe pas.',
     'statut_audience_invalide': 'Ce statut d’audience n’existe pas.',
     'avocat_inconnu': 'Cette personne n’est pas un membre connu du cabinet.',
+    'avocat_libre_vide': 'Indiquez le nom de l’avocat qui se rend à l’audience (confrère, substitut, postulant).',   # 5.6.122
     'responsable_inconnu': 'Cette personne n’est pas un membre connu du cabinet.',
     'personne_sans_acces_au_dossier': 'Cette personne n’a pas accès à ce dossier réservé : donnez-lui d’abord l’accès.',
     'tache_reservee_aux_personnes': 'Une tâche est créée par une personne du cabinet ; ce que propose l’IA reste une proposition à confirmer.',
@@ -379,6 +380,17 @@ MESSAGES = {
     'chatgpt_non_connecte': 'ChatGPT n’est pas connecté : Paramètres › Modèles d’IA › ChatGPT, « Continuer avec ChatGPT ».',   # 5.6.62
     'chatgpt_reconnexion_requise': 'La connexion à ChatGPT a expiré ou a été retirée : reconnectez-vous (Paramètres › Modèles d’IA › ChatGPT).',
     'fournisseur_interdit_par_politique': 'Ce fournisseur n’est pas permis par le mode choisi (Paramètres › Modèles d’IA).',   # 5.6.82
+    'unsloth_poste_preparer_dabord': 'Préparez d’abord l’installation : le script officiel et son empreinte doivent être montrés avant « Installer ».',   # 5.6.122 (lot US)
+    'unsloth_poste_empreinte_differente': 'Le script d’Unsloth a changé depuis le récapitulatif : rien n’est lancé. Préparez de nouveau l’installation.',   # 5.6.122 (lot US)
+    'unsloth_poste_script_trop_gros': 'Le script reçu dépasse la taille attendue : rien n’est gardé ni lancé.',   # 5.6.122 (lot US)
+    'unsloth_poste_hote_refuse': 'Le script doit venir d’unsloth.ai (aucune redirection vers un autre site) : rien n’est gardé ni lancé.',   # 5.6.122 (lot US)
+    'unsloth_poste_installation_echouee': 'Le script officiel d’Unsloth s’est terminé en erreur, ou la commande « unsloth » est introuvable : voir le journal.',   # 5.6.122 (lot US)
+    'unsloth_poste_aucun_port': 'Aucun port libre entre 8890 et 8990 sur ce poste : fermez un programme qui en occupe, puis réessayez.',   # 5.6.122 (lot US)
+    'unsloth_poste_cle_a_coller': 'Unsloth n’a pas créé la clé par son API : ouvrez Unsloth, créez une clé « AxiorHub Pilote » et collez-la ici.',   # 5.6.122 (lot US)
+    'unsloth_poste_seulement_poste': 'Sur le serveur, Unsloth Studio s’installe depuis la section du serveur (lanceur dédié).',   # 5.6.122 (lot US)
+    'moteur_aucun_permis': ('Aucun moteur d’IA n’est permis pour cette demande : le mode choisi par le cabinet exclut le modèle local, et le '
+                            'fournisseur prévu n’est pas admis pour cette demande ou ce dossier. Rien n’a été envoyé ; la demande est suspendue '
+                            '(Paramètres › Modèles d’IA).'),   # 5.6.122 (HV0.1)
     'chatgpt_usage_plan_non_autorise': 'La connexion ChatGPT n’autorise pas l’usage de votre forfait : reconnectez-vous et acceptez cette permission.',
     'aucun_modele_admissible': 'Aucun modèle de cette connexion ne convient à ce travail : il reste à vérifier. Actualisez le catalogue (Paramètres › Modèles d’IA).',
     'contexte_insuffisant': 'Ce travail dépasse le contexte admis par les modèles disponibles : il reste à vérifier.',
@@ -525,6 +537,8 @@ MESSAGES = {
     'signature_non_terminee': 'Signature non terminée : le document signé n’est pas encore disponible.',   # 5.6.52
     'dossier_onedrive_non_choisi': 'Choisissez d’abord un dossier OneDrive.',   # 5.6.52
     'dossier_drive_non_choisi': 'Choisissez d’abord un dossier Google Drive.',   # 5.6.52
+    'dossier_onedrive_requis': 'Indiquez le dossier OneDrive autorisé, ou décochez « Lire le dossier OneDrive choisi » : sans dossier, aucun fichier ne peut être lu.',   # 5.6.122
+    'dossier_drive_requis': 'Indiquez l’identifiant du dossier Drive autorisé, ou décochez « Lister le dossier Drive choisi » : sans dossier, aucun fichier ne peut être lu.',   # 5.6.122
     'identifiant_decision_requis': 'Indiquez l’identifiant de la décision.',   # 5.6.52
     'lecture_test_sans_resultat': 'Le test a répondu sans résultat : vérifiez les droits du compte.',   # 5.6.52
     'compte_a_revalider': 'Le compte du service a changé depuis la préparation : relisez l’opération sur le compte actuel (« Préparer à nouveau »).',   # 5.6.53
@@ -650,6 +664,10 @@ def explain(code, detail=None):
     if code == 'regles_francaises_non_applicables':   # 5.6.120 (lot QB) : moteur français refusé pour un dossier d'un autre droit
         from .delais_qc56120 import MESSAGES as _messages_qb
         return _messages_qb[code] + ref
+    if code.startswith('controle_envoi_'):   # 5.6.122 (HV7) : « Vérifier avant remise » (prestataires, signatures, espace client)
+        from .controle_envoi56122 import MESSAGES as _m122hv7
+        if code in _m122hv7:
+            return _m122hv7[code] + ref
     if code.startswith(('piece_', 'releve56121_', 'masquer56121_')):   # 5.6.121 (lots PS et MP) : pièces bloquées, relevé « ce qui part », page « Masquer une pièce »
         from .pieces56121 import MESSAGES as _m121p
         from .releve56121 import MESSAGES as _m121r
@@ -794,3 +812,27 @@ from .loi25_56120 import MESSAGES as _MESSAGES_LOI25   # noqa: E402
 for _code25 in ('loi25_efvp_requise', 'loi25_flux_non_examine', 'loi25_efvp_non_signee', 'loi25_usage_non_couvert', 'loi25_entente_requise'):
     MESSAGES.setdefault(_code25, _MESSAGES_LOI25[_code25])
 MESSAGES.setdefault('cle_canlii_absente', 'Aucune clé CanLII n’est enregistrée : aucune recherche n’est faite sur CanLII (liens seulement).')   # 5.6.120 (lot QD, Q5)
+# 5.6.122 (lot CJ5, § 39) : textes à date, prix, registres étrangers, sortie de la revue, accord d'envoi, règles du cabinet
+MESSAGES.setdefault('regle_depuis_message_externe', 'Une règle du cabinet ne s’apprend jamais d’un message reçu (cocontractant, adversaire) : '
+                    'rédigez-la vous-même dans le playbook.')
+MESSAGES.setdefault('apercu_d_une_autre_personne', 'Cet aperçu d’envoi a été ouvert par une autre personne : ouvrez votre propre aperçu avant de confirmer.')
+MESSAGES.setdefault('donnee_interne_dans_le_message', 'Le projet reprend une donnée interne (seuil, motif, repli ou note) : rien n’a été déposé. '
+                    'Corrigez la proposition avant de reporter.')
+# 5.6.122 (lot IE) : niveau de confidentialité de la demande et niveau admis par le fournisseur
+MESSAGES.setdefault('confidentialite_niveau_insuffisant',
+                    'Certaines informations confidentielles sont indispensables à l’analyse demandée, et le fournisseur choisi ne présente pas les garanties '
+                    'réglées pour ce niveau de confidentialité : rien n’a été transmis. Vous pouvez utiliser une IA locale, choisir un fournisseur '
+                    'professionnel autorisé (Paramètres › Intelligence artificielle › Confidentialité et secret professionnel), consulter et modifier '
+                    'les informations à transmettre, poursuivre avec une analyse juridique générale (demande sans le dossier) ou, à titre exceptionnel '
+                    'et sous votre responsabilité, « Confier quand même ».')
+MESSAGES.setdefault('derogation_reservee_avocat', 'Votre compte ne permet pas de confier une demande au-delà du niveau admis.')
+MESSAGES.setdefault('derogation_sans_refus', 'Aucune demande refusée récemment : rien à confier.')
+MESSAGES.setdefault('derogation_engagement_requis', 'Confirmez l’engagement affiché pour confier la demande sous votre responsabilité.')
+MESSAGES.setdefault('releve_duree_requise', 'Indiquez une durée de conservation du texte, entre 1 et 3650 jours.')
+MESSAGES.update({   # 5.6.122 (HV7) : « Vérifier avant remise »
+    'controle_envoi_a_valider': 'Vérifiez avant remise : des points sont à confirmer avant que ce message parte.',
+    'controle_envoi_a_revalider': 'Le message ou ses pièces ont changé depuis votre vérification : vérifiez de nouveau avant remise.',
+    'controle_envoi_perime': 'Le contenu a changé pendant la vérification : relancez « Vérifier avant remise ».',
+    'controle_envoi_acquittement': 'Cochez chaque point bloquant ou à confirmer avant de valider.',
+    'controle_envoi_source': 'Rien à vérifier : enregistrez d’abord le brouillon.',
+})

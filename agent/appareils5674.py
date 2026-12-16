@@ -241,6 +241,10 @@ def remove(state_dir, user, device_id):
 
 def settings_html(state_dir, auth, user):
     """Paramètres › Confort et maintenance : téléphones associés au compte connecté."""
+    if isinstance(auth, dict) and auth.get('poste'):   # 5.6.122 (AD12) : sur le poste, par le réseau privé
+        return ('<section class="ax-card" id="appareils5674"><h2>Téléphones associés</h2><p class="ax-muted">Sur la version poste, le '
+                'téléphone rejoint le poste par un réseau privé (Tailscale ou Headscale), sans version serveur : Paramètres › Accès à distance, puis « Relier un '
+                'téléphone ».</p></section>')
     if not available(auth):
         return ('<section class="ax-card" id="appareils5674"><h2>Téléphones associés</h2><p class="ax-muted">L’association d’un téléphone par QR '
                 'code se fait sur la version serveur d’AxiorHub (accessible en HTTPS) ; un poste Windows ou Ubuntu n’est pas joignable depuis '
@@ -271,14 +275,22 @@ def mobile_page(desk, prefix, args, env, auth=None):
     user = env.get('axiorhub.user')
     supported = available(auth)
     linked = bool(devices(desk.c['state_dir'], user)) if supported and user else False
+    if (auth or {}).get('poste'):   # 5.6.122 (AD12) : poste joignable par le réseau privé (Tailscale ou Headscale), téléphones reliés au poste
+        from . import acces_distance56122 as ad
+        supported = bool(ad.lire(desk.c.get('state_dir'))['actif']) or bool(env.get('axiorhub.distant'))
+        settings = e(prefix + '/parametres?rubrique=distance', quote=True)
+        linked = bool(env.get('axiorhub.distant')) or bool(ad.lire(desk.c.get('state_dir'))['actif'] and ad.appareils(desk.c.get('state_dir')))
     intro = ('<section class="ap74-mobile"><h2>Accès mobile</h2>'
              '<p>Depuis un smartphone, retrouvez les éléments à relire et à décider '
              'du compte connecté. Cette fonction ne reçoit ni ne passe d’appel téléphonique.</p>'
              '<p><a class="ax-btn" href="%s">Configurer les téléphones associés</a></p>') % settings
+    if env.get('axiorhub.distant'):   # 5.6.122 (AD12) : depuis le téléphone, les réglages restent sur le poste
+        intro = intro.replace('<p><a class="ax-btn" href="%s">Configurer les téléphones associés</a></p>' % settings,
+                              '<p class="ax-muted">Relié au poste du cabinet par le réseau privé. Les réglages se font sur le poste.</p>')
     if not supported:
         intro += ('<p class="notice">Sur cette installation locale, l’association par QR code '
-                  'n’est pas disponible. Elle exige une instance HTTPS accessible au téléphone. '
-                  'Les applications locales continuent de fonctionner sans serveur.</p>')
+                  'passe par l’accès à distance (Paramètres › Accès à distance : Tailscale ou Headscale), qui relie '
+                  'le téléphone au poste par un réseau privé. Les applications locales continuent de fonctionner sans serveur.</p>')
     elif not linked:
         intro += '<p class="notice">Aucun téléphone associé à ce compte. La configuration est facultative.</p>'
     # Un accès direct non configuré explique son usage au lieu de montrer une

@@ -35,8 +35,8 @@ def p97s_sources(banc, s):
     s.connecter()
     s.aller('/parametres?rubrique=recherche')
     zones = p.evaluate("() => Array.from(document.querySelectorAll('section.s5697-zone')).map(x => x.dataset.zone)")
-    verifier(zones == ['FR', 'UE', 'DE-BUND', 'AT-BUND', 'ES-ETAT', 'GB-EAW', 'CA-FED', 'CA-QC', 'ENTREPRISES', 'REGISTRES-ETRANGERS', 'SERVICE-PUBLIC'],
-             'zones des sources : %s' % zones)   # 5.6.119 (C7, C3) : Autriche, registres étrangers, Service-Public
+    verifier(zones == ['FR', 'UE', 'DE-BUND', 'AT-BUND', 'ES-ETAT', 'FI', 'GB-EAW', 'CA-FED', 'CA-QC', 'ENTREPRISES', 'REGISTRES-ETRANGERS', 'SERVICE-PUBLIC'],
+             'zones des sources : %s' % zones)   # 5.6.119 (C7, C3) : Autriche, registres étrangers, Service-Public ; 5.6.122 (FI1) : Finlande
     a_verifier = p.locator('article[data-provider="openeu_auto"]')
     verifier(a_verifier.locator('form').count() == 0 and 'À vérifier' in a_verifier.inner_text(), 'la fiche OpenEU Auto propose une connexion')
     liens = _liens(p)

@@ -14,6 +14,10 @@ REPLAY_SAFE = SCOPED | {'live_calendar430', 'live_documents430','followup568_pre
 REPLAY_SAFE |= {'digest_pieces5632'}
 # 5.6.89 (B06) : rangement des notes rejouable : le journal rangement5689 reprend chaque note à son étape manquante, sans recréer de fichier.
 REPLAY_SAFE |= {'ranger_notes5666'}
+# 5.6.122 (HV10) : mesure d'une nouvelle pièce (recalculée, sans modèle) et relecture approfondie (objections dédupliquées) : reprises seules.
+REPLAY_SAFE |= {'reprise56122', 'relecture_adverse56122'}
+# 5.6.122 (lot HN) : conduite vérifiée : étapes terminées conservées, seule l'étape interrompue est rejouée ; rien d'externe n'est déclenché.
+REPLAY_SAFE |= {'conduite56122'}
 
 
 @contextmanager

@@ -154,7 +154,7 @@ class Mesures(Base):
         p = Q.progres(self.d, AVOCATE)
         self.assertIsNotNone(p)
         self.assertGreaterEqual(p['baisse_pct'], 50)
-        jour = (datetime.now(timezone.utc) - timedelta(days=20)).date()
+        jour = (datetime.now(timezone.utc) - timedelta(days=20, minutes=40)).date()   # première mesure (la plus ancienne) : pas de saut de minuit
         self.assertEqual(p['depuis'], jour.isoformat())
         self.assertEqual(p['texte'], 'Vos corrections ont baissé de %d %% depuis le %s.' % (p['baisse_pct'], jour.strftime('%d/%m/%Y')))
         self.assertIsNone(Q.progres(self.d, COLLABORATEUR))
@@ -166,15 +166,19 @@ class Mesures(Base):
         self.assertIn('href="/p/ce-que-je-retiens"', ligne)
         self.assertEqual(pw.progres_ligne_html(self.d, '/p', COLLABORATEUR), '')
 
-    def test_pas_d_indicateur_quand_les_corrections_augmentent(self):
+    def test_hausse_des_corrections_affichee(self):
+        """5.6.122 (HV0.3) : une hausse des corrections n'est plus tue (constat du document « Harvey »)."""
         moyen = PROPOSE.replace('Cordialement', 'Bien à vous')
         for i in range(5):
             self.cycle(propose=moyen, final=moyen.replace('Le cabinet', 'Le cabinet DURAND'), pret_le=il_y_a(days=20, minutes=i + 1), utilise_le=il_y_a(days=20, minutes=i))
         for i in range(5):
             self.cycle(pret_le=il_y_a(days=1, minutes=i + 1), utilise_le=il_y_a(days=1, minutes=i))
-        self.assertIsNone(Q.progres(self.d, AVOCATE))
-        self.assertNotIn('data-q121-progres', pw.retenu_html(self.d, '/p', AVOCATE, 'avocat'))
-
+        p = Q.progres(self.d, AVOCATE)
+        self.assertEqual(p['tendance'], 'hausse')
+        self.assertNotIn('baisse_pct', p)
+        html = pw.retenu_html(self.d, '/p', AVOCATE, 'avocat')
+        self.assertIn('data-q121-progres="hausse"', html)
+        self.assertIn('Vos corrections ont augmenté', html)
 
 # ====================================================================================== SV4 : écarts et préférences
 class Apprentissage(Base):

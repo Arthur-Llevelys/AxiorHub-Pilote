@@ -1,7 +1,8 @@
 /* AxiorHub 5.6.120 (lot AV) — carte de l'avatar sur Aujourd'hui (``avatar_accueil56120``).
    Le clic sur l'avatar démarre la conversation vocale EXISTANTE (v568.js : window.axiorhubVoice) sans ouvrir la fenêtre flottante ; l'avatar
    dit sa phrase d'accueil (« Bonjour » ou « Bonsoir » selon l'heure du compte, puis la question), puis le micro écoute ; un second clic arrête
-   la conversation et coupe le micro. Témoin en haut à droite (micro barré et diode rouge « Micro coupé » / micro et diode verte « À l'écoute »),
+   la conversation et coupe le micro. 5.6.122 : le micro du témoin est un bouton : il coupe ou reprend l'écoute SEULEMENT (la demande déjà
+   envoyée se poursuit et sa réponse est lue) ; sans conversation en cours, il la démarre comme l'avatar. Témoin en haut à droite (micro barré et diode rouge « Micro coupé » / micro et diode verte « À l'écoute »),
    « + » en bas à droite : fenêtre flottante de la conversation. Aucun démarrage automatique du micro ; aucune requête propre à ce script ;
    rien n'est enregistré. L'état vient des évènements « axiorhub:voix-etat » de la conversation (une seule source de vérité). */
 (racine => {
@@ -29,6 +30,7 @@
   const window = racine;
   const bouton = carte.querySelector('[data-f120-parler]'), plus = carte.querySelector('[data-f120-ouvrir]'), zone = carte.querySelector('[data-f120-portrait]');
   const temoin = carte.querySelector('[data-f120-temoin]'), temoinTexte = carte.querySelector('[data-f120-temoin-texte]'), etatZone = carte.querySelector('[data-f120-etat]');
+  const micro = carte.querySelector('[data-f120-micro]');
   const phrase = cle => String(carte.querySelector('[data-f120-phrase="' + cle + '"]')?.textContent || '').trim();
   const reduit = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   const repos = etatZone.textContent;
@@ -48,11 +50,14 @@
     etatZone.title = texte;
     if (erreur) etatZone.setAttribute('data-erreur', '1'); else etatZone.removeAttribute('data-erreur');
   }
-  function temoinActif(actif) {
+  /* ``ecoute`` : micro ouvert (par défaut, celui de la conversation) ; 5.6.122 : conversation en cours, micro coupé par la personne */
+  function temoinActif(actif, ecoute) {
     active = actif;
-    temoin.dataset.etat = actif ? 'ecoute' : 'arrete';
-    temoinTexte.textContent = phrase(actif ? 'temoin_ecoute' : 'temoin_coupe');
+    const ouvert = ecoute === undefined ? actif : Boolean(actif && ecoute);
+    temoin.dataset.etat = ouvert ? 'ecoute' : 'arrete';
+    temoinTexte.textContent = phrase(ouvert ? 'temoin_ecoute' : 'temoin_coupe');
     bouton.setAttribute('aria-pressed', String(actif));
+    micro?.setAttribute('aria-pressed', String(ouvert));
   }
   let minuterie = 0;
   function etat(nom) {
@@ -112,6 +117,12 @@
     dire('Démarrage de la conversation…');
     if (!V.demarrer({accueil: salutation(), suivre: true})) { demarrage = false; signalerIndisponible(); }
   });
+  micro?.addEventListener('click', ev => {
+    ev.stopPropagation();
+    const V = window.axiorhubVoice;
+    if (!V || !(V.running() || demarrage) || typeof V.couperEcoute !== 'function') { bouton.click(); return; }   // rien en cours : même démarrage que l'avatar
+    if (V.ecouteCoupee()) V.reprendreEcoute(); else V.couperEcoute();
+  });
   plus?.addEventListener('click', () => {
     const V = window.axiorhubVoice;
     if (!V || typeof V.ouvrir !== 'function') { signalerIndisponible(); return; }
@@ -121,7 +132,7 @@
     const d = ev.detail || {};
     if (d.running) {
       demarrage = false; echec = false; vu = true;
-      temoinActif(true); etat(d.etat || 'ecoute');
+      temoinActif(true, d.ecoute !== false); etat(d.etat || 'ecoute');
       dire(d.message || '');
       return;
     }

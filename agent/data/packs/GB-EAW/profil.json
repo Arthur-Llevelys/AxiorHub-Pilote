@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "piece": "profil",
- "version": 1,
+ "version": 2,
  "code": "GB-EAW",
  "libelles": {
   "fr": "Droit anglais (Angleterre et pays de Galles)",
@@ -31,6 +31,10 @@
   {
    "nom": "Find Case Law (The National Archives)",
    "url": "https://caselaw.nationalarchives.gov.uk/"
+  },
+  {
+   "nom": "CPR – pre-action conduct",
+   "url": "https://www.justice.gov.uk/courts/procedure-rules/civil/rules/pd_pre-action_conduct"
   }
  ],
  "vocabulaire": {

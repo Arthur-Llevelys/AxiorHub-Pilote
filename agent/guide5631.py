@@ -839,7 +839,11 @@ def _apply_profile(desk, owner, data):
         i18n.save_preference(desk.c, owner, cand['pref.langue'])
     for key in ('fuseau', 'langue_redaction', 'cabinet', 'stockage'):
         if cand.get('pref.' + key):
+            ancienne = desk.settings('cabinet5631:' + key, '') if key == 'langue_redaction' else None
             desk.setting('cabinet5631:' + key, cand['pref.' + key])
+            if key == 'langue_redaction' and str(cand['pref.' + key]) != str(ancienne or ''):   # 5.6.122 : même langue dans Paramètres › Identité du cabinet
+                from .cabinet_profile5689 import recevoir
+                recevoir(desk, {'langue': cand['pref.' + key]}, 'assistant')
     if 'pref.domaines' in cand:
         desk.setting('cabinet5631:domaines', ', '.join(cand['pref.domaines']))
         desk.setting('cabinet560:specialite', ', '.join(cand['pref.domaines'])[:80])

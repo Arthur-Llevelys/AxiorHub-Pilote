@@ -31,6 +31,9 @@ OFFICIAL_HOSTS=(
   'conseil-etat.fr','www.conseil-etat.fr',
   'conseil-constitutionnel.fr','www.conseil-constitutionnel.fr',
   'eur-lex.europa.eu','curia.europa.eu',
+  # 5.6.122 (lot DM) : droits pratiqués par le cabinet — Espagne (BOE, journal officiel) ; Québec et Canada (législation officielle).
+  # CENDOJ et Finlex : absents tant que leurs conditions de réutilisation ne sont pas confirmées par l'avocat (ajout possible par le cabinet).
+  'boe.es','legisquebec.gouv.qc.ca','laws-lois.justice.gc.ca',
 )
 PROVIDERS=('openlegal','openlegi','goodlegal','pappers')   # historique (anciennes configurations) ; voir registre5634
 def _known(provider):

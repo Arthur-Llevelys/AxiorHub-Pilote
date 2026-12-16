@@ -91,6 +91,7 @@
     } else {
       zone.appendChild(el('p', { text: 'L’IA n’est pas encore réglée sur ce poste : « Configurer » vous guide. En attendant, le dossier fictif montre un exemple préparé à l’avance.' }));
     }
+    if (m.conseil) zone.appendChild(el('p', { class: 'pl121-conseil', 'data-pl122-conseil': '', text: m.conseil }));   /* 5.6.122 (AD15) */
     if (m.classe) {
       var det = el('details', { class: 'pl121-technique' }, [el('summary', { text: 'Détails techniques' })]);
       var lignes = [];

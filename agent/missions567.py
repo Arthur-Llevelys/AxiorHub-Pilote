@@ -549,7 +549,10 @@ def create(desk, data, owner='cabinet', role=None):
     forcages = forcages56119.valider(desk, owner, role or _role(desk, owner), data.get('forcages'), chosen,
                                      contexte={'instruction': text, 'selected_documents': ctx['selected_documents']})
     if forcages and intent['intent'] in ('mission', 'facturation'):
-        raise Stop('forcages_non_applicables')
+        if forcages56119.seulement_reflexion(forcages):
+            forcages = None   # 5.6.122 : « Réfléchir » seul : sans objet pour ces parcours, ignoré (jamais un refus)
+        else:
+            raise Stop('forcages_non_applicables')
     if intent['intent'] == 'mission':      # 5.6.14 : mission complexe (parcours par tâches)
         from . import taches5614
         from .parcours5614 import detect
@@ -890,6 +893,94 @@ def etat_panneau(row):
     return {'code': code, 'libelle': libelle, 'geste': geste}
 
 
+# 5.6.122 (lot assistant, fenêtre) : la carte du volet montre un titre court (« Réponse à <nom> : <objet> ») et un aperçu du brouillon.
+# Le nom seul de l'expéditeur (jamais son adresse) ; la consigne brute « rédiger une réponse au mail <date> | <nom> <adresse> | <objet> »
+# sert de repli. ``title`` reste la demande entière (page Missions, « Voir la demande entière »).
+_ADRESSE122 = re.compile(r'<?[^\s<>@|]+@[^\s<>@|]+>?')
+_CONSIGNE122 = re.compile(r'^\s*(?:r[ée]dig\w*|pr[ée]par\w*|[ée]cri\w*)\s+(?:une\s+|la\s+)?r[ée]ponse\s+(?:au|à\s+ce|à\s+l[ae’\']?)\s*(?:mail|courriel|message)\b', re.I)
+_PREFIXE_OBJET122 = re.compile(r'^\s*(?:(?:re|tr|fw|fwd|réf)\s*:\s*)+', re.I)
+TITRE_COURT_MAX = 120
+APERCU_MAX = 300
+
+
+def nom_seul(valeur):
+    """Nom affiché d'un en-tête « Nom <adresse> » ; jamais l'adresse (vide si l'en-tête n'a pas de nom)."""
+    from email.utils import parseaddr
+    texte = str(valeur or '').strip()
+    if not texte:
+        return ''
+    nom = (parseaddr(texte)[0] or texte) if '<' in texte else texte
+    nom = ' '.join(_ADRESSE122.sub(' ', nom).replace('"', ' ').split()).strip(' <>,;:-')
+    return '' if '@' in nom else nom
+
+
+def _consigne122(instruction):
+    """Repli : « rédiger une réponse au mail <date> | <nom> <adresse> | <objet> » → (nom, objet) ; sinon ('', '')."""
+    texte = ' '.join(str(instruction or '').split())
+    parties = [x.strip() for x in texte.split('|')]
+    if len(parties) < 3 or not _CONSIGNE122.match(parties[0]):
+        return '', ''
+    return nom_seul(parties[1]), ' | '.join(x for x in parties[2:] if x)
+
+
+def titre_court(nom, objet):
+    objet = _PREFIXE_OBJET122.sub('', ' '.join(str(objet or '').split())).strip()
+    nom = nom_seul(nom)
+    if nom and objet:
+        titre = 'Réponse à %s : %s' % (nom, objet)
+    elif objet:
+        titre = 'Réponse au courriel : %s' % objet
+    elif nom:
+        titre = 'Réponse à %s' % nom
+    else:
+        return ''
+    return titre if len(titre) <= TITRE_COURT_MAX else titre[:TITRE_COURT_MAX - 1].rstrip() + '…'
+
+
+def apercu(texte, n=APERCU_MAX):
+    """Extrait en texte simple (espaces réduits), ``n`` caractères au plus."""
+    t = ' '.join(re.sub(r'<[^>]{0,200}>', ' ', str(texte or '')).split())
+    return t if len(t) <= n else t[:n - 1].rstrip() + '…'
+
+
+def _courriel122(desk, row):
+    ctx = row.get('context') if isinstance(row.get('context'), dict) else {}
+    cle = str(ctx.get('mail_key') or '')
+    rapport = {}
+    if re.fullmatch('[0-9a-f]{64}', cle):
+        try:
+            from .desk import report_for
+            rapport = report_for(desk.c, cle)
+        except Exception:   # noqa: BLE001 — rapport absent ou expiré : la consigne sert de repli
+            rapport = {}
+    nom = ''
+    for v in (rapport.get('from'), rapport.get('sender'), ctx.get('from'), ctx.get('sender')):
+        nom = nom_seul(v)
+        if nom:
+            break
+    objet = str(rapport.get('subject') or ctx.get('subject') or (row.get('result') or {}).get('subject') or '')
+    if not (nom and objet):
+        n2, o2 = _consigne122(row.get('instruction', ''))
+        nom, objet = nom or n2, objet or o2
+    titre = titre_court(nom, objet)
+    if titre:
+        row['titre_court'] = titre
+    res = row.get('result')
+    if not isinstance(res, dict) or res.get('text') or row.get('state') not in ('prepared', 'verified'):
+        return
+    corps = str(rapport.get('draft_body') or '')
+    if not corps and cle:
+        try:   # projet préparé, pas encore déposé (en attente de décision)
+            ligne = desk.db.execute('SELECT data FROM manual_drafts WHERE mail_key=?', (cle,)).fetchone()
+            corps = str(((json.loads(ligne[0] or '{}') if ligne else {}).get('result') or {}).get('body') or '')
+        except Exception:   # noqa: BLE001 — table absente : pas d'aperçu
+            corps = ''
+    if not corps:
+        corps = str(res.get('body') or '')
+    if corps.strip():
+        res['apercu'] = apercu(corps)
+
+
 def get(desk, ident, owner='cabinet', admin=False, prefix=''):
     row = _row(desk, ident, owner, admin)
     if not row['job_id'] and row['state'] in ('creating','error'):
@@ -990,6 +1081,11 @@ def get(desk, ident, owner='cabinet', admin=False, prefix=''):
     from .file5657 import mission_text, _reason
     action, subject = mission_text(row.get('instruction', ''))
     row['title'], row['subtitle'], row['automatic'] = (subject, action, True) if subject else (row.get('instruction', ''), '', False)
+    if row.get('kind') == 'mail':   # 5.6.122 (lot assistant) : titre court et aperçu du brouillon pour la carte du volet ; ``title`` inchangé
+        try:
+            _courriel122(desk, row)
+        except Exception:   # noqa: BLE001 — la carte garde le titre complet
+            pass
     job = row.get('job')
     if isinstance(job, dict):
         if row['state'] not in ('creating', 'queued', 'running'):

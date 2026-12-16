@@ -153,6 +153,15 @@
 .u115-quand legend { padding: 0 .25rem; font-size: .875rem; font-weight: 600; }
 .u115-choix { display: inline-flex; align-items: center; gap: .25rem; min-block-size: 1.75rem; cursor: pointer; }
 .u115-quand input[type=datetime-local] { font: inherit; }
+/* 5.6.122 : « Quand l'envoyer ? » — chaque bouton radio à côté de son libellé, sur une ligne (la règle « input pleine largeur » du panneau
+   ne s'applique plus aux radios) ; liste qui passe à la ligne ; la date n'apparaît qu'avec « Date choisie… ». */
+.ax101-panneau .u115-quand, .bx5628-confirm .u115-quand { display: flex; flex-flow: row wrap; justify-content: flex-start; inline-size: auto; }
+.u115-quand .u115-choix { flex: 0 0 auto; display: inline-flex; flex-flow: row nowrap; align-items: center; gap: .35rem; white-space: nowrap; inline-size: auto;
+  color: var(--cds-text-primary, inherit); }
+.u115-quand input[type=radio] { flex: 0 0 auto; inline-size: auto; min-inline-size: 0; block-size: auto; margin: 0; padding: 0; border: 0; background: none; }
+.u115-quand input[type=datetime-local] { flex: 0 1 16rem; inline-size: auto; max-inline-size: 100%; }
+.u115-quand [hidden] { display: none !important; }
+.bx5628-confirm .u115-quand { margin: 0 0 8px; }
 .u115-suivi[hidden] { display: none !important; }
 @media (max-width: 64rem) { .ax115-plus { margin-inline-start: 0; } .ax115-plus-menu { inset-inline-end: auto; inset-inline-start: 0; } }
 

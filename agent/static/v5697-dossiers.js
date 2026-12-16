@@ -106,6 +106,8 @@
     api(form.getAttribute('data-d97-api'), data, form.getAttribute('data-d97-methode') || 'POST').then(function (r) {
       if (statut) statut.textContent = r.message || 'Enregistré.';
       var apres = form.getAttribute('data-d97-apres');
+      var retour = form.getAttribute('data-d97-retour');   // 5.6.122 : créé depuis Produire › Rédiger : retour avec le dossier choisi
+      if (apres === 'ouvrir' && retour && r.id) { window.location.href = retour + encodeURIComponent(r.id); return; }
       if (apres === 'ouvrir' && r.url) { window.location.href = r.url; return; }
       if (apres === 'recharger') { setTimeout(function () { window.location.reload(); }, 400); }
     }).catch(function (e) {

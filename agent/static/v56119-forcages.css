@@ -87,3 +87,11 @@
 :root[data-theme="dark"] #ws-ai-dock .ax119f-local, [data-carbon-theme="g100"] #ws-ai-dock .ax119f-local { color: #42be65; }
 :root[data-theme="dark"] #ws-ai-dock :is(.ax119f-externe, .ax119f-reseau, .ax119f-avert), [data-carbon-theme="g100"] #ws-ai-dock :is(.ax119f-externe, .ax119f-reseau, .ax119f-avert) { color: #f1c21b; }
 @media (prefers-reduced-motion: reduce) { #ws-ai-dock .ax119f-panneau { transition: none; } }
+
+/* 5.6.122 : bascule « Réfléchir » de la ligne d'envoi : état allumé visible sans la couleur (bord épais et coche) */
+#ws-ai-dock .ws-ai-sendrow .ax122-reflechir.v119-icone[aria-pressed="true"] { background: var(--ui-action-doux, #edf5ff);
+  border: 2px solid var(--cds-interactive, #0f62fe); color: var(--cds-text-primary, #161616); }
+#ws-ai-dock .ws-ai-sendrow .ax122-reflechir.v119-icone[aria-pressed="true"]::after { background: var(--cds-interactive, #0f62fe); border-radius: 50%;
+  color: var(--ui-sur-action, #fff); content: "✓"; font-size: .625rem; font-weight: 700; inset-block-start: -.35rem; inset-inline-end: -.35rem;
+  line-height: 1; padding: .15rem .2rem; position: absolute; }
+#ws-ai-dock .ws-ai-sendrow .ax122-reflechir:focus-visible { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: 1px; }

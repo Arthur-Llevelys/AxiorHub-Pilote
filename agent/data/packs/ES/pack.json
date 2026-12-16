@@ -2,7 +2,7 @@
  "schema": 1,
  "piece": "pack",
  "code": "ES",
- "version": 1,
+ "version": 2,
  "libelles": {
   "fr": "Droit espagnol",
   "en": "Spanish law",
@@ -26,13 +26,55 @@
    "nature": "correspondance",
    "langue": "es",
    "statut_relecture": "non relu"
+  },
+  "trames/demand.txt": {
+   "titre": "Requerimiento de cumplimiento contractual – España",
+   "langue": "es",
+   "nature": "correspondance",
+   "statut_relecture": "non relu"
+  },
+  "trames/nda.txt": {
+   "titre": "Acuerdo de confidencialidad – España",
+   "langue": "es",
+   "nature": "acte_juridique",
+   "statut_relecture": "non relu"
+  },
+  "trames/amendment.txt": {
+   "titre": "Adenda al contrato – España",
+   "langue": "es",
+   "nature": "acte_juridique",
+   "statut_relecture": "non relu"
+  },
+  "trames/review.txt": {
+   "titre": "Informe interno de revisión contractual – España",
+   "langue": "es",
+   "nature": "note_interne",
+   "statut_relecture": "non relu"
+  },
+  "trames/research.txt": {
+   "titre": "Informe jurídico a dos fechas – España",
+   "langue": "es",
+   "nature": "consultation",
+   "statut_relecture": "non relu"
+  },
+  "trames/exhibits.txt": {
+   "titre": "Índice de documentos de trabajo – España",
+   "langue": "es",
+   "nature": "note_interne",
+   "statut_relecture": "non relu"
   }
  },
  "empreintes": {
-  "cadrage.json": "sha256:69e52108b8b440a29fe86d3e7efd95c2a0a5fbdf8723f4c8726a1d31cc9d183f",
-  "metier.json": "sha256:fd140eba7e0287dbdcb10ea9562c07188d542c36bebe4166938c00c3c61fa60f",
-  "playbook.json": "sha256:5474e85ac4104519a8aedf55f19372c293ce65b7c9b42b546e510a8c0e092ebd",
-  "profil.json": "sha256:1c792337dbdf6b6ed1802cbfbc2f3f563303c7199c880bc3b71794684ae00bf7",
-  "trames/carta-cliente.txt": "sha256:2bb3f55a72ca482fb3c605b79c8544f040ded76e5486e1dca0cf8085c2e1ed10"
+  "cadrage.json": "sha256:751ec0765845b8e49e87b85a316b82ebdad49f3f1536d5567d59f1edda358aac",
+  "metier.json": "sha256:65f7402b4c69e500a67dc3fa04ae08badf5879a0991137c1ef7c2927b9fd23f3",
+  "playbook.json": "sha256:d7b517d504c55f46cbe81d8d9f13da053716ac906d137a9556ac87afad02c883",
+  "profil.json": "sha256:31e3ae6a63115e2e126076dc584694d0ab2a181936f47fc56eafb8bc8696020a",
+  "trames/amendment.txt": "sha256:d5c50b848ec50902adf0d156319ec2dfb776ed132fca5126b2ad9be7143cf9ba",
+  "trames/carta-cliente.txt": "sha256:2bb3f55a72ca482fb3c605b79c8544f040ded76e5486e1dca0cf8085c2e1ed10",
+  "trames/demand.txt": "sha256:abbaa32b610b9e2367f8b3ce6a62579262d1086006c2efe2e98c6baa1020dc4a",
+  "trames/exhibits.txt": "sha256:b8265c5474cdcee697cbd32a6f95fbe587543bc254509759b91e6965c9f1a1e9",
+  "trames/nda.txt": "sha256:d89b189ee6e71cbbf2e64f38afe0595db385efbe38e211a6bf3cbe7d58efc63f",
+  "trames/research.txt": "sha256:3c3ded6fb6b79c0fed66752bb91461427f797c0f53b4bf280d2cd4d1000c8c66",
+  "trames/review.txt": "sha256:5d6116c0a49ea372f8788de05ea176da7435bfb33f0bdb025fb1f04a91eb4812"
  }
 }

@@ -202,7 +202,7 @@ def _etape_identite(desk, etat):
     lu = profil.lire(desk)
     v = {**lu['identite'], **lu['coordonnees'], 'langue': lu['language'], 'activites': ', '.join(lu['practice_areas']), **etat['valeurs'].get('identite', {})}
     from .i18n5631 import LANGS
-    langues = ''.join('<option value="%s"%s>%s</option>' % (l, ' selected' if v.get('langue') == l else '', {'fr': 'Français', 'en': 'Anglais', 'de': 'Allemand', 'es': 'Espagnol'}[l]) for l in LANGS)
+    langues = ''.join('<option value="%s"%s>%s</option>' % (l, ' selected' if v.get('langue') == l else '', {'fr': 'Français', 'en': 'Anglais', 'de': 'Allemand', 'es': 'Espagnol', 'fi': 'Finnois'}.get(l, l)) for l in LANGS)
     return ('<form class="m5-form c5689-form" data-api="m5689/cabinet/assistant" data-reload>%s%s%s%s%s<label>Langue de rédaction<select name="langue">%s</select></label>%s%s%s%s%s</form>'
             '<h4>Adresses reconnues</h4><p class="ax-muted">Un domaine entier n’est jamais assimilé au cabinet : seules ces adresses exactes le sont.</p>%s%s') % (
         _champ('Nom du cabinet', 'nom_cabinet', v.get('nom_cabinet')), _champ('Barreau', 'barreau', v.get('barreau'), maxi=120), _champ('Toque', 'toque', v.get('toque'), maxi=40),

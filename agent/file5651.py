@@ -35,9 +35,10 @@ CLASSES = {'identite': 'Identité des parties', 'classement': 'Classement des do
            'courriel': 'Courriel à relire', 'note_interne': 'Note interne',   # 5.6.66 : rubriques séparées
            'securite_serveur': 'Sécurité du serveur', 'fiche_incident': 'Fiche d’incident à relire',   # 5.6.101 (lot S) : veille de sécurité
            # 5.6.118 (lot H, H2) : alertes regroupées (``alertes56118``) : une carte par dossier et par événement
-           'changement': 'Changement constaté', 'date_a_verifier': 'Date à vérifier', 'nouveau_document': 'Nouveau document'}
+           'changement': 'Changement constaté', 'date_a_verifier': 'Date à vérifier', 'nouveau_document': 'Nouveau document',
+           'reprise_piece': 'Reprise après une nouvelle pièce'}   # 5.6.122 (HV2)
 FILTERS = {'decider': ('identite', 'classement', 'informations', 'contradiction', 'lacune', 'strategie', 'engagement', 'decision_agent', 'decision', 'securite', 'savoir',
-                      'prospect', 'securite_serveur', 'changement', 'date_a_verifier'),
+                      'prospect', 'securite_serveur', 'changement', 'date_a_verifier', 'reprise_piece'),
            'relire': ('relecture', 'livrable', 'projet', 'courriel', 'note_interne', 'fiche_incident', 'nouveau_document'),
            'echecs': ('echec_agent',),
            'courriels': ('courriel',), 'documents': ('relecture', 'livrable', 'projet', 'fiche_incident', 'nouveau_document'), 'notes': ('note_interne',)}
@@ -45,7 +46,7 @@ FILTERS = {'decider': ('identite', 'classement', 'informations', 'contradiction'
 # à relire et envoyer en premier ; les notes internes à part, avec « Ranger dans le dossier ».
 TODAY_GROUPS = (('courriels', 'Courriels à relire et envoyer', 12), ('decider', 'À décider', 10), ('documents', 'Documents à examiner', 8),
                 ('notes', 'Notes internes', 6))
-NOT_BATCHABLE = ('strategie', 'livrable', 'lacune', 'engagement', 'decision_agent', 'securite', 'savoir', 'echec_agent', 'courriel', 'note_interne',
+NOT_BATCHABLE = ('reprise_piece', 'strategie', 'livrable', 'lacune', 'engagement', 'decision_agent', 'securite', 'savoir', 'echec_agent', 'courriel', 'note_interne',
                  'prospect', 'securite_serveur', 'fiche_incident')
 # 5.6.64 : sur Aujourd'hui, seules les décisions et relectures du jour ; la tenue des fiches de dossiers (identités, classements,
 # informations proposées, lacunes, relectures de modifications) et les points d'avancement client se traitent depuis chaque dossier
@@ -214,7 +215,7 @@ def _global_items(desk, prefix, actor, role):
     found = []
     for module in ('routines5652', 'connexions5652', 'facturation5653', 'file5657', 'parcours5657', 'bouclier5659', 'savoir5659', 'reponses5671', 'crm5676',
                    'delta56100', 'securite56101', 'accord56102', 'routine_message56106', 'alertes56118',
-                   'outils56121', 'collab56121'):   # 5.6.121 (lot CO) : validations internes à décider (niveau courant de la personne)   # 5.6.121 (lot OT) : propositions de l'IA à confirmer ou à relire   # 5.6.118 (lot H, H2) : alertes regroupées   # 5.6.106 (lot O) : propositions des routines sur message ; 5.6.100 (V100-07) : notes « Nouvelles écritures » à relire ; 5.6.101 (lot S) : sécurité du serveur ; 5.6.102 (lot K) : accord du client
+                   'outils56121', 'collab56121', 'reprise56122'):   # 5.6.121 (lot CO) : validations internes à décider (niveau courant de la personne)   # 5.6.121 (lot OT) : propositions de l'IA à confirmer ou à relire   # 5.6.118 (lot H, H2) : alertes regroupées   # 5.6.106 (lot O) : propositions des routines sur message ; 5.6.100 (V100-07) : notes « Nouvelles écritures » à relire ; 5.6.101 (lot S) : sécurité du serveur ; 5.6.102 (lot K) : accord du client
         try:
             mod = __import__('agent.' + module, fromlist=['queue_items'])
             found += mod.queue_items(desk, prefix, actor, role)

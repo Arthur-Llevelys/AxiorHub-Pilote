@@ -129,3 +129,43 @@ def search(desk, question, matter='', providers=None, limit=8, zones=None):
     out['status'] = 'completed' if appels and all(x.get('status') in ('ok', 'completed') for x in appels) else ('partial' if out['leads'] else 'error')
     out['warning'] = 'Les résultats des fournisseurs sont des pistes ; seules les décisions revérifiées sur la source officielle sont citables.'
     return out
+
+
+def search_par_droit(desk, question, matter='', codes=(), providers=None, limit=8):
+    """5.6.122 (lot DM, DM4) : une question, les sources de CHAQUE droit (dossier mixte ou droits pratiqués), résultats rangés par droit ;
+    sources de l'Union européenne interrogées une fois, à part, quand plusieurs droits d'États membres sont en jeu. Un droit sans source
+    active est dit tel quel ; les autres groupes restent affichés. Mêmes garanties que ``search`` (choix avant appel, pistes / vérifiées)."""
+    from .droit56122 import zones as zones_du_droit
+    from .juridiction56120 import libelle
+    codes = [str(c) for c in codes if str(c)]
+    ue = sum(1 for c in codes if 'UE' in zones_du_droit(c)) >= 2
+    groupes = [(c, libelle(c), tuple(z for z in zones_du_droit(c) if not (ue and z == 'UE'))) for c in codes]
+    if ue:
+        groupes.append(('UE', 'Union européenne (commun)', ('UE',)))
+    out = {'par_droit': [], 'leads': [], 'verified_authorities': [], 'reports': [], 'anonymized_query': '', 'matter': matter}
+    for code, nom, zones in groupes:
+        try:
+            r = search(desk, question, matter, providers, limit, zones=zones)
+        except Stop as ex:
+            r = {'leads': [], 'verified_authorities': [], 'reports': [], 'status': 'aucune_source', 'warning': explain_stop(ex)}
+        for x in r.get('leads', []) + r.get('verified_authorities', []):
+            x['droit'] = code
+        out['par_droit'].append({'droit': code, 'libelle': nom, 'zones': list(zones), 'status': r.get('status', ''), 'warning': r.get('warning', ''),
+                                 'leads': r.get('leads', []), 'verified_authorities': r.get('verified_authorities', []), 'reports': r.get('reports', [])})
+        out['leads'] += r.get('leads', [])
+        out['verified_authorities'] += r.get('verified_authorities', [])
+        out['reports'] += [dict(x, droit=code) for x in r.get('reports', [])]
+        out['anonymized_query'] = out['anonymized_query'] or r.get('anonymized_query', '')
+    etats = [g['status'] for g in out['par_droit']]
+    out['status'] = 'completed' if etats and all(x == 'completed' for x in etats) else ('partial' if out['leads'] else 'error')
+    out['warning'] = ('Résultats rangés par droit. Les résultats des fournisseurs sont des pistes ; seules les décisions revérifiées sur la '
+                      'source officielle sont citables.')
+    return out
+
+
+def explain_stop(ex):
+    try:
+        from .erreurs5634 import explain
+        return explain(str(ex).split(':')[0])
+    except Exception:   # noqa: BLE001
+        return str(ex)

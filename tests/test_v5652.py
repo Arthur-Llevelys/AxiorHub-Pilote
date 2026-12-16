@@ -128,6 +128,8 @@ class Base(unittest.TestCase):
         self.root = root
         self.desk = Desk(self.f.c)
         self.addCleanup(self.desk.db.close)
+        # 5.6.122 (HV7) : PDF factices (non lisibles) : « Vérifier avant remise » coupé ici, essayé à part (test_v56122_hv7c)
+        self.desk.setting('controle_envoi56122:actif', False)
         self.fake = Fake()
         install_identity_routes(self.fake)
         p = patch.object(cx, 'HTTP_FACTORY', self.fake)

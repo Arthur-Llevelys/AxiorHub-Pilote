@@ -18,8 +18,13 @@ import re
 import string
 import threading
 
-LANGS = ('fr', 'en', 'de', 'es')
-NAMES = {'fr': 'Français', 'en': 'English', 'de': 'Deutsch', 'es': 'Español'}
+LANGS = ('fr', 'en', 'de', 'es', 'fi')
+# 5.6.122 (lot FI, FI3) : langues complètes (contrôle strict) et langues « à relire » (traduction produite, non relue par un juriste de la
+# langue ; un texte absent reste en français).
+LANGS_COMPLETES = ('fr', 'en', 'de', 'es', 'fi')   # finnois : traduction complète (contrôlée), mais encore à relire
+A_RELIRE = ('fi',)
+NAMES = {'fr': 'Français', 'en': 'English', 'de': 'Deutsch', 'es': 'Español', 'fi': 'Suomi'}
+MENTION_A_RELIRE = {'fi': 'käännös tarkistamatta'}
 DEFAULT = 'fr'
 COOKIE = 'axh_lang'
 ROOT = Path(__file__).resolve().parent / 'locales'
@@ -116,7 +121,8 @@ def check():
         other = catalog(lang)
         for key, text in source.items():
             if key not in other:
-                problems.append((lang, key, 'absent'))
+                if lang in LANGS_COMPLETES:      # langue « à relire » : un message absent reste en français
+                    problems.append((lang, key, 'absent'))
             elif _fields(other[key]) != _fields(text):
                 problems.append((lang, key, 'variables'))
             elif isinstance(text, dict) != isinstance(other[key], dict):
@@ -216,7 +222,7 @@ def format_date(value, lang=None):
 def format_number(value, lang=None, decimals=2):
     lang = clean(lang) or current()
     text = ('{:,.%df}' % decimals).format(float(value))
-    sep_thousands, sep_decimal = {'fr': (' ', ','), 'de': ('.', ','), 'es': ('.', ','), 'en': (',', '.')}[lang]
+    sep_thousands, sep_decimal = {'fr': (' ', ','), 'de': ('.', ','), 'es': ('.', ','), 'en': (',', '.'), 'fi': ('\u00a0', ',')}.get(lang, ('\u202f', ','))
     return text.replace(',', '\0').replace('.', sep_decimal).replace('\0', sep_thousands)
 
 
@@ -230,7 +236,7 @@ def js_messages(prefix_keys, lang=None):
 def menu_html(prefix, lang=None):
     """Choix de la langue : noms des langues (pas de drapeaux), formulaire envoyé en JSON par v5631.js."""
     lang = clean(lang) or current()
-    options = ''.join('<option value="%s" lang="%s"%s>%s</option>' % (code, code, ' selected' if code == lang else '', escape(NAMES[code]))
+    options = ''.join('<option value="%s" lang="%s"%s>%s</option>' % (code, code, ' selected' if code == lang else '', escape(NAMES[code] + (' — ' + MENTION_A_RELIRE[code] if code in MENTION_A_RELIRE else '')))
                       for code in LANGS)
     return ('<label class="l5631-lang"><span>' + th('lang.label', lang) + '</span><select id="l5631-lang" data-url="' +
             escape(prefix + '/api440/m5631/langue', quote=True) + '">' + options + '</select></label>')

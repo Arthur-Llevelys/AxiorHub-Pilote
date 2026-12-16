@@ -263,7 +263,13 @@ def _retenir_regle(desk, row, par):
         rule = apprentissage5651.learn(desk, row['owner'], {'portee': 'style', 'categorie': 'style', 'consigne': row['texte'], **exemple})
         return 'style:' + rule['id']
     from .learning410 import save_rule
-    return 'regle410:%s' % save_rule(desk, 'cabinet', '', 'all', 'style', row['texte'], 'corrections56119', row['fil'][:120])['id']
+    rid = save_rule(desk, 'cabinet', '', 'all', 'style', row['texte'], 'corrections56119', row['fil'][:120])['id']
+    try:   # 5.6.122 (HV13) : fiche de la règle (auteur, champ, source, date de réexamen)
+        from .apprentissage56122 import apres_retenue
+        apres_retenue(desk, 'r:%d' % rid, par, row['fil'])
+    except Exception:   # noqa: BLE001 — la règle est retenue ; sa fiche reste « à documenter »
+        pass
+    return 'regle410:%s' % rid
 
 
 def _retenir(desk, row, par):

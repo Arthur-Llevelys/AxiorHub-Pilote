@@ -1,0 +1,8 @@
+# Bordereau de travail des pièces – Québec
+Projet à relire
+
+Affaire {{reference}}. Partie productrice {{partie}}. Juridiction et langue à confirmer : {{juridiction_langue}}.
+
+N° {{numero}}. {{intitule}} du {{date}}. Auteur et destinataire : {{auteur_destinataire}}. Pages {{pages}}. Traduction et lisibilité : {{controle}}.
+
+Version et état de communication : {{etat}}. Lots, destinataires et justificatif : {{preuve}}. Ne joindre que les pièces autorisées.

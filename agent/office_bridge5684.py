@@ -435,6 +435,10 @@ def run_analysis(desk, args, model=None):
     if not row or row['status'] in ANALYSIS_TERMINAL:
         return {'etat': row['status'] if row else 'absente'}
     aid, gen_id = row['analysis_id'], row['generation_id']
+    from . import instruction56122   # 5.6.122 (lot RW1) : instruction libre de l'avocat (voie « modèle ») ; même file, même pause
+    instruction = instruction56122.instruction_de(desk, aid)
+    if instruction and not _mirror(desk, gen_id)['paused']:
+        return instruction56122.executer(desk, row, instruction, model)
     if _mirror(desk, gen_id)['paused']:
         desk.db.execute("UPDATE office_analyses5684 SET status='failed', result_json=?, updated=? WHERE analysis_id=?", (json.dumps({'motif': 'pause'}), desk.now(), aid))
         desk.db.commit()
@@ -518,7 +522,8 @@ def _proposal_command(desk, analysis, prop):
                           analysis['analysis_id'], needs, str(prop.get('reason') or '')[:500])
 
 
-def create_command(desk, gen_id, document_id, base_revision, base_hash, operations, analysis_id='', needs_decision=True, reason='', state='proposed', inverse_of='', origin='ia'):
+def create_command(desk, gen_id, document_id, base_revision, base_hash, operations, analysis_id='', needs_decision=True, reason='', state='proposed', inverse_of='', origin='ia',
+                   suivi=False):
     """Patch déclaratif : ancre, texte attendu, remplacement. Rien d'exécutable ; le plugin choisit sa commande prédéfinie."""
     if not 1 <= len(operations) <= MAX_OPERATIONS:
         raise Stop('commande_invalide')
@@ -530,6 +535,8 @@ def create_command(desk, gen_id, document_id, base_revision, base_hash, operatio
                     'replacement': op['replacement']})
     cid = uuid.uuid4().hex
     patch = {'command_id': cid, 'analysis_id': analysis_id or None, 'document_id': document_id, 'generation_id': gen_id, 'base_revision': base_revision, 'expected_snapshot_hash': base_hash, 'operations': ops}
+    if suivi:   # 5.6.122 (lot RW1) : opération venue d'une instruction de l'avocat : écrite en modification suivie par le plugin
+        patch['suivi'] = True
     now = desk.now()
     desk.db.execute('INSERT INTO office_commands5684(command_id,document_id,generation_id,analysis_id,patch_json,state,needs_decision,reason,base_revision,origin,inverse_of,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',
                     (cid, document_id, gen_id, analysis_id, json.dumps(patch, ensure_ascii=False), state, 1 if needs_decision else 0, reason, base_revision, origin, inverse_of, now, now))
@@ -765,10 +772,13 @@ def panel(desk, document_id, user):
     row = desk.db.execute('SELECT * FROM office_analyses5684 WHERE generation_id=? ORDER BY created DESC LIMIT 1', (gen_id,)).fetchone()
     if row:
         out['analysis'] = {'analysis_id': row['analysis_id'], 'status': row['status'], 'base_revision': row['base_revision'], 'at': row['updated'], 'result': json.loads(row['result_json'] or '{}'), 'sources': [{'id': s.get('id'), 'document': s.get('document')} for s in json.loads(row['sources'] or '[]')]}
+        from . import instruction56122   # 5.6.122 (lot RW1) : l'instruction de l'avocat à laquelle répond la dernière analyse
+        out['analysis']['instruction'] = instruction56122.instruction_de(desk, row['analysis_id']) or ''
     for cmd in desk.db.execute('SELECT * FROM office_commands5684 WHERE generation_id=? ORDER BY created DESC LIMIT 40', (gen_id,)):
         patch = json.loads(cmd['patch_json'])
         reversed_ = bool(desk.db.execute("SELECT 1 FROM office_commands5684 WHERE inverse_of=? AND state NOT IN ('conflict','failed','rejected','cancelled')", (cmd['command_id'],)).fetchone())
         item = {'command_id': cmd['command_id'], 'state': 'reverted' if reversed_ else cmd['state'], 'reason': cmd['reason'], 'needs_decision': bool(cmd['needs_decision']), 'origin': cmd['origin'],
+                'suivi': bool(patch.get('suivi')), 'actions': [o['action'] for o in patch['operations']],
                 'operations': [{'avant': o['anchor']['expected_text'], 'apres': o['replacement']} for o in patch['operations']]}
         out['proposals' if cmd['state'] in COMMAND_OPEN else 'history'].append(item)
     return out

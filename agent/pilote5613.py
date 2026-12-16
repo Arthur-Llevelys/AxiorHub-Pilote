@@ -178,6 +178,13 @@ def preview(desk, data, owner='cabinet'):
             out.update(_apercu120(desk, data, owner, out))
         except Exception:   # noqa: BLE001 — l'aperçu reste celui d'avant
             pass
+    try:   # 5.6.122 (lot AGD) : une demande d'inscription à l'agenda est annoncée comme telle (carte à vérifier, aucun modèle)
+        from .agenda_ia56122 import intention as _agenda56122
+        if requested == 'auto' and _agenda56122(text):
+            out.update(label='Inscrire dans l’agenda (événement à vérifier, aucun modèle)', agenda56122=True,
+                       reasons=['Demande d’inscription reconnue : à l’envoi, une carte « Événement à inscrire » s’affiche ; rien n’est enregistré avant votre clic.'])
+    except Exception:   # noqa: BLE001 — l'aperçu reste celui d'avant
+        pass
     out['summary'] = out['label'] + (' · ' + out['matter_label'] if out['matter_label'] else ' · dossier à préciser' if out['needs_matter'] or out['ambiguous']
                                      else ' · question publique' if cadre['perimetre'] == 'public' else ' · tout le cabinet')
     return out

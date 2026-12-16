@@ -301,9 +301,9 @@ def _cabinet_message_reply(self):
     from agent.desk import report_for
     self.assertEqual(report_for(self.desk.c, out['key'])['reply_recipients'], ['romero@avocats.test', 'associe@example.test'])
     js = (ROOT / 'agent' / 'static' / 'v5625.js').read_text(encoding='utf-8')
-    self.assertIn('Répondre avec l’IA', js)
+    self.assertIn('Générer une réponse avec l’IA dans les projets à relire', js)   # 5.6.122 : libellé renommé
     self.assertNotIn('Demander une réponse à l’agent', js)
-    self.assertIn('Répondre avec l’IA', (ROOT / 'agent' / 'static' / 'v5628.js').read_text(encoding='utf-8'))
+    self.assertIn('Générer une réponse avec l’IA dans les projets à relire', (ROOT / 'agent' / 'static' / 'v5628.js').read_text(encoding='utf-8'))
 
 
 Webmail.test_request_on_cabinet_message_targets_external_recipients = _cabinet_message_reply

@@ -2,7 +2,7 @@
  "schema": 1,
  "piece": "cadrage",
  "code": "FR",
- "version": 1,
+ "version": 2,
  "droit": "Raisonne en droit français, droit de l’Union européenne applicable en France compris. Sources à privilégier : Légifrance (codes, lois, décrets), la jurisprudence publiée (Judilibre) et EUR-Lex pour le droit de l’Union. Écris en français juridique sobre, avec le vocabulaire de la pratique française. N’applique aucun autre droit par transposition ; si un élément étranger apparaît (partie, lieu, contrat), signale la question du droit applicable sans la trancher. Ne cite un article ou une décision que s’il figure dans les sources fournies ; sinon, nomme le régime en général. Signale les points incertains comme des points à vérifier par l’avocat.",
  "natures": {
   "acte_juridique": "Acte juridique (contrat, statuts, convention, testament) : rédige des clauses précises et complètes, définitions et articulation comprises ; aucune clause n’est inventée hors de la demande et des sources ; signale les clauses usuelles absentes et les points à négocier, sans les trancher ; laisse un repère [À COMPLÉTER : …] pour une donnée manquante.",

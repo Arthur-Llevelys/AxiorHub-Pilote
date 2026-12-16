@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "piece": "profil",
- "version": 1,
+ "version": 2,
  "code": "US",
  "libelles": {
   "fr": "Droit des États-Unis (État à préciser)",
@@ -35,6 +35,10 @@
   {
    "nom": "CourtListener",
    "url": "https://www.courtlistener.com/"
+  },
+  {
+   "nom": "US Courts – rules",
+   "url": "https://www.uscourts.gov/forms-rules/current-rules-practice-procedure"
   }
  ],
  "vocabulaire": {

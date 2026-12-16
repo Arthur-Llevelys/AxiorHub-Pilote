@@ -51,7 +51,8 @@ def _sans_defilement(p, lieu):
 
 
 def _section(p):
-    p.evaluate("(() => { const s = document.getElementById('moteur56118'); const d = s && s.closest('details'); if (d) d.open = true; })()")
+    p.evaluate("(() => { const s = document.getElementById('moteur56118'); const d = s && s.closest('details'); if (d) d.open = true; "
+               "document.querySelectorAll('#moteur56118 details.m122-autre-moteur').forEach(x => { x.open = true; }); })()")   # 5.6.122 (lot US) : llama-server, « Autre moteur »
     p.locator('#moteur56118').scroll_into_view_if_needed()
     return p.locator('#moteur56118')
 
@@ -172,6 +173,8 @@ def p118e_moteur_local(banc, s):
         s.connecter()
         s.page.set_viewport_size({'width': 1920, 'height': 1080})
         _reglage(banc, s)
+        with banc.desk() as d:   # 5.6.122 (lot US) : outils coupés par défaut sur les dossiers ; ce parcours vérifie la notification, case cochée
+            d.setting(moteur56118.CLE_REGLAGES, {'outils_sur_dossiers': True, 'separation_outils': True, 'version': 0})
         _conversation(banc, s)
     finally:
         rustine.stop()

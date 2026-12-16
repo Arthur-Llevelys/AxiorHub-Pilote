@@ -65,6 +65,14 @@
     }, function () { return { ok: false, statut: 0, donnees: { message: 'Connexion au serveur impossible : réessayez.' } }; });
   }
 
+  function controle122() {   /* 5.6.122 (HV7) : panneau « Vérifier avant remise », chargé à la demande */
+    if (root.ax122Controle) { return Promise.resolve(root.ax122Controle); }
+    return new Promise(function (ok, ko) {
+      var s = document.createElement('script'); s.src = versionne('v56122-controle.js');
+      s.onload = function () { ok(root.ax122Controle); }; s.onerror = ko; document.head.appendChild(s);
+    });
+  }
+
   /* ---------------------------------------------------------------------------------------------- PDF.js (même copie que la visionneuse) */
   var pdfLib = null;
   function versionne(nom) {
@@ -422,6 +430,12 @@
           if (!etat) { return; }   /* 5.6.121 (lot SG) : fenêtre fermée pendant l'envoi : la réponse ne s'affiche plus (le suivi la montre) */
           if (!x.ok) {
             statut(x.donnees.message || 'Envoi impossible.');
+            if (/^controle_envoi_(a_valider|a_revalider)$/.test(String(x.donnees.error || ''))) {   /* 5.6.122 (HV7) : vérifier, puis renvoyer */
+              var hote = etat.corps.querySelector('[data-ce122-hote]') || etat.corps.appendChild(el('div', { 'data-ce122-hote': '' }));
+              var renvoyer = Array.prototype.filter.call(etat.pied.querySelectorAll('button'), function (b) { return b.textContent === 'Valider et envoyer'; })[0];
+              controle122().then(function (c) { c.ouvrir(hote, { signature: r.demande }, function () { hote.replaceChildren(); statut(''); if (renvoyer && etat) { renvoyer.click(); } }); });
+              return;
+            }
             if (x.statut === 409) { api('demande?id=' + encodeURIComponent(r.demande)).then(function (y) { if (y.ok) { etat.recap = y.donnees; rendreRecap(); statut(x.donnees.message || ''); } }); }
             return;
           }

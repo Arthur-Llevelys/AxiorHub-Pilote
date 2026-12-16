@@ -169,7 +169,17 @@ class Reglages(Base):
 
     def test_texte_modifie_jamais_ecrase_par_une_mise_a_jour(self):
         self.modifier('droit:FR', 'Raisonne en droit français ; privilégie les codes fournis et la jurisprudence publiée du cabinet DURAND.')
-        with patch.dict(C.ORIGINE_VERSIONS, {'droit:FR': 2}), patch.dict(C.ORIGINE_DROIT, {'FR': 'Nouvelle version d’origine fictive du cadrage français.'}):
+        # 5.6.122 (lot CJ1, B01) : la version d'origine est celle du pack du cabinet (``packs56121.piece``) ; la mise à jour est simulée par le pack
+        from agent import packs56121 as PK
+        vraie = PK.piece
+
+        def piece(desk, code, nom):
+            out = vraie(desk, code, nom)
+            if out and nom == 'cadrage.json' and PK.dossier_du_code(code) == 'FR':
+                out = dict(out, version=out['version'] + 1, droit='Nouvelle version d’origine fictive du cadrage français.')
+            return out
+        with patch.dict(C.ORIGINE_VERSIONS, {'droit:FR': 2}), patch.dict(C.ORIGINE_DROIT, {'FR': 'Nouvelle version d’origine fictive du cadrage français.'}), \
+                patch.object(PK, 'piece', piece):
             etat = C.etat_texte(self.desk.db, 'droit:FR')
             self.assertTrue(etat['nouvelle_origine'])                                              # proposée…
             self.assertIn('jurisprudence publiée du cabinet DURAND', C.cadre(self.desk, None, tache='reponse'))   # …jamais imposée
@@ -227,7 +237,7 @@ class CadrageSeulement(Base):
 class Packs(unittest.TestCase):
     def test_chaque_piece_livree_est_valide(self):
         dossiers = sorted(x.name for x in C.DOSSIER_PACKS.iterdir() if x.is_dir())
-        self.assertEqual(dossiers, ['CA-QC', 'DE', 'ES', 'FR', 'GB-EAW', 'US'])
+        self.assertEqual(dossiers, ['CA-QC', 'DE', 'ES', 'FI', 'FR', 'GB-EAW', 'US'])   # 5.6.122 (lot FI)
         for code in dossiers:
             for nom in ('profil', 'cadrage'):
                 d = json.loads((C.DOSSIER_PACKS / code / (nom + '.json')).read_text(encoding='utf-8'))

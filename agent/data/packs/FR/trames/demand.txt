@@ -1,0 +1,10 @@
+# Mise en demeure d’exécuter – France
+Projet à relire
+
+À {{destinataire}}, le {{date}}
+
+Au titre de {{contrat}} et de son article {{clause}}, vous deviez {{prestation}} au {{echeance}}. Les pièces {{preuves}} établissent {{constat}}.
+
+Je vous mets en demeure, pour le compte de {{client}}, de {{demande}} dans le délai suivant, dont le point de départ est précisé ici : {{delai_valide}}. Merci de confirmer par écrit les mesures prises.
+
+{{signataire_et_qualite}}

@@ -386,6 +386,7 @@ EXPORT_EXCLUES = (
        'production_rule_influence_v420', 'production_triggers_v390', 'relances_exclues5636', 'relances_runs5636', 'reply_drafts5687',
        'signal_versions5634', 'tool_bindings5683', 'trace_events480', 'traces5694_spans', 'veille_runs5632', 'boite56106_operations',
        'messages', 'action_reviews_v380') +
+    _x(_T, 'notifications_retenues568') +   # 5.6.122 : file des notifications mises de côté (vacances, plage de tranquillité), émises au retour
     _x(_T, 'pseudo56109_revision') +   # 5.6.109 (lot P) : compteur de révision du registre des identités (aucun nom), recréé au démarrage
     _x(_T, 'pieces56109_lots') +   # 5.6.109 (lot L) : intentions de classement des pièces jointes (clé d'idempotence, états de reprise) ; les pièces classées sont des fichiers du dossier
     _x(_T, 'analyses5624_campagnes', 'reanalyse56109_ops') +   # 5.6.109 (lot A) : campagnes d'analyse d'un dossier (état d'exécution, reprise), reçus d'idempotence du bloc « Analyse du dossier »

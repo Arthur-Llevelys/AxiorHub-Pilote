@@ -123,6 +123,59 @@
       }).catch(function (e) { status(e.message, true); });
   }
 
+  // 5.6.122 (lots RW3 et RW4) : contrôle daté des CGV consommateurs ; texte officiel manquant et clauses du cabinet insérés en modification suivie
+  var ETATS = { conforme: 'Conforme', non_conforme: 'Non conforme', incomplet: 'Incomplet', manquant: 'Manquant', a_verifier: 'À vérifier', sans_objet: 'Sans objet', non_verifie: 'Non vérifié' };
+  function insererFin(lignes, row) {
+    return word(function (ctx) {
+      var body = ctx.document.body;
+      lignes.forEach(function (l) { body.insertParagraph(l, 'End'); });
+      return ctx.sync();
+    }).then(function () { if (row) { row.disabled = true; } status('Texte ajouté à la fin du document (suivi).'); });
+  }
+  function annexe(p) {   // l'annexe officielle commence par son propre intitulé : « ANNEXE — » le précède, sans le répéter
+    var l = p.texte.split('\n');
+    return p.type === 'annexe' ? ['ANNEXE — ' + l[0]].concat(l.slice(1)) : [p.titre].concat(l);
+  }
+  function controleCgv() {
+    status('Lecture du document…');
+    readParagraphs().then(function (paragraphs) {
+      status('Contrôle…');
+      return api('office/controle-cgv', { paragraphs: paragraphs, en_ligne: $('w-en-ligne').checked });
+    }).then(function (r) {
+      var box = $('w-cgv-res'); box.textContent = '';
+      box.appendChild(el('p', { text: r.resume }));
+      if (r.reverifier) { box.appendChild(el('p', { 'class': 'w-note', text: r.reverifier })); }
+      (r.controles || []).forEach(function (c) {
+        var item = el('div', { 'class': 'w-cgv w-cgv-' + c.etat });
+        item.appendChild(el('p', {}, [el('strong', { text: (ETATS[c.etat] || c.etat) + ' — ' }), document.createTextNode(c.intitule)]));
+        item.appendChild(el('p', { 'class': 'w-note', text: c.detail }));
+        (c.sources || []).forEach(function (s) {
+          var a = el('a', { href: s.url, target: '_blank', rel: 'noopener noreferrer', text: s.id });
+          item.appendChild(el('p', { 'class': 'w-note' }, [a, document.createTextNode(' — en vigueur depuis le ' + s.en_vigueur_depuis + ', consulté le ' + s.consulte_le)]));
+        });
+        if (c.proposition) {
+          var b = el('button', { type: 'button', 'class': 'w-btn', text: 'Ajouter « ' + c.proposition.titre + ' » à la fin (suivi)' });
+          b.addEventListener('click', function () { insererFin(annexe(c.proposition), b).catch(function (e) { status(e.message, true); }); });
+          item.appendChild(b);
+        }
+        box.appendChild(item);
+      });
+      box.appendChild(el('p', { 'class': 'w-note', text: r.mention }));
+      status('Contrôle terminé.');
+    }).catch(function (e) { status(e.message, true); });
+  }
+  var clausesCabinet = [];
+  function insererClause() {
+    var c = clausesCabinet.filter(function (x) { return x.id === $('w-clause').value; })[0];
+    if (!c) { status('Choisissez une clause.', true); return; }
+    word(function (ctx) {
+      var sel = ctx.document.getSelection(), apres = sel;
+      c.texte.forEach(function (l) { apres = apres.insertParagraph(l, 'After'); });
+      try { sel.insertComment('Clause « ' + c.titre + ' » du cabinet (trame à relire). Points à vérifier : ' + c.points.join(' ; ')); } catch (e) { /* commentaires : WordApi 1.4 */ }
+      return ctx.sync();
+    }).then(function () { status('Clause insérée après la sélection (suivi).'); }).catch(function (e) { status(e.message, true); });
+  }
+
   function boot() {
     api('office/contexte').then(function (c) {
       c.matters.forEach(function (m) { $('w-matter').appendChild(el('option', { value: m.id, text: m.label })); });
@@ -131,6 +184,17 @@
     }).catch(function (e) { status(e.message, true); });
     $('w-analyse').addEventListener('click', analyse);
     $('w-rewrite').addEventListener('click', rewrite);
+    $('w-cgv').addEventListener('click', controleCgv);
+    $('w-clause-ins').addEventListener('click', insererClause);
+    $('w-clause').addEventListener('change', function () {
+      var c = clausesCabinet.filter(function (x) { return x.id === $('w-clause').value; })[0], box = $('w-clause-points'); box.textContent = '';
+      if (c) { c.points.forEach(function (p) { box.appendChild(el('p', { 'class': 'w-note', text: '• ' + p })); }); }
+    });
+    api('office/clauses').then(function (r) {
+      clausesCabinet = r.clauses || [];
+      clausesCabinet.forEach(function (c) { $('w-clause').appendChild(el('option', { value: c.id, text: c.titre })); });
+      $('w-clause').dispatchEvent(new Event('change'));
+    }).catch(function (e) { status(e.message, true); });
     $('w-q').addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(searchMemos, 300); });
     searchMemos();
   }

@@ -149,6 +149,8 @@ def resume(desk, prefix, owner, role, maintenant=None):
     liste, complet = actions(desk, prefix, owner, role)
     decider = [a for a in liste if a.get('categorie') in DECIDER]
     travaux = [a for a in liste if a.get('categorie') == 'travail']
+    from . import suite56122
+    travaux = suite56122.ouvrir_word(desk, prefix, travaux, (owner, role))
     audiences = [a for a in liste if a.get('categorie') == 'evenement']
     urgents = 0
     echeances_jour = 0
@@ -459,9 +461,9 @@ def essentiel_html(desk, prefix, owner, role, avatar):
             '<header class="u121-tete"><h1 id="u121-titre">Aujourd’hui</h1>%s</header>'
             '<div class="u121-accueil%s">%s<div class="u121-dire">'
             '<p class="u121-phrase" id="u121-phrase" data-u121-phrase data-u121-dire>%s</p>%s</div></div>'
-            '%s<div class="u121-cartes">%s</div>%s'
+            '%s<section hidden data-revue122-accueil="%s" class="ax-card v122-accueil"></section><div class="u121-cartes">%s</div>%s'
             '<p class="u121-plus"><a class="ax-btn ghost u121-tout" href="%s" data-u121-tout aria-controls="u121-reste" aria-expanded="false">Tout voir</a>'
             '<span class="u121-plus-aide">Actuellement, routines, travail préparé, agenda, veille, liste du jour et tableau détaillé</span></p>%s</section>') % (
         e(prefix + '/static/' + ENTREE, quote=True), bascule_html(prefix, 'essentiel'), '' if avatar else ' u121-sans-avatar', avatar, phrase_html(morceaux),
-        confier_html(desk, prefix), ligne_journee(prefix, r, rdv), cartes,
+        confier_html(desk, prefix), ligne_journee(prefix, r, rdv), e(prefix + '/api440/m56122/scinde/', quote=True), cartes,
         situation_ligne(desk, owner, role) + _progres121(desk, prefix, owner), e(prefix + '/aujourdhui?' + urlencode({PARAMETRE: 'complet'}), quote=True), textes_html())

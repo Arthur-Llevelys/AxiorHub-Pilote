@@ -744,9 +744,22 @@ def _pdf_par_rendu(raw, formes, nb_pages):
     tailles = [(float(a), float(b), c) for a, b, c in _BBOX_PAGE.findall(bbox)]
     ocr_ok = bool(V._outil('tesseract'))
     pages, zones_total = [], 0
+    # Une liste partielle n'identifie plus sûrement le numéro de chaque page.
+    # Sans les cadres de pdftotext, reprendre les dimensions du PDF, rotation incluse.
+    original = _lecteur(raw) if len(tailles) != nb_pages else None
     for n in range(1, nb_pages + 1):
-        l_pt, h_pt, corps = tailles[n - 1] if n - 1 < len(tailles) else (595.0, 842.0, '')
-        cote = int(max(l_pt, h_pt) * 150 / 72)
+        if original is None:
+            l_pt, h_pt, corps = tailles[n - 1]
+            cote = int(max(l_pt, h_pt) * 150 / 72)
+        else:
+            page = original.pages[n - 1]
+            l_pt, h_pt = float(page.mediabox.width), float(page.mediabox.height)
+            if int(page.get('/Rotate', 0) or 0) % 180 == 90:
+                l_pt, h_pt = h_pt, l_pt
+            if not (0 < l_pt <= 14400 and 0 < h_pt <= 14400):
+                raise Stop('masquer56121_illisible')
+            corps = ''
+            cote = max(1, min(4096, int(max(l_pt, h_pt) * 150 / 72)))
         try:
             w, h, c, px = V.pnm(V._rendu_outil(raw, n, cote, False))
         except Stop:

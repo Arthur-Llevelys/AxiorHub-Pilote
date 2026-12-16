@@ -92,11 +92,16 @@ def _hearing_fields(desk, known, labels, h=None):
     h = h or {}
     matter = h.get('matter', '')
     timing = _timing_fields(desk, h)
-    return ('%s<div class="t88-row"><label>Dossier<select name="matter"><option value="">Sans dossier</option>%s</select></label><label>Avocat qui s’y rend<select name="avocat">%s</select></label>'
+    libre = str(h.get('avocat_libre') or '')
+    # 5.6.122 : « Autre avocat… » (confrère, substitut, postulant) : le champ du nom n'apparaît que pour ce choix (CSS :has, sans script)
+    lawyers = member_options(known, '' if libre else h.get('avocat', ''), au.SANS_AVOCAT) + '<option value="%s"%s>%s</option>' % (
+        au.AUTRE, ' selected' if libre else '', e(au.AUTRE_AVOCAT))
+    return ('%s<div class="t88-row t88-avocat"><label>Dossier<select name="matter"><option value="">Sans dossier</option>%s</select></label><label>Avocat qui s’y rend<select name="avocat">%s</select></label>'
+            '<label class="t88-libre">Nom de l’avocat (confrère, substitut, postulant)<input name="avocat_libre" maxlength="120" value="%s"></label>'
             '<label>Type<select name="type">%s</select></label></div><div class="t88-row"><label>Juridiction<input name="juridiction" maxlength="200" value="%s"></label>'
             '<label>Chambre<input name="chambre" maxlength="120" value="%s"></label><label>RG<input name="rg" maxlength="40" value="%s"></label></div>'
             '<label>Notes (restent dans AxiorHub)<textarea name="notes" rows="2" maxlength="4000">%s</textarea></label>') % (
-        timing, _options(labels, matter), member_options(known, h.get('avocat', ''), au.SANS_AVOCAT), _options(au.TYPES.items(), h.get('type_audience', 'autre')),
+        timing, _options(labels, matter), lawyers, e(libre, quote=True), _options(au.TYPES.items(), h.get('type_audience', 'autre')),
         e(h.get('juridiction', ''), quote=True), e(h.get('chambre', ''), quote=True), e(h.get('rg', ''), quote=True), e(h.get('notes', '')))
 
 
@@ -117,7 +122,7 @@ def suivi_html(desk, auth, prefix, args, role):
     except Stop as ex:
         from .erreurs5634 import explain
         rows, problem = [], '<p class="notice">%s</p>' % e(explain(str(ex)))
-    people = [(au.SANS, au.SANS_AVOCAT)] + sorted(((m['owner'], str(m.get('name') or m['owner'])) for m in known.values()), key=lambda x: x[1].casefold())
+    people = [(au.SANS, au.SANS_AVOCAT), (au.AUTRE, 'Avocat hors cabinet')] + sorted(((m['owner'], str(m.get('name') or m['owner'])) for m in known.values()), key=lambda x: x[1].casefold())
     filters = ('<form method="get" action="%s" class="t88-filters"><input type="hidden" name="onglet" value="suivi"><label>Avocat<select name="avocat"><option value="">Tous</option>%s</select></label>'
                '<label>Du<input type="date" name="de" value="%s"></label><label>Au<input type="date" name="a" value="%s"></label><label>Statut<select name="statut"><option value="">Tous</option>%s</select></label>'
                '<button class="ax-btn ghost" type="submit">Filtrer</button></form>') % (

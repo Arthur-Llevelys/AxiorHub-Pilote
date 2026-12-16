@@ -272,24 +272,23 @@ def _parcours(banc, s, p, sortie, releve, serveur, mbx):
     print('    P119w réponse prête : actions %s' % c['actions'])
     verifier(c['reponse'] and 'DURAND' in c['reponse'] and not c['reponseDansDetails'], 'réponse non visible sans clic : %r' % c['reponse'][:200])
     verifier(c['ouverts'] == 0, '%d <details> ouvert(s) à l’affichage' % c['ouverts'])
-    verifier(c['lignes'] == 1 and c['uneLigne'], 'pas une seule ligne d’actions secondaires : %s' % c)
-    verifier(c['actions'] == ['Sources', 'Comment la réponse a été préparée', 'Retrouver dans Missions'], 'actions secondaires inattendues : %s' % c['actions'])
+    # 5.6.122 (lot assistant) : les actions secondaires (sources, « Comment la réponse a été préparée », Retrouver dans Missions) sont réunies
+    # dans UN pli « Détails de la mission », fermé à l'affichage ; la réponse reste visible sans clic au-dessus
+    pli = p.locator(CARTE + ' details.v122-details')
+    verifier(pli.count() == 1 and pli.locator(':scope > summary').inner_text().strip() == 'Détails de la mission', 'pli « Détails de la mission » absent : %s' % c)
     verifier(not c['annuler'], '« Annuler la mission » sur une réponse prête')
     verifier(not c['reessayer'], '« Réessayer » sur une lecture complète')
     for phrase in ('Lisez la réponse', 'Résultat attendu : Réponse dans le fil', 'réponse disponible ci-dessous', 'Lire la réponse et ses sources'):
         verifier(phrase not in c['texte'], 'phrase redondante dans la carte : « %s »' % phrase)
     verifier(p.evaluate("""(id) => Array.from(document.querySelectorAll('#ws-ai-history > .ws-ai-turn')).filter(t => t.dataset.missionId === id)
         .every(t => !t.getClientRects().length)""", c['id']), 'la note du fil répète la réponse sous la carte')
-    sources = p.locator(CARTE + ' .v119-actions button', has_text='Sources')
-    sources.click()
-    ouvert = p.evaluate("""(sel) => { const c = document.querySelector(sel), b = Array.from(c.querySelectorAll('.v119-actions button')).find(x => x.innerText.trim() === 'Sources');
-        const d = document.getElementById(b.getAttribute('aria-controls')), l = c.querySelector('.v119-actions');
-        return {expanded: b.getAttribute('aria-expanded'), open: d.open, dessous: d.getBoundingClientRect().top >= l.getBoundingClientRect().bottom - 1,
-                texte: d.innerText}; }""", CARTE)
-    verifier(ouvert['expanded'] == 'true' and ouvert['open'] and ouvert['dessous'] and 'Liste des courriels' in ouvert['texte'],
-             '« Sources » ne s’ouvre pas sous la ligne : %s' % ouvert)
-    sources.click()
-    verifier(p.get_attribute(CARTE + ' .v119-actions button[aria-controls]', 'aria-expanded') == 'false', '« Sources » ne se referme pas')
+    pli.locator(':scope > summary').click()
+    p.wait_for_timeout(300)
+    contenu = pli.evaluate('d => d.textContent')   # texte du pli (la carte peut être redessinée par le suivi : état ouvert gardé par data-cle)
+    verifier(pli.evaluate('d => d.open') and all(x in contenu for x in ('Pièces et textes utilisés', 'Comment la réponse a été préparée', 'Retrouver dans Missions')),
+             'pli « Détails de la mission » incomplet : %s' % contenu[:300])
+    pli.locator(':scope > summary').click()
+    verifier(not pli.evaluate('d => d.open'), '« Détails de la mission » ne se referme pas')
     _capture_volet(s, sortie / 'P119w-volet-1920-clair.png')
     _contrastes(p, '#ws-ai-dock', 'volet · clair', releve)   # le thème clair aussi : aucun bouton du volet illisible
     s.propre('réponse prête (1920, clair)')

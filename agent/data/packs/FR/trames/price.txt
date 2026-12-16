@@ -1,0 +1,5 @@
+# Contrôle du prix de cession
+Clause, version, monnaie, date et périmètre : {{source_clause}}.
+Valeur, dettes, trésorerie, BFR et cible avec renvois : {{lignes_justifiees}}.
+Formule contractuelle : {{formule}}. Calcul contradictoire : {{recalcul}}.
+Écart et explication possible : {{divergence}}. Information à obtenir : {{question}}.

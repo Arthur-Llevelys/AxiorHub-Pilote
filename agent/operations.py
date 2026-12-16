@@ -173,6 +173,11 @@ def _automation_tick_5642(desk):
             priority=(60 if job in ('reconcile_inbox','classify_portfolio') else
                       50 if job=='sync_caldav_tasks' else None)
             desk.enqueue(job,priority=priority);desk.setting('auto:'+job,now_ts)
+    try:   # 5.6.122 (lot MT6) : une fois par jour, les nouveaux modèles du dossier du cabinet (si l'avocat l'a demandé)
+        from .dossier_modeles56122 import planifier as _modeles56122
+        _modeles56122(desk, now_ts)
+    except Exception:   # noqa: BLE001 — la planification des autres travaux continue
+        pass
     try:   # 5.6.67 (point 5) : une fois par jour, corrections récurrentes et mesure des documents (sans appel au modèle)
         last=desk.settings('auto:apprentissage5667',0)
         if now_ts-last>=86400 and cadence5662.allow(desk,'apprentissage5667',1440,now_ts):

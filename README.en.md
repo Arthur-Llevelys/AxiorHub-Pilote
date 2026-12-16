@@ -5,7 +5,7 @@
 <p align="center"><strong>The AI execution agent for law firms</strong><br>
 Emails, case files, exhibits, deadlines, calendar and draft documents, on your own server, with a local AI or a pseudonymised external AI.</p>
 
-<p align="center">Created by <strong>Timo RAINIO</strong>, member of the Lyon Bar · Licence <a href="LICENSE">AGPL-3.0-or-later</a> · Version 5.6.121</p>
+<p align="center">Created by <strong>Timo RAINIO</strong>, member of the Lyon Bar · Licence <a href="LICENSE">AGPL-3.0-or-later</a> · Version 5.6.122</p>
 
 <p align="center"><a href="README.md">Français</a> · <strong>English</strong> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a></p>
 
@@ -26,10 +26,12 @@ AxiorHub Pilote reads the firm's mailbox and case files, understands what comes 
 draft replies, draft documents, exhibit lists, deadlines, tasks. It sends nothing, signs nothing and files nothing.
 Every output is a draft that the lawyer reviews, corrects and approves.
 
+**A first useful draft in 10 minutes; then, your data stays with you.**
+
 | | |
 |---|---|
 | **For whom** | Lawyers practising alone or in small firms, with their associates and assistants. |
-| **Where** | On the firm's server (a VPS is enough) or on a Windows or Ubuntu workstation: the mailbox and Nextcloud remain yours. |
+| **Where** | On your computer first (Windows, macOS, Ubuntu), then several linked computers without a server; a server with Nextcloud, with a service provider. |
 | **Which AI** | Local (Ollama), external (Anthropic, OpenAI, Mistral…) **pseudonymised**, or both. |
 | **What it does not do on its own** | Send an email (only your click on “Send” does, if you have allowed it), sign, file, set a procedural date. |
 | **Sources** | Checked as far as possible, never guaranteed: see “[Sources and checks](#sources-and-checks-what-is-verified-what-remains-yours)”. |
@@ -281,18 +283,22 @@ Details: [docs/CONFIDENTIALITE.md](docs/CONFIDENTIALITE.md) (in French).
 
 ## Installation
 
-AxiorHub Pilote comes in three versions. **For your firm's work, choose the server version**; the workstation versions are for a single
-lawyer on his or her own computer, or for a trial. The detailed guides are in French.
+AxiorHub Pilote comes in three versions. **Start with a workstation**: a lawyer on his or her own computer (Windows, macOS or Ubuntu),
+then several workstations linked together, without a server. **The server with Nextcloud is an option, with a service provider** who
+keeps it up to date. Where your files are and how to back them up without Nextcloud: [docs/POSTE-SANS-NEXTCLOUD.md](docs/POSTE-SANS-NEXTCLOUD.md) (in French).
+
+> **Security, plainly.** A badly maintained server is sometimes worse than a SaaS. If you have no service provider, or not the skills to
+> work on a Linux server or a VPS (updating it, securing it when new flaws are discovered: PHP, HTTP/2…), choose the workstation version. The detailed guides are in French.
 
 | Version | For | Access | Detailed guide |
 |---|---|---|---|
-| **Linux server** (Ubuntu 24.04 LTS, Debian 12) — **recommended** | the firm, all its computers, the Nextcloud app | HTTPS, from every computer | below, [turnkey VPS](docs/INSTALLATION-VPS.md), [existing server](docs/INSTALLATION-SERVEUR.md), [Docker](DOCKER-INSTALLATION.md) |
+| **Linux server** (Ubuntu 24.04 LTS, Debian 12) — with a service provider | the firm, all its computers, the Nextcloud app | HTTPS, from every computer | below, [turnkey VPS](docs/INSTALLATION-VPS.md), [existing server](docs/INSTALLATION-SERVEUR.md), [Docker](DOCKER-INSTALLATION.md) |
 | **Windows 11 workstation** | one lawyer on his or her computer, trial | this computer only | [docs/INSTALLATION-WINDOWS.md](docs/INSTALLATION-WINDOWS.md) |
 | **macOS workstation** (12 or later, Apple Silicon or Intel; 5.6.117, new) | one lawyer on his or her Mac, trial | this Mac only | [docs/INSTALLATION-MACOS.md](docs/INSTALLATION-MACOS.md) (in French) |
 | **Ubuntu 24.04 workstation** | one lawyer on his or her computer, trial | this computer only | [docs/GUIDE-POSTE-10-MINUTES.md](docs/GUIDE-POSTE-10-MINUTES.md) |
 | **Nextcloud ExApp** (development 0.1, tests only) | engine installed from the Nextcloud App Store, in a container managed by Nextcloud | Nextcloud accounts, from every computer | [AxiorHub-Pilote-ExApp](https://github.com/Arthur-Llevelys/AxiorHub-Pilote-ExApp) |
 
-### 1. Server version (Linux) — recommended
+### 1. Server version (Linux) — with a service provider
 
 **Requirements**: an Ubuntu 24.04 LTS or Debian 12 server (64-bit) with `sudo` access; at least 8 GB of memory without local AI (32 GB
 and ideally a graphics card for local AI); 80 GB of disk; a domain name with HTTPS; the firm's mailbox settings (IMAP, SMTP); Nextcloud
@@ -309,12 +315,12 @@ sudo apt update && sudo apt full-upgrade -y
 sudo apt install -y git python3 python3-venv
 
 # 2. Download AxiorHub Pilote and build the verified archive (checksum manifest checked by the installer)
-sudo git clone --branch v5.6.121 https://github.com/Arthur-Llevelys/AxiorHub-Pilote.git /opt/axiorhub-src
+sudo git clone --branch v5.6.122 https://github.com/Arthur-Llevelys/AxiorHub-Pilote.git /opt/axiorhub-src
 cd /opt/axiorhub-src
-sudo python3 scripts/build-release.py /tmp/axiorhub-mail-agent-5.6.121.tar.gz
+sudo python3 scripts/build-release.py /tmp/axiorhub-mail-agent-5.6.122.tar.gz
 
 # 3. Install (or update): code in /opt/axiorhub-mail-agent, configuration in /etc/axiorhub-mail-agent
-cd /tmp && tar -xzf axiorhub-mail-agent-5.6.121.tar.gz && cd axiorhub-mail-agent-5.6.121
+cd /tmp && tar -xzf axiorhub-mail-agent-5.6.122.tar.gz && cd axiorhub-mail-agent-5.6.122
 sudo bash install.sh
 
 # 4. Configure the mailbox, Nextcloud, calendars and the AI (passwords typed hidden), then check
@@ -325,7 +331,7 @@ sudo axiorhub-mail doctor
 sudo python3 /opt/axiorhub-mail-agent/current/install-interface.py
 ```
 
-Alternative: the Debian package `axiorhub-pilote_5.6.121_all.deb` (`sudo apt install ./axiorhub-pilote_5.6.121_all.deb`, built by
+Alternative: the Debian package `axiorhub-pilote_5.6.122_all.deb` (`sudo apt install ./axiorhub-pilote_5.6.122_all.deb`, built by
 `scripts/build-deb.py`, see [Development](#development)) replaces step 3; steps 4 and 5 remain. To update, run the new version's archive
 (`sudo bash install.sh`); if it fails, the previous version stays active (rollback: `sudo python3 upgrade.py --rollback`).
 
@@ -334,9 +340,9 @@ Alternative: the Debian package `axiorhub-pilote_5.6.121_all.deb` (`sudo apt ins
 **Requirements**: 64-bit Windows 11 and Microsoft Edge (built in); [Ollama for Windows](https://ollama.com/download/windows) or an
 external AI provider; optional: Tesseract OCR, LibreOffice, Microsoft Visual C++ runtime (dictation). Python is included.
 
-1. Download `AxiorHub-Pilote-Setup-5.6.121.exe` and its `.sha256` file from the repository's *Releases* page, or build them
+1. Download `AxiorHub-Pilote-Setup-5.6.122.exe` and its `.sha256` file from the repository's *Releases* page, or build them
    (`python scripts\build-windows.py dist\windows`).
-2. Check the checksum in PowerShell: `Get-FileHash .\AxiorHub-Pilote-Setup-5.6.121.exe -Algorithm SHA256`.
+2. Check the checksum in PowerShell: `Get-FileHash .\AxiorHub-Pilote-Setup-5.6.122.exe -Algorithm SHA256`.
 3. Run the installer (no administrator rights needed). If SmartScreen shows “Windows protected your PC”: **More info › Run anyway**.
 4. Open **AxiorHub Pilote** from the Start menu: the window opens, already signed in, on the first settings.
 
@@ -353,8 +359,8 @@ curl -fsSL https://ollama.com/install.sh | sh
 ollama pull qwen3:8b
 
 # AxiorHub Pilote (package and its .sha256 from the repository's Releases page)
-sha256sum -c axiorhub-pilote-poste_5.6.121_amd64.deb.sha256
-sudo apt install ./axiorhub-pilote-poste_5.6.121_amd64.deb
+sha256sum -c axiorhub-pilote-poste_5.6.122_amd64.deb.sha256
+sudo apt install ./axiorhub-pilote-poste_5.6.122_amd64.deb
 ```
 
 Start **AxiorHub Pilote** from the applications menu (or `axiorhub-pilote` in a terminal): the window opens, already signed in, on the
@@ -449,6 +455,17 @@ everywhere with your own.
 
     Backups contain client data: **encrypt them, copy them off the server** and test a restore.
 
+## Guarantees, continuity and business model
+
+- **Our guarantees** (page in the software): the AI says “I don't know”, every failure is explained, work goes on without AI or network,
+  clean recovery after a power cut, verified backups, your data stays with you.
+- **Which AI model for which computer**: [docs/CHOIX-MODELE-IA.md](docs/CHOIX-MODELE-IA.md) (in French).
+- **Core enabled by default**: mail, matters, drafting, calendar and deadlines; everything else is enabled when you need it, with its
+  maturity shown (stable, on trial, experimental). The software is never the only source for your deadlines.
+- **Continuity**: what to do if the project stops, full export, signing of updates: [CONTINUITE.md](CONTINUITE.md) (in French).
+- **Business model**: the software stays free and open source. It makes its author known, a business and corporate lawyer.
+  Installation, support and hosting can be entrusted to named service providers, or to the author as an ancillary activity; terms on request.
+
 ## Architecture
 
 ```
@@ -472,8 +489,8 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (in French).
 ```bash
 python3 -m unittest discover -s tests -p 'test_*.py' -q
 python3 scripts/privacy-scan.py
-python3 scripts/build-release.py dist/axiorhub-mail-agent-5.6.121.tar.gz
-python3 scripts/build-deb.py dist/axiorhub-pilote_5.6.121_all.deb --archive dist/axiorhub-mail-agent-5.6.121.tar.gz
+python3 scripts/build-release.py dist/axiorhub-mail-agent-5.6.122.tar.gz
+python3 scripts/build-deb.py dist/axiorhub-pilote_5.6.122_all.deb --archive dist/axiorhub-mail-agent-5.6.122.tar.gz
 python scripts/build-windows.py dist/windows   # on Windows, after pip install -r scripts/windows-requirements.txt
 ```
 

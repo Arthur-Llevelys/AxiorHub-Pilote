@@ -691,6 +691,25 @@ def _perimer(desk, row, motif):
 
 
 # ------------------------------------------------------------------------------------------------ confirmer
+def manifeste_controle(desk, acteur, ident, client=None):
+    """5.6.122 (HV7) : ce que l'avocat transmettra dans le portail — texte exact et octets des pièces relus (``_etat_piece``) ; une pièce
+    modifiée depuis la préparation rend l'envoi périmé (même règle que la confirmation). Rend ``(manifeste, dossier, référence)``."""
+    from .controle_envoi56122 import manifeste_fichiers
+    a = _acteur(acteur)
+    row = _envoi_visible(desk, a, ident)
+    fichiers = []
+    pieces = _pieces(desk, row['id'])
+    client = client or (_client(desk) if pieces else None)
+    for p in pieces:
+        octets, motif = _etat_piece(desk, a, row['dossier'], p, client)
+        if motif:
+            raise Stop('envoi_modifie_depuis_preparation')
+        fichiers.append({'nom': PurePosixPath(str(p['chemin'] or p['document_id'] or 'piece')).name or 'piece', 'octets': octets})
+    m = manifeste_fichiers(fichiers, 'portail', (), row['objet'], row['message'])
+    m['a'] = [str(row['destinataire'] or '')[:200]] if row['destinataire'] else []
+    return m, row['dossier'], 'portail:' + row['id']
+
+
 def confirmer(desk, acteur, ident, code):
     """Code recopié par l'avocat → envoi « confirmé » (consommation du défi et changement d'état dans la même transaction ; rien n'est
     envoyé, ni pendant le verrou ni après). Contenu recalculé AVANT : un changement depuis la préparation invalide la confirmation."""
@@ -708,6 +727,10 @@ def confirmer(desk, acteur, ident, code):
     if row['etat'] != 'preparee':
         raise Stop('envoi_deja_confirme' if row['etat'] in ('confirmee', 'preremplie', 'a_verifier', 'deposee') else 'etat_incompatible')
     contenu, motif = _contenu_courant(desk, a, row)
+    if not motif:   # 5.6.122 (HV7) : « Vérifier avant remise » avant la confirmation ; le code n'est pas consommé par un refus
+        from .controle_envoi56122 import exiger
+        m_hv7, mid_hv7, ref_hv7 = manifeste_controle(desk, acteur, row['id'])
+        exiger(desk, m_hv7, mid_hv7, ref_hv7)
     quand = _maintenant()
 
     def intention(db):
@@ -1131,7 +1154,8 @@ def _json(data, status='200 OK'):
 
 def message(code, detail=None):
     from . import confirmations56111 as garde
-    base = MESSAGES.get(code) or garde.message(code) or 'Demande refusée.'
+    from .controle_envoi56122 import MESSAGES as _hv7   # 5.6.122 (HV7) : vérifier avant remise
+    base = MESSAGES.get(code) or _hv7.get(code) or garde.message(code) or 'Demande refusée.'
     if detail and 'essais_restants56111' in detail:
         base += ' ' + garde.RESTE % int(detail['essais_restants56111'])
     return base

@@ -440,7 +440,7 @@ class Ecrans(base.Base):
     def test_rubrique_agenda_dans_parametres(self):
         from agent import parametres5621 as P, standalone_auth
         self.assertIn('agenda', dict((k, l) for k, l, _ in P.RUBRIQUES))
-        self.assertIn('agenda', next(cles for f, cles in P.FAMILIES if f == 'Travail de l’agent'))
+        self.assertIn('agenda', next(cles for f, cles in P.FAMILIES if f == 'Messagerie et agendas'))   # 5.6.122 (lot PT3) : familles par besoin
         self.assertEqual(P.rubrique_for('/parametres', {'rubrique': 'agenda'}), 'agenda')
         self.assertTrue(standalone_auth.allowed('avocat', 'POST', '/api440/m56116/creneaux/regles'))
         self.assertFalse(standalone_auth.allowed('assistant', 'POST', '/api440/m56116/creneaux/regles'))

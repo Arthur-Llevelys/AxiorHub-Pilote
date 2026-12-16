@@ -105,6 +105,10 @@
         el('div', { 'class': 'pec121-texte', 'data-pec121-projet': '', text: res.projet })]));
     }
     (res.fichiers || []).forEach(function (f) {
+      if (f.verifie && v.dossier && /\.docx$/i.test(f.chemin || '')) {
+        var url = prefix + '/documents/edit?' + new URLSearchParams({vue: 'scindee', path: f.chemin, matter: v.dossier.id}).toString();
+        z.appendChild(lienBtn('Confronter à une pièce · ' + f.nom, url + '#confronter', 'ghost'));
+      }
       z.appendChild(el('p', { 'class': 'pec121-fichier' }, [f.ouvrir ? el('a', { href: f.ouvrir, 'data-pec121-fichier': f.nom, text: f.nom }) : el('strong', { 'data-pec121-fichier': f.nom, text: f.nom }),
         el('span', { 'class': 'ax-muted', text: f.verifie ? ' — écrit dans le dossier et relu' : ' — écriture à vérifier' })]));
     });

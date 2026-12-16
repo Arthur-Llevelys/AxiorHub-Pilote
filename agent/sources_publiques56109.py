@@ -37,7 +37,8 @@ import uuid
 
 from .common import Stop
 
-PRECONFIGUREES = ('datagouv', 'justicelibre', 'de_bund', 'es_boe', 'gb_legislation', 'ca_federal', 'ca_quebec')
+PRECONFIGUREES = ('datagouv', 'justicelibre', 'de_bund', 'es_boe', 'gb_legislation', 'ca_federal', 'ca_quebec',
+                  'arianeweb')   # 5.6.122 : ArianeWeb (Conseil d'État) par JusticeLibre, activé par défaut pour le droit français
 ORIGINE = 'catalogue109'
 REPERE = 'sources_publiques56109:preconfigurees'
 DELAIS = (600, 3600, 6 * 3600, 86400)      # délai progressif entre deux sondes d'une même source qui n'est pas prête

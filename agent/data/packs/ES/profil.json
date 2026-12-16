@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "piece": "profil",
- "version": 1,
+ "version": 2,
  "code": "ES",
  "libelles": {
   "fr": "Droit espagnol",
@@ -31,6 +31,10 @@
   {
    "nom": "CENDOJ (Consejo General del Poder Judicial)",
    "url": "https://www.poderjudicial.es/search/"
+  },
+  {
+   "nom": "LO 1/2025, arts. 5, 9 y 10",
+   "url": "https://www.boe.es/eli/es/lo/2025/01/02/1/con"
   }
  ],
  "vocabulaire": {

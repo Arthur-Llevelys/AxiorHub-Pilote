@@ -34,7 +34,8 @@ from .common import Stop, fold, xml_bytes
 
 FONDS = {'de_bund': 'fonds_de5697', 'es_boe': 'fonds_es5697', 'gb_legislation': 'fonds_gb5697',
          'ca_federal': 'fonds_cafed5697', 'ca_quebec': 'fonds_caqc5697',
-         'at_ris': 'fonds_at56119'}   # 5.6.119 (lot C, C7) : droit fédéral autrichien (RIS, données ouvertes CC BY 4.0)
+         'at_ris': 'fonds_at56119',
+         'fi_finlex': 'fonds_fi56122'}   # 5.6.122 (lot FI, FI2) : Finlex, synchronisation fermée (conditions à confirmer)   # 5.6.119 (lot C, C7) : droit fédéral autrichien (RIS, données ouvertes CC BY 4.0)
 RACINE = 'sources5697'
 PROTOCOLE = '2025-06-18'
 MAX_RESULTATS = 20

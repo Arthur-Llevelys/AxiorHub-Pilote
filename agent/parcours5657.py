@@ -261,6 +261,17 @@ def prepare_request(desk, owner, mid, gap_ids=(), extra=''):
         items.append({'item': 'l-' + _sha(fold(line))[:24], 'label': line[:300], 'reason': '', 'gap': ''})
     if not items:
         raise Stop('demande_pieces_vide')
+    # 5.6.122 (CJ6, R28) : une seule attente par justificatif. Un élément déjà demandé (même libellé plié) dans une demande ouverte de ce
+    # dossier, et pas encore rapproché ni abandonné, ne crée pas de seconde attente : il reste dans sa demande, relancée sur son propre fil.
+    ouverts = {r['item']: r['request'] for r in desk.db.execute(
+        "SELECT i.item, i.request FROM p57_request_items i JOIN p57_requests q ON q.id=i.request WHERE q.matter=? AND q.state<>'close' "
+        "AND i.state IN ('demandee','recue')", (m['id'],))}
+    deja = [it for it in items if it['item'] in ouverts]
+    items = [it for it in items if it['item'] not in ouverts]
+    if not items:
+        r = request(desk, ouverts[deja[0]['item']])
+        r['deja_demandes'] = [it['label'] for it in deja]
+        return r
     rid = 'req-' + _sha(m['id'], sorted(i['item'] for i in items))[:28]
     old = desk.db.execute('SELECT state FROM p57_requests WHERE id=?', (rid,)).fetchone()
     if old and old['state'] != 'close':
@@ -274,7 +285,10 @@ def prepare_request(desk, owner, mid, gap_ids=(), extra=''):
         desk.db.execute('INSERT OR REPLACE INTO p57_request_items(request,item,label,reason,gap,state,updated) VALUES(?,?,?,?,?,?,?)',
                         (rid, it['item'], it['label'], it['reason'], it['gap'], 'demandee', now))
     desk.db.commit()
-    return request(desk, rid)
+    r = request(desk, rid)
+    if deja:
+        r['deja_demandes'] = [it['label'] for it in deja]   # signalés à la personne : « déjà demandé, attente en cours »
+    return r
 
 
 def request(desk, rid):

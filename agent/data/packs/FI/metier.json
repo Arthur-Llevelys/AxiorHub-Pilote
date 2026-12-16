@@ -1,0 +1,175 @@
+{
+ "schema": 1,
+ "piece": "metier",
+ "code": "FI",
+ "version": 1,
+ "verifie_le": "2026-12-15",
+ "niveau": "cadrage",
+ "renvois": [],
+ "feries": {
+  "portee": "Fêtes religieuses de la loi sur l’Église (kirkkolaki 652/2023, § 6), plus le 1er mai et la fête de l’Indépendance ; la veille de la Saint-Jean et le 24 décembre reportent aussi un délai (loi 150/1930, § 5).",
+  "report": "aucun",
+  "source": "https://www.finlex.fi/fi/lainsaadanto/2023/652",
+  "regles": [
+   {
+    "nom": "Uudenvuodenpäivä",
+    "type": "fixe",
+    "mois": 1,
+    "jour": 1
+   },
+   {
+    "nom": "Loppiainen",
+    "type": "fixe",
+    "mois": 1,
+    "jour": 6
+   },
+   {
+    "nom": "Pitkäperjantai",
+    "type": "paques",
+    "decalage": -2
+   },
+   {
+    "nom": "Pääsiäispäivä",
+    "type": "paques",
+    "decalage": 0
+   },
+   {
+    "nom": "Toinen pääsiäispäivä",
+    "type": "paques",
+    "decalage": 1
+   },
+   {
+    "nom": "Vapunpäivä",
+    "type": "fixe",
+    "mois": 5,
+    "jour": 1
+   },
+   {
+    "nom": "Helatorstai",
+    "type": "paques",
+    "decalage": 39
+   },
+   {
+    "nom": "Helluntai",
+    "type": "paques",
+    "decalage": 49
+   },
+   {
+    "nom": "Juhannusaatto",
+    "type": "a_partir_du",
+    "mois": 6,
+    "jour": 19,
+    "jour_semaine": 4,
+    "note": "veille : report d’un délai (loi 150/1930, § 5)"
+   },
+   {
+    "nom": "Juhannuspäivä",
+    "type": "a_partir_du",
+    "mois": 6,
+    "jour": 20,
+    "jour_semaine": 5,
+    "note": "samedi entre le 20 et le 26 juin"
+   },
+   {
+    "nom": "Pyhäinpäivä",
+    "type": "a_partir_du",
+    "mois": 10,
+    "jour": 31,
+    "jour_semaine": 5,
+    "note": "samedi entre le 31 octobre et le 6 novembre"
+   },
+   {
+    "nom": "Itsenäisyyspäivä",
+    "type": "fixe",
+    "mois": 12,
+    "jour": 6
+   },
+   {
+    "nom": "Jouluaatto",
+    "type": "fixe",
+    "mois": 12,
+    "jour": 24
+   },
+   {
+    "nom": "Joulupäivä",
+    "type": "fixe",
+    "mois": 12,
+    "jour": 25
+   },
+   {
+    "nom": "Toinen joulupäivä",
+    "type": "fixe",
+    "mois": 12,
+    "jour": 26
+   }
+  ],
+  "note": "Un délai qui expire un samedi, un dimanche ou l’un de ces jours est reporté au premier jour ouvrable suivant (laki säädettyjen määräaikain laskemisesta 150/1930, § 5 : https://www.finlex.fi/fi/lainsaadanto/1930/150). Dates de la Saint-Jean et de la Toussaint : à confirmer par un relecteur du pays."
+ },
+ "taxes": {
+  "nom": "Arvonlisävero",
+  "taux_standard": "25.5",
+  "source": "https://www.vero.fi/yritykset-ja-yhteisot/verot-ja-maksut/arvonlisaverotus/arvonlisaveroprosentit/",
+  "note": "Taux normal 25,5 % (arvonlisäverolaki 1501/1993). Taux réduits indiqués par l’administration fiscale : 13,5 % depuis le 1er janvier 2026 (14 % auparavant) et 10 % ; champ d’application à confirmer par un relecteur du pays."
+ },
+ "facture": {
+  "monnaie": "EUR",
+  "mentions": [],
+  "statut": "à fournir par un relecteur du pays",
+  "reference_controle": "https://www.finlex.fi/fi/lainsaadanto/1993/1501",
+  "note": "Mentions obligatoires de la facture (arvonlisäverolaki 1501/1993) : à reprendre par un relecteur du pays."
+ },
+ "registres": [
+  {
+   "nom": "Kaupparekisteri (Patentti- ja rekisterihallitus)",
+   "url": "https://www.prh.fi/",
+   "objet": "Registre du commerce",
+   "source": "https://www.prh.fi/"
+  },
+  {
+   "nom": "Yritys- ja yhteisötietojärjestelmä (YTJ)",
+   "url": "https://www.ytj.fi/",
+   "objet": "Identifiant d’entreprise (Y-tunnus) et données publiques",
+   "source": "https://www.ytj.fi/"
+  }
+ ],
+ "monnaie": {
+  "code": "EUR",
+  "symbole": "€",
+  "source": "https://european-union.europa.eu/institutions-law-budget/euro/countries-using-euro_en"
+ },
+ "delais_procedure": {
+  "statut": "à fournir par un relecteur du pays",
+  "regles": [],
+  "note": "Aucun délai de procédure n’est calculé pour ce droit : à fournir par un relecteur du pays, avec sa source."
+ },
+ "fonctions": {
+  "masquees": [
+   "rpva_ebarreau",
+   "acte_avocat_electronique",
+   "controles_siren_tva",
+   "modeles_metier_fr",
+   "delais_fr",
+   "carpa",
+   "registres_fr",
+   "lre_fr",
+   "efacture_fr",
+   "delais_qc",
+   "taxes_tps_tvq",
+   "fideicommis",
+   "loi25",
+   "registres_qc",
+   "formulaires",
+   "cessions",
+   "corporate",
+   "missions_complexes",
+   "prescriptions"
+  ],
+  "montrees": []
+ },
+ "a_fournir": [
+  "délais de procédure",
+  "mentions de facture",
+  "champ des taux réduits",
+  "dates de la Saint-Jean et de la Toussaint"
+ ]
+}

@@ -58,7 +58,7 @@ def check_owner(desk,owner):
 
 def save(desk, data, owner='cabinet'):
     if not isinstance(data,dict) or set(data)-set(DEFAULTS):raise Stop('reglage_proactivite_inconnu')
-    p = profile(desk,owner);p.update(data)
+    p = profile(desk,owner);news_avant=p['news_enabled'];p.update(data)
     for key in ('enabled','talk_enabled','news_enabled'):
         if not isinstance(p[key],bool):raise Stop('reglage_booleen_invalide')
     if p['autonomy'] not in ('observe','prepare','organize'):raise Stop('autonomie_proactivite_invalide')
@@ -104,6 +104,14 @@ def save(desk, data, owner='cabinet'):
         desk.db.commit()
     except BaseException:desk.db.rollback();raise
     desk.audit('reglages_proactivite',{'owner':owner,'enabled':p['enabled'],'autonomy':p['autonomy']})
+    if 'news_enabled' in data and p['news_enabled']!=news_avant:
+        # 5.6.122 : une seule veille du matin fait foi, la « Veille juridique planifiée » (Paramètres › Recherche) ; l'activation réglée
+        # ici y est reportée (et inversement, ``veille5632.save_profile``). Aucun thème ni flux n'est modifié ou effacé.
+        try:
+            from . import veille5632
+            veille5632.save_profile(desk,owner,{'enabled':p['news_enabled']})
+        except Stop:
+            pass
     return p
 
 
@@ -113,6 +121,51 @@ def mode(desk,owner,matter=''):
     choices=[p['autonomy'], p['matter_modes'].get(matter,p['autonomy']), desk.settings('proactive568:cabinet_mode','organize')]
     from .arret5643 import global_paused
     if not p['enabled'] or matter in p['excluded_matters'] or global_paused(desk):return 'observe'   # 5.6.89 : plage programmée comprise
-    from datetime import datetime
-    if p['vacation_until'] and datetime.now(ZoneInfo(p['timezone'])).date().isoformat()<=p['vacation_until']:return 'observe'
+    if vacances(p):return 'observe'
     return min(choices,key=lambda x:order.get(x,0))
+
+
+# 5.6.122 : « Mode vacances jusqu'au » et « Début/Fin de tranquillité » ont un effet réel (retenue des notifications et des relances
+# non urgentes du suivi proactif, reportées à la fin de la période, jamais perdues). Les échéances urgentes passent toujours.
+def maintenant():
+    """Instant courant (UTC) ; un seul point d'entrée pour figer l'heure dans les essais."""
+    from datetime import datetime, timezone
+    return datetime.now(timezone.utc)
+
+
+def _local(p,now=None):
+    try:zone=ZoneInfo(str(p.get('timezone') or 'UTC'))
+    except (ZoneInfoNotFoundError,ValueError):zone=ZoneInfo('UTC')
+    return (now or maintenant()).astimezone(zone)
+
+
+def vacances(p,now=None):
+    """Date de fin (AAAA-MM-JJ) si le mode vacances est en cours (aujourd'hui ≤ date réglée, fuseau du profil) ; '' sinon."""
+    fin=str(p.get('vacation_until') or '')
+    if not fin:return ''
+    return fin if _local(p,now).date().isoformat()<=fin else ''
+
+
+def tranquillite(p,now=None):
+    """Vrai pendant la plage de tranquillité (qui peut passer minuit) ; début = fin : aucune plage."""
+    a,b=str(p.get('quiet_start') or ''),str(p.get('quiet_end') or '')
+    if not a or not b or a==b:return False
+    h=_local(p,now).strftime('%H:%M')
+    return a<=h<b if a<b else (h>=a or h<b)
+
+
+def retenue(p,now=None):
+    """Motif de retenue des notifications non urgentes : ``{'motif': 'vacances'|'tranquillite'|'', 'jusqua': ISO local, 'libelle'}``."""
+    from datetime import datetime, timedelta, date as _date
+    local=_local(p,now)
+    fin=vacances(p,now)
+    if fin:
+        jour=_date.fromisoformat(fin)
+        reprise=datetime.combine(jour+timedelta(days=1),datetime.min.time(),local.tzinfo)
+        return {'motif':'vacances','jusqua':reprise.isoformat(),'libelle':'en pause jusqu’au '+jour.strftime('%d/%m/%Y')}
+    if tranquillite(p,now):
+        hh,mm=(int(x) for x in str(p['quiet_end']).split(':'))
+        reprise=local.replace(hour=hh,minute=mm,second=0,microsecond=0)
+        if reprise<=local:reprise+=timedelta(days=1)
+        return {'motif':'tranquillite','jusqua':reprise.isoformat(),'libelle':'tranquillité jusqu’à '+str(p['quiet_end'])}
+    return {'motif':'','jusqua':'','libelle':''}

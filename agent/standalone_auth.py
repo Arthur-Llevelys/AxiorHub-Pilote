@@ -393,6 +393,66 @@ def allowed(role, method, path, action=''):
     if api.startswith('m56121/moteur-serveur/'):   # 5.6.121 (lot P12, PL6) : réglage de l'IA du serveur pour les postes (administrateur seulement)
         from .moteur_serveur56121 import allowed as allowed56121ms
         return allowed56121ms(role, method, api)
+    if api.startswith('m56122/reglages/'):   # 5.6.122 (lot PT3) : recherche de réglages (lecture seule)
+        from .reglages56122 import allowed as allowed56122rg
+        return allowed56122rg(role, method, api)
+    if api.startswith('m56122/droit/'):   # 5.6.122 (lots PT1 et PT4) : aperçu (avocat, administrateur) ; écritures (administrateur)
+        from .droit56122 import allowed as allowed56122dr
+        return allowed56122dr(role, method, api)
+    if api.startswith('m56122/scinde/'):   # 5.6.122 (lot RW2) : vue scindée (trois rôles ; session de son auteur, dossier relus par le service)
+        from .vue_scindee56122 import allowed as allowed56122vs
+        return allowed56122vs(role, method, api)
+    if api.startswith('m56122/distant/'):   # 5.6.122 (AD2) : accès à distance (administrateur)
+        from .acces_distance56122 import allowed as allowed56122ad
+        return allowed56122ad(role, method, api)
+    if api.startswith('m56122/socle/'):   # 5.6.122 (AD6) : socle et fonctions activées (administrateur)
+        from .socle56122 import allowed as allowed56122soc
+        return allowed56122soc(role, method, api)
+    if api.startswith('m56122/unsloth/'):   # 5.6.122 (lot US) : Unsloth Studio sur le poste (administrateur, POST)
+        from .unsloth_poste56122 import allowed as allowed56122us
+        return allowed56122us(role, method, api[len('m56122/unsloth/'):])
+    if api.startswith('m56122/confidentialite/'):   # 5.6.122 (lot IE) : dérogation sous la responsabilité de l'avocat (avocat et administrateur, POST)
+        from .confidentialite56122 import allowed as allowed56122ie
+        return allowed56122ie(role, method, api)
+    if api.startswith('m56122/apprentissage/'):   # 5.6.122 (HV13) : apprentissage du cabinet (avocat et administrateur, POST)
+        from .apprentissage56122 import allowed as allowed56122ap
+        return allowed56122ap(role, method, api)
+    if api.startswith('m56122/suivi/'):   # 5.6.122 (HV12) : suivi après signature ou jugement (trois rôles, POST ; événement : avocat et administrateur)
+        from .suivi56122 import allowed as allowed56122sv
+        return allowed56122sv(role, method, api)
+    if api.startswith('m56122/conduite/'):   # 5.6.122 (lot HN) : conduite vérifiée (trois rôles, POST ; moteur : administrateur)
+        from .conduite56122 import allowed as allowed56122hn
+        return allowed56122hn(role, method, api)
+    if api.startswith('m56122/negociation/'):   # 5.6.122 (HV11) : mémoire des négociations (trois rôles, POST ; la limite : avocat et administrateur)
+        from .negociation56122 import allowed as allowed56122ng
+        return allowed56122ng(role, method, api)
+    if api.startswith('m56122/continuite/'):   # 5.6.122 (HV10) : reprendre un travail interrompu (trois rôles, POST)
+        from .continuite56122 import allowed as allowed56122co
+        return allowed56122co(role, method, api)
+    if api.startswith('m56122/raisonnement/'):   # 5.6.122 (HV9) : sources contraires examinées (avocat et administrateur, POST)
+        from .raisonnement56122 import allowed as allowed56122rz
+        return allowed56122rz(role, method, api)
+    if api.startswith('m56122/strategie/'):   # 5.6.122 (HV8) : objectif et mandat, demande de pièce (trois rôles, POST ; la limite : avocat et administrateur)
+        from .strategie56122 import allowed as allowed56122st
+        return allowed56122st(role, method, api)
+    if api.startswith('m56122/controle/'):   # 5.6.122 (HV7) : vérifier avant remise (trois rôles, POST)
+        from .controle_envoi56122 import allowed as allowed56122ce
+        return allowed56122ce(role, method, api)
+    if api.startswith('m56122/reprise/'):   # 5.6.122 (HV2) : reprise après une nouvelle pièce (trois rôles ; vue en GET, le reste en POST)
+        from .reprise56122 import allowed as allowed56122rp
+        return allowed56122rp(role, method, api)
+    if api.startswith('m56122/adverse/'):   # 5.6.122 (HV1) : relire comme le confrère adverse (trois rôles ; vue en GET, le reste en POST)
+        from .relecture_adverse56122 import allowed as allowed56122ra
+        return allowed56122ra(role, method, api)
+    if api.startswith('m56122/controles/'):   # 5.6.122 (lot CJ5) : contrôles du dossier sans IA (trois rôles, POST ; dossier relu par le service)
+        from .controles56122 import allowed as allowed56122c
+        return allowed56122c(role, method, api)
+    if api.startswith('m56122/actes/'):   # 5.6.122 (lot MT5) : acte sur le modèle validé du cabinet (trois rôles, POST ; aucun effet ; dossier relu par le service)
+        from .actes56122 import allowed as allowed56122mt
+        return allowed56122mt(role, method, api)
+    if api.startswith('m56122/agenda-ia/'):   # 5.6.122 (lot AGD) : proposition d'événement depuis le panneau (trois rôles, POST ; aucun effet ; dossier relu par le service)
+        from .agenda_ia56122 import allowed as allowed56122ag
+        return allowed56122ag(role, method, api)
     if api.startswith('m56121/rapide/'):   # 5.6.121 (lot RR) : réponse rapide du panneau de l'assistant (trois rôles ; session et dossier relus par le service)
         from .reponse_rapide56121 import allowed as allowed56121rr
         return allowed56121rr(role, method, api)

@@ -39,22 +39,32 @@ def private_json(path, value):
     linked = path.is_symlink()
     target = path.resolve() if linked else path
     target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    tmp = target.with_name(target.name + '.tmp')
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, 'w', encoding='utf-8') as f:
-        json.dump(value, f, ensure_ascii=False, indent=2)
-        f.write('\n')
-        f.flush()
-        os.fsync(f.fileno())
-    if linked:
+    # 5.6.122 : fichier temporaire propre à chaque écriture — deux écritures simultanées du même fichier ne se mélangent plus dans un « .tmp »
+    # commun (JSON suivi de restes : « Extra data ») ; la dernière remplace la cible, entière.
+    import secrets as _secrets
+    tmp = target.with_name('%s.%d.%s.tmp' % (target.name, os.getpid(), _secrets.token_hex(4)))
+    try:
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, 'w', encoding='utf-8') as f:
+            json.dump(value, f, ensure_ascii=False, indent=2)
+            f.write('\n')
+            f.flush()
+            os.fsync(f.fileno())
+        if linked:
+            try:
+                st = target.stat()
+                os.chmod(tmp, st.st_mode & 0o777)
+                if getattr(os, 'geteuid', lambda: 1)() == 0:
+                    os.chown(tmp, st.st_uid, st.st_gid)
+            except OSError:
+                pass
+        _remplacer(tmp, target)
+    except BaseException:
         try:
-            st = target.stat()
-            os.chmod(tmp, st.st_mode & 0o777)
-            if getattr(os, 'geteuid', lambda: 1)() == 0:
-                os.chown(tmp, st.st_uid, st.st_gid)
+            tmp.unlink()
         except OSError:
             pass
-    _remplacer(tmp, target)
+        raise
 
 
 def _remplacer(tmp, target, essais=40, pause=0.05):

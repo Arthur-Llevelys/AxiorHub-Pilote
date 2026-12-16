@@ -129,3 +129,17 @@
   .p120-outils .p120-champ { flex: 1 1 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .p120 *, .p120q * { transition: none !important; } }
+/* 5.6.122 : « Nouveau dossier » et « Rédiger sans dossier » à côté du dossier en cours ; carte qui exige un dossier ; « + Nouvelle carte » */
+.p122-dossier-actions { align-items: center; display: inline-flex; flex-wrap: wrap; gap: .5rem; }
+.p122-dossier-actions [aria-pressed="true"] { border-color: var(--p120-bord-fort); font-weight: 600; }
+.p120-requis { border-inline-start: 3px solid var(--p120-bord-fort); font-size: .875rem; margin: 0; padding-inline-start: .5rem; }
+.p120-requis[hidden] { display: none; }
+.p120[data-p122-sans-dossier] [data-dossier-requis] .p120-commencer { opacity: .6; }
+.p122-nouvelle { border-style: dashed; }
+.p122-nouvelle-plis > summary { cursor: pointer; display: inline-flex; list-style: none; }
+.p122-nouvelle-plis > summary::-webkit-details-marker { display: none; }
+.p122-nouvelle-form { display: grid; gap: .3rem; margin-block-start: .5rem; }
+.p122-nouvelle-form label { font-size: .875rem; }
+.p122-nouvelle-form input, .p122-nouvelle-form textarea, .p122-nouvelle-form select { box-sizing: border-box; font: inherit; inline-size: 100%; min-inline-size: 0; }
+.p122-nouvelle-form .ax-btn { justify-self: start; margin-block-start: .25rem; }
+.p122-nouvelle-etat:empty { display: none; }

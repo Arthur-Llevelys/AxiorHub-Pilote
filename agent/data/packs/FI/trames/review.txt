@@ -1,0 +1,8 @@
+# Sisäinen sopimustarkastusmuistio – Suomi
+Luonnos tarkastettavaksi
+
+Päämies ja rooli: {{rooli}}. Sopimusversio: {{versio}}. Sovellettava laki ja tuomioistuin: {{laki}}. Ratkaistavat kysymykset: {{kysymykset}}.
+
+Kohta {{kohta}} kuuluu {{lainaus}}. Poikkeama ja seuraukset: {{vaikutus}}. Vastaperuste: {{vastavaite}}.
+
+Muutosehdotus: {{ehdotus}}. Sisäinen raja: {{sisainen}}. Hyväksytty: {{hyvaksynta}}. Puuttuvat asiakirjat: {{puutteet}}.

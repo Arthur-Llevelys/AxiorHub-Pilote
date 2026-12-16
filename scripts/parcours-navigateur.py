@@ -488,7 +488,13 @@ class Session:
             self.erreurs.append('Console : %s' % texte)
 
     def aller(self, chemin):
-        reponse = self.page.goto(self.banc.url + chemin, wait_until='load')
+        try:
+            reponse = self.page.goto(self.banc.url + chemin, wait_until='load')
+        except Exception as ex:   # noqa: BLE001 — 5.6.122 (essai 4, P121t) : un rechargement lancé par la page interrompt la navigation
+            if 'ERR_ABORTED' not in str(ex):
+                raise
+            attendre_calme(self.page)
+            reponse = self.page.goto(self.banc.url + chemin, wait_until='load')
         attendre_calme(self.page)
         return reponse
 
@@ -987,6 +993,9 @@ def p96k_mistral(banc, s):
     p = s.page
     s.connecter()
     s.aller('/ia-externe')
+    # 5.6.122 (PT1-PT4) : Modèles d'IA rangé en sections repliables ; la carte est dans l'une d'elles
+    p.evaluate("(sel) => { const n = document.querySelector(sel); let d = n && n.closest('details'); while (d) { d.open = true; "
+               "d = d.parentElement && d.parentElement.closest('details'); } }", '#k96-mistral')
     carte = p.locator('#k96-mistral')
     verifier(carte.count() == 1 and carte.is_visible(), 'carte Mistral absente de Modèles d’IA')
     verifier('État : À connecter' in carte.inner_text() and 'Quota restant : Non fourni' in carte.inner_text(), 'état ou quota de la carte Mistral illisible')
@@ -1767,6 +1776,10 @@ def p97f_panneau(banc, s):
     verifier(retenues, 'le suivi n’a pas été demandé')
     retenir[0] = False
     _envoyer97(p, 'Prépare une note fictive sur le bail de DURAND.')
+    # 5.6.122 : la demande peut d'abord passer par la recherche d'un modèle d'acte du cabinet (m56122/actes/proposer) ; l'ancienne carte,
+    # elle aussi « en attente », ne compte pas comme la nouvelle
+    _attendre97(p, '(() => { const c = document.querySelector("#ws-ai-current .mission567-card"); return !!c && c.dataset.etat === "attente" && '
+                   '!!c.dataset.missionId && c.dataset.missionId !== %s; })()' % json.dumps(ancienne), 'nouvelle demande pendant un suivi lent', delai=15.0)
     carte = _etat97(p, 'attente', 'nouvelle demande pendant un suivi lent')
     nouvelle = carte.get_attribute('data-mission-id')
     p.fill('#ws-ai-question', 'Brouillon en cours de saisie')
@@ -2293,6 +2306,62 @@ import parcours_p121pe   # noqa: E402 — 5.6.121 (lot PE) : présentable à des
 PARCOURS = PARCOURS + parcours_p121pe.PARCOURS
 import parcours_p121pf   # noqa: E402 — 5.6.121 (lot PF) : facturation et Toutes les fonctions d'un cabinet d'un autre droit (allemand en allemand, États-Unis en anglais) : taxe du pack annoncée non relue ou aucune taxe, confirmation de l'avocat, devise du profil, ni taxe canadienne ni plateforme ou fonction française
 PARCOURS = PARCOURS + parcours_p121pf.PARCOURS
+import parcours_p122b   # noqa: E402 — 5.6.122 (lot RW2) : vue scindée « Rédiger à deux » sans serveur de documents — contrôle daté, formulaire officiel en révision, rejet, clause et annulation, nouvelle version à côté de l'original intact, export Word, 390 px
+PARCOURS = PARCOURS + parcours_p122b.PARCOURS
+import parcours_p122c   # noqa: E402 — 5.6.122 (lots PT1 à PT4) : Paramètres rangés par besoin — Droit applicable et packs, désactiver un pack, outils réglés par le droit, recherche réglage par réglage, Essentiel / Tout, Aujourd'hui par défaut, 390 px
+PARCOURS = PARCOURS + parcours_p122c.PARCOURS
+import parcours_p122e   # noqa: E402 — 5.6.122 (§ 0 Adoption) : Nos garanties, socle et maturité des fonctions, panneau allégé, 390 px
+PARCOURS = PARCOURS + parcours_p122e.PARCOURS
+import parcours_p122d   # noqa: E402 — 5.6.122 (lot MT) : modèles d'actes du cabinet — import, blancs → formulaire (familles, même valeur partout, ignorer), zones, validation ; « prépare les statuts de… » → carte préremplie, production contrôlée, 390 px
+PARCOURS = PARCOURS + parcours_p122d.PARCOURS
+import parcours_p122f   # noqa: E402 — 5.6.122 (AD2/AD12) : Paramètres › Accès à distance — Tailscale ou Headscale, étapes, métadonnées et rappel AD7, mot-clé, 390 px
+PARCOURS = PARCOURS + parcours_p122f.PARCOURS
+import parcours_p122g   # noqa: E402 — 5.6.122 (AD13) : complément Outlook à côté du complément Word — section, installation, manifeste téléchargé (lecture seule), 390 px
+PARCOURS = PARCOURS + parcours_p122g.PARCOURS
+import parcours_p122h   # noqa: E402 — 5.6.122 (lot « Ma voix ») : Paramètres › Voix › « Ma voix » — accord, faux micro, extrait trop court refusé, extrait gardé et déposé sur un faux Chatterbox local, utiliser, tester, supprimer, 390 px
+PARCOURS = PARCOURS + parcours_p122h.PARCOURS
+import parcours_p122i   # noqa: E402 — 5.6.122 (lot CJ5, A1 à A3) : contrôles du dossier sans IA — textes à la date du contrat, prix, registre étranger en relevé manuel, 390 px, sombre
+PARCOURS = PARCOURS + parcours_p122i.PARCOURS
+import parcours_p122j   # noqa: E402 — 5.6.122 (lot IE) : Confidentialité et secret professionnel — encadré, niveaux, bouton rouge « Confier quand même », autorisation durable puis retrait, 390 px, sombre
+PARCOURS = PARCOURS + parcours_p122j.PARCOURS
+import parcours_p122k   # noqa: E402 — 5.6.122 (CJ6, R29) : volet d'aperçu — pièce précédente et suivante, « Ajouter au bordereau », 390 px, sombre
+PARCOURS = PARCOURS + parcours_p122k.PARCOURS
+import parcours_p122l   # noqa: E402 — 5.6.122 (lot US) : Unsloth Studio, moteur local par défaut — préparer (script et empreinte), choix, 390 px, sombre
+PARCOURS = PARCOURS + parcours_p122l.PARCOURS
+import parcours_p122m   # noqa: E402 — 5.6.122 (HV1) : relire comme le confrère adverse — objections, preuve, raisonnement, correction appliquée en révision
+PARCOURS = PARCOURS + parcours_p122m.PARCOURS
+import parcours_p122n   # noqa: E402 — 5.6.122 (HV2) : reprise après une nouvelle pièce — rattacher, sélectionner, mesurer, conserver, valider
+PARCOURS = PARCOURS + parcours_p122n.PARCOURS
+import parcours_p122o   # noqa: E402 — 5.6.122 (correctif) : relecture d'un Word face à une pièce, alerte dans Aujourd'hui
+PARCOURS = PARCOURS + parcours_p122o.PARCOURS
+import parcours_p122p   # noqa: E402 — 5.6.122 (lot DM) : deux droits applicables
+PARCOURS = PARCOURS + parcours_p122p.PARCOURS
+import parcours_p122q   # noqa: E402 — 5.6.122 (lot FI, FI3) : interface en finnois
+PARCOURS = PARCOURS + parcours_p122q.PARCOURS
+import parcours_p122r   # noqa: E402 — 5.6.122 (HV7) : vérifier avant remise
+PARCOURS = PARCOURS + parcours_p122r.PARCOURS
+import parcours_p122s   # noqa: E402 — 5.6.122 (HV8) : recommandation stratégique
+PARCOURS = PARCOURS + parcours_p122s.PARCOURS
+import parcours_p122t   # noqa: E402 — 5.6.122 (HV9) : vérification du raisonnement juridique
+PARCOURS = PARCOURS + parcours_p122t.PARCOURS
+import parcours_p122u   # noqa: E402 — 5.6.122 (HV10) : continuité du travail
+PARCOURS = PARCOURS + parcours_p122u.PARCOURS
+import parcours_p122v   # noqa: E402 — 5.6.122 (HV11) : mémoire des négociations
+PARCOURS = PARCOURS + parcours_p122v.PARCOURS
+import parcours_p122w   # noqa: E402 — 5.6.122 (HV12) : suivi après signature ou jugement
+PARCOURS = PARCOURS + parcours_p122w.PARCOURS
+import parcours_p122x   # noqa: E402 — 5.6.122 (HV13) : apprentissage du cabinet
+PARCOURS = PARCOURS + parcours_p122x.PARCOURS
+import parcours_p122y   # noqa: E402 — 5.6.122 (HV7 suite) : vérifier avant remise sur un portail
+PARCOURS = PARCOURS + parcours_p122y.PARCOURS
+import parcours_p122z   # noqa: E402 — 5.6.122 (HV7 suite) : vérifier avant remise dans l'espace client
+PARCOURS = PARCOURS + parcours_p122z.PARCOURS
+import parcours_p122hn   # noqa: E402 — 5.6.122 (lot HN) : contrôle approfondi en quatre étapes (négociation)
+PARCOURS = PARCOURS + parcours_p122hn.PARCOURS
+import parcours_p122hn2   # noqa: E402 — 5.6.122 (lot HN) : nouvelle pièce, modifications préparées et vérifiées
+PARCOURS = PARCOURS + parcours_p122hn2.PARCOURS
+import parcours_p122a   # noqa: E402 — 5.6.122 (lot AGD) : panneau de l'assistant, « inscris dans mon agenda … » — carte sans mission ni modèle, inscription, suites sans envoi, annulation, Ctrl+Entrée, « Ce n'est pas une inscription », question en mission, volet compact, 390 px
+PARCOURS = PARCOURS + parcours_p122a.PARCOURS
 import parcours_p118u   # noqa: E402 — 5.6.118 (lot L, L1 à L4) : bout en bout — pagination annulée, dix courriels sans quitter le lecteur, IA en pause et reprise sans perte, réseau coupé après une écriture, accès révoqué, tailles (1920, 1024 × 576, 390 px) ; en dernier
 PARCOURS = PARCOURS + parcours_p118u.PARCOURS
 
@@ -2507,6 +2576,30 @@ TOUCHE = {
               'agent/static/v567.js', 'agent/static/v568.js', 'agent/missions567.py', 'agent/integration.py', 'agent/web.py'),   # 5.6.120 (lot PR)
     'P120b': ('agent/situation56120.py', 'agent/situation_web56120.py', 'agent/static/v56120-situation.*', 'agent/membres5650.py', 'agent/acces5697.py',
               'agent/accueil5689.py', 'agent/dossier5679.py', 'agent/relecture56100.py'),   # 5.6.120 (lot AB)
+    'P122hn2': ('agent/conduite56122.py', 'agent/reprise56122.py', 'agent/static/v56122-conduite.js', 'agent/static/v56122-reprise.js'),
+    'P122hn': ('agent/conduite56122.py', 'agent/negociation56122.py', 'agent/static/v56122-conduite.js', 'agent/static/v56122-adverse.css'),
+    'P122z': ('agent/espace_client56120.py', 'agent/controle_envoi56122.py', 'agent/static/v500.js', 'agent/static/v56122-controle.*'),
+    'P122y': ('agent/envoi_portail56111.py', 'agent/controle_envoi56122.py', 'agent/static/v56111-portail.js', 'agent/static/v56122-controle.*'),
+    'P122x': ('agent/apprentissage56122.py', 'agent/preferences_web56121.py', 'agent/memoire5688.py', 'agent/static/v56122-negociation.js'),
+    'P122w': ('agent/suivi56122.py', 'agent/suites56109.py', 'agent/cockpit530.py', 'agent/static/v56122-continuite.*'),
+    'P122v': ('agent/negociation56122.py', 'agent/static/v56122-negociation.js', 'agent/static/v56122-adverse.*', 'agent/web440.py'),
+    'P122u': ('agent/continuite56122.py', 'agent/reprise5657.py', 'agent/static/v56122-continuite.*', 'agent/queue567.py'),
+    'P122t': ('agent/raisonnement56122.py', 'agent/relecture_adverse56122.py', 'agent/static/v56122-adverse.*'),
+    'P122s': ('agent/strategie56122.py', 'agent/relecture_adverse56122.py', 'agent/static/v56122-adverse.*', 'agent/dossier5679.py'),
+    'P122r': ('agent/controle_envoi56122.py', 'agent/static/v56122-controle.*', 'agent/vue_scindee56122.py', 'agent/static/v56122-scinde.js'),
+    'P122q': ('agent/locales/fi.json', 'agent/locales/ecrans_fi.json', 'agent/aide/fi.json', 'agent/i18n5631.py', 'agent/ecrans5632.py', 'agent/static/v5634t.js'),
+    'P122p': ('agent/juridiction56120.py', 'agent/web5634.py', 'agent/registre5634.py', 'agent/routage56122.py', 'agent/branchement56122.py'),
+    'P122o': ('agent/confronter56122.py', 'agent/suivi_pieces56122.py', 'agent/vue_scindee56122.py', 'agent/static/v56122-scinde.*', 'agent/static/v56121-aujourdhui.js', 'agent/aujourdhui56121.py'),
+    'P122n': ('agent/reprise56122.py', 'agent/static/v56122-reprise.*', 'agent/delta56100.py', 'agent/vue_scindee56122.py', 'agent/static/v56122-scinde.js',
+              'agent/file5651.py', 'agent/notes5666.py', 'agent/contentieux_pieces5689.py'),
+    'P122m': ('agent/relecture_adverse56122.py', 'agent/static/v56122-adverse.*', 'agent/adversarial470.py', 'agent/vue_scindee56122.py',
+              'agent/static/v56122-scinde.js', 'agent/apercu5679.py', 'agent/static/v5679.js'),
+    'P122l': ('agent/unsloth_poste56122.py', 'agent/installation_moteur56118.py', 'agent/pilote_moteur56118.py', 'agent/moteur56118.py'),
+    'P122k': ('agent/static/v56117-explorateur.js', 'agent/explorateur56117.py', 'agent/contentieux_pieces5689.py'),
+    'P122j': ('agent/confidentialite56122.py', 'agent/static/v56122-derogation.js', 'agent/parametres5621.py', 'agent/model.py', 'agent/releve56121.py', 'agent/ui_helpers.py'),
+    'P122i': ('agent/controles56122.py', 'agent/static/v56122-controles.*', 'agent/registres_etrangers56119.py', 'agent/dossier5679.py', 'agent/modeles_metier56120.py'),
+    'P122h': ('agent/ma_voix56122.py', 'agent/static/v56122-ma-voix.js', 'agent/voix_web5694.py', 'agent/voix5694.py', 'agent/voice568.py',
+              'agent/parametres5621.py', 'tests/test_v56122_ma_voix.py'),   # 5.6.122 (lot « Ma voix »)
     'P120a': ('agent/avatar_accueil56120.py', 'agent/static/v56120-avatar.*', 'agent/static/v568.js', 'agent/accueil_web5696.py', 'agent/accueil5689.py',
               'agent/static/v5696-accueil.js', 'agent/static/v5696-avatar.js', 'agent/assistant567.py', 'agent/web568.py', 'agent/voice568.py'),   # 5.6.120 (lot AV)
     'P120c': ('agent/nextcloud_agenda56120.py', 'agent/assistants_connexion56120.py', 'agent/connexions_web56120.py', 'agent/accompagnement56120.py',

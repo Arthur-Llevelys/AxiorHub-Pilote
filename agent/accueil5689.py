@@ -248,6 +248,11 @@ def page(desk, prefix, owner, morceaux):
     tete = ''
     if principal and principal[0] == 'actuellement':     # premier (par défaut) : en haut de la page, sur toute la largeur, avant Travail préparé
         tete, principal = _item('actuellement', blocs['actuellement']), principal[1:]
+    try:   # 5.6.122 (HV10) : « Travail à reprendre » sous « Actuellement », en tête et sur toute la largeur (jamais dans un pli)
+        from .cockpit530 import _hv10
+        tete += _hv10(desk, prefix, owner)
+    except Exception:   # noqa: BLE001 — l'accueil s'affiche toujours
+        pass
     situation120 = ''
     try:   # 5.6.120 (lot AB) : bloc « Situation du cabinet » (ou « Dossiers qui vous sont confiés » pour un confrère désigné)
         from .situation_web56120 import accueil_html as _situation120

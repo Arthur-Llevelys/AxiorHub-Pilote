@@ -104,7 +104,9 @@ def fake_archive(root, version):
     tree = root / ('axiorhub-mail-agent-' + version)
     files = {'agent/__init__.py': "__version__ = '%s'\n" % version, 'installer.py': installer_text,
              'upgrade.py': (ROOT / 'upgrade.py').read_text(encoding='utf-8'), 'poste.py': (ROOT / 'poste.py').read_text(encoding='utf-8'),
-             'docker/bootstrap.py': (ROOT / 'docker' / 'bootstrap.py').read_text(encoding='utf-8')}
+             'docker/bootstrap.py': (ROOT / 'docker' / 'bootstrap.py').read_text(encoding='utf-8'),
+             # 5.6.122 : les modèles fournis ont des noms accentués (liste md5sums du paquet en UTF-8)
+             'agent/data/modeles_fournis56122/Accord de confidentialité/Modèle.txt': 'modèle fictif\n'}
     for name in ('axiorhub-mail', *core_units, 'debian/postinst', 'debian/prerm', 'debian/postrm', 'debian/copyright',
                  'poste/axiorhub-pilote', 'poste/axiorhub-pilote.desktop', 'poste/axiorhub-pilote.service',
                  'poste/axiorhub-pilote-liaison.desktop'):   # 5.6.97 (lot chatgpt, A05) : protocole axiorhub://
@@ -143,6 +145,7 @@ class PostePackage(unittest.TestCase):
                 self.assertIn(path, data, path); self.assertEqual((data[path]['uid'], data[path]['gid']), (0, 0))
             self.assertNotIn('./usr/share/axiorhub-pilote/axiorhub-mail-agent-%s.tar.gz' % CURRENT, data)   # arbre déployé, pas de charge utile
             self.assertEqual(set(info['md5sums']), {name[2:] for name, entry in data.items() if not entry['dir']})
+            self.assertIn('usr/lib/axiorhub-pilote/current/agent/data/modeles_fournis56122/Accord de confidentialité/Modèle.txt', info['md5sums'])
             # Le paquet serveur reste inchangé.
             server = b.build(root / 'axiorhub-pilote_test_all.deb', archive, mtime=1_700_000_000)
             self.assertEqual(b.read_deb(server['path'])['fields']['Package'], 'axiorhub-pilote')

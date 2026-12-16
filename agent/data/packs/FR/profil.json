@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "piece": "profil",
- "version": 1,
+ "version": 2,
  "code": "FR",
  "libelles": {
   "fr": "Droit français",
@@ -35,6 +35,26 @@
   {
    "nom": "EUR-Lex",
    "url": "https://eur-lex.europa.eu/"
+  },
+  {
+   "nom": "CPC, art. 145",
+   "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051869339"
+  },
+  {
+   "nom": "Mentions de l’assignation, CPC 56",
+   "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042597344"
+  },
+  {
+   "nom": "Référé, CPC 485",
+   "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000025191464"
+  },
+  {
+   "nom": "Technicien, CPC 232",
+   "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006410362"
+  },
+  {
+   "nom": "Mission, CPC 238",
+   "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006410368"
   }
  ],
  "vocabulaire": {

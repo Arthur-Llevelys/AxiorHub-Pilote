@@ -192,13 +192,14 @@ class EngineReadme5641(unittest.TestCase):
     actualisées par langue, toutes présentes."""
 
     def test_readmes_show_install_steps_and_current_screenshots(self):
-        heads = {'README.md': ('## Installer', '### 1. Version serveur (Linux) — recommandée', '### 2. Poste Windows 11', '### 3. Poste Ubuntu 24.04',
+        # 5.6.122 (§ 0 Adoption, AD1) : le poste d'abord ; le serveur avec Nextcloud devient une option « avec un prestataire »
+        heads = {'README.md': ('## Installer', '### 1. Version serveur (Linux) — avec un prestataire', '### 2. Poste Windows 11', '### 3. Poste Ubuntu 24.04',
                                '### 4. Premier réglage', '### 5. Application Nextcloud', '### Installation complète sur un VPS'),
-                 'README.en.md': ('## Installation', '### 1. Server version (Linux) — recommended', '### 2. Windows 11 workstation',
+                 'README.en.md': ('## Installation', '### 1. Server version (Linux) — with a service provider', '### 2. Windows 11 workstation',
                                   '### 3. Ubuntu 24.04 workstation', '### 4. First settings', '### 5. Nextcloud app', '### Full installation on a VPS'),
-                 'README.de.md': ('## Installation', '### 1. Serverversion (Linux) — empfohlen', '### 2. Arbeitsplatz Windows 11',
+                 'README.de.md': ('## Installation', '### 1. Serverversion (Linux) — mit einem Dienstleister', '### 2. Arbeitsplatz Windows 11',
                                   '### 3. Arbeitsplatz Ubuntu 24.04', '### 4. Erste Einstellungen', '### 5. Nextcloud-App', '### Vollständige Installation auf einem VPS'),
-                 'README.es.md': ('## Instalar', '### 1. Versión servidor (Linux) — recomendada', '### 2. Puesto Windows 11', '### 3. Puesto Ubuntu 24.04',
+                 'README.es.md': ('## Instalar', '### 1. Versión servidor (Linux) — con un proveedor', '### 2. Puesto Windows 11', '### 3. Puesto Ubuntu 24.04',
                                   '### 4. Primeros ajustes', '### 5. Aplicación Nextcloud', '### Instalación completa en un VPS')}
         for name, marks in heads.items():
             text = (ROOT / name).read_text(encoding='utf-8')

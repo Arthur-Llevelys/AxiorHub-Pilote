@@ -1,0 +1,11 @@
+# Mise en demeure au Québec – Québec
+Projet à relire
+
+À {{destinataire}}, le {{date}}
+
+Sous toutes réserves
+Pour {{client}}, nous vous rappelons votre engagement au titre de {{contrat}}. Malgré {{historique}}, {{obligation}} demeure inexécutée. Les pièces jointes en font état.
+
+Nous vous mettons en demeure de {{demande}} dans le délai de {{delai_raisonnable_valide}} suivant la réception de cette lettre. Veuillez nous confirmer la suite donnée à {{adresse_reponse}}.
+
+{{signataire_et_qualite}}

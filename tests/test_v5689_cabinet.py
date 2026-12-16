@@ -1108,6 +1108,7 @@ class Mutations(Base):
         with self.assertRaises(Stop) as ctx:
             cx.validate(self.desk, ADMIN, 'administrateur', op['id'], ligne['version'])
         self.assertEqual(str(ctx.exception), 'capacite_revoquee')
+        self.desk.setting('controle_envoi56122:actif', False)   # 5.6.122 (HV7) : PDF factice ; garde essayée à part (test_v56122_hv7c)
         with patch.object(cr, 'avant_effet_connexion', lambda *a: None):
             out = cx.validate(self.desk, ADMIN, 'administrateur', op['id'], ligne['version'])
         self.assertEqual(out['state'], 'envoyee')                                       # garde retirée : l'effet a lieu, donc la garde compte

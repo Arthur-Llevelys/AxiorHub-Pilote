@@ -3,6 +3,45 @@
 AxiorHub — créé par Timo RAINIO. Les notes détaillées des versions antérieures à la publication ouverte ne sont pas
 reprises ici ; seules les grandes étapes le sont.
 
+## 5.6.122 — Adoption : le poste d'abord, un socle prêt à l'emploi ; rédiger à deux dans Word ; modèles d'actes du cabinet ; contrôles avant remise et relecture adverse ; conduite vérifiée d'un travail ; Unsloth Studio moteur local par défaut ; confidentialité par niveaux pour l'IA externe ; deux droits applicables ; interface en finnois
+
+- Adoption (§ 0, AD1-AD17) : le poste d'abord, socle de fonctions activé par défaut et le reste au choix, garanties écrites,
+  protocoles d'adoption et testeurs ; accès à distance par Tailscale ou Headscale et téléphone relié au poste (AD2, AD12) ;
+  complément Outlook et compléments Office sur le poste par le réseau privé (AD13).
+- Paramètres (PT1-PT4) : rangés par besoin, Droit applicable et packs (désactiver un pack, outils réglés par le droit), Aujourd'hui
+  par défaut, inventaire et recherche de tous les réglages, une phrase d'aide sous chaque réglage ; réglages sans effet corrigés.
+- Rédiger à deux (lots RW, RW2) : instruction libre dans l'éditeur et dans Word ; vue scindée sans serveur de documents (instructions
+  à gauche, document à droite), révisions Word écrites dans le fichier, nouvelle version à côté de l'original ; CGV consommateurs et
+  formulaire de rétractation à jour ; contrôle daté et sourcé ; clauses du cabinet.
+- Modèles d'actes (lot MT) : formulaires et génération à la demande, dossier des modèles du cabinet par défaut, anonymisation avant
+  partage, mission guidée ; pack « Modèles fournis avec AxiorHub » (56 modèles anonymisés validés par leur auteur).
+- Assistant (lots AGD, CJ3) : « inscris dans mon agenda … » inscrit vraiment l'événement, même avec un petit modèle local ; assistant
+  allégé et plus rapide, mode « Réfléchir » ; routage commun de la rédaction, de la prise en charge et de l'assistant.
+- Voix : carte vocale d'Aujourd'hui (le micro écoute seulement), mode instantané en flux ; « Ma voix » : la voix de l'assistant peut
+  devenir celle de la personne, clonée sur le poste (Chatterbox local), avec son seul consentement.
+- Moteur local (lot US) : Unsloth Studio par défaut, installé par le script officiel ; Ollama au choix.
+- Confidentialité (lot IE) : niveaux de confidentialité pour l'IA externe, secret professionnel rappelé avant envoi.
+- Cahier joint (CJ1-CJ7) : correctifs B01 à B13, packs de droit v2 signés et contrôle de distribution, recette de référence du
+  référé-expertise, textes à date, registres étrangers, compléments natifs, campagne de recette sur données fictives
+  (docs/RECETTE-5.6.122.md) ; ArianeWeb (Conseil d'État) activé par défaut en droit français.
+- Qualité du travail juridique (HV0-HV14) : « Relire comme le confrère adverse » sur chaque document Word (HV1) ; « Reprise après une
+  nouvelle pièce » (HV2), le premier projet Word déposé devenant le projet de départ ; « Vérifier avant remise », contrôle final de
+  tout ce qui quitte le cabinet, raccordé aux portails, partages, remises, à l'espace client, aux prestataires et à la signature
+  (HV7) ; recommandation stratégique et ce qui ferait changer d'avis (HV8) ; jurisprudence citée à contresens signalée (HV9) ;
+  « Travail à reprendre » en tête d'Aujourd'hui (HV10) ; mémoire des négociations, un refus qui réapparaît est signalé (HV11) ; suivi
+  après signature ou jugement (HV12) ; règles apprises du cabinet avec auteur, source et réexamen (HV13) ; ce qu'AxiorHub a compris,
+  dit d'emblée (HV14).
+- Conduite vérifiée d'un travail (lot HN) : négociation en quatre étapes (contrôle déterministe, analyse sémantique des clauses
+  reformulées, relecture contradictoire, recommandation) et reprise après une nouvelle pièce ; chaque proposition de l'IA est
+  vérifiée par le code (citation exacte, montants présents dans les sources, limites du cabinet) avant d'être montrée ; moteur
+  interne ou DeepSeek Harness en préversion, local seulement, sans outils, installé par l'administrateur.
+- Deux droits applicables (DM) : cabinet franco-espagnol et dossiers mixtes ; sources officielles BOE, LégisQuébec et lois fédérales du
+  Canada ajoutées.
+- Finlande (FI1-FI3) : pack de droit finlandais « cadrage seulement », source Finlex fermée tant que ses conditions de réutilisation
+  ne sont pas confirmées ; interface complète en finnois marquée « à relire » ; traductions complétées dans toutes les langues.
+- Sécurité : garde-fou du dépôt contre les vers visant les agents de code ; audit de fin de tâche du serveur de documents réessayé
+  si la base est occupée.
+
 ## 5.6.121 — Un travail confié dès le premier lancement ; le logiciel apprend de vos corrections ; l'IA suit le droit applicable (France, Québec et fédéral canadien, Allemagne, Espagne, Angleterre et pays de Galles, États-Unis) et vos modèles ; Aujourd'hui « Essentiel » ; réponse rédigée en direct ; facturation proposée et relances graduées ; signature électronique ; agents et outils de l'IA ; recherches encadrées ; corrections de l'audit de la 5.6.120
 
 - Corrections de l'audit de la 5.6.120 (lot AU) : opérations d'un confrère autorisées par dossier (B120-01), contrôles du fidéicommis

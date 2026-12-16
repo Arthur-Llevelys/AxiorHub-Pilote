@@ -1673,6 +1673,7 @@ def publier(desk, acteur_, acid, data, cle):
     v = _P().version_registre(desk, a, r['matter_id'], data.get('document_id'), data.get('version_id'))
     from .collab56121 import exiger_validation   # 5.6.121 (lot CO) : version exacte validée au dernier niveau du circuit (inactif sans circuit)
     exiger_validation(desk, 'espace_client', r['matter_id'], [v['sha256']], a.compte)
+    _controle_publication(desk, r, v)   # 5.6.122 (HV7) : version exacte vérifiée avant d'être visible du client
     detectee = nature_detectee(desk, r['matter_id'], v['row'])
     nature = declaree if declaree in SENSIBLES or not detectee else detectee
     decision = ''
@@ -1708,6 +1709,52 @@ def publier(desk, acteur_, acid, data, cle):
     if decision:
         msg = AVERTISSEMENT_SENSIBLE + ' Publication faite sur votre décision. ' + msg
     return {'id': out['id'], 'rejoue': out['rejoue'], 'message': msg}
+
+
+def _manifeste_publication(desk, r, v):
+    from .controle_envoi56122 import manifeste_fichiers
+    item = desk.db.execute('SELECT * FROM prepared_items5689 WHERE id=?', (v['item_id'],)).fetchone()
+    if not item or item['matter_id'] != r['matter_id']:
+        raise Stop('introuvable')
+    raw, nom = _P().octets_version(desk, dict(item), None, v['sha256'])
+    m = manifeste_fichiers([{'nom': nom, 'octets': raw}], 'espace_client', [r['p_courriel']], 'Publication dans l’espace client', '')
+    return m, r['matter_id'], 'ecpub:%s:%s' % (r['id'], v['sha256'])
+
+
+def _controle_publication(desk, r, v):
+    from . import controle_envoi56122 as hv7
+    if hv7.actif(desk):
+        hv7.exiger(desk, *_manifeste_publication(desk, r, v))
+
+
+def manifeste_controle(desk, acteur_, data):
+    """5.6.122 (HV7) : ce que le client verra, pour le panneau « Vérifier avant remise » — publication (octets EXACTS de la version
+    approuvée choisie) ou réponse du cabinet (texte exact du brouillon). Rend ``(manifeste, dossier, référence)``."""
+    a = _acteur(acteur_)
+    _personne(desk, a)
+    _valideur(a)
+    if isinstance(data.get('publication'), dict):
+        d = data['publication']
+        r = _acces_cabinet(desk, a, str(d.get('acces') or ''))
+        doc, ver = d.get('document_id'), d.get('version_id')
+        if d.get('version_choisie') and not doc:
+            doc, _, ver = str(d['version_choisie']).partition('|')
+        v = _P().version_registre(desk, a, r['matter_id'], doc, ver)
+        return _manifeste_publication(desk, r, v)
+    msg_id = str(data.get('reponse_client') or '')
+    if not IDENT.fullmatch(msg_id):
+        raise Stop('introuvable')
+    m = desk.db.execute("SELECT * FROM ec_messages56120 WHERE id=? AND sens='cabinet'", (msg_id,)).fetchone()
+    if not m:
+        raise Stop('introuvable')
+    r = _acces_cabinet(desk, a, m['acces_id'])
+    return _manifeste_reponse(r, m)
+
+
+def _manifeste_reponse(r, m):
+    from .controle_envoi56122 import manifeste_fichiers
+    return (manifeste_fichiers([], 'espace_client', [r['p_courriel']], 'Réponse dans l’espace client', m['texte']), r['matter_id'],
+            'ecm:%s' % m['id'])
 
 
 def revoquer_publication(desk, acteur_, pub_id, data):
@@ -1872,6 +1919,9 @@ def envoyer_reponse(desk, acteur_, msg_id, data):
         raise Stop('acces_revoque')
     from .collab56121 import exiger_validation, empreinte_texte   # 5.6.121 (lot CO) : texte exact validé au dernier niveau (inactif sans circuit)
     exiger_validation(desk, 'espace_client', r['matter_id'], [empreinte_texte(m['texte'])], a.compte)
+    from . import controle_envoi56122 as hv7   # 5.6.122 (HV7) : texte exact vérifié avant d'être visible du client
+    if hv7.actif(desk):
+        hv7.exiger(desk, *_manifeste_reponse(r, m))
     quand = maintenant()
     desk.db.execute('UPDATE ec_messages56120 SET brouillon=0, envoye_par=?, envoye_le=?, version=version+1 WHERE id=? AND brouillon=1', (a.compte, quand, m['id']))
     if m['en_reponse_a']:
@@ -2391,7 +2441,7 @@ def _page(prefix, titre, corps, personne_=None, csrf=''):
     p = e(prefix, quote=True)
     try:
         from .i18n5631 import current
-        lang = current() if current() in ('fr', 'en', 'de', 'es') else 'fr'
+        lang = current() if current() in ('fr', 'en', 'de', 'es', 'fi') else 'fr'
     except Exception:   # noqa: BLE001
         lang = 'fr'
     entete = ''
@@ -2933,11 +2983,12 @@ def _cle():
     return uuid.uuid4().hex
 
 
-def _form_cabinet(route, champs, bouton, cls='ax-btn ghost', confirmer='', extra='', reload_=True):
+def _form_cabinet(route, champs, bouton, cls='ax-btn ghost', confirmer='', extra='', reload_=True, hv7=None):
+    """``hv7`` : source du panneau « Vérifier avant remise » (5.6.122), ouvert si l'envoi est retenu ; « @champ » = valeur du champ."""
     caches = ''.join('<input type="hidden" name="%s" value="%s">' % (e(k, quote=True), e(str(v), quote=True)) for k, v in champs.items())
-    return ('<form class="m5-form ec120-cform" data-api="%s"%s%s>%s<input type="hidden" name="cle" value="%s">%s<button class="%s" type="submit">%s</button></form>') % (
-        e(PREFIXE + route, quote=True), ' data-reload' if reload_ else '', (' data-confirm="%s"' % e(confirmer, quote=True)) if confirmer else '', caches, _cle(),
-        extra, cls, e(bouton))
+    return ('<form class="m5-form ec120-cform" data-api="%s"%s%s%s>%s<input type="hidden" name="cle" value="%s">%s<button class="%s" type="submit">%s</button></form>') % (
+        e(PREFIXE + route, quote=True), ' data-reload' if reload_ else '', (' data-confirm="%s"' % e(confirmer, quote=True)) if confirmer else '',
+        (' data-hv7="%s"' % e(json.dumps(hv7), quote=True)) if hv7 else '', caches, _cle(), extra, cls, e(bouton))
 
 
 def _cases_rubriques(choisies=None):
@@ -3023,7 +3074,7 @@ def _carte_acces(desk, prefix, a, x, options, peut):
             out += '<p class="ax-muted">Invitation %s le %s par %s.</p>' % ('envoyée' if inv['etat'] == 'envoyee' else 'utilisée', e(_date_lisible(desk, inv['envoye_le'])), e(inv['envoye_par']))
     if x['etat'] == 'actif' and peut:
         out += '<details class="ec120-panneau"><summary class="ax-btn ghost">Publier une version</summary>%s</details>' % _form_cabinet(
-            'acces/%s/publier' % x['id'], {}, 'Publier pour cette personne', 'ax-btn', extra=(
+            'acces/%s/publier' % x['id'], {}, 'Publier pour cette personne', 'ax-btn', hv7={'publication': {'acces': x['id'], 'version_choisie': '@version_choisie'}}, extra=(
                 '<label>Version approuvée <select name="version_choisie" required>%s</select></label>'
                 '<label>Catégorie <select name="categorie">%s</select></label><label>Nature <select name="nature">%s</select></label>'
                 '<label>Mot du cabinet (facultatif) <textarea name="mot" maxlength="1000"></textarea></label>'
@@ -3117,7 +3168,8 @@ def _carte_acces(desk, prefix, a, x, options, peut):
         else:
             envoi = ''
             if msg['brouillon'] and peut and x['etat'] == 'actif':
-                envoi = _form_cabinet('message/%s/envoyer' % msg['id'], {'version': msg['version']}, 'Envoyer au client', 'ax-btn', 'Envoyer cette réponse au client ?')
+                envoi = _form_cabinet('message/%s/envoyer' % msg['id'], {'version': msg['version']}, 'Envoyer au client', 'ax-btn', 'Envoyer cette réponse au client ?',
+                                      hv7={'reponse_client': msg['id']})
             fil += '<li><strong>Cabinet</strong> <span class="ax-muted">%s</span> : %s%s</li>' % (
                 e('brouillon de %s' % msg['auteur'] if msg['brouillon'] else 'envoyé le %s par %s' % (_date_lisible(desk, msg['envoye_le']), msg['envoye_par'])), e(msg['texte']), envoi)
     if fil:
@@ -3192,6 +3244,9 @@ def erreur(ex):
     from . import partage_client56109 as P
     statut = STATUTS.get(code) or P.STATUTS.get(code) or '422 Unprocessable Entity'
     message = MESSAGES.get(code) or P.MESSAGES.get(code) or code.replace('_', ' ')
+    if code.startswith('controle_envoi_'):   # 5.6.122 (HV7)
+        from .controle_envoi56122 import MESSAGES as _m7, STATUTS as _s7
+        message, statut = _m7.get(code, message), _s7.get(code, statut)
     if code.startswith('collab56121_'):   # 5.6.121 (lot CO) : envoi au client refusé avant le dernier niveau de validation
         from .collab56121 import MESSAGES as _m121co, STATUTS as _s121co
         message, statut = _m121co.get(code, message), _s121co.get(code, statut)

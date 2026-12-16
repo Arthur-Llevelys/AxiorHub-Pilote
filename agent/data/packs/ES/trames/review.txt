@@ -1,0 +1,8 @@
+# Informe interno de revisión contractual – España
+Borrador para revisión
+
+Cliente y posición: {{rol}}. Versión: {{version}}. Ley y foro: {{ley}}. Decisiones: {{decisiones}}.
+
+Cláusula {{referencia}}. Cita: {{cita}}. Cambios, impacto y objeciones: {{impacto}}.
+
+Redacción propuesta: {{texto}}. Límite interno: {{reserva}}. Puntos aprobados: {{aprobados}}. Documentos pendientes: {{faltan}}.

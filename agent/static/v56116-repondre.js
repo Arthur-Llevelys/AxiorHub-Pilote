@@ -80,7 +80,7 @@
     annuler.addEventListener('click', fermer);
     boutons.push(libreSeul);
     var fenetre = el('div', { 'class': 'r116-fenetre', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'r116-titre', 'data-r116': '1' }, [
-      el('h2', { id: 'r116-titre', text: 'Répondre avec l’IA' }),
+      el('h2', { id: 'r116-titre', text: 'Générer une réponse avec l’IA dans les projets à relire' }),
       el('p', { text: 'Choisissez ce que doit faire la réponse. Rien n’est envoyé : le brouillon arrive dans À relire.' }),
       grille,
       el('label', { 'for': 'r116-libre' }, [el('span', { text: 'Vos précisions (facultatif)' }), libre]),
