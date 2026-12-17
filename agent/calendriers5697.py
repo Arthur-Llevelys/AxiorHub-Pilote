@@ -310,7 +310,9 @@ def cibles(desk, owner):
     for t in rows:
         google = t['provider'] == 'google'
         out.append({'id': t['id'], 'libelle': t['label'], 'fournisseur': t['provider'], 'config': t['config'],
-                    'ecriture': (google_reglage(desk)['actif'] and _google_connecte(desk, owner)) if google else True})
+                    'ecriture': (google_reglage(desk)['actif'] and _google_connecte(desk, owner)) if google else
+                    # 5.6.124 (B123-08) : agenda CalDAV découvert en lecture seule, ou droits non communiqués par le serveur : pas d'écriture
+                    (t['config'].get('write_allowed', True) is True if t['provider'] == 'caldav' else True)})
     return out
 
 

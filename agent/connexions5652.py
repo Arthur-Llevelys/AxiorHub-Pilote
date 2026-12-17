@@ -1824,7 +1824,9 @@ def legal_leads(desk, query, owner='cabinet', limit=4):
     """Pistes issues des connexions juridiques VÉRIFIÉES (Judilibre, Pappers Justice, Légifrance) pour la recherche faite avant chaque
     réponse ; requête déjà anonymisée par l'appelant. Une panne est rapportée, jamais transformée en « aucun texte applicable »."""
     leads, reports = [], []
-    from .selection_sources5697 import motif_juridique
+    from .selection_sources5697 import motif_juridique, requete_sortante
+    from .requete_pseudo56124 import mention as _mention124
+    query, masques = requete_sortante(desk, query)   # 5.6.124 (B123-12) : pseudonymisée (noms, montants, dates précises), jamais bloquée
     motif = motif_juridique(desk, query)   # 5.6.123 : local strict : bases de droit public admises par la politique, requête générique seulement
     if motif:    # 5.6.97 (B02, J07) : sinon aucune connexion juridique externe, aucun repli
         return leads, [{'connector': 'connexions_juridiques', 'provider': 'connexions_juridiques', 'status': 'skipped', 'error': motif, 'leads': 0}]
@@ -1844,6 +1846,9 @@ def legal_leads(desk, query, owner='cabinet', limit=4):
                           'date': str(r.get('date') or r.get('date_decision') or ''), 'summary': str(r.get('sommaire') or r.get('extrait') or r.get('resume') or '')[:900],
                           'provider': out['source'], 'official_url': str(r.get('url') or '')})
         reports.append({'connector': tool, 'provider': out['source'], 'status': 'ok', 'error': '', 'leads': len(items[:limit])})
+    if masques and reports:   # 5.6.124 : ce qui a été masqué est dit, avec le compte rendu de la recherche
+        for r in reports:
+            r['masques'] = _mention124(masques)
     return leads, reports
 
 

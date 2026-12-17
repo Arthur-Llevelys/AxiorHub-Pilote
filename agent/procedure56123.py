@@ -32,11 +32,25 @@ SOCIETE = re.compile(r'\b(?:convocation\w*\s+(?:a |de |d |des )?(?:l |la |une |l
 JURIDICTIONS = (r"tribunal judiciaire|tribunal de commerce|tribunal des activites economiques|tribunal de proximite|conseil de prud.?hommes|"
                 r"cour d.?appel|tribunal administratif|cour administrative d.?appel|juge de l.?execution|tribunal paritaire des baux ruraux|"
                 r"pole social du tribunal judiciaire")
-JURIDICTION = re.compile(r"\b(" + JURIDICTIONS + r")\s+(?:de |d'|du |des )?([a-z][a-z\-' ]{1,40}?)(?=[\s,.;:)\n]|$)")
+# 5.6.124 (audit B123-04) : le ressort est lu jusqu'au séparateur (ligne, virgule, point…) puis confronté aux sièges connus
+# (``juridictions56124.lieu``) : « Bourg en Bresse », « Aix en Provence », « Saint Étienne » ne sont plus tronqués
+JURIDICTION = re.compile(r"\b(" + JURIDICTIONS + r")\s+(?:de |d'|du |des )?([a-z][a-z\-'’ ]{1,80})")
 RG = re.compile(r"\b(?:r\.?\s?g\.?|repertoire general|n°\s*rg|numero rg)\s*(?:n°|no|numero)?\s*:?\s*(\d{2}\s?/\s?\d{3,6}|\d{4,6}\s?/\s?\d{2,6})")
 
 
 REPONSE = re.compile(r'\bconclusions? en reponse\b|\brepond\w*\b|\breplique\w*\b|\bconclusions? (?:au fond|recapitulatives?)\b')
+# 5.6.124 (audit B123-05) : une demande qui porte une question de fond n'est jamais un acte simple, même si elle cite un désistement ou un
+# pouvoir (« conclusions contestant la responsabilité et demandant un désistement ») : elle prend le parcours approprié
+COMPLEXITE = re.compile(r'\b(?:contest\w*|responsabilite|prescription|forclusion|reconventionnel\w*|irrecevabilite|prejudices?|'
+                        r'dommages? et interets|appel incident|fin de non recevoir|exception de procedure|jurisprudence adverse|'
+                        r'moyens? adverses?|nullites?|validite|annulation|requalification|repartition des benefices|abus de majorite|'
+                        r'abus de minorite|responsabilite des dirigeants|faute de gestion)\b')
+# 5.6.124 (audit B123-13) : opérations de société qui ne sont jamais un « acte simple de société » (l'objet principal l'emporte sur un
+# pouvoir ou un PV accessoire : « contrat de cession avec un pouvoir » est une cession)
+ACTES_COMPLEXES = re.compile(r'\b(?:contrats? de cession|cessions? de (?:fonds|parts|actions|titres|droits sociaux|controle)|cessions? d actions|'
+                             r'garantie d actif(?: et de passif)?|garantie de passif|pactes? d (?:associes|actionnaires)|fusions?|scissions?|'
+                             r'apports? partiels? d actifs|augmentations? de capital|reductions? de capital|transformations? de (?:la )?societe|'
+                             r'protocoles? d investissement|levees? de fonds|lbo)\b')
 
 
 def _plie(texte):
@@ -52,6 +66,8 @@ def detecter(texte):
     f = _plie(texte)
     if REPONSE.search(f):   # des conclusions qui répondent à l'adversaire ne sont jamais un acte simple, même avec un bordereau
         return False
+    if COMPLEXITE.search(f) or ACTES_COMPLEXES.search(f):   # 5.6.124 (B123-05) : question de fond → parcours approprié
+        return False
     return bool(SIMPLE.search(f) and (re.search(_VERBE, f) or 'conclusions' in f))
 
 
@@ -59,25 +75,83 @@ def detecter_societe(texte):
     """Vrai pour un acte simple de société demandé (verbe de production + convocation, feuille de présence, extrait de PV, affectation du
     résultat, pouvoir, procuration, formulaire de vote à distance, décision de l'associé unique…)."""
     f = _plie(texte)
+    if ACTES_COMPLEXES.search(f) or COMPLEXITE.search(f):   # 5.6.124 (B123-13, B123-05) : l'objet principal l'emporte
+        return False
     return bool(SOCIETE.search(f) and re.search(_VERBE, f))
 
 
-def reperes(sources):
-    """``sources`` : [(libellé de la pièce, texte)] ; rend {'juridiction', 'rg', 'source_juridiction', 'source_rg'} trouvés (premier relevé)."""
-    out = {}
+def _juridiction(f):
+    """Juridiction de la pièce (texte plié) : ``(forme pliée, forme officielle, sûre)`` ou ``None``."""
+    from .juridictions56124 import libelle, lieu
+    m = JURIDICTION.search(f)
+    if not m:
+        return None
+    nom, sur = lieu(m.group(2).split('\n', 1)[0])
+    if not nom:
+        return None
+    plie, officiel = libelle(m.group(1), nom)
+    return plie, officiel, sur
+
+
+def reperes_par_piece(sources):
+    """5.6.124 (audit B123-06) : repères de CHAQUE pièce (juridiction et RG lus dans la même pièce), jamais mélangés entre pièces."""
+    out = []
     for libelle, texte in sources:
         f = fold(str(texte or '')).lower().replace('’', "'")
-        if 'juridiction' not in out:
-            m = JURIDICTION.search(f)
-            if m:
-                lieu = ' '.join(m.group(2).split()[:4]).strip(" -'")
-                out['juridiction'] = (m.group(1) + (' de ' + lieu if lieu else '')).strip()
-                out['source_juridiction'] = str(libelle)[:200]
-        if 'rg' not in out:
-            m = RG.search(f)
-            if m:
-                out['rg'] = re.sub(r'\s', '', m.group(1))
-                out['source_rg'] = str(libelle)[:200]
+        j, m = _juridiction(f), RG.search(f)
+        if not j and not m:
+            continue
+        out.append({'piece': str(libelle)[:200], 'juridiction': j[0] if j else '', 'juridiction_officielle': j[1] if j else '',
+                    'juridiction_sure': bool(j and j[2]), 'rg': re.sub(r'\s', '', m.group(1)) if m else ''})
+    return out
+
+
+def resoudre_instance(instances):
+    """5.6.124 (audit B123-06) : la juridiction et le RG ne sont retenus ensemble que s'ils forment UN couple lu dans une même pièce (ou
+    s'il n'existe qu'une juridiction et qu'un RG, sans couple contraire). Plusieurs instances (première instance, appel, référé, incident,
+    exécution, expertise) ou un ressort incertain : ``a_confirmer`` avec les candidats et leurs pièces — jamais un mélange."""
+    complets = {}
+    for i in instances:
+        if i['juridiction'] and i['rg']:
+            complets.setdefault((i['juridiction'], i['rg']), []).append(i)
+    juridictions = {i['juridiction'] for i in instances if i['juridiction']}
+    rgs = {i['rg'] for i in instances if i['rg']}
+    if len(complets) == 1:
+        (j, rg), avec = next(iter(complets.items()))
+        sur = all(x['juridiction_sure'] for x in avec)
+        return {'etat': 'identifie' if sur else 'a_confirmer', 'juridiction': j, 'juridiction_officielle': avec[0]['juridiction_officielle'],
+                'rg': rg, 'sources': [x['piece'] for x in avec], 'candidats': instances if not sur else []}
+    if not complets and len(juridictions) <= 1 and len(rgs) <= 1 and (juridictions or rgs):
+        avec_j = [i for i in instances if i['juridiction']]
+        if avec_j and not all(i['juridiction_sure'] for i in avec_j):
+            return {'etat': 'a_confirmer', 'candidats': instances}
+        return {'etat': 'identifie', 'juridiction': next(iter(juridictions), ''), 'rg': next(iter(rgs), ''),
+                'juridiction_officielle': avec_j[0]['juridiction_officielle'] if avec_j else '',
+                'source_juridiction': avec_j[0]['piece'] if avec_j else '',
+                'source_rg': next((i['piece'] for i in instances if i['rg']), ''), 'sources': [i['piece'] for i in instances]}
+    if not instances:
+        return {'etat': 'absent'}
+    return {'etat': 'a_confirmer', 'candidats': instances}
+
+
+def reperes(sources):
+    """``sources`` : [(libellé de la pièce, texte)] ; rend {'juridiction', 'rg', 'source_juridiction', 'source_rg', …} quand l'instance est
+    identifiée sans ambiguïté (5.6.124 : ``resoudre_instance``) ; sinon ``instances_a_confirmer`` (candidats et pièces), sans juridiction
+    ni RG retenus. Demandeur et avocats : premier relevé."""
+    out = {}
+    sources = list(sources)
+    inst = resoudre_instance(reperes_par_piece(sources))
+    if inst['etat'] == 'identifie':
+        for k in ('juridiction', 'rg'):
+            if inst.get(k):
+                out[k] = inst[k]
+                out['source_' + k] = inst.get('source_' + k) or inst['sources'][0]
+        if inst.get('juridiction_officielle'):
+            out['juridiction_officielle'] = inst['juridiction_officielle']
+    elif inst['etat'] == 'a_confirmer':
+        out['instances_a_confirmer'] = [{k: c[k] for k in ('piece', 'juridiction_officielle', 'rg')} for c in inst['candidats']][:8]
+    for libelle, texte in sources:
+        f = fold(str(texte or '')).lower().replace('’', "'")
         if 'demandeur' not in out:
             m = DEMANDEUR.search(f)
             if m:
@@ -143,7 +217,28 @@ def reperes_index(desk, matter, limite=40):
         return {}
     cles = re.compile(r'protocole|assignation|conclusion|ordonnance|jugement|requete|constitution|convocation|avis')
     lignes = sorted(lignes, key=lambda r: 0 if cles.search(fold(str(r[0])).lower()) else 1)[:limite]
-    return reperes([(str(r[0]).rsplit('/', 1)[-1], str(r[1] or '')[:20000]) for r in lignes])
+    return reperes(sources_index_lignes(lignes))
+
+
+def sources_index_lignes(lignes):
+    return [(str(r[0]).rsplit('/', 1)[-1], str(r[1] or '')[:20000]) for r in lignes]
+
+
+def sources_index(desk, matter, limite=40):
+    """5.6.124 : les pièces indexées (libellé, texte) dont ``reperes_index`` tire ses repères — pour résoudre l'instance avec les pièces lues
+    ensuite, au lieu de fusionner deux résultats sans contrôle de cohérence (B123-06)."""
+    try:
+        from .index import DocumentIndex
+        i = DocumentIndex(desk.c['state_dir'])
+        try:
+            lignes = i.db.execute("SELECT path, text FROM docs WHERE matter=? AND COALESCE(error,'')='' AND COALESCE(text,'')<>'' ORDER BY modified DESC LIMIT 400",
+                                  (str(matter),)).fetchall()
+        finally:
+            i.db.close()
+    except Exception:   # noqa: BLE001
+        return []
+    cles = re.compile(r'protocole|assignation|conclusion|ordonnance|jugement|requete|constitution|convocation|avis')
+    return sources_index_lignes(sorted(lignes, key=lambda r: 0 if cles.search(fold(str(r[0])).lower()) else 1)[:limite])
 
 
 # 5.6.123 : questions posées à l'avocat — une vraie phrase et une aide, jamais le nom technique d'un champ (« Partie adverse »).

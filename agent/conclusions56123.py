@@ -110,9 +110,12 @@ def analyser(n1, avocat, ia, consigne='', aujourdhui=None):
         )
     for b in humain:
         t = fold(b['text'])
-        if re.search(r'\[\s*(?:●|•|…|\.{3}|a completer|x+)?\s*\]', t):
+        from .blancs56122 import champs_non_completes   # 5.6.124 (audit B123-07) : définition commune, « [À COMPLÉTER : …] » compris
+        blancs = champs_non_completes(b['text'])
+        if blancs or re.search(r'\[\s*\]', t):
             alerte(
                 'blanc',
+                'Information manquante : %s. Conserver le blanc jusqu’à justification.' % ', '.join(blancs[:4]) if blancs else
                 'Confirmation manquante. Conserver le blanc jusqu’à justification.',
                 b['block_id'],
             )

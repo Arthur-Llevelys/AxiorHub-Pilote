@@ -181,8 +181,11 @@ def _nuage(model):
     return tag == 'cloud' or tag.endswith('-cloud')
 
 
-def verifier_autorise(config, provider_id, provider, purpose):
-    """Le choix est-il permis par la politique en vigueur ? Stop expliqué sinon (rien n'est modifié ni envoyé)."""
+def verifier_autorise(config, provider_id, provider, purpose, choix_utilisateur=False):
+    """Le choix est-il permis par la politique en vigueur ? Stop expliqué sinon (rien n'est modifié ni envoyé).
+    ``choix_utilisateur`` (5.6.124, roue crantée seulement) : en mode local strict, une IA externe CHOISIE par l'utilisateur reste permise
+    (principe de l'avocat du 17 décembre 2026 : avertissement, pseudonymisation, confirmation au-delà du niveau 2) ; jamais pour un
+    modèle fixé par l'administrateur, qui sert à tous sans que personne ne le choisisse."""
     if not provider or not provider.get('enabled', True):
         raise Stop('choix_modele_connexion_inactive')
     ptype = str(provider.get('type') or 'ollama')
@@ -209,7 +212,7 @@ def verifier_autorise(config, provider_id, provider, purpose):
             raise Stop('choix_modele_interdit_par_politique')
     try:
         from . import data_policy5689
-        if data_policy5689.charger(config.get('state_dir'))['mode'] == 'local_strict':
+        if data_policy5689.charger(config.get('state_dir'))['mode'] == 'local_strict' and not choix_utilisateur:
             raise Stop('choix_modele_interdit_local')
     except Stop:
         raise
@@ -641,6 +644,12 @@ def tableau_html(desk, prefix, profile=None):
     connexions = [(k, v) for k, v in sorted(registry.items()) if k == 'ollama' or (v.get('enabled') and (v.get('external_data_allowed') or (v.get('type') == 'openai_local' and _local118(v))))]
     conso = consommation_30j(desk)
     num_ctx = (desk.c.get('ollama') or {}).get('num_ctx', '')
+    # 5.6.124 (audit, décision de l'avocat « garder l'exception, visible ») : en mode à fournisseur exclusif (« ChatGPT uniquement »…),
+    # un modèle LOCAL fixé ici reste admis pour sa fonction (rien ne sort du cabinet) ; c'est dit en clair, ligne par ligne et en tête.
+    from . import politique5682 as _pol
+    _regle = _pol.read_fresh(desk.c.get('state_dir'))
+    exclusif = _regle['mode'] if _pol.strict(_regle) else ''
+    exceptions = []
     listes, options_modeles = '', {}
     for pid, item in connexions:
         if pid == 'ollama':
@@ -698,6 +707,10 @@ def tableau_html(desk, prefix, profile=None):
             etat = 'Selon le mode général : %s' % e(resolu)
         if pin == 'ollama' and num_ctx:
             etat += ' <span class="ax-muted">(fenêtre de contexte locale commune : %s jetons)</span>' % e(str(num_ctx))
+        if exclusif and pin and (pin == 'ollama' or (registry.get(pin) or {}).get('type') == 'openai_local'):
+            exceptions.append(label)
+            etat += (' <strong class="cm109-exception">Exception au mode « %s uniquement » : ce modèle local travaille pour cette fonction '
+                     '(rien ne quitte le cabinet).</strong>') % e(_LIBELLES_EXCLUSIFS.get(exclusif, exclusif))
         sel = '<option value="general"%s>Selon le mode général</option>' % ('' if pin else ' selected')
         sel += ''.join('<option value="%s"%s>%s</option>' % (e(k, quote=True), ' selected' if k == pin else '', e(('IA locale (Ollama)' if k == 'ollama' else ('Moteur local compatible OpenAI' if v.get('type') == 'openai_local' else k + ' · ' + v.get('type', ''))))) for k, v in connexions)
         if pin and pin not in dict(connexions):
@@ -721,9 +734,24 @@ def tableau_html(desk, prefix, profile=None):
     return ('<p class="ax-muted">Pour chaque fonction : « Selon le mode général » (réglage par défaut), ou une connexion et un modèle précis. Un modèle fixé '
             'est appelé seul : ni routeur automatique, ni bascule, ni secours. Il n’élargit jamais ce que le mode général permet (refus expliqué). '
             '« Contexte transmis » : « Réduit » limite le nombre de passages, courriels, faits et fichiers envoyés (pièces choisies par l’avocat toujours '
-            'transmises) ; « Normal » garde les bornes habituelles. Consommation : 30 derniers jours, mesures existantes.</p>%s'
+            'transmises) ; « Normal » garde les bornes habituelles. Consommation : 30 derniers jours, mesures existantes.</p>%s%s'
             '<div class="table"><table class="vf-table cm109-table"><thead><tr><th scope="col">Fonction</th><th scope="col">Rôle</th><th scope="col">Modèle et contexte</th>'
-            '<th scope="col">Consommation (30 jours)</th><th scope="col">Modèle utilisé</th></tr></thead><tbody>%s</tbody></table></div>%s') % (listes, rows, remise)
+            '<th scope="col">Consommation (30 jours)</th><th scope="col">Modèle utilisé</th></tr></thead><tbody>%s</tbody></table></div>%s') % (
+        _bandeau_exceptions(exclusif, exceptions), listes, rows, remise)
+
+
+_LIBELLES_EXCLUSIFS = {'chatgpt': 'Abonnement ChatGPT', 'mistral': 'API Mistral', 'anthropic': 'API Claude'}
+
+
+def _bandeau_exceptions(exclusif, exceptions):
+    """5.6.124 : fonctions confiées à un modèle local alors que le cabinet est en mode à fournisseur exclusif (décision de l'avocat :
+    exception gardée, mais visible)."""
+    if not exclusif or not exceptions:
+        return ''
+    return ('<p class="ax-alert cm109-exceptions" role="note"><strong>Mode « %s uniquement » : %d exception(s).</strong> Ces fonctions sont '
+            'confiées à un modèle local que vous avez fixé : %s. Toutes les autres attendent %s, sans bascule vers un modèle local. Pour '
+            'appliquer le mode sans exception, choisissez « Selon le mode général » sur ces lignes.</p>') % (
+        e(_LIBELLES_EXCLUSIFS.get(exclusif, exclusif)), len(exceptions), e(', '.join(exceptions)), e(_LIBELLES_EXCLUSIFS.get(exclusif, exclusif)))
 
 
 def libelle_general(desk, label):

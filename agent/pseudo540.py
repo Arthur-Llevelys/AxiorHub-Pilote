@@ -39,10 +39,15 @@ import unicodedata
 from .pseudo5677 import CARD_FREE, CODES, NIR_WRAPPED, SIREN_FREE, iban_spans, luhn, nir_key_ok, siren_ok
 from . import masquage56120   # 5.6.120 (lot QA, Q1) : motifs partagés par tous les filtres ; formats canadiens cumulés aux formats français
 
-CATEGORIES = ('PERSONNE', 'SOCIETE', 'ADRESSE', 'COURRIEL', 'TELEPHONE', 'IBAN', 'NUMERO', 'DATE_NAISSANCE', 'REFERENCE', 'DOSSIER', 'CHEMIN')
+CATEGORIES = ('PERSONNE', 'SOCIETE', 'ADRESSE', 'COURRIEL', 'TELEPHONE', 'IBAN', 'NUMERO', 'DATE_NAISSANCE', 'REFERENCE', 'DOSSIER', 'CHEMIN',
+              'MONTANT')   # 5.6.124 : montants, masqués à l'envoi vers une IA externe seulement (``Pseudonymizer(montants=True)``)
 LABELS = {'PERSONNE': 'Personnes', 'SOCIETE': 'Sociétés', 'ADRESSE': 'Adresses', 'COURRIEL': 'Courriels', 'TELEPHONE': 'Téléphones',
           'IBAN': 'IBAN', 'NUMERO': 'Numéros (sécurité sociale, SIRET, carte)', 'DATE_NAISSANCE': 'Dates de naissance',
-          'REFERENCE': 'Références de dossier', 'DOSSIER': 'Noms de dossier', 'CHEMIN': 'Chemins de fichiers'}
+          'REFERENCE': 'Références de dossier', 'DOSSIER': 'Noms de dossier', 'CHEMIN': 'Chemins de fichiers', 'MONTANT': 'Montants'}
+# 5.6.124 (principe de l'avocat du 17 décembre 2026 : « les données sont pseudonymisées, le nom, les montants, l'IBAN… » avant une IA externe) :
+# montant en euros (« 12 000 € », « 3 500,50 euros », « EUR 1 200 », « 1,2 M€ ») ; rétabli dans la réponse comme tout marqueur
+MONTANT_RX = re.compile(r"(?i)(?<![\w.,])\d{1,3}(?:[  .]\d{3})*(?:,\d{1,2})?\s*(?:k|m|md)?\s*(?:€|eur\b|euros?\b)"
+                        r"|(?<![\w])(?:€|eur)\s*\d{1,3}(?:[  .]\d{3})*(?:,\d{1,2})?(?![\d])")
 TOKEN = re.compile(r'\[(%s)_(\d{1,4})\]' % '|'.join(CATEGORIES))
 LOOSE_TOKEN = re.compile(r'\[?\b(%s)_(\d{1,4})\b\]?' % '|'.join(CATEGORIES))
 # 5.6.109 (P03) : marqueur littéral d'une source, parti sous une forme distincte. « [LITTERAL_PERSONNE_1] » n'est reconnu ni par TOKEN ni
@@ -53,7 +58,7 @@ _RETOUR = re.compile(ECHAPPE.pattern + '|' + LOOSE_TOKEN.pattern)
 # 5.6.109 (P04) : formes qu'un modèle donne à un marqueur en le recopiant mal (casse, accent, espace, tiret, zéros) ; la prose ordinaire
 # (« le dossier 12 », « la personne 2 ») n'en fait pas partie : il faut des crochets, ou le tiret bas.
 _CAT_LIBRE = (r'PERSONNE|SOCI[ÉE]T[ÉE]|ADRESSE|COURRIEL|T[ÉE]L[ÉE]PHONE|IBAN|NUM[ÉE]RO|DATE[ _\-]?(?:DE[ _\-]?)?NAISSANCE|R[ÉE]F[ÉE]RENCE|'
-              r'DOSSIER|CHEMIN')
+              r'DOSSIER|CHEMIN|MONTANT')
 MARQUEUR_LIBRE = re.compile(r'\[\s*(?:LITT[ÉE]RAL[ _\-]*)*(?:%s)\s*[ _\-]?\s*\d{1,6}\s*\]|(?<![\w\[])(?:%s)_\d{1,6}(?![\w\]])' % (_CAT_LIBRE, _CAT_LIBRE),
                             re.I)
 VERSION_DETECTEUR = '5.6.109'   # règles et registres lus : dans la clé du cache, les reçus d'image et le journal
@@ -632,8 +637,9 @@ def _chaines(valeur):
 
 
 class Pseudonymizer:
-    def __init__(self, config=None, known=None):
+    def __init__(self, config=None, known=None, montants=False):
         self.known = known if known is not None else (known_entities(config or {}) if config else [])
+        self.montants = bool(montants)   # 5.6.124 : vrai pour l'envoi vers une IA externe seulement (jamais pour une simple détection)
         self.forward = {}      # (catégorie, clé : entity_key) -> marqueur
         self.back = {}         # marqueur -> texte d'origine
         self.counts = {c: 0 for c in CATEGORIES}
@@ -863,6 +869,8 @@ class Pseudonymizer:
             s = self._outside(s, self._connus)
         # 5.6.77 : numéros validés par leur clé (IBAN coupé sur deux lignes, NIR coupé, SIREN et carte par Luhn)
         s = self._outside(s, lambda seg: self._spans(seg, 'IBAN', iban_spans(seg)))
+        if self.montants:   # 5.6.124 : avant les numéros (un montant n'est jamais lu comme un SIREN ou une carte)
+            s = self._sub(MONTANT_RX, 'MONTANT', s, 0)
         s = self._outside(s, lambda seg: NIR_WRAPPED.sub(
             lambda m: self.token('NUMERO', m.group(0)) if nir_key_ok(''.join(m.groups())) else m.group(0), seg))
         for cat, rx in PATTERNS:

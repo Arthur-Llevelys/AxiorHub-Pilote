@@ -283,6 +283,9 @@ def prepare_research_query(desk,args):
     """Prepare the only string that may be sent to an external legal MCP."""
     ensure_schema(desk);matter=_matter(desk,args.get('matter','')) if str(args.get('matter') or '').strip() else dict(GENERAL)   # 5.6.34 (U03)
     anonymous,redactions=anonymize_query(desk,matter,args.get('question',''))
+    from .selection_sources5697 import requete_sortante   # 5.6.124 (B123-12) : noms inconnus, montants, dates précises masqués aussi ; jamais bloquée
+    anonymous,masques=requete_sortante(desk,anonymous)
+    redactions=list(redactions)+[{'type':'pseudonymisation_'+cat.lower(),'value_hash':'masque','occurrences':n} for cat,n in sorted(masques.items())]
     requested=args.get('providers')   # 5.6.97 (B02) : non précisé = liste historique ; liste vide = aucune source (jamais « tous »)
     requested=list(PROVIDERS) if requested is None or requested=='' else requested
     if isinstance(requested,str):requested=[x.strip().lower() for x in requested.split(',') if x.strip()]

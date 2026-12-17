@@ -278,12 +278,15 @@ def controler_connexion(config, pid, prov, matter='', contexte=None, purpose='as
     if not prov or not prov.get('enabled', True):
         raise Stop('forcage_modele_absent')
     try:
-        ptype = verifier_autorise(config, pid, prov, purpose)
+        ptype = verifier_autorise(config, pid, prov, purpose, choix_utilisateur=True)   # 5.6.124 : choix de l'utilisateur
     except Stop as ex:
         raise Stop('forcage_modele_absent' if str(ex) == 'choix_modele_connexion_inactive' else 'forcage_modele_non_permis') from None
     local = est_local(prov)
     if not local:
-        if _local_strict(config) or dossier_confidentiel(config, matter) or _correspondance_avocats(contexte):
+        # 5.6.124 (principe de l'avocat du 17 décembre 2026) : en mode local strict, l'IA locale reste la règle, mais l'utilisateur peut CHOISIR
+        # une IA externe (avertissement, données pseudonymisées, confirmation au-dessus du niveau 2 : confidentialite56122.garde). Un dossier
+        # confidentiel et une correspondance entre avocats restent locaux (garde-fous gardés par l'avocat).
+        if dossier_confidentiel(config, matter) or _correspondance_avocats(contexte):
             raise Stop('forcage_modele_non_permis')
     else:
         # mode externe exclusif : ``politique5682.gate`` refuserait l'appel local ; on ne propose donc pas ce qui serait refusé ensuite

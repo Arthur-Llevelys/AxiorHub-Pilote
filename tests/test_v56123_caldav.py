@@ -25,8 +25,8 @@ from agent.common import Stop
 from agent.standalone_auth import allowed
 
 ROOT = Path(__file__).resolve().parents[1]
-A = 'https://caldav.agenda.test'            # point d'entrée (façon iCloud)
-B = 'https://p07-caldav.agenda.test'        # hôte des calendriers, même domaine
+A = 'https://caldav.icloud.com'             # point d'entrée façon iCloud (faux serveur : aucun accès réseau)
+B = 'https://p07-caldav.icloud.com'         # hôte des calendriers ; 5.6.124 (B123-02) : seule redirection admise hors de l'origine
 L = 'http://127.0.0.1:5232'                 # serveur de cette machine (façon Radicale)
 NOM = 'claire.durand@example.test'
 ECRITURE = '<d:current-user-privilege-set><d:privilege><d:read/></d:privilege><d:privilege><d:write/></d:privilege></d:current-user-privilege-set>'
@@ -134,7 +134,7 @@ class Adresses(Base):
 
 # ================================================================================================ découverte
 class Decouverte(Base):
-    def test_C03_facon_icloud_calendriers_sur_un_autre_hote_du_meme_domaine(self):
+    def test_C03_facon_icloud_calendriers_sur_l_hote_pnn_d_icloud(self):
         vue = self.relier()
         noms = [(a['nom'], a['url'], a['ecriture']) for a in vue['agendas']]
         self.assertEqual(noms, [('Cabinet', B + '/1234/calendars/cabinet/', True), ('Partagé', B + '/1234/calendars/partage/', False)])
@@ -288,3 +288,151 @@ class Routes(Base):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+# ================================================================================================ 5.6.124 : audit de la 5.6.123
+def _secrets(desk, owner=None):
+    """Fichiers de mots de passe d'agendas présents au coffre (comptes CalDAV et copies propres aux cibles)."""
+    racine = Path(desk.c['state_dir']) / 'vault'
+    out = sorted(str(f) for f in racine.glob('caldav56123/*/motdepasse.secret'))
+    sous = '*' if owner is None else calendar568.digest(owner)
+    return out + sorted(str(f) for f in racine.glob('calendars568/%s/caldav-*.secret' % sous))
+
+
+class AuditB123(Base):
+    def compte_avec_deux_agendas(self):
+        vue = self.relier()
+        compte = vue['compte']['id']
+        cd.choisir(self.desk, 'durand', compte, [a['url'] for a in vue['agendas']])
+        return compte
+
+    def caldav(self, owner='durand'):
+        return [t for t in calendar568.targets(self.desk, owner, True) if t['provider'] == 'caldav']
+
+    def test_B01_deconnexion_supprime_tous_les_secrets_et_seulement_les_siens(self):
+        autre = calendar568.save_target(self.desk, {'label': 'Agenda de MARTIN', 'provider': 'caldav', 'url': L + '/martin/cabinet/',
+                                                    'base_url': L, 'username': 'martin', 'password': 'autre-' + secrets.token_hex(6)}, 'martin')
+        compte = self.compte_avec_deux_agendas()
+        self.assertEqual(len(self.caldav()), 2)
+        self.assertEqual(len(_secrets(self.desk, 'durand')), 1)            # un seul secret pour le compte, aucune copie par agenda
+        cd.deconnecter(self.desk, 'durand', compte)
+        for t in self.caldav():
+            self.assertFalse(t['enabled'])
+            self.assertNotIn('password_file', t['config'])
+        self.assertEqual(_secrets(self.desk, 'durand'), [])                  # rien ne reste au coffre pour ce compte
+        self.assertEqual(len(_secrets(self.desk, 'martin')), 1)              # l'agenda d'une autre personne est intact
+        self.assertTrue(Path(calendar568.targets(self.desk, 'martin', True)[0]['config']['password_file']).is_file())
+        self.assertEqual(autre['id'], calendar568.targets(self.desk, 'martin', True)[0]['id'])
+        with self.assertRaises(Stop) as cm:                                  # pas de réactivation sans nouveau mot de passe
+            calendar568.save_target(self.desk, {'id': self.caldav()[0]['id'], 'enabled': True}, 'durand')
+        self.assertEqual(str(cm.exception), 'secret_agenda_requis')
+
+    def test_B02_redirections_restreintes_a_l_origine_et_a_icloud(self):
+        for depart, cible in (('https://a.github.io/', 'https://b.github.io/'),
+                              ('https://caldav.example.test/', 'https://caldav.example.test:8443/'),
+                              ('https://agenda.example.test/', 'https://dav.example.test/'),
+                              ('https://caldav.icloud.com/', 'https://p07-caldav.icloud.com.pirate.invalid/'),
+                              ('https://caldav.icloud.com/', 'https://p07-caldav.icloud.com:8443/'),
+                              ('https://caldav.fastmail.com/', 'https://p07-caldav.icloud.com/')):
+            with self.assertRaises(Stop, msg=cible) as cm:
+                cd._admise(depart, cible)
+            self.assertEqual(str(cm.exception), 'caldav56123_autre_domaine', cible)
+        self.assertEqual(cd._admise('https://caldav.icloud.com/', 'https://p07-caldav.icloud.com/'), 'https://p07-caldav.icloud.com/')
+        self.assertEqual(cd._admise('https://agenda.example.test/', 'https://agenda.example.test:443/x/'), 'https://agenda.example.test:443/x/')
+        with self.assertRaises(Stop):                                        # jamais de HTTPS vers HTTP
+            cd._admise('https://agenda.example.test/', 'http://agenda.example.test/')
+        # un vrai déroulé : redirection vers un hôte voisin du même domaine refusée avant tout envoi de l'identifiant
+        routes = {'https://a.agenda.test/.well-known/caldav': (301, 'https://b.agenda.test/dav/')}
+        serveur = FauxCalDAV(routes, NOM, self.mdp)
+        with patch.object(cd, 'TRANSPORT', serveur), self.assertRaises(Stop) as cm:
+            self.relier('https://a.agenda.test')
+        self.assertEqual(str(cm.exception), 'caldav56123_autre_domaine')
+        self.assertFalse(any('b.agenda.test' in a[1] for a in serveur.appels))
+
+    def test_B03_nouveau_mot_de_passe_vaut_pour_les_agendas_existants(self):
+        from agent.common import read_secret
+        compte = self.compte_avec_deux_agendas()
+        avant = {t['id'] for t in self.caldav()}
+        nouveau = 'app-' + secrets.token_hex(10)
+        self.serveur.attendu = 'Basic ' + base64.b64encode(('%s:%s' % (NOM, nouveau)).encode()).decode()
+        self.assertEqual(self.relier(mdp=nouveau)['compte']['id'], compte)
+        apres = self.caldav()
+        self.assertEqual({t['id'] for t in apres}, avant)                    # aucun agenda recréé
+        for t in apres:
+            self.assertEqual(read_secret(t['config']['password_file']), nouveau)
+        self.assertEqual(len(_secrets(self.desk, 'durand')), 1)
+
+    def test_B10_remplacement_et_suppression_sans_secret_orphelin(self):
+        base = {'label': 'Radicale', 'provider': 'caldav', 'url': L + '/durand/cabinet/', 'base_url': L, 'username': 'durand'}
+        cible = calendar568.save_target(self.desk, dict(base, password='un-' + secrets.token_hex(6)), 'durand')
+        for _ in range(3):
+            calendar568.save_target(self.desk, {'id': cible['id'], 'password': 'autre-' + secrets.token_hex(6)}, 'durand')
+        self.assertEqual(len(_secrets(self.desk, 'durand')), 1)              # l'ancienne copie est supprimée à chaque remplacement
+        calendar568.save_target(self.desk, {'id': cible['id'], 'delete': True}, 'durand')
+        self.assertEqual(_secrets(self.desk, 'durand'), [])
+        # enregistrement refusé : le nouveau fichier n'est pas laissé au coffre
+        with self.assertRaises(Stop):
+            calendar568.save_target(self.desk, dict(base, label='x', password='p-' + secrets.token_hex(4)), 'durand')
+        self.assertEqual(_secrets(self.desk, 'durand'), [])
+        # maintenance : une copie orpheline des versions précédentes est supprimée, une copie référencée jamais
+        gardee = calendar568.save_target(self.desk, dict(base, password='g-' + secrets.token_hex(4)), 'durand')
+        orpheline = Path(calendar568._secret(self.desk, 'durand', 'caldav', 'o-' + secrets.token_hex(4)))
+        self.assertEqual(calendar568.nettoyer_secrets_orphelins(self.desk, 'durand'), 1)
+        self.assertFalse(orpheline.exists())
+        self.assertTrue(Path(calendar568.targets(self.desk, 'durand', True)[0]['config']['password_file']).is_file())
+        self.assertEqual(gardee['id'], calendar568.targets(self.desk, 'durand', True)[0]['id'])
+
+    def test_B10_copie_5_6_123_rattachee_au_secret_du_compte(self):
+        vue = self.relier()
+        compte = vue['compte']['id']
+        url = vue['agendas'][0]['url']
+        # agenda enregistré comme le faisait la 5.6.123 : copie du mot de passe propre à la cible
+        t = calendar568.save_target(self.desk, {'label': 'CalDAV · Cabinet', 'provider': 'caldav', 'url': url, 'base_url': B,
+                                                'username': NOM, 'password': self.mdp}, 'durand')
+        self.desk.db.execute('UPDATE caldav56123_comptes SET cibles=? WHERE id=?', (json.dumps([t['id']]), compte))
+        self.desk.db.commit()
+        self.assertEqual(len(_secrets(self.desk, 'durand')), 2)
+        cd.rafraichir(self.desk, 'durand', compte)
+        self.assertEqual(len(_secrets(self.desk, 'durand')), 1)              # la copie a disparu, le secret du compte est référencé
+        self.assertTrue(self.caldav()[0]['config']['secret_compte'])
+
+    def test_B08_lecture_seule_et_droits_non_communiques(self):
+        from agent import calendriers5697
+        sans_droits = _agenda('/1234/calendars/inconnu/', 'Sans droits', ['VEVENT'], '')
+        cle = (B + '/1234/calendars/', '1')
+        self.serveur.routes[cle] = faux._multi([faux._rep('/1234/calendars/', '<d:resourcetype><d:collection/></d:resourcetype>'),
+                                                _agenda('/1234/calendars/cabinet/', 'Cabinet', ['VEVENT'], ECRITURE),
+                                                _agenda('/1234/calendars/partage/', 'Partagé', ['VEVENT'], LECTURE), sans_droits])
+        vue = self.relier()
+        self.assertEqual([(a['nom'], a['ecriture']) for a in vue['agendas']], [('Cabinet', True), ('Partagé', False), ('Sans droits', None)])
+        cd.choisir(self.desk, 'durand', vue['compte']['id'], [a['url'] for a in vue['agendas']])
+        droits = {t['label']: t['config']['write_allowed'] for t in self.caldav()}
+        self.assertEqual(droits, {'CalDAV · Cabinet': True, 'CalDAV · Partagé': False, 'CalDAV · Sans droits': False})
+        ecriture = {c['libelle']: c['ecriture'] for c in calendriers5697.cibles(self.desk, 'durand') if c['fournisseur'] == 'caldav'}
+        self.assertEqual(ecriture, {'CalDAV · Cabinet': True, 'CalDAV · Partagé': False, 'CalDAV · Sans droits': False})
+        lecture = next(c for c in calendriers5697.cibles(self.desk, 'durand') if c['libelle'] == 'CalDAV · Partagé')
+        with self.assertRaises(Stop) as cm:
+            calendriers5697.cible_ecriture(self.desk, 'durand', lecture['id'])
+        self.assertEqual(str(cm.exception), 'calendrier_en_lecture_seule')
+        cible = next(t for t in calendar568.targets(self.desk, 'durand') if t['label'] == 'CalDAV · Partagé')
+        with patch('agent.settings568.check_owner', lambda *a: None), self.assertRaises(Stop) as cm:
+            calendar568._deposit(self.desk, 'durand', 'DOS-001', {'key': 'k1'}, cible)
+        self.assertEqual(str(cm.exception), 'agenda_lecture_seule')
+        self.assertIn('(lecture seule : droits non communiqués par le serveur)', cw.carte_caldav(self.desk, '', 'durand', 'avocat'))
+
+    def test_B09_agenda_disparu_desactive_apres_une_decouverte_reussie_seulement(self):
+        compte = self.compte_avec_deux_agendas()
+        cle = (B + '/1234/calendars/', '1')
+        complet = self.serveur.routes[cle]
+        self.serveur.routes[cle] = (503, {}, b'')                            # panne passagère : rien n'est désactivé
+        with self.assertRaises(Stop):
+            cd.rafraichir(self.desk, 'durand', compte)
+        self.assertTrue(all(t['enabled'] for t in self.caldav()))
+        self.serveur.routes[cle] = faux._multi([faux._rep('/1234/calendars/', '<d:resourcetype><d:collection/></d:resourcetype>'),
+                                                _agenda('/1234/calendars/cabinet/', 'Cabinet', ['VEVENT'], ECRITURE)])
+        cd.rafraichir(self.desk, 'durand', compte)
+        etats = {t['label']: t['enabled'] for t in self.caldav()}
+        self.assertEqual(etats, {'CalDAV · Cabinet': True, 'CalDAV · Partagé': False})
+        self.assertIn('caldav56123_agenda_indisponible', T.contenus(self.desk.c['state_dir']).decode('utf-8', 'replace'))
+        self.serveur.routes[cle] = complet
+

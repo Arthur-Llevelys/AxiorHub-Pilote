@@ -115,6 +115,8 @@ REASONS.update({
  'evenement_recurrent_lecture_seule':'Événement récurrent : modifiez la série dans Nextcloud (AxiorHub ne réécrit pas les séries).',
  'objet_agenda_modifie_ailleurs':'L’élément a été modifié dans Nextcloud depuis le dernier affichage : actualisez puis recommencez.',
  'agenda_lecture_seule_pour_le_compte':'Le compte technique n’a qu’un accès en lecture à cet agenda : partagez-le en écriture ou modifiez-le dans Nextcloud.',
+ 'agenda_lecture_seule':'Cet agenda est en lecture seule chez votre fournisseur (ou ses droits ne sont pas communiqués) : choisissez un agenda modifiable.',   # 5.6.124 (B123-08)
+ 'secret_agenda_invalide':'Mot de passe de l’agenda introuvable : reconnectez le compte dans Paramètres › Connexions.',
  'version_agenda_inconnue':'Version de l’élément inconnue : cliquez « Actualiser depuis Nextcloud » puis recommencez.',
  'objet_agenda_hors_calendrier':'Cet élément n’appartient pas à un agenda autorisé.',
  'objet_agenda_illisible':'Élément d’agenda illisible.',

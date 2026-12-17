@@ -911,7 +911,8 @@ def _exec_cadrage(desk, mission, task):
     if task.get('depends_on'):   # 5.6.123 : cadrage APRÈS lecture (acte de procédure simple) : d'après les pièces, pas sur la seule instruction
         _refs, contents = _inputs(desk, mission, task)
         lus = procedure56123.textes_des_extraits(contents)
-        reperes = {**reperes, **procedure56123.reperes(lus)}
+        # 5.6.124 (audit B123-06) : instance résolue sur l'ensemble des pièces (lues et indexées), jamais deux résultats fusionnés sans contrôle
+        reperes = procedure56123.reperes(list(lus) + procedure56123.sources_index(desk, mission['matter']))
         payload['pieces_lues'] = [{'piece': l, 'extrait': t} for l, t in lus]
         payload['reperes_releves_aux_pieces'] = reperes
     data, route = _ask(desk, mission, task, payload, CADRAGE_SCHEMA)

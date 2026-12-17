@@ -119,7 +119,8 @@ def _extrait(texte, m):
 def niveau_demande(messages, identites=None, dossier=False, finalite=''):
     """Niveau 1 à 5 et motifs (``[(niveau, libellé, extrait)]``) ; ``identites`` : catégories remplacées par la pseudonymisation."""
     texte = _texte(messages) if not isinstance(messages, str) else messages
-    personnel = bool(dossier) or any(int(v or 0) for v in (identites or {}).values())
+    # 5.6.124 : un montant masqué n'est pas une identité (il ne fait pas, seul, d'une question générale l'analyse d'un dossier)
+    personnel = bool(dossier) or any(int(v or 0) for k, v in (identites or {}).items() if k != 'MONTANT')
     motifs, rares = [], []
     for motif, libelle in STRATEGIQUES:
         m = re.search(motif, texte, _COMPILE)
@@ -207,6 +208,18 @@ def plafond(cfg, regl=None):
     return 3, 'Fiche vérifiée, sans conservation zéro ou hors Union européenne'
 
 
+NIVEAU_LOCAL_STRICT = 2   # 5.6.124 : niveau envoyé sans clic à une IA externe choisie en mode local strict
+
+
+def _local_strict(cfg):
+    from .data_policy5689 import charger
+    policy_config = cfg.get('external_policy_config') if isinstance(cfg.get('external_policy_config'), dict) else {}
+    try:
+        return charger(cfg.get('state_dir') or policy_config.get('state_dir'))['mode'] == 'local_strict'
+    except Exception:   # noqa: BLE001 — politique illisible : prudence (confirmation demandée)
+        return True
+
+
 class NiveauInsuffisant(Stop):
     def __init__(self, detail):
         super().__init__('confidentialite_niveau_insuffisant')
@@ -219,6 +232,10 @@ def garde(cfg, messages, identites=None):
     dossier = bool(cfg.get('external_context'))
     bilan = niveau_demande(messages, identites, dossier, cfg.get('purpose') or '')
     maxi, raison = plafond(cfg, regl)
+    if cfg.get('forcage56119') and not _local(cfg) and _local_strict(cfg) and maxi > NIVEAU_LOCAL_STRICT:
+        # 5.6.124 (principe de l'avocat du 17 décembre 2026) : en mode local strict, une IA externe choisie par l'utilisateur reçoit sans clic
+        # une demande générale (niveaux 1-2) ; au-delà, l'utilisateur confirme (« Confier quand même ») — jamais un blocage sans choix
+        maxi, raison = NIVEAU_LOCAL_STRICT, 'Mode local strict choisi par le cabinet : au-delà d’une demande générale, confirmez l’envoi à l’IA externe'
     bilan.update(plafond=maxi, plafond_raison=raison)
     if regl['pertinence'].get('moteur', True) and bilan['niveau'] > maxi:
         fournisseur = str(cfg.get('provider_id') or cfg.get('id') or cfg.get('provider_type') or '')

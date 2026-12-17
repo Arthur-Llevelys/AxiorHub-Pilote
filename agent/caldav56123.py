@@ -18,10 +18,14 @@ Garde-fous :
 
 - HTTPS obligatoire ; HTTP admis pour un serveur installé sur cette machine seulement (``localhost``, ``127.0.0.0/8``, ``::1``) ;
 - jamais d'identifiant dans l'adresse, ni paramètre, ni fragment, ni ``..`` ;
-- l'identifiant et le mot de passe ne partent que vers l'hôte saisi ou un hôte du même domaine (iCloud répond depuis ``pNN-caldav.icloud.com``) ;
-  un autre domaine désigné par le serveur est refusé avant tout envoi ;
+- l'identifiant et le mot de passe ne partent que vers l'origine saisie (schéma, hôte, port) ; seule exception, la liste fermée des
+  fournisseurs connus (iCloud répond depuis ``pNN-caldav.icloud.com``, en HTTPS sur le port 443) ; toute autre redirection (autre hôte, même
+  d'un domaine voisin, autre port) est refusée avant tout envoi (5.6.124, audit B123-02 : ``a.github.io`` n'est pas ``b.github.io``) ;
 - mode local strict : seuls un serveur de cette machine et le Nextcloud du cabinet restent joignables ;
-- mot de passe au coffre (``vault/caldav56123/<compte>``), jamais en base, au journal, dans une réponse ni dans la page ;
+- mot de passe au coffre (``vault/caldav56123/<compte>``), jamais en base, au journal, dans une réponse ni dans la page ; un SEUL secret par
+  compte, référencé par ses agendas (5.6.124, B123-01/03/10 : plus de copie par agenda ; un nouveau mot de passe vaut pour tous ; la
+  déconnexion révoque tout) ; droit d'écriture à trois états (oui, non, non communiqué = lecture seule ; B123-08) ; un agenda qui a
+  disparu chez le fournisseur est désactivé après une découverte réussie seulement (B123-09) ;
 - aucune donnée de dossier pendant la découverte ; ``TRANSPORT`` (tests) remplace le réseau : appelable (méthode, url, en-têtes, corps) →
   (statut, en-têtes, octets).
 
@@ -119,20 +123,6 @@ def _origine(url):
     return '%s://%s' % (p.scheme, p.netloc.lower())
 
 
-def _domaine(hote):
-    """Domaine enregistrable approché (deux derniers libellés, trois pour ``co.uk``, ``com.au``…) ; l'hôte lui-même pour une adresse IP."""
-    h = str(hote or '').lower().strip('[]').rstrip('.')
-    try:
-        ipaddress.ip_address(h)
-        return h
-    except ValueError:
-        pass
-    parts = h.split('.')
-    if len(parts) >= 3 and len(parts[-1]) == 2 and parts[-2] in ('co', 'com', 'org', 'net', 'gouv', 'gov', 'ac', 'edu'):
-        return '.'.join(parts[-3:])
-    return '.'.join(parts[-2:])
-
-
 def _controler(url):
     """Refus d'une adresse : schéma (HTTPS, ou HTTP pour cette machine), identifiant, paramètres, fragment, ``..``."""
     p = urlsplit(url)
@@ -174,15 +164,28 @@ def adresse_de(fournisseur, adresse):
     return normaliser(depart)
 
 
+# 5.6.124 (audit B123-02) : redirections admises hors de l'origine saisie — liste FERMÉE (hôte de départ → motif d'hôte de destination),
+# en HTTPS sur le port 443 seulement. Un autre fournisseur n'y entre qu'après vérification de ses redirections réelles.
+REDIRECTIONS_CONNUES = {'caldav.icloud.com': re.compile(r'p[0-9]{1,3}-caldav\.icloud\.com')}
+
+
+def _port(p):
+    return p.port or (443 if p.scheme == 'https' else 80)
+
+
 def _admise(depart, url):
-    """Adresse désignée par le serveur : même règles de forme, et hôte saisi ou hôte du même domaine (jamais un autre domaine)."""
+    """Adresse désignée par le serveur : mêmes règles de forme, et même origine (schéma, hôte, port) que l'adresse saisie ; seule exception,
+    la liste fermée ``REDIRECTIONS_CONNUES`` (HTTPS, port 443). Jamais un hôte voisin du même domaine, ni un autre port."""
     p = _controler(url)
-    q = urlsplit(depart)
-    if p.hostname.lower() != q.hostname.lower() and _domaine(p.hostname) != _domaine(q.hostname):
-        raise Stop('caldav56123_autre_domaine')
-    if p.scheme == 'http' and _origine(url) != _origine(depart):
-        raise Stop('caldav56123_https_obligatoire')
-    return url
+    q = _controler(depart)
+    if (p.scheme, p.hostname.lower(), _port(p)) == (q.scheme, q.hostname.lower(), _port(q)):
+        return url
+    motif = REDIRECTIONS_CONNUES.get(q.hostname.lower())
+    if motif and p.scheme == q.scheme == 'https' and _port(p) == _port(q) == 443 and motif.fullmatch(p.hostname.lower()):
+        return url
+    if p.scheme == 'http' or q.scheme == 'http':
+        raise Stop('caldav56123_https_obligatoire' if p.hostname.lower() != q.hostname.lower() else 'caldav56123_autre_domaine')
+    raise Stop('caldav56123_autre_domaine')
 
 
 def _nextcloud_du_cabinet(desk, hote):
@@ -314,7 +317,8 @@ def decouvrir(desk, adresse, compte):
                 continue
             comps = sorted({x.get('name', '').upper() for x in prop.iter(C + 'comp')}) or ['VEVENT', 'VTODO']
             privs = {p.tag for priv in prop.iter(D + 'privilege') for p in priv}
-            ecriture = bool(privs & {D + 'write', D + 'write-content', D + 'all'}) or not privs
+            # 5.6.124 (B123-08) : droits non communiqués = None (traité comme lecture seule), jamais « écriture » par défaut
+            ecriture = bool(privs & {D + 'write', D + 'write-content', D + 'all'}) if privs else None
             nom = (prop.findtext(D + 'displayname') or '').strip() or unquote(url.rstrip('/').rsplit('/', 1)[-1])
             couleur = (prop.findtext('{http://apple.com/ns/ical/}calendar-color') or '').strip()
             out.append({'nom': nom[:120], 'url': url, 'composants': comps, 'ecriture': ecriture,
@@ -322,7 +326,7 @@ def decouvrir(desk, adresse, compte):
     out = [a for a in out if 'VEVENT' in a['composants']] or out
     if not out:
         raise Stop('caldav56123_caldav_absent')
-    return sorted(out, key=lambda x: (not x['ecriture'], x['nom'].lower()))
+    return sorted(out, key=lambda x: (x['ecriture'] is not True, x['nom'].lower()))
 
 
 # ------------------------------------------------------------------------------------------------ coffre
@@ -343,6 +347,37 @@ def _lire(desk, ident):
 
 def _retirer(desk, ident):
     (_dossier(desk, ident) / 'motdepasse.secret').unlink(missing_ok=True)
+
+
+def _chemin_secret(desk, ident):
+    return _dossier(desk, ident) / 'motdepasse.secret'
+
+
+def _ids(r):
+    return set(json.loads(r['cibles'] or '[]'))
+
+
+def _rattacher(desk, owner, r):
+    """5.6.124 (B123-01, B123-03, B123-10) : chaque agenda du compte référence le secret UNIQUE du compte (un nouveau mot de passe vaut donc
+    pour tous, sans recréer les agendas) ; les copies laissées par la 5.6.123 sont supprimées, puis les copies orphelines du propriétaire."""
+    from . import calendar568
+    secret = _chemin_secret(desk, r['id'])
+    if secret.is_file():
+        for t in calendar568.targets(desk, owner, private=True):
+            if t['id'] in _ids(r) and t['provider'] == 'caldav':
+                prive = t['config']
+                if prive.get('secret_compte') is not True or str(prive.get('password_file')) != str(secret.resolve()):
+                    calendar568.save_target(desk, {'id': t['id'], 'username': r['utilisateur']}, owner, secret_compte=secret)
+    calendar568.nettoyer_secrets_orphelins(desk, owner)
+
+
+def _retirer_disparus(desk, owner, r, connus):
+    """5.6.124 (B123-09) : après une découverte RÉUSSIE seulement, un agenda du compte que le serveur ne propose plus est désactivé (journal)."""
+    from . import calendar568
+    for t in _cibles(desk, owner):
+        if t['id'] in _ids(r) and t['provider'] == 'caldav' and t['enabled'] and t['config'].get('url') not in connus:
+            calendar568.save_target(desk, {'id': t['id'], 'enabled': False}, owner)
+            desk.audit('caldav56123_agenda_indisponible', {'owner': str(owner), 'id': t['id']})
 
 
 # ------------------------------------------------------------------------------------------------ comptes
@@ -371,7 +406,7 @@ def connecter(desk, owner, fournisseur, adresse, identifiant, mot_de_passe):
     row = desk.db.execute("SELECT id FROM caldav56123_comptes WHERE owner=? AND base=? AND utilisateur=? AND etat='actif'",
                           (str(owner), base, nom)).fetchone()
     ident = row['id'] if row else secrets.token_hex(12)
-    _ranger(desk, ident, mdp)
+    _ranger(desk, ident, mdp)   # même fichier pour un compte déjà relié : ses agendas, qui le référencent, prennent le nouveau mot de passe
     if row:
         desk.db.execute('UPDATE caldav56123_comptes SET agendas=?, fournisseur=?, maj=? WHERE id=?',
                         (json.dumps(agendas, ensure_ascii=False), fournisseur, _iso(), ident))
@@ -380,6 +415,10 @@ def connecter(desk, owner, fournisseur, adresse, identifiant, mot_de_passe):
                         "VALUES(?,?,?,?,?,?,'[]','actif',?,?)", (ident, str(owner), fournisseur, base, nom,
                                                                  json.dumps(agendas, ensure_ascii=False), _iso(), _iso()))
     desk.db.commit()
+    if row:   # 5.6.124 (B123-03, B123-09) : agendas existants rattachés au secret du compte ; agendas disparus désactivés
+        r = _compte(desk, owner, ident)
+        _rattacher(desk, owner, r)
+        _retirer_disparus(desk, owner, r, {a['url'] for a in agendas})
     desk.audit('caldav56123_relie', {'owner': str(owner), 'fournisseur': fournisseur, 'agendas': len(agendas)})
     return vue_compte(desk, owner, ident)
 
@@ -426,9 +465,11 @@ def _actif(desk, owner, ident):
 def rafraichir(desk, owner, ident):
     """Relit la liste des agendas (agenda créé ou partagé depuis)."""
     r, mdp = _actif(desk, owner, ident)
-    agendas = decouvrir(desk, r['base'], (r['utilisateur'], mdp))
+    agendas = decouvrir(desk, r['base'], (r['utilisateur'], mdp))   # une panne lève ici : rien n'est désactivé
     desk.db.execute('UPDATE caldav56123_comptes SET agendas=?, maj=? WHERE id=?', (json.dumps(agendas, ensure_ascii=False), _iso(), r['id']))
     desk.db.commit()
+    _rattacher(desk, owner, r)
+    _retirer_disparus(desk, owner, r, {a['url'] for a in agendas})
     return vue_compte(desk, owner, r['id'])
 
 
@@ -447,31 +488,40 @@ def choisir(desk, owner, ident, urls):
     ids = set(json.loads(r['cibles'] or '[]'))
     deja = {t['config'].get('url'): t for t in _cibles(desk, owner) if t['provider'] == 'caldav' and t['id'] in ids}
     prefixe = LIBELLES.get(r['fournisseur'], 'CalDAV') if r['fournisseur'] != 'autre' else 'CalDAV'
+    secret = _chemin_secret(desk, r['id'])
     for url, a in connus.items():
         if url in voulues:
-            data = {'label': ('%s · %s' % (prefixe, a['nom']))[:120], 'enabled': True}
+            # 5.6.124 (B123-01, B123-03, B123-08) : identifiant à jour, secret unique du compte référencé (jamais copié), droit d'écriture
+            # découvert (non communiqué = lecture seule)
+            data = {'label': ('%s · %s' % (prefixe, a['nom']))[:120], 'enabled': True, 'username': r['utilisateur'],
+                    'write_allowed': a.get('ecriture') is True}
             if url in deja:
                 data['id'] = deja[url]['id']
             else:
-                data.update(provider='caldav', url=url, base_url=_origine(url), username=r['utilisateur'], password=mdp)
-            ids.add(calendar568.save_target(desk, data, owner)['id'])
+                data.update(provider='caldav', url=url, base_url=_origine(url))
+            ids.add(calendar568.save_target(desk, data, owner, secret_compte=secret)['id'])
         elif url in deja and deja[url]['enabled']:
             calendar568.save_target(desk, {'id': deja[url]['id'], 'enabled': False}, owner)
     desk.db.execute('UPDATE caldav56123_comptes SET cibles=?, maj=? WHERE id=?', (json.dumps(sorted(ids)), _iso(), r['id']))
     desk.db.commit()
+    r = _compte(desk, owner, r['id'])
+    _retirer_disparus(desk, owner, r, set(connus))
+    calendar568.nettoyer_secrets_orphelins(desk, owner)
     desk.audit('caldav56123_agendas', {'owner': str(owner), 'choisis': len(voulues)})
     return vue_compte(desk, owner, r['id'])
 
 
 def deconnecter(desk, owner, ident):
-    """Demande expresse : cibles désactivées (jamais supprimées), mot de passe retiré du coffre d'AxiorHub, compte « déconnecté »."""
+    """Demande expresse : cibles désactivées (jamais supprimées) et privées de mot de passe, secret du compte et toute copie retirés du coffre
+    d'AxiorHub (5.6.124, B123-01), compte « déconnecté ». Seuls les agendas de ce compte et de cette personne sont touchés."""
     from . import calendar568
     r = _compte(desk, owner, ident)
-    ids = set(json.loads(r['cibles'] or '[]'))
+    ids = _ids(r)
     for t in _cibles(desk, owner):
-        if t['id'] in ids and t['enabled']:
-            calendar568.save_target(desk, {'id': t['id'], 'enabled': False}, owner)
+        if t['id'] in ids and t['provider'] == 'caldav':
+            calendar568.revoquer_secret(desk, owner, t['id'])
     _retirer(desk, r['id'])
+    calendar568.nettoyer_secrets_orphelins(desk, owner)
     desk.db.execute("UPDATE caldav56123_comptes SET etat='deconnecte', maj=? WHERE id=?", (_iso(), r['id']))
     desk.db.commit()
     desk.audit('caldav56123_deconnecte', {'owner': str(owner)})

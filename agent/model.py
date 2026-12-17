@@ -1240,7 +1240,7 @@ class Model:
             from . import transmission56109 as _t56109
             # 5.6.109 (P01, P02) : identités de CETTE émission (instantané posé par ``_leaf``, relu du registre : une partie ajoutée à
             # l'instant est connue) ; (P03) les marqueurs littéraux des sources sont relevés avant toute attribution.
-            pseudo=Pseudonymizer(self.cfg.get('pseudo') or {'state_dir':self.cfg.get('state_dir','')})
+            pseudo=Pseudonymizer(self.cfg.get('pseudo') or {'state_dir':self.cfg.get('state_dir','')},montants=True)   # 5.6.124 : montants masqués aussi
             messages=pseudo.apply_messages(messages,method_at=skill_at)
             self.last_pseudonymization=pseudo.summary()
             self._pseudo56109=pseudo

@@ -22,6 +22,19 @@ from .common import Stop
 MAX_BLANCS = 600
 BLANC = re.compile(r'(?P<points>\.{4,}|…{2,}|_{4,})|(?P<puce>\[\s*(?:[●•■▪]|\.{2,}|…+)\s*\])|(?P<marqueur>\[[A-Z]{2,}(?:_[A-Z]+)*_\d{1,4}\])'
                    r'|(?P<mot>\[[A-ZÉÈÀÂÎÔÛÇ][A-ZÉÈÀÂÎÔÛÇa-zéèàâîôûç0-9\'’ /.,-]{1,48}\])|(?P<xxx>\bX{3,}\b)|(?P<acompleter>\(?\s*[àa] compl[ée]ter\s*\)?)')
+# 5.6.124 (audit B123-07) : UNE définition d'un champ laissé à compléter dans un livrable (conclusions, courrier, pièce remise), partagée par
+# le contrôle des conclusions (conclusions56123) et « Vérifier avant remise » (controle_envoi56122) : « [À COMPLÉTER] », « [À COMPLÉTER :
+# numéro RG] », « [À VÉRIFIER : …] », « [À CONFIRMER : …] », « [TBD] », « [XXX] », « [●] », « […] », « XXX ». Comparaison après pliage.
+A_COMPLETER = re.compile(r'\[\s*(?:a (?:completer|verifier|confirmer|preciser)(?:\s*:\s*[^\]\n]{1,200})?|tbd|tbc|xxx+|x{3,}|[●•■▪]|…+|\.{3,})\s*\]'
+                         r'|\bx{3,}\b', re.IGNORECASE)
+
+
+def champs_non_completes(texte):
+    """Champs laissés à compléter dans un texte (tels qu'écrits, après pliage) ; liste vide si aucun."""
+    from .common import fold
+    return [m.group(0) for m in A_COMPLETER.finditer(fold(str(texte or '')))][:50]
+
+
 COMPLEXES = ('<w:hyperlink', '<w:fldSimple', '<w:sdt', '<w:ins ', '<w:ins>', '<w:del ', '<w:del>', '<w:smartTag', '<w:customXml')
 # mots du contexte → (nom, libellé, type) ; le premier motif trouvé (le plus proche du blanc) l'emporte
 CONTEXTE = (

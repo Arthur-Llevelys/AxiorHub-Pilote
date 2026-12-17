@@ -109,6 +109,10 @@ def _constat(code, gravite, libelle, detail='', fichier=''):
 
 def _mentions(texte, ou, fichier=''):
     out = []
+    from .blancs56122 import champs_non_completes   # 5.6.124 (audit B123-07) : un livrable avec des champs à compléter n'est pas prêt
+    blancs = champs_non_completes(texte)
+    if blancs:
+        out.append(_constat('champs_a_completer', 'bloquant', 'Champs encore à compléter %s (%d)' % (ou, len(blancs)), ', '.join(blancs[:4]), fichier))
     m = INTERNE.search(texte or '')
     if m:
         a, b = max(0, m.start() - 40), min(len(texte), m.end() + 40)

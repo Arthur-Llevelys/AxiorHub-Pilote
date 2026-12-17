@@ -3,6 +3,18 @@
 AxiorHub — créé par Timo RAINIO. Les notes détaillées des versions antérieures à la publication ouverte ne sont pas
 reprises ici ; seules les grandes étapes le sont.
 
+## 5.6.124 (en préparation) — Stabilisation : audit de la 5.6.123 ; IA externe et recherches juridiques pseudonymisées, jamais empêchées
+
+- Agendas CalDAV (audit B123-01, 02, 03, 08, 09, 10) : un secret par compte référencé par ses agendas ; déconnexion qui supprime toutes les
+  copies ; redirections limitées à la même origine (exception iCloud) ; droit d'écriture à trois états ; agendas disparus désactivés après
+  une découverte réussie ; copies orphelines nettoyées.
+- Principe de l'avocat : IA externe choisie possible en mode local strict (avertissement, montants pseudonymisés, clic au-delà du niveau 2) ;
+  recherches juridiques pseudonymisées et envoyées (noms, montants, IBAN, dates précises) ; exception locale du mode exclusif affichée.
+- Productions (B123-04, 05, 06, 07, 13) : juridictions à nom composé, instance lue dans une même pièce, actes simples distingués des
+  questions de fond et des cessions, définition commune des champs à compléter (contrôle avant remise).
+- Pauses de l'IA cumulées (B123-11). Banc des parcours : arrêt du serveur attendu avant le parcours suivant ; lecteur « À relire » : fins de
+  ligne ignorées pour savoir si un brouillon a été modifié.
+
 ## 5.6.123 — Missions plus courtes et actes simples ; contester une prémisse ; bases juridiques en mode local strict ; Discussions IA en direct ; agenda en glisser-déplacer ; style « Façon Apple » ; fonctions activées par défaut et tableau « Fonctions désactivées » ; tout agenda CalDAV ; correctifs de l'audit de la 5.6.122
 
 - Missions : parcours « acte de procédure simple » et « acte simple de société » (six étapes, pièces lues d'abord) ; conclusions sans

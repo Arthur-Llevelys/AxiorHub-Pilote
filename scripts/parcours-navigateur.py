@@ -383,6 +383,15 @@ class Banc:
     def arreter(self):
         if self.serveur is not None:
             self.serveur.close()
+            # 5.6.124 (banc) : attendre la fin des requêtes encore en cours AVANT le parcours suivant. Le dossier de données est désigné par des
+            # variables d'environnement du processus (AXIORHUB_DATA_DIR…) : une requête tardive de ce serveur écrivait sinon dans les fichiers du
+            # banc suivant pendant leur préparation (« file is not a database », « Extra data », échecs en 0,0 s sur GitHub).
+            repartiteur = getattr(self.serveur, 'task_dispatcher', None)
+            if repartiteur is not None:
+                try:
+                    repartiteur.shutdown(cancel_pending=True, timeout=10)
+                except Exception:   # noqa: BLE001 — l'arrêt du banc ne masque jamais le résultat du parcours
+                    pass
         self.modele.arreter()
 
     # -------------------------------------------------------------- outils des parcours

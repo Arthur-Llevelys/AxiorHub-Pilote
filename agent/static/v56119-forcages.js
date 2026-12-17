@@ -169,7 +169,7 @@
     });
     ia.appendChild(liste);
     (options.notes || []).forEach(function (n) { ia.appendChild(el('p', { className: 'ax119f-note', text: n })); });
-    if (options.local_strict) { ia.appendChild(el('p', { className: 'ax119f-note', text: 'Mode local strict : aucun modèle externe n’est proposé.' })); }
+    if (options.local_strict) { ia.appendChild(el('p', { className: 'ax119f-note ax119f-avertissement', text: 'Mode local strict choisi par le cabinet : l’IA locale est la règle. Si vous choisissez une IA externe, les noms, montants, IBAN et numéros sont pseudonymisés avant l’envoi ; au-delà d’une demande générale, une confirmation vous est demandée.' })); }
     else if (options.dossier_confidentiel) { ia.appendChild(el('p', { className: 'ax119f-note', text: 'Dossier confidentiel : aucun modèle externe n’est proposé.' })); }
     corps.appendChild(ia);
     // Compétences

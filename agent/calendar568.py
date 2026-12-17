@@ -30,6 +30,72 @@ def _secret(desk,owner,name,value):
     return vault567.write(path,value)
 
 
+# 5.6.124 (audit B123-01, B123-10) : un mot de passe CalDAV n'est jamais laissé derrière soi. Une cible relevant d'un compte CalDAV
+# (caldav56123) référence le secret UNIQUE du compte (vault/caldav56123/<compte>) au lieu d'en garder une copie ; une copie propre à une
+# cible (vault/calendars568/<propriétaire>/caldav-*.secret : saisie manuelle, ou versions 5.6.123) est supprimée dès qu'aucune cible ne la
+# référence plus (remplacement, suppression, déconnexion). Seuls les fichiers de ces deux coffres sont touchés, jamais un autre chemin.
+def _coffre_cibles(desk,owner):
+    return (Path(desk.c['state_dir'])/'vault'/'calendars568'/digest(owner)).resolve()
+
+
+def _coffre_comptes(desk):
+    return (Path(desk.c['state_dir'])/'vault'/'caldav56123').resolve()
+
+
+def _sous(chemin,racine):
+    try:
+        return Path(str(chemin)).resolve().is_relative_to(racine)
+    except (OSError,ValueError):
+        return False
+
+
+def _references(desk):
+    out=set()
+    for (cfg,) in desk.db.execute('SELECT config FROM calendar_targets568'):
+        try:
+            f=json.loads(cfg).get('password_file')
+        except ValueError:
+            continue
+        if f:out.add(str(Path(str(f)).resolve()))
+    return out
+
+
+def _purger(desk,owner,chemin):
+    """Supprime une copie de mot de passe propre à une cible de ``owner`` si plus aucune cible ne la référence. Rend vrai si supprimée."""
+    if not chemin or not _sous(chemin,_coffre_cibles(desk,owner)):return False
+    p=Path(str(chemin)).resolve()
+    if str(p) in _references(desk):return False
+    try:
+        p.unlink(missing_ok=True);return True
+    except OSError:
+        desk.audit('agenda568_secret_non_supprime',{'owner':owner});return False
+
+
+def nettoyer_secrets_orphelins(desk,owner):
+    """Maintenance (5.6.124, B123-10) : copies ``caldav-*.secret`` de ``owner`` qu'aucune cible ne référence (versions précédentes). Rend le
+    nombre de fichiers supprimés ; un fichier encore référencé n'est jamais touché."""
+    racine=_coffre_cibles(desk,owner)
+    if not racine.is_dir():return 0
+    refs=_references(desk);n=0
+    for f in racine.glob('caldav-*.secret'):
+        if str(f.resolve()) not in refs and _purger(desk,owner,f):n+=1
+    if n:desk.audit('agenda568_secrets_orphelins_supprimes',{'owner':owner,'nombre':n})
+    return n
+
+
+def revoquer_secret(desk,owner,ident):
+    """Déconnexion d'un compte CalDAV : la cible perd sa référence au mot de passe et est désactivée ; sa copie éventuelle est supprimée.
+    Elle ne peut être réactivée qu'avec un nouveau mot de passe (``secret_agenda_requis``)."""
+    row=desk.db.execute('SELECT * FROM calendar_targets568 WHERE id=? AND owner=?',(ident,owner)).fetchone()
+    if not row:raise Stop('agenda_cible_absent')
+    if row['provider']!='caldav':raise Stop('type_agenda_invalide')
+    cfg=json.loads(row['config']);ancien=cfg.pop('password_file',None);cfg.pop('secret_compte',None)
+    desk.db.execute('UPDATE calendar_targets568 SET config=?,enabled=0,updated=? WHERE id=? AND owner=?',(json.dumps(cfg),desk.now(),ident,owner))
+    desk.db.commit()
+    _purger(desk,owner,ancien)
+    desk.audit('agenda568_secret_revoque',{'owner':owner,'id':ident})
+
+
 def targets(desk,owner,private=False):
     out=[]
     for raw in desk.db.execute('SELECT * FROM calendar_targets568 WHERE owner=? ORDER BY label,id',(owner,)):
@@ -55,20 +121,25 @@ def nextcloud_url(desk,url):
     return obj.calendar_url(url)
 
 
-def save_target(desk,data,owner):
-    if set(data)-{'id','label','provider','url','base_url','username','password','calendar_id','enabled','external_approved','include_details','delete'}:raise Stop('agenda_champ_inconnu')
+def save_target(desk,data,owner,secret_compte=None):
+    """``secret_compte`` (appel interne de caldav56123 seulement, jamais depuis une requête) : secret du compte CalDAV, référencé au lieu
+    d'être copié (5.6.124, B123-01)."""
+    if set(data)-{'id','label','provider','url','base_url','username','password','calendar_id','enabled','external_approved','include_details','delete','write_allowed'}:raise Stop('agenda_champ_inconnu')
     ident=str(data.get('id') or secrets.token_hex(16));old=desk.db.execute('SELECT * FROM calendar_targets568 WHERE id=? AND owner=?',(ident,owner)).fetchone()
     if data.get('id') and not old:raise Stop('agenda_cible_absent')
     if data.get('delete') is True:
         if old['provider']=='nextcloud':desk.db.execute('UPDATE calendar_targets568 SET enabled=0,updated=? WHERE id=? AND owner=?',(desk.now(),ident,owner))
         else:desk.db.execute('DELETE FROM calendar_targets568 WHERE id=? AND owner=?',(ident,owner))
-        desk.db.commit();return {'deleted':True}
+        desk.db.commit()
+        if old['provider']=='caldav':_purger(desk,owner,json.loads(old['config']).get('password_file'))   # 5.6.124 (B123-10)
+        return {'deleted':True}
     cfg=json.loads(old['config']) if old else {};provider=data.get('provider') or (old['provider'] if old else '')
     if provider not in ('nextcloud','caldav','google') or (old and provider!=old['provider']):raise Stop('type_agenda_invalide')
     label=str(data.get('label') or (old['label'] if old else '')).strip()
     if not 2<=len(label)<=120:raise Stop('nom_agenda_invalide')
-    for key in ('enabled','external_approved','include_details'):
+    for key in ('enabled','external_approved','include_details','write_allowed'):
         if key in data and type(data[key])!=bool:raise Stop('agenda_valeur_invalide')
+    ancien_secret=cfg.get('password_file');nouveau_secret=None
     enabled=data.get('enabled',bool(old['enabled']) if old else True)
     if provider=='google':
         cfg['calendar_id']=str(data.get('calendar_id') or cfg.get('calendar_id') or 'primary')
@@ -88,9 +159,20 @@ def save_target(desk,data,owner):
             if (p.scheme,p.netloc)!=(parts.scheme,parts.netloc) or p.path not in ('','/') or p.query or p.fragment:raise Stop('origine_agenda_invalide')
             cfg['base_url']=base;cfg['username']=str(data.get('username') or cfg.get('username') or '')
             if not 1<=len(cfg['username'])<=200 or any(ord(c)<32 for c in cfg['username']):raise Stop('identifiant_agenda_invalide')
-            if data.get('password'):cfg['password_file']=_secret(desk,owner,'caldav',data['password'])
-            if not cfg.get('password_file'):raise Stop('secret_agenda_requis')
-    desk.db.execute('INSERT OR REPLACE INTO calendar_targets568 VALUES(?,?,?,?,?,?,?)',(ident,owner,label,provider,json.dumps(cfg),int(enabled),desk.now()));desk.db.commit()
+            if secret_compte is not None:   # 5.6.124 (B123-01) : le secret unique du compte, jamais une copie
+                if not _sous(secret_compte,_coffre_comptes(desk)) or not Path(str(secret_compte)).is_file():raise Stop('secret_agenda_invalide')
+                cfg['password_file']=str(Path(str(secret_compte)).resolve());cfg['secret_compte']=True
+            elif data.get('password'):
+                nouveau_secret=_secret(desk,owner,'caldav',data['password']);cfg['password_file']=nouveau_secret;cfg.pop('secret_compte',None)
+            if 'write_allowed' in data:cfg['write_allowed']=data['write_allowed']   # 5.6.124 (B123-08) : droit d'écriture découvert
+            if enabled and not cfg.get('password_file'):raise Stop('secret_agenda_requis')
+    try:
+        desk.db.execute('INSERT OR REPLACE INTO calendar_targets568 VALUES(?,?,?,?,?,?,?)',(ident,owner,label,provider,json.dumps(cfg),int(enabled),desk.now()));desk.db.commit()
+    except Exception:
+        if nouveau_secret:Path(str(nouveau_secret)).unlink(missing_ok=True)   # 5.6.124 (B123-10) : rien d'inutile laissé au coffre
+        raise
+    if provider=='caldav' and ancien_secret and str(ancien_secret)!=str(cfg.get('password_file') or ''):
+        _purger(desk,owner,ancien_secret)   # 5.6.124 (B123-10) : l'ancienne copie, une fois plus référencée
     desk.audit('agenda568_enregistre',{'owner':owner,'id':ident,'provider':provider,'enabled':enabled})
     return next(x for x in targets(desk,owner) if x['id']==ident)
 
@@ -350,6 +432,7 @@ def _deposit(desk,owner,matter,event,target,google=None):
         from .hybrid400 import policy
         if target['config'].get('external_approved') is not True or matter in policy(desk.c)['excluded_matters']:raise Stop('agenda_google_dossier_ou_transmission_interdite')
     # Écriture uniquement dans une cible autorisée. Son choix n'est jamais fourni par un LLM.
+    if target['provider']=='caldav' and (target.get('config') or {}).get('write_allowed',True) is not True:raise Stop('agenda_lecture_seule')   # 5.6.124 (B123-08)
     payload=event_payload(desk,event,matter,target);key=event['key'];ident='ax'+digest(owner+'|'+target['id']+'|'+key)[:56]
     row=desk.db.execute('SELECT * FROM calendar_deposits568 WHERE owner=? AND target_id=? AND event_key=?',(owner,target['id'],key)).fetchone()
     tz=settings568.profile(desk,owner)['timezone']

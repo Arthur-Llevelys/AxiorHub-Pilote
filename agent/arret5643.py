@@ -143,17 +143,20 @@ def _held_by_schedule(desk, row, args=None, now=None):
 def pause_in_effect(desk, row, now=None):
     """5.6.66 : la pause qui a suspendu ce travail est-elle toujours en vigueur ? (pause de l'IA, ou pause de SON dossier)
     5.6.89 : un travail suspendu par le planning reste retenu tant qu'un AUTRE motif le concerne : à 7 h, la pause manuelle ou celle du dossier
-    prend le relais et rien ne le relâche."""
+    prend le relais et rien ne le relâche.
+    5.6.124 (audit B123-11) : quel que soit le motif qui l'a suspendu, le travail reste retenu tant qu'UNE pause le concerne encore (pause de
+    l'IA, pause de son dossier, plage programmée) : lever la pause de l'IA ne relâche pas un travail dont le dossier est en pause, ni pendant
+    la plage programmée ; seule la fin de toutes les pauses le remet en file. Un travail sans modèle (``SANS_MODELE``) reste libre de la seule
+    plage programmée, comme avant."""
     reason = row['stop_reason'] if 'stop_reason' in row.keys() else None
-    if reason == 'pause':
-        return manual_paused(desk)
-    if reason == 'pause_dossier':
-        paused = desk.settings(PAUSE_MATTERS, {}) or {}
-        return isinstance(paused, dict) and str(row['matter_ref'] or '') in paused
-    if reason == PAUSE_HORAIRE:
-        paused = desk.settings(PAUSE_MATTERS, {}) or {}
-        return manual_paused(desk) or (isinstance(paused, dict) and str(row['matter_ref'] or '') in paused) or _held_by_schedule(desk, row, now=now)
-    return False
+    if reason not in ('pause', 'pause_dossier', PAUSE_HORAIRE):
+        return False
+    if manual_paused(desk):
+        return True
+    paused = desk.settings(PAUSE_MATTERS, {}) or {}
+    if isinstance(paused, dict) and str(row['matter_ref'] or '') in paused:
+        return True
+    return _held_by_schedule(desk, row, now=now)
 
 
 def _clock():
