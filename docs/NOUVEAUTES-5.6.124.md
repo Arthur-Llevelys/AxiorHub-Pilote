@@ -17,6 +17,51 @@ sont fictifs (dossier `DOS-001`, client `DURAND`, adversaire `MARTIN`, société
   création ni de glisser-déplacer ; AxiorHub refuse toute écriture.
 - **Agenda supprimé chez le fournisseur** : il est désactivé, après une actualisation réussie seulement (une panne passagère ne désactive rien).
 
+## Aujourd'hui s'affiche vite
+
+- **Plusieurs secondes gagnées à chaque affichage** : le bloc « Prochaines diligences d'exécution » relisait, pour chaque dossier, le
+  texte complet de tous ses documents. Il lit désormais une fois les dates et noms de tout le cabinet, puis le texte des seuls actes
+  récents non encore suivis, et retient le résultat. Sur un cabinet d'essai de 400 dossiers et 20 000 documents : 24 s avant, 0,34 s après.
+- **« Affichage complet » et « Essentiel » sans attente** : la page change aussitôt ; votre choix est enregistré en arrière-plan.
+
+## Nouvelle carte « Contrat de travail » (Produire › Contrats)
+
+- Contrat à durée indéterminée ou déterminée, saisonnier, d'apprentissage, avenant, lettre ou promesse d'embauche, en Word à valider.
+- Formulaire guidé : nature du document, statut (cadre, agent de maîtrise, technicien, employé, ouvrier), temps plein ou partiel,
+  convention collective, poste et fonctions, rémunération, période d'essai, confidentialité simple ou renforcée.
+- Clauses au choix : non-concurrence (avec contrepartie financière), non-sollicitation, confidentialité, secret professionnel renforcé,
+  données personnelles (RGPD), télétravail, usage des outils d'IA, matériel, complémentaire santé et prévoyance, primes et part variable,
+  mobilité, déplacements, forfait en jours, temps partiel, inventions et œuvres.
+- Les références du Code du travail citées ont été vérifiées sur Légifrance ; ce qui reste à décider ou à contrôler est marqué
+  « [À COMPLÉTER] » ou « [À VÉRIFIER] », et « Vérifier avant remise » le signale. Droit français ; la variante québécoise viendra ensuite.
+
+## Corrections signalées par l'avocat
+
+- **Import d'un modèle de courrier Word** (« Import refusé : rendu_word_indisponible ») : LibreOffice est lancé avec un environnement propre
+  (sans les réglages du programme AxiorHub, qui pouvaient le faire échouer sous Windows), sans fenêtre, et garde son profil d'une conversion
+  à l'autre : la première prend quelques secondes, les suivantes environ une seconde. En cas d'échec, la raison est écrite au journal et le
+  message affiché est lisible.
+- **Agenda Nextcloud pas à jour** : un seul événement illisible (fuseau horaire d'Outlook, rappel sans durée, fin absente, répétition non
+  développée) faisait échouer toute la relecture, et l'ancienne copie restait affichée. Désormais les fuseaux d'Outlook sont reconnus, un
+  rappel sans durée s'affiche, et un événement vraiment illisible est mis de côté et signalé par son titre et son motif ; les autres
+  s'affichent à jour. Les contrôles de conflit avant une création de rendez-vous restent stricts.
+- **Unsloth introuvable dans Paramètres** : nouvelle carte « IA locale : Ollama ou Unsloth Studio », en tête de Paramètres › Intelligence
+  artificielle (visible en « Essentiel ») : moteur en service, boutons qui ouvrent directement la bonne section, étapes pour passer d'Ollama
+  à Unsloth Studio. La recherche dans Paramètres trouve « unsloth » et « ollama ».
+- **Droit canadien hors Québec** : les packs publiés au catalogue signé (fédéral et provinces) apparaissent dans « Packs de droit » avec
+  « disponible au catalogue » et un bouton « Télécharger », au lieu d'être invisibles tant qu'ils n'étaient pas installés.
+
+## Version québécoise
+
+- **Montants en dollars** (« 12 000 $ », « 1 200 CAD », « US$ 5,000.00 », « 800 dollars canadiens ») pseudonymisés avant une IA externe
+  ou une recherche juridique, comme les montants en euros, puis rétablis dans la réponse.
+- **Tribunaux québécois** reconnus dans les pièces : Cour supérieure, Cour du Québec (avec la chambre), Cour d'appel du Québec, Tribunal
+  administratif du logement, du travail, du Québec, Tribunal des droits de la personne, avec les 36 districts judiciaires (« Cour
+  supérieure (chambre civile), district de Montréal »). Un district inconnu est laissé à confirmer.
+- **Numéros de dossier québécois** (`500-17-123456-241`) relevés comme numéro de l'instance et masqués avant une IA externe.
+- Sigles québécois (TAL, RLRQ, CNESST, TPS, TVQ…) jamais pris pour des noms. La TPS et la TVQ restent calculées par la facturation
+  (depuis la 5.6.120), selon le lieu de fourniture.
+
 ## IA externe et recherches juridiques : informer et pseudonymiser, jamais empêcher
 
 - **En mode local strict**, l'IA locale reste la règle, mais vous pouvez choisir une IA externe dans la roue crantée. Un avertissement le

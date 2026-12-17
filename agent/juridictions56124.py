@@ -76,3 +76,47 @@ def libelle(type_juridiction, nom):
     prep = "d'" if cle(nom)[:1] in 'aeiouy' else 'de '
     officiel = '%s %s%s' % (type_juridiction, prep, nom)
     return fold(officiel).lower(), officiel[:1].upper() + officiel[1:]
+
+
+# ================================================================================================ Québec (5.6.124, demande de l'avocat)
+# Districts judiciaires du Québec (Loi sur la division territoriale) ; une juridiction québécoise se désigne par son district :
+# « Cour supérieure, district de Montréal », « Cour du Québec (chambre civile), district de Québec ».
+DISTRICTS_QC = ('Abitibi', 'Alma', 'Arthabaska', 'Baie-Comeau', 'Beauce', 'Beauharnois', 'Bedford', 'Bonaventure', 'Charlevoix', 'Chicoutimi',
+                'Drummond', 'Frontenac', 'Gaspé', 'Gatineau', 'Iberville', 'Joliette', 'Kamouraska', 'Labelle', 'Laval', 'Longueuil', 'Mégantic',
+                'Mingan', 'Montmagny', 'Montréal', 'Pontiac', 'Québec', 'Richelieu', 'Rimouski', 'Roberval', 'Rouyn-Noranda', 'Saint-François',
+                'Saint-Hyacinthe', 'Saint-Maurice', 'Témiscamingue', 'Terrebonne', 'Trois-Rivières')
+INDEX_QC = {cle(d): d for d in DISTRICTS_QC}
+TRIBUNAUX_QC = (('cour superieure', 'Cour supérieure'), ('cour du quebec', 'Cour du Québec'),
+                ("cour d appel du quebec", "Cour d'appel du Québec"), ('tribunal administratif du logement', 'Tribunal administratif du logement'),
+                ('tribunal administratif du travail', 'Tribunal administratif du travail'),
+                ('tribunal administratif du quebec', 'Tribunal administratif du Québec'), ('tribunal des droits de la personne', 'Tribunal des droits de la personne'))
+TRIBUNAL_QC = re.compile(r"\b(" + '|'.join(re.escape(k).replace(r'\ ', r"[\s'’]+") for k, _ in TRIBUNAUX_QC) + r")\b"
+                         r"(?:\s*\((?:chambre|division)\s+([a-z' ]{3,40})\))?"
+                         r"(?:[\s,;:—–-]*(?:du |dans le )?district(?: judiciaire)? (?:de |d'|du |des )([a-z][a-z\-'’ ]{1,40}))?")
+# numéro de dossier québécois : district (3 chiffres) - chambre (2) - numéro (6) - année et rang (3), ex. 500-17-123456-241
+NUMERO_QC = re.compile(r"\b([1-7]\d{2})-(\d{2})-(\d{6})-(\d{3})\b")
+
+
+def juridiction_qc(texte_plie):
+    """Juridiction québécoise d'une pièce (texte plié) : ``(forme pliée, forme officielle, sûre)`` ou ``None``."""
+    m = TRIBUNAL_QC.search(re.sub(r"[’']", "'", texte_plie))
+    if not m:
+        return None
+    cle_type = re.sub(r"[\s'’]+", ' ', m.group(1))
+    officiel = next(o for k, o in TRIBUNAUX_QC if re.sub(r"[\s'’]+", ' ', k) == cle_type)
+    if m.group(2):
+        officiel += ' (chambre %s)' % ' '.join(m.group(2).split())
+    sur = True
+    if m.group(3):
+        mots = []
+        for i, w in enumerate(re.findall(r"[a-z][a-z'’-]*", m.group(3))):
+            if (i and w in ARRET) or len(mots) >= 3:
+                break
+            mots.append(w)
+        nom = next((INDEX_QC[cle(' '.join(mots[:n]))] for n in range(len(mots), 0, -1) if cle(' '.join(mots[:n])) in INDEX_QC), '')
+        if nom:
+            officiel += ', district %s%s' % ("d'" if cle(nom)[:1] in 'aeiouy' else 'de ', nom)
+        else:
+            sur = False
+            officiel += ', district de ' + ' '.join(mots)
+    return fold(officiel).lower(), officiel, sur

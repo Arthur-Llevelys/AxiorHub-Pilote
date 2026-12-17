@@ -650,6 +650,114 @@ ON = [
        ['Limitations Act, 2002 (Ontario), ss. 4 and 15 — https://www.ontario.ca/laws'], ('contracting parties',)),
 ]
 
+
+# ================================================================================================ 5.6.124 : contrat de travail (droit français)
+CONTRAT_TRAVAIL = _t(
+    'fr_contrat_travail', 'FR', 'fr', 'contrat', 'contrat-travail', 'Contrat de travail',
+    _R('Contrat de travail de droit français (CDI, CDD, saisonnier, apprentissage), avenant, lettre ou promesse d’embauche : poste, statut, '
+       'durée du travail, rémunération et clauses au choix (non-concurrence, confidentialité, télétravail, IA, mobilité…).',
+       'Employment contract (French law): permanent or fixed-term, amendment, offer letter, with optional clauses.',
+       'Arbeitsvertrag (französisches Recht): unbefristet oder befristet, Änderung, Einstellungszusage, wählbare Klauseln.',
+       'Contrato de trabajo (derecho francés): indefinido o temporal, adenda, carta o promesa de contratación, cláusulas opcionales.'),
+    ('contrat de travail', 'cdi', 'cdd', 'contrat à durée indéterminée', 'contrat à durée déterminée', 'avenant au contrat de travail',
+     'lettre d’embauche', 'promesse d’embauche', 'contrat saisonnier', 'contrat d’apprentissage', 'embauche', 'salarié'),
+    [('employeur', 'Employeur (dénomination, forme, siège, SIREN)', ''), ('representant_employeur', 'Représentant de l’employeur et qualité', ''),
+     ('salarie', 'Salarié (nom, adresse, date et lieu de naissance, numéro de sécurité sociale)', ''),
+     ('nature_contrat', 'Nature du document', 'Contrat à durée indéterminée'), ('poste', 'Intitulé du poste', ''),
+     ('fonctions', 'Fonctions et missions (fiche de poste)', ''), ('statut', 'Statut', 'Employé'),
+     ('classification', 'Classification (niveau, coefficient, position)', ''), ('convention_collective', 'Convention collective applicable (intitulé et IDCC)', ''),
+     ('date_debut', 'Date d’entrée en fonctions', ''), ('lieu_travail', 'Lieu de travail', ''), ('temps_travail', 'Temps de travail', 'Temps plein'),
+     ('duree_hebdomadaire', 'Durée du travail', '35 heures par semaine'), ('remuneration', 'Rémunération brute', ''),
+     ('periode_essai', 'Durée de la période d’essai', ''), ('niveau_confidentialite', 'Confidentialité', 'Simple'),
+     ('lieu', 'Lieu de signature', ''), ('date_acte', 'Date', '')],
+    [('avenant', 'Il s’agit d’un avenant à un contrat existant', False), ('promesse_embauche', 'Il s’agit d’une promesse d’embauche (avant le contrat)', False),
+     ('duree_determinee', 'Contrat à durée déterminée (CDD, saisonnier)', False), ('apprentissage', 'Contrat d’apprentissage', False),
+     ('temps_partiel', 'Temps partiel', False), ('forfait_jours', 'Forfait annuel en jours (cadre autonome)', False),
+     ('periode_essai_prevue', 'Période d’essai', True), ('primes', 'Primes et part variable', False),
+     ('mutuelle', 'Complémentaire santé et prévoyance', True), ('materiel', 'Matériel professionnel confié', False),
+     ('teletravail', 'Télétravail', False), ('usage_ia', 'Usage des outils d’intelligence artificielle', False),
+     ('donnees_personnelles', 'Données personnelles du salarié (RGPD)', True), ('confidentialite', 'Confidentialité', True),
+     ('secret_professionnel', 'Secret professionnel renforcé (cabinet d’avocats, santé, banque…)', False),
+     ('non_concurrence', 'Non-concurrence', False), ('non_sollicitation', 'Non-sollicitation de la clientèle et du personnel', False),
+     ('propriete_intellectuelle', 'Inventions et œuvres du salarié', False), ('mobilite', 'Mobilité géographique', False),
+     ('deplacements', 'Déplacements professionnels', False)],
+    ['# {{nature_contrat}}', '',
+     '[[si promesse_embauche]]',
+     'Promesse unilatérale de contrat de travail : par la présente, {{employeur}} s’engage envers {{salarie}} à conclure le contrat décrit '
+     'ci-dessous. Seule la levée de l’option par le bénéficiaire forme le contrat ; la rétractation de l’employeur pendant le délai d’option '
+     'n’empêche pas la formation du contrat (Cass. soc., 21 septembre 2017, n° 16-20.103). Délai pour accepter : [À COMPLÉTER].',
+     '[[fin]]',
+     '# ENTRE :', '{{employeur}}, représenté par {{representant_employeur}}, ci-après « l’Employeur »,', '# ET :', '{{salarie}}, ci-après « le Salarié ».', '',
+     '[[si avenant]]',
+     '## Objet de l’avenant', 'Le présent avenant modifie le contrat de travail conclu le [À COMPLÉTER : date du contrat initial] sur les points '
+     'suivants : [À COMPLÉTER]. Les autres stipulations du contrat restent inchangées. La modification d’un élément du contrat requiert l’accord '
+     'exprès du Salarié.',
+     '[[fin]]',
+     '## Engagement', 'Le Salarié est engagé à compter du {{date_debut}}, sous réserve de la déclaration préalable à l’embauche (Code du travail, '
+     'art. L. 1221-10). [[si duree_determinee]]Le contrat est conclu pour une durée déterminée, pour le motif suivant : [À COMPLÉTER : motif précis '
+     'et justifié — art. L. 1242-2] ; terme : [À COMPLÉTER : date ou durée minimale] (mentions obligatoires : art. L. 1242-12).[[sinon]]Le contrat est '
+     'conclu pour une durée indéterminée.[[fin]]',
+     '[[si apprentissage]]', '## Apprentissage', 'Le contrat d’apprentissage (Code du travail, art. L. 6221-1 et suivants) précise le diplôme '
+     'préparé, le centre de formation et le maître d’apprentissage : [À COMPLÉTER]. [À VÉRIFIER : formulaire en vigueur, transmission à l’opérateur '
+     'de compétences et rémunération minimale selon l’âge et l’année].', '[[fin]]',
+     '## Convention collective', 'Le contrat est régi par la convention collective {{convention_collective}} [À VÉRIFIER : convention applicable '
+     'selon l’activité principale de l’entreprise].',
+     '## Poste et fonctions', 'Le Salarié occupe le poste de {{poste}}, statut {{statut}}, classification {{classification}}. Ses fonctions '
+     'sont les suivantes : {{fonctions}}. Cette description n’est pas limitative des tâches relevant de sa qualification.',
+     '## Lieu de travail', 'Le Salarié exerce ses fonctions à {{lieu_travail}}.',
+     '[[si mobilite]]', 'Le Salarié accepte d’être affecté dans la zone suivante : [À COMPLÉTER : zone géographique définie avec précision], '
+     'après un délai de prévenance de [À COMPLÉTER]. La zone ne peut être étendue unilatéralement (Cass. soc., 7 juin 2006, n° 04-45.846).', '[[fin]]',
+     '[[si deplacements]]', 'Les fonctions impliquent des déplacements professionnels [À COMPLÉTER : fréquence et zone] ; les frais engagés '
+     'sont remboursés sur justificatifs.', '[[fin]]',
+     '[[si periode_essai_prevue]]', '## Période d’essai', 'Le contrat ne devient définitif qu’à l’issue d’une période d’essai de {{periode_essai}} '
+     '[[si duree_determinee]](art. L. 1242-10)[[sinon]](durées maximales : art. L. 1221-19 ; renouvellement seulement si un accord de branche '
+     'étendu le prévoit et s’il est stipulé ici : art. L. 1221-21)[[fin]]. Chaque partie peut y mettre fin en respectant le délai de '
+     'prévenance légal.', '[[fin]]',
+     '## Durée du travail', '{{temps_travail}} : {{duree_hebdomadaire}}.',
+     '[[si temps_partiel]]', 'Répartition de la durée du travail entre les jours de la semaine ou les semaines du mois : [À COMPLÉTER] ; '
+     'cas et nature des modifications possibles et délai de prévenance ; limites des heures complémentaires (mentions : art. L. 3123-6). '
+     '[À VÉRIFIER : durée minimale de 24 heures par semaine ou dérogation (art. L. 3123-27 et suivants)].', '[[fin]]',
+     '[[si forfait_jours]]', 'Le Salarié, cadre autonome, relève d’un forfait annuel de [À COMPLÉTER] jours, en application de l’accord collectif '
+     '[À COMPLÉTER] (art. L. 3121-58 et suivants). L’Employeur s’assure que la charge de travail reste raisonnable et organise un entretien '
+     'annuel sur la charge, l’organisation du travail et l’articulation avec la vie personnelle.', '[[fin]]',
+     '## Rémunération', 'Le Salarié perçoit une rémunération brute de {{remuneration}} [À VÉRIFIER : minimum conventionnel et SMIC].',
+     '[[si primes]]', 'S’y ajoute une part variable ou des primes selon les règles suivantes : [À COMPLÉTER : objectifs, calcul, période, '
+     'versement en cas de départ]. Les objectifs sont fixés chaque année et portés à la connaissance du Salarié.', '[[fin]]',
+     '[[si mutuelle]]', '## Protection sociale', 'Le Salarié bénéficie de la complémentaire santé collective et de la prévoyance de l’entreprise '
+     '(Code de la sécurité sociale, art. L. 911-7) : [À COMPLÉTER : organismes et régimes].', '[[fin]]',
+     '[[si materiel]]', '## Matériel professionnel', 'L’Employeur confie au Salarié le matériel suivant : [À COMPLÉTER]. Il reste la propriété de '
+     'l’Employeur, sert à l’usage professionnel et est restitué à la fin du contrat.', '[[fin]]',
+     '[[si teletravail]]', '## Télétravail', 'Le Salarié peut exercer en télétravail selon les modalités suivantes : [À COMPLÉTER : jours, plages '
+     'de joignabilité, équipement], dans le cadre de l’accord collectif ou de la charte applicable (art. L. 1222-9 et suivants).', '[[fin]]',
+     '[[si usage_ia]]', '## Outils d’intelligence artificielle', 'Le Salarié n’utilise que les outils d’intelligence artificielle autorisés par '
+     'l’Employeur, selon la charte en vigueur ; il n’y saisit aucune information confidentielle ni donnée personnelle hors des usages autorisés et '
+     'vérifie tout contenu produit avant usage. [À VÉRIFIER : charte informatique, règlement intérieur et règlement (UE) 2024/1689 sur l’IA].', '[[fin]]',
+     '[[si donnees_personnelles]]', '## Données personnelles', 'L’Employeur traite les données du Salarié pour la gestion du personnel, conformément '
+     'au règlement (UE) 2016/679 ; le Salarié reçoit l’information prévue à son article 13 et peut exercer ses droits auprès de [À COMPLÉTER].', '[[fin]]',
+     '[[si confidentialite]]', '## Confidentialité', 'Le Salarié garde confidentielles, pendant et après le contrat, les informations dont il a '
+     'connaissance dans ses fonctions (niveau : {{niveau_confidentialite}}).', '[[fin]]',
+     '[[si secret_professionnel]]', 'Le Salarié est tenu au secret professionnel attaché à l’activité de l’Employeur [À COMPLÉTER : par exemple, '
+     'pour un cabinet d’avocats, loi n° 71-1130 du 31 décembre 1971, art. 66-5] ; tout manquement peut justifier une sanction et engager sa '
+     'responsabilité.', '[[fin]]',
+     '[[si propriete_intellectuelle]]', '## Inventions et œuvres', 'Les inventions du Salarié suivent le régime du Code de la propriété '
+     'intellectuelle (art. L. 611-7) ; la cession des droits sur les œuvres créées dans les fonctions est stipulée comme suit : [À COMPLÉTER] '
+     '[À VÉRIFIER : exigences de forme de la cession de droits d’auteur].', '[[fin]]',
+     '[[si non_sollicitation]]', '## Non-sollicitation', 'Pendant [À COMPLÉTER] après la fin du contrat, le Salarié s’abstient de solliciter '
+     'la clientèle et le personnel de l’Employeur [À VÉRIFIER : une clause qui empêche en fait de travailler s’analyse en non-concurrence].', '[[fin]]',
+     '[[si non_concurrence]]', '## Non-concurrence', 'Après la fin du contrat, le Salarié s’interdit toute activité concurrente pendant '
+     '[À COMPLÉTER : durée], dans [À COMPLÉTER : zone], pour [À COMPLÉTER : activités]. En contrepartie, il perçoit une indemnité de '
+     '[À COMPLÉTER]. La clause doit être indispensable à la protection des intérêts légitimes de l’Employeur, limitée dans le temps et l’espace, '
+     'tenir compte des spécificités de l’emploi et comporter une contrepartie financière (Cass. soc., 10 juillet 2002, n° 00-45.135). '
+     'L’Employeur peut y renoncer dans le délai de [À COMPLÉTER].', '[[fin]]',
+     '## Fin du contrat', '[[si duree_determinee]]Le contrat prend fin à son terme ; sa rupture anticipée n’est possible que dans les cas prévus par '
+     'la loi.[[sinon]]Chaque partie peut rompre le contrat dans les conditions légales et conventionnelles, préavis compris.[[fin]]',
+     '', 'Fait à {{lieu}}, le {{date_acte}}, en deux exemplaires.', '', 'L’Employeur', '', 'Le Salarié (mention manuscrite « lu et approuvé »)'],
+    ['Code du travail, art. L. 1221-10, L. 1221-19, L. 1221-21, L. 1242-2, L. 1242-10, L. 1242-12, L. 1222-9, L. 3121-58, L. 3123-6, L. 3123-27, '
+     'L. 6221-1 — Légifrance', 'Code de la sécurité sociale, art. L. 911-7 — Légifrance', 'Règlement (UE) 2016/679, art. 13 — EUR-Lex',
+     'Cass. soc., 10 juillet 2002, n° 00-45.135 (non-concurrence)', 'Cass. soc., 21 septembre 2017, n° 16-20.103 (promesse d’embauche)',
+     'Cass. soc., 7 juin 2006, n° 04-45.846 (mobilité)'],
+    ('employeur', 'salarié'))
+
 TEMPLATES = FR + DE + ES + UK + QC + ON
 
 
@@ -1008,12 +1116,12 @@ def _signataires(langue, titre):
             'bloquant_signature': True, 'confirmation_requise': True}
 
 
-def _q(groupes=None, aides=None, ajouts=(), ia=False, roles=None, parties=()):
+def _q(groupes=None, aides=None, ajouts=(), ia=False, roles=None, parties=(), precisions=None):
     """``parties`` : variables désignant une partie, que la dérivation automatique (mots français) ne reconnaît pas dans les autres langues :
     rangées dans « Parties », bloquantes pour la signature et à confirmer, comme les parties des trames françaises."""
     groupes = {**{k: 'parties' for k in parties}, **dict(groupes or {})}
     return {'groupes': groupes, 'aides': dict(aides or {}), 'ajouts': list(ajouts), 'ia_mentions': bool(ia), 'roles': dict(roles or {}),
-            'parties': list(parties)}
+            'parties': list(parties), 'precisions': dict(precisions or {})}
 
 
 _NOTE = {'fr': ('Date de remise attendue par le client', 'Contraintes du client (budget, calendrier, confidentialité)'),
@@ -1038,6 +1146,23 @@ def _mission(client, contact, autres, objet, droit, forum, delais, documents, da
 
 
 QUESTIONS = {
+    # ---------------------------------------------------------------- 5.6.124 : contrat de travail (carte de Produire)
+    'fr_contrat_travail': _q(
+        {'nature_contrat': 'operation', 'poste': 'operation', 'fonctions': 'operation', 'statut': 'operation', 'classification': 'operation',
+         'convention_collective': 'operation', 'date_debut': 'operation', 'lieu_travail': 'obligations', 'temps_travail': 'obligations',
+         'duree_hebdomadaire': 'obligations', 'remuneration': 'economie', 'periode_essai': 'duree', 'niveau_confidentialite': 'obligations'},
+        {'nature_contrat': 'Le titre du document. Cochez aussi, dans les choix de rédaction, « avenant », « promesse », « CDD » ou « apprentissage ».',
+         'convention_collective': 'Intitulé et numéro IDCC, par exemple « Syntec (IDCC 1486) ».',
+         'remuneration': 'Montant brut et périodicité, par exemple « 3 200 euros bruts par mois ».',
+         'periode_essai': 'Par exemple « deux mois » ; plafonds selon la catégorie (art. L. 1221-19).'},
+        [_signataires('fr', 'contrat de travail')], parties=('employeur', 'salarie'),
+        precisions={'nature_contrat': {'type': 'choix', 'options': ['Contrat à durée indéterminée', 'Contrat à durée déterminée', 'Contrat de travail saisonnier',
+                                                                     'Contrat d’apprentissage', 'Avenant au contrat de travail', 'Lettre d’embauche',
+                                                                     'Promesse d’embauche']},
+                    'statut': {'type': 'choix', 'options': ['Cadre', 'Agent de maîtrise', 'Technicien', 'Employé', 'Ouvrier']},
+                    'temps_travail': {'type': 'choix', 'options': ['Temps plein', 'Temps partiel']},
+                    'niveau_confidentialite': {'type': 'choix', 'options': ['Simple', 'Renforcée']},
+                    'fonctions': {'multiligne': True, 'longueur_max': 4000}}),
     # ---------------------------------------------------------------- consultations avec options (six droits)
     'fr_note_consultation': _note('fr', 'destinataire', 'auteur', 'reference', 'objet', 'question', 'faits', 'date_acte'),
     'qc_note_consultation': _note('fr', 'destinataire', 'auteur', 'reference', 'objet', 'question', 'faits', 'date_acte'),
@@ -1376,3 +1501,6 @@ QUESTIONS.update({
                                       'transferts': 'obligations', 'sortie': 'duree', 'differends': 'litiges'}, {'lsaq': _AIDE_REGIME, 'lcsa': _AIDE_REGIME},
                                      [_signataires('fr', 'convention entre actionnaires')]),
 })
+
+
+TEMPLATES56124 = [CONTRAT_TRAVAIL]   # 5.6.124 : ensemble 5.6.108 (TEMPLATES) inchangé

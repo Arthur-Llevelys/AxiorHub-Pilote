@@ -40,6 +40,22 @@ reprises ici ; seules les grandes étapes le sont.
   HTTPS sauf serveur local, identifiant jamais envoyé à un autre domaine, mot de passe au coffre ; lien depuis l'agenda.
 - Avec les nouveaux défauts : Aujourd'hui garde ses trois premières décisions à l'écran (compteurs techniques bornés) et la liste de
   Courriels commence en haut de page (sélecteur « Boîte de réception | À traiter avec le Pilote » compact) ; textes et traductions mis à jour.
+- Lenteur d'Aujourd'hui (3 à 4 s chez l'avocat) : `suivi56122.prochaines` ouvrait l'index et lisait jusqu'à 500 documents AVEC leur
+  texte pour chaque dossier ; désormais une lecture des métadonnées du cabinet, texte des seuls actes récents non suivis, nature retenue
+  par version (`_ACTES`), dates mémorisées (`_jour_fichier`). Banc de 400 dossiers et 20 000 documents : 24 s → 0,34 s. Bascule
+  « Affichage complet » / « Essentiel » immédiate (`v56121-aujourdhui.js`, choix enregistré en arrière-plan, `keepalive`).
+- Produire : carte « Contrat de travail » (`produire56120`, trame `fr_contrat_travail` dans `bibliotheque_droits56108.TEMPLATES56124`,
+  questions avec listes de choix par `_q(precisions=...)` appliquées dans `questionnaires56108._enrichir`).
+- Modèle Word : `cabinet_docs33._convertir_pdf` (profil LibreOffice gardé, `portable.tool_env`, `CREATE_NO_WINDOW`, `portable.dll_systeme`
+  qui rétablit l'ordre de recherche des DLL du système au lancement depuis le programme empaqueté, journal du code et de la fin de stderr) ;
+  `v330.js` affiche le message traduit.
+- Agenda : `dav.parse_events(..., ecartes=[])` met de côté un événement illisible (motif) au lieu de tout faire échouer ; `dav.zone_ical`
+  (fuseaux Windows d'Outlook, repli sur le fuseau du cabinet) ; durée nulle → 15 min ; `calendriers5697.ecartes_message`, `lire_cible`
+  rattrape toute panne ; la grille signale les événements écartés. `calendar568._dav_events` reste strict pour les contrôles de conflit.
+- Paramètres : carte `ia_locale_choix56124` (Ollama ou Unsloth Studio) et `v56124-parametres.js` (ouvre les sections repliées) ; packs du
+  catalogue non installés montrés dans « Packs de droit » (`droit56122`).
+- Québec : montants en dollars (`pseudo540.MONTANT_RX`), numéros de dossier québécois (catégorie REFERENCE, numéro de l'instance),
+  tribunaux et 36 districts judiciaires (`juridictions56124.juridiction_qc`), sigles québécois hors des noms.
 - Préparé, non activé : pilotage du poste (activé en 5.6.124, avec les appels téléphoniques à l'avocat et la vue en direct du navigateur) ;
   connecteurs Finlex et CENDOJ (5.6.124) ; commandes de l'IA des éditeurs Craft.
 

@@ -120,7 +120,8 @@ class CalDAV:
     def lire(self, debut, fin):
         from .calendar568 import _dav_events
         out = []
-        for ev in _dav_events(self.http, self.url, debut, fin, self.tz):
+        self.ecartes = []   # 5.6.124 : événements illisibles mis de côté (affichage seulement ; les contrôles de conflit restent stricts)
+        for ev in _dav_events(self.http, self.url, debut, fin, self.tz, ecartes=self.ecartes):
             out.append({'uid': ev.get('uid', ''), 'titre': ev.get('summary', ''), 'debut': ev['start'], 'fin': ev['end'], 'lieu': ev.get('location', ''),
                         'journee': bool(ev.get('all_day')), 'recurrence': ev.get('recurrence_id', ''), 'notes': ev.get('description', '')})
         return out
@@ -538,6 +539,21 @@ def sources(desk, owner):
     return out
 
 
+MOTIFS_ECARTES = {'recurrence_non_developpee': 'répétition non développée par le serveur', 'debut_evenement_absent': 'début absent',
+                  'fin_evenement_absente': 'fin absente', 'duree_agenda_invalide': 'fin avant le début', 'date_agenda_non_lisible': 'date illisible',
+                  'duree_agenda_non_lisible': 'durée illisible'}
+
+
+def ecartes_message(ecartes):
+    """5.6.124 : phrase lisible pour les événements illisibles mis de côté (titre et motif des trois premiers), ou ''."""
+    if not ecartes:
+        return ''
+    noms = ' ; '.join('« %s » (%s)' % (x.get('titre') or 'sans titre', MOTIFS_ECARTES.get(x.get('motif'), x.get('motif') or 'illisible'))
+                      for x in ecartes[:3])
+    return '%d événement(s) n’ont pas pu être lus et ne sont pas affichés : %s%s. Vérifiez-les dans l’agenda d’origine.' % (
+        len(ecartes), noms, ' ; …' if len(ecartes) > 3 else '')
+
+
 def lire_cible(desk, acteur, cible_id, debut, fin, rafraichir=True, client=None):
     """Lecture d'une cible CalDAV ou Google : réussite → cache « agenda5697:<id> » remplacé sur la période ; échec → cache marqué périmé.
     Droits appliqués dans la requête, AVANT la limite."""
@@ -552,7 +568,9 @@ def lire_cible(desk, acteur, cible_id, debut, fin, rafraichir=True, client=None)
         try:
             if cible['fournisseur'] == 'google' and not google_reglage(desk)['actif']:
                 raise Stop('google_agenda_desactive')
-            lus = (client or adaptateur(desk, owner, cible)).lire(debut, fin)
+            lecteur = client or adaptateur(desk, owner, cible)
+            lus = lecteur.lire(debut, fin)
+            ecartes = list(getattr(lecteur, 'ecartes', None) or [])
             stamp = desk.now()
             if desk.db.in_transaction:
                 desk.db.commit()
@@ -565,9 +583,12 @@ def lire_cible(desk, acteur, cible_id, debut, fin, rafraichir=True, client=None)
                 desk.db.execute('INSERT OR REPLACE INTO calendar_cache VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
                                 (ident, ev['uid'], ev.get('recurrence', ''), url, '', ev.get('etag', ''), ev['titre'], ev.get('notes', ''), ev.get('lieu', ''), a, b, 1, '', '[]', stamp))
             desk.db.commit()
-            _noter(desk, cible_id, owner, True)
-        except Stop as ex:
-            _noter(desk, cible_id, owner, False, 'Lecture impossible (%s) : données en cache, potentiellement incomplètes.' % str(ex))
+            _noter(desk, cible_id, owner, True, ecartes_message(ecartes))
+        except Exception as ex:   # noqa: BLE001 — 5.6.124 : toute panne (pas seulement un refus connu) : cache affiché, panne dite
+            if desk.db.in_transaction:
+                desk.db.rollback()
+            _noter(desk, cible_id, owner, False, 'Lecture impossible (%s) : données en cache, potentiellement incomplètes.' % (
+                str(ex) if isinstance(ex, Stop) else ex.__class__.__name__))
     clause, args = perimetre.sql('matter')
     rows = desk.db.execute('SELECT * FROM calendar_cache WHERE calendar_url=? AND starts<? AND ends>? AND ' + clause + ' ORDER BY starts LIMIT 500',
                            (url, fin.astimezone(timezone.utc).isoformat(), debut.astimezone(timezone.utc).isoformat(), *args)).fetchall()

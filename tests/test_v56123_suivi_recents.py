@@ -57,10 +57,23 @@ class Candidats(unittest.TestCase):
                 return []
         db = DB()
 
+        def __init__(self, state_dir):
+            self.c = {'state_dir': state_dir}
+
     def candidats(self, docs, archive=False):
-        with patch.object(SV, '_docs', return_value=docs), patch('agent.suites56109.ensure_schema', return_value=None), \
-                patch('agent.cloture5697.est_archive', return_value=archive):
-            return [c['nom'] for c in SV.candidats(self.Bureau(), 'DOS-001', recents=True)], [c['nom'] for c in SV.candidats(self.Bureau(), 'DOS-001')]
+        """Documents posés dans un vrai index temporaire (5.6.124 : Aujourd'hui lit l'index une fois pour tous les dossiers)."""
+        import tempfile
+        from agent.index import DocumentIndex
+        with tempfile.TemporaryDirectory() as d:
+            i = DocumentIndex(d)
+            i.db.executemany('INSERT INTO docs(matter, path, etag, modified, text, error) VALUES(?,?,?,?,?,?)',
+                             [('DOS-001', p, e, m, t, '') for p, e, m, t in docs])
+            i.db.commit()
+            i.db.close()
+            SV._ACTES.clear()
+            with patch('agent.suites56109.ensure_schema', return_value=None), patch('agent.cloture5697.est_archive', return_value=archive):
+                return ([c['nom'] for c in SV.candidats(self.Bureau(d), 'DOS-001', recents=True)],
+                        [c['nom'] for c in SV.candidats(self.Bureau(d), 'DOS-001')])
 
     def test_ancien_jugement_non_propose_mais_toujours_preparable(self):
         docs = [('/Dossiers/DOS-001/Jugement 2011.pdf', 'e1', webdav(il_y_a(5)), jugement(date(2011, 9, 1))),

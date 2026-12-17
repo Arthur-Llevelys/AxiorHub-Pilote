@@ -45,7 +45,7 @@ KEYWORDS = {'droit': 'droit applicable pack packs telecharger github catalogue s
             'stockage': 'stockage cloud nextcloud google drive sharepoint onedrive dropbox copie migration nommage rangement cloisonnement partage oauth',
             'connexions': 'imap smtp mot de passe serveur nextcloud webdav caldav agenda google outlook ollama invoice ninja talk api connexion',
             'messagerie': 'signature police bcc copie cachee regles tri envoyer envoi whatsapp telephone twilio identites adresses',
-            'ia': 'modele profil temperature contexte mistral openai openrouter anthropic economie quota hybride externe pseudonymisation claude connecteur mcp reponse rapide direct modeles cadre importer playbook',
+            'ia': 'unsloth ollama llama local moteur studio modele profil temperature contexte mistral openai openrouter anthropic economie quota hybride externe pseudonymisation claude connecteur mcp reponse rapide direct modeles cadre importer playbook',
             'openwebui': 'open webui conversations ia chat comptes synchronisation outil reglages copie instructions mise a jour retour mot de passe administrateurs',   # 5.6.113
             'horaires': 'horaires pause programmee nuit plage fuseau derogation planning arret ia soir matin',
             'voix': 'dictee transcription synthese kokoro espeak whisper micro vitesse',
@@ -275,6 +275,12 @@ def _ia(desk, auth, prefix, env, cap):
     except Exception:   # noqa: BLE001 — l'encadré s'affiche toujours, même si le reste de la section est indisponible
         from .confidentialite56122 import ENCADRE as _encadre122
         body = _section('<section class="ax-card" id="confidentialite56122"><h2>Confidentialité et secret professionnel</h2>%s</section>' % ''.join('<p>%s</p>' % e(x) for x in _encadre122)) + body
+    try:   # 5.6.124 : « IA locale : Ollama ou Unsloth Studio », en tête (visible en « Essentiel »), mène aux sections repliées
+        from .ia_locale_choix56124 import section_html as _choix124
+        body = _section(_choix124(desk, prefix)) + body
+        cap.head += '<script defer src="' + e(prefix, quote=True) + '/static/v56124-parametres.js"></script>'
+    except Exception:   # noqa: BLE001 — la rubrique reste utilisable
+        pass
     try:   # 5.6.122 (lot HN) : moteur de conduite des travaux (interne ; Harness en préversion) et mesures par moteur
         from .conduite56122 import reglage_html as _conduite122
         from .web567 import actor as _actor122hn

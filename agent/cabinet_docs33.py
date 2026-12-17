@@ -14,6 +14,7 @@ import re
 import secrets
 import shutil
 import subprocess
+import threading
 import tempfile
 import xml.etree.ElementTree as ET
 import zipfile
@@ -313,6 +314,54 @@ def _pdfium():
         return None
 
 
+_VERROU_OFFICE=threading.Lock()
+
+
+def _lancer_office(office,profil,source,sortie,delai):
+    """Une conversion par LibreOffice. 5.6.124 : environnement réduit (``portable.tool_env`` : sans les variables du programme empaqueté,
+    PYTHONHOME, _MEIPASS…), aucune fenêtre console, DLL du système rétablies au lancement (``portable.dll_systeme``)."""
+    env=portable.tool_env(HOME=str(sortie),TMPDIR=str(sortie))
+    args=[office,'-env:UserInstallation='+Path(profil).resolve().as_uri(),'--headless','--norestore','--nologo',
+          '--convert-to','pdf:writer_pdf_Export','--outdir',str(sortie),str(source)]
+    options={'env':env,'stdout':subprocess.PIPE,'stderr':subprocess.PIPE}
+    if portable.WINDOWS:options['creationflags']=getattr(subprocess,'CREATE_NO_WINDOW',0)
+    with portable.dll_systeme():
+        proc=subprocess.Popen(args,**options)
+    try:
+        _out,err=proc.communicate(timeout=delai)
+    except subprocess.TimeoutExpired:
+        portable.kill_tree(proc.pid);proc.communicate()
+        raise
+    return proc.returncode,(err or b'')[-600:].decode('utf-8','replace')
+
+
+def _convertir_pdf(office,source,sortie,folder):
+    """Word → PDF en local. 5.6.124 (« Import refusé : rendu_word_indisponible » sous Windows) : profil LibreOffice gardé d'une conversion à
+    l'autre (le premier lancement d'un profil neuf prend souvent plus d'une minute sous Windows et ne convertit rien) ; en cas d'échec,
+    nouvel essai avec un profil neuf ; code de retour et fin du message d'erreur de LibreOffice au journal (jamais le contenu du document)."""
+    import logging
+    pdf=Path(sortie)/(Path(source).stem+'.pdf')
+    profil=Path(folder).parent/'.profil-libreoffice'
+    essais=[]
+    with _VERROU_OFFICE:   # un seul LibreOffice à la fois sur le même profil
+        prof=profil
+        for _essai in (1,2):
+            try:
+                code,err=_lancer_office(office,prof,source,sortie,120)
+            except subprocess.TimeoutExpired:
+                essais.append('délai de 120 s dépassé');code,err=-1,''
+            except OSError as ex:
+                essais.append('lancement impossible : %s'%ex.__class__.__name__);break
+            else:
+                if not code and pdf.is_file() and pdf.stat().st_size:
+                    return
+                essais.append('code %s %s'%(code,' '.join(err.split())[:300]))
+            # sortie sans erreur ni PDF : premier lancement du profil (initialisation seule), on recommence avec lui ; sinon profil neuf
+            prof=profil if code==0 else Path(sortie)/'profil-neuf'
+    logging.getLogger(__name__).warning('Aperçu Word : conversion LibreOffice en échec (%s) ; %s',office,' | '.join(essais))
+    raise Stop('rendu_word_indisponible')
+
+
 def render_pages(raw,folder,variant):
     """Local PDF conversion and all-page PNGs. Nothing is sent to an external office.
     5.6.30 : sans Poppler (poste Windows), les pages du PDF produit par LibreOffice sont rendues par PDFium (pypdfium2)."""
@@ -323,15 +372,10 @@ def render_pages(raw,folder,variant):
     _private_dir(folder)
     with tempfile.TemporaryDirectory(prefix='word-preview-',dir=folder,ignore_cleanup_errors=portable.WINDOWS) as temp:
         p=Path(temp);source=p/'input.docx';source.write_bytes(raw)
-        env=os.environ.copy();env['HOME']=str(p);env['TMPDIR']=str(p)
         try:
             pdf=p/'input.pdf'
-            for _attempt in (1,2):   # 5.6.30 : profil neuf sous Windows = premier lancement sans conversion
-                proc=subprocess.run([office,'-env:UserInstallation='+ (p/'profile').as_uri(),
-                    '--headless','--convert-to','pdf:writer_pdf_Export','--outdir',str(p),str(source)],
-                    env=env,capture_output=True,timeout=90,check=False)
-                if proc.returncode or (pdf.is_file() and pdf.stat().st_size):break
-            if proc.returncode or not pdf.is_file() or not pdf.stat().st_size:
+            _convertir_pdf(office,source,p,folder)
+            if not pdf.is_file() or not pdf.stat().st_size:
                 raise Stop('rendu_word_indisponible')
             if pdfium is not None:
                 document=pdfium.PdfDocument(portable.read_output(pdf))   # en mémoire : aucun accès fichier par PDFium (verrous Windows)

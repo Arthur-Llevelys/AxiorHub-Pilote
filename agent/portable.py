@@ -15,6 +15,8 @@ Le code métier n'appelle plus directement les fonctions propres à Unix :
   ``PATH`` minimal des outils les inclut (``agent/macos56117.py``).
 """
 import os
+import threading
+from contextlib import contextmanager
 import re
 from pathlib import Path
 import shutil
@@ -22,6 +24,7 @@ import subprocess
 import sys
 
 WINDOWS = os.name == 'nt'
+_VERROU_DLL = threading.Lock()
 
 
 class _WinFlock:
@@ -257,6 +260,27 @@ def run_tool(args, timeout, limits=None, **kwargs):
     elif limits is not None:
         kwargs['preexec_fn'] = limits
     return subprocess.run(args, timeout=timeout, check=False, **kwargs)
+
+
+@contextmanager
+def dll_systeme():
+    """5.6.124 (import des modèles Word) : sous Windows, le programme empaqueté (PyInstaller) peut avoir fixé un dossier de DLL
+    (``SetDllDirectoryW``) dont héritent les programmes lancés ; LibreOffice y chargeait alors les DLL d'AxiorHub au lieu des siennes et
+    échouait. Le temps de lancer l'outil, l'ordre de recherche du système est rétabli, puis le réglage d'avant est remis."""
+    if not (WINDOWS and frozen()):
+        yield
+        return
+    import ctypes
+    with _VERROU_DLL:
+        k = ctypes.windll.kernel32
+        tampon = ctypes.create_unicode_buffer(32768)
+        n = k.GetDllDirectoryW(len(tampon), tampon)
+        avant = tampon.value if n else None
+        k.SetDllDirectoryW(None)
+        try:
+            yield
+        finally:
+            k.SetDllDirectoryW(avant)
 
 
 def frozen():

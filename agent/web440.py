@@ -31,6 +31,7 @@ from .voix5694 import statiques as _statiques5694   # noqa: E402 — 5.6.94 (V01
 STATIC.update(_statiques5694())
 STATIC.update({'/static/v5698-fiche.js': 'text/javascript'})   # 5.6.98 : fiche du dossier (sous-onglets Fichiers, confirmation d'un retrait)
 STATIC.update({'/static/v56118-moteur.js': 'text/javascript'})   # 5.6.118 (lot E4) : « Refuser » de 3 s avant l'envoi (outils d'Unsloth)
+STATIC.update({'/static/v56124-parametres.js': 'text/javascript'})   # 5.6.124 : liens « aller à » de Paramètres (carte IA locale)
 STATIC.update({'/static/v56118-routines.js': 'text/javascript'})   # 5.6.118 : « Consulter » dans le bandeau des routines d'Aujourd'hui
 STATIC.update({'/static/v56119-versions.js': 'text/javascript', '/static/v56119-versions.css': 'text/css'})   # 5.6.119 (lot C, C2) : « Comparer avec une autre date »
 STATIC.update({'/static/v56119-service-public.js': 'text/javascript', '/static/v56119-sources.css': 'text/css'})   # 5.6.119 (lot C, C3 et C7) : coordonnées de la juridiction (Service-Public), registres étrangers, Service-Public dans Paramètres › Sources

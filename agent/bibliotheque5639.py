@@ -44,7 +44,7 @@ from . import bibliotheque_droits56108 as _droits
 from . import bibliotheque_word5640 as W5
 from . import droits56108 as D
 
-BUILTIN = {t['id']: t for t in _fr.TEMPLATES + _intl.TEMPLATES + _cessions.TEMPLATES + _droits.TEMPLATES + _droits.TEMPLATES56111
+BUILTIN = {t['id']: t for t in _fr.TEMPLATES + _intl.TEMPLATES + _cessions.TEMPLATES + _droits.TEMPLATES + _droits.TEMPLATES56111 + _droits.TEMPLATES56124
            + _droits.TEMPLATES56118 + _droits.TEMPLATES56120}   # 5.6.111 (lot K) : familles Conseil ; 5.6.118 (lot O) : politique de confidentialité ; 5.6.120 (lot QB) : actes québécois
 LANGS = ('fr', 'en', 'de', 'es')
 # 5.6.108 (lot B) : systèmes juridiques en liste fermée (droits56108) ; « EN » devient « UK-EAW » par alias explicite des données enregistrées.

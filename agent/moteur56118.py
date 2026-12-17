@@ -1434,7 +1434,7 @@ def section_html(desk, prefix, role):
         except Exception:   # noqa: BLE001
             pass
     cle_aide = 'Clé enregistrée au coffre : laissez vide pour la garder.' if f.get('secret_file') else 'Clé « --api-key » de llama-server ou « sk-unsloth-… » d’Unsloth (facultative).'
-    connexion = ('<h3>Connexion</h3><form class="m5-form m118-form" data-api="m56118/moteur/enregistrer" data-reload="1" autocomplete="off">'
+    connexion = ('<h3 id="m118-connexion">Connexion</h3><form class="m5-form m118-form" data-api="m56118/moteur/enregistrer" data-reload="1" autocomplete="off">'
                  '<input type="hidden" name="version" value="%d">'
                  '<label for="m118-famille">Moteur</label><select id="m118-famille" name="famille">%s</select>'
                  '<label for="m118-adresse">Adresse</label><input id="m118-adresse" name="adresse" type="text" inputmode="url" spellcheck="false" maxlength="300" value="%s" placeholder="%s">'

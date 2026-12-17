@@ -46,8 +46,10 @@ LABELS = {'PERSONNE': 'Personnes', 'SOCIETE': 'Sociétés', 'ADRESSE': 'Adresses
           'REFERENCE': 'Références de dossier', 'DOSSIER': 'Noms de dossier', 'CHEMIN': 'Chemins de fichiers', 'MONTANT': 'Montants'}
 # 5.6.124 (principe de l'avocat du 17 décembre 2026 : « les données sont pseudonymisées, le nom, les montants, l'IBAN… » avant une IA externe) :
 # montant en euros (« 12 000 € », « 3 500,50 euros », « EUR 1 200 », « 1,2 M€ ») ; rétabli dans la réponse comme tout marqueur
-MONTANT_RX = re.compile(r"(?i)(?<![\w.,])\d{1,3}(?:[  .]\d{3})*(?:,\d{1,2})?\s*(?:k|m|md)?\s*(?:€|eur\b|euros?\b)"
-                        r"|(?<![\w])(?:€|eur)\s*\d{1,3}(?:[  .]\d{3})*(?:,\d{1,2})?(?![\d])")
+# 5.6.124 (version québécoise) : dollars aussi — « 12 000 $ », « 3 500,50 $ CA », « 1 200 $CAD », « 1 200 CAD », « $12,000.00 », « 12 000 dollars »
+MONTANT_RX = re.compile(r"(?i)(?<![\w.,])\d{1,3}(?:[  .]\d{3})*(?:,\d{1,2})?\s*(?:k|m|md)?\s*"
+                        r"(?:€|eur\b|euros?\b|\$(?:\s?(?:ca|can|cad|us|usd)\b)?|cad\b|usd\b|dollars?\b(?:\s+canadiens?|\s+am[ée]ricains?)?)"
+                        r"|(?<![\w])(?:€|eur|(?:c|ca|us)?\$|cad|usd)\s*\d{1,3}(?:[  .,]\d{3})*(?:[.,]\d{1,2})?(?![\d])")
 TOKEN = re.compile(r'\[(%s)_(\d{1,4})\]' % '|'.join(CATEGORIES))
 LOOSE_TOKEN = re.compile(r'\[?\b(%s)_(\d{1,4})\b\]?' % '|'.join(CATEGORIES))
 # 5.6.109 (P03) : marqueur littéral d'une source, parti sous une forme distincte. « [LITTERAL_PERSONNE_1] » n'est reconnu ni par TOKEN ni
@@ -86,6 +88,8 @@ EXPOSÉ ETANT ÉTANT NOTAMMENT SUIVANTS SOMMAIRE PRESENTEES PRÉSENTÉES TABLE M
 RECOMMANDÉE ACCUSE ACCUSÉ RECEPTION RÉCEPTION AVIS RECEPISSE CONVOCATION AUDIENCE DATE HEURE LIEU SALLE CHAMBRE PREMIERE PREMIÈRE
 DEUXIEME DEUXIÈME TROISIEME TROISIÈME SECONDE INSTANCE APPEL CASSATION REFERE RÉFÉRÉ FOND MISE ETAT ÉTAT GENERAL GÉNÉRAL TOTAL
 MONTANT SOMME EUROS PRIX FACTURE DEVIS CONTRAT AVENANT STATUTS PROTOCOLE ACCORD TRANSACTION CONVENTION HONORAIRES PROVISION
+CAD TPS TVQ TVH NEQ NAS CCQ RLRQ LRQ TAL TAT TAQ CNESST SAAQ RAMQ CSST CQ CS CAQ REQ RDPRM SOQUIJ GNJQ DOLLARS QUEBEC QUÉBEC MONTREAL MONTRÉAL DISTRICT
+SUPERIEURE SUPÉRIEURE JUDICIAIRE JUDICIAIRES ADMINISTRATIF ADMINISTRATIVE LOGEMENT TRAVAIL COMMERCE ACTIVITES ACTIVITÉS ECONOMIQUES ÉCONOMIQUES PROXIMITE PROXIMITÉ PRUD'HOMMES
 NB PS CC CCI BCC CCE ISO GMT UTC PM AM NO NUM N°
 '''.split()) | CODES | set('''
 NAS NEQ RAMQ SAAQ TPS TVQ TVH REQ RLRQ LRC CCQ QCCA QCCS QCCQ QCCRT QCTAQ CSC CAQ CFP RT TQ NE
@@ -472,6 +476,7 @@ PATTERNS = [
     # 5.6.77 : RG, Portalis, RPPS, sinistre, immatriculation
     ('REFERENCE', re.compile(r'(?i)\bR\.?G\.?\s*(?:n[°o]\.?\s*)?:?\s*(\d{2}\s?/\s?\d{3,6})\b')),
     ('REFERENCE', re.compile(r'(?i)\bPortalis\s*:?\s*([A-Z0-9]{3,5}(?:-[A-Z0-9]{1,6}){2,4})\b')),
+    ('REFERENCE', re.compile(r'\b[1-7]\d{2}-\d{2}-\d{6}-\d{3}\b')),   # 5.6.124 : numéro de dossier québécois (500-17-123456-241)
     ('NUMERO', re.compile(r'(?i)\bRPPS\s*(?:n[°o]\.?\s*)?:?\s*(\d{11})\b')),
     ('NUMERO', re.compile(r'(?i)\bsinistre\s+(?:AT(?:\s*/\s*MP)?\s+)?(?:n[°o]\.?|num[ée]ro)\s*:?\s*(\d[\d ./\-]{5,22}\d)')),
     ('NUMERO', re.compile(r'(?i:\bimmatricul[ée]e?s?|\bplaque(?: d.immatriculation)?)\s*(?:n[°o]\.?\s*)?:?\s*'

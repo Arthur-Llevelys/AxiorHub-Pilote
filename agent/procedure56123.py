@@ -82,7 +82,10 @@ def detecter_societe(texte):
 
 def _juridiction(f):
     """Juridiction de la pièce (texte plié) : ``(forme pliée, forme officielle, sûre)`` ou ``None``."""
-    from .juridictions56124 import libelle, lieu
+    from .juridictions56124 import juridiction_qc, libelle, lieu
+    qc = juridiction_qc(f)   # 5.6.124 : juridictions québécoises (district judiciaire) d'abord
+    if qc:
+        return qc
     m = JURIDICTION.search(f)
     if not m:
         return None
@@ -98,11 +101,13 @@ def reperes_par_piece(sources):
     out = []
     for libelle, texte in sources:
         f = fold(str(texte or '')).lower().replace('’', "'")
+        from .juridictions56124 import NUMERO_QC
         j, m = _juridiction(f), RG.search(f)
-        if not j and not m:
+        qc = None if m else NUMERO_QC.search(f)   # 5.6.124 : numéro de dossier québécois (500-17-123456-241)
+        if not j and not m and not qc:
             continue
         out.append({'piece': str(libelle)[:200], 'juridiction': j[0] if j else '', 'juridiction_officielle': j[1] if j else '',
-                    'juridiction_sure': bool(j and j[2]), 'rg': re.sub(r'\s', '', m.group(1)) if m else ''})
+                    'juridiction_sure': bool(j and j[2]), 'rg': re.sub(r'\s', '', m.group(1)) if m else (qc.group(0) if qc else '')})
     return out
 
 

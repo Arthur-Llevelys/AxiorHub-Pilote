@@ -15,8 +15,7 @@ Ce qui est masqué, dans cet ordre :
 Les marqueurs sont neutres (``[PERSONNE]``, ``[MONTANT]``…) : une requête de recherche n'est jamais réidentifiée. Aucun appel réseau ici."""
 import re
 
-MONTANT = re.compile(r"(?i)(?<![\w.,])\d{1,3}(?:[  .]\d{3})*(?:,\d{1,2})?\s*(?:k|m|md)?\s*(?:€|eur\b|euros?\b)"
-                     r"|(?:€|eur)\s*\d{1,3}(?:[  .]\d{3})*(?:,\d{1,2})?")
+MONTANT = __import__("agent.pseudo540", fromlist=["MONTANT_RX"]).MONTANT_RX   # 5.6.124 : euros et dollars, même motif que l'envoi externe
 MOIS = r"(?:janv(?:ier)?|f[ée]v(?:rier)?|mars|avr(?:il)?|mai|juin|juil(?:let)?|ao[uû]t|sept(?:embre)?|oct(?:obre)?|nov(?:embre)?|d[ée]c(?:embre)?)\.?"
 DATE = re.compile(r"(?i)\b(?:1er|[0-3]?\d)\s+" + MOIS + r"\s+(?:19|20)\d{2}\b|\b[0-3]?\d[/.-][01]?\d[/.-](?:19|20)?\d{2}\b|\b(?:19|20)\d{2}-[01]\d-[0-3]\d\b")
 CIVILITE = re.compile(r"\b(?:M\.|Mme|Mlle|Monsieur|Madame|Mademoiselle|Ma[iî]tre|Me|Dr|Docteur|soci[ée]t[ée]|SAS|SARL|SA|SCI|SNC|EURL|SASU)\s+"
@@ -29,7 +28,8 @@ AVANT_REFERENCE = re.compile(r"(?i)(?:\bloi|d[ée]cret|ordonnance|arr[êe]t|d[é
 SIGLES = frozenset(('CA', 'TJ', 'CE', 'CC', 'CEDH', 'CJUE', 'CPH', 'TAE', 'TGI', 'TI', 'CPC', 'CPP', 'CGI', 'CJA', 'CSP', 'CSS', 'CCH', 'CRPA',
                     'RG', 'ECLI', 'JORF', 'UE', 'RGPD', 'TVA', 'SAS', 'SARL', 'SCI', 'SNC', 'EURL', 'SASU', 'CDI', 'CDD', 'CSE', 'URSSAF',
                     'CNIL', 'AMF', 'ACPR', 'INPI', 'EUIPO', 'OEB', 'CIV', 'COM', 'SOC', 'CRIM', 'ASS', 'PLEN', 'QPC', 'GAP', 'LCEN', 'LME',
-                    'IBAN', 'BIC', 'SIRET', 'SIREN', 'NIR', 'RCS', 'ARTICLE', 'ARTICLES', 'CODE', 'LOI', 'DECRET', 'DÉCRET', 'CASS', 'CIVIL', 'PENAL', 'PÉNAL', 'TRAVAIL', 'COMMERCE'))
+                    'IBAN', 'BIC', 'SIRET', 'SIREN', 'NIR', 'RCS', 'CAD', 'USD', 'NEQ', 'NAS', 'TPS', 'TVQ', 'CCQ', 'CPC', 'LRQ', 'RLRQ',
+                    'TAL', 'TAT', 'TAQ', 'CNESST', 'SAAQ', 'RAMQ', 'ARTICLE', 'ARTICLES', 'CODE', 'LOI', 'DECRET', 'DÉCRET', 'CASS', 'CIVIL', 'PENAL', 'PÉNAL', 'TRAVAIL', 'COMMERCE'))
 
 
 def pseudonymiser(config, texte):
@@ -48,7 +48,7 @@ def pseudonymiser(config, texte):
 
     try:   # 1. identités et numéros du pseudonymiseur commun (registre du cabinet et motifs) ; marqueurs rendus neutres
         from .pseudo540 import Pseudonymizer
-        ps = Pseudonymizer(config or {})
+        ps = Pseudonymizer(config or {}, montants=True)   # montants (euros, dollars) masqués avant les noms en capitales (« CAD »)
         sortie = ps.apply(texte)
         for cat, n in (ps.counts or {}).items():
             if n:
@@ -68,7 +68,8 @@ def pseudonymiser(config, texte):
 
     def capitales(m):
         mot = m.group(0)
-        if mot.upper() in SIGLES or mot.strip("'’-").upper() in SIGLES:
+        from .pseudo540 import NOT_NAMES
+        if mot.upper() in SIGLES or mot.strip("'’-").upper() in SIGLES or mot.upper() in NOT_NAMES:   # sigles et mots d'intitulé (COUR, DISTRICT…)
             return mot
         masques['PERSONNE'] = masques.get('PERSONNE', 0) + 1
         return '[PERSONNE]'

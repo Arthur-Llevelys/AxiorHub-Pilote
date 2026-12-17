@@ -88,5 +88,42 @@ class ChampsACompleter(unittest.TestCase):
         self.assertEqual([(c['code'], c['gravite']) for c in constats][:1], [('champs_a_completer', 'bloquant')])
 
 
+class Quebec(unittest.TestCase):
+    """5.6.124 (demande de l'avocat) : tribunaux et numéros de dossier québécois ; montants en dollars masqués."""
+
+    def test_tribunaux_et_numeros_de_dossier(self):
+        cas = {
+            'COUR SUPÉRIEURE\n(Chambre civile)\nDISTRICT DE MONTRÉAL\nN° : 500-17-123456-241':
+                ('Cour supérieure (chambre civile), district de Montréal', '500-17-123456-241'),
+            'Cour du Québec (chambre civile), district de Trois-Rivières — No 400-22-004567-259':
+                ('Cour du Québec (chambre civile), district de Trois-Rivières', '400-22-004567-259'),
+            "Cour d'appel du Québec — 200-09-010101-251": ("Cour d'appel du Québec", '200-09-010101-251'),
+            'TRIBUNAL ADMINISTRATIF DU LOGEMENT, dossier 750-12-000001-241': ('Tribunal administratif du logement', '750-12-000001-241'),
+        }
+        for texte, (officiel, numero) in cas.items():
+            with self.subTest(texte=texte):
+                r = PR.reperes([('Pièce.pdf', texte)])
+                self.assertEqual((r['juridiction_officielle'], r['rg']), (officiel, numero))
+
+    def test_district_inconnu_a_confirmer(self):
+        r = PR.reperes([('Pièce.pdf', 'Cour supérieure, district de Fictiveville\n500-17-123456-241')])
+        self.assertNotIn('juridiction', r)
+        self.assertTrue(r['instances_a_confirmer'])
+
+    def test_montants_en_dollars_et_numero_qc_masques(self):
+        from agent.pseudo540 import Pseudonymizer
+        from agent.requete_pseudo56124 import pseudonymiser
+        texte = ('Dossier 500-17-123456-241 : loyer de 12 000 $ par an, pénalité de 3 500,50 $ CA, frais de 1 200 CAD, US$ 5,000.00, '
+                 '800 dollars canadiens ; article 1619 C.c.Q., RLRQ, TAL.')
+        p = Pseudonymizer({}, known=[], montants=True)
+        sortie = p.apply(texte)
+        for interdit in ('500-17-123456-241', '12 000', '3 500,50', '1 200', '5,000.00', '800 dollars'):
+            self.assertNotIn(interdit, sortie)
+        self.assertEqual(p.restore(sortie), texte)                              # rétabli dans la réponse
+        requete = pseudonymiser({}, texte)['requete']
+        self.assertIn('article 1619 C.c.Q., RLRQ, TAL.', requete)
+        self.assertNotIn('12 000', requete)
+
+
 if __name__ == '__main__':
     unittest.main()

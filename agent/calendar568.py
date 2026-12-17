@@ -343,7 +343,7 @@ def _http(desk,target):
     return nextcloud_http(cfg['base_url'],cfg,timeout=30)
 
 
-def _dav_events(http,url,start,end,tz):
+def _dav_events(http,url,start,end,tz,ecartes=None):
     from .dav import D,C,parse_events
     fmt=lambda d:d.astimezone(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
     body=('<c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:getetag/><c:calendar-data><c:expand start="'+fmt(start)+'" end="'+fmt(end)+'"/></c:calendar-data></d:prop><c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT"><c:time-range start="'+fmt(start)+'" end="'+fmt(end)+'"/></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>')
@@ -355,7 +355,7 @@ def _dav_events(http,url,start,end,tz):
             if ' 200 ' not in ps.findtext(D+'status',''):continue
             data=ps.findtext('.//'+C+'calendar-data')
             if data is None:continue
-            for event in parse_events(data,tz):event['href']=r.findtext(D+'href','');out.append(event)
+            for event in parse_events(data,tz,ecartes=ecartes):event['href']=r.findtext(D+'href','');out.append(event)
             ok=True
         if not ok:raise Stop('agenda_lecture_partielle')
     return out
