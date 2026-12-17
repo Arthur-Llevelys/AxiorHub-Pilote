@@ -139,6 +139,10 @@ def p121u_essentiel(banc, s):
     banc.poser_presentation(None)                          # défaut du produit : « Essentiel » pour tous les comptes
     _semer(banc)
     s.context.add_init_script(FAUX_MICRO)
+    # 5.6.124 : l'apparition est notée dès qu'elle commence (l'attribut est retiré après 1,6 s ; sur une machine lente la page met plus longtemps à se calmer)
+    s.context.add_init_script("""(() => { window.__u121Entree = false;
+      const vu = () => { const r = document.documentElement; if (r && r.hasAttribute('data-u121-entree')) window.__u121Entree = true; };
+      new MutationObserver(vu).observe(document, {attributes: true, subtree: true, attributeFilter: ['data-u121-entree']}); })();""")
     p.set_viewport_size({'width': 1366, 'height': 768})
     s.connecter()
     _ouvrir(s, p)                                          # premier passage (cache du navigateur chaud pour la mesure)
@@ -314,7 +318,7 @@ def p121u_essentiel(banc, s):
     anim = p.evaluate("""() => document.getAnimations().filter(a => a.playState === 'running' && a.effect && a.effect.target && a.effect.target.closest &&
       a.effect.target.closest('.u121, #f120-avatar')).map(a => a.animationName || a.constructor.name)""")
     verifier(not anim, 'animations malgré « moins d’animations » : %s' % anim)
-    verifier(not p.evaluate('() => document.documentElement.hasAttribute("data-u121-entree")'), 'apparition malgré « moins d’animations »')
+    verifier(not p.evaluate('() => window.__u121Entree === true || document.documentElement.hasAttribute("data-u121-entree")'), 'apparition malgré « moins d’animations »')
     verifier(p.locator('#f120-avatar canvas.v117-visage').count() == 0, 'visage animé malgré « moins d’animations »')
     p.mouse.move(10, 10)
     p.wait_for_timeout(100)
@@ -324,9 +328,9 @@ def p121u_essentiel(banc, s):
     # ------------------------------------------------------------------ première ouverture de la session : apparition une fois, puis plus
     p.evaluate('() => sessionStorage.removeItem("axiorhub-u121-vu")')
     s.aller('/aujourdhui')
-    premiere = p.evaluate('() => document.documentElement.hasAttribute("data-u121-entree") || document.getAnimations().some(a => a.animationName === "u121-monte")')
+    premiere = p.evaluate('() => window.__u121Entree === true')
     s.aller('/aujourdhui')
-    seconde = p.evaluate('() => document.documentElement.hasAttribute("data-u121-entree") || document.getAnimations().some(a => a.animationName === "u121-monte")')
+    seconde = p.evaluate('() => window.__u121Entree === true || document.documentElement.hasAttribute("data-u121-entree")')
     verifier(premiere and not seconde, 'apparition : première ouverture %s, suivante %s (attendu : une seule fois)' % (premiere, seconde))
     s.propre('apparition une fois')
     verifier(banc.modele.nombre() == 0, 'le modèle a été appelé (%d)' % banc.modele.nombre())

@@ -74,6 +74,11 @@ def _serveur(desk, langue, genre, kokoro_ok):
     return None
 
 
+def _notes(*parties):
+    """5.6.124 : la raison du choix de voix (voix choisie dans une autre langue) d'abord, puis ce qui manque."""
+    return ' '.join(p for p in parties if p)
+
+
 def plan(desk, owner='cabinet', langue='fr', profil=None):
     """Voix de cette lecture : ``{'genre', 'langue', 'moteur': 'navigateur'|'serveur', 'provider', 'voice', 'note', 'robot'}``."""
     from . import assistant567
@@ -113,15 +118,15 @@ def plan(desk, owner='cabinet', langue='fr', profil=None):
         if provider == 'espeak':
             note = 'Voix de synthèse simple (eSpeak) : aucune voix naturelle %s n’est installée en %s. Paramètres › Voix pour en ajouter une.' % (
                 'd’homme' if genre == 'homme' else 'de femme' if genre == 'femme' else '', NOMS_LANGUES[langue])
-        return {**base, 'moteur': 'serveur', 'provider': provider, 'voice': voice, 'note': ' '.join(note.split()) or base['note']}
+        return {**base, 'moteur': 'serveur', 'provider': provider, 'voice': voice, 'note': _notes(base['note'], ' '.join(note.split()))}
     # aucune voix du bon genre sur l'installation : la voix par défaut lit, et on le dit (jamais en silence)
     if genre == 'homme':
         note = 'Aucune voix d’homme n’est installée en %s : voix par défaut utilisée. Paramètres › Voix pour en ajouter une.' % NOMS_LANGUES[langue]
     else:
         note = 'Aucune voix n’est installée en %s : voix par défaut utilisée. Paramètres › Voix pour en ajouter une.' % NOMS_LANGUES[langue] if langue != 'fr' else ''
     if choisi == 'brindille':
-        return {**base, 'moteur': 'navigateur', 'provider': 'brindille', 'voice': '', 'note': note or base['note']}
-    return {**base, 'moteur': 'serveur', 'provider': choisi, 'voice': str(cfg.get('voice') or ''), 'note': note or base['note']}
+        return {**base, 'moteur': 'navigateur', 'provider': 'brindille', 'voice': '', 'note': _notes(base['note'], note)}
+    return {**base, 'moteur': 'serveur', 'provider': choisi, 'voice': str(cfg.get('voice') or ''), 'note': _notes(base['note'], note)}
 
 
 def voix_espeak(plan_voix):

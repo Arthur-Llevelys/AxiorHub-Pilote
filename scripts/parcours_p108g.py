@@ -145,6 +145,7 @@ def p108g_agenda(banc, s):
     p.wait_for_selector('#ag97-editeur[open]')
     verifier(p.input_value(ed + 'select[name=duree]') == '90', 'P108g : la plage glissée ne donne pas 1 h 30')
     p.keyboard.press('Escape')
+    p.wait_for_selector('#ag97-editeur:not([open])', state='attached')   # 5.6.124 : sinon l'éditeur encore ouvert (1 h 30) est relu
     # clavier
     p.locator('.ag97-case[data-jour="%s"][data-minute="480"]' % lundi).focus()
     p.keyboard.press('ArrowRight')
