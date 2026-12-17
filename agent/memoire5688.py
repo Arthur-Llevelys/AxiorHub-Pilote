@@ -64,7 +64,7 @@ def reglages(desk):
         cap = int(desk.settings('memoire5688:plafond', PLAFOND_DEFAUT))
     except (TypeError, ValueError):
         cap = PLAFOND_DEFAUT
-    return {'actif': flag('actif', True), 'modele': flag('modele', False), 'auto': flag('auto', False), 'plafond': max(0, min(cap, PLAFOND_MAX))}
+    return {'actif': flag('actif', True), 'modele': flag('modele', True), 'auto': flag('auto', False), 'plafond': max(0, min(cap, PLAFOND_MAX))}
 
 
 def regler(desk, data, owner):

@@ -259,6 +259,10 @@ def p119n_local_strict(banc, s):
             d.setting('lawve:item:connector-axiorhub-justicelibre', {'id': 'connector-axiorhub-justicelibre', 'kind': 'connector', 'provider': 'justicelibre',
                                                                      'enabled': True, 'external_data_allowed': True, 'purposes': ['legal_analysis', 'hearing'],
                                                                      'last_test': {'status': 'ok', 'tool_specs': [{'name': 'search'}]}})
+            # 5.6.123 : en local strict, les bases de droit public (JusticeLibre…) restent admises par défaut (requête générique seulement) ;
+            # ce parcours éprouve le local strict SANS elles (case décochée par le cabinet) : aucun connecteur réseau
+            dp.enregistrer(d, {'mode': 'local_strict', 'perimetre': 'Serveur du cabinet', 'bases_juridiques': False,
+                               'version': dp.charger(d.c['state_dir'])['revision']}, 'admin@example.test')
         appeles = _modeles_appeles(banc)
         p.set_viewport_size({'width': 1920, 'height': 1080})
         s.connecter()

@@ -182,7 +182,7 @@ EXCLUES = {
 }
 FAMILLES_EXCLUES = ((re.compile(r'recus(\d|_|$)'), 'Reçus d’idempotence (réponses déjà rendues), sans contenu propre.'),
                     (re.compile(r'^live_'), 'Flux d’activité en temps réel (technique).'),
-                    (re.compile(r'^(connexion|microsoft56103_|liaison56103_|messagerie56120_|nextcloud56120_|transfert56120_)|oauth'), _SECRETS),   # 5.6.120 (S2, CX) : connexions messagerie Microsoft, Nextcloud (Login Flow v2), transfert poste → serveur
+                    (re.compile(r'^(connexion|microsoft56103_|liaison56103_|messagerie56120_|nextcloud56120_|caldav56123_|transfert56120_)|oauth'), _SECRETS),   # 5.6.120 (S2, CX) : connexions messagerie Microsoft, Nextcloud (Login Flow v2), transfert poste → serveur
                     (re.compile(r'^(delta56100_|reliability_)'), _TECHNIQUE),
                     (re.compile(r'cache'), _CACHE))
 

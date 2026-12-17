@@ -86,6 +86,11 @@ def read_secret(path):
     from . import portable
     if not p.is_file() or portable.too_open(p.stat().st_mode, 0o027):
         raise Stop('secret_absent_ou_permissions_trop_larges')
+    if portable.WINDOWS and os.name == 'nt':   # 5.6.123 : sous Windows, la vraie liste de contrôle d'accès (les bits POSIX n'y disent rien) ;
+        # relue seulement sur un vrai Windows (un essai qui simule Windows ailleurs n'a pas d'API de sécurité Windows)
+        from .diagnostic5634 import file_permission
+        if file_permission(p, True, 'windows').get('status') == 'error':   # DACL nulle, vide ou ouverte à un groupe large
+            raise Stop('secret_absent_ou_permissions_trop_larges')
     if p.stat().st_size>16384:raise Stop('secret_invalide')
     value = p.read_text(encoding='utf-8').strip()
     from .vault567 import decrypt

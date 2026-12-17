@@ -154,7 +154,11 @@ def _ecrire_meta(desk, owner, valeur):
 
 
 def url(desk):
-    return str(((desk.c.get('speech568') or {}).get('ma_voix_url')) or URL_DEFAUT).rstrip('/')
+    regle = (desk.c.get('speech568') or {}).get('ma_voix_url')
+    if not regle:   # 5.6.123 : serveur installé par AxiorHub sur ce poste (port choisi à l'installation)
+        from .chatterbox_poste56123 import url_locale
+        regle = url_locale(desk.c.get('state_dir'))
+    return str(regle or URL_DEFAUT).rstrip('/')
 
 
 # ------------------------------------------------------------------------------------------------ contrôle de l'extrait
@@ -699,16 +703,17 @@ def section_html(desk, prefix, owner, role):
               '<p class="m5-status" role="status" aria-live="polite" data-v122-etat></p></div>') % (
         ' hidden' if st['presente'] else '', 'Remplacer mon extrait' if st['presente'] else 'Enregistrer ma voix', points, e(ACCORD_CASE),
         int(DUREE_MIN), int(DUREE_MAX), e(TEXTE_A_LIRE))
-    corps += ('<details class="v94-guide"><summary>Installer le serveur Chatterbox (Windows)</summary><ol>'
-              '<li>Installez Docker Desktop, ou Python 3.11 avec uv.</li>'
-              '<li>Installez le serveur libre chatterbox-tts-api (licence AGPL-3.0) en suivant sa documentation, avec le modèle multilingue '
-              '(USE_MULTILINGUAL_MODEL=true), nécessaire pour le français.</li>'
-              '<li>Démarrez-le sur le port 4123 (http://127.0.0.1:4123) ; une carte graphique est recommandée : sur le processeur seul, '
-              'comptez plusieurs secondes par phrase.</li>'
-              '<li>Revenez ici : « Vérifier le serveur », puis enregistrez votre voix.</li></ol>'
-              '<p class="ax-muted">AxiorHub n’installe et ne lance rien lui-même. Chatterbox ajoute à chaque son produit un filigrane inaudible '
-              'qui permet de reconnaître une voix de synthèse. Guide complet : docs/MA-VOIX.md.</p>'
-              '<p class="v94-boutons"><button type="button" class="ax-btn ghost" data-v122-verifier>Vérifier le serveur</button></p></details>')
+    from .chatterbox_poste56123 import section_html as _cbx123   # 5.6.123 : installation par boutons sur ce poste
+    corps += _cbx123(desk, prefix, role)
+    corps += ('<details class="v94-guide"><summary>Installer autrement (Docker, autre ordinateur du cabinet)</summary><ol>'
+              '<li>Installez <a href="https://www.docker.com/products/docker-desktop/" target="_blank" rel="noopener noreferrer">Docker Desktop</a>, '
+              'puis le serveur libre <a href="https://github.com/travisvn/chatterbox-tts-api" target="_blank" rel="noopener noreferrer">'
+              'chatterbox-tts-api</a> (licence AGPL-3.0) avec le modèle multilingue (USE_MULTILINGUAL_MODEL=true), nécessaire pour le français.</li>'
+              '<li>Démarrez-le sur le port 4123 ; sur un autre ordinateur, indiquez son adresse dans le réglage « Serveur Chatterbox de Ma voix » '
+              '(Moteurs de voix). Une carte graphique est recommandée : sur le processeur seul, comptez plusieurs secondes par phrase.</li></ol>'
+              '<p class="ax-muted">Guide complet : docs/MA-VOIX.md.</p></details>'
+              '<p class="v94-boutons"><button type="button" class="ax-btn ghost" data-v122-verifier>Vérifier le serveur</button></p>'
+              '<script defer src="%s/static/v56123-chatterbox.js"></script>' % e(prefix))
     return ('<section class="v94-voix v122-ma-voix" id="v122-ma-voix" aria-labelledby="v122-titre" data-v122-ma-voix data-v122-version="%d" '
             'data-v122-duree-min="%d" data-v122-duree-max="%d" data-v122-taux="%d"><h2 id="v122-titre">Ma voix (voix clonée)</h2>%s'
             '<p class="m5-status" role="status" aria-live="polite" data-v122-statut></p></section>') % (

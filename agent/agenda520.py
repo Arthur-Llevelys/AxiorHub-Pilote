@@ -20,7 +20,7 @@ SETTING = 'agenda520:edit_personal'
 
 
 def enabled(desk):
-    return bool(desk.settings(SETTING, False))
+    return bool(desk.settings(SETTING, True))   # 5.6.123 : activé par défaut (décision de l’avocat du 17 décembre 2026)
 
 
 def set_enabled(desk, value):

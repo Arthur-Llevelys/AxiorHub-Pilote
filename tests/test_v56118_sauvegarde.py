@@ -439,7 +439,7 @@ class Chargement(unittest.TestCase):
         self.assertEqual(web440.STATIC.get('/static/v56118-sauvegarde.js'), 'text/javascript')
         self.assertEqual(web440.STATIC.get('/static/v56118-sauvegarde.css'), 'text/css')
         self.assertIn('v56118-sauvegarde.css', shell501.BUNDLE)
-        self.assertEqual(shell501.BUNDLE[-1], 'v56113-epure.css')
+        self.assertEqual(shell501.BUNDLE[-2:], ('v56113-epure.css', 'v56123-apple.css'))   # 5.6.123 : « Façon Apple » complète « Épuré »
         self.assertIn('/* ==== v56118-sauvegarde.css ==== */', (STATIC / 'app520.css').read_text(encoding='utf-8'))
         helpers = (ROOT / 'agent' / 'ui_helpers.py').read_text(encoding='utf-8')
         self.assertLess(helpers.index('/static/v56118-sauvegarde.js'), helpers.index('/static/v5628.js'))   # avant les zones

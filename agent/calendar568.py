@@ -40,6 +40,12 @@ def targets(desk,owner,private=False):
     return out
 
 
+def _boucle(hote):
+    """5.6.123 : hôte de cette machine (``localhost``, ``127.0.0.0/8``, ``::1``) — seul cas où un agenda CalDAV peut être joint en HTTP."""
+    from .caldav56123 import boucle
+    return boucle(hote)
+
+
 def nextcloud_url(desk,url):
     """Valide une cible sans lire le secret lors de l'affichage des paramètres."""
     from .dav import DAV
@@ -72,7 +78,7 @@ def save_target(desk,data,owner):
     else:
         url=str(data.get('url') or cfg.get('url') or '').rstrip('/')+'/'
         parts=urlsplit(url)
-        if parts.scheme!='https' or not parts.hostname or parts.username or parts.password or parts.query or parts.fragment or '..' in parts.path.split('/'):raise Stop('url_agenda_invalide')
+        if not (parts.scheme=='https' or (parts.scheme=='http' and provider=='caldav' and _boucle(parts.hostname))) or not parts.hostname or parts.username or parts.password or parts.query or parts.fragment or '..' in parts.path.split('/'):raise Stop('url_agenda_invalide')   # 5.6.123 : HTTP admis pour un serveur CalDAV de cette machine seulement
         cfg['url']=url
         if provider=='nextcloud':
             if url not in {nextcloud_url(desk,u) for u in desk.c.get('calendar',{}).get('urls',[])}:raise Stop('agenda_nextcloud_non_autorise')

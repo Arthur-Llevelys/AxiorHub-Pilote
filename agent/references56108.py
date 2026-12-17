@@ -525,8 +525,8 @@ class ConnecteursProduit:
         self.desk, self.matter, self.purpose = desk, str(matter or ''), purpose
 
     def disponible(self):
-        from .selection_sources5697 import local_strict
-        if local_strict(self.desk):
+        from .selection_sources5697 import motif_juridique
+        if motif_juridique(self.desk):   # 5.6.123 : en local strict, bases de droit public admises par la politique (requête générique)
             return False, 'mode local strict : aucune recherche externe, les textes non fournis restent à vérifier'
         from .juridique5649 import connectors
         try:
@@ -906,8 +906,8 @@ def besoins_vers_outils(desk, owner, role, question, matter, model, tools):
     """``connexions5652.agent_research`` pour un petit modèle : aucun nom d'outil ne lui est transmis. Il exprime des besoins (schéma fermé) ;
     le programme choisit l'outil de lecture vérifié correspondant et l'exécute par le chemin existant (``call_tool``). Mode local strict :
     aucune requête. Les sources rendues ne portent ni nom d'outil ni nom de connecteur."""
-    from .selection_sources5697 import local_strict
-    if local_strict(desk) or not tools:
+    from .selection_sources5697 import motif_juridique
+    if motif_juridique(desk) or not tools:   # 5.6.123 : bases de droit public admises en local strict ; requête neutre, contrôlée par call_tool
         return []
     from .juridique5649 import neutral_query
 

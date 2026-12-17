@@ -22,6 +22,12 @@ MENU_390 = """() => { const nav = document.querySelector('nav.ws-primary'); cons
           nav_defile: nav.scrollWidth > nav.clientWidth + 1, lignes: new Set(liens.map(a => Math.round(a.getBoundingClientRect().top))).size}; }"""
 
 
+def _facteur():
+    """5.6.123 : délais × AXIORHUB_FACTEUR_DELAI (machine d'essai lente)."""
+    from parcours_delai import facteur
+    return facteur()
+
+
 def _nav():
     import __main__ as nav
     return nav
@@ -95,7 +101,7 @@ def p100_relecture(banc, s):
         if n < 9:
             p.wait_for_function("(s) => { const h = document.querySelector('[data-ax100-sujet]'); return h && h.textContent.trim() && h.textContent !== s; }",
                                 arg=sujet, timeout=10000)
-    p.wait_for_function("() => { const v = document.querySelector('[data-ax100-vide]'); return v && !v.hidden; }", timeout=30000)   # 5.6.122 : machine d'essai lente
+    p.wait_for_function("() => { const v = document.querySelector('[data-ax100-vide]'); return v && !v.hidden; }", timeout=int(30000 * _facteur()))   # 5.6.122 : machine d'essai lente ; 5.6.123 : × facteur de délai
     verifier(p.evaluate("performance.getEntriesByType('navigation').length") == avant and not p.evaluate('sessionStorage.getItem("p100")'),
              'un document a été rechargé entre deux décisions')
     with banc.desk() as d:
@@ -114,7 +120,8 @@ def p100_relecture(banc, s):
     menu = p.evaluate(MENU_390)
     print('    P100r menu à 390 px : %r' % menu)
     verifier(menu['ordre'][:3] == ['/aujourdhui', '/a-relire', '/courriels'], 'ordre du menu inattendu : %r' % menu['ordre'])
-    verifier(len(menu['ordre']) <= 8 and not menu['deborde'] and menu['nav_defile'] is False, 'menu replié qui déborde à 390 px : %r' % menu)
+    # 5.6.123 : « Discussions IA » épinglée par défaut (demande de l'avocat) : 9 entrées, sur deux lignes au plus, sans débordement
+    verifier(len(menu['ordre']) <= 9 and menu['lignes'] <= 2 and not menu['deborde'] and menu['nav_defile'] is False, 'menu replié qui déborde à 390 px : %r' % menu)
     # menu déplié à 390 px, entrée active « À relire » puis « Messagerie instantanée » (libellés les plus longs) : rien ne déborde
     p.locator('#ws-sidebar-toggle').click()
     for chemin in ('/a-relire', '/messagerie'):

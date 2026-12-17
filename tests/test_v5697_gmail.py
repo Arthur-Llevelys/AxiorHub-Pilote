@@ -675,8 +675,8 @@ class C04Projet(Base):
             gm.modifier(self.desk, CLAIRE, out['projet'], v['version'], {'texte': 'Bien reçu, merci.'})
             self.assertTrue(gm.preparer(self.desk, CLAIRE, self.lignes()[0]['mail_key'])['deja'])   # un seul projet par message
         v = gm.vue_projet(self.desk, CLAIRE, out['projet'])
-        self.assertEqual(v['releve']['a'], ['camille.martin@example.test'])  # réponse à tous désactivée par défaut
-        self.assertEqual(v['releve']['cc'], [])
+        self.assertEqual(v['releve']['a'], ['camille.martin@example.test'])
+        self.assertEqual(v['releve']['cc'], ['bernard@example.test'])       # 5.6.123 : réponse à tous activée par défaut (jamais soi-même)
         self.assertEqual(v['releve']['objet'], 'Re: Bordereau KERVILAC')
         self.assertEqual(v['etat'], 'local')
         self.assertEqual(self.lignes()[0]['statut'], 'reponse_prete')
@@ -849,6 +849,8 @@ class C04Projet(Base):
 # ------------------------------------------------------------------------------------------------ C07 : non-régression, isolation, option
 class C07NonRegression(Base):
     def test_C07_fournisseur_desactive_par_defaut(self):
+        self.assertTrue(gm.actif(self.desk))                                # 5.6.123 : activé par défaut…
+        gm.regler(self.desk, 'administrateur', False)                       # … désactivé par l'administrateur : rien ne part
         self.assertFalse(gm.actif(self.desk))
         from agent import gmail_web5697
         self.assertIn('désactivé', gmail_web5697.section_html(self.desk, '/p', CLAIRE, 'avocat'))

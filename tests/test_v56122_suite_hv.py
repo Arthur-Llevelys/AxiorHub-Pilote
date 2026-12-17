@@ -89,7 +89,8 @@ class Cession(h.Base):
 
     def test_revision_word_et_note(self):
         rid,v,data=self.preparer()
-        self.assertNotIn('995',json.dumps(v['effet']['cession']))
+        # 5.6.123 : sans les identifiants aléatoires (hexadécimal), qui peuvent contenir « 995 » par hasard
+        self.assertNotIn('995',json.dumps({k:x for k,x in v['effet']['cession'].items() if k not in ('id','piece_version')}))
         self.assertNotIn('995',v['courriel']['corps'])
         self.assertIn('950 000 €',v['courriel']['corps'])
         ps=[p for p in v['effet']['passages'] if p.get('calcul')]

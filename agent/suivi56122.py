@@ -33,6 +33,72 @@ DECISION = re.compile(r'\b(jugement|arret|ordonnance|decision|sentence)\b')
 ACCORD = re.compile(r'\b(protocole|transaction|accord|contrat|avenant|cession|pacte)\b')
 SIGNE = re.compile(r'\b(signe|signee|signes|signees|signature)\b')
 DISPOSITIF = re.compile(r'par ces motifs|statuant publiquement|dispositif')
+# 5.6.123 (constat de l'avocat : « Préparer les suites » proposé pour des jugements de 2011 et 2014, dossiers terminés depuis dix ans, 1 119
+# lignes) : Aujourd'hui ne propose de préparer les suites que d'un acte RÉCENT d'un dossier VIVANT. Un acte ancien reste préparable depuis
+# l'onglet Juridiction du dossier (« Suites et exécution »).
+ACTE_RECENT_JOURS = 365            # date du fichier et, si elle se lit, date la plus récente écrite dans l'acte
+DOSSIER_ACTIF_JOURS = 730          # dossier sans aucun document modifié depuis deux ans : en sommeil
+MOIS_FR = {'janvier': 1, 'fevrier': 2, 'mars': 3, 'avril': 4, 'mai': 5, 'juin': 6, 'juillet': 7, 'aout': 8, 'septembre': 9, 'octobre': 10,
+           'novembre': 11, 'decembre': 12}
+DATE_NUM = re.compile(r'\b(\d{1,2})[/.-](\d{1,2})[/.-]((?:19|20)\d{2})\b')
+DATE_ISO = re.compile(r'\b((?:19|20)\d{2})-(\d{2})-(\d{2})\b')
+DATE_LETTRES = re.compile(r'\b(\d{1,2})(?:er)?\s+(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)\s+((?:19|20)\d{2})\b')
+
+
+def date_de_l_acte(texte):
+    """Date la plus récente écrite au début ou à la fin de l'acte (en-tête, dispositif, signature) ; ``None`` si aucune ne se lit."""
+    zone = _plier(str(texte or '')[:5000] + ' ' + str(texte or '')[-3000:])
+    vues = []
+    for j, m, a in DATE_NUM.findall(zone):
+        vues.append((int(a), int(m), int(j)))
+    for a, m, j in DATE_ISO.findall(zone):
+        vues.append((int(a), int(m), int(j)))
+    for j, mois, a in DATE_LETTRES.findall(zone):
+        vues.append((int(a), MOIS_FR[mois], int(j)))
+    dates = []
+    for a, m, j in vues:
+        try:
+            dates.append(date(a, m, j))
+        except ValueError:
+            continue
+    dates = [d for d in dates if d <= date.today()]
+    return max(dates) if dates else None
+
+
+def _jour_fichier(modifie):
+    """Date du fichier : ISO (index local) ou RFC 1123 (« getlastmodified » de WebDAV : « Wed, 16 Dec 2026 10:00:00 GMT »)."""
+    s = str(modifie or '').strip()
+    try:
+        return date.fromisoformat(s[:10])
+    except ValueError:
+        pass
+    try:
+        from email.utils import parsedate_to_datetime
+        return parsedate_to_datetime(s).date()
+    except (TypeError, ValueError, IndexError):
+        return None
+
+
+def dossier_vivant(desk, matter, docs=None):
+    """Faux pour un dossier archivé (clôture) ou sans aucun document modifié depuis ``DOSSIER_ACTIF_JOURS``."""
+    try:
+        from .cloture5697 import est_archive
+        if est_archive(desk, matter):
+            return False
+    except Exception:   # noqa: BLE001 — état de clôture illisible : on s'en tient à l'activité
+        pass
+    jours = [j for j in (_jour_fichier(m) for _p, _e, m, _t in (docs if docs is not None else _docs(desk, matter))) if j]
+    return bool(jours) and (date.today() - max(jours)).days <= DOSSIER_ACTIF_JOURS
+
+
+def acte_recent(modifie, texte):
+    """Vrai si le fichier ET la date écrite dans l'acte (quand elle se lit) ont moins de ``ACTE_RECENT_JOURS``."""
+    j, d = _jour_fichier(modifie), date_de_l_acte(texte)
+    if j is None and d is None:
+        return False                      # aucune date lisible : rien n'est proposé ici (l'onglet Juridiction reste ouvert)
+    return all((date.today() - x).days <= ACTE_RECENT_JOURS for x in (j, d) if x is not None)
+
+
 MESSAGES = {'suivi_document_inconnu': 'Ce document n’est plus proposé : rechargez la page.',
             'suivi_obligation_introuvable': 'Obligation introuvable ou sans condition en attente.',
             'suivi_evenement_requis': 'Indiquez la date de l’événement et sa source (courrier, procès-verbal, accusé…).'}
@@ -72,13 +138,19 @@ def _docs(desk, matter):
         return []
 
 
-def candidats(desk, matter):
-    """Décisions et accords signés du dossier sans suite pour leur version actuelle."""
+def candidats(desk, matter, recents=False):
+    """Décisions et accords signés du dossier sans suite pour leur version actuelle. 5.6.123 : ``recents`` (Aujourd'hui) : actes récents
+    d'un dossier vivant seulement (``acte_recent``, ``dossier_vivant``)."""
     from . import suites56109
     suites56109.ensure_schema(desk)
     ouvertes = {(r['document'], r['document_version']) for r in desk.db.execute('SELECT document, document_version FROM suites56109 WHERE matter=?', (matter,))}
     out = []
-    for chemin, etag, modifie, texte in _docs(desk, matter):
+    docs = _docs(desk, matter)
+    if recents and not dossier_vivant(desk, matter, docs):
+        return out
+    for chemin, etag, modifie, texte in docs:
+        if recents and not acte_recent(modifie, texte):
+            continue
         version = etag or modifie
         if not version or not texte.strip():
             continue
@@ -185,7 +257,7 @@ def prochaines(desk, acteur, limite=LIMITE):
             attente.append({'genre': 'condition', 'jour': '', 'retard': False, 'titre': o['passage'], 'oid': o['id'],
                             'detail': 'En attente de son événement : %s' % (o['fait_generateur'] or o['condition_depart']), 'matter': mid,
                             'survenu': bool(o['fait_generateur'])})
-        for c in candidats(desk, mid):
+        for c in candidats(desk, mid, recents=True):   # 5.6.123 : actes récents de dossiers vivants
             a_preparer.append({'genre': 'preparer', 'jour': '', 'retard': False, 'titre': c['nom'], 'document': c['document'], 'matter': mid,
                                'detail': ('Nouvelle version d’un acte déjà suivi' if c['nouvelle_version'] else
                                           ('Décision au dossier, sans suite' if c['kind'] == 'decision' else 'Accord signé au dossier, sans suite'))})

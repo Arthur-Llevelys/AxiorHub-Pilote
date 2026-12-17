@@ -125,7 +125,8 @@ class Base(unittest.TestCase):
         self.originaux = {p: hashlib.sha256(p.read_bytes()).hexdigest() for p in self.d.rglob('*') if p.is_file()}
 
     def mission(self, cle='conclusions-essai-0001'):
-        return taches5614.create(self.desk, {'instruction': DEMANDE, 'matter': MID, 'parcours': 'conclusions', 'request_key': cle.ljust(20, 'x')}, AVOCAT)
+        return taches5614.create(self.desk, {'instruction': DEMANDE, 'matter': MID, 'parcours': 'conclusions', 'request_key': cle.ljust(20, 'x'),
+                                          'approfondie': True}, AVOCAT)   # 5.6.123 : chaîne complète avec la recherche approfondie, demandée
 
     def tourner(self, ident, tours=14):
         for _ in range(tours):

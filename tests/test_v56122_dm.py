@@ -258,9 +258,10 @@ class HotesOfficiels(unittest.TestCase):
     """5.6.122 (lot DM, suite) : vérification officielle d'une citation pour les droits pratiqués ; sources non confirmées exclues."""
     def test_hotes_espagnol_et_quebecois(self):
         from agent.legal_research import _host_allowed
-        for hote in ('www.boe.es', 'boe.es', 'www.legisquebec.gouv.qc.ca', 'laws-lois.justice.gc.ca', 'www.legifrance.gouv.fr'):
+        for hote in ('www.boe.es', 'boe.es', 'www.legisquebec.gouv.qc.ca', 'laws-lois.justice.gc.ca', 'www.legifrance.gouv.fr',
+                     'www.poderjudicial.es', 'www.finlex.fi'):                 # 5.6.123 : CENDOJ et Finlex admis (conditions vérifiées par l'avocat)
             self.assertTrue(_host_allowed(hote), hote)
-        for hote in ('www.poderjudicial.es', 'www.finlex.fi', 'boe.es.example.test', 'exemple-boe.es'):
+        for hote in ('boe.es.example.test', 'exemple-boe.es', 'finlex.fi.example.test'):
             self.assertFalse(_host_allowed(hote), hote)
         self.assertTrue(_host_allowed('www.poderjudicial.es', ('poderjudicial.es',)))   # ajout explicite du cabinet
 

@@ -1,0 +1,91 @@
+{
+ "version": "5.6.123",
+ "base": "5.6.122",
+ "date_utc": "2026-12-17T00:00:00+00:00",
+ "demande": "5.6.123 : missions plus courtes et actes simples, contester une prémisse, bases juridiques en mode local strict, correctifs du cahier (pièces, références, ressort, suivi des modifications Word, secret PISTE sous Windows), Discussions IA en direct, agenda en glisser-déplacer, style « Façon Apple », Chatterbox installé par boutons, catalogue des packs et propositions, fonctions activées par défaut avec le tableau « Fonctions désactivées », agendas CalDAV de tout fournisseur.",
+ "regression": {
+  "command": "scripts/tests-paralleles.py -j 4 (Windows : PYTHONUTF8=1, PYTHONPATH=shim ; Linux : conteneur python:3.12, umask 022)",
+  "platform": "Windows 11 et Linux (Python 3.12) ; GitHub Actions (Ubuntu, Windows, macOS)",
+  "total": 14060,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 269,
+  "remarque": "Validation allégée (règle en vigueur depuis la 5.6.113). Suite complète Linux sur 73fe302 : 14 060 tests, deux échecs propres à l'environnement corrigés en b1ec73c (contrôle de la liste d'accès Windows d'un secret lancé seulement sur un vrai Windows ; essai Piper indépendant d'onnxruntime) et relancés sous Linux et Windows. Suite complète Windows sur f39fcc6 (13 977 tests) puis sur l'état d'avant les défauts activés (44 adaptations, toutes faites) ; modules liés relancés après chaque correctif (3 368 tests pour les corrections des parcours). GitHub : suites principale et depuis l'archive vertes (essai 0b65986 = dev 6a5efbe, run 50046510460)."
+ },
+ "lots": [
+  {
+   "id": "MISSIONS",
+   "titre": "Missions plus courtes : actes de procédure et actes de société simples (six étapes, pièces lues d'abord), conclusions sans recherche approfondie sauf demande, aucune question avant lecture",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P118"
+  },
+  {
+   "id": "PREMISSE",
+   "titre": "Contester une prémisse : règle du cadrage de tout travail de fond, repérage sans IA dans « Confiez un travail »",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires"
+  },
+  {
+   "id": "LOCAL-STRICT",
+   "titre": "Bases de droit public consultables en mode local strict (requête générique seulement ; case pour l'isolement complet)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P119n"
+  },
+  {
+   "id": "CAHIER",
+   "titre": "Correctifs du cahier : pièces, références CA/RG, ressort, suivi des modifications Word activé, Aujourd'hui sans décalage, secret PISTE protégé sous Windows",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P121u (CLS < 0,001)"
+  },
+  {
+   "id": "INTERFACE",
+   "titre": "Discussions IA en direct et épinglées, agenda en glisser-déplacer, style « Façon Apple »",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours"
+  },
+  {
+   "id": "VOIX",
+   "titre": "Chatterbox installé par boutons (versions et empreintes figées), installateur Windows refusé sans Piper",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P122h",
+   "manque": "installation réelle de Chatterbox non essayée sur un poste du cabinet"
+  },
+  {
+   "id": "PACKS",
+   "titre": "Catalogue signé des packs de droit (release « packs-de-droit ») et « Proposer une modification » (rien n'est envoyé par AxiorHub)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; banc --distribution"
+  },
+  {
+   "id": "DEFAUTS",
+   "titre": "Fonctions activées par défaut (socle élargi, IA externe avec garde-fous, Gmail, Google, Bland, sources étrangères…) et tableau « Fonctions désactivées » ; salons Talk désactivés par défaut",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours (21 adaptés)"
+  },
+  {
+   "id": "CALDAV",
+   "titre": "Agendas CalDAV de tout fournisseur (iCloud, Fastmail, mailbox.org, autre) : découverte, HTTPS sauf serveur local, identifiants jamais vers un autre domaine",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (faux serveurs CalDAV)",
+   "manque": "non essayé avec un vrai compte iCloud, Fastmail ou mailbox.org"
+  }
+ ],
+ "linux": "Suite complète dans un conteneur Python 3.12 sur 73fe302 : 14 060 tests, deux échecs propres à l'environnement corrigés en b1ec73c. GitHub Actions (Ubuntu), essai 0b65986 = dev 6a5efbe, run 50046510460 : suites principale et depuis l'archive, migrations sous root, six horloges et tests de l'ExApp.",
+ "navigateur": "Banc complet sous Chromium dans GitHub Actions (run 50046510460). L'essai 1 (run 50020433524) avait relevé 21 parcours sur 287 : défauts activés non pris en compte et deux vrais défauts d'affichage (en-tête d'Aujourd'hui avec les détails techniques, onglets de Courriels), corrigés en c2960f9 et 6a5efbe ; les parcours corrigés rejoués sous Edge sur le poste. P100r reste intermittent sur la machine d'essai (réussi à la relance).",
+ "paquets": "Paquets Windows et macOS (Apple Silicon et Intel) construits et démarrés par GitHub Actions (run 50046510460) ; paquets .deb (serveur et poste), installateur et archive Windows construits localement, empreintes vérifiées.",
+ "changements_de_comportement": [
+  "De nombreuses fonctions sont activées par défaut ; le tableau « Fonctions désactivées » (Paramètres › Démarrer) dit pourquoi les autres ne le sont pas et permet de les activer.",
+  "Les salons Talk des rendez-vous restent désactivés par défaut (ils demandent Nextcloud).",
+  "Les détails techniques sont affichés par défaut (Mon compte permet de revenir au mode simple).",
+  "En mode local strict, les bases de droit public restent consultables par des requêtes génériques, sauf case décochée par le cabinet.",
+  "Les conclusions ne lancent plus la recherche approfondie sans qu'elle soit demandée.",
+  "La vie privée au Canada n'est relue automatiquement que pour un cabinet qui pratique un droit canadien."
+ ],
+ "limites": [
+  "Pilotage de l'ordinateur, appels à l'avocat, adaptateurs Finlex et CENDOJ : prévus pour la 5.6.124.",
+  "Commandes de l'IA des éditeurs Craft laissées désactivées (commandes non conformes aux applications réelles).",
+  "Agendas CalDAV, Chatterbox par boutons : essayés contre des services simulés seulement.",
+  "Bland : l'adresse MCP est filtrée par Cloudflare depuis certains réseaux (constat du 17 décembre 2026) ; passage par l'API classique prévu en 5.6.124.",
+  "Parcours P100r (fin de file d'« À relire ») intermittent sur une machine lente."
+ ]
+}

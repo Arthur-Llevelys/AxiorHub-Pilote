@@ -29,44 +29,42 @@ AxiorHub n'installe et ne lance rien lui-même : il se contente d'appeler ce ser
 - **Filigrane.** Chatterbox (Resemble AI, licence MIT) marque chaque son qu'il produit d'un filigrane inaudible, qui permet de reconnaître
   une voix de synthèse.
 
-## Installer le serveur Chatterbox sous Windows
+## Installer le serveur Chatterbox sur ce poste (5.6.123 : par boutons)
 
-Serveur conseillé : **chatterbox-tts-api** (projet libre `travisvn/chatterbox-tts-api`, licence AGPL-3.0, service séparé d'AxiorHub).
-Il écoute par défaut sur le port **4123**. Le **modèle multilingue** est nécessaire pour le français (`USE_MULTILINGUAL_MODEL=true`,
-valeur par défaut des versions récentes).
+Paramètres › Voix › Ma voix › **Installer Chatterbox sur ce poste** (administrateur ; Windows 64 bits, Ubuntu 64 bits, Mac Apple Silicon) :
 
-Matériel : une **carte graphique NVIDIA** est fortement recommandée. Sur le processeur seul, comptez plusieurs secondes par phrase ;
-le projet signale aussi que le modèle multilingue peut ne pas fonctionner sans carte graphique (CUDA) : vérifiez sa documentation à la
-date de l'installation.
+1. **Préparer l'installation** : récapitulatif — outil `uv` (Astral), serveur libre **chatterbox-tts-api** (`travisvn/chatterbox-tts-api`,
+   AGPL-3.0) et moteur multilingue (`travisvn/chatterbox-multilingual`, MIT), à des versions figées ; carte graphique NVIDIA trouvée ou
+   non ; espace nécessaire (environ 6 Go sur le processeur, 12 Go avec une carte NVIDIA) et espace libre. Rien n'est téléchargé à cette
+   étape.
+2. **Installer** : en arrière-plan, AxiorHub télécharge les trois archives depuis GitHub et ne garde chacune que si son empreinte SHA-256
+   est celle qu'il connaît ; il installe Python 3.11 et les bibliothèques avec `uv` (PyTorch avec CUDA si une carte NVIDIA est présente),
+   tout dans son propre dossier : ni Docker, ni Git, ni droit d'administrateur du système. Comptez de longues minutes.
+3. Le serveur démarre ensuite avec AxiorHub, sur ce poste seulement (`127.0.0.1`, port 4123 ou le suivant libre). Le **premier démarrage
+   télécharge le modèle multilingue** depuis Hugging Face (plusieurs gigaoctets) : patientez, puis **Vérifier le serveur**.
+   **Arrêter le serveur** / **Démarrer le serveur** (avocat ou administrateur) ; AxiorHub le relance au plus cinq fois en dix minutes.
 
-### Option 1 : Docker Desktop (recommandée)
+Matériel : une **carte graphique NVIDIA** est fortement recommandée. Sur le processeur seul, comptez plusieurs secondes par phrase.
 
-1. Installez Docker Desktop pour Windows (avec WSL 2), puis redémarrez si demandé.
-2. Téléchargez le projet (`git clone https://github.com/travisvn/chatterbox-tts-api`, ou l'archive ZIP depuis GitHub), puis ouvrez
-   un terminal dans son dossier.
-3. Copiez le fichier d'exemple `.env.example.docker` en `.env` et vérifiez qu'il contient `USE_MULTILINGUAL_MODEL=true`.
-4. Démarrez le serveur avec le fichier Docker Compose adapté à votre machine, par exemple :
-   - carte graphique NVIDIA : `docker compose -f docker/docker-compose.uv.gpu.yml up -d`
-   - processeur seul : `docker compose -f docker/docker-compose.cpu.yml up -d`
-5. Le premier démarrage télécharge le modèle (plusieurs gigaoctets) : suivez-le avec `docker logs chatterbox-tts-api -f`.
+## Installer autrement (Docker, autre ordinateur du cabinet)
 
-Les voix enregistrées sont gardées dans le volume Docker `chatterbox-voices`.
+Serveur : **chatterbox-tts-api** (licence AGPL-3.0), port **4123**, **modèle multilingue** pour le français (`USE_MULTILINGUAL_MODEL=true`).
 
-### Option 2 : Python
-
-1. Installez Python 3.11 et l'outil `uv` (documentation de uv pour Windows).
-2. Téléchargez le projet comme ci-dessus, puis dans son dossier : `uv sync`.
-3. Copiez `.env.example` en `.env`, vérifiez `USE_MULTILINGUAL_MODEL=true` et `PORT=4123`.
-4. Démarrez : `uv run main.py`.
+1. Installez [Docker Desktop](https://www.docker.com/products/docker-desktop/) (avec WSL 2 sous Windows), puis téléchargez le projet depuis
+   [GitHub](https://github.com/travisvn/chatterbox-tts-api) et ouvrez un terminal dans son dossier.
+2. Copiez `.env.example.docker` en `.env` et vérifiez `USE_MULTILINGUAL_MODEL=true`.
+3. Démarrez : carte NVIDIA `docker compose -f docker/docker-compose.uv.gpu.yml up -d` ; processeur seul
+   `docker compose -f docker/docker-compose.cpu.yml up -d`. Le premier démarrage télécharge le modèle (`docker logs chatterbox-tts-api -f`).
+4. Sur un autre ordinateur du cabinet, indiquez son adresse dans « Serveur Chatterbox de Ma voix » (Moteurs de voix).
 
 Gardez le serveur **sur ce poste** (`127.0.0.1`) ou sur le réseau du cabinet ; ne l'exposez jamais sur Internet (il n'a pas
 d'authentification).
 
 ## Brancher AxiorHub
 
-1. Paramètres › Voix › Moteurs de voix : le réglage « Serveur Chatterbox de Ma voix » vaut `http://127.0.0.1:4123` par défaut.
-   Changez-le seulement si le serveur est sur une autre machine du cabinet (par exemple `http://192.168.1.20:4123`).
-2. Paramètres › Voix › Ma voix : « Installer le serveur Chatterbox » › **Vérifier le serveur**.
+1. Serveur installé par boutons : rien à régler (AxiorHub utilise son adresse). Sinon, Paramètres › Voix › Moteurs de voix : le réglage
+   « Serveur Chatterbox de Ma voix » vaut `http://127.0.0.1:4123` par défaut (par exemple `http://192.168.1.20:4123` sur un autre ordinateur).
+2. Paramètres › Voix › Ma voix : **Vérifier le serveur**.
 3. Lisez l'accord, cochez la case, puis **Commencer l'enregistrement** et lisez le texte affiché, d'une voix naturelle, dans une pièce
    calme. L'enregistrement s'arrête seul à 30 secondes ; « Arrêter » le termine avant (10 secondes au moins).
 4. **Réécouter**, puis **Enregistrer ma voix** : l'extrait est gardé sur ce poste et envoyé au serveur Chatterbox.

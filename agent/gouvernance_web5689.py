@@ -216,7 +216,7 @@ def _section_politique(desk):
     alerte = ''
     if not etat['lisible']:
         alerte = '<div role="alert"><p><strong>%s</strong></p><p>Choisissez une politique ci-dessous ou restaurez la dernière sauvegarde : tant qu’elle reste illisible, aucun nouvel envoi n’est fait.</p></div>' % e(etat['message'])
-        etat = {'mode': '', 'explicite': False, 'libelle': 'Illisible', 'revision': 0, 'perimetre': '', 'regions_admises': [], 'categories_fermees': [], 'qualite_minimale': dp.DEFAUT_QUALITE, 'repli_externe': False, 'confidentiel_local': False}
+        etat = {'mode': '', 'explicite': False, 'libelle': 'Illisible', 'revision': 0, 'perimetre': '', 'regions_admises': [], 'categories_fermees': [], 'qualite_minimale': dp.DEFAUT_QUALITE, 'repli_externe': False, 'confidentiel_local': False, 'bases_juridiques': True}
     options = ''.join('<option value="%s"%s>%s</option>' % (m, ' selected' if etat['mode'] == m and etat['explicite'] else '', e(dp.LIBELLES_MODE[m])) for m in dp.MODES)
     origine = '' if etat['explicite'] else '<p class="ax-muted">Aucun mode n’a encore été choisi : les réglages d’origine continuent de s’appliquer. Pour les recherches, le connecteur Claude et la voix, les nouvelles règles commencent à ce choix.</p>'
     return ('<section class="ax-card"><h2>Politique des données</h2>' + alerte + '<p role="status">En vigueur : %s (révision %d).</p>%s'
@@ -228,9 +228,12 @@ def _section_politique(desk):
             '<label class="m5-field">Note minimale de qualité au banc d’essai (0 à 100)<input name="qualite_minimale" type="number" min="0" max="100" value="%d"></label>'
             '<label class="m5-field"><span><input type="checkbox" name="repli_externe" class="m5-check"%s> Autoriser un fournisseur externe quand le modèle local est en panne (hors local strict)</span></label>'
             '<label class="m5-field"><span><input type="checkbox" name="confidentiel_local" class="m5-check"%s> Garder les correspondances confidentielles sur le modèle local</span></label>'
+            '<label class="m5-field"><span><input type="checkbox" name="bases_juridiques" class="m5-check"%s> En local strict, consulter quand même les bases de droit public '
+            '(Légifrance, jurisprudence, EUR-Lex) : requêtes génériques seulement, jamais un nom de partie ni une référence de dossier ; le modèle d’IA reste local</span></label>'
             '<button class="ax-btn" type="submit">Enregistrer la politique</button><p role="status" class="m5-status"></p></form></section>') % (
         e(etat['libelle']), etat['revision'], origine, etat['revision'], options, e(etat['perimetre'], quote=True), e(', '.join(etat['regions_admises']), quote=True),
-        e(', '.join(etat['categories_fermees']), quote=True), etat['qualite_minimale'], ' checked' if etat['repli_externe'] else '', ' checked' if etat['confidentiel_local'] else '')
+        e(', '.join(etat['categories_fermees']), quote=True), etat['qualite_minimale'], ' checked' if etat['repli_externe'] else '', ' checked' if etat['confidentiel_local'] else '',
+        ' checked' if etat.get('bases_juridiques', True) else '')
 
 
 def _form_prestataire(r=None):

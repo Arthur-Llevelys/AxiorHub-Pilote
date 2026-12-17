@@ -43,7 +43,7 @@ DENSITE_DEFAUT = 'compacte'
 LIBELLES_DENSITE = {'compacte': 'Compacte (par défaut) : plus d’informations à l’écran',
                     'confortable': 'Confortable : présentation aérée des versions précédentes'}
 CLE_DENSITE = 'densite56106:compte:'
-CLE_DETAILS = 'details56115:compte:'   # 5.6.115 (E1) : « Afficher les détails techniques », par personne ; absent = mode simple
+CLE_DETAILS = 'details56115:compte:'   # 5.6.115 (E1) : « Afficher les détails techniques », par personne ; absent = affichés (5.6.123)
 PREFIXE = 'm56106/'
 ROUTES_GET = ('identite/logo',)
 ROUTES_POST = ('identite/logo', 'identite/logo/retirer', 'densite', 'details')
@@ -176,7 +176,7 @@ def details_compte(cfg, owner):
                 con.close()
         except (sqlite3.Error, ValueError, TypeError):
             return False
-        return valeur is True
+        return valeur is not False   # 5.6.123 : activé par défaut
     return _garde(('details', state, str(owner or 'cabinet')), lire, GARDE_S)
 
 
@@ -460,7 +460,7 @@ def regler_details(desk, owner, afficher):
     if not isinstance(afficher, bool):
         raise Stop('details_invalide')
     cle = CLE_DETAILS + str(owner or 'cabinet')[:200]
-    if (desk.settings(cle, False) is True) == afficher:
+    if (desk.settings(cle, True) is True) == afficher:
         return {'enregistre': True, 'inchange': True, 'details': afficher, 'message': 'Déjà enregistré.'}
     desk.setting(cle, afficher)
     desk.audit('details56115_reglage', {'details': afficher})
@@ -470,11 +470,11 @@ def regler_details(desk, owner, afficher):
 
 # ------------------------------------------------------------------------------------------------ écrans
 def section_details(desk, owner):
-    """5.6.115 (E1) : encadré de Mon compte « Détails techniques » (désactivé par défaut)."""
-    actuel = desk.settings(CLE_DETAILS + str(owner or 'cabinet')[:200], False) is True
+    """5.6.115 (E1) : encadré de Mon compte « Détails techniques » (activé par défaut depuis la 5.6.123)."""
+    actuel = desk.settings(CLE_DETAILS + str(owner or 'cabinet')[:200], True) is True   # 5.6.123 : activé par défaut (décision de l’avocat du 17 décembre 2026)
     return ('<section class="ax-card" id="d115-details"><h2>Détails techniques</h2>'
-            '<p class="ax-muted">Par défaut, AxiorHub ne montre que ce qui sert à décider. Cochez la case pour voir aussi les détails '
-            'techniques : appels au modèle, identifiants des demandes, sources brutes, état des sources de courriels. Votre choix ne '
+            '<p class="ax-muted">Par défaut, AxiorHub montre aussi les détails techniques : appels au modèle, identifiants des demandes, '
+            'sources brutes, état des sources de courriels. Décochez la case pour ne voir que ce qui sert à décider. Votre choix ne '
             'change que votre affichage.</p>'
             '<form class="m5-form" data-api="m56106/details" data-reload><input type="hidden" name="cle" value="%s">'
             '<label class="i100-choix"><input type="checkbox" name="details" value="1"%s> <span>Afficher les détails techniques</span></label> '

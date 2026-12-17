@@ -104,10 +104,11 @@ class Base(unittest.TestCase):
 class Connexion(Base):
     def test_B01_desactive_par_defaut_non_configure(self):
         v = B.vue(self.d)
-        self.assertEqual((v['etat'], v['actif']), ('non_configure', False))
+        self.assertEqual((v['etat'], v['actif']), ('non_configure', True))   # 5.6.123 : activé par défaut…
+        self.assertFalse(B.utilisable(self.d))                               # … mais inutilisable sans connexion prête
         with self.assertRaises(Stop):
             B.activer(self.d, *ADMIN, True)           # jamais activé sans connexion prête
-        self.assertFalse(B.actif(self.d))
+        self.assertFalse(B.utilisable(self.d))
 
     def test_B01_carte_dans_les_connexions_existantes_liens_et_avertissement(self):
         html = cx.settings_html(self.d, PREFIX, *ADMIN)
@@ -167,7 +168,7 @@ class Connexion(Base):
         self.api('tester')
         with patch('agent.selection_sources5697.local_strict', lambda desk: True):
             self.assertEqual(self.api('activer', {'on': True})['json']['error'], 'mode_local_strict')
-        self.assertFalse(B.actif(self.d))
+            self.assertFalse(B.utilisable(self.d))                           # 5.6.123 : activé par défaut, jamais utilisable en local strict
 
     def test_B01_adaptateur_refuse_aussi_le_local_strict_garde_en_profondeur(self):
         self.brancher()

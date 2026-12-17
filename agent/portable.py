@@ -15,6 +15,7 @@ Le code métier n'appelle plus directement les fonctions propres à Unix :
   ``PATH`` minimal des outils les inclut (``agent/macos56117.py``).
 """
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -100,6 +101,47 @@ def fchown(fd, uid, gid):
 def chown(path, uid, gid):
     if not WINDOWS and hasattr(os, 'chown'):
         os.chown(path, uid, gid)
+
+
+def proteger(path, dossier=False):
+    """5.6.123 (cahier, limite de sécurité Windows) : réserve un fichier ou un dossier de secrets au compte qui exécute AxiorHub.
+    Linux et macOS : 0o700 (dossier) ou 0o600 (fichier). Windows : liste de contrôle d'accès PROTÉGÉE (sans héritage du dossier parent) qui
+    n'autorise que ce compte, le système et les administrateurs ; un dossier transmet ces seules entrées à ce qu'il contient.
+    Rend True si la protection est posée, False sinon (l'appelant décide : un secret n'est jamais écrit sans elle)."""
+    if not WINDOWS:
+        os.chmod(path, 0o700 if dossier else 0o600)
+        return True
+    import ctypes
+    from ctypes import wintypes
+    from .diagnostic5634 import windows_user_sid
+    moi = windows_user_sid()
+    if not moi or not re.fullmatch(r'S-1-[0-9-]+', moi):
+        return False
+    h = 'OICI' if dossier else ''
+    sddl = 'D:P(A;{0};FA;;;SY)(A;{0};FA;;;BA)(A;{0};FA;;;{1})'.format(h, moi)
+    advapi = ctypes.WinDLL('advapi32', use_last_error=True)
+    kernel = ctypes.WinDLL('kernel32', use_last_error=True)
+    conv = advapi.ConvertStringSecurityDescriptorToSecurityDescriptorW
+    conv.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, ctypes.POINTER(ctypes.c_void_p), ctypes.c_void_p]
+    conv.restype = wintypes.BOOL
+    lire = advapi.GetSecurityDescriptorDacl
+    lire.argtypes = [ctypes.c_void_p, ctypes.POINTER(wintypes.BOOL), ctypes.POINTER(ctypes.c_void_p), ctypes.POINTER(wintypes.BOOL)]
+    lire.restype = wintypes.BOOL
+    poser = advapi.SetNamedSecurityInfoW
+    poser.argtypes = [wintypes.LPWSTR, ctypes.c_int, wintypes.DWORD, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p]
+    poser.restype = wintypes.DWORD
+    kernel.LocalFree.argtypes = [ctypes.c_void_p]
+    sd = ctypes.c_void_p()
+    if not conv(sddl, 1, ctypes.byref(sd), None):
+        return False
+    try:
+        present, defaut, dacl = wintypes.BOOL(), wintypes.BOOL(), ctypes.c_void_p()
+        if not lire(sd, ctypes.byref(present), ctypes.byref(dacl), ctypes.byref(defaut)) or not present:
+            return False
+        # SE_FILE_OBJECT = 1 ; DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION
+        return poser(str(path), 1, 0x00000004 | 0x80000000, None, None, dacl, None) == 0
+    finally:
+        kernel.LocalFree(sd)
 
 
 def too_open(st_mode, mask):

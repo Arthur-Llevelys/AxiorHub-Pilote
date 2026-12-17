@@ -785,7 +785,7 @@ class Migration(base.Base):
 
     def test_route_explicite_autorisee_sans_seuil_hybride(self):
         from agent.hybrid400 import normalize
-        config = {'hybrid_routing': normalize({'mode': 'manual'}), 'matters_file': '', 'model_routing': {'mail_drafting': {'provider': 'mistral', 'model': 'mistral-large-4'}}}
+        config = {'hybrid_routing': normalize({'mode': 'manual', 'external_client_data_approved': False}), 'matters_file': '', 'model_routing': {'mail_drafting': {'provider': 'mistral', 'model': 'mistral-large-4'}}}
         cfg = {'provider_type': 'mistral', 'provider_id': 'mistral', 'purpose': 'mail_drafting', 'external_policy_config': config, 'external_data_allowed': True}
         check_external(cfg, messages=[{'role': 'user', 'content': 'x'}])
         with self.assertRaises(Stop):

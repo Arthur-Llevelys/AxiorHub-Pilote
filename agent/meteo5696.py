@@ -15,7 +15,7 @@ Décision du cabinet (révision du 9 novembre 2026) : OpenWeather, clé de l'off
   et un lien vers openweathermap.org) : affichée sur la carte avec son lien. Le logo n'est pas repris (aucun téléchargement) ;
 - clé : activée jusqu'à deux heures après l'inscription (un 401 juste après la création n'est pas forcément une clé erronée) ; 429 au-delà du quota.
 
-Réglage (table ``settings``, clé ``meteo5696:reglage``, révisé) : ``actif`` (**faux par défaut**), lieu choisi (ville, pays, région, coordonnées), empreinte
+Réglage (table ``settings``, clé ``meteo5696:reglage``, révisé) : ``actif`` (**vrai par défaut** depuis la 5.6.123, sans effet sans clé testée ni lieu), lieu choisi (ville, pays, région, coordonnées), empreinte
 de la clé testée et date du test. La clé elle-même est dans le coffre (``vault567``), lue au moment de l'appel par ``read_secret`` : jamais dans la
 configuration, une réponse, un journal ou une erreur (``erreurs5634.anonymize`` retire la requête de l'adresse). La météo ne s'active qu'avec une
 clé enregistrée **et testée** et un lieu choisi. ``meteo5696.enabled = false`` dans la configuration coupe tout, quel que soit le réglage.
@@ -146,7 +146,8 @@ def configuration(desk):
         valide = True
     except Stop:
         pass
-    out = {'actif': brut.get('actif') is True, 'cle_enregistree': bool(cle), 'cle_testee': testee, 'teste_le': str(brut.get('teste_le') or ''),
+    out = {'actif': brut.get('actif', True) is True,   # 5.6.123 : activé par défaut (décision de l’avocat du 17 décembre 2026) ; clé testée et lieu choisi toujours exigés
+           'cle_enregistree': bool(cle), 'cle_testee': testee, 'teste_le': str(brut.get('teste_le') or ''),
            'ville': str(lieu.get('ville') or '')[:80], 'pays': str(lieu.get('pays') or '')[:2], 'region': str(lieu.get('region') or '')[:80],
            'latitude': lieu.get('latitude') if valide else None, 'longitude': lieu.get('longitude') if valide else None, 'valide': valide,
            'revision': int(brut.get('revision') or 0), 'coupe': _coupe_par_configuration(desk)}

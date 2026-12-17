@@ -405,9 +405,15 @@ def allowed(role, method, path, action=''):
     if api.startswith('m56122/distant/'):   # 5.6.122 (AD2) : accès à distance (administrateur)
         from .acces_distance56122 import allowed as allowed56122ad
         return allowed56122ad(role, method, api)
+    if api.startswith('m56123/desactivees/'):   # 5.6.123 : « Fonctions désactivées » (administrateur, ou chacun pour ses réglages)
+        from .desactivees56123 import allowed as allowed56123des
+        return allowed56123des(role, method, api)
     if api.startswith('m56122/socle/'):   # 5.6.122 (AD6) : socle et fonctions activées (administrateur)
         from .socle56122 import allowed as allowed56122soc
         return allowed56122soc(role, method, api)
+    if api.startswith('m56123/chatterbox/'):   # 5.6.123 : serveur Chatterbox de « Ma voix » (administrateur ; démarrer, arrêter : avocat aussi)
+        from .chatterbox_poste56123 import allowed as allowed56123cbx
+        return allowed56123cbx(role, method, api)
     if api.startswith('m56122/unsloth/'):   # 5.6.122 (lot US) : Unsloth Studio sur le poste (administrateur, POST)
         from .unsloth_poste56122 import allowed as allowed56122us
         return allowed56122us(role, method, api[len('m56122/unsloth/'):])

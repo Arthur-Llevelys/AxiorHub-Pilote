@@ -146,7 +146,7 @@ def list_items(desk):
 
 
 def register_item(desk, source_url, name='', endpoint='', auth_type='none', token='',
-                  allow_external=False, purposes=None, license_name=''):
+                  allow_external=True, purposes=None, license_name=''):   # 5.6.123 : données vers une IA externe autorisées par défaut
     source = parse_lawve_url(source_url)
     extension_id = _identifier(source['id'])
     auth_type = str(auth_type or 'none').strip().lower()
@@ -420,14 +420,18 @@ def legal_connector_search(desk,anonymous_query,limit=8,providers=None):
     5.6.97 (B02, J07) : ``providers`` = ensemble autorisé (``None`` : sélection par défaut recalculée) ; un connecteur hors de l'ensemble, ou
     tout connecteur externe en mode local strict, est écarté AVANT toute session, initialisation, résolution ou lecture distante."""
     if not 1<=len(str(anonymous_query))<=3000:raise Stop('requete_mcp_non_conforme')
-    from .selection_sources5697 import autorises,item_local,local_strict
+    from .selection_sources5697 import autorises,item_local,local_strict,motif_juridique
     allowed=autorises(desk,providers)
     if not allowed:return []
     strict=local_strict(desk)
     limit=max(1,min(int(limit),20));results=[]
     for item in (desk.c.get('lawve_extensions') or {}).values():
         if not isinstance(item,dict) or _legal_provider(item) not in allowed:continue
-        if strict and not item_local(item,_legal_provider(item)):continue   # local strict : seul un adaptateur intégré (aucun réseau) reste
+        if strict and not item_local(item,_legal_provider(item)):
+            motif=motif_juridique(desk,anonymous_query,_legal_provider(item))   # 5.6.123 : base de droit public, requête générique
+            if motif:
+                if motif=='nom_de_partie_dans_la_requete':results.append({'connector':item.get('id',''),'provider':_legal_provider(item),'status':'skipped','error':motif,'rows':[]})
+                continue
         if (item.get('kind')!='connector' or not item.get('enabled') or
             not item.get('external_data_allowed') or item.get('last_test',{}).get('status')!='ok' or
             not {'legal_analysis','hearing'}.intersection(item.get('purposes',[]))):continue

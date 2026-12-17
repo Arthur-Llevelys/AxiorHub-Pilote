@@ -36,6 +36,13 @@ UNE_LIGNE = """(sel) => { const bar = document.querySelector(sel); if (!bar) ret
           bord: Math.round(r.right)}; }"""
 
 
+def _mode_simple(p):
+    """5.6.123 : masque les détails techniques du compte (affichés par défaut), par la même route que Mon compte."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import parcours_p115l1
+    parcours_p115l1._details_techniques(p, False)
+
+
 def _nav():
     if NAV is not None:
         return NAV
@@ -210,6 +217,7 @@ def p116r_classer(banc, s):
     serveur = _messagerie(banc)
     try:
         s.connecter()
+        _mode_simple(p)   # 5.6.123 : détails techniques affichés par défaut ; ce parcours éprouve le mode simple
         p.set_viewport_size({'width': 1366, 'height': 768})
         s.aller('/courriels')
         _attendre_liste(p)
@@ -282,6 +290,7 @@ def p116s_liste(banc, s):
     _messagerie(banc)
     try:
         s.connecter()
+        _mode_simple(p)   # 5.6.123 : détails techniques affichés par défaut ; ce parcours éprouve le mode simple
         p.set_viewport_size({'width': 1366, 'height': 768})
         s.aller('/courriels')
         _attendre_liste(p)
@@ -433,6 +442,7 @@ def p116u_erreurs(banc, s):
     _messagerie(banc)
     try:
         s.connecter()
+        _mode_simple(p)   # 5.6.123 : détails techniques affichés par défaut ; ce parcours éprouve le mode simple
         p.set_viewport_size({'width': 1366, 'height': 768})
         s.aller('/courriels')
         _attendre_liste(p)

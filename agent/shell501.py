@@ -165,8 +165,10 @@ BUNDLE += ('v56121-modeles-cadre.css',)   # 5.6.121 (lot MC) : page « Importer 
 BUNDLE += ('v56121-signature.css',)   # 5.6.121 (lot SG) : page « Signature électronique » et sections DocuSeal / horodatage des Paramètres ; avant v56112.css
 BUNDLE += ('v56121-facturation.css',)   # 5.6.121 (lot FA) : onglet « Facturation » du dossier, cartes « Facture prête à relire », barème des diligences, Pilotage et banque ; avant v56112.css
 BUNDLE += ('v56121-espace-client.css',)   # 5.6.121 (lot EC2) : espace client — poste sans serveur (pas de BitTorrent, alternatives), accusés de réception, projets d'avancement, questionnaire d'accueil (fiche du dossier) ; avant v56112.css
+BUNDLE += ('v56123-agenda.css',)   # 5.6.123 : glisser-déplacer dans l'agenda (avant v56112, Épuré et Façon Apple)
 BUNDLE += ('v56112.css',)   # 5.6.112 : survol lisible des onglets du contenu ; page « Conversations IA » et onglet du dossier (Open WebUI dans un cadre)
 BUNDLE += ('v56113-epure.css',)   # 5.6.113 (lot 7) : style « Épuré » (Inter, gris neutres, boutons noir et blanc), tout sous :root[data-style=epure] ; en dernier
+BUNDLE += ('v56123-apple.css',)   # 5.6.123 : style « Façon Apple », tout sous :root[data-apple][data-style=epure] ; après Épuré, qu'il complète
 BUNDLE_FILE = 'app520.css'
 
 _ctx = threading.local()
@@ -262,10 +264,12 @@ def nav_html(prefix, active_path):
         from .i18n5631 import t as _t102
         entries.insert(next((i + 1 for i, x in enumerate(entries) if x[0] == '/aujourdhui'), 0), ('/a-relire', '☑', _t102('fn.a_relire.label')))
     try:   # 5.6.109 (lot H, F10) : « Discussions IA » épinglé par le compte (Paramètres › Apparence) ; ouvre la même vue que « Historique » de l'assistant
+        # 5.6.123 : épinglée par défaut, juste sous la messagerie instantanée (avant « Open WebUI »)
         from .apparence56109 import epingle as _epingle109
         from .i18n5631 import _ctx as _lang109
         if _epingle109(context(), getattr(_lang109, 'owner', '') or 'cabinet'):
-            entries.append(('/assistant?vue=historique', '🕘', 'Discussions IA'))
+            at109 = next((i + 1 for i, x in enumerate(entries) if x[0] == '/messagerie'), len(entries))
+            entries.insert(at109, ('/assistant?vue=historique', '🕘', 'Discussions IA'))
     except Exception:   # noqa: BLE001 — l'épingle facultative ne bloque jamais le menu
         pass
     from .i18n5631 import t as _t82

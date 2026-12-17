@@ -210,18 +210,20 @@ class Produit(CatalogueBase):
 
 class Reglage(Produit):
     def test_F07_desactive_par_defaut_aucun_appel_aucune_ecriture(self):
+        self.assertEqual(dec.lire_reglage(self.desk)['mode'], 'actif')                 # 5.6.123 : activée par défaut…
+        self.desk.setting(dec.SETTING, {'mode': 'desactive'})                          # … désactivée par l'administrateur : aucun appel
         self.assertEqual(dec.lire_reglage(self.desk)['mode'], 'desactive')
         row, args = self.travail()
         self.assertIsNone(dec.au_travail(self.desk, row, args))
         self.assertEqual((FauxHTTP.appels, len(self.lignes())), ([], 0))
 
     def test_F07_garde_fou_desactive_par_defaut_retire_le_test_echouerait(self):
-        with muter(dec, "DEFAUT_MODE = 'desactive'", "DEFAUT_MODE = 'actif'") as copie:
+        with muter(dec, "DEFAUT_MODE = 'actif'", "DEFAUT_MODE = 'desactive'") as copie:   # 5.6.123 : défaut inversé (activé)
             copie.ensure_schema(self.desk)
             row, args = self.travail()
             out = copie.au_travail(self.desk, row, args)
-        self.assertIsNotNone(out)                                              # sans le défaut, un modèle partirait à chaque travail
-        self.assertTrue(self.chats())
+        self.assertIsNone(out)                                                 # le défaut décide : désactivée, aucun modèle ne part
+        self.assertFalse(self.chats())
 
     def test_F07_reglage_administrateur_version_et_route(self):
         st, body = self.route('reglage', {'mode': 'observation', 'version': 0, 'cle': self.cle()}, who=AVOCATE)
@@ -255,7 +257,7 @@ class Reglage(Produit):
         self.assertEqual(self.desk.db.total_changes, avant)
         self.assertIn('Organisation locale des demandes', html)
         self.assertIn('data-api="m56109/decision/reglage"', html)
-        self.assertIn('Désactivée : aucune demande n’est classée', html)
+        self.assertIn('Activée : une information manquante devient une seule question ciblée', html)   # 5.6.123 : activée par défaut
         self.assertNotIn('data-api="m56109/decision/reglage"', dec.section_html(self.desk, '/p', 'avocat', CLAIRE))
 
 

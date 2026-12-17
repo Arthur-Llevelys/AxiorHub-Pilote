@@ -28,8 +28,9 @@ ESCALATABLE_LOCAL_ERRORS = {'generation_ia_incomplete', 'contexte_ia_insuffisant
 
 
 def defaults():
-    return {'mode': 'local', 'external_provider': 'openrouter', 'threshold': 65,
-      'allowed_purposes': list(DEFAULT_ALLOWED), 'external_client_data_approved': False,
+    # 5.6.123 : activé par défaut (décision de l’avocat du 17 décembre 2026) : IA externe en routage hybride ; pseudonymisation forcée, dossiers exclus, budgets et politique des données gardés
+    return {'mode': 'hybrid', 'external_provider': 'openrouter', 'threshold': 65,
+      'allowed_purposes': list(DEFAULT_ALLOWED), 'external_client_data_approved': True,
       'fallback_local_on_error': True, 'escalate_after_local_failure': True,
       'anonymize_external': True, 'max_external_characters': 120000,
       'excluded_matters': [], 'benchmark_min_external_gain': 5.0}
@@ -38,7 +39,7 @@ def defaults():
 def normalize(raw):
     value = defaults(); raw = raw if isinstance(raw, dict) else {}
     mode = str(raw.get('mode') or value['mode'])
-    value['mode'] = mode if mode in ('local', 'hybrid', 'manual') else 'local'
+    value['mode'] = mode if mode in ('local', 'hybrid', 'manual') else 'hybrid'
     # 5.4.0 : la pseudonymisation n'est plus une option (forcée plus bas, après lecture des autres réglages).
     value['external_provider'] = str(raw.get('external_provider') or 'openrouter')
     try: value['threshold'] = max(20, min(int(raw.get('threshold', 65)), 95))

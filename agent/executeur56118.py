@@ -316,7 +316,8 @@ def moteur_du_cabinet(desk):
     try:
         from . import decision56109 as D
         reglage = D.lire_reglage(desk)
-        if reglage['mode'] == 'actif' and 'assistant_answer' in reglage['travaux'] and D.ollama_permis(desk):
+        if reglage['mode'] == 'actif' and 'assistant_answer' in reglage['travaux'] and D.ollama_permis(desk) \
+                and D.config_locale(desk, reglage['modele'])['model']:   # 5.6.123 : sans modèle local configuré, moteur déterministe
             return MoteurLocal(D.MoteurOllama(desk, reglage['modele']))
     except Exception:   # noqa: BLE001 — réglage illisible : moteur déterministe
         pass

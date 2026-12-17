@@ -463,7 +463,8 @@ def couches(source, matter_id=None, nature=None, tache=None, droit=None, remplac
         morceaux.append('Second droit applicable (dossier mixte) : %s. Analysez séparément chaque droit avec ses propres sources, sans transposer '
                         'une règle de l’un à l’autre, puis faites une synthèse qui signale les points de conflit.' % J.libelle_affiche(second))
     if n:
-        morceaux += ['Nature de l’acte : %s.' % NATURES[n], t_nature, PRIMAUTE_MODELE]
+        from .premisses56123 import REGLE as PREMISSES   # 5.6.123 : contester une prémisse (règle fixe, non modifiable par le cabinet)
+        morceaux += ['Nature de l’acte : %s.' % NATURES[n], t_nature, PRIMAUTE_MODELE, PREMISSES]
     if t_f:
         morceaux.append('Fonctionnement réglé par le cabinet : ' + t_f)
     return {'droit': code, 'droit_libelle': J.libelle_affiche(code), 'droit_source': d_source, 'cadrage_seulement': J.cadrage_seulement(code),

@@ -574,7 +574,7 @@ def reglages(desk):
         r = desk.settings(REGLAGES, {}) or {}
     except Exception:   # noqa: BLE001 — base indisponible : configuration seule
         r = {}
-    out = {'authserv_id': [], 'domaines_officiels': [], 'domaines_gratuits': [], 'ia_second_avis': False, 'version': 0}
+    out = {'authserv_id': [], 'domaines_officiels': [], 'domaines_gratuits': [], 'ia_second_avis': True, 'version': 0}   # 5.6.123 : activé par défaut (décision de l’avocat du 17 décembre 2026)
     for source in (base, r if isinstance(r, dict) else {}):
         for k in ('authserv_id', 'domaines_officiels', 'domaines_gratuits'):
             v = source.get(k)

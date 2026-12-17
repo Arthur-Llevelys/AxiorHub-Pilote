@@ -179,6 +179,64 @@
     });
   }
 
-  function demarrer() { actionsFil(); groupes(); corbeille(); attribution(); politique(); }
+
+  // 5.6.123 (demande de l'avocat) : la réponse de l'assistant s'affiche d'elle-même, sans « Voir le résultat ». Après l'envoi, la page passe au
+  // fil de la discussion (le message envoyé y figure) ; un encadré « L'assistant rédige… » montre l'avancement relevé toutes les 1,5 s
+  // (/live/snapshot, même source que le panneau d'activité) ; dès que le travail est terminé, le fil est rechargé avec la réponse. Une
+  // erreur s'affiche dans l'encadré avec le lien vers le diagnostic. Aucune donnée n'est envoyée par ce suivi : lecture seule.
+  function travailDe(url) { var m = /[?&]job=(\d+)/.exec(url || ''); return m ? parseInt(m[1], 10) : 0; }
+  function filDe(url) { var m = /[?&]thread=([^&#]+)/.exec(url || ''); return m ? decodeURIComponent(m[1]) : ''; }
+  function sansTravail(url) {
+    var u = new URL(url, location.href); u.searchParams.delete('job'); return u.pathname + u.search + u.hash;
+  }
+  function suivre(job) {
+    var zone = document.querySelector('[data-h109] .h109-detail');
+    if (!zone || !job) return;
+    var bloc = zone.querySelector('[data-h109-en-cours]');
+    if (!bloc) {
+      bloc = el('article', null, 'h109-message h109-assistant h109-en-cours');
+      bloc.setAttribute('data-h109-en-cours', String(job));
+      bloc.setAttribute('aria-live', 'polite');
+      var tete = el('header'); tete.append(el('strong', 'Assistant'), document.createTextNode(' '), el('small', 'en cours'));
+      var texte = el('div', 'L’assistant rédige sa réponse…', 'h109-texte');
+      texte.setAttribute('role', 'status');
+      bloc.append(tete, texte);
+      var messages = zone.querySelectorAll('.h109-message');
+      var dernier = messages.length ? messages[messages.length - 1] : null;
+      if (dernier) dernier.after(bloc); else zone.append(bloc);
+    }
+    var statut = bloc.querySelector('[role=status]');
+    var debut = Date.now();
+    (function tour() {
+      if (!bloc.isConnected) return;
+      fetch(prefix + '/live/snapshot?after=0', { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (r) { if (!r.ok) throw new Error('connexion'); return r.json(); })
+        .then(function (d) {
+          var j = (d.jobs || []).filter(function (x) { return x.id === job; })[0];
+          if (j && j.status === 'done') { location.replace(sansTravail(location.href)); return; }
+          if (j && (j.status === 'error' || j.status === 'cancelled')) {
+            statut.textContent = j.error || j.message || 'Le travail n’a pas abouti.';
+            bloc.classList.add('h109-alerte');
+            var a = el('a', 'Voir le diagnostic'); a.href = prefix + '/?job=' + job; bloc.append(a);
+            return;
+          }
+          var attente = Math.round((Date.now() - debut) / 1000);
+          statut.textContent = (j && j.status === 'pending' ? 'En attente' + (j.position ? ' · position ' + j.position : '') :
+            (j && j.progress) || 'L’assistant rédige sa réponse…') + (attente >= 5 ? ' (' + attente + ' s)' : '');
+          setTimeout(tour, document.hidden ? 5000 : 1500);
+        })
+        .catch(function () { statut.textContent = 'Connexion interrompue : nouvel essai…'; setTimeout(tour, 4000); });
+    })();
+  }
+  document.body.addEventListener('live-action', function (ev) {
+    var form = ev.target && ev.target.closest ? ev.target.closest('form') : null;
+    var d = ev.detail || {};
+    if (!form || !form.closest('[data-h109]') || !d.job_id || !d.url) return;
+    if (filDe(d.url) && filDe(d.url) !== filDe(location.href)) { location.assign(d.url); return; }   // nouvelle discussion : son fil, tout de suite
+    var url = new URL(location.href); url.searchParams.set('job', String(d.job_id));
+    location.replace(url.pathname + url.search + url.hash);   // fil rechargé : le message envoyé apparaît, puis la réponse
+  });
+
+  function demarrer() { actionsFil(); groupes(); corbeille(); attribution(); politique(); suivre(travailDe(location.href)); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer); else demarrer();
 })();

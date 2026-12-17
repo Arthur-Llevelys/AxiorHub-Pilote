@@ -33,7 +33,8 @@ LOCAUX = frozenset(('local', 'integre', 'index_local'))
 MOTIFS = {'fournisseur_juridique_invalide': 'Source juridique inconnue : la recherche n’a pas été lancée.',
           'source_inactive': 'Source désactivée, non testée ou révoquée : elle n’a pas été interrogée.',
           'hors_zone': 'Source sans couverture du territoire demandé : elle n’a pas été interrogée.',
-          'mode_local_strict': 'Mode local strict : aucune source juridique externe n’est interrogée.',
+          'mode_local_strict': 'Mode local strict : cette source n’est pas interrogée (seules les bases de droit public le sont, si la politique les admet).',
+          'nom_de_partie_dans_la_requete': 'Mode local strict : la requête contient une donnée de dossier (nom de partie, référence) ; elle n’est pas partie. Reformulez-la de façon générique.',
           'aucune_source_choisie': 'Aucune source choisie : aucune recherche n’a été lancée.'}
 
 
@@ -61,6 +62,43 @@ def local_strict(desk):
         return data_policy5689.charger(desk.c.get('state_dir'))['mode'] == 'local_strict'
     except Exception:   # noqa: BLE001 — PolitiqueIllisible ou base inaccessible : bloqué, jamais ouvert
         return True
+
+
+def bases_juridiques_admises(desk):
+    """5.6.123 : vrai si les bases de droit public restent consultables en mode local strict (politique des données, ``bases_juridiques``,
+    activé par défaut). Une politique illisible : faux (rien ne part)."""
+    from . import data_policy5689
+    try:
+        return bool(data_policy5689.charger(desk.c.get('state_dir')).get('bases_juridiques', True))
+    except Exception:   # noqa: BLE001
+        return False
+
+
+def est_base_juridique(entree):
+    """Fiche du catalogue d'une base de droit public (catégorie « droit »)."""
+    return isinstance(entree, dict) and entree.get('category') == 'droit'
+
+
+def motif_juridique(desk, requete='', provider=None):
+    """5.6.123 : '' si une recherche dans une base de droit public peut partir ; sinon le motif (jamais d'appel ici).
+    Hors mode local strict : ''. En local strict : base de droit public du catalogue (``provider`` ; ``None`` = toute base de droit), réglage
+    ``bases_juridiques`` actif, et requête GÉNÉRIQUE (aucun nom de partie ni référence de dossier : ``nom_de_partie_dans_la_requete``)."""
+    if not local_strict(desk):
+        return ''
+    if not bases_juridiques_admises(desk):
+        return 'mode_local_strict'
+    if provider is not None:
+        from . import registre5634
+        if not est_base_juridique(registre5634.catalog().get(str(provider))):
+            return 'mode_local_strict'
+    if requete:
+        from .data_policy5689 import donnee_de_dossier
+        try:
+            if donnee_de_dossier(desk.c, requete):
+                return 'nom_de_partie_dans_la_requete'
+        except Exception:   # noqa: BLE001 — détection impossible : la requête ne part pas
+            return 'nom_de_partie_dans_la_requete'
+    return ''
 
 
 def est_locale(entree):
@@ -118,7 +156,7 @@ def selectionner(desk, demande=None, zones=None, capacite='search'):
             ecartes[pid] = 'source_inactive'
         elif zones and not zones & {str(t).upper() for t in entree.get('territories') or ()}:
             ecartes[pid] = 'hors_zone'
-        elif strict and not est_locale(entree):
+        elif strict and not est_locale(entree) and not (est_base_juridique(entree) and bases_juridiques_admises(desk)):   # 5.6.123 : bases de droit public admises
             ecartes[pid] = 'mode_local_strict'
         else:
             gardes.append(pid)

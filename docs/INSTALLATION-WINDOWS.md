@@ -10,8 +10,10 @@ s'ouvre avec Microsoft Edge en mode application et se connecte par un jeton à u
 |---|---|---|
 | Windows 11, 64 bits | système | oui |
 | Microsoft Edge | fenêtre de l'application (présent d'origine) | oui |
-| [Ollama pour Windows](https://ollama.com/download/windows) ou un fournisseur d'IA configuré dans Paramètres | modèle de langue | oui, l'un ou l'autre |
-| Tesseract OCR (avec la langue française) | lecture des PDF numérisés | non |
+| Moteur d'IA local : **Unsloth Studio** (par défaut, installé depuis Paramètres › IA) ou [Ollama pour Windows](https://ollama.com/download/windows) ; ou un fournisseur d'IA configuré dans Paramètres | modèle de langue | oui, l'un ou l'autre |
+| Tesseract OCR et Poppler (avec la langue française) | lecture des PDF numérisés : **inclus dans l'installateur** | non |
+| Moteur des voix naturelles Piper | lecture à voix haute avec les voix Piper : **inclus dans l'installateur** (5.6.123) ; les voix se téléchargent depuis Paramètres › Voix | non |
+| Serveur Chatterbox de « Ma voix » | voix clonée de l'utilisateur : **installé par boutons** depuis Paramètres › Voix › Ma voix (5.6.123) | non |
 | LibreOffice | conversions de documents Word et PDF | non |
 | eSpeak NG | voix de secours | non |
 | Poppler | lecture des PDF ; sinon `pypdf` et PDFium, inclus, prennent le relais (aperçus Word compris) | non |
@@ -25,7 +27,7 @@ Python n'est pas nécessaire : il est inclus dans l'application.
 2. Vérifiez l'empreinte dans PowerShell ; elle doit être identique au contenu du fichier `.sha256` :
 
    ```powershell
-   Get-FileHash .\AxiorHub-Pilote-Setup-5.6.122.exe -Algorithm SHA256
+   Get-FileHash .\AxiorHub-Pilote-Setup-5.6.123.exe -Algorithm SHA256
    ```
 
 3. Double-cliquez sur l'installateur. L'application n'étant pas signée par un éditeur, Windows SmartScreen peut afficher
@@ -43,7 +45,7 @@ L'installation se fait pour l'utilisateur courant, sans droits d'administrateur 
 Installation sans fenêtre, par exemple pour un déploiement sur plusieurs postes :
 
 ```powershell
-.\AxiorHub-Pilote-Setup-5.6.122.exe --silencieux --demarrage
+.\AxiorHub-Pilote-Setup-5.6.123.exe --silencieux --demarrage
 ```
 
 Options : `--sans-bureau`, `--sans-raccourcis`, `--demarrage` (lancement à l'ouverture de session), `--lancer`
@@ -55,11 +57,18 @@ Ouvrez **AxiorHub Pilote** depuis le menu Démarrer. Les services (interface, tr
 périodique de l'agent) démarrent en arrière-plan et la fenêtre s'ouvre sur **Paramètres** pour le premier réglage :
 
 1. **Dossier de travail** : bouton « 📁 Choisir… », par exemple un dossier synchronisé par le client Nextcloud ;
-2. **Modèle d'IA** : Ollama local (`http://127.0.0.1:11434`) ou un fournisseur externe pseudonymisé ;
+2. **Modèle d'IA** : Unsloth Studio (moteur local par défaut, voir ci-dessous), Ollama local (`http://127.0.0.1:11434`) ou un fournisseur
+   externe pseudonymisé ;
 3. **Messagerie** (facultative) : IMAP, dossier Brouillons ;
 4. **Agendas** (facultatifs) : Nextcloud, CalDAV ou Google Agenda.
 
-**Configurer l’IA locale (5.6.122)** : Paramètres › IA › « Configurer l’IA locale » (et l’étape « IA » du guide) cherche Ollama
+**Unsloth Studio, moteur local par défaut (5.6.122)** : Paramètres › IA › « Moteur local » › **Préparer l'installation** (administrateur).
+AxiorHub télécharge le script officiel d'Unsloth (`unsloth.ai`), affiche son empreinte SHA-256, le modèle proposé pour ce poste et
+l'espace nécessaire ; **Installer** lance le script dans le dossier d'AxiorHub (sans droit d'administrateur de Windows), télécharge le
+modèle vérifié, puis AxiorHub démarre Unsloth Studio avec lui, sur ce poste seulement (`127.0.0.1`), outils coupés. Vous pouvez garder
+ou choisir Ollama à la place (choix « Ollama » de la même carte) ; un cabinet déjà réglé sur Ollama le garde.
+
+**Configurer l’IA locale avec Ollama (5.6.122)** : Paramètres › IA › « Configurer l’IA locale » (et l’étape « IA » du guide) cherche Ollama
 (adresse réglée, puis `127.0.0.1:11434`) et l’exécutable dans `%LOCALAPPDATA%\Programs\Ollama`, sans rien lancer : installé mais
 arrêté, démarrez Ollama depuis le menu Démarrer ; absent, installez-le depuis [ollama.com/download](https://ollama.com/download). Il
 lit la mémoire et la carte graphique du poste (registre Windows en lecture, `nvidia-smi` s’il existe), liste les modèles installés,
@@ -72,7 +81,7 @@ active.
 
 **Application Nextcloud « AxiorHub Pilote » sur un poste : mode découverte, pour des tests seulement.** La version poste n’écoute que son propre ordinateur. *Nextcloud installé sur ce même ordinateur* (ou dans Docker Desktop sous Windows) : dans AxiorHub, Paramètres › Connexions › Application Nextcloud, cochez « Autoriser la liaison des comptes depuis Nextcloud (même ordinateur) » ; dans Nextcloud, Paramètres personnels › AxiorHub Pilote, adresse `http://127.0.0.1:8769/agent-courriel` (Docker Desktop : `http://host.docker.internal:8769/agent-courriel`), cochez « Moteur sur ce serveur (adresse locale) », puis l’identifiant et le mot de passe locaux affichés sur la même page d’AxiorHub ; l’interface s’affiche dans Nextcloud avec un bandeau d’avertissement permanent. *Nextcloud hébergé* : saisissez `http://127.0.0.1:8769/agent-courriel/` dans « Adresse de mon AxiorHub local » ; l’entrée « Mon AxiorHub local » ouvre AxiorHub dans un onglet du navigateur (ni Pilote, ni recherche, ni affichage dans Nextcloud). **Avertissement** : AxiorHub n’est alors joignable que depuis cet ordinateur, s’arrête avec lui, et les échanges locaux ne sont pas chiffrés (HTTP) ; pour le travail du cabinet, installez la version serveur (Linux, HTTPS), plus sûre. Sur un poste, AxiorHub peut aussi utiliser les fichiers de votre Nextcloud (Guide d’installation › Documents) ou un dossier synchronisé par le client Nextcloud.
 
-**Modifier les documents Word dans AxiorHub (5.6.122)** : sans serveur de documents, AxiorHub affiche les .docx en aperçu (lecture
+**Modifier les documents Word dans AxiorHub (5.6.123)** : sans serveur de documents, AxiorHub affiche les .docx en aperçu (lecture
 seule) et les ouvre dans Word sur le poste. Pour les modifier dans AxiorHub, installez EuroOffice ou OnlyOffice dans Docker Desktop
 avec son secret JWT : [INSTALLATION-EDITEUR-DOCUMENTS.md](INSTALLATION-EDITEUR-DOCUMENTS.md), parcours B (adresse du serveur
 `http://127.0.0.1:8080`, adresse de rappel `http://host.docker.internal:8769/agent-courriel`).

@@ -327,6 +327,7 @@ def p115e_un_ecran(banc, s):
 def p115f_mode_simple(banc, s):
     nav = _nav()
     p = _preparer(banc, s, 1366, 900)
+    _details_techniques(p, False)   # 5.6.123 : affichés par défaut ; le mode simple s'éprouve après les avoir masqués
     s.aller('/missions')
     _volet(p)
     _envoyer(p, 'Résume la situation fictive du dossier DURAND.', 'DOS-001')

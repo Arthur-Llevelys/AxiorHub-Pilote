@@ -734,7 +734,8 @@ class CacheEtCitation(Base):
         s.connect(self.desk, 'justicelibre', '', allow_external=True)
         s.verify(self.desk, 'justicelibre', appel=FauxMCP())
         s.enable(self.desk, 'justicelibre', True)
-        with patch('agent.selection_sources5697.local_strict', return_value=True):
+        with patch('agent.selection_sources5697.local_strict', return_value=True), \
+                patch('agent.selection_sources5697.bases_juridiques_admises', return_value=False):   # 5.6.123 : isolement complet choisi
             choix = sel.selectionner(self.desk, ['de_bund', 'justicelibre'])
         self.assertEqual((choix.ids, choix.ecartes), (('de_bund',), {'justicelibre': 'mode_local_strict'}))   # transport « integre » = local
         out = registre5634.search(self.desk, 'Kaufvertrag Pflichten', '', ['de_bund'], zones=['DE-BUND'])

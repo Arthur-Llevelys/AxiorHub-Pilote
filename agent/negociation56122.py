@@ -10,7 +10,7 @@
   2. modifications proposées par l'autre partie (insertions et suppressions suivies), rapprochées des concessions déjà accordées ;
   3. définition ou annexe modifiée qui change l'effet d'une clause restée IDENTIQUE : la clause est nommée avec le terme redéfini.
   Le résumé ne dit jamais qu'un point est réglé : il compte ce qui reste à décider.
-Rapprochement par les mots (repli, accents et ponctuation ignorés) : il signale, il ne conclut pas ; ses limites sont affichées.
+Un accord exige une formulation complète concordante. Les autres rapprochements restent indicatifs et leurs limites sont affichées.
 Aucun appel à un modèle, rien n'est modifié dans le document. API ``m56122/negociation/*`` (POST, CSRF, trois rôles ; la limite : avocat et
 administrateur). Journal d'audit : ni les formulations, ni les limites.
 """
@@ -30,7 +30,7 @@ ROUTES_POST = ('positions', 'noter', 'retirer', 'examiner')
 NATURES = {'refus': 'Refus opposé', 'concession': 'Concession accordée', 'limite': 'Limite du mandat', 'accord': 'Accord exceptionnel (propre au dossier)'}
 TEXTE_MAX = 2000
 SUJET_MAX = 160
-SEUIL = 0.75          # part des mots d'un refus retrouvés dans un paragraphe pour le dire « réapparu »
+SEUIL = 0.75          # seuil de présélection lexicale, jamais suffisant pour déclarer une concession
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS hv11_positions(id TEXT PRIMARY KEY, matter TEXT NOT NULL, nature TEXT NOT NULL, sujet TEXT NOT NULL, texte TEXT NOT NULL,
     document TEXT NOT NULL DEFAULT '', auteur TEXT NOT NULL, le TEXT NOT NULL, etat TEXT NOT NULL DEFAULT 'active', retiree_le TEXT NOT NULL DEFAULT '');
@@ -52,7 +52,7 @@ TERME = re.compile(r"[«\"“]\s*([A-ZÀ-Ý][^»\"”]{1,60}?)\s*[»\"”]\s*(?:
 OU_REFUS = {('corps', True): 'Dans le corps du contrat, inséré en modification suivie', ('corps', False): 'Dans le corps du contrat, sans marque de modification',
             ('definitions', True): 'Dans une définition, insérée en modification suivie', ('definitions', False): 'Dans une définition, sans marque de modification',
             ('annexe', True): 'Dans une annexe, insérée en modification suivie', ('annexe', False): 'Dans une annexe, sans marque de modification'}
-RENVOI_ANNEXE = re.compile(r'\b(annexe|appendice|schedule)\s+([0-9IVXA-Z]+)\b', re.I)
+RENVOI_ANNEXE = re.compile(r'\b(annexe|appendice|schedule|exhibit)\s+(?:n[°º]\s*)?([0-9]+(?:\.[0-9]+)*|[IVXLCDM]+|[A-Z])\b', re.I)
 
 
 def schema(desk):
@@ -61,14 +61,6 @@ def schema(desk):
 
 def _now():
     return datetime.now(timezone.utc).isoformat(timespec='seconds')
-
-
-def _mots(texte):
-    return [m for m in re.findall(r'[a-z0-9]{3,}', fold(str(texte or '')).lower().replace('’', "'")) if m not in VIDES]
-
-
-def _norme(texte):
-    return ' '.join(_mots(texte))
 
 
 # ---------------------------------------------------------------------------------------------------- mémoire du dossier
@@ -154,92 +146,322 @@ def _sections(paras):
     return out
 
 
-def _definitions(textes):
-    out = {}
-    for t in textes:
-        for m in TERME.finditer(t):
-            out.setdefault(m.group(1).strip(), _norme(t))
-    return out
+def _exact(texte):
+    """Le texte entier compte, notamment l'ordre des parties, les petits nombres et la ponctuation interne."""
+    return ' '.join(str(texte or '').replace('’', "'").split()).removesuffix('.').strip()
 
 
-def _annexes(textes):
-    """Texte normalisé de chaque annexe (« Annexe 2 » → contenu jusqu'à l'annexe suivante)."""
-    out, cle = {}, None
-    for t in textes:
-        m = ANNEXE.match(t.strip())
-        if m and len(t.strip()) < 160:
-            n = re.search(r'\b([0-9IVXA-Z]+)\b', t.strip()[m.end():])
-            cle = (n.group(1) if n else '').upper()
-            out[cle] = ''
-            continue
-        if cle is not None:
-            out[cle] += ' ' + _norme(t)
-    return out
+def _profil(texte):
+    mots = re.findall(r'[a-z0-9]+', fold(texte))
+    utiles = frozenset(m for m in mots if len(m) >= 3 and m not in VIDES)
+    return _exact(texte), utiles, tuple(m for m in mots if m in NEGATIONS)
 
 
-def _proche(cible, texte):
-    mots = set(_mots(cible))
+NEGATIONS = frozenset('ne n pas jamais non aucun aucune sans nul nulle ni interdit exclu exclue'.split())
+SENSIBLE = re.compile(r'\d|[%€$£<>]|\b(?:sans|sauf|sous réserve|ne|pas|jamais|aucune?|ni|uniquement|exclu\w*|interdit\w*|non)\b', re.I)
+
+
+def _voisin(a, b):
+    """Correspondance lexicale pour repérer les candidats. Une ressemblance ne vaut jamais accord."""
+    cle, mots, _ = a
+    texte, autres, _ = b
+    if not cle or not texte:
+        return False
     if len(mots) < 3:
-        return _norme(cible) and _norme(cible) in _norme(texte)
-    return len(mots & set(_mots(texte))) / len(mots) >= SEUIL
+        return bool(re.search(r'(?<!\w)' + re.escape(cle) + r'(?!\w)', texte, re.I))
+    return len(mots & autres) >= SEUIL * len(mots)
 
 
 def _extrait(t, n=320):
     t = ' '.join(str(t or '').split())
-    return t if len(t) <= n else t[:n - 1].rsplit(' ', 1)[0] + ' …'
+    return t if len(t) <= n else t[: n - 1].rsplit(' ', 1)[0] + ' …'
+
+
+def _ecart(avant, apres):
+    """Centrer les deux extraits sur le premier écart, même en fin de paragraphe."""
+    a, b = avant.split(), apres.split()
+    i = 0
+    while i < min(len(a), len(b)) and a[i] == b[i]:
+        i += 1
+
+    def fenetre(mots):
+        debit = max(0, i - 8)
+        return ('… ' if debit else '') + _extrait(' '.join(mots[debit:]), 260)
+
+    return {'avant': fenetre(a), 'apres': fenetre(b)}
+
+
+def _references(textes):
+    """Conserver les textes originaux pour les justifications. Ne pas écraser les définitions répétées."""
+    definitions, annexes, cle = {}, {}, None
+    for t in textes:
+        for m in TERME.finditer(t):
+            terme = ' '.join(m.group(1).split())
+            definitions.setdefault(terme.casefold(), (terme, []))[1].append(t)
+        m = ANNEXE.match(t.strip())
+        if m and len(t.strip()) < 160:
+            n = re.match(r'\s*(?:n[°º]\s*)?([0-9]+(?:\.[0-9]+)*|[IVXLCDM]+|[A-Z])\b', t.strip()[m.end() :], re.I)
+            cle = n.group(1).upper() if n else None
+        if cle is not None:
+            annexes.setdefault(cle, []).append(t)
+    return ({k: (nom, ' '.join(v)) for k, (nom, v) in definitions.items()}, {k: ' '.join(v) for k, v in annexes.items()})
+
+
+def _renvois(paras, sections, reference, constats):
+    avant, ann_av = _references(reference)
+    apres, ann_ap = _references(p['texte'] for p in paras if p['texte'].strip())
+    existantes = {_exact(t) for t in reference}
+    changements = []
+    for k in sorted(avant.keys() | apres.keys()):
+        nom = (avant.get(k) or apres[k])[0]
+        a, b = avant.get(k, ('', ''))[1], apres.get(k, ('', ''))[1]
+        if _exact(a) != _exact(b):
+            changements.append((re.compile(r'(?<!\w)' + r'\s+'.join(map(re.escape, nom.split())) + r'(?!\w)', re.I), nom, a, b))
+    for p, sec in zip(paras, sections):
+        if sec != 'corps' or not p['texte'].strip() or _exact(p['texte']) not in existantes:
+            continue
+
+        def signaler(type_, nom, a, b):
+            mot = 'définition' if type_ == 'definition' else 'annexe'
+            etat = 'modifiée' if a and b else ('introuvable dans le retour' if a else 'ajoutée dans le retour')
+            constats.append(
+                {
+                    'code': type_ + '_modifiee',
+                    'gravite': 'important',
+                    'bloc': 'b%d' % p['index'],
+                    'section': sec,
+                    'titre': 'Clause inchangée, mais ' + mot + ' ' + etat,   # 5.6.123 : libellé historique (traduit) gardé
+                    'sujet': nom,
+                    'detail': 'Contrôler la portée du renvoi et réclamer tout élément manquant.',
+                    'extrait': _extrait(p['texte']),
+                    **_ecart(a, b),
+                }
+            )
+
+        for motif, nom, a, b in changements:
+            if motif.search(p['texte']):
+                signaler('definition', nom, a, b)
+        for k in sorted({m.group(2).upper() for m in RENVOI_ANNEXE.finditer(p['texte'])}):
+            a, b = ann_av.get(k, ''), ann_ap.get(k, '')
+            if _exact(a) != _exact(b):
+                signaler('annexe', 'Annexe ' + k, a, b)
+
+
+def _sans_marques(paras, sections, reference, constats):
+    """Aligner sur les paragraphes identiques puis rapprocher les modifications sensibles du corps du texte."""
+    from difflib import SequenceMatcher
+
+    vus = {c['bloc'] for c in constats}
+    refs = [_exact(t) for t in reference]
+    actuels = [_exact(p['texte']) for p in paras]
+    deja = set(refs)
+    # Borner les cas pathologiques des très longs actes et des paragraphes répétés.
+    if len(refs) + len(actuels) > 6000:
+        return False
+    anciennes_sections = _sections([{'texte': t} for t in reference])
+    presents = set(actuels)
+    retraits = {_exact(' '.join(s['texte'] for s in p['segments'] if s['genre'] == 'del')) for p in paras}
+    for op, i, j, k, fin in SequenceMatcher(None, refs, actuels).get_opcodes():
+        if op == 'delete':
+            for z in range(i, j):
+                if (
+                    anciennes_sections[z] != 'corps'
+                    or not refs[z]
+                    or refs[z] in presents
+                    or refs[z] in retraits
+                    or ARTICLE.match(refs[z])
+                ):
+                    continue
+                constats.append(
+                    {
+                        'code': 'suppression_sans_marque',
+                        'gravite': 'important',
+                        'bloc': 'r%d' % z,
+                        'section': 'corps',
+                        'titre': 'Passage de référence non retrouvé',
+                        'sujet': '',
+                        'detail': 'Contrôler une suppression ou un déplacement dans le retour.',
+                        'extrait': _extrait(reference[z]),
+                        'avant': _extrait(reference[z]),
+                        'apres': '',
+                    }
+                )
+        if op not in ('replace', 'insert'):
+            continue
+        for n in range(k, fin):
+            p, b = paras[n], actuels[n]
+            bloc = 'b%d' % p['index']
+            if (
+                not b
+                or b in deja
+                or sections[n] != 'corps'
+                or bloc in vus
+                or ARTICLE.match(b)
+                or not SENSIBLE.search(b)
+                and not any(SENSIBLE.search(r) for r in refs[i : min(j, i + 20)])
+            ):
+                continue
+            possibles = range(i, min(j, i + 20))
+            cible = _profil(b)[1]
+
+            def score(z):
+                m = _profil(refs[z])[1]
+                return len(cible & m) / max(1, len(cible | m))
+
+            proche = max(possibles, key=score, default=None)
+            a = reference[proche] if proche is not None and score(proche) >= 0.5 else ''
+            if not a and not SENSIBLE.search(b):
+                continue
+            constats.append(
+                {
+                    'code': 'ecart_sans_marque',
+                    'gravite': 'important',
+                    'bloc': bloc,
+                    'section': sections[n],
+                    'titre': 'Écart sans révision Word' if a else 'Nouvelle formulation sans révision Word',
+                    'sujet': '',
+                    'detail': 'Vérifier la différence et sa portée. Le rapprochement des paragraphes est indicatif.',
+                    'extrait': _extrait(p['texte']),
+                    **_ecart(a, p['texte']),
+                }
+            )
+    return True
 
 
 def comparer(paras, reference, memoire):
-    """Constats du retour. ``paras`` : paragraphes du document revenu (``docx_suivi56122.paragraphes``, segments compris) ; ``reference`` :
-    textes de la version de référence (ou ``None``) ; ``memoire`` : positions actives du dossier."""
+    """Comparer le texte proposé, hors suppressions. Ne jamais utiliser les limites internes comme modèle de texte."""
     paras = [p for p in paras if p['texte'].strip() or any(s['genre'] == 'del' for s in p['segments'])]
     sections = _sections(paras)
-    constats = []
-    refus = [m for m in memoire if m['nature'] == 'refus' and m['texte']]
-    concessions = [m for m in memoire if m['nature'] in ('concession', 'accord') and m['texte']]
-    for m in refus:
-        for p, sec in zip(paras, sections):
-            if _proche(m['texte'], p['texte']):
-                insere = any(s['genre'] == 'ins' and _proche(m['texte'], s['texte']) for s in p['segments'])
-                constats.append({'code': 'refus_reapparu', 'gravite': 'critique', 'bloc': 'b%d' % p['index'], 'section': sec,
-                                 'titre': 'Un refus déjà opposé réapparaît', 'sujet': m['sujet'], 'position': m['id'],
-                                 'detail': OU_REFUS[(sec, insere)],
-                                 'extrait': _extrait(p['texte']), 'refuse': _extrait(m['texte'])})
-    vus = {c['bloc'] for c in constats}
-    for p, sec in zip(paras, sections):
+    constats, limites = [], []
+    profils = [_profil(p['texte']) for p in paras]
+    connus = {_exact(t) for t in (reference or [])}
+    refus, concessions = [], []
+    for m in memoire:
+        if m['nature'] not in ('refus', 'concession', 'accord') or not str(m.get('texte') or '').strip():
+            continue
+        (refus if m['nature'] == 'refus' else concessions).append((m, _profil(m['texte'])))
+    # Deux paragraphes successifs seulement, dans la même section et sans titre intercalaire.
+    joints = {}
+    if refus:
+        for i in range(len(paras) - 1):
+            a, b = profils[i][0], profils[i + 1][0]
+            if (
+                a
+                and b
+                and sections[i] == sections[i + 1]
+                and not re.search(r'[.;!?]\s*$', paras[i]['texte'])
+                and not ARTICLE.match(a)
+                and not ARTICLE.match(b)
+                and not ANNEXE.match(a)
+                and not ANNEXE.match(b)
+            ):
+                joints[i] = _profil(paras[i]['texte'] + ' ' + paras[i + 1]['texte'])
+    for m, cible in refus:
+        for i, (p, sec, profil) in enumerate(zip(paras, sections, profils)):
+            texte = p['texte']
+            fin = i
+            if not _voisin(cible, profil):
+                if (
+                    i not in joints
+                    or len(cible[1]) < 3
+                    or not _voisin(cible, joints[i])
+                    or _voisin(cible, profils[i + 1])
+                    or not cible[1] & profil[1]
+                    or not cible[1] & profils[i + 1][1]
+                ):
+                    continue
+                fin, profil = i + 1, joints[i]
+                texte += ' ' + paras[fin]['texte']
+            inversion = cible[2] != profil[2]
+            if inversion and profil[0] in connus and not cible[2] and 'pas' in profil[2] and ('ne' in profil[2] or 'n' in profil[2]):
+                continue
+            certain = not inversion and bool(re.search(r'(?<!\w)' + re.escape(cible[0]) + r'(?!\w)', profil[0], re.I))
+            insere = any(s['genre'] == 'ins' for q in paras[i : fin + 1] for s in q['segments'])
+            constats.append(
+                {
+                    'code': 'refus_reapparu' if certain else 'refus_proche',
+                    'gravite': 'critique' if certain else 'important',
+                    'bloc': 'b%d' % p['index'],
+                    'section': sec,
+                    'titre': 'Un refus déjà opposé réapparaît' if certain else 'Formulation proche d’un refus à vérifier',
+                    'sujet': m['sujet'],
+                    'position': m['id'],
+                    'detail': OU_REFUS[(sec, insere)]
+                    + (' · deux paragraphes successifs' if fin != i else '')
+                    + (' · vérifier le sens de la négation' if inversion else ''),
+                    'extrait': _extrait(texte),
+                    'refuse': _extrait(m['texte']),
+                    **({'bloc_fin': 'b%d' % paras[fin]['index']} if fin != i else {}),
+                }
+            )
+    vus = {c['bloc'] for c in constats} | {c['bloc_fin'] for c in constats if c.get('bloc_fin')}
+    for p, sec, profil in zip(paras, sections, profils):
         ins = ' '.join(s['texte'] for s in p['segments'] if s['genre'] == 'ins').strip()
         sup = ' '.join(s['texte'] for s in p['segments'] if s['genre'] == 'del').strip()
-        if not (ins or sup) or 'b%d' % p['index'] in vus:
+        bloc = 'b%d' % p['index']
+        if not (ins or sup) or bloc in vus:
             continue
-        accordee = next((c for c in concessions if _proche(c['texte'], ins or p['texte'])), None)
-        constats.append({'code': 'modification_adverse', 'gravite': 'info' if accordee else 'important', 'bloc': 'b%d' % p['index'], 'section': sec,
-                         'titre': 'Concession déjà accordée' if accordee else 'Modification proposée par l’autre partie',
-                         'sujet': accordee['sujet'] if accordee else '', 'position': accordee['id'] if accordee else '',
-                         'detail': ' · '.join(x for x in (('Ajout : « %s »' % _extrait(ins, 200)) if ins else '', ('Retrait : « %s »' % _extrait(sup, 200)) if sup else '') if x),
-                         'extrait': _extrait(p['texte'])})
-    if reference is None:
-        limites = ['Aucune version de référence : les définitions et annexes n’ont pas été comparées. Choisissez la version envoyée.']
+        retire = not profil[0] and any(x[0] == _exact(sup) for _, x in refus)
+        exacte = next((c for c, x in concessions if ins and not sup and x[0] == profil[0]), None)
+        voisine = next((c for c, x in concessions if _voisin(x, profil)), None) if not exacte else None
+        pos = exacte or voisine
+        titre = (
+            'Concession déjà accordée'
+            if exacte
+            else 'Suppression proposée d’un texte refusé'
+            if retire
+            else 'Écart avec une concession du dossier'
+            if voisine
+            else 'Modification proposée par l’autre partie'
+        )
+        constats.append(
+            {
+                'code': 'modification_adverse',
+                'gravite': 'info' if exacte or retire else 'important',
+                'bloc': bloc,
+                'section': sec,
+                'titre': titre,
+                'sujet': pos['sujet'] if pos else '',
+                'position': pos['id'] if pos else '',
+                'detail': (
+                    'Contrôler les parties, chiffres et conditions avant de répondre.'
+                    if voisine
+                    else 'La suppression doit encore être confirmée.'
+                    if retire
+                    else ' · '.join(
+                        x
+                        for x in (
+                            ('Ajout : « %s »' % _extrait(ins, 200)) if ins else '',
+                            ('Retrait : « %s »' % _extrait(sup, 200)) if sup else '',
+                        )
+                        if x
+                    )
+                ),
+                'extrait': _extrait(p['texte'] or sup),
+                **(_ecart(voisine['texte'], p['texte']) if voisine else {}),
+                **({'origine': 'Position du dossier'} if voisine else {}),
+            }
+        )
+    if not any((t or '').strip() for t in (reference or [])):
+        limites.append(
+            'Aucune version de référence : les définitions et annexes n’ont pas été comparées. Choisissez la version envoyée.'
+        )
     else:
-        limites = []
-        actuels = [p['texte'] for p in paras]
-        avant, apres = _definitions(reference), _definitions(actuels)
-        refs_norm = {_norme(t) for t in reference}
-        changes = sorted(t for t in apres if t in avant and avant[t] != apres[t]) + sorted(t for t in apres if t not in avant)
-        annexes_avant, annexes_apres = _annexes(reference), _annexes(actuels)
-        annexes_changees = sorted(k for k in annexes_apres if k in annexes_avant and annexes_avant[k] != annexes_apres[k])
-        for p, sec in zip(paras, sections):
-            if sec != 'corps' or _norme(p['texte']) not in refs_norm or not p['texte'].strip():
-                continue          # seules les clauses restées identiques
-            termes = [t for t in changes if re.search(r'(?<!\w)' + re.escape(t) + r'(?!\w)', p['texte'])]
-            if termes:
-                constats.append({'code': 'definition_modifiee', 'gravite': 'important', 'bloc': 'b%d' % p['index'], 'section': sec,
-                                 'titre': 'Clause inchangée, mais définition modifiée', 'sujet': ', '.join(termes),
-                                 'detail': 'Le texte de la clause est identique ; le sens de « %s » a changé.' % '», «'.join(termes), 'extrait': _extrait(p['texte'])})
-            renvois = sorted({m.group(2).upper() for m in RENVOI_ANNEXE.finditer(p['texte'])} & set(annexes_changees))
-            if renvois:
-                constats.append({'code': 'annexe_modifiee', 'gravite': 'important', 'bloc': 'b%d' % p['index'], 'section': sec,
-                                 'titre': 'Clause inchangée, mais annexe modifiée', 'sujet': ', '.join('Annexe %s' % x for x in renvois),
-                                 'detail': 'Le texte de la clause est identique ; l’annexe à laquelle elle renvoie a changé.', 'extrait': _extrait(p['texte'])})
+        _renvois(paras, sections, reference, constats)
+        # Une formulation acceptée peut changer d'effet par renvoi.
+        impacts = {c['bloc'] for c in constats if c['code'] in ('definition_modifiee', 'annexe_modifiee')}
+        for c in constats:
+            if c['bloc'] in impacts and c['gravite'] == 'info' and c.get('position'):
+                c.update(
+                    titre='Texte connu, portée à confirmer',
+                    gravite='important',
+                    detail='La position antérieure ne suffit plus. Contrôler le renvoi modifié.',
+                )
+        if not _sans_marques(paras, sections, reference, constats):
+            limites.append('Document long. La comparaison des modifications sans suivi a été omise.')
+    limites.append(
+        'Contrôle partiel du texte. Vérifiez aussi les suppressions, annexes séparées, tableaux et formulations indirectes.'
+    )
     ordre = {'critique': 0, 'important': 1, 'info': 2}
     constats.sort(key=lambda c: (ordre[c['gravite']], int(c['bloc'][1:])))
     compte = {g: sum(1 for c in constats if c['gravite'] == g) for g in ordre}
@@ -247,10 +469,16 @@ def comparer(paras, reference, memoire):
         resume = '%d refus réapparu(s) : ces points ne sont pas réglés.' % compte['critique']
     elif compte['important']:
         resume = '%d point(s) à examiner avant de répondre.' % compte['important']
+    elif compte['info']:
+        resume = '%d information(s) à confirmer avant de répondre.' % compte['info']
     else:
         resume = 'Aucun point relevé par ce rapprochement : relisez tout de même le document revenu.'
-    limites += ['Rapprochement par les mots : une reformulation profonde peut échapper au contrôle ; un rapprochement peut être fortuit.',
-                'Seuls les refus, concessions et accords notés dans la mémoire du dossier sont recherchés.']
+    if compte['critique'] and compte['important']:
+        resume += ' %d autre(s) point(s) à examiner.' % compte['important']
+    limites += [
+        'Une reformulation profonde peut échapper au contrôle. Vérifier le sens et les conditions de chaque rapprochement.',
+        'Seuls les refus, concessions et accords notés dans la mémoire du dossier sont recherchés.',
+    ]
     return {'constats': constats, 'compte': compte, 'resume': resume, 'limites': limites}
 
 

@@ -165,6 +165,8 @@ class Base(tp.Base):
 class Invitation(Base):
     def test_EC1_01_espace_desactive_par_defaut(self):
         self.desk.setting(E.REGLAGE, {})
+        self.assertTrue(E.reglages(self.desk)['actif'])                  # 5.6.123 : activé par défaut (décision de l'avocat)
+        self.desk.setting(E.REGLAGE, {'actif': False})                   # désactivé par l'administrateur : tout reste fermé
         self.assertFalse(E.reglages(self.desk)['actif'])
         with self.assertRaisesRegex(Stop, 'espace_client_desactive'):
             self.inviter()

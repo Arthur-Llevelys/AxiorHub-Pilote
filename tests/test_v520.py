@@ -281,6 +281,7 @@ class AgendaBase(unittest.TestCase):
 
 class Agenda(AgendaBase):
     def test_disabled_by_default(self):
+        agenda520.set_enabled(self.desk, False)                                # 5.6.123 : activée par défaut ; désactivée ici, rien n'est modifié
         with self.assertRaises(Stop) as ctx:
             agenda520.edit_event(self.desk, {'event': 'ev1', 'title': 'X'}, self.cal)
         self.assertEqual(str(ctx.exception), 'modification_agenda_personnel_desactivee')

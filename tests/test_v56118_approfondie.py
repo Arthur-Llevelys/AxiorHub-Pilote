@@ -276,7 +276,7 @@ class FormatEtMoteur(Base):
 
     def test_budget_et_annulation_s_appliquent_aux_sous_missions(self):
         m = taches5614.create(self.desk, {'instruction': C.DEMANDE, 'matter': C.MID, 'parcours': 'conclusions', 'request_key': 'budget-sous-mission-01'.ljust(20, 'x'),
-                                          'autonomy': 'suggest'}, C.AVOCAT)
+                                          'autonomy': 'suggest', 'approfondie': True}, C.AVOCAT)   # 5.6.123 : recherche approfondie demandée
         row = dict(self.desk.db.execute('SELECT * FROM missions5614 WHERE id=?', (m['id'],)).fetchone())
         row['answers'], row['extra_instructions'] = {}, []
         tache = {'id': '', 'code': 'C22', 'role': 'analyste_faits', 'instruction': 'Fiche fermée des écritures adverses.'}

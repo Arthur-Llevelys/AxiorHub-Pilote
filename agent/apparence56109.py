@@ -36,10 +36,12 @@ MODES_LIBELLES = {'system': 'Automatique (réglage du système)', 'light': 'Clai
 PRESETS = (('#ffffff', 'Blanc'), ('#f4f4f4', 'Gris clair'), ('#183153', 'Bleu nuit'), ('#161616', 'Anthracite'), ('#1f4d3a', 'Vert sapin'),
            ('#5a2a3a', 'Bordeaux'))
 SEUIL_TEXTE, SEUIL_INDICATEUR = 4.5, 3.0
-DEFAUT = {'schema': 2, 'revision': 0, 'mode': 'system', 'sidebar': {'same_for_both': True, 'light': None, 'dark': None}, 'pin_ai_history': False, 'style': None}
-STYLES = ('epure', 'classique')                     # 5.6.113 (lot 7)
+DEFAUT = {'schema': 3, 'revision': 0, 'mode': 'system', 'sidebar': {'same_for_both': True, 'light': None, 'dark': None}, 'pin_ai_history': True, 'style': None}
+# 5.6.123 : « Discussions IA » épinglée par défaut (schéma 3). Une préférence de schéma 2 n'avait jamais choisi de la retirer (la case était
+# décochée par défaut) : elle est lue épinglée ; un retrait enregistré depuis la 5.6.123 (schéma 3) est respecté.
+STYLES = ('epure', 'classique', 'apple')            # 5.6.113 (lot 7) ; 5.6.123 : « Façon Apple » (couche sur Épuré, v56123-apple.css)
 STYLE_DEFAUT = 'epure'
-STYLES_LIBELLES = {'epure': 'Épuré', 'classique': 'Classique'}
+STYLES_LIBELLES = {'epure': 'Épuré', 'classique': 'Classique', 'apple': 'Façon Apple'}
 CLE_STYLE_CABINET = 'style56113:cabinet'
 GARDE_STYLE_S = 300
 MESSAGES = {'couleur_hex_6_requise': 'Couleur invalide : saisissez un code #RRGGBB (6 chiffres hexadécimaux).',
@@ -126,7 +128,7 @@ def valider(valeur):
     if style is not None and style not in STYLES:
         raise Stop('preference_invalide')
     mode = valeur.get('mode', 'system')
-    pin = valeur.get('pin_ai_history', False)
+    pin = valeur.get('pin_ai_history', True)
     side = valeur.get('sidebar', {}) or {}
     if mode not in MODES or not isinstance(pin, bool) or not isinstance(side, dict) or set(side) - {'same_for_both', 'light', 'dark'}:
         raise Stop('preference_invalide')
@@ -138,7 +140,7 @@ def valider(valeur):
     for c in (clair, sombre):
         if c:
             controle_palette(c)
-    return {'schema': 2, 'mode': mode, 'sidebar': {'same_for_both': same, 'light': clair, 'dark': sombre}, 'pin_ai_history': pin, 'style': style}
+    return {'schema': 3, 'mode': mode, 'sidebar': {'same_for_both': same, 'light': clair, 'dark': sombre}, 'pin_ai_history': pin, 'style': style}
 
 
 def lire(desk, compte):
@@ -150,6 +152,8 @@ def lire(desk, compte):
         v = valider({k: brut[k] for k in ('mode', 'sidebar', 'pin_ai_history', 'style') if k in brut})
     except Stop:
         return json.loads(json.dumps(DEFAUT))
+    if not (type(brut.get('schema')) is int and brut['schema'] >= 3):   # 5.6.123 : jamais retirée exprès avant le schéma 3
+        v['pin_ai_history'] = True
     v['revision'] = brut.get('revision') if type(brut.get('revision')) is int else 0
     return v
 
@@ -230,7 +234,7 @@ def regler_style(desk, qui, choix, revision, cle):
         actuelle = lire(desk, a.compte)
         revision_attendue(actuelle['revision'], attendue)
         neuve = {k: v for k, v in actuelle.items() if k != 'revision'}
-        neuve.update({'schema': 2, 'style': voulu, 'revision': actuelle['revision'] + 1})
+        neuve.update({'schema': 3, 'style': voulu, 'revision': actuelle['revision'] + 1})
         desk.setting(_cle(a.compte), neuve)
         desk.audit('style56113_reglage', {'portee': 'compte', 'choix': choix})
         oublier_style(desk.c.get('state_dir', ''))
@@ -295,7 +299,8 @@ def style_effectif(cfg, owner):
 
 
 def marquer_style(html, cfg=None, owner=None, carbon=True):
-    """Pose ``data-style="epure"`` sur ``<html>`` ; « Classique » (ou thème Carbon éteint) : aucun attribut, HTML de la 5.6.112."""
+    """Pose ``data-style="epure"`` sur ``<html>`` ; « Façon Apple » : ``data-style="epure" data-apple="1"`` (couche Apple sur Épuré) ;
+    « Classique » (ou thème Carbon éteint) : aucun attribut, HTML de la 5.6.112."""
     if not isinstance(html, str) or not carbon or re.search(r'<html[^>]*\sdata-style=', html[:800]):
         return html
     try:
@@ -308,9 +313,10 @@ def marquer_style(html, cfg=None, owner=None, carbon=True):
         valeur = style_effectif(cfg, owner)
     except Exception:   # noqa: BLE001 — le style ne bloque jamais une page
         valeur = STYLE_DEFAUT
-    if valeur != 'epure':
+    if valeur not in ('epure', 'apple'):
         return html
-    return re.sub(r'<html(\s[^>]*)?>', lambda m: '<html%s data-style="epure">' % (m.group(1) or ''), html, count=1)   # en dernier : les autres attributs restent à leur place
+    marque = ' data-style="epure" data-apple="1"' if valeur == 'apple' else ' data-style="epure"'
+    return re.sub(r'<html(\s[^>]*)?>', lambda m: '<html%s%s>' % (m.group(1) or '', marque), html, count=1)   # en dernier : les autres attributs restent à leur place
 
 
 def _radio_style(nom, valeur, libelle, coche, aide=''):
@@ -325,14 +331,16 @@ def section_style_compte(desk, owner, ident='s113-style'):
     cabinet = style_cabinet(desk)['style']
     return ('<section class="ax-card s113-style" id="%s"><h2>Style d’affichage</h2>'
             '<p class="ax-muted">Épuré : police Inter, gris neutres, boutons noir et blanc, angles arrondis. Classique : la présentation '
-            'des versions précédentes. Votre choix ne change que votre affichage.</p>'
+            'des versions précédentes. Façon Apple : police du système, couleurs et boutons à la manière d’Apple, barre du haut translucide, '
+            'animations douces (réduites si votre système le demande). Votre choix ne change que votre affichage.</p>'
             '<form class="m5-form" data-api="m56109/apparence/style" data-reload><input type="hidden" name="revision" value="%d">'
             '<input type="hidden" name="cle" value="%s">'
-            '<fieldset class="i100-choix-groupe"><legend>Style d’affichage</legend>%s%s%s</fieldset>'
+            '<fieldset class="i100-choix-groupe"><legend>Style d’affichage</legend>%s%s%s%s</fieldset>'
             '<button class="ax-btn" type="submit">Enregistrer</button><p role="status" class="m5-status"></p></form></section>') % (
         e(ident, quote=True), p['revision'], secrets.token_hex(12),
         _radio_style('choix', 'cabinet', 'Comme le cabinet', propre is None, 'actuellement : ' + STYLES_LIBELLES[cabinet]),
-        _radio_style('choix', 'epure', 'Épuré', propre == 'epure'), _radio_style('choix', 'classique', 'Classique', propre == 'classique'))
+        _radio_style('choix', 'epure', 'Épuré', propre == 'epure'), _radio_style('choix', 'classique', 'Classique', propre == 'classique'),
+        _radio_style('choix', 'apple', 'Façon Apple', propre == 'apple', 'police du système, matériaux translucides, mouvements en ressort'))
 
 
 def section_style_cabinet(desk, role):
@@ -345,10 +353,11 @@ def section_style_cabinet(desk, role):
             '<p class="ax-muted">Style proposé à chaque compte qui n’a pas fait son propre choix (dans Mon compte). Le choix personnel l’emporte.</p>'
             '<form class="m5-form" data-api="m56109/apparence/style-cabinet" data-reload><input type="hidden" name="revision" value="%d">'
             '<input type="hidden" name="cle" value="%s">'
-            '<fieldset class="i100-choix-groupe"><legend>Pour tout le cabinet</legend>%s%s</fieldset>'
+            '<fieldset class="i100-choix-groupe"><legend>Pour tout le cabinet</legend>%s%s%s</fieldset>'
             '<button class="ax-btn" type="submit">Enregistrer</button><p role="status" class="m5-status"></p></form></section>') % (
         c['revision'], secrets.token_hex(12), _radio_style('choix', 'epure', 'Épuré (par défaut)', c['style'] == 'epure'),
-        _radio_style('choix', 'classique', 'Classique', c['style'] == 'classique'))
+        _radio_style('choix', 'classique', 'Classique', c['style'] == 'classique'),
+        _radio_style('choix', 'apple', 'Façon Apple', c['style'] == 'apple'))
 
 
 # ------------------------------------------------------------------------------------------------ gabarit (lecture seule de la base d'état)

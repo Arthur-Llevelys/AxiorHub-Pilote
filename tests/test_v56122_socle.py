@@ -27,8 +27,10 @@ class Socle(unittest.TestCase):
         self.assertFalse(S.STABLE & S.EXPERIMENTAL)
         for fid in ('courriels', 'dossiers', 'documents', 'planning', 'echeances'):     # messagerie, dossiers, rédaction, agenda, délais
             self.assertIn(fid, S.SOCLE)
-        for fid in ('corporate', 'contacts_crm', 'telephonie_bland', 'traduction_directe', 'mobile'):
+        for fid in ('corporate', 'contacts_crm', 'telephonie_bland', 'traduction_directe'):
             self.assertNotIn(fid, S.SOCLE)
+        # 5.6.123 : activé par défaut (décision de l'avocat) ; un administrateur peut toujours repasser en socle sans elle
+        self.assertIn('mobile', S.SOCLE)
         self.assertEqual(S.maturite('courriels'), 'stable')
         self.assertEqual(S.maturite('telephonie_bland'), 'experimental')
         self.assertEqual(S.maturite('facturation'), 'essai')                             # non classée : à l'essai

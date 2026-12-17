@@ -24,6 +24,11 @@ VERIFIED_54 = {'authority_id': 'a' * 64, 'status': 'verified', 'citable': True, 
                'official_text_sha256': 'b' * 64, 'verified_at': '2026-10-10T00:00:00+00:00'}
 
 
+
+# 5.6.123 : parcours personnalisé sans lecture des pièces : la question du cadrage y reste (mécanisme des décisions éprouvé ici)
+CADRAGE_SEUL = [{'code': 'K01', 'title': 'Cadrer', 'role': 'superviseur', 'type': 'cadrage', 'instruction': 'Cadrer la mission : juridiction, voie, représentation.',
+                 'depends': []}]
+
 class TaskModel:
     """Modèle factice par schéma : cadrage, analyses, sections, corrections. Enregistre les charges utiles reçues (contrôle des entrées)."""
     def __init__(self, missing=(), amounts=False):
@@ -142,12 +147,18 @@ class Execution(Base):
         self.assertEqual(by['T15']['required'], 0)                                                        # branche facultative
 
     def test_missing_essential_fields_create_one_decision_while_reading_continues(self):
+        # 5.6.123 : un parcours qui lit les pièces ne pose aucune question au cadrage (la réponse y est souvent) ; les champs restent à vérifier
         self.task_model.missing = ['juridiction', 'partie adverse']
         m = taches5614.create(self.desk, {'instruction': 'Prépare une assignation', 'matter': ALPHA, 'parcours': 'assignation', 'request_key': 'req5614-m' + 'm' * 19, 'answers': {}})
         m = self.run_all(m['id'], rounds=4)
+        self.assertNotIn('champs_manquants', [d['kind'] for d in m['decisions']])
+        self.assertEqual({t['code']: t['run_state'] for t in m['tasks']}['T02'], 'terminee')          # l'inventaire a continué
+        # parcours sans lecture des pièces : une seule décision regroupe les champs essentiels, comme avant
+        m = taches5614.create(self.desk, {'instruction': 'Prépare une assignation', 'matter': ALPHA, 'parcours': 'custom', 'tasks': CADRAGE_SEUL,
+                                          'request_key': 'req5614-k' + 'k' * 19, 'answers': {}})
+        m = self.run_all(m['id'], rounds=2)
         kinds = [d['kind'] for d in m['decisions']]
         self.assertIn('champs_manquants', kinds);self.assertEqual(kinds.count('champs_manquants'), 1)
-        self.assertEqual({t['code']: t['run_state'] for t in m['tasks']}['T02'], 'terminee')          # l'inventaire a continué
         d = next(d for d in m['decisions'] if d['kind'] == 'champs_manquants')
         after = taches5614.decide(self.desk, {'id': d['id'], 'answer': {'juridiction': 'tj', 'voie': 'fond', 'representation': 'avocat', 'partie adverse': 'Société X'}})
         self.assertFalse([x for x in after['decisions'] if x['kind'] == 'champs_manquants']);self.assertEqual(after['answers']['juridiction'], 'tj')
@@ -528,7 +539,8 @@ class Interface(Base):
         self.assertNotIn('id="c569-decisions"', body)                                               # rien à décider : rien d'affiché
         self.assertLess(body.index('id="c5614-routines"'), body.index('data-legacy-composer'))     # routines sous le titre (5.6.19 : Pilote flottant)
         self.task_model.missing = ['juridiction']
-        m = taches5614.create(self.desk, {'instruction': 'Prépare une assignation', 'matter': ALPHA, 'parcours': 'assignation', 'request_key': 'req5614-ui' + 'u' * 18, 'answers': {}})
+        m = taches5614.create(self.desk, {'instruction': 'Prépare une assignation', 'matter': ALPHA, 'parcours': 'custom', 'tasks': CADRAGE_SEUL,
+                                          'request_key': 'req5614-ui' + 'u' * 18, 'answers': {}})
         self.run_all(m['id'], rounds=2)
         body = self.request('/aujourdhui')['body'];self.assertIn('Ouvrir les décisions', body);self.assertIn('urgente(s)', body)
         for text in ('id="c5614-open"', 'id="c5614-panel"', 'data-act="m5614-answer"'):
@@ -542,7 +554,8 @@ class Interface(Base):
     def test_decisions_center_gathers_every_kind_with_actions(self):
         from agent import aujourdhui5614, docrequest520 as dr
         self.task_model.missing = ['juridiction']
-        m = taches5614.create(self.desk, {'instruction': 'Prépare une assignation', 'matter': ALPHA, 'parcours': 'assignation', 'request_key': 'req5614-dc' + 'd' * 18, 'answers': {}})
+        m = taches5614.create(self.desk, {'instruction': 'Prépare une assignation', 'matter': ALPHA, 'parcours': 'custom', 'tasks': CADRAGE_SEUL,
+                                          'request_key': 'req5614-dc' + 'd' * 18, 'answers': {}})
         self.run_all(m['id'], rounds=3)
         rid = dr.submit(self.desk, 'Prépare une note sur le bail commercial', '', 'note')['request'];dr.perform(self.desk, 'docrequest520', {'request': rid})
         cards = aujourdhui5614.items(self.desk, prefix='/p')

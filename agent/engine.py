@@ -280,7 +280,7 @@ class Engine:
             # The message has already been classified.  Recipient checks now
             # control disclosure and reply-all, not the ability to triage it.
             allowed=set()
-            if matter and role=='client' and cfg['mail'].get('reply_all_known_clients',False):
+            if matter and role=='client' and cfg['mail'].get('reply_all_known_clients',True):
                 allowed={p['email'].lower() for p in matter.get('correspondents',[])
                          if p.get('role')=='client'}
             recipient_warning=recipient_issue(mail,cfg['mail'],allowed)

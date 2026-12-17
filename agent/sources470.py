@@ -384,6 +384,35 @@ def build_providers(desk):
     return providers
 
 
+def ecrire_secret_protege(path, secret):
+    """5.6.123 (cahier, limite de sécurité Windows) : le secret n'est écrit que dans un fichier DÉJÀ réservé au compte d'AxiorHub.
+    Dossier et fichier temporaire sont protégés (``portable.proteger`` : bits POSIX, ou liste de contrôle d'accès protégée sous Windows),
+    la protection est relue (``diagnostic5634.file_permission``), puis le contenu est écrit et remplace l'ancien secret (rotation).
+    Si la protection ne peut être posée ou vérifiée, rien n'est écrit et l'ancien secret reste en place."""
+    import os
+    import secrets as _alea
+    from . import diagnostic5634, portable
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    tmp = path.with_name('%s.%s.tmp' % (path.name, _alea.token_hex(4)))
+    fd = os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    try:
+        with os.fdopen(fd, 'w', encoding='utf-8') as f:
+            ok = portable.proteger(path.parent, dossier=True) and portable.proteger(tmp)
+            if ok and portable.WINDOWS:
+                ok = diagnostic5634.file_permission(tmp, True, 'windows').get('status') == 'verified'
+            if not ok:
+                raise Stop('secret_non_protege')
+            f.write(secret + '\n')
+        os.replace(str(tmp), path)
+    except BaseException:
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
+        raise
+
+
 def save_settings(desk, enabled, client_id='', secret='', clear_secret=False):
     desk.setting('automation:sources470_enabled', bool(enabled))
     client_id = str(client_id or '').strip()
@@ -396,12 +425,7 @@ def save_settings(desk, enabled, client_id='', secret='', clear_secret=False):
     if secret:
         if len(secret) < 8 or len(secret) > 512 or any(ord(c) < 33 for c in secret):
             raise Stop('secret_piste_invalide')
-        path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        import os
-        fd = os.open(str(path) + '.tmp', os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, 'w', encoding='utf-8') as f:
-            f.write(secret + '\n')
-        os.replace(str(path) + '.tmp', path)
+        ecrire_secret_protege(path, secret)
     elif clear_secret and path.exists():
         path.unlink()
     desk.audit('sources_470_reglages', {'enabled': bool(enabled), 'client_id_set': bool(client_id), 'secret_updated': bool(secret)})

@@ -182,7 +182,8 @@ def _connexions(desk, auth, prefix, env, cap):
         _af106 += _section('<section class="ax-card" id="messagerie56120"><h2>Messagerie Microsoft 365 / Outlook.com sans mot de passe</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
     try:   # 5.6.120 (lot CX) : agenda Nextcloud sans adresse (chacun), assistants Google et Microsoft de l'application du cabinet (administrateur) ; aucun appel au rendu
         from .connexions_web56120 import carte_nextcloud as _nc120, carte_google as _gg120, carte_microsoft as _ms120
-        _af106 += _section(_nc120(desk, prefix, owner, role52, env)) + _section(_gg120(desk, prefix, owner, role52, env)) + _section(_ms120(desk, prefix, owner, role52, env))
+        from .connexions_web56120 import carte_caldav as _cd123   # 5.6.123 : agendas CalDAV de tout fournisseur (chacun pour lui-même)
+        _af106 += _section(_nc120(desk, prefix, owner, role52, env)) + _section(_cd123(desk, prefix, owner, role52, env)) + _section(_gg120(desk, prefix, owner, role52, env)) + _section(_ms120(desk, prefix, owner, role52, env))
     except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
         _af106 += _section('<section class="ax-card" id="nextcloud56120"><h2>Agenda Nextcloud</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
     try:   # 5.6.120 (lot M) : messagerie par adresse et mot de passe (serveurs trouvés et testés), en tête des choix de messagerie ; aucun appel au rendu
@@ -784,7 +785,9 @@ def _demarrage(desk, auth, prefix, env, cap):   # 5.6.89 : assistant de démarra
     from .identite56106 import section_html as _logo106   # 5.6.106 (lot D) : logo carré du cabinet (administrateur), affiché en tête de la barre latérale
     from .web567 import actor as _actor106
     from .socle56122 import section_html as _socle122   # 5.6.122 (AD5, AD6) : socle et fonctions à activer, maturité de chacune
+    from .desactivees56123 import section_html as _desactivees123   # 5.6.123 : tableau « Fonctions désactivées »
     return (_section(_logo106(desk, prefix, _actor106(env)[1])) + _socle122(desk.c, prefix, _actor106(env)[1]) +
+            _desactivees123(desk, prefix, *_actor106(env)) +
             _section(settings_html(desk, auth, prefix, env)))
 
 

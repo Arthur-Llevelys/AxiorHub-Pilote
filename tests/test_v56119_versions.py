@@ -157,7 +157,8 @@ class Francais(Base):
 
     def test_mode_local_strict_aucune_tentative(self):
         src = FausseSource()
-        with patch('agent.selection_sources5697.local_strict', return_value=True):
+        with patch('agent.selection_sources5697.local_strict', return_value=True), \
+                patch('agent.selection_sources5697.bases_juridiques_admises', return_value=False):   # 5.6.123 : isolement complet choisi
             r = V.comparer(self.d, 'article 1231-1 du code civil', DATE_A, DATE_B, checker=src, fetcher=self.officiel)
         self.assertEqual([v['raison'] for v in r['versions']], ['mode_local_strict'] * 2)
         self.assertEqual((src.appels, self.pages, self.exiger.call_count), ([], [], 0))

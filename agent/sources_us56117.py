@@ -471,8 +471,34 @@ def _ecrire_reglages(desk, r, revision=None):
     return r
 
 
+def prerequis(desk, provider):
+    """Motif qui empêche d'activer ``provider`` ('' : rien ne l'empêche) : mode local strict, déclaration d'éligibilité (DingDuff),
+    installation (LegalMCP), connexion testée, outils qualifiés (Syfert, LegalMCP). Aucune écriture."""
+    if local_strict(desk):
+        return 'mode_local_strict'
+    if provider == P_DINGDUFF and not declaration(desk):
+        return 'dingduff_eligibilite_non_declaree'
+    if provider == P_LEGALMCP:
+        from .legalmcp56119 import installation
+        if installation(desk) is None:
+            return 'legalmcp_non_installe'
+    if _connexion_prete(desk, provider) is None:
+        return 'connexion_us_non_prete'
+    if provider in (P_SYFERT, P_LEGALMCP) and not any(v == 'qualifiee' for v in (qualification(desk, provider) or {}).get('capacites', {}).values()):
+        return 'outils_a_qualifier'
+    return ''
+
+
 def actif(desk, provider):
-    return bool(reglages(desk)['actifs'].get(provider, {}).get('actif'))
+    """5.6.123 (décision de l'avocat) : activé par défaut DÈS QUE ses conditions sont réunies (``prerequis``) ; un choix enregistré
+    (activé ou désactivé par l'administrateur) l'emporte toujours."""
+    choix = reglages(desk)['actifs'].get(provider)
+    if isinstance(choix, dict) and 'actif' in choix:
+        return bool(choix['actif'])
+    try:
+        return provider in ACTIVABLES and not prerequis(desk, provider)
+    except Exception:   # noqa: BLE001 — conditions illisibles : non activé
+        return False
 
 
 def declaration(desk):
@@ -509,18 +535,9 @@ def activer(desk, acteur, role, provider, on):
         raise Stop('fournisseur_inconnu')
     on = bool(on)
     if on:
-        if local_strict(desk):
-            raise Stop('mode_local_strict')
-        if provider == P_DINGDUFF and not declaration(desk):
-            raise Stop('dingduff_eligibilite_non_declaree')
-        if provider == P_LEGALMCP:
-            from .legalmcp56119 import installation
-            if installation(desk) is None:
-                raise Stop('legalmcp_non_installe')
-        if _connexion_prete(desk, provider) is None:
-            raise Stop('connexion_us_non_prete')
-        if provider in (P_SYFERT, P_LEGALMCP) and not any(v == 'qualifiee' for v in (qualification(desk, provider) or {}).get('capacites', {}).values()):
-            raise Stop('outils_a_qualifier')
+        motif = prerequis(desk, provider)
+        if motif:
+            raise Stop(motif)
     r = reglages(desk)
     r['actifs'] = {**r['actifs'], provider: {'actif': on, 'par': str(acteur)[:120], 'le': _now()}}
     _ecrire_reglages(desk, r)
@@ -1120,7 +1137,7 @@ def comparaison(desk, question, acteur='cabinet', role='administrateur', dossier
 def vue(desk):
     """Vue publique, sans secret : activation, déclaration, autorisation du mémoire, qualification, consommation Harvey du mois."""
     r = reglages(desk)
-    return {'actifs': {p: bool(r['actifs'].get(p, {}).get('actif')) for p in ACTIVABLES}, 'local_strict': local_strict(desk),
+    return {'actifs': {p: actif(desk, p) for p in ACTIVABLES}, 'local_strict': local_strict(desk),
             'declaration_dingduff': declaration(desk), 'memoire_autorise': bool(r['syfert_memoire'].get('autorise')),
             'qualification': {p: qualification(desk, p) for p in (P_CL, P_SYFERT, P_DINGDUFF, P_LEGALMCP)}, 'harvey_consomme_mois': consomme_mois(desk),
             'legalmcp': _vue_legalmcp(desk), 'revision': int(r.get('revision') or 0)}

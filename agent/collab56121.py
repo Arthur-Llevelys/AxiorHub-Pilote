@@ -39,7 +39,7 @@ TYPES_SUGGERES = (('conclusions', 'Conclusions'), ('consultation', 'Consultation
 ETATS = {'en_cours': 'En attente de validation', 'validee': 'Validée', 'refusee': 'Refusée', 'retiree': 'Retirée'}
 SEUILS = (('dossiers', 'Dossiers suivis', 30), ('taches', 'Tâches ouvertes', 25), ('echeances', 'Échéances dans les 7 jours', 8),
           ('heures', 'Heures validées dans la semaine', 45))
-DEFAUT = {'canaux': {k: True for k, _ in CANAUX}, 'perimetre_courriel': 'clients', 'verrou_exclusif': False, 'associes': [],
+DEFAUT = {'canaux': {k: True for k, _ in CANAUX}, 'perimetre_courriel': 'clients', 'verrou_exclusif': True, 'associes': [],
           'seuils': {k: v for k, _, v in SEUILS}}
 MAX_TEXTE = 100_000
 MAX_MESSAGE = 4000

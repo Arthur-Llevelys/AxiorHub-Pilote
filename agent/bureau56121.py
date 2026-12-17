@@ -178,7 +178,13 @@ def confier(desk, owner, role, data, prefix='', auth=None):
                                                    'mission': str((brut or {}).get('mission') or '')[:40]})
     except Exception:   # noqa: BLE001 — le journal ne bloque jamais le travail confié
         pass
-    return resultat(brut, intention, prefix)
+    out = resultat(brut, intention, prefix)
+    from . import premisses56123   # 5.6.123 : prémisses fragiles signalées tout de suite (sans IA ; le travail n'est jamais bloqué)
+    points = premisses56123.reperer(texte)
+    if points:
+        out['premisses'] = points
+        out['suite'] = premisses56123.message(points)
+    return out
 
 
 def preciser(desk, owner, role, data, prefix=''):

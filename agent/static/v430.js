@@ -125,12 +125,12 @@
   });
   document.body.addEventListener('htmx:beforeRequest',event=>{
     const form=event.detail.elt.closest('form');if(!form)return;
-    const button=form.querySelector('button');if(button){button.dataset.liveOriginal ||= button.textContent;button.disabled=true;button.textContent='Enregistrement…';}
+    const button=form.querySelector('button[type="submit"],button:not([type])');if(button){button.dataset.liveOriginal ||= button.textContent;button.disabled=true;button.textContent='Enregistrement…';}   // 5.6.123 : jamais le bouton du micro
   });
   document.body.addEventListener('input',event=>{
     const form=event.target.closest('form');if(!form||!tracked.has(form))return;
     tracked.delete(form);delete form.dataset.liveToken;delete form.dataset.liveKey;
-    const button=form.querySelector('button');if(button){button.disabled=false;delete button.dataset.liveHref;button.textContent=button.dataset.liveOriginal||'Enregistrer';}
+    const button=form.querySelector('button[type="submit"],button:not([type])');if(button){button.disabled=false;delete button.dataset.liveHref;button.textContent=button.dataset.liveOriginal||'Enregistrer';}
     form.querySelector('.live-receipt')?.remove();form.querySelector('.live-open')?.remove();
   });
   document.body.addEventListener('live-action',event=>{
@@ -142,7 +142,7 @@
   document.body.addEventListener('htmx:afterRequest',event=>{
     if(event.detail.successful)return;
     const form=event.detail.elt.closest('form');if(!form)return;
-    const button=form.querySelector('button');if(button){button.disabled=false;button.textContent='Réessayer la demande';}
+    const button=form.querySelector('button[type="submit"],button:not([type])');if(button){button.disabled=false;button.textContent='Réessayer la demande';}
     if(event.detail.xhr?.status===400)delete form.dataset.liveToken;
     notify(event.detail.xhr?.status===400?'Demande refusée : vérifiez le formulaire ou rechargez votre session.':'Connexion interrompue. Vérifiez l’activité avant de relancer.');
   });

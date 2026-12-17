@@ -80,10 +80,20 @@ def _norme(texte):
     return re.sub(r'\s', ' ', _plier(texte))
 
 
+def _siege(label):
+    t = fold(label).replace('’', "'")
+    t = re.sub(r"^(?:c\.?\s*a\.?|cour d'appel)\s+(?:de\s+|d')?", '', t)
+    return re.sub(r'[^a-z0-9]', '', t)
+
+
 def cle(ref):
     """Clé stable d'une décision : son numéro (pourvoi, RG, requête), chiffres et lettres seulement."""
     numero = ref.get('pourvoi') or ref.get('rg') or ref.get('ce_number') or ref.get('cc_number') or ''
-    return re.sub(r'[^0-9A-Za-z]', '', numero).upper()
+    base = re.sub(r'[^0-9A-Za-z]', '', numero).upper()
+    if ref.get('rg') and ref.get('court') == 'ca':
+        # Les examens des sources contraires ne doivent pas se transmettre d'une cour à l'autre.
+        return 'CA' + _siege(ref.get('court_label', '')).upper() + 'RG' + base + 'D' + (ref.get('date') or '').replace('-', '')
+    return base
 
 
 def _numero_re(ref):
@@ -130,9 +140,26 @@ def trouver_decision(textes, ref, projet=''):
         if chemin == projet:
             continue
         m = motif.search(texte[:4000]) or motif.search(texte)
+        if m and ref.get('court') == 'ca' and ref.get('rg'):
+            from .refs470 import COURT_RE, parse_date
+            # Même numéro dans des ressorts distincts. Un mémoire citant un arrêt ne l'authentifie pas.
+            entete = texte[:1200]
+            siege = _siege(ref.get('court_label', ''))
+            tribunal = COURT_RE.search(entete)
+            if (not siege or not tribunal or tribunal.start() > 200 or m.start() > 1050
+                    or re.search(r'\b(?:conclusions|assignation|bordereau|memoire)\b', fold(entete[:tribunal.start()]))
+                    or not re.match(r"^(?:c\.?\s*a\.?\s|cour d[’']appel)", tribunal['court'], re.I)
+                    or _siege(tribunal['court']) != siege):
+                continue
+            if ref.get('date') and parse_date(entete) != ref['date']:
+                continue
+            if len(set(re.findall(r'\b\d{2}/\d{3,6}\b', entete))) > 1:
+                continue
         if m:
             candidats.append((m.start(), chemin, texte, erreur))   # le numéro en tête de document désigne la décision elle-même
     if not candidats:
+        return None
+    if ref.get('court') == 'ca' and len({c[2] for c in candidats}) != 1:
         return None
     candidats.sort(key=lambda x: x[0])
     _p, chemin, texte, erreur = candidats[0]

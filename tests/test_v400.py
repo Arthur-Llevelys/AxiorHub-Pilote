@@ -55,6 +55,10 @@ class Hybrid400(unittest.TestCase):
         FakeHTTP.fail_external=False;FakeHTTP.fail_local=False
 
     def test_upgrade_policy_is_local_and_never_sends_silently(self):
+        from agent.hybrid400 import policy
+        self.assertEqual(policy(self.f.c)['mode'],'hybrid')                   # 5.6.123 : IA externe activée par défaut, pseudonymisation forcée
+        self.assertTrue(policy(self.f.c)['anonymize_external'])
+        self.f.c['hybrid_routing']={'mode':'local'}                            # cabinet resté en local : rien ne part
         decision=choose(self.f.c,'legal_analysis','strategy_analysis',payload={'sources':['x']*30})
         self.assertFalse(decision['external']);self.assertIn('mode_local',decision['reason_codes'])
 
@@ -143,7 +147,7 @@ class Hybrid400(unittest.TestCase):
         self.assertNotIn('prompt',columns);self.assertNotIn('content',columns);self.assertNotIn('response',columns)
 
     def test_api_exposes_policy_and_safe_simulation(self):
-        spec=openapi('https://agent.example.com');self.assertEqual(spec['info']['version'],'5.6.122')
+        spec=openapi('https://agent.example.com');self.assertEqual(spec['info']['version'],'5.6.123')
         self.assertIn('/ai/routing',spec['paths']);self.assertIn('/ai/routing/simulate',spec['paths'])
         self.assertIn('policy',dispatch(self.d,'/ai/routing','GET'))
         result=dispatch(self.d,'/ai/routing/simulate','POST',{'purpose':'assistant','input_characters':1000})
@@ -157,7 +161,7 @@ class Browser400(unittest.TestCase):
     def test_routing_console_is_visible_and_local_by_default(self):
         body=self.request('/routage-hybride')['body']
         for value in ('ROUTAGE HYBRIDE','Local uniquement','Score de complexité',
-          'Estimer sans transmettre','Voir avant transmission','app520.css','Version 5.6.122'):
+          'Estimer sans transmettre','Voir avant transmission','app520.css','Version 5.6.123'):
             self.assertIn(value,body)
 
 

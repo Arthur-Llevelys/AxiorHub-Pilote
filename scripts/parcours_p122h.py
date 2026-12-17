@@ -85,7 +85,7 @@ def p122h_ma_voix(banc, s):
         _ouvrir(p)
         verifier(zone.count() == 1, 'section « Ma voix » absente de Paramètres › Voix')
         texte = ' '.join(zone.text_content().split())   # texte brut : la mise en forme (majuscules du titre) ne compte pas
-        for t in ('Ma voix (voix clonée)', 'Accord', 'Installer le serveur Chatterbox'):
+        for t in ('Ma voix (voix clonée)', 'Accord', 'Installer Chatterbox sur ce poste', 'Installer autrement'):   # 5.6.123 : installation par boutons
             verifier(t in texte, 'absent de « Ma voix » : %s' % t)
         verifier(zone.locator('input[type=file]').count() == 0, '« Ma voix » ne doit proposer aucun fichier à déposer')
         commencer = zone.locator('[data-v122-commencer]')

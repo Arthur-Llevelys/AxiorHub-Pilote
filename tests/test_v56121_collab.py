@@ -375,6 +375,10 @@ class Verrou(Base):
 
     def test_verrou_visible_coedition_exclusif_liberation(self):
         office440.save_settings(self.desk, 'https://office.example.test')
+        reg = C.reglages(self.desk)
+        self.assertTrue(reg['verrou_exclusif'])                                 # 5.6.123 : verrou exclusif par défaut ; coédition réglée ici
+        self.ok(self.post('reglages', {'revision': reg['revision'], 'canal_courriel': True, 'verrou_exclusif': False, 'perimetre_courriel': 'clients'},
+                          self.admin))
         a = self.ouvrir(COLLAB)
         self.assertTrue(a['editable'])
         self.assertIn('Vous modifiez ce document depuis', a['verrou']['message'])

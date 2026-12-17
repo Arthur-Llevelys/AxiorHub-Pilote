@@ -13,7 +13,7 @@ DEFAULTS = {'name': 'Pilote', 'tone': 'sobre', 'length': 'courte', 'initiative':
             'lexicon': [], 'speech_enabled': True, 'speech_rate': 1.0, 'discreet': False,   # 5.6.19 : noms lus sauf mode discret choisi
             'avatar': 'icone', 'numeric_success_rates': False,
             'voice_isolation': True, 'stop_on_silence': True,   # 5.6.94 (V07) : Alkove dans le navigateur (isoler ma voix, fin de prise de parole)
-            'interruption_vocale': False,   # 5.6.96 (V03) : par défaut, le micro n'interrompt pas la lecture (décision du cabinet)
+            'interruption_vocale': True,   # 5.6.123 : activé par défaut (décision de l’avocat du 17 décembre 2026) ;   # 5.6.96 (V03) : par défaut, le micro n'interrompt pas la lecture (décision du cabinet)
             'prenom': '', 'meteo_masquee': False,
             'avatar_prenoms': {},   # 5.6.117 (lot E) : prénoms d'avatar choisis par la personne (clé d'avatar → prénom) ; absent : prénom d'origine   # 5.6.96 (F01, F04) : prénom affiché sur Aujourd'hui, carte météo masquée par la personne
             'voix_genre': 'auto', 'avatar_voix': 'neutre', 'voix_robot': False,   # 5.6.118 (lot N) : voix qui suit l'avatar, « Mon image », effet robot

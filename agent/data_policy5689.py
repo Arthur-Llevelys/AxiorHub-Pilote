@@ -8,7 +8,7 @@ L'acteur, le cabinet et la politique viennent du serveur. Une autorisation annon
 n'accorde rien : ils ne sont jamais lus ici. La décision a une révision et une courte expiration ; le service d'effet la refait toujours.
 
 Modes : ``local_strict`` (rien ne sort du périmètre déclaré ; une recherche de droit public n'est admise que générique et vers une destination
-marquée publique), ``cloud`` et ``hybride`` (destinations du registre, admises par le cabinet). Sans choix exprès du cabinet, le mode hérité des
+marquée publique ; 5.6.123 : les bases de droit public du catalogue le sont par défaut, réglage ``bases_juridiques``), ``cloud`` et ``hybride`` (destinations du registre, admises par le cabinet). Sans choix exprès du cabinet, le mode hérité des
 réglages existants s'applique et le comportement d'avant la mise à jour est conservé.
 
 Une politique illisible bloque avec un incident clair, sans comportement ouvert par défaut. Les sauvegardes et les actions déterministes
@@ -117,7 +117,7 @@ def _strict(raw):
     regions, fermees = raw.get('regions_admises', []), raw.get('categories_fermees', [])
     if not isinstance(regions, list) or not isinstance(fermees, list):
         raise ValueError('listes')
-    for cle in ('repli_externe', 'confidentiel_local'):
+    for cle in ('repli_externe', 'confidentiel_local', 'bases_juridiques'):
         if not isinstance(raw.get(cle, False), bool):
             raise ValueError(cle)
     qualite = raw.get('qualite_minimale', DEFAUT_QUALITE)
@@ -125,7 +125,8 @@ def _strict(raw):
         raise ValueError('qualite')
     return {'mode': raw['mode'], 'revision': raw['revision'], 'regions_admises': [str(x) for x in regions], 'categories_fermees': [str(x) for x in fermees],
             'repli_externe': raw.get('repli_externe', False), 'confidentiel_local': raw.get('confidentiel_local', False), 'qualite_minimale': qualite,
-            'perimetre': str(raw.get('perimetre') or ''), 'journal_contenu': raw.get('journal_contenu') if isinstance(raw.get('journal_contenu'), dict) else None, 'explicite': True}
+            'perimetre': str(raw.get('perimetre') or ''), 'journal_contenu': raw.get('journal_contenu') if isinstance(raw.get('journal_contenu'), dict) else None, 'explicite': True,
+            'bases_juridiques': raw.get('bases_juridiques', True)}
 
 
 def _herite(rule, hybride):
@@ -141,7 +142,7 @@ def _herite(rule, hybride):
     else:
         mode = 'historique'
     return {'mode': mode, 'revision': 0, 'regions_admises': [], 'categories_fermees': [], 'repli_externe': False, 'confidentiel_local': False,
-            'qualite_minimale': DEFAUT_QUALITE, 'perimetre': '', 'journal_contenu': None, 'explicite': False}
+            'qualite_minimale': DEFAUT_QUALITE, 'perimetre': '', 'journal_contenu': None, 'explicite': False, 'bases_juridiques': True}
 
 
 def charger(state_dir):
@@ -319,6 +320,22 @@ def enregistrer_prestataire(desk, data, acteur):
 
 
 # ------------------------------------------------------------------------------------------------ donnée de dossier dans une requête
+def base_juridique_publique(etat, destination):
+    """5.6.123 : vrai si ``destination`` est une base de droit public du catalogue (catégorie « droit » : Légifrance par OpenLegi, JusticeLibre,
+    GoodLegal, ArianeWeb, EUR-Lex…) et si la politique admet les bases juridiques publiques en mode local strict (réglage
+    ``bases_juridiques``, activé par défaut). Seule une requête GÉNÉRIQUE y part : une donnée de dossier (nom de partie, référence) est refusée
+    par ``evaluer`` (``nom_de_partie_dans_la_requete``). Une fiche du registre du cabinet l'emporte toujours (non admise = refusée)."""
+    if not (etat or {}).get('bases_juridiques', True):
+        return False
+    if str(destination or '') == 'sources_juridiques':   # service agrégé « Sources juridiques connectées » (recherche avant réponse)
+        return True
+    try:
+        from .registre5634 import catalog
+        return (catalog().get(str(destination or '')) or {}).get('category') == 'droit'
+    except Exception:   # noqa: BLE001 — catalogue illisible : rien n'est admis
+        return False
+
+
 def donnee_de_dossier(config, texte):
     """Vrai si le texte contient une référence, un nom de partie ou de correspondant connu du cabinet : c'est une donnée du dossier, même sans pièce jointe."""
     texte = str(texte or '')
@@ -385,6 +402,8 @@ def evaluer(config, outil, destination, finalite='', dossiers=(), labels=(), reg
                 motifs.append('mode_local_strict')
             elif mode == 'local_strict' and (etat['explicite'] or outil not in APRES_CHOIX):   # « IA locale uniquement » d'origine : voies hors modèle inchangées tant que le cabinet n'a pas choisi
                 public = fiche is not None and bool(fiche['public']) and bool(fiche['admis'])
+                if fiche is None and outil in RECHERCHE and base_juridique_publique(etat, destination):   # 5.6.123 : base de droit public du catalogue
+                    public = True
                 if outil in RECHERCHE and donnee_requete:
                     motifs.append('nom_de_partie_dans_la_requete')
                 elif not (outil in RECHERCHE and public and not porte_dossier) and outil != 'mise_a_jour':
@@ -528,7 +547,8 @@ def enregistrer(desk, data, acteur):
     valeur = {'mode': data['mode'], 'revision': (avant['revision'] if avant else 0) + 1, 'regions_admises': [str(x)[:40] for x in data.get('regions_admises') or []][:20],
               'categories_fermees': [str(x)[:40] for x in data.get('categories_fermees') or []][:20], 'repli_externe': data.get('repli_externe') is True,
               'confidentiel_local': data.get('confidentiel_local') is True, 'qualite_minimale': int(data.get('qualite_minimale', DEFAUT_QUALITE)),
-              'perimetre': str(data.get('perimetre') or '')[:400], 'par': _h(acteur), 'le': _maintenant().isoformat()}
+              'perimetre': str(data.get('perimetre') or '')[:400], 'par': _h(acteur), 'le': _maintenant().isoformat(),
+              'bases_juridiques': data.get('bases_juridiques', True) is not False}   # 5.6.123 : case décochée = False
     try:
         _strict(valeur)
     except ValueError:
@@ -546,6 +566,8 @@ def plus_restrictive(avant, apres):
     if set(apres['categories_fermees']) - set(avant['categories_fermees']):
         return True
     if apres['regions_admises'] and (not avant['regions_admises'] or set(avant['regions_admises']) - set(apres['regions_admises'])):
+        return True
+    if avant.get('bases_juridiques', True) and not apres.get('bases_juridiques', True):   # 5.6.123
         return True
     return apres['confidentiel_local'] and not avant['confidentiel_local']
 
@@ -634,7 +656,7 @@ def etat_public(desk):
         return {'lisible': False, 'incident': incident(state_dir), 'message': MOTIFS['politique_illisible']}
     return {'lisible': True, 'mode': etat['mode'], 'libelle': LIBELLES_MODE.get(etat['mode'], etat['mode']), 'explicite': etat['explicite'], 'revision': etat['revision'], 'regions_admises': etat['regions_admises'],
             'categories_fermees': etat['categories_fermees'], 'repli_externe': etat['repli_externe'], 'confidentiel_local': etat['confidentiel_local'], 'qualite_minimale': etat['qualite_minimale'],
-            'perimetre': etat['perimetre'], 'incident': None}
+            'perimetre': etat['perimetre'], 'incident': None, 'bases_juridiques': etat.get('bases_juridiques', True)}
 
 
 def journal_contenu_autorise(desk, portee):

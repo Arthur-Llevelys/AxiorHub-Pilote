@@ -426,7 +426,12 @@ class Saisie(Base):
         self.assertEqual(agenda5697.evenement(self.desk, MOI, prog['evenement_id'])['tache_id'], r['tache_id'])
 
     def test_A141_calendrier_en_lecture_seule_ou_desactive_rien_n_est_ecrit(self):
-        with patch('agent.calendar568.effective_targets', return_value=[{'id': 'g1', 'label': 'Google DURAND', 'provider': 'google', 'config': {'calendar_id': 'primary'}, 'enabled': True}]):
+        cible = [{'id': 'g1', 'label': 'Google DURAND', 'provider': 'google', 'config': {'calendar_id': 'primary'}, 'enabled': True}]
+        with patch('agent.calendar568.effective_targets', return_value=cible):
+            with self.assertRaises(Stop) as ctx:                                        # 5.6.123 : activé par défaut, compte non connecté
+                self.creer(calendrier='g1')
+            self.assertEqual(str(ctx.exception), 'google_agenda_non_connecte')
+            self.desk.setting(cal.GOOGLE, {'actif': False})                             # désactivé par l'administrateur
             with self.assertRaises(Stop) as ctx:
                 self.creer(calendrier='g1')
         self.assertEqual(str(ctx.exception), 'google_agenda_desactive')
@@ -746,6 +751,9 @@ class Adaptateurs(Base):
         self.assertEqual(etat['tentatives'], cal.ESSAIS)
 
     def test_A15_google_desactive_par_defaut(self):
+        # 5.6.123 : Google Agenda activé par défaut, mais rien n'est lu ni écrit tant que le compte n'est pas connecté
+        self.assertEqual(next(s for s in cal.sources(self.desk, 'durand@example.test') if s['id'] == 'g1')['etat'], 'jamais_lu')
+        self.desk.setting(cal.GOOGLE, {'actif': False})                                 # désactivé par l'administrateur
         self.assertEqual(next(s for s in cal.sources(self.desk, 'durand@example.test') if s['id'] == 'g1')['etat'], 'desactive')
         with self.assertRaises(Stop):
             self.creer(calendrier='g1')

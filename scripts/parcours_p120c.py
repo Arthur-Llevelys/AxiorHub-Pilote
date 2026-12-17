@@ -169,9 +169,18 @@ def p120c_connexions(banc, s):
 
         # ------------------------------------------------------------------ 4. mode accompagné sur une fausse console
         carte = _ouvrir_carte(p, 'assistant-google56120')
-        with p.expect_response(lambda r: r.url.endswith('/m56120/connexions/accompagnement/regler')) as rep:
+        carte.locator('summary', has_text='Mode accompagné').click()
+        case = carte.locator('input[data-cx-reglage]')
+        verifier(case.is_checked(), 'mode accompagné non activé par défaut (5.6.123)')
+        with p.expect_response(lambda r: r.url.endswith('/m56120/connexions/accompagnement/regler')) as rep:   # coupé, puis remis
+            case.uncheck()
+        verifier(rep.value.ok, 'coupure du mode accompagné refusée')
+        carte = _ouvrir_carte(p, 'assistant-google56120')   # la carte est redessinée après l'enregistrement : rouverte
+        case = carte.locator('input[data-cx-reglage]')
+        if not case.is_visible():
             carte.locator('summary', has_text='Mode accompagné').click()
-            carte.locator('input[data-cx-reglage]').check()
+        with p.expect_response(lambda r: r.url.endswith('/m56120/connexions/accompagnement/regler')) as rep:
+            case.check()
         verifier(rep.value.ok, 'réglage du mode accompagné refusé')
         q = s.context.new_page()
         q.route('https://console.cloud.google.com/**', lambda route: route.fulfill(

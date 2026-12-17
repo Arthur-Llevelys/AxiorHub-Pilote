@@ -310,5 +310,70 @@
       window.location.href = racine.dataset.scindee + '&' + new URLSearchParams({ session: r.session }).toString();
     }).catch(function (e) { dire(e.message); b.disabled = false; });
   });
+  // Révision française. Le document ouvert est la rédaction humaine, toujours prioritaire.
+  function versions123() {
+    var zone = el('details', 'ra122-texte'), contenu = el('div'), etatComparaison = el('p', 'ax-muted');
+    zone.append(el('summary', '', 'Comparer trois versions de conclusions'), contenu, etatComparaison);
+    formulaire.after(zone);
+    var charge = false;
+    zone.addEventListener('toggle', function () {
+      if (!zone.open || charge) return;
+      charge = true;
+      api('versions', {path: racine.dataset.chemin}).then(function (v) {
+        if (v.versions.length < 2) { etatComparaison.textContent = 'Il faut deux autres fichiers Word indexés dans ce dossier.'; charge = false; return; }
+        contenu.append(el('p', '', 'Le fichier ouvert reste votre version de travail. Les écarts portent sur les paragraphes du corps de l’acte.'));
+        var resultats = el('div'), serie = 0;
+        function effacer() { serie++; resultats.replaceChildren(); etatComparaison.textContent = ''; }
+        function choisir(titre) {
+          var champ = el('label', 'ra122-champ', titre), sel = el('select');
+          sel.append(new Option('Choisir un fichier', ''));
+          v.versions.forEach(function (x) { sel.append(new Option(x, x)); });
+          sel.addEventListener('change', effacer); champ.append(sel); contenu.append(champ); return sel;
+        }
+        var n1 = choisir('Dernières conclusions déposées'), ia = choisir('Projet du logiciel');
+        var consigne = el('input'), comparer = el('button', 'ax-btn', 'Comparer');
+        consigne.placeholder = 'Consigne de délai, par exemple avant le 17 décembre 2026';
+        consigne.setAttribute('aria-label', 'Consigne de délai'); consigne.addEventListener('input', effacer);
+        comparer.type = 'button'; contenu.append(consigne, comparer, resultats);
+        comparer.addEventListener('click', function () {
+          effacer();
+          if (!n1.value || !ia.value || n1.value === ia.value) { etatComparaison.textContent = 'Choisissez deux fichiers distincts.'; return; }
+          var chemins = [n1.value, racine.dataset.chemin, ia.value], seq = serie;
+          etatComparaison.textContent = 'Comparaison en cours…';
+          api('comparer', {chemins: chemins, consigne: consigne.value}).then(function (d) {
+            if (seq !== serie) return;
+            etatComparaison.textContent = d.limite;
+            resultats.append(el('h3', '', d.conflits.length + ' écart(s) concurrent(s) à arbitrer'));
+            d.alertes.forEach(function (a) { resultats.append(el('p', 'ra122-alerte', a.libelle)); });
+            ['avocat','ia'].forEach(function (k, index) {
+              var section = el('details'); section.append(el('summary', '', (index ? 'Projet du logiciel' : 'Votre projet') + ' · ' + d[k].length + ' écarts'));
+              d[k].forEach(function (x, j) {
+                var conflit = d.conflits.some(function (c) { return c[index] === j; });
+                section.append(el('h4', '', (conflit ? 'À arbitrer · ' : '') + 'À partir du paragraphe ' + (x.debut + 1)),
+                  el('del', '', x.avant.join(' ')), el('p', '', x.apres.join(' ') || 'Retrait'));
+              });
+              resultats.append(section);
+            });
+            var copier = el('button','ax-btn ghost','Créer une copie Word suivie de ma version');
+            copier.type = 'button';
+            resultats.append(el('p','ax-muted','Seul le texte principal de votre version est reporté sur le n° 1. Intégrez d’abord les passages retenus du logiciel et relancez. Vérifiez notes, pièces, mise en forme et dispositif dans Word.'), copier);
+            copier.addEventListener('click', function () {
+              if (!window.confirm('Confirmer la comparaison de votre rédaction avec le n° 1, sans ajout automatique du projet IA ?')) return;
+              copier.disabled = true;
+              api('revision', {chemins: chemins, empreintes: d.empreintes, valider:true}).then(function (obj) {
+                if (seq !== serie) return;
+                var octets = Uint8Array.from(atob(obj.word),function (x) { return x.charCodeAt(0); });
+                var blob = new Blob([octets], {type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+                var a = el('a'); a.href = URL.createObjectURL(blob); a.download = 'Conclusions-revision-a-relire.docx';
+                document.body.append(a); a.click(); a.remove(); window.setTimeout(function () { URL.revokeObjectURL(a.href); },60000);
+              }).catch(function (e) { if (seq === serie) etatComparaison.textContent = e.message; }).finally(function () { copier.disabled=false; });
+            });
+          }).catch(function (e) { if (seq === serie) etatComparaison.textContent = e.message; });
+        });
+      }).catch(function (e) { etatComparaison.textContent = e.message; charge = false; });
+    });
+  }
+  versions123();
+
   relire();
 }());

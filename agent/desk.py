@@ -144,8 +144,8 @@ JOBS |= {'pandoc56118', 'archive56118'}   # 5.6.118 (lot P) : Pandoc télécharg
 USER_JOBS |= {'pandoc56118', 'archive56118'}
 JOBS |= {'moteur_local56118'}   # 5.6.118 (lot E2) : installation du moteur local (llama-server et modèle GGUF, empreintes figées) par l'administrateur
 USER_JOBS |= {'moteur_local56118'}
-JOBS |= {'unsloth_poste56122'}   # 5.6.122 (lot US) : Unsloth Studio sur le poste (script officiel à empreinte contrôlée, modèle vérifié, outils coupés)
-USER_JOBS |= {'unsloth_poste56122'}
+JOBS |= {'unsloth_poste56122', 'chatterbox_poste56123'}   # 5.6.122 (lot US) : Unsloth Studio sur le poste (script officiel à empreinte contrôlée, modèle vérifié, outils coupés)
+USER_JOBS |= {'unsloth_poste56122', 'chatterbox_poste56123'}
 JOBS |= {'reprise56122'}   # 5.6.122 (lot HV, HV2) : reprise après une nouvelle pièce — mesure de l'effet sur les documents du cabinet (sans modèle)
 JOBS |= {'relecture_adverse56122'}   # 5.6.122 (lot HV, HV1) : relecture approfondie par l'IA, voix du confrère adverse (objections ancrées à l'identique)
 USER_JOBS |= {'relecture_adverse56122'}
@@ -1304,6 +1304,9 @@ class Desk:
         if kind=='relecture_adverse56122':   # 5.6.122 (HV1) : relecture approfondie par l'IA
             from .relecture_adverse56122 import executer as ra56122_executer
             return ra56122_executer(self,args)
+        if kind=='chatterbox_poste56123':   # 5.6.123 : serveur Chatterbox de « Ma voix » installé par boutons
+            from .chatterbox_poste56123 import job as chatterbox56123_job
+            return chatterbox56123_job(self,args)
         if kind=='unsloth_poste56122':   # 5.6.122 (lot US) : installation d'Unsloth Studio sur le poste
             from .unsloth_poste56122 import job as unsloth56122_job
             return unsloth56122_job(self,args)

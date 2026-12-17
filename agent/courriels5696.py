@@ -78,7 +78,7 @@ def _maintenant():
 def option(desk, owner='cabinet'):
     """(cabinet, compte, effective) : le choix du compte, s'il existe, prime ; sinon celui du cabinet ; sinon désactivée."""
     try:
-        cabinet = desk.settings(CLE_CABINET, False) is True
+        cabinet = desk.settings(CLE_CABINET, True) is True   # 5.6.123 : activé par défaut (décision de l’avocat du 17 décembre 2026)
         compte = desk.settings(CLE_COMPTE + str(owner), None) if owner else None
     except sqlite3.Error:         # base occupée : l'usage courant, jamais une vue à moitié
         return False, None, False

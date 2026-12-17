@@ -23,8 +23,8 @@ IDENT_RE = r'(?:1[789]\d{2}|20\d{2})/\d{1,5}'
 ACCEPT = 'application/xml'
 MAX_OCTETS = 20_000_000
 SYNC_QUALIFIEE = False
-SYNC_RAISON = ('Conditions de réutilisation des données ouvertes de Finlex à confirmer avant toute synchronisation (API publique sans '
-               'clé, en-tête User-Agent, limite d’appels).')
+SYNC_RAISON = ('Conditions de réutilisation confirmées par le cabinet le 17 décembre 2026 ; la synchronisation elle-même (API publique sans '
+               'clé, en-tête User-Agent, limite d’appels) reste à écrire : prévue en 5.6.124.')
 CITABLE_SI_SYNCHRONISE = True
 MENTION = 'Source : Finlex (oikeusministeriö).'
 AKN = '{http://docs.oasis-open.org/legaldocml/ns/akn/3.0}'

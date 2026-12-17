@@ -177,13 +177,16 @@ def p121q_loi25(banc, s):
     sortie = Path(banc.sortie)
     _quebec(banc, 'CA-QC')
     Q._PRETS.clear()
+    with banc.desk() as d:   # 5.6.123 : activée par défaut ; coupée ici pour éprouver « Activer » sans appel préalable
+        verifier(V.actif(d), 'source non activée par défaut (5.6.123)')
+        d.setting(V.REGLAGE, {'actif': False})
     try:
         s.connecter()
         p = s.page
         p.set_viewport_size({'width': 1920, 'height': 1080})
         s.aller('/parametres?rubrique=recherche')
         carte = _ouvrir(p, '#vpca-reglage')
-        verifier(carte.locator('[data-vpca-actif="0"]').count() == 1, 'source non désactivée par défaut')
+        verifier(carte.locator('[data-vpca-actif="0"]').count() == 1, 'source coupée non affichée comme désactivée')
         verifier(not faux.requetes, 'appel fait alors que la source est désactivée : %r' % faux.chemins())
         verifier('Source : movahedi.ca, contenu éducatif' in carte.inner_text(), 'mention de la source absente')
         carte.locator('input[name=actif]').check()

@@ -158,7 +158,7 @@ class CouleursEnDur(unittest.TestCase):
 # ------------------------------------------------------------------------------------------------ feuille, paquet, police
 class Feuilles(unittest.TestCase):
     def test_feuille_epuree_derniere_du_paquet_et_paquet_a_jour(self):
-        self.assertEqual(shell501.BUNDLE[-1], 'v56113-epure.css')
+        self.assertEqual(shell501.BUNDLE[-2:], ('v56113-epure.css', 'v56123-apple.css'))   # 5.6.123 : « Façon Apple » la complète, en dernier
         spec = importlib.util.spec_from_file_location('build_css', ROOT / 'scripts' / 'build-css.py')
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)

@@ -37,6 +37,9 @@ SOCLE = frozenset((
     # ce qui fait marcher le logiciel
     'aujourdhui', 'parametres', 'mon_compte', 'guide_installation', 'guide_utilisation', 'mise_en_service', 'diagnostic', 'etat_systeme',
     'a_propos', 'securite_serveur', 'journal_audit', 'administration', 'prereglages', 'ce_que_je_retiens', 'vue_ia',
+    # 5.6.123 (décision de l'avocat) : activées par défaut pour un cabinet neuf aussi
+    'accueil_administratif', 'navigateur', 'signature_electronique', 'reunions', 'agents', 'agents_ia', 'agents_documents', 'orchestrateur',
+    'complement_word', 'mcp', 'routage', 'mobile',
 ))
 STABLE = frozenset((
     'aujourdhui', 'dossiers', 'fichiers', 'courriels', 'a_relire', 'planning', 'taches', 'mes_taches', 'documents', 'production', 'projets',

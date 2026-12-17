@@ -591,7 +591,7 @@ def save(desk, owner, role, data):
         if key in data:
             enabled = data[key] in (True, 'true', 'on', '1')
         else:
-            enabled = caps.get(cap, {}).get('enabled', mode == 'lecture')       # écritures et IA externe désactivées par défaut
+            enabled = caps.get(cap, {}).get('enabled', mode in ('lecture', 'ia_externe'))   # écritures désactivées par défaut ; 5.6.123 : IA externe activée (confirmation à chaque envoi gardée)
         caps[cap] = {**caps.get(cap, {}), 'enabled': bool(enabled) and cap not in gardees and '*' not in gardees}
     delegates = _delegates(row) if row else []
     if 'delegues' in data and scope_owner != 'cabinet':
@@ -1706,8 +1706,8 @@ def settings_html(desk, prefix, owner, role, args=None, redirect=''):
                 fields.append('<label>%s<input name="%s" value="%s" maxlength="300"%s></label>' % (
                     e(f['label']), e(f['name'], quote=True), e(params.get(f['name'], ''), quote=True), '' if f['required'] else ''))
         caps = ''.join('<li class="%s"><label class="r52-day"><input type="checkbox" name="cap_%s"%s> %s%s</label></li>' % (
-            'cx52-ok' if caps_state.get(c, {}).get('verified_at') or caps_state.get(c, {}).get('verified_write') else ('' if caps_state.get(c, {}).get('enabled', mode == 'lecture') else 'cx52-off'),
-            e(c.replace('.', '_'), quote=True), ' checked' if caps_state.get(c, {}).get('enabled', mode == 'lecture') else '', e(label),
+            'cx52-ok' if caps_state.get(c, {}).get('verified_at') or caps_state.get(c, {}).get('verified_write') else ('' if caps_state.get(c, {}).get('enabled', mode in ('lecture', 'ia_externe')) else 'cx52-off'),
+            e(c.replace('.', '_'), quote=True), ' checked' if caps_state.get(c, {}).get('enabled', mode in ('lecture', 'ia_externe')) else '', e(label),
             ' <span class="cx52-note">(%s)</span>' % {'ecriture': 'effet externe, validé à chaque envoi', 'ia_externe': 'données transmises à une IA externe',
                                                        'brouillon': 'écriture d’un brouillon, à activer explicitement'}.get(mode, 'lecture')
             if mode != 'lecture' else '') for c, (label, mode, right) in spec['caps'].items())
@@ -1824,9 +1824,10 @@ def legal_leads(desk, query, owner='cabinet', limit=4):
     """Pistes issues des connexions juridiques VÉRIFIÉES (Judilibre, Pappers Justice, Légifrance) pour la recherche faite avant chaque
     réponse ; requête déjà anonymisée par l'appelant. Une panne est rapportée, jamais transformée en « aucun texte applicable »."""
     leads, reports = [], []
-    from .selection_sources5697 import local_strict
-    if local_strict(desk):    # 5.6.97 (B02, J07) : mode local strict : aucune connexion juridique externe, aucun repli
-        return leads, [{'connector': 'connexions_juridiques', 'provider': 'connexions_juridiques', 'status': 'skipped', 'error': 'mode_local_strict', 'leads': 0}]
+    from .selection_sources5697 import motif_juridique
+    motif = motif_juridique(desk, query)   # 5.6.123 : local strict : bases de droit public admises par la politique, requête générique seulement
+    if motif:    # 5.6.97 (B02, J07) : sinon aucune connexion juridique externe, aucun repli
+        return leads, [{'connector': 'connexions_juridiques', 'provider': 'connexions_juridiques', 'status': 'skipped', 'error': motif, 'leads': 0}]
     for tool, params in (('jurisprudence.rechercher', {'query': query, 'limit': limit}), ('droit.rechercher_documentation', {'query': query, 'kind': 'decision'}),
                          ('droit.rechercher_texte', {'query': query, 'limit': limit})):
         if not _connections_for(desk, TOOLS[tool][0], owner):

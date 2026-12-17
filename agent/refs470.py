@@ -140,7 +140,10 @@ def _split_numbers(listing):
 
 def parse_date(text):
     """Première date explicite du texte (année obligatoire) ou ''."""
-    folded = text
+    courts = {'janv': 'janvier', 'fevr': 'février', 'avr': 'avril', 'juill': 'juillet', 'juil': 'juillet',
+              'sept': 'septembre', 'oct': 'octobre', 'nov': 'novembre', 'dec': 'décembre'}
+    folded = re.sub(r'\b(janv|f[ée]vr|avr|juill?|sept|oct|nov|d[ée]c)\.(?=\s+\d{4}\b)',
+                    lambda m: courts[fold(m[1])], text, flags=re.I)
     best = None
     for m in DATE_TEXT.finditer(folded):
         month = MONTHS[fold(m[2])]
@@ -162,6 +165,8 @@ def _safe_date(year, month, day, best, pos):
 
 def ref_id(ref):
     key = '|'.join(str(ref.get(k, '')) for k in ('kind', 'code', 'number', 'court', 'chamber', 'date', 'pourvoi', 'rg'))
+    if ref.get('court') == 'ca':
+        key += '|' + fold(ref.get('court_label', ''))
     return hashlib.sha256(key.encode()).hexdigest()[:16]
 
 
@@ -173,7 +178,7 @@ def _chamber(text):
 
 
 def _court_kind(label):
-    f = fold(label)
+    f = fold(label).replace('’', "'")
     if f.startswith('cass') or 'cour de cassation' in f:
         return 'cass'
     if f.startswith('c.a') or f.startswith('ca ') or "cour d'appel" in f or f.startswith('c. a'):
@@ -231,7 +236,9 @@ def extract_decisions(text):
     refs = []
     seen = set()
     for m in COURT_RE.finditer(text):
-        window = text[m.start():m.end() + 170]
+        # Ne pas emprunter de date ou de numéro à la décision suivante.
+        suivant = COURT_RE.search(text, m.end(), m.end() + 170)
+        window = text[m.start():suivant.start() if suivant else m.end() + 170]
         # la fenêtre s'arrête au premier point-virgule ou saut de paragraphe
         window = re.split(r';|\n\s*\n|\)', window)[0]
         court_label = m['court'].strip()
@@ -244,6 +251,10 @@ def extract_decisions(text):
         d = parse_date(window)
         pourvoi = POURVOI.search(window)
         rg = RG.search(window)
+        if kind == 'ca':
+            pourvoi = None
+            if not rg:
+                rg = re.search(r'\bn[°ºo]\s*(\d{2}/\d{3,6})(?![\d/])', window, re.I)
         ce_number = ''
         cc_number = ''
         if kind == 'ce':
@@ -262,7 +273,7 @@ def extract_decisions(text):
         if ref['pourvoi']:
             ref['pourvoi'] = _norm_pourvoi(ref['pourvoi'])
         ref['id'] = ref_id(ref)
-        key = (kind, ref['pourvoi'], ref['rg'], ref['ce_number'], ref['cc_number'], d)
+        key = (kind, court_label if kind == 'ca' else '', ref['pourvoi'], ref['rg'], ref['ce_number'], ref['cc_number'], d)
         if key in seen:
             continue
         seen.add(key)

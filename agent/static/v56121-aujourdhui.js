@@ -210,7 +210,7 @@
   function afficher(d, bon, texteTravail) {
     vider();
     zone.appendChild(el('span', 'u121-confier-message', d.message || (bon ? '' : texte('erreur'))));
-    if (d.suite) zone.appendChild(el('span', 'u121-confier-suite', ' ' + d.suite));
+    if (d.suite) zone.appendChild(el((d.premisses || []).length ? 'p' : 'span', 'u121-confier-suite', (d.premisses || []).length ? d.suite : ' ' + d.suite));
     if (d.lien) { zone.appendChild(document.createTextNode(' ')); zone.appendChild(lien(d.lien, texte('configurer') || d.lien)); }
     if (bon && d.etat === 'question' && (d.choix || []).length) {
       const choix = el('span', 'u121-choix'), sel = el('select', 'u121-choix-dossier'), b = el('button', 'ax-btn', texte('choisir'));
@@ -254,10 +254,8 @@
   const suivi = u.querySelector('[data-revue122-accueil]');
   if (suivi && racine.fetch) {
     const route = suivi.dataset.revue122Accueil;
-    const erreur = () => {
-      suivi.hidden = false;
-      suivi.textContent = 'Suivi des pièces indisponible. Vérifiez le dossier.';
-    };
+    // 5.6.123 : en cas d'échec, le panneau reste caché (aucun message ni décalage sur l'accueil ; le détail reste dans Tout voir).
+    const erreur = () => { suivi.hidden = true; };
     racine.fetch(route + 'alertes', {credentials: 'same-origin', cache: 'no-store'})
       .then(r => r.ok ? r.json() : Promise.reject(new Error()))
       .then(d => {

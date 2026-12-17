@@ -758,6 +758,11 @@ class AV11(Local):
 
     def test_AV11_recherches_refusees_avant_le_reseau(self):
         requete = 'Litige de Client DEMO, dossier DOS-001'
+        # 5.6.123 : par défaut, une question GÉNÉRIQUE peut interroger les bases de droit public ; une donnée de dossier, jamais
+        generique = 'Quelle prescription pour ce bail commercial et sa clause résolutoire'
+        self.assertTrue(dp.evaluer(self.desk.c, 'recherche_web', 'sources_juridiques', requete=generique, journal=False)['allowed'])
+        self.assertEqual(dp.evaluer(self.desk.c, 'recherche_web', 'sources_juridiques', requete=requete, journal=False)['denial_reasons'], ['nom_de_partie_dans_la_requete'])
+        tg.strict(self.desk, bases_juridiques=False)                                    # isolement complet choisi par le cabinet : rien ne part
         with reseau_observe('127.0.0.1') as journal:
             with patch('agent.juridique5649.connectors', return_value=[{'id': 'faux', 'name': 'Faux', 'provider': 'faux', 'utilise': True, 'raison': ''}]), patch('agent.legal_research.research_enabled_mcp') as chercheur:
                 bilan = juridique5649.research(self.desk, MID, 'Quelle prescription pour ce bail commercial et sa clause résolutoire', 'document', chercheur)

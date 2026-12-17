@@ -191,15 +191,21 @@ def questions_de(decisions):
             continue
         options = p.get('options') or []
         if d.get('kind') == 'ecritures_ambigues' and p.get('candidates'):   # écritures à sélectionner : les fichiers candidats en boutons
-            for champ, libelle, cote in (('ecritures_notres', 'Nos dernières conclusions valides', 'nôtres'),
-                                         ('ecritures_adverses', 'Dernières conclusions adverses', 'adverse')):
+            for champ, libelle, cote, aide in (('ecritures_notres', 'Nos dernières conclusions déposées dans cette instance', 'nôtres',
+                                                'Choisissez « Aucune » si le cabinet n’a encore déposé aucune conclusion (premières conclusions, souvent en défense).'),
+                                               ('ecritures_adverses', 'Dernier acte de l’adversaire (ses conclusions, ou l’assignation)', 'adverse',
+                                                'C’est l’acte auquel nos conclusions répondent.')):
                 sugg = sorted(p['candidates'], key=lambda c: c.get('suggested_side') != cote)[:6]
-                out.append({**question(champ, libelle, 'indispensable', [{'valeur': c['path'], 'libelle': c['name']} for c in sugg], etape=d.get('label', ''),
-                                       type_='choix'), **base})
+                choix = [{'valeur': c['path'], 'libelle': c['name']} for c in sugg]
+                if champ == 'ecritures_notres':   # 5.6.123
+                    choix = [{'valeur': 'aucune', 'libelle': 'Aucune : ce sont nos premières conclusions'}] + choix
+                out.append({**question(champ, libelle, 'indispensable', choix, etape=d.get('label', ''), aide=aide, type_='choix'), **base})
             continue
         if p.get('fields'):
+            from .procedure56123 import question_claire   # 5.6.123 : une vraie question, une aide, jamais le nom technique seul
             for f in p['fields'][:12]:
-                out.append({**question(f, str(f).replace('_', ' ').capitalize(), 'indispensable', etape=d.get('label', '')), **base})
+                libelle, aide = question_claire(f)
+                out.append({**question(f, libelle, 'indispensable', etape=d.get('label', ''), aide=aide), **base})
         elif options:
             out.append({**question('choix', d.get('question', ''), 'indispensable', [{'valeur': o, 'libelle': str(o).replace('_', ' ')} for o in options],
                                    etape=d.get('label', ''), type_='choix'), **base})

@@ -210,7 +210,7 @@ def reglage(desk):
 
 
 def actif(desk):
-    return bool(reglage(desk).get('actif'))
+    return bool(reglage(desk).get('actif', True))   # 5.6.123 : activé par défaut (décision de l’avocat du 17 décembre 2026) ; utilisable() exige toujours une connexion prête
 
 
 def utilisable(desk, row=None):

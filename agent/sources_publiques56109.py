@@ -209,9 +209,13 @@ def preconfigurer_installation(desk):
 
 
 # ================================================================================ qualification automatique (processus de service)
-def _local_strict(desk):
-    from .selection_sources5697 import local_strict
-    return local_strict(desk)
+def _local_strict(desk, pid=None):
+    """Mode local strict pour cette source. 5.6.123 : une base de droit public (catégorie « droit ») n'est pas bloquée si la politique des
+    données admet les bases juridiques en local strict (réglage par défaut) ; la requête reste générique (contrôle à l'appel)."""
+    from .selection_sources5697 import local_strict, motif_juridique
+    if pid is None:
+        return local_strict(desk)
+    return bool(motif_juridique(desk, '', pid))
 
 
 def _pause(desk):
@@ -233,7 +237,7 @@ def autoriser(desk, pid, revision_demande):
     if _pause(desk):
         return 'suspendu'
     integre = item.get('transport') == 'integre'
-    strict = _local_strict(desk)
+    strict = _local_strict(desk, pid)
     if strict and not integre:
         return 'bloque_local_strict'
     droits = permissions(item, strict)
@@ -470,7 +474,7 @@ def etat_source(desk, pid, p, item, row=None):
     if item.get('enabled'):
         if integre and index and not index.get('present'):
             return 'corpus_absent'
-        if not integre and _local_strict(desk):
+        if not integre and _local_strict(desk, pid):
             return 'bloque_local_strict'
         caps = (item.get('last_test') or {}).get('capacites') or {}
         return 'pret' if any(v in ('ok', 'vide') for v in caps.values()) else 'connexion_verifiee'
@@ -478,7 +482,7 @@ def etat_source(desk, pid, p, item, row=None):
         return 'desactive'
     if item.get('auth_type') in ('bearer', 'oauth2') and not item.get('secret_file'):
         return 'compte_requis'
-    if not integre and _local_strict(desk):
+    if not integre and _local_strict(desk, pid):
         return 'bloque_local_strict'
     if integre and index and not index.get('present'):
         return 'corpus_absent'

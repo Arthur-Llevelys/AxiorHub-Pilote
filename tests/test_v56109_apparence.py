@@ -128,7 +128,9 @@ class Preference(Base):
         i18n5631._ctx.owner = MARTIN[0]
         html = shell501.sidebar_html(PREFIX, '/aujourdhui')
         self.assertIn('<aside id="ws-sidebar">', html)
-        self.assertNotIn('/assistant?vue=historique', html)
+        self.assertIn('/assistant?vue=historique', html)                     # 5.6.123 : épinglée par défaut
+        A.enregistrer(self.d, MARTIN, {'mode': 'system', 'pin_ai_history': False}, 0, self.cle())   # retirée exprès : respectée
+        self.assertNotIn('/assistant?vue=historique', shell501.sidebar_html(PREFIX, '/aujourdhui'))
 
     def test_F10_section_parametres_et_routes(self):
         html = A.section_html(self.d, PREFIX, DURAND[0])

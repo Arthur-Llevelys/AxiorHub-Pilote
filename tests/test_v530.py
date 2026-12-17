@@ -243,8 +243,13 @@ class Activity(Base):
         with patch('agent.workplan._dav', return_value=fake):
             ck.toggle_task(self.desk, {'task': 't1', 'done': True})
         self.assertEqual(fake.puts[-1]['status'], 'COMPLETED')
-        with self.assertRaises(Stop):                                                          # tâche personnelle : écriture non autorisée par défaut
+        # 5.6.123 : activé par défaut (décision de l'avocat) ; un administrateur peut couper l'écriture des tâches personnelles
+        from agent import agenda520
+        self.assertTrue(agenda520.enabled(self.desk))
+        agenda520.set_enabled(self.desk, False)
+        with self.assertRaises(Stop) as ctx:                                                   # tâche personnelle : écriture refusée une fois coupée
             ck.toggle_task(self.desk, {'task': 't2', 'done': True})
+        self.assertIn('modification_agenda_personnel_desactivee', str(ctx.exception))
 
 
 class NextcloudBoard(Base):

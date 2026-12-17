@@ -51,8 +51,9 @@ class Base(unittest.TestCase):
         p.start()
         self.addCleanup(p.stop)
 
-    def local_strict(self):
-        self.d.setting('politique5689', {'mode': 'local_strict', 'revision': 1})
+    def local_strict(self, bases=False):
+        # 5.6.123 : bases=False = isolement complet choisi par le cabinet (sinon les bases de droit public restent admises)
+        self.d.setting('politique5689', {'mode': 'local_strict', 'revision': 1, 'bases_juridiques': bases})
 
 
 class Familles(Base):
@@ -123,6 +124,10 @@ class LocalStrict(Base):
         self.assertIn('Aucune source utilisable', r['explication'])
         r = S.choisir(self.d, 'Article 1240 du code civil', demande=['openlegi'])
         self.assertEqual((r['ids'], r['ecartes']['openlegi']), ((), 'mode_local_strict'))
+        self.local_strict(bases=True)                                   # 5.6.123 : réglage par défaut : la base de droit public est retenue
+        r = S.choisir(self.d, 'Article 1240 du code civil', demande=['openlegi'])
+        self.assertEqual(r['ids'], ('openlegi',))
+        self.assertEqual(self.appels, [])
         self.assertEqual(self.appels, [])
 
 

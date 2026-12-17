@@ -383,6 +383,14 @@ class Supervisor:
         if not self.stop_event.is_set():
             surveiller(self.p['config'])
 
+    def _chatterbox123(self):
+        try:
+            from agent.chatterbox_poste56123 import surveiller
+        except Exception:   # pylint: disable=broad-except — module absent : rien n'est lancé
+            return
+        if not self.stop_event.is_set():
+            surveiller(self.p['config'])
+
     def _watch(self):
         """5.6.24 (F24) : surveillance bornée — un service arrêté est relancé avec une temporisation progressive ; au-delà de
         RESTART_LIMIT, la boucle de plantage devient un défaut visible (runtime.json, journal) au lieu d'une relance infinie."""
@@ -391,6 +399,7 @@ class Supervisor:
                 self._liaison103()
                 self._openwebui114()   # 5.6.114 (lot L4) : Open WebUI de ce poste
                 self._moteur118()      # 5.6.118 (lot E2) : llama-server installé par l'administrateur (démarré avec AxiorHub, relances bornées)
+                self._chatterbox123()  # 5.6.123 : serveur Chatterbox de « Ma voix » installé par boutons (voulu en marche → lancé, relances bornées)
             for name in self.services:
                 proc = self.procs.get(name)
                 if proc is None or proc.poll() is None or name in self.faults:
@@ -470,6 +479,11 @@ class Supervisor:
             try:
                 from agent.pilote_moteur56118 import arreter_service
                 arreter_service(self.p['config'])
+            except Exception:   # pylint: disable=broad-except
+                pass
+            try:   # 5.6.123 : serveur Chatterbox de « Ma voix » arrêté avec AxiorHub (état voulu gardé)
+                from agent.chatterbox_poste56123 import arreter_tout
+                arreter_tout()
             except Exception:   # pylint: disable=broad-except
                 pass
         with self.registry_lock:

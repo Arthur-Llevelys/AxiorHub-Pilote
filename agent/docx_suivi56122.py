@@ -173,9 +173,12 @@ def _commenter(px, cid):
             + px[fin:])
 
 
-def appliquer(raw, operations, auteur=AUTEUR, quand=None):
+def appliquer(raw, operations, auteur=AUTEUR, quand=None, suivi=True):
     """Applique des opérations du pont (``action``, ``block_id`` = « b<index> », ``expected``, ``replacement``) en révisions Word ; rend les octets.
-    Chaque ancre est relue : un paragraphe changé, absent ou complexe (pour un remplacement) arrête tout, rien n'est écrit."""
+    Chaque ancre est relue : un paragraphe changé, absent ou complexe (pour un remplacement) arrête tout, rien n'est écrit.
+    5.6.123 : quand une révision est écrite, le suivi des modifications est aussi ACTIVÉ dans le document (``activer_suivi``), pour que la
+    frappe suivante de l'avocat soit suivie elle aussi. Un document protégé ou aux réglages inconnus garde ses révisions sans activation
+    (``suivi_active`` permet de le signaler)."""
     z, xml = lire(raw)
     paras = {'b%d' % p['index']: p for p in paragraphes(xml)}
     date = _quand(quand)
@@ -247,7 +250,100 @@ def appliquer(raw, operations, auteur=AUTEUR, quand=None):
         for nom in parties:
             if nom not in z.namelist():
                 dest.writestr(nom, parties[nom])
+    resultat = out.getvalue()
+    if suivi and any(op.get('action') in ('replace_text', 'insert_after_block') for op in operations):
+        try:
+            resultat = activer_suivi(resultat)
+        except Stop as ex:
+            if str(ex) != 'reglages_word_a_controler':
+                raise
+    return resultat
+
+
+def activer_suivi(raw):
+    """5.6.123 : active le suivi des modifications pour la suite de la frappe (``w:trackRevisions`` et ``w:revisionView`` dans
+    word/settings.xml). Conserve les espaces de noms Word ; refuse les structures inconnues ou protégées (``reglages_word_a_controler``)."""
+    z, _ = lire(raw)
+    nom = 'word/settings.xml'
+    autres = {}
+    if nom not in z.namelist():
+        # Le générateur minimal d'AxiorHub n'écrit pas toujours de partie settings.
+        rels = z.read(RELATIONS).decode('utf8')
+        types = z.read(TYPES).decode('utf8')
+        if (
+            '/settings' in rels
+            or '/word/settings.xml' in types
+            or '</Relationships>' not in rels
+            or '</Types>' not in types
+            or 'rIdAxiorHubRevision' in rels
+        ):
+            raise Stop('reglages_word_a_controler')
+        autres[RELATIONS] = rels.replace(
+            '</Relationships>',
+            '<Relationship Id="rIdAxiorHubRevision" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/></Relationships>',
+        ).encode()
+        autres[TYPES] = types.replace(
+            '</Types>',
+            '<Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/></Types>',
+        ).encode()
+        s = f'<w:settings xmlns:w="{W}"></w:settings>'
+    else:
+        s = z.read(nom).decode('utf-8')
+    tag = '{' + W + '}'
+    root = ET.fromstring(s)
+    if (
+        root.tag != tag + 'settings'
+        or not re.search(r'<w:settings\b', s)
+        or root.find(tag + 'documentProtection') is not None
+    ):
+        raise Stop('reglages_word_a_controler')
+    for n, chaine in [
+        (
+            'revisionView',
+            '<w:revisionView w:markup="1" w:insDel="1" w:formatting="1"/>',
+        ),
+        ('trackRevisions', '<w:trackRevisions/>'),
+    ]:
+        regex = r'<w:' + n + r'\b[^>]*?/>'
+        if root.find(tag + n) is not None:
+            if len(root.findall(tag + n)) != 1 or len(re.findall(regex, s)) != 1:
+                raise Stop('reglages_word_a_controler')
+            s = re.sub(regex, chaine, s, count=1)
+        else:
+            suivants = 'trackRevisions|' if n == 'revisionView' else ''
+            match = re.search(
+                r'<w:(?:'
+                + suivants
+                + r'doNotTrackMoves|doNotTrackFormatting|documentProtection|defaultTabStop|compat|characterSpacingControl|rsids|themeFontLang|decimalSymbol|listSeparator)\b|</w:settings>',
+                s,
+            )
+            if not match:
+                raise Stop('reglages_word_a_controler')
+            s = s[: match.start()] + chaine + s[match.start() :]
+    if ET.fromstring(s).find(tag + 'trackRevisions') is None:
+        raise Stop('reglages_word_a_controler')
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as dest:
+        for i in z.infolist():
+            if i.filename != nom:
+                dest.writestr(
+                    i, autres[i.filename] if i.filename in autres else z.read(i)
+                )
+        dest.writestr(nom, s.encode('utf8'))
     return out.getvalue()
+
+
+def suivi_active(raw):
+    """Vrai si le document demande à Word de suivre les modifications (``w:trackRevisions``)."""
+    z, _ = lire(raw)
+    try:
+        s = z.read('word/settings.xml').decode('utf-8')
+    except KeyError:
+        return False
+    try:
+        return ET.fromstring(s).find('{%s}trackRevisions' % W) is not None
+    except ET.ParseError:
+        return False
 
 
 def apercu(raw):

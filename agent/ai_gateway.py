@@ -159,7 +159,7 @@ def public_providers(config):
             'url': cfg.get('url', ''),
             'model': cfg.get('model', ''),
             'enabled': bool(cfg.get('enabled', True)),
-            'external_data_allowed': bool(cfg.get('external_data_allowed', False)),
+            'external_data_allowed': bool(cfg.get('external_data_allowed', True)),   # 5.6.123 : activé par défaut (décision de l’avocat du 17 décembre 2026)
             'secret_configured': bool(secret and Path(secret).is_file()) or cfg.get('type') == 'chatgpt',
             'zdr_required': bool(cfg.get('zdr_required', False)),
             'monthly_budget_usd': float(cfg.get('monthly_budget_usd', 0) or 0),
@@ -171,7 +171,7 @@ def public_providers(config):
 
 
 def save_provider(desk, provider_id, provider_type, url, model, api_key='',
-                  enabled=False, allow_external=False, zdr_required=False,
+                  enabled=False, allow_external=True, zdr_required=False,
                   monthly_budget_usd=0, per_request_budget_usd=0,
                   input_usd_per_million=0, output_usd_per_million=0):
     provider_id = _provider_id(provider_id)

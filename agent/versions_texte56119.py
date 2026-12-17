@@ -132,8 +132,8 @@ def _dans_vigueur(d, debut, fin):
 def version_fr(desk, ref, d, checker=None, fetcher=None):
     """Version française de l'article à la date ``d`` (voir l'en-tête). ``checker`` (essais) : objet ``available(capacite)`` / ``run(capacite,
     arguments)`` ; ``fetcher`` (essais) : lecture de la page officielle, ``url -> octets``."""
-    from .selection_sources5697 import local_strict
-    if local_strict(desk):
+    from .selection_sources5697 import motif_juridique
+    if motif_juridique(desk):   # 5.6.123 : lecture d'un article de loi (référence seule) : admise en local strict si la politique admet les bases juridiques
         return _version_vide(d, 'mode_local_strict')
     if checker is None:
         from .controle5632 import Checker

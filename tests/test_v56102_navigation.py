@@ -157,7 +157,7 @@ class Courriels(Base):
     def test_N03_option_pilote_garde_ses_onglets(self):
         self.desk.setting('courriels5696:vue_assistee', True)
         html = self.route('/courriels')['body']
-        onglets = html.split('class="bx5625-tabs"', 1)[1].split('</nav>', 1)[0]
+        onglets = html.split('class="bx5625-tabs bx5625-vue"', 1)[1].split('</nav>', 1)[0]   # 5.6.123 : sélecteur compact
         self.assertIn('href="/p/courriels" aria-current="page">Boîte de réception', onglets)
         self.assertIn('href="/p/courriels?vue=assistante">À traiter avec le Pilote', onglets)
         self.assertNotIn('À relire', onglets)

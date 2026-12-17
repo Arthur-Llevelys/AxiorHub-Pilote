@@ -37,6 +37,8 @@ def p119v_competences(banc, s):
     from agent import competences5632 as c32, competences56109 as C
     p = s.page
     sortie = Path(banc.sortie)
+    with banc.desk() as d:   # 5.6.123 : « Repérage par le modèle » (Ce que je retiens) activé par défaut ; hors sujet ici (aucun modèle attendu)
+        d.setting('memoire5688:modele', False)
     with banc.desk() as d:
         premiere = c32.create(d, QUI, BAIL, scope='cabinet')['id']
         C.approuver(d, QUI, premiere)

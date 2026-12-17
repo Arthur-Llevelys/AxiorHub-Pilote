@@ -557,7 +557,7 @@ class Effets(Base):
             self.assertEqual(fr._avec_avis(self.desk, dict(v), 'c')['niveau'], 'suspect')
         with patch.object(fr, '_avis', lambda d, c: {'avis': 'legitime', 'raison': 'r'}):
             self.assertEqual(fr._avec_avis(self.desk, dict(v, niveau='danger', libelle='Danger'), 'c')['niveau'], 'danger')
-        self.assertFalse(fr.reglages(self.desk)['ia_second_avis'])                  # désactivé par défaut
+        self.assertTrue(fr.reglages(self.desk)['ia_second_avis'])                   # 5.6.123 : activé par défaut (modèle local seulement)
         # travail : modèle externe => rien n'est envoyé
         appels = []
 

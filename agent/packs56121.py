@@ -1452,6 +1452,9 @@ def _piece_html(desk, prefix, code, nom, avec_comparaison=False):
                    '<p><button type="submit" class="ax-btn">Enregistrer la version du cabinet</button></p></form>' % e(en_service or texte_origine))
     elif nom in CJ:
         out.append('<p class="pk121-note">Se règle dans Paramètres › IA › « Cadrage de l’IA (avancé) ».</p>')
+    if p['cabinet'] and p['etat_origine'] == 'valide':
+        from .propositions_packs56123 import form_html
+        out.append(form_html(nom))
     vs = versions(desk, code, nom)
     if vs:
         out.append('<h3>Versions</h3><ol class="pk121-versions">%s</ol>' % ''.join(
@@ -1503,7 +1506,8 @@ def page_html(desk, prefix, args, owner, role):
     elif code:
         corps = _detail_html(desk, prefix, code)
     else:
-        corps = _liste_html(desk, prefix) + _imports_html(desk, prefix)
+        from .propositions_packs56123 import nouveau_pack_html
+        corps = _liste_html(desk, prefix) + nouveau_pack_html() + _imports_html(desk, prefix)
         opts = ''.join('<option value="%s">%s</option>' % (e(k, quote=True), e(_libelle(origine(desk, k)))) for k in codes_installes(desk))
         corps += ('<section><h2>Tester le choix des ressources</h2><p>Essai sur une instruction fictive. Aucune IA et aucun appel sortant.</p>'
                   '<label>Droit <select data-ax-law>%s</select></label> <label>État US ou FED <input maxlength="3" data-ax-state></label> '
@@ -1540,7 +1544,8 @@ def page_route(env, cfg, auth, prefix, path, args, shell):
 
 
 LECTURES = ('liste', 'etat', 'piece', 'comparer', 'versions', 'imports', 'feries')
-ECRITURES = ('simuler', 'adapter', 'retablir', 'garder', 'importer', 'decider', 'catalogue/rechercher', 'catalogue/recuperer')
+ECRITURES = ('simuler', 'adapter', 'retablir', 'garder', 'importer', 'decider', 'catalogue/rechercher', 'catalogue/recuperer',
+             'proposer')   # 5.6.123 : « Proposer une modification » (propositions_packs56123)
 
 
 def allowed(role, method, api_):
@@ -1628,10 +1633,17 @@ def api(env, desk, auth, prefix, name, args, method):
             return _sortie(rechercher_catalogue(desk, acteur))
         if route == 'catalogue/recuperer':
             return _sortie(recuperer_du_catalogue(desk, acteur, code))
+        if route == 'proposer':
+            from . import propositions_packs56123 as PR
+            return _sortie(PR.preparer(desk, acteur, code, nom, data.get('motif'), data.get('sources'), data.get('signature')))
         raise Stop('route_inconnue')
     except Stop as ex:
         code_ = str(ex).split(':')[0]
-        corps = {'error': code_, 'message': message(code_)}
+        if code_.startswith('proposition_'):
+            from .propositions_packs56123 import message as message_proposition
+            corps = {'error': code_, 'message': message_proposition(code_)}
+        else:
+            corps = {'error': code_, 'message': message(code_)}
         precision = (getattr(ex, 'detail', None) or {}).get('precision')
         if precision:
             corps['precision'] = str(precision)[:400]

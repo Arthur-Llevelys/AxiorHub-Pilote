@@ -13,6 +13,14 @@
   var SECTION = { corps: 'Corps du contrat', definitions: 'Définitions', annexe: 'Annexe' };
 
   function el(tag, cls, texte) { var n = document.createElement(tag); if (cls) n.className = cls; if (texte !== undefined) n.textContent = texte; return n; }
+  var revision = 0;
+  function invalider() {
+    revision += 1;
+    resultat.replaceChildren();
+    $('[data-ng122-limites]').replaceChildren();
+    dire('Relancez la comparaison pour prendre en compte la modification.');
+  }
+  $('[data-ng122-examiner] select[name="reference"]').addEventListener('change', invalider);
   function dire(t) { etat.textContent = t || ''; }
   function api(route, corps) {
     return fetch(prefix + R + route, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
@@ -34,7 +42,7 @@
         var b = el('button', 'ax-btn ghost', 'Retirer'); b.type = 'button';
         b.addEventListener('click', function () {
           b.disabled = true;
-          api('retirer', { matter: dossier, id: p.id }).then(function (r) { dire(r.message); return charger(); }).catch(function (e) { dire(e.message); b.disabled = false; });
+          api('retirer', { matter: dossier, id: p.id }).then(function (r) { invalider(); dire(r.message); return charger(); }).catch(function (e) { dire(e.message); b.disabled = false; });
         });
         li.append(b);
         if (p.nature === 'refus' || p.nature === 'concession') {   // 5.6.122 (HV13) : proposer comme règle du cabinet (décidée dans « À retenir ? »)
@@ -69,8 +77,22 @@
       var t = el('p', 'ra122-tete'); t.append(el('span', 'ra122-gravite', GRAVITE[c.gravite] || c.gravite), el('span', '', SECTION[c.section] || c.section));
       li.append(t, el('p', 'ra122-objection', c.titre));
       if (c.sujet) li.append(el('p', 'notranslate', c.sujet));
-      if (c.detail) li.append(el('p', 'ax-muted', c.detail));
-      li.append(el('blockquote', 'ra122-extrait notranslate', c.extrait));
+      if (c.detail) li.append(el('p', 'ax-muted notranslate', c.detail));
+      if (c.bloc) {
+        var repere = c.bloc[0] === 'r' ? 'Référence · paragraphe non vide ' + (Number(c.bloc.slice(1)) + 1)
+          : 'Retour · bloc ' + (Number(c.bloc.slice(1)) + 1) + (c.bloc_fin ? ' – ' + (Number(c.bloc_fin.slice(1)) + 1) : '');
+        li.append(el('small', 'ax-muted notranslate', repere));
+      }
+      if (c.extrait) li.append(el('blockquote', 'ra122-extrait notranslate', c.extrait));
+      if (typeof c.avant === 'string') {
+        var zone = el('details', 'ng122-ecart');
+        zone.append(el('summary', '', 'Comparer les formulations'));
+        zone.append(el('strong', '', c.origine || 'Version de référence'),
+          el('blockquote', 'ra122-extrait notranslate', c.avant || 'Passage non retrouvé'),
+          el('strong', '', 'Version retournée'),
+          el('blockquote', 'ra122-extrait notranslate', c.apres || 'Passage non retrouvé'));
+        li.append(zone);
+      }
       if (c.refuse) { var r = el('p', ''); r.append(el('strong', '', 'Formulation refusée : '), el('span', 'notranslate', c.refuse)); li.append(r); }
       ol.append(li);
     });
@@ -80,15 +102,15 @@
 
   $('[data-ng122-examiner]').addEventListener('submit', function (ev) {
     ev.preventDefault();
-    var b = ev.target.querySelector('button'); b.disabled = true; dire('Examen du document…');
-    api('examiner', { path: chemin, reference: ev.target.reference.value }).then(function (v) { dire('Examen terminé.'); afficher(v); })
-      .catch(function (e) { dire(e.message); }).then(function () { b.disabled = false; });
+    var b = ev.target.querySelector('button'); b.disabled = true; invalider(); var demande = revision; dire('Examen du document…');
+    api('examiner', { path: chemin, reference: ev.target.reference.value }).then(function (v) { if (demande === revision) { dire('Examen terminé.'); afficher(v); } })
+      .catch(function (e) { if (demande === revision) dire(e.message); }).then(function () { b.disabled = false; });
   });
   $('[data-ng122-noter]').addEventListener('submit', function (ev) {
     ev.preventDefault();
     var f = ev.target, b = f.querySelector('button'); b.disabled = true;
     api('noter', { matter: dossier, nature: f.nature.value, sujet: f.sujet.value, texte: f.texte.value, document: chemin }).then(function (r) {
-      dire(r.message); f.texte.value = ''; f.sujet.value = ''; return charger();
+      invalider(); dire(r.message); f.texte.value = ''; f.sujet.value = ''; return charger();
     }).catch(function (e) { dire(e.message); }).then(function () { b.disabled = false; });
   });
   charger();

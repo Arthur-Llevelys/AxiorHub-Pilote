@@ -135,7 +135,7 @@ SCRIPT = r'''(function () {
 
 
 def actif(desk):
-    return bool((desk.settings(REGLAGE, {}) or {}).get('actif'))
+    return bool((desk.settings(REGLAGE, {}) or {}).get('actif', True))   # 5.6.123 : activé par défaut (décision de l’avocat du 17 décembre 2026)
 
 
 def regler(desk, acteur, valeur):

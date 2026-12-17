@@ -109,8 +109,8 @@ def installation():
 def reglage(desk):
     brut = desk.settings(CLE_REGLAGE, None)
     if not isinstance(brut, dict):
-        return {'actif': False, 'revision': 0}
-    return {'actif': brut.get('actif') is True, 'revision': brut.get('revision') if type(brut.get('revision')) is int else 0}
+        return {'actif': True, 'revision': 0}   # 5.6.123 : activé par défaut (décision de l’avocat du 17 décembre 2026) (l'installation de PolyTalk reste exigée)
+    return {'actif': brut.get('actif', True) is True, 'revision': brut.get('revision') if type(brut.get('revision')) is int else 0}
 
 
 def active(desk):

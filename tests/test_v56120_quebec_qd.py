@@ -335,7 +335,7 @@ class Registres25(Base):
                         'Étape 1 sur 5', 'Registre des incidents', 'Demandes d’accès', 'obligations européennes restent applicables'):
             self.assertIn(morceau, html)
         self.assertIn('Local seulement', html)
-        self.assertNotIn('<form', Q.section_html(self.desk, '/p', 'assistant'))
+        self.assertNotRegex(Q.section_html(self.desk, '/p', 'assistant'), r'<form(?![^>]*data-vpca-chercher)')   # 5.6.123 : vie privée Canada activée ; seule sa recherche (consultation) est proposée
 
 
 # ================================================================================================ Q5 : sources du droit

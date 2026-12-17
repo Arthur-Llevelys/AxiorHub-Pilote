@@ -44,7 +44,7 @@ def schema(desk):
 # ------------------------------------------------------------------------------------------------ Talk : disponibilité
 def talk_reglage(desk):
     value = desk.settings(TALK, {}) or {}
-    return {'actif': bool(value.get('actif'))}
+    return {'actif': bool(value.get('actif'))}   # désactivé par défaut : tous les cabinets n'ont pas Nextcloud (avocat, 17 décembre 2026)
 
 
 def regler_talk(desk, acteur, actif):

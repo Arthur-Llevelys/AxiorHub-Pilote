@@ -198,7 +198,8 @@ def card_html(desk, c, labels):
         elif dk == 'ecritures_ambigues':
             cands = p.get('candidates', [])
             opt = ''.join('<option value="%s">%s (%s, %s)</option>' % (e(x['path'], quote=True), e(x['name']), e(x.get('suggested_side', '')), e(x.get('modified', '')[:10])) for x in cands)
-            actions += '<label class="c5614-field">Nos conclusions<select data-answer="ecritures_notres">%s</select></label><label class="c5614-field">Conclusions adverses<select data-answer="ecritures_adverses">%s</select></label>' % (opt, opt)
+            actions += ('<label class="c5614-field">Nos dernières conclusions déposées<select data-answer="ecritures_notres"><option value="aucune">Aucune : ce sont nos premières conclusions</option>%s</select></label>'
+                        '<label class="c5614-field">Dernier acte de l’adversaire (conclusions ou assignation)<select data-answer="ecritures_adverses">%s</select></label>') % (opt, opt)   # 5.6.123
             actions += '<button type="button" class="ax-btn" data-act="m5614-answer">Valider la sélection</button>'
         elif dk == 'reserve':
             actions += '<button type="button" class="ax-btn" data-act="m5614-reserve-fix">Demander la correction</button>'

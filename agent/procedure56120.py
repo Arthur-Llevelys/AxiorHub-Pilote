@@ -46,7 +46,7 @@ ROLES_DESTINATAIRES = ('client', 'dominus_litis', 'confrere')
 LIBELLES_ROLES = {'client': 'Client', 'dominus_litis': 'Dominus litis', 'confrere': 'Confrère'}
 FOURNISSEURS = {'nextcloud': 'Nextcloud', 'google': 'Google Agenda', 'caldav': 'Agenda CalDAV'}
 LIENS = {'nextcloud': '/parametres?rubrique=connexions#nextcloud56120', 'google': '/parametres?rubrique=connexions#assistant-google56120',
-         'caldav': '/parametres?rubrique=connexions#nextcloud56120'}   # 5.6.120 : cartes du lot CX
+         'caldav': '/parametres?rubrique=connexions#caldav56123'}   # 5.6.120 : cartes du lot CX ; 5.6.123 : carte « Agendas CalDAV » (tout fournisseur)
 ETATS_AGENDA = {'pret': 'Prêt', 'non_connecte': 'Non connecté', 'desactive': 'Désactivé'}
 ETATS_BROUILLON = {'a_relire': 'À relire', 'imap_verified': 'Déposé dans vos Brouillons et relu', 'local': 'Conservé dans AxiorHub (messagerie indisponible)'}
 ACCORD_A_CONFIRMER = 'Accord du client à confirmer'

@@ -463,7 +463,8 @@ class Carte(Base):
         html = acc.reglages_html(self.d, '/p', 'administrateur')
         self.assertIn('href="https://home.openweathermap.org/users/sign_in"', html)
         self.assertIn('type="password"', html)
-        self.assertIn('disabled', re.search(r'<input type="checkbox" name="actif"[^>]*>', html).group(0))     # pas d'activation sans clé testée
+        self.assertIn('checked', re.search(r'<input type="checkbox" name="actif"[^>]*>', html).group(0))      # 5.6.123 : activée par défaut…
+        self.assertFalse(met.configuration(self.d)['enabled'])                                 # … sans effet tant qu'aucune clé n'est testée
         self.assertEqual(acc.reglages_html(self.d, '/p', 'avocat'), '')
         self.d.c['meteo5696'] = {'enabled': False}
         self.regler()

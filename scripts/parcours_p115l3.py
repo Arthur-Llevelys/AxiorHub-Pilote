@@ -52,6 +52,16 @@ def _travail_en_file(banc):
         d.enqueue('build_daily_dashboard', {})
 
 
+def _mode_simple(s):
+    """5.6.123 : les détails techniques sont affichés par défaut ; le mode simple s'éprouve après les avoir masqués dans Mon compte."""
+    p = s.page
+    s.aller('/mon-compte')
+    case = p.locator('#d115-details input[name=details]')
+    if case.is_checked():
+        case.uncheck()
+        _nav().envoyer(p, 'm56106/details', lambda: p.click('#d115-details button[type=submit]'), 'l’enregistrement du mode simple')
+
+
 def _couper_flux(p):
     """Flux en direct coupé (5.6.115, C3) : la page retombe sur ses relectures périodiques (20 s), le cas le plus mouvant."""
     p.route('**/live/events*', lambda route: route.fulfill(status=204, body=''))   # 204 : le flux ne se reconnecte pas (sans erreur en console)
@@ -196,6 +206,7 @@ def p115s_conversations(banc, s):
     with patch('agent.talk5643.premiere_reponse', fausse_premiere_reponse):
         p.set_viewport_size({'width': 1366, 'height': 768})
         s.connecter()
+        _mode_simple(s)   # 5.6.123 : détails techniques affichés par défaut
         s.aller('/conversations-ia')
         verifier(p.locator('iframe.cv112-cadre').count() == 0, 'cadre gris affiché malgré le refus d’Open WebUI')
         verifier(p.evaluate(VISIBLE, '[data-cv115-refus] h2'), 'explication du refus invisible sans clic')
@@ -236,7 +247,10 @@ def p115t_details(banc, s):
     p.set_viewport_size({'width': 1920, 'height': 1080})
     s.connecter()
     s.aller('/aujourdhui')
-    verifier(p.locator('body[data-details-techniques]').count() == 0, 'détails techniques affichés par défaut')
+    verifier(p.locator('body[data-details-techniques]').count() == 1, 'détails techniques non affichés par défaut (5.6.123)')
+    _mode_simple(s)
+    s.aller('/aujourdhui')
+    verifier(p.locator('body[data-details-techniques]').count() == 0, 'détails techniques affichés après « mode simple »')
     verifier(p.evaluate(AFFICHE, '#c530-header .a115-simple'), 'phrase simple de l’en-tête absente')
     verifier(not p.evaluate(AFFICHE, '#c530-header .ax-technique'), 'compteurs techniques affichés en mode simple')
     verifier(not p.evaluate(AFFICHE, '.ax95-pied'), 'mode de calcul d’« Actuellement » affiché en mode simple')

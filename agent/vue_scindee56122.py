@@ -243,7 +243,12 @@ def _decider(desk, s, pid, decision, auteur=None):
     desk.db.execute("UPDATE vs56122_propositions SET etat='appliquee', updated=? WHERE id=?", (now, p['id']))
     desk.db.commit()
     desk.audit('vue_scindee56122_appliquee', {'session': s['id'], 'operations': len(ops)})
-    return {'message': 'Modification écrite en suivi des modifications.', 'version': s['version'] + 1}
+    if D.suivi_active(nouveau):   # 5.6.123 : le suivi reste actif pour la frappe suivante dans Word
+        message = 'Modification écrite en suivi des modifications. Le suivi reste activé pour vos prochaines modifications dans Word.'
+    else:
+        message = ('Modification écrite en suivi des modifications. Ce document est protégé ou ses réglages sont inhabituels : '
+                   'activez vous-même le suivi dans Word (Révision › Suivi des modifications) avant de continuer.')
+    return {'message': message, 'version': s['version'] + 1}
 
 
 def annuler(desk, sid, owner):

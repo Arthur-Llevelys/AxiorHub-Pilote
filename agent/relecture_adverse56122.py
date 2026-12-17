@@ -45,6 +45,7 @@ PREFIXE = 'm56122/adverse/'
 JOB = 'relecture_adverse56122'
 ROLES = ('administrateur', 'avocat', 'assistant')
 ROUTES_GET = ('vue',)
+ROUTES_AVOCAT = ('versions', 'comparer', 'revision')
 ROUTES_POST = ('relire', 'decider', 'appliquer', 'ia')
 GRAVITES = (('critique', 'Critique'), ('important', 'Important'), ('suggestion', 'Suggestion'))
 RANG = {g: i for i, (g, _) in enumerate(GRAVITES)}
@@ -80,6 +81,15 @@ MESSAGES = {
     'reponse_illisible': 'Réponse de l’IA illisible : rien n’a été ajouté.',
     'date_invalide': 'Date utile au format AAAA-MM-JJ.',
 }
+
+
+MESSAGES.update({
+    'fusion_manuelle':'Écart de structure ou paragraphe complexe. Comparer les originaux dans Word.',
+    'validation_ou_version':'Les documents ont changé ou la validation manque. Relancer la comparaison.',
+    'revision_fr_seule':'Cette comparaison juridique nécessite un dossier en droit français uniquement.',
+    'reglages_word_a_controler':'Les réglages Word doivent être vérifiés manuellement.',
+    'ecart_apres_revision':'Les textes divergent après révision. Aucune copie remise.',
+})
 
 
 def message(code):
@@ -247,7 +257,7 @@ def _nature(phrase):
     return 'observation'
 
 
-def faits(desk, matter, acte):
+def faits(desk, matter, acte, documentes=()):
     """Faits et preuves : relecture contradictoire de la 4.7.0 (dates, montants, pièces, affirmations), puis nature des phrases et pages."""
     from . import adversarial470 as A
     out, montants = [], []
@@ -262,7 +272,7 @@ def faits(desk, matter, acte):
             ancre = acte.ancre(src['debut'], src['fin']) if src else None
             if f['kind'] == 'montant_non_retrouve' and ancre:   # paragraphe qui cite sa pièce, ou montant du dispositif (contrôle « Demandes ») : pas d'objection
                 i = acte.index.get(ancre['bloc'], 0)
-                if A.PIECE_CITE.search(str(acte.blocs[i]['text'])) or (acte.dispositif is not None and i >= acte.dispositif):
+                if ancre['bloc'] in documentes or A.PIECE_CITE.search(str(acte.blocs[i]['text'])) or (acte.dispositif is not None and i >= acte.dispositif):
                     continue
             preuves = [{'genre': s.get('kind'), 'libelle': s.get('label', ''), 'chemin': s.get('path', ''), 'extrait': str(s.get('excerpt', ''))[:300]}
                        for s in f['sources'] if s.get('kind') != 'acte']
@@ -460,7 +470,8 @@ def analyser_blocs(desk, matter, blocs, date_utile='', projet='', acteur=None):
     if not acte.blocs:
         raise Stop('document_vide')
     ordre = {b['block_id']: i for i, b in enumerate(acte.blocs)}
-    liees = Suite.rapprocher(desk, matter, acte, projet)
+    documentes = set()
+    liees = Suite.rapprocher(desk, matter, acte, projet, documentes)
     codes = Suite.droits(desk, matter)
     if codes == ['FR'] and acteur and liees and re.search(r'\brefere[\s-]+expertise\b', fold(acte.texte).lower()):
         from . import branchement56122 as B
@@ -475,7 +486,7 @@ def analyser_blocs(desk, matter, blocs, date_utile='', projet='', acteur=None):
         if plan:
             for o in liees:
                 o['plan'] = {k: plan.get(k) for k in ('statut','tache','date_utile','verification','points')}
-    toutes = liees + faits(desk, matter, acte)
+    toutes = liees + faits(desk, matter, acte, documentes)
     # Les contrôles français ne sont pas un contrôle du droit finlandais.
     textes = fondement(desk, matter, acte, date_utile) + jurisprudence(acte, desk, matter, projet) if 'FR' in codes else []
     if len(codes) > 1:
@@ -815,6 +826,8 @@ def page_html(prefix, path, matter=''):
 def allowed(role, method, api):
     route = str(api or '').split('?', 1)[0]
     route = route[len(PREFIXE):] if route.startswith(PREFIXE) else ''
+    if route in ROUTES_AVOCAT:
+        return method == 'POST' and role in ('administrateur','avocat')
     if method == 'GET':
         return role in ROLES and route in ROUTES_GET
     return method == 'POST' and role in ROLES and route in ROUTES_POST
@@ -836,11 +849,22 @@ def api(env, desk, auth, prefix, name, args, method, client=None):
         owner, role = actor(env)
         route = str(name or '')[len(PREFIXE):].split('?', 1)[0] if str(name or '').startswith(PREFIXE) else ''
         if not allowed(role, method, PREFIXE + route):
-            raise Stop('role_insuffisant' if route in ROUTES_GET + ROUTES_POST else 'route_inconnue')
+            raise Stop('role_insuffisant' if route in ROUTES_GET + ROUTES_POST + ROUTES_AVOCAT else 'route_inconnue')
         if method == 'GET':
             return _out(vue(desk, args.get('id'), owner, role))
         from .web440 import check_post
         data = check_post(env, auth)
+        if route in ROUTES_AVOCAT:
+            from . import conclusions56123 as revision
+            if route == 'versions':
+                return _out({'versions':revision.options(desk,(owner,role),data.get('path'))})
+            chemins=data.get('chemins')
+            if route=='comparer':
+                return _out(revision.instruire(desk,(owner,role),_client(desk,client),chemins,
+                    str(data.get('consigne') or '')[:6000],str(data.get('date_utile') or '')[:10]))
+            import base64
+            raw=revision.exporter(desk,(owner,role),_client(desk,client),chemins,data.get('empreintes'),data.get('valider'))
+            return _out({'word':base64.b64encode(raw).decode('ascii')})
         if route == 'relire':
             return _out(relire(desk, (owner, role), data.get('path'), data.get('date_utile', ''), client))
         if route == 'decider':

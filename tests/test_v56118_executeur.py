@@ -405,6 +405,8 @@ class Branchement(unittest.TestCase):
 
             def fetch(self, *a):
                 raise AssertionError('courriel non relu : rien n’est exécuté par la conversation')
+        from agent import decision56109
+        self.desk.setting(decision56109.SETTING, {'mode': 'desactive'})   # 5.6.123 : organisation locale activée par défaut ; ici les règles seules
         cle = self.courriel()
         recu = integration.submit_question(self.desk, DEMANDE, mail_key=cle, auteur='cabinet')
         with patch('agent.mailbox.Mailbox', Boite), patch('agent.model.Model', side_effect=AssertionError('aucun modèle')):
@@ -424,7 +426,8 @@ class Branchement(unittest.TestCase):
         self.assertNotIn('CGV', json.dumps(audit))                                            # aucun contenu dans le journal
 
     def test_chat_sans_courriel_question_et_question_ordinaire_inchangee(self):
-        from agent import workspace
+        from agent import decision56109, workspace
+        self.desk.setting(decision56109.SETTING, {'mode': 'desactive'})   # 5.6.123 : organisation locale activée par défaut ; ici les règles seules
         out = workspace.chat(self.desk, {'question': DEMANDE}, None, None, return_result=True)
         self.assertEqual(out['plan56118']['statut'], 'a_completer')
         self.assertIn('ouvrez le courriel du prospect', out['answer'])

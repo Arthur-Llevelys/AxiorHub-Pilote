@@ -123,6 +123,8 @@ STATIC.update({'/static/v56114-openwebui-poste.js': 'text/javascript'})   # 5.6.
 STATIC.update({'/static/v56113-openwebui.js': 'text/javascript'})   # 5.6.113 (lot 3) : réglages d'Open WebUI dans les Paramètres   # 5.6.112 : Conversations IA (Open WebUI)   # 5.6.111 (lot F) : onglet « Conversation IA » du dossier
 STATIC.update({'/static/v56113-traduction.js': 'text/javascript', '/static/v56113-traduction.css': 'text/css'})   # 5.6.113 (lot 10)
 STATIC.update({'/static/v56113-conservation.js': 'text/javascript', '/static/v56113-conservation.css': 'text/css'})   # 5.6.113 (RGPD)
+STATIC.update({'/static/v56123-agenda-glisser.js': 'text/javascript'})   # 5.6.123 : glisser-déplacer dans l'agenda
+STATIC.update({'/static/v56123-apple.css': 'text/css', '/static/v56123-desactivees.js': 'text/javascript'})   # 5.6.123 : style « Façon Apple »
 STATIC.update({'/static/v56113-reunions.js': 'text/javascript', '/static/v56113-reunions.css': 'text/css', '/static/v56113-epure.css': 'text/css', '/static/v56113-volet.css': 'text/css'})   # 5.6.113 (lots 9, 7, 1)
 STATIC.update({'/static/v56111-portail.js': 'text/javascript', '/static/v56111-portail.css': 'text/css'})   # 5.6.111 (lot P) : envois préparés sur un portail (onglet Juridiction du dossier)
 STATIC.update({'/static/v56111-precontrole.js': 'text/javascript', '/static/v56111-envoi-relecture.js': 'text/javascript'})   # 5.6.111 (lot U) : carte « Précontrôle du poste » (B6, micro lu sans l'ouvrir) ; « Envoyer… » raccordé dans le lecteur d'À relire (U01)
@@ -150,7 +152,8 @@ STATIC.update({'/static/v56122-controles.js': 'text/javascript', '/static/v56122
 STATIC.update({'/static/v56122-scinde.js': 'text/javascript', '/static/v56122-scinde.css': 'text/css'})
 STATIC.update({'/static/v56122-adverse.js': 'text/javascript', '/static/v56122-adverse.css': 'text/css'})
 STATIC.update({'/static/v56122-continuite.js': 'text/javascript', '/static/v56122-continuite.css': 'text/css'})
-STATIC.update({'/static/v56122-conduite.js': 'text/javascript'})   # 5.6.122 (lot HN) : contrôle approfondi en quatre étapes
+STATIC.update({'/static/v56122-conduite.js': 'text/javascript'})
+STATIC.update({'/static/v56123-chatterbox.js': 'text/javascript'})   # 5.6.123 : Chatterbox de « Ma voix » installé par boutons   # 5.6.122 (lot HN) : contrôle approfondi en quatre étapes
 STATIC.update({'/static/v56122-negociation.js': 'text/javascript'})   # 5.6.122 (HV11) : mémoire des négociations   # 5.6.122 (HV10) : travail à reprendre   # 5.6.122 (HV1) : relire comme le confrère adverse
 STATIC['/static/v56122-chrono.js'] = 'text/javascript'
 STATIC.update({'/static/v56122-reprise.js': 'text/javascript', '/static/v56122-reprise.css': 'text/css'})   # 5.6.122 (HV2) : reprise après une nouvelle pièce
@@ -301,6 +304,7 @@ def human(code):
         'mention_personnalisee_invalide': 'Une mention personnalisée est incomplète ou existe déjà.',
         'identifiant_piste_invalide': 'L’identifiant PISTE est invalide.',
         'secret_piste_invalide': 'Le secret PISTE est invalide.',
+        'secret_non_protege': 'Le secret n’a pas été enregistré : AxiorHub n’a pas pu réserver son fichier à votre compte. Vérifiez les droits du dossier de données, puis réessayez.',   # 5.6.123
         'texte_vide': 'Le texte à contrôler est vide.',
         'base_locale_illisible': 'Le fichier de références du cabinet est illisible.',
         'information_memoire_absente': 'Ce fait n’existe plus. Actualisez la page.',
@@ -1403,6 +1407,9 @@ def api(env, desk, auth, prefix, name, args, method):
     if name.startswith('m56117/pieces/'):   # 5.6.117 (lot H) : pièces au soutien d'un acte — carte de la demande, tableau (GET) ; dossier, acte, modifier, IA, valider, rouvrir, produire 202 (POST, CSRF, 404 neutre, 409 version, no-store)
         from . import pieces56117
         return pieces56117.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56123/chatterbox/'):   # 5.6.123 : Chatterbox de « Ma voix » — état (GET) ; préparer, installer, démarrer, arrêter (POST, CSRF)
+        from . import chatterbox_poste56123
+        return chatterbox_poste56123.api(env, desk, auth, prefix, name, args, method)
     if name.startswith('m56122/unsloth/'):   # 5.6.122 (lot US) : Unsloth Studio sur le poste — préparer, installer, choisir (administrateur, POST, CSRF)
         from . import unsloth_poste56122
         from .web567 import actor as _actor122us
@@ -1563,6 +1570,9 @@ def api(env, desk, auth, prefix, name, args, method):
     if name.startswith('m56122/distant/'):   # 5.6.122 (AD2, AD12) : accès à distance (POST, CSRF ; QR et script en GET) ; administrateur, sur le poste ; jamais depuis un appareil distant
         from . import acces_distance56122
         return acces_distance56122.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56123/desactivees/'):   # 5.6.123 : tableau « Fonctions désactivées » (POST, CSRF ; administrateur, ou chacun pour soi)
+        from . import desactivees56123
+        return desactivees56123.api(env, desk, auth, prefix, name, args, method)
     if name.startswith('m56122/socle/'):   # 5.6.122 (AD5, AD6) : socle et fonctions activées (POST, CSRF ; administrateur)
         from . import socle56122
         return socle56122.api(env, desk, auth, prefix, name, args, method)
@@ -1951,8 +1961,10 @@ def _courriels_onglets(prefix, vue, assistee_active, separe=False):
         onglets = [('', prefix + '/courriels', 'À relire'), ('boite', prefix + '/courriels?vue=boite', 'Boîte de réception')]
     if assistee_active:
         onglets.append(('assistante', prefix + '/courriels?vue=assistante', 'À traiter avec le Pilote'))
-    return '<nav class="bx5625-tabs" aria-label="Courriels">%s</nav>' % ''.join(
-        '<a href="%s"%s>%s</a>' % (e(url, quote=True), ' aria-current="page"' if cle == vue else '', e(texte)) for cle, url, texte in onglets)
+    # 5.6.123 : la vue « À traiter avec le Pilote » étant active par défaut, le sélecteur de la nouvelle interface (``separe``) est compact et
+    # remonte sur la ligne de la barre « Courriels | À relire » (écran large) : la liste commence toujours à moins de 160 px du haut.
+    return '<nav class="bx5625-tabs%s" aria-label="Courriels">%s</nav>' % (' bx5625-vue' if separe else '', ''.join(
+        '<a href="%s"%s>%s</a>' % (e(url, quote=True), ' aria-current="page"' if cle == vue else '', e(texte)) for cle, url, texte in onglets))
 
 
 def _courriels_boite():

@@ -154,7 +154,8 @@ def message(code):
 def reglage(desk):
     v = desk.settings(REGLAGE, None)
     v = v if isinstance(v, dict) else {}
-    return {'actif': v.get('actif') is True, 'revision': int(v.get('revision') or 0), 'par': str(v.get('par') or ''), 'le': str(v.get('le') or '')}
+    return {'actif': v.get('actif', True) is True,   # 5.6.123 : activé par défaut (décision de l’avocat du 17 décembre 2026)
+            'revision': int(v.get('revision') or 0), 'par': str(v.get('par') or ''), 'le': str(v.get('le') or '')}
 
 
 def actif(desk):
@@ -410,7 +411,8 @@ def actualiser(desk, owner='cabinet', role='administrateur', maintenant=None):
                 etats[cle] = 'lu'
                 total_pages = max(total_pages, _pages_connues({'contenu': json.dumps(obj)}))
             page += 1
-    desk.audit('vieprivee_ca56121_actualiser', {k: v for k, v in etats.items() if not k.startswith('_')})
+    if any(v != 'deja_lu_aujourdhui' for k, v in etats.items() if not k.startswith('_')):   # 5.6.123 : rien de nouveau, rien au journal
+        desk.audit('vieprivee_ca56121_actualiser', {k: v for k, v in etats.items() if not k.startswith('_')})
     return etats
 
 
@@ -423,10 +425,20 @@ def _pages_connues(ligne):
         return 1
 
 
+def droit_canadien(desk):
+    """5.6.123 : vrai si le cabinet pratique un droit canadien (principal ou secondaire). Activée par défaut, la source n'est relue
+    automatiquement que pour ces cabinets ; ailleurs, seule une relecture demandée par l'administrateur la contacte."""
+    try:
+        from .juridiction56120 import droits_pratiques
+        return any(str(c).upper().startswith('CA') for c in droits_pratiques(desk))
+    except Exception:   # noqa: BLE001 — profil illisible : aucune relecture automatique
+        return False
+
+
 def maintenance(desk, maintenant=None):
     """Relecture quotidienne facultative (tâche du serveur) : rien si la source est désactivée ou en mode local strict ; jamais d'erreur."""
     try:
-        if not actif(desk) or local_strict(desk):
+        if not actif(desk) or local_strict(desk) or not droit_canadien(desk):
             return {}
         return actualiser(desk, 'serveur', 'administrateur', maintenant)
     except Stop:

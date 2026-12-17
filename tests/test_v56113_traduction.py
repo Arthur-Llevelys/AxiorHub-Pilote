@@ -138,7 +138,9 @@ class Activation(Commun):
         with self.assertRaisesRegex(Stop, 'introuvable'):
             T.page_html(self.d, self.auth, PREFIX, {}, {})
         self.installer()
-        self.assertFalse(T.active(self.d))                                       # installé mais pas activé
+        self.assertTrue(T.active(self.d))                                        # 5.6.123 : activée par défaut dès l'installation
+        self.d.setting(T.CLE_REGLAGE, {'actif': False, 'revision': 1})           # désactivée par l'administrateur : page et routes fermées
+        self.assertFalse(T.active(self.d))
         out = self.post('phrase', {'seance': 'a' * 24, 'source': 'fr', 'cible': 'en', 'donnees': base64.b64encode(wav()).decode()})
         self.assertEqual(out['status'], '404 Not Found')
         from agent import fonctions5631

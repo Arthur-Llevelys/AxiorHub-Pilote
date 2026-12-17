@@ -99,14 +99,14 @@ class V01Route(Application):
 # ================================================================ V03 : interruption par choix du compte
 class V03Interruption(Bureau):
     def test_V03_interrompre_en_parlant_desactive_par_defaut_et_par_compte(self):
-        self.assertIs(assistant567.profile(self.desk, COMPTE)['interruption_vocale'], False)
-        self.assertIs(voix5694.etat(self.desk, COMPTE)['interruption_vocale'], False)
-        assistant567.save_profile(self.desk, {'interruption_vocale': True}, COMPTE)
+        self.assertIs(assistant567.profile(self.desk, COMPTE)['interruption_vocale'], True)          # 5.6.123 : activée par défaut
         self.assertIs(voix5694.etat(self.desk, COMPTE)['interruption_vocale'], True)
-        self.assertIs(assistant567.profile(self.desk, AUTRE)['interruption_vocale'], False)          # réglage personnel
+        assistant567.save_profile(self.desk, {'interruption_vocale': False}, COMPTE)
+        self.assertIs(voix5694.etat(self.desk, COMPTE)['interruption_vocale'], False)
+        self.assertIs(assistant567.profile(self.desk, AUTRE)['interruption_vocale'], True)           # réglage personnel
         with self.assertRaises(Stop):
             assistant567.save_profile(self.desk, {'interruption_vocale': 'oui'}, COMPTE)
-        self.assertIs(assistant567.profile(self.desk, COMPTE)['interruption_vocale'], True)
+        self.assertIs(assistant567.profile(self.desk, COMPTE)['interruption_vocale'], False)        # valeur invalide refusée : le choix reste
 
 
 # ================================================================ V04 : repli du serveur remonté à l'écran
@@ -204,7 +204,7 @@ class V05Route(Application):
         self.assertRegex(choix, r'value="posee" selected')
         formulaire = re.search(r'<form[^>]*data-api="m567/profile".*?</form>', section, re.S).group(0)
         self.assertNotIn('voix_brindille', formulaire)                       # enregistrer la vitesse ne fige pas le profil par défaut
-        self.assertRegex(formulaire, r'name="interruption_vocale"(?! checked)')
+        self.assertRegex(formulaire, r'name="interruption_vocale"[^>]* checked')        # 5.6.123 : cochée par défaut
         r = self.requete('/api440/m567/profile', 'POST', {'voix_brindille': 'originale'})            # « Définir par défaut »
         self.assertTrue(r['status'].startswith('200'), r['body'])
         self.assertEqual(self.profil()['voix_brindille'], 'originale')

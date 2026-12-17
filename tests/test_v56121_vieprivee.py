@@ -107,6 +107,8 @@ class Base(unittest.TestCase):
 
 class Desactivee(Base):
     def test_QL01_desactivee_par_defaut_aucun_appel(self):
+        self.assertTrue(V.reglage(self.d)['actif'])                                # 5.6.123 : activée par défaut…
+        self.d.setting(V.REGLAGE, {'actif': False})                                # … désactivée par l'administrateur : aucun appel
         self.assertFalse(V.reglage(self.d)['actif'])
         with self.assertRaises(Stop) as ctx:
             V.actualiser(self.d, *ADMIN)

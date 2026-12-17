@@ -188,9 +188,9 @@ def configure(path):
          'ai_providers':{},
          'lawve_extensions':{},
          'ai_gateway':{'roundcube_enabled':True,'audit_content':False},
-         'hybrid_routing':{'mode':'local','external_provider':'openrouter','threshold':65,
+         'hybrid_routing':{'mode':'hybrid','external_provider':'openrouter','threshold':65,
                            'allowed_purposes':['assistant','legal_analysis','hearing','document_drafting','control'],
-                           'external_client_data_approved':False,
+                           'external_client_data_approved':True,   # 5.6.123 : activé par défaut, pseudonymisation forcée
                            'fallback_local_on_error':True,
                            'escalate_after_local_failure':True,
                            'anonymize_external':True,

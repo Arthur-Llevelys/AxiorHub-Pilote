@@ -69,3 +69,8 @@ details.f5631-all:not([open]) > .f5631-panel { display: none; }
 /* Petite largeur : jamais de défilement horizontal du pied */
 .a115-pied { max-width: 100%; min-width: 0; }
 .a115-pied > * { max-width: 100%; min-width: 0; }
+
+/* 5.6.123 : détails techniques affichés par défaut — les compteurs de l'en-tête (« 0 en cours · 0 en attente de calcul · prochain contrôle… »)
+   ne font plus passer « Confier une mission » à la ligne : largeur bornée, texte entier dans l'infobulle (title). */
+body[data-details-techniques] .c530-status .ax-technique { display: inline-block; max-width: 10.5em; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; vertical-align: bottom; }

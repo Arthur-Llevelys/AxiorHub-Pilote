@@ -1,0 +1,15 @@
+/* AxiorHub 5.6.123 — Agenda : glisser-déplacer (v56123-agenda-glisser.js). */
+
+/* 5.6.123 — glisser-déplacer un événement (v56123-agenda-glisser.js) : saisie à la main, suivi 1:1, case visée, retour amorti */
+.ag97-grille .ag97-ev[data-modifiable="oui"][class*="ag97-s"] { cursor: grab; touch-action: none; }
+.ag97-grille .ag97-ev.ag123-glisse { position: relative; z-index: 40; cursor: grabbing; opacity: .94; box-shadow: 0 12px 28px rgba(0, 0, 0, .22), 0 2px 6px rgba(0, 0, 0, .12); will-change: transform; }
+.ag97-grille.ag123-en-cours, .ag97-grille.ag123-en-cours * { cursor: grabbing; user-select: none; }
+.ag97-grille .ag97-case.ag123-cible { background: var(--ui-action-doux, #edf5ff); outline: 2px dashed var(--cds-focus, #0f62fe); outline-offset: -2px; }
+.ag97-grille .ag97-ev.ag123-retour { transition: transform 380ms cubic-bezier(.25, .1, .25, 1); }
+.ag97-grille .ag97-ev.ag123-cale { transition: transform 160ms ease-out; }
+.ag97-grille .ag97-ev[aria-busy="true"] { opacity: .75; }
+.ag123-annonce { min-height: 1.2em; margin: .25rem 0 0; font-size: .8125rem; color: var(--cds-text-secondary, #525252); }
+.ag123-annonce.ag123-mauvais { color: var(--cds-text-error, #da1e28); }
+@media (prefers-reduced-motion: reduce) {
+  .ag97-grille .ag97-ev.ag123-retour, .ag97-grille .ag97-ev.ag123-cale { transition: none; }
+}

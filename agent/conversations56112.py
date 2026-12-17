@@ -89,6 +89,42 @@ def adresse_cabinet(desk):
     return url
 
 
+BOUCLAGE = ('127.0.0.1', 'localhost', '::1', 'host.docker.internal')
+
+
+def _bouclage(url):
+    try:
+        return (urlsplit(str(url or '')).hostname or '').lower() in BOUCLAGE
+    except ValueError:
+        return False
+
+
+def pour_destination(desk, e):
+    """5.6.123 : entrées de synchronisation selon l'Open WebUI visé. Un POSTE qui règle l'Open WebUI du CABINET (serveur, autre machine)
+    n'y inscrit jamais ses moteurs de bouclage : moteur local (Unsloth, llama.cpp… en 127.0.0.1) et Ollama du poste. Vue depuis le serveur,
+    leur adresse (``host.docker.internal``) désigne le serveur lui-même : le modèle apparaissait dans la liste mais chaque message échouait
+    (« An internal error occurred »). Le moteur est rendu « non retenu » : l'étape ``moteur`` DÉSACTIVE la connexion qu'AxiorHub avait ajoutée
+    (rien n'est supprimé ; une connexion ajoutée par le cabinet est gardée). Open WebUI de ce poste choisi, ou serveur : ``e`` inchangé."""
+    if _poste114('_actif', desk):
+        return e
+    try:
+        from .chatgpt5697 import est_poste
+        if not est_poste():
+            return e
+    except Exception:   # noqa: BLE001
+        return e
+    e = dict(e)
+    m = e.get('moteur')
+    if isinstance(m, dict) and m.get('connu') and _bouclage(m.get('url')):
+        e['moteur'] = dict(m, actif=False)
+        if m.get('modele') and e.get('modele_prefere') == m.get('modele'):
+            route = ((e.get('config') or {}).get('model_routing') or {}).get('assistant') or {}
+            e['modele_prefere'] = str(route.get('model') or '') if isinstance(route, dict) and route.get('connexion') != 'moteur_local' else ''
+    if _bouclage(e.get('ollama_url')):
+        e['ollama_url'] = ''
+    return e
+
+
 def _poste114(nom, desk, *args):
     """5.6.114 (lot L4) : Open WebUI de ce poste (installé et choisi) ; ``''`` (ou la valeur reçue) sinon ou en cas d'erreur."""
     try:
@@ -321,7 +357,7 @@ def synchroniser(desk, journal=None):
     if not admin:
         raise Stop('cle_admin_absente')
     from . import openwebui_reglage56112 as R
-    e = _poste114('adapter_entrees', desk, entrees_service(desk))   # 5.6.114 (lot L4) : Open WebUI de ce poste (adresses de bouclage gardées)
+    e = pour_destination(desk, _poste114('adapter_entrees', desk, entrees_service(desk)))   # 5.6.114 (lot L4) : Open WebUI de ce poste (adresses de bouclage gardées) ; 5.6.123 : serveur visé depuis un poste
     from . import openwebui_integrations56118 as R118
     R118.garde(desk, e)   # 5.6.118 (lot M4) : aucune requête vers Open WebUI ne contient une clé de registre ou de base juridique
     try:
@@ -351,7 +387,7 @@ def synchroniser_si_change(desk, delai=600):
             ecoule = (datetime.now(timezone.utc) - datetime.fromisoformat(str(etat['at']))).total_seconds()
             if ecoule < delai:
                 return False
-        if etat.get('empreinte') == _empreinte(_poste114('adapter_entrees', desk, entrees_service(desk))) and not etat.get('echecs'):
+        if etat.get('empreinte') == _empreinte(pour_destination(desk, _poste114('adapter_entrees', desk, entrees_service(desk)))) and not etat.get('echecs'):
             return False
     except Exception:   # noqa: BLE001 — lecture impossible : rien n'est lancé
         return False

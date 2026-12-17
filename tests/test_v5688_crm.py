@@ -831,6 +831,7 @@ class Memoire(Base):
         self.assertEqual(memoire5688.reperer('Retiens toujours ce format dans ce dossier.', 'DOS-001')[0][:2], ('preference', 'dossier'))
 
     def test_aucun_appel_au_modele_par_defaut_et_rien_de_retenu(self):
+        self.d.setting('memoire5688:modele', False)                                # 5.6.123 : repérage par modèle activé par défaut ; coupé ici
         with patch('agent.model.Model.complete', side_effect=AssertionError('modèle interdit')):
             out = self.echange('Retiens que le gérant a démissionné en mars.')
         self.assertEqual((out['propositions'], out['job']), (1, 0))
@@ -946,6 +947,7 @@ class Memoire(Base):
         self.assertEqual(memoire5688.extraire(self.d, {'fil': 'f1', 'message': self.msg, 'matter': 'DOS-001'}, Faux_())['propositions'], 0)
 
     def test_modele_desactive_entre_la_file_et_l_execution(self):
+        self.d.setting('memoire5688:modele', False)                                # 5.6.123 : activé par défaut ; désactivé entre-temps
         self.assertTrue(memoire5688.extraire(self.d, {'fil': 'f1', 'message': self.msg}, None)['desactive'])
 
     def test_crochet_de_fin_de_reponse(self):

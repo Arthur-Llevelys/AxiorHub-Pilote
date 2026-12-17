@@ -15,8 +15,10 @@ from test_v56109_partage_client import Base
 from test_v5697_gestion import ASSISTANT, AUTRE, AVOCAT, MID, MID2
 from agent import audiences5688 as au, crm5636, partage_client56109 as P, remplacements56109 as R, taches5688
 from agent.common import Stop
+from dates_relatives import jour
 
-DEBUT = '2026-12-15T09:30'
+# 5.6.123 : dates relatives au jour du cabinet (T01) ; l'audience figée au 15 décembre 2026 était passée le 17 décembre 2026
+DEBUT = '%sT09:30' % jour(28).isoformat()
 
 
 class RemplacementsBase(Base):
@@ -67,7 +69,7 @@ class Remplacements(RemplacementsBase):
     def test_G07_audience_deplacee_nouvelle_version_a_confirmer(self):
         r = self.jusqu_a_acceptation()
         h = au.get(self.desk, self.hid)
-        au.save(self.desk, {'id': self.hid, 'version': h['version'], 'start': '2026-12-16T14:00'}, AVOCAT[0])
+        au.save(self.desk, {'id': self.hid, 'version': h['version'], 'start': '%sT14:00' % jour(29).isoformat()}, AVOCAT[0])
         v = R.vue(self.desk, AVOCAT, r['id'])
         self.assertIn('starts', v['ecarts_audience'])                               # changement signalé (lecture seule)
         self.assertEqual(v['etat'], 'acceptee')
@@ -93,7 +95,7 @@ class Remplacements(RemplacementsBase):
         self.assertEqual([(x['document_id'], x['version_id']) for x in man['ressources']], [retenu])
         self.assertEqual(man['destinataire'], 'kervilac@example.test')
         self.assertEqual(man['permissions'], {'lire': True, 'telecharger': True, 'deposer': False, 'repondre': False})
-        self.assertLessEqual(man['expire_le'][:10], '2026-12-17')                  # au lendemain de l'audience (fuseau du cabinet)
+        self.assertLessEqual(man['expire_le'][:10], jour(29).isoformat())                  # au lendemain de l'audience (fuseau du cabinet)
         P.acceder(self.desk, r['partage_id'], man['jeton_retour'], *retenu)
         with self.assertRaisesRegex(Stop, 'introuvable'):
             P.acceder(self.desk, r['partage_id'], man['jeton_retour'], *autre)       # seules les versions retenues
@@ -178,15 +180,15 @@ class EcheanceDeLAcces(RemplacementsBase):
         r = self.t(self.jusqu_a_acceptation([retenu]), 'partager')
         man = json.loads(zipfile.ZipFile(io.BytesIO(base64.b64decode(r['download']['base64']))).read('manifeste.json'))
         h = au.get(self.desk, self.hid)
-        au.save(self.desk, {'id': self.hid, 'version': h['version'], 'start': '2026-12-01T09:30'}, AVOCAT[0])   # audience avancée de deux semaines
+        au.save(self.desk, {'id': self.hid, 'version': h['version'], 'start': '%sT09:30' % jour(14).isoformat()}, AVOCAT[0])   # audience avancée de deux semaines
         with self.assertRaisesRegex(Stop, 'introuvable'):
-            P.acceder(self.desk, r['partage_id'], man['jeton_retour'], *retenu, quand='2026-12-05T12:00:00+00:00')   # relu à la lecture
-        P.acceder(self.desk, r['partage_id'], man['jeton_retour'], *retenu, quand='2026-12-01T20:00:00+00:00')
+            P.acceder(self.desk, r['partage_id'], man['jeton_retour'], *retenu, quand='%sT12:00:00+00:00' % jour(18).isoformat())   # relu à la lecture
+        P.acceder(self.desk, r['partage_id'], man['jeton_retour'], *retenu, quand='%sT20:00:00+00:00' % jour(14).isoformat())
         v = R.vue(self.desk, AVOCAT, r['id'])
-        self.assertLessEqual(v['partage']['expire_le'][:10], '2026-12-02')                                    # échéance affichée recalculée
+        self.assertLessEqual(v['partage']['expire_le'][:10], jour(15).isoformat())                                    # échéance affichée recalculée
         r2 = self.t(v, 'realiser')                                                                             # une étape recalcule l'échéance enregistrée
         stocke = self.desk.db.execute('SELECT expire_le FROM partages_client56109 WHERE id=?', (r2['partage_id'],)).fetchone()[0]
-        self.assertLessEqual(stocke[:10], '2026-12-02')
+        self.assertLessEqual(stocke[:10], jour(15).isoformat())
 
 if __name__ == '__main__':
     unittest.main()

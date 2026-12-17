@@ -32,8 +32,9 @@ OFFICIAL_HOSTS=(
   'conseil-constitutionnel.fr','www.conseil-constitutionnel.fr',
   'eur-lex.europa.eu','curia.europa.eu',
   # 5.6.122 (lot DM) : droits pratiqués par le cabinet — Espagne (BOE, journal officiel) ; Québec et Canada (législation officielle).
-  # CENDOJ et Finlex : absents tant que leurs conditions de réutilisation ne sont pas confirmées par l'avocat (ajout possible par le cabinet).
+  # 5.6.123 : CENDOJ et Finlex : conditions de réutilisation confirmées par l'avocat (17 décembre 2026) : pages officielles admises.
   'boe.es','legisquebec.gouv.qc.ca','laws-lois.justice.gc.ca',
+  'poderjudicial.es','www.poderjudicial.es','finlex.fi','www.finlex.fi',
 )
 PROVIDERS=('openlegal','openlegi','goodlegal','pappers')   # historique (anciennes configurations) ; voir registre5634
 def _known(provider):
@@ -513,12 +514,12 @@ def research(desk,args,provider_runner=None,official_fetcher=None):
     limit=max(1,min(int(args.get('limit',8)),20))
     desk.db.execute('UPDATE legal_research_queries_v240 SET status=? WHERE id=?',('running',qid));desk.db.commit()
     leads=[];errors=[]
-    from .selection_sources5697 import local_strict,selectionner
+    from .selection_sources5697 import motif_juridique,selectionner
     choix=selectionner(desk,requested) if provider_runner is None else None   # 5.6.97 (B02) : sources choisies avant l'appel
-    strict=local_strict(desk)
     for name in requested:
-        if strict:                         # mode local strict : aucun appel externe, état dit
-            errors.append({'provider':name,'error':'mode_local_strict'});continue
+        motif=motif_juridique(desk,anonymous,name)   # 5.6.123 : local strict : base de droit public et requête générique seulement
+        if motif:
+            errors.append({'provider':name,'error':motif});continue
         if choix is not None and name not in choix.ids:
             errors.append({'provider':name,'error':{'source_inactive':'connecteur_juridique_non_configure'}.get(choix.ecartes.get(name),choix.ecartes.get(name) or 'source_non_retenue')})
             continue
@@ -561,11 +562,12 @@ def research_enabled_mcp(desk,matter,question,limit=8,official_fetcher=None,prov
     """Use enabled Lawve MCP connectors and independently verify official texts.
     5.6.97 (B02, J07) : ``providers`` = ensemble retenu par ``selection_sources5697`` ; ``None`` (audience, missions, veille, consultation) =
     sélection par défaut recalculée ici, local strict compris. Un ensemble vide : aucun appel."""
-    from .selection_sources5697 import autorises,local_strict,toutes_locales
+    from .selection_sources5697 import autorises,local_strict,motif_juridique,toutes_locales
     permis=autorises(desk,providers)   # sélection d'abord (J07)
     locales=toutes_locales(permis)
-    if local_strict(desk) and (not permis or not locales):
-        raise Stop('mode_local_strict')   # une source externe retenue en local strict : refus dit avant toute requête, aucun repli
+    if local_strict(desk) and (not permis or (not locales and any(motif_juridique(desk,'',p) for p in permis if not toutes_locales({p})))):
+        raise Stop('mode_local_strict')   # une source externe NON juridique retenue en local strict : refus dit avant toute requête, aucun repli
+        # 5.6.123 : les bases de droit public restent admises (requête générique contrôlée par connecteur et par la politique des données)
     if not permis:
         return {'matter':str(matter or ''),'anonymized_query':'','redaction_report':[],'connectors':[],'leads':[],'verified_authorities':[],
           'status':'aucune_source','warning':'Aucune source juridique retenue : aucune requête n’est partie.'}

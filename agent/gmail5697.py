@@ -97,9 +97,19 @@ def _iso():
 
 
 # ------------------------------------------------------------------------------------------------ option (C07)
+REPONDRE_A_TOUS = 'gmail5697:repondre_a_tous'   # 5.6.123 : « Répondre à tous », activé par défaut
+
+
+def repondre_a_tous(desk):
+    try:
+        return desk.settings(REPONDRE_A_TOUS, True) is not False
+    except sqlite3.Error:
+        return False
+
+
 def actif(desk):
     try:
-        return desk.settings(CLE, False) is True
+        return desk.settings(CLE, True) is True   # 5.6.123 : activé par défaut (décision de l’avocat du 17 décembre 2026)
     except sqlite3.Error:
         return False
 
@@ -665,8 +675,9 @@ def _liste_adresses(valeur, limite=20):
 
 
 def preparer(desk, owner, mail_key, matter='', texte='', hidden=frozenset()):
-    """« Préparer une réponse » sur un message Gmail : projet LOCAL (rien dans Gmail), un seul par message source ; destinataire = l'expéditeur
-    (réponse à tous désactivée par défaut, aucune adresse tirée d'un texte) ; objet et références cohérents avec le fil."""
+    """« Préparer une réponse » sur un message Gmail : projet LOCAL (rien dans Gmail), un seul par message source ; destinataire = l'expéditeur,
+    et, « Répondre à tous » (5.6.123 : activé par défaut, réglage ``REPONDRE_A_TOUS``), les autres destinataires du message en copie — jamais
+    les adresses du cabinet, aucune adresse tirée d'un texte ; objet et références cohérents avec le fil."""
     row = _connexion_active(desk, owner)
     parties = str(mail_key or '').split(':')
     if len(parties) != 3 or parties[0] != 'gmail' or parties[1] != row['id']:
@@ -685,8 +696,13 @@ def preparer(desk, owner, mail_key, matter='', texte='', hidden=frozenset()):
     refs = ' '.join(x for x in (m['refs'].split() + [m['message_id']]) if x)[-3900:]
     domaine = row['adresse'].rsplit('@', 1)[-1]
     ident, maintenant = uuid.uuid4().hex, _iso()
+    copie = ''
+    if repondre_a_tous(desk):   # 5.6.123 : les autres destinataires du message, sans le cabinet ni l'expéditeur, 20 au plus
+        propres = {x.lower() for x in _propres(desk, row)} | {str(m['de_adresse']).lower()}
+        autres = [x for x in dict.fromkeys(_adresses(m['a']) + _adresses(m['cc'])) if x.lower() not in propres]
+        copie = ', '.join(autres[:20])
     desk.db.execute('INSERT OR IGNORE INTO gmail5697_projets(id, connexion_id, owner, generation, matter, source_id, thread_id, a, cc, objet, texte, in_reply_to, refs, message_id, cree, maj) '
-                    'VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', (ident, row['id'], str(owner), row['generation'], str(matter or ''), m['gmail_id'], m['thread_id'], m['de_adresse'], '',
+                    'VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', (ident, row['id'], str(owner), row['generation'], str(matter or ''), m['gmail_id'], m['thread_id'], m['de_adresse'], copie,
                                                               objet[:300], str(texte or '')[:50000], m['message_id'], refs, make_msgid(domain=domaine), maintenant, maintenant))
     desk.db.commit()
     gagnant = desk.db.execute('SELECT id FROM gmail5697_projets WHERE connexion_id=? AND source_id=?', (row['id'], m['gmail_id'])).fetchone()[0]

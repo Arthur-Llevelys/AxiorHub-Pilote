@@ -264,17 +264,17 @@ def page(desk, args, url, prefix, source='personal', subnav=''):
     nouvelle108 = agenda56108.nouvelle(desk, owner)
     verifier108, volet108 = agenda56108.a_verifier_html(desk, acteur, prefix, aujourd_hui) if nouvelle108 else ('', '')
     # ---------------------------------------------------------------- volets (repliés)
-    volets = _volets(desk, acteur, prefs, jour, vue, sub, url, sources, source, volet108)
+    volets = _volets(desk, acteur, prefs, jour, vue, sub, url, sources, source, volet108, prefix)
     avis = ('<p class="ag97-avis" role="status">%s</p>' % e(avertissement)) if avertissement else ''
     editeur = editeur_html(desk, acteur, source, tz, nouvelle108)
     donnees = {'zone': tz.key, 'pas': pas, 'source': source, 'heure_debut': h0, 'heure_fin': h1, 'api': prefix + '/api440/m5689/agenda',
                'aujourdhui': aujourd_hui.isoformat(), 'vue': vue}
     classes = (' ag97-volets-ouverts' if prefs['volets'] else '') + (' ag108' if nouvelle108 else '')
     return ('<section class="ag97%s" data-ag97 aria-label="Agenda">%s%s%s<div class="ag97-corps">%s%s</div>%s'
-            '<script type="application/json" id="ag97-donnees">%s</script>%s<script defer src="%s/static/v5697-agenda.js"></script></section>') % (
+            '<script type="application/json" id="ag97-donnees">%s</script>%s<script defer src="%s/static/v5697-agenda.js"></script><script defer src="%s/static/v56123-agenda-glisser.js"></script></section>') % (
         classes, barre, avis, verifier108, grille, volets, editeur,
         json.dumps(donnees).replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026'),
-        ('<script defer src="%s/static/v56108-agenda.js"></script>' % e(prefix)) if nouvelle108 else '', e(prefix))
+        ('<script defer src="%s/static/v56108-agenda.js"></script>' % e(prefix)) if nouvelle108 else '', e(prefix), e(prefix))
 
 
 def _mini(jour, sub, vue, url):
@@ -292,7 +292,7 @@ def _mini(jour, sub, vue, url):
         e(url('/planning', vue='agenda', agenda=sub, view=vue, date=suivant.isoformat())), ''.join('<th scope="col" abbr="%s">%s</th>' % (j, j[0]) for j in JOURS), lignes)
 
 
-def _volets(desk, acteur, prefs, jour, vue, sub, url, sources, source, en_tete=''):
+def _volets(desk, acteur, prefs, jour, vue, sub, url, sources, source, en_tete='', prefix=''):
     from . import agenda5697
     taches = agenda5697.taches_non_programmees(desk, acteur)
     liste = ''.join('<li><span>%s%s</span><button type="button" class="ax-btn ghost" data-ag97-programmer="%s" data-titre="%s">Programmer</button></li>' % (
@@ -305,6 +305,8 @@ def _volets(desk, acteur, prefs, jour, vue, sub, url, sources, source, en_tete='
         e(s['libelle']), e(ETATS_SOURCE.get(s['etat'], s['etat'])), (' · dernière lecture réussie : %s (UTC)' % e(s['derniere_synchro'][:16].replace('T', ' '))) if s.get('derniere_synchro') else '',
         (' · ' + e(s['message'])) if s.get('message') and s['etat'] not in ('a_jour',) else '') for s in sources) if source == 'online' else \
         '<li><strong>Agenda personnel</strong> · local, non synchronisé (aucune copie vers Nextcloud ou Google).</li>'
+    etats += ('<li class="ag97-relier"><a href="%s/parametres?rubrique=connexions#caldav56123">Relier un agenda : iCloud, Fastmail, Nextcloud ou tout '
+              'serveur CalDAV</a></li>' % e(prefix))   # 5.6.123 : agendas CalDAV de tout fournisseur
     options = ''.join('<option value="%d"%s>%s</option>' % (h, ' selected' if h == prefs['heure_debut'] else '', _heure(h * 60)) for h in range(0, 23))
     options_fin = ''.join('<option value="%d"%s>%s</option>' % (h, ' selected' if h == prefs['heure_fin'] else '', _heure(h * 60)) for h in range(2, 25))
     return ('<div class="ag97-volets" id="ag97-volets" role="region" aria-label="Outils de l’agenda" hidden>' + en_tete.replace('%', '%%') +

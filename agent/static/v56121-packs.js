@@ -49,6 +49,41 @@
     });
   }
 
+  // 5.6.123 : « Proposer une modification » — fichier à télécharger et demande pré-remplie sur GitHub ; rien n'est envoyé par AxiorHub.
+  var propose = page.querySelector('[data-pk123-form]');
+  if (propose && piece) {
+    var resultat = page.querySelector('[data-pk123-resultat]');
+    propose.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var bouton = propose.querySelector('button[type=submit]');
+      bouton.disabled = true;
+      var sources = propose.elements.sources.value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+      api('proposer', { code: piece.getAttribute('data-pk121-code'), nom: piece.getAttribute('data-pk121-nom'), motif: propose.elements.motif.value,
+                        sources: sources, signature: propose.elements.signature.value }).then(function (d) {
+        bouton.disabled = false;
+        resultat.textContent = '';
+        var texte = document.createElement('span');
+        texte.textContent = (d.message || '') + (d.precision ? ' — ' + d.precision : '');
+        resultat.appendChild(texte);
+        resultat.classList.toggle('pk121-erreur', !!d.error);
+        if (d.error || !d.proposition) { return; }
+        var lien = document.createElement('a');
+        lien.href = URL.createObjectURL(new Blob([d.proposition], { type: 'application/json' }));
+        lien.download = d.fichier;
+        lien.textContent = 'Télécharger la proposition';
+        var demande = document.createElement('a');
+        demande.href = /^https:\/\/github\.com\//.test(d.demande) ? d.demande : '#';
+        demande.target = '_blank';
+        demande.rel = 'noopener noreferrer';
+        demande.textContent = 'Ouvrir la demande sur GitHub';
+        resultat.appendChild(document.createElement('br'));
+        resultat.appendChild(lien);
+        resultat.appendChild(document.createTextNode(' · '));
+        resultat.appendChild(demande);
+      });
+    });
+  }
+
   var test = page.querySelector('[data-ax-test]');
   if (test) {
     test.addEventListener('click', function () {

@@ -516,7 +516,7 @@ class Affichage(t73.base.Base):
         from agent import shell501
         b = list(shell501.BUNDLE)
         self.assertLess(b.index('v56118-profils.css'), b.index('v56112.css'))
-        self.assertEqual(b[-2:], ['v56112.css', 'v56113-epure.css'])
+        self.assertEqual(b[-3:], ['v56112.css', 'v56113-epure.css', 'v56123-apple.css'])   # 5.6.123 : « Façon Apple » en dernier
 
     def test_section_et_attentes_traduites_en_de_es(self):
         from agent import ecrans5632 as E

@@ -162,7 +162,7 @@ def ensure_schema(desk):
 
 # ================================================================================================ réglages et capacité « vision »
 def _defaut():
-    return {'modeles': {}, 'lecture_auto_locale': False, 'version': 0}
+    return {'modeles': {}, 'lecture_auto_locale': True, 'version': 0}   # 5.6.123 : activé par défaut (décision de l’avocat du 17 décembre 2026)
 
 
 def reglages_de(state_dir):
@@ -183,7 +183,7 @@ def reglages_de(state_dir):
     if isinstance(value, dict):
         modeles = value.get('modeles') if isinstance(value.get('modeles'), dict) else {}
         out['modeles'] = {str(k)[:200]: v for k, v in modeles.items() if v in ('oui', 'non')}
-        out['lecture_auto_locale'] = value.get('lecture_auto_locale') is True
+        out['lecture_auto_locale'] = value.get('lecture_auto_locale', True) is True
         out['version'] = int(value.get('version') or 0) if str(value.get('version') or '0').isdigit() else 0
     return out
 

@@ -47,6 +47,15 @@ PROPOSITIONS = {'justificatif': 'Je propose de demander la pièce au client.', '
 POIDS_GRAVITE = {'critique': 300, 'important': 200, 'suggestion': 100}
 # (question, codes de la relecture, enjeu, recommandation, ce qui pourrait la faire changer, action)
 QUESTIONS = (
+    ('lecture', ('lecture_partielle',), 20,
+     'Contrôler les originaux dont la lecture est incomplète avant remise',
+     'Une extraction complète et contrôlée des pages concernées', 'verifier'),
+    ('mission', ('mission_technique',), 28,
+     'Limiter la mission aux points techniques et réserver le droit au juge',
+     'Le dispositif révisé et relu', 'modifier'),
+    ('ecarts', ('pieces_rapprochees',), 18,
+     'Vérifier chaque affirmation au regard du passage exact et de sa portée',
+     'Une pièce datée qui départage les versions ou les hypothèses', 'verifier'),
     ('calculs', ('decompte_total', 'montant_different', 'dispositif_sans_motif'), 30,
      'Mettre les sommes de l’acte en concordance (décompte, faits validés, motifs et dispositif)',
      'Un décompte corrigé ou une pièce qui fixe un autre montant', 'modifier'),

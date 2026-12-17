@@ -143,8 +143,10 @@ def check_graph(tasks, lim):
 
 def _tasks_from(data):
     name = str(data.get('parcours') or '')
-    if name in parcours5614.PARCOURS:
-        tasks = [dict(t) for t in parcours5614.template(name)['tasks']]
+    if name in parcours5614.PARCOURS:   # 5.6.123 : recherche approfondie seulement si elle est demandée
+        approfondie = bool(data.get('approfondie') or (data.get('answers') or {}).get('approfondie')
+                           or parcours5614.approfondie_demandee(str(data.get('instruction') or '')))
+        tasks = parcours5614.taches(name, approfondie)
     elif name == 'custom':
         raw = data.get('tasks') or []
         if not isinstance(raw, list) or not raw:
@@ -901,9 +903,23 @@ def _sources_texts(desk, mission):
 # ---------------------------------------------------------------------------------------- exécuteurs
 def _exec_cadrage(desk, mission, task):
     answers = mission['answers']
-    data, route = _ask(desk, mission, task, {'instruction': mission['objective'], 'consigne': task['instruction'], 'reponses_connues': answers,
-                                              'parcours': mission['parcours']}, CADRAGE_SCHEMA)
+    payload = {'instruction': mission['objective'], 'consigne': task['instruction'], 'reponses_connues': answers, 'parcours': mission['parcours']}
+    from . import procedure56123
+    reperes = procedure56123.reperes_index(desk, mission['matter'])   # 5.6.123 : documents déjà indexés (aucun téléchargement, aucun modèle)
+    if reperes:
+        payload['reperes_releves_aux_pieces'] = reperes
+    if task.get('depends_on'):   # 5.6.123 : cadrage APRÈS lecture (acte de procédure simple) : d'après les pièces, pas sur la seule instruction
+        _refs, contents = _inputs(desk, mission, task)
+        lus = procedure56123.textes_des_extraits(contents)
+        reperes = {**reperes, **procedure56123.reperes(lus)}
+        payload['pieces_lues'] = [{'piece': l, 'extrait': t} for l, t in lus]
+        payload['reperes_releves_aux_pieces'] = reperes
+    data, route = _ask(desk, mission, task, payload, CADRAGE_SCHEMA)
     merged = dict(answers)
+    for k in ('juridiction', 'rg'):   # 5.6.123 : relevé aux pièces (source gardée) avant toute question
+        if not merged.get(k) and reperes.get(k):
+            merged[k] = reperes[k]
+            merged['source_' + k] = reperes.get('source_' + k, '')
     for k in ('juridiction', 'voie', 'representation'):
         if not merged.get(k) and data.get(k):
             merged[k] = str(data[k]).lower()
@@ -912,11 +928,16 @@ def _exec_cadrage(desk, mission, task):
     desk.db.execute('UPDATE missions5614 SET answers=?,updated=? WHERE id=?', (json.dumps(merged, ensure_ascii=False), _now_iso(), mission['id']))
     desk.db.commit()
     essential = [c for c in data.get('champs_manquants', []) if c and not merged.get('ignorer_champs')]
+    if reperes.get('juridiction'):   # 5.6.123 : jamais une question dont la réponse a été relevée aux pièces
+        essential = [c for c in essential if 'juridiction' not in fold(c)]
     result = {'objectif': data.get('objectif', ''), 'pretentions_envisagees': data.get('pretentions_envisagees', []), 'delai': data.get('delai', ''),
               'reponses': merged, 'champs_manquants': essential, 'summary': data.get('summary', '')}
     # Une seule carte regroupe les champs essentiels manquants ; les branches indépendantes (inventaire, lecture) continuent.
     critical = [c for c in essential if any(w in fold(c) for w in ('juridiction', 'voie', 'representation', 'mandat', 'partie adverse', 'defendeur', 'demandeur'))]
-    if critical and not merged.get('champs_confirmes'):
+    # 5.6.123 : aucune question au cadrage quand une lecture des pièces est prévue dans la mission : la réponse y est souvent (parties,
+    # avocats, juridiction) ; ce qui reste introuvable est rédigé « [À COMPLÉTER : …] » et listé « à vérifier », sans arrêter la mission.
+    lecture_prevue = any(t['task_type'] in ('lecture_pieces', 'lecture_ecriture', 'lecture_ecriture_adverse', 'lecture_dossier') for t in _tasks(desk, mission['id']))
+    if critical and not merged.get('champs_confirmes') and not lecture_prevue:
         _decision(desk, mission['id'], task['id'], 'champs_manquants', 'Informations essentielles à préciser pour la mission : ' + ', '.join(critical[:6]) + '.',
                   {'fields': critical[:12], 'task': task['code'], 'consequence': 'Sans ces éléments, l’en-tête et la qualification restent provisoires ; les lectures continuent.'})
     return result, ('reserves' if critical else 'accepte'), [], {'route': route}
@@ -937,7 +958,8 @@ def _exec_inventaire(desk, mission, task):
 
 def _select_files(snap_files, mission, limit=12):
     """Pièces déterminantes : conclusions, assignations, jugements, contrats, pièces numérotées, puis les plus récentes."""
-    words = ('conclusion', 'assignation', 'jugement', 'ordonnance', 'arret', 'contrat', 'bail', 'piece', 'facture', 'mise en demeure', 'convention', 'proces-verbal', 'constat')
+    words = ('conclusion', 'assignation', 'jugement', 'ordonnance', 'arret', 'contrat', 'bail', 'piece', 'facture', 'mise en demeure', 'convention', 'proces-verbal', 'constat',
+             'protocole', 'transaction', 'desistement', 'statuts', 'kbis', 'assemblee', 'comptes', 'bilan')   # 5.6.123 : actes simples
     scored = []
     chosen = set((mission.get('answers') or {}).get('fichiers_selectionnes') or []) if isinstance(mission.get('answers'), dict) else set()
     for f in snap_files:
@@ -1483,6 +1505,9 @@ def _exec_presentation(desk, mission, task):
     return package, 'accepte', [], {'route': {'purpose': 'aucun'}}
 
 
+AUCUNE = 'aucune'   # 5.6.123 : « Aucune : ce sont nos premières conclusions »
+
+
 def _exec_selection_ecritures(desk, mission, task):
     from . import sources5614
     refs, contents = _inputs(desk, mission, task)
@@ -1497,18 +1522,31 @@ def _exec_selection_ecritures(desk, mission, task):
     answers = mission['answers']
     chosen_ours, chosen_theirs = answers.get('ecritures_notres'), answers.get('ecritures_adverses')
     automatique = False
+    # 5.6.123 : premières conclusions (souvent en défense) : aucune conclusion du cabinet ; l'acte adverse peut être l'assignation ou la requête
+    actes = [{'path': f['path'], 'name': f['name'], 'version': f.get('version', ''), 'modified': f.get('modified', ''), 'status': f.get('status', '')}
+             for f in (inv.get('files') or []) if re.search(r'assignation|requete|citation|declaration d appel', fold(f.get('name', '')).replace("'", ' '))
+             and produits not in f.get('path', '').lower()]
+    if not theirs:
+        theirs = sorted(actes, key=lambda c: c.get('modified', ''), reverse=True)[:6]
+    if not chosen_ours and not ours:
+        chosen_ours, automatique = AUCUNE, True
+    if not chosen_theirs and len(theirs) == 1 and chosen_ours:
+        chosen_theirs, automatique = theirs[0]['path'], True
     if not (chosen_ours and chosen_theirs) and len(ours) == 1 and len(theirs) == 1 and not re.search(r'brouillon|projet', fold(ours[0]['name'] + ' ' + theirs[0]['name'])):
         # 5.6.118 (lot O) : un seul candidat de chaque côté, sans brouillon : retenu d'office, signalé dans « Reste à vérifier » (jamais caché)
         chosen_ours, chosen_theirs, automatique = ours[0]['path'], theirs[0]['path'], True
     if not (chosen_ours and chosen_theirs):
-        raise Decision('ecritures_ambigues', 'Sélectionner nos dernières conclusions valides et les dernières conclusions adverses (le nom du fichier ne suffit pas).',
-                       {'candidates': [{'path': c['path'], 'name': c['name'], 'modified': c['modified'], 'suggested_side': 'adverse' if c in theirs else 'nôtres'} for c in cands[:12]],
+        raise Decision('ecritures_ambigues', 'Quelles écritures servent de base ? Choisissez nos dernières conclusions déposées (ou « Aucune » si ce sont nos premières '
+                       'conclusions), puis le dernier acte de l’adversaire (ses conclusions, ou l’assignation).',
+                       {'candidates': [{'path': c['path'], 'name': c['name'], 'modified': c['modified'], 'suggested_side': 'adverse' if c in theirs else 'nôtres'}
+                                       for c in (cands + [a for a in actes if a not in cands])[:12]],
                         'fields': ['ecritures_notres', 'ecritures_adverses']})
-    result = {'items': [{'texte': chosen_ours, 'statut': 'notres', 'source_ids': [sources5614.source_id(mission['matter'], chosen_ours)]},
+    result = {'items': ([{'texte': chosen_ours, 'statut': 'notres', 'source_ids': [sources5614.source_id(mission['matter'], chosen_ours)]}] if chosen_ours != AUCUNE else []) + [
                         {'texte': chosen_theirs, 'statut': 'adverses', 'source_ids': [sources5614.source_id(mission['matter'], chosen_theirs)]}],
               'ours': chosen_ours, 'theirs': chosen_theirs, 'automatique': automatique,
-              'summary': ('Écritures retenues d’office (un seul candidat de chaque côté) : nôtres %s ; adverses %s' if automatique else
-                          'Écritures sélectionnées par l’avocat : nôtres %s ; adverses %s') % (chosen_ours.rsplit('/', 1)[-1], chosen_theirs.rsplit('/', 1)[-1])}
+              'summary': ('Écritures retenues d’office : nôtres %s ; adverses %s' if automatique else
+                          'Écritures sélectionnées par l’avocat : nôtres %s ; adverses %s') % (
+                  'aucune (premières conclusions)' if chosen_ours == AUCUNE else chosen_ours.rsplit('/', 1)[-1], chosen_theirs.rsplit('/', 1)[-1])}
     return result, 'reserves' if automatique else 'accepte', [], {'route': {'purpose': 'selection_unique' if automatique else 'decision_avocat'}}
 
 
@@ -1518,6 +1556,9 @@ def _exec_lecture_ecriture(desk, mission, task, side='ours'):
     if not sel:
         raise Stop('selection_ecritures_requise')
     path = sel['ours'] if side == 'ours' else sel['theirs']
+    if path == AUCUNE:   # 5.6.123 : premières conclusions : rien à lire de notre côté, dit clairement
+        return ({'items': [], 'summary': 'Aucune conclusion antérieure du cabinet : ce sont nos premières conclusions.', 'premieres_conclusions': True},
+                'accepte', [], {'route': {'purpose': 'aucun_appel_modele'}})
     inv_task = next((t for t in _tasks(desk, mission['id']) if t['output_type'] == 'inventaire' and t['artifact']), None)
     if not inv_task:
         raise Stop('inventaire_requis')
@@ -1974,7 +2015,7 @@ def decide(desk, data, owner='cabinet', admin=False):
         for f in ('ecritures_notres', 'ecritures_adverses'):
             if not answer.get(f):
                 raise Stop('ecritures_requises')
-            answers[f] = clean_path(str(answer[f]))
+            answers[f] = AUCUNE if (f == 'ecritures_notres' and str(answer[f]) == AUCUNE) else clean_path(str(answer[f]))   # 5.6.123 : premières conclusions
     elif d['kind'] == 'reserve':
         answers['reserve_decision'] = str(answer.get('decision') or 'corriger')
     elif d['kind'] == 'role_desactive':

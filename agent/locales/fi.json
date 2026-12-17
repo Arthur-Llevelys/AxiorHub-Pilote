@@ -643,7 +643,7 @@
 "fn.talk.desc": "Nextcloud Talk (keskustelut ja puhelut) AxiorHubissa, jos otat sen käyttöön",
 "fn.talk.label": "Talk",
 "fn.messagerie.label": "Pikaviestintä",
-"fn.conversations_ia.label": "Tekoälykeskustelut",
+"fn.conversations_ia.label": "Open WebUI",
 "fn.messagerie.desc": "Toimiston jäsenten väliset keskustelut toimiston palvelimella",
 "fn.tracabilite.desc": "Mitä malli on nähnyt ja käytetyt mallit",
 "fn.tracabilite.label": "Jäljitettävyys",

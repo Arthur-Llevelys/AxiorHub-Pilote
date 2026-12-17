@@ -1123,8 +1123,10 @@ def header_html(desk):
     from .sante5636 import indicator_html
     alert = indicator_html(desk, '')
     # 5.6.115 (E1, E3) : en mode simple, une phrase pour l'avocat ; compteurs techniques et prochain contrôle des courriels avec les détails
+    # 5.6.123 : compteurs techniques bornés en largeur (détails affichés par défaut) ; leur texte entier reste dans l'infobulle
     return ('<span class="c530-status" title="%s"><span class="c530-live" aria-hidden="true"></span><span class="a115-simple">%s</span>'
-            '<span class="ax-technique">%s%s</span></span>%s') % (e(counts['perimetre'], quote=True), e(phrase_compteurs(counts)), e(libelle_compteurs(counts)), e(nxt), alert)
+            '<span class="ax-technique" title="%s">%s%s</span></span>%s') % (
+        e(counts['perimetre'], quote=True), e(phrase_compteurs(counts)), e(libelle_compteurs(counts) + nxt, quote=True), e(libelle_compteurs(counts)), e(nxt), alert)
 
 
 def phrase_compteurs(counts):

@@ -3,6 +3,34 @@
 AxiorHub — créé par Timo RAINIO. Les notes détaillées des versions antérieures à la publication ouverte ne sont pas
 reprises ici ; seules les grandes étapes le sont.
 
+## 5.6.123 — Missions plus courtes et actes simples ; contester une prémisse ; bases juridiques en mode local strict ; Discussions IA en direct ; agenda en glisser-déplacer ; style « Façon Apple » ; fonctions activées par défaut et tableau « Fonctions désactivées » ; tout agenda CalDAV ; correctifs de l'audit de la 5.6.122
+
+- Missions : parcours « acte de procédure simple » et « acte simple de société » (six étapes, pièces lues d'abord) ; conclusions sans
+  la recherche approfondie sauf demande (20 étapes au lieu de 28) ; premières conclusions (« Aucune ») et assignation adverse ; aucune
+  question avant la lecture des pièces (juridiction, RG, demandeur, avocats relevés) ; questions restantes rédigées en phrases claires.
+- Contester une prémisse : règle fixe du cadrage de tout travail de fond ; repérage immédiat, sans IA, dans « Confiez un travail ».
+- Mode local strict : bases de droit public consultables (requêtes génériques ; case de la politique des données pour l'isolement complet).
+- Audit de la 5.6.122 (cahier 5.6.123) : rapprochement projet-pièces, PDF image signalé, références et ressort, chiffres HT/TTC,
+  conclusions comparées en trois versions, arbitrages ; suivi des modifications Word activé après une révision ; secret PISTE réservé au
+  compte sous Windows.
+- Interface : réponse de Discussions IA affichée d'elle-même ; Discussions IA épinglée sous la messagerie, icône monochrome ;
+  « Conversations IA » renommée « Open WebUI » ; glisser-déplacer dans l'agenda ; style d'affichage « Façon Apple » ; Aujourd'hui sans
+  décalage ; prochaines diligences limitées aux actes récents de dossiers vivants.
+- « Ma voix » : Chatterbox installé par boutons ; Piper toujours dans l'installateur Windows. Packs de droit : catalogue signé publié et
+  « Proposer une modification ». Open WebUI du serveur : plus de moteur local du poste inscrit par erreur.
+- Activé par défaut (décision du 17 décembre 2026) : accueil téléphonique, navigateur supervisé, signature électronique, réunions,
+  agents et orchestrateur, complément Word, MCP, routage, mobile ; répondre à tous, lecture des images, second avis, repérage, agendas
+  personnels par l'assistant, organisation locale et vue Pilote, interrompre en parlant, PolyTalk, accompagnement, espace client, verrou
+  exclusif, détails techniques ; Gmail et Google Agenda, Bland, sources américaines, vie privée Canada, météo (chacune sous ses
+  prérequis) ; IA externe en mode hybride, garde-fous gardés. Salons Talk : toujours désactivés par défaut (Nextcloud requis).
+- Paramètres › Démarrer : tableau « Fonctions désactivées » (raison et bouton d'activation pour chacune).
+- Agendas CalDAV de tout fournisseur : découverte des agendas sans exiger Nextcloud (iCloud, Fastmail, mailbox.org, Radicale, Baïkal…),
+  HTTPS sauf serveur local, identifiant jamais envoyé à un autre domaine, mot de passe au coffre ; lien depuis l'agenda.
+- Avec les nouveaux défauts : Aujourd'hui garde ses trois premières décisions à l'écran (compteurs techniques bornés) et la liste de
+  Courriels commence en haut de page (sélecteur « Boîte de réception | À traiter avec le Pilote » compact) ; textes et traductions mis à jour.
+- Préparé, non activé : pilotage du poste (activé en 5.6.124, avec les appels téléphoniques à l'avocat et la vue en direct du navigateur) ;
+  connecteurs Finlex et CENDOJ (5.6.124) ; commandes de l'IA des éditeurs Craft.
+
 ## 5.6.122 — Adoption : le poste d'abord, un socle prêt à l'emploi ; rédiger à deux dans Word ; modèles d'actes du cabinet ; contrôles avant remise et relecture adverse ; conduite vérifiée d'un travail ; Unsloth Studio moteur local par défaut ; confidentialité par niveaux pour l'IA externe ; deux droits applicables ; interface en finnois
 
 - Adoption (§ 0, AD1-AD17) : le poste d'abord, socle de fonctions activé par défaut et le reste au choix, garanties écrites,

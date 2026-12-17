@@ -290,7 +290,8 @@ def _fonctions(banc, s, serveur):
     brouillons = serveur.boites['Drafts']['uids']
     verifier(len(brouillons) == 1, 'un brouillon attendu dans Brouillons (%d)' % len(brouillons))
     # enregistrement automatique : un changement, puis 30 s
-    editor.click()
+    boite = editor.bounding_box()   # 5.6.123 : clic dans le texte, hors de la barre « Image choisie » restée au centre de l'éditeur
+    editor.click(position={'x': 12, 'y': max(8, boite['height'] - 10)})
     p.keyboard.type(' Ajout pour l’enregistrement automatique.')
     with p.expect_response(lambda r: '/m5628/brouillon' in r.url and r.request.method == 'POST', timeout=40000) as rep2:
         pass

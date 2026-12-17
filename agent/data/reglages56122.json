@@ -1,6 +1,6 @@
 {
 "_": "AxiorHub 5.6.122 (lot PT3) : inventaire des réglages de Paramètres (rubrique, nom du champ, section, libellé, aide, niveau). Régénéré par scripts/reglages-inventaire.py ; un test vérifie qu’aucun réglage affiché n’en est absent.",
-"total": 947,
+"total": 939,
 "sans_aide": 0,
 "reglages": [
 {
@@ -1853,6 +1853,38 @@
 },
 {
 "rubrique": "connexions",
+"nom": "adresse",
+"section": "Agendas CalDAV (tout fournisseur)",
+"libelle": "Adresse du serveur (facultative pour iCloud, Fastmail et mailbox.org)",
+"aide": "Adresse du serveur CalDAV (https://…) ; facultative pour iCloud, Fastmail et mailbox.org. HTTP n’est admis que pour un serveur installé sur cet ordinateur.",
+"niveau": "avance"
+},
+{
+"rubrique": "connexions",
+"nom": "fournisseur",
+"section": "Agendas CalDAV (tout fournisseur)",
+"libelle": "Fournisseur",
+"aide": "Fournisseur de votre agenda ; « Autre serveur » pour Nextcloud, Radicale, Baïkal, SOGo, Zimbra ou Synology.",
+"niveau": "avance"
+},
+{
+"rubrique": "connexions",
+"nom": "identifiant",
+"section": "Agendas CalDAV (tout fournisseur)",
+"libelle": "Identifiant",
+"aide": "Identifiant du compte d’agenda, souvent votre adresse électronique ; il n’est envoyé qu’au serveur indiqué.",
+"niveau": "avance"
+},
+{
+"rubrique": "connexions",
+"nom": "mot_de_passe",
+"section": "Agendas CalDAV (tout fournisseur)",
+"libelle": "Mot de passe",
+"aide": "Mot de passe du compte, de préférence un mot de passe d’application ; rangé au coffre, jamais réaffiché.",
+"niveau": "essentiel"
+},
+{
+"rubrique": "connexions",
 "nom": "enabled",
 "section": "Application Nextcloud",
 "libelle": "Autoriser la liaison des comptes depuis Nextcloud",
@@ -3357,40 +3389,8 @@
 },
 {
 "rubrique": "demarrage",
-"nom": "f:accueil_administratif",
-"section": "À activer selon vos besoins (65)",
-"libelle": "Accueil administratif",
-"aide": "Affiche dans le menu le traitement des appels et messages entrants à motif administratif (expérimental)",
-"niveau": "avance"
-},
-{
-"rubrique": "demarrage",
-"nom": "f:agents",
-"section": "À activer selon vos besoins (65)",
-"libelle": "Agents et règles",
-"aide": "Affiche dans le menu la création d’agents documentaires décrits en langage naturel (expérimental)",
-"niveau": "avance"
-},
-{
-"rubrique": "demarrage",
-"nom": "f:agents_documents",
-"section": "À activer selon vos besoins (65)",
-"libelle": "Résultats des agents",
-"aide": "Affiche dans le menu les résultats des agents : classements, inscriptions d’agenda, brouillons et reprises (expérimental)",
-"niveau": "avance"
-},
-{
-"rubrique": "demarrage",
-"nom": "f:agents_ia",
-"section": "À activer selon vos besoins (65)",
-"libelle": "Agents et outils de l’IA",
-"aide": "Affiche dans le menu les instructions en plusieurs étapes confiées à l’IA, avec plan visible et propositions à valider (expérimental)",
-"niveau": "avance"
-},
-{
-"rubrique": "demarrage",
 "nom": "f:apprentissage",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Apprentissage métier",
 "aide": "Affiche dans le menu les règles métier, références fiables et corrections retenues par l’assistant (expérimental)",
 "niveau": "avance"
@@ -3398,7 +3398,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:assistance_metier",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Assistance métier",
 "aide": "Affiche dans le menu cinq parcours guidés : audience, arguments, appel, calcul et facturation",
 "niveau": "avance"
@@ -3406,7 +3406,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:associations",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Associations proposées",
 "aide": "Affiche dans le menu les propositions de rattachement d’une adresse de courriel à un dossier",
 "niveau": "avance"
@@ -3414,7 +3414,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:audience",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Audiences",
 "aide": "Affiche dans le menu la fiche d’audience et la préparation de la plaidoirie",
 "niveau": "avance"
@@ -3422,7 +3422,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:audiences_suivi",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Suivi des audiences",
 "aide": "Affiche dans le menu la liste des audiences du cabinet (avocat, juridiction, RG, statut) et leur copie vers les agendas",
 "niveau": "avance"
@@ -3430,7 +3430,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:audiences_word",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Préparer une plaidoirie",
 "aide": "Affiche dans le menu la préparation de plaidoirie à partir des écritures du dossier, les vôtres et celles des adversaires",
 "niveau": "avance"
@@ -3438,7 +3438,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:autonomie",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Autonomie de l’agent",
 "aide": "Affiche dans le menu ce qui reste soumis à votre validation dans le travail de l’agent (expérimental)",
 "niveau": "avance"
@@ -3446,7 +3446,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:banc_essai",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Banc d’essai et état des fonctions",
 "aide": "Affiche dans le menu la comparaison de missions sur un protocole figé et la preuve de fonctionnement de chaque fonction (expérimental)",
 "niveau": "avance"
@@ -3454,7 +3454,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:cabinet",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Gestion du cabinet",
 "aide": "Affiche dans le menu la gestion du cabinet : temps, rendez-vous, conflits, prescription et pilotage",
 "niveau": "avance"
@@ -3462,7 +3462,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:cessions",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Cessions de fonds et de bail",
 "aide": "Affiche dans le menu les opérations sur fonds de commerce et droit au bail : actes, conditions, formalités",
 "niveau": "avance"
@@ -3470,23 +3470,15 @@
 {
 "rubrique": "demarrage",
 "nom": "f:competences",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Compétences de l’IA",
 "aide": "Affiche dans le menu les méthodes écrites suivies par l’IA, intégrées, créées par le cabinet ou importées",
 "niveau": "avance"
 },
 {
 "rubrique": "demarrage",
-"nom": "f:complement_word",
-"section": "À activer selon vos besoins (65)",
-"libelle": "Complément Word",
-"aide": "Affiche dans le menu le complément AxiorHub pour Word : playbooks, mémos, reformulation (expérimental)",
-"niveau": "avance"
-},
-{
-"rubrique": "demarrage",
 "nom": "f:conflits",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Conflits d’intérêts",
 "aide": "Affiche dans le menu la recherche de conflits d’intérêts, qui peut bloquer la production d’un dossier",
 "niveau": "avance"
@@ -3494,7 +3486,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:contacts_crm",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Contacts & CRM",
 "aide": "Affiche dans le menu le carnet des clients, parties, confrères et juridictions reliés à chaque dossier",
 "niveau": "avance"
@@ -3502,7 +3494,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:contentieux",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Contentieux",
 "aide": "Affiche dans le menu l’espace contentieux du dossier : prétentions, preuves, actes, délais et paquets",
 "niveau": "avance"
@@ -3510,7 +3502,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:contribution",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Contribution au chiffre d’affaires",
 "aide": "Affiche dans le menu les honoraires encaissés par personne, le relevé mensuel et la rétrocession indicative (expérimental)",
 "niveau": "avance"
@@ -3518,7 +3510,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:corporate",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Corporate",
 "aide": "Affiche dans le menu le secrétariat juridique : approbation des comptes, cessions, dirigeants, registres",
 "niveau": "avance"
@@ -3526,7 +3518,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:ecosysteme",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Écosystème",
 "aide": "Affiche dans le menu la liste des services enregistrés par le cabinet (expérimental)",
 "niveau": "avance"
@@ -3534,7 +3526,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:engagements",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Engagements et suites",
 "aide": "Affiche dans le menu les promesses relevées avec leur source et les suites préparées",
 "niveau": "avance"
@@ -3542,7 +3534,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:evaluations",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Banc juridique",
 "aide": "Affiche dans le menu la comparaison des modèles d’IA sur des cas juridiques de référence (expérimental)",
 "niveau": "avance"
@@ -3550,7 +3542,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:facturation",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Honoraires et facturation",
 "aide": "Affiche dans le menu devis, conventions, factures et avoirs, le chiffrage des missions et les factures électroniques",
 "niveau": "avance"
@@ -3558,7 +3550,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:formulaires",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Formulaires officiels",
 "aide": "Affiche dans le menu le remplissage des formulaires officiels (Cerfa, déclarations) à partir du dossier",
 "niveau": "avance"
@@ -3566,7 +3558,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:gouvernance_ia",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Données et budget de l’IA",
 "aide": "Affiche dans le menu la politique des données de l’IA, les prestataires, les plafonds et le coût mensuel",
 "niveau": "avance"
@@ -3574,7 +3566,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:honoraires",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Temps et honoraires",
 "aide": "Affiche dans le menu les temps à valider, le barème et l’estimation des diligences",
 "niveau": "avance"
@@ -3582,7 +3574,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:initiatives",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Initiatives",
 "aide": "Affiche dans le menu les plans d’actions proposés par l’assistant, à valider avant exécution (expérimental)",
 "niveau": "avance"
@@ -3590,23 +3582,15 @@
 {
 "rubrique": "demarrage",
 "nom": "f:masquer_piece",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Masquer une pièce",
 "aide": "Affiche dans le menu l’outil qui masque une pièce sur le poste ou le serveur du cabinet, sans rien envoyer ailleurs",
 "niveau": "avance"
 },
 {
 "rubrique": "demarrage",
-"nom": "f:mcp",
-"section": "À activer selon vos besoins (65)",
-"libelle": "Connecteurs MCP",
-"aide": "Affiche dans le menu les connecteurs juridiques, compétences et extensions MCP (expérimental)",
-"niveau": "avance"
-},
-{
-"rubrique": "demarrage",
 "nom": "f:memoire",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Mémoire",
 "aide": "Affiche dans le menu les réponses envoyées que l’agent a retenues",
 "niveau": "avance"
@@ -3614,47 +3598,23 @@
 {
 "rubrique": "demarrage",
 "nom": "f:missions_complexes",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Missions complexes",
 "aide": "Affiche dans le menu les missions longues (assignation, conclusions) découpées en sous-tâches, décisions et projet contrôlé",
 "niveau": "avance"
 },
 {
 "rubrique": "demarrage",
-"nom": "f:mobile",
-"section": "À activer selon vos besoins (65)",
-"libelle": "Accès mobile (smartphone)",
-"aide": "Affiche dans le menu l’accès depuis un smartphone pour relire et décider, avec l’association du téléphone (expérimental)",
-"niveau": "avance"
-},
-{
-"rubrique": "demarrage",
 "nom": "f:mon_style",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Mon style",
 "aide": "Affiche dans le menu l’analyse de vos écrits : corpus, habitudes et plans types",
 "niveau": "avance"
 },
 {
 "rubrique": "demarrage",
-"nom": "f:navigateur",
-"section": "À activer selon vos besoins (65)",
-"libelle": "Navigateur supervisé",
-"aide": "Affiche dans le menu la consultation de portails et registres par l’agent dans une fenêtre visible ; paiements et envois restent à vous (expérimental)",
-"niveau": "avance"
-},
-{
-"rubrique": "demarrage",
-"nom": "f:orchestrateur",
-"section": "À activer selon vos besoins (65)",
-"libelle": "Orchestrateur et avis",
-"aide": "Affiche dans le menu les notifications reliant courriels et dossiers, et les projets d’avis (expérimental)",
-"niveau": "avance"
-},
-{
-"rubrique": "demarrage",
 "nom": "f:outils_ia",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Outils IA",
 "aide": "Affiche dans le menu les grilles d’analyse, playbooks de négociation et mémos juridiques",
 "niveau": "avance"
@@ -3662,7 +3622,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:pieces",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Pièces et bordereaux",
 "aide": "Affiche dans le menu la numérotation et le tamponnage des pièces, et le bordereau de communication",
 "niveau": "avance"
@@ -3670,7 +3630,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:pieces_donnees",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Données des pièces",
 "aide": "Affiche dans le menu les données relevées dans chaque pièce (type, parties, dates, montants, textes cités), interrogeables",
 "niveau": "avance"
@@ -3678,7 +3638,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:pilotage_mensuel",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Pilotage mensuel",
 "aide": "Affiche dans le menu les indicateurs du mois et leurs exports",
 "niveau": "avance"
@@ -3686,7 +3646,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:playbooks",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Parcours guidés",
 "aide": "Affiche dans le menu les parcours guidés : conclusions adverses, audience, contrat, mise en demeure",
 "niveau": "avance"
@@ -3694,7 +3654,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:preparation",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Préparation proactive",
 "aide": "Affiche dans le menu le prochain travail repéré par l’assistant et la couverture des sources",
 "niveau": "avance"
@@ -3702,7 +3662,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:profils",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Profils procéduraux",
 "aide": "Affiche dans le menu le registre daté des procédures approuvées par l’avocat",
 "niveau": "avance"
@@ -3710,7 +3670,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:progres",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Style et apprentissage",
 "aide": "Affiche dans le menu les tons par destinataire et vos règles « toujours faire comme ça »",
 "niveau": "avance"
@@ -3718,7 +3678,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:propriete_industrielle",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Marques, dessins et modèles, brevets",
 "aide": "Affiche dans le menu les antériorités et le suivi des titres dans les registres officiels (INPI, EUIPO, OEB) ; pistes à vérifier",
 "niveau": "avance"
@@ -3726,7 +3686,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:qualite",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Qualité",
 "aide": "Affiche dans le menu les motifs de blocage, les corrections et les sources fournies",
 "niveau": "avance"
@@ -3734,7 +3694,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:recherches_ouvertes",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Recherches ouvertes",
 "aide": "Affiche dans le menu les recherches dans des sources ouvertes et officielles, avec finalité obligatoire et journal",
 "niveau": "avance"
@@ -3742,7 +3702,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:regles",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Règles et autonomie",
 "aide": "Affiche dans le menu le niveau d’autonomie et les règles de traitement des courriels",
 "niveau": "avance"
@@ -3750,31 +3710,15 @@
 {
 "rubrique": "demarrage",
 "nom": "f:relances",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Relances d’impayés",
 "aide": "Affiche dans le menu les projets de relance des factures échues, préparés chaque matin",
 "niveau": "avance"
 },
 {
 "rubrique": "demarrage",
-"nom": "f:reunions",
-"section": "À activer selon vos besoins (65)",
-"libelle": "Réunions",
-"aide": "Affiche dans le menu l’enregistrement de réunions, leur transcription et leur compte rendu sur le serveur du cabinet (expérimental)",
-"niveau": "avance"
-},
-{
-"rubrique": "demarrage",
-"nom": "f:routage",
-"section": "À activer selon vos besoins (65)",
-"libelle": "Routage hybride",
-"aide": "Affiche dans le menu le réglage qui privilégie le modèle local et ne sollicite une IA externe qu’en cas d’apport (expérimental)",
-"niveau": "avance"
-},
-{
-"rubrique": "demarrage",
 "nom": "f:savoir_faire",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Savoir-faire du cabinet",
 "aide": "Affiche dans le menu les structures de courrier, listes de vérification, clauses et méthodes approuvées que l’agent utilise",
 "niveau": "avance"
@@ -3782,23 +3726,15 @@
 {
 "rubrique": "demarrage",
 "nom": "f:securite_ia",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Sécurité de l’IA",
 "aide": "Affiche dans le menu les alertes sur les instructions cachées dans courriels, documents et images, et vos décisions",
 "niveau": "avance"
 },
 {
 "rubrique": "demarrage",
-"nom": "f:signature_electronique",
-"section": "À activer selon vos besoins (65)",
-"libelle": "Signature électronique",
-"aide": "Affiche dans le menu l’envoi d’un document du dossier en signature électronique, avec preuve et suivi (expérimental)",
-"niveau": "essentiel"
-},
-{
-"rubrique": "demarrage",
 "nom": "f:sources",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Sources juridiques",
 "aide": "Affiche dans le menu l’état des sources juridiques officielles et le journal des requêtes",
 "niveau": "avance"
@@ -3806,7 +3742,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:strategie",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Stratégie",
 "aide": "Affiche dans le menu l’espace stratégique de chaque dossier",
 "niveau": "avance"
@@ -3814,7 +3750,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:studio",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Studio de production",
 "aide": "Affiche dans le menu l’écran unique qui mène du dossier au livrable (expérimental)",
 "niveau": "avance"
@@ -3822,7 +3758,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:surveillance",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Alertes du cabinet",
 "aide": "Affiche dans le menu les alertes : nouvelles pièces, échéances, messages sans suite, éléments à vérifier",
 "niveau": "avance"
@@ -3830,7 +3766,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:tableau_de_bord",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Tableau de bord détaillé",
 "aide": "Affiche dans le menu l’ancien tableau de bord avec parcours, indicateurs et raccourcis",
 "niveau": "avance"
@@ -3838,7 +3774,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:talk",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Talk",
 "aide": "Affiche dans le menu Nextcloud Talk (discussions et appels) dans AxiorHub (expérimental)",
 "niveau": "avance"
@@ -3846,7 +3782,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:telephonie_bland",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Téléphonie par IA (Bland)",
 "aide": "Affiche dans le menu les agents vocaux, appels et SMS par Bland, chaque action étant confirmée par l’avocat (expérimental)",
 "niveau": "avance"
@@ -3854,7 +3790,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:tracabilite",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Traçabilité",
 "aide": "Affiche dans le menu ce qu’a vu le modèle et les modèles utilisés",
 "niveau": "avance"
@@ -3862,7 +3798,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:traduction_directe",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Traduction en direct (essai)",
 "aide": "Affiche dans le menu l’essai de traduction orale phrase par phrase sur le serveur du cabinet ; ne remplace pas un interprète (expérimental)",
 "niveau": "avance"
@@ -3870,7 +3806,7 @@
 {
 "rubrique": "demarrage",
 "nom": "f:veille",
-"section": "À activer selon vos besoins (65)",
+"section": "À activer selon vos besoins (53)",
 "libelle": "Veille juridique",
 "aide": "Affiche dans le menu les nouveautés officielles datées de la veille juridique",
 "niveau": "avance"

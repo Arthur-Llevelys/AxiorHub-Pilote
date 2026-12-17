@@ -28,6 +28,9 @@ class Contrat(t106.unittest.TestCase):
 
 class Pages(t106.Pages):
     def test_simple_par_defaut_puis_detaille_pour_la_personne_seule(self):
+        self.assertRegex(self.body('/aujourdhui'), r'<body[^>]*\sdata-details-techniques')   # 5.6.123 : affichés par défaut
+        statut, out = self.poster('details', {'cle': 'cle-details-000a', 'details': False})
+        self.assertTrue(statut.startswith('200'), out)
         page = self.body('/aujourdhui')
         self.assertNotRegex(page, r'<body[^>]*\sdata-details-techniques')
         compte = self.body('/mon-compte')
@@ -48,7 +51,7 @@ class Pages(t106.Pages):
         self.assertTrue(statut.startswith('200'), out)
         self.assertFalse(out['details'])
         self.assertNotRegex(self.body('/aujourdhui'), r'<body[^>]*\sdata-details-techniques')
-        self.assertEqual(len(self.desk.db.execute("SELECT 1 FROM audit WHERE action='details56115_reglage'").fetchall()), 2)
+        self.assertEqual(len(self.desk.db.execute("SELECT 1 FROM audit WHERE action='details56115_reglage'").fetchall()), 3)   # 5.6.123 : + masquage initial
 
 
 class Paquet(t106.unittest.TestCase):

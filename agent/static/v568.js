@@ -253,7 +253,7 @@
   // V03 : la voix ne coupe la lecture que si la personne l'a choisi ET que la détection est sûre (Cue prêt ou annulation d'écho du micro) ;
   // sinon mode alterné : micro suspendu pendant la lecture, bouton « Interrompre la lecture » visible.
   function echoSur(){if(cueReady)return true;try{return stream?.getAudioTracks?.()[0]?.getSettings?.().echoCancellation===true;}catch(e){return false;}}
-  function interrompreEnParlant(){return prefsVoix.interruption_vocale===true&&echoSur();}
+  function interrompreEnParlant(){return prefsVoix.interruption_vocale!==false&&echoSur();}   // 5.6.123 : « Interrompre en parlant » activé par défaut
   const detecteur=()=>detecteurVoix||(detecteurVoix=window.axiorhubVoix?.detecteurInterruption?.(interrompreEnParlant,0.09,4)||null);   // 4 trames de 100 ms
   function lectureEnCours(oui){lecture=oui;interrompre.hidden=!oui;detecteur()?.reinitialiser();etatVisage();
     if(stream){const ouvert=!oui||interrompreEnParlant();stream.getAudioTracks().forEach(t=>{t.enabled=ouvert;});}

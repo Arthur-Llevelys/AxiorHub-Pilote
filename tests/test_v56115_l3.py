@@ -100,7 +100,7 @@ class Page(t106.Pages):
         self.assertNotRegex(pied.split('id="t88-panel"', 1)[0], r'<details[^>]*\sopen')
         cote = page.split('class="a89-cote"', 1)[1].split('<div class="a115-pied">', 1)[0]
         self.assertIn('data-bloc="veille"', cote)                                      # veille dans la colonne de droite
-        self.assertIn('<span class="a115-simple">Aucun travail en cours</span><span class="ax-technique">0 en cours · 0 en attente de calcul', page)
+        self.assertIn('<span class="a115-simple">Aucun travail en cours</span><span class="ax-technique" title="0 en cours · 0 en attente de calcul">0 en cours · 0 en attente de calcul', page)   # 5.6.123 : infobulle
         self.assertIn('<p class="ax95-pied ax-technique">', page)
         self.assertIn('class="f96-options"', page)
         self.assertNotRegex(page, r'<details class="f96-options"[^>]*\sopen')           # options d'accueil repliées

@@ -116,6 +116,7 @@ class Fiches(Base):
 
     def test_D02_desactive_par_defaut_aucun_appel(self):
         self.connecter(US.P_SYFERT, {'api_key': FU.JETON_SYFERT})
+        US.activer(self.d, *ADMIN, US.P_SYFERT, False)        # 5.6.123 : active dès ses conditions réunies ; désactivée par l'administrateur
         self.faux.appels.clear()
         with self.assertRaises(Stop) as ex:
             US.controler_citation(self.d, *ADMIN, 'citation.verifier', '1 U.S. 1')
@@ -278,6 +279,8 @@ class SyfertMcp(Base):
         with self.assertRaises(Stop):
             US.autoriser_memoire(self.d, *AVOCAT, True)                                   # administrateur seulement
         self.assertEqual(self.api('syfert/memoire-autorisation', {'autoriser': True})['json']['memoire_autorise'], True)
+        row = US._connexion(self.d, US.P_SYFERT)                                           # 5.6.123 : capacité active par défaut ; coupée ici
+        cx.save(self.d, *ADMIN, {'provider': US.P_SYFERT, 'id': row['id'], 'version': row['version'], 'cap_memoire_controler': False})
         with self.assertRaises(Stop) as ex:
             US.controler_memoire(self.d, *ADMIN, texte, True)
         self.assertEqual(str(ex.exception), 'capacite_desactivee')                       # capacité « IA externe » désactivée par défaut
@@ -363,7 +366,7 @@ class HarveyApi(Base):
         self.assertIn('eu.api.harvey.ai/api/whoami', ' '.join(self.fab.client.adresses))
         with self.assertRaises(Stop) as ex:
             US.question_harvey(self.d, *ADMIN, '', essai=True)
-        self.assertEqual(str(ex.exception), 'capacite_desactivee')                   # question = IA externe : désactivée par défaut
+        self.assertEqual(str(ex.exception), 'plafond_harvey_a_regler')               # 5.6.123 : capacité active par défaut ; plafond à régler
         row = US._connexion(self.d, US.P_HARVEY)
         cx.save(self.d, *ADMIN, {'provider': US.P_HARVEY, 'id': row['id'], 'version': row['version'], 'cap_question_generale': True})
         with self.assertRaises(Stop) as ex:

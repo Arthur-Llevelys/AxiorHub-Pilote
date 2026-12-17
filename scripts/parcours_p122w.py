@@ -43,7 +43,8 @@ def p122w_suivi(banc, s):
     with banc.desk() as d:
         suites56109.ensure_schema(d)
         i = DocumentIndex(d.c['state_dir'])
-        i.db.execute('INSERT OR REPLACE INTO docs(matter,path,etag,modified,text,error) VALUES(?,?,?,?,?,?)', ('DOS-001', jugement, 'p122w', '', T.JUGEMENT, ''))
+        from datetime import date   # 5.6.123 : Aujourd'hui ne propose que les actes récents (date du fichier lisible)
+        i.db.execute('INSERT OR REPLACE INTO docs(matter,path,etag,modified,text,error) VALUES(?,?,?,?,?,?)', ('DOS-001', jugement, 'p122w', date.today().isoformat(), T.JUGEMENT, ''))
         i.db.commit()
         i.db.close()
         n = d.now()

@@ -1946,7 +1946,7 @@ def p97g_gmail(banc, s):
         releve = p.locator('.gm97-releve').inner_text()
         for attendu in ('cabinet.gmail@example.test', 'camille.martin@example.test', 'Re: Bordereau KERVILAC', 'Bien reçu, merci.', 'Aucune pièce jointe'):
             verifier(attendu in releve, 'relecture incomplète : %s absent' % attendu)
-        verifier('greffe@example.test' not in releve, 'réponse à tous activée par défaut')
+        verifier('greffe@example.test' in releve, 'réponse à tous non appliquée par défaut (5.6.123 : activée par défaut)')
         verifier(not faux.boite('cabinet.gmail@example.test')['envoyes'], 'déposer a envoyé')
         if getattr(banc, 'sortie', None):
             p.screenshot(path=str(Path(banc.sortie) / 'P97g-relecture-1920.png'))

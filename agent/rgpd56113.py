@@ -90,8 +90,8 @@ def services(desk):
     _sur(juridiques, None)
 
     def bland():
-        from .bland56109 import actif
-        if actif(desk):
+        from .bland56109 import utilisable   # 5.6.123 : activé par défaut ≠ utilisé ; déclaré seulement une fois la connexion prête
+        if utilisable(desk):
             out.append({'nom': 'Bland', 'usage': 'téléphonie (appels supervisés)', 'donnees': 'voix et transcription des appels', 'lieu': 'États-Unis'})
     _sur(bland, None)
     return out

@@ -55,7 +55,7 @@ VERSION_MOTEUR = 'decision56109/1'
 VERSION_QUESTIONS = 1           # version du formulaire des questions ciblées (clé mission/champ/révision)
 SETTING = 'decision56109:reglage'
 SCHEMA_REGLAGE = 1
-DEFAUT_MODE = 'desactive'
+DEFAUT_MODE = 'actif'   # 5.6.123 : activé par défaut (décision de l’avocat du 17 décembre 2026)
 MODES = {'desactive': 'Désactivée', 'observation': 'Observation', 'actif': 'Activée'}
 # Travaux dont l'étape utile peut être ambiguë ; les autres (surveillance, tri, analyses lancées explicitement) ne sont jamais classés.
 TRAVAUX = {'assistant_answer': 'Questions posées à l’assistant', 'prepare_reply': 'Réponses aux courriels', 'prepare_draft': 'Brouillons de courriel'}
@@ -367,11 +367,11 @@ def _normaliser_reglage(brut):
 
 
 def lire_reglage(desk):
-    """Réglage en vigueur ; absent ou illisible : désactivé (aucun appel). Lecture seule."""
+    """Réglage en vigueur ; absent : activé (5.6.123, décision de l'avocat) ; illisible : désactivé (aucun appel). Lecture seule."""
     try:
         return _normaliser_reglage(desk.settings(SETTING, None))
     except (ValueError, TypeError, sqlite3.Error):
-        return _normaliser_reglage(None)
+        return _normaliser_reglage({'mode': 'desactive'})
 
 
 def _valider_modele(nom):

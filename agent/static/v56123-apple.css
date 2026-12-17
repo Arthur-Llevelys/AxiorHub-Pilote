@@ -1,0 +1,139 @@
+/* AxiorHub 5.6.123 — style « Façon Apple » (Paramètres › Interface, Mon compte › Style d'affichage).
+
+   ================================================================== CONTRAT ==================
+   Attributs : <html data-style="epure" data-apple="1">, posés par apparence56109.marquer_style quand le style effectif est « apple ».
+   Le style Apple S'APPUIE sur « Épuré » (champs, cartes, contrastes, mode sombre, menu clair) et n'ajoute que cette couche : toutes les
+   règles commencent par :root[data-apple][data-style=epure] body[data-carbon]. En « Épuré » ou « Classique », rien ne s'applique.
+   Principes (conception d'interface d'Apple, transposée au web) :
+   - Couleurs du système Apple (fond #f5f5f7, texte #1d1d1f, bleu #0071e3 ; sombre : #000 / #1c1c1e, texte #f5f5f7). Contrastes contrôlés
+     par tests/test_v56123_apple.py : 4,5:1 pour les textes et boutons, 3:1 pour les bords de champ et le focus.
+   - Police du système (San Francisco sur Mac, Segoe UI Variable sous Windows), approche serrée pour les grands titres, nulle pour le corps.
+   - Réponse immédiate : un bouton réagit à l'appui (:active), pas au relâchement ; aucun délai artificiel.
+   - Matériaux : barre du haut translucide (flou et saturation), plus épaisse que les petits éléments ; jamais de translucide sur translucide.
+   - Mouvement : ressort amorti critique (sans rebond) approché par linear() ; uniquement transform et opacity ; tout est désactivé ou
+     remplacé par un fondu si le système demande moins d'animations ; matériaux rendus opaques si le système demande moins de transparence ;
+     bords renforcés si le système demande plus de contraste.
+   - Couleur du menu choisie par la personne (#ws-sidebar.ax-nav-custom) et accent personnel (.c530[data-accent]) : toujours prioritaires.
+   ============================================================================================================================= */
+
+/* ------------------------------------------------------------------ jetons : clair */
+:root[data-apple][data-style=epure] body[data-carbon] {
+  --ap-fond: #f5f5f7; --ap-surface: #ffffff; --ap-texte: #1d1d1f; --ap-texte-2: #6e6e73; --ap-separateur: #d2d2d7; --ap-bord-champ: #86868b;
+  --ap-accent: #0071e3; --ap-accent-survol: #0062c4; --ap-sur-accent: #ffffff; --ap-lien: #0066cc; --ap-remplissage: rgba(120, 120, 128, .12);
+  --ap-remplissage-survol: rgba(120, 120, 128, .2); --ap-materiau: rgba(245, 245, 247, .72); --ap-materiau-bord: rgba(0, 0, 0, .08);
+  --ap-ressort: cubic-bezier(.25, .1, .25, 1);
+  --ui-police: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --cds-background: var(--ap-fond); --ax-bg: var(--ap-fond); --ws-paper: var(--ap-fond); --background: var(--ap-fond); --paper: var(--ap-fond);
+  --cds-layer: var(--ap-surface); --cds-layer-01: var(--ap-surface); --ax-card: var(--ap-surface); --ax-surface: var(--ap-surface);
+  --ws-surface: var(--ap-surface); --ws-card: var(--ap-surface); --ws-panel: var(--ap-surface); --surface: var(--ap-surface); --panel: var(--ap-surface);
+  --cds-field: var(--ap-surface); --cds-field-01: var(--ap-surface);
+  --cds-text-primary: var(--ap-texte); --ax-text: var(--ap-texte); --ax-ink: var(--ap-texte); --ws-text: var(--ap-texte); --ws-ink: var(--ap-texte);
+  --text: var(--ap-texte); --ink: var(--ap-texte); --ui-text: var(--ap-texte);
+  --cds-text-secondary: var(--ap-texte-2); --ax-muted: var(--ap-texte-2); --ax-mute: var(--ap-texte-2); --ws-muted: var(--ap-texte-2); --muted: var(--ap-texte-2);
+  --cds-border-subtle: var(--ap-separateur); --cds-border-subtle-01: var(--ap-separateur); --cds-border-subtle-02: var(--ap-separateur);
+  --ax-border: var(--ap-separateur); --ax-line: var(--ap-separateur); --ws-border: var(--ap-separateur); --ws-line: var(--ap-separateur);
+  --cds-border-strong: var(--ap-bord-champ); --cds-border-strong-01: var(--ap-bord-champ);
+  --ui-marque: var(--ap-accent); --ui-marque-survol: var(--ap-accent-survol); --ui-sur-marque: var(--ap-sur-accent);
+  --ax-accent: var(--ap-accent); --ax-accent-ink: var(--ap-sur-accent); --ws-accent: var(--ap-accent); --ws-accent-hover: var(--ap-accent-survol);
+  --cds-interactive: var(--ap-accent); --cds-focus: var(--ap-accent); --cds-link-primary: var(--ap-lien); --cds-link-primary-hover: var(--ap-accent-survol);
+  --ui-nav: #f2f2f7; --ws-sidebar: #f2f2f7; --ui-nav-actif: #e3e3e8; --ui-nav-bord: #d8d8dd; --ws-sidebar-border: #d8d8dd;
+  --ui-nav-texte: var(--ap-texte); --ws-sidebar-text: var(--ap-texte); --ui-nav-accent: var(--ap-accent);
+  --ax-rayon: 8px; --ax-rayon-carte: 14px;
+  --ax-ombre: 0 1px 2px rgba(0, 0, 0, .04), 0 2px 8px rgba(0, 0, 0, .04);
+  --ax-ombre-flottant: 0 12px 40px rgba(0, 0, 0, .12), 0 2px 10px rgba(0, 0, 0, .06);
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  /* Ressort amorti critique (rapport 1, réponse 0,35 s) : y = 1 − (1 + ωt)·e^(−ωt), échantillonné ; aucune oscillation */
+  :root[data-apple][data-style=epure] body[data-carbon] {
+    --ap-ressort: linear(0, .054 5%, .17 10%, .304 15%, .435 20%, .65 30%, .795 40%, .884 50%, .936 60%, .965 70%, .981 80%, .99 90%, 1);
+  }
+}
+
+/* ------------------------------------------------------------------ jetons : sombre (choix de la personne, ou réglage du système) */
+:root[data-apple][data-style=epure][data-theme=dark] body[data-carbon] {
+  --ap-fond: #000000; --ap-surface: #1c1c1e; --ap-texte: #f5f5f7; --ap-texte-2: #a1a1a6; --ap-separateur: #38383a; --ap-bord-champ: #8e8e93;
+  --ap-accent: #0071e3; --ap-accent-survol: #0062c4; --ap-lien: #2997ff; --ap-remplissage: rgba(120, 120, 128, .24);
+  --ap-remplissage-survol: rgba(120, 120, 128, .32); --ap-materiau: rgba(28, 28, 30, .72); --ap-materiau-bord: rgba(255, 255, 255, .08);
+  --cds-focus: #2997ff; --ui-nav: #1c1c1e; --ws-sidebar: #1c1c1e; --ui-nav-actif: #2c2c2e; --ui-nav-bord: #2c2c2e; --ws-sidebar-border: #2c2c2e;
+  --ui-nav-accent: #2997ff;
+  --ax-ombre: 0 1px 2px rgba(0, 0, 0, .5); --ax-ombre-flottant: 0 12px 40px rgba(0, 0, 0, .6), 0 2px 10px rgba(0, 0, 0, .4);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-apple][data-style=epure]:not([data-theme=light]) body[data-carbon] {
+    --ap-fond: #000000; --ap-surface: #1c1c1e; --ap-texte: #f5f5f7; --ap-texte-2: #a1a1a6; --ap-separateur: #38383a; --ap-bord-champ: #8e8e93;
+    --ap-accent: #0071e3; --ap-accent-survol: #0062c4; --ap-lien: #2997ff; --ap-remplissage: rgba(120, 120, 128, .24);
+    --ap-remplissage-survol: rgba(120, 120, 128, .32); --ap-materiau: rgba(28, 28, 30, .72); --ap-materiau-bord: rgba(255, 255, 255, .08);
+    --cds-focus: #2997ff; --ui-nav: #1c1c1e; --ws-sidebar: #1c1c1e; --ui-nav-actif: #2c2c2e; --ui-nav-bord: #2c2c2e; --ws-sidebar-border: #2c2c2e;
+    --ui-nav-accent: #2997ff;
+    --ax-ombre: 0 1px 2px rgba(0, 0, 0, .5); --ax-ombre-flottant: 0 12px 40px rgba(0, 0, 0, .6), 0 2px 10px rgba(0, 0, 0, .4);
+  }
+}
+
+/* ------------------------------------------------------------------ typographie : système, approche selon la taille */
+:root[data-apple][data-style=epure] body[data-carbon] { font-family: var(--ui-police); font-feature-settings: normal; font-optical-sizing: auto; background: var(--ap-fond); color: var(--ap-texte); }
+:root[data-apple][data-style=epure] body[data-carbon] :is(button, input, select, textarea) { font-family: inherit; }
+:root[data-apple][data-style=epure] body[data-carbon] #ws-main h1 { font-weight: 700; letter-spacing: -.022em; line-height: 1.15; }
+:root[data-apple][data-style=epure] body[data-carbon] #ws-main h2 { font-weight: 600; letter-spacing: -.012em; line-height: 1.25; }
+:root[data-apple][data-style=epure] body[data-carbon] #ws-main h3 { font-weight: 600; letter-spacing: -.005em; }
+:root[data-apple][data-style=epure] body[data-carbon] #ws-main :is(p, li, td, dd) > a:not([class]) { color: var(--ap-lien); text-decoration: none; }
+:root[data-apple][data-style=epure] body[data-carbon] #ws-main :is(p, li, td, dd) > a:not([class]):hover { text-decoration: underline; }
+
+/* ------------------------------------------------------------------ boutons : capsules, réponse à l'appui */
+:root[data-apple][data-style=epure] body[data-carbon] .ax-btn, :root[data-apple][data-style=epure] body[data-carbon] #ws-main button:not([class]) {
+  border-radius: 999px; font-weight: 500; letter-spacing: -.01em; transition: transform 100ms ease-out, background-color 150ms ease-out; }
+:root[data-apple][data-style=epure] body[data-carbon] .ax-btn:not(.ghost):not(.danger):not(.warn) { background: var(--ui-marque); border-color: var(--ui-marque); color: var(--ui-sur-marque); }
+:root[data-apple][data-style=epure] body[data-carbon] .ax-btn:not(.ghost):not(.danger):not(.warn):hover { background: var(--ui-marque-survol); border-color: var(--ui-marque-survol); filter: none; }
+:root[data-apple][data-style=epure] body[data-carbon] .ax-btn.ghost, :root[data-apple][data-style=epure] body[data-carbon] #ws-main button:not([class]) {
+  background: var(--ap-remplissage); border-color: transparent; color: var(--ap-texte); }
+:root[data-apple][data-style=epure] body[data-carbon] .ax-btn.ghost:hover, :root[data-apple][data-style=epure] body[data-carbon] #ws-main button:not([class]):hover {
+  background: var(--ap-remplissage-survol); border-color: transparent; color: var(--ap-texte); }
+:root[data-apple][data-style=epure] body[data-carbon] :is(.ax-btn, #ws-main button:not([class])):active:not(:disabled) { transform: scale(.97); }
+:root[data-apple][data-style=epure] body[data-carbon] .a89-mission, :root[data-apple][data-style=epure] body[data-carbon] .a89-mission:hover { border-radius: 999px; }
+
+/* ------------------------------------------------------------------ champs : arrondis, anneau de focus */
+:root[data-apple][data-style=epure] body[data-carbon] #ws-main :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]):not([type=range]), select, textarea) {
+  border-color: var(--ap-bord-champ); border-radius: 8px; transition: box-shadow 150ms ease-out, border-color 150ms ease-out; }
+:root[data-apple][data-style=epure] body[data-carbon] #ws-main :is(input, select, textarea):focus {
+  border-color: var(--cds-focus); outline: 0; box-shadow: 0 0 0 3px color-mix(in srgb, var(--cds-focus) 35%, transparent); }
+:root[data-apple][data-style=epure] body[data-carbon] :focus-visible { outline: 2px solid var(--cds-focus); outline-offset: 2px; }
+:root[data-apple][data-style=epure] body[data-carbon] #ws-main :is(input[type=checkbox], input[type=radio]) { accent-color: var(--ap-accent); }
+
+/* ------------------------------------------------------------------ cartes : surfaces douces, séparateurs fins */
+:root[data-apple][data-style=epure] body[data-carbon] #ws-main :is(.ax-card, .card, .c530-card, .notice), :root[data-apple][data-style=epure] body[data-carbon] .f5631-panel {
+  border-color: transparent; border-radius: var(--ax-rayon-carte); box-shadow: var(--ax-ombre); background: var(--ap-surface); }
+:root[data-apple][data-style=epure] body[data-carbon] #ws-main :is(table th, table td) { border-color: var(--ap-separateur); }
+:root[data-apple][data-style=epure] body[data-carbon] #ws-main hr { border: 0; border-top: 1px solid var(--ap-separateur); }
+
+/* ------------------------------------------------------------------ matériau : barre du haut translucide, le contenu défile dessous */
+:root[data-apple][data-style=epure] body[data-carbon] .ws-topbar {
+  position: sticky; top: 0; z-index: 30; background: var(--ap-materiau); border-bottom: 1px solid var(--ap-materiau-bord);
+  -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); padding-top: 10px; padding-bottom: 10px; }
+:root[data-apple][data-style=epure] body[data-carbon] .ws-topbar a { border-radius: 999px; }
+
+/* ------------------------------------------------------------------ menu de gauche : barre latérale claire, sélection arrondie */
+:root[data-apple][data-style=epure] body[data-carbon] #ws-sidebar:not(.ax-nav-custom) a[aria-current=page] { background: var(--ui-nav-actif); color: var(--ui-nav-texte); }
+:root[data-apple][data-style=epure] body[data-carbon] #ws-sidebar .ws-primary a { border-radius: 8px; }
+
+/* ------------------------------------------------------------------ mouvement : apparitions en ressort, depuis leur origine */
+@keyframes ap56123-apparaitre { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
+:root[data-apple][data-style=epure] body[data-carbon] details[open] > :not(summary) { animation: ap56123-apparaitre 380ms var(--ap-ressort) both; transform-origin: top left; }
+:root[data-apple][data-style=epure] body[data-carbon] dialog[open] { border: 0; border-radius: var(--ax-rayon-carte); box-shadow: var(--ax-ombre-flottant);
+  transition: opacity 300ms var(--ap-ressort), transform 380ms var(--ap-ressort); }
+@starting-style { :root[data-apple][data-style=epure] body[data-carbon] dialog[open] { opacity: 0; transform: scale(.96); } }
+:root[data-apple][data-style=epure] body[data-carbon] dialog::backdrop { background: rgba(0, 0, 0, .32); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+
+/* ------------------------------------------------------------------ accessibilité : moins d'animations, moins de transparence, plus de contraste */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-apple][data-style=epure] body[data-carbon] :is(.ax-btn, #ws-main button:not([class])):active:not(:disabled) { transform: none; }
+  :root[data-apple][data-style=epure] body[data-carbon] details[open] > :not(summary) { animation: none; }
+  :root[data-apple][data-style=epure] body[data-carbon] dialog[open] { transition: opacity 200ms ease; transform: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-apple][data-style=epure] body[data-carbon] .ws-topbar { background: var(--ap-fond); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :root[data-apple][data-style=epure] body[data-carbon] dialog::backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(0, 0, 0, .5); }
+}
+@media (prefers-contrast: more) {
+  :root[data-apple][data-style=epure] body[data-carbon] .ws-topbar { background: var(--ap-fond); -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom-color: var(--ap-bord-champ); }
+  :root[data-apple][data-style=epure] body[data-carbon] #ws-main :is(.ax-card, .card, .c530-card, .notice) { border: 1px solid var(--ap-bord-champ); }
+  :root[data-apple][data-style=epure] body[data-carbon] .ax-btn.ghost { border-color: var(--ap-bord-champ); }
+}

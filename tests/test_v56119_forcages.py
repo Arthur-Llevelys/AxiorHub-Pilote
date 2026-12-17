@@ -102,8 +102,9 @@ class Base(unittest.TestCase):
     def modeles(self, matter='DOS-001'):
         return {(g['connexion'], m['modele']): g['acces'] for g in F.options(self.desk, AVOCATE, 'avocat', matter)['groupes'] for m in g['modeles']}
 
-    def local_strict(self):
-        dp.enregistrer(self.desk, {'mode': 'local_strict', 'perimetre': 'Serveur du cabinet', 'version': 0}, ADMIN)
+    def local_strict(self, bases=True, version=0):
+        # 5.6.123 : bases de droit public admises en local strict par défaut ; bases=False : isolement complet choisi par le cabinet
+        dp.enregistrer(self.desk, {'mode': 'local_strict', 'perimetre': 'Serveur du cabinet', 'version': version, 'bases_juridiques': bases}, ADMIN)
 
 
 class Options(Base):
@@ -198,7 +199,9 @@ class CompetencesConnecteurs(Base):
 
     def test_connecteur_reseau_refuse_en_local_strict(self):
         self.assertEqual(F.valider(self.desk, AVOCATE, 'avocat', {'connecteurs': ['justicelibre']}, '')['libelles']['connecteurs'], ['JusticeLibre'])
-        self.local_strict()
+        self.local_strict()                                                                       # 5.6.123 : base de droit public admise
+        self.assertEqual([c['id'] for c in F.options(self.desk, AVOCATE, 'avocat', '')['connecteurs']], ['justicelibre', 'de_bund'])
+        self.local_strict(bases=False, version=1)                                                 # isolement complet choisi par le cabinet
         self.assertEqual([c['id'] for c in F.options(self.desk, AVOCATE, 'avocat', '')['connecteurs']], ['de_bund'])
         self.refus('forcage_connecteur_refuse', {'connecteurs': ['justicelibre']}, '')
         self.assertIsNotNone(F.valider(self.desk, AVOCATE, 'avocat', {'connecteurs': ['de_bund']}, ''))
@@ -217,7 +220,7 @@ class CompetencesConnecteurs(Base):
         with F.des_connecteurs(['de_bund']):
             self.assertEqual(S.selectionner(self.desk).ids, ('de_bund',))
             self.assertEqual(S.autorises(self.desk, None), frozenset({'de_bund'}))
-            self.local_strict()
+            self.local_strict(bases=False)                                      # isolement complet (5.6.123 : choix du cabinet)
         with F.des_connecteurs(['justicelibre']):                                                   # revérifié à chaque appel : local strict
             sel = S.selectionner(self.desk)
             self.assertEqual(sel.ids, ())

@@ -211,12 +211,74 @@ FORMALITE = [
        'Carte « Résultat à valider » : données, pièces, étape du navigateur, récapitulatif contrôlé ; signature, soumission et paiement par l’avocat.'),
 ]
 
+# 5.6.123 : acte de procédure simple (désistement, acceptation de désistement, constat d'accord, homologation d'un protocole, retrait du rôle) :
+# lire d'abord le protocole et les actes, cadrer D'APRÈS eux (juridiction, RG, parties relevés aux pièces), rédiger, contrôler, présenter.
+# Ni recherche approfondie, ni analyse de l'adversaire, ni sélection des « écritures des parties » (``procedure56123``).
+PROCEDURE_SIMPLE = [
+    _t('S01', 'Inventorier', 'documentaliste', 'inventaire', 'inventaire', [], 'Inventorier les pièces du dossier : protocole, assignation, conclusions, ordonnances.'),
+    _t('S02', 'Lire le protocole et la procédure', 'documentaliste', 'lecture_pieces', 'extraits', ['S01'],
+       'Lire le protocole (ou l’accord) et les derniers actes de la procédure : juridiction saisie, numéro RG, parties et leurs rôles, avocats, '
+       'stipulations relatives au désistement, aux dépens et aux frais ; extraits localisés.'),
+    _t('S03', 'Cadrer d’après les pièces', 'superviseur', 'cadrage', 'cadrage', ['S02'],
+       'Cadrer l’acte d’après les pièces lues (juridiction, numéro RG, parties, rôle du cabinet, stipulations du protocole). Ne signaler comme '
+       'manquant que ce qui ne figure dans aucune pièce, par une question précise.'),
+    _t('S04', 'Rédiger l’acte', 'redacteur', 'section', 'section', ['S02', 'S03'], 'REDACTION'),
+    _t('S05', 'Assembler et contrôler', 'controleur', 'assemblage', 'assemblage', ['S04'],
+       'Assembler le Word et contrôler juridiction, numéro RG, parties et cohérence avec le protocole (étendue du désistement, dépens, frais).'),
+    _t('S06', 'Présenter à l’avocat', 'superviseur', 'presentation', 'presentation', ['S05'], 'Acte prêt à relire et mentions à compléter.'),
+]
+# 5.6.123 : actes simples de société (convocation, feuille de présence, extrait de PV, affectation du résultat, pouvoir, procuration, vote
+# à distance, décision de l'associé unique) : même parcours court, d'après les pièces de la société.
+SOCIETE_SIMPLE = [
+    _t('E01', 'Inventorier', 'documentaliste', 'inventaire', 'inventaire', [], 'Inventorier les pièces de la société : statuts, Kbis, procès-verbaux, comptes.'),
+    _t('E02', 'Lire les pièces de la société', 'documentaliste', 'lecture_pieces', 'extraits', ['E01'],
+       'Lire les statuts à jour, l’extrait Kbis, les derniers procès-verbaux et les comptes : dénomination, forme, capital, siège, RCS, dirigeants, '
+       'associés et répartition du capital, exercice, résultat, modalités de convocation et de vote prévues par les statuts ; extraits localisés.'),
+    _t('E03', 'Cadrer d’après les pièces', 'superviseur', 'cadrage', 'cadrage', ['E02'],
+       'Cadrer l’acte d’après les pièces lues (société, organe compétent, date, ordre du jour ou résolutions, signataires). Ne signaler comme '
+       'manquant que ce qui ne figure dans aucune pièce.'),
+    _t('E04', 'Rédiger l’acte', 'redacteur', 'section', 'section', ['E02', 'E03'], 'REDACTION_SOCIETE'),
+    _t('E05', 'Assembler et contrôler', 'controleur', 'assemblage', 'assemblage', ['E04'],
+       'Assembler le Word et contrôler la société, les chiffres (capital, parts, voix, résultat) et la cohérence avec les statuts.'),
+    _t('E06', 'Présenter à l’avocat', 'superviseur', 'presentation', 'presentation', ['E05'], 'Acte prêt à relire et mentions à compléter.'),
+]
+from .procedure56123 import REDACTION as _REDACTION, REDACTION_SOCIETE as _REDACTION_SOCIETE   # noqa: E402
+PROCEDURE_SIMPLE[3]['instruction'] = _REDACTION
+SOCIETE_SIMPLE[3]['instruction'] = _REDACTION_SOCIETE
+
 PARCOURS = {'assignation': {'label': 'Assignation', 'tasks': ASSIGNATION, 'document_kind': 'assignation'},
             'conclusions': {'label': 'Conclusions en réponse', 'tasks': CONCLUSIONS, 'document_kind': 'conclusions'},
             'audience': {'label': 'Préparation d’audience', 'tasks': AUDIENCE, 'document_kind': 'note_audience'},
             'livrable': {'label': 'Livrable', 'tasks': LIVRABLE, 'document_kind': 'autre'},
             'acte': {'label': 'Acte juridique', 'tasks': ACTE, 'document_kind': 'contrat'},            # 5.6.118 (lot O, cas 2)
-            'formalite': {'label': 'Formalité', 'tasks': FORMALITE, 'document_kind': 'formalite'}}   # 5.6.118 (lot O, cas 3)
+            'formalite': {'label': 'Formalité', 'tasks': FORMALITE, 'document_kind': 'formalite'},   # 5.6.118 (lot O, cas 3)
+            'procedure_simple': {'label': 'Acte de procédure simple', 'tasks': PROCEDURE_SIMPLE, 'document_kind': 'conclusions'},   # 5.6.123
+            'societe_simple': {'label': 'Acte simple de société', 'tasks': SOCIETE_SIMPLE, 'document_kind': 'autre'}}   # 5.6.123
+
+
+# 5.6.123 (constat de l'avocat : conclusions qui prennent des heures ou restent bloquées) : la recherche approfondie du lot O4 (huit étapes :
+# comparaison aux versions antérieures, analyse de l'adversaire, lecture de toutes nos pièces et des échanges du client, analyse de notre
+# dossier, recherches complémentaires, relecture contradictoire, note de synthèse) n'est plus lancée d'office : seulement si l'avocat la
+# demande (option de la mission ou mots « recherche approfondie », « analyse approfondie », « en profondeur » dans l'instruction).
+APPROFONDIE = ('C07', 'C22', 'C23', 'C24', 'C25', 'C26', 'C27', 'C28')
+
+
+def approfondie_demandee(text):
+    import re
+    from .common import fold
+    return bool(re.search(r'\b(?:recherche|analyse|etude) approfondie\b|\ben profondeur\b|\bapprofondi(?:e|s|es)?\b', fold(text or '').lower()))
+
+
+def taches(name, approfondie=False):
+    """Tâches du parcours ; conclusions sans la recherche approfondie si elle n'est pas demandée (dépendances retirées en conséquence)."""
+    tasks = [dict(t) for t in template(name)['tasks']]
+    if name != 'conclusions' or approfondie:
+        return tasks
+    gardees = [t for t in tasks if t['code'] not in APPROFONDIE]
+    codes = {t['code'] for t in gardees}
+    for t in gardees:
+        t['depends'] = [d for d in t['depends'] if d in codes]
+    return gardees
 
 
 def template(name):
@@ -231,6 +293,11 @@ def detect(text):
     import re
     from .common import fold
     f = fold(text or '')
+    from .procedure56123 import detecter as _simple, detecter_societe as _societe   # 5.6.123 : actes simples avant les parcours longs
+    if _simple(text):
+        return 'procedure_simple'
+    if _societe(text):
+        return 'societe_simple'
     if re.search(r'\b(prepare|preparer|redige|rediger|redaction|etablis|etablir)\w*\s+(une |l |la |d |de |mon |notre )?(projet d |projet de )?assignation\b', f) or 'assigner ' in f or 'requete introductive' in f:
         return 'assignation'
     # conclusions : le verbe porte directement sur les conclusions (« réponds aux dernières conclusions », « rédige des conclusions en réponse »),

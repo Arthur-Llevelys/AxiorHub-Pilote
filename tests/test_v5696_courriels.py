@@ -533,6 +533,8 @@ class VueAssistee(BaseVue):
         from agent import courriels5696 as cx, interface56100
         interface56100.regler_cabinet(self.desk, False)   # 5.6.100 : ancienne présentation vérifiée ici ; le lecteur 5.6.100 a ses propres tests
         self.entrant('Demande DURAND')
+        self.assertEqual(cx.option(self.desk, CLAIRE), (True, None, True))   # 5.6.123 : activée par défaut pour le cabinet
+        self.desk.setting(cx.CLE_CABINET, False)                               # le cabinet la désactive : l'usage courant revient
         self.assertEqual(cx.option(self.desk, CLAIRE), (False, None, False))
         page = self.page(vue='assistante')                                   # adresse demandée, option éteinte : l'usage courant
         self.assertNotIn('id="cx96"', page)
@@ -696,6 +698,7 @@ class VueAssistee(BaseVue):
 
     def test_C07_desactiver_ne_rien_effacer_reactiver_retrouve(self):
         from agent import courriels5696 as cx
+        self.desk.setting(cx.CLE_CABINET, False)                               # 5.6.123 : activée par défaut ; ici le cabinet l'a désactivée
         _, fil, _ = self.entrant('Demande DURAND')
         self.activer()
         self.decision(fil, 'ecarter', motif='Sans objet')

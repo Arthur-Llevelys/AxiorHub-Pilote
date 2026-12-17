@@ -375,7 +375,7 @@ def recommandation(m, points, contradictions, interdits, refus_par_point):
     """Étape 4. Décision motivée, rédaction alternative, message au confrère — contrôlés par le code (refus repris, limite exposée)."""
     if not points:
         return {}, 0, []
-    from .negociation56122 import _proche
+    from .negociation56122 import _profil, _voisin   # 5.6.123 (ORBE) : rapprochement lexical prudent, jamais un accord
     contexte = {'points': [dict(p, **{k: v for k, v in (contradictions.get(p['id']) or {}).items() if k != 'a_relire'}) for p in points]}
     reponse = m.json(SYSTEME_RECOMMANDATION, contexte, max_tokens=3000)
     interdits = set(interdits)
@@ -389,7 +389,7 @@ def recommandation(m, points, contradictions, interdits, refus_par_point):
         msg = str(x.get('message_confrere') or '').strip()[:2500]
         notes = []
         refus = refus_par_point.get(pid, '')
-        if alternative and refus and _proche(refus, alternative):
+        if alternative and refus and _voisin(_profil(refus), _profil(alternative)):
             alternative = ''
             notes.append('Rédaction alternative retirée : elle reprenait la formulation refusée.')
         if interdits & (montants(alternative) | montants(msg)):

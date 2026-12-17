@@ -272,6 +272,13 @@ def pyinstaller(spec, work, dist):
                     '--distpath', str(dist), str(spec)], check=True, cwd=str(ROOT))
 
 
+def moteurs_absents():
+    """5.6.123 : paquets du moteur des voix Piper absents de l'environnement de construction (l'installateur les omettrait sans le dire :
+    5.6.121 et 5.6.122 construites sans Piper, « Moteur Piper absent de cette installation »)."""
+    import importlib.util
+    return [n for n in ('piper_tts', 'onnxruntime') if importlib.util.find_spec(n) is None]
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if len(argv) != 1:
@@ -280,6 +287,10 @@ def main(argv=None):
     if sys.platform != 'win32':
         print('Construction possible seulement sous Windows.')
         return 2
+    manque = moteurs_absents()
+    if manque and os.environ.get('AXIORHUB_SANS_PIPER') != '1':   # 5.6.123 : jamais plus d'installateur sans le moteur des voix Piper
+        raise SystemExit('Moteur des voix absent de l’environnement de construction : %s. Installez scripts\\windows-requirements.txt '
+                         '(pip install -r) ; AXIORHUB_SANS_PIPER=1 pour construire sciemment sans Piper.' % ', '.join(manque))
     out = Path(argv[0]).resolve()
     out.mkdir(parents=True, exist_ok=True)
     ver = version()

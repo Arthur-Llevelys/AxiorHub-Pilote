@@ -10,19 +10,20 @@ import json
 
 from .common import Stop
 from . import accompagnement56120 as ac
+from . import caldav56123 as cd   # 5.6.123 : agendas CalDAV de tout fournisseur
 from . import assistants_connexion56120 as asc
 from . import nextcloud_agenda56120 as nc
 from . import transfert_poste56120 as tp
 
 PREFIXE = 'm56120/connexions/'
 TOUS = ('nextcloud/chercher', 'nextcloud/demarrer', 'nextcloud/sonder', 'nextcloud/choisir', 'nextcloud/rafraichir', 'nextcloud/deconnecter',
-        'poste/accepter', 'poste/refuser')
+        'poste/accepter', 'poste/refuser', 'caldav/connecter', 'caldav/choisir', 'caldav/rafraichir', 'caldav/deconnecter')
 ADMIN = ('nextcloud/exapp', 'google/etape', 'google/voir', 'google/coller', 'google/connecter', 'google/verifier', 'google/expliquer',
          'google/recommencer', 'microsoft/etape', 'microsoft/voir', 'microsoft/coller', 'microsoft/connecter', 'microsoft/appareil',
          'microsoft/verifier', 'microsoft/expliquer', 'microsoft/recommencer', 'accompagnement/regler')
 ROUTES_GET = ('etat',)
 STATUTS = {'role_insuffisant': '403 Forbidden', 'configuration_modifiee_recharger': '409 Conflict', 'nextcloud56120_compte_absent': '404 Not Found',
-           'nextcloud56120_flux_inconnu': '404 Not Found', 'transfert56120_demande_inconnue': '404 Not Found'}
+           'nextcloud56120_flux_inconnu': '404 Not Found', 'transfert56120_demande_inconnue': '404 Not Found', 'caldav56123_compte_absent': '404 Not Found'}
 CODES_GOOGLE = ('redirect_uri_mismatch', 'invalid_client', 'unauthorized_client', 'deleted_client', 'disabled_client', 'access_denied',
                 'admin_policy_enforced', 'org_internal', 'invalid_scope', 'SERVICE_DISABLED')
 CODES_MICROSOFT = ('AADSTS50011', 'AADSTS700016', 'AADSTS50194', 'AADSTS7000218', 'AADSTS65001', 'AADSTS90094', 'AADSTS65004', 'AADSTS50105',
@@ -45,7 +46,7 @@ def _out(value, status='200 OK'):
 
 
 def message(code):
-    for table in (nc.MESSAGES, asc.MESSAGES, tp.MESSAGES, ac.MESSAGES):
+    for table in (nc.MESSAGES, cd.MESSAGES, asc.MESSAGES, tp.MESSAGES, ac.MESSAGES):
         if code in table:
             return table[code]
     try:
@@ -79,7 +80,7 @@ def _api(env, desk, auth, prefix, name, args, method):
     if not allowed(role, method, PREFIXE + route):
         raise Stop('role_insuffisant' if route in TOUS + ADMIN + ROUTES_GET else 'route_inconnue')
     if method == 'GET':
-        return _out({'nextcloud': nc.comptes(desk, owner), 'poste': tp.a_consentir(desk),
+        return _out({'nextcloud': nc.comptes(desk, owner), 'caldav': cd.comptes(desk, owner), 'poste': tp.a_consentir(desk),
                      **({'google': asc.etat_google(desk, auth), 'microsoft': asc.etat_microsoft(desk)} if role == 'administrateur' else {})})
     from .web440 import check_post
     data = check_post(env, auth)
@@ -88,6 +89,8 @@ def _api(env, desk, auth, prefix, name, args, method):
         return _out(_nextcloud(desk, env, owner, role, prefix, action, data))
     if groupe == 'poste':
         return _out(_poste(desk, owner, role, prefix, action, data))
+    if groupe == 'caldav':
+        return _out(_caldav(desk, owner, role, prefix, action, data))
     if groupe == 'google':
         return _out(_google(desk, env, auth, owner, prefix, action, data))
     if groupe == 'microsoft':
@@ -119,6 +122,28 @@ def _nextcloud(desk, env, owner, role, prefix, action, data):
     if action == 'exapp':
         out = nc.choisir_exapp(desk, env, data.get('urls') if isinstance(data.get('urls'), list) else [])
         return {**out, 'message': 'Agendas lus par AxiorHub enregistrés.', 'html': carte()}
+    raise Stop('route_inconnue')
+
+
+def _caldav(desk, owner, role, prefix, action, data):
+    """5.6.123 : agendas CalDAV de tout fournisseur (chacun pour lui-même). Le mot de passe saisi n'est jamais renvoyé."""
+    carte = lambda: carte_caldav(desk, prefix, owner, role, interieur=True)   # noqa: E731
+    compte = str(data.get('compte') or '')
+    if action == 'connecter':
+        out = cd.connecter(desk, owner, str(data.get('fournisseur') or 'autre'), str(data.get('adresse') or ''),
+                           str(data.get('identifiant') or ''), str(data.get('mot_de_passe') or ''))
+        n = len(out['agendas'])
+        return {'message': ('%d agenda trouvé : cochez-le pour l’utiliser.' if n == 1 else '%d agendas trouvés : cochez ceux à utiliser.') % n,
+                'html': carte()}
+    if action == 'choisir':
+        cd.choisir(desk, owner, compte, data.get('urls') if isinstance(data.get('urls'), list) else [])
+        return {'message': 'Agendas enregistrés : AxiorHub les lit et peut y déposer les événements que vous validez.', 'html': carte()}
+    if action == 'rafraichir':
+        cd.rafraichir(desk, owner, compte)
+        return {'message': 'Liste des agendas relue.', 'html': carte()}
+    if action == 'deconnecter':
+        out = cd.deconnecter(desk, owner, compte)
+        return {**out, 'html': carte()}
     raise Stop('route_inconnue')
 
 
@@ -414,6 +439,36 @@ def _agendas(compte, agendas, route='nextcloud/choisir'):
     return ('<form class="cx120-agendas" data-cx-form%s><fieldset><legend>Agendas à utiliser</legend>%s</fieldset>%s</form>') % (
         (' data-cx-compte="%s"' % e(compte, quote=True)) if compte else '', lignes or '<p class="ax-muted">Aucun agenda.</p>',
         _bouton(route, 'Enregistrer le choix'))
+
+
+def carte_caldav(desk, prefix, owner, role, env=None, interieur=False):
+    """5.6.123 : « Agendas CalDAV » — tout fournisseur (iCloud, Fastmail, mailbox.org, Nextcloud, Radicale, Baïkal, SOGo, Zimbra,
+    Synology…) : adresse ou fournisseur, identifiant et mot de passe ; AxiorHub trouve les agendas. Aucun appel réseau au rendu."""
+    blocs = ''
+    for c in cd.comptes(desk, owner):
+        k = c['compte']
+        blocs += ('<div class="cx120-compte" data-cx-compte="%s"><p class="s5636-ok">%s : relié à %s (compte %s).</p>%s<div class="ax-actions">%s%s'
+                  '</div></div>') % (e(k['id'], quote=True), e(k['fournisseur']), e(k['serveur']), e(k['utilisateur']),
+                                     _agendas(k['id'], c['agendas'], 'caldav/choisir'),
+                                     _bouton('caldav/rafraichir', 'Relire les agendas', classe='ax-btn ghost'),
+                                     _bouton('caldav/deconnecter', 'Déconnecter', classe='ax-btn ghost'))
+    options = ''.join('<option value="%s"%s>%s</option>' % (e(f[0], quote=True), ' selected' if f[0] == 'autre' else '', e(f[1]))
+                      for f in cd.FOURNISSEURS)
+    aides = ''.join('<li><strong>%s</strong> : %s</li>' % (e(f[1]), e(f[3])) for f in cd.FOURNISSEURS)
+    corps = ('<p class="ax-muted">Tout agenda CalDAV : iCloud, Fastmail, mailbox.org, Nextcloud, Radicale, Baïkal, SOGo, Zimbra, Synology… '
+             'Choisissez votre fournisseur ou indiquez l’adresse du serveur, puis l’identifiant et le mot de passe : AxiorHub trouve vos agendas, '
+             'vous cochez ceux à utiliser. Utilisez un mot de passe d’application quand le fournisseur en propose ; il est rangé au coffre et '
+             'jamais réaffiché. HTTPS obligatoire, sauf pour un serveur installé sur cet ordinateur.</p>%s'
+             '<form class="cx120-trouver" data-cx-form autocomplete="off">'
+             '<label class="cx120-champ">Fournisseur <select name="fournisseur">%s</select></label>'
+             '<label class="cx120-champ">Adresse du serveur (facultative pour iCloud, Fastmail et mailbox.org) <input name="adresse" '
+             'spellcheck="false" placeholder="https://agenda.exemple.fr"></label>'
+             '<label class="cx120-champ">Identifiant <input name="identifiant" autocomplete="username" spellcheck="false" '
+             'placeholder="souvent votre adresse électronique"></label>'
+             '<label class="cx120-champ">Mot de passe <input name="mot_de_passe" type="password" autocomplete="new-password"></label>'
+             '<details><summary>Où trouver ces informations ?</summary><ul>%s</ul></details>'
+             '<div class="ax-actions">%s</div></form>') % (blocs, options, aides, _bouton('caldav/connecter', 'Trouver mes agendas'))
+    return _section('caldav56123', 'Agendas CalDAV (tout fournisseur)', corps, prefix, interieur)
 
 
 def carte_nextcloud(desk, prefix, owner, role, env=None, interieur=False):

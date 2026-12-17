@@ -390,10 +390,11 @@ class Sources(SansReseau):
         from agent import registre5634
         return registre5634.search(self.desk, 'Résiliation du bail commercial pour défaut de paiement', '', providers, **kw)
 
-    def local_strict(self, expres=False):
-        """Local strict exprès (politique 5.6.89) ou hérité du réglage « IA locale uniquement » (que la politique laissait passer vers les sources)."""
+    def local_strict(self, expres=False, bases=False):
+        """Local strict exprès (politique 5.6.89) ou hérité du réglage « IA locale uniquement » (que la politique laissait passer vers les sources).
+        5.6.123 : ``bases`` = bases de droit public admises (réglage du cabinet ; False : isolement complet, ce que ces recettes vérifient)."""
         if expres:
-            self.desk.setting('politique5689', {'mode': 'local_strict', 'revision': 1})
+            self.desk.setting('politique5689', {'mode': 'local_strict', 'revision': 1, 'bases_juridiques': bases})
         else:
             self.desk.setting('ai:politique', {'mode': 'local'})
 
@@ -428,10 +429,21 @@ class Sources(SansReseau):
         self.assertEqual([p for p, _ in self.appels], ['legaldatahunter'])
 
     def test_J07_local_strict_zero_appel_sur_tous_les_chemins(self):
+        # 5.6.123 : isolement complet = politique expresse, bases juridiques décochées (« IA locale uniquement » hérité les admet désormais)
+        self.local_strict(True, bases=False)
+        self._zero_appel_local_strict()
+
+    def test_J07_local_strict_bases_de_droit_public_admises_par_defaut(self):
+        from agent import legal_research
         for expres in (False, True):
             with self.subTest(expres=expres):
-                self.local_strict(expres)
-                self._zero_appel_local_strict()
+                self.local_strict(expres, bases=True)
+                self.appels.clear()
+                legal_research.research_enabled_mcp(self.desk, '', 'Résiliation du bail commercial', 4, providers=['openlegi'])
+                self.assertEqual([p for p, _ in self.appels], ['openlegi'])
+                self.appels.clear()                                                             # nom de partie : retiré avant l'envoi
+                legal_research.research_enabled_mcp(self.desk, 'DOS-001', 'Résiliation du bail de Client DEMO', 4, providers=['openlegi'])
+                self.assertNotIn('Client DEMO', repr(self.appels))
 
     def _zero_appel_local_strict(self):
         from agent import extensions364, legal_research

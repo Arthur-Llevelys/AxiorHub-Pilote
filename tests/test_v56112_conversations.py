@@ -131,7 +131,7 @@ class Survol(unittest.TestCase):
         self.assertIn(':where(#ws-main nav) a:hover{background:var(--ui-marque-doux,#edf5ff)}', css)
         self.assertIn(':root body[data-carbon] .ws-topbar-actions > a:hover{color:var(--ui-marque-survol,#0043ce)}', css)
         self.assertNotIn(':root[data-theme=dark] :where', css)                   # préfixe de thème sous :where : spécificité nulle
-        self.assertEqual(shell501.BUNDLE[-2:], ('v56112.css', 'v56113-epure.css'))   # chargée en dernier ; après elle, seulement le style « Épuré » (sous :root[data-style=epure])
+        self.assertEqual(shell501.BUNDLE[-3:], ('v56112.css', 'v56113-epure.css', 'v56123-apple.css'))   # 5.6.123 : « Façon Apple » complète « Épuré »   # chargée en dernier ; après elle, seulement le style « Épuré » (sous :root[data-style=epure])
         self.assertIn('/* ==== v56112.css ==== */', (ROOT / 'agent' / 'static' / 'app520.css').read_text(encoding='utf-8'))
 
 

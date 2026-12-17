@@ -97,7 +97,7 @@ def p118r_recherche_approfondie(banc, s):
         p.wait_for_selector('#ws-ai-dock:not([hidden])')
         p.wait_for_function('() => document.querySelectorAll("#ws-ai-matter option").length > 3', timeout=15000)
         p.select_option('#ws-ai-matter', 'DOS-001')
-        p.fill('#ws-ai-question', O.DEMANDE)
+        p.fill('#ws-ai-question', O.DEMANDE + ', avec une recherche approfondie')   # 5.6.123 : sous-missions seulement si demandées
         with p.expect_response(lambda r: '/m567/mission/create' in r.url) as rep:
             p.click('#ws-ai-send')
         O.verifier(rep.value.ok, 'demande refusée (HTTP %d)' % rep.value.status)

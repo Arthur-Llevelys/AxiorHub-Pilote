@@ -243,7 +243,7 @@ class Google:
 
 # ------------------------------------------------------------------------------------------------ réglage Google et cibles
 def google_reglage(desk):
-    return {'actif': bool((desk.settings(GOOGLE, {}) or {}).get('actif'))}
+    return {'actif': bool((desk.settings(GOOGLE, {}) or {}).get('actif', True))}   # 5.6.123 : activé par défaut (décision de l’avocat du 17 décembre 2026)
 
 
 def regler_google(desk, acteur, actif):

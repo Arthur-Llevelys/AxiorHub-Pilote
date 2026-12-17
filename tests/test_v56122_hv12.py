@@ -30,9 +30,12 @@ class Base(unittest.TestCase):
         self.addCleanup(self.desk.db.close)
         suites56109.ensure_schema(self.desk)
 
-    def deposer(self, chemin, texte, etag='e1', matter='DOS-001'):
+    def deposer(self, chemin, texte, etag='e1', matter='DOS-001', modifie=None):
+        # 5.6.123 : date du fichier = aujourd'hui (pièce récente) ; Aujourd'hui ne propose plus un acte sans aucune date lisible
+        from dates_relatives import aujourdhui_cabinet
         i = DocumentIndex(self.desk.c['state_dir'])
-        i.db.execute('INSERT OR REPLACE INTO docs(matter,path,etag,modified,text,error) VALUES(?,?,?,?,?,?)', (matter, chemin, etag, '', texte, ''))
+        i.db.execute('INSERT OR REPLACE INTO docs(matter,path,etag,modified,text,error) VALUES(?,?,?,?,?,?)',
+                     (matter, chemin, etag, aujourdhui_cabinet().isoformat() if modifie is None else modifie, texte, ''))
         i.db.commit()
         i.db.close()
 

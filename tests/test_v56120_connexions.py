@@ -405,6 +405,7 @@ class Accompagnement(Base):
         return faux.FaussePage('https://console.cloud.google.com' + chemin, elements, lus)
 
     def test_B01_desactive_par_defaut(self):
+        ac.regler(self.desk, 'admin', False)                     # 5.6.123 : activé par défaut ; désactivé par l'administrateur, il ne fait rien
         with self.assertRaises(Stop) as cm:
             ac.accompagner(self.desk, self.page('/projectcreate', []), 'google', 'projet', {})
         self.assertEqual(str(cm.exception), 'accompagnement56120_desactive')
