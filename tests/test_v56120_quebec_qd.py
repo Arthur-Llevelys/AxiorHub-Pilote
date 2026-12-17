@@ -458,8 +458,8 @@ class Registres(Base):
         self.assertEqual(R.documents_corporatifs(fiche), '')
 
     def test_regime_explicite_choisit_registres_et_loi(self):
-        self.assertEqual([x['id'] for x in R.registres_pour({'regime': 'quebec'})['registres']], ['req'])
-        self.assertEqual([x['id'] for x in R.registres_pour({'regime': 'federal'})['registres']], ['corporations_canada', 'req'])
+        self.assertEqual([x['id'] for x in R.registres_pour({'regime': 'quebec'})['registres']], ['req', 'rdprm', 'registre_foncier'])   # 5.6.124 : RDPRM et registre foncier
+        self.assertEqual([x['id'] for x in R.registres_pour({'regime': 'federal'})['registres']], ['corporations_canada', 'req', 'rdprm', 'registre_foncier'])
         self.assertEqual((R.documents_corporatifs({'regime': 'quebec'}), R.documents_corporatifs({'regime': 'federal'})), ('LSAQ', 'LCSA'))
         self.assertTrue(all(x['mode'] == 'lien_guide' for x in R.REGISTRES.values()))
 
@@ -484,7 +484,7 @@ class Registres(Base):
         with self.assertRaises(Stop):
             R.enregistrer_constat(self.desk, 'assistant' + '@' + 'example.test', 'assistant', mid, dict(base, cle=cle(), regime='quebec'))
         html = R.carte_dossier(self.desk, ('cabinet', 'administrateur'), '/p', {'id': mid})
-        self.assertIn('Registres des entreprises', html)
+        self.assertIn('Registres du Québec et du Canada', html)
         self.assertIn('ZORVAL INC.', html)
         self.assertIn('target="_blank" rel="noopener noreferrer"', html)
 

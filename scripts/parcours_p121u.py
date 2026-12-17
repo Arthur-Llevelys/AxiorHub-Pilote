@@ -267,8 +267,10 @@ def p121u_essentiel(banc, s):
     p.wait_for_selector('#c530[data-u121-presentation="complet"]', timeout=int(10000 * f))
     _nav().attendre_calme(p)
     verifier(p.locator('a[data-u121-bascule="essentiel"]').is_visible(), 'bouton « Essentiel » absent de la présentation complète')
-    verifier(p.locator('#u121').count() == 0 and p.locator('.f96-rang').is_visible(), 'présentation complète inattendue')
+    # 5.6.124 : page rendue en « Essentiel » : bascule sur place (cartes repliées, présentation complète montrée), sans rechargement
+    verifier(p.locator('.u121-cartes').is_hidden() and p.locator('.f96-rang').is_visible(), 'présentation complète inattendue')
     s.aller('/aujourdhui')
+    verifier(p.locator('#u121').count() == 0 and p.locator('.f96-rang').is_visible(), 'présentation complète inattendue après rechargement')
     verifier(p.get_attribute('#c530', 'data-u121-presentation') == 'complet', 'choix « Complet » non mémorisé')
     with banc.desk() as d:
         from agent import aujourdhui56121

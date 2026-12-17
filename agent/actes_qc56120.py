@@ -68,6 +68,9 @@ CIRCUITS = {
                               'Restrictions propres à la Cour d’appel : non détaillées.'],
              'sources': _SOURCES_PORTAILS},
 }
+# 5.6.124 : portail officiel « Services judiciaires numériques » du ministère de la Justice (Lexius et Greffe numérique judiciaire du Québec),
+# ouvert par l'avocat dans un nouvel onglet ; AxiorHub n'y envoie rien.
+PORTAIL = 'https://lexius-gnjq.justice.gouv.qc.ca/fr/Accueil'
 JURIDICTIONS_COUVERTES = ('cour superieure', 'cour du quebec', 'tribunal des droits de la personne')
 
 SCHEMA = '''
@@ -180,7 +183,7 @@ def circuit(desk, matter_id):
     code = 'lexius' if date.fromisoformat(ouverture) >= DATE_LEXIUS else 'gnjq'
     c = CIRCUITS[code]
     motif = ('Dossier de la cour ouvert le %s, %s le 1er décembre 2025.' % (ouverture, 'depuis' if code == 'lexius' else 'avant'))
-    return {'circuit': code, 'libelle': c['libelle'], 'motif': motif, 'questions': [], 'perimetre': c['perimetre'], 'formats': c['formats'],
+    return {'circuit': code, 'libelle': c['libelle'], 'motif': motif, 'questions': [], 'perimetre': c['perimetre'], 'formats': c['formats'], 'portail_url': PORTAIL,
             'restrictions': list(c['restrictions']), 'a_reverifier': list(c['a_reverifier']), 'sources': list(c['sources']),
             'droit_confirme': m['confirme']}
 

@@ -266,8 +266,9 @@ def _carte_actes(desk, a, mid):
     infos = [c.get('motif')] + list(c.get('questions') or [])
     detail = ''
     if c.get('circuit') in A.CIRCUITS:
-        detail = ('<dl class="qb-dl"><div><dt>Périmètre</dt><dd>%s</dd></div><div><dt>Formats</dt><dd>%s</dd></div></dl>%s<p class="ax-muted">À revérifier :</p>%s') % (
-            e(c['perimetre']), e(c['formats']), _liste(c['restrictions']), _liste(c['a_reverifier']))
+        detail = ('<dl class="qb-dl"><div><dt>Périmètre</dt><dd>%s</dd></div><div><dt>Formats</dt><dd>%s</dd></div></dl>%s<p class="ax-muted">À revérifier :</p>%s'
+                  '<p><a class="ax-btn ghost" href="%s" target="_blank" rel="noopener noreferrer">Ouvrir le portail (%s)</a></p>') % (
+            e(c['perimetre']), e(c['formats']), _liste(c['restrictions']), _liste(c['a_reverifier']), e(A.PORTAIL, quote=True), e(c['libelle']))   # 5.6.124
     circuit = ('<div class="qb-circuit" data-qb-circuit="%s"><h3>Circuit du dossier : %s</h3>%s%s<p class="qb-avert">AxiorHub prépare (texte exact, pièces, '
                'confirmation, accusé) ; le dépôt se fait par vous dans le portail. Aucune API, aucun portail piloté, aucun dépôt sans votre geste.</p></div>') % (
         e(c.get('circuit') or '', quote=True), e(c.get('libelle') or 'à déterminer'), _liste(infos), detail)

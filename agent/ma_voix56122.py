@@ -96,12 +96,14 @@ MESSAGES = {
     'ma_voix_modifiee_recharger': 'Votre voix a été modifiée entre-temps : rechargez la page, rien n’a été enregistré.',
     'ma_voix_serveur_injoignable': 'Le serveur Chatterbox ne répond pas. Vérifiez qu’il est démarré (voir le guide d’installation).',
     'ma_voix_serveur_refuse': 'Le serveur Chatterbox a refusé la demande. Vérifiez sa version et le modèle multilingue.',
+    'ma_voix_modele_non_charge': 'Le serveur Chatterbox répond, mais son modèle de voix n’est pas chargé : il refuse les voix en français. '
+                                 'Ouvrez « Installer Chatterbox sur ce poste » : « Réparer » corrige la cause connue ; sinon patientez s’il démarre.',
     'ma_voix_serveur_non_local': 'Le serveur Chatterbox doit être sur ce poste ou sur le réseau du cabinet.',
     'ma_voix_audio_invalide': 'Le serveur Chatterbox a rendu un son illisible.',
     'ma_voix_texte_trop_long': 'Texte trop long pour une seule lecture avec votre voix.',
 }
 STATUTS = {'ma_voix_absente': '404 Not Found', 'ma_voix_modifiee_recharger': '409 Conflict', 'ma_voix_serveur_injoignable': '503 Service Unavailable',
-           'ma_voix_serveur_refuse': '502 Bad Gateway', 'ma_voix_audio_invalide': '502 Bad Gateway'}
+           'ma_voix_serveur_refuse': '502 Bad Gateway', 'ma_voix_modele_non_charge': '502 Bad Gateway', 'ma_voix_audio_invalide': '502 Bad Gateway'}
 
 _DISPO = {}            # (url, nom) -> (instant, prête, cause) : vérification courte, gardée 30 s
 _DISPO_LOCK = threading.Lock()
@@ -289,6 +291,8 @@ def envoyer(desk, owner):
         except Stop as ex:
             if str(ex).split(':')[0] != 'ma_voix_introuvable_serveur':
                 raise
+        if (m.get('langue') or 'fr') != 'en' and _modele_charge(desk) is False:   # 5.6.124 : cause dite, au lieu d'un refus muet
+            raise Stop('ma_voix_modele_non_charge')
         corps, kind = _multipart((('voice_name', nom), ('language', m.get('langue') or 'fr')), 'ma-voix.wav', octets, 'audio/wav')
         _appel(http, 'POST', '/v1/voices', corps, {'Content-Type': kind})
     except Stop as ex:
@@ -435,7 +439,7 @@ def disponible(desk, owner):
     return resultat
 
 
-PANNES = ('ma_voix_serveur_injoignable', 'ma_voix_serveur_refuse', 'ma_voix_introuvable_serveur', 'ma_voix_audio_invalide', 'ma_voix_serveur_non_local')
+PANNES = ('ma_voix_serveur_injoignable', 'ma_voix_serveur_refuse', 'ma_voix_modele_non_charge', 'ma_voix_introuvable_serveur', 'ma_voix_audio_invalide', 'ma_voix_serveur_non_local')
 
 
 def est_panne(erreur):
@@ -540,11 +544,22 @@ def tester(desk, owner):
     return son
 
 
+def _modele_charge(desk):
+    """5.6.124 : ``/health`` du serveur : False si le modèle n'a pas pu se charger (il n'accepte alors que l'anglais), None si inconnu."""
+    try:
+        d = json.loads(_appel(_http(desk, 5), 'GET', '/health', limite=200_000).decode('utf-8', 'replace'))
+    except (Stop, ValueError, AttributeError):
+        return None
+    return bool(d.get('model_loaded')) if isinstance(d, dict) and 'model_loaded' in d else None
+
+
 def serveur(desk):
-    """« Vérifier le serveur » : joignable ou non, sans rien écrire ni envoyer."""
+    """« Vérifier le serveur » : joignable ou non, et modèle chargé (5.6.124), sans rien écrire ni envoyer."""
     try:
         _appel(_http(desk, 5), 'GET', '/v1/voices', limite=2_000_000)
-        return {'ok': True, 'url': url(desk), 'message': 'Le serveur Chatterbox répond.'}
+        if _modele_charge(desk) is False:
+            return {'ok': False, 'url': url(desk), 'error': 'ma_voix_modele_non_charge', 'message': MESSAGES['ma_voix_modele_non_charge']}
+        return {'ok': True, 'url': url(desk), 'message': 'Le serveur Chatterbox répond et son modèle de voix est chargé.'}
     except Stop as ex:
         code = str(ex).split(':')[0]
         return {'ok': False, 'url': url(desk), 'error': code, 'message': MESSAGES.get(code, 'Le serveur Chatterbox ne répond pas.')}

@@ -51,6 +51,17 @@ sont fictifs (dossier `DOS-001`, client `DURAND`, adversaire `MARTIN`, société
 - **Droit canadien hors Québec** : les packs publiés au catalogue signé (fédéral et provinces) apparaissent dans « Packs de droit » avec
   « disponible au catalogue » et un bouton « Télécharger », au lieu d'être invisibles tant qu'ils n'étaient pas installés.
 
+## Voix
+
+- **Choisir la voix de l'assistant** : Paramètres › Voix › « Voix naturelle de l'assistant » propose les voix installées (par exemple
+  Pierre). La voix choisie remplace Brindille pour l'assistant, dans sa langue. Avant, une voix installée n'était utilisée que si le type
+  de voix (homme ou femme) le demandait : sélectionner Pierre ne changeait rien.
+- **« Écouter » une voix naturelle** : le résultat (ou la raison d'un échec) s'affiche à côté du bouton, et non plus sous le tableau.
+- **Ma voix (Chatterbox)** : un serveur Chatterbox peut répondre sans avoir chargé son modèle de voix (cause connue : une bibliothèque
+  récente que son filigrane ne sait plus utiliser) ; il refusait alors les voix en français avec un message trompeur. Désormais :
+  « Vérifier le serveur » et l'envoi le disent clairement ; l'encadré « Installer Chatterbox sur ce poste » propose « Réparer »
+  (administrateur), qui corrige la bibliothèque et redémarre le serveur ; une nouvelle installation n'a plus ce défaut.
+
 ## Version québécoise
 
 - **Montants en dollars** (« 12 000 $ », « 1 200 CAD », « US$ 5,000.00 », « 800 dollars canadiens ») pseudonymisés avant une IA externe
@@ -59,6 +70,12 @@ sont fictifs (dossier `DOS-001`, client `DURAND`, adversaire `MARTIN`, société
   administratif du logement, du travail, du Québec, Tribunal des droits de la personne, avec les 36 districts judiciaires (« Cour
   supérieure (chambre civile), district de Montréal »). Un district inconnu est laissé à confirmer.
 - **Numéros de dossier québécois** (`500-17-123456-241`) relevés comme numéro de l'instance et masqués avant une IA externe.
+- **Registres** : en plus du Registraire des entreprises (REQ) et de Corporations Canada, la fiche du dossier propose le **RDPRM**
+  (hypothèques mobilières, réserves de propriété) et le **Registre foncier du Québec** (numéro de lot gratuit, index des immeubles) :
+  liens officiels, marche à suivre, puis saisie de ce que l'avocat a constaté. Rien n'est consulté ni copié automatiquement (services
+  payants, avec compte, sans API publique).
+- **Dépôt au greffe** : le circuit du dossier (Lexius ou Greffe numérique judiciaire du Québec) propose désormais « Ouvrir le portail ».
+  Le dépôt reste fait par l'avocat lui-même.
 - Sigles québécois (TAL, RLRQ, CNESST, TPS, TVQ…) jamais pris pour des noms. La TPS et la TVQ restent calculées par la facturation
   (depuis la 5.6.120), selon le lieu de fourniture.
 

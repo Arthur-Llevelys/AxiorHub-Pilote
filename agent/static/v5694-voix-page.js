@@ -240,7 +240,10 @@
   // 5.6.118 (lot N5) : « Écouter » une voix naturelle installée (phrase d'exemple fixe du serveur, rien d'autre n'est envoyé)
   const etatVoix = page.querySelector('[data-v118-etat]');
   page.querySelectorAll('[data-v118-ecouter]').forEach(b => b.addEventListener('click', async () => {
-    b.disabled = true; if (etatVoix) etatVoix.textContent = msg('v118_preparation', 'Préparation de l’essai…');
+    // 5.6.124 : le message s'affiche aussi à côté du bouton (la zone d'état commune est sous le tableau, hors de vue)
+    const ligne = b.parentElement && b.parentElement.querySelector('[data-v118-etat-ligne]');
+    const dire = t => { if (etatVoix) etatVoix.textContent = t; if (ligne) ligne.textContent = t; };
+    b.disabled = true; dire(msg('v118_preparation', 'Préparation de l’essai…'));
     try {
       const r = await fetch(meta('axiorhub-prefix') + '/api440/m5689/voix/piper/essai', {method: 'POST', credentials: 'same-origin',
         headers: {'Content-Type': 'application/json', 'X-CSRF-Token': meta('axiorhub-csrf')}, body: JSON.stringify({cle: b.dataset.v118Ecouter})});
@@ -248,8 +251,8 @@
       const url = URL.createObjectURL(await r.blob()), son = new Audio(url);
       son.onended = () => URL.revokeObjectURL(url);
       await son.play();
-      if (etatVoix) etatVoix.textContent = msg('v118_lecture', 'Lecture de l’essai.');
-    } catch (e) { if (etatVoix) etatVoix.textContent = msg('v118_echec', 'Essai impossible : {raison}', {raison: e.message}); }
+      dire(msg('v118_lecture', 'Lecture de l’essai.'));
+    } catch (e) { dire(msg('v118_echec', 'Essai impossible : {raison}', {raison: e.message})); }
     finally { b.disabled = false; }
   }));
   const demarrer = () => { remplir(); if (sectionVariantes && window.axiorhubAvatar) window.axiorhubAvatar.remplir(sectionVariantes); montrer(); };

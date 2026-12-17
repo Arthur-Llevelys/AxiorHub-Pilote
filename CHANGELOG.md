@@ -44,6 +44,10 @@ reprises ici ; seules les grandes étapes le sont.
   texte pour chaque dossier ; désormais une lecture des métadonnées du cabinet, texte des seuls actes récents non suivis, nature retenue
   par version (`_ACTES`), dates mémorisées (`_jour_fichier`). Banc de 400 dossiers et 20 000 documents : 24 s → 0,34 s. Bascule
   « Affichage complet » / « Essentiel » immédiate (`v56121-aujourdhui.js`, choix enregistré en arrière-plan, `keepalive`).
+- Voix : profil `voix_naturelle` (assistant567) honoré en tête par `voix_avatar56118.plan` ; message d'« Écouter » à côté du bouton ;
+  Chatterbox : `SETUPTOOLS` figé (<81, pkg_resources du filigrane resemble-perth, resemble-ai/chatterbox#588), `sante()` (/health),
+  `reparer` (travail de fond : setuptools ajouté, uv sync, redémarrage), `ma_voix_modele_non_charge` dans « Vérifier » et l'envoi.
+- Québec : `registres_qc56120` RDPRM et registre foncier (liens guidés, constats) ; `actes_qc56120.PORTAIL` (Services judiciaires numériques).
 - Produire : carte « Contrat de travail » (`produire56120`, trame `fr_contrat_travail` dans `bibliotheque_droits56108.TEMPLATES56124`,
   questions avec listes de choix par `_q(precisions=...)` appliquées dans `questionnaires56108._enrichir`).
 - Modèle Word : `cabinet_docs33._convertir_pdf` (profil LibreOffice gardé, `portable.tool_env`, `CREATE_NO_WINDOW`, `portable.dll_systeme`

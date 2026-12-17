@@ -10787,6 +10787,8 @@ body:has(#c530[data-u121-presentation=essentiel]) { min-height: 100vh; min-heigh
 .u121 .f120-av-plus { block-size: 2rem; inline-size: 2rem; }
 
 /* trois cartes */
+/* 5.6.124 : bascule « Affichage complet » sur place : blocs d'« Essentiel » repliés, quel que soit leur affichage propre */
+.u121 > [data-u121-replie] { display: none !important; }
 .u121-cartes { display: grid; gap: .875rem; grid-template-columns: repeat(3, minmax(0, 1fr)); min-width: 0; }
 .u121-carte { background: var(--cds-layer-01, var(--ws-surface, #fff)); border: 1px solid var(--cds-border-subtle-01, #e0e0e0); border-radius: .5rem;
   display: flex; flex-direction: column; gap: .5rem; min-height: 11.5rem; min-width: 0; padding: .875rem 1rem .75rem; }

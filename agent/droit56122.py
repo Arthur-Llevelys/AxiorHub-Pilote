@@ -291,7 +291,7 @@ def section_html(desk, prefix, role):
             # 5.6.124 (constat de l'avocat : droit canadien hors Québec introuvable) : un pack publié au catalogue signé mais pas encore
             # installé est montré, avec le lien de téléchargement (rien n'est téléchargé sans l'action de l'administrateur)
             if code in DROITS_TELECHARGEABLES:
-                lien = ('<a class="ax-btn ghost" href="%s">Télécharger</a>' % e(prefix + '/packs-de-droit', quote=True)) if admin else \
+                lien = ('<a class="ax-btn ghost" href="%s">Télécharger</a>' % e(prefix + '/packs-de-droit?pack=' + code, quote=True)) if admin else \
                     '<span class="ax-muted">À télécharger par l’administrateur</span>'
                 lignes += '<tr class="d124-catalogue"><th scope="row">%s</th><td>disponible au catalogue signé (cadrage, à relire)</td><td>%s</td></tr>' % (
                     e(libelle(code)), lien)
