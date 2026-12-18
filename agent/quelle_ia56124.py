@@ -58,6 +58,30 @@ def _lignes_trace(state_dir, job_id):
         return []
 
 
+def _lignes_traces(state_dir, job_ids):
+    """Appels de plusieurs travaux en UNE lecture (mission complexe relue souvent : jamais une ouverture de base par sous-tâche)."""
+    ids = [str(j) for j in job_ids if j][:200]
+    out = {j: [] for j in ids}
+    if not state_dir or not ids:
+        return out
+    path = Path(state_dir) / 'desk.sqlite3'
+    if not path.is_file():
+        return out
+    try:
+        db = sqlite3.connect('file:%s?mode=ro' % path.as_posix(), uri=True, timeout=5)
+        try:
+            rows = db.execute('SELECT job_id,stage,purpose,provider,model,external,notes,status FROM trace_calls480 WHERE job_id IN (%s) ORDER BY id LIMIT 2000'
+                              % ','.join('?' * len(ids)), ids).fetchall()
+        finally:
+            db.close()
+    except sqlite3.Error:
+        return out
+    for row in rows:
+        if len(out.get(str(row[0]), ())) < 80:
+            out.setdefault(str(row[0]), []).append(tuple(row[1:]))
+    return out
+
+
 def _libelle_fonction(purpose, stage):
     try:
         from .ai_gateway import PURPOSES
@@ -69,7 +93,16 @@ def _libelle_fonction(purpose, stage):
     return texte[:1].upper() + texte[1:]
 
 
-def _libelle_connexion(desk, pid):
+def _libelle_connexion(desk, pid, memo=None):
+    if memo is not None and pid in memo:
+        return memo[pid]
+    v = _libelle_connexion_brut(desk, pid)
+    if memo is not None:
+        memo[pid] = v
+    return v
+
+
+def _libelle_connexion_brut(desk, pid):
     try:
         from .ai_gateway import provider_registry
         from .forcages56119 import libelle_connexion
@@ -78,13 +111,16 @@ def _libelle_connexion(desk, pid):
         return str(pid or '')
 
 
-def etapes(desk, job_id):
+def etapes(desk, job_id, lignes=None, memo=None):
     """Une ligne par étape (appels consécutifs identiques regroupés) : ``{fonction, connexion, modele, acces, appels, erreurs}``.
-    ``job_id`` : un travail, ou une liste de travaux (sous-tâches d'une mission complexe, dans l'ordre)."""
+    ``job_id`` : un travail, ou une liste de travaux (sous-tâches d'une mission complexe, dans l'ordre) ; ``lignes`` : appels déjà lus."""
     out = []
-    lignes = [x for j in job_id for x in _lignes_trace(_etat_dir(desk), j)] if isinstance(job_id, (list, tuple)) else _lignes_trace(_etat_dir(desk), job_id)
+    if lignes is None:
+        lu = _lignes_traces(_etat_dir(desk), job_id if isinstance(job_id, (list, tuple)) else [job_id])
+        lignes = [x for j in (job_id if isinstance(job_id, (list, tuple)) else [job_id]) for x in lu.get(str(j), [])]
+    memo = {} if memo is None else memo
     for stage, purpose, provider, model, external, _notes, status in lignes:
-        ligne = {'fonction': _libelle_fonction(purpose, stage), 'connexion': _libelle_connexion(desk, provider), 'modele': str(model or ''),
+        ligne = {'fonction': _libelle_fonction(purpose, stage), 'connexion': _libelle_connexion(desk, provider, memo), 'modele': str(model or ''),
                  'acces': 'externe' if external else 'locale'}
         if out and all(out[-1][k] == ligne[k] for k in ligne):
             out[-1]['appels'] += 1
@@ -163,12 +199,32 @@ def pour_mission(desk, mission):
     return pour_travaux(desk, job_id, forcages56119.lire_mission(desk, mission.get('id'), tous=True))
 
 
-def pour_travaux(desk, job_id, f=None):
+def pour_taches(desk, job_ids):
+    """Mission complexe : ``(bloc de la mission entière, {travail: bloc})`` en UNE lecture du journal ; confidentialité, effort et raison
+    lus une fois (ceux du dernier travail) pour tous les blocs."""
+    ids = [str(j) for j in job_ids if j]
+    if not ids:
+        return None, {}
+    lu = _lignes_traces(_etat_dir(desk), ids)
+    memo, communs = {}, {}
+    tous = [x for j in ids for x in lu.get(j, [])]
+    if not tous:
+        return None, {}
+    communs = {'confidentialite': confidentialite(desk), 'effort': _effort(desk, ids[-1], None), 'raison': _raison(desk, ids[-1], None)}
+    par = {}
+    for j in ids:
+        if lu.get(j):
+            par[j] = pour_travaux(desk, j, None, etapes(desk, j, lu[j], memo), communs)
+    return pour_travaux(desk, ids, None, etapes(desk, ids, tous, memo), communs), par
+
+
+def pour_travaux(desk, job_id, f=None, lignes=None, communs=None):
     """Même bloc pour un travail ou une liste de travaux (mission complexe : toutes ses sous-tâches, ou une seule)."""
-    lignes = etapes(desk, job_id)
+    lignes = etapes(desk, job_id) if lignes is None else lignes
     if not lignes:
         return None
     job_id = job_id[-1] if isinstance(job_id, (list, tuple)) else job_id
+    communs = communs or {}
     externes = any(x['acces'] == 'externe' for x in lignes)
     locales = any(x['acces'] == 'locale' for x in lignes)
     modeles = []
@@ -180,11 +236,11 @@ def pour_travaux(desk, job_id, f=None):
         'titre': 'Quelle IA a travaillé ?',
         'resume': 'Modèle%s utilisé%s : %s.' % ('s' if len(modeles) > 1 else '', 's' if len(modeles) > 1 else '', ', '.join(modeles)),
         'connexion': 'Locale et externe' if externes and locales else ('Externe' if externes else 'Locale (rien n’est sorti du cabinet)'),
-        'confidentialite': confidentialite(desk),
+        'confidentialite': communs.get('confidentialite') or confidentialite(desk),
         'pseudonymisation': ('Appliquée aux envois externes : noms, montants, IBAN et autres identifiants remplacés par des marqueurs.'
                              if externes else 'Sans objet : aucun envoi hors du cabinet.'),
-        'effort': _effort(desk, job_id, f),
-        'raison': _raison(desk, job_id, f),
+        'effort': communs.get('effort') or _effort(desk, job_id, f),
+        'raison': communs.get('raison') or _raison(desk, job_id, f),
         'etapes': [{'texte': '%s : %s%s · %s%s' % (x['fonction'], x['connexion'] + ' · ' if x['connexion'] and x['connexion'] != x['modele'] else '',
                                                    x['modele'] or '—', x['acces'], ' · %d appels' % x['appels'] if x['appels'] > 1 else '')}
                    for x in lignes],

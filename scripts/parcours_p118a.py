@@ -157,6 +157,9 @@ def p118a_acte(banc, s):
 
         # ------------------------------------------------------------------ 3. carte complète
         p.wait_for_selector('#ws-ai-current .r118-carte .r118-elements', timeout=20000)
+        # 5.6.124 : la carte peut être redessinée une dernière fois (la partie « Résultat à valider » se relit à part) : on attend son contenu
+        p.wait_for_function('() => { const c = document.querySelector("#ws-ai-current .r118-carte"); return c && c.innerText.includes("Résultat à valider") && '
+                            'c.innerText.includes("Acte (Word)"); }', timeout=30000)
         p.wait_for_timeout(600)
         texte = O._texte(p)
         for morceau in ('Résultat à valider', 'Acte (Word)', 'Acte (PDF', 'Conditions générales de vente (professionnels)', 'Reste à vérifier',

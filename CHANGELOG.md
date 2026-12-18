@@ -3,7 +3,7 @@
 AxiorHub — créé par Timo RAINIO. Les notes détaillées des versions antérieures à la publication ouverte ne sont pas
 reprises ici ; seules les grandes étapes le sont.
 
-## 5.6.124 (en préparation) — Stabilisation : audit de la 5.6.123 ; IA externe et recherches juridiques pseudonymisées, jamais empêchées ; § B
+## 5.6.124 — Audit de la 5.6.123 ; IA externe et recherches juridiques pseudonymisées, jamais empêchées ; version québécoise ; « Quelle IA a travaillé ? » et relance ; vue en direct du navigateur ; appels de l'assistant ; pilotage de l'ordinateur ; Bland, Finlex, CENDOJ ; PolyTalk et Speakr par boutons
 
 - § B (décision du 18 décembre 2026) : « Quelle IA a travaillé ? » et « Relancer avec une autre IA » sur chaque mission (quelle_ia56124 ;
   effort moyen ou élevé dans les forçages, transmis à Claude et ChatGPT ; nouvelle mission, ancienne gardée et comparée) ; vue en direct du

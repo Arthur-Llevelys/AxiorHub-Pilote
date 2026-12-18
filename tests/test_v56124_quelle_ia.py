@@ -100,6 +100,11 @@ class MissionComplexe(Base):
         self.assertIn('Quelle IA a travaillé ?', html)
         self.assertIn(LOCAL, html)
         self.assertEqual(quelle_ia_html(None), '')
+        tout2, par = Q.pour_taches(self.d, ['9001', '9002', '9999'])     # une lecture pour toute la mission
+        self.assertEqual(tout2['connexion'], 'Locale et externe')
+        self.assertEqual(sorted(par), ['9001', '9002'])
+        self.assertEqual(par['9001']['connexion'], 'Locale (rien n’est sorti du cabinet)')
+        self.assertEqual(Q.pour_taches(self.d, []), (None, {}))
 
 
 class Relance(Base):

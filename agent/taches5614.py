@@ -293,10 +293,10 @@ def get(desk, ident, owner='cabinet', admin=False, prefix=''):
             except Stop:
                 t['mission567'] = None
     try:   # 5.6.124 (lot 8) : « Quelle IA a travaillé ? » pour chaque sous-tâche et pour la mission entière (jamais bloquant)
-        from .quelle_ia56124 import pour_travaux as _quelle_ia124
+        from .quelle_ia56124 import pour_taches as _quelle_ia124   # une seule lecture du journal pour toute la mission
+        m['quelle_ia124'], _par124 = _quelle_ia124(desk, [str(t['job_id']) for t in tasks if t.get('job_id')])
         for t in tasks:
-            t['quelle_ia124'] = _quelle_ia124(desk, str(t['job_id'])) if t.get('job_id') else None
-        m['quelle_ia124'] = _quelle_ia124(desk, [str(t['job_id']) for t in tasks if t.get('job_id')]) if any(t.get('job_id') for t in tasks) else None
+            t['quelle_ia124'] = _par124.get(str(t.get('job_id') or ''))
     except Exception:   # noqa: BLE001
         m['quelle_ia124'] = None
     m['tasks'] = tasks
