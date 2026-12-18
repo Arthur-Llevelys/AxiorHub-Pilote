@@ -98,12 +98,24 @@ def lancer_fournis(desk, acteur):
     return {'job': job, 'message': 'Modèles fournis en cours d’ajout : ils apparaîtront « à relire ».'}
 
 
+def _chemin_long(chemin):
+    """5.6.124 (correctif) : sous Windows, forme étendue ``\\\\?\\`` du dossier parcouru : les modèles fournis (noms longs) installés sous
+    un nom de compte long dépassaient 260 caractères et devenaient « illisibles » quand les chemins longs ne sont pas activés."""
+    texte = str(chemin)
+    if os.name != 'nt' or texte.startswith('\\\\?\\'):
+        return Path(texte)
+    texte = os.path.abspath(texte)
+    if texte.startswith('\\\\'):
+        return Path('\\\\?\\UNC\\' + texte[2:])
+    return Path('\\\\?\\' + texte)
+
+
 def fichiers(chemin):
     """(chemin, nom du sous-dossier) de chaque fichier admissible, dans l'ordre, sans suivre les liens ; fichiers cachés et temporaires
     de Word (« ~$… ») ignorés."""
     from .modeles_cadre56121 import FORMATS_IMPORT
     out = []
-    racine = Path(chemin)
+    racine = _chemin_long(chemin)
     for d, sous, noms in os.walk(racine, followlinks=False):
         sous[:] = sorted(s for s in sous if not s.startswith('.'))
         for n in sorted(noms):
