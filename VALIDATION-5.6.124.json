@@ -1,0 +1,113 @@
+{
+ "version": "5.6.124",
+ "base": "5.6.123",
+ "date_utc": "2026-12-18T00:00:00+00:00",
+ "demande": "5.6.124 : audit de la 5.6.123 d'abord (CalDAV, juridictions et actes, pauses, banc) ; principe de l'avocat (IA externe et recherches juridiques jamais empêchées : annoncées, pseudonymisées, confirmées selon le niveau) ; version québécoise ; corrections signalées (lenteur, import Word, agenda, Unsloth, packs canadiens, voix) ; carte « Contrat de travail » ; puis le § B (décision du 18 décembre 2026 « Inclure le § B ») : « Quelle IA a travaillé ? » et relance, vue en direct du navigateur supervisé, appels de l'assistant vers l'avocat, pilotage de l'ordinateur, Bland par l'API classique, Finlex et CENDOJ, PolyTalk et Speakr par boutons.",
+ "regression": {
+  "command": "scripts/tests-paralleles.py -j 4 (Windows : PYTHONUTF8=1, PYTHONPATH=shim ; Linux : conteneur python:3.12, umask 022)",
+  "platform": "Windows 11 et Linux (Python 3.12) ; GitHub Actions (Ubuntu, Windows, macOS)",
+  "total": 14191,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 269,
+  "remarque": "Validation allégée (règle en vigueur depuis la 5.6.113). Suite complète Linux sur le code final ; modules touchés relancés sous Windows après chaque lot (4 528 tests pour le § B). GitHub : suites principale et depuis l'archive (essai 5427e3d = dev 68cab29, run 50214507660)."
+ },
+ "lots": [
+  {
+   "id": "AUDIT",
+   "titre": "Audit de la 5.6.123 (B123-01 à 13) : secrets CalDAV par compte, redirections, droit d'écriture à trois états ; juridictions composées, actes simples ou complexes, blancs bloquants ; pauses cumulées ; banc arrêté proprement",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (faux serveurs CalDAV) ; parcours"
+  },
+  {
+   "id": "PRINCIPE",
+   "titre": "IA externe possible en mode local strict (avertissement, montants pseudonymisés, clic au-delà du niveau 2) ; recherches juridiques pseudonymisées et envoyées",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires"
+  },
+  {
+   "id": "QUEBEC",
+   "titre": "Montants en dollars masqués, tribunaux et numéros de dossier québécois, RDPRM et registre foncier, portail du Greffe numérique",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P121qa"
+  },
+  {
+   "id": "CORRECTIONS",
+   "titre": "Aujourd'hui rapide (24 s → 0,34 s sur 400 dossiers), import Word, événement d'agenda illisible écarté, carte IA locale, packs canadiens visibles, voix naturelle de l'assistant, Chatterbox réparable",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P121u, P108g",
+   "manque": "import Word et Chatterbox à vérifier sur le poste de l'avocat"
+  },
+  {
+   "id": "CONTRAT-TRAVAIL",
+   "titre": "Carte « Contrat de travail » (formulaire complet, références du Code du travail relues)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires"
+  },
+  {
+   "id": "QUELLE-IA",
+   "titre": "« Quelle IA a travaillé ? » (modèle par étape, connexion, confidentialité, pseudonymisation, effort, raison) et « Relancer avec une autre IA » (nouvelle mission, ancienne gardée et comparée)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P120p"
+  },
+  {
+   "id": "VUE-DIRECTE",
+   "titre": "Vue en direct du navigateur supervisé (jeton court, gestes seulement main acquittée, jamais dans un champ secret) ; outil Open WebUI qui confie une tâche au navigateur",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (protocole simulé) ; parcours P121e",
+   "manque": "essai réel sur un poste"
+  },
+  {
+   "id": "APPELS",
+   "titre": "Appels de l'assistant vers l'avocat (mission bloquée, briefing du matin) : mode discret par code, anti-doublon, transcription sans audio ; contrat Fonoster et noyau du pont",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; pont simulé",
+   "manque": "adaptateur de la session vocale de Fonoster à écrire avec la ligne SIP du cabinet"
+  },
+  {
+   "id": "PILOTAGE",
+   "titre": "Pilotage de l'ordinateur activé : réglage par personne, arrêt d'urgence du cabinet, panneau natif, désignation de la cible sous Windows (pywinauto figé)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; installateur Windows construit avec pywinauto",
+   "manque": "essais réels sur Windows, Ubuntu et macOS"
+  },
+  {
+   "id": "BLAND",
+   "titre": "Bland par l'API classique quand l'adresse MCP est bloquée (liste d'outils fermée, mêmes confirmations)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (faux HTTP)",
+   "manque": "essai avec la clé de l'avocat"
+  },
+  {
+   "id": "FINLEX-CENDOJ",
+   "titre": "Synchronisation Finlex ; recherche CENDOJ par les pages officielles (désactivée par défaut)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (réponses simulées)",
+   "manque": "CENDOJ non éprouvé sur le site réel"
+  },
+  {
+   "id": "POLYTALK-SPEAKR",
+   "titre": "PolyTalk et Speakr installés par boutons (demande, lanceur root, empreintes) ; Réunions avec intervenants renommables",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (Docker et services simulés)",
+   "manque": "non qualifiés : « Bientôt disponible » jusqu'à l'essai réel sur le serveur"
+  }
+ ],
+ "linux": "Suite complète dans un conteneur Python 3.12 sur le code final : 14191 tests, 0 échec(s). GitHub Actions (Ubuntu), essai 5427e3d = dev 68cab29, run 50214507660 : suites principale et depuis l'archive, migrations sous root, horloges et tests de l'ExApp.",
+ "navigateur": "Banc complet sous Chromium dans GitHub Actions (run 50214507660) ; parcours touchés rejoués sous Edge sur le poste.",
+ "paquets": "Paquets Windows et macOS (Apple Silicon et Intel) construits et démarrés par GitHub Actions (run 50214507660) ; paquets .deb (serveur et poste), installateur et archive Windows construits localement, empreintes vérifiées.",
+ "changements_de_comportement": [
+  "En mode local strict, une IA externe choisie explicitement reste possible : texte pseudonymisé (montants compris), confirmation au-delà du niveau 2.",
+  "Les recherches juridiques automatiques partent pseudonymisées (noms, montants, IBAN, dates précises), avec la mention de ce qui a été masqué.",
+  "La voix de l'assistant peut être choisie parmi les voix naturelles installées (elle ne suit plus seulement l'avatar).",
+  "CENDOJ est désactivé par défaut ; Finlex est à activer par un administrateur.",
+  "Le pilotage de l'ordinateur et les appels de l'assistant sont désactivés par défaut, à autoriser par chaque personne."
+ ],
+ "limites": [
+  "Appels à l'avocat : adaptateur vocal de Fonoster non écrit (ligne SIP réelle nécessaire).",
+  "Pilotage de l'ordinateur : désignation de la cible écrite pour Windows ; Ubuntu et macOS à qualifier lors des essais réels.",
+  "PolyTalk et Speakr : « Bientôt disponible » (empreinte de l'archive PolyTalk et digests des images de base à relever sur le serveur).",
+  "CENDOJ, Bland par l'API classique, vue en direct : essayés contre des services simulés seulement.",
+  "Commandes de l'IA des éditeurs Craft toujours désactivées."
+ ]
+}
