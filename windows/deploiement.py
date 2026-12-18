@@ -224,6 +224,23 @@ def stop_running():
 # 5.6.102 : juste après l'extraction, l'antivirus (Windows Defender) ou l'indexation peut garder quelques secondes un verrou sur
 # les exécutables tout juste écrits ; le renommage échoue alors en WinError 5 (accès refusé) ou 32 (fichier utilisé). On réessaie
 # avec une attente croissante (environ 10 s au total) avant d'abandonner proprement, la version installée restant en place.
+def chemin_long(path):
+    """5.6.124 (correctif) : forme étendue ``\\\\?\\`` d'un chemin Windows, pour les opérations sur fichiers de l'installation.
+
+    Sans elle, Windows refuse tout chemin de plus de 260 caractères tant que les chemins longs ne sont pas activés (réglage
+    LongPathsEnabled, désactivé par défaut) : avec un nom de compte long, la copie des modèles fournis (noms longs, accentués)
+    échouait (« [Errno 2] No such file or directory »). Les raccourcis et le registre gardent le chemin ordinaire. Hors Windows,
+    le chemin est rendu tel quel."""
+    if os.name != 'nt':
+        return Path(path)
+    text = os.path.abspath(str(path))
+    if text.startswith('\\\\?\\'):
+        return Path(text)
+    if text.startswith('\\\\'):
+        return Path('\\\\?\\UNC\\' + text[2:])
+    return Path('\\\\?\\' + text)
+
+
 RENAME_DELAYS = (0.25, 0.5, 1.0, 1.5, 2.0, 2.25, 2.5)
 _LOCK_WINERRORS = (5, 32)
 
@@ -275,7 +292,11 @@ def install(archive, version, root=None, desktop=True, startup=False, shortcuts=
     say('Arrêt d’une version en cours…')
     stop_running()
     target = root / ('app-' + version)
-    staging = Path(tempfile.mkdtemp(prefix='.installation-', dir=str(root)))
+    # 5.6.124 (correctif) : copie, mise en place et retrait des anciennes versions en chemins étendus (plus de limite de 260 caractères) ;
+    # les restes d'une installation interrompue (dossiers temporaires « .installation-* » de l'installateur) sont d'abord retirés
+    for reste in root.glob('.installation-*'):
+        shutil.rmtree(chemin_long(reste), ignore_errors=True)
+    staging = Path(tempfile.mkdtemp(prefix='.installation-', dir=str(chemin_long(root))))
     try:
         say('Copie des fichiers…')
         with zipfile.ZipFile(archive) as z:
@@ -287,12 +308,12 @@ def install(archive, version, root=None, desktop=True, startup=False, shortcuts=
         inner = staging / APP if (staging / APP / GUI_EXE).is_file() else staging
         if not (inner / GUI_EXE).is_file():
             raise ValueError('archive_incomplete')
-        _put_in_place(inner, target)   # 5.6.102 : réessais sur verrou passager (antivirus)
+        _put_in_place(inner, chemin_long(target))   # 5.6.102 : réessais sur verrou passager (antivirus)
     finally:
         shutil.rmtree(staging, ignore_errors=True)
     for old in root.glob('app-*'):
         if old != target:
-            shutil.rmtree(old, ignore_errors=True)
+            shutil.rmtree(chemin_long(old), ignore_errors=True)
     (root / 'version.txt').write_text(version + '\n', encoding='utf-8')
     exe = target / GUI_EXE
     icon = install_icon(target, root)   # 5.6.114 (B2) : icône hors du dossier de version
@@ -318,7 +339,7 @@ def install(archive, version, root=None, desktop=True, startup=False, shortcuts=
             from windows import marque
             marque.notify_shell()
     if registry:
-        write_registry(root, version, exe, _size_kb(target))
+        write_registry(root, version, exe, _size_kb(chemin_long(target)))
         write_protocol(exe)   # 5.6.97 (A05) : liaison ChatGPT demandée par le serveur du cabinet
     say('Installation terminée.')
     return exe
@@ -374,7 +395,7 @@ def uninstall(root=None, purge_data=False, shortcuts=True, registry=True, detach
                          creationflags=NO_WINDOW | getattr(subprocess, 'DETACHED_PROCESS', 0), close_fds=True)
     else:
         for t in targets:
-            shutil.rmtree(t, ignore_errors=True)
+            shutil.rmtree(chemin_long(t), ignore_errors=True)   # 5.6.124 (correctif) : chemins longs
     return targets
 
 

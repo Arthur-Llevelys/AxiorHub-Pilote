@@ -1,0 +1,33 @@
+{
+ "version": "5.6.125",
+ "base": "5.6.124",
+ "date_utc": "2026-12-18T00:00:00+00:00",
+ "demande": "5.6.125 : version corrective de la 5.6.124 (décision de l'avocat du 18 décembre 2026 « Corrective 5.6.125 ») : l'installateur Windows s'arrêtait chez un testeur (nom de compte long, chemins longs non activés) sur « [Errno 2] No such file or directory » pendant la copie d'un modèle fourni dont le chemin dépassait 260 caractères.",
+ "regression": {
+  "command": "scripts/tests-paralleles.py -j 4 (Windows : PYTHONUTF8=1, PYTHONPATH=shim ; Linux : conteneur python:3.12, umask 022)",
+  "platform": "Windows 11 et Linux (Python 3.12) ; GitHub Actions (Ubuntu, Windows, macOS)",
+  "total": 14195,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 270,
+  "remarque": "Validation allégée (règle en vigueur depuis la 5.6.113). Suite complète Linux sur le code final ; modules touchés relancés sous Windows (installation Windows, modèles, numéro de version). GitHub : suites principale et depuis l'archive (essai 7903ef3 = dev e0a5e37, run 50284192343)."
+ },
+ "lots": [
+  {
+   "id": "CHEMINS-LONGS",
+   "titre": "Installation Windows au-delà de 260 caractères : copie, mise en place, retrait des anciennes versions, désinstallation et restes d'installation interrompue en forme étendue des chemins (windows/deploiement.chemin_long) ; lecture des modèles fournis et du dossier des modèles du cabinet au-delà de 260 caractères (dossier_modeles56122._chemin_long)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (test_v56124_chemins_longs) ; installateur 5.6.125 réel lancé en mode silencieux sur un dossier d'essai profond (11 156 fichiers, chemin le plus long : 366 caractères)",
+   "manque": "essai sur un poste aux chemins longs désactivés (réglage du testeur) : le poste de construction les a activés"
+  }
+ ],
+ "linux": "Suite complète dans un conteneur Python 3.12 sur le code final : 14195 tests, 0 échec(s). GitHub Actions (Ubuntu), essai 7903ef3 = dev e0a5e37, run 50284192343 : suites principale et depuis l'archive, migrations sous root, horloges et tests de l'ExApp.",
+ "navigateur": "Banc complet sous Chromium dans GitHub Actions (run 50284192343) ; aucun écran modifié.",
+ "paquets": "Paquets Windows et macOS (Apple Silicon et Intel) construits et démarrés par GitHub Actions (run 50284192343) ; paquets .deb (serveur et poste), installateur et archive Windows construits localement, empreintes vérifiées.",
+ "changements_de_comportement": [
+  "L'installateur Windows retire les dossiers « .installation-* » laissés par une installation interrompue."
+ ],
+ "limites": [
+  "Les limites de la 5.6.124 restent valables (VALIDATION-5.6.124.json, rangé dans docs/historique/validations)."
+ ]
+}
