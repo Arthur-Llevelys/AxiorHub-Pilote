@@ -69,7 +69,7 @@ def pilotage_html(desk, owner, role):
             'Échap ou ARRÊTER à tout moment ; l’arrêt d’urgence coupe le pilotage pour tout le cabinet. %s</p>%s'
             '<form data-a124-form="pilotage/regler" class="a124-form">%s <button class="ax-btn ghost" type="submit">Enregistrer</button></form>'
             '<p><button type="button" class="ax-btn" data-a124-action="pilotage/ouvrir"%s>Ouvrir le panneau de pilotage</button> '
-            '<button type="button" class="ax-btn" style="background:#a02228;color:#fff" data-a124-action="pilotage/arret">Arrêt d’urgence</button> '
+            '<button type="button" class="ax-btn a124-arret" data-a124-action="pilotage/arret">Arrêt d’urgence</button> '
             '<span class="ax-muted" data-a124-etat aria-live="polite"></span></p></section>') % (
         e(v['essais']), arret, _case('actif', 'Autoriser l’assistant à piloter mon ordinateur', v['actif']),
         '' if v['actif'] and not v['arret'] else ' disabled')
