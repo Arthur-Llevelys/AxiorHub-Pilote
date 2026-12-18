@@ -480,8 +480,6 @@ def _ligne(cfg):
 
 def _traiter(desk, env, essai=False):
     cfg = _cfg(desk)
-    if not cfg.get('telephone_enabled') or not cfg.get('administrative_scope_approved'):
-        raise Stop('accueil_non_active')
     if moteur(cfg) != 'fonoster':
         raise Stop('accueil_moteur_autre')
     if env.get('REQUEST_METHOD') != 'POST':
@@ -509,6 +507,17 @@ def _traiter(desk, env, essai=False):
     genre = data.get('type')
     if genre == 'enregistrement' or data.get('enregistrement') or data.get('enregistrer'):
         raise Stop('enregistrement_refuse')
+    # 5.6.124 (lot 1) : appels de l'assistant VERS l'avocat (mission bloquée, briefing du matin) : ordres à passer et déroulé, même contrat
+    # signé ; ils ne dépendent pas de l'accueil téléphonique des appelants (réglage à part, par personne : ``appels_avocat56124``)
+    if genre == 'sortants':
+        from .appels_avocat56124 import sortants
+        return jeton, {'version': VERSION_CONTRAT, 'appels': sortants(desk), 'enregistrement': False}
+    if genre in ('appel', 'saisie') and data.get('sens') == 'sortant':
+        from .appels_avocat56124 import derouler
+        return jeton, {'version': VERSION_CONTRAT, 'appel': _texte(data.get('appel'), 200), 'enregistrement': False,
+                       'actions': derouler(desk, data, jeton)}
+    if not cfg.get('telephone_enabled') or not cfg.get('administrative_scope_approved'):
+        raise Stop('accueil_non_active')
     if genre == 'ligne':
         return jeton, {'version': VERSION_CONTRAT, 'ligne': _ligne(cfg), 'enregistrement': False}
     if genre == 'fin':

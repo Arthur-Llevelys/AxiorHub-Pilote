@@ -411,6 +411,9 @@ def allowed(role, method, path, action=''):
     if api.startswith('m56122/socle/'):   # 5.6.122 (AD6) : socle et fonctions activées (administrateur)
         from .socle56122 import allowed as allowed56122soc
         return allowed56122soc(role, method, api)
+    if api.startswith('m56124/'):   # 5.6.124 (lots 1 et 2) : chacun ses appels et son pilotage ; arrêt d'urgence (tous) ; levée (administrateur, relu)
+        from .assistant_web56124 import allowed as allowed56124as
+        return allowed56124as(role, method, api)
     if api.startswith('m56123/chatterbox/'):   # 5.6.123 : serveur Chatterbox de « Ma voix » (administrateur ; démarrer, arrêter : avocat aussi)
         from .chatterbox_poste56123 import allowed as allowed56123cbx
         return allowed56123cbx(role, method, api)

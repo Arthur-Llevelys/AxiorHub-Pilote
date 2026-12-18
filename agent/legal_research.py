@@ -38,9 +38,11 @@ OFFICIAL_HOSTS=(
 )
 PROVIDERS=('openlegal','openlegi','goodlegal','pappers')   # historique (anciennes configurations) ; voir registre5634
 def _known(provider):
-    """5.6.34 (B06) : registre partagé — catalogue MCP récent ET identifiants historiques."""
+    """5.6.34 (B06) : registre partagé — catalogue MCP récent ET identifiants historiques.
+    5.6.124 (lot 4) : plus l'adaptateur intégré du CENDOJ (Espagne, pages officielles de recherche)."""
     from .registre5634 import known
-    return known(provider)
+    from .cendoj56124 import PROVIDER as _CENDOJ
+    return known(provider) or str(provider or '').strip().lower()==_CENDOJ
 
 
 GENERAL={'id':'','client_name':'','aliases':[],'references':[],'correspondents':[],'path':''}
@@ -518,8 +520,14 @@ def research(desk,args,provider_runner=None,official_fetcher=None):
     desk.db.execute('UPDATE legal_research_queries_v240 SET status=? WHERE id=?',('running',qid));desk.db.commit()
     leads=[];errors=[]
     from .selection_sources5697 import motif_juridique,selectionner
-    choix=selectionner(desk,requested) if provider_runner is None else None   # 5.6.97 (B02) : sources choisies avant l'appel
+    from . import cendoj56124   # 5.6.124 (lot 4) : CENDOJ, hors registre ; ses contrôles (local strict, politique, pseudonymisation) sont dans le module
+    autres=[n for n in requested if n!=cendoj56124.PROVIDER]
+    choix=selectionner(desk,autres) if provider_runner is None and autres else None   # 5.6.97 (B02) : sources choisies avant l'appel
     for name in requested:
+        if name==cendoj56124.PROVIDER and provider_runner is None:
+            try:leads.extend(_clean_leads(name,cendoj56124.lignes(desk,anonymous,limit,owner=getattr(desk,'mission_owner567','')),limit))
+            except Stop as ex:errors.append({'provider':name,'error':str(ex).split(':')[0]})
+            continue
         motif=motif_juridique(desk,anonymous,name)   # 5.6.123 : local strict : base de droit public et requête générique seulement
         if motif:
             errors.append({'provider':name,'error':motif});continue

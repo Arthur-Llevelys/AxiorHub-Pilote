@@ -32,6 +32,9 @@ STATIC.update(_statiques5694())
 STATIC.update({'/static/v5698-fiche.js': 'text/javascript'})   # 5.6.98 : fiche du dossier (sous-onglets Fichiers, confirmation d'un retrait)
 STATIC.update({'/static/v56118-moteur.js': 'text/javascript'})   # 5.6.118 (lot E4) : « Refuser » de 3 s avant l'envoi (outils d'Unsloth)
 STATIC.update({'/static/v56124-parametres.js': 'text/javascript'})   # 5.6.124 : liens « aller à » de Paramètres (carte IA locale)
+STATIC.update({'/static/v56124-vue-directe.js': 'text/javascript'})
+STATIC.update({'/static/v56124-assistant.js': 'text/javascript'})
+STATIC.update({'/static/v56124-polytalk.js': 'text/javascript'})   # 5.6.124 (lot 5) : phrase d'essai de PolyTalk (micro)   # 5.6.124 (lots 1 et 2) : « M'appeler » et « Pilotage de l'ordinateur »   # 5.6.124 (lot 3) : vue en direct du navigateur supervisé
 STATIC.update({'/static/v56118-routines.js': 'text/javascript'})   # 5.6.118 : « Consulter » dans le bandeau des routines d'Aujourd'hui
 STATIC.update({'/static/v56119-versions.js': 'text/javascript', '/static/v56119-versions.css': 'text/css'})   # 5.6.119 (lot C, C2) : « Comparer avec une autre date »
 STATIC.update({'/static/v56119-service-public.js': 'text/javascript', '/static/v56119-sources.css': 'text/css'})   # 5.6.119 (lot C, C3 et C7) : coordonnées de la juridiction (Service-Public), registres étrangers, Service-Public dans Paramètres › Sources
@@ -1408,6 +1411,9 @@ def api(env, desk, auth, prefix, name, args, method):
     if name.startswith('m56117/pieces/'):   # 5.6.117 (lot H) : pièces au soutien d'un acte — carte de la demande, tableau (GET) ; dossier, acte, modifier, IA, valider, rouvrir, produire 202 (POST, CSRF, 404 neutre, 409 version, no-store)
         from . import pieces56117
         return pieces56117.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56124/'):   # 5.6.124 (lots 1 et 2) : appels de l'assistant vers l'avocat ; pilotage de l'ordinateur (POST, CSRF)
+        from . import assistant_web56124
+        return assistant_web56124.api(env, desk, auth, prefix, name, args, method)
     if name.startswith('m56123/chatterbox/'):   # 5.6.123 : Chatterbox de « Ma voix » — état (GET) ; préparer, installer, démarrer, arrêter (POST, CSRF)
         from . import chatterbox_poste56123
         return chatterbox_poste56123.api(env, desk, auth, prefix, name, args, method)

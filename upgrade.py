@@ -556,6 +556,8 @@ def upgrade(source, base=BASE, config=CONFIG, state=STATE, quiesce=None, systemd
         receipt['docassemble_control']=_docassemble_pilotage(release,systemd) if Path(base)==BASE and systemd is not None else None
         # 5.6.121 (lot SG) : pilotage de DocuSeal depuis Paramètres › Connexions, installé sans commande à taper
         receipt['docuseal_control']=_docuseal_pilotage(release,systemd) if Path(base)==BASE and systemd is not None else None
+        receipt['polytalk_control']=_pilotage124('polytalk',release,systemd) if Path(base)==BASE and systemd is not None else None   # 5.6.124 (lot 5)
+        receipt['speakr_control']=_pilotage124('speakr',release,systemd) if Path(base)==BASE and systemd is not None else None   # 5.6.124 (lot 6)
         atomic(receipt_path(base),json.dumps(receipt).encode(),0,0,0o600)
         switch(base,release)
         print('Mise à jour directe %s → %s terminée. Configuration, secrets, dossiers, index et état conservés.' % (old.name, VERSION))
@@ -674,6 +676,21 @@ def _docuseal_pilotage(release, systemd):
         return m.installer_pilotage(release,systemd=systemd)
     except (OSError,m.Refus) as exc:
         print('Pilotage de DocuSeal non installé (%s)'%type(exc).__name__);return {'erreur':type(exc).__name__}
+
+def _pilotage124(nom, release, systemd):
+    """5.6.124 (lots 5 et 6) : lanceur root et unités de demande de PolyTalk (``nom='polytalk'``) ou de Speakr (``'speakr'``), comme DocuSeal.
+    Un échec n'arrête jamais la mise à jour ; rien n'est installé côté PolyTalk ni Speakr (boutons des Paramètres, après qualification)."""
+    import importlib.util
+    libelle={'polytalk':'PolyTalk','speakr':'Speakr'}[nom]
+    try:
+        spec=importlib.util.spec_from_file_location('c124_'+nom,str(Path(release)/('configure-%s-serveur.py'%nom)))
+        m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+    except (OSError,ImportError,SyntaxError) as exc:
+        print('Pilotage de %s non installé (%s)'%(libelle,type(exc).__name__));return {'erreur':type(exc).__name__}
+    try:
+        return m.installer_pilotage(release,systemd=systemd)
+    except (OSError,getattr(m,'Refus',OSError)) as exc:
+        print('Pilotage de %s non installé (%s)'%(libelle,type(exc).__name__));return {'erreur':type(exc).__name__}
 
 @contextmanager
 

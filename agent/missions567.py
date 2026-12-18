@@ -981,7 +981,7 @@ def _courriel122(desk, row):
         res['apercu'] = apercu(corps)
 
 
-def get(desk, ident, owner='cabinet', admin=False, prefix=''):
+def get(desk, ident, owner='cabinet', admin=False, prefix='', comparer=True):
     row = _row(desk, ident, owner, admin)
     if not row['job_id'] and row['state'] in ('creating','error'):
         _rattacher(desk, row)
@@ -1066,7 +1066,12 @@ def get(desk, ident, owner='cabinet', admin=False, prefix=''):
             from .choix_modele56109 import appels_mission as _appels56109
             row['appels_ia'] = _appels56109(desk.c['state_dir'], job['id'])   # 5.6.109 (lot T) : par appel : modèle, choix fixé ou non, taille transmise, contexte écarté
             from .data_policy5689 import synthese_mission
-            row['synthese_donnees'] = synthese_mission(desk, job['id'])   # 5.6.89 : Données utilisées, Services destinataires, Limites
+            row['synthese_donnees'] = synthese_mission(desk, job['id'])
+            try:   # 5.6.124 (lot 8) : « Quelle IA a travaillé ? » visible, sans détail technique ; jamais bloquant pour la carte
+                from .quelle_ia56124 import pour_mission as _quelle_ia124
+                row['quelle_ia124'] = _quelle_ia124(desk, row)
+            except Exception:   # noqa: BLE001
+                row['quelle_ia124'] = None   # 5.6.89 : Données utilisées, Services destinataires, Limites
             if state == 'suspended':   # 5.6.97 (B10) : projection seulement ; la mission reste « en attente » en base et reprend avec son travail
                 row['suspension'] = _suspension(desk, job)
             elif state != row['state']:
@@ -1116,6 +1121,14 @@ def get(desk, ident, owner='cabinet', admin=False, prefix=''):
         row['delegation56118'] = delegation_carte(desk, row)
     except Exception:   # noqa: BLE001
         row['delegation56118'] = None
+    try:   # 5.6.124 (lot 8) : relance possible (même consigne, mêmes pièces) et liens entre l'original et ses relances, pour comparer
+        from .quelle_ia56124 import _relancable, liens as _liens124
+        row['relance124'] = {'possible': _relancable(row) and row['state'] not in ACTIVE, **_liens124(desk, row['id'])}
+        if comparer and row['relance124']['relance_de']:   # résultat d'origine montré à côté de la relance (un seul niveau)
+            from .quelle_ia56124 import pour_comparer
+            row['relance124']['origine'] = pour_comparer(get(desk, row['relance124']['relance_de'], owner, admin, prefix, comparer=False))
+    except Exception:   # noqa: BLE001
+        row['relance124'] = None
     row['verifie_a'] = desk.now()
     row.pop('fingerprint', None)
     return row
@@ -1259,6 +1272,9 @@ def control(desk, data, owner='cabinet', admin=False, fond=False):
                 pass   # travail déjà terminé : seule la mission est close
         desk.db.execute("UPDATE missions_v567 SET state='cancelled',updated=? WHERE id=?", (desk.now(), row['id']))
         desk.db.commit()
+    elif action == 'relancer':   # 5.6.124 (lot 8) : « Relancer avec une autre IA » : NOUVELLE mission, l'ancienne reste telle quelle
+        from .quelle_ia56124 import relancer
+        return relancer(desk, current, data, owner, _role(desk, owner), admin)
     elif action == 'hide':   # 5.6.36 : retirée de la liste (rien n'est effacé : historique et projets conservés)
         if current['state'] in ACTIVE or current['state'] == 'suspended':   # 5.6.97 (B10) : un travail suspendu reprendra
             raise Stop('mission_active_a_annuler_dabord')

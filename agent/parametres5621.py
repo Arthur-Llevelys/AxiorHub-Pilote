@@ -400,7 +400,7 @@ def _ia(desk, auth, prefix, env, cap):
     try:   # 5.6.113 (lot 10) : traduction en direct, essai PolyTalk (désactivée par défaut ; installation par commande d'administration)
         from .traduction56113 import reglage_html as _traduction113
         from .web567 import actor as _actor113t
-        body += _section(_traduction113(desk, _actor113t(env)[1]))
+        body += _section(_traduction113(desk, _actor113t(env)[1], prefix))   # 5.6.124 (lot 5) : adresse absolue du script de la phrase d'essai
     except Exception:   # noqa: BLE001 — la rubrique reste utilisable
         pass
     try:   # 5.6.102 (lot M) : « Pilote dans la messagerie instantanée » (réglage du cabinet, activé par défaut)
@@ -445,6 +445,17 @@ def _voix(desk, auth, prefix, env, cap):
         body += _section(_ma_voix122(desk, prefix, *actor(env)))
     except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
         body += _section('<section class="ax-card" id="v122-ma-voix"><h2>Ma voix (voix clonée)</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
+    try:   # 5.6.124 (lots 1 et 2) : « M'appeler » (briefing, mission bloquée) et « Pilotage de l'ordinateur » (arrêt d'urgence)
+        from .assistant_web56124 import section_html as _assistant124
+        body += _section(_assistant124(desk, prefix, *actor(env)))
+    except Exception:   # noqa: BLE001 — la rubrique reste utilisable
+        pass
+    if actor(env)[1] == 'administrateur':
+        try:   # 5.6.124 (lot 6) : Réunions — Speakr installé par boutons (intervenants identifiés)
+            from .speakr_serveur56124 import section_html as _speakr124
+            body += _section(_speakr124(desk))
+        except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
+            body += _section('<section class="ax-card" id="speakr56124"><h2>Réunions : intervenants identifiés (Speakr)</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
     try:   # 5.6.111 (lot U, B6) : « Précontrôle du poste », juste avant la dictée : ce qui manque (moteur, Visual C++, libgomp1, micro, lecteur)
         from .precontrole56111 import section_html as _precontrole111
         body += _section(_precontrole111(desk, prefix, actor(env)[1]))

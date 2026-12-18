@@ -1798,7 +1798,7 @@ def _carte56117(desk, pid, redirect=''):
 
 PAYS_FILTRES = (('GB', 'Royaume-Uni'), ('CA', 'Canada'), ('CA-QC', 'Québec'), ('DE', 'Allemagne'), ('ES', 'Espagne'), ('US', 'États-Unis'))
 MODES_SITE = {'navigateur': 'Compte, ou consultation sur le site', 'a_qualifier': 'Contrat ou accès à qualifier', 'formats_publics': 'Textes publics (fonds de Sources juridiques)',
-              'api': 'API publique'}
+              'api': 'API publique', 'pages_officielles': 'Pages officielles de recherche (pistes à relire)'}   # 5.6.124 (lot 4) : CENDOJ
 
 
 def _services_etrangers_html(prefix, fam, pays):

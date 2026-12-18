@@ -3,7 +3,18 @@
 AxiorHub — créé par Timo RAINIO. Les notes détaillées des versions antérieures à la publication ouverte ne sont pas
 reprises ici ; seules les grandes étapes le sont.
 
-## 5.6.124 (en préparation) — Stabilisation : audit de la 5.6.123 ; IA externe et recherches juridiques pseudonymisées, jamais empêchées
+## 5.6.124 (en préparation) — Stabilisation : audit de la 5.6.123 ; IA externe et recherches juridiques pseudonymisées, jamais empêchées ; § B
+
+- § B (décision du 18 décembre 2026) : « Quelle IA a travaillé ? » et « Relancer avec une autre IA » sur chaque mission (quelle_ia56124 ;
+  effort moyen ou élevé dans les forçages, transmis à Claude et ChatGPT ; nouvelle mission, ancienne gardée et comparée) ; vue en direct du
+  navigateur supervisé (vue_directe56124 : Page.startScreencast à la demande, jeton court, gestes seulement main acquittée, jamais dans un
+  champ secret) ; appels de l'assistant vers l'avocat (appels_avocat56124 : contrat Fonoster « sortants » et « sens: sortant », mode discret
+  par code, anti-doublon, transcription sans audio ; pont : appels_sortants, passer) ; pilotage de l'ordinateur activé (pilotage56124 :
+  réglage par personne, arrêt d'urgence du cabinet, panneau natif lancé sur le poste, désignation de la cible sous Windows) ; Bland par l'API
+  classique quand l'adresse MCP est bloquée (bland_rest56124, liste d'outils fermée, mêmes garde-fous) ; Finlex synchronisé et CENDOJ
+  (cendoj56124, désactivé par défaut) ; PolyTalk par boutons (polytalk_serveur56124, configure-polytalk-serveur.py) et Speakr pour les
+  Réunions (speakr_serveur56124, speakr56124, configure-speakr-serveur.py, intervenants renommables), non qualifiés (« Bientôt
+  disponible ») ; test horaire d'Ordalie rendu indépendant de minuit.
 
 - Agendas CalDAV (audit B123-01, 02, 03, 08, 09, 10) : un secret par compte référencé par ses agendas ; déconnexion qui supprime toutes les
   copies ; redirections limitées à la même origine (exception iCloud) ; droit d'écriture à trois états ; agendas disparus désactivés après

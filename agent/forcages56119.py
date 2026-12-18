@@ -74,6 +74,9 @@ LIBELLES_TYPES = {'ollama': 'Ollama', 'openai': 'OpenAI', 'mistral': 'Mistral', 
 ORIGINE = 'choisi par l’utilisateur'
 # 5.6.122 : bouton « Réfléchir » du composeur (réflexion approfondie pour cette mission : plus lent)
 LIGNE_REFLEXION = 'Réflexion approfondie demandée'
+EFFORTS = {'moyen': 'moyen', 'eleve': 'élevé'}   # 5.6.124 (lot 8) : « Relancer avec une autre IA »
+EFFORT_FOURNISSEUR = {'moyen': 'medium', 'eleve': 'high'}   # paramètre « effort » de Claude et de ChatGPT
+TYPES_EFFORT = ('anthropic', 'chatgpt')
 RESERVE_REFLEXION = 4096                   # jetons de sortie ajoutés pour la réflexion du modèle (au moins le budget de la réponse)
 TITRE_REFLECHIR = 'Réflexion approfondie pour une instruction complexe : plus lent'
 TABLE = 'missions_forcages56119'
@@ -187,11 +190,20 @@ def normaliser(forcages):
     reflexion = False if reflexion is None else reflexion
     if not isinstance(reflexion, bool):
         raise Stop('forcages_invalides')
-    if modele is None and not competences and not connecteurs and not reflexion:
+    effort = forcages.get('effort')   # 5.6.124 (lot 8) : niveau d'effort de « Relancer avec une autre IA » (« eleve » : réflexion approfondie)
+    if effort in (None, ''):
+        effort = ''
+    elif effort not in EFFORTS:
+        raise Stop('forcages_invalides')
+    if effort == 'eleve':
+        reflexion = True
+    if modele is None and not competences and not connecteurs and not reflexion and not effort:
         return None
     out = {'modele': modele, 'competences': competences, 'connecteurs': connecteurs, 'portee': portee}
     if reflexion:
         out['reflexion'] = True
+    if effort:
+        out['effort'] = effort
     return out
 
 
@@ -504,6 +516,8 @@ def valider(desk, owner, role, forcages, matter='', portee=None, contexte=None):
            'connecteurs': f['connecteurs'], 'portee': portee, 'role': str(role or ''), 'libelles': libelles}
     if f.get('reflexion'):
         out['reflexion'] = True
+    if f.get('effort'):
+        out['effort'] = f['effort']
     return out
 
 
@@ -550,7 +564,9 @@ def lignes_carte(f):
         out.append('Compétences imposées : ' + ', '.join(lib['competences']))
     if lib.get('connecteurs'):
         out.append('Connecteurs imposés : ' + ', '.join(lib['connecteurs']))
-    if f.get('reflexion'):
+    if f.get('effort'):
+        out.append('Effort demandé : ' + EFFORTS.get(f['effort'], f['effort']))
+    elif f.get('reflexion'):
         out.append(LIGNE_REFLEXION)
     return out
 
@@ -629,6 +645,21 @@ def reflexion(active=True):
         yield
     finally:
         _etat.reflexion = avant
+
+
+@contextmanager
+def un_effort(code):
+    """5.6.124 (lot 8) : effort demandé pour ce travail (« moyen » ou « eleve »), sur ce fil (même mécanisme que ``un_modele``)."""
+    avant = getattr(_etat, 'effort', '')
+    _etat.effort = str(code or '')
+    try:
+        yield
+    finally:
+        _etat.effort = avant
+
+
+def effort_impose():
+    return getattr(_etat, 'effort', '')
 
 
 def reflexion_imposee(purpose=None):
@@ -719,6 +750,10 @@ def config_forcee(config, purpose, role=''):
     base['skill_instructions'] = active_skill_instructions(config, purpose)
     base['display_provider'], base['display_model'] = pid, model
     base['forcage56119'] = {'connexion': pid, 'modele': model, 'type': ptype, 'fonction': purpose, 'origine': ORIGINE}
+    effort = effort_impose()
+    if effort in EFFORT_FOURNISSEUR and ptype in TYPES_EFFORT:   # 5.6.124 (lot 8) : sinon le modèle forcé partait sans effort réglé
+        base['effort5682'] = EFFORT_FOURNISSEUR[effort]
+        base['forcage56119']['effort'] = effort
     return base
 
 
@@ -746,11 +781,14 @@ def au_travail(desk, row, args):
         piles.enter_context(des_connecteurs(f['connecteurs']))
     if f.get('competences'):
         piles.enter_context(des_competences(f['competences']))
+    if f.get('effort'):
+        piles.enter_context(un_effort(f['effort']))   # 5.6.124 (lot 8) : effort de la relance (Claude, ChatGPT) ; « eleve » porte aussi la réflexion
     if f.get('reflexion'):
         piles.enter_context(reflexion(True))   # 5.6.122 : « Réfléchir » : réflexion du modèle et budget de sortie relevé (model.py)
     try:
         from . import trace480
-        trace480.note(forcage56119={'mission': mission, 'nombre': nombre(f), 'origine': ORIGINE, **({'reflexion': True} if f.get('reflexion') else {})})
+        trace480.note(forcage56119={'mission': mission, 'nombre': nombre(f), 'origine': ORIGINE, **({'reflexion': True} if f.get('reflexion') else {}),
+                                    **({'effort': f['effort']} if f.get('effort') else {})})
     except Exception:   # noqa: BLE001 — la trace ne change jamais l'issue
         pass
     try:

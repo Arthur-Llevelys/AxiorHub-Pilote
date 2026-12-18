@@ -1,0 +1,9 @@
+[Unit]
+Description=AxiorHub Pilote — demande d’action sur Speakr déposée depuis les Paramètres
+
+[Path]
+PathExists=/var/lib/axiorhub-mail-agent/speakr-serveur/demande.json
+Unit=axiorhub-speakr-demande.service
+
+[Install]
+WantedBy=multi-user.target

@@ -292,6 +292,13 @@ def get(desk, ident, owner='cabinet', admin=False, prefix=''):
                 t['mission567'] = missions567.get(desk, t['mission567_id'], m['owner'], admin=True, prefix=prefix)
             except Stop:
                 t['mission567'] = None
+    try:   # 5.6.124 (lot 8) : « Quelle IA a travaillé ? » pour chaque sous-tâche et pour la mission entière (jamais bloquant)
+        from .quelle_ia56124 import pour_travaux as _quelle_ia124
+        for t in tasks:
+            t['quelle_ia124'] = _quelle_ia124(desk, str(t['job_id'])) if t.get('job_id') else None
+        m['quelle_ia124'] = _quelle_ia124(desk, [str(t['job_id']) for t in tasks if t.get('job_id')]) if any(t.get('job_id') for t in tasks) else None
+    except Exception:   # noqa: BLE001
+        m['quelle_ia124'] = None
     m['tasks'] = tasks
     children = {}
     code_to_id = {t['code']: t['id'] for t in tasks}
@@ -323,7 +330,7 @@ def get(desk, ident, owner='cabinet', admin=False, prefix=''):
 def _node(t, tasks, children):
     return {'id': t['id'], 'code': t['code'], 'title': t['title'], 'role': t['role_label'], 'state': t['run_state'], 'label': t['label'], 'outcome': t['result_outcome'],
             'outcome_label': t['outcome_label'], 'required': bool(t['required']), 'depends_on': t['depends_on'], 'waiting_for': t['waiting_for'], 'error': t['error'],
-            'has_result': bool(t['artifact']), 'children': [_node(next(x for x in tasks if x['id'] == c), tasks, children) for c in children.get(t['id'], [])]}
+            'has_result': bool(t['artifact']), 'quelle_ia124': t.get('quelle_ia124'), 'children': [_node(next(x for x in tasks if x['id'] == c), tasks, children) for c in children.get(t['id'], [])]}
 
 
 def _public_artifact(a):

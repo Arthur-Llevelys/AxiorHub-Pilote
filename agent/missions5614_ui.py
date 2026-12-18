@@ -6,6 +6,17 @@ from .common import Stop, load_matters, matter_display
 from . import taches5614, parcours5614
 
 
+def quelle_ia_html(q, titre='Quelle IA a travaillé ?'):
+    """5.6.124 (lot 8) : bloc visible, sans détail technique (modèle par étape, connexion, confidentialité, pseudonymisation, effort, raison)."""
+    if not q:
+        return ''
+    lignes = [q.get('resume'), 'Connexion : ' + str(q.get('connexion') or ''), 'Confidentialité : ' + str(q.get('confidentialite') or ''),
+              'Pseudonymisation : ' + str(q.get('pseudonymisation') or ''), q.get('effort'), q.get('raison')]
+    etapes = ''.join('<li>%s</li>' % e(x.get('texte', '')) for x in q.get('etapes') or [])
+    return ('<details class="q124 m82-choix"><summary>%s</summary>%s%s</details>' % (
+        e(titre), ''.join('<p>%s</p>' % e(x) for x in lignes if x), ('<ul class="q124-etapes">%s</ul>' % etapes) if etapes else ''))
+
+
 def _task_html(node):
     cls = node['outcome'] if node['state'] == 'terminee' else node['state']
     badge = '<span class="m5614-state %s">%s</span>' % (e(cls), e(node['label'] if node['state'] != 'terminee' else node['outcome_label']))
@@ -13,8 +24,9 @@ def _task_html(node):
     err = (' <small class="warn">%s</small>' % e(node['error'])) if node['error'] else ''
     req = '' if node['required'] else ' <small>(facultatif)</small>'
     children = ('<ul>%s</ul>' % ''.join(_task_html(c) for c in node['children'])) if node['children'] else ''
-    return ('<li><div class="m5614-task" data-state="%s" data-outcome="%s"%s><span class="m5614-code">%s</span><strong>%s</strong><small>%s</small>%s%s%s%s</div>%s</li>' % (
-        e(node['state']), e(node['outcome']), ' data-has-result="1"' if node['has_result'] else '', e(node['code']), e(node['title']), e(node['role']), req, badge, waiting, err, children))
+    ia = quelle_ia_html(node.get('quelle_ia124'))   # 5.6.124 (lot 8) : par sous-tâche
+    return ('<li><div class="m5614-task" data-state="%s" data-outcome="%s"%s><span class="m5614-code">%s</span><strong>%s</strong><small>%s</small>%s%s%s%s</div>%s%s</li>' % (
+        e(node['state']), e(node['outcome']), ' data-has-result="1"' if node['has_result'] else '', e(node['code']), e(node['title']), e(node['role']), req, badge, waiting, err, ia, children))
 
 
 def mission_html(m, prefix, detailed=True):
@@ -61,7 +73,7 @@ def mission_html(m, prefix, detailed=True):
     tree = '<ul class="m5614-tree">%s</ul>' % ''.join(_task_html(n) for n in m['tree'])
     return ('<article class="m5614-mission" id="m5614-%s">%s%s%s%s%s%s<p id="m5614-status" role="status"></p></article>' % (
         e(m['id'], quote=True), head, ('<section class="ax-card"><h3>Décisions attendues</h3><ul>%s</ul><p><a href="%s/aujourdhui">Décider dans « À décider »</a></p></section>' % (decisions, e(prefix))) if decisions else '',
-        deliverable, actions, revise, filters + tree))
+        deliverable + quelle_ia_html(m.get('quelle_ia124'), 'Quelle IA a travaillé sur cette mission ?'), actions, revise, filters + tree))
 
 
 def page(desk, auth, prefix, env, args):

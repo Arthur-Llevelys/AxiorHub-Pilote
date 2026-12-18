@@ -323,6 +323,7 @@ def openapi(origin, prefix='/agent-courriel'):
         '/system/status':{'get':operation('get_system_status','État consolidé, preuves de destination et incidents')},
         '/live/status':{'get':operation('get_live_status430','Activité persistante et fraîcheur des services')},
         '/live/check':{'post':operation('check_live_services430','Met en file un contrôle des courriels, de l’agenda et des fichiers')},
+        '/navigateur/confier':{'post':operation('confier_navigateur56124','Confie une tâche web au navigateur supervisé d’un poste appairé (5.6.124)')},
         '/system/checks/run':{'post':operation('run_system_checks','Relit les services locaux, IMAP et Nextcloud')},
         '/system/openrouter-test':{'post':operation('test_openrouter_without_case_data','Teste uniquement GET /models, sans donnée de dossier')},
         '/ai/routing':{'get':operation('get_hybrid_routing','Politique, budgets et décisions de routage sans contenu confidentiel')},
@@ -415,6 +416,22 @@ def dispatch(desk, path, method, payload=None, query=None):
         return {'job_ids':[desk.enqueue(kind,priority=5 if kind=='live_mail430' else 55)
           for kind in ('live_mail430','live_calendar430','live_documents430')],
           'status':'queued','warning':'Les politiques existantes de confidentialité et d’autonomie restent appliquées.'}
+    if path=='/navigateur/confier' and method=='POST':   # 5.6.124 (lot 3) : outil Open WebUI « navigateur » : la tâche est confiée au navigateur supervisé
+        # d'un poste appairé (jamais exécutée sur le serveur), au nom de la personne d'Open WebUI ; mêmes garanties (aucun secret saisi,
+        # « Autoriser » pour payer, déposer, signer ou envoyer, liste des sites)
+        from .membres5650 import current_author,viewer_role
+        owner=current_author()
+        if not owner:raise Stop('personne_requise')
+        role=viewer_role()
+        if role not in ('administrateur','avocat','assistant'):raise Stop('role_insuffisant')
+        from . import delegation56118 as D
+        from . import navigateur5673 as nv
+        site=str(payload.get('site') or '')
+        if site and site not in nv.sites(desk):raise Stop('site_invalide')
+        out=D.demander(desk,(owner,role),str(payload.get('tache') or ''),site,str(payload.get('dossier') or ''),'','',str(payload.get('cle') or ''),'')
+        message=(D.MESSAGES['demandee']%out['poste']) if out['etat']=='confiee' else (D.MESSAGES['choisir'] if out['etat']=='a_choisir' else D.MESSAGES['en_attente'])
+        return {'ok':True,'etat':out['etat'],'message':message,
+                'garanties':'Aucun mot de passe ni code saisi par l’agent ; payer, déposer, signer ou envoyer attendent « Autoriser » sur le poste ; seulement les sites autorisés.'}
     if path=='/ai/providers' and method=='GET':
         from .ai_gateway import public_providers
         return {'providers':public_providers(desk.c),'secrets_exposed':False}

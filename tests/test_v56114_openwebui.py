@@ -222,7 +222,7 @@ class Sorties(unittest.TestCase):
     def test_signature_et_contexte_toujours_poses(self):
         self.assertIn('__metadata__', inspect.signature(self.t.lister_les_courriels_a_traiter).parameters)
         self.assertIn('a_partir_de', inspect.signature(self.t.lister_les_courriels_a_traiter).parameters)
-        self.assertEqual(len(publiques(self.m)), 111)                                         # l'outil complet garde toutes ses fonctions
+        self.assertEqual(len(publiques(self.m)), 112)                                         # l'outil complet garde toutes ses fonctions (5.6.124 : navigateur supervisé)
 
 
 # ================================================================================================ B4 : outil essentiel

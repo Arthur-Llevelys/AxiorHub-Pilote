@@ -44,6 +44,7 @@ def _activer_champ(desk, cle, champ, valeur=True, revision=('revision', 'version
 # (id, libellé, raison quand éteinte, portée, lire(desk, owner) -> actif, activer(desk, owner) | None, lien de configuration | '')
 def _entrees():
     from . import bland56109, meteo5696, sources_us56117, vieprivee_ca56121, traduction56113
+    from . import appels_avocat56124, cendoj56124, mcp_internationaux5697 as mi, pilotage56124   # 5.6.124 (lots 1, 2, 4)
     out = [
         ('agenda_perso', 'Modification de vos agendas et tâches personnels par l’assistant', 'Désactivée dans les réglages du cabinet.', 'cabinet',
          lambda d, o: _vrai(d, 'agenda520:edit_personal'), lambda d, o: d.setting('agenda520:edit_personal', True), ''),
@@ -92,12 +93,16 @@ def _entrees():
                     'déclaration d’éligibilité) ; ou désactivée par l’administrateur.', 'cabinet',
                     (lambda prov: lambda d, o: sources_us56117.actif(d, prov))(p), None, '/sources'))
     out += [
-        ('finlex', 'Synchronisation Finlex (Finlande)', PREVU_5_6_124 + ' Conditions de réutilisation confirmées par le cabinet.', 'cabinet',
-         lambda d, o: False, None, ''),
-        ('cendoj', 'CENDOJ (Espagne)', PREVU_5_6_124 + ' Conditions de réutilisation confirmées par le cabinet ; l’adaptateur reste à écrire.',
-         'cabinet', lambda d, o: False, None, ''),
-        ('pilotage_poste', 'Pilotage de l’ordinateur (voix ou agent)', PREVU_5_6_124 + ' Arrêt d’urgence et essais sur Windows, macOS et Ubuntu.',
-         'cabinet', lambda d, o: False, None, ''),
+        ('finlex', 'Synchronisation Finlex (Finlande)', 'Désactivée par défaut : un administrateur l’active, puis la lance dans Sources juridiques.',
+         'cabinet', lambda d, o: mi.etat_synchronisation(d, 'fi_finlex')['active'], lambda d, o: mi.regler_synchronisation(d, 'fi_finlex', True, o), ''),
+        ('cendoj', 'CENDOJ (Espagne)', 'Désactivé par défaut : à activer après un essai de recherche manuel (adaptateur des pages de recherche '
+         'officielles, non encore éprouvé sur le site réel).', 'cabinet', lambda d, o: cendoj56124.actif(d), lambda d, o: cendoj56124.regler(d, True, o), ''),
+        ('pilotage_poste', 'Pilotage de l’ordinateur (voix ou agent)', 'Désactivé pour vous : à autoriser dans Paramètres › Voix (arrêt d’urgence '
+         'pour tout le cabinet ; essais réels sur Windows, Ubuntu et macOS à faire).', 'personne', lambda d, o: pilotage56124.personnel(d, o), None,
+         '/parametres?rubrique=voix#pilotage124'),
+        ('appels_avocat', 'Appels de l’assistant (mission bloquée, briefing du matin)', 'Désactivés pour vous : numéro et code personnel à '
+         'renseigner dans Paramètres › Voix ; les appels passent par Fonoster sur le serveur du cabinet.', 'personne',
+         lambda d, o: (lambda v: v['decision'] or v['briefing'])(appels_avocat56124.reglages(d, o)), None, '/parametres?rubrique=voix#appels124'),
         ('craft_ia', 'Commandes de l’IA dans les éditeurs Craft (tableur, PDF, présentations)',
          'Désactivées : les commandes prévues ne correspondent pas encore à celles des applications (à réécrire avant activation). Les '
          'éditeurs eux-mêmes sont actifs.', 'cabinet', lambda d, o: False, None, ''),

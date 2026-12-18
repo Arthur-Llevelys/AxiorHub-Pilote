@@ -1,0 +1,9 @@
+[Unit]
+Description=AxiorHub Pilote — demande d’action sur PolyTalk (traduction en direct) déposée depuis les Paramètres
+
+[Path]
+PathExists=/var/lib/axiorhub-mail-agent/polytalk-serveur/demande.json
+Unit=axiorhub-polytalk-demande.service
+
+[Install]
+WantedBy=multi-user.target

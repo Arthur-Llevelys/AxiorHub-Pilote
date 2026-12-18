@@ -1,7 +1,7 @@
 # Nouveautés de la 5.6.124
 
-Version de stabilisation : elle corrige les treize points de l'audit technique de la 5.6.123 avant toute nouvelle fonction (décision de
-l'avocat du 17 décembre 2026). Elle applique aussi un principe : l'IA externe et les recherches juridiques ne sont jamais empêchées ; elles
+Version de stabilisation, puis de nouvelles fonctions : elle corrige d'abord les treize points de l'audit technique de la 5.6.123 (décision
+de l'avocat du 17 décembre 2026), puis ajoute les fonctions décidées pour cette version (décision du 18 décembre : « Inclure le § B »). Elle applique aussi un principe : l'IA externe et les recherches juridiques ne sont jamais empêchées ; elles
 sont annoncées, pseudonymisées et, selon le niveau de confidentialité, confirmées d'un clic. Le détail est dans `CHANGELOG.md`. Les exemples
 sont fictifs (dossier `DOS-001`, client `DURAND`, adversaire `MARTIN`, sociétés `KERVILAC` et `ZORVAL`).
 
@@ -108,9 +108,67 @@ sont fictifs (dossier `DOS-001`, client `DURAND`, adversaire `MARTIN`, société
 - Un travail suspendu reste suspendu tant qu'**une** pause le concerne encore (pause de l'IA, pause de son dossier, plage programmée) :
   lever la pause de l'IA ne relance plus un travail dont le dossier est en pause. Un travail annulé n'est jamais relancé.
 
+## « Quelle IA a travaillé ? » et « Relancer avec une autre IA »
+
+- Sous chaque résultat (réponse de l'assistant, document, brouillon, mission complexe et chacune de ses étapes), un bloc visible sans les détails techniques dit le modèle réellement
+  utilisé à chaque étape, local ou externe, le mode de confidentialité, si la pseudonymisation a été appliquée, l'effort et la raison du
+  choix (automatique, fixé par l'administrateur, choisi par vous).
+- « Relancer avec une autre IA » propose les IA réellement connectées et permises pour ce dossier (dossier confidentiel ou local strict :
+  mêmes règles qu'à l'envoi) et, quand l'IA le gère, un niveau d'effort (moyen ou élevé). La relance repart de la même consigne et des
+  mêmes pièces dans une nouvelle mission ; l'ancien résultat est gardé et montré à côté pour comparer.
+
+## Le navigateur supervisé en direct
+
+- Page « Navigateur supervisé » : « Voir en direct » montre l'onglet que pilote l'agent, dans AxiorHub, image par image (seulement si le
+  panneau est ouvert). Après « Prendre la main », vos clics, la molette et votre saisie passent dans l'image ; Copier et Coller utilisent le
+  presse-papiers de ce poste. Jamais de saisie dans un champ de mot de passe ou de code : tapez-le dans la fenêtre du navigateur.
+
+## L'assistant vous appelle
+
+- Paramètres › Voix › « M'appeler » : appel quand une mission attend votre décision, et briefing du matin (heure, jours). Votre numéro est
+  rangé au coffre, jamais réaffiché ; votre code personnel est demandé avant toute information (une messagerie n'entend qu'une phrase neutre,
+  aucun nom de client n'est jamais prononcé). Au téléphone : être rappelé dans une heure, « je m'en occupe dans l'application », plus d'appel
+  aujourd'hui ; jamais d'envoi, de dépôt, de paiement ni de signature. Un appel par décision, plafond par jour, heures de silence, aucun
+  appel si vous êtes dans AxiorHub. La transcription est gardée, jamais l'audio.
+- Les appels passent par Fonoster sur le serveur du cabinet (votre ligne SIP).
+
+## Pilotage de l'ordinateur
+
+- Paramètres › Voix › « Pilotage de l'ordinateur » : à autoriser pour vous (désactivé par défaut). Le panneau désigne une cible dans la
+  fenêtre au premier plan, puis un geste à la fois, confirmé ; Échap ou ARRÊTER à tout moment. « Arrêt d'urgence » coupe le pilotage pour
+  tout le cabinet ; seul un administrateur le lève.
+
+## Bland par l'API classique
+
+- Quand l'adresse MCP de Bland est bloquée par son pare-feu depuis le poste, le test de la connexion passe par l'API classique (appel, SMS,
+  arrêt d'appel, liste et lecture des appels, transcription), avec les mêmes confirmations ; Paramètres › Connexions indique le transport.
+
+## Finlex et CENDOJ
+
+- Finlex (Finlande) : la synchronisation de la législation consolidée est écrite ; un administrateur l'active, puis la lance dans Sources
+  juridiques.
+- CENDOJ (Espagne) : la recherche de jurisprudence passe par les pages de recherche officielles (pistes à relire, requête pseudonymisée).
+  Désactivée par défaut : à activer après un essai manuel.
+
+## PolyTalk et Speakr par boutons
+
+- Traduction en direct (PolyTalk) : Paramètres › IA › « Installer PolyTalk sur ce serveur » : Préparer (Docker, Compose, Ollama, disque),
+  Installer (version figée, archive vérifiée par empreinte), Configurer et tester (port, modèle, phrase d'essai au micro). Sur un poste
+  Windows ou macOS : Docker Desktop détecté, sinon lien d'installation.
+- Réunions (Speakr) : Paramètres › Voix › « Réunions : intervenants identifiés » : Préparer, Installer (images figées par empreinte, Speakr
+  sur 127.0.0.1 seulement), Configurer (résumés par l'Ollama du cabinet, clé au coffre), identification des intervenants (licence pyannote à
+  accepter vous-même sur Hugging Face ; lente sans carte graphique). La page Réunions l'utilise s'il est installé : « Intervenant 1 »,
+  « Intervenant 2 »… renommables ; compte rendu et rangement inchangés ; sinon la transcription locale actuelle.
+- Les deux restent « Bientôt disponible » tant que l'installation n'a pas été éprouvée sur votre serveur (empreintes à relever, durée et
+  espace mesurés).
+
 ## Ce qui n'a pas été essayé en conditions réelles
 
 - Agendas CalDAV, iCloud compris : essayés contre des serveurs simulés seulement.
 - IA externe en mode local strict : essayée contre un fournisseur simulé.
-- Les nouvelles fonctions décidées pour la 5.6.124 (appels à l'avocat, pilotage du poste, vue en direct du navigateur supervisé, Finlex et
-  CENDOJ, PolyTalk et Speakr par boutons, Bland par l'API classique, « Quelle IA a travaillé ? ») viendront après cette stabilisation.
+- Appels à l'avocat : essayés contre un pont simulé ; l'adaptateur de la session vocale de Fonoster reste à écrire avec votre ligne SIP.
+- Pilotage de l'ordinateur : essais réels à faire sur Windows (UI Automation, Word, mise à l'échelle), Ubuntu et macOS.
+- Vue en direct : essayée contre un navigateur simulé.
+- Bland par l'API classique : à essayer avec votre clé.
+- Finlex et CENDOJ : essayés contre des réponses simulées ; CENDOJ à essayer à la main avant activation.
+- PolyTalk et Speakr par boutons : essayés contre Docker et des services simulés ; essai réel sur le serveur avant de les rendre disponibles.

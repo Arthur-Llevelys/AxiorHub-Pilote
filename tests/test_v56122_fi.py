@@ -86,15 +86,13 @@ class Pack(unittest.TestCase):
 
 
 class Finlex(unittest.TestCase):
-    def test_fiche_non_qualifiee_synchronisation_fermee(self):
+    def test_fiche_qualifiee_synchronisation_ouverte(self):
+        # 5.6.124 (lot 4) : conditions confirmées par le cabinet ; synchronisation écrite (détail : test_v56124_finlex_cendoj)
         from agent import fonds_fi56122 as F, mcp_internationaux5697 as MI, sources5632 as S
-        self.assertFalse(S.PROVIDERS['fi_finlex']['qualified'])
+        self.assertTrue(S.PROVIDERS['fi_finlex']['qualified'])
         self.assertIs(MI.module('fi_finlex'), F)
-        self.assertFalse(F.SYNC_QUALIFIEE)
-        with self.assertRaisesRegex(Stop, 'synchronisation_a_qualifier'):
-            F.urls_document('1982/633')
-        with self.assertRaisesRegex(Stop, 'synchronisation_a_qualifier'):
-            F.analyser_synchronisation([], '1982/633')
+        self.assertTrue(F.SYNC_QUALIFIEE)
+        self.assertTrue(all(u.startswith('https://opendata.finlex.fi/') for u in F.urls_document('1982/633')))
 
     def test_lecture_akoma_ntoso(self):
         from agent import fonds_fi56122 as F

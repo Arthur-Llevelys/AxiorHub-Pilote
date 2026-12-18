@@ -19,6 +19,8 @@ UNITS = ('axiorhub-moteur-demande.path',   # 5.6.119 (lot F) : demandes root du 
          'axiorhub-docassemble-demande.path', 'axiorhub-docassemble.service',
          # 5.6.121 (lot SG) : demandes root de DocuSeal, et DocuSeal lui-même (données, clé et image restent)
          'axiorhub-docuseal-demande.path', 'axiorhub-docuseal.service',
+         # 5.6.124 (lots 5 et 6) : demandes root de PolyTalk et de Speakr, et les services de Speakr (données et images restent)
+         'axiorhub-polytalk-demande.path', 'axiorhub-speakr-demande.path', 'axiorhub-speakr.service', 'axiorhub-speakr-asr.service',
          'axiorhub-mail-agent.timer', 'axiorhub-mail-agent-cleanup.timer', 'axiorhub-mail-ui.service',
          'axiorhub-mail-desk-worker.service', 'axiorhub-mail-watch.service', 'axiorhub-mail-desk-worker@2.service',
          'axiorhub-mail-agent.service',

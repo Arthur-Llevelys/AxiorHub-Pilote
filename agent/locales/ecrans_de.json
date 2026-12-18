@@ -27544,5 +27544,11 @@
 "Créer une copie Word suivie de ma version": "Word-Kopie meiner Fassung mit Änderungsverfolgung erstellen",
 "Choisissez deux fichiers distincts.": "Zwei verschiedene Dateien wählen.",
 "Votre projet": "Ihr Entwurf",
-"Il faut deux autres fichiers Word indexés dans ce dossier.": "Zwei weitere indexierte Word-Dateien in dieser Akte erforderlich."
+"Il faut deux autres fichiers Word indexés dans ce dossier.": "Zwei weitere indexierte Word-Dateien in dieser Akte erforderlich.",
+"Voir en direct": "Live-Ansicht",
+"Ouvrez ce panneau pendant une mission pour voir ce que fait l’agent.": "Öffnen Sie dieses Feld während eines Auftrags, um zu sehen, was der Agent tut.",
+"Copier la sélection": "Auswahl kopieren",
+"Coller": "Einfügen",
+"Mot de passe ou code : tapez-le dans la fenêtre du navigateur, jamais ici.": "Passwort oder Code: Geben Sie es im Browserfenster ein, niemals hier.",
+"Page pilotée par l’agent": "Vom Agenten gesteuerte Seite"
 }

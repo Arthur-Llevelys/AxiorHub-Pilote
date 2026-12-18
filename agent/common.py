@@ -323,7 +323,8 @@ class HTTP:
             if suivi is not None:
                 suivi.confirmer('http_%d' % e.code)   # le service a répondu : l'échange a eu lieu
             from .erreurs5634 import http_error
-            raise http_error(e.code, method, url, _error_body(e), e.headers.get('Retry-After') if e.headers else None) from None   # 5.6.94 (F01)
+            raise http_error(e.code, method, url, _error_body(e), e.headers.get('Retry-After') if e.headers else None,
+                             e.headers.get('Content-Type') if e.headers else None) from None   # 5.6.94 (F01) ; 5.6.124 (lot 7) : type du corps
         except TimeoutError:
             if suivi is not None:
                 suivi.incertain('delai_http_depasse')   # parti, sans réponse : incertain, jamais un faux zéro
@@ -391,7 +392,8 @@ class HTTP:
                         break
         except urllib.error.HTTPError as e:
             from .erreurs5634 import http_error
-            raise http_error(e.code, 'POST', url, _error_body(e), e.headers.get('Retry-After') if e.headers else None) from None   # 5.6.94 (F01)
+            raise http_error(e.code, 'POST', url, _error_body(e), e.headers.get('Retry-After') if e.headers else None,
+                             e.headers.get('Content-Type') if e.headers else None) from None   # 5.6.94 (F01) ; 5.6.124 (lot 7) : type du corps
         except TimeoutError:
             raise Stop('delai_http_depasse') from None
         except urllib.error.URLError as error:

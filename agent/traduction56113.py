@@ -15,6 +15,8 @@ Conception retenue (la plus simple qui reste sûre, voir docs/POLYTALK-ESSAI.md)
   dossier relu, sans doublon) ou « Effacer la séance » (décisions de l'utilisateur). Durée indicative 24 h : au-delà, elles sont signalées
   « à examiner » à l'administrateur (Données et conservation) et ne sont jamais effacées seules, sauf si l'administrateur a coché
   « Purger automatiquement à l'échéance » pour la catégorie « traduction ».
+- 5.6.124 (lot 5) : installation « par boutons » sur le serveur installé par paquet (``polytalk_serveur56124`` : demande déposée pour un
+  lanceur root, liste fermée ; « Bientôt disponible » tant qu'il n'est pas qualifié) ; « Tester une phrase » (administrateur, rien n'est gardé).
 """
 import base64
 import binascii
@@ -36,7 +38,7 @@ from .common import Stop
 PREFIXE = 'm56113/traduction/'
 LECTURES = ('seance',)
 ECRITURES = ('phrase', 'ranger', 'effacer')
-ADMIN = ('reglage', 'tester')
+ADMIN = ('reglage', 'tester', 'installation/demander', 'installation/annuler', 'installation/etat')   # 5.6.124 (lot 5) : installation par boutons
 ROLES = ('administrateur', 'avocat', 'assistant')
 CLE_REGLAGE = 'traduction56113:reglage'
 ETAT_DEFAUT = '/etc/axiorhub-mail-agent/polytalk.json'
@@ -103,7 +105,9 @@ def installation():
     port = data.get('port') if isinstance(data, dict) else None
     if type(port) is not int or not 1024 <= port <= 65535:
         return None
-    return {'port': port, 'revision': str(data.get('revision') or '')[:64], 'installe_le': str(data.get('installe_le') or '')[:40]}
+    modele = str(data.get('modele') or '')
+    return {'port': port, 'revision': str(data.get('revision') or '')[:64], 'installe_le': str(data.get('installe_le') or '')[:40],
+            'modele': modele if re.fullmatch(r'[A-Za-z0-9._:/-]{1,120}', modele) else ''}
 
 
 def reglage(desk):
@@ -165,6 +169,34 @@ def tester(desk, qui, ouvrir=None):
         raise Stop('polytalk_injoignable') from None
     ok = isinstance(sante, dict) and sante.get('status') == 'healthy'
     return {'ok': ok, 'version': str((sante or {}).get('version') or '')[:40], 'message': 'PolyTalk répond.' if ok else 'PolyTalk répond mal.'}
+
+
+def tester_phrase(desk, qui, donnees, source='fr', cible='en', connecter=None):
+    """5.6.124 (lot 5) : « Tester une phrase » (administrateur) — une phrase dite au micro passe par PolyTalk sur 127.0.0.1 ; la
+    transcription et la traduction sont rendues à l'écran, RIEN n'est gardé (ni phrase de séance, ni audio, ni texte au journal)."""
+    from . import acces5697
+    from .dictee56110 import TAUX, lire_wav
+    if acces5697.acteur_de(qui).role != 'administrateur':
+        raise Stop('role_insuffisant')
+    inst = installation()
+    if inst is None:
+        raise Stop('non_installe')
+    source, cible = str(source or 'fr'), str(cible or 'en')
+    if source not in LANGUES or cible not in LANGUES:
+        raise Stop('langue_inconnue')
+    if source == cible:
+        raise Stop('langues_identiques')
+    try:
+        pcm = lire_wav(base64.b64decode(str(donnees or ''), validate=True))
+    except (Stop, ValueError, binascii.Error):
+        raise Stop('phrase_invalide') from None
+    if not pcm or len(pcm) > MAX_PHRASE_S * TAUX * 2:
+        raise Stop('phrase_invalide')
+    texte, traduction = traduire(pcm, source, cible, inst['port'], connecter)
+    desk.audit('traduction56113_test_phrase', {'source': source, 'cible': cible, 'compris': bool(texte), 'traduit': bool(traduction)})
+    ok = bool(texte and traduction)
+    return {'ok': ok, 'texte': texte, 'traduction': traduction,
+            'message': 'Phrase transcrite et traduite par PolyTalk (rien n’est gardé).' if ok else 'PolyTalk n’a rien rendu pour cette phrase : recommencez plus près du micro.'}
 
 
 # ------------------------------------------------------------------------------------------------ client WebSocket minimal (RFC 6455), 127.0.0.1 seulement
@@ -450,23 +482,45 @@ def page_html(desk, auth, prefix, env, args):
         e(prefix + '/static/v56113-traduction.js', quote=True))
 
 
-def reglage_html(desk, role):
+def reglage_html(desk, role, prefix=None):
     """Paramètres › IA et automatisations : carte de l'essai (administrateur : activer, tester ; autres : état)."""
     r, inst = reglage(desk), installation()
     etat = ('Installé sur ce serveur (port %d, 127.0.0.1 seulement%s).' % (inst['port'], ', révision ' + inst['revision'] if inst['revision'] else '')
             if inst else 'Non installé : commande d’administration « sudo python3 install-polytalk.py » (voir docs/POLYTALK-ESSAI.md).')
+    installation_boutons = ''
+    if role == 'administrateur':
+        try:   # 5.6.124 (lot 5) : installation par boutons (« Bientôt disponible » tant que le lanceur n'est pas qualifié ; poste : Docker Desktop)
+            from .polytalk_serveur56124 import section_html
+            installation_boutons = section_html(desk)
+        except Exception:   # noqa: BLE001 — la carte reste utilisable
+            installation_boutons = ''
+    if inst:
+        etat += ' État lu par AxiorHub : polytalk.json présent%s.' % ((', modèle ' + inst['modele']) if inst.get('modele') else '')
     if role != 'administrateur':
         return ('<section class="ax-card" id="t113-reglage"><h2>Traduction en direct (essai)</h2><p class="ax-muted">%s %s</p></section>') % (
             e('Activée.' if r['actif'] and inst else 'Désactivée.'), e(etat))
     return ('<section class="ax-card" id="t113-reglage"><h2>Traduction en direct (essai)</h2>'
             '<p class="ax-muted">PolyTalk (logiciel libre, AGPL-3.0), installé à part, joint par AxiorHub seulement : la page n’apparaît dans « Toutes les fonctions » '
-            'qu’une fois activée. %s</p><p class="ax-muted">%s</p>'
+            'qu’une fois activée. %s</p><p class="ax-muted">%s</p>%s'
             '<form class="m5-form" data-api="m56113/traduction/reglage" data-reload><input type="hidden" name="revision" value="%d">'
             '<label class="i100-choix"><input type="checkbox" name="actif" value="1"%s%s> <span>Activer la page « Traduction en direct (essai) »</span></label>'
             '<button class="ax-btn" type="submit">Enregistrer</button><p role="status" class="m5-status"></p></form>'
             '<form class="m5-form" data-api="m56113/traduction/tester"><button class="ax-btn ghost" type="submit"%s>Tester PolyTalk</button>'
-            '<p role="status" class="m5-status"></p></form></section>') % (
-        e(AVERTISSEMENT), e(etat), r['revision'], ' checked' if r['actif'] else '', '' if inst else ' disabled', '' if inst else ' disabled')
+            '<p role="status" class="m5-status"></p></form>%s</section>') % (
+        e(AVERTISSEMENT), e(etat), installation_boutons, r['revision'], ' checked' if r['actif'] else '', '' if inst else ' disabled', '' if inst else ' disabled',
+        _test_phrase_html(prefix) if inst else '')
+
+
+def _test_phrase_html(prefix=None):
+    """5.6.124 (lot 5) : « Tester une phrase » (micro du navigateur, 8 secondes au plus ; rien n'est gardé)."""
+    options = ''.join('<option value="%s">%s</option>' % (k, e(v)) for k, v in LANGUES.items())
+    return ('<div class="p124-phrase" data-p124-phrase-bloc><label>Langue parlée<select data-p124-source>%s</select></label>'
+            '<label>Traduire en<select data-p124-cible>%s</select></label>'
+            '<button type="button" class="ax-btn ghost" data-p124-phrase>Tester une phrase</button>'
+            '<p role="status" class="m5-status" data-p124-resultat aria-live="polite"></p></div>'
+            '<script defer src="%s"></script>') % (
+        options.replace('value="fr"', 'value="fr" selected'), options.replace('value="en"', 'value="en" selected'),
+        e(('static/' if prefix is None else prefix + '/static/') + 'v56124-polytalk.js', quote=True))   # sans préfixe : relatif à « <préfixe>/parametres »
 
 
 # ------------------------------------------------------------------------------------------------ routes
@@ -499,10 +553,15 @@ def api(env, desk, auth, prefix, name, args, method):
             raise Stop('role_insuffisant' if method == 'POST' and reste in ADMIN else 'introuvable')
         if method in ('GET', 'HEAD'):
             return _out({'lignes': seance_lignes(desk, qui, args.get('seance'))})
-        d = _corps(env, auth, MAX_CORPS if reste == 'phrase' else MAX_POST)
+        d = _corps(env, auth, MAX_CORPS if reste in ('phrase', 'tester') else MAX_POST)
         if reste == 'reglage':
             return _out(regler(desk, qui, d.get('actif') in (True, '1', 'on'), d.get('revision')))
+        if reste.startswith('installation/'):   # 5.6.124 (lot 5) : demande déposée pour le lanceur root (liste fermée), jamais exécutée ici
+            from . import polytalk_serveur56124
+            return _out(polytalk_serveur56124.api(desk, reste, d, qui[0]))
         if reste == 'tester':
+            if d.get('donnees'):
+                return _out(tester_phrase(desk, qui, d.get('donnees'), d.get('source'), d.get('cible')))
             return _out(tester(desk, qui))
         if not active(desk):
             raise Stop('inactive')
@@ -517,5 +576,8 @@ def api(env, desk, auth, prefix, name, args, method):
             code = 'introuvable'
         if code in MESSAGES:
             return _out({'error': code, 'message': MESSAGES[code]}, STATUTS.get(code, '422 Unprocessable Entity'))
+        if reste.startswith('installation/'):
+            from . import polytalk_serveur56124 as PS
+            return _out({'error': code, 'message': PS.message(code)}, PS.STATUTS.get(code, '422 Unprocessable Entity'))
         from .erreurs5634 import explain
         return _out({'error': code, 'message': explain(code)}, '422 Unprocessable Entity')

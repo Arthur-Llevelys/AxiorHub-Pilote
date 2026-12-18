@@ -27544,5 +27544,11 @@
 "Créer une copie Word suivie de ma version": "Create a Word copy of my version with tracked changes",
 "Choisissez deux fichiers distincts.": "Choose two different files.",
 "Votre projet": "Your draft",
-"Il faut deux autres fichiers Word indexés dans ce dossier.": "Two other indexed Word files are needed in this matter."
+"Il faut deux autres fichiers Word indexés dans ce dossier.": "Two other indexed Word files are needed in this matter.",
+"Voir en direct": "Live view",
+"Ouvrez ce panneau pendant une mission pour voir ce que fait l’agent.": "Open this panel during a task to see what the agent is doing.",
+"Copier la sélection": "Copy selection",
+"Coller": "Paste",
+"Mot de passe ou code : tapez-le dans la fenêtre du navigateur, jamais ici.": "Password or code: type it in the browser window, never here.",
+"Page pilotée par l’agent": "Page driven by the agent"
 }

@@ -1,6 +1,6 @@
 {
 "_": "AxiorHub 5.6.122 (lot PT3) : inventaire des réglages de Paramètres (rubrique, nom du champ, section, libellé, aide, niveau). Régénéré par scripts/reglages-inventaire.py ; un test vérifie qu’aucun réglage affiché n’en est absent.",
-"total": 940,
+"total": 952,
 "sans_aide": 0,
 "reglages": [
 {
@@ -4589,6 +4589,14 @@
 },
 {
 "rubrique": "ia",
+"nom": "actif",
+"section": "Installer PolyTalk sur ce serveur (en quelques clics)",
+"libelle": "Activer la page « Traduction en direct (essai) »",
+"aide": "Fait apparaître la page d’essai de traduction phrase à phrase, par le modèle local ; possible une fois PolyTalk installé.",
+"niveau": "avance"
+},
+{
+"rubrique": "ia",
 "nom": "l:deu",
 "section": "Lecture des scans (OCR)",
 "libelle": "allemand",
@@ -5241,14 +5249,6 @@
 "section": "Sites autorisés (19)",
 "libelle": "Un site par ligne",
 "aide": "Sites que le navigateur supervisé ouvre sans vous demander ; un domaine couvre ses sous-domaines.",
-"niveau": "avance"
-},
-{
-"rubrique": "ia",
-"nom": "actif",
-"section": "Traduction en direct (essai)",
-"libelle": "Activer la page « Traduction en direct (essai) »",
-"aide": "Fait apparaître la page d’essai de traduction phrase à phrase, par le modèle local ; possible une fois PolyTalk installé.",
 "niveau": "avance"
 },
 {
@@ -6477,6 +6477,14 @@
 },
 {
 "rubrique": "recherche",
+"nom": "allow_external",
+"section": "Finlande — législation (Finlex) non configurée",
+"libelle": "J’autorise l’assistant à utiliser cet adaptateur (index local : aucune requête ne quitte le serveur).",
+"aide": "Synchronisation de la législation finlandaise depuis les données ouvertes de Finlex, lancée par un administrateur",
+"niveau": "avance"
+},
+{
+"rubrique": "recherche",
 "nom": "chemin",
 "section": "Fonds juridique local",
 "libelle": "Dossier du lot fourni par le cabinet (manifeste.json et documents.jsonl)",
@@ -7401,6 +7409,94 @@
 "section": "Dictée et conversation vocale",
 "libelle": "Isoler ma voix pendant la dictée",
 "aide": "Pour un micro proche et une seule personne (casque, ordinateur devant vous). Sur un micro de salle, les autres participants seraient effacés.",
+"niveau": "avance"
+},
+{
+"rubrique": "voix",
+"nom": "briefing",
+"section": "M’appeler",
+"libelle": "Briefing du matin par téléphone",
+"aide": "Un appel à l’heure choisie, les jours cochés, avec le résumé de la journée sans aucun nom de client",
+"niveau": "avance"
+},
+{
+"rubrique": "voix",
+"nom": "code",
+"section": "M’appeler",
+"libelle": "Code personnel (4 à 8 chiffres)",
+"aide": "Code tapé au clavier avant toute information ; gardé sous forme chiffrée, jamais réaffiché",
+"niveau": "avance"
+},
+{
+"rubrique": "voix",
+"nom": "decision",
+"section": "M’appeler",
+"libelle": "M’appeler si une mission attend ma décision",
+"aide": "Un appel quand une mission attend votre décision depuis le délai réglé ; un seul appel par décision",
+"niveau": "avance"
+},
+{
+"rubrique": "voix",
+"nom": "delai_min",
+"section": "M’appeler",
+"libelle": "Minutes entre deux appels",
+"aide": "Temps minimal entre deux appels de l’assistant",
+"niveau": "avance"
+},
+{
+"rubrique": "voix",
+"nom": "heure",
+"section": "M’appeler",
+"libelle": "Heure du briefing",
+"aide": "Heure du briefing du matin, dans le fuseau du cabinet",
+"niveau": "avance"
+},
+{
+"rubrique": "voix",
+"nom": "jours",
+"section": "M’appeler",
+"libelle": "lun",
+"aide": "Jours où le briefing du matin est appelé",
+"niveau": "avance"
+},
+{
+"rubrique": "voix",
+"nom": "numero",
+"section": "M’appeler",
+"libelle": "Numéro où vous joindre",
+"aide": "Numéro international (+33…) ou adresse SIP ; rangé au coffre, jamais réaffiché",
+"niveau": "avance"
+},
+{
+"rubrique": "voix",
+"nom": "plafond_jour",
+"section": "M’appeler",
+"libelle": "Appels par jour au plus",
+"aide": "Nombre maximal d’appels de l’assistant par jour, toutes raisons confondues",
+"niveau": "avance"
+},
+{
+"rubrique": "voix",
+"nom": "silence_debut",
+"section": "M’appeler",
+"libelle": "Silence de",
+"aide": "Début des heures de silence : aucun appel entre ces deux heures",
+"niveau": "avance"
+},
+{
+"rubrique": "voix",
+"nom": "silence_fin",
+"section": "M’appeler",
+"libelle": "à",
+"aide": "Fin des heures de silence",
+"niveau": "avance"
+},
+{
+"rubrique": "voix",
+"nom": "actif",
+"section": "Pilotage de l’ordinateur",
+"libelle": "Autoriser l’assistant à piloter mon ordinateur",
+"aide": "Désactivé par défaut ; l’arrêt d’urgence du cabinet l’emporte sur ce réglage",
 "niveau": "avance"
 },
 {

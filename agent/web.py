@@ -1123,7 +1123,13 @@ class App:
                 elif path=='/live/snapshot' and env['REQUEST_METHOD']=='GET':
                     from .live430 import snapshot
                     live_desk=Desk(cfg)
-                    try:body=json.dumps(snapshot(live_desk,int(args.get('after',0))),ensure_ascii=False)
+                    try:
+                        body=json.dumps(snapshot(live_desk,int(args.get('after',0))),ensure_ascii=False)
+                        try:   # 5.6.124 (lot 1) : une page ouverte = la personne est là : l'assistant ne l'appelle pas
+                            from .appels_avocat56124 import noter_presence as _presence124
+                            from .web567 import actor as _actor124
+                            _presence124(live_desk,_actor124(env)[0])
+                        except Exception:pass   # noqa: BLE001 — la présence n'empêche jamais l'actualisation
                     finally:live_desk.db.close()
                     kind='application/json; charset=utf-8'
                 elif path=='/live/panel' and env['REQUEST_METHOD']=='GET':

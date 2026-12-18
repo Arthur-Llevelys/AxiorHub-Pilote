@@ -130,6 +130,10 @@ class Session:
     def raccrocher(self):
         raise NotImplementedError
 
+    def composer(self, numero):
+        """5.6.124 (lot 1) : appel SORTANT vers l'avocat ; rend 'humain', 'messagerie' (répondeur détecté) ou 'echec' (pas de réponse)."""
+        raise NotImplementedError
+
 
 class Appel:
     """Déroulé d'un appel : événement ``appel``, consignes exécutées dans l'ordre, ``saisie`` après chaque écoute, ``fin`` à la fin."""
@@ -138,10 +142,14 @@ class Appel:
         self.client, self.session, self.appel, self.de = client, session, appel, de
         self.tours = 0
         self.raccroche = False
+        self.champs = {}                                  # 5.6.124 (lot 1) : ``sens`` et ``ordre`` d'un appel sortant, joints à chaque événement
+
+    def _evenement(self, genre, **champs):
+        return self.client.evenement(genre, self.appel, self.de, **self.champs, **champs)
 
     def _dire(self, consigne, interruptible=False):
         if consigne.get('voix') == 'locale':
-            wav = self.client.evenement('son', self.appel, self.de, texte=consigne.get('texte', ''), son=consigne.get('son', ''))
+            wav = self._evenement('son', texte=consigne.get('texte', ''), son=consigne.get('son', ''))
             self.session.jouer_audio(wav)
         elif consigne.get('voix') == 'fonoster':
             self.session.dire_texte(consigne.get('texte', ''))
@@ -150,17 +158,21 @@ class Appel:
 
     def _ecouter(self, consigne):
         invite = consigne.get('invite') or {}
+        fin = {'fin': consigne['fin']} if consigne.get('fin') == '#' else {}   # 5.6.124 (lot 1) : code personnel terminé par dièse
         entendu = self.session.ecouter(consigne.get('source'), int(consigne.get('chiffres') or 1), int(consigne.get('delai') or 6),
-                                       int(consigne.get('duree_max') or 20), lambda: self._dire(invite) if invite else None) or {}
+                                       int(consigne.get('duree_max') or 20), lambda: self._dire(invite) if invite else None, **fin) or {}
         chiffres, audio, parole = str(entendu.get('chiffres') or ''), entendu.get('audio'), entendu.get('parole')
         if not (chiffres or audio or parole):
+            if self.champs.get('sens') == 'sortant':      # 5.6.124 (lot 1) : silence pendant un appel sortant : AxiorHub conclut (phrase neutre)
+                return self._evenement('saisie', suite='', chiffres='')
             return None                                   # rien entendu : consignes suivantes (« Je n'ai rien entendu… »)
-        champs = {'suite': consigne.get('suite', ''), 'chiffres': chiffres[:1]}
+        largeur = max(1, min(8, int(consigne.get('chiffres') or 1))) if self.champs.get('sens') == 'sortant' else 1
+        champs = {'suite': consigne.get('suite', ''), 'chiffres': chiffres[:largeur]}
         if audio and consigne.get('reconnaissance') == 'locale':
             champs['audio'] = base64.b64encode(audio).decode('ascii')
         elif parole and consigne.get('reconnaissance') == 'fonoster':
             champs['parole'] = str(parole)[:500]
-        return self.client.evenement('saisie', self.appel, self.de, **champs)
+        return self._evenement('saisie', **champs)
 
     def _raccrocher(self, _consigne):
         self.session.raccrocher()
@@ -185,9 +197,9 @@ class Appel:
                 return suite
         return None
 
-    def derouler(self):
+    def derouler(self, **premier):
         try:
-            reponse = self.client.evenement('appel', self.appel, self.de)
+            reponse = self._evenement('appel', **premier)
             while reponse is not None and not self.raccroche:
                 reponse = self.executer(reponse)
         finally:
@@ -198,9 +210,33 @@ class Appel:
                     pass
                 self.raccroche = True
             try:
-                self.client.evenement('fin', self.appel, self.de)
+                self._evenement('fin')
             except Refus:
                 pass
+
+
+def appels_sortants(client):
+    """5.6.124 (lot 1) : appels à passer vers l'avocat (mission bloquée, briefing), relevés auprès d'AxiorHub (réponse signée)."""
+    reponse = client.evenement('sortants', '', '') or {}
+    if reponse.get('enregistrement') is not False:
+        raise Refus('reponse_inattendue')
+    return [a for a in reponse.get('appels') or [] if isinstance(a, dict) and a.get('ordre') and a.get('numero')]
+
+
+def passer(client, session, ordre):
+    """Un appel sortant : composer, puis le même déroulé par consignes que les appels entrants (``sens: sortant``). Messagerie : AxiorHub
+    ne fait dire qu'une phrase neutre."""
+    issue = session.composer(ordre['numero'])
+    appel = Appel(client, session, 'sortant-' + str(ordre['ordre'])[:40], '')
+    appel.champs = {'sens': 'sortant', 'ordre': str(ordre['ordre'])}
+    if issue == 'echec':
+        try:
+            appel._evenement('saisie', suite='', chiffres='')
+        except Refus:
+            pass
+        return 'echec'
+    appel.derouler(**({'messagerie': True} if issue == 'messagerie' else {}))
+    return issue
 
 
 # Table des consignes exécutées. Un lot suivant y ajoutera, derrière une capacité activée des deux côtés : « flux » (audio temps réel
