@@ -38,3 +38,9 @@ html[data-theme="dark"] .n5673-ask,body.dark .n5673-ask{background:#3b2a06;color
 .n5673-reglages h3{margin:14px 0 6px;font-size:1rem}
 @media (max-width:640px){.n5673 .n5673-champ,.n5673 .n5673-champ-dossier{flex:1 1 100%}.n5673 .n5673-start .ax-btn{margin-left:0}.n5673-table th:nth-child(3),.n5673-table td:nth-child(3){display:none}}
 html[data-theme="dark"] .n5673-alerte,body.dark .n5673-alerte{background:#3b2a06;color:#fde68a}
+
+/* 5.6.124 (lot 3) : vue en direct de l'onglet piloté */
+.n124-image { max-width: 100%; border: 1px solid var(--ax-ligne, #ccc); cursor: crosshair; }
+.n124-image.n124-main { outline: 2px solid var(--ax-accent, #0f62fe); }
+/* 5.6.124 (lot 2) : bouton « Arrêt d'urgence » du pilotage de l'ordinateur (Paramètres › Voix) */
+.ax-btn.a124-arret { background: #a02228; border-color: #a02228; color: #fff; }

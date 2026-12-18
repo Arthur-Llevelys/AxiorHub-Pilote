@@ -287,6 +287,22 @@
         r.transcription.forEach(function (x) { det.append(el('p', '[' + heure(x.debut_ms) + '] ' + x.texte)); });
         s.append(det);
       }
+      if ((r.intervenants || []).length) {   /* 5.6.124 (lot 6) : intervenants identifiés par Speakr, renommables ; noms gardés avec la réunion */
+        var iv = el('section', null, 'r113-intervenants'); iv.setAttribute('aria-labelledby', 'r124-iv-t');
+        var ivt = el('h3', 'Intervenants identifiés'); ivt.id = 'r124-iv-t';
+        iv.append(ivt, el('p', 'Donnez un nom à chaque intervenant (laissez vide pour garder « Intervenant n »). La transcription et le document rangé reprennent ces noms.', 'r113-note'));
+        var champs = {};
+        r.intervenants.forEach(function (x) {
+          var l = el('label', x.defaut + ' (' + x.prises + ' prise(s) de parole)'), t = el('input'); t.type = 'text'; t.maxLength = 80;
+          t.value = x.nom === x.defaut ? '' : x.nom; t.placeholder = x.defaut; l.append(t); champs[x.etiquette] = t; iv.append(l);
+        });
+        var ren = bouton('Enregistrer les noms', 'ax-btn ghost');
+        ren.addEventListener('click', function () {
+          var noms = {}; Object.keys(champs).forEach(function (k) { noms[k] = champs[k].value.trim(); });
+          action('intervenants', { revision: r.revision, noms: noms }, 'Noms des intervenants enregistrés.');
+        });
+        iv.append(ren); s.append(iv);
+      }
       var fin = el('div', null, 'r113-actions');
       if (r.audio_present && ['enregistrement', 'transcription'].indexOf(r.etat) < 0) {
         var sa = bouton('Supprimer l’audio', 'ax-btn ghost');

@@ -16,7 +16,7 @@ import re
 
 from .common import Stop
 
-WORK = ('lancer', 'decision', 'main', 'arreter', 'fermer', 'fenetre_normale')
+WORK = ('lancer', 'decision', 'main', 'arreter', 'fermer', 'fenetre_normale', 'vue', 'vue/image', 'vue/geste')   # 5.6.124 (lot 3) : vue en direct
 LAWYER = ('sites', 'ressources')
 ADMIN = ('origines',)
 REGLAGES = LAWYER + ADMIN           # se règlent aussi depuis les Paramètres, sans poste
@@ -61,6 +61,10 @@ def api(env, desk, auth, prefix, name, args, method):
             return json_out(enregistrer_origines(desk, owner, role, str(data.get('origines') or '')))
         return json_out(nv.save_sites(desk, owner, str(data.get('sites') or '')))
     mgr = nv.manager(desk.c)
+    if route == 'vue/image':   # 5.6.124 (lot 3) : image JPEG de l'onglet piloté, jeton court lié à la séance et à la personne
+        from . import vue_directe56124 as vd
+        donnees, numero, _meta = vd.image(mgr, str(args.get('id') or ''), owner, role, str(args.get('jeton') or ''))
+        return {'status': '200 OK', 'kind': 'image/jpeg', 'body': donnees, 'headers': [('Cache-Control', 'no-store'), ('X-AxiorHub-Image', str(numero))]}
     if route == 'etat':
         s = mgr.session
         # 5.6.113 (lot 12) : les envois à Ordalie en file sont lancés par le fil du service (``ordalie56113.demarrer_lanceur``), jamais ici
@@ -94,6 +98,11 @@ def api(env, desk, auth, prefix, name, args, method):
         desk.audit('navigateur5673_lancement', {'seance': out['id'], 'dossier': matter, 'par': str(owner)[:80], 'accord': accord[:16]})
         return json_out({'ok': True, 'seance': out, 'message': 'L’agent démarre dans la fenêtre du navigateur.'})
     sid = str(data.get('id') or '')
+    if route in ('vue', 'vue/geste'):   # 5.6.124 (lot 3) : jeton de la vue ; gestes seulement quand la main est à la personne (acquittée)
+        from . import vue_directe56124 as vd
+        if route == 'vue':
+            return json_out(vd.ouvrir(mgr, sid, owner, role))
+        return json_out(vd.geste(mgr, sid, owner, role, str(data.get('jeton') or ''), data.get('geste') if isinstance(data.get('geste'), dict) else {}))
     if route == 'decision':
         choice = str(data.get('choix') or '')
         out = mgr.decide(sid, choice, str(data.get('reponse') or ''))
@@ -305,7 +314,7 @@ def page_html(desk, prefix, args, env, auth=None):
             '<option value="">— aucun (fichiers gardés sur ce poste) —</option>%(options)s</select></label>%(ordalie)s'
             '%(mission)s<button class="ax-btn" type="submit">Envoyer</button></div></form>'
             '<section class="n5673-mission" id="n5673-mission" aria-label="Mission en cours"><div class="n5673-live" id="n5673-live" aria-live="polite"></div>'
-            '<div data-o113-mission></div><p class="n5673-file" data-o113-file hidden></p></section>'
+            '<div data-o113-mission></div><p class="n5673-file" data-o113-file hidden></p></section>%(vue124)s'
             '<section class="n5673-recentes" aria-labelledby="n5673-recentes-titre"><h3 id="n5673-recentes-titre">Missions récentes</h3>'
             '<div class="table"><table class="n5673-table">%(tete)s<tbody>%(recentes)s</tbody></table></div>'
             '<details class="n5673-historique" id="n5673-historique"><summary>Tout l’historique</summary>'
@@ -326,7 +335,19 @@ def page_html(desk, prefix, args, env, auth=None):
         'tete': tete, 'recentes': recentes, 'toutes': toutes, 'found': e(found), 'reglages': e(reglages, quote=True),
         'config': json.dumps(config, ensure_ascii=False).replace('<', '\\u003c'),
         'o113': json.dumps(od.config_page(desk, prefix, args), ensure_ascii=False).replace('<', '\\u003c'),
-        'js_ordalie': e(prefix + '/static/v56113-ordalie.js', quote=True), 'js_agent': e(prefix + '/static/v56113-ordalie-agent.js', quote=True)}
+        'js_ordalie': e(prefix + '/static/v56113-ordalie.js', quote=True), 'js_agent': e(prefix + '/static/v56113-ordalie-agent.js', quote=True),
+        'vue124': vue124_html(prefix)}
+
+
+def vue124_html(prefix):
+    """5.6.124 (lot 3) : « Voir en direct » — image de l'onglet que pilote l'agent ; gestes seulement quand la main est à vous."""
+    return ('<details class="n124-vue" id="n124-vue"><summary>Voir en direct</summary>'
+            '<p class="ax-muted" data-n124-etat aria-live="polite">Ouvrez ce panneau pendant une mission pour voir ce que fait l’agent.</p>'
+            '<img class="n124-image" data-n124-image tabindex="0" alt="Page pilotée par l’agent" hidden>'
+            '<p data-n124-outils hidden><button type="button" class="ax-btn ghost" data-n124-action="copier">Copier la sélection</button> '
+            '<button type="button" class="ax-btn ghost" data-n124-action="coller">Coller</button> '
+            '<span class="ax-muted">Mot de passe ou code : tapez-le dans la fenêtre du navigateur, jamais ici.</span></p>'
+            '<script defer src="%s"></script></details>') % e(prefix + '/static/v56124-vue-directe.js', quote=True)
 
 
 def actor_env(env):

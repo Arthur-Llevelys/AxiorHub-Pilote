@@ -74,6 +74,11 @@ def _serveur(desk, langue, genre, kokoro_ok):
     return None
 
 
+def _notes(*parties):
+    """5.6.124 : la raison du choix de voix (voix choisie dans une autre langue) d'abord, puis ce qui manque."""
+    return ' '.join(p for p in parties if p)
+
+
 def plan(desk, owner='cabinet', langue='fr', profil=None):
     """Voix de cette lecture : ``{'genre', 'langue', 'moteur': 'navigateur'|'serveur', 'provider', 'voice', 'note', 'robot'}``."""
     from . import assistant567
@@ -87,6 +92,21 @@ def plan(desk, owner='cabinet', langue='fr', profil=None):
     cfg = (desk.c.get('speech568') or {}) if isinstance(getattr(desk, 'c', None), dict) else {}
     if choisi in ('elevenlabs', 'chatterbox'):        # voix imposée par le cabinet : respectée telle quelle
         return {**base, 'moteur': 'serveur', 'provider': choisi, 'voice': str(cfg.get('voice') or '')}
+    # 5.6.124 : voix naturelle choisie par la personne (Paramètres › Voix) : elle prime sur l'avatar et sur Brindille, dans sa langue
+    naturelle = str(profil.get('voix_naturelle') or '')
+    if naturelle:
+        try:
+            from . import piper56118
+            v = piper56118.CATALOGUE.get(naturelle)
+            if v and piper56118.installee(desk, naturelle):
+                if v['langue'] == langue:
+                    return {**base, 'genre': v['genre'], 'moteur': 'serveur', 'provider': 'piper', 'voice': naturelle}
+                base['note'] = 'La voix %s est en %s : l’interface est en %s, la voix est choisie selon l’avatar.' % (
+                    v['nom'], NOMS_LANGUES[v['langue']], NOMS_LANGUES[langue])
+            else:
+                base['note'] = 'La voix naturelle choisie n’est plus installée : voix choisie selon l’avatar. Paramètres › Voix.'
+        except Exception:   # noqa: BLE001 — la lecture n'échoue jamais pour un réglage illisible
+            pass
     kokoro_ok = choisi == 'kokoro' or repli(desk.c) == 'kokoro'
     if choisi == 'brindille' and langue == 'fr' and genre != 'homme':
         return {**base, 'moteur': 'navigateur', 'provider': 'brindille', 'voice': ''}
@@ -98,15 +118,15 @@ def plan(desk, owner='cabinet', langue='fr', profil=None):
         if provider == 'espeak':
             note = 'Voix de synthèse simple (eSpeak) : aucune voix naturelle %s n’est installée en %s. Paramètres › Voix pour en ajouter une.' % (
                 'd’homme' if genre == 'homme' else 'de femme' if genre == 'femme' else '', NOMS_LANGUES[langue])
-        return {**base, 'moteur': 'serveur', 'provider': provider, 'voice': voice, 'note': ' '.join(note.split())}
+        return {**base, 'moteur': 'serveur', 'provider': provider, 'voice': voice, 'note': _notes(base['note'], ' '.join(note.split()))}
     # aucune voix du bon genre sur l'installation : la voix par défaut lit, et on le dit (jamais en silence)
     if genre == 'homme':
         note = 'Aucune voix d’homme n’est installée en %s : voix par défaut utilisée. Paramètres › Voix pour en ajouter une.' % NOMS_LANGUES[langue]
     else:
         note = 'Aucune voix n’est installée en %s : voix par défaut utilisée. Paramètres › Voix pour en ajouter une.' % NOMS_LANGUES[langue] if langue != 'fr' else ''
     if choisi == 'brindille':
-        return {**base, 'moteur': 'navigateur', 'provider': 'brindille', 'voice': '', 'note': note}
-    return {**base, 'moteur': 'serveur', 'provider': choisi, 'voice': str(cfg.get('voice') or ''), 'note': note}
+        return {**base, 'moteur': 'navigateur', 'provider': 'brindille', 'voice': '', 'note': _notes(base['note'], note)}
+    return {**base, 'moteur': 'serveur', 'provider': choisi, 'voice': str(cfg.get('voice') or ''), 'note': _notes(base['note'], note)}
 
 
 def voix_espeak(plan_voix):

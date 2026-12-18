@@ -491,6 +491,11 @@ def _enrichir(t, champs):
         aide = spec['aides'].get(c['id'])
         if aide and not c.get('aide'):
             c['aide'] = str(aide)[:AIDE_MAX]
+        # 5.6.124 (carte « Contrat de travail ») : une variable du texte peut être précisée — liste de choix, ou question posée seulement si
+        # une clause est retenue (``actif_si``) ; les clauses restent des choix de rédaction
+        for k, v in ((spec.get('precisions') or {}).get(c['id']) or {}).items():
+            if k in ('type', 'options', 'actif_si', 'multiligne', 'longueur_max') and c['groupe'] != 'redaction':
+                c[k] = list(v) if k == 'options' else (dict(v) if k == 'actif_si' else v)
         if c['id'] in (spec.get('parties') or ()) and c['groupe'] == 'parties':   # partie d'une trame en langue étrangère : comme en français
             c['bloquant_signature'] = c['confirmation_requise'] = True
             if c['type'] == 'texte' and not c.get('multiligne'):

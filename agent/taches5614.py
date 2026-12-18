@@ -292,6 +292,13 @@ def get(desk, ident, owner='cabinet', admin=False, prefix=''):
                 t['mission567'] = missions567.get(desk, t['mission567_id'], m['owner'], admin=True, prefix=prefix)
             except Stop:
                 t['mission567'] = None
+    try:   # 5.6.124 (lot 8) : « Quelle IA a travaillé ? » pour chaque sous-tâche et pour la mission entière (jamais bloquant)
+        from .quelle_ia56124 import pour_taches as _quelle_ia124   # une seule lecture du journal pour toute la mission
+        m['quelle_ia124'], _par124 = _quelle_ia124(desk, [str(t['job_id']) for t in tasks if t.get('job_id')])
+        for t in tasks:
+            t['quelle_ia124'] = _par124.get(str(t.get('job_id') or ''))
+    except Exception:   # noqa: BLE001
+        m['quelle_ia124'] = None
     m['tasks'] = tasks
     children = {}
     code_to_id = {t['code']: t['id'] for t in tasks}
@@ -323,7 +330,7 @@ def get(desk, ident, owner='cabinet', admin=False, prefix=''):
 def _node(t, tasks, children):
     return {'id': t['id'], 'code': t['code'], 'title': t['title'], 'role': t['role_label'], 'state': t['run_state'], 'label': t['label'], 'outcome': t['result_outcome'],
             'outcome_label': t['outcome_label'], 'required': bool(t['required']), 'depends_on': t['depends_on'], 'waiting_for': t['waiting_for'], 'error': t['error'],
-            'has_result': bool(t['artifact']), 'children': [_node(next(x for x in tasks if x['id'] == c), tasks, children) for c in children.get(t['id'], [])]}
+            'has_result': bool(t['artifact']), 'quelle_ia124': t.get('quelle_ia124'), 'children': [_node(next(x for x in tasks if x['id'] == c), tasks, children) for c in children.get(t['id'], [])]}
 
 
 def _public_artifact(a):
@@ -911,7 +918,8 @@ def _exec_cadrage(desk, mission, task):
     if task.get('depends_on'):   # 5.6.123 : cadrage APRÈS lecture (acte de procédure simple) : d'après les pièces, pas sur la seule instruction
         _refs, contents = _inputs(desk, mission, task)
         lus = procedure56123.textes_des_extraits(contents)
-        reperes = {**reperes, **procedure56123.reperes(lus)}
+        # 5.6.124 (audit B123-06) : instance résolue sur l'ensemble des pièces (lues et indexées), jamais deux résultats fusionnés sans contrôle
+        reperes = procedure56123.reperes(list(lus) + procedure56123.sources_index(desk, mission['matter']))
         payload['pieces_lues'] = [{'piece': l, 'extrait': t} for l, t in lus]
         payload['reperes_releves_aux_pieces'] = reperes
     data, route = _ask(desk, mission, task, payload, CADRAGE_SCHEMA)

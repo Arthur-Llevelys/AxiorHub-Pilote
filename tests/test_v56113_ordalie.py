@@ -1283,14 +1283,19 @@ class Courriels(Base):
         mb.set_reserve(self.f.c['state_dir'], 'DOS-002', [AVOCATE])
         from datetime import datetime, timedelta, timezone
         maintenant = datetime.now(timezone.utc)
+        # 5.6.124 : juste après minuit (Paris), « il y a 30 min » tombait la veille et sortait des courriels du jour : écarts réduits à la journée
+        from zoneinfo import ZoneInfo
+        paris = maintenant.astimezone(ZoneInfo('Europe/Paris'))
+        _f = max(0.01, min(1.0, ((paris - paris.replace(hour=0, minute=0, second=0, microsecond=0)).total_seconds() / 60 - 0.5) / 50))
+        _m = lambda n: timedelta(minutes=n * _f)   # noqa: E731
         self.mails = {}
-        lignes = (('k1', 'needs_action', 'DOS-001', 'Où en est mon dossier ?', 'Client DEMO <client@example.test>', maintenant - timedelta(minutes=30)),
-                  ('k2', 'needs_action', 'DOS-002', 'Question sur la facture', 'MARTIN <martin@example.test>', maintenant - timedelta(minutes=40)),
-                  ('k3', 'needs_action', '', 'Offre commerciale', 'Inconnu <promo@example.test>', maintenant - timedelta(minutes=50)),
+        lignes = (('k1', 'needs_action', 'DOS-001', 'Où en est mon dossier ?', 'Client DEMO <client@example.test>', maintenant - _m(30)),
+                  ('k2', 'needs_action', 'DOS-002', 'Question sur la facture', 'MARTIN <martin@example.test>', maintenant - _m(40)),
+                  ('k3', 'needs_action', '', 'Offre commerciale', 'Inconnu <promo@example.test>', maintenant - _m(50)),
                   ('k4', 'needs_action', 'DOS-001', 'Message d’avant-hier', 'Client DEMO <client@example.test>', maintenant - timedelta(days=2)),
-                  ('k5', 'draft_ready', 'DOS-001', 'Déjà répondu', 'Client DEMO <client@example.test>', maintenant - timedelta(minutes=20)),
-                  ('k6', 'needs_action', '', 'Question commune', 'Double <double@example.test>', maintenant - timedelta(minutes=10)),
-                  ('k7', 'needs_action', 'DOS-001', 'Rendez-vous', 'Client DEMO <client@example.test>', maintenant - timedelta(minutes=5)))
+                  ('k5', 'draft_ready', 'DOS-001', 'Déjà répondu', 'Client DEMO <client@example.test>', maintenant - _m(20)),
+                  ('k6', 'needs_action', '', 'Question commune', 'Double <double@example.test>', maintenant - _m(10)),
+                  ('k7', 'needs_action', 'DOS-001', 'Rendez-vous', 'Client DEMO <client@example.test>', maintenant - _m(5)))
         for key, etat, dossier, objet, exp, quand in lignes:
             k = key * 32
             self.d.db.execute('INSERT OR REPLACE INTO work_items(mail_key,state,source_status,source_reason,matter,subject,sender,received,updated,resolved) '

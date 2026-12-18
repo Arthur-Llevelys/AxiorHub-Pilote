@@ -7,8 +7,8 @@ cochée affiche « Deux compétences au plus pour une demande. » ; pastille « 
 volet et rend le focus à la roue ; envoi : la demande porte les choix ; après le reçu, la pastille et le rappel disparaissent ; la carte
 affiche « IA forcée : Ollama | qwen3.5:9b » et « Compétences imposées : … » ; le travail appelle le modèle forcé, le contrôle garde son modèle
 (décision 8) ; portée « Pour toute la conversation » gardée après le reçu, effacée au changement de dossier.
-P119n (1920 × 1080 puis 390 px) : mode local strict ; aucun modèle externe ni connecteur réseau proposé ; un modèle externe et un connecteur
-réseau imposés par requête directe sont refusés avec leur message ; modèle forcé muet (pannes du faux moteur) : « En attente : le modèle
+P119n (1920 × 1080 puis 390 px) : mode local strict ; IA externe proposée avec l'avertissement (5.6.124), aucun connecteur réseau proposé ; un
+connecteur réseau imposé par requête directe est refusé avec son message ; modèle forcé muet (pannes du faux moteur) : « En attente : le modèle
 forcé ne répond pas », « Réessayer » et « Revenir au choix automatique » ; ce dernier relance la mission avec le choix automatique.
 P119g (390 × 844 puis 1920 × 1080) : feuille du bas sur un écran étroit, Échap et clic hors du panneau, focus rendu ; égalité entre deux
 compétences (lot C5) : « Choisir la compétence avec la roue » ouvre la rubrique Compétences.
@@ -270,20 +270,18 @@ def p119n_local_strict(banc, s):
         _ouvrir_volet(p)
         opts = _ouvrir_roue(p)
         verifier(opts['local_strict'] is True, 'mode local strict non vu par le serveur')
-        verifier([g['connexion'] for g in opts['groupes']] == ['ollama'], 'modèle externe proposé en local strict : %r' % opts['groupes'])
+        # 5.6.124 (principe de l'avocat) : l'IA externe reste proposée en local strict, avec l'avertissement ; confirmation au point d'envoi
+        verifier([g['connexion'] for g in opts['groupes']] == ['ollama', 'mistral'], 'modèles proposés en local strict : %r' % opts['groupes'])
         verifier(all(c['acces'] == 'local' for c in opts['connecteurs']), 'connecteur réseau proposé en local strict : %r' % opts['connecteurs'])
         texte = p.inner_text('#ws-ai-forcages')
-        verifier('Mistral' not in texte, 'Mistral visible dans le panneau en local strict')
-        verifier('Mode local strict : aucun modèle externe n’est proposé.' in texte, 'mention du local strict absente')
+        verifier('Mistral' in texte, 'Mistral absent du panneau en local strict')
+        verifier('Mode local strict choisi par le cabinet : l’IA locale est la règle.' in texte and 'pseudonymisés' in texte, 'avertissement du local strict absent')
         s.capture(sortie / 'P119n-local-strict-1920.png')
         p.keyboard.press('Escape')
 
         # requêtes directes : refus avec leur message, rien d'enregistré
         base = {'instruction': QUESTION, 'matter': 'DOS-001', 'attachments': [], 'intent': 'question', 'autonomy': 'prepare', 'due': '',
                 'context': {'page': '/missions'}, 'channel': 'text'}
-        statut, rep = _api(p, 'm567/mission/create', dict(base, request_key='p119n-0000000000000001', forcages={'modele': {'connexion': 'mistral', 'modele': 'mistral-medium'}}))
-        verifier(statut == 400 and rep and rep.get('error') == 'forcage_modele_non_permis', 'modèle externe accepté en local strict : %s %r' % (statut, rep))
-        verifier(rep.get('message') == 'Ce modèle n’est pas permis pour ce dossier (règles de confidentialité du cabinet).', 'message : %r' % rep)
         statut, rep = _api(p, 'm567/mission/create', dict(base, request_key='p119n-0000000000000002', forcages={'connecteurs': ['justicelibre']}))
         verifier(statut == 400 and rep and rep.get('error') == 'forcage_connecteur_refuse', 'connecteur réseau accepté en local strict : %s %r' % (statut, rep))
         verifier(rep.get('message', '').startswith('Ce connecteur ne peut pas être imposé'), 'message : %r' % rep)
@@ -293,9 +291,9 @@ def p119n_local_strict(banc, s):
         p.wait_for_timeout(300)
         # les deux refus voulus (400) sont notés par la console du navigateur : seuls eux sont retirés, toute autre erreur reste comptée
         refus = [x for x in s.erreurs if 'status of 400' in x]
-        verifier(len(refus) <= 2, 'refus inattendus : %r' % refus)
+        verifier(len(refus) <= 1, 'refus inattendus : %r' % refus)
         s.erreurs[:] = [x for x in s.erreurs if 'status of 400' not in x]
-        s.propre('Local strict : aucun choix externe, requêtes directes refusées (1920 × 1080)')
+        s.propre('Local strict : IA externe proposée avec avertissement, connecteur réseau refusé (1920 × 1080)')
 
         # ------------------------------------------------------------------ modèle forcé muet : en attente, Réessayer, Revenir au choix automatique
         p.fill('#ws-ai-question', QUESTION)
@@ -410,7 +408,7 @@ def p119g_feuille_et_egalite(banc, s):
 PARCOURS = (
     ('P119j', 'Roue crantée de la zone d’instruction : modèle et compétence imposés, pastille et rappel, Échap, envoi, « IA forcée » sur la carte, '
               'choix effacés au reçu, contrôle inchangé, portée « Pour toute la conversation » (1920, 390 px)', p119j_roue),
-    ('P119n', 'Choix forcés en mode local strict : aucun modèle externe ni connecteur réseau proposé, requêtes directes refusées avec leur message ; '
+    ('P119n', 'Choix forcés en mode local strict : IA externe proposée avec avertissement, aucun connecteur réseau, requête directe refusée avec son message ; '
               'modèle forcé muet → en attente, « Revenir au choix automatique » (1920, 390 px)', p119n_local_strict),
     ('P119g', 'Roue crantée sur un écran étroit : feuille du bas, Échap et clic hors du panneau, focus rendu ; égalité de deux compétences → '
               'choix avec la roue (390, 1920 px)', p119g_feuille_et_egalite),

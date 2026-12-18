@@ -68,13 +68,14 @@ def provider_error(body):
     return {k: v for k, v in out.items() if not v.startswith('sk-')}
 
 
-def http_error(code, method, url, body=None, retry_after=None):
+def http_error(code, method, url, body=None, retry_after=None, content_type=None):
     """Erreur HTTP structurée (appelée par common.HTTP) : statut, opération, hôte et ressource anonymisée.
     5.6.94 (F01) : ``Retry-After`` (secondes ou date HTTP) conservé en secondes, pour espacer le nouvel essai d'une indisponibilité."""
     status = int(code)
     return Qualified('http_%d' % status, service=urlsplit(url).hostname or '', operation=method, remote_status=status,
                      resource=anonymize(url), retryable=('http_%d' % status) in RETRYABLE, provider_error=provider_error(body) if status >= 400 else None,
-                     retry_after=retry_after_seconds(retry_after))
+                     retry_after=retry_after_seconds(retry_after),
+                     content_type=str(content_type or '').split(';')[0].strip().lower()[:80])   # 5.6.124 (lot 7) : page HTML d'un pare-feu ≠ refus JSON
 
 
 def retry_after_seconds(value):
@@ -691,6 +692,10 @@ def explain(code, detail=None):
         for _table121 in (_m121ot, _m121ag):
             if code in _table121:
                 return _table121[code] + ref
+    if code.startswith('relance124_'):   # 5.6.124 (lot 8) : « Relancer avec une autre IA »
+        from .quelle_ia56124 import MESSAGES as _m124q
+        if code in _m124q:
+            return _m124q[code] + ref
     if code.startswith('collab56121_'):   # 5.6.121 (lot CO) : validation avant envoi au client, verrous de coédition, charge et réaffectation
         from .collab56121 import MESSAGES as _m121co
         if code in _m121co:

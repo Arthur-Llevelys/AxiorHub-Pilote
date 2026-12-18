@@ -263,7 +263,7 @@ TRAVAIL_API = re.compile(r'/jobs/(\d{1,12})(?:/|$)')
 _TABLES = {}
 COLONNES_DOSSIER = ('matter', 'matter_id', 'matter_ref', 'dossier', 'dossier_id')
 EN_TETES = ('HTTP_X_OWUI_CHAT_ID', 'HTTP_X_OWUI_USER_EMAIL', 'HTTP_X_OWUI_TOOL')
-ECRITURE_ASSISTANT = ('/assistant', '/search')
+ECRITURE_ASSISTANT = ('/assistant', '/search', '/navigateur/confier')   # 5.6.124 (lot 3) : l'assistant confie aussi une tâche au navigateur
 
 
 def _tables_a_dossier(desk):

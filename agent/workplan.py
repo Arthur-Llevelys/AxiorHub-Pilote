@@ -164,13 +164,13 @@ def calendar_events(desk,start,end,matter='',refresh=True,dav=None,source=None):
     """Return every event in the period, including unlinked events.
     5.6.43 (cahier v9, § 17.4) : ``source='online'`` ne rend que les calendriers distants (jamais « local:agenda », y compris dans le cache
     de secours) ; ``source='personal'`` ne rend que l'Agenda personnel, sans appel réseau ; sans source, l'agrégat interne (disponibilités)."""
-    ensure_schema(desk);a,b=_period(start,end);matters=load_matters(desk.c)
+    ensure_schema(desk);a,b=_period(start,end);matters=load_matters(desk.c);ecartes=[]
     if source=='personal':refresh=False
     if matter and not any(x['id']==matter for x in matters):raise Stop('dossier_absent')
     if refresh:
         client=dav or _dav(desk);tz=juridiction56120.fuseau(desk)
         urls=_calendar_urls(desk)
-        events=client.events(urls,a,b,tz)
+        events=client.events(urls,a,b,tz);ecartes=list(getattr(client,'ecartes',None) or [])   # 5.6.124 : événements illisibles mis de côté
         # 5.6.46 : tout est calculé AVANT d'écrire (adresses normalisées, rattachement aux dossiers) ; la transaction ne contient plus que
         # l'effacement de la période et l'insertion des lignes déjà prêtes.
         normalized=[client.calendar_url(url) for url in urls]
@@ -218,7 +218,7 @@ def calendar_events(desk,start,end,matter='',refresh=True,dav=None,source=None):
     linked=sum(1 for x in rows if x['matter']);ambiguous=sum(1 for x in rows if len(x['matter_candidates'])>1)
     return {'period_start':a.isoformat(),'period_end':b.isoformat(),'events':rows,
       'counts':{'all':len(rows),'linked':linked,'unlinked':len(rows)-linked,'ambiguous':ambiguous},
-      'warning':'Un événement sans dossier reste affiché. Une absence d’association ne signifie pas une absence d’audience.'}
+      'warning':'Un événement sans dossier reste affiché. Une absence d’association ne signifie pas une absence d’audience.','ecartes':ecartes}
 
 
 def _remote_state(value):

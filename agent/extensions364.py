@@ -424,6 +424,8 @@ def legal_connector_search(desk,anonymous_query,limit=8,providers=None):
     allowed=autorises(desk,providers)
     if not allowed:return []
     strict=local_strict(desk)
+    from .selection_sources5697 import requete_sortante   # 5.6.124 (B123-12) : requête pseudonymisée (noms, montants, dates), jamais bloquée
+    anonymous_query=requete_sortante(desk,anonymous_query)[0] or anonymous_query
     limit=max(1,min(int(limit),20));results=[]
     for item in (desk.c.get('lawve_extensions') or {}).values():
         if not isinstance(item,dict) or _legal_provider(item) not in allowed:continue

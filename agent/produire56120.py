@@ -84,6 +84,9 @@ CATALOGUE = (
            trame='contrat_prestation', producteur='actes56118', type_acte='prestation-b2b', mots='prestation services contrat'),
     _carte('confidentialite', 'Un accord de confidentialité', 'contrats', 'Accord de confidentialité (NDA) en Word.',
            trame='accord_confidentialite', producteur='actes56118', type_acte='confidentialite', mots='nda confidentialite secret'),
+    _carte('contrat_travail', 'Un contrat de travail', 'contrats', 'Contrat de travail (CDI, CDD, saisonnier, apprentissage), avenant, lettre ou '
+           'promesse d’embauche, en Word à valider.', trame='fr_contrat_travail',
+           mots='contrat travail cdi cdd embauche avenant promesse salarie saisonnier apprentissage non concurrence teletravail'),   # 5.6.124
     _carte('bail_commercial', 'Un bail commercial', 'contrats', 'Bail commercial en Word : locaux, loyer, durée, charges.',
            trame='fr_bail_commercial', mots='bail commercial loyer locaux'),
     _carte('licence_logiciel', 'Une licence de logiciel', 'contrats', 'Contrat de licence de logiciel en Word.',

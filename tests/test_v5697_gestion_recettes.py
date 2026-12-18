@@ -15,6 +15,7 @@ import json
 from pathlib import Path
 import socket
 import tempfile
+import re
 import unittest
 from unittest.mock import patch
 import zipfile
@@ -28,6 +29,12 @@ from test_v5697_gestion import ENTITE, FauxAgenda, FauxOCS
 
 AVOCATE, ADMIN, AUTRE = ('avocate@example.test', 'avocat'), ('admin@example.test', 'administrateur'), ('autre@example.test', 'avocat')
 CLIENT_MAIL = 'contact@durand.example.test'
+
+
+def completes(lignes):
+    """5.6.124 : champs « [À COMPLÉTER : …] » (et formes voisines) remplis de valeurs fictives, comme le ferait l'avocate avant la remise."""
+    motif = re.compile(r'\[\s*(?:[ÀA]\s+(?:COMPL[ÉE]TER|V[ÉE]RIFIER|CONFIRMER|PR[ÉE]CISER)[^\]]*|TBD|XXX+|[●•■▪]|…+|\.{3,})\s*\]', re.I)
+    return [motif.sub('(valeur fictive)', str(x)) for x in lignes]
 
 
 class Recette(unittest.TestCase):
@@ -160,7 +167,9 @@ class Conseil(Recette):
         # 4. Livrer : CGV depuis le modèle sans IA, édition, version validée remise au destinataire de test ; le projet interne évolue sans l'altérer
         cgv = docs.creer(self.d, AVOCATE, {'dossier': mid, 'mode': 'modele', 'type': 'libre', 'titre': 'CGV DURAND', 'modele': self.modele()['id']}, self.cle())
         vue = docs.ouvrir(self.d, AVOCATE, cgv['document_id'])
-        v2 = docs.enregistrer(self.d, AVOCATE, cgv['document_id'], vue['version'], self.cle(), lignes=vue['paragraphes'] + ['Article 12 — Droit applicable (fictif).'])
+        # 5.6.124 (audit B123-07) : l'avocate complète les champs du modèle avant de remettre (« Vérifier avant remise » les signale sinon)
+        v2 = docs.enregistrer(self.d, AVOCATE, cgv['document_id'], vue['version'], self.cle(),
+                              lignes=completes(vue['paragraphes']) + ['Article 12 — Droit applicable (fictif).'])
         chemin_cgv = v2.get('chemin') or cgv['chemin']
         remise = rem.remettre(self.d, AVOCATE, mid, {'cle': self.cle(), 'canal': 'nextcloud', 'destinataire': {'type': 'utilisateur', 'id': 'durand.client'},
                                                     'identite_verifiee': True, 'fichiers': [{'path': chemin_cgv, 'nature': 'document'}]}, ocs=rem.PartagesOCS(self.ocs))
@@ -312,6 +321,9 @@ class Contentieux(Recette):
         self.assertEqual(proc.ouvrir_accuse(self.d, AVOCATE, pq['id'], preuve['id'])[0], b'%PDF AR fictif ENV-2026-0042')
         # 5. Rendre compte : compte rendu rédigé, rattaché au client avec la version remise ; prochaine action, délais ouverts, conditions de clôture
         cr = docs.creer(self.d, AVOCATE, {'dossier': mid, 'mode': 'vierge', 'type': 'courrier', 'titre': 'Compte rendu au client', 'valeurs': {'destinataire': 'DURAND'}}, self.cle())
+        vue_cr = docs.ouvrir(self.d, AVOCATE, cr['document_id'])   # 5.6.124 (B123-07) : champs du courrier complétés avant la remise
+        cr = {**cr, **{k: v for k, v in docs.enregistrer(self.d, AVOCATE, cr['document_id'], vue_cr['version'], self.cle(),
+                                                         lignes=completes(vue_cr['paragraphes'])).items() if k == 'chemin' and v}}
         remise = rem.remettre(self.d, AVOCATE, mid, {'cle': self.cle(), 'canal': 'courriel', 'destinataire': {'type': 'courriel', 'id': CLIENT_MAIL},
                                                     'fichiers': [{'path': cr['chemin'], 'nature': 'compte_rendu'}]})
         remise = rem.declarer_transmission(self.d, AVOCATE, remise['id'], {'version': remise['revision'], 'preuve': 'Compte rendu envoyé par courriel (fictif)'})

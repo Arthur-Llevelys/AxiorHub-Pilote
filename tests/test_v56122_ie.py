@@ -96,7 +96,9 @@ class EnvoiReel(tps.FournisseursPS1):
         self.d.setting('confidentialite56122', {'fiches': {'openai': dict(FICHE, zdr=True, localisation=True, bascule=True)}})
         self.appeler('openai', msg(EXEMPLE_AVOCAT.replace('[SOCIETE_1]', 'DUPONT').replace('[SOCIETE_2]', 'MARTIN')))
         envoye = self.emis()[0].decode('utf-8')
-        self.assertIn('185 000', envoye)                      # rien de retiré en silence : le raisonnement reste complet
+        # 5.6.124 (décision de l'avocat du 17 décembre 2026) : le montant part masqué ([MONTANT_n], rétabli dans la réponse), jamais retiré
+        self.assertNotIn('185 000', envoye)
+        self.assertIn('[MONTANT_', envoye)
         self.assertNotIn('DUPONT', envoye)                    # identités toujours pseudonymisées
 
     def test_abonnement_personnel_questions_generales_seulement(self):
@@ -165,7 +167,8 @@ class Derogation(tps.FournisseursPS1):
         self.assertIn('sous votre responsabilité', out['message'])
         self.appeler('openai', self.demande())                       # la demande part, complète
         envoye = self.emis()[0].decode('utf-8')
-        self.assertIn('185 000', envoye)
+        self.assertNotIn('185 000', envoye)                   # 5.6.124 : montant masqué, rétabli dans la réponse
+        self.assertIn('[MONTANT_', envoye)
         self.assertNotIn('DUPONT', envoye)                            # identités toujours pseudonymisées
         actives = IE.derogations(self.d)
         self.assertEqual((len(actives), actives[0]['envois'], actives[0]['compte']), (1, 1, 'avocate@example.test'))

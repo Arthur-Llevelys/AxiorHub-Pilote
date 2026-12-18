@@ -435,7 +435,8 @@ def carte_microsoft(desk, prefix, owner, role, env=None, interieur=False):
 def _agendas(compte, agendas, route='nextcloud/choisir'):
     lignes = ''.join('<label class="cx120-agenda"><input type="checkbox" name="urls" value="%s"%s%s> %s%s</label>' % (
         e(a['url'], quote=True), ' checked' if a.get('choisi') else '', '' if a.get('ecriture', True) else '',
-        e(a['nom']), '' if a.get('ecriture', True) else ' <span class="ax-muted">(lecture seule)</span>') for a in agendas)
+        e(a['nom']), '' if a.get('ecriture') is True else ' <span class="ax-muted">(%s)</span>' % (   # 5.6.124 (B123-08) : trois états
+            'lecture seule' if a.get('ecriture') is False else 'lecture seule : droits non communiqués par le serveur')) for a in agendas)
     return ('<form class="cx120-agendas" data-cx-form%s><fieldset><legend>Agendas à utiliser</legend>%s</fieldset>%s</form>') % (
         (' data-cx-compte="%s"' % e(compte, quote=True)) if compte else '', lignes or '<p class="ax-muted">Aucun agenda.</p>',
         _bouton(route, 'Enregistrer le choix'))

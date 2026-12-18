@@ -23,6 +23,9 @@ le dépôt cloné par l'administrateur (``docker compose build``), avec un fichi
 Exigences : Docker et Docker Compose 2.24.4 ou plus (balises ``!override`` et ``!reset``) ; Ollama joignable depuis Docker (même réglage
 que pour Open WebUI). Enfin, l'administrateur active la page dans AxiorHub (Paramètres › IA et automatisations › Traduction en direct).
 L'état (port, révision du dépôt, date) est écrit dans ``/etc/axiorhub-mail-agent/polytalk.json`` ; AxiorHub ne lit que ce fichier.
+
+5.6.124 (lot 5) : ``configure-polytalk-serveur.py`` (installation par les boutons des Paramètres) importe ce module et reprend ses fonctions
+(``contenu_surcharge``, ``preparer_config``, ``compose``, ``sain``, ``modele_local``, ``version_compose``) : toute modification vaut pour les deux.
 """
 import argparse
 from datetime import datetime, timezone

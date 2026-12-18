@@ -395,18 +395,19 @@
         "ES"
       ],
       "famille": "droit",
-      "transport": "a_qualifier",
+      "transport": "pages_officielles",
       "auth": "aucune",
       "capacites": [
         "decisions.rechercher"
       ],
       "docs_url": "https://www.poderjudicial.es/search/indexAN.jsp",
       "acces_url": "https://www.poderjudicial.es/",
-      "limite": "Consultation publique ; API, collecte automatisée et réutilisation non confirmées dans cette étude, ne pas afficher Prêt pour le RAG.",
+      "limite": "Réutilisation confirmée par le cabinet le 17 décembre 2026. Aucune API documentée : recherche par les pages officielles du moteur du CENDOJ (requête pseudonymisée, une requête à la fois, trois secondes au moins entre deux). Résultats = pistes (juridiction, date, Roj, ECLI, lien officiel), à relire sur la décision officielle ; ne pas afficher Prêt pour le RAG.",
       "licence_analyse_a_verifier": false,
       "definition_active_par_defaut": true,
-      "statut_adaptateur": "propose_a_raccorder",
-      "date_documentation": "2026-11-23"
+      "statut_adaptateur": "raccorde",
+      "adaptateur": "cendoj56124",
+      "date_documentation": "2026-12-18"
     },
     {
       "id": "es_lexnet",

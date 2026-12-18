@@ -233,10 +233,11 @@ PROVIDERS.update({
     # 5.6.122 (lot FI, FI2) : Finlex (ministère de la Justice) — API REST publique sans clé (en-tête User-Agent, limite d'appels, réponse
     # 429), documents Akoma Ntoso XML. Conditions de réutilisation non trouvées sur la page des données ouvertes (relue le 2026-12-15) :
     # fiche NON qualifiée, aucune synchronisation ni appel tant qu'elles ne sont pas confirmées.
-    'fi_finlex': _fiche('Finlande — législation (Finlex)', '', 'droit', 'integre', ('FI',), ('textes',), 'FI', False,
+    'fi_finlex': _fiche('Finlande — législation (Finlex)', '', 'droit', 'integre', ('FI',), ('textes',), 'FI', True,   # 5.6.124 (lot 4)
                         help_url='https://www.finlex.fi/en/open-data/integration-quick-guide', terms_url='https://www.finlex.fi/en/open-data',
                         coverage='Législation consolidée et recueil des lois de Finlande (finnois et suédois). Décisions des cours suprêmes : lien seulement.',
-                        note='API publique de données ouvertes, sans clé ; conditions de réutilisation à confirmer avant tout branchement.',
+                        note='API publique de données ouvertes, sans clé (conditions confirmées par le cabinet) : synchronisation lancée par un '
+                             'administrateur (AAAA/N) ; citable seulement pour un texte relu sur l’hôte officiel.',
                         tools=_INTEGRE_OUTILS, outils_revus=_INTEGRE_REVUS,
                         decisions={'etat': 'lien_seulement', 'lien': 'https://www.finlex.fi/en/case-law/supreme-court/precedents'}),
 })

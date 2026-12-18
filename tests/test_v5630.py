@@ -141,15 +141,11 @@ class WordPreview(unittest.TestCase):
         from agent import cabinet_docs33 as c
         calls = []
 
-        def run(args, **kw):
-            calls.append(args)
-            outdir = Path(args[args.index('--outdir') + 1])
+        def run(office, profil, source, sortie, delai):   # 5.6.124 : lancement par _lancer_office (Popen, environnement réduit)
+            calls.append((office, str(profil)))
             if len(calls) == 2:   # premier lancement : profil neuf seulement, aucun PDF (comportement de LibreOffice sous Windows)
-                (outdir / 'input.pdf').write_bytes(b'%PDF-1.4 fictif')
-
-            class R:
-                returncode = 0
-            return R()
+                (Path(sortie) / 'input.pdf').write_bytes(b'%PDF-1.4 fictif')
+            return 0, ''
 
         class Bitmap:
             width, height, stride, n_channels = 2, 2, 6, 3
@@ -179,11 +175,12 @@ class WordPreview(unittest.TestCase):
             PdfDocument = Doc
         which = {'libreoffice': 'soffice', 'pdftoppm': None, 'pdfinfo': None}
         with tempfile.TemporaryDirectory() as tmp, patch('agent.portable.which', side_effect=lambda n: which[n]), \
-                patch('agent.cabinet_docs33._pdfium', return_value=Pdfium), patch('agent.cabinet_docs33.subprocess.run', side_effect=run):
+                patch('agent.cabinet_docs33._pdfium', return_value=Pdfium), patch('agent.cabinet_docs33._lancer_office', side_effect=run):
             pages = c.render_pages(b'docx', Path(tmp) / 'apercu', 'original')
             self.assertEqual(pages, 2)
             self.assertEqual(sorted(p.name for p in (Path(tmp) / 'apercu' / 'original').glob('*.png')), ['1.png', '2.png'])
         self.assertEqual(len(calls), 2)
+        self.assertEqual(calls[0][1], calls[1][1])   # même profil, gardé d'une conversion à l'autre
         which = {'libreoffice': 'soffice', 'pdftoppm': None, 'pdfinfo': None}
         with patch('agent.portable.which', side_effect=lambda n: which[n]), patch('agent.cabinet_docs33._pdfium', return_value=None):
             with self.assertRaisesRegex(Stop, 'previsualisation_libreoffice_poppler_requise'):

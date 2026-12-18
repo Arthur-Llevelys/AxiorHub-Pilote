@@ -72,10 +72,10 @@ class Tableau(Base):
     def test_seulement_ce_qui_reste_eteint(self):
         ids = self.ids()
         self.assertFalse(ids & {'agenda_perso', 'repondre_a_tous', 'gmail', 'vue_pilote', 'organisation', 'accompagnement'})   # activées par défaut
-        self.assertTrue({'finlex', 'cendoj', 'pilotage_poste', 'bland', 'meteo'} <= ids)                                    # prévues ou à configurer
+        self.assertTrue({'finlex', 'cendoj', 'pilotage_poste', 'appels_avocat', 'bland', 'meteo'} <= ids)                   # à activer ou à configurer
         html = D.section_html(self.desk, '/p', *ADMIN)
         self.assertIn('Fonctions désactivées', html)
-        self.assertIn('Prévu en 5.6.124', html)
+        self.assertNotIn('Prévu en 5.6.124', html)                                       # 5.6.124 : tout le prévu est livré
         self.assertIn('>Configurer</a>', html)
         self.assertNotIn('innerHTML', (D.__file__.replace('desactivees56123.py', 'static/v56123-desactivees.js') and
                                        open(D.__file__.replace('desactivees56123.py', 'static/v56123-desactivees.js'), encoding='utf-8').read()))
@@ -89,7 +89,7 @@ class Tableau(Base):
         self.assertEqual(st, '200')
         self.assertTrue(self.desk.settings('agenda520:edit_personal', None))
         self.assertNotIn('agenda_perso', self.ids())
-        self.assertEqual(self.poster('finlex')[1]['error'], 'fonction_a_configurer')
+        self.assertEqual(self.poster('bland')[1]['error'], 'fonction_a_configurer')
         self.assertEqual(self.poster('inconnue')[1]['error'], 'fonction_inconnue')
 
     def test_reglage_personnel_et_dictionnaire_revise(self):

@@ -391,6 +391,7 @@ class DAV:
 
     def events(self, urls, start, end, tz, include_cancelled=False):
         if not urls: raise Stop('agenda_non_configure')
+        self.ecartes = []   # 5.6.124 : événements illisibles mis de côté (motif), comptés et signalés par la page
         fmt = lambda d: d.astimezone(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
         a, b = fmt(start), fmt(end)
         body = ('<c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav">'
@@ -409,7 +410,7 @@ class DAV:
                     if data is not None:
                         href=response.findtext(D+'href','')
                         etag=ps.findtext('.//'+D+'getetag','')
-                        for event in parse_events(data, tz,include_cancelled):
+                        for event in parse_events(data, tz,include_cancelled,ecartes=self.ecartes):
                             event.update(source_url=self.calendar_url(url),href=href,etag=etag)
                             out.append(event)
                         ok = True
@@ -499,9 +500,33 @@ class DAV:
         return uid
 
 
+# 5.6.124 (agenda non actualisé) : invitations Outlook ou Exchange relayées par Nextcloud : fuseaux nommés à la manière de Windows.
+FUSEAUX_WINDOWS = {
+    'romance standard time': 'Europe/Brussels',   # « Bruxelles, Copenhague, Madrid, Paris » : mêmes règles horaires (le fuseau du droit français reste dans juridiction56120)
+    'w. europe standard time': 'Europe/Berlin', 'central europe standard time': 'Europe/Budapest',
+    'central european standard time': 'Europe/Warsaw', 'gmt standard time': 'Europe/London', 'greenwich standard time': 'Atlantic/Reykjavik',
+    'e. europe standard time': 'Europe/Chisinau', 'fle standard time': 'Europe/Kiev', 'gtb standard time': 'Europe/Bucharest',
+    'russian standard time': 'Europe/Moscow', 'morocco standard time': 'Africa/Casablanca', 'w. central africa standard time': 'Africa/Lagos',
+    'eastern standard time': 'America/New_York', 'central standard time': 'America/Chicago', 'mountain standard time': 'America/Denver',
+    'pacific standard time': 'America/Los_Angeles', 'atlantic standard time': 'America/Halifax', 'newfoundland standard time': 'America/St_Johns',
+    'utc': 'UTC', 'coordinated universal time': 'UTC'}
+
+
+def zone_ical(nom, tz):
+    """Fuseau d'une date iCalendar : nom IANA, nom Windows connu, sinon fuseau du cabinet (jamais une erreur qui bloque tout l'agenda)."""
+    nom = str(nom or '').strip().strip('"')
+    for candidat in (nom, FUSEAUX_WINDOWS.get(nom.lower(), ''), nom.rsplit('/', 2)[-2] + '/' + nom.rsplit('/', 1)[-1] if nom.count('/') >= 2 else ''):
+        if candidat:
+            try:
+                return ZoneInfo(candidat)
+            except (KeyError, ValueError, OSError):
+                continue
+    return ZoneInfo(tz)
+
+
 def parse_ical_date(key, value, tz):
     params = dict(p.split('=', 1) for p in key.split(';')[1:] if '=' in p)
-    zone = ZoneInfo(params.get('TZID', tz).strip('"'))
+    zone = zone_ical(params.get('TZID', tz), tz)
     try:
         if re.fullmatch(r'\d{8}', value):
             return datetime.strptime(value, '%Y%m%d').replace(tzinfo=zone), True
@@ -511,7 +536,30 @@ def parse_ical_date(key, value, tz):
     except (ValueError, KeyError): raise Stop('date_agenda_non_lisible') from None
 
 
-def parse_events(ics, tz, include_cancelled=False):
+def parse_events(ics, tz, include_cancelled=False, ecartes=None):
+    """Événements d'un objet iCalendar. 5.6.124 : avec ``ecartes`` (liste), un événement illisible est mis de côté avec son motif
+    (``{'uid', 'titre', 'motif'}``) au lieu de faire échouer toute la lecture de l'agenda (l'ancienne copie restait alors affichée)."""
+    if ecartes is None:
+        return _parse_events(ics, tz, include_cancelled)
+    lines = re.sub(r'\r?\n[ \t]', '', ics).splitlines()
+    out, bloc = [], []
+    for line in lines + ['']:
+        if line == 'BEGIN:VEVENT':
+            bloc = [line]
+            continue
+        if bloc:
+            bloc.append(line)
+            if line == 'END:VEVENT':
+                try:
+                    out.extend(_parse_events('\n'.join(bloc), tz, include_cancelled))
+                except Stop as ex:
+                    champ = lambda k: next((x.split(':', 1)[1] for x in bloc if x.split(':', 1)[0].split(';')[0] == k), '')
+                    ecartes.append({'uid': champ('UID')[:200], 'titre': champ('SUMMARY')[:200], 'motif': str(ex)})
+                bloc = []
+    return out
+
+
+def _parse_events(ics, tz, include_cancelled=False):
     lines = re.sub(r'\r?\n[ \t]', '', ics).splitlines()
     events, fields, depth = [], None, 0
     for line in lines:
@@ -538,6 +586,7 @@ def parse_events(ics, tz, include_cancelled=False):
                 end = start + timedelta(weeks=w, days=d, hours=h, minutes=minute, seconds=sec)
             elif all_day: end = start + timedelta(days=1)
             else: raise Stop('fin_evenement_absente')
+            if end == start and not all_day: end = start + timedelta(minutes=15)   # 5.6.124 : événement « instantané » (rappel) : affiché, 15 min
             if end <= start: raise Stop('duree_agenda_invalide')
             value = lambda k: fields.get(k, ('', ''))[1].replace('\\n', '\n').replace('\\,', ',').replace('\\;', ';')
             events.append({'uid': value('UID'), 'start': start.isoformat(), 'end': end.isoformat(),

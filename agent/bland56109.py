@@ -9,6 +9,10 @@ Streamable HTTP sans session, 120 requêtes par minute et par organisation, clé
 c'est AxiorHub qui la demande. La voie OAuth « Sign in with Bland » n'est pas livrée dans cette version. Aucune liste d'outils figée : les
 outils sont découverts par ``tools/list`` au test de la connexion.
 
+5.6.124 (lot 7) : quand l'adresse MCP est bloquée par le pare-feu de Bland depuis le poste (403 avec une page HTML, sans erreur de Bland), le
+test de la connexion éprouve la clé par l'API classique et retient ce transport, avec une liste FERMÉE d'outils (``bland_rest56124``) ; les
+gardes de ce module (demande préparée, confirmation, aperçu, politique des données, coûts, local strict, pause) restent les mêmes.
+
 - **Connexion** (registre existant ``connexions5652``, une seule connexion du cabinet, environnement « production » : Bland n'a pas de bac à
   sable) : la clé part au coffre (``vault567``) par ``connexions5652.save`` ; elle n'est jamais rendue (HTML, JSON), jamais journalisée,
   jamais exportée. « Tester la connexion » (POST) passe par ``connexions5652.test`` → ``Adaptateur.identity`` : ``initialize`` puis
@@ -198,7 +202,7 @@ def etat_connexion(desk, row=None):
     erreur = str(row['last_error'] or '')
     if erreur.startswith(('http_401', 'http_403', 'erreur_mcp_distante:-32001')):
         return 'cle_refusee'
-    if erreur.startswith(('connexion_http', 'delai_http', 'http_5', 'http_429', 'reponse_mcp')):
+    if erreur.startswith(('connexion_http', 'delai_http', 'http_5', 'http_429', 'reponse_mcp', 'adresse_bland_bloquee', 'adresse_mcp_bloquee')):   # 5.6.124 (lot 7)
         return 'hors_ligne'
     if erreur or not row['last_test']:
         return 'a_verifier'
@@ -293,15 +297,18 @@ def retirer(desk, acteur, role):
 
 def vue(desk):
     """Vue publique, jamais la clé : état, activation, nombre d'outils et révision, date du dernier test."""
+    from .bland_rest56124 import LIBELLES, MESSAGE_BLOQUE, transport
     row = _row(desk)
     cache = dernier_releve(desk)
     etat = etat_connexion(desk, row)
+    voie = transport(desk) if etat != 'non_configure' else 'mcp'     # 5.6.124 (lot 7) : transport retenu au dernier test réussi
     return {'etat': etat, 'etat_libelle': ETATS[etat], 'actif': actif(desk), 'local_strict': _local_strict(desk),
             'cle_enregistree': bool(row is not None and 'api_key' in json.loads(row['secrets_json'] or '{}')),
             'cle_enregistree_le': (json.loads(row['secrets_json'] or '{}').get('api_key', '')[:10] if row is not None else ''),
             'dernier_test': row['last_test'] if row is not None else '', 'derniere_erreur': row['last_error'] if row is not None else '',
             'outils': cache['nombre'] if cache else 0, 'revision_outils': cache['revision'] if cache else 0,
-            'oauth': 'non livré dans cette version'}
+            'oauth': 'non livré dans cette version', 'transport': voie, 'transport_libelle': LIBELLES[voie],
+            'transport_message': MESSAGE_BLOQUE if voie == 'rest' else ''}
 
 
 # ------------------------------------------------------------------------------------------------ cache des outils
@@ -497,17 +504,55 @@ class Adaptateur:
         raise Stop('pagination_outils_mcp_incomplete')
 
     def identity(self):
-        """Test de la connexion : ``initialize`` puis ``tools/list`` ; aucun outil exécuté. Refusé en mode local strict."""
+        """Test de la connexion : ``initialize`` puis ``tools/list`` ; aucun outil exécuté. Refusé en mode local strict.
+        5.6.124 (lot 7) : adresse MCP bloquée par le pare-feu de Bland (403 sans erreur structurée de Bland) : la clé est éprouvée par une
+        lecture de l'API classique ; acceptée, le transport « API classique » et sa liste FERMÉE d'outils sont retenus. Un 401, un 403 avec une
+        erreur JSON de Bland, ou une clé refusée par l'API classique restent « Clé refusée »."""
+        from . import bland_rest56124 as rest
         if _local_strict(self.desk):
             raise Stop('mode_local_strict')
-        init = self._ouvrir()
-        outils = self._lister()
+        try:
+            init = self._ouvrir()
+            outils = self._lister()
+        except Stop as ex:
+            if not rest.adresse_bloquee(ex):
+                raise
+            return self._identite_rest()
         revision = noter_outils(self.desk, outils)
+        rest.noter_transport(self.desk, 'mcp')
         serveur = init.get('serverInfo') if isinstance(init.get('serverInfo'), dict) else {}
         return {'service': 'Bland', 'serveur': str(serveur.get('name') or '')[:80], 'outils': len(outils), 'revision_outils': revision}
 
+    def _identite_rest(self):
+        """5.6.124 (lot 7) : épreuve de la clé par l'API classique (lecture minimale, aucun effet), puis liste fermée notée comme une révision."""
+        from . import bland_rest56124 as rest
+        rest.sonder(self.ctx)
+        outils = rest.outils()
+        revision = noter_outils(self.desk, outils)
+        rest.noter_transport(self.desk, 'rest', 'adresse_mcp_bloquee')
+        return {'service': 'Bland', 'serveur': 'API classique (api.bland.ai/v1)', 'outils': len(outils), 'revision_outils': revision,
+                'transport': 'rest', 'message': rest.MESSAGE_BLOQUE}
+
+    def _transport(self):
+        from .bland_rest56124 import transport
+        return transport(self.desk)
+
+    def _ouvrir_effet(self):
+        """Ouverture MCP pour une lecture ou un effet : une adresse bloquée est dite telle quelle (rien n'est parti), sans bascule en cours
+        de route : un nouveau test de la connexion retient l'API classique et sa liste d'outils (les demandes préparées sont à revoir)."""
+        from .bland_rest56124 import adresse_bloquee
+        try:
+            return self._ouvrir()
+        except Stop as ex:
+            if adresse_bloquee(ex):
+                raise Stop('adresse_mcp_bloquee') from None
+            raise
+
     def lire(self, nom, arguments):
-        self._ouvrir()
+        if self._transport() == 'rest':   # 5.6.124 (lot 7) : liste fermée de l'API classique
+            from . import bland_rest56124 as rest
+            return rest.lire(self.ctx, nom, arguments)
+        self._ouvrir_effet()
         res = self._rpc('tools/call', {'name': nom, 'arguments': arguments})
         if isinstance(res, dict) and res.get('isError'):
             raise Stop('outil_mcp_en_erreur')
@@ -521,8 +566,11 @@ class Adaptateur:
         nom, arguments = str(params.get('outil') or ''), params.get('arguments')
         if not nom or not isinstance(arguments, dict):
             raise Stop('demande_bland_invalide')
-        self._ouvrir()
         step = params.get('_step')
+        if self._transport() == 'rest':   # 5.6.124 (lot 7) : mêmes contrôles ci-dessus, puis UN appel à l'API classique (clé d'idempotence du SMS)
+            from . import bland_rest56124 as rest
+            return rest.envoyer(self.ctx, nom, arguments, str(params.get('idempotency_key') or ''), step)
+        self._ouvrir_effet()
         if callable(step):
             step('appel_outil', '', nom)
         res = self._rpc('tools/call', {'name': nom, 'arguments': arguments})
@@ -652,6 +700,9 @@ def preparer(desk, acteur, role, nom, arguments, cle, declencheur='assistant', o
     classement = classer(t)
     if classement['classe'] == 'lecture':
         raise Stop('outil_de_lecture_sans_demande')
+    from . import bland_rest56124 as rest
+    if rest.transport(desk) == 'rest':   # 5.6.124 (lot 7) : champs fermés de l'API classique contrôlés dès la préparation (aucun réseau)
+        rest.verifier(t['name'], arguments)
     requis = (t.get('inputSchema') or {}).get('required') or []
     if any(r not in arguments for r in requis if isinstance(r, str)):
         raise Stop('arguments_bland_incomplets')
@@ -1637,6 +1688,9 @@ def carte_html(desk, prefix, owner, role):
     etat = v['etat']
     peut_regler = role == 'administrateur'
     lignes = []
+    if v['cle_enregistree']:   # 5.6.124 (lot 7) : transport en usage (MCP ou API classique quand l'adresse MCP est bloquée)
+        lignes.append('<p class="cx52-note b109-transport" data-transport="%s">Transport : <strong>%s</strong>.%s</p>' % (
+            e(v['transport'], quote=True), e(v['transport_libelle']), (' ' + e(v['transport_message'])) if v['transport_message'] else ''))
     if v['local_strict']:
         lignes.append('<p class="b109-alerte" role="alert">Mode local strict : la connexion à Bland est refusée (aucun appel externe). '
                       'Changez le mode des données pour l’utiliser.</p>')
@@ -1661,9 +1715,10 @@ def carte_html(desk, prefix, owner, role):
         for t in cache['outils']:
             compte['engageant' if t['engageant'] else t['classe']] += 1
         lis = ''.join('<li><code>%s</code> — %s</li>' % (e(t['name']), e(t['libelle'])) for t in cache['outils'][:400])
-        outils = ('<details class="b109-outils"><summary>%d outil(s) découvert(s) (révision %d, relevé le %s) : %d lecture(s), %d effet(s), %d engageant(s)'
-                  '</summary><ul>%s</ul></details>') % (cache['nombre'], cache['revision'], _date(cache['releve_le']), compte['lecture'], compte['effet'],
-                                                        compte['engageant'], lis)
+        quoi = 'outil(s) de l’API classique (liste fermée)' if v['transport'] == 'rest' else 'outil(s) découvert(s)'   # 5.6.124 (lot 7)
+        outils = ('<details class="b109-outils"><summary>%d %s (révision %d, relevé le %s) : %d lecture(s), %d effet(s), %d engageant(s)'
+                  '</summary><ul>%s</ul></details>') % (cache['nombre'], quoi, cache['revision'], _date(cache['releve_le']), compte['lecture'],
+                                                        compte['effet'], compte['engageant'], lis)
     demandes = ''
     if _table(desk, 'connexion_ops5652') and _table(desk, 'bland56109_demandes'):
         rows = desk.db.execute("SELECT o.id,o.state,o.created,d.outil,d.nature FROM connexion_ops5652 o JOIN bland56109_demandes d ON d.op=o.id "
@@ -1948,7 +2003,16 @@ MESSAGES = {'introuvable': 'Demande introuvable.', 'role_insuffisant': 'Votre r�
             'ecran_envoi_auto_non_lu': 'Cochez « J’ai lu ce qui partira sans moi » pour choisir l’envoi automatique.',
             'lot_vide': 'Aucun rappel à envoyer.', 'outil_creation_agent_absent': 'Aucun outil de création d’agent dans la liste de Bland.',
             'outil_creation_agent_non_reconnu': 'L’outil de création d’agent de Bland n’a pas la forme attendue : rien n’a été préparé.',
-            'modele_rappel_variable_inconnue': 'Le modèle contient une variable inconnue.', 'modele_rappel_longueur': 'Modèle trop court ou trop long.'}
+            'modele_rappel_variable_inconnue': 'Le modèle contient une variable inconnue.', 'modele_rappel_longueur': 'Modèle trop court ou trop long.',
+            # 5.6.124 (lot 7) : adresse MCP bloquée, API classique
+            'adresse_mcp_bloquee': 'L’adresse MCP de Bland est bloquée par son pare-feu depuis ce poste : rien n’est parti. Testez de nouveau la '
+                                   'connexion pour passer par l’API classique.',
+            'adresse_bland_bloquee': 'Bland refuse ce poste par son pare-feu, à l’adresse MCP comme à l’API classique : rien n’est parti.',
+            'argument_bland_non_pris_en_charge': 'Un champ de la demande n’est pas pris en charge par l’API classique de Bland : rien n’a été préparé.',
+            'arguments_bland_incomplets': 'Demande incomplète pour Bland (numéro, consigne ou texte manquant) : rien n’a été préparé.',
+            'numero_expediteur_sms_requis': 'Bland exige le numéro d’envoi des SMS de votre compte (agent_number) : rien n’a été préparé.',
+            'identifiant_appel_invalide': 'Identifiant d’appel Bland invalide.', 'refus_bland': 'Bland a refusé la demande.',
+            'reponse_bland_invalide': 'Réponse illisible de Bland.'}
 
 
 def allowed(role, method, api):
@@ -2000,8 +2064,10 @@ def _post(desk, owner, role, reste, d):
         return enregistrer_cle(desk, owner, role, d.get('api_key'))
     if reste == 'tester':
         out = tester(desk, owner, role)
+        if out['ok'] and out.get('transport') == 'rest':   # 5.6.124 (lot 7)
+            return {**out, 'message': '%s Connexion établie : %d outil(s) de l’API classique.' % (out['transport_message'], out['outils'])}
         return {**out, 'message': ('Connexion établie : %d outil(s) découvert(s).' % out['outils']) if out['ok'] else
-                'Échec du test : %s.' % ETATS.get(out['etat'], out['etat'])}
+                'Échec du test : %s.' % MESSAGES.get(out.get('erreur'), ETATS.get(out['etat'], out['etat']))}
     if reste == 'activer':
         return {**activer(desk, owner, role, _vrai(d.get('on'))), 'message': 'Connecteur activé.' if _vrai(d.get('on')) else 'Connecteur désactivé.'}
     if reste == 'retirer':

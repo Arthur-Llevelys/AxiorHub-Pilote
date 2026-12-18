@@ -85,7 +85,10 @@
     var typeDe = function (d) { return TYPE_CONTRAT[d && d.type] || ''; };
     var seq = 0, requete = null, projet = null, texte = '', enCours = false, decision = null;
     var onglet = 'projet', reqOnglet = null, seqOnglet = 0, chargement = false;
-    var sale = function () { return Boolean(projet && texte !== projet.corps); };
+    /* 5.6.124 : fins de ligne comparées sans distinction (\r\n de la version enregistrée, \n de la zone de saisie) : un texte non retouché
+       n'était plus « modifié » à tort, ce qui faisait demander de confirmer l'abandon d'un brouillon intact (P100r sur une machine lente). */
+    var nl = function (v) { return String(v == null ? '' : v).replace(/\r\n?/g, '\n'); };
+    var sale = function () { return Boolean(projet && nl(texte) !== nl(projet.corps)); };
     var annonce = function (code, texte) { ui.annoncer(code, texte); };
     var abandonner = function (r) { if (r) { try { r.abort(); } catch (e) { /* déjà terminée */ } } };
     var invalider = function () { ++seq; ++seqOnglet; abandonner(requete); abandonner(reqOnglet); };

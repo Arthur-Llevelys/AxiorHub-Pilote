@@ -27544,5 +27544,11 @@
 "Créer une copie Word suivie de ma version": "Luo versiostani Word-kopio muutosten jäljityksellä",
 "Choisissez deux fichiers distincts.": "Valitse kaksi eri tiedostoa.",
 "Votre projet": "Oma luonnos",
-"Il faut deux autres fichiers Word indexés dans ce dossier.": "Tässä asiassa tarvitaan kaksi muuta indeksoitua Word-tiedostoa."
+"Il faut deux autres fichiers Word indexés dans ce dossier.": "Tässä asiassa tarvitaan kaksi muuta indeksoitua Word-tiedostoa.",
+"Voir en direct": "Suora näkymä",
+"Ouvrez ce panneau pendant une mission pour voir ce que fait l’agent.": "Avaa tämä paneeli tehtävän aikana nähdäksesi, mitä agentti tekee.",
+"Copier la sélection": "Kopioi valinta",
+"Coller": "Liitä",
+"Mot de passe ou code : tapez-le dans la fenêtre du navigateur, jamais ici.": "Salasana tai koodi: kirjoita se selainikkunaan, ei koskaan tähän.",
+"Page pilotée par l’agent": "Agentin ohjaama sivu"
 }

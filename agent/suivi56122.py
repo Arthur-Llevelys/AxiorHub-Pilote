@@ -16,6 +16,7 @@ Aucune date inventée, aucun paiement, aucune transmission. API ``m56122/suivi/*
 avocat et administrateur). Journal : ni le texte de l'acte, ni la source.
 """
 from datetime import date
+from functools import lru_cache
 from html import escape as e
 import json
 import re
@@ -65,6 +66,7 @@ def date_de_l_acte(texte):
     return max(dates) if dates else None
 
 
+@lru_cache(maxsize=65536)   # 5.6.124 : mêmes dates relues à chaque affichage d'Aujourd'hui (fonction pure)
 def _jour_fichier(modifie):
     """Date du fichier : ISO (index local) ou RFC 1123 (« getlastmodified » de WebDAV : « Wed, 16 Dec 2026 10:00:00 GMT »)."""
     s = str(modifie or '').strip()
@@ -138,10 +140,89 @@ def _docs(desk, matter):
         return []
 
 
+# 5.6.124 (lenteur d'Aujourd'hui) : la page lisait, pour CHAQUE dossier, l'index ouvert à nouveau et jusqu'à 500 documents AVEC leur texte
+# (400 dossiers : 400 ouvertures, des dizaines de mégaoctets lus à chaque affichage). Désormais : une lecture des dates et chemins de tout le
+# cabinet, le texte des seuls actes récents non suivis, et la nature de chaque version d'acte retenue pour le processus (même résultat).
+_ACTES = {}            # (dossier, chemin, version) -> (nature, date écrite dans l'acte) ; calcul sur le texte, gardé pour le processus
+_ACTES_MAX = 20000
+
+
+def _contexte(desk):
+    """Index ouvert une fois, dates et chemins de tous les documents (500 par dossier au plus, comme ``_docs``), suites ouvertes par dossier."""
+    from . import suites56109
+    from .index import DocumentIndex
+    suites56109.ensure_schema(desk)
+    ouvertes = {}
+    for r in desk.db.execute('SELECT matter, document, document_version FROM suites56109'):
+        ouvertes.setdefault(str(r['matter']), set()).add((r['document'], r['document_version']))
+    meta, conn = {}, None
+    try:
+        conn = DocumentIndex(desk.c['state_dir']).db
+        for r in conn.execute("SELECT matter, path, etag, modified FROM docs WHERE COALESCE(error,'')='' ORDER BY matter, path"):
+            liste = meta.setdefault(str(r[0]), [])
+            if len(liste) < 500:
+                liste.append((str(r[1]), str(r[2] or ''), str(r[3] or ''), ''))
+    except Exception:   # noqa: BLE001 — index absent : aucun candidat
+        meta = {}
+    return {'ouvertes': ouvertes, 'meta': meta, 'conn': conn}
+
+
+def _fermer(ctx):
+    try:
+        if ctx.get('conn') is not None:
+            ctx['conn'].close()
+    except Exception:   # noqa: BLE001
+        pass
+
+
+def _acte(ctx, matter, chemin, version):
+    """Nature (« decision », « accord » ou None) et date écrite dans l'acte, lues une fois par version de document."""
+    cle = (matter, chemin, version)
+    if cle not in _ACTES:
+        try:
+            row = ctx['conn'].execute('SELECT text FROM docs WHERE matter=? AND path=?', (matter, chemin)).fetchone()
+        except Exception:   # noqa: BLE001
+            row = None
+        texte = str(row[0] or '') if row else ''
+        if not texte.strip():
+            return None, None          # texte pas encore lu (extraction, OCR) : rien n'est retenu, la page suivante le relira
+        if len(_ACTES) >= _ACTES_MAX:
+            _ACTES.clear()
+        _ACTES[cle] = (nature_acte(chemin, texte), date_de_l_acte(texte))
+    return _ACTES[cle]
+
+
+def _candidats_recents(desk, matter, ctx):
+    """``candidats(recents=True)`` sans lire le texte des documents anciens ni de ceux déjà suivis."""
+    out, docs, ouvertes = [], ctx['meta'].get(str(matter), []), ctx['ouvertes'].get(str(matter), set())
+    if not docs or not dossier_vivant(desk, matter, docs):
+        return out
+    today = date.today()
+    for chemin, etag, modifie, _t in docs:
+        j = _jour_fichier(modifie)
+        if j is not None and (today - j).days > ACTE_RECENT_JOURS:
+            continue
+        version = etag or modifie
+        if not version or (chemin, version) in ouvertes:
+            continue
+        kind, d = _acte(ctx, str(matter), chemin, version)
+        if not kind or (j is None and d is None) or (d is not None and (today - d).days > ACTE_RECENT_JOURS):
+            continue
+        out.append({'document': chemin, 'version': version, 'kind': kind, 'nom': PurePosixPath(chemin).name,
+                    'nouvelle_version': any(x == chemin for x, _v in ouvertes)})
+    return out
+
+
 def candidats(desk, matter, recents=False):
     """Décisions et accords signés du dossier sans suite pour leur version actuelle. 5.6.123 : ``recents`` (Aujourd'hui) : actes récents
     d'un dossier vivant seulement (``acte_recent``, ``dossier_vivant``)."""
     from . import suites56109
+    if recents:
+        ctx = _contexte(desk)
+        try:
+            return _candidats_recents(desk, matter, ctx)
+        finally:
+            _fermer(ctx)
     suites56109.ensure_schema(desk)
     ouvertes = {(r['document'], r['document_version']) for r in desk.db.execute('SELECT document, document_version FROM suites56109 WHERE matter=?', (matter,))}
     out = []
@@ -252,12 +333,24 @@ def prochaines(desk, acteur, limite=LIMITE):
     datees = sorted((x for x in out if x['jour']), key=lambda x: (not x['retard'], x['jour']))
     sans_date = [x for x in out if not x['jour']]
     attente, a_preparer = [], []
-    for mid in sorted(visibles):
-        for o in en_attente(desk, mid):
+    ctx = _contexte(desk)   # 5.6.124 : une lecture pour tous les dossiers (voir ``_ACTES``)
+    try:
+        conditions = {}
+        if _table(desk, 'suites_obligations56109'):
+            for o in desk.db.execute(
+                    """SELECT o.id, o.passage, o.condition_depart, o.fait_generateur, s.matter, s.libelle FROM suites_obligations56109 o JOIN suites56109 s ON s.id=o.suite
+                       WHERE s.etat='ouverte' AND o.statut='confirmee' AND o.condition_depart<>'' AND o.echeance='' AND o.echeance_lien_id=''
+                       ORDER BY o.cree_le"""):
+                conditions.setdefault(str(o['matter']), []).append(dict(o))
+        a_parcourir = [(mid, conditions.get(mid, []), _candidats_recents(desk, mid, ctx)) for mid in sorted(visibles)]
+    finally:
+        _fermer(ctx)
+    for mid, conds, cands in a_parcourir:
+        for o in conds:
             attente.append({'genre': 'condition', 'jour': '', 'retard': False, 'titre': o['passage'], 'oid': o['id'],
                             'detail': 'En attente de son événement : %s' % (o['fait_generateur'] or o['condition_depart']), 'matter': mid,
                             'survenu': bool(o['fait_generateur'])})
-        for c in candidats(desk, mid, recents=True):   # 5.6.123 : actes récents de dossiers vivants
+        for c in cands:   # 5.6.123 : actes récents de dossiers vivants
             a_preparer.append({'genre': 'preparer', 'jour': '', 'retard': False, 'titre': c['nom'], 'document': c['document'], 'matter': mid,
                                'detail': ('Nouvelle version d’un acte déjà suivi' if c['nouvelle_version'] else
                                           ('Décision au dossier, sans suite' if c['kind'] == 'decision' else 'Accord signé au dossier, sans suite'))})

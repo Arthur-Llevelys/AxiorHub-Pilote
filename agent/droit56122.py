@@ -276,7 +276,7 @@ def pack_actif(desk, acteur, code, actif):
 
 # ------------------------------------------------------------------------------------------------ rubrique de Paramètres
 def section_html(desk, prefix, role):
-    from .juridiction56120 import DROITS_CABINET, disponible, droit_cabinet, libelle
+    from .juridiction56120 import DROITS_CABINET, DROITS_TELECHARGEABLES, disponible, droit_cabinet, libelle
     admin = role == 'administrateur'
     actuel = droit_cabinet(desk)
     tete = ('<details class="p5621-section p5660-sec" id="droit-cabinet"><summary>Droit du cabinet</summary><section class="ax-card">'
@@ -288,6 +288,13 @@ def section_html(desk, prefix, role):
     for code in DROITS_CABINET:
         installe = disponible(desk, code) or code in off
         if not installe:
+            # 5.6.124 (constat de l'avocat : droit canadien hors Québec introuvable) : un pack publié au catalogue signé mais pas encore
+            # installé est montré, avec le lien de téléchargement (rien n'est téléchargé sans l'action de l'administrateur)
+            if code in DROITS_TELECHARGEABLES:
+                lien = ('<a class="ax-btn ghost" href="%s">Télécharger</a>' % e(prefix + '/packs-de-droit?pack=' + code, quote=True)) if admin else \
+                    '<span class="ax-muted">À télécharger par l’administrateur</span>'
+                lignes += '<tr class="d124-catalogue"><th scope="row">%s</th><td>disponible au catalogue signé (cadrage, à relire)</td><td>%s</td></tr>' % (
+                    e(libelle(code)), lien)
             continue
         etat = 'désactivé' if code in off else 'actif'
         bouton = ''

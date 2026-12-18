@@ -31,14 +31,39 @@
     const a = ev.target.closest && ev.target.closest('a[data-u121-bascule]');
     if (!a || ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
     ev.preventDefault();
-    const suite = a.getAttribute('href');
+    const suite = a.getAttribute('href'), cible = a.getAttribute('data-u121-bascule');
+    const enregistrer = () => racine.fetch(a.getAttribute('data-url'), {method: 'POST', credentials: 'same-origin', keepalive: true,
+      headers: {'Content-Type': 'application/json', 'X-CSRF-Token': meta('axiorhub-csrf')}, body: JSON.stringify({presentation: cible})});
+    // 5.6.124 (lenteur) : page rendue en « Essentiel » : les deux présentations sont déjà dans la page ; la bascule est immédiate et le choix
+    // est enregistré en arrière-plan (avant : enregistrement, puis rechargement et nouveau calcul de toute la page, 3 à 4 s chez l'avocat).
+    if (basculerSurPlace(a, cible === 'complet')) {
+      enregistrer().catch(() => { /* choix non mémorisé : la présentation affichée reste juste pour cette page */ });
+      return;
+    }
     a.setAttribute('aria-busy', 'true');
-    racine.fetch(a.getAttribute('data-url'), {method: 'POST', credentials: 'same-origin',
-      headers: {'Content-Type': 'application/json', 'X-CSRF-Token': meta('axiorhub-csrf')}, body: JSON.stringify({presentation: a.getAttribute('data-u121-bascule')})})
+    enregistrer()
       .then(r => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
       .then(() => { racine.location.href = suite.split('?')[0]; })
       .catch(() => { racine.location.href = suite; });
   });
+  function basculerSurPlace(a, complet) {
+    const sec = document.querySelector('[data-u121]'), autre = document.getElementById('u121-reste');
+    if (!sec || !autre || !sec.contains(a)) return false;
+    for (const n of sec.children) {
+      if (n.matches('.u121-tete, script')) continue;
+      if (complet && !n.hidden) { n.hidden = true; n.setAttribute('data-u121-replie', ''); }
+      else if (!complet && n.hasAttribute('data-u121-replie')) { n.hidden = false; n.removeAttribute('data-u121-replie'); }
+    }
+    autre.hidden = !complet;
+    const vers = complet ? 'essentiel' : 'complet';
+    a.setAttribute('data-u121-bascule', vers);
+    a.setAttribute('href', a.getAttribute('href').replace(/affichage=[a-z]+/, 'affichage=' + vers));
+    a.textContent = complet ? 'Essentiel' : 'Affichage complet';
+    a.title = complet ? 'Revenir à la présentation simple d’Aujourd’hui (choix mémorisé pour vous)'
+                      : 'Afficher tous les blocs d’Aujourd’hui (choix mémorisé pour vous)';
+    document.getElementById('c530')?.setAttribute('data-u121-presentation', complet ? 'complet' : 'essentiel');
+    return true;
+  }
 
   /* ------------------------------------------------------------------ onglet caché, saisie en cours : aucune animation */
   function enSaisie() {

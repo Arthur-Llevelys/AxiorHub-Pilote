@@ -54,9 +54,32 @@ REGISTRES = {
                             'guide': ('Ouvrez la recherche officielle (nouvel onglet).', 'Cherchez par numéro de société, sinon par dénomination.',
                                       'Reportez ici ce que vous avez constaté. Une société fédérale qui exerce au Québec y est d’ordinaire aussi immatriculée '
                                       '(NEQ) : vérifiez aussi le REQ.')},
+    # 5.6.124 (demande de l'avocat) : sûretés mobilières et droits immobiliers, mêmes principes (lien guidé, constat saisi, rien d'aspiré)
+    'rdprm': {'nom': 'Registre des droits personnels et réels mobiliers (RDPRM)', 'organisme': 'Registre des droits personnels et réels mobiliers',
+              'identifiant': '',
+              'licence': 'Consultation payante, avec compte ; aucune API publique : consultation par l’avocat',
+              'mode': 'lien_guide',
+              'liens': (('Consultation du RDPRM', 'https://www.rdprm.gouv.qc.ca/Consultation/'),),
+              'hotes': ('www.rdprm.gouv.qc.ca',),
+              'guide': ('Ouvrez la consultation du RDPRM (nouvel onglet) et connectez-vous.',
+                        'Cherchez par nom de la personne ou de l’entreprise, ou par numéro de série d’un véhicule.',
+                        'Reportez ici ce que vous avez constaté (hypothèques mobilières, réserves de propriété, droits inscrits) ; conservez l’état '
+                        'certifié dans le dossier. Rien n’est copié automatiquement.')},
+    'registre_foncier': {'nom': 'Registre foncier du Québec', 'organisme': 'Registre foncier du Québec (ministère des Ressources naturelles et des Forêts)',
+                         'identifiant': '',
+                         'licence': 'Numéro de lot gratuit (carte interactive) ; index des immeubles et actes payants ; aucune API publique',
+                         'mode': 'lien_guide',
+                         'liens': (('Registre foncier du Québec en ligne', 'https://www.registrefoncier.gouv.qc.ca/'),
+                                   ('Trouver un numéro de lot', 'https://appli.foncier.gouv.qc.ca/infolot/')),
+                         'hotes': ('www.registrefoncier.gouv.qc.ca', 'appli.foncier.gouv.qc.ca'),
+                         'guide': ('Trouvez le numéro de lot à partir de l’adresse (lien gratuit).',
+                                   'Consultez l’index des immeubles du lot (frais de consultation), puis les actes utiles.',
+                                   'Reportez ici ce que vous avez constaté (propriétaire inscrit, hypothèques, servitudes) avec le numéro de lot dans la '
+                                   'note. Rien n’est copié automatiquement.')},
 }
 # Registres proposés selon le régime CHOISI ; jamais selon l'adresse.
-PAR_REGIME = {'quebec': ('req',), 'federal': ('corporations_canada', 'req'), 'autre_province': (), 'etranger': ()}
+PAR_REGIME = {'quebec': ('req', 'rdprm', 'registre_foncier'), 'federal': ('corporations_canada', 'req', 'rdprm', 'registre_foncier'),
+              'autre_province': (), 'etranger': ()}
 NOTES_REGIME = {'': 'Régime à préciser par l’avocat : aucun registre n’est proposé d’office (l’adresse ne suffit pas).',
                 'autre_province': 'Registre de la province concernée : hors du périmètre de cette version (profil propre à chaque province).',
                 'etranger': 'Registre du pays de constitution : voyez les registres étrangers (Paramètres › Sources).'}
@@ -242,8 +265,8 @@ def carte_dossier(desk, acteur, prefix, m):
                 champ('Dénomination constatée', 'denomination', 'maxlength="200"'), opt_statut,
                 champ('Constaté le', 'constate_le', 'maxlength="10" placeholder="AAAA-MM-JJ" value="%s"' % date.today().isoformat()),
                 champ('Adresse de la page consultée (facultative)', 'source', 'maxlength="400"', 'Page officielle du registre seulement.'), champ('Note', 'note', 'maxlength="600"'))
-        return ('<section class="d79-card rqc-carte" id="registres-qc56120" aria-labelledby="rqc-titre"><div class="d79-card-head"><h2 id="rqc-titre">Registres des '
-                'entreprises (Québec et Canada)</h2></div><p class="ax-muted">Consultation par l’avocat sur les registres officiels, puis saisie de ce qui a été constaté ; '
+        return ('<section class="d79-card rqc-carte" id="registres-qc56120" aria-labelledby="rqc-titre"><div class="d79-card-head"><h2 id="rqc-titre">Registres du '
+                'Québec et du Canada : entreprises, RDPRM, registre foncier</h2></div><p class="ax-muted">Consultation par l’avocat sur les registres officiels, puis saisie de ce qui a été constaté ; '
                 'rien n’est copié automatiquement. Le régime (Québec ou fédéral) se choisit : il détermine les registres et les documents corporatifs.</p>%s%s%s</section>') % (
             guides, tableau, form)
     except Exception:   # noqa: BLE001 — l'onglet reste utilisable

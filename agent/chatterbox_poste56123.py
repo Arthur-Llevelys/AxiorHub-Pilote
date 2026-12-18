@@ -62,6 +62,10 @@ MOTEUR_REVISION = 'c33cc0286ad166f14dd143c02c2a1c3309ab4727'
 MOTEUR = ('https://codeload.github.com/travisvn/chatterbox-multilingual/zip/%s' % MOTEUR_REVISION, 838898,
           'd2600e583e7e9fd567e5be051cde24f1d523d1e93c30952a0170cdf85d71d6ed')
 DEPENDANCE_GIT = '"chatterbox-tts @ git+https://github.com/travisvn/chatterbox-multilingual.git@exp",'
+# 5.6.124 : le filigrane de Chatterbox (paquet resemble-perth) importe ``pkg_resources``, retiré de setuptools à partir de la version 81 ;
+# sans lui, le filigrane vaut None et le modèle ne se charge pas (« 'NoneType' object is not callable », resemble-ai/chatterbox#588) :
+# le serveur répond, mais refuse toute voix autre que l'anglais. setuptools est donc figé sous 81 dans le projet du serveur.
+SETUPTOOLS = '"setuptools>=69,<81",'
 HOTES_ARCHIVES = ('github.com', 'codeload.github.com', 'objects.githubusercontent.com', 'release-assets.githubusercontent.com')
 HOTES_SORTIE = ('github.com', 'pypi.org', 'files.pythonhosted.org', 'download.pytorch.org', 'huggingface.co')
 TORCH_CUDA = 'https://download.pytorch.org/whl/cu124'
@@ -392,7 +396,7 @@ def raccorder_projet(projet, moteur, gpu):
     texte = p.read_text(encoding='utf-8')
     if DEPENDANCE_GIT not in texte or '[tool.uv.sources]' in texte:
         raise Stop('chatterbox_poste_archive')
-    texte = texte.replace(DEPENDANCE_GIT, '"chatterbox-tts",')
+    texte = texte.replace(DEPENDANCE_GIT, '"chatterbox-tts", ' + SETUPTOOLS)
     sources = ['chatterbox-tts = { path = %s }' % json.dumps(str(Path(moteur).resolve()).replace('\\', '/'))]
     if gpu:
         texte += '\n[[tool.uv.index]]\nname = "pytorch-cu124"\nurl = "%s"\nexplicit = true\n' % TORCH_CUDA
@@ -426,8 +430,86 @@ def _executer(argv, env, cwd, delai):
     return r.returncode, ((r.stdout or '') + (r.stderr or ''))[-20000:]
 
 
+def ajouter_setuptools(projet):
+    """Installation antérieure à la 5.6.124 : ajoute la dépendance ``setuptools`` figée au projet du serveur ; vrai si le fichier a changé."""
+    p = Path(projet) / 'pyproject.toml'
+    texte = p.read_text(encoding='utf-8')
+    if 'setuptools>=' in texte:
+        return False
+    if '"chatterbox-tts",' not in texte:
+        raise Stop('chatterbox_poste_archive')
+    p.write_text(texte.replace('"chatterbox-tts",', '"chatterbox-tts", ' + SETUPTOOLS, 1), encoding='utf-8')
+    return True
+
+
+def _reparer(desk, args):
+    """« Réparer » : serveur arrêté, setuptools figé, ``uv sync``, puis serveur relancé par la surveillance du poste."""
+    import time
+    state_dir = desk.c['state_dir']
+    plat = _lire_etat(state_dir).get('plateforme')
+    _poser(desk, travail=dict(reglage(desk).get('travail') or {}, etat='en_cours', etape='reparation'))
+    try:
+        _ecrire_etat(state_dir, voulu=False)
+        fin = time.monotonic() + 20
+        while repond(state_dir) and time.monotonic() < fin:   # la surveillance arrête le serveur (fichiers libérés sous Windows)
+            time.sleep(1)
+        ajouter_setuptools(_projet(state_dir))
+        code, sortie = _executer([str(_uv(state_dir, plat)), 'sync', '--python', '3.11', '--no-dev'], env_uv(state_dir), str(_projet(state_dir)), DUREE_SYNC)
+        _journal(state_dir, 'Réparation : ' + sortie[-6000:])
+        if code != 0:
+            raise Stop('chatterbox_poste_sync')
+        _ecrire_etat(state_dir, voulu=True, demande=secrets.token_hex(4), repare=_now())
+        _poser(desk, travail=dict(reglage(desk).get('travail') or {}, etat='termine', etape='termine', fin=_now(), erreur=''))
+        desk.audit('chatterbox56124_repare', {'par': str(args.get('par') or '')[:80]})
+        return {'ok': True, 'message': 'Chatterbox réparé : le serveur redémarre et charge son modèle (quelques minutes).'}
+    except Stop as ex:
+        code = str(ex).split(':')[0]
+        _ecrire_etat(state_dir, voulu=True)
+        _poser(desk, travail=dict(reglage(desk).get('travail') or {}, etat='echec', fin=_now(), erreur=code))
+        raise
+
+
+def reparer(desk, owner, role):
+    """Met en file la réparation (administrateur, installation présente) ; rien n'est téléchargé hors des sources autorisées de ``uv sync``."""
+    _admin(role)
+    _poste(desk)
+    if not installe(desk.c['state_dir']):
+        raise Stop('chatterbox_poste_non_installe')
+    permis, code = sortie_permise(desk)
+    if not permis:
+        raise Stop(code)
+    desk.db.execute('BEGIN IMMEDIATE')
+    try:
+        if _en_cours(desk):
+            raise Stop('chatterbox_poste_en_cours')
+        job_id = desk.enqueue(JOB, {'reparer': True, 'par': str(owner)[:120]}, transactional=True, origin='user')
+        desk.db.commit()
+    except BaseException:
+        desk.db.rollback()
+        raise
+    desk.notify_queued(job_id, {'reparer': True})
+    _poser(desk, travail={'job': job_id, 'etat': 'en_file', 'etape': 'reparation', 'debut': _now(), 'fin': '', 'erreur': ''})
+    desk.audit('chatterbox56124_reparation_demandee', {'par': str(owner)[:80]})
+    return {'ok': True, 'message': 'Réparation de Chatterbox mise en file (quelques minutes) : le serveur redémarrera tout seul.'}
+
+
+def sante(state_dir, delai=2.0):
+    """Modèle du serveur chargé ? ``{'charge': bool|None, 'etat', 'erreur'}`` (``/health`` du serveur local ; None s'il ne répond pas)."""
+    port = int(_lire_etat(state_dir).get('port') or PORT)
+    try:
+        op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with op.open('http://127.0.0.1:%d/health' % port, timeout=delai) as r:
+            d = json.loads(r.read(200_000).decode('utf-8', 'replace'))
+    except Exception:   # noqa: BLE001 — serveur muet ou réponse illisible : état inconnu
+        return {'charge': None, 'etat': '', 'erreur': ''}
+    return {'charge': bool(d.get('model_loaded')), 'etat': str(d.get('initialization_state') or ''),
+            'erreur': ' '.join(str(d.get('initialization_error') or '').split())[:200]}
+
+
 def job(desk, args):
     """Travail de fond : téléchargements vérifiés, extraction, raccordement, ``uv sync`` ; écrit ``installation.json``."""
+    if args.get('reparer'):
+        return _reparer(desk, args)
     state_dir = desk.c['state_dir']
     plat = str(args.get('plateforme') or '')
     gpu = bool(args.get('gpu'))
@@ -611,7 +693,8 @@ def _go(n):
 
 
 ETAPES = {'en_file': 'en file d’attente', 'uv': 'téléchargement de l’outil uv', 'serveur': 'téléchargement du serveur',
-          'moteur': 'téléchargement du moteur', 'bibliotheques': 'installation de Python 3.11 et des bibliothèques (long)', 'termine': 'terminée'}
+          'moteur': 'téléchargement du moteur', 'bibliotheques': 'installation de Python 3.11 et des bibliothèques (long)', 'termine': 'terminée',
+          'reparation': 'réparation de Chatterbox'}
 
 
 def section_html(desk, prefix, role):
@@ -645,6 +728,21 @@ def section_html(desk, prefix, role):
     if st['installe'] and role in ('administrateur', 'avocat'):
         boutons = ('<button type="button" class="ax-btn ghost" data-v123-cbx="arreter">Arrêter le serveur</button>' if st['voulu'] else
                    '<button type="button" class="ax-btn" data-v123-cbx="demarrer">Démarrer le serveur</button>')
+    # 5.6.124 : serveur qui répond mais dont le modèle n'a pas pu se charger (il refuse alors toute voix autre que l'anglais)
+    if st['installe'] and t.get('etat') in ('en_file', 'en_cours') and t.get('etape') == 'reparation':
+        lignes.append('<p role="status">Réparation en cours. Vous pouvez continuer à travailler.</p>')
+    elif st['installe'] and st['en_marche']:
+        sa = sante(desk.c['state_dir'])
+        if sa['charge'] is False and sa['etat'] == 'error':
+            lignes.append('<p class="ax-erreur" role="alert">Le serveur répond, mais son modèle de voix n’a pas pu se charger (%s) : il refuse '
+                          'les voix en français. Cause connue : une bibliothèque trop récente pour le filigrane de Chatterbox. %s</p>' % (
+                              e(sa['erreur'] or 'erreur inconnue'),
+                              '« Réparer » la remplace et redémarre le serveur (quelques minutes).' if role == 'administrateur' else
+                              'L’administrateur du poste peut la réparer d’un clic.'))
+            if role == 'administrateur':
+                boutons = '<button type="button" class="ax-btn" data-v123-cbx="reparer">Réparer</button> ' + boutons
+        elif sa['charge'] is False:
+            lignes.append('<p role="status">Le serveur charge son modèle de voix (le premier démarrage le télécharge) : patientez.</p>')
     if not boutons and not lignes and role != 'administrateur':
         lignes.append('<p class="ax-muted">L’administrateur du poste peut installer Chatterbox en quelques clics.</p>')
     return ('<div class="v94-profil v123-chatterbox" data-v123-chatterbox data-v123-api="%s"><h3>Installer Chatterbox sur ce poste</h3>'
@@ -655,7 +753,7 @@ def section_html(desk, prefix, role):
         e(prefix + '/api440/' + PREFIXE), ''.join(lignes), boutons)
 
 
-ROUTES_POST = ('preparer', 'installer', 'demarrer', 'arreter')
+ROUTES_POST = ('preparer', 'installer', 'demarrer', 'arreter', 'reparer')
 
 
 def allowed(role, method, api):
@@ -665,7 +763,7 @@ def allowed(role, method, api):
         return role in ('administrateur', 'avocat')
     if method == 'POST' and reste in ('demarrer', 'arreter'):
         return role in ('administrateur', 'avocat')
-    return method == 'POST' and reste in ('preparer', 'installer') and role == 'administrateur'
+    return method == 'POST' and reste in ('preparer', 'installer', 'reparer') and role == 'administrateur'
 
 
 def api(env, desk, auth, prefix, name, args, method):
@@ -686,7 +784,8 @@ def api(env, desk, auth, prefix, name, args, method):
         from .web440 import check_post
         data = check_post(env, auth)
         fn = {'preparer': lambda: preparer(desk, owner, role), 'installer': lambda: demander(desk, owner, role, data),
-              'demarrer': lambda: demarrer(desk, owner, role), 'arreter': lambda: arreter(desk, owner, role)}[route]
+              'demarrer': lambda: demarrer(desk, owner, role), 'arreter': lambda: arreter(desk, owner, role),
+              'reparer': lambda: reparer(desk, owner, role)}[route]
         return out(fn())
     except Stop as ex:
         code = str(ex).split(':')[0]

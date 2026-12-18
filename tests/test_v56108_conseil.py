@@ -486,7 +486,7 @@ class Prereglages(base.Base):
         appliques, envoyes = [], []
 
         class Pseudo:
-            def __init__(self, sources):
+            def __init__(self, sources, montants=False):   # 5.6.124 : option des montants (envoi externe)
                 pass
 
             def apply_messages(self, messages, method_at=None):

@@ -142,10 +142,18 @@ class Options(Base):
 
 
 class ModeleRefuse(Base):
-    def test_externe_refuse_en_local_strict(self):
+    def test_externe_propose_avec_avertissement_en_local_strict(self):
+        # 5.6.124 (principe de l'avocat du 17 décembre 2026) : en mode local strict, l'utilisateur peut CHOISIR une IA externe ; l'avertissement
+        # est porté par les options (local_strict) ; pseudonymisation et confirmation au point d'envoi (test_v56124_externe_local_strict)
         self.local_strict()
-        self.assertEqual(set(self.modeles()), {('ollama', LOCAL), ('ollama', LOCAL2)})
-        self.refus('forcage_modele_non_permis', {'modele': 'mistral|' + EXTERNE})
+        self.assertEqual(self.modeles(), {('ollama', LOCAL): 'local', ('ollama', LOCAL2): 'local', ('mistral', EXTERNE): 'externe'})
+        self.assertTrue(F.options(self.desk, AVOCATE, 'avocat', 'DOS-001')['local_strict'])
+        self.assertIsNotNone(F.valider(self.desk, AVOCATE, 'avocat', {'modele': 'mistral|' + EXTERNE}, 'DOS-001'))
+        # le modèle fixé par l'administrateur, lui, ne quitte jamais le local en mode local strict
+        from agent.choix_modele56109 import verifier_autorise
+        with self.assertRaises(Stop) as e:
+            verifier_autorise(self.desk.c, 'mistral', self.desk.c['ai_providers']['mistral'], 'assistant')
+        self.assertEqual(str(e.exception), 'choix_modele_interdit_local')
 
     def test_externe_refuse_sur_un_dossier_confidentiel(self):
         self.desk.c['hybrid_routing'] = {**self.desk.c['hybrid_routing'], 'excluded_matters': ['DOS-001']}
@@ -297,8 +305,9 @@ class Application(Base):
     def test_regles_revérifiees_a_l_execution(self):
         from agent.model import modele_local_seul, routed_config
         self.local_strict()
-        with F.un_modele('mistral', EXTERNE), self.assertRaisesRegex(Stop, 'forcage_modele_non_permis'):
-            routed_config(self.desk.c, 'assistant')
+        with F.un_modele('mistral', EXTERNE):   # 5.6.124 : choix de l'utilisateur permis en local strict (confirmation au point d'envoi)
+            cfg = routed_config(self.desk.c, 'assistant')
+        self.assertEqual((cfg['provider_id'], cfg['model'], cfg['forcage56119']['connexion']), ('mistral', EXTERNE, 'mistral'))
         with F.un_modele('mistral', EXTERNE, 'DOS-001'):
             self.desk.c['hybrid_routing'] = {**self.desk.c['hybrid_routing'], 'excluded_matters': ['DOS-001']}
             with self.assertRaisesRegex(Stop, 'forcage_modele_non_permis'):
@@ -408,8 +417,8 @@ class Application(Base):
         with F.modele_de_requete(self.desk, AVOCATE, 'avocat', 'ollama|' + LOCAL2, '') as choix:
             self.assertEqual(F.modele_impose()[:2], ('ollama', LOCAL2))
             self.assertEqual(choix['modele']['modele'], LOCAL2)
-        self.local_strict()
-        with F.modele_de_requete(self.desk, AVOCATE, 'avocat', 'mistral|' + EXTERNE, '') as choix:   # non permis : rien ne change
+        self.desk.c['hybrid_routing'] = {**self.desk.c['hybrid_routing'], 'excluded_matters': ['DOS-001']}
+        with F.modele_de_requete(self.desk, AVOCATE, 'avocat', 'mistral|' + EXTERNE, 'DOS-001') as choix:   # dossier confidentiel : rien ne change
             self.assertIsNone(choix)
             self.assertIsNone(F.modele_impose())
 

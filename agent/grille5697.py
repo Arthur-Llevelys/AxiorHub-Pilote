@@ -58,7 +58,9 @@ def _evenements(desk, acteur, source, debut, fin):
     if _calendar_urls(desk):
         try:
             data = calendar_events(desk, debut.isoformat(), fin.isoformat(), refresh=True, source='online')
-            calendriers5697._noter(desk, 'en_ligne', acteur.compte, True)
+            illisibles = calendriers5697.ecartes_message(data.get('ecartes'))   # 5.6.124 : événements illisibles dits, jamais tus
+            calendriers5697._noter(desk, 'en_ligne', acteur.compte, True, illisibles)
+            avertissement = illisibles
         except Exception as ex:   # noqa: BLE001 — toute panne de lecture : cache affiché et marqué périmé, jamais une page en erreur
             data = calendar_events(desk, debut.isoformat(), fin.isoformat(), refresh=False, source='online')
             calendriers5697._noter(desk, 'en_ligne', acteur.compte, False, 'Lecture CalDAV indisponible (%s) : données en cache, potentiellement incomplètes.' % str(ex)[:60])
@@ -74,6 +76,8 @@ def _evenements(desk, acteur, source, debut, fin):
             rows, etat = calendriers5697.lire_cible(desk, acteur, s['id'], debut, fin)
             if etat.get('etat') in ('perime', 'erreur'):
                 avertissement = 'Un calendrier en ligne n’a pas pu être lu : données en cache, potentiellement incomplètes.'
+            elif etat.get('erreur') and 'ne sont pas affichés' in etat.get('erreur', ''):
+                avertissement = '%s : %s' % (s['libelle'], etat['erreur'])
             for ev in rows:
                 out.append({'id': 'cache:' + ev['id'], 'title': ev['title'], 'starts': ev['starts'], 'ends': ev['ends'], 'matter': ev['matter'],
                             'all_day': _jour_entier(ev), 'source': s['id'], 'source_label': s['libelle'], 'nature': 'rendez_vous', 'nature_label': 'Événement',

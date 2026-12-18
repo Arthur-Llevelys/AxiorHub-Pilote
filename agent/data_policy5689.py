@@ -338,7 +338,10 @@ def base_juridique_publique(etat, destination):
 
 def donnee_de_dossier(config, texte):
     """Vrai si le texte contient une référence, un nom de partie ou de correspondant connu du cabinet : c'est une donnée du dossier, même sans pièce jointe."""
-    texte = str(texte or '')
+    import re as _re
+    # 5.6.124 : un marqueur de pseudonymisation (« [PERSONNE] », « [MONTANT] », « [DATE_2] »…) n'est jamais une donnée : il est ignoré
+    texte = _re.sub(r'\[(?:PERSONNE|SOCIETE|ADRESSE|COURRIEL|TELEPHONE|IBAN|NUMERO|DATE_NAISSANCE|REFERENCE|DOSSIER|CHEMIN|MONTANT|DATE)'
+                    r'(?:_\d+)?\]', ' ', str(texte or ''))
     if not texte.strip():
         return False
     from .model import pseudo_sources
@@ -364,7 +367,8 @@ def _exclus(config):
     return set(policy(config or {}).get('excluded_matters') or ())
 
 
-def evaluer(config, outil, destination, finalite='', dossiers=(), labels=(), region=None, acteur='', role='', requete='', local=None, mission='', source_refs=(), journal=True):
+def evaluer(config, outil, destination, finalite='', dossiers=(), labels=(), region=None, acteur='', role='', requete='', local=None, mission='', source_refs=(), journal=True,
+            choix_externe=False):
     """Décision complète (contrat ``PolicyDecision``). N'exécute rien ; une évaluation visible ne dispense jamais le service d'effet de refaire ce contrôle.
     Le texte de ``requete`` sert à détecter une donnée de dossier ; il n'est jamais conservé."""
     config = config or {}
@@ -400,6 +404,10 @@ def evaluer(config, outil, destination, finalite='', dossiers=(), labels=(), reg
                 motifs.append('donnees_dossier_interdites')
             if mode == 'local_strict' and finalite in SANS_REPLI_LOCAL:   # 5.6.96 (R04) : recherche publique de l'assistant : refus explicite, aucun repli
                 motifs.append('mode_local_strict')
+            elif mode == 'local_strict' and outil == 'llm' and choix_externe:
+                # 5.6.124 (principe de l'avocat du 17 décembre 2026) : IA externe CHOISIE par l'utilisateur en mode local strict — admise ;
+                # pseudonymisation (montants compris) et confirmation au-dessus du niveau 2 au point d'envoi (confidentialite56122.garde)
+                pass
             elif mode == 'local_strict' and (etat['explicite'] or outil not in APRES_CHOIX):   # « IA locale uniquement » d'origine : voies hors modèle inchangées tant que le cabinet n'a pas choisi
                 public = fiche is not None and bool(fiche['public']) and bool(fiche['admis'])
                 if fiche is None and outil in RECHERCHE and base_juridique_publique(etat, destination):   # 5.6.123 : base de droit public du catalogue
@@ -497,7 +505,8 @@ def garde_modele(cfg, messages, stage=''):
     dossiers = matter_ids(config, [cfg.get('external_context'), messages])
     from .membres5650 import current_author
     return exiger(config, 'llm', 'ollama' if local else str(cfg.get('provider_id') or kind), finalite=str(cfg.get('purpose') or stage or ''), dossiers=dossiers,
-                  labels=('dossier',) if dossiers else (), local=local, acteur=current_author(), mission=str(cfg.get('mission5682') or ''))
+                  labels=('dossier',) if dossiers else (), local=local, acteur=current_author(), mission=str(cfg.get('mission5682') or ''),
+                  choix_externe=not local and bool(cfg.get('forcage56119')))   # 5.6.124 : IA externe choisie par l'utilisateur
 
 
 def garde_destination(cfg, state_dir):
@@ -507,7 +516,8 @@ def garde_destination(cfg, state_dir):
     if _local118(cfg):
         return None
     config = cfg.get('external_policy_config') if isinstance(cfg.get('external_policy_config'), dict) else {'state_dir': state_dir}
-    return exiger(config, 'llm', str(cfg.get('provider_id') or cfg.get('id') or kind), finalite=str(cfg.get('purpose') or ''), local=False, journal=False)
+    return exiger(config, 'llm', str(cfg.get('provider_id') or cfg.get('id') or kind), finalite=str(cfg.get('purpose') or ''), local=False, journal=False,
+                  choix_externe=bool(cfg.get('forcage56119')))   # 5.6.124
 
 
 def destination_admise(config, provider_id, provider, finalite, dossiers):

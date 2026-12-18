@@ -17,7 +17,7 @@
         headers:{'Content-Type':'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
                  'X-CSRF-Token':csrf,'X-Template-Name':encodeURIComponent(file.name)}, body:file});
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Import impossible');
+      if (!response.ok) throw new Error(result.message || result.error || 'Import impossible');
       window.location.assign(window.location.pathname + '?template=' + encodeURIComponent(result.template_id));
     } catch (error) { status.textContent = 'Import refusé : ' + error.message; button.disabled = false; }
   });

@@ -197,6 +197,63 @@
   // 5.6.115 (E1, E3) : un seul gabarit de carte (volet de l'assistant et détail de la page Missions). Le détail technique porte la classe
   // ax-technique (masquée sans « Afficher les détails techniques ») ; l'état est dit en une phrase ; la demande tient sur trois lignes au plus.
   const technique = (node) => { node.classList.add('ax-technique'); return node; };
+  // 5.6.124 (lot 8) : « Quelle IA a travaillé ? » — visible sans les détails techniques : modèle de chaque étape, connexion, confidentialité,
+  // pseudonymisation, effort, raison du choix (tout vient du serveur, rien n'est déduit ici)
+  function quelleIa124(q) {
+    const d = el('details', undefined, 'q124 m82-choix'); d.dataset.cle = 'quelle-ia';
+    d.append(el('summary', q.titre || 'Quelle IA a travaillé ?'));
+    [q.resume, 'Connexion : ' + q.connexion, 'Confidentialité : ' + q.confidentialite, 'Pseudonymisation : ' + q.pseudonymisation, q.effort, q.raison]
+      .filter(Boolean).forEach(t => d.append(el('p', t)));
+    if ((q.etapes || []).length) { const ul = el('ul', undefined, 'q124-etapes'); q.etapes.forEach(x => ul.append(el('li', x.texte))); d.append(el('p', 'Par étape :', 'muted'), ul); }
+    return d;
+  }
+  // 5.6.124 (lot 8) : « Relancer avec une autre IA » : même consigne, mêmes pièces, NOUVELLE mission ; l'ancien résultat reste à côté
+  function relance124(m) {
+    const r = m.relance124 || {}, w = el('div', undefined, 'q124-relance-bloc');
+    if (r.origine) {
+      const o = r.origine, d = el('details', undefined, 'q124-origine m82-choix'); d.dataset.cle = 'origine';
+      d.append(el('summary', 'Comparer avec le résultat d’origine'));
+      if (o.ia) d.append(el('p', o.ia, 'muted'));
+      if (o.texte) d.append(el('pre', o.texte));
+      if (o.emplacement) d.append(el('p', 'Emplacement : ' + o.emplacement, 'ws-ai-result-meta'));
+      const b = el('button', 'Ouvrir le résultat d’origine', 'ax-btn ghost'); b.type = 'button'; b.dataset.q124Ouvrir = o.id; d.append(b);
+      w.append(d);
+    }
+    if ((r.relances || []).length) {
+      const p = el('p', 'Relancée ' + (r.relances.length > 1 ? r.relances.length + ' fois' : 'une fois') + ' avec une autre IA : ', 'ws-ai-result-meta');
+      r.relances.forEach((id, i) => { const b = el('button', 'Résultat ' + (i + 1), 'ax-btn ghost'); b.type = 'button'; b.dataset.q124Ouvrir = id; p.append(b, ' '); });
+      w.append(p);
+    }
+    if (r.possible) {
+      const d = el('details', undefined, 'q124-relance m82-choix'); d.dataset.cle = 'relance-ia'; d.dataset.q124Mission = m.id;
+      d.append(el('summary', 'Relancer avec une autre IA'));
+      d.append(el('p', 'Même consigne, mêmes pièces. Le résultat actuel est gardé pour comparer.', 'muted'));
+      w.append(d);
+    }
+    return w.childNodes.length ? w : null;
+  }
+  async function relanceFormulaire124(d) {
+    if (d.dataset.q124Charge) return; d.dataset.q124Charge = '1';
+    const attente = el('p', 'Recherche des IA connectées…', 'muted'); d.append(attente);
+    let o;
+    try { o = await api('relance/options?id=' + encodeURIComponent(d.dataset.q124Mission)); }
+    catch (e) { attente.textContent = e.message; delete d.dataset.q124Charge; return; }
+    attente.remove();
+    (o.notes || []).forEach(t => d.append(el('p', t, 'muted')));
+    if (!o.possible) { d.append(el('p', o.motif || 'Aucune autre IA n’est disponible.', 'warn')); return; }
+    const f = el('form', undefined, 'q124-form'), lm = el('label', 'IA à utiliser'), sm = el('select'), le = el('label', 'Niveau d’effort'), se = el('select');
+    sm.name = 'modele'; se.name = 'effort'; lm.append(sm); le.append(se);
+    const efforts = {};
+    o.groupes.forEach(g => { const og = el('optgroup'); og.label = g.libelle + (g.acces === 'externe' ? ' · externe (pseudonymisée)' : ' · locale');
+      g.modeles.forEach(x => { const op = el('option', x.libelle + (x.non_qualifie ? ' · non qualifié au banc' : '')); op.value = x.valeur; og.append(op); efforts[x.valeur] = g.efforts || []; });
+      sm.append(og); });
+    const majEfforts = () => { se.replaceChildren(); const liste = efforts[sm.value] || [];
+      if (!liste.length) { const op = el('option', 'Non réglable pour cette IA'); op.value = ''; se.append(op); se.disabled = true; return; }
+      se.disabled = false; liste.forEach(x => { const op = el('option', x.libelle); op.value = x.code; se.append(op); }); };
+    sm.addEventListener('change', majEfforts); majEfforts();
+    const b = el('button', 'Relancer', 'ax-btn'); b.type = 'submit'; b.dataset.q124Relancer = d.dataset.q124Mission;
+    f.append(lm, le, b); d.append(f);
+  }
   // 5.6.122 (lot assistant) : dans le volet, le titre court du serveur (« Réponse à <nom> : <objet> ») ; la demande entière reste repliée
   function demandeBloc(m, court) {
     const t = String(m.title || m.instruction || ''), w = el('div', undefined, 'mission115-demande-bloc');
@@ -254,6 +311,8 @@
     else if (r.apercu && !options.page) { const a = el('blockquote', r.apercu, 'v122-apercu'); a.setAttribute('aria-label', 'Aperçu du brouillon'); c.append(a); }
     if (m.ordalie?.documents?.length) window.AX113documents?.(m.ordalie.documents, m.ordalie.id, c);   // 5.6.113 : documents d'Ordalie : Ouvrir, Afficher dans le dossier
     (r.sources || []).filter(x => x && x.kind === 'situation_societe').forEach(x => c.append(societeCard(x)));   // 5.6.88 : contrôle posé par le logiciel
+    if (m.quelle_ia124) c.append(quelleIa124(m.quelle_ia124));   // 5.6.124 (lot 8)
+    { const r124 = relance124(m); if (r124) c.append(r124); }
     if (m.choix_ia) {   // 5.6.82 : ce qui a été choisi et pourquoi, sans raisonnement interne (5.6.115 : détail technique)
       const x = m.choix_ia, d = technique(el('details', undefined, 'm82-choix'));
       d.append(el('summary', 'Choix de l’IA'), el('p', x.modele + ' · effort ' + x.effort + (x.provisoire ? ' · choix provisoire, non encore mesuré au banc' : '')), el('p', x.raison),
@@ -735,7 +794,20 @@
   send.addEventListener('click', () => envoyer('nouvelle'));
   // 5.6.119 (lot V) : envoi en cours visible sur le bouton rond (flèche grisée, roue d'attente) et annoncé (aria-busy)
   function enCours(oui) { send.setAttribute('aria-busy', oui ? 'true' : 'false'); send.classList.toggle('v119-occupe', !!oui); }
+  // 5.6.124 (lot 8) : liste des IA chargée à l'ouverture seulement ; relance = nouvelle mission montrée à la place, l'ancienne gardée
+  document.addEventListener('toggle', event => { const d = event.target; if (d.matches?.('details.q124-relance') && d.open) relanceFormulaire124(d); }, true);
+  document.addEventListener('submit', async event => {
+    const f = event.target.closest('.q124-form'); if (!f) return;
+    event.preventDefault();
+    const b = f.querySelector('[data-q124-relancer]'); if (!b || b.disabled) return; b.disabled = true; note('Relance en cours…', true);
+    try {
+      const m = await api('mission/control', {id: b.dataset.q124Relancer, action: 'relancer', modele: f.elements.modele.value, effort: f.elements.effort.disabled ? '' : f.elements.effort.value});
+      show(m); if (PM) PM.recevoir(m, true); await refreshList();
+    } catch (e) { note(e.message); b.disabled = false; }
+  });
   document.addEventListener('click', async event => {
+    const ouvrir124 = event.target.closest('[data-q124-ouvrir]');
+    if (ouvrir124) { try { const m = await api('mission?id=' + encodeURIComponent(ouvrir124.dataset.q124Ouvrir)); show(m); if (PM) PM.recevoir(m, true); } catch (e) { note(e.message); } return; }
     const confirmer = event.target.closest('[data-recherche-confirmer]');   // 5.6.96 (R03) : confirmation explicite, un seul envoi
     if (confirmer) {
       if (confirmer.disabled) return; confirmer.disabled = true;

@@ -116,6 +116,10 @@ if _iu118.find_spec('pyhanko') and _iu118.find_spec('pyhanko_certvalidator'):
     hidden += collect_submodules('pyhanko.sign') + collect_submodules('pyhanko_certvalidator') + collect_submodules('asn1crypto') + ['tzlocal', 'uritools', 'oscrypto', 'yaml', 'lxml.etree']
     datas += collect_data_files('pyhanko') + collect_data_files('pyhanko_certvalidator')
     _exclus118 = [x for x in _exclus118 if x != 'lxml']
+# 5.6.124 (lot 2) : pilotage de l'ordinateur — UI Automation (pywinauto, comtypes, pywin32) et fenêtre native (tkinter) ; absent : le panneau le dit
+if _iu118.find_spec('pywinauto') and _iu118.find_spec('comtypes'):
+    hidden += collect_submodules('pywinauto') + collect_submodules('comtypes') + ['win32api', 'win32con', 'win32gui', 'win32process', 'pythoncom', 'pywintypes', 'six']
+hidden += ['tkinter', 'tkinter.ttk']
 a = Analysis([{entry!r}], pathex=[{root!r}], datas=datas, binaries=binaries, hiddenimports=hidden, excludes=_exclus118, noarchive=False)
 pyz = PYZ(a.pure)
 options = [('X utf8=1', None, 'OPTION')]

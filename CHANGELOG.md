@@ -3,6 +3,29 @@
 AxiorHub — créé par Timo RAINIO. Les notes détaillées des versions antérieures à la publication ouverte ne sont pas
 reprises ici ; seules les grandes étapes le sont.
 
+## 5.6.124 — Audit de la 5.6.123 ; IA externe et recherches juridiques pseudonymisées, jamais empêchées ; version québécoise ; « Quelle IA a travaillé ? » et relance ; vue en direct du navigateur ; appels de l'assistant ; pilotage de l'ordinateur ; Bland, Finlex, CENDOJ ; PolyTalk et Speakr par boutons
+
+- § B (décision du 18 décembre 2026) : « Quelle IA a travaillé ? » et « Relancer avec une autre IA » sur chaque mission (quelle_ia56124 ;
+  effort moyen ou élevé dans les forçages, transmis à Claude et ChatGPT ; nouvelle mission, ancienne gardée et comparée) ; vue en direct du
+  navigateur supervisé (vue_directe56124 : Page.startScreencast à la demande, jeton court, gestes seulement main acquittée, jamais dans un
+  champ secret) ; appels de l'assistant vers l'avocat (appels_avocat56124 : contrat Fonoster « sortants » et « sens: sortant », mode discret
+  par code, anti-doublon, transcription sans audio ; pont : appels_sortants, passer) ; pilotage de l'ordinateur activé (pilotage56124 :
+  réglage par personne, arrêt d'urgence du cabinet, panneau natif lancé sur le poste, désignation de la cible sous Windows) ; Bland par l'API
+  classique quand l'adresse MCP est bloquée (bland_rest56124, liste d'outils fermée, mêmes garde-fous) ; Finlex synchronisé et CENDOJ
+  (cendoj56124, désactivé par défaut) ; PolyTalk par boutons (polytalk_serveur56124, configure-polytalk-serveur.py) et Speakr pour les
+  Réunions (speakr_serveur56124, speakr56124, configure-speakr-serveur.py, intervenants renommables), non qualifiés (« Bientôt
+  disponible ») ; test horaire d'Ordalie rendu indépendant de minuit.
+
+- Agendas CalDAV (audit B123-01, 02, 03, 08, 09, 10) : un secret par compte référencé par ses agendas ; déconnexion qui supprime toutes les
+  copies ; redirections limitées à la même origine (exception iCloud) ; droit d'écriture à trois états ; agendas disparus désactivés après
+  une découverte réussie ; copies orphelines nettoyées.
+- Principe de l'avocat : IA externe choisie possible en mode local strict (avertissement, montants pseudonymisés, clic au-delà du niveau 2) ;
+  recherches juridiques pseudonymisées et envoyées (noms, montants, IBAN, dates précises) ; exception locale du mode exclusif affichée.
+- Productions (B123-04, 05, 06, 07, 13) : juridictions à nom composé, instance lue dans une même pièce, actes simples distingués des
+  questions de fond et des cessions, définition commune des champs à compléter (contrôle avant remise).
+- Pauses de l'IA cumulées (B123-11). Banc des parcours : arrêt du serveur attendu avant le parcours suivant ; lecteur « À relire » : fins de
+  ligne ignorées pour savoir si un brouillon a été modifié.
+
 ## 5.6.123 — Missions plus courtes et actes simples ; contester une prémisse ; bases juridiques en mode local strict ; Discussions IA en direct ; agenda en glisser-déplacer ; style « Façon Apple » ; fonctions activées par défaut et tableau « Fonctions désactivées » ; tout agenda CalDAV ; correctifs de l'audit de la 5.6.122
 
 - Missions : parcours « acte de procédure simple » et « acte simple de société » (six étapes, pièces lues d'abord) ; conclusions sans
@@ -28,6 +51,26 @@ reprises ici ; seules les grandes étapes le sont.
   HTTPS sauf serveur local, identifiant jamais envoyé à un autre domaine, mot de passe au coffre ; lien depuis l'agenda.
 - Avec les nouveaux défauts : Aujourd'hui garde ses trois premières décisions à l'écran (compteurs techniques bornés) et la liste de
   Courriels commence en haut de page (sélecteur « Boîte de réception | À traiter avec le Pilote » compact) ; textes et traductions mis à jour.
+- Lenteur d'Aujourd'hui (3 à 4 s chez l'avocat) : `suivi56122.prochaines` ouvrait l'index et lisait jusqu'à 500 documents AVEC leur
+  texte pour chaque dossier ; désormais une lecture des métadonnées du cabinet, texte des seuls actes récents non suivis, nature retenue
+  par version (`_ACTES`), dates mémorisées (`_jour_fichier`). Banc de 400 dossiers et 20 000 documents : 24 s → 0,34 s. Bascule
+  « Affichage complet » / « Essentiel » immédiate (`v56121-aujourdhui.js`, choix enregistré en arrière-plan, `keepalive`).
+- Voix : profil `voix_naturelle` (assistant567) honoré en tête par `voix_avatar56118.plan` ; message d'« Écouter » à côté du bouton ;
+  Chatterbox : `SETUPTOOLS` figé (<81, pkg_resources du filigrane resemble-perth, resemble-ai/chatterbox#588), `sante()` (/health),
+  `reparer` (travail de fond : setuptools ajouté, uv sync, redémarrage), `ma_voix_modele_non_charge` dans « Vérifier » et l'envoi.
+- Québec : `registres_qc56120` RDPRM et registre foncier (liens guidés, constats) ; `actes_qc56120.PORTAIL` (Services judiciaires numériques).
+- Produire : carte « Contrat de travail » (`produire56120`, trame `fr_contrat_travail` dans `bibliotheque_droits56108.TEMPLATES56124`,
+  questions avec listes de choix par `_q(precisions=...)` appliquées dans `questionnaires56108._enrichir`).
+- Modèle Word : `cabinet_docs33._convertir_pdf` (profil LibreOffice gardé, `portable.tool_env`, `CREATE_NO_WINDOW`, `portable.dll_systeme`
+  qui rétablit l'ordre de recherche des DLL du système au lancement depuis le programme empaqueté, journal du code et de la fin de stderr) ;
+  `v330.js` affiche le message traduit.
+- Agenda : `dav.parse_events(..., ecartes=[])` met de côté un événement illisible (motif) au lieu de tout faire échouer ; `dav.zone_ical`
+  (fuseaux Windows d'Outlook, repli sur le fuseau du cabinet) ; durée nulle → 15 min ; `calendriers5697.ecartes_message`, `lire_cible`
+  rattrape toute panne ; la grille signale les événements écartés. `calendar568._dav_events` reste strict pour les contrôles de conflit.
+- Paramètres : carte `ia_locale_choix56124` (Ollama ou Unsloth Studio) et `v56124-parametres.js` (ouvre les sections repliées) ; packs du
+  catalogue non installés montrés dans « Packs de droit » (`droit56122`).
+- Québec : montants en dollars (`pseudo540.MONTANT_RX`), numéros de dossier québécois (catégorie REFERENCE, numéro de l'instance),
+  tribunaux et 36 districts judiciaires (`juridictions56124.juridiction_qc`), sigles québécois hors des noms.
 - Préparé, non activé : pilotage du poste (activé en 5.6.124, avec les appels téléphoniques à l'avocat et la vue en direct du navigateur) ;
   connecteurs Finlex et CENDOJ (5.6.124) ; commandes de l'IA des éditeurs Craft.
 

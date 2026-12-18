@@ -447,7 +447,6 @@
 "ia|actif|IA du serveur pour les postes": "Laisse les postes trop faibles confier leurs rédactions au modèle local du serveur, jamais à un service externe. Activé par défaut.",
 "ia|actif|Pilote dans la messagerie instantanée": "Pilote (IA) suit les discussions et répond quand on écrit « @pilote » ; il n’envoie ni ne partage rien. Activé par défaut.",
 "ia|actif|Réglages d’Ordalie (cabinet)": "Permet au navigateur supervisé d’interroger Ordalie à la demande de l’avocat. Désactivé par défaut.",
-"ia|actif|Traduction en direct (essai)": "Fait apparaître la page d’essai de traduction phrase à phrase, par le modèle local ; possible une fois PolyTalk installé.",
 "ia|adresse|Connexion": "Adresse du moteur d’IA local (llama-server ou Unsloth) ; seules cet ordinateur et les adresses déclarées sont locales",
 "ia|adresse|Recopier l’adresse de retour": "Collez l’adresse complète de la page introuvable affichée après votre accord ; elle ne porte qu’un code à usage unique.",
 "ia|allow_external|Connecteurs et extensions": "Accord indispensable pour activer un connecteur : sans lui, le connecteur ne peut être ni activé ni interrogé.",
@@ -832,6 +831,19 @@
 "ia|releve_jours": "Durée pendant laquelle le texte copié reste dans le relevé ; à l’échéance, le texte est effacé et la ligne du relevé demeure (entre 1 et 3650 jours)",
 "ia|choix": "Moteur local proposé par défaut : Unsloth Studio (script officiel, outils coupés) ou Ollama. Un cabinet déjà sur Ollama le garde tant que vous ne changez rien.",
 "ia|outils_sur_dossiers": "Coupés par défaut : recherche web et exécution de code d’Unsloth ne servent jamais une demande liée à un dossier, sauf si vous cochez (déconseillé).",
-"ia|moteur|Moteur de conduite des travaux": "Qui exécute les travaux approfondis ; AxiorHub vérifie lui-même chaque résultat. Harness : préversion, modèle local seulement"
+"ia|moteur|Moteur de conduite des travaux": "Qui exécute les travaux approfondis ; AxiorHub vérifie lui-même chaque résultat. Harness : préversion, modèle local seulement",
+"voix|decision": "Un appel quand une mission attend votre décision depuis le délai réglé ; un seul appel par décision",
+"voix|briefing": "Un appel à l’heure choisie, les jours cochés, avec le résumé de la journée sans aucun nom de client",
+"voix|heure": "Heure du briefing du matin, dans le fuseau du cabinet",
+"voix|jours": "Jours où le briefing du matin est appelé",
+"voix|silence_debut": "Début des heures de silence : aucun appel entre ces deux heures",
+"voix|silence_fin": "Fin des heures de silence",
+"voix|plafond_jour": "Nombre maximal d’appels de l’assistant par jour, toutes raisons confondues",
+"voix|delai_min": "Temps minimal entre deux appels de l’assistant",
+"voix|numero": "Numéro international (+33…) ou adresse SIP ; rangé au coffre, jamais réaffiché",
+"voix|code": "Code tapé au clavier avant toute information ; gardé sous forme chiffrée, jamais réaffiché",
+"voix|actif|Pilotage de l’ordinateur": "Désactivé par défaut ; l’arrêt d’urgence du cabinet l’emporte sur ce réglage",
+"recherche|allow_external|Finlande — législation (Finlex) non configurée": "Synchronisation de la législation finlandaise depuis les données ouvertes de Finlex, lancée par un administrateur",
+"ia|actif|Installer PolyTalk sur ce serveur (en quelques clics)": "Fait apparaître la page d’essai de traduction phrase à phrase, par le modèle local ; possible une fois PolyTalk installé."
 }
 }

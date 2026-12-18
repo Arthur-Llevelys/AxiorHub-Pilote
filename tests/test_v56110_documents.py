@@ -9,6 +9,7 @@ données fictives.
 """
 import io
 import json
+import time
 import os
 from pathlib import Path
 import re
@@ -376,6 +377,11 @@ class Installation(_Banc):
                 self.assertEqual(etats[etape], 'echec')
                 ordre = list(D.ETAPES_INSTALLATION)
                 self.assertTrue(all(etats[x] == 'attente' for x in ordre[ordre.index(etape) + 1:]))
+                # 5.6.124 : sous forte charge (suite complète à 4 processus), l'audit de fin peut arriver après la fin du fil : attendre 10 s au plus
+                for _ in range(100):
+                    if self.audits()[-1][0] == 'documents56110_installation_echec':
+                        break
+                    time.sleep(0.1)
                 self.assertEqual(self.audits()[-1][0], 'documents56110_installation_echec')
                 self.assertEqual(self.audits()[-1][1]['etape'], etape)
                 self.assertEqual(self.audits()[-1][1]['motif'], motif)

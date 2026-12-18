@@ -58,6 +58,9 @@ def api(env, desk, auth, prefix, name, args, method):
             if role != 'administrateur':raise Stop('role_insuffisant')
             from .config567 import handle
             return json_out(handle(desk,name,dict(args or {}),env,method))   # 5.6.24 : paramètres de lecture (navigation du dossier local)
+        if name == 'm567/relance/options':   # 5.6.124 (lot 8) : IA réellement connectées et permises pour relancer cette mission
+            from .quelle_ia56124 import options_relance
+            return json_out(options_relance(desk, owner, role, missions567.get(desk, str(args.get('id') or ''), owner, role == 'administrateur')))
         if name in ('m567/forcages', 'm567/forcages/mission'):   # 5.6.119 (lot E) : choix permis de la roue crantée ; traçabilité d'une mission
             from . import forcages56119
             return json_out(forcages56119.api(desk, owner, role, role == 'administrateur', name, args, method))

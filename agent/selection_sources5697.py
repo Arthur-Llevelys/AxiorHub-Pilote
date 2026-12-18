@@ -101,6 +101,15 @@ def motif_juridique(desk, requete='', provider=None):
     return ''
 
 
+def requete_sortante(desk, requete):
+    """5.6.124 (audit B123-12, décision de l'avocat « Pseudonymiser et envoyer ») : la requête RÉELLEMENT envoyée à une base de droit
+    public — noms (connus ou non), montants, IBAN, numéros et dates précises remplacés par des marqueurs ; jamais bloquée pour autant.
+    Rend ``(requete, masques)``."""
+    from .requete_pseudo56124 import pseudonymiser
+    out = pseudonymiser(getattr(desk, 'c', None) or {}, requete)
+    return out['requete'], out['masques']
+
+
 def est_locale(entree):
     return str(entree.get('transport') or entree.get('protocol') or '').lower() in LOCAUX
 

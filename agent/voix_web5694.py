@@ -236,7 +236,7 @@ def section_html(desk, prefix, owner, role, env):
     # 5.6.96 (V06) : avatar 2D facultatif ; l'icône historique s'affiche comme « aucun ». 5.6.117 (lot E) : galerie de vignettes
     reglages += '<h3>%s</h3><p class="ax-muted">%s</p>' % (th('voix5694.avatar'), th('voix5694.avatar_intro'))
     reglages += galerie_html(desk, owner, profil, th)
-    reglages += voix_genre_html(profil)   # 5.6.118 (lot N1, N5) : voix qui suit l'avatar, ou choix forcé ; « Mon image »
+    reglages += voix_genre_html(profil, desk)   # 5.6.118 (lot N1, N5) : voix qui suit l'avatar, ou choix forcé ; « Mon image » ; 5.6.124 : voix naturelle
     reglages += '<p><button type="submit" class="ax-btn">%s</button></p>' % th('voix5694.enregistrer_prefs')
     corps += formulaire('m567/profile', reglages, classe='v94-reglages')
     if role == 'administrateur':   # 5.6.117 (lot E) : variantes des portraits livrés (communes au cabinet), hors du formulaire des préférences
@@ -260,10 +260,23 @@ AVATAR_VOIX_LIB = {'neutre': 'Voix claire (par défaut)', 'homme': 'Voix d’hom
 LANGUES_LIB = {'fr': 'Français', 'en': 'Anglais', 'es': 'Espagnol', 'de': 'Allemand'}
 
 
-def voix_genre_html(profil):
-    """5.6.118 (lot N1, N5) : voix qui suit l'avatar (défaut) ou choix forcé ; type de voix de « Mon image » ; effet robot (choix de chacun)."""
+def voix_genre_html(profil, desk=None):
+    """5.6.118 (lot N1, N5) : voix qui suit l'avatar (défaut) ou choix forcé ; type de voix de « Mon image » ; effet robot (choix de chacun).
+    5.6.124 : « Voix naturelle de l'assistant » — une voix Piper installée, qui prime sur l'avatar et sur Brindille."""
     from .ui_components5689 import case, liste
     html = '<h3>Voix de l’assistant</h3><p class="ax-muted">La voix suit l’avatar choisi et la langue de l’interface. Vous pouvez la forcer.</p>'
+    options = [('', 'Automatique (selon l’avatar)')]
+    try:
+        from . import piper56118
+        options += [(k, '%s — %s, %s' % (v['nom'], LANGUES_LIB[v['langue']], 'homme' if v['genre'] == 'homme' else 'femme'))
+                    for k, v in piper56118.CATALOGUE.items() if desk is not None and piper56118.installee(desk, k)]
+    except Exception:   # noqa: BLE001 — la liste reste « Automatique »
+        pass
+    courante = str(profil.get('voix_naturelle') or '')
+    if courante and courante not in dict(options):
+        options.append((courante, 'Voix choisie, plus installée'))
+    html += liste('voix_naturelle', 'Voix naturelle de l’assistant', options, courante,
+                  aide='Choisissez une voix installée (tableau « Voix naturelles » plus bas) : elle remplace Brindille pour l’assistant, dans sa langue.')
     html += liste('voix_genre', 'Type de voix', list(GENRES_LIB.items()), str(profil.get('voix_genre') or 'auto'))
     html += liste('avatar_voix', 'Voix de « Mon image »', list(AVATAR_VOIX_LIB.items()), str(profil.get('avatar_voix') or 'neutre'),
                   aide='Utilisé seulement si votre avatar est « Mon image ».')
@@ -282,7 +295,8 @@ def voix_naturelles_html(desk, role):
         marque = etiquette('Installée', 'succes') if v['installee'] else etiquette('Non installée', 'neutre')
         action = ''
         if v['installee'] and st['moteur'] and role in ('administrateur', 'avocat'):
-            action += '<button type="button" class="ax-btn ghost" data-v118-ecouter="%s">Écouter</button>' % e(v['cle'], quote=True)
+            action += ('<button type="button" class="ax-btn ghost" data-v118-ecouter="%s">Écouter</button>'
+                       '<span class="m5-status v124-etat-ligne" role="status" aria-live="polite" data-v118-etat-ligne></span>') % e(v['cle'], quote=True)   # 5.6.124 : message à côté du bouton
         if role == 'administrateur':
             if v['installee']:
                 action += formulaire('m5689/voix/piper/retirer', '<input type="hidden" name="cle" value="%s"><button type="submit" class="ax-btn ghost">Retirer</button>'

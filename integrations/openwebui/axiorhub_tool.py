@@ -1,7 +1,7 @@
 """
 title: AxiorHub Avocat
 author: AxiorHub
-version: 5.6.123
+version: 5.6.124
 description: Cabinet opérant avec apprentissage métier explicite, banc juridique et routage local-first contrôlé.
 requirements: pydantic
 """
@@ -383,6 +383,25 @@ class Tools:
           "instruction":instruction,"source_path":fichier_source_souhaite,
           "legal_research":legal,
         }))
+
+    def confier_une_tache_au_navigateur_supervise(self, tache: str, reference_dossier: str = "", site_autorise: str = "") -> dict:
+        """Confie une tâche web (consulter un portail, récupérer un extrait…) au navigateur supervisé d’AxiorHub, sur le poste de l’avocat :
+        l’agent n’y saisit jamais de mot de passe ni de code ; payer, déposer, signer ou envoyer attendent « Autoriser » sur le poste ;
+        seulement les sites autorisés. Rien n’est exécuté sur le serveur."""
+        tache=str(tache or '').strip()
+        if not 5<=len(tache)<=2000:
+            return {'error':'Décrivez la tâche en une ou deux phrases (5 à 2 000 caractères).'}
+        corps={'tache':tache}
+        if reference_dossier:
+            matter=self._matter(reference_dossier)
+            if isinstance(matter,dict):return matter
+            corps['dossier']=matter
+        if site_autorise:
+            site=str(site_autorise).strip().lower()
+            if not re.fullmatch(r'[a-z0-9.-]{3,200}',site):
+                return {'error':'Site invalide : indiquez un nom de domaine de la liste des sites autorisés.'}
+            corps['site']=site
+        return self._call('/navigateur/confier','POST',corps)
 
     def verifier_les_capacites_et_limites(self) -> dict:
         """Affiche ce que l’assistant peut faire, ce qui exige confirmation et ce qui est interdit."""

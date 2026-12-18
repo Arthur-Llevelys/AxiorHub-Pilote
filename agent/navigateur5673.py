@@ -307,6 +307,8 @@ class Tab:
         self.target = chosen
         for domain in ('Page.enable', 'Runtime.enable', 'DOM.enable', 'Accessibility.enable'):
             self.cdp.send(domain, session=self.session)
+        if getattr(self, 'ecran124', None) is not None:   # 5.6.124 (lot 3) : la vue en direct suit le nouvel onglet
+            self.ecran124.suivre(self)
         if hasattr(self.cdp, 'ecouter'):         # 5.6.119 (lot A1) : requêtes suivies pour l'étape « calme »
             self.cdp.send('Network.enable', session=self.session)
             if self._retirer is None:
@@ -924,6 +926,9 @@ class Manager:
             browser = self._browser()
             self._dossier_mission(browser, s)
             tab = Tab(browser.cdp)
+            from .vue_directe56124 import ecran_de as _ecran124   # 5.6.124 (lot 3) : vue en direct de l'onglet piloté (seulement si quelqu'un regarde)
+            tab.ecran124 = _ecran124(self)
+            tab.ecran124.suivre(tab)
             s.state = 'en_cours'
             s.note('Démarrage', 'Navigateur ouvert')
             self._loop(s, tab, browser, premier)
@@ -946,6 +951,8 @@ class Manager:
         finally:
             self._fin_dossier_mission(s)
             self.persist(s)
+            if getattr(self, 'ecran124', None) is not None:   # 5.6.124 (lot 3) : fin de séance : plus d'image gardée
+                self.ecran124.lacher()
 
     # ------------------------------------------------------------------------------------------------ 5.6.118 (lot C)
     def _preparer_mission(self, desk, s):

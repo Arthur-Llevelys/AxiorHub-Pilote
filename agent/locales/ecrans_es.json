@@ -27544,5 +27544,11 @@
 "Créer une copie Word suivie de ma version": "Crear una copia de mi versión en Word con control de cambios",
 "Choisissez deux fichiers distincts.": "Seleccione dos archivos distintos.",
 "Votre projet": "Su borrador",
-"Il faut deux autres fichiers Word indexés dans ce dossier.": "Se requieren otros dos archivos Word indexados en este expediente."
+"Il faut deux autres fichiers Word indexés dans ce dossier.": "Se requieren otros dos archivos Word indexados en este expediente.",
+"Voir en direct": "Ver en directo",
+"Ouvrez ce panneau pendant une mission pour voir ce que fait l’agent.": "Abra este panel durante una misión para ver lo que hace el agente.",
+"Copier la sélection": "Copiar la selección",
+"Coller": "Pegar",
+"Mot de passe ou code : tapez-le dans la fenêtre du navigateur, jamais ici.": "Contraseña o código: escríbalo en la ventana del navegador, nunca aquí.",
+"Page pilotée par l’agent": "Página controlada por el agente"
 }

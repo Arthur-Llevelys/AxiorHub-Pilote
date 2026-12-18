@@ -16,10 +16,10 @@ DEFAULTS = {'name': 'Pilote', 'tone': 'sobre', 'length': 'courte', 'initiative':
             'interruption_vocale': True,   # 5.6.123 : activé par défaut (décision de l’avocat du 17 décembre 2026) ;   # 5.6.96 (V03) : par défaut, le micro n'interrompt pas la lecture (décision du cabinet)
             'prenom': '', 'meteo_masquee': False,
             'avatar_prenoms': {},   # 5.6.117 (lot E) : prénoms d'avatar choisis par la personne (clé d'avatar → prénom) ; absent : prénom d'origine   # 5.6.96 (F01, F04) : prénom affiché sur Aujourd'hui, carte météo masquée par la personne
-            'voix_genre': 'auto', 'avatar_voix': 'neutre', 'voix_robot': False,   # 5.6.118 (lot N) : voix qui suit l'avatar, « Mon image », effet robot
+            'voix_genre': 'auto', 'avatar_voix': 'neutre', 'voix_robot': False, 'voix_naturelle': '',   # 5.6.124 : voix Piper choisie ('' : automatique)
             'avatar_accueil_masque': False}   # 5.6.120 (lot AV) : carte de l'avatar d'Aujourd'hui masquée par la personne
 # 5.6.96 (F01, F04) : préférences propres au compte, jamais héritées du profil du cabinet (le prénom de l'un ne s'affiche pas chez l'autre)
-PERSONNELLES = ('prenom', 'meteo_masquee', 'avatar_prenoms', 'voix_genre', 'avatar_voix', 'voix_robot', 'avatar_accueil_masque')   # 5.6.117 (lot E) : le prénom donné à un avatar est celui du compte
+PERSONNELLES = ('prenom', 'meteo_masquee', 'avatar_prenoms', 'voix_genre', 'avatar_voix', 'voix_robot', 'avatar_accueil_masque', 'voix_naturelle')   # 5.6.117 (lot E) : le prénom donné à un avatar est celui du compte
 # 5.6.96 (V06) : « icone » (icône du volet, valeur historique), « aucun » portrait, deux portraits vectoriels dessinés dans le code
 # 5.6.117 (lot E) : quatorze images livrées et « Mon image » (catalogue ``avatars56117`` ; image importée exigée pour ce dernier choix)
 from .avatars56117 import CLES as _CLES_AVATAR, MON_IMAGE as _MON_IMAGE   # noqa: E402 — catalogue sans dépendance
@@ -53,12 +53,22 @@ def profile(desk, owner='cabinet'):
     return base
 
 
+def _voix_naturelles():
+    """5.6.124 : '' (automatique) ou une voix Piper du catalogue (installée ou non : la lecture vérifie sa présence)."""
+    try:
+        from .piper56118 import CATALOGUE
+        return ('',) + tuple(CATALOGUE)
+    except ImportError:
+        return ('',)
+
+
 def save_profile(desk, data, owner='cabinet'):
     old = profile(desk, owner)
     value = dict(old)
     for name, choices in {'tone': ('sobre', 'direct', 'pedagogique'), 'length': ('courte', 'developpee'),
                           'initiative': ('preparer', 'proposer'), 'avatar': AVATARS, PROFIL_VOIX: _profils_voix(),
-                          'voix_genre': ('auto', 'homme', 'femme'), 'avatar_voix': ('homme', 'femme', 'neutre')}.items():   # 5.6.118 (lot N)
+                          'voix_genre': ('auto', 'homme', 'femme'), 'avatar_voix': ('homme', 'femme', 'neutre'),
+                          'voix_naturelle': _voix_naturelles()}.items():   # 5.6.118 (lot N)
         if name in data:
             if data[name] not in choices:
                 raise Stop('preference_assistant_invalide')

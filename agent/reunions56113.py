@@ -17,6 +17,12 @@ compte rendu relu par la personne, puis le ranger dans le dossier. Sans Speakr :
 - **Droits** : réunion privée à la personne qui l'a créée ; dossier relu à chaque accès (``acces5697``) : absent, d'une autre personne ou d'un
   dossier réservé → même 404 neutre. Écritures : POST, CSRF, corps borné, clé d'idempotence, révision (409).
 - **Export et sauvegarde** : tables déclarées à ``export5688`` (``EXPORT``) ; l'audio est sous l'état, donc dans la sauvegarde chiffrée.
+- **5.6.124 (lot 6) : Speakr** : quand Speakr est installé et configuré sur le serveur du cabinet (``speakr56124.configuration`` : boucle
+  locale seulement, clé au coffre), la transcription envoie l'enregistrement entier au Speakr LOCAL (127.0.0.1), qui identifie les
+  intervenants (« Intervenant 1 », « Intervenant 2 »… renommables par l'avocat, noms gardés avec la réunion : colonne ``intervenants``) ; les
+  segments sont gardés dans la colonne ``segments`` et la copie est retirée de Speakr. Compte rendu, validation et rangement inchangés.
+  Sans Speakr (postes compris) : transcription locale morceau par morceau, comme avant. Les routes ``speakr/...`` (administrateur) pilotent
+  l'installation (``speakr_serveur56124``).
 """
 import base64
 import binascii
@@ -33,7 +39,8 @@ from .common import Stop
 
 PREFIXE = 'm56113/reunions/'
 LECTURES = ('liste', 'reunion')
-ECRITURES = ('creer', 'rattacher', 'morceau', 'terminer', 'note', 'reprendre', 'generer', 'valider', 'ranger', 'supprimer-audio', 'supprimer', 'quota')
+ECRITURES = ('creer', 'rattacher', 'morceau', 'terminer', 'note', 'reprendre', 'generer', 'valider', 'ranger', 'supprimer-audio', 'supprimer', 'quota',
+             'intervenants')   # 5.6.124 (lot 6) : noms des intervenants identifiés par Speakr
 ROLES = ('administrateur', 'avocat', 'assistant')
 DOSSIER = 'reunions56113'
 JOB_TRANSCRIRE, JOB_RESUMER = 'reunions56113_transcrire', 'reunions56113_resumer'
@@ -52,6 +59,9 @@ QUOTA_DEFAUT_GO = 5                   # audio gardé par compte (réglable par l
 CLE_QUOTA = 'reunions56113:quota'
 MARGE_DISQUE = 2_000_000_000          # espace libre minimal laissé sur le disque de l'état
 ABANDON_JOURS = 7                     # « enregistrement » sans nouveau morceau depuis 7 jours : réunion abandonnée
+SPEAKR_ATTENTE_S = 15                 # 5.6.124 (lot 6) : intervalle entre deux relectures de l'état chez Speakr
+SPEAKR_DELAI_MAX_S = 12 * 3600        # au-delà, la transcription par Speakr est interrompue (« Reprendre » la relance)
+MAX_NOM_INTERVENANT = 80
 SUPPRESSION_AUDIO_JOURS = 7           # 5.6.113 : délai par défaut avant que l'audio d'une réunion abandonnée soit signalé « à examiner » (jamais effacé seul)
 ETATS = {'abandonnee': 'Abandonnée : aucun son reçu depuis 7 jours', 'enregistrement': 'Enregistrement en cours', 'transcription': 'Transcription en cours', 'resume': 'Compte rendu en préparation',
          'a_relire': 'Compte rendu à relire', 'valide': 'Compte rendu validé', 'range': 'Rangé dans le dossier'}
@@ -99,6 +109,13 @@ MESSAGES = {
     'conflit_de_revision': 'La réunion a changé entre-temps (autre onglet ou autre poste) : rechargez-la. Rien n’a été modifié.',
     'cle_requise': 'Demande incomplète : rechargez la page.', 'cle_reutilisee': 'Cette demande a déjà servi pour une autre action : rechargez la page.',
     'note_invalide': 'Note vide ou trop longue (2 000 caractères au plus).', 'trop_de_notes': 'Trop de notes pour cette réunion (500 au plus).',
+    'speakr_non_configure': 'Speakr n’est plus configuré sur le serveur : « Reprendre » transcrit avec la transcription locale.',
+    'speakr_injoignable': 'Speakr ne répond pas sur le serveur du cabinet.', 'speakr_cle_refusee': 'Speakr refuse la clé d’API d’AxiorHub (Paramètres › Réunions).',
+    'speakr_adresse_non_locale': 'Adresse de Speakr refusée : AxiorHub ne joint Speakr que sur la boucle locale (127.0.0.1).',
+    'speakr_reponse_invalide': 'Réponse inattendue de Speakr.', 'speakr_transcription_echouee': 'Speakr n’a pas pu transcrire l’enregistrement.',
+    'speakr_trop_long': 'Speakr n’a pas terminé la transcription dans le délai prévu.',
+    'intervenants_absents': 'Aucun intervenant identifié pour cette réunion.',
+    'intervenant_invalide': 'Nom d’intervenant refusé : 80 caractères au plus, sur une ligne.',
     'modele_local_requis': 'Le compte rendu des réunions n’est rédigé que par le modèle local : aucun modèle local n’est disponible pour cette fonction.',
     'requete_trop_longue': 'Envoi trop volumineux.', 'role_insuffisant': 'Votre rôle ne permet pas cette action.',
     'quota_audio_atteint': 'Quota d’audio des réunions atteint pour votre compte : supprimez l’audio de réunions déjà transcrites, ou demandez à l’administrateur d’augmenter le quota.',
@@ -137,7 +154,8 @@ def ensure_schema(desk):
     if 'abandonnee_le' not in colonnes:   # base créée avant la colonne
         desk.db.execute("ALTER TABLE reunions56113 ADD COLUMN abandonnee_le TEXT NOT NULL DEFAULT ''")
         desk.db.commit()
-    for col in ('informes_par', 'informes_le'):   # 5.6.113 (RGPD) : participants informés de l'enregistrement (qui a coché, quand)
+    for col in ('informes_par', 'informes_le',   # 5.6.113 (RGPD) : participants informés de l'enregistrement (qui a coché, quand)
+                'speakr_id', 'segments', 'intervenants'):   # 5.6.124 (lot 6) : envoi à Speakr en cours, segments avec intervenants, noms donnés
         if col not in colonnes:
             desk.db.execute("ALTER TABLE reunions56113 ADD COLUMN %s TEXT NOT NULL DEFAULT ''" % col)
             desk.db.commit()
@@ -484,6 +502,11 @@ def supprimer(desk, qui, ident, revision, confirmation, cle):
             desk.db.execute('DELETE FROM %s WHERE %s=?' % (table, col), (r['id'],))
         desk.db.commit()
         shutil.rmtree(racine(desk, r['id']), ignore_errors=True)
+        if r.get('speakr_id'):   # 5.6.124 (lot 6) : envoi à Speakr encore en cours → copie retirée de Speakr (au mieux)
+            conf = _speakr_conf(desk)
+            if conf is not None:
+                from .speakr56124 import supprimer as retirer
+                retirer(conf, r['speakr_id'])
         desk.audit('reunions56113_suppression', {'reunion': r['id'], 'document_garde': bool(r['chemin'])})
         return {'id': r['id'], 'supprime': True, 'document_garde': r['chemin'] if r['etat'] == 'range' else ''}
     return _executer(desk, r['owner'], 'supprimer', cle, {'i': r['id'], 'r': revision}, faire)
@@ -495,9 +518,18 @@ def _travail_actif(desk, ident):
 
 
 # ------------------------------------------------------------------------------------------------ travail : transcription
-def transcrire(desk, args, dicter=None):
+def _speakr_conf(desk):
+    try:
+        from .speakr56124 import configuration
+        return configuration(desk)
+    except Exception:   # noqa: BLE001 — Speakr illisible : transcription locale
+        return None
+
+
+def transcrire(desk, args, dicter=None, attendre=None):
     """Travail ``reunions56113_transcrire`` : chaque morceau non transcrit, dans l'ordre, par la transcription locale ; chaque résultat est
-    validé aussitôt (reprise au premier morceau restant). À la fin : compte rendu mis en file."""
+    validé aussitôt (reprise au premier morceau restant). À la fin : compte rendu mis en file. 5.6.124 (lot 6) : Speakr configuré sur le
+    serveur et aucun morceau encore transcrit localement → l'enregistrement entier part au Speakr LOCAL (intervenants identifiés)."""
     from . import pause5629
     from .audio import dictate
     from .dictee56110 import audio_actif
@@ -506,6 +538,13 @@ def transcrire(desk, args, dicter=None):
     r = desk.db.execute('SELECT * FROM reunions56113 WHERE id=?', (ident,)).fetchone() if ID.match(ident) else None
     if r is None or r['etat'] != 'transcription':
         return {'reunion': ident, 'message': 'Rien à transcrire.'}
+    conf = _speakr_conf(desk)
+    deja_local = desk.db.execute("SELECT 1 FROM reunions56113_morceaux WHERE reunion=? AND etat IN ('transcrit','vide')", (ident,)).fetchone()
+    if conf is not None and (r['speakr_id'] or not deja_local):
+        return _transcrire_speakr(desk, dict(r), conf, attendre)
+    if r['speakr_id']:   # Speakr retiré entre-temps : transcription locale, sans reprise de l'envoi
+        desk.db.execute("UPDATE reunions56113 SET speakr_id='', updated=? WHERE id=?", (_now(), ident))
+        desk.db.commit()
     if not audio_actif(desk.c):
         desk.db.execute("UPDATE reunions56113 SET erreur=?, updated=? WHERE id=?", (MESSAGES['transcription_locale_non_configuree'], _now(), ident))
         desk.db.commit()
@@ -542,6 +581,147 @@ def transcrire(desk, args, dicter=None):
     return {'reunion': ident, 'transcrits': faits, 'reste': 0, 'compte_rendu': job}
 
 
+def _decalages(desk, ident):
+    """Horloge de l'enregistrement mis bout à bout → horloge de la réunion : ``[(debut, fin, debut_reunion_ms)]`` par morceau, dans l'ordre."""
+    out, total = [], 0
+    for m in desk.db.execute('SELECT debut_ms, duree_ms FROM reunions56113_morceaux WHERE reunion=? ORDER BY rang', (ident,)):
+        out.append((total, total + m['duree_ms'], m['debut_ms']))
+        total += m['duree_ms']
+    return out
+
+
+def _transcrire_speakr(desk, r, conf, attendre=None):
+    """5.6.124 (lot 6) : enregistrement entier envoyé au Speakr LOCAL (une fois : identifiant gardé, clé d'idempotence par révision), état
+    relu jusqu'à la fin (point de contrôle de pause à chaque tour), segments avec intervenants rapatriés et rangés, copie retirée de Speakr ;
+    puis compte rendu mis en file, comme la transcription locale. Une interruption garde l'envoi : « Reprendre » relit l'état chez Speakr."""
+    import time
+    from . import pause5629, speakr56124 as SK
+    attendre = attendre or time.sleep
+    ident = r['id']
+    try:
+        rid = r['speakr_id']
+        if not rid:
+            fichiers = []
+            for m in desk.db.execute('SELECT rang, debut_ms FROM reunions56113_morceaux WHERE reunion=? ORDER BY rang', (ident,)).fetchall():
+                f = racine(desk, ident) / ('%05d.wav' % m['rang'])
+                if not f.is_file():
+                    raise Stop('audio_supprime')
+                fichiers.append((m['debut_ms'], f))
+            pause5629.checkpoint(desk)
+            cible = racine(desk, ident) / 'speakr-envoi.wav'
+            try:
+                SK.wav_concatene(fichiers, cible)
+                rid = SK.envoyer(conf, cible, ident, cle='%s-%s' % (ident, r['revision']))
+            finally:
+                cible.unlink(missing_ok=True)
+            desk.db.execute('UPDATE reunions56113 SET speakr_id=?, updated=? WHERE id=?', (rid, _now(), ident))
+            desk.db.commit()
+            desk.audit('reunions56124_envoi_speakr', {'reunion': ident, 'adresse': conf['adresse']})
+        fin = time.monotonic() + SPEAKR_DELAI_MAX_S
+        while True:
+            pause5629.checkpoint(desk)
+            st = SK.statut(conf, rid)
+            if st['statut'] in SK.STATUTS_PRETS:
+                break
+            if st['statut'] in SK.STATUTS_ECHEC:
+                desk.db.execute("UPDATE reunions56113 SET speakr_id='' WHERE id=?", (ident,))   # « Reprendre » renverra l'enregistrement
+                desk.db.commit()
+                SK.supprimer(conf, rid)
+                raise Stop('speakr_transcription_echouee')
+            if time.monotonic() > fin:
+                raise Stop('speakr_trop_long')
+            attendre(SPEAKR_ATTENTE_S)
+        segs = SK.segments(SK.transcription(conf, rid), _decalages(desk, ident))
+    except Stop as ex:
+        from .erreurs5634 import explain
+        code = str(ex).split(':')[0]
+        desk.db.execute('UPDATE reunions56113 SET erreur=?, updated=? WHERE id=?',
+                        ('Transcription par Speakr interrompue : %s L’envoi est gardé ; « Reprendre » continue.' % (MESSAGES.get(code) or explain(code)),
+                         _now(), ident))
+        desk.db.commit()
+        raise
+    morceaux = desk.db.execute('SELECT rang, debut_ms FROM reunions56113_morceaux WHERE reunion=? ORDER BY rang', (ident,)).fetchall()
+    textes = {m['rang']: [] for m in morceaux}
+    for s in segs:   # texte de chaque morceau (vue sans intervenants, reprise) : segments commencés dans sa fenêtre
+        rang = next((m['rang'] for m in reversed(morceaux) if m['debut_ms'] <= s[0]), morceaux[0]['rang'] if morceaux else None)
+        if rang is not None:
+            textes[rang].append(s[3])
+    for rang, morceau_textes in textes.items():
+        texte = ' '.join(morceau_textes).strip()
+        desk.db.execute('UPDATE reunions56113_morceaux SET etat=?, texte=? WHERE reunion=? AND rang=?', ('transcrit' if texte else 'vide', texte[:40_000], ident, rang))
+    desk.db.execute("UPDATE reunions56113 SET etat='resume', erreur='', segments=?, speakr_id='', revision=revision+1, updated=? WHERE id=? AND etat='transcription'",
+                    (json.dumps(segs, ensure_ascii=False), _now(), ident))
+    job = desk.enqueue(JOB_RESUMER, {'reunion': ident, 'owner': r['owner']}, priority=0, origin='user', transactional=True)
+    desk.db.commit()
+    desk.notify_queued(job, {'matter': r['matter']})
+    retiree = SK.supprimer(conf, rid)
+    desk.audit('reunions56124_transcrit_par_speakr', {'reunion': ident, 'segments': len(segs), 'intervenants': len(SK.noms_par_defaut(segs)),
+                                                      'copie_retiree_de_speakr': retiree})
+    return {'reunion': ident, 'speakr': True, 'segments': len(segs), 'reste': 0, 'compte_rendu': job}
+
+
+def _segments(r):
+    try:
+        segs = json.loads(r.get('segments') or '[]')
+    except ValueError:
+        return []
+    return [s for s in segs if isinstance(s, list) and len(s) == 4] if isinstance(segs, list) else []
+
+
+def noms_intervenants(r, segs=None):
+    """Étiquette de Speakr → nom affiché : « Intervenant n » par défaut, remplacé par le nom donné par l'avocat."""
+    from .speakr56124 import noms_par_defaut
+    noms = noms_par_defaut(_segments(r) if segs is None else segs)
+    try:
+        donnes = json.loads(r.get('intervenants') or '{}')
+    except ValueError:
+        donnes = {}
+    if isinstance(donnes, dict):
+        noms.update({k: str(v) for k, v in donnes.items() if k in noms and isinstance(v, str) and v.strip()})
+    return noms
+
+
+def _ligne_segment(s, noms):
+    nom = noms.get(s[2]) if s[2] else ''
+    return ('%s : %s' % (nom, s[3])) if nom else s[3]
+
+
+def renommer(desk, qui, ident, noms, revision, cle):
+    """5.6.124 (lot 6) : « Intervenant 1 » → le nom tapé par l'avocat (vide : retour au libellé par défaut) ; gardé avec la réunion."""
+    from .speakr56124 import noms_par_defaut
+    r = charger(desk, qui, ident)
+    segs = _segments(r)
+    if not segs or r['etat'] == 'transcription':
+        raise Stop('intervenants_absents')
+    defauts = noms_par_defaut(segs)
+    if not isinstance(noms, dict) or not noms or len(noms) > 50:
+        raise Stop('intervenant_invalide')
+    try:
+        actuels = json.loads(r.get('intervenants') or '{}')
+    except ValueError:
+        actuels = {}
+    actuels = {k: v for k, v in (actuels if isinstance(actuels, dict) else {}).items() if k in defauts}
+    for etiquette, nom in noms.items():
+        if etiquette not in defauts or not isinstance(nom, str):
+            raise Stop('intervenant_invalide')
+        nom = nom.strip()
+        if len(nom) > MAX_NOM_INTERVENANT or any(ord(c) < 32 for c in nom):
+            raise Stop('intervenant_invalide')
+        if nom and nom != defauts[etiquette]:
+            actuels[etiquette] = nom
+        else:
+            actuels.pop(etiquette, None)
+
+    def faire():
+        _revision(r, revision)
+        rev = _maj(desk, r['id'], r['revision'], intervenants=json.dumps(actuels, ensure_ascii=False) if actuels else '')
+        desk.db.commit()
+        desk.audit('reunions56124_intervenants', {'reunion': r['id'], 'renommes': len(actuels)})
+        vus = noms_intervenants(dict(r, intervenants=json.dumps(actuels)), segs)
+        return {'id': r['id'], 'revision': rev, 'intervenants': [{'etiquette': k, 'nom': v} for k, v in vus.items()]}
+    return _executer(desk, r['owner'], 'intervenants', cle, {'i': r['id'], 'n': noms, 'r': revision}, faire)
+
+
 # ------------------------------------------------------------------------------------------------ travail : compte rendu
 def _horodatage(ms):
     s = int(ms) // 1000
@@ -549,9 +729,16 @@ def _horodatage(ms):
 
 
 def texte_reunion(desk, ident):
-    """Transcription horodatée, notes intercalées à leur moment (« Note : … »)."""
-    lignes = [(m['debut_ms'], 0, '[%s] %s' % (_horodatage(m['debut_ms']), m['texte'])) for m in
-              desk.db.execute("SELECT debut_ms, texte FROM reunions56113_morceaux WHERE reunion=? AND etat='transcrit' ORDER BY rang", (ident,))]
+    """Transcription horodatée, notes intercalées à leur moment (« Note : … »). 5.6.124 (lot 6) : transcrite par Speakr, chaque prise de
+    parole porte le nom de l'intervenant (« Intervenant 1 » ou le nom donné par l'avocat)."""
+    r = desk.db.execute('SELECT segments, intervenants FROM reunions56113 WHERE id=?', (ident,)).fetchone()
+    segs = _segments(dict(r)) if r is not None else []
+    if segs:
+        noms = noms_intervenants(dict(r), segs)
+        lignes = [(s[0], 0, '[%s] %s' % (_horodatage(s[0]), _ligne_segment(s, noms))) for s in segs]
+    else:
+        lignes = [(m['debut_ms'], 0, '[%s] %s' % (_horodatage(m['debut_ms']), m['texte'])) for m in
+                  desk.db.execute("SELECT debut_ms, texte FROM reunions56113_morceaux WHERE reunion=? AND etat='transcrit' ORDER BY rang", (ident,))]
     lignes += [(n['t_ms'], 1, '[%s] Note : %s' % (_horodatage(n['t_ms']), n['texte'])) for n in
                desk.db.execute('SELECT t_ms, texte FROM reunions56113_notes WHERE reunion=? ORDER BY t_ms, id', (ident,))]
     return '\n'.join(x[2] for x in sorted(lignes))
@@ -737,6 +924,12 @@ def lignes_document(desk, r):
     notes = desk.db.execute('SELECT t_ms, texte FROM reunions56113_notes WHERE reunion=? ORDER BY t_ms, id', (r['id'],)).fetchall()
     if notes:
         lignes += ['', 'Notes prises pendant la réunion'] + ['[%s] %s' % (_horodatage(n['t_ms']), n['texte']) for n in notes]
+    segs = _segments(r)
+    if segs:   # 5.6.124 (lot 6) : intervenants identifiés par Speakr, noms donnés par l'avocat
+        noms = noms_intervenants(r, segs)
+        lignes += ['', 'Transcription automatique avec intervenants identifiés (à vérifier)'] + [
+            '[%s] %s' % (_horodatage(s[0]), _ligne_segment(s, noms)) for s in segs]
+        return lignes
     transcription = [m for m in desk.db.execute("SELECT debut_ms, texte FROM reunions56113_morceaux WHERE reunion=? AND etat='transcrit' ORDER BY rang", (r['id'],))]
     if transcription:
         lignes += ['', 'Transcription automatique (à vérifier)'] + ['[%s] %s' % (_horodatage(m['debut_ms']), m['texte']) for m in transcription]
@@ -788,12 +981,19 @@ def _vue(desk, r, detail=False):
            'etat': r['etat'], 'etat_libelle': ETATS.get(r['etat'], r['etat']), 'revision': r['revision'], 'duree_ms': r['duree_ms'], 'morceaux': total,
            'transcrits': faits, 'avancement': round(100 * faits / total) if total else 0, 'erreur': r['erreur'], 'audio_present': not r['audio_supprime'],
            'chemin': r['chemin'], 'created': r['created'], 'updated': r['updated'], 'audio_efface_le': '',
-           'informes_le': r.get('informes_le') or '', 'informes_par': r.get('informes_par') or ''}
+           'informes_le': r.get('informes_le') or '', 'informes_par': r.get('informes_par') or '', 'speakr': bool(r.get('segments') or r.get('speakr_id'))}
     # 5.6.113 (conservation) : plus de date d'effacement automatique ; l'audio reste jusqu'à « Supprimer l'audio »
     if detail:
         vue['notes'] = [dict(n) for n in desk.db.execute('SELECT id, t_ms, texte FROM reunions56113_notes WHERE reunion=? ORDER BY t_ms, id', (r['id'],))]
         vue['transcription'] = [{'rang': x['rang'], 'debut_ms': x['debut_ms'], 'texte': x['texte']} for x in
                                 desk.db.execute("SELECT rang, debut_ms, texte FROM reunions56113_morceaux WHERE reunion=? AND etat='transcrit' ORDER BY rang", (r['id'],))]
+        segs = _segments(r)
+        if segs:   # 5.6.124 (lot 6) : transcription de Speakr, prises de parole avec le nom de l'intervenant
+            noms = noms_intervenants(r, segs)
+            vue['transcription'] = [{'rang': i, 'debut_ms': s[0], 'texte': _ligne_segment(s, noms), 'intervenant': s[2]} for i, s in enumerate(segs)]
+            from .speakr56124 import noms_par_defaut
+            defauts = noms_par_defaut(segs)
+            vue['intervenants'] = [{'etiquette': k, 'nom': noms[k], 'defaut': defauts[k], 'prises': sum(1 for s in segs if s[2] == k)} for k in defauts]
         vue['recus'] = [x[0] for x in desk.db.execute('SELECT rang FROM reunions56113_morceaux WHERE reunion=? ORDER BY rang', (r['id'],))]
         vue['proposition'] = json.loads(r['proposition']) if r['proposition'] else None
         vue['compte_rendu'] = json.loads(r['compte_rendu']) if r['compte_rendu'] else None
@@ -814,18 +1014,28 @@ def detail(desk, qui, ident):
 
 
 # ------------------------------------------------------------------------------------------------ page
+LOCAL_SPEAKR = ('Tout reste sur le serveur du cabinet : l’audio est transcrit par Speakr, installé sur ce serveur et joint sur sa boucle locale '
+                '(aucun prestataire), et le compte rendu est rédigé par le modèle local.')
+
+
 def page_html(desk, auth, prefix, env, args):
     from .dictee56110 import audio_actif
+    speakr = _speakr_conf(desk) is not None   # 5.6.124 (lot 6) : lecture seule (état du lanceur, coffre) ; aucun appel réseau
     pret = audio_actif(desk.c)
-    etat = ('<p class="r113-etat-moteur" data-r113-moteur="pret">Transcription locale prête.</p>' if pret else
-            '<p class="r113-etat-moteur r113-alerte" data-r113-moteur="absent" role="note">Aucune transcription locale n’est réglée : vous pouvez enregistrer, la '
-            'transcription commencera quand la dictée sur ce poste sera activée (Paramètres › Voix).</p>')
+    if speakr:
+        etat = '<p class="r113-etat-moteur" data-r113-moteur="speakr">Transcription par Speakr (serveur du cabinet) prête : intervenants identifiés.</p>'
+        local = LOCAL_SPEAKR + ' Les intervenants sont identifiés (« Intervenant 1 », « Intervenant 2 »…) : vous pouvez leur donner un nom.'
+    else:
+        etat = ('<p class="r113-etat-moteur" data-r113-moteur="pret">Transcription locale prête.</p>' if pret else
+                '<p class="r113-etat-moteur r113-alerte" data-r113-moteur="absent" role="note">Aucune transcription locale n’est réglée : vous pouvez enregistrer, la '
+                'transcription commencera quand la dictée sur ce poste sera activée (Paramètres › Voix).</p>')
+        local = LOCAL + ' Les intervenants ne sont pas identifiés.'
     return ('<section class="r113" data-r113 data-r113-dossier="%s" aria-labelledby="r113-titre"><h1 id="r113-titre">Réunions</h1>'
-            '<p class="r113-local" role="note">%s Les intervenants ne sont pas identifiés. Aucune échéance n’est inscrite à l’agenda sans votre décision.</p>%s'
+            '<p class="r113-local" role="note">%s Aucune échéance n’est inscrite à l’agenda sans votre décision.</p>%s'
             '<div class="r113-grille"><div class="r113-liste-zone"><h2>Nouvelle réunion</h2><div data-r113-nouvelle></div><h2>Mes réunions</h2>'
             '<ul class="r113-liste" data-r113-liste aria-live="polite"></ul></div><div class="r113-detail" data-r113-detail tabindex="-1"></div></div>'
             '<p class="r113-statut" role="status" data-r113-statut></p>%s</section><script defer src="%s"></script>') % (
-        e(str(args.get('dossier') or '')[:80], quote=True), e(LOCAL), etat, _quota_html(desk, env), e(prefix + '/static/v56113-reunions.js', quote=True))
+        e(str(args.get('dossier') or '')[:80], quote=True), e(local), etat, _quota_html(desk, env), e(prefix + '/static/v56113-reunions.js', quote=True))
 
 
 def _quota_html(desk, env):
@@ -852,6 +1062,9 @@ def allowed(role, method, api):
         return reste in LECTURES
     if method == 'POST' and reste == 'quota':
         return role == 'administrateur'
+    if method == 'POST' and reste.startswith('speakr/'):   # 5.6.124 (lot 6) : installation de Speakr (Paramètres › Réunions)
+        from .speakr_serveur56124 import ROUTES
+        return role == 'administrateur' and reste in ROUTES
     return method == 'POST' and reste in ECRITURES
 
 
@@ -887,7 +1100,15 @@ def api(env, desk, auth, prefix, name, args, method):
     reste = str(name).split('?', 1)[0][len(PREFIXE):].strip('/')
     try:
         if not allowed(qui[1], method, name):
-            raise Stop('introuvable' if method in ('GET', 'HEAD') or reste not in ECRITURES else 'role_insuffisant')
+            raise Stop('introuvable' if method in ('GET', 'HEAD') or (reste not in ECRITURES and not reste.startswith('speakr/')) else 'role_insuffisant')
+        if reste.startswith('speakr/'):   # 5.6.124 (lot 6) : administrateur, origine et CSRF contrôlés ici ; messages propres à Speakr
+            from . import speakr_serveur56124 as SS
+            d = _corps(env, auth, MAX_POST)
+            try:
+                return _out(SS.api(desk, reste, d, qui[0]))
+            except Stop as ex:
+                code = str(ex).split(':')[0]
+                return _out({'error': code, 'message': SS.message(code)}, STATUTS.get(code, '422 Unprocessable Entity'))
         if method in ('GET', 'HEAD'):
             if reste == 'liste':
                 return _out(liste(desk, qui))
@@ -914,6 +1135,8 @@ def api(env, desk, auth, prefix, name, args, method):
             out = ranger(desk, qui, i, rev, cle)
         elif reste == 'quota':
             out = regler_quota(desk, qui, d.get('go'), d.get('revision'))
+        elif reste == 'intervenants':
+            out = renommer(desk, qui, i, d.get('noms'), rev, cle)
         elif reste == 'supprimer-audio':
             out = supprimer_audio(desk, qui, i, rev, cle)
         else:
