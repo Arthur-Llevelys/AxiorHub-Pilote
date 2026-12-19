@@ -48,7 +48,7 @@ La clé de signature est créée une seule fois, sur le poste de l'auteur, et pr
 (`axiorhub_release.pub`) est livrée avec AxiorHub dans `agent/data/maj-signataires`. La clé privée ne quitte jamais ce poste.
 
 Pour chaque version, le script ci-dessous signe l'archive serveur, l'installateur Windows, les paquets Debian et les archives
-macOS (5.6.117). Il vérifie aussitôt
+macOS (5.6.117), le complément Word et le panneau ONLYOFFICE (5.6.126). Il vérifie aussitôt
 chaque signature :
 
 ```powershell
