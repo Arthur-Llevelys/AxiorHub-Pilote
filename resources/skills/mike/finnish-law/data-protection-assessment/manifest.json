@@ -1,0 +1,46 @@
+{
+  "id": "builtin.mike.finnish_law.data_protection_assessment",
+  "name": "Analyse d'un traitement de données personnelles (RGPD, Finlande)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Examine un traitement envisagé au regard du RGPD et de la loi finlandaise : base légale, principes, données sensibles et nécessité d'une AIPD.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Analyser un traitement envisagé au regard du RGPD et de la loi finlandaise sur la protection des données",
+    "Déterminer si une analyse d'impact est nécessaire pour un traitement en Finlande"
+  ],
+  "auto_select_tags": [
+    "tietosuojalaki",
+    "tietosuojan vaikutustenarviointi",
+    "käsittelyperuste",
+    "DPIA Finlande",
+    "AIPD finlandaise",
+    "RGPD Finlande traitement"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/data-protection-assessment",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "data-protection-assessment",
+    "titre_origine": "Data Protection Assessment",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Data Protection",
+    "juridictions": "Finland, European Union",
+    "langue": "Finnish",
+    "action": "autre"
+  }
+}

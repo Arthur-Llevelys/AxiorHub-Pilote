@@ -46,11 +46,11 @@ from . import etatdoc56117 as ED
 
 PREFIXE = 'm56117/revue/'
 JOB = 'revue56117_remplir'
-LECTURES = ('grille', 'demande')
+LECTURES = ('grille', 'demande', 'export')   # 5.6.126 (lot RT) : exports Excel et Word
 ECRITURES = ('remplir', 'corriger', 'jeu', 'questions')
 ROLES_ACTION = ('administrateur', 'avocat')
 MAX_POST = 40_000
-MAX_LIGNES = 150
+MAX_LIGNES = 500          # 5.6.126 (lot RT) : 500 pièces par revue (150 avant)
 MAX_QUESTIONS = 12
 LIMITE_TEXTE = 40_000
 CLE = re.compile(r'^[A-Za-z0-9_.:-]{8,120}$')
@@ -68,6 +68,18 @@ JEUX = {
         ('piece', 'Pièce probante', 'Ce que la pièce prouve ou tend à prouver.'),
         ('contradiction', 'Contradiction', 'Passage qui contredit une autre pièce ou une déclaration du dossier.'))),
 }
+def tous_jeux(desk):
+    """5.6.126 : jeux d'exemple (modifiables par le cabinet) et revues tabulaires des packs de compétences ACTIVÉS (colonnes d'origine, non
+    modifiables ici ; elles disparaissent du choix si le pack est désactivé, le dossier revient alors au jeu par défaut)."""
+    jeux = dict(JEUX)
+    try:
+        from .packs_competences56126 import jeux_revue
+        jeux.update(jeux_revue(desk))
+    except Exception:   # noqa: BLE001 — packs illisibles : jeux d'exemple seulement
+        pass
+    return jeux
+
+
 ETATS = {'verifie': 'Vérifié dans la source', 'a_relire': 'À relire', 'absent': 'Absent des documents lus', 'non_lu': 'Document non lu',
          'indetermine': 'Indéterminé', 'a_examiner': 'Pas encore examiné'}
 ETATS_CORRECTION = ('verifie', 'a_relire', 'absent', 'indetermine')
@@ -232,7 +244,8 @@ def _slug(texte):
 
 def questions(desk, jeu):
     """(questions effectives du jeu [{id, libelle, consigne}], révision) : celles du cabinet si elles ont été modifiées, sinon les exemples."""
-    if jeu not in JEUX:
+    jeux = tous_jeux(desk)
+    if jeu not in jeux:
         raise Stop('jeu_inconnu')
     row = None
     if _table(desk, 'revue56117_jeux'):
@@ -244,7 +257,7 @@ def questions(desk, jeu):
             liste = []
         if liste:
             return liste, int(row['revision'])
-    return [{'id': i, 'libelle': l, 'consigne': c} for i, l, c in JEUX[jeu][1]], 0
+    return [{'id': i, 'libelle': l, 'consigne': c} for i, l, c in jeux[jeu][1]], 0
 
 
 def _texte_questions(liste):
@@ -305,7 +318,7 @@ def jeu_du_dossier(desk, acteur, mid):
     """(jeu, révision) : celui choisi pour le dossier, sinon contentieux pour un dossier contentieux, conseil sinon."""
     if _table(desk, 'revue56117_dossiers'):
         row = desk.db.execute('SELECT jeu, revision FROM revue56117_dossiers WHERE matter=?', (mid,)).fetchone()
-        if row and row['jeu'] in JEUX:
+        if row and row['jeu'] in tous_jeux(desk):
             return row['jeu'], int(row['revision'])
     try:
         from .dossiers5697 import lire
@@ -319,7 +332,8 @@ def choisir_jeu(desk, acteur, mid, jeu, revision, cle):
     a, m = _acces(desk, acteur, mid)
     if a.role not in ROLES_ACTION:
         raise Stop('role_insuffisant')
-    if jeu not in JEUX:
+    jeux = tous_jeux(desk)
+    if jeu not in jeux:
         raise Stop('jeu_inconnu')
     ensure_schema(desk)
 
@@ -332,7 +346,7 @@ def choisir_jeu(desk, acteur, mid, jeu, revision, cle):
                         (m['id'], jeu, courante + 1, a.compte, desk.now()))
         desk.db.commit()
         desk.audit('revue56117_jeu', {'matter': m['id'], 'jeu': jeu, 'par': a.compte})
-        return {'jeu': jeu, 'message': 'Questions « %s » retenues pour ce dossier.' % JEUX[jeu][0]}
+        return {'jeu': jeu, 'message': 'Questions « %s » retenues pour ce dossier.' % jeux[jeu][0]}
     return _executer(desk, a.compte, cle, {'n': 'jeu', 'd': m['id'], 'j': jeu, 'r': str(revision)}, faire)
 
 
@@ -405,7 +419,7 @@ def grille(desk, acteur, mid, index=None):
     lignes = []
     for chemin, st in list(etats.items())[:MAX_LIGNES]:
         lignes.append({'document': st, 'cellules': [{'question': q['id'], **etat_cellule(cels.get((chemin, q['id'])), st, chemin in ecartees)} for q in qs]})
-    return {'dossier': m['id'], 'jeu': jeu, 'jeu_libelle': JEUX[jeu][0], 'revision_jeu': rev_jeu, 'questions': qs, 'revision_questions': rev_q,
+    return {'dossier': m['id'], 'jeu': jeu, 'jeu_libelle': tous_jeux(desk)[jeu][0], 'revision_jeu': rev_jeu, 'questions': qs, 'revision_questions': rev_q,
             'lignes': lignes, 'total': len(etats), 'tronque': len(etats) > MAX_LIGNES, 'demande': demande_en_cours(desk, m['id']),
             'empechement': empechement(desk, m['id'])}
 
@@ -850,7 +864,7 @@ def _vue_html(desk, acteur, prefix, m):
             '<p class="ax-muted">Une ligne par document, une colonne par question du cabinet. « Vérifié dans la source » : l’extrait a été retrouvé '
             'mot pour mot dans la pièce (contrôle mécanique) ; seul l’avocat valide l’argument.</p>']
     if peut:
-        choix = ''.join('<option value="%s"%s>%s</option>' % (k, ' selected' if k == g['jeu'] else '', e(v[0])) for k, v in JEUX.items())
+        choix = ''.join('<option value="%s"%s>%s</option>' % (k, ' selected' if k == g['jeu'] else '', e(v[0])) for k, v in tous_jeux(desk).items())
         tete.append('<div class="r117-commandes">')
         tete.append(_formulaire('jeu', '<input type="hidden" name="d" value="%s"><input type="hidden" name="version" value="%d">'
                                 '<label class="r117-champ r117-inline" for="r117-jeu">Questions<select id="r117-jeu" name="jeu">%s</select>%s</label>' % (
@@ -858,6 +872,14 @@ def _vue_html(desk, acteur, prefix, m):
         if g['empechement']:
             tete.append('<p class="r117-avis" role="status"><strong>Remplissage indisponible.</strong> %s</p>' % e(message(g['empechement'])))
         else:
+            try:   # 5.6.126 (lot RT) : nombre de pièces, modèle et coût annoncés AVANT le lancement
+                from .revue_echelle56126 import annonce
+                etats_ = ED.etats_dossier(desk, mid, avec_signalements=False)
+                qs_ = g['questions']
+                tete.append('<p class="r117-annonce ax-muted" role="note">%s</p>' % e(annonce(desk, mid, len(a_remplir(desk, mid, qs_, etats_)[:MAX_LIGNES]),
+                                                                                             LIMITE_TEXTE)['texte']))
+            except Exception:   # noqa: BLE001 — l'annonce n'empêche jamais la vue
+                pass
             tete.append(_formulaire('remplir', '<input type="hidden" name="d" value="%s"><label class="r117-case"><input type="checkbox" name="tout"> '
                                     'Tout reprendre (sinon : seulement les cellules vides ou à mettre à jour)</label>' % e(mid, quote=True),
                                     'Remplir la revue', 'r117-form-remplir'))
@@ -865,6 +887,18 @@ def _vue_html(desk, acteur, prefix, m):
     else:
         tete.append('<p class="ax-muted">Questions : %s. Seuls l’avocat et l’administrateur remplissent et corrigent la revue.</p>' % e(g['jeu_libelle']))
     tete.append(_demande_html(g['demande'], mid))
+    if g['lignes']:   # 5.6.126 (lot RT) : exports et filtres (état, question, mot) ; le filtrage se fait dans la page
+        tete.append(('<div class="r126-outils"><button type="button" class="ax-btn ghost" data-r126-export="xlsx">Exporter en Excel</button> '
+                    '<button type="button" class="ax-btn ghost" data-r126-export="docx">Exporter en Word (synthèse)</button>'
+                    '<label class="r117-champ r117-inline">État <select data-r126-filtre="etat"><option value="">tous</option>%s</select></label>'
+                    '<label class="r117-champ r117-inline">Question <select data-r126-filtre="question"><option value="">toutes</option>%s</select></label>'
+                    '<label class="r117-champ r117-inline">Mot <input type="search" data-r126-filtre="mot" placeholder="dans les réponses"></label>'
+                    '<span class="ax-muted" data-r126-compte role="status"></span></div>') % (
+            ''.join('<option value="%s">%s</option>' % (k, e(v)) for k, v in ETATS.items()),
+            ''.join('<option value="%d">%s</option>' % (i, e(q['libelle'])) for i, q in enumerate(g['questions']))))
+        from .revue_echelle56126 import points_saillants, texte_points
+        tete.append('<details class="r126-points"><summary>Points saillants (cellules vérifiées dans la source seulement)</summary><ul>%s</ul></details>' % ''.join(
+            '<li>%s</li>' % e(x) for x in texte_points(points_saillants(g))))
     tete.append('</div>')
     if not g['lignes']:
         tableau = ('<p class="ax-muted" role="status">Aucun document lu pour ce dossier. Lancez « Analyser le dossier » : les documents apparaîtront '
@@ -889,6 +923,31 @@ def _vue_html(desk, acteur, prefix, m):
                'Une nouvelle version d’une pièce remet ses seules cellules « À relire ».</p>')
     return '<section class="r117" id="r117-revue" aria-labelledby="r117-titre" data-r117-d="%s">%s%s%s%s</section>%s' % (
         e(mid, quote=True), ''.join(tete), tableau, legende, _questions_html(desk, peut), statiques)
+
+
+def exporter(desk, acteur, mid, format_, env=None, prefix=''):
+    """5.6.126 (lot RT) : la revue du dossier en Excel ou en Word (lecture seule, mêmes droits que la vue) ; rien n'est écrit dans le dossier."""
+    import base64
+    from . import revue_echelle56126 as RE
+    if format_ not in ('xlsx', 'docx'):
+        raise Stop('introuvable')
+    g = grille(desk, acteur, mid)
+    nom = 'revue-%s.%s' % (re.sub(r'[^A-Za-z0-9_-]+', '-', str(g['dossier']))[:40], format_)
+    if format_ == 'xlsx':
+        base = ''
+        try:
+            from .office5636 import base_url
+            base = base_url(env or {}, prefix) if env else ''
+        except Exception:   # noqa: BLE001
+            base = ''
+        from .fiche460 import doc_href
+        raw = RE.xlsx(g, (lambda chemin: base + doc_href(chemin, g['dossier'])) if base else None)
+        mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    else:
+        raw = RE.docx(g)
+        mime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    desk.audit('revue56126_export', {'matter': g['dossier'], 'format': format_, 'lignes': len(g['lignes'])})
+    return {'download': {'filename': nom, 'mime': mime, 'base64': base64.b64encode(raw).decode('ascii')}}
 
 
 def statiques():
@@ -923,6 +982,8 @@ def api(env, desk, auth, prefix, name, args, method):
             mid = str(args.get('d') or '')
             if reste == 'grille':
                 return _json(grille(desk, acteur, mid))
+            if reste == 'export':
+                return _json(exporter(desk, acteur, mid, str(args.get('format') or ''), env, prefix))
             return _json(lire_demande(desk, acteur, mid, args.get('id')))
         try:
             longueur = int(env.get('CONTENT_LENGTH') or 0)

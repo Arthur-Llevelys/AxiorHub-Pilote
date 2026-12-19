@@ -1,0 +1,49 @@
+{
+  "id": "builtin.mike.finnish_law.ai_act_compliance",
+  "name": "Calendrier et risques de conformité au règlement sur l'IA (AI Act)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Échéances d'application du règlement 2024/1689, amendes maximales (art. 99), seuil de risque systémique des modèles à usage général, analyse d'impact sur les droits fondamentaux (art. 27).",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Établir le calendrier d'application du règlement européen sur l'IA pour un client",
+    "Évaluer l'exposition aux amendes du AI Act",
+    "Préparer une analyse d'impact sur les droits fondamentaux au titre du AI Act"
+  ],
+  "auto_select_tags": [
+    "calendrier AI Act",
+    "échéances AI Act",
+    "amendes AI Act",
+    "seuil de risque systémique AI Act",
+    "analyse d'impact droits fondamentaux AI Act",
+    "tekoälyasetuksen soveltamisaikataulu",
+    "tekoälyasetuksen seuraamusmaksut",
+    "FRIA"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/ai-act-compliance",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "ai-act-compliance",
+    "titre_origine": "AI Act Compliance",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "AI Regulation",
+    "juridictions": "Finland, European Union",
+    "langue": "Finnish",
+    "action": "autre"
+  }
+}

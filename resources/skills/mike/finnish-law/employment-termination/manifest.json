@@ -1,0 +1,48 @@
+{
+  "id": "builtin.mike.finnish_law.employment_termination",
+  "name": "Rupture du contrat de travail (Finlande)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Loi 55/2001 : licenciement pour motif personnel ou économique, rupture immédiate, rupture pendant l'essai, classement des risques vert / orange / rouge.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Préparer le licenciement d'un salarié en Finlande pour motif personnel ou économique",
+    "Évaluer le risque d'une rupture de contrat de travail en droit finlandais"
+  ],
+  "auto_select_tags": [
+    "työsopimuksen irtisanominen",
+    "työsopimuksen päättäminen",
+    "työsopimuksen purkaminen",
+    "purkaminen koeajalla",
+    "tuotannolliset ja taloudelliset perusteet",
+    "licenciement Finlande",
+    "licenciement droit finlandais",
+    "rupture du contrat de travail en Finlande"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/employment-termination",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "employment-termination",
+    "titre_origine": "Employment Termination",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Employment Law",
+    "juridictions": "Finland",
+    "langue": "Finnish",
+    "action": "autre"
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "id": "builtin.mike.finnish_law.corporate_restructurings",
+  "name": "Fusions-acquisitions et restructurations de sociétés (Finlande)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Cession d'actions ou d'actifs, fusions et scissions (loi 624/2006), audit juridique, LOI, NDA, SPA/APA, contrôle des concentrations, consentements de tiers et réalisation.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Conduire l'acquisition d'une société finlandaise par cession d'actions ou d'actifs",
+    "Préparer une fusion ou une scission de sociétés finlandaises",
+    "Organiser l'audit juridique d'une cible finlandaise"
+  ],
+  "auto_select_tags": [
+    "yrityskauppa",
+    "osakekauppakirja",
+    "liiketoimintakauppa",
+    "sulautuminen",
+    "osakeyhtiön jakautuminen",
+    "due diligence Finlande",
+    "fusion acquisition finlandaise",
+    "cession d'actions société finlandaise",
+    "aiesopimus"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/corporate-restructurings",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "corporate-restructurings",
+    "titre_origine": "Corporate Restructurings",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Corporate Law",
+    "juridictions": "Finland",
+    "langue": "Finnish",
+    "action": "autre"
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "id": "builtin.mike.german_liquidity_planning.dokumente_intake",
+  "name": "Réception et tri des pièces d'un dossier de trésorerie (Allemagne)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Klotzkette",
+  "license": "MIT",
+  "description": "Lit d'abord les pièces fournies, dégage délais et risques immédiats, rôle, objectif et faits déterminants, puis propose l'étape suivante avec un livrable utilisable.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "DE"
+  ],
+  "situations": [
+    "Trier les pièces reçues dans un dossier de trésorerie allemand",
+    "Dégager délais et risques immédiats d'un dossier InsO avant toute analyse"
+  ],
+  "auto_select_tags": [
+    "Dokumente-Intake",
+    "Dokumentenintake",
+    "Unterlagen Liquiditätsplanung",
+    "Unterlagensichtung",
+    "tri des pièces de trésorerie allemande",
+    "réception des pièces InsO"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/german-liquidity-planning-pack/dokumente-intake",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "german-liquidity-planning",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "dokumente-intake",
+    "titre_origine": "Dokumente Intake",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Insolvency and Restructuring",
+    "juridictions": "Germany",
+    "langue": "German",
+    "action": "autre"
+  }
+}

@@ -253,6 +253,16 @@ def page(desk, prefix, owner, morceaux):
         tete += _hv10(desk, prefix, owner)
     except Exception:   # noqa: BLE001 — l'accueil s'affiche toujours
         pass
+    try:   # 5.6.126 (lot CR) : « Cette nuit » — compte rendu de la revue nocturne
+        from .revue_nuit56126 import carte_html as _cette_nuit
+        tete += _cette_nuit(desk, prefix, owner, role_courant())
+    except Exception:   # noqa: BLE001 — l'accueil s'affiche toujours
+        pass
+    try:   # 5.6.126 (lot RV) : « Demain » — rendez-vous de demain et leur fiche
+        from .rendezvous56126 import carte_veille as _demain
+        tete += _demain(desk, prefix, owner, role_courant())
+    except Exception:   # noqa: BLE001 — l'accueil s'affiche toujours
+        pass
     situation120 = ''
     try:   # 5.6.120 (lot AB) : bloc « Situation du cabinet » (ou « Dossiers qui vous sont confiés » pour un confrère désigné)
         from .situation_web56120 import accueil_html as _situation120

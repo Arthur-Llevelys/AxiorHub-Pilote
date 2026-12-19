@@ -55,7 +55,8 @@
         tete.append(el('span', 'ce122-gravite', GRAVITE[c.gravite] || c.gravite), el('span', 'ce122-libelle', c.libelle));
         if (c.fichier) tete.append(el('span', 'ax-muted', c.fichier));
         li.append(tete);
-        if (c.detail) li.append(el('p', 'ce122-detail', c.detail));
+        if (c.elements) li.append(el('p', 'ce122-detail', c.elements));   // 5.6.126 (lot CA) : contre-relecture, liste complète
+        else if (c.detail) li.append(el('p', 'ce122-detail', c.detail));
         if (c.gravite !== 'info' && v.validable) {
           var lab = el('label', 'ce122-acquit'), cb = document.createElement('input');
           cb.type = 'checkbox'; cb.value = c.cle; cb.setAttribute('data-ce122-cle', c.cle);

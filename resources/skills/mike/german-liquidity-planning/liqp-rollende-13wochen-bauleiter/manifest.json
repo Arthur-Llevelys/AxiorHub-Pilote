@@ -1,0 +1,46 @@
+{
+  "id": "builtin.mike.german_liquidity_planning.liqp_rollende_13wochen_bauleiter",
+  "name": "Plan de trésorerie glissant sur 13 semaines (Allemagne)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Klotzkette",
+  "license": "MIT",
+  "description": "Construit le plan de trésorerie glissant sur 13 semaines en distinguant dettes exigibles, liquidités, engagements fermes et hypothèses ; indicateur de délais et de risques.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "DE"
+  ],
+  "situations": [
+    "Construire un plan de trésorerie glissant sur 13 semaines pour une société allemande",
+    "Séparer dettes exigibles, liquidités et hypothèses dans le plan à 13 semaines InsO"
+  ],
+  "auto_select_tags": [
+    "13-Wochen-Liquiditätsplan",
+    "13-Wochen-Planung",
+    "rollierende Liquiditätsplanung",
+    "13 Wochen",
+    "plan de trésorerie à 13 semaines allemand",
+    "13 semaines InsO"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/german-liquidity-planning-pack/liqp-rollende-13wochen-bauleiter",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "german-liquidity-planning",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "liqp-rollende-13wochen-bauleiter",
+    "titre_origine": "Liqp Rollende 13wochen Bauleiter",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Insolvency and Restructuring",
+    "juridictions": "Germany",
+    "langue": "German",
+    "action": "autre"
+  }
+}

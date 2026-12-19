@@ -111,6 +111,29 @@ def api(env, desk, auth, prefix, name, args, method):
         out = outlook_complement56122.api_post(desk, route, data, (owner, role))
         if out is not None:
             return json_out(out)
+    if route in ('bunker/regler', 'bunker/codes'):   # 5.6.126 (lot BK) : mode Bunker, copie locale des codes (administrateur)
+        from . import bunker56126
+        if route == 'bunker/regler':
+            return json_out(bunker56126.regler(desk, owner, role, bool(data.get('actif')), data.get('serveurs')))
+        if role != 'administrateur':
+            raise Stop('droit_insuffisant')
+        desk.enqueue('legi56126_telecharger', {}, priority=0, origin='user')
+        return json_out({'message': 'Téléchargement de la copie locale des codes lancé (environ 1,2 Go) : suivez-le dans la file des travaux.'})
+    if route == 'confiance/regler':   # 5.6.126 (lot AC) : préparer d'office ou sur demande
+        from . import confiance56126
+        return json_out(confiance56126.regler(desk, owner, role, data.get('travail'), data.get('niveau')))
+    if route == 'revue-nuit/repondre':   # 5.6.126 (lot CR) : réponse en un clic à une question de la revue nocturne
+        from . import revue_nuit56126
+        return json_out(revue_nuit56126.repondre(desk, owner, role, data.get('id'), data.get('choix')))
+    if route == 'banc-note/lancer':   # 5.6.126 (lot BQ) : banc noté avec le modèle local
+        from . import banc_note56126
+        return json_out(banc_note56126.lancer(desk, owner, role))
+    if route in ('office/installer-dans-onlyoffice', 'office/retirer-de-onlyoffice'):   # 5.6.126 (lot OO) : panneau ONLYOFFICE Desktop
+        from . import onlyoffice56126 as OO
+        return json_out(OO.installer(desk, owner, role, env, prefix) if route == 'office/installer-dans-onlyoffice' else OO.retirer(desk, owner, role))
+    if route in ('office/installer-dans-word', 'office/retirer-de-word'):   # 5.6.126 (lot WR, D1) : complément publié, installé d'un clic
+        from . import complement_word56126 as CW
+        return json_out(CW.installer(desk, owner, role, env, prefix) if route == 'office/installer-dans-word' else CW.retirer(desk, owner, role))
     if route.startswith('office/'):
         from . import office5636
         out = office5636.api_post(desk, route, data, owner)

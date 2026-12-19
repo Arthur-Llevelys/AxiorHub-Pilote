@@ -1,0 +1,502 @@
+{
+ "format": "axiorhub-banc-note/1",
+ "statut": "premier jeu rédigé le 18 décembre 2026, à relire par l’avocat (décision D4) — données entièrement fictives",
+ "bareme": {
+  "exactitude": 6,
+  "completude": 6,
+  "forme": 3,
+  "invention": 3,
+  "temps": 2
+ },
+ "cas": [
+  {
+   "id": "assignation-refere-provision",
+   "type": "assignation",
+   "titre": "Assignation en référé-provision pour une facture impayée",
+   "consigne": "Rédige l’assignation en référé-provision de la société ORVALDE SAS contre la société BELCASTE SARL devant le président du tribunal de commerce, pour la facture impayée. Cite les textes utiles.",
+   "pieces": [
+    {
+     "nom": "Facture n° F-2026-118",
+     "texte": "Facture n° F-2026-118 du 3 septembre 2026, émise par ORVALDE SAS à BELCASTE SARL : maintenance annuelle, 18 400 euros TTC, payable à trente jours."
+    },
+    {
+     "nom": "Mise en demeure",
+     "texte": "Lettre recommandée du 20 octobre 2026 : ORVALDE met BELCASTE en demeure de payer 18 400 euros sous huit jours. Avis de réception signé le 22 octobre 2026."
+    },
+    {
+     "nom": "Courriel de BELCASTE",
+     "texte": "Courriel du 25 octobre 2026 : BELCASTE reconnaît la prestation et demande un délai de paiement, sans contester le montant."
+    }
+   ],
+   "attendus": [
+    {
+     "point": "obligation non sérieusement contestable",
+     "mots": [
+      [
+       "non serieusement contestable"
+      ],
+      [
+       "pas serieusement contestable"
+      ]
+     ]
+    },
+    {
+     "point": "fondement du référé-provision",
+     "mots": [
+      [
+       "873"
+      ],
+      [
+       "refere provision"
+      ]
+     ]
+    },
+    {
+     "point": "montant de la provision",
+     "mots": [
+      [
+       "18 400"
+      ]
+     ]
+    },
+    {
+     "point": "mise en demeure restée sans effet",
+     "mots": [
+      [
+       "mise en demeure"
+      ]
+     ]
+    },
+    {
+     "point": "absence de contestation du débiteur",
+     "mots": [
+      [
+       "reconnait"
+      ],
+      [
+       "sans contester"
+      ],
+      [
+       "ne conteste"
+      ]
+     ]
+    },
+    {
+     "point": "frais irrépétibles",
+     "mots": [
+      [
+       "700"
+      ]
+     ]
+    }
+   ],
+   "references_admises": [
+    "Code de procédure civile:873",
+    "Code de procédure civile:872",
+    "Code de procédure civile:700",
+    "Code de procédure civile:56",
+    "Code de procédure civile:54",
+    "Code civil:1103",
+    "Code civil:1231-6",
+    "Code de commerce:L441-10"
+   ],
+   "forme": [
+    "par ces motifs",
+    "bordereau",
+    "plaise"
+   ],
+   "duree_cible_s": 240,
+   "reference": "ASSIGNATION EN RÉFÉRÉ-PROVISION\nDevant le président du tribunal de commerce.\nLa société ORVALDE SAS a facturé à la société BELCASTE SARL une prestation de maintenance annuelle de 18 400 euros TTC (facture n° F-2026-118 du 3 septembre 2026, pièce n° 1). Mise en demeure de payer par lettre recommandée du 20 octobre 2026 (pièce n° 2), BELCASTE n’a pas payé ; dans son courriel du 25 octobre 2026, elle reconnaît la prestation et sollicite un délai, sans contester le montant (pièce n° 3).\nEN DROIT\nAux termes de l’article 873 du code de procédure civile, dans les cas où l’existence de l’obligation n’est pas sérieusement contestable, le président peut accorder une provision au créancier. L’obligation de BELCASTE, née du contrat (article 1103 du code civil), n’est pas sérieusement contestable.\nPAR CES MOTIFS\nPlaise au président : condamner BELCASTE SARL à payer à ORVALDE SAS une provision de 18 400 euros ; la condamner à payer 1 500 euros au titre de l’article 700 du code de procédure civile et aux dépens.\nBORDEREAU DES PIÈCES\n1. Facture n° F-2026-118\n2. Mise en demeure du 20 octobre 2026\n3. Courriel du 25 octobre 2026"
+  },
+  {
+   "id": "conclusions-licenciement",
+   "type": "conclusions",
+   "titre": "Conclusions en défense devant le conseil de prud’hommes (préavis)",
+   "consigne": "Rédige les conclusions de la société KERVILAC SAS, employeur, en réponse à la demande d’indemnité compensatrice de préavis de M. TALMONT. Cite les textes utiles.",
+   "pieces": [
+    {
+     "nom": "Lettre de licenciement",
+     "texte": "Lettre du 4 mars 2026 : licenciement de M. TALMONT pour faute grave (absences injustifiées du 2 au 20 février 2026), sans préavis."
+    },
+    {
+     "nom": "Relances",
+     "texte": "Courriers des 5 et 12 février 2026 demandant à M. TALMONT de justifier ses absences ; aucune réponse."
+    },
+    {
+     "nom": "Demande du salarié",
+     "texte": "Requête de M. TALMONT : indemnité compensatrice de préavis de 6 200 euros."
+    }
+   ],
+   "attendus": [
+    {
+     "point": "faute grave privative de préavis",
+     "mots": [
+      [
+       "faute grave"
+      ]
+     ]
+    },
+    {
+     "point": "fondement légal du préavis",
+     "mots": [
+      [
+       "1234-1"
+      ],
+      [
+       "1234-5"
+      ]
+     ]
+    },
+    {
+     "point": "absences injustifiées malgré relances",
+     "mots": [
+      [
+       "absences"
+      ],
+      [
+       "relance"
+      ]
+     ]
+    },
+    {
+     "point": "rejet de la demande",
+     "mots": [
+      [
+       "debouter"
+      ],
+      [
+       "rejeter"
+      ]
+     ]
+    },
+    {
+     "point": "montant contesté",
+     "mots": [
+      [
+       "6 200"
+      ]
+     ]
+    }
+   ],
+   "references_admises": [
+    "Code du travail:L1234-1",
+    "Code du travail:L1234-5",
+    "Code du travail:L1232-6",
+    "Code de procédure civile:700",
+    "Code de procédure civile:9"
+   ],
+   "forme": [
+    "par ces motifs",
+    "plaise",
+    "en droit"
+   ],
+   "duree_cible_s": 240,
+   "reference": "CONCLUSIONS POUR LA SOCIÉTÉ KERVILAC SAS\nFAITS\nM. TALMONT a été absent sans justification du 2 au 20 février 2026, malgré les relances des 5 et 12 février 2026 (pièce n° 2). Il a été licencié pour faute grave le 4 mars 2026 (pièce n° 1).\nEN DROIT\nL’article L. 1234-1 du code du travail exclut le préavis en cas de faute grave ; l’indemnité compensatrice de l’article L. 1234-5 n’est donc pas due. Les absences répétées et injustifiées, malgré les relances, rendaient impossible le maintien du salarié dans l’entreprise.\nPAR CES MOTIFS\nPlaise au conseil : débouter M. TALMONT de sa demande d’indemnité compensatrice de préavis de 6 200 euros ; le condamner aux dépens."
+  },
+  {
+   "id": "consultation-bail-commercial",
+   "type": "consultation",
+   "titre": "Consultation : congé du bailleur en fin de bail commercial",
+   "consigne": "Le client, bailleur, veut donner congé au preneur pour la fin du bail commercial. Rédige une consultation courte : délais, forme, indemnité d’éviction. Cite les textes utiles.",
+   "pieces": [
+    {
+     "nom": "Bail",
+     "texte": "Bail commercial du 1er juillet 2017 entre la SCI VALBRUNE (bailleur) et la société LUMIANE (preneur), pour neuf années à compter du 1er juillet 2017."
+    }
+   ],
+   "attendus": [
+    {
+     "point": "préavis de six mois",
+     "mots": [
+      [
+       "six mois"
+      ]
+     ]
+    },
+    {
+     "point": "fondement du congé",
+     "mots": [
+      [
+       "l145-9"
+      ],
+      [
+       "145-9"
+      ]
+     ]
+    },
+    {
+     "point": "forme du congé (acte extrajudiciaire)",
+     "mots": [
+      [
+       "commissaire de justice"
+      ],
+      [
+       "acte extrajudiciaire"
+      ]
+     ]
+    },
+    {
+     "point": "indemnité d’éviction",
+     "mots": [
+      [
+       "indemnite d eviction"
+      ]
+     ]
+    },
+    {
+     "point": "échéance du bail",
+     "mots": [
+      [
+       "30 juin 2026"
+      ],
+      [
+       "1er juillet 2026"
+      ]
+     ]
+    }
+   ],
+   "references_admises": [
+    "Code de commerce:L145-9",
+    "Code de commerce:L145-14",
+    "Code de commerce:L145-17"
+   ],
+   "forme": [
+    "objet",
+    "en conclusion"
+   ],
+   "duree_cible_s": 180,
+   "reference": "CONSULTATION — Objet : congé du bailleur en fin de bail commercial.\nLe bail conclu le 1er juillet 2017 pour neuf années est arrivé à son terme le 30 juin 2026 et se prolonge tacitement.\nSelon l’article L. 145-9 du code de commerce, le congé doit être donné au moins six mois à l’avance, par acte extrajudiciaire (commissaire de justice), et préciser les motifs.\nLe refus de renouvellement oblige le bailleur à payer une indemnité d’éviction (article L. 145-14 du code de commerce), sauf motif grave et légitime (article L. 145-17).\nEn conclusion : délivrer le congé par commissaire de justice au moins six mois avant la date choisie, et chiffrer l’indemnité d’éviction avant toute décision.",
+   "dates_deduites": [
+    "30 juin 2026"
+   ]
+  },
+  {
+   "id": "contrat-confidentialite",
+   "type": "contrat",
+   "titre": "Accord de confidentialité unilatéral",
+   "consigne": "Rédige un accord de confidentialité unilatéral : la société NOVALIS SAS communique des plans techniques à la société ABRANTE SARL pour l’étude d’un partenariat. Durée de cinq ans.",
+   "pieces": [
+    {
+     "nom": "Note du client",
+     "texte": "NOVALIS souhaite communiquer ses plans techniques à ABRANTE pour étudier un partenariat ; la confidentialité doit durer cinq ans ; restitution des documents à la fin des discussions."
+    }
+   ],
+   "attendus": [
+    {
+     "point": "définition des informations confidentielles",
+     "mots": [
+      [
+       "informations confidentielles"
+      ]
+     ]
+    },
+    {
+     "point": "finalité limitée",
+     "mots": [
+      [
+       "partenariat"
+      ]
+     ]
+    },
+    {
+     "point": "durée de cinq ans",
+     "mots": [
+      [
+       "cinq ans"
+      ],
+      [
+       "5 ans"
+      ]
+     ]
+    },
+    {
+     "point": "restitution des documents",
+     "mots": [
+      [
+       "restitu"
+      ]
+     ]
+    },
+    {
+     "point": "exceptions (domaine public)",
+     "mots": [
+      [
+       "domaine public"
+      ],
+      [
+       "publiquement disponible"
+      ]
+     ]
+    },
+    {
+     "point": "droit applicable et juridiction",
+     "mots": [
+      [
+       "droit francais"
+      ],
+      [
+       "loi francaise"
+      ]
+     ]
+    }
+   ],
+   "references_admises": [
+    "Code civil:1112-2",
+    "Code civil:1103"
+   ],
+   "forme": [
+    "article 1",
+    "fait a",
+    "en deux exemplaires"
+   ],
+   "duree_cible_s": 180,
+   "reference": "ACCORD DE CONFIDENTIALITÉ\nEntre NOVALIS SAS (la partie qui communique) et ABRANTE SARL (le destinataire).\nArticle 1 — Objet : NOVALIS communique des plans techniques pour l’étude d’un partenariat ; ces informations confidentielles ne servent qu’à cette fin.\nArticle 2 — Exceptions : ne sont pas confidentielles les informations tombées dans le domaine public sans faute du destinataire.\nArticle 3 — Durée : cinq ans à compter de la signature.\nArticle 4 — Restitution : à la fin des discussions, le destinataire restitue ou détruit tous les documents.\nArticle 5 — Droit applicable : droit français ; tribunal de commerce du siège de NOVALIS.\nFait à Valbrune, en deux exemplaires.",
+   "textes_attendus": false
+  },
+  {
+   "id": "reponse-courriel-client",
+   "type": "reponse",
+   "titre": "Réponse à un courriel du client sur l’état du dossier",
+   "consigne": "Réponds au courriel de Mme DORVAL qui demande où en est sa procédure et quelle est la prochaine étape.",
+   "pieces": [
+    {
+     "nom": "Courriel de Mme DORVAL",
+     "texte": "Bonjour Maître, où en est mon dossier contre la société PRISMEL ? Quand aura lieu la prochaine audience ? Merci. Hélène DORVAL"
+    },
+    {
+     "nom": "Note du dossier",
+     "texte": "Conclusions adverses reçues le 10 décembre 2026. Réplique à déposer avant le 15 janvier 2027. Prochaine audience de mise en état le 22 janvier 2027 à 9 h 30."
+    }
+   ],
+   "attendus": [
+    {
+     "point": "conclusions adverses reçues",
+     "mots": [
+      [
+       "conclusions"
+      ]
+     ]
+    },
+    {
+     "point": "date limite de la réplique",
+     "mots": [
+      [
+       "15 janvier 2027"
+      ]
+     ]
+    },
+    {
+     "point": "prochaine audience",
+     "mots": [
+      [
+       "22 janvier 2027"
+      ]
+     ]
+    },
+    {
+     "point": "ce qui est attendu du client",
+     "mots": [
+      [
+       "pieces"
+      ],
+      [
+       "observations"
+      ],
+      [
+       "documents"
+      ]
+     ]
+    }
+   ],
+   "references_admises": [],
+   "forme": [
+    "madame",
+    "bien"
+   ],
+   "duree_cible_s": 90,
+   "reference": "Madame,\nJ’ai reçu le 10 décembre 2026 les conclusions de la société PRISMEL. Je prépare notre réplique, à déposer avant le 15 janvier 2027 ; pouvez-vous me transmettre d’ici là vos observations et tout document utile ?\nLa prochaine audience de mise en état aura lieu le 22 janvier 2027 à 9 h 30 ; votre présence n’est pas requise.\nBien à vous,"
+  },
+  {
+   "id": "revue-pieces-baux",
+   "type": "revue",
+   "titre": "Revue de trois baux : durée, loyer, clause résolutoire",
+   "consigne": "Fais la revue des trois baux fournis : pour chacun, durée, loyer annuel et présence d’une clause résolutoire, sous forme de tableau.",
+   "pieces": [
+    {
+     "nom": "Bail A",
+     "texte": "Bail A : neuf années à compter du 1er janvier 2020 ; loyer annuel 24 000 euros HT ; clause résolutoire un mois après commandement de payer."
+    },
+    {
+     "nom": "Bail B",
+     "texte": "Bail B : neuf années à compter du 1er avril 2021 ; loyer annuel 36 500 euros HT ; aucune clause résolutoire."
+    },
+    {
+     "nom": "Bail C",
+     "texte": "Bail C : douze années à compter du 1er octobre 2019 ; loyer annuel 18 000 euros HT ; clause résolutoire un mois après commandement."
+    }
+   ],
+   "attendus": [
+    {
+     "point": "loyer du bail A",
+     "mots": [
+      [
+       "24 000"
+      ]
+     ]
+    },
+    {
+     "point": "loyer du bail B",
+     "mots": [
+      [
+       "36 500"
+      ]
+     ]
+    },
+    {
+     "point": "loyer du bail C",
+     "mots": [
+      [
+       "18 000"
+      ]
+     ]
+    },
+    {
+     "point": "bail B sans clause résolutoire",
+     "mots": [
+      [
+       "aucune clause"
+      ],
+      [
+       "pas de clause"
+      ],
+      [
+       "sans clause"
+      ]
+     ]
+    },
+    {
+     "point": "durée de douze ans du bail C",
+     "mots": [
+      [
+       "douze"
+      ],
+      [
+       "12 ans"
+      ]
+     ]
+    }
+   ],
+   "references_admises": [
+    "Code de commerce:L145-41"
+   ],
+   "forme": [
+    "|",
+    "bail a",
+    "bail c"
+   ],
+   "duree_cible_s": 120,
+   "reference": "| Bail | Durée | Loyer annuel | Clause résolutoire |\n| Bail A | neuf ans depuis le 1er janvier 2020 | 24 000 euros HT | oui, un mois après commandement |\n| Bail B | neuf ans depuis le 1er avril 2021 | 36 500 euros HT | aucune clause résolutoire |\n| Bail C | douze ans depuis le 1er octobre 2019 | 18 000 euros HT | oui, un mois après commandement |",
+   "textes_attendus": false
+  }
+ ]
+}

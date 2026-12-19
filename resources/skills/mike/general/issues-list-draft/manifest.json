@@ -1,0 +1,44 @@
+{
+  "id": "builtin.mike.general.issues_list_draft",
+  "name": "Projet de liste des points à négocier (issues list)",
+  "version": "2.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Open Legal Products",
+  "license": "MIT",
+  "description": "Établit, à partir du contrat fourni, une liste complète des points à négocier du point de vue de la partie représentée.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [],
+  "situations": [
+    "Établir la liste des points à négocier d'un contrat pour mon client",
+    "Préparer le tableau des points ouverts avant une réunion de négociation"
+  ],
+  "auto_select_tags": [
+    "issues list",
+    "liste des points à négocier",
+    "points à négocier",
+    "liste des points ouverts",
+    "tableau des points ouverts",
+    "negotiation issues list"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": true,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/issues-list-draft",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "general",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "issues-list-draft",
+    "titre_origine": "Issues List Draft",
+    "type": "assistant",
+    "disponibilite": "system",
+    "pratique": "General Transactions",
+    "juridictions": "General",
+    "langue": "English",
+    "action": "redaction"
+  }
+}

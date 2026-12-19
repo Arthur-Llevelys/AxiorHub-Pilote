@@ -681,6 +681,18 @@ def _inscrire_relecture(desk, row, decision, owner, scope, note='', origin='dire
             qualite_validation(desk, _item(desk, row['id']), owner, decision, scope)
         except Exception:   # noqa: BLE001
             pass
+        try:   # 5.6.126 (lot PR) : un acte validé rejoint les précédents (clauses pseudonymisées), en travail de fond ; jamais bloquant
+            from .precedents56126 import JOB as _job_precedents, NATURES_INDEXEES
+            if row['kind'] in NATURES_INDEXEES:
+                desk.enqueue(_job_precedents, {'item': row['id']}, priority=0, origin='system')
+        except Exception:   # noqa: BLE001
+            pass
+        try:   # 5.6.126 (lot AT) : articles cités mémorisés avec leur version, pour l'alerte de la revue nocturne ; jamais bloquant
+            if str(row['path'] or '').lower().endswith('.docx'):
+                from .textes_cites56126 import JOB as _job_textes
+                desk.enqueue(_job_textes, {'item': row['id']}, priority=0, origin='system')
+        except Exception:   # noqa: BLE001
+            pass
     return _item(desk, row['id'])
 
 

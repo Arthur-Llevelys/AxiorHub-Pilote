@@ -1,0 +1,48 @@
+{
+  "id": "builtin.mike.polish_law.polish_employment_contract_tabular_review",
+  "name": "Tableau de revue — contrats de travail (droit polonais)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "MateMatic Solutions",
+  "license": "MIT",
+  "description": "Examine des contrats de travail (umowa o pracę) au regard du Code du travail polonais ; chaque colonne indique la règle légale à côté de la clause.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "PL"
+  ],
+  "situations": [
+    "Examiner des contrats de travail soumis au Code du travail polonais",
+    "Faire l'audit social des contrats d'une filiale en Pologne"
+  ],
+  "auto_select_tags": [
+    "contrat de travail polonais",
+    "droit du travail polonais",
+    "Code du travail polonais",
+    "umowa o pracę",
+    "umowy o pracę",
+    "kodeks pracy",
+    "Polish employment contract"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/tabular-review-workflows/polish-law-pack/polish-employment-contract-tabular-review",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "polish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "polish-employment-contract-tabular-review",
+    "titre_origine": "Polish Employment Contract Tabular Review",
+    "type": "tabular",
+    "disponibilite": "add-on",
+    "pratique": "Employment Law",
+    "juridictions": "Poland",
+    "langue": "Polish",
+    "action": "revue"
+  },
+  "revue": "colonnes.json"
+}

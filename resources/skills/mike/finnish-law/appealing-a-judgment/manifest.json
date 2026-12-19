@@ -1,0 +1,48 @@
+{
+  "id": "builtin.mike.finnish_law.appealing_a_judgment",
+  "name": "Appel d'un jugement civil (Finlande)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Déclaration d'intention d'appel, appel et autorisation de poursuite d'examen, pourvoi et autorisation devant la Cour suprême, délais et contenu de l'acte d'appel.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Faire appel d'un jugement d'un tribunal de district finlandais",
+    "Demander l'autorisation de poursuite d'examen ou de pourvoi devant la Cour suprême de Finlande"
+  ],
+  "auto_select_tags": [
+    "appel jugement finlandais",
+    "cour d'appel finlandaise",
+    "pourvoi Cour suprême de Finlande",
+    "valitus hovioikeuteen",
+    "jatkokäsittelylupa",
+    "tyytymättömyyden ilmoittaminen",
+    "valituslupa korkein oikeus",
+    "valituskirjelmä"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/appealing-a-judgment",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "appealing-a-judgment",
+    "titre_origine": "Appealing a Judgment",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Dispute Resolution",
+    "juridictions": "Finland",
+    "langue": "Finnish",
+    "action": "redaction"
+  }
+}

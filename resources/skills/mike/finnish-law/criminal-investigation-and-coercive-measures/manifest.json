@@ -1,0 +1,48 @@
+{
+  "id": "builtin.mike.finnish_law.criminal_investigation_and_coercive_measures",
+  "name": "Enquête pénale et mesures coercitives — défense (Finlande)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Assiste la défense pendant l'enquête préliminaire : préparation des auditions, mesures coercitives (détention, perquisitions), demandes d'actes, observations avant poursuites.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Assister un suspect pendant une enquête préliminaire en Finlande",
+    "Contester une détention ou une perquisition ordonnée en Finlande"
+  ],
+  "auto_select_tags": [
+    "esitutkinta",
+    "esitutkintalaki",
+    "pakkokeinolaki",
+    "vangitseminen",
+    "kotietsintä",
+    "enquête pénale finlandaise",
+    "mesures coercitives Finlande",
+    "défense enquête préliminaire Finlande"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/criminal-investigation-and-coercive-measures",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "criminal-investigation-and-coercive-measures",
+    "titre_origine": "Criminal Investigation and Coercive Measures",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Criminal Procedure",
+    "juridictions": "Finland",
+    "langue": "Finnish",
+    "action": "autre"
+  }
+}

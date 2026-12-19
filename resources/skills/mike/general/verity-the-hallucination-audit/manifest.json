@@ -1,0 +1,47 @@
+{
+  "id": "builtin.mike.general.verity_the_hallucination_audit",
+  "name": "Audit des citations inventées dans un acte (Verity, États-Unis)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Lee Czocher",
+  "license": "MIT",
+  "description": "Détecte décisions inventées, citations inventées ou altérées et résumés inexacts, à partir des décisions issues de Westlaw ; validation par l'avocat à chaque étape, rapport classé par gravité.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "US"
+  ],
+  "situations": [
+    "Vérifier qu'un mémoire américain ne cite pas de décisions inventées",
+    "Contrôler l'exactitude des citations de jurisprudence américaine avant dépôt"
+  ],
+  "auto_select_tags": [
+    "citations américaines inventées",
+    "jurisprudence américaine inventée",
+    "hallucination audit",
+    "hallucinated citations",
+    "fake case citations",
+    "Verity",
+    "Westlaw"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": true,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/verity-the-hallucination-audit",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "general",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "verity-the-hallucination-audit",
+    "titre_origine": "Verity: the Hallucination Audit",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Litigation",
+    "juridictions": "United States",
+    "langue": "English",
+    "action": "revue"
+  }
+}

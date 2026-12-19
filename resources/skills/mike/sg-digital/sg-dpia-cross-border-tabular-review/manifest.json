@@ -1,0 +1,47 @@
+{
+  "id": "builtin.mike.sg_digital.sg_dpia_cross_border_tabular_review",
+  "name": "Tableau de revue — analyse d'impact et transferts (Singapour)",
+  "version": "1.0.1+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Si Han Xu",
+  "license": "MIT",
+  "description": "Examine les analyses d'impact relatives à la protection des données et les transferts transfrontières au regard du PDPA et des lignes directrices de la PDPC identifiées.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "SG"
+  ],
+  "situations": [
+    "Examiner une analyse d'impact relative aux données au regard du PDPA singapourien",
+    "Vérifier un transfert de données personnelles hors de Singapour"
+  ],
+  "auto_select_tags": [
+    "analyse d'impact Singapour",
+    "analyse d'impact singapourienne",
+    "transfert de données hors de Singapour",
+    "Transfer Limitation Obligation",
+    "Singapore DPIA",
+    "Singapore cross-border transfer"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/tabular-review-workflows/sg-digital-pack/sg-dpia-cross-border-tabular-review",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "sg-digital",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "sg-dpia-cross-border-tabular-review",
+    "titre_origine": "SG DPIA Cross Border Tabular Review",
+    "type": "tabular",
+    "disponibilite": "add-on",
+    "pratique": "Data Protection",
+    "juridictions": "Singapore",
+    "langue": "English",
+    "action": "revue"
+  },
+  "revue": "colonnes.json"
+}

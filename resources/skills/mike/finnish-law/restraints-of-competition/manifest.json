@@ -1,0 +1,47 @@
+{
+  "id": "builtin.mike.finnish_law.restraints_of_competition",
+  "name": "Pratiques anticoncurrentielles (Finlande et UE)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Loi 948/2011 et art. 101-102 TFUE : ententes, échanges d'informations, restrictions verticales, abus de position dominante, sanctions, clémence et actions en réparation.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Analyser une entente ou un échange d'informations au regard du droit finlandais de la concurrence",
+    "Évaluer un abus de position dominante sur le marché finlandais"
+  ],
+  "auto_select_tags": [
+    "kilpailulaki",
+    "kartelli",
+    "määräävän markkina-aseman väärinkäyttö",
+    "leniency KKV",
+    "kilpailuoikeudellinen vahingonkorvauskanne",
+    "entente Finlande",
+    "abus de position dominante Finlande"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/restraints-of-competition",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "restraints-of-competition",
+    "titre_origine": "Restraints of Competition",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Competition Law",
+    "juridictions": "Finland, European Union",
+    "langue": "Finnish",
+    "action": "autre"
+  }
+}

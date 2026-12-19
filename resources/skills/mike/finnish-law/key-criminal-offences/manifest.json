@@ -1,0 +1,47 @@
+{
+  "id": "builtin.mike.finnish_law.key_criminal_offences",
+  "name": "Qualification des principales infractions (Finlande)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Rattache des faits aux incriminations du Code pénal (39/1889), distingue formes simples, aggravées et atténuées et infractions voisines (vol, détournement, escroquerie).",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Qualifier des faits au regard du Code pénal finlandais",
+    "Distinguer une infraction simple ou aggravée en droit pénal finlandais"
+  ],
+  "auto_select_tags": [
+    "rikoslaki",
+    "rikosnimike",
+    "varkaus",
+    "kavallus",
+    "petos",
+    "qualification pénale Finlande",
+    "infractions code pénal finlandais"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/key-criminal-offences",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "key-criminal-offences",
+    "titre_origine": "Key Criminal Offences",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Criminal Law",
+    "juridictions": "Finland",
+    "langue": "Finnish",
+    "action": "autre"
+  }
+}

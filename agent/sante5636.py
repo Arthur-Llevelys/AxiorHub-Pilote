@@ -56,6 +56,13 @@ def _checks(desk):
             out.append(php)
     except Exception:   # noqa: BLE001
         pass
+    try:   # 5.6.126 (lot DP) : première utilisation de ce poste : la vérification est proposée (elle se fait sur la page Diagnostic)
+        from .diagnostic_poste56126 import VU
+        if not desk.settings(VU, False):
+            out.append({'id': 'verifier_poste', 'level': 'info', 'text': 'Première utilisation sur ce poste : vérifiez-le (système, disque, ports, modèle local).',
+                        'actions': [{'href': 'diagnostic#verifier-ce-poste', 'label': 'Vérifier ce poste'}]})
+    except Exception:   # noqa: BLE001
+        pass
     gone = unreadable(desk)
     from .fiabilite5694 import INTROUVABLE
     perdus = [mid for mid, x in gone.items() if isinstance(x, dict) and x.get('code') == INTROUVABLE]   # 5.6.94 (F05) : nommés à part

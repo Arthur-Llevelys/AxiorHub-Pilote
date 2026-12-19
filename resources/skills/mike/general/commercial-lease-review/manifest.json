@@ -1,0 +1,44 @@
+{
+  "id": "builtin.mike.general.commercial_lease_review",
+  "name": "Revue d'un bail commercial",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Open Legal Products",
+  "license": "MIT",
+  "description": "Revue complète, sous forme de tableau, du bail commercial fourni, du point de vue de la partie représentée.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [],
+  "situations": [
+    "Relire un bail commercial pour le bailleur ou le preneur",
+    "Analyser les clauses de loyer, charges, durée et résiliation d'un bail"
+  ],
+  "auto_select_tags": [
+    "bail commercial",
+    "revue du bail",
+    "projet de bail",
+    "commercial lease",
+    "lease agreement",
+    "lease review"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": true,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/commercial-lease-review",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "general",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "commercial-lease-review",
+    "titre_origine": "Commercial Lease Review",
+    "type": "assistant",
+    "disponibilite": "system",
+    "pratique": "Real Estate",
+    "juridictions": "General",
+    "langue": "English",
+    "action": "revue"
+  }
+}

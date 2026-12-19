@@ -1,0 +1,67 @@
+[
+ {
+  "libelle": "Parties",
+  "consigne": "Identify all parties to this share purchase agreement. For each, state their full legal name, jurisdiction of incorporation (if stated), and their role (e.g. seller, buyer, target company, warrantor, guarantor).",
+  "format": "bulleted_list"
+ },
+ {
+  "libelle": "Date",
+  "consigne": "What is the date of this share purchase agreement?",
+  "format": "date"
+ },
+ {
+  "libelle": "Transaction",
+  "consigne": "Summarise the transaction. What shares or interests are being acquired, in which target company or companies, and what is the nature of the transaction (e.g. 100% acquisition, majority stake, minority investment)?",
+  "format": "text"
+ },
+ {
+  "libelle": "Consideration",
+  "consigne": "What is the consideration payable under this agreement? State the total headline price, the currency, and the structure (e.g. cash, shares, loan notes, deferred consideration, earnout). If the price is subject to adjustment (e.g. locked box, completion accounts), describe the mechanism.",
+  "format": "monetary_amount"
+ },
+ {
+  "libelle": "Key Conditions Precedent",
+  "consigne": "List the key conditions precedent (CPs) to completion. For each CP, state what must be satisfied or waived and by whom. Identify any long-stop date by which CPs must be satisfied.",
+  "format": "bulleted_list"
+ },
+ {
+  "libelle": "Completion Date",
+  "consigne": "When does completion occur? State how many business days after satisfaction or waiver of all CPs completion must occur, and/or any fixed outside date for completion. Note whether there is any obligation to complete by a specific date after signing.",
+  "format": "text"
+ },
+ {
+  "libelle": "Warranties",
+  "consigne": "Summarise the warranty package. Who gives the warranties (e.g. seller, management, all sellers jointly and severally)? Are there business warranties and/or title warranties? Identify the scope of any warranty disclosure process and any limitations on warranty claims (e.g. time limits, minimum claim thresholds, aggregate cap).",
+  "format": "text"
+ },
+ {
+  "libelle": "Indemnities",
+  "consigne": "Are there specific indemnities in this agreement? If so, list the key indemnities given, by whom, and for what potential liabilities (e.g. tax indemnity, environmental indemnity, litigation indemnity). Note any time limits or caps applicable to indemnity claims.",
+  "format": "text"
+ },
+ {
+  "libelle": "Limitation of Liability",
+  "consigne": "What limitations on liability apply to warranty and indemnity claims? Identify the aggregate cap (and how it is calculated, e.g. as a percentage of consideration), any separate cap for fundamental warranties or indemnities, minimum claim thresholds (de minimis and basket/deductible), and time limits for bringing claims.",
+  "format": "text"
+ },
+ {
+  "libelle": "Covenants",
+  "consigne": "What restrictive or other covenants are given by the seller or management? Include non-compete, non-solicitation, and non-dealing covenants, stating the scope (activities and geography) and duration of each.",
+  "format": "text"
+ },
+ {
+  "libelle": "Exclusivity",
+  "consigne": "Is there an exclusivity or no-shop provision in this agreement? If so, state the period of exclusivity, what activities are restricted (e.g. soliciting competing offers, engaging with third parties), and any carve-outs or break fee arrangements.",
+  "format": "text"
+ },
+ {
+  "libelle": "Governing Law and Jurisdiction",
+  "consigne": "What governing law applies to this agreement and what courts or arbitral tribunals have jurisdiction? State the chosen law, the forum for disputes, and whether jurisdiction is exclusive or non-exclusive.",
+  "format": "text"
+ },
+ {
+  "libelle": "Dispute Resolution",
+  "consigne": "How are disputes to be resolved under this agreement? Identify whether disputes go to litigation or arbitration, the chosen seat or forum, the applicable rules (if arbitration), and any mandatory pre-dispute escalation steps.",
+  "format": "text"
+ }
+]

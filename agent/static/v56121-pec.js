@@ -114,6 +114,10 @@
     });
     if (res.cadre && res.cadre.libelle) z.appendChild(el('p', { 'class': 'pec121-cadre', 'data-pec121-cadre': res.cadre.source || '', text: res.cadre.libelle }));   // 5.6.121 (lot MC)
     if (res.playbook) z.appendChild(el('p', { 'class': 'pec121-mention', text: res.playbook.mention }));
+    if (res.recapitulatif) {   // 5.6.126 (lot WR) : ce qui a été modifié, ce qui reste à décider
+      var mo = liste('Ce qui a été modifié', res.recapitulatif.modifie, 'pec121-modifie'); if (mo) z.appendChild(mo);
+      var ad = liste('Ce qui reste à décider', res.recapitulatif.a_decider, 'pec121-a-decider'); if (ad) z.appendChild(ad);
+    }
     if (res.points && res.points.length) {
       var t = el('table', { 'class': 'pec121-table' }, [el('thead', {}, [el('tr', {}, ['Clause ou règle', 'Proposition', 'Motif ou constat', 'Risque'].map(function (h) { return el('th', { scope: 'col', text: h }); }))])]);
       var tb = el('tbody');

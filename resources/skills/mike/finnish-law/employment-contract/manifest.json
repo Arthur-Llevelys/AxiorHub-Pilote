@@ -1,0 +1,48 @@
+{
+  "id": "builtin.mike.finnish_law.employment_contract",
+  "name": "Rédiger ou relire un contrat de travail (Finlande)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Loi 55/2001 : mentions minimales obligatoires, convention collective, motifs du contrat à durée déterminée, période d'essai et clause de non-concurrence.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Rédiger un contrat de travail soumis à la loi finlandaise sur les contrats de travail",
+    "Relire une période d'essai ou une clause de non-concurrence d'un contrat de travail finlandais"
+  ],
+  "auto_select_tags": [
+    "työsopimuslaki",
+    "työsopimus",
+    "contrat de travail finlandais",
+    "contrat de travail Finlande",
+    "määräaikainen työsopimus",
+    "koeaika",
+    "kilpailukieltosopimus",
+    "työehtosopimus"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/employment-contract",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "employment-contract",
+    "titre_origine": "Employment Contract",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Employment Law",
+    "juridictions": "Finland",
+    "langue": "Finnish",
+    "action": "redaction"
+  }
+}

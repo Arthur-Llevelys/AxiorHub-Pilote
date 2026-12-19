@@ -309,6 +309,11 @@ JOB_LABELS['notes56113_ranger']='Notes : rangement dans le dossier (Word ou Mark
 JOB_LABELS['notes56113_extraire']='Notes : texte d’une pièce jointe'   # 5.6.113 (lot 8)
 JOB_LABELS['tableau56103_dessin']='Pilote : schéma pour le tableau blanc de la messagerie'   # 5.6.103 (lot T)
 JOB_LABELS['lecteur56106_resume']='Résumé par l’IA des courriels choisis'   # 5.6.106 (lot V)
+JOB_LABELS['precedents56126_index']='Précédents du cabinet (banque de clauses)'   # 5.6.126 (lot PR)
+JOB_LABELS['banc_note56126']='Banc noté (cas de référence)'   # 5.6.126 (lot BQ)
+JOB_LABELS['revue_nuit56126']='Revue nocturne des dossiers'   # 5.6.126 (lot RN)
+JOB_LABELS['textes_cites56126_noter']='Articles cités d’un acte validé'   # 5.6.126 (lot AT)
+JOB_LABELS['legi56126_telecharger']='Copie locale des codes (LEGI)'   # 5.6.126 (lot BK)
 JOB_LABELS['revue56117_remplir']='Revue des documents du dossier'   # 5.6.117 (lot B, B3)
 JOB_LABELS['parties56117']='Vérifier les parties du dossier auprès des registres'   # 5.6.117 (lot A, A2)
 JOB_LABELS['pieces56117']='Préparer les pièces au soutien d’un acte'   # 5.6.117 (lot H)
@@ -2930,6 +2935,8 @@ def serve(config_path,auth_path,port=8769,host='127.0.0.1'):
         from .secours56109 import declarer
         if declarer(_config,error,'interface') is None:raise
     passerelle5689.installer(_config)
+    from .bunker56126 import armer as _bunker126
+    _bunker126(_config)   # 5.6.126 (lot BK)
     try:   # 5.6.113 (lot 12) : envois à Ordalie demandés dans la fenêtre de l'agent (préparés par le worker) lancés ici, où vit le navigateur supervisé
         from .ordalie56113 import demarrer_lanceur
         demarrer_lanceur(config_path, auth_path)

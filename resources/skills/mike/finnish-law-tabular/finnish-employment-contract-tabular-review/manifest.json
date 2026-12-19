@@ -1,0 +1,47 @@
+{
+  "id": "builtin.mike.finnish_law_tabular.finnish_employment_contract_tabular_review",
+  "name": "Tableau de revue — contrats de travail (droit finlandais)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Extrait les informations structurées de contrats de travail au regard de la loi finlandaise sur les contrats de travail (55/2001) ; questions des colonnes en finnois.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Comparer en tableau plusieurs contrats de travail finlandais d'un même dossier",
+    "Extraire les clauses clés d'un lot de contrats de travail soumis au droit finlandais"
+  ],
+  "auto_select_tags": [
+    "tableau contrats de travail finlandais",
+    "revue tabulaire contrats de travail finlandais",
+    "extraction contrats de travail Finlande",
+    "työsopimustaulukko",
+    "työsopimusten taulukkokatselmus",
+    "työsopimusten vertailu taulukkona"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/tabular-review-workflows/finnish-law-pack/finnish-employment-contract-tabular-review",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law-tabular",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "finnish-employment-contract-tabular-review",
+    "titre_origine": "Finnish Employment Contract Tabular Review",
+    "type": "tabular",
+    "disponibilite": "add-on",
+    "pratique": "Employment Law",
+    "juridictions": "Finland",
+    "langue": "Finnish",
+    "action": "revue"
+  },
+  "revue": "colonnes.json"
+}

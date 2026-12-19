@@ -1,0 +1,45 @@
+{
+  "id": "builtin.mike.general.commercial_lease_tabular_review",
+  "name": "Tableau de revue — baux commerciaux",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Open Legal Products",
+  "license": "MIT",
+  "description": "Extrait des documents fournis les informations structurées prévues par les colonnes du tableau de revue des baux commerciaux.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [],
+  "situations": [
+    "Extraire dans un tableau les données clés d'un ensemble de baux commerciaux",
+    "Faire l'audit des baux d'un portefeuille immobilier"
+  ],
+  "auto_select_tags": [
+    "baux commerciaux",
+    "tableau des baux",
+    "audit des baux",
+    "commercial leases",
+    "lease abstraction",
+    "lease abstract"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": true,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/tabular-review-workflows/commercial-lease-tabular-review",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "general",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "commercial-lease-tabular-review",
+    "titre_origine": "Commercial Lease Tabular Review",
+    "type": "tabular",
+    "disponibilite": "system",
+    "pratique": "Real Estate",
+    "juridictions": "General",
+    "langue": "English",
+    "action": "revue"
+  },
+  "revue": "colonnes.json"
+}

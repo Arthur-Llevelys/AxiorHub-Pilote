@@ -1,0 +1,48 @@
+{
+  "id": "builtin.mike.finnish_law.zoning_and_construction",
+  "name": "Urbanisme et construction (Finlande)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Loi 132/1999 et loi sur la construction (751/2023) : interprétation des plans, participation, permis de construire, dérogations, recours contre plans et permis.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Interpréter un plan d'urbanisme ou demander un permis de construire en Finlande",
+    "Former un recours contre un plan ou un permis de construire finlandais"
+  ],
+  "auto_select_tags": [
+    "maankäyttö- ja rakennuslaki",
+    "rakentamislaki",
+    "asemakaava",
+    "yleiskaava",
+    "rakennuslupa",
+    "poikkeamislupa",
+    "permis de construire Finlande",
+    "urbanisme Finlande"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/zoning-and-construction",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "zoning-and-construction",
+    "titre_origine": "Zoning and Construction",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Environmental and Planning Law",
+    "juridictions": "Finland",
+    "langue": "Finnish",
+    "action": "autre"
+  }
+}

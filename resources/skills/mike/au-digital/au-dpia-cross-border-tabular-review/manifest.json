@@ -1,0 +1,48 @@
+{
+  "id": "builtin.mike.au_digital.au_dpia_cross_border_tabular_review",
+  "name": "Tableau de revue — analyse d'impact et transferts (Australie)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Si Han Xu",
+  "license": "MIT",
+  "description": "Évalue les incidences sur la vie privée et les communications transfrontières de données au regard du Privacy Act 1988, des APP et des lignes directrices de l'OAIC.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "AU"
+  ],
+  "situations": [
+    "Évaluer l'impact sur la vie privée d'un traitement soumis au droit australien",
+    "Vérifier un transfert de données personnelles hors d'Australie"
+  ],
+  "auto_select_tags": [
+    "APP 8",
+    "analyse d'impact australienne",
+    "analyse d'impact Australie",
+    "transfert de données hors d'Australie",
+    "transferts transfrontières australiens",
+    "Australian privacy impact assessment",
+    "Australian cross-border disclosure"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/tabular-review-workflows/au-digital-pack/au-dpia-cross-border-tabular-review",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "au-digital",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "au-dpia-cross-border-tabular-review",
+    "titre_origine": "AU DPIA Cross Border Tabular Review",
+    "type": "tabular",
+    "disponibilite": "add-on",
+    "pratique": "Data Protection",
+    "juridictions": "Australia",
+    "langue": "English",
+    "action": "revue"
+  },
+  "revue": "colonnes.json"
+}

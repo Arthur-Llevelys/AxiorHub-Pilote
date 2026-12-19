@@ -1,0 +1,47 @@
+{
+  "id": "builtin.mike.finnish_law.damages_and_tort_liability",
+  "name": "Responsabilité civile et dommages-intérêts (Finlande)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Loi 412/1974, côté demandeur et défendeur : responsabilité contractuelle ou extracontractuelle, faute, causalité, préjudices, fait d'autrui, responsabilité sans faute, évaluation.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Évaluer une demande de dommages-intérêts fondée sur la loi finlandaise sur la responsabilité civile",
+    "Défendre un client mis en cause pour faute ou fait d'autrui en Finlande"
+  ],
+  "auto_select_tags": [
+    "vahingonkorvauslaki",
+    "vahingonkorvaus",
+    "isännänvastuu",
+    "ankara vastuu",
+    "tuottamusvastuu",
+    "responsabilité civile finlandaise",
+    "dommages-intérêts Finlande"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/damages-and-tort-liability",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "damages-and-tort-liability",
+    "titre_origine": "Damages and Tort Liability",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Dispute Resolution",
+    "juridictions": "Finland",
+    "langue": "Finnish",
+    "action": "autre"
+  }
+}

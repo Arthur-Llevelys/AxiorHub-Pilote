@@ -1,0 +1,45 @@
+{
+  "id": "builtin.mike.general.extract_key_terms",
+  "name": "Extraction des principales stipulations",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Open Legal Products",
+  "license": "MIT",
+  "description": "Relève les principaux termes juridiques, commerciaux et opérationnels des documents fournis.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [],
+  "situations": [
+    "Relever les principales stipulations juridiques et commerciales d'un document",
+    "Obtenir une fiche synthétique des termes clés d'un contrat"
+  ],
+  "auto_select_tags": [
+    "principales stipulations",
+    "termes clés",
+    "fiche synthétique du contrat",
+    "résumé des stipulations",
+    "key terms",
+    "extract key terms",
+    "term summary"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": true,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/extract-key-terms",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "general",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "extract-key-terms",
+    "titre_origine": "Extract Key Terms",
+    "type": "assistant",
+    "disponibilite": "system",
+    "pratique": "General Transactions",
+    "juridictions": "General",
+    "langue": "English",
+    "action": "revue"
+  }
+}

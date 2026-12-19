@@ -1,0 +1,48 @@
+{
+  "id": "builtin.mike.china_pipl.pipl_cross_border_triage",
+  "name": "Transferts d'informations personnelles hors de Chine (PIPL)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Xing Peng",
+  "license": "MIT",
+  "description": "Détermine le mécanisme de transfert (art. 38-40 PIPL, dispositions de 2024) : évaluation de sécurité, contrat type, certification ou exemption, selon le responsable et les données.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "CN"
+  ],
+  "situations": [
+    "Déterminer le mécanisme applicable à un transfert de données personnelles hors de Chine",
+    "Choisir entre évaluation de sécurité, contrat type chinois et certification"
+  ],
+  "auto_select_tags": [
+    "transfert hors de Chine",
+    "transfert de données hors de Chine",
+    "transfert transfrontière PIPL",
+    "article 38 PIPL",
+    "contrat type chinois",
+    "PIPL cross-border transfer",
+    "China standard contract",
+    "CAC security assessment"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/china-pipl-pack/pipl-cross-border-triage",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "china-pipl",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "pipl-cross-border-triage",
+    "titre_origine": "PIPL Cross Border Triage",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Data Protection",
+    "juridictions": "People's Republic of China",
+    "langue": "English",
+    "action": "autre"
+  }
+}

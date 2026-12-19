@@ -1,0 +1,48 @@
+{
+  "id": "builtin.mike.general.any_rule_catcher",
+  "name": "Règles applicables à un acte sur un sujet donné (États-Unis)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Lee Czocher",
+  "license": "MIT",
+  "description": "Tableau daté et sourcé des règles régissant un acte sur un sujet (délais, limites de pages, scellés, audience, dépôt électronique…) à chaque niveau : légal, juridiction, juge, usage local.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "US"
+  ],
+  "situations": [
+    "Recenser les règles américaines qui régissent un dépôt sur un sujet précis",
+    "Vérifier délais, limites de pages ou règles de dépôt devant une juridiction américaine"
+  ],
+  "auto_select_tags": [
+    "règles de procédure américaines",
+    "local rules",
+    "règles locales américaines",
+    "délais de dépôt américains",
+    "page limits",
+    "standing orders",
+    "filing rules",
+    "any rule catcher"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": true,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/any-rule-catcher",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "general",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "any-rule-catcher",
+    "titre_origine": "Any Rule Catcher",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Litigation",
+    "juridictions": "United States",
+    "langue": "English",
+    "action": "autre"
+  }
+}

@@ -212,14 +212,14 @@ class Barriere(unittest.TestCase):
         self.assertTrue(limites)
         self.assertEqual(len(R.lignes_trace(bureau, job_id=4243)), 1)
         api = Modele({'provider_type': 'mistral', 'model': 'grand-distant'})
-        self.assertEqual(R.verrouiller_reponse(bureau, api, self.INVENTE, []), (self.INVENTE, []))   # défaut : une API reste hors barrière
-        self.assertEqual(api.recus, [])
+        texte_api, _l = R.verrouiller_reponse(bureau, api, self.INVENTE, [])   # 5.6.126 (lot TV) : défaut « tous » : une API passe aussi la barrière
+        self.assertIn(R.MARQUE, texte_api)
         grand = Modele({'provider_type': 'ollama', 'num_ctx': 65536, 'parameter_size': '70B'})
         texte, _l = R.verrouiller_reponse(bureau, grand, self.INVENTE, [])     # défaut « Tous les modèles locaux » : un grand modèle local aussi
         self.assertEqual((texte.count(R.MARQUE), len(grand.recus)), (2, 1))
         tous = SimpleNamespace(db=db, settings=lambda key, default=None: 'tous' if key == R.SETTING_BARRIERE else default, active_job_id=4244)
         texte, limites = R.verrouiller_reponse(tous, api, self.INVENTE, [])
-        self.assertEqual((texte.count(R.MARQUE), len(api.recus)), (2, 1))       # une seule reprise, par le chemin commun du modèle (Model.complete)
+        self.assertEqual((texte.count(R.MARQUE), len(api.recus)), (2, 2))       # une reprise par passage (défaut, puis réglage « tous ») : jamais deux d'affilée
         self.assertIn(R.MENTION_COUT, limites)
         self.assertIn('barrière appliquée : réglage « Tous les modèles, y compris les fournisseurs d’API »', R.lignes_trace(tous, job_id=4244)[0])
 
@@ -388,7 +388,7 @@ class Seuils(unittest.TestCase):
         local27, api = {'provider_type': 'ollama', 'num_ctx': 32768, 'parameter_size': '27B'}, {'provider_type': 'mistral'}
         self.assertFalse(R.petit_modele(cfg=local27))
         self.assertTrue(R.barriere_active(cfg=local27))                           # défaut, rien d'enregistré
-        self.assertFalse(R.barriere_active(cfg=api))
+        self.assertTrue(R.barriere_active(cfg=api))                               # 5.6.126 (lot TV) : défaut « tous », API comprises
         self.assertTrue(R.barriere_active(cfg=local27, desk=Bureau('locaux')))
         self.assertFalse(R.barriere_active(cfg=api, desk=Bureau('locaux')))
         self.assertTrue(R.barriere_active(cfg=api, desk=Bureau('tous')))
@@ -434,7 +434,7 @@ class Seuils(unittest.TestCase):
         corpus = Corpus()
         out = produire(script, corpus, petit=False, cfg={'provider_type': 'ollama', 'num_ctx': 32768, 'parameter_size': '27B'})
         self.assertTrue(out['barriere'])
-        self.assertIn('Tous les modèles locaux', out['raison_barriere'])
+        self.assertIn('Tous les modèles', out['raison_barriere'])                 # 5.6.126 (lot TV) : défaut « tous les modèles »
         self.assertEqual((out['appels_modele'], out['compteurs']['reprises'], out['compteurs']['marquees'], out['compteurs']['sn_inconnus']), (2, 1, 1, 1))
         self.assertIn('article 1152 du Code civil ' + R.MARQUE, out['texte'])
         self.assertEqual(corpus.requetes, [])                                      # ni recherche d'office ni besoins : seule la barrière s'ajoute
@@ -559,12 +559,13 @@ class Mission(base.Base):
         m = self.lancer('chronologie', objets=[], modele=modele)
         self.assertIn('article 1152 du Code civil ' + R.MARQUE, self.texte(m))
         lignes = R.lignes_trace(self.desk, mission=m['id'])
-        self.assertTrue(lignes[0].startswith('Références (barrière appliquée : réglage « Tous les modèles locaux ») :'))
+        self.assertTrue(lignes[0].startswith('Références (barrière appliquée : réglage « Tous les modèles, y compris les fournisseurs d’API ») :'))
         self.assertFalse(any('regle_citations' in c for c in modele.charges))   # méthode et charge du grand modèle inchangées
 
     def test_R7_mission_api_hors_barriere_par_defaut_puis_reglage_tous_par_la_politique(self):
         vus = []
         api = {'provider_type': 'mistral', 'purpose': 'assistant', 'model': 'grand-distant', 'provider_id': 'mistral'}
+        self.desk.setting(R.SETTING_BARRIERE, 'locaux')        # 5.6.126 (lot TV) : le défaut est « tous » ; « modèles locaux » reste un choix
         with patch('agent.data_policy5689.exiger', lambda config, outil, cible, **o: vus.append((cible, o.get('finalite'), o.get('local')))):
             m = self.lancer('chronologie', objets=[], modele=Faux(cfg=dict(api), defaut={'texte': 'Voir l’article 1152 du Code civil.'}))
             self.assertNotIn(R.MARQUE, self.texte(m))
@@ -576,9 +577,10 @@ class Mission(base.Base):
         self.assertIn(R.MENTION_COUT, (m.get('resultat5689') or m['result'].get('normalise') or {}).get('limites', []))
 
     def test_R7_mutation_api_hors_barriere_par_defaut(self):
+        locaux = type('Bureau', (), {'settings': lambda self, k, d=None: 'locaux' if k == R.SETTING_BARRIERE else d})()   # réglage « modèles locaux »
         with muter(R, "    if regle == 'locaux' and local:", "    if regle == 'locaux':") as copie:
-            self.assertTrue(copie.barriere_active(cfg={'provider_type': 'mistral'}))
-        self.assertFalse(R.barriere_active(cfg={'provider_type': 'mistral'}))    # sans le garde-fou, une API passerait sous la barrière par défaut
+            self.assertTrue(copie.barriere_active(cfg={'provider_type': 'mistral'}, desk=locaux))
+        self.assertFalse(R.barriere_active(cfg={'provider_type': 'mistral'}, desk=locaux))   # sans le garde-fou, une API passerait sous la barrière
 
     def test_R7_reglage_barriere_post_administrateur_idempotent_et_journalise(self):
         import io
@@ -589,7 +591,7 @@ class Mission(base.Base):
             env = {'HTTP_X_AXIORHUB_USER': who[0], 'HTTP_X_AXIORHUB_ROLE': who[1], 'HTTP_ORIGIN': 'https://cabinet.example.test', 'HTTP_X_CSRF_TOKEN': 'jeton',
                    'CONTENT_LENGTH': str(len(raw)), 'CONTENT_TYPE': 'application/json', 'wsgi.input': io.BytesIO(raw), 'REQUEST_METHOD': 'POST'}
             return web5632.api(env, self.desk, {'origin': 'https://cabinet.example.test', 'csrf': 'jeton'}, '/p', 'm5632/admin/skills/barriere', {}, 'POST')
-        self.assertEqual(R.reglage_barriere(self.desk), 'locaux')                 # rien d'enregistré : défaut « Tous les modèles locaux »
+        self.assertEqual(R.reglage_barriere(self.desk), 'tous')                   # rien d'enregistré : défaut « Tous les modèles » (5.6.126, lot TV)
         with self.assertRaises(Stop):
             poster('tous', AVOCAT)
         with self.assertRaises(Stop):

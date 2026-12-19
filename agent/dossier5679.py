@@ -962,6 +962,18 @@ def page(desk, auth, prefix, args, shell):
                     'echanges': echanges_html, 'travail': travail_html, 'agenda': agenda_html, 'gestion': gestion_html, 'facturation': facturation_html,
                     'equipe': equipe_html}[view]
         content = renderer(desk, auth, prefix, m, args)
+        if view == 'synthese':   # 5.6.126 (lot IU) : « Confiez un travail » depuis le dossier (dossier connu : aucune question sur le dossier)
+            try:
+                from .aujourdhui56121 import confier_html, textes_html
+                content = confier_html(desk, prefix, m['id']) + textes_html() + content
+            except Exception:   # noqa: BLE001 — le champ n'empêche jamais la page
+                pass
+            try:   # 5.6.126 (lot MS) : mémoire stratégique — confrère adverse, juridiction et chambre (dossiers lisibles seulement)
+                from .acces5697 import Acteur as _Acteur126
+                from .memoire_strategique56126 import section_html as _memoire126
+                content += _memoire126(desk, prefix, _Acteur126(*_acteur5697()), m['id'])
+            except Exception:   # noqa: BLE001
+                pass
     body += '<div class="d79-layout"><div class="d79-main">%s</div>%s</div></div>' % (content, PREVIEW)
     head = ('<script defer src="%s/static/v5627.js"></script><script defer src="%s/static/v5679.js"></script>'
             '<script defer src="%s/static/v5698-fiche.js"></script>') % (e(prefix), e(prefix), e(prefix))   # 5.6.98 : sous-onglets au clavier, confirmation d'un retrait
@@ -969,5 +981,7 @@ def page(desk, auth, prefix, args, shell):
     head += '<script defer src="%s/static/v56109-relations.js"></script>' % e(prefix)   # 5.6.109 (lot G2) : paquet de partage ou pièce du kit rendus une fois (téléchargement du reçu)
     head += '<script defer src="%s/static/v56120-espace-client.js"></script>' % e(prefix)   # 5.6.120 (lot EC) : lien d'activation rendu une fois (« afficher le lien à transmettre »)
     head += '<script defer src="%s/static/v56109-repertoire.js"></script>' % e(prefix)   # 5.6.109 (lot L, F02) : répertoire trié — comptage à la demande, sélection et défilement gardés au retour
+    if view == 'synthese':   # 5.6.126 (lot IU) : script et feuille du champ « Confiez un travail »
+        head += '<link rel="stylesheet" href="%s/static/v56121-aujourdhui.css"><script defer src="%s/static/v56121-aujourdhui.js"></script>' % (e(prefix), e(prefix))
     from .prise_en_charge56121 import tete_html as _tete56121pc; head += _tete56121pc(prefix)   # 5.6.121 (lot PC) : « Prendre en charge » (bouton de l'en-tête)
     return shell(matter_display(m), body, prefix, auth['csrf'], '/dossiers', head)

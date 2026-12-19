@@ -18,7 +18,8 @@ manque, question posée), jamais d'outils ni de modèles ; le détail technique 
   « déposer ») ; rien n'est jamais envoyé.
 - ``contrat`` — **Relire ce contrat** (PC2) : contrat Word du dossier découpé en clauses (``playbook5689.decouper`` / ``dependances``),
   propositions du modèle contrôlées (clause, règle, ancre, aucune donnée interne dans le motif), Word avec modifications suivies
-  (``word_legal.render_docx(…, tracked=True)``) et tableau Word des points à négocier ; playbook PUBLIÉ du cabinet, sinon playbook par défaut
+  (5.6.126, lot WR : ``relecture_word56126`` — le contrat du client révisé au plus juste et commenté, récapitulatif « ce qui a été modifié,
+  ce qui reste à décider ») et tableau Word des points à négocier ; playbook PUBLIÉ du cabinet, sinon playbook par défaut
   « à adapter » (``trames_defaut56121.playbook_pour``). Sans modèle disponible, le tableau des points de contrôle du playbook est rendu
   quand même (rien n'est bloqué) et le manque est dit. 5.6.122 (lot CJ3) : c'est la revue de contrat du routage commun
   (``branchement56122``) : plan préparé à la création, revalidé à l'exécution ; plan retenu : sa méthode (celle du cabinet d'abord) et sa
@@ -1013,13 +1014,16 @@ def plan_contrat(desk, a, c, dossier, moment, tid):
 
 
 def _executer_contrat(desk, a, c, d, tid):
-    from . import playbook5689 as P, trames_defaut56121 as TD, word_legal
+    from . import playbook5689 as P, trames_defaut56121 as TD
     from . import branchement56122 as B
     from .verification5689 import paragraphes
     client = _client(desk)
     info = client.stat(c['chemin'])
     raw = client.download({**info, 'path': c['chemin']})
     empreinte_lue = {'path': c['chemin'], 'sha256': hashlib.sha256(raw).hexdigest()}
+    from . import tour56126 as TN
+    if TN.a_des_revisions_etrangeres(raw):   # 5.6.126 (lot TN) : contrat revenu avec les révisions de l'autre partie → tour de négociation
+        return _executer_tour(desk, a, c, d, tid, client, raw, empreinte_lue)
     paras = paragraphes(raw)
     clauses, incoherences = P.dependances(P.decouper(paras))
     if not [x for x in clauses if x['id'] != 'preambule']:
@@ -1033,6 +1037,14 @@ def _executer_contrat(desk, a, c, d, tid):
                                                          for r in pb['regles']],
               'reponses_de_lavocat': {'consigne': c.get('consigne', '')} if c.get('consigne') else {},
               'droit_applicable': pb['contexte']}
+    pack_revue = None
+    if pb.get('source') != 'cabinet':   # 5.6.126 (lot WR) : sans playbook publié du cabinet, compétence de revue d'un pack activé (NDA, DPA, bail…)
+        from .packs_competences56126 import revue_pour
+        titre_contrat = ' '.join([PurePosixPath(c['chemin']).stem] + [p for p in paras[:3] if isinstance(p, str)])[:300]
+        pack_revue = revue_pour(desk, titre_contrat, pb.get('droit') or '', a.compte)
+        if pack_revue:
+            charge['methode_complementaire'] = {'competence': pack_revue[1], 'origine': 'compétence fournie (pack activé par le cabinet, licence MIT)',
+                                                'consignes': pack_revue[2]}
     cadre = modele_du_cabinet(desk, d['id'], 'acte_juridique', 'contrat')   # 5.6.121 (lot MC, MC2) : modèle de contrat validé du cabinet, en référence
     if cadre:
         from .modeles_cadre56121 import extrait
@@ -1090,28 +1102,6 @@ def _executer_contrat(desk, a, c, d, tid):
                            'pourra reprendre.' % message(code).rstrip('.'))
     if ecartees:
         limites.append('%d proposition(s) écartée(s) au contrôle (clause, règle ou passage introuvable).' % ecartees)
-    # ancres uniques seulement (le Word ne doit jamais modifier un autre paragraphe que celui visé)
-    catalogue = word_legal.inspect_docx(raw)['paragraphs']
-    gardees, ambigues = [], 0
-    for p in propositions:
-        try:
-            word_legal._unique_anchor(catalogue, p['ancre'])
-        except Stop:
-            ambigues += 1
-            continue
-        if any(word_legal._norm(x['ancre']) == word_legal._norm(p['ancre']) for x in gardees):
-            ambigues += 1
-            continue
-        gardees.append(p)
-    if ambigues:
-        limites.append('%d proposition(s) non reportée(s) dans le Word : passage visé ambigu ou déjà modifié ; elles restent dans le tableau.' % ambigues)
-    nom = PurePosixPath(c['chemin']).stem
-    fichiers = []
-    if gardees:
-        plan = P.vue_word(gardees)
-        suivi = word_legal.render_docx(raw, plan, tracked=True)
-        fichiers.append(_deposer_fichier(desk, a, client, d, 'contrat', '%s — modifications proposées' % nom, suivi, 'contrat',
-                                         'Contrat avec modifications suivies', 'suivi', tid))
     # tableau des points à négocier : propositions, puis points de contrôle du playbook non couverts
     lignes, couverts = [], set()
     for p in propositions:
@@ -1134,7 +1124,20 @@ def _executer_contrat(desk, a, c, d, tid):
                        _extrait(r['position'], 300)])
     for x in incoherences:
         limites.append('Incohérence relevée : %s' % x['detail'])
+    # 5.6.126 (lot WR) : le contrat du client révisé ET commenté — chaque point devient une révision propre ou un commentaire ancré ; ce qui
+    # ne s'écrit pas proprement devient un commentaire, jamais une écriture approximative ; l'original n'est jamais écrasé (nouveau fichier)
+    from . import relecture_word56126 as RW
+    nom = PurePosixPath(c['chemin']).stem
+    fichiers = []
+    revise, bilan = RW.reviser(raw, propositions) if propositions else (None, RW.bilan_vide())   # sans proposition : le tableau seul
+    if revise is not None:
+        fichiers.append(_deposer_fichier(desk, a, client, d, 'contrat', '%s — révisé par AxiorHub' % nom, revise, 'contrat',
+                                         'Contrat révisé et commenté (modifications suivies)', 'suivi', tid))
+    recap = RW.recapitulatif(bilan, [q['texte'] for q in questions], [x['regle'] for x in controles if x['absente']])
+    gardees = bilan['revisions']
     blocs = [('mention', pb['mention']), ('p', 'Contrat relu : %s (dossier %s).' % (PurePosixPath(c['chemin']).name, d['libelle'])),
+             ('titre', 'Ce qui a été modifié'), ('p', '\n'.join(recap['modifie']) or 'Aucune révision écrite dans le texte.'),
+             ('titre', 'Ce qui reste à décider'), ('p', '\n'.join(recap['a_decider']) or 'Rien.'),
              ('titre', 'Points à négocier'),
              ('tableau', ['Clause ou règle', 'Texte actuel', 'Proposition', 'Motif ou constat', 'Risque', 'Position souhaitée (playbook)'], lignes)]
     if incoherences:
@@ -1146,18 +1149,117 @@ def _executer_contrat(desk, a, c, d, tid):
     fichiers.append(_deposer_fichier(desk, a, client, d, 'contrat', '%s — points à négocier' % nom, tableau, 'note', 'Points à négocier (tableau)', 'tableau', tid))
     question = question_routage or next(({'genre': 'contrat', 'texte': q['texte']} for q in questions if q['determinante']), None) or \
         next(({'genre': 'contrat', 'texte': q['texte']} for q in questions), None)
-    texte = ('Relecture prête : %d modification(s) suivie(s) dans le Word et %d point(s) dans le tableau à négocier.' % (len(gardees), len(lignes)) if gardees else
-             'Tableau des points à négocier prêt (%d point(s)) ; aucune modification n’a pu être reportée dans le Word.' % len(lignes))
+    if gardees or bilan['commentaires']:
+        texte = ('Contrat révisé : %d révision(s) suivie(s) et %d commentaire(s) de proposition dans le Word ; %d point(s) au tableau à négocier.'
+                 % (len(gardees), len(bilan['commentaires']), len(lignes)))
+    else:
+        texte = 'Tableau des points à négocier prêt (%d point(s)) ; aucune modification n’a pu être reportée dans le Word.' % len(lignes)
     return {'fichiers': fichiers, 'points': [{'clause': l[0], 'actuel': l[1], 'proposition': l[2], 'motif': l[3], 'risque': l[4]} for l in lignes[:MAX_LISTE]],
             'controles': controles[:MAX_LISTE], 'playbook': {'source': pb['source'], 'titre': pb['titre'], 'mention': pb['mention'], 'droit': pb['droit'],
                                                               'contexte': pb['contexte']},
-            'modifications': len(gardees), 'manque': [x['regle'] for x in controles if x['absente']], 'a_verifier': limites[:12],
+            'modifications': len(gardees), 'commentaires': len(bilan['commentaires']), 'recapitulatif': recap, 'manque': [x['regle'] for x in controles if x['absente']], 'a_verifier': limites[:12],
             '_empreintes': [empreinte_lue],
             'utilisees': [{'libelle': PurePosixPath(c['chemin']).name, 'genre': 'Contrat relu'}, {'libelle': pb['titre'], 'genre': 'Playbook'}]
-            + ([{'libelle': cadre['nom'], 'genre': 'Modèle du cabinet'}] if cadre else []), 'cadre': libelle_cadre(cadre, 'acte_juridique', pb),
+            + ([{'libelle': cadre['nom'], 'genre': 'Modèle du cabinet'}] if cadre else [])
+            + ([{'libelle': pack_revue[1], 'genre': 'Compétence fournie'}] if pack_revue else []), 'cadre': libelle_cadre(cadre, 'acte_juridique', pb),
             'question': question, 'message': texte,
             'technique': {'clauses': len(clauses), 'propositions': len(propositions), 'ecartees': ecartees, 'playbook': pb['version'],
                           'routage': B.resume(routage)}}
+
+
+def _executer_tour(desk, a, c, d, tid, client, raw, empreinte_lue):
+    """5.6.126 (lot TN) : chaque révision de l'autre partie reçoit un avis (accepter, refuser, contre-proposer) fondé sur le playbook et la
+    mémoire des négociations du dossier ; le tour suivant est écrit en révisions Word dans un NOUVEAU fichier, avec un tableau interne."""
+    from . import tour56126 as TN, trames_defaut56121 as TD
+    from . import branchement56122 as B
+    chgs = TN.changements(raw)
+    pb = TD.playbook_pour(desk, d['id'])
+    memoire = TN._memoire(desk, d['id'])
+    limites, questions = [], []
+    avis = TN.avis_preliminaire(chgs, pb, memoire)
+    charge = TN.charge_modele(chgs, pb, memoire)
+    if c.get('consigne'):
+        charge['reponses_de_lavocat'] = {'consigne': c['consigne']}
+    systeme = TN.SYSTEME + (' Contexte : %s ; tiens compte de ce droit seulement.' % pb['contexte'])
+    routage = plan_contrat(desk, a, c, d['id'], 'reprise', tid)
+    try:
+        from . import chaine5689
+        if routage is None:
+            data = chaine5689.appeler(desk, 'tour_negociation56126', systeme, charge, d['id'], max_tokens=7000, schema=TN.SCHEMA_SORTIE, owner=a.compte,
+                                      role=a.role)
+        else:
+            data = B.appeler(desk, 'tour_negociation56126', systeme, charge, d['id'], routage, max_tokens=7000, schema=TN.SCHEMA_SORTIE,
+                             owner=a.compte, role=a.role)
+        controles, ecartes, retires = TN.controler_avis(data, chgs, pb, memoire)
+        for cid, x in controles.items():
+            if avis.get(cid, {}).get('decision') == 'refuser' and avis[cid]['regle'].startswith('Refus déjà opposé') and x['decision'] != 'refuser':
+                x = {**x, 'decision': 'a_decider', 'regle': avis[cid]['regle']}   # un refus déjà opposé qui revient n'est jamais accepté sans l'avocat
+                limites.append('Un point déjà refusé revient : il est laissé à votre décision (%s).' % avis[cid]['regle'])
+            avis[cid] = x
+        if ecartes:
+            limites.append('%d avis écarté(s) au contrôle (changement inconnu ou contre-proposition vide) : ces points restent à décider.' % ecartes)
+        if retires:
+            limites.append('%d motif(s) retiré(s) : ils reprenaient une donnée interne du playbook ou une limite du mandat.' % retires)
+        for q in data.get('questions') or []:
+            if isinstance(q, dict) and str(q.get('texte') or '').strip():
+                questions.append({'texte': _texte(q['texte'], 500), 'determinante': bool(q.get('determinante'))})
+    except Stop as ex:
+        limites.append('Avis non préparés (%s) : chaque révision de l’autre partie reste à décider ; les refus déjà opposés qui reviennent sont '
+                       'signalés.' % message(str(ex).split(':')[0]).rstrip('.'))
+    nom = PurePosixPath(c['chemin']).stem
+    contrat = TN.cle_contrat(c['chemin'])
+    numero = TN.numero_suivant(desk, d['id'], contrat)
+    fichiers = []
+    sortie, bilan = TN.produire(raw, avis)
+    limites += bilan['limites']
+    if bilan['acceptes'] or bilan['refuses'] or bilan['contre'] or bilan['contre_en_commentaire']:
+        fichiers.append(_deposer_fichier(desk, a, client, d, 'contrat', '%s — tour %d (réponse AxiorHub)' % (nom, numero), sortie, 'contrat',
+                                         'Contrat — tour de négociation %d (modifications suivies)' % numero, 'tour', tid))
+    par_id = {x['id']: x for x in chgs}
+    lignes = []
+    for cid, x in avis.items():
+        ch = par_id[cid]
+        lignes.append([ch['clause'], _extrait(ch['avant'] or '—'), _extrait(ch['apres'] or '(supprimé)'), TN.LIBELLES[x['decision']],
+                       _extrait(x['texte_contre'], 600) if x['decision'] == 'contre' else '—', x['motif'] or '—', _risque(x['risque']), x['regle'] or '—'])
+    modifie = (['%d modification(s) de l’autre partie acceptée(s).' % len(bilan['acceptes'])] if bilan['acceptes'] else []) + \
+        (['%d refusée(s), texte rétabli en révision avec le motif en commentaire.' % len(bilan['refuses'])] if bilan['refuses'] else []) + \
+        (['%d contre-proposition(s) écrite(s) en révision.' % len(bilan['contre'])] if bilan['contre'] else []) + \
+        (['%d contre-proposition(s) laissée(s) en commentaire (paragraphe non révisable proprement).' % len(bilan['contre_en_commentaire'])]
+         if bilan['contre_en_commentaire'] else [])
+    a_decider = ['%s : %s' % (par_id[cid]['clause'], _extrait(par_id[cid]['apres'] or '(supprimé)', 160)) for cid in bilan['a_decider']] + \
+        [q['texte'] for q in questions]
+    blocs = [('mention', pb['mention']), ('p', 'Contrat revenu : %s (dossier %s) — tour %d ; %d changement(s) de l’autre partie (%s).'
+                                          % (PurePosixPath(c['chemin']).name, d['libelle'], numero, len(chgs),
+                                             ', '.join(sorted({x for ch in chgs for x in ch['auteurs']}))[:200])),
+             ('titre', 'Ce qui a été fait'), ('p', '\n'.join(modifie) or 'Aucune révision écrite.'),
+             ('titre', 'Ce qui reste à décider'), ('p', '\n'.join(a_decider) or 'Rien.'),
+             ('titre', 'Changements de l’autre partie'),
+             ('tableau', ['Clause', 'Notre texte', 'Proposé par l’autre partie', 'Avis', 'Contre-proposition', 'Motif (pour l’autre partie)', 'Risque',
+                          'Règle du playbook'], lignes)]
+    if limites:
+        blocs += [('titre', 'Limites'), ('p', '\n'.join(limites))]
+    blocs.append(('mention', 'Document interne au cabinet : la colonne « Règle du playbook » ne doit pas être transmise.'))
+    tableau = TD.document_simple('Tour de négociation %d — %s' % (numero, nom), blocs, entete='AxiorHub — document interne, à relire par l’avocat')
+    fichiers.append(_deposer_fichier(desk, a, client, d, 'contrat', '%s — tour %d, décisions' % (nom, numero), tableau, 'note',
+                                     'Tour de négociation (tableau des décisions)', 'tableau_tour', tid))
+    TN.inscrire(desk, d['id'], contrat, numero, a.compte, c['chemin'], fichiers[0]['chemin'],
+                [{'id': cid, 'decision': x['decision'], 'clause': par_id[cid]['clause']} for cid, x in avis.items()])
+    texte = ('Tour %d prêt : %d changement(s) de l’autre partie — %d accepté(s), %d refusé(s), %d contre-proposition(s), %d à décider.'
+             % (numero, len(chgs), len(bilan['acceptes']), len(bilan['refuses']), len(bilan['contre']) + len(bilan['contre_en_commentaire']),
+                len(bilan['a_decider'])))
+    question = next(({'genre': 'contrat', 'texte': q['texte']} for q in questions if q['determinante']), None) or \
+        next(({'genre': 'contrat', 'texte': q['texte']} for q in questions), None)
+    return {'fichiers': fichiers, 'points': [{'clause': l[0], 'actuel': l[1], 'proposition': l[4] if l[4] != '—' else l[2], 'motif': '%s — %s' % (l[3], l[5]),
+                                              'risque': l[6]} for l in lignes[:MAX_LISTE]],
+            'controles': [], 'playbook': {'source': pb['source'], 'titre': pb['titre'], 'mention': pb['mention'], 'droit': pb['droit'], 'contexte': pb['contexte']},
+            'modifications': len(bilan['refuses']) + len(bilan['contre']), 'commentaires': 0,
+            'recapitulatif': {'modifie': modifie, 'a_decider': a_decider}, 'manque': [], 'a_verifier': limites[:12], '_empreintes': [empreinte_lue],
+            'tour': {'numero': numero, 'changements': len(chgs), 'acceptes': len(bilan['acceptes']), 'refuses': len(bilan['refuses']),
+                     'contre': len(bilan['contre']) + len(bilan['contre_en_commentaire']), 'a_decider': len(bilan['a_decider'])},
+            'utilisees': [{'libelle': PurePosixPath(c['chemin']).name, 'genre': 'Contrat revenu (révisions de l’autre partie)'},
+                          {'libelle': pb['titre'], 'genre': 'Playbook'}] + ([{'libelle': 'Mémoire des négociations du dossier', 'genre': 'Mémoire'}] if memoire else []),
+            'cadre': libelle_cadre(None, 'acte_juridique', pb), 'question': question, 'message': texte,
+            'technique': {'changements': len(chgs), 'playbook': pb['version'], 'routage': B.resume(routage)}}
 
 
 def _risque(code):

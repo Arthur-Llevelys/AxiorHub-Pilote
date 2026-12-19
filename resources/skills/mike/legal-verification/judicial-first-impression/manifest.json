@@ -1,0 +1,44 @@
+{
+  "id": "builtin.mike.legal_verification.judicial_first_impression",
+  "name": "Première lecture d'un écrit par un juge",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Wieslaw Mazur / MateMatic Solutions",
+  "license": "MIT",
+  "description": "Évalue un écrit comme un juge pressé le lirait sans contexte : sujet apparent, confusions, forces, faiblesses, affirmations non prouvées, degré de conviction, éléments manquants.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [],
+  "situations": [
+    "Savoir comment un juge pressé lira mes conclusions",
+    "Repérer confusions et affirmations non prouvées du point de vue du magistrat"
+  ],
+  "auto_select_tags": [
+    "première impression du juge",
+    "regard du juge",
+    "lecture par le juge",
+    "point de vue du juge",
+    "judicial first impression",
+    "judge's first impression"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": true,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/legal-verification-pack/judicial-first-impression",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "legal-verification",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "judicial-first-impression",
+    "titre_origine": "Judicial First Impression",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Litigation",
+    "juridictions": "General",
+    "langue": "English",
+    "action": "revue"
+  }
+}

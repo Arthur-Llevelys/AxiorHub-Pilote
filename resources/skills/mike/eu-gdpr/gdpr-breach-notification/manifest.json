@@ -1,0 +1,46 @@
+{
+  "id": "builtin.mike.eu_gdpr.gdpr_breach_notification",
+  "name": "Notification d'une violation de données (RGPD)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Wieslaw Mazur / MateMatic Solutions",
+  "license": "MIT",
+  "description": "Art. 33-34 RGPD : qualification, risque pour les personnes, délai de 72 heures, information des personnes, projets de notification à l'autorité, d'information et d'inscription au registre.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [],
+  "situations": [
+    "Gérer une violation de données personnelles et le délai de 72 heures",
+    "Préparer la notification à la CNIL et l'information des personnes concernées"
+  ],
+  "auto_select_tags": [
+    "violation de données",
+    "violation de données personnelles",
+    "notification à la CNIL",
+    "article 33 RGPD",
+    "fuite de données personnelles",
+    "data breach",
+    "personal data breach",
+    "breach notification"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": true,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/eu-gdpr-pack/gdpr-breach-notification",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "eu-gdpr",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "gdpr-breach-notification",
+    "titre_origine": "GDPR Breach Notification",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Data Protection",
+    "juridictions": "European Union",
+    "langue": "English",
+    "action": "autre"
+  }
+}

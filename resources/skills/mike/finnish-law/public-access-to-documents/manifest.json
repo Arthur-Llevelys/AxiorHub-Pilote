@@ -1,0 +1,47 @@
+{
+  "id": "builtin.mike.finnish_law.public_access_to_documents",
+  "name": "Accès aux documents administratifs (Finlande)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Loi 621/1999 : principe de publicité, motifs de secret, communication partielle, délais de réponse et décisions de refus susceptibles de recours.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Demander la communication d'un document à une autorité finlandaise",
+    "Contester un refus d'accès fondé sur la loi finlandaise sur la publicité"
+  ],
+  "auto_select_tags": [
+    "julkisuuslaki",
+    "laki viranomaisten toiminnan julkisuudesta",
+    "asiakirjapyyntö",
+    "salassapitoperuste",
+    "tietopyyntö viranomaiselle",
+    "accès aux documents administratifs Finlande",
+    "publicité des documents Finlande"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/public-access-to-documents",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "public-access-to-documents",
+    "titre_origine": "Public Access to Documents",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Administrative Law",
+    "juridictions": "Finland",
+    "langue": "Finnish",
+    "action": "autre"
+  }
+}

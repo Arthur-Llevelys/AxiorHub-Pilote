@@ -1,0 +1,46 @@
+{
+  "id": "builtin.mike.german_liquidity_planning.kreditlinien_pruefen",
+  "name": "Examen des lignes de crédit (Allemagne)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Klotzkette",
+  "license": "MIT",
+  "description": "Analyse les lignes de crédit dans le plan de trésorerie au regard de l'InsO (§§ 17-19) ; indicateur de délais et de risques avec mesures immédiates.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "DE"
+  ],
+  "situations": [
+    "Examiner les lignes de crédit intégrées au plan de trésorerie d'une société allemande",
+    "Vérifier l'utilisation et la disponibilité des lignes au regard de l'InsO"
+  ],
+  "auto_select_tags": [
+    "Kreditlinien",
+    "Kreditlinien prüfen",
+    "Kontokorrentlinie",
+    "Kreditrahmen",
+    "lignes de crédit InsO",
+    "lignes de crédit allemandes"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/german-liquidity-planning-pack/kreditlinien-pruefen",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "german-liquidity-planning",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "kreditlinien-pruefen",
+    "titre_origine": "Kreditlinien Pruefen",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Insolvency and Restructuring",
+    "juridictions": "Germany",
+    "langue": "German",
+    "action": "revue"
+  }
+}

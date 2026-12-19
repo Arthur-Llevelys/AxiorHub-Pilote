@@ -161,6 +161,8 @@ def garde_http(client, methode, url, corps=None):
     config = _etat['config']
     if not config or getattr(client, 'local_only', False):
         return
+    from .bunker56126 import refuse_http
+    refuse_http(config, url)   # 5.6.126 (lot BK) : mode Bunker — rien ne sort hors de ce poste et des serveurs du cabinet
     state_dir = config.get('state_dir')
     hote = _hote_norme(url)[0]
     categorie = 'service_cabinet' if hote in services_prives(config) else 'externe'

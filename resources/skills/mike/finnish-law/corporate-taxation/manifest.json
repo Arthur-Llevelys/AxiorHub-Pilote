@@ -1,0 +1,48 @@
+{
+  "id": "builtin.mike.finnish_law.corporate_taxation",
+  "name": "Imposition des sociétés (Finlande)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Loi 360/1968 : imposabilité et déductibilité, contributions de groupe, prix de transfert, restructurations neutres, distributions dissimulées, abus, reports de pertes.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Analyser la déductibilité d'une charge pour une société imposable en Finlande",
+    "Examiner une contribution de groupe ou un prix de transfert en droit fiscal finlandais"
+  ],
+  "auto_select_tags": [
+    "elinkeinoverolaki",
+    "EVL",
+    "yhteisövero",
+    "konserniavustus",
+    "siirtohinnoittelu",
+    "peitelty osinko",
+    "impôt sur les sociétés Finlande",
+    "fiscalité des sociétés finlandaises"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/corporate-taxation",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "corporate-taxation",
+    "titre_origine": "Corporate Taxation",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Tax Law",
+    "juridictions": "Finland",
+    "langue": "Finnish",
+    "action": "autre"
+  }
+}

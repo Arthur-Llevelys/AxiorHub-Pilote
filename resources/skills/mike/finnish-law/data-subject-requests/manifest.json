@@ -1,0 +1,47 @@
+{
+  "id": "builtin.mike.finnish_law.data_subject_requests",
+  "name": "Demandes d'exercice des droits (RGPD, Finlande)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Traite une demande fondée sur les art. 15-22 RGPD et la loi finlandaise : droit invoqué, délais et exceptions, projet de réponse en finnois à relire.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Répondre à une demande d'accès ou d'effacement reçue par un responsable de traitement finlandais",
+    "Préparer en finnois la réponse à l'exercice de droits RGPD"
+  ],
+  "auto_select_tags": [
+    "rekisteröidyn oikeudet",
+    "rekisteröidyn pyyntö",
+    "tarkastusoikeus",
+    "poisto-oikeus",
+    "demande d'accès RGPD Finlande",
+    "droits des personnes RGPD Finlande",
+    "réponse demande RGPD en finnois"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/data-subject-requests",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "data-subject-requests",
+    "titre_origine": "Data Subject Requests",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Data Protection",
+    "juridictions": "Finland, European Union",
+    "langue": "Finnish",
+    "action": "redaction"
+  }
+}

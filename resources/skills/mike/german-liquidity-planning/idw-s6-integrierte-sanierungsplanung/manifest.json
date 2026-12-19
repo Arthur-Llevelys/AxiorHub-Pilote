@@ -1,0 +1,48 @@
+{
+  "id": "builtin.mike.german_liquidity_planning.idw_s6_integrierte_sanierungsplanung",
+  "name": "Plan de restructuration intégré IDW S6 (Allemagne)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Klotzkette",
+  "license": "MIT",
+  "description": "Prolonge le plan sur 13 semaines par un plan de restructuration intégré IDW S6 : demande de la banque, pronostic de continuité (§ 19 InsO), voie StaRUG, Schutzschirm ou plan d'insolvabilité.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "DE"
+  ],
+  "situations": [
+    "Construire un plan de restructuration intégré IDW S6 pour une société allemande",
+    "Répondre à la banque qui exige un concept de restructuration conforme à IDW S6"
+  ],
+  "auto_select_tags": [
+    "IDW S6",
+    "IDW S 6",
+    "Sanierungskonzept",
+    "Sanierungsplanung",
+    "integrierte Sanierungsplanung",
+    "StaRUG",
+    "plan de restructuration IDW S6",
+    "concept de restructuration allemand"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/german-liquidity-planning-pack/idw-s6-integrierte-sanierungsplanung",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "german-liquidity-planning",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "idw-s6-integrierte-sanierungsplanung",
+    "titre_origine": "Idw S6 Integrierte Sanierungsplanung",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Insolvency and Restructuring",
+    "juridictions": "Germany",
+    "langue": "German",
+    "action": "autre"
+  }
+}

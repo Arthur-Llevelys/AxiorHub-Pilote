@@ -1,0 +1,82 @@
+[
+ {
+  "libelle": "Employer",
+  "consigne": "Who is the employer under this agreement? State the full legal name and jurisdiction of incorporation or establishment.",
+  "format": "text"
+ },
+ {
+  "libelle": "Employee",
+  "consigne": "Who is the employee under this agreement? State their full name and, if provided, their address or location.",
+  "format": "text"
+ },
+ {
+  "libelle": "Date",
+  "consigne": "What is the date of this employment agreement? If a commencement date or start date differs from the signing date, state both.",
+  "format": "date"
+ },
+ {
+  "libelle": "Title",
+  "consigne": "What is the employee's job title or position as stated in this agreement? If a reporting line is specified, include it.",
+  "format": "text"
+ },
+ {
+  "libelle": "Compensation",
+  "consigne": "What is the employee's compensation under this agreement? State the base salary or wage, the currency, and the payment frequency (e.g. monthly, bi-weekly). Include any guaranteed bonus, commission, or other fixed remuneration elements.",
+  "format": "text"
+ },
+ {
+  "libelle": "Full Time / Part Time",
+  "consigne": "Is this a full-time or part-time position? If part-time, state the number of days or hours per week where specified.",
+  "format": "text"
+ },
+ {
+  "libelle": "Independent Contractor?",
+  "consigne": "Does the agreement characterise the worker as an independent contractor rather than an employee? Answer Yes if the agreement uses contractor, consultant, or self-employed language. Note any provisions that address the nature of the relationship.",
+  "format": "text"
+ },
+ {
+  "libelle": "Benefits",
+  "consigne": "What benefits are the employee entitled to under this agreement? List each benefit (e.g. health insurance, pension/retirement contributions, life assurance, car allowance, share options, expense reimbursement). Note any eligibility conditions or limits.",
+  "format": "bulleted_list"
+ },
+ {
+  "libelle": "Notice Period (Employer to Employee)",
+  "consigne": "What notice must the employer give to terminate the employee's employment (other than for cause)? State the notice period and any provisions for payment in lieu of notice.",
+  "format": "text"
+ },
+ {
+  "libelle": "Notice Period (Employee to Employer)",
+  "consigne": "What notice must the employee give to resign? State the notice period and any provisions for payment in lieu of notice or garden leave.",
+  "format": "text"
+ },
+ {
+  "libelle": "Overtime",
+  "consigne": "What provisions apply to overtime? Is the employee eligible for overtime pay, and if so at what rate? Or does the agreement state that the salary is inclusive of any overtime? Note any opt-out of statutory working time limits.",
+  "format": "text"
+ },
+ {
+  "libelle": "Working Hours",
+  "consigne": "What working hours are specified in this agreement? State the normal hours of work, any flexibility provisions, and whether the employee is expected to work additional hours as required.",
+  "format": "text"
+ },
+ {
+  "libelle": "Variation",
+  "consigne": "What provisions govern variation of the terms of this agreement? Can the employer unilaterally vary terms, or is the employee's consent required? Note any specific terms that are stated to be variable without consent.",
+  "format": "text"
+ },
+ {
+  "libelle": "Intellectual Property Assignment",
+  "consigne": "What intellectual property assignment provisions are included? Does the employee assign to the employer all IP created in the course of employment? Are there any carve-outs for pre-existing IP or inventions created outside working hours? Note any moral rights waiver.",
+  "format": "text"
+ },
+ {
+  "libelle": "Grounds for Termination",
+  "consigne": "What grounds for summary dismissal or termination for cause are set out in the agreement? List each ground (e.g. gross misconduct, breach of confidentiality, insolvency, criminal conviction). Note whether summary dismissal is without notice or payment in lieu.",
+  "format": "bulleted_list"
+ },
+ {
+  "libelle": "Annual Leave Entitlement",
+  "consigne": "What is the employee's annual leave entitlement? State the number of days (or weeks) per year, whether this is inclusive of or in addition to public holidays, and any provisions for accrual, carry-over, or payment of untaken leave on termination.",
+  "format": "text"
+ }
+]

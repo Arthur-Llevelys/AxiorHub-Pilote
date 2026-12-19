@@ -67,7 +67,7 @@ class B1AdresseAvecP(Web):
 PAGES_SANS_ICONE = {   # pages qui ne sont jamais une fenêtre : cadres, exports, page d'Apache (moteur arrêté), démo publique
     'craft56109.py', 'wordcraft56108.py', 'lecteur56106.py', 'livrables_apercu5689.py', 'volet56101.py', 'office5636.py', 'nextcloud5637.py',
     'exapp5642.py', 'export56108.py', 'demo_hote56107.py', 'web.py',
-    'conversion56118.py', 'export_actes56122.py'}   # conversion56118 : document HTML produit par une conversion (fichier exporté, jamais une page de l'application)   # export_actes56122 : sommaire des actes rangé dans l'archive d'export   # web.py : page enrichie par ui_helpers.enhance (icône ajoutée là)
+    'conversion56118.py', 'export_actes56122.py', 'onlyoffice56126.py'}   # onlyoffice56126 : page du panneau, dans l'éditeur (paquet du plugin), jamais une page de l'application   # conversion56118 : document HTML produit par une conversion (fichier exporté, jamais une page de l'application)   # export_actes56122 : sommaire des actes rangé dans l'archive d'export   # web.py : page enrichie par ui_helpers.enhance (icône ajoutée là)
 
 
 class B2Icone(Web):

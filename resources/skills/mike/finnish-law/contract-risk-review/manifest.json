@@ -1,0 +1,47 @@
+{
+  "id": "builtin.mike.finnish_law.contract_risk_review",
+  "name": "Revue des risques d'un contrat clause par clause (Finlande)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Classement vert / orange / rouge : clauses déséquilibrées ou abusives, plafonds de responsabilité, conflits avec le droit impératif, propositions de modification.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Relire clause par clause un contrat soumis au droit finlandais et classer les risques",
+    "Repérer les clauses déséquilibrées d'un contrat finlandais et proposer des modifications"
+  ],
+  "auto_select_tags": [
+    "revue des risques contrat finlandais",
+    "clauses abusives droit finlandais",
+    "analyse clause par clause finlandaise",
+    "sopimuksen riskiarvio",
+    "sopimusriskikatselmus",
+    "kohtuuton sopimusehto",
+    "oikeustoimilaki"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/contract-risk-review",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "contract-risk-review",
+    "titre_origine": "Contract Risk Review",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Contract Law",
+    "juridictions": "Finland",
+    "langue": "Finnish",
+    "action": "revue"
+  }
+}

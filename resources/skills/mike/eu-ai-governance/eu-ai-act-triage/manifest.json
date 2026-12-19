@@ -1,0 +1,47 @@
+{
+  "id": "builtin.mike.eu_ai_governance.eu_ai_act_triage",
+  "name": "Qualification d'un système au regard du règlement sur l'IA (AI Act)",
+  "version": "1.1.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Wieslaw Mazur / MateMatic Solutions",
+  "license": "MIT",
+  "description": "Huit questions (règlement 2024/1689) : système d'IA, pratique interdite, haut risque, IA à usage général, transparence, rôle de l'opérateur, obligations datées ; fiche de décision.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [],
+  "situations": [
+    "Qualifier un système d'IA au regard du règlement européen sur l'IA",
+    "Savoir si un outil relève du haut risque ou d'une pratique interdite et quelles obligations s'appliquent"
+  ],
+  "auto_select_tags": [
+    "AI Act",
+    "règlement sur l'IA",
+    "règlement européen sur l'intelligence artificielle",
+    "RIA",
+    "IA à haut risque",
+    "système d'IA à haut risque",
+    "EU AI Act",
+    "Artificial Intelligence Act",
+    "IA à usage général"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": true,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/eu-ai-governance-pack/eu-ai-act-triage",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "eu-ai-governance",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "eu-ai-act-triage",
+    "titre_origine": "EU AI Act Triage",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "AI Governance",
+    "juridictions": "European Union",
+    "langue": "English",
+    "action": "autre"
+  }
+}

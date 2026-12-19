@@ -1,0 +1,47 @@
+{
+  "id": "builtin.mike.finnish_law.corporate_governance",
+  "name": "Constitution et gouvernance d'une société par actions (Finlande)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Loi 624/2006 : statuts, assemblées et conseil, procès-verbaux, distributions avec tests de bilan et de solvabilité, responsabilité des dirigeants, protection des minoritaires.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Rédiger les statuts ou le procès-verbal d'une société par actions finlandaise",
+    "Vérifier une distribution de dividendes au regard des tests de solvabilité finlandais",
+    "Analyser la responsabilité des dirigeants d'un osakeyhtiö"
+  ],
+  "auto_select_tags": [
+    "osakeyhtiölaki",
+    "yhtiöjärjestys",
+    "yhtiökokous",
+    "hallituksen pöytäkirja",
+    "société par actions finlandaise",
+    "varojenjako maksukykytesti"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/corporate-governance",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "corporate-governance",
+    "titre_origine": "Corporate Governance",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Corporate Law",
+    "juridictions": "Finland",
+    "langue": "Finnish",
+    "action": "redaction"
+  }
+}

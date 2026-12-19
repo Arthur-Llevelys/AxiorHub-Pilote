@@ -1,0 +1,45 @@
+{
+  "id": "builtin.mike.eu_gdpr.gdpr_records_of_processing",
+  "name": "Registre des activités de traitement (RGPD, art. 30)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Wieslaw Mazur / MateMatic Solutions",
+  "license": "MIT",
+  "description": "Établit et contrôle les registres du responsable et du sous-traitant avec toutes les mentions obligatoires, signale les traitements appelant une AIPD et teste l'exemption de l'art. 30(5).",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [],
+  "situations": [
+    "Établir ou mettre à jour le registre des activités de traitement d'un client",
+    "Contrôler qu'un registre RGPD contient toutes les mentions obligatoires"
+  ],
+  "auto_select_tags": [
+    "registre des traitements",
+    "registre des activités de traitement",
+    "registre RGPD",
+    "article 30 RGPD",
+    "ROPA",
+    "records of processing",
+    "record of processing activities"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": true,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/eu-gdpr-pack/gdpr-records-of-processing",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "eu-gdpr",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "gdpr-records-of-processing",
+    "titre_origine": "GDPR Records of Processing",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Data Protection",
+    "juridictions": "European Union",
+    "langue": "English",
+    "action": "redaction"
+  }
+}

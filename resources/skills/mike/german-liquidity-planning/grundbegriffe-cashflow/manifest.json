@@ -1,0 +1,46 @@
+{
+  "id": "builtin.mike.german_liquidity_planning.grundbegriffe_cashflow",
+  "name": "Notions de base de la planification de trésorerie (Allemagne)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Klotzkette",
+  "license": "MIT",
+  "description": "Pose les notions de la planification de trésorerie en droit de l'insolvabilité (dettes exigibles, liquidités, taux de couverture, écart) ; indicateur de délais et de risques.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "DE"
+  ],
+  "situations": [
+    "Expliquer les notions de base de la planification de trésorerie en droit allemand de l'insolvabilité",
+    "Clarifier dettes exigibles, liquidités, taux de couverture et écart selon l'InsO"
+  ],
+  "auto_select_tags": [
+    "Grundbegriffe Cashflow",
+    "Grundbegriffe Liquiditätsplanung",
+    "Liquiditätslücke",
+    "Deckungsgrad",
+    "Liquiditätsquote",
+    "notions de trésorerie InsO"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/german-liquidity-planning-pack/grundbegriffe-cashflow",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "german-liquidity-planning",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "grundbegriffe-cashflow",
+    "titre_origine": "Grundbegriffe Cashflow",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Insolvency and Restructuring",
+    "juridictions": "Germany",
+    "langue": "German",
+    "action": "autre"
+  }
+}

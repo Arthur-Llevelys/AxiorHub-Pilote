@@ -6,7 +6,10 @@ ou Collabora montrent et permettent d'accepter ou de refuser :
 - insertion d'un ou plusieurs paragraphes après un paragraphe (``w:ins`` sur les passages et sur la marque de paragraphe) ;
 - remplacement d'un extrait (ancien texte en ``w:del``/``w:delText``, nouveau en ``w:ins``) — seulement dans un paragraphe simple (sans
   lien, champ, contrôle de contenu ni révision déjà présente) ; sinon refus lisible, jamais une écriture approximative ;
-- commentaire rattaché à un paragraphe (partie ``word/comments.xml`` créée au besoin, relation et type déclarés).
+- commentaire rattaché à un paragraphe (partie ``word/comments.xml`` créée au besoin, relation et type déclarés) ;
+- 5.6.126 (lot WR) : révision d'un paragraphe entier au plus juste (``revise_paragraph``) : seule la portion qui change est écrite
+  (``ecart``), les passages touchés sont coupés et gardent leur mise en forme ; un passage qui contient autre chose que du texte refuse
+  (``revisable``), et la proposition devient alors un commentaire. Un commentaire peut porter son auteur (note interne ou motif).
 Le XML est modifié comme du texte, à l'endroit exact du paragraphe visé : tout le reste du fichier (styles, numérotation, en-têtes, images,
 autres parties de l'archive) est recopié à l'identique. Le résultat est relu (XML bien formé) avant d'être rendu.
 """
@@ -162,6 +165,107 @@ def _remplacer(px, attendu, nouveau, rev, auteur, date):
             + px[fin:])
 
 
+# ---------------------------------------------------------------------------------------- 5.6.126 (lot WR) : révision au plus juste
+_RUN = re.compile(r'<w:r(?:\s[^>]*)?>(?:(?!</w:r>).)*</w:r>', re.S)
+_RUN_SIMPLE = re.compile(r'<w:r(?:\s[^>]*)?>\s*(<w:rPr>(?:(?!</w:rPr>).)*</w:rPr>|<w:rPr/>)?\s*(?:<w:lastRenderedPageBreak/>\s*)?'
+                         r'(?:<w:t(?:\s[^>]*)?>([^<]*)</w:t>)?\s*</w:r>', re.S)
+_MOTS = re.compile(r'\s+|\w+|[^\w\s]', re.U)
+
+
+def ecart(ancien, nouveau):
+    """(début, fin, texte nouveau) : la plus petite portion de ``ancien`` (en caractères, découpée aux mots) à remplacer par ``texte nouveau``
+    pour obtenir ``nouveau`` ; préfixe et suffixe communs gardés tels quels. ``None`` si les deux textes sont identiques. Une simple insertion
+    rend une portion vide (``début == fin``) : rien n'est supprimé."""
+    a, b = _MOTS.findall(ancien), _MOTS.findall(nouveau)
+    if ''.join(a) != ancien or ''.join(b) != nouveau:
+        return None
+    if a == b:
+        return None
+    i = 0
+    while i < len(a) and i < len(b) and a[i] == b[i]:
+        i += 1
+    j = 0
+    while j < len(a) - i and j < len(b) - i and a[len(a) - 1 - j] == b[len(b) - 1 - j]:
+        j += 1
+    debut = len(''.join(a[:i]))
+    fin = len(ancien) - len(''.join(a[len(a) - j:])) if j else len(ancien)
+    return debut, fin, ''.join(b[i:len(b) - j])
+
+
+def _passages(px):
+    """Passages (``w:r``) de premier niveau du paragraphe : position, propriétés, texte, et s'ils sont réécrivables (texte seul)."""
+    out, pos = [], 0
+    for m in _RUN.finditer(px):
+        simple = _RUN_SIMPLE.fullmatch(m.group(0))
+        texte = ''.join(x['texte'] for x in _segments(m.group(0)))
+        out.append({'debut': m.start(), 'fin': m.end(), 'rpr': (simple.group(1) or '') if simple else '', 'simple': bool(simple),
+                    'texte': texte, 'pos': pos})
+        pos += len(texte)
+    return out
+
+
+def revisable(paragraphe, nouveau):
+    """Vrai si ``nouveau`` peut remplacer le texte du paragraphe par une révision propre : paragraphe simple, écart trouvé, et chaque passage
+    touché ne contient que du texte (pas de tabulation, saut, champ ni image) — sinon la proposition devient un commentaire."""
+    if not paragraphe.get('simple'):
+        return False
+    e = ecart(paragraphe['texte'], nouveau)
+    if e is None:
+        return False
+    runs = _passages(paragraphe['xml'])
+    if ''.join(r['texte'] for r in runs) != paragraphe['texte']:
+        return False
+    touches = _touches(runs, e[0], e[1])
+    return bool(touches) and all(r['simple'] for r in touches)
+
+
+def _touches(runs, debut, fin):
+    """Passages touchés par la portion [début, fin) ; pour une insertion pure, le passage qui contient le point d'insertion (fin du passage
+    précédent de préférence, pour reprendre la mise en forme du texte qui précède)."""
+    if debut < fin:
+        return [r for r in runs if r['pos'] < fin and r['pos'] + len(r['texte']) > debut]
+    avec = [r for r in runs if r['texte'] and r['pos'] < debut <= r['pos'] + len(r['texte'])]
+    if not avec and debut == 0:
+        avec = [r for r in runs if r['texte']][:1]
+    return avec[:1]
+
+
+def _reviser(px, ancien_texte, nouveau, rev, auteur, date):
+    """Remplace dans le paragraphe la seule portion qui change (``ecart``) : les passages touchés sont coupés, la partie retirée passe en
+    ``w:del`` avec SA mise en forme, le texte nouveau en ``w:ins`` avec la mise en forme du premier passage touché ; tout le reste du
+    paragraphe (autres passages, signets, marques) est recopié à l'identique."""
+    e = ecart(ancien_texte, nouveau)
+    if e is None:
+        raise Stop('texte_change')
+    debut, fin, ajout = e
+    runs = _passages(px)
+    if ''.join(r['texte'] for r in runs) != ancien_texte:
+        raise Stop('texte_change')
+    touches = _touches(runs, debut, fin)
+    if not touches or not all(r['simple'] for r in touches):
+        raise Stop('paragraphe_complexe')
+    run = lambda rpr, t: '<w:r>%s<w:t xml:space="preserve">%s</w:t></w:r>' % (rpr, _esc(t)) if t else ''
+    insertion = lambda: ('<w:ins w:id="%d" w:author="%s" w:date="%s"><w:r>%s<w:t xml:space="preserve">%s</w:t></w:r></w:ins>'
+                         % (rev(), _esc(auteur), date, touches[0]['rpr'], _esc(ajout))) if ajout else ''
+    if debut == fin:      # insertion pure : le passage est coupé au point d'insertion, rien n'est supprimé
+        r = touches[0]
+        a = debut - r['pos']
+        return px[:r['debut']] + run(r['rpr'], r['texte'][:a]) + insertion() + run(r['rpr'], r['texte'][a:]) + px[r['fin']:]
+    morceaux = [px[:touches[0]['debut']]]
+    for k, r in enumerate(touches):
+        a, b = max(debut - r['pos'], 0), min(fin - r['pos'], len(r['texte']))
+        if k:
+            morceaux.append(px[touches[k - 1]['fin']:r['debut']])
+        morceaux.append(run(r['rpr'], r['texte'][:a]))
+        morceaux.append('<w:del w:id="%d" w:author="%s" w:date="%s"><w:r>%s<w:delText xml:space="preserve">%s</w:delText></w:r></w:del>'
+                        % (rev(), _esc(auteur), date, r['rpr'], _esc(r['texte'][a:b])))
+        if k == len(touches) - 1:
+            morceaux.append(insertion())
+            morceaux.append(run(r['rpr'], r['texte'][b:]))
+    morceaux.append(px[touches[-1]['fin']:])
+    return ''.join(morceaux)
+
+
 def _commenter(px, cid):
     ppr = re.search(r'<w:pPr>.*?</w:pPr>|<w:pPr/>', px, re.S)
     ouverture = re.match(r'<w:p\b[^>]*>', px)
@@ -203,6 +307,12 @@ def appliquer(raw, operations, auteur=AUTEUR, quand=None, suivi=True):
             if not attendu or p['texte'].count(attendu) != 1:
                 raise Stop('texte_change')
             cible[0] = _remplacer(cible[0], attendu, texte, rev, auteur, date)
+        elif action == 'revise_paragraph':   # 5.6.126 (lot WR) : paragraphe entier attendu, nouveau texte complet ; seul l'écart est écrit
+            if p['texte'] != attendu or cible[0] != p['xml']:
+                raise Stop('texte_change')
+            if not revisable(p, texte):
+                raise Stop('paragraphe_complexe')
+            cible[0] = _reviser(cible[0], attendu, texte, rev, op.get('author') or auteur, date)
         elif action in ('insert_after_block', 'add_comment'):
             if p['texte'] != attendu:
                 raise Stop('texte_change')
@@ -213,8 +323,9 @@ def appliquer(raw, operations, auteur=AUTEUR, quand=None, suivi=True):
             else:
                 cid = rev()
                 cible[0] = _commenter(cible[0], cid)
-                nouveaux_commentaires.append('<w:comment w:id="%d" w:author="%s" w:date="%s" w:initials="IA"><w:p><w:r><w:t xml:space="preserve">%s</w:t></w:r></w:p></w:comment>'
-                                             % (cid, _esc(auteur), date, _esc(texte)))
+                lignes = ''.join('<w:p><w:r><w:t xml:space="preserve">%s</w:t></w:r></w:p>' % _esc(x) for x in texte.split('\n'))   # 5.6.126 : plusieurs lignes
+                nouveaux_commentaires.append('<w:comment w:id="%d" w:author="%s" w:date="%s" w:initials="IA">%s</w:comment>'
+                                             % (cid, _esc(op.get('author') or auteur), date, lignes))
         else:
             raise Stop('commande_invalide')
     morceaux, pos = [], 0
@@ -251,7 +362,7 @@ def appliquer(raw, operations, auteur=AUTEUR, quand=None, suivi=True):
             if nom not in z.namelist():
                 dest.writestr(nom, parties[nom])
     resultat = out.getvalue()
-    if suivi and any(op.get('action') in ('replace_text', 'insert_after_block') for op in operations):
+    if suivi and any(op.get('action') in ('replace_text', 'insert_after_block', 'revise_paragraph') for op in operations):
         try:
             resultat = activer_suivi(resultat)
         except Stop as ex:

@@ -155,7 +155,7 @@ def petit_modele(modele=None, cfg=None, desk=None):
 # 5.6.108 (lot R, demande du cabinet du 19/11) : barrière des références proposée aussi aux grands modèles, par un réglage distinct du
 # réglage « petit modèle » (qui garde son rôle : version courte, recherche par le programme, besoins au lieu d'outils).
 SETTING_BARRIERE = 'references56108:barriere'
-BARRIERE_DEFAUT = 'locaux'   # décision du cabinet du 19/11 : tous les modèles locaux ; les fournisseurs d'API seulement sur choix explicite
+BARRIERE_DEFAUT = 'tous'     # 5.6.126 (lot TV) : tous les modèles, fournisseurs d'API compris (avant : modèles locaux seulement, décision du 19/11)
 BARRIERES = {'petits': 'Petits modèles seulement', 'locaux': 'Tous les modèles locaux', 'tous': 'Tous les modèles, y compris les fournisseurs d’API'}
 
 

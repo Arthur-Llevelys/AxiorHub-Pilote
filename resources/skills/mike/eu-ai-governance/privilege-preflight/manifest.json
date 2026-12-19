@@ -1,0 +1,45 @@
+{
+  "id": "builtin.mike.eu_ai_governance.privilege_preflight",
+  "name": "Contrôle du secret professionnel avant envoi à une IA externe",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Wieslaw Mazur / MateMatic Solutions",
+  "license": "MIT",
+  "description": "Avant l'envoi d'un contenu juridique à un outil d'IA en ligne, note cinq facteurs de risque et rend un avis SÛR / PRUDENCE / STOP, avec une version caviardée lorsque cela suffit.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [],
+  "situations": [
+    "Vérifier qu'un contenu peut être envoyé à un outil d'IA en ligne sans compromettre le secret professionnel",
+    "Obtenir une version caviardée d'une pièce avant de la soumettre à une IA externe"
+  ],
+  "auto_select_tags": [
+    "secret professionnel et IA",
+    "envoi à une IA externe",
+    "IA externe",
+    "caviarder avant envoi",
+    "privilege preflight",
+    "attorney-client privilege AI",
+    "privilege check AI"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": true,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/eu-ai-governance-pack/privilege-preflight",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "eu-ai-governance",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "privilege-preflight",
+    "titre_origine": "Privilege Preflight",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Professional Responsibility",
+    "juridictions": "European Union, General",
+    "langue": "English",
+    "action": "autre"
+  }
+}

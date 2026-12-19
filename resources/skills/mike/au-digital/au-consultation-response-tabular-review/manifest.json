@@ -1,0 +1,47 @@
+{
+  "id": "builtin.mike.au_digital.au_consultation_response_tabular_review",
+  "name": "Tableau de revue — réponses aux consultations publiques (Australie)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Si Han Xu",
+  "license": "MIT",
+  "description": "Prépare et relit des réponses aux consultations des autorités de régulation et du gouvernement australiens, soumises à validation humaine.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "AU"
+  ],
+  "situations": [
+    "Préparer la réponse d'un client à une consultation publique d'un régulateur australien",
+    "Relire un projet de contribution destiné au gouvernement australien"
+  ],
+  "auto_select_tags": [
+    "consultation australienne",
+    "consultation publique en Australie",
+    "réponse à une consultation australienne",
+    "Australian consultation response",
+    "Australian government consultation",
+    "submission to Australian regulator"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/tabular-review-workflows/au-digital-pack/au-consultation-response-tabular-review",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "au-digital",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "au-consultation-response-tabular-review",
+    "titre_origine": "AU Consultation Response Tabular Review",
+    "type": "tabular",
+    "disponibilite": "add-on",
+    "pratique": "Regulatory",
+    "juridictions": "Australia",
+    "langue": "English",
+    "action": "redaction"
+  },
+  "revue": "colonnes.json"
+}

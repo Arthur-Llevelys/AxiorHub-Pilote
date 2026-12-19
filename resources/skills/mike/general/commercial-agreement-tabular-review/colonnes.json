@@ -1,0 +1,92 @@
+[
+ {
+  "libelle": "Parties",
+  "consigne": "Identify all parties to this agreement. For each party state their full legal name, jurisdiction of incorporation (if stated), and their role in the agreement (e.g. supplier, customer, licensor).",
+  "format": "bulleted_list"
+ },
+ {
+  "libelle": "Scope of Work",
+  "consigne": "Summarise the scope of work or services to be provided under this agreement. What are the key deliverables, obligations, or services? Identify any limitations or exclusions to the scope.",
+  "format": "text"
+ },
+ {
+  "libelle": "Amends Earlier Agreement",
+  "consigne": "Does this agreement amend, restate, supplement, or replace an earlier agreement? If yes, identify the earlier agreement by name and date.",
+  "format": "text"
+ },
+ {
+  "libelle": "Effective Date",
+  "consigne": "What is the effective date or commencement date of this agreement? If no explicit date is stated, note when it is deemed to take effect.",
+  "format": "date"
+ },
+ {
+  "libelle": "Term",
+  "consigne": "What is the duration or term of this agreement? State the initial term length and any conditions that affect the duration.",
+  "format": "text"
+ },
+ {
+  "libelle": "Renewal",
+  "consigne": "What renewal provisions apply? Specify whether renewal is automatic or requires notice, the renewal period, and any conditions or notice periods required to prevent automatic renewal.",
+  "format": "text"
+ },
+ {
+  "libelle": "Pricing",
+  "consigne": "What is the pricing structure under this agreement? Identify all fees, rates, charges, and payment terms including currency, payment schedule, and invoicing requirements.",
+  "format": "text"
+ },
+ {
+  "libelle": "Price Adjustments",
+  "consigne": "Are there any price adjustment mechanisms in this agreement? Identify any indexation, CPI/RPI linkage, benchmarking, volume-based adjustments, or other mechanisms that allow prices to change over the term.",
+  "format": "text"
+ },
+ {
+  "libelle": "Penalties for Late Payment",
+  "consigne": "What penalties or consequences apply for late payment? Include any interest rates on overdue amounts, suspension rights, or other remedies available to the payee.",
+  "format": "text"
+ },
+ {
+  "libelle": "Estimated Contract Value",
+  "consigne": "What is the total estimated or stated contract value? If no single figure is given, calculate or estimate based on stated rates and term. State the currency and any assumptions made.",
+  "format": "text"
+ },
+ {
+  "libelle": "Limitation of Liability",
+  "consigne": "What limitations of liability apply? Identify any caps on liability (including how they are calculated), exclusions of consequential or indirect loss, and any carve-outs from the cap (e.g. fraud, death, IP infringement).",
+  "format": "text"
+ },
+ {
+  "libelle": "IP Ownership and Licensing",
+  "consigne": "How is intellectual property ownership and licensing addressed? Identify who owns pre-existing IP, who owns newly created IP, and what licences are granted to each party. Note any restrictions on use.",
+  "format": "text"
+ },
+ {
+  "libelle": "Change of Control",
+  "consigne": "Is there a change of control provision? If so, describe what constitutes a change of control, whether consent is required, and what rights (e.g. termination, assignment) are triggered.",
+  "format": "text"
+ },
+ {
+  "libelle": "Force Majeure",
+  "consigne": "Summarise the force majeure clause. What events qualify, what obligations are suspended, how long must the event persist before termination is permitted, and what notice is required?",
+  "format": "text"
+ },
+ {
+  "libelle": "Termination Rights",
+  "consigne": "What are the termination rights of each party? Identify termination for convenience (including notice period), termination for cause (including cure periods), and the consequences of termination (e.g. payment obligations, survival of terms).",
+  "format": "text"
+ },
+ {
+  "libelle": "Liquidated Damages",
+  "consigne": "Are there any liquidated damages provisions? If so, identify what triggers them, the applicable rate or formula, any cap on aggregate liquidated damages, and whether they are the exclusive remedy.",
+  "format": "text"
+ },
+ {
+  "libelle": "Governing Law",
+  "consigne": "What governing law applies to this agreement? State the jurisdiction and any specific legal system referenced.",
+  "format": "text"
+ },
+ {
+  "libelle": "Dispute Resolution",
+  "consigne": "How are disputes resolved under this agreement? Identify whether disputes go to litigation or arbitration, the chosen forum or seat, any escalation or mediation steps required before formal proceedings, and the language of proceedings.",
+  "format": "text"
+ }
+]

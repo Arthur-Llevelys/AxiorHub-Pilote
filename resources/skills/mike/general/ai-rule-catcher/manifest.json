@@ -1,0 +1,47 @@
+{
+  "id": "builtin.mike.general.ai_rule_catcher",
+  "name": "Règles sur l'IA générative applicables à un acte (États-Unis)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Lee Czocher",
+  "license": "MIT",
+  "description": "Tableau daté et sourcé des règles d'usage de l'IA générative (déclaration, certification, vérification) qui s'imposent à un acte : niveau légal, juridiction, juge, greffe ou barreau.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "US"
+  ],
+  "situations": [
+    "Identifier les règles américaines sur l'usage de l'IA générative applicables à un acte de procédure",
+    "Vérifier si un juge fédéral américain exige une déclaration ou certification d'usage de l'IA"
+  ],
+  "auto_select_tags": [
+    "règles américaines sur l'IA",
+    "déclaration d'usage de l'IA aux États-Unis",
+    "certification IA américaine",
+    "AI disclosure rule",
+    "AI standing order",
+    "generative AI certification",
+    "AI rule catcher"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": true,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/ai-rule-catcher",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "general",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "ai-rule-catcher",
+    "titre_origine": "AI Rule Catcher",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Litigation",
+    "juridictions": "United States",
+    "langue": "English",
+    "action": "autre"
+  }
+}

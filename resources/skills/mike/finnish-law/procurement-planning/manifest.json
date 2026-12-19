@@ -1,0 +1,48 @@
+{
+  "id": "builtin.mike.finnish_law.procurement_planning",
+  "name": "Préparation d'un marché public (Finlande)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Loi 1397/2016 : champ d'application, valeur estimée et seuils, consultation du marché, choix de la procédure et cas de gré à gré, avis et calendrier dans Hilma.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Préparer un marché public d'un acheteur finlandais et choisir la procédure",
+    "Vérifier les seuils et la publication dans Hilma"
+  ],
+  "auto_select_tags": [
+    "hankintalaki",
+    "hankintalain soveltamisala",
+    "kynnysarvot hankinta",
+    "Hilma",
+    "markkinavuoropuhelu",
+    "suorahankinta",
+    "préparation marché public Finlande",
+    "procédure de passation finlandaise"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/procurement-planning",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "procurement-planning",
+    "titre_origine": "Procurement Planning",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Public Procurement",
+    "juridictions": "Finland",
+    "langue": "Finnish",
+    "action": "autre"
+  }
+}

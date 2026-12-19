@@ -1,0 +1,46 @@
+{
+  "id": "builtin.mike.finnish_law.shareholders_agreement",
+  "name": "Rédiger ou relire un pacte d'associés (Finlande)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Décisions et composition du conseil, restrictions de cession, sortie forcée et conjointe, acquisition progressive et départ, non-concurrence, blocage, classement des risques.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Rédiger un pacte d'associés pour une société finlandaise",
+    "Relire les clauses de sortie et de blocage d'un osakassopimus"
+  ],
+  "auto_select_tags": [
+    "osakassopimus",
+    "pacte d'associés finlandais",
+    "pacte d'actionnaires Finlande",
+    "myötämyyntioikeus",
+    "myötämyyntivelvollisuus",
+    "lunastuslauseke"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/shareholders-agreement",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "shareholders-agreement",
+    "titre_origine": "Shareholders Agreement",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Corporate Law",
+    "juridictions": "Finland",
+    "langue": "Finnish",
+    "action": "redaction"
+  }
+}

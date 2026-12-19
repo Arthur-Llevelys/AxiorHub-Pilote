@@ -1,0 +1,44 @@
+{
+  "id": "builtin.mike.general.change_of_control_tabular_review",
+  "name": "Tableau de revue — clauses de changement de contrôle",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Open Legal Products",
+  "license": "MIT",
+  "description": "Audit (due diligence) des clauses de changement de contrôle dans les documents sélectionnés.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [],
+  "situations": [
+    "Repérer les clauses de changement de contrôle dans les contrats d'une cible",
+    "Préparer le tableau de due diligence des contrats affectés par une cession"
+  ],
+  "auto_select_tags": [
+    "changement de contrôle",
+    "clause de changement de contrôle",
+    "clauses de changement de contrôle",
+    "change of control",
+    "change-of-control"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": true,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/tabular-review-workflows/change-of-control-tabular-review",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "general",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "change-of-control-tabular-review",
+    "titre_origine": "Change of Control Tabular Review",
+    "type": "tabular",
+    "disponibilite": "system",
+    "pratique": "Corporate",
+    "juridictions": "General",
+    "langue": "English",
+    "action": "revue"
+  },
+  "revue": "colonnes.json"
+}

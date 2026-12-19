@@ -1,0 +1,43 @@
+{
+  "id": "builtin.mike.general.employment_agreement_review",
+  "name": "Revue d'un contrat de travail",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Open Legal Products",
+  "license": "MIT",
+  "description": "Revue complète, sous forme de tableau, du contrat de travail fourni, du point de vue de la partie représentée.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [],
+  "situations": [
+    "Relire un contrat de travail pour l'employeur ou le salarié",
+    "Analyser rémunération, non-concurrence et rupture d'un contrat de travail"
+  ],
+  "auto_select_tags": [
+    "contrat de travail",
+    "contrat d'embauche",
+    "employment agreement",
+    "employment contract",
+    "offer letter"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": true,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/employment-agreement-review",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "general",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "employment-agreement-review",
+    "titre_origine": "Employment Agreement Review",
+    "type": "assistant",
+    "disponibilite": "system",
+    "pratique": "Employment",
+    "juridictions": "General",
+    "langue": "English",
+    "action": "revue"
+  }
+}

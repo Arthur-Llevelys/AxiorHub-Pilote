@@ -40,6 +40,11 @@ BUILTIN = ('assistant-juridique', 'approbation-comptes', 'politique-rgpd',
            'parcours109-inpi', 'parcours109-infogreffe', 'parcours109-carpa-rib',
            'parcours109-pappers-documents', 'parcours109-international')
 BUILTIN += ('telephonie109-bland',)   # 5.6.109 (lot B) : téléphonie par IA (Bland), installée désactivée, activée avec le connecteur ; méthode et confirmations, aucun droit
+try:   # 5.6.126 : packs de compétences fournis (MikeOSS, licence MIT), installés désactivés ; activation par pack (packs_competences56126)
+    from .packs_competences56126 import dossiers as _dossiers_packs56126
+    BUILTIN += _dossiers_packs56126()
+except Exception:   # noqa: BLE001 — index illisible : seules les compétences historiques sont fournies
+    pass
 MAX_SELECTED = 2
 BUDGET = 60_000
 _ctx = threading.local()
@@ -68,13 +73,26 @@ def _sha(text):
     return hashlib.sha256(text.encode('utf-8')).hexdigest()
 
 
+_PAQUETS = {}
+
+
 def _builtin_package(folder):
+    """Manifeste et instructions d'une compétence fournie ; 5.6.126 : relus seulement si le manifeste ou une instruction a changé (près de
+    200 compétences fournies sont parcourues à chaque affichage de la liste)."""
     base = ROOT / folder
-    manifest = json.loads((base / 'manifest.json').read_text(encoding='utf-8'))
-    parts = []
+    cle = (base / 'manifest.json').stat().st_mtime_ns
+    garde = _PAQUETS.get(str(base)) if cle is not None else None   # date inconnue (système de fichiers simulé) : relecture
+    if garde and garde[0] == cle and all((base / rel).stat().st_mtime_ns == t for rel, t in garde[3]):
+        return json.loads(garde[1]), garde[2]
+    texte = (base / 'manifest.json').read_text(encoding='utf-8')
+    manifest = json.loads(texte)
+    parts, dates = [], []
     for rel in manifest.get('instructions', []):
         parts.append('### ' + rel + '\n' + (base / rel).read_text(encoding='utf-8'))
+        dates.append((rel, (base / rel).stat().st_mtime_ns))
     instructions = '\n\n'.join(parts)
+    if cle is not None:
+        _PAQUETS[str(base)] = (cle, texte, instructions, tuple(dates))
     return manifest, instructions
 
 
@@ -474,7 +492,8 @@ def compatible_droit(manifest, droit):
 
 def resolve(desk, text, owner='cabinet', manual=None, auto=None, *, matter_id=None, droit=None):
     """Compétences retenues pour une tâche : choix manuel d'abord ; sinon (mode automatique) rapprochement déterministe des situations
-    d'emploi et mots-clés ; seulement parmi les compétences activées, visibles et dont les prérequis d'analyse sont réunis."""
+    d'emploi et mots-clés ; seulement parmi les compétences activées, visibles et dont les prérequis d'analyse sont réunis.
+    5.6.126 (lot AS) : une compétence d'un pack fourni (``packs_competences56126.choisir``) ne vient qu'en dernier, s'il reste une place."""
     caps = available_capabilities(desk)
     rows = [s for s in listing(desk, owner, caps) if s['enabled'] and not s['missing'] and not perimee(json.loads(_row(desk, s['id'], s['version'])['manifest']))]
     from .juridiction56120 import droit as droit_du_dossier
@@ -491,7 +510,10 @@ def resolve(desk, text, owner='cabinet', manual=None, auto=None, *, matter_id=No
         return []
     hay = ' ' + fold(text or '') + ' '
     scored = []
+    from .packs_competences56126 import choisir as choisir_pack, est_du_pack
     for s in rows:
+        if est_du_pack(s['id']):
+            continue    # 5.6.126 (lot AS) : compétences des packs choisies à part, après celles du cabinet
         manifest = json.loads(_row(desk, s['id'], s['version'])['manifest'])
         tags = [fold(t) for t in (manifest.get('auto_select_tags') or []) + (manifest.get('situations') or []) if t]
         hits = sorted({t for t in tags if len(t) >= 3 and re.search(r'(?<![a-z0-9])' + re.escape(t) + r'(?![a-z0-9])', hay)})
@@ -500,6 +522,10 @@ def resolve(desk, text, owner='cabinet', manual=None, auto=None, *, matter_id=No
     scored.sort(key=lambda x: (-x[0], x[1]['id']))
     for n, s, hits in scored[:MAX_SELECTED]:
         chosen.append({'id': s['id'], 'version': s['version'], 'mode': 'automatique', 'reason': 'Situations ou mots-clés reconnus : ' + ', '.join(hits[:6])})
+    if len(chosen) < MAX_SELECTED:
+        extra = choisir_pack(desk, text, rows, effectif)
+        if extra:
+            chosen.append(extra)
     return chosen
 
 

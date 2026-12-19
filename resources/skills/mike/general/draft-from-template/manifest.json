@@ -1,0 +1,45 @@
+{
+  "id": "builtin.mike.general.draft_from_template",
+  "name": "Rédiger à partir d'un modèle",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Open Legal Products",
+  "license": "MIT",
+  "description": "Modifie une copie du modèle fourni selon les instructions et les pièces transmises, sans altérer le fichier d'origine.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [],
+  "situations": [
+    "Rédiger un acte en partant d'un modèle du cabinet",
+    "Compléter une copie d'un modèle avec les éléments du dossier"
+  ],
+  "auto_select_tags": [
+    "à partir d'un modèle",
+    "à partir du modèle",
+    "à partir de notre modèle",
+    "compléter le modèle",
+    "remplir le modèle",
+    "draft from template",
+    "from template"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": true,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/draft-from-template",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "general",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "draft-from-template",
+    "titre_origine": "Draft from Template",
+    "type": "assistant",
+    "disponibilite": "system",
+    "pratique": "General Transactions",
+    "juridictions": "General",
+    "langue": "English",
+    "action": "redaction"
+  }
+}

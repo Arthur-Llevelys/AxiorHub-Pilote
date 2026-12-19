@@ -381,6 +381,12 @@ def decider(requete, politique, principal=False, page='', genre=''):
     cat, motif = categorie(url, politique)
     if cat == 'interdite':
         return Decision('echouer', motif, cat)
+    try:   # 5.6.126 (lot BK) : mode Bunker — le navigateur supervisé ne joint que ce poste et les serveurs du cabinet
+        from .bunker56126 import _ETAT as _bk, _garde as _bunker126, admis as _admis126
+        if _bunker126() and not _admis126(_bk['config'], url):
+            return Decision('echouer', 'mode_bunker', cat)
+    except ImportError:
+        pass
     if cat == 'locale':
         return Decision('continuer', '', cat)
     envoi = _envoi(requete)

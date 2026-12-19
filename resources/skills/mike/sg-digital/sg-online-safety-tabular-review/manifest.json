@@ -1,0 +1,47 @@
+{
+  "id": "builtin.mike.sg_digital.sg_online_safety_tabular_review",
+  "name": "Tableau de revue — sécurité en ligne (Singapour)",
+  "version": "1.0.1+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Si Han Xu",
+  "license": "MIT",
+  "description": "Examine la désignation au titre de la sécurité en ligne, les codes applicables et les éléments opérationnels pour proposer des priorités de mise en conformité.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "SG"
+  ],
+  "situations": [
+    "Vérifier les obligations de sécurité en ligne d'une plateforme à Singapour",
+    "Prioriser la mise en conformité aux codes de sécurité en ligne singapouriens"
+  ],
+  "auto_select_tags": [
+    "sécurité en ligne à Singapour",
+    "sécurité en ligne singapourienne",
+    "Code of Practice for Online Safety",
+    "Broadcasting Act Singapore",
+    "Online Safety Miscellaneous Amendments Act",
+    "Singapore online safety"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/tabular-review-workflows/sg-digital-pack/sg-online-safety-tabular-review",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "sg-digital",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "sg-online-safety-tabular-review",
+    "titre_origine": "SG Online Safety Tabular Review",
+    "type": "tabular",
+    "disponibilite": "add-on",
+    "pratique": "Online Safety",
+    "juridictions": "Singapore",
+    "langue": "English",
+    "action": "revue"
+  },
+  "revue": "colonnes.json"
+}

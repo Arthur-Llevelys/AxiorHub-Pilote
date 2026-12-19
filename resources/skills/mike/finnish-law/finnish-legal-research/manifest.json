@@ -1,0 +1,46 @@
+{
+  "id": "builtin.mike.finnish_law.finnish_legal_research",
+  "name": "Recherche juridique en droit finlandais",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Vérifie lois, jurisprudence et travaux préparatoires sur des sources à jour avant citation : hiérarchie, modifications, dispositions transitoires, forme des citations, incertitudes.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Vérifier une loi finlandaise en vigueur et ses modifications avant de la citer",
+    "Rechercher la jurisprudence et les travaux préparatoires finlandais sur une question"
+  ],
+  "auto_select_tags": [
+    "Finlex",
+    "recherche juridique finlandaise",
+    "recherche en droit finlandais",
+    "oikeuslähteet",
+    "lainvalmisteluaineisto",
+    "oikeudellinen tiedonhaku"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/finnish-legal-research",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "finnish-legal-research",
+    "titre_origine": "Finnish Legal Research",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "General Practice",
+    "juridictions": "Finland",
+    "langue": "Finnish",
+    "action": "autre"
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "id": "builtin.mike.finnish_law.securities_markets",
+  "name": "Obligations boursières d'une société cotée (Finlande)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Information privilégiée (MAR), listes d'initiés, opérations des dirigeants, périodes d'abstention, franchissements de seuils, prospectus, introductions en bourse et OPA.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Gérer l'information privilégiée et la liste d'initiés d'une société cotée finlandaise",
+    "Préparer une déclaration de franchissement de seuil ou une introduction en bourse à Helsinki"
+  ],
+  "auto_select_tags": [
+    "arvopaperimarkkinalaki",
+    "sisäpiiritieto",
+    "sisäpiiriluettelo",
+    "johdon liiketoimet",
+    "liputusilmoitus",
+    "listautuminen",
+    "MAR Finlande",
+    "société cotée finlandaise"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/securities-markets",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "securities-markets",
+    "titre_origine": "Securities Markets",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Banking and Finance",
+    "juridictions": "Finland, European Union",
+    "langue": "Finnish",
+    "action": "autre"
+  }
+}

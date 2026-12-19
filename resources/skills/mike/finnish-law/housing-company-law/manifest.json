@@ -1,0 +1,48 @@
+{
+  "id": "builtin.mike.finnish_law.housing_company_law",
+  "name": "Sociétés de logement en copropriété (Finlande)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Loi 1599/2009 : entretien entre société et associé, travaux de l'associé, assemblées et contestations, charges impayées et prise de possession, responsabilité du conseil.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Répartir l'entretien entre une société de logement finlandaise et un associé",
+    "Contester une décision d'assemblée d'une asunto-osakeyhtiö",
+    "Traiter des charges impayées et la prise de possession d'un logement en Finlande"
+  ],
+  "auto_select_tags": [
+    "asunto-osakeyhtiölaki",
+    "asunto-osakeyhtiö",
+    "kunnossapitovastuu",
+    "osakkaan muutostyö",
+    "hallinnan haltuunotto",
+    "copropriété finlandaise",
+    "société de logement finlandaise"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/housing-company-law",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "housing-company-law",
+    "titre_origine": "Housing Company Law",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Real Estate and Housing",
+    "juridictions": "Finland",
+    "langue": "Finnish",
+    "action": "autre"
+  }
+}

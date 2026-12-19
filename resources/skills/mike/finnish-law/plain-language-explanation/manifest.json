@@ -1,0 +1,45 @@
+{
+  "id": "builtin.mike.finnish_law.plain_language_explanation",
+  "name": "Explication en langage clair d'un texte juridique (Finlande)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Explique à un client ou à un non-juriste une loi, une clause, une décision ou un acte de procédure, sans altérer les obligations, délais et réserves.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Expliquer simplement à un client une loi ou une décision finlandaise",
+    "Traduire en langage courant une clause d'un acte finlandais"
+  ],
+  "auto_select_tags": [
+    "explication en langage clair droit finlandais",
+    "expliquer au client loi finlandaise",
+    "selkokieli",
+    "selkokielinen selitys",
+    "yleiskielinen selitys"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/plain-language-explanation",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "plain-language-explanation",
+    "titre_origine": "Plain Language Explanation",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "General Practice",
+    "juridictions": "Finland",
+    "langue": "Finnish",
+    "action": "autre"
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "id": "builtin.mike.legal_verification.opposing_counsel_attack",
+  "name": "Attaque d'une argumentation par l'avocat adverse",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Wieslaw Mazur / MateMatic Solutions",
+  "license": "MIT",
+  "description": "Lit l'argumentation comme le confrère adverse : théorie d'attaque, raisonnement reconstruit, moyens principaux y compris procéduraux (preuve, délais, recevabilité), regard d'un juge sceptique.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [],
+  "situations": [
+    "Anticiper les attaques du confrère adverse contre mon argumentation",
+    "Repérer les moyens de procédure et de fond que l'adversaire peut soulever"
+  ],
+  "auto_select_tags": [
+    "avocat adverse",
+    "confrère adverse",
+    "attaque adverse",
+    "arguments de la partie adverse",
+    "opposing counsel",
+    "opposing counsel attack"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": true,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/legal-verification-pack/opposing-counsel-attack",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "legal-verification",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "opposing-counsel-attack",
+    "titre_origine": "Opposing Counsel Attack",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Litigation",
+    "juridictions": "General",
+    "langue": "English",
+    "action": "revue"
+  }
+}

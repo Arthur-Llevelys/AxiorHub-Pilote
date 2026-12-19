@@ -1,0 +1,46 @@
+{
+  "id": "builtin.mike.eu_gdpr.gdpr_data_subject_requests",
+  "name": "Demandes d'exercice des droits (RGPD)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Wieslaw Mazur / MateMatic Solutions",
+  "license": "MIT",
+  "description": "Art. 12 et 15-22 RGPD : droit invoqué, identité, délai d'un mois et prorogation, exceptions et refus, projet de réponse et inscription au registre des demandes.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [],
+  "situations": [
+    "Répondre à une demande d'accès ou d'effacement d'une personne concernée",
+    "Vérifier le délai et les motifs de refus d'une demande d'exercice des droits RGPD"
+  ],
+  "auto_select_tags": [
+    "demande d'accès",
+    "droit d'accès",
+    "droit à l'effacement",
+    "exercice des droits RGPD",
+    "article 15 RGPD",
+    "DSAR",
+    "data subject request",
+    "subject access request"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": true,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/eu-gdpr-pack/gdpr-data-subject-requests",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "eu-gdpr",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "gdpr-data-subject-requests",
+    "titre_origine": "GDPR Data Subject Requests",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Data Protection",
+    "juridictions": "European Union",
+    "langue": "English",
+    "action": "redaction"
+  }
+}

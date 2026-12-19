@@ -1,0 +1,49 @@
+{
+  "id": "builtin.mike.polish_law.polish_residential_lease_tabular_review",
+  "name": "Tableau de revue — baux d'habitation (droit polonais)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "MateMatic Solutions",
+  "license": "MIT",
+  "description": "Examine des baux d'habitation au regard du Code civil polonais (art. 659 et s.) et de la loi de 2001 sur la protection des locataires ; règle légale indiquée à côté de la clause.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "PL"
+  ],
+  "situations": [
+    "Examiner des baux d'habitation soumis au droit polonais",
+    "Vérifier un bail polonais au regard de la loi sur la protection des locataires"
+  ],
+  "auto_select_tags": [
+    "bail d'habitation polonais",
+    "baux d'habitation polonais",
+    "location en Pologne",
+    "umowa najmu",
+    "najem lokalu mieszkalnego",
+    "najem okazjonalny",
+    "ochrona praw lokatorów",
+    "Polish residential lease"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/tabular-review-workflows/polish-law-pack/polish-residential-lease-tabular-review",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "polish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "polish-residential-lease-tabular-review",
+    "titre_origine": "Polish Residential Lease Tabular Review",
+    "type": "tabular",
+    "disponibilite": "add-on",
+    "pratique": "Real Estate",
+    "juridictions": "Poland",
+    "langue": "Polish",
+    "action": "revue"
+  },
+  "revue": "colonnes.json"
+}

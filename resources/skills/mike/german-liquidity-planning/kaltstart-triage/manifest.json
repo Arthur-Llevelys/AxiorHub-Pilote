@@ -1,0 +1,46 @@
+{
+  "id": "builtin.mike.german_liquidity_planning.kaltstart_triage",
+  "name": "Triage de démarrage — planification de trésorerie (Allemagne)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Klotzkette",
+  "license": "MIT",
+  "description": "Accueil du pack : clarifie brièvement la situation, choisit la démarche et propose les modules adaptés (prévisions à 3 et 13 semaines, export Excel, pronostic de continuité, IDW S6).",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "DE"
+  ],
+  "situations": [
+    "Démarrer un dossier de planification de trésorerie pour une société allemande",
+    "Choisir les modules utiles (13 semaines, export Excel, pronostic) pour une société en difficulté en Allemagne"
+  ],
+  "auto_select_tags": [
+    "Liquiditätsplanung",
+    "Liquiditätsplan",
+    "Kaltstart",
+    "Kaltstart-Triage",
+    "planification de trésorerie allemande",
+    "plan de trésorerie allemand"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/german-liquidity-planning-pack/kaltstart-triage",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "german-liquidity-planning",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "kaltstart-triage",
+    "titre_origine": "Kaltstart Triage",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Insolvency and Restructuring",
+    "juridictions": "Germany",
+    "langue": "German",
+    "action": "autre"
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "id": "builtin.mike.general.msa_draft",
+  "name": "Projet de contrat-cadre de services (MSA), côté prestataire",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Victor Wang",
+  "license": "MIT",
+  "description": "Rédige, à partir du modèle DOCX fourni, un contrat-cadre ou contrat client SaaS, avec ou sans prestations, y compris les trames de bon de commande et de cahier des charges (SOW).",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [],
+  "situations": [
+    "Rédiger un contrat-cadre de services ou un contrat SaaS côté prestataire",
+    "Préparer le MSA, le bon de commande et le cahier des charges d'un éditeur"
+  ],
+  "auto_select_tags": [
+    "MSA",
+    "contrat-cadre de services",
+    "contrat cadre de services",
+    "contrat SaaS",
+    "contrat client SaaS",
+    "master services agreement",
+    "SaaS agreement"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": true,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/msa-draft",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "general",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "msa-draft",
+    "titre_origine": "MSA Draft",
+    "type": "assistant",
+    "disponibilite": "system",
+    "pratique": "Commercial",
+    "juridictions": "General",
+    "langue": "English",
+    "action": "redaction"
+  },
+  "fichiers_joints": [
+    "assets/template.docx"
+  ]
+}

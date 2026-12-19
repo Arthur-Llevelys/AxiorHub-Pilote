@@ -1,0 +1,48 @@
+{
+  "id": "builtin.mike.general.dpa_review",
+  "name": "Relecture d'un accord de traitement des données (DPA)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Victor Wang",
+  "license": "MIT",
+  "description": "Relit un DPA ou un avenant sur la protection des données : exigences minimales et points commerciaux, constats hiérarchisés et, au besoin, modifications dans le DOCX.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [],
+  "situations": [
+    "Relire un DPA proposé par un client ou un fournisseur",
+    "Vérifier les clauses de sous-traitance des données au regard de l'article 28 RGPD"
+  ],
+  "auto_select_tags": [
+    "DPA",
+    "accord de traitement des données",
+    "contrat de sous-traitance des données",
+    "sous-traitance des données",
+    "article 28 RGPD",
+    "data processing agreement",
+    "data processing addendum"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": true,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/dpa-review",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "general",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "dpa-review",
+    "titre_origine": "DPA Review",
+    "type": "assistant",
+    "disponibilite": "system",
+    "pratique": "Commercial",
+    "juridictions": "General",
+    "langue": "English",
+    "action": "revue"
+  },
+  "fichiers_joints": [
+    "assets/template.docx"
+  ]
+}

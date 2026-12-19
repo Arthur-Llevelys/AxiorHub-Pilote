@@ -1,0 +1,45 @@
+{
+  "id": "builtin.mike.general.limited_partnership_agreement_tabular_review",
+  "name": "Tableau de revue — statuts de société en commandite (LPA)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Open Legal Products",
+  "license": "MIT",
+  "description": "Extrait des documents fournis les informations structurées prévues par les colonnes du tableau de revue des statuts de société en commandite (LPA).",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [],
+  "situations": [
+    "Extraire les stipulations clés des statuts d'un fonds en société en commandite",
+    "Comparer les LPA de plusieurs fonds d'investissement"
+  ],
+  "auto_select_tags": [
+    "LPA",
+    "limited partnership agreement",
+    "société en commandite",
+    "statuts de société en commandite",
+    "société de libre partenariat",
+    "fund agreement"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": true,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/tabular-review-workflows/limited-partnership-agreement-tabular-review",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "general",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "limited-partnership-agreement-tabular-review",
+    "titre_origine": "Limited Partnership Agreement Tabular Review",
+    "type": "tabular",
+    "disponibilite": "system",
+    "pratique": "Private Equity",
+    "juridictions": "General",
+    "langue": "English",
+    "action": "revue"
+  },
+  "revue": "colonnes.json"
+}
