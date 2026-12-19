@@ -1,0 +1,46 @@
+{
+  "id": "builtin.mike.sg_digital.sg_consultation_response_tabular_review",
+  "name": "Tableau de revue — réponses aux consultations publiques (Singapour)",
+  "version": "1.0.1+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Si Han Xu",
+  "license": "MIT",
+  "description": "Analyse les documents de consultation et prépare des projets de réponse étayés, des contrôles de cohérence et un plan de dépôt soumis à validation humaine.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "SG"
+  ],
+  "situations": [
+    "Préparer la réponse d'un client à une consultation publique à Singapour",
+    "Relire un projet de contribution destiné à un régulateur singapourien"
+  ],
+  "auto_select_tags": [
+    "consultation à Singapour",
+    "consultation publique à Singapour",
+    "consultation singapourienne",
+    "Singapore consultation response",
+    "Singapore public consultation"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/tabular-review-workflows/sg-digital-pack/sg-consultation-response-tabular-review",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "sg-digital",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "sg-consultation-response-tabular-review",
+    "titre_origine": "SG Consultation Response Tabular Review",
+    "type": "tabular",
+    "disponibilite": "add-on",
+    "pratique": "Regulatory",
+    "juridictions": "Singapore",
+    "langue": "English",
+    "action": "redaction"
+  },
+  "revue": "colonnes.json"
+}

@@ -1,0 +1,46 @@
+{
+  "id": "builtin.mike.general.deal_redux",
+  "name": "Synthèse des positions d'une version révisée adverse",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Lee Czocher",
+  "license": "MIT",
+  "description": "Ramène les modifications suivies d'une contrepartie (NDA, MSA, cession…) aux quelques positions de négociation qu'elles contiennent : tableau d'une page, contrôle qu'aucune modification n'est omise.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [],
+  "situations": [
+    "Résumer en une page les positions de négociation d'une version révisée par l'adversaire",
+    "Comprendre rapidement ce que la contrepartie a modifié dans un projet"
+  ],
+  "auto_select_tags": [
+    "version révisée adverse",
+    "redline adverse",
+    "redline",
+    "modifications de la contrepartie",
+    "positions de négociation",
+    "markup",
+    "marked-up draft",
+    "deal redux"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": true,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/deal-redux",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "general",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "deal-redux",
+    "titre_origine": "Deal Redux",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "General Transactions",
+    "juridictions": "General",
+    "langue": "English",
+    "action": "revue"
+  }
+}

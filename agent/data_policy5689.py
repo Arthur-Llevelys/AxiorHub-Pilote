@@ -64,6 +64,7 @@ INCIDENT = 'politique5689.incident.json'
 MOTIFS = {'politique_illisible': 'La politique des données est illisible : les nouveaux accès et transferts concernés sont bloqués.',
           'dossier_reserve': 'Ce dossier est réservé : ce compte n’y a pas accès.',
           'mode_local_strict': 'Le mode local strict interdit cet envoi hors du périmètre déclaré.',
+          'mode_bunker': 'Mode Bunker : rien ne sort de ce poste ni des serveurs du cabinet (IA externe, recherches et connecteurs en ligne).',
           'nom_de_partie_dans_la_requete': 'La requête contient une donnée de dossier (nom de partie, référence) : elle ne peut pas partir en mode local strict.',
           'prestataire_non_admis': 'Ce prestataire n’est pas admis au registre du cabinet.',
           'region_inconnue': 'Le lieu de traitement de ce prestataire n’est pas renseigné, alors que la politique l’exige.',
@@ -397,6 +398,12 @@ def evaluer(config, outil, destination, finalite='', dossiers=(), labels=(), reg
         if 'confidentiel' in labels and (finalite in TIERS or (not local and etat['confidentiel_local'])):
             motifs.append('correspondance_confidentielle')
         if not local:
+            try:   # 5.6.126 (lot BK) : mode Bunker — aucune destination hors du poste, même une IA externe choisie
+                from .bunker56126 import actif as _bunker
+                if _bunker(state_dir):
+                    motifs.append('mode_bunker')
+            except ImportError:
+                pass
             fiche = _fiche(state_dir, destination)
             region = region or (fiche['region_inference'] if fiche is not None else None)
             porte_dossier = 'dossier' in labels or bool(set(labels) & {'documents', 'courriels', 'contacts', 'factures', 'temps', 'agenda', 'confidentiel'})

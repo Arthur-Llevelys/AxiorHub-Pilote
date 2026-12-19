@@ -470,7 +470,13 @@ def specification(t):
     from .bibliotheque_droits56108 import QUESTIONS
     if t.get('origine') == 'cabinet' or str(t.get('id') or '').startswith('cab_'):
         return None
-    return QUESTIONS.get(str(t.get('id') or ''))
+    ident = str(t.get('id') or '')
+    if ident not in QUESTIONS:   # 5.6.126 (lot MI) : questionnaires des actes canadiens, québécois, allemands et espagnols
+        from . import actes56126_ca, actes56126_de, actes56126_es
+        for m in (actes56126_ca, actes56126_de, actes56126_es):
+            if ident in m.QUESTIONS:
+                return m.QUESTIONS[ident]
+    return QUESTIONS.get(ident)
 
 
 def _enrichir(t, champs):

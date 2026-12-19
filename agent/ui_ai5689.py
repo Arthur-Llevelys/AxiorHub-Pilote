@@ -577,7 +577,22 @@ def _assembler(row, taches, sources, limites, fournisseur, grille=None):
     return {'contrat': 'resultat_ia/1', 'etat': etat, 'etat_libelle': ETATS[etat], 'texte': texte, 'objet': objets[0] if objets else None, 'sources': list(vues.values()), 'informations_manquantes': libelles, 'champs_manquants': manquantes,
             'libelles_champs': {c: CHAMPS_LIBELLES.get(c) or libelles_grille.get(c, c) for c in manquantes},
             'actions_proposees': list({a['id']: a for t in faites for a in t['sortie']['actions_proposees']}.values()), 'preuve_depot': None, 'points_a_decider': decisions, 'question_regroupee': question, 'reserve': reserve,
-            'taches': [{k: t[k] for k in ('id', 'libelle', 'etat', 'motif')} for t in taches], 'limites': list(dict.fromkeys(lignes)), 'fournisseur': fournisseur, 'revision': row['revision'] + 1}
+            'taches': [{k: t[k] for k in ('id', 'libelle', 'etat', 'motif')} for t in taches], 'limites': list(dict.fromkeys(lignes)), 'fournisseur': fournisseur, 'revision': row['revision'] + 1,
+            **({'references_datees': _references_datees(faites)} if _references_datees(faites) else {})}   # 5.6.126 (lot TV) : fiche des références à la date utile
+
+
+def _references_datees(faites):
+    """5.6.126 (lot TV) : références de toutes les tâches, une ligne par référence (date utile de la première tâche qui en a une)."""
+    blocs = [t['sortie']['references_datees'] for t in faites if isinstance(t['sortie'].get('references_datees'), dict)]
+    if not blocs:
+        return None
+    vues, lignes = set(), []
+    for b in blocs:
+        for x in b.get('references') or []:
+            if x.get('reference') not in vues:
+                vues.add(x.get('reference'))
+                lignes.append(x)
+    return {'date_utile': blocs[0].get('date_utile'), 'origine': blocs[0].get('origine'), 'references': lignes}
 
 
 def _clore(desk, ident, etat, motif, limites=()):
@@ -633,6 +648,38 @@ def _verrou56108(desk, ident, row, modele, sortie, sources, mid, budget, etiquet
     if total['reprises'] and R.caracteristiques(modele)['fournisseur'] != 'ollama' and R.MENTION_COUT not in sortie['limites']:
         sortie['limites'] = list(sortie['limites']) + [R.MENTION_COUT]   # fournisseur d'API : reprise pseudonymisée, comptée dans le budget
     return sortie
+
+
+def _precedents56126(desk, row, mid):
+    """5.6.126 (lot PR) : précédents proposés pour une rédaction d'acte (« Préparer un document ») ; jamais bloquant."""
+    if row['action'] != 'preparer_document':
+        return []
+    try:
+        from .precedents56126 import proposer
+        return proposer(desk, row['instruction'], matter=mid)
+    except Exception:   # noqa: BLE001 — index absent ou illisible : rédaction sans précédent
+        return []
+
+
+def _dater56126(desk, row, mid, sortie):
+    """5.6.126 (lot TV) : pour une analyse ou une rédaction juridique, chaque référence du texte est relue à la date utile (connecteur du
+    cabinet, requête réduite à la référence) ; « [à vérifier] » marque ce qui n'est pas vérifié, la fiche garde le détail. Jamais bloquant."""
+    if cap.ACTIONS[row['action']]['attendu'] not in ATTENDUS_REFERENCES56108 and row['action'] not in ACTIONS_REFERENCES56108:
+        return sortie
+    texte = str((sortie or {}).get('texte') or '')
+    if not texte.strip():
+        return sortie
+    from . import textes_verifies56126 as TV
+    from .references56108 import extraire
+    if not extraire(texte):
+        return sortie
+    connecteur = TV.connecteur_du_cabinet(desk)
+    if connecteur is None:   # sans connecteur : la barrière des références reste seule juge ; le manque est dit, rien n'est marqué de plus
+        return {**sortie, 'limites': list(dict.fromkeys(list(sortie.get('limites') or []) + [TV.SANS_CONNECTEUR]))}
+    jour, origine = TV.date_utile(desk, mid, row['instruction'])
+    res = TV.verifier_texte(texte, jour, connecteur)
+    return {**sortie, 'texte': res['texte'], 'references_datees': {'date_utile': jour.isoformat(), 'origine': origine, 'references': res['references']},
+            'limites': list(dict.fromkeys(list(sortie.get('limites') or []) + res['limites']))}
 
 
 def _grille56108(desk, ident, row, modele, sources, champs, mid, budget, etiquettes):
@@ -721,6 +768,10 @@ def executer(desk, args, modele=None):
         if grille['grille'] is not None:
             from .grille56108 import charge_courte
             charge_commune.update(grille=grille['grille'], sources=charge_courte(sources))   # la rédaction reçoit la grille au lieu du texte brut
+    precedents126 = _precedents56126(desk, row, mid)   # 5.6.126 (lot PR) : clauses pseudonymisées des actes validés, pour « Préparer un document »
+    if precedents126:
+        from .precedents56126 import REGLE_EMPRUNT
+        charge_commune.update(precedents_du_cabinet=[{k: p[k] for k in ('ref', 'titre', 'type', 'texte')} for p in precedents126], regle_precedents=REGLE_EMPRUNT)
     refs56108 = None if conseil else _references56108(desk, ident, row, modele, sources, grille, mid, budget, etiquettes)   # 5.6.108 (lot R) : petits modèles
     if isinstance(refs56108, dict) and refs56108.get('abstention'):
         return refs56108['abstention']
@@ -751,6 +802,12 @@ def executer(desk, args, modele=None):
             t['sortie'] = normaliser(sortie, sources, fiche_actions, destinataires)
             if refs56108:   # 5.6.108 (lot R) : barrière après rédaction (une reprise, puis « [référence non vérifiée] »)
                 t['sortie'] = _verrou56108(desk, ident, row, modele, t['sortie'], sources, mid, budget, etiquettes, refs56108['compteurs'])
+            t['sortie'] = _dater56126(desk, row, mid, t['sortie'])   # 5.6.126 (lot TV) : références relues à la date utile
+            if precedents126:   # 5.6.126 (lot PR) : chaque emprunt signalé dans le texte et dans le résultat
+                from .precedents56126 import signaler_emprunts
+                texte126, utilises126 = signaler_emprunts(t['sortie'].get('texte') or '', precedents126)
+                t['sortie'] = {**t['sortie'], 'texte': texte126, 'limites': list(t['sortie'].get('limites') or []) + (
+                    ['Repris des précédents du cabinet : %s.' % ', '.join(utilises126)] if utilises126 else [])}
             t.update(etat='partielle' if manquants or (grille or {}).get('questions') else 'termine', motif='')   # 5.6.108 : question de la grille ouverte : la tâche sera reprise avec la réponse
         except Stop as ex:
             code = str(ex).split(':')[0]

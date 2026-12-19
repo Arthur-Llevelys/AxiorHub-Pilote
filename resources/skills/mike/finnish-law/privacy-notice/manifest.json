@@ -1,0 +1,46 @@
+{
+  "id": "builtin.mike.finnish_law.privacy_notice",
+  "name": "Notice d'information RGPD ou registre des traitements (Finlande)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Rédige en finnois une notice d'information (art. 13-14 RGPD) ou un registre des activités de traitement (art. 30) avec toutes les mentions obligatoires, en langage clair.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Rédiger en finnois une notice d'information RGPD",
+    "Établir le registre des activités de traitement d'un responsable finlandais"
+  ],
+  "auto_select_tags": [
+    "tietosuojaseloste",
+    "seloste käsittelytoimista",
+    "käsittelytoimien rekisteri",
+    "rekisteriseloste",
+    "notice d'information RGPD finlandaise",
+    "registre des traitements Finlande"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/privacy-notice",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "privacy-notice",
+    "titre_origine": "Privacy Notice",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Data Protection",
+    "juridictions": "Finland, European Union",
+    "langue": "Finnish",
+    "action": "redaction"
+  }
+}

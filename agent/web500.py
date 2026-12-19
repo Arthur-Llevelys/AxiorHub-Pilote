@@ -334,6 +334,11 @@ def rendez_vous_page(desk, auth, prefix, args, shell):
                     pass
                 html += '<div class="ax-actions m5-meeting-links">%s</div>' % ''.join(links)
             html += _fiche_html(content)
+            try:   # 5.6.126 (lot RV) : rendez-vous client, questions, pièces à demander, honoraires
+                from .rendezvous56126 import html as _rv126
+                html += _rv126(content)
+            except Exception:   # noqa: BLE001
+                pass
             html += ('<div class="ax-actions"><button type="button" class="ax-btn ghost m5-export" data-api="m500/meeting/markdown?id=%s">Télécharger la fiche (Markdown)</button>'
                      '<a class="ax-btn ghost" href="%s">Actualiser la fiche</a></div></section>') % (e(eid, quote=True), e('%s/rendez-vous?event=%s&refresh=1' % (prefix, eid), quote=True))
             saved = meeting500.report(desk, eid)

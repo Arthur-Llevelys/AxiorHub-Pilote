@@ -1,0 +1,46 @@
+{
+  "id": "builtin.mike.german_liquidity_planning.sondereffekt_grossauftrag",
+  "name": "Effet d'une commande importante sur la trésorerie (Allemagne)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Klotzkette",
+  "license": "MIT",
+  "description": "Analyse l'effet exceptionnel d'une commande importante sur le plan de trésorerie : faits, normes, charge de la preuve, contre-arguments ; document de travail avec risques et étape suivante.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "DE"
+  ],
+  "situations": [
+    "Mesurer l'effet d'une commande importante sur la trésorerie d'une société allemande",
+    "Analyser un effet exceptionnel dans un plan de trésorerie InsO"
+  ],
+  "auto_select_tags": [
+    "Großauftrag",
+    "Grossauftrag",
+    "Sondereffekt",
+    "Sondereffekte Liquidität",
+    "commande importante trésorerie allemande",
+    "effet exceptionnel InsO"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/german-liquidity-planning-pack/sondereffekt-grossauftrag",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "german-liquidity-planning",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "sondereffekt-grossauftrag",
+    "titre_origine": "Sondereffekt Grossauftrag",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Insolvency and Restructuring",
+    "juridictions": "Germany",
+    "langue": "German",
+    "action": "autre"
+  }
+}

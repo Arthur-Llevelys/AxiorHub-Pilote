@@ -1,0 +1,45 @@
+{
+  "id": "builtin.mike.eu_ai_governance.nis2_compliance_triage",
+  "name": "Périmètre et obligations au titre de la directive NIS2",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Wieslaw Mazur / MateMatic Solutions",
+  "license": "MIT",
+  "description": "Entité dans le champ (secteurs, seuils), essentielle ou importante, dix mesures de gestion des risques, délais de notification des incidents, devoirs des dirigeants, plafonds de sanctions.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [],
+  "situations": [
+    "Déterminer si un client entre dans le champ de la directive NIS2",
+    "Lister les mesures de cybersécurité et délais de notification imposés par NIS2"
+  ],
+  "auto_select_tags": [
+    "NIS2",
+    "NIS 2",
+    "directive NIS2",
+    "entité essentielle",
+    "entité importante",
+    "NIS2 directive",
+    "cybersécurité NIS2"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": true,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/eu-ai-governance-pack/nis2-compliance-triage",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "eu-ai-governance",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "nis2-compliance-triage",
+    "titre_origine": "NIS2 Compliance Triage",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "AI Governance",
+    "juridictions": "European Union",
+    "langue": "English",
+    "action": "autre"
+  }
+}

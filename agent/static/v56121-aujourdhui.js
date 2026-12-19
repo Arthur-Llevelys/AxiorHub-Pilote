@@ -253,8 +253,13 @@
     if (bon && d.ouvrir) { zone.appendChild(document.createTextNode(' ')); zone.appendChild(lien(d.ouvrir, texte('ouvrir'))); }
     if (bon && d.etat !== 'question' && texteTravail) {
       const p = el('button', 'u121-lien u121-voir-plan', texte('plan')); p.type = 'button';
-      p.addEventListener('click', () => montrerPlan(texteTravail, ''));
+      p.addEventListener('click', () => montrerPlan(texteTravail, form.getAttribute('data-dossier') || ''));
       zone.append(' ', p);
+    }
+    if (bon && (d.explication || []).length) {   // 5.6.126 (lot IU) : ce que j'ai fait et pourquoi (replié)
+      const det = el('details', 'u126-explication'), sum = el('summary', '', texte('explication') || 'Ce que j’ai fait et pourquoi'), ul = el('ul');
+      d.explication.forEach(x => ul.appendChild(el('li', '', x)));
+      det.append(sum, ul); zone.appendChild(det);
     }
     zone.toggleAttribute('data-erreur', !bon);
   }
@@ -269,7 +274,7 @@
       enCours = true;
       form.setAttribute('aria-busy', 'true');
       vider(); zone.appendChild(el('span', 'u121-confier-message', texte('envoi')));
-      poster(form.getAttribute('data-url'), {texte: t, cle: cle}).then(({ok: bon, d}) => {
+      poster(form.getAttribute('data-url'), {texte: t, cle: cle, dossier: form.getAttribute('data-dossier') || ''}).then(({ok: bon, d}) => {
         afficher(d, bon, t);
         if (bon) { champ.value = ''; cle = ''; envoye = ''; majBouton(); }
       }).catch(() => afficher({}, false, t)).finally(() => { enCours = false; form.removeAttribute('aria-busy'); });

@@ -300,6 +300,17 @@ def diagnostic_page(desk, auth, prefix, args, shell):
         rows or '<tr><td colspan="3">État des services non lisible depuis l’interface.</td></tr>', beats or '<tr><td colspan="3">Aucun signal enregistré.</td></tr>',
         _relaunch_hint(desk.c))   # 5.6.36 : ordre des colonnes rétabli (la consigne de relance s'affichait dans le tableau des services)
     html += _queue_html(d)
+    try:   # 5.6.126 (lot DP) : « Vérifier ce poste » — système, chemins longs, disque, écriture, ports, modèle local, serveur, antivirus
+        from . import diagnostic_poste56126 as DP
+        html += DP.section_html(desk, prefix)
+    except Exception:   # noqa: BLE001 — la vérification n'empêche jamais la page
+        pass
+    try:   # 5.6.126 (lot BK) : mode Bunker et copie locale des codes
+        from . import bunker56126 as BK
+        from .i18n5631 import role as _role126
+        html += BK.section_html(desk, prefix, _role126())
+    except Exception:   # noqa: BLE001
+        pass
     html += mail_pipeline_html(desk, prefix)
     errs = ''.join('<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (e(x['at']), e(x['kind']), e(x['matter']), e(x['reason'])) for x in d['errors'])
     html += sante5636.unreadable_html(desk, prefix)

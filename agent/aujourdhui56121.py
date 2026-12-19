@@ -45,7 +45,8 @@ MESSAGES = {
     'complet': 'Présentation complète enregistrée pour vous.',
 }
 # Textes lus par le script (posés cachés dans la page pour être traduits comme le reste, jamais écrits dans le script)
-TEXTES_SCRIPT = (('resumer', 'Me résumer ma journée'), ('arreter', 'Arrêter la lecture'), ('lecture', 'Lecture de votre journée…'),
+TEXTES_SCRIPT = (('explication', 'Ce que j’ai fait et pourquoi'),   # 5.6.126 (lot IU)
+                 ('resumer', 'Me résumer ma journée'), ('arreter', 'Arrêter la lecture'), ('lecture', 'Lecture de votre journée…'),
                  ('fin', 'Lecture terminée.'), ('indisponible', 'Lecture vocale indisponible sur cette page.'),
                  ('tout_voir', 'Tout voir'), ('masquer', 'Masquer le détail'),
                  # 5.6.121 (lot PB) : « Confiez un travail »
@@ -363,7 +364,7 @@ def _relire_href(prefix, owner):
 
 
 # ------------------------------------------------------------------------------------------------ « Confiez un travail » (§ 10.00)
-def confier_html(desk, prefix):
+def confier_html(desk, prefix, dossier=''):
     """Champ unique en tête : l'avocat confie un travail en une phrase ; le résultat (brouillon, document ou décision) arrive dans « À relire ».
     Le bouton « Confier » n'apparaît qu'une fois le travail écrit (Entrée suffit). Sans IA prête : le champ le dit et donne la marche à suivre."""
     from . import bureau56121 as b
@@ -373,7 +374,7 @@ def confier_html(desk, prefix):
         lien = (' <a class="u121-lien" href="%s">%s</a>' % (e(prefix + etat['lien'], quote=True), e('Configurer l’IA'))) if etat['lien'] else ''
         statut = '<span class="u121-confier-ia" data-u121-ia="%s">%s %s</span>%s' % (e(etat['code'], quote=True), e(etat['message']), e(etat['suite']), lien)
     aide = 'par exemple %s' % ', '.join('« %s »' % x for x in b.EXEMPLES)
-    return ('<form class="u121-confier" data-u121-confier data-url="%s" data-preciser="%s" data-plan="%s"%s novalidate>'
+    return ('<form class="u121-confier" data-u121-confier data-url="%s" data-preciser="%s" data-plan="%s"%s%s novalidate>'
             '<p class="u121-confier-tete"><label for="u121-travail">Confiez un travail</label> <span class="u121-confier-aide" id="u121-confier-aide">%s</span></p>'
             '<div class="u121-confier-ligne"><input id="u121-travail" name="travail" type="text" maxlength="%d" autocomplete="off" spellcheck="true" '
             'placeholder="%s" aria-describedby="u121-confier-aide u121-confier-etat"%s>'
@@ -381,7 +382,8 @@ def confier_html(desk, prefix):
             '<p class="u121-etats"><span class="u121-confier-etat" id="u121-confier-etat" role="status" data-u121-confier-etat>%s</span>'
             '<span class="u121-lecture" id="u121-lecture" role="status" data-u121-lecture></span></p></form>') % (
         e(prefix + '/api440/m5689/accueil/confier', quote=True), e(prefix + '/api440/m5689/accueil/preciser', quote=True),
-        e(prefix + '/api440/m5689/accueil/plan', quote=True), '' if etat['prete'] else ' data-u121-sans-ia', e(aide), b.TEXTE_MAX,
+        e(prefix + '/api440/m5689/accueil/plan', quote=True), '' if etat['prete'] else ' data-u121-sans-ia',
+        (' data-dossier="%s"' % e(str(dossier), quote=True)) if dossier else '', e(aide), b.TEXTE_MAX,
         e('Décrivez le travail à confier…', quote=True), '' if etat['prete'] else ' aria-invalid="false"', e('Confier'),
         '<button type="button" class="ax-btn ghost u121-resumer" data-u121-resumer aria-pressed="false" aria-describedby="u121-lecture">%s</button>' % e('Me résumer ma journée'),
         statut)

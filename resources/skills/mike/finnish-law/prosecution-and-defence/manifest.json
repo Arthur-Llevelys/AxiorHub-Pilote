@@ -1,0 +1,46 @@
+{
+  "id": "builtin.mike.finnish_law.prosecution_and_defence",
+  "name": "Phase de jugement d'une affaire pénale (Finlande)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Analyse de la demande de citation, réponse du prévenu, proposition de jugement négociée, preuves, audience, position sur la peine et appel.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Préparer la défense d'un prévenu à l'audience pénale en Finlande",
+    "Négocier une proposition de jugement sur reconnaissance en droit finlandais"
+  ],
+  "auto_select_tags": [
+    "rikosasian pääkäsittely",
+    "syyteneuvottelu",
+    "tunnustamisoikeudenkäynti",
+    "vastaus rikosasiassa",
+    "défense pénale Finlande",
+    "jugement négocié Finlande"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/prosecution-and-defence",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "prosecution-and-defence",
+    "titre_origine": "Prosecution and Defence",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Criminal Procedure",
+    "juridictions": "Finland",
+    "langue": "Finnish",
+    "action": "autre"
+  }
+}

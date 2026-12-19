@@ -1,0 +1,42 @@
+[
+ {
+  "libelle": "Parties",
+  "consigne": "Identify all parties to this agreement. For each party state their full legal name and their role (e.g. counterparty, licensor, lender, supplier).",
+  "format": "bulleted_list"
+ },
+ {
+  "libelle": "Date",
+  "consigne": "What is the date of this agreement? If a commencement date differs from the signing date, state both.",
+  "format": "date"
+ },
+ {
+  "libelle": "Term",
+  "consigne": "What is the term or duration of this agreement? State the start and end dates or the length of the term.",
+  "format": "text"
+ },
+ {
+  "libelle": "Change of Control Clause",
+  "consigne": "Identify and summarize the change of control clause(s) in this document. Quote the exact triggering language and specify what constitutes a 'change of control'.",
+  "format": "text"
+ },
+ {
+  "libelle": "Consent Required",
+  "consigne": "Does a change of control require prior consent from any party? Identify who must consent, the notice period, and any conditions.",
+  "format": "text"
+ },
+ {
+  "libelle": "Termination Rights",
+  "consigne": "What termination rights arise upon a change of control? Who can terminate, and what are the notice requirements?",
+  "format": "text"
+ },
+ {
+  "libelle": "Put/Call Options",
+  "consigne": "Are there any put or call options triggered by a change of control? Summarize the terms, pricing, and exercise period.",
+  "format": "text"
+ },
+ {
+  "libelle": "Financial Implications",
+  "consigne": "What are the financial implications of a change of control? Include any fees, payments, accelerated obligations, or pricing adjustments.",
+  "format": "text"
+ }
+]

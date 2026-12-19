@@ -1,0 +1,45 @@
+{
+  "id": "builtin.mike.finnish_law.finnish_legal_writing",
+  "name": "Rédaction juridique en finnois",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Rédige, interprète et relit un texte juridique finlandais : citations, conventions légistiques, registre, structure, liste de contrôle et vérification des sources.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Rédiger un texte juridique en finnois au bon registre",
+    "Relire les citations et la structure d'un écrit juridique finlandais"
+  ],
+  "auto_select_tags": [
+    "rédaction juridique en finnois",
+    "rédaction juridique finlandaise",
+    "juridinen kirjoittaminen",
+    "oikeudellinen kirjoittaminen",
+    "juridinen teksti suomeksi"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/finnish-legal-writing",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "finnish-legal-writing",
+    "titre_origine": "Finnish Legal Writing",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "General Practice",
+    "juridictions": "Finland",
+    "langue": "Finnish",
+    "action": "redaction"
+  }
+}

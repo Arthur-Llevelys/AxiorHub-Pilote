@@ -94,8 +94,8 @@ def real_instruction(desk, kind, args):
 
 def skill_phases(manifest):
     """Phases déclarées (champ ``phases``) ou déduites des situations d'emploi."""
-    if manifest.get('role') == 'specialisation':
-        return []  # un complément ne devient jamais la méthode générale par son titre
+    if manifest.get('role') == 'specialisation' or str(manifest.get('id') or '').startswith('builtin.mike.'):
+        return []  # un complément (ou une compétence d'un pack fourni, 5.6.126) ne devient jamais la méthode générale par son titre
     declared = manifest.get('phases') or []
     if isinstance(declared, str):
         declared = [x.strip() for x in re.split(r'[,;]', declared) if x.strip()]
@@ -172,6 +172,8 @@ def select(desk, text, phase, owner='cabinet', manual=None, auto=None, kind='', 
     for extra in candidats(desk, text, phase, kind, rows) + cabinet + [x for x in c.resolve(desk, text, owner, auto=True, matter_id=matter_id) if x['id'] not in ecartees]:
         if extra['id'] in methods or any(x['id'] == extra['id'] for x in chosen):
             continue     # pas une deuxième méthode de phase
+        if tri['ambigu'] and extra['id'].startswith('builtin.mike.'):
+            continue     # 5.6.126 (lot AS) : deux compétences du cabinet à égalité : une compétence fournie ne les devance pas
         manifest = json.loads(c._row(desk, extra['id'], extra['version'])['manifest'])
         if not c.compatible_droit(manifest, effectif) or not usage_admis(manifest,text,phase):
             continue  # Le repli par mots-clés ne doit pas contourner le filtre du parcours.

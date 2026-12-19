@@ -1,0 +1,45 @@
+{
+  "id": "builtin.mike.legal_verification.adversarial_legal_review",
+  "name": "Revue contradictoire approfondie d'un écrit juridique",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Wieslaw Mazur / MateMatic Solutions",
+  "license": "MIT",
+  "description": "Pour un livrable à fort enjeu : construction de la thèse, attaque par contre-arguments et autorités contraires, synthèse point par point et contrôle final en dix points.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [],
+  "situations": [
+    "Soumettre un livrable à fort enjeu à une revue contradictoire approfondie",
+    "Éprouver une thèse contre les contre-arguments et autorités contraires avant remise"
+  ],
+  "auto_select_tags": [
+    "revue contradictoire",
+    "relecture contradictoire",
+    "red team juridique",
+    "contre-relecture",
+    "stress test juridique",
+    "adversarial review",
+    "adversarial legal review"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": true,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/legal-verification-pack/adversarial-legal-review",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "legal-verification",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "adversarial-legal-review",
+    "titre_origine": "Adversarial Legal Review",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Legal Review",
+    "juridictions": "General",
+    "langue": "English",
+    "action": "revue"
+  }
+}

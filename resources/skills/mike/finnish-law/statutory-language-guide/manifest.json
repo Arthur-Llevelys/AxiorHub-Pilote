@@ -1,0 +1,46 @@
+{
+  "id": "builtin.mike.finnish_law.statutory_language_guide",
+  "name": "Conventions d'écriture du langage législatif (Finlande)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Règles du guide officiel de légistique : signe de paragraphe, nombres, dates, pourcentages, unités, devises, ponctuation des énumérations et abréviations.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Appliquer les conventions d'écriture d'un texte législatif finlandais",
+    "Vérifier la forme des renvois, nombres et dates dans un projet de texte finlandais"
+  ],
+  "auto_select_tags": [
+    "lakikieli",
+    "säädöskieli",
+    "pykälämerkki",
+    "säädöstekstin kirjoitusasu",
+    "langage législatif finlandais",
+    "conventions d'écriture législatives finlandaises"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/statutory-language-guide",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "statutory-language-guide",
+    "titre_origine": "Statutory Language Guide",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Legislative Drafting",
+    "juridictions": "Finland",
+    "langue": "Finnish",
+    "action": "autre"
+  }
+}

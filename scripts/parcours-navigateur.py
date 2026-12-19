@@ -500,7 +500,7 @@ class Session:
         try:
             reponse = self.page.goto(self.banc.url + chemin, wait_until='load')
         except Exception as ex:   # noqa: BLE001 — 5.6.122 (essai 4, P121t) : un rechargement lancé par la page interrompt la navigation
-            if 'ERR_ABORTED' not in str(ex):
+            if 'ERR_ABORTED' not in str(ex) and 'is interrupted by another navigation' not in str(ex):   # 5.6.126 (essai 2, P103g)
                 raise
             attendre_calme(self.page)
             reponse = self.page.goto(self.banc.url + chemin, wait_until='load')
@@ -510,7 +510,10 @@ class Session:
     @property
     def externes(self):
         """Requêtes sorties (ou tentées) vers une autre adresse que le banc depuis le dernier contrôle."""
-        return [r.url[:200] for r in list(self._hors_banc) if r not in self._traitees]
+        # 5.6.126 (essai 2, P101v) : une adresse déjà servie par une route du parcours n'est pas une sortie, même quand le navigateur la
+        # redemande (second chargement du script de l'éditeur) avant que la route ait noté ce nouvel objet requête
+        servies = {t.url for t in list(self._traitees)}
+        return [r.url[:200] for r in list(self._hors_banc) if r not in self._traitees and r.url not in servies]
 
     def propre(self, lieu):
         """Aucune erreur JavaScript ni CSP, aucune requête externe depuis le dernier contrôle."""
@@ -1136,6 +1139,10 @@ def p96f1_accueil(banc, s):
         with p.expect_response(lambda r: '/accueil/options' in r.url) as attendu:
             p.click('[data-f96-masquer]')
         verifier(attendu.value.ok, 'masquer la carte est refusé')
+        try:   # 5.6.126 (essai 3) : la page retire la carte après la réponse ; on attend ce retrait au lieu de le lire à l'instant même
+            p.locator('#f96-meteo').wait_for(state='detached', timeout=5000)
+        except Exception:   # noqa: BLE001 — le constat ci-dessous dit l'échec
+            pass
         verifier(p.locator('#f96-meteo').count() == 0, 'la carte reste affichée')
         demandes = []
         p.on('request', lambda r: demandes.append(r.url) if '/accueil/meteo' in r.url else None)

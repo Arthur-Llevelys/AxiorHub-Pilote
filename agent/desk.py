@@ -165,8 +165,15 @@ JOBS |= {'tableau56103_dessin'}   # 5.6.103 (lot T) : « @pilote dessine » → 
 USER_JOBS |= {'tableau56103_dessin'}
 JOBS |= {'lecteur56106_resume'}   # 5.6.106 (lot V) : résumé par l'IA des courriels cochés (droits de la personne relus, jamais posté ni envoyé)
 USER_JOBS |= {'lecteur56106_resume'}
+JOBS |= {'precedents56126_index'}   # 5.6.126 (lot PR) : clauses pseudonymisées des actes validés (précédents, banque de clauses)
+USER_JOBS |= {'precedents56126_index'}
+JOBS |= {'banc_note56126'}   # 5.6.126 (lot BQ) : banc noté avec le modèle local (cas fictifs, rien n'est écrit dans les dossiers)
 JOBS |= {'revue56117_remplir'}   # 5.6.117 (lot B, B3) : remplissage de la revue des documents par le modèle configuré (droits de la personne relus, jamais d'envoi)
-USER_JOBS |= {'revue56117_remplir'}
+JOBS |= {'legi56126_telecharger'}   # 5.6.126 (lot BK) : copie locale des codes (données ouvertes LEGI), lancée par l'administrateur
+USER_JOBS |= {'legi56126_telecharger'}
+JOBS |= {'textes_cites56126_noter'}   # 5.6.126 (lot AT) : articles cités d'un acte validé, mémorisés avec leur version
+JOBS |= {'revue_nuit56126'}   # 5.6.126 (lot RN) : revue nocturne des dossiers (constats sans IA ; préparations confiées, rien n'est envoyé)
+JOBS |= {'revue56117_remplir'}
 JOBS |= {'routine_message56106'}   # 5.6.106 (lot O) : routines « sur message » — courriels arrivés confrontés aux routines (travail automatique)
 JOBS |= {'vision56106_lecture'}   # 5.6.106 (lot I) : lecture d'une page par un modèle capable de voir (masquée avant tout envoi externe ; automatique : local seulement)
 USER_JOBS |= {'vision56106_lecture'}
@@ -1265,6 +1272,21 @@ class Desk:
         if kind=='vision56106_lecture':   # 5.6.106 (lot I) : lecture d'une page par un modèle capable de voir
             from .vision56106 import job as vision56106_job
             return vision56106_job(self,args)
+        if kind=='precedents56126_index':   # 5.6.126 (lot PR)
+            from .precedents56126 import job as _precedents
+            return _precedents(self, args)
+        if kind=='legi56126_telecharger':   # 5.6.126 (lot BK)
+            from .legi56126 import job as _legi
+            return _legi(self,args)
+        if kind=='textes_cites56126_noter':   # 5.6.126 (lot AT)
+            from .textes_cites56126 import job as _textes_cites
+            return _textes_cites(self,args)
+        if kind=='revue_nuit56126':   # 5.6.126 (lot RN)
+            from .revue_nuit56126 import job as _revue_nuit
+            return _revue_nuit(self,args)
+        if kind=='banc_note56126':   # 5.6.126 (lot BQ)
+            from .banc_note56126 import job as _banc_note
+            return _banc_note(self, args)
         if kind=='revue56117_remplir':   # 5.6.117 (lot B, B3) : revue des documents du dossier (une lecture par pièce, cellules sourcées)
             from .revue56117 import job as revue56117_job
             return revue56117_job(self,args)
@@ -2142,6 +2164,8 @@ def worker(c,worker_id='1'):
         # 5.6.89 : même autorité de budget pour tous : schéma, reprise des réservations ouvertes, barrière contre les anciens travailleurs
         _patient(desk,lambda:budget_ledger5689.preparer(c,'travailleur-'+str(worker_id),_version),'préparation du registre du budget',startup_wait())
         passerelle5689.installer(c)
+        from .bunker56126 import armer as _bunker126
+        _bunker126(c)   # 5.6.126 (lot BK) : garde des connexions (inactive tant que le Bunker n'est pas activé)
         from .queue567 import recover
         _patient(desk,lambda:recover(desk,worker_id),'reprise des travaux interrompus',startup_wait())
         stop=threading.Event()

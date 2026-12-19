@@ -100,6 +100,10 @@ def message(code):
 
 # Libellés, gravité et raisonnement adverse de chaque constat (voix du confrère, sans référence d'article : rien d'invérifiable n'est affirmé)
 CONSTATS = {
+    # 5.6.126 (lot CA) : faits anciens sans un mot sur la prescription
+    'prescription_non_traitee': ('fondement', 'important', 'Des faits datent de plus de cinq ans et la prescription n’est pas traitée.',
+                                 'Le confrère soulèvera la prescription (délai de droit commun de cinq ans, article 2224 du code civil, sauf '
+                                 'délai spécial) ; l’acte ne dit ni le point de départ, ni une interruption ou une suspension.'),
     'incoherence_date': ('faits', 'critique', 'Le même événement est daté de deux façons.',
                          'Le confrère relèvera la contradiction pour contester toute la chronologie et la crédibilité de l’acte.'),
     'montant_different': ('faits', 'critique', 'Le montant de l’acte diffère du fait validé du dossier.',
@@ -464,6 +468,40 @@ def demandes(desk, matter, acte):
     return out
 
 
+_DATE_FAIT = re.compile(r"(?i)\b(\d{1,2})(?:er)?\s+(janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[ée]cembre)\s+(\d{4})\b"
+                        r"|\b(\d{1,2})/(\d{1,2})/(\d{4})\b")
+_MOIS_FAIT = {'janvier': 1, 'fevrier': 2, 'mars': 3, 'avril': 4, 'mai': 5, 'juin': 6, 'juillet': 7, 'aout': 8, 'septembre': 9, 'octobre': 10,
+              'novembre': 11, 'decembre': 12}
+_PAS_UN_FAIT = re.compile(r"(?i)(cass\.?|arr[êe]t|d[ée]cision|jugement|ordonnance|loi|d[ée]cret|r[èe]glement|directive|n°|\bce\b|\bca\b|\btj\b|cour|tribunal|conseil)[^\n]{0,40}$")
+_PRESCRIPTION = re.compile(r"(?i)prescri|interrom|interruption|suspen|forclu|reconnaissance de (?:dette|responsabilit)|imprescriptible")
+
+
+def prescription(acte, aujourdhui=None):
+    """5.6.126 (lot CA) : fait daté de plus de cinq ans (hors dates de décisions et de textes) et aucun mot sur la prescription, son
+    interruption ou sa suspension : objection « importante » ancrée sur la phrase qui porte le fait le plus ancien."""
+    aujourdhui = aujourdhui or date.today()
+    if _PRESCRIPTION.search(acte.texte):
+        return []
+    plus_ancien = None
+    for m in _DATE_FAIT.finditer(acte.texte):
+        if _PAS_UN_FAIT.search(acte.texte[max(0, m.start() - 60):m.start()]):
+            continue
+        try:
+            if m.group(1):
+                d = date(int(m.group(3)), _MOIS_FAIT[fold(m.group(2)).lower()], int(m.group(1)))
+            else:
+                d = date(int(m.group(6)), int(m.group(5)), int(m.group(4)))
+        except (ValueError, KeyError):
+            continue
+        if d <= aujourdhui and (plus_ancien is None or d < plus_ancien[0]):
+            plus_ancien = (d, m.start(), m.end())
+    if not plus_ancien or (aujourdhui - plus_ancien[0]).days < 5 * 365 + 1:
+        return []
+    bloc, _pos = acte.bloc_de(plus_ancien[1])
+    ancre = {'bloc': bloc['block_id'], 'extrait': _phrase_de(acte.texte, plus_ancien[1], plus_ancien[2])[:300]} if bloc else None
+    return [_objection('prescription_non_traitee', ancre, detail='fait du %s' % plus_ancien[0].strftime('%d/%m/%Y'))]
+
+
 def analyser_blocs(desk, matter, blocs, date_utile='', projet='', acteur=None):
     """Les quatre contrôles sur des blocs ; rend les objections triées (gravité, puis ordre du document), sans doublon."""
     acte = Acte(blocs)
@@ -488,7 +526,7 @@ def analyser_blocs(desk, matter, blocs, date_utile='', projet='', acteur=None):
                 o['plan'] = {k: plan.get(k) for k in ('statut','tache','date_utile','verification','points')}
     toutes = liees + faits(desk, matter, acte, documentes)
     # Les contrôles français ne sont pas un contrôle du droit finlandais.
-    textes = fondement(desk, matter, acte, date_utile) + jurisprudence(acte, desk, matter, projet) if 'FR' in codes else []
+    textes = fondement(desk, matter, acte, date_utile) + jurisprudence(acte, desk, matter, projet) + prescription(acte) if 'FR' in codes else []
     if len(codes) > 1:
         for o in textes:
             o['detail'] = 'FR · ' + (o.get('detail') or '')
@@ -765,6 +803,13 @@ def executer(desk, args, model=None):
             model = _model(desk, r['matter'])
         contexte = {'blocs': [{'bloc': b['block_id'], 'texte': b['text']} for b in blocs][:400],
                     'deja_relevees': [(o['objection'] + ' ' + o.get('detail', '')).strip() for o in existantes][:40], 'date_utile': r['date_utile']}
+        try:   # 5.6.126 (lot CA) : angles du pack « contrôle des écrits » (MikeOSS), s'il est activé
+            from .contre_relecture56126 import angles
+            angles_ = angles(desk, r['owner'] if 'owner' in r.keys() else 'cabinet')
+            if angles_:
+                contexte['angles_de_lecture'] = angles_
+        except Exception:   # noqa: BLE001 — sans angles : relecture habituelle
+            pass
         if 'FI' in codes:
             contexte['droits'] = codes
             contexte['limites'] = Suite.consigne(codes) + ' Distinguer les droits et ne pas transposer les règles françaises.'

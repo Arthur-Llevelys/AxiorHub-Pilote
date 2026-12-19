@@ -213,6 +213,10 @@ def _automation_tick_5642(desk):
         if now_ts-last>=minutes*60 and cadence5662.allow(desk,'autonomy_mail_sweep',minutes,now_ts):
             desk.enqueue('autonomy_mail_sweep',priority=40)
             desk.setting('auto:autonomy_mail_sweep',now_ts)
+    try:   # 5.6.126 (lot RN) : revue nocturne des dossiers, une fois par nuit
+        from . import revue_nuit56126
+        revue_nuit56126.schedule(desk,now_ts)
+    except Exception:pass   # une source illisible n'arrête jamais la boucle des automatismes
     try:   # 5.6.71 : réponses « sans dossier » (courriels qui appellent une réponse, dossier non confirmé), toutes les 10 minutes
         from . import reponses5671
         reponses5671.schedule(desk,now_ts)

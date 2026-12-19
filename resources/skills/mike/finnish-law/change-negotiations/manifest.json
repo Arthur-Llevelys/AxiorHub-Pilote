@@ -1,0 +1,48 @@
+{
+  "id": "builtin.mike.finnish_law.change_negotiations",
+  "name": "Négociations de changement avec le personnel (Finlande)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Loi 1333/2021 : dialogue continu, conditions des négociations, proposition de négociation, délais légaux et liste de contrôle avant réduction d'effectifs.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Préparer des négociations avec le personnel avant une réduction d'effectifs en Finlande",
+    "Vérifier les délais légaux de la loi finlandaise sur la coopération dans les entreprises"
+  ],
+  "auto_select_tags": [
+    "muutosneuvottelut",
+    "yhteistoimintalaki",
+    "laki yhteistoiminnasta yrityksissä",
+    "neuvotteluesitys",
+    "négociations de changement Finlande",
+    "consultation du personnel Finlande",
+    "licenciements collectifs Finlande",
+    "jatkuva vuoropuhelu"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/change-negotiations",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "change-negotiations",
+    "titre_origine": "Change Negotiations",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Employment Law",
+    "juridictions": "Finland",
+    "langue": "Finnish",
+    "action": "autre"
+  }
+}

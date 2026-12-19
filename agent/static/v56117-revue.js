@@ -122,4 +122,44 @@
     }, 3000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', suivre); else suivre();
+
+  /* ------------------------------------------------------------------------------------------- 5.6.126 (lot RT) : exports et filtres */
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('[data-r126-export]');
+    if (!b) return;
+    var sec = b.closest('[data-r117-d]'); if (!sec) return;
+    ev.preventDefault(); b.disabled = true;
+    lire('m56117/revue/export?d=' + encodeURIComponent(sec.getAttribute('data-r117-d')) + '&format=' + encodeURIComponent(b.getAttribute('data-r126-export')))
+      .then(function (v) {
+        var d = v.download, octets = atob(d.base64), t = new Uint8Array(octets.length);
+        for (var i = 0; i < octets.length; i++) t[i] = octets.charCodeAt(i);
+        var url = URL.createObjectURL(new Blob([t], { type: d.mime })), a = el('a');
+        a.href = url; a.download = d.filename; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+      }).catch(function (e) { window.alert(e.message); }).then(function () { b.disabled = false; });
+  });
+  function filtrer(sec) {
+    var etat = (sec.querySelector('[data-r126-filtre="etat"]') || {}).value || '';
+    var q = (sec.querySelector('[data-r126-filtre="question"]') || {}).value || '';
+    var mot = ((sec.querySelector('[data-r126-filtre="mot"]') || {}).value || '').trim().toLowerCase();
+    var lignes = sec.querySelectorAll('.r117-table tbody tr'), vues = 0;
+    Array.prototype.forEach.call(lignes, function (tr) {
+      var cels = Array.prototype.slice.call(tr.querySelectorAll('td')).slice(1);   // la première cellule est l'état de lecture
+      var cibles = q === '' ? cels : [cels[parseInt(q, 10)]].filter(Boolean);
+      var ok = cibles.some(function (td) {
+        var e = td.querySelector('.r117-etat'), cl = e ? e.className : '';
+        return (!etat || cl.indexOf('r117-e-' + etat) >= 0) && (!mot || td.textContent.toLowerCase().indexOf(mot) >= 0);
+      }) || (!etat && !mot);
+      tr.hidden = !ok; if (ok) vues++;
+    });
+    var c = sec.querySelector('[data-r126-compte]'); if (c) c.textContent = vues + ' pièce(s) sur ' + lignes.length;
+  }
+  document.addEventListener('input', function (ev) {
+    var f = ev.target.closest && ev.target.closest('[data-r126-filtre]');
+    if (f) filtrer(f.closest('[data-r117-d]'));
+  });
+  document.addEventListener('change', function (ev) {
+    var f = ev.target.closest && ev.target.closest('[data-r126-filtre]');
+    if (f) filtrer(f.closest('[data-r117-d]'));
+  });
 })();

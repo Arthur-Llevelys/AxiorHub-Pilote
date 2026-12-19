@@ -1,0 +1,47 @@
+{
+  "id": "builtin.mike.au_digital.au_horizon_scan_tabular_review",
+  "name": "Tableau de revue — veille réglementaire numérique (Australie)",
+  "version": "1.0.1+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Si Han Xu",
+  "license": "MIT",
+  "description": "Recense la réglementation australienne du numérique, des contenus, des données et de l'IA et rattache les obligations sourcées aux éléments fournis sur le produit.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "AU"
+  ],
+  "situations": [
+    "Faire la veille de la réglementation australienne du numérique pour un produit",
+    "Recenser les obligations australiennes applicables à un service en ligne ou d'IA"
+  ],
+  "auto_select_tags": [
+    "veille réglementaire australienne",
+    "veille réglementaire Australie",
+    "réglementation numérique australienne",
+    "Australian horizon scan",
+    "Australian digital regulation",
+    "Australian regulatory horizon"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/tabular-review-workflows/au-digital-pack/au-horizon-scan-tabular-review",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "au-digital",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "au-horizon-scan-tabular-review",
+    "titre_origine": "AU Horizon Scan Tabular Review",
+    "type": "tabular",
+    "disponibilite": "add-on",
+    "pratique": "Regulatory",
+    "juridictions": "Australia",
+    "langue": "English",
+    "action": "autre"
+  },
+  "revue": "colonnes.json"
+}

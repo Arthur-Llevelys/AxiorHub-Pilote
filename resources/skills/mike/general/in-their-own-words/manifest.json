@@ -1,0 +1,46 @@
+{
+  "id": "builtin.mike.general.in_their_own_words",
+  "name": "Annexe des propos publiés des juges de la formation (États-Unis)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Lee Czocher",
+  "license": "MIT",
+  "description": "Réunit, juge par juge, les citations exactes et paginées de leurs écrits défendant le principe en cause, avec une colonne des autorités contraires ; vérification en deux passes.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "US"
+  ],
+  "situations": [
+    "Réunir les écrits publiés des juges américains d'une formation sur le principe en cause",
+    "Préparer une annexe de citations exactes des juges américains pour un mémoire"
+  ],
+  "auto_select_tags": [
+    "propos publiés des juges américains",
+    "écrits des juges américains",
+    "citations des juges américains",
+    "in their own words",
+    "judicial writings",
+    "judges' own words"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": true,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/in-their-own-words",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "general",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "in-their-own-words",
+    "titre_origine": "In Their Own Words",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Litigation",
+    "juridictions": "United States",
+    "langue": "English",
+    "action": "autre"
+  }
+}

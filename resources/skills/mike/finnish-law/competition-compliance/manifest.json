@@ -1,0 +1,46 @@
+{
+  "id": "builtin.mike.finnish_law.competition_compliance",
+  "name": "Programme de conformité au droit de la concurrence (Finlande)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Cartographie des risques, contacts entre concurrents, associations professionnelles, échanges d'informations, préparation aux inspections, neutralité concurrentielle du secteur public.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Bâtir un programme de conformité au droit de la concurrence pour une entreprise en Finlande",
+    "Préparer une entreprise à une inspection de l'autorité finlandaise de la concurrence"
+  ],
+  "auto_select_tags": [
+    "programme de conformité concurrence Finlande",
+    "kilpailuoikeudellinen compliance-ohjelma",
+    "kilpailuneutraliteetti",
+    "inspection KKV",
+    "KKV tarkastus",
+    "kilpailijoiden väliset yhteydet"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/competition-compliance",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "competition-compliance",
+    "titre_origine": "Competition Compliance",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Competition Law",
+    "juridictions": "Finland, European Union",
+    "langue": "Finnish",
+    "action": "autre"
+  }
+}

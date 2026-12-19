@@ -1,0 +1,48 @@
+{
+  "id": "builtin.mike.au_digital.au_online_safety_tabular_review",
+  "name": "Tableau de revue — sécurité en ligne (Australie)",
+  "version": "1.0.1+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Si Han Xu",
+  "license": "MIT",
+  "description": "Cartographie les obligations de l'Online Safety Act 2021 et des codes et normes eSafety applicables.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "AU"
+  ],
+  "situations": [
+    "Cartographier les obligations d'une plateforme au titre de l'Online Safety Act australien",
+    "Vérifier la conformité d'un service aux codes et normes eSafety"
+  ],
+  "auto_select_tags": [
+    "Online Safety Act 2021",
+    "eSafety",
+    "eSafety Commissioner",
+    "Basic Online Safety Expectations",
+    "sécurité en ligne australienne",
+    "sécurité en ligne Australie",
+    "Australian online safety"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/tabular-review-workflows/au-digital-pack/au-online-safety-tabular-review",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "au-digital",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "au-online-safety-tabular-review",
+    "titre_origine": "AU Online Safety Tabular Review",
+    "type": "tabular",
+    "disponibilite": "add-on",
+    "pratique": "Online Safety",
+    "juridictions": "Australia",
+    "langue": "English",
+    "action": "revue"
+  },
+  "revue": "colonnes.json"
+}

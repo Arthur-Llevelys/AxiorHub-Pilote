@@ -213,7 +213,7 @@ class ParcoursRapides(unittest.TestCase):
         self.assertNotIn(sortie, traitees)                        # jamais servie par le parcours : reste une sortie
         cible.unroute('https://office.example.test/**', faux_office)   # l'enveloppe est retrouvée pour le retrait
         self.assertEqual([u for u, _ in cible.routes], ['https://auth.example.test/**'])
-        self.assertIn('if r not in self._traitees]', src)
+        self.assertIn('if r not in self._traitees and r.url not in servies]', src)   # 5.6.126 : adresse déjà servie, redemandée
         self.assertIn("context.on('page', lambda page: routes_suivies(page, self._traitees))", src)
 
     def test_O10b_calme_compte_depuis_l_appel_et_avertissement_au_maximum(self):

@@ -111,6 +111,20 @@
     const blocs = [liste('Informations manquantes', r.informations_manquantes || [], 'ia89-manquantes'), liste('Points à décider', r.points_a_decider || [], 'ia89-a-decider'),
       liste('Actions proposées, rien n’est exécuté', (r.actions_proposees || []).map(a => a.libelle + (a.garde_libelle ? ' · ' + a.garde_libelle + ' reste à vous' : '')), 'ia89-proposees')];
     blocs.forEach(x => x && c.append(x));
+    // 5.6.126 (lot TV) : références relues à la date utile — vérifiée (source, version), ou à vérifier (motif) ; repliées
+    const rd = r.references_datees;
+    if (rd && (rd.references || []).length) {
+      const aVerifier = rd.references.filter(x => x.statut !== 'verifie').length;
+      const d = el('details', undefined, 'ia89-references'); d.append(el('summary', 'Références à la date utile du ' + rd.date_utile.split('-').reverse().join('/') + ' : '
+        + (rd.references.length - aVerifier) + ' vérifiée(s), ' + aVerifier + ' à vérifier'));
+      const ul = el('ul');
+      rd.references.forEach(x => {
+        const li = el('li', x.reference + ' — ' + x.libelle + (x.detail ? ' (' + x.detail + ')' : '') + (x.renumerotation ? ' · ' + x.renumerotation : ''));
+        if (x.source && /^https:\/\//.test(x.source)) { const a = el('a', 'source'); a.href = x.source; a.target = '_blank'; a.rel = 'noopener noreferrer'; li.append(' ', a); }
+        ul.append(li);
+      });
+      d.append(ul); c.append(d);
+    }
     const manquants = r.champs_manquants || [];
     if (r.question_regroupee && r.assistance) {
       const f = el('form', undefined, 'ia89-question'); f.append(el('p', r.question_regroupee));

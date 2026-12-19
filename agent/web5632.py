@@ -134,7 +134,7 @@ def api(env, desk, auth, prefix, name, args, method):
         desk.setting(PETITS, valeur)
         desk.audit('references56108_reglage', {'valeur': valeur, 'owner': owner})
         return json_out({'petit_modele': valeur})
-    if route == 'admin/skills/barriere':   # 5.6.108 (lot R) : « Barrière des références » : petits modèles, tous les modèles locaux (défaut), ou tous
+    if route == 'admin/skills/barriere':   # 5.6.108 (lot R) : « Barrière des références » : petits modèles, tous les modèles locaux, ou tous (défaut depuis la 5.6.126)
         from .references56108 import BARRIERES, SETTING_BARRIERE, reglage_barriere
         valeur = str(data.get('valeur') or '')
         if valeur not in BARRIERES:
@@ -174,6 +174,9 @@ def api(env, desk, auth, prefix, name, args, method):
             from .competences56109 import approuver
             return json_out(approuver(desk, owner, str(data.get('id') or ''), data.get('version') or None))
         return json_out(set_enabled(desk, owner, str(data.get('id') or ''), data.get('on') in (True, 'true', '1', 'on'), data.get('version') or None))
+    if route == 'skills/pack':   # 5.6.126 : activer ou désactiver tout un pack de compétences fournies
+        from .packs_competences56126 import activer
+        return json_out(activer(desk, owner, role, str(data.get('pack') or ''), data.get('on') in (True, 'true', '1', 'on')))
     if route == 'skills/copy':
         from .competences5632 import copy
         return json_out(copy(desk, owner, str(data.get('id') or '')))
@@ -647,6 +650,8 @@ def skills_page(desk, auth, prefix, env, shell):
                                                      'Enregistrer', reload=True)
     cards = ''
     for s in rows:
+        if str(s['id']).startswith('builtin.mike.'):   # 5.6.126 : compétences des packs fournis, présentées par pack (encart ci-dessous)
+            continue
         req = ''
         if s['missing']:
             req = '<p class="k5632-missing">%s</p>' % th('sk.missing', what=', '.join(s['missing']))
@@ -667,13 +672,15 @@ def skills_page(desk, auth, prefix, env, shell):
     capacities = ''.join('<li>%s : <strong>%s</strong></li>' % (e(c['capacite'].replace('_', ' ')), e(c['libelle'])) for c in overview(desk))
     create = ''.join('<label>%s<textarea name="%s" rows="%d"%s></textarea></label>' % (th('sk.f.' + f), f, 1 if f == 'nom' else 3, ' required' if f in ('nom', 'objectif') else '')
                      for f in ('nom', 'objectif', 'situations', 'etapes', 'resultat', 'controles', 'exemples', 'limites'))
-    body = ('<div class="k5632"><h1>%s</h1><p>%s</p>%s<div class="k5632-grid">%s</div><section><h2>Capacités des services connectés</h2><p class="f5632-hint">Une connexion réussie prouve l’accès à la liste '
+    from .packs_competences56126 import section_html as packs56126   # 5.6.126 : packs de compétences fournis
+    packs = packs56126(desk, role, lambda route, champs, bouton: _form(route, champs, bouton, reload=True))
+    body = ('<div class="k5632"><h1>%s</h1><p>%s</p>%s<div class="k5632-grid">%s</div>%s<section><h2>Capacités des services connectés</h2><p class="f5632-hint">Une connexion réussie prouve l’accès à la liste '
             'des outils, pas qu’une recherche ou une lecture fonctionne.</p><ul>%s</ul></section><section><h2>%s</h2><p>%s</p>%s</section>'
             '<section><h2>%s</h2><p>%s</p>%s</section></div>') % (
         th('sk.title'), th('sk.intro'),
         (_form('admin/skills/auto', '<input type="hidden" name="on" value="%s">' % ('0' if auto_mode(desk) else '1'), i18n.t('sk.auto_off' if auto_mode(desk) else 'sk.auto_on'), reload=True)
          + _general_form(desk, rows) + grille if role == 'administrateur' else ''),
-        cards, capacities, th('sk.create'), th('sk.create_intro'), _form('skills/create', create, i18n.t('sk.create_btn'), reload=True),
+        cards, packs, capacities, th('sk.create'), th('sk.create_intro'), _form('skills/create', create, i18n.t('sk.create_btn'), reload=True),
         th('sk.import'), th('sk.import_intro'), _form('skills/import', '<input type="file" data-m5632-file accept=".md,.zip" required>', i18n.t('sk.import_btn'), reload=True))
     return shell(i18n.t('sk.title'), body, prefix, auth['csrf'], '/competences')
 

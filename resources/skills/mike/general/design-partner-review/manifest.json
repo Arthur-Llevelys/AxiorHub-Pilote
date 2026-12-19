@@ -1,0 +1,48 @@
+{
+  "id": "builtin.mike.general.design_partner_review",
+  "name": "Revue d'un contrat de partenaire de conception (design partner)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Victor Wang",
+  "license": "MIT",
+  "description": "Revue d'un contrat d'accès anticipé ou de co-conception : engagements du programme, fonctionnalités, prix, conversion, confidentialité, données, PI, garanties et responsabilité.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [],
+  "situations": [
+    "Relire un contrat de design partner reçu d'un éditeur ou d'un client",
+    "Analyser les engagements, la PI et les données d'un programme d'accès anticipé"
+  ],
+  "auto_select_tags": [
+    "design partner",
+    "partenaire de conception",
+    "contrat de design partner",
+    "contrat d'accès anticipé",
+    "accès anticipé",
+    "early access agreement",
+    "design partner agreement"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": true,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/design-partner-review",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "general",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "design-partner-review",
+    "titre_origine": "Design Partner Review",
+    "type": "assistant",
+    "disponibilite": "system",
+    "pratique": "Commercial",
+    "juridictions": "General",
+    "langue": "English",
+    "action": "revue"
+  },
+  "fichiers_joints": [
+    "assets/template.docx"
+  ]
+}

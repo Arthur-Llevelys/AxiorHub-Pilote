@@ -1,0 +1,47 @@
+{
+  "id": "builtin.mike.finnish_law.ai_act_obligations",
+  "name": "Obligations applicables à un système d'IA (AI Act)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Liste les obligations selon le rôle (fournisseur, déployeur) et la classe de risque, dont la documentation technique de l'annexe IV et les obligations des modèles à usage général.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Lister les obligations d'un fournisseur ou d'un déployeur de système d'IA au titre du AI Act",
+    "Préparer la documentation technique de l'annexe IV du AI Act"
+  ],
+  "auto_select_tags": [
+    "obligations AI Act",
+    "obligations du fournisseur AI Act",
+    "obligations du déployeur AI Act",
+    "annexe IV AI Act",
+    "tekoälyasetuksen velvoitteet",
+    "tarjoajan velvoitteet tekoälyasetus",
+    "käyttöönottajan velvoitteet tekoälyasetus"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/ai-act-obligations",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "ai-act-obligations",
+    "titre_origine": "AI Act Obligations",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "AI Regulation",
+    "juridictions": "Finland, European Union",
+    "langue": "Finnish",
+    "action": "autre"
+  }
+}

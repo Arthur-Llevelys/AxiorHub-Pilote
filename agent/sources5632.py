@@ -683,6 +683,9 @@ def tool_for(item, capability, tools):
 def call(item, capability, arguments):
     """Appelle l'outil déclaré pour une capacité (session MCP du registre) ; capacité absente = indisponible, explicitement."""
     from . import extensions364 as ext, mcp5614
+    from .bunker56126 import _garde as _bunker126
+    if _bunker126():   # 5.6.126 (lot BK) : aucun connecteur en mode Bunker
+        raise Stop('mode_bunker')
     session = mcp5614.CallSession(item, ext._mcp_call)
     session.initialize()
     tools = session.list_tools()

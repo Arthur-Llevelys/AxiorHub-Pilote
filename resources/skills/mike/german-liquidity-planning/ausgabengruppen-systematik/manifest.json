@@ -1,0 +1,45 @@
+{
+  "id": "builtin.mike.german_liquidity_planning.ausgabengruppen_systematik",
+  "name": "Classement des groupes de dépenses du plan de trésorerie (Allemagne)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Klotzkette",
+  "license": "MIT",
+  "description": "Organise les groupes de dépenses du plan de trésorerie au regard de l'InsO (§§ 17-19) ; cartographie des points de conflit, de compétence et de preuve.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "DE"
+  ],
+  "situations": [
+    "Classer les dépenses d'un plan de trésorerie allemand par groupes",
+    "Organiser la structure des sorties de trésorerie au regard de l'InsO"
+  ],
+  "auto_select_tags": [
+    "Ausgabengruppen",
+    "Ausgabengruppen-Systematik",
+    "Ausgabenkategorien",
+    "groupes de dépenses InsO",
+    "dépenses du plan de trésorerie allemand"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/german-liquidity-planning-pack/ausgabengruppen-systematik",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "german-liquidity-planning",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "ausgabengruppen-systematik",
+    "titre_origine": "Ausgabengruppen Systematik",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Insolvency and Restructuring",
+    "juridictions": "Germany",
+    "langue": "German",
+    "action": "autre"
+  }
+}

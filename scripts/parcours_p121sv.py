@@ -155,11 +155,11 @@ def p121sv_budgets(banc, s):
             _attendre_etat(p, ['pret', 'a_completer'], 30000 * f)
             ligne = p.locator('[data-pec121-choix]').inner_text()
             verifier('Contrat de maintenance KERVILAC.docx' in ligne and 'Playbook' in ligne, 'choix du contrat et du playbook non dits : %r' % ligne)
-            word = p.locator('[data-pec121-fichier*="modifications proposées"]')
+            word = p.locator('[data-pec121-fichier*="révisé par AxiorHub"]')
             verifier(word.count() == 1, 'Word des modifications suivies absent du résultat')
             g.clic(word, 'Ouvrir le Word', p.expect_navigation(timeout=15000 * f))
             verifier('/livrables/' in p.url, 'le Word ne s’ouvre pas : %s' % p.url)
-            verifier(next(dossier.rglob('*modifications proposées*.docx'), None) is not None, 'Word absent du dossier')
+            verifier(next(dossier.rglob('*révisé par AxiorHub*.docx'), None) is not None, 'Word absent du dossier')
             mesures['contrat'] = g.budget('Relire ce contrat', PC.BUDGETS['contrat'])
             s.propre('P121sv (contrat)')
             # ---------------------------------------------------------------- 3. Faire le point : 2 gestes

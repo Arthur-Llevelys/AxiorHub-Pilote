@@ -1,0 +1,50 @@
+{
+  "id": "builtin.mike.finnish_law.marriage_and_division_of_property",
+  "name": "Régime matrimonial et partage des biens (Finlande)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Loi sur le mariage (234/1929) : contrats de mariage, partage au divorce ou au décès, calcul des parts et soultes, liquidation du ménage commun des concubins (loi 26/2011).",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Calculer le partage des biens d'un couple marié en Finlande",
+    "Rédiger ou analyser un contrat de mariage finlandais",
+    "Liquider le ménage commun de concubins en Finlande"
+  ],
+  "auto_select_tags": [
+    "avioliittolaki",
+    "avioehtosopimus",
+    "osituslaskelma",
+    "ositus",
+    "tasinko",
+    "avoliiton purkaminen",
+    "régime matrimonial finlandais",
+    "partage des biens divorce Finlande",
+    "contrat de mariage finlandais"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/marriage-and-division-of-property",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "marriage-and-division-of-property",
+    "titre_origine": "Marriage and Division of Property",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Family and Inheritance Law",
+    "juridictions": "Finland",
+    "langue": "Finnish",
+    "action": "autre"
+  }
+}

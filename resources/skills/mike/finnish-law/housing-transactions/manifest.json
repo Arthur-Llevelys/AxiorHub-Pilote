@@ -1,0 +1,47 @@
+{
+  "id": "builtin.mike.finnish_law.housing_transactions",
+  "name": "Ventes de parts de sociétés de logement (Finlande)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Loi 843/1994 : garanties du neuf, information du vendeur et examen de l'acheteur, défauts, réclamations et délais, remèdes, responsabilité de l'agent immobilier.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Traiter un défaut découvert après l'achat d'un appartement en Finlande",
+    "Vérifier les obligations d'information du vendeur et de l'agent immobilier finlandais"
+  ],
+  "auto_select_tags": [
+    "asuntokauppalaki",
+    "asuntokauppa",
+    "osakehuoneiston kauppa",
+    "kiinteistönvälittäjän vastuu",
+    "laatuvirhe asuntokauppa",
+    "vente d'appartement Finlande",
+    "vente de parts sociales de logement Finlande"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/housing-transactions",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "housing-transactions",
+    "titre_origine": "Housing Transactions",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Real Estate and Housing",
+    "juridictions": "Finland",
+    "langue": "Finnish",
+    "action": "autre"
+  }
+}

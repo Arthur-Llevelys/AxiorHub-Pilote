@@ -128,6 +128,14 @@ def _mentions(texte, ou, fichier=''):
     return out
 
 
+def _a_verifier(texte, ou, fichier=''):
+    """5.6.126 (lot TV, décision D2) : références marquées « [à vérifier] » (non retrouvées, non en vigueur ou d'une autre version à la
+    date utile) : constat à confirmer, jamais bloquant."""
+    n = len(re.findall(r'\[à vérifier(?:\s*:[^\]]*)?\]', str(texte or ''), re.I))
+    return [_constat('references_a_verifier', 'a_confirmer', 'Références marquées « [à vérifier] » %s (%d)' % (ou, n),
+                     'Vérifiez-les (texte et version à la date utile) ou retirez la mention avant l’envoi.', fichier)] if n else []
+
+
 def _docx(nom, raw):
     out, texte = [], ''
     try:
@@ -176,6 +184,7 @@ def _docx(nom, raw):
             out.append(_constat('word_proprietes', 'a_confirmer', 'Propriétés du document Word', ' ; '.join(props), nom))
         supprime = ' '.join(re.findall(r'<w:delText[^>]*>([^<]*)</w:delText>', doc))   # le texte supprimé en suivi reste lisible
         out += _mentions(texte + ' ' + supprime + ' ' + ' '.join(re.findall(r'<w:t[^>]*>([^<]*)</w:t>', lire('word/comments.xml'))), 'dans le Word', nom)
+        out += _a_verifier(texte, 'dans le Word', nom)   # 5.6.126 (lot TV)
     return out, texte
 
 
@@ -210,7 +219,7 @@ def _pdf(nom, raw):
         texte = '\n'.join((p.extract_text() or '') for p in r.pages[:200])
     except Exception:   # noqa: BLE001 — un PDF illisible n'est jamais dit sûr
         return [_constat('fichier_illisible', 'a_confirmer', 'PDF illisible : contenu non contrôlé', '', nom)], ''
-    return out + _mentions(texte, 'dans le PDF', nom), texte
+    return out + _mentions(texte, 'dans le PDF', nom) + _a_verifier(texte, 'dans le PDF', nom), texte
 
 
 def _fichier(f):
@@ -283,11 +292,19 @@ def inspecter(desk, m, matter='', ref=''):
         if not matter:
             constats.append(_constat('dossier_inconnu', 'info', 'Dossier non identifié : destinataires non rapprochés du dossier'))
     constats += _mentions(corps, 'dans le message')
+    constats += _a_verifier(corps, 'dans le message')   # 5.6.126 (lot TV)
     textes = {}
     for f in m['fichiers']:
         c, t = _fichier(f)
         constats += c
         textes[f['nom']] = t
+        if PurePosixPath(f['nom']).suffix.lower() == '.docx' and f.get('octets'):   # 5.6.126 (lot CA) : contre-relecture adverse d'office
+            from .contre_relecture56126 import constat as _contre
+            cr = _contre(desk, matter, f['nom'], f['octets'])
+            if cr:
+                k = _constat('contre_relecture', 'a_confirmer', cr['libelle'], cr['detail'][:240], f['nom'])
+                k['elements'] = cr['detail']
+                constats.append(k)
     if m['canal'] == 'courriel' and CI_JOINT.search(corps) and not m['fichiers']:
         constats.append(_constat('piece_annoncee_absente', 'a_confirmer', 'Le message annonce une pièce jointe, mais aucun fichier n’est joint'))
     montants_corps = _montants(corps)

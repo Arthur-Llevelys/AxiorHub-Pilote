@@ -1,0 +1,46 @@
+{
+  "id": "builtin.mike.finnish_law.distance_selling_and_withdrawal",
+  "name": "Vente à distance et droit de rétractation (Finlande)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Loi 38/1978 : vente à distance et démarchage, informations précontractuelles, rétractation et exceptions, avis de rétractation, licéité des pratiques commerciales.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Vérifier les informations précontractuelles d'un site de vente en ligne finlandais",
+    "Traiter une rétractation d'un consommateur dans une vente à distance en Finlande"
+  ],
+  "auto_select_tags": [
+    "etämyynti",
+    "kotimyynti",
+    "peruuttamisoikeus",
+    "peruuttamislomake",
+    "vente à distance Finlande",
+    "droit de rétractation Finlande"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/distance-selling-and-withdrawal",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "distance-selling-and-withdrawal",
+    "titre_origine": "Distance Selling and Withdrawal",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Consumer Law",
+    "juridictions": "Finland",
+    "langue": "Finnish",
+    "action": "autre"
+  }
+}

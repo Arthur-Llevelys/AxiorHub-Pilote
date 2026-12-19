@@ -1,0 +1,48 @@
+{
+  "id": "builtin.mike.au_digital.au_privacy_notice_consent_tabular_review",
+  "name": "Tableau de revue — information et consentement (Australie)",
+  "version": "1.0.1+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Si Han Xu",
+  "license": "MIT",
+  "description": "Relit politiques de confidentialité, avis de collecte et parcours de consentement au regard du Privacy Act 1988, des APP et des lignes directrices de l'OAIC.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "AU"
+  ],
+  "situations": [
+    "Relire la politique de confidentialité d'un client en Australie",
+    "Contrôler un avis de collecte ou un parcours de consentement au regard du Privacy Act 1988"
+  ],
+  "auto_select_tags": [
+    "Privacy Act 1988",
+    "Australian Privacy Principles",
+    "OAIC",
+    "politique de confidentialité australienne",
+    "consentement en droit australien",
+    "Australian privacy notice",
+    "Australian collection notice"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/tabular-review-workflows/au-digital-pack/au-privacy-notice-consent-tabular-review",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "au-digital",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "au-privacy-notice-consent-tabular-review",
+    "titre_origine": "AU Privacy Notice Consent Tabular Review",
+    "type": "tabular",
+    "disponibilite": "add-on",
+    "pratique": "Data Protection",
+    "juridictions": "Australia",
+    "langue": "English",
+    "action": "revue"
+  },
+  "revue": "colonnes.json"
+}

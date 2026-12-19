@@ -34,7 +34,10 @@ LIBELLES = {'reponse': 'Préparer la réponse', 'contrat': 'Relire le contrat', 
 MOTIFS = (('point', re.compile(r'\b(?:fais|faire|faites|refais)\s+(?:moi\s+)?le\s+point\b|\bpoint\s+(?:sur|complet)\b|\bou\s+en\s+est\b|\bou\s+en\s+sommes\b')),
           ('contrat', re.compile(r'\b(?:relis|relire|relisez|revois|revoir|revoyez|analyse|analyser|analysez|examine|examiner|verifie|verifier)\b.{0,40}\b(?:contrat|convention|'
                                  r'avenant|bail|cgv|conditions generales|protocole|pacte|accord)s?\b|\brevue\s+(?:de|du)\s+contrat\b')),
-          ('reponse', re.compile(r'\b(?:reponse|reponds|repondre|repondez|repond)\b|\b(?:prepare|redige|ecris)\b.{0,30}\b(?:courriel|mail|e mail|message)\b')))
+          ('contrat', re.compile(r'\b(?:negocie|negocier|negociez)\b.{0,40}\b(?:contrat|clause|convention|bail|pacte|accord)s?\b')),   # 5.6.126 (lot IU)
+          # 5.6.126 (lot IU) : « conclusions en réponse », « mémoire en réponse » : un acte à rédiger, jamais une réponse par courriel
+          ('reponse', re.compile(r'^(?!.*\b(?:conclusions?|memoire|assignation|requete|note en delibere|dires?)\b.{0,20}\ben reponse\b)'
+                                 r'(?:.*\b(?:reponse|reponds|repondre|repondez|repond)\b|.*\b(?:prepare|redige|ecris)\b.{0,30}\b(?:courriel|mail|e mail|message)\b)')))
 EXEMPLES = ('Prépare ma réponse à ce courriel', 'Relis ce contrat', 'Fais le point sur le dossier DURAND')
 TEXTE_MIN, TEXTE_MAX = 3, 2000
 JOURS_TERMINES = 7                    # « Terminé » : travaux des sept derniers jours
@@ -179,6 +182,11 @@ def confier(desk, owner, role, data, prefix='', auth=None):
     except Exception:   # noqa: BLE001 — le journal ne bloque jamais le travail confié
         pass
     out = resultat(brut, intention, prefix)
+    try:   # 5.6.126 (lot IU) : « Ce que j'ai fait et pourquoi » (repliable à l'écran ; lecture seule, sans modèle)
+        from .instruction56126 import expliquer
+        out['explication'] = expliquer(desk, owner, role, texte, dossier, intention)
+    except Exception:   # noqa: BLE001 — l'explication ne bloque jamais le travail confié
+        pass
     from . import premisses56123   # 5.6.123 : prémisses fragiles signalées tout de suite (sans IA ; le travail n'est jamais bloqué)
     points = premisses56123.reperer(texte)
     if points:

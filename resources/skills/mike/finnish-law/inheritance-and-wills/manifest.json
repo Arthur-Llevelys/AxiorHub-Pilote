@@ -1,0 +1,49 @@
+{
+  "id": "builtin.mike.finnish_law.inheritance_and_wills",
+  "name": "Successions et testaments (Finlande)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Code des successions (40/1965) : ordre légal, testaments et conditions de forme, réserve (lakiosa) des descendants, conjoint survivant, inventaire, administration, partage.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Régler une succession soumise au droit finlandais",
+    "Rédiger ou contester un testament finlandais",
+    "Calculer la réserve héréditaire lakiosa des descendants"
+  ],
+  "auto_select_tags": [
+    "perintökaari",
+    "testamentti",
+    "lakiosa",
+    "perunkirjoitus",
+    "perinnönjako",
+    "kuolinpesä",
+    "succession Finlande",
+    "testament finlandais"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/inheritance-and-wills",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "inheritance-and-wills",
+    "titre_origine": "Inheritance and Wills",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Family and Inheritance Law",
+    "juridictions": "Finland",
+    "langue": "Finnish",
+    "action": "autre"
+  }
+}

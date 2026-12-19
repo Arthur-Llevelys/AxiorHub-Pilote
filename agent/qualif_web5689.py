@@ -392,6 +392,15 @@ SOURCES_COMPAREES = (('Anthropic Legal plugin', 'https://claude.com/marketplace/
                      ('How do I pay for my Claude API usage', 'https://support.claude.com/en/articles/8977456-how-do-i-pay-for-my-claude-api-usage'))
 
 
+def _banc_note56126(desk, role):
+    """5.6.126 (lot BQ) : banc noté sur les cas de référence (une section ; jamais bloquant pour la page)."""
+    try:
+        from . import banc_note56126
+        return banc_note56126.section_html(desk, role)
+    except Exception:   # noqa: BLE001
+        return ''
+
+
 def page(desk, auth, prefix, env, args):
     from .web567 import actor
     owner, role = actor(env)
@@ -408,4 +417,4 @@ def page(desk, auth, prefix, env, args):
         except Stop:
             detail = '<section class="ax-card"><p role="alert">Cet essai n’existe pas.</p></section>'
     return ('<h1>Banc d’essai et état des fonctions</h1><p class="ax-muted">Comparer des missions complètes sur un protocole figé, et savoir ce que chaque fonction a réellement prouvé.</p>' +
-            _section_avertissement(desk) + detail + missions_banc.section_html(desk, role) + _section_fonctions(desk, owner, role, prefix) + _section_protocoles(t, admin) + _section_configurations(t, admin) + _section_essais(t, admin, prefix) + _section_sources())
+            _section_avertissement(desk) + detail + missions_banc.section_html(desk, role) + _banc_note56126(desk, role) + _section_fonctions(desk, owner, role, prefix) + _section_protocoles(t, admin) + _section_configurations(t, admin) + _section_essais(t, admin, prefix) + _section_sources())

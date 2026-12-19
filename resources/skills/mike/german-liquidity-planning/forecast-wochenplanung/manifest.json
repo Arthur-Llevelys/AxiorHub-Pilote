@@ -1,0 +1,46 @@
+{
+  "id": "builtin.mike.german_liquidity_planning.forecast_wochenplanung",
+  "name": "Prévision hebdomadaire : premier examen et rôles (Allemagne)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Klotzkette",
+  "license": "MIT",
+  "description": "Premier examen d'un dossier de planification de trésorerie : rôles, objectif du mandat, normes InsO à vérifier, indicateur de délais et de risques avec mesures immédiates.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "DE"
+  ],
+  "situations": [
+    "Faire le premier examen d'un dossier de prévision hebdomadaire de trésorerie en Allemagne",
+    "Clarifier les rôles et l'objectif d'un mandat de planification InsO"
+  ],
+  "auto_select_tags": [
+    "Wochenplanung",
+    "Wochenforecast",
+    "Liquiditätsforecast",
+    "Forecast Wochenplanung",
+    "prévision hebdomadaire de trésorerie allemande",
+    "prévision hebdomadaire InsO"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/german-liquidity-planning-pack/forecast-wochenplanung",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "german-liquidity-planning",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "forecast-wochenplanung",
+    "titre_origine": "Forecast Wochenplanung",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Insolvency and Restructuring",
+    "juridictions": "Germany",
+    "langue": "German",
+    "action": "autre"
+  }
+}

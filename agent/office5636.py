@@ -80,10 +80,23 @@ def manifest(env, prefix, base=None):
             '    </Resources>\n  </VersionOverrides>\n</OfficeApp>\n') % (ident, ADDIN_VERSION, x(icon), x(icon), x(base + '/complement-word'), x(host), x(pane), x(icon), x(pane))
 
 
-def page_html(desk, prefix, args, env=None):
+def page_html(desk, prefix, args, env=None, role='avocat'):
     env = env or {}
     base = base_office(desk, env, prefix)
     https = base.startswith('https://')
+    page = _page_html(prefix, base, https, env)
+    try:   # 5.6.126 (lot WR, D1) : installation d'un clic depuis le paquet publié (poste Windows ou Mac)
+        from .complement_word56126 import section_html
+        un_clic = section_html(desk, env, prefix, role)
+    except Exception:   # noqa: BLE001 — l'encart n'empêche jamais la page
+        un_clic = ''
+    un_clic += ('<p class="vf-note">ONLYOFFICE ou Euro-Office plutôt que Word ? <a href="%s/complement-onlyoffice">Panneau AxiorHub pour ces éditeurs</a>.</p>'
+                % e(prefix, quote=True)) if un_clic is not None else ''   # 5.6.126 (lot OO)
+    marque = '<section class="ax-card"><h2>1. Télécharger'
+    return page.replace(marque, un_clic + marque, 1) if un_clic else page
+
+
+def _page_html(prefix, base, https, env):
     return ('<h1>Complément Word</h1><p class="ax-muted">AxiorHub dans Word, sur le document ouvert : vos playbooks appliqués en modifications suivies, '
             'les mémos validés du cabinet insérés au curseur, la sélection reformulée selon votre consigne. Le complément se connecte à ce serveur '
             'AxiorHub ; rien ne transite par un service tiers.</p>%s'

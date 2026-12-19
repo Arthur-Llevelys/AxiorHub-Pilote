@@ -134,6 +134,11 @@ def build(desk, event_id, today=None):
         content['warnings'].append(conflicts)
     if not s['historique'] and not s['pieces']:
         content['warnings'].append('Peu d’éléments sont connus pour ce dossier : la fiche est courte parce que l’information manque, pas parce qu’il n’y a rien à dire.')
+    try:   # 5.6.126 (lot RV) : rendez-vous client, questions à poser, pièces à demander, honoraires en attente
+        from .rendezvous56126 import completer
+        completer(desk, content, mid, dict(ev))
+    except Exception:   # noqa: BLE001 — la fiche reste utilisable
+        pass
     return content
 
 
@@ -221,6 +226,11 @@ def markdown(content):
     block('Prescriptions', ['- %s : dernier jour utile %s (%s)' % (p['label'], p['due'], p['status']) for p in s.get('prescriptions', [])])
     block('Pièces récentes', ['- %s (modifiée le %s)' % (d['name'], d['modified']) for d in s.get('pieces', [])])
     block('Faits retenus', ['- %s (source : %s)' % (f['text'], f['source']) for f in s.get('faits', [])])
+    try:   # 5.6.126 (lot RV)
+        from .rendezvous56126 import lignes_markdown
+        lines += lignes_markdown(content)
+    except Exception:   # noqa: BLE001
+        pass
     return '\n'.join(lines)
 
 

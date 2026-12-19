@@ -1,0 +1,44 @@
+{
+  "id": "builtin.mike.general.compare_documents",
+  "name": "Comparaison de documents",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Open Legal Products",
+  "license": "MIT",
+  "description": "Tableau comparatif des documents fournis : similitudes, différences, risques et points à suivre.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [],
+  "situations": [
+    "Comparer plusieurs documents et faire ressortir similitudes et différences",
+    "Identifier les risques entre deux versions ou deux contrats proches"
+  ],
+  "auto_select_tags": [
+    "comparaison de documents",
+    "tableau comparatif",
+    "comparaison de versions",
+    "différences entre les documents",
+    "compare documents",
+    "document comparison"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": true,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/compare-documents",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "general",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "compare-documents",
+    "titre_origine": "Compare Documents",
+    "type": "assistant",
+    "disponibilite": "system",
+    "pratique": "General Transactions",
+    "juridictions": "General",
+    "langue": "English",
+    "action": "revue"
+  }
+}

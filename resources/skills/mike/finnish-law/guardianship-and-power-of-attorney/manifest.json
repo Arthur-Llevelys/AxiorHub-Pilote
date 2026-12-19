@@ -1,0 +1,47 @@
+{
+  "id": "builtin.mike.finnish_law.guardianship_and_power_of_attorney",
+  "name": "Tutelle et mandat de protection future (Finlande)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Besoin de tutelle (loi 442/1999), mandat de protection future (loi 648/2007), devoirs du tuteur, autorisations, comptes, conflits d'intérêts appelant un tuteur ad hoc.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Évaluer le besoin d'une tutelle pour un majeur en Finlande",
+    "Rédiger ou faire confirmer un mandat de protection future finlandais"
+  ],
+  "auto_select_tags": [
+    "edunvalvonta",
+    "holhoustoimilaki",
+    "laki holhoustoimesta",
+    "edunvalvontavaltuutus",
+    "edunvalvoja",
+    "tutelle Finlande",
+    "mandat de protection future Finlande"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/guardianship-and-power-of-attorney",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "guardianship-and-power-of-attorney",
+    "titre_origine": "Guardianship and Power of Attorney",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Family and Inheritance Law",
+    "juridictions": "Finland",
+    "langue": "Finnish",
+    "action": "autre"
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "id": "builtin.mike.finnish_law.financing_and_security_interests",
+  "name": "Financements et sûretés (Finlande)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Prêts et billets à ordre (covenants, exigibilité anticipée), nantissements, hypothèques, gage d'entreprise, cautionnements, opposabilité, rang et risque de remise en cause.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Analyser un prêt et ses sûretés soumis au droit finlandais",
+    "Vérifier l'opposabilité et le rang d'un nantissement ou d'un gage d'entreprise en Finlande"
+  ],
+  "auto_select_tags": [
+    "yrityskiinnitys",
+    "kiinteistökiinnitys",
+    "panttaus",
+    "takaus",
+    "velkakirjalaki",
+    "sûretés Finlande",
+    "financement droit finlandais",
+    "nantissement Finlande"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/financing-and-security-interests",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "financing-and-security-interests",
+    "titre_origine": "Financing and Security Interests",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Banking and Finance",
+    "juridictions": "Finland",
+    "langue": "Finnish",
+    "action": "autre"
+  }
+}

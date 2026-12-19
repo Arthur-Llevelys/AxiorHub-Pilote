@@ -20,7 +20,7 @@ from agent.erreurs5634 import Qualified
 AVOCAT, ASSISTANT, MID = TQ.AVOCAT, TQ.ASSISTANT, TQ.MID
 RACINE = Path(__file__).resolve().parents[1]
 ATTENDU = {   # cases couvertes / cases de la matrice des familles Conseil, par système (langues d'usage du système)
-    'FR': (16, 16), 'UK-EAW': (7, 16), 'DE': (7, 16), 'ES': (7, 16), 'CA-QC': (5, 32), 'CA-ON': (4, 32)}   # 5.6.120 (lot QB) : convention d'honoraires québécoise (trame de structure)
+    'FR': (16, 16), 'UK-EAW': (7, 16), 'DE': (8, 16), 'ES': (7, 16), 'CA-QC': (6, 32), 'CA-ON': (5, 32)}   # 5.6.126 (lot MI) : baux commerciaux DE, QC, ON   # 5.6.120 (lot QB) : convention d'honoraires québécoise (trame de structure)
 
 
 # ------------------------------------------------------------------------------------------------ K1, K2 : droits et matrice (pur)
@@ -36,7 +36,7 @@ class Matrice(unittest.TestCase):
 
     def test_K1_six_systemes_distincts_et_ambigus_refuses(self):
         self.assertEqual(D.PRIORITAIRES, ('FR', 'UK-EAW', 'DE', 'ES', 'CA-QC', 'CA-ON'))
-        self.assertEqual({D.migrer(t['droit']) for t in lib.BUILTIN.values()}, set(D.PRIORITAIRES))
+        self.assertEqual({D.migrer(t['droit']) for t in lib.BUILTIN.values()}, set(D.PRIORITAIRES) | {'CA-FED'})   # 5.6.126 (lot MI) : actes fédéraux canadiens
         for code in ('UK', 'GB', 'CA', 'EN', 'uk', ''):
             with self.assertRaisesRegex(Stop, 'systeme_juridique_a_preciser'):
                 D.systeme_requis(code)

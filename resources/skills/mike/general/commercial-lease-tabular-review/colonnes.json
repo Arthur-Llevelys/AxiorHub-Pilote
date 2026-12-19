@@ -1,0 +1,102 @@
+[
+ {
+  "libelle": "Landlord",
+  "consigne": "Who is the landlord under this lease? State the full legal name, jurisdiction of incorporation or registration (if applicable), and any registered address or title number stated.",
+  "format": "text"
+ },
+ {
+  "libelle": "Tenant",
+  "consigne": "Who is the tenant under this lease? State the full legal name, jurisdiction of incorporation or registration (if applicable), and any registered address stated.",
+  "format": "text"
+ },
+ {
+  "libelle": "Guarantor",
+  "consigne": "Is there a guarantor under this lease? If so, state the guarantor's full legal name and the scope of the guarantee (e.g. full guarantee of the tenant's obligations, or limited to specific obligations). If there is no guarantor, state this explicitly.",
+  "format": "text"
+ },
+ {
+  "libelle": "Premises",
+  "consigne": "Describe the premises demised under this lease. Include the address, floor(s), unit reference, net internal area (if stated), and any areas included or excluded from the demise (e.g. common parts, roof, structure, car parking).",
+  "format": "text"
+ },
+ {
+  "libelle": "Date of Lease",
+  "consigne": "What is the date of this lease? If the lease is undated or if the term commencement date differs from the execution date, note both.",
+  "format": "date"
+ },
+ {
+  "libelle": "Term",
+  "consigne": "What is the contractual term of this lease? State the length of the term and the term commencement and expiry dates.",
+  "format": "text"
+ },
+ {
+  "libelle": "Rent",
+  "consigne": "What is the initial annual rent payable under this lease? State the amount, the currency, the payment frequency (e.g. quarterly in advance), and the payment dates. Note any rent-free period or initial concessionary rent.",
+  "format": "monetary_amount"
+ },
+ {
+  "libelle": "Rent Review",
+  "consigne": "Are there rent review provisions? If so, state the review dates or frequency, the review mechanism (e.g. open market rent review, RPI/CPI indexation, fixed uplift), whether the review is upward-only, any assumptions and disregards applicable to an open market review, and the dispute resolution mechanism if the parties cannot agree the reviewed rent.",
+  "format": "text"
+ },
+ {
+  "libelle": "Service Charge",
+  "consigne": "Is the tenant liable for a service charge? If so, describe what costs are included within the service charge, the tenant's apportionment or percentage share, any cap on the service charge, and how the service charge is administered and reconciled.",
+  "format": "text"
+ },
+ {
+  "libelle": "Insurance",
+  "consigne": "What are the insurance obligations under this lease? State who insures (landlord or tenant), what risks must be insured, who bears the insurance premium cost, and the tenant's obligations in respect of the landlord's insurance (e.g. not to vitiate the policy, to pay the premium as additional rent).",
+  "format": "text"
+ },
+ {
+  "libelle": "Permitted Use",
+  "consigne": "What is the permitted use of the premises under this lease? State the use class or specific use permitted and identify any restrictions on use. Note whether the landlord's consent is required to change use and on what basis consent may be withheld.",
+  "format": "text"
+ },
+ {
+  "libelle": "Repair & Maintenance",
+  "consigne": "Who is responsible for repair and maintenance of the premises? Describe the extent of the tenant's repairing obligation (e.g. full repairing, internal repairing only, subject to a schedule of condition). State the landlord's repairing obligations, if any, in respect of the structure, exterior, or common parts.",
+  "format": "text"
+ },
+ {
+  "libelle": "Alterations",
+  "consigne": "What alterations may the tenant make to the premises? Distinguish between structural and non-structural alterations. Is landlord consent required, and if so on what basis may it be withheld? Must the tenant reinstate alterations at the end of the term?",
+  "format": "text"
+ },
+ {
+  "libelle": "Assignment & Subletting",
+  "consigne": "What rights does the tenant have to assign or sublet the premises? State whether assignment and subletting are permitted with landlord consent, on what grounds consent may be withheld, any conditions to be satisfied (e.g. an authorised guarantee agreement on assignment, rent at no less than the passing rent on subletting), and whether any dealings are prohibited outright.",
+  "format": "text"
+ },
+ {
+  "libelle": "Break Rights",
+  "consigne": "Are there any break rights in this lease? If so, identify who holds the break right (landlord, tenant, or both), the break date(s), the notice period and form required to exercise the break, and any pre-conditions to effective exercise (e.g. no material breach, vacant possession, payment of all sums due).",
+  "format": "text"
+ },
+ {
+  "libelle": "Security of Tenure",
+  "consigne": "Does the tenant have statutory security of tenure (e.g. under the Landlord and Tenant Act 1954 in England and Wales, or equivalent legislation in another jurisdiction)? Answer Yes if the lease is contracted in or benefits from security of tenure. Answer No if the lease has been contracted out or if security of tenure does not apply. State the basis for your answer.",
+  "format": "text"
+ },
+ {
+  "libelle": "Dilapidations",
+  "consigne": "What dilapidations obligations apply at the end of the term? Describe the tenant's yield-up obligations (e.g. to deliver the premises in repair, to reinstate alterations, to redecorate). Is there a schedule of condition limiting the tenant's liability? Note any dilapidations cap or other limitation on the landlord's claim.",
+  "format": "text"
+ },
+ {
+  "libelle": "Rent Deposit",
+  "consigne": "Is a rent deposit required? If so, state the amount, the period for which it is held, the conditions under which the landlord may draw on it, and the circumstances in which it is returned to the tenant.",
+  "format": "text"
+ },
+ {
+  "libelle": "Forfeiture & Termination",
+  "consigne": "What are the landlord's forfeiture or termination rights? Identify the events that entitle the landlord to forfeit the lease (e.g. non-payment of rent after a grace period, material breach of covenant, insolvency) and any notice requirements before forfeiture can be exercised.",
+  "format": "text"
+ },
+ {
+  "libelle": "Governing Law",
+  "consigne": "What governing law applies to this lease and which courts have jurisdiction over disputes?",
+  "format": "text"
+ }
+]

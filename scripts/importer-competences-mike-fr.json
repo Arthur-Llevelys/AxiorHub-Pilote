@@ -1,0 +1,3045 @@
+{
+ "packs": {
+  "china-pipl": {
+   "titre": "Pack PIPL (Chine)",
+   "description": "Quatre procédures sur la loi chinoise de protection des informations personnelles (PIPL) : transferts hors de Chine, analyse d'impact, demandes des personnes concernées et notification des incidents. Projets à relire."
+  },
+  "eu-ai-governance": {
+   "titre": "Pack gouvernance de l'IA (Union européenne)",
+   "description": "Qualification d'un système au regard du règlement sur l'IA (AI Act), périmètre et obligations de la directive NIS2, et contrôle du secret professionnel avant l'envoi d'un contenu à un outil d'IA externe."
+  },
+  "eu-gdpr": {
+   "titre": "Pack RGPD (Union européenne)",
+   "description": "Violations de données (72 heures), AIPD, demandes d'exercice des droits et registre des traitements, avec trois outils de méthode : 41 catégories de clauses, syllogisme juridique, extraction des références (ECLI, CELEX)."
+  },
+  "finnish-law": {
+   "titre": "Pack droit finlandais",
+   "description": "78 procédures en droit finlandais sur 24 domaines : contrats, travail, contentieux, droit public, immobilier, famille et successions, pénal, fiscal, sociétés, PI, concurrence, insolvabilité, marchés publics, données, IA. Consignes en finnois."
+  },
+  "finnish-law-tabular": {
+   "titre": "Pack droit finlandais — tableaux de revue",
+   "description": "Tableaux de revue des contrats de travail (loi 55/2001) et des baux d'habitation (loi 481/1995) de droit finlandais. Questions des colonnes rédigées en finnois."
+  },
+  "german-liquidity-planning": {
+   "titre": "Pack planification de trésorerie (Allemagne)",
+   "description": "Procédures de droit allemand de l'insolvabilité : plan de trésorerie sur 13 semaines, test de solvabilité IDW S 11, cessation des paiements imminente ou avérée, pronostic de continuité, plan IDW S6. Consignes en allemand."
+  },
+  "legal-verification": {
+   "titre": "Pack contrôle des écrits avant envoi",
+   "description": "Quatre contrôles d'un écrit juridique achevé, quel que soit le droit applicable : première lecture d'un juge, attaque de l'avocat adverse, revue contradictoire approfondie et grille de notation. Aucun ne rédige ni n'envoie."
+  },
+  "au-digital": {
+   "titre": "Pack réglementation numérique (Australie)",
+   "description": "Tableaux de revue en droit australien : analyse d'impact et transferts transfrontières, information et consentement, gouvernance de l'IA, réponses aux consultations, veille réglementaire et sécurité en ligne."
+  },
+  "polish-law": {
+   "titre": "Pack droit polonais — tableaux de revue",
+   "description": "Tableaux de revue des contrats commerciaux (Code civil), contrats de travail (Code du travail) et baux d'habitation de droit polonais ; questions en polonais, règle légale indiquée à côté de la clause (travail, bail)."
+  },
+  "sg-digital": {
+   "titre": "Pack réglementation numérique (Singapour)",
+   "description": "Tableaux de revue en droit singapourien : gouvernance de l'IA, réponses aux consultations, analyse d'impact et transferts de données, veille réglementaire, sécurité en ligne, information et consentement."
+  },
+  "general": {
+   "titre": "Pack général MikeOSS",
+   "description": "Procédures générales : revues de contrats (bail commercial, crédit, travail, NDA, MSA, DPA, pacte d'associés, garantie, externalisation), rédaction sur modèle, comparaison, relecture, contrôle des citations, tableaux de revue."
+  }
+ },
+ "skills": {
+  "assistant-workflows/ai-rule-catcher/SKILL.md": {
+   "titre": "Règles sur l'IA générative applicables à un acte (États-Unis)",
+   "description": "Tableau daté et sourcé des règles d'usage de l'IA générative (déclaration, certification, vérification) qui s'imposent à un acte : niveau légal, juridiction, juge, greffe ou barreau.",
+   "action": "autre",
+   "situations": [
+    "Identifier les règles américaines sur l'usage de l'IA générative applicables à un acte de procédure",
+    "Vérifier si un juge fédéral américain exige une déclaration ou certification d'usage de l'IA"
+   ],
+   "mots_cles": [
+    "règles américaines sur l'IA",
+    "déclaration d'usage de l'IA aux États-Unis",
+    "certification IA américaine",
+    "AI disclosure rule",
+    "AI standing order",
+    "generative AI certification",
+    "AI rule catcher"
+   ]
+  },
+  "assistant-workflows/any-rule-catcher/SKILL.md": {
+   "titre": "Règles applicables à un acte sur un sujet donné (États-Unis)",
+   "description": "Tableau daté et sourcé des règles régissant un acte sur un sujet (délais, limites de pages, scellés, audience, dépôt électronique…) à chaque niveau : légal, juridiction, juge, usage local.",
+   "action": "autre",
+   "situations": [
+    "Recenser les règles américaines qui régissent un dépôt sur un sujet précis",
+    "Vérifier délais, limites de pages ou règles de dépôt devant une juridiction américaine"
+   ],
+   "mots_cles": [
+    "règles de procédure américaines",
+    "local rules",
+    "règles locales américaines",
+    "délais de dépôt américains",
+    "page limits",
+    "standing orders",
+    "filing rules",
+    "any rule catcher"
+   ]
+  },
+  "assistant-workflows/bpo-agreement-review/SKILL.md": {
+   "titre": "Revue d'un contrat d'externalisation (BPO, infogérance)",
+   "description": "Revue, sous forme de tableau, d'un contrat d'externalisation de processus métier, de systèmes d'information ou informatique, du point de vue du client ou du prestataire représenté.",
+   "action": "revue",
+   "situations": [
+    "Relire un contrat d'externalisation ou d'infogérance pour le client ou le prestataire",
+    "Analyser les niveaux de service et la réversibilité d'un contrat d'outsourcing"
+   ],
+   "mots_cles": [
+    "BPO",
+    "externalisation",
+    "contrat d'externalisation",
+    "infogérance",
+    "contrat d'infogérance",
+    "outsourcing",
+    "outsourcing agreement",
+    "business process outsourcing"
+   ]
+  },
+  "assistant-workflows/china-pipl-pack/pipl-cross-border-triage/SKILL.md": {
+   "titre": "Transferts d'informations personnelles hors de Chine (PIPL)",
+   "description": "Détermine le mécanisme de transfert (art. 38-40 PIPL, dispositions de 2024) : évaluation de sécurité, contrat type, certification ou exemption, selon le responsable et les données.",
+   "action": "autre",
+   "situations": [
+    "Déterminer le mécanisme applicable à un transfert de données personnelles hors de Chine",
+    "Choisir entre évaluation de sécurité, contrat type chinois et certification"
+   ],
+   "mots_cles": [
+    "transfert hors de Chine",
+    "transfert de données hors de Chine",
+    "transfert transfrontière PIPL",
+    "article 38 PIPL",
+    "contrat type chinois",
+    "PIPL cross-border transfer",
+    "China standard contract",
+    "CAC security assessment"
+   ]
+  },
+  "assistant-workflows/china-pipl-pack/pipl-impact-assessment/SKILL.md": {
+   "titre": "Analyse d'impact sur les informations personnelles (PIPL, Chine)",
+   "description": "Vérifie les cinq cas imposant l'analyse (art. 55-56 PIPL), puis la rédige en trois parties : licéité et nécessité, risques pour les droits, adéquation des mesures ; conservation trois ans.",
+   "action": "redaction",
+   "situations": [
+    "Rédiger l'analyse d'impact exigée par la loi chinoise sur les informations personnelles",
+    "Vérifier si un traitement en Chine impose une analyse d'impact au titre de l'article 55 PIPL"
+   ],
+   "mots_cles": [
+    "analyse d'impact PIPL",
+    "PIPIA",
+    "article 55 PIPL",
+    "analyse d'impact en Chine",
+    "PIPL impact assessment",
+    "personal information protection impact assessment"
+   ]
+  },
+  "assistant-workflows/china-pipl-pack/pipl-incident-notification/SKILL.md": {
+   "titre": "Notification d'un incident de sécurité (PIPL, Chine)",
+   "description": "Arbre de décision de l'art. 57 PIPL (fuite, altération, perte) : mesures immédiates, notification à l'autorité et aux personnes, exception, projets d'avis et registre interne.",
+   "action": "autre",
+   "situations": [
+    "Gérer une fuite de données personnelles soumise au droit chinois",
+    "Préparer la notification d'un incident à l'autorité chinoise et aux personnes"
+   ],
+   "mots_cles": [
+    "incident PIPL",
+    "notification d'incident PIPL",
+    "fuite de données en Chine",
+    "article 57 PIPL",
+    "PIPL breach notification",
+    "PIPL security incident"
+   ]
+  },
+  "assistant-workflows/china-pipl-pack/pipl-individual-rights-requests/SKILL.md": {
+   "titre": "Demandes d'exercice des droits des personnes (PIPL, Chine)",
+   "description": "Traite une demande fondée sur les art. 44-50 PIPL : droit invoqué, vérification d'identité, motifs d'effacement, refus motivé, projet de réponse et inscription au registre.",
+   "action": "redaction",
+   "situations": [
+    "Répondre à une demande d'accès ou d'effacement fondée sur la loi chinoise PIPL",
+    "Traiter l'exercice des droits d'une personne concernée en Chine"
+   ],
+   "mots_cles": [
+    "droits des personnes PIPL",
+    "demande d'accès PIPL",
+    "demande d'effacement PIPL",
+    "article 44 PIPL",
+    "PIPL individual rights",
+    "PIPL rights request"
+   ]
+  },
+  "assistant-workflows/commercial-lease-review/SKILL.md": {
+   "titre": "Revue d'un bail commercial",
+   "description": "Revue complète, sous forme de tableau, du bail commercial fourni, du point de vue de la partie représentée.",
+   "action": "revue",
+   "situations": [
+    "Relire un bail commercial pour le bailleur ou le preneur",
+    "Analyser les clauses de loyer, charges, durée et résiliation d'un bail"
+   ],
+   "mots_cles": [
+    "bail commercial",
+    "revue du bail",
+    "projet de bail",
+    "commercial lease",
+    "lease agreement",
+    "lease review"
+   ]
+  },
+  "assistant-workflows/compare-documents/SKILL.md": {
+   "titre": "Comparaison de documents",
+   "description": "Tableau comparatif des documents fournis : similitudes, différences, risques et points à suivre.",
+   "action": "revue",
+   "situations": [
+    "Comparer plusieurs documents et faire ressortir similitudes et différences",
+    "Identifier les risques entre deux versions ou deux contrats proches"
+   ],
+   "mots_cles": [
+    "comparaison de documents",
+    "tableau comparatif",
+    "comparaison de versions",
+    "différences entre les documents",
+    "compare documents",
+    "document comparison"
+   ]
+  },
+  "assistant-workflows/corporate-approvals-review/SKILL.md": {
+   "titre": "Revue des autorisations sociales d'une opération",
+   "description": "Vérifie, au vu des documents de l'opération, des décisions, des pouvoirs et des registres sociaux, que les autorisations de la société paraissent complètes et cohérentes.",
+   "action": "revue",
+   "situations": [
+    "Vérifier que les autorisations sociales d'une opération sont complètes",
+    "Contrôler les décisions, pouvoirs et registres avant une signature"
+   ],
+   "mots_cles": [
+    "autorisations sociales",
+    "approbations sociales",
+    "vérification des pouvoirs",
+    "pouvoirs du signataire",
+    "corporate approvals",
+    "board approvals",
+    "corporate authorizations"
+   ]
+  },
+  "assistant-workflows/cp-checklist-draft/SKILL.md": {
+   "titre": "Projet de liste des conditions préalables (CP) d'un financement",
+   "description": "Établit, à partir du contrat de crédit ou du document de financement fourni, une liste complète des conditions préalables (CP) qu'il prévoit.",
+   "action": "redaction",
+   "situations": [
+    "Établir la liste des conditions préalables d'un financement à partir du contrat de crédit",
+    "Préparer la checklist des CP avant le premier tirage"
+   ],
+   "mots_cles": [
+    "conditions préalables",
+    "liste des conditions préalables",
+    "checklist des CP",
+    "conditions suspensives du financement",
+    "conditions precedent",
+    "CP checklist"
+   ]
+  },
+  "assistant-workflows/credit-agreement-review/SKILL.md": {
+   "titre": "Revue d'un contrat de crédit",
+   "description": "Revue complète, sous forme de tableau, du contrat de crédit fourni, du point de vue de la partie représentée.",
+   "action": "revue",
+   "situations": [
+    "Relire un contrat de crédit pour l'emprunteur ou le prêteur",
+    "Analyser covenants, cas de défaut et garanties d'une convention de financement"
+   ],
+   "mots_cles": [
+    "contrat de crédit",
+    "convention de crédit",
+    "contrat de prêt",
+    "credit agreement",
+    "facility agreement",
+    "loan agreement"
+   ]
+  },
+  "assistant-workflows/deal-redux/SKILL.md": {
+   "titre": "Synthèse des positions d'une version révisée adverse",
+   "description": "Ramène les modifications suivies d'une contrepartie (NDA, MSA, cession…) aux quelques positions de négociation qu'elles contiennent : tableau d'une page, contrôle qu'aucune modification n'est omise.",
+   "action": "revue",
+   "situations": [
+    "Résumer en une page les positions de négociation d'une version révisée par l'adversaire",
+    "Comprendre rapidement ce que la contrepartie a modifié dans un projet"
+   ],
+   "mots_cles": [
+    "version révisée adverse",
+    "redline adverse",
+    "redline",
+    "modifications de la contrepartie",
+    "positions de négociation",
+    "markup",
+    "marked-up draft",
+    "deal redux"
+   ]
+  },
+  "assistant-workflows/design-partner-draft/SKILL.md": {
+   "titre": "Projet de contrat de partenaire de conception (design partner)",
+   "description": "Rédige, côté éditeur et à partir du modèle DOCX fourni, un contrat d'accès anticipé prévoyant des obligations réciproques de développement et de retours sur le produit.",
+   "action": "redaction",
+   "situations": [
+    "Rédiger un contrat de design partner pour un éditeur de logiciel",
+    "Préparer un contrat d'accès anticipé avec retours réciproques"
+   ],
+   "mots_cles": [
+    "design partner",
+    "partenaire de conception",
+    "contrat de design partner",
+    "contrat d'accès anticipé",
+    "accès anticipé",
+    "early access agreement",
+    "design partner agreement"
+   ]
+  },
+  "assistant-workflows/design-partner-review/SKILL.md": {
+   "titre": "Revue d'un contrat de partenaire de conception (design partner)",
+   "description": "Revue d'un contrat d'accès anticipé ou de co-conception : engagements du programme, fonctionnalités, prix, conversion, confidentialité, données, PI, garanties et responsabilité.",
+   "action": "revue",
+   "situations": [
+    "Relire un contrat de design partner reçu d'un éditeur ou d'un client",
+    "Analyser les engagements, la PI et les données d'un programme d'accès anticipé"
+   ],
+   "mots_cles": [
+    "design partner",
+    "partenaire de conception",
+    "contrat de design partner",
+    "contrat d'accès anticipé",
+    "accès anticipé",
+    "early access agreement",
+    "design partner agreement"
+   ]
+  },
+  "assistant-workflows/dpa-draft/SKILL.md": {
+   "titre": "Projet d'accord de traitement des données (DPA), côté prestataire",
+   "description": "Rédige le DPA d'un prestataire à partir du modèle DOCX fourni après un recueil structuré : rôles, traitements, sécurité, sous-traitants ultérieurs, incidents, audits, transferts.",
+   "action": "redaction",
+   "situations": [
+    "Rédiger le DPA d'un prestataire à partir de son modèle",
+    "Préparer les clauses de sous-traitance des données au sens de l'article 28 RGPD"
+   ],
+   "mots_cles": [
+    "DPA",
+    "accord de traitement des données",
+    "contrat de sous-traitance des données",
+    "sous-traitance des données",
+    "article 28 RGPD",
+    "data processing agreement",
+    "data processing addendum"
+   ]
+  },
+  "assistant-workflows/dpa-review/SKILL.md": {
+   "titre": "Relecture d'un accord de traitement des données (DPA)",
+   "description": "Relit un DPA ou un avenant sur la protection des données : exigences minimales et points commerciaux, constats hiérarchisés et, au besoin, modifications dans le DOCX.",
+   "action": "revue",
+   "situations": [
+    "Relire un DPA proposé par un client ou un fournisseur",
+    "Vérifier les clauses de sous-traitance des données au regard de l'article 28 RGPD"
+   ],
+   "mots_cles": [
+    "DPA",
+    "accord de traitement des données",
+    "contrat de sous-traitance des données",
+    "sous-traitance des données",
+    "article 28 RGPD",
+    "data processing agreement",
+    "data processing addendum"
+   ]
+  },
+  "assistant-workflows/draft-from-template/SKILL.md": {
+   "titre": "Rédiger à partir d'un modèle",
+   "description": "Modifie une copie du modèle fourni selon les instructions et les pièces transmises, sans altérer le fichier d'origine.",
+   "action": "redaction",
+   "situations": [
+    "Rédiger un acte en partant d'un modèle du cabinet",
+    "Compléter une copie d'un modèle avec les éléments du dossier"
+   ],
+   "mots_cles": [
+    "à partir d'un modèle",
+    "à partir du modèle",
+    "à partir de notre modèle",
+    "compléter le modèle",
+    "remplir le modèle",
+    "draft from template",
+    "from template"
+   ]
+  },
+  "assistant-workflows/employment-agreement-review/SKILL.md": {
+   "titre": "Revue d'un contrat de travail",
+   "description": "Revue complète, sous forme de tableau, du contrat de travail fourni, du point de vue de la partie représentée.",
+   "action": "revue",
+   "situations": [
+    "Relire un contrat de travail pour l'employeur ou le salarié",
+    "Analyser rémunération, non-concurrence et rupture d'un contrat de travail"
+   ],
+   "mots_cles": [
+    "contrat de travail",
+    "contrat d'embauche",
+    "employment agreement",
+    "employment contract",
+    "offer letter"
+   ]
+  },
+  "assistant-workflows/eu-ai-governance-pack/eu-ai-act-triage/SKILL.md": {
+   "titre": "Qualification d'un système au regard du règlement sur l'IA (AI Act)",
+   "description": "Huit questions (règlement 2024/1689) : système d'IA, pratique interdite, haut risque, IA à usage général, transparence, rôle de l'opérateur, obligations datées ; fiche de décision.",
+   "action": "autre",
+   "situations": [
+    "Qualifier un système d'IA au regard du règlement européen sur l'IA",
+    "Savoir si un outil relève du haut risque ou d'une pratique interdite et quelles obligations s'appliquent"
+   ],
+   "mots_cles": [
+    "AI Act",
+    "règlement sur l'IA",
+    "règlement européen sur l'intelligence artificielle",
+    "RIA",
+    "IA à haut risque",
+    "système d'IA à haut risque",
+    "EU AI Act",
+    "Artificial Intelligence Act",
+    "IA à usage général"
+   ]
+  },
+  "assistant-workflows/eu-ai-governance-pack/nis2-compliance-triage/SKILL.md": {
+   "titre": "Périmètre et obligations au titre de la directive NIS2",
+   "description": "Entité dans le champ (secteurs, seuils), essentielle ou importante, dix mesures de gestion des risques, délais de notification des incidents, devoirs des dirigeants, plafonds de sanctions.",
+   "action": "autre",
+   "situations": [
+    "Déterminer si un client entre dans le champ de la directive NIS2",
+    "Lister les mesures de cybersécurité et délais de notification imposés par NIS2"
+   ],
+   "mots_cles": [
+    "NIS2",
+    "NIS 2",
+    "directive NIS2",
+    "entité essentielle",
+    "entité importante",
+    "NIS2 directive",
+    "cybersécurité NIS2"
+   ]
+  },
+  "assistant-workflows/eu-ai-governance-pack/privilege-preflight/SKILL.md": {
+   "titre": "Contrôle du secret professionnel avant envoi à une IA externe",
+   "description": "Avant l'envoi d'un contenu juridique à un outil d'IA en ligne, note cinq facteurs de risque et rend un avis SÛR / PRUDENCE / STOP, avec une version caviardée lorsque cela suffit.",
+   "action": "autre",
+   "situations": [
+    "Vérifier qu'un contenu peut être envoyé à un outil d'IA en ligne sans compromettre le secret professionnel",
+    "Obtenir une version caviardée d'une pièce avant de la soumettre à une IA externe"
+   ],
+   "mots_cles": [
+    "secret professionnel et IA",
+    "envoi à une IA externe",
+    "IA externe",
+    "caviarder avant envoi",
+    "privilege preflight",
+    "attorney-client privilege AI",
+    "privilege check AI"
+   ]
+  },
+  "assistant-workflows/eu-gdpr-pack/contract-clause-checklist/SKILL.md": {
+   "titre": "Contrôle d'un contrat sur 41 catégories de clauses",
+   "description": "Vérifie un contrat au regard des 41 catégories CUAD : catégories utiles à l'opération, puis clause présente, absente ou risquée, avec citation du texte lorsqu'elle existe.",
+   "action": "revue",
+   "situations": [
+    "Vérifier qu'un contrat contient toutes les clauses attendues pour l'opération",
+    "Repérer les clauses absentes ou risquées d'un contrat sur une grille de 41 catégories"
+   ],
+   "mots_cles": [
+    "CUAD",
+    "41 catégories",
+    "checklist des clauses",
+    "clauses manquantes",
+    "clauses absentes",
+    "contract clause checklist",
+    "missing clauses"
+   ]
+  },
+  "assistant-workflows/eu-gdpr-pack/gdpr-breach-notification/SKILL.md": {
+   "titre": "Notification d'une violation de données (RGPD)",
+   "description": "Art. 33-34 RGPD : qualification, risque pour les personnes, délai de 72 heures, information des personnes, projets de notification à l'autorité, d'information et d'inscription au registre.",
+   "action": "autre",
+   "situations": [
+    "Gérer une violation de données personnelles et le délai de 72 heures",
+    "Préparer la notification à la CNIL et l'information des personnes concernées"
+   ],
+   "mots_cles": [
+    "violation de données",
+    "violation de données personnelles",
+    "notification à la CNIL",
+    "article 33 RGPD",
+    "fuite de données personnelles",
+    "data breach",
+    "personal data breach",
+    "breach notification"
+   ]
+  },
+  "assistant-workflows/eu-gdpr-pack/gdpr-data-subject-requests/SKILL.md": {
+   "titre": "Demandes d'exercice des droits (RGPD)",
+   "description": "Art. 12 et 15-22 RGPD : droit invoqué, identité, délai d'un mois et prorogation, exceptions et refus, projet de réponse et inscription au registre des demandes.",
+   "action": "redaction",
+   "situations": [
+    "Répondre à une demande d'accès ou d'effacement d'une personne concernée",
+    "Vérifier le délai et les motifs de refus d'une demande d'exercice des droits RGPD"
+   ],
+   "mots_cles": [
+    "demande d'accès",
+    "droit d'accès",
+    "droit à l'effacement",
+    "exercice des droits RGPD",
+    "article 15 RGPD",
+    "DSAR",
+    "data subject request",
+    "subject access request"
+   ]
+  },
+  "assistant-workflows/eu-gdpr-pack/gdpr-dpia/SKILL.md": {
+   "titre": "Analyse d'impact relative à la protection des données (AIPD)",
+   "description": "Vérifie si une AIPD est requise (art. 35, critères du CEPD, liste de l'autorité nationale), la rédige selon l'art. 35(7) et apprécie la nécessité d'une consultation préalable (art. 36).",
+   "action": "redaction",
+   "situations": [
+    "Vérifier si un traitement impose une analyse d'impact (AIPD)",
+    "Rédiger l'AIPD d'un nouveau traitement et décider d'une consultation préalable de la CNIL"
+   ],
+   "mots_cles": [
+    "AIPD",
+    "DPIA",
+    "analyse d'impact RGPD",
+    "analyse d'impact relative à la protection des données",
+    "article 35 RGPD",
+    "consultation préalable",
+    "data protection impact assessment"
+   ]
+  },
+  "assistant-workflows/eu-gdpr-pack/gdpr-records-of-processing/SKILL.md": {
+   "titre": "Registre des activités de traitement (RGPD, art. 30)",
+   "description": "Établit et contrôle les registres du responsable et du sous-traitant avec toutes les mentions obligatoires, signale les traitements appelant une AIPD et teste l'exemption de l'art. 30(5).",
+   "action": "redaction",
+   "situations": [
+    "Établir ou mettre à jour le registre des activités de traitement d'un client",
+    "Contrôler qu'un registre RGPD contient toutes les mentions obligatoires"
+   ],
+   "mots_cles": [
+    "registre des traitements",
+    "registre des activités de traitement",
+    "registre RGPD",
+    "article 30 RGPD",
+    "ROPA",
+    "records of processing",
+    "record of processing activities"
+   ]
+  },
+  "assistant-workflows/eu-gdpr-pack/legal-citation-extraction/SKILL.md": {
+   "titre": "Extraction des références juridiques (ECLI, CELEX)",
+   "description": "Relève par motifs, dans un texte en anglais, ECLI, références CELEX et JO, numéros d'affaires et dispositions citées, puis normalise, dédoublonne et rattache les renvois (ibid., supra).",
+   "action": "autre",
+   "situations": [
+    "Relever et normaliser toutes les références juridiques citées dans un texte",
+    "Dresser la liste des ECLI, numéros CELEX et affaires citées dans une décision ou un mémoire"
+   ],
+   "mots_cles": [
+    "ECLI",
+    "CELEX",
+    "extraction des références",
+    "relevé des références juridiques",
+    "extraire les citations",
+    "citation extraction",
+    "legal citation extraction"
+   ]
+  },
+  "assistant-workflows/eu-gdpr-pack/legal-syllogism/SKILL.md": {
+   "titre": "Syllogisme juridique explicite",
+   "description": "Énonce majeure, mineure, application de chaque fait à chaque élément de la règle et conclusion, puis signale les maillons faibles : présupposés, faits contestés, interprétation discutable.",
+   "action": "autre",
+   "situations": [
+    "Construire un raisonnement juridique en syllogisme explicite",
+    "Faire apparaître les maillons faibles d'une argumentation (présupposés, faits contestés)"
+   ],
+   "mots_cles": [
+    "syllogisme juridique",
+    "syllogisme",
+    "majeure et mineure",
+    "raisonnement syllogistique",
+    "legal syllogism"
+   ]
+  },
+  "assistant-workflows/extract-key-terms/SKILL.md": {
+   "titre": "Extraction des principales stipulations",
+   "description": "Relève les principaux termes juridiques, commerciaux et opérationnels des documents fournis.",
+   "action": "revue",
+   "situations": [
+    "Relever les principales stipulations juridiques et commerciales d'un document",
+    "Obtenir une fiche synthétique des termes clés d'un contrat"
+   ],
+   "mots_cles": [
+    "principales stipulations",
+    "termes clés",
+    "fiche synthétique du contrat",
+    "résumé des stipulations",
+    "key terms",
+    "extract key terms",
+    "term summary"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/administrative-appeals/SKILL.md": {
+   "titre": "Recours contre une décision administrative (Finlande)",
+   "description": "Demande de rectification, recours devant le tribunal administratif et la Cour administrative suprême (loi 808/2019) : intérêt à agir, délais, contenu, autorisation de recours.",
+   "action": "redaction",
+   "situations": [
+    "Former un recours contre une décision d'une autorité finlandaise",
+    "Saisir le tribunal administratif ou la Cour administrative suprême de Finlande",
+    "Vérifier l'intérêt à agir et les délais d'un recours administratif finlandais"
+   ],
+   "mots_cles": [
+    "recours administratif finlandais",
+    "tribunal administratif finlandais",
+    "Cour administrative suprême de Finlande",
+    "oikaisuvaatimus hallintopäätökseen",
+    "valitus hallinto-oikeuteen",
+    "korkein hallinto-oikeus",
+    "laki oikeudenkäynnistä hallintoasioissa",
+    "valituslupa KHO"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/administrative-decision/SKILL.md": {
+   "titre": "Rédiger ou relire une décision administrative (Finlande)",
+   "description": "Loi 434/2003 : compétence, principes de bonne administration, audition des parties, impartialité, motivation, voies de recours et notification.",
+   "action": "redaction",
+   "situations": [
+    "Rédiger une décision d'une autorité finlandaise conforme à la loi sur la procédure administrative",
+    "Relire la motivation et les voies de recours d'une décision administrative finlandaise"
+   ],
+   "mots_cles": [
+    "hallintolaki",
+    "hallintopäätös",
+    "décision administrative finlandaise",
+    "loi finlandaise sur la procédure administrative",
+    "hallintopäätöksen perustelut",
+    "valitusosoitus"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/ai-act-compliance/SKILL.md": {
+   "titre": "Calendrier et risques de conformité au règlement sur l'IA (AI Act)",
+   "description": "Échéances d'application du règlement 2024/1689, amendes maximales (art. 99), seuil de risque systémique des modèles à usage général, analyse d'impact sur les droits fondamentaux (art. 27).",
+   "action": "autre",
+   "situations": [
+    "Établir le calendrier d'application du règlement européen sur l'IA pour un client",
+    "Évaluer l'exposition aux amendes du AI Act",
+    "Préparer une analyse d'impact sur les droits fondamentaux au titre du AI Act"
+   ],
+   "mots_cles": [
+    "calendrier AI Act",
+    "échéances AI Act",
+    "amendes AI Act",
+    "seuil de risque systémique AI Act",
+    "analyse d'impact droits fondamentaux AI Act",
+    "tekoälyasetuksen soveltamisaikataulu",
+    "tekoälyasetuksen seuraamusmaksut",
+    "FRIA"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/ai-act-obligations/SKILL.md": {
+   "titre": "Obligations applicables à un système d'IA (AI Act)",
+   "description": "Liste les obligations selon le rôle (fournisseur, déployeur) et la classe de risque, dont la documentation technique de l'annexe IV et les obligations des modèles à usage général.",
+   "action": "autre",
+   "situations": [
+    "Lister les obligations d'un fournisseur ou d'un déployeur de système d'IA au titre du AI Act",
+    "Préparer la documentation technique de l'annexe IV du AI Act"
+   ],
+   "mots_cles": [
+    "obligations AI Act",
+    "obligations du fournisseur AI Act",
+    "obligations du déployeur AI Act",
+    "annexe IV AI Act",
+    "tekoälyasetuksen velvoitteet",
+    "tarjoajan velvoitteet tekoälyasetus",
+    "käyttöönottajan velvoitteet tekoälyasetus"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/ai-system-classification/SKILL.md": {
+   "titre": "Classification d'un système d'IA (AI Act)",
+   "description": "Classe le système : pratique interdite, haut risque (annexes I ou III), obligations de transparence ou risque minimal, avec rôle fournisseur/déployeur et exception de l'art. 6(3).",
+   "action": "autre",
+   "situations": [
+    "Déterminer si un système d'IA est interdit, à haut risque ou à risque minimal selon le AI Act",
+    "Qualifier le rôle du client, fournisseur ou déployeur, au regard du AI Act"
+   ],
+   "mots_cles": [
+    "classification AI Act",
+    "haut risque AI Act",
+    "pratique interdite AI Act",
+    "annexe III AI Act",
+    "tekoälyjärjestelmän luokittelu",
+    "suuririskinen tekoälyjärjestelmä",
+    "kielletyt tekoälykäytännöt"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/anti-money-laundering/SKILL.md": {
+   "titre": "Dispositif de lutte contre le blanchiment (Finlande)",
+   "description": "Loi 444/2017 : champ, évaluation des risques, vigilance et bénéficiaire effectif, personnes politiquement exposées, déclarations à la cellule de renseignement financier, programme.",
+   "action": "autre",
+   "situations": [
+    "Mettre en place un dispositif anti-blanchiment pour une entité soumise à la loi finlandaise",
+    "Vérifier la vigilance client et le bénéficiaire effectif selon le droit finlandais",
+    "Préparer une déclaration à la cellule de renseignement financier finlandaise"
+   ],
+   "mots_cles": [
+    "rahanpesulaki",
+    "laki rahanpesun ja terrorismin rahoittamisen estämisestä",
+    "lutte contre le blanchiment Finlande",
+    "LCB-FT finlandais",
+    "rahanpesun selvittelykeskus",
+    "asiakkaan tuntemisvelvollisuus",
+    "tosiasiallinen edunsaaja",
+    "poliittisesti vaikutusvaltainen henkilö"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/appealing-a-judgment/SKILL.md": {
+   "titre": "Appel d'un jugement civil (Finlande)",
+   "description": "Déclaration d'intention d'appel, appel et autorisation de poursuite d'examen, pourvoi et autorisation devant la Cour suprême, délais et contenu de l'acte d'appel.",
+   "action": "redaction",
+   "situations": [
+    "Faire appel d'un jugement d'un tribunal de district finlandais",
+    "Demander l'autorisation de poursuite d'examen ou de pourvoi devant la Cour suprême de Finlande"
+   ],
+   "mots_cles": [
+    "appel jugement finlandais",
+    "cour d'appel finlandaise",
+    "pourvoi Cour suprême de Finlande",
+    "valitus hovioikeuteen",
+    "jatkokäsittelylupa",
+    "tyytymättömyyden ilmoittaminen",
+    "valituslupa korkein oikeus",
+    "valituskirjelmä"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/bankruptcy-proceedings/SKILL.md": {
+   "titre": "Procédure de faillite (Finlande)",
+   "description": "Loi 120/2004, côté créancier et débiteur : requête, production des créances, état de répartition, réintégration à la masse, rang des créances ; listes et projets d'actes.",
+   "action": "redaction",
+   "situations": [
+    "Déposer une requête en faillite contre un débiteur finlandais",
+    "Produire une créance dans une faillite en Finlande",
+    "Contester l'état de répartition ou agir en réintégration à la masse finlandaise"
+   ],
+   "mots_cles": [
+    "konkurssilaki",
+    "konkurssihakemus",
+    "faillite finlandaise",
+    "procédure de faillite en Finlande",
+    "valvontakirjelmä",
+    "jakoluettelo",
+    "takaisinsaanti konkurssipesään",
+    "konkurssipesä"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/case-law-summary/SKILL.md": {
+   "titre": "Fiche de jurisprudence finlandaise",
+   "description": "Résume une décision (KKO, KHO, cours d'appel, tribunal du marché…) : références, question, faits, solution, ratio decidendi et portée, d'après le seul texte de la décision.",
+   "action": "revue",
+   "situations": [
+    "Résumer un arrêt de la Cour suprême de Finlande ou de la Cour administrative suprême",
+    "Établir la fiche d'une décision finlandaise avec sa solution et sa portée"
+   ],
+   "mots_cles": [
+    "fiche de jurisprudence finlandaise",
+    "résumé arrêt KKO",
+    "résumé décision KHO",
+    "résumer une décision finlandaise",
+    "oikeustapausselostus",
+    "ennakkopäätöksen tiivistelmä",
+    "KKO ennakkopäätös"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/change-negotiations/SKILL.md": {
+   "titre": "Négociations de changement avec le personnel (Finlande)",
+   "description": "Loi 1333/2021 : dialogue continu, conditions des négociations, proposition de négociation, délais légaux et liste de contrôle avant réduction d'effectifs.",
+   "action": "autre",
+   "situations": [
+    "Préparer des négociations avec le personnel avant une réduction d'effectifs en Finlande",
+    "Vérifier les délais légaux de la loi finlandaise sur la coopération dans les entreprises"
+   ],
+   "mots_cles": [
+    "muutosneuvottelut",
+    "yhteistoimintalaki",
+    "laki yhteistoiminnasta yrityksissä",
+    "neuvotteluesitys",
+    "négociations de changement Finlande",
+    "consultation du personnel Finlande",
+    "licenciements collectifs Finlande",
+    "jatkuva vuoropuhelu"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/child-custody-and-maintenance/SKILL.md": {
+   "titre": "Garde de l'enfant et pension alimentaire (Finlande)",
+   "description": "Garde, résidence et visite (loi 361/1983), entretien de l'enfant (loi 704/1975), filiation (loi 775/2022), selon l'intérêt de l'enfant et avec priorité à la sécurité.",
+   "action": "autre",
+   "situations": [
+    "Conseiller un parent sur la garde et le droit de visite d'un enfant en Finlande",
+    "Calculer ou contester une pension alimentaire pour enfant en droit finlandais"
+   ],
+   "mots_cles": [
+    "huoltolaki",
+    "laki lapsen huollosta ja tapaamisoikeudesta",
+    "elatusapu",
+    "laki lapsen elatuksesta",
+    "tapaamisoikeus",
+    "vanhemmuuslaki",
+    "garde d'enfant Finlande",
+    "pension alimentaire Finlande"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/competition-compliance/SKILL.md": {
+   "titre": "Programme de conformité au droit de la concurrence (Finlande)",
+   "description": "Cartographie des risques, contacts entre concurrents, associations professionnelles, échanges d'informations, préparation aux inspections, neutralité concurrentielle du secteur public.",
+   "action": "autre",
+   "situations": [
+    "Bâtir un programme de conformité au droit de la concurrence pour une entreprise en Finlande",
+    "Préparer une entreprise à une inspection de l'autorité finlandaise de la concurrence"
+   ],
+   "mots_cles": [
+    "programme de conformité concurrence Finlande",
+    "kilpailuoikeudellinen compliance-ohjelma",
+    "kilpailuneutraliteetti",
+    "inspection KKV",
+    "KKV tarkastus",
+    "kilpailijoiden väliset yhteydet"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/consultation-statement-drafting/SKILL.md": {
+   "titre": "Rédiger un avis sur un projet de loi (Finlande)",
+   "description": "Avis motivé (lausunto) pour une commune, une agence, une association ou une entreprise : analyse du projet, incidences, examen des autres avis, réponse structurée.",
+   "action": "redaction",
+   "situations": [
+    "Rédiger l'avis d'un client sur un projet de loi finlandais soumis à consultation",
+    "Répondre à une consultation publique d'un ministère finlandais"
+   ],
+   "mots_cles": [
+    "lausunto lakiesityksestä",
+    "lausuntopalvelu",
+    "lausuntoluonnos",
+    "lausunnon laatiminen",
+    "avis sur un projet de loi finlandais",
+    "consultation législative Finlande"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/consumer-disputes-and-collection/SKILL.md": {
+   "titre": "Litiges de consommation et recouvrement (Finlande)",
+   "description": "Saisine de la commission des litiges de consommation (loi 8/2007), conseil aux consommateurs, licéité du recouvrement (loi 513/1999), frais et mises en demeure.",
+   "action": "autre",
+   "situations": [
+    "Saisir la commission finlandaise des litiges de consommation",
+    "Vérifier la licéité des frais de recouvrement réclamés à un consommateur finlandais"
+   ],
+   "mots_cles": [
+    "kuluttajariitalautakunta",
+    "laki kuluttajariitalautakunnasta",
+    "commission des litiges de consommation finlandaise",
+    "kuluttajaneuvonta",
+    "litige de consommation Finlande",
+    "kuluttajasaatavan perintä"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/consumer-sales-defect-liability/SKILL.md": {
+   "titre": "Défaut d'un bien ou service vendu au consommateur (Finlande)",
+   "description": "Loi 38/1978 : existence du défaut, réclamation dans les délais, hiérarchie des remèdes (réparation, remplacement, réduction, résolution, dommages), garantie commerciale et légale.",
+   "action": "autre",
+   "situations": [
+    "Traiter la réclamation d'un consommateur pour un bien défectueux vendu en Finlande",
+    "Déterminer le remède dû au consommateur selon la loi finlandaise sur la protection des consommateurs"
+   ],
+   "mots_cles": [
+    "kuluttajankaupan virhe",
+    "tavaran virhe kuluttajankaupassa",
+    "virhevastuu kuluttajankauppa",
+    "reklamaatio kuluttaja",
+    "défaut de conformité consommateur Finlande",
+    "garantie consommateur finlandaise"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/contract-drafting/SKILL.md": {
+   "titre": "Rédiger un contrat de droit finlandais",
+   "description": "Recueille les conditions commerciales, applique la structure et les clauses usuelles, respecte le droit impératif et produit un projet modifiable, points ouverts signalés.",
+   "action": "redaction",
+   "situations": [
+    "Rédiger un projet de contrat commercial soumis au droit finlandais",
+    "Préparer un contrat finlandais à partir des conditions commerciales du client"
+   ],
+   "mots_cles": [
+    "rédaction de contrat finlandais",
+    "rédiger un contrat de droit finlandais",
+    "projet de contrat finlandais",
+    "sopimusluonnos",
+    "sopimuksen laatiminen",
+    "Suomen lakia sovelletaan"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/contract-risk-review/SKILL.md": {
+   "titre": "Revue des risques d'un contrat clause par clause (Finlande)",
+   "description": "Classement vert / orange / rouge : clauses déséquilibrées ou abusives, plafonds de responsabilité, conflits avec le droit impératif, propositions de modification.",
+   "action": "revue",
+   "situations": [
+    "Relire clause par clause un contrat soumis au droit finlandais et classer les risques",
+    "Repérer les clauses déséquilibrées d'un contrat finlandais et proposer des modifications"
+   ],
+   "mots_cles": [
+    "revue des risques contrat finlandais",
+    "clauses abusives droit finlandais",
+    "analyse clause par clause finlandaise",
+    "sopimuksen riskiarvio",
+    "sopimusriskikatselmus",
+    "kohtuuton sopimusehto",
+    "oikeustoimilaki"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/copyright-law/SKILL.md": {
+   "titre": "Droit d'auteur (Finlande)",
+   "description": "Loi 404/1961 réformée (directive DSM) : protection et titularité, œuvres de salariés et de commande, licences et cessions, exceptions, contrefaçon et questions liées à l'IA.",
+   "action": "autre",
+   "situations": [
+    "Analyser la titularité des droits d'auteur sur une œuvre créée en Finlande",
+    "Examiner une licence ou une contrefaçon au regard de la loi finlandaise sur le droit d'auteur"
+   ],
+   "mots_cles": [
+    "tekijänoikeuslaki",
+    "tekijänoikeus",
+    "droit d'auteur finlandais",
+    "droit d'auteur Finlande",
+    "tekijänoikeusloukkaus",
+    "œuvre de salarié Finlande"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/corporate-governance/SKILL.md": {
+   "titre": "Constitution et gouvernance d'une société par actions (Finlande)",
+   "description": "Loi 624/2006 : statuts, assemblées et conseil, procès-verbaux, distributions avec tests de bilan et de solvabilité, responsabilité des dirigeants, protection des minoritaires.",
+   "action": "redaction",
+   "situations": [
+    "Rédiger les statuts ou le procès-verbal d'une société par actions finlandaise",
+    "Vérifier une distribution de dividendes au regard des tests de solvabilité finlandais",
+    "Analyser la responsabilité des dirigeants d'un osakeyhtiö"
+   ],
+   "mots_cles": [
+    "osakeyhtiölaki",
+    "yhtiöjärjestys",
+    "yhtiökokous",
+    "hallituksen pöytäkirja",
+    "société par actions finlandaise",
+    "varojenjako maksukykytesti"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/corporate-restructurings/SKILL.md": {
+   "titre": "Fusions-acquisitions et restructurations de sociétés (Finlande)",
+   "description": "Cession d'actions ou d'actifs, fusions et scissions (loi 624/2006), audit juridique, LOI, NDA, SPA/APA, contrôle des concentrations, consentements de tiers et réalisation.",
+   "action": "autre",
+   "situations": [
+    "Conduire l'acquisition d'une société finlandaise par cession d'actions ou d'actifs",
+    "Préparer une fusion ou une scission de sociétés finlandaises",
+    "Organiser l'audit juridique d'une cible finlandaise"
+   ],
+   "mots_cles": [
+    "yrityskauppa",
+    "osakekauppakirja",
+    "liiketoimintakauppa",
+    "sulautuminen",
+    "osakeyhtiön jakautuminen",
+    "due diligence Finlande",
+    "fusion acquisition finlandaise",
+    "cession d'actions société finlandaise",
+    "aiesopimus"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/corporate-taxation/SKILL.md": {
+   "titre": "Imposition des sociétés (Finlande)",
+   "description": "Loi 360/1968 : imposabilité et déductibilité, contributions de groupe, prix de transfert, restructurations neutres, distributions dissimulées, abus, reports de pertes.",
+   "action": "autre",
+   "situations": [
+    "Analyser la déductibilité d'une charge pour une société imposable en Finlande",
+    "Examiner une contribution de groupe ou un prix de transfert en droit fiscal finlandais"
+   ],
+   "mots_cles": [
+    "elinkeinoverolaki",
+    "EVL",
+    "yhteisövero",
+    "konserniavustus",
+    "siirtohinnoittelu",
+    "peitelty osinko",
+    "impôt sur les sociétés Finlande",
+    "fiscalité des sociétés finlandaises"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/criminal-investigation-and-coercive-measures/SKILL.md": {
+   "titre": "Enquête pénale et mesures coercitives — défense (Finlande)",
+   "description": "Assiste la défense pendant l'enquête préliminaire : préparation des auditions, mesures coercitives (détention, perquisitions), demandes d'actes, observations avant poursuites.",
+   "action": "autre",
+   "situations": [
+    "Assister un suspect pendant une enquête préliminaire en Finlande",
+    "Contester une détention ou une perquisition ordonnée en Finlande"
+   ],
+   "mots_cles": [
+    "esitutkinta",
+    "esitutkintalaki",
+    "pakkokeinolaki",
+    "vangitseminen",
+    "kotietsintä",
+    "enquête pénale finlandaise",
+    "mesures coercitives Finlande",
+    "défense enquête préliminaire Finlande"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/criminal-liability-fundamentals/SKILL.md": {
+   "titre": "Conditions générales de la responsabilité pénale (Finlande)",
+   "description": "Code pénal (39/1889) : légalité, éléments matériels, intention et négligence, causes d'irresponsabilité (légitime défense, nécessité), complicité et tentative.",
+   "action": "autre",
+   "situations": [
+    "Vérifier les éléments constitutifs et l'intention au regard du Code pénal finlandais",
+    "Invoquer la légitime défense ou l'état de nécessité en droit finlandais"
+   ],
+   "mots_cles": [
+    "rikosoikeudellinen vastuu",
+    "rikoslain yleiset opit",
+    "hätävarjelu",
+    "pakkotila",
+    "tahallisuus ja tuottamus",
+    "responsabilité pénale droit finlandais",
+    "légitime défense Finlande"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/damages-and-tort-liability/SKILL.md": {
+   "titre": "Responsabilité civile et dommages-intérêts (Finlande)",
+   "description": "Loi 412/1974, côté demandeur et défendeur : responsabilité contractuelle ou extracontractuelle, faute, causalité, préjudices, fait d'autrui, responsabilité sans faute, évaluation.",
+   "action": "autre",
+   "situations": [
+    "Évaluer une demande de dommages-intérêts fondée sur la loi finlandaise sur la responsabilité civile",
+    "Défendre un client mis en cause pour faute ou fait d'autrui en Finlande"
+   ],
+   "mots_cles": [
+    "vahingonkorvauslaki",
+    "vahingonkorvaus",
+    "isännänvastuu",
+    "ankara vastuu",
+    "tuottamusvastuu",
+    "responsabilité civile finlandaise",
+    "dommages-intérêts Finlande"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/data-protection-assessment/SKILL.md": {
+   "titre": "Analyse d'un traitement de données personnelles (RGPD, Finlande)",
+   "description": "Examine un traitement envisagé au regard du RGPD et de la loi finlandaise : base légale, principes, données sensibles et nécessité d'une AIPD.",
+   "action": "autre",
+   "situations": [
+    "Analyser un traitement envisagé au regard du RGPD et de la loi finlandaise sur la protection des données",
+    "Déterminer si une analyse d'impact est nécessaire pour un traitement en Finlande"
+   ],
+   "mots_cles": [
+    "tietosuojalaki",
+    "tietosuojan vaikutustenarviointi",
+    "käsittelyperuste",
+    "DPIA Finlande",
+    "AIPD finlandaise",
+    "RGPD Finlande traitement"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/data-subject-requests/SKILL.md": {
+   "titre": "Demandes d'exercice des droits (RGPD, Finlande)",
+   "description": "Traite une demande fondée sur les art. 15-22 RGPD et la loi finlandaise : droit invoqué, délais et exceptions, projet de réponse en finnois à relire.",
+   "action": "redaction",
+   "situations": [
+    "Répondre à une demande d'accès ou d'effacement reçue par un responsable de traitement finlandais",
+    "Préparer en finnois la réponse à l'exercice de droits RGPD"
+   ],
+   "mots_cles": [
+    "rekisteröidyn oikeudet",
+    "rekisteröidyn pyyntö",
+    "tarkastusoikeus",
+    "poisto-oikeus",
+    "demande d'accès RGPD Finlande",
+    "droits des personnes RGPD Finlande",
+    "réponse demande RGPD en finnois"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/debt-collection/SKILL.md": {
+   "titre": "Recouvrement de créances (Finlande)",
+   "description": "Recouvrement amiable (loi 513/1999), prescription et interruption (loi 728/2003), recouvrement judiciaire et exécution forcée (loi 705/2007), côté créancier et débiteur.",
+   "action": "autre",
+   "situations": [
+    "Recouvrer une créance impayée auprès d'un débiteur en Finlande",
+    "Vérifier la prescription d'une dette et son interruption en droit finlandais",
+    "Engager l'exécution forcée d'une créance en Finlande"
+   ],
+   "mots_cles": [
+    "perintälaki",
+    "laki saatavien perinnästä",
+    "vanhentumislaki",
+    "velan vanhentuminen",
+    "ulosottokaari",
+    "ulosotto",
+    "recouvrement de créances Finlande",
+    "prescription des dettes Finlande",
+    "maksukehotus"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/distance-selling-and-withdrawal/SKILL.md": {
+   "titre": "Vente à distance et droit de rétractation (Finlande)",
+   "description": "Loi 38/1978 : vente à distance et démarchage, informations précontractuelles, rétractation et exceptions, avis de rétractation, licéité des pratiques commerciales.",
+   "action": "autre",
+   "situations": [
+    "Vérifier les informations précontractuelles d'un site de vente en ligne finlandais",
+    "Traiter une rétractation d'un consommateur dans une vente à distance en Finlande"
+   ],
+   "mots_cles": [
+    "etämyynti",
+    "kotimyynti",
+    "peruuttamisoikeus",
+    "peruuttamislomake",
+    "vente à distance Finlande",
+    "droit de rétractation Finlande"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/document-quality-review/SKILL.md": {
+   "titre": "Contrôle qualité d'un document juridique avant envoi (Finlande)",
+   "description": "Revue en plusieurs phases avant signature, envoi ou dépôt : structure, langue, cohérence, exactitude juridique, lacunes, signaux de risque et avis gradué sur l'envoi.",
+   "action": "revue",
+   "situations": [
+    "Contrôler un acte juridique finlandais avant signature, envoi ou dépôt",
+    "Relire la cohérence et l'exactitude d'un document en finnois avant remise au client"
+   ],
+   "mots_cles": [
+    "contrôle qualité document finlandais",
+    "relecture avant envoi Finlande",
+    "asiakirjan laaduntarkastus",
+    "laadunvarmistus asiakirja",
+    "asiakirjan tarkistus ennen lähettämistä"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/document-table-comparison/SKILL.md": {
+   "titre": "Comparaison de documents sous forme de tableau (Finlande)",
+   "description": "Compare plusieurs documents similaires ou extrait un tableau d'un seul document ; chaque cellule renvoie à sa source et porte un indice de confiance, les lacunes sont signalées.",
+   "action": "revue",
+   "situations": [
+    "Comparer en tableau plusieurs documents finlandais similaires",
+    "Extraire sous forme de tableau sourcé les données d'un document finlandais"
+   ],
+   "mots_cles": [
+    "tableau comparatif documents finlandais",
+    "comparaison de documents finlandais",
+    "asiakirjojen vertailutaulukko",
+    "asiakirjavertailu",
+    "vertailutaulukko"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/employer-immigration-obligations/SKILL.md": {
+   "titre": "Obligations de l'employeur de travailleurs étrangers (Finlande)",
+   "description": "Lois 301/2004 et 447/2016 : vérification du droit de travailler, conservation des documents, sous-traitance et travailleurs détachés, réponse aux sanctions.",
+   "action": "autre",
+   "situations": [
+    "Vérifier les obligations d'un employeur finlandais qui recrute un travailleur étranger",
+    "Répondre à une sanction pour emploi d'étranger sans droit de travailler en Finlande"
+   ],
+   "mots_cles": [
+    "työnantajan velvollisuudet ulkomainen työntekijä",
+    "työnteko-oikeuden tarkistaminen",
+    "lähetetyt työntekijät",
+    "lähetettyjä työntekijöitä koskeva laki",
+    "tilaajavastuu",
+    "travailleurs étrangers employeur Finlande",
+    "travailleurs détachés Finlande"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/employment-contract/SKILL.md": {
+   "titre": "Rédiger ou relire un contrat de travail (Finlande)",
+   "description": "Loi 55/2001 : mentions minimales obligatoires, convention collective, motifs du contrat à durée déterminée, période d'essai et clause de non-concurrence.",
+   "action": "redaction",
+   "situations": [
+    "Rédiger un contrat de travail soumis à la loi finlandaise sur les contrats de travail",
+    "Relire une période d'essai ou une clause de non-concurrence d'un contrat de travail finlandais"
+   ],
+   "mots_cles": [
+    "työsopimuslaki",
+    "työsopimus",
+    "contrat de travail finlandais",
+    "contrat de travail Finlande",
+    "määräaikainen työsopimus",
+    "koeaika",
+    "kilpailukieltosopimus",
+    "työehtosopimus"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/employment-termination/SKILL.md": {
+   "titre": "Rupture du contrat de travail (Finlande)",
+   "description": "Loi 55/2001 : licenciement pour motif personnel ou économique, rupture immédiate, rupture pendant l'essai, classement des risques vert / orange / rouge.",
+   "action": "autre",
+   "situations": [
+    "Préparer le licenciement d'un salarié en Finlande pour motif personnel ou économique",
+    "Évaluer le risque d'une rupture de contrat de travail en droit finlandais"
+   ],
+   "mots_cles": [
+    "työsopimuksen irtisanominen",
+    "työsopimuksen päättäminen",
+    "työsopimuksen purkaminen",
+    "purkaminen koeajalla",
+    "tuotannolliset ja taloudelliset perusteet",
+    "licenciement Finlande",
+    "licenciement droit finlandais",
+    "rupture du contrat de travail en Finlande"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/environmental-liabilities/SKILL.md": {
+   "titre": "Responsabilités environnementales (Finlande)",
+   "description": "Dépollution des sols et eaux souterraines (loi 527/2014), responsabilité civile objective (loi 737/1994), responsabilité pénale, audit et répartition des risques en transaction.",
+   "action": "autre",
+   "situations": [
+    "Déterminer qui doit dépolluer un sol contaminé en Finlande",
+    "Répartir les risques environnementaux dans une acquisition d'un site finlandais"
+   ],
+   "mots_cles": [
+    "pilaantunut maaperä",
+    "maaperän puhdistaminen",
+    "ympäristövahinkolaki",
+    "laki ympäristövahinkojen korvaamisesta",
+    "ympäristörikos",
+    "pollution des sols Finlande",
+    "responsabilité environnementale Finlande"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/environmental-permits-and-supervision/SKILL.md": {
+   "titre": "Autorisations environnementales et contrôle (Finlande)",
+   "description": "Loi 527/2014 : besoin d'autorisation, procédures parallèles (eau, étude d'impact, Natura), demandes, oppositions et recours, réponses à l'autorité de contrôle.",
+   "action": "autre",
+   "situations": [
+    "Vérifier si une activité doit obtenir une autorisation environnementale en Finlande",
+    "Répondre à l'autorité finlandaise de contrôle de l'environnement"
+   ],
+   "mots_cles": [
+    "ympäristönsuojelulaki",
+    "ympäristölupa",
+    "ympäristölupahakemus",
+    "YVA-menettely",
+    "Natura-arviointi",
+    "autorisation environnementale Finlande",
+    "permis environnemental finlandais"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/eu-and-family-based-residence/SKILL.md": {
+   "titre": "Séjour des citoyens de l'UE et regroupement familial (Finlande)",
+   "description": "Lois 301/2004 et 359/2003 : enregistrement des citoyens de l'UE, regroupement familial et ressources, titre de séjour permanent, conditions de la nationalité.",
+   "action": "autre",
+   "situations": [
+    "Préparer un regroupement familial en Finlande",
+    "Enregistrer le séjour d'un citoyen de l'UE en Finlande ou demander un titre permanent",
+    "Vérifier les conditions d'accès à la nationalité finlandaise"
+   ],
+   "mots_cles": [
+    "perheenyhdistäminen",
+    "oleskeluoikeuden rekisteröinti",
+    "pysyvä oleskelulupa",
+    "kansalaisuuslaki",
+    "toimeentuloedellytys",
+    "regroupement familial Finlande",
+    "nationalité finlandaise",
+    "citoyen de l'UE en Finlande"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/evidence-and-burden-of-proof/SKILL.md": {
+   "titre": "Preuve et charge de la preuve en matière civile (Finlande)",
+   "description": "Chapitre 17 du code de procédure judiciaire : charge de la preuve, modes et thèmes de preuve, restrictions au témoignage et à l'usage des preuves, plan de preuve.",
+   "action": "autre",
+   "situations": [
+    "Établir la charge de la preuve dans un procès civil finlandais",
+    "Préparer le plan de preuve et la liste des témoins devant un tribunal finlandais"
+   ],
+   "mots_cles": [
+    "todistustaakka",
+    "oikeudenkäymiskaaren 17 luku",
+    "todistelu",
+    "todisteluluettelo",
+    "todistamiskielto",
+    "charge de la preuve Finlande",
+    "preuve civile droit finlandais"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/financing-and-security-interests/SKILL.md": {
+   "titre": "Financements et sûretés (Finlande)",
+   "description": "Prêts et billets à ordre (covenants, exigibilité anticipée), nantissements, hypothèques, gage d'entreprise, cautionnements, opposabilité, rang et risque de remise en cause.",
+   "action": "autre",
+   "situations": [
+    "Analyser un prêt et ses sûretés soumis au droit finlandais",
+    "Vérifier l'opposabilité et le rang d'un nantissement ou d'un gage d'entreprise en Finlande"
+   ],
+   "mots_cles": [
+    "yrityskiinnitys",
+    "kiinteistökiinnitys",
+    "panttaus",
+    "takaus",
+    "velkakirjalaki",
+    "sûretés Finlande",
+    "financement droit finlandais",
+    "nantissement Finlande"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/finnish-language-and-style/SKILL.md": {
+   "titre": "Orthographe et style du finnois juridique",
+   "description": "Rédige et corrige un texte en finnois selon l'Institut des langues de Finlande : mots composés, virgules, majuscules, abréviations, nombres et erreurs typiques de l'IA.",
+   "action": "revue",
+   "situations": [
+    "Corriger l'orthographe et la ponctuation d'un texte juridique en finnois",
+    "Vérifier un texte finnois selon les recommandations de l'Institut des langues de Finlande"
+   ],
+   "mots_cles": [
+    "Kielitoimisto",
+    "Kielitoimiston ohjepankki",
+    "Kotus",
+    "oikeinkirjoitus",
+    "yhdyssanat",
+    "pilkkusäännöt",
+    "orthographe finnoise",
+    "style finnois juridique"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/finnish-legal-research/SKILL.md": {
+   "titre": "Recherche juridique en droit finlandais",
+   "description": "Vérifie lois, jurisprudence et travaux préparatoires sur des sources à jour avant citation : hiérarchie, modifications, dispositions transitoires, forme des citations, incertitudes.",
+   "action": "autre",
+   "situations": [
+    "Vérifier une loi finlandaise en vigueur et ses modifications avant de la citer",
+    "Rechercher la jurisprudence et les travaux préparatoires finlandais sur une question"
+   ],
+   "mots_cles": [
+    "Finlex",
+    "recherche juridique finlandaise",
+    "recherche en droit finlandais",
+    "oikeuslähteet",
+    "lainvalmisteluaineisto",
+    "oikeudellinen tiedonhaku"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/finnish-legal-writing/SKILL.md": {
+   "titre": "Rédaction juridique en finnois",
+   "description": "Rédige, interprète et relit un texte juridique finlandais : citations, conventions légistiques, registre, structure, liste de contrôle et vérification des sources.",
+   "action": "redaction",
+   "situations": [
+    "Rédiger un texte juridique en finnois au bon registre",
+    "Relire les citations et la structure d'un écrit juridique finlandais"
+   ],
+   "mots_cles": [
+    "rédaction juridique en finnois",
+    "rédaction juridique finlandaise",
+    "juridinen kirjoittaminen",
+    "oikeudellinen kirjoittaminen",
+    "juridinen teksti suomeksi"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/government-bill-drafting/SKILL.md": {
+   "titre": "Rédiger un projet de loi du gouvernement (Finlande)",
+   "description": "Projet de loi (hallituksen esitys) selon les directives HELO : exposé des motifs en 12 sections et variantes pour les projets issus du droit de l'UE ou d'un traité.",
+   "action": "redaction",
+   "situations": [
+    "Rédiger un projet de loi du gouvernement finlandais selon les directives HELO",
+    "Préparer l'exposé des motifs d'une loi finlandaise transposant une directive européenne"
+   ],
+   "mots_cles": [
+    "hallituksen esitys",
+    "HE-luonnos",
+    "HELO",
+    "hallituksen esityksen laatimisohjeet",
+    "projet de loi du gouvernement finlandais"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/guardianship-and-power-of-attorney/SKILL.md": {
+   "titre": "Tutelle et mandat de protection future (Finlande)",
+   "description": "Besoin de tutelle (loi 442/1999), mandat de protection future (loi 648/2007), devoirs du tuteur, autorisations, comptes, conflits d'intérêts appelant un tuteur ad hoc.",
+   "action": "autre",
+   "situations": [
+    "Évaluer le besoin d'une tutelle pour un majeur en Finlande",
+    "Rédiger ou faire confirmer un mandat de protection future finlandais"
+   ],
+   "mots_cles": [
+    "edunvalvonta",
+    "holhoustoimilaki",
+    "laki holhoustoimesta",
+    "edunvalvontavaltuutus",
+    "edunvalvoja",
+    "tutelle Finlande",
+    "mandat de protection future Finlande"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/housing-company-law/SKILL.md": {
+   "titre": "Sociétés de logement en copropriété (Finlande)",
+   "description": "Loi 1599/2009 : entretien entre société et associé, travaux de l'associé, assemblées et contestations, charges impayées et prise de possession, responsabilité du conseil.",
+   "action": "autre",
+   "situations": [
+    "Répartir l'entretien entre une société de logement finlandaise et un associé",
+    "Contester une décision d'assemblée d'une asunto-osakeyhtiö",
+    "Traiter des charges impayées et la prise de possession d'un logement en Finlande"
+   ],
+   "mots_cles": [
+    "asunto-osakeyhtiölaki",
+    "asunto-osakeyhtiö",
+    "kunnossapitovastuu",
+    "osakkaan muutostyö",
+    "hallinnan haltuunotto",
+    "copropriété finlandaise",
+    "société de logement finlandaise"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/housing-transactions/SKILL.md": {
+   "titre": "Ventes de parts de sociétés de logement (Finlande)",
+   "description": "Loi 843/1994 : garanties du neuf, information du vendeur et examen de l'acheteur, défauts, réclamations et délais, remèdes, responsabilité de l'agent immobilier.",
+   "action": "autre",
+   "situations": [
+    "Traiter un défaut découvert après l'achat d'un appartement en Finlande",
+    "Vérifier les obligations d'information du vendeur et de l'agent immobilier finlandais"
+   ],
+   "mots_cles": [
+    "asuntokauppalaki",
+    "asuntokauppa",
+    "osakehuoneiston kauppa",
+    "kiinteistönvälittäjän vastuu",
+    "laatuvirhe asuntokauppa",
+    "vente d'appartement Finlande",
+    "vente de parts sociales de logement Finlande"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/inheritance-and-wills/SKILL.md": {
+   "titre": "Successions et testaments (Finlande)",
+   "description": "Code des successions (40/1965) : ordre légal, testaments et conditions de forme, réserve (lakiosa) des descendants, conjoint survivant, inventaire, administration, partage.",
+   "action": "autre",
+   "situations": [
+    "Régler une succession soumise au droit finlandais",
+    "Rédiger ou contester un testament finlandais",
+    "Calculer la réserve héréditaire lakiosa des descendants"
+   ],
+   "mots_cles": [
+    "perintökaari",
+    "testamentti",
+    "lakiosa",
+    "perunkirjoitus",
+    "perinnönjako",
+    "kuolinpesä",
+    "succession Finlande",
+    "testament finlandais"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/injured-party-rights/SKILL.md": {
+   "titre": "Droits de la victime dans le procès pénal (Finlande)",
+   "description": "Demandes civiles et dommages-intérêts, indemnisation par l'État, droit subsidiaire de poursuivre, avocat et personne de soutien, interdictions de contact.",
+   "action": "autre",
+   "situations": [
+    "Assister une victime dans un procès pénal en Finlande",
+    "Demander une indemnisation de l'État finlandais pour une victime d'infraction"
+   ],
+   "mots_cles": [
+    "asianomistaja",
+    "asianomistajan oikeudet",
+    "rikosvahinkolaki",
+    "lähestymiskielto",
+    "toissijainen syyteoikeus",
+    "victime procès pénal Finlande",
+    "indemnisation des victimes Finlande"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/insolvency-assessment/SKILL.md": {
+   "titre": "Évaluation d'une situation d'insolvabilité (Finlande)",
+   "description": "Compare accord amiable, restructuration (loi 47/1993), faillite (loi 120/2004) et rééchelonnement des dettes des particuliers (loi 57/1993) ; risques pour les dirigeants.",
+   "action": "autre",
+   "situations": [
+    "Choisir entre restructuration, faillite ou accord amiable pour une entreprise finlandaise en difficulté",
+    "Évaluer un réaménagement des dettes d'un particulier en Finlande"
+   ],
+   "mots_cles": [
+    "yrityssaneeraus",
+    "yrityssaneerauslaki",
+    "velkajärjestely",
+    "laki yksityishenkilön velkajärjestelystä",
+    "maksukyvyttömyys",
+    "insolvabilité Finlande",
+    "restructuration d'entreprise finlandaise"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/key-criminal-offences/SKILL.md": {
+   "titre": "Qualification des principales infractions (Finlande)",
+   "description": "Rattache des faits aux incriminations du Code pénal (39/1889), distingue formes simples, aggravées et atténuées et infractions voisines (vol, détournement, escroquerie).",
+   "action": "autre",
+   "situations": [
+    "Qualifier des faits au regard du Code pénal finlandais",
+    "Distinguer une infraction simple ou aggravée en droit pénal finlandais"
+   ],
+   "mots_cles": [
+    "rikoslaki",
+    "rikosnimike",
+    "varkaus",
+    "kavallus",
+    "petos",
+    "qualification pénale Finlande",
+    "infractions code pénal finlandais"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/lease-agreements/SKILL.md": {
+   "titre": "Rédiger ou relire un bail d'habitation ou commercial (Finlande)",
+   "description": "Lois 481/1995 et 482/1995 : durée, révision du loyer, dépôt de garantie, entretien, congé, résiliation et expulsion, protection impérative du locataire d'habitation.",
+   "action": "redaction",
+   "situations": [
+    "Rédiger un bail d'habitation ou commercial soumis au droit finlandais",
+    "Relire la révision du loyer et la résiliation d'un bail finlandais"
+   ],
+   "mots_cles": [
+    "laki asuinhuoneiston vuokrauksesta",
+    "laki liikehuoneiston vuokrasuhteista",
+    "huoneenvuokralaki",
+    "vuokrasopimus",
+    "liikehuoneiston vuokrasopimus",
+    "vuokravakuus",
+    "bail commercial finlandais",
+    "bail d'habitation finlandais"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/legal-language-translation/SKILL.md": {
+   "titre": "Traduction juridique finnois-suédois",
+   "description": "Traduit avec la terminologie officielle (textes parallèles de Finlex, banques terminologiques) et signale les équivalents non vérifiés ; la traduction officielle reste au traducteur agréé.",
+   "action": "redaction",
+   "situations": [
+    "Traduire un texte juridique du finnois vers le suédois ou l'inverse",
+    "Vérifier la terminologie officielle d'une traduction juridique finlandaise"
+   ],
+   "mots_cles": [
+    "traduction finnois suédois",
+    "traduction juridique finnois",
+    "juridinen käännös",
+    "käännös ruotsiksi",
+    "Termipankki",
+    "rinnakkaistekstit",
+    "juridisk översättning"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/legislative-drafting-guide/SKILL.md": {
+   "titre": "Guide de légistique pour les lois et décrets (Finlande)",
+   "description": "Hiérarchie des normes, structure type, formules d'adoption, renvois à d'autres lois et au droit de l'UE, entrée en vigueur et dispositions transitoires.",
+   "action": "redaction",
+   "situations": [
+    "Rédiger les articles d'une loi ou d'un décret finlandais",
+    "Écrire les dispositions d'entrée en vigueur et transitoires d'un texte finlandais"
+   ],
+   "mots_cles": [
+    "lainkirjoittajan opas",
+    "säädösehdotus",
+    "asetusluonnos",
+    "voimaantulosäännös",
+    "siirtymäsäännös",
+    "légistique finlandaise",
+    "rédaction de loi finlandaise"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/legislative-process-guide/SKILL.md": {
+   "titre": "Guide de la procédure législative (Finlande)",
+   "description": "Explique la procédure de l'initiative à l'entrée en vigueur (préparation, consultation, gouvernement, Parlement, promulgation) et aide à planifier et suivre un projet.",
+   "action": "autre",
+   "situations": [
+    "Comprendre les étapes d'adoption d'une loi en Finlande",
+    "Suivre un projet de loi devant le Parlement finlandais"
+   ],
+   "mots_cles": [
+    "lainsäädäntöprosessi",
+    "lainvalmisteluprosessi",
+    "eduskuntakäsittely",
+    "lain vahvistaminen",
+    "procédure législative finlandaise",
+    "Parlement finlandais procédure"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/linguistic-rights-and-obligations/SKILL.md": {
+   "titre": "Droits et obligations linguistiques devant l'administration (Finlande)",
+   "description": "Langue utilisable devant les autorités, obligations de service, de traduction et d'information (loi 423/2003, art. 17 de la Constitution), exigences linguistiques, langues sames.",
+   "action": "autre",
+   "situations": [
+    "Vérifier la langue que peut utiliser un administré devant une autorité finlandaise",
+    "Déterminer les obligations de traduction d'une autorité finlandaise"
+   ],
+   "mots_cles": [
+    "kielilaki",
+    "kielelliset oikeudet",
+    "asiointikieli",
+    "kielitaitovaatimukset",
+    "droits linguistiques Finlande",
+    "suédois administration Finlande"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/marriage-and-division-of-property/SKILL.md": {
+   "titre": "Régime matrimonial et partage des biens (Finlande)",
+   "description": "Loi sur le mariage (234/1929) : contrats de mariage, partage au divorce ou au décès, calcul des parts et soultes, liquidation du ménage commun des concubins (loi 26/2011).",
+   "action": "autre",
+   "situations": [
+    "Calculer le partage des biens d'un couple marié en Finlande",
+    "Rédiger ou analyser un contrat de mariage finlandais",
+    "Liquider le ménage commun de concubins en Finlande"
+   ],
+   "mots_cles": [
+    "avioliittolaki",
+    "avioehtosopimus",
+    "osituslaskelma",
+    "ositus",
+    "tasinko",
+    "avoliiton purkaminen",
+    "régime matrimonial finlandais",
+    "partage des biens divorce Finlande",
+    "contrat de mariage finlandais"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/merger-control/SKILL.md": {
+   "titre": "Contrôle des concentrations (Finlande et UE)",
+   "description": "Obligation de notification, seuils de chiffre d'affaires, préparation du dossier, effet suspensif et réalisation anticipée, mesures correctives et restrictions accessoires.",
+   "action": "autre",
+   "situations": [
+    "Vérifier si une opération doit être notifiée à l'autorité finlandaise de la concurrence",
+    "Préparer le dossier de notification d'une concentration en Finlande"
+   ],
+   "mots_cles": [
+    "yrityskauppavalvonta",
+    "yrityskauppailmoitus",
+    "liikevaihtokynnykset",
+    "toteutuskielto",
+    "contrôle des concentrations Finlande",
+    "notification concentration KKV"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/new-matter-intake/SKILL.md": {
+   "titre": "Ouverture d'un nouveau dossier (Finlande)",
+   "description": "Inventaire des pièces, relevé prioritaire des délais avec leur mode de calcul, contrôle des conflits d'intérêts et note d'ouverture avant toute analyse au fond.",
+   "action": "autre",
+   "situations": [
+    "Ouvrir un nouveau dossier de droit finlandais et relever ses délais",
+    "Contrôler les conflits d'intérêts avant d'accepter une affaire finlandaise"
+   ],
+   "mots_cles": [
+    "ouverture de dossier Finlande",
+    "nouveau dossier droit finlandais",
+    "uuden toimeksiannon avaus",
+    "esteellisyysselvitys",
+    "eturistiriitatarkistus",
+    "määräaikojen kartoitus"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/plain-language-explanation/SKILL.md": {
+   "titre": "Explication en langage clair d'un texte juridique (Finlande)",
+   "description": "Explique à un client ou à un non-juriste une loi, une clause, une décision ou un acte de procédure, sans altérer les obligations, délais et réserves.",
+   "action": "autre",
+   "situations": [
+    "Expliquer simplement à un client une loi ou une décision finlandaise",
+    "Traduire en langage courant une clause d'un acte finlandais"
+   ],
+   "mots_cles": [
+    "explication en langage clair droit finlandais",
+    "expliquer au client loi finlandaise",
+    "selkokieli",
+    "selkokielinen selitys",
+    "yleiskielinen selitys"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/practice-profile-setup/SKILL.md": {
+   "titre": "Profil de pratique du cabinet (Finlande)",
+   "description": "Interroge l'utilisateur sur les usages de son organisation (style, clauses types, positions de risque, conventions collectives) et produit un profil réutilisable.",
+   "action": "autre",
+   "situations": [
+    "Définir le profil de pratique du cabinet pour le droit finlandais",
+    "Enregistrer les clauses types et positions de risque du cabinet en Finlande"
+   ],
+   "mots_cles": [
+    "profil de pratique cabinet finlandais",
+    "käytäntöprofiili",
+    "toimiston käytäntöprofiili",
+    "toimiston mallilausekkeet"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/privacy-notice/SKILL.md": {
+   "titre": "Notice d'information RGPD ou registre des traitements (Finlande)",
+   "description": "Rédige en finnois une notice d'information (art. 13-14 RGPD) ou un registre des activités de traitement (art. 30) avec toutes les mentions obligatoires, en langage clair.",
+   "action": "redaction",
+   "situations": [
+    "Rédiger en finnois une notice d'information RGPD",
+    "Établir le registre des activités de traitement d'un responsable finlandais"
+   ],
+   "mots_cles": [
+    "tietosuojaseloste",
+    "seloste käsittelytoimista",
+    "käsittelytoimien rekisteri",
+    "rekisteriseloste",
+    "notice d'information RGPD finlandaise",
+    "registre des traitements Finlande"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/procurement-decision-and-appeals/SKILL.md": {
+   "titre": "Décision d'attribution et recours en marchés publics (Finlande)",
+   "description": "Loi 1397/2016 : décision et motivation, délai de suspension, signature, rectification, recours devant le tribunal du marché, limites des modifications en cours d'exécution.",
+   "action": "redaction",
+   "situations": [
+    "Rédiger ou contester une décision d'attribution d'un marché public finlandais",
+    "Former un recours devant le tribunal du marché finlandais"
+   ],
+   "mots_cles": [
+    "hankintapäätös",
+    "hankintaoikaisu",
+    "markkinaoikeus valitus",
+    "odotusaika hankinta",
+    "recours marché public Finlande",
+    "décision d'attribution marché finlandais"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/procurement-planning/SKILL.md": {
+   "titre": "Préparation d'un marché public (Finlande)",
+   "description": "Loi 1397/2016 : champ d'application, valeur estimée et seuils, consultation du marché, choix de la procédure et cas de gré à gré, avis et calendrier dans Hilma.",
+   "action": "autre",
+   "situations": [
+    "Préparer un marché public d'un acheteur finlandais et choisir la procédure",
+    "Vérifier les seuils et la publication dans Hilma"
+   ],
+   "mots_cles": [
+    "hankintalaki",
+    "hankintalain soveltamisala",
+    "kynnysarvot hankinta",
+    "Hilma",
+    "markkinavuoropuhelu",
+    "suorahankinta",
+    "préparation marché public Finlande",
+    "procédure de passation finlandaise"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/prosecution-and-defence/SKILL.md": {
+   "titre": "Phase de jugement d'une affaire pénale (Finlande)",
+   "description": "Analyse de la demande de citation, réponse du prévenu, proposition de jugement négociée, preuves, audience, position sur la peine et appel.",
+   "action": "autre",
+   "situations": [
+    "Préparer la défense d'un prévenu à l'audience pénale en Finlande",
+    "Négocier une proposition de jugement sur reconnaissance en droit finlandais"
+   ],
+   "mots_cles": [
+    "rikosasian pääkäsittely",
+    "syyteneuvottelu",
+    "tunnustamisoikeudenkäynti",
+    "vastaus rikosasiassa",
+    "défense pénale Finlande",
+    "jugement négocié Finlande"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/public-access-to-documents/SKILL.md": {
+   "titre": "Accès aux documents administratifs (Finlande)",
+   "description": "Loi 621/1999 : principe de publicité, motifs de secret, communication partielle, délais de réponse et décisions de refus susceptibles de recours.",
+   "action": "autre",
+   "situations": [
+    "Demander la communication d'un document à une autorité finlandaise",
+    "Contester un refus d'accès fondé sur la loi finlandaise sur la publicité"
+   ],
+   "mots_cles": [
+    "julkisuuslaki",
+    "laki viranomaisten toiminnan julkisuudesta",
+    "asiakirjapyyntö",
+    "salassapitoperuste",
+    "tietopyyntö viranomaiselle",
+    "accès aux documents administratifs Finlande",
+    "publicité des documents Finlande"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/real-property-transactions/SKILL.md": {
+   "titre": "Ventes immobilières (Finlande)",
+   "description": "Code foncier (540/1995) : forme de l'acte et de la promesse, titre et charges, inscriptions, défauts (qualité, restriction, titre), remèdes et réclamations dans les délais.",
+   "action": "autre",
+   "situations": [
+    "Préparer la vente d'un bien immobilier en Finlande selon le Code foncier",
+    "Traiter un défaut ou un vice de titre après l'achat d'un immeuble finlandais"
+   ],
+   "mots_cles": [
+    "maakaari",
+    "kiinteistön kauppakirja",
+    "kiinteistökauppa",
+    "kiinteistön esisopimus",
+    "lainhuuto",
+    "kiinteistön virhe",
+    "vente immobilière Finlande",
+    "acte de vente immeuble finlandais"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/restraints-of-competition/SKILL.md": {
+   "titre": "Pratiques anticoncurrentielles (Finlande et UE)",
+   "description": "Loi 948/2011 et art. 101-102 TFUE : ententes, échanges d'informations, restrictions verticales, abus de position dominante, sanctions, clémence et actions en réparation.",
+   "action": "autre",
+   "situations": [
+    "Analyser une entente ou un échange d'informations au regard du droit finlandais de la concurrence",
+    "Évaluer un abus de position dominante sur le marché finlandais"
+   ],
+   "mots_cles": [
+    "kilpailulaki",
+    "kartelli",
+    "määräävän markkina-aseman väärinkäyttö",
+    "leniency KKV",
+    "kilpailuoikeudellinen vahingonkorvauskanne",
+    "entente Finlande",
+    "abus de position dominante Finlande"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/securities-markets/SKILL.md": {
+   "titre": "Obligations boursières d'une société cotée (Finlande)",
+   "description": "Information privilégiée (MAR), listes d'initiés, opérations des dirigeants, périodes d'abstention, franchissements de seuils, prospectus, introductions en bourse et OPA.",
+   "action": "autre",
+   "situations": [
+    "Gérer l'information privilégiée et la liste d'initiés d'une société cotée finlandaise",
+    "Préparer une déclaration de franchissement de seuil ou une introduction en bourse à Helsinki"
+   ],
+   "mots_cles": [
+    "arvopaperimarkkinalaki",
+    "sisäpiiritieto",
+    "sisäpiiriluettelo",
+    "johdon liiketoimet",
+    "liputusilmoitus",
+    "listautuminen",
+    "MAR Finlande",
+    "société cotée finlandaise"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/sentencing/SKILL.md": {
+   "titre": "Détermination de la peine (Finlande)",
+   "description": "Code pénal (39/1889) : échelles et types de peines, circonstances aggravantes et atténuantes, jours-amende, sursis, peines communautaires, peine unique, confiscation, prescription.",
+   "action": "autre",
+   "situations": [
+    "Estimer la peine encourue au regard du Code pénal finlandais",
+    "Plaider des circonstances atténuantes ou un sursis devant un tribunal finlandais"
+   ],
+   "mots_cles": [
+    "rangaistuksen mittaaminen",
+    "rangaistusasteikko",
+    "päiväsakko",
+    "ehdollinen vankeus",
+    "yhdyskuntaseuraamus",
+    "yhteinen rangaistus",
+    "détermination de la peine Finlande",
+    "jours-amende Finlande"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/shareholders-agreement/SKILL.md": {
+   "titre": "Rédiger ou relire un pacte d'associés (Finlande)",
+   "description": "Décisions et composition du conseil, restrictions de cession, sortie forcée et conjointe, acquisition progressive et départ, non-concurrence, blocage, classement des risques.",
+   "action": "redaction",
+   "situations": [
+    "Rédiger un pacte d'associés pour une société finlandaise",
+    "Relire les clauses de sortie et de blocage d'un osakassopimus"
+   ],
+   "mots_cles": [
+    "osakassopimus",
+    "pacte d'associés finlandais",
+    "pacte d'actionnaires Finlande",
+    "myötämyyntioikeus",
+    "myötämyyntivelvollisuus",
+    "lunastuslauseke"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/statement-of-claim/SKILL.md": {
+   "titre": "Requête introductive d'instance civile (Finlande)",
+   "description": "Rédige ou relit la requête (haastehakemus) devant le tribunal de district : prétentions, fondements, preuves et thèmes, frais, compétence et conditions de forme.",
+   "action": "redaction",
+   "situations": [
+    "Rédiger une requête introductive d'instance devant un tribunal de district finlandais",
+    "Relire les prétentions et preuves d'une haastehakemus"
+   ],
+   "mots_cles": [
+    "haastehakemus",
+    "käräjäoikeus haastehakemus",
+    "kanteen perusteet",
+    "requête introductive Finlande",
+    "assignation tribunal de district finlandais"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/statutory-language-guide/SKILL.md": {
+   "titre": "Conventions d'écriture du langage législatif (Finlande)",
+   "description": "Règles du guide officiel de légistique : signe de paragraphe, nombres, dates, pourcentages, unités, devises, ponctuation des énumérations et abréviations.",
+   "action": "autre",
+   "situations": [
+    "Appliquer les conventions d'écriture d'un texte législatif finlandais",
+    "Vérifier la forme des renvois, nombres et dates dans un projet de texte finlandais"
+   ],
+   "mots_cles": [
+    "lakikieli",
+    "säädöskieli",
+    "pykälämerkki",
+    "säädöstekstin kirjoitusasu",
+    "langage législatif finlandais",
+    "conventions d'écriture législatives finlandaises"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/tax-procedure-and-appeals/SKILL.md": {
+   "titre": "Procédure fiscale et recours (Finlande)",
+   "description": "Loi 1558/1995 : réponse aux demandes de l'administration fiscale, réclamation devant la commission de rectification, recours juridictionnels et demandes de rescrit.",
+   "action": "redaction",
+   "situations": [
+    "Répondre à une demande de l'administration fiscale finlandaise",
+    "Former une réclamation devant la commission de rectification fiscale finlandaise",
+    "Demander un rescrit fiscal en Finlande"
+   ],
+   "mots_cles": [
+    "verotusmenettelylaki",
+    "oikaisuvaatimus verotus",
+    "verotuksen oikaisulautakunta",
+    "ennakkoratkaisu verotus",
+    "Verohallinnon selvityspyyntö",
+    "procédure fiscale Finlande",
+    "recours fiscal finlandais"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/tender-documents/SKILL.md": {
+   "titre": "Dossier de consultation et offre en marché public (Finlande)",
+   "description": "Loi 1397/2016 : conditions de capacité, critères d'attribution, examen et comparaison des offres, conformité, groupements et mentions de secret des affaires.",
+   "action": "redaction",
+   "situations": [
+    "Rédiger le dossier de consultation d'un marché public finlandais",
+    "Préparer ou vérifier l'offre d'un candidat à un marché finlandais"
+   ],
+   "mots_cles": [
+    "tarjouspyyntö",
+    "tarjousten vertailu",
+    "soveltuvuusvaatimukset",
+    "tarjous julkiseen hankintaan",
+    "dossier de consultation Finlande",
+    "offre marché public finlandais"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/trade-secrets/SKILL.md": {
+   "titre": "Secret des affaires (Finlande)",
+   "description": "Loi 595/2018 : définition en trois éléments, mesures de protection raisonnables, pratique des NDA, départ de salariés et actions civiles en cas d'atteinte.",
+   "action": "autre",
+   "situations": [
+    "Protéger les secrets d'affaires d'une entreprise finlandaise",
+    "Agir contre un ancien salarié qui utilise un secret d'affaires en Finlande"
+   ],
+   "mots_cles": [
+    "liikesalaisuuslaki",
+    "liikesalaisuus",
+    "liikesalaisuuden loukkaus",
+    "salassapitosopimus",
+    "secret des affaires Finlande",
+    "NDA droit finlandais"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/trademarks-and-trade-names/SKILL.md": {
+   "titre": "Marques et noms commerciaux (Finlande)",
+   "description": "Lois 544/2019 et 128/1979 : recherche d'antériorités, distinctivité, risque de confusion, voies d'enregistrement (PRH, EUIPO, Madrid), oppositions et contrefaçon.",
+   "action": "autre",
+   "situations": [
+    "Vérifier la disponibilité et la distinctivité d'une marque en Finlande",
+    "Former une opposition ou agir en contrefaçon de marque ou de nom commercial finlandais"
+   ],
+   "mots_cles": [
+    "tavaramerkkilaki",
+    "tavaramerkki",
+    "toiminimilaki",
+    "toiminimi",
+    "sekaannusvaara",
+    "marque finlandaise",
+    "nom commercial Finlande"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/value-added-tax/SKILL.md": {
+   "titre": "Taxe sur la valeur ajoutée (Finlande)",
+   "description": "Loi 1501/1993 : assujettissement et taux, déduction, autoliquidation, échanges intra-UE, exportations et vente à distance, TVA immobilière, déclarations et corrections.",
+   "action": "autre",
+   "situations": [
+    "Déterminer le taux et la déductibilité de la TVA finlandaise sur une opération",
+    "Analyser l'autoliquidation ou une vente intra-UE au regard de la TVA en Finlande"
+   ],
+   "mots_cles": [
+    "arvonlisäverolaki",
+    "arvonlisävero",
+    "ALV",
+    "käännetty verovelvollisuus",
+    "TVA Finlande",
+    "TVA finlandaise"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/work-based-residence-permits/SKILL.md": {
+   "titre": "Titres de séjour pour motif professionnel (Finlande)",
+   "description": "Loi 301/2004 : choix du titre, demande et annexes, étendue et continuité du droit au travail, renouvellement et réponse à une décision défavorable.",
+   "action": "autre",
+   "situations": [
+    "Choisir et préparer le titre de séjour d'un salarié étranger en Finlande",
+    "Renouveler un titre de séjour professionnel ou contester un refus de Migri"
+   ],
+   "mots_cles": [
+    "työperusteinen oleskelulupa",
+    "työntekijän oleskelulupa",
+    "oleskeluluvan jatkaminen",
+    "erityisasiantuntijan oleskelulupa",
+    "Migri",
+    "titre de séjour travail Finlande",
+    "permis de travail Finlande"
+   ]
+  },
+  "assistant-workflows/finnish-law-pack/zoning-and-construction/SKILL.md": {
+   "titre": "Urbanisme et construction (Finlande)",
+   "description": "Loi 132/1999 et loi sur la construction (751/2023) : interprétation des plans, participation, permis de construire, dérogations, recours contre plans et permis.",
+   "action": "autre",
+   "situations": [
+    "Interpréter un plan d'urbanisme ou demander un permis de construire en Finlande",
+    "Former un recours contre un plan ou un permis de construire finlandais"
+   ],
+   "mots_cles": [
+    "maankäyttö- ja rakennuslaki",
+    "rakentamislaki",
+    "asemakaava",
+    "yleiskaava",
+    "rakennuslupa",
+    "poikkeamislupa",
+    "permis de construire Finlande",
+    "urbanisme Finlande"
+   ]
+  },
+  "assistant-workflows/german-liquidity-planning-pack/ampel-zahlen-schwellenwerte-berechnung/SKILL.md": {
+   "titre": "Feu tricolore de trésorerie : chiffres, seuils et calculs (Allemagne)",
+   "description": "Calcule les seuils de l'insolvabilité (InsO §§ 15a, 17-19) en séparant dettes exigibles, liquidités, engagements fermes et hypothèses ; indicateur de délais et de risques.",
+   "action": "autre",
+   "situations": [
+    "Calculer les seuils d'insolvabilité d'une société allemande au regard de l'InsO",
+    "Établir le feu tricolore de trésorerie d'une société de droit allemand"
+   ],
+   "mots_cles": [
+    "Liquiditätsampel",
+    "Ampel Liquidität",
+    "Schwellenwerte InsO",
+    "Schwellenwertberechnung",
+    "seuils d'insolvabilité InsO",
+    "feu tricolore de trésorerie allemand",
+    "Ampel-Zahlen"
+   ]
+  },
+  "assistant-workflows/german-liquidity-planning-pack/ausgabengruppen-systematik/SKILL.md": {
+   "titre": "Classement des groupes de dépenses du plan de trésorerie (Allemagne)",
+   "description": "Organise les groupes de dépenses du plan de trésorerie au regard de l'InsO (§§ 17-19) ; cartographie des points de conflit, de compétence et de preuve.",
+   "action": "autre",
+   "situations": [
+    "Classer les dépenses d'un plan de trésorerie allemand par groupes",
+    "Organiser la structure des sorties de trésorerie au regard de l'InsO"
+   ],
+   "mots_cles": [
+    "Ausgabengruppen",
+    "Ausgabengruppen-Systematik",
+    "Ausgabenkategorien",
+    "groupes de dépenses InsO",
+    "dépenses du plan de trésorerie allemand"
+   ]
+  },
+  "assistant-workflows/german-liquidity-planning-pack/bei-drohender-zahlungsunfaehigkeit/SKILL.md": {
+   "titre": "Menace de cessation des paiements (InsO § 18, Allemagne)",
+   "description": "Structure faits, normes, charge de la preuve et contre-arguments en cas de menace de cessation des paiements ; document de travail avec points de contrôle, risques et étape suivante.",
+   "action": "autre",
+   "situations": [
+    "Analyser une menace de cessation des paiements d'une société allemande",
+    "Préparer le document de travail sur la drohende Zahlungsunfähigkeit au sens du § 18 InsO"
+   ],
+   "mots_cles": [
+    "drohende Zahlungsunfähigkeit",
+    "drohende Zahlungsunfaehigkeit",
+    "drohender Zahlungsunfähigkeit",
+    "18 InsO",
+    "menace de cessation des paiements InsO",
+    "cessation des paiements imminente en Allemagne"
+   ]
+  },
+  "assistant-workflows/german-liquidity-planning-pack/bei-eingetretener-zahlungsunfaehigkeit/SKILL.md": {
+   "titre": "Cessation des paiements avérée (InsO § 17, Allemagne)",
+   "description": "Rédige, à partir des faits, des normes et des preuves, le document adapté à une cessation des paiements avérée : projet avec demandes, motivation et logique des pièces.",
+   "action": "redaction",
+   "situations": [
+    "Rédiger le document requis en cas de cessation des paiements avérée d'une société allemande",
+    "Préparer une demande motivée fondée sur le § 17 InsO"
+   ],
+   "mots_cles": [
+    "eingetretene Zahlungsunfähigkeit",
+    "eingetretener Zahlungsunfähigkeit",
+    "eingetretene Zahlungsunfaehigkeit",
+    "Zahlungsunfähigkeit",
+    "17 InsO",
+    "cessation des paiements InsO",
+    "cessation des paiements en Allemagne"
+   ]
+  },
+  "assistant-workflows/german-liquidity-planning-pack/dokumente-intake/SKILL.md": {
+   "titre": "Réception et tri des pièces d'un dossier de trésorerie (Allemagne)",
+   "description": "Lit d'abord les pièces fournies, dégage délais et risques immédiats, rôle, objectif et faits déterminants, puis propose l'étape suivante avec un livrable utilisable.",
+   "action": "autre",
+   "situations": [
+    "Trier les pièces reçues dans un dossier de trésorerie allemand",
+    "Dégager délais et risques immédiats d'un dossier InsO avant toute analyse"
+   ],
+   "mots_cles": [
+    "Dokumente-Intake",
+    "Dokumentenintake",
+    "Unterlagen Liquiditätsplanung",
+    "Unterlagensichtung",
+    "tri des pièces de trésorerie allemande",
+    "réception des pièces InsO"
+   ]
+  },
+  "assistant-workflows/german-liquidity-planning-pack/eingangsdaten-checkliste/SKILL.md": {
+   "titre": "Liste des données d'entrée du plan de trésorerie (Allemagne)",
+   "description": "Recense les données nécessaires au plan de trésorerie (dettes exigibles, liquidités, engagements, hypothèses) ; cartographie des points de conflit, de compétence et de preuve.",
+   "action": "autre",
+   "situations": [
+    "Lister les données à demander pour un plan de trésorerie allemand",
+    "Préparer la demande de pièces au client d'une société en difficulté en Allemagne"
+   ],
+   "mots_cles": [
+    "Eingangsdaten",
+    "Eingangsdaten-Checkliste",
+    "Datenanforderung Liquiditätsplan",
+    "Checkliste Liquiditätsplanung",
+    "données d'entrée du plan de trésorerie allemand",
+    "liste des données InsO"
+   ]
+  },
+  "assistant-workflows/german-liquidity-planning-pack/einstieg-routing/SKILL.md": {
+   "titre": "Orientation initiale — planification de trésorerie (Allemagne)",
+   "description": "Clarifie rôle, objectif, délais et pièces, puis oriente vers la procédure spécialisée adaptée du pack ; indicateur de délais et de risques avec premières mesures.",
+   "action": "autre",
+   "situations": [
+    "Clarifier la situation et orienter un dossier de trésorerie allemand",
+    "Choisir la bonne procédure du pack de planification de trésorerie InsO"
+   ],
+   "mots_cles": [
+    "Einstieg Liquiditätsplanung",
+    "Einstieg Liquidität",
+    "Routing Liquiditätsplanung",
+    "orientation dossier InsO",
+    "orientation trésorerie allemande"
+   ]
+  },
+  "assistant-workflows/german-liquidity-planning-pack/export-forecast-fortbestehensprognose/SKILL.md": {
+   "titre": "Export de la prévision et pronostic de continuité (Allemagne)",
+   "description": "Rattache la prévision de trésorerie au pronostic de continuité d'exploitation (Fortbestehensprognose) : délais, normes InsO et StaRUG à vérifier, indicateur de risques.",
+   "action": "autre",
+   "situations": [
+    "Rattacher la prévision de trésorerie au pronostic de continuité d'une société allemande",
+    "Exporter la prévision pour documenter la Fortbestehensprognose"
+   ],
+   "mots_cles": [
+    "Fortbestehensprognose",
+    "Fortführungsprognose",
+    "positive Fortbestehensprognose",
+    "Export Forecast",
+    "pronostic de continuité InsO",
+    "pronostic de continuité allemand"
+   ]
+  },
+  "assistant-workflows/german-liquidity-planning-pack/forecast-wochenplanung/SKILL.md": {
+   "titre": "Prévision hebdomadaire : premier examen et rôles (Allemagne)",
+   "description": "Premier examen d'un dossier de planification de trésorerie : rôles, objectif du mandat, normes InsO à vérifier, indicateur de délais et de risques avec mesures immédiates.",
+   "action": "autre",
+   "situations": [
+    "Faire le premier examen d'un dossier de prévision hebdomadaire de trésorerie en Allemagne",
+    "Clarifier les rôles et l'objectif d'un mandat de planification InsO"
+   ],
+   "mots_cles": [
+    "Wochenplanung",
+    "Wochenforecast",
+    "Liquiditätsforecast",
+    "Forecast Wochenplanung",
+    "prévision hebdomadaire de trésorerie allemande",
+    "prévision hebdomadaire InsO"
+   ]
+  },
+  "assistant-workflows/german-liquidity-planning-pack/grundbegriffe-cashflow/SKILL.md": {
+   "titre": "Notions de base de la planification de trésorerie (Allemagne)",
+   "description": "Pose les notions de la planification de trésorerie en droit de l'insolvabilité (dettes exigibles, liquidités, taux de couverture, écart) ; indicateur de délais et de risques.",
+   "action": "autre",
+   "situations": [
+    "Expliquer les notions de base de la planification de trésorerie en droit allemand de l'insolvabilité",
+    "Clarifier dettes exigibles, liquidités, taux de couverture et écart selon l'InsO"
+   ],
+   "mots_cles": [
+    "Grundbegriffe Cashflow",
+    "Grundbegriffe Liquiditätsplanung",
+    "Liquiditätslücke",
+    "Deckungsgrad",
+    "Liquiditätsquote",
+    "notions de trésorerie InsO"
+   ]
+  },
+  "assistant-workflows/german-liquidity-planning-pack/idw-s6-integrierte-sanierungsplanung/SKILL.md": {
+   "titre": "Plan de restructuration intégré IDW S6 (Allemagne)",
+   "description": "Prolonge le plan sur 13 semaines par un plan de restructuration intégré IDW S6 : demande de la banque, pronostic de continuité (§ 19 InsO), voie StaRUG, Schutzschirm ou plan d'insolvabilité.",
+   "action": "autre",
+   "situations": [
+    "Construire un plan de restructuration intégré IDW S6 pour une société allemande",
+    "Répondre à la banque qui exige un concept de restructuration conforme à IDW S6"
+   ],
+   "mots_cles": [
+    "IDW S6",
+    "IDW S 6",
+    "Sanierungskonzept",
+    "Sanierungsplanung",
+    "integrierte Sanierungsplanung",
+    "StaRUG",
+    "plan de restructuration IDW S6",
+    "concept de restructuration allemand"
+   ]
+  },
+  "assistant-workflows/german-liquidity-planning-pack/kaltstart-triage/SKILL.md": {
+   "titre": "Triage de démarrage — planification de trésorerie (Allemagne)",
+   "description": "Accueil du pack : clarifie brièvement la situation, choisit la démarche et propose les modules adaptés (prévisions à 3 et 13 semaines, export Excel, pronostic de continuité, IDW S6).",
+   "action": "autre",
+   "situations": [
+    "Démarrer un dossier de planification de trésorerie pour une société allemande",
+    "Choisir les modules utiles (13 semaines, export Excel, pronostic) pour une société en difficulté en Allemagne"
+   ],
+   "mots_cles": [
+    "Liquiditätsplanung",
+    "Liquiditätsplan",
+    "Kaltstart",
+    "Kaltstart-Triage",
+    "planification de trésorerie allemande",
+    "plan de trésorerie allemand"
+   ]
+  },
+  "assistant-workflows/german-liquidity-planning-pack/kreditlinien-pruefen/SKILL.md": {
+   "titre": "Examen des lignes de crédit (Allemagne)",
+   "description": "Analyse les lignes de crédit dans le plan de trésorerie au regard de l'InsO (§§ 17-19) ; indicateur de délais et de risques avec mesures immédiates.",
+   "action": "revue",
+   "situations": [
+    "Examiner les lignes de crédit intégrées au plan de trésorerie d'une société allemande",
+    "Vérifier l'utilisation et la disponibilité des lignes au regard de l'InsO"
+   ],
+   "mots_cles": [
+    "Kreditlinien",
+    "Kreditlinien prüfen",
+    "Kontokorrentlinie",
+    "Kreditrahmen",
+    "lignes de crédit InsO",
+    "lignes de crédit allemandes"
+   ]
+  },
+  "assistant-workflows/german-liquidity-planning-pack/liqp-rollende-13wochen-bauleiter/SKILL.md": {
+   "titre": "Plan de trésorerie glissant sur 13 semaines (Allemagne)",
+   "description": "Construit le plan de trésorerie glissant sur 13 semaines en distinguant dettes exigibles, liquidités, engagements fermes et hypothèses ; indicateur de délais et de risques.",
+   "action": "autre",
+   "situations": [
+    "Construire un plan de trésorerie glissant sur 13 semaines pour une société allemande",
+    "Séparer dettes exigibles, liquidités et hypothèses dans le plan à 13 semaines InsO"
+   ],
+   "mots_cles": [
+    "13-Wochen-Liquiditätsplan",
+    "13-Wochen-Planung",
+    "rollierende Liquiditätsplanung",
+    "13 Wochen",
+    "plan de trésorerie à 13 semaines allemand",
+    "13 semaines InsO"
+   ]
+  },
+  "assistant-workflows/german-liquidity-planning-pack/liqui-fuer-bankgespraech/SKILL.md": {
+   "titre": "Plan de trésorerie pour un entretien bancaire (Allemagne)",
+   "description": "Présentation compacte : 13 semaines et vue annuelle, hypothèses, sensibilité, utilisation des lignes de crédit et texte d'accompagnement, sans optimisme excessif.",
+   "action": "redaction",
+   "situations": [
+    "Préparer la présentation de trésorerie d'une société allemande pour un entretien bancaire",
+    "Rédiger le texte d'accompagnement du plan remis à la banque en Allemagne"
+   ],
+   "mots_cles": [
+    "Bankgespräch",
+    "Bankgespraech",
+    "Liquiditätsplan für die Bank",
+    "Bankenpräsentation",
+    "entretien bancaire allemand",
+    "présentation à la banque allemande"
+   ]
+  },
+  "assistant-workflows/german-liquidity-planning-pack/liquiditaetsstatus-quellenbelege/SKILL.md": {
+   "titre": "État de trésorerie fondé sur des pièces justificatives (Allemagne)",
+   "description": "Établit l'état de trésorerie à partir des seules pièces fiables : contenu du dossier, preuves, lacunes et demandes complémentaires ; cartographie des questions de preuve.",
+   "action": "autre",
+   "situations": [
+    "Établir l'état de trésorerie d'une société allemande à partir des seules pièces fiables",
+    "Lister les lacunes de preuve et les demandes complémentaires pour un Liquiditätsstatus"
+   ],
+   "mots_cles": [
+    "Liquiditätsstatus",
+    "Liquiditaetsstatus",
+    "Quellenbelege",
+    "Finanzstatus",
+    "état de trésorerie allemand",
+    "état de trésorerie InsO"
+   ]
+  },
+  "assistant-workflows/german-liquidity-planning-pack/liquiditaetsvorschau-3-6-12-monate/SKILL.md": {
+   "titre": "Prévision de trésorerie glissante à 3, 6 et 12 mois (Allemagne)",
+   "description": "Élabore, à partir des pièces d'une petite société (factures, relevés, situations comptables), une prévision glissante à 3, 6 et 12 mois avec pronostic de continuité (InsO §§ 17, 19).",
+   "action": "autre",
+   "situations": [
+    "Élaborer une prévision de trésorerie à 3, 6 et 12 mois pour une petite société allemande",
+    "Bâtir la prévision glissante à partir des factures et relevés d'une société en Allemagne"
+   ],
+   "mots_cles": [
+    "Liquiditätsvorschau",
+    "Liquiditaetsvorschau",
+    "Liquiditätsvorschau 12 Monate",
+    "Liquiditätsprognose",
+    "prévision de trésorerie à 12 mois allemande",
+    "prévision glissante InsO"
+   ]
+  },
+  "assistant-workflows/german-liquidity-planning-pack/redteam-qualitygate/SKILL.md": {
+   "titre": "Contrôle qualité contradictoire du plan de trésorerie (Allemagne)",
+   "description": "Éprouve le plan à partir des pièces (version du plan, encours, banques, lignes, échéances fiscales et sociales, covenants) ; indicateur de délais et de risques.",
+   "action": "revue",
+   "situations": [
+    "Éprouver de façon contradictoire un plan de trésorerie allemand avant remise",
+    "Contrôler la cohérence du plan avec les encours, banques et échéances fiscales en Allemagne"
+   ],
+   "mots_cles": [
+    "Redteam",
+    "Red Team Liquiditätsplan",
+    "Qualitygate",
+    "Quality Gate Liquiditätsplanung",
+    "Plausibilisierung",
+    "contrôle qualité du plan de trésorerie allemand",
+    "contre-examen InsO"
+   ]
+  },
+  "assistant-workflows/german-liquidity-planning-pack/sondereffekt-grossauftrag/SKILL.md": {
+   "titre": "Effet d'une commande importante sur la trésorerie (Allemagne)",
+   "description": "Analyse l'effet exceptionnel d'une commande importante sur le plan de trésorerie : faits, normes, charge de la preuve, contre-arguments ; document de travail avec risques et étape suivante.",
+   "action": "autre",
+   "situations": [
+    "Mesurer l'effet d'une commande importante sur la trésorerie d'une société allemande",
+    "Analyser un effet exceptionnel dans un plan de trésorerie InsO"
+   ],
+   "mots_cles": [
+    "Großauftrag",
+    "Grossauftrag",
+    "Sondereffekt",
+    "Sondereffekte Liquidität",
+    "commande importante trésorerie allemande",
+    "effet exceptionnel InsO"
+   ]
+  },
+  "assistant-workflows/german-liquidity-planning-pack/szenarien-aufbauen/SKILL.md": {
+   "titre": "Construction de scénarios de trésorerie (Allemagne)",
+   "description": "Bâtit des scénarios de trésorerie au regard de l'InsO (§§ 17-19) et de la logique IDW S6 ; indicateur de délais et de risques avec mesures immédiates.",
+   "action": "autre",
+   "situations": [
+    "Construire des scénarios de trésorerie pour une société allemande en difficulté",
+    "Comparer cas de base et cas dégradé selon l'InsO et la logique IDW S6"
+   ],
+   "mots_cles": [
+    "Szenarien aufbauen",
+    "Szenarioanalyse Liquidität",
+    "Szenarien Liquiditätsplanung",
+    "Worst Case Liquidität",
+    "scénarios de trésorerie allemands",
+    "scénarios de trésorerie InsO"
+   ]
+  },
+  "assistant-workflows/guarantee-agreement-review/SKILL.md": {
+   "titre": "Revue d'un contrat de garantie ou de cautionnement",
+   "description": "Revue d'une garantie, d'un cautionnement ou d'une garantie assortie d'une indemnisation, du point de vue de la partie représentée.",
+   "action": "revue",
+   "situations": [
+    "Relire un contrat de garantie ou un acte de cautionnement",
+    "Analyser l'étendue et les limites d'une garantie à première demande"
+   ],
+   "mots_cles": [
+    "contrat de garantie",
+    "cautionnement",
+    "acte de cautionnement",
+    "garantie autonome",
+    "garantie à première demande",
+    "guarantee agreement",
+    "guaranty",
+    "indemnity agreement"
+   ]
+  },
+  "assistant-workflows/in-their-own-words/SKILL.md": {
+   "titre": "Annexe des propos publiés des juges de la formation (États-Unis)",
+   "description": "Réunit, juge par juge, les citations exactes et paginées de leurs écrits défendant le principe en cause, avec une colonne des autorités contraires ; vérification en deux passes.",
+   "action": "autre",
+   "situations": [
+    "Réunir les écrits publiés des juges américains d'une formation sur le principe en cause",
+    "Préparer une annexe de citations exactes des juges américains pour un mémoire"
+   ],
+   "mots_cles": [
+    "propos publiés des juges américains",
+    "écrits des juges américains",
+    "citations des juges américains",
+    "in their own words",
+    "judicial writings",
+    "judges' own words"
+   ]
+  },
+  "assistant-workflows/issues-list-draft/SKILL.md": {
+   "titre": "Projet de liste des points à négocier (issues list)",
+   "description": "Établit, à partir du contrat fourni, une liste complète des points à négocier du point de vue de la partie représentée.",
+   "action": "redaction",
+   "situations": [
+    "Établir la liste des points à négocier d'un contrat pour mon client",
+    "Préparer le tableau des points ouverts avant une réunion de négociation"
+   ],
+   "mots_cles": [
+    "issues list",
+    "liste des points à négocier",
+    "points à négocier",
+    "liste des points ouverts",
+    "tableau des points ouverts",
+    "negotiation issues list"
+   ]
+  },
+  "assistant-workflows/legal-verification-pack/adversarial-legal-review/SKILL.md": {
+   "titre": "Revue contradictoire approfondie d'un écrit juridique",
+   "description": "Pour un livrable à fort enjeu : construction de la thèse, attaque par contre-arguments et autorités contraires, synthèse point par point et contrôle final en dix points.",
+   "action": "revue",
+   "situations": [
+    "Soumettre un livrable à fort enjeu à une revue contradictoire approfondie",
+    "Éprouver une thèse contre les contre-arguments et autorités contraires avant remise"
+   ],
+   "mots_cles": [
+    "revue contradictoire",
+    "relecture contradictoire",
+    "red team juridique",
+    "contre-relecture",
+    "stress test juridique",
+    "adversarial review",
+    "adversarial legal review"
+   ]
+  },
+  "assistant-workflows/legal-verification-pack/judicial-first-impression/SKILL.md": {
+   "titre": "Première lecture d'un écrit par un juge",
+   "description": "Évalue un écrit comme un juge pressé le lirait sans contexte : sujet apparent, confusions, forces, faiblesses, affirmations non prouvées, degré de conviction, éléments manquants.",
+   "action": "revue",
+   "situations": [
+    "Savoir comment un juge pressé lira mes conclusions",
+    "Repérer confusions et affirmations non prouvées du point de vue du magistrat"
+   ],
+   "mots_cles": [
+    "première impression du juge",
+    "regard du juge",
+    "lecture par le juge",
+    "point de vue du juge",
+    "judicial first impression",
+    "judge's first impression"
+   ]
+  },
+  "assistant-workflows/legal-verification-pack/opposing-counsel-attack/SKILL.md": {
+   "titre": "Attaque d'une argumentation par l'avocat adverse",
+   "description": "Lit l'argumentation comme le confrère adverse : théorie d'attaque, raisonnement reconstruit, moyens principaux y compris procéduraux (preuve, délais, recevabilité), regard d'un juge sceptique.",
+   "action": "revue",
+   "situations": [
+    "Anticiper les attaques du confrère adverse contre mon argumentation",
+    "Repérer les moyens de procédure et de fond que l'adversaire peut soulever"
+   ],
+   "mots_cles": [
+    "avocat adverse",
+    "confrère adverse",
+    "attaque adverse",
+    "arguments de la partie adverse",
+    "opposing counsel",
+    "opposing counsel attack"
+   ]
+  },
+  "assistant-workflows/legal-verification-pack/output-scoring/SKILL.md": {
+   "titre": "Notation d'un écrit juridique produit par IA avant envoi",
+   "description": "Grille en deux volets : faits vérifiables (existence des autorités, dispositions, numéros de rôle) et appréciation notée de 1 à 5 ; conclut à l'envoi, à la révision ou à une vérification.",
+   "action": "revue",
+   "situations": [
+    "Noter un écrit juridique produit par IA avant de l'envoyer",
+    "Décider si un projet peut partir, doit être révisé ou vérifié en entier"
+   ],
+   "mots_cles": [
+    "notation du livrable",
+    "noter le livrable",
+    "grille de notation",
+    "score de qualité",
+    "output scoring",
+    "scorecard"
+   ]
+  },
+  "assistant-workflows/msa-draft/SKILL.md": {
+   "titre": "Projet de contrat-cadre de services (MSA), côté prestataire",
+   "description": "Rédige, à partir du modèle DOCX fourni, un contrat-cadre ou contrat client SaaS, avec ou sans prestations, y compris les trames de bon de commande et de cahier des charges (SOW).",
+   "action": "redaction",
+   "situations": [
+    "Rédiger un contrat-cadre de services ou un contrat SaaS côté prestataire",
+    "Préparer le MSA, le bon de commande et le cahier des charges d'un éditeur"
+   ],
+   "mots_cles": [
+    "MSA",
+    "contrat-cadre de services",
+    "contrat cadre de services",
+    "contrat SaaS",
+    "contrat client SaaS",
+    "master services agreement",
+    "SaaS agreement"
+   ]
+  },
+  "assistant-workflows/msa-review/SKILL.md": {
+   "titre": "Revue d'un contrat-cadre de services (MSA)",
+   "description": "Revue d'un MSA, d'un contrat client SaaS ou d'une version révisée adverse : risques commerciaux, PI, données, sécurité, prestations, indemnisation et responsabilité.",
+   "action": "revue",
+   "situations": [
+    "Relire un contrat-cadre de services ou un contrat SaaS reçu d'un client",
+    "Analyser responsabilité, PI, données et indemnisation d'un MSA"
+   ],
+   "mots_cles": [
+    "MSA",
+    "contrat-cadre de services",
+    "contrat cadre de services",
+    "contrat SaaS",
+    "contrat client SaaS",
+    "master services agreement",
+    "SaaS agreement"
+   ]
+  },
+  "assistant-workflows/nda-review/SKILL.md": {
+   "titre": "Revue d'un accord de confidentialité (NDA)",
+   "description": "Revue complète, sous forme de tableau, de l'accord de confidentialité fourni, du point de vue de la partie représentée.",
+   "action": "revue",
+   "situations": [
+    "Relire un accord de confidentialité reçu d'un partenaire",
+    "Analyser la durée, le périmètre et les exceptions d'un NDA"
+   ],
+   "mots_cles": [
+    "NDA",
+    "accord de confidentialité",
+    "engagement de confidentialité",
+    "contrat de confidentialité",
+    "non-disclosure agreement",
+    "confidentiality agreement"
+   ]
+  },
+  "assistant-workflows/proofread/SKILL.md": {
+   "titre": "Relecture de forme d'un document",
+   "description": "Contrôle la qualité rédactionnelle, la cohérence interne et les erreurs matérielles du document fourni.",
+   "action": "revue",
+   "situations": [
+    "Relire la forme d'un document avant envoi",
+    "Repérer coquilles, incohérences internes et erreurs matérielles"
+   ],
+   "mots_cles": [
+    "relecture de forme",
+    "coquilles",
+    "fautes de frappe",
+    "erreurs matérielles",
+    "relecture orthographique",
+    "proofread",
+    "proofreading",
+    "typos"
+   ]
+  },
+  "assistant-workflows/shareholder-agreement-review/SKILL.md": {
+   "titre": "Revue d'un pacte d'associés",
+   "description": "Revue complète, sous forme de tableau, du pacte d'associés fourni, du point de vue de la partie représentée.",
+   "action": "revue",
+   "situations": [
+    "Relire un pacte d'associés pour un associé ou un investisseur",
+    "Analyser gouvernance, préemption, sortie conjointe et clauses de liquidité d'un pacte"
+   ],
+   "mots_cles": [
+    "pacte d'associés",
+    "pacte d'actionnaires",
+    "shareholders agreement",
+    "shareholder agreement",
+    "SHA"
+   ]
+  },
+  "assistant-workflows/verity-the-hallucination-audit/SKILL.md": {
+   "titre": "Audit des citations inventées dans un acte (Verity, États-Unis)",
+   "description": "Détecte décisions inventées, citations inventées ou altérées et résumés inexacts, à partir des décisions issues de Westlaw ; validation par l'avocat à chaque étape, rapport classé par gravité.",
+   "action": "revue",
+   "situations": [
+    "Vérifier qu'un mémoire américain ne cite pas de décisions inventées",
+    "Contrôler l'exactitude des citations de jurisprudence américaine avant dépôt"
+   ],
+   "mots_cles": [
+    "citations américaines inventées",
+    "jurisprudence américaine inventée",
+    "hallucination audit",
+    "hallucinated citations",
+    "fake case citations",
+    "Verity",
+    "Westlaw"
+   ]
+  },
+  "tabular-review-workflows/au-digital-pack/au-ai-governance-tabular-review/SKILL.md": {
+   "titre": "Tableau de revue — gouvernance de l'IA (Australie)",
+   "description": "Évalue la gouvernance et la préparation d'une organisation en matière d'IA au regard des lignes directrices officielles en vigueur et du droit australien applicable.",
+   "action": "revue",
+   "situations": [
+    "Évaluer la gouvernance de l'IA d'un client opérant en Australie",
+    "Contrôler la conformité d'un projet d'IA aux lignes directrices australiennes"
+   ],
+   "mots_cles": [
+    "gouvernance de l'IA australienne",
+    "gouvernance IA Australie",
+    "IA en Australie",
+    "Australian AI governance",
+    "Voluntary AI Safety Standard",
+    "Guidance for AI Adoption",
+    "AI Ethics Principles"
+   ]
+  },
+  "tabular-review-workflows/au-digital-pack/au-consultation-response-tabular-review/SKILL.md": {
+   "titre": "Tableau de revue — réponses aux consultations publiques (Australie)",
+   "description": "Prépare et relit des réponses aux consultations des autorités de régulation et du gouvernement australiens, soumises à validation humaine.",
+   "action": "redaction",
+   "situations": [
+    "Préparer la réponse d'un client à une consultation publique d'un régulateur australien",
+    "Relire un projet de contribution destiné au gouvernement australien"
+   ],
+   "mots_cles": [
+    "consultation australienne",
+    "consultation publique en Australie",
+    "réponse à une consultation australienne",
+    "Australian consultation response",
+    "Australian government consultation",
+    "submission to Australian regulator"
+   ]
+  },
+  "tabular-review-workflows/au-digital-pack/au-dpia-cross-border-tabular-review/SKILL.md": {
+   "titre": "Tableau de revue — analyse d'impact et transferts (Australie)",
+   "description": "Évalue les incidences sur la vie privée et les communications transfrontières de données au regard du Privacy Act 1988, des APP et des lignes directrices de l'OAIC.",
+   "action": "revue",
+   "situations": [
+    "Évaluer l'impact sur la vie privée d'un traitement soumis au droit australien",
+    "Vérifier un transfert de données personnelles hors d'Australie"
+   ],
+   "mots_cles": [
+    "APP 8",
+    "analyse d'impact australienne",
+    "analyse d'impact Australie",
+    "transfert de données hors d'Australie",
+    "transferts transfrontières australiens",
+    "Australian privacy impact assessment",
+    "Australian cross-border disclosure"
+   ]
+  },
+  "tabular-review-workflows/au-digital-pack/au-horizon-scan-tabular-review/SKILL.md": {
+   "titre": "Tableau de revue — veille réglementaire numérique (Australie)",
+   "description": "Recense la réglementation australienne du numérique, des contenus, des données et de l'IA et rattache les obligations sourcées aux éléments fournis sur le produit.",
+   "action": "autre",
+   "situations": [
+    "Faire la veille de la réglementation australienne du numérique pour un produit",
+    "Recenser les obligations australiennes applicables à un service en ligne ou d'IA"
+   ],
+   "mots_cles": [
+    "veille réglementaire australienne",
+    "veille réglementaire Australie",
+    "réglementation numérique australienne",
+    "Australian horizon scan",
+    "Australian digital regulation",
+    "Australian regulatory horizon"
+   ]
+  },
+  "tabular-review-workflows/au-digital-pack/au-online-safety-tabular-review/SKILL.md": {
+   "titre": "Tableau de revue — sécurité en ligne (Australie)",
+   "description": "Cartographie les obligations de l'Online Safety Act 2021 et des codes et normes eSafety applicables.",
+   "action": "revue",
+   "situations": [
+    "Cartographier les obligations d'une plateforme au titre de l'Online Safety Act australien",
+    "Vérifier la conformité d'un service aux codes et normes eSafety"
+   ],
+   "mots_cles": [
+    "Online Safety Act 2021",
+    "eSafety",
+    "eSafety Commissioner",
+    "Basic Online Safety Expectations",
+    "sécurité en ligne australienne",
+    "sécurité en ligne Australie",
+    "Australian online safety"
+   ]
+  },
+  "tabular-review-workflows/au-digital-pack/au-privacy-notice-consent-tabular-review/SKILL.md": {
+   "titre": "Tableau de revue — information et consentement (Australie)",
+   "description": "Relit politiques de confidentialité, avis de collecte et parcours de consentement au regard du Privacy Act 1988, des APP et des lignes directrices de l'OAIC.",
+   "action": "revue",
+   "situations": [
+    "Relire la politique de confidentialité d'un client en Australie",
+    "Contrôler un avis de collecte ou un parcours de consentement au regard du Privacy Act 1988"
+   ],
+   "mots_cles": [
+    "Privacy Act 1988",
+    "Australian Privacy Principles",
+    "OAIC",
+    "politique de confidentialité australienne",
+    "consentement en droit australien",
+    "Australian privacy notice",
+    "Australian collection notice"
+   ]
+  },
+  "tabular-review-workflows/change-of-control-tabular-review/SKILL.md": {
+   "titre": "Tableau de revue — clauses de changement de contrôle",
+   "description": "Audit (due diligence) des clauses de changement de contrôle dans les documents sélectionnés.",
+   "action": "revue",
+   "situations": [
+    "Repérer les clauses de changement de contrôle dans les contrats d'une cible",
+    "Préparer le tableau de due diligence des contrats affectés par une cession"
+   ],
+   "mots_cles": [
+    "changement de contrôle",
+    "clause de changement de contrôle",
+    "clauses de changement de contrôle",
+    "change of control",
+    "change-of-control"
+   ]
+  },
+  "tabular-review-workflows/commercial-agreement-tabular-review/SKILL.md": {
+   "titre": "Tableau de revue — contrats commerciaux",
+   "description": "Extrait des documents fournis les informations structurées prévues par les colonnes du tableau de revue des contrats commerciaux.",
+   "action": "revue",
+   "situations": [
+    "Extraire dans un tableau les éléments clés d'une série de contrats commerciaux",
+    "Faire l'audit d'un portefeuille de contrats clients ou fournisseurs"
+   ],
+   "mots_cles": [
+    "contrats commerciaux",
+    "portefeuille de contrats",
+    "tableau des contrats commerciaux",
+    "commercial agreements",
+    "commercial contracts"
+   ]
+  },
+  "tabular-review-workflows/commercial-lease-tabular-review/SKILL.md": {
+   "titre": "Tableau de revue — baux commerciaux",
+   "description": "Extrait des documents fournis les informations structurées prévues par les colonnes du tableau de revue des baux commerciaux.",
+   "action": "revue",
+   "situations": [
+    "Extraire dans un tableau les données clés d'un ensemble de baux commerciaux",
+    "Faire l'audit des baux d'un portefeuille immobilier"
+   ],
+   "mots_cles": [
+    "baux commerciaux",
+    "tableau des baux",
+    "audit des baux",
+    "commercial leases",
+    "lease abstraction",
+    "lease abstract"
+   ]
+  },
+  "tabular-review-workflows/credit-agreement-tabular-review/SKILL.md": {
+   "titre": "Tableau de revue — contrats de crédit",
+   "description": "Extrait des documents fournis les informations structurées prévues par les colonnes du tableau de revue des contrats de crédit.",
+   "action": "revue",
+   "situations": [
+    "Extraire dans un tableau les données clés d'une série de contrats de crédit",
+    "Faire l'audit des financements d'une cible"
+   ],
+   "mots_cles": [
+    "contrats de crédit",
+    "conventions de crédit",
+    "contrats de prêt",
+    "credit agreements",
+    "facility agreements",
+    "loan agreements"
+   ]
+  },
+  "tabular-review-workflows/e-discovery-tabular-review/SKILL.md": {
+   "titre": "Tableau de revue — communication de pièces (e-discovery)",
+   "description": "Extrait des documents fournis les informations structurées prévues par les colonnes du tableau de revue de communication de pièces (e-discovery).",
+   "action": "revue",
+   "situations": [
+    "Trier et coder un lot de pièces dans une procédure de discovery",
+    "Établir un tableau de revue des documents à communiquer ou à retenir"
+   ],
+   "mots_cles": [
+    "e-discovery",
+    "ediscovery",
+    "discovery",
+    "communication de pièces",
+    "document production",
+    "privilege log",
+    "document review"
+   ]
+  },
+  "tabular-review-workflows/employment-agreement-tabular-review/SKILL.md": {
+   "titre": "Tableau de revue — contrats de travail",
+   "description": "Extrait des documents fournis les informations structurées prévues par les colonnes du tableau de revue des contrats de travail.",
+   "action": "revue",
+   "situations": [
+    "Extraire dans un tableau les clauses clés d'une série de contrats de travail",
+    "Faire l'audit social des contrats de travail d'une cible"
+   ],
+   "mots_cles": [
+    "contrats de travail",
+    "tableau des contrats de travail",
+    "audit des contrats de travail",
+    "employment agreements",
+    "employment contracts"
+   ]
+  },
+  "tabular-review-workflows/finnish-law-pack/finnish-employment-contract-tabular-review/SKILL.md": {
+   "titre": "Tableau de revue — contrats de travail (droit finlandais)",
+   "description": "Extrait les informations structurées de contrats de travail au regard de la loi finlandaise sur les contrats de travail (55/2001) ; questions des colonnes en finnois.",
+   "action": "revue",
+   "situations": [
+    "Comparer en tableau plusieurs contrats de travail finlandais d'un même dossier",
+    "Extraire les clauses clés d'un lot de contrats de travail soumis au droit finlandais"
+   ],
+   "mots_cles": [
+    "tableau contrats de travail finlandais",
+    "revue tabulaire contrats de travail finlandais",
+    "extraction contrats de travail Finlande",
+    "työsopimustaulukko",
+    "työsopimusten taulukkokatselmus",
+    "työsopimusten vertailu taulukkona"
+   ]
+  },
+  "tabular-review-workflows/finnish-law-pack/finnish-residential-lease-tabular-review/SKILL.md": {
+   "titre": "Tableau de revue — baux d'habitation (droit finlandais)",
+   "description": "Extrait les informations structurées de baux d'habitation au regard de la loi finlandaise sur les baux d'habitation (481/1995) ; questions des colonnes en finnois.",
+   "action": "revue",
+   "situations": [
+    "Comparer en tableau un portefeuille de baux d'habitation finlandais",
+    "Extraire loyers, durées et dépôts de garantie d'un lot de baux finlandais"
+   ],
+   "mots_cles": [
+    "tableau baux d'habitation finlandais",
+    "revue tabulaire baux finlandais",
+    "extraction baux d'habitation Finlande",
+    "vuokrasopimustaulukko",
+    "asuinhuoneistojen vuokrasopimusten taulukko",
+    "vuokrasopimusten taulukkokatselmus"
+   ]
+  },
+  "tabular-review-workflows/limited-partnership-agreement-tabular-review/SKILL.md": {
+   "titre": "Tableau de revue — statuts de société en commandite (LPA)",
+   "description": "Extrait des documents fournis les informations structurées prévues par les colonnes du tableau de revue des statuts de société en commandite (LPA).",
+   "action": "revue",
+   "situations": [
+    "Extraire les stipulations clés des statuts d'un fonds en société en commandite",
+    "Comparer les LPA de plusieurs fonds d'investissement"
+   ],
+   "mots_cles": [
+    "LPA",
+    "limited partnership agreement",
+    "société en commandite",
+    "statuts de société en commandite",
+    "société de libre partenariat",
+    "fund agreement"
+   ]
+  },
+  "tabular-review-workflows/nda-tabular-review/SKILL.md": {
+   "titre": "Tableau de revue — accords de confidentialité (NDA)",
+   "description": "Extrait des documents fournis les informations structurées prévues par les colonnes du tableau de revue des accords de confidentialité.",
+   "action": "revue",
+   "situations": [
+    "Extraire dans un tableau les clauses clés d'une série d'accords de confidentialité",
+    "Faire l'audit des NDA signés par une société"
+   ],
+   "mots_cles": [
+    "NDA",
+    "NDAs",
+    "accords de confidentialité",
+    "engagements de confidentialité",
+    "tableau des NDA",
+    "non-disclosure agreements",
+    "confidentiality agreements"
+   ]
+  },
+  "tabular-review-workflows/polish-law-pack/polish-contract-tabular-review/SKILL.md": {
+   "titre": "Tableau de revue — contrats commerciaux (droit polonais)",
+   "description": "Extrait les informations structurées de contrats régis par le droit polonais (Code civil) ; questions des colonnes en polonais, adaptées à la pratique contractuelle et à l'audit.",
+   "action": "revue",
+   "situations": [
+    "Extraire dans un tableau les clauses clés de contrats régis par le droit polonais",
+    "Faire l'audit d'un portefeuille de contrats commerciaux polonais"
+   ],
+   "mots_cles": [
+    "contrat de droit polonais",
+    "contrats polonais",
+    "droit polonais des contrats",
+    "umowa handlowa",
+    "umowy handlowe",
+    "kodeks cywilny",
+    "Polish contract",
+    "Polish law contract"
+   ]
+  },
+  "tabular-review-workflows/polish-law-pack/polish-employment-contract-tabular-review/SKILL.md": {
+   "titre": "Tableau de revue — contrats de travail (droit polonais)",
+   "description": "Examine des contrats de travail (umowa o pracę) au regard du Code du travail polonais ; chaque colonne indique la règle légale à côté de la clause.",
+   "action": "revue",
+   "situations": [
+    "Examiner des contrats de travail soumis au Code du travail polonais",
+    "Faire l'audit social des contrats d'une filiale en Pologne"
+   ],
+   "mots_cles": [
+    "contrat de travail polonais",
+    "droit du travail polonais",
+    "Code du travail polonais",
+    "umowa o pracę",
+    "umowy o pracę",
+    "kodeks pracy",
+    "Polish employment contract"
+   ]
+  },
+  "tabular-review-workflows/polish-law-pack/polish-residential-lease-tabular-review/SKILL.md": {
+   "titre": "Tableau de revue — baux d'habitation (droit polonais)",
+   "description": "Examine des baux d'habitation au regard du Code civil polonais (art. 659 et s.) et de la loi de 2001 sur la protection des locataires ; règle légale indiquée à côté de la clause.",
+   "action": "revue",
+   "situations": [
+    "Examiner des baux d'habitation soumis au droit polonais",
+    "Vérifier un bail polonais au regard de la loi sur la protection des locataires"
+   ],
+   "mots_cles": [
+    "bail d'habitation polonais",
+    "baux d'habitation polonais",
+    "location en Pologne",
+    "umowa najmu",
+    "najem lokalu mieszkalnego",
+    "najem okazjonalny",
+    "ochrona praw lokatorów",
+    "Polish residential lease"
+   ]
+  },
+  "tabular-review-workflows/sg-digital-pack/sg-ai-governance-tabular-review/SKILL.md": {
+   "titre": "Tableau de revue — gouvernance de l'IA (Singapour)",
+   "description": "Examine la gouvernance de l'IA, le calibrage de l'autonomie des agents, les preuves de tests et les règles sectorielles au regard des sources en vigueur identifiées.",
+   "action": "revue",
+   "situations": [
+    "Évaluer la gouvernance de l'IA d'un client opérant à Singapour",
+    "Contrôler l'autonomie d'agents d'IA et les preuves de tests au regard des cadres singapouriens"
+   ],
+   "mots_cles": [
+    "gouvernance de l'IA à Singapour",
+    "IA à Singapour",
+    "Model AI Governance Framework",
+    "AI Verify",
+    "IMDA",
+    "Singapore AI governance"
+   ]
+  },
+  "tabular-review-workflows/sg-digital-pack/sg-consultation-response-tabular-review/SKILL.md": {
+   "titre": "Tableau de revue — réponses aux consultations publiques (Singapour)",
+   "description": "Analyse les documents de consultation et prépare des projets de réponse étayés, des contrôles de cohérence et un plan de dépôt soumis à validation humaine.",
+   "action": "redaction",
+   "situations": [
+    "Préparer la réponse d'un client à une consultation publique à Singapour",
+    "Relire un projet de contribution destiné à un régulateur singapourien"
+   ],
+   "mots_cles": [
+    "consultation à Singapour",
+    "consultation publique à Singapour",
+    "consultation singapourienne",
+    "Singapore consultation response",
+    "Singapore public consultation"
+   ]
+  },
+  "tabular-review-workflows/sg-digital-pack/sg-dpia-cross-border-tabular-review/SKILL.md": {
+   "titre": "Tableau de revue — analyse d'impact et transferts (Singapour)",
+   "description": "Examine les analyses d'impact relatives à la protection des données et les transferts transfrontières au regard du PDPA et des lignes directrices de la PDPC identifiées.",
+   "action": "revue",
+   "situations": [
+    "Examiner une analyse d'impact relative aux données au regard du PDPA singapourien",
+    "Vérifier un transfert de données personnelles hors de Singapour"
+   ],
+   "mots_cles": [
+    "analyse d'impact Singapour",
+    "analyse d'impact singapourienne",
+    "transfert de données hors de Singapour",
+    "Transfer Limitation Obligation",
+    "Singapore DPIA",
+    "Singapore cross-border transfer"
+   ]
+  },
+  "tabular-review-workflows/sg-digital-pack/sg-horizon-scan-tabular-review/SKILL.md": {
+   "titre": "Tableau de revue — veille réglementaire (Singapour)",
+   "description": "Recense les textes applicables, leur force juridique, leur entrée en vigueur et leurs obligations, rattachés aux éléments fournis sur le produit et la conformité.",
+   "action": "autre",
+   "situations": [
+    "Faire la veille de la réglementation singapourienne applicable à un produit",
+    "Recenser les textes de Singapour, leur force et leur entrée en vigueur"
+   ],
+   "mots_cles": [
+    "veille réglementaire Singapour",
+    "veille réglementaire singapourienne",
+    "réglementation numérique singapourienne",
+    "Singapore horizon scan",
+    "Singapore regulatory horizon"
+   ]
+  },
+  "tabular-review-workflows/sg-digital-pack/sg-online-safety-tabular-review/SKILL.md": {
+   "titre": "Tableau de revue — sécurité en ligne (Singapour)",
+   "description": "Examine la désignation au titre de la sécurité en ligne, les codes applicables et les éléments opérationnels pour proposer des priorités de mise en conformité.",
+   "action": "revue",
+   "situations": [
+    "Vérifier les obligations de sécurité en ligne d'une plateforme à Singapour",
+    "Prioriser la mise en conformité aux codes de sécurité en ligne singapouriens"
+   ],
+   "mots_cles": [
+    "sécurité en ligne à Singapour",
+    "sécurité en ligne singapourienne",
+    "Code of Practice for Online Safety",
+    "Broadcasting Act Singapore",
+    "Online Safety Miscellaneous Amendments Act",
+    "Singapore online safety"
+   ]
+  },
+  "tabular-review-workflows/sg-digital-pack/sg-privacy-notice-consent-tabular-review/SKILL.md": {
+   "titre": "Tableau de revue — information et consentement (Singapour)",
+   "description": "Relit avis de confidentialité et parcours de consentement au regard du PDPA et des lignes directrices de la PDPC identifiées ; propose des modifications étayées.",
+   "action": "revue",
+   "situations": [
+    "Relire l'avis de confidentialité d'un client au regard du PDPA singapourien",
+    "Contrôler un parcours de consentement destiné à des utilisateurs à Singapour"
+   ],
+   "mots_cles": [
+    "PDPA",
+    "PDPC",
+    "Personal Data Protection Act 2012",
+    "politique de confidentialité singapourienne",
+    "consentement à Singapour",
+    "Singapore privacy notice"
+   ]
+  },
+  "tabular-review-workflows/shareholder-agreement-tabular-review/SKILL.md": {
+   "titre": "Tableau de revue — pactes d'associés",
+   "description": "Extrait des documents fournis les informations structurées prévues par les colonnes du tableau de revue des pactes d'associés.",
+   "action": "revue",
+   "situations": [
+    "Extraire dans un tableau les clauses clés de plusieurs pactes d'associés",
+    "Comparer les pactes d'actionnaires d'un portefeuille de participations"
+   ],
+   "mots_cles": [
+    "pactes d'associés",
+    "pactes d'actionnaires",
+    "tableau des pactes",
+    "shareholders agreements",
+    "shareholder agreements"
+   ]
+  },
+  "tabular-review-workflows/spa-tabular-review/SKILL.md": {
+   "titre": "Tableau de revue — contrats de cession d'actions (SPA)",
+   "description": "Extrait des documents fournis les informations structurées prévues par les colonnes du tableau de revue des contrats de cession d'actions.",
+   "action": "revue",
+   "situations": [
+    "Extraire les stipulations clés d'un ou plusieurs contrats de cession d'actions",
+    "Faire le tableau des garanties, prix et conditions d'une cession de titres"
+   ],
+   "mots_cles": [
+    "SPA",
+    "cession d'actions",
+    "contrat de cession d'actions",
+    "cession de titres",
+    "garantie d'actif et de passif",
+    "share purchase agreement",
+    "stock purchase agreement"
+   ]
+  },
+  "tabular-review-workflows/supply-agreement-tabular-review/SKILL.md": {
+   "titre": "Tableau de revue — contrats d'approvisionnement",
+   "description": "Extrait des documents fournis les informations structurées prévues par les colonnes du tableau de revue des contrats d'approvisionnement.",
+   "action": "revue",
+   "situations": [
+    "Extraire dans un tableau les clauses clés de contrats d'approvisionnement",
+    "Faire l'audit des contrats fournisseurs d'une société"
+   ],
+   "mots_cles": [
+    "contrat d'approvisionnement",
+    "contrats d'approvisionnement",
+    "contrat de fourniture",
+    "contrats fournisseurs",
+    "supply agreement",
+    "supply agreements"
+   ]
+  }
+ }
+}

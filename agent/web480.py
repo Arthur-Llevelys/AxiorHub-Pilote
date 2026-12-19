@@ -190,6 +190,12 @@ def autonomie_page(desk, auth, prefix, args, shell):
          'Rétablir mes réglages' if snap['prudent'] else 'Tout passer en mode prudent',
          ''.join(cards), locked, pending or '<li class="vf-note">Rien en attente.</li>',
          history or '<tr><td colspan="4">Aucun changement.</td></tr>')
+    try:   # 5.6.126 (lot AC) : ce que je fais seul, ce que je prépare, ce que je ne fais jamais ; confiance mesurée
+        from .confiance56126 import section_html as _confiance
+        from .i18n5631 import role as _role126
+        body += _confiance(desk, prefix, _role126())
+    except Exception:   # noqa: BLE001 — la page reste disponible
+        pass
     return shell('Autonomie', body, prefix, auth['csrf'], '/autonomie')
 
 

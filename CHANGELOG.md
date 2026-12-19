@@ -3,6 +3,133 @@
 AxiorHub — créé par Timo RAINIO. Les notes détaillées des versions antérieures à la publication ouverte ne sont pas
 reprises ici ; seules les grandes étapes le sont.
 
+## 5.6.126 — Packs de compétences MikeOSS, relecture en révisions Word, textes vérifiés, collaborateur de nuit, mode Bunker, tour de négociation, modèles étrangers
+
+- Packs de compétences fournis (décision de l'avocat du 18 décembre 2026 « All, as packs ») : les 169 compétences du dépôt libre
+  `open-legal-products/mike-skills` (licence MIT, révision 34d46b2a1b97) livrées en 11 packs dans `resources/skills/mike` (pack général,
+  RGPD, gouvernance de l'IA, contrôle des écrits, droit finlandais et ses tableaux de revue, trésorerie allemande, PIPL chinois,
+  tableaux de revue polonais, réglementation numérique australienne et singapourienne). Textes d'origine conservés, titres et
+  descriptions en français, licence, auteurs et source à la révision dans chaque manifeste (`scripts/importer-competences-mike.py`,
+  `THIRD_PARTY_NOTICES.md`). Toutes installées désactivées ; page Compétences : encart « Packs de compétences fournis », un bouton
+  active ou désactive tout un pack (approbation de chaque compétence, version épinglée ; administrateur ou avocat). Une compétence d'un
+  droit étranger n'est jamais candidate pour un dossier français ; RGPD, AI Act et méthodes générales restent génériques
+  (`packs_competences56126`).
+- Revue des documents : les revues tabulaires d'un pack activé deviennent des jeux de questions (colonnes d'origine, jusqu'à 24) ;
+  désactiver le pack ramène le dossier au jeu par défaut (`revue56117.tous_jeux`).
+- Compétences fournies relues seulement quand leurs fichiers changent (près de 200 parcourues à chaque affichage de la liste).
+- Choix automatique des compétences des packs (lot AS) : chaque compétence porte des situations d'emploi et des mots-clés en français
+  et dans sa langue d'origine, et son action (revue, rédaction, autre), tirés d'une table relue (`scripts/importer-competences-mike-fr.json`).
+  Une compétence d'un pack activé est retenue d'office quand la demande la désigne : au plus une, seulement parmi les compétences
+  compatibles avec le droit du dossier, et toujours APRÈS les compétences du cabinet (jamais quand le cabinet en a deux à égalité) ; une
+  demande de rédaction n'appelle jamais une compétence de revue, ni l'inverse ; une revue tabulaire seulement si un tableau est demandé ;
+  à objet égal, la compétence propre au droit du dossier passe devant la méthode générique ; deux compétences à égalité : aucune choisie
+  d'office. La raison du choix est dite (« Compétence fournie (pack), mots-clés reconnus : … ») (`packs_competences56126.choisir`).
+- « Relire ce contrat » rend le contrat du client RÉVISÉ ET COMMENTÉ (lot WR, décision de l'avocat du 18 décembre 2026) : une copie
+  (l'original n'est jamais écrasé) où chaque proposition devient une révision suivie au plus juste — seule la portion qui change est
+  barrée ou insérée, chaque passage touché garde sa mise en forme (gras, italique, style) — accompagnée du motif destiné à l'autre partie
+  en commentaire ; un paragraphe à champ, lien, tabulation ou image, ou une deuxième proposition sur un même paragraphe, devient un
+  commentaire citant le texte proposé, jamais une écriture approximative ; un passage ambigu reste au tableau. Aucune donnée interne
+  du playbook n'entre dans le fichier. Récapitulatif « Ce qui a été modifié / Ce qui reste à décider » à l'écran et dans le tableau.
+  Sans playbook publié du cabinet, la compétence de revue d'un pack activé (NDA, DPA, bail…) complète la méthode et figure parmi les
+  éléments utilisés (`relecture_word56126`, `docx_suivi56122.revise_paragraph`). Recette : trois contrats fictifs ouverts dans Word
+  (tout accepter = texte proposé, tout refuser = texte d'origine, gras et italique conservés) et dans LibreOffice (révisions et
+  commentaires gardés à l'enregistrement).
+- Complément Word installé d'un clic (décision D1) : page Complément Word, bouton « Installer dans Word » (poste Windows ou Mac,
+  administrateur ou avocat) — le paquet `axiorhub-complement-word-<version>.zip` publié avec la version sur GitHub est téléchargé,
+  son empreinte puis sa signature vérifiées, l'adresse HTTPS du cabinet inscrite dans le manifeste, puis le complément déclaré à Word
+  pour l'utilisateur seulement (Windows : catalogue des compléments de développement de Word ; macOS : dossier `wef` de Word) ;
+  « Retirer de Word » défait tout. Word exige HTTPS : sans accès à distance en HTTPS, la marche à suivre est dite. Le paquet ne contient
+  aucun programme (`complement_word56126`, `scripts/build-complement-word.py`).
+- Textes vérifiés à la date utile (lot TV, décision D2) : la barrière des références s'applique désormais par défaut à TOUS les modèles,
+  fournisseurs d'API compris (réglage « Barrière des références », l'ancien choix « modèles locaux » reste possible). Après chaque analyse
+  ou rédaction juridique, chaque article cité est relu dans sa version en vigueur à la DATE UTILE (écrite dans la demande — « faits du
+  12 mars 2024 », « instance introduite le … » —, sinon réglée pour le dossier, sinon aujourd'hui) par le connecteur JusticeLibre, et
+  chaque décision retrouvée par sa référence : « vérifié » (source, version), « version différente à la date utile », « numérotation
+  changée » (1382 du code civil après 2016), « non en vigueur », « non retrouvé », « non vérifiable ». Dans le texte : « [à vérifier] »
+  (ou « [à vérifier : version au JJ/MM/AAAA] », « [à vérifier : numérotation changée] ») ; la fiche du résultat garde le détail (repliée).
+  Requêtes réduites à la référence (code, numéro, date) et soumises à la politique des données (mode local strict : aucune requête).
+  « Vérifier avant remise » signale les mentions « [à vérifier] » du message, du Word ou du PDF (à confirmer, jamais bloquant). Sans
+  connecteur juridique activé, rien de plus n'est marqué et le manque est dit (`textes_verifies56126`).
+- Revue tabulaire à l'échelle (lot RT) : 500 pièces par revue (150 avant), remplies en arrière-plan pièce par pièce avec reprise après
+  une pause ; avant « Remplir la revue », le nombre de pièces, le modèle et, pour un fournisseur d'API, un plafond de coût sont annoncés ;
+  export Excel (une feuille, filtre automatique, réponse, état et extrait par question, lien vers la pièce, jamais de formule) et export
+  Word (points saillants puis tableau de synthèse) ; filtres par état, question et mot dans la vue ; « Points saillants » rédigés par le
+  programme à partir des seules cellules « Vérifié dans la source » (réponses identiques regroupées, pièces citées), le reste seulement
+  compté (`revue_echelle56126`). Recette : 500 pièces fictives remplies en moins d'une minute avec un modèle d'essai, export ouvert dans
+  Excel et LibreOffice.
+- Contre-relecture adverse d'office avant remise (lot CA) : dans « Vérifier avant remise », chaque fichier Word joint qui est un acte ou une
+  consultation est relu comme le ferait le confrère adverse (contrôles faits et preuves, fondement, jurisprudence, demandes) : liste
+  courte des faiblesses critiques et importantes, avec l'endroit du texte et la proposition quand elle se calcule ; constat à confirmer,
+  jamais bloquant, jamais de réécriture ; relu en quelques dixièmes de seconde, sans IA ni coût ; débrayable dossier par dossier
+  (`contre_relecture56126`). Nouveau contrôle : faits de plus de cinq ans sans un mot sur la prescription (article 2224 du code civil,
+  dates de décisions et de textes écartées). La relecture approfondie par l'IA reçoit les méthodes du pack « contrôle des écrits »
+  (attaque par le confrère adverse, première lecture du juge, revue contradictoire) quand il est activé.
+- « Vérifier ce poste » (lot DP) : sur la page Diagnostic, et proposé sur « Aujourd'hui » à la première utilisation : système (Windows 11
+  recommandé, macOS 13 ou plus, Ubuntu 22.04 ou 24.04), chemins longs de Windows, espace disque, droits d'écriture, port d'Ollama occupé
+  par un autre programme, modèle local (présent, mémoire suffisante), serveur du cabinet joignable, antivirus ; chaque point dit en
+  clair ce qu'il faut faire ; rapport à copier pour l'assistance sans donnée de client, sans secret ni nom du compte
+  (`diagnostic_poste56126`).
+- Banc de qualité noté (lot BQ, décision D4) : six cas fictifs français de référence (assignation en référé-provision, conclusions
+  prud'homales, consultation sur un congé de bail commercial, accord de confidentialité, réponse à un client, revue de trois baux),
+  rédigés ici et à relire par l'avocat (`resources/banc56126/cas.json`) ; une note sur 20 par production : exactitude des références (6),
+  points attendus (6), forme (3), absence d'invention de montants et de dates (3), temps (2) ; comparaison avec la référence enregistrée
+  (`scripts/banc-note.py`, `scripts/banc-note-reference.json`) : un recul est signalé avant publication ; page « Banc d'essai » : résultat
+  et lancement avec le modèle local (jamais un fournisseur d'API sans demande expresse) (`banc_note56126`).
+- Précédents du cabinet et banque de clauses (lot PR, décision D3) : chaque acte relu et validé (contrat, conclusions, assignation,
+  convention, conditions générales) est découpé en clauses, en travail de fond ; seules les clauses sont gardées (préambule, parties,
+  faits, procédure, bordereau et signatures écartés) et elles sont PSEUDONYMISÉES avant d'être enregistrées (noms du dossier d'origine,
+  dénominations, personnes, sociétés, adresses, courriels, identifiants, montants, dates) ; le texte d'origine n'est jamais conservé.
+  « Préparer un document » reçoit les clauses les plus proches (P1, P2…) avec la règle « structure et rédaction, jamais les faits » ;
+  chaque emprunt est signalé dans le texte (« repris du précédent P1 ») et dans le résultat. Banque de clauses par type sur la page
+  des modèles d'actes (`precedents56126`).
+- Une seule zone d'instruction (lot IU) : le champ « Confiez un travail » est aussi en tête de la synthèse d'un dossier (dossier transmis :
+  aucune question sur le dossier) ; chaque travail confié dit, replié, « Ce que j'ai fait et pourquoi » (travail retenu et raison,
+  méthode retenue, modèle local ou fournisseur annoncé, sources) (`instruction56126`). « Conclusions en réponse », « mémoire en
+  réponse » : un acte à rédiger, plus jamais une réponse par courriel ; « Négocie la clause… » : relecture du contrat. Recette : 30
+  instructions fictives routées sans écart.
+
+- Tour de négociation (lot TN) : un contrat revenu avec les révisions d'un autre auteur passe, dans « Relire ce contrat », par un tour
+  de négociation. Chaque paragraphe modifié par l'autre partie est lu (clause, notre texte, texte proposé, auteurs, date) et reçoit un
+  avis fondé sur le playbook du droit du dossier et sur la mémoire des négociations : accepter, refuser ou contre-proposer, avec un motif
+  destiné à l'autre partie (aucune donnée interne ni limite du mandat ; un refus déjà opposé qui revient n'est jamais accepté sans
+  l'avocat). Le tour suivant est un nouveau fichier Word : révisions acceptées intégrées, révisions refusées défaites EN RÉVISION avec le
+  motif en commentaire, contre-propositions écrites en révision (seul l'écart) ; tableau interne des décisions ; historique des tours
+  (`tours56126`). Sans modèle, chaque point reste « à décider » et les refus qui reviennent sont signalés. Vérifié dans Word.
+
+- Revue nocturne des dossiers (lot RN) : chaque nuit (2 h par défaut), sans IA, AxiorHub repère ce qui devrait bouger — échéance
+  proche sans acte préparé, écritures adverses restées sans réponse, courriel d'un client sans réponse, instance sans diligence depuis
+  18 mois (droit français : C.p.c., art. 386, avec le rappel de Cass. 2e civ., 7 mars 2024, n° 21-19.761 et 21-23.230 ; alerte « à
+  vérifier », jamais une conclusion) — et prépare le travail au nom du responsable du dossier (« À relire » ; rien n'est envoyé),
+  échéances d'abord, plafond par nuit, un constat jamais préparé deux fois.
+- « Cette nuit » (lot CR) : carte en tête d'Aujourd'hui — préparé, en préparation, tenté sans succès (motif), non fait (motif), alertes,
+  et questions bloquantes regroupées avec leur réponse en un clic qui relance la tâche ; dossiers lisibles seulement.
+- Autonomie de confiance (lot AC) : par type de travail, part des brouillons utilisés sans retouche ; après 10 utilisations de suite sans
+  retouche, AxiorHub PROPOSE de préparer d'office (jamais de montée automatique) ; deux retouches importantes sur les cinq derniers →
+  retour « sur demande », noté ; page Autonomie : « Ce que je fais seul, ce que je prépare, ce que je ne fais jamais ».
+- Mémoire stratégique (lot MS) : dans la synthèse d'un dossier, « Ce que le cabinet sait déjà » — autres dossiers du même confrère
+  adverse, écritures reçues et leur rythme, genres de points relevés par nos analyses ; juridiction et chambre : audiences tenues,
+  renvois, intervalle moyen ; dossiers lisibles seulement, jamais les faits d'un autre dossier.
+- Rendez-vous client (lot RV) : la fiche existante gagne le rendez-vous client reconnu, les questions à poser (contradictions, lacunes,
+  faits à confirmer), les pièces à demander et les honoraires en attente ; carte « Demain » dans Aujourd'hui.
+- Textes cités (lot AT) : les articles cités dans un acte validé sont mémorisés avec leur version vérifiée ;
+  chaque nuit, une nouvelle rédaction ou une abrogation devient une alerte de « Cette nuit » (une seule fois par changement).
+- Mode Bunker (lot BK) : interrupteur de l'administrateur — aucune IA externe (même choisie), aucun connecteur, aucune recherche en
+  ligne, aucune navigation supervisée vers Internet, aucune vérification de mise à jour ; seuls ce poste, l'IA locale et les serveurs du
+  cabinet sont joignables (passerelle, connexions, politique des données). Copie locale des codes tirée des données ouvertes LEGI de la
+  DILA (Licence Ouverte ; sept codes par défaut, toutes leurs versions) pour vérifier les textes à la date utile sans réseau.
+- Panneau ONLYOFFICE et Euro-Office (lot OO) : plugin visible (interface compacte d'AxiorHub, sélection copiée, texte inséré au curseur),
+  paquet `axiorhub-plugin-onlyoffice-<version>.plugin` joint à la publication, installé d'un clic dans ONLYOFFICE Desktop ; procédures
+  affichées pour Euro-Office Desktop (dossier d'installation) et pour le serveur de documents.
+- Modèles d'actes étrangers (lot MI) : 32 trames de structure à faire relire par un avocat du droit concerné, références vérifiées le
+  18 décembre 2026 — Allemagne (Zahlungsaufforderung, Klageschrift, Klageerwiderung, einstweilige Verfügung, Anlagenverzeichnis,
+  Prozessvollmacht, Arbeitsvertrag, Gewerbemietvertrag), Espagne (requerimiento de pago, solicitud de MASC — LO 1/2025, demandas de juicio
+  ordinario et verbal, contestación, medidas cautelares, índice de documentos, notes monitorio et contrat de travail, arrendamiento de
+  local), Québec (protocole de l'instance, injonction, contrat de travail, bail commercial, petites créances), Ontario (demand letter,
+  statement of claim, statement of defence, affidavit, notice of motion, employment agreement, commercial lease) et Cour fédérale
+  (statement of claim, judicial review). Un acte de procédure a des rubriques, plus des articles numérotés.
+
+- Numéro de version 5.6.126 ; mise à jour acceptée depuis la 5.6.125 ; nouveautés résumées dans `docs/NOUVEAUTES-5.6.126.md`.
+
 ## 5.6.125 — Correctif : installation Windows avec un nom de compte long
 
 - Installateur Windows : la copie s'arrêtait (« [Errno 2] No such file or directory ») quand le chemin d'un modèle fourni dépassait

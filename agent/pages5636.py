@@ -11,6 +11,7 @@ PAGES = {
     '/cessions': 'Cessions de fonds et de bail',
     '/relances': 'Relances d’impayés',
     '/complement-word': 'Complément Word',
+    '/complement-onlyoffice': 'Panneau ONLYOFFICE et Euro-Office',   # 5.6.126 (lot OO)
     '/microsoft-retour': 'Microsoft 365',
     '/facturation': 'Facturation et honoraires',   # 5.6.53 (audit 5.6.52, § 4)
     '/contribution': 'Contribution au chiffre d’affaires',   # 5.6.88 : réservée au droit « facturation »
@@ -164,9 +165,14 @@ def page(desk, auth, prefix, env, args, path, shell):
     elif path == '/microsoft-retour':
         from . import microsoft5636
         body = microsoft5636.return_page(desk, prefix, args)
+    elif path == '/complement-onlyoffice':   # 5.6.126 (lot OO)
+        from . import onlyoffice56126
+        from .web567 import actor as _acteur126
+        body = onlyoffice56126.page_html(desk, prefix, env, _acteur126(env)[1])
     else:
         from . import office5636
-        body = office5636.page_html(desk, prefix, args, env)
+        from .web567 import actor as _acteur126
+        body = office5636.page_html(desk, prefix, args, env, _acteur126(env)[1])
     if path == '/mobile':
         from . import interface56100, relecture56100
         from .web567 import actor

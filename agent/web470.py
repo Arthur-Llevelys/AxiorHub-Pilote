@@ -220,6 +220,11 @@ def templates_page(desk, auth, prefix, args, shell):
         '<div class="vf-buttons"><button type="button" class="ax-btn" id="m-save">Enregistrer le modèle</button></div>'
         '<div id="m-out" aria-live="polite"></div></section>'
     ) % (tabs, e(kind, quote=True), e(model['label']), rows, e(extra), e(model['skeleton']))
+    try:   # 5.6.126 (lot PR) : banque de clauses tirée des actes validés du cabinet (pseudonymisées, sans faits)
+        from .precedents56126 import section_html as _banque126
+        body += _banque126(desk, str(args.get('clause') or ''))
+    except Exception:   # noqa: BLE001
+        pass
     return shell('Modèles d’actes', body, prefix, auth['csrf'], '/verification')
 
 

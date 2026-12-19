@@ -1,0 +1,49 @@
+{
+  "id": "builtin.mike.finnish_law.administrative_appeals",
+  "name": "Recours contre une décision administrative (Finlande)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Demande de rectification, recours devant le tribunal administratif et la Cour administrative suprême (loi 808/2019) : intérêt à agir, délais, contenu, autorisation de recours.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Former un recours contre une décision d'une autorité finlandaise",
+    "Saisir le tribunal administratif ou la Cour administrative suprême de Finlande",
+    "Vérifier l'intérêt à agir et les délais d'un recours administratif finlandais"
+  ],
+  "auto_select_tags": [
+    "recours administratif finlandais",
+    "tribunal administratif finlandais",
+    "Cour administrative suprême de Finlande",
+    "oikaisuvaatimus hallintopäätökseen",
+    "valitus hallinto-oikeuteen",
+    "korkein hallinto-oikeus",
+    "laki oikeudenkäynnistä hallintoasioissa",
+    "valituslupa KHO"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/administrative-appeals",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "administrative-appeals",
+    "titre_origine": "Administrative Appeals",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Administrative Law",
+    "juridictions": "Finland",
+    "langue": "Finnish",
+    "action": "redaction"
+  }
+}

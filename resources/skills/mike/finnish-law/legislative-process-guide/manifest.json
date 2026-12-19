@@ -1,0 +1,46 @@
+{
+  "id": "builtin.mike.finnish_law.legislative_process_guide",
+  "name": "Guide de la procédure législative (Finlande)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Explique la procédure de l'initiative à l'entrée en vigueur (préparation, consultation, gouvernement, Parlement, promulgation) et aide à planifier et suivre un projet.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Comprendre les étapes d'adoption d'une loi en Finlande",
+    "Suivre un projet de loi devant le Parlement finlandais"
+  ],
+  "auto_select_tags": [
+    "lainsäädäntöprosessi",
+    "lainvalmisteluprosessi",
+    "eduskuntakäsittely",
+    "lain vahvistaminen",
+    "procédure législative finlandaise",
+    "Parlement finlandais procédure"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/legislative-process-guide",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "legislative-process-guide",
+    "titre_origine": "Legislative Process Guide",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Legislative Drafting",
+    "juridictions": "Finland",
+    "langue": "Finnish",
+    "action": "autre"
+  }
+}

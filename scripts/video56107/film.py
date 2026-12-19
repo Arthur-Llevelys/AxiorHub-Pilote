@@ -727,9 +727,10 @@ def plan_reponse(pl, plan):
             pl.pause(0.7)
     # Décision de l'avocat (17/11/2026) : relecture, correction d'un mot, puis la décision ; rien n'est envoyé. Pour une proposition de
     # réponse, le bouton s'appelle « Retenir » (« Valider » n'existe que pour les notes de l'IA et les documents) : la voix dit « vous décidez ».
+    # 5.6.126 : depuis la 5.6.111, un projet de réponse se garde par « Enregistrer » (« Envoyer… » ouvre l'envoi : jamais cliqué ici).
     bouton = pl.trouver('[data-ax100-actions] [data-action="valider"]:not([hidden]):enabled', '[data-ax100-actions] [data-action="retenir"]:enabled',
-                        attente=3000)
-    if pl.cliquer(bouton, 'bouton « Valider » ou « Retenir »'):
+                        '[data-ax100-actions] [data-action="enregistrer"]:enabled', attente=3000)
+    if pl.cliquer(bouton, 'bouton « Valider », « Retenir » ou « Enregistrer »'):
         pl.pause(0.4)
         statut = pl.trouver('[data-ax100-statut]', attente=1500)
         pl.capture('plan-04-valide')
@@ -800,7 +801,12 @@ def plan_rpva(pl, plan):
     corps = pl.trouver('#bx5625-panel :text("fixée")', '#bx5625-panel pre', attente=800)
     pl.vers(corps, duree=0.7)
     pl.pause(0.4)
-    bouton = pl.trouver('[data-demo-agenda]', attente=300) or pl.bouton_texte(('#bx5625-panel .lx56106-barre', ''), 'agenda', attente=2500)
+    bouton = pl.trouver('[data-demo-agenda]', attente=300) or pl.bouton_texte(('#bx5625-panel .lx56106-barre', ''), 'agenda', attente=1200)
+    if bouton is None:   # 5.6.126 : « Ajouter à l'agenda » est rangé dans le menu « Plus » de la barre du message (depuis la 5.6.116)
+        plus = pl.trouver('#bx5625-panel button.q116-plus-btn', attente=1500) or pl.bouton_texte(('#bx5625-panel',), 'plus', attente=800)
+        if pl.cliquer(plus, 'menu « %s » du message' % pl.libelles('plus')[0], duree=0.6):
+            pl.pause(0.4)
+            bouton = pl.bouton_texte(('#bx5625-panel', ''), 'agenda', attente=2000)
     if pl.cliquer(bouton, 'bouton « %s »' % pl.libelles('agenda')[0]):
         form = pl.trouver('#bx5625-panel form.lx56106-formulaire', 'form.lx56106-formulaire', attente=3000)
         if form is None:

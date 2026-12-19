@@ -1,0 +1,46 @@
+{
+  "id": "builtin.mike.china_pipl.pipl_incident_notification",
+  "name": "Notification d'un incident de sécurité (PIPL, Chine)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Xing Peng",
+  "license": "MIT",
+  "description": "Arbre de décision de l'art. 57 PIPL (fuite, altération, perte) : mesures immédiates, notification à l'autorité et aux personnes, exception, projets d'avis et registre interne.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "CN"
+  ],
+  "situations": [
+    "Gérer une fuite de données personnelles soumise au droit chinois",
+    "Préparer la notification d'un incident à l'autorité chinoise et aux personnes"
+  ],
+  "auto_select_tags": [
+    "incident PIPL",
+    "notification d'incident PIPL",
+    "fuite de données en Chine",
+    "article 57 PIPL",
+    "PIPL breach notification",
+    "PIPL security incident"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/china-pipl-pack/pipl-incident-notification",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "china-pipl",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "pipl-incident-notification",
+    "titre_origine": "PIPL Incident Notification",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Data Protection",
+    "juridictions": "People's Republic of China",
+    "langue": "English",
+    "action": "autre"
+  }
+}

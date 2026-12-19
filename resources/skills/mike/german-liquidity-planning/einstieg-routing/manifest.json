@@ -1,0 +1,45 @@
+{
+  "id": "builtin.mike.german_liquidity_planning.einstieg_routing",
+  "name": "Orientation initiale — planification de trésorerie (Allemagne)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Klotzkette",
+  "license": "MIT",
+  "description": "Clarifie rôle, objectif, délais et pièces, puis oriente vers la procédure spécialisée adaptée du pack ; indicateur de délais et de risques avec premières mesures.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "DE"
+  ],
+  "situations": [
+    "Clarifier la situation et orienter un dossier de trésorerie allemand",
+    "Choisir la bonne procédure du pack de planification de trésorerie InsO"
+  ],
+  "auto_select_tags": [
+    "Einstieg Liquiditätsplanung",
+    "Einstieg Liquidität",
+    "Routing Liquiditätsplanung",
+    "orientation dossier InsO",
+    "orientation trésorerie allemande"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/german-liquidity-planning-pack/einstieg-routing",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "german-liquidity-planning",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "einstieg-routing",
+    "titre_origine": "Einstieg Routing",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Insolvency and Restructuring",
+    "juridictions": "Germany",
+    "langue": "German",
+    "action": "autre"
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "id": "builtin.mike.china_pipl.pipl_impact_assessment",
+  "name": "Analyse d'impact sur les informations personnelles (PIPL, Chine)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Xing Peng",
+  "license": "MIT",
+  "description": "Vérifie les cinq cas imposant l'analyse (art. 55-56 PIPL), puis la rédige en trois parties : licéité et nécessité, risques pour les droits, adéquation des mesures ; conservation trois ans.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "CN"
+  ],
+  "situations": [
+    "Rédiger l'analyse d'impact exigée par la loi chinoise sur les informations personnelles",
+    "Vérifier si un traitement en Chine impose une analyse d'impact au titre de l'article 55 PIPL"
+  ],
+  "auto_select_tags": [
+    "analyse d'impact PIPL",
+    "PIPIA",
+    "article 55 PIPL",
+    "analyse d'impact en Chine",
+    "PIPL impact assessment",
+    "personal information protection impact assessment"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/china-pipl-pack/pipl-impact-assessment",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "china-pipl",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "pipl-impact-assessment",
+    "titre_origine": "PIPL Impact Assessment",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Data Protection",
+    "juridictions": "People's Republic of China",
+    "langue": "English",
+    "action": "redaction"
+  }
+}

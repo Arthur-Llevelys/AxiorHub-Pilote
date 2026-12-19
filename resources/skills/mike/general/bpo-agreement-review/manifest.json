@@ -1,0 +1,46 @@
+{
+  "id": "builtin.mike.general.bpo_agreement_review",
+  "name": "Revue d'un contrat d'externalisation (BPO, infogérance)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Polina Chtchelok",
+  "license": "MIT",
+  "description": "Revue, sous forme de tableau, d'un contrat d'externalisation de processus métier, de systèmes d'information ou informatique, du point de vue du client ou du prestataire représenté.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [],
+  "situations": [
+    "Relire un contrat d'externalisation ou d'infogérance pour le client ou le prestataire",
+    "Analyser les niveaux de service et la réversibilité d'un contrat d'outsourcing"
+  ],
+  "auto_select_tags": [
+    "BPO",
+    "externalisation",
+    "contrat d'externalisation",
+    "infogérance",
+    "contrat d'infogérance",
+    "outsourcing",
+    "outsourcing agreement",
+    "business process outsourcing"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": true,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/bpo-agreement-review",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "general",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "bpo-agreement-review",
+    "titre_origine": "BPO Agreement Review",
+    "type": "assistant",
+    "disponibilite": "system",
+    "pratique": "Commercial",
+    "juridictions": "General",
+    "langue": "English",
+    "action": "revue"
+  }
+}

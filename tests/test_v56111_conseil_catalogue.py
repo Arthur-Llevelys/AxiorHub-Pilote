@@ -31,7 +31,8 @@ class ExemplesConseil(unittest.TestCase):
         cls.items = export.construire()['modeles']
 
     def test_les_six_systemes_sont_distincts(self):
-        self.assertEqual({m['systeme_juridique'] for m in self.items}, {'FR', 'ES', 'DE', 'UK-EAW', 'CA-QC', 'CA-ON'})
+        # 5.6.126 (lot MI) : les trames de la Cour fédérale ajoutent le périmètre fédéral canadien.
+        self.assertEqual({m['systeme_juridique'] for m in self.items}, {'FR', 'ES', 'DE', 'UK-EAW', 'CA-QC', 'CA-ON', 'CA-FED'})
         self.assertEqual(len({m['id'] for m in self.items}), len(self.items))
 
     def test_les_questionnaires_sont_lies_a_la_bonne_trame(self):

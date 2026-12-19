@@ -1,0 +1,46 @@
+{
+  "id": "builtin.mike.sg_digital.sg_horizon_scan_tabular_review",
+  "name": "Tableau de revue — veille réglementaire (Singapour)",
+  "version": "1.0.1+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Si Han Xu",
+  "license": "MIT",
+  "description": "Recense les textes applicables, leur force juridique, leur entrée en vigueur et leurs obligations, rattachés aux éléments fournis sur le produit et la conformité.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "SG"
+  ],
+  "situations": [
+    "Faire la veille de la réglementation singapourienne applicable à un produit",
+    "Recenser les textes de Singapour, leur force et leur entrée en vigueur"
+  ],
+  "auto_select_tags": [
+    "veille réglementaire Singapour",
+    "veille réglementaire singapourienne",
+    "réglementation numérique singapourienne",
+    "Singapore horizon scan",
+    "Singapore regulatory horizon"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/tabular-review-workflows/sg-digital-pack/sg-horizon-scan-tabular-review",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "sg-digital",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "sg-horizon-scan-tabular-review",
+    "titre_origine": "SG Horizon Scan Tabular Review",
+    "type": "tabular",
+    "disponibilite": "add-on",
+    "pratique": "Regulatory",
+    "juridictions": "Singapore",
+    "langue": "English",
+    "action": "autre"
+  },
+  "revue": "colonnes.json"
+}

@@ -1,0 +1,46 @@
+{
+  "id": "builtin.mike.finnish_law.contract_drafting",
+  "name": "Rédiger un contrat de droit finlandais",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Recueille les conditions commerciales, applique la structure et les clauses usuelles, respecte le droit impératif et produit un projet modifiable, points ouverts signalés.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Rédiger un projet de contrat commercial soumis au droit finlandais",
+    "Préparer un contrat finlandais à partir des conditions commerciales du client"
+  ],
+  "auto_select_tags": [
+    "rédaction de contrat finlandais",
+    "rédiger un contrat de droit finlandais",
+    "projet de contrat finlandais",
+    "sopimusluonnos",
+    "sopimuksen laatiminen",
+    "Suomen lakia sovelletaan"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/contract-drafting",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "contract-drafting",
+    "titre_origine": "Contract Drafting",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Contract Law",
+    "juridictions": "Finland",
+    "langue": "Finnish",
+    "action": "redaction"
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "id": "builtin.mike.finnish_law.ai_system_classification",
+  "name": "Classification d'un système d'IA (AI Act)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Classe le système : pratique interdite, haut risque (annexes I ou III), obligations de transparence ou risque minimal, avec rôle fournisseur/déployeur et exception de l'art. 6(3).",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Déterminer si un système d'IA est interdit, à haut risque ou à risque minimal selon le AI Act",
+    "Qualifier le rôle du client, fournisseur ou déployeur, au regard du AI Act"
+  ],
+  "auto_select_tags": [
+    "classification AI Act",
+    "haut risque AI Act",
+    "pratique interdite AI Act",
+    "annexe III AI Act",
+    "tekoälyjärjestelmän luokittelu",
+    "suuririskinen tekoälyjärjestelmä",
+    "kielletyt tekoälykäytännöt"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/ai-system-classification",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "ai-system-classification",
+    "titre_origine": "AI System Classification",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "AI Regulation",
+    "juridictions": "Finland, European Union",
+    "langue": "Finnish",
+    "action": "autre"
+  }
+}

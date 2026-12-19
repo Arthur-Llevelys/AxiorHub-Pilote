@@ -125,6 +125,17 @@
     }).catch(function (e) { toast(e.message, true); }).then(function () { busy(b, false); });
   });
 
+  document.addEventListener('click', function (ev) {   // 5.6.126 (lot WR) : action simple en POST (installer ou retirer le complément Word)
+    var b = ev.target.closest && ev.target.closest('.m5-post');
+    if (!b) return;
+    ev.preventDefault(); busy(b, true);
+    var corps = {}; try { corps = JSON.parse(b.getAttribute('data-corps') || '{}'); } catch (x) { corps = {}; }   // 5.6.126 : corps optionnel (réponse en un clic)
+    call(b.getAttribute('data-api'), corps).then(function (res) {
+      toast(res.message || 'C’est fait.');
+      setTimeout(function () { location.reload(); }, 1500);
+    }).catch(function (e) { toast(e.message, true); busy(b, false); });
+  });
+
   $$('.m5-file').forEach(function (inp) {
     inp.addEventListener('change', function () {
       var f = inp.files && inp.files[0]; if (!f) return;

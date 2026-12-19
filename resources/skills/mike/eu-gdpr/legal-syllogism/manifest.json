@@ -1,0 +1,43 @@
+{
+  "id": "builtin.mike.eu_gdpr.legal_syllogism",
+  "name": "Syllogisme juridique explicite",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Wieslaw Mazur / MateMatic Solutions",
+  "license": "MIT",
+  "description": "Énonce majeure, mineure, application de chaque fait à chaque élément de la règle et conclusion, puis signale les maillons faibles : présupposés, faits contestés, interprétation discutable.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [],
+  "situations": [
+    "Construire un raisonnement juridique en syllogisme explicite",
+    "Faire apparaître les maillons faibles d'une argumentation (présupposés, faits contestés)"
+  ],
+  "auto_select_tags": [
+    "syllogisme juridique",
+    "syllogisme",
+    "majeure et mineure",
+    "raisonnement syllogistique",
+    "legal syllogism"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": true,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/eu-gdpr-pack/legal-syllogism",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "eu-gdpr",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "legal-syllogism",
+    "titre_origine": "Legal Syllogism",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Legal Analysis",
+    "juridictions": "General",
+    "langue": "English",
+    "action": "autre"
+  }
+}

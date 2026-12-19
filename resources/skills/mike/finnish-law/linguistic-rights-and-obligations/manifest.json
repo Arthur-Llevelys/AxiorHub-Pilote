@@ -1,0 +1,46 @@
+{
+  "id": "builtin.mike.finnish_law.linguistic_rights_and_obligations",
+  "name": "Droits et obligations linguistiques devant l'administration (Finlande)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Langue utilisable devant les autorités, obligations de service, de traduction et d'information (loi 423/2003, art. 17 de la Constitution), exigences linguistiques, langues sames.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Vérifier la langue que peut utiliser un administré devant une autorité finlandaise",
+    "Déterminer les obligations de traduction d'une autorité finlandaise"
+  ],
+  "auto_select_tags": [
+    "kielilaki",
+    "kielelliset oikeudet",
+    "asiointikieli",
+    "kielitaitovaatimukset",
+    "droits linguistiques Finlande",
+    "suédois administration Finlande"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/linguistic-rights-and-obligations",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "linguistic-rights-and-obligations",
+    "titre_origine": "Linguistic Rights and Obligations",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Language Rights",
+    "juridictions": "Finland",
+    "langue": "Finnish",
+    "action": "autre"
+  }
+}

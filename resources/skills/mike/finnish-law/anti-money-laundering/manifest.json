@@ -1,0 +1,49 @@
+{
+  "id": "builtin.mike.finnish_law.anti_money_laundering",
+  "name": "Dispositif de lutte contre le blanchiment (Finlande)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Loi 444/2017 : champ, évaluation des risques, vigilance et bénéficiaire effectif, personnes politiquement exposées, déclarations à la cellule de renseignement financier, programme.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Mettre en place un dispositif anti-blanchiment pour une entité soumise à la loi finlandaise",
+    "Vérifier la vigilance client et le bénéficiaire effectif selon le droit finlandais",
+    "Préparer une déclaration à la cellule de renseignement financier finlandaise"
+  ],
+  "auto_select_tags": [
+    "rahanpesulaki",
+    "laki rahanpesun ja terrorismin rahoittamisen estämisestä",
+    "lutte contre le blanchiment Finlande",
+    "LCB-FT finlandais",
+    "rahanpesun selvittelykeskus",
+    "asiakkaan tuntemisvelvollisuus",
+    "tosiasiallinen edunsaaja",
+    "poliittisesti vaikutusvaltainen henkilö"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/anti-money-laundering",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "anti-money-laundering",
+    "titre_origine": "Anti-Money Laundering",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Banking and Finance",
+    "juridictions": "Finland, European Union",
+    "langue": "Finnish",
+    "action": "autre"
+  }
+}

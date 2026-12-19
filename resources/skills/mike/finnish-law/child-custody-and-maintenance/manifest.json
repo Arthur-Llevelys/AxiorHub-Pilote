@@ -1,0 +1,48 @@
+{
+  "id": "builtin.mike.finnish_law.child_custody_and_maintenance",
+  "name": "Garde de l'enfant et pension alimentaire (Finlande)",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Aku Nikkola",
+  "license": "MIT",
+  "description": "Garde, résidence et visite (loi 361/1983), entretien de l'enfant (loi 704/1975), filiation (loi 775/2022), selon l'intérêt de l'enfant et avec priorité à la sécurité.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "situations": [
+    "Conseiller un parent sur la garde et le droit de visite d'un enfant en Finlande",
+    "Calculer ou contester une pension alimentaire pour enfant en droit finlandais"
+  ],
+  "auto_select_tags": [
+    "huoltolaki",
+    "laki lapsen huollosta ja tapaamisoikeudesta",
+    "elatusapu",
+    "laki lapsen elatuksesta",
+    "tapaamisoikeus",
+    "vanhemmuuslaki",
+    "garde d'enfant Finlande",
+    "pension alimentaire Finlande"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": false,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/finnish-law-pack/child-custody-and-maintenance",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "finnish-law",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "child-custody-and-maintenance",
+    "titre_origine": "Child Custody and Maintenance",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Family and Inheritance Law",
+    "juridictions": "Finland",
+    "langue": "Finnish",
+    "action": "autre"
+  }
+}

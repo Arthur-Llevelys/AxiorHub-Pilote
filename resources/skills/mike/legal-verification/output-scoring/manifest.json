@@ -1,0 +1,44 @@
+{
+  "id": "builtin.mike.legal_verification.output_scoring",
+  "name": "Notation d'un écrit juridique produit par IA avant envoi",
+  "version": "1.0.0+mike.34d46b2a1b97",
+  "origin": "builtin",
+  "scope": "cabinet",
+  "author": "Wieslaw Mazur / MateMatic Solutions",
+  "license": "MIT",
+  "description": "Grille en deux volets : faits vérifiables (existence des autorités, dispositions, numéros de rôle) et appréciation notée de 1 à 5 ; conclut à l'envoi, à la révision ou à une vérification.",
+  "instructions": [
+    "SKILL.md"
+  ],
+  "jurisdictions": [],
+  "situations": [
+    "Noter un écrit juridique produit par IA avant de l'envoyer",
+    "Décider si un projet peut partir, doit être révisé ou vérifié en entier"
+  ],
+  "auto_select_tags": [
+    "notation du livrable",
+    "noter le livrable",
+    "grille de notation",
+    "score de qualité",
+    "output scoring",
+    "scorecard"
+  ],
+  "enabled_default": false,
+  "activation_suggeree": true,
+  "source": "https://github.com/open-legal-products/mike-skills/tree/34d46b2a1b97/assistant-workflows/legal-verification-pack/output-scoring",
+  "source_note": "MikeOSS (mike-skills, licence MIT), révision 34d46b2a1b97 ; texte d’origine recopié sans modification, titre et description traduits en français ; aucun script exécuté.",
+  "pack": {
+    "cle": "legal-verification",
+    "editeur": "MikeOSS"
+  },
+  "mike": {
+    "nom": "output-scoring",
+    "titre_origine": "Output Scoring",
+    "type": "assistant",
+    "disponibilite": "add-on",
+    "pratique": "Legal Review",
+    "juridictions": "General",
+    "langue": "English",
+    "action": "revue"
+  }
+}
