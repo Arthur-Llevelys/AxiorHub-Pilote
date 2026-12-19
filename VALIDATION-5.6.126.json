@@ -1,0 +1,158 @@
+{
+ "version": "5.6.126",
+ "base": "5.6.125",
+ "date_utc": "2026-12-19T00:00:00+00:00",
+ "demande": "5.6.126 : objectif de l'avocat du 18 décembre 2026, un logiciel plus pertinent, plus efficace et plus simple que les outils du marché (« les 9 dans la 5.6.126 », décisions D1 à D4), packs MikeOSS, puis dix lots ajoutés le même soir : travail de nuit et assistance proactive, panneau ONLYOFFICE et Euro-Office, tour de négociation, alerte sur les textes cités, mode Bunker, modèles canadiens, québécois, allemands et espagnols.",
+ "regression": {
+  "command": "scripts/tests-paralleles.py -j 4 (Windows : PYTHONUTF8=1, PYTHONPATH=shim ; Linux : conteneur python:3.12, umask 022)",
+  "platform": "Windows 11 et Linux (Python 3.12) ; GitHub Actions (Ubuntu, Windows, macOS)",
+  "total": 14385,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 113,
+  "remarque": "Validation allégée (règle en vigueur depuis la 5.6.113). Suite complète Linux sur 51242f0 (numéro de version) : 1 échec, attente du catalogue de conseil (7 systèmes juridiques avec CA-FED), corrigé en 6194d4a et module relancé ; modules touchés relancés sous Windows après chaque lot. Les commits suivants ne touchent que les parcours navigateur et leur banc. GitHub : suites principale et depuis l'archive vertes (essai 4 = dev 4cc2548, run 50445190880)."
+ },
+ "lots": [
+  {
+   "id": "MK",
+   "titre": "Packs MikeOSS (11 packs, 169 compétences, licence MIT, attribution) activables par pack",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires"
+  },
+  {
+   "id": "AS",
+   "titre": "Choix automatique des compétences des packs selon le travail confié",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires"
+  },
+  {
+   "id": "WR",
+   "titre": "« Relire ce contrat » rend un fichier Word révisé et commenté (seule la partie qui change) ; complément Word installé d'un bouton depuis la publication",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; fichier révisé ouvert dans Word ; parcours P121sv, P121o2",
+   "manque": "le bouton répond « complément non publié » tant que le paquet signé n'est pas joint à la publication"
+  },
+  {
+   "id": "TV",
+   "titre": "Textes vérifiés à la date utile pour tous les modèles ; « [à vérifier] » et constat avant remise, sans blocage",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (réponses simulées)",
+   "manque": "vérification datée seulement si le connecteur JusticeLibre est activé"
+  },
+  {
+   "id": "RT",
+   "titre": "Revue tabulaire jusqu'à 500 pièces, exports Excel et Word",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; exports ouverts dans Excel et LibreOffice"
+  },
+  {
+   "id": "CA",
+   "titre": "Contre-relecture adverse d'office dans « Vérifier avant remise », contrôle de prescription",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires"
+  },
+  {
+   "id": "DP",
+   "titre": "« Vérifier ce poste » sur la page de diagnostic",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires"
+  },
+  {
+   "id": "BQ",
+   "titre": "Banc de qualité noté sur six cas fictifs (scripts/banc-note.py)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; référence notée 20/20",
+   "manque": "cas fictifs à relire par l'avocat"
+  },
+  {
+   "id": "PR",
+   "titre": "Précédents du cabinet : structure et clauses pseudonymisées des actes validés, jamais les faits d'un autre client ; banque de clauses",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires"
+  },
+  {
+   "id": "IU",
+   "titre": "Une seule zone d'instruction (« Confiez un travail » aussi depuis un dossier) avec « Ce que j'ai fait et pourquoi »",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours"
+  },
+  {
+   "id": "RN",
+   "titre": "Revue nocturne : échéance proche sans acte, écritures adverses sans réponse, client sans réponse, risque de péremption d'instance",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (horloge simulée)"
+  },
+  {
+   "id": "CR",
+   "titre": "« Cette nuit » en tête d'Aujourd'hui : préparé, échoué et pourquoi, questions en un clic",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires"
+  },
+  {
+   "id": "AC",
+   "titre": "Autonomie de confiance (proposée après dix brouillons sans retouche, retour à la prudence après correction) ; page Autonomie",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires"
+  },
+  {
+   "id": "MS",
+   "titre": "Mémoire stratégique : même confrère adverse ou même chambre dans les autres dossiers (comptes et liens seulement)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires"
+  },
+  {
+   "id": "RV",
+   "titre": "Rendez-vous client : questions, pièces à demander, honoraires en attente ; carte « Demain »",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires"
+  },
+  {
+   "id": "OO",
+   "titre": "Panneau AxiorHub pour ONLYOFFICE et Euro-Office (paquet .plugin)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; paquet construit et contrôlé",
+   "manque": "panneau non essayé dans un vrai éditeur"
+  },
+  {
+   "id": "TN",
+   "titre": "Tour de négociation : révisions adverses lues une à une, avis fondé sur le playbook, réponse en révisions et tableau interne",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; réponse ouverte dans Word"
+  },
+  {
+   "id": "AT",
+   "titre": "Alerte quand un article cité dans un acte validé change de rédaction ou est abrogé",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (réponses simulées)"
+  },
+  {
+   "id": "BK",
+   "titre": "Mode Bunker (administrateur) : rien ne sort du cabinet ; vérification des textes sur une copie locale des codes (données ouvertes de la DILA)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (archive LEGI fictive)",
+   "manque": "aucun téléchargement réel de LEGI ; banc de l'IA locale réelle non fait"
+  },
+  {
+   "id": "MI",
+   "titre": "32 trames allemandes, espagnoles, québécoises, ontariennes et fédérales canadiennes",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P111k",
+   "manque": "à faire relire par un avocat du droit concerné"
+  }
+ ],
+ "linux": "Suite complète dans un conteneur Python 3.12 sur 51242f0 : 14385 tests, 1 échec corrigé en 6194d4a. GitHub Actions (Ubuntu), essai 4 = dev 4cc2548, run 50445190880 : suites principale et depuis l'archive, migrations sous root, horloges et tests de l'ExApp.",
+ "navigateur": "Banc complet sous Chromium dans GitHub Actions (run 50445190880) ; parcours touchés rejoués sous Chromium et Edge sur le poste. Corrections des essais : parcours alignés sur le Word révisé et les trames étrangères, banc tolérant aux navigations interrompues.",
+ "paquets": "Paquets Windows et macOS (Apple Silicon et Intel) construits et démarrés par GitHub Actions (run 50445190880) ; paquets .deb (serveur et poste), installateur et archive Windows, complément Word et panneau ONLYOFFICE construits localement, empreintes vérifiées.",
+ "changements_de_comportement": [
+  "Le contrat relu est rendu en révisions Word dans un fichier « révisé par AxiorHub » (et non plus en « modifications proposées »).",
+  "Les packs MikeOSS sont installés désactivés ; un administrateur les active pack par pack.",
+  "La revue nocturne et l'autonomie de confiance ne préparent que des brouillons « À relire » : rien n'est envoyé ni déposé.",
+  "Le mode Bunker est désactivé par défaut (réglage administrateur)."
+ ],
+ "limites": [
+  "Panneau ONLYOFFICE et Euro-Office non essayé dans un vrai éditeur.",
+  "Mode Bunker : pas de téléchargement réel de la copie LEGI ; IA locale réelle non mesurée.",
+  "Cas du banc de qualité et 32 trames étrangères à relire (avocat du cabinet, avocats des droits concernés).",
+  "Les limites de la 5.6.124 restent valables (VALIDATION-5.6.124.json, rangé dans docs/historique/validations)."
+ ]
+}
