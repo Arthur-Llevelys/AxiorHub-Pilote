@@ -47,7 +47,7 @@ CONFIG = {'name': 'AxiorHub', 'nameLocale': {'fr': 'AxiorHub', 'de': 'AxiorHub',
 INDEX = '''<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><title>AxiorHub</title>
 <script src="../v1/plugins.js"></script>
-<script>if (!window.Asc || !window.Asc.plugin) { document.write('<script src="https://onlyoffice.github.io/sdkjs-plugins/v1/plugins.js"><\/script>'); }</script>
+<script>if (!window.Asc || !window.Asc.plugin) { document.write('<script src="https://onlyoffice.github.io/sdkjs-plugins/v1/plugins.js"><\\/script>'); }</script>
 <script src="code.js"></script>
 <style>body{margin:0;font:13px system-ui,sans-serif;display:flex;flex-direction:column;height:100vh}#outils{padding:6px;border-bottom:1px solid #ccc}
 #outils button{margin:2px 4px 2px 0}textarea{width:100%;box-sizing:border-box;height:70px}iframe{flex:1;border:0;width:100%}</style></head>
