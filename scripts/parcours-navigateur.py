@@ -500,7 +500,7 @@ class Session:
         try:
             reponse = self.page.goto(self.banc.url + chemin, wait_until='load')
         except Exception as ex:   # noqa: BLE001 — 5.6.122 (essai 4, P121t) : un rechargement lancé par la page interrompt la navigation
-            if 'ERR_ABORTED' not in str(ex):
+            if 'ERR_ABORTED' not in str(ex) and 'is interrupted by another navigation' not in str(ex):   # 5.6.126 (essai 2, P103g)
                 raise
             attendre_calme(self.page)
             reponse = self.page.goto(self.banc.url + chemin, wait_until='load')
@@ -510,7 +510,10 @@ class Session:
     @property
     def externes(self):
         """Requêtes sorties (ou tentées) vers une autre adresse que le banc depuis le dernier contrôle."""
-        return [r.url[:200] for r in list(self._hors_banc) if r not in self._traitees]
+        # 5.6.126 (essai 2, P101v) : une adresse déjà servie par une route du parcours n'est pas une sortie, même quand le navigateur la
+        # redemande (second chargement du script de l'éditeur) avant que la route ait noté ce nouvel objet requête
+        servies = {t.url for t in list(self._traitees)}
+        return [r.url[:200] for r in list(self._hors_banc) if r not in self._traitees and r.url not in servies]
 
     def propre(self, lieu):
         """Aucune erreur JavaScript ni CSP, aucune requête externe depuis le dernier contrôle."""
