@@ -217,7 +217,7 @@ def p121o2_contrat_point(banc, s):
         verifier(all('/livrables/' in h for _, h in fichiers), 'liens « ouvrir » des fichiers absents : %r' % fichiers)
         verifier('à adapter' in p.locator('.pec121-mention').inner_text(), 'playbook par défaut non signalé')
         verifier(p.locator('.pec121-table tbody tr').count() >= 3, 'tableau des points à négocier absent')
-        suivi = next(dossier.rglob('*modifications proposées*.docx'), None)
+        suivi = next(dossier.rglob('*révisé par AxiorHub*.docx'), None)
         verifier(suivi is not None, 'Word des modifications suivies absent du dossier')
         xml, texte = _texte_docx(suivi.read_bytes())
         verifier('<w:ins' in xml and '<w:del' in xml and 'douze derniers mois' in texte, 'modifications suivies absentes')
