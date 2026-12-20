@@ -22,8 +22,8 @@ jobs:
         tranche: [1, 2]
     name: tests (tranche ${{ matrix.tranche }}/2)
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Données personnelles et secrets
@@ -48,7 +48,7 @@ jobs:
         run: python3 scripts/ci-annotate.py /tmp/tests.log
       - name: Journaux de la recette Linux
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: journaux-linux-${{ matrix.tranche }}
           path: /tmp/*tests*.log
@@ -64,8 +64,8 @@ jobs:
         tranche: [1, 2]
     name: tests-archive (tranche ${{ matrix.tranche }}/2)
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Outils PDF et OCR
@@ -89,7 +89,7 @@ jobs:
         run: python3 scripts/ci-annotate.py /tmp/archive-tests.log
       - name: Journaux des tests de l'archive
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: journaux-linux-archive-${{ matrix.tranche }}
           path: /tmp/archive-tests.log
@@ -102,7 +102,7 @@ jobs:
       run:
         working-directory: nextcloud-app/axiorhub_pilote
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
@@ -117,8 +117,8 @@ jobs:
     # exigent root : ils s'exécutent ici sur une machine virtuelle jetable du runner, au lieu d'être ignorés.
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Migrations en root (installation simulée dans des dossiers temporaires)
@@ -127,7 +127,7 @@ jobs:
           sudo -E env "PATH=$PATH" python3 -m unittest discover -s tests -p 'test_upgrade.py' -v 2>&1 | tee /tmp/migrations.log
       - name: Journaux des migrations
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: journaux-migrations
           path: /tmp/migrations.log
@@ -139,8 +139,8 @@ jobs:
       PYTHONUTF8: '1'
       PYTHONIOENCODING: utf-8
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Dépendances du poste Windows
@@ -159,14 +159,14 @@ jobs:
           python -m unittest discover -s tests -t tests -p "test_v563[45].py" -v 2>&1 | tee "$(cygpath "$RUNNER_TEMP")/tests-5634-5635.log"
       - name: Journaux de la recette Windows
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: journaux-windows
           path: ${{ runner.temp }}/tests-*.log
           if-no-files-found: warn
       - name: Installateur Windows (construction)
         run: python scripts/build-windows.py "$env:RUNNER_TEMP\axiorhub-windows"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: axiorhub-pilote-windows
           path: ${{ runner.temp }}/axiorhub-windows/*.exe
@@ -189,8 +189,8 @@ jobs:
       PYTHONUTF8: '1'
       PYTHONIOENCODING: utf-8
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Processeur attendu
@@ -238,7 +238,7 @@ jobs:
         run: python scripts/parcours-navigateur.py --navigateur chromium --continuer --parcours P02a,P02b,P02c,P02e,P02f,P02h,P117Ma,P117Mb --sortie "$RUNNER_TEMP/parcours-chromium"
       - name: Journaux et captures du poste macOS
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: journaux-macos-${{ matrix.arch }}
           path: |
@@ -246,7 +246,7 @@ jobs:
             ${{ runner.temp }}/parcours-webkit/
             ${{ runner.temp }}/parcours-chromium/
           if-no-files-found: warn
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: axiorhub-pilote-macos-${{ matrix.arch }}
           path: |
@@ -268,8 +268,8 @@ jobs:
     env:
       AXIORHUB_FACTEUR_DELAI: '2'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Dépendances du banc (versions figées)
@@ -289,7 +289,7 @@ jobs:
         run: python scripts/parcours-navigateur.py --navigateur chromium -j 3 --tranche ${{ matrix.tranche }}/2 --sortie "$RUNNER_TEMP/parcours"
       - name: Captures et console des parcours en échec
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: parcours-navigateur-${{ matrix.tranche }}
           path: ${{ runner.temp }}/parcours/
@@ -314,8 +314,8 @@ jobs:
           - { nom: '00 h 30 Paris', options: '--decalage-jours 1 --heure-paris 00:30' }
     name: horloge (${{ matrix.horloge.nom }})
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Outils PDF et OCR

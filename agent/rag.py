@@ -86,6 +86,8 @@ class Embedder:
         if not moteur56118.est_local(cfg):raise Stop('moteur_local_adresse_non_locale')   # seul juge du caractère local ; jamais d'envoi sinon
         exiger({'state_dir':self.state_dir},'embeddings',moteur56118.ID,finalite='index',local=True,journal=False)
         modele=self.model[len(moteur56118.PREFIXE_INDEX):]
+        from .repartiteur56127 import reveiller as _reveiller56127
+        _reveiller56127(self.state_dir)   # 5.6.127 (lot RP) : index de recherche en veille → relancé avant l'appel
         try:result=self.http.json('POST','/v1/embeddings',{'model':modele,'input':list(texts)})
         except Stop as error:raise moteur56118.traduire(error) from None
         rows=result.get('data') if isinstance(result,dict) else None

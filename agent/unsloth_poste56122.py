@@ -200,6 +200,47 @@ def modele_propose(desk):
     return next((k for k, d in props if d), props[0][0] if props else 'qwen3.5-9b')
 
 
+RAM_DEUX_MODELES_GO = 28     # mémoire vive relevée d'un poste de 32 Go (le système en garde une part) : assez pour Gemma 4 E2B + Gemma 4 26B
+
+
+def memoire_vive(desk):
+    """Mémoire vive du poste (Go), d'après la sonde d'``ia_locale56108`` ; réglable pour les essais (``moteur56118_ram``)."""
+    force = (desk.c or {}).get('moteur56118_ram')
+    if force not in (None, ''):
+        return float(force)
+    try:
+        from .ia_locale56108 import _sonde
+        return float(_sonde().get('ram') or 0)
+    except Exception:   # noqa: BLE001
+        return 0.0
+
+
+PETIT_POSTE = ('Poste sans carte graphique et avec moins de 32 Go de mémoire vive : Gemma 4 E2B fait ici les tâches immédiates. Pour la '
+               'rédaction et les analyses longues, confiez le rôle « Complexe » au moteur d’un autre poste du cabinet ou, si vous le '
+               'choisissez, à une IA externe avec pseudonymisation.')
+
+
+DEUX_MODELES = ('Poste sans carte graphique : Gemma 4 E2B fait les tâches immédiates (tri, extraction, choix de l’outil) ; Gemma 4 26B '
+                'fait la rédaction et les analyses longues en tâche de fond, avec la même qualité qu’un grand poste : le travail vous attend '
+                'dans « À relire ».')
+
+
+def petit_poste(desk):
+    """Poste sans carte graphique ni 32 Go de mémoire vive : un seul petit modèle, la rédaction se confie ailleurs (décision du 20 décembre 2026)."""
+    from . import installation_moteur56118 as I
+    return not I.carte_graphique(desk.c)[0] and memoire_vive(desk) < RAM_DEUX_MODELES_GO
+
+
+def plan_modeles(desk):
+    """5.6.127 (décision de l'avocat du 20 décembre 2026 : « les avocats qui ont un petit matériel ne doivent pas être pénalisés ») :
+    [modèle des tâches immédiates, modèle de la rédaction et des analyses longues]. Poste SANS carte graphique et 32 Go de mémoire vive :
+    Gemma 4 E2B (rapide) + Gemma 4 26B (complexe, même qualité que sur un grand poste, en tâche de fond). Sinon un seul modèle."""
+    from . import installation_moteur56118 as I
+    if not I.carte_graphique(desk.c)[0] and memoire_vive(desk) >= RAM_DEUX_MODELES_GO:
+        return ['gemma4-e2b', 'gemma4-26b-a4b']
+    return [modele_propose(desk)]
+
+
 def _fichiers_modele(desk, cle):
     """Éléments vérifiés du modèle (taille, sha256, révision figée) : ceux du catalogue du poste, sans l'archive de llama.cpp."""
     from . import installation_moteur56118 as I
@@ -221,9 +262,11 @@ def preparer(desk, owner, role):
     url, nom = SCRIPTS[plat]
     state_dir = desk.c['state_dir']
     empreinte, taille = telecharger_script(url, dossier(state_dir) / 'script' / nom)
-    cle = modele_propose(desk)
-    modele = sum(el['taille'] for el in _fichiers_modele(desk, cle))
+    plan = plan_modeles(desk)
+    cle = plan[0]
+    modele = sum(el['taille'] for k in plan for el in _fichiers_modele(desk, k))
     recap = {'le': _now(), 'plateforme': plat, 'script': url, 'empreinte': empreinte, 'taille_script': taille, 'modele': cle,
+             'modele_complexe': plan[-1] if len(plan) > 1 else '', 'petit_poste': len(plan) == 1 and petit_poste(desk),
              'modele_octets': modele, 'espace_requis': ESPACE_STUDIO + modele, 'espace_libre': I._espace_libre(racine(state_dir)),
              'outils_coupes': True, 'par': str(owner)[:120]}
     _poser(desk, recapitulatif=recap)
@@ -253,8 +296,8 @@ def demander(desk, owner, role, data):
     try:
         if _en_cours(desk):
             raise Stop('moteur_installation_en_cours')
-        job = desk.enqueue(JOB, {'empreinte': recap['empreinte'], 'modele': recap['modele'], 'plateforme': recap['plateforme'],
-                                 'par': str(owner)[:120]}, transactional=True, origin='user')
+        job = desk.enqueue(JOB, {'empreinte': recap['empreinte'], 'modele': recap['modele'], 'modele_complexe': recap.get('modele_complexe') or '',
+                                 'plateforme': recap['plateforme'], 'par': str(owner)[:120]}, transactional=True, origin='user')
         desk.db.commit()
     except BaseException:
         desk.db.rollback()
@@ -263,6 +306,28 @@ def demander(desk, owner, role, data):
     _poser(desk, travail={'job': job, 'etat': 'en_file', 'etape': 'en_file', 'debut': _now(), 'fin': '', 'erreur': ''})
     desk.audit('unsloth56122_installation_demandee', {'empreinte': recap['empreinte'], 'modele': recap['modele'], 'par': str(owner)[:80]})
     return {'ok': True, 'job': job, 'message': 'Installation d’Unsloth Studio mise en file : vous pouvez continuer à travailler.'}
+
+
+def installer_en_un_clic(desk, owner, role):
+    """5.6.127 (demande de l'avocat du 19 décembre 2026) : un seul bouton, rien à lire ni à valider. Prépare (script officiel téléchargé
+    depuis unsloth.ai seulement, empreinte calculée et journalisée), choisit le modèle d'après la machine (Gemma 4 26B avec une carte
+    graphique et 32 Go, Gemma 4 E2B sans carte, Qwen3.5-9B sinon), met l'installation en file, fait d'Unsloth Studio le moteur local par
+    défaut. Les réglages d'AxiorHub (température et échantillonnage des profils, réflexion coupée) et les consignes propres au modèle
+    s'appliquent ensuite à chaque demande, sans réglage."""
+    if _en_cours(desk):
+        raise Stop('moteur_installation_en_cours')
+    prep = preparer(desk, owner, role)
+    out = demander(desk, owner, role, {'empreinte': prep['recapitulatif']['empreinte']})
+    _poser(desk, choix='unsloth')
+    nom = _nom_modele(prep['recapitulatif']['modele'])
+    second = prep['recapitulatif'].get('modele_complexe')
+    if second:
+        nom = '%s pour les tâches immédiates, %s pour la rédaction et les analyses longues, en tâche de fond' % (nom, _nom_modele(second))
+    out['message'] = 'Installation de l’IA locale lancée (Unsloth Studio et %s) : vous pouvez continuer à travailler.' % nom
+    if prep['recapitulatif'].get('petit_poste'):
+        out['message'] += ' ' + PETIT_POSTE
+    out['modele'] = prep['recapitulatif']['modele']
+    return out
 
 
 def _executer(argv, env, entree=None, delai=DUREE_SCRIPT, journal=None):
@@ -373,6 +438,18 @@ def charger_modele(desk, state_dir, port, cle_modele):
     return statut in (200, 201, 202)
 
 
+def garder_plusieurs_modeles(state_dir, port):
+    """5.6.127 : deux modèles gardés chargés côte à côte (« Keep multiple models loaded » d'Unsloth Studio, mode « always » : la mémoire vive
+    a déjà été vérifiée par ``plan_modeles``). À poser AVANT les chargements (effet au chargement suivant) ; True si accepté."""
+    from .pilote_moteur56118 import _cle
+    try:
+        cle_api = _cle(state_dir)
+    except Stop:
+        return False
+    statut, _d = _api(port, 'multi_modele', {'mode': 'always'}, cle_api)
+    return statut in (200, 201, 202)
+
+
 def job(desk, args):
     """Travail ``unsloth_poste56122`` : script contrôlé, installation, modèle vérifié, lancement, accès, chargement, essai."""
     from . import installation_moteur56118 as I
@@ -383,8 +460,10 @@ def job(desk, args):
     par = str(args.get('par') or 'administrateur')[:120]
     plat = str(args.get('plateforme') or '')
     cle_modele = str(args.get('modele') or '')
-    if plat not in SCRIPTS or cle_modele not in I.GGUF:
+    cle_complexe = str(args.get('modele_complexe') or '') or cle_modele     # 5.6.127 : second modèle (poste sans carte, 32 Go)
+    if plat not in SCRIPTS or cle_modele not in I.GGUF or cle_complexe not in I.GGUF:
         raise Stop('moteur_plateforme_non_prise_en_charge')
+    cles = [cle_modele] + ([cle_complexe] if cle_complexe != cle_modele else [])
 
     def etape(nom, texte):
         checkpoint(desk)
@@ -405,19 +484,21 @@ def job(desk, args):
         commande = commande_unsloth(state_dir)
         if code != 0 or commande is None:
             raise Stop('unsloth_poste_installation_echouee')
-        etape('modele', 'Modèle %s : révision figée, taille et empreinte contrôlées.' % I.GGUF[cle_modele]['nom'])
+        etape('modele', 'Modèle(s) %s : révision figée, taille et empreinte contrôlées.' % ', '.join(I.GGUF[k]['nom'] for k in cles))
         rac = racine(state_dir)
-        for el in _fichiers_modele(desk, cle_modele):
-            I.telecharger(rac, el, lambda: checkpoint(desk))
+        for k in cles:
+            for el in _fichiers_modele(desk, k):
+                I.telecharger(rac, el, lambda: checkpoint(desk))
         port = port_choisi()
         P.arreter(state_dir, voulu='arret')
         etape('demarrage', 'Unsloth Studio lancé sur 127.0.0.1:%d, outils coupés (--disable-tools).' % port)
         m = I.GGUF[cle_modele]
         I._ecrire_installation(rac, {'famille': 'unsloth', 'binaire': str(commande.relative_to(rac)).replace('\\', '/'), 'modele_actif': cle_modele,
                                      'studio': 'unsloth/studio', 'port': port, 'outils_coupes': True, 'empreinte_script': empreinte,
-                                     'modeles': {cle_modele: {'alias': m['alias'], 'contexte': m['contexte'], 'quantification': m['quantification'],
-                                                              'fichiers': [{'nom': el['nom'], 'sha256': el['sha256'], 'taille': el['taille']}
-                                                                           for el in _fichiers_modele(desk, cle_modele)]}},
+                                     'modeles': {k: {'alias': I.GGUF[k]['alias'], 'contexte': I.GGUF[k]['contexte'],
+                                                     'quantification': I.GGUF[k]['quantification'],
+                                                     'fichiers': [{'nom': el['nom'], 'sha256': el['sha256'], 'taille': el['taille']}
+                                                                  for el in _fichiers_modele(desk, k)]} for k in cles},
                                      'le': _now(), 'par': par})
         p = P.pilotage(state_dir)
         P.poser(state_dir, voulu='marche', generation=p['generation'] + 1, defaut='')
@@ -425,7 +506,11 @@ def job(desk, args):
         P.attendre_pret(state_dir, delai=300, verifier=lambda: checkpoint(desk))
         etape('acces', 'Mot de passe initial remplacé et clé d’accès créée (coffre d’AxiorHub).')
         a = acces(desk, state_dir, port, commande, par)
-        charge = a['cle'] == 'creee' and charger_modele(desk, state_dir, port, cle_modele)
+        if a['cle'] == 'creee' and len(cles) > 1 and not garder_plusieurs_modeles(state_dir, port):
+            _journal(state_dir, 'Unsloth Studio n’a pas accepté de garder deux modèles chargés : réglez « Keep multiple models loaded » '
+                                'sur « Always » dans Unsloth (Settings > System > Model memory).')
+        # le modèle des tâches immédiates est chargé en dernier : c'est le modèle actif d'Unsloth Studio
+        charge = a['cle'] == 'creee' and all([charger_modele(desk, state_dir, port, k) for k in reversed(cles)])
         essai_erreur = ''
         if a['cle'] == 'creee':
             etape('essai', 'Essai avec une question fictive.')
@@ -433,14 +518,15 @@ def job(desk, args):
                 res = M.essai(desk, par)
                 fx = (res.get('resultat') or {}).get('fonctions') or {}
                 if fx.get('conversation') and fx.get('json'):
-                    for role in ('rapide', 'complexe'):
-                        M.appliquer_role(desk, par, {'role': role, 'moteur': M.ID, 'modele': m['alias']})
+                    # rapide : tâches immédiates (tri, extraction, choix d'outil) ; complexe : rédaction et analyses longues
+                    M.appliquer_role(desk, par, {'role': 'rapide', 'moteur': M.ID, 'modele': m['alias']})
+                    M.appliquer_role(desk, par, {'role': 'complexe', 'moteur': M.ID, 'modele': I.GGUF[cle_complexe]['alias']})
                     M.appliquer_role(desk, par, {'role': 'controle', 'moteur': 'ollama', 'modele': ''})
             except Stop as ex:
                 essai_erreur = str(ex).split(':')[0]
         _poser(desk, installe=True, port=port, acces=a, modele_charge=charge, essai_erreur=essai_erreur,
                travail=dict(reglage(desk).get('travail') or {}, etat='termine', etape='termine', fin=_now()))
-        desk.audit('unsloth56122_installe', {'port': port, 'modele': cle_modele, 'cle': a['cle'], 'mot_de_passe': a['mot_de_passe'],
+        desk.audit('unsloth56122_installe', {'port': port, 'modele': cle_modele, 'modele_complexe': cle_complexe, 'cle': a['cle'], 'mot_de_passe': a['mot_de_passe'],
                                              'charge': bool(charge), 'essai_erreur': essai_erreur, 'par': par[:80]})
         return {'installe': True, 'port': port, 'cle': a['cle'], 'modele_charge': bool(charge), 'essai_erreur': essai_erreur}
     except Stop as ex:
@@ -514,7 +600,17 @@ def section_html(desk, prefix, role):
             int(r.get('port') or 0), 'au coffre' if a.get('cle') == 'creee' else 'à coller dans la section du moteur',
             'oui' if r.get('modele_charge') else 'à choisir dans Unsloth', (' <span>Essai :</span> <span>%s</span>' % e(message(r['essai_erreur']))) if r.get('essai_erreur') else ''))
     recap = r.get('recapitulatif') or {}
+    if recap.get('petit_poste'):
+        morceaux.append('<p class="ax-muted" data-us122-petit-poste>%s</p>' % e(PETIT_POSTE))
+    elif recap.get('modele_complexe'):
+        morceaux.append('<p class="ax-muted" data-us122-deux-modeles>%s</p>' % e(DEUX_MODELES))
     if admin:
+        if not r.get('installe'):                           # 5.6.127 : un seul bouton, rien à lire ni à valider
+            morceaux.append('<form class="m5-form m5-inline" data-api="%s" data-reload="1"><button class="ax-btn" type="submit" data-us122-un-clic>'
+                            'Installer l’IA locale</button> <span class="ax-muted">%s</span></form>' % (
+                                e(api + 'un_clic', quote=True), e(' + '.join(_nom_modele(k) for k in plan_modeles(desk)))))
+        morceaux.append('<details class="us122-detail"%s><summary>Installation détaillée (empreinte du script)</summary>' % (
+            ' open' if recap.get('empreinte') else ''))   # récapitulatif préparé : déplié au rechargement, à lire avant « Installer »
         morceaux.append('<form class="m5-form m5-inline" data-api="%s" data-reload="1"><button class="ax-btn%s" type="submit">Préparer l’installation</button></form>' % (
                             e(api + 'preparer', quote=True), ' ghost' if recap.get('empreinte') else ''))
         if recap.get('empreinte'):
@@ -532,6 +628,7 @@ def section_html(desk, prefix, role):
                         '<select name="choix"><option value="unsloth"%s>Unsloth Studio</option><option value="ollama"%s>Ollama</option></select></label>'
                         '<button class="ax-btn ghost" type="submit">Enregistrer</button></form>' % (
                             e(api + 'choisir', quote=True), ' selected' if defaut == 'unsloth' else '', ' selected' if defaut == 'ollama' else ''))
+        morceaux.append('</details>')
     else:
         morceaux.append('<p class="ax-muted">L’administrateur installe et règle le moteur local.</p>')
     morceaux.append('</section>')
@@ -540,7 +637,7 @@ def section_html(desk, prefix, role):
 
 # ================================================================================================ API
 def allowed(role, method, reste):
-    return role == 'administrateur' and method == 'POST' and reste in ('preparer', 'installer', 'choisir')
+    return role == 'administrateur' and method == 'POST' and reste in ('preparer', 'installer', 'choisir', 'un_clic')
 
 
 def api(env, desk, auth, prefix, reste, method, acteur):
@@ -554,4 +651,6 @@ def api(env, desk, auth, prefix, reste, method, acteur):
         return json_out(preparer(desk, owner, role))
     if reste == 'installer':
         return json_out(demander(desk, owner, role, data))
+    if reste == 'un_clic':
+        return json_out(installer_en_un_clic(desk, owner, role))
     return json_out(choisir(desk, owner, role, data))

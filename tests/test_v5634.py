@@ -61,6 +61,24 @@ TEXT = ('[Page 1]\nPar contrat du 12 mars 2025, la société EXEMPLE a confié �
 
 
 # --------------------------------------------------------------------------------------------- B12 : validation JSON Schema
+class ProfilPrudentLocal(unittest.TestCase):
+    """5.6.127 : moteur local — tous les réglages transmis ; profil prudent par défaut (température 0, 0,1 en rédaction, min_p 0,05) ;
+    un profil personnalisé par l'administrateur n'est jamais changé."""
+
+    def test_reglages_transmis_au_moteur_local(self):
+        from agent.profil5634 import provider_options
+        sent, ignored = provider_options('openai_local', 0.0, {'top_p': 0.9, 'top_k': 40, 'min_p': 0.05, 'repeat_penalty': 1.0, 'seed': 42})
+        self.assertEqual(ignored, [])
+        self.assertEqual(sent, {'temperature': 0.0, 'top_p': 0.9, 'top_k': 40, 'min_p': 0.05, 'repeat_penalty': 1.0, 'seed': 42})
+
+    def test_profil_prudent(self):
+        from agent.profil5634 import prudent_local
+        t, s = prudent_local('juridique', 'triage', 0.3, {'min_p': 0.0})
+        self.assertEqual((t, s['min_p'], s['seed']), (0.0, 0.05, 42))
+        self.assertEqual(prudent_local('juridique', 'mail_drafting', 0.3, {})[0], 0.1)
+        self.assertEqual(prudent_local('personnalise', 'mail_drafting', 0.25, {'min_p': 0}), (0.25, {'min_p': 0}))
+
+
 class SchemaValidation(unittest.TestCase):
     def test_types_bounds_enums_and_optional_fields(self):
         from agent.schema5634 import SchemaError, validate

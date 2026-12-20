@@ -85,6 +85,8 @@ def mark(state_dir):
         _flag(state_dir).touch()
     except OSError:
         pass
+    from .repartiteur56127 import noter_demande
+    noter_demande(state_dir)   # 5.6.127 (lot RP) : une question de l'avocat : le temps mort recommence
 
 
 def clear(state_dir):

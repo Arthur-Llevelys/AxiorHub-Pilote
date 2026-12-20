@@ -1733,6 +1733,10 @@ class Desk:
         if not row:
             self.db.commit()
             return False
+        from .repartiteur56127 import examiner as _examiner56127
+        if not _examiner56127(self,row):   # 5.6.127 (lot RP) : travail lourd automatique hors créneau : repoussé (raison notée), le suivant passe
+            self.db.commit()
+            return True
         worker_id=getattr(self,'worker_id','manual')
         self.db.execute("UPDATE jobs SET status='running',started=?,worker=?,attempts=attempts+1 WHERE id=? AND status='pending'",(now(),worker_id,row['id']))
         self.db.commit()
@@ -1765,6 +1769,10 @@ class Desk:
             check_running(self,row,_args)
             check_suspended(self,row,_args)   # 5.6.94 (F02) : relances suspendues pour ce dossier : « ignoré », pas une erreur de plus
             if not int(row['lock_waits'] or 0):progress(self,'Traitement démarré')   # 5.6.60 : pas un événement par attente du verrou
+            from .rapide5680 import INTERACTIVE as _questions56127
+            if row['kind'] in _questions56127:
+                from .repartiteur56127 import annoncer_attente as _attente56127
+                _attente56127(self,row)   # 5.6.127 (lot RP) : une étape de fond occupe le modèle : l'attente est dite
             self.audit('job_started',{'job_id':row['id'],'kind':row['kind'],
               'args_sha256':digest(row['args'])})
             if row['kind'] in ('run','live_mail430'):

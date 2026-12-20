@@ -156,6 +156,11 @@ _SETTINGS_PAGE = re.compile(r'account|settings|profile|preferences|security|priv
                             re.IGNORECASE)
 _GENERIC_SUBMIT = _rx(r"confirm|continue|next|submit|done|ok|proceed|finish|complete|go|valider|confirmer|continuer|suivant|terminer|ok")
 _SEARCH = _rx(r"search|find|filter|look ?up|rechercher|recherche|chercher|trouver|filtrer|consulter|afficher|voir")
+# 5.6.127 (lot NS) : un montant sur le bouton (« Confirmer 49,90 € ») vaut paiement ; une icône de corbeille vaut suppression ; un bouton
+# générique (« Confirmer », « Continuer ») sur une page de paiement qui affiche un prix vaut paiement.
+_MONTANT = re.compile(r'\d[\d\s.,\u202f\u00a0]*\s?(?:€|eur\b|euros?\b|\$|£|chf\b|usd\b|gbp\b)|(?:€|\$|£)\s?\d', re.IGNORECASE)
+_ICONE_SUPPRESSION = _rx(r"corbeille|poubelle|trash(?: can)?|bin|🗑️?")
+_PAGE_PAIEMENT = re.compile(r'paiement|payment|checkout|caisse|panier|cart|basket|commande|order|r[eè]glement|billing|facturation', re.IGNORECASE)
 _CLICKABLE = frozenset({'button', 'link', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'tab', 'option', 'checkbox', 'radio', 'switch',
                         'generic', ''})
 
@@ -174,11 +179,15 @@ def classify(action, control, role='button', page=None):
     elif action == 'select' or role not in _CLICKABLE:
         return None
     shown = name or 'le bouton'
-    if role == 'link' and not (_PAY.search(name) or _DELETE.search(name)):
+    if role == 'link' and not (_PAY.search(name) or _DELETE.search(name) or _ICONE_SUPPRESSION.search(name)):
         return None   # un lien ouvre une page ; ce qu'elle propose d'envoyer passe par son propre bouton
     if _PAY.search(name) or (page.card_fields and _GENERIC_SUBMIT.search(name)):
         return Consequence('pay', site, shown)
-    if _DELETE.search(name):
+    if role != 'link' and _MONTANT.search(name):   # 5.6.127 (lot NS) : montant affiché sur le bouton
+        return Consequence('pay', site, shown)
+    if page.shows_price and _GENERIC_SUBMIT.search(name) and _PAGE_PAIEMENT.search(_words(page.url, page.title)):
+        return Consequence('pay', site, shown)     # 5.6.127 (lot NS) : « Confirmer » sur une page de paiement qui affiche un prix
+    if _DELETE.search(name) or _ICONE_SUPPRESSION.search(name):
         return Consequence('delete', site, shown)
     if _ACCOUNT.search(name) or (_SAVE.search(name) and _SETTINGS_PAGE.search(_words(urlparse(page.url).path, page.title))):
         return Consequence('account', site, shown)

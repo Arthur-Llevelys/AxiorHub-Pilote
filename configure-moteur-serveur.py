@@ -148,7 +148,10 @@ LIGNE_GARDEE = re.compile(r'load_tensors:|offloaded \d+/\d+ layers|llama_model_l
 # appel a un repli guidé ; aucune de ces adresses n'est jamais reçue d'une demande.
 API_UNSLOTH = {'sante': ('GET', '/api/health'), 'connexion': ('POST', '/api/auth/login'), 'mot_de_passe': ('POST', '/api/auth/change-password'),
                'cle': ('POST', '/api/auth/api-keys'), 'charger': ('POST', '/api/inference/load'), 'decharger': ('POST', '/api/inference/unload'),
-               'entrainer': ('POST', '/api/train/start'), 'entrainement': ('GET', '/api/train/status'), 'exporter': ('POST', '/api/export/gguf')}
+               'entrainer': ('POST', '/api/train/start'), 'entrainement': ('GET', '/api/train/status'), 'exporter': ('POST', '/api/export/gguf'),
+               # 5.6.127 : « Keep multiple models loaded » (Settings > System > Model memory), lu dans le code d'Unsloth Studio
+               # (routes/settings.py, PUT /api/settings/multi-model, {"mode": "off" | "fit" | "always"}, effet au chargement suivant)
+               'multi_modele': ('PUT', '/api/settings/multi-model')}
 UTILISATEUR_UNSLOTH = 'unsloth'    # compte d'administration créé par Unsloth au premier démarrage (à vérifier)
 
 

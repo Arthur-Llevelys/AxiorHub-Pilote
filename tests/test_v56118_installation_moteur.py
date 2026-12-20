@@ -11,6 +11,7 @@ Données fictives (DOS-001, example.test).
 import hashlib
 import io
 import json
+import re
 import os
 from pathlib import Path
 import socket
@@ -192,11 +193,15 @@ class Catalogue(unittest.TestCase):
         self.assertRegex(I.LLAMA['tag'], r'^b\d{4,6}$')
         self.assertGreaterEqual(int(I.LLAMA['tag'][1:]), int(I.LLAMA['qwen4_depuis'][1:]))      # Qwen4 pris en charge par la publication
         self.assertRegex(I.LLAMA['commit'], r'^[0-9a-f]{40}$')
-        self.assertEqual(set(I.ARCHIVES), {'windows-x64', 'macos-arm64', 'macos-x64', 'linux-x64'})
+        # 5.6.127 (D1) : versions pour carte graphique (Vulkan pour AMD et Intel, CUDA pour NVIDIA)
+        self.assertEqual(set(I.ARCHIVES), {'windows-x64', 'macos-arm64', 'macos-x64', 'linux-x64', 'windows-x64-vulkan', 'windows-x64-cuda',
+                                           'linux-x64-vulkan'})
         for plat, a in I.ARCHIVES.items():
             self.assertIn(I.LLAMA['tag'], a['archive'], plat)
             self.assertRegex(a['sha256'], r'^[0-9a-f]{64}$', plat)
-            self.assertTrue(10_000_000 < a['taille'] < 40_000_000, plat)
+            self.assertTrue(10_000_000 < a['taille'] < (400_000_000 if plat.endswith('-cuda') else 40_000_000), plat)
+        c = I.ARCHIVES['windows-x64-cuda']['complement']
+        self.assertTrue(c['archive'].startswith('cudart-llama-bin-win-cuda-12.4') and re.match(r'^[0-9a-f]{64}$', c['sha256']))
         self.assertTrue(I.ARCHIVES['windows-x64']['archive'].endswith('-bin-win-cpu-x64.zip'))
         for cle, m in I.GGUF.items():
             self.assertRegex(m['revision'], r'^[0-9a-f]{40}$', cle)
@@ -226,7 +231,8 @@ class Catalogue(unittest.TestCase):
         comp = {c.get('bom-ref'): c for c in sbom['components']}
         llama = comp['pkg:github/ggml-org/llama.cpp@b13023']
         self.assertEqual(llama['licenses'][0]['license']['id'], 'MIT')
-        self.assertEqual({h['content'] for h in llama['hashes']}, {a['sha256'] for a in I.ARCHIVES.values()})
+        self.assertEqual({h['content'] for h in llama['hashes']}, {a['sha256'] for a in I.ARCHIVES.values()}
+                         | {a['complement']['sha256'] for a in I.ARCHIVES.values() if a.get('complement')})
         for cle, m in I.GGUF.items():
             ref = 'pkg:huggingface/%s@%s' % (m['depot'], m['revision'])
             self.assertTrue({f[2] for f in m['fichiers']} <= {h['content'] for h in comp[ref]['hashes']}, cle)
@@ -234,7 +240,14 @@ class Catalogue(unittest.TestCase):
     def test_plateformes(self):
         self.assertEqual(I.plateforme({'moteur56118_plateforme': 'macos-arm64'}), 'macos-arm64')
         self.assertEqual(I.plateforme({'moteur56118_plateforme': 'windows-arm64'}), '')          # non livrée : rien de proposé
-        self.assertIn(I.plateforme(), ('windows-x64', 'macos-arm64', 'macos-x64', 'linux-x64', ''))
+        self.assertIn(I.plateforme(), tuple(I.ARCHIVES) + ('',))
+        # 5.6.127 (D1) : la carte graphique choisit la version
+        self.assertEqual(I._variante_carte({'moteur56118_carte': 'nvidia'}, 'windows'), '-cuda')
+        self.assertEqual(I._variante_carte({'moteur56118_carte': 'autre'}, 'windows'), '-vulkan')
+        self.assertEqual(I._variante_carte({'moteur56118_carte': 'aucune'}, 'windows'), '')
+        self.assertEqual(I._variante_carte({'moteur56118_carte': 'nvidia'}, 'linux'), '-vulkan')
+        ids = [el['id'] for el in I.elements('gemma4-26b-a4b', False, 'windows-x64-cuda', False)]
+        self.assertEqual(ids[:2], ['llama', 'llama_complement'])
 
 
 class Recapitulatif(Base):

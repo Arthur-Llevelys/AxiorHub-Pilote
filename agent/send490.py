@@ -321,6 +321,8 @@ def prepare(desk, uid, validity, acteur=''):
     matter, recipients = _check_sendable(desk, mail)
     if _hourly_count(desk) >= MAX_PER_HOUR:
         raise Stop('plafond_horaire_envois')
+    from .smime56127 import controler as _smime56127
+    smime = _smime56127(desk, mail.msg, recipients)   # 5.6.127 (lot MC, D5) : certificat absent : dit avant la confirmation
     fp = fingerprint(mail.msg)
     token = secrets.token_hex(24)
     desk.db.execute('DELETE FROM send_pending490 WHERE created<?', (time.time() - 3600,))
@@ -329,7 +331,7 @@ def prepare(desk, uid, validity, acteur=''):
     desk.db.commit()
     desk.audit('envoi_490_apercu', {'matter': matter, 'recipients': len(recipients)})
     return {'token': token, 'expires_in': TOKEN_TTL, 'min_delay': MIN_DELAY,
-            'summary': _summary(mail.msg, recipients, matter), 'fingerprint': fp[:12],
+            'summary': _summary(mail.msg, recipients, matter), 'fingerprint': fp[:12], 'smime': smime,
             'confirm_each': bool(desk.settings('send5636:confirm_each', True))}
 
 
@@ -548,6 +550,8 @@ def _deliver(desk, mail, matter, recipients, fp, message_id=None, extra_headers=
         before_effect()
     smtp_cfg = smtp_config(desk)
     message = _outgoing(mail.msg, desk.c['mail'], message_id=message_id, extra_headers=extra_headers)   # construit avant le journal : une erreur ici n'envoie rien
+    from .smime56127 import appliquer as _smime56127
+    message = _smime56127(desk, message, mail.msg, recipients)   # 5.6.127 (lot MC, D5) : signé ou signé et chiffré (S/MIME) ; impossible : rien ne part
     cur = desk.db.execute('INSERT INTO send_log490(at,matter,fingerprint,recipients,status,message_id) VALUES(?,?,?,?,?,?)',
                           (now_iso(), matter, fp, len(recipients), 'en_cours', str(message['Message-ID'] or '')[:300]))
     log_id = cur.lastrowid

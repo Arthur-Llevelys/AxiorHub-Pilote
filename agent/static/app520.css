@@ -1300,6 +1300,8 @@ html[data-theme="dark"] .c5614-routines,body.dark .c5614-routines{background:#1f
 .d27-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .d27-limits{margin-top:-4px}
 .d27-paused{margin:0 0 12px;padding:10px 14px;border-radius:10px;background:#fff4e5;border:1px solid #f5c27a;color:#6b3d00}
+.d27-depassement{margin:12px 0 0;padding:10px 14px;border-radius:10px;background:#f1f6ff;border:1px solid #b8ccf0;font-size:.92em}.d27-depassement ol{margin:4px 0 4px 18px;padding:0}.d27-depassement p{margin:0 0 4px}
+:root[data-theme=dark] .d27-depassement{background:#1b2538;border-color:#34507a}
 .d27-pausebtn{border-color:#f5c27a!important;color:#8a4b00!important}.d27-resume{background:#1f7a3a!important;border-color:#1f7a3a!important}
 .d27-consignes{display:grid;gap:8px}.d27-consignes textarea{font:inherit;padding:8px 10px;border:1px solid #dfe3e9;border-radius:8px;width:100%;box-sizing:border-box}
 .d27-stuck{list-style:none;margin:0;padding:0;display:grid;gap:8px}.d27-stuck li{padding:8px;border:1px solid #f1c6c1;border-radius:8px;background:#fff8f7}
@@ -11813,6 +11815,33 @@ button.ax-btn.v122-derogation-durable { border-color: #b3261e !important; color:
 @media (prefers-reduced-motion: reduce) {
   .ag97-grille .ag97-ev.ag123-retour, .ag97-grille .ag97-ev.ag123-cale { transition: none; }
 }
+/* ==== v56127-messagerie.css ==== */
+/* AxiorHub 5.6.127 (lot MC) — messagerie : plein écran, aperçu des pièces jointes à droite, chronomètre, S/MIME */
+.mc127-btn{margin-inline-end:.375rem}
+.mc127-plein{position:fixed!important;inset:0;z-index:900;margin:0!important;max-width:none!important;width:auto!important;height:100vh;overflow:auto;
+  background:var(--cds-background,#fff);padding:1rem 1.5rem!important;box-sizing:border-box}
+html.mc127-plein-actif{overflow:hidden}
+html.mc127-plein-actif .ax-sidebar,html.mc127-plein-actif .ax-topbar{visibility:hidden}
+.mc127-barre{display:flex;flex-wrap:wrap;gap:.375rem;align-items:center;margin:.25rem 0}
+.mc127-droite .mc127-barre{position:fixed;top:4rem;right:0;z-index:860;margin:0;padding:.375rem .5rem;background:var(--cds-layer-01,#f4f4f4);
+  border-left:1px solid var(--cds-border-subtle-01,#c6c6c6);border-bottom:1px solid var(--cds-border-subtle-01,#c6c6c6);width:42vw;min-width:20rem;box-sizing:border-box}
+.mc127-droite .p109-apercu:not([hidden]){position:fixed;top:7rem;right:0;bottom:0;width:42vw;min-width:20rem;max-width:80vw;z-index:850;
+  background:var(--cds-layer-01,#f4f4f4);border-left:1px solid var(--cds-border-subtle-01,#c6c6c6);box-shadow:-4px 0 12px rgba(0,0,0,.12);
+  overflow:auto;resize:horizontal;direction:rtl}
+.mc127-droite .p109-apercu:not([hidden])>*{direction:ltr}
+.mc127-droite .p109-apercu iframe,.mc127-droite .p109-apercu img{width:100%;height:calc(100vh - 8rem);object-fit:contain}
+.mc127-plein.mc127-droite .mc127-barre{top:0;z-index:960}
+.mc127-plein.mc127-droite .p109-apercu:not([hidden]){top:3rem;z-index:950}
+.mc127-chrono{display:flex;flex-wrap:wrap;gap:.375rem;align-items:center}
+.mc127-chrono [data-mc127-temps]{font-variant-numeric:tabular-nums;font-weight:600}
+.mc127-smime-etat{font-weight:600}
+.mc127-signe_valide{color:var(--ui-succes,#198038)}
+.mc127-signature_invalide{color:var(--cds-support-error,#da1e28)}
+.mc127-chiffre{color:var(--cds-text-secondary,#525252)}
+@media (prefers-reduced-motion:reduce){.mc127-droite .p109-apercu{transition:none}}
+
+/* 5.6.127 (P106r) : bouton plein écran et choix S/MIME dans la rangée d’envoi de la rédaction (rien au-dessus du texte) */
+.bx5628-actions .mc127-smime-champ{display:inline-flex;align-items:center;gap:4px}
 /* ==== v56112.css ==== */
 /* AxiorHub 5.6.112 : survol lisible des onglets et des liens de navigation du contenu ; page « Conversations IA » (Open WebUI). */
 

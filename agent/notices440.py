@@ -21,7 +21,7 @@ from .common import Stop, digest, load_matters
 from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 NOTICE_KINDS = (
-    ('renvoi', r'renvoi'),
+    ('renvoi', r'renvoi(?![\s_-]*(?:apres|apr)[\s_-]*cass)(?<!cour de renvoi)(?<!juridiction de renvoi)'),   # 5.6.127 (AP)
     ('convocation', r'convocation|avis\s+d.?audience|avis\s+de\s+fixation|fixation|date\s+de\s+plaidoirie|appel\s+des\s+causes'),
     ('calendrier', r'calendrier\s+de\s+proc[eé]dure|avis\s+de\s+calendrier|mise\s+en\s+[eé]tat|avis\s+de\s+cl[oô]ture|ordonnance\s+de\s+cl[oô]ture|cl[oô]ture'),
     ('delibere', r'd[eé]lib[eé]r[eé]|prorogation'),
@@ -41,13 +41,14 @@ ROLES = (
     ('plaidoirie', r'plaid(?:oiries?|ee?|er|era)\b'),
     ('delibere', r'delibere|mise a disposition|jugement sera rendu|decision sera rendue|prorog'),
     ('conclusions', r'conclusions?|conclure|ecritures|communication de pieces|bordereau'),
-    ('renvoi', r'renvoi|renvoye|prochaine audience|audience de renvoi'),
+    ('renvoi', r'renvoi(?!\s+apres\s+cassation)(?<!cour de renvoi)(?<!juridiction de renvoi)|renvoye|prochaine audience|audience de renvoi'),   # 5.6.127 (AP)
     ('audience', r'audience|comparution|convoqu|comparaitre|mise en etat'),
 )
 SPECIFIC = {'cloture', 'plaidoirie', 'delibere', 'conclusions', 'renvoi'}
 TITLES = {'cloture': 'Clôture de la procédure', 'plaidoirie': 'Audience de plaidoirie',
           'delibere': 'Délibéré', 'conclusions': 'Dépôt des conclusions',
-          'renvoi': 'Audience de renvoi', 'audience': 'Audience'}
+          'renvoi': 'Audience de renvoi', 'audience': 'Audience',
+          'a_qualifier': 'Date à qualifier (à vérifier sur l’original)'}   # 5.6.127 (AP) : jamais une audience par défaut
 ACT_BY = re.compile(r"(?:conclusions?|[ée]critures|conclure)\s+(?:de|du|des|pour|par|à)?\s*(?:la\s+partie\s+)?"
                     r"(?:(?:Ma[iî]tre|Me|M\.|Mme|Madame|Monsieur)\s+)([A-ZÀ-Ý][\w'’\-]+(?:\s+[A-ZÀ-Ý][\w'’\-]+){0,3})")
 ACT_BY_2 = re.compile(r"(?:Ma[iî]tre|Me)\s+([A-ZÀ-Ý][\w'’\-]+(?:\s+[A-ZÀ-Ý][\w'’\-]+){0,3})\s*(?:,|\s)(?:est\s+invit[ée]e?\s+[àa]|devra|doit)\s+conclure")
@@ -116,6 +117,40 @@ def _roles_in(window):
     return [role for role, pattern in ROLES if re.search(pattern, window)]
 
 
+_COUPURES = re.compile(r'\.\s|;|\n|\set\s')
+
+
+def _role_proche(folded, start, end):
+    """5.6.127 (lot AP) : rôle de LA date, d'après le mot-clé qui s'y rapporte, et non le premier mot-clé de la phrase dans un ordre fixe.
+    Constat de l'avocat : « prononce la clôture … le 10 décembre 2026 et renvoie l'affaire à l'audience de plaidoirie du 23 juin 2027 »
+    donnait « Clôture » aux deux dates. On lit le membre de phrase qui précède la date (coupé à « . », « ; », « et », fin de ligne) :
+    le mot-clé précis le plus proche l'emporte, à défaut le plus proche tout court ; sinon le membre de phrase qui suit."""
+    avant = folded[max(0, start - 140):start]
+    coupes = list(_COUPURES.finditer(avant))
+    if coupes:
+        avant = avant[coupes[-1].end():]
+    trouves = []
+    for role, pattern in ROLES:
+        for m in re.finditer(pattern, avant):
+            trouves.append((m.end(), role))
+    if trouves:
+        precis = [t for t in trouves if t[1] in SPECIFIC]
+        return max(precis or trouves)[1]
+    apres = folded[end:end + 80]
+    coupe = _COUPURES.search(apres)
+    if coupe:
+        apres = apres[:coupe.start()]
+    trouves = []
+    for role, pattern in ROLES:
+        m = re.search(pattern, apres)
+        if m:
+            trouves.append((m.start(), role))
+    if trouves:
+        precis = [t for t in trouves if t[1] in SPECIFIC]
+        return min(precis or trouves)[1]
+    return ''
+
+
 def extract_notice(text, doc_date=None, today=None, kind_hint=''):
     """Return the events found in ``text``. Every returned date occurs literally in the text."""
     today = today or date.today()
@@ -154,7 +189,9 @@ def extract_notice(text, doc_date=None, today=None, kind_hint=''):
             if 6 <= hour <= 20 and minute < 60:
                 when_time = '%02d:%02d' % (hour, minute)
         entry = found.setdefault(when, {'date': when, 'time': '', 'roles': [], 'explicit_year': explicit_year,
-                                        'context': '', 'position': match.start()})
+                                        'context': '', 'position': match.start(), 'proche': ''})
+        if not entry['proche']:
+            entry['proche'] = _role_proche(folded, match.start(), match.end())
         entry['explicit_year'] = entry['explicit_year'] and explicit_year
         for role in roles:
             if role not in entry['roles']:
@@ -169,8 +206,15 @@ def extract_notice(text, doc_date=None, today=None, kind_hint=''):
         specific = [r for r in roles if r in SPECIFIC]
         if not roles and kind_hint not in ('renvoi', 'convocation', 'calendrier', 'delibere'):
             continue
-        entry['role'] = specific[0] if specific else (roles[0] if roles else 'audience')
-        entry['specific'] = bool(specific)
+        if not roles:
+            # 5.6.127 (lot AP) : une date sans aucun mot-clé n'est jamais présentée comme une audience (constat : la date d'un bordereau
+            # de pièces devenait « Audience : jeudi 10 décembre 2026 »).
+            entry['role'], entry['specific'] = 'a_qualifier', False
+            events.append(entry)
+            continue
+        proche = entry.get('proche') or ''
+        entry['role'] = proche if proche in roles else (specific[0] if specific else roles[0])
+        entry['specific'] = entry['role'] in SPECIFIC
         events.append(entry)
     # In a simple "renvoi" notice only dates tied to the renvoi or the stated action matter.
     if kind_hint in ('renvoi', 'convocation'):
@@ -191,6 +235,8 @@ def extract_notice(text, doc_date=None, today=None, kind_hint=''):
 def confidence(events, kind_hint):
     if not events:
         return 'none'
+    if all(e['role'] == 'a_qualifier' for e in events):
+        return 'low'          # 5.6.127 (lot AP) : aucune date rattachée à un acte de procédure
     best = max(events, key=lambda e: (e['specific'], e['explicit_year']))
     if best['specific'] and best['explicit_year']:
         return 'high'
@@ -257,9 +303,12 @@ def observe_inventory(desk, matter_id, items, today=None, limit=10):
     today = today or datetime.now(timezone.utc)
     lookback = int(desk.c.get('notices', {}).get('lookback_days', 21)) if isinstance(desk.c.get('notices'), dict) else 21
     queued = 0
+    from . import productions56127
     for path, info in sorted(items.items()):
         if not looks_like_notice(path):
             continue
+        if productions56127.est_production(desk, chemin=path, nom=PurePosixPath(path).name):
+            continue          # 5.6.127 (lots AP et NA) : une note déposée par AxiorHub n'est jamais un avis à analyser
         etag = str(info.get('etag', ''))
         ident = digest('notice440|' + path + '|' + etag)
         if desk.db.execute('SELECT 1 FROM notices440 WHERE id=?', (ident,)).fetchone():
@@ -318,7 +367,7 @@ def _write_calendar(desk, dav, path, etag, matter, labels, extraction, name):
         full_title = (title + ' – ' + labels) if labels else title
         entry = {'date': event['date'].isoformat(), 'time': event['time'], 'title': full_title,
                  'confidence': 'sûre' if event['specific'] and event['explicit_year'] else 'à vérifier'}
-        if not (event['specific'] or event['explicit_year']):
+        if event['role'] == 'a_qualifier' or not (event['specific'] or event['explicit_year']):   # 5.6.127 (AP) : jamais à l'agenda
             entry['calendar'] = 'ignore_peu_fiable'
             out.append(entry)
             continue
@@ -394,6 +443,11 @@ def compose(desk, matter, extraction, events, name, labels, audience, greeting, 
     verify = ''
     if any(not (e['specific'] and e['explicit_year']) for e in events):
         verify = '\nCertaines dates sont à vérifier sur l’original.'
+    # 5.6.127 (lot AP) : deux dates de même nature dans un même acte (deux « clôtures ») : signalé, jamais tranché ici
+    vus = [e['role'] for e in events if e['specific']]
+    doubles = sorted({TITLES.get(r, r) for r in vus if vus.count(r) > 1})
+    if doubles:
+        verify += '\nÀ vérifier sur l’original : plusieurs dates portent la même nature (%s).' % ', '.join(doubles)
     if audience == 'confrere':
         intro = '%s,\n\nJe vous informe que le document « %s » a été déposé au dossier %s%s.' % (
             greeting, name, labels or matter.get('client_name', ''), rg)
@@ -475,6 +529,21 @@ def analyze(desk, args, dav=None, mailbox_factory=None, extractor=None):
     text = extractor(raw, name)
     info = filename_info(name, matter.get('client_name', ''))
     kind = classify_name(name)
+    # 5.6.127 (lots AP et NA) : jamais une production d'AxiorHub (boucle des notes internes « (2) », « (3) »…) ; jamais des écritures ou
+    # un bordereau d'une partie pris pour un avis du greffe d'après le seul nom du fichier. La nature se lit dans le contenu.
+    from . import productions56127
+    ecarte = ''
+    if productions56127.est_production(desk, chemin=path, sha256=productions56127.empreinte(raw), texte=text, nom=name):
+        ecarte = 'production_axiorhub'
+    elif productions56127.nature(text, name) in ('ecriture', 'bordereau'):
+        ecarte = 'pas_un_avis'
+    if ecarte:
+        result = {'status': ecarte, 'notice': kind, 'matter': mid, 'path': path,
+                  'message': ('« %s » est une note produite par AxiorHub : elle n’est pas analysée comme un avis.' % name) if ecarte == 'production_axiorhub'
+                  else ('« %s » contient des écritures ou un bordereau d’une partie, pas un avis du greffe : aucune date n’est inscrite.' % name)}
+        desk.db.execute("UPDATE notices440 SET status='done',result=?,updated=? WHERE id=?", (json.dumps(result, ensure_ascii=False), desk.now(), ident))
+        desk.db.commit()
+        return result
     extraction = extract_notice(text, info['date'], kind_hint=kind)
     level = confidence(extraction['events'], kind)
     if level == 'none':

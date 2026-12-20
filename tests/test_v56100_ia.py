@@ -294,7 +294,7 @@ class Contenu(Base):
         self.calculer(eid, ModeleFaux(analyse_complete))
         r = self.resultats()[0]
         self.assertEqual(r['etat'], 'a_completer')
-        self.assertIn('Qui a produit cette pièce', r['note'])
+        self.assertIn('La partie qui conclut ne se lit pas sur la page de garde', r['note'])   # 5.6.127 (lot NA) : question reformulée
 
     def test_IA_annexe_absente_question_exploitable_et_note_partielle(self):
         self.base_validee()
@@ -316,7 +316,7 @@ class Contenu(Base):
         self.assertNotIn('nouveau', types)
         self.assertIn('constat', types)
         self.assertEqual(r['etat'], 'a_completer')
-        self.assertIn('Aucune base validée', r['note'])
+        self.assertIn('aucune écriture antérieure de cette partie ni élément validé', r['note'])   # 5.6.127 (lot NA)
 
     def test_IA_valider_contradiction_sans_passage_de_reference_refusee(self):
         ancres = {'n1': {'cote': 'nouvelle', 'extrait': 'x'}, 'n2': {'cote': 'nouvelle', 'extrait': 'y'}, 'a1': {'cote': 'base', 'extrait': 'z'}}

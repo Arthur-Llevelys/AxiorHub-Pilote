@@ -297,9 +297,12 @@ def _proposition(desk, mail, visibles):
 def determiner(desk, cfg, mail, visibles, avec_proposition=True):
     """(dossier, raison, confiance, candidats) — première règle qui désigne un seul dossier ; « sûr » pour les règles 1 à 3 sans
     contradiction, « à confirmer » pour la règle 4 ou une contradiction, « à choisir » sinon (candidats des règles ambiguës)."""
-    regles = [_deja_classes(desk, cfg, mail, visibles), _correspondants(desk, cfg, mail, visibles), _references(mail, visibles)]
+    from .rattachement56127 import regle_numeros   # 5.6.127 (lot RC) : numéro RG ou référence du dossier dans l'objet ou le texte
+    regles = [_deja_classes(desk, cfg, mail, visibles), _correspondants(desk, cfg, mail, visibles), _references(mail, visibles),
+              regle_numeros(desk, mail, visibles)]
     if avec_proposition:
         regles.append(_proposition(desk, mail, visibles))
+    proposition = len(regles) - 1 if avec_proposition else -1
     choix, raison, rang = '', '', -1
     for n, (trouves, motif) in enumerate(regles):
         if len(trouves) == 1:
@@ -312,7 +315,7 @@ def determiner(desk, cfg, mail, visibles, avec_proposition=True):
         return '', 'aucune règle ne désigne un seul dossier' if candidats else 'aucun indice de dossier', 'aucune', candidats[:8]
     autres = {next(iter(t)) for t, _ in regles if len(t) == 1} - {choix}
     contredit = any(choix not in t for t, _ in regles[:rang] if t)   # une règle prioritaire ambiguë qui n'inclut pas ce dossier
-    if rang == 3 or autres or contredit:
+    if rang == proposition or autres or contredit:
         if autres:
             raison += ' ; une autre règle désigne un autre dossier'
         return choix, raison, 'probable', candidats[:8]

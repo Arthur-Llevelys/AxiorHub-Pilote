@@ -83,7 +83,7 @@ class ParcoursParallele(unittest.TestCase):
 
     def test_O07_un_groupe_va_au_bout_apres_un_echec(self):
         self.assertIn("'--continuer'", self.src)
-        self.assertIn('if not continuer:\n                        break', self.src)
+        self.assertIn('if not continuer:\n                    break', self.src)   # 5.6.127 (lot BN) : boucle réécrite (seconde tentative)
 
 
 # ====================================================================================== 5.6.113 (lot 0.2) : tests et parcours plus rapides

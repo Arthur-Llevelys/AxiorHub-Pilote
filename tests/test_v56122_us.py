@@ -31,6 +31,7 @@ class Base(Cabinet):
         p.start()
         self.addCleanup(p.stop)
         self.d.c['moteur56118_version'] = 'poste'
+        self.d.c['moteur56118_ram'] = 16          # mémoire vive fixée (jamais celle de la machine d'essai)
         for cible, valeur in ((U, 'OUVRIR'), (U, 'EXECUTER')):
             self.addCleanup(setattr, cible, valeur, getattr(cible, valeur))
         U.OUVRIR = lambda url: SCRIPT
@@ -83,6 +84,53 @@ class Script(Base):
         args = json.loads(self.d.db.execute('SELECT args FROM jobs WHERE id=?', (r['job'],)).fetchone()[0])
         self.assertEqual(args['empreinte'], emp)
 
+    def test_installation_en_un_clic(self):
+        # 5.6.127 (demande de l'avocat) : un seul bouton ; modèle choisi d'après la machine ; Unsloth devient le moteur par défaut
+        with self.assertRaisesRegex(Stop, 'role_insuffisant'):
+            U.installer_en_un_clic(self.d, 'avocat@example.test', 'avocat')
+        with patch.object(I, '_espace_libre', return_value=10 ** 13), patch.object(I, 'carte_graphique', return_value=('', '', 0.0)):
+            r = U.installer_en_un_clic(self.d, 'admin@example.test', 'administrateur')
+        self.assertTrue(r['job'])
+        self.assertEqual(r['modele'], 'gemma4-e2b')                                                 # poste sans carte graphique
+        self.assertIn('Gemma 4 E2B', r['message'])
+        self.assertEqual(U.reglage(self.d).get('choix'), 'unsloth')
+        args = json.loads(self.d.db.execute('SELECT args FROM jobs WHERE id=?', (r['job'],)).fetchone()[0])
+        self.assertEqual(args['empreinte'], hashlib.sha256(SCRIPT).hexdigest())
+        with self.assertRaisesRegex(Stop, 'moteur_installation_en_cours'):
+            U.installer_en_un_clic(self.d, 'admin@example.test', 'administrateur')
+        self.assertTrue(U.allowed('administrateur', 'POST', 'un_clic'))
+        self.assertFalse(U.allowed('avocat', 'POST', 'un_clic'))
+
+    def test_poste_sans_carte_32_go_deux_modeles(self):
+        # 5.6.127 (décision de l'avocat du 20 décembre 2026) : le petit matériel garde la qualité ; E2B rapide, Gemma 4 26B en tâche de fond
+        self.d.c['moteur56118_ram'] = 31.2
+        with patch.object(I, '_espace_libre', return_value=10 ** 13), patch.object(I, 'carte_graphique', return_value=('', '', 0.0)):
+            self.assertEqual(U.plan_modeles(self.d), ['gemma4-e2b', 'gemma4-26b-a4b'])
+            self.assertIn('Gemma 4 E2B UD-Q4_K_XL + Gemma 4 26B A4B', U.section_html(self.d, '/p', 'administrateur'))   # le bouton dit les deux modèles
+            r = U.installer_en_un_clic(self.d, 'admin@example.test', 'administrateur')
+            html = U.section_html(self.d, '/p', 'administrateur')
+        self.assertEqual(r['modele'], 'gemma4-e2b')
+        self.assertIn('Gemma 4 26B', r['message'])
+        args = json.loads(self.d.db.execute('SELECT args FROM jobs WHERE id=?', (r['job'],)).fetchone()[0])
+        self.assertEqual(args['modele_complexe'], 'gemma4-26b-a4b')
+        self.assertIn('data-us122-deux-modeles', html)
+
+    def test_petit_poste_redaction_confiee_ailleurs(self):
+        with patch.object(I, '_espace_libre', return_value=10 ** 13), patch.object(I, 'carte_graphique', return_value=('', '', 0.0)):
+            self.assertEqual(U.plan_modeles(self.d), ['gemma4-e2b'])
+            r = U.installer_en_un_clic(self.d, 'admin@example.test', 'administrateur')
+            html = U.section_html(self.d, '/p', 'administrateur')
+        self.assertIn('autre poste du cabinet', r['message'])
+        self.assertIn('data-us122-petit-poste', html)
+        args = json.loads(self.d.db.execute('SELECT args FROM jobs WHERE id=?', (r['job'],)).fetchone()[0])
+        self.assertEqual(args['modele_complexe'], '')
+
+    def test_carte_graphique_un_seul_modele(self):
+        self.d.c['moteur56118_ram'] = 64
+        with patch.object(I, 'carte_graphique', return_value=('vulkan', 'Carte fictive', 8.0)):
+            self.assertEqual(len(U.plan_modeles(self.d)), 1)
+            self.assertFalse(U.petit_poste(self.d))
+
     def test_serveur_renvoie_a_sa_section(self):
         self.d.c['moteur56118_version'] = 'serveur'
         with self.assertRaisesRegex(Stop, 'unsloth_poste_seulement_poste'):
@@ -120,6 +168,26 @@ class Travail(Base):
         self.assertEqual(P.port_de('principal', self.d.c['state_dir']), 8890)
         faits = {c.args[2]['role']: c.args[2]['moteur'] for c in roles.call_args_list}
         self.assertEqual(faits, {'rapide': M.ID, 'complexe': M.ID, 'controle': 'ollama'})
+
+    def test_deux_modeles_charges_cote_a_cote(self):
+        U.preparer(self.d, 'admin@example.test', 'administrateur')
+        charges = []
+        with patch.object(I, 'telecharger', return_value=None), patch.object(U, 'port_choisi', return_value=8890), \
+                patch.object(P, 'demarrer', return_value={'pid': 1}), patch.object(P, 'attendre_pret', return_value=True), \
+                patch.object(U, 'acces', return_value={'mot_de_passe': 'remplace', 'cle': 'creee'}), \
+                patch.object(U, 'garder_plusieurs_modeles', return_value=True) as garder, \
+                patch.object(U, 'charger_modele', side_effect=lambda d, s, port, k: charges.append(k) or True), \
+                patch.object(M, 'essai', return_value={'resultat': {'fonctions': {'conversation': True, 'json': True}}}), \
+                patch.object(M, 'appliquer_role') as roles:
+            out = U.job(self.d, {'empreinte': hashlib.sha256(SCRIPT).hexdigest(), 'modele': 'gemma4-e2b', 'modele_complexe': 'gemma4-26b-a4b',
+                                 'plateforme': 'linux-x64', 'par': 'admin@example.test'})
+        self.assertTrue(out['modele_charge'])
+        garder.assert_called_once()
+        self.assertEqual(charges, ['gemma4-26b-a4b', 'gemma4-e2b'])                   # le modèle rapide chargé en dernier (actif)
+        faits = {c.args[2]['role']: c.args[2]['modele'] for c in roles.call_args_list if c.args[2]['moteur'] == M.ID}
+        self.assertEqual(faits, {'rapide': I.GGUF['gemma4-e2b']['alias'], 'complexe': I.GGUF['gemma4-26b-a4b']['alias']})
+        inst = P.installation(self.d.c['state_dir'])
+        self.assertEqual(set(inst['modeles']), {'gemma4-e2b', 'gemma4-26b-a4b'})
 
     def test_script_change_rien_n_est_lance(self):
         U.preparer(self.d, 'admin@example.test', 'administrateur')
@@ -176,6 +244,7 @@ class Defaut(Base):
     def test_section(self):
         html = U.section_html(self.d, '/p', 'administrateur')
         self.assertIn('Préparer l’installation', html)
+        self.assertIn('data-us122-un-clic', html)                                                    # 5.6.127 : un seul bouton en tête
         self.assertIn('data-us122-proposition', html)                                                # cabinet sur Ollama : proposition, rien ne change
         U.preparer(self.d, 'admin@example.test', 'administrateur')
         html = U.section_html(self.d, '/p', 'administrateur')

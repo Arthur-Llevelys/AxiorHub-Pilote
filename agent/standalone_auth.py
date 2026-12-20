@@ -513,6 +513,31 @@ def allowed(role, method, path, action=''):
     if api.startswith('m56103/tableau/'):   # 5.6.103 (lot T) : tableau blanc de la messagerie (tous les rôles ; discussion et droits relus par le service)
         from .tableau56103 import allowed as allowed56103t
         return allowed56103t(role, method, api)
+    if api.startswith('m56127/wab/'):   # 5.6.127 (lot WA, voie 2) : lecture (administrateur, avocat, assistant), envoi (administrateur, avocat)
+        from .whatsapp_business56127 import allowed as allowed56127wab
+        return allowed56127wab(role, method, api)
+    if api.startswith(('m56127/smime/', 'm56127/sieve/', 'm56127/chrono/')):   # 5.6.127 (lot MC) : S/MIME et Sieve (administrateur, avocat), chronomètre (+ assistant)
+        from . import smime56127, sieve56127, chrono_diligences56127
+        module = smime56127 if api.startswith('m56127/smime/') else sieve56127 if api.startswith('m56127/sieve/') else chrono_diligences56127
+        return module.allowed(role, method, api)
+    if api.startswith('m56127/objectifs/'):   # 5.6.127 (lot MO) : mesures sur des dossiers fictifs (administrateur, avocat)
+        from .objectifs56127 import allowed as allowed56127mo
+        return allowed56127mo(role, method, api)
+    if api.startswith('m56127/qualification/'):   # 5.6.127 (lot QF) : résultat d'un essai réel (administrateur seulement)
+        from .qualification_reelle56127 import allowed as allowed56127qf
+        return allowed56127qf(role, method, api)
+    if api.startswith('m56127/rattachement/'):   # 5.6.127 (lot RC) : rattacher un courriel à son dossier (administrateur, avocat, assistant ; droits relus par le registre)
+        from .rattachement56127 import allowed as allowed56127rc
+        return allowed56127rc(role, method, api)
+    if api.startswith('m56127/fiche-condensee/'):   # 5.6.127 (lot FC) : corrections de la fiche condensée (administrateur, avocat ; dossier relu par le service)
+        from .fiche_condensee56127 import allowed as allowed56127fc
+        return allowed56127fc(role, method, api)
+    if api.startswith('m56127/repartiteur/'):   # 5.6.127 (lot RP) : « Ce que fait l'IA » (lecture : administrateur, avocat, assistant ; réglages : administrateur)
+        from .repartiteur56127 import allowed as allowed56127rp
+        return allowed56127rp(role, method, api)
+    if api.startswith('m56127/whatsapp/'):   # 5.6.127 (lot WA) : import WhatsApp (administrateur, avocat, assistant ; dossier et droits relus par le service)
+        from .whatsapp_import56127 import allowed as allowed56127w
+        return allowed56127w(role, method, api)
     if api.startswith('m56108/fichiers-dossier/'):   # 5.6.108 (lot F) : onglet Fichiers du dossier (administrateur, avocat, assistant ; dossier, fichier et version relus par le service)
         from .pdf_formulaire56108 import allowed as allowed56108f
         return allowed56108f(role, method, api)

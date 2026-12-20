@@ -365,14 +365,24 @@ class Send(SendBase):
         self.assertEqual(p['summary']['attachments'][0]['filename'], 'pièce.pdf')
         self.assertTrue(FakeSMTP.sent[0]['message'].get_payload()[-1].get_filename() == 'pièce.pdf')
 
+    # 5.6.127 (D10, décision de l'avocat du 19 décembre 2026) : SEULE exception, la réponse d'absence d'un serveur sans Sieve, pendant une
+    # absence que l'avocat a programmée ; le module n'utilise que le transport SMTP, dans une seule fonction.
+    EXCEPTIONS_ENVOI = {'absence_locale56127.py': 'D10 : message d’absence confié à AxiorHub (serveur sans Sieve)'}
+
     def test_only_the_web_layer_can_reach_the_send_module(self):
         users = []
         for path in (ROOT / 'agent').glob('*.py'):
-            if path.name in ('send490.py', 'web490.py'):
+            if path.name in ('send490.py', 'web490.py') or path.name in self.EXCEPTIONS_ENVOI:
                 continue
             if re.search(r'send490', path.read_text(encoding='utf-8')):
                 users.append(path.name)
         self.assertEqual(users, [], 'aucun module de l’agent ne doit pouvoir déclencher un envoi')
+
+    def test_exception_d10_bornee(self):
+        source = (ROOT / 'agent' / 'absence_locale56127.py').read_text(encoding='utf-8')
+        self.assertEqual(re.findall(r'.*send490.*', source), ['                from .send490 import _smtp_send, smtp_config'])
+        self.assertIn("etat='locale'", source)                       # seulement une absence confiée à AxiorHub par l'avocat
+        self.assertIn("'Auto-Submitted'] = 'auto-replied'", source)
 
     def test_webmail_link_opens_the_exact_draft(self):
         self.f.c.setdefault('workstation', {})['roundcube_drafts_url'] = 'https://courriel.example.test/webmail/?_task=mail&_mbox=INBOX.Drafts'

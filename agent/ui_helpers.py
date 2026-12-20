@@ -264,6 +264,7 @@ def enhance(html,prefix,csrf,audio_enabled,matters=None,path='',selected_matter=
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56118-conversions.js"></script>'   # 5.6.118 (lot P) : Convertir (Pandoc), archives ZIP analysées dans l'explorateur, Paramètres › Conversions
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v5625.js"></script>'
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56118-sauvegarde.js"></script>'   # 5.6.118 (lot F, F1) : sauvegarde sûre commune (avant les zones de rédaction)
+    head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56127-messagerie.js"></script>'   # 5.6.127 (lot MC) : plein écran, aperçu à droite, chronomètre, S/MIME
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v5628.js"></script>'   # 5.6.28 : messagerie (répondre, transférer, classer)
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56106-redaction.js"></script>'   # 5.6.106 (lot R) : rédaction (dictée, mise en forme, adresses, pièces, modèles)
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56108-dictee.js"></script>'   # 5.6.108 (lot Q) : « Dicter la réponse » sur chaque question posée à l'avocat (après la dictée commune)

@@ -100,6 +100,14 @@ MODELES = {
     'qwen4-35b-a3b': {'nom': 'Qwen4-35B-A3B', 'depot': 'unsloth/Qwen4-35B-A3B-GGUF', 'licence': 'Apache-2.0', 'quantification': 'UD-Q4_K_M',
                       'telechargement': '35,18 Go (deux fichiers, dont la table engram de 11,52 Go)', 'memoire_go': 25,
                       'remarque': 'llama.cpp récent exigé (Qwen4 pris en charge depuis le 2026-12-03)'},
+    # 5.6.127 (D2) : modèle par défaut du poste standard ; mesuré au cabinet : 48/50 sur les cas fictifs, 22-25 jetons/s avec moins de 8 Go
+    # de carte graphique et les experts en mémoire vive.
+    'gemma4-26b-a4b': {'nom': 'Gemma 4 26B A4B', 'depot': 'unsloth/gemma-4-26B-A4B-it-GGUF', 'licence': 'Apache-2.0', 'quantification': 'UD-Q4_K_XL',
+                       'telechargement': '17,01 Go (un fichier)', 'memoire_go': 24,
+                       'remarque': 'modèle par défaut du poste standard : carte de 8 Go et 32 Go de mémoire vive suffisent (experts en mémoire vive)'},
+    'gemma4-e2b': {'nom': 'Gemma 4 E2B', 'depot': 'unsloth/gemma-4-E2B-it-GGUF', 'licence': 'Apache-2.0', 'quantification': 'UD-Q4_K_XL',
+                   'telechargement': '3,18 Go (un fichier)', 'memoire_go': 6,
+                   'remarque': 'poste sans carte graphique : tourne sur le processeur'},
 }
 SEUIL_FORT_GO = 32            # « ≈ 32 Go de mémoire ou plus » (cahier, tableau E3) ; seuil exact à mesurer pendant le développement
 
@@ -560,6 +568,8 @@ def completer(model, messages, temperature, max_tokens, json_schema):
         options_outils(req, decision)
     model.last_options = {k: req[k] for k in ('temperature', 'max_tokens', 'enable_tools', 'enabled_tools', 'chat_template_kwargs', 'enable_thinking') if k in req}
     model.decision_outils56118 = decision
+    from .repartiteur56127 import reveiller as _reveiller56127
+    _reveiller56127(cfg.get('state_dir'))   # 5.6.127 (lot RP) : moteur mis en veille par le répartiteur → relancé avant l'appel
     from .arret5643 import interruptible
     try:
         result = interruptible(lambda: model.http.json('POST', '/v1/chat/completions', req), cfg)
@@ -1137,12 +1147,17 @@ def _memoire_machine(desk):
         return 'inconnue', 0.0, {}
 
 
-def modeles_proposes(version, classe, memoire_go):
-    """Tableau E3 : [(clé, proposé d'office : bool)] ; un modèle qui ne tient pas dans la machine n'est pas proposé."""
+def modeles_proposes(version, classe, memoire_go, carte=None):
+    """Tableau E3 : [(clé, proposé d'office : bool)] ; un modèle qui ne tient pas dans la machine n'est pas proposé. ``carte`` (5.6.127) :
+    False quand le poste n'a pas de carte graphique d'au moins 4 Go (relevé de ``installation_moteur56118.carte_graphique``) → Gemma 4 E2B
+    proposé d'office (demande de l'avocat du 19 décembre 2026) ; None : inconnu, règle d'avant."""
+    if version != 'serveur' and carte is False:
+        return [('gemma4-e2b', True), ('qwen3.5-9b', False)]
     fort = float(memoire_go or 0) >= SEUIL_FORT_GO or classe == 'forte'
     if version == 'serveur':
-        return [('qwen4-35b-a3b', True), ('qwen3.5-9b', False)] if fort else [('qwen3.5-9b', True)]
-    return [('qwen3.5-9b', True), ('qwen4-35b-a3b', False)] if fort else [('qwen3.5-9b', True)]
+        return [('qwen4-35b-a3b', True), ('gemma4-26b-a4b', False), ('qwen3.5-9b', False)] if fort else [('qwen3.5-9b', True)]
+    # 5.6.127 (décision D2) : Gemma 4 26B proposé d'office au poste de 32 Go ou plus ; Qwen3.5-9B en secours (16 Go)
+    return [('gemma4-26b-a4b', True), ('qwen3.5-9b', False), ('qwen4-35b-a3b', False)] if fort else [('qwen3.5-9b', True)]
 
 
 # ================================================================================================ capacités et choix par rôle (E1)
@@ -1496,7 +1511,8 @@ def section_html(desk, prefix, role):
                   '<th scope="col">Choix</th></tr></thead><tbody>%s</tbody></table></div>') % lignes
     classe, memoire, _m = _memoire_machine(desk)
     props = ''
-    for cle, office in modeles_proposes(version, classe, memoire):
+    from .installation_moteur56118 import carte_graphique as _carte127
+    for cle, office in modeles_proposes(version, classe, memoire, carte=bool(_carte127(desk.c)[0])):
         mo = MODELES[cle]
         props += '<tr><th scope="row">%s%s</th><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
             e(mo['nom']), ' <span class="m118-badge m118-ce_moteur">proposé d’office</span>' if office else '', e(mo['depot']), e(mo['telechargement']),

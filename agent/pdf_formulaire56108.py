@@ -1156,10 +1156,12 @@ def barre_fichiers_html(prefix, dossier_id):
     return ('<div class="f108-barre" data-f108-barre data-f108-d="%s"><p class="f108-actions">%s'
             '<label class="ax-btn ghost f108-ajouter" for="f108-fichiers">Ajouter un fichier</label>'
             '<input type="file" id="f108-fichiers" class="sr-only" multiple accept="%s" data-f108-entree>'
-            '<button type="button" class="ax-btn ghost" data-f108-selection data-f108-outils-url="%s" disabled>Outils PDF pour la sélection</button></p>'
+            '<button type="button" class="ax-btn ghost" data-f108-selection data-f108-outils-url="%s" disabled>Outils PDF pour la sélection</button>'
+            '<a class="ax-btn ghost" href="%s" data-wa127-lien>Discussion WhatsApp</a></p>'   # 5.6.127 (lot WA) : importer une discussion exportée
             '<p class="ax-muted f108-aide">Word, OpenDocument, PDF, tableur, texte ou image, 15 Mo au plus par fichier. Vous pouvez aussi glisser les fichiers sur la liste. '
             'Les fichiers ajoutés sont rangés à la racine du répertoire du dossier : visibles tout de suite dans « Par répertoire », '
             'puis dans « Par type » après leur lecture.</p>'
             '<p class="f108-statut" role="status" aria-live="polite" data-f108-statut></p>'
             '<ul class="f108-envois" data-f108-envois hidden></ul></div>') % (
-        e(dossier_id, quote=True), lien_nouveau_document(prefix, dossier_id), e(FORMATS, quote=True), e(prefix + '/dossier/outils-pdf', quote=True))
+        e(dossier_id, quote=True), lien_nouveau_document(prefix, dossier_id), e(FORMATS, quote=True), e(prefix + '/dossier/outils-pdf', quote=True),
+        e(prefix + '/dossier/whatsapp?' + urlencode({'d': dossier_id}), quote=True))

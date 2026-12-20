@@ -10,7 +10,8 @@
   même vérification (empreinte, puis signature SSHSIG) ; l'application relance alors son propre programme de mise à jour, détaché
   (``--mettre-a-jour``, ``macos/deploiement.py``), qui arrête les services, remplace ``AxiorHub Pilote.app`` (l'ancienne va à la
   Corbeille, jamais effacée) et rouvre la nouvelle version.
-- Par défaut, l'administrateur clique « Mettre à jour » ; il peut choisir « Installer automatiquement la nuit » (2 h – 5 h).
+- « Installer automatiquement la nuit » (2 h – 5 h) : COCHÉ par défaut depuis la 5.6.127 (lot MA, demande de l'avocat du 19 décembre
+  2026) ; un choix fait par l'administrateur (coché ou décoché) est toujours respecté. Décoché : l'administrateur clique « Mettre à jour ».
 - Une version non signée par la clé livrée avec AxiorHub n'est jamais installée.
 """
 from datetime import datetime, timedelta, timezone
@@ -37,6 +38,7 @@ INTERVAL_HOURS = 6
 NIGHT = (2, 5)
 KEY = 'maj5661:etat'
 AUTO = 'maj5661:automatique'
+AUTO_DEFAUT = True        # 5.6.127 (lot MA) : sans choix de l'administrateur, installation automatique la nuit
 TRIED = 'maj5661:tentative_automatique'
 UPDATE_PAUSE = 'maj5681:pause'
 UPDATE_WAIT_SECONDS = 20
@@ -219,6 +221,15 @@ def resume_after_update(desk, now=None):
     return True
 
 
+def automatique(desk):
+    """Mode automatique : le choix de l'administrateur s'il en a fait un, sinon le défaut (coché depuis la 5.6.127)."""
+    return bool(desk.settings(AUTO, AUTO_DEFAUT))
+
+
+def choix_fait(desk):
+    return desk.settings(AUTO, None) is not None
+
+
 def set_automatic(desk, on):
     desk.setting(AUTO, bool(on))
     return {'ok': True, 'message': 'Mises à jour installées automatiquement la nuit.' if on else 'Mises à jour installées sur votre clic.'}
@@ -226,11 +237,14 @@ def set_automatic(desk, on):
 
 def auto_tick(desk, now=None):
     """Mode automatique : la nuit (2 h – 5 h, heure du poste ou du serveur), une seule tentative par version."""
-    if not desk.settings(AUTO, False):
+    if not automatique(desk):
         return None
     version = available(desk)
     local = (now or datetime.now()).hour
     if not version or not NIGHT[0] <= local < NIGHT[1] or desk.settings(TRIED, '') == version:
+        return None
+    from .repartiteur56127 import lourd_en_cours
+    if lourd_en_cours(desk):   # 5.6.127 (lot RP) : jamais en même temps qu'un travail lourd de nuit ; nouvel essai au tour suivant
         return None
     desk.setting(TRIED, version)
     try:
@@ -417,10 +431,12 @@ def html(desk, prefix, role):
     elif new:
         body += '<p class="ax-muted">La mise à jour est lancée par un administrateur.</p>'
     if admin and ready and kind != 'autre':
-        on = bool(desk.settings(AUTO, False))
+        on = automatique(desk)
+        note = '' if choix_fait(desk) else ('<p class="ax-muted">Coché par défaut depuis la 5.6.127 : les nouvelles versions signées '
+                                            's’installent la nuit. Décochez et enregistrez si vous préférez les installer vous-même.</p>')
         body += ('<form class="m5-form" data-api="m5661/maj/automatique" data-reload><label class="r52-day"><input type="checkbox" name="actif"%s> '
-                 'Installer automatiquement les nouvelles versions la nuit (entre 2 h et 5 h)</label>'
-                 '<button class="ax-btn ghost" type="submit">Enregistrer</button><p role="status" class="m5-status"></p></form>') % (' checked' if on else '')
+                 'Installer automatiquement les nouvelles versions la nuit (entre 2 h et 5 h)</label>%s'
+                 '<button class="ax-btn ghost" type="submit">Enregistrer</button><p role="status" class="m5-status"></p></form>') % (' checked' if on else '', note)
     res = last_result(desk)
     if res:
         body += '<details><summary><span>Dernière mise à jour (%s → %s) :</span> <strong>%s</strong></summary>%s<ul>%s</ul>%s</details>' % (

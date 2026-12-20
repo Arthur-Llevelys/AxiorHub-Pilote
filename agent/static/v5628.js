@@ -293,6 +293,7 @@
     var confirmBox = el('div', { 'class': 'bx5628-confirm', hidden: 'hidden', role: 'alertdialog', 'aria-label': 'Confirmer l’envoi' });
     form.appendChild(confirmBox);
     panel.appendChild(form);
+    document.dispatchEvent(new CustomEvent('axh:redaction-ouverte', { detail: { form: form } }));   // 5.6.127 (lot MC) : plein écran, S/MIME
     // 5.6.106 (lot R) : « Annuler » plutôt que « Fermer », état de l'enregistrement automatique, curseur en tête du message
     var auto = null;
     if (R) {
@@ -364,7 +365,7 @@
         return Object.assign({ mode: t.mode, source_uid: t.source_uid || '', source_uidvalidity: t.source_uidvalidity || '',
                  source_folder: t.source_folder || '', to: $('input', to).value, cc: $('input', cc).value,
                  bcc: $('input', bcc).value, subject: $('input', subject).value, html: editor.innerHTML, draft_uid: state.draftUid, draft_uidvalidity: state.draftValidity,
-                 reprise_uid: t.reprise_uid || '' }, extra);
+                 reprise_uid: t.reprise_uid || '', smime: ((form.querySelector('[name="smime"]') || {}).value || '') }, extra);   // 5.6.127 (lot MC) : S/MIME
       };
       if (pj) return pj.payload().then(function (x) {   // 5.6.106 (lot R) : keep, files, nextcloud et draft_keep (empreintes du brouillon)
         var p = base(x.champs);
@@ -437,7 +438,7 @@
       return api('m5628/envoyer/confirmer', { token: r.token });
     }
     function reprendre() { confirmBox.hidden = true; c.panel.textContent = ''; c.panel.appendChild(form); if (auto) auto.reprendre(); editor.focus(); }
-    function fini(x) { if (auto) auto.arreter(true); if (!x.bandeau) toast(x.message); c.clear(); c.reload(); }   // 5.6.108 : le brouillon en file n'est plus remplacé
+    function fini(x) { if (auto) auto.arreter(true); document.dispatchEvent(new CustomEvent('axh:courriel-envoye')); if (!x.bandeau) toast(x.message); c.clear(); c.reload(); }   // 5.6.127 (lot MC) : arrêt du chronomètre   // 5.6.108 : le brouillon en file n'est plus remplacé
     function sendDirect(r) {
       inflight.confirm = true; busy(sendBtn, true);
       toast('Envoi en cours…');

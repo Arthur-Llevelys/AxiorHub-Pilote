@@ -83,6 +83,9 @@ def deposit(desk, client, matter, title, lines, day=None, label='Note interne', 
         pause5629.checkpoint(desk)
         try:
             client.put_file(path, data, DOCX)
+            # 5.6.127 (lots AP et NA) : inscrite au registre des productions : jamais relue comme un avis ni comme des écritures reçues
+            from . import productions56127
+            productions56127.enregistrer(desk, path, data, (matter or {}).get('id', ''), 'note_interne' if label == 'Note interne' else label)
             return {'chemin': path, 'emplacement': place, 'nom': PurePosixPath(path).name}
         except Stop as ex:
             last = str(ex)

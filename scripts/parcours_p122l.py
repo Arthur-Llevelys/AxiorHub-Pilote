@@ -45,7 +45,8 @@ def p122l_unsloth(banc, s):
     lances = []
     rustines = [patch.object(U, 'OUVRIR', lambda url: SCRIPT), patch.object(U, 'EXECUTER', lambda *a, **k: lances.append(a) or (1, '')),
                 patch.object(U, 'sortie_permise', lambda desk: (True, '')), patch('agent.installation_moteur56118.plateforme', lambda c=None: 'windows-x64'),
-                patch.object(moteur56118, '_memoire_machine', return_value=('moyenne', 16.0, {}))]
+                patch.object(moteur56118, '_memoire_machine', return_value=('moyenne', 16.0, {})),
+                patch('agent.installation_moteur56118.carte_graphique', lambda c=None: ('autre', 'carte simulée', 8.0))]   # 5.6.127 : indépendant de la machine
     for r in rustines:
         r.start()
     try:
@@ -54,8 +55,13 @@ def p122l_unsloth(banc, s):
         s.aller('/parametres?rubrique=ia')
         sec = _section(p)
         texte = sec.inner_text()
-        for attendu in ('Unsloth Studio, moteur local par défaut', 'Préparer l’installation', 'Moteur local par défaut'):
+        for attendu in ('Unsloth Studio, moteur local par défaut', 'Installer l’IA locale', 'Installation détaillée'):   # 5.6.127 : un bouton
             verifier(attendu in texte, 'section Unsloth : « %s » absent : %r' % (attendu, texte[:600]))
+        verifier('Préparer l’installation' not in texte, 'installation détaillée dépliée d’office')
+        sec.locator('details.us122-detail > summary').click()            # le détail reste à portée : script, empreinte, choix du moteur
+        texte = sec.inner_text()
+        for attendu in ('Préparer l’installation', 'Moteur local par défaut'):
+            verifier(attendu in texte, 'installation détaillée : « %s » absent : %r' % (attendu, texte[:600]))
         verifier(p.locator('details.m122-autre-moteur').count() == 1, 'llama-server non rangé dans « Autre moteur »')
         s.capture(sortie / 'P122l-section-1440.png')
         s.propre('Unsloth Studio, moteur local par défaut')

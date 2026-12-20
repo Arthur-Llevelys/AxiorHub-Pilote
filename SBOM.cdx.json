@@ -7,9 +7,9 @@
     "timestamp": "2026-10-06T00:00:00Z",
     "component": {
       "type": "application",
-      "bom-ref": "pkg:generic/axiorhub-pilote@5.6.126",
+      "bom-ref": "pkg:generic/axiorhub-pilote@5.6.127",
       "name": "AxiorHub Pilote",
-      "version": "5.6.126",
+      "version": "5.6.127",
       "licenses": [
         {
           "license": {
@@ -3008,6 +3008,22 @@
         {
           "alg": "SHA-256",
           "content": "f5bdd1bd1d7eec4619564063e03dbfb6ed454bc504bd6f93d1ba49d69504c648"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "9218ccb629623c4ce29e6ec4f0c41a49996c3d991d5342d42896de65f71fa21e"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "78a501b5dd5603aaa9228e50e91d18124e1ddd4f66525d9f7743e22cba670296"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "b798b2289dd9c1e9647a8749f37e5f92f224916fd1d82fa24160bcd0936e35f9"
         }
       ]
     },
@@ -3034,6 +3050,66 @@
         {
           "name": "axiorhub.usage",
           "value": "modèle du moteur local (5.6.118, lot E2), téléchargé à la demande"
+        },
+        {
+          "name": "axiorhub.distribution",
+          "value": "telecharge-a-la-demande"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "pkg:huggingface/unsloth/gemma-4-26B-A4B-it-GGUF@c099eb48e663fd284577b04978a94ffccb261841",
+      "name": "unsloth/gemma-4-26B-A4B-it-GGUF (UD-Q4_K_XL)",
+      "version": "c099eb48e663fd284577b04978a94ffccb261841",
+      "purl": "pkg:huggingface/unsloth/gemma-4-26B-A4B-it-GGUF@c099eb48e663fd284577b04978a94ffccb261841",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ef728c8e0c337fd1067b947af006e38a9ef2419e56feced4fd29b4bf0636e30c"
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "modèle par défaut du moteur local du poste standard (5.6.127, décision D2), téléchargé à la demande"
+        },
+        {
+          "name": "axiorhub.distribution",
+          "value": "telecharge-a-la-demande"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "pkg:huggingface/unsloth/gemma-4-E2B-it-GGUF@0314792d7f1f7e229411f620751375812bb9faf2",
+      "name": "unsloth/gemma-4-E2B-it-GGUF (UD-Q4_K_XL)",
+      "version": "0314792d7f1f7e229411f620751375812bb9faf2",
+      "purl": "pkg:huggingface/unsloth/gemma-4-E2B-it-GGUF@0314792d7f1f7e229411f620751375812bb9faf2",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b52f438017efaec5debf1c0d8be690571e212a07c312f1102bbce927258cfc32"
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "modèle du moteur local des postes sans carte graphique (5.6.127), téléchargé à la demande"
         },
         {
           "name": "axiorhub.distribution",

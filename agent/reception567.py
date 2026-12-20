@@ -200,12 +200,19 @@ def webhook(desk,env,path):
     for entry in data.get('entry',[])[:10]:
         for change in entry.get('changes',[])[:10]:
             value=change.get('value') or {}
+            if change.get('field')=='smb_message_echoes':   # 5.6.127 (lot WA, coexistence) : messages envoyés depuis l'application du téléphone
+                if str((value.get('metadata') or {}).get('phone_number_id'))!=str(cfg.get('whatsapp_phone_number_id')):raise Stop('numero_whatsapp_non_autorise')
+                from .whatsapp_business56127 import recevoir as _wab56127e
+                _wab56127e(desk,value,'smb_message_echoes');continue
             if change.get('field')!='messages':continue
             if str((value.get('metadata') or {}).get('phone_number_id'))!=str(cfg.get('whatsapp_phone_number_id')):raise Stop('numero_whatsapp_non_autorise')
             messages=value.get('messages') or []
             if len(messages)>20:raise Stop('lot_accueil_trop_grand')
+            from .whatsapp_business56127 import recevoir as _wab56127
+            _wab56127(desk,value)   # 5.6.127 (lot WA, voie 2) : fils par client, médias, statuts des réponses (si activé)
             for message in messages:
                 text=str((message.get('text') or {}).get('body') or '') if message.get('type')=='text' else 'Message non textuel reçu. À consulter dans WhatsApp Business ; aucun média téléchargé par AxiorHub.'
+                if not message.get('from'):count+=1;continue   # client connu seulement par son identifiant Meta : fil WhatsApp Business, pas de tâche d'accueil
                 _record(desk,'whatsapp',str(message.get('id') or ''),str(message.get('from') or ''),text);count+=1
     return _reply('application/json',json.dumps({'received':count,'external_messages_sent':0}))
 

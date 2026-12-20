@@ -349,6 +349,11 @@ class Tab:
         return str(value.get('url') or ''), str(value.get('title') or '')
 
     def plan(self):
+        from .texte_cache56127 import SCRIPT as _cache56127   # 5.6.127 (lot NS) : texte invisible retiré de l'arbre avant la lecture
+        try:
+            self.texte_cache = self.evaluate(_cache56127, timeout=10) or {}
+        except Exception:   # noqa: BLE001 — page qui refuse le script : lecture inchangée, le bouclier reste en place
+            self.texte_cache = {}
         nodes = self.cdp.send('Accessibility.getFullAXTree', {}, session=self.session, timeout=30).get('nodes', [])
         return nav.outline(nodes, self.refs)
 
@@ -1450,6 +1455,9 @@ class Manager:
                         continue
                     with N.barriere(s, epoch, desk):
                         plan, _count = tab.plan() if etat_page == 'ok' else (PAGES_SANS_LECTURE[etat_page], 0)
+                        from .texte_cache56127 import phrase as _cache56127
+                        if etat_page == 'ok' and _cache56127(getattr(tab, 'texte_cache', None)):
+                            s.note('Alerte', _cache56127(tab.texte_cache))   # 5.6.127 (lot NS) : signalé, jamais montré
                         apres, _ = tab.info()
                         if apres != url:                         # la page a changé pendant la lecture : plan jeté, nouvelle observation
                             continue

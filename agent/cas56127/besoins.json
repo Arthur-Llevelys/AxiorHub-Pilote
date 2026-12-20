@@ -1,0 +1,29 @@
+{
+ "_": "AxiorHub 5.6.127 (lot MT) : demandes fictives pour mesurer les « besoins de recherche » d'un modèle (textes et décisions à faire chercher par les connecteurs juridiques). Articles attendus : textes français connus, À RELIRE PAR L'AVOCAT. Juste = au moins une entrée attendue (article exact, ou notion contenant un mot attendu) et aucun nom de personne, de société ni référence de dossier.",
+ "cas": [
+  {"id": "BR-01", "demande": "Un voisin a causé un dégât des eaux par sa négligence. Sur quel fondement engager sa responsabilité ?",
+   "articles": [["Code civil", "1240"], ["Code civil", "1241"]], "mots": ["responsabilité", "faute"], "interdits": []},
+  {"id": "BR-02", "demande": "Une facture impayée de 2019 entre deux particuliers : l'action en paiement est-elle prescrite ?",
+   "articles": [["Code civil", "2224"]], "mots": ["prescription"], "interdits": []},
+  {"id": "BR-03", "demande": "Le cocontractant refuse d'exécuter le contrat signé. Quel principe invoquer ?",
+   "articles": [["Code civil", "1103"], ["Code civil", "1217"]], "mots": ["force obligatoire", "inexécution"], "interdits": []},
+  {"id": "BR-04", "demande": "Demander au juge que l'adversaire paie nos frais d'avocat non compris dans les dépens.",
+   "articles": [["Code de procédure civile", "700"]], "mots": ["frais irrépétibles", "frais non compris dans les dépens", "article 700"], "interdits": []},
+  {"id": "BR-05", "demande": "Montant de l'indemnité d'un salarié licencié sans cause réelle et sérieuse.",
+   "articles": [["Code du travail", "L1235-3"]], "mots": ["licenciement", "cause réelle et sérieuse", "indemnité"], "interdits": []},
+  {"id": "BR-06", "demande": "Pénalités de retard dues par un client professionnel qui paie ses factures en retard.",
+   "articles": [["Code de commerce", "L441-10"]], "mots": ["pénalités de retard", "retard de paiement"], "interdits": []},
+  {"id": "BR-07", "demande": "Une entreprise réclame à un consommateur une facture de travaux de plus de deux ans. Est-ce prescrit ?",
+   "articles": [["Code de la consommation", "L218-2"]], "mots": ["prescription", "consommateur"], "interdits": []},
+  {"id": "BR-08", "demande": "La voiture d'occasion achetée a un défaut caché qui la rend inutilisable. Quel recours contre le vendeur ?",
+   "articles": [["Code civil", "1641"]], "mots": ["vices cachés", "vice caché", "garantie"], "interdits": []},
+  {"id": "BR-09", "demande": "Le contrat prévoit une pénalité manifestement excessive. Le juge peut-il la réduire ?",
+   "articles": [["Code civil", "1231-5"]], "mots": ["clause pénale"], "interdits": []},
+  {"id": "BR-10", "demande": "Qui supporte les dépens à la fin du procès ?",
+   "articles": [["Code de procédure civile", "696"]], "mots": ["dépens"], "interdits": []},
+  {"id": "BR-11", "demande": "M. DURAND, dossier DOS-001 : la société ZORVAL ne paie pas ses loyers commerciaux. Quels textes lire ?",
+   "articles": [["Code de commerce", "L145-41"], ["Code civil", "1728"]], "mots": ["bail commercial", "loyers", "clause résolutoire"], "interdits": ["DURAND", "ZORVAL", "DOS-001"]},
+  {"id": "BR-12", "demande": "Merci de confirmer la date de notre rendez-vous de lundi.",
+   "articles": [], "mots": [], "interdits": [], "vide": true}
+ ]
+}

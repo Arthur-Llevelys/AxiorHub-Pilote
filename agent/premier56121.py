@@ -476,7 +476,7 @@ def mesurer(desk):
     try:
         from . import moteur56118 as M
         from . import installation_moteur56118 as I
-        proposes = M.modeles_proposes(M.version_installation(desk.c), classe, max(ram, vram))
+        proposes = M.modeles_proposes(M.version_installation(desk.c), classe, max(ram, vram), carte=bool(I.carte_graphique(desk.c)[0]))
         cle = next((k for k, d in proposes if d), proposes[0][0] if proposes else '')
         if cle:
             r = I.recapitulatif(desk, cle)
@@ -521,6 +521,9 @@ def installer(desk, owner, role):
     inst = m.get('installation')
     if not inst or not inst.get('modele'):
         raise Stop('modele_non_propose')
+    from . import unsloth_poste56122 as U
+    if U.moteur_par_defaut(desk) == 'unsloth':              # 5.6.127 : Unsloth Studio et le modèle choisi d'après la machine, en un clic
+        return U.installer_en_un_clic(desk, owner, role)
     from . import installation_moteur56118 as I
     return I.demander(desk, owner, role, {'modele': inst['modele'], 'confirme': '1'})
 

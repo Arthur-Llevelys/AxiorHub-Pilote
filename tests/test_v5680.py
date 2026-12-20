@@ -351,7 +351,11 @@ class Interface(unittest.TestCase):
 
     def test_modele_garde_charge(self):
         source = (ROOT / 'agent' / 'model.py').read_text(encoding='utf-8')
-        self.assertIn("req['keep_alive']=self.cfg.get('keep_alive','30m')", source)
+        # 5.6.127 (lot RP) : le modèle reste chargé ; sans durée propre à la fonction, la mémoire est rendue après le délai réglé
+        # (« Ce que fait l'IA », 15 min par défaut, de 2 à 240 min) au lieu d'un délai fixe de 30 min
+        self.assertIn("req['keep_alive']=self.cfg.get('keep_alive') or _garde56127(self.cfg.get('state_dir'))", source)
+        from agent import repartiteur56127
+        self.assertEqual(repartiteur56127.DEFAUTS['liberer_min'], 15)
 
     def test_consignes_de_repli_annoncees(self):
         out = rp.fallback_answer({'state_dir': self._dir()}, '', 'question sans résultat')

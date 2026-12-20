@@ -166,6 +166,7 @@ BUNDLE += ('v56121-signature.css',)   # 5.6.121 (lot SG) : page « Signature él
 BUNDLE += ('v56121-facturation.css',)   # 5.6.121 (lot FA) : onglet « Facturation » du dossier, cartes « Facture prête à relire », barème des diligences, Pilotage et banque ; avant v56112.css
 BUNDLE += ('v56121-espace-client.css',)   # 5.6.121 (lot EC2) : espace client — poste sans serveur (pas de BitTorrent, alternatives), accusés de réception, projets d'avancement, questionnaire d'accueil (fiche du dossier) ; avant v56112.css
 BUNDLE += ('v56123-agenda.css',)   # 5.6.123 : glisser-déplacer dans l'agenda (avant v56112, Épuré et Façon Apple)
+BUNDLE += ('v56127-messagerie.css',)   # 5.6.127 (lot MC) : plein écran, aperçu à droite, chronomètre, état S/MIME (avant v56112, Épuré et Façon Apple)
 BUNDLE += ('v56112.css',)   # 5.6.112 : survol lisible des onglets du contenu ; page « Conversations IA » et onglet du dossier (Open WebUI dans un cadre)
 BUNDLE += ('v56113-epure.css',)   # 5.6.113 (lot 7) : style « Épuré » (Inter, gris neutres, boutons noir et blanc), tout sous :root[data-style=epure] ; en dernier
 BUNDLE += ('v56123-apple.css',)   # 5.6.123 : style « Façon Apple », tout sous :root[data-apple][data-style=epure] ; après Épuré, qu'il complète

@@ -287,6 +287,12 @@ def _ia(desk, auth, prefix, env, cap):
         body += _section(_conduite122(desk, prefix, _actor122hn(env)[1]))
     except Exception:   # noqa: BLE001 — la section IA s'affiche toujours
         pass
+    try:   # 5.6.127 (lot RP) : « Ce que fait l'IA » — demandes de l'avocat d'abord, travaux lourds à la nuit ou aux temps morts, mémoire rendue
+        from .repartiteur56127 import section_html as _repartiteur127
+        from .web567 import actor as _actor127rp
+        body += _section(_repartiteur127(desk, prefix, _actor127rp(env)[1]))
+    except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
+        body += _section('<section class="ax-card" id="repartiteur56127"><h2>Ce que fait l’IA</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
     try:   # 5.6.67 (point 6) : répartition recommandée et banc d'essai sur les cas du cabinet
         from .modeles5667 import html as _models_html
         from .web567 import actor as _actor67
@@ -747,6 +753,16 @@ def _messagerie(desk, auth, prefix, env, cap):
         body += _section(_rd121(desk, prefix, *_actor70(env)))
     except Exception:   # noqa: BLE001 — la rubrique reste utilisable ; l'absence est dite
         body += _section('<section class="ax-card" id="redaction56121"><h2>Rédaction en direct des réponses</h2><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>')
+    for _mc127 in ('smime56127', 'sieve56127', 'chrono_diligences56127', 'whatsapp_business56127'):   # 5.6.127 (lot MC) : S/MIME, absence et règles Sieve, chronomètre
+        try:
+            import importlib as _imp127
+            _m127 = _imp127.import_module('.' + _mc127, __package__)
+            _owner127, _role127 = _actor70(env)
+            _html127 = _m127.section_html(desk, prefix, _owner127, _role127) if _mc127 == 'chrono_diligences56127' else _m127.section_html(desk, prefix, _role127)
+            if _html127:
+                body += _section(_html127)
+        except Exception:   # noqa: BLE001 — la rubrique reste utilisable
+            pass
     # 5.6.115 (E1, E3) : « Pourquoi peu de brouillons ? » (7 jours) et l'état des sources d'À relire, retirés de la page À relire
     from .web520 import mail_pipeline_html as _pipeline115
     from .relecture56100 import etat_sources_html as _sources115
@@ -803,7 +819,17 @@ def _demarrage(desk, auth, prefix, env, cap):   # 5.6.89 : assistant de démarra
     from .web567 import actor as _actor106
     from .socle56122 import section_html as _socle122   # 5.6.122 (AD5, AD6) : socle et fonctions à activer, maturité de chacune
     from .desactivees56123 import section_html as _desactivees123   # 5.6.123 : tableau « Fonctions désactivées »
-    return (_section(_logo106(desk, prefix, _actor106(env)[1])) + _socle122(desk.c, prefix, _actor106(env)[1]) +
+    try:   # 5.6.127 (lot QF) : « Maturité des fonctions » — qualification en conditions réelles, avec l'avocat
+        from .qualification_reelle56127 import section_html as _qf127
+        _maturite127 = _qf127(desk, prefix, _actor106(env)[1])
+    except Exception:   # noqa: BLE001 — la page s'affiche toujours
+        _maturite127 = ''
+    try:   # 5.6.127 (lot MO) : « Objectifs mesurés » — trois objectifs du 15 décembre, mesurés sur des dossiers fictifs, jamais affirmés
+        from .objectifs56127 import section_html as _mo127
+        _maturite127 += _mo127(desk, prefix, _actor106(env)[1])
+    except Exception:   # noqa: BLE001 — la page s'affiche toujours
+        pass
+    return (_section(_logo106(desk, prefix, _actor106(env)[1])) + _socle122(desk.c, prefix, _actor106(env)[1]) + _maturite127 +
             _desactivees123(desk, prefix, *_actor106(env)) +
             _section(settings_html(desk, auth, prefix, env)))
 

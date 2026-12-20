@@ -54,9 +54,26 @@ def transport_openai(adresse, modele, cle=''):
         d = http.json('POST', '/v1/chat/completions', req)
         choix = (d.get('choices') or [{}])[0]
         if choix.get('finish_reason') in ('length', 'max_tokens'):
+            from agent.consignes56127 import boucle    # 5.6.127 : comme le produit, une reprise avec pénalité de répétition après une boucle
+            if boucle((choix.get('message') or {}).get('content')):
+                d = http.json('POST', '/v1/chat/completions', dict(req, repeat_penalty=1.15, repeat_last_n=64))
+                choix = (d.get('choices') or [{}])[0]
+        if choix.get('finish_reason') in ('length', 'max_tokens'):
             raise Stop('generation_ia_incomplete')
-        return str((choix.get('message') or {}).get('content') or '')
+        texte = str((choix.get('message') or {}).get('content') or '')
+        from agent.consignes56127 import avec_rappel_ecriture, ecriture_etrangere, retirer_ecriture_etrangere
+        if ecriture_etrangere(texte, messages):        # 5.6.127 : comme le produit, une reprise avec un rappel, puis caractères retirés
+            ECRITURES.append(texte[:200])
+            d = http.json('POST', '/v1/chat/completions', dict(req, messages=avec_rappel_ecriture(messages)))
+            choix = (d.get('choices') or [{}])[0]
+            if choix.get('finish_reason') not in ('length', 'max_tokens'):
+                texte = str((choix.get('message') or {}).get('content') or '') or texte
+            texte = retirer_ecriture_etrangere(texte, messages)
+        return texte
     return appeler
+
+
+ECRITURES = []     # réponses où une écriture étrangère a été repérée (compte rendu de la mesure)
 
 
 def selection(jeu, taches=None, categories=None):
@@ -112,17 +129,20 @@ def main(argv=None, appeler=None):
     def progres(i, n):
         print('  %d / %d' % (i, n), end='\r', flush=True)
     try:
-        mesure = Q.mesurer(cas, appeler, o.fenetre, '', progres=progres)
+        mesure = Q.mesurer(cas, appeler, o.fenetre, '', progres=progres, modele=o.modele)
     except Stop as ex:
         print('\nMesure interrompue : %s' % ex, file=sys.stderr)
         return 1
     print()
     print(resume(mesure))
+    if ECRITURES:
+        print('Écriture étrangère repérée et reprise : %d réponse(s).' % len(ECRITURES))
     if o.sortie:
         profil = {'modele': o.modele, 'moteur': o.moteur, 'moteur_libelle': Q.MOTEURS[o.moteur], 'machine': Q._machine(), 'fenetre': o.fenetre,
                   'contexte_teste': max([t['jetons_max_testes'] for t in mesure['taches'].values()] or [0]), 'taches': mesure['taches'],
                   'limites': mesure['limites'], 'le': datetime.now(timezone.utc).replace(microsecond=0).isoformat(), 'seuil': Q.SEUIL,
-                  'jeu': {'version': jeu['version'], 'empreinte': jeu['empreinte'], 'nombre': len(cas)}}
+                  'jeu': {'version': jeu['version'], 'empreinte': jeu['empreinte'], 'nombre': len(cas)},
+                  'ecritures_etrangeres': ECRITURES}
         Path(o.sortie).write_text(json.dumps({'profil': profil, 'cas': mesure['cas']}, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
         print('Rapport : %s' % o.sortie)
     return 0

@@ -583,6 +583,8 @@ def build_detail(desk, data, acteur=None):
     msg['X-AxiorHub-Origine'] = ORIGIN
     stamp = datetime.now(timezone.utc).isoformat()
     msg['X-AxiorHub-Compose'] = stamp
+    if str(data.get('smime') or '') in ('aucun', 'signer', 'signer_chiffrer'):   # 5.6.127 (lot MC, D5) : choix « Sécurité » de la rédaction
+        msg['X-AxiorHub-SMIME'] = str(data['smime'])
     source = None
     if mode in ('repondre', 'repondre_tous', 'transferer') and data.get('source_uid'):
         box = _open(desk)

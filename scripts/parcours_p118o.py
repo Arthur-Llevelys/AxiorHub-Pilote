@@ -198,6 +198,11 @@ def p118o_conclusions(banc, s):
             p.wait_for_selector('#ws-ai-current .r118-carte form.r118-questions fieldset', timeout=20000)
             p.wait_for_timeout(600)
             texte = _texte(p)
+            for _essai in range(40):        # 5.6.127 : carte redessinée pendant la lecture (texte vide sur GitHub) : relue jusqu'à 10 s
+                if texte.strip() and p.locator('#ws-ai-current .r118-carte form.r118-questions fieldset').count():
+                    break
+                p.wait_for_timeout(250)
+                texte = _texte(p)
             if premieres is None or 'Pièce n° 4' in texte:
                 verifier('Questions à trancher' in texte and 'Indispensable pour cette étape' in texte, 'questions non regroupées : %r' % texte[:600])
                 if 'Pièce n° 4' in texte:

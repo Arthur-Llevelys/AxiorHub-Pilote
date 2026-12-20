@@ -550,15 +550,25 @@ def register_connection(conn):
 
 
 def interruptible(call, cfg=None, poll=POLL_SECONDS):
-    """Exécute ``call()`` (un appel HTTP au modèle) en surveillant l'arrêt. Hors d'un travail : appel direct après contrôle de pause."""
+    """Exécute ``call()`` (un appel HTTP au modèle) en surveillant l'arrêt. Hors d'un travail : appel direct après contrôle de pause.
+    5.6.127 (lot RP) : chaque appel est noté par le répartiteur (demande de l'avocat, ou étape de fond mesurée pour estimer l'attente)."""
     before_model_call(cfg)
+    from . import repartiteur56127 as _rp
+    job = current_job()
+    _debut = _rp.debut_appel(job, cfg)
+    try:
+        return _interruptible(call, cfg, poll, job)
+    finally:
+        _rp.fin_appel(job, cfg, _debut)
+
+
+def _interruptible(call, cfg, poll, job):
     emission = (cfg or {}).get('_emettre5689')
     if emission:
         emission()      # 5.6.89 : la pause vient d'être réévaluée : la réservation passe « émise » juste avant le réseau
     if (cfg or {}).get('_echange56118'):
         from .echanges56118 import emission as _commence56118
         _commence56118(cfg)   # 5.6.118 (lot I, I2) : l'échange de la mission passe « commencé » au même instant
-    job = current_job()
     if not job or not job.get('job_id'):
         return call()
     box, slot = {}, _Slot()

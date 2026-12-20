@@ -16,13 +16,13 @@ jobs:
       run:
         working-directory: nextcloud-app/axiorhub_pilote
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
       - name: Dépendances verrouillées et construction de production
         run: npm ci && npm run build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: axiorhub-pilote-js
           path: nextcloud-app/axiorhub_pilote/js
@@ -59,10 +59,10 @@ jobs:
           tools: phpunit
       - name: Serveur Nextcloud ${{ matrix.server }}
         run: git clone --depth 1 --recurse-submodules --shallow-submodules -b ${{ matrix.server }} https://github.com/nextcloud/server.git server
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: server/apps-extra/axiorhub-src
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: axiorhub-pilote-js
           path: server/apps-extra/axiorhub-src/nextcloud-app/axiorhub_pilote/js

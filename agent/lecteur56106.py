@@ -791,7 +791,14 @@ def garder(desk, acteur, box, args):
 
 
 def _dossier_reconnu(desk, acteur, mail):
-    """Dossier rattaché ou proposé (classement manuel, rapport de l'agent, proposition) s'il est visible de l'acteur ; sinon None."""
+    """Dossier rattaché ou proposé (classement manuel, rapport de l'agent, proposition) s'il est visible de l'acteur ; sinon None.
+    5.6.127 (lot RC) : mêmes règles que « Classer automatiquement » (fil, correspondant, référence, numéro RG, proposition), avec la
+    confiance, les dossiers possibles et l'état « déjà rattaché » ; la proposition seule reste le repli."""
+    try:
+        from .rattachement56127 import proposer as _proposer56127
+        return _proposer56127(desk, acteur, mail)
+    except Exception:   # noqa: BLE001 — règles indisponibles : proposition historique ci-dessous
+        pass
     from . import boite5625
     from .acces_courriel56100 import masques
     from .common import load_matters, matter_display
@@ -834,6 +841,17 @@ def _pieces(msg, cfg=None):
     return pieces_du_lecteur(msg, cfg)
 
 
+def _smime56127(desk, box, folder, mail, ref):
+    """5.6.127 (lot MC, D5) : état S/MIME d'un courriel signé ou chiffré, vérifié sur ses octets exacts (relus seulement dans ce cas)."""
+    if mail.msg.get_content_type() not in ('multipart/signed', 'application/pkcs7-mime', 'application/x-pkcs7-mime'):
+        return {'etat': 'non_signe', 'libelle': 'Non signé'}
+    try:
+        from .smime56127 import verifier
+        return verifier(desk, box.fetch_raw(folder, mail.uid, getattr(ref, 'uidvalidity', None) or None))
+    except Exception:   # noqa: BLE001 — l'affichage du courriel ne dépend jamais de la vérification
+        return {'etat': 'inconnu', 'libelle': 'Signature non vérifiable pour le moment'}
+
+
 def informations(desk, acteur, args, box=None):
     """Lecteur : ce que le premier affichage ne contient pas (partie HTML, images, texte masqué, en-têtes complets, pièces et leur
     aperçu, dossier reconnu, formulaires préremplis). Lecture seule."""
@@ -842,6 +860,7 @@ def informations(desk, acteur, args, box=None):
     box = box or _boite(desk)
     try:
         mail, ref, folder = lire(desk, acteur, box, args)
+        smime = _smime56127(desk, box, folder, mail, ref)
     finally:
         if own:
             _fermer(box)
@@ -869,7 +888,7 @@ def informations(desk, acteur, args, box=None):
             'affichage': 'html' if html and (preference == 'html' or lecture['corps_vide'] or not mail.text.strip()) else 'texte',
             'images_externes': stats['externes'], 'images_integrees': stats['integrees'], 'liens': stats.get('liens', 0),
             'texte_masque': masque, 'entetes': entetes, 'entetes_complets': len(entetes) == len(mail.msg.items()),
-            'pieces': _pieces(mail.msg, desk.c), 'dossier_reconnu': dossier, 'fil': bool(mail.mid),
+            'pieces': _pieces(mail.msg, desk.c), 'dossier_reconnu': dossier, 'fil': bool(mail.mid), 'smime': smime,
             'confidentiel': is_confidential(subject=mail.subject, text=mail.text[:4000]),
             'proposition': proposition(desk, acteur[0], mail, dossier), **lecture}
 
@@ -1916,7 +1935,8 @@ def tete_html(prefix, desk=None, owner='cabinet'):
         if not active(desk, owner):
             return ''
     return ('<script defer src="%s/static/v56106-lecteur.js"></script>'
-            '<script defer src="%s/static/v56109-pieces.js"></script>') % (e(prefix, quote=True), e(prefix, quote=True))   # 5.6.109 (lot L, F01) : classer une pièce ou un lot
+            '<script defer src="%s/static/v56109-pieces.js"></script>'
+            '<script defer src="%s/static/v56127-messagerie.js"></script>') % (e(prefix, quote=True), e(prefix, quote=True), e(prefix, quote=True))   # 5.6.127 (lot MC)   # 5.6.109 (lot L, F01) : classer une pièce ou un lot
 
 
 def _api_imap(env, desk, auth, prefix, route, args, method):

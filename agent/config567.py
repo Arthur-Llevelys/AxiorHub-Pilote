@@ -126,6 +126,7 @@ FIELDS = (
  ('reception.whatsapp_phone_number_id','Identifiant Meta du numéro Business','text','','Accueil administratif'),
  ('reception.whatsapp_app_secret_file','Secret de l’application Meta (signature)','secret','','Accueil administratif'),
  ('reception.whatsapp_verify_token_file','Jeton de vérification du webhook Meta','secret','','Accueil administratif'),
+ ('reception.whatsapp_access_token_file','Jeton d’accès permanent Meta (utilisateur système) : médias et réponses WhatsApp Business','secret','','Accueil administratif'),
  ('reception.retention_days','Conservation des messages entrants en jours (90 max.)','integer',30,'Accueil administratif'),
 )
 INDEX = {row[0]: row for row in FIELDS}

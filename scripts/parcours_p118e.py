@@ -204,6 +204,7 @@ def p118n_installation(banc, s):
     sortie = Path(banc.sortie)
     banc.config['moteur56118_version'] = 'poste'
     banc.config['moteur56118_plateforme'] = 'windows-x64'
+    banc.config['moteur56118_carte'] = 'autre'      # 5.6.127 : carte simulée (sinon Gemma 4 E2B est proposé sur une machine sans carte)
     private_json(banc.config_path, banc.config)
     nom = 'llama-b13023-bin-win-cpu-x64.zip'
     serveur = Serveur({nom: ARCHIVE_WINDOWS, 'Qwen3.5-9B-Q4_K_M.gguf': GGUF_FICTIF, 'mmproj-F16.gguf': VISION_FICTIVE})

@@ -332,6 +332,10 @@ def autoriser_route(role, method, name):
     parts = path[len(PREFIXE) + 1:].split('/')
     if parts == ['filtres']:                    # 5.6.101 (lot R, R05) : filtre mémorisé par personne (écriture par POST seulement)
         return method == 'POST'
+    if parts == ['notes-axiorhub']:             # 5.6.127 (lot NA) : écarter en lot les notes faites sur des notes d'AxiorHub (POST seulement)
+        return method == 'POST'
+    if parts == ['dates-douteuses']:            # 5.6.127 (lot AP) : retirer de l'agenda les dates douteuses cochées (POST seulement)
+        return method == 'POST'
     if not IDENT.fullmatch(parts[0]) or len(parts) > 2:
         return False
     if method in ('GET', 'HEAD'):
@@ -1490,6 +1494,12 @@ def repondre(env, desk, auth, prefix, name, args, method):
         if reste == 'filtres':                 # 5.6.101 (lot R, R05) : filtre mémorisé pour la personne
             from .relecture56101 import memoriser_filtre
             return _sortie(memoriser_filtre(desk, a, data))
+        if reste == 'notes-axiorhub':          # 5.6.127 (lot NA)
+            from .delta56100 import ecarter_productions
+            return _sortie(ecarter_productions(desk, (a.compte, a.role), data))
+        if reste == 'dates-douteuses':         # 5.6.127 (lot AP)
+            from .agenda_douteuses56127 import retirer
+            return _sortie(retirer(desk, (a.compte, a.role), data))
         return _sortie(commande(desk, a, ident, sous, data))
     except Refus as ex:
         code = ex.code.split(':')[0]
@@ -1602,6 +1612,48 @@ def _conflits(desk, prefix):
         return ''
 
 
+def _notes_axiorhub(desk, prefix, a):
+    """5.6.127 (lot NA) : notes de l'IA faites sur des notes d'AxiorHub (avant la 5.6.127, une note interne déposée dans un dossier était
+    relue comme des écritures reçues) : bandeau et bouton « Les écarter » (geste exprès, rien n'est supprimé), seulement s'il y en a."""
+    try:
+        if a.role not in ('administrateur', 'avocat'):
+            return ''
+        from .delta56100 import compter_productions
+        n = compter_productions(desk)
+    except Exception:   # noqa: BLE001 — bandeau indisponible : la relecture reste utilisable
+        return ''
+    if not n:
+        return ''
+    return ('<p class="ax-alert ax127-notes" role="status" data-ax127-notes>%d note(s) de l’IA portent sur des notes internes d’AxiorHub, '
+            'et non sur des écritures reçues (défaut corrigé en 5.6.127). '
+            '<button type="button" class="ax-btn ghost" data-ax127-ecarter>Les écarter</button> <small>Rien n’est supprimé : '
+            'elles passent à « Écarté ».</small></p>') % n
+
+
+def _dates_douteuses(desk, prefix, a):
+    """5.6.127 (lot AP) : dates inscrites ou proposées à l'agenda avant le correctif, depuis une note d'AxiorHub, des écritures ou un
+    bordereau pris pour un avis, ou deux dates de même nature. Liste à cocher ; « Retirer de l'agenda » après confirmation."""
+    try:
+        if a.role not in ('administrateur', 'avocat'):
+            return ''
+        from .agenda_douteuses56127 import lister
+        items = lister(desk)
+    except Exception:   # noqa: BLE001 — section indisponible : la relecture reste utilisable
+        return ''
+    if not items:
+        return ''
+    lignes = ''.join(
+        '<li><label><input type="checkbox" value="%s" data-ax127-date checked> <strong>%s%s</strong> — %s <small>(%s ; source : %s ; %s)</small>'
+        '</label></li>' % (e(i['id'], quote=True), e(i['date']), (' à ' + e(i['time'])) if i['time'] else '', e(i['titre']), e(i['etat_libelle']),
+                           e(i['source']), e(i['motif_libelle'])) for i in items[:200])
+    return ('<details class="ax-alert ax127-dates" data-ax127-dates><summary>%d date(s) à vérifier dans l’agenda : inscrites ou proposées avant '
+            'la 5.6.127 depuis une note d’AxiorHub, des écritures ou un bordereau, ou en double</summary>'
+            '<p>Vérifiez chaque date sur l’original. Les dates cochées seront retirées : une proposition en attente est écartée ; un '
+            'événement créé par AxiorHub est retiré de l’agenda Nextcloud (il reste dans la corbeille de l’agenda). Un événement que vous '
+            'avez créé vous-même n’est jamais touché.</p><ul>%s</ul>'
+            '<button type="button" class="ax-btn ghost" data-ax127-retirer>Retirer de l’agenda les dates cochées</button></details>') % (len(items), lignes)
+
+
 def _diagnostic(desk, prefix):
     """Détail replié de l'en-tête (détail technique, 5.6.115) : lien vers la messagerie (diagnostic des brouillons)."""
     out = ''
@@ -1700,7 +1752,7 @@ def page_html(desk, prefix, acteur, args):
         e(source, quote=True), e(q, quote=True), e(data.get('curseur') or '', quote=True), e(item, quote=True),
         ('%d' % total) if isinstance(total, int) else '…', filtres, e(prefix, quote=True), e(source, quote=True), e(q, quote=True),
         e(_etat_local_texte((data.get('sources') or {}).get('local') or {})), _diagnostic(desk, prefix),
-        ('<p class="ax-alert" role="alert">%s</p>' % e(erreur)) if erreur else '', _conflits(desk, prefix) + _situation120(desk, prefix, a), lignes,
+        ('<p class="ax-alert" role="alert">%s</p>' % e(erreur)) if erreur else '', _conflits(desk, prefix) + _notes_axiorhub(desk, prefix, a) + _dates_douteuses(desk, prefix, a) + _situation120(desk, prefix, a), lignes,
         ' hidden' if lignes or source not in ('proposition', 'document', 'note_ia') else '', '' if data.get('curseur') else ' hidden', lecteur)
 
 

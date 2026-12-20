@@ -561,6 +561,43 @@
     }
     piecesAfficher(m.attachments || []);
 
+    // 5.6.127 (lot RC) : « Rattacher à … ? » avec la raison ; deux dossiers possibles : l'avocat choisit ; rien sans clic
+    function rattachement(p) {
+      var zone = el('p', { 'class': 'lx56106-meta lx56127-rattachement', role: 'status' });
+      if (!p || (!p.id && !(p.candidats || []).length)) { zone.textContent = 'Dossier : à choisir'; return zone; }
+      if (p.rattache) { zone.textContent = 'Dossier : ' + p.label + ' (rattaché)'; return zone; }
+      function confirmer(id, label, bouton) {
+        bouton.disabled = true;
+        var o = new Uint8Array(12); window.crypto.getRandomValues(o);
+        var cle = 'rc127-' + Array.prototype.map.call(o, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+        fetch(prefix + '/api440/m56127/rattachement/confirmer', { method: 'POST', credentials: 'same-origin', cache: 'no-store',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf, 'Accept': 'application/json' },
+          body: JSON.stringify(Object.assign({}, ref, { matter: id, cle: cle, motif: p.motif || '' })) })
+          .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
+          .then(function (x) {
+            if (!x.ok) { bouton.disabled = false; toast(x.j.message || 'Rattachement non confirmé.', true); return; }
+            zone.textContent = 'Dossier : ' + label + ' (rattaché)';
+            if (info) info.dossier_reconnu = { id: id, label: label, motif: 'rattaché', rattache: true, candidats: [] };
+          }).catch(function () { bouton.disabled = false; toast('Rattachement non confirmé : connexion interrompue.', true); });
+      }
+      function bouton(id, label, texte) {
+        var b = el('button', { type: 'button', 'class': 'ax-btn ghost', text: texte });
+        b.addEventListener('click', function () { confirmer(id, label, b); });
+        return b;
+      }
+      var autres = (p.candidats || []).filter(function (c) { return c.id !== p.id; });
+      if (p.id && p.confiance === 'sure') {
+        zone.appendChild(document.createTextNode('Rattacher à ' + p.label + ' ? (' + p.motif + ') '));
+        zone.appendChild(bouton(p.id, p.label, 'Rattacher'));
+      } else if (p.id) {
+        zone.appendChild(document.createTextNode('Dossier probable : ' + p.label + ' (' + p.motif + ') '));
+        zone.appendChild(bouton(p.id, p.label, 'Rattacher à ce dossier'));
+      } else {
+        zone.appendChild(document.createTextNode('Plusieurs dossiers possibles (' + (p.motif || 'à choisir') + ') : '));
+      }
+      autres.forEach(function (c) { zone.appendChild(document.createTextNode(' ')); zone.appendChild(bouton(c.id, c.label, c.label)); });
+      return zone;
+    }
     api(R + 'courriel?' + qs(ref)).then(function (d) {
       if (!bloc.isConnected) return;                          // un autre courriel a été ouvert entre-temps
       info = d;
@@ -569,8 +606,7 @@
         'Texte masqué par la mise en forme, retiré de l’affichage : ' + d.texte_masque + '.', !!d.texte_masque_ia), zoneImages);
       if (d.tronque || d.pieces_non_lues) bandeaux.insertBefore(lecturePartielle(d), zoneImages);   // 5.6.116 (C1)
       if (d.confidentiel) tete.querySelector('h2').appendChild(el('span', { 'class': 'lx56106-badge', text: 'confidentiel — usage interne' }));
-      if (d.dossier_reconnu) tete.appendChild(el('p', { 'class': 'lx56106-meta', text: 'Dossier : ' + d.dossier_reconnu.label + ' (' + d.dossier_reconnu.motif + ')' }));
-      else tete.appendChild(el('p', { 'class': 'lx56106-meta', text: 'Dossier : à choisir' }));   // 5.6.109 (F01) : choisi au classement
+      tete.appendChild(rattachement(d.dossier_reconnu));   // 5.6.127 (lot RC) : proposé dès l'ouverture, confirmé d'un clic, jamais en silence
       if (d.html) { bascule.hidden = false; montrer(d.affichage === 'html' ? 'html' : 'texte'); }
       piecesAfficher(d.pieces || []);
       lireClassement();
@@ -580,6 +616,8 @@
         entetes.hidden = false;
       }
       conversation.hidden = !d.fil;
+      // 5.6.127 (lot MC) : plein écran, aperçu à droite, état S/MIME, chronomètre (v56127-messagerie.js), une fois les pièces affichées
+      document.dispatchEvent(new CustomEvent('axh:courriel-ouvert', { detail: { bloc: bloc, tete: tete, ref: ref, info: d } }));
     }).catch(function (e) {
       if (!bloc.isConnected) return;
       bandeaux.appendChild(el('p', { 'class': 'lx56106-bandeau lx56106-alerte', role: 'alert', text: 'Affichage enrichi indisponible : ' + e.message }));

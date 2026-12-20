@@ -85,9 +85,14 @@ class E3Modeles(unittest.TestCase):
     def test_tableau_e3(self):
         self.assertEqual(M.modeles_proposes('poste', 'legere', 16), [('qwen3.5-9b', True)])
         self.assertEqual(M.modeles_proposes('poste', 'moyenne', 24), [('qwen3.5-9b', True)])
-        self.assertEqual(M.modeles_proposes('poste', 'moyenne', 64), [('qwen3.5-9b', True), ('qwen4-35b-a3b', False)])
-        self.assertEqual(M.modeles_proposes('serveur', 'moyenne', 64), [('qwen4-35b-a3b', True), ('qwen3.5-9b', False)])
+        # 5.6.127 (décision D2) : Gemma 4 26B proposé d'office au poste de 32 Go ou plus, Qwen3.5-9B en secours
+        self.assertEqual(M.modeles_proposes('poste', 'moyenne', 32), [('gemma4-26b-a4b', True), ('qwen3.5-9b', False), ('qwen4-35b-a3b', False)])
+        self.assertEqual(M.modeles_proposes('poste', 'moyenne', 64), [('gemma4-26b-a4b', True), ('qwen3.5-9b', False), ('qwen4-35b-a3b', False)])
+        self.assertEqual(M.modeles_proposes('serveur', 'moyenne', 64), [('qwen4-35b-a3b', True), ('gemma4-26b-a4b', False), ('qwen3.5-9b', False)])
         self.assertEqual(M.modeles_proposes('serveur', 'legere', 16), [('qwen3.5-9b', True)])       # ne tient pas : non proposé
+        # 5.6.127 : poste sans carte graphique → Gemma 4 E2B d'office (le serveur garde sa règle)
+        self.assertEqual(M.modeles_proposes('poste', 'moyenne', 64, carte=False), [('gemma4-e2b', True), ('qwen3.5-9b', False)])
+        self.assertEqual(M.modeles_proposes('serveur', 'moyenne', 64, carte=False)[0], ('qwen4-35b-a3b', True))
 
     def test_aucun_chiffre_de_performance(self):
         for m in M.MODELES.values():

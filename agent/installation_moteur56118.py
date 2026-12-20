@@ -78,7 +78,22 @@ ARCHIVES = {
                   'sha256': 'ce8e82f1ebbbc77b4759a9831294ec351f5986233cc302481d41c06ff29f27b4', 'libelle': 'macOS Intel'},
     'linux-x64': {'archive': 'llama-b13023-bin-ubuntu-x64.tar.gz', 'taille': 23802273,
                   'sha256': 'f5bdd1bd1d7eec4619564063e03dbfb6ed454bc504bd6f93d1ba49d69504c648', 'libelle': 'Linux x64 (essai)'},
+    # 5.6.127 (décision D1 de l'avocat, 19 décembre 2026) : la carte graphique est utilisée. AMD et Intel : Vulkan (une archive). NVIDIA :
+    # CUDA 12.4 (pilote NVIDIA récent ; deux archives : le moteur et les bibliothèques CUDA, extraites ensemble). Noms, tailles et sha256
+    # relevés le 2026-12-19 dans l'API GitHub de la publication b13023 (champ ``digest``).
+    'windows-x64-vulkan': {'archive': 'llama-b13023-bin-win-vulkan-x64.zip', 'taille': 38669462, 'suffixe': 'vulkan',
+                           'sha256': '9218ccb629623c4ce29e6ec4f0c41a49996c3d991d5342d42896de65f71fa21e',
+                           'libelle': 'Windows x64 (carte graphique AMD ou Intel : Vulkan)'},
+    'windows-x64-cuda': {'archive': 'llama-b13023-bin-win-cuda-12.4-x64.zip', 'taille': 375825095, 'suffixe': 'cuda',
+                         'sha256': '78a501b5dd5603aaa9228e50e91d18124e1ddd4f66525d9f7743e22cba670296',
+                         'libelle': 'Windows x64 (carte graphique NVIDIA : CUDA 12.4)',
+                         'complement': {'archive': 'cudart-llama-bin-win-cuda-12.4-x64.zip', 'taille': 391443627,
+                                        'sha256': '8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6'}},
+    'linux-x64-vulkan': {'archive': 'llama-b13023-bin-ubuntu-vulkan-x64.tar.gz', 'taille': 36582686, 'suffixe': 'vulkan',
+                         'sha256': 'b798b2289dd9c1e9647a8749f37e5f92f224916fd1d82fa24160bcd0936e35f9',
+                         'libelle': 'Linux x64 (carte graphique : Vulkan)'},
 }
+VRAM_MIN_GO = 4      # en dessous (puce graphique intégrée) : moteur sur le processeur
 # Modèles GGUF : dépôt, révision (commit), fichiers (chemin dans le dépôt, taille, sha256 ``lfs.oid``, rôle) relevés le 2026-12-06.
 GGUF = {
     'qwen3.5-9b': {'nom': 'Qwen3.5-9B', 'depot': 'unsloth/Qwen3.5-9B-GGUF', 'revision': '3885219b6810b007914f3a7950a8d1b469d598a5',
@@ -94,6 +109,24 @@ GGUF = {
                                    ('UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf', 11520258240,
                                     '419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4', 'table engram (IQ4_NL)')),
                       'vision': ('mmproj-F16.gguf', 899283200, '3805de49141d2695d7d399ec67766b9f9d9b5f7b00050c1f3e78b3793be77ac6')},
+    # 5.6.127 (décision D2 de l'avocat, 19 décembre 2026) : modèle par défaut du poste standard (carte de 8 Go, 32 Go de mémoire vive).
+    # Révision, taille et sha256 (``lfs.oid``) relevés le 2026-12-19 dans l'API Hugging Face ``tree/<révision>`` ; fichier téléchargé
+    # et empreinte vérifiée le même jour. Gemma 4 lu par llama.cpp depuis avril 2026 (b13023 le contient). Options mesurées au cabinet :
+    # experts sur le processeur (``--n-cpu-moe 22`` : moins de 8 Go de carte), réflexion coupée (sinon sortie JSON incomplète).
+    'gemma4-26b-a4b': {'nom': 'Gemma 4 26B A4B', 'depot': 'unsloth/gemma-4-26B-A4B-it-GGUF', 'revision': 'c099eb48e663fd284577b04978a94ffccb261841',
+                       'alias': 'gemma-4-26B-A4B-it-UD-Q4_K_XL', 'quantification': 'UD-Q4_K_XL', 'contexte': 16384,
+                       'options': ('-ngl', '99', '--n-cpu-moe', '22', '-fa', 'on', '--jinja', '--chat-template-kwargs', '{"enable_thinking":false}'),
+                       'fichiers': (('gemma-4-26B-A4B-it-UD-Q4_K_XL.gguf', 17010980576,
+                                     'ef728c8e0c337fd1067b947af006e38a9ef2419e56feced4fd29b4bf0636e30c', 'modèle'),),
+                       'vision': ('mmproj-F16.gguf', 1193058784, '418a6d8723067cd712235facbbc5cba6c8fbbd413fc1292d2aace5a027d5a42f')},
+    # 5.6.127 (demande de l'avocat du 19 décembre 2026) : modèle des postes SANS carte graphique (gemma4:e2b). Révision, taille et sha256
+    # relevés le 2026-12-19 dans l'API Hugging Face, fichier téléchargé et empreinte vérifiée ; mesuré au cabinet sur le processeur seul.
+    'gemma4-e2b': {'nom': 'Gemma 4 E2B', 'depot': 'unsloth/gemma-4-E2B-it-GGUF', 'revision': '0314792d7f1f7e229411f620751375812bb9faf2',
+                   'alias': 'gemma-4-E2B-it-UD-Q4_K_XL', 'quantification': 'UD-Q4_K_XL', 'contexte': 16384,
+                   'options': ('--jinja', '--chat-template-kwargs', '{"enable_thinking":false}'),
+                   'fichiers': (('gemma-4-E2B-it-UD-Q4_K_XL.gguf', 3184496736,
+                                 'b52f438017efaec5debf1c0d8be690571e212a07c312f1102bbce927258cfc32', 'modèle'),),
+                   'vision': ('mmproj-F16.gguf', 985654080, '140be8d7849741f88c50757d529b84373ee8e27052cc2236855b537f4a8215fa')},
 }
 # Index de recherche : modèle d'embeddings officiel de Qwen (Unsloth n'en publie pas), relevé le 2026-12-06 dans l'API Hugging Face
 # ``https://huggingface.co/api/models/Qwen/Qwen3-Embedding-0.6B-GGUF/tree/<révision>`` (taille et ``lfs.oid``). Dimension 1024.
@@ -103,7 +136,7 @@ GGUF_EMBEDDINGS = {'nom': 'Qwen3-Embedding-0.6B', 'depot': 'Qwen/Qwen3-Embedding
 DEBITS = ((12.5e6, '100 Mbit/s'), (2.5e6, '20 Mbit/s'))       # durée estimée à deux débits (aucune mesure de la connexion)
 MARGE = 1_000_000_000
 EXTRACTION_FACTEUR = 4                                          # place de l'archive décompressée (estimation prudente)
-PLAFOND_EXTRACTION = 1_500_000_000
+PLAFOND_EXTRACTION = 3_000_000_000      # 5.6.127 : archives CUDA de NVIDIA (moteur + bibliothèques) plus lourdes
 MAX_MEMBRES = 5000
 BLOC = 1 << 20
 BINAIRES = ('llama-server', 'llama-server.exe')
@@ -181,12 +214,44 @@ def plateforme(config=None):
     machine = _platform.machine().lower()
     x64 = machine in ('amd64', 'x86_64')
     if sys.platform == 'win32':
-        return 'windows-x64' if x64 else ''
+        return ('windows-x64' + _variante_carte(config, 'windows')) if x64 else ''
     if sys.platform == 'darwin':
         return 'macos-arm64' if machine in ('arm64', 'aarch64') else ('macos-x64' if x64 else '')
     if sys.platform.startswith('linux'):
-        return 'linux-x64' if x64 else ''
+        return ('linux-x64' + _variante_carte(config, 'linux')) if x64 else ''
     return ''
+
+
+def carte_graphique(config=None):
+    """('nvidia' | 'autre' | '', nom, mémoire en Go) de la carte la plus grande, d'après la sonde d'``ia_locale56108`` (gardée 10 minutes) ;
+    réglable pour les essais (``moteur56118_carte`` : 'nvidia', 'autre' ou 'aucune')."""
+    force = str((config or {}).get('moteur56118_carte') or '')
+    if force:
+        return ('' if force == 'aucune' else force), force, (8.0 if force != 'aucune' else 0.0)
+    try:
+        from .ia_locale56108 import _sonde
+        cartes = [c for c in (_sonde().get('cartes') or []) if float(c.get('vram_go') or 0) >= VRAM_MIN_GO]
+    except Exception:   # noqa: BLE001 — sans relevé : moteur sur le processeur, jamais une erreur
+        return '', '', 0.0
+    if not cartes:
+        return '', '', 0.0
+    c = max(cartes, key=lambda x: float(x.get('vram_go') or 0))
+    nvidia = c.get('source') == 'nvidia-smi' or 'nvidia' in str(c.get('nom') or '').lower()
+    return ('nvidia' if nvidia else 'autre'), str(c.get('nom') or ''), float(c.get('vram_go') or 0)
+
+
+def _variante_carte(config, systeme):
+    genre = carte_graphique(config)[0]
+    if not genre:
+        return ''
+    if systeme == 'windows':
+        return '-cuda' if genre == 'nvidia' else '-vulkan'
+    return '-vulkan'            # Linux : Vulkan pour toutes les cartes (CUDA demande la boîte à outils de NVIDIA sur le système)
+
+
+def dossier_llama(rac, plat):
+    a = ARCHIVES.get(plat) or {}
+    return rac / 'llama' / (LLAMA['tag'] + ('-' + a['suffixe'] if a.get('suffixe') else ''))
 
 
 def elements(cle, vision=False, plat='', embeddings=False):
@@ -198,6 +263,11 @@ def elements(cle, vision=False, plat='', embeddings=False):
         out.append({'id': 'llama', 'nom': a['archive'], 'url': URL_LLAMA % (LLAMA['tag'], a['archive']), 'taille': a['taille'], 'sha256': a['sha256'],
                     'hotes': HOTES_GITHUB, 'cible': ('telechargements', a['archive']),
                     'role': 'llama-server (llama.cpp %s, %s, licence MIT)' % (LLAMA['tag'], a['libelle']), 'source': 'GitHub · ggml-org/llama.cpp'})
+        c = a.get('complement')
+        if c:                                               # NVIDIA : bibliothèques CUDA de la même publication, extraites avec le moteur
+            out.append({'id': 'llama_complement', 'nom': c['archive'], 'url': URL_LLAMA % (LLAMA['tag'], c['archive']), 'taille': c['taille'],
+                        'sha256': c['sha256'], 'hotes': HOTES_GITHUB, 'cible': ('telechargements', c['archive']),
+                        'role': 'bibliothèques CUDA de llama.cpp %s (NVIDIA)' % LLAMA['tag'], 'source': 'GitHub · ggml-org/llama.cpp'})
     m = GGUF[cle]
     fichiers = [(c, t, s, r) for c, t, s, r in m['fichiers']]
     if vision and m.get('vision'):
@@ -280,7 +350,7 @@ def _en_cours(desk):
 def proposes(desk):
     from . import moteur56118 as M
     classe, memoire, _m = M._memoire_machine(desk)
-    return M.modeles_proposes(M.version_installation(desk.c), classe, memoire)
+    return M.modeles_proposes(M.version_installation(desk.c), classe, memoire, carte=bool(carte_graphique(desk.c)[0]))
 
 
 def recapitulatif(desk, cle, vision=False, embeddings=False):
@@ -298,8 +368,10 @@ def recapitulatif(desk, cle, vision=False, embeddings=False):
         lignes.append({'role': el['role'], 'source': el['source'], 'nom': el['nom'], 'taille': el['taille'], 'etat': etat, 'deja': octets})
     total = sum(el['taille'] for el in els)
     reste = total - deja
-    archive_extraite = (rac / 'llama' / LLAMA['tag']).is_dir()
-    requis = reste + (0 if archive_extraite or not plat else ARCHIVES[plat]['taille'] * EXTRACTION_FACTEUR) + MARGE
+    archive_extraite = dossier_llama(rac, plat).is_dir()
+    a_plat = ARCHIVES.get(plat) or {}
+    requis = reste + (0 if archive_extraite or not plat else (a_plat['taille'] + (a_plat.get('complement') or {}).get('taille', 0))
+                      * EXTRACTION_FACTEUR) + MARGE
     libre = _espace_libre(rac)
     motifs = []
     if M.version_installation(desk.c) == 'serveur':
@@ -628,9 +700,10 @@ def _supprimer_arbre(chemin, rac):
     return n
 
 
-def extraire(rac, archive):
-    """Archive contrôlée → ``llama/<publication>`` ; rend le chemin du binaire, relatif au dossier du moteur."""
-    dest = rac / 'llama' / LLAMA['tag']
+def extraire(rac, archive, complement=None, dest=None):
+    """Archive contrôlée (et, pour NVIDIA, les bibliothèques CUDA) → ``llama/<publication>[-variante]`` ; rend le chemin du binaire,
+    relatif au dossier du moteur."""
+    dest = dest or rac / 'llama' / LLAMA['tag']
 
     def binaires_de(dossier):
         trouves = [p for p in dossier.rglob('*') if p.is_file() and p.name in BINAIRES]
@@ -643,6 +716,8 @@ def extraire(rac, archive):
         try:
             (_extraire_zip if str(archive).endswith('.zip') else _extraire_tar)(archive, tmp)
             binaires_de(tmp)
+            if complement is not None:                      # bibliothèques CUDA posées à côté de llama-server
+                (_extraire_zip if str(complement).endswith('.zip') else _extraire_tar)(complement, binaires_de(tmp).parent)
             os.replace(tmp, dest)
         finally:
             if tmp.exists():
@@ -723,11 +798,13 @@ def job(desk, args):
                 _journal(rac, 'Empreinte sha256 contrôlée : %s.' % el['nom'])
         verifier()
         suivi.poser(etape='extraction', fichier=els[0]['nom'])
-        binaire = extraire(rac, rac.joinpath(*els[0]['cible']))
+        comp = next((x for x in els if x['id'] == 'llama_complement'), None)
+        binaire = extraire(rac, rac.joinpath(*els[0]['cible']), rac.joinpath(*comp['cible']) if comp else None, dossier_llama(rac, plat))
         _journal(rac, 'Archive extraite sans lien ni chemin sortant : %s.' % binaire)
         m = GGUF[cle]
         modeles = {cle: {'alias': m['alias'], 'contexte': m['contexte'], 'quantification': m['quantification'], 'options': list(m['options']),
                          'fichiers': [{'nom': el['nom'], 'sha256': el['sha256'], 'taille': el['taille']} for el in els[1:]
+                                      if el['id'] != 'llama_complement'
                                       if not (m.get('vision') and el['nom'] == m['vision'][0]) and el['id'] != 'embeddings'],
                          'vision': m['vision'][0] if vision and m.get('vision') else ''}}
         g = GGUF_EMBEDDINGS
@@ -740,7 +817,7 @@ def job(desk, args):
                                    'archive': els[0]['nom'], 'archive_sha256': els[0]['sha256'], 'modeles': modeles, 'modele_actif': cle,
                                    'embeddings': index, 'le': _now(), 'par': par})
         cle_api = secrets.token_urlsafe(32)                 # rangée au coffre par ``noter_installation`` ; jamais écrite ailleurs
-        premier = els[1]
+        premier = next(x for x in els[1:] if x['id'] != 'llama_complement')
         M.noter_installation(desk, par, 'llama_server', 'http://127.0.0.1:%d' % P.PORT, cle_api, 'llama.cpp %s' % LLAMA['tag'],
                              [{'modele': m['alias'], 'fichier': premier['nom'], 'empreinte': premier['sha256'], 'quantification': m['quantification'],
                                'contexte': m['contexte']}])

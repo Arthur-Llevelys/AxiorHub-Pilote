@@ -609,6 +609,8 @@ class Engine:
                         m = head if exclusion(head,self.c['mail'],allow_seen=allowed_seen) else self.mailbox.fetch(self.c['mail']['inbox'], uid)
                         self.process(m)
                         processed += 1
+                        from .absence_locale56127 import apres_reception as _absence56127
+                        _absence56127(self.c, m.msg)   # 5.6.127 (lot MC, D10) : absence confiée à AxiorHub (serveur sans Sieve) ; ne lève jamais
                     except Stop:
                         # Record a fetch failure without loading/logging message content.
                         self.state.set(key, key, key, 'review', 'lecture_message_echouee')

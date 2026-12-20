@@ -50,7 +50,10 @@ INTRO = ('La température réduit ou augmente la variation des réponses. La fen
          'des sources.')
 # Paramètres réellement transmis selon le fournisseur (les autres sont signalés comme non pris en charge).
 SUPPORTED_BY = {'ollama': set(SAMPLING), 'openrouter': {'temperature', 'top_p', 'top_k', 'min_p', 'repeat_penalty'},
-                'openai': {'temperature', 'top_p'}, 'mistral': {'temperature', 'top_p'}, 'anthropic': {'temperature'}}
+                'openai': {'temperature', 'top_p'}, 'mistral': {'temperature', 'top_p'}, 'anthropic': {'temperature'},
+                # 5.6.127 : moteur local (llama-server, Unsloth Studio) : tous les réglages, au lieu de la seule température (le moteur
+                # appliquait sinon ses propres valeurs)
+                'openai_local': set(SAMPLING)}
 # 5.6.109 (lot E) : fournisseurs qui exigent top_p explicite en échantillonnage glouton (température 0). Mistral : refus 400 constaté
 # (« invalid_request_greedy_sampling », code 3054) pour temperature 0 sans top_p ou avec top_p ≠ 1 ; accepté avec top_p 1. Une ligne par fournisseur.
 TOP_P_GLOUTON = {'mistral': 1}
@@ -147,7 +150,7 @@ def provider_options(provider_type, temperature, sampling):
     ignored = []
     for key, value in sampling.items():
         if key == 'seed':
-            if provider_type in ('ollama', 'openai', 'openrouter', 'mistral'):
+            if provider_type in ('ollama', 'openai', 'openrouter', 'mistral', 'openai_local'):
                 sent['seed'] = value
             else:
                 ignored.append(key)
@@ -257,3 +260,24 @@ def model_context_limit(shown):
                 except (TypeError, ValueError):
                     return None
     return None
+
+
+# 5.6.127 (demande de l'avocat du 19 décembre 2026 : « supprimer les risques d'hallucination avec la température et les autres réglages par
+# défaut ») : profil prudent du moteur local, appliqué au profil Juridique par défaut (jamais à un profil personnalisé par l'administrateur).
+# Température 0 (réponse la plus probable, toujours la même) pour tout sauf la rédaction, 0,1 au plus pour la rédaction ; min_p 0,05 écarte
+# les mots peu probables ; repeat_penalty neutre pour garder les citations exactes. La température ne supprime pas à elle seule les
+# inventions : les consignes, la preuve exigée et les contrôles du code (``consignes56127``) restent la garde principale.
+PRUDENT_LOCAL = {'temperature_redaction': 0.1, 'min_p': 0.05, 'top_p': 0.9, 'top_k': 40, 'repeat_penalty': 1.0, 'seed': 42}
+REDACTION_PURPOSES = {'mail_drafting', 'document_drafting', 'redaction', 'legal_analysis', 'assistant', 'hearing', 'voice_conversation'}
+
+
+def prudent_local(profil, purpose, temperature, sampling):
+    """(température, échantillonnage) du moteur local : profil prudent sauf profil personnalisé."""
+    if profil == 'personnalise':
+        return temperature, sampling
+    t = min(float(temperature or 0), PRUDENT_LOCAL['temperature_redaction']) if purpose in REDACTION_PURPOSES else 0.0
+    s = dict(sampling or {})
+    s['min_p'] = max(float(s.get('min_p') or 0), PRUDENT_LOCAL['min_p'])
+    for k in ('top_p', 'top_k', 'repeat_penalty', 'seed'):
+        s.setdefault(k, PRUDENT_LOCAL[k])
+    return t, s

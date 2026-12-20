@@ -1,4 +1,4 @@
-# Composants tiers et compatibilité — AxiorHub 5.6.126
+# Composants tiers et compatibilité — AxiorHub 5.6.127
 
 Date de l’audit direct : 6 octobre 2026. Identifiant de licence du code
 AxiorHub : `AGPL-3.0-or-later`.
@@ -27,7 +27,7 @@ pont vocal optionnel. Les paquets transitifs exacts de l’image de base doivent
 | flatbuffers, protobuf, packaging, pathvalidate | 25.12.19, 7.36.2, 26.4, 3.3.1 | Apache-2.0 ; BSD-3-Clause ; Apache-2.0 OR BSD-2-Clause ; MIT | dépendances d’onnxruntime et de piper-tts | compatibles |
 | Voix Piper (téléchargées à la demande) | révision 0e65c26 de rhasspy/piper-voices | CC0, CC BY 3.0/4.0, CC BY-SA 4.0 selon la voix | lecture vocale ; jamais dans l’installateur, installées par l’administrateur | MODEL_CARD conservé avec chaque voix, crédits affichés dans Paramètres › Voix (SIWIS, UPMC, Sharvard, Hi-Fi TTS…) |
 | llama.cpp (`llama-server`, téléchargé à la demande) | publication b13023 (commit 7258196) | MIT | moteur local des postes Windows et macOS (5.6.118, lot E2) : jamais dans l’installateur ; téléchargé depuis les publications officielles de ggml-org/llama.cpp par l’administrateur, empreinte sha256 contrôlée, rangé dans le dossier d’état d’AxiorHub, lancé comme processus distinct sur 127.0.0.1 | compatible ; texte dans `LICENSES/MIT-llama.cpp.txt` (et le fichier `LICENSE` de l’archive, conservé à côté du programme) ; serveur : image officielle `ghcr.io/ggml-org/llama.cpp:server-b13004` ajoutée par l’administrateur |
-| Modèles GGUF d’Unsloth (téléchargés à la demande) | unsloth/Qwen3.5-9B-GGUF révision 3885219, unsloth/Qwen4-35B-A3B-GGUF révision 85a5118 | Apache-2.0 | modèles du moteur local ; jamais dans l’installateur, installés par l’administrateur | compatible ; empreintes sha256 figées dans `agent/installation_moteur56118.py` |
+| Modèles GGUF d’Unsloth (téléchargés à la demande) | unsloth/Qwen3.5-9B-GGUF révision 3885219, unsloth/Qwen4-35B-A3B-GGUF révision 85a5118, unsloth/gemma-4-26B-A4B-it-GGUF révision c099eb4 et unsloth/gemma-4-E2B-it-GGUF révision 0314792 (5.6.127) | Apache-2.0 | modèles du moteur local ; jamais dans l’installateur, installés par l’administrateur | compatible ; empreintes sha256 figées dans `agent/installation_moteur56118.py` |
 | Qwen3-Embedding-0.6B GGUF (téléchargé à la demande) | Qwen/Qwen3-Embedding-0.6B-GGUF révision 370f27d, fichier Qwen3-Embedding-0.6B-Q8_0.gguf | Apache-2.0 | index de recherche du moteur local (option « Index de recherche sur ce moteur », seconde instance de llama-server) ; jamais dans l’installateur, installé par l’administrateur | compatible ; empreinte sha256 figée dans `agent/installation_moteur56118.py` (`GGUF_EMBEDDINGS`) |
 | Pandoc (jgm/pandoc, téléchargé à la demande) | 3.14 (publication du 2026-11-12) | GPL-2.0-or-later | conversions Word ↔ ODT ↔ Markdown ↔ HTML ↔ RTF (5.6.118, lot P1) : programme distinct appelé par AxiorHub, jamais dans l’installateur des postes (téléchargé par l’administrateur depuis la publication officielle, empreinte sha256 du catalogue figé), installé à la construction de l’image Docker | compatible (processus séparé, aucun lien) ; texte de licence et avis dans `LICENSES/GPL-2.0-pandoc.txt`, avis `COPYRIGHT.txt` conservé à côté du programme sous Windows ; source : https://github.com/jgm/pandoc/tree/3.14 |
 | MarkItDown (microsoft/markitdown) | 0.1.10 | MIT | lecture en texte des fichiers des archives ZIP à analyser (5.6.118, lot P2) : postes Windows, macOS Apple Silicon, serveur, image Docker ; extras docx, pptx, outlook seulement | compatible ; texte dans `LICENSES/MIT-markitdown.txt` ; dépendance installée, aucun code copié dans le dépôt |
@@ -210,7 +210,7 @@ redistribution de PolyTalk modifié serait soumise à l'AGPL. Détail : `docs/PO
 
 Portraits des avatars : images générées par IA pour l'auteur du projet, diffusées avec AxiorHub sous la même licence.
 
-## Packs de compétences MikeOSS (5.6.126)
+## Packs de compétences MikeOSS (5.6.127)
 
 `resources/skills/mike/` : 169 compétences du dépôt libre `open-legal-products/mike-skills` (révision `34d46b2a1b97`), réparties en 11
 packs, sous licence MIT (texte complet et avis de droits d'auteur : `resources/skills/mike/LICENSE-MIT.txt`). Les `SKILL.md` sont recopiés

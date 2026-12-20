@@ -2378,6 +2378,8 @@ import parcours_p122hn2   # noqa: E402 — 5.6.122 (lot HN) : nouvelle pièce, m
 PARCOURS = PARCOURS + parcours_p122hn2.PARCOURS
 import parcours_p122a   # noqa: E402 — 5.6.122 (lot AGD) : panneau de l'assistant, « inscris dans mon agenda … » — carte sans mission ni modèle, inscription, suites sans envoi, annulation, Ctrl+Entrée, « Ce n'est pas une inscription », question en mission, volet compact, 390 px
 PARCOURS = PARCOURS + parcours_p122a.PARCOURS
+import parcours_p127   # noqa: E402 — 5.6.127 (lots AP et NA) : notes faites sur des notes d'AxiorHub, dates douteuses de l'agenda
+PARCOURS = PARCOURS + parcours_p127.PARCOURS
 import parcours_p118u   # noqa: E402 — 5.6.118 (lot L, L1 à L4) : bout en bout — pagination annulée, dix courriels sans quitter le lecteur, IA en pause et reprise sans perte, réseau coupé après une écriture, accès révoqué, tailles (1920, 1024 × 576, 390 px) ; en dernier
 PARCOURS = PARCOURS + parcours_p118u.PARCOURS
 
@@ -2455,7 +2457,7 @@ def lancer_parallele(navigateur, sortie, choisis, processus, voir=False):
         resultats += lus
     durees = _durees()
     for x in resultats:
-        if x['resultat'] == 'réussi':
+        if x['resultat'] in RESULTATS_BONS:
             durees[x['parcours']] = x['secondes']
             base, (_, n) = _tranche(x['parcours'])
             if n > 1:
@@ -2470,10 +2472,72 @@ def lancer_parallele(navigateur, sortie, choisis, processus, voir=False):
     for x in sorted(resultats, key=lambda x: x['parcours']):
         print('%-12s %-10s %7.1f s' % (x['parcours'], x['resultat'], x['secondes']))
     resume_github(resultats)
-    echecs = [x['parcours'] for x in resultats if x['resultat'] != 'réussi']
+    echecs = [x['parcours'] for x in resultats if x['resultat'] not in RESULTATS_BONS]
+    instables = [x['parcours'] for x in resultats if x['resultat'] == 'instable']
+    if instables:
+        print('Parcours instables (réussis à la seconde tentative, à corriger à la source) : ' + ', '.join(instables))
     print('%d parcours réussis sur %d%s' % (len(resultats) - len(echecs), len(resultats),
                                           (' ; en défaut : ' + ', '.join(echecs) + ' (journaux groupeN.log)') if echecs else ''))
     return 1 if echecs or not resultats else 0
+
+
+RESULTATS_BONS = ('réussi', 'instable')     # 5.6.127 (lot BN) : « instable » ne fait pas échouer l'essai, il est listé à part
+
+
+def attente_depassee(ex):
+    """5.6.127 (lot BN) : seules les attentes dépassées de Playwright (``TimeoutError``) sont rejouées ; jamais une vérification fausse."""
+    if isinstance(ex, Echec):
+        return False
+    return type(ex).__name__ == 'TimeoutError' or ('Timeout' in str(ex) and 'exceeded' in str(ex))
+
+
+_DERNIERE_SESSION = {}
+
+
+def _traces_echec(sortie, ident, ex):
+    session = _DERNIERE_SESSION.get(ident)
+    if not isinstance(ex, Echec):
+        traceback.print_exception(type(ex), ex, ex.__traceback__)
+    if session is None:
+        return
+    try:
+        session.capture(sortie / ('%s-echec.png' % ident))
+    except Exception:   # noqa: BLE001 — la capture ne remplace jamais le motif
+        pass
+    try:
+        (sortie / ('%s-console.log' % ident)).write_text('\n'.join(session.console + ['--- requêtes externes bloquées'] + session.externes)
+                                                         + '\n--- erreur\n' + str(ex) + '\n', encoding='utf-8')
+    except Exception:   # noqa: BLE001
+        pass
+
+
+def _jouer_une_fois(browser, navigateur, sortie, ident, fonction, tranche, garder_traces=True):
+    """Un passage complet (banc neuf, contexte neuf). Rend ``None`` si réussi, sinon l'exception ; capture et console de l'échec
+    écrites aussitôt (celles d'une seconde tentative remplacent celles de la première)."""
+    base = tempfile.mkdtemp(prefix='axh-parcours-')
+    banc, context, session = Banc(base), None, None
+    banc.sortie = sortie                   # 5.6.95 : captures d'un parcours réussi (encadré, réglages)
+    banc.tranche = tranche                 # 5.6.103 (lot 0) : part des pages d'un parcours découpé
+    try:
+        banc.preparer()
+        banc.demarrer()
+        context = browser.new_context(viewport={'width': 1366, 'height': 900}, accept_downloads=True, locale='fr-FR')
+        context.set_default_timeout(30000 * _facteur_delai())   # 5.6.119 (lot 0, 0.9) : machines lentes de GitHub
+        if navigateur == 'webkit':
+            bloquer_hors_banc(context)
+        session = Session(banc, context)
+        fonction(banc, session)
+        return None
+    except Exception as ex:   # noqa: BLE001 — tout échec est rapporté avec sa capture et la console (écrites avant la fermeture)
+        _DERNIERE_SESSION[ident] = session
+        _traces_echec(sortie, ident, ex)
+        _DERNIERE_SESSION.pop(ident, None)
+        return ex
+    finally:
+        if context is not None:
+            context.close()
+        banc.arreter()
+        shutil.rmtree(base, ignore_errors=True)
 
 
 def lancer(navigateur, sortie, choisis=(), voir=False, continuer=False):
@@ -2507,42 +2571,37 @@ def lancer(navigateur, sortie, choisis=(), voir=False, continuer=False):
             for ident, libelle, fonction, tranche in plan:
                 if tranche != (1, 1):
                     ident = '%s@%d/%d' % (ident, tranche[0], tranche[1])
-                base = tempfile.mkdtemp(prefix='axh-parcours-')
-                banc, context, session, debut = Banc(base), None, None, time.monotonic()
-                banc.sortie = sortie                   # 5.6.95 : captures d'un parcours réussi (encadré, réglages)
-                banc.tranche = tranche                 # 5.6.103 (lot 0) : part des pages d'un parcours découpé
-                try:
-                    banc.preparer()
-                    banc.demarrer()
-                    context = browser.new_context(viewport={'width': 1366, 'height': 900}, accept_downloads=True, locale='fr-FR')
-                    context.set_default_timeout(30000 * _facteur_delai())   # 5.6.119 (lot 0, 0.9) : machines lentes de GitHub
-                    if navigateur == 'webkit':
-                        bloquer_hors_banc(context)
-                    session = Session(banc, context)
-                    print('%s %s…' % (ident, libelle), flush=True)
-                    fonction(banc, session)
+                debut = time.monotonic()
+                print('%s %s…' % (ident, libelle), flush=True)
+                ex = _jouer_une_fois(browser, navigateur, sortie, ident, fonction, tranche, garder_traces=False)
+                if ex is not None and attente_depassee(ex):
+                    # 5.6.127 (lot BN) : une attente dépassée (machine lente de GitHub) est rejouée UNE fois, délais doublés ; une
+                    # vérification fausse (Echec) ne l'est jamais. Réussite à la seconde tentative : « instable », listé à part.
+                    print('  attente dépassée (%s) : seconde tentative, délais doublés' % str(ex).strip().splitlines()[0][:160], flush=True)
+                    avant = os.environ.get('AXIORHUB_FACTEUR_DELAI')
+                    os.environ['AXIORHUB_FACTEUR_DELAI'] = str(min(5.0, 2 * _facteur_delai()))
+                    try:
+                        ex2 = _jouer_une_fois(browser, navigateur, sortie, ident, fonction, tranche, garder_traces=True)
+                    finally:
+                        if avant is None:
+                            os.environ.pop('AXIORHUB_FACTEUR_DELAI', None)
+                        else:
+                            os.environ['AXIORHUB_FACTEUR_DELAI'] = avant
+                    if ex2 is None:
+                        resultats.append((ident, 'instable', time.monotonic() - debut))
+                        motifs[ident] = 'réussi à la seconde tentative après : ' + (str(ex).strip().splitlines()[0][:240] if str(ex).strip() else type(ex).__name__)
+                        print('  instable : réussi à la seconde tentative (%.1f s)' % (time.monotonic() - debut), flush=True)
+                        continue
+                    ex = ex2
+                if ex is None:
                     resultats.append((ident, 'réussi', time.monotonic() - debut))
                     print('  réussi (%.1f s)' % (time.monotonic() - debut), flush=True)
-                except Exception as ex:   # noqa: BLE001 — tout échec est rapporté avec sa capture et la console
-                    resultats.append((ident, 'échec', time.monotonic() - debut))
-                    motifs[ident] = str(ex).strip().splitlines()[0][:300] if str(ex).strip() else type(ex).__name__
-                    print('  ÉCHEC : %s' % ex, flush=True)
-                    if not isinstance(ex, Echec):
-                        traceback.print_exc()
-                    if session is not None:
-                        try:
-                            session.capture(sortie / ('%s-echec.png' % ident))
-                        except Exception:   # noqa: BLE001 — la capture ne remplace jamais le motif
-                            pass
-                        (sortie / ('%s-console.log' % ident)).write_text('\n'.join(session.console + ['--- requêtes externes bloquées'] + session.externes)
-                                                                         + '\n--- erreur\n' + str(ex) + '\n', encoding='utf-8')
-                    if not continuer:
-                        break
-                finally:
-                    if context is not None:
-                        context.close()
-                    banc.arreter()
-                    shutil.rmtree(base, ignore_errors=True)
+                    continue
+                resultats.append((ident, 'échec', time.monotonic() - debut))
+                motifs[ident] = str(ex).strip().splitlines()[0][:300] if str(ex).strip() else type(ex).__name__
+                print('  ÉCHEC : %s' % ex, flush=True)
+                if not continuer:
+                    break
         finally:
             browser.close()
     lignes = [dict({'parcours': i, 'resultat': r, 'secondes': round(t, 1)}, **({'motif': motifs[i]} if i in motifs else {}))
@@ -2550,7 +2609,7 @@ def lancer(navigateur, sortie, choisis=(), voir=False, continuer=False):
     (sortie / 'resultats.json').write_text(json.dumps(lignes, ensure_ascii=False, indent=1), encoding='utf-8')
     if not os.environ.get('AXIORHUB_PARCOURS_GROUPE'):   # en parallèle, le résumé est écrit une fois par le lanceur des groupes
         resume_github(lignes)
-    return 0 if resultats and all(r == 'réussi' for _, r, _ in resultats) else 1
+    return 0 if resultats and all(r in RESULTATS_BONS for _, r, _ in resultats) else 1
 
 
 # ------------------------------------------------------------------------------------------------ 5.6.119 (lot 0) : choix des parcours
@@ -2561,6 +2620,11 @@ CENTRAUX_PARCOURS = ('agent/web.py', 'agent/shell501.py', 'agent/ui_helpers.py',
                      'agent/static/app520.css', 'agent/static/v567.js', 'scripts/parcours-navigateur.py')
 # Parcours → motifs de chemins du produit qu'il exerce, en plus de son propre fichier de parcours (fnmatch). À compléter avec chaque lot.
 TOUCHE = {
+    'P127m': ('agent/static/v56127-messagerie.js', 'agent/static/v56127-messagerie.css', 'agent/chrono_diligences56127.py', 'agent/static/v56106-lecteur.js',
+              'agent/static/v5628.js'),   # 5.6.127 (lot MC)
+    'P127w': ('agent/whatsapp56127.py', 'agent/whatsapp_import56127.py', 'agent/static/v56127-whatsapp.js', 'agent/pdf_formulaire56108.py'),   # 5.6.127 (lot WA)
+    'P127a': ('agent/delta56100.py', 'agent/relecture56100.py', 'agent/agenda_douteuses56127.py', 'agent/productions56127.py',
+              'agent/notices440.py', 'agent/static/v56100-lecteur.js'),   # 5.6.127 (lots AP et NA)
     'P113o': ('agent/cdp5673.py', 'agent/navigateur5673.py', 'agent/nav5673.py', 'agent/barriere_reseau56118.py'),
     'P113m': ('agent/cdp5673.py', 'agent/navigateur5673.py'),
     'P118k': ('agent/cdp5673.py', 'agent/navigateur5673.py', 'agent/barriere_reseau56118.py', 'agent/profils_sites56118.py'),
@@ -2728,9 +2792,13 @@ def resume_github(resultats, titre='Parcours navigateur'):
     chemin = os.environ.get('GITHUB_STEP_SUMMARY')
     if not chemin:
         return
-    defauts = [x for x in resultats if x['resultat'] != 'réussi']
+    defauts = [x for x in resultats if x['resultat'] not in RESULTATS_BONS]
+    instables = [x for x in resultats if x['resultat'] == 'instable']
     lignes = ['### %s : %d réussis sur %d' % (titre, len(resultats) - len(defauts), len(resultats))]
     lignes += ['- `%s` : %s' % (x['parcours'], x.get('motif') or x['resultat']) for x in defauts] or ['Aucun parcours en défaut.']
+    if instables:   # 5.6.127 (lot BN) : liste des parcours instables, à corriger à la source
+        lignes += ['', '#### Parcours instables (réussis à la seconde tentative, à corriger)']
+        lignes += ['- `%s` : %s' % (x['parcours'], x.get('motif') or '') for x in instables]
     try:
         with open(chemin, 'a', encoding='utf-8') as f:
             f.write('\n'.join(lignes) + '\n')

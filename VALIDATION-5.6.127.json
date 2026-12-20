@@ -1,0 +1,140 @@
+{
+ "version": "5.6.127",
+ "base": "5.6.126",
+ "date_utc": "2026-12-20T00:00:00+00:00",
+ "demande": "5.6.127 : notes sur les écritures reçues et avis de procédure fiables (lots AP et NA, priorité 1), WhatsApp (import et WhatsApp Business), messagerie complète (S/MIME, Sieve, absence, plein écran, aperçu, chronomètre), IA locale sur un poste standard (lots IL, MT, PF : décisions D1 et D2 de l'avocat, installation en un bouton, deux modèles sur un poste sans carte graphique, consignes réglées par modèle) et dix lots ajoutés le 19 décembre 2026 (RP, FC, QF, BN, NS, CP, MO, RC, GA, MA).",
+ "regression": {
+  "command": "scripts/tests-paralleles.py -j 4 (Windows : PYTHONUTF8=1, PYTHONPATH=shim ; Linux : conteneur python:3.12, umask 022)",
+  "platform": "Windows 11 et Linux (Python 3.12) ; GitHub Actions (Ubuntu, Windows, macOS)",
+  "total": 14530,
+  "failures": 1,
+  "errors": 0,
+  "skipped": 114,
+  "remarque": "Validation allégée (règle en vigueur depuis la 5.6.113). Suites complètes Linux sur 31c94d9 (4 échecs corrigés en a7cf781), d2558b5 (3 échecs corrigés en 636e5ac) et d5abe93 (1 échec, un test qui lisait le code, remplacé en 9922f07 par des tests de comportement) ; modules touchés relancés sous Windows après chaque lot. GitHub : suites principale et depuis l'archive vertes (essai bb9cf6c = dev 849ce23, run 50583438820)."
+ },
+ "lots": [
+  {
+   "id": "AP",
+   "titre": "Avis de procédure : une note d'AxiorHub n'est plus relue comme un avis ; rôle de chaque date par son mot-clé ; dates douteuses retirées depuis « À relire »",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P127a"
+  },
+  {
+   "id": "NA",
+   "titre": "Note sur les écritures reçues refondue (partie et qualité, l'essentiel, demandes, moyens, nouveau / repris / abandonné, trois questions au plus)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires"
+  },
+  {
+   "id": "WA",
+   "titre": "WhatsApp : import d'une discussion exportée ; WhatsApp Business (numéro dédié ou coexistence), réponses après aperçu et confirmation",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (API de Meta simulée)",
+   "manque": "essai réel avec un compte Meta Business à faire avec l'avocat"
+  },
+  {
+   "id": "MC",
+   "titre": "Messagerie : S/MIME, Sieve et message d'absence (exception D10), plein écran, aperçu des pièces jointes, chronomètre des diligences",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P127m",
+   "manque": "essai réel de Sieve et de l'absence sur la messagerie du cabinet"
+  },
+  {
+   "id": "RP",
+   "titre": "Répartiteur du travail de l'IA (nuit, temps morts, mémoire rendue, « Ce que fait l'IA »)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (horloge simulée)"
+  },
+  {
+   "id": "FC",
+   "titre": "Fiche condensée de chaque dossier, sans IA, datée et sourcée",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires"
+  },
+  {
+   "id": "CP",
+   "titre": "« Cette tâche dépasse l'IA de ce poste » avant la demande, avec les solutions",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires"
+  },
+  {
+   "id": "RC",
+   "titre": "Courriels rattachés au dossier par le numéro RG ou la référence, confirmé d'un clic",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires"
+  },
+  {
+   "id": "NS",
+   "titre": "Navigateur supervisé : montant, suppression, paiement → accord de l'avocat ; texte caché retiré",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires"
+  },
+  {
+   "id": "QF",
+   "titre": "Page « Maturité des fonctions »",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires",
+   "manque": "essais réels des fonctions à l'état d'essai à faire avec l'avocat"
+  },
+  {
+   "id": "MO",
+   "titre": "Tableau « Objectifs mesurés »",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires",
+   "manque": "mesures réelles à faire"
+  },
+  {
+   "id": "BN",
+   "titre": "Banc des parcours plus fiable (seconde tentative des attentes dépassées)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "banc GitHub"
+  },
+  {
+   "id": "GA",
+   "titre": "Actions GitHub sur Node.js 24",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "GitHub Actions"
+  },
+  {
+   "id": "MA",
+   "titre": "Mises à jour automatiques cochées par défaut, choix exprès respecté",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires"
+  },
+  {
+   "id": "IL",
+   "titre": "IA locale en un bouton : Unsloth Studio et modèle choisi d'après la machine (Vulkan AMD et Intel, CUDA NVIDIA, D1 ; Gemma 4 26B par défaut, D2) ; poste sans carte : Gemma 4 E2B et Gemma 4 26B côte à côte dès 28 Go",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (Unsloth simulé) ; vitesses mesurées sur les postes du cabinet",
+   "manque": "installation réelle d'Unsloth Studio et mode « plusieurs modèles » non essayés sur un poste vierge ; voie CUDA non essayée"
+  },
+  {
+   "id": "MT",
+   "titre": "Consignes communes et propres à chaque modèle, profil prudent, contrôles du code (preuve, blancs, parties, fraude bancaire, écriture étrangère, instruction cachée)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "trois jeux de cas fictifs (50 + 30 + 24) : Gemma 4 26B 50/50, 29/30, 24/24 ; Qwen4 50/50, 30/30, 24/24 ; Gemma 4 E2B 48/50, 30/30, 22/24",
+   "manque": "cas fictifs à relire par l'avocat ; les contrôles de rédaction du code servent aux mesures et à la qualification, pas encore à la rédaction du produit"
+  },
+  {
+   "id": "PF",
+   "titre": "Mesure des postes du cabinet (scripts/mesurer-poste56127.py)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "mesures sur deux postes du cabinet"
+  }
+ ],
+ "linux": "Suite complète dans un conteneur Python 3.12 sur d5abe93 : 14530 tests, 1 échec(s), corrigé(s) en 9922f07. GitHub Actions (Ubuntu), essai bb9cf6c = dev 849ce23, run 50583438820 : suites principale et depuis l'archive, migrations sous root, horloges et tests de l'ExApp.",
+ "navigateur": "Banc complet sous Chromium dans GitHub Actions (run 50583438820) : 288 parcours sur 289 ; P122l, dont le plan de modèle dépendait de la machine de GitHub (sans carte graphique), rendu indépendant du matériel en 45a43e4 et rejoué sur le poste ; banc complet de nouveau sur l'archive finale. Parcours touchés rejoués sous Edge sur le poste.",
+ "paquets": "Paquets Windows et macOS (Apple Silicon et Intel) construits et démarrés par GitHub Actions (run 50583438820) ; paquets .deb (serveur et poste), installateur et archive Windows, complément Word et panneau ONLYOFFICE construits localement, empreintes vérifiées.",
+ "changements_de_comportement": [
+  "Les mises à jour automatiques sont cochées par défaut : sans choix de l'administrateur, les versions signées s'installent la nuit.",
+  "Pendant une absence programmée sans Sieve sur le serveur, AxiorHub envoie lui-même le message d'absence (décision D10 de l'avocat).",
+  "Le moteur local coupe la réflexion des modèles et applique un profil prudent (température 0, 0,1 en rédaction).",
+  "Les travaux lourds de l'IA attendent la nuit ou les temps morts."
+ ],
+ "limites": [
+  "IA locale : installation réelle d'Unsloth Studio, mode « plusieurs modèles » et voie CUDA à essayer sur un poste.",
+  "WhatsApp Business, Sieve et message d'absence : essais réels avec les comptes du cabinet à faire.",
+  "Cas fictifs des trois jeux de mesure à relire par l'avocat.",
+  "Les limites de la 5.6.126 restent valables (VALIDATION-5.6.126.json, rangé dans docs/historique/validations)."
+ ]
+}

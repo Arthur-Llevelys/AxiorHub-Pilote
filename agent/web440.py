@@ -32,6 +32,14 @@ STATIC.update(_statiques5694())
 STATIC.update({'/static/v5698-fiche.js': 'text/javascript'})   # 5.6.98 : fiche du dossier (sous-onglets Fichiers, confirmation d'un retrait)
 STATIC.update({'/static/v56118-moteur.js': 'text/javascript'})   # 5.6.118 (lot E4) : « Refuser » de 3 s avant l'envoi (outils d'Unsloth)
 STATIC.update({'/static/v56124-parametres.js': 'text/javascript'})   # 5.6.124 : liens « aller à » de Paramètres (carte IA locale)
+STATIC.update({'/static/v56127-messagerie.js': 'text/javascript', '/static/v56127-messagerie.css': 'text/css', '/static/v56127-smime.js': 'text/javascript',
+               '/static/v56127-sieve.js': 'text/javascript'})   # 5.6.127 (lot MC) : messagerie, S/MIME, Sieve et absence
+STATIC.update({'/static/v56127-wab.js': 'text/javascript'})   # 5.6.127 (lot WA, voie 2) : discussions WhatsApp Business
+STATIC.update({'/static/v56127-objectifs.js': 'text/javascript'})   # 5.6.127 (lot MO) : mesure sur un dossier fictif
+STATIC.update({'/static/v56127-qualification.js': 'text/javascript'})   # 5.6.127 (lot QF) : résultat d'un essai réel
+STATIC.update({'/static/v56127-fiche.js': 'text/javascript'})   # 5.6.127 (lot FC) : corriger ou écarter une ligne de la fiche condensée
+STATIC.update({'/static/v56127-repartiteur.js': 'text/javascript'})   # 5.6.127 (lot RP) : « Ce que fait l'IA » (actualisation, réglages)
+STATIC.update({'/static/v56127-whatsapp.js': 'text/javascript'})   # 5.6.127 (lot WA) : import d'une discussion WhatsApp, vocaux transcrits sur le poste
 STATIC.update({'/static/v56124-vue-directe.js': 'text/javascript'})
 STATIC.update({'/static/v56124-assistant.js': 'text/javascript'})
 STATIC.update({'/static/v56124-polytalk.js': 'text/javascript'})   # 5.6.124 (lot 5) : phrase d'essai de PolyTalk (micro)   # 5.6.124 (lots 1 et 2) : « M'appeler » et « Pilotage de l'ordinateur »   # 5.6.124 (lot 3) : vue en direct du navigateur supervisé
@@ -605,6 +613,21 @@ def route(env, cfg, auth, prefix, path, args, method):
         from .shell501 import set_context
         set_context(cfg)
         return dossiers_web5697.page_route(env, cfg, auth, prefix, path, args, shell)
+    if method == 'GET' and path == '/whatsapp':   # 5.6.127 (lot WA, voie 2) : discussions WhatsApp Business (404 neutre hors rôles)
+        from . import whatsapp_business56127
+        from .shell501 import set_context
+        set_context(cfg)
+        return whatsapp_business56127.page_route(env, cfg, auth, prefix, path, args, shell)
+    if method == 'GET' and path == '/dossier/fiche-condensee':   # 5.6.127 (lot FC) : fiche condensée du dossier (404 neutre)
+        from . import fiche_condensee56127
+        from .shell501 import set_context
+        set_context(cfg)
+        return fiche_condensee56127.page_route(env, cfg, auth, prefix, path, args, shell)
+    if method == 'GET' and path == '/dossier/whatsapp':   # 5.6.127 (lot WA) : importer une discussion WhatsApp exportée (404 neutre)
+        from . import whatsapp_import56127
+        from .shell501 import set_context
+        set_context(cfg)
+        return whatsapp_import56127.page_route(env, cfg, auth, prefix, path, args, shell)
     if method == 'GET' and path in ('/dossier/remplir-pdf', '/dossier/outils-pdf'):   # 5.6.108 (lot F) : remplir un PDF à champs, boîte à outils PDF (lecture seule ; 404 neutre)
         from .shell501 import set_context
         set_context(cfg)
@@ -848,6 +871,31 @@ def api(env, desk, auth, prefix, name, args, method):
     if name.startswith('m56103/tableau/'):   # 5.6.103 (lot T) : tableau blanc de la messagerie (scène, versions, images, propositions de Pilote ; 404 neutre, 409, no-store, clé d'idempotence)
         from . import tableau56103
         return tableau56103.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56127/wab/'):   # 5.6.127 (lot WA, voie 2) : rattacher, ranger, proposer, aperçu, confirmer, média, transcrire
+        from . import whatsapp_business56127
+        return whatsapp_business56127.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith(('m56127/smime/', 'm56127/sieve/', 'm56127/chrono/')):   # 5.6.127 (lot MC) : S/MIME, Sieve et absence, chronomètre (404 neutre, no-store)
+        from . import smime56127, sieve56127, chrono_diligences56127
+        module = smime56127 if name.startswith('m56127/smime/') else sieve56127 if name.startswith('m56127/sieve/') else chrono_diligences56127
+        return module.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56127/objectifs/'):   # 5.6.127 (lot MO) : objectifs mesurés (administrateur, avocat ; 404 neutre, no-store)
+        from . import objectifs56127
+        return objectifs56127.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56127/qualification/'):   # 5.6.127 (lot QF) : maturité des fonctions (administrateur ; 404 neutre, no-store)
+        from . import qualification_reelle56127
+        return qualification_reelle56127.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56127/rattachement/'):   # 5.6.127 (lot RC) : rattachement d'un courriel confirmé à l'ouverture (404 neutre, no-store, clé d'idempotence)
+        from . import rattachement56127
+        return rattachement56127.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56127/fiche-condensee/'):   # 5.6.127 (lot FC) : corriger, écarter, rétablir une ligne (avocat, administrateur ; 404 neutre, no-store)
+        from . import fiche_condensee56127
+        return fiche_condensee56127.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56127/repartiteur/'):   # 5.6.127 (lot RP) : état du répartiteur (lecture), réglages (administrateur) ; 404 neutre, no-store
+        from . import repartiteur56127
+        return repartiteur56127.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56127/whatsapp/'):   # 5.6.127 (lot WA) : import WhatsApp, audio des vocaux, transcription, pièce (404 neutre, 409, no-store)
+        from . import whatsapp_import56127
+        return whatsapp_import56127.api(env, desk, auth, prefix, name, args, method)
     if name.startswith('m56108/fichiers-dossier/'):   # 5.6.108 (lot F) : ajouter un fichier, remplir un PDF, outils PDF (404 neutre, 409, no-store, clé d'idempotence ; originaux jamais réécrits)
         from . import pdf_formulaire56108
         return pdf_formulaire56108.api(env, desk, auth, prefix, name, args, method)

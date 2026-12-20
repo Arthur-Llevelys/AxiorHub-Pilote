@@ -83,7 +83,11 @@ class Determination(Base):
         x = l[self.u['reference']]
         self.assertEqual((x['matter'], x['confiance'], x['coche']), ('DOS-002', 'sure', True))
         self.assertIn('référence', x['raison'])
-        x = l[self.u['proposition']]                              # règle 4 : proposition d'après l'objet et l'expéditeur, jamais cochée
+        x = l[self.u['proposition']]                              # 5.6.127 (lot RC) : numéro du dossier dans le texte : sûr
+        self.assertEqual((x['matter'], x['confiance'], x['coche']), ('DOS-003', 'sure', True))
+        self.assertIn('numéro', x['raison'])
+        with patch('agent.rattachement56127.regle_numeros', return_value=(set(), '')):   # sans la règle « numéro » : proposition, jamais cochée
+            x = self.apercu(['proposition'])[self.u['proposition']]
         self.assertEqual((x['matter'], x['confiance'], x['coche']), ('DOS-003', 'probable', False))
         x = l[self.u['rien']]
         self.assertEqual((x['matter'], x['confiance'], x['coche']), ('', 'aucune', False))

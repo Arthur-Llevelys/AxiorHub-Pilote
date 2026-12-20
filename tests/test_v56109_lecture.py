@@ -835,7 +835,8 @@ class Statiques(unittest.TestCase):
         self.assertIn('/static/v56109-pieces.js', tete)
         self.assertLess(tete.index('v56106-lecteur.js'), tete.index('v56109-pieces.js'))
         self.assertNotIn('<script>', tete)
-        self.assertEqual(tete.count('defer'), 2)
+        self.assertIn('/static/v56127-messagerie.js', tete)          # 5.6.127 (lot MC) : plein écran, aperçu à droite, chronomètre
+        self.assertEqual(tete.count('defer'), 3)
 
     def test_F01_trois_temps_choisir_verifier_classer_et_reprise(self):
         for attendu in ("R + 'classer/preparer'", "R + 'classer/confirmer'", "R + 'classer/reprendre'", "R + 'destinations?'", "R + 'lot?'",

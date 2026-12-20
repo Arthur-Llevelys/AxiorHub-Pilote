@@ -592,6 +592,15 @@ def _edit_block(section, label, text, rows=6, edits=None):
             '<button class="ax-btn ghost" type="button" data-d27-cancel>Annuler</button></div></form>') % (e(section, quote=True), e(label), rows, e(text))
 
 
+def _depassement56127(desk, mid, prefix):
+    """5.6.127 (lot CP) : dossier plus grand que ce que l'IA du poste lit d'un coup : dit avant la demande, avec les solutions."""
+    try:
+        from .depassement56127 import avis_html
+        return avis_html(desk, mid, prefix)
+    except Exception:   # noqa: BLE001 — la page s'affiche toujours
+        return ''
+
+
 def _card(title, body, extra='', cls=''):
     return '<section class="d27-card%s"><div class="d27-card-head"><h2>%s</h2>%s</div>%s</section>' % ((' ' + cls) if cls else '', e(title), extra, body)
 
@@ -637,6 +646,8 @@ def header_html(desk, prefix, m, view, counts):
     tabs = (('fiche', 'Fiche', None), ('pieces', 'Pièces', counts['pieces']), ('courriels', 'Courriels', counts['courriels']),
             ('correspondances', 'Correspondances', counts.get('correspondances', 0)), ('travaux', 'Travaux de l’agent', counts['travaux']))
     more = ''.join('<li>%s</li>' % _a(prefix, href, label) for href, label in (
+        ('/dossier/fiche-condensee?' + urlencode({'d': mid}), 'Fiche condensée (ce que l’IA lit en premier)'),   # 5.6.127 (lot FC)
+        ('/whatsapp?' + urlencode({'d': mid}), 'Messages WhatsApp Business du dossier'),   # 5.6.127 (lot WA, voie 2)
         ('/fiche?' + urlencode({'matter': mid}), 'Vue détaillée par rubriques'), ('/fiche?' + urlencode({'matter': mid, 'onglet': 'faits'}), 'Faits proposés à valider'),
         ('/chronologie?' + urlencode({'matter': mid}), 'Chronologie complète'), ('/strategy?' + urlencode({'matter': mid}), 'Stratégie'),
         ('/modeles-word?' + urlencode({'matter': mid}), 'Créer un courrier Word'), ('/documents?' + urlencode({'matter': mid}), 'Documents du dossier'),
@@ -762,8 +773,8 @@ def fiche_html(desk, prefix, m):
         '<label class="d27-sr" for="d27-text">Votre demande</label><textarea id="d27-text" name="text" rows="3" maxlength="4000" '
         'placeholder="Exemple : prépare une réponse au confrère sur la communication des pièces 12 à 15."></textarea>'
         '<div class="d27-ask-row"><select name="kind" aria-label="Type de demande">%s</select><button class="ax-btn" type="submit">Envoyer à l’agent</button></div>'
-        '<p class="d27-muted">Les documents arrivent dans « À relire » ; rien n’est envoyé sans vous.</p></form>') % (
-        ' data-d27-waiting' if waiting else '', thread, chips, options), '', 'd27-agent')
+        '<p class="d27-muted">Les documents arrivent dans « À relire » ; rien n’est envoyé sans vous.</p></form>%s') % (
+        ' data-d27-waiting' if waiting else '', thread, chips, options, _depassement56127(desk, mid, prefix)), '', 'd27-agent')
     parties_edit = (edits.get('parties') or {}).get('text')
     if parties_edit:
         parties = '<ul class="d27-parties">%s</ul><p class="d27-note">Liste corrigée par vous.</p>' % ''.join('<li>%s</li>' % e(l) for l in parties_edit.splitlines() if l.strip())

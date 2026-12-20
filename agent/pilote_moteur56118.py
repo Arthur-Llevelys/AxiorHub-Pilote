@@ -44,7 +44,7 @@ RELANCES = (5, 600)            # comme le superviseur du poste : au plus 5 relan
 DELAI_ARRET = 10
 JOURNAL_MAX = 5 * 1024 * 1024
 ETATS = {'non_installe': 'Non installé', 'arrete': 'Arrêté', 'chargement': 'Chargement du modèle', 'en_marche': 'En marche',
-         'erreur': 'Erreur', 'port_occupe': 'Port occupé'}
+         'erreur': 'Erreur', 'port_occupe': 'Port occupé', 'veille': 'En veille (mémoire rendue ; redémarre à la prochaine demande)'}
 _PROCS = {}                    # processus lancés par CE processus Python (relève du code de sortie, aucun zombie)
 _RELANCES = {}
 _VERROU = threading.Lock()
@@ -329,6 +329,8 @@ def etat(state_dir):
     if pid:
         s = sonde_de(state_dir)
         out['etat'] = 'en_marche' if s == 'pret' else 'chargement'
+    elif (racine(state_dir) / 'veille56127.json').exists():   # 5.6.127 (lot RP) : mémoire rendue après inactivité
+        out['etat'] = 'veille'
     elif not port_libre(out['port']):
         out['etat'] = 'port_occupe'
     elif p['defaut'] or p['voulu'] == 'marche':
@@ -546,6 +548,8 @@ def surveiller(config_path):
             return None
         p = pilotage(state_dir)
         if p['voulu'] != 'marche' or p['defaut']:
+            return None
+        if (racine(state_dir) / 'veille56127.json').exists():   # 5.6.127 (lot RP) : mis en veille par le répartiteur, relancé à la demande
             return None
         pid, _code = processus(state_dir)
         if pid:

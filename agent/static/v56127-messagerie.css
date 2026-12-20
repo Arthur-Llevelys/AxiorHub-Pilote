@@ -1,0 +1,26 @@
+/* AxiorHub 5.6.127 (lot MC) — messagerie : plein écran, aperçu des pièces jointes à droite, chronomètre, S/MIME */
+.mc127-btn{margin-inline-end:.375rem}
+.mc127-plein{position:fixed!important;inset:0;z-index:900;margin:0!important;max-width:none!important;width:auto!important;height:100vh;overflow:auto;
+  background:var(--cds-background,#fff);padding:1rem 1.5rem!important;box-sizing:border-box}
+html.mc127-plein-actif{overflow:hidden}
+html.mc127-plein-actif .ax-sidebar,html.mc127-plein-actif .ax-topbar{visibility:hidden}
+.mc127-barre{display:flex;flex-wrap:wrap;gap:.375rem;align-items:center;margin:.25rem 0}
+.mc127-droite .mc127-barre{position:fixed;top:4rem;right:0;z-index:860;margin:0;padding:.375rem .5rem;background:var(--cds-layer-01,#f4f4f4);
+  border-left:1px solid var(--cds-border-subtle-01,#c6c6c6);border-bottom:1px solid var(--cds-border-subtle-01,#c6c6c6);width:42vw;min-width:20rem;box-sizing:border-box}
+.mc127-droite .p109-apercu:not([hidden]){position:fixed;top:7rem;right:0;bottom:0;width:42vw;min-width:20rem;max-width:80vw;z-index:850;
+  background:var(--cds-layer-01,#f4f4f4);border-left:1px solid var(--cds-border-subtle-01,#c6c6c6);box-shadow:-4px 0 12px rgba(0,0,0,.12);
+  overflow:auto;resize:horizontal;direction:rtl}
+.mc127-droite .p109-apercu:not([hidden])>*{direction:ltr}
+.mc127-droite .p109-apercu iframe,.mc127-droite .p109-apercu img{width:100%;height:calc(100vh - 8rem);object-fit:contain}
+.mc127-plein.mc127-droite .mc127-barre{top:0;z-index:960}
+.mc127-plein.mc127-droite .p109-apercu:not([hidden]){top:3rem;z-index:950}
+.mc127-chrono{display:flex;flex-wrap:wrap;gap:.375rem;align-items:center}
+.mc127-chrono [data-mc127-temps]{font-variant-numeric:tabular-nums;font-weight:600}
+.mc127-smime-etat{font-weight:600}
+.mc127-signe_valide{color:var(--ui-succes,#198038)}
+.mc127-signature_invalide{color:var(--cds-support-error,#da1e28)}
+.mc127-chiffre{color:var(--cds-text-secondary,#525252)}
+@media (prefers-reduced-motion:reduce){.mc127-droite .p109-apercu{transition:none}}
+
+/* 5.6.127 (P106r) : bouton plein écran et choix S/MIME dans la rangée d’envoi de la rédaction (rien au-dessus du texte) */
+.bx5628-actions .mc127-smime-champ{display:inline-flex;align-items:center;gap:4px}

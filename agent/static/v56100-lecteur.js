@@ -376,6 +376,14 @@
         return demande(idPath(id) + '/' + route, { method: 'POST', body: JSON.stringify(cmd),
           headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': o.csrf || '' } });
       },
+      retirerDates: function (cle, ids) {                                       // 5.6.127 (lot AP) : après confirmation
+        return demande('/dates-douteuses', { method: 'POST', body: JSON.stringify({ cle: cle, ids: ids, confirme: true }),
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': o.csrf || '' } });
+      },
+      ecarterNotesAxiorhub: function (cle) {                                    // 5.6.127 (lot NA) : geste exprès, en lot
+        return demande('/notes-axiorhub', { method: 'POST', body: JSON.stringify({ cle: cle }),
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': o.csrf || '' } });
+      },
       filtre: function (source) {                                               // préférence de la personne (POST, jamais au GET)
         return demande('/filtres', { method: 'POST', body: JSON.stringify({ source: source }),
           headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': o.csrf || '' } });
@@ -1134,6 +1142,39 @@
     var vide = section.querySelector('[data-ax100-vide]'), suite = section.querySelector('[data-ax100-suite]');
     var totalEl = section.querySelector('[data-ax100-total]'), imapEl = section.querySelector('[data-ax100-imap]');
     var gmailEl = section.querySelector('[data-ax101-gmail]'), alerteEl = section.querySelector('[data-ax101-alerte]');
+    var boutonDates = section.querySelector('[data-ax127-retirer]');            // 5.6.127 (lot AP)
+    if (boutonDates) {
+      boutonDates.addEventListener('click', function () {
+        var ids = Array.prototype.map.call(section.querySelectorAll('[data-ax127-date]:checked'), function (c) { return c.value; });
+        if (!ids.length) return;
+        if (!window.confirm('Retirer ' + ids.length + ' date(s) de l’agenda ? Les propositions en attente sont écartées ; les événements créés par AxiorHub vont dans la corbeille de l’agenda Nextcloud.')) return;
+        boutonDates.disabled = true;
+        api.retirerDates(nouvelleCle(), ids).then(function (r) {
+          var zone = section.querySelector('[data-ax127-dates]');
+          if (zone) zone.insertAdjacentText('beforeend', ' ' + (r.message || 'Dates retirées.'));
+          setTimeout(function () { window.location.reload(); }, 1500);
+        }).catch(function (ex) {
+          boutonDates.disabled = false;
+          var zone = section.querySelector('[data-ax127-dates]');
+          if (zone) zone.insertAdjacentText('beforeend', ' ' + (ex && ex.message ? ex.message : 'Action non confirmée.'));
+        });
+      });
+    }
+    var boutonNotes = section.querySelector('[data-ax127-ecarter]');            // 5.6.127 (lot NA)
+    if (boutonNotes) {
+      boutonNotes.addEventListener('click', function () {
+        boutonNotes.disabled = true;
+        api.ecarterNotesAxiorhub(nouvelleCle()).then(function (r) {
+          var zone = section.querySelector('[data-ax127-notes]');
+          if (zone) zone.textContent = r.message || 'Notes écartées.';
+          setTimeout(function () { window.location.reload(); }, 1200);
+        }).catch(function (ex) {
+          boutonNotes.disabled = false;
+          var zone = section.querySelector('[data-ax127-notes]');
+          if (zone) zone.appendChild(document.createTextNode(' ' + (ex && ex.message ? ex.message : 'Action non confirmée.')));
+        });
+      });
+    }
     var LOCALES = { tous: 1, courriel: 1, proposition: 1, document: 1, note_ia: 1 };
     var inclutImap = function (s) { return s === 'tous' || s === 'courriel' || s === 'brouillon'; };
     var inclutGmail = function (s) { return s === 'tous' || s === 'gmail'; };

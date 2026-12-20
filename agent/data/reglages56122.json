@@ -1,6 +1,6 @@
 {
 "_": "AxiorHub 5.6.122 (lot PT3) : inventaire des réglages de Paramètres (rubrique, nom du champ, section, libellé, aide, niveau). Régénéré par scripts/reglages-inventaire.py ; un test vérifie qu’aucun réglage affiché n’en est absent.",
-"total": 952,
+"total": 993,
 "sans_aide": 0,
 "reglages": [
 {
@@ -3309,6 +3309,102 @@
 },
 {
 "rubrique": "demarrage",
+"nom": "decisions",
+"section": "Ajouter une mesure (dossier fictif)",
+"libelle": "Décisions importantes",
+"aide": "Nombre de décisions importantes prises sur ce dossier fictif pendant l'étape mesurée",
+"niveau": "avance"
+},
+{
+"rubrique": "demarrage",
+"nom": "decisions_preuves",
+"section": "Ajouter une mesure (dossier fictif)",
+"libelle": "dont avec les preuves",
+"aide": "Parmi ces décisions, celles prises avec les preuves sous les yeux (pièces et sources citées)",
+"niveau": "avance"
+},
+{
+"rubrique": "demarrage",
+"nom": "dossier",
+"section": "Ajouter une mesure (dossier fictif)",
+"libelle": "Dossier fictif",
+"aide": "Nom d'un dossier FICTIF servant à la mesure ; jamais un vrai dossier du cabinet",
+"niveau": "avance"
+},
+{
+"rubrique": "demarrage",
+"nom": "erreurs",
+"section": "Ajouter une mesure (dossier fictif)",
+"libelle": "Erreurs relevées",
+"aide": "Erreurs relevées dans le travail rendu par l'IA à cette étape",
+"niveau": "avance"
+},
+{
+"rubrique": "demarrage",
+"nom": "erreurs_critiques",
+"section": "Ajouter une mesure (dossier fictif)",
+"libelle": "dont critiques",
+"aide": "Parmi ces erreurs, celles qui auraient causé un tort (délai, montant, partie, texte cité)",
+"niveau": "avance"
+},
+{
+"rubrique": "demarrage",
+"nom": "etape",
+"section": "Ajouter une mesure (dossier fictif)",
+"libelle": "Étape",
+"aide": "Étape du travail mesurée (par exemple : lecture des pièces, projet de conclusions)",
+"niveau": "avance"
+},
+{
+"rubrique": "demarrage",
+"nom": "instructions",
+"section": "Ajouter une mesure (dossier fictif)",
+"libelle": "Instructions données",
+"aide": "Nombre d'instructions qu'il a fallu donner à l'IA pour obtenir le résultat",
+"niveau": "avance"
+},
+{
+"rubrique": "demarrage",
+"nom": "minutes_actives",
+"section": "Ajouter une mesure (dossier fictif)",
+"libelle": "Temps actif (min)",
+"aide": "Minutes de travail actif de l'avocat avec AxiorHub pour cette étape",
+"niveau": "avance"
+},
+{
+"rubrique": "demarrage",
+"nom": "minutes_reference",
+"section": "Ajouter une mesure (dossier fictif)",
+"libelle": "Temps de référence (min)",
+"aide": "Minutes que la même étape prend habituellement sans AxiorHub (estimation de l'avocat)",
+"niveau": "avance"
+},
+{
+"rubrique": "demarrage",
+"nom": "note",
+"section": "Ajouter une mesure (dossier fictif)",
+"libelle": "Note",
+"aide": "Remarque libre sur la mesure, sans donnée d'un client",
+"niveau": "avance"
+},
+{
+"rubrique": "demarrage",
+"nom": "essaye",
+"section": "Enregistrer le résultat",
+"libelle": "Ce qui a été réellement essayé (ou motif du retrait)",
+"aide": "Ce qui a été essayé en conditions réelles (clés, ligne, serveur) ou pourquoi la fonction est retirée",
+"niveau": "avance"
+},
+{
+"rubrique": "demarrage",
+"nom": "etat",
+"section": "Enregistrer le résultat",
+"libelle": "Qualifiée",
+"aide": "Cochez quand la fonction a été essayée pour de bon et donne satisfaction",
+"niveau": "avance"
+},
+{
+"rubrique": "demarrage",
 "nom": "activites",
 "section": "Identité du cabinet",
 "libelle": "Activités",
@@ -4509,6 +4605,30 @@
 },
 {
 "rubrique": "ia",
+"nom": "embeddings",
+"section": "Gemma 4 E2B",
+"libelle": "Index de recherche sur ce moteur (Qwen3-Embedding-0.6B-Q8_0.gguf, 639,2 Mo de plus)",
+"aide": "Index de recherche : seconde instance de llama-server sur cet ordinateur ; à confier ensuite au moteur local dans « Index de recherche ».",
+"niveau": "avance"
+},
+{
+"rubrique": "ia",
+"nom": "modele",
+"section": "Gemma 4 E2B",
+"libelle": "Qwen3.5-9B Q4_K_M (proposé d’office)",
+"aide": "Modèle que le moteur local téléchargera depuis sa source officielle, empreinte contrôlée ; celui proposé d’office convient à ce poste.",
+"niveau": "essentiel"
+},
+{
+"rubrique": "ia",
+"nom": "vision",
+"section": "Gemma 4 E2B",
+"libelle": "Ajouter la lecture des images (projecteur mmproj-F16.gguf, 918,2 Mo de plus)",
+"aide": "Installe en plus le module qui permet au modèle local de lire les images ; cochée par défaut",
+"niveau": "avance"
+},
+{
+"rubrique": "ia",
 "nom": "api_key",
 "section": "Google Gemini · clé API",
 "libelle": "Clé API Gemini",
@@ -4585,6 +4705,14 @@
 "section": "Index de recherche dans les documents",
 "libelle": "Index de recherche",
 "aide": "Le moteur local n’est pas encore réglé : indiquez son adresse et enregistrez.",
+"niveau": "avance"
+},
+{
+"rubrique": "ia",
+"nom": "choix",
+"section": "Installation détaillée (empreinte du script)",
+"libelle": "Moteur local par défaut",
+"aide": "Moteur local proposé par défaut : Unsloth Studio (script officiel, outils coupés) ou Ollama. Un cabinet déjà sur Ollama le garde tant que vous ne changez rien.",
 "niveau": "avance"
 },
 {
@@ -4973,30 +5101,6 @@
 },
 {
 "rubrique": "ia",
-"nom": "embeddings",
-"section": "Qwen4-35B-A3B",
-"libelle": "Index de recherche sur ce moteur (Qwen3-Embedding-0.6B-Q8_0.gguf, 639,2 Mo de plus)",
-"aide": "Index de recherche : seconde instance de llama-server sur cet ordinateur ; à confier ensuite au moteur local dans « Index de recherche ».",
-"niveau": "avance"
-},
-{
-"rubrique": "ia",
-"nom": "modele",
-"section": "Qwen4-35B-A3B",
-"libelle": "Qwen3.5-9B Q4_K_M (proposé d’office)",
-"aide": "Modèle que le moteur local téléchargera depuis sa source officielle, empreinte contrôlée ; celui proposé d’office convient à ce poste.",
-"niveau": "essentiel"
-},
-{
-"rubrique": "ia",
-"nom": "vision",
-"section": "Qwen4-35B-A3B",
-"libelle": "Ajouter la lecture des images (projecteur mmproj-F16.gguf, 918,2 Mo de plus)",
-"aide": "Installe en plus le module qui permet au modèle local de lire les images ; cochée par défaut",
-"niveau": "avance"
-},
-{
-"rubrique": "ia",
 "nom": "paquet",
 "section": "Recevoir la connexion préparée sur un poste",
 "libelle": "Paquet chiffré",
@@ -5205,6 +5309,78 @@
 },
 {
 "rubrique": "ia",
+"nom": "actif",
+"section": "Régler le répartiteur",
+"libelle": "Repousser les travaux lourds automatiques à la nuit ou aux temps morts",
+"aide": "Les travaux lourds lancés automatiquement attendent la nuit ou un temps mort ; vos demandes passent toujours tout de suite",
+"niveau": "avance"
+},
+{
+"rubrique": "ia",
+"nom": "inactivite_min",
+"section": "Régler le répartiteur",
+"libelle": "Temps mort : aucune demande depuis min",
+"aide": "Minutes sans aucune demande à l'IA au-delà desquelles le poste est considéré au repos",
+"niveau": "avance"
+},
+{
+"rubrique": "ia",
+"nom": "liberer_min",
+"section": "Régler le répartiteur",
+"libelle": "Rendre la mémoire de l’IA après min sans demande",
+"aide": "Le modèle est retiré de la mémoire après ce délai sans demande ; il se recharge à la demande suivante",
+"niveau": "avance"
+},
+{
+"rubrique": "ia",
+"nom": "nuit_debut",
+"section": "Régler le répartiteur",
+"libelle": "Nuit de",
+"aide": "Heure à laquelle commence la nuit, où les travaux lourds peuvent tourner",
+"niveau": "avance"
+},
+{
+"rubrique": "ia",
+"nom": "nuit_fin",
+"section": "Régler le répartiteur",
+"libelle": "à",
+"aide": "Heure à laquelle la nuit se termine ; les travaux lourds en cours finissent leur étape puis attendent",
+"niveau": "avance"
+},
+{
+"rubrique": "ia",
+"nom": "plafond_creux_min",
+"section": "Régler le répartiteur",
+"libelle": "par temps mort min",
+"aide": "Durée maximale d'un travail lourd pendant un temps mort de la journée",
+"niveau": "avance"
+},
+{
+"rubrique": "ia",
+"nom": "plafond_nuit_min",
+"section": "Régler le répartiteur",
+"libelle": "Plafond par nuit min",
+"aide": "Durée maximale cumulée des travaux lourds sur une nuit",
+"niveau": "avance"
+},
+{
+"rubrique": "ia",
+"nom": "secteur",
+"section": "Régler le répartiteur",
+"libelle": "Seulement quand le poste est sur secteur",
+"aide": "Un portable sur batterie ne lance pas de travail lourd",
+"niveau": "avance"
+},
+{
+"rubrique": "ia",
+"nom": "veille_moteur",
+"section": "Régler le répartiteur",
+"libelle": "Mettre aussi en veille le moteur local (llama-server) piloté par AxiorHub ; il redémarre à la demande suivante (quelques secondes d’attente)",
+"aide": "Arrête aussi le moteur local piloté par AxiorHub quand il ne sert pas ; il redémarre à la demande suivante",
+"niveau": "avance"
+},
+{
+"rubrique": "ia",
 "nom": "fournisseur",
 "section": "Réponse rapide du panneau de l’assistant",
 "libelle": "Fournisseur externe de la réponse rapide",
@@ -5249,14 +5425,6 @@
 "section": "Sites autorisés (19)",
 "libelle": "Un site par ligne",
 "aide": "Sites que le navigateur supervisé ouvre sans vous demander ; un domaine couvre ses sous-domaines.",
-"niveau": "avance"
-},
-{
-"rubrique": "ia",
-"nom": "choix",
-"section": "Unsloth Studio, moteur local par défaut",
-"libelle": "Moteur local par défaut",
-"aide": "Moteur local proposé par défaut : Unsloth Studio (script officiel, outils coupés) ou Ollama. Un cabinet déjà sur Ollama le garde tant que vous ne changez rien.",
 "niveau": "avance"
 },
 {
@@ -5701,6 +5869,22 @@
 },
 {
 "rubrique": "messagerie",
+"nom": "auto",
+"section": "Chronomètre des diligences sur les courriels",
+"libelle": "Démarrer automatiquement à l’ouverture d’un courriel rattaché à un dossier",
+"aide": "Le chronomètre démarre seul à l'ouverture d'un courriel rattaché à un dossier ; le temps reste à valider",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
+"nom": "inactivite_min",
+"section": "Chronomètre des diligences sur les courriels",
+"libelle": "Pause après min sans activité (ce temps n’est pas compté)",
+"aide": "Sans clavier ni souris pendant ce délai, le chronomètre se met en pause",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
 "nom": "all",
 "section": "Classement automatique des courriels reçus",
 "libelle": "Inclure les messages de plus de 7 jours",
@@ -5821,11 +6005,115 @@
 },
 {
 "rubrique": "messagerie",
+"nom": "nom",
+"section": "Mode texte (administrateur)",
+"libelle": "Script",
+"aide": "Nom du script de filtrage sur le serveur ; le script actif d'origine est conservé",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
+"nom": "script",
+"section": "Mode texte (administrateur)",
+"libelle": "Texte du script Sieve",
+"aide": "Texte Sieve complet ; le serveur le vérifie avant de l'enregistrer et une copie de l'ancien est gardée",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
+"nom": "contacts_seuls",
+"section": "Programmer un message d’absence",
+"libelle": "Seulement les contacts connus des dossiers",
+"aide": "Ne répond qu'aux correspondants déjà connus dans les dossiers, jamais aux listes ni aux inconnus",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
+"nom": "debut",
+"section": "Programmer un message d’absence",
+"libelle": "Du",
+"aide": "Premier jour de l'absence",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
+"nom": "fin",
+"section": "Programmer un message d’absence",
+"libelle": "au",
+"aide": "Dernier jour de l'absence ; le message est retiré automatiquement après",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
+"nom": "jours",
+"section": "Programmer un message d’absence",
+"libelle": "Une réponse par correspondant tous les jours",
+"aide": "Un même correspondant ne reçoit pas la réponse plus d'une fois pendant ce nombre de jours",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
+"nom": "objet",
+"section": "Programmer un message d’absence",
+"libelle": "Objet",
+"aide": "Objet de la réponse automatique",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
+"nom": "texte",
+"section": "Programmer un message d’absence",
+"libelle": "Texte",
+"aide": "Texte envoyé pendant l'absence ; indiquez qui joindre en cas d'urgence",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
 "nom": "presentation",
 "section": "Présentation du cabinet pour les nouveaux contacts",
 "libelle": "Présentation",
 "aide": "Domaines, modalités d’intervention, honoraires indicatifs : seul ce texte est repris dans les réponses aux nouveaux contacts.",
 "niveau": "essentiel"
+},
+{
+"rubrique": "messagerie",
+"nom": "action",
+"section": "Règles de tri",
+"libelle": "Ce que fait la règle",
+"aide": "Ce que fait la règle quand la condition est remplie (ranger, marquer, rediriger)",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
+"nom": "champ",
+"section": "Règles de tri",
+"libelle": "Partie du courriel examinée",
+"aide": "Partie du courriel examinée : expéditeur, objet ou destinataire",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
+"nom": "cible",
+"section": "Règles de tri",
+"libelle": "dossier ou adresse",
+"aide": "Dossier de la messagerie où ranger le courriel, ou adresse de redirection",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
+"nom": "confirme",
+"section": "Règles de tri",
+"libelle": "je confirme la redirection hors du cabinet",
+"aide": "Obligatoire pour une redirection vers une adresse extérieure au cabinet (secret professionnel)",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
+"nom": "contient",
+"section": "Règles de tri",
+"libelle": "Si l’expéditeur l’objet le destinataire Partie du courriel examinée : expéditeur, objet ou destinataire contient",
+"aide": "Texte recherché dans la partie choisie du courriel",
+"niveau": "avance"
 },
 {
 "rubrique": "messagerie",
@@ -5841,6 +6129,22 @@
 "section": "Rédaction en direct des réponses",
 "libelle": "Modèle local (recommandé)",
 "aide": "Le modèle local écrit le projet de réponse ; un modèle externe n’est utilisé que si la politique des données le permet",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
+"nom": "fichier",
+"section": "Signature et chiffrement des courriels (S/MIME)",
+"libelle": "Fichier .p12 ou .pfx",
+"aide": "Certificat personnel avec sa clé, fourni par l'autorité de certification ; la clé est rangée au coffre",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
+"nom": "phrase",
+"section": "Signature et chiffrement des courriels (S/MIME)",
+"libelle": "Phrase de passe",
+"aide": "Phrase qui protège le fichier .p12 ; elle n'est pas conservée",
 "niveau": "avance"
 },
 {
@@ -5929,6 +6233,30 @@
 "section": "Vue « À traiter avec le Pilote »",
 "libelle": "Pour mon compte",
 "aide": "Active ou désactive pour vous l’onglet « À traiter avec le Pilote », ou suit le choix du cabinet. Par défaut : comme le cabinet.",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
+"nom": "actif",
+"section": "WhatsApp Business : discussions avec les clients",
+"libelle": "Ranger les messages WhatsApp Business dans des discussions par client (médias téléchargés, rattachement aux dossiers)",
+"aide": "Les messages reçus sur le numéro WhatsApp Business du cabinet sont rangés par client et proposés au dossier",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
+"nom": "mode",
+"section": "WhatsApp Business : discussions avec les clients",
+"libelle": "Numéro dédié (connexion directe du cabinet)",
+"aide": "Numéro dédié : connexion directe ; coexistence : le même numéro reste utilisable dans l'application",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
+"nom": "reponses",
+"section": "WhatsApp Business : discussions avec les clients",
+"libelle": "Répondre depuis AxiorHub (chaque envoi : aperçu puis confirmation)",
+"aide": "Désactivé par défaut ; chaque réponse passe par un aperçu puis votre confirmation, jamais d'envoi seul",
 "niveau": "avance"
 },
 {

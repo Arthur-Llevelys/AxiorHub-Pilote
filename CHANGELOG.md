@@ -3,6 +3,45 @@
 AxiorHub — créé par Timo RAINIO. Les notes détaillées des versions antérieures à la publication ouverte ne sont pas
 reprises ici ; seules les grandes étapes le sont.
 
+## 5.6.127 — Notes sur les écritures reçues, avis de procédure, WhatsApp, messagerie (S/MIME, Sieve, absence), répartiteur de l'IA, fiche condensée
+
+- Avis de procédure (lot AP) : une note interne d'AxiorHub n'est plus relue comme un avis (registre des productions, signatures de
+  contenu) ; rôle de chaque date lu par le mot-clé qui s'y rapporte ; « renvoi après cassation » n'est pas un renvoi d'audience ; une date
+  sans mot-clé n'est jamais une audience ; écritures et bordereaux d'une partie ne sont plus pris pour des avis. À relire : les notes
+  déjà faites sur des notes d'AxiorHub s'écartent d'un geste ; les dates douteuses déjà inscrites ou proposées à l'agenda se retirent
+  après confirmation (un événement d'un tiers n'est jamais touché).
+- Note sur les écritures reçues (lot NA) : seules les écritures et bordereaux d'une partie sont analysés ; partie et qualité lues sur la
+  page de garde ; note d'avocat (l'essentiel, demandes, moyens de procédure puis de fond, nouveau / repris / abandonné, piste de réponse,
+  pièces) ; trois questions au plus.
+- WhatsApp (lot WA) : import d'une discussion exportée d'Android ou d'iPhone (médias, pièce PDF, vocaux transcrits sur le poste,
+  bordereau sur décision de l'avocat) ; discussions WhatsApp Business par l'API de Meta, numéro dédié ou coexistence avec l'application
+  (décision de l'avocat du 19 décembre 2026) : fils par client, médias contrôlés, dossier proposé par le téléphone des parties, réponses
+  envoyées seulement après aperçu et confirmation (désactivé par défaut), fenêtre de 24 heures et modèles approuvés.
+- Messagerie (lot MC) : signature et chiffrement S/MIME (clé au coffre, vérification à l'aperçu et à la lecture) ; règles Sieve sur le
+  serveur (TLS obligatoire, script actif conservé) et message d'absence ; sans Sieve, AxiorHub répond lui-même pendant une absence
+  programmée (exception à la règle « AxiorHub n'envoie jamais seul » décidée par l'avocat le 19 décembre 2026, garde-fous RFC 3834) ;
+  lecteur et rédaction en plein écran ; aperçu des pièces jointes à droite ; chronomètre des diligences (temps de lecture et de
+  rédaction proposé comme diligence à valider).
+- Répartiteur du travail de l'IA (lot RP) : travaux lourds repoussés à la nuit ou aux temps morts, sur secteur, jamais pendant une mise à
+  jour ; mémoire du modèle rendue après 15 minutes sans demande ; écran « Ce que fait l'IA ».
+- Fiche condensée de chaque dossier (lot FC), sans IA, datée et sourcée ligne à ligne, corrigeable, jointe au contexte de chaque
+  rédaction ; avis « Cette tâche dépasse l'IA de ce poste » avant la demande (lot CP) ; rattachement des courriels par numéro RG ou
+  référence, confirmé d'un clic (lot RC) ; page « Maturité des fonctions » (lot QF) ; tableau « Objectifs mesurés » (lot MO).
+- Navigateur supervisé (lot NS) : bouton portant un montant, icône de corbeille ou confirmation sur une page de paiement → accord de
+  l'avocat ; texte caché retiré avant lecture et signalé.
+- Mises à jour automatiques cochées par défaut (lot MA) : sans choix de l'administrateur, les versions signées s'installent la nuit ; un
+  choix exprès est respecté. Actions GitHub sur Node.js 24 (lot GA) ; banc des parcours plus fiable (lot BN).
+- IA locale sur poste standard (lots IL, MT, PF) : script `scripts/mesurer-poste56127.py` pour mesurer la vitesse réelle des modèles sur
+  les postes du cabinet. Décisions de l'avocat : moteur Vulkan sur AMD et Intel, CUDA sur NVIDIA (D1) ; Gemma 4 26B A4B modèle par
+  défaut du poste standard, experts en mémoire vive, réflexion coupée (D2) ; installation d'Unsloth Studio et du modèle en un bouton ;
+  poste sans carte graphique : Gemma 4 E2B (rôle Rapide) et, dès 28 Go de mémoire, Gemma 4 26B (rôle Complexe, tâche de fond) chargés
+  côte à côte, sinon rôle Complexe confié à un autre poste ou à une IA externe pseudonymisée (décision du 20 décembre 2026).
+  Consignes communes et propres à chaque modèle (`agent/consignes56127.py`), profil prudent du moteur local, reprise après une boucle,
+  contrôles du code (preuve citée, blancs, parties nommées, fraude bancaire, écriture étrangère, instruction cachée recopiée) ; trois
+  jeux de cas fictifs (réglage 50, contrôle 30, vérification 24) : Gemma 4 26B 50/50, 29/30, 24/24 ; Qwen4-35B-A3B 50/50, 30/30,
+  24/24 ; Gemma 4 E2B 48/50, 30/30, 22/24.
+- Numéro de version 5.6.127 ; mise à jour acceptée depuis la 5.6.126 ; nouveautés résumées dans `docs/NOUVEAUTES-5.6.127.md`.
+
 ## 5.6.126 — Packs de compétences MikeOSS, relecture en révisions Word, textes vérifiés, collaborateur de nuit, mode Bunker, tour de négociation, modèles étrangers
 
 - Packs de compétences fournis (décision de l'avocat du 18 décembre 2026 « All, as packs ») : les 169 compétences du dépôt libre

@@ -733,7 +733,8 @@ def explain(code, detail=None):
     if code in ('moteur_ollama_injoignable', 'fournisseur_ia_injoignable'):
         return 'Le moteur d’IA ne répond pas : vérifiez qu’Ollama est démarré et que son adresse est correcte (Paramètres › IA › Tester). Aucune pièce n’est perdue ; le travail pourra reprendre.' + ref
     if code == 'contexte_ia_insuffisant':
-        return 'Le dossier dépasse la fenêtre du modèle même après compression : le travail se poursuit par étapes (relevés des pièces) ; relancez une fois les relevés terminés.' + ref
+        from .depassement56127 import explication as _cp127   # 5.6.127 (lot CP) : solutions proposées (poste puissant, IA externe en second choix, découper)
+        return 'Le dossier dépasse la fenêtre du modèle même après compression : le travail se poursuit par étapes (relevés des pièces) ; relancez une fois les relevés terminés.' + _cp127() + ref
     if code in ('index_documents_indisponible', 'index_documents_verrouille'):
         return 'Incident de l’index des pièces (base locale indisponible ou occupée) : ce n’est pas un dossier vide. Réessayez dans quelques minutes ; si l’incident persiste, consultez État du logiciel.' + ref
     if code == 'http_404':

@@ -213,6 +213,18 @@ def _automation_tick_5642(desk):
         if now_ts-last>=minutes*60 and cadence5662.allow(desk,'autonomy_mail_sweep',minutes,now_ts):
             desk.enqueue('autonomy_mail_sweep',priority=40)
             desk.setting('auto:autonomy_mail_sweep',now_ts)
+    try:   # 5.6.127 (lot WA, voie 2) : médias WhatsApp Business reçus, téléchargés avant l'expiration de leur identifiant (7 jours)
+        from . import whatsapp_business56127
+        whatsapp_business56127.telecharger_en_attente(desk)
+    except Exception:pass   # une source illisible n'arrête jamais la boucle des automatismes
+    try:   # 5.6.127 (lot MC) : absence installée sur le serveur et terminée → bloc retiré du script Sieve
+        from . import sieve56127
+        sieve56127.fin_automatique(desk)
+    except Exception:pass   # une source illisible n'arrête jamais la boucle des automatismes
+    try:   # 5.6.127 (lot RP) : moteur local sans appel depuis N minutes → veille (si l'administrateur l'a coché)
+        from . import repartiteur56127
+        repartiteur56127.surveiller(desk)
+    except Exception:pass   # une source illisible n'arrête jamais la boucle des automatismes
     try:   # 5.6.126 (lot RN) : revue nocturne des dossiers, une fois par nuit
         from . import revue_nuit56126
         revue_nuit56126.schedule(desk,now_ts)

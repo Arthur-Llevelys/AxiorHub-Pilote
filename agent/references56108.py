@@ -710,9 +710,12 @@ def _texte_besoins(consigne, table):
     return 'Demande :\n%s\n\nSources déjà fournies :\n%s' % (consigne, extraits or '(aucune)')
 
 
-def etape_besoins(appeler, consigne, table, max_tokens=400):
-    """Étape courte à sortie contrainte par schéma : (besoins, ignorés, appel_fait). Une sortie illisible donne zéro besoin, comptée."""
-    messages = [{'role': 'system', 'content': SYSTEME_BESOINS}, {'role': 'user', 'content': _texte_besoins(consigne, table)}]
+def etape_besoins(appeler, consigne, table, max_tokens=400, modele=''):
+    """Étape courte à sortie contrainte par schéma : (besoins, ignorés, appel_fait). Une sortie illisible donne zéro besoin, comptée.
+    ``modele`` (5.6.127) : consignes propres au modèle (``consignes56127``, tâche « besoins »), par exemple Gemma 4 E2B."""
+    from .consignes56127 import specifiques
+    systeme = (SYSTEME_BESOINS + ' ' + specifiques(modele, 'besoins')).strip()
+    messages = [{'role': 'system', 'content': systeme}, {'role': 'user', 'content': _texte_besoins(consigne, table)}]
     try:
         brut = appeler(messages, max_tokens, SCHEMA_BESOINS)
     except Stop as ex:
@@ -777,7 +780,7 @@ def produire(desk, kind, args, appeler_modele, connecteurs=None):
         besoins, ignores = [], 0
         if not etranger:
             with sans_methode():
-                besoins, ignores, _ = etape_besoins(appeler, consigne, table0)
+                besoins, ignores, _ = etape_besoins(appeler, consigne, table0, modele=str((args.get('cfg') or {}).get('model') or ''))
         else:
             limites.append('Dossier relevant d’un autre droit : aucune recherche d’office sur les sources françaises ; ce droit reste à rechercher.')
         c.update(d_office=len(offices), besoins=len(besoins), besoins_ignores=ignores)
@@ -855,7 +858,8 @@ def preparer_mission(desk, modele, sources, consigne, grille, matter, appeler_be
     textes = [p['texte'] for p in pieces] + textes_grille(grille)
     offices = d_office(textes)
     with sans_methode():
-        besoins, ignores, _ = etape_besoins(appeler_besoins, consigne, numeroter(pieces, []))
+        besoins, ignores, _ = etape_besoins(appeler_besoins, consigne, numeroter(pieces, []),
+                                        modele=str((getattr(modele, 'cfg', None) or {}).get('model') or (modele if isinstance(modele, str) else '')))
     a_faire, vus = [], set()
     for b in offices + besoins:
         k = json.dumps(b, sort_keys=True, ensure_ascii=False)
@@ -914,7 +918,8 @@ def besoins_vers_outils(desk, owner, role, question, matter, model, tools):
     def appeler(messages, max_tokens, schema=None):
         with sans_methode():
             return model.complete(messages, temperature=0, max_tokens=max_tokens, json_schema=schema)
-    besoins, _ignores, _ = etape_besoins(appeler, neutral_query(str(question)[:2000]), {})
+    besoins, _ignores, _ = etape_besoins(appeler, neutral_query(str(question)[:2000]), {},
+                                         modele=str((getattr(model, 'cfg', None) or {}).get('model') or ''))
     permis = {t['outil'] for t in tools}
     from .connexions5652 import call_tool
     sources = []

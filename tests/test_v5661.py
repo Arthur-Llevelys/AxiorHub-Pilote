@@ -182,12 +182,28 @@ class Avis(base.Base):
         maj5661.check(self.desk, fetch=lambda url: FEED.encode(), force=True)
         calls = []
         with patch('agent.maj5661.request', side_effect=lambda d, o, v: calls.append((o, v)) or {'ok': True}):
-            self.assertIsNone(maj5661.auto_tick(self.desk, now=datetime(2026, 10, 18, 3, 0)))  # bouton par défaut
+            maj5661.set_automatic(self.desk, False)                                             # choix exprès : respecté
+            self.assertIsNone(maj5661.auto_tick(self.desk, now=datetime(2026, 10, 18, 3, 0)))
             maj5661.set_automatic(self.desk, True)
             self.assertIsNone(maj5661.auto_tick(self.desk, now=datetime(2026, 10, 18, 14, 0)))  # journée : rien
             maj5661.auto_tick(self.desk, now=datetime(2026, 10, 18, 3, 0))
             maj5661.auto_tick(self.desk, now=datetime(2026, 10, 18, 3, 30))                    # une seule tentative
         self.assertEqual(calls, [('automatique', '9.9.9')])
+
+    def test_automatique_coche_par_defaut_sans_choix(self):
+        """5.6.127 (lot MA) : sans choix de l'administrateur, la case est cochée et la nuit installe ; un choix exprès l'emporte."""
+        from datetime import datetime
+        from agent import maj5661
+        self.assertTrue(maj5661.automatique(self.desk))
+        self.assertFalse(maj5661.choix_fait(self.desk))
+        maj5661.check(self.desk, fetch=lambda url: FEED.encode(), force=True)
+        calls = []
+        with patch('agent.maj5661.request', side_effect=lambda d, o, v: calls.append((o, v)) or {'ok': True}):
+            maj5661.auto_tick(self.desk, now=datetime(2026, 10, 18, 3, 0))
+        self.assertEqual(calls, [('automatique', '9.9.9')])
+        maj5661.set_automatic(self.desk, False)
+        self.assertFalse(maj5661.automatique(self.desk))
+        self.assertTrue(maj5661.choix_fait(self.desk))
 
 
 class ServiceSysteme(unittest.TestCase):

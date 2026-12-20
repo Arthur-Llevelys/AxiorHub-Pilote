@@ -133,6 +133,13 @@ def for_drafting(desk, mid, question='', owner='cabinet', budget=14000, document
             out['elements_du_dossier'] = typee
     except Exception:   # noqa: BLE001 — jamais d'échec de rédaction pour ce complément
         out['etat_elements_du_dossier'] = 'non transmis (lecture impossible)'
+    try:   # 5.6.127 (lot FC) : fiche condensée — échéances, pièces clés, position adverse, corrections de l'avocat (prioritaires)
+        from .fiche_condensee56127 import pour_ia
+        condensee = pour_ia(desk, mid, confidential=confidential)
+        if condensee:
+            out['fiche_condensee'] = condensee
+    except Exception:   # noqa: BLE001 — jamais d'échec de rédaction pour ce complément
+        pass
     try:
         from .apprentissage5651 import rules_for
         learned = rules_for(desk, mid, owner, document)
