@@ -84,7 +84,7 @@ def texte_docx(raw):
 def comptes(chemin):
     db = sqlite3.connect(str(chemin))
     try:
-        tables = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'") if not r[0].startswith(('audit', 'sqlite_', 'policy_decisions5689', 'prestataires5689'))]   # journaux de la politique des données (garde_modele) : comme l'audit
+        tables = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'") if not r[0].startswith(('audit', 'sqlite_', 'policy_decisions5689', 'prestataires5689', 'journal_sceau56128'))]   # journaux de la politique des données (garde_modele) et sceaux du journal (5.6.128) : comme l'audit
         return {t: db.execute('SELECT COUNT(*) FROM "%s"' % t).fetchone()[0] for t in tables}
     finally:
         db.close()
@@ -352,6 +352,7 @@ class Secours(Base):
         job = self.desk.enqueue('docrequest520', {'request': 'demande-fictive'})
         self.desk.db.commit()
         cand = {'provider_type': 'mistral', 'provider_id': 'mistral', 'model': 'mistral-fictif'}
+        secours564.annonces()   # vide les annonces qu'un test précédent a laissées dans ce fil
         secours564.begin(job, '2026-01-01T00:00:00+00:00')
         try:
             texte = secours564.annoncer(self.desk.c['state_dir'], cand, 'generation_ia_delai_depasse')

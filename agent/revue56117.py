@@ -43,6 +43,7 @@ import uuid
 from .common import Stop, fold
 from . import citations56117 as C
 from . import etatdoc56117 as ED
+from . import paliers56128 as P
 
 PREFIXE = 'm56117/revue/'
 JOB = 'revue56117_remplir'
@@ -89,7 +90,11 @@ MOTIFS = {'extrait_non_retrouve': 'l’extrait proposé n’a pas été retrouv�
           'correction_ancienne': 'nouvelle version du document depuis la correction de l’avocat',
           'sans_reponse': 'pas de réponse pour cette question',
           'piece_retiree': 'pièce retirée par l’avocat',
-          'sans_extrait': 'réponse sans extrait de la pièce'}
+          'sans_extrait': 'réponse sans extrait de la pièce',
+          'extrait_reformule': 'aucun extrait identique : passage proche de même sens selon l’IA, à vérifier',          # 5.6.128 (P1)
+          'reformulation_non_verifiee': 'aucun extrait identique : passage proche que l’IA n’a pas pu juger, à relire',
+          'sens_different': 'l’extrait proposé n’a pas été retrouvé et le passage le plus proche ne dit pas la même chose'}
+JUGEMENTS_MAX = 3   # 5.6.128 (P1) : extraits non retrouvés soumis au jugement de sens, par document (coût borné sur 500 pièces)
 DEMANDES = {'en_file': 'en file', 'en_cours': 'en cours', 'fait': 'terminé', 'bloque': 'non lancé', 'echec': 'échec'}
 
 SYSTEME = ('Tu relis UNE pièce d’un dossier d’avocat pour remplir un tableau de revue. Pour chaque question fournie, rends un objet avec : '
@@ -534,10 +539,15 @@ def _modele(desk, matter):
     return modele_pour(desk, matter, 'legal_analysis')
 
 
-def interpreter(data, qs, texte, version, chemin, complet, lu_en_partie):
+def interpreter(data, qs, texte, version, chemin, complet, lu_en_partie, juge=None):
     """Sortie du modèle relue : questions connues seulement, statut fermé ; « trouvé » seulement avec un extrait retrouvé mot pour mot (sinon
-    « à relire ») ; « absent » seulement sur une pièce lue en entier (sinon « indéterminé »). Rend {question: cellule}."""
+    « à relire ») ; « absent » seulement sur une pièce lue en entier (sinon « indéterminé »). Rend {question: cellule}.
+
+    5.6.128 (P1) : l'extrait retrouvé porte son palier (``exacte`` ou ``typographie``, ``paliers56128.ancrer_palier``). Un extrait non
+    retrouvé dont un passage proche existe est soumis à ``juge(systeme, charge)`` (au plus ``JUGEMENTS_MAX`` par document) : la cellule
+    reste « à relire », avec le passage proche montré et le motif « reformulé », « non jugé » ou « sens différent »."""
     attendues = {q['id'] for q in qs}
+    jugements = [0]
     out = {}
     items = data.get('reponses') if isinstance(data, dict) and isinstance(data.get('reponses'), list) else []
     for item in items:
@@ -548,13 +558,22 @@ def interpreter(data, qs, texte, version, chemin, complet, lu_en_partie):
         extrait = str(item.get('extrait') or '')[:C.EXTRAIT_MAX] if isinstance(item.get('extrait'), str) else ''
         cel = {'reponse': reponse, 'etat': 'indetermine', 'motif': '', 'source': None}
         if statut == 'trouve':
-            pos = C.ancrer_texte(texte, extrait) if extrait else None
-            if pos:
+            anc = P.ancrer_palier(texte, extrait) if extrait else None   # 5.6.128 (P1) : exacte ou à la typographie près (code)
+            if anc:
+                pos = (anc['debut'], anc['fin'])
                 cel.update(etat='verifie', source={'document': chemin, 'version': version, 'page': C.page_de(texte, pos[0]), 'debut': pos[0],
-                                                    'fin': pos[1], 'extrait': texte[pos[0]:pos[1]][:C.EXTRAIT_MAX]})
+                                                    'fin': pos[1], 'extrait': texte[pos[0]:pos[1]][:C.EXTRAIT_MAX], 'palier': anc['palier']})
                 cel['reponse'] = reponse or re.sub(r'\s+', ' ', texte[pos[0]:pos[1]])[:200]
             else:
                 cel.update(etat='a_relire', motif='extrait_non_retrouve' if extrait else 'sans_extrait')
+                proche = P.passage_proche(texte, extrait) if extrait else None
+                if proche and juge is not None and jugements[0] < JUGEMENTS_MAX:
+                    jugements[0] += 1
+                    palier = P.palier_reformulation(P.juger(juge, extrait, proche['extrait']))
+                    cel['motif'] = {'reformulee': 'extrait_reformule', 'non_verifiee': 'reformulation_non_verifiee'}.get(palier, 'sens_different')
+                    if palier != 'introuvable':   # le passage proche est montré, jamais « vérifié »
+                        cel['source'] = {'document': chemin, 'version': version, 'page': C.page_de(texte, proche['debut']),
+                                         'debut': proche['debut'], 'fin': proche['fin'], 'extrait': extrait[:C.EXTRAIT_MAX], 'palier': palier}
         elif statut == 'absent':
             if complet and not lu_en_partie:
                 cel.update(etat='absent', reponse=reponse or 'Non traité dans ce document.')
@@ -646,7 +665,11 @@ def job(desk, args):
                           'texte': texte[:LIMITE_TEXTE], 'questions': [{'id': q['id'], 'question': q['libelle'], 'a_chercher': q.get('consigne') or ''} for q in qs]}
                 data = chaine5689.appeler(desk, 'revue_documents', SYSTEME, charge, mid, modele=modele, purpose='legal_analysis', max_tokens=3000,
                                           schema=SORTIE, consigne='Revue des documents du dossier', owner=compte, role=role, labels=('dossier',))
-                resultat = interpreter(data, qs, texte, version, chemin, st['complet'], lu_en_partie)
+                def juge(systeme, charge_juge):   # 5.6.128 (P1) : même chemin que la lecture (politique des données, pause, budget)
+                    return chaine5689.appeler(desk, 'revue_reformulation', systeme, charge_juge, mid, modele=modele, purpose='legal_analysis',
+                                              max_tokens=200, schema=P.SCHEMA_JUGE, consigne='Revue des documents : sens d’une citation',
+                                              owner=compte, role=role, labels=('dossier',))
+                resultat = interpreter(data, qs, texte, version, chemin, st['complet'], lu_en_partie, juge=juge)
                 _ecrire_cellules(desk, mid, chemin, qs, resultat, version, lu_en_partie, nom_modele, ident, compte)
                 envoyes += 1
             faits.append(chemin)
@@ -770,9 +793,13 @@ def _cellule_html(prefix, mid, chemin, q, c, peut, st):
     lignes = []
     if c['reponse']:
         lignes.append('<p class="r117-rep">%s</p>' % e(c['reponse']))
-    meta = '<span class="r117-etat r117-e-%s">%s</span>' % (e(c['etat'], quote=True), e(c['libelle']))
+    palier = (c['source'] or {}).get('palier') or ''   # 5.6.128 (P1)
+    precision = {'exacte': ' — citation exacte', 'typographie': ' — à la typographie près'}.get(palier, '') if c['etat'] == 'verifie' else ''
+    meta = '<span class="r117-etat r117-e-%s%s">%s%s</span>' % (e(c['etat'], quote=True), (' r117-p-' + e(palier, quote=True)) if palier else '',
+                                                              e(c['libelle']), e(precision))
     if c['source'] and c['etat'] in ('verifie', 'a_relire'):
-        meta += ' · ' + C.lien(prefix, mid, c['source'], 'Voir le passage%s' % ((' (p. %d)' % c['source']['page']) if isinstance(c['source'].get('page'), int) else ''))
+        quoi = 'Voir le passage proche' if palier in ('reformulee', 'non_verifiee') else 'Voir le passage'
+        meta += ' · ' + C.lien(prefix, mid, c['source'], '%s%s' % (quoi, (' (p. %d)' % c['source']['page']) if isinstance(c['source'].get('page'), int) else ''))
     lignes.append('<p class="r117-meta">%s</p>' % meta)
     if c['motif']:
         lignes.append('<p class="r117-motif">%s</p>' % e(c['motif'][:1].upper() + c['motif'][1:]))

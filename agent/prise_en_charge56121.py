@@ -1061,8 +1061,11 @@ def _executer_contrat(desk, a, c, d, tid):
                                'transposer une règle de l’un à l’autre, puis signale les points de conflit.' % (pb['contexte'], _lib(_second).lower()))
     # 5.6.122 (lot CJ3) : plan revalidé à la reprise ; plan retenu : sa méthode et sa trame, sans autre sélection ; plan à préciser ou IA en
     # pause : aucun appel au modèle, le tableau des points de contrôle (opération indépendante) est rendu quand même
+    from . import couverture56128 as CV   # 5.6.128 (P4) : avis par clause et risques combinés demandés ; le code compte le niveau de risque
+    systeme += CV.CONSIGNE
     routage = plan_contrat(desk, a, c, d['id'], 'reprise', tid)
     question_routage = None
+    exam, combos, relancees, lu = {}, [], [], False
     try:
         from . import chaine5689
         if routage is None:
@@ -1077,21 +1080,46 @@ def _executer_contrat(desk, a, c, d, tid):
             data = B.appeler(desk, 'revue_contrat56121', systeme, charge, d['id'], routage, max_tokens=7000, schema=P.SCHEMA_SORTIE, owner=a.compte,
                              role=a.role)
         par_id = {x['id']: x for x in clauses}
-        for p in (data.get('propositions') or [])[:60]:
-            if P._controle(p, par_id, regles):
-                ecartees += 1
-                continue
-            clause, regle = par_id[p['clause']], regles[p['regle']]
-            motif = str(p.get('motif_externe') or '').strip()[:1000]
-            if P._fuite(motif, P.secrets_regle(regle)):
-                motif = ''
-                limites.append('Motif retiré : il reprenait une donnée interne du playbook (%s).' % clause['titre'])
-            propositions.append({'clause_titre': clause['titre'], 'ancre': P._ancre(p, clause), 'texte_propose': str(p['texte_propose']).strip()[:4000],
-                                 'motif_externe': motif, 'risque': p.get('risque') if p.get('risque') in P.RISQUES else regle.get('risque', 'moyen'),
-                                 'regle_cle': regle['cle'], 'position': regle.get('position', '')})
-        for q in data.get('questions') or []:
-            if isinstance(q, dict) and str(q.get('texte') or '').strip():
-                questions.append({'texte': _texte(q['texte'], 500), 'determinante': bool(q.get('determinante'))})
+
+        def lire(data):
+            nonlocal ecartees
+            for p in (data.get('propositions') or [])[:60]:
+                if P._controle(p, par_id, regles):
+                    ecartees += 1
+                    continue
+                clause, regle = par_id[p['clause']], regles[p['regle']]
+                motif = str(p.get('motif_externe') or '').strip()[:1000]
+                if P._fuite(motif, P.secrets_regle(regle)):
+                    motif = ''
+                    limites.append('Motif retiré : il reprenait une donnée interne du playbook (%s).' % clause['titre'])
+                propositions.append({'clause_titre': clause['titre'], 'ancre': P._ancre(p, clause), 'texte_propose': str(p['texte_propose']).strip()[:4000],
+                                     'motif_externe': motif, 'risque': p.get('risque') if p.get('risque') in P.RISQUES else regle.get('risque', 'moyen'),
+                                     'regle_cle': regle['cle'], 'position': regle.get('position', ''), 'clause_id': clause['id']})
+            for q in data.get('questions') or []:
+                if isinstance(q, dict) and str(q.get('texte') or '').strip():
+                    questions.append({'texte': _texte(q['texte'], 500), 'determinante': bool(q.get('determinante'))})
+            for k, v in CV.examen(data, clauses).items():
+                exam.setdefault(k, v)
+            deja = {frozenset(x['clauses']) for x in combos}
+            combos.extend(x for x in CV.combinaisons(data, clauses) if frozenset(x['clauses']) not in deja)
+        lire(data)
+        lu = True
+        # 5.6.128 (P4) : couverture — les clauses sans avis ni proposition sont relancées UNE fois (seules elles), puis signalées
+        manque = CV.manquantes(clauses, exam, {p['clause_id'] for p in propositions})
+        if manque:
+            relance = dict(charge, clauses=[x for x in charge['clauses'] if x['id'] in manque], consigne_relance=CV.CONSIGNE_RELANCE)
+            try:
+                if routage is None:
+                    data2 = chaine5689.appeler(desk, 'revue_contrat56121', systeme, relance, d['id'], max_tokens=7000, schema=P.SCHEMA_SORTIE,
+                                               owner=a.compte, role=a.role)
+                else:
+                    data2 = B.appeler(desk, 'revue_contrat56121', systeme, relance, d['id'], routage, max_tokens=7000, schema=P.SCHEMA_SORTIE,
+                                      owner=a.compte, role=a.role)
+                lire(data2)
+                relancees = manque
+            except Stop as ex:
+                limites.append('Relance des clauses non examinées impossible (%s) : elles sont signalées dans la couverture.'
+                               % message(str(ex).split(':')[0]).rstrip('.'))
     except Stop as ex:
         code = str(ex).split(':')[0]
         if code == 'routage_a_preciser':
@@ -1124,6 +1152,9 @@ def _executer_contrat(desk, a, c, d, tid):
                        _extrait(r['position'], 300)])
     for x in incoherences:
         limites.append('Incohérence relevée : %s' % x['detail'])
+    cov = CV.couverture(clauses, exam, {p['clause_id'] for p in propositions}, combos, relancees) if lu else None
+    if cov and cov['non_examinees']:
+        limites.append('Clause(s) non examinée(s) par l’IA après une relance : %s — à relire.' % ', '.join(cov['non_examinees'][:6]))
     # 5.6.126 (lot WR) : le contrat du client révisé ET commenté — chaque point devient une révision propre ou un commentaire ancré ; ce qui
     # ne s'écrit pas proprement devient un commentaire, jamais une écriture approximative ; l'original n'est jamais écrasé (nouveau fichier)
     from . import relecture_word56126 as RW
@@ -1140,6 +1171,8 @@ def _executer_contrat(desk, a, c, d, tid):
              ('titre', 'Ce qui reste à décider'), ('p', '\n'.join(recap['a_decider']) or 'Rien.'),
              ('titre', 'Points à négocier'),
              ('tableau', ['Clause ou règle', 'Texte actuel', 'Proposition', 'Motif ou constat', 'Risque', 'Position souhaitée (playbook)'], lignes)]
+    if cov:   # 5.6.128 (P4)
+        blocs += CV.blocs(cov, combos)
     if incoherences:
         blocs += [('titre', 'Incohérences entre clauses'), ('p', '\n'.join(x['detail'] for x in incoherences))]
     if questions:
@@ -1157,6 +1190,7 @@ def _executer_contrat(desk, a, c, d, tid):
     return {'fichiers': fichiers, 'points': [{'clause': l[0], 'actuel': l[1], 'proposition': l[2], 'motif': l[3], 'risque': l[4]} for l in lignes[:MAX_LISTE]],
             'controles': controles[:MAX_LISTE], 'playbook': {'source': pb['source'], 'titre': pb['titre'], 'mention': pb['mention'], 'droit': pb['droit'],
                                                               'contexte': pb['contexte']},
+            'couverture': cov, 'combinaisons': combos,   # 5.6.128 (P4)
             'modifications': len(gardees), 'commentaires': len(bilan['commentaires']), 'recapitulatif': recap, 'manque': [x['regle'] for x in controles if x['absente']], 'a_verifier': limites[:12],
             '_empreintes': [empreinte_lue],
             'utilisees': [{'libelle': PurePosixPath(c['chemin']).name, 'genre': 'Contrat relu'}, {'libelle': pb['titre'], 'genre': 'Playbook'}]

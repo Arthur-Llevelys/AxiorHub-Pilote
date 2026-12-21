@@ -133,8 +133,10 @@ def _article(connecteur, ref, jour, aujourdhui):
     fin = str(a_la_date.get('date_fin') or '')
     if str(a_la_date.get('etat') or '').upper().startswith('ABROG') and fin and fin <= jour.isoformat():
         return {'statut': 'non_en_vigueur', 'detail': 'abrogé le %s' % _date_fr(fin)}
+    from .chiffres56128 import texte_article
     info = {'source': str(a_la_date.get('source_url') or ''), 'version': str(a_la_date.get('legiarti') or ''),
-            'depuis': str(a_la_date.get('date_debut') or ''), 'renumerotation': str(a_la_date.get('info_numero') or '')}
+            'depuis': str(a_la_date.get('date_debut') or ''), 'renumerotation': str(a_la_date.get('info_numero') or ''),
+            'texte_article': texte_article(a_la_date)}   # 5.6.128 (P2) : texte à la date utile, pour le contrôle des chiffres
     if a_la_date.get('rupture_numerotation'):   # ce numéro porte, à la date utile, un autre texte que sous l'ancienne numérotation
         return {'statut': 'renumerote', 'detail': info['renumerotation'] or 'numérotation changée', **info}
     if jour != aujourdhui:
@@ -149,8 +151,10 @@ def _decision(connecteur, ref):
     trouvee = connecteur.decision(requete(ref))
     if not trouvee:
         return {'statut': 'non_retrouve', 'detail': 'décision introuvable par sa référence'}
+    from .decisions56128 import TEXTE_MAX, zones_de   # 5.6.128 (P10) : texte et zones gardés pour le contrôle des citations
+    texte = str(trouvee.get('texte') or '')[:TEXTE_MAX]
     return {'statut': 'verifie', 'detail': 'décision retrouvée', 'source': str(trouvee.get('source_url') or trouvee.get('url') or ''),
-            'version': str(trouvee.get('id') or '')}
+            'version': str(trouvee.get('id') or ''), 'texte_decision': texte, 'zones': zones_de(trouvee, texte) if texte else []}
 
 
 def verifier(refs, jour, connecteur, aujourdhui=None, delai=DELAI, horloge=time.monotonic):
@@ -229,7 +233,14 @@ def verifier_texte(texte, jour, connecteur, aujourdhui=None):
     if a_verifier:
         limites.append('Références à vérifier (%d sur %d) : marquées « [à vérifier] » dans le texte ; date utile %s.' % (
             len(a_verifier), len(lignes), _date_fr(jour.isoformat())))
-    return {'texte': annoter(texte, resultats), 'references': lignes, 'a_verifier': a_verifier, 'limites': limites}
+    from .chiffres56128 import controler   # 5.6.128 (P2) : délais, montants et taux absents de l'article cité à la date utile
+    chiffres = controler(texte, resultats)
+    limites.extend(c['message'] + '.' for c in chiffres)
+    from .decisions56128 import controler as controler_citations   # 5.6.128 (P10) : citation d'un moyen présentée comme la motivation
+    decisions = controler_citations(texte, resultats)
+    limites.extend(c['message'] + '.' for c in decisions)
+    return {'texte': annoter(texte, resultats), 'references': lignes, 'a_verifier': a_verifier, 'limites': limites, 'chiffres': chiffres,
+            'citations_decisions': decisions}
 
 
 # ------------------------------------------------------------------------------------------------ connecteur du cabinet
@@ -267,7 +278,9 @@ class Connecteur:
         data = self._appel('text', args)
         if not data or data.get('error') or data.get('error_category'):
             return None
-        return {'id': data.get('id') or data.get('numero') or '', 'source_url': data.get('source_url') or data.get('url') or ''}
+        from .chiffres56128 import texte_article   # 5.6.128 (P10) : texte et zones de la décision, s'ils sont fournis
+        return {'id': data.get('id') or data.get('numero') or '', 'source_url': data.get('source_url') or data.get('url') or '',
+                'texte': texte_article(data), 'zones': data.get('zones') if isinstance(data.get('zones'), dict) else None}
 
 
 def connecteur_du_cabinet(desk):
@@ -275,7 +288,8 @@ def connecteur_du_cabinet(desk):
     la copie locale des codes (``legi56126``) quand elle existe."""
     try:
         from . import bunker56126, legi56126
-        local = legi56126.ConnecteurLocal(desk.c) if legi56126.etat(desk.c)['articles'] else None
+        from . import jurisprudence56128   # 5.6.128 (P5) : la copie des décisions suffit aussi à créer le connecteur local
+        local = legi56126.ConnecteurLocal(desk.c) if legi56126.etat(desk.c)['articles'] or jurisprudence56128.present(desk.c) else None
         if bunker56126.actif(desk.c.get('state_dir')):
             return local
     except Exception:   # noqa: BLE001

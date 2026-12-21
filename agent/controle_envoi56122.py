@@ -211,6 +211,11 @@ def _pdf(nom, raw):
                     annotations += 1
         if annotations:
             out.append(_constat('pdf_annotations', 'bloquant', 'Annotations ou commentaires dans le PDF (%d)' % annotations, '', nom))
+        try:   # 5.6.128 (P7) : texte encore lisible sous un rectangle noir ou une annotation (alerte par page, jamais de blocage)
+            from .caviardage56128 import constats as _caviardage128
+            out.extend(_caviardage128(nom, raw, _constat))
+        except Exception:   # noqa: BLE001 — le contrôle des caviardages n'empêche jamais les autres contrôles
+            pass
         info = r.metadata or {}
         props = ['%s : %s' % (l, str(info.get(k))[:60]) for k, l in (('/Author', 'auteur'), ('/Subject', 'sujet'), ('/Keywords', 'mots-clés'))
                  if info.get(k) and str(info.get(k)).strip()]

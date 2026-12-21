@@ -194,4 +194,28 @@ def section_html(desk, prefix, role):
             boutons += (' <button type="button" class="ax-btn ghost m5-post" data-api="m5636/bunker/codes" data-corps="{}">Télécharger la copie locale des '
                         'codes (données ouvertes LEGI, environ 1,2 Go)</button>')
     return ('<section class="vf-panel bk126"><h2>Mode Bunker</h2>%s<p>%s</p><p class="vf-note">Serveurs du cabinet joignables en plus de ce poste et des '
-            'services configurés : %s.</p>%s</section>' % (statut, e(copie), e(', '.join(etat['serveurs']) or 'aucun'), boutons))
+            'services configurés : %s.</p>%s%s</section>' % (statut, e(copie), e(', '.join(etat['serveurs']) or 'aucun'), boutons,
+                                                             _corpus_html(desk, role, etat['actif'])))
+
+
+def _corpus_html(desk, role, bunker_actif):
+    """5.6.128 (P5) : décisions et conventions collectives hors ligne, un corpus à la fois (taille réelle connue au téléchargement)."""
+    try:
+        from . import jurisprudence56128 as J
+        etat = J.etat(desk.c)
+    except Exception:   # noqa: BLE001
+        return ''
+    lignes = []
+    for c, info in J.CORPUS.items():
+        v = etat['corpus'].get(c) or {}
+        quoi = ('%d %s, importé le %s' % (v['nombre'], 'convention(s)' if c == 'KALI' else 'décision(s)', v['importe_le'][:10])
+                if v.get('nombre') else 'non copié')
+        bouton = ''
+        if role == 'administrateur' and not bunker_actif:
+            bouton = (' <button type="button" class="ax-btn ghost m5-post" data-api="m5636/bunker/corpus" data-corps="%s">%s</button>'
+                      % (e(json.dumps({'corpus': c}), quote=True), 'Mettre à jour' if v.get('nombre') else 'Télécharger'))
+        lignes.append('<li><strong>%s</strong> : %s.%s</li>' % (e(info['libelle']), e(quoi), bouton))
+    place = ('Place libre dans le dossier de données : %.1f Go. Les décisions occupent plusieurs Go par corpus.' % etat['place_libre_go']
+             if etat.get('place_libre_go') is not None else 'Les décisions occupent plusieurs Go par corpus.')
+    return ('<h3>Décisions et conventions collectives hors ligne</h3><p class="vf-note">Données ouvertes de la DILA (Licence Ouverte). Une décision '
+            'citée devient vérifiable sans réseau. %s</p><ul>%s</ul>' % (e(place), ''.join(lignes)))

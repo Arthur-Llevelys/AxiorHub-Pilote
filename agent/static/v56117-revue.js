@@ -66,7 +66,8 @@
     v.note.textContent = res.note || ''; v.note.hidden = !res.note;
     if (v.dl) v.dl.href = prefix + '/dossier/fichier?matter=' + encodeURIComponent(d) + '&path=' + encodeURIComponent(res.document) + '&dl=1';
     var tete = el('div', 'c117-tete');
-    tete.append(el('p', 'c117-etat c117-e-' + (res.etat === 'retrouvee' ? 'retrouvee' : 'a_verifier'), res.libelle || ''));
+    tete.append(el('p', 'c117-etat c117-e-' + (res.etat === 'retrouvee' ? 'retrouvee' : 'a_verifier') +
+      (/^[a-z_]+$/.test(res.palier || '') ? ' c117-p-' + res.palier : ''), res.libelle || ''));   // 5.6.128 (P1) : palier de la citation
     if (res.validation) tete.append(el('p', 'c117-validation c117-v-' + res.validation.etat, res.validation.libelle + (res.validation.argument ? ' : ' + res.validation.argument : '')));
     tete.append(el('p', 'c117-aide ax-muted', res.aide || ''));
     v.corps.append(tete);

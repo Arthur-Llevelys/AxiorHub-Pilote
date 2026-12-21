@@ -1,6 +1,6 @@
 {
 "_": "AxiorHub 5.6.122 (lot PT3) : inventaire des réglages de Paramètres (rubrique, nom du champ, section, libellé, aide, niveau). Régénéré par scripts/reglages-inventaire.py ; un test vérifie qu’aucun réglage affiché n’en est absent.",
-"total": 993,
+"total": 1004,
 "sans_aide": 0,
 "reglages": [
 {
@@ -2405,6 +2405,22 @@
 },
 {
 "rubrique": "connexions",
+"nom": "cap_case_law_by_visa",
+"section": "Réglages et capacités",
+"libelle": "Arrêts rendus au visa d’un article",
+"aide": "Autorise la recherche, par Judilibre, des décisions rendues au visa d’un article ; la requête ne porte jamais de nom de partie.",
+"niveau": "avance"
+},
+{
+"rubrique": "connexions",
+"nom": "cap_case_law_history",
+"section": "Réglages et capacités",
+"libelle": "Décisions créées, modifiées ou retirées",
+"aide": "Autorise la consultation de l’historique d’une décision (créée, modifiée ou retirée), pour signaler une décision citée devenue introuvable.",
+"niveau": "avance"
+},
+{
+"rubrique": "connexions",
 "nom": "cap_case_law_read",
 "section": "Réglages et capacités",
 "libelle": "Lire une décision",
@@ -2609,6 +2625,30 @@
 "section": "Réglages et capacités",
 "libelle": "Fiche d’identité d’une entreprise (1 crédit en production)",
 "aide": "Autorise la consultation de la fiche d’identité d’une entreprise ; chaque fiche coûte un crédit chez ce prestataire en production.",
+"niveau": "avance"
+},
+{
+"rubrique": "connexions",
+"nom": "cap_law_collective_agreement",
+"section": "Réglages et capacités",
+"libelle": "Convention collective par son IDCC",
+"aide": "Autorise la lecture d’une convention collective par son numéro IDCC, depuis Légifrance (ou hors ligne en mode Bunker).",
+"niveau": "avance"
+},
+{
+"rubrique": "connexions",
+"nom": "cap_law_concordances",
+"section": "Réglages et capacités",
+"libelle": "Concordances d’un article renuméroté",
+"aide": "Autorise la recherche de la nouvelle numérotation d’un article renuméroté, pour qu’une référence ancienne soit signalée.",
+"niveau": "avance"
+},
+{
+"rubrique": "connexions",
+"nom": "cap_law_days_without_jo",
+"section": "Réglages et capacités",
+"libelle": "Jours sans Journal officiel",
+"aide": "Autorise la lecture des jours sans parution du Journal officiel ; ils sont affichés, jamais appliqués d’office à un délai.",
 "niveau": "avance"
 },
 {
@@ -3385,6 +3425,30 @@
 "section": "Ajouter une mesure (dossier fictif)",
 "libelle": "Note",
 "aide": "Remarque libre sur la mesure, sans donnée d'un client",
+"niveau": "avance"
+},
+{
+"rubrique": "demarrage",
+"nom": "nom_avocat",
+"section": "Configuration intelligente",
+"libelle": "Nom",
+"aide": "Votre nom, tel qu’il figure au tableau de l’Ordre ; il sert à retrouver vos coordonnées dans vos documents, rien n’est enregistré sans « Retenir ».",
+"niveau": "avance"
+},
+{
+"rubrique": "demarrage",
+"nom": "prenom_avocat",
+"section": "Configuration intelligente",
+"libelle": "Prénom",
+"aide": "Votre prénom, tel qu’il figure au tableau de l’Ordre ; il sert à retrouver vos coordonnées dans vos documents, rien n’est enregistré sans « Retenir ».",
+"niveau": "avance"
+},
+{
+"rubrique": "demarrage",
+"nom": "ville_avocat",
+"section": "Configuration intelligente",
+"libelle": "Barreau de",
+"aide": "Le barreau auquel vous êtes inscrit (par exemple Lyon) ; il est proposé au tableau de revue, puis enregistré si vous le retenez.",
 "niveau": "avance"
 },
 {
@@ -6417,6 +6481,30 @@
 "section": "Export intégral du cabinet",
 "libelle": "Les exclure, avec tout ce qui s’y rattache",
 "aide": "Par défaut, l’export exclut les dossiers réservés et tout ce qui s’y rattache ; « Les inclure » les y ajoute.",
+"niveau": "avance"
+},
+{
+"rubrique": "poste",
+"nom": "phrase_reglages",
+"section": "Export intégral du cabinet",
+"libelle": "Phrase de passe (12 caractères au moins)",
+"aide": "Phrase de passe d’au moins 12 caractères qui chiffre les secrets de l’export ; elle n’est jamais gardée : sans elle, les secrets ne se relisent pas.",
+"niveau": "avance"
+},
+{
+"rubrique": "poste",
+"nom": "phrase_reglages_confirmation",
+"section": "Export intégral du cabinet",
+"libelle": "Phrase de passe, à nouveau",
+"aide": "Elle n’est gardée nulle part : sans elle, l’import ramène tout le reste et les secrets sont à ressaisir.",
+"niveau": "avance"
+},
+{
+"rubrique": "poste",
+"nom": "reglages",
+"section": "Export intégral du cabinet",
+"libelle": "Inclure les réglages du cabinet, et les secrets chiffrés par une phrase de passe (mots de passe, clés et jetons ; jamais en clair)",
+"aide": "Ajoute à l’export les réglages du cabinet ; les secrets (mots de passe, clés, jetons) n’y figurent que chiffrés par votre phrase de passe.",
 "niveau": "avance"
 },
 {

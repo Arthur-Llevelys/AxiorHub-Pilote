@@ -34,6 +34,11 @@ STATIC.update({'/static/v56118-moteur.js': 'text/javascript'})   # 5.6.118 (lot 
 STATIC.update({'/static/v56124-parametres.js': 'text/javascript'})   # 5.6.124 : liens « aller à » de Paramètres (carte IA locale)
 STATIC.update({'/static/v56127-messagerie.js': 'text/javascript', '/static/v56127-messagerie.css': 'text/css', '/static/v56127-smime.js': 'text/javascript',
                '/static/v56127-sieve.js': 'text/javascript'})   # 5.6.127 (lot MC) : messagerie, S/MIME, Sieve et absence
+STATIC.update({'/static/v56128-messagerie.js': 'text/javascript', '/static/v56128-messagerie.css': 'text/css'})   # 5.6.128 (P16, P17) : traduction
+STATIC.update({'/static/v56128-preuve.js': 'text/javascript', '/static/v56128-preuve.css': 'text/css'})   # 5.6.128 (P3) : grille de preuve
+STATIC.update({'/static/v56128-voix.js': 'text/javascript', '/static/v56128-donnees.js': 'text/javascript', '/static/v56128-style.js': 'text/javascript',
+               '/static/v56128-corporate.js': 'text/javascript', '/static/v56128-registres.js': 'text/javascript',
+               '/static/v56128-blagues.js': 'text/javascript', '/static/v56128-configuration.js': 'text/javascript'})   # 5.6.128 (P12) : « Installer la voix » et essai guidé
 STATIC.update({'/static/v56127-wab.js': 'text/javascript'})   # 5.6.127 (lot WA, voie 2) : discussions WhatsApp Business
 STATIC.update({'/static/v56127-objectifs.js': 'text/javascript'})   # 5.6.127 (lot MO) : mesure sur un dossier fictif
 STATIC.update({'/static/v56127-qualification.js': 'text/javascript'})   # 5.6.127 (lot QF) : résultat d'un essai réel
@@ -649,7 +654,7 @@ def route(env, cfg, auth, prefix, path, args, method):
             return {'status': '200 OK', 'kind': STATIC[path], 'body': (Path(__file__).parent / 'static' / name).read_bytes()}
         return {'status': '200 OK', 'kind': STATIC[path] + '; charset=utf-8',
                 'body': (Path(__file__).parent / 'static' / name).read_text(encoding='utf-8')}
-    if not (path in ('/parametres', '/parametres/agents', '/parametres/agendas', '/agents-documents', '/engagements', '/veille', '/parametres/proactivite', '/accueil-administratif', '/missions', '/audience', '/missions-complexes', '/profils', '/parametres/assistant', '/parametres/connexions', '/mise-en-service', '/courriels', '/a-relire', '/documents', '/documents/edit', '/atelier/reglages', '/echeances', '/fiche', '/dossier', '/chronologie', '/verification', '/sources', '/modeles', '/progres', '/autonomie', '/tracabilite', '/recherche', '/confort', '/sw.js', '/hors-ligne', '/pieces', '/diagnostic', '/ia-externe', '/mon-style', '/a-propos', '/garanties', '/reprise', '/guide-installation', '/guide-utilisation', '/competences', '/decision', '/audiences', '/reviser', '/recherche-juridique', '/surveillance') or path in _pages500() or path.startswith('/api440/') or path in _pages5636()):
+    if not (path in ('/parametres', '/parametres/agents', '/parametres/agendas', '/agents-documents', '/engagements', '/veille', '/parametres/proactivite', '/accueil-administratif', '/missions', '/audience', '/missions-complexes', '/profils', '/parametres/assistant', '/parametres/connexions', '/mise-en-service', '/courriels', '/a-relire', '/documents', '/documents/edit', '/atelier/reglages', '/echeances', '/fiche', '/dossier', '/chronologie', '/verification', '/sources', '/modeles', '/progres', '/autonomie', '/tracabilite', '/recherche', '/confort', '/sw.js', '/hors-ligne', '/pieces', '/diagnostic', '/ia-externe', '/mon-style', '/a-propos', '/garanties', '/detente', '/reprise', '/guide-installation', '/guide-utilisation', '/competences', '/decision', '/audiences', '/reviser', '/recherche-juridique', '/surveillance') or path in _pages500() or path.startswith('/api440/') or path in _pages5636()):
         return None
     from . import shell501
     shell501.set_context(cfg)
@@ -779,6 +784,9 @@ def route(env, cfg, auth, prefix, path, args, method):
         if path == '/a-propos':
             from . import about560
             return page_out(about560.page(prefix, shell, auth['csrf']))
+        if path == '/detente':   # 5.6.128 (P15) : page cachée de blagues d'avocats (lien discret au bas de « À propos »)
+            from . import blagues56128
+            return page_out(blagues56128.page(desk, prefix, shell, auth['csrf']))
         if path == '/mon-style':
             from . import style550_ui
             return page_out(style550_ui.page(desk, prefix, shell, auth['csrf']))
@@ -1381,6 +1389,33 @@ def api(env, desk, auth, prefix, name, args, method):
     if name.startswith('m56111/portail/'):   # 5.6.111 (lot P) : envoi préparé sur un portail — envoi, envois du dossier, pièce relue, profils (GET) ; préparer, confirmer (garde commune), nouveau code, annuler, transmis, accusé, ouvrir, préremplir, constater, capacité (POST ; 403, 404 neutre, 409, no-store, clé d'idempotence ; aucun portail piloté sans adaptateur qualifié)
         from . import envoi_portail56111
         return envoi_portail56111.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56128/configuration/'):   # 5.6.128 (lot A) : configuration intelligente — identite, document, verifier, valider, rejeter (POST)
+        from . import configuration56128
+        return configuration56128.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56128/blagues/'):   # 5.6.128 (P15) : une blague d'avocat (POST ; garde-fous constants, IA locale par défaut)
+        from . import blagues56128
+        return blagues56128.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56128/lecture-fine/'):   # 5.6.128 (P11) : activer ou désactiver la lecture fine des tableaux (POST : administrateur)
+        from . import lecture_fine56128
+        return lecture_fine56128.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56128/registres/'):   # 5.6.128 (P19) : registres → fiche société, parties des cessions, champs de parties des modèles (POST)
+        from . import registres56128
+        return registres56128.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56128/style/'):   # 5.6.128 (P13) : mise en forme du cabinet — extraire, valider, retirer (POST : avocat, administrateur)
+        from . import style56128
+        return style56128.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56128/donnees/'):   # 5.6.128 (P14) : importer des données et réglages — archives (GET) ; deposer, apercu, importer (POST : administrateur)
+        from . import donnees56128
+        return donnees56128.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56128/voix/'):   # 5.6.128 (P12) : « Installer la voix » — etat (GET) ; installer (POST : administrateur, taille confirmée)
+        from . import voix56128
+        return voix56128.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56128/journal/'):   # 5.6.128 (P6) : journal daté d'un dossier en PDF (GET : avocat et administrateur ; 404 neutre)
+        from . import sceau56128
+        return sceau56128.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56128/preuve/'):   # 5.6.128 (P3) : grille de preuve — grille, demande (GET) ; these, verifier, avis, demander (POST : avocat ; 404 neutre, 409, no-store, clé d'idempotence)
+        from . import preuve56128
+        return preuve56128.api(env, desk, auth, prefix, name, args, method)
     if name.startswith('m56117/revue/'):   # 5.6.117 (lot B, B3) : revue des documents — grille, demande (GET) ; remplir, corriger, jeu, questions (POST : avocat ; 404 neutre, 409, no-store, clé d'idempotence)
         from . import revue56117
         return revue56117.api(env, desk, auth, prefix, name, args, method)

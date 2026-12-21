@@ -5,7 +5,7 @@ from .web5634 import _post
 
 # Droits en écriture des routes m5636 (mode autonome : même règle que le serveur, testée).
 ADMIN_ONLY = ('nextcloud/app', 'nextcloud/cle/revoquer', 'microsoft/', 'compte/', 'comptes/', 'travaux-sans-suite/')   # 5.6.42 : compte de l'interface
-ASSISTANT_ROUTES = ('contacts/', 'pieces/analyser', 'pieces/ranger-pj', 'corporate/operation', 'corporate/societe', 'corporate/souscription',
+ASSISTANT_ROUTES = ('contacts/', 'pieces/analyser', 'pieces/ranger-pj', 'corporate/operation', 'corporate/apercu', 'corporate/societe', 'corporate/souscription',
                     'outils/memo/rediger', 'travail/ecarter', 'office/reformuler', 'office/controle-cgv', 'office/outlook-',
                     'talk/')   # 5.6.43 (§ 22) : chacun règle sa propre page Talk
 
@@ -119,6 +119,17 @@ def api(env, desk, auth, prefix, name, args, method):
             raise Stop('droit_insuffisant')
         desk.enqueue('legi56126_telecharger', {}, priority=0, origin='user')
         return json_out({'message': 'Téléchargement de la copie locale des codes lancé (environ 1,2 Go) : suivez-le dans la file des travaux.'})
+    if route == 'bunker/corpus':   # 5.6.128 (P5) : décisions ou conventions collectives hors ligne, un corpus à la fois (administrateur)
+        from . import bunker56126, jurisprudence56128
+        corpus = str(data.get('corpus') or '').upper()
+        if role != 'administrateur':
+            raise Stop('droit_insuffisant')
+        if corpus not in jurisprudence56128.CORPUS:
+            raise Stop('corpus_inconnu')
+        if bunker56126.actif(desk.c.get('state_dir')):
+            raise Stop('mode_bunker')
+        desk.enqueue('jurisprudence56128_telecharger', {'corpus': corpus}, priority=0, origin='user')
+        return json_out({'message': 'Téléchargement lancé : %s. Suivez-le dans la file des travaux.' % jurisprudence56128.CORPUS[corpus]['libelle']})
     if route == 'confiance/regler':   # 5.6.126 (lot AC) : préparer d'office ou sur demande
         from . import confiance56126
         return json_out(confiance56126.regler(desk, owner, role, data.get('travail'), data.get('niveau')))

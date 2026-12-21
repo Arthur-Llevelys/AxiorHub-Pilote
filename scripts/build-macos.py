@@ -26,6 +26,11 @@ variables d'environnement, jamais par le code :
   ou ``APPLE_API_KEY_PATH`` + ``APPLE_API_KEY_ID`` + ``APPLE_API_ISSUER`` (clé d'API App Store Connect, fichier .p8).
 Sans elles, l'application n'est pas signée par Apple : la documentation (docs/INSTALLATION-MACOS.md) explique « Ouvrir quand
 même ». PyInstaller pose seulement une signature « ad hoc », exigée par les Mac Apple Silicon pour lancer un programme.
+
+5.6.128 : signature avec les autorisations de l'exécution renforcée (``macos/axiorhub.entitlements``) ; l'APPLICATION est notarisée
+et son ticket agrafé avant la création de l'archive de mise à jour et de l'image disque (puis l'image disque elle-même) ;
+``--essai-runtime APP`` signe ad hoc une copie dans ces conditions pour l'essai de démarrage de GitHub, sans identité Apple. Sur
+GitHub, l'identité vient des secrets du dépôt saisis par l'auteur (voir docs/SIGNATURE-EDITEURS.md), jamais du code.
 """
 import time
 import argparse
@@ -56,6 +61,7 @@ THIRD_PARTY = _W.THIRD_PARTY
 EXCLUDES = _W.EXCLUDES
 ARCHITECTURES = ('arm64', 'x86_64')
 SERVICE = 'axiorhub-service'
+AUTORISATIONS = ROOT / 'macos' / 'axiorhub.entitlements'   # 5.6.128 : exécution renforcée (notarisation)
 
 
 def version():
@@ -174,13 +180,46 @@ def sha256(path):
 
 
 def commandes_signature(app, env=None):
-    """Commandes ``codesign`` de l'application (vide sans ``APPLE_DEVELOPER_ID``)."""
+    """Commandes ``codesign`` de l'application (vide sans ``APPLE_DEVELOPER_ID``). 5.6.128 : avec les autorisations de l'exécution
+    renforcée (``macos/axiorhub.entitlements``), sans lesquelles l'interpréteur embarqué ne démarre pas une fois notarisé."""
     env = os.environ if env is None else env
     ident = str(env.get('APPLE_DEVELOPER_ID') or '').strip()
     if not ident:
         return []
-    return [['codesign', '--force', '--deep', '--options', 'runtime', '--timestamp', '--sign', ident, str(app)],
+    return [['codesign', '--force', '--deep', '--options', 'runtime', '--entitlements', str(AUTORISATIONS), '--timestamp',
+             '--sign', ident, str(app)],
             ['codesign', '--verify', '--deep', '--strict', '--verbose=2', str(app)]]
+
+
+def commandes_essai_runtime(app):
+    """5.6.128 : signature « ad hoc » d'une COPIE de l'application avec l'exécution renforcée et les mêmes autorisations que la
+    signature Apple, pour vérifier à chaque construction, sans identité Apple, que l'application démarre dans ces conditions."""
+    return [['codesign', '--force', '--deep', '--options', 'runtime', '--entitlements', str(AUTORISATIONS), '--sign', '-', str(app)],
+            ['codesign', '--verify', '--deep', '--strict', str(app)]]
+
+
+def _soumission(fichier, env):
+    """Commande ``notarytool submit`` (profil du trousseau, ou clé d'API App Store Connect), ou None sans identifiants."""
+    profil = str(env.get('APPLE_NOTARY_PROFILE') or '').strip()
+    cle = [str(env.get(k) or '').strip() for k in ('APPLE_API_KEY_PATH', 'APPLE_API_KEY_ID', 'APPLE_API_ISSUER')]
+    if profil:
+        return ['xcrun', 'notarytool', 'submit', str(fichier), '--keychain-profile', profil, '--wait']
+    if all(cle):
+        return ['xcrun', 'notarytool', 'submit', str(fichier), '--key', cle[0], '--key-id', cle[1], '--issuer', cle[2], '--wait']
+    return None
+
+
+def commandes_notarisation_app(archive, app, env=None):
+    """5.6.128 : notarisation de l'APPLICATION (envoyée en .zip), puis agrafage du ticket sur l'application : l'archive de mise à jour
+    et l'image disque contiennent alors une application reconnue par macOS même hors ligne. Vide sans identité ni identifiants."""
+    env = os.environ if env is None else env
+    if not str(env.get('APPLE_DEVELOPER_ID') or '').strip():
+        return []
+    soumettre = _soumission(archive, env)
+    if not soumettre:
+        return []
+    return [['ditto', '-c', '-k', '--sequesterRsrc', '--keepParent', str(app), str(archive)], soumettre,
+            ['xcrun', 'stapler', 'staple', str(app)]]
 
 
 def commandes_notarisation(dmg, env=None):
@@ -190,14 +229,10 @@ def commandes_notarisation(dmg, env=None):
     if not ident:
         return []
     out = [['codesign', '--force', '--timestamp', '--sign', ident, str(dmg)]]
-    profil = str(env.get('APPLE_NOTARY_PROFILE') or '').strip()
-    cle = [str(env.get(k) or '').strip() for k in ('APPLE_API_KEY_PATH', 'APPLE_API_KEY_ID', 'APPLE_API_ISSUER')]
-    if profil:
-        out.append(['xcrun', 'notarytool', 'submit', str(dmg), '--keychain-profile', profil, '--wait'])
-    elif all(cle):
-        out.append(['xcrun', 'notarytool', 'submit', str(dmg), '--key', cle[0], '--key-id', cle[1], '--issuer', cle[2], '--wait'])
-    else:
+    soumettre = _soumission(dmg, env)
+    if not soumettre:
         return out   # signée mais non notarisée : macOS avertit encore, la documentation l'explique
+    out.append(soumettre)
     out.append(['xcrun', 'stapler', 'staple', str(dmg)])
     return out
 
@@ -241,6 +276,8 @@ def construire(sortie, ver, arch):
             raise SystemExit('icône absente du paquet')
         for cmd in commandes_signature(app):
             _run(cmd)
+        for cmd in commandes_notarisation_app(build / 'notarisation.zip', app):   # 5.6.128 : ticket agrafé sur l'application
+            _run(cmd)
         archive = sortie / n['zip']
         if archive.exists():
             archive.unlink()
@@ -255,7 +292,8 @@ def construire(sortie, ver, arch):
         for cmd in commandes_notarisation(dmg):
             _run(cmd)
     rapport = {'version': ver, 'architecture': arch, 'signature_apple': bool(commandes_signature('x')),
-               'notarisation': len(commandes_notarisation('x')) > 1}
+               'notarisation': len(commandes_notarisation('x')) > 1,
+               'notarisation_application': bool(commandes_notarisation_app('x.zip', 'x'))}
     for f in (dmg, archive):
         digest = sha256(f)
         (f.parent / (f.name + '.sha256')).write_text('%s *%s\n' % (digest, f.name), encoding='utf-8')
@@ -269,7 +307,16 @@ def main(argv=None):
     parser.add_argument('sortie', nargs='?')
     parser.add_argument('--preparer', metavar='DOSSIER', help='partie préparatoire seulement (tout système)')
     parser.add_argument('--architecture', choices=ARCHITECTURES, default=None)
+    parser.add_argument('--essai-runtime', metavar='APP', help='signe « ad hoc » une COPIE de l’application avec l’exécution renforcée '
+                        '(mêmes autorisations que la signature Apple), pour un essai de démarrage (Mac seulement)')
     args = parser.parse_args(argv)
+    if args.essai_runtime:
+        if sys.platform != 'darwin':
+            print('Essai d’exécution renforcée : à lancer sur un Mac.')
+            return 2
+        for cmd in commandes_essai_runtime(Path(args.essai_runtime).resolve()):
+            _run(cmd)
+        return 0
     if args.preparer:
         faits = preparer(args.preparer, arch=args.architecture)
         print(json.dumps({k: str(v) for k, v in faits.items()}, ensure_ascii=False, indent=2))

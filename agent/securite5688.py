@@ -474,6 +474,11 @@ def journal_page(desk, auth, prefix, env, args):
         state['count'], journal56102.verdict_ancre(state)) if state['valid'] else
                '<p class="m88-bad" role="alert"><strong>Chaîne rompue à l’événement n° %s</strong> : une ligne a été modifiée ou retirée. Conservez une copie de la base et '
                'cherchez la cause.</p>' % e(str(state['broken_at'])))
+    try:   # 5.6.128 (P6) : sceau à clé locale du cabinet
+        from .sceau56128 import ligne_html as _sceau128
+        verdict += _sceau128(desk, prefix)
+    except Exception:   # noqa: BLE001
+        pass
     actions = [r[0] for r in desk.db.execute('SELECT DISTINCT action FROM audit_chain_v290 ORDER BY action LIMIT 500')]
     authors = [r[0] for r in desk.db.execute('SELECT DISTINCT %s FROM audit_chain_v290 ORDER BY 1 LIMIT 500' % AUTHOR_SQL) if r[0]]
     kept = {k: str(args[k]) for k in ('du', 'au', 'action', 'auteur', 'q') if args.get(k)}

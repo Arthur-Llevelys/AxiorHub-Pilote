@@ -51,6 +51,11 @@ IDENTIFIANTS = {
     'siren': {'libelle': 'SIREN', 'organisme': 'INSEE (répertoire Sirene)', 'pays': 'FR'},
     'siret': {'libelle': 'SIRET', 'organisme': 'INSEE (répertoire Sirene)', 'pays': 'FR'},
     'tva_ue': {'libelle': 'Numéro de TVA intracommunautaire', 'organisme': 'Administration fiscale de l’État membre', 'pays': 'UE'},
+    # 5.6.128 (lot A, A3) : Espagne et Allemagne (format et clé de contrôle quand elle existe ; jamais une vérification au registre)
+    'nif_es': {'libelle': 'NIF / NIE / CIF (Espagne)', 'organisme': 'Agencia Tributaria', 'pays': 'ES'},
+    'ust_idnr': {'libelle': 'USt-IdNr (numéro de TVA allemand)', 'organisme': 'Bundeszentralamt für Steuern', 'pays': 'DE'},
+    'steuernummer': {'libelle': 'Steuernummer (numéro fiscal allemand)', 'organisme': 'Finanzamt', 'pays': 'DE'},
+    'w_idnr': {'libelle': 'W-IdNr (numéro d’identification économique allemand)', 'organisme': 'Bundeszentralamt für Steuern', 'pays': 'DE'},
     'autre': {'libelle': 'Autre identifiant', 'organisme': '', 'pays': ''},
 }
 INSCRIPTIONS = {
@@ -63,6 +68,45 @@ PROGRAMMES_ARC = ('RT', 'RC', 'RP', 'RR', 'RZ', 'RM', 'RD', 'RG', 'RN', 'IC')
 
 def _compact(valeur):
     return re.sub(r'[\s.\- ]', '', str(valeur or '')).upper()
+
+
+def cle_tva_fr(siren):
+    """5.6.128 (lot A, A3) : clé de la TVA française tirée du SIREN : (12 + 3 × (SIREN mod 97)) mod 97, sur deux chiffres."""
+    return '%02d' % ((12 + 3 * (int(siren) % 97)) % 97)
+
+
+NIF_LETTRES = 'TRWAGMYFPDXBNJZSQVHLCKE'
+
+
+def nif_es_valide(c):
+    """DNI (8 chiffres + lettre), NIE (X, Y ou Z + 7 chiffres + lettre) ou CIF (lettre + 7 chiffres + contrôle) : clé vérifiée."""
+    m = re.fullmatch(r'(\d{8})([A-Z])', c)
+    if m:
+        return NIF_LETTRES[int(m.group(1)) % 23] == m.group(2)
+    m = re.fullmatch(r'([XYZ])(\d{7})([A-Z])', c)
+    if m:
+        return NIF_LETTRES[int(str('XYZ'.index(m.group(1))) + m.group(2)) % 23] == m.group(3)
+    m = re.fullmatch(r'([ABCDEFGHJNPQRSUVW])(\d{7})([0-9A-J])', c)
+    if m:
+        chiffres = m.group(2)
+        pairs = sum(int(chiffres[i]) for i in (1, 3, 5))
+        impairs = sum(sum(divmod(int(chiffres[i]) * 2, 10)) for i in (0, 2, 4, 6))
+        controle = (10 - (pairs + impairs) % 10) % 10
+        return m.group(3) in (str(controle), 'JABCDEFGHI'[controle])
+    return None
+
+
+def ust_idnr_valide(c):
+    """USt-IdNr : DE + 9 chiffres, dernier chiffre de contrôle selon ISO 7064 MOD 11,10."""
+    m = re.fullmatch(r'DE(\d{9})', c)
+    if not m:
+        return None
+    produit = 10
+    for ch in m.group(1)[:8]:
+        somme = (int(ch) + produit) % 10 or 10
+        produit = (2 * somme) % 11
+    controle = (11 - produit) % 10
+    return controle == int(m.group(1)[8])
 
 
 def luhn(chiffres):
@@ -112,10 +156,43 @@ def identifiant(type_, valeur, organisme=''):
     elif type_ == 'siret':
         if not re.fullmatch(r'\d{14}', c):
             raise Invalide('SIRET : quatorze chiffres.')
+        if not luhn(c) and not c.startswith('356000000'):   # 5.6.128 (A3) : clé de Luhn (La Poste a sa propre règle)
+            avert = 'La clé de contrôle du SIRET ne correspond pas : vérifiez le numéro.'
         normal = c
     elif type_ == 'tva_ue':
         if not re.fullmatch(r'[A-Z]{2}[0-9A-Z]{2,13}', c):
             raise Invalide('Numéro de TVA intracommunautaire : code du pays et numéro.')
+        if c.startswith('FR'):   # 5.6.128 (A3) : clé française calculée depuis le SIREN
+            m = re.fullmatch(r'FR([0-9A-Z]{2})(\d{9})', c)
+            if not m:
+                raise Invalide('TVA française : FR, deux caractères de clé, puis le SIREN (neuf chiffres).')
+            if m.group(1).isdigit() and m.group(1) != cle_tva_fr(m.group(2)):
+                avert = 'La clé de la TVA française ne correspond pas au SIREN (attendue : %s).' % cle_tva_fr(m.group(2))
+        elif c.startswith('DE') and ust_idnr_valide(c) is False:
+            avert = 'La clé de contrôle du numéro de TVA allemand ne correspond pas : vérifiez le numéro.'
+        normal = c
+    elif type_ == 'nif_es':
+        ok = nif_es_valide(c)
+        if ok is None:
+            raise Invalide('NIF, NIE ou CIF : 8 chiffres et une lettre, X/Y/Z, 7 chiffres et une lettre, ou une lettre, 7 chiffres et un contrôle.')
+        if not ok:
+            avert = 'La lettre ou le chiffre de contrôle ne correspond pas : vérifiez le numéro.'
+        normal = c
+    elif type_ == 'ust_idnr':
+        ok = ust_idnr_valide(c)
+        if ok is None:
+            raise Invalide('USt-IdNr : DE suivi de neuf chiffres.')
+        if not ok:
+            avert = 'La clé de contrôle de l’USt-IdNr ne correspond pas : vérifiez le numéro.'
+        normal = c
+    elif type_ == 'steuernummer':
+        chiffres = re.sub(r'[/\s.\-]', '', str(valeur or ''))
+        if not re.fullmatch(r'\d{10,13}', chiffres):
+            raise Invalide('Steuernummer : dix à treize chiffres (barres obliques permises).')
+        normal = re.sub(r'\s+', '', brut)
+    elif type_ == 'w_idnr':
+        if not re.fullmatch(r'DE\d{9}(\d{5})?', c):
+            raise Invalide('W-IdNr : DE, neuf chiffres, puis au besoin les cinq chiffres du critère de distinction.')
         normal = c
     else:
         if any(ord(x) < 32 for x in brut):

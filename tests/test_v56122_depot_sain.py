@@ -15,7 +15,8 @@ DOSSIERS_AGENTS = {'.claude', '.gemini', '.cursor', '.vscode', '.windsurf', '.co
 IGNORES = {'.git', 'node_modules', '__pycache__', '.venv', 'venv', 'build', 'dist'}
 ACTIONS_ADMISES = {'actions/checkout', 'actions/download-artifact', 'actions/setup-node', 'actions/setup-python', 'actions/upload-artifact',
                    'shivammathur/setup-php'}
-SECRETS_ADMIS = set()           # aucun secret n'est lu par la CI aujourd'hui ; en ajouter un exige de le déclarer ici
+SECRETS_ADMIS = {'APPLE_CERTIFICAT_P12', 'APPLE_CERTIFICAT_MOT_DE_PASSE', 'APPLE_IDENTITE',   # 5.6.128 : signature Apple, saisie par l'avocat seul
+                 'APPLE_API_CLE_P8', 'APPLE_API_CLE_ID', 'APPLE_API_EMETTEUR'}   # en ajouter un exige de le déclarer ici
 
 
 def _parcourir():

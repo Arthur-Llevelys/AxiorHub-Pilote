@@ -1,4 +1,4 @@
-# Composants tiers et compatibilité — AxiorHub 5.6.127
+# Composants tiers et compatibilité — AxiorHub 5.6.128
 
 Date de l’audit direct : 6 octobre 2026. Identifiant de licence du code
 AxiorHub : `AGPL-3.0-or-later`.
@@ -210,7 +210,7 @@ redistribution de PolyTalk modifié serait soumise à l'AGPL. Détail : `docs/PO
 
 Portraits des avatars : images générées par IA pour l'auteur du projet, diffusées avec AxiorHub sous la même licence.
 
-## Packs de compétences MikeOSS (5.6.127)
+## Packs de compétences MikeOSS (5.6.128)
 
 `resources/skills/mike/` : 169 compétences du dépôt libre `open-legal-products/mike-skills` (révision `34d46b2a1b97`), réparties en 11
 packs, sous licence MIT (texte complet et avis de droits d'auteur : `resources/skills/mike/LICENSE-MIT.txt`). Les `SKILL.md` sont recopiés

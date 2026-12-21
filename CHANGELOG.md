@@ -3,6 +3,30 @@
 AxiorHub — créé par Timo RAINIO. Les notes détaillées des versions antérieures à la publication ouverte ne sont pas
 reprises ici ; seules les grandes étapes le sont.
 
+## 5.6.128 — Configuration intelligente, citations et chiffres vérifiés, grille de preuve, journal scellé, registres, traduction des courriels
+
+- Configuration intelligente (lot A) : en tête de Paramètres › Démarrage, identité saisie, documents déposés et lus sur le poste (jamais
+  suivis comme des instructions), valeurs relevées par le code (IA locale facultative, schéma fermé), SIREN contrôlé aux registres publics ;
+  cinq états (identifié, vérifié par source, contradictoire, manquant, validé) ; « Retenir » écrit la valeur dans la fiche de l'avocat, le
+  profil du cabinet ou la fiche de facturation, sans nouveau profil ; une valeur validée n'est jamais remplacée sans choix. Clés de la TVA
+  française et du SIRET ; NIF, NIE et CIF espagnols, USt-IdNr, Steuernummer et W-IdNr allemands.
+- Citations vérifiées par paliers (P1) ; contrôle des chiffres par le code (P2) ; décision lue par zones (P10) ; frise jurisprudentielle (P9).
+- Légifrance et Judilibre enrichis (P8) : concordances, conventions collectives, décisions au visa, transposition et arrêts CJUE (EUR-Lex
+  Cellar), alerte « introuvable aujourd'hui » ; mode Bunker (P5) : décisions et conventions hors ligne depuis les archives DILA.
+- Grille de preuve (P3) : conditions des articles 1240, 1231-1 et 1242 du Code civil ou d'un autre fondement, pièce par pièce, extrait
+  retrouvé par le code, correction de l'avocat prioritaire, demande de pièces déposée dans Brouillons.
+- Relecture de contrat (P4) : avis par clause, relance unique des clauses non examinées, risques combinés, niveau calculé et expliqué.
+- Caviardages défaillants (P7) signalés dans « Vérifier avant remise », jamais bloquants.
+- Journal scellé (P6) : HMAC-SHA-256 à clé locale sur chaque événement d'audit, vérifié au démarrage, aux tests métier et au Diagnostic ;
+  export PDF par dossier.
+- Voix installée et réglée automatiquement (P12) ; lecture fine des tableaux par docling, facultative (P11).
+- Export et import de toutes les données et réglages (P14), secrets chiffrés AES-256-GCM par phrase de passe, aperçu et copie de sécurité.
+- Corporate (P13) : parcours guidé, pièces et formalités par opération, aperçu des actes sans écriture, mise en forme du cabinet tirée d'un
+  document Word de référence ; fiche société et parties depuis les registres (P19), proposition champ par champ, cessions et baux.
+- Messagerie (P16-P18) : traduire un courriel et le projet de réponse, réponse dans la langue du courriel reçu, colonnes redimensionnables.
+- Signature des éditeurs Windows et macOS préparée (SG, D1) ; page de détente cachée (P15).
+- Reporté en 5.6.129 : messagerie multicomptes (lot B) ; pack Canada hors Québec, papier du cabinet, barème, identifiants canadiens (lot A2).
+
 ## 5.6.127 — Notes sur les écritures reçues, avis de procédure, WhatsApp, messagerie (S/MIME, Sieve, absence), répartiteur de l'IA, fiche condensée
 
 - Avis de procédure (lot AP) : une note interne d'AxiorHub n'est plus relue comme un avis (registre des productions, signatures de

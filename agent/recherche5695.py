@@ -379,6 +379,11 @@ def relire_citations(desk, matter, citations, acteur=None, role=None, index=None
                 if ancre:
                     sortie['ancre'] = ancre
             sortie['libelle'] = 'Citation retrouvée' if etat['etat'] == 'verifiee' else 'À vérifier'   # contrôle mécanique, pas l'argument
+            if etat['etat'] == 'verifiee':   # 5.6.128 (P1) : palier exact ou à la typographie près, dit dans le libellé
+                from . import paliers56128 as P
+                ancre = sortie.get('ancre')
+                sortie['palier'] = 'exacte' if ancre and ancre.get('extrait') == P._nu(c.get('passage')) else 'typographie'
+                sortie['libelle'] = P.libelle(sortie['palier'])
             out.append(sortie)
         return out
     finally:

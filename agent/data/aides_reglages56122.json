@@ -885,6 +885,16 @@
 "messagerie|phrase|Signature et chiffrement des courriels (S/MIME)": "Phrase qui protège le fichier .p12 ; elle n'est pas conservée",
 "messagerie|actif|WhatsApp Business : discussions avec les clients": "Les messages reçus sur le numéro WhatsApp Business du cabinet sont rangés par client et proposés au dossier",
 "messagerie|mode|WhatsApp Business : discussions avec les clients": "Numéro dédié : connexion directe ; coexistence : le même numéro reste utilisable dans l'application",
-"messagerie|reponses|WhatsApp Business : discussions avec les clients": "Désactivé par défaut ; chaque réponse passe par un aperçu puis votre confirmation, jamais d'envoi seul"
+"messagerie|reponses|WhatsApp Business : discussions avec les clients": "Désactivé par défaut ; chaque réponse passe par un aperçu puis votre confirmation, jamais d'envoi seul",
+"connexions|cap_case_law_by_visa": "Autorise la recherche, par Judilibre, des décisions rendues au visa d’un article ; la requête ne porte jamais de nom de partie.",
+"connexions|cap_case_law_history": "Autorise la consultation de l’historique d’une décision (créée, modifiée ou retirée), pour signaler une décision citée devenue introuvable.",
+"connexions|cap_law_collective_agreement": "Autorise la lecture d’une convention collective par son numéro IDCC, depuis Légifrance (ou hors ligne en mode Bunker).",
+"connexions|cap_law_concordances": "Autorise la recherche de la nouvelle numérotation d’un article renuméroté, pour qu’une référence ancienne soit signalée.",
+"connexions|cap_law_days_without_jo": "Autorise la lecture des jours sans parution du Journal officiel ; ils sont affichés, jamais appliqués d’office à un délai.",
+"demarrage|nom_avocat": "Votre nom, tel qu’il figure au tableau de l’Ordre ; il sert à retrouver vos coordonnées dans vos documents, rien n’est enregistré sans « Retenir ».",
+"demarrage|prenom_avocat": "Votre prénom, tel qu’il figure au tableau de l’Ordre ; il sert à retrouver vos coordonnées dans vos documents, rien n’est enregistré sans « Retenir ».",
+"demarrage|ville_avocat": "Le barreau auquel vous êtes inscrit (par exemple Lyon) ; il est proposé au tableau de revue, puis enregistré si vous le retenez.",
+"poste|phrase_reglages": "Phrase de passe d’au moins 12 caractères qui chiffre les secrets de l’export ; elle n’est jamais gardée : sans elle, les secrets ne se relisent pas.",
+"poste|reglages": "Ajoute à l’export les réglages du cabinet ; les secrets (mots de passe, clés, jetons) n’y figurent que chiffrés par votre phrase de passe."
 }
 }

@@ -118,7 +118,8 @@ def p117ba_revue(banc, s):
     p.wait_for_selector('#d79-preview:not([hidden]) mark.c117-mark', timeout=15000)
     volet = p.locator('#d79-preview')
     verifier(CLAUSE in volet.locator('mark.c117-mark').inner_text() or DUREE in volet.locator('mark.c117-mark').inner_text(), 'passage non surligné')
-    verifier('Citation retrouvée' in volet.inner_text(), '« Citation retrouvée » absent du volet')
+    texte_volet = volet.inner_text()   # 5.6.128 (P1) : paliers « Citation exacte » / « retrouvée à la typographie près »
+    verifier(any(x in texte_volet for x in ('Citation exacte', 'Citation retrouvée')), '« Citation exacte » absent du volet')
     verifier(volet.locator('form.c117-valider').count() == 1, 'formulaire « Valider l’argument » absent pour l’avocat')
     s.capture(Path(getattr(banc, 'sortie', '.') or '.') / 'P117ba-passage.png')
     p.locator('[data-d79-close]').click()

@@ -586,13 +586,18 @@ def _references_datees(faites):
     blocs = [t['sortie']['references_datees'] for t in faites if isinstance(t['sortie'].get('references_datees'), dict)]
     if not blocs:
         return None
-    vues, lignes = set(), []
+    vues, lignes, chiffres, decisions = set(), [], [], []
     for b in blocs:
         for x in b.get('references') or []:
             if x.get('reference') not in vues:
                 vues.add(x.get('reference'))
                 lignes.append(x)
-    return {'date_utile': blocs[0].get('date_utile'), 'origine': blocs[0].get('origine'), 'references': lignes}
+        for cle, liste in (('chiffres', chiffres), ('citations_decisions', decisions)):   # 5.6.128 (P2, P10) : une fois chacun
+            for x in b.get(cle) or []:
+                if x.get('message') not in {y.get('message') for y in liste}:
+                    liste.append(x)
+    return {'date_utile': blocs[0].get('date_utile'), 'origine': blocs[0].get('origine'), 'references': lignes, 'chiffres': chiffres,
+            'citations_decisions': decisions}
 
 
 def _clore(desk, ident, etat, motif, limites=()):
@@ -678,7 +683,9 @@ def _dater56126(desk, row, mid, sortie):
         return {**sortie, 'limites': list(dict.fromkeys(list(sortie.get('limites') or []) + [TV.SANS_CONNECTEUR]))}
     jour, origine = TV.date_utile(desk, mid, row['instruction'])
     res = TV.verifier_texte(texte, jour, connecteur)
-    return {**sortie, 'texte': res['texte'], 'references_datees': {'date_utile': jour.isoformat(), 'origine': origine, 'references': res['references']},
+    return {**sortie, 'texte': res['texte'], 'references_datees': {'date_utile': jour.isoformat(), 'origine': origine, 'references': res['references'],
+                                                                   'chiffres': res.get('chiffres') or [],   # 5.6.128 (P2)
+                                                                   'citations_decisions': res.get('citations_decisions') or []},   # 5.6.128 (P10)
             'limites': list(dict.fromkeys(list(sortie.get('limites') or []) + res['limites']))}
 
 
@@ -803,6 +810,9 @@ def executer(desk, args, modele=None):
             if refs56108:   # 5.6.108 (lot R) : barrière après rédaction (une reprise, puis « [référence non vérifiée] »)
                 t['sortie'] = _verrou56108(desk, ident, row, modele, t['sortie'], sources, mid, budget, etiquettes, refs56108['compteurs'])
             t['sortie'] = _dater56126(desk, row, mid, t['sortie'])   # 5.6.126 (lot TV) : références relues à la date utile
+            if row['action'] == 'frise_jurisprudentielle':   # 5.6.128 (P9) : jalons relus, statuts repris de la relecture datée, note rendue
+                from .frise56128 import appliquer as frise128
+                t['sortie'] = frise128(t['sortie'], str(row['instruction'] or ''))
             if precedents126:   # 5.6.126 (lot PR) : chaque emprunt signalé dans le texte et dans le résultat
                 from .precedents56126 import signaler_emprunts
                 texte126, utilises126 = signaler_emprunts(t['sortie'].get('texte') or '', precedents126)

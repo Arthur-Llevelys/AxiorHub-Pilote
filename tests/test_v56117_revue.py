@@ -157,7 +157,7 @@ class Citations(Base):
     def test_B1_relue_retrouvee_puis_piece_modifiee_perd_l_etiquette(self):
         c = self.ancre()
         r = C.relire(self.d, MID, [c], *DURAND, index=self.index)[0]
-        self.assertEqual((r['etat'], r['libelle']), ('retrouvee', 'Citation retrouvée'))
+        self.assertEqual((r['etat'], r['libelle'], r['palier']), ('retrouvee', 'Citation exacte', 'exacte'))   # 5.6.128 (P1) : palier
         self.piece(CONTRAT, TEXTE_CONTRAT.replace('trois mois', 'six mois'), '"v2"')
         r = C.relire(self.d, MID, [c], *DURAND, index=self.index)[0]
         self.assertEqual((r['etat'], r['motif']), ('a_verifier', 'source_modifiee'))
@@ -187,7 +187,7 @@ class Citations(Base):
         r = self.citations('valider', {'d': MID, 'citation': c, 'argument': 'ZORVAL peut résilier en cas de cession de KERVILAC.', 'cle': self.cle()})
         self.assertEqual(r['status'], '200 OK', r['body'])
         lu = C.relire(self.d, MID, [c], *DURAND, index=self.index)[0]
-        self.assertEqual(lu['libelle'], 'Citation retrouvée')
+        self.assertEqual(lu['libelle'], 'Citation exacte')                            # 5.6.128 (P1)
         self.assertEqual((lu['validation']['etat'], lu['validation']['libelle']), ('validee', 'Argument validé par l’avocat'))
         self.piece(CONTRAT, TEXTE_CONTRAT + '\nArticle 9 — Divers.', '"v2"')
         lu = C.relire(self.d, MID, [c], *DURAND, index=self.index)[0]
@@ -220,7 +220,8 @@ class Citations(Base):
         p = next(x for x in passages if x['document'] == CONTRAT)
         cit = {'source_id': p['source_id'], 'version': p['version'], 'section': p['localisateur']['numero'], 'passage': CLAUSE}
         r = R.relire_citations(self.d, MID, [cit], *DURAND, index=self.index)[0]
-        self.assertEqual((r['etat'], r['libelle']), ('verifiee', 'Citation retrouvée'))
+        self.assertEqual((r['etat'], r['palier']), ('verifiee', r['palier']))
+        self.assertIn(r['libelle'], ('Citation exacte', 'Citation retrouvée à la typographie près'))   # 5.6.128 (P1)
         self.assertEqual((r['ancre']['document'], r['ancre']['version'], r['ancre']['page']), (CONTRAT, '"v1"', 2))
         self.assertEqual(TEXTE_CONTRAT[r['ancre']['debut']:r['ancre']['fin']], r['ancre']['extrait'])
         with patch('agent.recherche5695.pieces_ecartees', return_value={CONTRAT}):
@@ -350,7 +351,8 @@ class Revue(Base):
         with patch.object(RV.ED, 'etats_dossier', lambda desk, mid, index=None, **k: _ETATS(desk, mid, self.index, **k)):
             out, appels = self.remplir_et_executer()
             self.assertEqual(out['etat'], 'fait', out)
-            self.assertEqual(sorted(a['document'] for a in appels), ['Avenant ZORVAL.docx', 'Contrat KERVILAC.pdf', 'Statuts KERVILAC.pdf'])
+            self.assertEqual(sorted(a['document'] for a in appels if 'document' in a), ['Avenant ZORVAL.docx', 'Contrat KERVILAC.pdf', 'Statuts KERVILAC.pdf'])
+            self.assertTrue(all('citation' in a for a in appels if 'document' not in a))   # 5.6.128 (P1) : jugements de sens seulement
             c = self.cellule(CONTRAT, 'changement_controle')
             self.assertEqual((c['etat'], c['libelle']), ('verifie', 'Vérifié dans la source'))
             self.assertEqual((c['source']['document'], c['source']['version'], c['source']['page']), (CONTRAT, '"v1"', 2))

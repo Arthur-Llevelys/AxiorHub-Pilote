@@ -87,8 +87,13 @@ def append_audit(desk,at,action,data,commit=False):
     row=desk.db.execute('SELECT event_hash FROM audit_chain_v290 ORDER BY seq DESC LIMIT 1').fetchone()
     previous=row[0] if row else _anchor(desk)[1]   # 5.6.102 (lot J) : journal vidé : la ligne suivante se chaîne à l'ancrage
     event_hash=hashlib.sha256((previous+'\n'+at+'\n'+action+'\n'+payload_hash).encode()).hexdigest()
-    desk.db.execute('INSERT INTO audit_chain_v290(at,action,payload,payload_hash,previous_hash,event_hash) VALUES(?,?,?,?,?,?)',
+    cur=desk.db.execute('INSERT INTO audit_chain_v290(at,action,payload,payload_hash,previous_hash,event_hash) VALUES(?,?,?,?,?,?)',
       (at,action,raw,payload_hash,previous,event_hash))
+    try:   # 5.6.128 (P6) : sceau à clé locale du cabinet, dans la même transaction ; un échec se voit à la vérification (jamais masqué)
+        from .sceau56128 import sceller
+        sceller(desk,cur.lastrowid,event_hash)
+    except Exception:   # noqa: BLE001 — l'audit est toujours écrit
+        pass
     if commit:desk.db.commit()
     return event_hash
 
@@ -527,6 +532,11 @@ def audit_verify(desk,full_days=7):
 def run_business_tests(desk,args=None):
     ensure_schema(desk);checks=[]
     audit=audit_verify(desk);checks.append({'name':'audit_chain','ok':audit['valid'],'detail':audit.get('broken_at'),'checked':audit['checked'],'full':audit['full']})
+    try:   # 5.6.128 (P6) : sceau du journal (clé locale du cabinet)
+        from .sceau56128 import verifier as _sceau
+        _v=_sceau(desk);checks.append({'name':'journal_scelle','ok':_v['etat'] in ('integre','non_scelle'),'detail':_v['rompu_a'] or _v['etat']})
+    except Exception:   # noqa: BLE001
+        checks.append({'name':'journal_scelle','ok':False,'detail':'illisible'})
     invalid=desk.db.execute("SELECT COUNT(*) FROM cabinet_decisions_v290 WHERE risk NOT IN ('low','medium','high','critical') OR status NOT IN ('pending','approved','rejected','snoozed','superseded')").fetchone()[0]
     checks.append({'name':'decision_enums','ok':invalid==0,'detail':invalid})
     unsafe=0

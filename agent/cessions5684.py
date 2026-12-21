@@ -673,6 +673,17 @@ def _overview(desk, dos):
 
 
 def _informations(desk, dos):
+    """5.6.128 (P19) : tableau des informations, puis « Parties : remplir depuis les registres » (SIREN → désignation proposée et sourcée)."""
+    html = _informations_5684(desk, dos)
+    try:
+        from .registres56128 import formulaire_cession_html
+        html += formulaire_cession_html(dos)
+    except Exception:   # noqa: BLE001 — l'opération reste affichée
+        pass
+    return html
+
+
+def _informations_5684(desk, dos):
     rows = ''
     for key, label, required in FIELDS[dos['kind']]:
         view = field_view(desk, dos, key)

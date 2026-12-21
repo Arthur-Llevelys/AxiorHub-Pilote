@@ -216,9 +216,15 @@ def export_html(desk, prefix):
               '<label><input type="radio" name="dossiers_reserves" value="exclure" checked> Les exclure, avec tout ce qui s’y rattache</label>'
               '<label><input type="radio" name="dossiers_reserves" value="inclure"> Les inclure</label></fieldset>' % reserves +
               _cocher('confirmation_reserves', 'Si je les inclus : je confirme vouloir sortir ces dossiers réservés du logiciel'))
+    try:   # 5.6.128 (P14) : réglages et secrets chiffrés par une phrase de passe
+        from .donnees56128 import champs_export
+        champs += champs_export()
+    except Exception:   # noqa: BLE001
+        pass
     rows = ''.join(_export_ligne(prefix, r) for r in ex.liste(desk))
     return ('<section class="ax-card rev88" id="export5688"><h2>Export intégral du cabinet</h2><p class="ax-muted">Une archive ZIP lisible sans AxiorHub : dossiers, contacts, factures, temps, agenda, tâches, notes, '
-            'messagerie interne, modèles et compétences, en JSON et en CSV, avec un manifeste d’empreintes et un fichier LISEZMOI. Mots de passe, jetons et clés en sont exclus. '
+            'messagerie interne, modèles et compétences, en JSON et en CSV, avec un manifeste d’empreintes et un fichier LISEZMOI. Mots de passe, jetons et clés en sont exclus, '
+            'sauf si vous incluez les réglages : ils sont alors chiffrés par votre phrase de passe, jamais en clair. '
             'Les documents restent dans Nextcloud : l’export en donne l’inventaire, ou les copie si vous cochez l’option. Le fichier n’est pas chiffré : il contient des données couvertes par le secret professionnel.</p>' +
             _formulaire('rev5688/export', champs, 'Préparer l’export') + ('<ul class="rev88-liste" data-rev88-exports>%s</ul>' % rows if rows else '') + '</section>')
 
@@ -269,10 +275,19 @@ def verification_html():
             '<p role="status" class="m5-status" data-rev88-statut></p></div></section>')
 
 
+def _import128(desk, prefix):
+    """5.6.128 (P14) : « Importer des données et réglages » (aperçu, fusionner ou remplacer, copie de sécurité)."""
+    try:
+        from .donnees56128 import import_html
+        return import_html(desk, prefix)
+    except Exception:   # noqa: BLE001 — la rubrique reste utilisable
+        return ''
+
+
 def sections(desk, prefix):
     """Réservé à l'administrateur : l'appelant (``parametres5621``) ne l'appelle que pour ce rôle ; les routes le revérifient."""
     return (sauvegarde_html(desk), export_html(desk, prefix) + '<script defer src="%s"></script>' % e(prefix + '/static/v5688-reversibilite.js', quote=True),
-            depart_html(desk, prefix), verification_html())   # 5.6.108 (lot X) : profil de départ, à côté de l'export intégral
+            _import128(desk, prefix), depart_html(desk, prefix), verification_html())   # 5.6.108 (lot X) : profil de départ, à côté de l'export intégral
 
 
 def apercu(desk):

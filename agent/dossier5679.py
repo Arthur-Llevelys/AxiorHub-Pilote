@@ -19,7 +19,7 @@ from html import escape as e
 import json
 import logging
 from pathlib import PurePosixPath
-from urllib.parse import urlencode
+from urllib.parse import quote_plus, urlencode
 
 from .common import Stop, matter_display
 
@@ -721,7 +721,9 @@ def gestion_html(desk, auth, prefix, m, args):
             + _safe('Honoraires et encaissement', indicateurs5697, desk, _acteur5697(), prefix, m['id'])
             + _safe('Convention et lettre de mission', _lien56117c, prefix, m)
             + _safe('Registre RGPD', _registre56121, desk, prefix, m, _acteur5697())   # 5.6.121 (lot RG) : registre vu depuis le dossier, demandes des personnes
-            + '<p><a class="ax-btn ghost" href="%s">Préparer la clôture</a></p>' % e(prefix + _q(m['id'], 'cloture'), quote=True))
+            + '<p><a class="ax-btn ghost" href="%s">Préparer la clôture</a> <a class="ax-btn ghost" href="%s/api440/m56128/journal/pdf?d=%s" '
+              'download>Exporter le journal (PDF)</a></p>' % (e(prefix + _q(m['id'], 'cloture'), quote=True), e(prefix, quote=True),
+                                                                e(quote_plus(str(m['id'])), quote=True)))   # 5.6.128 (P6) : journal daté du dossier, empreinte finale
 
 
 def equipe_html(desk, auth, prefix, m, args):
@@ -974,6 +976,11 @@ def page(desk, auth, prefix, args, shell):
                 content += _memoire126(desk, prefix, _Acteur126(*_acteur5697()), m['id'])
             except Exception:   # noqa: BLE001
                 pass
+            try:   # 5.6.128 (P3) : grille de preuve — « Vérifier ma thèse »
+                from .preuve56128 import section_html as _preuve128
+                content += _preuve128(desk, prefix, _acteur5697(), m['id'])
+            except Exception:   # noqa: BLE001 — la Synthèse s'affiche sans la grille
+                pass
     body += '<div class="d79-layout"><div class="d79-main">%s</div>%s</div></div>' % (content, PREVIEW)
     head = ('<script defer src="%s/static/v5627.js"></script><script defer src="%s/static/v5679.js"></script>'
             '<script defer src="%s/static/v5698-fiche.js"></script>') % (e(prefix), e(prefix), e(prefix))   # 5.6.98 : sous-onglets au clavier, confirmation d'un retrait
@@ -981,6 +988,8 @@ def page(desk, auth, prefix, args, shell):
     head += '<script defer src="%s/static/v56109-relations.js"></script>' % e(prefix)   # 5.6.109 (lot G2) : paquet de partage ou pièce du kit rendus une fois (téléchargement du reçu)
     head += '<script defer src="%s/static/v56120-espace-client.js"></script>' % e(prefix)   # 5.6.120 (lot EC) : lien d'activation rendu une fois (« afficher le lien à transmettre »)
     head += '<script defer src="%s/static/v56109-repertoire.js"></script>' % e(prefix)   # 5.6.109 (lot L, F02) : répertoire trié — comptage à la demande, sélection et défilement gardés au retour
+    if view == 'synthese':   # 5.6.128 (P3) : grille de preuve
+        head += '<script defer src="%s/static/v56128-preuve.js"></script>' % e(prefix)
     if view == 'synthese':   # 5.6.126 (lot IU) : script et feuille du champ « Confiez un travail »
         head += '<link rel="stylesheet" href="%s/static/v56121-aujourdhui.css"><script defer src="%s/static/v56121-aujourdhui.js"></script>' % (e(prefix), e(prefix))
     from .prise_en_charge56121 import tete_html as _tete56121pc; head += _tete56121pc(prefix)   # 5.6.121 (lot PC) : « Prendre en charge » (bouton de l'en-tête)

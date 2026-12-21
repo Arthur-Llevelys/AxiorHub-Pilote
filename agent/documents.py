@@ -242,6 +242,11 @@ def extract(raw, name, cfg):
     except Stop as ex:
         noter_extraction(name, raw, code=str(ex))
         raise
+    try:   # 5.6.128 (P11) : tableaux d'un PDF lus par docling (facultatif, poste suffisant, activé par l'administrateur) ; sinon inchangé
+        from .lecture_fine56128 import completer
+        text = completer(raw, name, text, cfg)
+    except Exception:   # noqa: BLE001 — la lecture actuelle n'échoue jamais à cause de la lecture fine
+        pass
     noter_extraction(name, raw, text)
     return text
 

@@ -41,6 +41,7 @@ ENV_URLS = {
     'google_workspace': {'test': 'https://www.googleapis.com', 'production': 'https://www.googleapis.com'},
     'axonaut': {'test': 'https://axonaut.com/api/v2', 'production': 'https://axonaut.com/api/v2'},
     'recherche_entreprises': {'test': 'https://recherche-entreprises.api.gouv.fr', 'production': 'https://recherche-entreprises.api.gouv.fr'},
+    'eurlex_cellar': {'test': 'https://publications.europa.eu/webapi/rdf/sparql', 'production': 'https://publications.europa.eu/webapi/rdf/sparql'},   # 5.6.128 (P8)
     # 5.6.88 : la préproduction de l'INPI a ses propres comptes : un compte du cabinet n'y entre pas ; même hôte pour les deux environnements
     'inpi_rne': {'test': 'https://registre-national-entreprises.inpi.fr', 'production': 'https://registre-national-entreprises.inpi.fr'},
     # 5.6.109 (lot S, G19 et G21) : services étrangers (pas de bac à sable : même hôte) ; documentations relues le 23 novembre 2026, aucun appel réel
@@ -454,6 +455,19 @@ class Legifrance(PisteLegal):
                      'url': 'https://www.legifrance.gouv.fr/codes/article_lc/' + str(v.get('id', ''))} for v in (art.get('articleVersions') or [art])]
         return {'trouve': True, 'versions': versions[:5], 'date_source': datetime.now(timezone.utc).date().isoformat()}
 
+    # 5.6.128 (P8) : concordances (renumérotation), convention collective par IDCC, jours sans Journal officiel
+    def cap_law_concordances(self, p):
+        from .piste56128 import concordances
+        return concordances(self.request, p.get('id'))
+
+    def cap_law_collective_agreement(self, p):
+        from .piste56128 import convention_collective
+        return convention_collective(self.request, p.get('idcc'))
+
+    def cap_law_days_without_jo(self, p):
+        from .piste56128 import jours_sans_jo
+        return jours_sans_jo(self.request, p.get('annee'))
+
 
 class Judilibre(PisteLegal):
     provider = 'judilibre_piste'
@@ -471,8 +485,25 @@ class Judilibre(PisteLegal):
 
     def cap_case_law_read(self, p):
         r = self.request('GET', '/decision?' + urlencode({'id': p['id']}))
+        from .decisions56128 import par_zones, zones_de   # 5.6.128 (P10) : la décision rangée par zones (motivation distincte des moyens)
+        from .piste56128 import liens_decision   # 5.6.128 (P8) : textes visés, décision attaquée, suite, rapprochements
+        texte = str(r.get('text') or '')[:60000]
+        zones = zones_de(r, texte)
         return {'id': r.get('id'), 'juridiction': r.get('jurisdiction'), 'date': r.get('decision_date'), 'numero': r.get('number'),
-                'texte': str(r.get('text') or '')[:60000], 'url': 'https://www.courdecassation.fr/decision/' + str(r.get('id', ''))}
+                'texte': texte, 'url': 'https://www.courdecassation.fr/decision/' + str(r.get('id', '')),
+                'zones': [{k: z[k] for k in ('zone', 'libelle', 'debut', 'fin')} for z in zones],
+                'par_zones': par_zones(texte, zones),
+                'liens': liens_decision(r),
+                'lecture': 'Seules la motivation et le dispositif expriment la position de la juridiction ; les moyens sont ceux des parties.'}
+
+    # 5.6.128 (P8) : arrêts rendus au visa d'un article ; décisions créées, modifiées ou retirées depuis une date
+    def cap_case_law_by_visa(self, p):
+        from .piste56128 import au_visa
+        return au_visa(self.request, p.get('code'), p.get('numero'), p.get('limit') or 10)
+
+    def cap_case_law_history(self, p):
+        from .piste56128 import historique
+        return historique(self.request, p.get('depuis'), p.get('ids') or ())
 
     def cap_case_law_verify_reference(self, p):
         """Décision retrouvée par son numéro exact (pourvoi ou RG) ; jamais par sa seule date."""
@@ -1072,6 +1103,22 @@ class RechercheEntreprises(Adapter):
                 'limite': 'Données d’annuaire : elles ne prouvent pas le pouvoir de signer de la personne qui engage le client.'}
 
 
+class EurLexCellar(Adapter):
+    """5.6.128 (P8) : EUR-Lex, point SPARQL public de Cellar (sans authentification) : transposition d'une directive, arrêts de la CJUE."""
+    provider = 'eurlex_cellar'
+
+    def identity(self):
+        return {'compte': 'service public sans authentification'}
+
+    def cap_eu_law_transposition(self, p):
+        from .piste56128 import directive_de, transposition
+        return transposition(self.request, p.get('celex') or directive_de(p.get('reference')) or '', p.get('pays') or 'FRA')
+
+    def cap_eu_law_case_law(self, p):
+        from .piste56128 import arrets_cjue
+        return arrets_cjue(self.request, p.get('celex'), p.get('limit') or 10)
+
+
 class InpiRne(Adapter):
     """Registre national des entreprises (documentations INPI « Actes » v4.0 et « Comptes annuels » v6-1, relues le 2026-11-01 ; aucun appel réel fait pendant le développement).
     Jeton obtenu à chaque passage, gardé dans l'instance seulement ; identifiant et mot de passe ne sortent du coffre que pour cette connexion, et ne vont dans aucune erreur."""
@@ -1459,6 +1506,6 @@ class PappersInternational(Adapter):
 ADAPTERS = {'ar24': AR24, 'youtrust': Youtrust, 'legifrance_piste': Legifrance, 'judilibre_piste': Judilibre, 'pappers_justice': PappersJustice,
             'pennylane': Pennylane, 'docusign': DocuSign, 'superpdp': SuperPDP, 'b2brouter': B2Brouter, 'gocardless': GoCardless,
             'chorus_pro': ChorusPro, 'maileva': Maileva, 'microsoft_graph': MicrosoftGraph, 'google_workspace': GoogleWorkspace, 'axonaut': Axonaut,
-            'recherche_entreprises': RechercheEntreprises, 'inpi_rne': InpiRne,
+            'recherche_entreprises': RechercheEntreprises, 'inpi_rne': InpiRne, 'eurlex_cellar': EurLexCellar,
             'uk_companies_house': CompaniesHouse, 'us_sec': SecEdgar, 'opencorporates': OpenCorporates, 'ca_canlii': CanLII,
             'us_courtlistener': CourtListener, 'pappers_international': PappersInternational}

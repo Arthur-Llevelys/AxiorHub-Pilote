@@ -142,6 +142,10 @@ class Accuse(Base):
     def test_EC21_05_horodatage_qualifie_facultatif(self):
         nav, inv, acces = self.client_actif()
         E2.enregistrer_reglages(self.desk, ADMIN, {'horodatage_qualifie': True})
+        import agent as paquet
+        if hasattr(paquet, 'horodatage56121'):   # un test précédent a chargé le vrai module : « from . import » le reprendrait sans passer par sys.modules
+            self.addCleanup(setattr, paquet, 'horodatage56121', paquet.horodatage56121)
+            delattr(paquet, 'horodatage56121')
         sys.modules.pop('agent.horodatage56121', None)
         with patch.dict(sys.modules, {'agent.horodatage56121': None}):   # module du lot SG absent : rien n'est demandé, rien ne casse
             self.depot(nav, acces)

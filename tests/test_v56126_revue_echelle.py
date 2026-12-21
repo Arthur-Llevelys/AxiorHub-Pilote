@@ -69,7 +69,8 @@ class Echelle(Base):
         with patch.object(RV, '_modele', lambda desk, matter: FauxModele(reponse_lot, appels)):
             self.d.perform(RV.JOB, {'demande': r['json']['id'], 'matter': MID})
         duree = time.monotonic() - debut
-        self.assertEqual(len(appels), N)
+        self.assertEqual(len([a for a in appels if 'document' in a]), N)                 # une lecture par pièce
+        self.assertLessEqual(len([a for a in appels if 'citation' in a]), N * RV.JUGEMENTS_MAX)   # 5.6.128 (P1) : jugements de sens bornés
         self.assertLess(duree, 300, 'remplissage de 500 pièces trop lent (%.0f s)' % duree)
         g = RV.grille(self.d, DURAND, MID, self.index)
         iq = {q['id']: i for i, q in enumerate(g['questions'])}

@@ -23,6 +23,9 @@ EXPORT = (('dossiers', 'textes_cites_dans_les_actes_valides', 'textes_cites56126
 
 def schema(desk):
     desk.db.executescript(SCHEMA)
+    colonnes = {r[1] for r in desk.db.execute('PRAGMA table_info(textes_cites56126)')}
+    if 'genre' not in colonnes:   # 5.6.128 (P8) : décisions citées aussi (« article » pour les lignes existantes)
+        desk.db.execute("ALTER TABLE textes_cites56126 ADD COLUMN genre TEXT NOT NULL DEFAULT 'article'")
     desk.db.commit()
 
 
@@ -32,16 +35,19 @@ def noter(desk, item, texte, connecteur, aujourdhui=None):
     from .textes_verifies56126 import verifier
     schema(desk)
     aujourdhui = aujourdhui or date.today()
-    refs = [r for r in extraire(texte or '') if r['type'] == 'article' and r['code']]
+    refs = [r for r in extraire(texte or '') if (r['type'] == 'article' and r['code']) or r['type'] == 'decision']
     if not refs or connecteur is None:
         return 0
     n = 0
     for ref, res in zip(refs, verifier(refs, aujourdhui, connecteur, aujourdhui=aujourdhui)):
         if res.get('statut') != 'verifie' or not res.get('version'):
             continue
-        desk.db.execute('INSERT OR IGNORE INTO textes_cites56126(id,item,matter,titre,code,numero,version,verifie_le,source) VALUES(?,?,?,?,?,?,?,?,?)',
-                        (uuid.uuid4().hex, item['id'], item.get('matter_id') or '', str(item.get('title') or '')[:200], ref['code'], ref['numero'],
-                         res['version'], aujourdhui.isoformat(), str(res.get('source') or '')[:300]))
+        genre = 'decision' if ref['type'] == 'decision' else 'article'   # 5.6.128 (P8) : une décision garde sa clé (juridiction, numéro)
+        desk.db.execute('INSERT OR IGNORE INTO textes_cites56126(id,item,matter,titre,code,numero,version,verifie_le,source,genre) '
+                        'VALUES(?,?,?,?,?,?,?,?,?,?)',
+                        (uuid.uuid4().hex, item['id'], item.get('matter_id') or '', str(item.get('title') or '')[:200],
+                         ref['cle'] if genre == 'decision' else ref['code'], ref['numero'], res['version'], aujourdhui.isoformat(),
+                         str(res.get('source') or '')[:300], genre))
         n += 1
     desk.db.commit()
     return n
@@ -74,7 +80,10 @@ def surveiller(desk, connecteur, nuit, aujourdhui=None):
     from . import revue_nuit56126 as RN
     RN.schema(desk)
     vus, alertes = {}, 0
-    for t in [dict(x) for x in desk.db.execute('SELECT * FROM textes_cites56126')]:
+    for t in [dict(x) for x in desk.db.execute("SELECT * FROM textes_cites56126 WHERE genre='decision'")]:   # 5.6.128 (P8)
+        if _surveiller_decision(desk, connecteur, nuit, t, vus, RN):
+            alertes += 1
+    for t in [dict(x) for x in desk.db.execute("SELECT * FROM textes_cites56126 WHERE genre='article'")]:
         cle = (t['code'], t['numero'])
         if cle not in vus:
             try:
@@ -103,3 +112,27 @@ def surveiller(desk, connecteur, nuit, aujourdhui=None):
         alertes += 1
     desk.db.commit()
     return alertes
+
+
+def _surveiller_decision(desk, connecteur, nuit, t, vus, RN):
+    """5.6.128 (P8) : une décision citée dans un acte validé est relue par sa référence ; introuvable aujourd'hui (retirée de la base
+    publique, renumérotée) → alerte « Cette nuit », une seule fois. Source indisponible : on réessaiera la nuit suivante."""
+    from .textes_verifies56126 import requete
+    cle = ('decision', t['code'])
+    if cle not in vus:
+        try:
+            vus[cle] = connecteur.decision(requete({'type': 'decision', 'cle': t['code'], 'numero': t['numero'], 'code': ''}))
+        except Exception:   # noqa: BLE001
+            vus[cle] = 'indisponible'
+    actuel = vus[cle]
+    if actuel == 'indisponible' or actuel:
+        return False
+    if t['alerte_version'] == 'retiree':
+        return False
+    c = {'dossier': t['matter'], 'genre': 'texte', 'cle': 'decision:%s:%s:retiree' % (t['item'], t['code']),
+         'constat': 'Décision n° %s citée dans « %s » (vérifiée le %s) : introuvable aujourd’hui dans la source (retirée ou renumérotée ?).'
+                    % (t['numero'], t['titre'], t['verifie_le']),
+         'preuve': 'Identifiant vérifié : %s. %s' % (t['version'], t['source'] or '')}
+    RN._noter(desk, nuit, c, 'alerte')
+    desk.db.execute("UPDATE textes_cites56126 SET alerte_version='retiree' WHERE id=?", (t['id'],))
+    return True

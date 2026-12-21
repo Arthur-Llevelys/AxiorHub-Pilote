@@ -213,6 +213,33 @@ def allowed(role, method, path, action=''):
     if api.startswith('m56111/portail/'):   # 5.6.111 (lot P) : envoi préparé sur un portail (préparer, nouveau code, annuler : trois rôles ; confirmer, transmis, accusé, ouvrir : avocat et administrateur ; capacité : administrateur ; dossier, envoi et droits relus par le service)
         from .envoi_portail56111 import allowed as allowed56111p
         return allowed56111p(role, method, api)
+    if api.startswith('m56128/configuration/'):   # 5.6.128 (lot A) : configuration intelligente (avocat, administrateur)
+        from .configuration56128 import allowed as allowed56128c
+        return allowed56128c(role, method, api)
+    if api.startswith('m56128/blagues/'):   # 5.6.128 (P15) : page Détente (avocat, administrateur, assistant)
+        from .blagues56128 import allowed as allowed56128b
+        return allowed56128b(role, method, api)
+    if api.startswith('m56128/lecture-fine/'):   # 5.6.128 (P11) : lecture fine des tableaux (administrateur)
+        from .lecture_fine56128 import allowed as allowed56128l
+        return allowed56128l(role, method, api)
+    if api.startswith('m56128/registres/'):   # 5.6.128 (P19) : registres publics (avocat, administrateur, assistant)
+        from .registres56128 import allowed as allowed56128r
+        return allowed56128r(role, method, api)
+    if api.startswith('m56128/style/'):   # 5.6.128 (P13) : mise en forme du cabinet (avocat et administrateur)
+        from .style56128 import allowed as allowed56128s
+        return allowed56128s(role, method, api)
+    if api.startswith('m56128/donnees/'):   # 5.6.128 (P14) : import des données et réglages (administrateur seulement)
+        from .donnees56128 import allowed as allowed56128d
+        return allowed56128d(role, method, api)
+    if api.startswith('m56128/voix/'):   # 5.6.128 (P12) : installer la voix (administrateur) ; état (tous)
+        from .voix56128 import allowed as allowed56128v
+        return allowed56128v(role, method, api)
+    if api.startswith('m56128/journal/'):   # 5.6.128 (P6) : export du journal d'un dossier (avocat et administrateur)
+        from .sceau56128 import allowed as allowed56128j
+        return allowed56128j(role, method, api)
+    if api.startswith('m56128/preuve/'):   # 5.6.128 (P3) : grille de preuve (lectures : tous ; écritures : avocat et administrateur ; dossier relu par le service)
+        from .preuve56128 import allowed as allowed56128p
+        return allowed56128p(role, method, api)
     if api.startswith('m56117/revue/'):   # 5.6.117 (lot B, B3) : revue des documents (lectures : tous ; écritures : avocat et administrateur ; dossier relu par le service)
         from .revue56117 import allowed as allowed56117r
         return allowed56117r(role, method, api)

@@ -411,6 +411,12 @@ CASES = [
      [('GET', '/decision?id=', {'id': 'dec-fictive', 'text': 'Texte fictif'})], 'Authorization'),
     ('judilibre_piste', 'case_law.search', {'query': 'bail commercial'}, ('GET', 'judilibre/v1.0/search?'), [], 'Authorization'),
     ('judilibre_piste', 'case_law.verify_reference', {'pourvoi': '22-10.000'}, ('GET', 'judilibre/v1.0/search'), [], 'Authorization'),
+    # 5.6.128 (P8) : Légifrance et Judilibre enrichis
+    ('legifrance_piste', 'law.concordances', {'id': 'LEGIARTI000006438819'}, ('POST', '/consult/concordanceLinksArticle'), [('POST', '/consult/concordanceLinksArticle', {'articles': []})], 'Authorization'),
+    ('legifrance_piste', 'law.collective_agreement', {'idcc': '1486'}, ('POST', '/consult/kaliContIdcc'), [('POST', '/consult/kaliContIdcc', {'id': 'KALICONT000000000001'})], 'Authorization'),
+    ('legifrance_piste', 'law.days_without_jo', {'annee': 2026}, ('GET', '/misc/datesWithoutJo'), [('GET', '/misc/datesWithoutJo', {'lstDateDisabled': []})], 'Authorization'),
+    ('judilibre_piste', 'case_law.by_visa', {'code': 'code civil', 'numero': '1240'}, ('GET', 'judilibre/v1.0/search?'), [], 'Authorization'),
+    ('judilibre_piste', 'case_law.history', {'depuis': '2026-12-01'}, ('GET', 'judilibre/v1.0/transactionalhistory?'), [('GET', '/transactionalhistory?', {'transactions': []})], 'Authorization'),
     ('pappers_justice', 'legal.search', {'query': 'bail', 'kind': 'decision'}, ('GET', '/recherche/decision'), [], 'Authorization'),
     ('pappers_justice', 'legal.read', {'id': 'pj-1'}, ('GET', 'api-justice.pappers.fr/v1/decision/pj-1'), [('GET', '/decision/pj-1', {'id': 'pj-1'})], 'Authorization'),
     ('pappers_justice', 'external_legal_ai.ask_authorized', {'question': 'Question fictive sur le bail ?'}, ('POST', '/question-juridique/generer'),

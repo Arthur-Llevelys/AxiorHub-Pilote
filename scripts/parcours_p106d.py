@@ -154,6 +154,7 @@ def p106d_densite(banc, s):
     # retrait du logo : pastille aux initiales
     s.aller('/parametres?rubrique=demarrage')
     p.once('dialog', lambda d: d.accept())
+    _nav().deplier(p, p.locator('#d106-logo [data-d106-retirer]'))   # 5.6.128 (lot A) : la configuration est ouverte en tête du Démarrage
     with p.expect_navigation(timeout=15000):
         p.locator('#d106-logo [data-d106-retirer]').click()
     _nav().attendre_calme(p)

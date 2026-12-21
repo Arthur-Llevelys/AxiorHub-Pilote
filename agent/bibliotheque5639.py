@@ -1483,7 +1483,8 @@ def _ready_html(desk, args, owner=None):
 def detail_html(desk, prefix, args, ident, cid=''):
     from . import modeles5684, questionnaires56108
     t = template(desk, ident)
-    return modeles5684.panel_html(desk, t) + questionnaires56108.carte_modele_html(desk, prefix, t, cid) + _detail_html(desk, prefix, args, ident, cid)   # 5.6.108 (lot Q) : questionnaire de l'acte
+    return (modeles5684.panel_html(desk, t) + questionnaires56108.carte_modele_html(desk, prefix, t, cid) + _detail_html(desk, prefix, args, ident, cid)
+            + '<script defer src="%s/static/v56128-registres.js"></script>' % e(prefix, quote=True))   # 5.6.128 (P19) : SIREN → désignation d'une partie   # 5.6.108 (lot Q) : questionnaire de l'acte
 
 
 def _detail_html(desk, prefix, args, ident, cid=''):

@@ -58,6 +58,9 @@ powershell -ExecutionPolicy Bypass -File scripts\signer-version.ps1 -Version X.Y
 Déposez ensuite les fichiers `.sig` sur la page de la version GitHub, à côté des fichiers signés et de leurs `.sha256`. Une version
 publiée sans `.sig` reste annoncée, mais elle ne s'installe pas depuis AxiorHub.
 
+5.6.128 : avec `-CertificatWindows <empreinte>` (certificat de signature de code d'une autorité), le même script signe d'abord
+l'installateur Windows (signature de code reconnue par Windows) et refait son `.sha256` avant les `.sig` ; voir `docs/SIGNATURE-EDITEURS.md`.
+
 ## Administrateurs système (facultatif)
 
 Sur un serveur, `/etc/axiorhub-mail-agent/maj-signataires` contient la clé de confiance. Il est mis à jour avec la clé livrée tant

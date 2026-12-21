@@ -1936,7 +1936,9 @@ def tete_html(prefix, desk=None, owner='cabinet'):
             return ''
     return ('<script defer src="%s/static/v56106-lecteur.js"></script>'
             '<script defer src="%s/static/v56109-pieces.js"></script>'
-            '<script defer src="%s/static/v56127-messagerie.js"></script>') % (e(prefix, quote=True), e(prefix, quote=True), e(prefix, quote=True))   # 5.6.127 (lot MC)   # 5.6.109 (lot L, F01) : classer une pièce ou un lot
+            '<script defer src="%s/static/v56127-messagerie.js"></script>'
+            '<script defer src="%s/static/v56128-messagerie.js"></script>') % (e(prefix, quote=True), e(prefix, quote=True), e(prefix, quote=True),
+                                                                                e(prefix, quote=True))   # 5.6.128 (P16) : traduire   # 5.6.127 (lot MC)   # 5.6.109 (lot L, F01) : classer une pièce ou un lot
 
 
 def _api_imap(env, desk, auth, prefix, route, args, method):

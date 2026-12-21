@@ -255,6 +255,7 @@ SERVICES = (('sources_juridiques', 'Sources juridiques connectées'), ('registre
 SERVICES += (('mozilla_ispdb', 'Mozilla (base de configuration des messageries, ISPDB)'),)   # 5.6.120 (lot M) : nom de domaine seul ; refusé en mode local strict
 SERVICES += (('messagerie_cabinet', 'Messagerie du cabinet (envoi de courriels, invitations de l’espace client)'),)   # 5.6.120 (lot EC) : outil « courriel »
 SERVICES += (('google_oauth', 'Google (connexion du cabinet : vérification de l’application)'), ('microsoft_entra', 'Microsoft Entra (connexion du cabinet : vérification de l’application)'))   # 5.6.120 (lot CX)
+SERVICES += (('eurlex_cellar', 'EUR-Lex (Cellar : transposition des directives, arrêts de la CJUE ; numéro CELEX seul)'),)   # 5.6.128 (P8)
 
 
 def lisible(ligne):

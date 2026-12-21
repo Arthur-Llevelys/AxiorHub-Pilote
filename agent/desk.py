@@ -171,9 +171,12 @@ JOBS |= {'banc_note56126'}   # 5.6.126 (lot BQ) : banc noté avec le modèle loc
 JOBS |= {'revue56117_remplir'}   # 5.6.117 (lot B, B3) : remplissage de la revue des documents par le modèle configuré (droits de la personne relus, jamais d'envoi)
 JOBS |= {'legi56126_telecharger'}   # 5.6.126 (lot BK) : copie locale des codes (données ouvertes LEGI), lancée par l'administrateur
 USER_JOBS |= {'legi56126_telecharger'}
+JOBS |= {'jurisprudence56128_telecharger'}   # 5.6.128 (P5) : décisions et conventions collectives hors ligne (DILA), lancées par l'administrateur
+USER_JOBS |= {'jurisprudence56128_telecharger'}
 JOBS |= {'textes_cites56126_noter'}   # 5.6.126 (lot AT) : articles cités d'un acte validé, mémorisés avec leur version
 JOBS |= {'revue_nuit56126'}   # 5.6.126 (lot RN) : revue nocturne des dossiers (constats sans IA ; préparations confiées, rien n'est envoyé)
 JOBS |= {'revue56117_remplir'}
+JOBS |= {'preuve56128_verifier'}   # 5.6.128 (P3) : grille de preuve (une lecture par pièce, extraits retrouvés par le code, jamais d'envoi)
 JOBS |= {'routine_message56106'}   # 5.6.106 (lot O) : routines « sur message » — courriels arrivés confrontés aux routines (travail automatique)
 JOBS |= {'vision56106_lecture'}   # 5.6.106 (lot I) : lecture d'une page par un modèle capable de voir (masquée avant tout envoi externe ; automatique : local seulement)
 USER_JOBS |= {'vision56106_lecture'}
@@ -731,6 +734,7 @@ class Desk:
         from . import closing56109, suites56109, formalites56109; closing56109.ensure_schema(self); suites56109.ensure_schema(self); formalites56109.ensure_schema(self)   # 5.6.109 (lot G3) : « À finaliser » des opérations (conditions, dépendances, journal, décisions qualifiées), suites et exécution (obligations sourcées, actions, échéancier), formalités supervisées (pièces exactes, effets distincts, documents, réservations), reçus
         from . import offre56109, collecte_portail56109, pappers_documents56109; offre56109.ensure_schema(self); collecte_portail56109.ensure_schema(self); pappers_documents56109.ensure_schema(self)   # 5.6.109 (lot G4) : commandes d'offre et PDF joint (reçus de brouillon), profils de portail, missions de collecte (messages, pièces, dates, brouillons, correspondances), appels et crédits Pappers (politique du dossier, autorisations, reçus)
         from .envoi_portail56111 import ensure_schema as ensure_portail56111_schema; ensure_portail56111_schema(self)   # 5.6.111 (lot P) : envois préparés sur un portail (après les profils de collecte et leur migration de capacités)
+        from .preuve56128 import ensure_schema as ensure_preuve56128_schema; ensure_preuve56128_schema(self)   # 5.6.128 (P3) : grille de preuve
         from .revue56117 import ensure_schema as ensure_revue56117_schema; ensure_revue56117_schema(self)   # 5.6.117 (lot B) : revue des documents (cellules, corrections, historique, questions, demandes, reçus) et arguments validés par l'avocat
         from . import questionnaire56117, docassemble56117; questionnaire56117.ensure_schema(self); docassemble56117.ensure_schema(self)   # 5.6.117 (lot C) : questionnaire de mission (réponses de l'avocat, historique, documents produits, reçus) ; Docassemble facultatif (questionnaires approuvés, sessions, réponses reprises)
         from .classement56117 import ensure_schema as ensure_classement56117_schema; ensure_classement56117_schema(self)   # 5.6.117 (lot G) : classements automatiques des courriels (lots, courriels, sous-dossiers créés) annulables 7 jours
@@ -1278,6 +1282,9 @@ class Desk:
         if kind=='legi56126_telecharger':   # 5.6.126 (lot BK)
             from .legi56126 import job as _legi
             return _legi(self,args)
+        if kind=='jurisprudence56128_telecharger':   # 5.6.128 (P5)
+            from .jurisprudence56128 import job as _jurisprudence
+            return _jurisprudence(self,args)
         if kind=='textes_cites56126_noter':   # 5.6.126 (lot AT)
             from .textes_cites56126 import job as _textes_cites
             return _textes_cites(self,args)
@@ -1287,6 +1294,9 @@ class Desk:
         if kind=='banc_note56126':   # 5.6.126 (lot BQ)
             from .banc_note56126 import job as _banc_note
             return _banc_note(self, args)
+        if kind=='preuve56128_verifier':   # 5.6.128 (P3) : grille de preuve du dossier
+            from .preuve56128 import job as preuve56128_job
+            return preuve56128_job(self,args)
         if kind=='revue56117_remplir':   # 5.6.117 (lot B, B3) : revue des documents du dossier (une lecture par pièce, cellules sourcées)
             from .revue56117 import job as revue56117_job
             return revue56117_job(self,args)

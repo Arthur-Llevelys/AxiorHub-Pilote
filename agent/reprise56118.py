@@ -18,6 +18,7 @@ VIVANTS = ('pending', 'running', 'suspended', 'cancel_requested')
 REGISTRES = (
     ('controles_parties56117', ('en_attente', 'en_cours'), 'job_id', '', 'parties56117', 'controle', 'interrompu', 'Vérifier les parties'),
     ('revue56117_demandes', ('en_file', 'en_cours'), 'job_id', 0, 'revue56117_remplir', 'demande', 'echec', 'Remplir la revue'),
+    ('preuve56128_demandes', ('en_file', 'en_cours'), 'job_id', 0, 'preuve56128_verifier', 'demande', 'echec', 'Grille de preuve'),   # 5.6.128 (P3)
 )
 ACTIONS = {'rattacher': 'Rattacher au travail en file', 'signaler_interruption': 'Marquer « interrompu » (à relancer à la main)',
            'examen_manuel': 'Examen manuel (plusieurs travaux) : rien n’est changé'}

@@ -54,7 +54,7 @@ from .common import Stop
 PREFIXE = 'm56121/redaction/'
 ROLES = ('administrateur', 'avocat')
 ROUTES_GET = ('suivre',)
-ROUTES_POST = ('demarrer', 'arreter', 'controler', 'reglage')
+ROUTES_POST = ('demarrer', 'arreter', 'controler', 'reglage', 'traduire')   # 5.6.128 (P16) : traduire
 MODES = ('rediger', 'recommencer', 'plus_court', 'plus_formel')
 FONCTION = 'mail_drafting'
 ETAPE = 'redaction56121'
@@ -79,6 +79,10 @@ ATTENTE_AGENDA = 15.0
 TEXTE_SUIVI_MAX = 20000
 
 MESSAGES = {
+    'langue_inconnue': 'Langue non proposée : français, anglais britannique ou américain, espagnol, allemand, finnois ou chinois.',   # 5.6.128 (P16)
+    'texte_vide': 'Rien à traduire : le courriel est vide.',
+    'texte_trop_long': 'Courriel trop long pour être traduit d’un coup : traduisez-en une partie.',
+    'traduction_vide': 'L’IA n’a rendu aucune traduction : réessayez ou choisissez une autre IA.',
     'role_insuffisant': 'Action réservée aux avocats et à l’administrateur.',
     'route_inconnue': 'Route inconnue.',
     'introuvable': 'Ce courriel n’est pas (ou plus) accessible.',
@@ -449,7 +453,12 @@ def messages_modele(ctx, mode, consigne='', projet='', routage=None):
     appris = ctx.get('apprentissage56121') or {}   # 5.6.121 (lot SVB, SV4)
     if appris.get('regles') or appris.get('exemples'):
         charge['preferences_et_ecrits_valides_du_cabinet'] = appris
-    return [{'role': 'system', 'content': SYSTEME_ACTE if acte else SYSTEME}, {'role': 'user', 'content': json.dumps(charge, ensure_ascii=False)}]
+    systeme = SYSTEME_ACTE if acte else SYSTEME
+    if ctx.get('langue') and not acte:   # 5.6.128 (P17) : réponse dans la langue du courriel reçu (détectée, ou choisie par l'avocat)
+        from .langues56128 import consigne_reponse
+        systeme = systeme.replace('Écris seulement le corps du message, en français, prêt à', 'Écris seulement le corps du message, prêt à') \
+            + '\n' + consigne_reponse(ctx['langue'])
+    return [{'role': 'system', 'content': systeme}, {'role': 'user', 'content': json.dumps(charge, ensure_ascii=False)}]
 
 
 # ================================================================================================ lecture du flux du modèle local
@@ -781,6 +790,10 @@ def demarrer(desk, acteur, data, box=None, lancer=True):
     from .arret5643 import before_model_call
     before_model_call({'state_dir': desk.c.get('state_dir')})   # pause de l'IA, plage horaire : relues avant tout appel
     ctx = contexte(desk, acteur, data, box)
+    from .langues56128 import detecter, langue_valide, libelle as libelle_langue   # 5.6.128 (P17) : langue de la réponse
+    choisie = langue_valide(str(data.get('langue') or ''))
+    detectee = detecter(ctx.get('texte_brut') or '')
+    ctx['langue'] = choisie or detectee['langue']
     # 5.6.122 (lot CJ3) : routage commun, seulement si la consigne désigne une nature d'acte reconnue et qu'un dossier est retrouvé ;
     # sinon rien ne change. Plan à préciser : la question est affichée, le modèle n'est pas appelé.
     from . import branchement56122 as B
@@ -819,6 +832,8 @@ def demarrer(desk, acteur, data, box=None, lancer=True):
         threading.Thread(target=_fil, args=(s, choix['cfg'], messages, desk.c.get('state_dir')), name='axiorhub-redaction-' + s.id[:8], daemon=True).start()
         threading.Thread(target=_surveiller, args=(s,), name='axiorhub-redaction-garde-' + s.id[:8], daemon=True).start()
     v = s.vue(0)
+    v['langue'] = {'code': ctx['langue'], 'libelle': libelle_langue(ctx['langue']), 'choisie': bool(choisie), 'detectee': detectee['langue'],
+                   'sure': detectee['sure']}   # 5.6.128 (P17) : affichée, et modifiable par « langue »
     if routage:
         v['routage'] = B.resume(routage)
     return v
@@ -1113,6 +1128,9 @@ def api(env, desk, auth, prefix, name, args, method):
             return _out(enregistrer_reglage(desk, owner, data))
         if route == 'demarrer':
             return _out(demarrer(desk, (owner, role), data))
+        if route == 'traduire':   # 5.6.128 (P16) : traduction d'un courriel reçu ou à envoyer, montrée à côté (rien n'est remplacé ni envoyé)
+            from .langues56128 import traduire
+            return _out(traduire(desk, (owner, role), data.get('texte'), data.get('cible'), str(data.get('dossier') or '')))
         s = session(data.get('id'), owner)
         if route == 'arreter':
             return _out(arreter(s, data.get('depuis')))

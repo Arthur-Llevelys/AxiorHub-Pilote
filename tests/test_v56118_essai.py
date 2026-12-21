@@ -37,10 +37,10 @@ class _OllamaTags(FauxOllama):
 
 
 def comptes(chemin):
-    """{table: nombre de lignes} de la base réelle du cabinet, hors journal d'audit (seule trace admise de l'essai)."""
+    """{table: nombre de lignes} de la base réelle du cabinet, hors journal d'audit (seule trace admise de l'essai) et ses sceaux (5.6.128, P6)."""
     db = sqlite3.connect(str(chemin))
     try:
-        tables = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'") if not r[0].startswith(('audit', 'sqlite_'))]
+        tables = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'") if not r[0].startswith(('audit', 'sqlite_', 'journal_sceau'))]
         return {t: db.execute('SELECT COUNT(*) FROM "%s"' % t).fetchone()[0] for t in tables}
     finally:
         db.close()

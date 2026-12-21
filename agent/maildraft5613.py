@@ -29,7 +29,7 @@ SCHEMA_LECTURE = {'type': 'object', 'properties': {'objet': {'type': 'string'}, 
                                                                    'items': {'anyOf': [{'type': 'string'}, _LECTURE['a_completer']['items']]}},
                                                    'sources': {'type': 'array', 'maxItems': 60, 'items': {'type': 'string'}}},
                   'required': ['objet', 'corps']}
-SYSTEM = ('Tu prépares des projets de courriels pour %s, en français professionnel. Règles absolues : n’invente aucun fait, montant, '
+SYSTEM = ('Tu prépares des projets de courriels pour %s, en français professionnel (ou dans la langue que la demande précise, 5.6.128). Règles absolues : n’invente aucun fait, montant, '
           'date, nom ou référence absent des données ; rédige le courriel EN ENTIER, prêt à relire ; là où la position de l’avocat manque '
           '(accepter ou refuser, montant, stratégie, concession), ne la choisis pas : propose 2 ou 3 variantes rédigées (champ variantes, '
           'repère [[CHOIX n]] seul sur sa ligne dans le corps) ; « [À COMPLÉTER : …] » seulement pour un fait absent des données, au plus 2, '

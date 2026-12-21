@@ -211,6 +211,37 @@ jobs:
           cat "$RUNNER_TEMP/tests-postes-sous-macos.log"
           if [ $code -ne 0 ]; then echo "::warning title=Postes sous macOS::tests Ubuntu/Windows rejoués sous macOS en échec (journal joint)"; fi
           exit 0
+      - name: Identité Apple (5.6.128 ; secrets du dépôt saisis par l'auteur, facultatifs)
+        # Sans les secrets, rien n'est fait : l'application reste signée « ad hoc » (docs/INSTALLATION-MACOS.md, « Ouvrir quand même »).
+        # Avec eux : certificat « Developer ID Application » importé dans un trousseau temporaire de la machine GitHub (supprimé à la
+        # fin), clé d'API App Store Connect écrite dans un fichier temporaire pour la notarisation. Aucun secret n'est affiché.
+        env:
+          CERTIFICAT: ${{ secrets.APPLE_CERTIFICAT_P12 }}
+          MOT_DE_PASSE: ${{ secrets.APPLE_CERTIFICAT_MOT_DE_PASSE }}
+          IDENTITE: ${{ secrets.APPLE_IDENTITE }}
+          CLE_API: ${{ secrets.APPLE_API_CLE_P8 }}
+          CLE_ID: ${{ secrets.APPLE_API_CLE_ID }}
+          EMETTEUR: ${{ secrets.APPLE_API_EMETTEUR }}
+        run: |
+          set -e
+          if [ -z "$CERTIFICAT" ] || [ -z "$IDENTITE" ]; then echo "Pas d'identité Apple : application signée « ad hoc » seulement."; exit 0; fi
+          trousseau="$RUNNER_TEMP/axiorhub-signature.keychain-db"
+          mdp_trousseau=$(uuidgen)
+          printf '%s' "$CERTIFICAT" | base64 --decode > "$RUNNER_TEMP/certificat.p12"
+          security create-keychain -p "$mdp_trousseau" "$trousseau"
+          security set-keychain-settings -lut 3600 "$trousseau"
+          security unlock-keychain -p "$mdp_trousseau" "$trousseau"
+          security import "$RUNNER_TEMP/certificat.p12" -k "$trousseau" -P "$MOT_DE_PASSE" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$mdp_trousseau" "$trousseau" > /dev/null
+          security list-keychains -d user -s "$trousseau" $(security list-keychains -d user | tr -d '"')
+          rm -f "$RUNNER_TEMP/certificat.p12"
+          echo "APPLE_DEVELOPER_ID=$IDENTITE" >> "$GITHUB_ENV"
+          if [ -n "$CLE_API" ] && [ -n "$CLE_ID" ] && [ -n "$EMETTEUR" ]; then
+            printf '%s' "$CLE_API" | base64 --decode > "$RUNNER_TEMP/cle-api.p8"
+            { echo "APPLE_API_KEY_PATH=$RUNNER_TEMP/cle-api.p8"; echo "APPLE_API_KEY_ID=$CLE_ID"; echo "APPLE_API_ISSUER=$EMETTEUR"; } >> "$GITHUB_ENV"
+          else
+            echo "::warning title=Notarisation::identité Apple présente mais clé d'API App Store Connect absente : application signée, non notarisée"
+          fi
       - name: Application et image disque (construction)
         run: python scripts/build-macos.py "$RUNNER_TEMP/axiorhub-macos"
       - name: Essai de démarrage (sans fenêtre, page de santé, arrêt propre)
@@ -218,6 +249,22 @@ jobs:
           set -o pipefail
           ditto -x -k "$RUNNER_TEMP"/axiorhub-macos/*.zip "$RUNNER_TEMP/app"
           python scripts/essai-demarrage-poste.py --app "$RUNNER_TEMP/app/AxiorHub Pilote.app" 2>&1 | tee "$RUNNER_TEMP/tests-demarrage.log"
+      - name: Essai de démarrage avec l'exécution renforcée exigée par Apple (5.6.128, copie signée « ad hoc »)
+        run: |
+          set -o pipefail
+          ditto -x -k "$RUNNER_TEMP"/axiorhub-macos/*.zip "$RUNNER_TEMP/app-renforcee"
+          python scripts/build-macos.py --essai-runtime "$RUNNER_TEMP/app-renforcee/AxiorHub Pilote.app"
+          codesign -d --verbose=2 "$RUNNER_TEMP/app-renforcee/AxiorHub Pilote.app" 2>&1 | grep -q "runtime"
+          python scripts/essai-demarrage-poste.py --app "$RUNNER_TEMP/app-renforcee/AxiorHub Pilote.app" 2>&1 | tee "$RUNNER_TEMP/tests-demarrage-renforce.log"
+      - name: Signature Apple et notarisation contrôlées (seulement avec l'identité Apple)
+        if: env.APPLE_DEVELOPER_ID != ''
+        run: |
+          set -e
+          spctl --assess --type execute --verbose=2 "$RUNNER_TEMP/app/AxiorHub Pilote.app"
+          if [ -n "$APPLE_API_KEY_ID" ]; then
+            xcrun stapler validate "$RUNNER_TEMP/app/AxiorHub Pilote.app"
+            xcrun stapler validate "$(ls "$RUNNER_TEMP"/axiorhub-macos/*.dmg)"
+          fi
       - name: Image disque montée et contrôlée
         run: |
           set -e
@@ -236,6 +283,11 @@ jobs:
         run: python scripts/parcours-navigateur.py --navigateur webkit --continuer --parcours P02a,P02b,P02c,P02e,P02f,P02h,P117Ma,P117Mb --sortie "$RUNNER_TEMP/parcours-webkit"
       - name: Parcours principaux sous Chromium
         run: python scripts/parcours-navigateur.py --navigateur chromium --continuer --parcours P02a,P02b,P02c,P02e,P02f,P02h,P117Ma,P117Mb --sortie "$RUNNER_TEMP/parcours-chromium"
+      - name: Trousseau temporaire et clé d'API retirés (5.6.128)
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/axiorhub-signature.keychain-db" 2>/dev/null || true
+          rm -f "$RUNNER_TEMP/cle-api.p8" "$RUNNER_TEMP/certificat.p12"
       - name: Journaux et captures du poste macOS
         if: always()
         uses: actions/upload-artifact@v7

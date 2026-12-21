@@ -21,6 +21,18 @@ dossier ``dictee`` à côté des exécutables, avec ``THIRD_PARTY_NOTICES-DICTEE
 dictée, avec un avertissement ; copie demandée mais altérée ou incomplète : construction arrêtée.
 Le dossier de l'application contient deux exécutables : « AxiorHub Pilote.exe » (fenêtre, sans console) et
 « axiorhub-service.exe » (services, console masquée), tous deux en mode UTF-8.
+5.6.128 : signature de code Windows (Authenticode), pour que Windows affiche l'éditeur au lieu de « Éditeur inconnu ». DÉSACTIVÉE
+tant qu'aucun certificat n'est indiqué ; elle s'active seulement par des variables d'environnement, jamais par le code, et la clé
+reste sur la carte, dans le service en ligne ou chez Microsoft (jamais dans le dépôt) :
+- ``AXIORHUB_WIN_CERT_SHA1`` : empreinte du certificat de signature de code présent dans le magasin de Windows (carte ou service
+  de signature en ligne de l'autorité) → ``signtool sign /sha1`` ; horodatage ``AXIORHUB_WIN_HORODATAGE`` (sinon DigiCert) ;
+- ou ``AXIORHUB_WIN_ARTIFACT_DLIB`` + ``AXIORHUB_WIN_ARTIFACT_JSON`` : Microsoft Artifact Signing (bibliothèque
+  ``Azure.CodeSigning.Dlib.dll`` et fichier de métadonnées du compte) → ``signtool sign /dlib /dmdf``, horodatage de Microsoft ;
+- ``AXIORHUB_SIGNTOOL`` : chemin de ``signtool.exe`` (sinon le plus récent du kit Windows) ;
+- ``AXIORHUB_WIN_SIGNER_TOUT=1`` : signe aussi toutes les bibliothèques (.dll, .pyd) du dossier, exigence du Microsoft Store pour
+  un installateur .exe (par défaut : les deux exécutables puis l'installateur, ce que regarde SmartScreen).
+Les exécutables sont signés AVANT l'archive .zip et l'installateur, l'installateur juste après sa construction, puis chaque signature
+est vérifiée (``signtool verify /pa``) ; les .sha256 et les .sig de l'auteur sont calculés ensuite, sur les fichiers signés.
 """
 import ast
 import hashlib
@@ -283,6 +295,64 @@ def moteurs_absents():
     return [n for n in ('piper_tts', 'onnxruntime') if importlib.util.find_spec(n) is None]
 
 
+HORODATAGE_DEFAUT = 'http://timestamp.digicert.com'
+HORODATAGE_MICROSOFT = 'http://timestamp.acs.microsoft.com'
+PAR_LOT = 40   # fichiers par appel de signtool (ligne de commande de Windows limitée)
+
+
+def signtool_windows(env=None):
+    """5.6.128 : chemin de ``signtool.exe`` (``AXIORHUB_SIGNTOOL``, sinon le plus récent du kit Windows 10/11, sinon « signtool »)."""
+    env = os.environ if env is None else env
+    choisi = str(env.get('AXIORHUB_SIGNTOOL') or '').strip()
+    if choisi:
+        return choisi
+    kits = Path(os.environ.get('ProgramFiles(x86)', r'C:\Program Files (x86)')) / 'Windows Kits' / '10' / 'bin'
+    trouves = sorted(kits.glob('10.*/x64/signtool.exe')) if kits.is_dir() else []
+    return str(trouves[-1]) if trouves else 'signtool'
+
+
+def fichiers_a_signer(app_dir, env=None):
+    """5.6.128 : les deux exécutables (ce que SmartScreen examine) ; avec ``AXIORHUB_WIN_SIGNER_TOUT=1``, tous les .exe, .dll et
+    .pyd du dossier (exigence du Microsoft Store pour un installateur .exe)."""
+    env = os.environ if env is None else env
+    app_dir = Path(app_dir)
+    if str(env.get('AXIORHUB_WIN_SIGNER_TOUT') or '').strip() == '1':
+        return sorted(f for f in app_dir.rglob('*') if f.is_file() and f.suffix.lower() in ('.exe', '.dll', '.pyd'))
+    return [app_dir / 'AxiorHub Pilote.exe', app_dir / 'axiorhub-service.exe']
+
+
+def commandes_signature_windows(fichiers, env=None, signtool='signtool'):
+    """5.6.128 : commandes ``signtool`` de signature puis de vérification (vide sans certificat indiqué : rien n'est signé)."""
+    env = os.environ if env is None else env
+    fichiers = [str(f) for f in fichiers]
+    if not fichiers:
+        return []
+    empreinte = str(env.get('AXIORHUB_WIN_CERT_SHA1') or '').strip().replace(' ', '')
+    dlib = str(env.get('AXIORHUB_WIN_ARTIFACT_DLIB') or '').strip()
+    meta = str(env.get('AXIORHUB_WIN_ARTIFACT_JSON') or '').strip()
+    if dlib and meta:
+        base = [signtool, 'sign', '/fd', 'SHA256', '/tr', str(env.get('AXIORHUB_WIN_HORODATAGE') or '').strip() or HORODATAGE_MICROSOFT,
+                '/td', 'SHA256', '/dlib', dlib, '/dmdf', meta]
+    elif empreinte:
+        base = [signtool, 'sign', '/sha1', empreinte, '/fd', 'SHA256', '/tr',
+                str(env.get('AXIORHUB_WIN_HORODATAGE') or '').strip() or HORODATAGE_DEFAUT, '/td', 'SHA256']
+    else:
+        return []
+    lots = [fichiers[i:i + PAR_LOT] for i in range(0, len(fichiers), PAR_LOT)]
+    return [base + lot for lot in lots] + [[signtool, 'verify', '/pa'] + lot for lot in lots]
+
+
+def signer_windows(fichiers):
+    """5.6.128 : signe et vérifie ``fichiers`` si un certificat est indiqué ; renvoie le mode employé (ou « non signé »)."""
+    commandes = commandes_signature_windows(fichiers, signtool=signtool_windows())
+    for cmd in commandes:
+        print('signtool %s … %s' % (cmd[1], Path(cmd[-1]).name), flush=True)
+        subprocess.run(cmd, check=True)
+    if not commandes:
+        return 'non signé'
+    return 'Artifact Signing' if '/dlib' in commandes[0] else 'certificat ' + commandes[0][3][-8:]
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if len(argv) != 1:
@@ -312,6 +382,7 @@ def main(argv=None):
         shutil.copyfile(ico, app_dir / 'axiorhub.ico')   # 5.6.114 (B2) : copiée par l'installateur en icône stable, hors du dossier de version
         ocr = inclure_ocr(app_dir)   # 5.6.106 (lot W) : Tesseract et Poppler à côté des exécutables (dossier ocr)
         dictee = inclure_dictee(app_dir)   # 5.6.110 (lot D) : moteur de dictée whisper.cpp à côté des exécutables (dossier dictee)
+        signature = signer_windows(fichiers_a_signer(app_dir))   # 5.6.128 : avant l'archive et l'installateur qui l'embarque
         archive = out / ('AxiorHub-Pilote-%s-windows.zip' % ver)
         with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
             for f in sorted(app_dir.rglob('*')):
@@ -328,7 +399,9 @@ def main(argv=None):
         setup_spec.write_text(setup_spec.read_text(encoding='utf-8').replace(repr(str(archive)), repr(str(build / 'app.zip'))), encoding='utf-8')
         pyinstaller(setup_spec, build / 'work-setup', out)
     setup = out / (setup_name + '.exe')
-    report = {}
+    if signature != 'non signé':
+        signer_windows([setup])   # 5.6.128 : l'installateur est le fichier téléchargé, celui que SmartScreen examine
+    report = {'signature_windows': signature}
     for f in (setup, archive):
         digest = sha256(f)
         (f.parent / (f.name + '.sha256')).write_text('%s *%s\n' % (digest, f.name), encoding='utf-8')

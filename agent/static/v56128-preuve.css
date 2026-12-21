@@ -1,0 +1,58 @@
+/* AxiorHub 5.6.128 (P3) : grille de preuve de la Synthèse du dossier */
+.pr128 { margin: 16px 0; padding: 12px 14px; border: 1px solid var(--ax-line, #dfe3e9); border-radius: 8px; background: var(--ax-card, #fff); }
+.pr128 h2 { margin: 0 0 6px; font-size: 1.1rem; }
+.pr128-aide, .pr128-consigne, .pr128-reserve, .pr128-pourquoi { color: var(--ax-mute, #57606a); font-size: .9em; }
+.pr128-consigne { display: block; font-weight: 400; }
+.pr128-masque { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.pr128-form { display: grid; gap: 6px; margin: 8px 0; }
+.pr128-actions .pr128-form { display: inline-flex; align-items: center; gap: 6px; margin: 4px 8px 4px 0; flex-wrap: wrap; }
+.pr128-ligne { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.pr128-ligne[hidden] { display: none; }
+.pr128-form textarea { width: 100%; box-sizing: border-box; font: inherit; }
+.pr128-form [aria-invalid="true"] { outline: 2px solid var(--ax-danger, #b42318); }
+.pr128-statut { font-size: .9em; color: var(--ax-mute, #57606a); }
+.pr128-table { width: 100%; border-collapse: collapse; margin: 8px 0; }
+.pr128-table th, .pr128-table td { text-align: left; vertical-align: top; padding: 8px 6px; border-top: 1px solid var(--ax-line, #dfe3e9); }
+.pr128-table thead th { border-top: 0; font-size: .85em; color: var(--ax-mute, #57606a); }
+.pr128-table tbody th { width: 26%; text-transform: none; letter-spacing: normal; font-size: inherit; font-weight: 600; color: inherit; background: none; }
+.pr128-table p { margin: 0 0 4px; }
+.pr128-etat { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: .85em; font-weight: 600; white-space: nowrap; }
+.pr128-etat-present { background: #e6f4ea; color: #1e6b34; }
+.pr128-etat-partiel { background: #fff4d6; color: #7a5200; }
+.pr128-etat-manquant { background: #fde7e7; color: #a01818; }
+.pr128-sous { font-weight: 600; margin-top: 6px !important; }
+.pr128-pieces { margin: 2px 0 6px; padding-left: 18px; }
+.pr128-pieces blockquote { margin: 2px 0; padding-left: 8px; border-left: 3px solid var(--ax-line, #dfe3e9); font-style: italic; }
+.pr128-palier { font-size: .8em; color: var(--ax-mute, #57606a); }
+.pr128-avis { font-size: .9em; font-weight: 600; }
+.pr128-corriger, .pr128-modifier { margin-top: 6px; }
+.pr128-coche { font-size: .9em; }
+@media (max-width: 700px) { .pr128-table, .pr128-table tbody, .pr128-table tr, .pr128-table th, .pr128-table td { display: block; width: auto; }
+  .pr128-table thead { display: none; } }
+
+/* 5.6.128 (P13) : Corporate — parcours guidé, pièces et formalités, aperçu des actes */
+.co128-etat { font-weight: 600; margin: 4px 0 8px; }
+.co128-nav { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+.co128-pieces ul { margin: 4px 0; padding-left: 18px; }
+.co128-apercu { margin: 8px 0; }
+.co128-texte { white-space: pre-wrap; max-height: 40vh; overflow: auto; font-family: inherit; background: var(--ax-soft, #f5f7fa); padding: 8px; border-radius: 6px; }
+.c5636-op form[data-co128] [hidden] { display: none !important; }
+
+/* 5.6.128 (P19) : registres (fiche Corporate, parties des cessions, champs de parties des modèles) */
+.rg128-barre { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 4px 0 8px; }
+.rg128-siren { width: 12em; }
+.rg128-etat { font-size: .9em; color: var(--ax-mute, #57606a); }
+.rg128-alertes { margin: 4px 0 8px; padding-left: 18px; }
+.rg128-alerte { color: var(--ax-danger, #a01818); font-weight: 600; }
+.rg128-attention, .rg128-verifier { color: var(--ax-warning, #7a5200); }
+
+/* 5.6.128 (lot A) : configuration intelligente — actions en ligne, états */
+.cf128 td ul { margin: 0; padding-left: 16px; }
+.cf128 td li { margin: 2px 0; }
+.cf128 td form.m5-form.m5-inline { display: inline-flex; margin: 0 4px 0 6px; padding: 0; border: 0; background: none; box-shadow: none; }
+.cf128 td form.m5-form.m5-inline .ax-btn { padding: 1px 8px; min-height: 0; font-size: .85em; }
+.cf128 .cf128-etat { font-weight: 600; white-space: nowrap; }
+.cf128-valide .cf128-etat { color: #1e6b34; }
+.cf128-contradictoire .cf128-etat { color: #a01818; }
+.cf128-manquant .cf128-etat { color: var(--ax-mute, #57606a); }
+.cf128-verifie .cf128-etat { color: #0b57d0; }

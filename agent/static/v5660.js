@@ -15,7 +15,30 @@
     }
     if (target && target.scrollIntoView) { target.scrollIntoView({block: 'start'}); }
   }
+  // 5.6.128 : les sections ouvertes par l'avocat le restent après un rechargement de la même page (formulaire enregistré,
+  // installation lancée), le temps de la session de l'onglet. Rien n'est refermé : seule l'ouverture est retenue.
+  var CLE = 'p5660-ouvertes:' + location.pathname + location.search;
+  function memoriser() {
+    try {
+      var ids = Array.prototype.filter.call(document.querySelectorAll('details.p5660-sec[id]'), function (d) { return d.open; })
+        .map(function (d) { return d.id; });
+      sessionStorage.setItem(CLE, JSON.stringify(ids));
+    } catch (e) { /* stockage indisponible : comportement d'avant */ }
+  }
+  function restaurer() {
+    try {
+      var ids = JSON.parse(sessionStorage.getItem(CLE) || '[]');
+      (Array.isArray(ids) ? ids : []).forEach(function (id) {
+        var d = document.getElementById(String(id));
+        if (d && d.tagName === 'DETAILS' && d.classList.contains('p5660-sec')) { d.open = true; }
+      });
+    } catch (e) { /* stockage indisponible : comportement d'avant */ }
+  }
   function init() {
+    restaurer();
+    document.addEventListener('toggle', function (event) {
+      if (event.target && event.target.classList && event.target.classList.contains('p5660-sec')) { memoriser(); }
+    }, true);
     var find = document.querySelector('[data-p5660-find]');
     if (find) {
       find.addEventListener('input', function () {

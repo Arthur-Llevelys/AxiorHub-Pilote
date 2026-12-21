@@ -1,0 +1,28 @@
+/* AxiorHub 5.6.128 (P16, P17) — traduction d'un courriel et langue de la réponse */
+.rd128-sep { margin-left: 12px; }
+.tr128-barre, .rd128-langue { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 0; }
+.tr128-masque { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.tr128-langue { max-width: 14em; }
+.tr128-etat, .rd128-info { font-size: .85em; color: var(--ax-muted, #57606a); }
+.tr128-panneau { margin: 8px 0; padding: 8px 10px; border: 1px solid var(--ax-border, #c9ced6); border-left: 3px solid var(--ax-accent, #0b57d0);
+  border-radius: 6px; background: var(--ax-surface, #fff); }
+.tr128-titre { margin: 0 0 6px; font-weight: 600; }
+.tr128-texte { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; max-height: 40vh; overflow: auto; font-family: inherit; }
+.tr128-limite { margin: 4px 0 0; font-size: .85em; color: var(--ax-warning, #9a6700); }
+.tr128-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.tr128-texte:focus-visible, .tr128-btn:focus-visible, .tr128-langue:focus-visible { outline: 2px solid var(--ax-focus, #0b57d0); outline-offset: 2px; }
+
+/* 5.6.128 (P18) : colonnes redimensionnables de la messagerie (poignées, largeurs gardées, aperçu qui réserve sa place) */
+#bx5625.bx56106[data-bx128] { position: relative; }
+#bx5625.bx56106.bx128.bx128 { grid-template-columns: var(--bx56106-dossiers) var(--bx128-liste, minmax(300px, 440px)) minmax(360px, 1fr); }
+#bx5625.bx56106.bx128-apercu.bx128-apercu.bx128-apercu { transition: margin-right .12s ease-out;
+  grid-template-columns: var(--bx56106-dossiers) minmax(240px, var(--bx128-liste, 440px)) minmax(360px, 1fr); }
+.bx128-poignee { position: absolute; top: 0; bottom: 0; width: 7px; z-index: 30; cursor: col-resize; touch-action: none; border-radius: 3px; }
+.bx128-poignee::after { content: ''; position: absolute; top: 0; bottom: 0; left: 3px; width: 1px; background: var(--ax-line, #dfe3e9); }
+.bx128-poignee:hover::after, .bx128-poignee.bx128-actif::after, .bx128-poignee:focus-visible::after { left: 2px; width: 3px; background: var(--ax-accent, #0b57d0); }
+.bx128-poignee:focus-visible { outline: 2px solid var(--ax-focus, #0b57d0); outline-offset: 1px; }
+.bx128-poignee[data-bx128="apercu"] { z-index: 870; }
+.bx128-poignee[hidden] { display: none; }
+.mc127-droite .p109-apercu:not([hidden]), .mc127-droite .mc127-barre { width: var(--mc128-apercu, 42vw); }
+@media (max-width: 1100px) { .bx128-poignee { display: none; } }
+@media (prefers-reduced-motion: reduce) { #bx5625.bx56106.bx128-apercu { transition: none; } }

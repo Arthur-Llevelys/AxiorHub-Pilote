@@ -77,9 +77,22 @@
     var note = el('p', { 'class': 'rd121-note', hidden: 'hidden' });
     var occupe = el('div', { 'class': 'rd121-occupe', hidden: 'hidden', role: 'alert' });
     var controles = el('details', { 'class': 'rd121-controles', hidden: 'hidden' });
+    // 5.6.128 (P17) : langue de la réponse (celle du courriel reçu par défaut) ; (P16) traduire le projet, montré à côté
+    var T = window.axh56128Traduire;
+    var langueRep = el('select', { 'class': 'tr128-langue', id: 'rd128-langue', 'aria-label': 'Langue de la réponse' },
+                       [el('option', { value: '', text: 'Langue du courriel reçu' })]);
+    (T ? T.langues : []).forEach(function (l) { langueRep.appendChild(el('option', { value: l[0], text: l[1] })); });
+    var infoLangue = el('span', { 'class': 'rd128-info', role: 'status', 'aria-live': 'polite' });
+    var trChoix = T ? T.choixLangue('rd128-tr', 'en-GB') : null;
+    var trBtn = T ? el('button', { type: 'button', 'class': 'ax-btn ghost', 'data-rd128': 'traduire', text: '文A Traduire le projet',
+                                  title: 'Traduire le projet avec l’IA : la traduction s’affiche à côté, vous choisissez de l’insérer' }) : null;
+    var trPanneau = T ? T.panneau() : null;
+    var ligneLangue = el('div', { 'class': 'rd128-langue' }, [
+      el('label', { 'for': 'rd128-langue', text: 'Langue de la réponse' }), langueRep, infoLangue,
+      T ? el('label', { 'for': 'rd128-tr', 'class': 'rd128-sep', text: 'Traduire le projet en' }) : null, trChoix, trBtn]);
     var zone = el('section', { 'class': 'rd121', 'data-rd121-zone': '', 'aria-label': 'Rédiger la réponse en direct' }, [
       el('div', { 'class': 'rd121-ligne' }, [el('label', { 'for': 'rd121-consigne', 'class': 'rd121-masque', text: 'Consigne (facultative)' }), consigne, barre]),
-      etat, note, occupe, controles]);
+      ligneLangue, etat, trPanneau, note, occupe, controles]);
     var tete = form.querySelector('.bx5628-compose-head');
     form.insertBefore(zone, tete ? tete.nextSibling : form.firstChild);
     // 5.6.122 : micro à côté de « Rédiger » : la consigne se dicte avec la dictée locale commune (v56108-dictee.js), puis « Rédiger »
@@ -171,9 +184,13 @@
       st.produit = ''; st.aVider = true; st.edite = false; boutons();
       dire(mode === 'plus_court' ? 'Réécriture en plus court…' : mode === 'plus_formel' ? 'Réécriture plus formelle…' : 'Rédaction en cours…');
       api(R + 'demarrer', { uid: o.t.source_uid, dossier: o.t.source_folder || '', uidvalidity: o.t.source_uidvalidity || '', mode: mode,
-                            consigne: consigne.value.trim(), projet: projet }).then(function (v) {
+                            consigne: consigne.value.trim(), projet: projet, langue: langueRep.value }).then(function (v) {
         if (gen !== st.gen) { arreterServeur(v.id); return; }
         st.id = v.id; st.dossier = v.dossier || '';
+        if (v.langue) {   // 5.6.128 (P17) : la langue retenue est dite ; le choix au-dessus permet d'en changer
+          infoLangue.textContent = 'Réponse en ' + String(v.langue.libelle || '').toLowerCase() +
+            (v.langue.choisie ? ' (choisie)' : v.langue.sure ? ' (langue du courriel reçu)' : ' (langue du courriel incertaine : français)');
+        }
         zone.setAttribute('data-rd121-session', v.id);
         if (v.note) { note.textContent = v.note; note.hidden = false; }
         dire('Rédaction en cours — ' + ((v.modele || {}).libelle || 'modèle local') + '. Vous pouvez corriger le texte pendant qu’il s’écrit.');
@@ -282,6 +299,22 @@
     }
 
     // -------------------------------------------------------------- gestes
+    if (trBtn) trBtn.addEventListener('click', function () {   // 5.6.128 (P16) : traduction du projet, montrée ; insertion au choix de l'avocat
+      var t = texteActuel();
+      if (!t) { toast('Le projet est vide : rien à traduire.', true); return; }
+      trBtn.disabled = true; dire('Traduction du projet en cours…');
+      T.traduire(t, trChoix.value, st.dossier).then(function (d) {
+        var inserer = el('button', { type: 'button', 'class': 'ax-btn', text: 'Insérer à la place du projet' });
+        inserer.addEventListener('click', function () {
+          st.precedent = cont && editor.contains(cont) ? cont.cloneNode(true) : null;   // « Rétablir » rend le projet d'avant
+          vider(); ecrire(d.traduction); st.edite = false; boutons();
+          trPanneau.hidden = true; trPanneau.textContent = '';
+          dire('Traduction insérée (' + d.libelle.toLowerCase() + ') : relisez-la ; « Rétablir » rend le texte précédent.');
+        });
+        T.montrer(trPanneau, d, [inserer]);
+        dire('Traduction prête : elle s’affiche sous la barre, le projet n’a pas changé.');
+      }).catch(function (e) { dire(e.message); toast(e.message, true); }).then(function () { trBtn.disabled = false; });
+    });
     b.rediger.addEventListener('click', function () { demarrer('rediger'); });
     b.arreter.addEventListener('click', arreter);
     b.recommencer.addEventListener('click', function () { demarrer('recommencer'); });

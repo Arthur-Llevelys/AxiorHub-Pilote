@@ -444,7 +444,14 @@ def _voix(desk, auth, prefix, env, cap):
     from .avatar5696 import illustre as _illustre5696, script as _avatar5696
     if not _illustre5696(desk.c, actor(env)[0]):   # 5.6.96 (V06) : aperçu des portraits avant le choix (déjà déclaré si un portrait est choisi)
         cap.head += _avatar5696(prefix, desk.c, actor(env)[0], toujours=True)
-    body = _section(_voix5694(desk, prefix, *actor(env), env))
+    body = ''
+    try:   # 5.6.128 (P12) : « Installer la voix » en tête (dictée et voix selon le poste et l'avatar, taille annoncée, essai guidé)
+        from .voix56128 import section_html as _voix128
+        cap.head += '<script defer src="' + e(prefix, quote=True) + '/static/v56128-voix.js"></script>'
+        body += _section(_voix128(desk, prefix, actor(env)[1], actor(env)[0]))
+    except Exception:   # noqa: BLE001 — la rubrique reste utilisable sans la carte
+        pass
+    body += _section(_voix5694(desk, prefix, *actor(env), env))
     try:   # 5.6.122 (lot « Ma voix ») : voix de l'assistant remplacée par la voix de la personne (Chatterbox local), juste après la voix
         from .ma_voix56122 import section_html as _ma_voix122
         cap.head += '<script defer src="' + e(prefix, quote=True) + '/static/v56122-ma-voix.js"></script>'
@@ -515,7 +522,20 @@ def _auto_versions_html(desk):
 
 def _documents(desk, auth, prefix, env, cap):
     from . import web440, web_rules568
-    body = _section(web440.settings_page(desk, auth, prefix, {}, render=cap))
+    body = ''
+    try:   # 5.6.128 (P13, D4) : « Mise en forme du cabinet » tirée d'un document de référence, montrée, validée, appliquée aux actes
+        from .style56128 import section_html as _style128
+        from .web567 import actor as _actor128s
+        body += _section(_style128(desk, prefix, _actor128s(env)[1]))
+    except Exception:   # noqa: BLE001 — la rubrique reste utilisable
+        pass
+    body += _section(web440.settings_page(desk, auth, prefix, {}, render=cap))
+    try:   # 5.6.128 (P11) : lecture fine des tableaux (docling facultatif)
+        from .lecture_fine56128 import section_html as _lecture128
+        from .web567 import actor as _actor128l
+        body += _section(_lecture128(desk, prefix, _actor128l(env)[1]))
+    except Exception:   # noqa: BLE001
+        pass
     try:   # 5.6.110 (lot S) : « Serveur de documents sur ce poste » en tête de la section 1 (poste et administrateur seulement ; rien sur un serveur)
         from .documents56110 import inserer_carte as _documents110
         from .web567 import actor as _actor110s
@@ -829,7 +849,12 @@ def _demarrage(desk, auth, prefix, env, cap):   # 5.6.89 : assistant de démarra
         _maturite127 += _mo127(desk, prefix, _actor106(env)[1])
     except Exception:   # noqa: BLE001 — la page s'affiche toujours
         pass
-    return (_section(_logo106(desk, prefix, _actor106(env)[1])) + _socle122(desk.c, prefix, _actor106(env)[1]) + _maturite127 +
+    try:   # 5.6.128 (lot A) : « Configuration intelligente » en tête (identité, documents, découverte, revue, validation)
+        from .configuration56128 import section_html as _configuration128
+        _configuration = _section(_configuration128(desk, prefix, _actor106(env)[1]))
+    except Exception:   # noqa: BLE001 — la page s'affiche toujours
+        _configuration = ''
+    return (_configuration + _section(_logo106(desk, prefix, _actor106(env)[1])) + _socle122(desk.c, prefix, _actor106(env)[1]) + _maturite127 +
             _desactivees123(desk, prefix, *_actor106(env)) +
             _section(settings_html(desk, auth, prefix, env)))
 

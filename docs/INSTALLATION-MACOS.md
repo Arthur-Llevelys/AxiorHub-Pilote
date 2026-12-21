@@ -157,6 +157,7 @@ Developer, par des variables d'environnement, jamais dans le code :
   ou `APPLE_API_KEY_PATH`, `APPLE_API_KEY_ID` et `APPLE_API_ISSUER` (clé d'API App Store Connect).
 
 Sans elles, l'application porte seulement la signature « ad hoc » de PyInstaller (exigée pour lancer un programme sur Apple Silicon)
-et la rubrique « Ouvrir quand même » ci-dessus s'applique. L'intégration continue (tâche `macos`, Mac Apple Silicon et Intel)
+et la rubrique « Ouvrir quand même » ci-dessus s'applique. 5.6.128 : sur GitHub, l'identité vient des secrets du dépôt et
+l'application elle-même est notarisée ; marche à suivre dans `docs/SIGNATURE-EDITEURS.md`. L'intégration continue (tâche `macos`, Mac Apple Silicon et Intel)
 construit l'application et l'image disque, lance l'application sans fenêtre jusqu'à sa page de santé puis l'arrête, et rejoue les
 parcours principaux sous WebKit (moteur de Safari) et Chromium.

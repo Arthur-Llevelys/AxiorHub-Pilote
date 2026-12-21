@@ -627,7 +627,15 @@ def render(desk, doc_kind, ctx, dav=None):
             note = 'generique (modèle du cabinet non lu : %s)' % exc
     from .document_projects import _docx, _blank_docx
     title, lines = DOCS[doc_kind]
-    return _docx(_blank_docx(), _fill(lines, ctx)), note
+    raw = _docx(_blank_docx(), _fill(lines, ctx))
+    try:   # 5.6.128 (P13, D4) : mise en forme validée du cabinet sur l'acte produit par le modèle générique
+        from .style56128 import appliquer_si_valide
+        raw, applique = appliquer_si_valide(desk, raw)
+        if applique:
+            note += ' (mise en forme du cabinet)'
+    except Exception:   # noqa: BLE001 — l'acte est toujours produit
+        pass
+    return raw, note
 
 
 # ------------------------------------------------------------------------------------------------ modèles du cabinet
@@ -1649,10 +1657,21 @@ def operation_form(desk, prefix, c, kind, labels):
     return ('<section class="ax-card c5636-op"><h2>%s</h2><form class="m5-form" data-api="m5636/corporate/operation" data-reload="1">'
             '<input type="hidden" name="kind" value="%s"><input type="hidden" name="company" value="%s"><input type="hidden" name="idem" value="%s">'
             '<div class="c5636-fields">%s</div>'
-            '<fieldset><legend>Actes à préparer</legend>%s</fieldset><div class="ax-actions"><button class="ax-btn" type="submit">Enregistrer et préparer les actes</button>'
+            '<fieldset><legend>Actes à préparer</legend>%s</fieldset>%s<div class="ax-actions"><button class="ax-btn" type="submit">Enregistrer et préparer les actes</button>'
             '</div><p class="ax-muted">Une seule saisie : les actes (projets Word) sont préparés dans le dossier de la société. La fiche, les registres et la '
             'table de capitalisation sont mis à jour quand vous enregistrez la réalisation (onglet « Actes préparés »). Rien n’est signé ni déposé.</p></form></section>') % (
-        e(title), kind, e((c or {}).get('id', ''), quote=True), uuid.uuid4().hex, fields, checks)
+        e(title), kind, e((c or {}).get('id', ''), quote=True), uuid.uuid4().hex, fields, checks, _guide56128(prefix, kind))
+
+
+def _guide56128(prefix, kind):
+    """5.6.128 (P13) : pièces et formalités, « Aperçu des actes » (sans écriture) et parcours guidé (une question à la fois)."""
+    try:
+        from .corporate56128 import pieces_html
+        apercu = ('' if kind == 'creation' else '<div class="co128-apercu"><button type="button" class="ax-btn ghost" data-co128-apercu>Aperçu des actes'
+                  '</button><span role="status" data-co128-statut></span><div data-co128-texte hidden></div></div>')
+        return pieces_html(kind) + apercu + '<script defer src="%s/static/v56128-corporate.js"></script>' % e(prefix, quote=True)
+    except Exception:   # noqa: BLE001 — le formulaire reste utilisable
+        return ''
 
 
 def _company_form(c, labels):
@@ -1851,6 +1870,11 @@ def page_html(desk, prefix, args):
             main += '<section class="ax-card">%s<h3>Dirigeants en fonction</h3><ul>%s</ul></section>' % (_company_form(c, labels), ''.join(
                 '<li>%s — %s <small>depuis le %s</small></li>' % (e(o['name']), e(o['fonction']), e(o['start'] or '—')) for o in heads)
                 or '<li class="ax-muted">Aucun dirigeant inscrit : utilisez « Opérations › Changement de dirigeant ».</li>')
+            try:   # 5.6.128 (P19) : fiche remplie depuis les registres (proposition champ par champ, documents INPI dans le dossier)
+                from .registres56128 import carte_societe_html
+                main += carte_societe_html(desk, prefix, c)
+            except Exception:   # noqa: BLE001 — la fiche reste affichée
+                pass
     return intro + actions + '<div class="c5636-layout">%s<div class="c5636-main">%s</div></div>' % (side, main)
 
 
@@ -1873,6 +1897,9 @@ def api_post(desk, route, data, owner):
         return company_save(desk, data, owner)
     if route == 'corporate/operation':
         return operation_submit(desk, data, owner)
+    if route == 'corporate/apercu':   # 5.6.128 (P13) : aperçu des actes avant production, sans aucune écriture
+        from .corporate56128 import apercu
+        return apercu(desk, data)
     if route == 'corporate/realiser':   # 5.6.37 (audit F09) : réservé à l'avocat et à l'administrateur
         return realize(desk, data, owner)
     if route == 'corporate/realiser-externe':   # 5.6.39 (audit 5.6.37, F03) : décision prise avec des actes établis hors d'AxiorHub

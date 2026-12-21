@@ -254,6 +254,11 @@ def reception(desk, mid, version_id, acteur=None, origine='classement', reprises
         reprise56122.signaler(desk, mid, v, acteur)
     except (Stop, sqlite3.Error) as ex:
         desk.audit('reprise56122_signalement_impossible', {'matter': str(mid), 'cause': str(ex)[:80]})
+    try:   # 5.6.128 (P3) : grille de preuve relue sur les seules pièces nouvelles ou modifiées (jamais bloquant ; pause et horaires respectés)
+        from . import preuve56128
+        preuve56128.signaler(desk, mid, acteur)
+    except Exception as ex:   # noqa: BLE001 — la réception d'une pièce n'échoue jamais à cause de la grille
+        desk.audit('preuve56128_signalement_impossible', {'matter': str(mid), 'cause': type(ex).__name__})
     dossier = canonique(desk, mid)
     if not est_contentieux(desk, dossier):
         return None

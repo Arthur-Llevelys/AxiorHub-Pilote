@@ -1,0 +1,163 @@
+{
+ "version": "5.6.128",
+ "base": "5.6.127",
+ "date_utc": "2026-12-21T00:00:00+00:00",
+ "demande": "5.6.128 : des références et des chiffres vérifiés (P1, P2, P8, P9, P10), la preuve organisée (P3), des contrats relus clause par clause (P4), le mode Bunker hors ligne (P5), un journal scellé (P6), les caviardages défaillants signalés (P7), la lecture fine des tableaux (P11), la voix installée en un geste (P12), la page Corporate guidée et la mise en forme du cabinet (P13), l'export et l'import de toutes les données et réglages (P14), la page de détente (P15), la traduction des courriels et la réponse dans leur langue (P16, P17), des colonnes redimensionnables (P18), la fiche société depuis les registres (P19), la signature des éditeurs (SG, D1) et la configuration intelligente de l'installation (lot A). Lot B (messagerie multicomptes) et reliquats du lot A reportés en 5.6.129 par décision de l'avocat du 20 décembre 2026.",
+ "regression": {
+  "command": "python -m unittest discover -s tests -t tests (Linux : conteneur python:3.12, utilisateur non administrateur) ; modules touchés sous Windows (PYTHONUTF8=1, PYTHONPATH=shim)",
+  "platform": "Windows 11 et Linux (Python 3.12) ; GitHub Actions (Ubuntu, Windows, macOS)",
+  "total": 14696,
+  "failures": 5,
+  "errors": 0,
+  "skipped": 273,
+  "remarque": "Validation allégée (règle en vigueur depuis la 5.6.113). Suite complète Linux sur b730cf6 : 5 échecs, tous dans les tests (liste des parcours, secrets de signature Apple déclarés, sceaux du journal comptés comme l'audit, deux tests dépendant de l'ordre d'exécution), corrigés en 29de50b et rejoués verts ; modules touchés relancés sous Windows après chaque lot. GitHub : suites principale et depuis l'archive vertes (essai a670861 = dev fd48280, run 50716136190)."
+ },
+ "lots": [
+  {
+   "id": "SG",
+   "titre": "Éditeurs signés sous Windows et macOS (signer-version.ps1 -CertificatWindows ; secrets Apple saisis par l'avocat)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; GitHub Actions",
+   "manque": "première signature réelle avec les certificats de l'avocat"
+  },
+  {
+   "id": "P1",
+   "titre": "Citations vérifiées par paliers (texte exact, proche, sens)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires"
+  },
+  {
+   "id": "P2",
+   "titre": "Contrôle des chiffres d'un projet par le code",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires"
+  },
+  {
+   "id": "P3",
+   "titre": "Grille de preuve dans la Synthèse du dossier, demande de pièces déposée en brouillon",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P128p"
+  },
+  {
+   "id": "P4",
+   "titre": "Relecture de contrat : chaque clause examinée, risques combinés, niveau calculé et expliqué",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (IA simulée)"
+  },
+  {
+   "id": "P5",
+   "titre": "Mode Bunker : décisions et conventions collectives hors ligne (archives de la DILA)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (archives fictives)",
+   "manque": "premier chargement réel des archives de la DILA"
+  },
+  {
+   "id": "P6",
+   "titre": "Journal d'audit scellé, alerte en cas de modification, export PDF par dossier",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires"
+  },
+  {
+   "id": "P7",
+   "titre": "Caviardages défaillants signalés avant remise",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (PDF fabriqués)"
+  },
+  {
+   "id": "P8",
+   "titre": "Légifrance et Judilibre enrichis (concordances, conventions, décisions au visa, CJUE), alerte « introuvable aujourd'hui »",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (sources simulées)"
+  },
+  {
+   "id": "P9",
+   "titre": "Frise jurisprudentielle d'une question",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires"
+  },
+  {
+   "id": "P10",
+   "titre": "Décision lue par zones (faits, moyens, motifs, dispositif)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires"
+  },
+  {
+   "id": "P11",
+   "titre": "Lecture fine des tableaux par docling, facultative",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (docling simulé)",
+   "manque": "essai avec docling installé sur un poste"
+  },
+  {
+   "id": "P12",
+   "titre": "Voix installée en un geste, essai guidé du micro",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P128v",
+   "manque": "téléchargement réel des modèles de voix sur un poste vierge"
+  },
+  {
+   "id": "P13",
+   "titre": "Page Corporate guidée, actes à la mise en forme du cabinet",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P128c"
+  },
+  {
+   "id": "P14",
+   "titre": "Exporter et importer toutes les données et réglages, secrets chiffrés par une phrase de passe",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires"
+  },
+  {
+   "id": "P15",
+   "titre": "Page de détente cachée",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P128d"
+  },
+  {
+   "id": "P16",
+   "titre": "Traduire un courriel et le projet de réponse, à côté de l'original",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P128m"
+  },
+  {
+   "id": "P17",
+   "titre": "Réponse proposée dans la langue du courriel reçu",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires"
+  },
+  {
+   "id": "P18",
+   "titre": "Colonnes de la messagerie redimensionnables (souris et clavier), poignées traduites",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P128m et P107t"
+  },
+  {
+   "id": "P19",
+   "titre": "Fiche société et parties depuis les registres publics par le SIREN",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (registres simulés)",
+   "manque": "essai dans le navigateur avec les vrais registres"
+  },
+  {
+   "id": "A",
+   "titre": "Configuration intelligente de l'installation (identité, documents déposés, registres publics, cinq états, validation champ par champ)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P128a",
+   "manque": "pack Canada hors Québec, papier du cabinet, barème et identifiants canadiens reportés en 5.6.129 (lot A2)"
+  }
+ ],
+ "linux": "Suite complète dans un conteneur Python 3.12 sur b730cf6 : 14696 tests, 5 échecs (tests seulement), 273 sautés ; corrigés en 29de50b et rejoués verts. GitHub Actions (Ubuntu), essai a670861 = dev fd48280, run 50716136190 : suites principale et depuis l'archive, migrations sous root, horloges et tests de l'ExApp.",
+ "navigateur": "Banc complet sous Chromium dans GitHub Actions (run 50716136190) : tous les parcours verts. Au premier essai (58a4257), huit parcours échouaient parce que les nouvelles cartes de la 5.6.128 s'ouvrent en tête de rubrique et que les poignées de largeur n'étaient pas traduites : sections ouvertes gardées après un rechargement et poignées traduites en fd48280. Parcours touchés rejoués sur le poste ; Safari (WebKit) vert sous macOS.",
+ "paquets": "Paquets Windows et macOS (Apple Silicon et Intel) construits et démarrés par GitHub Actions (run 50716136190) ; paquets .deb (serveur et poste), installateur et archive Windows, complément Word et panneau ONLYOFFICE construits localement, empreintes vérifiées.",
+ "changements_de_comportement": [
+  "Chaque événement du journal d'audit porte un sceau ; une modification après coup est signalée (jamais réparée d'office).",
+  "La réponse proposée est rédigée dans la langue du courriel reçu ; le français reste le défaut si la langue est incertaine.",
+  "Les sections de Paramètres ouvertes restent ouvertes après un rechargement de la page.",
+  "La configuration intelligente ne remplace jamais une valeur validée sans le choix de l'avocat."
+ ],
+ "limites": [
+  "Lot B (messagerie multicomptes) et reliquats du lot A (Canada hors Québec, papier du cabinet, barème, identifiants canadiens) en 5.6.129.",
+  "Signature réelle des éditeurs avec les certificats de l'avocat, docling, archives de la DILA et voix : premiers essais réels à faire sur un poste.",
+  "Les limites de la 5.6.127 restent valables (VALIDATION-5.6.127.json, rangé dans docs/historique/validations)."
+ ]
+}

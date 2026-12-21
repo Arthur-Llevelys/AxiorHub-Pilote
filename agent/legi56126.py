@@ -192,5 +192,6 @@ class ConnecteurLocal:
                 'source_url': 'https://www.legifrance.gouv.fr/codes/article_lc/%s/%s' % (v['id'], v['debut']), 'hors_date': False,
                 'rupture_numerotation': False, 'info_numero': '', 'texte': v['texte']}
 
-    def decision(self, _q):
-        return None
+    def decision(self, q):
+        from .jurisprudence56128 import decision   # 5.6.128 (P5) : décisions copiées (CASS, INCA, JADE, CONSTIT), sinon absente
+        return decision(self.config, q)

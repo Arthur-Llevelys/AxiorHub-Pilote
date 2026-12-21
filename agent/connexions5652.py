@@ -49,13 +49,18 @@ PROVIDERS = {
                          'access': 'https://piste.gouv.fr/', 'docs': 'https://www.legifrance.gouv.fr/contenu/pied-de-page/open-data-et-api',
                          'fields': [F('client_id', 'Identifiant client (client_id)'), F('client_secret', 'Secret client', True)], 'piste': True,
                          'caps': {'law.search': ('Rechercher un texte à une date', 'lecture', None), 'law.read_version': ('Lire une version d’article', 'lecture', None),
-                                  'law.verify_reference': ('Contrôler une référence (code et numéro)', 'lecture', None)},
+                                  'law.verify_reference': ('Contrôler une référence (code et numéro)', 'lecture', None),
+                                  'law.concordances': ('Concordances d’un article renuméroté', 'lecture', None),       # 5.6.128 (P8)
+                                  'law.collective_agreement': ('Convention collective par son IDCC', 'lecture', None),
+                                  'law.days_without_jo': ('Jours sans Journal officiel', 'lecture', None)},
                          'usage': 'Textes et articles officiels, à la date utile.'},
     'judilibre_piste': {'label': 'Judilibre (PISTE)', 'family': 'droit', 'auth': 'Identifiants client PISTE + API Judilibre activée',
                         'access': 'https://piste.gouv.fr/', 'docs': 'https://www.courdecassation.fr/acces-rapide-judilibre/donnees-ouvertes-open-data-et-api',
                         'fields': [F('client_id', 'Identifiant client (client_id)'), F('client_secret', 'Secret client', True)], 'piste': True,
                         'caps': {'case_law.search': ('Rechercher des décisions', 'lecture', None), 'case_law.read': ('Lire une décision', 'lecture', None),
-                                 'case_law.verify_reference': ('Contrôler un numéro de pourvoi ou de RG', 'lecture', None)},
+                                 'case_law.verify_reference': ('Contrôler un numéro de pourvoi ou de RG', 'lecture', None),
+                                 'case_law.by_visa': ('Arrêts rendus au visa d’un article', 'lecture', None),        # 5.6.128 (P8)
+                                 'case_law.history': ('Décisions créées, modifiées ou retirées', 'lecture', None)},
                         'usage': 'Décisions en données ouvertes (périmètre et anonymisation limités).'},
     # 5.6.88 : hors de TOOLS : aucun modèle ne l'appelle ; seul le travail de récupération des statuts (inpi5688) s'en sert, identifiants au coffre
     'inpi_rne': {'label': 'INPI, registre national des entreprises', 'family': 'droit', 'auth': 'Compte gratuit data.inpi.fr, avec l’accès API « Entreprises » activé dans « Mes accès API / SFTP »',
@@ -270,7 +275,11 @@ def _fiches_pi56121():
 PROVIDERS_PI56121 = _fiches_pi56121()
 
 PUBLIC = {'recherche_entreprises': {'label': 'Recherche d’entreprises (data.gouv.fr)', 'family': 'facturer_encaisser',
-                                    'caps': {'company.lookup': ('Rechercher une entreprise par SIREN ou nom', 'lecture', None)}}}
+                                    'caps': {'company.lookup': ('Rechercher une entreprise par SIREN ou nom', 'lecture', None)}},
+          # 5.6.128 (P8) : EUR-Lex (Cellar), point SPARQL public : requêtes réduites à un CELEX et un pays
+          'eurlex_cellar': {'label': 'EUR-Lex (Cellar)', 'family': 'droit',
+                            'caps': {'eu_law.transposition': ('Transposition d’une directive', 'lecture', None),
+                                     'eu_law.case_law': ('Arrêts de la CJUE sur un acte de l’Union', 'lecture', None)}}}
 # outils exposés à l'agent : nom → (capacité, nature)
 TOOLS = {
     'droit.verifier_article': ('law.verify_reference', 'lecture'), 'droit.rechercher_texte': ('law.search', 'lecture'),
@@ -286,6 +295,11 @@ TOOLS = {
     'courrier.preparer': ('paper_mail.send_approved', 'ecriture'), 'facturation.preparer': ('billing.prepare', 'ecriture'),
     'devis.preparer': ('billing.prepare_when_supported', 'ecriture'), 'prelevement.preparer_mandat': ('payment.prepare_mandate', 'ecriture'),
     'facturation.transmettre': ('einvoice.send_approved', 'ecriture'),   # 5.6.53 : facture émise (Factur-X) par le trajet configuré
+    # 5.6.128 (P8) : Légifrance et Judilibre enrichis, EUR-Lex
+    'droit.concordances': ('law.concordances', 'lecture'), 'droit.convention_collective': ('law.collective_agreement', 'lecture'),
+    'droit.jours_sans_jo': ('law.days_without_jo', 'lecture'), 'jurisprudence.au_visa': ('case_law.by_visa', 'lecture'),
+    'jurisprudence.historique': ('case_law.history', 'lecture'), 'droit_ue.transposition': ('eu_law.transposition', 'lecture'),
+    'droit_ue.arrets_cjue': ('eu_law.case_law', 'lecture'),
 }
 # 5.6.88 : catégorie du réglage « Ce que l'IA peut voir » lue par chaque outil de lecture
 TOOL_CATEGORY = {'agenda.lire': 'agenda', 'courriel.lire': 'courriels', 'contacts.lire': 'contacts', 'client.rechercher': 'contacts', 'documents.lister': 'documents',
@@ -866,6 +880,10 @@ def call_tool(desk, owner, role, tool, params, matter=''):
         exiger(desk.c, 'outil_mcp', 'recherche_entreprises', **decision)
         result = public_adapter('recherche_entreprises').call(cap, params)
         provider, conn_id = 'recherche_entreprises', 'public'
+    elif cap.startswith('eu_law.'):   # 5.6.128 (P8) : EUR-Lex public, même contrôle de la politique des données
+        exiger(desk.c, 'outil_mcp', 'eurlex_cellar', **decision)
+        result = public_adapter('eurlex_cellar').call(cap, params)
+        provider, conn_id = 'eurlex_cellar', 'public'
     else:
         rows = _connections_for(desk, cap, owner)
         if not rows:

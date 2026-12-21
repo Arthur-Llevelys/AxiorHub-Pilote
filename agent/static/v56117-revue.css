@@ -49,6 +49,10 @@
 .c117-etat, .c117-validation { display: inline-block; margin: 0 6px 4px 0; padding: 1px 8px; border: 1px solid var(--ax-border, #c9ced6); border-radius: 999px; font-size: .9em; color: var(--ax-text, #1b1f24); }
 .c117-e-retrouvee, .c117-v-validee { border-color: var(--ax-success-text, #1a7f37); }
 .c117-e-a_verifier, .c117-v-version_anterieure { border-color: var(--ax-warning, #9a6700); }
+/* 5.6.128 (P1) : paliers d'une citation — exacte (trait plein), typographie (tirets), reformulée ou non jugée (pointillés, avertissement) */
+.c117-p-exacte, .r117-p-exacte { border-style: solid; border-width: 2px; }
+.c117-p-typographie, .r117-p-typographie { border-style: dashed; }
+.c117-p-reformulee, .c117-p-non_verifiee, .r117-p-reformulee, .r117-p-non_verifiee { border-style: dotted; border-color: var(--ax-warning, #9a6700); }
 .c117-aide { margin: 2px 0; font-size: .85em; }
 .c117-passage { line-height: 1.5; overflow-wrap: anywhere; }
 .c117-mark { background: var(--ax-warning-bg, #fff4d6); color: var(--ax-text, #1b1f24); outline: 1px solid var(--ax-warning, #9a6700); padding: 0 1px; }

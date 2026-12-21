@@ -196,6 +196,17 @@ def attendre_calme(page, calme=500, maximum=15000):
             return
 
 
+def deplier(page, cible):
+    """5.6.128 : ouvre, comme l'avocat, les sections repliées qui contiennent ``cible`` (clic sur leur titre, de l'extérieur vers l'intérieur)."""
+    for _ in range(5):
+        if cible.is_visible():
+            return
+        fermees = page.locator('details:not([open])', has=cible)
+        if not fermees.count():
+            return
+        fermees.first.locator(':scope > summary').click()
+
+
 def verifier(condition, message):
     if not condition:
         raise Echec(message)
@@ -825,6 +836,7 @@ def p02h_charge_voix(banc, s):
     if not essai.count():
         essai = page.get_by_role('button', name=re.compile(r'(Essayer|Écouter|Tester)', re.I))
     verifier(essai.count() >= 1, 'aucun bouton d’essai d’écoute sur la page Voix')
+    deplier(page, essai.first)   # 5.6.128 (P12) : « Installer la voix » ouverte en tête ; la section de l'essai est repliée
     essai.first.click()
     # Son joué (tampon ou média blob:), ou fin de l'essai signalée par la page (voix utilisée, ou erreur)
     # Attente par relevés successifs : ``wait_for_function`` évalue une chaîne, ce que la CSP de la page refuse (pas de 'unsafe-eval').
@@ -1566,6 +1578,7 @@ def p96v_voix(banc, s):
     attendre_calme(page)
     choix = page.locator('select[name="voix_brindille"]')
     verifier(choix.count() == 1 and choix.input_value() == 'posee', 'le profil « Français posé » n’est pas proposé par défaut')
+    deplier(page, page.locator('[data-v94-ecouter-profil]'))   # 5.6.128 (P12) : section repliée sous « Installer la voix »
     page.locator('[data-v94-ecouter-profil]').click()
     fin = time.monotonic() + 180 * _facteur_delai()
     while time.monotonic() < fin and not page.evaluate('() => !!document.querySelector("[data-v94-profil-etat][data-v94-voix], [data-v94-profil-etat][data-v94-erreur]")'):
@@ -2380,6 +2393,10 @@ import parcours_p122a   # noqa: E402 — 5.6.122 (lot AGD) : panneau de l'assist
 PARCOURS = PARCOURS + parcours_p122a.PARCOURS
 import parcours_p127   # noqa: E402 — 5.6.127 (lots AP et NA) : notes faites sur des notes d'AxiorHub, dates douteuses de l'agenda
 PARCOURS = PARCOURS + parcours_p127.PARCOURS
+import parcours_p128   # noqa: E402 — 5.6.128 (P16 à P18) : langue de la réponse, traduction, colonnes de la messagerie
+PARCOURS = PARCOURS + parcours_p128.PARCOURS
+import parcours_p128p   # noqa: E402 — 5.6.128 (P3) : grille de preuve de la Synthèse du dossier
+PARCOURS = PARCOURS + parcours_p128p.PARCOURS
 import parcours_p118u   # noqa: E402 — 5.6.118 (lot L, L1 à L4) : bout en bout — pagination annulée, dix courriels sans quitter le lecteur, IA en pause et reprise sans perte, réseau coupé après une écriture, accès révoqué, tailles (1920, 1024 × 576, 390 px) ; en dernier
 PARCOURS = PARCOURS + parcours_p118u.PARCOURS
 

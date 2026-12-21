@@ -58,6 +58,7 @@ MOTIFS = {
     'source_modifiee': 'pièce modifiée depuis la citation',
     'passage_non_retrouve': 'passage introuvable dans la pièce',
     'extrait_trop_court': 'extrait trop court pour être contrôlé',
+    'passage_reformule': 'aucun extrait identique dans la pièce : passage proche à relire',      # 5.6.128 (P1)
 }
 AIDE = ('« Citation retrouvée » est un contrôle mécanique : l’extrait figure dans cette version de la pièce. Il ne dit pas que la pièce '
         'soutient l’argument : seul l’avocat valide l’argument.')
@@ -202,7 +203,8 @@ def relire_une(index, mid, c, ecartees=frozenset(), cache=None):
             'debut': _entier(c.get('debut')), 'fin': _entier(c.get('fin')), 'extrait': extrait}
 
     def refus(motif):
-        return {**base, 'etat': 'a_verifier', 'motif': motif, 'libelle': '%s : %s' % (LIBELLES['a_verifier'], MOTIFS[motif])}
+        return {**base, 'etat': 'a_verifier', 'motif': motif, 'libelle': '%s : %s' % (LIBELLES['a_verifier'], MOTIFS[motif]),
+                'palier': 'introuvable' if motif == 'passage_non_retrouve' else ''}
     if len(_cible(extrait)) < MINIMUM:
         return refus('extrait_trop_court')
     if document in ecartees:
@@ -218,11 +220,18 @@ def relire_une(index, mid, c, ecartees=frozenset(), cache=None):
         return refus('document_illisible')
     if not version or version != courante:
         return {**refus('source_modifiee'), 'version_courante': courante}
-    pos = ancrer_texte(texte, extrait, base['debut'], base['fin'])
-    if not pos:
+    from . import paliers56128 as P   # 5.6.128 (P1) : exacte ou à la typographie près, calculé par le code à chaque relecture
+    anc = P.ancrer_palier(texte, extrait, base['debut'], base['fin'])
+    if not anc:
+        palier = str(c.get('palier') or '')
+        proche = P.passage_proche(texte, extrait) if palier in ('reformulee', 'non_verifiee') else None
+        if proche:                     # citation reformulée (sens jugé là où elle a été produite) : jamais « retrouvée »
+            return {**base, 'etat': 'a_verifier', 'motif': 'passage_reformule', 'palier': palier, 'libelle': P.libelle(palier),
+                    'proche': {**proche, 'page': page_de(texte, proche['debut'])}}
         return refus('passage_non_retrouve')
-    return {**base, 'debut': pos[0], 'fin': pos[1], 'page': page_de(texte, pos[0]), 'extrait': texte[pos[0]:pos[1]][:EXTRAIT_MAX],
-            'etat': 'retrouvee', 'motif': '', 'libelle': LIBELLES['retrouvee']}
+    return {**base, 'debut': anc['debut'], 'fin': anc['fin'], 'page': page_de(texte, anc['debut']),
+            'extrait': texte[anc['debut']:anc['fin']][:EXTRAIT_MAX], 'etat': 'retrouvee', 'motif': '', 'palier': anc['palier'],
+            'libelle': P.libelle(anc['palier'])}
 
 
 def _masques(desk, acteur, role):
@@ -387,11 +396,17 @@ def lien(prefix, mid, c, libelle=None, cls=''):
     doc = str(c.get('document') or '')
     page = c.get('page')
     href = prefix + doc_href(doc, mid) + ('#page=%d' % page if isinstance(page, int) and page > 1 else '')
-    attrs = {'data-c117-citation': json.dumps({k: c.get(k) for k in ('document', 'version', 'page', 'debut', 'fin', 'extrait')}, ensure_ascii=False),
+    attrs = {'data-c117-citation': json.dumps({k: c.get(k) for k in ('document', 'version', 'page', 'debut', 'fin', 'extrait', 'palier')
+                                               if k != 'palier' or c.get(k)}, ensure_ascii=False),
              'data-c117-d': str(mid)}
     texte = libelle or ('%s%s' % (PurePosixPath(doc).name, (', p. %d' % page) if isinstance(page, int) else ''))
     return '<a class="c117-source%s" href="%s" %s>%s</a>' % ((' ' + cls) if cls else '', e(href, quote=True),
                                                             ' '.join('%s="%s"' % (k, e(v, quote=True)) for k, v in attrs.items()), e(texte))
+
+
+def _aide():
+    from .paliers56128 import AIDE as aide_paliers   # 5.6.128 (P1) : l'aide décrit les paliers
+    return aide_paliers
 
 
 def lire_passage(desk, acteur, prefix, mid, citation, index=None):
@@ -410,8 +425,9 @@ def lire_passage(desk, acteur, prefix, mid, citation, index=None):
         r = relire(desk, mid, [c], a.compte, a.role, index)[0]
         doc = document_indexe(index, mid, chemin)
         out = {'document': chemin, 'nom': PurePosixPath(chemin).name, 'etat': r['etat'], 'motif': r['motif'], 'libelle': r['libelle'],
+               'palier': r.get('palier') or '',
                'validation': r.get('validation'), 'page': r.get('page'), 'version_citee': str(c.get('version') or ''),
-               'version_courante': doc[1] if doc else '', 'kind': kind_of(chemin), 'aide': AIDE, 'html': '', 'note': '',
+               'version_courante': doc[1] if doc else '', 'kind': kind_of(chemin), 'aide': _aide(), 'html': '', 'note': '',
                'fichier_url': '', 'extrait': str(c.get('extrait') or '')[:EXTRAIT_MAX], 'peut_valider': a.role in ROLES_ACTION,
                'citation': {k: r.get(k) for k in ('document', 'version', 'page', 'debut', 'fin', 'extrait')}}
         if kind_of(chemin) == 'pdf':
@@ -419,6 +435,14 @@ def lire_passage(desk, acteur, prefix, mid, citation, index=None):
         if r['etat'] == 'retrouvee':
             out['html'] = _html_passage(doc[0], r['debut'], r['fin'])
             out['note'] = 'Version citée de la pièce (la version actuelle du dossier)%s.' % ((', page %d' % r['page']) if r.get('page') else '')
+            return out
+        if r['motif'] == 'passage_reformule' and doc and doc[0]:   # 5.6.128 (P1) : citation et passage proche, côte à côte
+            p = r['proche']
+            out['html'] = ('<p class="c117-cite"><strong>Citation telle qu’elle a été écrite :</strong> <q>%s</q></p>'
+                           '<p class="c117-avis">Aucun extrait identique dans la pièce. Passage le plus proche%s, dont le sens est à vérifier :</p>'
+                           % (e(out['extrait']), (' (page %d)' % p['page']) if p.get('page') else '')) + _html_passage(doc[0], p['debut'], p['fin'])
+            out['page'] = p.get('page')
+            out['note'] = '%s : %s.' % (r['libelle'], MOTIFS['passage_reformule'])
             return out
         if r['motif'] in ('acces_non_autorise', 'source_retiree', 'document_absent'):
             out['note'] = 'La pièce ne peut pas être ouverte ici : %s.' % MOTIFS[r['motif']]

@@ -123,7 +123,17 @@
         if (x.source && /^https:\/\//.test(x.source)) { const a = el('a', 'source'); a.href = x.source; a.target = '_blank'; a.rel = 'noopener noreferrer'; li.append(' ', a); }
         ul.append(li);
       });
-      d.append(ul); c.append(d);
+      d.append(ul);
+      // 5.6.128 (P2, P10) : délais, montants ou taux absents de l'article cité ; citation d'un moyen présentée comme la motivation
+      [['chiffres', 'Chiffres à vérifier'], ['citations_decisions', 'Citations de décisions à vérifier']].forEach(([cle, titre]) => {
+        if (!(rd[cle] || []).length) return;
+        d.append(el('p', titre + ' (' + rd[cle].length + ')', 'ia89-chiffres-titre'));
+        const uc = el('ul', undefined, 'ia89-chiffres');
+        rd[cle].forEach(x => uc.append(el('li', x.message)));
+        d.append(uc);
+        d.open = true;
+      });
+      c.append(d);
     }
     const manquants = r.champs_manquants || [];
     if (r.question_regroupee && r.assistance) {

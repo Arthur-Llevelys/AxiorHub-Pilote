@@ -24,6 +24,8 @@ STATUTS = {'livree': 'Disponible', 'preparee_sans_connecteur': 'Préparé ici, �
 DISPONIBILITES = {'existe': 'Service existant', 'prepare_sans_connecteur': 'Préparé sans connecteur d’écriture'}
 
 
+from .frise56128 import INSTRUCTION as INSTRUCTION_FRISE128   # 5.6.128 (P9)
+
 def _a(libelle, instruction, attendu, niveau, effet, circuit='assistance', requiert=(), droit='', categorie='', garde='', statut='livree', taches=(), besoins=()):
     return {'libelle': libelle, 'instruction': instruction, 'attendu': attendu, 'niveau': niveau, 'effet': effet, 'circuit': circuit, 'requiert': requiert, 'droit': droit, 'categorie': categorie, 'garde': garde, 'statut': statut, 'taches': taches, 'besoins': besoins}
 
@@ -58,6 +60,9 @@ ACTIONS = {
     'dedoublonner': _a('Repérer des doublons', 'Repère les fiches qui pourraient être en double. Ne fusionne rien.', 'action_proposal', 'proposer', 'proposition', categorie='contacts'),
     'preparer_relance': _a('Préparer une relance', 'Prépare un projet de relance à relire.', 'mail_draft', 'preparer', 'externe_prepare', circuit='pilote', requiert=('dossier',), droit='deposer', categorie='contacts', garde='envoyer', besoins=('mail', 'ai')),
     'rechercher_citer': _a('Rechercher et citer', 'Recherche les sources utiles, cite-les avec version et date, et explique leur portée.', 'answer', 'observer', 'lecture', circuit='pilote'),
+    # 5.6.128 (P9) : frise jurisprudentielle (jalons, rôles, divergences, résistance) ; statuts vérifiés par le code (frise56128)
+    'frise_jurisprudentielle': _a('Frise jurisprudentielle', INSTRUCTION_FRISE128, 'analysis', 'observer',
+                                  'lecture', circuit='pilote'),
     'incidence': _a('Expliquer l’incidence sur le dossier', 'Explique l’incidence de ces sources sur ce dossier. Indique date et périmètre des sources.', 'analysis', 'proposer', 'proposition', requiert=('dossier',)),
     'expliquer_incident': _a('Expliquer un état ou un incident', 'Explique l’état affiché ici et sa cause probable. Dis ce que je dois vérifier.', 'answer', 'observer', 'lecture'),
     'proposer_reglage': _a('Proposer un réglage', 'Propose un réglage et ses conséquences. N’applique rien. Aucun secret, aucun changement de droits.', 'action_proposal', 'proposer', 'proposition'),
@@ -87,7 +92,7 @@ FAMILLES = {
     'crm': {'libelle': 'CRM et relations', 'categorie': 'contacts', 'actions': ('expliquer', 'proposer_fiche', 'dedoublonner', 'preparer_relance'), 'services': ('missions567.create', 'crm5636.find_or_create'),
             'contexte': ('objet',), 'droits': 'Lecture des contacts selon les droits.', 'preuve': 'Proposition structurée, à valider dans la fiche.',
             'limites': ('Une donnée observée n’est pas une donnée validée.', 'Aucune fusion sans décision.')},
-    'recherche': {'libelle': 'Recherche et veille', 'categorie': '', 'actions': ('expliquer', 'rechercher_citer', 'incidence'), 'services': ('missions567.create', 'legal_research.authorities'),
+    'recherche': {'libelle': 'Recherche et veille', 'categorie': '', 'actions': ('expliquer', 'rechercher_citer', 'frise_jurisprudentielle', 'incidence'), 'services': ('missions567.create', 'legal_research.authorities'),
                   'contexte': ('filtres',), 'droits': 'Recherche limitée aux sources autorisées.', 'preuve': 'Réponse avec version, date et périmètre des sources.',
                   'limites': ('Une référence non vérifiée est dite « à vérifier ».',)},
     'reglages': {'libelle': 'Réglages et sécurité', 'categorie': '', 'actions': ('expliquer', 'expliquer_incident', 'proposer_reglage'), 'services': ('missions567.create', 'aide5631.articles'),

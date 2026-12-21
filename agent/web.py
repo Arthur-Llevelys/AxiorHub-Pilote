@@ -314,7 +314,9 @@ JOB_LABELS['banc_note56126']='Banc noté (cas de référence)'   # 5.6.126 (lot 
 JOB_LABELS['revue_nuit56126']='Revue nocturne des dossiers'   # 5.6.126 (lot RN)
 JOB_LABELS['textes_cites56126_noter']='Articles cités d’un acte validé'   # 5.6.126 (lot AT)
 JOB_LABELS['legi56126_telecharger']='Copie locale des codes (LEGI)'   # 5.6.126 (lot BK)
+JOB_LABELS['jurisprudence56128_telecharger']='Copie locale des décisions ou des conventions collectives (DILA)'   # 5.6.128 (P5)
 JOB_LABELS['revue56117_remplir']='Revue des documents du dossier'   # 5.6.117 (lot B, B3)
+JOB_LABELS['preuve56128_verifier']='Grille de preuve du dossier'   # 5.6.128 (P3)
 JOB_LABELS['parties56117']='Vérifier les parties du dossier auprès des registres'   # 5.6.117 (lot A, A2)
 JOB_LABELS['pieces56117']='Préparer les pièces au soutien d’un acte'   # 5.6.117 (lot H)
 JOB_LABELS['facture56118']='Devis ou facture en brouillon, PDF et projet de courriel'   # 5.6.118 (lot D)
@@ -2937,6 +2939,11 @@ def serve(config_path,auth_path,port=8769,host='127.0.0.1'):
     passerelle5689.installer(_config)
     from .bunker56126 import armer as _bunker126
     _bunker126(_config)   # 5.6.126 (lot BK)
+    try:   # 5.6.128 (P6) : vérification du journal scellé au démarrage (fil séparé, jamais bloquant)
+        from .sceau56128 import au_demarrage
+        au_demarrage(_config)
+    except Exception:
+        pass
     try:   # 5.6.113 (lot 12) : envois à Ordalie demandés dans la fenêtre de l'agent (préparés par le worker) lancés ici, où vit le navigateur supervisé
         from .ordalie56113 import demarrer_lanceur
         demarrer_lanceur(config_path, auth_path)

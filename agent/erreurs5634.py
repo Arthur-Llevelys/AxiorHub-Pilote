@@ -190,6 +190,10 @@ MESSAGES = {
     'export_verification_echouee': 'L’export créé ne correspond pas à son manifeste : il a été retiré.',
     'option_export_invalide': 'Option d’export invalide.',
     'confirmation_dossiers_reserves_requise': 'Cochez la confirmation pour inclure les dossiers réservés.',
+    'phrase_trop_courte': 'Phrase de passe des réglages trop courte : 12 caractères au moins.',   # 5.6.128 (P14)
+    'apercu_creation_indisponible': 'L’aperçu n’est pas proposé pour une création : les actes se préparent avec la société.',   # 5.6.128 (P13)
+    'apercu_incomplet': 'Aperçu impossible en l’état : complétez les champs signalés (montants, dates, dirigeant) puis recommencez.',
+    'phrase_differente': 'Les deux saisies de la phrase de passe des réglages diffèrent.',
     'archive_zip_illisible': 'Ce fichier n’est pas un ZIP lisible.',
     'manifeste_absent': 'Ce ZIP ne contient pas de manifeste d’export AxiorHub.',
     'manifeste_illisible': 'Le manifeste de ce ZIP est illisible.',

@@ -300,6 +300,11 @@ def diagnostic_page(desk, auth, prefix, args, shell):
         rows or '<tr><td colspan="3">État des services non lisible depuis l’interface.</td></tr>', beats or '<tr><td colspan="3">Aucun signal enregistré.</td></tr>',
         _relaunch_hint(desk.c))   # 5.6.36 : ordre des colonnes rétabli (la consigne de relance s'affichait dans le tableau des services)
     html += _queue_html(d)
+    try:   # 5.6.128 (P6) : journal scellé (clé locale du cabinet)
+        from . import sceau56128
+        html += '<section class="ax-card" id="journal-scelle"><h2>Journal d’audit</h2>%s</section>' % sceau56128.ligne_html(desk, prefix)
+    except Exception:   # noqa: BLE001
+        pass
     try:   # 5.6.126 (lot DP) : « Vérifier ce poste » — système, chemins longs, disque, écriture, ports, modèle local, serveur, antivirus
         from . import diagnostic_poste56126 as DP
         html += DP.section_html(desk, prefix)
