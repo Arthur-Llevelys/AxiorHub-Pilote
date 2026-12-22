@@ -91,6 +91,9 @@ def p119e_citations(banc, s):
 
         # ------------------------------------------------------------------ 3. la décision inventée est marquée dans la carte
         p.wait_for_selector('#ws-ai-current .r118-carte .r118-elements', timeout=20000)
+        # 5.6.129 (essai 1) : la carte peut être redessinée au moment de la lecture (texte vide) : attendre qu'elle porte son titre
+        p.wait_for_function('() => { const c = document.querySelector("#ws-ai-current .r118-carte"); '
+                            'return !!c && c.innerText.includes("Résultat à valider") && c.innerText.includes("19-99.999"); }', timeout=20000)
         p.wait_for_timeout(600)
         texte = O._texte(p)
         for morceau in ('Résultat à valider', 'Reste à vérifier', 'À relire : « ', 'Ce qui n’a pas pu être vérifié : « ', '19-99.999',

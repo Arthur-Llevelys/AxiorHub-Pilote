@@ -1812,7 +1812,10 @@ def service(c, intervalle=2.0, annonce=30.0):
                         _noter_service(desk, 'aucune_adresse_privee')
                     else:
                         try:
-                            liaison = Liaison(ouvrir).demarrer(adresse, port_ecoute(desk), decouverte=True)
+                            from .postes56129 import decouverte_active as _decouverte129   # 5.6.129 (lot PO) : découverte désactivable
+                            _annonces129 = _decouverte129(desk)
+                            liaison = Liaison(ouvrir).demarrer(adresse, port_ecoute(desk), decouverte=_annonces129)
+                            liaison.annonces56129 = _annonces129
                             _noter_service(desk, 'a_l_ecoute', liaison.adresse, liaison.port)
                         except Stop as ex:
                             _noter_service(desk, str(ex).split(':')[0], adresse, port_ecoute(desk))
@@ -1824,7 +1827,8 @@ def service(c, intervalle=2.0, annonce=30.0):
                         liaison.arreter()
                         liaison = None
                         continue
-                    liaison.annoncer()
+                    if getattr(liaison, 'annonces56129', True):
+                        liaison.annoncer()
                     derniere_annonce = time.time()
                 try:
                     liaison.synchroniser()

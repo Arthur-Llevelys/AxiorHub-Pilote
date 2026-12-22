@@ -669,6 +669,10 @@ def explain(code, detail=None):
     if code == 'regles_francaises_non_applicables':   # 5.6.120 (lot QB) : moteur français refusé pour un dossier d'un autre droit
         from .delais_qc56120 import MESSAGES as _messages_qb
         return _messages_qb[code] + ref
+    if code.startswith(('compte_', 'identite_')) or code == 'selection_de_comptes_invalide':   # 5.6.129 (lot B) : comptes et identités de messagerie
+        from .comptes56129 import MESSAGES as _m129
+        if code in _m129:
+            return _m129[code] + ref
     if code.startswith('controle_envoi_'):   # 5.6.122 (HV7) : « Vérifier avant remise » (prestataires, signatures, espace client)
         from .controle_envoi56122 import MESSAGES as _m122hv7
         if code in _m122hv7:

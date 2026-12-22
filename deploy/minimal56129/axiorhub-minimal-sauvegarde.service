@@ -1,0 +1,13 @@
+# AxiorHub Pilote 5.6.129 (lot SV) — sauvegarde nocturne du serveur minimal.
+# Modèle : installer.sh remplace __ICI__ par le dossier deploy/minimal56129 et l'installe dans /etc/systemd/system/.
+[Unit]
+Description=AxiorHub Pilote — sauvegarde du serveur minimal
+Wants=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/env bash __ICI__/sauvegarde.sh
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=3h

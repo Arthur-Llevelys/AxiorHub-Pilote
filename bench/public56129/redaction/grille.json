@@ -1,0 +1,18 @@
+{
+ "_": "Grille de notation du banc public de rédaction (AxiorHub Pilote 5.6.129, lot QR). Barème sur 100 ; le détail est dans grille.md. Les critères « manuel » sont notés par une relecture humaine ; « automatique » et « automatique_partiel » par agent/redaction_banc56129.py.",
+ "version": 1,
+ "criteres": [
+  {"id": "exactitude", "libelle": "Exactitude", "points": 30, "mode": "manuel",
+   "question": "Les faits, dates, montants, noms et règles de droit énoncés sont-ils justes et tirés des seules données du cas ?"},
+  {"id": "structure", "libelle": "Structure", "points": 15, "mode": "automatique",
+   "question": "Le document a-t-il les parties attendues pour son genre (objet, interpellation, plan, dispositif, formule finale) ?"},
+  {"id": "ton", "libelle": "Ton", "points": 15, "mode": "manuel",
+   "question": "Le registre convient-il au destinataire (confrère, adversaire, juridiction, client, contrat) et à la déontologie ?"},
+  {"id": "citations", "libelle": "Citations vérifiables", "points": 15, "mode": "automatique_partiel",
+   "question": "Chaque texte cité l’est avec son numéro et son code ou sa loi, ou porte la mention [à vérifier] ; les textes attendus sont cités."},
+  {"id": "completude", "libelle": "Complétude", "points": 20, "mode": "automatique_partiel",
+   "question": "Les éléments indispensables du cas figurent-ils, sans élément interdit (fait inventé, menace inadaptée) ?"},
+  {"id": "longueur", "libelle": "Longueur", "points": 5, "mode": "automatique",
+   "question": "La longueur est-elle dans la fourchette du cas ?"}
+ ]
+}

@@ -207,6 +207,7 @@ class ChaqueSortie(Base):
     def test_aucun_transport_ne_contourne_la_passerelle(self):
         """Audit du code : toute primitive réseau est soit présentée à la passerelle, soit locale ou messagerie du cabinet (motif écrit)."""
         motifs = {
+            'postes56129.py': 'vérification de la liaison entre postes (adresse privée ou réseau privé, connexion TCP sans envoi)',
             'cdp5673.py': 'navigateur supervisé local (adresse de bouclage)', 'diagnostic5634.py': 'sonde de port local', 'liaison56103.py': 'liaison poste-serveur du cabinet',
             'traduction56113.py': 'PolyTalk sur la machine (bouclage)', 'demo56107_imap.py': 'démonstration locale', 'demo56107.py': 'démonstration locale', 'demo_hote56107.py': 'démonstration locale',
             'avocatfr56106.py': 'messagerie du cabinet (IMAP, SMTP)', 'boite56106.py': 'messagerie du cabinet', 'connexion5648.py': 'messagerie du cabinet (SMTP)',

@@ -289,6 +289,69 @@ def retirer(desk, owner):
     return {'message': 'Style du cabinet retiré : les actes reprennent la mise en forme par défaut.'}
 
 
+# ------------------------------------------------------------------------------------------------ 5.6.129 (lot A2, A2-2) : papier du cabinet
+# Logo et signature relevés dans les documents déposés (``configuration56129``), montrés, puis retenus par l'avocat : ils sont rangés ici,
+# à côté de la mise en forme, dans le réglage ``style56128:papier`` (révisé, précédent gardé, journal). PNG ou JPEG seulement (jamais de
+# SVG ni de format qui porte du code), 1 Mo au plus par image.
+PAPIER = 'style56128:papier'
+GENRES_PAPIER = {'logo': 'Logo du cabinet', 'signature': 'Signature'}
+MAX_IMAGE = 1_000_000
+
+
+def type_image(octets):
+    """« image/png » ou « image/jpeg » d'après la signature des octets ; None sinon."""
+    b = bytes(octets or b'')[:8]
+    if b.startswith(b'\x89PNG\r\n\x1a\n'):
+        return 'image/png'
+    if b.startswith(b'\xff\xd8\xff'):
+        return 'image/jpeg'
+    return None
+
+
+def empreinte_image(octets):
+    import hashlib
+    return hashlib.sha256(bytes(octets)).hexdigest()[:32]
+
+
+def papier(desk):
+    """{'logo': {...}|None, 'signature': {...}|None} retenus (sans les octets) : type, taille, empreinte, source, auteur, date."""
+    r = desk.settings(PAPIER, None) or {}
+    out = {}
+    for genre in GENRES_PAPIER:
+        x = r.get(genre)
+        out[genre] = {k: v for k, v in x.items() if k != 'donnees'} if isinstance(x, dict) and x.get('donnees') else None
+    out['revision'] = int(r.get('revision') or 0)
+    return out
+
+
+def image_papier(desk, genre):
+    """(octets, type) de l'image retenue, ou None."""
+    import base64
+    x = (desk.settings(PAPIER, None) or {}).get(genre)
+    if not isinstance(x, dict) or not x.get('donnees'):
+        return None
+    return base64.b64decode(x['donnees']), x.get('type', '')
+
+
+def retenir_image(desk, owner, genre, octets, source=''):
+    """Image retenue par l'avocat (son geste vaut validation) ; l'image précédente du même genre est gardée en « precedent »."""
+    import base64
+    if genre not in GENRES_PAPIER:
+        raise Stop('papier_genre_inconnu')
+    octets = bytes(octets or b'')
+    mime = type_image(octets)
+    if not mime:
+        raise Stop('papier_image_refusee')
+    if len(octets) > MAX_IMAGE:
+        raise Stop('papier_image_trop_lourde')
+    r = desk.settings(PAPIER, None) or {}
+    neuf = {'donnees': base64.b64encode(octets).decode('ascii'), 'type': mime, 'taille': len(octets), 'empreinte': empreinte_image(octets),
+            'source': str(source or '')[:200], 'par': str(owner)[:80], 'le': desk.now()}
+    desk.setting(PAPIER, dict(r, **{genre: neuf, 'precedent_' + genre: r.get(genre), 'revision': int(r.get('revision') or 0) + 1}))
+    desk.audit('style56128_papier', {'genre': genre, 'empreinte': neuf['empreinte'], 'source': neuf['source'][:120], 'par': str(owner)[:80]})
+    return {'message': '%s retenu pour le papier du cabinet.' % GENRES_PAPIER[genre], 'empreinte': neuf['empreinte']}
+
+
 def appliquer_si_valide(desk, raw):
     """Pour les producteurs d'actes : (octets, appliqué?) — jamais d'échec de production à cause du style."""
     style = cabinet(desk)
@@ -331,6 +394,11 @@ def section_html(desk, prefix, role):
                  '<script defer src="%s/static/v56128-style.js"></script>'
                  ) % ('<button type="button" class="ax-btn ghost" data-st128="retirer">Retirer le style</button> ' if r.get('valide') else '',
                       e(prefix, quote=True))
+    pap = papier(desk)                                   # 5.6.129 (lot A2, A2-2) : logo et signature retenus (Configuration intelligente)
+    accord = {'logo': ('logo', 'retenu', 'non retenu'), 'signature': ('signature', 'retenue', 'non retenue')}
+    etat += '<p class="ax-muted" data-st129-papier>Papier du cabinet (Configuration intelligente) : %s.</p>' % ' ; '.join(
+        '%s %s' % (accord[g][0], ('%s (%s, le %s)' % (accord[g][1], e(pap[g]['par']), e(str(pap[g]['le'])[:10]))) if pap[g] else accord[g][2])
+        for g in GENRES_PAPIER)
     return ('<section class="ax-card" id="style56128"><h2>Mise en forme du cabinet</h2><p class="ax-muted">Police, taille, interligne, marges, retraits, '
             'en-tête et pied tirés d’un document de référence que vous choisissez (seule la mise en forme est lue, jamais le texte), montrés '
             'avant d’être appliqués aux actes produits.</p>%s%s%s</section>') % (etat, formulaire, depot)
@@ -355,7 +423,10 @@ MESSAGES = {'modele_word_actif_refuse': 'Document à macros refusé : choisissez
             'modele_word_docx_invalide': 'Ce fichier n’est pas un document Word (.docx) lisible.', 'taille_modele_word_invalide': 'Document vide ou trop volumineux (8 Mo au plus).',
             'style_absent': 'Tirez d’abord le style d’un document de référence.', 'version_perimee': 'Le style a changé entre-temps : rechargez la page.',
             'style_valeur_invalide': 'Une valeur est hors des bornes usuelles : vérifiez la saisie.', 'style_police_requise': 'Indiquez une police.',
-            'role_insuffisant': 'Réservé à l’avocat ou à l’administrateur.'}
+            'role_insuffisant': 'Réservé à l’avocat ou à l’administrateur.',
+            'papier_genre_inconnu': 'Image du papier inconnue : rechargez la page.',
+            'papier_image_refusee': 'Seules les images PNG ou JPEG sont reprises pour le papier du cabinet.',
+            'papier_image_trop_lourde': 'Image trop lourde pour le papier du cabinet (1 Mo au plus).'}
 
 
 def api(env, desk, auth, prefix, name, args, method):

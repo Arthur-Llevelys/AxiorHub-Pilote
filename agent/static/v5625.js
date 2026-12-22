@@ -64,16 +64,19 @@
       var s = String(from || ''), nom = s.replace(/<[^>]*>/, '').replace(/"/g, '').trim();
       return nom || s.replace(/[<>]/g, '').trim() || '—';
     };
-    var ligneDense = function (m) {   // 5.6.106 : deux lignes — expéditeur, date, état ; puis objet (gras si non lu)
+    var C129 = function () { return window.axh56129 || null; };   // 5.6.129 (lot B, étape 4) : comptes de messagerie (v56129-messagerie.js)
+    var cleLigne = function (m) { return m.compte !== undefined && m.compte !== null ? m.compte + '|' + m.uid : String(m.uid); };   // boîte unifiée : un même numéro dans deux comptes
+    var ligneDense = function (m, cle) {   // 5.6.106 : deux lignes — expéditeur, date, état ; puis objet (gras si non lu)
       var qui = outgoing() ? 'À : ' + expediteur(m.to) : expediteur(m.from);
       var haut = el('span', { 'class': 'bx56106-l1' }, [el('span', { 'class': 'bx56106-de', title: outgoing() ? (m.to || '') : (m.from || ''), text: qui })]);
+      if (m.compte_libelle && C129()) haut.appendChild(C129().badge(m.compte, m.compte_libelle));   // 5.6.129 : badge du compte
       if (m.attachments) haut.appendChild(el('span', { 'class': 'bx56106-pj', title: 'Pièces jointes probables', 'aria-label': 'Pièces jointes', text: '📎' }));
       if (m.flagged) haut.appendChild(el('span', { 'class': 'bx56106-suivi', title: 'Suivi', 'aria-label': 'Suivi', text: '⚑' }));
       var w = when(m.date), cette = String(new Date().getFullYear());   // « 04/11 20:00 » ; l'année seulement si elle diffère
       haut.appendChild(el('span', { 'class': 'bx56106-date', title: w, text: w.slice(8, 10) + '/' + w.slice(5, 7) + (w.slice(0, 4) !== cette ? '/' + w.slice(2, 4) : '') + ' ' + w.slice(11, 16) }));
       if (m.status_label) haut.appendChild(el('span', { 'class': 'bx56106-etat bx5625-st-' + m.status, title: m.status_label, text: m.status_label }));
       return el('button', { type: 'button', 'class': 'ax-row bx56106-ligne' + (m.seen ? '' : ' bx5625-unseen') + (m.flagged ? ' bx56106-suivie' : ''),
-                            'data-uid': m.uid, draggable: 'true', 'aria-label': (m.seen ? '' : 'Non lu. ') + qui + ' — ' + m.subject + ' — ' + when(m.date) },
+                            'data-uid': cle || m.uid, draggable: 'true', 'aria-label': (m.seen ? '' : 'Non lu. ') + qui + (m.compte_libelle ? ' — compte ' + m.compte_libelle : '') + ' — ' + m.subject + ' — ' + when(m.date) },
         [haut, el('span', { 'class': 'bx56106-l2' }, [el('span', { 'class': 'bx56106-objet', title: m.subject, text: m.subject })])]);
     };
     var loadMatters = function () {
@@ -91,13 +94,15 @@
         var partielle = d.couverture && d.couverture.partielle;   // 5.6.100 (lot F) : recherche accentuée bornée aux messages les plus récents
         if (!d.items.length) rows.appendChild(el('p', { 'class': 'ax-muted ax-pad', text: state.q ? (partielle ? 'Aucun courriel ne correspond parmi les ' + d.couverture.examines + ' plus récents.' : 'Aucun courriel ne correspond.') : 'Ce dossier est vide.' }));
         else if (partielle) rows.appendChild(el('p', { 'class': 'ax-muted ax-pad', role: 'status', text: 'Recherche limitée aux ' + d.couverture.examines + ' courriels les plus récents : les plus anciens n’ont pas été examinés. Une recherche sans accent couvre tout le dossier.' }));
+        if (C129()) C129().apresListe(d, rows);   // 5.6.129 : titre (compte affiché ou « tous les comptes »), comptes en panne
         d.items.forEach(function (m) {
-          state.lignes[m.uid] = m;
+          var cle = cleLigne(m);
+          state.lignes[cle] = m;
           if (dense) {
-            var ligne = ligneDense(m);
+            var ligne = ligneDense(m, cle);
             ligne.addEventListener('click', function () {
               Array.prototype.forEach.call(rows.querySelectorAll('.ax-row'), function (r) { r.classList.remove('on'); });
-              ligne.classList.add('on'); open(m.uid);
+              ligne.classList.add('on'); open(cle);
             });
             rows.appendChild(ligne);
             if (window.axh56106fraude) window.axh56106fraude.decorer([m]);   // 5.6.106 (lot F) : pastille « courriel potentiellement frauduleux »
@@ -106,11 +111,12 @@
           var top = el('span', { 'class': 'ax-row-top' }, [el('strong', { text: m.subject })]);
           if (m.attachments) top.appendChild(el('em', { 'class': 'ax-badge', title: 'Pièces jointes probables', text: 'PJ' }));
           if (m.status_label) top.appendChild(el('em', { 'class': 'ax-badge bx5625-st-' + m.status, text: m.status_label }));
-          var row = el('button', { type: 'button', 'class': 'ax-row' + (m.seen ? '' : ' bx5625-unseen'), 'data-uid': m.uid },
+          if (m.compte_libelle && C129()) top.appendChild(C129().badge(m.compte, m.compte_libelle));   // 5.6.129 : badge du compte
+          var row = el('button', { type: 'button', 'class': 'ax-row' + (m.seen ? '' : ' bx5625-unseen'), 'data-uid': cle },
             [top, el('span', { 'class': 'ax-row-sub', text: outgoing() ? 'À : ' + (m.to || '—') : m.from }), el('span', { 'class': 'ax-row-date', text: when(m.date) })]);
           row.addEventListener('click', function () {
             Array.prototype.forEach.call(rows.querySelectorAll('.ax-row'), function (r) { r.classList.remove('on'); });
-            row.classList.add('on'); open(m.uid);
+            row.classList.add('on'); open(cle);
           });
           rows.appendChild(row);
           if (window.axh56106fraude) window.axh56106fraude.decorer([m]);   // 5.6.106 (lot F) : pastille (présentation historique)
@@ -299,6 +305,10 @@
         el('div', { 'class': 'ax-actions' }, [go, el('span', { 'class': 'ax-muted', text: 'La réponse est déposée dans Brouillons et contrôlée ; rien n’est envoyé.' })])]));
     };
     var open = function (uid) {
+      // 5.6.129 (lot B, étape 4) : ligne de la boîte unifiée (« compte|numéro ») — le courriel est lu dans SON compte
+      var ligne = state.lignes[uid];
+      if (C129()) C129().courant = ligne && ligne.compte !== undefined && ligne.compte !== null ? ligne.compte : '';
+      if (ligne && ligne.compte !== undefined && ligne.compte !== null) uid = ligne.uid;
       // 5.6.100 (R09) : seule la dernière sélection repeint le panneau (clic A puis B, changement de dossier : la réponse tardive est ignorée)
       var ticket = state.ouverture = (state.ouverture || 0) + 1;
       clearInterval(state.poll);

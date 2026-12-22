@@ -1,0 +1,200 @@
+# AxiorHub Pilote 5.6.129 (lot SV) — serveur minimal par défaut.
+#
+# Par défaut : AxiorHub seul (une image, construite depuis ce dépôt : interface, travaux, surveillance) derrière Caddy, qui obtient et
+# renouvelle seul le certificat HTTPS. Rien d'autre n'est téléchargé ni démarré.
+# Options ajoutables plus tard, désactivées par défaut (profils Docker Compose) :
+#   « nextcloud »  : Nextcloud + MariaDB + Redis + tâches planifiées ;
+#   « onlyoffice » : serveur de documents.
+# Apache n'est utilisé que si le cabinet en a déjà un (installer.sh --apache-existant ; exemple : apache-existant.example.conf).
+#
+# Utilisation conseillée : sudo bash deploy/minimal56129/installer.sh   (contrôle préalable, réparation guidée, démarrage)
+# Manuellement : cp deploy/minimal56129/env.example deploy/minimal56129/.env, puis
+#   docker compose -f deploy/minimal56129/compose.yml --env-file deploy/minimal56129/.env up -d --build
+# Le profil « https » (Caddy) est activé par COMPOSE_PROFILES dans .env ; il ne l'est pas en mode Apache existant.
+
+name: axiorhub-minimal
+
+x-axiorhub: &axiorhub
+  build:
+    context: ../..
+    dockerfile: docker/Dockerfile
+  image: axiorhub:5.6.129
+  restart: unless-stopped
+  # Variables passées explicitement : les secrets des options (Nextcloud, OnlyOffice) ne sont jamais transmis à AxiorHub.
+  environment:
+    TZ: ${TZ:-Europe/Paris}
+    AXIORHUB_DATA_DIR: /data
+    AXIORHUB_PUBLIC_URL: ${AXIORHUB_PUBLIC_URL:-https://axiorhub.example.test}
+    AXIORHUB_SOURCE_URL: ${AXIORHUB_SOURCE_URL:-}
+    AXIORHUB_LISTEN_PORT: "8626"
+    AXIORHUB_TRUSTED_PROXY: ${AXH_PROXY_DE_CONFIANCE:-172.30.129.10}
+    AXIORHUB_ALLOW_SIGNUP: ${AXIORHUB_ALLOW_SIGNUP:-false}
+    AXIORHUB_INTERNAL_API_TOKEN: ${AXIORHUB_INTERNAL_API_TOKEN:-}
+    AXIORHUB_THREADS: ${AXIORHUB_THREADS:-24}
+    AXIORHUB_UPDATE_CHANNEL: ${AXIORHUB_UPDATE_CHANNEL:-stable}
+    AXIORHUB_UPDATE_METADATA_URL: ${AXIORHUB_UPDATE_METADATA_URL:-}
+    AXIORHUB_PRODUCTION_ENABLED: ${AXIORHUB_PRODUCTION_ENABLED:-false}
+    AXIORHUB_AUTOMATIC_MAIL_DRAFTS: ${AXIORHUB_AUTOMATIC_MAIL_DRAFTS:-false}
+    AXIORHUB_AUTOMATIC_LEGAL_PROJECTS: ${AXIORHUB_AUTOMATIC_LEGAL_PROJECTS:-false}
+    AXIORHUB_AUTOMATIC_INTERNAL_FILES: ${AXIORHUB_AUTOMATIC_INTERNAL_FILES:-false}
+    AXIORHUB_OLLAMA_URL: ${AXIORHUB_OLLAMA_URL:-http://host.docker.internal:11434}
+    AXIORHUB_SMTP_HOST: ${AXIORHUB_SMTP_HOST:-}
+    AXIORHUB_SMTP_PORT: ${AXIORHUB_SMTP_PORT:-587}
+    AXIORHUB_SMTP_STARTTLS: ${AXIORHUB_SMTP_STARTTLS:-true}
+    AXIORHUB_SMTP_USERNAME: ${AXIORHUB_SMTP_USERNAME:-}
+    AXIORHUB_SMTP_PASSWORD: ${AXIORHUB_SMTP_PASSWORD:-}
+    AXIORHUB_SMTP_FROM: ${AXIORHUB_SMTP_FROM:-}
+  volumes:
+    - ./data/axiorhub:/data
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: ["ALL"]
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  networks: [axh]
+  logging:
+    driver: json-file
+    options: {max-size: "10m", max-file: "3"}
+
+services:
+  axiorhub:
+    <<: *axiorhub
+    # Joignable seulement depuis le serveur lui-même (diagnostic, ou Apache existant) ; Internet passe par Caddy.
+    ports:
+      - "127.0.0.1:${AXIORHUB_PORT:-8626}:8626"
+
+  axiorhub-travaux:
+    <<: *axiorhub
+    entrypoint: ["python3", "/app/web.py", "worker", "--config", "/data/config.json"]
+    depends_on:
+      axiorhub: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python3", "/app/docker/health.py", "worker-1"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+
+  axiorhub-veille:
+    <<: *axiorhub
+    entrypoint: ["python3", "/app/web.py", "watch", "--config", "/data/config.json"]
+    depends_on:
+      axiorhub: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python3", "/app/docker/health.py", "surveillance"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+
+  caddy:
+    # HTTPS automatique : certificat obtenu et renouvelé seul (Let's Encrypt), ou certificat interne (AXH_TLS=interne).
+    image: caddy:2
+    profiles: ["https"]
+    restart: unless-stopped
+    depends_on: [axiorhub]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      AXH_DOMAINE: ${AXH_DOMAINE:-axiorhub.example.test}
+      AXH_TLS: ${AXH_TLS:-acme}
+      AXH_DOMAINE_CLOUD: ${AXH_DOMAINE_CLOUD:-}
+      AXH_DOMAINE_OFFICE: ${AXH_DOMAINE_OFFICE:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./data/caddy-options:/etc/caddy/options:ro
+      - ./data/caddy/data:/data
+      - ./data/caddy/config:/config
+    cap_drop: ["ALL"]
+    cap_add: ["NET_BIND_SERVICE"]
+    security_opt: ["no-new-privileges:true"]
+    networks:
+      axh:
+        ipv4_address: ${AXH_CADDY_IP:-172.30.129.10}
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+
+  # ------------------------------------------------------------------ option « nextcloud » (désactivée par défaut)
+  nextcloud-db:
+    image: mariadb:11.4
+    profiles: ["nextcloud"]
+    restart: unless-stopped
+    command: --transaction-isolation=READ-COMMITTED --log-bin=binlog --binlog-format=ROW
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-}
+      MYSQL_DATABASE: nextcloud
+      MYSQL_USER: nextcloud
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-}
+    volumes:
+      - ./data/mariadb:/var/lib/mysql
+    networks: [axh]
+
+  nextcloud-redis:
+    image: redis:7-alpine
+    profiles: ["nextcloud"]
+    restart: unless-stopped
+    networks: [axh]
+
+  nextcloud:
+    image: nextcloud:30-apache
+    profiles: ["nextcloud"]
+    restart: unless-stopped
+    depends_on: [nextcloud-db, nextcloud-redis]
+    ports:
+      - "127.0.0.1:8080:80"
+    environment:
+      MYSQL_HOST: nextcloud-db
+      MYSQL_DATABASE: nextcloud
+      MYSQL_USER: nextcloud
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-}
+      REDIS_HOST: nextcloud-redis
+      NEXTCLOUD_ADMIN_USER: ${NEXTCLOUD_ADMIN_USER:-admin}
+      NEXTCLOUD_ADMIN_PASSWORD: ${NEXTCLOUD_ADMIN_PASSWORD:-}
+      NEXTCLOUD_TRUSTED_DOMAINS: ${AXH_DOMAINE_CLOUD:-}
+      OVERWRITEPROTOCOL: https
+      OVERWRITECLIURL: https://${AXH_DOMAINE_CLOUD:-cloud.example.test}
+      TRUSTED_PROXIES: ${AXH_SOUS_RESEAU:-172.30.129.0/24}
+      APACHE_DISABLE_REWRITE_IP: "1"
+      PHP_MEMORY_LIMIT: 1G
+      PHP_UPLOAD_LIMIT: 2G
+      TZ: ${TZ:-Europe/Paris}
+    volumes:
+      - ./data/nextcloud:/var/www/html
+    networks: [axh]
+
+  nextcloud-cron:
+    image: nextcloud:30-apache
+    profiles: ["nextcloud"]
+    restart: unless-stopped
+    entrypoint: /cron.sh
+    depends_on: [nextcloud]
+    volumes:
+      - ./data/nextcloud:/var/www/html
+    networks: [axh]
+
+  # ------------------------------------------------------------------ option « onlyoffice » (désactivée par défaut)
+  onlyoffice:
+    # Serveur de documents compatible OnlyOffice ; une image dérivée exposant la même interface peut la remplacer.
+    image: onlyoffice/documentserver:latest
+    profiles: ["onlyoffice"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8082:80"
+    environment:
+      JWT_ENABLED: "true"
+      JWT_SECRET: ${ONLYOFFICE_JWT_SECRET:-}
+      JWT_HEADER: Authorization
+    volumes:
+      - ./data/onlyoffice/data:/var/www/onlyoffice/Data
+      - ./data/onlyoffice/logs:/var/log/onlyoffice
+    networks: [axh]
+
+networks:
+  axh:
+    # Réseau interne propre au serveur minimal ; adresse fixe de Caddy pour qu'AxiorHub ne fasse confiance qu'à lui.
+    # Si ce sous-réseau est déjà utilisé sur le serveur, changez AXH_SOUS_RESEAU, AXH_CADDY_IP et AXH_PROXY_DE_CONFIANCE dans .env.
+    ipam:
+      config:
+        - subnet: ${AXH_SOUS_RESEAU:-172.30.129.0/24}

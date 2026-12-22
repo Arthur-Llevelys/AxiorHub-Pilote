@@ -30,13 +30,16 @@ RUBRIQUES = (
     ('cabinet', 'Cabinet, comptes et confidentialité', 'Comptes et mots de passe, cabinet et utilisateurs, confidentialité, droits et sécurité'),
     ('distance', 'Accès à distance', 'Tailscale ou Headscale : relier le poste à un réseau privé, ouvrir l’accès aux appareils, relier un téléphone'),   # 5.6.122 (AD2, AD12)
     ('donnees', 'Données et conservation', 'Durées de conservation indicatives, données à examiner, purge automatique facultative, documents RGPD du cabinet'),   # 5.6.113 (RGPD)
+    ('deontologie', 'Déontologie et sécurité', 'Secret professionnel, conservation, sous-traitance et IA par juridiction ; contrat de sous-traitance ; retours de cabinets'),   # 5.6.129 (lots DE, PR4)
+    ('reseaux', 'Réseaux du cabinet', 'LinkedIn, Google Business Profile, Facebook : connexions, publications validées une à une, contrôle déontologique, avis et messages'),   # 5.6.129 (lot CS)
+    ('integrations', 'Intégrations', 'Logiciels de gestion de cabinet (export, aperçu puis import) ; IA juridiques du cabinet, service par service'),   # 5.6.129 (lot IN)
     ('poste', 'Confort et maintenance', 'Mobile, recherche, raccourcis clavier, sauvegarde et export, maintenance, diagnostic de l’agent'),
     ('interface', 'Interface', 'Présentation Carbon, nouvelle page Aujourd’hui, anciennes vues'),
     ('apparence', 'Apparence', 'Couleur du menu de gauche (clair et sombre), mode d’affichage, épingler Discussions IA'),   # 5.6.109 (lot H, F10)
 )
 # 5.6.122 (lot PT3) : familles rangées par besoin (cabinet et accès, messagerie et agendas, IA, droit, documents, postes, apparence) ;
 # « IA et automatisations » garde son nom (les messages de l'application y renvoient)
-FAMILIES = (('Démarrer', ('apercu', 'demarrage')), ('Cabinet et accès', ('cabinet', 'distance', 'donnees')), ('Messagerie et agendas', ('connexions', 'messagerie', 'agenda')),
+FAMILIES = (('Démarrer', ('apercu', 'demarrage')), ('Cabinet et accès', ('cabinet', 'distance', 'donnees', 'deontologie', 'reseaux', 'integrations')), ('Messagerie et agendas', ('connexions', 'messagerie', 'agenda')),
             ('IA et automatisations', ('ia', 'openwebui', 'horaires', 'voix', 'routines')), ('Droit et recherche', ('droit', 'recherche')),
             ('Documents', ('documents', 'stockage')), ('Postes et sauvegarde', ('poste',)), ('Apparence', ('interface', 'apparence')))
 KEYWORDS = {'droit': 'droit applicable pack packs telecharger github catalogue signe mettre a jour desactiver quebec canada allemand espagnol anglais americain belge suisse competences skills connecteurs mcp connaissances cadrage',   # 5.6.122
@@ -55,6 +58,9 @@ KEYWORDS = {'droit': 'droit applicable pack packs telecharger github catalogue s
             'agenda': 'agenda rendez-vous rdv creneaux disponibilites horaires duree delai jours heures nextcloud caldav',   # 5.6.116 (C2)
             'cabinet': 'compte administrateur identifiant mot de passe utilisateurs confidentialite droits acces securite',
             'donnees': 'rgpd donnees conservation duree purge suppression anonymiser exporter examiner registre traitements aipd analyse impact clause lettre mission',   # 5.6.113
+            'deontologie': 'deontologie secret professionnel rin brao sra abogacia quebec conservation sous-traitance dpa contrat article 28 43e avis retours ia',   # 5.6.129
+            'reseaux': 'linkedin facebook google business profile publication calendrier avis messages reseaux sociaux communication deontologie rin',   # 5.6.129
+            'integrations': 'integrations secib septeo jurisoft export import csv logiciel gestion ordalie haiku lexis legora genial hector ia juridique conditions',   # 5.6.129
             'interface': 'theme carbon clair sombre accueil aujourdhui ancienne interface retour anciennes vues cockpit essentiel',
             'apparence': 'apparence couleur menu gauche barre laterale contraste clair sombre theme epingler discussions ia historique',   # 5.6.109 (lot H, F10)
             'poste': 'mobile telephone smartphone telephones associes qr appareil notification clavier raccourcis maintenance purge sauvegarde chiffree restauration phrase export reversibilite manifeste webdav s3 diagnostic blocage file etat systeme '
@@ -262,7 +268,14 @@ def _donnees(desk, auth, prefix, env, cap):
 
 def _stockage(desk, auth, prefix, env, cap):   # 5.6.88 : stockages cloud, copie, nommage, cloisonnement
     from .web_cloud5688 import section_html
-    return _section(section_html(desk, auth, prefix, env))
+    body = _section(section_html(desk, auth, prefix, env))
+    try:   # 5.6.129 (lot SV2) : dernier rapport du contrôle préalable du serveur (lecture seule, administrateur)
+        from .preflight56129 import section_html as _pf129
+        from .web567 import actor as _apf129
+        body += _section(_pf129(desk, prefix, _apf129(env)[1]))
+    except Exception:   # noqa: BLE001 — la page s'affiche toujours
+        pass
+    return body
 
 
 def _ia(desk, auth, prefix, env, cap):
@@ -640,6 +653,12 @@ def _poste(desk, auth, prefix, env, cap):
         body += _section(_sync108(desk, auth, prefix, env))
     except Exception:   # noqa: BLE001 — la page s'affiche toujours
         pass
+    try:   # 5.6.129 (lot PO) : relier un poste en un geste, Tailscale guidé
+        from .postes56129 import section_html as _postes129
+        from .web567 import actor as _a129
+        body += _section(_postes129(desk, prefix, _a129(env)[1], auth))
+    except Exception:   # noqa: BLE001 — la page s'affiche toujours
+        pass
     from .web567 import actor as _actor88
     if _actor88(env)[1] == 'administrateur':   # 5.6.88 : sauvegarde automatique, export intégral, vérification d'un export
         try:
@@ -756,6 +775,14 @@ def _messagerie(desk, auth, prefix, env, cap):
     body = _section(identities_html(desk.c.get('mail', {}), args) + settings_html(desk, prefix) + courrier_section(desk, prefix))
     from .fraude56106 import recommandation_html as _reco107   # 5.6.107 (lot F2) : serveur sans SPF/DKIM/DMARC : recommandation unique (lecture seule)
     body = _reco107(desk) + body
+    try:   # 5.6.129 (lot B, étape 1) : comptes de messagerie en tête (registre, migration du compte historique, préférences de rédaction)
+        from .comptes56129 import section_html as _comptes129
+        from .web567 import actor as _actor129
+        body = _section(_comptes129(desk, prefix, *_actor129(env))) + body
+        from .pgp56129 import section_html as _pgp129   # étape 5 : clés OpenPGP du cabinet
+        body += _section(_pgp129(desk, prefix, _actor129(env)[1]))
+    except Exception:   # noqa: BLE001 — la rubrique reste utilisable
+        pass
     # 5.6.60 : l'envoi et l'accueil téléphonique rejoignent les courriels (venus de l'ancienne rubrique « Cabinet et accueil »)
     from . import web567, web490
     body += _section(web490.confort_sections(desk, auth, prefix, {}).get('envoi', ''))
@@ -854,8 +881,13 @@ def _demarrage(desk, auth, prefix, env, cap):   # 5.6.89 : assistant de démarra
         _configuration = _section(_configuration128(desk, prefix, _actor106(env)[1]))
     except Exception:   # noqa: BLE001 — la page s'affiche toujours
         _configuration = ''
+    try:   # 5.6.129 (lot RC) : fonctions peu utilisées ou fragiles, liste proposée (rien n'est retiré sans geste)
+        from .surface56129 import section_html as _surface129
+        _rc129 = _section(_surface129(desk, prefix, _actor106(env)[1]))
+    except Exception:   # noqa: BLE001 — la page s'affiche toujours
+        _rc129 = ''
     return (_configuration + _section(_logo106(desk, prefix, _actor106(env)[1])) + _socle122(desk.c, prefix, _actor106(env)[1]) + _maturite127 +
-            _desactivees123(desk, prefix, *_actor106(env)) +
+            _rc129 + _desactivees123(desk, prefix, *_actor106(env)) +
             _section(settings_html(desk, auth, prefix, env)))
 
 
@@ -898,7 +930,38 @@ def _droit(desk, auth, prefix, env, cap):   # 5.6.122 (lots PT1, PT4) : droit du
     return section_html(desk, prefix, actor(env)[1])
 
 
-BUILDERS = {'distance': _distance, 'droit': _droit, 'openwebui': _openwebui, 'donnees': _donnees, 'apercu': _apercu, 'interface': _interface, 'apparence': _apparence, 'demarrage': _demarrage, 'connexions': _connexions, 'stockage': _stockage, 'ia': _ia, 'horaires': _horaires, 'agenda': _agenda, 'voix': _voix, 'routines': _routines, 'documents': _documents,
+def _deontologie(desk, auth, prefix, env, cap):   # 5.6.129 (lots DE, PR4) : déontologie par juridiction, contrat de sous-traitance, avis anonymes
+    from .web567 import actor
+    import importlib
+    role = actor(env)[1]
+    body = ''
+    for nom in ('deontologie56129', 'avis56129'):
+        try:
+            body += importlib.import_module('.' + nom, __package__).section_html(desk, prefix, role)
+        except Exception:   # noqa: BLE001 — la rubrique reste utilisable
+            body += '<section class="ax-card"><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>'
+    return '<div class="p5621-section" id="deontologie">' + body + '</div>'
+
+
+def _reseaux(desk, auth, prefix, env, cap):   # 5.6.129 (lot CS) : réseaux du cabinet
+    from .web567 import actor
+    try:
+        from .reseaux56129 import section_html
+        return '<div class="p5621-section" id="reseaux">' + section_html(desk, prefix, actor(env)[1]) + '</div>'
+    except Exception:   # noqa: BLE001 — la rubrique reste utilisable
+        return '<section class="ax-card"><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>'
+
+
+def _integrations(desk, auth, prefix, env, cap):   # 5.6.129 (lot IN) : logiciels de gestion, IA juridiques du cabinet
+    from .web567 import actor
+    try:
+        from .integrations56129 import section_html
+        return '<div class="p5621-section" id="integrations">' + section_html(desk, prefix, actor(env)[1]) + '</div>'
+    except Exception:   # noqa: BLE001 — la rubrique reste utilisable
+        return '<section class="ax-card"><p class="ax-alert" role="status">Section indisponible pour le moment.</p></section>'
+
+
+BUILDERS = {'integrations': _integrations, 'reseaux': _reseaux, 'deontologie': _deontologie, 'distance': _distance, 'droit': _droit, 'openwebui': _openwebui, 'donnees': _donnees, 'apercu': _apercu, 'interface': _interface, 'apparence': _apparence, 'demarrage': _demarrage, 'connexions': _connexions, 'stockage': _stockage, 'ia': _ia, 'horaires': _horaires, 'agenda': _agenda, 'voix': _voix, 'routines': _routines, 'documents': _documents,
             'cabinet': _cabinet, 'poste': _poste, 'recherche': _recherche, 'messagerie': _messagerie}
 
 

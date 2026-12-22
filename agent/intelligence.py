@@ -725,6 +725,17 @@ def execute_actions(desk,args):
 
 
 def perform(desk,kind,args):
+    if args and not args.get('compte56129') and kind in ('prepare_draft','prepare_reply','deposit_draft') and args.get('key'):
+        try:   # 5.6.129 : projet d'un courriel d'un compte ajouté, déposé plus tard : le compte est relu dans son rapport
+            from .desk import report_for
+            _c129=(report_for(desk.c,str(args['key'])) or {}).get('compte56129')
+        except Stop:
+            _c129=None
+        if _c129:args={**args,'compte56129':_c129}
+    if args and args.get('compte56129'):   # 5.6.129 (lot B, étape 5) : travail d'un compte ajouté — IA relue, puis sa propre boîte
+        from .comptes56129 import ia_autorisee, vue
+        if kind!='deposit_draft':ia_autorisee(desk,args['compte56129'])   # le dépôt d'un projet déjà préparé n'appelle aucun modèle
+        desk=vue(desk,args['compte56129'])
     if kind=='refresh_brief':return refresh_brief(desk,args)
     if kind in ('validate_fact','pin_fact','archive_fact'):return fact_action(desk,kind,args)
     if kind=='attachment_review':return attachment_review(desk,args)

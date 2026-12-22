@@ -12,6 +12,19 @@ def api(env, desk, auth, prefix, name, args, method):
     owner, role = actor(env)
     route = name[len('m5625/'):].split('?', 1)[0]
     mail_roles = ('administrateur', 'avocat')
+    compte = str(args.get('compte') or '') if route.startswith('boite/') else ''   # 5.6.129 (lot B, étape 4) : compte affiché, dans l'adresse
+    if compte:
+        from . import comptes56129
+        if role not in mail_roles:
+            raise Stop('role_insuffisant')
+        if method == 'GET' and route == 'boite/liste':
+            plusieurs = comptes56129.selection(desk, compte)
+            if plusieurs:   # boîte de réception unifiée : tous les comptes ou ceux choisis, badge du compte sur chaque ligne
+                from .boite56106 import options_liste
+                return json_out(comptes56129.boite_unifiee(desk, plusieurs, args.get('page') or 1, args.get('q') or '', acteur=(owner, role),
+                                                           options=options_liste(args)))
+        ajoute = comptes56129.ajoute_designe(desk, compte)
+        desk = comptes56129.vue_demandee(desk, compte)
     if method == 'GET':
         if route.startswith('boite/') and role not in mail_roles:
             raise Stop('role_insuffisant')
@@ -57,6 +70,8 @@ def api(env, desk, auth, prefix, name, args, method):
                                                 role=role, expected_key=expected_key, validity=data.get('uidvalidity'),
                                                 intention=str(data.get('intention') or '')))   # 5.6.116 (E4) : choix de la fenêtre guidée
     if route == 'boite/creer-dossier':
+        if compte and ajoute:   # 5.6.129 : courriel d'un compte ajouté — le dossier est créé, ses pièces ne sont pas mises en attente (étape 5)
+            data = {k: v for k, v in data.items() if k not in ('uid', 'uidvalidity', 'mail_key', 'folder')}
         return json_out(boite5625.create_matter(desk, data, owner))
     if route == 'boite/supprimer':
         return json_out(boite5625.discard_reply(desk, data.get('uid'), str(data.get('uidvalidity') or ''), acteur=(owner, role)))

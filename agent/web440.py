@@ -191,6 +191,7 @@ STATIC.update({'/static/v56118-openwebui.css': 'text/css'})   # 5.6.118 (lot M) 
 STATIC.update({'/static/v56121-masquer.js': 'text/javascript', '/static/v56121-masquer.css': 'text/css'})   # 5.6.121 (lots MP et PS) : page « Masquer une pièce », relevé « ce qui part »
 STATIC.update({'/static/v56121-collab.js': 'text/javascript', '/static/v56121-collab.css': 'text/css'})   # 5.6.121 (lot CO) : onglet « Équipe » du dossier et page « Répartition et charge »
 STATIC.update({'/static/v56121-pec.js': 'text/javascript', '/static/v56121-pec.css': 'text/css'})   # 5.6.121 (lot PC) : « Prendre en charge » (page commune, bouton du courriel et du dossier)
+STATIC.update({'/static/v56129-messagerie.js': 'text/javascript'})   # 5.6.129 (lot B, étape 4) : comptes de messagerie (sélecteur, badge, compte des appels, plein écran)
 MAX_JSON = 260_000
 NAV = (('/aujourdhui', 'Aujourd’hui', 'Ce qui demande votre attention'),
        ('/courriels', 'Courriels', 'Relire et corriger les brouillons'),
@@ -411,6 +412,15 @@ def human(code):
             _table119 = getattr(importlib.import_module('.' + _module119, __package__), 'MESSAGES', {})
             if code in _table119:
                 return _table119[code]
+    if code not in table and code.startswith('pgp_'):   # 5.6.129 (lot B, étape 5) : OpenPGP (« code:adresse »)
+        from .pgp56129 import MESSAGES as _mpgp, message as _message_pgp
+        base, _, detail = code.partition(':')
+        if base in _mpgp:
+            return _message_pgp(base, detail)
+    if code not in table and (code.startswith(('compte_', 'identite_')) or code == 'selection_de_comptes_invalide'):   # 5.6.129 (lot B) : comptes et identités
+        from .comptes56129 import MESSAGES as _m129
+        if code in _m129:
+            return _m129[code]
     if code not in table:   # 5.6.116 (E6) : lecture des courriels (IMAP, lecteur, pièces) en français clair, jamais le code brut
         from .lecture56116 import expliquer
         return expliquer(code) or code.replace('_', ' ')
@@ -840,6 +850,14 @@ def api(env, desk, auth, prefix, name, args, method):
     from . import drafts440, office440, notices440
     from .juridiction56120 import poser as _poser56120
     _poser56120(desk)   # 5.6.120 (lot QA) : fuseau du cabinet pour les mises en forme sans bureau de cette requête
+    if args.get('compte'):   # 5.6.129 (lot B, étape 4) : un compte ajouté n'atteint que les routes qui savent travailler depuis lui
+        from . import comptes56129 as _c129
+        try:
+            _c129.garde_route(desk, name, args)
+        except Stop as error:
+            code = str(error).split(':')[0]
+            return json_out({'error': code, 'message': _c129.MESSAGES.get(code) or human(code)},
+                            '404 Not Found' if code == 'compte_inconnu' else '422 Unprocessable Entity')
     if name.startswith('m5636/'):   # 5.6.36 : points à vérifier, demandes écartées, contacts, initiatives, GED, outils, corporate…
         from . import web5636
         try:
@@ -1389,6 +1407,30 @@ def api(env, desk, auth, prefix, name, args, method):
     if name.startswith('m56111/portail/'):   # 5.6.111 (lot P) : envoi préparé sur un portail — envoi, envois du dossier, pièce relue, profils (GET) ; préparer, confirmer (garde commune), nouveau code, annuler, transmis, accusé, ouvrir, préremplir, constater, capacité (POST ; 403, 404 neutre, 409, no-store, clé d'idempotence ; aucun portail piloté sans adaptateur qualifié)
         from . import envoi_portail56111
         return envoi_portail56111.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56129/deontologie/'):   # 5.6.129 (lot DE2) : contrat de sous-traitance (GET dpa, administrateur)
+        from . import deontologie56129
+        return deontologie56129.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56129/integrations/'):   # 5.6.129 (lot IN) : export, aperçu et import ; IA juridiques service par service (D3)
+        from . import integrations56129
+        return integrations56129.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56129/reseaux/'):   # 5.6.129 (lot CS) : réseaux du cabinet (connexions, publications validées une à une, avis et messages)
+        from . import reseaux56129
+        return reseaux56129.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56129/avis/'):   # 5.6.129 (PR4) : avis anonymes (deposer, retirer : tous les rôles ; liste, publies.md, publier, depublier : administrateur)
+        from . import avis56129
+        return avis56129.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56129/postes/'):   # 5.6.129 (lot PO) : postes reliés (administrateur, version poste ; POST CSRF ; etat, qr, tailscale en GET)
+        from . import postes56129
+        return postes56129.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56129/preflight/'):   # 5.6.129 (lot SV2) : dernier rapport du contrôle préalable (GET, administrateur ; lecture seule)
+        from . import preflight56129
+        return preflight56129.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56129/pgp/'):   # 5.6.129 (lot B, étape 5) : clés OpenPGP (importer, valider : avocat et administrateur ; clé privée : administrateur)
+        from . import pgp56129
+        return pgp56129.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56129/comptes/'):   # 5.6.129 (lot B, étape 1) : comptes de messagerie — essai, migrer, revenir (administrateur), preferences (POST)
+        from . import comptes56129
+        return comptes56129.api(env, desk, auth, prefix, name, args, method)
     if name.startswith('m56128/configuration/'):   # 5.6.128 (lot A) : configuration intelligente — identite, document, verifier, valider, rejeter (POST)
         from . import configuration56128
         return configuration56128.api(env, desk, auth, prefix, name, args, method)

@@ -119,6 +119,14 @@ def maintenance(desk, stamp=None):
         vieprivee_ca56121.maintenance(desk)
     except Exception:   # noqa: BLE001 — la relecture ne doit pas interrompre la maintenance
         pass
+    try:   # 5.6.129 (lot CS, D2) : publications validées une à une, parties seules à l'heure choisie
+        from . import reseaux56129
+        reseaux56129.tick(desk, stamp)
+    except Exception:   # noqa: BLE001 — une publication ne doit pas interrompre la maintenance
+        try:
+            desk.db.rollback()
+        except Exception:   # noqa: BLE001
+            pass
     try:   # 5.6.113 (RGPD) : purge à l'échéance SEULEMENT des catégories cochées par l'administrateur (aucune par défaut)
         from . import conservation56113
         conservation56113.maintenance(desk, stamp)

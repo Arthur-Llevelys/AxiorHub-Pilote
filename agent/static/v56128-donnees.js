@@ -35,6 +35,9 @@
     if (!corps.children.length) corps.appendChild(el('tr', {}, [el('td', { colspan: '4', text: 'Aucune ligne nouvelle ni différente dans les tables.' })]));
     zone.appendChild(el('table', { 'class': 'vf-table' }, [el('thead', {}, [el('tr', {}, [el('th', { text: 'Table' }), el('th', { text: 'À ajouter' }),
       el('th', { text: 'Différentes (même clé)' }), el('th', { text: 'Identiques' })])]), corps]));
+    var absentes = a.tables.filter(function (t) { return t.absente && t.lignes; });
+    if (absentes.length) zone.appendChild(el('p', { role: 'alert', text: 'Import partiel. Tables absentes de la cible, non importées : ' +
+      absentes.map(function (t) { return t.table + ' (' + t.lignes + ')'; }).join(', ') + '.' }));
     var r = a.reglages;
     zone.appendChild(el('p', { text: 'Réglages : ' + r.ajouter + ' à ajouter, ' + r.remplacer + ' différents, ' + r.identiques + ' identiques' +
       (r.a_ressaisir ? ', ' + r.a_ressaisir + ' avec un secret à ressaisir (phrase non donnée)' : '') + '.' }));

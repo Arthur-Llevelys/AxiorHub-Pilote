@@ -140,7 +140,7 @@ class EnvoiUnGeste(unittest.TestCase):
         self.assertIn('reporterQuand(heure);', js)
         self.assertLess(js.index('reporterQuand(heure);'), js.index('confirmer(r).then(fini).catch'))
         self.assertIn("if (r.confirm_each === false) { sendDirect(r); return; }", js)   # réglage « sans seconde confirmation » inchangé
-        self.assertIn("api('m5628/envoyer', p)", js)                          # « Envoyer » enregistre lui-même dans Brouillons
+        self.assertIn("api(duCompte('m5628/envoyer'), p)", js)                # « Envoyer » enregistre lui-même dans Brouillons (5.6.129 : du compte de la rédaction)
 
     def test_radios_alignes_et_date_seulement_si_choisie(self):
         css = lire('v56100-lecteur.css')

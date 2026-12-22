@@ -1,0 +1,137 @@
+{
+ "version": "5.6.129",
+ "base": "5.6.128",
+ "date_utc": "2026-12-22T00:00:00+00:00",
+ "demande": "5.6.129 : messagerie multicomptes (lot B, dans l'ordre du dossier technique : profil et migration, comptes et synchronisation, envoi depuis le compte qui a reçu, interface, règles, chiffrement et IA par compte, recette), correctif de l'audit 5.6.128, reliquats de la configuration intelligente (lot A2) et lots d'adoption PO, SV, RM, RC, QR, PR, IN, DE, CS (décisions D1-D5 de l'avocat du 22 décembre 2026).",
+ "regression": {
+  "command": "python -m unittest discover -s tests -t tests (Linux : conteneur python:3.12, utilisateur non administrateur, 12 tranches) ; modules touchés sous Windows (PYTHONUTF8=1, PYTHONPATH=shim)",
+  "platform": "Windows 11 et Linux (Python 3.12) ; GitHub Actions (Ubuntu, Windows, macOS)",
+  "total": 14985,
+  "failures": 7,
+  "errors": 2,
+  "skipped": 118,
+  "remarque": "Validation allégée (règle en vigueur depuis la 5.6.113). Suite complète Linux sur 36c7f3a : 7 échecs et 2 erreurs — fuseau écrit en dur dans un module nouveau, aides des réglages nouveaux, règles CSS dans une feuille figée depuis la 5.6.112, attente trop courte sous charge, traductions et README (commit suivant) — corrigés en 47ee221 et rejoués verts ; les 2 erreurs (table absente selon l'ordre des modules) sont l'instabilité déjà notée en 5.6.128 (tests verts seuls et en tranche locale). GitHub : essai 4c2d066 = dev 47ee221, run 51034571681."
+ },
+ "lots": [
+  {
+   "id": "B1",
+   "titre": "Messagerie multicomptes — profil et migration (registre des comptes, essai à blanc, copie de sécurité, retour arrière)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (test_v56129_comptes)"
+  },
+  {
+   "id": "B2",
+   "titre": "Messagerie multicomptes — comptes et synchronisation (ajout IMAP/SMTP, test de connexion, relève par compte, panne isolée)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (serveurs simulés)",
+   "manque": "premier ajout d'un vrai compte sur un poste"
+  },
+  {
+   "id": "B3",
+   "titre": "Messagerie multicomptes — envoi depuis le compte qui a reçu (identité confirmée, alias, jamais de second envoi)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (test_v56129_envoi)"
+  },
+  {
+   "id": "B4",
+   "titre": "Messagerie multicomptes — interface (sélecteur des comptes, boîte unifiée, badge, identité en réponse, plein écran, alias depuis l'écran, poste de travail)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; Node (messagerie56129.cjs) ; parcours du banc"
+  },
+  {
+   "id": "B5",
+   "titre": "Messagerie multicomptes — règles Sieve par compte avec aperçu, OpenPGP par GnuPG, IA par compte",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (GnuPG réel, Sieve simulé)",
+   "manque": "premier essai sur un serveur Sieve réel"
+  },
+  {
+   "id": "B6",
+   "titre": "Messagerie multicomptes — recette de bout en bout B1-B7 et M1 (docs/RECETTE-MESSAGERIE-MULTICOMPTES.md)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (test_v56129_recette)"
+  },
+  {
+   "id": "A2",
+   "titre": "Canada hors Québec, papier du cabinet, barème, identifiants canadiens",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (test_v56129_a2_configuration)"
+  },
+  {
+   "id": "PO",
+   "titre": "Postes reliés en avant, liaison simplifiée, mode découverte expliqué",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (test_v56129_postes)",
+   "manque": "liaison réelle entre deux postes par Tailscale"
+  },
+  {
+   "id": "SV",
+   "titre": "Serveur minimal (deploy/minimal56129) et contrôle préalable",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (test_v56129_preflight)",
+   "manque": "installation réelle sur un serveur (Docker, Caddy)"
+  },
+  {
+   "id": "RM",
+   "titre": "README du dépôt refait, maturité par fonction (docs/MATURITE.md), installation pas à pas séparée",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (README, liens)"
+  },
+  {
+   "id": "RC",
+   "titre": "Surface recentrée : liste proposée dans Démarrer (fonctions expérimentales actives par défaut, décision 5.6.123 gardée)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (test_v56129_surface)"
+  },
+  {
+   "id": "QR",
+   "titre": "Qualité de rédaction de l'IA locale : banc public de cas fictifs (références rédigées par Claude, décision D4)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (test_v56129_banc)"
+  },
+  {
+   "id": "PR",
+   "titre": "Preuves publiques : sécurité, cahier d'audit, banc public",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires"
+  },
+  {
+   "id": "IN",
+   "titre": "Intégrations aux logiciels de gestion (import avec aperçu) et aux IA juridiques par le navigateur supervisé après résumé des CGU (D3)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (test_v56129_integrations)",
+   "manque": "branchement du navigateur supervisé pour Haiku et Hector AI"
+  },
+  {
+   "id": "DE",
+   "titre": "Déontologie et sécurité dans Paramètres (textes par juridiction, sous-traitance, avis anonymes avec accord exprès)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (test_v56129_deontologie)",
+   "manque": "références marquées « [à vérifier] » à relire"
+  },
+  {
+   "id": "CS",
+   "titre": "Réseaux du cabinet (publication validée une à une, partie seule à l'heure choisie, D2) et contacts",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (test_v56129_reseaux, API simulées)",
+   "manque": "première publication réelle par les API officielles"
+  }
+ ],
+ "linux": "Suite complète dans un conteneur Python 3.12 sur 36c7f3a : 14985 tests, 7 échecs et 2 erreurs (tests et réglages seulement), 118 sautés ; corrigés en 47ee221 et rejoués verts. GitHub Actions (Ubuntu), essai 4c2d066 = dev 47ee221, run 51034571681 : suites principale et depuis l'archive, migrations sous root, horloges, Windows, macOS et tests de l'ExApp verts.",
+ "navigateur": "Banc complet sous Chromium dans GitHub Actions (run 51034571681) : 148 parcours réussis sur 149 ; P119e lisait la carte « Résultat à valider » pendant qu'elle était redessinée (texte vide, carte complète sur la capture) : attente du contenu ajoutée, rejoué vert sur le poste avec le parcours Courriels (P128m).",
+ "paquets": "Paquets Windows et macOS (Apple Silicon et Intel) construits et démarrés par GitHub Actions (run 51034571681) ; paquets .deb (serveur et poste), installateur et archive Windows, complément Word et panneau ONLYOFFICE construits localement, empreintes vérifiées ; ExApp 0.1.88 (moteur 5.6.129).",
+ "changements_de_comportement": [
+  "La messagerie peut réunir plusieurs comptes ; le compte historique garde son identifiant et son comportement de la 5.6.128.",
+  "Une réponse part du compte qui a reçu le message, sous une identité confirmée ; une adresse non confirmée n'est jamais utilisée.",
+  "Une règle Sieve n'est écrite qu'après aperçu et confirmation ; en cas d'écart, la version précédente est remise.",
+  "Un message à chiffrer qui ne peut pas l'être ne part pas ; il n'est jamais envoyé en clair.",
+  "Nouvelle exception à « rien n'est envoyé sans geste » (D2) : une publication sur un réseau, validée une à une, part seule à l'heure choisie.",
+  "Les IA juridiques tierces ne s'utilisent par le navigateur supervisé qu'après lecture du résumé de leurs conditions (D3)."
+ ],
+ "limites": [
+  "Serveur minimal, liaison par Tailscale, API des réseaux et des logiciels de gestion : jamais essayés en conditions réelles.",
+  "Navigateur supervisé : la préparation pour Haiku et Hector AI n'est pas encore branchée au navigateur ; Ordalie (5.6.113) n'est pas soumise rétroactivement au résumé des CGU.",
+  "Références de déontologie marquées « [à vérifier] » : à relire par l'avocat.",
+  "Les limites de la 5.6.128 restent valables (VALIDATION-5.6.128.json, rangé dans docs/historique/validations)."
+ ]
+}

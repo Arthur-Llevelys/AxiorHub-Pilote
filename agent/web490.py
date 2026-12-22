@@ -192,7 +192,8 @@ def handle(desk, name, data, method='POST', args=None):
     if name == 'send/matter':
         return send490.set_matter(desk, str(data.get('matter', '')), bool(data.get('enabled')), str(data.get('confirm', '')))
     if name == 'send/prepare':
-        return send490.prepare(desk, str(data.get('uid', '')), str(data.get('uidvalidity', '')), str(data.get('_owner') or ''))
+        return send490.prepare(desk, str(data.get('uid', '')), str(data.get('uidvalidity', '')), str(data.get('_owner') or ''),
+                               str(data.get('compte') or ''))   # 5.6.129 (lot B, étape 3) : brouillon d'un compte ajouté
     if name == 'send/confirm':
         return send490.confirm(desk, str(data.get('token', '')), acteur=str(data['_owner']) if data.get('_owner') else None)
     if name == 'search/index':
@@ -228,9 +229,10 @@ def webmail_send(desk, data, owner='cabinet', acteur=None):
     from .common import Stop
     from .web440 import human
     from .webmail5628 import save
-    draft = save(desk, {**data, 'intent': 'envoyer'}, owner, acteur=acteur)
+    compte = str(data.get('compte') or '')   # 5.6.129 (lot B, étape 3) : brouillon enregistré et envoyé depuis ce compte
+    draft = save(send490._vue(desk, compte), {**data, 'intent': 'envoyer'}, owner, acteur=acteur)
     try:
-        preview = send490.prepare(desk, draft['uid'], draft['uidvalidity'])
+        preview = send490.prepare(desk, draft['uid'], draft['uidvalidity'], compte=compte)
     except Stop as ex:
         return {'draft': draft, 'token': '', 'reason': str(ex),
                 'message': 'Enregistré dans Brouillons, mais l’envoi n’est pas possible : %s' % human(str(ex))}
@@ -280,18 +282,20 @@ def file_confirmer(desk, token, now=None, acteur=None):
 
 
 def file_depart(desk, uid, validity, fp, matter, message_id, extra_headers=None, before_effect=None, on_log=None, on_sent=None,
-                seuls=None, relance_de=None):
+                seuls=None, relance_de=None, compte=''):
     """Départ d'un message de la file, par le fil d'envoi du travailleur : seulement un message qu'une personne a confirmé et que ce fil
     vient de réserver (ligne « en cours » de ``envoi_file56106``, même brouillon, même empreinte, même Message-ID). Rien d'autre ne part.
     5.6.108 (lot C, B03) : ``seuls`` / ``relance_de`` : renvoi décidé par l'avocat aux seuls destinataires refusés d'une tentative partielle."""
     if not message_id or not desk.db.execute("SELECT 1 FROM envoi_file56106 WHERE uid=? AND validity=? AND fingerprint=? AND message_id=? "
-                                             "AND etat='en_cours'", (str(uid), str(validity), str(fp), str(message_id))).fetchone():
+                                             "AND compte=? AND etat='en_cours'",
+                                             (str(uid), str(validity), str(fp), str(message_id), str(compte or ''))).fetchone():
         raise Stop('envoi_non_confirme')
     return send490.deliver_queued(desk, uid, validity, fp, matter, message_id, extra_headers, before_effect, on_log, on_sent,
-                                  seuls=seuls, relance_de=relance_de)
+                                  seuls=seuls, relance_de=relance_de, compte=compte)
 
 
-def brouillon_controle(desk, uid, validity):
-    """5.6.122 (HV7) : brouillon tel qu'il partira (même lecture que l'envoi) et son dossier, pour « Vérifier avant remise ». N'envoie rien."""
-    mail = send490._load(desk, uid, validity)
+def brouillon_controle(desk, uid, validity, compte=''):
+    """5.6.122 (HV7) : brouillon tel qu'il partira (même lecture que l'envoi) et son dossier, pour « Vérifier avant remise ». N'envoie rien.
+    5.6.129 : ``compte`` : brouillon d'un compte ajouté."""
+    mail = send490._load(send490._vue(desk, compte), uid, validity)
     return mail.msg, send490._matter_of(desk, send490.draft_key(mail.msg), '')

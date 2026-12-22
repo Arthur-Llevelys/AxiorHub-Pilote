@@ -262,6 +262,7 @@ def enhance(html,prefix,csrf,audio_enabled,matters=None,path='',selected_matter=
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56117-pieces.js"></script>'
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56118-factures.js"></script>'   # 5.6.118 (lot D) : devis ou facture en brouillon dans la carte de l'assistant (après v567.js)   # 5.6.117 (lot H) : pièces au soutien d'un acte dans la carte de l'assistant (après v567.js)
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56118-conversions.js"></script>'   # 5.6.118 (lot P) : Convertir (Pandoc), archives ZIP analysées dans l'explorateur, Paramètres › Conversions
+    head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56129-messagerie.js"></script>'   # 5.6.129 (lot B, étape 4) : comptes de messagerie (avant v5625.js et v5628.js)
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v5625.js"></script>'
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56118-sauvegarde.js"></script>'   # 5.6.118 (lot F, F1) : sauvegarde sûre commune (avant les zones de rédaction)
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56127-messagerie.js"></script>'   # 5.6.127 (lot MC) : plein écran, aperçu à droite, chronomètre, S/MIME

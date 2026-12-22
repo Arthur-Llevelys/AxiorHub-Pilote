@@ -54,7 +54,16 @@ MESSAGES = {
     'regle_invalide': 'Règle incomplète ou invalide.', 'absence_invalide': 'Message d’absence incomplet : dates, objet et texte sont requis.',
     'redirection_non_confirmee': 'Une redirection envoie des courriels hors du cabinet : cochez la confirmation.',
     'role_insuffisant': 'Votre rôle ne permet pas cette action.', 'copie_introuvable': 'Copie introuvable.',
+    # 5.6.129 (lot B, étape 5) : règles ordonnées, conditions multiples, extensions annoncées, aperçu et contrôle après écriture
+    'sieve_extension_absente': 'Le serveur n’annonce pas l’extension Sieve nécessaire (%s) : la règle n’est pas écrite.',
+    'sieve_modifie_entre_temps': 'Le script du serveur a changé depuis l’aperçu : rien n’est écrit. Relancez l’aperçu.',
+    'sieve_verification_echouee': 'Le serveur n’a pas gardé le script attendu : la version précédente est remise.',
+    'regle_inconnue': 'Règle introuvable : la liste a changé, rechargez la page.',
 }
+OPTIONS_CHAMP = (('expediteur', 'l’expéditeur contient'), ('objet', 'l’objet contient'), ('destinataire', 'le destinataire contient'),
+                 ('taille', 'la taille dépasse (Ko)'))
+DRAPEAUX = {'suivi': '\\\\Flagged', 'lu': '\\\\Seen', 'important': '$Important'}   # 5.6.129 : imap4flags (« \\Flagged » dans le script)
+MAX_CONDITIONS = 5
 
 
 def message(code, detail=''):
@@ -222,21 +231,49 @@ def _chaine(texte):
     return '"%s"' % texte.replace('\\', '\\\\').replace('"', '\\"')
 
 
+def _condition(c):
+    """5.6.129 : une condition → test Sieve ; « taille » : taille du courriel au-delà de N Ko (test ``size`` du cœur de Sieve)."""
+    if str(c.get('champ') or '') == 'taille':
+        try:
+            ko = int(str(c.get('contient') or '').strip())
+        except ValueError:
+            raise Stop('regle_invalide') from None
+        if not 1 <= ko <= 1_000_000:
+            raise Stop('regle_invalide')
+        return 'size :over %dK' % ko
+    champ = CHAMPS.get(str(c.get('champ') or ''))
+    valeur = ' '.join(str(c.get('contient') or '').split())[:200]
+    if not champ or not valeur:
+        raise Stop('regle_invalide')
+    return 'address :contains "%s" %s' % (champ, _chaine(valeur)) if champ in ('from', 'to') else 'header :contains "subject" %s' % _chaine(valeur)
+
+
+def conditions_de(r):
+    """Conditions d'une règle : liste ``conditions`` (5.6.129) ou la condition simple historique (``champ``, ``contient``)."""
+    liste = r.get('conditions') if isinstance(r.get('conditions'), list) else [{'champ': r.get('champ'), 'contient': r.get('contient')}]
+    if not 1 <= len(liste) <= MAX_CONDITIONS or not all(isinstance(c, dict) for c in liste):
+        raise Stop('regle_invalide')
+    return liste
+
+
 def regle_sieve(r):
-    """Une règle simple → (extensions requises, texte Sieve)."""
-    champ = CHAMPS.get(str(r.get('champ') or ''))
-    valeur = ' '.join(str(r.get('contient') or '').split())[:200]
+    """Une règle → (extensions requises, texte Sieve). 5.6.129 : plusieurs conditions (toutes : ``allof`` ; l'une : ``anyof``), taille,
+    drapeau au choix (suivi, lu, important)."""
+    tests = [_condition(c) for c in conditions_de(r)]
     action = str(r.get('action') or '')
     cible = ' '.join(str(r.get('cible') or '').split())[:200]
-    if not champ or not valeur or action not in ACTIONS:
+    if action not in ACTIONS:
         raise Stop('regle_invalide')
-    test = 'address :contains "%s" %s' % (champ, _chaine(valeur)) if champ in ('from', 'to') else 'header :contains "subject" %s' % _chaine(valeur)
+    test = tests[0] if len(tests) == 1 else '%s (%s)' % ('anyof' if r.get('mode') == 'une' else 'allof', ', '.join(tests))
     if action == 'ranger':
         if not cible:
             raise Stop('regle_invalide')
         return {'fileinto'}, 'if %s {\r\n  fileinto %s;\r\n  stop;\r\n}\r\n' % (test, _chaine(cible))
     if action == 'marquer':
-        return {'imap4flags'}, 'if %s {\r\n  addflag "\\\\Flagged";\r\n}\r\n' % test
+        drapeau = DRAPEAUX.get(str(r.get('drapeau') or 'suivi'))
+        if not drapeau:
+            raise Stop('regle_invalide')
+        return {'imap4flags'}, 'if %s {\r\n  addflag "%s";\r\n}\r\n' % (test, drapeau)
     if not re.fullmatch(r'[^@\s"]+@[^@\s"]+\.[^@\s"]+', cible):
         raise Stop('regle_invalide')
     if not r.get('confirme'):
@@ -306,8 +343,18 @@ def bloc_axiorhub(regles, absence, extensions):
 
 
 # ---------------------------------------------------------------------------------------------------------------- service
+def _suffixe(desk):
+    """5.6.129 (lot B, étape 5) : réglages et règles PAR COMPTE ; le compte historique garde exactement ses clés de la 5.6.127."""
+    try:
+        from .comptes56129 import compte_de_vue
+        c = compte_de_vue(desk)
+    except Exception:   # noqa: BLE001
+        c = ''
+    return (':' + c) if c else ''
+
+
 def reglages(desk):
-    r = desk.settings(REGLAGES, {}) or {}
+    r = desk.settings(REGLAGES + _suffixe(desk), {}) or {}
     r = r if isinstance(r, dict) else {}
     try:
         port = int(r.get('port') or PORT)
@@ -343,28 +390,73 @@ def _absence_courante(desk):
 
 
 def _regles(desk):
-    r = desk.settings('sieve56127:regles', []) or []
+    r = desk.settings('sieve56127:regles' + _suffixe(desk), []) or []
     return r if isinstance(r, list) else []
 
 
-def appliquer(desk, acteur, regles=None, absence=None, client=None, effacer_absence=False):
-    """Écrit le bloc AxiorHub dans le script actif (ou crée ``axiorhub``) après CHECKSCRIPT ; copie du script précédent gardée."""
-    if acteur[1] not in ROLES:
-        raise Stop('role_insuffisant')
-    schema(desk)
-    regles = _regles(desk) if regles is None else regles
+def empreinte_script(texte):
+    import hashlib
+    return hashlib.sha256((texte or '').replace('\r\n', '\n').encode('utf-8')).hexdigest()
+
+
+def _preparer(desk, client, regles, absence, effacer_absence):
+    """Script proposé : (nom du script actif, script existant, script proposé). 5.6.129 : une extension que le serveur n'annonce pas est
+    refusée avant tout envoi (le serveur ne reçoit jamais un script qu'il ne sait pas exécuter)."""
     if absence is None and not effacer_absence:
         absence = _absence_courante(desk)
         if absence:
             absence = dict(absence, contacts=json.loads(desk.settings('sieve56127:contacts', '[]') or '[]') if absence['contacts_seuls'] else [])
+    scripts = client.lister()
+    actif = next((s['nom'] for s in scripts if s['actif']), '')
+    existant = client.lire(actif) if actif else ''
+    annoncees = client.extensions()
+    requis, bloc = bloc_axiorhub(regles, absence, annoncees)
+    manquantes = sorted(x for x in requis if x not in annoncees)
+    if manquantes:
+        raise Stop('sieve_extension_absente:%s' % ', '.join(manquantes))
+    return actif, existant, fusionner(existant, requis, bloc)
+
+
+def apercu(desk, acteur, regles=None, absence=None, client=None, effacer_absence=False):
+    """5.6.129 (lot B, étape 5) : ce qui changerait sur le serveur, SANS rien écrire — différences ligne à ligne et empreinte du script
+    actuel, renvoyée à la confirmation (un script modifié entre-temps n'est jamais écrasé)."""
+    import difflib
+    if acteur[1] not in ROLES:
+        raise Stop('role_insuffisant')
+    schema(desk)
+    regles = _regles(desk) if regles is None else regles
     propre = client is None
     client = client or ouvrir(desk)
     try:
-        scripts = client.lister()
-        actif = next((s['nom'] for s in scripts if s['actif']), '')
-        existant = client.lire(actif) if actif else ''
-        requis, bloc = bloc_axiorhub(regles, absence, client.extensions())
-        script = fusionner(existant, requis, bloc)
+        actif, existant, script = _preparer(desk, client, regles, absence, effacer_absence)
+        ok, motif = client.verifier(script)
+        if not ok:
+            raise Stop('sieve_script_refuse:%s' % motif[:300])
+        avant, apres = existant.replace('\r\n', '\n').split('\n'), script.replace('\r\n', '\n').split('\n')
+        diff = [l for l in difflib.unified_diff(avant, apres, 'serveur', 'propose', lineterm='', n=1)][2:]
+        return {'script': actif or NOM_DEFAUT, 'nouveau': not actif, 'empreinte': empreinte_script(existant), 'diff': diff[:400],
+                'ajoutees': sum(1 for l in diff if l.startswith('+')), 'retirees': sum(1 for l in diff if l.startswith('-')),
+                'message': 'Aperçu : rien n’est encore écrit sur le serveur.'}
+    finally:
+        if propre:
+            client.fermer()
+
+
+def appliquer(desk, acteur, regles=None, absence=None, client=None, effacer_absence=False, empreinte=None):
+    """Écrit le bloc AxiorHub dans le script actif (ou crée ``axiorhub``) après CHECKSCRIPT ; copie du script précédent gardée.
+
+    5.6.129 (lot B, étape 5) : ``empreinte`` (de l'aperçu) — script du serveur modifié entre-temps : rien n'est écrit ; après l'écriture,
+    le script est relu et le script actif contrôlé ; écart : la version précédente est remise (ou le nouveau script désactivé)."""
+    if acteur[1] not in ROLES:
+        raise Stop('role_insuffisant')
+    schema(desk)
+    regles = _regles(desk) if regles is None else regles
+    propre = client is None
+    client = client or ouvrir(desk)
+    try:
+        actif, existant, script = _preparer(desk, client, regles, absence, effacer_absence)
+        if empreinte and empreinte != empreinte_script(existant):
+            raise Stop('sieve_modifie_entre_temps')
         ok, motif = client.verifier(script)
         if not ok:
             raise Stop('sieve_script_refuse:%s' % motif[:300])
@@ -375,12 +467,73 @@ def appliquer(desk, acteur, regles=None, absence=None, client=None, effacer_abse
         client.ecrire(nom, script)
         if not actif:
             client.activer(nom)
-        desk.setting('sieve56127:regles', list(regles))
+        _verifier_ecrit(client, nom, script, existant, actif)
+        desk.setting('sieve56127:regles' + _suffixe(desk), list(regles))
         desk.audit('sieve56127_ecrit', {'script': nom, 'regles': len(regles), 'absence': bool(absence)})
         return {'ok': True, 'script': nom, 'message': 'Règles enregistrées sur le serveur (script « %s »).' % nom}
     finally:
         if propre:
             client.fermer()
+
+
+def _verifier_ecrit(client, nom, script, existant, actif):
+    """Relit le script écrit et contrôle qu'il est actif ; sinon remet la version précédente (ou désactive le nouveau script)."""
+    try:
+        relu = client.lire(nom)
+        bon = empreinte_script(relu) == empreinte_script(script) and any(x['nom'] == nom and x['actif'] for x in client.lister())
+    except (Stop, OSError):
+        bon = False
+    if bon:
+        return
+    try:
+        if existant:
+            client.ecrire(nom, existant)
+            client.activer(actif or nom)
+        else:
+            client.activer('')   # SETACTIVE "" : aucun script actif, comme avant
+    except (Stop, OSError):
+        pass
+    raise Stop('sieve_verification_echouee')
+
+
+def ordonner(desk, acteur, ordre, client=None, empreinte=None):
+    """5.6.129 : règles ordonnées — ``ordre`` = nouvelle position de chaque règle (permutation des indices actuels)."""
+    regles = _regles(desk)
+    try:
+        ordre = [int(x) for x in ordre]
+    except (TypeError, ValueError):
+        raise Stop('regle_invalide') from None
+    if sorted(ordre) != list(range(len(regles))):
+        raise Stop('regle_inconnue')
+    recu = appliquer(desk, acteur, regles=[regles[i] for i in ordre], client=client, empreinte=empreinte)
+    return dict(recu, message='Ordre des règles enregistré sur le serveur.')
+
+
+def retirer_regle(desk, acteur, index, client=None, empreinte=None):
+    regles = _regles(desk)
+    try:
+        index = int(index)
+    except (TypeError, ValueError):
+        raise Stop('regle_inconnue') from None
+    if not 0 <= index < len(regles):
+        raise Stop('regle_inconnue')
+    recu = appliquer(desk, acteur, regles=regles[:index] + regles[index + 1:], client=client, empreinte=empreinte)
+    return dict(recu, message='Règle retirée du serveur.')
+
+
+def regle_du_formulaire(data):
+    """Règle reçue de l'écran : une ou deux conditions (``champ``/``contient``, ``champ2``/``contient2``), mode « toutes » ou « une »."""
+    regle = {k: data.get(k) for k in ('action', 'cible', 'confirme', 'drapeau')}
+    conditions = [{'champ': data.get('champ'), 'contient': data.get('contient')}]
+    if str(data.get('contient2') or '').strip():
+        conditions.append({'champ': data.get('champ2'), 'contient': data.get('contient2')})
+    if isinstance(data.get('conditions'), list):
+        conditions = data['conditions']
+    if len(conditions) == 1:
+        regle.update(conditions[0])
+    else:
+        regle.update(conditions=conditions, mode='une' if data.get('mode') == 'une' else 'toutes')
+    return {k: v for k, v in regle.items() if v not in (None, '')}
 
 
 def valider_absence(data, aujourdhui=None):
@@ -513,20 +666,55 @@ def _fr(iso):
         return iso
 
 
-def section_html(desk, prefix, role):
-    if role not in ROLES:
-        return ''
-    a = _absence_courante(desk)
-    schema(desk)
-    locale = desk.db.execute("SELECT * FROM sieve56127_absences WHERE compte=? AND etat='locale'", (compte(desk),)).fetchone()
+def _vues_des_comptes(desk):
+    """5.6.129 (lot B, étape 5) : (identifiant, libellé, vue) de chaque compte inscrit ; un seul compte : le bureau seul."""
+    try:
+        from . import comptes56129 as C
+        lignes = [c for c in C.comptes(desk, migration_automatique=False) if c['actif'] or c['historique']]
+        if len(lignes) > 1:
+            return [(c['id'], c['libelle'], C.vue(desk, c['id'], lecture=True)) for c in lignes]
+    except Exception:   # noqa: BLE001 — registre illisible : la section du compte du cabinet reste entière
+        pass
+    return [('', '', desk)]
+
+
+def _etat_du_compte(vue):
+    """Absence en place et règles d'un compte (lecture locale seulement, aucune connexion au serveur)."""
+    a = _absence_courante(vue)
+    locale = vue.db.execute("SELECT * FROM sieve56127_absences WHERE compte=? AND etat='locale'", (compte(vue),)).fetchone()
     absence = ('<p><strong>Absence en place sur le serveur</strong> du %s au %s : « %s ». <button type="button" class="ax-btn ghost" '
                'data-sieve127="retirer_absence">Retirer</button></p>' % (e(_fr(a['debut'])), e(_fr(a['fin'])), e(a['objet']))) if a else ''
-    regles = ''.join('<li>%s contient « %s » → %s %s</li>' % (e(r.get('champ', '')), e(r.get('contient', '')), e(r.get('action', '')), e(r.get('cible', '')))
-                     for r in _regles(desk)) or '<li class="ax-muted">Aucune règle enregistrée par AxiorHub.</li>'
     if locale:
         absence += ('<p><strong>Absence confiée à AxiorHub</strong> du %s au %s : « %s » — votre serveur ne permet pas de l’installer ; '
                     'AxiorHub répond tant qu’il tourne (poste éteint ou AxiorHub fermé : pas de réponse). <button type="button" class="ax-btn ghost" '
                     'data-sieve127="retirer_absence">Retirer</button></p>' % (e(_fr(locale['debut'])), e(_fr(locale['fin'])), e(locale['objet'])))
+    regles = _regles(vue)
+    items = []
+    for i, r in enumerate(regles):
+        conds = ' %s ' % ('ou' if r.get('mode') == 'une' else 'et')
+        texte = conds.join('%s %s « %s »' % (e(c.get('champ', '')), 'dépasse (Ko)' if c.get('champ') == 'taille' else 'contient', e(str(c.get('contient', ''))))
+                           for c in conditions_de(r))
+        gestes = ('<button type="button" class="ax-btn ghost" data-sieve129="monter" data-index="%d" title="Monter cette règle (elle s’applique '
+                  'avant les suivantes)" aria-label="Monter la règle %d">↑</button>' % (i, i + 1) if i else '')
+        gestes += ('<button type="button" class="ax-btn ghost" data-sieve129="retirer" data-index="%d" aria-label="Retirer la règle %d">✕</button>' % (i, i + 1))
+        items.append('<li>%d. %s → %s %s%s %s</li>' % (i + 1, texte, e(r.get('action', '')), e(r.get('drapeau', '') if r.get('action') == 'marquer' else ''),
+                                                      e(r.get('cible', '')), gestes))
+    return absence, ''.join(items) or '<li class="ax-muted">Aucune règle enregistrée par AxiorHub.</li>'
+
+
+def section_html(desk, prefix, role):
+    if role not in ROLES:
+        return ''
+    schema(desk)
+    comptes_ = _vues_des_comptes(desk)
+    blocs, choix = [], ''
+    for n, (cid, libelle, vue) in enumerate(comptes_):
+        absence_c, regles_c = _etat_du_compte(vue)
+        blocs.append('<div data-sieve129-pour="%s"%s>%s<details><summary>Règles de tri (dans l’ordre où le serveur les applique)</summary>'
+                     '<ol class="sv129-regles">%s</ol></details></div>' % (e(cid, quote=True), ' hidden' if n else '', absence_c, regles_c))
+    if len(comptes_) > 1:
+        choix = ('<p><label>Compte <select data-sieve129-compte aria-label="Compte dont on règle le serveur">%s</select></label></p>' %
+                 ''.join('<option value="%s">%s</option>' % (e(cid, quote=True), e(libelle)) for cid, libelle, _v in comptes_))
     admin = ('<details><summary>Mode texte (administrateur)</summary><p>Le script est vérifié par le serveur avant d’être enregistré ; '
              'la version précédente est gardée.</p><form data-sieve127-texte><p><label>Script <input name="nom" value="axiorhub" maxlength="64"></label></p>'
              '<textarea name="script" aria-label="Texte du script Sieve" rows="10" cols="80" spellcheck="false"></textarea><p><button type="button" class="ax-btn ghost" data-sieve127="charger">'
@@ -536,7 +724,7 @@ def section_html(desk, prefix, role):
             'Si votre serveur ne propose pas Sieve, AxiorHub envoie lui-même le message d’absence tant qu’il tourne (seule exception à la '
             'règle « AxiorHub n’envoie jamais seul », décidée par le cabinet) ; c’est alors dit ici. '
             'Jamais de réponse aux listes de diffusion, aux réponses automatiques ni aux adresses « noreply ». Le serveur vérifie chaque script '
-            'avant son enregistrement ; vos autres règles sont conservées.</p>%s'
+            'avant son enregistrement ; vos autres règles sont conservées.</p>%s%s'
             '<details><summary>Programmer un message d’absence</summary><form data-sieve127-absence>'
             '<p><label>Du <input type="date" name="debut" required></label> <label>au <input type="date" name="fin" required></label></p>'
             '<p><label>Objet <input name="objet" maxlength="200" required value="Absence du cabinet"></label></p>'
@@ -544,21 +732,30 @@ def section_html(desk, prefix, role):
             '<p><label>Une réponse par correspondant tous les <input type="number" name="jours" min="1" max="30" value="7"> jours</label> '
             '<label><input type="checkbox" name="contacts_seuls" value="on"> Seulement les contacts connus des dossiers</label></p>'
             '<p><button type="submit" class="ax-btn">Mettre en place sur le serveur</button></p></form></details>'
-            '<details><summary>Règles de tri</summary><ul>%s</ul><form data-sieve127-regle><p>Si <select name="champ" aria-label="Partie du courriel examinée"><option value="expediteur">l’expéditeur'
-            '</option><option value="objet">l’objet</option><option value="destinataire">le destinataire</option></select> contient '
-            '<input name="contient" maxlength="200" required> alors <select name="action" aria-label="Ce que fait la règle"><option value="ranger">ranger dans le dossier</option>'
-            '<option value="marquer">marquer pour suivi</option><option value="rediriger">rediriger vers</option></select> '
+            '<details><summary>Ajouter une règle de tri</summary><form data-sieve127-regle><p>Si <select name="champ" aria-label="Partie du courriel examinée">%s</select> '
+            '<input name="contient" maxlength="200" required aria-label="Valeur cherchée (ou taille en Ko)"></p>'
+            '<p><select name="mode" aria-label="Combinaison des conditions"><option value="toutes">et</option><option value="une">ou</option></select> '
+            '<select name="champ2" aria-label="Seconde condition (facultative)">%s</select> <input name="contient2" maxlength="200" '
+            'aria-label="Valeur de la seconde condition (facultative)" placeholder="facultatif"></p>'
+            '<p>alors <select name="action" aria-label="Ce que fait la règle"><option value="ranger">ranger dans le dossier</option>'
+            '<option value="marquer">marquer</option><option value="rediriger">rediriger vers</option></select> '
+            '<select name="drapeau" aria-label="Marque posée"><option value="suivi">pour suivi</option><option value="lu">comme lu</option>'
+            '<option value="important">comme important</option></select> '
             '<input name="cible" maxlength="200" placeholder="dossier ou adresse"> <label><input type="checkbox" name="confirme" value="on"> '
-            'je confirme la redirection hors du cabinet</label> <button type="submit" class="ax-btn ghost">Ajouter</button></p></form></details>%s'
+            'je confirme la redirection hors du cabinet</label> <button type="submit" class="ax-btn ghost">Voir les changements</button></p>'
+            '<div data-sieve129-apercu hidden><pre class="sv129-diff"></pre><p><button type="button" class="ax-btn" data-sieve129="confirmer">'
+            'Confirmer et écrire sur le serveur</button> <button type="button" class="ax-btn ghost" data-sieve129="annuler">Annuler</button></p></div>'
+            '</form></details>%s'
             '<p role="status" data-sieve127-statut></p></section><script defer src="%s/static/v56127-sieve.js"></script>') % (
-        absence, regles, admin, e(prefix, quote=True))
+        choix, ''.join(blocs), ''.join('<option value="%s">%s</option>' % x for x in OPTIONS_CHAMP),
+        ''.join('<option value="%s">%s</option>' % x for x in OPTIONS_CHAMP), admin, e(prefix, quote=True))
 
 
 # ---------------------------------------------------------------------------------------------------------------- API
 PREFIXE = 'm56127/sieve/'
 ROUTES_GET = ('script',)
 REPLI_LOCAL = ('sieve_absent', 'sieve_vacation_absente')
-ROUTES_POST = ('absence', 'retirer_absence', 'regle', 'texte')
+ROUTES_POST = ('absence', 'retirer_absence', 'regle', 'texte', 'apercu', 'regles/ordre', 'regles/retirer')   # 5.6.129 : aperçu, ordre, retrait
 STATUTS = {'introuvable': '404 Not Found', 'role_insuffisant': '403 Forbidden', 'origine_ou_csrf_refuse': '403 Forbidden',
            'sieve_absent': '409 Conflict', 'sieve_tls_absent': '409 Conflict', 'sieve_vacation_absente': '409 Conflict'}
 
@@ -599,6 +796,9 @@ def api(env, desk, auth, prefix, name, args, method):
             raise Stop('introuvable')
         route = name.split('?', 1)[0][len(PREFIXE):]
         acteur = (owner, role)
+        if args.get('compte'):   # 5.6.129 (lot B, étape 5) : règles et absence du compte choisi
+            from .comptes56129 import vue_demandee
+            desk = vue_demandee(desk, args.get('compte'))
         if route == 'script':
             return _out(script_actif(desk, acteur))
         from .web440 import check_post
@@ -618,9 +818,17 @@ def api(env, desk, auth, prefix, name, args, method):
             return _out(retirer_absence(desk, acteur))
         if route == 'texte':
             return _out(ecrire_texte(desk, acteur, str(data.get('nom') or ''), str(data.get('script') or '').replace('\r\n', '\n').replace('\n', '\r\n')))
-        regle = {k: data.get(k) for k in ('champ', 'contient', 'action', 'cible', 'confirme')}
+        empreinte = str(data.get('empreinte') or '') or None
+        if route == 'regles/ordre':
+            return _out(ordonner(desk, acteur, data.get('ordre') if isinstance(data.get('ordre'), list) else str(data.get('ordre') or '').split(','),
+                                 empreinte=empreinte))
+        if route == 'regles/retirer':
+            return _out(retirer_regle(desk, acteur, data.get('index'), empreinte=empreinte))
+        regle = regle_du_formulaire(data)
         regle_sieve(regle)                       # refus clair avant toute connexion
-        return _out(appliquer(desk, acteur, regles=_regles(desk) + [regle]))
+        if route == 'apercu':
+            return _out(apercu(desk, acteur, regles=_regles(desk) + [regle]))
+        return _out(appliquer(desk, acteur, regles=_regles(desk) + [regle], empreinte=empreinte))
     except Stop as ex:
         brut = str(ex)
         code, _, detail = brut.partition(':')

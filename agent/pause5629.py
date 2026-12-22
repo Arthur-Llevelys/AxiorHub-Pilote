@@ -60,6 +60,15 @@ def blocked_for_config(config, mid=''):
             return 'automatismes_en_pause'
         if str(mid or '') in (values.get(PAUSE_KEY, {}) or {}):
             return 'dossier_en_pause'
+        if config.get('compte56129'):   # 5.6.129 (lot B, étape 5) : IA désactivée (ou compte suspendu) pour ce compte, relu avant chaque appel
+            try:
+                ligne = db.execute('SELECT ia, actif FROM comptes56129 WHERE id=?', (str(config['compte56129']),)).fetchone()
+            except sqlite3.Error:
+                ligne = None
+            if not ligne:
+                return 'compte_inconnu'
+            if not ligne[0]:
+                return 'ia_desactivee_pour_ce_compte'
         # 5.6.89 : politique fraîche, avant calcul et effet. Hors d'un travail, seule une dérogation couvrant les automatismes laisse passer.
         schedule = horaires_ia5689.code_horaire(db, matter=str(mid or (job or {}).get('matter') or ''), automatic=bool(job.get('automatic')) if job else True)
     except (sqlite3.Error, ValueError, TypeError):

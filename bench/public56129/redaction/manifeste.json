@@ -1,0 +1,28 @@
+{
+ "fichiers": {
+  "citations-verifiees.json": "7d76fa932f10ab0394c900fba071167d37f7e3c761d56467845188306edacce8",
+  "grille.json": "879dd84e7109a1640fde7155603cda979023e0cad9b6e571783d484cb8aec910",
+  "grille.md": "ddf66a9356ffe59f8a7ecf03633979789e197c220c11b4b431c13f073757ac04",
+  "references/RDR-DE-01.md": "a1eca39ed447b9a06d72ecd88af2dfb9c6b3f50448b1f06b1e20c065cc92abe1",
+  "references/RDR-EN-01.md": "a353e3ced7f123c473c65f172f3dbed9586d6fc1badfeaf5ae954fc1b934afbd",
+  "references/RDR-ES-01.md": "225ab0dc7ebfda45a772977fd7bbfcd344f6edcbf0c93f5bcf7c2c20baf1bf70",
+  "references/RDR-FR-01.md": "cab31ae8a23b314092ba5d58dbff897133e1573b42e517b9d8a98454ba29d265",
+  "references/RDR-FR-02.md": "6e09fc5cc63d8d275d07a9a2c305fd36236035b1000ea8742e7f35ff09bc9529",
+  "references/RDR-FR-03.md": "ccf1258200c64351eddc0d408b72982bd8256ac0a0bb1561bf1e3e250edac332",
+  "references/RDR-FR-04.md": "0a1a21168d961ed2cf060b0ceb5f955a5a477e22c9ed6af43fb8612c205d72b9",
+  "references/RDR-FR-05.md": "590adf1e360e9f4d280aa0757f1dbc0eaf0a19dc6da972fbdf052ea8c0265968",
+  "references/RDR-FR-06.md": "66f72eeb2a20a6f13252c530f749d7c0ae497014641026106fdad9f4217d45f5",
+  "references/RDV-DE-01.md": "403dfaf94e8374845829063e619bdfa2ff4b77ceebb5dd4c2282608a9f6080bc",
+  "references/RDV-EN-01.md": "f78d529ddaf2eac9b4c569c3b8a2a76db5b68a1273756a36a0844d6ea914da98",
+  "references/RDV-ES-01.md": "d846b51c19a21cf8838506cdc4b491ac2435fb45972733acba346ad5228b456b",
+  "references/RDV-FR-01.md": "da34ef0731af188ae0219cfd8b530763c7c2ccbd44feb17b35bafe31576e71c9",
+  "references/RDV-FR-02.md": "b325ee24f2e9efc4786d17fdbe1e75c3b2c0a724abb5c3d6d15b1d710555d7e7",
+  "references/RDV-FR-03.md": "b7ee47eb07782c47ec2008380661098ff382b78784fe1194bf28e68edf2ce1e4",
+  "references/RDV-FR-04.md": "bbe14f2aa132c8a24cca60e4b598f4a95098af26a9acf54804e6bbacef97890d",
+  "references/RDV-FR-05.md": "6137256791b6e17767ff1b7e1568f2b6398f70265de6478a8d0eb334de37ee59",
+  "references/RDV-FR-06.md": "3ac92cab96dad7f5e3de7f3788fcad528e4a0bbdfaed5b4a9a4088a8a4fbb765",
+  "reglage.json": "a74b7901f95d09a3bb3bc7c54f88f774ff837905dd808a3b5c42de6c71fb745d",
+  "verification.json": "610f66b2e5ce023ff748a56b8acc11dc8a7c61863f9da74c01c8d2591d6fcf17"
+ },
+ "version": 1
+}

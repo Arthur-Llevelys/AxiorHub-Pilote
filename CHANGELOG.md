@@ -3,6 +3,31 @@
 AxiorHub — créé par Timo RAINIO. Les notes détaillées des versions antérieures à la publication ouverte ne sont pas
 reprises ici ; seules les grandes étapes le sont.
 
+## 5.6.129 — Messagerie multicomptes, postes reliés en un geste, serveur minimal, déontologie et preuves publiques, intégrations
+
+- Messagerie multicomptes (lot B, dans l'ordre du dossier technique) : registre des comptes en façade, compte historique inscrit sous son
+  identifiant exact (essai à blanc, copie de sécurité, inventaire de 26 tables, retour arrière) ; comptes IMAP/SMTP ajoutés (secret au
+  coffre), relève par compte isolée ; envoi depuis le compte qui a reçu (vue du bureau par compte, identité confirmée = enveloppe, alias à
+  confirmer, aucune fuite de CCI, jamais de second envoi) ; interface (sélecteur des comptes, boîte unifiée avec badge, compte de chaque
+  appel dans l'adresse et garde centrale, identité de réponse, plein écran selon les réglages, alias depuis la carte Comptes) ; Sieve par
+  compte (conditions multiples, taille, drapeaux, ordre, extensions annoncées, aperçu et empreinte, vérification après écriture et retour
+  arrière) ; OpenPGP/MIME par GnuPG ; IA par compte ; recette de bout en bout B1-B7 et M1 (docs/RECETTE-MESSAGERIE-MULTICOMPTES.md).
+- Configuration intelligente, reliquats (lot A2) : pack Canada hors Québec, identifiants canadiens dans le profil Québec/Canada, papier du
+  cabinet (logo, signature), barème relevé dans devis et conventions.
+- Postes reliés (lot PO) : invitation en un geste (code, lien, QR), mots de vérification des deux côtés, découverte locale désactivable,
+  Tailscale guidé ; la version poste n'est plus présentée comme un essai.
+- Serveur minimal (lot SV) : deploy/minimal56129 (AxiorHub + Caddy, options Nextcloud et OnlyOffice), installateur en une commande avec
+  contrôle préalable (agent/preflight56129), sauvegarde de nuit ; docs/SERVEUR-MINIMAL.md.
+- README recentré (lot RM, mention « VERSION EXPERIMENTALE » gardée), docs/MATURITE.md ; surface (lot RC) : liste proposée des fonctions
+  peu utilisées ou fragiles, couverture du cœur par parcours et essais.
+- Preuves publiques (lot PR) : docs/SECURITE.md, docs/CAHIER-AUDIT.md, banc public et rédaction de l'IA locale (lot QR, 18 cas fictifs,
+  grille, références, séparation réglage/vérification), avis anonymes avec accord exprès.
+- Déontologie (lot DE) : rubrique « Déontologie et sécurité » (FR, DE, ES, CA, Angleterre et pays de Galles), contrat de sous-traitance
+  art. 28 RGPD et variante § 43e BRAO.
+- Intégrations (lot IN) : export CSV et import en deux temps ; IA juridiques du cabinet activées service par service (D3).
+- Réseaux du cabinet (lot CS) : LinkedIn, Google Business Profile, Facebook ; publications validées une à une parties à l'heure choisie
+  (D2, nouvelle exception à « rien n'est envoyé sans geste »).
+
 ## 5.6.128 — Configuration intelligente, citations et chiffres vérifiés, grille de preuve, journal scellé, registres, traduction des courriels
 
 - Configuration intelligente (lot A) : en tête de Paramètres › Démarrage, identité saisie, documents déposés et lus sur le poste (jamais

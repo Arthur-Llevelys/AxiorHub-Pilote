@@ -479,6 +479,9 @@ def garde_envoi(desk, acteur, cfg, data):
     if not masques(desk, acteur):
         return
     cfg = cfg or desk.c['mail']
+    if str(data.get('compte') or '').strip():   # 5.6.129 (lot B, étape 3) : brouillon d'un compte ajouté, relu dans SES Brouillons
+        from .comptes56129 import vue
+        cfg = vue(desk, data.get('compte')).c['mail']
     uid, validite = str(data.get('uid') or ''), str(data.get('uidvalidity') or '')
     if not re.fullmatch(r'\d{1,12}', uid):
         return                                # jeton inconnu ou UID mal formé : refusé par la couche d'envoi elle-même (aucune lecture)

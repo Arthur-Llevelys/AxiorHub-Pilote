@@ -213,6 +213,30 @@ def allowed(role, method, path, action=''):
     if api.startswith('m56111/portail/'):   # 5.6.111 (lot P) : envoi préparé sur un portail (préparer, nouveau code, annuler : trois rôles ; confirmer, transmis, accusé, ouvrir : avocat et administrateur ; capacité : administrateur ; dossier, envoi et droits relus par le service)
         from .envoi_portail56111 import allowed as allowed56111p
         return allowed56111p(role, method, api)
+    if api.startswith('m56129/deontologie/'):   # 5.6.129 (lot DE2) : contrat de sous-traitance (administrateur)
+        from .deontologie56129 import allowed as allowed56129d
+        return allowed56129d(role, method, api)
+    if api.startswith('m56129/integrations/'):   # 5.6.129 (lot IN) : intégrations
+        from .integrations56129 import allowed as allowed56129i
+        return allowed56129i(role, method, api)
+    if api.startswith('m56129/reseaux/'):   # 5.6.129 (lot CS) : réseaux du cabinet
+        from .reseaux56129 import allowed as allowed56129r
+        return allowed56129r(role, method, api)
+    if api.startswith('m56129/avis/'):   # 5.6.129 (PR4) : avis anonymes
+        from .avis56129 import allowed as allowed56129a
+        return allowed56129a(role, method, api)
+    if api.startswith('m56129/postes/'):   # 5.6.129 (lot PO) : postes reliés (administrateur)
+        from .postes56129 import allowed as allowed56129po
+        return allowed56129po(role, method, api)
+    if api.startswith('m56129/preflight/'):   # 5.6.129 (lot SV2) : rapport du contrôle préalable (administrateur, lecture)
+        from .preflight56129 import allowed as allowed56129pf
+        return allowed56129pf(role, method, api)
+    if api.startswith('m56129/pgp/'):   # 5.6.129 (lot B, étape 5) : clés OpenPGP (importer, valider : avocat et administrateur ; clé privée : administrateur)
+        from .pgp56129 import allowed as allowed56129p
+        return allowed56129p(role, method, api)
+    if api.startswith('m56129/comptes/'):   # 5.6.129 (lot B, étape 1) : migration des comptes (administrateur) ; préférences de rédaction (trois rôles)
+        from .comptes56129 import allowed as allowed56129c
+        return allowed56129c(role, method, api)
     if api.startswith('m56128/configuration/'):   # 5.6.128 (lot A) : configuration intelligente (avocat, administrateur)
         from .configuration56128 import allowed as allowed56128c
         return allowed56128c(role, method, api)

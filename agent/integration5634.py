@@ -205,7 +205,7 @@ def workstation(headers=None):
     return bool(isinstance(auth, dict) and auth.get('poste')) or bool(os.environ.get('AXIORHUB_POSTE_HOME'))
 
 
-DISCLAIMER = 'Mode découverte : AxiorHub est installé sur un poste de travail (Windows 11 ou Ubuntu). Cette configuration sert uniquement aux tests et à la découverte de l’application : AxiorHub n’est joignable que depuis cet ordinateur, s’arrête quand il est éteint, et les échanges locaux ne sont pas chiffrés (HTTP). Pour le travail du cabinet, installez la version serveur (Linux, HTTPS), plus sûre : sauvegardes, accès depuis tous les postes, chiffrement.'
+DISCLAIMER = 'Mode découverte : AxiorHub est installé sur un poste de travail (Windows 11 ou Ubuntu) et relié à l’application Nextcloud : AxiorHub n’est joignable que depuis cet ordinateur, s’arrête quand il est éteint, et les échanges locaux ne sont pas chiffrés (HTTP). L’application Nextcloud demande la version serveur (Linux, HTTPS) ; le poste lui-même est une version complète pour le travail du cabinet, seul ou relié aux autres postes (réseau local ou Tailscale).'   # 5.6.129 (lot PO3) : le poste n’est plus présenté comme un essai
 
 
 def loopback(headers=None):

@@ -39,7 +39,7 @@ PHRASE_MIN = 12
 MAX_DEPOT = 20_000_000
 AAD = b'axiorhub-reglages-56128'
 TECHNIQUES = re.compile(r'(checkpoint|:travail$|:dernier$|:cache|heartbeat|session|:verrou|:jeton|csrf|:etat_job|_ops$)', re.I)
-NE_JAMAIS = ('comptes et accès (sessions, jetons, mots de passe des comptes)', 'configuration propre au poste (chemins, ports, adresses)',
+NE_JAMAIS = ('clé du journal local (conservée sur le poste)', 'comptes et accès (sessions, jetons, mots de passe des comptes)', 'configuration propre au poste (chemins, ports, adresses)',
              'registre des dossiers (reconstruit depuis Nextcloud au premier relevé)')
 MESSAGES = {'phrase_trop_courte': 'Phrase de passe trop courte : %d caractères au moins.' % PHRASE_MIN,
             'phrase_differente': 'Les deux saisies de la phrase de passe diffèrent.',
@@ -50,6 +50,8 @@ MESSAGES = {'phrase_trop_courte': 'Phrase de passe trop courte : %d caractères 
             'version_incompatible': 'Export d’un format inconnu de cette version : mettez AxiorHub à jour avant d’importer.',
             'confirmation_requise': 'Cochez la confirmation après avoir relu l’aperçu.',
             'apercu_perime': 'L’archive ou la phrase a changé depuis l’aperçu : relancez l’aperçu.',
+            'sauvegarde_import_invalide': 'La copie de sécurité a échoué au contrôle. Import annulé avant écriture.',
+            'conflit_import': 'Conflit de données ou de schéma. Import annulé, aucune ligne modifiée. Vérifiez les clés et les contraintes.',
             'mode_invalide': 'Choisissez « fusionner » ou « remplacer ».', 'role_insuffisant': 'Réservé à l’administrateur.',
             'introuvable': 'Action inconnue.', 'import_en_cours': 'Un import est déjà en cours.'}
 
@@ -229,7 +231,12 @@ def _lire(desk, nom, phrase=''):
         if str(manifeste.get('format')) != str(FORMAT_EXPORT):
             raise Stop('version_incompatible')
         noms = set(z.namelist())
-        tables = json.loads(z.read('reglages/tables.json')) if 'reglages/tables.json' in noms else {}
+        # Les exports ordinaires sans réglages n'ont pas de tables.json.
+        from .export5688 import tables_exportees
+        connues = {'%s/%s.json' % (dom, nom_table): t for dom, nom_table, t, base, _ in tables_exportees() if base == 'desk.sqlite3'}
+        tables = json.loads(z.read('reglages/tables.json')) if 'reglages/tables.json' in noms else connues
+        if not isinstance(tables, dict) or any(t != connues.get(fichier) for fichier, t in tables.items() if fichier in noms):
+            raise Stop('version_incompatible')
         regl = json.loads(z.read('reglages/reglages.json')) if 'reglages/reglages.json' in noms else {}
         secrets, etat_secrets = {}, 'absents'
         if 'reglages/secrets.chiffres' in noms:
@@ -240,7 +247,10 @@ def _lire(desk, nom, phrase=''):
         donnees = {}
         for fichier, table in tables.items():
             if fichier in noms:
-                donnees[table] = json.loads(z.read(fichier))
+                lignes = json.loads(z.read(fichier))
+                if not isinstance(lignes, list) or not all(isinstance(ligne, dict) for ligne in lignes):
+                    raise Stop('archive_invalide')
+                donnees[table] = lignes
     empreinte = hashlib.sha256((hashlib.sha256(p.read_bytes()).hexdigest() + '|' + hashlib.sha256(str(phrase).encode()).hexdigest()).encode()).hexdigest()
     return {'manifeste': manifeste, 'tables': donnees, 'reglages': regl, 'secrets': secrets, 'etat_secrets': etat_secrets, 'empreinte': empreinte,
             'fichiers_sans_table': sorted(f for f in noms if f.endswith('.json') and f.split('/')[0] not in ('reglages', 'dictionnaire', 'rapports')
@@ -310,7 +320,7 @@ def apercu(desk, nom, phrase=''):
             regl['identiques'] += 1
         else:
             regl['remplacer'] += 1
-    secrets = {'etat': lu['etat_secrets'], 'nombre': len([k for k in lu['secrets'] if not k.startswith('reglage:')])}
+    secrets = {'etat': lu['etat_secrets'], 'nombre': len([k for k in lu['secrets'] if not k.startswith(('reglage:', 'fichier:'))])}
     return {'archive': PurePosixPath(nom).name, 'cree': lu['manifeste'].get('cree'), 'version': lu['manifeste'].get('version'),
             'tables': tables, 'tables_refusees': refusees, 'reglages': regl, 'secrets': secrets, 'jamais': list(NE_JAMAIS),
             'empreinte': lu['empreinte'], 'total_ajouter': sum(t['ajouter'] for t in tables), 'total_remplacer': sum(t['remplacer'] for t in tables)}
@@ -333,28 +343,55 @@ def importer(desk, owner, nom, mode, phrase, confirmation, empreinte):
     lu = _lire(desk, nom, phrase)
     if str(empreinte or '') != lu['empreinte']:
         raise Stop('apercu_perime')
-    copie = dossier(desk) / ('avant-import-%s.sqlite3' % desk.now()[:19].replace(':', '-'))
-    copie_sqlite(Path(desk.c['state_dir']) / 'desk.sqlite3', copie)
-    os.chmod(copie, 0o600)
+    copie = dossier(desk) / ('avant-import-%s-%s.sqlite3' % (desk.now()[:19].replace(':', '-'), uuid.uuid4().hex))
     permises = {t for _d, _n, t, _b, _f in tables_exportees()}
-    rapport = {'tables': {}, 'reglages': {'ajoutes': 0, 'remplaces': 0, 'conserves': 0, 'a_ressaisir': 0}, 'secrets': {'ecrits': 0, 'conserves': 0},
+    rapport = {'tables': {}, 'reglages': {'ajoutes': 0, 'remplaces': 0, 'conserves': 0, 'a_ressaisir': 0},
+               'secrets': {'ecrits': 0, 'conserves': 0, 'echecs': 0},
                'copie_de_securite': copie.name, 'mode': mode}
     if desk.db.in_transaction:
         desk.db.commit()
     desk.db.execute('BEGIN IMMEDIATE')
     try:
+        # Pas d'écriture concurrente entre l'instantané SQLite et la fusion.
+        try:
+            if not copie_sqlite(Path(desk.c['state_dir']) / 'desk.sqlite3', copie):
+                raise Stop('sauvegarde_import_invalide')
+            os.chmod(copie, 0o600)
+        except (OSError, sqlite3.Error):
+            raise Stop('sauvegarde_import_invalide') from None
         for table, lignes in sorted(lu['tables'].items()):
             if table not in permises or not isinstance(lignes, list):
                 continue
-            _resume, plan = _plan_table(desk.db, table, lignes)
+            resume, plan = _plan_table(desk.db, table, lignes)
+            if resume['absente'] and lignes:
+                rapport.setdefault('tables_absentes', {})[table] = len(lignes)
+                continue
+            if not plan:
+                rapport['tables'][table] = {'ajoutees': 0, 'remplacees': 0, 'conservees': 0}
+                continue
+            _, cles = _structure(desk.db, table)
+            cible_sql = '"' + table.replace('"', '""') + '"'
             r = {'ajoutees': 0, 'remplacees': 0, 'conservees': 0}
             for action, valeurs in plan:
                 if action == 'remplacer' and mode == 'fusionner':
                     r['conservees'] += 1
                     continue
-                cols = list(valeurs)
-                desk.db.execute('INSERT OR %s INTO "%s"(%s) VALUES(%s)' % ('REPLACE' if action == 'remplacer' else 'IGNORE', table.replace('"', '""'),
-                                ','.join('"%s"' % c for c in cols), ','.join('?' * len(cols))), [valeurs[c] for c in cols])
+                if not valeurs:
+                    raise Stop('conflit_import')
+                # REPLACE efface puis réinsère et peut supprimer une autre ligne sur conflit UNIQUE.
+                # Ne mettre à jour que les champs fournis. Une contrainte refusée annule la transaction.
+                if action == 'remplacer':
+                    modifier = [c for c in valeurs if c not in cles]
+                    affectations = ','.join('"%s"=?' % c.replace('"', '""') for c in modifier)
+                    ou = ' AND '.join('"%s"=?' % c.replace('"', '""') for c in cles)
+                    cur = desk.db.execute('UPDATE OR ABORT %s SET %s WHERE %s' % (cible_sql, affectations, ou),
+                                          [valeurs[c] for c in modifier + cles])
+                else:
+                    cols = ','.join('"%s"' % c.replace('"', '""') for c in valeurs)
+                    cur = desk.db.execute('INSERT OR ABORT INTO %s(%s) VALUES(%s)' % (cible_sql, cols, ','.join('?' * len(valeurs))),
+                                          list(valeurs.values()))
+                if cur.rowcount != 1:
+                    raise Stop('conflit_import')
                 r['ajoutees' if action == 'ajouter' else 'remplacees'] += 1
             rapport['tables'][table] = r
         for cle, valeur in lu['reglages'].items():
@@ -377,40 +414,53 @@ def importer(desk, owner, nom, mode, phrase, confirmation, empreinte):
                 rapport['reglages']['remplaces'] += 1
             desk.db.execute('INSERT OR REPLACE INTO settings VALUES (?,?)', (cle, json.dumps(voulu)))
         desk.db.commit()
+    except sqlite3.IntegrityError:
+        if desk.db.in_transaction:
+            desk.db.rollback()
+        raise Stop('conflit_import') from None
     except BaseException:
         if desk.db.in_transaction:
             desk.db.rollback()
         raise
     racine = Path(desk.c['state_dir'])
     for rel, valeur in lu['secrets'].items():
-        if rel.startswith('reglage:') or valeur is None:
+        if rel.startswith('reglage:'):
             continue
         if rel.startswith('fichier:'):
-            cible = racine / PurePosixPath(rel[len('fichier:'):]).name
-            if cible.exists() and mode == 'fusionner':
-                rapport['secrets']['conserves'] += 1
-                continue
-            from .common import private_json
-            private_json(cible, json.loads(valeur))
-            rapport['secrets']['ecrits'] += 1
+            # L'export logique exclut le journal source. Le journal de destination garde
+            # sa propre clé. Sur un poste vierge, desk.audit initialise son propre sceau.
+            rapport['secrets']['conserves'] += 1
             continue
         rel_sur = PurePosixPath(rel)
-        if rel_sur.is_absolute() or '..' in rel_sur.parts or not rel.endswith('.secret'):
+        if valeur is None or rel_sur.is_absolute() or '..' in rel_sur.parts or not rel.endswith('.secret'):
+            rapport['secrets']['echecs'] += 1
             continue
         cible = racine.joinpath(*rel_sur.parts)
         if cible.exists() and mode == 'fusionner':
             rapport['secrets']['conserves'] += 1
             continue
-        vault567.write(cible, valeur)
+        try:
+            vault567.write(cible, valeur)
+        except (OSError, Stop, ValueError):
+            # La transaction SQL a déjà abouti. Ne pas annoncer un échec global, ni exposer le secret.
+            rapport['secrets']['echecs'] += 1
+            continue
         rapport['secrets']['ecrits'] += 1
     rapport['secrets']['etat'] = lu['etat_secrets']
     desk.audit('donnees56128_import', {'archive': PurePosixPath(nom).name, 'mode': mode, 'copie': copie.name, 'par': str(owner)[:80],
-                                       'tables': len(rapport['tables']), 'secrets_ecrits': rapport['secrets']['ecrits']})
+                                       'tables': len(rapport['tables']), 'secrets_ecrits': rapport['secrets']['ecrits'],
+                                       'secrets_en_echec': rapport['secrets']['echecs'], 'tables_absentes': len(rapport.get('tables_absentes', {}))})
     rapport['message'] = ('Import terminé (%s). Copie de sécurité de la base avant import : %s. %d ligne(s) ajoutée(s), %d remplacée(s), %d '
                           'conservée(s) ; %d réglage(s) ajouté(s), %d remplacé(s)%s.') % (
         mode, copie.name, sum(t['ajoutees'] for t in rapport['tables'].values()), sum(t['remplacees'] for t in rapport['tables'].values()),
         sum(t['conservees'] for t in rapport['tables'].values()), rapport['reglages']['ajoutes'], rapport['reglages']['remplaces'],
         ' ; secrets à ressaisir (phrase non donnée)' if lu['etat_secrets'] == 'phrase_absente' else '')
+    if rapport.get('tables_absentes') or rapport['secrets']['echecs']:
+        rapport['message'] = rapport['message'].replace('Import terminé', 'Import partiel', 1)
+    if rapport.get('tables_absentes'):
+        rapport['message'] += ' Tables absentes de la cible : ' + ', '.join(sorted(rapport['tables_absentes'])) + '.'
+    if rapport['secrets']['echecs']:
+        rapport['message'] += ' Base déjà importée. %d secret(s) du coffre à ressaisir. Vérifiez les connexions.' % rapport['secrets']['echecs']
     return rapport
 
 

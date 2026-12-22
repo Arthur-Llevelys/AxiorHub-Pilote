@@ -127,6 +127,35 @@ def page_de(texte, position):
     return page
 
 
+def _nombre_entier(texte, debut, fin):
+    """Refuser une borne qui coupe des chiffres, une décimale ou un groupe de milliers."""
+    if debut >= fin:
+        return False
+    if texte[debut].isdecimal() and debut:
+        gauche = texte[max(0, debut - 2):debut]
+        if gauche[-1].isdecimal() or re.search(r'\d[.,]$', gauche):
+            return False
+        if re.search(r'\d[ \u00a0\u202f]$', gauche) and re.match(r'\d{3}(?!\d)', texte[debut:debut + 4]):
+            return False
+    if texte[fin - 1].isdecimal():
+        droite = texte[fin:fin + 5]
+        if re.match(r'(?:[.,]?\d|[ \u00a0\u202f]\d{3}(?!\d))', droite):
+            return False
+    return True
+
+
+def _occurrence(texte, cible, plie, positions=None):
+    """Poursuivre la recherche si la première occurrence ne contient qu'une partie d'un nombre."""
+    k = plie.find(cible)
+    while k >= 0:
+        dernier = k + len(cible) - 1
+        a, b = (k, dernier + 1) if positions is None else (positions[k], positions[dernier] + 1)
+        if _nombre_entier(texte, a, b):
+            return a, b
+        k = plie.find(cible, k + 1)
+    return None
+
+
 def ancrer_texte(texte, extrait, debut=None, fin=None):
     """Positions ``(debut, fin)`` de l'extrait dans ``texte`` : d'abord aux positions données (si elles y correspondent encore), sinon la
     première occurrence. ``None`` si l'extrait est trop court ou absent."""
@@ -134,13 +163,10 @@ def ancrer_texte(texte, extrait, debut=None, fin=None):
     if len(cible) < MINIMUM:
         return None
     texte = str(texte or '')
-    if isinstance(debut, int) and isinstance(fin, int) and 0 <= debut < fin <= len(texte) and _cible(texte[debut:fin]) == cible:
+    if isinstance(debut, int) and isinstance(fin, int) and 0 <= debut < fin <= len(texte) and _cible(texte[debut:fin]) == cible and _nombre_entier(texte, debut, fin):
         return debut, fin
     plie, positions = normaliser(texte)
-    k = plie.find(cible)
-    if k < 0:
-        return None
-    return positions[k], positions[k + len(cible) - 1] + 1
+    return _occurrence(texte, cible, plie, positions)
 
 
 def empreinte(extrait):

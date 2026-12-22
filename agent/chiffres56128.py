@@ -82,7 +82,10 @@ def quantites(texte):
         u = _sans_accent_txt(re.sub(r'\s+', ' ', m.group('u').casefold()))
         unite = UNITES.get(u, UNITES.get(u.rstrip('s')))
         if unite:
-            out.append({'brut': m.group(0), 'debut': m.start(), 'fin': m.end(), 'valeur': valeur, 'unite': unite})
+            q = {'brut': m.group(0), 'debut': m.start(), 'fin': m.end(), 'valeur': valeur, 'unite': unite}
+            if m.group('p') and en_nombre(m.group('n')) != valeur:
+                q['contradictoire'] = True
+            out.append(q)
     return out
 
 
@@ -124,22 +127,27 @@ def controler(texte, resultats):
     def indice(pos):
         return next((i for i, (a, b) in enumerate(phrases) if a <= pos < b or (i == len(phrases) - 1 and pos >= a)), len(phrases) - 1)
 
+    if not phrases:
+        return []
+    # Une référence distincte ouvre sa propre fenêtre, même si sa source n'a pas été relue.
+    avec_article = {indice(r['debut']) for r in resultats if r.get('type') == 'article'}
     fenetres = {}
     for r in articles:
         i = indice(r['debut'])
-        a, b = phrases[i][0], phrases[min(i + 1, len(phrases) - 1)][1]
+        fin = i if i + 1 in avec_article else min(i + 1, len(phrases) - 1)
+        a, b = phrases[i][0], phrases[fin][1]
         fenetres.setdefault((a, b), []).append(r)
     constats, vus = [], set()
     references = [(r['debut'], r['fin']) for r in resultats]
     for (a, b), refs in sorted(fenetres.items()):
         connues = set()
         for r in refs:
-            connues |= {canon(q['valeur'], q['unite']) for q in quantites(r['texte_article'])}
+            connues |= {canon(q['valeur'], q['unite']) for q in quantites(r['texte_article']) if not q.get('contradictoire')}
         for q in quantites(texte[a:b]):
             debut = a + q['debut']
             if any(d <= debut < f for d, f in references):            # un numéro d'article n'est pas une quantité
                 continue
-            if canon(q['valeur'], q['unite']) in connues:
+            if not q.get('contradictoire') and canon(q['valeur'], q['unite']) in connues:
                 continue
             ref = min(refs, key=lambda r: abs(r['debut'] - debut))
             cle = (debut, ref['cle'])
@@ -147,6 +155,10 @@ def controler(texte, resultats):
                 continue
             vus.add(cle)
             chiffre = re.sub(r'\s+', ' ', q['brut']).strip()
+            if q.get('contradictoire'):
+                constats.append({'reference': ref['brut'], 'chiffre': chiffre, 'date_utile': ref['date_utile'], 'position': debut,
+                                 'message': '[à vérifier] indication contradictoire « %s » : les deux nombres diffèrent.' % chiffre})
+                continue
             constats.append({'reference': ref['brut'], 'chiffre': chiffre, 'date_utile': ref['date_utile'], 'position': debut,
                              'message': '[à vérifier] %s %s n’apparaît pas dans l’%s en vigueur au %s' % (
                                  QUOI.get(q['unite'], 'le chiffre'), chiffre, _article(ref['brut']), _date_fr(ref['date_utile']))})

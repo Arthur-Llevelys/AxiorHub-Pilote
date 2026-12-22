@@ -989,6 +989,11 @@ def api(env, desk, auth, prefix, name, args, method):
         if role not in ROLES:
             raise Stop('role_insuffisant')
         acteur = (owner, role)
+        if args.get('compte') and reste != 'preferences':   # 5.6.129 (lot B, étape 4) : dossiers et actions du compte affiché
+            from .comptes56129 import selection, vue_demandee
+            if selection(desk, args.get('compte')):   # boîte unifiée : les actions sur plusieurs courriels se font compte par compte
+                raise Stop('compte_unique_requis')
+            desk = vue_demandee(desk, args.get('compte'))
         if method in ('GET', 'HEAD'):
             if reste == 'dossiers':   # avec le choix « Rechercher dans » de la personne (lecture seule)
                 return _prive(json_out(dict(dossiers(desk), recherche=preference_recherche(desk, owner))))

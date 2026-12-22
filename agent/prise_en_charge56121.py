@@ -69,6 +69,7 @@ import threading
 from urllib.parse import urlencode
 
 from .common import Stop, fold, load_matters, matter_display
+from .reprise56109 import arret_central
 
 PREFIXE = 'm56121/pec/'
 PAGE = '/prendre-en-charge'
@@ -1060,7 +1061,7 @@ def _executer_contrat(desk, a, c, d, tid):
         systeme = P.SYSTEME + (' Contexte : %s ; dossier mixte : relève aussi du %s. Analyse séparément chaque droit avec ses propres règles, sans '
                                'transposer une règle de l’un à l’autre, puis signale les points de conflit.' % (pb['contexte'], _lib(_second).lower()))
     # 5.6.122 (lot CJ3) : plan revalidé à la reprise ; plan retenu : sa méthode et sa trame, sans autre sélection ; plan à préciser ou IA en
-    # pause : aucun appel au modèle, le tableau des points de contrôle (opération indépendante) est rendu quand même
+    # pause : un arrêt central interrompt le travail. Une panne ordinaire permet le tableau de contrôle.
     from . import couverture56128 as CV   # 5.6.128 (P4) : avis par clause et risques combinés demandés ; le code compte le niveau de risque
     systeme += CV.CONSIGNE
     routage = plan_contrat(desk, a, c, d['id'], 'reprise', tid)
@@ -1118,9 +1119,13 @@ def _executer_contrat(desk, a, c, d, tid):
                 lire(data2)
                 relancees = manque
             except Stop as ex:
+                if arret_central(ex):
+                    raise
                 limites.append('Relance des clauses non examinées impossible (%s) : elles sont signalées dans la couverture.'
                                % message(str(ex).split(':')[0]).rstrip('.'))
     except Stop as ex:
+        if arret_central(ex):
+            raise
         code = str(ex).split(':')[0]
         if code == 'routage_a_preciser':
             limites.append('Propositions rédigées non préparées : le travail est à préciser (question ci-dessous) ; le tableau des points de contrôle '
@@ -1238,6 +1243,8 @@ def _executer_tour(desk, a, c, d, tid, client, raw, empreinte_lue):
             if isinstance(q, dict) and str(q.get('texte') or '').strip():
                 questions.append({'texte': _texte(q['texte'], 500), 'determinante': bool(q.get('determinante'))})
     except Stop as ex:
+        if arret_central(ex):
+            raise
         limites.append('Avis non préparés (%s) : chaque révision de l’autre partie reste à décider ; les refus déjà opposés qui reviennent sont '
                        'signalés.' % message(str(ex).split(':')[0]).rstrip('.'))
     nom = PurePosixPath(c['chemin']).stem
@@ -1443,6 +1450,8 @@ def _executer_point(desk, a, c, d, tid):
                     continue
                 suggestion.append({'texte': _texte(x['texte'], 400), 'source': ' ; '.join(ids[r].get('source', '') for r in refs)[:300], 'origine': 'proposée'})
     except Stop as ex:
+        if arret_central(ex):
+            raise
         limites.append('Prochaine étape non proposée automatiquement (%s) : les actions ci-dessous viennent du dossier.' % message(str(ex)).rstrip('.'))
     except Exception:   # noqa: BLE001 — la proposition est un plus : le point reste rendu
         limites.append('Prochaine étape non proposée automatiquement : les actions ci-dessous viennent du dossier.')

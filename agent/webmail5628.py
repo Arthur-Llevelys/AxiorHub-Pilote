@@ -468,13 +468,55 @@ def reprendre(desk, uid, acteur=None, validity=None):
             'cc': entete('Cc'), 'bcc': entete('Bcc'), 'subject': re.sub(r'[\r\n]+', ' ', mail.subject).strip()[:300],
             'html': _corps_html(msg), 'attachments': [], 'pieces_brouillon': pieces, 'draft_uid': mail.uid,
             'reprise_uid': mail.uid, 'draft_uidvalidity': mail.uidvalidity, 'font': c32.font_css(desk), 'signature': False,
-            'jour': jour_du_cabinet(desk)}
+            'jour': jour_du_cabinet(desk), **_identite_du_brouillon(desk, msg, cfg)}
 
 
-def template(desk, mode, uid=None, folder=None, acteur=None, validity=None):
-    """Champs pré-remplis pour répondre, répondre à tous, transférer ou écrire un nouveau message."""
+def _identite_du_brouillon(desk, msg, cfg):
+    """5.6.129 : un brouillon rouvert garde son expéditeur s'il est une identité confirmée du compte ; sinon l'identité par défaut."""
+    ident = _identite(desk)
+    de = (_addr_list(msg.get('From')) or [('', '')])[0]
+    choisie = next((i for i in ident.get('identites') or [] if i['adresse'].lower() == de[1].lower()), None)
+    if choisie:
+        ident = dict(ident, identite=choisie['adresse'])
+    out = _avec_identite({}, ident, cfg)
+    return out
+
+
+def _identite(desk, recu=None, choix=''):
+    """5.6.129 (lot B, étape 4) : identité proposée à la rédaction (compte affiché, identités confirmées, choix demandé si plusieurs)."""
+    try:
+        from .comptes56129 import identite_de_redaction
+        return identite_de_redaction(desk, recu, choix)
+    except Stop as ex:
+        if str(ex).split(':')[0] == 'identite_inconnue':
+            raise
+        return {}
+    except Exception:   # noqa: BLE001 — registre illisible : la rédaction garde l'adresse configurée
+        return {}
+
+
+def _avec_identite(out, ident, cfg):
+    if not ident:
+        return out
+    out.update(ident)
+    choisie = next((i for i in ident.get('identites') or [] if i['adresse'] == ident.get('identite')), None)
+    if choisie:
+        out['from'] = _display(choisie['nom'] or cfg.get('from_name') or '', choisie['adresse'])
+    return out
+
+
+def template(desk, mode, uid=None, folder=None, acteur=None, validity=None, identite=''):
+    """Champs pré-remplis pour répondre, répondre à tous, transférer ou écrire un nouveau message.
+
+    5.6.129 (lot B, étape 4) : depuis le compte affiché ; identité proposée (réponse : celle qui a reçu le message ; plusieurs : choix
+    demandé ; sinon l'identité par défaut du compte), liste des identités confirmées ; ``identite`` : choix de l'avocat."""
     cfg = desk.c['mail']
     own = {a.lower() for a in mbx.own_addresses(cfg)}
+    try:
+        from .comptes56129 import adresses_du_compte
+        own |= adresses_du_compte(desk)
+    except Exception:   # noqa: BLE001
+        pass
     sender = _display(cfg.get('from_name') or '', cfg.get('from_address') or '')
     from . import courrier5632 as c32   # 5.6.32 : signature, police et copie cachée automatique
     if mode == 'brouillon':   # 5.6.106 (lot R) : « Modifier » depuis le dossier Brouillons
@@ -486,7 +528,8 @@ def template(desk, mode, uid=None, folder=None, acteur=None, validity=None):
     extra = {'font': c32.font_css(desk), 'bcc': ', '.join(c32.auto_bcc(desk, mode)), 'signature': bool(sig),
              'jour': jour_du_cabinet(desk)}   # 5.6.106 (lot R) : « Date du jour » de la barre de mise en forme (jour du cabinet)
     if mode == 'nouveau':
-        return {'mode': mode, 'from': sender, 'to': '', 'cc': '', 'subject': '', 'html': '<p><br></p>' + sig_html, 'attachments': [], **extra}
+        return _avec_identite({'mode': mode, 'from': sender, 'to': '', 'cc': '', 'subject': '', 'html': '<p><br></p>' + sig_html, 'attachments': [], **extra},
+                              _identite(desk, None, identite), cfg)
     box = _open(desk)
     try:
         folder = _folder(box, cfg, folder)
@@ -504,7 +547,7 @@ def template(desk, mode, uid=None, folder=None, acteur=None, validity=None):
                         sig_html, escape(str(msg.get('From', ''))), escape(when), escape(mail.subject), escape(str(msg.get('To', ''))), original)),
                     'attachments': [{'index': n, 'name': str(p.get_filename() or 'pièce %d' % (n + 1)), 'size': len(p.get_payload(decode=True) or b'')}
                                     for n, p in enumerate(msg.iter_attachments())]})
-        return out
+        return _avec_identite(out, _identite(desk, None, identite), cfg)
     reply_to = _addr_list(msg.get('Reply-To')) or _addr_list(msg.get('From'))
     to = [p for p in reply_to if p[1].lower() not in own] or reply_to
     cc = []
@@ -516,7 +559,7 @@ def template(desk, mode, uid=None, folder=None, acteur=None, validity=None):
                 cc.append(p)
     out.update({'to': _fmt(to), 'cc': _fmt(cc), 'subject': _prefixed(mail.subject, 'Re :'),
                 'html': '<p><br></p>%s<p>Le %s, %s a écrit :</p><blockquote>%s</blockquote>' % (sig_html, escape(when), escape(str(msg.get('From', ''))), original)})
-    return out
+    return _avec_identite(out, _identite(desk, msg, identite), cfg)
 
 
 def _recipients(value, label):
@@ -585,6 +628,8 @@ def build_detail(desk, data, acteur=None):
     msg['X-AxiorHub-Compose'] = stamp
     if str(data.get('smime') or '') in ('aucun', 'signer', 'signer_chiffrer'):   # 5.6.127 (lot MC, D5) : choix « Sécurité » de la rédaction
         msg['X-AxiorHub-SMIME'] = str(data['smime'])
+    if str(data.get('pgp') or '') in ('signer', 'chiffrer', 'signer_chiffrer'):   # 5.6.129 (lot B, étape 5) : OpenPGP/MIME par GnuPG
+        msg['X-AxiorHub-PGP'] = str(data['pgp'])
     source = None
     if mode in ('repondre', 'repondre_tous', 'transferer') and data.get('source_uid'):
         box = _open(desk)
@@ -597,6 +642,16 @@ def build_detail(desk, data, acteur=None):
             msg['In-Reply-To'] = source.mid
             msg['References'] = ' '.join(([str(source.msg.get('References', '')).strip()] if source.msg.get('References') else []) + [source.mid])
     precedent, garder = _brouillon_precedent(desk, acteur, cfg, data)   # 5.6.106 (lot R) : pièces et fil du brouillon précédent
+    ident = None   # 5.6.129 (lot B, étape 4) : identité choisie (confirmée) ou celle qui a reçu le message répondu
+    if str(data.get('identite') or '').strip() or (source is not None and mode != 'transferer'):
+        from .comptes56129 import identite_du_message
+        ident = identite_du_message(desk, source.msg if source is not None and mode != 'transferer' else None, str(data.get('identite') or ''),
+                                    envoyer=data.get('intent') == 'envoyer')
+    if ident and ident.get('adresse'):
+        del msg['From']
+        msg['From'] = formataddr((ident.get('nom') or cfg.get('from_name') or '', ident['adresse']))
+        if ident.get('reponse_a') and not msg.get('Reply-To'):
+            msg['Reply-To'] = ident['reponse_a']
     if precedent is not None and mode == 'reprise':
         for name in ('In-Reply-To', 'References'):
             value = re.sub(r'[\r\n]+', ' ', str(precedent.msg.get(name, '') or '')).strip()[:4000]
@@ -976,10 +1031,15 @@ def api(env, desk, auth, prefix, name, args, method):
     if role not in ('administrateur', 'avocat'):
         raise Stop('role_insuffisant')
     route = name[len('m5628/'):].split('?', 1)[0]
+    compte = str(args.get('compte') or '')   # 5.6.129 (lot B, étape 4) : compte affiché, dans l'adresse (rien : compte du cabinet)
+    origine = desk
+    if compte:
+        from .comptes56129 import vue_demandee
+        desk = vue_demandee(desk, compte)
     if method == 'GET':
         if route == 'modele':   # 5.6.100 (R04) : courriel cité contrôlé avant son corps (UIDVALIDITY affichée revalidée si fournie)
             return json_out(template(desk, str(args.get('mode') or 'nouveau'), args.get('uid'), args.get('dossier') or None,
-                                     acteur=(owner, role), validity=args.get('uidvalidity') or None))
+                                     acteur=(owner, role), validity=args.get('uidvalidity') or None, identite=str(args.get('identite') or '')))
         if route == 'envoi':
             from . import web490
             return json_out(web490.webmail_status(desk))
@@ -1002,8 +1062,10 @@ def api(env, desk, auth, prefix, name, args, method):
     if route in ('envoyer', 'envoyer/confirmer'):   # l'envoi reste dans la couche web d'envoi (aperçu puis confirmation)
         from . import web490
         from .acces_courriel56100 import garde_envoi
-        if route == 'envoyer':
-            return json_out(web490.webmail_send(desk, data, owner, acteur=(owner, role)))
-        garde_envoi(desk, (owner, role), desk.c['mail'], web490.brouillon_du_jeton(desk, str(data.get('token') or '')))   # droits revus au moment de l'effet
-        return json_out(web490.webmail_confirm(desk, str(data.get('token') or '')))
+        if route == 'envoyer':   # 5.6.129 : le compte de l'adresse prime (le corps ne peut pas en désigner un autre)
+            if compte:
+                data['compte'] = compte if len([x for x in compte.split(',') if x.strip()]) == 1 and compte != '*' else ''
+            return json_out(web490.webmail_send(origine, data, owner, acteur=(owner, role)))
+        garde_envoi(origine, (owner, role), origine.c['mail'], web490.brouillon_du_jeton(origine, str(data.get('token') or '')))   # droits revus au moment de l'effet ; compte relu du jeton
+        return json_out(web490.webmail_confirm(origine, str(data.get('token') or '')))
     raise Stop('route_inconnue')

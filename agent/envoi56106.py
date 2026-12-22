@@ -72,7 +72,8 @@ PASSAGERS = frozenset({'plafond_horaire_envois', 'automatismes_en_pause', 'ia_en
 DOUTES = frozenset({'envoi_incertain_verifiez_les_envoyes', 'smtp_envoi_incertain', 'smtp_envoi_partiel'})
 BROUILLON_CHANGE = frozenset({'message_imap_disparu', 'uidvalidity_modifiee', 'message_non_brouillon', 'brouillon_modifie_depuis_apercu'})
 COMPTE = frozenset({'auteur_non_verifiable', 'compte_desactive', 'compte_introuvable', 'annuaire_illisible', 'compte_non_verifiable',
-                    'role_retire'})   # 5.6.108 (B05) : compte revu juste avant le départ → « retenu », jamais envoyé
+                    'role_retire', 'compte_suspendu', 'compte_inconnu'})   # 5.6.108 (B05) : compte revu juste avant le départ → « retenu », jamais envoyé
+# 5.6.129 (lot B, étape 3) : compte de MESSAGERIE suspendu ou retiré depuis la confirmation : retenu de même
 INCERTAINS = frozenset({'smtp_envoi_incertain', 'envoi_interrompu_a_verifier', 'envoi_incertain_verifiez_les_envoyes'})
 
 SCHEMA = '''
@@ -135,6 +136,13 @@ MESSAGES = {
     'compte_non_verifiable': 'Votre compte (Nextcloud) ne peut pas être revérifié par AxiorHub à l’heure du départ : rien n’est parti. '
                              'Confirmez le départ avec « Envoyer maintenant ».',
     'role_retire': 'Le rôle actuel de ce compte ne permet plus d’envoyer : rien n’est parti.',
+    # 5.6.129 (lot B, étape 3) : envoi depuis le compte de messagerie qui a reçu
+    'compte_suspendu': 'Le compte de messagerie de cet envoi a été suspendu depuis la confirmation : rien n’est parti. Réactivez-le, puis '
+                       'relancez avec « Envoyer maintenant ».',
+    'compte_inconnu': 'Le compte de messagerie de cet envoi a été retiré : rien n’est parti.',
+    'identite_a_confirmer': 'L’adresse d’expédition n’est pas encore confirmée pour ce compte : rien n’est parti.',
+    'identite_hors_compte': 'L’adresse d’expédition n’est pas une identité de ce compte : rien n’est parti.',
+    'identite_d_un_autre_compte': 'L’adresse d’expédition appartient à un autre compte de messagerie : rien n’est parti.',
     'confirme_par_avocat': 'Départ confirmé par vous après vérification.',
     'rapprochement_impossible': 'Cette décision n’est pas possible pour cet envoi (déjà traité ou état différent) : la liste a été rechargée.',
     'aucun_destinataire_refuse': 'Aucun destinataire refusé n’est connu pour cet envoi : rien n’est renvoyé.',
@@ -160,7 +168,8 @@ STATUTS = {'introuvable': '404 Not Found', 'role_insuffisant': '403 Forbidden', 
            'confirmation_suspension_requise': '409 Conflict', 'controle_suspension_indisponible': '503 Service Unavailable'}
 
 
-JOURNAL = (('message_id', "TEXT NOT NULL DEFAULT ''"), ('destinataires', "TEXT NOT NULL DEFAULT ''"), ('decision', "TEXT NOT NULL DEFAULT ''"))
+JOURNAL = (('message_id', "TEXT NOT NULL DEFAULT ''"), ('destinataires', "TEXT NOT NULL DEFAULT ''"), ('decision', "TEXT NOT NULL DEFAULT ''"),
+           ('compte', "TEXT NOT NULL DEFAULT ''"))
 
 
 def ensure_schema(desk):
@@ -171,6 +180,9 @@ def ensure_schema(desk):
     _relance115(desk)
     if 'auteur' not in {r[1] for r in desk.db.execute('PRAGMA table_info(envoi_file56106)')}:
         desk.db.execute("ALTER TABLE envoi_file56106 ADD COLUMN auteur TEXT NOT NULL DEFAULT '{}'")
+    if 'compte' not in {r[1] for r in desk.db.execute('PRAGMA table_info(envoi_file56106)')}:
+        # 5.6.129 (lot B, étape 3) : compte de messagerie du brouillon ('' : compte historique) ; il part par ce compte
+        desk.db.execute("ALTER TABLE envoi_file56106 ADD COLUMN compte TEXT NOT NULL DEFAULT ''")
     colonnes = {r[1] for r in desk.db.execute('PRAGMA table_info(send_log490)')}
     if colonnes:   # journal absent : il est créé plus tard avec ces colonnes
         for nom, decl in JOURNAL:
@@ -324,10 +336,10 @@ def mettre_en_file(desk, owner, role, token, quand='', accuse=False, importance=
     ident = secrets.token_hex(12)
     from .comptes56108 import noter_auteur   # 5.6.108 (B05) : auteur fiable noté à la confirmation, revérifié juste avant le départ
     auteur = noter_auteur(desk, owner, role, now)
-    desk.db.execute('INSERT INTO envoi_file56106(id,owner,role,uid,validity,fingerprint,matter,genre,prevu,depart,options,apercu,etat,cree,maj,auteur) '
-                    "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,'en_attente',?,?,?)",
+    desk.db.execute('INSERT INTO envoi_file56106(id,owner,role,uid,validity,fingerprint,matter,genre,prevu,depart,options,apercu,etat,cree,maj,auteur,'
+                    "compte) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,'en_attente',?,?,?,?)",
                     (ident, owner, str(role or ''), info['uid'], info['validity'], info['fingerprint'], info['matter'], genre, depart, depart,
-                     json.dumps(options), json.dumps(apercu, ensure_ascii=False), now, now, json.dumps(auteur)))
+                     json.dumps(options), json.dumps(apercu, ensure_ascii=False), now, now, json.dumps(auteur), str(info.get('compte') or '')))
     out = {'file': True, 'id': ident, 'version': 1, 'genre': genre, 'delai': attente if genre == 'differe' else None,
            'depart': datetime.fromtimestamp(depart, _zone(desk)).isoformat(timespec='seconds'), 'depart_libelle': libelle(desk, depart),
            'reste': max(0, int(round(depart - now))), 'uid': info['uid'], 'uidvalidity': info['validity'],
@@ -786,7 +798,11 @@ def _attendre(desk, row, code, now):
 def _reserver(desk, row, bail, now):
     """Réservation atomique avant tout effet : un seul départ possible, même si deux passes se croisent."""
     from email.utils import make_msgid
-    domain = str(desk.c['mail'].get('from_address') or 'localhost').rsplit('@', 1)[-1] or 'localhost'
+    try:   # 5.6.129 : domaine du compte d'envoi
+        cfg_mail = _vue(desk, row, lecture=True).c['mail']
+    except Stop:
+        cfg_mail = desk.c['mail']
+    domain = str(cfg_mail.get('from_address') or 'localhost').rsplit('@', 1)[-1] or 'localhost'
     try:   # 5.6.108 (B03) : renvoi aux seuls refusés : même message, même Message-ID que pour les destinataires déjà acceptés
         origine = str(json.loads(row['options'] or '{}').get('message_id_origine') or '')
     except ValueError:
@@ -812,6 +828,16 @@ def auteur_de(row):
     return auteur if isinstance(auteur, dict) and auteur.get('owner') == row['owner'] else {'owner': row['owner']}
 
 
+def compte_de(row):
+    """5.6.129 (lot B, étape 3) : compte de messagerie de l'envoi ('' : compte historique ; envois mis en file avant la 5.6.129)."""
+    return str(row['compte'] or '') if 'compte' in row.keys() else ''
+
+
+def _vue(desk, row, lecture=False):
+    from .comptes56129 import vue
+    return vue(desk, compte_de(row), lecture=lecture)
+
+
 def _droits(desk, row, now=None):
     """Droits revus au départ : 5.6.108 (B05) compte relu dans l'annuaire du mode d'installation (actif, rôle ACTUEL ; le rôle gardé en file
     n'est jamais utilisé), puis droit « envoyer » du compte avec ce rôle et cloisonnement du brouillon (même contrôle qu'à la confirmation).
@@ -819,7 +845,7 @@ def _droits(desk, row, now=None):
     from .acces_courriel56100 import garde_envoi
     try:
         compte = _compte(desk, row, now)
-        garde_envoi(desk, (compte['owner'], compte['role']), desk.c['mail'], {'uid': row['uid'], 'uidvalidity': row['validity']})
+        garde_envoi(desk, (compte['owner'], compte['role']), _vue(desk, row).c['mail'], {'uid': row['uid'], 'uidvalidity': row['validity']})
     except Stop as ex:
         if str(ex).split(':')[0] in ('introuvable', 'dossier_reserve', 'role_insuffisant'):
             raise Stop('droit_envoi_retire') from None
@@ -865,7 +891,7 @@ def partir(desk, row, bail, now=None):
         _droits(desk, row, now)
         result = web490.file_depart(desk, row['uid'], row['validity'], row['fingerprint'], row['matter'], row['message_id'],
                                     en_tetes(options, options.get('de', '')), before_effect=avant_effet, on_log=on_log, on_sent=on_sent,
-                                    **relance)
+                                    compte=compte_de(row), **relance)
     except Stop as ex:
         code = str(ex).split(':')[0]
         etape = (desk.db.execute('SELECT etape FROM envoi_file56106 WHERE id=?', (row['id'],)).fetchone() or ['reserve'])[0]
@@ -937,7 +963,11 @@ def reprendre(desk, bail, now=None):
                             "WHERE id=? AND etat='en_cours' AND bail=?", (now, row['id'], row['bail']))
             desk.db.commit()
             continue
-        found = _dans_envoyes(desk, row['message_id'])
+        try:   # 5.6.129 : Envoyés du compte d'envoi (même suspendu : on ne fait que chercher) ; compte retiré : rien n'est vérifiable
+            vue_ = _vue(desk, row, lecture=True)
+        except Stop:
+            vue_ = None
+        found = _dans_envoyes(vue_, row['message_id']) if vue_ is not None else False
         if found is None:
             continue   # messagerie injoignable : rien n'est décidé, nouvel essai au prochain passage
         if found or row['etape'] == 'smtp_ok':
@@ -950,7 +980,7 @@ def reprendre(desk, bail, now=None):
             desk.db.commit()
             try:   # le brouillon d'un message parti ne doit pas rester à portée d'un nouvel envoi
                 from .drafts440 import discard_draft
-                discard_draft(desk.c['mail'], row['uid'], row['validity'], 'yes')
+                discard_draft(vue_.c['mail'], row['uid'], row['validity'], 'yes')
             except Exception:   # noqa: BLE001 — déjà parti : le contrôle d'empreinte empêche de toute façon un second départ
                 pass
             continue

@@ -46,7 +46,7 @@ class WorkstationEngine(t37._Linked):
         status, out = self.call('GET', '/integration/v1/health', self.poste())
         self.assertEqual(status, '200 OK', out)
         self.assertEqual(out['mode'], 'poste')
-        for mark in ('Mode découverte', 'uniquement aux tests et à la découverte', 'ne sont pas chiffrés', 'installez la version serveur'):
+        for mark in ('Mode découverte', 'ne sont pas chiffrés', 'demande la version serveur', 'version complète pour le travail du cabinet'):   # 5.6.129 (PO3)
             self.assertIn(mark, out['avertissement'])
         status, key = self.call('POST', '/integration/v1/pair', self.poste(),
                                 json.dumps({'login': 'admin', 'password': self.password, 'label': 'alice'}).encode())

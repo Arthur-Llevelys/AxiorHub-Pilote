@@ -300,12 +300,22 @@
 
     // -------------------------------------------------------------- gestes
     if (trBtn) trBtn.addEventListener('click', function () {   // 5.6.128 (P16) : traduction du projet, montrée ; insertion au choix de l'avocat
-      var t = texteActuel();
+      if (st.enCours) { dire('Attendez la fin de la rédaction avant de traduire.'); return; }
+      var t = texteActuel(), gen = st.gen, cible = trChoix.value, dossier = st.dossier;
+      function perimee() {
+        if (!st.enCours && gen === st.gen && dossier === st.dossier && cible === trChoix.value && texteActuel() === t) return false;
+        trPanneau.hidden = true; trPanneau.textContent = '';
+        if (!st.enCours) dire('Le projet ou la langue a changé. Relancez la traduction pour conserver vos corrections.');
+        return true;
+      }
       if (!t) { toast('Le projet est vide : rien à traduire.', true); return; }
       trBtn.disabled = true; dire('Traduction du projet en cours…');
-      T.traduire(t, trChoix.value, st.dossier).then(function (d) {
+      trPanneau.hidden = true; trPanneau.textContent = '';
+      T.traduire(t, cible, dossier).then(function (d) {
+        if (perimee()) return;
         var inserer = el('button', { type: 'button', 'class': 'ax-btn', text: 'Insérer à la place du projet' });
         inserer.addEventListener('click', function () {
+          if (perimee()) return;
           st.precedent = cont && editor.contains(cont) ? cont.cloneNode(true) : null;   // « Rétablir » rend le projet d'avant
           vider(); ecrire(d.traduction); st.edite = false; boutons();
           trPanneau.hidden = true; trPanneau.textContent = '';

@@ -377,8 +377,9 @@ class Installation(_Banc):
                 self.assertEqual(etats[etape], 'echec')
                 ordre = list(D.ETAPES_INSTALLATION)
                 self.assertTrue(all(etats[x] == 'attente' for x in ordre[ordre.index(etape) + 1:]))
-                # 5.6.124 : sous forte charge (suite complète à 4 processus), l'audit de fin peut arriver après la fin du fil : attendre 10 s au plus
-                for _ in range(100):
+                # 5.6.124 : sous forte charge (suite complète à 4 processus), l'audit de fin peut arriver après la fin du fil : attendre 30 s au plus
+                # (5.6.129 : 10 s n'ont pas suffi une fois, quatre conteneurs Linux en parallèle)
+                for _ in range(300):
                     if self.audits()[-1][0] == 'documents56110_installation_echec':
                         break
                     time.sleep(0.1)

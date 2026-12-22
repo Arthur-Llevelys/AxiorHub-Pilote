@@ -1,0 +1,6 @@
+# Option « onlyoffice » (copiée dans data/caddy-options/ par ajouter-option.sh) : nom AXH_DOMAINE_OFFICE.
+{$AXH_DOMAINE_OFFICE} {
+	import tls-{$AXH_TLS:acme}
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy onlyoffice:80
+}

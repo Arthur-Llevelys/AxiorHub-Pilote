@@ -452,6 +452,14 @@ def perform(desk,kind,args):
         engine=Engine(desk.c);engine.activity=lambda message,matter='',key='':progress(desk,message,matter,key)
         result=engine.run()
         if result.get('busy'):raise Stop('traitement_deja_en_cours')
+        try:   # 5.6.129 (lot B, étape 2) : puis chaque compte ajouté et actif, l'un après l'autre ; un compte en panne ne bloque pas les autres
+            from .comptes56129 import relever_comptes_ajoutes
+            autres=relever_comptes_ajoutes(desk,activite=engine.activity)
+            if autres:
+                result['comptes']=autres
+                result['examined']=int(result.get('examined',0))+sum(int((r or {}).get('examined') or 0) for r in autres.values())
+        except Exception:   # noqa: BLE001 — la relève du compte historique reste acquise
+            pass
         heartbeat(desk,'courriels','active',str(result.get('examined',0))+' courriels examinés',time.time()+300)
         return result
     if kind=='live_calendar430':return calendar_check(desk)

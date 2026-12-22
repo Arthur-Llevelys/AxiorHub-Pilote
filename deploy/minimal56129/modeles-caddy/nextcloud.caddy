@@ -1,0 +1,11 @@
+# Option « nextcloud » (copiée dans data/caddy-options/ par ajouter-option.sh) : nom AXH_DOMAINE_CLOUD.
+{$AXH_DOMAINE_CLOUD} {
+	import tls-{$AXH_TLS:acme}
+	header Strict-Transport-Security "max-age=31536000"
+	request_body {
+		max_size 2GB
+	}
+	redir /.well-known/carddav /remote.php/dav/ 301
+	redir /.well-known/caldav /remote.php/dav/ 301
+	reverse_proxy nextcloud:80
+}

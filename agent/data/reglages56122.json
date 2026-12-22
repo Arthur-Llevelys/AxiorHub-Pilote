@@ -1,6 +1,6 @@
 {
 "_": "AxiorHub 5.6.122 (lot PT3) : inventaire des réglages de Paramètres (rubrique, nom du champ, section, libellé, aide, niveau). Régénéré par scripts/reglages-inventaire.py ; un test vérifie qu’aucun réglage affiché n’en est absent.",
-"total": 1004,
+"total": 1051,
 "sans_aide": 0,
 "reglages": [
 {
@@ -3972,6 +3972,62 @@
 "niveau": "avance"
 },
 {
+"rubrique": "deontologie",
+"nom": "code",
+"section": "Retirer mon accord",
+"libelle": "Code de retrait",
+"aide": "Code remis lors de l’accord de publication ; il suffit pour retirer l’avis de la page des retours, sans autre justification",
+"niveau": "avance"
+},
+{
+"rubrique": "deontologie",
+"nom": "accord_publication",
+"section": "Retours de cabinets",
+"libelle": "J’accepte expressément que cet avis soit publié, sans mon nom, sur la page des retours d’AxiorHub.",
+"aide": "Sans cette case cochée, l’avis reste interne au cabinet ; rien n’est publié ni transmis sans votre accord exprès",
+"niveau": "avance"
+},
+{
+"rubrique": "deontologie",
+"nom": "accord_signature",
+"section": "Retours de cabinets",
+"libelle": "J’accepte en outre qu’il soit signé ainsi :",
+"aide": "Facultatif : sans cette case, l’avis publié reste anonyme, même si une signature est saisie",
+"niveau": "essentiel"
+},
+{
+"rubrique": "deontologie",
+"nom": "note",
+"section": "Retours de cabinets",
+"libelle": "Note",
+"aide": "Appréciation globale, de 1 à 5 ; elle accompagne l’avis tel que vous l’avez écrit",
+"niveau": "avance"
+},
+{
+"rubrique": "deontologie",
+"nom": "profil",
+"section": "Retours de cabinets",
+"libelle": "Votre structure",
+"aide": "Taille et forme du cabinet (exercice individuel, structure de quelques avocats…), sans nom ni ville",
+"niveau": "avance"
+},
+{
+"rubrique": "deontologie",
+"nom": "signature",
+"section": "Retours de cabinets",
+"libelle": "Signature (facultative)",
+"aide": "Forme de signature choisie (par exemple « un avocat d’un cabinet individuel ») ; publiée seulement avec l’accord coché",
+"niveau": "essentiel"
+},
+{
+"rubrique": "deontologie",
+"nom": "texte",
+"section": "Retours de cabinets",
+"libelle": "Avis",
+"aide": "Votre avis, en quelques phrases ; il est relu par vous avant tout envoi et peut être retiré à tout moment",
+"niveau": "avance"
+},
+{
 "rubrique": "documents",
 "nom": "calendar_id",
 "section": "Agendas destinataires",
@@ -5884,6 +5940,62 @@
 "niveau": "avance"
 },
 {
+"rubrique": "integrations",
+"nom": "lu",
+"section": "Haiku inactif",
+"libelle": "J’ai lu le résumé des conditions d’utilisation de Haiku et j’accepte, pour le cabinet, de l’utiliser par le navigateur supervisé.",
+"aide": "À cocher après lecture du résumé des conditions d’utilisation du service ; sans elle, le service reste inactif pour le cabinet",
+"niveau": "avance"
+},
+{
+"rubrique": "integrations",
+"nom": "lu",
+"section": "Hector AI inactif",
+"libelle": "J’ai lu le résumé des conditions d’utilisation de Hector AI et j’accepte, pour le cabinet, de l’utiliser par le navigateur supervisé.",
+"aide": "À cocher après lecture du résumé des conditions d’utilisation du service ; sans elle, le service reste inactif pour le cabinet",
+"niveau": "avance"
+},
+{
+"rubrique": "integrations",
+"nom": "contenu",
+"section": "Importer",
+"libelle": "Contenu du fichier CSV",
+"aide": "Contenu de l’export du logiciel d’origine, collé tel quel (CSV ou JSON) ; un aperçu est montré avant tout import",
+"niveau": "avance"
+},
+{
+"rubrique": "integrations",
+"nom": "domaine",
+"section": "Importer",
+"libelle": "Données",
+"aide": "Nature des données importées (dossiers, contacts, temps passés…) ; rien n’est remplacé sans aperçu ni confirmation",
+"niveau": "avance"
+},
+{
+"rubrique": "integrations",
+"nom": "fichier",
+"section": "Importer",
+"libelle": "ou fichier déposé",
+"aide": "Fichier d’export du logiciel d’origine (CSV ou JSON), à la place du contenu collé",
+"niveau": "avance"
+},
+{
+"rubrique": "integrations",
+"nom": "logiciel",
+"section": "Importer",
+"libelle": "Logiciel d’origine",
+"aide": "Logiciel dont proviennent les données ; il fixe la correspondance des colonnes proposée à l’aperçu",
+"niveau": "avance"
+},
+{
+"rubrique": "integrations",
+"nom": "lu",
+"section": "Ordalie inactif",
+"libelle": "J’ai lu le résumé des conditions d’utilisation de Ordalie et j’accepte, pour le cabinet, de l’utiliser par le navigateur supervisé.",
+"aide": "À cocher après lecture du résumé des conditions d’utilisation du service ; sans elle, le service reste inactif pour le cabinet",
+"niveau": "avance"
+},
+{
 "rubrique": "interface",
 "nom": "accueil",
 "section": "Interface",
@@ -5929,6 +6041,214 @@
 "section": "Style d’affichage du cabinet",
 "libelle": "Épuré (par défaut)",
 "aide": "Style proposé aux comptes qui n’ont pas fait leur propre choix dans Mon compte. Par défaut : Épuré.",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
+"nom": "adresse",
+"section": "Ajouter un compte",
+"libelle": "Adresse",
+"aide": "Adresse du compte ajouté ; les messages reçus sur ce compte partent de cette adresse en réponse",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
+"nom": "brouillons",
+"section": "Ajouter un compte",
+"libelle": "Brouillons",
+"aide": "Dossier IMAP des brouillons de ce compte ; laissé vide, il est détecté à la première synchronisation",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
+"nom": "envoyes",
+"section": "Ajouter un compte",
+"libelle": "Envoyés",
+"aide": "Dossier IMAP où ranger la copie des messages envoyés depuis ce compte ; laissé vide, il est détecté automatiquement",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
+"nom": "hote_imap",
+"section": "Ajouter un compte",
+"libelle": "Serveur",
+"aide": "Nom du serveur de réception (IMAP) donné par votre fournisseur de messagerie",
+"niveau": "essentiel"
+},
+{
+"rubrique": "messagerie",
+"nom": "hote_smtp",
+"section": "Ajouter un compte",
+"libelle": "Serveur",
+"aide": "Nom du serveur d’envoi (SMTP) donné par votre fournisseur ; les messages de ce compte partent par ce serveur",
+"niveau": "essentiel"
+},
+{
+"rubrique": "messagerie",
+"nom": "libelle",
+"section": "Ajouter un compte",
+"libelle": "Libellé",
+"aide": "Nom court du compte affiché dans la messagerie et sur le badge des messages (par exemple « Associé » ou « Contact »)",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
+"nom": "mot_de_passe",
+"section": "Ajouter un compte",
+"libelle": "Mot de passe",
+"aide": "Mot de passe ou mot de passe d’application du compte ; rangé dans le coffre, jamais affiché",
+"niveau": "essentiel"
+},
+{
+"rubrique": "messagerie",
+"nom": "nom",
+"section": "Ajouter un compte",
+"libelle": "Nom affiché",
+"aide": "Nom affiché aux destinataires pour les messages envoyés depuis ce compte",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
+"nom": "port_imap",
+"section": "Ajouter un compte",
+"libelle": "Port",
+"aide": "Port du serveur de réception ; habituellement 993 avec TLS",
+"niveau": "essentiel"
+},
+{
+"rubrique": "messagerie",
+"nom": "port_smtp",
+"section": "Ajouter un compte",
+"libelle": "Port",
+"aide": "Port du serveur d’envoi ; habituellement 465 (TLS) ou 587 (STARTTLS)",
+"niveau": "essentiel"
+},
+{
+"rubrique": "messagerie",
+"nom": "reception",
+"section": "Ajouter un compte",
+"libelle": "Réception",
+"aide": "Dossier IMAP de réception de ce compte ; par défaut INBOX",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
+"nom": "securite_imap",
+"section": "Ajouter un compte",
+"libelle": "Sécurité",
+"aide": "Chiffrement de la connexion de réception ; TLS par défaut, jamais sans chiffrement hors réseau local",
+"niveau": "essentiel"
+},
+{
+"rubrique": "messagerie",
+"nom": "securite_smtp",
+"section": "Ajouter un compte",
+"libelle": "Sécurité",
+"aide": "Chiffrement de la connexion d’envoi ; il doit correspondre au port choisi",
+"niveau": "essentiel"
+},
+{
+"rubrique": "messagerie",
+"nom": "utilisateur",
+"section": "Ajouter un compte",
+"libelle": "Utilisateur",
+"aide": "Identifiant de connexion au serveur, souvent l’adresse elle-même ; laissé vide, l’adresse est utilisée",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
+"nom": "adresse",
+"section": "Ajouter une adresse",
+"libelle": "Adresse",
+"aide": "Adresse d’envoi supplémentaire (alias) ; elle n’est proposée qu’après confirmation par le serveur",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
+"nom": "nom",
+"section": "Ajouter une adresse",
+"libelle": "Nom affiché",
+"aide": "Nom affiché aux destinataires pour les messages envoyés depuis cette adresse",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
+"nom": "reponse_a",
+"section": "Ajouter une adresse",
+"libelle": "Répondre à (facultatif)",
+"aide": "L’adresse reste « à confirmer » : rien ne part sous elle avant votre confirmation.",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
+"nom": "action",
+"section": "Ajouter une règle de tri",
+"libelle": "alors",
+"aide": "Ce que fait la règle quand les conditions sont remplies ; rien n’est supprimé par une règle",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
+"nom": "champ",
+"section": "Ajouter une règle de tri",
+"libelle": "Partie du courriel examinée",
+"aide": "Partie du courriel examinée par la première condition",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
+"nom": "champ2",
+"section": "Ajouter une règle de tri",
+"libelle": "et ou Toutes les conditions, ou l’une d’elles seulement ; la règle est montrée en aperçu avant d’être appliquée",
+"aide": "Partie du courriel examinée par la seconde condition, facultative",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
+"nom": "cible",
+"section": "Ajouter une règle de tri",
+"libelle": "dossier ou adresse",
+"aide": "Dossier, marque ou adresse visés par l’action ; une redirection hors du cabinet demande une confirmation",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
+"nom": "confirme",
+"section": "Ajouter une règle de tri",
+"libelle": "je confirme la redirection hors du cabinet",
+"aide": "À cocher pour une redirection vers une adresse extérieure au cabinet ; sans elle, la règle est refusée",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
+"nom": "contient",
+"section": "Ajouter une règle de tri",
+"libelle": "Valeur cherchée (ou taille en Ko)",
+"aide": "Texte recherché par la première condition (ou taille en Ko) ; la casse est ignorée",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
+"nom": "contient2",
+"section": "Ajouter une règle de tri",
+"libelle": "Valeur de la seconde condition (facultative)",
+"aide": "Texte recherché par la seconde condition, facultative",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
+"nom": "drapeau",
+"section": "Ajouter une règle de tri",
+"libelle": "Marque posée",
+"aide": "Marque posée par l’action « marquer » : pour suivi, lu ou important",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
+"nom": "mode",
+"section": "Ajouter une règle de tri",
+"libelle": "Combinaison des conditions",
+"aide": "Toutes les conditions, ou l’une d’elles seulement ; la règle est montrée en aperçu avant d’être appliquée",
 "niveau": "avance"
 },
 {
@@ -6017,6 +6337,30 @@
 "section": "Classement automatique des courriels reçus",
 "libelle": "Conditions",
 "aide": "Indique si toutes les conditions doivent être remplies, ou si une seule suffit.",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
+"nom": "phrase",
+"section": "Clé privée de l’adresse d’envoi (signature, lecture des messages chiffrés)",
+"libelle": "Phrase de passe",
+"aide": "La phrase est rangée au coffre de ce poste ; elle n’est jamais affichée ni exportée en clair.",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
+"nom": "new_fullscreen",
+"section": "Comptes de messagerie",
+"libelle": "Ouvrir les nouveaux messages en plein écran",
+"aide": "Cochée, la rédaction d’un nouveau message s’ouvre en plein écran plutôt que dans le panneau",
+"niveau": "avance"
+},
+{
+"rubrique": "messagerie",
+"nom": "reply_fullscreen",
+"section": "Comptes de messagerie",
+"libelle": "Ouvrir les réponses aux messages en plein écran (répondre, répondre à tous, transférer)",
+"aide": "Cochée, répondre, répondre à tous et transférer ouvrent la rédaction en plein écran",
 "niveau": "avance"
 },
 {
@@ -6138,46 +6482,6 @@
 "libelle": "Présentation",
 "aide": "Domaines, modalités d’intervention, honoraires indicatifs : seul ce texte est repris dans les réponses aux nouveaux contacts.",
 "niveau": "essentiel"
-},
-{
-"rubrique": "messagerie",
-"nom": "action",
-"section": "Règles de tri",
-"libelle": "Ce que fait la règle",
-"aide": "Ce que fait la règle quand la condition est remplie (ranger, marquer, rediriger)",
-"niveau": "avance"
-},
-{
-"rubrique": "messagerie",
-"nom": "champ",
-"section": "Règles de tri",
-"libelle": "Partie du courriel examinée",
-"aide": "Partie du courriel examinée : expéditeur, objet ou destinataire",
-"niveau": "avance"
-},
-{
-"rubrique": "messagerie",
-"nom": "cible",
-"section": "Règles de tri",
-"libelle": "dossier ou adresse",
-"aide": "Dossier de la messagerie où ranger le courriel, ou adresse de redirection",
-"niveau": "avance"
-},
-{
-"rubrique": "messagerie",
-"nom": "confirme",
-"section": "Règles de tri",
-"libelle": "je confirme la redirection hors du cabinet",
-"aide": "Obligatoire pour une redirection vers une adresse extérieure au cabinet (secret professionnel)",
-"niveau": "avance"
-},
-{
-"rubrique": "messagerie",
-"nom": "contient",
-"section": "Règles de tri",
-"libelle": "Si l’expéditeur l’objet le destinataire Partie du courriel examinée : expéditeur, objet ou destinataire contient",
-"aide": "Texte recherché dans la partie choisie du courriel",
-"niveau": "avance"
 },
 {
 "rubrique": "messagerie",
@@ -7329,6 +7633,78 @@
 "section": "data.gouv.fr configurée, non activée",
 "libelle": "J’accepte que mes requêtes (références, extraits pseudonymisés) soient envoyées à ce service.",
 "aide": "Accord indispensable pour interroger ce service, qui ne reçoit que des références et des extraits pseudonymisés.",
+"niveau": "avance"
+},
+{
+"rubrique": "reseaux",
+"nom": "heure",
+"section": "Connexions (API officielles)",
+"libelle": "Heure",
+"aide": "Date et heure de publication, à l’heure du cabinet ; la publication validée part seule à cette heure",
+"niveau": "avance"
+},
+{
+"rubrique": "reseaux",
+"nom": "plateforme",
+"section": "Connexions (API officielles)",
+"libelle": "Plateforme",
+"aide": "Réseau de publication ; seules les connexions établies par l’API officielle sont proposées",
+"niveau": "avance"
+},
+{
+"rubrique": "reseaux",
+"nom": "texte",
+"section": "Connexions (API officielles)",
+"libelle": "Texte",
+"aide": "Texte de la publication ; il est relu et validé un à un avant de partir",
+"niveau": "avance"
+},
+{
+"rubrique": "reseaux",
+"nom": "identifiant",
+"section": "Facebook (page) — Non connectée",
+"libelle": "Identifiant (identifiant numérique de la page)",
+"aide": "Identifiant de la page ou du profil sur la plateforme, dans la forme indiquée par le libellé",
+"niveau": "avance"
+},
+{
+"rubrique": "reseaux",
+"nom": "jeton",
+"section": "Facebook (page) — Non connectée",
+"libelle": "Jeton d’accès (saisi par vous, jamais affiché)",
+"aide": "Jeton d’accès délivré par la plateforme, saisi par vous ; rangé dans le coffre, jamais affiché ni exporté",
+"niveau": "avance"
+},
+{
+"rubrique": "reseaux",
+"nom": "identifiant",
+"section": "Google Business Profile — Non connectée",
+"libelle": "Identifiant (accounts/{numéro}/locations/{numéro})",
+"aide": "Identifiant de la page ou du profil sur la plateforme, dans la forme indiquée par le libellé",
+"niveau": "avance"
+},
+{
+"rubrique": "reseaux",
+"nom": "jeton",
+"section": "Google Business Profile — Non connectée",
+"libelle": "Jeton d’accès (saisi par vous, jamais affiché)",
+"aide": "Jeton d’accès délivré par la plateforme, saisi par vous ; rangé dans le coffre, jamais affiché ni exporté",
+"niveau": "avance"
+},
+{
+"rubrique": "reseaux",
+"nom": "identifiant",
+"section": "LinkedIn — Non connectée",
+"libelle": "Identifiant (URN de l’auteur : urn:li:person:… ou urn:li:organization:…)",
+"aide": "Identifiant de la page ou du profil sur la plateforme, dans la forme indiquée par le libellé",
+"niveau": "avance"
+},
+{
+"rubrique": "reseaux",
+"nom": "jeton",
+"section": "LinkedIn — Non connectée",
+"libelle": "Jeton d’accès (saisi par vous, jamais affiché)",
+"aide": "Jeton d’accès délivré par la plateforme, saisi par vous ; rangé dans le coffre, jamais affiché ni exporté",
 "niveau": "avance"
 },
 {

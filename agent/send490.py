@@ -53,7 +53,8 @@ CREATE INDEX IF NOT EXISTS send_log490_fp ON send_log490(fingerprint,at);
 smtp_factory = None        # remplaçable dans les tests
 
 
-JOURNAL = (('message_id', "TEXT NOT NULL DEFAULT ''"), ('destinataires', "TEXT NOT NULL DEFAULT ''"), ('decision', "TEXT NOT NULL DEFAULT ''"))
+JOURNAL = (('message_id', "TEXT NOT NULL DEFAULT ''"), ('destinataires', "TEXT NOT NULL DEFAULT ''"), ('decision', "TEXT NOT NULL DEFAULT ''"),
+           ('compte', "TEXT NOT NULL DEFAULT ''"))   # 5.6.129 (lot B, étape 3) : compte d'envoi ('' : compte historique)
 
 
 def ensure_schema(desk):
@@ -65,6 +66,9 @@ def ensure_schema(desk):
     if 'acteur' not in {r[1] for r in desk.db.execute('PRAGMA table_info(send_pending490)')}:
         # 5.6.122 (lot CJ5, A6) : l'accord d'envoi (aperçu) est lié à la personne qui l'a vu ; une autre ne peut pas le confirmer
         desk.db.execute("ALTER TABLE send_pending490 ADD COLUMN acteur TEXT NOT NULL DEFAULT ''")
+    if 'compte' not in {r[1] for r in desk.db.execute('PRAGMA table_info(send_pending490)')}:
+        # 5.6.129 (lot B, étape 3) : l'aperçu retient le compte du brouillon ; la confirmation relit le brouillon dans CE compte
+        desk.db.execute("ALTER TABLE send_pending490 ADD COLUMN compte TEXT NOT NULL DEFAULT ''")
     desk.db.commit()
     migrer_jetons(desk)
 
@@ -110,6 +114,26 @@ def migrer_jetons(desk):
 
 def now_iso():
     return datetime.now(timezone.utc).isoformat()
+
+
+# 5.6.129 (lot B, étape 3) : envoi depuis le compte qui a reçu. ``desk`` peut être le bureau « vu depuis un compte ajouté »
+# (``comptes56129.vue``) : brouillon lu dans SES Brouillons, serveur d'envoi, identité et dossier Envoyés du compte ; le reste (réglages,
+# journal, plafonds, doublons) est commun au cabinet. Compte vide ou historique : le bureau lui-même, comportement de la 5.6.128.
+def _vue(desk, compte):
+    if not str(compte or '').strip():
+        return desk
+    from .comptes56129 import vue
+    return vue(desk, compte)
+
+
+def _compte(desk):
+    from .comptes56129 import compte_de_vue
+    return compte_de_vue(desk)
+
+
+def _expediteur(desk, msg):
+    from .comptes56129 import expediteur
+    return expediteur(desk, msg)
 
 
 # ------------------------------------------------------------------------------------------ réglages
@@ -284,6 +308,7 @@ def _check_sendable(desk, mail):
     if blocked:
         raise Stop(blocked)
     recipients = _recipients(msg)
+    _expediteur(desk, msg)   # 5.6.129 (B2) : From = identité confirmée du compte d'envoi ; une adresse d'un autre compte est refusée
     for part in msg.iter_attachments():
         if part.get_content_maintype() == 'message' or part.get_payload(decode=True) is None:
             raise Stop('piece_jointe_non_envoyable_ici')
@@ -312,26 +337,31 @@ def _summary(msg, recipients, matter):
             'words': len(body.split()), 'preview': body[:600]}
 
 
-def prepare(desk, uid, validity, acteur=''):
+def prepare(desk, uid, validity, acteur='', compte=''):
     """Premier clic : contrôle le brouillon et rend l'aperçu à confirmer. N'envoie rien. 5.6.122 (lot CJ5, A6) : l'aperçu vaut accord EXACT —
     personne (``acteur``), dossier, destinataires, objet, texte et empreinte de chaque pièce jointe (``fingerprint``), échéance
-    (``TOKEN_TTL``), consommé une seule fois ; un brouillon ou une pièce remplacés entre-temps ne sont plus couverts."""
+    (``TOKEN_TTL``), consommé une seule fois ; un brouillon ou une pièce remplacés entre-temps ne sont plus couverts.
+    5.6.129 (lot B, étape 3) : ``compte`` : compte ajouté dont le brouillon est lu (vide : compte historique) ; retenu avec l'aperçu."""
     ensure_schema(desk)
+    desk = _vue(desk, compte)
     mail = _load(desk, uid, validity)
     matter, recipients = _check_sendable(desk, mail)
     if _hourly_count(desk) >= MAX_PER_HOUR:
         raise Stop('plafond_horaire_envois')
     from .smime56127 import controler as _smime56127
     smime = _smime56127(desk, mail.msg, recipients)   # 5.6.127 (lot MC, D5) : certificat absent : dit avant la confirmation
+    from .pgp56129 import controler as _pgp56129
+    pgp = _pgp56129(desk, mail.msg, recipients)       # 5.6.129 (lot B, étape 5, B5) : clé absente ou inutilisable : refus avant la confirmation
     fp = fingerprint(mail.msg)
     token = secrets.token_hex(24)
     desk.db.execute('DELETE FROM send_pending490 WHERE created<?', (time.time() - 3600,))
-    desk.db.execute('INSERT INTO send_pending490(token,fingerprint,uid,validity,matter,created,acteur) VALUES(?,?,?,?,?,?,?)',
-                    (empreinte_jeton(token), fp, str(mail.uid), mail.uidvalidity, matter, time.time(), str(acteur or '')[:200]))   # 5.6.111 (C07) : empreinte seule
+    desk.db.execute('INSERT INTO send_pending490(token,fingerprint,uid,validity,matter,created,acteur,compte) VALUES(?,?,?,?,?,?,?,?)',
+                    (empreinte_jeton(token), fp, str(mail.uid), mail.uidvalidity, matter, time.time(), str(acteur or '')[:200],
+                     _compte(desk)))   # 5.6.111 (C07) : empreinte seule
     desk.db.commit()
-    desk.audit('envoi_490_apercu', {'matter': matter, 'recipients': len(recipients)})
-    return {'token': token, 'expires_in': TOKEN_TTL, 'min_delay': MIN_DELAY,
-            'summary': _summary(mail.msg, recipients, matter), 'fingerprint': fp[:12], 'smime': smime,
+    desk.audit('envoi_490_apercu', {'matter': matter, 'recipients': len(recipients), 'compte': bool(_compte(desk))})
+    return {'token': token, 'expires_in': TOKEN_TTL, 'min_delay': MIN_DELAY, 'compte': _compte(desk), 'expediteur': _expediteur(desk, mail.msg),
+            'summary': _summary(mail.msg, recipients, matter), 'fingerprint': fp[:12], 'smime': smime, 'pgp': pgp,
             'confirm_each': bool(desk.settings('send5636:confirm_each', True))}
 
 
@@ -459,11 +489,15 @@ def _copy_to_sent(desk, message, draft_msg):
 def confirm(desk, token, now=None, acteur=None):
     """Second clic : relit le brouillon, compare l'empreinte, envoie, copie dans Envoyés."""
     now = time.time() if now is None else now
-    mail, matter, recipients, fp = _claim(desk, token, now, acteur)
-    return _deliver(desk, mail, matter, recipients, fp)
+    vue, mail, matter, recipients, fp = _claim_compte(desk, token, now, acteur)
+    return _deliver(vue, mail, matter, recipients, fp)
 
 
 def _claim(desk, token, now, acteur=None):
+    return _claim_compte(desk, token, now, acteur)[1:]
+
+
+def _claim_compte(desk, token, now, acteur=None):
     """5.6.106 (lot E) : consomme le jeton de l'aperçu (usage unique) et relit le brouillon ; il doit être identique à l'aperçu."""
     ensure_schema(desk)
     h = empreinte_jeton(token)   # 5.6.111 (C07) : recherche par empreinte ; le jeton n'est jamais écrit en base
@@ -480,12 +514,13 @@ def _claim(desk, token, now, acteur=None):
     if claimed != 1:
         raise Stop('apercu_envoi_absent')
     desk.db.commit()
+    desk = _vue(desk, row['compte'] if 'compte' in row.keys() else '')   # 5.6.129 : brouillon relu dans le compte de l'aperçu
     mail = _load(desk, row['uid'], row['validity'])
     matter, recipients = _check_sendable(desk, mail)
     fp = fingerprint(mail.msg)
     if fp != row['fingerprint'] or matter != row['matter']:
         raise Stop('brouillon_modifie_depuis_apercu')
-    return mail, matter, recipients, fp
+    return desk, mail, matter, recipients, fp
 
 
 def _duplicate_check(desk, fp, relance_de=None):
@@ -549,17 +584,20 @@ def _deliver(desk, mail, matter, recipients, fp, message_id=None, extra_headers=
     if before_effect is not None:
         before_effect()
     smtp_cfg = smtp_config(desk)
+    enveloppe = _expediteur(desk, mail.msg)   # 5.6.129 (B2) : identité confirmée du compte d'envoi (historique : adresse configurée)
     message = _outgoing(mail.msg, desk.c['mail'], message_id=message_id, extra_headers=extra_headers)   # construit avant le journal : une erreur ici n'envoie rien
     from .smime56127 import appliquer as _smime56127
     message = _smime56127(desk, message, mail.msg, recipients)   # 5.6.127 (lot MC, D5) : signé ou signé et chiffré (S/MIME) ; impossible : rien ne part
-    cur = desk.db.execute('INSERT INTO send_log490(at,matter,fingerprint,recipients,status,message_id) VALUES(?,?,?,?,?,?)',
-                          (now_iso(), matter, fp, len(recipients), 'en_cours', str(message['Message-ID'] or '')[:300]))
+    from .pgp56129 import appliquer as _pgp56129
+    message = _pgp56129(desk, message, mail.msg, recipients)     # 5.6.129 (B5) : OpenPGP/MIME par GnuPG ; impossible : rien ne part (jamais en clair)
+    cur = desk.db.execute('INSERT INTO send_log490(at,matter,fingerprint,recipients,status,message_id,compte) VALUES(?,?,?,?,?,?,?)',
+                          (now_iso(), matter, fp, len(recipients), 'en_cours', str(message['Message-ID'] or '')[:300], _compte(desk)))
     log_id = cur.lastrowid
     if on_log is not None:
         on_log(log_id)   # même transaction que la ligne du journal : une interruption ne sépare jamais les deux
     desk.db.commit()
     try:
-        _smtp_send(smtp_cfg, message, desk.c['mail']['from_address'], recipients)
+        _smtp_send(smtp_cfg, message, enveloppe, recipients)
     except Stop as ex:
         trace = {'refuses': getattr(ex, 'refuses', {})}
         status_ = {'smtp_envoi_incertain': 'a_verifier', 'smtp_envoi_partiel': 'partiel'}.get(str(ex), 'echec')
@@ -599,7 +637,7 @@ def _deliver(desk, mail, matter, recipients, fp, message_id=None, extra_headers=
     desk.db.execute('UPDATE send_log490 SET status=?, detail=? WHERE id=?',
                     ('envoye' if copy_saved else 'envoye_copie_manquante', '' if copy_saved else 'copie_envoyes_non_enregistree', log_id))
     desk.db.commit()
-    desk.audit('envoi_490_envoye', {'matter': matter, 'recipients': len(recipients), 'copy': copy_saved})
+    desk.audit('envoi_490_envoye', {'matter': matter, 'recipients': len(recipients), 'copy': copy_saved, 'compte': bool(_compte(desk))})
     return {'sent': True, 'copy_saved': copy_saved, 'draft_removed': removed, 'recipient_count': len(recipients),
             'message': ('Message envoyé ; copie enregistrée dans les éléments envoyés.' if copy_saved else
                         'Message ENVOYÉ, mais la copie n’a pas pu être enregistrée dans les éléments envoyés : ajoutez-la à la main.')}
@@ -616,8 +654,8 @@ def pending_fingerprint(desk, token):
 def brouillon_du_jeton(desk, token):
     """5.6.111 (C07) : brouillon (UID, UIDVALIDITY) visé par un jeton d'aperçu, retrouvé par son empreinte ; vide si inconnu."""
     ensure_schema(desk)
-    row = desk.db.execute('SELECT uid, validity FROM send_pending490 WHERE token=?', (empreinte_jeton(token),)).fetchone() if token else None
-    return {'uid': str(row[0]), 'uidvalidity': str(row[1])} if row else {}
+    row = desk.db.execute('SELECT uid, validity, compte FROM send_pending490 WHERE token=?', (empreinte_jeton(token),)).fetchone() if token else None
+    return {'uid': str(row[0]), 'uidvalidity': str(row[1]), 'compte': str(row[2] or '')} if row else {}
 
 
 def confirm_to_queue(desk, token, now=None, acteur=None):
@@ -625,10 +663,10 @@ def confirm_to_queue(desk, token, now=None, acteur=None):
     identique à l'aperçu, déjà envoyé, envoi incertain) mais RIEN n'est envoyé : rend de quoi mettre le message dans la file. Le départ
     réel est fait plus tard par le travailleur (``deliver_queued``)."""
     now = time.time() if now is None else now
-    mail, matter, recipients, fp = _claim(desk, token, now, acteur)
+    vue, mail, matter, recipients, fp = _claim_compte(desk, token, now, acteur)
     _duplicate_check(desk, fp)
-    return {'uid': str(mail.uid), 'validity': str(mail.uidvalidity), 'fingerprint': fp, 'matter': matter,
-            'summary': _summary(mail.msg, recipients, matter), 'sender': sender_address(desk, mail.msg)}
+    return {'uid': str(mail.uid), 'validity': str(mail.uidvalidity), 'fingerprint': fp, 'matter': matter, 'compte': _compte(vue),
+            'summary': _summary(mail.msg, recipients, matter), 'sender': sender_address(vue, mail.msg)}
 
 
 def sender_address(desk, msg):
@@ -638,12 +676,14 @@ def sender_address(desk, msg):
 
 
 def deliver_queued(desk, uid, validity, fp, matter, message_id, extra_headers=None, before_effect=None, on_log=None, on_sent=None,
-                   seuls=None, relance_de=None):
+                   seuls=None, relance_de=None, compte=''):
     """Départ d'un message de la file (travailleur seulement) : le brouillon est relu et doit être EXACTEMENT celui confirmé (empreinte) ;
     l'envoi doit toujours être activé et permis ; puis le départ ordinaire (doublons, plafond horaire, journal, SMTP, Envoyés).
     5.6.108 (lot C, B03) : ``seuls`` + ``relance_de`` : renvoi décidé par l'avocat ; les adresses doivent être des destinataires du message
-    ET avoir été refusées par la tentative partielle ``relance_de`` (toujours « partiel », même empreinte, même Message-ID)."""
+    ET avoir été refusées par la tentative partielle ``relance_de`` (toujours « partiel », même empreinte, même Message-ID).
+    5.6.129 (lot B, étape 3) : ``compte`` noté à la confirmation ; compte suspendu ou retiré depuis : rien ne part."""
     ensure_schema(desk)
+    desk = _vue(desk, compte)
     mail = _load(desk, uid, validity)
     current, recipients = _check_sendable(desk, mail)
     if fingerprint(mail.msg) != fp or current != matter:

@@ -38,7 +38,7 @@ Le déroulé et le résultat s'affichent sous « Dernière mise à jour ». Les 
 
 ## Automatique la nuit (facultatif)
 
-Par défaut, rien ne s'installe sans clic. L'administrateur peut cocher **« Installer automatiquement les nouvelles versions la nuit »**.
+Depuis la 5.6.127, **« Installer automatiquement les nouvelles versions la nuit »** est coché par défaut (demande de l'avocat du 19 décembre 2026) ; l'administrateur peut le décocher, et son choix est alors respecté.
 AxiorHub installe alors la dernière version entre 2 h et 5 h, à l'heure du serveur ou du poste. Il fait une seule tentative par version :
 en cas d'échec, il attend votre clic.
 

@@ -114,10 +114,7 @@ def _chercher(texte, extrait, plier):
     if len(cible) < C.MINIMUM:
         return None
     plie, positions = plier(texte)
-    k = plie.find(cible)
-    if k < 0:
-        return None
-    return positions[k], positions[k + len(cible) - 1] + 1
+    return C._occurrence(texte, cible, plie, positions)
 
 
 def ancrer_palier(texte, extrait, debut=None, fin=None):
@@ -126,11 +123,11 @@ def ancrer_palier(texte, extrait, debut=None, fin=None):
     texte, nu = str(texte or ''), _nu(extrait)
     if len(C._cible(nu)) < C.MINIMUM:
         return None
-    if isinstance(debut, int) and isinstance(fin, int) and 0 <= debut < fin <= len(texte) and texte[debut:fin] == nu:
+    if isinstance(debut, int) and isinstance(fin, int) and 0 <= debut < fin <= len(texte) and texte[debut:fin] == nu and C._nombre_entier(texte, debut, fin):
         return {'palier': 'exacte', 'debut': debut, 'fin': fin}
-    k = texte.find(nu)
-    if k >= 0:
-        return {'palier': 'exacte', 'debut': k, 'fin': k + len(nu)}
+    position = C._occurrence(texte, nu, texte)
+    if position:
+        return {'palier': 'exacte', 'debut': position[0], 'fin': position[1]}
     pos = C.ancrer_texte(texte, extrait, debut, fin)
     if not pos:
         for plier in (normaliser_large, normaliser_scan):

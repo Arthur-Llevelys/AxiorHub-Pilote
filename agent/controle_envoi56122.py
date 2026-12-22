@@ -440,10 +440,11 @@ def ref_message(msg):
 
 
 # ------------------------------------------------------------------------------------------------------------------- sources et routes
-def _brouillon(desk, acteur, uid, validity):
-    """Brouillon tel qu'il partira (même lecture que l'envoi) ; dossier retrouvé par le serveur et relu pour ce compte."""
+def _brouillon(desk, acteur, uid, validity, compte=''):
+    """Brouillon tel qu'il partira (même lecture que l'envoi) ; dossier retrouvé par le serveur et relu pour ce compte.
+    5.6.129 (lot B, étape 3) : ``compte`` : brouillon d'un compte de messagerie ajouté."""
     from .web490 import brouillon_controle
-    msg, matter = brouillon_controle(desk, uid, validity)
+    msg, matter = brouillon_controle(desk, uid, validity, compte)
     if matter:
         from .acces5697 import peut_lire_dossier
         if not peut_lire_dossier(desk, acteur, matter):
@@ -484,7 +485,7 @@ def _source(desk, acteur, data, auth=None):
     if data.get('session'):
         return _session_word(desk, acteur, str(data['session']))
     if data.get('uid'):
-        return _brouillon(desk, acteur, str(data['uid']), str(data.get('uidvalidity') or data.get('validity') or ''))
+        return _brouillon(desk, acteur, str(data['uid']), str(data.get('uidvalidity') or data.get('validity') or ''), str(data.get('compte') or ''))
     raise Stop('controle_envoi_source')
 
 

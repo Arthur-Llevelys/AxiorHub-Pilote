@@ -660,6 +660,9 @@ def accepter_invitation(desk, op, de_poste):
         r = rejoindre_en_cours(desk)
         if not r or (r['poste'] and r['poste'] != op['origine']) or op['origine'] != de_poste or espace_cabinet(desk) is not None:
             raise Stop('invitation_refusee')
+        from .postes56129 import invitation_permise   # 5.6.129 (lot PO) : pas d'adhésion avant la lecture des mots de vérification
+        if not invitation_permise(desk, op['origine']):
+            raise Stop('invitation_refusee')
         from .liaison56103 import _poste
         lp = _poste(desk, op['origine'])
         if not lp or not verifier_signature(base64.b64encode(bytes(lp['cle_signature'])).decode('ascii'), op):

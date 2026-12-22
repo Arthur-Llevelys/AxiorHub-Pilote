@@ -112,7 +112,7 @@ class Regles(Base):
         s = self.serveur(extensions='fileinto vacation', scripts={'perso': EXISTANT}, actif='perso')
         with self.assertRaises(Stop) as ex:
             V.appliquer(self.d, AV, regles=[{'champ': 'objet', 'contient': 'x', 'action': 'marquer'}], client=self.client(s))   # imap4flags inconnu
-        self.assertTrue(str(ex.exception).startswith('sieve_script_refuse'))
+        self.assertEqual(str(ex.exception), 'sieve_extension_absente:imap4flags')   # 5.6.129 : refusé avant tout envoi (extension non annoncée)
         self.assertEqual(s.scripts['perso'], EXISTANT)
         self.assertNotIn('PUTSCRIPT', s.journal)
 

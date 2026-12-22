@@ -129,7 +129,8 @@ def traduire(desk, acteur, texte, cible, dossier='', appel=None):
             return chaine5689.appeler_texte(desk, 'traduction_courriel', messages, dossier, purpose='mail_drafting', max_tokens=4000,
                                             owner=owner, role=role, labels=('dossier',) if dossier else ())
     sortie = appel(messages_traduction(texte, cible))
-    traduction = str(sortie.get('texte') if isinstance(sortie, dict) else sortie or '').strip()
+    brut = sortie.get('texte') if isinstance(sortie, dict) else sortie
+    traduction = brut.strip() if isinstance(brut, str) else ''
     if not traduction:
         raise Stop('traduction_vide')
     source = detecter(texte)

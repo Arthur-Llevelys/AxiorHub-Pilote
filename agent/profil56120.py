@@ -63,6 +63,9 @@ MESSAGES = {
     'champs_invalides': 'Certains champs sont à corriger : voyez les messages sous les champs. Rien n’a été enregistré.',
     'version_perimee': 'Le profil a changé depuis l’affichage : rechargez la page. Rien n’a été modifié.',
     'cle_requise': 'Demande incomplète : rechargez la page.',
+    # 5.6.129 (lot A2, A2-4) : écriture d'une rubrique retenue dans la configuration intelligente
+    'profil_rubrique_inconnue': 'Rubrique du profil inconnue : rechargez la page.',
+    'profil_avocat_nom_requis': 'Retenez d’abord le prénom et le nom de l’avocat : l’ordre et le numéro de membre se rangent sur sa ligne.',
 }
 
 _PRETS = set()
@@ -365,6 +368,76 @@ def enregistrer_profil_cabinet(desk, owner, role, data):
     desk.db.commit()
     desk.audit('profil56120_cabinet', {'version': etat['version'], 'rubriques': modifies, 'owner': owner})
     return {'version': etat['version'], 'rubriques': modifies, 'message': 'Profil du cabinet enregistré.'}
+
+
+# ------------------------------------------------------------------------------------------------ 5.6.129 (lot A2, A2-4) : une valeur à la fois
+# La configuration intelligente (``configuration56128`` et ``configuration56129``) écrit ici, UNE rubrique à la fois, les identifiants
+# canadiens que l'avocat a retenus. Aucun second chemin : le profil enregistré est relu, la rubrique remplacée, puis tout repasse par
+# ``enregistrer_profil_cabinet`` (administrateur, version attendue, clé d'idempotence, contrôles de format, point de pause, journal).
+RUBRIQUES_VALEUR = ('province', 'ordre', 'numero_membre', 'tps', 'tvq', 'tvh') + tuple('ident:' + k for k in ('neq', 'ne_federal', 'corporations_canada'))
+
+
+def _donnees_formulaire(p):
+    """Profil enregistré remis sous la forme que lit ``_lire_cabinet`` : le réécrire tel quel ne change rien."""
+    b = p['banque'] or {}
+    data = {'province': p['province'], 'langues': list(p['langues']), 'devise': p['devise'], 'locale': p['locale'], 'regles': p['regles'],
+            'banque_transit': b.get('transit', ''), 'banque_institution': b.get('institution', ''), 'banque_compte': b.get('compte', ''),
+            'banque_titulaire': p['banque_titulaire'], 'idents': [dict(x) for x in p['identifiants']],
+            'avocats': [dict(a) for a in p['avocats']], 'bureaus': [dict(x) for x in p['bureaux']]}
+    for k in I.INSCRIPTIONS:
+        data[k] = p['inscriptions'].get(k, '')
+    return data
+
+
+def _ligne_avocat(avocats, nom_avocat):
+    from .common import fold
+    cible = fold(re.sub(r'\s+', ' ', str(nom_avocat or '')).strip())
+    return next((a for a in avocats if cible and fold(re.sub(r'\s+', ' ', str(a.get('nom') or '')).strip()) == cible), None)
+
+
+def valeur_cabinet(desk, rubrique, nom_avocat=''):
+    """Valeur enregistrée d'une rubrique (``RUBRIQUES_VALEUR``) ; ``ordre`` et ``numero_membre`` : ceux de l'avocat nommé. '' si absente."""
+    p = profil_cabinet(desk)
+    if rubrique == 'province':
+        return p['province']
+    if rubrique in I.INSCRIPTIONS:
+        return p['inscriptions'].get(rubrique, '')
+    if rubrique in ('ordre', 'numero_membre'):
+        a = _ligne_avocat(p['avocats'], nom_avocat)
+        return str((a or {}).get('numero' if rubrique == 'numero_membre' else 'ordre') or '')
+    if rubrique.startswith('ident:'):
+        return next((str(x.get('valeur') or '') for x in p['identifiants'] if x.get('type') == rubrique[6:]), '')
+    return ''
+
+
+def ecrire_valeur_cabinet(desk, owner, role, rubrique, valeur, nom_avocat=''):
+    """Remplace UNE rubrique du profil du cabinet par la valeur retenue par l'avocat (administrateur). ``ordre`` et ``numero_membre`` vont
+    sur la ligne de l'avocat nommé (créée au besoin) ; un identifiant remplace celui du même type ; le reste du profil est réécrit à
+    l'identique. Le numéro de membre est saisi tel quel : aucun contrôle de format (il n'est jamais refusé pour sa forme)."""
+    if role != 'administrateur':
+        raise Stop('profil_role_insuffisant')
+    if rubrique not in RUBRIQUES_VALEUR:
+        raise Stop('profil_rubrique_inconnue')
+    p = profil_cabinet(desk)
+    data = _donnees_formulaire(p)
+    valeur = re.sub(r'\s+', ' ', str(valeur or '')).strip()
+    if rubrique == 'province':
+        data['province'] = valeur
+    elif rubrique in I.INSCRIPTIONS:
+        data[rubrique] = valeur
+    elif rubrique in ('ordre', 'numero_membre'):
+        if not str(nom_avocat or '').strip():
+            raise Stop('profil_avocat_nom_requis')
+        a = _ligne_avocat(data['avocats'], nom_avocat)
+        if a is None:
+            a = {'nom': re.sub(r'\s+', ' ', str(nom_avocat)).strip(), 'compte': '', 'ordre': '', 'numero': ''}
+            data['avocats'].append(a)
+        a['numero' if rubrique == 'numero_membre' else 'ordre'] = valeur
+    else:
+        type_ = rubrique[6:]
+        data['idents'] = [x for x in data['idents'] if x.get('type') != type_] + [{'type': type_, 'valeur': valeur, 'organisme': ''}]
+    data.update(cle='cfg129-' + secrets.token_hex(10), version=p['version'])
+    return enregistrer_profil_cabinet(desk, owner, role, data)
 
 
 # ------------------------------------------------------------------------------------------------ profil du dossier

@@ -499,6 +499,19 @@ def attachment_sources(desk, mail):
 INTENTIONS = ('rendez_vous', 'accuse_reception', 'pieces', 'question')   # 5.6.116 (E4) : choix d'un clic de « Répondre avec l'IA »
 
 
+def _compte_du_travail(desk):
+    """5.6.129 (lot B, étape 5) : courriel d'un compte ajouté — le travail porte son compte (relu, IA permise, dans sa propre boîte)."""
+    try:
+        from .comptes56129 import compte_de_vue, ia_autorisee
+    except ImportError:
+        return {}
+    compte = compte_de_vue(desk)
+    if not compte:
+        return {}
+    ia_autorisee(desk, compte)
+    return {'compte56129': compte}
+
+
 def request_reply(desk, uid, matter, instruction='', with_attachments=True, owner='cabinet', box=None, folder=None, without_matter=False, role='', expected_key='', validity=None,
                   intention='', travail='prepare_reply', extra=None):
     """Réponse demandée par l'avocat pour un courriel choisi : rapport créé ou complété (dossier choisi), puis travail
@@ -552,6 +565,7 @@ def request_reply(desk, uid, matter, instruction='', with_attachments=True, owne
                                                                                          'attachments': bool(with_attachments)}})
     if not report.get('status'):
         report.update({'status': 'manual', 'reason': 'reponse_demandee_par_avocat'})
+    report.update(_compte_du_travail(desk))   # 5.6.129 : le dépôt différé (« À relire ») se fera dans le compte du courriel
     state.report(key, report)
     known = state.get(key)
     if not known:
@@ -560,7 +574,8 @@ def request_reply(desk, uid, matter, instruction='', with_attachments=True, owne
                                  'sans_dossier': 'oui' if not matter else '', 'origine': 'boite5625',
                                  **({'intention': intention} if intention in INTENTIONS else {}),   # 5.6.116 (E4) : « Proposer des rendez-vous » lit toujours l'agenda
                                  **({'demande_par': str(owner), 'demande_role': str(role)} if role else {}),
-                                 **{k: str(v) for k, v in (extra or {}).items() if k in ('mode_projet', 'style', 'pec56121')}}, priority=0)
+                                 **{k: str(v) for k, v in (extra or {}).items() if k in ('mode_projet', 'style', 'pec56121')},
+                                 **_compte_du_travail(desk)}, priority=0)
     desk.audit('boite5625_reponse_demandee', {'key': key[:16], 'matter': matter, 'job': job, 'instruction': bool(instruction), 'attachments': bool(with_attachments)})
     return {'job_id': job, 'key': key, 'message': 'Réponse demandée à l’agent (travail n° %d). Elle arrivera dans « À relire » (dossier Brouillons) ; rien n’est envoyé.' % job}
 

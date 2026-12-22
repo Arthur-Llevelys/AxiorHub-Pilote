@@ -13,6 +13,8 @@ Ce guide installe sur **un seul serveur** l'ensemble du poste numérique du cabi
 Apache sert de frontal HTTPS ; les conteneurs n'écoutent que sur `127.0.0.1`. Les certificats sont délivrés et
 renouvelés automatiquement par **Certbot (Let's Encrypt)**.
 
+Le pas à pas complet, étape par étape (zone DNS, fichier `.env` détaillé), est dans [INSTALLATION-VPS-PAS-A-PAS.md](INSTALLATION-VPS-PAS-A-PAS.md).
+
 ## 1. Prérequis
 
 - VPS **Debian 12** ou **Ubuntu 22.04 / 24.04**, accès `root` ou `sudo`.

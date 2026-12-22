@@ -112,6 +112,12 @@ SERVICES += (('vie_privee_ca', 'movahedi.ca (vie privée au Canada, contenu édu
               'Demandes générales (liste de contrôle de la Loi 25, glossaire, décisions, nom d’un témoin) ; jamais une donnée de dossier',
               'Désactivée par défaut ; jamais en mode local strict ; une demande contenant une donnée de dossier est refusée par le serveur',
               'https://movahedi.ca/api/v1/terms'),)   # 5.6.121 (lot QL)
+SERVICES += (('linkedin', 'LinkedIn (API officielle)', ('api.linkedin.com',), AVERIFIER,
+              'Texte des publications validées ; identifiant du compte ou de la page',
+              'Seulement après validation une à une par l’avocat ; jeton saisi par l’avocat', ''),
+             ('meta_pages', 'Facebook (API Graph, pages)', ('graph.facebook.com',), AVERIFIER,
+              'Texte des publications validées ; identifiant de la page ; relevé des messages de la page à la demande',
+              'Seulement après validation une à une par l’avocat ; jeton saisi par l’avocat', ''),)   # 5.6.129 (lot CS)
 INDEX = {s[0]: s for s in SERVICES}
 _local = threading.local()
 

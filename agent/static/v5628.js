@@ -173,6 +173,9 @@
 
   function render(t, c, opts) {
     var state = { draftUid: t.draft_uid || '', draftValidity: t.draft_uidvalidity || '' };
+    // 5.6.129 (lot B, étape 4) : la rédaction reste attachée au compte d'où elle a été ouverte (``t.compte`` ; vide : compte du cabinet),
+    // même si un autre courriel est ouvert entre-temps : ses enregistrements et son envoi désignent toujours CE compte.
+    var duCompte = function (nom) { return t.compte === undefined ? nom : nom + (nom.indexOf('?') >= 0 ? '&' : '?') + 'compte=' + encodeURIComponent(t.compte || ''); };
     // 5.6.118 (lot F, F1) : sauvegarde sûre (v56118-sauvegarde.js) — repère de CETTE rédaction (deux onglets ne s'écrasent jamais),
     // numéro de commande stable tant que le contenu envoyé ne change pas, copie locale de secours et « Récupérer ma saisie ».
     var S = window.axSauvegarde118 || null;
@@ -204,7 +207,25 @@
       });
       if (R) to.appendChild(ccb); else toggles.appendChild(ccb);
     }
-    form.appendChild(el('div', { 'class': 'bx5628-compose-head' }, [el('h2', { text: TITLES[t.mode] || 'Message' }), el('span', { 'class': 'ax-muted', text: 'De : ' + t.from })]));
+    var tete = el('div', { 'class': 'bx5628-compose-head' }, [el('h2', { text: TITLES[t.mode] || 'Message' }), el('span', { 'class': 'ax-muted', text: 'De : ' + t.from })]);
+    if (t.compte_libelle && window.axh56129 && window.axh56129.plusieurs()) tete.appendChild(window.axh56129.badge(t.compte || '', t.compte_libelle));
+    form.appendChild(tete);
+    // 5.6.129 (lot B, étape 4) : identité de l'envoi — proposée par le serveur (réponse : l'adresse qui a reçu le message) ; plusieurs
+    // adresses possibles pour une réponse : choix demandé avant l'envoi
+    var identite = el('input', { type: 'hidden', name: 'identite', value: t.identite || '' });
+    if ((t.identites || []).length > 1 || t.identite_a_choisir) {
+      identite = el('select', { name: 'identite', 'aria-label': 'Adresse d’envoi' });
+      if (t.identite_a_choisir || !t.identite) identite.appendChild(el('option', { value: '', text: 'Choisissez l’adresse qui répond…' }));
+      (t.identites || []).forEach(function (i) {
+        var o = el('option', { value: i.adresse, text: (i.nom ? i.nom + ' <' + i.adresse + '>' : i.adresse) });
+        if (i.adresse === t.identite) o.selected = true;
+        identite.appendChild(o);
+      });
+      var aide = t.identite_a_choisir ? el('span', { 'class': 'ax-muted', role: 'note', text: 'Plusieurs adresses de ce compte ont reçu ce message : choisissez celle qui répond.' }) : null;
+      form.appendChild(el('label', { 'class': 'bx5628-field' }, [el('span', { text: 'De' }), identite, aide]));
+    } else {
+      form.appendChild(identite);
+    }
     form.appendChild(to); form.appendChild(toggles); form.appendChild(cc); form.appendChild(bcc); form.appendChild(subject);
     var editor = el('div', { 'class': 'bx5628-editor', contenteditable: 'true', role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Texte du message' });
     if (R) R.remplir(editor, t.html || '<p><br></p>');   // 5.6.106 (lot R) : styles gardés posés par CSSOM (politique de sécurité)
@@ -293,6 +314,7 @@
     var confirmBox = el('div', { 'class': 'bx5628-confirm', hidden: 'hidden', role: 'alertdialog', 'aria-label': 'Confirmer l’envoi' });
     form.appendChild(confirmBox);
     panel.appendChild(form);
+    form.setAttribute('data-compose-mode', t.mode || 'nouveau');   // 5.6.129 (lot B, étape 4) : plein écran selon les réglages de la personne
     document.dispatchEvent(new CustomEvent('axh:redaction-ouverte', { detail: { form: form } }));   // 5.6.127 (lot MC) : plein écran, S/MIME
     // 5.6.106 (lot R) : « Annuler » plutôt que « Fermer », état de l'enregistrement automatique, curseur en tête du message
     var auto = null;
@@ -350,7 +372,7 @@
           { libelle: S.T('courriel.garder_deux'), principal: true, action: function (sec) { sec.fermer(); } },
           { libelle: S.T('courriel.corbeille_autre'), action: function (sec, b) {
             busy(b, true);
-            api('m5628/action', { action: 'trash', uid: a.uid, dossier: a.dossier, uidvalidity: a.uidvalidity, cible: '' })
+            api(duCompte('m5628/action'), { action: 'trash', uid: a.uid, dossier: a.dossier, uidvalidity: a.uidvalidity, cible: '' })
               .then(function () { toast(S.T('courriel.autre_corbeille')); sec.fermer(); }, function (e) { busy(b, false); toast(e.message, true); });
           } },
           { libelle: S.T('courriel.ouvrir_autre'), action: function () { compose('brouillon', { uid: a.uid, folder: a.dossier, uidvalidity: a.uidvalidity }, c); } }
@@ -365,7 +387,8 @@
         return Object.assign({ mode: t.mode, source_uid: t.source_uid || '', source_uidvalidity: t.source_uidvalidity || '',
                  source_folder: t.source_folder || '', to: $('input', to).value, cc: $('input', cc).value,
                  bcc: $('input', bcc).value, subject: $('input', subject).value, html: editor.innerHTML, draft_uid: state.draftUid, draft_uidvalidity: state.draftValidity,
-                 reprise_uid: t.reprise_uid || '', smime: ((form.querySelector('[name="smime"]') || {}).value || '') }, extra);   // 5.6.127 (lot MC) : S/MIME
+                 reprise_uid: t.reprise_uid || '', smime: ((form.querySelector('[name="smime"]') || {}).value || ''),
+                 identite: identite.value || '', pgp: ((form.querySelector('[name="pgp"]') || {}).value || '') }, extra);   // 5.6.129 (lot B) : identité choisie ; OpenPGP   // 5.6.127 (lot MC) : S/MIME
       };
       if (pj) return pj.payload().then(function (x) {   // 5.6.106 (lot R) : keep, files, nextcloud et draft_keep (empreintes du brouillon)
         var p = base(x.champs);
@@ -384,7 +407,7 @@
       return payload().then(function (p) {
         if (state.redaction) p.redaction = state.redaction;   // 5.6.118 (lot F) : repère de la rédaction et numéro de commande stable
         if (cles) p.cle = cles.pour(signature(p));
-        return api('m5628/brouillon', p).then(function (r) {
+        return api(duCompte('m5628/brouillon'), p).then(function (r) {
           var ancienneCopie = copieId();
           if (cles) cles.acquitter();
           state.draftUid = r.uid;
@@ -413,9 +436,10 @@
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
       if (!($('input', to).value + $('input', cc).value + $('input', bcc).value).trim()) { $('input', to).focus(); toast('Indiquez au moins un destinataire.', true); return; }
+      if (identite.tagName === 'SELECT' && !identite.value) { identite.focus(); toast('Choisissez l’adresse qui répond.', true); return; }   // 5.6.129 (lot B)
       if (inflight.send) return; inflight.send = true; busy(sendBtn, true);
       if (rd) { if (rd.enCours()) rd.arreter(); rd.enregistre(); }   // 5.6.121 (lot RD) : « Envoyer » est le geste ; aperçu et confirmation inchangés
-      payload().then(function (p) { return api('m5628/envoyer', p); }).then(function (r) {
+      payload().then(function (p) { return api(duCompte('m5628/envoyer'), p); }).then(function (r) {
         state.draftUid = (r.draft || {}).uid || state.draftUid;
         state.draftValidity = (r.draft || {}).uidvalidity || state.draftValidity;
         if (!r.token) { showRefusal(r); return; }
@@ -435,7 +459,7 @@
     }
     function confirmer(r) {
       if (envoi()) return envoi().confirmer(r, form, { reprendre: reprendre });
-      return api('m5628/envoyer/confirmer', { token: r.token });
+      return api(duCompte('m5628/envoyer/confirmer'), { token: r.token });
     }
     function reprendre() { confirmBox.hidden = true; c.panel.textContent = ''; c.panel.appendChild(form); if (auto) auto.reprendre(); editor.focus(); }
     function fini(x) { if (auto) auto.arreter(true); document.dispatchEvent(new CustomEvent('axh:courriel-envoye')); if (!x.bandeau) toast(x.message); c.clear(); c.reload(); }   // 5.6.127 (lot MC) : arrêt du chronomètre   // 5.6.108 : le brouillon en file n'est plus remplacé

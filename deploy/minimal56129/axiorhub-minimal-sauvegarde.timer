@@ -1,0 +1,11 @@
+# AxiorHub Pilote 5.6.129 (lot SV) — chaque nuit vers 03 h 15 ; rattrapée au démarrage si le serveur était éteint.
+[Unit]
+Description=AxiorHub Pilote — sauvegarde nocturne du serveur minimal
+
+[Timer]
+OnCalendar=*-*-* 03:15:00
+RandomizedDelaySec=15min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

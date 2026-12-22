@@ -13,6 +13,9 @@ SIRET avec clé de Luhn, TVA française avec sa clé, nom du cabinet), IA locale
 Cinq états communs (A7) : **identifié** (une valeur trouvée), **vérifié par source** (confirmée par un registre), **contradictoire**
 (plusieurs valeurs différentes), **manquant**, **validé** (choisie par l'avocat et écrite à sa place). Relancer (A8) compare et propose ;
 une valeur validée n'est jamais écrasée : une nouvelle valeur différente apparaît « contradictoire » et attend la décision.
+
+5.6.129 (lot A2) : ``configuration56129`` ajoute des champs au même registre (papier du cabinet, Canada hors Québec, barème, identifiants
+canadiens) : ``spec`` les connaît, ``ligne_revue`` leur donne les mêmes cinq états, ``valider`` les écrit par la fonction de leur lieu.
 """
 import base64
 import json
@@ -27,9 +30,13 @@ CREATE TABLE IF NOT EXISTS configuration56128_candidats(id TEXT PRIMARY KEY, cha
   extrait TEXT NOT NULL DEFAULT '', verifie INTEGER NOT NULL DEFAULT 0, statut TEXT NOT NULL DEFAULT 'propose', cree_le TEXT NOT NULL,
   UNIQUE(champ, valeur, source));
 CREATE TABLE IF NOT EXISTS configuration56128_valides(champ TEXT PRIMARY KEY, valeur TEXT NOT NULL, par TEXT NOT NULL, le TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS configuration56128_images(empreinte TEXT PRIMARY KEY, type TEXT NOT NULL, donnees TEXT NOT NULL, taille INTEGER NOT NULL,
+  cree_le TEXT NOT NULL);
 '''
 EXPORT = (('reglages', 'configuration_intelligente_candidats', 'configuration56128_candidats', 'desk.sqlite3', None),
-          ('reglages', 'configuration_intelligente_valides', 'configuration56128_valides', 'desk.sqlite3', None))
+          ('reglages', 'configuration_intelligente_valides', 'configuration56128_valides', 'desk.sqlite3', None),
+          # 5.6.129 (lot A2, A2-2) : logos et signatures relevés, en attente du choix de l'avocat (PNG ou JPEG, en base64)
+          ('reglages', 'configuration_intelligente_images', 'configuration56128_images', 'desk.sqlite3', None))
 # champ : (libellé, lieu, clé dans le lieu)
 CHAMPS = {
     'prenom_avocat': ('Prénom de l’avocat', 'avocat', 'prenom_avocat'), 'nom_avocat': ('Nom de l’avocat', 'avocat', 'nom_avocat'),
@@ -58,6 +65,20 @@ def ensure_schema(desk):
     desk.db.executescript(SCHEMA)
 
 
+def _a2():
+    """5.6.129 (lot A2) : reliquats (Canada hors Québec, papier du cabinet, barème, identifiants canadiens) — même registre, mêmes cinq
+    états, mêmes gestes « Retenir » et « Écarter » ; seuls s'ajoutent des champs et leurs lieux d'origine."""
+    from . import configuration56129
+    return configuration56129
+
+
+def spec(champ):
+    """(libellé, lieu, clé) d'un champ du lot A (``CHAMPS``) ou du lot A2 (5.6.129) ; None si le champ est inconnu."""
+    if champ in CHAMPS:
+        return CHAMPS[champ]
+    return _a2().spec(champ)
+
+
 def _now(desk):
     return desk.now()
 
@@ -82,8 +103,10 @@ def valeurs_actuelles(desk):
 
 def _ecrire(desk, owner, role, champ, valeur):
     from . import cabinet_profile5689 as CP, facturation5653 as F, pieces510
-    _lib, lieu, cle = CHAMPS[champ]
-    if lieu == 'avocat':
+    _lib, lieu, cle = spec(champ)
+    if lieu not in ('avocat', 'cabinet', 'facturation'):      # 5.6.129 (lot A2) : profil Québec/Canada, papier, barème
+        _a2().ecrire(desk, owner, role, champ, valeur)
+    elif lieu == 'avocat':
         p = pieces510.profile(desk)
         p[cle] = valeur
         pieces510.save_profile(desk, p)
@@ -96,7 +119,7 @@ def _ecrire(desk, owner, role, champ, valeur):
 # ------------------------------------------------------------------------------------------------ candidats
 def proposer(desk, champ, valeur, source, extrait='', verifie=False):
     """Ajoute un candidat (idempotent) ; une valeur vide ou un champ inconnu est ignoré. Rend True si nouveau."""
-    if champ not in CHAMPS:
+    if spec(champ) is None:
         return False
     valeur = re.sub(r'\s+', ' ', str(valeur or '')).strip()[:300]
     if len(valeur) < 2:
@@ -186,8 +209,17 @@ def document(desk, nom, contenu_b64, avec_ia=True):
     if not raw or len(raw) > MAX_DOCUMENT:
         raise Stop('document_trop_volumineux')
     nom = re.sub(r'[\\/]', '_', str(nom or 'document'))[:120]
-    texte = extract(raw, nom, {'max_file_bytes': MAX_DOCUMENT, 'ocr': True, 'state_dir': desk.c.get('state_dir')})
+    try:
+        texte = extract(raw, nom, {'max_file_bytes': MAX_DOCUMENT, 'ocr': True, 'state_dir': desk.c.get('state_dir')})
+    except Stop:
+        if not nom.lower().endswith(('.png', '.jpg', '.jpeg')):
+            raise
+        texte = ''                                       # 5.6.129 (A2-2) : image sans lecteur de texte (OCR absent) : le logo reste relevé
     trouves = decouvrir_texte(texte, nom)
+    try:   # 5.6.129 (lot A2) : papier du cabinet, identifiants canadiens, barème — par le code, sur ce poste
+        trouves += _a2().decouvrir(desk, raw, nom, texte)
+    except Exception as ex:   # noqa: BLE001 — le relevé du lot A reste rendu ; l'incident est journalisé (jamais le contenu)
+        desk.audit('configuration56129_releve_impossible', {'document': nom[:120], 'erreur': type(ex).__name__})
     n = sum(proposer(desk, c, v, 'document « %s »' % nom, x) for c, v, x in trouves)
     if avec_ia:
         n += sum(proposer(desk, c, v, 'IA locale (document « %s »)' % nom) for c, v in _decouvrir_ia(desk, texte, nom))
@@ -215,39 +247,50 @@ def verifier_registres(desk, owner='cabinet', role='avocat'):
 
 
 # ------------------------------------------------------------------------------------------------ revue et validation
-def revue(desk):
-    """Une ligne par champ : valeur actuelle (lieu d'origine), candidats, état parmi les cinq."""
+def valides(desk):
     ensure_schema(desk)
+    return {r['champ']: dict(r) for r in desk.db.execute('SELECT * FROM configuration56128_valides')}
+
+
+def candidats(desk, champ):
+    ensure_schema(desk)
+    return [dict(r) for r in desk.db.execute("SELECT * FROM configuration56128_candidats WHERE champ=? AND statut='propose' ORDER BY verifie DESC, cree_le",
+                                             (champ,))]
+
+
+def ligne_revue(champ, lib, lieu, actuel, v, cands):
+    """État d'un champ parmi les cinq (commun aux lots A et A2) : valeur actuelle de son lieu d'origine, valeur validée, candidats."""
+    distincts = {fold(c['valeur']) for c in cands}
+    if v and fold(v['valeur']) == fold(actuel):
+        autres = distincts - {fold(v['valeur'])}
+        etat = 'contradictoire' if autres else 'valide'
+    elif len(distincts | ({fold(actuel)} if actuel else set())) > 1:
+        etat = 'contradictoire'
+    elif any(c['verifie'] for c in cands):
+        etat = 'verifie'
+    elif cands or actuel:
+        etat = 'identifie'
+    else:
+        etat = 'manquant'
+    return {'champ': champ, 'libelle': lib, 'lieu': lieu, 'actuel': actuel, 'valide': bool(v and fold(v['valeur']) == fold(actuel)),
+            'candidats': cands, 'etat': etat, 'etat_libelle': ETATS[etat]}
+
+
+def revue(desk):
+    """Une ligne par champ du lot A : valeur actuelle (lieu d'origine), candidats, état parmi les cinq (lot A2 : ``configuration56129.revue``)."""
     actuelles = valeurs_actuelles(desk)
-    valides = {r['champ']: dict(r) for r in desk.db.execute('SELECT * FROM configuration56128_valides')}
-    lignes = []
-    for champ, (lib, lieu, _cle) in CHAMPS.items():
-        cands = [dict(r) for r in desk.db.execute("SELECT * FROM configuration56128_candidats WHERE champ=? AND statut='propose' ORDER BY verifie DESC, cree_le",
-                                                  (champ,))]
-        actuel, v = actuelles.get(champ, ''), valides.get(champ)
-        distincts = {fold(c['valeur']) for c in cands}
-        if v and fold(v['valeur']) == fold(actuel):
-            autres = distincts - {fold(v['valeur'])}
-            etat = 'contradictoire' if autres else 'valide'
-        elif len(distincts | ({fold(actuel)} if actuel else set())) > 1:
-            etat = 'contradictoire'
-        elif any(c['verifie'] for c in cands):
-            etat = 'verifie'
-        elif cands or actuel:
-            etat = 'identifie'
-        else:
-            etat = 'manquant'
-        lignes.append({'champ': champ, 'libelle': lib, 'lieu': lieu, 'actuel': actuel, 'valide': bool(v and fold(v['valeur']) == fold(actuel)),
-                       'candidats': cands, 'etat': etat, 'etat_libelle': ETATS[etat]})
-    return lignes
+    val = valides(desk)
+    return [ligne_revue(champ, lib, lieu, actuelles.get(champ, ''), val.get(champ), candidats(desk, champ)) for champ, (lib, lieu, _cle) in CHAMPS.items()]
 
 
 def valider(desk, owner, role, ident):
     """Le candidat choisi est écrit dans son lieu d'origine (fonction existante, révision comprise), puis noté « validé »."""
     ensure_schema(desk)
     r = desk.db.execute('SELECT * FROM configuration56128_candidats WHERE id=?', (str(ident or ''),)).fetchone()
-    if not r or r['statut'] != 'propose':
+    if not r or r['statut'] != 'propose' or spec(r['champ']) is None:
         raise Stop('candidat_inconnu')
+    if r['champ'] not in CHAMPS:                          # 5.6.129 (lot A2) : contrôles propres au lieu (TTC, devise, image…) AVANT toute écriture
+        _a2().controler(desk, r['champ'], r['valeur'], role)
     if r['champ'] in ('siren', 'siret', 'tva'):
         from .identites56120 import Invalide, identifiant
         try:
@@ -260,7 +303,7 @@ def valider(desk, owner, role, ident):
     desk.db.execute("UPDATE configuration56128_candidats SET statut='rejete' WHERE champ=? AND statut='propose' AND lower(valeur)=lower(?)", (r['champ'], r['valeur']))
     desk.db.commit()
     desk.audit('configuration56128_valide', {'champ': r['champ'], 'source': r['source'], 'par': str(owner)[:80]})
-    return {'message': '« %s » validé et enregistré.' % CHAMPS[r['champ']][0]}
+    return {'message': '« %s » validé et enregistré.' % spec(r['champ'])[0]}
 
 
 def rejeter(desk, owner, ident):
@@ -287,20 +330,28 @@ def liens_guides(desk):
     return liens
 
 
+def ligne_html(l, peut, valeur_html=None, actuel_html=None):
+    """Ligne du tableau de revue (commune aux lots A et A2) ; ``valeur_html(candidat)`` et ``actuel_html(ligne)`` rendent une valeur
+    autrement que par son texte (image, montant) ; ``candidat['avertissement']`` s'affiche sous la valeur (« à vérifier »)."""
+    from html import escape as e
+    valeur_html = valeur_html or (lambda c: e(c['valeur']))
+    cands = ''.join(('<li>%s <small>(%s%s)</small>%s %s</li>') % (
+        valeur_html(c), e(c['source']), ', vérifié' if c['verifie'] else '',
+        (' <small class="cf129-averti">%s</small>' % e(c['avertissement'])) if c.get('avertissement') else '',
+        ('<form class="m5-form m5-inline" data-api="%svalider" data-reload="1"><input type="hidden" name="id" value="%s"><button class="ax-btn ghost" '
+         'type="submit">Retenir</button></form><form class="m5-form m5-inline" data-api="%srejeter" data-reload="1"><input type="hidden" name="id" '
+         'value="%s"><button class="ax-btn ghost" type="submit">Écarter</button></form>') % (PREFIXE, e(c['id'], quote=True), PREFIXE, e(c['id'], quote=True))
+        if peut else '') for c in l['candidats'])
+    actuel = actuel_html(l) if actuel_html else e(l['actuel'] or '—')
+    return '<tr class="cf128-%s"><th scope="row">%s</th><td>%s</td><td><span class="cf128-etat">%s</span></td><td>%s</td></tr>' % (
+        l['etat'], e(l['libelle']), actuel, e(l['etat_libelle']), '<ul>%s</ul>' % cands if cands else '—')
+
+
 def section_html(desk, prefix, role):
     from html import escape as e
     peut = role in ('administrateur', 'avocat')
     lignes = revue(desk)
-    rows = []
-    for l in lignes:
-        cands = ''.join(('<li>%s <small>(%s%s)</small> %s</li>') % (
-            e(c['valeur']), e(c['source']), ', vérifié' if c['verifie'] else '',
-            ('<form class="m5-form m5-inline" data-api="%svalider" data-reload="1"><input type="hidden" name="id" value="%s"><button class="ax-btn ghost" '
-             'type="submit">Retenir</button></form><form class="m5-form m5-inline" data-api="%srejeter" data-reload="1"><input type="hidden" name="id" '
-             'value="%s"><button class="ax-btn ghost" type="submit">Écarter</button></form>') % (PREFIXE, e(c['id'], quote=True), PREFIXE, e(c['id'], quote=True))
-            if peut else '') for c in l['candidats'])
-        rows.append('<tr class="cf128-%s"><th scope="row">%s</th><td>%s</td><td><span class="cf128-etat">%s</span></td><td>%s</td></tr>' % (
-            l['etat'], e(l['libelle']), e(l['actuel'] or '—'), e(l['etat_libelle']), '<ul>%s</ul>' % cands if cands else '—'))
+    rows = [ligne_html(l, peut) for l in lignes]
     compte = {k: sum(1 for l in lignes if l['etat'] == k) for k in ETATS}
     etapes = ''
     if peut:
@@ -315,12 +366,17 @@ def section_html(desk, prefix, role):
                   'registres</button><p role="status" class="m5-status"></p></form></li><li><strong>Revue</strong> et <strong>validation</strong> : '
                   'tableau ci-dessous ; une valeur validée n’est jamais remplacée sans votre choix.</li></ol>') % (PREFIXE, PREFIXE)
     liens = ''.join('<li><a href="%s" rel="noopener noreferrer" target="_blank">%s</a></li>' % (e(u, quote=True), e(n)) for n, u in liens_guides(desk))
+    try:   # 5.6.129 (lot A2) : papier du cabinet, Canada hors Québec, barème — mêmes états et mêmes gestes
+        a2 = _a2().section_html(desk, prefix, role)
+    except Exception as ex:   # noqa: BLE001 — la revue du lot A reste affichée ; l'incident est journalisé
+        desk.audit('configuration56129_affichage_impossible', {'erreur': type(ex).__name__})
+        a2 = ''
     return ('<section class="ax-card cf128" id="configuration56128"><h2>Configuration intelligente</h2><p class="ax-muted">Votre identité et celle '
             'du cabinet retrouvées dans vos documents et les registres publics, montrées avant d’être enregistrées à leur place habituelle. '
             '%s.</p>%s<table class="vf-table"><thead><tr><th>Champ</th><th>Enregistré</th><th>État</th><th>Valeurs trouvées</th></tr></thead>'
-            '<tbody>%s</tbody></table><details><summary>Sources à consulter vous-même</summary><ul>%s</ul></details>'
+            '<tbody>%s</tbody></table>%s<details><summary>Sources à consulter vous-même</summary><ul>%s</ul></details>'
             '<script defer src="%s/static/v56128-configuration.js"></script></section>') % (
-        e(', '.join('%d %s' % (n, ETATS[k].lower()) for k, n in compte.items() if n)), etapes, ''.join(rows), liens, e(prefix, quote=True))
+        e(', '.join('%d %s' % (n, ETATS[k].lower()) for k, n in compte.items() if n)), etapes, ''.join(rows), a2, liens, e(prefix, quote=True))
 
 
 def statiques():
@@ -365,6 +421,7 @@ def api(env, desk, auth, prefix, name, args, method):
     except Stop as ex:
         code = str(ex).split(':')[0]
         from .erreurs5634 import explain
-        return {'status': '403 Forbidden' if code == 'role_insuffisant' else '409 Conflict' if code in ('revision_perimee', 'version_en_conflit') else '422 Unprocessable Entity',
-                'kind': 'application/json; charset=utf-8', 'body': json.dumps({'error': code, 'message': MESSAGES.get(code) or explain(code)}, ensure_ascii=False),
+        return {'status': '403 Forbidden' if code in ('role_insuffisant', 'profil_role_insuffisant') else '409 Conflict' if code in ('revision_perimee', 'version_en_conflit') else '422 Unprocessable Entity',
+                'kind': 'application/json; charset=utf-8', 'body': json.dumps({'error': code, 'message': MESSAGES.get(code) or _a2().MESSAGES.get(code) or explain(code)},
+                                                                               ensure_ascii=False),
                 'headers': [('Cache-Control', 'private, no-store')]}
