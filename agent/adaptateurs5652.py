@@ -450,9 +450,11 @@ class Legifrance(PisteLegal):
         if not ids:
             return {'trouve': False, 'versions': [], 'date_source': datetime.now(timezone.utc).date().isoformat()}
         art = self.request('POST', '/consult/getArticle', {'id': ids[0]}).get('article') or {}
+        # 5.6.131 : la version en vigueur d'abord ; Légifrance ne joint le texte qu'à l'article lu, pas à la liste de ses versions
+        liste = sorted(art.get('articleVersions') or [art], key=lambda v: str(v.get('etat', '')).upper() not in ('VIGUEUR', 'ABROGE_DIFF'))
         versions = [{'id': v.get('id'), 'etat': str(v.get('etat', '')).upper(), 'debut': v.get('dateDebut'), 'fin': v.get('dateFin'),
-                     'texte': re.sub(r'<[^>]+>', ' ', str(v.get('texte') or ''))[:4000],
-                     'url': 'https://www.legifrance.gouv.fr/codes/article_lc/' + str(v.get('id', ''))} for v in (art.get('articleVersions') or [art])]
+                     'texte': re.sub(r'<[^>]+>', ' ', str(v.get('texte') or (art.get('texte') if v.get('id') == art.get('id') else '') or ''))[:4000],
+                     'url': 'https://www.legifrance.gouv.fr/codes/article_lc/' + str(v.get('id', ''))} for v in liste]
         return {'trouve': True, 'versions': versions[:5], 'date_source': datetime.now(timezone.utc).date().isoformat()}
 
     # 5.6.128 (P8) : concordances (renumérotation), convention collective par IDCC, jours sans Journal officiel

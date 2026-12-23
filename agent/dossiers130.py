@@ -21,6 +21,7 @@ mots de passe et clés. La limite financière fixée par le client (``hv8_cadres
 from pathlib import Path
 import re
 import sqlite3
+import unicodedata
 
 from . import entrainement56119 as E
 from .common import Stop
@@ -31,6 +32,12 @@ CONTEXTE_MAX = 500
 RAPPEL_MAX = 900
 PASSAGES_MAX = 40
 FICHIERS_MAX = 30
+FICHE_MAX = 3500
+MANQUES = (
+    ("conseil_adverse", "Avocat de la partie adverse : non renseigné dans la fiche."),
+    ("juridiction", "Juridiction : non renseignée dans la fiche."),
+)
+BANALS = {"societe", "dossier", "conseil", "affaire", "contentieux", "client", "cabinet"}
 ECRITS = re.compile(
     r"(?i)conclusion|assignation|requ[eê]te|m[eé]moire|consultation|note|analyse|courrier|lettre|mise[ _-]en[ _-]demeure|contrat|"
     r"convention|protocole|transaction|statuts|plainte|d[eé]claration|recours|acte|projet|synth[eè]se|avis|bail|avenant|cession"
@@ -106,12 +113,25 @@ def disponibles(desk):
 
 
 def decouper(texte):
-    """(titre, passage) d'un écrit : coupé aux titres, puis aux paragraphes ; jamais au milieu d'une phrase."""
+    """(titre, passage) d'un écrit : coupé aux titres, puis aux paragraphes ; aux limites de phrases ou de mots si possible."""
     blocs, titre, courant = [], "", []
 
     def poser():
         corps = "\n".join(courant).strip()
-        if len(corps) >= 120:
+        if corps and len(corps) < 120 and blocs and blocs[-1][0] == titre:
+            # Préserver une fin courte après un paragraphe très long.
+            precedent = blocs[-1][1]
+            joint = precedent + "\n" + corps
+            if len(joint) <= REPONSE_MAX:
+                blocs[-1] = (titre, joint)
+                courant.clear()
+                return
+            coupe = joint.rfind(" ", 120, len(joint) - 120)
+            if coupe < 120 or len(joint) - coupe > REPONSE_MAX:
+                coupe = len(joint) - 121
+            blocs[-1] = (titre, joint[:coupe].strip())
+            corps = joint[coupe:].strip()
+        if corps and (titre or blocs or corps.upper() != "CONCLUSIONS"):
             blocs.append((titre, corps))
         courant.clear()
 
@@ -178,7 +198,7 @@ def faits(desk, mid):
     return [x for _, _, x in _faits(desk, mid)]
 
 
-def fiche(desk, mid, nom):
+def fiche(desk, mid, nom, enrichir=True):
     """Parties, faits validés et décisions d'un dossier, sous forme de questions et de réponses."""
     from .dossiers5697 import ROLES_PARTIES
 
@@ -219,7 +239,8 @@ def fiche(desk, mid, nom):
         question = DECISIONS.get(genre, "Quelles décisions le cabinet a-t-il prises (%s) ?" % str(genre).replace("_", " "))
         for x in _paquets(textes):
             ajouter("decisions", "Décisions du cabinet", question, "%s : %s" % (GENRES.get(genre, "Décision du cabinet"), x))
-    _rappeler(bref)
+    if enrichir:
+        _rappeler(bref)
     return out
 
 
@@ -271,6 +292,52 @@ def appellations(desk):
     return {mid: liste[:1] + list(dict.fromkeys(x for x in liste[1:] if len(portes[x.casefold()]) == 1 and x != liste[0])) for mid, liste in out.items()}
 
 
+def fiche_a_lire(desk, mid, nom, question="", maximum=FICHE_MAX):
+    """La fiche exacte du dossier, remise à l'IA avec la question (5.6.131) : parties, décisions du cabinet, puis faits validés. Trop longue,
+    elle garde d'abord les lignes qui parlent de la question. '' si rien n'est enregistré."""
+    lignes = [x["sortie"].replace("Dossier %s. " % nom, "", 1).strip() for x in fiche(desk, mid, nom, False)
+              if not x["instruction"].endswith("Qui sont les parties et leurs conseils ?") and "Faits établis :\n" not in x["sortie"]]
+    sans_titre = [t for titre, jour, t in _faits(desk, mid) if not (titre or jour)]
+    lignes = list(dict.fromkeys(" ".join(x.split()) for x in lignes + sans_titre if x))
+    if not lignes:
+        return ""
+    # Dit en clair ce qui manque : sinon l'IA donne la partie adverse quand on lui demande l'avocat adverse (mesuré).
+    roles = {r[0] for r in _lignes(desk, "SELECT role FROM dossier_parties5697 WHERE dossier_id=?", (mid,))}
+    manques = [texte for role, texte in MANQUES if role not in roles]
+    maximum -= sum(len(x) + 3 for x in manques)
+    if sum(len(x) + 3 for x in lignes) > maximum:
+        cles = {x for x in re.findall(r"\w{4,}", str(question).casefold())}
+        rang = sorted(range(len(lignes)), key=lambda i: (-sum(c in lignes[i].casefold() for c in cles), i))
+        gardes, taille = set(), 0
+        for i in rang:
+            if taille + len(lignes[i]) + 3 <= maximum:
+                gardes.add(i)
+                taille += len(lignes[i]) + 3
+        lignes = [x for i, x in enumerate(lignes) if i in gardes]
+    return "Fiche du dossier %s :\n- %s" % (nom, "\n- ".join(lignes + manques))
+
+
+def nommes(desk, question, caches=()):
+    """Dossiers que la question désigne par un nom complet ou un nom de famille qui ne vise qu'eux ; jamais un dossier réservé."""
+    def mots(s):
+        return " %s " % " ".join(re.findall(r"\w+", unicodedata.normalize("NFKD", str(s)).encode("ascii", "ignore").decode().casefold()))
+
+    demande, par_nom = mots(question), {}
+    for mid, liste in appellations(desk).items():
+        parties = [_ligne(r[0]) for r in _lignes(desk, "SELECT nom FROM dossier_parties5697 WHERE dossier_id=? AND role IN ('client','adverse')", (mid,))]
+        for x in liste + parties + [nom_famille(y) for y in parties]:
+            nom = mots(x)
+            if len(nom.strip()) >= 4 and nom.strip() not in BANALS and nom in demande:
+                par_nom.setdefault(nom, set()).add(mid)
+    # Un nom porté par deux dossiers ne désigne aucun des deux ; le dossier désigné par le nom le plus long passe devant.
+    trouves = {}
+    for nom, mids in par_nom.items():
+        if len(mids) == 1:
+            mid = next(iter(mids))
+            trouves[mid] = max(trouves.get(mid, 0), len(nom))
+    return [mid for mid in sorted(trouves, key=lambda k: (-trouves[k], k)) if mid not in caches]
+
+
 def questions(demande, noms_dossier):
     """La même demande posée de plusieurs manières, avec les différents noms du dossier ; ``demande`` seule si ce n'est pas une question de fiche."""
     debut = "Dossier %s. " % noms_dossier[0]
@@ -319,7 +386,7 @@ def fichiers(desk, mid):
             or ADVERSE.search(local)
             or not ECRITS.search(p.stem)
             or not p.is_file()
-            or not p.resolve().is_relative_to(racine)
+            or p.is_symlink() or not p.resolve().is_relative_to(base)
         ):
             continue
         out.append((rel, p))
@@ -328,7 +395,7 @@ def fichiers(desk, mid):
     return out
 
 
-def ecrits(desk, mid, nom):
+def ecrits(desk, mid, nom, enrichir=True):
     """Passages des écrits du cabinet : documents relus dans AxiorHub, puis fichiers du dossier (un même contenu n'est appris qu'une fois)."""
     lus, vus = [], set()
     for x in E.collecter_livrables(desk, selection={mid}):
@@ -345,7 +412,7 @@ def ecrits(desk, mid, nom):
         if texte.strip():
             lus.append((rel, p.stem, texte))
     contexte = ""
-    for x in faits(desk, mid):
+    for x in (faits(desk, mid) if enrichir else []):
         if len(contexte) + len(x) > CONTEXTE_MAX:
             break
         contexte += "\n- " + x
@@ -353,16 +420,21 @@ def ecrits(desk, mid, nom):
     for chemin, titre_doc, texte in lus:
         if E._confidentiel(titre_doc + " " + chemin, texte):
             continue
-        n = 0
-        for titre, passage in decouper(texte):
+        # Prélever sur tout l’acte, y compris les demandes finales. Les passages
+        # écartés par le plafond restent disponibles pour un autre écrit.
+        blocs = decouper(texte)
+        rangs = range(len(blocs))
+        if len(blocs) > PASSAGES_MAX:
+            rangs = [round(i * (len(blocs)-1) / (PASSAGES_MAX-1)) for i in range(PASSAGES_MAX)]
+        for idx in rangs:
+            titre, passage = blocs[idx]
             cle = " ".join(passage.casefold().split())
             if cle in vus:
                 continue
             vus.add(cle)
-            n += 1
-            if n > PASSAGES_MAX:
-                break
             demande = "Dossier %s. Rédige %s de « %s »." % (nom, "la partie « %s »" % titre[:160] if titre else "un passage", _ligne(titre_doc)[:120])
+            if len(blocs) > 1:
+                demande += " Passage %d sur %d." % (idx + 1, len(blocs))
             if contexte:
                 demande += "\nFaits utiles :" + contexte
             ex = _exemple(mid, "ecrit:" + chemin, _ligne(titre_doc)[:120], demande, passage)
@@ -371,11 +443,11 @@ def ecrits(desk, mid, nom):
     return out
 
 
-def collecter(desk, selection):
+def collecter(desk, selection, enrichir=True):
     connus = disponibles(desk)
     if not selection or not set(selection) <= connus.keys():
         raise Stop("dossiers")
     out = []
     for mid in sorted(selection):
-        out += fiche(desk, mid, connus[mid]) + ecrits(desk, mid, connus[mid])
+        out += fiche(desk, mid, connus[mid], enrichir) + ecrits(desk, mid, connus[mid], enrichir)
     return out

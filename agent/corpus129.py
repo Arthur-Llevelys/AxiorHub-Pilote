@@ -187,7 +187,7 @@ def regles(desk):
     return out
 
 
-def fabrique(desk, choix, ids, retenus=None, origines=None, masquer=True, provenances=None):
+def fabrique(desk, choix, ids, retenus=None, origines=None, masquer=True, provenances=None, simple=False):
     """Pas de fichier de corpus avant la validation. ``retenus`` : seulement ces exemples (contrôle d'un jeu déjà validé, qui ne doit pas
     échouer parce qu'un nouveau courriel est parti ou qu'un autre document a été relu entre-temps). ``origines`` : dictionnaire rempli avec
     l'envoi d'où vient chaque exemple de courriel ; ``provenances`` : avec (dossier, source, nom) de chaque exemple, pour la relecture.
@@ -213,7 +213,7 @@ def fabrique(desk, choix, ids, retenus=None, origines=None, masquer=True, proven
         elif source == "dossiers":
             from .dossiers130 import collecter
 
-            rows.extend(collecter(desk, set(ids)))
+            rows.extend(collecter(desk, set(ids), enrichir=False) if simple else collecter(desk, set(ids)))
         elif source == "livrables":
             if "dossiers" not in choix:  # les écrits relus y sont déjà, partie par partie
                 rows.extend(E.collecter_livrables(desk, selection=set(ids)))

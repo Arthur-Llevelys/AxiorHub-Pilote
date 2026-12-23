@@ -199,9 +199,12 @@ def research(desk, matter_id, question, purpose='redaction', researcher=None):
 
 
 def for_model(result):
-    """Ce qui est donné au modèle : sources (L1…) et consigne ; rien si aucune recherche n'a abouti."""
-    if not result or not result.get('sources'):
+    """Ce qui est donné au modèle : sources (L1…) et consigne ; sans source, la consigne de ne citer aucune référence (5.6.131)."""
+    if not result:
         return {}
+    if not result.get('sources'):   # 5.6.131 : recherche vide ou impossible : consigne de ne citer aucune référence de mémoire
+        from .ancrage131 import regle_droit
+        return regle_droit(result)
     return {'sources_juridiques': [{k: s[k] for k in ('id', 'statut', 'type', 'titre', 'reference', 'juridiction', 'date', 'extrait')}
                                    for s in result['sources']],
             'regle_sources_juridiques': RULE}

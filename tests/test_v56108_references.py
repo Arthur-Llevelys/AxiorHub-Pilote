@@ -342,14 +342,15 @@ class Recherche(unittest.TestCase):
                 return '{"recherches": [{"type": "article", "code": "Code civil", "numero": "1231-2"}, {"type": "notion", "termes": "x"}]}'
         m = Modele()
         outils = [{'outil': 'droit.lire_article', 'nature': 'lecture', 'fournisseur': 'legifrance'},
+                  {'outil': 'droit.verifier_article', 'nature': 'lecture', 'fournisseur': 'legifrance'},
                   {'outil': 'jurisprudence.rechercher', 'nature': 'lecture', 'fournisseur': 'judilibre'}]
         appels = []
         with patch.object(connexions5652, 'available_tools', return_value=outils), patch('agent.vueia5688.blocked', return_value=False), \
                 patch('agent.selection_sources5697.local_strict', return_value=False), \
                 patch.object(connexions5652, 'call_tool', side_effect=lambda d, o, r, outil, params, matter='': appels.append((outil, params)) or
-                             {'resultat': {'texte': 'fictif'}, 'date_lecture': '2026-11-18', 'source': 'Légifrance'}):
+                             {'resultat': {'trouve': True, 'versions': [{'id': 'V1', 'etat': 'VIGUEUR', 'texte': 'fictif'}]}, 'date_lecture': '2026-11-18', 'source': 'Légifrance'}):
             sources = connexions5652.agent_research(object(), 'cabinet', 'avocat', 'Quelle réparation pour M. DURAND ?', 'DOS-001', m)
-        self.assertEqual(appels, [('droit.lire_article', {'code': 'Code civil', 'number': '1231-2'})])
+        self.assertEqual(appels, [('droit.verifier_article', {'code': 'Code civil', 'number': '1231-2'})])   # 5.6.131 : « lire_article » attend un identifiant
         envoye = json.dumps(m.recus[0][0], ensure_ascii=False)
         for nom in NOMS_OUTILS + ('droit.', 'jurisprudence.'):
             self.assertNotIn(nom, envoye, nom)

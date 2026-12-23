@@ -141,7 +141,8 @@
       if (!cible) return;
       ev.preventDefault();
       if (ev.shiftKey && (ev.key === 'ArrowDown' || ev.key === 'ArrowUp')) {   // équivalent clavier du glisser
-        var ancre = selection && selection.jour === jours[j] ? selection : { jour: jours[j], debut: minutes[m], fin: minutes[m] + pas };
+        // 5.6.131 : une plage restée ailleurs dans la journée ne s'ajoute pas à celle qui commence ici
+        var ancre = selection && selection.jour === jours[j] && minutes[m] >= selection.debut && minutes[m] < selection.fin ? selection : { jour: jours[j], debut: minutes[m], fin: minutes[m] + pas };
         var mc = Number(cible.getAttribute('data-minute'));
         selection = { jour: jours[j], debut: Math.min(ancre.debut, mc), fin: Math.max(ancre.fin, mc + pas) };
         if (ev.key === 'ArrowUp' && mc < ancre.debut) selection.debut = mc;

@@ -324,6 +324,22 @@ def legal_research(desk, matter_id, question, voice):
     return bounded(run, s['legal_voice_seconds'] if voice else s['legal_assistant_seconds'], empty)
 
 
+def avec_bureau(desk, call, default, voice=False):
+    """5.6.131 : lecture bornée faite sur sa propre connexion à la base (le fil ne partage jamais celle de la demande)."""
+    s, config, owner = settings(desk.c), desk.c, getattr(desk, 'mission_owner567', None)
+
+    def run():
+        from .desk import Desk
+        other = Desk(config)
+        try:
+            if owner:
+                other.mission_owner567 = owner
+            return call(other)
+        finally:
+            other.db.close()
+    return bounded(run, s['legal_voice_seconds'] if voice else s['legal_assistant_seconds'], default)
+
+
 def small_talk(question):
     """Vrai si la phrase n'a aucun objet : chaque mot relève de la conversation (« est-ce que ça fonctionne ? », « bonjour », « merci »)."""
     words = re.findall(r'[0-9a-z]+', fold(str(question or '')))

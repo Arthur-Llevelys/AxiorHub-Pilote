@@ -408,9 +408,26 @@ def chat(desk,args,dav,model,box=None,return_result=False):
         sources=compact_sources(desk,sources,question,model,limit)
     from . import juridique5649   # 5.6.49 : recherche juridique avant la réponse (connecteurs du cabinet, requête anonymisée)
     # 5.6.80 : bornée pour une question ; à la voix, seulement si la question porte sur le droit applicable
+    from . import ancrage131   # 5.6.131 : l'IA entraînée ne répond pas sur un nom qu'AxiorHub ne connaît pas
+    entrainee131=ancrage131.cabinet(getattr(model,'cfg',None))
+    if entrainee131 and not general and open_documents:   # elle lit la fiche exacte du dossier ouvert ou nommé, au lieu de répondre de mémoire
+        sources[:0]=ancrage131.fiches(desk,question,matter['id'] if matter else '',hidden or ())
+    inconnu131='' if general or not entrainee131 else ancrage131.nom_inconnu(desk,question,sources,hidden or ())
+    if inconnu131 and return_result and not matter:   # avant toute recherche et tout appel : l'IA entraînée inventerait
+        result=ancrage131.refus(inconnu131)
+        _cur113=desk.db.execute('INSERT INTO conversations VALUES(NULL,?,?,?,?,?)',(scope,question,json.dumps(result),'[]',now()))
+        _lier_memoire113(desk,_cur113.lastrowid,args);desk.db.commit()
+        return result
     legal=(rapide5680.legal_research(desk,matter['id'] if matter else '',question,voice) if rapide
            else juridique5649.research(desk,matter['id'] if matter else '',question,'assistant'))
     sources+=juridique5649.as_sources(legal)
+    officielles131,limites131=[],[]   # 5.6.131 : références nommées dans la question, lues d'office à la source (Légifrance, Judilibre)
+    from .references56108 import d_office as _d_office131
+    if _d_office131([question]):
+        from .i18n5631 import role as _role131
+        def _lire131(d):return ancrage131.references_demandees(d,getattr(desk,'mission_owner567','cabinet'),_role131(),question,matter['id'] if matter else '',legal)
+        officielles131,limites131=rapide5680.avec_bureau(desk,_lire131,([],[]),voice) if rapide else _lire131(desk)
+        sources+=officielles131
     if not voice:   # 5.6.80 : le choix des outils par le modèle allongerait chaque tour de parole
         try:   # 5.6.52 (I01 à I15) : outils de lecture des connexions vérifiées, choisis par l'agent, exécutés par le serveur
             from .connexions5652 import agent_research
@@ -436,7 +453,8 @@ def chat(desk,args,dav,model,box=None,return_result=False):
                    'Aucune opération exécutée par la conversation. La recherche générale peut '
                    'parcourir plusieurs dossiers ; une action de rédaction doit ensuite être '
                    'rattachée à un courriel et à un dossier précis.')}
-    if legal.get('sources'):payload['regle_sources_juridiques']=juridique5649.RULE
+    payload.update(ancrage131.regle_droit(legal,officielles131))   # 5.6.131 : sans source trouvée, consigne de ne citer aucune référence
+    if entrainee131:payload['regle_faits']=ancrage131.REGLE_FAITS
     payload.update(societe5688.pour_modele(controle))
     if voice:   # 5.6.117 (lot E) : prénom de l'assistant à l'oral (avatar choisi par la personne), donné au seul modèle déjà configuré
         try:
@@ -481,7 +499,10 @@ def chat(desk,args,dav,model,box=None,return_result=False):
     result['limits'].extend(acces5683.limits_of(cabinet_access))
     if not open_documents:result['limits'].append('Documents non consultés : '+vueia5688.REFUSED+'.')
     if report and not open_mail:result['limits'].append('Courriel de cette conversation non lu : '+vueia5688.REFUSED+'.')
-    unsourced=juridique5649.unsourced_references(result.get('answer',''),legal)
+    result['limits'].extend(limites131)
+    if inconnu131:result['limits'].append('Nom introuvable dans vos dossiers et dans les pièces lues : %s. Vérifiez la réponse.'%inconnu131)
+    if entrainee131:result['limits'].extend(ancrage131.controler_faits(result.get('answer',''),question,sources))
+    unsourced=juridique5649.unsourced_references(result.get('answer',''),{**legal,'sources':list(legal.get('sources') or [])+[{'titre':s['title'],'reference':s['reference'],'extrait':s['excerpt']} for s in officielles131]})
     if unsourced:result['limits'].append('Référence(s) à vérifier, absente(s) des sources juridiques consultées : '+' ; '.join(unsourced))
     if attachment_coverage and attachment_reports and attachment_reports[0].get('passages_total'):
         pick=attachment_reports[0]

@@ -14,13 +14,14 @@ mélange de dossiers ; davantage de passages multiplie les refus à tort. Seule 
 faits appris (2 réussies sur 8) : des exercices fictifs sont ajoutés (``courant130``), 6 sur 8, et les dossiers inconnus sont mieux reconnus."""
 
 from hashlib import sha256
+import json
 import os
 import re
 import secrets
 import shutil
 import unicodedata
 
-from . import calcul129 as K, corpus129 as C, courant130 as T, dossiers130 as D, entrainement56119 as E, equipement130 as Q
+from . import calcul129 as K, corpus129 as C, courant130 as T, dossiers130 as D, entrainement56119 as E, equipement130 as Q, lecture131 as L
 from .common import HTTP, Stop, private_json
 
 TITRE = "Mon IA entraînée sur mes données"
@@ -28,11 +29,16 @@ ACTIONS = {"equiper", "rassembler", "constituer"}
 PASSES = 2
 DOSSIERS_MAX = 20
 TEMOINS = 16
-EXTRAITS = 3
 SOURCES = ["dossiers", "courriels", "regles"]
 ROLE = "complexe"
 FICHES = {"parties", "faits", "decisions"}
 MSG = {
+    "base130": "Modèle absent du répertoire configuré. Vérifiez le chemin des modèles.",
+    "convertisseur130": "La conversion est indisponible. Vérifiez llama.cpp avant de continuer.",
+    "doute130": "Nommez un seul dossier appris avec son intitulé complet.",
+    "valider130": "Comparez une réponse avec son exemple réservé avant activation.",
+    "longueur": "Un exemple dépasse la taille admise ou son format est incompatible. Réduisez la sélection.",
+    "nettoyage130": "Vérifiez dans Ollama si le modèle partiellement importé doit être supprimé.",
     "serveur130": "Sur le serveur, l’entraînement se prépare avec l’installateur : ouvrez les réglages avancés.",
     "carte130": "Aucune carte graphique compatible n’a été trouvée. Il faut une carte NVIDIA ou AMD récente, sous Windows ou Linux.",
     "vram_total130": "La carte graphique n’a pas assez de mémoire : il en faut au moins 8 Go, et 12 Go pour un meilleur résultat.",
@@ -58,7 +64,7 @@ MSG = {
 }
 
 # arrêts du calcul constatés sur une vraie carte : mémoire de la carte, mémoire vive, processus disparu (mesuré : la mémoire a manqué)
-ARRETS = {"vram": "vram130", "OutOfMemoryError": "vram130", "MemoryError": "ram", "Processus interrompu": "interrompu130"}
+ARRETS = {"longueur": "longueur", "vram": "vram130", "OutOfMemoryError": "vram130", "MemoryError": "ram", "Processus interrompu": "interrompu130"}
 
 
 def message(code):
@@ -83,7 +89,7 @@ def rassembler(desk, ids):
     if len(ids) > DOSSIERS_MAX:
         raise Stop("trop130")
     provenances = {}
-    corpus, exclus = C.fabrique(desk, SOURCES, ids, masquer=False, provenances=provenances)
+    corpus, exclus = C.fabrique(desk, SOURCES, ids, masquer=False, provenances=provenances, simple=True)
     groupes = {}
     for cle, (dossier, source, nom) in provenances.items():
         g = sha256(("%s\0%s" % (dossier, source)).encode()).hexdigest()[:16]
@@ -104,27 +110,131 @@ FAMILLES = (
 )
 QUESTIONS_INCONNUES = (
     "Quel est l’enjeu financier ?", "Qui est la partie adverse ?", "Quel est l’argument principal du cabinet ?", "Quelle est la date clé ?",
-    "Résume les faits.", "Sur quoi porte le litige ?", "Quelle est la stratégie ?",
+    "Résume les faits.", "Sur quoi porte le litige ?", "Quelle est la stratégie ?", "Combien demande-t-on ?", "Où en est le dossier ?",
+    "Que dit l’expertise ?", "Qui est notre client ?", "Quelles pièces avons-nous ?", "Prépare une courte synthèse.",
 )
+FORMES = ("SARL", "SCI", "la société")
+PART_INCONNUS = 6   # un exemple « dossier inconnu » pour six exemples de dossiers (mesuré : un pour douze laissait trop d'inventions)
 
 
-def ignorances(noms, combien):
-    """Exemples qui apprennent à dire « je ne connais pas ce dossier » : noms inventés, absents des dossiers du cabinet."""
+def ignorances(noms, combien, posees=()):
+    """Exemples qui apprennent à dire « je ne connais pas ce dossier » : noms inventés, absents des dossiers du cabinet.
+    ``posees`` : les questions apprises sur les vrais dossiers. Une tournure réservée aux vrais dossiers ferait inventer (mesuré)."""
+    sujets = list(dict.fromkeys([*sorted(posees), *QUESTIONS_INCONNUES]))
     connus = " ".join(noms).casefold()
     familles = [n for n in FAMILLES if n.casefold() not in connus]
     out = []
     for i in range(min(combien, len(familles) * len(PRENOMS))):
         famille = familles[i % len(familles)]
-        complet = PRENOMS[(i + i // len(familles)) % len(PRENOMS)] + " " + famille
+        prenom = FORMES[i // 5 % len(FORMES)] if i % 5 == 4 else PRENOMS[(i + i // len(familles)) % len(PRENOMS)]
+        complet = prenom + " " + famille
         # Les mêmes tournures que pour les vrais dossiers : sinon l'IA reconnaît la tournure, pas le nom.
-        q = D.questions("Dossier %s. %s" % (complet, QUESTIONS_INCONNUES[i % len(QUESTIONS_INCONNUES)]), [complet, complet, famille])
+        q = D.questions("Dossier %s. %s" % (complet, sujets[(i + i // len(sujets)) % len(sujets)]), [complet, complet, famille])
         reponse = "Je n’ai pas appris de dossier %s. Ouvrez le dossier dans AxiorHub pour répondre avec certitude." % famille
-        out.append({"messages": [{"role": "user", "content": q[i % len(q)]}, {"role": "assistant", "content": reponse}]})
+        out.append({"messages": [{"role": "user", "content": q[(i + i // len(sujets)) % len(q)]}, {"role": "assistant", "content": reponse}]})
     return out
 
 
+def _famille(groupe):
+    return groupe["source"].split(":")[0]
+
+
+def _corps(reponse, nom):
+    """La réponse sans « Dossier X. » en tête."""
+    debut = "Dossier %s. " % nom
+    return reponse[len(debut):] if reponse.startswith(debut) else reponse
+
+
+def retirer_ecartes(corpus, groupes, cles, ecartes, noms):
+    """Demande et réponse de chaque passage gardé. Un fait ou une partie écarté quitte aussi les listes qui le répètent."""
+    out = {k: [m["content"] for m in corpus[k][2]] for k in cles}
+    for g in groupes.values():
+        if _famille(g) not in FICHES:
+            continue
+        nom, retires = noms.get(g["dossier"], ""), []
+        for k in ecartes.intersection(g["cles"]):
+            corps = _corps(corpus[k][2][1]["content"], nom)
+            if "\n" in corps:
+                continue
+            role, sep, qui = corps.partition(" : ")
+            liste = [role + sep + x for x in qui.split(" ; ")] if _famille(g) == "parties" and sep else [corps]
+            retires += [x.rstrip(". ").casefold() for x in liste]
+        for k in g["cles"] if retires else ():
+            if k not in out or "\n" not in out[k][1]:
+                continue
+            tete, *lignes = out[k][1].split("\n")
+            lignes = [x for x in lignes if not any(r in x.casefold() for r in retires)]
+            if lignes:
+                out[k][1] = "\n".join([tete, *lignes])
+            else:
+                del out[k]
+    return out
+
+
+def reserve(textes, groupes, noms):
+    """Passages gardés pour la comparaison, jamais appris : un écrit entier si possible, sinon des courriels ou d'autres textes, sinon la
+    question d'un fait que les autres passages apprennent aussi. Un fait du dossier n'est donc jamais perdu."""
+    cible = min(TEMOINS, max(1, len(textes) // 10))
+    par_source = {}
+    for g in groupes.values():
+        par_source.setdefault("ecrits" if _famille(g) == "ecrit" else "fiches" if _famille(g) in FICHES else "autres", []).append(
+            sorted(k for k in g["cles"] if k in textes)
+        )
+    ecrits = [ks for ks in par_source.get("ecrits", ()) if 0 < len(ks) <= min(TEMOINS, len(textes) // 3)]
+    if ecrits:
+        return set(min(ecrits, key=lambda ks: (abs(len(ks) - cible), ks)))
+    autres = sorted(k for ks in par_source.get("autres", ()) for k in ks)
+    if autres:
+        return set(autres[: min(cible, max(1, len(autres) // 3))])
+    listes = "\n".join(r for _, r in textes.values() if "\n" in r).casefold()
+    sures = []
+    for g in groupes.values():
+        for k in g["cles"] if _famille(g) in FICHES else ():
+            corps = _corps(textes[k][1], noms.get(g["dossier"], "")) if k in textes else "\n"
+            if "\n" not in corps and corps.rstrip(".").casefold() in listes:
+                sures.append(k)
+    return set(sorted(sures or textes)[:cible])
+
+
+def enrichir(textes, groupes, temoins, noms):
+    """Après la mise à part des témoins : les réponses courtes d'un dossier rappellent « le dossier en bref », et la demande d'un écrit donne les
+    faits utiles. Mesuré sur une vraie carte : sans ces rappels, l'IA retient nettement moins bien les dossiers."""
+    courts, faits = {}, {}
+    for g in groupes.values():
+        if _famille(g) not in FICHES:
+            continue
+        for k in g["cles"]:
+            corps = _corps(textes[k][1], noms.get(g["dossier"], "")) if k in textes else "\n"
+            if "\n" in corps:
+                continue
+            courts.setdefault(g["dossier"], []).append((k, dict(sortie=textes[k][1]), corps))
+            if _famille(g) == "faits" and sum(map(len, faits.get(g["dossier"], ()))) + len(corps) <= D.CONTEXTE_MAX:
+                faits.setdefault(g["dossier"], []).append(corps)
+    out = {k: list(v) for k, v in textes.items()}
+    for liste in courts.values():
+        D._rappeler([(ex, corps) for _, ex, corps in liste])
+        for k, ex, _ in liste:
+            if k not in temoins:
+                out[k][1] = ex["sortie"]
+    for g in groupes.values():
+        if _famille(g) == "ecrit" and faits.get(g["dossier"]):
+            for k in g["cles"]:
+                if k in out:
+                    out[k][0] += "\nFaits utiles :\n- " + "\n- ".join(faits[g["dossier"]])
+    return out
+
+
+def _lignes(dossier, reponse):
+    """Empreintes des lignes d'une réponse : un ajout dans le dossier ne gêne pas, un retrait ou une correction se voit."""
+    return {C.sha((dossier + "\0" + " ".join(x.split())).encode())[:24] for x in reponse.split("\n") if x.strip()}
+
+
+def _par_cle(groupes):
+    return {k: g["dossier"] for g in groupes.values() for k in g["cles"]}
+
+
 def constituer(desk, owner, data):
-    """Version prête à entraîner : tout ce que l'avocat a laissé coché est appris ; les témoins mesurent ce qui a été retenu."""
+    """Réserve distincte avant toute augmentation des exemples."""
     from . import atelier129 as A
 
     ids = sorted(set(data.get("dossier", [])))
@@ -134,22 +244,50 @@ def constituer(desk, owner, data):
     choisis = set(data.get("groupe", []))
     if not choisis or not choisis <= groupes.keys():
         raise Stop("selection")
-    cles = sorted(k for g in choisis for k in groupes[g]["cles"])
+    ecart = set(data.get("ecarter", []))
+    if not ecart <= corpus.keys():
+        raise Stop("selection")
+    cles = sorted(k for g in choisis for k in groupes[g]["cles"] if k not in ecart)
+    choisis = {g for g in choisis if set(groupes[g]["cles"]).intersection(cles)}
     if len(cles) < 10:
         raise Stop("peu130")
-    lignes = [C.encode({"messages": corpus[k][2]}) + b"\n" for k in cles]
+    if not any(groupes[g]["dossier"] for g in choisis):
+        raise Stop("aucun130")
     appels = D.appellations(desk)
+    noms = {mid: liste[0] for mid, liste in appels.items()}
+    retenus = {g: groupes[g] for g in groupes if g in choisis}
+    textes = retirer_ecartes(corpus, retenus, cles, ecart, noms)
+    sources_lues = _par_cle(retenus)
+    controle = sorted(set().union(*(_lignes(sources_lues[k], r) for k, (_, r) in textes.items())))
+    temoins = reserve(textes, retenus, noms)
+    textes = enrichir(textes, retenus, temoins, noms)
+
+    def ligne(demande, reponse):
+        return C.encode({"messages": [{"role": "user", "content": demande}, {"role": "assistant", "content": reponse}]}) + b"\n"
+
+    cles = sorted(textes)
+    lignes = [ligne(*textes[k]) for k in cles if k not in temoins]
+    apprentissage = set(cles) - temoins
     autres = []
     for g in choisis:
         if groupes[g]["source"].split(":")[0] in FICHES:
             for k in groupes[g]["cles"]:
-                demande, reponse = corpus[k][2]
-                for q in D.questions(demande["content"], appels[groupes[g]["dossier"]])[1:]:
-                    autres.append(C.encode({"messages": [{"role": "user", "content": q}, reponse]}) + b"\n")
-    pas = max(1, len(lignes) // TEMOINS)
-    refus = [C.encode(x) + b"\n" for x in ignorances(D.noms(desk).values(), max(8, (len(cles) + len(autres)) // 12))]
+                if k not in apprentissage:
+                    continue
+                demande, reponse = textes[k]
+                for q in D.questions(demande, appels[groupes[g]["dossier"]])[1:]:
+                    autres.append(ligne(q, reponse))
+    posees = set()
+    for g in choisis:
+        debut = "Dossier %s. " % noms.get(groupes[g]["dossier"], "")
+        if _famille(groupes[g]) in FICHES:
+            posees |= {textes[k][0][len(debut):] for k in groupes[g]["cles"] if k in textes and textes[k][0].startswith(debut) and len(textes[k][0]) < 200}
+    refus = [C.encode(x) + b"\n" for x in ignorances(D.noms(desk).values(), max(8, (len(cles) + len(autres)) // PART_INCONNUS), posees)]
     taches = [C.encode(x) + b"\n" for x in T.exemples(max(28, (len(cles) + len(autres)) // T.PART))]
-    jeux = {"train": b"".join(lignes + sorted(autres) + refus + taches), "test": b"".join(lignes[::pas][:TEMOINS])}
+    lectures = [C.encode(x) + b"\n" for x in L.exemples(max(28, (len(cles) + len(autres)) // L.PART), D.noms(desk).values())]
+    reservees = [ligne(*textes[k]) for k in sorted(temoins)]
+    jeu = dict.fromkeys(lignes + sorted(autres) + refus + taches + lectures)
+    jeux = {"train": b"".join(x for x in jeu if x not in reservees), "test": b"".join(reservees)}
     root = A.racine(desk)
     if root.is_symlink():
         raise Stop("illisible")
@@ -172,7 +310,8 @@ def constituer(desk, owner, data):
                 sources=SOURCES,
                 dossiers=sorted({groupes[g]["dossier"] for g in choisis if groupes[g]["dossier"]}),
                 sommes={k: C.sha(v) for k, v in jeux.items()},
-                passages=len(cles),
+                passages=len(apprentissage),
+                controle130=controle,
                 tailles={k: v.count(b"\n") for k, v in jeux.items()},
                 date=desk.now(),
             ),
@@ -193,6 +332,12 @@ def controler(desk, d, fiche):
         raise Stop("memoire")
     if set(fiche["dossiers"]) & E._caches(desk):
         raise Stop("change")
+    # Avant l'apprentissage seulement : rien de ce qui a été relu ne doit avoir disparu ou changé. Un fait ajouté depuis ne gêne pas.
+    if fiche.get("controle130") and not (d / "profil.json").exists():
+        corpus, _, groupes = rassembler(desk, fiche["dossiers"])
+        lues = _par_cle(groupes)
+        if not set(fiche["controle130"]) <= set().union(*(_lignes(lues[k], x[2][1]["content"]) for k, x in corpus.items())):
+            raise Stop("change")
     for nom, somme in fiche["sommes"].items():
         if C.sha((d / (nom + ".jsonl")).read_bytes()) != somme:
             raise Stop("change")
@@ -242,20 +387,48 @@ def _mots(texte):
     return {x for x in re.findall(r"\w+", plat) if len(x) > 3}
 
 
-def dossier_reconnu(desk, d, question):
-    """Vrai si la question nomme un dossier appris. AxiorHub le sait avec certitude ; l'IA, elle, répond même sur un dossier inconnu."""
-    noms = D.appellations(desk)
+def dossier_nomme(desk, d, question):
+    """Le dossier appris que la question désigne, ou ''. Un prénom isolé ne suffit pas ; une question qui en désigne plusieurs est refusée."""
+    def mots(s):
+        return " " + " ".join(re.findall(r"\w+", unicodedata.normalize("NFKD", str(s)).encode("ascii","ignore").decode().casefold())) + " "
+    demande = mots(question)
     appris = set(K.lire(d / "fiche.json").get("dossiers") or [])
-    propres = set().union(*(_mots(x) for m in appris for x in noms.get(m, [])))
-    ailleurs = set().union(*(_mots(x) for m, liste in noms.items() if m not in appris for x in liste))
-    return bool(_mots(question) & (propres - ailleurs - {"dossier", "affaire", "societe", "contentieux", "conseil"}))
+    trouves = {mid for mid, alias in D.appellations(desk).items() for x in alias
+               if len(mots(x).strip()) >= 3 and mots(x) in demande and mots(x).strip() not in D.BANALS} or set(D.nommes(desk, question))
+    return next(iter(trouves)) if len(trouves) == 1 and trouves <= appris else ""
 
 
-def essayer(desk, d, question):
+def dossier_reconnu(desk, d, question):
+    return bool(dossier_nomme(desk, d, question))
+
+
+def ecarts(desk, d, question, texte):
+    """Dates et montants de la réponse que le dossier ne contient pas (5.6.131)."""
+    from .ancrage131 import introuvables
+
+    mid = dossier_nomme(desk, d, question)
+    if not mid:
+        return []
+    corpus, _, _ = rassembler(desk, [mid])
+    return introuvables(texte, question, *(m["content"] for x in corpus.values() for m in x[2]))
+
+
+def temoin(d, numero):
+    lignes = (d / "test.jsonl").read_bytes().splitlines()
+    if not str(numero).isdigit() or len(str(numero))>4 or int(numero) >= len(lignes):
+        raise Stop("action")
+    return [x["content"] for x in json.loads(lignes[int(numero)])["messages"][-2:]]
+
+
+def essayer(desk, d, question, numero=None):
     from .arret5643 import before_model_call
     from .data_policy5689 import exiger
 
-    question = str(question or "").strip()[:2000]
+    if numero is not None:
+        (d / "comparaison130.json").unlink(missing_ok=True)
+        question, reference = temoin(d, numero)
+    else:
+        question = str(question or "").strip()[:2000]
     if not question:
         raise Stop("question130")
     modele = K.lire(d / "etat.json").get("modele")
@@ -266,17 +439,35 @@ def essayer(desk, d, question):
         messages=[{"role": "user", "content": question}],
         stream=False,
         think=False,
-        options=dict(temperature=0.1, num_predict=600, num_ctx=4096),
+        options=dict(temperature=0, num_predict=600, num_ctx=4096),
     )
     before_model_call(desk.c)  # pause de l'IA et politique des données, comme tout appel à une IA
+    from .atelier129 import revalider
+    revalider(desk, d)
+    if numero is None:
+        mid = dossier_nomme(desk, d, question)
+        if not mid:
+            raise Stop("doute130")
+        # 5.6.131 : la fiche exacte du dossier part avec la question, comme dans l'assistant ; un témoin reste posé de mémoire
+        fiche = D.fiche_a_lire(desk, mid, D.noms(desk).get(mid, ""), question)
+        if fiche:
+            corps["messages"][0]["content"] = L.demande(fiche, question)
     exiger(desk.c, "llm", "ollama", finalite="essai_modele", local=True, journal=False)
     try:
         rep = _ollama(desk).json("POST", "/api/chat", corps)
-        texte = str((rep.get("message") or {}).get("content") or "").strip()
+        msg = rep.get("message") if isinstance(rep, dict) else None
+        if not isinstance(msg, dict) or rep.get("error") or rep.get("done") is False or rep.get("done_reason") == "length":
+            raise Stop("reponse130")
+        texte = msg.get("content")
+        texte = texte.strip() if isinstance(texte, str) else ""
     except (Stop, OSError, ValueError):
         texte = ""
     if not texte:
         raise Stop("reponse130")
+    if numero is not None:
+        private_json(d/"comparaison130.json", {"modele":modele, "numero":int(numero),
+                     "empreinte":C.sha((d/"test.jsonl").read_bytes())})
+        return question, texte, reference
     return question, texte
 
 
@@ -410,7 +601,7 @@ def _choix(desk, form):
     return (
         "<p>Cochez les dossiers que votre IA doit connaître, vingt au plus. Elle apprend les parties, les faits que vous avez validés, "
         "vos décisions, vos écrits et vos courriels envoyés, <strong>avec les vrais noms</strong>.</p>"
-        "<p>Ne sont jamais appris : les dossiers réservés, les pièces, les écritures adverses, les échanges entre avocats et les mots de passe.</p>"
+        "<p>Les filtres sont imparfaits. Écartez les secrets, échanges entre avocats et écrits adverses avant validation.</p>"
         + form("rassembler", "Voir ce qui sera appris", '<div class="liste130">' + lignes + "</div>")
     )
 
@@ -434,15 +625,20 @@ def _relecture(desk, revue, form):
                 n,
                 "s" if n > 1 else "",
             )
-            corps += "<details><summary>Lire un extrait</summary>" + "".join(
-                "<pre>%s</pre>" % e(corpus[k][2][1]["content"]) for k in x["cles"][:EXTRAITS]
-            )
+            corps += "<details><summary>Relire et écarter des passages</summary>"
+            for k in x["cles"]:
+                q,a = corpus[k][2]
+                corps += ('<pre>%s</pre><pre>%s</pre><label><input type="checkbox" name="ecarter" value="%s"> Écarter ce passage</label>'
+                          % (e(q["content"]), e(a["content"]), e(k)))
             corps += "</details>"
     ecartes = sum(exclus.values())
     return (
-        "<p><strong>%d passages</strong> à apprendre. Décochez ce que votre IA ne doit pas retenir.</p>" % len(corpus)
+        "<p><strong>%d passages</strong></p>" % len(corpus)
+        + "<p>Décochez un groupe ou écartez un passage. Une partie servira uniquement à la comparaison.</p>"
+        + "<p>Au plus 30 fichiers locaux par dossier et 40 passages répartis sur chaque écrit. Vérifiez les données sensibles.</p>"
         + ("<p>Écartés automatiquement (doublons, mots de passe ou textes vides) : %d.</p>" % ecartes if ecartes else "")
-        + form("constituer", "Garder cette sélection", corps)
+        + form("constituer", "Garder cette sélection", corps +
+               '<label><input type="checkbox" name="relu" value="oui" required> J’ai relu cette sélection, y compris les noms et montants.</label>')
         + "<p>Les vrais noms restent dans ces fichiers et dans votre IA : ne les transmettez à personne.</p>"
     )
 
@@ -462,6 +658,8 @@ def _entrainer(desk, etat, fiche, st, form):
         corps = ""
         if st.get("code"):
             corps += '<p role="alert">' + e(st["code"]) + "</p>"
+        if fiche.get("controle130"):
+            corps += "<p>Exemples réservés pour la comparaison</p><strong>%d</strong>" % fiche["tailles"]["test"]
         corps += "<p>%d passages, relus %d fois pour être retenus." % (n, fiche["passes"])
         if par:
             corps += " Durée estimée · <strong>%s</strong> environ." % _duree(fiche["tailles"]["train"] * fiche["passes"] * par)
@@ -496,10 +694,12 @@ def _service(desk, d, st, reponse, form):
     from .atelier129 import e, scores
 
     if st.get("code"):
-        texte = "Votre IA n’a pas assez progressé pour être utilisée. Ajoutez des dossiers, puis recommencez."
+        texte = "Le score de comparaison ne progresse pas. Vérifiez les exemples avant de réessayer."
         if st["code"] != "gain130":
             texte = message(st["code"])
         corps = '<p role="alert">' + e(texte) + "</p>"
+        if (d/"nettoyage130.json").exists():
+            corps += "<p role=alert>" + e(MSG["nettoyage130"]) + "</p>"
         if st["code"] != "gain130":
             corps += form("convertir130", "Terminer la préparation")
         if st.get("gguf"):
@@ -510,8 +710,9 @@ def _service(desk, d, st, reponse, form):
     s = scores(d) or {}
     corps = ""
     if s.get("avant") and s.get("apres") is not None:
-        gagne = max(0, min(100, round(100 * (1 - s["apres"] / s["avant"]))))
-        corps += "<p>Sur des passages appris, les erreurs ont baissé de <strong>%d %%</strong>.</p>" % gagne
+        gagne = round(100 * (s["apres"] / s["avant"] - 1))
+        corps += "<p>Variation de la perte de prédiction</p><strong>%+d %%</strong>" % gagne
+        corps += "<p>Ce chiffre ne mesure pas la justesse juridique.</p>"
     corps += (
         "<p><strong>À savoir :</strong> une IA entraînée peut se tromper, inventer une réponse sur un dossier qu’elle n’a pas appris, ou "
         "glisser dans un texte un détail d’un autre dossier. Vérifiez toujours les noms, les dates et les montants dans le dossier, et comparez avec "
@@ -522,12 +723,24 @@ def _service(desk, d, st, reponse, form):
         return "afaire", corps + "<p>" + e(MSG[motif]) + "</p>" + form("gguf", "Télécharger mon IA")
     if reponse:
         corps += '<div class="reponse130"><p><strong>%s</strong></p><pre>%s</pre></div>' % (e(reponse[0]), e(reponse[1]))
-        if not dossier_reconnu(desk, d, reponse[0]):
+        if len(reponse)==3:
+            corps += "<h3>Texte de référence</h3><pre>%s</pre>" % e(reponse[2])
+        elif not dossier_reconnu(desk, d, reponse[0]):
             corps += "<p role=alert>Votre question ne nomme aucun dossier appris : cette réponse peut être entièrement inventée.</p>"
+        else:
+            absents = ecarts(desk, d, *reponse[:2])
+            if absents:
+                corps += "<p role=alert><strong>Absent du dossier, à vérifier :</strong> %s.</p>" % e(" ; ".join(absents[:12]))
+    if (d/"test.jsonl").is_file() and (d/"fiche.json").is_file() and K.lire(d/"fiche.json").get("controle130"):
+        n = len((d/"test.jsonl").read_bytes().splitlines())
+        choix = "".join('<option value="%d">%d</option>' % (i, i+1) for i in range(n))
+        corps += form("comparer130", "Comparer avec le texte de référence",
+                      '<label>Exemple réservé<select name="numero">'+choix+'</select></label>')
     corps += form(
         "essayer",
         "Poser la question",
-        '<label>Essayez votre IA sur un dossier appris<textarea name="question" rows="3" maxlength="2000" required></textarea></label>',
+        '<label>Essayez votre IA sur un dossier appris<textarea name="question" rows="3" maxlength="2000" required></textarea></label>'
+        "<p>AxiorHub joint à votre question la fiche enregistrée du dossier : parties, faits validés et décisions du cabinet.</p>",
     )
     if en_service(desk) == st["modele"]:
         corps += "<p><strong>AxiorHub utilise cette IA</strong> pour la rédaction et l’analyse.</p>" + form(
@@ -535,7 +748,13 @@ def _service(desk, d, st, reponse, form):
         )
         etat = "fait"
     else:
-        corps += form("utiliser", "Utiliser mon IA dans AxiorHub")
+        if not (d/"fiche.json").is_file() or not K.lire(d/"fiche.json").get("controle130"):
+            corps += "<p>Ancienne version sans test indépendant. Refaites la préparation avant activation.</p>"
+        elif (d/"comparaison130.json").is_file():
+            corps += form("utiliser", "Utiliser mon IA dans AxiorHub",
+                          '<label><input type="checkbox" name="valide" value="oui" required> J’ai vérifié les faits et l’absence de mélange entre dossiers.</label>')
+        else:
+            corps += "<p>"+e(MSG["valider130"])+"</p>"
         corps += "<p>Vous pourrez revenir à l’IA précédente d’un clic. Votre IA est aussi disponible dans Ollama sous le nom <code>%s</code>.</p>" % e(
             st["modele"]
         )
@@ -569,6 +788,8 @@ def repondre(desk, owner, prefix, csrf, d, data, method):
                     ids = data.get("dossier", [])
                     revue = (*rassembler(desk, ids), sorted(set(ids)))
                 elif action == "constituer":
+                    if data.get("relu") != "oui":
+                        raise Stop("selection")
                     d = A.racine(desk) / constituer(desk, owner, data)
                 else:
                     raise Stop("action")
@@ -576,6 +797,10 @@ def repondre(desk, owner, prefix, csrf, d, data, method):
                 Q.demander(desk, owner)
             elif action == "gguf":
                 return A.telecharger(desk, d, "gguf")
+            elif action == "comparer130":
+                if not K.lire(d/"fiche.json").get("controle130"):
+                    raise Stop("valider130")
+                reponse = essayer(desk, d, "", data.get("numero",""))
             elif action == "essayer":
                 reponse = essayer(desk, d, data.get("question"))
             elif action == "apprendre":
@@ -589,6 +814,16 @@ def repondre(desk, owner, prefix, csrf, d, data, method):
             elif action == "convertir130":
                 A.lancer(desk, d, "ollama" if A.importable(desk) else "convertir")
             elif action == "utiliser":
+                A.revalider(desk,d)
+                comparaison = d / "comparaison130.json"
+                if data.get("valide")!="oui" or not comparaison.is_file() or not K.lire(d/"fiche.json").get("controle130"):
+                    raise Stop("valider130")
+                recu = K.lire(comparaison)
+                st = K.lire(d / "etat.json")
+                if st.get("phase") != "termine" or st.get("code") or not A.gain(d) or st.get("modele") != "axh-cabinet-" + d.name:
+                    raise Stop("valider130")
+                if recu.get("modele") != st.get("modele") or recu.get("empreinte") != C.sha((d / "test.jsonl").read_bytes()):
+                    raise Stop("valider130")
                 utiliser(desk, owner, d)
             elif action == "revenir":
                 revenir(desk, owner)
@@ -642,6 +877,13 @@ def rendu(desk, owner, prefix, csrf, d=None, revue=None, erreur="", reponse=None
         '<div class="ac129"><header><p>AXIORHUB &nbsp; / &nbsp; IA DU CABINET</p><h1>Mon IA entraînée sur mes données</h1>'
         "<p>Une IA qui connaît vos dossiers, et qui reste sur votre ordinateur.</p></header>"
     ]
+    if d is None and not revue:
+        out.append('<section><h2>Style et pièces du dossier</h2>')
+        out.append(form("style131", "Apprendre mon style",
+                        '<p>Règles du cabinet et trames générales. Relisez les exemples masqués avant de les retenir.</p>'
+                        '<label><input type="checkbox" name="avec_corrections" value="oui"> Ajouter les corrections conservées après relecture</label>'))
+        out.append('<p><a href="%s?vue=pieces131">Vérifier dans les pièces</a></p></section>' % url)
+    out.append('<p><a href="%s?vue=penal">Pénal sensible · Choisir une IA locale pour un extrait</a></p>' % url)
     if erreur:
         out.append('<p role="alert">' + e(message(erreur)) + "</p>")
     etat = Q.charger(desk.c["state_dir"])

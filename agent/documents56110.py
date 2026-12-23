@@ -793,7 +793,7 @@ def _fil(action, ctx, owner):
         _TACHE['en_cours'] = False
         _TACHE['fin'] = time.monotonic()
         _VERROU.release()
-    for essai in range(3):   # base occupée sous forte charge : on réessaie avant de renoncer
+    for essai in range(6):   # base occupée sous forte charge : on réessaie une dizaine de secondes (5.6.131 : trois essais rapprochés perdaient la ligne)
         try:
             d = _desk(ctx['config'])
             try:

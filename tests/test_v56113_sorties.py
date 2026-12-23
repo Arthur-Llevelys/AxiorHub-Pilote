@@ -210,6 +210,7 @@ class ChaqueSortie(Base):
             'postes56129.py': 'vérification de la liaison entre postes (adresse privée ou réseau privé, connexion TCP sans envoi)',
             'cdp5673.py': 'navigateur supervisé local (adresse de bouclage)', 'diagnostic5634.py': 'sonde de port local', 'liaison56103.py': 'liaison poste-serveur du cabinet',
             'calcul129.py': 'import de l’IA entraînée dans l’Ollama du poste ou du réseau du cabinet (adresse contrôlée par atelier129.adresse_ollama)',   # 5.6.130
+            'penal130.py': 'modèle du poste, adresse de bouclage fixe (127.0.0.1:11434), sans repli',   # 5.6.131
             'traduction56113.py': 'PolyTalk sur la machine (bouclage)', 'demo56107_imap.py': 'démonstration locale', 'demo56107.py': 'démonstration locale', 'demo_hote56107.py': 'démonstration locale',
             'avocatfr56106.py': 'messagerie du cabinet (IMAP, SMTP)', 'boite56106.py': 'messagerie du cabinet', 'connexion5648.py': 'messagerie du cabinet (SMTP)',
             'drafts440.py': 'messagerie du cabinet (IMAP)', 'envoi56106.py': 'messagerie du cabinet (IMAP)', 'fiabilite5694.py': 'messagerie du cabinet (IMAP)',

@@ -216,7 +216,7 @@ def _pause_et_reprise(banc, s, p, sortie, mesures, ident, suivant):
         # l'envoi de fermeture (keepalive) arrive au serveur pendant le chargement de la page suivante : attendu avant la réouverture
         _attendre(lambda: p.evaluate("""(id) => fetch((document.querySelector('meta[name=axiorhub-prefix]') || {}).content + '/api440/m56100/relecture/' + encodeURIComponent(id),
             {credentials: 'same-origin', headers: {Accept: 'application/json'}}).then(r => r.json()).then(d => (d.corps || '').includes('Second ajout fictif MARTIN.')).catch(() => false)""", ident),
-                  'texte de la fermeture reçu par le serveur', 20)   # machines de GitHub : l'envoi de fermeture peut attendre la page suivante (essai c8232a0)
+                  'texte de la fermeture reçu par le serveur', 90)   # GitHub : une requête y prend parfois plus de 15 s (essai 82ef560) ; un texte perdu échoue toujours
         _ouvrir_lecteur(s, p, ident)
         texte = p.locator('[data-ax100-texte]').input_value()
         verifier('Ajout manuel fictif DURAND.' in texte and 'Second ajout fictif MARTIN.' in texte, 'texte perdu après une fermeture immédiate : %r' % texte[-120:])

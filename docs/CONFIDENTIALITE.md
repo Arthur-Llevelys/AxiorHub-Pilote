@@ -102,7 +102,7 @@ hors UE, durées, mesures de sécurité), en Markdown ou en Word : fiche de regi
 mission ([modèle](RGPD-CLAUSE-LETTRE-MISSION.md)) et la présente note. Ce sont des aides à adapter et à valider par le cabinet,
 responsable du traitement.
 
-## Mon IA entraînée sur mes données (5.6.130)
+## Mon IA entraînée sur mes données (5.6.130, complété en 5.6.131)
 
 *Paramètres › Mon IA entraînée sur mes données* entraîne une IA sur la machine d'AxiorHub, avec les **vraies données** des dossiers choisis
 par l'administrateur : noms, coordonnées, faits, écrits et courriels envoyés. Rien n'est transmis à l'extérieur ; seuls le logiciel de
@@ -111,6 +111,14 @@ jamais. L'IA entraînée peut restituer ce qu'elle a appris : elle relève du se
 pas du cabinet, réservez-la aux personnes qui ont accès à tous les dossiers choisis, et inscrivez ce traitement au registre. Pour en retirer
 un dossier (fin de mission, demande d'effacement), effacez la version et entraînez-en une nouvelle sans lui. Détail :
 [ATELIER-IA.md](ATELIER-IA.md).
+
+« Vérifier dans les pièces » cherche dans l'index local et n'interroge aucune IA. « Pénal sensible » n'envoie l'extrait
+qu'à l'Ollama installé sur la même machine ; retirez-en vous-même les noms avant l'envoi.
+
+## Articles et décisions lus d'office (5.6.131)
+
+Quand une question posée à l'assistant nomme un article ou un numéro de décision, AxiorHub le lit à Légifrance ou à Judilibre, si le cabinet a
+connecté ces services. Seule la référence part (« Code civil, 1240 »), jamais la question ni un nom. En mode strictement local, rien ne part.
 
 ## Haiku et Hector AI (5.6.130)
 

@@ -11,6 +11,7 @@ from unittest.mock import patch
 from urllib.parse import urlencode
 
 from agent import atelier129 as A, calcul129 as K, corpus129 as C, dossiers130 as D, equipement130 as Q, monia130 as S
+from agent import lecture131 as L  # noqa: E402
 from agent.common import Stop, private_json
 import test_v5648 as F
 from test_v56119_unsloth_serveur import Base
@@ -296,10 +297,15 @@ class Dossiers(Base):
         fiche = K.lire(d / "fiche.json")
         self.assertEqual((fiche["simple"], fiche["masquer"], fiche["passes"]), (True, False, S.PASSES))
         train = set((d / "train.jsonl").read_bytes().splitlines())
-        self.assertTrue(set((d / "test.jsonl").read_bytes().splitlines()) <= train)
-        # Un écrit modifié ensuite ne bloque pas l'entraînement de cette nuit ; un dossier réservé l'interdit.
+        test = set((d / "test.jsonl").read_bytes().splitlines())
+        self.assertTrue(test and train and test.isdisjoint(train))
+        A.revalider(self.desk,d)
+        # Un écrit modifié après la relecture ou devenu réservé bloque le calcul.
+        avant = self.texte
         self.texte = "I. Autre\n" + PROSE
-        A.revalider(self.desk, d)
+        with self.assertRaisesRegex(Stop, "change"):
+            A.revalider(self.desk,d)
+        self.texte = avant
         from agent.membres5650 import set_reserve
 
         set_reserve(self.desk.c["state_dir"], self.mid, ["cabinet"])
@@ -359,6 +365,51 @@ class Dossiers(Base):
         self.assertIn("pause", S.message("ia_en_pause"))
         self.assertEqual(S.message("code_inconnu_xyz"), A.MSG["illisible"])
 
+    def test_fiche_a_lire(self):
+        """5.6.131 : la fiche exacte part avec la question ; trop longue, elle garde les lignes utiles ; un témoin reste posé de mémoire."""
+        nom = D.noms(self.desk)[self.mid]
+        fiche = D.fiche_a_lire(self.desk, self.mid, nom)
+        self.assertTrue(fiche.startswith("Fiche du dossier %s :" % nom))
+        self.assertIn("Client : ", fiche)
+        self.assertNotIn("dossier en bref", fiche)
+        self.assertIn("Avocat de la partie adverse : non renseigné", fiche)
+        courte = D.fiche_a_lire(self.desk, self.mid, nom, "Que demande le client ?", 280)
+        self.assertIn("client", courte.casefold())
+        self.assertLess(len(courte), 280 + len(nom) + 30)
+        self.assertEqual(D.nommes(self.desk, "Que demande Camille FICTIF ?"), [self.mid])
+        self.assertEqual(D.nommes(self.desk, "Que demande Camille FICTIF ?", {self.mid}), [])
+        self.assertEqual(D.nommes(self.desk, "Quel est le délai du dossier ?"), [])
+        recu = []
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t)
+            (d / "etat.json").write_text('{"phase": "termine", "modele": "axh-cabinet-x"}', "utf8")
+            (d / "fiche.json").write_text(json.dumps({"dossiers": [self.mid]}), "utf8")
+            (d / "test.jsonl").write_text(json.dumps({"messages": [{"role": "user", "content": "Témoin ?"}, {"role": "assistant", "content": "R"}]}) + "\n", "utf8")
+            with patch("agent.arret5643.before_model_call"), patch("agent.atelier129.revalider"), patch("agent.data_policy5689.exiger"), patch.object(S, "_ollama") as service:
+                service.return_value.json.side_effect = lambda m, u, c: recu.append(c["messages"][0]["content"]) or dict(message=dict(content="Oui."), done=True)
+                S.essayer(self.desk, d, "Que demande Camille FICTIF ?")
+                S.essayer(self.desk, d, "", 0)
+        self.assertTrue(recu[0].startswith("Fiche du dossier"))
+        self.assertIn(L.CONSIGNE, recu[0])
+        self.assertTrue(recu[0].endswith("Question : Que demande Camille FICTIF ?"))
+        self.assertEqual(recu[1], "Témoin ?")
+
+    def test_lectures_de_fiche(self):
+        """5.6.131 : l'IA apprend à répondre d'après la fiche, ou à dire que la fiche ne le dit pas ; jamais avec un nom du cabinet."""
+        lot = [x["messages"] for x in L.exemples(120)]
+        self.assertEqual(len(lot), 120)
+        self.assertEqual(lot, [x["messages"] for x in L.exemples(120)])
+        absents = [m for m in lot if m[1]["content"] == L.ABSENT]
+        self.assertEqual(len(absents), 24)
+        for demande, reponse in ((m[0]["content"], m[1]["content"]) for m in lot):
+            self.assertNotRegex(demande + reponse, r"\{\w\}")
+            self.assertIn(L.CONSIGNE, demande)
+            self.assertLess(len(reponse), 200)
+            if reponse != L.ABSENT:                                          # la réponse est vraiment dans la fiche
+                fiche = " ".join(re.findall(r"\w+", demande.split("\n\n")[0].casefold()))
+                self.assertIn(" ".join(re.findall(r"\w+", reponse.replace(", partie adverse", "").casefold())[-2:]), fiche, reponse)
+        self.assertNotIn("Courtemanchon", json.dumps(L.exemples(60, ["Dossier COURTEMANCHON - X"]), ensure_ascii=False))
+
     def test_nom_de_famille(self):
         for nom, court in (("Vasseline Ormeau", "Ormeau"), ("ORMEAU Vasseline", "ORMEAU"), ("société Tilleuls Bleus", ""), ("Ormeau", ""), ("SCI LAVOIR", "")):
             self.assertEqual(D.nom_famille(nom), court)
@@ -379,6 +430,9 @@ class Dossiers(Base):
         self.assertGreater(len({x.split()[0] for x in textes}), 2)
         self.assertGreater(len({x["messages"][1]["content"] for x in out}), 20)
         self.assertEqual(len(set(textes)), 40)
+        poses = [x["messages"][0]["content"] for x in S.ignorances([], 90, {"Qui est la partie adverse ?", "Quels arguments le cabinet retient-il ?"})]
+        self.assertGreater(sum("adversaire" in x or "partie adverse" in x for x in poses), 5)      # 5.6.131 : mêmes tournures que les vrais dossiers
+        self.assertGreater(sum("plaide le cabinet" in x or "arguments" in x for x in poses), 3)
         self.assertTrue(all("pas appris" in x["messages"][1]["content"] for x in out))
 
     def test_limites(self):

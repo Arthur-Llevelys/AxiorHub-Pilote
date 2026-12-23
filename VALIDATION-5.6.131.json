@@ -1,0 +1,83 @@
+{
+ "version": "5.6.131",
+ "base": "5.6.130",
+ "date_utc": "2026-12-23T00:00:00+00:00",
+ "demande": "5.6.131 : version corrective ; intégrer le cahier et les correctifs joints ; diminuer les réponses inventées sur les dossiers inconnus (température basse, connecteurs juridiques interrogés d'office) ; améliorer la qualité des réponses de l'IA entraînée (demandes de l'avocat du 23 décembre 2026).",
+ "regression": {
+  "command": "python -m unittest discover -s tests -t tests (Linux : conteneur python:3.12, utilisateur non administrateur, 18 tranches) ; modules touchés sous Windows (PYTHONUTF8=1, PYTHONPATH=shim)",
+  "platform": "Windows 11 et Linux (Python 3.12) ; GitHub Actions (Ubuntu, Windows, macOS)",
+  "total": 15165,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 118,
+  "remarque": "Validation allégée (règle en vigueur depuis la 5.6.113). Suite Linux sur 44adcef : 17 tranches sur 18 vertes ; un échec sous forte charge (ligne de journal perdue, base occupée), corrigé en 94f60ee, tranche rejouée verte. Ensuite ont changé : le garde-fou des noms inconnus (bca5259), ce journal et l'attente du parcours P118u (a403b5c). GitHub, essai 1 (82ef560) : suites vertes. La qualité de l'IA entraînée (c5b9b17, 2aef48d) est venue après : seize modules touchés rejoués sous Windows et Linux ; l'essai final rejoue tout sur cette version."
+ },
+ "lots": [
+  {
+   "id": "AN",
+   "titre": "Réponses inventées : température zéro, nom inconnu refusé avant l'IA, dates et montants contrôlés, références lues à la source officielle",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (test_v56131_ancrage) ; quarante questions sur des dossiers inconnus et trente-deux questions de droit ordinaires",
+   "manque": "lecture à Légifrance et Judilibre avec un compte réel (essayée en simulation)"
+  },
+  {
+   "id": "LF",
+   "titre": "Légifrance : lecture directe d'un article réparée (cassée en silence depuis la 5.6.108)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (test_v56108_references, test_v5652)",
+   "manque": "service réel"
+  },
+  {
+   "id": "IA",
+   "titre": "Entraînement : témoins réservés, passages écartés partout, comparaison et accord avant activation, reprise de l'import, exercices de refus renforcés",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (test_v56130_monia, test_reception130) ; parcours P130a ; chaîne réelle complète par AxiorHub sur carte AMD de 16 Go (détection, préparation, entraînement, conversion) : réussie en 6 min 30 s, import refusé avec un message clair par Ollama 0.22, trop ancien",
+   "manque": "ordinateur neuf, carte NVIDIA, carte de 8 Go, vrais dossiers plus longs, Ollama 0.30 ou plus récent"
+  },
+  {
+   "id": "QU",
+   "titre": "Qualité de l'IA entraînée : fiche exacte du dossier ouvert ou nommé jointe à la question, exercices de lecture et de questions indirectes",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (test_v56130_monia, test_v56131_ancrage) ; quatre entraînements réels comparés sur 84 questions (douze dossiers fictifs) ; 101 questions dans l'assistant réel, l'IA convertie étant servie par llama.cpp derrière un relais au format Ollama",
+   "manque": "Ollama 0.30 ou plus récent ; vrais dossiers"
+  },
+  {
+   "id": "PI",
+   "titre": "« Vérifier dans les pièces », « Apprendre mon style » et « Pénal sensible »",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (test_pieces131, test_penal130) ; parcours P131a",
+   "manque": "« Pénal sensible » avec un vrai modèle ; entraînement réel d'un lot « style »"
+  },
+  {
+   "id": "JO",
+   "titre": "Serveur de documents : fin d'installation inscrite au journal même si la base est occupée",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "test unitaire (test_v56110_documents)"
+  },
+  {
+   "id": "AG",
+   "titre": "Agenda : une ancienne plage ne s'ajoute plus à la nouvelle au clavier",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "parcours P108g-agenda, vérification ajoutée"
+  }
+ ],
+ "linux": "Suite complète dans un conteneur Python 3.12 sur 44adcef (tranche 6 rejouée sur a403b5c) : 15165 tests, aucun échec restant, 118 sautés. GitHub Actions, essai 1 (run 51303355101) : suites, migrations, horloges, Windows, macOS (Intel) et tests de l'ExApp verts ; macOS Apple Silicon annulé faute de machine, repris à l'essai final.",
+ "navigateur": "Essai 1 : 150 parcours sur 151 réussis dans la première moitié et seconde moitié verte ; P118u en échec (attente trop courte sur une machine lente), corrigé et rejoué deux fois vert sur poste ; P130a et P131a rejoués verts après les derniers changements ; tous sont rejoués par l'essai final",
+ "paquets": "Paquets Windows et macOS (Apple Silicon et Intel) construits et démarrés par GitHub Actions ; paquets .deb (serveur et poste), installateur et archive Windows, complément Word et panneau ONLYOFFICE construits localement, empreintes vérifiées ; ExApp 0.1.90 (moteur 5.6.131).",
+ "changements_de_comportement": [
+  "Avec l'IA entraînée, une question sur un nom absent des dossiers et des pièces lues reçoit un refus d'AxiorHub, sans appel à l'IA.",
+  "Un article ou une décision nommés dans une question sont lus d'office à la source officielle, si le cabinet a connecté le service ; seule la référence part.",
+  "L'IA entraînée reçoit la fiche du dossier ouvert ou nommé (parties, faits validés, décisions), jamais celle d'un dossier réservé.",
+  "Aucune source juridique trouvée : l'IA reçoit la consigne de ne citer aucune référence.",
+  "Les sélections d'entraînement préparées en 5.6.130 et pas encore entraînées sont à préparer de nouveau.",
+  "Utiliser l'IA entraînée demande d'abord une comparaison avec un texte de référence et un accord explicite."
+ ],
+ "limites": [
+  "IA entraînée dans l'assistant, avec la fiche : 54 bonnes réponses sur 60, 18 sur 24 aux questions neuves ; seule et sans fiche, elle invente encore.",
+  "La fiche ne vaut que par les faits validés et les parties renseignées dans le dossier.",
+  "Les protections de l'assistant n'existent pas quand l'IA est utilisée directement dans Ollama ou Unsloth Studio.",
+  "Une question sur une personnalité publique (« la réforme de Mme X ») peut être refusée à tort avec l'IA entraînée.",
+  "Références de déontologie marquées « [à vérifier] » : à relire par l'avocat.",
+  "Les limites de la 5.6.130 restent valables (VALIDATION-5.6.130.json, rangé dans docs/historique/validations)."
+ ]
+}

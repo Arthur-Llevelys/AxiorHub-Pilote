@@ -251,6 +251,26 @@ class Etat(_Banc):
 
 # ================================================================================================ installation
 class Installation(_Banc):
+    def test_audit_de_fin_survit_a_une_base_occupee(self):
+        """5.6.131 : base refusée quatre fois de suite (forte charge) ; la ligne de fin est quand même écrite."""
+        import sqlite3
+        essais = []
+
+        class Occupee:
+            class db:
+                close = staticmethod(lambda: None)
+
+            def audit(self, action, data):
+                essais.append(action)
+                if len(essais) < 5:
+                    raise sqlite3.OperationalError('database is locked')
+        D._debut(str(self.state), 'installation', D.ETAPES_INSTALLATION)
+        self.assertTrue(D._VERROU.acquire(blocking=False))
+        with patch.object(D, '_desk', lambda c: Occupee()), patch.object(D, '_installer', lambda c: None), patch.object(D.time, 'sleep', lambda s: None):
+            D._fil('installation', {'config': {}}, 'cabinet')
+        self.assertEqual(essais, ['documents56110_installation_termine'] * 5)
+        self.assertFalse(D._VERROU.locked())
+
     def test_S03_commandes_du_guide_et_reglages_remplis_seuls(self):
         code, corps = self.installer()
         self.assertEqual(code, '200 OK', corps)

@@ -241,8 +241,10 @@ def diagnostic(desk):
             info = "Sonde indisponible. Vérifiez les pilotes et l’environnement de calcul."
     dispo = bases()
     ram = disponible()
-    qualifies = autorises("AXH_TRAIN_QUALIFIED") | Q.qualifies(cartes)
-    choix, refus = K.controles(cartes, disque, ram, dispo, qualifies)
+    explicites = autorises("AXH_TRAIN_QUALIFIED")
+    imposees = {k:i for k,i in Q.qualifiees_par_carte(cartes).items() if k not in explicites}
+    qualifies = explicites | imposees.keys()
+    choix, refus = K.controles(cartes, disque, ram, dispo, qualifies, imposees)
     return H.ajoute(
         dict(
             choix=choix,
@@ -253,7 +255,7 @@ def diagnostic(desk):
             ram=ram,
             profil=next(iter(choix.values()), None),
             bases=list(dispo),
-            qualifies=sorted(qualifies),
+            qualifies=sorted(qualifies), imposees=imposees,
         ),
         racine(desk),
     )
@@ -262,6 +264,9 @@ def diagnostic(desk):
 def sauvegarder(desk, owner, data):
     if data.get("accord") != "oui":
         raise Stop("selection")
+    if data.get("faire") == "valider_style131":
+        from .pieces131 import verifier_style
+        verifier_style(data)
     src = data.get("source", [])
     ids = data.get("dossier", [])
     origines = {}
@@ -271,6 +276,8 @@ def sauvegarder(desk, owner, data):
         raise Stop("change")
     keep = data.get("garder", [])
     jeux = C.partage(corpus, keep)
+    if data.get("faire") == "valider_style131" and (len(jeux["train"].splitlines()) < 10 or not jeux["test"]):
+        raise Stop("reserve")
     ident = secrets.token_hex(12)
     root = racine(desk)
     if root.is_symlink():
@@ -286,6 +293,7 @@ def sauvegarder(desk, owner, data):
         meta = {
             "par": owner,
             "sources": src,
+            "style131": data.get("faire") == "valider_style131",
             "dossiers": ids,
             "empreinte": data["empreinte"],
             "retenus": keep,
@@ -406,10 +414,10 @@ def lancer(desk, d, mode, attendu=None, nuit=None):
                     raise Stop("horaire")
             fiche = K.lire(d / "fiche.json")
             if fiche.get("simple"):
-                cfg.update(K.DOSSIERS, passes=int(fiche["passes"]))
+                cfg.update(K.DOSSIERS, passes=int(fiche["passes"]), jeu_revu=bool(fiche.get("controle130")))
             cfg["pile"] = next(g["pile"] for g in diag["cartes"] if g["index"] == cfg["gpu"])
         elif mode in ("ollama", "convertir"):
-            if not (outils() if mode == "ollama" else convertisseur()) or not gain(d) or (d / "Modelfile").exists():
+            if not (outils() if mode == "ollama" else convertisseur()) or not gain(d) or actuel.get("modele"):
                 raise Stop("export")
             cfg = K.lire(d / "profil.json")
             if not exportable(cfg["base"]) or not cfg.get("empreinte_base"):
@@ -435,6 +443,7 @@ def lancer(desk, d, mode, attendu=None, nuit=None):
             N.visibilite(env, cfg)
             private_json(d / "profil.json", cfg)
         (d / "arreter").unlink(missing_ok=True)
+        (d / "comparaison130.json").unlink(missing_ok=True)
         private_json(d / "etat.json", dict(phase="demarrage", mode=mode))
         desk.audit("atelier129_" + mode, dict(version=d.name, base=cfg["base"]))
 
@@ -627,7 +636,7 @@ def horaires(desk, diag, form):
     )
 
 
-def rendu(desk, owner, prefix, csrf, ident="", preview=None, diag=None, erreur=""):
+def rendu(desk, owner, prefix, csrf, ident="", preview=None, diag=None, erreur="", style131=False):
     from .dossiers130 import disponibles
 
     def form(action, label, body=""):
@@ -704,7 +713,7 @@ def rendu(desk, owner, prefix, csrf, ident="", preview=None, diag=None, erreur="
                 '<label><input type="checkbox" name="garder" value="' + key + '"> Retenir cet exemple</label></article>'
             )
         body += '<label><input type="checkbox" required name="accord" value="oui"> J’ai relu et autorisé chaque exemple retenu.</label>'
-        out.append(form("valider", "Valider le jeu", body) + '<a href="' + url + '">Recommencer</a></section>')
+        out.append(form("valider_style131" if style131 else "valider", "Valider le jeu", body) + '<a href="' + url + '">Recommencer</a></section>')
     elif not ident:
         out.append(
             "<section><h2>2 · Choisir les sources</h2><p>Les dossiers réservés ou exclus sont écartés. Les courriels reçus, les échanges entre avocats, les secrets de connexion et les pièces brutes ne sont jamais repris.</p>"
@@ -882,7 +891,7 @@ def route_atelier(env, cfg, auth, prefix, method, args, shell):
             ):
                 return refus()
             form = parse_qs(env["wsgi.input"].read(n).decode(), max_num_fields=4000)
-            data = {k: v if k in ("source", "garder", "dossier", "groupe") else v[0] for k, v in form.items()}
+            data = {k: v if k in ("source", "garder", "dossier", "groupe", "ecarter") else v[0] for k, v in form.items()}
             if not hmac.compare_digest(data.get("csrf", ""), auth["csrf"]):
                 return refus()
         except (ValueError, TypeError):
@@ -906,6 +915,16 @@ def route_atelier(env, cfg, auth, prefix, method, args, shell):
             ident = str((data if method == "POST" else args).get("version", ""))
             if ident:
                 version(desk, owner, ident)
+            if (method == "GET" and args.get("vue") == "penal") or (method == "POST" and data.get("faire") in ("penal_test", "penal_lire")):
+                from . import penal130   # « no-referrer » ferait envoyer « Origin: null » : le formulaire de la page serait refusé
+                resultat = page(*penal130.page(desk, owner, prefix, auth["csrf"], data))
+                resultat["headers"] = [("Cache-Control", "no-store, private"), ("Referrer-Policy", "same-origin")]
+                return resultat
+            if (method == "GET" and args.get("vue") == "pieces131") or (method == "POST" and data.get("faire") == "pieces131"):
+                from . import pieces131
+                resultat = page(*pieces131.page(desk, owner, prefix, auth["csrf"], data))
+                resultat["headers"] = [("Cache-Control", "no-store, private"), ("Referrer-Policy", "same-origin")]
+                return resultat
             diag = preview = None
             V.reprendre(racine(desk))
             Q.charger(cfg["state_dir"])
@@ -935,13 +954,18 @@ def route_atelier(env, cfg, auth, prefix, method, args, shell):
                             raise Stop("action")
                         (root / "annuler130").touch()
                     diag = H.priorite(diagnostic(desk), data.get("mode", "equilibre"))
+                elif action == "style131":
+                    from .pieces131 import sources_style
+                    src = sources_style(data)
+                    preview = (*C.fabrique(desk, src, [], masquer=True), src, [], True)
+                    ident = ""
                 elif action == "preparer":
                     src, ids = data.get("source", []), data.get("dossier", [])
                     masquer = data.get("masquer") == "oui"
                     preview = (*C.fabrique(desk, src, ids, masquer=masquer), src, ids, masquer)
                     ident = ""
                 else:
-                    if action == "valider":
+                    if action in ("valider", "valider_style131"):
                         ident = sauvegarder(desk, owner, data)
                     else:
                         d = version(desk, owner, ident)
@@ -961,7 +985,7 @@ def route_atelier(env, cfg, auth, prefix, method, args, shell):
                             raise Stop("action")
                     url = prefix + ROUTE + ("?version=" + ident if ident else "")
                     return dict(status="303 See Other", headers=[("Location", url)], kind="text/plain", body="")
-            body = rendu(desk, owner, prefix, auth["csrf"], ident, preview, diag)
+            body = rendu(desk, owner, prefix, auth["csrf"], ident, preview, diag, style131=data.get("faire") == "style131")
             status = "200 OK"
         except (Stop, ValueError, OSError, KeyError, TypeError, C.sqlite3.Error) as ex:
             if str(ex) == "introuvable":

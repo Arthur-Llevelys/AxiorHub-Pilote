@@ -1153,6 +1153,8 @@ class Model:
             return self._feuille(messages,temperature,max_tokens,json_schema)
 
     def _feuille(self,messages,temperature,max_tokens,json_schema):
+        from .ancrage131 import temperature as _temperature131   # 5.6.131 : IA entraînée du cabinet : 0, quel que soit le réglage
+        temperature=_temperature131(self.cfg,temperature)
         from .data_policy5689 import garde_modele   # 5.6.89 : politique des données, juste avant tout envoi, pour tous les fournisseurs (local compris)
         garde_modele(self.cfg,messages,getattr(self,'_trace',('',None))[0])
         from .vision56106 import choisir as _choisir56106   # 5.6.106 (lot I) : images de CET appel : locale, masquée (externe) ou aucune

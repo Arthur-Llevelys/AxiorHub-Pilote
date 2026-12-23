@@ -27,6 +27,7 @@ def plans(diag, capacite=False):
         ram,
         dispo,
         autorises("AXH_TRAIN_QUALIFIED") | set(diag.get("qualifies", ())),
+        diag.get("imposees"),
     )
     permis = {s.strip() for s in os.getenv("AXH_SPLIT_QUALIFIED", "").split(",")}
     result = {}

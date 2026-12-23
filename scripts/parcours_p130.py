@@ -74,10 +74,12 @@ def _p130a(banc, s):
     groupes = p.locator('.ac129 input[name=groupe]')
     verifier(groupes.count() >= 1, 'P130a : aucun texte proposé')
     verifier(all(groupes.nth(i).is_checked() for i in range(groupes.count())), 'P130a : textes non cochés d’avance')
-    p.locator('.ac129 summary:has-text("Lire un extrait")').last.click()
+    p.locator('.ac129 summary:has-text("Relire et écarter des passages")').last.click()
     texte = p.locator('.ac129').first.inner_text()
     verifier('réponse fictive' in texte and 'Me Exemple' not in texte, 'P130a : courriel ou signature inattendus : %r' % texte[:400])
     s.capture(Path(banc.sortie) / 'P130a-relire.png')
+    verifier(p.locator('.ac129 input[name=relu]').first.get_attribute('required') is not None, 'P130a : relecture non demandée')
+    p.locator('.ac129 input[name=relu]').first.check()                      # 5.6.131 : relecture confirmée avant l'apprentissage
     p.locator('.ac129 button:has-text("Garder cette sélection")').click()
     p.wait_for_selector('.ac129 .etape130:has-text("Préparez d’abord l’ordinateur")', timeout=30000 * f)
     verifier(p.locator('.ac129 button:has-text("Entraîner")').count() == 0, 'P130a : entraînement proposé sans ordinateur préparé')
@@ -93,6 +95,10 @@ def _p130a(banc, s):
     private_json(d / 'scores.json', dict(avant=2.4, apres=0.3))
     private_json(d / 'etat.json', dict(phase='termine', modele='axh-cabinet-' + ident))
     s.aller('/modele-cabinet?version=' + ident)
+    p.wait_for_selector('.ac129 button:has-text("Comparer avec le texte de référence")', timeout=20000 * f)
+    verifier(p.locator('.ac129 button:has-text("Utiliser mon IA dans AxiorHub")').count() == 0, 'P130a : mise en service sans comparaison')
+    private_json(d / 'comparaison130.json', dict(modele='axh-cabinet-' + ident, numero=0, empreinte=''))   # comparaison faite, état simulé
+    p.reload()
     p.wait_for_selector('.ac129 button:has-text("Utiliser mon IA dans AxiorHub")', timeout=20000 * f)
     verifier('inventer une réponse' in p.locator('.ac129').first.inner_text(), 'P130a : mise en garde absente')
     s.capture(Path(banc.sortie) / 'P130a-utiliser.png')
@@ -110,6 +116,52 @@ def _p130a(banc, s):
     s.capture(Path(banc.sortie) / 'P130a-avance.png')
     s.propre('Mon IA entraînée sur mes données')
     verifier(banc.modele.nombre() == 0, 'P130a : le modèle a été appelé')
+
+
+def p131a_pieces(banc, s):
+    """5.6.131 : « Vérifier dans les pièces » (extraits exacts, dates divergentes signalées, abstention) et « Pénal sensible » sans Ollama local."""
+    from agent.index import DocumentIndex
+    from parcours_delai import facteur
+    f = facteur()
+    p = s.page
+    index = DocumentIndex(banc.config['state_dir'], rag={'enabled': False})
+    try:
+        for nom, texte in (('p131-1.txt', 'Le solde exigible de la facture fictive F2026-031 est de 9 157 euros au 1er mars 2026.'),
+                           ('p131-2.txt', 'Le solde exigible de la facture fictive F2026-031 est de 9 400 euros au 01/03/2026.')):
+            index.db.execute('INSERT OR REPLACE INTO docs VALUES(?,?,?,?,?,?)', ('DOS-001', nom, 'v1', '', texte, ''))
+            index.put_source('DOS-001', nom, texte, 'v1')
+        index.db.commit()
+    finally:
+        index.db.close()
+
+    def chercher(question):
+        p.locator('.ac129 select[name=affaire]').select_option('DOS-001')
+        p.fill('.ac129 input[name=question]', question)
+        p.locator('.ac129 button:has-text("Rechercher les passages")').click()
+        p.wait_for_selector('.ac129 section h2', timeout=20000 * f)
+        return p.locator('.ac129').first.inner_text()
+
+    p.set_viewport_size({'width': 1280, 'height': 900})
+    s.connecter()
+    s.aller('/modele-cabinet?vue=pieces131')
+    texte = chercher('solde exigible de la facture')
+    verifier('9 157 euros' in texte and '9 400 euros' in texte, 'P131a : extraits exacts absents : %r' % texte[:400])
+    verifier('Plusieurs dates ou montants distincts' in texte, 'P131a : montants divergents non signalés')
+    s.capture(Path(banc.sortie) / 'P131a-pieces.png')
+    verifier('Aucun extrait assez précis' in chercher('subrogation du transporteur maritime'), 'P131a : réponse sans source')
+    p.set_viewport_size({'width': 380, 'height': 820})
+    p.wait_for_timeout(300)
+    verifier(p.evaluate(SANS_DEFILEMENT), 'P131a : défilement horizontal (380 px)')
+    s.capture(Path(banc.sortie) / 'P131a-pieces-380.png')
+    p.set_viewport_size({'width': 1280, 'height': 900})
+    from unittest.mock import patch
+    from agent import penal130
+    with patch.object(penal130, 'catalogue', return_value={'modele-fictif:latest': 'a' * 64}):
+        s.aller('/modele-cabinet?vue=penal')
+        p.wait_for_selector('.ac129 button:has-text("Tester sur le cas fictif")', timeout=20000 * f)
+        s.capture(Path(banc.sortie) / 'P131a-penal.png')
+    s.propre('vérifier dans les pièces')
+    verifier(banc.modele.nombre() == 0, 'P131a : le modèle a été appelé')
 
 
 def p130n_seances(banc, s):
@@ -208,5 +260,6 @@ def _p130n(banc, s, service, IG, membres5650):
 
 PARCOURS = (('P130a', 'Paramètres › Mon IA entraînée sur mes données : cinq étapes, dossier relu, entraînement, mise en service (1 280 et 380 px)',
              p130a_atelier),
+            ('P131a', 'Mon IA › Vérifier dans les pièces : extraits exacts, montants divergents, abstention ; Pénal sensible (1 280 et 380 px)', p131a_pieces),
             ('P130n', 'Navigateur supervisé › Haiku (site simulé) : texte montré, refus, accord, connexion par l’avocat, un seul envoi, réponse relue puis rangée',
              p130n_seances))

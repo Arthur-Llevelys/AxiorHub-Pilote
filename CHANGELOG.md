@@ -3,6 +3,28 @@
 AxiorHub — créé par Timo RAINIO. Les notes détaillées des versions antérieures à la publication ouverte ne sont pas
 reprises ici ; seules les grandes étapes le sont.
 
+## 5.6.131 — Corrective : réponses inventées, entraînement, lecture de Légifrance
+
+- Réponses inventées (agent/ancrage131) : température 0 pour l'IA entraînée ; nom demandé absent des dossiers et des pièces lues = refus sans
+  appel au modèle (un dossier réservé est traité comme inconnu) ; dates et montants absents des pièces signalés ; articles et décisions nommés
+  lus à Légifrance et Judilibre avant la réponse (trois au plus, seule la référence part, mode local strict respecté) ; aucune source trouvée
+  = consigne de ne citer aucune référence.
+- Qualité de l'IA entraînée : la fiche exacte du dossier ouvert ou nommé (parties, faits validés, décisions ; jamais un dossier réservé) est
+  jointe à la question dans l'assistant et dans la page d'essai (agent/dossiers130, agent/ancrage131) ; exercices de lecture de fiche et de
+  questions indirectes (agent/lecture131). Mesures : docs/ATELIER-IA.md.
+- Entraînement sous Windows : lire l'avancement pendant son écriture n'interrompt plus le calcul (« Accès refusé », vu sur une vraie carte).
+- Légifrance : la lecture directe d'un article par les petits modèles appelait un outil avec de mauvais paramètres et échouait en silence
+  depuis la 5.6.108 (agent/references56108) ; version en vigueur préférée, texte rattaché à sa version.
+- Mon IA entraînée sur mes données : correctifs du cahier 5.6.131 (témoins réservés avant enrichissement, comparaison au texte de référence et
+  accord avant activation, détection du matériel, reprise de l'import, lecture entière des écrits). Deux défauts du correctif reçu réparés :
+  un fait écarté restait appris par les listes ; un fait ajouté après la relecture entrait dans le lot. Exercices de refus renforcés, avec les
+  mêmes tournures que les vrais dossiers.
+- Nouvelles pages : « Vérifier dans les pièces » et « Apprendre mon style » (agent/pieces131), « Pénal sensible » (agent/penal130). Leurs
+  formulaires étaient refusés par un vrai navigateur (en-tête Referrer-Policy) : corrigé.
+- Agenda : une ancienne plage ne s'ajoute plus à la nouvelle au clavier (cause du contrôle P108g-agenda en échec sur la 5.6.130).
+- Serveur de documents : la fin d'une installation est inscrite au journal même si la base est occupée plusieurs secondes.
+- Traductions EN, DE, ES, FI. Contrôles : parcours P131a, P130a et P108g adaptés.
+
 ## 5.6.130 — Mon IA entraînée sur mes données, Haiku et Hector AI par le navigateur supervisé, corrections
 
 - Mon IA entraînée sur mes données (Paramètres, administrateur ; expérimental) : parcours en cinq étapes (agent/monia130, equipement130,

@@ -141,6 +141,8 @@ def decision_petit(modele=None, cfg=None, desk=None):
         return False, 'modèle distant'
     if force == 'oui':
         return True, 'réglage administrateur : toujours (modèle local)'
+    if str((cfg or getattr(modele, 'cfg', None) or {}).get('model') or '').startswith('axh-cabinet-'):   # 5.6.131
+        return True, 'IA entraînée du cabinet'
     if c['fenetre'] is not None and c['fenetre'] <= SEUIL_CONTEXTE:
         return True, 'fenêtre de %d jetons' % c['fenetre']
     if c['parametres'] is not None and c['parametres'] <= SEUIL_PARAMETRES:
@@ -924,10 +926,16 @@ def besoins_vers_outils(desk, owner, role, question, matter, model, tools):
     from .connexions5652 import call_tool
     sources = []
     for i, b in enumerate(besoins[:3]):
-        outil, params = choisir_outil(b, permis)
-        if not outil:
-            continue
         try:
+            if b['type'] == 'article' or (b['type'] == 'decision' and b.get('numero')):   # 5.6.131 : texte en vigueur, ou constat d'absence
+                lu = lire_officiel(lambda o, p: call_tool(desk, owner, role, o, p, matter), b, permis)
+                if lu:
+                    sources.append({'id': 'T%d' % (i + 1), 'kind': 'recherche_programme', 'date': lu['date'],
+                                    'resultat': json.dumps({k: lu[k] for k in ('trouve', 'texte', 'url', 'motif') if lu[k] != ''}, ensure_ascii=False)[:6000]})
+                continue
+            outil, params = choisir_outil(b, permis)
+            if not outil:
+                continue
             out = call_tool(desk, owner, role, outil, params, matter)
         except Stop as ex:
             sources.append({'id': 'T%d' % (i + 1), 'kind': 'recherche_programme', 'erreur': str(ex).split(':')[0]})
@@ -941,9 +949,9 @@ def choisir_outil(besoin, permis):
     """(outil, paramètres) choisis par le programme pour un besoin validé ; (None, {}) si aucun outil vérifié ne convient."""
     from .juridique5649 import neutral_query
     if besoin['type'] == 'article':
-        for outil in ('droit.lire_article', 'droit.verifier_article'):
-            if outil in permis:
-                return outil, {'code': besoin['code'], 'number': besoin['numero']}
+        # 5.6.131 : « droit.lire_article » attend l'identifiant d'une version, jamais un code et un numéro : la lecture échouait toujours
+        if 'droit.verifier_article' in permis:
+            return 'droit.verifier_article', {'code': besoin['code'], 'number': besoin['numero']}
         if 'droit.rechercher_texte' in permis:
             return 'droit.rechercher_texte', {'query': requete(besoin)}
     elif besoin['type'] == 'decision' and besoin.get('numero'):
@@ -957,6 +965,64 @@ def choisir_outil(besoin, permis):
             if outil in permis:
                 return outil, {'query': q}
     return None, {}
+
+
+EN_VIGUEUR = ('VIGUEUR', 'ABROGE_DIFF')
+
+
+def _jour(valeur):
+    """Date Légifrance (millisecondes ou texte) en AAAA-MM-JJ ; '' pour « sans fin »."""
+    if isinstance(valeur, (int, float)):
+        return datetime.fromtimestamp(valeur / 1000, timezone.utc).date().isoformat() if valeur < 32000000000000 else ''
+    return str(valeur or '')[:10]
+
+
+def lire_officiel(appeler, besoin, permis):
+    """5.6.131 : article ou décision lu à la source officielle. ``appeler(outil, params)`` rend la réponse de ``call_tool``. Rend None sans outil
+    vérifié, sinon ``{'trouve', 'texte', 'url', 'source', 'date', 'motif'}`` : le texte EN VIGUEUR d'un article, la motivation d'une décision. Une
+    réponse qui ne porte pas le numéro demandé vaut « non trouvé » : elle ne devient jamais une source."""
+    outil, params = choisir_outil(besoin, permis)
+    if not outil:
+        return None
+    out = appeler(outil, params)
+    r = out.get('resultat') if isinstance(out.get('resultat'), dict) else {}
+    rendu = {'trouve': False, 'texte': '', 'url': '', 'source': str(out.get('source') or ''), 'date': str(out.get('date_lecture') or ''), 'motif': 'introuvable'}
+    plat = lambda x: re.sub(r'[^0-9a-z]', '', str(x or '').casefold())
+    if outil == 'droit.verifier_article':
+        versions = [v for v in r.get('versions') or [] if isinstance(v, dict)] if r.get('trouve') else []
+        actuelle = next((v for v in versions if str(v.get('etat') or '').upper() in EN_VIGUEUR), None)   # « VIGUEUR_DIFF » : pas encore applicable
+        if versions and not actuelle:
+            rendu['motif'] = 'plus_en_vigueur'
+        if actuelle:
+            texte = actuelle.get('texte') or ''
+            if not texte.strip() and actuelle.get('id') and 'droit.lire_article' in permis:
+                lu = appeler('droit.lire_article', {'id': actuelle['id']}).get('resultat')
+                texte = re.sub(r'<[^>]+>', ' ', str((lu if isinstance(lu, dict) else {}).get('texte') or ''))
+            depuis = _jour(actuelle.get('debut'))
+            entete = 'Version en vigueur%s. ' % (' depuis le ' + depuis if depuis else '')
+            rendu.update(trouve=True, motif='', url=str(actuelle.get('url') or ''), texte=(entete + ' '.join(texte.split()))[:6000])
+    elif outil == 'jurisprudence.verifier':
+        d = next((x for x in r.get('decisions') or [] if isinstance(x, dict)), None) if r.get('trouve') else None
+        if d:
+            texte = 'Décision du %s, %s.' % (d.get('date') or '?', d.get('chambre') or '')
+            if d.get('id') and 'jurisprudence.lire' in permis:
+                lu = appeler('jurisprudence.lire', {'id': d['id']}).get('resultat')
+                lu = lu if isinstance(lu, dict) else {}
+                zones = [z for z in lu.get('par_zones') or [] if isinstance(z, dict) and z.get('zone') in ('motivations', 'dispositif')]
+                texte += ' ' + ('\n'.join('%s : %s' % (z.get('libelle'), z.get('texte')) for z in zones) or str(lu.get('texte') or ''))
+            rendu.update(trouve=True, motif='', url=str(d.get('url') or ''), texte=texte[:6000])
+    else:   # recherche : seuls les résultats qui portent le numéro demandé comptent
+        cible = plat(besoin['numero'])
+        def porte(x):
+            if besoin['type'] == 'article':
+                m = re.search(r'\barticle\s+([A-Z]?\.?\s?[\d][\d.\-]*)', str(x.get('titre') or ''), re.I)
+                return bool(m) and plat(m.group(1)) == cible and fold(besoin['code']) in fold(str(x.get('titre') or ''))
+            return cible in {plat(n) for n in [x.get('numero')] + list(x.get('numeros') or [])}
+        x = next((x for x in r.get('resultats') or [] if isinstance(x, dict) and porte(x)), None)
+        if x:
+            rendu.update(trouve=True, motif='', url=str(x.get('url') or ''),
+                         texte=json.dumps({k: v for k, v in x.items() if k not in ('id', 'url')}, ensure_ascii=False)[:6000])
+    return rendu
 
 
 def verrouiller_reponse(desk, modele, texte, contexte, etape='assistant'):

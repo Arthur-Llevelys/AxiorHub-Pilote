@@ -172,6 +172,17 @@ def p108g_agenda(banc, s):
     verifier(_valeur(p, ed + 'select[name=duree]', '60'), 'P108g : la fermeture de l’éditeur efface la plage recommencée')
     p.keyboard.press('Escape')
     p.wait_for_selector('#ag97-editeur:not([open])', state='attached')
+    # 5.6.131 : plage laissée ailleurs dans la journée (éditeur pas encore refermé) : jamais ajoutée à celle qui commence
+    p.evaluate('''(jour) => {
+        const c = (m) => document.querySelector('.ag97-case[data-jour="' + jour + '"][data-minute="' + m + '"]');
+        const bas = (m) => { c(m).focus(); c(m).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', shiftKey: true, bubbles: true, cancelable: true })); };
+        bas(960); bas(990); bas(480);
+    }''', str(lundi))
+    p.keyboard.press('Enter')
+    p.wait_for_selector('#ag97-editeur[open]')
+    verifier(_valeur(p, ed + 'select[name=duree]', '60'), 'P108g : une ancienne plage s’ajoute à la nouvelle')
+    p.keyboard.press('Escape')
+    p.wait_for_selector('#ag97-editeur:not([open])', state='attached')
     # clavier
     p.locator('.ag97-case[data-jour="%s"][data-minute="480"]' % lundi).focus()
     p.keyboard.press('ArrowRight')

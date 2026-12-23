@@ -153,11 +153,12 @@ def chercher(state_dir):
     out = {"AXH_MODELS": str(racine(state_dir) / "bases")}
     for foyer in foyers(state_dir):
         py = _python(foyer)
-        if py and _avec_torch(py):
+        if py and "AXH_TRAIN_PYTHON" not in out and _avec_torch(py):
             out["AXH_TRAIN_PYTHON"] = str(py)
-            llama = _llama(foyer)
-            if llama:
-                out["AXH_LLAMA_CPP"] = str(llama)
+        llama = _llama(foyer)
+        if llama and "AXH_LLAMA_CPP" not in out:
+            out["AXH_LLAMA_CPP"] = str(llama)
+        if "AXH_LLAMA_CPP" in out and "AXH_TRAIN_PYTHON" in out:
             break
     try:
         from .ia_locale56108 import Sonde
@@ -195,24 +196,29 @@ def taille(cle):
 
 
 def proposer(cartes):
-    """(modèle, carte) : le plus grand modèle téléchargeable par AxiorHub qui tient dans la mémoire vidéo TOTALE de la meilleure carte."""
+    """Sélectionner selon la mémoire libre, en conservant la cause d’un refus."""
     utiles = [g for g in cartes if g.get("bf16")]
     if not utiles:
         return None, None
-    g = max(utiles, key=lambda x: x["total"])
+    g = max(utiles, key=lambda x: min(x["libre"], x["total"]))
     for cle in ("q35-4", "q35-2"):
-        if g["total"] >= K.CAT[cle].vram * K.GIO:
+        if min(g["libre"], g["total"]) >= K.CAT[cle].vram * K.GIO:
             return cle, g
     return None, g
 
 
 # ---------------------------------------------------------------------------------------------- autorisation par l'essai
 def signature(cle, cartes):
-    g = max((x for x in cartes if x.get("bf16")), key=lambda x: x["total"], default=None)
+    g = max((x for x in cartes if x.get("bf16")), key=lambda x: x["libre"], default=None)
     if g is None:
         return ""
-    corps = [cle, MODELES.get(cle, ("",))[0], g["nom"], g["pile"], g["total"], g.get("versions"), "130-2"]
+    corps = [cle, MODELES.get(cle, ("",))[0], g["nom"], g["pile"], g["total"], g.get("versions"), g.get("identite") or g["index"], "130-3"]
     return sha256(json.dumps(corps, sort_keys=True).encode()).hexdigest()
+
+
+def qualifiees_par_carte(cartes):
+    """Associer chaque autorisation locale à la seule carte qui a passé l’essai."""
+    return {k:g["index"] for g in cartes for k in qualifies([g])}
 
 
 def qualifies(cartes):
@@ -231,7 +237,8 @@ def convertis():
 
 
 def pret(etat):
-    return bool((etat.get("essais") or {}).get(etat.get("modele"), {}).get("ok"))
+    r = (etat.get("essais") or {}).get(etat.get("modele"), {})
+    return bool(etat.get("etape") == "pret" and not etat.get("erreur") and r.get("ok") and r.get("conversion"))
 
 
 # ---------------------------------------------------------------------------------------------- demande
@@ -297,10 +304,10 @@ def _installer(desk, verifier):
         raise Stop("installation130")
 
 
-def _fictifs():
+def _fictifs(debut=0, nombre=12):
     """Douze échanges entièrement inventés : l'essai ne touche aucune donnée du cabinet."""
     out = []
-    for i in range(12):
+    for i in range(debut, debut + nombre):
         nom = "Dossier fictif n° %d" % (i + 1)
         q = "%s. Quel est l’objet du dossier ?" % nom
         a = "%s : litige fictif portant sur une livraison de %d chaises, audience imaginaire du %d mars." % (nom, 10 + i, i + 1)
@@ -359,14 +366,19 @@ def essayer(desk, cle, cartes, verifier, etape):
             d.mkdir(mode=0o700)
             lignes = [json.dumps(x, ensure_ascii=False) + "\n" for x in _fictifs()]
             (d / "train.jsonl").write_text("".join(lignes), encoding="utf-8")
-            (d / "test.jsonl").write_text("".join(lignes[:3]), encoding="utf-8")
-            g = max((x for x in cartes if x.get("bf16")), key=lambda x: x["total"])
+            temoins = [json.dumps(x, ensure_ascii=False) + "\n" for x in _fictifs(12, 3)]
+            (d / "test.jsonl").write_text("".join(temoins), encoding="utf-8")
+            retenu, g = proposer(cartes)
+            if retenu != cle:
+                raise Stop("vram130")
             cfg = dict(K.DOSSIERS, base=cle, gpu=g["index"], nom=g["nom"], seq=K.CAT[cle].seq, lot=1, passes=2, pile=g["pile"])
             env = A.environnement()
             N.visibilite(env, cfg)
             private_json(d / "profil.json", cfg)
             private_json(d / "etat.json", dict(phase="demarrage", mode="entrainer"))
-            base = A.bases()[cle]
+            base = A.bases().get(cle)
+            if not base:
+                raise Stop("base130")
             etape("essai")
             st = _calculer(d, "entrainer", base, env, verifier)
             conversion = False
@@ -376,6 +388,8 @@ def essayer(desk, cle, cartes, verifier, etape):
                     raise Stop("ram")
                 _calculer(d, "convertir", base, env, verifier)
                 conversion = True
+            if not conversion:
+                raise Stop("convertisseur130")
             return dict(
                 ok=True,
                 conversion=conversion,
@@ -418,9 +432,16 @@ def job(desk, args):
         cartes = A.diagnostic(desk)["cartes"]
         cle, g = proposer(cartes)
         if cle is None:
+            if g is not None and g["total"] >= K.CAT["q35-2"].vram * K.GIO:
+                raise Stop("vram130")
             raise Stop("carte130" if g is None else "vram_total130")
         poser(state_dir, carte=g["nom"], vram_totale=g["total"], modele=cle)
+        if not A.convertisseur():
+            raise Stop("convertisseur130")
         if cle not in A.bases():
+            # Les poids d’un dépôt externe en lecture seule relèvent de l’installateur.
+            if os.environ.get("AXH_MODELS") and Path(os.environ["AXH_MODELS"]).resolve() != (racine(state_dir) / "bases").resolve():
+                raise Stop("base130")
             if I._espace_libre(racine(state_dir)) < taille(cle) + K.CAT[cle].disque * K.GIO:
                 raise Stop("espace130")
             permis, code = I.telechargement_permis(desk)
@@ -443,6 +464,9 @@ def job(desk, args):
         poser(state_dir, etape="pret", essais=essais, erreur="", le=desk.now())
         desk.audit("equipement130_pret", {"modele": cle, "carte": g["nom"], "conversion": recu["conversion"]})
         return {"pret": True, "modele": cle, "conversion": recu["conversion"]}
+    except (OSError, ValueError, subprocess.SubprocessError) as ex:
+        poser(state_dir, etape="echec", erreur="installation130")
+        raise Stop("installation130") from ex
     except Stop as ex:
         poser(state_dir, etape="echec", erreur=str(ex).split(":")[0])
         raise

@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 import zipfile
 
 from typing import NamedTuple
@@ -91,7 +92,7 @@ COMPARAISON = {
 }
 
 
-def controles(cartes, disque, ram, bases, autorises):
+def controles(cartes, disque, ram, bases, autorises, imposees=None):
     choix, refus = {}, {}
     for k, m in CAT.items():
         if m.type_hf == "qwen4_moe":
@@ -106,6 +107,8 @@ def controles(cartes, disque, ram, bases, autorises):
         if disque < m.disque * GIO:
             motifs.append(f"disque requis · {m.disque} Gio")
         compatibles = [g for g in cartes if m.type_hf == "qwen2" or g.get("bf16", False)]
+        if imposees and k in imposees:
+            compatibles = [g for g in compatibles if g["index"] == imposees[k]]
         if not compatibles:
             motifs.append("aucune carte compatible" if not cartes else "calcul BF16 non vérifié")
         elif max(g["libre"] for g in compatibles) < m.vram * GIO:
@@ -182,14 +185,27 @@ def adapter(modele, cfg, api):
     return api.get_peft_model(modele, **commun, use_gradient_checkpointing="unsloth", random_state=3407)
 
 
+def patienter(geste, delai=8.0):
+    """Sous Windows, un fichier lu par AxiorHub au même instant refuse d'être remplacé (« Accès refusé »). Vu le 23 décembre 2026 : la page
+    d'avancement interrompait tout l'entraînement. On réessaie pendant quelques secondes ; au-delà, l'erreur est dite."""
+    fin = time.monotonic() + delai
+    while True:
+        try:
+            return geste()
+        except PermissionError:
+            if time.monotonic() > fin:
+                raise
+            time.sleep(0.05)
+
+
 def lire(p):
-    return json.loads(p.read_bytes())
+    return json.loads(patienter(p.read_bytes, 2.0))
 
 
 def ecrire(p, obj):
     tmp = p.with_suffix(".tmp")
-    tmp.write_text(json.dumps(obj, ensure_ascii=False), encoding="utf8")
-    os.replace(tmp, p)
+    patienter(lambda: tmp.write_text(json.dumps(obj, ensure_ascii=False), encoding="utf8"))
+    patienter(lambda: os.replace(tmp, p))
 
 
 def empreinte_base(base):
@@ -375,6 +391,8 @@ def apprendre(d, base, cfg, etat):
         jeux[part] = [x for row in lignes if (x := exemple(tok, row, cfg["seq"], m.type_hf)) is not None]
         if (len(jeux[part]) != len(lignes) and not cfg.get("ecarter_longs")) or not jeux[part]:
             raise ValueError("longueur")
+        if cfg.get("jeu_revu") and len(jeux[part]) != len(lignes):
+            raise ValueError("longueur")
         ecartes += len(lignes) - len(jeux[part]) if part == "train" else 0
     modele = adapter(modele, cfg, api)
     if "indices" in cfg:
@@ -532,7 +550,9 @@ def convertir(d, base, cfg, etat):
     halte(d)
     etat("conversion")
     outil = Path(os.environ["AXH_LLAMA_CPP"])
-    gguf = d / "cabinet.gguf"
+    # Un arrêt du quantifieur ne doit jamais laisser un fichier publiable.
+    gguf = d / "cabinet.part.gguf"
+    gguf.unlink(missing_ok=True)
 
     def appel(*args):
         commande(d, *args)
@@ -542,6 +562,8 @@ def convertir(d, base, cfg, etat):
     with gguf.open("rb") as f:
         if f.read(4) != b"GGUF":
             raise ValueError("gguf")
+    halte(d)
+    os.replace(gguf, d / "cabinet.gguf")
     # Copies de travail de cette étape : plusieurs dizaines de Gio que rien ne relit ensuite.
     shutil.rmtree(sortie, ignore_errors=True)
     (d / "f16.gguf").unlink(missing_ok=True)
@@ -562,7 +584,7 @@ def _api(route, corps=None, delai=300):
 
 
 def _version_ollama():
-    m = re.match(r"(\d+)\.(\d+)", str(_api("/api/version", delai=20).get("version") or ""))
+    m = re.match(r"^v?(\d+)\.(\d+)(?:\.|$)", str(_api("/api/version", delai=20).get("version") or ""))
     return (int(m[1]), int(m[2])) if m else (0, 0)
 
 
@@ -578,21 +600,31 @@ def ollama(d, base, cfg, etat):
     lignes = ["FROM ./cabinet.gguf"]
     if format_dialogue:
         lignes += ["RENDERER " + format_dialogue[1], "PARSER " + format_dialogue[1]]
-    (d / "Modelfile").write_text("\n".join([*lignes, "PARAMETER temperature 0.2", ""]), encoding="utf8")
+    (d / "Modelfile").write_text("\n".join([*lignes, "PARAMETER temperature 0", ""]), encoding="utf8")
     nom = "axh-cabinet-" + d.name
+    cree = valide = False
     try:
         commande(d, os.environ["AXH_OLLAMA"], "create", nom, "-f", d / "Modelfile")
-    except subprocess.CalledProcessError:
-        (d / "Modelfile").unlink()  # une nouvelle tentative reste possible
-        return dict(gguf=True, code="ollama_refus130")
-    try:
-        question = dict(model=nom, stream=False, think=False, messages=[{"role": "user", "content": "Bonjour"}], options=dict(num_predict=20))
-        if not str((_api("/api/chat", question).get("message") or {}).get("content") or "").strip():
+        cree = True
+        question = dict(model=nom, stream=False, think=False, messages=[{"role": "user", "content": "Bonjour"}], options=dict(num_predict=32))
+        rep = _api("/api/chat", question)
+        if not isinstance(rep, dict) or rep.get("error") or rep.get("done") is False:
+            raise ValueError("incomplet")
+        msg = rep.get("message")
+        if not isinstance(msg, dict) or not isinstance(msg.get("content"), str) or not msg["content"].strip():
             raise ValueError("vide")
-    except (OSError, ValueError):
-        commande(d, os.environ["AXH_OLLAMA"], "rm", nom)  # le modèle créé à l'instant, inutilisable
-        (d / "Modelfile").unlink()
+        valide = True
+    except (OSError, ValueError, subprocess.SubprocessError):
         return dict(gguf=True, code="ollama_refus130")
+    finally:
+        if not valide:
+            (d / "Modelfile").unlink(missing_ok=True)
+            if cree:
+                try:
+                    commande(d, os.environ["AXH_OLLAMA"], "rm", nom)
+                except (OSError, subprocess.SubprocessError):
+                    ecrire(d / "nettoyage130.json", {"modele": nom})
+    (d / "nettoyage130.json").unlink(missing_ok=True)
     return dict(modele=nom, gguf=True)
 
 

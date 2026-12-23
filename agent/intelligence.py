@@ -367,7 +367,7 @@ def prepare_draft(desk,args):
         from .assistant567 import drafting_preferences
         payload['preferences_assistant']=drafting_preferences(desk, getattr(desk, 'mission_owner567', 'cabinet'))
         from .fraude56106 import avertir as _avertir106; alerte106=_avertir106(desk,mail,key,payload)   # 5.6.106 (lot F) : courriel « Suspect » ou « Danger » : avertissement transmis au modèle
-        if legal and legal.get('sources'):payload['regle_sources_juridiques']=juridique5649.RULE
+        from .ancrage131 import regle_droit as _regle131;payload.update(_regle131(legal))   # 5.6.131 : sans source trouvée, aucune référence de mémoire
         payload.update(societe5688.pour_modele(controle,'tiers'))
         if m['id']:   # 5.6.29 : consignes permanentes de l'avocat pour ce dossier
             from .pause5629 import consignes
