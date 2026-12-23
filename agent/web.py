@@ -298,6 +298,7 @@ JOB_LABELS['moteur_local56118']='Moteur local : installation de llama-server et 
 JOB_LABELS['reprise56122']='Reprise après une nouvelle pièce : effet sur vos documents'   # 5.6.122 (HV2)
 JOB_LABELS['relecture_adverse56122']='Relecture du confrère adverse : objections de l’IA'   # 5.6.122 (HV1)
 JOB_LABELS['chatterbox_poste56123']='Ma voix : installation du serveur Chatterbox sur le poste'   # 5.6.123
+JOB_LABELS['equipement130']='Mon IA entraînée sur mes données : préparation de l’ordinateur'   # 5.6.130
 JOB_LABELS['unsloth_poste56122']='Moteur local : installation d’Unsloth Studio et du modèle'   # 5.6.122 (lot US)
 JOB_LABELS['qualification56118']='Qualification d’un modèle par tâche (cinquante cas fictifs)'   # 5.6.118 (lot J1)
 JOB_LABELS['pilote_messagerie56102']='Pilote : réponse dans la messagerie instantanée'   # 5.6.102 (lot M)

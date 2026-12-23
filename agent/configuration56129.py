@@ -284,8 +284,16 @@ def releve_bareme(texte, devise_cabinet):
         ligne = re.sub(r'[ \t]+', ' ', ligne).strip()
         if len(ligne) > 300 or LIGNE_EXCLUE.search(ligne):
             continue
-        m = MONTANT.search(ligne)
-        if not m:
+        # Une seule proposition non ambiguë par ligne. Ne jamais récupérer la
+        # fin d'un nombre mal groupé, ni rendre un avoir positif.
+        montants = list(MONTANT.finditer(ligne))
+        if len(montants) != 1 or (BASE_HT.search(ligne) and BASE_TTC.search(ligne)):
+            continue
+        m = montants[0]
+        avant, apres = ligne[:m.start()], ligne[m.end():]
+        if (re.search(r'[-−–—]\s*$|\d[.,\s]*$', avant)
+                or re.match(r'^[.,]?\d', apres)
+                or (avant.rstrip().endswith('(') and apres.lstrip().startswith(')'))):
             continue
         cents = _centimes(m.group('n1') or m.group('n2'))
         if cents is None:

@@ -70,6 +70,7 @@ METHODES_LECTURE = ('GET', 'HEAD', 'OPTIONS')
 SANS_RESEAU = ('about', 'data', 'blob')
 PLAFOND_DEFAUT = 64 * 1024 * 1024
 ESSAI_ORDALIE = 'AXIORHUB_ORDALIE_ESSAI_URL'          # banc d'essai seulement (page Ordalie simulée locale), jamais un réglage
+ESSAI_SEANCE = 'AXIORHUB_SEANCE_ESSAI_URL'            # 5.6.130 (lot NS) : même règle, service d'IA juridique simulé
 
 MESSAGES = {
     'adresse_invalide': 'Adresse illisible.',
@@ -212,12 +213,14 @@ def origines_cabinet(desk):
 
 
 def origines_essai():
-    """Banc d'essai seulement : origine de la page Ordalie simulée (``AXIORHUB_ORDALIE_ESSAI_URL``, bouclage seulement)."""
-    essai = os.environ.get(ESSAI_ORDALIE, '').strip()
-    if essai.startswith(('http://127.0.0.1:', 'http://localhost:')):
-        o = origine(essai)
-        return [origine_texte(o)] if o else []
-    return []
+    """Banc d'essai seulement : origines des pages simulées (Ordalie ; 5.6.130 : Haiku et Hector AI), bouclage seulement."""
+    out = []
+    for cle in (ESSAI_ORDALIE, ESSAI_SEANCE):
+        essai = os.environ.get(cle, '').strip()
+        o = origine(essai) if essai.startswith(('http://127.0.0.1:', 'http://localhost:')) else None
+        if o:
+            out.append(origine_texte(o))
+    return out
 
 
 def ressources_des_sites(desk, sites):

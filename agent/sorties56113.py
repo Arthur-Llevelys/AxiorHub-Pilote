@@ -68,6 +68,10 @@ SERVICES = (
      'Désactivé par défaut ; refusé en mode local strict', ''),
     ('ordalie', 'Ordalie', ('ordalie.com',), AVERIFIER, 'Question juridique et documents choisis par la personne',
      'Pseudonymisation proposée par AxiorHub ; envoi à la demande de la personne', ''),
+    ('haiku', 'Haiku', ('haiku.fr',), AVERIFIER, 'Demande écrite par la personne',   # 5.6.130 (lot NS)
+     'Pseudonymisation obligatoire ; texte exact montré, envoi autorisé un par un', 'https://www.haiku.fr/cgu'),
+    ('hector', 'Hector AI', ('hector.legal',), 'France, modèles dans l’UE (selon l’éditeur)', 'Demande écrite par la personne',
+     'Pseudonymisation obligatoire ; texte exact montré, envoi autorisé un par un', 'https://www.hector.legal/cgu.html'),
     ('nextcloud', 'Nextcloud du cabinet', (), CABINET, 'Documents et agendas du cabinet', 'Service du cabinet', ''),
     ('openwebui', 'Open WebUI du cabinet', (), CABINET, 'Comptes, réglages, copies des instructions données à l’agent', 'Service du cabinet', ''),
     ('legifrance', 'Légifrance, Judilibre (PISTE)', ('piste.gouv.fr', 'legifrance.gouv.fr', 'courdecassation.fr'), 'France (services de l’État)',
@@ -367,6 +371,11 @@ def _configures(desk):
         r = desk.settings('ordalie56113:reglages', None)
         if isinstance(r, dict) and r.get('actif'):
             out.add('ordalie')
+    except Exception:   # noqa: BLE001
+        pass
+    try:   # 5.6.130 (lot NS)
+        from .seances56130 import actifs
+        out |= set(actifs(desk))
     except Exception:   # noqa: BLE001
         pass
     try:

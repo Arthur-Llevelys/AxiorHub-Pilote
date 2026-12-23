@@ -1,7 +1,7 @@
 """5.6.119 (lot F, F6) : entraînement simplifié d'un modèle au style et aux trames du cabinet (Paramètres › IA, serveur installé par paquet).
 
 AxiorHub vérifie que la machine le permet, fait installer ce qu'il faut (action root ``activer_entrainement``), prépare un jeu de données
-ANONYMISÉ, choisit les réglages, fait entraîner en tâche de fond, compare au modèle d'origine et ne propose l'adoption que si le modèle
+PSEUDONYMISÉ, choisit les réglages, fait entraîner en tâche de fond, compare au modèle d'origine et ne propose l'adoption que si le modèle
 entraîné ne fait moins bien sur aucune tâche qualifiée.
 
 - **F6.1 Capacité mesurée** : verdict par carte (``capacite`` du module root voisin, appelé ici en lecture seule sur la mesure du lanceur),
@@ -62,6 +62,7 @@ TACHES_HORS_QUALIF = {'mis_de_cote': 'Exemples du cabinet mis de côté'}
 MESSAGES = {
     'entrainement_impossible': 'L’entraînement ne peut pas être activé sur ces cartes : %s',
     'entrainement_non_active': 'Activez d’abord l’entraînement.',
+    'politique_entrainement_illisible': 'Impossible de vérifier les exclusions du cabinet. Préparation suspendue.',
     'jeu_introuvable': 'Jeu de données introuvable.',
     'jeu_non_valide': 'Validez d’abord ce jeu de données.',
     'jeu_vide': 'Aucun exemple utilisable dans les sources cochées.',
@@ -146,18 +147,12 @@ def reglages_auto(vram_octets, n_exemples, milliards):
 
 # ================================================================================================ F6.3 données
 def _caches(desk):
-    out = set()
-    try:
-        from .membres5650 import viewer_hidden
-        out |= set(viewer_hidden())
-    except Exception:   # noqa: BLE001
-        pass
-    try:
-        from .data_policy5689 import _exclus
-        out |= set(_exclus(desk.c))
-    except Exception:   # noqa: BLE001
-        pass
-    return out
+    from .corrections56119 import _reserves, _exclus_politique
+    from .membres5650 import viewer_hidden
+    reserves, exclus = _reserves(desk), _exclus_politique(desk)
+    if reserves is None or exclus is None:
+        raise Stop('politique_entrainement_illisible')
+    return reserves | exclus | set(viewer_hidden())
 
 
 def _confidentiel(nom, texte):
@@ -212,7 +207,7 @@ def texte_livrable(nom, brut):
         return ''
 
 
-def collecter_livrables(desk):
+def collecter_livrables(desk, selection=None):
     """Livrables VALIDÉS par un avocat (registre des documents préparés, relecture « reviewed », version courante), texte lu sur le disque
     par le lecteur de son format (``texte_livrable``)."""
     out = []
@@ -221,8 +216,18 @@ def collecter_livrables(desk):
     except Exception:   # noqa: BLE001 — registre absent
         return out
     racine = Path(str((desk.c.get('nextcloud') or {}).get('local_path') or ''))
+    if not racine.is_absolute() or not racine.is_dir():
+        return []
+    racine = racine.resolve()
     for r in rows:
-        chemin = racine / str(r['path']).lstrip('/')
+        if selection is not None and r['matter_id'] not in selection:
+            continue
+        try:
+            chemin = (racine / str(r['path']).lstrip('/')).resolve(strict=True)
+        except (OSError, ValueError, RuntimeError):
+            continue
+        if not chemin.is_relative_to(racine):
+            continue
         if chemin.suffix.lower() not in EXTENSIONS_LIVRABLES:
             continue                            # aucun ZIP, image ou tableur lu comme une suite de caractères
         try:
@@ -231,6 +236,8 @@ def collecter_livrables(desk):
             brut = b''
         texte = texte_livrable(chemin.name, brut)
         if texte.strip():
+            if selection is not None and len(out) >= 300:
+                raise Stop('limite')
             out.append({'type': 'livrables', 'source': 'livrable:%s' % r['document_id'], 'dossier': r['matter_id'] or '', 'nom': r['title'],
                         'chemin': str(r['path']), 'genre': r['kind'], 'instruction': 'Rédige « %s » (%s).' % (r['title'], r['kind']), 'sortie': texte})
     return out
@@ -249,7 +256,7 @@ def collecter_reponses(desk):
         except ValueError:
             continue
         corps = str(((data.get('result') or {}).get('body')) or '')
-        if data.get('decided_by') and corps.strip():
+        if data.get('decided_by') and (data.get('result') or {}).get('requires_decision') is False and corps.strip():
             out.append({'type': 'reponses', 'source': 'reponse:%s' % r['mail_key'][:16], 'dossier': str(data.get('matter') or ''),
                         'nom': str(data.get('subject') or 'réponse'), 'instruction': 'Réponds au courriel « %s ».' % str(data.get('subject') or ''),
                         'sortie': corps})
@@ -278,7 +285,7 @@ def exclure(desk, exemples):
         from .memoire5688 import reglages
         memoire = reglages(desk)['actif']
     except Exception:   # noqa: BLE001
-        memoire = True
+        memoire = False
     gardes, exclus = [], {}
 
     def ex(motif):
@@ -294,7 +301,7 @@ def exclure(desk, exemples):
             ex('dossier réservé ou exclu')
         elif re.search(r'(?i)advers|pi[eè]ces?[ _-]?adverse', nom) or x.get('genre') in ('piece_adverse', 'pieces_adverses'):
             ex('pièce adverse')
-        elif _confidentiel(nom, x.get('sortie') or ''):
+        elif _confidentiel(nom, (x.get('instruction') or '') + '\n' + (x.get('sortie') or '')):
             ex('confidentiel ou correspondance entre avocats')
         else:
             gardes.append(x)
@@ -387,7 +394,7 @@ def preparer(desk, acteur, data, collecteurs=None):
     _poser(desk, v)
     desk.audit('entrainement56119_jeu_prepare', {'jeu': ident, 'exemples': len(entr), 'exclus': exclus, 'par': str(acteur)[:120]})
     return {'ok': True, 'jeu': ident, 'apercu': apercu(desk, ident),
-            'message': 'Jeu de données préparé : %d exemple(s) anonymisé(s), %d mis de côté pour la comparaison. Relisez l’aperçu puis validez.' % (len(entr), len(cote))}
+            'message': 'Jeu de données préparé : %d exemple(s) pseudonymisé(s), %d mis de côté pour la comparaison. Relisez l’aperçu puis validez.' % (len(entr), len(cote))}
 
 
 def apercu(desk, ident, n=10):
@@ -492,9 +499,12 @@ def progression(desk, http=None):
         return None
     if not isinstance(d, dict):
         return None
-    etapes = int(d.get('etapes') or 0)
-    fait = int(d.get('etape') or 0)
-    return {'etat': str(d.get('etat') or ''), 'etape': fait, 'etapes': etapes, 'pourcent': int(fait * 100 / etapes) if etapes else 0,
+    try:
+        etapes = max(0, int(d.get('etapes') or 0))
+        fait = max(0, int(d.get('etape') or 0))
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return {'etat': str(d.get('etat') or ''), 'etape': fait, 'etapes': etapes, 'pourcent': min(100, fait * 100 // etapes) if etapes else 0,
             'perte': d.get('perte'), 'reste_s': d.get('reste_s')}
 
 
@@ -585,6 +595,14 @@ def comparer(desk, acteur, version, evaluer=None):
     v_ent = next((x for x in em.get('versions_entrainees') or [] if x.get('version') == version), None)
     if not v_ent:
         raise Stop('version_inconnue')
+    # Une exception pendant la nouvelle mesure ne doit pas laisser
+    # l'autorisation de la précédente mesure en vigueur.
+    tentative = secrets.token_hex(16)
+    v = etat(desk)
+    v.setdefault('comparaisons', {})[str(version)] = dict(
+        le=desk.now(), lignes=[], adoption_permise=False, tentative=tentative,
+        motif='comparaison_incomplete', validation_version=VALIDATION, exemples=[])
+    _poser(desk, v)
     from . import qualification56118 as Q
     cas = Q.charger_jeu()
     try:
@@ -601,6 +619,8 @@ def comparer(desk, acteur, version, evaluer=None):
     except TypeError:
         exemples = []
     v = etat(desk)
+    if v.get('comparaisons', {}).get(str(version), {}).get('tentative') != tentative:
+        raise Stop('comparaison_incomplete')
     v.setdefault('comparaisons', {})[str(version)] = {'le': desk.now(), 'lignes': lignes, 'adoption_permise': permis, 'motif': motif,
                                                       'validation_version': VALIDATION, 'exemples': exemples}
     _poser(desk, v)
@@ -689,7 +709,7 @@ def section_html(desk, prefix, etat_moteur):
         e('%s %s' % (c['fabricant'].upper(), c['gfx'] or c['carte'])), c['verdict'], e(VERDICTS[c['verdict']]),
         e(('jusqu’à %d milliards de paramètres en QLoRA sur une carte de %d Go' % (c['milliards_max'], round(c['vram_total'] / 1024 ** 3)))
           if c['verdict'] != 'impossible' else c['raison'])) for c in cap['cartes'])
-    corps = ('<p class="ax-muted">Adapter un modèle au style et aux trames du cabinet : données anonymisées, entraînement en tâche de fond, comparaison '
+    corps = ('<p class="ax-muted">Adapter un modèle au style et aux trames du cabinet : données pseudonymisées, entraînement en tâche de fond, comparaison '
              'avec le modèle d’origine avant toute adoption. Rien ne quitte le serveur.</p><div class="table"><table class="vf-table m118-table m119e-capacite">'
              '<thead><tr><th scope="col">Carte</th><th scope="col">Verdict</th><th scope="col">Détail</th></tr></thead><tbody>%s</tbody></table></div>') % (
         lignes or '<tr><td colspan="3">Aucune carte mesurée.</td></tr>')

@@ -274,6 +274,11 @@ def _exclu(rel):
     parties = rel.parts
     if any(p in EXCLUS_DOSSIERS for p in parties[:-1]) or parties[:2] == ('vault', 'sauvegarde5688'):
         return True
+    # 5.6.130 : atelier de rédaction : essais fictifs, fusions et modèles convertis (plusieurs dizaines de Go), refaits depuis l'adaptateur, qui
+    # est sauvegardé avec le jeu relu
+    if 'atelier129' in parties[:-1] and (parties[-1].endswith('.gguf') or any(p in ('fusion', 'travail') or p.startswith(('fictif-', 'zero-'))
+                                                                             for p in parties[:-1])):
+        return True
     return bool(EXCLUS_FICHIERS.search(parties[-1]))
 
 

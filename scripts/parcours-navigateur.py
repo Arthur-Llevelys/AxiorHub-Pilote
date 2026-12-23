@@ -2397,6 +2397,8 @@ import parcours_p128   # noqa: E402 — 5.6.128 (P16 à P18) : langue de la rép
 PARCOURS = PARCOURS + parcours_p128.PARCOURS
 import parcours_p128p   # noqa: E402 — 5.6.128 (P3) : grille de preuve de la Synthèse du dossier
 PARCOURS = PARCOURS + parcours_p128p.PARCOURS
+import parcours_p130   # noqa: E402 — 5.6.130 : « Mon IA entraînée sur mes données » (cinq étapes, dossier relu, mise en service)
+PARCOURS = PARCOURS + parcours_p130.PARCOURS
 import parcours_p118u   # noqa: E402 — 5.6.118 (lot L, L1 à L4) : bout en bout — pagination annulée, dix courriels sans quitter le lecteur, IA en pause et reprise sans perte, réseau coupé après une écriture, accès révoqué, tailles (1920, 1024 × 576, 390 px) ; en dernier
 PARCOURS = PARCOURS + parcours_p118u.PARCOURS
 

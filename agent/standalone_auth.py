@@ -219,6 +219,9 @@ def allowed(role, method, path, action=''):
     if api.startswith('m56129/integrations/'):   # 5.6.129 (lot IN) : intégrations
         from .integrations56129 import allowed as allowed56129i
         return allowed56129i(role, method, api)
+    if api.startswith('m56130/seances/'):   # 5.6.130 (lot NS) : Haiku et Hector AI (administrateur, avocat)
+        from .seances56130 import allowed as allowed56130s
+        return allowed56130s(role, method, api)
     if api.startswith('m56129/reseaux/'):   # 5.6.129 (lot CS) : réseaux du cabinet
         from .reseaux56129 import allowed as allowed56129r
         return allowed56129r(role, method, api)

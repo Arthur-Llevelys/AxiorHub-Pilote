@@ -1,0 +1,66 @@
+{
+ "version": "5.6.130",
+ "base": "5.6.129",
+ "date_utc": "2026-12-23T00:00:00+00:00",
+ "demande": "5.6.130 : corrections du cahier joint, « Mon IA entraînée sur mes données » (une IA locale apprend le fond des dossiers choisis, avec les vraies données, par un parcours simple), Haiku et Hector AI par le navigateur supervisé, traductions et parcours de contrôle plus robustes (demandes de l'avocat des 22 et 23 décembre 2026).",
+ "regression": {
+  "command": "python -m unittest discover -s tests -t tests (Linux : conteneur python:3.12, utilisateur non administrateur, 18 tranches) ; modules touchés sous Windows (PYTHONUTF8=1, PYTHONPATH=shim)",
+  "platform": "Windows 11 et Linux (Python 3.12) ; GitHub Actions (Ubuntu, Windows, macOS)",
+  "total": 15102,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 118,
+  "remarque": "Validation allégée (règle en vigueur depuis la 5.6.113). Suite complète Linux sur 0d057ab : verte. Ensuite, des corrections d'écran et de messages seulement (agenda, questions d'une mission, curseur de Détente, explication d'un entraînement interrompu), avec leurs tests et parcours : chaque parcours corrigé échoue sans le correctif et réussit avec. GitHub, essai 5 (f71546d, run 51252971862) : 16 vérifications sur 17 ; seul le parcours P128d a échoué (curseur de Détente), défaut réel corrigé ensuite en af0ba1b."
+ },
+ "lots": [
+  {
+   "id": "01",
+   "titre": "Corrections : dossiers réservés ou exclus, politique illisible, accord périmé, lecture des livrables, barème à plusieurs montants",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires"
+  },
+  {
+   "id": "MI",
+   "titre": "Mon IA entraînée sur mes données : cinq étapes, préparation de l'ordinateur, relecture de ce qui sera appris, entraînement tout de suite ou la nuit, conversion, essai, mise en service et retour en arrière",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (test_v56130_monia, test_atelier129, test_hybride130, test_nuit129) ; parcours P130a ; essai réel sur une carte AMD de 16 Go avec douze dossiers fictifs (docs/ATELIER-IA.md)",
+   "manque": "installation complète par le bouton sur un ordinateur neuf, carte NVIDIA, carte de 8 Go, vrais dossiers plus longs, import dans Ollama 0.30 ou plus récent"
+  },
+  {
+   "id": "NS",
+   "titre": "Haiku et Hector AI par le navigateur supervisé : texte exact montré, accord demande par demande, réponse relue",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (seances56130) ; parcours P130n sur un site simulé",
+   "manque": "pages réelles de Haiku et Hector AI"
+  },
+  {
+   "id": "TR",
+   "titre": "Trois anciens libellés de Paramètres traduits (anglais, allemand, espagnol, finnois)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires"
+  },
+  {
+   "id": "PA",
+   "titre": "Parcours de contrôle P108g et P118r plus robustes",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "banc de GitHub Actions"
+  }
+ ],
+ "linux": "Suite complète dans un conteneur Python 3.12 sur 0d057ab : 15102 tests, aucun échec, 118 sautés. GitHub Actions, essai 5 (run 51252971862) : suites principale et depuis l'archive (15 102 tests chacune, aucun échec), migrations sous root, horloges, Windows, macOS et tests de l'ExApp verts.",
+ "navigateur": "Banc sous Chromium dans GitHub Actions (essai 5) : première moitié, 149 parcours réussis sur 150 (P128d, défaut réel du curseur de Détente, corrigé en af0ba1b) ; seconde moitié : 147 parcours réussis sur 147. Parcours des écrans corrigés rejoués verts sur le poste.",
+ "paquets": "Paquets Windows et macOS (Apple Silicon et Intel) construits et démarrés par GitHub Actions ; paquets .deb (serveur et poste), installateur et archive Windows, complément Word et panneau ONLYOFFICE construits localement, empreintes vérifiées ; ExApp 0.1.89 (moteur 5.6.130).",
+ "changements_de_comportement": [
+  "Une IA locale peut apprendre les dossiers choisis, avec les vraies données (décision de l'avocat du 23 décembre 2026) : elle et ses exemples restent sur la machine et sont effaçables.",
+  "L'IA entraînée n'est importée que dans un Ollama situé sur l'ordinateur ou le réseau du cabinet.",
+  "« Utiliser mon IA dans AxiorHub » remplace l'IA de rédaction et d'analyse ; un clic remet la précédente.",
+  "Une demande à Haiku ou Hector AI part pseudonymisée, après lecture du texte exact et accord, une par une.",
+  "Une politique de confidentialité illisible suspend la préparation de l'entraînement.",
+  "Agenda : une plage recommencée juste après la fermeture de l'éditeur n'est plus effacée ; mission : une réponse donnée pendant l'actualisation de la carte est gardée."
+ ],
+ "limites": [
+  "IA entraînée : 54 bonnes réponses sur 60, 2 réponses inventées sur 10 dossiers inconnus, 6 tâches courantes réussies sur 8, un détail d'un autre dossier glissé dans un paragraphe ; tout texte est à relire.",
+  "Haiku et Hector AI : essayés sur un site simulé seulement ; Ordalie (5.6.113) n'est pas soumise rétroactivement au résumé des CGU.",
+  "Références de déontologie marquées « [à vérifier] » : à relire par l'avocat.",
+  "Les limites de la 5.6.129 restent valables (VALIDATION-5.6.129.json, rangé dans docs/historique/validations)."
+ ]
+}

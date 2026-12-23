@@ -302,10 +302,23 @@ class R04Mesure(Banc):
 
 # ================================================================ R05 : Haystack non retenu
 class R05Dependances(unittest.TestCase):
+    # 5.6.130 (« Mon IA entraînée sur mes données ») : programmes lancés par le Python d'entraînement séparé (AXH_TRAIN_PYTHON), jamais par l'application
+    PROCESSUS_ENTRAINEMENT = ('calcul129.py', 'zero130.py')
+
+    def test_R05_l_atelier_se_charge_sans_bibliotheque_d_entrainement(self):
+        import subprocess
+        import sys
+        code = ("import sys\nfor n in ('torch', 'transformers', 'peft', 'unsloth', 'deepspeed'): sys.modules[n] = None\n"
+                "from agent import atelier129, capacites130, nuit129, zero130\nprint('ok')")
+        r = subprocess.run([sys.executable, '-W', 'ignore', '-c', code], cwd=ROOT, capture_output=True, text=True, timeout=120)
+        self.assertEqual(r.stdout.strip(), 'ok', r.stderr[-800:])
+
     def test_R05_aucune_dependance_interdite_dans_l_application(self):
         interdits = {'haystack', 'torch', 'transformers', 'sentence_transformers'}
         for chemin in (ROOT / 'agent').glob('*.py'):
             arbre = ast.parse(chemin.read_text(encoding='utf-8'))
+            if chemin.name in self.PROCESSUS_ENTRAINEMENT:      # imports permis DANS une fonction seulement, jamais au chargement du module
+                arbre.body = [n for n in arbre.body if not isinstance(n, (ast.FunctionDef, ast.ClassDef))]
             for noeud in ast.walk(arbre):
                 if isinstance(noeud, ast.Import):
                     self.assertFalse({a.name.split('.')[0] for a in noeud.names} & interdits, chemin.name)

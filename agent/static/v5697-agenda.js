@@ -106,6 +106,7 @@
   minutes.sort(function (a, b) { return a - b; });
   function caseA(j, m) { return $('.ag97-case[data-jour="' + j + '"][data-minute="' + m + '"]', racine); }
   var selection = null;   // {jour, debut, fin} en minutes
+  var gestes = 0, gesteOuverture = 0;   // 5.6.130 : gestes faits sur la grille (clavier, souris)
   function marquer() {
     cases.forEach(function (b) {
       var dans = selection && b.getAttribute('data-jour') === selection.jour && Number(b.getAttribute('data-minute')) >= selection.debut && Number(b.getAttribute('data-minute')) < selection.fin;
@@ -123,6 +124,7 @@
   function local(jour, m) { return m >= 1440 ? jourSuivant(jour) + 'T00:00' : jour + 'T' + hhmm(m); }
   cases.forEach(function (b) {
     b.addEventListener('keydown', function (ev) {
+      gestes += 1;
       var j = jours.indexOf(b.getAttribute('data-jour')), m = minutes.indexOf(Number(b.getAttribute('data-minute'))), cible = null;
       if (ev.key === 'Enter' || ev.key === ' ') {
         ev.preventDefault();
@@ -152,6 +154,7 @@
   cases.forEach(function (b) {
     b.addEventListener('pointerdown', function (ev) {
       if (ev.pointerType !== 'mouse' || ev.button !== 0) return;
+      gestes += 1;
       glisse = { jour: b.getAttribute('data-jour'), depart: Number(b.getAttribute('data-minute')), bouge: false };
       selection = { jour: glisse.jour, debut: glisse.depart, fin: glisse.depart + pas }; marquer();
     });
@@ -231,6 +234,7 @@
   }
   function ouvrir(depuis) {
     ouvreur = depuis || document.activeElement;
+    gesteOuverture = gestes;
     if (dialogue.showModal) { if (!dialogue.open) dialogue.showModal(); } else dialogue.setAttribute('open', '');
     majSections();
     if (window.AX108agenda) window.AX108agenda.ouvert(form, detailOuvert);   // 5.6.108 : durée, rappel, fuseau, responsable, récurrence lisibles
@@ -251,6 +255,8 @@
   }
   if (dialogue) {
     dialogue.addEventListener('close', function () {
+      // 5.6.130 : « close » arrive après la fermeture ; une plage déjà recommencée ne doit être ni effacée ni quittée.
+      if (dialogue.open || gestes !== gesteOuverture) return;
       selection = null; marquer();
       if (ouvreur && document.contains(ouvreur)) ouvreur.focus();
     });

@@ -216,6 +216,9 @@ def _el_externes(desk, limite):
     out = [{'id': 'ordalie-%s' % r['id'], 'cle': 'ordalie:%s' % r['id'], 'date': r['modifie'], 'dossier': r['dossier'] or ''}
            for r in _liste_sql(desk, 'ordalie56113_demandes', 'SELECT id, dossier, modifie FROM ordalie56113_demandes WHERE modifie<? ORDER BY modifie LIMIT ?',
                                (limite, MAX_LISTE))]
+    out += [{'id': 'seances-%s' % r['id'], 'cle': 'seances:%s' % r['id'], 'date': r['modifie'], 'dossier': r['dossier'] or ''}   # 5.6.130 (lot NS)
+            for r in _liste_sql(desk, 'seances56130_demandes', 'SELECT id, dossier, modifie FROM seances56130_demandes WHERE modifie<? ORDER BY modifie LIMIT ?',
+                                (limite, MAX_LISTE))]
     out += [{'id': 'images-%s' % r['id'], 'cle': 'images:%s' % r['id'], 'date': r['at'], 'dossier': ''}
             for r in _liste_sql(desk, 'vision56106_transmissions', 'SELECT id, at FROM vision56106_transmissions WHERE at<? ORDER BY at LIMIT ?', (limite, MAX_LISTE))]
     return out[:MAX_LISTE]
@@ -227,6 +230,8 @@ def _sup_externes(desk, ids):
         genre, _, ident = str(cle).partition(':')
         if genre == 'ordalie':
             n += desk.db.execute('DELETE FROM ordalie56113_demandes WHERE id=?', (int(ident),)).rowcount
+        elif genre == 'seances':
+            n += desk.db.execute('DELETE FROM seances56130_demandes WHERE id=?', (int(ident),)).rowcount
         elif genre == 'images':
             n += desk.db.execute('DELETE FROM vision56106_transmissions WHERE id=?', (int(ident),)).rowcount
     return n
@@ -239,6 +244,9 @@ def _anon_externes(desk, ids):
         if genre == 'ordalie':
             n += desk.db.execute("UPDATE ordalie56113_demandes SET question='[anonymisé]', envoye='[anonymisé]', reponse='[anonymisé]', trace='{}', "
                                  "titre='[anonymisé]', remplacements='[]' WHERE id=?", (int(ident),)).rowcount
+        elif genre == 'seances':
+            n += desk.db.execute("UPDATE seances56130_demandes SET question='[anonymisé]', envoye='[anonymisé]', reponse='[anonymisé]', "
+                                 "remplacements='[]' WHERE id=?", (int(ident),)).rowcount
     return n
 
 

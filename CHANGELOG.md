@@ -3,6 +3,26 @@
 AxiorHub — créé par Timo RAINIO. Les notes détaillées des versions antérieures à la publication ouverte ne sont pas
 reprises ici ; seules les grandes étapes le sont.
 
+## 5.6.130 — Mon IA entraînée sur mes données, Haiku et Hector AI par le navigateur supervisé, corrections
+
+- Mon IA entraînée sur mes données (Paramètres, administrateur ; expérimental) : parcours en cinq étapes (agent/monia130, equipement130,
+  dossiers130) ; l'IA locale apprend les dossiers choisis avec les vraies données (parties, faits, décisions, écrits relus, courriels
+  envoyés ; jamais les courriels reçus ni les échanges entre avocats) ; installation guidée et essai fictif ; entraînement tout de suite ou la
+  nuit, conversion et import Ollama (poste ou réseau du cabinet seulement) enchaînés et vérifiés par une vraie réponse ; exercices fictifs pour
+  que l'IA s'en tienne aux éléments fournis (agent/courant130) ; retour à l'IA d'avant en un clic. Réglages avancés :
+  exemples retenus un par un, masquage des noms au choix, export Unsloth Studio, calcul réparti sur serveur. docs/ATELIER-IA.md.
+- Haiku et Hector AI (lot NS) : demande pseudonymisée montrée mot pour mot, autorisée une par une, écrite et envoyée une seule fois dans une
+  séance du navigateur supervisé (connexion par l'avocat) ; réponse relue et corrigée avant d'être rangée dans le dossier
+  (agent/seances56130.py). Essayé sur un site simulé seulement.
+- Mon IA : un entraînement interrompu faute de mémoire est expliqué clairement. Détente : le libellé suit le curseur même si la page charge lentement.
+- Agenda : une plage recommencée au clavier juste après la fermeture de l'éditeur n'est plus effacée. Mission : une réponse donnée à la question
+  suivante pendant l'actualisation de la carte n'est plus perdue.
+- Corrections : dossiers réservés ou exclus écartés de l'entraînement, politique illisible = préparation suspendue ; livrables lus dans le
+  seul dossier documentaire du cabinet ; accord d'une mesure ancienne jamais réutilisé ; barème : lignes à plusieurs montants ou montants
+  HT et TTC mêlés non relevées ; tables créées une fois par bureau et non par adresse mémoire (« no such table » aléatoire).
+- Traductions : trois anciens libellés de Paramètres (EN, DE, ES, FI).
+- Contrôles : parcours P130a et P130n ; P108g-agenda et P118r attendent la valeur attendue.
+
 ## 5.6.129 — Messagerie multicomptes, postes reliés en un geste, serveur minimal, déontologie et preuves publiques, intégrations
 
 - Messagerie multicomptes (lot B, dans l'ordre du dossier technique) : registre des comptes en façade, compte historique inscrit sous son

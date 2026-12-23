@@ -1108,6 +1108,8 @@ def section_html(desk, prefix, role):
         elif admin and st['actif']:
             geste = ('<form class="m5-form m5-inline" data-api="%sretrait" data-reload="1"><input type="hidden" name="service" value="%s">'
                      '<button class="ax-btn ghost" type="submit">Retirer l’accord</button></form>') % (e(api, quote=True), e(cle, quote=True))
+        if st['actif'] and cle in ('haiku', 'hector'):   # 5.6.130 (lot NS)
+            geste = '<p><a href="%s">Préparer une demande</a></p>' % e(prefix + '/navigateur#seances56130', quote=True) + geste
         services.append('<details class="in129-service" data-service="%s"><summary>%s %s</summary><p>Connecteur officiel : %s</p>'
                         '<p>Conditions : <a href="%s" rel="noopener noreferrer" target="_blank">%s</a> — %s (lues le %s).</p><ul>%s</ul>'
                         '<p>%s</p>%s%s</details>' % (

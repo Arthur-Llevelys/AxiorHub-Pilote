@@ -5,7 +5,7 @@
 <p align="center"><strong>The AI execution agent for law firms</strong><br>
 Emails, case files, exhibits, deadlines, calendar and draft documents, on your computer, with a local AI or a pseudonymised external AI.</p>
 
-<p align="center">Created by <strong>Timo RAINIO</strong>, member of the Lyon Bar · Licence <a href="LICENSE">AGPL-3.0-or-later</a> · Version 5.6.129</p>
+<p align="center">Created by <strong>Timo RAINIO</strong>, member of the Lyon Bar · Licence <a href="LICENSE">AGPL-3.0-or-later</a> · Version 5.6.130</p>
 
 <p align="center"><a href="README.md">Français</a> · <strong>English</strong> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a></p>
 
@@ -125,21 +125,21 @@ Debian 12 (64-bit), `sudo` access, at least 8 GB of memory without local AI, 80 
 mailbox (IMAP, SMTP) and Nextcloud.
 
 ```bash
-sudo git clone --branch v5.6.129 https://github.com/Arthur-Llevelys/AxiorHub-Pilote.git /opt/axiorhub-src
-cd /opt/axiorhub-src && sudo python3 scripts/build-release.py /tmp/axiorhub-mail-agent-5.6.129.tar.gz
-cd /tmp && tar -xzf axiorhub-mail-agent-5.6.129.tar.gz && cd axiorhub-mail-agent-5.6.129
+sudo git clone --branch v5.6.130 https://github.com/Arthur-Llevelys/AxiorHub-Pilote.git /opt/axiorhub-src
+cd /opt/axiorhub-src && sudo python3 scripts/build-release.py /tmp/axiorhub-mail-agent-5.6.130.tar.gz
+cd /tmp && tar -xzf axiorhub-mail-agent-5.6.130.tar.gz && cd axiorhub-mail-agent-5.6.130
 sudo bash install.sh                                              # code in /opt/axiorhub-mail-agent, settings in /etc/axiorhub-mail-agent
 sudo axiorhub-mail configure && sudo axiorhub-mail doctor
 sudo python3 /opt/axiorhub-mail-agent/current/install-interface.py   # published under the existing HTTPS name
 ```
 
-Alternative: the Debian package `axiorhub-pilote_5.6.129_all.deb`. If an update fails, the previous version stays active
+Alternative: the Debian package `axiorhub-pilote_5.6.130_all.deb`. If an update fails, the previous version stays active
 (`sudo python3 upgrade.py --rollback`). Brand-new full server (Nextcloud, Roundcube, OnlyOffice, HTTPS): see below.
 
 ### 2. Windows 11 workstation
 
-1. Download `AxiorHub-Pilote-Setup-5.6.129.exe` and its `.sha256` from the *Releases* page.
-2. Check the checksum: `Get-FileHash .\AxiorHub-Pilote-Setup-5.6.129.exe -Algorithm SHA256`.
+1. Download `AxiorHub-Pilote-Setup-5.6.130.exe` and its `.sha256` from the *Releases* page.
+2. Check the checksum: `Get-FileHash .\AxiorHub-Pilote-Setup-5.6.130.exe -Algorithm SHA256`.
 3. Run the installer (no administrator rights needed), then open **AxiorHub Pilote** from the Start menu.
 
 Requirements, SmartScreen, data and updates: [docs/INSTALLATION-WINDOWS.md](docs/INSTALLATION-WINDOWS.md). On a Mac:
@@ -148,8 +148,8 @@ Requirements, SmartScreen, data and updates: [docs/INSTALLATION-WINDOWS.md](docs
 ### 3. Ubuntu 24.04 workstation
 
 ```bash
-sha256sum -c axiorhub-pilote-poste_5.6.129_amd64.deb.sha256
-sudo apt install ./axiorhub-pilote-poste_5.6.129_amd64.deb
+sha256sum -c axiorhub-pilote-poste_5.6.130_amd64.deb.sha256
+sudo apt install ./axiorhub-pilote-poste_5.6.130_amd64.deb
 ```
 
 Start **AxiorHub Pilote** from the applications menu; local password: `axiorhub-pilote --print-password`. A workstation version only
@@ -200,8 +200,8 @@ Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 ```bash
 python3 -m unittest discover -s tests -p 'test_*.py' -q
 python3 scripts/privacy-scan.py
-python3 scripts/build-release.py dist/axiorhub-mail-agent-5.6.129.tar.gz
-python3 scripts/build-deb.py dist/axiorhub-pilote-poste_5.6.129_amd64.deb --archive dist/axiorhub-mail-agent-5.6.129.tar.gz --variant poste
+python3 scripts/build-release.py dist/axiorhub-mail-agent-5.6.130.tar.gz
+python3 scripts/build-deb.py dist/axiorhub-pilote-poste_5.6.130_amd64.deb --archive dist/axiorhub-mail-agent-5.6.130.tar.gz --variant poste
 python scripts/build-windows.py dist/windows   # on Windows, after pip install -r scripts/windows-requirements.txt
 ```
 

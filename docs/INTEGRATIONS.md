@@ -83,6 +83,11 @@ Ordre de préférence : connecteur officiel (API ou MCP) ; à défaut, navigateu
   avant chaque préparation (illisible : considéré comme enclenché) ;
 - réponse rapportée dans le dossier comme note « à relire » (`notes56113`), noms rétablis à partir de la table de la préparation.
 
+Depuis la 5.6.130, Haiku et Hector AI ont leur séance (`agent/seances56130.py`, routes `m56130/seances/`, carte de la page Navigateur
+supervisé) : demande gardée et montrée mot pour mot, « Autoriser cet envoi », conversation vide ouverte par l'avocat, envoi unique, réponse
+relue avant rangement. La demande n'est écrite que sur une page `https` du domaine du service. Un champ ou un bouton non reconnu rend la main
+à l'avocat. Essais sur un site simulé (`tests/faux_ia_juridique56130.py`) ; pages réelles jamais vérifiées.
+
 Résumés rédigés le 22 décembre 2026 à partir des pages officielles (paraphrase ; la page officielle fait foi ; ce n'est pas un avis
 juridique) :
 

@@ -66,7 +66,7 @@ MODULES = (
     ('ordalie', 'Ordalie (traces)', ('ordalie',)),
     ('reunions', 'Réunions (transcriptions, comptes rendus)', ('reunion', 'transcri', 'appels', 'meeting', 'dictee')),
     ('memoire_juridique', 'Mémoire juridique', ('legal_memory', 'legal_', 'knowledge', 'assertion', 'memoire5688', 'case_facts', 'case_briefs')),
-    ('agent', 'Conversations et mémoire de l’agent', ('assistant_', 'conversations', 'memoire', 'cockpit', 'mission', 'pseudo540', 'chatgpt', 'claude')),
+    ('agent', 'Conversations et mémoire de l’agent', ('assistant_', 'conversations', 'memoire', 'cockpit', 'mission', 'pseudo540', 'chatgpt', 'claude', 'seances56130')),
     ('notes', 'Notes et pièces', ('notes', 'note_', 'fichiers', 'pieces', 'exhibit', 'bibliotheque', 'documents', 'attachment', 'livrable', 'deliverable')),
     ('agenda', 'Agenda et tâches', ('agenda', 'calendar', 'task', 'tache', 'deck530', 'rappel', 'echeance', 'deadline', 'jalons', 'audience', 'hearing')),
     ('contacts', 'Contacts et CRM', ('contact', 'crm', 'companies', 'coordonnees', 'client', 'associations', 'fiche_profils')),
@@ -85,6 +85,7 @@ HORS_AXIORHUB = (
     ('Open WebUI', 'Les conversations sont gardées par Open WebUI : son administrateur peut les supprimer ou supprimer le compte de la personne '
      '(Panneau d’administration › Utilisateurs). AxiorHub ne garde que les liens et copies listés ci-dessus.'),
     ('Ordalie', 'L’historique des demandes est gardé par Ordalie : à consulter et supprimer depuis le compte Ordalie du cabinet.'),
+    ('Haiku et Hector AI', 'L’historique des demandes est gardé par ces services : à consulter et supprimer depuis le compte du cabinet.'),
     ('Comptes Google et Microsoft reliés', 'Courriels, agendas et fichiers synchronisés restent dans ces comptes : à traiter depuis Gmail, Google '
      'Agenda, Drive, Outlook ou OneDrive.'),
     ('Sauvegardes et exports', 'Les sauvegardes et exports antérieurs contiennent encore les données jusqu’à leur remplacement : à traiter selon la '

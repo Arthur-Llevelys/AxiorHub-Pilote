@@ -82,6 +82,15 @@ def semer_livrables(banc, n=12):
 
 
 # ------------------------------------------------------------------------------------------------ parcours
+def _valeur(p, selecteur, attendue, delai=10000):
+    """5.6.130 : l'éditeur s'affiche avant d'être rempli ; sur une machine chargée, la valeur lue tout de suite est encore l'ancienne."""
+    try:
+        p.wait_for_function('([s, v]) => { const n = document.querySelector(s); return n && n.value === v; }', arg=[selecteur, attendue], timeout=delai)
+    except Exception:   # noqa: BLE001 — valeur jamais atteinte : le contrôle dit laquelle est attendue
+        return False
+    return True
+
+
 def p108g_agenda(banc, s):
     import parcours_p97a
     parcours_p97a._nav = _nav
@@ -133,7 +142,7 @@ def p108g_agenda(banc, s):
     p.locator('.ag97-ev', has_text='Rendez-vous fictif BERNARD').first.click()
     p.wait_for_selector('#ag97-editeur[open]')
     p.wait_for_function("() => document.querySelector('[data-ag97-form]').elements.titre.value === 'Rendez-vous fictif BERNARD'")
-    verifier(p.input_value(ed + 'select[name=rappel]') == '30', 'P108g : le rappel enregistré n’est pas relu')
+    verifier(_valeur(p, ed + 'select[name=rappel]', '30'), 'P108g : le rappel enregistré n’est pas relu')
     p.keyboard.press('Escape')
     # plage glissée 16 h → 17 h 30 : durée 1 h 30
     a = p.locator('.ag97-case[data-jour="%s"][data-minute="960"]' % lundi).bounding_box()
@@ -143,16 +152,33 @@ def p108g_agenda(banc, s):
     p.mouse.move(b['x'] + 6, b['y'] + 3, steps=8)
     p.mouse.up()
     p.wait_for_selector('#ag97-editeur[open]')
-    verifier(p.input_value(ed + 'select[name=duree]') == '90', 'P108g : la plage glissée ne donne pas 1 h 30')
+    verifier(_valeur(p, ed + 'select[name=duree]', '90'), 'P108g : la plage glissée ne donne pas 1 h 30')
     p.keyboard.press('Escape')
     p.wait_for_selector('#ag97-editeur:not([open])', state='attached')   # 5.6.124 : sinon l'éditeur encore ouvert (1 h 30) est relu
+    # 5.6.130 : plage recommencée avant que « close » n'arrive (machine chargée) : ni effacée, ni quittée
+    p.keyboard.press('Enter')
+    p.wait_for_selector('#ag97-editeur[open]')
+    gardee = p.evaluate('''(jour) => new Promise((fini) => {
+        const d = document.querySelector('#ag97-editeur');
+        const c = (m) => document.querySelector('.ag97-case[data-jour="' + jour + '"][data-minute="' + m + '"]');
+        d.addEventListener('close', () => setTimeout(() => fini(document.activeElement === c(510)), 0));
+        d.close();
+        c(480).focus();
+        c(480).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', shiftKey: true, bubbles: true, cancelable: true }));
+    })''', str(lundi))
+    verifier(gardee, 'P108g : la fermeture de l’éditeur déplace le curseur')
+    p.keyboard.press('Enter')
+    p.wait_for_selector('#ag97-editeur[open]')
+    verifier(_valeur(p, ed + 'select[name=duree]', '60'), 'P108g : la fermeture de l’éditeur efface la plage recommencée')
+    p.keyboard.press('Escape')
+    p.wait_for_selector('#ag97-editeur:not([open])', state='attached')
     # clavier
     p.locator('.ag97-case[data-jour="%s"][data-minute="480"]' % lundi).focus()
     p.keyboard.press('ArrowRight')
     p.keyboard.press('Shift+ArrowDown')
     p.keyboard.press('Enter')
     p.wait_for_selector('#ag97-editeur[open]')
-    verifier(p.input_value(ed + 'select[name=duree]') == '60', 'P108g : la plage au clavier ne donne pas 1 h')
+    verifier(_valeur(p, ed + 'select[name=duree]', '60'), 'P108g : la plage au clavier ne donne pas 1 h')
     p.keyboard.press('Escape')
     s.propre('agenda : éditeur')
     verifier(banc.modele.nombre() == 0, 'P108g : le modèle a été appelé')

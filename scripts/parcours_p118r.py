@@ -69,6 +69,17 @@ def reponse_approfondie(corps):
                        'risques': [{'texte': 'La prescription n’est pas discutée', 'gravite': 'eleve'}], 'observations': [], 'summary': 'Relecture faite (fictif)'})
 
 
+def _texte_avec(p, morceaux, delai=20000):
+    """5.6.130 : texte de la carte quand tous les passages attendus y sont (elle est redessinée par étapes) ; au terme du délai, le texte tel
+    quel, pour que le contrôle nomme le passage absent."""
+    try:
+        p.wait_for_function('(m) => { const c = document.querySelector("#ws-ai-current .r118-carte"); return c && m.every(x => c.innerText.includes(x)); }',
+                            arg=list(morceaux), timeout=delai)
+    except Exception:   # noqa: BLE001
+        pass
+    return O._texte(p)
+
+
 def _api(p, banc, chemin):
     rep = p.evaluate('async (u) => { const r = await fetch(u, {credentials: "same-origin"}); return [r.status, await r.json()]; }', banc.url + chemin)
     O.verifier(rep[0] == 200, 'route illisible (HTTP %s) : %s' % (rep[0], chemin))
@@ -110,9 +121,10 @@ def p118r_recherche_approfondie(banc, s):
         banc.travailler(limite=6)
         p.wait_for_selector('#ws-ai-current .r118-carte .r118-sm', timeout=30000)
         p.wait_for_timeout(600)
-        texte = O._texte(p)
-        for morceau in ('Recherche approfondie', 'Analyse de l’adversaire', 'Analyse de notre dossier', 'Droit et jurisprudence', 'Recherches complémentaires',
-                        'Rédaction', 'Relecture contradictoire', 'Agent', 'Appels au modèle'):
+        attendus = ('Recherche approfondie', 'Analyse de l’adversaire', 'Analyse de notre dossier', 'Droit et jurisprudence', 'Recherches complémentaires',
+                    'Rédaction', 'Relecture contradictoire', 'Agent', 'Appels au modèle')
+        texte = _texte_avec(p, attendus)
+        for morceau in attendus:
             O.verifier(morceau in texte, '« %s » absent des sous-missions : %r' % (morceau, texte[:1200]))
         donnees = _api(p, banc, '/api440/m56118/resultat/carte?mission=' + mission)
         etats = {x['code']: x['etat'] for x in donnees['sous_missions']['liste']}
@@ -143,12 +155,13 @@ def p118r_recherche_approfondie(banc, s):
         s.propre('Questions regroupées puis résultat (1920 × 1080)')
 
         # ------------------------------------------------------------------ 4. note de synthèse, questions au client, relecture, sources
-        texte = O._texte(p)
-        for morceau in ('Note de synthèse pour l’avocat', 'Choix faits', 'Risques', 'Points à arbitrer', 'Projet de questions au client',
-                        'Avez-vous conservé les bons de livraison signés ?', 'AxiorHub ne l’envoie jamais', 'Relecture contradictoire : moyen adverse → réponse',
-                        'Moyen n° 1', 'Moyen n° 2', 'Sans réponse', 'Répondu', 'Cohérence des chiffres', 'Correspondance entre avocats jamais produite',
-                        'Ce qui n’a pas pu être vérifié', 'Comparaison avec la version précédente', 'Paragraphes et sources', 'Prescription de l’action',
-                        'J’ai tout relu : valider l’ensemble', 'Rien n’a été envoyé, déposé ni signé'):
+        attendus = ('Note de synthèse pour l’avocat', 'Choix faits', 'Risques', 'Points à arbitrer', 'Projet de questions au client',
+                    'Avez-vous conservé les bons de livraison signés ?', 'AxiorHub ne l’envoie jamais', 'Relecture contradictoire : moyen adverse → réponse',
+                    'Moyen n° 1', 'Moyen n° 2', 'Sans réponse', 'Répondu', 'Cohérence des chiffres', 'Correspondance entre avocats jamais produite',
+                    'Ce qui n’a pas pu être vérifié', 'Comparaison avec la version précédente', 'Paragraphes et sources', 'Prescription de l’action',
+                    'J’ai tout relu : valider l’ensemble', 'Rien n’a été envoyé, déposé ni signé')
+        texte = _texte_avec(p, attendus)
+        for morceau in attendus:
             O.verifier(morceau in texte, '« %s » absent de la carte : %r' % (morceau, texte[:2500]))
         donnees = _api(p, banc, '/api440/m56118/resultat/carte?mission=' + mission)
         roles = [e['role'] for e in donnees['elements']]
@@ -169,7 +182,7 @@ def p118r_recherche_approfondie(banc, s):
         p.evaluate('() => document.querySelectorAll("#ws-ai-current .r118-carte details.r118-ap-paragraphes, #ws-ai-current .r118-carte details.r118-ap-comparaison")'
                    '.forEach(d => { d.open = true; })')
         p.wait_for_timeout(300)
-        texte = O._texte(p)
+        texte = _texte_avec(p, ('Pièce n° 1 — ',))
         O.verifier('Pièce n° 1 — ' in texte, 'paragraphes non reliés aux pièces : %r' % texte[-1500:])
         O._voir(p, '.r118-ap-paragraphes')
         s.capture(sortie / 'P118r-paragraphes-1920.png')
@@ -198,9 +211,43 @@ def p118r_recherche_approfondie(banc, s):
         O.verifier(valide['envoye'] is False and valide.get('sous_missions'), 'la carte validée annonce un envoi ou perd les sous-missions')
         O._attendre_etat(p, 'validee', 20000)
         s.propre('Ensemble validé (1920 × 1080)')
+
+        # ------------------------------------------------------------------ 7. réponse donnée pendant un rechargement : gardée (5.6.130)
+        gardee = p.evaluate(REPONSE_PENDANT_RECHARGEMENT)
+        O.verifier(gardee == ['', 'Greffe fictif'], 'réponse à la question suivante effacée par le rechargement : %r' % gardee)
     finally:
         smtplib.SMTP, smtplib.SMTP_SSL = smtp
         banc.modele.reponse = avant_modele
+
+
+# Carte isolée, serveur simulé : la première réponse enregistrée fait paraître une seconde question ; l'avocat y répond avant que la carte ne
+# soit relue. Rend [valeur relue de la première question, si elle est encore là ; valeur gardée de la seconde].
+REPONSE_PENDANT_RECHARGEMENT = '''async () => {
+  const vrai = window.fetch, suivre = window.axh567Suivre, pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  const question = (id) => ({ id, decision: 'd-' + id, type: 'texte', libelle: 'Question ' + id, niveau: 'x', niveau_libelle: '', ouverte: true, valeur: '' });
+  const vue = (id) => new Response(JSON.stringify({ titre: 'Essai', etat: 'questions', questions: [question(id)] }), { headers: { 'Content-Type': 'application/json' } });
+  let repondu = false;
+  const zone = document.createElement('div');
+  document.body.appendChild(zone);
+  const saisir = (texte) => { const c = zone.querySelector('input[type=text]'); c.value = texte; c.dispatchEvent(new Event('input', { bubbles: true })); };
+  try {
+    window.axh567Suivre = undefined;
+    window.fetch = async (u, o) => {
+      if (o && o.method === 'POST') { repondu = true; return vue('deux'); }
+      if (repondu) await pause(400);
+      return vue(repondu ? 'deux' : 'un');
+    };
+    window.axiorhubResultat56118.carte({ resultat118: { mission: 'essai-isole' } }, zone);
+    await pause(100);
+    saisir('Première');
+    zone.querySelector('form.r118-questions').requestSubmit();
+    await pause(100);
+    saisir('Greffe fictif');
+    await pause(700);
+    const un = zone.querySelector('input[name=un]');
+    return [un ? un.value : '', (zone.querySelector('input[name=deux]') || {}).value || ''];
+  } finally { window.fetch = vrai; window.axh567Suivre = suivre; zone.remove(); }
+}'''
 
 
 PARCOURS = (('P118r', 'Mission « Réponds aux dernières conclusions de MARTIN » → six sous-missions (adversaire, dossier, droit, recherches complémentaires, '

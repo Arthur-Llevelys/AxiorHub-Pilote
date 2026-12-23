@@ -58,3 +58,5 @@
 .o113-courriel[data-etat="brouillon"] .o113-courriel-etat { font-weight: 600; }
 .o113-courriel-etat { color: var(--cds-text-secondary, var(--ws-muted)); }
 .o113-courriel .o113-mission-lien { margin-inline-start: var(--ax-espace-2, .5rem); }
+/* 5.6.130 (lot NS) : Haiku et Hector AI, champs jamais plus larges que leur cadre (380 px) */
+.se130 form :is(textarea, select, input) { box-sizing: border-box; max-width: 100%; min-width: 0; }

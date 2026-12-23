@@ -149,14 +149,22 @@ def p128d_detente(banc, s):
     s.aller('/a-propos')
     p.locator('.bl128-lien a').click()
     p.wait_for_selector('.bl128 [data-bl128-cran]', timeout=15000 * f)
+    attendre = "(mot) => document.querySelector('[data-bl128-libelle]').innerText.includes(mot)"
     p.locator('[data-bl128-cran]').fill('10')
-    verifier('Victor von Doom' in p.locator('[data-bl128-libelle]').inner_text(), 'libellé du cran 10 absent')
+    p.wait_for_function(attendre, arg='Victor von Doom', timeout=15000 * f)
     p.locator('[data-bl128-cran]').fill('0')
-    verifier('amibe' in p.locator('[data-bl128-libelle]').inner_text(), 'libellé du cran 0 absent')
+    p.wait_for_function(attendre, arg='amibe', timeout=15000 * f)
     p.locator('[data-bl128="generer"]').click()
     p.wait_for_function("() => (document.querySelector('[data-bl128-statut]').textContent || '').length > 3 && "
                         "!/cherche/.test(document.querySelector('[data-bl128-statut]').textContent)", timeout=20000 * f)
     s.capture(Path(banc.sortie) / 'P128d-detente.png')
+    # 5.6.130 : curseur déplacé avant le chargement du script (réseau lent) : le libellé suit quand même
+    libelle = p.evaluate('''() => new Promise((ok) => {
+      const cran = document.querySelector('[data-bl128-cran]'), lib = document.querySelector('[data-bl128-libelle]');
+      const ancien = document.querySelector('script[src*="v56128-blagues"]'), neuf = document.createElement('script');
+      cran.value = '10'; lib.textContent = 'malicieux'; neuf.src = ancien.src; neuf.onload = () => ok(lib.textContent); document.head.appendChild(neuf);
+    })''')
+    verifier('Victor von Doom' in libelle, 'curseur déplacé avant le script : libellé resté à « %s »' % libelle)
 
 
 PARCOURS = PARCOURS + (('P128d', 'Détente : lien discret dans « À propos », curseur 0 à 10, demande sans modèle dite clairement', p128d_detente),)

@@ -102,6 +102,23 @@ hors UE, durées, mesures de sécurité), en Markdown ou en Word : fiche de regi
 mission ([modèle](RGPD-CLAUSE-LETTRE-MISSION.md)) et la présente note. Ce sont des aides à adapter et à valider par le cabinet,
 responsable du traitement.
 
+## Mon IA entraînée sur mes données (5.6.130)
+
+*Paramètres › Mon IA entraînée sur mes données* entraîne une IA sur la machine d'AxiorHub, avec les **vraies données** des dossiers choisis
+par l'administrateur : noms, coordonnées, faits, écrits et courriels envoyés. Rien n'est transmis à l'extérieur ; seuls le logiciel de
+calcul et le modèle de base sont téléchargés. Les courriels reçus, les échanges entre avocats et les dossiers réservés ou exclus n'y entrent
+jamais. L'IA entraînée peut restituer ce qu'elle a appris : elle relève du secret professionnel comme les dossiers eux-mêmes. Ne la sortez
+pas du cabinet, réservez-la aux personnes qui ont accès à tous les dossiers choisis, et inscrivez ce traitement au registre. Pour en retirer
+un dossier (fin de mission, demande d'effacement), effacez la version et entraînez-en une nouvelle sans lui. Détail :
+[ATELIER-IA.md](ATELIER-IA.md).
+
+## Haiku et Hector AI (5.6.130)
+
+Désactivés au départ ; un administrateur les active un par un après lecture du résumé de leurs conditions. Le texte envoyé est toujours
+pseudonymisé, montré mot pour mot et autorisé demande par demande ; les dossiers réservés sont refusés. AxiorHub garde la demande, la
+réponse et la table des noms remplacés sur la machine du cabinet : elles suivent les durées de conservation, la recherche de personnes et
+l'export. Le service garde son propre historique : à supprimer depuis le compte du cabinet.
+
 ## Recommandations d'exploitation
 
 - Serveur dédié au cabinet, mises à jour de sécurité automatiques (`unattended-upgrades`).

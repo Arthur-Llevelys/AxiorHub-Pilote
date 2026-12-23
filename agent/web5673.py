@@ -304,6 +304,10 @@ def page_html(desk, prefix, args, env, auth=None):
             alerte_html += D.section_html(desk, actor_env(env), True)
     except Exception:   # noqa: BLE001 — la page reste utilisable
         pass
+    from .seances56130 import carte_html as seances130_html   # 5.6.130 (lot NS) : Haiku et Hector AI, si le cabinet les a activés
+    seances130 = seances130_html(desk, prefix, *actor_env(env), options=''.join(
+        '<option value="%s">%s</option>' % (e(str(m['id']), quote=True), e(matter_display(m)))
+        for m in load_matters(desk.c) if str(m['id']) not in hidden and str(m['id']) not in reserves))
     return ('<section class="ax-card n5673" id="n5673" data-prefix="%(prefix)s"><h2>Navigateur supervisé</h2>%(alertes)s'
             '<div class="n5673-confirmations" id="n5673-confirmations" aria-live="assertive"><div data-o113-question></div><div data-o113-a-autoriser></div></div>'
             '<form class="n5673-start" data-n5673="lancer"><label for="n5673-tache">Que doit faire l’agent ?</label>'
@@ -329,14 +333,14 @@ def page_html(desk, prefix, args, env, auth=None):
             '<p class="ax-muted">Sites autorisés, Ordalie, modèle du navigateur et accès à ce poste : <a href="%(reglages)s">Paramètres</a>.</p></details>'
             '<script type="application/json" id="n5673-config">%(config)s</script>'
             '<script type="application/json" data-o113-config>%(o113)s</script>'
-            '<script defer src="%(js_ordalie)s"></script><script defer src="%(js_agent)s"></script></section>') % {
+            '<script defer src="%(js_ordalie)s"></script><script defer src="%(js_agent)s"></script></section>%(seances130)s') % {
         'mission': ('<input type="hidden" name="mission" value="%s">' % e(str(args.get('mission'))) if re.fullmatch(r'[0-9a-f]{32}', str(args.get('mission') or '')) else ''),
         'prefix': e(prefix, quote=True), 'alertes': alerte_html, 'sites': choix_site, 'options': options, 'ordalie': ordalie_options if o_cfg['actif'] else '',
         'tete': tete, 'recentes': recentes, 'toutes': toutes, 'found': e(found), 'reglages': e(reglages, quote=True),
         'config': json.dumps(config, ensure_ascii=False).replace('<', '\\u003c'),
         'o113': json.dumps(od.config_page(desk, prefix, args), ensure_ascii=False).replace('<', '\\u003c'),
         'js_ordalie': e(prefix + '/static/v56113-ordalie.js', quote=True), 'js_agent': e(prefix + '/static/v56113-ordalie-agent.js', quote=True),
-        'vue124': vue124_html(prefix)}
+        'vue124': vue124_html(prefix), 'seances130': seances130}
 
 
 def vue124_html(prefix):

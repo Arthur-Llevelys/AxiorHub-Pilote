@@ -191,6 +191,8 @@ STATIC.update({'/static/v56118-openwebui.css': 'text/css'})   # 5.6.118 (lot M) 
 STATIC.update({'/static/v56121-masquer.js': 'text/javascript', '/static/v56121-masquer.css': 'text/css'})   # 5.6.121 (lots MP et PS) : page « Masquer une pièce », relevé « ce qui part »
 STATIC.update({'/static/v56121-collab.js': 'text/javascript', '/static/v56121-collab.css': 'text/css'})   # 5.6.121 (lot CO) : onglet « Équipe » du dossier et page « Répartition et charge »
 STATIC.update({'/static/v56121-pec.js': 'text/javascript', '/static/v56121-pec.css': 'text/css'})   # 5.6.121 (lot PC) : « Prendre en charge » (page commune, bouton du courriel et du dossier)
+STATIC.update({'/static/atelier129.css': 'text/css'})
+STATIC.update({'/static/v56130-seances.js': 'text/javascript'})   # 5.6.130 (lot NS) : suivi des demandes à Haiku et Hector AI
 STATIC.update({'/static/v56129-messagerie.js': 'text/javascript'})   # 5.6.129 (lot B, étape 4) : comptes de messagerie (sélecteur, badge, compte des appels, plein écran)
 MAX_JSON = 260_000
 NAV = (('/aujourdhui', 'Aujourd’hui', 'Ce qui demande votre attention'),
@@ -499,6 +501,10 @@ def public(env, cfg, path, method):
 
 # ------------------------------------------------------------------ authed
 def route(env, cfg, auth, prefix, path, args, method):
+    if path == '/modele-cabinet':
+        from .atelier129 import route_atelier
+        return route_atelier(env, cfg, auth, prefix, method, args, shell)
+
     if method == 'GET' and (path == '/audience' or (path == '/audiences-word' and not any(args.get(k) for k in ('hearing', 'word', 'job')))):
         # 5.6.34 (U01) : anciens liens → espace Audiences, au bon dossier
         from urllib.parse import urlencode as _ue
@@ -1413,6 +1419,9 @@ def api(env, desk, auth, prefix, name, args, method):
     if name.startswith('m56129/integrations/'):   # 5.6.129 (lot IN) : export, aperçu et import ; IA juridiques service par service (D3)
         from . import integrations56129
         return integrations56129.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56130/seances/'):   # 5.6.130 (lot NS) : Haiku et Hector AI par le navigateur supervisé (etat en GET ; préparer, autoriser, refuser, ranger, écarter en POST CSRF)
+        from . import seances56130
+        return seances56130.api(env, desk, auth, prefix, name, args, method)
     if name.startswith('m56129/reseaux/'):   # 5.6.129 (lot CS) : réseaux du cabinet (connexions, publications validées une à une, avis et messages)
         from . import reseaux56129
         return reseaux56129.api(env, desk, auth, prefix, name, args, method)

@@ -138,10 +138,13 @@
     form.appendChild(el('p', { 'class': 'r118-actions' }, [ok]));
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
-      var reponses = {};
+      var reponses = {}, envoyees = champs.filter(function (x) { return x.valeur; }).map(function (x) { return x.q.decision + '|' + x.q.id; });
       champs.forEach(function (x) { if (x.valeur) { (reponses[x.q.decision] = reponses[x.q.decision] || {})[x.q.id] = x.valeur; } });
       if (!Object.keys(reponses).length) { self.dire('Répondez au moins à une question.'); return; }
-      self.envoyer('repondre', { reponses: reponses }, ok).then(function (d) { if (d) { delete BROUILLONS[self.id]; self.dire('Réponses enregistrées : la préparation reprend.'); self.charger(); } });
+      self.envoyer('repondre', { reponses: reponses }, ok).then(function (d) { if (d) {
+        // 5.6.130 : seules les réponses envoyées sont oubliées ; celles déjà données aux questions suivantes survivent au rechargement
+        envoyees.forEach(function (c) { delete (BROUILLONS[self.id] || {})[c]; });
+        self.dire('Réponses enregistrées : la préparation reprend.'); self.charger(); } });
     });
     return form;
   };

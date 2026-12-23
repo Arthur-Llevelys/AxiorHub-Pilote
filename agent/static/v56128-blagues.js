@@ -11,7 +11,9 @@
     var lire = page.querySelector('[data-bl128="lire"]'), generer = page.querySelector('[data-bl128="generer"]');
     var crans = {};
     try { crans = JSON.parse(page.querySelector('[data-bl128-crans]').getAttribute('data-bl128-crans') || '{}'); } catch (e) { crans = {}; }
-    cran.addEventListener('input', function () { libelle.textContent = crans[cran.value] || cran.value; });
+    function libeller() { libelle.textContent = crans[cran.value] || cran.value; }
+    cran.addEventListener('input', libeller);
+    if (cran.value !== cran.defaultValue) libeller();   // 5.6.130 : curseur déjà déplacé avant le chargement de ce script
     generer.addEventListener('click', function () {
       generer.disabled = true; statut.textContent = 'L’IA cherche une bonne histoire…';
       fetch(meta('axiorhub-prefix') + '/api440/m56128/blagues/generer', { method: 'POST', credentials: 'same-origin',

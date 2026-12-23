@@ -5,7 +5,7 @@
 <p align="center"><strong>Der KI-Ausführungsagent für die Anwaltskanzlei</strong><br>
 E-Mails, Akten, Anlagen, Fristen, Kalender und Schriftsatzentwürfe, auf Ihrem Computer, mit lokaler KI oder pseudonymisierter externer KI.</p>
 
-<p align="center">Erstellt von <strong>Timo RAINIO</strong>, Rechtsanwalt (Barreau de Lyon) · Lizenz <a href="LICENSE">AGPL-3.0-or-later</a> · Version 5.6.129</p>
+<p align="center">Erstellt von <strong>Timo RAINIO</strong>, Rechtsanwalt (Barreau de Lyon) · Lizenz <a href="LICENSE">AGPL-3.0-or-later</a> · Version 5.6.130</p>
 
 <p align="center"><a href="README.md">Français</a> · <a href="README.en.md">English</a> · <strong>Deutsch</strong> · <a href="README.es.md">Español</a></p>
 
@@ -126,21 +126,21 @@ oder Debian 12 (64 Bit), `sudo`-Zugang, mindestens 8 GB Arbeitsspeicher ohne lok
 das Postfach der Kanzlei (IMAP, SMTP) und Nextcloud.
 
 ```bash
-sudo git clone --branch v5.6.129 https://github.com/Arthur-Llevelys/AxiorHub-Pilote.git /opt/axiorhub-src
-cd /opt/axiorhub-src && sudo python3 scripts/build-release.py /tmp/axiorhub-mail-agent-5.6.129.tar.gz
-cd /tmp && tar -xzf axiorhub-mail-agent-5.6.129.tar.gz && cd axiorhub-mail-agent-5.6.129
+sudo git clone --branch v5.6.130 https://github.com/Arthur-Llevelys/AxiorHub-Pilote.git /opt/axiorhub-src
+cd /opt/axiorhub-src && sudo python3 scripts/build-release.py /tmp/axiorhub-mail-agent-5.6.130.tar.gz
+cd /tmp && tar -xzf axiorhub-mail-agent-5.6.130.tar.gz && cd axiorhub-mail-agent-5.6.130
 sudo bash install.sh                                              # Code in /opt/axiorhub-mail-agent, Einstellungen in /etc/axiorhub-mail-agent
 sudo axiorhub-mail configure && sudo axiorhub-mail doctor
 sudo python3 /opt/axiorhub-mail-agent/current/install-interface.py   # Veröffentlichung unter dem vorhandenen HTTPS-Namen
 ```
 
-Alternative: Debian-Paket `axiorhub-pilote_5.6.129_all.deb`. Schlägt eine Aktualisierung fehl, bleibt die vorherige Version aktiv
+Alternative: Debian-Paket `axiorhub-pilote_5.6.130_all.deb`. Schlägt eine Aktualisierung fehl, bleibt die vorherige Version aktiv
 (`sudo python3 upgrade.py --rollback`). Neuer vollständiger Server (Nextcloud, Roundcube, OnlyOffice, HTTPS): siehe unten.
 
 ### 2. Arbeitsplatz Windows 11
 
-1. Laden Sie `AxiorHub-Pilote-Setup-5.6.129.exe` und die zugehörige `.sha256` von der Versionsseite (*Releases*) herunter.
-2. Prüfen Sie die Prüfsumme: `Get-FileHash .\AxiorHub-Pilote-Setup-5.6.129.exe -Algorithm SHA256`.
+1. Laden Sie `AxiorHub-Pilote-Setup-5.6.130.exe` und die zugehörige `.sha256` von der Versionsseite (*Releases*) herunter.
+2. Prüfen Sie die Prüfsumme: `Get-FileHash .\AxiorHub-Pilote-Setup-5.6.130.exe -Algorithm SHA256`.
 3. Starten Sie das Installationsprogramm (ohne Administratorrechte), dann **AxiorHub Pilote** aus dem Startmenü.
 
 Voraussetzungen, SmartScreen, Daten und Aktualisierung: [docs/INSTALLATION-WINDOWS.md](docs/INSTALLATION-WINDOWS.md). Auf dem Mac:
@@ -149,8 +149,8 @@ Voraussetzungen, SmartScreen, Daten und Aktualisierung: [docs/INSTALLATION-WINDO
 ### 3. Arbeitsplatz Ubuntu 24.04
 
 ```bash
-sha256sum -c axiorhub-pilote-poste_5.6.129_amd64.deb.sha256
-sudo apt install ./axiorhub-pilote-poste_5.6.129_amd64.deb
+sha256sum -c axiorhub-pilote-poste_5.6.130_amd64.deb.sha256
+sudo apt install ./axiorhub-pilote-poste_5.6.130_amd64.deb
 ```
 
 Starten Sie **AxiorHub Pilote** aus dem Anwendungsmenü; lokales Passwort: `axiorhub-pilote --print-password`. Eine Arbeitsplatzversion
@@ -202,8 +202,8 @@ Architektur: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 ```bash
 python3 -m unittest discover -s tests -p 'test_*.py' -q
 python3 scripts/privacy-scan.py
-python3 scripts/build-release.py dist/axiorhub-mail-agent-5.6.129.tar.gz
-python3 scripts/build-deb.py dist/axiorhub-pilote-poste_5.6.129_amd64.deb --archive dist/axiorhub-mail-agent-5.6.129.tar.gz --variant poste
+python3 scripts/build-release.py dist/axiorhub-mail-agent-5.6.130.tar.gz
+python3 scripts/build-deb.py dist/axiorhub-pilote-poste_5.6.130_amd64.deb --archive dist/axiorhub-mail-agent-5.6.130.tar.gz --variant poste
 python scripts/build-windows.py dist/windows   # unter Windows, nach pip install -r scripts/windows-requirements.txt
 ```
 

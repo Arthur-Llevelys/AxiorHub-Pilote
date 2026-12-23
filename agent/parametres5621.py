@@ -1036,6 +1036,8 @@ def page(desk, auth, prefix, env, args, path='/parametres'):
     # 5.6.122 (lot PT3) : sections sans réglage essentiel masquées en mode « Essentiel » (marquées après la table des matières)
     body += _bascule122() + _toc(content.replace('<details open class=', '<details class=', 1)) + _avances122(content)
     from .web567 import actor as _actor113
+    if _actor113(env)[1] == 'administrateur':
+        guides += '<p><a class="button" href="' + e(prefix + '/modele-cabinet', quote=True) + '">Mon IA entraînée sur mes données</a></p>'
     page_html = ('<h1>Paramètres</h1>' + guides + '<div class="p5660-layout">' + _sidebar(prefix, current, _actor113(env)[1] == 'administrateur') +
                  '<div class="p5660-main">' + body + '</div></div>')
     head = cap.head + '<script defer src="' + e(prefix, quote=True) + '/static/v5660.js"></script>'

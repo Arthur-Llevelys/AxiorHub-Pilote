@@ -1,0 +1,86 @@
+.ac129{max-width:980px;margin:0 auto;padding:clamp(12px,3vw,34px);line-height:1.55;color:#18324a;background:#f3f6fa;border-radius:20px}
+.ac129 header,.ac129 section{padding:clamp(16px,3vw,30px);margin:0 0 18px;border-radius:16px;background:white;border:1px solid #d6e1ea}
+.ac129 header{background:#102e47;color:white;border:0;border-left:7px solid #36d1b3}
+.ac129 header h1,.ac129 header p{color:inherit;margin:6px 0}
+.ac129 header p:first-child{color:#8eedd9;font-size:.8rem;letter-spacing:.14em;font-weight:650}
+.ac129 h2{color:#103653;font-size:1.3rem;margin:0 0 12px}
+.ac129 label,.ac129 article{display:block;border:1px solid #dfe9ef;padding:12px;border-radius:9px;margin:8px 0;cursor:pointer}
+.ac129 input[type=checkbox]{width:1.15rem;height:1.15rem;vertical-align:middle;accent-color:#006c61;margin:0 8px 0 0}
+.ac129 label:has(input:checked){background:#e5f7f2;border-color:#339787}
+.ac129 button{background:#006c61;color:white;border:0;font:inherit;font-weight:650;border-radius:9px;padding:12px 19px;margin:12px 0;cursor:pointer}
+.ac129 button:hover{background:#004e46}.ac129 a,.ac129 summary{cursor:pointer;color:#115e85;font-weight:600}
+.ac129 details{padding:10px 0}.ac129 pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:24rem;overflow:auto;background:#f2f6fa;font:inherit;padding:12px;color:#18324a}
+.ac129 [role=alert]{padding:16px;background:#fff0dd;color:#732f08;border-radius:8px}
+.ac129 :focus-visible{outline:3px solid #c46c08;outline-offset:3px}.ac129 progress{display:block;width:100%;accent-color:#006c61}
+
+.ac129 fieldset{margin:12px 0;padding:0;border:0;min-width:0}
+.ac129 legend{font-weight:bold;padding:0}
+.ac129 input[type=radio]{accent-color:#006c61;width:1.1rem;height:1.1rem;vertical-align:middle}
+.ac129 article{cursor:default}
+.ac129 article,.ac129 code,.ac129 p{overflow-wrap:anywhere}
+.ac129 .grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,305px),1fr));gap:10px;margin-top:12px}
+.ac129 .grille article{margin:0;padding:14px;background:#f8fafc}
+.ac129 .grille small,.ac129 .grille span{display:block;color:#465c6f;line-height:1.45;margin-top:4px}
+.ac129 .grille .dispo{border-color:#b4dcd2;background:#f5fcfa}
+.ac129 .dispo span{font-weight:600;color:#006658}
+.ac129 .grille .attente span{color:#7c4705;font-size:.92em}
+.ac129 .proposition{display:block;background:#e1f6ef;color:#07584d;padding:12px 16px;border-radius:10px;margin:12px 0}
+
+.ac129 .nuit{padding:16px;border:1px solid #c8d8e6;border-radius:12px;background:#f4f8fc}
+.ac129 .nuit h3{margin:0;color:#153a5c}
+.ac129 .nuit select,.ac129 .nuit input{display:block;width:100%;margin-top:5px;padding:8px;font:inherit;color:#123954;background:white;border:1px solid #aebfce;border-radius:6px;min-width:0;box-sizing:border-box}
+.ac129 .heures{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px}
+
+.ac129 .banc{background:#f4f9fa;padding:14px 18px;margin:12px 0;border-radius:12px;border:1px solid #d0e4e6}
+.ac129 .banc h3{margin:0 0 8px;color:#0d4851}
+.ac129 select{display:block;width:100%;min-width:0;margin-top:8px;font:inherit;color:#123954;border:1px solid #abc1ca;background:#fff;border-radius:8px;padding:10px;box-sizing:border-box}
+.ac129 form,.ac129 label{min-width:0;box-sizing:border-box}
+
+/* 5.6.130 : thème sombre et cases à cocher lisibles à 380 px */
+.ac129 input[type=checkbox],.ac129 input[type=radio]{min-height:0;flex:none}
+[data-theme=dark] .ac129{color:#dbe7f1;background:#0f1c28}
+[data-theme=dark] .ac129 section{background:#152636;border-color:#2b4256}
+[data-theme=dark] .ac129 h2,[data-theme=dark] .ac129 .nuit h3,[data-theme=dark] .ac129 .banc h3{color:#e7f1f9}
+[data-theme=dark] .ac129 label,[data-theme=dark] .ac129 article{border-color:#2f475b}
+[data-theme=dark] .ac129 label:has(input:checked),[data-theme=dark] .ac129 .proposition{background:#123d38;border-color:#339787;color:#d5f5ed}
+[data-theme=dark] .ac129 a,[data-theme=dark] .ac129 summary{color:#8cc8ec}
+[data-theme=dark] .ac129 pre{background:#0f1c28;color:#dbe7f1}
+[data-theme=dark] .ac129 .nuit,[data-theme=dark] .ac129 .banc,[data-theme=dark] .ac129 .grille article{background:#12212f;border-color:#2f475b}
+[data-theme=dark] .ac129 .grille small,[data-theme=dark] .ac129 .grille span{color:#b4c5d3}
+[data-theme=dark] .ac129 .dispo span{color:#7fdcc6}
+[data-theme=dark] .ac129 .grille .attente span{color:#f0bd7f}
+[data-theme=dark] .ac129 select,[data-theme=dark] .ac129 .nuit select,[data-theme=dark] .ac129 .nuit input{background:#0f1c28;color:#e7f1f9;border-color:#48627a;color-scheme:dark}
+[data-theme=dark] .ac129 [role=alert]{background:#4a2c10;color:#ffd9ae}
+/* 5.6.130 : les choix de cette page ne sont pas repris d’une visite à l’autre ; ne pas annoncer un brouillon. */
+.ac129 .ws-autosave-state{display:none}
+
+/* 5.6.130 : « Mon IA entraînée sur mes données », parcours simple en cinq étapes */
+.ac129 .etape130 h2{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0}
+.ac129 .etape130 h2 .titre130{flex:0 1 auto;max-width:calc(100% - 3rem)}
+.ac129 .etape130 h2 small{font-size:.8rem;font-weight:650;padding:3px 11px;border-radius:99px;background:#e6edf3;color:#3d5468}
+.ac129 .num130{display:inline-grid;place-items:center;width:2rem;height:2rem;border-radius:50%;background:#e6edf3;color:#21425d;font-size:1rem;flex:none}
+.ac129 .etape130.fait .num130,.ac129 .etape130.fait h2 small{background:#d6f3ea;color:#07584d}
+.ac129 .etape130.afaire .num130,.ac129 .etape130.encours .num130{background:#006c61;color:#fff}
+.ac129 .etape130.encours h2 small{background:#fff0d6;color:#7a4300}
+.ac129 .etape130.plustard{padding-block:12px;background:transparent;border-style:dashed}
+.ac129 .etape130.plustard h2{color:#4a6175;font-size:1.1rem}
+.ac129 .etape130 h3{margin:18px 0 4px;font-size:1.05rem;color:#103653}
+.ac129 .etape130 li{margin:4px 0}
+.ac129 .liste130{max-height:22rem;overflow:auto;border:1px solid #d6e1ea;border-radius:10px;padding:4px 10px}
+.ac129 .liste130 label{border:0;border-bottom:1px solid #e6edf3;border-radius:0;margin:0;padding:10px 4px}
+.ac129 textarea,.ac129 .etape130 input[type=time]{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:10px;font:inherit;color:#123954;background:#fff;border:1px solid #abc1ca;border-radius:8px}
+.ac129 .discret130 button{background:transparent!important;color:#0b5c53!important;border:1px solid #0b5c53!important}
+.ac129 .discret130 button:hover{background:#e5f7f2!important}
+.ac129 .reponse130{padding:14px 18px;border-radius:12px;background:#f2f6fa}
+.ac129 .reponse130 pre{padding:0;margin:0}
+[data-theme=dark] .ac129 .etape130 h3{color:#e7f1f9}
+[data-theme=dark] .ac129 .etape130 h2 small,[data-theme=dark] .ac129 .num130{background:#24394b;color:#c9dbea}
+[data-theme=dark] .ac129 .etape130.fait .num130,[data-theme=dark] .ac129 .etape130.fait h2 small{background:#123d38;color:#bdf0e2}
+[data-theme=dark] .ac129 .etape130.encours h2 small{background:#4a2c10;color:#ffd9ae}
+[data-theme=dark] .ac129 .etape130.plustard{background:transparent}
+[data-theme=dark] .ac129 .etape130.plustard h2{color:#a9bccc}
+[data-theme=dark] .ac129 .liste130,[data-theme=dark] .ac129 .liste130 label{border-color:#2b4256}
+[data-theme=dark] .ac129 textarea,[data-theme=dark] .ac129 .etape130 input[type=time]{background:#0f1c28;color:#e7f1f9;border-color:#48627a;color-scheme:dark}
+[data-theme=dark] .ac129 .discret130 button{color:#8ee0cf!important;border-color:#4f9c8e!important}
+[data-theme=dark] .ac129 .discret130 button:hover{background:#123d38!important}
+[data-theme=dark] .ac129 .reponse130{background:#0f1c28}

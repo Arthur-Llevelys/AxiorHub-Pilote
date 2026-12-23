@@ -146,6 +146,8 @@ JOBS |= {'moteur_local56118'}   # 5.6.118 (lot E2) : installation du moteur loca
 USER_JOBS |= {'moteur_local56118'}
 JOBS |= {'unsloth_poste56122', 'chatterbox_poste56123'}   # 5.6.122 (lot US) : Unsloth Studio sur le poste (script officiel à empreinte contrôlée, modèle vérifié, outils coupés)
 USER_JOBS |= {'unsloth_poste56122', 'chatterbox_poste56123'}
+JOBS |= {'equipement130'}   # 5.6.130 : « Mon IA entraînée sur mes données » — logiciel de calcul, modèle de base et essai fictif, en un bouton
+USER_JOBS |= {'equipement130'}
 JOBS |= {'reprise56122'}   # 5.6.122 (lot HV, HV2) : reprise après une nouvelle pièce — mesure de l'effet sur les documents du cabinet (sans modèle)
 JOBS |= {'relecture_adverse56122'}   # 5.6.122 (lot HV, HV1) : relecture approfondie par l'IA, voix du confrère adverse (objections ancrées à l'identique)
 USER_JOBS |= {'relecture_adverse56122'}
@@ -377,6 +379,7 @@ class Desk:
             au_bureau(c)
         key = _schema_key(c)
         if key is not None and key in _SCHEMA_READY:
+            self._schema_key = key
             self._open(c)
             self._runtime()
             return
@@ -389,6 +392,9 @@ class Desk:
                 key = _schema_key(c)
                 if key is not None:
                     _SCHEMA_READY.add(key)
+        # 5.6.130 : identité de la base pour les modules qui ne créent leurs tables qu'une fois. Sans elle, ils retenaient l'adresse mémoire de
+        # la connexion, que Python réutilise pour une autre base (« no such table » au hasard).
+        self._schema_key = key
         self._runtime()
 
     def _prepare_waiting(self, c):
@@ -1339,6 +1345,9 @@ class Desk:
         if kind=='chatterbox_poste56123':   # 5.6.123 : serveur Chatterbox de « Ma voix » installé par boutons
             from .chatterbox_poste56123 import job as chatterbox56123_job
             return chatterbox56123_job(self,args)
+        if kind=='equipement130':   # 5.6.130 : préparation de l'ordinateur pour l'entraînement
+            from .equipement130 import job as equipement130_job
+            return equipement130_job(self,args)
         if kind=='unsloth_poste56122':   # 5.6.122 (lot US) : installation d'Unsloth Studio sur le poste
             from .unsloth_poste56122 import job as unsloth56122_job
             return unsloth56122_job(self,args)
@@ -2205,6 +2214,8 @@ def worker(c,worker_id='1'):
             start_fast_lane(c,stop)
             from .envoi56106 import start_send_lane   # 5.6.106 (lot E) : départs de la file d'envoi (annulation, envoi programmé), jamais par le navigateur
             start_send_lane(c,stop)
+            from .nuit129 import boucle as boucle_atelier129
+            threading.Thread(target=boucle_atelier129,args=(c,stop),daemon=True,name='nuit129').start()
         pause=3.0
         last_watch=0.0
         while True:
