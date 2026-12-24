@@ -370,6 +370,13 @@ def todo_html(desk, prefix, m):
     if proposed:
         items.append('<li><a href="%s"><strong>%d</strong> information(s) extraite(s) à examiner</a></li>' % (
             e(prefix + _q(mid, 'informations'), quote=True), proposed))
+    try:   # 5.6.132 (lot FI) : lignes lues dans les pièces, validées ensemble ou une à une
+        lignes132 = desk.db.execute("SELECT COUNT(*) FROM case_assertions5689 WHERE matter=? AND status IN ('proposed','extracted')", (mid,)).fetchone()[0]
+    except Exception:   # noqa: BLE001 — table absente avant la première lecture
+        lignes132 = 0
+    if lignes132:
+        items.append('<li><a href="%s"><strong>%d</strong> <span>ligne(s) lues dans les pièces à valider</span></a></li>' % (
+            e(prefix + '/fiche?' + urlencode({'matter': mid, 'onglet': 'structure'}), quote=True), lignes132))
     if unreadable:
         items.append('<li><a href="%s"><strong>%d</strong> fichier(s) illisible(s) (scans, fichiers protégés)</a> <span class="ax-muted">— facultatif</span></li>' % (
             e(prefix + _q(mid, 'fichiers', cat='illisibles'), quote=True), len(unreadable)))

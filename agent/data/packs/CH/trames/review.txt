@@ -1,0 +1,8 @@
+# Revue contradictoire du contrat – note interne – Suisse
+Projet à relire
+
+Pour {{client}}, agissant comme {{role}}, sur {{version}}. Droit du contrat et for convenus ou discutés : {{droit_for}}. Décisions demandées : {{arbitrages}}.
+
+Clause {{reference}}. Texte relevé : {{extrait}}. Différence avec {{source_comparaison}} et portée économique : {{ecart}}. Arguments pour et contre : {{these_et_objection}}.
+
+Proposition interne : {{option}}. Réserve confidentielle : {{reserve}}. Pièces manquantes : {{manquants}}. Points expressément communicables : {{points_valides}}.

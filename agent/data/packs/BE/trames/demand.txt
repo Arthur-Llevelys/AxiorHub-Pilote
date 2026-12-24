@@ -1,0 +1,10 @@
+# Mise en demeure contractuelle – Belgique
+Projet à relire
+
+À {{destinataire}}, le {{date}}
+
+Notre cliente {{client}} se réfère à la convention {{contrat}} et à la prestation échue le {{date}}. Les justificatifs {{references}} font apparaître {{manquement}}.
+
+Par la présente, nous vous mettons en demeure de {{demande}} au plus tard {{terme_valide}}. Nous vous invitons à signaler tout désaccord motivé et à produire les justificatifs correspondants.
+
+{{signataire_et_qualite}}

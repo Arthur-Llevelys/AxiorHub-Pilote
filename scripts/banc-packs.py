@@ -99,6 +99,7 @@ def _sources(metier):
     fe, tx, fa, mo = metier['feries'], metier['taxes'], metier.get('facture') or {}, metier.get('monnaie') or {}
     out = [fe.get('source', ''), fe.get('source_annuelle', ''), tx.get('source', ''), fa.get('reference_controle', ''), mo.get('source', '')]
     out += [r['url'] for r in metier['registres']] + [r['source'] for r in metier['registres']]
+    out += [x['source'] for x in tx.get('taux_reduits') or []] + [x['source'] for x in (fe.get('regions') or {}).values()]
     return [u for u in out if u]
 
 
@@ -142,7 +143,17 @@ def verifier_pack(code, racine, strict, r):
         (r.ecart if manquantes else r.ok)('fonctions québécoises masquées hors CA-QC' + (' (manquent : %s)' % ', '.join(manquantes) if manquantes else ''))
     if code not in ('FR', 'CA-QC'):
         d = metier['delais_procedure']
-        (r.ok if not d['regles'] and d['statut'] == P.A_FOURNIR else r.ecart)('délais de procédure vides, annoncés « %s »' % P.A_FOURNIR)
+        if res['pack']['niveau'] == 'ouvert':   # 5.6.132 : les délais sont tenus par le calculateur, chacun avec son texte et sa source
+            from agent import delais132 as D
+            module = D.BASE / (code + '.json')
+            try:
+                nombre = len(D.module(module)[0]['regles'])
+            except Exception as ex:   # noqa: BLE001 - module absent ou invalide : l'écart le dit
+                nombre = 0
+                r.ecart('module de délais %s : %s' % (module.name, ex))
+            (r.ok if not d['regles'] and d['statut'] == 'renvoi' and nombre else r.ecart)('délais de procédure : renvoi au calculateur, %d règle(s)' % nombre)
+        else:
+            (r.ok if not d['regles'] and d['statut'] == P.A_FOURNIR else r.ecart)('délais de procédure vides, annoncés « %s »' % P.A_FOURNIR)
         for u in _sources(metier):
             if not _officielle(u):
                 r.ecart('source non reconnue comme officielle : %s' % u)

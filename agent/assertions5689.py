@@ -991,6 +991,8 @@ def rendu_html(desk, prefix, mid, data):
         corps += '<h3>Contradictions à examiner</h3><ul class="fc-list">%s</ul>' % ''.join('<li><strong>%s</strong> <span class="fc-muted">contredit</span> <strong>%s</strong><br><span class="d89-src">Sources : %s</span></li>' % (
             e(c['nouvelle']['statement'][:300]), e(c['connue']['statement'][:300]), e(' ; '.join(c['sources']))) for c in data['contradictions'])
     liens = _liens(desk, prefix, mid)
+    from .fiches132 import bloc_html as _a_valider132   # 5.6.132 (lot FI)
+    corps += _a_valider132(desk, prefix, mid, liens)
     corps += _formulaire_lecture(desk, mid)
     corps += '<h3>Données du dossier</h3>' + _liste(data['metadonnees'], 'Aucune métadonnée enregistrée.', liens)
     corps += '<h3>Faits utiles</h3>' + _liste(data['faits_utiles'], 'Aucun fait enregistré.', liens)

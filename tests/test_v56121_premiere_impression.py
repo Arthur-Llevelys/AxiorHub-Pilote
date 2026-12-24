@@ -73,7 +73,8 @@ class Verif:
     def bandeau(self, html, code, lieu):
         self.assertIn('data-pe121-bandeau="%s"' % code, html)
         self.assertIn('data-pe121-lieu="%s"' % lieu, html)
-        self.assertIn(J.NOTE_CADRAGE, html)
+        self.assertIn(J.note_droit(code), html)                                       # 5.6.132 : « à vérifier » pour un droit ouvert
+        self.assertEqual(J.NOTE_CADRAGE in html.split('data-pe121-bandeau', 1)[1].split('</aside>')[0], not J.droit_ouvert(code))
 
 
 # ================================================================================================ bandeau
@@ -108,7 +109,7 @@ class PremierLancement(tpl.Base, Verif):
                 self.assertIn('value="%s" checked' % code, html)                      # « Vous exercez … » : le droit du cabinet d'abord
                 self.assertLess(html.index('value="%s"' % code), html.index('value="FR"'))
                 self.assertIn(PE.NEUTRE[code]['titre'].replace('&', '&amp;'), html)
-                self.assertIn(PE.APPORT_DROIT, html)                                     # « Et pour votre cabinet ? » : la limite, pas « France ou Québec »
+                self.assertIn(PE.apport_droit(code), html)                                # « Et pour votre cabinet ? » : la limite, pas « France ou Québec »
                 self.sans_interdits(html, code, 'premier écran')
 
     def test_travail_fictif_simule_dans_la_langue_du_droit(self):
@@ -154,6 +155,7 @@ class PremierLancement(tpl.Base, Verif):
         self.assertIn('value="FR" checked', html)
         self.assertNotIn('value="DE"', html)
         self.assertNotIn(PE.APPORT_DROIT, html)
+        self.assertNotIn(PE.APPORT_OUVERT, html)
         statut, d = self.appel('travail', {})
         t = self.attendre(d['id'])
         self.assertEqual(t['texte'], P.EXEMPLE)

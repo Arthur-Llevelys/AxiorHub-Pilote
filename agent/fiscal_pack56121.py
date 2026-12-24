@@ -11,6 +11,10 @@ La facturation suit le droit du CABINET (fournisseur), jamais la langue ni le dr
   (Québec) », ni plateforme française de facturation électronique. Une facture n'est émise qu'après la confirmation de l'avocat, document par
   document, que la taxe et les mentions sont conformes à son droit.
 
+5.6.132 : droits OUVERTS (``juridiction56120.DROITS_OUVERTS``) — taux, taux réduits et mentions de facture tirés des textes officiels ; la mention « à
+vérifier » reste visible, mais la confirmation document par document n'est plus exigée : elle devient un avertissement. Les autres droits
+(États-Unis, autres provinces canadiennes) gardent la confirmation.
+
 Rien n'est inventé : le taux proposé est celui du pack (vérifié à sa source par le lot PK) et reste annoncé « non relu » ; aucune mention, aucun
 délai de paiement légal ni aucune pénalité de retard n'est écrit pour un pays.
 """
@@ -23,6 +27,7 @@ from .common import Stop
 REGIME = 'pack'
 REGIME_LIBELLE = 'Sans module fiscal vérifié pour ce droit'
 NOTE_NON_RELU = 'taux du pack non relu — vérifiez'
+NOTE_LUE = 'taux tiré du texte officiel, non relu par un avocat du pays : à vérifier'   # 5.6.132 : droits ouverts
 NOTE_CABINET = 'taux réglé par le cabinet'
 NOTE_MENTIONS = 'Mentions obligatoires de facture de ce pays à vérifier par un relecteur.'
 NOTE_SANS_TAXE = 'Aucune taxe proposée pour ce droit : indiquez-la vous-même si elle s’applique.'
@@ -30,6 +35,9 @@ NOTE_AUCUNE = 'Aucune taxe sur ce document.'
 CONFIRMATION = ('Aucun module fiscal vérifié pour ce droit : confirmez que la taxe et les mentions de ce document sont conformes à votre droit '
                 '(case « Je confirme » de l’éditeur).')
 CONFIRMER = 'Je confirme que la taxe et les mentions de ce document sont conformes à mon droit'
+REGIME_LIBELLE_OUVERT = 'Taxe du pack de droit, à vérifier'
+NOTE_MENTIONS_OUVERT = 'Mentions de facture tirées des textes officiels, non relues par un avocat du pays : à vérifier.'
+VERIFIER_OUVERT = 'Vérifiez la taxe et les mentions de ce document avant de l’émettre.'
 FACTURX = 'Sans objet : aucun module de facture électronique vérifié pour ce droit ; Word et PDF seulement.'
 DELAI_MAXI = 365          # aucun plafond légal d'un pays n'est appliqué (le plafond de 60 jours est celui du droit français)
 TRAITEMENTS = {'non_taxable': 'Non taxable'}   # choix d'une ligne (vide : taxe du document)
@@ -75,6 +83,27 @@ def est_pack(desk):
     return regime(desk) == REGIME
 
 
+def ouvert(code):
+    """5.6.132 : droit ouvert (règles tirées des textes officiels) ; faux en cas de panne (comportement prudent d'avant)."""
+    try:
+        from .juridiction56120 import droit_ouvert
+        return droit_ouvert(code)
+    except Exception:   # noqa: BLE001
+        return False
+
+
+def regime_libelle(code):
+    return REGIME_LIBELLE_OUVERT if ouvert(code) else REGIME_LIBELLE
+
+
+def note_taux(code):
+    return NOTE_LUE if ouvert(code) else NOTE_NON_RELU
+
+
+def note_mentions(code):
+    return NOTE_MENTIONS_OUVERT if ouvert(code) else NOTE_MENTIONS
+
+
 # ------------------------------------------------------------------------------------------------ taxe du pack, taxe du cabinet
 def taux_lu(valeur):
     """Taux en pourcentage (``'19'``, ``'7.5'``) ; ``''`` si vide ; ``Stop`` si illisible ou hors de 0 à 100 (trois décimales au plus)."""
@@ -110,6 +139,22 @@ def taxe_du_pack(desk, code=None):
     return {'libelle': libelle, 'taux': taux, 'source': str(t.get('source') or ''), 'note': str(t.get('note') or ''), 'code': str(code or '')}
 
 
+def complements(desk, code=None):
+    """5.6.132 : taux réduits et mentions de facture du pack d'un droit ouvert (``{'reduits', 'mentions', 'source', 'note'}``) ; vides sinon."""
+    code = code or droit(desk)
+    vide = {'reduits': [], 'mentions': [], 'source': '', 'note': ''}
+    if not ouvert(code):
+        return vide
+    try:
+        from .packs56121 import piece
+        m = piece(desk, code, 'metier.json') or {}
+    except Exception:   # noqa: BLE001
+        return vide
+    t, f = m.get('taxes') or {}, m.get('facture') or {}
+    return {'reduits': [dict(r) for r in t.get('taux_reduits') or [] if isinstance(r, dict)], 'mentions': [str(x) for x in f.get('mentions') or []],
+            'source': str(f.get('reference_controle') or ''), 'note': str(t.get('note') or '')}
+
+
 def taxe_cabinet(desk, ent=None):
     """Taxe appliquée par défaut aux documents du cabinet : réglage du cabinet s'il existe, sinon celle du pack (« non relue »).
     ``origine`` : ``cabinet``, ``pack`` ou ``aucune``."""
@@ -125,7 +170,7 @@ def taxe_cabinet(desk, ent=None):
         libelle, taux = str(fis.get('taxe_libelle') or ''), str(fis.get('taxe_taux') or '')
         return {'libelle': libelle, 'taux': taux, 'origine': 'cabinet' if (libelle and taux) else 'aucune', 'source': '', 'note': NOTE_CABINET,
                 'code': pack['code'], 'par': fis.get('taxe_reglee_par', ''), 'le': fis.get('taxe_reglee_le', '')}
-    return {**pack, 'origine': 'pack' if pack['taux'] else 'aucune', 'note': NOTE_NON_RELU if pack['taux'] else NOTE_SANS_TAXE}
+    return {**pack, 'origine': 'pack' if pack['taux'] else 'aucune', 'note': note_taux(pack['code']) if pack['taux'] else NOTE_SANS_TAXE}
 
 
 def lire_reglage(data, fis, acteur, maintenant):
@@ -150,7 +195,7 @@ def libelle_taxe(t):
     """« Umsatzsteuer 19 % (taux du pack non relu — vérifiez) » ; « Aucune taxe proposée… » sans taux."""
     if not t.get('taux'):
         return NOTE_SANS_TAXE if t.get('origine') != 'cabinet' else NOTE_AUCUNE
-    return '%s %s %% (%s)' % (t['libelle'], t['taux'], NOTE_CABINET if t.get('origine') == 'cabinet' else NOTE_NON_RELU)
+    return '%s %s %% (%s)' % (t['libelle'], t['taux'], NOTE_CABINET if t.get('origine') == 'cabinet' else note_taux(t.get('code')))
 
 
 # ------------------------------------------------------------------------------------------------ calcul
@@ -161,7 +206,8 @@ def calculer(desk, ent, snap, lines):
     fige = snap.get('pack_fige') or {}
     base = dict(fige) if fige else taxe_cabinet(desk, ent)
     choix = snap.get('choix_fiscal') or {}
-    bloquants, avertissements = [], [NOTE_MENTIONS]
+    code = base.get('code') or droit(desk)
+    bloquants, avertissements = [], [note_mentions(code)]
     taux = base.get('taux') or ''
     if str(choix.get('taux') if choix.get('taux') is not None else '').strip() and not fige:
         try:
@@ -176,13 +222,16 @@ def calculer(desk, ent, snap, lines):
     else:
         cat, rate = 'O', '0'
     if base.get('origine') == 'pack' and taux:
-        avertissements.insert(0, '%s %s %% : %s.' % (libelle, taux, NOTE_NON_RELU))
+        avertissements.insert(0, '%s %s %% : %s.' % (libelle, taux, note_taux(code)))
     elif base.get('origine') == 'aucune' and not taux:
         avertissements.insert(0, NOTE_SANS_TAXE)
     if snap.get('kind') in ('facture', 'avoir') and not choix.get('confirme'):
-        bloquants.append(CONFIRMATION)
+        if ouvert(code):
+            avertissements.append(VERIFIER_OUVERT)
+        else:
+            bloquants.append(CONFIRMATION)
     taxables = [dict(l, categorie_tva=('O' if l.get('traitement_taxes') == 'non_taxable' else cat)) for l in lines]
-    fis = {'regime': REGIME, 'regime_libelle': REGIME_LIBELLE, 'perimetre': REGIME, 'categorie_tva': cat, 'taux': rate, 'mention': '', 'fondement': '',
+    fis = {'regime': REGIME, 'regime_libelle': regime_libelle(code), 'perimetre': REGIME, 'categorie_tva': cat, 'taux': rate, 'mention': '', 'fondement': '',
            'source': base.get('source') or '', 'tva_sur_debits': False, 'verifie_le': '', 'bloquants': bloquants, 'avertissements': avertissements,
            'taxe_pack': {'libelle': libelle, 'taux': taux, 'origine': base.get('origine') or ('cabinet' if fige else 'aucune'), 'code': base.get('code') or '',
                          'source': base.get('source') or '', 'document': bool(str(choix.get('taux') if choix.get('taux') is not None else '').strip() and not fige)}}
@@ -327,8 +376,24 @@ def bibliotheque_importee(desk):
         return False
 
 
-def note_html():
-    return '<p class="b53-note fp121-note" role="note" data-fp121-mentions>%s</p>' % e(NOTE_MENTIONS)
+def note_html(code=None):
+    return '<p class="b53-note fp121-note" role="note" data-fp121-mentions>%s</p>' % e(note_mentions(code))
+
+
+def _complements_html(desk, code):
+    c = complements(desk, code)
+    out = ''
+    if c['note']:
+        out += '<p class="b53-note" data-fp132-note>%s</p>' % e(c['note'])
+    if c['reduits']:
+        out += '<details data-fp132-reduits><summary>Taux réduits du pack</summary><ul>%s</ul></details>' % ''.join(
+            '<li><span>%s %%</span> · <span>%s</span> · <a href="%s" rel="noopener noreferrer" target="_blank">Source officielle</a></li>' % (
+                e(str(r.get('taux') or '').replace('.', ',')), e(str(r.get('objet') or '')), e(str(r.get('source') or ''), quote=True)) for r in c['reduits'])
+    if c['mentions']:
+        out += '<details data-fp132-mentions><summary>Mentions de facture du pays</summary><ul>%s</ul>%s</details>' % (
+            ''.join('<li>%s</li>' % e(x) for x in c['mentions']),
+            ('<p><a href="%s" rel="noopener noreferrer" target="_blank">Source officielle</a></p>' % e(c['source'], quote=True)) if c['source'] else '')
+    return out
 
 
 def reglages_html(desk, ent, field):
@@ -336,12 +401,12 @@ def reglages_html(desk, ent, field):
     t = taxe_cabinet(desk, ent)
     pack = taxe_du_pack(desk)
     src = ('<a href="%s" rel="noopener noreferrer" target="_blank">source du pack</a>' % e(pack['source'], quote=True)) if pack['source'] else ''
-    propose = ('Taxe proposée par le pack de droit : %s %s %% (%s)' % (e(pack['libelle']), e(pack['taux']), e(NOTE_NON_RELU))) if pack['taux'] else e(NOTE_SANS_TAXE)
+    propose = ('Taxe proposée par le pack de droit : %s %s %% (%s)' % (e(pack['libelle']), e(pack['taux']), e(note_taux(pack['code'])))) if pack['taux'] else e(NOTE_SANS_TAXE)
     retour = ('<label class="r52-day"><input type="checkbox" name="taxe_origine" value="pack"> Revenir à la taxe proposée par le pack</label>'
               if t['origine'] == 'cabinet' or (t.get('note') == NOTE_CABINET) else '')
     return ('<fieldset class="fp121-taxe" data-fp121-taxe="%s"><legend>Taxe des documents — %s</legend><p class="b53-note">%s%s</p>%s%s%s%s</fieldset>') % (
-        e(t['origine'], quote=True), e(REGIME_LIBELLE), propose, (' · ' + src) if src else '',
-        field('taxe_libelle', 'Nom de la taxe (vide : aucune taxe)', t['libelle']), field('taxe_taux', 'Taux (%)', t['taux']), retour, note_html())
+        e(t['origine'], quote=True), e(regime_libelle(pack['code'])), propose, (' · ' + src) if src else '',
+        field('taxe_libelle', 'Nom de la taxe (vide : aucune taxe)', t['libelle']), field('taxe_taux', 'Taux (%)', t['taux']), retour, _complements_html(desk, pack['code']) + note_html(pack['code']))
 
 
 def editeur_html(snap, money, editable):
@@ -352,11 +417,14 @@ def editeur_html(snap, money, editable):
     choix = snap.get('choix_fiscal') or {}
     taux_doc = str(choix.get('taux') or '') if t.get('document') else ''
     etat = ('%s %s %%' % (t.get('libelle') or 'Taxe', t['taux'])) if t.get('taux') else NOTE_AUCUNE
-    origine = {'pack': NOTE_NON_RELU, 'cabinet': NOTE_CABINET}.get(t.get('origine'), '')
+    code = t.get('code')
+    origine = {'pack': note_taux(code), 'cabinet': NOTE_CABINET}.get(t.get('origine'), '')
     total = (snap.get('totaux') or {}).get('tva_cents', 0)
     return ('<fieldset class="fp121-doc" data-fp121-regime="pack"><legend>Taxe de ce document — %s</legend><p class="b53-note">%s%s · taxes : %s</p>'
             '<label>Taux pour ce document (%%, vide : taxe du cabinet)<input name="taux_doc" value="%s" inputmode="decimal" maxlength="8"%s></label>'
-            '<input type="hidden" name="regime_doc" value="auto"><label class="r52-day"><input type="checkbox" name="confirme_doc"%s%s> %s</label>%s</fieldset>') % (
-        e(REGIME_LIBELLE), e(etat), (' (%s)' % e(origine)) if origine else '', e(money(total)), e(taux_doc, quote=True), dis,
-        ' checked' if choix.get('confirme') else '', dis, e(CONFIRMER), note_html())
+            '<input type="hidden" name="regime_doc" value="auto">%s%s</fieldset>') % (
+        e(regime_libelle(code)), e(etat), (' (%s)' % e(origine)) if origine else '', e(money(total)), e(taux_doc, quote=True), dis,
+        ('<p class="b53-note" data-fp132-verifier>%s</p>' % e(VERIFIER_OUVERT)) if ouvert(code) else
+        '<label class="r52-day"><input type="checkbox" name="confirme_doc"%s%s> %s</label>' % (' checked' if choix.get('confirme') else '', dis, e(CONFIRMER)),
+        note_html(code))
 

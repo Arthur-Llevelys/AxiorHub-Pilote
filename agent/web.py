@@ -295,6 +295,7 @@ JOB_LABELS['voix_piper56118']='Voix : téléchargement des voix naturelles (Pipe
 JOB_LABELS['pandoc56118']='Conversions : téléchargement de Pandoc'   # 5.6.118 (lot P1)
 JOB_LABELS['archive56118']='Archive ZIP : extraction contrôlée et lecture des fichiers'   # 5.6.118 (lot P2)
 JOB_LABELS['moteur_local56118']='Moteur local : installation de llama-server et du modèle'   # 5.6.118 (lot E2)
+JOB_LABELS['lecture_fiche132']='Lecture automatique d’une pièce par l’IA locale'   # 5.6.132 (lot FI)
 JOB_LABELS['reprise56122']='Reprise après une nouvelle pièce : effet sur vos documents'   # 5.6.122 (HV2)
 JOB_LABELS['relecture_adverse56122']='Relecture du confrère adverse : objections de l’IA'   # 5.6.122 (HV1)
 JOB_LABELS['chatterbox_poste56123']='Ma voix : installation du serveur Chatterbox sur le poste'   # 5.6.123

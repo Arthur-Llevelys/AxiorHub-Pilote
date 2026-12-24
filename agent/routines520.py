@@ -28,7 +28,7 @@ KINDS = {'briefing': 'Briefing du matin', 'tri': 'Tri matinal des courriels', 'b
 
 # 5.6.34 : rapports rédigés dans la langue du cabinet. Libellés des versions rédigées sans IA ; le français reste la langue par défaut.
 # Les brouillons de réponse aux courriels restent en français : ils s'adressent aux correspondants du cabinet.
-LANGUES = {'fr': 'français', 'en': 'anglais', 'de': 'allemand', 'es': 'espagnol'}
+LANGUES = {'fr': 'français', 'en': 'anglais', 'de': 'allemand', 'es': 'espagnol', 'fi': 'finnois'}
 LIBELLES = {
     'en': {'briefing': 'Morning briefing of %s', 'today': 'Today', 'tomorrow': 'Tomorrow', 'todo': 'To handle', 'done': 'Settled',
            'affaires': 'Business and company law', 'numerique': 'Digital, GDPR, AI', 'profession': 'Legal profession and bar', 'lyon': 'News about Lyon',
@@ -37,7 +37,7 @@ LIBELLES = {
            'draft_matter': ' — case file to choose: no automatic draft',
            'excluded': '%d message(s) excluded (newsletters, advertising, DMARC, notifications, CLIPA offers, bank and payments).',
            'tri_failed': 'The triage could not be done this morning: the mailbox is unreachable (%s).',
-           'bilan': 'Weekly review from %s to %s', 'achievements': 'Achievements', 'open': 'Open / pending items', 'coming': 'Coming up next week',
+           'bilan': 'Weekly review from %s to %s', 'achievements': 'Achievements', 'attente132': 'Case files awaiting your decision', 'ligne132': '%s: %d document(s) to review, %d line(s) read in the exhibits to validate', 'open': 'Open / pending items', 'coming': 'Coming up next week',
            'sent': 'Letter sent: %s', 'deadline': ' (deadline %s)', 'firm': 'firm', 'empty': '- Nothing to report.',
            'out_of_area': ' — hearing outside the area, local counsel', 'day': 'all day'},
     'de': {'briefing': 'Morgenbriefing vom %s', 'today': 'Heute', 'tomorrow': 'Morgen', 'todo': 'Zu erledigen', 'done': 'Erledigt',
@@ -47,7 +47,7 @@ LIBELLES = {
            'draft_matter': ' — Akte auszuwählen: kein automatischer Entwurf',
            'excluded': '%d Nachricht(en) ausgeschlossen (Newsletter, Werbung, DMARC, Benachrichtigungen, CLIPA-Angebote, Bank und Zahlungen).',
            'tri_failed': 'Die Sortierung war heute Morgen nicht möglich: Das Postfach ist nicht erreichbar (%s).',
-           'bilan': 'Wochenbilanz vom %s bis %s', 'achievements': 'Ergebnisse', 'open': 'Offene / ausstehende Punkte', 'coming': 'Nächste Woche',
+           'bilan': 'Wochenbilanz vom %s bis %s', 'achievements': 'Ergebnisse', 'attente132': 'Akten, die auf Ihre Entscheidung warten', 'ligne132': '%s: %d Dokument(e) zu prüfen, %d in den Anlagen gelesene Zeile(n) zu bestätigen', 'open': 'Offene / ausstehende Punkte', 'coming': 'Nächste Woche',
            'sent': 'Schreiben gesendet: %s', 'deadline': ' (Frist %s)', 'firm': 'Kanzlei', 'empty': '- Nichts zu melden.',
            'out_of_area': ' — Termin außerhalb des Bezirks, Korrespondenzanwalt', 'day': 'ganztägig'},
     'es': {'briefing': 'Informe matinal del %s', 'today': 'Hoy', 'tomorrow': 'Mañana', 'todo': 'Por tratar', 'done': 'Resuelto',
@@ -57,9 +57,20 @@ LIBELLES = {
            'draft_matter': ' — expediente por elegir: ningún borrador automático',
            'excluded': '%d mensaje(s) excluido(s) (boletines, publicidad, DMARC, notificaciones, ofertas CLIPA, banco y pagos).',
            'tri_failed': 'La clasificación no se ha podido hacer esta mañana: el buzón no está accesible (%s).',
-           'bilan': 'Balance de la semana del %s al %s', 'achievements': 'Logros', 'open': 'Puntos abiertos / pendientes', 'coming': 'Próxima semana',
+           'bilan': 'Balance de la semana del %s al %s', 'achievements': 'Logros', 'attente132': 'Asuntos pendientes de su decisión', 'ligne132': '%s: %d documento(s) por revisar, %d línea(s) leídas en los documentos por validar', 'open': 'Puntos abiertos / pendientes', 'coming': 'Próxima semana',
            'sent': 'Correo enviado: %s', 'deadline': ' (plazo %s)', 'firm': 'despacho', 'empty': '- Nada que señalar.',
            'out_of_area': ' — audiencia fuera de la demarcación, abogado corresponsal', 'day': 'todo el día'},
+    'fi': {'briefing': 'Aamukatsaus %s', 'today': 'Tänään', 'tomorrow': 'Huomenna', 'todo': 'Käsiteltävä', 'done': 'Hoidettu',
+           'affaires': 'Liike- ja yhtiöoikeus', 'numerique': 'Digi, tietosuoja, tekoäly', 'profession': 'Asianajajakunta', 'lyon': 'Uutisia Lyonista',
+           'tri': 'Aamun sähköpostien lajittelu %s', 'since': 'Viestit, jotka ovat saapuneet %s jälkeen.', 'urgent': '🔴 Kiireellinen — tänään', 'semaine': '🟠 Käsiteltävä tällä viikolla',
+           'info': '🟢 Tiedoksi', 'regle': '✅ Jo hoidettu', 'draft': ' (luonnos valmiina)', 'draft_requested': ' (vastaus pyydetty avustajalta, asiakirjojen kanssa)',
+           'draft_matter': ' — valitse asia: ei automaattista luonnosta',
+           'excluded': '%d viesti(ä) ohitettu (uutiskirjeet, mainokset, DMARC, ilmoitukset, CLIPA-tarjoukset, pankki ja maksut).',
+           'tri_failed': 'Lajittelua ei voitu tehdä tänä aamuna: postilaatikkoon ei saada yhteyttä (%s).',
+           'bilan': 'Viikkokatsaus %s–%s', 'achievements': 'Aikaansaannokset', 'attente132': 'Päätöstäsi odottavat asiat',
+           'ligne132': '%s: %d tarkistettavaa asiakirjaa, %d asiakirjoista luettua vahvistettavaa riviä', 'open': 'Avoinna / odottaa', 'coming': 'Ensi viikolla',
+           'sent': 'Lähetetty kirje: %s', 'deadline': ' (määräaika %s)', 'firm': 'toimisto', 'empty': '- Ei ilmoitettavaa.',
+           'out_of_area': ' — istunto oman alueen ulkopuolella, paikallinen asiamies', 'day': 'koko päivä'},
 }
 
 
@@ -644,6 +655,22 @@ def _draft_note(lang, item, drafts):
             'dossier_a_choisir': lib(lang, 'draft_matter', ' — dossier à choisir : aucun brouillon automatique')}.get(status, '')
 
 
+def attente132(desk, labels):
+    """5.6.132 : dossiers qui attendent l'avocat (documents à relire, lignes lues dans les pièces), comptés par le logiciel, sans IA. Le bilan est
+    commun au cabinet : un dossier réservé à certaines personnes n'y figure jamais."""
+    from .livrables5689 import a_relire
+    from .membres5650 import load
+    reserves = set(load(desk.c['state_dir'])['reserves'])
+    compte = {}
+    for x in a_relire(desk, {}, labels):
+        if x['matter']:
+            compte.setdefault(x['matter'], [0, 0])[0] += 1
+    if desk.db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='case_assertions5689'").fetchone():
+        for mid, n in desk.db.execute("SELECT matter,COUNT(*) FROM case_assertions5689 WHERE status IN ('proposed','extracted') GROUP BY matter"):
+            compte.setdefault(mid, [0, 0])[1] += n
+    return sorted(((matter_display(labels[m]), d, n) for m, (d, n) in compte.items() if m in labels and m not in reserves), key=lambda x: (-x[1] - x[2], x[0]))[:20]
+
+
 def bilan(desk, now=None):
     s = settings(desk)
     zone = tz(desk)
@@ -730,6 +757,14 @@ def bilan(desk, now=None):
                           _md_items(tasks_open[:10], lambda x: x['tache'] + ((lib(lang, 'deadline', ' (échéance %s)') % x['echeance']) if x['echeance'] else ''), lang), '',
                           '## ' + lib(lang, 'coming', 'À venir la semaine prochaine'),
                           _md_items(coming[:5], lambda x: '%s %s' % (x['day'][8:10] + '/' + x['day'][5:7], _ev(x, lang)), lang)])
+    try:   # 5.6.132 : ajouté après l'IA, avec les chiffres du registre
+        attente = attente132(desk, labels)
+    except Exception:   # noqa: BLE001 — registre ou droits illisibles : dit, jamais deviné
+        attente = []
+        notes.append('Dossiers en attente de votre décision : non lus.')
+    if attente:
+        text = text.rstrip() + '\n\n## ' + lib(lang, 'attente132', 'Dossiers en attente de votre décision') + '\n' + _md_items(
+            attente, lambda x: lib(lang, 'ligne132', '%s : %d document(s) à relire, %d ligne(s) lues dans les pièces à valider') % x, lang)
     return _store(desk, 'bilan', monday.isoformat(), text, data, notes, status)
 
 

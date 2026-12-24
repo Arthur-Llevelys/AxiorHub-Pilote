@@ -183,7 +183,19 @@ class Chargement(Base):
         self.assertTrue(any('feries : source officielle' in x for x in P.valider_metier(m, 'ES')))
         m = self.lire('ES', 'metier.json')
         m['delais_procedure']['regles'] = [{'nom': 'Délai inventé', 'jours': 20}]
-        self.assertTrue(any('un délai exige sa source officielle et son relecteur' in x for x in P.valider_metier(m, 'ES')))
+        self.assertTrue(any('un délai exige sa source officielle' in x for x in P.valider_metier(m, 'ES')))   # jamais de délai sans source
+        m['delais_procedure']['regles'] = [{'nom': 'Délai inventé', 'jours': 20, 'source': 'http://exemple.example.test/', 'relecteur': 'Avocat fictif'}]
+        self.assertTrue(any('un délai exige sa source officielle' in x for x in P.valider_metier(m, 'ES')))   # un relecteur ne remplace pas la source
+        # 5.6.132 (décision du propriétaire) : la relecture par un avocat du pays n'est plus une condition ; la règle est affichée « à vérifier »
+        regle = {'nom': 'Recurso de apelación', 'jours': 20, 'source': 'https://www.boe.es/buscar/act.php?id=BOE-A-2000-323'}
+        m['delais_procedure']['regles'] = [regle]
+        self.assertEqual(P.valider_metier(m, 'ES'), [])
+        self.ecrire('ES', 'metier.json', m)
+        reempreinter(self.racine / 'ES')
+        html = P._detail_html(self.desk, '', 'ES')   # noqa: SLF001
+        self.assertIn('Recurso de apelación', html)
+        self.assertIn('href="%s"' % regle['source'], html)
+        self.assertIn('non relu par un avocat du pays : à vérifier', html)
 
     def test_fonction_francaise_jamais_montree_hors_fr(self):
         m = self.lire('US', 'metier.json')

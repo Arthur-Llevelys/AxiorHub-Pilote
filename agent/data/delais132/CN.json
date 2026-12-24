@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "code": "CN",
+  "nom": "Chine continentale · procédure civile",
+  "edition": "2026-12-23",
+  "statut": "simulation",
+  "sources": [
+    "https://enipc.court.gov.cn/zh-cn/news/view-6231.html"
+  ],
+  "controle": "Vérifier domicile en RPC, nature et appelabilité de l’acte, régimes particuliers et calendrier. Hong Kong, Macao et Taïwan exclus. Consulter le texte chinois.",
+  "regles": [
+    {
+      "id": "jugement",
+      "acte": "Jugement 判决 · partie domiciliée en RPC",
+      "texte": "Loi de procédure civile art. 171",
+      "nombre": 15,
+      "unite": "jours",
+      "depart": "Signification de la décision de première instance"
+    },
+    {
+      "id": "ordonnance",
+      "acte": "Ordonnance 裁定 susceptible d’appel · domicile en RPC",
+      "texte": "Art. 171",
+      "nombre": 10,
+      "unite": "jours",
+      "depart": "Signification de la décision de première instance"
+    },
+    {
+      "id": "etranger",
+      "acte": "Appel · partie sans domicile en RPC",
+      "texte": "Art. 286",
+      "nombre": 30,
+      "unite": "jours",
+      "depart": "Signification de la décision de première instance"
+    }
+  ]
+}

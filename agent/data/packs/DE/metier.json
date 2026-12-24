@@ -2,9 +2,9 @@
  "schema": 1,
  "piece": "metier",
  "code": "DE",
- "version": 2,
- "verifie_le": "2026-12-12",
- "niveau": "cadrage",
+ "version": 3,
+ "verifie_le": "2026-12-24",
+ "niveau": "ouvert",
  "renvois": [],
  "feries": {
   "portee": "Neuf jours fériés protégés dans tous les Länder (seul le 3 octobre est fixé par le droit fédéral) ; les autres fêtes relèvent de chaque Land.",
@@ -62,20 +62,302 @@
     "jour": 26
    }
   ],
-  "note": "Jours fériés propres à un Land : à fournir par un relecteur du pays."
+  "note": "Le jour férié à retenir est celui du Land du tribunal : choisir le Land. Sans Land, seuls les neuf jours communs sont comptés.",
+  "regions": {
+   "BW": {
+    "nom": "Baden-Württemberg",
+    "source": "https://www.landesrecht-bw.de/perma?d=jlr-FeiertGBWrahmen",
+    "regles": [
+     {
+      "nom": "Heilige Drei Könige",
+      "type": "fixe",
+      "mois": 1,
+      "jour": 6
+     },
+     {
+      "nom": "Fronleichnam",
+      "type": "paques",
+      "decalage": 60
+     },
+     {
+      "nom": "Allerheiligen",
+      "type": "fixe",
+      "mois": 11,
+      "jour": 1
+     }
+    ]
+   },
+   "BY": {
+    "nom": "Bayern",
+    "source": "https://www.gesetze-bayern.de/Content/Document/BayFTG-1",
+    "regles": [
+     {
+      "nom": "Heilige Drei Könige",
+      "type": "fixe",
+      "mois": 1,
+      "jour": 6
+     },
+     {
+      "nom": "Fronleichnam",
+      "type": "paques",
+      "decalage": 60
+     },
+     {
+      "nom": "Allerheiligen",
+      "type": "fixe",
+      "mois": 11,
+      "jour": 1
+     }
+    ],
+    "note": "Mariä Himmelfahrt (15 août) dans les communes à majorité catholique et Friedensfest (8 août) à Augsbourg : non comptés, à vérifier selon la commune."
+   },
+   "BE": {
+    "nom": "Berlin",
+    "source": "https://www.berlin.de/sen/inneres/buerger-und-staat/verfassungs-und-verwaltungsrecht/artikel.1435639.php",
+    "regles": [
+     {
+      "nom": "Internationaler Frauentag",
+      "type": "fixe",
+      "mois": 3,
+      "jour": 8
+     }
+    ]
+   },
+   "BB": {
+    "nom": "Brandenburg",
+    "source": "https://bravors.brandenburg.de/gesetze/ftg_2015",
+    "regles": [
+     {
+      "nom": "Reformationstag",
+      "type": "fixe",
+      "mois": 10,
+      "jour": 31
+     }
+    ]
+   },
+   "HB": {
+    "nom": "Bremen",
+    "source": "https://www.transparenz.bremen.de/metainformationen/gesetz-ueber-die-sonn-gedenk-und-feiertage-vom-12-november-1954-296390?asl=bremen203_tpgesetz.c.55340.de&template=20_gp_ifg_meta_detail_d",
+    "regles": [
+     {
+      "nom": "Reformationstag",
+      "type": "fixe",
+      "mois": 10,
+      "jour": 31
+     }
+    ]
+   },
+   "HH": {
+    "nom": "Hamburg",
+    "source": "https://www.landesrecht-hamburg.de/bsha/document/jlr-NNLHH00006CB9NN00000000002",
+    "regles": [
+     {
+      "nom": "Reformationstag",
+      "type": "fixe",
+      "mois": 10,
+      "jour": 31
+     }
+    ]
+   },
+   "HE": {
+    "nom": "Hessen",
+    "source": "https://www.rv.hessenrecht.hessen.de/bshe/document/jlr-NNLHE000051B5",
+    "regles": [
+     {
+      "nom": "Fronleichnam",
+      "type": "paques",
+      "decalage": 60
+     }
+    ]
+   },
+   "MV": {
+    "nom": "Mecklenburg-Vorpommern",
+    "source": "https://www.landesrecht-mv.de/bsmv/document/jlr-NNLMV00007A2FNN00000000003",
+    "regles": [
+     {
+      "nom": "Internationaler Frauentag",
+      "type": "fixe",
+      "mois": 3,
+      "jour": 8
+     },
+     {
+      "nom": "Reformationstag",
+      "type": "fixe",
+      "mois": 10,
+      "jour": 31
+     }
+    ]
+   },
+   "NI": {
+    "nom": "Niedersachsen",
+    "source": "https://www.mi.niedersachsen.de/startseite/themen/allgemeine_angelegenheiten_des_inneren/feiertagsrecht/feiertagsgesetz-61491.html",
+    "regles": [
+     {
+      "nom": "Reformationstag",
+      "type": "fixe",
+      "mois": 10,
+      "jour": 31
+     }
+    ]
+   },
+   "NW": {
+    "nom": "Nordrhein-Westfalen",
+    "source": "https://recht.nrw.de/lrgv/gesetz/01012000-bekanntmachung-der-neufassung-des-gesetzes-ueber-die-sonn-und-feiertage",
+    "regles": [
+     {
+      "nom": "Fronleichnam",
+      "type": "paques",
+      "decalage": 60
+     },
+     {
+      "nom": "Allerheiligen",
+      "type": "fixe",
+      "mois": 11,
+      "jour": 1
+     }
+    ]
+   },
+   "RP": {
+    "nom": "Rheinland-Pfalz",
+    "source": "https://www.landesrecht.rlp.de/bsrp/document/jlr-NNLRP00006125NN00000000004",
+    "regles": [
+     {
+      "nom": "Fronleichnam",
+      "type": "paques",
+      "decalage": 60
+     },
+     {
+      "nom": "Allerheiligen",
+      "type": "fixe",
+      "mois": 11,
+      "jour": 1
+     }
+    ]
+   },
+   "SL": {
+    "nom": "Saarland",
+    "source": "https://recht.saarland.de/bssl/document/jlr-NNLSL0000A2D6",
+    "regles": [
+     {
+      "nom": "Fronleichnam",
+      "type": "paques",
+      "decalage": 60
+     },
+     {
+      "nom": "Mariä Himmelfahrt",
+      "type": "fixe",
+      "mois": 8,
+      "jour": 15
+     },
+     {
+      "nom": "Allerheiligen",
+      "type": "fixe",
+      "mois": 11,
+      "jour": 1
+     }
+    ]
+   },
+   "SN": {
+    "nom": "Sachsen",
+    "source": "https://www.revosax.sachsen.de/vorschrift/3997-Gesetz-ueber-Sonn-und-Feiertage-im-Freistaat-Sachsen",
+    "regles": [
+     {
+      "nom": "Reformationstag",
+      "type": "fixe",
+      "mois": 10,
+      "jour": 31
+     },
+     {
+      "nom": "Buß- und Bettag",
+      "type": "a_partir_du",
+      "mois": 11,
+      "jour": 16,
+      "jour_semaine": 2
+     }
+    ],
+    "note": "Fronleichnam dans certaines régions seulement : non compté, à vérifier. Buß- und Bettag : mercredi entre le 16 et le 22 novembre."
+   },
+   "ST": {
+    "nom": "Sachsen-Anhalt",
+    "source": "https://www.landesrecht.sachsen-anhalt.de/bsst/document/jlr-NNLST0000411CNN00000000003",
+    "regles": [
+     {
+      "nom": "Heilige Drei Könige",
+      "type": "fixe",
+      "mois": 1,
+      "jour": 6
+     },
+     {
+      "nom": "Reformationstag",
+      "type": "fixe",
+      "mois": 10,
+      "jour": 31
+     }
+    ]
+   },
+   "SH": {
+    "nom": "Schleswig-Holstein",
+    "source": "https://www.gesetze-rechtsprechung.sh.juris.de/bssh/document/jlr-NNLSH00003261",
+    "regles": [
+     {
+      "nom": "Reformationstag",
+      "type": "fixe",
+      "mois": 10,
+      "jour": 31
+     }
+    ]
+   },
+   "TH": {
+    "nom": "Thüringen",
+    "source": "https://landesrecht.thueringen.de/bsth/document/jlr-NNLTH00003E03",
+    "regles": [
+     {
+      "nom": "Weltkindertag",
+      "type": "fixe",
+      "mois": 9,
+      "jour": 20
+     },
+     {
+      "nom": "Reformationstag",
+      "type": "fixe",
+      "mois": 10,
+      "jour": 31
+     }
+    ],
+    "note": "Fronleichnam dans certaines communes seulement : non compté, à vérifier."
+   }
+  }
  },
  "taxes": {
   "nom": "Umsatzsteuer",
   "taux_standard": "19",
   "source": "https://www.gesetze-im-internet.de/ustg_1980/__12.html",
-  "note": "Taux normal (§ 12 Abs. 1 UStG). Taux réduits : à fournir par un relecteur du pays."
+  "note": "Taux normal (§ 12 Abs. 1 UStG).",
+  "taux_reduits": [
+   {
+    "taux": "7",
+    "objet": "Opérations énumérées au § 12 Abs. 2 UStG",
+    "source": "https://www.gesetze-im-internet.de/ustg_1980/__12.html"
+   }
+  ]
  },
  "facture": {
   "monnaie": "EUR",
-  "mentions": [],
-  "statut": "à fournir par un relecteur du pays",
+  "mentions": [
+   "vollständiger Name und vollständige Anschrift des leistenden Unternehmers und des Leistungsempfängers",
+   "Steuernummer oder Umsatzsteuer-Identifikationsnummer des leistenden Unternehmers",
+   "Ausstellungsdatum",
+   "fortlaufende Rechnungsnummer",
+   "Menge und Art der gelieferten Gegenstände oder Umfang und Art der sonstigen Leistung",
+   "Zeitpunkt der Lieferung oder sonstigen Leistung",
+   "nach Steuersätzen aufgeschlüsseltes Entgelt und im Voraus vereinbarte Minderungen",
+   "anzuwendender Steuersatz und Steuerbetrag oder Hinweis auf die Steuerbefreiung",
+   "Hinweis auf die Aufbewahrungspflicht in den Fällen des § 14b Abs. 1 Satz 5 UStG",
+   "Angabe „Gutschrift“ bei Ausstellung durch den Leistungsempfänger"
+  ],
+  "statut": "non relu",
   "reference_controle": "https://www.gesetze-im-internet.de/ustg_1980/__14.html",
-  "note": "Mentions obligatoires de la facture : § 14 Abs. 4 UStG, à reprendre par un relecteur du pays."
+  "note": "§ 14 Abs. 4 UStG, lu le 24/12/2026."
  },
  "registres": [
   {
@@ -97,9 +379,10 @@
   "source": "https://european-union.europa.eu/institutions-law-budget/euro/countries-using-euro_en"
  },
  "delais_procedure": {
-  "statut": "à fournir par un relecteur du pays",
+  "statut": "renvoi",
   "regles": [],
-  "note": "Aucun délai de procédure n’est calculé pour ce droit : à fournir par un relecteur du pays, avec sa source."
+  "renvoi": "delais132.calculer",
+  "note": "Délais principaux calculés dans « Délais de procédure », avec le texte lu, la source et la date de lecture. Règles non relues par un avocat du pays : à vérifier."
  },
  "fonctions": {
   "masquees": [
@@ -126,9 +409,7 @@
   "montrees": []
  },
  "a_fournir": [
-  "délais de procédure",
-  "jours fériés des Länder",
-  "mentions de facture",
-  "taux réduits"
+  "relecture par un avocat du pays",
+  "fêtes communales (Bayern, Sachsen, Thüringen)"
  ]
 }

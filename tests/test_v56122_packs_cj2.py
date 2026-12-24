@@ -69,21 +69,21 @@ def _sha(b):
 
 
 class PacksLivres(unittest.TestCase):
-    def test_six_packs_livres_en_v2_conformes_au_registre_de_routage(self):
+    def test_packs_livres_conformes_au_registre_de_routage(self):   # 5.6.132 : huit droits ouverts, nouvelles versions
         registre = R.catalogue()
-        for code in ('FR', 'CA-QC', 'DE', 'ES', 'GB-EAW', 'US'):
+        for code, version in {'FR': 2, 'CA-QC': 2, 'US': 2, 'DE': 3, 'ES': 3, 'GB-EAW': 3, 'BE': 2, 'CH': 2, 'CA-ON': 2, 'CA-FED': 2}.items():
             res = P.charger(code)
             self.assertTrue(res['valide'] and P._complet(res), code)
-            self.assertEqual(res['version'], 2, code)
-            self.assertEqual(registre[code]['version'], 2, code)
+            self.assertEqual(res['version'], version, code)
+            self.assertEqual(registre[code]['version'], version, code)
             self.assertEqual(P.empreinte_piece((P.RACINE / code / 'pack.json').read_bytes()), registre[code]['manifest'], code)
             self.assertTrue(res['pack']['trames'], code)                 # v2 : trames des tâches routées
 
-    def test_pack_finlandais_v1_conforme_au_registre_de_routage(self):   # 5.6.122 (lot FI) : cadrage seulement, non relu
+    def test_pack_finlandais_v2_conforme_au_registre_de_routage(self):   # 5.6.122 (lot FI) ; 5.6.132 : droit ouvert, non relu
         registre = R.catalogue()
         res = P.charger('FI')
         self.assertTrue(res['valide'] and P._complet(res))
-        self.assertEqual((res['version'], registre['FI']['version']), (1, 1))
+        self.assertEqual((res['version'], registre['FI']['version']), (2, 2))
         self.assertEqual(P.empreinte_piece((P.RACINE / 'FI' / 'pack.json').read_bytes()), registre['FI']['manifest'])
         self.assertEqual({t: registre['FI']['tasks'][t]['template_file'] for t in registre['FI']['tasks']},
                          {t: 'trames/%s.txt' % t for t in ('demand', 'nda', 'amendment', 'review', 'research', 'exhibits')})
@@ -117,7 +117,7 @@ class Distribution(unittest.TestCase):
         self.archives = {}
         for code in ('FR', 'DE'):
             a = _archive_du_pack(code)
-            nom = 'axiorhub-%s-v2.zip' % code
+            nom = 'axiorhub-%s-v%d.zip' % (code, P.charger(code)['version'])
             (self.dossier / nom).write_bytes(a)
             self.archives[code] = (nom, a)
         self.ecrire_catalogue()
@@ -129,7 +129,7 @@ class Distribution(unittest.TestCase):
         self.addCleanup(p.stop)
 
     def ecrire_catalogue(self, revision=2026121401, extra=()):
-        packs = [{'code': c, 'version': 2, 'fichier': nom, 'empreinte': _sha(a)} for c, (nom, a) in self.archives.items()] + list(extra)
+        packs = [{'code': c, 'version': P.charger(c)['version'], 'fichier': nom, 'empreinte': _sha(a)} for c, (nom, a) in self.archives.items()] + list(extra)
         corps = json.dumps({'format': 'axiorhub-packs-1', 'revision': revision, 'packs': packs}, ensure_ascii=False).encode('utf-8')
         (self.dossier / 'packs-catalogue.json').write_bytes(corps)
         return corps

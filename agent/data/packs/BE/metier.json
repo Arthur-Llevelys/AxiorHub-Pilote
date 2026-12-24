@@ -1,0 +1,166 @@
+{
+ "schema": 1,
+ "piece": "metier",
+ "code": "BE",
+ "version": 2,
+ "verifie_le": "2026-12-24",
+ "niveau": "ouvert",
+ "renvois": [],
+ "feries": {
+  "portee": "Dix jours fériés légaux (arrêté royal du 18 avril 1974, art. 1er).",
+  "report": "aucun",
+  "source": "https://www.ejustice.just.fgov.be/cgi_loi/change_lg.pl?language=fr&la=F&table_name=loi&cn=1974041802",
+  "regles": [
+   {
+    "nom": "Nouvel an",
+    "type": "fixe",
+    "mois": 1,
+    "jour": 1
+   },
+   {
+    "nom": "Lundi de Pâques",
+    "type": "paques",
+    "decalage": 1
+   },
+   {
+    "nom": "Fête du travail",
+    "type": "fixe",
+    "mois": 5,
+    "jour": 1
+   },
+   {
+    "nom": "Ascension",
+    "type": "paques",
+    "decalage": 39
+   },
+   {
+    "nom": "Lundi de Pentecôte",
+    "type": "paques",
+    "decalage": 50
+   },
+   {
+    "nom": "Fête nationale",
+    "type": "fixe",
+    "mois": 7,
+    "jour": 21
+   },
+   {
+    "nom": "Assomption",
+    "type": "fixe",
+    "mois": 8,
+    "jour": 15
+   },
+   {
+    "nom": "Toussaint",
+    "type": "fixe",
+    "mois": 11,
+    "jour": 1
+   },
+   {
+    "nom": "Armistice",
+    "type": "fixe",
+    "mois": 11,
+    "jour": 11
+   },
+   {
+    "nom": "Noël",
+    "type": "fixe",
+    "mois": 12,
+    "jour": 25
+   }
+  ],
+  "note": "Fêtes des communautés et des régions : non comptées, à vérifier auprès du greffe."
+ },
+ "taxes": {
+  "nom": "TVA",
+  "taux_standard": "21",
+  "source": "https://www.ejustice.just.fgov.be/cgi_loi/article.pl?language=fr&lg_txt=f&type=&sort=&numac_search=2006021362&cn_search=&caller=eli&&view_numac=2006021362fr",
+  "note": "Taux normal (arrêté royal n° 20, art. 1er, modifié par la loi-programme du 27 décembre 2006, art. 52). Tableaux A et B modifiés par l’arrêté royal du 14 février 2026 : vérifier le taux réduit applicable.",
+  "taux_reduits": [
+   {
+    "taux": "6",
+    "objet": "Tableau A de l’arrêté royal n° 20",
+    "source": "https://www.ejustice.just.fgov.be/cgi_loi/article.pl?language=fr&lg_txt=f&type=&sort=&numac_search=2006021362&cn_search=&caller=eli&&view_numac=2006021362fr"
+   },
+   {
+    "taux": "12",
+    "objet": "Tableau B de l’arrêté royal n° 20",
+    "source": "https://www.ejustice.just.fgov.be/cgi_loi/article.pl?language=fr&lg_txt=f&type=&sort=&numac_search=2006021362&cn_search=&caller=eli&&view_numac=2006021362fr"
+   }
+  ]
+ },
+ "facture": {
+  "monnaie": "EUR",
+  "reference_controle": "https://www.ejustice.just.fgov.be/cgi_loi/article.pl?language=fr&lg_txt=f&type=&sort=&numac_search=1992003823&cn_search=&caller=eli&&view_numac=1992003823fr",
+  "note": "Arrêté royal n° 1 du 29 décembre 1992, art. 5, § 1er, lu le 24/12/2026.",
+  "mentions": [
+   "date de délivrance et numéro séquentiel de la facture",
+   "nom ou dénomination sociale, adresse et numéro de TVA du fournisseur ou prestataire",
+   "nom ou dénomination sociale, adresse et, s’il y a lieu, numéro de TVA du cocontractant",
+   "date du fait générateur ou de l’encaissement",
+   "éléments nécessaires pour déterminer l’opération et le taux de la taxe",
+   "base d’imposition par taux, prix unitaire hors taxe et rabais",
+   "taux et montant total de la taxe",
+   "mention « Autoliquidation » lorsque la taxe est due par le cocontractant",
+   "mention « Autofacturation » lorsque le cocontractant établit la facture",
+   "indication de la disposition qui exonère l’opération",
+   "mention « Régime particulier de la franchise de taxe », s’il y a lieu",
+   "référence à la pièce antérieure en cas de rectification"
+  ],
+  "statut": "non relu"
+ },
+ "registres": [
+  {
+   "nom": "Banque-Carrefour des Entreprises (BCE)",
+   "url": "https://kbopub.economie.fgov.be/",
+   "objet": "Numéro d’entreprise et données publiques",
+   "source": "https://economie.fgov.be/fr/themes/entreprises/banque-carrefour-des/services-pour-tous/consultation-et-recherche-de/banque-carrefour-des"
+  },
+  {
+   "nom": "Centrale des bilans (Banque nationale de Belgique)",
+   "url": "https://www.nbb.be/fr/centrale-des-bilans/consulter-des-donnees",
+   "objet": "Comptes annuels publiés",
+   "source": "https://www.nbb.be/fr/centrale-des-bilans/consulter-des-donnees"
+  }
+ ],
+ "monnaie": {
+  "code": "EUR",
+  "symbole": "€",
+  "source": "https://european-union.europa.eu/institutions-law-budget/euro/countries-using-euro_en"
+ },
+ "delais_procedure": {
+  "statut": "renvoi",
+  "regles": [],
+  "renvoi": "delais132.calculer",
+  "note": "Délais principaux calculés dans « Délais de procédure », avec le texte lu, la source et la date de lecture. Règles non relues par un avocat du pays : à vérifier."
+ },
+ "fonctions": {
+  "masquees": [
+   "rpva_ebarreau",
+   "acte_avocat_electronique",
+   "controles_siren_tva",
+   "modeles_metier_fr",
+   "delais_fr",
+   "carpa",
+   "registres_fr",
+   "lre_fr",
+   "efacture_fr",
+   "delais_qc",
+   "taxes_tps_tvq",
+   "fideicommis",
+   "loi25",
+   "registres_qc",
+   "formulaires",
+   "cessions",
+   "corporate",
+   "missions_complexes",
+   "prescriptions"
+  ],
+  "montrees": []
+ },
+ "a_fournir": [
+  "relecture par un avocat du pays",
+  "champ des taux réduits après l’arrêté royal du 14 février 2026",
+  "fêtes des communautés et des régions"
+ ]
+}

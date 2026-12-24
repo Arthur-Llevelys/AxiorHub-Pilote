@@ -1,0 +1,71 @@
+{
+ "schema": 1,
+ "piece": "profil",
+ "code": "BE",
+ "version": 2,
+ "libelles": {
+  "fr": "Droit belge",
+  "en": "Belgian law",
+  "de": "Belgisches Recht",
+  "es": "Derecho belga"
+ },
+ "langues": [
+  "fr"
+ ],
+ "locale": "fr-BE",
+ "fuseau": "Europe/Brussels",
+ "devise": "EUR",
+ "pays": "BE",
+ "donnees_personnelles": "RGPD et droit belge à vérifier",
+ "formats": {
+  "telephone": "—",
+  "code_postal": "—",
+  "date": "AAAA-MM-JJ",
+  "banque": "—"
+ },
+ "sources": [
+  {
+   "nom": "SPF Justice – législation",
+   "url": "https://www.justice.belgium.be/fr/legislation_et_reglementation_belge"
+  },
+  {
+   "nom": "Moniteur belge",
+   "url": "https://www.ejustice.just.fgov.be/"
+  },
+  {
+   "nom": "Juportal",
+   "url": "https://juportal.be/"
+  },
+  {
+   "nom": "EUR-Lex",
+   "url": "https://eur-lex.europa.eu/"
+  }
+ ],
+ "vocabulaire": {
+  "avocat": "avocat",
+  "acte_introductif": "citation ; requête",
+  "ecritures": "conclusions"
+ },
+ "institutions": [
+  {
+   "nom": "Justice de paix",
+   "role": "juridiction civile de proximité"
+  },
+  {
+   "nom": "Tribunal de première instance",
+   "role": "juridiction civile de droit commun"
+  },
+  {
+   "nom": "Tribunal de l’entreprise",
+   "role": "litiges entre entreprises"
+  },
+  {
+   "nom": "Cour d’appel",
+   "role": "appel"
+  },
+  {
+   "nom": "Cour de cassation",
+   "role": "contrôle de cassation"
+  }
+ ]
+}

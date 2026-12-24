@@ -51,7 +51,7 @@ MESURES = """() => {
   const fcp = performance.getEntriesByName('first-contentful-paint')[0];
   const racine = document.querySelector('#c530');
   const visible = n => { const r = n.getBoundingClientRect(), cs = getComputedStyle(n);
-    return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth && cs.visibility !== 'hidden' && !n.closest('[hidden]'); };
+    return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth && cs.visibility !== 'hidden' && !n.closest('[hidden]') && (!n.checkVisibility || n.checkVisibility()) && !n.closest('[data-jour132], .u121-surveiller'); };
   const cliquables = [...racine.querySelectorAll('a[href], button, summary, input:not([type=hidden]), select, textarea, [tabindex]:not([tabindex="-1"])')].filter(visible);
   return {presentation: racine.dataset.u121Presentation, ttfb: Math.round(nav.responseStart || 0), html: Math.round(nav.responseEnd || 0),
     dcl: Math.round(nav.domContentLoadedEventEnd || 0), fcp: fcp ? Math.round(fcp.startTime) : null, cls: window.__u121cls || 0,

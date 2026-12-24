@@ -14,7 +14,7 @@ ID = r'[A-Za-z0-9_.-]{1,80}'
 # (motif de route, rôle minimal) : tout ce qui n'est pas ici est refusé en écriture
 ECRITURES = tuple((re.compile('^' + motif.replace('{}', ID) + '$'), droit) for motif, droit in (
     (r'dossiers/{}/assertions', ''), (r'dossiers/{}/sources/importer', ''), (r'dossiers/{}/sources/{}/qualifier', ''), (r'dossiers/{}/sources/{}/extraire', ''), (r'dossiers/{}/sources/{}/retirer', 'valider'),
-    (r'dossiers/{}/rapprochements/proposer', ''), (r'dossiers/{}/rapprochements/{}/decider', 'valider'), (r'dossiers/{}/parties/{}/role', ''),
+    (r'dossiers/{}/validation-groupee', 'valider'), (r'dossiers/{}/validation-groupee/{}/annuler', 'valider'), (r'dossiers/{}/rapprochements/proposer', ''), (r'dossiers/{}/rapprochements/{}/decider', 'valider'), (r'dossiers/{}/parties/{}/role', ''),
     (r'assertions/{}/validation', 'valider'), (r'assertions/{}/relation', ''),
     (r'missions', ''), (r'missions/{}/reprendre', ''), (r'missions/{}/annuler', ''), (r'missions/{}/actualiser', ''), (r'missions/{}/reponses', 'valider'), (r'missions/{}/vers-livrable', ''), (r'missions/propositions/{}/resoudre', 'valider'), (r'missions/propositions/{}/decider', 'valider'), (r'missions/{}/reporter', 'valider'),
     (r'playbooks', 'valider_modele'), (r'playbooks/{}/publier', 'valider_modele'), (r'playbooks/{}/version', 'valider_modele'), (r'playbooks/{}/regle', 'valider_modele'), (r'playbooks/{}/retirer-regle', 'valider_modele'), (r'playbooks/{}/proposer-regle', ''), (r'playbooks/propositions/{}/decider', 'valider_modele'),
@@ -22,7 +22,7 @@ ECRITURES = tuple((re.compile('^' + motif.replace('{}', ID) + '$'), droit) for m
 ROLES_DROITS = {'valider': ('administrateur', 'avocat'), 'valider_modele': ('administrateur', 'avocat')}
 STATUS = {'version_perimee': '409 Conflict', 'cle_idempotence_deja_utilisee': '409 Conflict', 'requete_reutilisee_avec_autres_donnees': '409 Conflict', 'element_remplace': '409 Conflict', 'proposition_deja_traitee': '409 Conflict', 'rapprochement_deja_traite': '409 Conflict', 'mission_sans_question': '409 Conflict', 'playbook_deja_publie': '409 Conflict', 'playbook_fige': '409 Conflict', 'evenement_deja_declare': '409 Conflict', 'mission_non_reprenante': '409 Conflict', 'conflit_edition_concurrente': '409 Conflict',
           'dossier_reserve': '403 Forbidden', 'role_insuffisant': '403 Forbidden', 'validation_avocat_requise': '403 Forbidden', 'element_absent': '404 Not Found', 'dossier_absent': '404 Not Found', 'version_source_absente': '404 Not Found', 'mission_absente': '404 Not Found', 'playbook_absent': '404 Not Found', 'accord_absent': '404 Not Found', 'route_inconnue': '404 Not Found', 'obligation_absente': '404 Not Found', 'occurrence_absente': '404 Not Found'}
-MESSAGES = {'version_perimee': 'Cet élément a changé depuis votre affichage : rechargez la page ; rien n’a été écrasé.', 'cle_idempotence_absente': 'Requête incomplète : rechargez la page et recommencez.', 'cle_idempotence_deja_utilisee': 'Cette demande a déjà servi pour une autre action : rechargez la page.',
+MESSAGES = {'selection_groupee_invalide': 'Cochez de 1 à 100 lignes.', 'groupe_absent': 'Cette validation groupée n’existe plus.', 'modele_local_requis': 'Aucune IA locale disponible pour cette lecture.', 'version_perimee': 'Cet élément a changé depuis votre affichage : rechargez la page ; rien n’a été écrasé.', 'cle_idempotence_absente': 'Requête incomplète : rechargez la page et recommencez.', 'cle_idempotence_deja_utilisee': 'Cette demande a déjà servi pour une autre action : rechargez la page.',
             'dossier_reserve': 'Ce dossier est réservé.', 'validation_avocat_requise': 'Cette décision revient à un avocat.', 'passage_a_relire': 'Relisez le passage dans sa source avant de valider : les mêmes mots ne prouvent pas que la source soutient l’affirmation.', 'pagination_word_refusee': 'Un Word n’a pas de pagination stable : indiquez un paragraphe ou un signet, ou appuyez-vous sur un PDF figé.',
             'source_a_rattacher': 'Cet élément repris n’a pas de version de source : rattachez-la avant de le valider.', 'preuve_signature_requise': 'Indiquez la preuve du prestataire de signature, ou attestez vous-même de la signature. Le nom du fichier ne suffit pas.', 'attestation_explicite_requise': 'L’attestation de l’avocat doit être cochée expressément.',
             'playbook_fige': 'Une version publiée est figée : créez une nouvelle version.', 'playbook_sans_regle': 'Ajoutez au moins une règle avant de publier.', 'playbook_deja_publie': 'Cette version est déjà publiée : rechargez la page.', 'proposition_deja_traitee': 'Cette proposition a déjà été traitée : rechargez la page.',
@@ -165,6 +165,13 @@ def _ecriture(desk, parts, data, owner, role, hidden, env):
     if tete == 'dossiers':
         mid = parts[1]
         A.acces(desk, mid, owner, role)
+        if parts[2] == 'validation-groupee':   # 5.6.132 (lot FI)
+            from . import fiches132
+            if len(parts) == 5:
+                out = fiches132.annuler_groupe(desk, mid, parts[3], owner, role)
+                return _out({**out, 'message': 'Validation annulée : %d ligne(s) de nouveau à confirmer%s.' % (out['remis'], (', %d changée(s) depuis et gardée(s)' % out['gardes']) if out['gardes'] else '')})
+            out = fiches132.valider_groupe(desk, mid, data, owner, role)
+            return _out({**out, 'message': '%d ligne(s) validée(s)%s.' % (out['valides'], (', %d changée(s) depuis l’affichage et laissée(s)' % out['laisses']) if out['laisses'] else '')})
         if parts[2] == 'assertions':
             return _out(A.ajouter(desk, mid, data, owner, role))
         if parts[2] == 'parties':

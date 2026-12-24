@@ -2,7 +2,7 @@
  "schema": 1,
  "piece": "pack",
  "code": "ES",
- "version": 2,
+ "version": 3,
  "libelles": {
   "fr": "Droit espagnol",
   "en": "Spanish law",
@@ -10,11 +10,11 @@
   "es": "Derecho español"
  },
  "langue": "es",
- "niveau": "cadrage",
+ "niveau": "ouvert",
  "relecture": {
   "statut": "non relu"
  },
- "description": "Cadrage seulement : assistance générale, aucun module vérifié pour ce droit. Délais de procédure à fournir par un relecteur du pays.",
+ "description": "Règles tirées des textes officiels, non relues par un avocat du pays : à vérifier. Jours fériés, taxes, mentions de facture, registres et délais principaux, chacun avec sa source.",
  "renvois_trames": [
   "es_cuestionario_encargo",
   "es_nota_consulta",
@@ -65,10 +65,10 @@
   }
  },
  "empreintes": {
-  "cadrage.json": "sha256:751ec0765845b8e49e87b85a316b82ebdad49f3f1536d5567d59f1edda358aac",
-  "metier.json": "sha256:65f7402b4c69e500a67dc3fa04ae08badf5879a0991137c1ef7c2927b9fd23f3",
-  "playbook.json": "sha256:d7b517d504c55f46cbe81d8d9f13da053716ac906d137a9556ac87afad02c883",
-  "profil.json": "sha256:31e3ae6a63115e2e126076dc584694d0ab2a181936f47fc56eafb8bc8696020a",
+  "cadrage.json": "sha256:f503ea8a6b77f62f1c0f7960405eae03e7b7464fcf8864e5a95b1d9502f4ec2c",
+  "metier.json": "sha256:89be4a3d59f41186d02fb713c568ee6678a3b64d93f67f5ce8566558beed8b75",
+  "playbook.json": "sha256:bbd99b0a4df44b8b30dbf8d8a03aa0c5a87e87b5a15a35fb2397c7ba5f9dd387",
+  "profil.json": "sha256:f6c1d8eaed30b10f5c65d602f095a880379ac59d3c22ede16b7029f85f810213",
   "trames/amendment.txt": "sha256:d5c50b848ec50902adf0d156319ec2dfb776ed132fca5126b2ad9be7143cf9ba",
   "trames/carta-cliente.txt": "sha256:2bb3f55a72ca482fb3c605b79c8544f040ded76e5486e1dca0cf8085c2e1ed10",
   "trames/demand.txt": "sha256:abbaa32b610b9e2367f8b3ce6a62579262d1086006c2efe2e98c6baa1020dc4a",

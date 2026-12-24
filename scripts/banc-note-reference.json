@@ -1,7 +1,7 @@
 {
  "reference-du-jeu": {
   "format": "axiorhub-banc-note-resultat/1",
-  "version": "5.6.131",
+  "version": "5.6.132",
   "modele": "reference-du-jeu",
   "local": true,
   "moyenne": 20.0,

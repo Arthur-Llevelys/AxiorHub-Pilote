@@ -9,7 +9,8 @@ playbook. Ce guide s'adresse à qui veut corriger ou compléter un pack (avocat,
 - Chaque taux, jour férié, registre ou référence est **vérifié sur une source officielle** (journal officiel, site d'un ministère, d'une
   administration fiscale, d'un registre public) et cette source est **écrite dans le fichier** (`source`, adresse `https://`).
 - Ce qui n'est pas vérifié reste **vide** et figure dans `a_fournir`. Les délais de procédure d'un droit « cadrage seulement » sont vides
-  et annoncés « à fournir par un relecteur du pays ».
+  et annoncés « à fournir par un relecteur du pays » ; ceux d'un droit « ouvert » renvoient au calculateur (`agent/delais132.py`,
+  `agent/data/delais132/<CODE>.json` : texte lu, source officielle, date de lecture).
 - Aucune trame ne cite un article que personne n'a vérifié. Aucune pièce n'est déclarée « relue » sans relecteur nommé.
 
 ## 2. Emplacement et structure
@@ -25,7 +26,7 @@ agent/data/packs/<DOSSIER>/
   trames/*.txt     trames au format de la bibliothèque des modèles
 ```
 
-Dossiers livrés : `FR`, `CA-QC`, `DE`, `ES`, `GB-EAW`, `US`, `FI` (5.6.122, cadrage seulement, v1). Le code de droit `UK-EAW` (bibliothèque des modèles, `juridiction56120`)
+Dossiers livrés : `FR`, `CA-QC`, `US`, et les huit droits ouverts depuis la 5.6.132 : `BE`, `CH`, `DE`, `ES`, `FI`, `GB-EAW`, `CA-ON`, `CA-FED`. Le code de droit `UK-EAW` (bibliothèque des modèles, `juridiction56120`)
 correspond au dossier `GB-EAW` (`packs56121.dossier_du_code`).
 
 Toute pièce JSON commence par le même en-tête : `"schema": 1`, `"piece"` (« pack », « metier », « playbook », « profil », « cadrage »),
@@ -43,7 +44,7 @@ est écarté et le logiciel applique un repli prudent (fonctions françaises mas
 |---|---|
 | `libelles` | `fr` obligatoire ; `en`, `de`, `es` |
 | `langue` | langue d'usage (`de`, `es`, `en`, `fr`) |
-| `niveau` | `modules` (modules métier vérifiés : FR, CA-QC) ou `cadrage` (assistance générale, aucun module vérifié) |
+| `niveau` | `modules` (modules métier vérifiés : FR, CA-QC), `ouvert` (5.6.132 : règles tirées des textes officiels, non relues par un avocat du pays ; rien n'est bloqué, la mention « à vérifier » reste visible) ou `cadrage` (assistance générale, aucun module vérifié) |
 | `relecture` | `{"statut": "non relu"}` par défaut ; `{"statut": "relu", "par": "…", "le": "AAAA-MM-JJ", "pieces": [...]}` seulement avec un relecteur réel |
 | `empreintes` | `{"metier.json": "sha256:…", …}` pour chaque pièce présente (sauf `pack.json` et `pack.sig`) |
 | `trames` | `{"trames/x.txt": {"titre", "langue", "nature", "statut_relecture"}}` ; nature : `acte_juridique`, `acte_procedure`, `consultation`, `correspondance`, `note_interne` |
@@ -53,12 +54,12 @@ est écarté et le logiciel applique un repli prudent (fonctions françaises mas
 ### metier.json
 | Clé | Contenu |
 |---|---|
-| `feries` | `regles` : `{"type": "fixe", "mois", "jour"}`, `{"type": "paques", "decalage"}` (jours après Pâques), `{"type": "rang", "mois", "jour_semaine" (0 = lundi), "rang" (1 à 4, -1 = dernier)}`, `{"type": "a_partir_du", "mois", "jour", "jour_semaine"}` (premier jour de la semaine donné à partir de cette date : Saint-Jean et Toussaint finlandaises) ; `report` : `aucun`, `us_federal` (samedi → vendredi, dimanche → lundi), `jour_ouvre_suivant` (week-end → prochain jour de semaine libre), `lundi_si_dimanche_selon_communaute` (à vérifier) ; `source` obligatoire dès qu'une règle est donnée. FR et CA-QC : `renvoi` vers `deadlines450.holidays` ou `delais_qc56120.feries` |
-| `taxes` | `taux_standard` (chaîne, vide si non vérifié), `nom`, `source` obligatoire pour un taux |
-| `facture` | `monnaie`, `mentions` (seulement après relecture, statut `relu`), `reference_controle` (texte officiel), `statut` |
+| `feries` | `regles` : `{"type": "fixe", "mois", "jour"}`, `{"type": "paques", "decalage"}` (jours après Pâques), `{"type": "rang", "mois", "jour_semaine" (0 = lundi), "rang" (1 à 4, -1 = dernier)}`, `{"type": "a_partir_du", "mois", "jour", "jour_semaine"}` (premier jour de la semaine donné à partir de cette date : Saint-Jean et Toussaint finlandaises) ; `report` : `aucun`, `us_federal` (samedi → vendredi, dimanche → lundi), `jour_ouvre_suivant` (week-end → prochain jour de semaine libre), `lundi_si_dimanche_selon_communaute` (à vérifier) ; `source` obligatoire dès qu'une règle est donnée ; `regions` : jours propres à un Land, un canton, une communauté (`nom`, `source`, `regles`, `note`). FR et CA-QC : `renvoi` vers `deadlines450.holidays` ou `delais_qc56120.feries` |
+| `taxes` | `taux_standard` (chaîne, vide si non vérifié), `nom`, `source` obligatoire pour un taux ; `taux_reduits` : `taux`, `objet`, `source` |
+| `facture` | `monnaie`, `mentions` (lues dans le texte officiel ; la relecture est une mention, pas une condition), `reference_controle` (texte officiel, obligatoire avec des mentions), `statut` |
 | `registres` | liens guidés : `nom`, `url`, `objet`, `source` |
 | `monnaie` | `code` ISO 4217, `symbole`, `source` |
-| `delais_procedure` | `regles` vides et `statut` « à fournir par un relecteur du pays » ; un délai exige `source` et `relu_par` |
+| `delais_procedure` | `regles` vides et `statut` « à fournir par un relecteur du pays », ou `statut` « renvoi » (calculateur 5.6.132) ; un délai exige toujours sa `source` officielle ; le `relecteur` est facultatif et, sans lui, la règle est affichée « à vérifier » |
 | `fonctions` | `masquees` et `montrees` : identifiants de « Toutes les fonctions » ou fonctions logiques (`packs56121.LOGIQUES`). Une fonction propre au droit français ne peut être montrée hors du droit français |
 | `renvois` | FR et CA-QC : modules existants (`module`, `fonction`, `libelle`) au lieu de recopier leurs données |
 | `a_fournir` | ce qu'un relecteur du pays doit encore apporter |
@@ -100,10 +101,10 @@ Un pack nouveau ou mis à jour se distribue en archive ZIP (pièces à la racine
    Augmenter `revision` du catalogue à chaque publication (un catalogue plus ancien est refusé par les cabinets) ; ne jamais modifier un
    fichier après sa signature.
 
-Les six packs intégrés au logiciel (FR, CA-QC, DE, ES, GB-EAW, US) sont livrés en v2 depuis la 5.6.122 ; le pack finlandais (FI) est livré en v1 (cadrage seulement) (trames des tâches routées et
-sources du profil ajoutées ; empreintes conformes au registre de routage) ; ils restent « non relus » tant que la relecture du § 8
-n'est pas faite. Les quinze autres (BE, CH, CA-FED et les provinces et territoires hors Québec) ne sont distribués que par le catalogue
-signé, une fois publiés.
+Packs intégrés au logiciel depuis la 5.6.132 : FR, CA-QC et US en v2 ; DE, ES et GB-EAW en v3 ; FI, BE, CH, CA-ON et CA-FED en v2 (empreintes
+conformes au registre de routage). Ils restent « non relus » tant que la relecture du § 8 n'est pas faite, et l'écran le dit. Les onze autres
+(provinces et territoires du Canada hors Québec et Ontario) ne sont distribués que par le catalogue signé, une fois publiés. Les archives du
+catalogue antérieures à la 5.6.132 pour BE, CH, CA-ON, CA-FED, DE, ES, GB-EAW et FI sont à refaire et à signer de nouveau avant publication.
 
 ## 6. Adaptation par le cabinet
 
@@ -115,7 +116,7 @@ cadrage se règlent dans Paramètres › IA › « Cadrage de l'IA (avancé) ».
 ## 7. Banc d'essai
 
 `python scripts/banc-packs.py` (aucun réseau) vérifie chaque pack : validité, empreintes, fonctions françaises masquées hors FR, devise et
-formats, sources officielles, délais vides hors FR et CA-QC, aucune pièce vide prétendue relue, jours fériés recalculés et comparés aux
+formats, sources officielles, délais vides (ou renvoi au calculateur) hors FR et CA-QC, aucune pièce vide prétendue relue, jours fériés recalculés et comparés aux
 listes publiées, renvois ; puis des dossiers fictifs par pays (DURAND, MARTIN, KERVILAC, ZORVAL). Code de retour 1 en cas d'écart ;
 `--strict` compte aussi une pièce du lot CJ sans empreinte.
 

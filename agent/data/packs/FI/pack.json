@@ -2,7 +2,7 @@
  "schema": 1,
  "piece": "pack",
  "code": "FI",
- "version": 1,
+ "version": 2,
  "libelles": {
   "fr": "Droit finlandais",
   "en": "Finnish law",
@@ -12,11 +12,11 @@
   "sv": "Finsk rätt"
  },
  "langue": "fi",
- "niveau": "cadrage",
+ "niveau": "ouvert",
  "relecture": {
   "statut": "non relu"
  },
- "description": "Cadrage seulement : assistance générale, aucun module vérifié pour ce droit. Délais de procédure à fournir par un relecteur du pays.",
+ "description": "Règles tirées des textes officiels, non relues par un avocat du pays : à vérifier. Jours fériés, taxes, mentions de facture, registres et délais principaux, chacun avec sa source.",
  "renvois_trames": [],
  "trames": {
   "trames/asiakaskirje.txt": {
@@ -63,10 +63,10 @@
   }
  },
  "empreintes": {
-  "cadrage.json": "sha256:2c138879e3f6d69fa8d876d07b7d75a6a0144c3b972859ef743611151f08ce4e",
-  "metier.json": "sha256:f51cb28a1aa377e079fc11dc681bb2ee664a0185c73803db019fcecea2e5e9aa",
-  "playbook.json": "sha256:6b40187e7c1cbf353ebc9da607acaecc543e2b8c97965e446b5738bd21692ea1",
-  "profil.json": "sha256:1f3f0827b0f27578414acf0d9471d7f6491ba110698aea43ef508bef9edc3a57",
+  "cadrage.json": "sha256:9db709ba9c7ed61a523a4ae4029b67d17796097ea5774d023c6efb3c0e651f98",
+  "metier.json": "sha256:fd16d8ee692e9b517cdc2f605f1337d5826a1c5a084ccc37f98da7cea4ba51e3",
+  "playbook.json": "sha256:7b9acc8f6ffb2f1f84250ac4c77eb8b6d59fa4d0fbd76c5dd8dbb59c613207f0",
+  "profil.json": "sha256:f5a90ad6799bdb2c336ef7ca30e8149bb174e386e3ce27b4728113add79d1654",
   "trames/amendment.txt": "sha256:02cbb01181ffc182a1ee6840b99b82e333d7d29aa878d9e71c88c60b62a63a9a",
   "trames/asiakaskirje.txt": "sha256:1dfc99dc7926b24abd89c3a1e4c7e9a52e4f9d2d9446088c1d6b13800833f982",
   "trames/demand.txt": "sha256:948bb071204d2b6780f5d0ab655f360029381ac7528f9e764c9af1ad0ff876fe",

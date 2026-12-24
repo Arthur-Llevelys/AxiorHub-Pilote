@@ -2329,7 +2329,7 @@ import parcours_p121qb   # noqa: E402 — 5.6.121 (lots QB et MC) : dossier qué
 PARCOURS = PARCOURS + parcours_p121qb.PARCOURS
 import parcours_p121qa   # noqa: E402 — 5.6.121 (lots QA et CJ) : Québec — préréglage proposé selon le droit, aucune bascule sans confirmation, premier écran québécois (P121qa) ; cadrage de l'IA (avancé) — couches, brouillon, essai à blanc, activation, retour à l'origine (P121cj)
 PARCOURS = PARCOURS + parcours_p121qa.PARCOURS
-import parcours_p121pk   # noqa: E402 — 5.6.121 (lot PK) : packs de droit — liste des six droits, pack allemand « cadrage seulement », version du cabinet enregistrée, comparée, origine rétablie (1920, 390 px)
+import parcours_p121pk   # noqa: E402 — 5.6.121 (lot PK) : packs de droit — liste des onze droits, pack allemand « à vérifier », version du cabinet enregistrée, comparée, origine rétablie (1920, 390 px)
 PARCOURS = PARCOURS + parcours_p121pk.PARCOURS
 import parcours_p121pe   # noqa: E402 — 5.6.121 (lot PE) : présentable à des avocats étrangers — droit allemand en allemand, droit anglais en anglais : bandeau « cadrage seulement », dossier fictif neutre, Aujourd'hui, Paramètres › Droit applicable, onglet Juridiction sans institution française
 PARCOURS = PARCOURS + parcours_p121pe.PARCOURS
@@ -2399,6 +2399,8 @@ import parcours_p128p   # noqa: E402 — 5.6.128 (P3) : grille de preuve de la S
 PARCOURS = PARCOURS + parcours_p128p.PARCOURS
 import parcours_p130   # noqa: E402 — 5.6.130 : « Mon IA entraînée sur mes données » (cinq étapes, dossier relu, mise en service)
 PARCOURS = PARCOURS + parcours_p130.PARCOURS
+import parcours_p132   # noqa: E402 — 5.6.132 : six étapes de configuration, validation groupée d’un dossier
+PARCOURS = PARCOURS + parcours_p132.PARCOURS
 import parcours_p118u   # noqa: E402 — 5.6.118 (lot L, L1 à L4) : bout en bout — pagination annulée, dix courriels sans quitter le lecteur, IA en pause et reprise sans perte, réseau coupé après une écriture, accès révoqué, tailles (1920, 1024 × 576, 390 px) ; en dernier
 PARCOURS = PARCOURS + parcours_p118u.PARCOURS
 

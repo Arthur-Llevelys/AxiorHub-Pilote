@@ -757,7 +757,7 @@ def settings_html(desk, prefix, owner, role):
     entete = ('<p class="b53-note">%s</p><p class="b53-note">Un taux de 0 %% ne vaut jamais franchise : le régime est choisi ici et justifié. Ces réglages relèvent '
               'du droit « Réglages ».</p>') % e(fact.emission_obligation(ent)) if not pack else (
         '<p class="b53-note" data-fp121-reglages>%s : la taxe proposée vient du pack de droit et reste à vérifier. Ces réglages relèvent du droit « Réglages ».</p>'
-        % e(fpack.REGIME_LIBELLE))
+        % e(fpack.regime_libelle(fpack.droit(desk))))
     return _fin_reglages(desk, role, ('<section class="b53-section" id="b55-cabinet"><h2>Cabinet émetteur et fiscalité</h2>%s%s</section><section class="b53-section"><h2>Honoraires (moteur Honorium)</h2><p class="b53-note">'
             'Coût de revient : %s €/h ; taux cible : %s €/h (majoration sur le coût, pas une marge sur le chiffre d’affaires).</p>%s'
             # 5.6.109 (lot D, F05) : le catalogue de prestations et ses barèmes se règlent à un seul endroit (Paramètres › Cabinet)

@@ -128,9 +128,16 @@ PUBLIC_URLS = ('github.com/' + 'Arthur-Lle' + 'velys/AxiorHub-Pilote',
                '101706410+Arthur-Lle' + 'velys@users.noreply.github.com')   # 5.6.18 : adresse d'attribution publique (commits, paquet Debian)
 
 
+# 5.6.132 : empreinte SHA-256 d'une pièce de pack (64 chiffres hexadécimaux exactement) : une suite de dix chiffres y est un hasard, pas un numéro.
+EMPREINTE = re.compile(r'"sha256:[0-9a-f]{64}"')
+# 5.6.132 : page officielle suisse (registre IDE) dont l'adresse contient « /home/ » : une adresse web publique, pas un chemin de serveur.
+PAGES_PUBLIQUES = ('https://www.bfs.admin.ch/bfs/fr/home/registres/',)
+
+
 def scan_text(rel, text, deny=None):
-    for url in PUBLIC_URLS:
+    for url in PUBLIC_URLS + PAGES_PUBLIQUES:
         text = text.replace(url, '')
+    text = EMPREINTE.sub('""', text)
     found = []
     if AUTHOR.search(text) and rel not in AUTHOR_FILES:
         found.append("nom de l'auteur hors des fichiers d'attribution")

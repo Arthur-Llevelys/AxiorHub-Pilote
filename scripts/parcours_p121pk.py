@@ -1,7 +1,7 @@
 """5.6.121 (lot PK) : parcours P121pk du banc ``scripts/parcours-navigateur.py`` (vrai navigateur, données fictives, aucun service réel).
 
-- **P121pk** : page « Packs de droit » (administrateur) : six droits listés avec version, relecture « Non relu », pièces valides ; détail du
-  pack allemand (« Cadrage seulement », délais « à fournir par un relecteur du pays ») ; pièce metier.json : version du cabinet enregistrée
+- **P121pk** : page « Packs de droit » (administrateur) : onze droits listés avec version, relecture « Non relu », pièces valides ; détail du
+  pack allemand (règles tirées des textes officiels, « à vérifier ») ; pièce metier.json : version du cabinet enregistrée
   depuis la page (ajout fictif à « à fournir »), état « Adaptée par le cabinet », comparaison avec l'origine, puis « Rétablir l'origine » ;
   section « Importer un pack signé » sans import en attente ; 1920 et 390 px sans défilement horizontal. Aucun appel au catalogue signé.
 """
@@ -53,15 +53,15 @@ def p121pk_packs_de_droit(banc, s):
     page = p.locator('[data-pk121-page]')
     texte = page.inner_text()
     for morceau in ('Packs de droit', 'Droit allemand', 'Droit espagnol', 'Droit anglais (Angleterre et pays de Galles)', 'Droit des États-Unis',
-                    'Droit québécois et canadien (fédéral)', 'Droit français', 'Non relu', 'Importer un pack signé', 'Aucun import en attente.'):
+                    'Droit québécois et canadien (fédéral)', 'Droit français', 'Droit belge', 'Droit suisse', 'Non relu', 'Importer un pack signé', 'Aucun import en attente.'):
         verifier(morceau.lower() in texte.lower(), '« %s » absent de la page : %r' % (morceau, texte[:800]))   # en-têtes de tableau en capitales (feuille commune)
-    verifier(p.locator('tr[data-pk121-code]').count() == 7, 'sept packs attendus (5.6.122 : FI)')
+    verifier(p.locator('tr[data-pk121-code]').count() == 11, 'onze packs attendus (5.6.132 : BE, CH, CA-ON, CA-FED)')
     _sans_defilement(p, 'liste (1920 × 1080)')
     s.capture(sortie / 'P121pk-liste-1920.png')
     p.click('tr[data-pk121-code="DE"] a')
     _attendre(lambda: p.locator('[data-pk121-detail="DE"]').count(), 'détail du pack allemand')
     texte = p.locator('[data-pk121-detail="DE"]').inner_text()
-    for morceau in ('Cadrage seulement', 'à fournir par un relecteur du pays', 'metier.json', 'trames/mandantenschreiben.txt', 'Origine'):
+    for morceau in ('Règles tirées des textes officiels, non relues par un avocat du pays : à vérifier', 'Délais de procédure', 'metier.json', 'trames/mandantenschreiben.txt', 'Origine'):
         verifier(morceau.lower() in texte.lower(), '« %s » absent du détail : %r' % (morceau, texte[:800]))
     p.click('tr[data-pk121-piece="metier.json"] a:has-text("Voir")')
     piece = p.locator('.pk121-piece')
@@ -88,5 +88,5 @@ def p121pk_packs_de_droit(banc, s):
     s.propre('Packs de droit : liste, détail, adaptation, comparaison, retour à l’origine (1920, 390 px)')
 
 
-PARCOURS = (('P121pk', 'Packs de droit : six droits (version, relecture, pièces), pack allemand « cadrage seulement », version du cabinet de metier.json '
+PARCOURS = (('P121pk', 'Packs de droit : onze droits (version, relecture, pièces), pack allemand ouvert et marqué « à vérifier », version du cabinet de metier.json '
                        'enregistrée, comparée puis origine rétablie ; import signé sans attente (1920, 390 px)', p121pk_packs_de_droit),)

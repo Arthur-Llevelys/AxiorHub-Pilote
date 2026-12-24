@@ -1,0 +1,9 @@
+# Research memorandum as of two dates – Ontario
+Draft for review
+
+Issue: {{issue}}. Material facts and record references: {{facts}}. Relevant event and filing dates: {{dates}}.
+
+For each date record the enactment, section, commencement, amendment, source URL and pinpoint. {{versions}}
+Transitional provision: {{transition}}.
+
+Controlling and persuasive cases, adverse authority and subsequent treatment: {{cases}}. Advice, assumptions and unresolved issues: {{advice}}.

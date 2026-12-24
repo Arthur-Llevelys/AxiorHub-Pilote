@@ -1,6 +1,6 @@
 """5.6.122 (lot CJ7, cahier joint § 43 « Campagne à exécuter ») : les lignes de la campagne jouables sans installation réelle.
 
-- Intégration : deux cabinets ; un pack FR plus récent accepté dans un seul ; un pack CH (fictif, construit ici à partir d'une copie du
+- Intégration : deux cabinets ; un pack FR plus récent accepté dans un seul ; un pack CA-AB (fictif, construit ici à partir d'une copie du
   pack DE) installé puis mis à jour ; aucune contamination entre cabinets ; choix exprès du droit d'un dossier préservé ; changements
   présentés avant l'accord, rien d'appliqué avant lui.
 - Contentieux, Contrats, Exploitation IA : voir chaque classe.
@@ -50,15 +50,13 @@ def tearDownModule():
     _p.stop()
 
 
-def en_ch(fichiers):
-    """Pack CH fictif : copie du pack DE dont chaque pièce JSON porte le code CH."""
+def en_ab(fichiers):
+    """Pack de l’Alberta fictif (droit à télécharger, 5.6.132 : la Suisse est livrée) : copie du pack de l’Ontario sous le code CA-AB."""
     for nom, brut in list(fichiers.items()):
         if nom.endswith('.json'):
             doc = json.loads(brut)
-            if doc.get('code') == 'DE':
-                doc['code'] = 'CH'
-            if doc.get('pays') == 'DE':
-                doc['pays'] = 'CH'
+            if doc.get('code') == 'CA-ON':
+                doc['code'] = 'CA-AB'
             fichiers[nom] = json.dumps(doc, ensure_ascii=False, indent=1).encode('utf-8')
 
 
@@ -135,35 +133,35 @@ class Integration(DeuxCabinets):
         apres = J.etat_dossier(self.a, 'DOS-001')
         self.assertEqual((apres['droit'], apres['version']), (avant_dossier['droit'], avant_dossier['version']))
 
-    def test_pack_ch_installe_puis_mis_a_jour_dans_un_seul_cabinet(self):
+    def test_pack_alberta_installe_puis_mis_a_jour_dans_un_seul_cabinet(self):
         from agent import cadrage56121 as C
-        self.assertFalse(J.disponible(self.a, 'CH'))
-        brut = archive(self.racine / 'DE', en_ch)
+        self.assertFalse(J.disponible(self.a, 'CA-AB'))
+        brut = archive(self.racine / 'CA-ON', en_ab)
         prop = self.proposer(self.a, brut)
         self.assertTrue(all(r['changement'] == 'nouvelle' for r in prop['resume']), prop['resume'])
-        self.assertFalse(J.disponible(self.a, 'CH'))                                  # proposé seulement
+        self.assertFalse(J.disponible(self.a, 'CA-AB'))                                  # proposé seulement
         P.decider_import(self.a, ADMIN, prop['id'], True, confirme=True)
-        self.assertTrue(J.disponible(self.a, 'CH'))
-        self.assertIn('CH', P.codes_installes(self.a))
-        # Le cabinet B ne voit pas CH : ni proposé, ni choisissable pour un dossier, ni cadrage.
-        self.assertFalse(J.disponible(self.b, 'CH'))
-        self.assertNotIn('CH', P.codes_installes(self.b))
+        self.assertTrue(J.disponible(self.a, 'CA-AB'))
+        self.assertIn('CA-AB', P.codes_installes(self.a))
+        # Le cabinet B ne voit pas CA-AB : ni proposé, ni choisissable pour un dossier, ni cadrage.
+        self.assertFalse(J.disponible(self.b, 'CA-AB'))
+        self.assertNotIn('CA-AB', P.codes_installes(self.b))
         with self.assertRaises(Stop):
-            self.droit_dossier(self.b, 'CH', 'cj7-dossier-ch-b001')
+            self.droit_dossier(self.b, 'CA-AB', 'cj7-dossier-ab-b001')
         with self.assertRaises(Stop):
-            C.couches(self.b, droit='CH')
-        # Dans A, un dossier passe exprès en droit suisse ; la mise à jour du pack CH ne le change pas.
-        choisi = self.droit_dossier(self.a, 'CH', 'cj7-dossier-ch-a001')
-        self.assertEqual(choisi['droit'], 'CH')
-        v1 = P.origine(self.a, 'CH')['version']
-        maj = archive(self.racine / 'DE', lambda f: (en_ch(f), version_metier(f, v1 + 1)))
+            C.couches(self.b, droit='CA-AB')
+        # Dans A, un dossier passe exprès en droit de l’Alberta ; la mise à jour du pack CA-AB ne le change pas.
+        choisi = self.droit_dossier(self.a, 'CA-AB', 'cj7-dossier-ab-a001')
+        self.assertEqual(choisi['droit'], 'CA-AB')
+        v1 = P.origine(self.a, 'CA-AB')['version']
+        maj = archive(self.racine / 'CA-ON', lambda f: (en_ab(f), version_metier(f, v1 + 1)))
         prop2 = self.proposer(self.a, maj)
         self.assertEqual({r['piece']: r['changement'] for r in prop2['resume']}.get('metier.json'), 'modifiée', prop2['resume'])
         P.decider_import(self.a, ADMIN, prop2['id'], True, confirme=True)
-        self.assertEqual(P.origine(self.a, 'CH')['version'], v1 + 1)
+        self.assertEqual(P.origine(self.a, 'CA-AB')['version'], v1 + 1)
         apres = J.etat_dossier(self.a, 'DOS-001')
-        self.assertEqual((apres['droit'], apres['version']), ('CH', choisi['version']))
-        self.assertFalse(J.disponible(self.b, 'CH'))
+        self.assertEqual((apres['droit'], apres['version']), ('CA-AB', choisi['version']))
+        self.assertFalse(J.disponible(self.b, 'CA-AB'))
         self.assertEqual(J.etat_dossier(self.b, 'DOS-001')['droit'], '')
 
 

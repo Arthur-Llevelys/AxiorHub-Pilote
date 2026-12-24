@@ -1,0 +1,161 @@
+{
+ "schema": 1,
+ "piece": "metier",
+ "code": "CA-ON",
+ "version": 2,
+ "verifie_le": "2026-12-24",
+ "niveau": "ouvert",
+ "renvois": [],
+ "feries": {
+  "portee": "Jours fériés de la règle 1.03 des Rules of Civil Procedure : samedi et dimanche à part, plus les jours ci-dessous.",
+  "report": "jour_ouvre_suivant",
+  "source": "https://www.ontario.ca/laws/regulation/900194",
+  "regles": [
+   {
+    "nom": "New Year’s Day",
+    "type": "fixe",
+    "mois": 1,
+    "jour": 1
+   },
+   {
+    "nom": "Family Day",
+    "type": "rang",
+    "mois": 2,
+    "jour_semaine": 0,
+    "rang": 3
+   },
+   {
+    "nom": "Good Friday",
+    "type": "paques",
+    "decalage": -2
+   },
+   {
+    "nom": "Easter Monday",
+    "type": "paques",
+    "decalage": 1
+   },
+   {
+    "nom": "Victoria Day",
+    "type": "a_partir_du",
+    "mois": 5,
+    "jour": 18,
+    "jour_semaine": 0
+   },
+   {
+    "nom": "Canada Day",
+    "type": "fixe",
+    "mois": 7,
+    "jour": 1
+   },
+   {
+    "nom": "Civic Holiday",
+    "type": "rang",
+    "mois": 8,
+    "jour_semaine": 0,
+    "rang": 1
+   },
+   {
+    "nom": "Labour Day",
+    "type": "rang",
+    "mois": 9,
+    "jour_semaine": 0,
+    "rang": 1
+   },
+   {
+    "nom": "Thanksgiving Day",
+    "type": "rang",
+    "mois": 10,
+    "jour_semaine": 0,
+    "rang": 2
+   },
+   {
+    "nom": "Remembrance Day",
+    "type": "fixe",
+    "mois": 11,
+    "jour": 11
+   },
+   {
+    "nom": "Christmas Day",
+    "type": "fixe",
+    "mois": 12,
+    "jour": 25
+   },
+   {
+    "nom": "Boxing Day",
+    "type": "fixe",
+    "mois": 12,
+    "jour": 26
+   }
+  ],
+  "note": "Un jour proclamé par le gouverneur général ou le lieutenant-gouverneur n’est pas compté : à vérifier."
+ },
+ "taxes": {
+  "nom": "HST",
+  "taux_standard": "13",
+  "source": "https://www.ontario.ca/document/harmonized-sales-tax-hst",
+  "note": "Taxe de vente harmonisée : 13 % (5 % fédéral et 8 % provincial). Lieu de fourniture et détaxation : à vérifier."
+ },
+ "facture": {
+  "monnaie": "CAD",
+  "reference_controle": "https://laws-lois.justice.gc.ca/fra/reglements/DORS-91-45/",
+  "note": "Règlement sur les renseignements nécessaires à une demande de crédit de taxe sur les intrants (TPS/TVH), DORS/91-45, art. 3, lu le 24/12/2026. Seuils actuels de 100 $ et 500 $.",
+  "mentions": [
+   "name or business name of the supplier",
+   "date of the invoice, or date on which the tax is paid or payable",
+   "total amount paid or payable",
+   "from CAD 100: GST/HST registration number of the supplier",
+   "from CAD 100: tax payable, or statement that the total includes the tax, and the rate",
+   "from CAD 500: name of the recipient",
+   "from CAD 500: terms of payment",
+   "from CAD 500: description sufficient to identify each supply"
+  ],
+  "statut": "non relu"
+ },
+ "registres": [
+  {
+   "nom": "Ontario Business Registry",
+   "url": "https://www.ontario.ca/page/ontario-business-registry",
+   "objet": "Registre des entreprises de l’Ontario",
+   "source": "https://www.ontario.ca/page/ontario-business-registry"
+  }
+ ],
+ "monnaie": {
+  "code": "CAD",
+  "symbole": "CA$",
+  "source": "https://www.bankofcanada.ca/banknotes/"
+ },
+ "delais_procedure": {
+  "statut": "renvoi",
+  "regles": [],
+  "renvoi": "delais132.calculer",
+  "note": "Délais principaux calculés dans « Délais de procédure », avec le texte lu, la source et la date de lecture. Règles non relues par un avocat du pays : à vérifier."
+ },
+ "fonctions": {
+  "masquees": [
+   "rpva_ebarreau",
+   "acte_avocat_electronique",
+   "controles_siren_tva",
+   "modeles_metier_fr",
+   "delais_fr",
+   "carpa",
+   "registres_fr",
+   "lre_fr",
+   "efacture_fr",
+   "delais_qc",
+   "taxes_tps_tvq",
+   "fideicommis",
+   "loi25",
+   "registres_qc",
+   "formulaires",
+   "cessions",
+   "corporate",
+   "missions_complexes",
+   "prescriptions"
+  ],
+  "montrees": []
+ },
+ "a_fournir": [
+  "relecture par un avocat du pays",
+  "jours fériés proclamés"
+ ]
+}

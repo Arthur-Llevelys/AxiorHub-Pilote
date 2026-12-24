@@ -284,7 +284,7 @@ class Identity(t510.Base):
         self.assertIn('AGPL', about)
         home = self.request('/')['body']
         self.assertIn('AxiorHub Pilote — créé par Timo RAINIO', home)
-        self.assertIn('Version 5.6.131', home)
+        self.assertIn('Version 5.6.132', home)
         with patch.dict(os.environ, {'AXIORHUB_SOURCE_URL': 'https://git.example.test/axiorhub'}):
             self.assertIn('href="https://git.example.test/axiorhub"', self.request('/a-propos')['body'])
 
@@ -301,6 +301,9 @@ class PublicRepository(unittest.TestCase):
         for label in ('numéro de téléphone', 'adresse électronique', 'adresse IP', 'chemin de serveur', "clé d'API", "nom de l'auteur"):
             self.assertIn(label, found)
         self.assertEqual(scan.scan_text('agent/x.py', 'cabinet@example.test 06 00 00 00 01 127.0.0.1 version 5.6.0.1'), [])
+        self.assertEqual(scan.scan_text('agent/x.json', '"sha256:' + 'ab' * 20 + '04354' + '27826' + 'cd' * 7 + '"'), [])   # 5.6.132 : une empreinte n'est pas un numéro…
+        self.assertTrue(scan.scan_text('agent/x.json', '"04354' + '27826"'))                                              # … le même nombre seul est signalé
+        self.assertTrue(scan.scan_text('agent/x.json', 'https://exemple.test/ho' + 'me/registres/a'))                       # seule la page suisse nommée est admise
         self.assertEqual(scan.scan_text('NOTICE', 'créé par ' + 'Ti' + 'mo RAI' + 'NIO'), [])
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -417,8 +420,8 @@ class Paths(unittest.TestCase):
     def test_version(self):
         import upgrade
         from agent import __version__
-        self.assertEqual(__version__, '5.6.131')
-        self.assertEqual(upgrade.VERSION, '5.6.131')
+        self.assertEqual(__version__, '5.6.132')
+        self.assertEqual(upgrade.VERSION, '5.6.132')
         self.assertIn('5.5.0', upgrade.SUPPORTED_PREVIOUS)
 
 

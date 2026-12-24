@@ -2,13 +2,13 @@
 
 Un pack décrit un droit SANS code : ``agent/data/packs/<DOSSIER>/`` (FR, CA-QC, DE, ES, GB-EAW, US). Pièces :
 
-- ``pack.json`` : en-tête (``schema`` 1, ``piece`` « pack », ``code`` = nom du dossier, ``version`` entière), libellés, niveau (« modules » ou
-  « cadrage »), relecture (« non relu » par défaut ; « relu » exige un relecteur, une date et la liste des pièces relues), empreintes SHA-256
+- ``pack.json`` : en-tête (``schema`` 1, ``piece`` « pack », ``code`` = nom du dossier, ``version`` entière), libellés, niveau (« modules »,
+  « ouvert » : règles tirées des textes officiels, non relues par un avocat du pays, ou « cadrage »), relecture (« non relu » par défaut ; « relu » exige un relecteur, une date et la liste des pièces relues), empreintes SHA-256
   de chaque autre pièce, trames déclarées, renvois vers les trames de la bibliothèque ; signature facultative ``pack.sig`` (SSHSIG de
   ``pack.json``, espace de noms des versions, clé de ``signature5661``) ;
 - ``profil.json`` et ``cadrage.json`` : écrits par le lot CJ (lus ici seulement ; validés par ``cadrage56121.VALIDATEURS`` s'il est présent) ;
-- ``metier.json`` : jours fériés (règles de calcul), taxes et facture, registres (liens guidés), monnaie, délais de procédure (vides tant
-  qu'ils ne sont pas fournis par un relecteur), fonctions masquées ou montrées, renvois vers les modules existants (FR, CA-QC) ;
+- ``metier.json`` : jours fériés (règles de calcul), taxes et facture, registres (liens guidés), monnaie, délais de procédure (source
+  officielle obligatoire pour chacun, relecteur facultatif : sans relecteur, la règle est affichée « à vérifier »), fonctions masquées ou montrées, renvois vers les modules existants (FR, CA-QC) ;
 - ``playbook.json`` et ``trames/*.txt`` (format de ``bibliotheque5639`` : ``{{variable}}``, ``[[si …]]`` … ``[[fin]]``, « ## »).
 
 Règles : validation stricte par pièce (types, clés connues, tailles bornées) ; AUCUN code exécuté (JSON et texte seulement) ; aucun chemin
@@ -42,7 +42,7 @@ from .common import Stop
 RACINE = Path(__file__).resolve().parent / 'data' / 'packs'
 PAGE = '/packs-de-droit'
 PREFIXE = 'm56121/packs/'
-CODES = ('FR', 'CA-QC', 'DE', 'ES', 'GB-EAW', 'US', 'FI')
+CODES = ('FR', 'CA-QC', 'DE', 'ES', 'GB-EAW', 'US', 'FI', 'BE', 'CH', 'CA-ON', 'CA-FED')
 ALIAS = {'UK-EAW': 'GB-EAW', 'EN': 'GB-EAW', 'GB': 'GB-EAW', 'QC': 'CA-QC'}   # code du droit (juridiction56120, droits56108) → dossier du pack
 CODE_INTERNE = {'GB-EAW': 'UK-EAW'}
 CODE_RX = re.compile(r'^[A-Z]{2}(?:-[A-Z]{2,3})?$')
@@ -89,7 +89,12 @@ FONCTIONS_QUEBECOISES = ('delais_qc', 'taxes_tps_tvq', 'fideicommis', 'loi25', '
 SOURCES_OFFICIELLES = ('gesetze-im-internet.de', 'bmi.bund.de', 'handelsregister.de', 'unternehmensregister.de', 'boe.es', 'rmc.es', 'gov.uk',
                        'service.gov.uk', 'bankofengland.co.uk', 'opm.gov', 'sba.gov', 'sec.gov', 'uscurrency.gov', 'europa.eu', 'legifrance.gouv.fr',
                        'legisquebec.gouv.qc.ca', 'justice.gc.ca', 'bankofcanada.ca', 'snb.ch', 'bj.admin.ch', 'nbb.be', 'economie.fgov.be',
-                       'finlex.fi', 'vero.fi', 'prh.fi', 'ytj.fi')   # 5.6.122 (lot FI)
+                       'finlex.fi', 'vero.fi', 'prh.fi', 'ytj.fi',   # 5.6.122 (lot FI)
+                       # 5.6.132 : Belgique, Suisse (Confédération, cantons, recueil intercantonal LexFind), Canada et Ontario, Länder
+                       'fgov.be', 'admin.ch', 'be.ch', 'ge.ch', 'vd.ch', 'vs.ch', 'ne.ch', 'fr.ch', 'jura.ch', 'lexfind.ch', 'canada.ca', 'ontario.ca',
+                       'landesrecht-bw.de', 'gesetze-bayern.de', 'berlin.de', 'brandenburg.de', 'bremen.de', 'landesrecht-hamburg.de', 'hessen.de',
+                       'landesrecht-mv.de', 'niedersachsen.de', 'nrw.de', 'rlp.de', 'saarland.de', 'sachsen.de', 'sachsen-anhalt.de', 'juris.de',
+                       'thueringen.de')
 
 MESSAGES = {
     'role_insuffisant': 'Les packs de droit se règlent par l’administrateur du cabinet.',
@@ -247,8 +252,8 @@ def valider_pack(d, code):
         erreurs.append('libellés (fr obligatoire ; en, de, es) attendus')
     if 'langue' in d and not (isinstance(d['langue'], str) and re.fullmatch(r'[a-z]{2}', d['langue'])):
         erreurs.append('langue (code à deux lettres) attendue')
-    if d.get('niveau') not in ('modules', 'cadrage'):
-        erreurs.append('niveau « modules » ou « cadrage » attendu')
+    if d.get('niveau') not in NIVEAUX:
+        erreurs.append('niveau « modules », « ouvert » ou « cadrage » attendu')
     rel = d.get('relecture')
     if _cles(rel, ('statut', 'par', 'le', 'pieces'), ('statut',), 'relecture', erreurs):
         if rel.get('statut') not in ('non relu', 'relu'):
@@ -298,8 +303,12 @@ def _ids_fonctions():
 
 
 def _regle_ferie(r, chemin, erreurs):
-    if not _cles(r, ('nom', 'type', 'mois', 'jour', 'decalage', 'jour_semaine', 'rang', 'note'), ('nom', 'type'), chemin, erreurs):
+    if not _cles(r, ('nom', 'type', 'mois', 'jour', 'decalage', 'jour_semaine', 'rang', 'note', 'observe', 'seulement_jour'), ('nom', 'type'), chemin, erreurs):
         return
+    if r.get('observe', 'aucun') not in OBSERVATIONS:   # 5.6.132 : report propre à un jour (droit fédéral canadien)
+        erreurs.append('%s : observe (%s) attendu' % (chemin, ', '.join(OBSERVATIONS)))
+    if 'seulement_jour' in r and (type(r['seulement_jour']) is not int or not 0 <= r['seulement_jour'] <= 6):   # jour chômé ce jour de semaine seulement
+        erreurs.append('%s : seulement_jour (0 à 6) attendu' % chemin)
     if not _texte(r.get('nom'), 120, vide=False):
         erreurs.append('%s : nom attendu' % chemin)
     t = r.get('type')
@@ -328,7 +337,29 @@ def _regle_ferie(r, chemin, erreurs):
         erreurs.append('%s : règle de calcul invalide (fixe, paques, rang ou a_partir_du)' % chemin)
 
 
-REPORTS = ('aucun', 'us_federal', 'jour_ouvre_suivant', 'lundi_si_dimanche_selon_communaute')
+REPORTS = ('aucun', 'us_federal', 'jour_ouvre_suivant', 'lundi_si_dimanche_selon_communaute', 'selon_regle')
+OBSERVATIONS = ('aucun', 'lundi', 'noel_canada')   # 5.6.132 : report « selon_regle », jour par jour
+REGION_RX = re.compile(r'^[A-Z]{2,3}$')
+
+
+def _valider_regions(regions, erreurs):
+    """5.6.132 : fêtes propres à un Land ou à un canton, ajoutées aux fêtes nationales ; chaque région cite sa source officielle."""
+    if not isinstance(regions, dict) or len(regions) > 40:
+        erreurs.append('feries.regions : objet attendu')
+        return
+    for cle, v in regions.items():
+        chemin = 'feries.regions.%s' % str(cle)[:20]
+        if not REGION_RX.fullmatch(str(cle)):
+            erreurs.append('%s : code de région invalide' % chemin)
+        if not _cles(v, ('nom', 'source', 'regles', 'note'), ('nom', 'source', 'regles'), chemin, erreurs):
+            continue
+        if not _texte(v.get('nom'), 120, vide=False) or not _url(v.get('source'), vide=False) or not _texte(v.get('note', ''), 600):
+            erreurs.append('%s : nom et source officielle (https) attendus' % chemin)
+        if not isinstance(v.get('regles'), list) or len(v['regles']) > 20:
+            erreurs.append('%s.regles : liste attendue' % chemin)
+            continue
+        for i, r in enumerate(v['regles']):
+            _regle_ferie(r, '%s.regles[%d]' % (chemin, i), erreurs)
 
 
 def valider_metier(d, code):
@@ -341,8 +372,8 @@ def valider_metier(d, code):
     _entete(d, 'metier', code, erreurs)
     if 'verifie_le' in d and not (isinstance(d['verifie_le'], str) and DATE_RX.fullmatch(d['verifie_le'])):
         erreurs.append('verifie_le : date AAAA-MM-JJ attendue')
-    if d.get('niveau') not in ('modules', 'cadrage'):
-        erreurs.append('niveau « modules » ou « cadrage » attendu')
+    if d.get('niveau') not in NIVEAUX:
+        erreurs.append('niveau « modules », « ouvert » ou « cadrage » attendu')
     for i, r in enumerate(d.get('renvois') or []):
         if _cles(r, ('objet', 'module', 'fonction', 'libelle'), ('objet', 'module', 'libelle'), 'renvois[%d]' % i, erreurs):
             if not (isinstance(r.get('module'), str) and MODULE_RX.fullmatch(r['module'])) or not _texte(r.get('libelle'), 200, vide=False) \
@@ -351,7 +382,8 @@ def valider_metier(d, code):
     if not isinstance(d.get('renvois', []), list):
         erreurs.append('renvois : liste attendue')
     fe = d.get('feries')
-    if _cles(fe, ('renvoi', 'portee', 'report', 'source', 'source_annuelle', 'regles', 'note'), ('regles',), 'feries', erreurs):
+    if _cles(fe, ('renvoi', 'portee', 'report', 'source', 'source_annuelle', 'regles', 'regions', 'note'), ('regles',), 'feries', erreurs):
+        _valider_regions(fe.get('regions', {}), erreurs)
         regles = fe.get('regles')
         if not isinstance(regles, list) or len(regles) > 40:
             erreurs.append('feries.regles : liste attendue')
@@ -367,7 +399,16 @@ def valider_metier(d, code):
         if 'source_annuelle' in fe and not _url(fe['source_annuelle']):
             erreurs.append('feries.source_annuelle : adresse https attendue')
     tx = d.get('taxes')
-    if _cles(tx, ('renvoi', 'nom', 'taux_standard', 'source', 'note'), ('taux_standard',), 'taxes', erreurs):
+    if _cles(tx, ('renvoi', 'nom', 'taux_standard', 'taux_reduits', 'source', 'note'), ('taux_standard',), 'taxes', erreurs):
+        reduits = tx.get('taux_reduits', [])   # 5.6.132 : taux réduits, chacun avec sa source (pour information, jamais appliqués d'office)
+        if not isinstance(reduits, list) or len(reduits) > 10:
+            erreurs.append('taxes.taux_reduits : liste attendue')
+        else:
+            for i, x in enumerate(reduits):
+                if _cles(x, ('taux', 'objet', 'source'), ('taux', 'source'), 'taxes.taux_reduits[%d]' % i, erreurs) and not (
+                        isinstance(x.get('taux'), str) and re.fullmatch(r'\d{1,2}(?:\.\d{1,3})?', x['taux']) and _url(x.get('source'), vide=False)
+                        and _texte(x.get('objet', ''), 300)):
+                    erreurs.append('taxes.taux_reduits[%d] : taux (chaîne décimale) et source (https) attendus' % i)
         taux = tx.get('taux_standard')
         if not isinstance(taux, str) or (taux and not re.fullmatch(r'\d{1,2}(?:\.\d{1,3})?', taux)):
             erreurs.append('taxes.taux_standard : chaîne décimale (« 19 », « 9.975 ») ou vide attendue')
@@ -379,8 +420,8 @@ def valider_metier(d, code):
     if _cles(fa, ('renvoi', 'monnaie', 'mentions', 'statut', 'reference_controle', 'note'), (), 'facture', erreurs):
         if not isinstance(fa.get('mentions', []), list) or not all(_texte(m, 600, vide=False) for m in fa.get('mentions', [])):
             erreurs.append('facture.mentions : liste de textes attendue')
-        elif fa.get('mentions') and fa.get('statut') != 'relu':
-            erreurs.append('facture.mentions : seulement après relecture par un relecteur du pays (statut « relu »)')
+        elif fa.get('mentions') and not _url(fa.get('reference_controle'), vide=False):   # 5.6.132 : sans attendre une relecture ; la source est due
+            erreurs.append('facture.mentions : source officielle (https) obligatoire dans reference_controle')
         if not _url(fa.get('reference_controle', '')):
             erreurs.append('facture.reference_controle : adresse https attendue')
     regs = d.get('registres')
@@ -401,8 +442,8 @@ def valider_metier(d, code):
             erreurs.append('delais_procedure.regles : liste attendue')
         elif de['regles']:
             for i, r in enumerate(de['regles']):
-                if not isinstance(r, dict) or not _url(r.get('source'), vide=False) or r.get('relu_par') in (None, ''):
-                    erreurs.append('delais_procedure.regles[%d] : un délai exige sa source officielle et son relecteur' % i)
+                if not isinstance(r, dict) or not _url(r.get('source'), vide=False):   # 5.6.132 : la relecture est une mention, pas une condition
+                    erreurs.append('delais_procedure.regles[%d] : un délai exige sa source officielle (https) ; relecteur facultatif' % i)
         elif de.get('statut') not in (A_FOURNIR, 'renvoi'):
             erreurs.append('delais_procedure : vides, ils sont annoncés « %s »' % A_FOURNIR)
     fo = d.get('fonctions')
@@ -926,9 +967,41 @@ def _rang(annee, mois, js, rang):
     return d - timedelta(days=(d.weekday() - js) % 7)
 
 
-def feries(code, annee, desk=None):
+CALENDRIER_ES = Path(__file__).resolve().parent / 'data' / 'calendrier_es132.json'
+
+
+def _calendrier_es():
+    """Relations annuelles publiées au BOE : {année: {communauté: [dates]}} ; vide si le fichier manque."""
+    try:
+        return json.loads(CALENDRIER_ES.read_bytes())
+    except (OSError, ValueError):
+        return {}
+
+
+def regions(code, desk=None):
+    """5.6.132 : régions dont les fêtes sont connues (Land, canton, communauté autonome) : {code: {nom, source, note}} ; vide sinon."""
+    dossier_code = dossier_du_code(code)
+    if dossier_code == 'ES':
+        return {z: {'nom': z, 'source': 'https://www.boe.es/', 'note': ''} for an in _calendrier_es().values() for z in an}
+    m = piece(desk, dossier_code, 'metier.json') if dossier_code else None
+    return {k: {'nom': v['nom'], 'source': v['source'], 'note': v.get('note', '')} for k, v in (((m or {}).get('feries') or {}).get('regions') or {}).items()}
+
+
+def _observe_canada(d, mode):
+    """Jours chômés à la place de ``d`` : « lundi » (samedi ou dimanche → lundi) ; « noel_canada » (samedi ou dimanche → lundi et mardi ;
+    vendredi → le lundi suivant en plus)."""
+    if d.weekday() >= 5 and mode in ('lundi', 'noel_canada'):
+        lundi = d + timedelta(days=7 - d.weekday())
+        return [lundi] + ([lundi + timedelta(days=1)] if mode == 'noel_canada' else [])
+    if d.weekday() == 4 and mode == 'noel_canada':
+        return [d, d + timedelta(days=3)]
+    return [d]
+
+
+def feries(code, annee, desk=None, region=''):
     """Jours fériés du droit ``code`` pour ``annee`` : liste triée de {date, nom, observe, a_verifier}. FR et CA-QC : renvoi aux modules
-    existants (``deadlines450.holidays``, ``delais_qc56120.feries``) ; autres droits : règles de ``metier.json`` (sources dans la pièce)."""
+    existants (``deadlines450.holidays``, ``delais_qc56120.feries``) ; autres droits : règles de ``metier.json`` (sources dans la pièce).
+    ``region`` (5.6.132) : ajoute les fêtes du Land, du canton ou de la communauté ; région inconnue : fêtes nationales seules."""
     dossier_code = dossier_du_code(code)
     m = piece(desk, dossier_code, 'metier.json') if dossier_code else None
     if not m:
@@ -945,7 +1018,14 @@ def feries(code, annee, desk=None):
     from .deadlines450 import easter
     paques = easter(annee)
     legaux = []
-    for r in fe['regles']:
+    region = str(region or '')
+    if dossier_code == 'ES' and region:
+        publies = _calendrier_es().get(str(annee), {}).get(region)
+        if publies:   # la relation annuelle du BOE fait foi : ses dates, avec le nom national quand il existe
+            noms = {x['date']: x['nom'] for x in feries(code, annee, desk)}
+            return [{'date': x, 'nom': noms.get(x, 'Fête publiée au BOE · ' + region), 'observe': x, 'a_verifier': False} for x in sorted(publies)]
+    observations = {}
+    for r in list(fe['regles']) + list(((fe.get('regions') or {}).get(region) or {}).get('regles') or []):
         if r['type'] == 'fixe':
             d = date(annee, r['mois'], r['jour'])
         elif r['type'] == 'paques':
@@ -955,6 +1035,9 @@ def feries(code, annee, desk=None):
             d += timedelta(days=(r['jour_semaine'] - d.weekday()) % 7)
         else:
             d = _rang(annee, r['mois'], r['jour_semaine'], r['rang'])
+        if 'seulement_jour' in r and d.weekday() != r['seulement_jour']:
+            continue
+        observations[(d, r['nom'])] = r.get('observe', 'aucun')
         legaux.append((d, r['nom']))
     legaux.sort()
     report = fe.get('report', 'aucun')
@@ -971,6 +1054,10 @@ def feries(code, annee, desk=None):
             pris.add(obs)
         elif report == 'lundi_si_dimanche_selon_communaute' and d.weekday() == 6:
             obs, a_verifier = None, True
+        elif report == 'selon_regle':
+            jours = _observe_canada(d, observations[(d, nom)])
+            out += [{'date': d.isoformat(), 'nom': nom, 'observe': j.isoformat(), 'a_verifier': False} for j in jours]
+            continue
         out.append({'date': d.isoformat(), 'nom': nom, 'observe': obs.isoformat() if obs else '', 'a_verifier': a_verifier})
     return out
 
@@ -1349,7 +1436,8 @@ def recuperer_du_catalogue(desk, acteur, code, telecharger=None, signataires=Non
 # ================================================================================================ page « Packs de droit »
 ETATS = {'origine': 'Origine', 'adaptee': 'Adaptée par le cabinet', 'mise_a_jour_proposee': 'Mise à jour proposée', 'adaptation_invalide': 'Version du cabinet invalide',
          'ecartee': 'Écartée', 'absente': 'Absente'}
-NIVEAUX = {'modules': 'Modules métier vérifiés', 'cadrage': 'Cadrage seulement : assistance générale, aucun module vérifié pour ce droit'}
+NIVEAUX = {'modules': 'Modules métier vérifiés', 'ouvert': 'Règles tirées des textes officiels, non relues par un avocat du pays : à vérifier',   # 5.6.132
+           'cadrage': 'Cadrage seulement : assistance générale, aucun module vérifié pour ce droit'}
 PIECES_LIB = {'profil.json': 'Profil (langue, devise, formats, sources)', 'cadrage.json': 'Cadrage de l’IA', 'metier.json': 'Métier (fériés, taxes, registres, fonctions)',
               'playbook.json': 'Playbook'}
 
@@ -1399,6 +1487,9 @@ def _detail_html(desk, prefix, code):
         ' (importé)' if st['source'] == 'importe' else '', e(_relecture(st)), e({'verifiee': 'vérifiée', 'invalide': 'invalide'}.get(st['signature'], 'absente'))))
     if pack.get('niveau') == 'cadrage':
         tete += '<p class="ax-alert" role="note">Assistance générale, aucun module vérifié pour ce droit. Délais de procédure : %s.</p>' % e(A_FOURNIR)
+    elif pack.get('niveau') == 'ouvert':   # 5.6.132 : droit ouvert ; mention visible, rien n'est bloqué
+        tete += ('<p class="pk121-note" role="note">Jours fériés, taxes, mentions de facture et registres : tirés des textes officiels, à vérifier. '
+                 '<a href="%s/modele-cabinet?vue=cabinet132&amp;section=pays">Délais de procédure</a></p>' % e(prefix, quote=True))
     for err in st['erreurs']:
         tete += '<p class="ax-alert" role="alert">%s</p>' % e(err)
     lignes = []
@@ -1410,6 +1501,12 @@ def _detail_html(desk, prefix, code):
         msg = p['message'] or '; '.join(p['avertissements'])
         lignes.append('<tr data-pk121-piece="%s"><th scope="row">%s<br><small>%s</small></th><td class="pk121-etat-%s">%s</td><td>%s</td><td>%s</td></tr>' % (
             e(nom, quote=True), e(PIECES_LIB.get(nom, 'Trame')), e(nom), e(p['etat'], quote=True), e(ETATS.get(p['etat'], p['etat'])), e(msg), ' · '.join(actions)))
+    regles = ((piece(desk, code, 'metier.json') or {}).get('delais_procedure') or {}).get('regles') or []
+    if regles:   # 5.6.132 : sans relecteur, un délai du pack reste affiché, avec sa source et « à vérifier »
+        tete += '<h3>Délais fournis par le pack</h3><ul class="pk121-delais">%s</ul>' % ''.join(
+            '<li><span>%s</span> · <a href="%s" rel="noopener noreferrer" target="_blank">Source officielle</a> · <span>%s</span></li>' % (
+                e(str(r.get('nom') or 'Délai')), e(str(r['source']), quote=True),
+                e('Relu par %s' % r['relecteur']) if r.get('relecteur') else 'non relu par un avocat du pays : à vérifier') for r in regles)
     renvois = pack.get('renvois_trames') or []
     pied = ('<p>Trames de la bibliothèque reprises par renvoi : %s.</p>' % e(', '.join(renvois))) if renvois else ''
     pied += ('<p class="pk121-note">Le profil et le cadrage de l’IA se règlent dans Paramètres › IA › « Cadrage de l’IA (avancé) ».</p>')
@@ -1599,7 +1696,8 @@ def api(env, desk, auth, prefix, name, args, method):
                     annee = int(args.get('annee') or 0)
                 except ValueError:
                     annee = 0
-                return _sortie({'feries': feries(code, annee if 1900 < annee < 2200 else date.today().year, desk)})
+                region = str(args.get('region') or '')[:40]   # 5.6.132 : Land, canton, communauté autonome
+                return _sortie({'feries': feries(code, annee if 1900 < annee < 2200 else date.today().year, desk, region), 'regions': regions(code, desk)})
             raise Stop('route_inconnue')
         from .web440 import check_post
         data = check_post(env, auth)

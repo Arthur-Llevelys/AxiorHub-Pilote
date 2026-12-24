@@ -173,6 +173,11 @@ def _automation_tick_5642(desk):
             priority=(60 if job in ('reconcile_inbox','classify_portfolio') else
                       50 if job=='sync_caldav_tasks' else None)
             desk.enqueue(job,priority=priority);desk.setting('auto:'+job,now_ts)
+    try:   # 5.6.132 (lot FI) : une pièce à la fois, lue par l'IA locale quand la file est vide
+        from .fiches132 import tick as _fiches132
+        _fiches132(desk)
+    except Exception:   # noqa: BLE001 — jamais bloquant ; repris au passage suivant
+        if desk.db.in_transaction:desk.db.rollback()
     try:   # 5.6.122 (lot MT6) : une fois par jour, les nouveaux modèles du dossier du cabinet (si l'avocat l'a demandé)
         from .dossier_modeles56122 import planifier as _modeles56122
         _modeles56122(desk, now_ts)

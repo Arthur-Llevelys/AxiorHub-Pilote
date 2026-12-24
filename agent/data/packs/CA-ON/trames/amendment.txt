@@ -1,0 +1,13 @@
+# Amending agreement – Ontario
+Draft for review
+
+{{parties}} agree to amend the {{agreement}} dated {{date}}. The authority of each signatory is recorded in {{authority}}.
+
+From {{effective_date}}, section {{number}} is replaced with the following text.
+{{new_text}}
+Work in progress is treated as follows.
+{{transition}}
+
+The agreed order of precedence is {{priority}}. Except for {{exceptions}}, the remaining terms continue unchanged. Execution formalities: {{execution}}.
+
+{{signature_and_capacity}}

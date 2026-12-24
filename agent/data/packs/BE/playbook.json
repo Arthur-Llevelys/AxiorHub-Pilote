@@ -1,0 +1,43 @@
+{
+ "schema": 1,
+ "piece": "playbook",
+ "code": "BE",
+ "version": 2,
+ "langue": "fr",
+ "statut_relecture": "non relu",
+ "domaine": "contrats",
+ "mention": "Playbook neutre minimal, à adapter et à faire relire par un avocat de ce droit ; aucun article n’est cité.",
+ "renvoi": "",
+ "regles": [
+  {
+   "cle": "perimetre",
+   "titre": "Objet et étendue des prestations",
+   "position": "Les prestations sont décrites avec précision et de façon vérifiable.",
+   "acceptable": "Renvoi à une annexe datée et signée qui fait partie du contrat.",
+   "repli": "Une liste minimale de livrables, le reste par avenant.",
+   "motif": "Un périmètre imprécis rend un manquement difficile à prouver.",
+   "risque": "moyen",
+   "a_adapter": true
+  },
+  {
+   "cle": "prix",
+   "titre": "Prix et paiement",
+   "position": "Le prix est fixé ou déterminable objectivement ; l’échéance et le délai de paiement sont indiqués.",
+   "acceptable": "Révision du prix selon une formule objective et plafonnée.",
+   "repli": "Prix ferme pour une première phase.",
+   "motif": "Le prix est une source fréquente de litige.",
+   "risque": "moyen",
+   "a_adapter": true
+  },
+  {
+   "cle": "droit_for",
+   "titre": "Droit applicable et for",
+   "position": "Le droit applicable et la juridiction compétente sont convenus expressément.",
+   "acceptable": "Clause d’arbitrage si les deux parties le souhaitent.",
+   "repli": "Note à l’avocat : vérifier le choix de loi.",
+   "motif": "Sans accord, le droit applicable reste incertain.",
+   "risque": "eleve",
+   "a_adapter": true
+  }
+ ]
+}

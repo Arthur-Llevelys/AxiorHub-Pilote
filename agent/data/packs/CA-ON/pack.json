@@ -1,0 +1,83 @@
+{
+ "schema": 1,
+ "piece": "pack",
+ "code": "CA-ON",
+ "version": 2,
+ "libelles": {
+  "fr": "Droit de l’Ontario (Canada)",
+  "en": "Ontario law (Canada)",
+  "de": "Recht von Ontario (Kanada)",
+  "es": "Derecho de Ontario (Canadá)"
+ },
+ "langue": "en",
+ "niveau": "ouvert",
+ "relecture": {
+  "statut": "non relu"
+ },
+ "description": "Règles tirées des textes officiels, non relues par un avocat du pays : à vérifier. Jours fériés, taxes, mentions de facture, registres et délais principaux, chacun avec sa source.",
+ "renvois_trames": [
+  "on_client_questionnaire",
+  "on_advice_memo",
+  "on_nda",
+  "on_services_agreement",
+  "on_letter_of_intent",
+  "on_obligations_tracker"
+ ],
+ "trames": {
+  "trames/client-letter.txt": {
+   "titre": "Letter to the client",
+   "nature": "correspondance",
+   "langue": "en",
+   "statut_relecture": "non relu"
+  },
+  "trames/demand.txt": {
+   "titre": "Demand for performance – Ontario",
+   "langue": "en",
+   "nature": "correspondance",
+   "statut_relecture": "non relu"
+  },
+  "trames/nda.txt": {
+   "titre": "Mutual confidentiality agreement – Ontario",
+   "langue": "en",
+   "nature": "acte_juridique",
+   "statut_relecture": "non relu"
+  },
+  "trames/amendment.txt": {
+   "titre": "Amending agreement – Ontario",
+   "langue": "en",
+   "nature": "acte_juridique",
+   "statut_relecture": "non relu"
+  },
+  "trames/review.txt": {
+   "titre": "Contract review memorandum – internal – Ontario",
+   "langue": "en",
+   "nature": "note_interne",
+   "statut_relecture": "non relu"
+  },
+  "trames/research.txt": {
+   "titre": "Research memorandum as of two dates – Ontario",
+   "langue": "en",
+   "nature": "consultation",
+   "statut_relecture": "non relu"
+  },
+  "trames/exhibits.txt": {
+   "titre": "Working exhibit index – Ontario",
+   "langue": "en",
+   "nature": "note_interne",
+   "statut_relecture": "non relu"
+  }
+ },
+ "empreintes": {
+  "cadrage.json": "sha256:8d42f290eebbb10238f051385ae3b8ccd9b2ca5ded7f5a58a51c510ab82bb600",
+  "metier.json": "sha256:a6817f09e1f9d02a059903007f1ec39fec0407e85131ec94c5951372ef1f4b93",
+  "playbook.json": "sha256:3816d5e06a4932a54470869de8a27ab0b20fc1bb873d728cc18bee6176fad55f",
+  "profil.json": "sha256:c536a9cb750f8cb08ce7aa73c3a0bdee22a1d6adf1d131b1bd201696ed05c45d",
+  "trames/amendment.txt": "sha256:9d0180f32b34caf782dd0833e9281369c99a2a5fb116be0c194ad6fd74e315c2",
+  "trames/client-letter.txt": "sha256:911ec6a058dfcc742511810e4dd7c51eeefda2aacbfedc75daf72ee20e0ee8ac",
+  "trames/demand.txt": "sha256:5c27dc7560aec5cff7f04c134f98a8757745aa06aab0121ae2fb9c46ba86f09e",
+  "trames/exhibits.txt": "sha256:dcc346a42519ce01ad554608ace91e6d13d0e1c24ff87a49de507aac1d5326e4",
+  "trames/nda.txt": "sha256:0ff86ebba65a24e1745bf5f381b6134f0909a76a396962057f9b9fe4783f3066",
+  "trames/research.txt": "sha256:77bd158c06e3391c6c96a16f9006b0a3205d244d2c79c18264b6bd6c4f6bdfa4",
+  "trames/review.txt": "sha256:3ddc3c9d2a4665890ed94ba55bc21f4a46d99448f5f9c67c01ba93f6bf9a8bf1"
+ }
+}

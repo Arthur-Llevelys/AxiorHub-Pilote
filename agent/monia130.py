@@ -878,6 +878,7 @@ def rendu(desk, owner, prefix, csrf, d=None, revue=None, erreur="", reponse=None
         "<p>Une IA qui connaît vos dossiers, et qui reste sur votre ordinateur.</p></header>"
     ]
     if d is None and not revue:
+        out.append('<p><a href="%s?vue=cabinet132">Configurer le cabinet en six étapes</a></p>' % url)
         out.append('<section><h2>Style et pièces du dossier</h2>')
         out.append(form("style131", "Apprendre mon style",
                         '<p>Règles du cabinet et trames générales. Relisez les exemples masqués avant de les retenir.</p>'

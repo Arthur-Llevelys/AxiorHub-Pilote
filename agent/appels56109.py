@@ -190,7 +190,8 @@ def consigner(desk, acteur_, data, cle):
     texte = P.texte(data.get('texte'), MAX_TEXTE)
     saisie = 'dictee' if str(data.get('saisie') or '') == 'dictee' else 'texte'
     action = P.texte(data.get('prochaine_action'), 300)
-    parametres = {'sens': sens, 'instant': instant, 'contact': contact['id'] if contact else '', 'interlocuteur': interlocuteur, 'matter': matter,
+    # heure non saisie : hors de l'empreinte, sinon le même envoi rejoué une seconde plus tard passe pour un autre (5.6.132)
+    parametres = {'sens': sens, 'instant': instant if data.get('quand') else '', 'contact': contact['id'] if contact else '', 'interlocuteur': interlocuteur, 'matter': matter,
                   'demande': demande, 'duree': duree, 'texte': texte, 'saisie': saisie, 'action': action}
 
     def faire():

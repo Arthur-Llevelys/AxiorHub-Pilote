@@ -2,7 +2,7 @@
  "schema": 1,
  "piece": "pack",
  "code": "DE",
- "version": 2,
+ "version": 3,
  "libelles": {
   "fr": "Droit allemand",
   "en": "German law",
@@ -10,11 +10,11 @@
   "es": "Derecho alemán"
  },
  "langue": "de",
- "niveau": "cadrage",
+ "niveau": "ouvert",
  "relecture": {
   "statut": "non relu"
  },
- "description": "Cadrage seulement : assistance générale, aucun module vérifié pour ce droit. Délais de procédure à fournir par un relecteur du pays.",
+ "description": "Règles tirées des textes officiels, non relues par un avocat du pays : à vérifier. Jours fériés, taxes, mentions de facture, registres et délais principaux, chacun avec sa source.",
  "renvois_trames": [
   "de_mandatsfragebogen",
   "de_beratungsvermerk",
@@ -65,10 +65,10 @@
   }
  },
  "empreintes": {
-  "cadrage.json": "sha256:6dd3ca560f9e05419276c925701cceeb85ff6ef984f15a68d252a06988debcd5",
-  "metier.json": "sha256:dc1789c22d44799a64c226fd90f9f536d7e8ed44b1c45c89d8f65a23f075d2dc",
-  "playbook.json": "sha256:72000beb19196f5dca69995601abe997318e8507ab2ee798b650c13879f77d86",
-  "profil.json": "sha256:b38dda0c06cb0a5aaab25799b40ef6041a513cef007f4ff94df0172c47a1413e",
+  "cadrage.json": "sha256:10ba53827aa2b2713035f5b0a8c8f5a7cf73c3a1475d70ffa443f34c54b1af38",
+  "metier.json": "sha256:3294626df1ffd9ee1be03eeb3db366158eebd59d494e2a794a370c606fc6f9d8",
+  "playbook.json": "sha256:bf4422b1d71d7b55028409cfb69f9a769ec8cfce294a25bcf82d5ce5078e0c05",
+  "profil.json": "sha256:8414b55b257fdfaab434e9a36b6b95efe474af69a27e49377790680a52096f3f",
   "trames/amendment.txt": "sha256:95643e869f3cd2f980f06a5942279900c861b2bcf4e775447c45f75fa3d14ac1",
   "trames/demand.txt": "sha256:14819ed7a844acd749a6e83f12ea0087e9d47c3fe4269f70d57bf3b11e936c9b",
   "trames/exhibits.txt": "sha256:9c8445f52ca6537b230ffd56236487a7e149879240a6532323d1d9745641e3ec",

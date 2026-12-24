@@ -100,6 +100,15 @@ class Appels(AppelsBase):
         with self.assertRaisesRegex(Stop, 'cle_reutilisee'):
             AP.consigner(self.desk, AVOCAT, {'sens': 'sortant', 'texte': 'Autre texte', 'dossier': MID}, cle)
 
+    def test_G06_dictee_renvoyee_une_minute_plus_tard_reste_le_meme_appel(self):
+        cle = self.cle()
+        envoi = {'sens': 'sortant', 'texte': 'Dictée : le client confirme la date.', 'saisie': 'dictee', 'dossier': MID}   # aucune heure saisie
+        with patch.object(AP, '_instant', side_effect=['2026-11-20T09:59:00+00:00', '2026-11-20T10:01:00+00:00']):
+            a = AP.consigner(self.desk, AVOCAT, dict(envoi), cle)
+            b = AP.consigner(self.desk, AVOCAT, dict(envoi), cle)
+        self.assertEqual((a['id'], b['rejoue']), (b['id'], True))
+        self.assertEqual(self.nb('SELECT COUNT(*) FROM appels56109'), 1)
+
     def test_G06_compte_rendu_canonique_original_et_corrections_conserves(self):
         a = self.consigner(dossier=MID, interlocuteur='DURAND', texte='Points abordés : calendrier. Actions : envoyer le projet de protocole.')
         cr = AP.compte_rendu(self.desk, AVOCAT, a['id'], {'version': a['version']})

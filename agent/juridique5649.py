@@ -292,10 +292,11 @@ def summary(result):
     if not result:
         return ''
     used = [c['name'] for c in result.get('connecteurs', []) if c['utilise']]
-    unused = ['%s (%s)' % (c['name'], c['raison']) for c in result.get('connecteurs', []) if not c['utilise']]
+    unused = ['%s (%s)' % (c['name'], c['raison']) for c in result.get('connecteurs', []) if not c['utilise'] and c['raison'] != 'connecteur désactivé']
+    # 5.6.132 : les connecteurs éteints (dont ceux d'autres pays) ne sont plus énumérés sous chaque réponse ; la liste complète est dans Paramètres
     statut = result.get('statut')
     if statut == 'aucune_source_active':
-        line = 'Recherche juridique avant rédaction : aucun connecteur utilisable' + ((' — ' + ' ; '.join(unused)) if unused else ' (aucun configuré)') + '. Activez-en un dans les connexions pour des réponses sourcées.'
+        line = 'Recherche juridique avant rédaction : aucun connecteur utilisable' + ((' — ' + ' ; '.join(unused)) if unused else ' (aucun activé)') + '. Activez-en un dans les connexions pour des réponses sourcées.'
     elif statut == 'echec':
         line = 'Recherche juridique avant rédaction impossible (%s) : le droit cité est à vérifier.' % (result.get('erreur') or 'erreur')
     elif statut == 'non_juridique':

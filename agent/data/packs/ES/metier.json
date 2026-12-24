@@ -2,9 +2,9 @@
  "schema": 1,
  "piece": "metier",
  "code": "ES",
- "version": 2,
- "verifie_le": "2026-12-12",
- "niveau": "cadrage",
+ "version": 3,
+ "verifie_le": "2026-12-24",
+ "niveau": "ouvert",
  "renvois": [],
  "feries": {
   "portee": "Fêtes nationales non remplaçables par les communautés autonomes (art. 45 du Real Decreto 2001/1983) ; la relation annuelle publiée au BOE fait foi.",
@@ -66,20 +66,45 @@
     "jour": 25
    }
   ],
-  "note": "Une fête nationale qui tombe un dimanche peut être reportée au lundi ou remplacée par la communauté autonome : à vérifier dans la relation annuelle du BOE. Fêtes remplaçables et fêtes des communautés : à fournir par un relecteur du pays."
+  "note": "Avec une communauté autonome, les dates publiées au BOE pour 2026 et 2027 sont comptées. Autre année ou sans communauté : fêtes nationales seules. Fêtes locales non comptées."
  },
  "taxes": {
   "nom": "IVA",
   "taux_standard": "21",
   "source": "https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740",
-  "note": "Taux général (art. 90 de la Ley 37/1992). Taux réduits et territoires à régime propre : à fournir par un relecteur du pays."
+  "note": "Taux général (art. 90 de la Ley 37/1992). Canaries, Ceuta et Melilla : régimes propres, à vérifier.",
+  "taux_reduits": [
+   {
+    "taux": "10",
+    "objet": "Opérations énumérées à l’article 91.Uno",
+    "source": "https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740"
+   },
+   {
+    "taux": "4",
+    "objet": "Opérations énumérées à l’article 91.Dos",
+    "source": "https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740"
+   }
+  ]
  },
  "facture": {
   "monnaie": "EUR",
-  "mentions": [],
-  "statut": "à fournir par un relecteur du pays",
+  "mentions": [
+   "número y, en su caso, serie",
+   "fecha de expedición",
+   "nombre y apellidos, razón o denominación social completa del expedidor y del destinatario",
+   "número de identificación fiscal",
+   "domicilio del expedidor y del destinatario",
+   "descripción de las operaciones, base imponible y precio unitario sin impuesto",
+   "tipo impositivo aplicado",
+   "cuota tributaria consignada por separado",
+   "fecha de las operaciones, si es distinta de la de expedición",
+   "referencia a la exención, en su caso",
+   "mención «facturación por el destinatario», en su caso",
+   "mención «inversión del sujeto pasivo», en su caso"
+  ],
+  "statut": "non relu",
   "reference_controle": "https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696",
-  "note": "Obligations de facturation : Real Decreto 1619/2012, à reprendre par un relecteur du pays."
+  "note": "Real Decreto 1619/2012, art. 6, lu le 24/12/2026. Retenue d’IRPF éventuelle : à vérifier."
  },
  "registres": [
   {
@@ -101,9 +126,10 @@
   "source": "https://european-union.europa.eu/institutions-law-budget/euro/countries-using-euro_en"
  },
  "delais_procedure": {
-  "statut": "à fournir par un relecteur du pays",
+  "statut": "renvoi",
   "regles": [],
-  "note": "Aucun délai de procédure n’est calculé pour ce droit : à fournir par un relecteur du pays, avec sa source."
+  "renvoi": "delais132.calculer",
+  "note": "Délais principaux calculés dans « Délais de procédure », avec le texte lu, la source et la date de lecture. Règles non relues par un avocat du pays : à vérifier."
  },
  "fonctions": {
   "masquees": [
@@ -130,9 +156,8 @@
   "montrees": []
  },
  "a_fournir": [
-  "délais de procédure",
-  "fêtes des communautés autonomes",
-  "mentions de facture",
-  "taux réduits"
+  "relecture par un avocat du pays",
+  "fêtes locales",
+  "calendriers après 2027"
  ]
 }

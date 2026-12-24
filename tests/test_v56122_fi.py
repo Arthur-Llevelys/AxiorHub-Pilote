@@ -48,15 +48,17 @@ class Pack(unittest.TestCase):
     def setUp(self):
         P._CACHE.clear()
 
-    def test_pack_livre_cadrage_non_relu(self):
+    def test_pack_livre_ouvert_non_relu(self):   # 5.6.132 : droit ouvert, toujours annoncé « non relu »
         res = P.charger('FI')
         self.assertTrue(res['valide'] and P._complet(res))
-        self.assertEqual((res['pack']['niveau'], res['pack']['relecture']['statut']), ('cadrage', 'non relu'))
+        self.assertEqual((res['pack']['niveau'], res['pack']['relecture']['statut']), ('ouvert', 'non relu'))
         profil = P.piece(None, 'FI', 'profil.json')
         self.assertEqual((profil['fuseau'], profil['devise'], profil['langues']), ('Europe/Helsinki', 'EUR', ['fi', 'sv']))
         metier = P.piece(None, 'FI', 'metier.json')
         self.assertEqual(metier['taxes']['taux_standard'], '25.5')
-        self.assertIn('13,5 %', metier['taxes']['note'])
+        self.assertEqual([r['taux'] for r in metier['taxes']['taux_reduits']], ['13.5', '10'])   # 5.6.132 : taux réduits, chacun avec sa source
+        self.assertTrue(all(r['source'].startswith('https://www.finlex.fi/') for r in metier['taxes']['taux_reduits']))
+        self.assertEqual((metier['delais_procedure']['statut'], metier['delais_procedure']['renvoi']), ('renvoi', 'delais132.calculer'))
         self.assertEqual(metier['delais_procedure']['regles'], [])
 
     def test_jours_feries_2027_et_regle_a_partir_du(self):

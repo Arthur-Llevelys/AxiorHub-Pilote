@@ -104,7 +104,8 @@ MESURES_PROPRES = {
                               'registre des incidents (loi25_56120).',),
            'ia': ('Profil québécois : IA externe fermée par défaut, ouverte seulement avec une évaluation des facteurs relatifs à la vie '
                   'privée signée et favorable (loi25_56120).',)},
-    'GB': {'secret': ('Pack de droit « GB-EAW » livré en cadrage seulement : délais de procédure non fournis (packs56121).',)},
+    'GB': {'secret': ('Pack de droit « GB-EAW » : délais de procédure, taxes et jours fériés tirés des textes officiels, non relus par un avocat du '
+                          'pays (packs56121, delais132).',)},
 }
 
 JURIDICTIONS = (

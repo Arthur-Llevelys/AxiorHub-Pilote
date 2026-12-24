@@ -75,6 +75,57 @@ def pieces_ecartees(desk, mid):
     return retirees - courantes
 
 
+def _reperes132(texte, question):
+    """5.6.132 (RE-3, RE-4) : positions des mots du passage qui répondent à la question, le mot exact comptant double de sa forme voisine ou
+    de sa variante : [(position, racine, poids)]."""
+    from .decoupe132 import racine, racines, langue_de, variantes
+    langue = langue_de(question)
+    exacts = _mots(question)
+    formes = set(racines(question, langue))
+    autres = {r for v in variantes(question, langue) for r in v} - formes
+    plie = fold(texte)
+    if len(plie) != len(texte):   # un signe se plie en deux lettres : positions prises dans le texte d'origine
+        plie = ''.join((fold(c) or ' ')[0] for c in texte)
+    out = []
+    for m in _MOT.finditer(plie):
+        r = racine(m.group(0), langue)
+        poids = 2 if m.group(0) in exacts else 1.5 if r in formes else 1 if r in autres else 0
+        if poids:
+            out.append((m.start(), r, poids))
+    return out
+
+
+def extrait132(texte, question, depart=None, maximum=EXTRAIT_MAX):
+    """(extrait, page) : la fenêtre qui réunit le plus de mots DIFFÉRENTS de la question, et la page où ils se trouvent (``None`` si la pièce
+    n'a pas de pages : aucune page n'est devinée). ``depart`` : page de début du passage."""
+    from .decoupe132 import page_dans
+    texte = str(texte or '').strip()
+    reperes = _reperes132(texte, question)
+    debut = 0
+    if len(texte) > maximum:
+        meilleur = -1
+        for d in range(0, len(texte) - maximum + 200, 200):
+            dans = {}
+            for p, r, poids in reperes:
+                if d <= p < d + maximum:
+                    dans[r] = max(dans.get(r, 0), poids)
+            if sum(dans.values()) > meilleur:
+                meilleur, debut = sum(dans.values()), d
+        if debut:
+            coupe = max(texte.rfind('. ', 0, debut + 120), texte.rfind('\n', 0, debut + 120))
+            debut = coupe + 1 if coupe >= max(0, debut - 200) else debut
+    morceau = texte[debut:debut + maximum]
+    if debut + maximum < len(texte):
+        fin = max(morceau.rfind('. '), morceau.rfind('\n'))
+        morceau = morceau[:fin + 1] if fin > maximum // 2 else morceau.rsplit(' ', 1)[0]
+    pages = {}
+    for p, r, poids in reperes:
+        if debut <= p < debut + len(morceau):
+            pages.setdefault(page_dans(texte, p, depart), {})[r] = poids
+    page = max(pages, key=lambda k: (sum(pages[k].values()), -(k or 0))) if pages else page_dans(texte, debut + 1, depart)
+    return ('… ' if debut else '') + morceau.strip() + (' …' if debut + len(morceau) < len(texte) else ''), page
+
+
 def _extrait(texte, mots, maximum=EXTRAIT_MAX):
     """Fenêtre de ``maximum`` caractères la plus riche en mots de la question, coupée à une limite de phrase ou de mot."""
     texte = str(texte or '').strip()
@@ -96,6 +147,14 @@ def _extrait(texte, mots, maximum=EXTRAIT_MAX):
         fin = max(morceau.rfind('. '), morceau.rfind('\n'))
         morceau = morceau[:fin + 1] if fin > maximum // 2 else morceau.rsplit(' ', 1)[0]
     return ('… ' if debut else '') + morceau.strip() + (' …' if debut + len(morceau) < len(texte) else '')
+
+
+def _meta132(brut):
+    try:
+        m = json.loads(brut) if brut else {}
+    except ValueError:
+        return {}
+    return m if isinstance(m, dict) else {}
 
 
 def _pertinent(mots, texte):
@@ -183,11 +242,12 @@ def _etat_index(index, mid):
     réindexée change la clé."""
     try:
         row = index.db.execute('SELECT COUNT(*),MAX(indexed_at),group_concat(DISTINCT etag) FROM knowledge_chunks WHERE matter=?', (mid,)).fetchone()
+        decoupes = index.db.execute('SELECT COUNT(*),MAX(version) FROM decoupe132 WHERE matter=?', (mid,)).fetchone()   # 5.6.132 : index refait
         vecteurs = index.db.execute('SELECT COUNT(*) FROM knowledge_embeddings WHERE matter=?', (mid,)).fetchone()
     except sqlite3.Error:
         return None
     classeur = getattr(index.ranked_chunks, '__func__', index.ranked_chunks)   # classement remplacé (essai, option) : autre clé
-    return _empreinte(list(row) + list(vecteurs) + [id(classeur)])
+    return _empreinte(list(row) + list(vecteurs) + list(decoupes) + [id(classeur)])
 
 
 def cle_recherche(desk, index, mid, question, kinds, recent, nombre, acteur=None, role=None):
@@ -289,14 +349,23 @@ def chercher(desk, matter, question, limite=10, acteur=None, role=None, index=No
                                'section': item['origine'], 'extrait': item['texte'][:EXTRAIT_MAX], 'score': None, 'provenance': 'memoire_validee',
                                'valide_avocat': True, 'source_id': item['cle'], 'nature': 'structured_memory', 'date': item['date'],
                                'sources_originales': item['sources'], 'confidentiel': False})
+        from .lecture132 import filtrer as filtrer132, identifiant as reference132
+        cible132 = reference132(question)
         for row, score, provenance in gardes:
-            if len(sortie) >= limite:
+            if not cible132 and len(sortie) >= limite:
                 break
+            meta132 = _meta132(row[8])
+            extrait, page = extrait132(row[7], question, meta132.get('page'))
             # 5.6.109 (lot Q, G22) : version de la source (ETag indexé) et localisateur (section de l'index, jamais présentée comme une page)
             sortie.append({'dossier': mid, 'document': row[2], 'nom': str(row[2]).rsplit('/', 1)[-1], 'section': 'extrait %d' % (int(row[6]) + 1),
-                           'extrait': _extrait(row[7], mots), 'score': score, 'provenance': provenance, 'valide_avocat': False,
+                           'extrait': extrait, 'page': page, 'partie': meta132.get('partie', ''), 'ocr': bool(meta132.get('ocr')), 'score': score, 'provenance': provenance, 'valide_avocat': False,
                            'source_id': row[1], 'nature': row[5], 'date': row[4], 'confidentiel': bool(index.source_confidential(mid, row[1])),
-                           'version': row[3] or '', 'localisateur': {'type': 'section_index', 'numero': int(row[6]) + 1}, 'corpus': 'affaire'})
+                           'version': row[3] or '', 'localisateur': {'type': 'section_index', 'numero': int(row[6]) + 1, **({'page': page} if page is not None else {})}, 'corpus': 'affaire'})
+        if cible132:
+            sortie, bilan132 = filtrer132(question, sortie)
+            etat.update(bilan132)
+            if not sortie:
+                etat['message'] = "Aucun passage portant cette référence complète. Vérifiez le numéro ou la pièce."
         if min_relative is not None:   # 5.6.119 (lot C, C1)
             from .citations56119 import MESSAGES as _M119, appliquer_seuil
             sortie, pistes = appliquer_seuil(sortie, question, min_relative)
@@ -320,18 +389,23 @@ def passages(desk, matter, question, limite=10, acteur=None, role=None, min_rela
     return chercher(desk, matter, question, limite, acteur, role, min_relative=min_relative, **options)[0]
 
 
-def classeur(desk, acteur=None, role=None, reclasseur=None):
+def classeur(desk, acteur=None, role=None, reclasseur=None, modele=None):
     """Classement compatible avec ``DocumentIndex.ranked_chunks`` (mêmes arguments, même retour ``([(ligne, score)], erreur)``) pour les
     appelants qui gardent leur format de sortie : droits et pièces écartées appliqués, mémoire non mêlée aux documents ; sans reclasseur,
-    exactement le classement actuel."""
+    exactement le classement actuel. 5.6.132 : ``modele`` (IA locale de la réponse) : la question est aussi cherchée avec les mots probables
+    de la pièce (``reformule132``), sous les mêmes droits."""
 
     def classer(index, matter, terms, limit=10, kinds=None, min_relative=0.0, recent=False):
         mid = _mid(matter)
         if mid in dossiers_masques(desk, acteur, role):
             return [], ''
         question = ' '.join(str(t or '') for t in terms if t)
-        nombre = max(CANDIDATS, int(limit)) if reclasseur is not None else int(limit)   # sans reclasseur : exactement le classement actuel
+        from .reformule132 import reunir, variantes
+        autres = variantes(modele, question) if modele is not None and not recent else []
+        nombre = max(CANDIDATS, int(limit)) if reclasseur is not None or autres else int(limit)   # sans reclasseur : exactement le classement actuel
         gardes, etat = _candidats(desk, index, mid, question, kinds, recent, reclasseur, nombre, acteur=acteur, role=role)
+        if autres:
+            gardes = reunir(gardes, [_candidats(desk, index, mid, v, kinds, recent, None, nombre, acteur=acteur, role=role)[0] for v in autres])
         return [(row, score) for row, score, _ in gardes][:max(1, int(limit))], etat.get('erreur_semantique', '')
     return classer
 

@@ -850,7 +850,7 @@ class Discussion(t36._CorporateBase):
         index.db.commit()
         rows, _ = index.global_sources(['bail commercial'], limit=2, weights={})
         self.assertEqual(rows[0]['matter'], 'M-RECENT')                         # à pertinence égale, la plus récente
-        with patch('agent.index.fuse', lambda lexical, semantic: {k: 1.0 for k in lexical}):
+        with patch('agent.index.fuse', lambda lexical, semantic, *autres: {k: 1.0 for k in lexical}):
             self.assertEqual(index.global_sources(['bail commercial'], limit=2)[0][0]['matter'], 'M-RECENT')       # égalité stricte, sans pondération
         rows, _ = index.global_sources(['bail commercial'], limit=2, weights={'M-ANCIEN': 1.25, 'M-RECENT': 0.65}, recent=False)
         self.assertEqual(rows[0]['matter'], 'M-ANCIEN')                         # la fraîcheur reste un complément

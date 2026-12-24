@@ -2,9 +2,9 @@
  "schema": 1,
  "piece": "metier",
  "code": "GB-EAW",
- "version": 2,
- "verifie_le": "2026-12-12",
- "niveau": "cadrage",
+ "version": 3,
+ "verifie_le": "2026-12-24",
+ "niveau": "ouvert",
  "renvois": [],
  "feries": {
   "portee": "Bank holidays d’Angleterre et du pays de Galles ; la liste publiée sur GOV.UK fait foi (un jour peut être déplacé ou ajouté).",
@@ -67,14 +67,34 @@
   "nom": "VAT",
   "taux_standard": "20",
   "source": "https://www.gov.uk/vat-rates",
-  "note": "Taux normal. Taux réduit et taux zéro : à fournir par un relecteur du pays."
+  "note": "Taux normal (Value Added Tax Act 1994, s. 2). Taux zéro et exonérations : à vérifier.",
+  "taux_reduits": [
+   {
+    "taux": "5",
+    "objet": "Opérations énumérées par la section 29A du Value Added Tax Act 1994",
+    "source": "https://www.legislation.gov.uk/ukpga/1994/23/section/29A"
+   }
+  ]
  },
  "facture": {
   "monnaie": "GBP",
-  "mentions": [],
-  "statut": "à fournir par un relecteur du pays",
-  "reference_controle": "https://www.gov.uk/guidance/vat-guide-notice-700",
-  "note": "Contenu d’une facture TVA : VAT Notice 700, section 16, à reprendre par un relecteur du pays."
+  "mentions": [
+   "sequential number identifying the document",
+   "time of the supply",
+   "date of issue",
+   "name, address and registration number of the supplier",
+   "name and address of the customer",
+   "description of the goods or services",
+   "quantity or extent, rate of VAT and amount payable excluding VAT, for each description",
+   "gross total amount payable, excluding VAT",
+   "rate of any cash discount offered",
+   "total amount of VAT chargeable, in sterling",
+   "unit price",
+   "reference “reverse charge” where the customer accounts for the VAT"
+  ],
+  "statut": "non relu",
+  "reference_controle": "https://www.legislation.gov.uk/uksi/1995/2518/regulation/14",
+  "note": "Value Added Tax Regulations 1995, reg. 14, lu le 24/12/2026."
  },
  "registres": [
   {
@@ -90,9 +110,10 @@
   "source": "https://www.bankofengland.co.uk/banknotes"
  },
  "delais_procedure": {
-  "statut": "à fournir par un relecteur du pays",
+  "statut": "renvoi",
   "regles": [],
-  "note": "Aucun délai de procédure n’est calculé pour ce droit : à fournir par un relecteur du pays, avec sa source."
+  "renvoi": "delais132.calculer",
+  "note": "Délais principaux calculés dans « Délais de procédure », avec le texte lu, la source et la date de lecture. Règles non relues par un avocat du pays : à vérifier."
  },
  "fonctions": {
   "masquees": [
@@ -119,8 +140,7 @@
   "montrees": []
  },
  "a_fournir": [
-  "délais de procédure",
-  "mentions de facture",
-  "taux réduits"
+  "relecture par un avocat du pays",
+  "taux zéro et exonérations"
  ]
 }

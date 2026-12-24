@@ -148,6 +148,7 @@ JOBS |= {'unsloth_poste56122', 'chatterbox_poste56123'}   # 5.6.122 (lot US) : U
 USER_JOBS |= {'unsloth_poste56122', 'chatterbox_poste56123'}
 JOBS |= {'equipement130'}   # 5.6.130 : « Mon IA entraînée sur mes données » — logiciel de calcul, modèle de base et essai fictif, en un bouton
 USER_JOBS |= {'equipement130'}
+JOBS |= {'lecture_fiche132'}   # 5.6.132 (lot FI) : lecture d'une pièce par l'IA locale quand l'ordinateur est libre
 JOBS |= {'reprise56122'}   # 5.6.122 (lot HV, HV2) : reprise après une nouvelle pièce — mesure de l'effet sur les documents du cabinet (sans modèle)
 JOBS |= {'relecture_adverse56122'}   # 5.6.122 (lot HV, HV1) : relecture approfondie par l'IA, voix du confrère adverse (objections ancrées à l'identique)
 USER_JOBS |= {'relecture_adverse56122'}
@@ -1068,6 +1069,8 @@ class Desk:
                 if not _same:
                     index.sync_page(dav,matter,self.c['documents'],budget=25)
                     if index.last_page_state.get('complete'):charge5693.noter_index(self,matter['id'],_etag)
+                from .decoupe132 import refaire   # 5.6.132 (RE-5) : ancien découpage refait par petites quantités, sans rien relire sur Nextcloud
+                refaire(index,matter)
             except Stop:
                 failures+=1
                 continue
@@ -1333,6 +1336,9 @@ class Desk:
         if kind=='voix_piper56118':   # 5.6.118 (lot N2) : téléchargement contrôlé (révision figée, sha256) des voix Piper
             from .piper56118 import job as piper56118_job
             return piper56118_job(self,args)
+        if kind=='lecture_fiche132':   # 5.6.132 (lot FI)
+            from .fiches132 import perform as _fiche132
+            return _fiche132(self,kind,args)
         if kind=='reprise56122':   # 5.6.122 (HV2) : reprise après une nouvelle pièce (sans modèle)
             from .reprise56122 import executer as rp56122_executer
             return rp56122_executer(self,args)
@@ -1674,14 +1680,17 @@ class Desk:
             _dav=DAV(self.c['nextcloud'])
             from . import charge5693   # 5.6.93 : dossier inchangé depuis sa dernière indexation complète (ETag Nextcloud) : rien n'est relu
             _same,_etag=charge5693.index_inchange(self,_dav,matter,index.db)
+            from .decoupe132 import refaire   # 5.6.132 (RE-5) : ancien découpage refait par petites quantités ; l'ancien index sert jusque-là
             if _same:
-                return {**charge5693.resultat_index_inchange(index,matter['id']),'embeddings':index.ensure_embeddings(matter)}
+                _refait=refaire(index,matter)
+                return {**charge5693.resultat_index_inchange(index,matter['id']),'decoupage':_refait,'embeddings':index.ensure_embeddings(matter)}
             items,stale=index.sync_page(_dav,matter,self.c['documents'],100)
             if index.last_page_state.get('complete') and not stale:charge5693.noter_index(self,matter['id'],_etag)
+            _refait=refaire(index,matter)
             embedding=index.ensure_embeddings(matter)
             self._current5652(matter['id'])   # 5.6.52 (F02) : nouveaux documents pris en compte sans ouvrir la page
             after=index.db.execute('SELECT MAX(indexed_at) FROM knowledge_chunks WHERE matter=?',(matter['id'],)).fetchone()[0]
-            return {'fichiers':len(items),'en_attente':len(stale),'embeddings':embedding,
+            return {'fichiers':len(items),'en_attente':len(stale),'embeddings':embedding,'decoupage':_refait,
                     'contenu_modifie':before!=after,'inventaire':index.last_page_state}
         if kind=='sync':
             dav=DAV(self.c['nextcloud']);result=self.discover(dav)

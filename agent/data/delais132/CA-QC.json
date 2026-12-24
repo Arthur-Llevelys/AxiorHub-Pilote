@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "code": "CA-QC",
+  "nom": "Canada · Québec · civil",
+  "edition": "2026-12-23",
+  "statut": "simulation",
+  "sources": [
+    "https://www.legisquebec.gouv.qc.ca/fr/document/lc/C-25.01#se:360"
+  ],
+  "controle": "Contrôler la voie ouverte, la permission éventuelle, les vacances, dispositions spéciales et l’article 361. Vérifier si le jugement est rendu à l’audience.",
+  "regles": [
+    {
+      "id": "appel",
+      "acte": "Dépôt de la déclaration d’appel · cas général",
+      "texte": "C.p.c. 360",
+      "nombre": 30,
+      "unite": "jours",
+      "depart": "Avis du jugement, ou jugement rendu à l’audience le cas échéant"
+    },
+    {
+      "id": "saisie",
+      "acte": "Appel · confirmation ou annulation de saisie avant jugement",
+      "texte": "C.p.c. 360 al. 2",
+      "nombre": 10,
+      "unite": "jours",
+      "depart": "Avis du jugement, ou jugement rendu à l’audience le cas échéant"
+    },
+    {
+      "id": "integrite",
+      "acte": "Appel · autorisation accordée touchant l’intégrité d’une personne",
+      "texte": "C.p.c. 360 al. 3",
+      "nombre": 5,
+      "unite": "jours",
+      "depart": "Avis du jugement, ou jugement rendu à l’audience le cas échéant"
+    }
+  ]
+}

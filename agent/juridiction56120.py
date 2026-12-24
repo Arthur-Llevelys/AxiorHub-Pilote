@@ -26,8 +26,12 @@ Interface publique (pour les lots suivants : délais, facturation, sources, regi
   mandat, services professionnels, débours, fidéicommis (aucun terme de procédure). Profil du cabinet et profil territorial du dossier :
   ``profil56120`` (actions ``profil-cabinet`` et ``profil-dossier/<id>`` de cette API, section et carte ajoutées aux points de montage).
 
-5.6.121 (lot CJ, CJ2) : droits « cadrage seulement » (``DROITS_CADRAGE`` : DE, ES, UK-EAW — Angleterre et pays de Galles, même code que la
-bibliothèque des modèles ``droits56108`` —, US — État à préciser) : choisis expressément pour le cabinet ou un dossier, ils ne règlent que le
+5.6.132 : droits OUVERTS (``DROITS_OUVERTS`` : BE, CH, DE, ES, FI, UK-EAW — Angleterre et pays de Galles, même code que la bibliothèque des
+modèles ``droits56108``, alias GB-EAW des packs —, CA-ON, CA-FED) : leur profil donne taxes, jours fériés, règles de délais et registres, lus
+dans le pack livré ; la note est « règles tirées des textes officiels, à vérifier » et rien n'est bloqué. ``droit_ouvert(code)`` ;
+``sans_modules_nationaux(code)`` : ouvert ou « cadrage seulement » (les écrans propres à la France et au Québec restent masqués).
+
+5.6.121 (lot CJ, CJ2) : droits « cadrage seulement » (``DROITS_CADRAGE`` : US — État à préciser —, autres provinces et territoires du Canada) : choisis expressément pour le cabinet ou un dossier, ils ne règlent que le
 cadrage de l'IA (``cadrage56121``), la langue, le fuseau et la devise par défaut ; aucun module métier (pas de taxes, de jours fériés, de délais, de
 registres ni de contrôles propres au droit français) ; l'écran « ce qui change » le dit : « assistance générale, aucun module vérifié pour ce
 droit ». La reprise de l'ancien réglage de la bibliothèque ne retient jamais l'un d'eux (seuls FR et CA-QC) : aucun changement silencieux.
@@ -58,16 +62,23 @@ SETTING_ANCIEN = 'bibliotheque5640:droit'   # réglage « droit par défaut » d
 PREFIXE = 'm56120/juridiction/'
 DROIT_PAR_DEFAUT = 'FR'
 DROITS_PRIS_EN_CHARGE = ('FR', 'CA-QC')     # les autres systèmes de ``droits56108.SYSTEMES`` restent dans la bibliothèque des modèles
-DROITS_TELECHARGEABLES = ('BE', 'CH', 'CA-ON', 'CA-BC', 'CA-AB', 'CA-SK', 'CA-MB', 'CA-NB', 'CA-NS', 'CA-PE', 'CA-NL', 'CA-YT', 'CA-NT', 'CA-NU', 'CA-FED')
-DROITS_CADRAGE = ('DE', 'ES', 'UK-EAW', 'US', 'FI') + DROITS_TELECHARGEABLES   # 5.6.121 (lot CJ, CJ2) : cadrage de l'IA seulement, aucun module métier vérifié
-DROITS_CABINET = DROITS_PRIS_EN_CHARGE + DROITS_CADRAGE   # choix exprès possibles (cabinet, dossier)
+# 5.6.132 : droits OUVERTS (décision du propriétaire du logiciel : un pays s'ouvre sans attendre la relecture d'un avocat de ce pays). Taxes,
+# jours fériés, règles de délais et registres viennent du pack livré ; rien n'est bloqué, la mention « à vérifier » reste visible.
+DROITS_OUVERTS = ('BE', 'CH', 'DE', 'ES', 'FI', 'UK-EAW', 'CA-ON', 'CA-FED')
+DROITS_TELECHARGEABLES = ('CA-BC', 'CA-AB', 'CA-SK', 'CA-MB', 'CA-NB', 'CA-NS', 'CA-PE', 'CA-NL', 'CA-YT', 'CA-NT', 'CA-NU')
+DROITS_CADRAGE = ('US',) + DROITS_TELECHARGEABLES   # 5.6.121 (lot CJ, CJ2) : cadrage de l'IA seulement, aucun module métier vérifié
+DROITS_CABINET = DROITS_PRIS_EN_CHARGE + DROITS_OUVERTS + DROITS_CADRAGE   # choix exprès possibles (cabinet, dossier)
 NOTE_CADRAGE = 'assistance générale, aucun module vérifié pour ce droit'
+NOTE_OUVERT = 'règles tirées des textes officiels, à vérifier'
 # 5.6.121 (lot PE) : écrans propres au Québec et à la France (profil territorial, inscriptions aux taxes canadiennes, registres, Charte de la
 # langue française) masqués pour un droit « cadrage seulement » ; la limite est dite.
 NOTE_PROFIL_MASQUE = ('Le profil détaillé du cabinet (province, inscriptions aux taxes, identifiants d’entreprise, langue et formats) est propre '
                       'au droit français et au droit québécois : il n’est pas proposé pour ce droit.')
 NOTE_DOSSIER_MASQUE = ('Profil territorial, registres des entreprises et délais : aucun module vérifié pour ce droit. Les rubriques propres au droit '
                        'français et au droit québécois ne sont pas proposées pour ce dossier.')
+NOTE_DOSSIER_OUVERT = ('Règles tirées des textes officiels, non relues par un avocat du pays : à vérifier. Les rubriques propres au droit français et au droit '
+                       'québécois ne sont pas proposées pour ce dossier.')
+CALCULATEUR = '/modele-cabinet?vue=cabinet132&section=pays'   # « Délais de procédure » : calculateur unique (``delais132``)
 
 PROFILS = {
     'FR': {
@@ -143,16 +154,39 @@ PROFILS.update({
 })
 
 
+def _metier_ouvert(code):
+    """5.6.132 : valeurs du profil d'un droit ouvert lues dans ``metier.json`` de son pack ; ``None`` si la pièce est absente ou écartée (le
+    droit garde alors les valeurs neutres, et le dit)."""
+    from .packs56121 import piece
+    m = piece(None, code, 'metier.json')
+    if not m:
+        return None
+    t = m.get('taxes') or {}
+    nom, taux = str(t.get('nom') or ''), str(t.get('taux_standard') or '')
+    noms = [str(r['nom']) for r in m.get('registres') or [] if isinstance(r, dict) and r.get('nom')]
+    return {'taxes': ({'code': nom, 'libelle': nom, 'taux': taux},) if nom and taux else (),
+            'taxes_libelle': '%s (taux normal %s %%)' % (nom, taux.replace('.', ',')) if nom and taux else 'à régler par le cabinet (aucun module)',
+            'feries': code, 'feries_libelle': 'Jours fériés du pack de droit (%s)' % NOTE_OUVERT,
+            'regles_delais': code, 'regles_delais_libelle': 'Délais de procédure du pays (%s)' % NOTE_OUVERT,
+            'registres': tuple(noms), 'registres_libelle': ', '.join(noms) or 'aucun module', 'cadrage_seulement': False, 'ouvert': True}
+
+
 def _depuis_les_packs():
     """5.6.121 (lots CJ et PK) : profil minimal des droits « cadrage seulement » lu dans ``agent/data/packs/<CODE>/profil.json`` (validé ;
-    un pack absent ou invalide laisse les valeurs ci-dessus). FR et CA-QC gardent leur profil complet (modules métier)."""
+    un pack absent ou invalide laisse les valeurs ci-dessus). FR et CA-QC gardent leur profil complet (modules métier). 5.6.132 : les droits
+    ouverts y ajoutent leurs taxes, jours fériés, délais et registres (``metier.json``)."""
     try:
         from .cadrage56121 import lire_piece
     except Exception:   # noqa: BLE001
         return
-    for code in DROITS_CADRAGE:
+    for code in DROITS_OUVERTS + DROITS_CADRAGE:
         if code in DROITS_TELECHARGEABLES:
             continue
+        if code in DROITS_OUVERTS:
+            try:
+                PROFILS[code].update(_metier_ouvert(code) or {})
+            except Exception:   # noqa: BLE001 — pack illisible : valeurs neutres
+                pass
         try:
             p = lire_piece(code, 'profil')
         except Exception:   # noqa: BLE001
@@ -276,6 +310,21 @@ def libelle_affiche(code):
 def cadrage_seulement(code):
     """Vrai pour un droit déclaré « cadrage seulement » (aucun module métier vérifié)."""
     return str(code or '') in DROITS_CADRAGE
+
+
+def droit_ouvert(code):
+    """5.6.132 : vrai pour un droit ouvert (règles tirées des textes officiels, non relues par un avocat du pays)."""
+    return str(code or '') in DROITS_OUVERTS
+
+
+def sans_modules_nationaux(code):
+    """5.6.132 : vrai pour tout droit sans les modules propres à la France ou au Québec (ouvert ou « cadrage seulement »)."""
+    return droit_ouvert(code) or cadrage_seulement(code)
+
+
+def note_droit(code):
+    """Note affichée à côté du droit : ``NOTE_OUVERT``, ``NOTE_CADRAGE`` ou ``''`` (France, Québec)."""
+    return NOTE_OUVERT if droit_ouvert(code) else NOTE_CADRAGE if cadrage_seulement(code) else ''
 
 
 def libelle(code):
@@ -642,6 +691,9 @@ def apercu(desk, nouveau):
     if n.get('cadrage_seulement'):   # 5.6.121 (lot CJ, CJ2) : dit d'emblée, en tête de « ce qui change »
         lignes.insert(1, ('Modules métier', 'modules du droit actuel' if not a.get('cadrage_seulement') else NOTE_CADRAGE, NOTE_CADRAGE,
                           'cadrage de l’IA seulement : aucune fonction propre au droit français n’est proposée'))
+    elif n.get('ouvert'):   # 5.6.132 : droit ouvert, dit d'emblée aussi
+        lignes.insert(1, ('Modules métier', note_droit(actuel) or 'modules du droit actuel', NOTE_OUVERT,
+                          'délais, jours fériés, taxes et registres fournis ; aucune fonction propre au droit français n’est proposée'))
     change = [{'rubrique': r, 'avant': x, 'apres': y, 'note': note} for r, x, y, note in lignes if x != y]
     pareil = [{'rubrique': r, 'valeur': x, 'note': note} for r, x, y, note in lignes if x == y]
     ne_change_pas = ['Dossiers existants : leur contenu, leurs échéances et le droit applicable réglé sur leur fiche.',
@@ -790,8 +842,8 @@ def _options(actuel, avec_cabinet=None, desk=None):
     if avec_cabinet:
         out += '<option value=""%s>Celui du cabinet (%s)</option>' % (' selected' if not actuel else '', e(libelle(avec_cabinet)))
     out += ''.join('<option value="%s"%s>%s</option>' % (c, ' selected' if c == actuel else '', e(PROFILS[c]['libelle'])) for c in DROITS_PRIS_EN_CHARGE)
-    out += ''.join('<option value="%s"%s>%s (%s)</option>' % (c, ' selected' if c == actuel else '', e(PROFILS[c]['libelle']), e(NOTE_CADRAGE))
-                   for c in DROITS_CADRAGE if disponible(desk, c))   # 5.6.121 (lot CJ, CJ2)
+    out += ''.join('<option value="%s"%s>%s (%s)</option>' % (c, ' selected' if c == actuel else '', e(PROFILS[c]['libelle']), e(note_droit(c)))
+                   for c in DROITS_OUVERTS + DROITS_CADRAGE if disponible(desk, c))   # 5.6.121 (lot CJ, CJ2) ; 5.6.132 : droits ouverts
     return out
 
 
@@ -834,7 +886,7 @@ def section_html(desk, prefix, role, args=None):
     else:
         corps += '<p class="ax-muted">Seul un administrateur peut changer le droit applicable du cabinet.</p>'
     corps += pratiques_html(desk, role)   # 5.6.122 (lot DM, DM1)
-    if cadrage_seulement(actuel):   # 5.6.121 (lot PE) : limite annoncée ; profil du cabinet (Québec, France) et Charte de la langue française masqués
+    if sans_modules_nationaux(actuel):   # 5.6.121 (lot PE) : limite annoncée ; profil du cabinet (Québec, France) et Charte de la langue française masqués
         from .premiere_impression56121 import bandeau_html as _bandeau121
         return ('<section class="ax-card j120" id="juridiction56120"><h2>Droit applicable</h2>%s%s%s%s<p class="ax-muted" data-pe121-masque="profil">%s</p>'
                 '</section>') % (_bandeau121(desk, 'parametres', code=actuel), resume, note, corps, e(NOTE_PROFIL_MASQUE))
@@ -869,7 +921,7 @@ def pratiques_html(desk, role):
     if role == 'administrateur' and candidats:
         cases = ''.join('<label class="j122-case"><input type="checkbox" name="pratique.%s"%s> %s</label><small class="ax-muted j122-aide">%s</small>' % (
             e(c, quote=True), ' checked' if c in actuels else '', e(lib(c)),
-            e(NOTE_CADRAGE[:1].upper() + NOTE_CADRAGE[1:] if cadrage_seulement(c) else 'Modules vérifiés pour ce droit (délais, sources, modèles)'))
+            e(note_droit(c)[:1].upper() + note_droit(c)[1:] if sans_modules_nationaux(c) else 'Modules vérifiés pour ce droit (délais, sources, modèles)'))
             for c in candidats)
         formulaire = ('<form class="d97-form j122-pratiques" data-d97-api="%spratiques" data-d97-apres="recharger" novalidate>'
                       '<input type="hidden" name="cle" value="%s"><input type="hidden" name="version" value="%d">'
@@ -899,7 +951,7 @@ def montage_fiche(desk, acteur, prefix, m):
         etat = etat_dossier(desk, mid)
         # 5.6.121 (lot PE) : libellé tel qu'il s'affiche (seule l'initiale en minuscule : « droit anglais (Angleterre et pays de Galles) ») et
         # deux phrases séparées, chacune traduite à la sortie
-        if cadrage_seulement(etat['effectif']):
+        if sans_modules_nationaux(etat['effectif']):
             lib = libelle_affiche(etat['effectif'])
             texte = 'Ce dossier relève du %s.' % (lib[:1].lower() + lib[1:])
             suit = '' if etat['droit'] else ' <span>Il suit le droit du cabinet.</span>'
@@ -918,7 +970,7 @@ def montage_fiche(desk, acteur, prefix, m):
                 e(PREFIXE + 'dossier/' + quote(mid, safe=''), quote=True), secrets.token_hex(12), etat['version'], _options(etat['droit'], etat['cabinet'], desk),
                 _options_second(etat['secondaire'], etat['effectif'], desk))
         bandeau = ''
-        if cadrage_seulement(etat['effectif']):   # 5.6.121 (lot PE)
+        if sans_modules_nationaux(etat['effectif']):   # 5.6.121 (lot PE)
             from .premiere_impression56121 import bandeau_html as _bandeau121
             bandeau = _bandeau121(desk, 'dossier', code=etat['effectif'])
         mixte = ''
@@ -930,6 +982,9 @@ def montage_fiche(desk, acteur, prefix, m):
                  '<h2 id="j120-dossier-t">Droit applicable</h2></div>%s<p data-j120-effectif="%s"><span>%s</span>%s%s</p><p class="ax-muted">Le droit du dossier pilote ses délais, '
                  'ses sources, ses modèles et le masquage avant un envoi externe ; la facturation suit le droit du cabinet.</p>%s</section>') % (
             bandeau, e(etat['effectif'], quote=True), e(texte), suit, mixte, formulaire)
+        if droit_ouvert(etat['effectif']):   # 5.6.132 : mêmes rubriques masquées ; les délais du pays sont dans le calculateur
+            return carte + ('<p class="ax-muted" data-pe121-masque="dossier">%s</p><p><a class="ax-btn ghost" data-j132-delais href="%s">Délais de procédure</a></p>') % (
+                e(NOTE_DOSSIER_OUVERT), e(prefix + CALCULATEUR, quote=True))
         if cadrage_seulement(etat['effectif']):   # 5.6.121 (lot PE) : ni profil territorial canadien, ni registres du Québec, ni délais QC/FR
             return carte + '<p class="ax-muted" data-pe121-masque="dossier">%s</p>' % e(NOTE_DOSSIER_MASQUE)
     except Exception:   # noqa: BLE001

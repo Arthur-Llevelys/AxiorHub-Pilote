@@ -26,7 +26,7 @@ SUPPORTED = {'.pdf', '.docx', '.odt', '.xlsx', '.txt', '.md', '.csv', '.eml', '.
 # option ne devient « disponible » que si le cabinet l'a installée lui-même sur le poste (module importable localement), l'a qualifiée par
 # ``scripts/mesure-qualite56109.py`` ET l'a activée (``documents.options56109``). Sinon l'extracteur natif ci-dessous reste seul employé,
 # sans erreur ni repli externe. Le contrat reste le même (pages, originaux conservés) ; la signature entre dans la clé du cache de qualité.
-EXTRACTEUR_VERSION = 'natif-5.6.109'
+EXTRACTEUR_VERSION = 'natif-5.6.132'
 OPTIONS56109 = {
     'iscc_tika': {'libelle': 'Extraction iscc-tika (formats mal lus)', 'nature': 'extraction', 'module': 'iscc_tika'},
     'paddleocr': {'libelle': 'OCR PaddleOCR (scans et tableaux, processeur)', 'nature': 'ocr', 'module': 'paddleocr'},
@@ -79,7 +79,7 @@ def _pdf_pages(raw, cfg):
         match=re.search(r'^Pages:\s+(\d+)',info,re.M)
         maximum=int(cfg.get('max_pdf_pages_long',cfg.get('max_pdf_pages',60)))
         if not match or int(match[1])>maximum:raise Stop('pdf_trop_long_ou_protege')
-        count=int(match[1]);pages=[]
+        count=int(match[1]);pages=[];echecs=[]
         for number in range(1,count+1):
             if time.monotonic()-started>cfg.get('max_extraction_seconds_long',600):
                 raise Stop('temps_extraction_depasse')
@@ -88,13 +88,14 @@ def _pdf_pages(raw, cfg):
             method='text'
             if len(page)<30:
                 if not cfg.get('ocr',True):raise Stop('pdf_scan_ocr_necessaire')
-                stem=str(Path(td)/('page-'+str(number)))
-                command([_tool('pdftoppm'),'-f',str(number),'-l',str(number),
-                         '-scale-to','1800','-singlefile','-png',str(source),stem])
-                page=ocr(stem+'.png').strip();method='ocr'
+                lue,motif=lire_page_scannee(source,number,td);method='ocr'
+                if motif and page:lue,motif,method=page,'','text'   # « Pièce n° 4 » seul sur sa page : ce texte suffit
+                page=lue
+                if motif:echecs.append(motif);method='illisible' if motif!='page_blanche' else 'blanche'
             if not page:raise Stop('page_pdf_sans_texte_exploitable')
             pages.append({'page':number,'label':'p. '+str(number),'text':page,
                           'extraction':method,'citation_kind':'page'})
+        if len(echecs)==count:raise Stop(next((m for m in echecs if m!='page_blanche'),'page_pdf_sans_texte_exploitable'))
         return _scrub_pages(raw, pages)
 
 
@@ -233,6 +234,44 @@ def ocr(path):
     return '[Texte OCR local : vérifier les noms, montants et dates sur l’original]\n'+'\n'.join(' '.join(w) for w in lines.values())
 
 
+# 5.6.132 (lot IX) : mentions courtes (moins de 30 caractères) : ``etatdoc56117`` compte ces pages comme « sans texte lu » et le dit
+PAGE_BLANCHE, PAGE_ILLISIBLE = '[Page blanche]', '[Page non lue]'
+
+
+def _blanche(source, numero, dossier):
+    """Page sans encre visible : rendue en petit et en gris ; moins d'un point sombre sur deux mille."""
+    base = str(Path(dossier) / ('gris-' + str(numero)))
+    command([_tool('pdftoppm'), '-f', str(numero), '-l', str(numero), '-scale-to', '600', '-singlefile', '-gray', str(source), base])
+    image = Path(base + '.pgm').read_bytes()
+    entete = re.match(rb'P5\s+(\d+)\s+(\d+)\s+(\d+)\s', image)
+    points = image[entete.end():] if entete else b''
+    return bool(points) and sum(1 for x in points if x < 160) * 2000 < len(points)
+
+
+def lire_page_scannee(source, numero, dossier):
+    """5.6.132 (lot IX) : texte d'une page scannée. Une page mal reconnue est relue une fois, plus grande et en gris. Si elle reste illisible, elle est
+    signalée à sa place : les autres pages du document ne sont pas perdues, et rien n'est deviné. Rend (texte, motif d'échec ou '')."""
+    motif = ''
+    for taille, options in (('1800', ()), ('3000', ('-gray',))):
+        base = str(Path(dossier) / ('page-%d-%s' % (numero, taille)))
+        try:
+            command([_tool('pdftoppm'), '-f', str(numero), '-l', str(numero), '-scale-to', taille, '-singlefile', *options, '-png', str(source), base])
+            return ocr(base + '.png').strip(), ''
+        except Stop as ex:
+            motif = str(ex)
+            if motif not in ('ocr_sans_texte_reconnu', 'ocr_qualite_insuffisante'):
+                raise      # outil absent ou en panne : ce n'est pas la page qui est en cause
+        finally:
+            Path(base + '.png').unlink(missing_ok=True)
+        if motif == 'ocr_sans_texte_reconnu':
+            try:
+                if _blanche(source, numero, dossier):
+                    return PAGE_BLANCHE, 'page_blanche'
+            except (Stop, OSError):
+                pass
+    return PAGE_ILLISIBLE, motif
+
+
 def extract(raw, name, cfg):
     """Texte d'une pièce. 5.6.121 (lot PS, PS1) : chaque extraction, réussie ou non, est inscrite pour le fil courant (``pieces56121``) :
     le relevé « ce qui part » liste ainsi les pièces d'une demande externe et leur traitement (aucun contenu écrit)."""
@@ -330,18 +369,19 @@ def _extraire(raw, name, cfg):
                 count = int(match[1])
                 native = command([_tool('pdftotext'), '-layout', '-enc', 'UTF-8', str(source), '-'])
                 pages = native.split('\f')
-                out = []
+                out, echecs = [], []
                 for i in range(count):
                     if time.monotonic()-started > cfg.get('max_extraction_seconds',120):
                         raise Stop('temps_extraction_depasse')
                     page = pages[i] if i < len(pages) else ''
                     if len(page.strip()) < 30:
                         if not cfg.get('ocr', True): raise Stop('pdf_scan_ocr_necessaire')
-                        stem = str(Path(td) / 'page')
-                        command([_tool('pdftoppm'), '-f', str(i+1), '-l', str(i+1),
-                                 '-scale-to', '1800', '-singlefile', '-png', str(source), stem])
-                        page = ocr(stem + '.png')
+                        lue, motif = lire_page_scannee(source, i+1, td)
+                        if motif and page.strip(): lue, motif = page, ''   # « Pièce n° 4 » seul sur sa page : ce texte suffit
+                        if motif: echecs.append(motif)
+                        page = lue
                     out.append(page)
+                if len(echecs) == count: raise Stop(next((m for m in echecs if m != 'page_blanche'), 'document_sans_texte_exploitable'))
                 from .pdfmasque5677 import scrub   # 5.6.77 : texte caché des PDF
                 text = '\n'.join('[Page ' + str(i+1) + ']\n' + page for i, page in enumerate(scrub(raw, out)))
     text = text.replace('\x00', '').strip()

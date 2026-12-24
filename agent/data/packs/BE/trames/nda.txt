@@ -1,0 +1,10 @@
+# Accord de confidentialité – Belgique
+Projet à relire
+
+{{partie_a}} et {{partie_b}} limitent l’usage des informations définies en {{perimetre}} à {{finalite}}. Les exclusions et leur justification sont fixées en {{exceptions}}.
+
+L’accès est limité à {{personnes_autorisees}}. Les parties appliquent {{mesures}} et suivent {{procedure_divulgation_imposee}} en cas de demande obligatoire.
+
+À {{evenement}}, chaque partie restitue ou efface les éléments selon {{sortie_et_archives}}. Les obligations survivent pendant {{duree_validee}}. Droit applicable et règlement des différends : {{clause_validee}}.
+
+{{signataire_et_qualite}}

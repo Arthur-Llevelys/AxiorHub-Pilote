@@ -3,6 +3,22 @@
 AxiorHub — créé par Timo RAINIO. Les notes détaillées des versions antérieures à la publication ouverte ne sont pas
 reprises ici ; seules les grandes étapes le sont.
 
+## 5.6.132 — Recherche par le sens, fiches préparées seules, six étapes, huit pays
+
+- Recherche (agent/decoupe132, reformule132, index, rag) : découpage selon le plan et la page, longs documents lus en entier, formes et variantes
+  des mots, références de factures exactes ; consigne attendue par qwen3-embedding placée devant la question (jamais devant les passages : les
+  empreintes déjà calculées restent valables) ; sens et mots mieux équilibrés ; question reformulée par l'IA locale. Modèle de recherche absent :
+  signalé dans les six étapes. Mesures : scripts/mesure-recherche132.py, mesure-sens132.py, mesure-reformulation132.py.
+- Fiches (agent/fiches132, extraction5689) : lecture en arrière-plan par l'IA locale, extrait par ligne, validation groupée des lignes simples,
+  lignes sensibles une par une, annulation. Lecture adaptée aux modèles à petite mémoire. Mesure : scripts/mesure-fiches132.py.
+- Paramètres (agent/etapes132) : six étapes, état constaté et daté, réglages avancés repliés.
+- Pays : BE, CH, DE, ES, FI, Angleterre et pays de Galles, Ontario et Canada fédéral ouverts sans relecture exigée ; 68 règles de délai sourcées,
+  étapes du calcul, calculs gardés et dossiers touchés par un changement (agent/delais132, impact132).
+- Atelier pénal, raccourcis du jour, bilan de la semaine (proces132, parcours132, routines520).
+- Aujourd'hui : raccourcis et « À surveiller » sur une ligne fine ; la page tient toujours sur un écran de 1366 × 768.
+- Appels (agent/appels56109) : un appel dicté sans heure, renvoyé quelques secondes plus tard, était refusé (« clé réutilisée ») ; il est reconnu.
+- Traductions EN, DE, ES, FI, dont une centaine de textes de réglages restés en français. Contrôles : parcours P132a, P132f, P132p.
+
 ## 5.6.131 — Corrective : réponses inventées, entraînement, lecture de Légifrance
 
 - Réponses inventées (agent/ancrage131) : température 0 pour l'IA entraînée ; nom demandé absent des dossiers et des pièces lues = refus sans

@@ -103,6 +103,29 @@
 
   /* ------------------------------------------------------------------ présentation « Essentiel » */
   const u = document.querySelector('[data-u121]');
+  const barre132 = document.querySelector('[data-jour132]');
+  barre132?.addEventListener('click', ev => {
+    const lien = ev.target.closest('[data-routines132]');
+    const bloc = document.getElementById('c5614-routines');
+    if (!bloc || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
+    if (u && document.getElementById('u121-reste')?.hidden) {
+      // Dévoiler le parent avant l’ouverture de la boîte native. Aucun POST.
+      const suite = document.getElementById('u121-reste');
+      suite.hidden = false;
+      const plus = u.querySelector('[data-u121-tout]');
+      plus?.setAttribute('aria-expanded', 'true');
+      if (plus) plus.textContent = texte('masquer') || plus.textContent;
+    }
+    for (let p = bloc.parentElement; p; p = p.parentElement) if (p.tagName === 'DETAILS') p.open = true;
+    if (lien) {
+      ev.preventDefault();
+      const detail = bloc.querySelector('details.r99-detail');
+      if (detail) detail.open = true;
+      bloc.tabIndex = -1;
+      bloc.focus({preventScroll:true});
+      bloc.scrollIntoView({block:'start'});
+    }
+  });
   if (!u) return;
   if (racineDoc.hasAttribute('data-u121-entree')) setTimeout(() => racineDoc.removeAttribute('data-u121-entree'), 1600);   // une seule fois
   const reste = document.getElementById('u121-reste'), tout = u.querySelector('[data-u121-tout]');

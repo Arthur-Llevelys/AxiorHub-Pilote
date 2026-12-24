@@ -1,0 +1,473 @@
+{
+ "schema": 1,
+ "piece": "metier",
+ "code": "CH",
+ "version": 2,
+ "verifie_le": "2026-12-24",
+ "niveau": "ouvert",
+ "renvois": [],
+ "feries": {
+  "portee": "Seul le 1er août est férié dans toute la Suisse (Constitution, art. 110, al. 3) ; les autres jours relèvent de chaque canton.",
+  "report": "aucun",
+  "source": "https://www.fedlex.admin.ch/eli/cc/1999/404/fr",
+  "regles": [
+   {
+    "nom": "Fête nationale",
+    "type": "fixe",
+    "mois": 8,
+    "jour": 1
+   }
+  ],
+  "regions": {
+   "VD": {
+    "nom": "Vaud",
+    "source": "https://prestations.vd.ch/pub/blv-publication/actes/consolide/280.05?id=1a1aecbf-aadc-4d0a-b52a-8e2e505ccad4",
+    "regles": [
+     {
+      "nom": "Nouvel An",
+      "type": "fixe",
+      "mois": 1,
+      "jour": 1
+     },
+     {
+      "nom": "2 janvier",
+      "type": "fixe",
+      "mois": 1,
+      "jour": 2
+     },
+     {
+      "nom": "Vendredi saint",
+      "type": "paques",
+      "decalage": -2
+     },
+     {
+      "nom": "Lundi de Pâques",
+      "type": "paques",
+      "decalage": 1
+     },
+     {
+      "nom": "Ascension",
+      "type": "paques",
+      "decalage": 39
+     },
+     {
+      "nom": "Lundi de Pentecôte",
+      "type": "paques",
+      "decalage": 50
+     },
+     {
+      "nom": "Lundi du Jeûne fédéral",
+      "type": "a_partir_du",
+      "mois": 9,
+      "jour": 16,
+      "jour_semaine": 0
+     },
+     {
+      "nom": "Noël",
+      "type": "fixe",
+      "mois": 12,
+      "jour": 25
+     }
+    ],
+    "note": "Loi vaudoise d’application de la LP (BLV 280.05), art. 73. Lundi du Jeûne : lendemain du troisième dimanche de septembre."
+   },
+   "GE": {
+    "nom": "Genève",
+    "source": "https://www.lexfind.ch/fe/fr/tol/31216/fr",
+    "regles": [
+     {
+      "nom": "Nouvel An",
+      "type": "fixe",
+      "mois": 1,
+      "jour": 1
+     },
+     {
+      "nom": "Vendredi saint",
+      "type": "paques",
+      "decalage": -2
+     },
+     {
+      "nom": "Lundi de Pâques",
+      "type": "paques",
+      "decalage": 1
+     },
+     {
+      "nom": "Ascension",
+      "type": "paques",
+      "decalage": 39
+     },
+     {
+      "nom": "Lundi de Pentecôte",
+      "type": "paques",
+      "decalage": 50
+     },
+     {
+      "nom": "Jeûne genevois",
+      "type": "a_partir_du",
+      "mois": 9,
+      "jour": 5,
+      "jour_semaine": 3
+     },
+     {
+      "nom": "Noël",
+      "type": "fixe",
+      "mois": 12,
+      "jour": 25
+     },
+     {
+      "nom": "31 décembre",
+      "type": "fixe",
+      "mois": 12,
+      "jour": 31
+     }
+    ]
+   },
+   "NE": {
+    "nom": "Neuchâtel",
+    "source": "https://www.lexfind.ch/fe/fr/tol/10049/fr",
+    "regles": [
+     {
+      "nom": "Nouvel An",
+      "type": "fixe",
+      "mois": 1,
+      "jour": 1
+     },
+     {
+      "nom": "2 janvier",
+      "type": "fixe",
+      "mois": 1,
+      "jour": 2,
+      "seulement_jour": 0
+     },
+     {
+      "nom": "1er mars",
+      "type": "fixe",
+      "mois": 3,
+      "jour": 1
+     },
+     {
+      "nom": "Vendredi saint",
+      "type": "paques",
+      "decalage": -2
+     },
+     {
+      "nom": "1er mai",
+      "type": "fixe",
+      "mois": 5,
+      "jour": 1
+     },
+     {
+      "nom": "Ascension",
+      "type": "paques",
+      "decalage": 39
+     },
+     {
+      "nom": "Noël",
+      "type": "fixe",
+      "mois": 12,
+      "jour": 25
+     },
+     {
+      "nom": "26 décembre",
+      "type": "fixe",
+      "mois": 12,
+      "jour": 26,
+      "seulement_jour": 0
+     }
+    ],
+    "note": "2 janvier et 26 décembre : fériés quand la fête tombe un dimanche. Jours propres à certaines communes : non comptés, à vérifier."
+   },
+   "FR": {
+    "nom": "Fribourg",
+    "source": "https://bdlf.fr.ch/app/fr/texts_of_law/866.1.1",
+    "regles": [
+     {
+      "nom": "Nouvel An",
+      "type": "fixe",
+      "mois": 1,
+      "jour": 1
+     },
+     {
+      "nom": "Vendredi saint",
+      "type": "paques",
+      "decalage": -2
+     },
+     {
+      "nom": "Ascension",
+      "type": "paques",
+      "decalage": 39
+     },
+     {
+      "nom": "Noël",
+      "type": "fixe",
+      "mois": 12,
+      "jour": 25
+     }
+    ],
+    "note": "Jours communs à tout le canton (RSF 866.1.1, art. 49). Les communes catholiques et réformées ont d’autres jours : non comptés, à vérifier."
+   },
+   "JU": {
+    "nom": "Jura",
+    "source": "https://www.lexfind.ch/fe/fr/tol/9269/fr",
+    "regles": [
+     {
+      "nom": "Nouvel An",
+      "type": "fixe",
+      "mois": 1,
+      "jour": 1
+     },
+     {
+      "nom": "2 janvier",
+      "type": "fixe",
+      "mois": 1,
+      "jour": 2
+     },
+     {
+      "nom": "Vendredi saint",
+      "type": "paques",
+      "decalage": -2
+     },
+     {
+      "nom": "Lundi de Pâques",
+      "type": "paques",
+      "decalage": 1
+     },
+     {
+      "nom": "1er mai",
+      "type": "fixe",
+      "mois": 5,
+      "jour": 1
+     },
+     {
+      "nom": "Ascension",
+      "type": "paques",
+      "decalage": 39
+     },
+     {
+      "nom": "Lundi de Pentecôte",
+      "type": "paques",
+      "decalage": 50
+     },
+     {
+      "nom": "Fête-Dieu",
+      "type": "paques",
+      "decalage": 60
+     },
+     {
+      "nom": "Commémoration du plébiscite",
+      "type": "fixe",
+      "mois": 6,
+      "jour": 23
+     },
+     {
+      "nom": "Assomption",
+      "type": "fixe",
+      "mois": 8,
+      "jour": 15
+     },
+     {
+      "nom": "Toussaint",
+      "type": "fixe",
+      "mois": 11,
+      "jour": 1
+     },
+     {
+      "nom": "Noël",
+      "type": "fixe",
+      "mois": 12,
+      "jour": 25
+     }
+    ]
+   },
+   "VS": {
+    "nom": "Valais",
+    "source": "https://lex.vs.ch/app/fr/texts_of_law/822.100",
+    "regles": [
+     {
+      "nom": "Nouvel An",
+      "type": "fixe",
+      "mois": 1,
+      "jour": 1
+     },
+     {
+      "nom": "Saint-Joseph",
+      "type": "fixe",
+      "mois": 3,
+      "jour": 19
+     },
+     {
+      "nom": "Ascension",
+      "type": "paques",
+      "decalage": 39
+     },
+     {
+      "nom": "Fête-Dieu",
+      "type": "paques",
+      "decalage": 60
+     },
+     {
+      "nom": "Assomption",
+      "type": "fixe",
+      "mois": 8,
+      "jour": 15
+     },
+     {
+      "nom": "Toussaint",
+      "type": "fixe",
+      "mois": 11,
+      "jour": 1
+     },
+     {
+      "nom": "Immaculée Conception",
+      "type": "fixe",
+      "mois": 12,
+      "jour": 8
+     },
+     {
+      "nom": "Noël",
+      "type": "fixe",
+      "mois": 12,
+      "jour": 25
+     }
+    ]
+   },
+   "BE": {
+    "nom": "Berne",
+    "source": "https://www.belex.sites.be.ch/app/fr/texts_of_law/555.1",
+    "regles": [
+     {
+      "nom": "Nouvel An",
+      "type": "fixe",
+      "mois": 1,
+      "jour": 1
+     },
+     {
+      "nom": "2 janvier",
+      "type": "fixe",
+      "mois": 1,
+      "jour": 2
+     },
+     {
+      "nom": "Vendredi saint",
+      "type": "paques",
+      "decalage": -2
+     },
+     {
+      "nom": "Lundi de Pâques",
+      "type": "paques",
+      "decalage": 1
+     },
+     {
+      "nom": "Ascension",
+      "type": "paques",
+      "decalage": 39
+     },
+     {
+      "nom": "Lundi de Pentecôte",
+      "type": "paques",
+      "decalage": 50
+     },
+     {
+      "nom": "Noël",
+      "type": "fixe",
+      "mois": 12,
+      "jour": 25
+     },
+     {
+      "nom": "26 décembre",
+      "type": "fixe",
+      "mois": 12,
+      "jour": 26
+     }
+    ]
+   }
+  },
+  "note": "Choisir le canton : sans lui, seul le 1er août est compté. Sept cantons sont lus : VD, GE, NE, FR, JU, VS, BE."
+ },
+ "taxes": {
+  "nom": "TVA",
+  "taux_standard": "8.1",
+  "source": "https://www.fedlex.admin.ch/eli/cc/2009/615/fr",
+  "note": "Taux normal (LTVA, art. 25, al. 1).",
+  "taux_reduits": [
+   {
+    "taux": "2.6",
+    "objet": "Opérations énumérées à l’article 25, al. 2, LTVA",
+    "source": "https://www.fedlex.admin.ch/eli/cc/2009/615/fr"
+   },
+   {
+    "taux": "3.8",
+    "objet": "Prestations d’hébergement (LTVA, art. 25, al. 4), jusqu’au 31 décembre 2027",
+    "source": "https://www.fedlex.admin.ch/eli/cc/2009/615/fr"
+   }
+  ]
+ },
+ "facture": {
+  "monnaie": "CHF",
+  "reference_controle": "https://www.fedlex.admin.ch/eli/cc/2009/615/fr",
+  "note": "LTVA, art. 26, lu le 24/12/2026.",
+  "mentions": [
+   "nom et localité du fournisseur, qualité d’assujetti et numéro sous lequel il est inscrit au registre des assujettis",
+   "nom et localité du destinataire de la prestation",
+   "date ou période de la fourniture, si elle diffère de la date de la facture",
+   "genre, objet et volume de la prestation",
+   "montant de la contre-prestation",
+   "taux applicable et montant de l’impôt, ou taux seul si l’impôt est inclus"
+  ],
+  "statut": "non relu"
+ },
+ "registres": [
+  {
+   "nom": "Zefix — index central des raisons de commerce",
+   "url": "https://www.zefix.admin.ch/",
+   "objet": "Registre du commerce de tous les cantons",
+   "source": "https://www.bj.admin.ch/fr/registre-du-commerce-zefix-et-regix"
+  },
+  {
+   "nom": "Registre IDE (numéro d’identification des entreprises)",
+   "url": "https://www.uid.admin.ch/",
+   "objet": "Numéro IDE et assujettissement à la TVA",
+   "source": "https://www.bfs.admin.ch/bfs/fr/home/registres/registre-entreprises/numero-identification-entreprises.html"
+  }
+ ],
+ "monnaie": {
+  "code": "CHF",
+  "symbole": "CHF",
+  "source": "https://www.snb.ch/fr/the-snb/mandates-goals/cash/downloads"
+ },
+ "delais_procedure": {
+  "statut": "renvoi",
+  "regles": [],
+  "renvoi": "delais132.calculer",
+  "note": "Délais principaux calculés dans « Délais de procédure », avec le texte lu, la source et la date de lecture. Règles non relues par un avocat du pays : à vérifier."
+ },
+ "fonctions": {
+  "masquees": [
+   "rpva_ebarreau",
+   "acte_avocat_electronique",
+   "controles_siren_tva",
+   "modeles_metier_fr",
+   "delais_fr",
+   "carpa",
+   "registres_fr",
+   "lre_fr",
+   "efacture_fr",
+   "delais_qc",
+   "taxes_tps_tvq",
+   "fideicommis",
+   "loi25",
+   "registres_qc",
+   "formulaires",
+   "cessions",
+   "corporate",
+   "missions_complexes",
+   "prescriptions"
+  ],
+  "montrees": []
+ },
+ "a_fournir": [
+  "relecture par un avocat du pays",
+  "jours fériés des dix-neuf autres cantons",
+  "fêtes communales (Fribourg, Neuchâtel)"
+ ]
+}

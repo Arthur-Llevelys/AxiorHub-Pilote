@@ -101,10 +101,16 @@ class PlaybookSelonLeDroit(Base):
         self.assertEqual((pb['source'], pb['droit']), ('defaut', 'CA-QC'))
         self.assertIn('droit du Québec', pb['contexte'])
         self.assertEqual(TD.playbook_pour(self.desk)['droit'], 'FR')           # sans dossier : droit du cabinet (français)
-        with patch('agent.juridiction56120.droit', return_value='DE'):
+        with patch('agent.juridiction56120.droit', return_value='US'):
+            pb = TD.playbook_pour(self.desk, 'DOS-001')
+            self.assertEqual(pb['droit'], 'US')
+            self.assertIn('cadrage seulement', pb['contexte'])
+            self.assertIn('neutre', pb['titre'])
+        with patch('agent.juridiction56120.droit', return_value='DE'):         # 5.6.132 : droit ouvert, plus de « cadrage seulement »
             pb = TD.playbook_pour(self.desk, 'DOS-001')
             self.assertEqual(pb['droit'], 'DE')
-            self.assertIn('cadrage seulement', pb['contexte'])
+            self.assertIn('Droit allemand', pb['contexte'])
+            self.assertNotIn('cadrage seulement', pb['contexte'])
             self.assertIn('neutre', pb['titre'])
 
     def test_playbook_publie_du_cabinet_seulement_pour_son_droit(self):

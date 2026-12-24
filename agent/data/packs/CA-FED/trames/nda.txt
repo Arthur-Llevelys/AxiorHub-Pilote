@@ -1,0 +1,10 @@
+# Mutual confidentiality agreement – Canada – federal only
+Draft for review
+
+{{party_a}} and {{party_b}} may use {{defined_information}} only for {{purpose}}. Exclusions and evidence of prior knowledge are set out in {{exclusions}}.
+
+Each recipient restricts access to {{authorised_people}}, applies {{safeguards}} and follows {{compulsory_disclosure_process}} on a mandatory request.
+
+On {{trigger}}, materials must be returned or deleted subject to {{retention_exceptions}}. Duration and survival: {{term}}. Governing law and dispute resolution: {{approved_clause}}.
+
+{{signature_and_capacity}}

@@ -93,7 +93,11 @@ def chercher(desk, owner, mid, question):
             doc = ancre.document_indexe(idx, mid, path)
             if not doc or doc[2] or doc[1] != version:
                 continue
+            from .lecture132 import identifiant, exact
+            cible = identifiant(question)
             for phrase in extraits(texte, question, seuil):
+                if not exact(cible, phrase):
+                    continue
                 if (path, phrase) in vus:
                     continue
                 vus.add((path, phrase))
@@ -140,11 +144,16 @@ def page(desk, owner, prefix, csrf, data):
         question = data.get("question", "")
         resultats = ""
         if data.get("faire") == "pieces131":
+            from . import lecture132
             citations = chercher(desk, owner, mid, question)
+            lecture = lecture132.couverture(desk, owner, mid)
+            citations = lecture132.controle(desk, owner, mid, question, citations)
             choix = autorises(desk, owner)
             if mid not in choix:
                 raise Stop("refus")
-            resultats = "<section><h2>" + e(choix[mid]) + "</h2>"
+            resultats = "<section><h2>" + e(choix[mid]) + "</h2>" + lecture
+            if lecture132.identifiant(question):
+                resultats += "<p>Référence de facture complète recherchée. Vérifiez le montant et les paiements sur la pièce originale.</p>"
             if not citations:
                 resultats += (
                     "<p>Aucun extrait assez précis et vérifiable. Contrôlez l’indexation ou reformulez la question.</p>"

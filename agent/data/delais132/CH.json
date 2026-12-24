@@ -1,0 +1,261 @@
+{
+  "schema": 1,
+  "code": "CH",
+  "nom": "Suisse · CPC, LTF, LP et CO",
+  "edition": "2026-12-24",
+  "statut": "simulation",
+  "sources": [
+    "https://www.fedlex.admin.ch/eli/cc/2010/262/fr",
+    "https://www.fedlex.admin.ch/eli/cc/2006/218/fr",
+    "https://www.fedlex.admin.ch/eli/cc/11/529_488_529/fr",
+    "https://www.fedlex.admin.ch/eli/cc/27/317_321_377/fr"
+  ],
+  "controle": "Vérifier la notification effective, le canton du siège du tribunal pour les jours fériés, la procédure applicable et les délais fixés par le juge. Envoi postal normal reçu un samedi, un dimanche ou un jour férié : départ au premier jour ouvrable (CPC 142, al. 1bis).",
+  "calcul": {
+    "report": "CPC 142, al. 3",
+    "suspensions": [
+      {
+        "nom": "Pâques",
+        "paques": [
+          -7,
+          7
+        ]
+      },
+      {
+        "nom": "été",
+        "du": "07-15",
+        "au": "08-15"
+      },
+      {
+        "nom": "fin d’année",
+        "du": "12-18",
+        "au": "01-02"
+      }
+    ],
+    "texte_suspension": "CPC 145, al. 1, et 146",
+    "sauf": "conciliation ou procédure sommaire (CPC 145, al. 2)"
+  },
+  "regles": [
+    {
+      "id": "appel",
+      "acte": "Appel et mémoire motivé",
+      "texte": "CPC, art. 311",
+      "nombre": 30,
+      "unite": "jours",
+      "depart": "Notification de la décision motivée ou de la motivation",
+      "source": "https://www.fedlex.admin.ch/eli/cc/2010/262/fr",
+      "lue_le": "2026-12-24",
+      "extrait": "« L’appel, écrit et motivé, est introduit auprès de l’instance d’appel dans les 30 jours à compter de la notification de la décision motivée ou de la notification postérieure de la motivation (art. 239). » « Les délais légaux et les délais fixés judiciairement ne courent pas : a. du septième jour avant Pâques au septième jour qui suit Pâques inclus ; b. du 15 juillet au 15 août inclus ; c. du 18 décembre au 2 janvier inclus. » (CPC 145, al. 1)",
+      "copie": true
+    },
+    {
+      "id": "appel_sommaire",
+      "acte": "Appel ou réponse en procédure sommaire",
+      "texte": "CPC, art. 314, al. 1",
+      "nombre": 10,
+      "unite": "jours",
+      "depart": "Notification de la décision motivée ou de la motivation",
+      "source": "https://www.fedlex.admin.ch/eli/cc/2010/262/fr",
+      "lue_le": "2026-12-24",
+      "extrait": "« Si la décision a été rendue en procédure sommaire, le délai pour l’introduction de l’appel et le dépôt de la réponse est de dix jours. »",
+      "calcul": {
+        "suspensions": null,
+        "sauf": null,
+        "notes": [
+          "Procédure sommaire : aucune suspension des délais (CPC 145, al. 2, let. b)",
+          "Litiges de droit de la famille visés à l’article 314, al. 2 : 30 jours, non calculés ici"
+        ]
+      },
+      "copie": true
+    },
+    {
+      "id": "reponse_appel",
+      "acte": "Réponse à l’appel",
+      "texte": "CPC, art. 312, al. 2",
+      "nombre": 30,
+      "unite": "jours",
+      "depart": "Notification de l’appel",
+      "source": "https://www.fedlex.admin.ch/eli/cc/2010/262/fr",
+      "lue_le": "2026-12-24",
+      "extrait": "« La réponse doit être déposée dans un délai de 30 jours. » « Les délais légaux et les délais fixés judiciairement ne courent pas : a. du septième jour avant Pâques au septième jour qui suit Pâques inclus ; b. du 15 juillet au 15 août inclus ; c. du 18 décembre au 2 janvier inclus. » (CPC 145, al. 1)",
+      "copie": true
+    },
+    {
+      "id": "recours",
+      "acte": "Recours limité au droit",
+      "texte": "CPC, art. 321, al. 1",
+      "nombre": 30,
+      "unite": "jours",
+      "depart": "Notification de la décision motivée ou de la motivation",
+      "source": "https://www.fedlex.admin.ch/eli/cc/2010/262/fr",
+      "lue_le": "2026-12-24",
+      "extrait": "« Le recours, écrit et motivé, est introduit auprès de l’instance de recours dans les 30 jours à compter de la notification de la décision motivée ou de la notification postérieure de la motivation (art. 239). » « Les délais légaux et les délais fixés judiciairement ne courent pas : a. du septième jour avant Pâques au septième jour qui suit Pâques inclus ; b. du 15 juillet au 15 août inclus ; c. du 18 décembre au 2 janvier inclus. » (CPC 145, al. 1)",
+      "copie": true
+    },
+    {
+      "id": "recours_bref",
+      "acte": "Recours · procédure sommaire",
+      "texte": "CPC, art. 321, al. 2",
+      "nombre": 10,
+      "unite": "jours",
+      "depart": "Notification de la décision motivée ou de la motivation",
+      "source": "https://www.fedlex.admin.ch/eli/cc/2010/262/fr",
+      "lue_le": "2026-12-24",
+      "extrait": "« Le délai est de dix jours pour les décisions prises en procédure sommaire, ainsi que les autres décisions et ordonnances d’instruction de première instance, à moins que la loi n’en dispose autrement. »",
+      "calcul": {
+        "suspensions": null,
+        "sauf": null,
+        "notes": [
+          "Procédure sommaire : aucune suspension des délais (CPC 145, al. 2, let. b)",
+          "Ordonnance d’instruction hors procédure sommaire : une suspension peut s’appliquer, date la plus proche retenue"
+        ]
+      },
+      "copie": true
+    },
+    {
+      "id": "tribunal_federal",
+      "acte": "Recours au Tribunal fédéral",
+      "texte": "LTF, art. 100, al. 1",
+      "nombre": 30,
+      "unite": "jours",
+      "depart": "Notification de l’expédition complète",
+      "source": "https://www.fedlex.admin.ch/eli/cc/2006/218/fr",
+      "lue_le": "2026-12-24",
+      "extrait": "« Le recours contre une décision doit être déposé devant le Tribunal fédéral dans les 30 jours qui suivent la notification de l’expédition complète. » « Les délais fixés en jours par la loi ou par le juge ne courent pas : a. du septième jour avant Pâques au septième jour après Pâques inclus ; b. du 15 juillet au 15 août inclus ; c. du 18 décembre au 2 janvier inclus. » (LTF 46, al. 1)",
+      "calcul": {
+        "report": "LTF 45",
+        "texte_suspension": "LTF 46",
+        "sauf": "effet suspensif, mesures provisionnelles, poursuite pour effets de change, droits politiques, entraide pénale, marchés publics (LTF 46, al. 2)",
+        "notes": [
+          "Le canton à retenir est celui du domicile ou du siège de la partie ou de son mandataire (LTF 45, al. 2)"
+        ]
+      },
+      "copie": true
+    },
+    {
+      "id": "tribunal_federal_bref",
+      "acte": "Recours au Tribunal fédéral · délai de dix jours",
+      "texte": "LTF, art. 100, al. 2",
+      "nombre": 10,
+      "unite": "jours",
+      "depart": "Notification de l’expédition complète",
+      "source": "https://www.fedlex.admin.ch/eli/cc/2006/218/fr",
+      "lue_le": "2026-12-24",
+      "extrait": "« Le délai de recours est de dix jours contre : a. les décisions d’une autorité cantonale de surveillance en matière de poursuite pour dettes et de faillite ; b. les décisions en matière d’entraide pénale internationale et d’assistance administrative internationale en matière fiscale ; […] » « Les délais fixés en jours par la loi ou par le juge ne courent pas : a. du septième jour avant Pâques au septième jour après Pâques inclus ; b. du 15 juillet au 15 août inclus ; c. du 18 décembre au 2 janvier inclus. » (LTF 46, al. 1)",
+      "calcul": {
+        "report": "LTF 45",
+        "texte_suspension": "LTF 46",
+        "sauf": "effet suspensif, mesures provisionnelles, poursuite pour effets de change, droits politiques, entraide pénale, marchés publics (LTF 46, al. 2)",
+        "notes": [
+          "Le canton à retenir est celui du domicile ou du siège de la partie ou de son mandataire (LTF 45, al. 2)"
+        ]
+      },
+      "copie": true
+    },
+    {
+      "id": "commandement",
+      "acte": "Opposition au commandement de payer",
+      "texte": "LP, art. 74, al. 1",
+      "nombre": 10,
+      "unite": "jours",
+      "depart": "Notification du commandement de payer",
+      "source": "https://www.fedlex.admin.ch/eli/cc/11/529_488_529/fr",
+      "lue_le": "2026-12-24",
+      "extrait": "« […] dix jours à compter de la notification du commandement de payer. » (LP 74, al. 1) « Les délais ne cessent pas de courir pendant la durée des féries et des suspensions des poursuites. Toutefois, si la fin d’un délai à la disposition du débiteur, du créancier ou d’un tiers coïncide avec un jour des féries ou de la suspension, le délai est prolongé jusqu’au troisième jour utile. » (LP 63)",
+      "calcul": {
+        "suspensions": null,
+        "sauf": null,
+        "report": "LP 31 et CPC 142, al. 3",
+        "terme_ferme": {
+          "periodes": [
+            {
+              "nom": "féries de Pâques",
+              "paques": [
+                -7,
+                7
+              ]
+            },
+            {
+              "nom": "féries d’été",
+              "du": "07-15",
+              "au": "07-31"
+            },
+            {
+              "nom": "féries de Noël",
+              "du": "12-18",
+              "au": "01-01"
+            }
+          ],
+          "jours": 3,
+          "texte": "LP 56 et 63"
+        },
+        "notes": [
+          "Pas de féries en cas de poursuite pour effets de change (LP 56)",
+          "Suspension propre au débiteur (LP 57 à 62) non calculée"
+        ]
+      },
+      "copie": true
+    },
+    {
+      "id": "prescription",
+      "acte": "Prescription ordinaire",
+      "texte": "CO, art. 127",
+      "nombre": 10,
+      "unite": "annees",
+      "depart": "Exigibilité de la créance",
+      "source": "https://www.fedlex.admin.ch/eli/cc/27/317_321_377/fr",
+      "lue_le": "2026-12-24",
+      "extrait": "« Toutes les actions se prescrivent par dix ans, lorsque le droit civil fédéral n’en dispose pas autrement. »",
+      "calcul": {
+        "report": null,
+        "suspensions": null,
+        "sauf": null,
+        "notes": [
+          "Prescription : aucun report du dernier jour appliqué, par prudence. Vérifier interruption, suspension, délais spéciaux et droit transitoire"
+        ]
+      },
+      "copie": true
+    },
+    {
+      "id": "prescription_cinq",
+      "acte": "Prescription · loyers, intérêts, honoraires d’avocat, salaires",
+      "texte": "CO, art. 128",
+      "nombre": 5,
+      "unite": "annees",
+      "depart": "Exigibilité de la créance",
+      "source": "https://www.fedlex.admin.ch/eli/cc/27/317_321_377/fr",
+      "lue_le": "2026-12-24",
+      "extrait": "« Se prescrivent par cinq ans : 1. les loyers et fermages, les intérêts de capitaux et toutes autres redevances périodiques ; 2. les actions pour fournitures de vivres, pension alimentaire et dépenses d’auberge ; 3. les actions des artisans, pour leur travail ; […] des avocats, procureurs, agents de droit et notaires, pour leurs services professionnels ; ainsi que celles des travailleurs, pour leurs services. »",
+      "calcul": {
+        "report": null,
+        "suspensions": null,
+        "sauf": null,
+        "notes": [
+          "Prescription : aucun report du dernier jour appliqué, par prudence. Vérifier interruption, suspension, délais spéciaux et droit transitoire"
+        ]
+      },
+      "copie": true
+    },
+    {
+      "id": "prescription_delictuelle",
+      "acte": "Prescription · acte illicite",
+      "texte": "CO, art. 60, al. 1",
+      "nombre": 3,
+      "unite": "annees",
+      "depart": "Connaissance du dommage et de la personne tenue à réparation",
+      "source": "https://www.fedlex.admin.ch/eli/cc/27/317_321_377/fr",
+      "lue_le": "2026-12-24",
+      "extrait": "« L’action en dommages-intérêts ou en paiement d’une somme d’argent à titre de réparation morale se prescrit par trois ans à compter du jour où la partie lésée a eu connaissance du dommage ainsi que de la personne tenue à réparation et, dans tous les cas, par dix ans à compter du jour où le fait dommageable s’est produit ou a cessé. »",
+      "calcul": {
+        "report": null,
+        "suspensions": null,
+        "sauf": null,
+        "notes": [
+          "Prescription : aucun report du dernier jour appliqué, par prudence. Vérifier interruption, suspension, délais spéciaux et droit transitoire",
+          "Plafond de dix ans, vingt ans en cas de mort ou de lésions corporelles, non calculé"
+        ]
+      },
+      "copie": true
+    }
+  ]
+}

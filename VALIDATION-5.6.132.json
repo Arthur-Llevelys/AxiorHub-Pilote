@@ -1,0 +1,76 @@
+{
+ "version": "5.6.132",
+ "base": "5.6.131",
+ "date_utc": "2026-12-24T00:00:00+00:00",
+ "demande": "5.6.132 : pertinence de la recherche dans les pièces, fiches qui se remplissent presque seules, paramètres plus simples, versions étrangères ; intégrer le kit joint ; ouvrir les pays sans attendre la relecture d'un avocat de chaque pays ; modèle de recherche par le sens téléchargé et mesuré sur le poste (demandes de l'avocat des 23 et 24 décembre 2026).",
+ "regression": {
+  "command": "python -m unittest discover -s tests -t tests (Linux : conteneur python:3.12, 18 tranches) ; 239 modules touchés ou voisins sous Windows, pas la suite entière (PYTHONUTF8=1, PYTHONPATH=shim)",
+  "platform": "Windows 11 et Linux (Python 3.12) ; GitHub Actions (Ubuntu, Windows, macOS)",
+  "total": 15313,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 118,
+  "remarque": "Suite lancée sur le premier code numéroté (b752207). Un défaut trouvé et corrigé : appel dicté sans heure, renvoyé quelques secondes plus tard, refusé ; tranche 5 rejouée après correction. Liste des parcours complétée ; tranche 18 rejouée après correction. Les retouches d'affichage d'Aujourd'hui, postérieures, ont été contrôlées par 50 modules sous Windows ; l'essai GitHub de l'archive finale rejoue toute la suite."
+ },
+ "lots": [
+  {
+   "id": "RE",
+   "titre": "Recherche dans les pièces : découpage selon le plan, page gardée, variantes des mots, recherche par le sens, question reformulée par l'IA locale",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (test_v56132_index, _reformule, _jeu et modules de recherche) ; jeu fictif de 142 questions, moitié gardée à part : bon document dans les cinq premiers 44 % en 5.6.131, 73 % avec le sens et la reformulation (qwen3-embedding:0.6b, qwen3:8b)",
+   "manque": "vrais dossiers ; objectif de 90 % non atteint ; bon passage d'un long document rendu une fois sur quatre ou cinq"
+  },
+  {
+   "id": "FI",
+   "titre": "Fiches préparées en arrière-plan : extrait par ligne, validation groupée des lignes simples, lignes sensibles une par une, annulation",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P132f ; lecture par une IA locale réelle (qwen3:8b) de six courtes pièces fictives : 19 éléments attendus sur 19",
+   "manque": "vrais dossiers, pièces longues"
+  },
+  {
+   "id": "PM",
+   "titre": "Paramètres en six étapes, état constaté et daté, réglages avancés repliés, modèle de recherche manquant signalé",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (test_v56132_etapes) ; parcours P132a, en clair, en sombre et sur petit écran",
+   "manque": "essai par une personne qui n'a jamais ouvert AxiorHub"
+  },
+  {
+   "id": "PY",
+   "titre": "Belgique, Suisse, Allemagne, Espagne, Finlande, Angleterre et pays de Galles, Ontario et Canada fédéral ouverts : 68 règles de délai sourcées, étapes du calcul, calculs gardés, dossiers touchés par un changement de règle",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; banc-packs --strict sans écart ; parcours P132p",
+   "manque": "relecture par un avocat de chaque pays ; 26 règles lues dans une copie du texte ; packs téléchargeables à refaire et à signer"
+  },
+  {
+   "id": "PE",
+   "titre": "Atelier « Préparer le procès pénal »",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires",
+   "manque": "vrai modèle"
+  },
+  {
+   "id": "KI",
+   "titre": "Raccourcis du jour, références de factures exactes, bilan de la semaine",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; recettes du kit"
+  }
+ ],
+ "linux": "Suite complète dans un conteneur Python 3.12 : 15313 tests, aucun échec restant, 118 sautés. GitHub Actions, essai 1 (run 51484867299) : voir la remarque et le navigateur.",
+ "navigateur": "Essai 1 (GitHub, Chromium) : Windows, macOS, migrations et horloges verts ; sept parcours en échec, corrigés et rejoués verts sur le poste (Edge) : raccourcis d'Aujourd'hui trop hauts (P108a, P121b2, P121u), libellé non traduit (P107t), attentes à adapter aux pays ouverts (P121pf, P121pk), date fictive tombée sur un vrai créneau (P116i). Parcours propres à la version : P132a, P132f, P132p verts.",
+ "paquets": "Paquets Windows et macOS (Apple Silicon et Intel) construits et démarrés par GitHub Actions ; paquets .deb (serveur et poste), installateur et archive Windows, complément Word et panneau ONLYOFFICE construits localement, empreintes vérifiées ; ExApp 0.1.91 (moteur 5.6.132).",
+ "changements_de_comportement": [
+  "La recherche dans les pièces donne plus de poids au sens ; sans le modèle qwen3-embedding, elle reste par les mots et l'écran le dit.",
+  "Les anciennes pièces sont relues et redécoupées en arrière-plan après la mise à jour ; l'ancien index sert jusqu'à la fin.",
+  "L'IA locale lit les nouvelles pièces d'office pour préparer les fiches ; une IA extérieure ne les lit que sur demande. La lecture se suspend en un clic.",
+  "Huit pays s'ouvrent sans relecture par un avocat du pays ; leurs règles portent la mention « à vérifier », qui ne bloque rien.",
+  "Les Paramètres s'ouvrent sur six étapes ; les autres réglages sont sous « Réglages avancés »."
+ ],
+ "limites": [
+  "La recherche ne met pas toujours la bonne pièce en tête : ouvrir la pièce avant de s'y fier.",
+  "La reformulation prend une à deux secondes de plus par question sur le poste d'essai ; elle s'arrête d'elle-même sur un ordinateur trop lent.",
+  "Calendrier espagnol : 2026 et 2027 seulement ; après, calcul partiel signalé.",
+  "Une cinquantaine de textes de réglages (services français ou américains) restent en français dans les versions étrangères.",
+  "Traductions non relues par un lecteur du pays.",
+  "Les limites de la 5.6.131 restent valables (VALIDATION-5.6.131.json, rangé dans docs/historique/validations)."
+ ]
+}

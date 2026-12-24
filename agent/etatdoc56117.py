@@ -105,7 +105,7 @@ def signalements(texte, chemin):
     """Limites de lecture repérées dans le texte extrait (jamais une preuve de lecture complète) : liste de ``{code, libelle}``."""
     out = []
     texte = str(texte or '')
-    vides = [n for n, t in pages(texte) if len(t.strip()) < 30]
+    vides = [n for n, t in pages(texte) if len(t.strip()) < 30 and t.strip() != '[Page blanche]']   # 5.6.132 : une page blanche n'est pas une lecture manquante
     if vides:
         liste = ', '.join(str(n) for n in vides[:12]) + (' …' if len(vides) > 12 else '')
         out.append({'code': 'pages_sans_texte', 'libelle': 'Page%s sans texte lu : %s (scan probable, OCR nécessaire)' % ('s' if len(vides) > 1 else '', liste)})
@@ -143,7 +143,7 @@ def _etat(error, texte, partiel, avec_texte):
         return 'ocr_necessaire', motif_lisible('aucun_texte_lisible')
     if partiel:
         return 'lecture_partielle', motif_lisible('index_limite')
-    vides = [n for n, t in pages(texte) if len(t.strip()) < 30]
+    vides = [n for n, t in pages(texte) if len(t.strip()) < 30 and t.strip() != '[Page blanche]']   # 5.6.132 : une page blanche n'est pas une lecture manquante
     if vides and len(vides) == len(pages(texte)):
         return 'ocr_necessaire', motif_lisible('aucun_texte_lisible')
     if vides:

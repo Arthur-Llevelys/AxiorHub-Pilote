@@ -1,0 +1,162 @@
+{
+  "schema": 1,
+  "code": "BE",
+  "nom": "Belgique · Code judiciaire",
+  "edition": "2026-12-24",
+  "statut": "simulation",
+  "sources": [
+    "https://www.ejustice.just.fgov.be/cgi_loi/change_lg.pl?language=fr&la=F&table_name=loi&cn=1967101001",
+    "https://www.ejustice.just.fgov.be/cgi_loi/change_lg.pl?language=fr&la=F&table_name=loi&cn=1967101004",
+    "https://www.ejustice.just.fgov.be/eli/loi/1804/03/21/1804032130/justel",
+    "https://www.ejustice.just.fgov.be/cgi_loi/change_lg.pl?language=fr&la=F&table_name=loi&cn=1974041802"
+  ],
+  "controle": "Vérifier la régularité de la signification ou de la notification, le jour de départ d’une notification (art. 53bis), l’augmentation pour distance (art. 55 : 15, 30 ou 80 jours) et les délais plus courts prévus par une loi spéciale.",
+  "calcul": {
+    "report": "Code judiciaire, art. 53",
+    "quantiemes": "Code judiciaire, art. 54 (de quantième à veille de quantième)"
+  },
+  "regles": [
+    {
+      "id": "opposition",
+      "acte": "Opposition à un jugement par défaut",
+      "texte": "Code judiciaire, art. 1048",
+      "nombre": 1,
+      "unite": "mois",
+      "depart": "Signification du jugement ou notification faite conformément à l’article 792, alinéas 2 et 3",
+      "source": "https://www.ejustice.just.fgov.be/cgi_loi/change_lg.pl?language=fr&la=F&table_name=loi&cn=1967101004",
+      "lue_le": "2026-12-24",
+      "extrait": "« Sous réserve des délais prévus dans des dispositions impératives supranationales et internationales, le délai d'opposition est d'un mois, à partir de la signification du jugement ou de la notification de celui-ci faite conformément à l'article 792, alinéa 2 et 3. » « Néanmoins, si le délai d'appel ou d'opposition prévu aux articles 1048 et 1051 et 1253quater, c) et d) prend cours et expire pendant les vacances judiciaires, il est prorogé jusqu'au quinzième jour de l'année judiciaire nouvelle. » (art. 50, alinéa 2)",
+      "calcul": {
+        "prorogation": {
+          "nom": "vacances judiciaires du 1er juillet au 31 août",
+          "du": "07-01",
+          "au": "08-31",
+          "terme": "09-15",
+          "texte": "Code judiciaire, art. 50, alinéa 2, et 334"
+        }
+      }
+    },
+    {
+      "id": "appel",
+      "acte": "Appel d’un jugement",
+      "texte": "Code judiciaire, art. 1051",
+      "nombre": 1,
+      "unite": "mois",
+      "depart": "Signification du jugement ou notification faite conformément à l’article 792, alinéas 2 et 3",
+      "source": "https://www.ejustice.just.fgov.be/cgi_loi/change_lg.pl?language=fr&la=F&table_name=loi&cn=1967101004",
+      "lue_le": "2026-12-24",
+      "extrait": "« Sous réserve des délais prévus dans des dispositions impératives supranationales et internationales, le délai pour interjeter appel est d'un mois à partir de la signification du jugement ou de la notification de celui-ci faite conformément à l'article 792, alinéa 2 et 3. » « Néanmoins, si le délai d'appel ou d'opposition prévu aux articles 1048 et 1051 et 1253quater, c) et d) prend cours et expire pendant les vacances judiciaires, il est prorogé jusqu'au quinzième jour de l'année judiciaire nouvelle. » (art. 50, alinéa 2)",
+      "calcul": {
+        "prorogation": {
+          "nom": "vacances judiciaires du 1er juillet au 31 août",
+          "du": "07-01",
+          "au": "08-31",
+          "terme": "09-15",
+          "texte": "Code judiciaire, art. 50, alinéa 2, et 334"
+        }
+      }
+    },
+    {
+      "id": "appel_requete",
+      "acte": "Appel d’une ordonnance sur requête unilatérale",
+      "texte": "Code judiciaire, art. 1031",
+      "nombre": 1,
+      "unite": "mois",
+      "depart": "Notification de l’ordonnance",
+      "source": "https://www.ejustice.just.fgov.be/cgi_loi/change_lg.pl?language=fr&la=F&table_name=loi&cn=1967101004",
+      "lue_le": "2026-12-24",
+      "extrait": "« L'appel de l'ordonnance par le requérant ou par toute partie intervenante est formé dans le mois à partir de la notification, par une requête, conforme aux dispositions de l'article 1026 et déposée au greffe de la juridiction d'appel. »",
+      "calcul": {
+        "notes": [
+          "La prorogation de l’article 50 ne vise pas ce délai"
+        ]
+      }
+    },
+    {
+      "id": "cassation",
+      "acte": "Pourvoi en cassation",
+      "texte": "Code judiciaire, art. 1073",
+      "nombre": 3,
+      "unite": "mois",
+      "depart": "Signification de la décision attaquée ou notification faite conformément à l’article 792, alinéas 2 et 3",
+      "source": "https://www.ejustice.just.fgov.be/cgi_loi/change_lg.pl?language=fr&la=F&table_name=loi&cn=1967101004",
+      "lue_le": "2026-12-24",
+      "extrait": "« Hormis les cas où la loi établit un délai plus court, le délai pour introduire le pourvoi en cassation est de trois mois à partir du jour de la signification de la décision attaquée ou de la notification de celle-ci faite conformément à l'article 792, alinéa 2 et 3. »",
+      "calcul": {
+        "notes": [
+          "La prorogation de l’article 50 ne vise pas le pourvoi en cassation"
+        ]
+      }
+    },
+    {
+      "id": "reponse_cassation",
+      "acte": "Mémoire en réponse devant la Cour de cassation",
+      "texte": "Code judiciaire, art. 1093",
+      "nombre": 3,
+      "unite": "mois",
+      "depart": "Signification de la requête introductive ou du mémoire ampliatif",
+      "source": "https://www.ejustice.just.fgov.be/cgi_loi/change_lg.pl?language=fr&la=F&table_name=loi&cn=1967101004",
+      "lue_le": "2026-12-24",
+      "extrait": "« Le délai accordé au défendeur pour la remise au greffe de sa réponse est, à peine de déchéance, de trois mois à compter du jour de la signification de la requête introductive ou du mémoire ampliatif. »"
+    },
+    {
+      "id": "tierce_opposition",
+      "acte": "Tierce opposition d’un tiers à qui le jugement a été signifié",
+      "texte": "Code judiciaire, art. 1129",
+      "nombre": 3,
+      "unite": "mois",
+      "depart": "Signification du jugement au tiers",
+      "source": "https://www.ejustice.just.fgov.be/cgi_loi/change_lg.pl?language=fr&la=F&table_name=loi&cn=1967101004",
+      "lue_le": "2026-12-24",
+      "extrait": "« Lorsque le jugement a été signifié au tiers, la tierce opposition doit être formée par lui dans les trois mois à partir de la signification. »"
+    },
+    {
+      "id": "requete_civile",
+      "acte": "Requête civile",
+      "texte": "Code judiciaire, art. 1136",
+      "nombre": 6,
+      "unite": "mois",
+      "depart": "Découverte de la cause invoquée",
+      "source": "https://www.ejustice.just.fgov.be/cgi_loi/change_lg.pl?language=fr&la=F&table_name=loi&cn=1967101004",
+      "lue_le": "2026-12-24",
+      "extrait": "« Sous réserve des délais prévus dans des dispositions impératives supranationales et internationales, la requête civile est formée, à peine de déchéance, dans les six mois à partir de la découverte de la cause invoquée. »"
+    },
+    {
+      "id": "prescription",
+      "acte": "Prescription des actions personnelles",
+      "texte": "Ancien Code civil, art. 2262bis, § 1er, alinéa 1er",
+      "nombre": 10,
+      "unite": "annees",
+      "depart": "Jour où l’action est née",
+      "source": "https://www.ejustice.just.fgov.be/eli/loi/1804/03/21/1804032130/justel",
+      "lue_le": "2026-12-24",
+      "extrait": "« Toutes les actions personnelles sont prescrites par dix ans. »",
+      "calcul": {
+        "report": null,
+        "notes": [
+          "Prescription : aucun report du dernier jour appliqué, par prudence. Vérifier interruption, suspension, délais spéciaux et droit transitoire"
+        ]
+      },
+      "copie": true
+    },
+    {
+      "id": "prescription_responsabilite",
+      "acte": "Prescription · responsabilité extracontractuelle",
+      "texte": "Ancien Code civil, art. 2262bis, § 1er, alinéa 2",
+      "nombre": 5,
+      "unite": "annees",
+      "depart": "Connaissance du dommage ou de son aggravation et de l’identité du responsable",
+      "source": "https://www.ejustice.just.fgov.be/eli/loi/1804/03/21/1804032130/justel",
+      "lue_le": "2026-12-24",
+      "extrait": "« Par dérogation à l'alinéa 1er, toute action en réparation d'un dommage fondée sur une responsabilité extra-contractuelle se prescrit par cinq ans à partir du jour qui suit celui où la personne lésée a eu connaissance du dommage ou de son aggravation et de l'identité de la personne responsable. »",
+      "calcul": {
+        "report": null,
+        "notes": [
+          "Prescription : aucun report du dernier jour appliqué, par prudence. Vérifier interruption, suspension, délais spéciaux et droit transitoire",
+          "Plafond de vingt ans à compter du fait dommageable, non calculé"
+        ]
+      },
+      "copie": true
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "code": "FR",
+  "nom": "France · civil",
+  "edition": "2026-12-23",
+  "statut": "simulation",
+  "sources": [
+    "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006410858",
+    "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006410842",
+    "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006411002"
+  ],
+  "controle": "Exclure les délais spéciaux, départ au prononcé, majorations de distance, aide juridictionnelle et autres interruptions. Contrôler le report du terme.",
+  "regles": [
+    {
+      "id": "contentieux",
+      "acte": "Recours ordinaire · contentieux",
+      "texte": "CPC 528, 538, 641",
+      "nombre": 1,
+      "unite": "mois",
+      "depart": "Notification régulière du jugement"
+    },
+    {
+      "id": "gracieux",
+      "acte": "Recours ordinaire · gracieux",
+      "texte": "CPC 528, 538, 641",
+      "nombre": 15,
+      "unite": "jours",
+      "depart": "Notification régulière du jugement"
+    }
+  ]
+}

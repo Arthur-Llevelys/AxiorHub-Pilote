@@ -85,13 +85,18 @@ class Regime(Base):
                 self.assertNotIn('taxes_ca', fis)
                 self.assertEqual(d['snapshot']['totaux']['tva_cents'], taxe)
                 self.assertEqual(d['template_id'], 'pk:14-facture-neutre')
-                self.assertIn(FP.NOTE_MENTIONS, fis['avertissements'])
+                self.assertIn(FP.note_mentions(code), fis['avertissements'])
                 if taux:
                     self.assertEqual(fis['taxe_pack']['libelle'], nom)
-                    self.assertTrue(any(FP.NOTE_NON_RELU in a for a in fis['avertissements']))
+                    self.assertTrue(any(FP.note_taux(code) in a for a in fis['avertissements']))
                 else:
                     self.assertIn(FP.NOTE_SANS_TAXE, fis['avertissements'])
-                self.assertIn(FP.CONFIRMATION, fis['bloquants'])
+                if J.droit_ouvert(code):                          # 5.6.132 : droit ouvert, mention visible mais rien n'est bloqué
+                    self.assertEqual(fis['bloquants'], [])
+                    self.assertIn(FP.VERIFIER_OUVERT, fis['avertissements'])
+                    self.assertIn('à vérifier', FP.note_taux(code))
+                else:
+                    self.assertIn(FP.CONFIRMATION, fis['bloquants'])
                 apercu = fact.preview(self.desk, *TFA.AVOCAT, d['id'])['texte']
                 for mot in ('TPS', 'TVQ', 'TVH', 'Lieu de fourniture', 'SIREN', 'Code de déontologie', 'HT', 'TVA'):
                     self.assertNotIn(mot, apercu, '%s dans l’aperçu (%s)' % (mot, code))
@@ -126,14 +131,24 @@ class Regime(Base):
         self.assertEqual(d['snapshot']['totaux']['tva_cents'], 625)
         self.assertEqual(fact.entity(self.desk)['conditions']['delai_paiement_jours'], 90)
 
-    def test_emission_apres_confirmation_puis_avoir_fige(self):
-        regler_droit(self.desk, 'UK-EAW')
+    def test_emission_apres_confirmation_pour_un_droit_sans_module(self):
+        regler_droit(self.desk, 'US')
         d = self.brouillon()
         self.assertFalse(fact.check(self.desk, *TFA.AVOCAT, d['id'])['conforme'])
         d = fact.update(self.desk, *TFA.AVOCAT, d['id'], {'choix_fiscal': {'confirme': True}}, fact.get(self.desk, d['id'])['version'])
         rapport = fact.check(self.desk, *TFA.AVOCAT, d['id'])
         self.assertNotIn(FP.CONFIRMATION, rapport['bloquants'])
         self.assertIn(FP.NOTE_MENTIONS, rapport['avertissements'])
+        self.assertEqual(rapport['bloquants'], [], rapport)
+        d = fact.approve(self.desk, *TFA.AVOCAT, d['id'], fact.get(self.desk, d['id'])['version'])
+        self.assertTrue(fact.issue(self.desk, *TFA.AVOCAT, d['id'], 'emission-' + self.cle())['number'])
+
+    def test_emission_sans_barriere_pour_un_droit_ouvert_puis_avoir_fige(self):   # 5.6.132 : la relecture n'est plus une condition
+        regler_droit(self.desk, 'UK-EAW')
+        d = self.brouillon()
+        rapport = fact.check(self.desk, *TFA.AVOCAT, d['id'])
+        self.assertNotIn(FP.CONFIRMATION, rapport['bloquants'])
+        self.assertIn(FP.NOTE_MENTIONS_OUVERT, rapport['avertissements'])
         self.assertEqual(rapport['bloquants'], [], rapport)
         d = fact.approve(self.desk, *TFA.AVOCAT, d['id'], fact.get(self.desk, d['id'])['version'])
         d = fact.issue(self.desk, *TFA.AVOCAT, d['id'], 'emission-' + self.cle())
@@ -171,8 +186,9 @@ class Ecrans(Base):
                 html = self.page({'document': d['id']})
                 self.sans_interdits(html, code, 'éditeur de facture')
                 self.assertIn('data-fp121-regime="pack"', html)
-                self.assertIn(FP.NOTE_MENTIONS, html)
-                self.assertIn(FP.CONFIRMER, html)
+                self.assertIn(FP.note_mentions(code), html)
+                self.assertIn(FP.VERIFIER_OUVERT if J.droit_ouvert(code) else FP.CONFIRMER, html)
+                self.assertEqual(FP.CONFIRMER in html, not J.droit_ouvert(code))
                 reglages = self.page({'vue': 'reglages'})
                 self.sans_interdits(reglages, code, 'Facturation › Réglages')
                 self.assertIn('data-fp121-taxe', reglages)
@@ -180,7 +196,7 @@ class Ecrans(Base):
                 self.assertNotIn('Facture — présentation sobre', reglages)
                 if TAXES[code][1]:
                     self.assertIn('%s %s %%' % TAXES[code][:2], reglages)
-                    self.assertIn(FP.NOTE_NON_RELU, reglages)
+                    self.assertIn(FP.note_taux(code), reglages)
                 else:
                     self.assertIn(FP.NOTE_SANS_TAXE, reglages)
                 for vue in ('tableau', 'documents', 'dossiers', 'honoraires', 'pilotage'):

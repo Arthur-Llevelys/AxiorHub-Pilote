@@ -1,0 +1,18 @@
+# Letter to the client
+{{date}}
+Our reference: {{reference}}
+Re: {{subject}}
+Dear {{salutation}},
+## Current position
+{{position}}
+## Our view
+{{assessment}}
+[[si options]]
+## Options
+{{options_text}}
+[[fin]]
+## Next steps
+{{next_steps}}
+Please do not hesitate to contact us if you have any questions.
+Yours sincerely,
+{{signatory}}

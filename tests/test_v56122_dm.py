@@ -79,7 +79,7 @@ class DroitsPratiques(Base):
         with self.assertRaisesRegex(Stop, 'role_insuffisant'):
             self.pratiquer('ES', acteur=AVOCAT)
         with self.assertRaisesRegex(Stop, 'droit_non_pris_en_charge'):
-            self.pratiquer('CH')                                                  # pack non installé
+            self.pratiquer('CA-AB')                                                  # pack non installé
         with self.assertRaisesRegex(Stop, 'trop_de_droits'):
             self.pratiquer('ES', 'DE', 'US', 'CA-QC')
         self.pratiquer('FR', 'ES', 'ES')                                          # le principal et les doublons sont ignorés
@@ -117,7 +117,7 @@ class DossierMixte(Base):
         with self.assertRaisesRegex(Stop, 'second_droit_identique'):
             self.mixte('', 'FR')
         with self.assertRaisesRegex(Stop, 'droit_non_pris_en_charge'):
-            self.mixte('', 'CH')
+            self.mixte('', 'CA-AB')
         with self.assertRaisesRegex(Stop, 'role_insuffisant'):
             self.mixte('', 'ES', acteur=ASSISTANT)
 

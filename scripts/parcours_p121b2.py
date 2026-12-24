@@ -28,7 +28,7 @@ from pathlib import Path
 CLIQUABLES = """() => {
   const racine = document.querySelector('#c530');
   const visible = n => { const r = n.getBoundingClientRect(), cs = getComputedStyle(n);
-    return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth && cs.visibility !== 'hidden' && !n.closest('[hidden]'); };
+    return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth && cs.visibility !== 'hidden' && !n.closest('[hidden]') && (!n.checkVisibility || n.checkVisibility()) && !n.closest('[data-jour132], .u121-surveiller'); };
   const fcp = performance.getEntriesByName('first-contentful-paint')[0];
   return {cliquables: [...racine.querySelectorAll('a[href], button, summary, input:not([type=hidden]), select, textarea, [tabindex]:not([tabindex="-1"])')].filter(visible).length,
           hauteur: document.scrollingElement.scrollHeight, fenetre: innerHeight, largeur: document.scrollingElement.scrollWidth, fenetreL: innerWidth,

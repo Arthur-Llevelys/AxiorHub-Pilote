@@ -10951,6 +10951,16 @@ dialog.u121-plan ol { margin: .5rem 0 1rem; padding-inline-start: 1.25rem; }
   .u121 *, .u121 *::after { animation: none !important; }
 }
 @media print { .u121-bascule, .u121-actions, .u121-plus, .u121-confier { display: none !important; } }
+
+/* 5.6.132 : raccourcis du jour et « À surveiller » sur une ligne fine : la page tient toujours sans défiler */
+.u121-raccourcis { align-items: center; display: flex; flex-wrap: wrap; gap: 0 .5rem; margin: 0; min-width: 0; }
+:root body[data-carbon] #ws-main .u121-raccourcis .ax-btn { margin: 0; min-height: 2rem; padding: .25rem .625rem; }
+.u121-surveiller { border-block-start: 1px solid var(--cds-border-subtle-01, #e0e0e0); margin: 0; min-width: 0; }
+.u121-surveiller > summary { cursor: pointer; font-size: .875rem; font-weight: 600; padding: .375rem 0; }
+@media (max-width: 42rem), (pointer: coarse) {
+  :root body[data-carbon] #ws-main .u121-raccourcis .ax-btn { min-height: 2.75rem; }
+  .u121-surveiller > summary { padding: .75rem 0; }
+}
 /* ==== v56121-pi.css ==== */
 /* AxiorHub 5.6.121 (lot PI) — page « Marques, dessins et modèles, brevets » (v56121-pi.js) : formulaire par type de recherche, « Ce qui part »,
    pistes à vérifier (lien officiel, date de lecture), rattachement au dossier. Variables --ax-* existantes ; clair et sombre ; 390 px. */

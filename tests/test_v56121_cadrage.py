@@ -209,21 +209,26 @@ class Reglages(Base):
 # ====================================================================================== CJ2 : droits « cadrage seulement »
 class CadrageSeulement(Base):
     def test_droits_declares_sans_module_metier(self):
-        a = J.apercu(self.desk, 'DE')
+        us_ = {x['rubrique']: x for x in J.apercu(self.desk, 'US')['change']}
+        self.assertEqual(us_['Modules métier']['apres'], J.NOTE_CADRAGE)
+        self.assertEqual(J.profil_du_droit('US')['taxes'], [])
+        a = J.apercu(self.desk, 'DE')                                                            # 5.6.132 : l'Allemagne est ouverte
         lignes = {x['rubrique']: x for x in a['change']}
-        self.assertEqual(lignes['Modules métier']['apres'], J.NOTE_CADRAGE)
+        self.assertEqual(lignes['Modules métier']['apres'], J.NOTE_OUVERT)
         regler_droit(self.desk, 'DE')
         self.assertEqual(J.droit_cabinet(self.desk), 'DE')
         self.assertFalse(J.controles_francais(self.desk))                                       # aucun contrôle propre au droit français
-        self.assertEqual(J.profil(self.desk)['taxes'], [])
+        self.assertEqual([(t['code'], t['taux']) for t in J.profil(self.desk)['taxes']], [('Umsatzsteuer', '19')])
         texte = C.cadre(self.desk, None, tache='reponse')
-        self.assertIn('Droit allemand (droit du cabinet). Assistance générale, aucun module vérifié pour ce droit.', texte)
+        self.assertIn('Droit allemand (droit du cabinet). Règles tirées des textes officiels, à vérifier.', texte)
         self.assertNotIn('Raisonne en droit français', texte)
         us = C.cadre(None, None, tache='consultation', droit='US')
         self.assertIn('si l’État n’est pas indiqué, pose la question', us)
         self.assertIn('Angleterre et pays de Galles', C.cadre(None, None, tache='reponse', droit='GB-EAW'))
         for code in ('FR', 'CA-QC'):                                                              # rien n'est retiré à FR et CA-QC
-            self.assertFalse(J.cadrage_seulement(code))
+            self.assertFalse(J.cadrage_seulement(code) or J.droit_ouvert(code) or J.sans_modules_nationaux(code))
+        self.assertTrue(J.cadrage_seulement('US') and J.cadrage_seulement('CA-BC'))
+        self.assertFalse(J.cadrage_seulement('DE'))
 
     def test_ancien_reglage_de_la_bibliotheque_ne_vaut_pas_choix(self):
         self.desk.setting(J.SETTING_ANCIEN, 'DE')
@@ -237,7 +242,7 @@ class CadrageSeulement(Base):
 class Packs(unittest.TestCase):
     def test_chaque_piece_livree_est_valide(self):
         dossiers = sorted(x.name for x in C.DOSSIER_PACKS.iterdir() if x.is_dir())
-        self.assertEqual(dossiers, ['CA-QC', 'DE', 'ES', 'FI', 'FR', 'GB-EAW', 'US'])   # 5.6.122 (lot FI)
+        self.assertEqual(dossiers, ['BE', 'CA-FED', 'CA-ON', 'CA-QC', 'CH', 'DE', 'ES', 'FI', 'FR', 'GB-EAW', 'US'])   # 5.6.122 (lot FI) ; 5.6.132
         for code in dossiers:
             for nom in ('profil', 'cadrage'):
                 d = json.loads((C.DOSSIER_PACKS / code / (nom + '.json')).read_text(encoding='utf-8'))

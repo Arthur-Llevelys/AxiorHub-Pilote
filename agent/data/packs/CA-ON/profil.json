@@ -1,0 +1,67 @@
+{
+ "schema": 1,
+ "piece": "profil",
+ "code": "CA-ON",
+ "version": 2,
+ "libelles": {
+  "fr": "Droit de l’Ontario (Canada)",
+  "en": "Ontario law (Canada)",
+  "de": "Recht von Ontario (Kanada)",
+  "es": "Derecho de Ontario (Canadá)"
+ },
+ "langues": [
+  "en"
+ ],
+ "locale": "en-CA",
+ "fuseau": "America/Toronto",
+ "devise": "CAD",
+ "pays": "CA",
+ "donnees_personnelles": "Régime territorial et fédéral à vérifier",
+ "formats": {
+  "telephone": "—",
+  "code_postal": "—",
+  "date": "AAAA-MM-JJ",
+  "banque": "—"
+ },
+ "sources": [
+  {
+   "nom": "Ontario e-Laws",
+   "url": "https://www.ontario.ca/laws"
+  },
+  {
+   "nom": "Justice Laws – federal only",
+   "url": "https://laws-lois.justice.gc.ca/"
+  },
+  {
+   "nom": "Supreme Court of Canada",
+   "url": "https://decisions.scc-csc.ca/"
+  }
+ ],
+ "vocabulaire": {
+  "avocat": "barrister and solicitor ; counsel",
+  "acte_introductif": "statement of claim ; notice of application",
+  "ecritures": "pleadings"
+ },
+ "institutions": [
+  {
+   "nom": "Small Claims Court",
+   "role": "petites créances"
+  },
+  {
+   "nom": "Superior Court of Justice",
+   "role": "première instance"
+  },
+  {
+   "nom": "Divisional Court",
+   "role": "appels et contrôle judiciaire"
+  },
+  {
+   "nom": "Court of Appeal for Ontario",
+   "role": "appel"
+  },
+  {
+   "nom": "Supreme Court of Canada",
+   "role": "dernier ressort"
+  }
+ ]
+}

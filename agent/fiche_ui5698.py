@@ -671,7 +671,7 @@ def juridiction_html(desk, acteur, prefix, m):
         _prochaines_html(desk, prefix, mid), _actes_html(desk, prefix, mid))
     from .suites56109 import montage_fiche as suites56109   # 5.6.109 (lot G3, G05) : point de montage unique du bloc « Suites et exécution » (ne lève jamais)
     blocs += suites56109(desk, acteur, prefix, m)
-    from .premiere_impression56121 import cadrage_seulement as _cadrage121, droit_vu as _droit121
+    from .premiere_impression56121 import autre_droit as _cadrage121, droit_vu as _droit121
     neutre = _cadrage121(_droit121(desk, mid))
     if not neutre:   # 5.6.121 (lot PE) : portails français et annuaire des juridictions françaises : rien pour un droit « cadrage seulement »
         from .envoi_portail56111 import montage_fiche as portail56111   # 5.6.111 (lot P) : « Envois sur le portail » (préparer, confirmer, récapitulatif, accusé ; ne lève jamais)

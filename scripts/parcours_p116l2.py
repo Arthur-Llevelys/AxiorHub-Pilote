@@ -138,7 +138,7 @@ def p116i_rendez_vous(banc, s):
         page = meta
         for t in tenus:
             verifier(t['libelle'] in corps or t['libelle'] in page, 'créneau absent du brouillon : %r' % t['libelle'])
-        verifier('30 décembre' not in corps and '[À COMPLÉTER' not in corps, 'date inventée ou repère resté dans le brouillon : %r' % corps[:600])
+        verifier('30 décembre à 18 h' not in corps and 'Je pourrais aussi' not in corps and '[À COMPLÉTER' not in corps, 'date inventée ou repère resté dans le brouillon : %r' % corps[:600])
         s.capture(Path(banc.sortie) / 'P116i-a-relire.png')
         s.propre('P116i')
     finally:

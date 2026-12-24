@@ -1,0 +1,76 @@
+{
+ "schema": 1,
+ "piece": "pack",
+ "code": "CA-FED",
+ "version": 2,
+ "libelles": {
+  "fr": "Droit fédéral canadien (périmètre fédéral seulement)",
+  "en": "Canadian federal law",
+  "de": "Kanadisches Bundesrecht",
+  "es": "Derecho federal canadiense"
+ },
+ "langue": "en",
+ "niveau": "ouvert",
+ "relecture": {
+  "statut": "non relu"
+ },
+ "description": "Règles tirées des textes officiels, non relues par un avocat du pays : à vérifier. Jours fériés, taxes, mentions de facture, registres et délais principaux, chacun avec sa source.",
+ "renvois_trames": [],
+ "trames": {
+  "trames/client-letter.txt": {
+   "titre": "Letter to the client",
+   "nature": "correspondance",
+   "langue": "en",
+   "statut_relecture": "non relu"
+  },
+  "trames/demand.txt": {
+   "titre": "Demand for performance – Canada – federal only",
+   "langue": "en",
+   "nature": "correspondance",
+   "statut_relecture": "non relu"
+  },
+  "trames/nda.txt": {
+   "titre": "Mutual confidentiality agreement – Canada – federal only",
+   "langue": "en",
+   "nature": "acte_juridique",
+   "statut_relecture": "non relu"
+  },
+  "trames/amendment.txt": {
+   "titre": "Amending agreement – Canada – federal only",
+   "langue": "en",
+   "nature": "acte_juridique",
+   "statut_relecture": "non relu"
+  },
+  "trames/review.txt": {
+   "titre": "Contract review memorandum – internal – Canada – federal only",
+   "langue": "en",
+   "nature": "note_interne",
+   "statut_relecture": "non relu"
+  },
+  "trames/research.txt": {
+   "titre": "Research memorandum as of two dates – Canada – federal only",
+   "langue": "en",
+   "nature": "consultation",
+   "statut_relecture": "non relu"
+  },
+  "trames/exhibits.txt": {
+   "titre": "Working exhibit index – Canada – federal only",
+   "langue": "en",
+   "nature": "note_interne",
+   "statut_relecture": "non relu"
+  }
+ },
+ "empreintes": {
+  "cadrage.json": "sha256:44dfcd93454726cd3deb0068dc0e8d50230ea50cc4791970dcf64926e069ac15",
+  "metier.json": "sha256:19b135c4b95689c072d3689c2ca419a89b09de8a563836285079bf21747dcf7b",
+  "playbook.json": "sha256:964ff9ad89c964bd782b4cc1304b2e38405fdcb8959d82b2fa333386640ee7d9",
+  "profil.json": "sha256:fccb498c34888c89f8c04da24052bf35aa9486e12201a014ba787bc9bbf91c27",
+  "trames/amendment.txt": "sha256:db2ed7467c4645445aa0aea9e4f2164febadcd54d3e21857f6bb57d300e979e4",
+  "trames/client-letter.txt": "sha256:911ec6a058dfcc742511810e4dd7c51eeefda2aacbfedc75daf72ee20e0ee8ac",
+  "trames/demand.txt": "sha256:e5c2cc86802ea234bcca8fe04d1fde98c5776f89f3a6d1f78a6d5cc764bf5e5a",
+  "trames/exhibits.txt": "sha256:568e1270259f322eda9d964b60a199c06f8fd2a922834debb676d2c053c48d91",
+  "trames/nda.txt": "sha256:42a32829479936bca2e6fb21f3c35a0eb1fb1ba5cf2ddb5892887d7c6c34d015",
+  "trames/research.txt": "sha256:6cd83573ebeda4dcec7a41ce13df66453ad7b5dd11dfa570fff9dfbc61e4a2b4",
+  "trames/review.txt": "sha256:e6256cfa2fe5ee075c4df4c1f43f641dbde5e8618cb590d16bd1510acc1ceadc"
+ }
+}

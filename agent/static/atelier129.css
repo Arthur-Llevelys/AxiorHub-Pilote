@@ -84,3 +84,12 @@
 [data-theme=dark] .ac129 .discret130 button{color:#8ee0cf!important;border-color:#4f9c8e!important}
 [data-theme=dark] .ac129 .discret130 button:hover{background:#123d38!important}
 [data-theme=dark] .ac129 .reponse130{background:#0f1c28}
+/* 5.6.132 : onglets et liens-boutons lisibles (le style commun les peignait en bleu sur bleu) */
+.ac129 nav{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.ac129 a.button,.ac129 nav a{display:inline-block!important;width:auto!important;margin:3px 6px 3px 0;padding:8px 12px;border:1px solid #b9cfdb!important;border-radius:8px;background:#fff!important;color:#115e85!important;text-decoration:none}
+.ac129 nav a{margin:0}
+.ac129 a.button:hover,.ac129 nav a:hover{background:#eaf3f8!important}
+.ac129 nav a[aria-current]{background:#115e85!important;color:#fff!important}
+[data-theme=dark] .ac129 a.button,[data-theme=dark] .ac129 nav a{background:#16283a!important;color:#a9d8f5!important;border-color:#3b5870!important}
+[data-theme=dark] .ac129 nav a[aria-current]{background:#8cc8ec!important;color:#0b1a28!important}
+.ac129 section details{padding:8px 12px}

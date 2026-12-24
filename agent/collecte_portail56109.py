@@ -1083,8 +1083,8 @@ def carte_html(desk, prefix, role):
     from html import escape as e
     import uuid
     try:   # 5.6.121 (lot PE) : e-Barreau et Portalis sont des portails français : rien pour un cabinet d'un droit « cadrage seulement »
-        from .juridiction56120 import cadrage_seulement, droit_cabinet
-        if cadrage_seulement(droit_cabinet(desk)):
+        from .juridiction56120 import droit_cabinet, sans_modules_nationaux
+        if sans_modules_nationaux(droit_cabinet(desk)):
             return ''
     except Exception:   # noqa: BLE001
         pass

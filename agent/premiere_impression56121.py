@@ -2,7 +2,7 @@
 
 Un avocat allemand, espagnol, anglais (Angleterre et pays de Galles) ou américain qui ouvre AxiorHub avec son droit ne doit rien voir de
 français qui ne le concerne pas ; mieux vaut annoncer une limite que faire semblant. Ce module rassemble ce qui sert aux écrans pour un droit
-« cadrage seulement » (``juridiction56120.DROITS_CADRAGE`` : DE, ES, UK-EAW — alias GB-EAW des packs —, US) :
+« cadrage seulement » ou ouvert (``juridiction56120.DROITS_CADRAGE`` et, depuis la 5.6.132, ``DROITS_OUVERTS``) :
 
 - ``bandeau_html(desk, lieu, matter_id=None, code=None)`` : bandeau honnête « assistance générale, aucun module vérifié pour ce droit », posé
   là où l'utilisateur d'un tel droit arrive (Aujourd'hui, Paramètres › Droit applicable, premier lancement, fiche du dossier) ; rien pour le
@@ -19,16 +19,22 @@ local (lot PK, packs de droit) et ne sont pas imités ici.
 from datetime import timedelta
 from html import escape as e
 
-LANGUE = {'DE': 'de', 'ES': 'es', 'UK-EAW': 'en', 'US': 'en', 'FI': 'fi'}
+LANGUE = {'DE': 'de', 'ES': 'es', 'UK-EAW': 'en', 'US': 'en', 'FI': 'fi', 'BE': 'fr', 'CH': 'fr', 'CA-ON': 'en', 'CA-FED': 'en'}
 ALIAS = {'GB-EAW': 'UK-EAW'}
 # « Vous exercez … » (premier écran) : libellés français, traduits à la sortie
-LIEU = {'DE': 'en Allemagne', 'ES': 'en Espagne', 'UK-EAW': 'en Angleterre et au pays de Galles', 'US': 'aux États-Unis', 'FI': 'en Finlande'}
+LIEU = {'DE': 'en Allemagne', 'ES': 'en Espagne', 'UK-EAW': 'en Angleterre et au pays de Galles', 'US': 'aux États-Unis', 'FI': 'en Finlande',
+        'BE': 'en Belgique', 'CH': 'en Suisse', 'CA-ON': 'en Ontario', 'CA-FED': 'en droit fédéral canadien'}
 PHRASE_BANDEAU = ('AxiorHub vous aide à lire, classer, rédiger et relire. Les délais, les taxes, les registres et les modèles propres à ce '
                   'droit ne sont pas fournis : vérifiez-les vous-même.')
+# 5.6.132 : droits ouverts — la mention reste visible, rien n'est bloqué
+PHRASE_OUVERT = ('Délais de procédure, jours fériés, taxes et registres de ce droit : tirés des textes officiels, non relus par un avocat du pays. '
+                 'Vérifiez-les avant usage.')
 LIEN_BANDEAU = 'Ce qui est pris en charge'
 # « Et pour votre cabinet ? » (premier écran) : carte « Droit applicable » pour un droit « cadrage seulement »
 APPORT_DROIT = ('Le droit de votre cabinet règle le cadrage de l’IA, la langue, le fuseau et la devise ; aucun module vérifié pour ce droit '
                 '(délais, taxes, registres). Un dossier peut relever d’un autre droit.')
+APPORT_OUVERT = ('Le droit de votre cabinet règle le cadrage de l’IA, la langue, le fuseau, la devise, les taxes, les jours fériés et les délais ; '
+                 'règles tirées des textes officiels, à vérifier. Un dossier peut relever d’un autre droit.')
 
 
 def code_premier(code):
@@ -36,9 +42,16 @@ def code_premier(code):
     return ALIAS.get(code, code)
 
 
-def cadrage_seulement(code):
-    from .juridiction56120 import cadrage_seulement as _cs
-    return _cs(code_premier(code))
+def autre_droit(code):
+    """Droit sans les modules propres à la France ou au Québec : « cadrage seulement » ou, depuis la 5.6.132, droit ouvert. Mêmes écrans
+    masqués, même dossier fictif neutre ; seule la mention diffère."""
+    from .juridiction56120 import sans_modules_nationaux
+    return sans_modules_nationaux(code_premier(code))
+
+
+def apport_droit(code):
+    from .juridiction56120 import droit_ouvert
+    return APPORT_OUVERT if droit_ouvert(code_premier(code)) else APPORT_DROIT
 
 
 def droit_vu(desk, matter_id=None):
@@ -51,19 +64,19 @@ def droit_vu(desk, matter_id=None):
 
 
 def bandeau_html(desk, lieu, matter_id=None, code=None, prefix=None):
-    """Bandeau honnête pour un droit « cadrage seulement » ; '' pour FR, CA-QC ou en cas de panne. ``lieu`` : nom court de l'écran
+    """Bandeau honnête pour un droit « cadrage seulement » ou ouvert (5.6.132 : « règles tirées des textes officiels, à vérifier ») ; '' pour FR, CA-QC ou en cas de panne. ``lieu`` : nom court de l'écran
     (attribut ``data-pe121-lieu``). ``prefix`` : ajoute le lien vers Paramètres › Cabinet › Droit applicable."""
     try:
-        from .juridiction56120 import NOTE_CADRAGE, libelle_affiche
+        from .juridiction56120 import droit_ouvert, libelle_affiche, note_droit
         code = code_premier(code) if code else droit_vu(desk, matter_id)
-        if not cadrage_seulement(code):
+        if not autre_droit(code):
             return ''
         lien = ''
         if prefix is not None:
             lien = ' <a class="pe121-lien" href="%s">%s</a>' % (e(prefix + '/parametres?rubrique=cabinet#juridiction56120', quote=True), e(LIEN_BANDEAU))
         return ('<aside class="ax-alert pe121-bandeau" role="note" data-pe121-bandeau="%s" data-pe121-lieu="%s"><p><strong>%s</strong> — '
-                '<span>%s</span></p><p>%s%s</p></aside>') % (e(code, quote=True), e(lieu, quote=True), e(libelle_affiche(code)), e(NOTE_CADRAGE),
-                                                            e(PHRASE_BANDEAU), lien)
+                '<span>%s</span></p><p>%s%s</p></aside>') % (e(code, quote=True), e(lieu, quote=True), e(libelle_affiche(code)), e(note_droit(code)),
+                                                            e(PHRASE_OUVERT if droit_ouvert(code) else PHRASE_BANDEAU), lien)
     except Exception:   # noqa: BLE001 — un bandeau ne fait jamais tomber une page
         return ''
 
@@ -288,6 +301,80 @@ NEUTRE = {
             '[Your name], Attorney at Law\n[Your firm]'),
     },
 }
+
+
+def _francophone(client, adverse, montant, prix, offre, ecart, defense, langue):
+    """5.6.132 : dossier fictif en français (Belgique, Suisse) : mêmes faits que les autres, aucune juridiction ni aucun article."""
+    v = {'a': adverse, 'c': client, 'o': offre, 'm': montant, 'e': ecart, 'd': defense}
+    return {
+        'titre': '%s c. %s' % (client, adverse), 'client': client, 'adverses': [adverse],
+        'juridiction': 'Procédure civile en cours (dossier fictif, juridiction non précisée)',
+        'resume': 'Mission : recouvrement du solde impayé de travaux de rénovation (%(m)s) ; %(a)s conteste la réception des travaux. Demande '
+                  'introduite et signifiée ; procédure en cours.' % v,
+        'chronologie': [(-120, 'Fin des travaux de rénovation de l’immeuble, 1 rue de l’Exemple.'), (-95, 'Envoi de la facture finale de %s.' % montant),
+                        (-60, 'Mise en demeure adressée à %s ; sans réponse.' % adverse), (-30, 'Demande introduite et signifiée.'),
+                        (-7, '%(d)s de %(a)s : réception des travaux contestée, expertise demandée.' % v)],
+        'pieces': [('Pièce 1 - Contrat de travaux.pdf', 'Contrat de travaux',
+                    ['Entre %s et %s.' % (client, adverse), 'Objet : rénovation de l’immeuble, 1 rue de l’Exemple.',
+                     'Prix forfaitaire : %s, payable selon l’avancement des travaux.' % prix,
+                     'Réception : procès-verbal signé par les deux parties, avec la liste des réserves éventuelles.']),
+                   ('Pièce 2 - Procès-verbal de réception.pdf', 'Procès-verbal de réception',
+                    ['Travaux acceptés avec deux réserves mineures (peinture du hall, réglage d’une porte).', 'Signé par les deux parties.']),
+                   ('Pièce 3 - Mise en demeure.pdf', 'Mise en demeure',
+                    ['Nous demandons le paiement de %s dans les huit jours.' % montant, 'À défaut, notre client agira en justice sans autre avis.']),
+                   ('Pièce 4 - %s.pdf' % defense, '%(d)s de %(a)s' % v,
+                    ['%s soutient que les travaux n’ont jamais été acceptés.' % adverse, 'Elle demande une expertise et le rejet de la demande.'])],
+        'reference': 'Pièce %d', 'motif': r'[Pp]i[èe]ce\s+(\d+)', 'completer': '[À COMPLÉTER', 'objet': ('objet', 'concerne'),
+        'cabinet': {'nom': '[Votre cabinet]', 'avocate': '[Votre nom], avocat'},
+        'courriel': {'de': 'J. DURAND <bureau@durand-construction.example.test>', 'objet': 'DURAND c. MARTIN — trouver un accord ?',
+                     'texte': 'Bonjour,\n\nSi %(a)s propose de payer %(o)s tout de suite, devons-nous accepter ? Je voudrais en parler avec vous.\n\n'
+                              'J. DURAND' % v},
+        'langue_consigne': langue, 'note_reel': 'Projet préparé par AxiorHub sur un dossier fictif, à relire avant tout usage.',
+        'note_simule': 'Exemple préparé à l’avance pour le dossier fictif : aucune IA n’a écrit ce texte.', 'titre_docx': 'dossier fictif',
+        'exemple': (
+            'Objet : proposition d’accord de %(a)s — %(c)s c. %(a)s\n\n'
+            'Monsieur,\n\n'
+            'Vous me demandez s’il faut accepter un paiement immédiat de %(o)s, si %(a)s le propose.\n\n'
+            'Notre demande porte sur %(m)s, solde dû selon le contrat de travaux (pièce 1). Le procès-verbal de réception a été signé par les deux '
+            'parties, avec deux réserves mineures (pièce 2). C’est le point central du dossier : %(a)s soutient dans ses écritures que les travaux '
+            'n’ont jamais été acceptés et demande une expertise (pièce 4).\n\n'
+            'Accepter %(o)s revient à abandonner %(e)s, soit environ 18 %% de la demande, contre un paiement immédiat et la fin de la procédure : '
+            'pas d’expertise, pas d’attente d’un jugement ni de son exécution. Refuser permet de demander la totalité, avec les intérêts et les '
+            'frais, mais avec le délai d’une expertise si elle est ordonnée.\n\n'
+            'Je vous recommande de ne pas refuser d’emblée : une contre-proposition d’environ [À COMPLÉTER : montant que vous jugez acceptable], '
+            'payable dans les huit jours, dans une convention qui règle aussi les deux réserves, me paraît le meilleur équilibre.\n\n'
+            'Je vous propose d’en parler [À COMPLÉTER : date du rendez-vous]. Aucune réponse ne sera adressée à %(a)s sans votre accord.\n\n'
+            'Je vous prie d’agréer, Monsieur, mes salutations distinguées.\n\n'
+            '[Votre nom], avocat\n[Votre cabinet]') % v,
+    }
+
+
+# 5.6.132 : dossier fictif canadien de common law (Ontario, fédéral) : le texte anglais, avec les mots et la monnaie du Canada
+_MOTS_CANADA = (('£', '$'), ('letter before claim', 'demand letter'), ('Letter before claim', 'Demand letter'),
+                ('Defence of', 'Statement of defence of'), ('- Defence.pdf', '- Statement of defence.pdf'), ('in its defence', 'in its statement of defence'),
+                ('snagging items', 'deficiencies'), ('Construction Ltd', 'Construction Inc.'), ('Property Ltd', 'Realty Inc.'), ('Inc..', 'Inc.'),
+                ('Solicitor', 'Barrister and Solicitor'), ('Mr DURAND', 'Mr. DURAND'), ('DURAND v MARTIN', 'DURAND v. MARTIN'), ('Inc. v ', 'Inc. v. '),
+                ('anglais britannique', 'anglais canadien'))
+
+
+def _au_canada(valeur):
+    if isinstance(valeur, str):
+        for a, b in _MOTS_CANADA:
+            valeur = valeur.replace(a, b)
+        return valeur
+    if isinstance(valeur, dict):
+        return {k: _au_canada(v) for k, v in valeur.items()}
+    if isinstance(valeur, (list, tuple)):
+        return type(valeur)(_au_canada(v) for v in valeur)
+    return valeur
+
+
+NEUTRE['BE'] = _francophone('DURAND Construction SRL', 'MARTIN Immobilier SRL', '48.600 €', '162.000 €', '40.000 €', '8.600 €', 'Conclusions',
+                            'français de Belgique')
+NEUTRE['CH'] = _francophone('DURAND Construction Sàrl', 'MARTIN Immobilier SA', 'CHF 48’600', 'CHF 162’000', 'CHF 40’000', 'CHF 8’600', 'Réponse',
+                            'français de Suisse')
+NEUTRE['CA-ON'] = _au_canada(NEUTRE['UK-EAW'])
+NEUTRE['CA-FED'] = _au_canada(NEUTRE['UK-EAW'])
 
 
 def donnees_neutres(code, jour, dossier_id='DOS-001'):

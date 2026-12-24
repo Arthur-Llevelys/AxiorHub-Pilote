@@ -1,0 +1,219 @@
+{
+  "schema": 1,
+  "code": "CA-FED",
+  "nom": "Canada · Cours fédérales et Cour suprême",
+  "edition": "2026-12-24",
+  "statut": "simulation",
+  "sources": [
+    "https://laws-lois.justice.gc.ca/eng/regulations/SOR-98-106/section-204.html",
+    "https://laws-lois.justice.gc.ca/fra/reglements/DORS-98-106/",
+    "https://laws-lois.justice.gc.ca/fra/lois/F-7/",
+    "https://laws-lois.justice.gc.ca/fra/lois/S-26/",
+    "https://laws-lois.justice.gc.ca/fra/lois/I-21/"
+  ],
+  "controle": "Contrôler le lieu de signification et les suspensions. Si avis d’intention conforme à la règle 204.1, vérifier la prolongation de 10 jours selon 204(2). Ce cas est exclu du calcul.",
+  "calcul": {
+    "report": "Règles des Cours fédérales, r. 6, et Loi d’interprétation, art. 26",
+    "courts": {
+      "max": 6,
+      "texte": "Règles des Cours fédérales, r. 6(2)"
+    },
+    "suspensions": [
+      {
+        "nom": "vacances judiciaires saisonnières",
+        "du": "12-21",
+        "au": "01-07"
+      }
+    ],
+    "texte_suspension": "Règles des Cours fédérales, r. 2 et 6(3)",
+    "sauf": "directives contraires de la Cour (r. 6(3))"
+  },
+  "regles": [
+    {
+      "id": "interne",
+      "acte": "Signifier et déposer la défense · Canada ou États-Unis",
+      "texte": "Règle 204(1)a",
+      "nombre": 30,
+      "unite": "jours",
+      "depart": "Signification de la déclaration",
+      "source": "https://laws-lois.justice.gc.ca/fra/reglements/DORS-98-106/",
+      "lue_le": "2026-12-24",
+      "extrait": "« Le défendeur conteste l’action en signifiant et en déposant sa défense : a) dans les trente jours après avoir reçu signification de la déclaration, si cette signification a été faite au Canada ou aux États-Unis […] »",
+      "copie": true
+    },
+    {
+      "id": "externe",
+      "acte": "Signifier et déposer la défense · autre lieu",
+      "texte": "Règle 204(1)b",
+      "nombre": 60,
+      "unite": "jours",
+      "depart": "Signification de la déclaration",
+      "source": "https://laws-lois.justice.gc.ca/fra/reglements/DORS-98-106/",
+      "lue_le": "2026-12-24",
+      "extrait": "« Le défendeur conteste l’action en signifiant et en déposant sa défense : […] b) dans les soixante jours après avoir reçu signification de la déclaration, si cette signification a été faite à l’extérieur du Canada et des États-Unis. »",
+      "copie": true
+    },
+    {
+      "id": "appel",
+      "acte": "Appel d’un jugement final à la Cour d’appel fédérale",
+      "texte": "Loi sur les Cours fédérales, art. 27(2)b)",
+      "nombre": 30,
+      "unite": "jours",
+      "depart": "Prononcé du jugement",
+      "source": "https://laws-lois.justice.gc.ca/fra/lois/F-7/",
+      "lue_le": "2026-12-24",
+      "extrait": "« […] b) trente jours, compte non tenu de juillet et août, dans le cas des autres jugements. »",
+      "calcul": {
+        "semaine": [
+          6
+        ],
+        "report": "Loi d’interprétation, art. 26 et 35",
+        "courts": null,
+        "suspensions": [
+          {
+            "nom": "juillet et août",
+            "du": "07-01",
+            "au": "08-31"
+          }
+        ],
+        "sauf": null,
+        "notes": [
+          "Le samedi n’est pas un jour férié au sens de la Loi d’interprétation : date non reportée, greffe fermé"
+        ],
+        "texte_suspension": "Loi sur les Cours fédérales, art. 27(2)b)"
+      },
+      "copie": true
+    },
+    {
+      "id": "appel_interlocutoire",
+      "acte": "Appel d’un jugement interlocutoire",
+      "texte": "Loi sur les Cours fédérales, art. 27(2)a)",
+      "nombre": 10,
+      "unite": "jours",
+      "depart": "Prononcé du jugement",
+      "source": "https://laws-lois.justice.gc.ca/fra/lois/F-7/",
+      "lue_le": "2026-12-24",
+      "extrait": "« […] a) dix jours, dans le cas d’un jugement interlocutoire […] »",
+      "calcul": {
+        "semaine": [
+          6
+        ],
+        "report": "Loi d’interprétation, art. 26 et 35",
+        "courts": null,
+        "suspensions": null,
+        "sauf": null,
+        "notes": [
+          "Le samedi n’est pas un jour férié au sens de la Loi d’interprétation : date non reportée, greffe fermé"
+        ]
+      },
+      "copie": true
+    },
+    {
+      "id": "controle_judiciaire",
+      "acte": "Demande de contrôle judiciaire",
+      "texte": "Loi sur les Cours fédérales, art. 18.1(2)",
+      "nombre": 30,
+      "unite": "jours",
+      "depart": "Première communication de la décision",
+      "source": "https://laws-lois.justice.gc.ca/fra/lois/F-7/",
+      "lue_le": "2026-12-24",
+      "extrait": "« Les demandes de contrôle judiciaire sont à présenter dans les trente jours qui suivent la première communication, par l’office fédéral, de sa décision ou de son ordonnance au bureau du sous-procureur général du Canada ou à la partie concernée […] »",
+      "calcul": {
+        "semaine": [
+          6
+        ],
+        "report": "Loi d’interprétation, art. 26 et 35",
+        "courts": null,
+        "suspensions": null,
+        "sauf": null,
+        "notes": [
+          "Le samedi n’est pas un jour férié au sens de la Loi d’interprétation : date non reportée, greffe fermé"
+        ]
+      },
+      "copie": true
+    },
+    {
+      "id": "csc_autorisation",
+      "acte": "Cour suprême du Canada · demande d’autorisation",
+      "texte": "Loi sur la Cour suprême, art. 58(1)a)",
+      "nombre": 60,
+      "unite": "jours",
+      "depart": "Date du jugement porté en appel",
+      "source": "https://laws-lois.justice.gc.ca/fra/lois/S-26/",
+      "lue_le": "2026-12-24",
+      "extrait": "« a) l’avis de la demande d’autorisation d’appel, accompagné de tous les documents utiles, doit être signifié à toutes les parties et déposé auprès du registraire dans les soixante jours suivant la date du jugement porté en appel […] » « Le mois de juillet est exclu du calcul des délais prévus par le paragraphe (1). »",
+      "calcul": {
+        "semaine": [
+          6
+        ],
+        "report": "Loi d’interprétation, art. 26 et 35",
+        "courts": null,
+        "suspensions": [
+          {
+            "nom": "juillet",
+            "du": "07-01",
+            "au": "07-31"
+          }
+        ],
+        "sauf": null,
+        "notes": [
+          "Le samedi n’est pas un jour férié au sens de la Loi d’interprétation : date non reportée, greffe fermé"
+        ],
+        "texte_suspension": "Loi sur la Cour suprême, art. 58(2)"
+      },
+      "copie": true
+    },
+    {
+      "id": "csc_appel",
+      "acte": "Cour suprême du Canada · avis d’appel",
+      "texte": "Loi sur la Cour suprême, art. 58(1)b)",
+      "nombre": 30,
+      "unite": "jours",
+      "depart": "Jugement porté en appel, ou jugement accordant l’autorisation",
+      "source": "https://laws-lois.justice.gc.ca/fra/lois/S-26/",
+      "lue_le": "2026-12-24",
+      "extrait": "« b) l’avis d’appel doit être signifié à toutes les parties et déposé auprès du registraire dans les trente jours suivant la date du jugement porté en appel, s’il s’agit d’un appel de plein droit, et dans les trente jours suivant la date du jugement accordant l’autorisation d’appel, si une demande à cette fin a été présentée. »",
+      "calcul": {
+        "semaine": [
+          6
+        ],
+        "report": "Loi d’interprétation, art. 26 et 35",
+        "courts": null,
+        "suspensions": [
+          {
+            "nom": "juillet",
+            "du": "07-01",
+            "au": "07-31"
+          }
+        ],
+        "sauf": null,
+        "notes": [
+          "Le samedi n’est pas un jour férié au sens de la Loi d’interprétation : date non reportée, greffe fermé"
+        ],
+        "texte_suspension": "Loi sur la Cour suprême, art. 58(2)"
+      },
+      "copie": true
+    },
+    {
+      "id": "prescription",
+      "acte": "Prescription · fait non survenu dans une province",
+      "texte": "Loi sur les Cours fédérales, art. 39(2)",
+      "nombre": 6,
+      "unite": "annees",
+      "depart": "Fait générateur",
+      "source": "https://laws-lois.justice.gc.ca/fra/lois/F-7/",
+      "lue_le": "2026-12-24",
+      "extrait": "« Le délai de prescription est de six ans à compter du fait générateur lorsque celui-ci n’est pas survenu dans une province. »",
+      "calcul": {
+        "report": null,
+        "suspensions": null,
+        "sauf": null,
+        "notes": [
+          "Prescription : aucun report du dernier jour appliqué, par prudence. Vérifier interruption, suspension, délais spéciaux et droit transitoire",
+          "Fait survenu dans une province : prescription de cette province (art. 39(1))"
+        ]
+      },
+      "copie": true
+    }
+  ]
+}

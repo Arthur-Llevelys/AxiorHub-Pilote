@@ -1,0 +1,173 @@
+{
+  "schema": 1,
+  "code": "DE",
+  "nom": "Allemagne · ZPO",
+  "edition": "2026-12-24",
+  "statut": "simulation",
+  "sources": [
+    "https://www.gesetze-im-internet.de/zpo/__517.html",
+    "https://www.gesetze-im-internet.de/zpo/__520.html",
+    "https://www.gesetze-im-internet.de/zpo/__222.html",
+    "https://www.gesetze-im-internet.de/bgb/__188.html",
+    "https://www.gesetze-im-internet.de/zpo/__339.html",
+    "https://www.gesetze-im-internet.de/zpo/__548.html",
+    "https://www.gesetze-im-internet.de/zpo/__551.html",
+    "https://www.gesetze-im-internet.de/zpo/__544.html",
+    "https://www.gesetze-im-internet.de/bgb/__195.html",
+    "https://www.gesetze-im-internet.de/bgb/__199.html"
+  ],
+  "controle": "Le départ intervient au plus tard à l’expiration de cinq mois après le prononcé. Si ce plafond joue, arrêter la simulation. Vérifier prorogation des motifs, recevabilité et jours fériés du Land.",
+  "calcul": {
+    "report": "ZPO § 222 (2)"
+  },
+  "regles": [
+    {
+      "id": "appel",
+      "acte": "Berufung · interjeter appel",
+      "texte": "ZPO § 517",
+      "nombre": 1,
+      "unite": "mois",
+      "depart": "Signification du jugement intégral avant le terme butoir",
+      "source": "https://www.gesetze-im-internet.de/zpo/__517.html",
+      "lue_le": "2026-12-24",
+      "extrait": "« Die Berufungsfrist beträgt einen Monat; sie ist eine Notfrist und beginnt mit der Zustellung des in vollständiger Form abgefassten Urteils, spätestens aber mit dem Ablauf von fünf Monaten nach der Verkündung. »"
+    },
+    {
+      "id": "motifs",
+      "acte": "Berufungsbegründung · motiver l’appel",
+      "texte": "ZPO § 520 (2)",
+      "nombre": 2,
+      "unite": "mois",
+      "depart": "Signification du jugement intégral avant le terme butoir",
+      "source": "https://www.gesetze-im-internet.de/zpo/__520.html",
+      "lue_le": "2026-12-24",
+      "extrait": "« Die Frist für die Berufungsbegründung beträgt zwei Monate und beginnt mit der Zustellung des in vollständiger Form abgefassten Urteils, spätestens aber mit Ablauf von fünf Monaten nach der Verkündung. »"
+    },
+    {
+      "id": "defense",
+      "acte": "Verteidigungsanzeige · annoncer sa défense",
+      "texte": "ZPO § 276 (1)",
+      "nombre": 2,
+      "unite": "semaines",
+      "depart": "Signification de la demande en procédure écrite préalable",
+      "source": "https://www.gesetze-im-internet.de/zpo/__276.html",
+      "lue_le": "2026-12-24",
+      "extrait": "« […] so fordert er den Beklagten mit der Zustellung der Klage auf, wenn er sich gegen die Klage verteidigen wolle, dies binnen einer Notfrist von zwei Wochen nach Zustellung der Klageschrift dem Gericht schriftlich anzuzeigen […] »",
+      "calcul": {
+        "notes": [
+          "Signification à l’étranger : un mois, non calculé ici (ZPO § 276 (1))"
+        ]
+      }
+    },
+    {
+      "id": "opposition",
+      "acte": "Einspruch · opposition au jugement par défaut",
+      "texte": "ZPO § 339 (1)",
+      "nombre": 2,
+      "unite": "semaines",
+      "depart": "Signification du jugement par défaut",
+      "source": "https://www.gesetze-im-internet.de/zpo/__339.html",
+      "lue_le": "2026-12-24",
+      "extrait": "« Die Einspruchsfrist beträgt zwei Wochen; sie ist eine Notfrist und beginnt mit der Zustellung des Versäumnisurteils. »",
+      "calcul": {
+        "notes": [
+          "Signification à l’étranger : un mois, non calculé ici (ZPO § 339 (2))"
+        ]
+      }
+    },
+    {
+      "id": "revision",
+      "acte": "Revision · recours devant le BGH",
+      "texte": "ZPO § 548",
+      "nombre": 1,
+      "unite": "mois",
+      "depart": "Signification du jugement intégral avant le terme butoir",
+      "source": "https://www.gesetze-im-internet.de/zpo/__548.html",
+      "lue_le": "2026-12-24",
+      "extrait": "« Die Frist für die Einlegung der Revision (Revisionsfrist) beträgt einen Monat; sie ist eine Notfrist und beginnt mit der Zustellung des in vollständiger Form abgefassten Berufungsurteils, spätestens aber mit dem Ablauf von fünf Monaten nach der Verkündung. »"
+    },
+    {
+      "id": "revision_motifs",
+      "acte": "Revisionsbegründung · motiver la Revision",
+      "texte": "ZPO § 551 (2)",
+      "nombre": 2,
+      "unite": "mois",
+      "depart": "Signification du jugement intégral avant le terme butoir",
+      "source": "https://www.gesetze-im-internet.de/zpo/__551.html",
+      "lue_le": "2026-12-24",
+      "extrait": "« Die Frist für die Revisionsbegründung beträgt zwei Monate. Sie beginnt mit der Zustellung des in vollständiger Form abgefassten Urteils, spätestens aber mit Ablauf von fünf Monaten nach der Verkündung. »"
+    },
+    {
+      "id": "nichtzulassung",
+      "acte": "Nichtzulassungsbeschwerde · contester le refus d’admission",
+      "texte": "ZPO § 544 (3)",
+      "nombre": 1,
+      "unite": "mois",
+      "depart": "Signification du jugement intégral avant le terme butoir",
+      "source": "https://www.gesetze-im-internet.de/zpo/__544.html",
+      "lue_le": "2026-12-24",
+      "extrait": "« Die Nichtzulassungsbeschwerde ist innerhalb einer Notfrist von einem Monat nach Zustellung des in vollständiger Form abgefassten Urteils, spätestens aber bis zum Ablauf von sechs Monaten nach der Verkündung des Urteils bei dem Revisionsgericht einzulegen. »",
+      "calcul": {
+        "notes": [
+          "Plafond propre de six mois après le prononcé, non calculé"
+        ]
+      }
+    },
+    {
+      "id": "nichtzulassung_motifs",
+      "acte": "Nichtzulassungsbeschwerde · motiver",
+      "texte": "ZPO § 544 (4)",
+      "nombre": 2,
+      "unite": "mois",
+      "depart": "Signification du jugement intégral avant le terme butoir",
+      "source": "https://www.gesetze-im-internet.de/zpo/__544.html",
+      "lue_le": "2026-12-24",
+      "extrait": "« Die Beschwerde ist innerhalb von zwei Monaten nach Zustellung des in vollständiger Form abgefassten Urteils, spätestens aber bis zum Ablauf von sieben Monaten nach der Verkündung des Urteils zu begründen. »",
+      "calcul": {
+        "notes": [
+          "Plafond propre de sept mois après le prononcé, non calculé"
+        ]
+      }
+    },
+    {
+      "id": "beschwerde",
+      "acte": "Sofortige Beschwerde · recours immédiat",
+      "texte": "ZPO § 569 (1)",
+      "nombre": 2,
+      "unite": "semaines",
+      "depart": "Signification de la décision",
+      "source": "https://www.gesetze-im-internet.de/zpo/__569.html",
+      "lue_le": "2026-12-24",
+      "extrait": "« Die sofortige Beschwerde ist, soweit keine andere Frist bestimmt ist, binnen einer Notfrist von zwei Wochen bei dem Gericht, dessen Entscheidung angefochten wird, oder bei dem Beschwerdegericht einzulegen. »"
+    },
+    {
+      "id": "rechtsbeschwerde",
+      "acte": "Rechtsbeschwerde · déposer et motiver",
+      "texte": "ZPO § 575 (1) et (2)",
+      "nombre": 1,
+      "unite": "mois",
+      "depart": "Signification de l’ordonnance",
+      "source": "https://www.gesetze-im-internet.de/zpo/__575.html",
+      "lue_le": "2026-12-24",
+      "extrait": "« Die Rechtsbeschwerde ist binnen einer Notfrist von einem Monat nach Zustellung des Beschlusses durch Einreichen einer Beschwerdeschrift bei dem Rechtsbeschwerdegericht einzulegen. »"
+    },
+    {
+      "id": "prescription",
+      "acte": "Verjährung · prescription ordinaire",
+      "texte": "BGB §§ 195, 199 (1)",
+      "nombre": 3,
+      "unite": "annees",
+      "depart": "Naissance de la créance et connaissance par le créancier",
+      "source": "https://www.gesetze-im-internet.de/bgb/__195.html",
+      "lue_le": "2026-12-24",
+      "extrait": "« Die regelmäßige Verjährungsfrist beträgt drei Jahre. » (§ 195) « Die regelmäßige Verjährungsfrist beginnt, soweit nicht ein anderer Verjährungsbeginn bestimmt ist, mit dem Schluss des Jahres, in dem 1. der Anspruch entstanden ist und 2. der Gläubiger von den den Anspruch begründenden Umständen und der Person des Schuldners Kenntnis erlangt oder ohne grobe Fahrlässigkeit erlangen müsste. » (§ 199 (1))",
+      "calcul": {
+        "report": null,
+        "fin_annee": "BGB § 199 (1)",
+        "notes": [
+          "Prescription : aucun report du dernier jour appliqué, par prudence. Vérifier interruption, suspension, délais spéciaux et droit transitoire"
+        ]
+      }
+    }
+  ]
+}

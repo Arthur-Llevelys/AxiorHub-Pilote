@@ -1,0 +1,18 @@
+# Lettre au client
+{{date}}
+Nos références : {{reference}}
+Objet : {{objet}}
+{{formule_appel}},
+## Situation
+{{situation}}
+## Notre analyse
+{{analyse}}
+[[si options]]
+## Options
+{{options_texte}}
+[[fin]]
+## Prochaines étapes
+{{prochaines_etapes}}
+Nous restons à votre disposition pour toute question.
+{{formule_politesse}}
+{{signataire}}

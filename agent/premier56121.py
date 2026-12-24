@@ -31,7 +31,7 @@ montants en $ avec TPS et TVQ, mandat, demande introductive d'instance, pièces 
 nomme plus aucun droit : le cadrage du droit du dossier fictif (``cadrage56121``, lot CJ) est ajouté avant tout envoi, sur les trois chemins
 (local, fournisseur nommé, serveur du cabinet). « Et pour votre cabinet ? » commence par la carte « Droit applicable ».
 
-5.6.121 (lot PE, § 15) : **droits « cadrage seulement »** (Allemagne, Espagne, Angleterre et pays de Galles, États-Unis). Le choix « Vous
+5.6.121 (lot PE, § 15) : **droits sans module national** (États-Unis « cadrage seulement » ; droits ouverts depuis la 5.6.132, règles tirées des textes officiels). Le choix « Vous
 exercez » propose aussi le droit du cabinet quand c'en est un ; le dossier fictif est alors NEUTRE (``premiere_impression56121`` : dans la
 langue du droit, devise du profil, dates AAAA-MM-JJ, aucune juridiction ni institution nommée, aucun article cité), l'exemple préparé
 à l'avance aussi, et le bandeau « assistance générale, aucun module vérifié pour ce droit » est posé en tête de l'écran.
@@ -199,21 +199,21 @@ def droit_premier(desk, demande=None):
     écriture."""
     from . import premiere_impression56121 as PE
     demande = PE.code_premier(demande)
-    if demande in DROITS_PREMIER or PE.cadrage_seulement(demande):
+    if demande in DROITS_PREMIER or PE.autre_droit(demande):
         return demande
     try:
         from .juridiction56120 import droit_cabinet
         code = droit_cabinet(desk)
     except Exception:   # noqa: BLE001
         code = 'FR'
-    return code if (code in DROITS_PREMIER or PE.cadrage_seulement(code)) else 'FR'
+    return code if (code in DROITS_PREMIER or PE.autre_droit(code)) else 'FR'
 
 
 def droit_valide(demande):
     """5.6.121 (lot PE) : droit accepté pour le dossier fictif (France, Québec, ou un droit « cadrage seulement »)."""
     from . import premiere_impression56121 as PE
     code = PE.code_premier(demande)
-    return code in DROITS_PREMIER or PE.cadrage_seulement(code)
+    return code in DROITS_PREMIER or PE.autre_droit(code)
 
 
 def message(code):
@@ -577,7 +577,7 @@ def donnees_fictives(droit='FR'):
     québécoise (``droit='CA-QC'``) avec les mêmes noms fictifs. ``droit`` et ``reference`` de chaque pièce (« Pièce n° 2 », « Pièce P-2 »)."""
     from . import demo56107
     from . import premiere_impression56121 as PE
-    if PE.cadrage_seulement(droit):   # 5.6.121 (lot PE) : dossier fictif neutre, dans la langue du droit
+    if PE.autre_droit(droit):   # 5.6.121 (lot PE) : dossier fictif neutre, dans la langue du droit
         return PE.donnees_neutres(droit, demo56107.aujourdhui(), DOSSIER_FICTIF)
     if droit == 'CA-QC':
         jour = demo56107.aujourdhui()
@@ -1027,9 +1027,9 @@ def _choix_droit_html(desk, prefix, admin, droit):
     from . import premiere_impression56121 as PE
     cabinet = droit_cabinet(desk)
     options = (('FR', 'en France'), ('CA-QC', 'au Québec'))
-    if PE.cadrage_seulement(cabinet):   # 5.6.121 (lot PE) : le droit du cabinet d'abord, puis France et Québec
+    if PE.autre_droit(cabinet):   # 5.6.121 (lot PE) : le droit du cabinet d'abord, puis France et Québec
         options = ((cabinet, PE.LIEU[cabinet]),) + options
-    elif PE.cadrage_seulement(droit):
+    elif PE.autre_droit(droit):
         options = options + ((droit, PE.LIEU[droit]),)
     radios = ''.join('<label class="pl121-droit-choix"><input type="radio" name="droit" value="%s"%s> <span>%s</span></label>' % (
         code, ' checked' if code == droit else '', e(lib)) for code, lib in options)
@@ -1059,7 +1059,7 @@ def _bandeau_premier(desk, droit):
     """5.6.121 (lot PE) : bandeau honnête si le dossier fictif ou le cabinet relève d'un droit « cadrage seulement »."""
     from . import premiere_impression56121 as PE
     cabinet = _droit_cabinet_premier(desk)
-    code = droit if PE.cadrage_seulement(droit) else cabinet
+    code = droit if PE.autre_droit(droit) else cabinet
     return PE.bandeau_html(desk, 'premier', code=code)
 
 
@@ -1086,9 +1086,11 @@ def page_html(desk, prefix, owner, role, poste=False, droit=None):
         + _carte('configurer', 'Configurer', 'Votre activité, vos honoraires, votre agenda, votre messagerie : le guide pas à pas, quand vous le souhaitez.',
                  '<a class="ax-btn ghost" href="%s" data-pl121-configurer>Configurer</a>', e(configurer, quote=True)))
     from . import premiere_impression56121 as PE
-    cadrage = PE.cadrage_seulement(droit) or PE.cadrage_seulement(_droit_cabinet_premier(desk))
+    cabinet = _droit_cabinet_premier(desk)
+    cadrage = PE.autre_droit(droit) or PE.autre_droit(cabinet)
+    apport_droit = PE.apport_droit(cabinet if PE.autre_droit(cabinet) else droit)
     reglages = ''.join('<li class="pl121-reglage"><a href="%s"><strong>%s</strong><span>%s</span></a></li>' % (
-        e(prefix + lien, quote=True), e(titre), e(PE.APPORT_DROIT if (cadrage and c == 'droit') else apport)) for c, titre, apport, lien in REGLAGES)
+        e(prefix + lien, quote=True), e(titre), e(apport_droit if (cadrage and c == 'droit') else apport)) for c, titre, apport, lien in REGLAGES)
     etapes = ''.join('<li data-pl121-etape="%s" data-etat="a_faire"><span class="pl121-puce" aria-hidden="true"></span><span class="pl121-lib">%s</span>'
                      '<span class="pl121-detail"></span></li>' % (e(c), e(l)) for c, l in ETAPES)
     autres = ('<p class="pl121-muet">Autres dossiers fictifs de la démonstration : %s.</p>' % e(' · '.join(d['autres']))) if d['autres'] else ''

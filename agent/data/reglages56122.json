@@ -1,6 +1,6 @@
 {
 "_": "AxiorHub 5.6.122 (lot PT3) : inventaire des réglages de Paramètres (rubrique, nom du champ, section, libellé, aide, niveau). Régénéré par scripts/reglages-inventaire.py ; un test vérifie qu’aucun réglage affiché n’en est absent.",
-"total": 1051,
+"total": 1056,
 "sans_aide": 0,
 "reglages": [
 {
@@ -1461,6 +1461,30 @@
 },
 {
 "rubrique": "cabinet",
+"nom": "pratique.BE",
+"section": "Droits pratiqués",
+"libelle": "Droit belge",
+"aide": "Règles tirées des textes officiels, à vérifier",
+"niveau": "avance"
+},
+{
+"rubrique": "cabinet",
+"nom": "pratique.CA-FED",
+"section": "Droits pratiqués",
+"libelle": "Droit fédéral canadien (périmètre fédéral seulement)",
+"aide": "Règles tirées des textes officiels, à vérifier",
+"niveau": "avance"
+},
+{
+"rubrique": "cabinet",
+"nom": "pratique.CA-ON",
+"section": "Droits pratiqués",
+"libelle": "Droit de l’Ontario (Canada)",
+"aide": "Règles tirées des textes officiels, à vérifier",
+"niveau": "avance"
+},
+{
+"rubrique": "cabinet",
 "nom": "pratique.CA-QC",
 "section": "Droits pratiqués",
 "libelle": "Droit québécois",
@@ -1469,10 +1493,18 @@
 },
 {
 "rubrique": "cabinet",
+"nom": "pratique.CH",
+"section": "Droits pratiqués",
+"libelle": "Droit suisse",
+"aide": "Règles tirées des textes officiels, à vérifier",
+"niveau": "avance"
+},
+{
+"rubrique": "cabinet",
 "nom": "pratique.DE",
 "section": "Droits pratiqués",
 "libelle": "Droit allemand",
-"aide": "Assistance générale, aucun module vérifié pour ce droit",
+"aide": "Règles tirées des textes officiels, à vérifier",
 "niveau": "avance"
 },
 {
@@ -1480,7 +1512,7 @@
 "nom": "pratique.ES",
 "section": "Droits pratiqués",
 "libelle": "Droit espagnol",
-"aide": "Assistance générale, aucun module vérifié pour ce droit",
+"aide": "Règles tirées des textes officiels, à vérifier",
 "niveau": "avance"
 },
 {
@@ -1488,7 +1520,7 @@
 "nom": "pratique.FI",
 "section": "Droits pratiqués",
 "libelle": "Droit finlandais",
-"aide": "Assistance générale, aucun module vérifié pour ce droit",
+"aide": "Règles tirées des textes officiels, à vérifier",
 "niveau": "avance"
 },
 {
@@ -1496,7 +1528,7 @@
 "nom": "pratique.UK-EAW",
 "section": "Droits pratiqués",
 "libelle": "Droit anglais (Angleterre et pays de Galles)",
-"aide": "Assistance générale, aucun module vérifié pour ce droit",
+"aide": "Règles tirées des textes officiels, à vérifier",
 "niveau": "avance"
 },
 {
@@ -4498,6 +4530,14 @@
 "libelle": "Texte",
 "aide": "Collez un courriel ou un extrait de pièce (60 000 caractères au plus) pour voir exactement sa version masquée, sans envoi.",
 "niveau": "avance"
+},
+{
+"rubrique": "ia",
+"nom": "model",
+"section": "Banc d’essai sur vos cas",
+"libelle": "Modèle à éprouver",
+"aide": "Choisissez le modèle à comparer sur les exemples du banc d’essai, après contrôle de la destination des données",
+"niveau": "essentiel"
 },
 {
 "rubrique": "ia",

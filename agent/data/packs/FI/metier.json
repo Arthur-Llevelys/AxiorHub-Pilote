@@ -2,9 +2,9 @@
  "schema": 1,
  "piece": "metier",
  "code": "FI",
- "version": 1,
- "verifie_le": "2026-12-15",
- "niveau": "cadrage",
+ "version": 2,
+ "verifie_le": "2026-12-24",
+ "niveau": "ouvert",
  "renvois": [],
  "feries": {
   "portee": "Fêtes religieuses de la loi sur l’Église (kirkkolaki 652/2023, § 6), plus le 1er mai et la fête de l’Indépendance ; la veille de la Saint-Jean et le 24 décembre reportent aussi un délai (loi 150/1930, § 5).",
@@ -103,20 +103,47 @@
     "jour": 26
    }
   ],
-  "note": "Un délai qui expire un samedi, un dimanche ou l’un de ces jours est reporté au premier jour ouvrable suivant (laki säädettyjen määräaikain laskemisesta 150/1930, § 5 : https://www.finlex.fi/fi/lainsaadanto/1930/150). Dates de la Saint-Jean et de la Toussaint : à confirmer par un relecteur du pays."
+  "note": "Un délai qui expire un samedi, un dimanche ou l’un de ces jours est reporté au premier jour ouvrable suivant (laki säädettyjen määräaikain laskemisesta 150/1930, § 5 : https://www.finlex.fi/fi/lainsaadanto/1930/150). Pâques et la Pentecôte tombent un dimanche."
  },
  "taxes": {
   "nom": "Arvonlisävero",
   "taux_standard": "25.5",
   "source": "https://www.vero.fi/yritykset-ja-yhteisot/verot-ja-maksut/arvonlisaverotus/arvonlisaveroprosentit/",
-  "note": "Taux normal 25,5 % (arvonlisäverolaki 1501/1993). Taux réduits indiqués par l’administration fiscale : 13,5 % depuis le 1er janvier 2026 (14 % auparavant) et 10 % ; champ d’application à confirmer par un relecteur du pays."
+  "note": "Taux normal 25,5 % (arvonlisäverolaki 1501/1993).",
+  "taux_reduits": [
+   {
+    "taux": "13.5",
+    "objet": "Opérations énumérées par la loi 1501/1993 au premier taux réduit",
+    "source": "https://www.finlex.fi/fi/lainsaadanto/1993/1501"
+   },
+   {
+    "taux": "10",
+    "objet": "Opérations énumérées par la loi 1501/1993 au second taux réduit",
+    "source": "https://www.finlex.fi/fi/lainsaadanto/1993/1501"
+   }
+  ]
  },
  "facture": {
   "monnaie": "EUR",
-  "mentions": [],
-  "statut": "à fournir par un relecteur du pays",
+  "mentions": [
+   "laskun antamispäivä",
+   "juokseva tunniste",
+   "myyjän arvonlisäverotunniste",
+   "ostajan arvonlisäverotunniste, jos ostaja on verovelvollinen",
+   "myyjän ja ostajan nimi ja osoite",
+   "tavaroiden määrä ja laji sekä palvelujen laajuus ja laji",
+   "toimituspäivä tai maksupäivä",
+   "veron peruste verokannoittain, yksikköhinta ilman veroa ja alennukset",
+   "verokanta",
+   "suoritettavan veron määrä",
+   "verottomuuden peruste",
+   "merkintä ”käännetty verovelvollisuus”, jos ostaja on verovelvollinen",
+   "merkintä ”itselaskutus”, jos ostaja laatii laskun",
+   "muutoslaskussa viittaus aikaisempaan laskuun"
+  ],
+  "statut": "non relu",
   "reference_controle": "https://www.finlex.fi/fi/lainsaadanto/1993/1501",
-  "note": "Mentions obligatoires de la facture (arvonlisäverolaki 1501/1993) : à reprendre par un relecteur du pays."
+  "note": "Arvonlisäverolaki 1501/1993, § 209 e, lu le 24/12/2026."
  },
  "registres": [
   {
@@ -138,9 +165,10 @@
   "source": "https://european-union.europa.eu/institutions-law-budget/euro/countries-using-euro_en"
  },
  "delais_procedure": {
-  "statut": "à fournir par un relecteur du pays",
+  "statut": "renvoi",
   "regles": [],
-  "note": "Aucun délai de procédure n’est calculé pour ce droit : à fournir par un relecteur du pays, avec sa source."
+  "renvoi": "delais132.calculer",
+  "note": "Délais principaux calculés dans « Délais de procédure », avec le texte lu, la source et la date de lecture. Règles non relues par un avocat du pays : à vérifier."
  },
  "fonctions": {
   "masquees": [
@@ -167,9 +195,6 @@
   "montrees": []
  },
  "a_fournir": [
-  "délais de procédure",
-  "mentions de facture",
-  "champ des taux réduits",
-  "dates de la Saint-Jean et de la Toussaint"
+  "relecture par un avocat du pays"
  ]
 }

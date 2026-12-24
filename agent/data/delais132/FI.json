@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "code": "FI",
+  "nom": "Finlande · district court",
+  "edition": "2026-12-24",
+  "statut": "simulation",
+  "sources": [
+    "https://www.tuomioistuimet.fi/en/appeal-against-a-decision-of-the-district-court/",
+    "https://www.finlex.fi/fi/lainsaadanto/1734/4-000",
+    "https://www.finlex.fi/fi/lainsaadanto/1930/150",
+    "https://www.finlex.fi/fi/lainsaadanto/2003/728"
+  ],
+  "controle": "Lire les instructions jointes. Vérifier droit d’appel, déclaration préalable, autorisation de poursuivre et heure limite au greffe. Les deux délais ont la même origine.",
+  "calcul": {
+    "report": "loi 150/1930, § 5"
+  },
+  "regles": [
+    {
+      "id": "intention",
+      "acte": "Déclarer l’intention de faire appel",
+      "texte": "OK 25:5 · tyytymättömyyden ilmoitus",
+      "nombre": 7,
+      "unite": "jours",
+      "depart": "Décision prononcée ou rendue par le käräjäoikeus",
+      "source": "https://www.finlex.fi/fi/lainsaadanto/1734/4-000",
+      "lue_le": "2026-12-24",
+      "extrait": "« Tyytymättömyyttä on ilmoitettava viimeistään seitsemäntenä päivänä siitä päivästä, jona käräjäoikeuden ratkaisu julistettiin tai annettiin. »",
+      "copie": true
+    },
+    {
+      "id": "appel",
+      "acte": "Déposer le recours après déclaration recevable",
+      "texte": "OK 25:12 · valitus hovioikeuteen",
+      "nombre": 30,
+      "unite": "jours",
+      "depart": "Décision prononcée ou rendue par le käräjäoikeus",
+      "source": "https://www.finlex.fi/fi/lainsaadanto/1734/4-000",
+      "lue_le": "2026-12-24",
+      "extrait": "« Määräaika valitusta varten on 30 päivää siitä päivästä, jona käräjäoikeuden ratkaisu julistettiin tai annettiin. »",
+      "copie": true
+    },
+    {
+      "id": "kko",
+      "acte": "Pourvoi et demande d’autorisation devant la Cour suprême · KKO",
+      "texte": "OK 30:5",
+      "nombre": 60,
+      "unite": "jours",
+      "depart": "Arrêt rendu par le hovioikeus",
+      "source": "https://www.finlex.fi/fi/lainsaadanto/1734/4-000",
+      "lue_le": "2026-12-24",
+      "extrait": "« Määräaika valitusluvan pyytämiseen ja valituksen tekemiseen on 60 päivää siitä päivästä, jona hovioikeuden ratkaisu annettiin. »",
+      "copie": true
+    },
+    {
+      "id": "takaisinsaanti",
+      "acte": "Opposition au jugement par défaut · takaisinsaanti",
+      "texte": "OK 12:15",
+      "nombre": 30,
+      "unite": "jours",
+      "depart": "Connaissance prouvée du jugement par défaut",
+      "source": "https://www.finlex.fi/fi/lainsaadanto/1734/4-000",
+      "lue_le": "2026-12-24",
+      "extrait": "« Takaisinsaantia on haettava kirjallisesti 30 päivän kuluessa siitä lukien, kun takaisinsaannin hakija hänen läsnäollessaan toimitetussa ulosmittauksessa taikka muulla tavoin todisteellisesti on saanut tiedon yksipuolisesta tuomiosta. »",
+      "copie": true
+    },
+    {
+      "id": "prescription",
+      "acte": "Prescription générale des dettes",
+      "texte": "loi 728/2003, § 4",
+      "nombre": 3,
+      "unite": "annees",
+      "depart": "Date fixée par les §§ 5 à 7 : échéance, livraison, découverte du manquement ou du dommage",
+      "source": "https://www.finlex.fi/fi/lainsaadanto/2003/728",
+      "lue_le": "2026-12-24",
+      "extrait": "« Velka vanhentuu kolmen vuoden kuluttua 5–7 §:ssä tarkoitetusta ajankohdasta, jollei vanhentumista ole sitä ennen katkaistu. »",
+      "calcul": {
+        "report": null,
+        "notes": [
+          "Prescription : aucun report du dernier jour appliqué, par prudence. Vérifier interruption, suspension, délais spéciaux et droit transitoire",
+          "Plafond de dix ans du § 7 non calculé"
+        ]
+      },
+      "copie": true
+    }
+  ]
+}

@@ -1,0 +1,153 @@
+{
+ "schema": 1,
+ "piece": "metier",
+ "code": "CA-FED",
+ "version": 2,
+ "verifie_le": "2026-12-24",
+ "niveau": "ouvert",
+ "renvois": [],
+ "feries": {
+  "portee": "Jours fériés de la Loi d’interprétation (art. 35), reportés selon l’Agence du revenu du Canada. Le lendemain de Noël n’en fait pas partie.",
+  "report": "selon_regle",
+  "source": "https://laws-lois.justice.gc.ca/fra/lois/I-21/",
+  "source_annuelle": "https://www.canada.ca/en/revenue-agency/services/tax/public-holidays.html",
+  "regles": [
+   {
+    "nom": "New Year’s Day",
+    "type": "fixe",
+    "mois": 1,
+    "jour": 1,
+    "observe": "lundi"
+   },
+   {
+    "nom": "Good Friday",
+    "type": "paques",
+    "decalage": -2
+   },
+   {
+    "nom": "Easter Monday",
+    "type": "paques",
+    "decalage": 1
+   },
+   {
+    "nom": "Victoria Day",
+    "type": "a_partir_du",
+    "mois": 5,
+    "jour": 18,
+    "jour_semaine": 0
+   },
+   {
+    "nom": "Canada Day",
+    "type": "fixe",
+    "mois": 7,
+    "jour": 1,
+    "observe": "lundi"
+   },
+   {
+    "nom": "Labour Day",
+    "type": "rang",
+    "mois": 9,
+    "jour_semaine": 0,
+    "rang": 1
+   },
+   {
+    "nom": "National Day for Truth and Reconciliation",
+    "type": "fixe",
+    "mois": 9,
+    "jour": 30
+   },
+   {
+    "nom": "Thanksgiving Day",
+    "type": "rang",
+    "mois": 10,
+    "jour_semaine": 0,
+    "rang": 2
+   },
+   {
+    "nom": "Remembrance Day",
+    "type": "fixe",
+    "mois": 11,
+    "jour": 11,
+    "observe": "lundi"
+   },
+   {
+    "nom": "Christmas Day",
+    "type": "fixe",
+    "mois": 12,
+    "jour": 25,
+    "observe": "noel_canada"
+   }
+  ],
+  "note": "Fêtes provinciales non comptées : à vérifier selon le greffe."
+ },
+ "taxes": {
+  "nom": "GST",
+  "taux_standard": "5",
+  "source": "https://laws-lois.justice.gc.ca/fra/lois/E-15/",
+  "note": "Taxe sur les produits et services : 5 % (Loi sur la taxe d’accise, art. 165). Une part provinciale peut s’ajouter selon le lieu de fourniture : à vérifier."
+ },
+ "facture": {
+  "monnaie": "CAD",
+  "reference_controle": "https://laws-lois.justice.gc.ca/fra/reglements/DORS-91-45/",
+  "note": "Règlement sur les renseignements nécessaires à une demande de crédit de taxe sur les intrants (TPS/TVH), DORS/91-45, art. 3, lu le 24/12/2026. Seuils actuels de 100 $ et 500 $.",
+  "mentions": [
+   "name or business name of the supplier",
+   "date of the invoice, or date on which the tax is paid or payable",
+   "total amount paid or payable",
+   "from CAD 100: GST/HST registration number of the supplier",
+   "from CAD 100: tax payable, or statement that the total includes the tax, and the rate",
+   "from CAD 500: name of the recipient",
+   "from CAD 500: terms of payment",
+   "from CAD 500: description sufficient to identify each supply"
+  ],
+  "statut": "non relu"
+ },
+ "registres": [
+  {
+   "nom": "Corporations Canada",
+   "url": "https://ised-isde.canada.ca/cc/lgcy/fdrlCrpSrch.html?locale=fr_CA",
+   "objet": "Sociétés de régime fédéral",
+   "source": "https://ised-isde.canada.ca/cc/lgcy/fdrlCrpSrch.html?locale=fr_CA"
+  }
+ ],
+ "monnaie": {
+  "code": "CAD",
+  "symbole": "CA$",
+  "source": "https://www.bankofcanada.ca/banknotes/"
+ },
+ "delais_procedure": {
+  "statut": "renvoi",
+  "regles": [],
+  "renvoi": "delais132.calculer",
+  "note": "Délais principaux calculés dans « Délais de procédure », avec le texte lu, la source et la date de lecture. Règles non relues par un avocat du pays : à vérifier."
+ },
+ "fonctions": {
+  "masquees": [
+   "rpva_ebarreau",
+   "acte_avocat_electronique",
+   "controles_siren_tva",
+   "modeles_metier_fr",
+   "delais_fr",
+   "carpa",
+   "registres_fr",
+   "lre_fr",
+   "efacture_fr",
+   "delais_qc",
+   "taxes_tps_tvq",
+   "fideicommis",
+   "loi25",
+   "registres_qc",
+   "formulaires",
+   "cessions",
+   "corporate",
+   "missions_complexes",
+   "prescriptions"
+  ],
+  "montrees": []
+ },
+ "a_fournir": [
+  "relecture par un avocat du pays",
+  "part provinciale de la taxe",
+  "fêtes provinciales"
+ ]
+}

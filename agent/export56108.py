@@ -404,7 +404,7 @@ EXPORT_EXCLUES = (
        'proactive_notices_v340', 'proactive_signals', 'proactive_sources_v340', 'production_metric_snapshots_v420', 'readings5614',
        'report500_snapshots', 'routines520', 'snapshots5614', 'style550_docs', 'vision56106_lectures', 'pilote56102_resumes', 'oral5632',
        'docs', 'search', 'knowledge_chunks', 'knowledge_embeddings', 'knowledge_fts', 'inventory_scans', 'inventory_seen', 'vector_deleted5680',
-       'vector_sync5680', 's490', 's490_fts', 'mail_cursor490', 'timing490', 'articles', 'normes', 'meta') +
+       'vector_sync5680', 'racines132', 'decoupe132', 'extraction_lots132', 's490', 's490_fts', 'mail_cursor490', 'timing490', 'articles', 'normes', 'meta') +
     _x(_IA, 'ai_transmissions_v391', 'ai_usage_v391', 'conso_5682', 'decisions_5682', 'reservations_5682', 'routage5695_agregats',
        'routage5695_choix', 'routage5695_meta', 'hybrid_decisions_v400', 'quality_reviews_v370', 'references56108', 'secours564_log',
        'skill_envois56108', 'skill_runs5683', 'skill_usage5632', 'trace_calls480', 'vision56106_transmissions',

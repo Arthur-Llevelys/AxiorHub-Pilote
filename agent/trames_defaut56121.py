@@ -323,8 +323,8 @@ def trame_pour(desk, type_acte, dossier=None):
         libelle = ('Trame par défaut d’AxiorHub pour le Québec (aucune trame du cabinet validée pour ce document) : %s, puis à remplacer par la '
                    'vôtre dans Produire › Modèles.' % RELECTURE_QC)
     else:
-        libelle = ('Trame neutre d’AxiorHub, sans référence de droit (%s : cadrage seulement) : %s, puis à remplacer par la vôtre dans Produire › '
-                   'Modèles.' % (_libelle_droit(droit), RELECTURE_NEUTRE))
+        libelle = ('Trame neutre d’AxiorHub, sans référence de droit (%s%s) : %s, puis à remplacer par la vôtre dans Produire › '
+                   'Modèles.' % (_libelle_droit(droit), '' if _ouvert(droit) else ' : cadrage seulement', RELECTURE_NEUTRE))
     if reference:
         libelle += ' Votre modèle de référence « %s » guide la structure et les formules.' % reference['nom']
     return {'source': 'defaut', 'droit': droit, 'nom': nom, 'octets': raw, 'sha256': hashlib.sha256(raw).hexdigest(), 'libelle': libelle,
@@ -370,10 +370,17 @@ def playbook_defaut(droit='FR'):
 CONTEXTES_DROIT = {'FR': 'droit français', QC: 'droit du Québec (et droit fédéral canadien applicable au Québec)'}
 
 
+def _ouvert(droit):
+    from .juridiction56120 import droit_ouvert
+    return droit_ouvert('UK-EAW' if droit == 'GB-EAW' else droit)
+
+
 def contexte_droit(droit):
     """Contexte transmis à la relecture : droit français, droit du Québec, ou autre droit en cadrage seulement (aucune règle transposée)."""
     if droit in CONTEXTES_DROIT:
         return CONTEXTES_DROIT[droit]
+    if _ouvert(droit):   # 5.6.132 : droit ouvert
+        return '%s (n’applique aucune règle du droit français ni du droit québécois)' % _libelle_droit(droit)
     return '%s (cadrage seulement : n’applique aucune règle du droit français ni du droit québécois)' % _libelle_droit(droit)
 
 

@@ -11,11 +11,15 @@ CHUNK_LIMIT=2000   # 5.6.11 : 7 Mo de texte environ ; avant, tout document étai
 
 def chunks(text,size=3500,overlap=350,maximum=CHUNK_LIMIT):
     text=text.replace('\x00','').strip();out=[];start=0
-    while start<len(text):
+    from .lecture132 import frontiere
+    while start<len(text) and len(out)<max(1,int(maximum)):
         end=min(len(text),start+size)
         if end<len(text):
             boundary=max(text.rfind('\n',start+size//2,end),text.rfind('. ',start+size//2,end))
-            if boundary>start:end=boundary+1
+            titre=frontiere(text,start+size//2,end)
+            if titre is not None and titre>start+overlap:
+                end=titre
+            elif boundary>start:end=boundary+1
         part=text[start:end].strip()
         if part:out.append(part)
         if end>=len(text):break
@@ -24,6 +28,12 @@ def chunks(text,size=3500,overlap=350,maximum=CHUNK_LIMIT):
 
 
 DEFAUT_MODELE='qwen3-embedding:0.6b'
+# 5.6.132 : ce modèle est entraîné avec une consigne devant la QUESTION (jamais devant les passages : les empreintes déjà rangées restent bonnes).
+CONSIGNE='Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery:'
+
+
+def question_pour(modele,texte):
+    return CONSIGNE+str(texte or '') if 'qwen3-embedding' in str(modele or '').lower() else texte
 
 
 def modele_effectif(rag,state_dir=''):
@@ -62,7 +72,7 @@ class Embedder:
     def embed_query(self,text):
         """5.6.80 : empreinte d'une question, délai court : modèle occupé → recherche plein texte, sans faire attendre l'avocat."""
         previous=self.http.timeout;self.http.timeout=self.query_timeout
-        try:return self.embed([text])[0]
+        try:return self.embed([question_pour(self.model,text)])[0]
         finally:self.http.timeout=previous
 
     def embed(self,texts):

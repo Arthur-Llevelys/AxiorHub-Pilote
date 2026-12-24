@@ -1,0 +1,55 @@
+{
+ "schema": 1,
+ "piece": "profil",
+ "code": "CA-FED",
+ "version": 2,
+ "libelles": {
+  "fr": "Droit fédéral canadien (périmètre fédéral seulement)",
+  "en": "Canadian federal law",
+  "de": "Kanadisches Bundesrecht",
+  "es": "Derecho federal canadiense"
+ },
+ "langues": [
+  "en"
+ ],
+ "locale": "en-CA",
+ "fuseau": "America/Toronto",
+ "devise": "CAD",
+ "pays": "CA",
+ "donnees_personnelles": "Régime territorial et fédéral à vérifier",
+ "formats": {
+  "telephone": "—",
+  "code_postal": "—",
+  "date": "AAAA-MM-JJ",
+  "banque": "—"
+ },
+ "sources": [
+  {
+   "nom": "Justice Laws",
+   "url": "https://laws-lois.justice.gc.ca/"
+  },
+  {
+   "nom": "Supreme Court of Canada",
+   "url": "https://decisions.scc-csc.ca/"
+  }
+ ],
+ "vocabulaire": {
+  "avocat": "barrister and solicitor ; counsel",
+  "acte_introductif": "statement of claim ; notice of application",
+  "ecritures": "pleadings"
+ },
+ "institutions": [
+  {
+   "nom": "Federal Court",
+   "role": "première instance"
+  },
+  {
+   "nom": "Federal Court of Appeal",
+   "role": "appel"
+  },
+  {
+   "nom": "Supreme Court of Canada",
+   "role": "dernier ressort"
+  }
+ ]
+}

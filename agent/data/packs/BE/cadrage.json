@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "piece": "cadrage",
+ "code": "BE",
+ "version": 2,
+ "droit": "Raisonne en droit belge, droit de l’Union européenne applicable en Belgique compris ; qualifie d’abord la matière fédérale, régionale ou communautaire, la langue de la procédure et le ressort, puis la date du contrat et les dispositions transitoires (ancien et nouveau Code civil). Sources à privilégier : Moniteur belge et Justel, Juportal. Aucune transposition du droit français. Règles tirées des textes officiels, non relues par un avocat du pays : à vérifier ; l’analyse doit être validée par un avocat habilité en Belgique. Ne cite un article ou une décision que s’il figure dans les sources fournies ; signale les points incertains.",
+ "natures": {
+  "acte_juridique": "Acte juridique (contrat, statuts) : rédige des clauses précises et complètes, définitions et articulation comprises ; aucune clause n’est inventée hors de la demande et des sources ; signale les clauses usuelles absentes et les points à négocier, sans les trancher ; laisse un repère [À COMPLÉTER : …] pour une donnée manquante.",
+  "acte_procedure": "Acte de procédure (citation, requête, conclusions) : respecte la structure et les mentions de l’acte dans le droit applicable (faits, moyens, prétentions ou conclusions recherchées) ; chaque fait renvoie à une pièce fournie ; aucun délai ni aucune règle de procédure affirmés sans source ; les délais restent à vérifier par l’avocat.",
+  "consultation": "Consultation : expose la question, le droit applicable, l’analyse et les options avec leurs risques ; distingue ce qui est établi par les sources de ce qui reste à vérifier ; aucune promesse de résultat ; la décision revient à l’avocat.",
+  "correspondance": "Correspondance : texte prêt à relire, clair et courtois, adapté au destinataire (client, confrère, juridiction, administration) ; aucun engagement, montant, délai ni date qui ne figure pas dans les éléments fournis ; rien n’est envoyé : l’avocat relit et décide.",
+  "note_interne": "Note interne : synthèse factuelle et structurée pour l’avocat (faits établis, points ouverts, prochaines étapes, échéances à vérifier) ; chaque élément renvoie à sa source ; aucune formule destinée au client."
+ }
+}

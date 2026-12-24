@@ -44,8 +44,8 @@ from .common import Stop
 PREFIXE = 'm56121/cadrage/'
 PAGE = '/cadrage-ia'
 MARQUE = 'CADRAGE JURIDIQUE'
-DROITS = ('FR', 'CA-QC', 'DE', 'ES', 'UK-EAW', 'US', 'FI')
-AJOUTS = ('BE', 'CH', 'CA-ON', 'CA-BC', 'CA-AB', 'CA-SK', 'CA-MB', 'CA-NB', 'CA-NS', 'CA-PE', 'CA-NL', 'CA-YT', 'CA-NT', 'CA-NU', 'CA-FED')
+DROITS = ('FR', 'CA-QC', 'DE', 'ES', 'UK-EAW', 'US', 'FI', 'BE', 'CH', 'CA-ON', 'CA-FED')   # 5.6.132 : BE, CH, CA-ON et CA-FED livrés
+AJOUTS = ('CA-BC', 'CA-AB', 'CA-SK', 'CA-MB', 'CA-NB', 'CA-NS', 'CA-PE', 'CA-NL', 'CA-YT', 'CA-NT', 'CA-NU')
 ALIAS = {'GB-EAW': 'UK-EAW', 'QC': 'CA-QC'}
 NATURES = {
     'acte_juridique': 'Acte juridique (contrat, statuts, convention, testament)',
@@ -448,7 +448,7 @@ def couches(source, matter_id=None, nature=None, tache=None, droit=None, remplac
     f = fonctionnement(source)
     t_f = _texte_fonctionnement(f)
     morceaux = [ENTETE, 'Droit applicable : %s (%s).%s' % (J.libelle_affiche(code), d_source,
-                                                           (' %s.' % (J.NOTE_CADRAGE[0].upper() + J.NOTE_CADRAGE[1:])) if J.cadrage_seulement(code) else ''),
+                                                           (' %s.' % (J.note_droit(code)[0].upper() + J.note_droit(code)[1:])) if J.note_droit(code) else ''),
                 t_droit]
     profil = _profil_dossier(source, matter_id, code)
     if profil:
@@ -863,7 +863,7 @@ def page_html(desk, prefix, owner, role, args=None):
     tache = str(args.get('tache') or '')[:60]
     t = texte_complet(desk, droit, nature, tache or None, fictif=True)
     opt_droits = ''.join('<option value="%s"%s>%s%s</option>' % (c, ' selected' if c == droit else '', e(J.libelle_affiche(c)),
-                                                                ' — ' + e(J.NOTE_CADRAGE) if J.cadrage_seulement(c) else '') for c in DROITS + AJOUTS if J.disponible(desk, c))
+                                                                ' — ' + e(J.note_droit(c)) if J.note_droit(c) else '') for c in DROITS + AJOUTS if J.disponible(desk, c))
     opt_natures = ''.join('<option value="%s"%s>%s</option>' % (k, ' selected' if k == nature else '', e(v)) for k, v in NATURES.items())
     choix = ('<form class="cj121-choix" method="get" action="%s"><label>Droit applicable <select name="droit">%s</select></label>'
              '<label>Nature de l’acte <select name="nature">%s</select></label><label>Tâche (facultatif) <input name="tache" maxlength="60" value="%s" '
@@ -871,8 +871,9 @@ def page_html(desk, prefix, owner, role, args=None):
         e(prefix + PAGE, quote=True), opt_droits, opt_natures, e(tache, quote=True))
     blocs = ''.join('<section class="cj121-bloc" data-cj121-bloc="%s"><h3>%s</h3><pre>%s</pre></section>' % (k, e(titre), e(x)) for k, titre, x in t['blocs'])
     note = ''
-    if J.cadrage_seulement(droit):
-        note = '<p class="ax-alert" role="status" data-cj121-cadrage-seulement>%s : %s.</p>' % (e(J.libelle_affiche(droit)), e(J.NOTE_CADRAGE))
+    if J.note_droit(droit):
+        note = '<p class="ax-alert" role="status" data-cj121-%s>%s : %s.</p>' % (
+            'ouvert' if J.droit_ouvert(droit) else 'cadrage-seulement', e(J.libelle_affiche(droit)), e(J.note_droit(droit)))
     f = fonctionnement(desk)
     champs = ''.join('<label>%s <select name="%s">%s</select></label>' % (
         e(LIBELLES_FONCTIONNEMENT[k]), k, ''.join('<option value="%s"%s>%s</option>' % (v, ' selected' if f[k] == v else '', e(lib)) for v, lib in choix_.items()))

@@ -2,7 +2,7 @@
  "schema": 1,
  "piece": "pack",
  "code": "GB-EAW",
- "version": 2,
+ "version": 3,
  "libelles": {
   "fr": "Droit anglais (Angleterre et pays de Galles)",
   "en": "Law of England and Wales",
@@ -10,11 +10,11 @@
   "es": "Derecho inglés (Inglaterra y Gales)"
  },
  "langue": "en",
- "niveau": "cadrage",
+ "niveau": "ouvert",
  "relecture": {
   "statut": "non relu"
  },
- "description": "Cadrage seulement : assistance générale, aucun module vérifié pour ce droit. Délais de procédure à fournir par un relecteur du pays.",
+ "description": "Règles tirées des textes officiels, non relues par un avocat du pays : à vérifier. Jours fériés, taxes, mentions de facture, registres et délais principaux, chacun avec sa source.",
  "renvois_trames": [
   "uk_client_questionnaire",
   "uk_advice_note",
@@ -65,10 +65,10 @@
   }
  },
  "empreintes": {
-  "cadrage.json": "sha256:6b42c0f8ac36183d37ad2b5d9d3599fd9e9c80ea1539490fc9e85f911a039b5e",
-  "metier.json": "sha256:e0576a08e3632d5b92f466ada4ac690057b29cf78ba0133e8db0f0ff9316d13c",
-  "playbook.json": "sha256:2a00c43b6eb6cdd470afe3d7f7b8bb7af02233e3d29fc2216af47b1d60c4c4ea",
-  "profil.json": "sha256:41d4d6eb0f9914d5c0643b2367c86dd458b53ce96737b0817667f7c740cf3834",
+  "cadrage.json": "sha256:ef995972250b9117244a89053675f1f57ca3f581bb8fb9f79acb2898537f8a16",
+  "metier.json": "sha256:561906431067955e406e10b752194deb6c52b6c5bc916ae3ec5093751a65ff9c",
+  "playbook.json": "sha256:6a61c9bc1ab754a36cd80fe8c15c873d84c9b33fbc0e910dfb74032d5322d22e",
+  "profil.json": "sha256:57437cd23a1754363e87b06180670c1327f7147b0533572cf768aa0fae503db5",
   "trames/amendment.txt": "sha256:5760f755434789cf2b763abd0f7b459d84695f3d4fe145f75b711e6a1f5ea325",
   "trames/client-letter.txt": "sha256:911ec6a058dfcc742511810e4dd7c51eeefda2aacbfedc75daf72ee20e0ee8ac",
   "trames/demand.txt": "sha256:74e458768fd049a1237ca345f0550e1398b5df1fb2d2138a81e04df22780b0c1",

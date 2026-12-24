@@ -377,7 +377,8 @@ class Prereglages(base.Base):
         self.assertEqual(p['etat'], 'partiel')
         self.assertIsNone(p['membres'][1])
         self.assertIn('gemma/mistral', p['manques'][1])
-        self.assertEqual(self.det(None)['prereglages'][0]['manques'][0], 'Ollama injoignable : modèles locaux inconnus')
+        with patch.object(K, '_installes', return_value=None):      # 5.6.132 : sans dépendre d'un Ollama allumé sur le poste d'essai
+            self.assertEqual(self.det(None)['prereglages'][0]['manques'][0], 'Ollama injoignable : modèles locaux inconnus')
 
     def test_K2_mode_local_strict_prereglages_locaux_seulement(self):
         dp.enregistrer(self.desk, {'mode': 'local_strict', 'perimetre': 'Serveur du cabinet', 'version': 0}, AVOCAT[0])

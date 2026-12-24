@@ -1,0 +1,76 @@
+{
+ "schema": 1,
+ "piece": "pack",
+ "code": "BE",
+ "version": 2,
+ "libelles": {
+  "fr": "Droit belge",
+  "en": "Belgian law",
+  "de": "Belgisches Recht",
+  "es": "Derecho belga"
+ },
+ "langue": "fr",
+ "niveau": "ouvert",
+ "relecture": {
+  "statut": "non relu"
+ },
+ "description": "Règles tirées des textes officiels, non relues par un avocat du pays : à vérifier. Jours fériés, taxes, mentions de facture, registres et délais principaux, chacun avec sa source.",
+ "renvois_trames": [],
+ "trames": {
+  "trames/lettre-client.txt": {
+   "titre": "Lettre au client",
+   "nature": "correspondance",
+   "langue": "fr",
+   "statut_relecture": "non relu"
+  },
+  "trames/demand.txt": {
+   "titre": "Mise en demeure contractuelle – Belgique",
+   "langue": "fr",
+   "nature": "correspondance",
+   "statut_relecture": "non relu"
+  },
+  "trames/nda.txt": {
+   "titre": "Accord de confidentialité – Belgique",
+   "langue": "fr",
+   "nature": "acte_juridique",
+   "statut_relecture": "non relu"
+  },
+  "trames/amendment.txt": {
+   "titre": "Avenant à la convention – Belgique",
+   "langue": "fr",
+   "nature": "acte_juridique",
+   "statut_relecture": "non relu"
+  },
+  "trames/review.txt": {
+   "titre": "Revue contradictoire du contrat – note interne – Belgique",
+   "langue": "fr",
+   "nature": "note_interne",
+   "statut_relecture": "non relu"
+  },
+  "trames/research.txt": {
+   "titre": "Note de recherche datée – Belgique",
+   "langue": "fr",
+   "nature": "consultation",
+   "statut_relecture": "non relu"
+  },
+  "trames/exhibits.txt": {
+   "titre": "Bordereau de travail des pièces – Belgique",
+   "langue": "fr",
+   "nature": "note_interne",
+   "statut_relecture": "non relu"
+  }
+ },
+ "empreintes": {
+  "cadrage.json": "sha256:890f0990894fff1c5d46ab67e5f3a62ca941034c9d8eed9f6abd6521e4f03ee8",
+  "metier.json": "sha256:1bf40845578258df0a5bb12e1066db4fbb49a4b200b28f9ed185439ec43ef7a1",
+  "playbook.json": "sha256:8993429c4a614f092550852a3aacff74b3a8d3df73656649b77629332072ecc4",
+  "profil.json": "sha256:e200faff0ea4e75cf9f4a4840367ae3e563dc9841288c8fc6891ea0e200d2753",
+  "trames/amendment.txt": "sha256:57da61728e883ca63a1e65a89753fa4927806387f9d1053cc5d3c033d3e5d982",
+  "trames/demand.txt": "sha256:506bd545cc2f0d20045ce94250bf66aa4d60bb4c086ba6281656e53e7e0283e4",
+  "trames/exhibits.txt": "sha256:8cadaf918dfea8bef6e0d0e9506124124297455f86bf8b982693210e40f73a44",
+  "trames/lettre-client.txt": "sha256:1ccadd95fd4ce6531d0444be39528c8f8de07777c8191c69ad23a621f59235e4",
+  "trames/nda.txt": "sha256:0d15b3605dddb04980be6733fa0d1b986a886fa53cca263d76150fd165d584fe",
+  "trames/research.txt": "sha256:6d664f1409c5eb9561d164339073ece93811e80ec2817e94a98cdca58618e34b",
+  "trames/review.txt": "sha256:3e1488cfb3da210dccf2b0a8209fb5014da25d49bc8d465b0df2c3cc19b9eb95"
+ }
+}

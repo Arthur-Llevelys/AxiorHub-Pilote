@@ -3,7 +3,7 @@
 - « Confiez un travail » : champ unique en tête d'Essentiel ; intention reconnue par le code ; point d'appel par intention (lot PC) ; voie par
   défaut : moteur des missions ; précision demandée (dossier) ; plan sur demande ; sans IA prête : le champ le dit, la marche à suivre suit.
 - Trois listes À décider · À relire · Terminé, « Ma journée » en une ligne ; chaque ligne est une carte qui ouvre directement ; douze éléments
-  cliquables au plus au premier écran.
+  cliquables au plus dans le bureau, en plus de la barre des quatre routines (5.6.132).
 - « Terminé » seulement avec preuve : livrable présent, réouvert, au bon endroit (registre des dossiers) ; sinon « Terminé, à vérifier ».
 
 Données fictives (DURAND, MARTIN…, DOS-001…, example.test) ; aucun réseau ; tout appel au modèle fait échouer (classe ``Cabinet``).
@@ -103,6 +103,12 @@ class Listes(Semis):
             self.livrable('pb-f-%d' % n)
         html = essentiel(self.page(AVOCATE, 'avocat'))
         sans_caches = re.sub(r'<span hidden[^>]*>.*?</span>', '', html)
+        # 132 : contrôler la nouvelle barre séparément. Ne pas compter les liens d’un volet fermé.
+        barre = re.search(r'<nav [^>]*data-jour132>.*?</nav>', sans_caches, re.S)
+        if barre:
+            self.assertEqual(len(re.findall(r'<(?:button|a|input) ', barre.group())), 4)
+            sans_caches = sans_caches.replace(barre.group(), '')
+        sans_caches = re.sub(r'<details class="u121-surveiller"><summary>À surveiller · [0-9]+</summary>.*?</details>', '', sans_caches, flags=re.S)
         liens = re.findall(r'<a [^>]*href=', sans_caches)
         # « Confier » : visible une fois le travail écrit ; 5.6.122 : le micro de la carte vocale était déjà affiché (témoin) et devient seulement
         # cliquable (couper ou reprendre l'écoute, demande de l'avocat du 2026-12-14) : rien de plus à l'écran

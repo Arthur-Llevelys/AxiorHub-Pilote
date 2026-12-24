@@ -1,0 +1,147 @@
+{
+  "schema": 1,
+  "code": "CA-ON",
+  "nom": "Canada · Ontario · Rules of Civil Procedure",
+  "edition": "2026-12-24",
+  "statut": "simulation",
+  "sources": [
+    "https://www.ontario.ca/laws/regulation/900194",
+    "https://www.ontario.ca/laws/statute/02l24"
+  ],
+  "controle": "Vérifier la date réelle de signification : après 16 h ou un jour férié, elle est réputée faite le jour non férié suivant (r. 3.01(1)(d)). Vérifier les délais fixés par une loi ou une ordonnance et la version consolidée des règles, lue au 13 novembre 2026.",
+  "calcul": {
+    "report": "Rules of Civil Procedure, r. 3.01(1)(c)",
+    "courts": {
+      "max": 7,
+      "texte": "Rules of Civil Procedure, r. 3.01(1)(b)"
+    }
+  },
+  "regles": [
+    {
+      "id": "defense",
+      "acte": "Statement of defence · signification en Ontario",
+      "texte": "r. 18.01(a)",
+      "nombre": 20,
+      "unite": "jours",
+      "depart": "Signification de la statement of claim",
+      "source": "https://www.ontario.ca/laws/regulation/900194",
+      "lue_le": "2026-12-24",
+      "extrait": "« […] a statement of defence (Form 18A) shall be delivered, (a) within twenty days after service of the statement of claim, where the defendant is served in Ontario; (b) within forty days after service of the statement of claim, where the defendant is served elsewhere in Canada or in the United States of America; or (c) within sixty days after service of the statement of claim, where the defendant is served anywhere else. »",
+      "calcul": {
+        "notes": [
+          "Avis d’intention de se défendre déposé à temps : dix jours de plus, non calculés ici (r. 18.02(2))"
+        ]
+      }
+    },
+    {
+      "id": "defense_canada_us",
+      "acte": "Statement of defence · ailleurs au Canada ou aux États-Unis",
+      "texte": "r. 18.01(b)",
+      "nombre": 40,
+      "unite": "jours",
+      "depart": "Signification de la statement of claim",
+      "source": "https://www.ontario.ca/laws/regulation/900194",
+      "lue_le": "2026-12-24",
+      "extrait": "« […] a statement of defence (Form 18A) shall be delivered, (a) within twenty days after service of the statement of claim, where the defendant is served in Ontario; (b) within forty days after service of the statement of claim, where the defendant is served elsewhere in Canada or in the United States of America; or (c) within sixty days after service of the statement of claim, where the defendant is served anywhere else. »",
+      "calcul": {
+        "notes": [
+          "Avis d’intention de se défendre déposé à temps : dix jours de plus, non calculés ici (r. 18.02(2))"
+        ]
+      }
+    },
+    {
+      "id": "defense_etranger",
+      "acte": "Statement of defence · autre lieu",
+      "texte": "r. 18.01(c)",
+      "nombre": 60,
+      "unite": "jours",
+      "depart": "Signification de la statement of claim",
+      "source": "https://www.ontario.ca/laws/regulation/900194",
+      "lue_le": "2026-12-24",
+      "extrait": "« […] a statement of defence (Form 18A) shall be delivered, (a) within twenty days after service of the statement of claim, where the defendant is served in Ontario; (b) within forty days after service of the statement of claim, where the defendant is served elsewhere in Canada or in the United States of America; or (c) within sixty days after service of the statement of claim, where the defendant is served anywhere else. »",
+      "calcul": {
+        "notes": [
+          "Avis d’intention de se défendre déposé à temps : dix jours de plus, non calculés ici (r. 18.02(2))"
+        ]
+      }
+    },
+    {
+      "id": "appel",
+      "acte": "Notice of appeal · Court of Appeal ou Divisional Court",
+      "texte": "r. 61.04(1)",
+      "nombre": 30,
+      "unite": "jours",
+      "depart": "Date de l’ordonnance portée en appel",
+      "source": "https://www.ontario.ca/laws/regulation/900194",
+      "lue_le": "2026-12-24",
+      "extrait": "« An appeal to an appellate court shall be commenced by serving a notice of appeal in Form 61A.2 (Court of Appeal) or 61A.3 (Divisional Court) together with the certificate required by subrule 61.05 (1), within 30 days after the making of the order appealed from, unless a statute or these rules provide otherwise […] »"
+    },
+    {
+      "id": "autorisation_divisional",
+      "acte": "Autorisation d’appel · Divisional Court",
+      "texte": "r. 61.03(1)(b)",
+      "nombre": 15,
+      "unite": "jours",
+      "depart": "Date de l’ordonnance ou de la décision",
+      "source": "https://www.ontario.ca/laws/regulation/900194",
+      "lue_le": "2026-12-24",
+      "extrait": "« be served within 15 days after the making of the order or decision from which leave to appeal is sought, unless a statute provides otherwise »"
+    },
+    {
+      "id": "autorisation_cour_appel",
+      "acte": "Autorisation d’appel · Court of Appeal",
+      "texte": "r. 61.03.1(3)(a)",
+      "nombre": 15,
+      "unite": "jours",
+      "depart": "Date de l’ordonnance ou de la décision",
+      "source": "https://www.ontario.ca/laws/regulation/900194",
+      "lue_le": "2026-12-24",
+      "extrait": "« shall be served within 15 days after the making of the order or decision from which leave to appeal is sought, unless a statute provides otherwise »"
+    },
+    {
+      "id": "appel_interlocutoire",
+      "acte": "Appel d’une ordonnance interlocutoire",
+      "texte": "r. 62.01(2)",
+      "nombre": 7,
+      "unite": "jours",
+      "depart": "Date de l’ordonnance ou du certificat",
+      "source": "https://www.ontario.ca/laws/regulation/900194",
+      "lue_le": "2026-12-24",
+      "extrait": "« An appeal shall be commenced by serving a notice of appeal (Form 62A) on all parties whose interests may be affected by the appeal, within seven days after the making of the order or certificate appealed from. »"
+    },
+    {
+      "id": "prescription",
+      "acte": "Basic limitation period",
+      "texte": "Limitations Act, 2002, s. 4",
+      "nombre": 2,
+      "unite": "annees",
+      "depart": "Découverte de la réclamation",
+      "source": "https://www.ontario.ca/laws/statute/02l24",
+      "lue_le": "2026-12-24",
+      "extrait": "« Unless this Act provides otherwise, a proceeding shall not be commenced in respect of a claim after the second anniversary of the day on which the claim was discovered. »",
+      "calcul": {
+        "report": null,
+        "notes": [
+          "Prescription : aucun report du dernier jour appliqué, par prudence. Vérifier interruption, suspension, délais spéciaux et droit transitoire"
+        ]
+      }
+    },
+    {
+      "id": "prescription_ultime",
+      "acte": "Ultimate limitation period",
+      "texte": "Limitations Act, 2002, s. 15(2)",
+      "nombre": 15,
+      "unite": "annees",
+      "depart": "Acte ou omission",
+      "source": "https://www.ontario.ca/laws/statute/02l24",
+      "lue_le": "2026-12-24",
+      "extrait": "« No proceeding shall be commenced in respect of any claim after the 15th anniversary of the day on which the act or omission on which the claim is based took place. »",
+      "calcul": {
+        "report": null,
+        "notes": [
+          "Prescription : aucun report du dernier jour appliqué, par prudence. Vérifier interruption, suspension, délais spéciaux et droit transitoire"
+        ]
+      }
+    }
+  ]
+}

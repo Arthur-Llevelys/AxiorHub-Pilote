@@ -98,7 +98,11 @@ def p121pf_facturation(banc, s):
             # ---------------------------------------------------------------- éditeur d'une facture
             s.aller('/facturation?document=' + _brouillon(banc))
             verifier(p.locator('[data-fp121-regime="pack"]').count() == 1, 'régime « sans module fiscal vérifié » absent (%s)' % code)
-            verifier(p.locator('[data-fp121-regime="pack"] input[name="confirme_doc"]').count() == 1, 'confirmation de l’avocat absente (%s)' % code)
+            if code == 'DE':   # 5.6.132 : droit ouvert ; mention « à vérifier » visible, sans case bloquante
+                verifier(p.locator('[data-fp121-regime="pack"] [data-fp132-verifier]').is_visible(), 'mention « à vérifier » absente (DE)')
+                verifier(p.locator('[data-fp121-regime="pack"] input[name="confirme_doc"]').count() == 0, 'case bloquante restée (DE)')
+            else:
+                verifier(p.locator('[data-fp121-regime="pack"] input[name="confirme_doc"]').count() == 1, 'confirmation de l’avocat absente (%s)' % code)
             totaux = p.evaluate("() => document.querySelector('.b53-totals').textContent")
             verifier(('$750.00' in totaux) if code == 'US' else ('750,00' in totaux and '€' in totaux), 'devise du profil : %r' % totaux)
             _sans_interdits(_texte(p), 'éditeur de facture', code)

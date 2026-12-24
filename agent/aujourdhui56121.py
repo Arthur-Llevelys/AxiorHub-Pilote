@@ -441,7 +441,34 @@ def script_html(prefix):
 
 
 # ------------------------------------------------------------------------------------------------ page
-def essentiel_html(desk, prefix, owner, role, avatar):
+def surveillance132(desk, prefix, owner, role):
+    """Réutiliser le classement autorisé de la page, sans dévoiler d'autres dossiers."""
+    liste, complet = actions(desk, prefix, owner, role)
+    a_suivre = [x for x in liste if x.get("categorie") in ("evenement", "echeance")]
+    out = ['<details class="u121-surveiller"><summary>À surveiller · %d</summary>' % len(a_suivre)]
+    if not complet:
+        out.append(_panne())
+    if a_suivre:
+        out.append('<ul class="u121-lignes">' + ''.join(
+            _element(a, a.get("objet") or a.get("dossier") or "Agenda", a.get("raison") or a.get("dossier") or "")
+            for a in a_suivre[:8]) + '</ul>')
+    if len(a_suivre) > 8:
+        out.append(_suite(len(a_suivre), 8))
+    if role == "administrateur":
+        for vue, label in (("suivi", "Pièces et projets à revoir"), ("mission", "Préparer une mission"), ("depart", "Configurer le cabinet en six étapes")):
+            url = prefix + "/modele-cabinet?" + urlencode({"vue": "cabinet132", "section": vue})
+            out.append('<a class="ax-btn ghost" href="%s">%s</a> ' % (e(url, quote=True), e(label)))
+    return "".join(out) + "</details>"
+
+
+def barre132():
+    onglets = (("briefing","Briefing quotidien"), ("tri","Tri des courriels"), ("bilan","Bilan hebdomadaire"))
+    return ('<nav class="u121-raccourcis" aria-label="Raccourcis du jour" data-jour132>'
+            + " ".join('<button type="button" class="ax-btn ghost" data-tab-open="%s" aria-haspopup="dialog">%s</button>' % o for o in onglets)
+            + ' <a href="#c5614-routines" class="ax-btn ghost" data-routines132>Routines | Agents IA</a></nav>')
+
+
+def essentiel_html(desk, prefix, owner, role, avatar, raccourcis=""):
     """En-tête (titre, bouton de présentation), accueil (avatar, phrase, champ « Confiez un travail », « Me résumer ma journée »), ligne
     « Ma journée », trois listes (À décider · À relire · Terminé), ligne de la situation et « Tout voir ». ``avatar`` : carte de l'avatar
     déjà rendue (``avatar_accueil56120``) ou ''."""
@@ -467,5 +494,5 @@ def essentiel_html(desk, prefix, owner, role, avatar):
             '<p class="u121-plus"><a class="ax-btn ghost u121-tout" href="%s" data-u121-tout aria-controls="u121-reste" aria-expanded="false">Tout voir</a>'
             '<span class="u121-plus-aide">Actuellement, routines, travail préparé, agenda, veille, liste du jour et tableau détaillé</span></p>%s</section>') % (
         e(prefix + '/static/' + ENTREE, quote=True), bascule_html(prefix, 'essentiel'), '' if avatar else ' u121-sans-avatar', avatar, phrase_html(morceaux),
-        confier_html(desk, prefix), ligne_journee(prefix, r, rdv), cartes, e(prefix + '/api440/m56122/scinde/', quote=True),
-        situation_ligne(desk, owner, role) + _progres121(desk, prefix, owner), e(prefix + '/aujourdhui?' + urlencode({PARAMETRE: 'complet'}), quote=True), textes_html())
+        confier_html(desk, prefix), raccourcis + ligne_journee(prefix, r, rdv), cartes, e(prefix + '/api440/m56122/scinde/', quote=True),
+        situation_ligne(desk, owner, role) + surveillance132(desk, prefix, owner, role) + _progres121(desk, prefix, owner), e(prefix + '/aujourdhui?' + urlencode({PARAMETRE: 'complet'}), quote=True), textes_html())

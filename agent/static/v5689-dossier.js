@@ -37,6 +37,28 @@
     }).catch(function () { bouton.disabled = false; dire(etat, 'Réseau indisponible : rien n’a été confirmé.'); });
   });
 
+  // 5.6.132 (lot FI) : validation groupée des lignes simples cochées, et son annulation. La page se recharge pour montrer l'état du serveur.
+  document.addEventListener('click', function (ev) {
+    var bouton = ev.target.closest && ev.target.closest('.d132-valider button[data-valider132], .d132-valider button[data-annuler132]');
+    if (!bouton) return;
+    var bloc = bouton.closest('.d132-valider'), etat = bouton.closest('.d89-dossier').querySelector('.d89-etat');
+    var route = 'dossiers/' + encodeURIComponent(bloc.getAttribute('data-matter')) + '/validation-groupee', data = { cle: cle() };
+    if (bouton.hasAttribute('data-annuler132')) {
+      route += '/' + encodeURIComponent(bouton.getAttribute('data-annuler132')) + '/annuler';
+    } else {
+      data.extraits_lus = true;
+      data.elements = Array.prototype.map.call(bloc.querySelectorAll('[data-simples132] input:checked'), function (x) {
+        return { id: x.getAttribute('data-element'), revision: Number(x.getAttribute('data-revision')) };
+      });
+      if (!data.elements.length) { dire(etat, 'Cochez au moins une ligne.'); return; }
+    }
+    bouton.disabled = true;
+    poster(route, data).then(function (r) {
+      dire(etat, r.data.message || 'Décision non enregistrée.');
+      if (r.ok) window.setTimeout(function () { window.location.reload(); }, 900); else bouton.disabled = false;
+    }).catch(function () { bouton.disabled = false; dire(etat, 'Réseau indisponible : rien n’a été confirmé.'); });
+  });
+
   // Lecture d'un document : le serveur importe la version, puis un travail suivi extrait les propositions.
   document.addEventListener('submit', function (ev) {
     var form = ev.target.closest && ev.target.closest('form.d89-lecture');

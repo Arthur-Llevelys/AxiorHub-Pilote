@@ -1,0 +1,10 @@
+# Demand for performance – Ontario
+Draft for review
+
+To {{recipient}}, {{date}}
+
+We represent {{client}}. Under {{agreement}}, {{obligation}} fell due on {{due_date}}. The supporting records are {{documents}}.
+
+We request {{remedy}} by {{approved_deadline}}. Please respond to {{contact}} and identify any disputed amounts.
+
+{{signature_and_capacity}}

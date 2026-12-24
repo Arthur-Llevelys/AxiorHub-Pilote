@@ -1,0 +1,152 @@
+{
+  "schema": 1,
+  "code": "GB-EAW",
+  "nom": "Royaume-Uni · Angleterre et pays de Galles",
+  "edition": "2026-12-24",
+  "statut": "simulation",
+  "sources": [
+    "https://www.justice.gov.uk/courts/procedure-rules/civil/rules/part15",
+    "https://www.justice.gov.uk/courts/procedure-rules/civil/rules/part02",
+    "https://www.legislation.gov.uk/uksi/1998/3132/part/2",
+    "https://www.legislation.gov.uk/uksi/1998/3132/part/52",
+    "https://www.legislation.gov.uk/uksi/2024/949",
+    "https://www.legislation.gov.uk/ukpga/1980/58/section/5"
+  ],
+  "controle": "Vérifier service réputé, exceptions CPR 15.4(2), accord 15.5, signification hors ressort, injonctions du juge et fermeture du greffe. Exclure Écosse et Irlande du Nord.",
+  "calcul": {
+    "report": "CPR 2.8(5)",
+    "courts": {
+      "max": 5,
+      "texte": "CPR 2.8(4)"
+    },
+    "notes": [
+      "Le report suppose un acte à accomplir au greffe, fermé ce jour-là (CPR 2.8(5))"
+    ]
+  },
+  "regles": [
+    {
+      "id": "defence",
+      "acte": "Déposer la défense · sans acknowledgment of service",
+      "texte": "CPR 15.4(1)(a)",
+      "nombre": 14,
+      "unite": "jours",
+      "depart": "Service des particulars of claim",
+      "source": "https://www.legislation.gov.uk/uksi/1998/3132/part/15",
+      "lue_le": "2026-12-24",
+      "extrait": "« The general rule is that the period for filing a defence is— (a) 14 days after service of the particulars of claim; or (b) if the defendant files an acknowledgment of service under Part 10, 28 days after service of the particulars of claim. »"
+    },
+    {
+      "id": "ack",
+      "acte": "Déposer la défense · acknowledgment déposé selon Part 10",
+      "texte": "CPR 15.4(1)(b)",
+      "nombre": 28,
+      "unite": "jours",
+      "depart": "Service des particulars of claim",
+      "source": "https://www.legislation.gov.uk/uksi/1998/3132/part/15",
+      "lue_le": "2026-12-24",
+      "extrait": "« The general rule is that the period for filing a defence is— (a) 14 days after service of the particulars of claim; or (b) if the defendant files an acknowledgment of service under Part 10, 28 days after service of the particulars of claim. »"
+    },
+    {
+      "id": "acknowledgment",
+      "acte": "Acknowledgment of service",
+      "texte": "CPR 10.3(1)",
+      "nombre": 14,
+      "unite": "jours",
+      "depart": "Service des particulars of claim, ou du claim form dans les autres cas",
+      "source": "https://www.legislation.gov.uk/uksi/1998/3132/part/10",
+      "lue_le": "2026-12-24",
+      "extrait": "« The general rule is that the period for filing an acknowledgment of service is— (a) 14 days after service of the particulars of claim where the defendant is served with a claim form which states that particulars of claim are to follow; and (b) 14 days after service of the claim form in any other case. »"
+    },
+    {
+      "id": "appel",
+      "acte": "Appellant’s notice · appel",
+      "texte": "CPR 52.12(2)(b)",
+      "nombre": 21,
+      "unite": "jours",
+      "depart": "Date de la décision de la juridiction inférieure",
+      "source": "https://www.legislation.gov.uk/uksi/1998/3132/part/52",
+      "lue_le": "2026-12-24",
+      "extrait": "« where the court makes no such direction, and subject to the specific provision about time limits in rules 52.8 to 52.11 and Practice Direction 52D, 21 days after the date of the decision of the lower court which the appellant wishes to appeal. »",
+      "calcul": {
+        "notes": [
+          "Le juge peut avoir fixé un autre délai à l’audience (CPR 52.12(2)(a))"
+        ]
+      }
+    },
+    {
+      "id": "intime",
+      "acte": "Respondent’s notice",
+      "texte": "CPR 52.13(4)(b)",
+      "nombre": 14,
+      "unite": "jours",
+      "depart": "Date fixée par la CPR 52.13(5)",
+      "source": "https://www.legislation.gov.uk/uksi/1998/3132/part/52",
+      "lue_le": "2026-12-24",
+      "extrait": "« where the court makes no such direction, 14 days after the date in paragraph (5). »"
+    },
+    {
+      "id": "avis_audience",
+      "acte": "Signifier l’avis de demande avant l’audience",
+      "texte": "CPR 23.7(1)(b)",
+      "nombre": 3,
+      "unite": "jours",
+      "depart": "Jour de l’audience",
+      "source": "https://www.legislation.gov.uk/uksi/1998/3132/rule/23.7",
+      "lue_le": "2026-12-24",
+      "extrait": "« A copy of the application notice must be served— […] (b) at least 3 days before the court is to deal with the application […] »",
+      "calcul": {
+        "avant": "CPR 2.8(2) et (3), 23.7(1)(b)"
+      }
+    },
+    {
+      "id": "cour_supreme",
+      "acte": "UK Supreme Court · demande d’autorisation",
+      "texte": "Supreme Court Rules 2024, r. 13(1)",
+      "nombre": 28,
+      "unite": "jours",
+      "depart": "Ordonnance de la juridiction inférieure refusant l’autorisation",
+      "source": "https://www.legislation.gov.uk/uksi/2024/949",
+      "lue_le": "2026-12-24",
+      "extrait": "« […] an application for permission to appeal must be filed within 28 days from the date of the order of the court below refusing permission to appeal. »",
+      "calcul": {
+        "report": "Supreme Court Rules 2024, r. 6(4)",
+        "courts": null
+      }
+    },
+    {
+      "id": "prescription",
+      "acte": "Limitation · contrat simple",
+      "texte": "Limitation Act 1980, s. 5",
+      "nombre": 6,
+      "unite": "annees",
+      "depart": "Naissance de la cause of action",
+      "source": "https://www.legislation.gov.uk/ukpga/1980/58/section/5",
+      "lue_le": "2026-12-24",
+      "extrait": "« An action founded on simple contract shall not be brought after the expiration of six years from the date on which the cause of action accrued. »",
+      "calcul": {
+        "report": null,
+        "notes": [
+          "Prescription : aucun report du dernier jour appliqué, par prudence. Vérifier interruption, suspension, délais spéciaux et droit transitoire"
+        ]
+      }
+    },
+    {
+      "id": "prescription_tort",
+      "acte": "Limitation · tort",
+      "texte": "Limitation Act 1980, s. 2",
+      "nombre": 6,
+      "unite": "annees",
+      "depart": "Naissance de la cause of action",
+      "source": "https://www.legislation.gov.uk/ukpga/1980/58/section/2",
+      "lue_le": "2026-12-24",
+      "extrait": "« An action founded on tort shall not be brought after the expiration of six years from the date on which the cause of action accrued. »",
+      "calcul": {
+        "report": null,
+        "notes": [
+          "Prescription : aucun report du dernier jour appliqué, par prudence. Vérifier interruption, suspension, délais spéciaux et droit transitoire",
+          "Dommage corporel, latent ou diffamation : délais spéciaux non calculés"
+        ]
+      }
+    }
+  ]
+}

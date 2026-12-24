@@ -915,6 +915,14 @@ def route_atelier(env, cfg, auth, prefix, method, args, shell):
             ident = str((data if method == "POST" else args).get("version", ""))
             if ident:
                 version(desk, owner, ident)
+            if (method == "GET" and args.get("vue") in ("proces132", "proces132js", "proces132css")) or (method == "POST" and data.get("faire") == "proces132"):
+                from . import proces132
+                return proces132.route(desk, owner, prefix, auth["csrf"], args, data)
+            from . import parcours132 as P132
+            if (method == "GET" and args.get("vue") == "cabinet132") or (method == "POST" and data.get("faire") in P132.POSTS):
+                resultat = page(*P132.page(desk, owner, prefix, auth["csrf"], data, args, env, auth))
+                resultat["headers"] = [("Cache-Control", "no-store, private"), ("Referrer-Policy", "same-origin")]
+                return resultat
             if (method == "GET" and args.get("vue") == "penal") or (method == "POST" and data.get("faire") in ("penal_test", "penal_lire")):
                 from . import penal130   # « no-referrer » ferait envoyer « Origin: null » : le formulaire de la page serait refusé
                 resultat = page(*penal130.page(desk, owner, prefix, auth["csrf"], data))

@@ -5,7 +5,7 @@
 <p align="center"><strong>El agente de IA de ejecución del despacho de abogados</strong><br>
 Correos, expedientes, documentos, plazos, agenda y proyectos de escritos, en su ordenador, con una IA local o una IA externa seudonimizada.</p>
 
-<p align="center">Creado por <strong>Timo RAINIO</strong>, abogado del Colegio de Lyon · Licencia <a href="LICENSE">AGPL-3.0-or-later</a> · Versión 5.6.131</p>
+<p align="center">Creado por <strong>Timo RAINIO</strong>, abogado del Colegio de Lyon · Licencia <a href="LICENSE">AGPL-3.0-or-later</a> · Versión 5.6.132</p>
 
 <p align="center"><a href="README.md">Français</a> · <a href="README.en.md">English</a> · <a href="README.de.md">Deutsch</a> · <strong>Español</strong></p>
 
@@ -125,21 +125,21 @@ Debian 12 (64 bits), acceso `sudo`, al menos 8 GB de memoria sin IA local, 80 GB
 del despacho (IMAP, SMTP) y Nextcloud.
 
 ```bash
-sudo git clone --branch v5.6.131 https://github.com/Arthur-Llevelys/AxiorHub-Pilote.git /opt/axiorhub-src
-cd /opt/axiorhub-src && sudo python3 scripts/build-release.py /tmp/axiorhub-mail-agent-5.6.131.tar.gz
-cd /tmp && tar -xzf axiorhub-mail-agent-5.6.131.tar.gz && cd axiorhub-mail-agent-5.6.131
+sudo git clone --branch v5.6.132 https://github.com/Arthur-Llevelys/AxiorHub-Pilote.git /opt/axiorhub-src
+cd /opt/axiorhub-src && sudo python3 scripts/build-release.py /tmp/axiorhub-mail-agent-5.6.132.tar.gz
+cd /tmp && tar -xzf axiorhub-mail-agent-5.6.132.tar.gz && cd axiorhub-mail-agent-5.6.132
 sudo bash install.sh                                              # código en /opt/axiorhub-mail-agent, ajustes en /etc/axiorhub-mail-agent
 sudo axiorhub-mail configure && sudo axiorhub-mail doctor
 sudo python3 /opt/axiorhub-mail-agent/current/install-interface.py   # publicación con el nombre HTTPS existente
 ```
 
-Variante: paquete Debian `axiorhub-pilote_5.6.131_all.deb`. Si falla una actualización, la versión anterior sigue activa
+Variante: paquete Debian `axiorhub-pilote_5.6.132_all.deb`. Si falla una actualización, la versión anterior sigue activa
 (`sudo python3 upgrade.py --rollback`). Servidor completo nuevo (Nextcloud, Roundcube, OnlyOffice, HTTPS): véase más abajo.
 
 ### 2. Puesto Windows 11
 
-1. Descargue `AxiorHub-Pilote-Setup-5.6.131.exe` y su `.sha256` desde la página de versiones (*Releases*).
-2. Verifique la huella: `Get-FileHash .\AxiorHub-Pilote-Setup-5.6.131.exe -Algorithm SHA256`.
+1. Descargue `AxiorHub-Pilote-Setup-5.6.132.exe` y su `.sha256` desde la página de versiones (*Releases*).
+2. Verifique la huella: `Get-FileHash .\AxiorHub-Pilote-Setup-5.6.132.exe -Algorithm SHA256`.
 3. Ejecute el instalador (sin derechos de administrador) y luego **AxiorHub Pilote** desde el menú Inicio.
 
 Requisitos, SmartScreen, datos y actualización: [docs/INSTALLATION-WINDOWS.md](docs/INSTALLATION-WINDOWS.md). En Mac:
@@ -148,8 +148,8 @@ Requisitos, SmartScreen, datos y actualización: [docs/INSTALLATION-WINDOWS.md](
 ### 3. Puesto Ubuntu 24.04
 
 ```bash
-sha256sum -c axiorhub-pilote-poste_5.6.131_amd64.deb.sha256
-sudo apt install ./axiorhub-pilote-poste_5.6.131_amd64.deb
+sha256sum -c axiorhub-pilote-poste_5.6.132_amd64.deb.sha256
+sudo apt install ./axiorhub-pilote-poste_5.6.132_amd64.deb
 ```
 
 Inicie **AxiorHub Pilote** desde el menú de aplicaciones; contraseña local: `axiorhub-pilote --print-password`. Una versión de puesto
@@ -200,8 +200,8 @@ Arquitectura: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 ```bash
 python3 -m unittest discover -s tests -p 'test_*.py' -q
 python3 scripts/privacy-scan.py
-python3 scripts/build-release.py dist/axiorhub-mail-agent-5.6.131.tar.gz
-python3 scripts/build-deb.py dist/axiorhub-pilote-poste_5.6.131_amd64.deb --archive dist/axiorhub-mail-agent-5.6.131.tar.gz --variant poste
+python3 scripts/build-release.py dist/axiorhub-mail-agent-5.6.132.tar.gz
+python3 scripts/build-deb.py dist/axiorhub-pilote-poste_5.6.132_amd64.deb --archive dist/axiorhub-mail-agent-5.6.132.tar.gz --variant poste
 python scripts/build-windows.py dist/windows   # en Windows, tras pip install -r scripts/windows-requirements.txt
 ```
 

@@ -757,8 +757,11 @@ def _apercu(desk, auth, prefix, env, cap):
             '<li><a href="%s"><strong>%s</strong></a><span class="ax-muted">%s</span></li>' % (
                 e(prefix + '/parametres?rubrique=' + k, quote=True), e(dict((r[0], r[1]) for r in RUBRIQUES)[k]), e(dict((r[0], r[2]) for r in RUBRIQUES)[k]))
             for k in keys))
-    return (_section('<table class="p5660-status"><tbody>%s</tbody></table>' % rows, 'État des réglages') +
-            '<div class="p5660-cards">%s</div>' % cards)
+    etat = _section('<table class="p5660-status"><tbody>%s</tbody></table>' % rows, 'État des réglages')
+    if not admin113:
+        return etat + '<div class="p5660-cards">%s</div>' % cards
+    from .etapes132 import resume_html as _etapes132   # 5.6.132 (lot PM) : les six étapes d'abord, tout le reste sous « Réglages avancés »
+    return _etapes132(desk, prefix) + etat + '<details class="p5660-avances132"><summary>Réglages avancés : toutes les rubriques</summary><div class="p5660-cards">%s</div></details>' % cards
 
 
 # Pages qui gardent leur propre écran (outillage, diagnostics, apprentissage) : accessibles depuis chaque rubrique.
@@ -1029,6 +1032,10 @@ def page(desk, auth, prefix, env, args, path='/parametres'):
                  '<li><strong>Enregistrer</strong>, puis « Tester Nextcloud / agendas » et « Tester Ollama ».</li></ol>'
                  '<p>La messagerie, les agendas et Invoice Ninja sont facultatifs : leurs fonctions restent inactives tant qu’ils ne sont pas configurés. '
                  'Ce guide disparaît dès qu’un dossier de travail ou Nextcloud est enregistré.</p></section>')
+    from .web567 import actor as _actor132
+    if path == '/parametres' and not args.get('rubrique') and not args.get('tab') and _actor132(env)[1] == 'administrateur':
+        from .etapes132 import resume_html as _etapes132   # 5.6.132 (lot PM) : page d'arrivée des Paramètres
+        body = _etapes132(desk, prefix) + body
     content = BUILDERS[current](desk, auth, prefix, env, cap)
     from .reglages56122 import ajouter_aides as _aides122, bascule_html as _bascule122, marquer_avances as _avances122
     content = _aides122(content, current)   # 5.6.122 (lot PT3) : une phrase d'aide sous chaque réglage
@@ -1037,7 +1044,9 @@ def page(desk, auth, prefix, env, args, path='/parametres'):
     body += _bascule122() + _toc(content.replace('<details open class=', '<details class=', 1)) + _avances122(content)
     from .web567 import actor as _actor113
     if _actor113(env)[1] == 'administrateur':
-        guides += '<p><a class="button" href="' + e(prefix + '/modele-cabinet', quote=True) + '">Mon IA entraînée sur mes données</a></p>'
+        guides = ('<p class="p5631-guides"><a class="button" href="' + e(prefix + '/modele-cabinet?vue=cabinet132', quote=True) + '">Configurer le cabinet en six étapes</a>'   # 5.6.132 (lot PM) : une seule entrée principale
+                  '<a class="button ghost" href="' + e(prefix + '/modele-cabinet', quote=True) + '">Mon IA entraînée sur mes données</a>'
+                  '<a class="button ghost" href="' + e(prefix + '/modele-cabinet?vue=cabinet132&section=pays', quote=True) + '">Consulter et corriger les règles de délai</a></p>') + guides
     page_html = ('<h1>Paramètres</h1>' + guides + '<div class="p5660-layout">' + _sidebar(prefix, current, _actor113(env)[1] == 'administrateur') +
                  '<div class="p5660-main">' + body + '</div></div>')
     head = cap.head + '<script defer src="' + e(prefix, quote=True) + '/static/v5660.js"></script>'

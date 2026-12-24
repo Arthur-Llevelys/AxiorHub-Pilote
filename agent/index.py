@@ -2,12 +2,13 @@
 from datetime import datetime,timezone
 import json
 from pathlib import Path
+import re
 import sqlite3
 import uuid
 
-from .common import Stop,digest
+from .common import Stop,digest,fold
 from .documents import extract
-from .rag import CHUNK_LIMIT,Embedder,chunks,cosine,lexical_terms,modele_effectif
+from .rag import Embedder,cosine,lexical_terms,modele_effectif
 
 
 def _labelled(text,path,kind):
@@ -21,7 +22,16 @@ KEEP_AT_LEAST=4       # nombre minimal de passages gardés quand un seuil relati
 
 
 def _tokens(text):
-    return set(lexical_terms([text]))
+    """5.6.132 : tous les mots du passage ; ``lexical_terms`` s'arrête à trente mots (longueur d'une question), ce qui faisait juger un long
+    passage sur ses seules premières lignes."""
+    return set(re.findall(r'[a-z0-9]{3,}',fold(str(text or ''))))
+
+
+def _etiquette(row):
+    """5.6.132 (RE-3) : « [Extrait 3, p. 7, PAR CES MOTIFS] » ; la page n'est dite que si la pièce en a."""
+    from .decoupe132 import repere
+    r=repere(row[8])
+    return '[Extrait '+str(row[6]+1)+(', '+r if r else '')+']'
 
 
 def _descending(text):
@@ -29,35 +39,51 @@ def _descending(text):
     return [-ord(ch) for ch in str(text or '')]
 
 
-def fuse(lexical,semantic,k=60):
+PAR_PIECE=2            # passages d'une même pièce dans une réponse…
+PAR_PIECE_LONGUE=2     # … et jusqu'à deux de plus pour une longue pièce,
+PASSAGES_LONGUE=12     # un de plus tous les douze passages
+
+
+SENS=3.0              # poids du sens face aux mots dans la fusion des rangs
+PROCHES=20            # passages les plus proches par le sens, comptés comme s'ils reprenaient les mots de la demande
+
+
+def fuse(lexical,semantic,racines=(),k=60):
     """5.6.80 : fusion par rangs (RRF) de la recherche plein texte et de la recherche sémantique. Les deux scores ne sont pas comparables :
     leur simple somme laissait la similarité écraser les correspondances exactes (nom d'une partie, numéro de rôle, article)."""
     scores={}
-    for ranking in (lexical,semantic):
+    for ranking,poids in ((lexical,1),(semantic,SENS),(racines,1)):   # 5.6.132 : ``racines`` = formes et variantes ; un mot exact figure aussi dans ``lexical``
         for rank,key in enumerate(dict.fromkeys(ranking),1):
-            scores[key]=scores.get(key,0)+1/(k+rank)
+            scores[key]=scores.get(key,0)+poids/(k+rank)
     return scores
 
 
-def rerank(rows,scores,query_tokens,limit=10,kinds=None,min_relative=0.0):
+def rerank(rows,scores,query_tokens,limit=10,kinds=None,min_relative=0.0,racines=None,longueurs=None,proches=()):
     """5.6.67 (point 3) : second tri des passages trouvés. Pertinence = score de recherche (60 %), part des mots de la demande présents
     dans le passage (30 %), nom de la pièce qui reprend la demande (10 %) ; puis sélection diversifiée (un passage presque identique à un
     passage déjà retenu est pénalisé), au plus deux passages par pièce, les plus pertinents d'abord. ``min_relative`` écarte les passages
     nettement moins pertinents que le meilleur (au moins KEEP_AT_LEAST gardés) : moins de passages, mais meilleurs, pour un modèle local."""
     # Le vivier est déjà limité à deux passages par pièce : une grande pièce ne peut pas l'occuper entier et priver les autres pièces.
+    # 5.6.132 (RE-3) : une longue pièce (conclusions, expertise) traite de plusieurs questions : elle peut donner plus de passages qu'une lettre.
+    plafond=lambda sid:PAR_PIECE+min(PAR_PIECE_LONGUE,(longueurs or {}).get(sid,0)//PASSAGES_LONGUE)
     pool=[];per_source={}
     for k in sorted(scores,key=lambda k:(-scores[k],rows[k][2],k[1])):
         if kinds and rows[k][5] not in kinds:continue
-        if per_source.get(rows[k][1],0)>=2:continue
+        if per_source.get(rows[k][1],0)>=plafond(rows[k][1]):continue
         per_source[rows[k][1]]=per_source.get(rows[k][1],0)+1;pool.append(k)
         if len(pool)>=RERANK_POOL:break
     if not pool:return []
     query=set(query_tokens or ())
     top=max(scores[k] for k in pool) or 1.0
-    info={}
+    info={};sens={k:1-i/PROCHES for i,k in enumerate(list(proches)[:PROCHES])}
     for k in pool:
         row=rows[k];words=_tokens(row[7] or '')
         coverage=len(query & words)/len(query) if query else 0.0
+        if racines:   # 5.6.132 (RE-4) : part des mots utiles retrouvés, le mot exact comptant plus que sa forme voisine
+            from .decoupe132 import racine
+            formes={racine(w,racines[0]) for w in words}
+            coverage=0.5*(coverage+len(racines[1] & formes)/len(racines[1]))
+        coverage=max(coverage,sens.get(k,0.0))   # 5.6.132 : une question posée avec d'autres mots que la pièce n'est plus pénalisée
         named=1.0 if query & _tokens(str(row[2]).rsplit('/',1)[-1]) else 0.0
         info[k]=(0.6*(scores[k]/top)+0.3*coverage+0.1*named,words)
     selected=[];per_source={};chosen=[]
@@ -70,13 +96,23 @@ def rerank(rows,scores,query_tokens,limit=10,kinds=None,min_relative=0.0):
         best=max(remaining,key=lambda k:(value(k),-pool.index(k)))
         remaining.remove(best)
         row=rows[best]
-        if per_source.get(row[1],0)>=2:continue
+        if per_source.get(row[1],0)>=plafond(row[1]):continue
         per_source[row[1]]=per_source.get(row[1],0)+1
         selected.append((row,round(info[best][0],4)));chosen.append(info[best][1])
     if min_relative and selected:
         best_rel=selected[0][1] or 1.0
         selected=[x for i,x in enumerate(selected) if i<KEEP_AT_LEAST or x[1]>=min_relative*best_rel]
     return selected
+
+
+def _longs132(cfg):
+    """5.6.132 (RE-1) : l'index lit aussi les longs documents (conclusions, expertises) dans les limites déjà prévues pour eux ; avant, une
+    pièce au-delà de la limite ordinaire n'était pas indexée du tout."""
+    cfg=dict(cfg or {})
+    for court,long_,defaut in (('max_document_chars','max_document_chars_long',2_000_000),('max_pdf_pages','max_pdf_pages_long',400),
+                               ('max_extraction_seconds','max_extraction_seconds_long',600)):
+        cfg[court]=max(cfg.get(court) or 0,cfg.get(long_) or defaut)
+    return cfg
 
 
 class DocumentIndex:
@@ -110,6 +146,8 @@ class DocumentIndex:
         CREATE INDEX IF NOT EXISTS inventory_seen_generation
           ON inventory_seen(matter,generation);
         ''')
+        from .decoupe132 import SCHEMA as SCHEMA132   # 5.6.132 : racines des mots et version du découpage
+        self.db.executescript(SCHEMA132)
         self.db.commit();self.rag=rag or {};self.ollama=ollama or {};self._embedder=None;self.state_dir=state_dir
         self.last_page_state={'complete':True,'next_cursor':None,'seen':0}
 
@@ -134,6 +172,8 @@ class DocumentIndex:
             # 5.6.80 : retiré aussi de l'index vectoriel au prochain passage (aucun appel réseau ici)
             self.db.execute('INSERT OR IGNORE INTO vector_deleted5680 VALUES(?,?)',(matter,source_id))
         self.db.execute('DELETE FROM knowledge_embeddings WHERE matter=? AND source_id=?',(matter,source_id))
+        from .decoupe132 import retirer
+        retirer(self.db,matter,source_id)
 
     def query_vector(self,terms):
         """5.6.80 : (empreinte de la question, erreur) ; délai court, jamais d'exception."""
@@ -152,19 +192,26 @@ class DocumentIndex:
         row=self.db.execute('SELECT etag FROM knowledge_chunks WHERE matter=? AND source_id=? LIMIT 1',(mid,source_id)).fetchone()
         if row and row[0]==etag:return source_id,False
         self.remove_knowledge(mid,source_id)
-        stamp=datetime.now(timezone.utc).isoformat();parts=chunks(text)
+        stamp=datetime.now(timezone.utc).isoformat()
         meta=dict(meta or {})
         # 5.6.65 (audit 5.6.64, R01) : statut de confidentialité de la SOURCE entière, calculé avant le découpage et hérité par chaque
         # fragment (un passage éloigné de la mention « confidentiel » ne la perd plus).
         from .confidentiel5664 import FLAG,POLICY,source_is_confidential_text
         meta[FLAG]=source_is_confidential_text(path,text,meta.get('subject',''));meta['politique_confidentialite']=POLICY
-        if len(parts)>=CHUNK_LIMIT:   # 5.6.11 : couverture partielle signalée dans les métadonnées, jamais silencieuse
-            meta['coverage']='partial';meta['indexed_chunks']=len(parts)
-        for i,part in enumerate(parts):
-            values=(mid,source_id,path,etag,modified,kind,i,part,json.dumps(meta,ensure_ascii=False),stamp)
-            self.db.execute('INSERT INTO knowledge_chunks VALUES (?,?,?,?,?,?,?,?,?,?)',values)
-            self.db.execute('INSERT INTO knowledge_fts VALUES (?,?,?,?,?)',(mid,source_id,i,path,part))
+        from .decoupe132 import decouper
+        self.ecrire132(mid,source_id,path,etag,modified,kind,decouper(text),meta,stamp)
         self.db.commit();return source_id,True
+
+    def ecrire132(self,mid,source_id,path,etag,modified,kind,passages,meta,stamp):
+        """5.6.132 (RE-3) : passages découpés selon le plan ; chacun garde sa page, sa partie et la mention « lu par reconnaissance »."""
+        from .decoupe132 import LIMITE,inscrire,meta_passage
+        if len(passages)>=LIMITE:   # 5.6.11 : couverture partielle signalée dans les métadonnées, jamais silencieuse
+            meta=dict(meta);meta['coverage']='partial';meta['indexed_chunks']=len(passages)
+        for i,p in enumerate(passages):
+            values=(mid,source_id,path,etag,modified,kind,i,p['texte'],json.dumps({**meta,**meta_passage(p)},ensure_ascii=False),stamp)
+            self.db.execute('INSERT INTO knowledge_chunks VALUES (?,?,?,?,?,?,?,?,?,?)',values)
+            self.db.execute('INSERT INTO knowledge_fts VALUES (?,?,?,?,?)',(mid,source_id,i,path,p['texte']))
+        inscrire(self.db,mid,source_id,path,[(i,p['texte'],p['partie']) for i,p in enumerate(passages)])
 
     def source_confidential(self,matter,source_id):
         """5.6.65 (R01) : statut de la source entière ; pour un index antérieur (fichier inchangé, jamais réindexé), il est recalculé
@@ -221,7 +268,7 @@ class DocumentIndex:
             self.remove(matter['id'],item['path']);text=error=''
             if secondary_representation(item['path']):error='representation_secondaire_de_correspondance'
             else:
-                try:text=extract(dav.download(item),item['path'],cfg)
+                try:text=extract(dav.download(item),item['path'],_longs132(cfg))
                 except Stop as ex:error=str(ex)
             self.db.execute('INSERT INTO docs VALUES (?,?,?,?,?,?)',(matter['id'],item['path'],item['etag'],item['modified'],text,error))
             if text:
@@ -262,7 +309,7 @@ class DocumentIndex:
             self.remove(mid,item['path']);text=error=''
             if secondary_representation(item['path']):error='representation_secondaire_de_correspondance'
             else:
-                try:text=extract(dav.download(item),item['path'],cfg)
+                try:text=extract(dav.download(item),item['path'],_longs132(cfg))
                 except Stop as ex:error=str(ex)
             self.db.execute('INSERT INTO docs VALUES (?,?,?,?,?,?)',
                             (mid,item['path'],item['etag'],item['modified'],text,error))
@@ -293,6 +340,23 @@ class DocumentIndex:
         self.db.execute('DELETE FROM docs WHERE matter=? AND path=?',(matter,path))
         self.db.execute('DELETE FROM search WHERE matter=? AND path=?',(matter,path));self.db.commit()
 
+    def _formes132(self,mid,terms,rows):
+        """5.6.132 (RE-4) : passages trouvés par les formes d'un même mot et les variantes juridiques, en complément des mots exacts ; rien si
+        cet index n'a pas encore de racines. ``rows`` reçoit les lignes manquantes (clé sans le dossier quand ``mid`` est donné)."""
+        from . import decoupe132
+        question=' '.join(str(t or '') for t in terms);out=[]
+        try:
+            for cle in decoupe132.chercher(self.db,mid,question,60 if mid else 240):
+                k=cle[1:] if mid else cle
+                if k not in rows:
+                    row=self.db.execute('SELECT * FROM knowledge_chunks WHERE matter=? AND source_id=? AND chunk_no=?',cle).fetchone()
+                    if not row:continue
+                    rows[k]=row
+                out.append(cle)
+        except sqlite3.OperationalError:return [],None
+        langue=decoupe132.langue_de(question);utiles=set(decoupe132.racines(question,langue)) if out else set()
+        return out,((langue,utiles) if utiles else None)
+
     def ranked_chunks(self,matter,terms,limit=10,kinds=None,min_relative=0.0,recent=False):
         mid=matter['id'] if isinstance(matter,dict) else matter
         tokens=lexical_terms(terms);scores={};rows={};lexical=[]
@@ -321,14 +385,17 @@ class DocumentIndex:
                   WHERE c.matter=? AND e.model=?''',(mid,model)):
                     key=(row[1],row[6]);rows[key]=row[:-1];found.append((max(0,cosine(q,json.loads(row[-1]))),key))
                 semantic=[k for _,k in sorted(found,key=lambda x:-x[0])[:60]]
-        scores=fuse(lexical,semantic)
+        formes,utiles=self._formes132(mid,terms,rows)
+        scores=fuse(lexical,semantic,[k[1:] for k in formes])
         if recent:   # 5.6.83 : « le dernier courrier », « les pièces récentes » : la date compte dans le classement
             from .acces5683 import freshness
             scores={k:v*freshness(rows[k][4],True) for k,v in scores.items()}
         if not scores:
             for row in self.db.execute('SELECT * FROM knowledge_chunks WHERE matter=? ORDER BY modified DESC,indexed_at DESC LIMIT 30',(mid,)):
                 key=(row[1],row[6]);rows[key]=row;scores[key]=0
-        return rerank(rows,scores,tokens,limit,kinds,min_relative),semantic_error
+        sources=list({r[1] for r in rows.values()})[:400]
+        longueurs=dict(self.db.execute('SELECT source_id,COUNT(*) FROM knowledge_chunks WHERE matter=? AND source_id IN (%s) GROUP BY source_id'%','.join('?'*len(sources)),(mid,*sources))) if sources else {}
+        return rerank(rows,scores,tokens,limit,kinds,min_relative,utiles,longueurs,semantic),semantic_error
 
     def lexical_keys(self,matter,terms,limit=200):
         """5.6.109 (lot Q) : passages (source, extrait) trouvés par le plein texte dans une partition. ``ranked_chunks`` rend, faute de
@@ -362,7 +429,7 @@ class DocumentIndex:
             item=grouped.setdefault(row[1],{'id':'doc-'+row[1][:16],'kind':'document','source_kind':row[5],
                 'path':row[2],'etag':row[3],'modified':row[4],'excerpts':[],'score':round(score,4),
                 'metadata':json.loads(row[8]),'partial':True})
-            item['excerpts'].append('[Extrait '+str(row[6]+1)+']\n'+row[7])
+            item['excerpts'].append(_etiquette(row)+'\n'+row[7])
         sources=[]
         for item in grouped.values():
             item['excerpt']='\n\n'.join(item.pop('excerpts'));sources.append(item)
@@ -386,7 +453,7 @@ class DocumentIndex:
             item=grouped.setdefault(row[1],{'id':'doc-'+row[1][:16],'kind':'document','source_kind':row[5],
                 'path':row[2],'etag':row[3],'modified':row[4],'excerpts':[],'score':round(score,4),
                 'metadata':json.loads(row[8]),'partial':True})
-            item['excerpts'].append('[Extrait '+str(row[6]+1)+']\n'+row[7])
+            item['excerpts'].append(_etiquette(row)+'\n'+row[7])
         sources=[]
         for item in grouped.values():
             item['excerpt']='\n\n'.join(item.pop('excerpts'));sources.append(item)
@@ -462,7 +529,8 @@ class DocumentIndex:
                     if score<floor:continue
                     key=(row[0],row[1],row[6]);rows[key]=row[:-1];found.append((score,key))
                 semantic=[k for _,k in sorted(found,key=lambda x:-x[0])]
-        scores=fuse(lexical,semantic)
+        formes,_=self._formes132(None,terms,rows)
+        scores=fuse(lexical,semantic,formes)
         if weights is not None:   # 5.6.83 : dossier actif et pièce récente d'abord, à pertinence comparable ; aucun dossier exclu
             from .acces5683 import freshness
             scores={k:v*(weights or {}).get(rows[k][0],1.0)*freshness(rows[k][4],recent) for k,v in scores.items()}

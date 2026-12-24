@@ -441,7 +441,7 @@
  "GB-EAW": {
   "code": "GB-EAW",
   "internal": "UK-EAW",
-  "version": 2,
+  "version": 3,
   "language": "en",
   "label": "Droit anglais (Angleterre et pays de Galles)",
   "state": "non relu",
@@ -573,13 +573,13 @@
     "template_file": "trames/exhibits.txt"
    }
   },
-  "manifest": "sha256:b37529d55e637b0a7df598b3336aff735b650d9ed8daf1de124c6d4387ba5aac",
-  "archive": "sha256:058bcbc4f6864d9b4278cbf301ad1b88d16f3d90d4d0c375843e3ca177f313ab"
+  "manifest": "sha256:6311f23e4e3f6943c5ce756a0f0979f3c48c5bd0d69470586f1404d0f1e6ad98",
+  "archive": ""
  },
  "DE": {
   "code": "DE",
   "internal": "DE",
-  "version": 2,
+  "version": 3,
   "language": "de",
   "label": "Droit allemand",
   "state": "non relu",
@@ -712,13 +712,13 @@
     "template_file": "trames/exhibits.txt"
    }
   },
-  "manifest": "sha256:392a5d4df9ef6483009ab703e076677d4bdd8e2cc7260776ab7cc302d3890bf6",
-  "archive": "sha256:589f40d2750adfd6bba29dae44fd552e8e726ebd030e9da55e873230ce514c7c"
+  "manifest": "sha256:3671854ab889ad85d7c33f9ea5fdaf1d364739416a16f29d0c1063ae9e579ee5",
+  "archive": ""
  },
  "ES": {
   "code": "ES",
   "internal": "ES",
-  "version": 2,
+  "version": 3,
   "language": "es",
   "label": "Droit espagnol",
   "state": "non relu",
@@ -865,8 +865,8 @@
     "template_file": "trames/exhibits.txt"
    }
   },
-  "manifest": "sha256:47c86b4306a974deef62b9557cc481d4e8598147884ef080d6d6b2e93552ddf3",
-  "archive": "sha256:a64de257380c66ac4f42de37d080c75bad6a3e7cbb41436134b256d425c901ae"
+  "manifest": "sha256:7aa482912b5330befc729559660647cb45e6a094efc61e431fe2dd58e8ed5b5b",
+  "archive": ""
  },
  "US": {
   "code": "US",
@@ -999,7 +999,7 @@
  "BE": {
   "code": "BE",
   "internal": "BE",
-  "version": 1,
+  "version": 2,
   "language": "fr",
   "label": "Droit belge",
   "state": "non relu",
@@ -1107,13 +1107,13 @@
     "template_file": "trames/exhibits.txt"
    }
   },
-  "manifest": "sha256:6e36714a80af3a99a0db98e4604cdab8d3ea8e262af356d8779504ce57827c12",
-  "archive": "sha256:85143ce20192495df34665eb7ee764c7e7a3a2064978482a541a8168b9d97c68"
+  "manifest": "sha256:0c8f193f9f6b10434e660caa345185e129bd706375e9b04e636d20986c1fa819",
+  "archive": ""
  },
  "CH": {
   "code": "CH",
   "internal": "CH",
-  "version": 1,
+  "version": 2,
   "language": "fr",
   "label": "Droit suisse",
   "state": "non relu",
@@ -1217,13 +1217,13 @@
     "template_file": "trames/exhibits.txt"
    }
   },
-  "manifest": "sha256:1e1496a7d53b6d69b4e9ebf4cc3110dfd7a862b36ec8754a1aaf12aa4e18e902",
-  "archive": "sha256:fce619503879df57ed48a8ba3a8f9ad5e9b05b7322d12b1ef48e691ad0e9e8b4"
+  "manifest": "sha256:92bf80062d9283a98761f2ea8f0431a95818ed6c5f71672ea14f6771eb4dadcd",
+  "archive": ""
  },
  "CA-ON": {
   "code": "CA-ON",
   "internal": "CA-ON",
-  "version": 1,
+  "version": 2,
   "language": "en",
   "label": "Droit de l’Ontario (Canada)",
   "state": "non relu",
@@ -1319,8 +1319,8 @@
     "template_file": "trames/exhibits.txt"
    }
   },
-  "manifest": "sha256:6ad460c9f25d4d3b3210f7cee507ddd84bec3892872f1e4fc55dfc24866e9ad7",
-  "archive": "sha256:57ee548bfeb38f9b269e3eafcc9c656153f1f70032ff518dac9193b1aa47d221"
+  "manifest": "sha256:a245a7efb83404b26e7d4eb06a4a3bf0f35df64e292d487b93aef95e929627a0",
+  "archive": ""
  },
  "CA-BC": {
   "code": "CA-BC",
@@ -2370,7 +2370,7 @@
  "CA-FED": {
   "code": "CA-FED",
   "internal": "CA-FED",
-  "version": 1,
+  "version": 2,
   "language": "en",
   "label": "Droit fédéral canadien (périmètre fédéral seulement)",
   "state": "non relu",
@@ -2502,13 +2502,13 @@
     "template_file": "trames/exhibits.txt"
    }
   },
-  "manifest": "sha256:b2caa9d4359b35e3312e026645497731053d26764cf02a6c9bbab9415411178c",
-  "archive": "sha256:2d763e8f49385b955e40e9a9c610ef03bca4e24c73c8dc92cfc0ae1d13cd8092"
+  "manifest": "sha256:a4f5d9781bde83e5a376c6a2eff02c2f396dd127e0fb6bc4272df932ff2ea0b9",
+  "archive": ""
  },
  "FI": {
   "code": "FI",
   "internal": "FI",
-  "version": 1,
+  "version": 2,
   "language": "fi",
   "label": "Droit finlandais",
   "state": "non relu",
@@ -2624,7 +2624,7 @@
     "template_file": "trames/exhibits.txt"
    }
   },
-  "manifest": "sha256:20e51a600e72ce403dac557da903304cdf95e83da8e520116b8177b357eb80c8",
+  "manifest": "sha256:fc56d283b5cbe8a20d76fba363a462facf19896198c8e922d4f0eb6fa206e33c",
   "archive": ""
  }
 }

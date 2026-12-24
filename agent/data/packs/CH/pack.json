@@ -1,0 +1,76 @@
+{
+ "schema": 1,
+ "piece": "pack",
+ "code": "CH",
+ "version": 2,
+ "libelles": {
+  "fr": "Droit suisse",
+  "en": "Swiss law",
+  "de": "Schweizer Recht",
+  "es": "Derecho suizo"
+ },
+ "langue": "fr",
+ "niveau": "ouvert",
+ "relecture": {
+  "statut": "non relu"
+ },
+ "description": "Règles tirées des textes officiels, non relues par un avocat du pays : à vérifier. Jours fériés, taxes, mentions de facture, registres et délais principaux, chacun avec sa source.",
+ "renvois_trames": [],
+ "trames": {
+  "trames/lettre-client.txt": {
+   "titre": "Lettre au client",
+   "nature": "correspondance",
+   "langue": "fr",
+   "statut_relecture": "non relu"
+  },
+  "trames/demand.txt": {
+   "titre": "Interpellation du débiteur – Suisse",
+   "langue": "fr",
+   "nature": "correspondance",
+   "statut_relecture": "non relu"
+  },
+  "trames/nda.txt": {
+   "titre": "Accord de confidentialité – Suisse",
+   "langue": "fr",
+   "nature": "acte_juridique",
+   "statut_relecture": "non relu"
+  },
+  "trames/amendment.txt": {
+   "titre": "Avenant à la convention – Suisse",
+   "langue": "fr",
+   "nature": "acte_juridique",
+   "statut_relecture": "non relu"
+  },
+  "trames/review.txt": {
+   "titre": "Revue contradictoire du contrat – note interne – Suisse",
+   "langue": "fr",
+   "nature": "note_interne",
+   "statut_relecture": "non relu"
+  },
+  "trames/research.txt": {
+   "titre": "Note de recherche datée – Suisse",
+   "langue": "fr",
+   "nature": "consultation",
+   "statut_relecture": "non relu"
+  },
+  "trames/exhibits.txt": {
+   "titre": "Bordereau de travail des pièces – Suisse",
+   "langue": "fr",
+   "nature": "note_interne",
+   "statut_relecture": "non relu"
+  }
+ },
+ "empreintes": {
+  "cadrage.json": "sha256:1273e1d0acde328715385cacc741757eaa45bac765b3082f51da836fcb472577",
+  "metier.json": "sha256:aec3d2d99e571ca7efb664b326476cfce434a4163222fca5ce292660c3fb8332",
+  "playbook.json": "sha256:4a3d2fed0fe7f33d323c60ec0a53a1d5f29da9e1222d97538509cc17d9c76cf3",
+  "profil.json": "sha256:ad9dfce2a3dedffe3a46014020e5c45688a81f7a551874ee9bf7bd28dc9a02f2",
+  "trames/amendment.txt": "sha256:2fc75597f44ce87ed0c702bf388ba6aa318132c71bebd69e4bb3d42ec5fc502e",
+  "trames/demand.txt": "sha256:db9193e5a2017a64ae54325a6529547f6f19e1ff52cdfae796661a79f25cf970",
+  "trames/exhibits.txt": "sha256:5d69bb0dc81d60f4f1c75629114a22876b2183eed15a954d7a7bd7d95a6540c9",
+  "trames/lettre-client.txt": "sha256:1ccadd95fd4ce6531d0444be39528c8f8de07777c8191c69ad23a621f59235e4",
+  "trames/nda.txt": "sha256:3a7b53a1e18dc170dcd1afbe2e803539b16d455ee1315ea51b9584a9be58557c",
+  "trames/research.txt": "sha256:c804fe5cd32c24148976f081cb68938041eefac6a0fd201344f38831ec1c4afa",
+  "trames/review.txt": "sha256:d4b0001099345355bc319d4dbd4b89ca2b5525bf6aca9b0435427826ed4283af"
+ }
+}

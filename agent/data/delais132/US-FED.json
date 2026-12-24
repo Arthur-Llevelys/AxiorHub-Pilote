@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "code": "US-FED",
+  "nom": "États-Unis · appel civil fédéral",
+  "edition": "2026-12-23",
+  "statut": "simulation",
+  "sources": [
+    "https://www.law.cornell.edu/rules/frap/rule_4"
+  ],
+  "controle": "Appeal as of right uniquement. Vérifier la qualité exacte des parties fédérales, l’entry, motions postérieures, appels croisés, réouverture et FRAP 26. Exclure les cours d’État.",
+  "regles": [
+    {
+      "id": "appel",
+      "acte": "Notice of appeal · régime général",
+      "texte": "FRAP 4(a)(1)(A)",
+      "nombre": 30,
+      "unite": "jours",
+      "depart": "Entry du jugement ou de l’ordonnance au sens de 4(a)(7)"
+    },
+    {
+      "id": "federal",
+      "acte": "Notice of appeal · partie répondant à 4(a)(1)(B)",
+      "texte": "FRAP 4(a)(1)(B)",
+      "nombre": 60,
+      "unite": "jours",
+      "depart": "Entry du jugement ou de l’ordonnance au sens de 4(a)(7)"
+    }
+  ]
+}

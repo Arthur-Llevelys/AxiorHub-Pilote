@@ -326,8 +326,11 @@ def page(desk, prefix, owner, morceaux):
         tete_avatar, titre, bandeau, pause, morceaux['entete'], commande_html(prefix, recherche=not nouvelle56100), carte, securite,
         tete, rang, travail_carte(desk, prefix, differe=True) + suivi, col, morceaux['matin'], ''.join(_item(k, blocs[k]) for k in cote), bandeaux_html(morceaux['bandeaux']),
         cote_bas, bas_html, pied)
+    raccourcis = u121.barre132() if 'id="a89-rapports"' in contenu and 'id="c5614-routines"' in contenu else ''
+    if not essentiel:
+        contenu = contenu.replace('</header>', '</header>' + raccourcis, 1)
     if essentiel:
-        contenu = u121.essentiel_html(desk, prefix, owner, role_courant(), avatar) + '<div class="u121-reste" id="u121-reste" hidden>%s</div>' % contenu
+        contenu = u121.essentiel_html(desk, prefix, owner, role_courant(), avatar, raccourcis) + '<div class="u121-reste" id="u121-reste" hidden>%s</div>' % contenu
     from .premiere_impression56121 import bandeau_html as _bandeau121   # 5.6.121 (lot PE) : droit « cadrage seulement » : limite annoncée en tête
     contenu = _bandeau121(desk, 'aujourdhui', prefix=prefix) + contenu
     return ('<div class="c530 a89%s" id="c530" data-prefix="%s"%s data-u121-presentation="%s">%s%s%s%s</div>') % (

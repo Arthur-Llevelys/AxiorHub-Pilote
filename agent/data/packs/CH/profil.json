@@ -1,0 +1,63 @@
+{
+ "schema": 1,
+ "piece": "profil",
+ "code": "CH",
+ "version": 2,
+ "libelles": {
+  "fr": "Droit suisse",
+  "en": "Swiss law",
+  "de": "Schweizer Recht",
+  "es": "Derecho suizo"
+ },
+ "langues": [
+  "fr"
+ ],
+ "locale": "fr-CH",
+ "fuseau": "Europe/Zurich",
+ "devise": "CHF",
+ "pays": "CH",
+ "donnees_personnelles": "LPD et régime cantonal à vérifier",
+ "formats": {
+  "telephone": "—",
+  "code_postal": "—",
+  "date": "AAAA-MM-JJ",
+  "banque": "—"
+ },
+ "sources": [
+  {
+   "nom": "Office fédéral de la justice – Zefix",
+   "url": "https://www.bj.admin.ch/fr/registre-du-commerce-zefix-et-regix"
+  },
+  {
+   "nom": "Fedlex",
+   "url": "https://www.fedlex.admin.ch/"
+  },
+  {
+   "nom": "Tribunal fédéral",
+   "url": "https://www.bger.ch/"
+  }
+ ],
+ "vocabulaire": {
+  "avocat": "avocat",
+  "acte_introductif": "requête de conciliation ; demande",
+  "ecritures": "mémoire"
+ },
+ "institutions": [
+  {
+   "nom": "Autorité de conciliation",
+   "role": "préalable de conciliation"
+  },
+  {
+   "nom": "Tribunal de première instance",
+   "role": "première instance, organisation cantonale"
+  },
+  {
+   "nom": "Tribunal cantonal",
+   "role": "appel et recours"
+  },
+  {
+   "nom": "Tribunal fédéral",
+   "role": "dernier ressort"
+  }
+ ]
+}

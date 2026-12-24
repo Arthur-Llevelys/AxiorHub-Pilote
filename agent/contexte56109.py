@@ -382,7 +382,7 @@ def indexer(desk, acteur, ident, pas=PAS, checkpoint=None, cfg=None):
     from .dav import fichier_sqlite
     from .documents import SUPPORTED, extract_pages
     from .pause5629 import checkpoint as commun
-    from .rag import CHUNK_LIMIT, chunks
+    from .decoupe132 import LIMITE, decouper   # 5.6.132 : même découpage que l’index
     row = lisible(desk, acteur, ident)
     if row is None:
         raise Stop('acces_non_autorise')
@@ -446,7 +446,7 @@ def indexer(desk, acteur, ident, pas=PAS, checkpoint=None, cfg=None):
             localisateurs, partiel = [], False
             for n, page in enumerate(pages, 1):
                 texte = str(page.get('text') or '')
-                partiel |= len(chunks(texte)) >= CHUNK_LIMIT
+                partiel |= len(decouper(texte)) >= LIMITE
                 localisateurs.append({'n': n, 'libelle': page.get('label') or 'section logique %d' % n,
                                       'type': 'page' if page.get('citation_kind') == 'page' else 'section_logique'})
                 index.put_source(_partition(ident), _chemin_page(rel, n), texte, item['etag'], item.get('modified', ''), KIND,

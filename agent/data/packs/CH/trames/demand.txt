@@ -1,0 +1,10 @@
+# Interpellation du débiteur – Suisse
+Projet à relire
+
+À {{destinataire}}, le {{date}}
+
+Nous intervenons pour {{client}} relativement à la prestation {{prestation}} convenue le {{date_contrat}}, exigible depuis {{date_exigibilite}}. Le décompte en {{devise}} figure en annexe.
+
+Nous vous demandons formellement de {{execution_demandee}} selon les modalités suivantes : {{modalites_validees}}. Veuillez adresser votre réponse à {{contact}}.
+
+{{signataire_et_qualite}}

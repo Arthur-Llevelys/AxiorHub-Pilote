@@ -714,7 +714,7 @@ def entete(desk, acteur, mid):
         from . import fiscal_pack56121 as fpack
         t = fpack.taxe_cabinet(desk, ent)
         tva = (fpack.libelle_taxe(t), 'réglage du cabinet (Facturation › Réglages)' if t['origine'] == 'cabinet' else
-               'pack du droit du cabinet (%s)' % fpack.NOTE_NON_RELU if t['origine'] == 'pack' else 'aucun module fiscal vérifié pour ce droit')
+               'pack du droit du cabinet (%s)' % fpack.note_taux(t.get('code')) if t['origine'] == 'pack' else 'aucun module fiscal vérifié pour ce droit')
     else:
         tva = ('Taxes canadiennes selon le lieu de fourniture (TPS, TVQ ou TVH)', 'profil du cabinet (droit québécois)') if fis is None else (
             (fis['regime_libelle'] + (' — %s %%' % fis['taux'] if fis.get('taux') and fis['regime'] == 'normal' else '')), 'profil fiscal du cabinet et qualité du client')
@@ -1471,8 +1471,9 @@ def proposer_action_recouvrement(desk, acteur, data):
     _droit(desk, acteur, 'facturation')
     _, droit = qualite_client(desk, doc['matter'])
     if droit not in ('FR', 'CA-QC'):   # 5.6.121 (lot PK) : droit sans module vérifié — aucune procédure de recouvrement proposée
+        from .juridiction56120 import droit_ouvert as _droit_ouvert132
         return {'permis': True, 'message': 'Suite du recouvrement à décider par l’avocat selon le droit applicable (%s) : aucune procédure n’est proposée '
-                                           'pour ce droit (aucun module vérifié) ; rien n’est engagé.' % droit}
+                                           'pour ce droit%s ; rien n’est engagé.' % (droit, '' if _droit_ouvert132(droit) else ' (aucun module vérifié)')}
     if droit == 'CA-QC':
         r = recouvrement_quebec(desk, doc['id'])
         if not r['permis']:

@@ -934,6 +934,7 @@
 "reseaux|identifiant": "Identifiant de la page ou du profil sur la plateforme, dans la forme indiquée par le libellé",
 "reseaux|jeton": "Jeton d’accès délivré par la plateforme, saisi par vous ; rangé dans le coffre, jamais affiché ni exporté",
 "reseaux|plateforme": "Réseau de publication ; seules les connexions établies par l’API officielle sont proposées",
-"reseaux|texte": "Texte de la publication ; il est relu et validé un à un avant de partir"
+"reseaux|texte": "Texte de la publication ; il est relu et validé un à un avant de partir",
+"ia|model|Banc d’essai sur vos cas": "Choisissez le modèle à comparer sur les exemples du banc d’essai, après contrôle de la destination des données"
 }
 }

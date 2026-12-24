@@ -548,7 +548,7 @@ def etapes_application_html(uri):
         'Data Access › Add or remove scopes : seulement gmail.readonly et gmail.compose. Jamais gmail.modify, gmail.send ni mail.google.com.',
         'Google Auth Platform › Clients › « Create client » : type « Web application », nom « AxiorHub Pilote » ; dans « Authorized redirect URIs », '
         '« Add URI » et collez exactement : %s' % uri,
-        '« Create » : Google affiche l’identifiant client (…apps.googleusercontent.com) et le secret client. Le secret n’est montré en entier qu’une fois chez '
+        '« Create » : Google affiche l’identifiant client et le secret client. Le secret n’est montré en entier qu’une fois chez '
         'Google : collez-le tout de suite ci-dessous. AxiorHub le range dans le coffre du serveur et ne l’affichera plus.',
         'Un client inutilisé pendant six mois est supprimé par Google (avis 30 jours avant) : reconnectez-vous au moins une fois dans ce délai.',
         'Ensuite chaque avocat clique « Connecter Gmail » dans la carte Gmail de cette page et consent avec son propre compte du domaine.')
