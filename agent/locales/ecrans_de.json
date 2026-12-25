@@ -30226,5 +30226,9 @@
 "Non trouvé dans les bases interrogées : %s.": "In den abgefragten Datenbanken nicht gefunden: %s.",
 "Trop long pour être lu ici : %s.": "Zu lang, um hier gelesen zu werden: %s.",
 "La recherche juridique n’a pas abouti : travail fondé sur les pièces seulement.": "Die Rechtsrecherche war nicht erfolgreich: Arbeit nur auf Grundlage der Unterlagen.",
-"Aucun texte ni décision trouvé dans les bases interrogées.": "Kein Text und keine Entscheidung in den abgefragten Datenbanken gefunden."
+"Aucun texte ni décision trouvé dans les bases interrogées.": "Kein Text und keine Entscheidung in den abgefragten Datenbanken gefunden.",
+"Conduite des dossiers (impayé commercial)": "Aktenführung (offene Handelsforderung)",
+"Un vrai impayé suivi de l’ouverture à la clôture, chaque projet relu et chaque montant confirmé par l’avocat.": "Eine echte offene Forderung von der Eröffnung bis zum Abschluss, jeder Entwurf geprüft und jeder Betrag von der Anwältin oder dem Anwalt bestätigt.",
+"PostgreSQL pour la conduite": "PostgreSQL für die Aktenführung",
+"Passage de la base intégrée à PostgreSQL sur le serveur du cabinet, travail pendant quelques jours, puis essai du retour.": "Wechsel von der integrierten Datenbank zu PostgreSQL auf dem Server der Kanzlei, einige Tage Arbeit, dann Rückkehr testen."
 }

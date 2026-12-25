@@ -6,6 +6,7 @@
 AXIORHUB_BANC_CLE (jamais sur la ligne de commande, jamais écrite). Méthodes : directe, regles (directe avec les règles de vérification), reflexion (une rédaction
 réfléchie, puis relevé, contrôle et reprises), controlee (les étapes de la 5.6.133). ``--controleur MODELE`` : une autre IA du même moteur tient le contrôle.
 Le modèle réellement utilisé, tel que le moteur le nomme, est inscrit avec chaque réponse.
+``--banc 134`` : les 120 cas « intelligence juridique » ; ``--moitie independant`` ne se joue qu'une fois, à la mesure finale. La note se donne ensuite, à l'aveugle.
 
 Cas fictifs, moteur de ce poste ou du réseau du cabinet seulement. Chaque réponse est écrite aussitôt : une mesure interrompue reprend où elle en était.
 Le juge est une IA locale : ses verdicts orientent, ils ne valent pas la relecture d'un avocat."""
@@ -21,7 +22,7 @@ from urllib.parse import urlsplit
 import urllib.request
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from agent import banc_travaux56133 as B, mesures133, modeles134 as M, travail133 as T   # noqa: E402
+from agent import banc134, banc_travaux56133 as B, mesures133, modeles134 as M, travail133 as T   # noqa: E402
 
 HOTE = 'http://127.0.0.1:11434'
 
@@ -99,7 +100,8 @@ def main():
     a.add_argument('--modele', required=True)
     a.add_argument('--juge', required=True)
     a.add_argument('--sortie', required=True)
-    a.add_argument('--moitie', default='reglage', choices=B.MOITIES)
+    a.add_argument('--moitie', default='reglage', choices=(*B.MOITIES, 'independant'))
+    a.add_argument('--banc', default='133', choices=('133', '134'))
     a.add_argument('--methodes', default='directe,controlee')
     a.add_argument('--travaux', default='')
     a.add_argument('--contexte', type=int, default=12288)
@@ -109,10 +111,13 @@ def main():
     a.add_argument('--adresse', default=HOTE)
     a.add_argument('--controleur', default='')
     x = a.parse_args()
+    if x.banc == '134' and not x.sans_juge:
+        a.error('Le banc 134 se note à l’aveugle, après la rédaction : ajoutez --sans-juge.')
     sortie = Path(x.sortie)
     ia = Local(sortie / 'cache', x.contexte, x.reflexion, x.moteur, x.adresse)
     reglage = M.profil(x.modele)
-    travaux = [t for t in B.charger(x.moitie) if not x.travaux or t['id'] in x.travaux.split(',')]
+    cas = banc134.charger(x.moitie, mesure_finale=x.moitie == 'independant') if x.banc == '134' else B.charger(x.moitie)
+    travaux = [t for t in cas if not x.travaux or t['id'] in x.travaux.split(',')]
     rendus = {}
     for methode in x.methodes.split(','):           # un seul modèle en mémoire à la fois : tout rédiger, puis tout juger
         for t in travaux:

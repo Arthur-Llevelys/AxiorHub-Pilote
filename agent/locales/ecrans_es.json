@@ -30226,5 +30226,9 @@
 "Non trouvé dans les bases interrogées : %s.": "No encontrado en las bases consultadas: %s.",
 "Trop long pour être lu ici : %s.": "Demasiado largo para leerlo aquí: %s.",
 "La recherche juridique n’a pas abouti : travail fondé sur les pièces seulement.": "La investigación jurídica no dio resultado: trabajo basado solo en los documentos.",
-"Aucun texte ni décision trouvé dans les bases interrogées.": "No se encontró ningún texto ni decisión en las bases consultadas."
+"Aucun texte ni décision trouvé dans les bases interrogées.": "No se encontró ningún texto ni decisión en las bases consultadas.",
+"Conduite des dossiers (impayé commercial)": "Conducción de expedientes (impago comercial)",
+"Un vrai impayé suivi de l’ouverture à la clôture, chaque projet relu et chaque montant confirmé par l’avocat.": "Un impago real seguido desde la apertura hasta el cierre, con cada borrador revisado y cada importe confirmado por el abogado.",
+"PostgreSQL pour la conduite": "PostgreSQL para la conducción",
+"Passage de la base intégrée à PostgreSQL sur le serveur du cabinet, travail pendant quelques jours, puis essai du retour.": "Paso de la base integrada a PostgreSQL en el servidor del despacho, trabajo durante unos días y prueba de vuelta atrás."
 }

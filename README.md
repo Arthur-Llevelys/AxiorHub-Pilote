@@ -5,7 +5,7 @@
 <p align="center"><strong>L'agent IA d'exécution du cabinet d'avocats</strong><br>
 Courriels, dossiers, pièces, échéances, agenda et projets d'actes, sur votre ordinateur, avec une IA locale ou une IA externe pseudonymisée.</p>
 
-<p align="center">Créé par <strong>Timo RAINIO</strong>, avocat au Barreau de Lyon · Licence <a href="LICENSE">AGPL-3.0-or-later</a> · Version 5.6.133</p>
+<p align="center">Créé par <strong>Timo RAINIO</strong>, avocat au Barreau de Lyon · Licence <a href="LICENSE">AGPL-3.0-or-later</a> · Version 5.6.134</p>
 
 <p align="center"><strong>Français</strong> · <a href="README.en.md">English</a> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a></p>
 
@@ -62,6 +62,7 @@ registre du logiciel ; rien n'y est annoncé comme stable sans preuve dans les t
 | **Pièces** | Ordre, intitulés, numérotation, tampon, bordereau, PDF unique, découpage pour e-Barreau ; en local, sans IA. |
 | **Échéances et agenda** | Dates relevées dans les actes, délais calculés par des règles déterministes (jamais par l'IA), proposés « à confirmer » ; agendas Nextcloud, CalDAV, Google. |
 | **Dossiers** | Fiche de travail sourcée, chronologie, faits à valider, recherche dans tout le cabinet, conflits d'intérêts. |
+| **Conduite des dossiers** | Un plan par dossier, préparé étape par étape ; vous validez, corrigez ou refusez dans une seule file « À décider ». À l'essai, sur l'impayé commercial français. |
 | **Recherche et contrôle** | Recherche juridique tracée sur des sources officielles, contrôle des références d'un écrit (contrôlée, identifiée, à vérifier, anormale). |
 | **Style du cabinet** | Vos habitudes d'écriture proposées, appliquées seulement après validation. |
 | **IA externe pseudonymisée** | Noms, sociétés, adresses, numéros remplacés par des marqueurs avant tout envoi ; l'aperçu montre ce qui partirait. |
@@ -125,21 +126,21 @@ Debian 12 (64 bits), accès `sudo`, 8 Go de mémoire au moins sans IA locale, 80
 du cabinet (IMAP, SMTP) et Nextcloud.
 
 ```bash
-sudo git clone --branch v5.6.133 https://github.com/Arthur-Llevelys/AxiorHub-Pilote.git /opt/axiorhub-src
-cd /opt/axiorhub-src && sudo python3 scripts/build-release.py /tmp/axiorhub-mail-agent-5.6.133.tar.gz
-cd /tmp && tar -xzf axiorhub-mail-agent-5.6.133.tar.gz && cd axiorhub-mail-agent-5.6.133
+sudo git clone --branch v5.6.134 https://github.com/Arthur-Llevelys/AxiorHub-Pilote.git /opt/axiorhub-src
+cd /opt/axiorhub-src && sudo python3 scripts/build-release.py /tmp/axiorhub-mail-agent-5.6.134.tar.gz
+cd /tmp && tar -xzf axiorhub-mail-agent-5.6.134.tar.gz && cd axiorhub-mail-agent-5.6.134
 sudo bash install.sh                                              # code dans /opt/axiorhub-mail-agent, réglages dans /etc/axiorhub-mail-agent
 sudo axiorhub-mail configure && sudo axiorhub-mail doctor
 sudo python3 /opt/axiorhub-mail-agent/current/install-interface.py   # publication sous le nom HTTPS existant
 ```
 
-Variante : paquet Debian `axiorhub-pilote_5.6.133_all.deb`. En cas d'échec d'une mise à jour, l'ancienne version reste active
+Variante : paquet Debian `axiorhub-pilote_5.6.134_all.deb`. En cas d'échec d'une mise à jour, l'ancienne version reste active
 (`sudo python3 upgrade.py --rollback`). Nouveau serveur complet (Nextcloud, Roundcube, OnlyOffice, HTTPS) : voir plus bas.
 
 ### 2. Poste Windows 11
 
-1. Téléchargez `AxiorHub-Pilote-Setup-5.6.133.exe` et son `.sha256` depuis la page des versions (*Releases*).
-2. Vérifiez l'empreinte : `Get-FileHash .\AxiorHub-Pilote-Setup-5.6.133.exe -Algorithm SHA256`.
+1. Téléchargez `AxiorHub-Pilote-Setup-5.6.134.exe` et son `.sha256` depuis la page des versions (*Releases*).
+2. Vérifiez l'empreinte : `Get-FileHash .\AxiorHub-Pilote-Setup-5.6.134.exe -Algorithm SHA256`.
 3. Lancez l'installateur (sans droits d'administrateur), puis **AxiorHub Pilote** depuis le menu Démarrer.
 
 Prérequis, SmartScreen, données et mise à jour : [docs/INSTALLATION-WINDOWS.md](docs/INSTALLATION-WINDOWS.md). Sur Mac :
@@ -148,8 +149,8 @@ Prérequis, SmartScreen, données et mise à jour : [docs/INSTALLATION-WINDOWS.m
 ### 3. Poste Ubuntu 24.04
 
 ```bash
-sha256sum -c axiorhub-pilote-poste_5.6.133_amd64.deb.sha256
-sudo apt install ./axiorhub-pilote-poste_5.6.133_amd64.deb
+sha256sum -c axiorhub-pilote-poste_5.6.134_amd64.deb.sha256
+sudo apt install ./axiorhub-pilote-poste_5.6.134_amd64.deb
 ```
 
 Lancez **AxiorHub Pilote** depuis le menu des applications ; mot de passe local : `axiorhub-pilote --print-password`. Une version
@@ -201,8 +202,8 @@ Architecture : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 ```bash
 python3 -m unittest discover -s tests -p 'test_*.py' -q
 python3 scripts/privacy-scan.py
-python3 scripts/build-release.py dist/axiorhub-mail-agent-5.6.133.tar.gz
-python3 scripts/build-deb.py dist/axiorhub-pilote-poste_5.6.133_amd64.deb --archive dist/axiorhub-mail-agent-5.6.133.tar.gz --variant poste
+python3 scripts/build-release.py dist/axiorhub-mail-agent-5.6.134.tar.gz
+python3 scripts/build-deb.py dist/axiorhub-pilote-poste_5.6.134_amd64.deb --archive dist/axiorhub-mail-agent-5.6.134.tar.gz --variant poste
 python scripts/build-windows.py dist/windows   # sous Windows, après pip install -r scripts/windows-requirements.txt
 ```
 

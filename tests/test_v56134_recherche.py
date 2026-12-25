@@ -3,11 +3,8 @@ import math
 import sqlite3
 import tempfile
 import unittest
-from unittest.mock import patch
 
 from agent import decoupe132 as D, passages133 as P
-from agent.common import Stop
-import test_v56132_reformule as T
 from test_v56133_passages import Empreintes, Index, MID, expertise
 
 
@@ -54,15 +51,6 @@ class Composition(unittest.TestCase):
         self.poser('contrat', 900, .1)                              # très proche de la reformulation seulement
         self.assertIn(('contrat', 0), self.rendre(((1.0, 0.0), (0.0, 1.0), (0.0, 1.0)))[:P.PLACES])
 
-    def test_une_piece_etrangere_se_compare_a_la_question_traduite(self):
-        self.poser('scan', 99, -.9)                                 # loin de la question en français, tout près de sa traduction
-        q, traduite = [[1.0, 0.0]], vers(-.9)
-        sans = [x[1:3] for x in P.classer(self, MID, ['contrat', 'scan'], q)]
-        avec = [x[1:3] for x in P.classer(self, MID, ['contrat', 'scan'], q, (), [(traduite, {'scan'})])]
-        self.assertNotIn(('scan', 99), sans)
-        self.assertIn(('scan', 99), avec[:P.TETE + 6])
-        self.assertEqual(sans[:P.TETE], avec[:P.TETE])
-
     def test_jamais_deux_fenetres_qui_se_recouvrent(self):
         self.poser('contrat', 0, .899, 450, 1150)
         out = P.classer(self, MID, ['contrat', 'scan'], [[1.0, 0.0]])
@@ -91,43 +79,6 @@ class Assemblage(unittest.TestCase):
         gardes = [(self.ligne('courte-%d' % n), 1.0, 'index') for n in range(15)] + [(self.ligne('longue'), .5, 'index')]
         self.assertEqual(len(P._meler(gardes, [self.ligne('longue', 1)], {'longue'})), 16)
         self.assertEqual(len(P._meler(gardes[-1:], [self.ligne('longue', n) for n in range(4)], {'longue'})), 4)
-
-
-class Traduction(unittest.TestCase):
-    """La question n'est traduite que par l'IA locale, pour les langues des longues pièces du dossier."""
-
-    def setUp(self):
-        T.R._MEMOIRE.clear()
-        T.R._LENT.clear()
-        p = patch.object(T.Model, '__init__', lambda self, cfg: setattr(self, 'cfg', cfg))
-        p.start()
-        self.addCleanup(p.stop)
-
-    def test_traduite_une_fois_dans_les_langues_utiles(self):
-        with patch.object(T.Model, 'complete', return_value='{"fi": "Kuka allekirjoitti?", "es": " ¿Quién  firmó? "}') as appel:
-            attendu = {'es': '¿Quién firmó?', 'fi': 'Kuka allekirjoitti?'}
-            for _ in range(2):
-                self.assertEqual(T.R.traductions(T.modele(), T.Q, ['es', 'fi', 'es', 'xx']), attendu)
-            self.assertEqual(T.R.traductions(T.modele(), T.Q, []), {})
-        self.assertEqual(appel.call_count, 1)
-
-    def test_ia_exterieure_panne_ou_arret(self):
-        with patch.object(T.Model, 'complete') as appel:
-            self.assertEqual(T.R.traductions(T.modele(provider_type='openai_local', url='https://exemple.test'), T.Q, ['es']), {})
-        appel.assert_not_called()
-        for effet in (Stop('ia_indisponible'), ValueError('x')):
-            with patch.object(T.Model, 'complete', side_effect=effet):
-                self.assertEqual(T.R.traductions(T.modele(), T.Q, ['es']), {})
-        from agent.arret5643 import STOP_CODES
-        with patch.object(T.Model, 'complete', side_effect=Stop(sorted(STOP_CODES)[0])):
-            self.assertRaises(Stop, T.R.traductions, T.modele(), T.Q, ['es'])
-
-    def test_langue_des_longues_pieces(self):
-        i = Reconstruire.index(self)
-        i.put_source(MID, '/Dossiers/DEMO/Informe.pdf', 'El perito comprobó que la avería se debe a una pieza que no fue cambiada por el taller en la fecha prevista. ' * 400, 'v1', '2026-10-01')
-        i.put_source(MID, '/Dossiers/DEMO/Expertise.pdf', expertise(40, 27), 'v1', '2026-10-01')
-        i.put_source(MID, '/Dossiers/DEMO/Carta.txt', 'El cliente ha pagado.', 'v1', '2026-10-01')
-        self.assertEqual(sorted(P.langues(i, MID).values()), ['es', 'fr'])
 
 
 class Reconstruire(unittest.TestCase):

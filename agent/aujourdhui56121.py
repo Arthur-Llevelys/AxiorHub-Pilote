@@ -496,6 +496,6 @@ def essentiel_html(desk, prefix, owner, role, avatar, raccourcis=""):
             '%s<div class="u121-cartes">%s</div><section hidden data-revue122-accueil="%s" class="ax-card v122-accueil"></section>%s'
             '<p class="u121-plus"><a class="ax-btn ghost u121-tout" href="%s" data-u121-tout aria-controls="u121-reste" aria-expanded="false">Tout voir</a>'
             '<span class="u121-plus-aide">Actuellement, routines, travail préparé, agenda, veille, liste du jour et tableau détaillé</span></p>%s</section>') % (
-        e(prefix + '/static/' + ENTREE, quote=True), bascule_html(prefix, 'essentiel'), '' if avatar else ' u121-sans-avatar', avatar, phrase_html(morceaux),
+        e(prefix + '/static/' + ENTREE, quote=True), a_regler_html(desk, prefix, role) + bascule_html(prefix, 'essentiel'), '' if avatar else ' u121-sans-avatar', avatar, phrase_html(morceaux),
         confier_html(desk, prefix), raccourcis + ligne_journee(prefix, r, rdv), cartes, e(prefix + '/api440/m56122/scinde/', quote=True),
-        a_regler_html(desk, prefix, role) + situation_ligne(desk, owner, role) + surveillance132(desk, prefix, owner, role) + _progres121(desk, prefix, owner), e(prefix + '/aujourdhui?' + urlencode({PARAMETRE: 'complet'}), quote=True), textes_html())
+        situation_ligne(desk, owner, role) + surveillance132(desk, prefix, owner, role) + _progres121(desk, prefix, owner), e(prefix + '/aujourdhui?' + urlencode({PARAMETRE: 'complet'}), quote=True), textes_html())

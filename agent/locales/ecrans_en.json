@@ -30226,5 +30226,9 @@
 "Non trouvé dans les bases interrogées : %s.": "Not found in the databases searched: %s.",
 "Trop long pour être lu ici : %s.": "Too long to be read here: %s.",
 "La recherche juridique n’a pas abouti : travail fondé sur les pièces seulement.": "Legal research did not succeed: work based on the documents only.",
-"Aucun texte ni décision trouvé dans les bases interrogées.": "No text or decision found in the databases searched."
+"Aucun texte ni décision trouvé dans les bases interrogées.": "No text or decision found in the databases searched.",
+"Conduite des dossiers (impayé commercial)": "Case conduct (commercial unpaid invoice)",
+"Un vrai impayé suivi de l’ouverture à la clôture, chaque projet relu et chaque montant confirmé par l’avocat.": "A real unpaid invoice followed from opening to closing, each draft reviewed and each amount confirmed by the lawyer.",
+"PostgreSQL pour la conduite": "PostgreSQL for case conduct",
+"Passage de la base intégrée à PostgreSQL sur le serveur du cabinet, travail pendant quelques jours, puis essai du retour.": "Switch from the built-in database to PostgreSQL on the firm's server, work for a few days, then try switching back."
 }

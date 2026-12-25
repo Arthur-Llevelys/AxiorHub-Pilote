@@ -3,6 +3,17 @@
 AxiorHub — créé par Timo RAINIO. Les notes détaillées des versions antérieures à la publication ouverte ne sont pas
 reprises ici ; seules les grandes étapes le sont.
 
+## 5.6.134 — Droit lu à la source, conduite d'un dossier de A à Z, sept cartes
+
+- Travail complet (agent/intelligence134, controles134, modeles134, travail133) : quatre modes, points attendus contrôlés avec leur preuve, réserves et secrets, calculs refaits par
+  le programme, seconde IA locale en option. Moteur Unsloth pris en charge comme Ollama. Banc : agent/banc134, bench/public56134.
+- Droit (agent/recherche134, lecture134, niveaux134) : textes lus en entier à la date utile, décision contraire cherchée, niveau réel de chaque connecteur.
+- Recherche (agent/relecture134, passages133) : passages relus par l'IA locale, longues pièces et pièces courtes alternées au-delà des dix premières places.
+  Essayé et retiré, faute de gain : question traduite dans la langue des pièces. Mesure : docs/MESURE-RECHERCHE-5.6.134.md, scripts/mesure-recherche134.py.
+- Conduite des dossiers (agent/az134, execution134, producteurs134, file134, passerelle134, conduite_web134) : plan, file « À décider », impayé commercial.
+- Base de la conduite (agent/base134, migration134) : PostgreSQL ou base intégrée, passage et retour sous verrou, aucune écriture perdue pendant le changement.
+- Sept cartes Produire pour dix droits (agent/cartes134, cartes134_textes, cartes134_droits). Traductions EN, DE, ES, FI.
+
 ## 5.6.133 — Longs documents, travail complet contrôlé, navigateur depuis la discussion
 
 - Longs documents (agent/passages133, pages133, index133, versions133) : recherche du passage dans les longues pièces, page et partie, provenance

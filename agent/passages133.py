@@ -181,15 +181,14 @@ def _tour_a_tour(listes, nombre):
     return _sans_recouvrement(out, nombre)
 
 
-def classer(index, mid, sources, vecteurs, passages=(), traduites=()):
+def classer(index, mid, sources, vecteurs, passages=()):
     """[(note, pièce, passage, début, fin)] : fenêtres des longues pièces, sans recouvrement.
 
     Les ``TETE`` premières sont les plus proches de la question, comme en 5.6.133. Les suivantes viennent tour à tour de quatre classements :
     le dossier entier, la question sans ses reformulations, la meilleure de chaque pièce, et ``passages`` trouvés par les mots de même racine.
     Un scan, un tableau ou une pièce étrangère est moins proche en bloc : son bon passage, premier dans sa pièce, se perdait au centième rang
-    du dossier. Mesuré le 25 décembre 2026 (docs/MESURE-RECHERCHE-5.6.134.md).
-    ``traduites`` : [(empreinte de la question traduite, pièces écrites dans cette langue)], un classement de plus par langue."""
-    modele, notes, etrangeres = index.modele_embeddings(), {}, [{} for _ in traduites]
+    du dossier. Mesuré le 25 décembre 2026 (docs/MESURE-RECHERCHE-5.6.134.md)."""
+    modele, notes = index.modele_embeddings(), {}
     if not sources or not vecteurs:
         return []
     for sid, n, a, b, brut in index.db.execute('SELECT source_id,chunk_no,debut,fin,vecteur FROM fenetres133 WHERE matter=? AND model=? AND version=? AND source_id IN (%s)'
@@ -197,9 +196,6 @@ def classer(index, mid, sources, vecteurs, passages=(), traduites=()):
         v = lire(brut)
         if len(v) == len(vecteurs[0]):
             notes[(sid, n, a, b)] = [produit(v, q) for q in vecteurs]
-            for note, (q, pieces) in zip(etrangeres, traduites):
-                if sid in pieces and len(q) == len(v):
-                    note[(sid, n, a, b)] = produit(v, q)
     points = {cle: (2 * n[0] + sum(n[1:])) / (len(n) + 1) for cle, n in notes.items()}   # la question compte double : une reformulation malheureuse ne l'emporte pas seule
     dossier = sorted(points, key=lambda k: (-points[k], k))
     seule = sorted(notes, key=lambda k: (-notes[k][0], k))
@@ -211,7 +207,7 @@ def classer(index, mid, sources, vecteurs, passages=(), traduites=()):
     par_piece = [cle for rang in range(PLACES) for cle in sorted((p[rang] for p in pieces.values() if len(p) > rang), key=lambda k: (-points[k], k))]
     mots = [meilleure[p] for p in passages if p in meilleure]
     tete = _sans_recouvrement(dossier, TETE)
-    suite = _tour_a_tour([_sans_recouvrement(x, PLACES) for x in (dossier, seule, par_piece, mots, *(sorted(e, key=lambda k, e=e: (-e[k], k)) for e in etrangeres))], PLACES)
+    suite = _tour_a_tour([_sans_recouvrement(x, PLACES) for x in (dossier, seule, par_piece, mots)], PLACES)
     return [(points[cle], *cle) for cle in _sans_recouvrement(dict.fromkeys([*tete, *suite]), PLACES)]
 
 
@@ -244,17 +240,7 @@ def _ligne(ligne, a, b):
     return (*ligne[:7], texte[debut:fin].strip(), json.dumps(meta, ensure_ascii=False), *ligne[9:])
 
 
-def langues(index, mid, sources=None):
-    """{pièce longue: langue}, d'après un passage pris au quart de la pièce (l'en-tête peut être bilingue)."""
-    from .decoupe132 import langue_de
-    out = {}
-    for sid, n in _longues(index.db, mid, sources).items():
-        r = index.db.execute('SELECT text FROM knowledge_chunks WHERE matter=? AND source_id=? ORDER BY chunk_no LIMIT 1 OFFSET ?', (mid, sid, n // 4)).fetchone()
-        out[sid] = langue_de(r[0]) if r else 'fr'
-    return out
-
-
-def approfondir(index, mid, gardes, question, autres=(), traduites=None):
+def approfondir(index, mid, gardes, question, autres=()):
     """``gardes`` : [(ligne, note, provenance)] de la recherche habituelle, droits et pièces écartées déjà appliqués. Les passages des longues
     pièces sont remplacés par leurs meilleures fenêtres ; les pièces courtes ne bougent pas. Sans fenêtre prête : ``gardes`` inchangé."""
     from .lecture132 import identifiant
@@ -270,11 +256,7 @@ def approfondir(index, mid, gardes, question, autres=(), traduites=None):
         mots = [cle[1:] for cle in par_racines(index.db, mid, question, 400)]
     except sqlite3.OperationalError:   # index d'avant la 5.6.132 : pas encore de racines
         mots = []
-    traduites = traduites or {}
-    vecteurs = _vecteurs(index, [question, *autres, *traduites.values()])
-    base, suite = vecteurs[:1 + len(autres)], vecteurs[1 + len(autres):]
-    parlees = langues(index, mid, sorted(prets)) if suite else {}
-    trouvees = classer(index, mid, sorted(prets), base, mots, [(v, {s for s, x in parlees.items() if x == langue}) for langue, v in zip(traduites, suite)])
+    trouvees = classer(index, mid, sorted(prets), _vecteurs(index, [question, *autres]), mots)
     if not trouvees:
         return gardes
     lignes = {}

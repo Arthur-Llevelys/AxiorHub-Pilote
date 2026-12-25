@@ -30226,5 +30226,9 @@
 "Non trouvé dans les bases interrogées : %s.": "Ei löytynyt haetuista tietokannoista: %s.",
 "Trop long pour être lu ici : %s.": "Liian pitkä luettavaksi tässä: %s.",
 "La recherche juridique n’a pas abouti : travail fondé sur les pièces seulement.": "Oikeudellinen haku ei onnistunut: työ perustuu vain asiakirjoihin.",
-"Aucun texte ni décision trouvé dans les bases interrogées.": "Haetuista tietokannoista ei löytynyt säädöstä eikä ratkaisua."
+"Aucun texte ni décision trouvé dans les bases interrogées.": "Haetuista tietokannoista ei löytynyt säädöstä eikä ratkaisua.",
+"Conduite des dossiers (impayé commercial)": "Asian kuljetus (maksamaton yrityssaatava)",
+"Un vrai impayé suivi de l’ouverture à la clôture, chaque projet relu et chaque montant confirmé par l’avocat.": "Todellinen saatava avaamisesta päättämiseen: asianajaja tarkistaa jokaisen luonnoksen ja vahvistaa jokaisen summan.",
+"PostgreSQL pour la conduite": "PostgreSQL asian kuljetukseen",
+"Passage de la base intégrée à PostgreSQL sur le serveur du cabinet, travail pendant quelques jours, puis essai du retour.": "Siirto sisäänrakennetusta tietokannasta PostgreSQL:ään toimiston palvelimella, muutaman päivän työ ja paluun kokeilu."
 }

@@ -164,6 +164,8 @@ installation, par l’administrateur, avec la date et ce qui a été réellement
 | PolyTalk (traduction en direct) | `polytalk` | Lanceur installé sur le serveur, une conversation réelle traduite dans les deux sens. |
 | Speakr (Réunions) | `speakr` | Lanceur installé sur le serveur, une réunion enregistrée puis transcrite et résumée. |
 | Adaptateur vocal Fonoster | `fonoster` | Appel réel sur la ligne SIP du cabinet : décroché, message, raccroché, journal. |
+| Conduite des dossiers (impayé commercial) | `conduite` | Un vrai impayé suivi de l’ouverture à la clôture, chaque projet relu et chaque montant confirmé par l’avocat. |
+| PostgreSQL pour la conduite | `postgresql` | Passage de la base intégrée à PostgreSQL sur le serveur du cabinet, travail pendant quelques jours, puis essai du retour. |
 | ExApp Nextcloud | `exapp` | Installation réelle par HaRP, migration depuis une installation serveur, puis décision sur la mention « version de développement ». |
 
 ## Rédaction par l’IA locale

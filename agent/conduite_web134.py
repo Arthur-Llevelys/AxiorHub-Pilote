@@ -385,11 +385,11 @@ def queue_items(desk, prefix='', actor='cabinet', role='administrateur'):
 
 
 def a_regler_html(desk, prefix, role):
-    """Aujourd'hui, installation neuve sans PostgreSQL : l'administrateur voit le choix qui reste à faire."""
+    """Aujourd'hui, installation neuve sans PostgreSQL : l'administrateur voit le choix qui reste à faire (un lien dans l'en-tête, la page tient sur un écran)."""
     c = B.choix(desk) if role == 'administrateur' else {}
     if c.get('moteur') != 'postgresql' or c.get('etat') != 'a_regler':
         return ''
-    return '<p class="ax-alert" role="status">%s <a href="%s%s?vue=base">Choisir la base de la conduite des dossiers</a></p>' % (e(message('base134_a_regler')), e(prefix), PAGE)
+    return '<a class="ax-btn ghost" href="%s%s?vue=base" title="%s">Choisir la base de la conduite des dossiers</a>' % (e(prefix), PAGE, e(message('base134_a_regler'), quote=True))
 
 
 # ------------------------------------------------------------------------------------------------ rendu

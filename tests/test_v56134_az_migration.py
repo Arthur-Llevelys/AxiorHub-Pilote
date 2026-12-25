@@ -30,6 +30,9 @@ class Migration(unittest.TestCase):
                 F.programmer(b, 'D%d é' % n, 'pieces', 'inventaire', A.sha(n), {'a': [1, 'é']})
         self.cible()
 
+    def reglage_de(self, desk):
+        return self.reglage
+
     def cible(self):
         self.reglage = {'moteur': 'postgresql', 'hote': '127.0.0.1', 'port': 5432, 'base': 'essai', 'utilisateur': 'essai', 'secret': ''}
         autre = self.dossier / 'faux-serveur.sqlite3'
@@ -129,7 +132,7 @@ class Migration(unittest.TestCase):
         with B.base(voisin) as b:
             chez_lui = M.empreintes(b)
         avant = self.contenu()
-        M.basculer(voisin, self.reglage)
+        M.basculer(voisin, self.reglage_de(voisin))
         self.assertEqual(self.contenu(), avant)
         with B.base(voisin) as b:
             self.assertEqual(M.empreintes(b), chez_lui)
@@ -170,8 +173,11 @@ class Migration(unittest.TestCase):
 @unittest.skipUnless(os.environ.get('AXIORHUB_PG_ESSAI'), 'aucun serveur PostgreSQL d’essai (AXIORHUB_PG_ESSAI)')
 class MigrationPostgreSQL(Migration):
     def cible(self):
+        self.reglage = self.reglage_de(self.desk)
+
+    def reglage_de(self, desk):
         r, mdp = essai_pg()
-        self.reglage = {'moteur': 'postgresql', **B.regler(self.desk, {**r, 'port': str(r['port']), 'mot_de_passe': mdp})}
+        return {'moteur': 'postgresql', **B.regler(desk, {**r, 'port': str(r['port']), 'mot_de_passe': mdp})}      # chaque cabinet garde son mot de passe
 
 
 if __name__ == '__main__':

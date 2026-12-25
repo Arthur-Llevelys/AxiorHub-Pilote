@@ -30,6 +30,8 @@ FONCTIONS = (
     ('polytalk', 'PolyTalk (traduction en direct)', 'Lanceur installé sur le serveur, une conversation réelle traduite dans les deux sens.'),
     ('speakr', 'Speakr (Réunions)', 'Lanceur installé sur le serveur, une réunion enregistrée puis transcrite et résumée.'),
     ('fonoster', 'Adaptateur vocal Fonoster', 'Appel réel sur la ligne SIP du cabinet : décroché, message, raccroché, journal.'),
+    ('conduite', 'Conduite des dossiers (impayé commercial)', 'Un vrai impayé suivi de l’ouverture à la clôture, chaque projet relu et chaque montant confirmé par l’avocat.'),
+    ('postgresql', 'PostgreSQL pour la conduite', 'Passage de la base intégrée à PostgreSQL sur le serveur du cabinet, travail pendant quelques jours, puis essai du retour.'),
     ('exapp', 'ExApp Nextcloud', 'Installation réelle par HaRP, migration depuis une installation serveur, puis décision sur la mention « version de développement ».'),
 )
 IDS = {f[0] for f in FONCTIONS}
