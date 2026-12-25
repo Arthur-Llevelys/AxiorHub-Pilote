@@ -69,9 +69,9 @@ def _sha(b):
 
 
 class PacksLivres(unittest.TestCase):
-    def test_packs_livres_conformes_au_registre_de_routage(self):   # 5.6.132 : huit droits ouverts, nouvelles versions
+    def test_packs_livres_conformes_au_registre_de_routage(self):   # 5.6.132 : huit droits ouverts ; 5.6.134 : trames « preparer-… »
         registre = R.catalogue()
-        for code, version in {'FR': 2, 'CA-QC': 2, 'US': 2, 'DE': 3, 'ES': 3, 'GB-EAW': 3, 'BE': 2, 'CH': 2, 'CA-ON': 2, 'CA-FED': 2}.items():
+        for code, version in {'FR': 2, 'CA-QC': 2, 'US': 2, 'DE': 4, 'ES': 4, 'GB-EAW': 4, 'BE': 3, 'CH': 3, 'CA-ON': 3, 'CA-FED': 3}.items():
             res = P.charger(code)
             self.assertTrue(res['valide'] and P._complet(res), code)
             self.assertEqual(res['version'], version, code)
@@ -83,7 +83,7 @@ class PacksLivres(unittest.TestCase):
         registre = R.catalogue()
         res = P.charger('FI')
         self.assertTrue(res['valide'] and P._complet(res))
-        self.assertEqual((res['version'], registre['FI']['version']), (2, 2))
+        self.assertEqual((res['version'], registre['FI']['version']), (3, 3))   # 5.6.134
         self.assertEqual(P.empreinte_piece((P.RACINE / 'FI' / 'pack.json').read_bytes()), registre['FI']['manifest'])
         self.assertEqual({t: registre['FI']['tasks'][t]['template_file'] for t in registre['FI']['tasks']},
                          {t: 'trames/%s.txt' % t for t in ('demand', 'nda', 'amendment', 'review', 'research', 'exhibits')})

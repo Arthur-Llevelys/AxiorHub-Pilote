@@ -1,0 +1,19 @@
+# Succession · dresser l’inventaire
+
+Note interne à vérifier · CH
+
+Préciser le canton, le ressort et la langue de procédure.
+
+Dossier et objectif — {{objectif}}
+
+## Pièces à réunir
+
+Décès, liens déclarés, dispositions connues, donations, actifs, passifs et évaluations datées
+
+## Document de travail
+
+Inventaire actif et passif, personnes à confirmer et scénarios de partage sous hypothèses
+
+Pour chaque point, noter la pièce, la version, la page et la citation. Séparer faits établis, affirmations et questions ouvertes. Confirmer le fondement et les délais avant toute utilisation.
+
+{{observations}}

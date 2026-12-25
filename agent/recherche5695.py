@@ -385,17 +385,28 @@ def chercher(desk, matter, question, limite=10, acteur=None, role=None, index=No
             index.db.close()
 
 
-def _reunis(desk, index, mid, question, modele, kinds, recent, reclasseur, limite, mode, acteur, role, pieces=None):
+def _reunis(desk, index, mid, question, modele, kinds, recent, reclasseur, limite, mode, acteur, role, pieces=None, relire=False):
     """5.6.133 (RAG-04) : un seul chemin pour la recherche affichée et pour les réponses. Pièces classées comme avant ; question reformulée par
     l'IA locale quand un modèle est donné ; puis relecture des longues pièces par petites fenêtres (``passages133``)."""
-    from .passages133 import approfondir
-    from .reformule132 import reunir, variantes
+    from .decoupe132 import langue_de
+    from .passages133 import approfondir, langues
+    from .reformule132 import reunir, traductions, variantes
     autres = variantes(modele, question) if modele is not None and not recent else []
+    traduites = {}
+    if autres and hasattr(index, 'db'):   # 5.6.134 : une pièce étrangère se cherche dans sa langue
+        traduites = traductions(modele, question, sorted(set(langues(index, mid).values()) - {langue_de(question)}))
     nombre = max(CANDIDATS, limite) if reclasseur is not None or autres else limite   # sans reclasseur : exactement le classement actuel
     gardes, etat = _candidats(desk, index, mid, question, kinds, recent, reclasseur, nombre, mode=mode, acteur=acteur, role=role, pieces=pieces)
     if autres:
-        gardes = reunir(gardes, [_candidats(desk, index, mid, v, kinds, recent, None, nombre, acteur=acteur, role=role, pieces=pieces)[0] for v in autres])
-    return approfondir(index, mid, gardes, question, autres), etat
+        gardes = reunir(gardes, [_candidats(desk, index, mid, v, kinds, recent, None, nombre, acteur=acteur, role=role, pieces=pieces)[0] for v in (*autres, *traduites.values())])
+    gardes = approfondir(index, mid, gardes, question, autres, traduites)
+    if relire and modele is not None and not recent:   # 5.6.134 (J134-10) : l'IA locale met devant les passages qui répondent
+        from .relecture134 import relire as _relire134
+        rangs = _relire134(modele, question, [(str(l[2]).rsplit('/', 1)[-1], _meta132(l[8]).get('page'), l[7] if p == 'fenetre' else _extrait(l[7], _mots(question))) for l, _, p in gardes])
+        notes = [n for _, n, _ in gardes]
+        gardes = [(gardes[i][0], notes[k], gardes[i][2]) for k, i in enumerate(rangs)]
+        etat['relecture134'] = rangs != list(range(len(rangs)))
+    return gardes, etat
 
 
 def passages(desk, matter, question, limite=10, acteur=None, role=None, min_relative=None, **options):
@@ -408,7 +419,7 @@ def passages(desk, matter, question, limite=10, acteur=None, role=None, min_rela
     return chercher(desk, matter, question, limite, acteur, role, min_relative=min_relative, **options)[0]
 
 
-def classeur(desk, acteur=None, role=None, reclasseur=None, modele=None):
+def classeur(desk, acteur=None, role=None, reclasseur=None, modele=None, relire=False):
     """Classement compatible avec ``DocumentIndex.ranked_chunks`` (mêmes arguments, même retour ``([(ligne, score)], erreur)``) pour les
     appelants qui gardent leur format de sortie : droits et pièces écartées appliqués, mémoire non mêlée aux documents ; sans reclasseur,
     exactement le classement actuel. 5.6.132 : ``modele`` (IA locale de la réponse) : la question est aussi cherchée avec les mots probables
@@ -419,7 +430,7 @@ def classeur(desk, acteur=None, role=None, reclasseur=None, modele=None):
         if mid in dossiers_masques(desk, acteur, role):
             return [], ''
         question = ' '.join(str(t or '') for t in terms if t)
-        gardes, etat = _reunis(desk, index, mid, question, modele, kinds, recent, reclasseur, int(limit), None, acteur, role)
+        gardes, etat = _reunis(desk, index, mid, question, modele, kinds, recent, reclasseur, int(limit), None, acteur, role, relire=relire)
         # 5.6.133 : une fenêtre est deux fois plus courte qu'un passage : à longueur égale, chaque longue pièce peut en donner une seconde
         tete, suite = gardes[:max(1, int(limit))], gardes[max(1, int(limit)):]
         tete += [g for g in suite if g[2] == 'fenetre'][:sum(g[2] == 'fenetre' for g in tete)]

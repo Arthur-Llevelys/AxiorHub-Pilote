@@ -1025,12 +1025,21 @@ def executer(desk, declencheur='automatique', liaison=None):
             _inscriptible(dest)
             shutil.rmtree(travail, ignore_errors=True)
             _purge_parties(dest)
+            conduite = ''
+            try:                        # 5.6.134 (lot AZ) : plans tenus par PostgreSQL copiés d'abord dans le dossier de données (copie comparée)
+                from . import base134, migration134
+                migration134.copie_de_sauvegarde(desk)
+            except Stop as error:
+                conduite = 'Conduite des dossiers non copiée : ' + base134.MESSAGES.get(str(error), str(error))
             entrees, avertissements = plan(desk, cfg)
+            avertissements += [conduite] if conduite else []
             _espace(desk, cfg, dest, entrees)
             nom = 'axiorhub-%s-%s.axbk' % (datetime.now(timezone.utc).strftime('%Y%m%d-%H%M'), uuid.uuid4().hex[:12])
             partie = dest / (nom + '.part')
             kdf = {'n': meta['n'], 'r': meta['r'], 'p': meta['p'], 'sel': meta['sel']}
             ecrit = ecrire_archive(desk, partie, cle, kdf, ident, entrees, avertissements, lambda: checkpoint(desk))
+            if conduite:
+                ecrit['bases_en_echec'] = [*ecrit['bases_en_echec'], 'conduite134']
             controler(partie, cle=cle, empreinte=ecrit['sha256'])    # relecture : empreinte du fichier, blocs authentifiés, manifeste interne
             final = dest / nom
             os.replace(partie, final)

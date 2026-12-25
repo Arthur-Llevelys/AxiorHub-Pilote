@@ -38,7 +38,7 @@ MAINTAINER = 'Timo RAINIO <101706410+Arthur-Llevelys@users.noreply.github.com>'
 HOMEPAGE = 'https://github.com/Arthur-Llevelys/AxiorHub-Pilote'
 DEPENDS = ('python3 (>= 3.10)', 'python3-venv', 'python3-cryptography', 'poppler-utils', 'tesseract-ocr', 'tesseract-ocr-fra',
            'libreoffice-writer', 'minisign', 'espeak-ng', 'systemd')
-RECOMMENDS = ('apache2',)
+RECOMMENDS = ('apache2', 'postgresql', 'python3-psycopg')   # 5.6.134 (lot AZ) : base de la conduite ; sans eux, l'écran propose la base intégrée
 SCRIPTS = ('postinst', 'prerm', 'postrm')
 DESCRIPTION = ('Agent IA local pour cabinet d\'avocat : courriels, dossiers, actes et agenda',
                'AxiorHub Pilote lit la messagerie et les dossiers du cabinet, prépare brouillons, projets d\'actes, bordereaux,',
@@ -49,7 +49,7 @@ VARIANTS = {
     'poste': {'package': PACKAGE + '-poste', 'architecture': 'amd64',
               'depends': ('python3 (>= 3.10)', 'python3-waitress', 'python3-cryptography', 'python3-gi', 'gir1.2-gtk-3.0', 'gir1.2-webkit2-4.1',
                           'poppler-utils', 'tesseract-ocr', 'tesseract-ocr-fra', 'libreoffice-writer', 'espeak-ng', 'xdg-utils'),
-              'recommends': ('gir1.2-ayatanaappindicator3-0.1',),
+              'recommends': ('gir1.2-ayatanaappindicator3-0.1', 'python3-psycopg'),
               'description': ('Agent IA local pour cabinet d\'avocat, application de bureau Ubuntu',
                               'AxiorHub Pilote sur un poste de travail : fenêtre WebKitGTK, services locaux (interface sur 127.0.0.1,',
                               'worker, veille IMAP, passages périodiques), données et configuration dans le dossier personnel.',

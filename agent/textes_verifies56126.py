@@ -280,7 +280,7 @@ class Connecteur:
             return None
         from .chiffres56128 import texte_article   # 5.6.128 (P10) : texte et zones de la décision, s'ils sont fournis
         return {'id': data.get('id') or data.get('numero') or '', 'source_url': data.get('source_url') or data.get('url') or '',
-                'texte': texte_article(data), 'zones': data.get('zones') if isinstance(data.get('zones'), dict) else None}
+                'texte': texte_article(data) or str(data.get('full_text') or ''), 'zones': data.get('zones') if isinstance(data.get('zones'), dict) else None}
 
 
 def connecteur_du_cabinet(desk):

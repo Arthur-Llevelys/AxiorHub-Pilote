@@ -2,7 +2,7 @@
  "schema": 1,
  "piece": "cadrage",
  "code": "CA-ON",
- "version": 2,
+ "version": 3,
  "droit": "Raisonne en droit de l’Ontario (common law) et, s’il y a lieu, en droit fédéral canadien ; distingue l’Ontario du droit civil québécois et des autres provinces. Sources à privilégier : e-Laws, Justice Laws et décisions des cours de l’Ontario et de la Cour suprême du Canada. Rédige les actes en anglais, sauf demande contraire. Aucune transposition du droit français ni du droit québécois. Règles tirées des textes officiels, non relues par un avocat du pays : à vérifier ; l’analyse doit être validée par un avocat habilité en Ontario. Ne cite un article ou une décision que s’il figure dans les sources fournies ; signale les points incertains.",
  "natures": {
   "acte_juridique": "Acte juridique (contrat, statuts) : rédige des clauses précises et complètes, définitions et articulation comprises ; aucune clause n’est inventée hors de la demande et des sources ; signale les clauses usuelles absentes et les points à négocier, sans les trancher ; laisse un repère [À COMPLÉTER : …] pour une donnée manquante.",

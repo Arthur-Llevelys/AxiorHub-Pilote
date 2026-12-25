@@ -529,15 +529,15 @@ class Tools:
         rechercher_la_jurisprudence: bool = True,
         critique_du_jugement_ou_de_l_ordonnance: bool = False,
         fichier_du_jugement_ou_de_l_ordonnance: str = "",
-        fournisseurs: str = "openlegi,goodlegal,pappers"
+        fournisseurs: str = ""
     ) -> dict:
         """Prépare un avis contradictoire, des scénarios qualitatifs sourcés et une analyse de sensibilité. Toute jurisprudence doit être vérifiée sur une source officielle ; aucune probabilité numérique n’est admise."""
         matter=self._matter(reference_dossier)
         if isinstance(matter,dict):return matter
         providers=[x.strip().lower() for x in fournisseurs.split(",") if x.strip()]
-        if any(x not in ("openlegal","openlegi","goodlegal","pappers") for x in providers):
-            return {"error":"Fournisseurs autorisés : openlegal, openlegi, goodlegal, pappers."}
-        payload={"matter":matter,"question":question_juridique,"providers":providers,
+        if any(not re.fullmatch(r"[a-z0-9_]{2,40}",x) for x in providers):
+            return {"error":"Nom de source juridique invalide."}
+        payload={"matter":matter,"question":question_juridique,"providers":providers or "",
           "run_research":"yes" if rechercher_la_jurisprudence else "no",
           "critique_first_instance":"yes" if critique_du_jugement_ou_de_l_ordonnance else "no",
           "judgment_source":fichier_du_jugement_ou_de_l_ordonnance}
@@ -660,30 +660,30 @@ class Tools:
 
     def rechercher_la_jurisprudence_anonymisee(
         self, reference_dossier: str, question_juridique: str,
-        fournisseurs: str = "openlegal,openlegi,goodlegal,pappers", limite: int = 8
+        fournisseurs: str = "", limite: int = 8
     ) -> dict:
         """Anonymise localement la question, interroge les passerelles configurées et distingue les pistes des décisions réellement vérifiées. Aucun contenu du dossier ni nom de client n’est transmis."""
         matter=self._matter(reference_dossier)
         if isinstance(matter,dict):return matter
         providers=[x.strip().lower() for x in fournisseurs.split(",") if x.strip()]
-        if any(x not in ("openlegal","openlegi","goodlegal","pappers") for x in providers):
-            return {"error":"Fournisseurs autorisés : openlegal, openlegi, goodlegal, pappers."}
+        if any(not re.fullmatch(r"[a-z0-9_]{2,40}",x) for x in providers):
+            return {"error":"Nom de source juridique invalide."}
         return self._queued(self._call("/legal-research","POST",{
-          "matter":matter,"question":question_juridique,"providers":providers,"limit":limite,
+          "matter":matter,"question":question_juridique,"providers":providers or "","limit":limite,
         }))
 
     def preparer_une_requete_mcp_juridique_anonymisee(
         self, reference_dossier: str, question_juridique: str,
-        fournisseurs: str = "openlegal,openlegi,goodlegal,pappers"
+        fournisseurs: str = ""
     ) -> dict:
         """Anonymise localement une question avant tout appel MCP. Utiliser ensuite exclusivement anonymized_query avec le MCP ; ne jamais transmettre la question d’origine ni les documents du dossier."""
         matter=self._matter(reference_dossier)
         if isinstance(matter,dict):return matter
         providers=[x.strip().lower() for x in fournisseurs.split(",") if x.strip()]
-        if any(x not in ("openlegal","openlegi","goodlegal","pappers") for x in providers):
-            return {"error":"Fournisseurs autorisés : openlegal, openlegi, goodlegal, pappers."}
+        if any(not re.fullmatch(r"[a-z0-9_]{2,40}",x) for x in providers):
+            return {"error":"Nom de source juridique invalide."}
         return self._call("/legal-research/prepare","POST",{
-          "matter":matter,"question":question_juridique,"providers":providers,
+          "matter":matter,"question":question_juridique,"providers":providers or "",
         })
 
     def enregistrer_et_verifier_les_resultats_mcp_juridiques(
@@ -694,7 +694,7 @@ class Tools:
         checked=self._query_identifier(requete)
         if isinstance(checked,dict):return checked
         provider=str(fournisseur or "").strip().lower()
-        if provider not in ("openlegal","openlegi","goodlegal","pappers"):
+        if not re.fullmatch(r"[a-z0-9_]{2,40}",provider):
             return {"error":"Fournisseur MCP non autorisé."}
         try:results=json.loads(resultats_json or "[]")
         except ValueError:return {"error":"Le JSON des résultats MCP est invalide."}

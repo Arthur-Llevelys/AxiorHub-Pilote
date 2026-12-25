@@ -101,10 +101,28 @@ Un pack nouveau ou mis à jour se distribue en archive ZIP (pièces à la racine
    Augmenter `revision` du catalogue à chaque publication (un catalogue plus ancien est refusé par les cabinets) ; ne jamais modifier un
    fichier après sa signature.
 
-Packs intégrés au logiciel depuis la 5.6.132 : FR, CA-QC et US en v2 ; DE, ES et GB-EAW en v3 ; FI, BE, CH, CA-ON et CA-FED en v2 (empreintes
+Packs intégrés au logiciel depuis la 5.6.134 : FR, CA-QC et US en v2 ; DE, ES et GB-EAW en v4 ; FI, BE, CH, CA-ON et CA-FED en v3 (empreintes
 conformes au registre de routage). Ils restent « non relus » tant que la relecture du § 8 n'est pas faite, et l'écran le dit. Les onze autres
 (provinces et territoires du Canada hors Québec et Ontario) ne sont distribués que par le catalogue signé, une fois publiés. Les archives du
-catalogue antérieures à la 5.6.132 pour BE, CH, CA-ON, CA-FED, DE, ES, GB-EAW et FI sont à refaire et à signer de nouveau avant publication.
+catalogue antérieures à la 5.6.134 pour BE, CH, CA-ON, CA-FED, DE, ES, GB-EAW et FI sont à refaire et à signer de nouveau avant publication.
+
+**Trames de préparation (5.6.134).** Les huit packs hors France, Québec et États-Unis contiennent sept trames `trames/preparer-*.txt` (divorce,
+pension, protection des majeurs, succession, exécution mobilière, exécution immobilière, pénal), dans la langue du pays. Elles rangent les faits et
+les pièces ; elles ne citent aucun article de loi. Les règles, délais, taxes, jours fériés et trames d'avant n'ont pas changé.
+
+## 5 bis. Les sept cartes « Produire » par droit (5.6.134)
+
+Divorce, pension alimentaire, protection d'un majeur, succession, saisie de meubles, saisie immobilière et affaire pénale : une carte par sujet dans
+`agent/produire56120.py`, avec le même identifiant dans tous les pays. À l'ouverture, `agent/cartes134.py` prend la trame du droit du dossier.
+
+- `cartes134_textes.py` : questions, rubriques, pièces à réunir et points à vérifier, par langue (français, anglais, allemand, espagnol, finnois).
+- `cartes134_droits.py` : par carte et par droit, la règle citée dans le document, son adresse officielle, ce qui reste à vérifier et les délais.
+  Une référence n'y entre que si elle a été lue à la source ou figure déjà dans le dépôt ; sinon elle porte « [à vérifier] » et reste à l'écran.
+- Les délais ne sont jamais recopiés : `delais` contient des renvois (`BE/appel`, `CPC:…`, `LIM:…`, `QC:…`) vers les modules de délais. Un renvoi
+  vers une règle qui n'existe plus n'affiche rien. Sans délai enregistré, la carte le dit.
+- Une carte sans contenu pour un droit est refusée avec une explication (droit fédéral canadien pour la protection d'un majeur et la succession ;
+  États-Unis, dont le pénal a son propre atelier dans l'onglet Procès ; autres provinces). Le droit français ne remplace jamais un autre droit.
+- Le document est propre : aucune note interne. Un crochet resté à compléter est signalé à l'écran et le document n'est pas dit prêt.
 
 ## 6. Adaptation par le cabinet
 

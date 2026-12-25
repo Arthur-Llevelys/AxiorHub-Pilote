@@ -1,0 +1,19 @@
+# Strafsachen · Beweismittel vergleichen
+
+Interne Notiz zur Prüfung · DE
+
+Bundesland, Gericht und Verfahrensart prüfen.
+
+Akte und Ziel — {{objectif}}
+
+## Benötigte Unterlagen
+
+Verzeichnis, Protokolle, Aussagen, Aufnahmen und Übergabelisten
+
+## Arbeitsunterlage
+
+Zeitleiste mit Quellen, Widersprüche je Person, fehlende Unterlagen und Fragen für die Verhandlung
+
+Zu jedem Punkt Quelle, Version, Seite und Zitat angeben. Belegte Tatsachen, Behauptungen und offene Fragen trennen. Rechtsgrundlage und Fristen vor Verwendung prüfen.
+
+{{observations}}

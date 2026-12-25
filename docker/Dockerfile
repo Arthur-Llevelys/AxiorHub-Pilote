@@ -7,6 +7,7 @@ LABEL org.opencontainers.image.title="AxiorHub Pilote" \
 RUN apt-get update && apt-get install -y --no-install-recommends poppler-utils tesseract-ocr tesseract-ocr-fra libreoffice-writer curl tini minisign espeak-ng tzdata && rm -rf /var/lib/apt/lists/*
 RUN pip install --no-cache-dir waitress==3.0.2 cryptography==44.0.0 piper-tts==1.9.0 onnxruntime==1.32.0 numpy==2.5.5 flatbuffers==25.12.19 packaging==26.4 protobuf==7.36.2 pathvalidate==3.3.1   # 5.6.118 (lot N2) : moteur des voix Piper
 RUN pip install --no-cache-dir markitdown==0.1.10 magika==1.0.3 click==8.5.1 beautifulsoup4==4.15.0 soupsieve==4.1.4 typing-extensions==4.16.0 markdownify==1.2.4 defusedxml==0.7.1 charset-normalizer==3.5.3 requests==2.34.2 idna==3.21 urllib3==2.8.0 certifi==2026.11.20 mammoth==1.13.1 cobble==0.1.4 lxml==6.2.1 python-pptx==1.0.2 xlsxwriter==3.3.5 olefile==0.47   # 5.6.118 (lot P2) : MarkItDown (extras docx, pptx, outlook) pour les archives ZIP
+RUN pip install --no-cache-dir psycopg==3.3.11 psycopg-binary==3.3.11   # 5.6.134 (lot AZ) : pilote PostgreSQL de la conduite des dossiers
 # 5.6.118 (lot P1) : Pandoc 3.14 (GPL-2.0-or-later, programme distinct) depuis la publication officielle du 2026-11-12, empreinte sha256
 # contrôlée (relevée par l'API GitHub le 2026-12-06) ; seul le programme est gardé (aucun lien symbolique ni autre fichier de l'archive)
 ARG TARGETARCH

@@ -1,0 +1,19 @@
+# Erbschaft · Nachlass erfassen
+
+Interne Notiz zur Prüfung · DE
+
+Bundesland, Gericht und Verfahrensart prüfen.
+
+Akte und Ziel — {{objectif}}
+
+## Benötigte Unterlagen
+
+Sterbenachweis, angegebene Beziehungen, Verfügungen, Schenkungen, Vermögen, Schulden und datierte Bewertungen
+
+## Arbeitsunterlage
+
+Nachlassverzeichnis, zu prüfende Personen und Verteilungsszenarien mit Annahmen
+
+Zu jedem Punkt Quelle, Version, Seite und Zitat angeben. Belegte Tatsachen, Behauptungen und offene Fragen trennen. Rechtsgrundlage und Fristen vor Verwendung prüfen.
+
+{{observations}}

@@ -501,6 +501,9 @@ def allowed(role, method, path, action=''):
     if api.startswith('m56122/controle/'):   # 5.6.122 (HV7) : vérifier avant remise (trois rôles, POST)
         from .controle_envoi56122 import allowed as allowed56122ce
         return allowed56122ce(role, method, api)
+    if api.startswith('m56134/conduite/'):   # 5.6.134 (lot AZ) : conduite des dossiers (préparer et organiser : trois rôles ; décider : avocat et administrateur ; base : administrateur)
+        from .conduite_web134 import allowed as allowed134az
+        return allowed134az(role, method, api)
     if api.startswith('m56122/reprise/'):   # 5.6.122 (HV2) : reprise après une nouvelle pièce (trois rôles ; vue en GET, le reste en POST)
         from .reprise56122 import allowed as allowed56122rp
         return allowed56122rp(role, method, api)
@@ -586,6 +589,9 @@ def allowed(role, method, path, action=''):
     if api.startswith('m56127/fiche-condensee/'):   # 5.6.127 (lot FC) : corrections de la fiche condensée (administrateur, avocat ; dossier relu par le service)
         from .fiche_condensee56127 import allowed as allowed56127fc
         return allowed56127fc(role, method, api)
+    if api.startswith('m56134/intelligence/'):   # 5.6.134 (J134-14) : mode de travail de l'IA (administrateur)
+        from .intelligence134 import allowed as allowed134i
+        return allowed134i(role, method, api)
     if api.startswith('m56127/repartiteur/'):   # 5.6.127 (lot RP) : « Ce que fait l'IA » (lecture : administrateur, avocat, assistant ; réglages : administrateur)
         from .repartiteur56127 import allowed as allowed56127rp
         return allowed56127rp(role, method, api)

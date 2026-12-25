@@ -1,0 +1,19 @@
+# Edunvalvonta ja henkilön suoja
+
+Sisäinen muistio tarkistettavaksi · FI
+
+Tarkista toimivaltainen viranomainen, alue ja käsittelykieli.
+
+Asia ja tavoite — {{objectif}}
+
+## Kerättävät asiakirjat
+
+Asianomainen, ilmaistut tarpeet, päätökset, toimivaltuudet, luettelo ja tilit
+
+## Työasiakirja
+
+Toimivaltuudet ja rajat, tarkistettavat toimet ja erillään pidettävät arkaluonteiset asiakirjat
+
+Merkitse jokaisen kohdan lähde, versio, sivu ja lainaus. Erota todennetut tiedot, väitteet ja avoimet kysymykset. Tarkista oikeusperusta ja määräajat ennen käyttöä.
+
+{{observations}}

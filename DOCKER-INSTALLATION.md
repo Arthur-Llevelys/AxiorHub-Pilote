@@ -60,6 +60,21 @@ sudo certbot --nginx -d agent.votre-cabinet.fr
 Sauvegardez `data/` chiffré : il contient la configuration, les secrets, les bases et les comptes. Ne publiez jamais
 `.env`, `data/`, les bases SQLite ni les secrets.
 
+### Base de la conduite des dossiers (5.6.134)
+
+Une installation neuve démarre un service PostgreSQL (`conduite-db`, profil `conduite` de `.env`) : aucun port publié, mot de passe engendré au
+premier démarrage. Il ne reçoit que les plans des dossiers et les projets préparés ; tout le reste demeure dans `data/`. Une installation
+existante garde la base intégrée. Pour en changer, ajoutez à `.env` les trois lignes `AXIORHUB_CONDUITE_PG_HOTE`, `AXIORHUB_CONDUITE_PG_SECRET` et
+`COMPOSE_PROFILES` de `.env.example`, relancez `docker compose up -d`, puis passez à PostgreSQL dans *Paramètres › Base de la conduite*.
+
+La sauvegarde automatique d'AxiorHub copie d'abord cette base dans `data/`. Si vous copiez `data/` vous-même, lancez avant :
+
+```bash
+docker compose exec -T axiorhub python3 -m agent.migration134 copie /data/config.json
+```
+
+Après une restauration : `docker compose exec -T axiorhub python3 -m agent.migration134 reprendre /data/config.json`.
+
 Avant de publier une image, figez l'image de base par digest et produisez un SBOM de l'image construite. Le fichier
 `SBOM.cdx.json` livré décrit les dépendances directes déclarées ; il ne remplace pas le scan des paquets transitifs.
 

@@ -36,7 +36,7 @@ class Matrice(unittest.TestCase):
 
     def test_K1_six_systemes_distincts_et_ambigus_refuses(self):
         self.assertEqual(D.PRIORITAIRES, ('FR', 'UK-EAW', 'DE', 'ES', 'CA-QC', 'CA-ON'))
-        self.assertEqual({D.migrer(t['droit']) for t in lib.BUILTIN.values()}, set(D.PRIORITAIRES) | {'CA-FED'})   # 5.6.126 (lot MI) : actes fédéraux canadiens
+        self.assertEqual({D.migrer(t['droit']) for t in lib.BUILTIN.values()}, set(D.PRIORITAIRES) | {'CA-FED', 'BE', 'CH', 'FI'})   # 5.6.126 (lot MI) : actes fédéraux canadiens ; 5.6.134 : sept cartes par droit
         for code in ('UK', 'GB', 'CA', 'EN', 'uk', ''):
             with self.assertRaisesRegex(Stop, 'systeme_juridique_a_preciser'):
                 D.systeme_requis(code)

@@ -3320,6 +3320,66 @@
           "value": "dépendance de pyHanko (5.6.121, lot SG) : postes Windows et macOS"
         }
       ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/psycopg@3.3.11",
+      "name": "psycopg",
+      "version": "3.3.11",
+      "purl": "pkg:pypi/psycopg@3.3.11",
+      "licenses": [
+        {
+          "license": {
+            "id": "LGPL-3.0-only"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "pilote PostgreSQL de la conduite des dossiers (5.6.134, lot AZ), import tardif"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/psycopg-binary@3.3.11",
+      "name": "psycopg-binary",
+      "version": "3.3.11",
+      "purl": "pkg:pypi/psycopg-binary@3.3.11",
+      "licenses": [
+        {
+          "license": {
+            "id": "LGPL-3.0-only"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "pilote PostgreSQL de la conduite des dossiers (5.6.134, lot AZ), import tardif"
+        }
+      ]
+    },
+    {
+      "type": "container",
+      "bom-ref": "pkg:docker/library/postgres@17-alpine",
+      "name": "postgres",
+      "version": "17-alpine",
+      "purl": "pkg:docker/library/postgres@17-alpine",
+      "licenses": [
+        {
+          "license": {
+            "id": "PostgreSQL"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "base de la conduite des dossiers (5.6.134, lot AZ), service séparé du serveur"
+        }
+      ]
     }
   ],
   "dependencies": [

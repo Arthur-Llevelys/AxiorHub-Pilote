@@ -90,6 +90,7 @@ JOBS |= {'edit_personal_event','edit_personal_task'}
 JOBS |= {'routine520','docrequest520','deck530_sync','style550_scan','maildraft5613','task5614'}
 JOBS |= {'office_analysis5684','cession5684_run'}   # 5.6.84
 JOBS |= {'vue_scindee56122'}   # 5.6.122 (lot RW2) : instruction de la vue scindée (voie « modèle »)
+JOBS |= {'conduite134','conduite134_ia'}   # 5.6.134 (lot AZ) : conduite des dossiers (sans IA ; rédaction)
 JOBS |= {'travail133'}   # 5.6.133 (lot HV) : travail complet demandé dans la discussion d'un dossier
 JOBS |= {'modeles56122_dossier'}   # 5.6.122 (lot MT6) : import des nouveaux modèles du dossier du cabinet
 JOBS |= {'document568_run','document568_scan','document568_compile'}
@@ -100,6 +101,7 @@ USER_JOBS = {'office_analysis5684','vue_scindee56122','cession5684_run','prepare
              'mark_handled','analyze_strategy','build_matrix','draft_act','monitor_matter',
              'ack_signal','snooze_signal','resolve_signal','build_daily_dashboard'}
 USER_JOBS |= {'travail133'}
+USER_JOBS |= {'conduite134','conduite134_ia'}   # 5.6.134 (lot AZ)
 USER_JOBS |= {'modeles56122_dossier'}   # 5.6.122 (lot MT6) : « Importer maintenant »
 USER_JOBS |= {'organize_cabinet','classify_portfolio','reconcile_inbox','set_matter_state','confirm_matter','reject_group'}
 USER_JOBS |= {'propose_work_plan','sync_caldav_tasks','apply_work_plan','update_work_task','edit_work_task','schedule_work_task',
@@ -178,6 +180,8 @@ JOBS |= {'legi56126_telecharger'}   # 5.6.126 (lot BK) : copie locale des codes 
 USER_JOBS |= {'legi56126_telecharger'}
 JOBS |= {'jurisprudence56128_telecharger'}   # 5.6.128 (P5) : décisions et conventions collectives hors ligne (DILA), lancées par l'administrateur
 USER_JOBS |= {'jurisprudence56128_telecharger'}
+JOBS |= {'essai_connecteur134'}   # 5.6.134 (J134-09) : l'IA choisie sait-elle se servir de cette source ? (aucune donnée de client)
+USER_JOBS |= {'essai_connecteur134'}
 JOBS |= {'textes_cites56126_noter'}   # 5.6.126 (lot AT) : articles cités d'un acte validé, mémorisés avec leur version
 JOBS |= {'revue_nuit56126'}   # 5.6.126 (lot RN) : revue nocturne des dossiers (constats sans IA ; préparations confiées, rien n'est envoyé)
 JOBS |= {'revue56117_remplir'}
@@ -517,6 +521,7 @@ class Desk:
 
     def _prepare(self):
         self.db.execute('PRAGMA journal_mode=WAL')
+        neuve134 = not self.db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='settings'").fetchone()   # 5.6.134 (lot AZ) : installation neuve ou existante
         self.db.executescript('''
         CREATE TABLE IF NOT EXISTS jobs(id INTEGER PRIMARY KEY, kind TEXT, args TEXT,
             status TEXT, created TEXT, finished TEXT, result TEXT);
@@ -551,6 +556,7 @@ class Desk:
         CREATE INDEX IF NOT EXISTS work_items_state ON work_items(state,updated);
         CREATE INDEX IF NOT EXISTS assistant_messages_thread ON assistant_messages(thread_id,id);
         ''')
+        from .base134 import installer as base134_installer; base134_installer(self, neuve134)   # 5.6.134 (lot AZ) : choix initial de la base de la conduite, écrit une fois
         self.db.execute('CREATE INDEX IF NOT EXISTS jobs_kind_finished5662 ON jobs(kind,finished)')   # 5.6.62 : cadence (repos)
         columns={row[1] for row in self.db.execute('PRAGMA table_info(jobs)')}
         if 'priority' not in columns:
@@ -749,6 +755,7 @@ class Desk:
         from .classement56117 import ensure_schema as ensure_classement56117_schema; ensure_classement56117_schema(self)   # 5.6.117 (lot G) : classements automatiques des courriels (lots, courriels, sous-dossiers créés) annulables 7 jours
         from .situation56120 import ensure_schema as ensure_situation56120_schema; ensure_situation56120_schema(self)   # 5.6.120 (lot AB) : relais, délégations à un confrère, journal ; note l'emplacement du registre des dossiers relu par le contrôle des accès d'un confrère
         from . import releve56121, masquer56121; releve56121.ensure_schema(self); masquer56121.ensure_schema(self)   # 5.6.121 (lots PS et MP) : relevé « ce qui part » (aucune purge) ; tables de correspondance chiffrées de « Masquer une pièce »
+        from .passerelle134 import installer as passerelle134_installer; passerelle134_installer(self)   # 5.6.134 (lot AZ) : relais des événements vers la conduite des dossiers
         from .pseudo540 import ensure_schema as ensure_pseudo56109_schema   # 5.6.109 (lot P, P02) : révision durable du registre des identités ; en dernier : déclencheurs sur tous les registres déjà créés
         ensure_pseudo56109_schema(self)
 
@@ -1296,6 +1303,9 @@ class Desk:
         if kind=='jurisprudence56128_telecharger':   # 5.6.128 (P5)
             from .jurisprudence56128 import job as _jurisprudence
             return _jurisprudence(self,args)
+        if kind=='essai_connecteur134':   # 5.6.134 (J134-09)
+            from .niveaux134 import job as _essai134
+            return _essai134(self,args)
         if kind=='textes_cites56126_noter':   # 5.6.126 (lot AT)
             from .textes_cites56126 import job as _textes_cites
             return _textes_cites(self,args)
@@ -1507,6 +1517,9 @@ class Desk:
         if kind=='assistant_answer':
             from .integration import answer_question
             return answer_question(self,args)
+        if kind in ('conduite134','conduite134_ia'):   # 5.6.134 (lot AZ)
+            from . import execution134
+            return execution134.executer(self,args) if kind=='conduite134' else execution134.executer_ia(self,args)
         if kind=='travail133':   # 5.6.133 (lot HV)
             from .approfondi133 import executer as travail_complet_executer
             return travail_complet_executer(self,args)
@@ -2270,6 +2283,11 @@ def worker(c,worker_id='1'):
                             from .maj5661 import auto_tick as _maj_auto, check as _maj_check
                             _maj_check(desk)
                             _maj_auto(desk)   # mode « automatique la nuit », si l'administrateur l'a choisi
+                        except Exception:   # noqa: BLE001 — jamais bloquant pour la file
+                            pass
+                        try:   # 5.6.134 (lot AZ) : conduite des dossiers (événements reçus, étapes à préparer)
+                            from .execution134 import tick as _conduite134
+                            _conduite134(desk)
                         except Exception:   # noqa: BLE001 — jamais bloquant pour la file
                             pass
                         try:   # 5.6.121 (lot OW5) : veille des versions d'Open WebUI (au plus une lecture par semaine, jamais une installation)

@@ -132,6 +132,14 @@ if _iu118.find_spec('pyhanko') and _iu118.find_spec('pyhanko_certvalidator'):
 if _iu118.find_spec('pywinauto') and _iu118.find_spec('comtypes'):
     hidden += collect_submodules('pywinauto') + collect_submodules('comtypes') + ['win32api', 'win32con', 'win32gui', 'win32process', 'pythoncom', 'pywintypes', 'six']
 hidden += ['tkinter', 'tkinter.ttk']
+# 5.6.134 (lot AZ) : pilote PostgreSQL de la conduite des dossiers (psycopg 3 et sa bibliothèque libpq) ; import tardif, donc à nommer ici
+if _iu118.find_spec('psycopg') and _iu118.find_spec('psycopg_binary'):
+    hidden += collect_submodules('psycopg') + collect_submodules('psycopg_binary')
+    datas += collect_data_files('psycopg')
+    binaries += collect_dynamic_libs('psycopg_binary')
+    if sys.platform == 'win32':
+        from PyInstaller.utils.hooks import collect_delvewheel_libs_directory
+        datas, binaries = collect_delvewheel_libs_directory('psycopg_binary', datas=datas, binaries=binaries)
 a = Analysis([{entry!r}], pathex=[{root!r}], datas=datas, binaries=binaries, hiddenimports=hidden, excludes=_exclus118, noarchive=False)
 pyz = PYZ(a.pure)
 options = [('X utf8=1', None, 'OPTION')]
@@ -295,6 +303,12 @@ def moteurs_absents():
     return [n for n in ('piper_tts', 'onnxruntime') if importlib.util.find_spec(n) is None]
 
 
+def pilote_postgresql_absent():
+    """5.6.134 (lot AZ) : pilote PostgreSQL absent de l'environnement de construction : l'installateur serait livré sans la base prévue par défaut."""
+    import importlib.util
+    return [n for n in ('psycopg', 'psycopg_binary') if importlib.util.find_spec(n) is None]
+
+
 HORODATAGE_DEFAUT = 'http://timestamp.digicert.com'
 HORODATAGE_MICROSOFT = 'http://timestamp.acs.microsoft.com'
 PAR_LOT = 40   # fichiers par appel de signtool (ligne de commande de Windows limitée)
@@ -365,6 +379,10 @@ def main(argv=None):
     if manque and os.environ.get('AXIORHUB_SANS_PIPER') != '1':   # 5.6.123 : jamais plus d'installateur sans le moteur des voix Piper
         raise SystemExit('Moteur des voix absent de l’environnement de construction : %s. Installez scripts\\windows-requirements.txt '
                          '(pip install -r) ; AXIORHUB_SANS_PIPER=1 pour construire sciemment sans Piper.' % ', '.join(manque))
+    manque = pilote_postgresql_absent()
+    if manque and os.environ.get('AXIORHUB_SANS_POSTGRESQL') != '1':
+        raise SystemExit('Pilote PostgreSQL absent de l’environnement de construction : %s. Installez scripts\\windows-requirements.txt '
+                         '(pip install -r) ; AXIORHUB_SANS_POSTGRESQL=1 pour construire sciemment sans lui.' % ', '.join(manque))
     out = Path(argv[0]).resolve()
     out.mkdir(parents=True, exist_ok=True)
     ver = version()

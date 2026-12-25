@@ -104,7 +104,7 @@ MESSAGES = {'introuvable': 'Questionnaire introuvable.', 'route_inconnue': 'Rout
             'questionnaire_invalide': 'Questionnaire refusé.', 'dossier_requis': 'Choisissez un dossier.', 'modele_retire': 'Ce modèle est retiré.',
             'trop_de_reponses': 'Trop de réponses en une fois.', 'correction_trop_longue': 'Correction trop longue (20 000 caractères au plus).',
             'question_refusee': 'Question refusée : elle demande une donnée secrète ou n’est pas bornée.', 'entree_invalide': 'Demande invalide.',
-            'mission_absente': 'Mission introuvable.', 'commentaire_version_requis': 'Indiquez un commentaire de version.'}
+            'mission_absente': 'Mission introuvable.', 'carte_sans_contenu': 'Aucun document créé.', 'commentaire_version_requis': 'Indiquez un commentaire de version.'}
 STATUTS_HTTP = {'introuvable': '404 Not Found', 'route_inconnue': '404 Not Found', 'mission_absente': '404 Not Found', 'role_insuffisant': '403 Forbidden',
                 'version_en_conflit': '409 Conflict', 'cle_idempotence_deja_utilisee': '409 Conflict', 'controle_indisponible': '503 Service Unavailable'}
 ERREURS_VALEUR = {'booleen_attendu': 'oui ou non attendu', 'texte_attendu': 'texte attendu',
@@ -177,7 +177,7 @@ def message_valeur(champ, code):
 
 SYMBOLES = {'EUR': '€', 'GBP': '£'}
 MOIS = {'en': ('January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December')}
-OUI_NON = {'fr': ('oui', 'non'), 'de': ('ja', 'nein'), 'es': ('sí', 'no'), 'en': ('yes', 'no')}
+OUI_NON = {'fr': ('oui', 'non'), 'de': ('ja', 'nein'), 'es': ('sí', 'no'), 'en': ('yes', 'no'), 'fi': ('kyllä', 'ei')}
 
 
 def affichage(champ, valeur, langue='fr'):
@@ -198,7 +198,7 @@ def affichage(champ, valeur, langue='fr'):
         d = date.fromisoformat(str(valeur))
         if langue == 'en':
             return '%d %s %d' % (d.day, MOIS['en'][d.month - 1], d.year)
-        return d.strftime('%d.%m.%Y' if langue == 'de' else '%d/%m/%Y')
+        return d.strftime('%d.%m.%Y' if langue in ('de', 'fi') else '%d/%m/%Y')
     return str(valeur)
 
 
@@ -393,7 +393,7 @@ _FORMULE = re.compile(r'modalit|mode|calcul|formule|determination|berechnung|cal
 
 def _devise(droit):
     droit = str(droit or '').upper()
-    return 'GBP' if droit.startswith(('UK', 'EN')) else 'CAD' if droit.startswith(('CA', 'QC', 'ON')) else 'EUR'
+    return 'GBP' if droit.startswith(('UK', 'EN')) else 'CHF' if droit == 'CH' else 'CAD' if droit.startswith(('CA', 'QC', 'ON')) else 'EUR'
 
 
 def _groupe(cle):
@@ -472,8 +472,8 @@ def specification(t):
         return None
     ident = str(t.get('id') or '')
     if ident not in QUESTIONS:   # 5.6.126 (lot MI) : questionnaires des actes canadiens, québécois, allemands et espagnols
-        from . import actes56126_ca, actes56126_de, actes56126_es
-        for m in (actes56126_ca, actes56126_de, actes56126_es):
+        from . import actes56126_ca, actes56126_de, actes56126_es, cartes134   # 5.6.134 : cartes par droit
+        for m in (actes56126_ca, actes56126_de, actes56126_es, cartes134):
             if ident in m.QUESTIONS:
                 return m.QUESTIONS[ident]
     return QUESTIONS.get(ident)
@@ -502,6 +502,13 @@ def _enrichir(t, champs):
         for k, v in ((spec.get('precisions') or {}).get(c['id']) or {}).items():
             if k in ('type', 'options', 'actif_si', 'multiligne', 'longueur_max') and c['groupe'] != 'redaction':
                 c[k] = list(v) if k == 'options' else (dict(v) if k == 'actif_si' else v)
+        if c['id'] in (spec.get('questions_directes') or {}):   # 5.6.134 : une vraie question oui ou non, posée avant celle qu'elle ouvre
+            c['groupe'] = spec['questions_directes'][c['id']]
+            c['libelle'] = c['libelle'].removeprefix('Clause : ')
+            c.pop('defaut_redaction', None)
+        if 'confirmer' in spec:   # 5.6.134 : seules les données citées ici bloquent la signature et se confirment
+            c['bloquant_signature'] = c['id'] in spec['confirmer']
+            c['confirmation_requise'] = c['id'] in spec['confirmer'] and c['groupe'] == 'parties'
         if c['id'] in (spec.get('parties') or ()) and c['groupe'] == 'parties':   # partie d'une trame en langue étrangère : comme en français
             c['bloquant_signature'] = c['confirmation_requise'] = True
             if c['type'] == 'texte' and not c.get('multiligne'):
@@ -785,7 +792,9 @@ def assembler(instantane, schema, plan, corrections=None, redactions=None):
             titre = libelles.get(s['attente_clause'], s['attente_clause'])
         elif s['titre_brut']:
             n += 1
-            titre = ARTICLE[langue] % (n, _remplir(s['titre_brut'], valeurs, libelles, manque))
+            titre = _remplir(s['titre_brut'], valeurs, libelles, manque)
+            if instantane.get('document') != 'propre':   # 5.6.134 : un écrit a des rubriques, pas des articles
+                titre = ARTICLE[langue] % (n, titre)
         lignes = []
         for brute in s['lignes']:
             remplie = _remplir(brute, valeurs, libelles, manque)
@@ -874,7 +883,8 @@ def _instantane(t, ligne_version):
             # 5.6.111 (lot K, F08) : contrôle serveur et rédaction ciblée — clauses incompatibles déclarées, version affichée du modèle effectif
             # (Word du cabinet compris), rédaction par l'IA réservée aux sections qui portent une mention à compléter quand la trame le prévoit
             'incompatibilites': [list(p)[:2] for p in t.get('incompatibilites') or []], 'version_vue': view_token(t),
-            'ia_mentions': bool(spec.get('ia_mentions'))}
+            'ia_mentions': bool(spec.get('ia_mentions')),
+            **({'document': t['document']} if t.get('document') else {})}   # 5.6.134 : document propre (aucune mention interne)
 
 
 def _societe(desk, cid, masques):
@@ -902,7 +912,8 @@ def creer(desk, data, owner, role):
     masques = _masques(desk, owner, role)
     if not mid or mid in masques or not any(str(m['id']) == mid for m in load_matters(desk.c)):
         raise Stop('dossier_requis')
-    t = lib.template(desk, data.get('modele'))
+    from .cartes134 import resoudre as resoudre134
+    t = lib.template(desk, resoudre134(desk, data.get('modele'), mid))   # 5.6.134 : la carte prend la trame du droit du dossier
     ligne = modeles5684.selectionner(desk, t['id'])
     schema = questionnaire_de(t, ligne)
     societe = _societe(desk, str(data.get('societe') or ''), masques)
@@ -933,7 +944,8 @@ def ouvrir(desk, data, owner, role):
     masques = _masques(desk, owner, role)
     if not mid or mid in masques or not any(str(m['id']) == mid for m in load_matters(desk.c)):
         raise Stop('dossier_requis')
-    t = lib.template(desk, data.get('modele'))
+    from .cartes134 import resoudre as resoudre134
+    t = lib.template(desk, resoudre134(desk, data.get('modele'), mid))   # 5.6.134 : la carte prend la trame du droit du dossier
     ligne = modeles5684.selectionner(desk, t['id'])
     deja = desk.db.execute('SELECT id, revision FROM questionnaires56108 WHERE matter=? AND modele=? AND owner=? AND modele_version=? '
                            'ORDER BY updated DESC LIMIT 1', (mid, t['id'], str(owner), int(ligne['version']))).fetchone()
@@ -1318,6 +1330,10 @@ def controles(desk, q, schema, instantane, plan, apercu):
         out.append({'code': 'modele_plus_recent', 'bloquant': False,
                     'message': 'Une version plus récente du modèle existe (version %d) : ce questionnaire reste sur la version %d, celle de son ouverture.' % (
                         int(courant['version']), int(q.get('modele_version') or 0))})
+    from .cartes134 import controle_crochets
+    reste = controle_crochets(instantane, apercu)   # 5.6.134 : crochets restés dans un document propre
+    if reste:
+        out.append(reste)
     if courant and courant.get('state') == 'withdrawn':
         out.append({'code': 'modele_retire', 'bloquant': True, 'message': 'Le modèle a été retiré depuis l’ouverture de ce questionnaire.'})
     return out
@@ -1603,7 +1619,7 @@ def _sources_mission(desk, q, row, modele):
     return ctx, sources, limites
 
 
-MENTION = re.compile(r'\[(?:À COMPLÉTER|ZU ERGÄNZEN|A COMPLETAR|TO BE COMPLETED)\b')
+MENTION = re.compile(r'\[(?:À COMPLÉTER|ZU ERGÄNZEN|A COMPLETAR|TO BE COMPLETED|TÄYDENNETTÄVÄ)\b')
 MAX_PASSAGES = 12
 
 
@@ -1896,7 +1912,7 @@ def _document(desk, q, v):
                 ecarts.append('modèle Word du cabinet inutilisable (%s) : brouillon standard' % str(ex).split(':')[0])
             else:
                 return eff['docx'], 'word', ecarts + controler_docx(eff['docx'], None)
-    docx = lib.build_docx(v['apercu']['paras'], v['apercu']['langue'], systeme=instantane.get('droit', ''))
+    docx = lib.build_docx(v['apercu']['paras'], v['apercu']['langue'], notice=instantane.get('document') != 'propre', systeme=instantane.get('droit', ''))
     return docx, 'texte', ecarts + controler_docx(docx, v['apercu']['paras'])
 
 
@@ -2221,11 +2237,13 @@ def page_html(desk, prefix, args):
     if v['mission']:
         mission = '<p class="ax-muted">Mission liée : la rédaction par l’IA suit ce questionnaire ; ses questions apparaissent aussi dans le volet de l’assistant.</p>'
     word = '<p class="q108-alerte" role="note">Modèle Word du cabinet : l’aperçu par sections suit la trame texte ; le document Word du cabinet se prépare depuis la fiche du modèle.</p>' if v['instantane'].get('word') else ''
-    signature = ('<p class="q108-pret">Toutes les données bloquantes sont confirmées.</p>' if v['apercu']['pret_signature'] else
+    signature = ('<p class="q108-pret">Toutes les données bloquantes sont confirmées.</p>' if v['apercu']['pret_signature'] and not any(x['code'] == 'crochets' for x in v['controles']) else
                  '<p class="q108-alerte" role="status">Brouillon partiel : non prêt pour signature.</p>')
     if v['controles']:   # 5.6.111 (lot K, F08) : contrôle serveur avant « prêt » (raisons lisibles ; aucune validation juridique)
         signature += ('<div class="q111-controles"><p><strong>Contrôle avant « prêt » : %d point(s)</strong></p><ul>%s</ul></div>' % (
             len(v['controles']), ''.join('<li%s>%s</li>' % (' class="q111-bloquant"' if x['bloquant'] else '', e(x['message'])) for x in v['controles'])))
+    from .cartes134 import panneau_html
+    mission += panneau_html(desk, q['modele'])   # 5.6.134 : pièces, points à vérifier et délais, à l'écran seulement
     return ('<div class="q108" data-q108 data-id="%s" data-revision="%d"><p><a href="%s">← Modèle %s</a></p>'
             '<header class="ax-card q108-tete"><h2>Informations pour préparer l’acte</h2><p>%s · dossier <strong>%s</strong> · version %d du modèle · %s, document en %s</p>'
             '<p class="q108-resume"><strong>%d</strong> question(s) utile(s) restante(s).</p>%s%s</header>'

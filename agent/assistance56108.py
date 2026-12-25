@@ -300,7 +300,7 @@ def _arguments(desk, form, url, m, args):
              '<textarea id="as108-question" name="question" required maxlength="8000" rows="6" '
              'placeholder="Ex. : la clause pénale est-elle réductible ? Position du client : …"></textarea>'
              '<p class="as108-aide">Précisez la position du client et l’écrit concerné : l’avis distingue arguments, preuves, sources et réserves.</p>'
-             '<input type="hidden" name="providers" value="openlegi,goodlegal,pappers"><input type="hidden" name="run_research" value="yes">'
+             '<input type="hidden" name="providers" value=""><input type="hidden" name="run_research" value="yes">'
              '<label for="as108-critique">Examiner aussi une décision de première instance ?</label>'
              '<select id="as108-critique" name="critique_first_instance"><option value="no">Non</option><option value="yes">Oui</option></select>')
     if choix:

@@ -105,9 +105,38 @@ def _install_dependencies():
       'libreoffice-writer','minisign','python3-cryptography','espeak-ng'],check=True)
 
 
+BASE_CONDUITE = 'axiorhub_conduite'
+
+
+def preparer_postgresql(config_dir=CONFIG_DIR, uid=0, gid=0, installer_paquets=False, executer=subprocess.run, prise='/var/run/postgresql'):
+    """5.6.134 (lot AZ) : PostgreSQL de la conduite des dossiers, sur ce serveur et par sa prise locale (aucun mot de passe : le système reconnaît
+    le compte de service). Installation neuve seulement. Jamais bloquant : en cas d'échec, l'écran « Base de la conduite » le dit et propose
+    de continuer sur la base intégrée. Rend (fait, message)."""
+    if installer_paquets and executer(['apt-get','install','-y','--no-install-recommends','postgresql','python3-psycopg'],check=False).returncode:
+        return False,'PostgreSQL non installé.'
+    if shutil.which('psql') is None or not Path(prise).is_dir():
+        return False,'PostgreSQL absent de ce serveur.'
+
+    def postgres(*commande):
+        return executer(['runuser','-u','postgres','--',*commande],check=False,capture_output=True,text=True,cwd='/')
+    try:
+        role=postgres('psql','-tAc',"SELECT 1 FROM pg_roles WHERE rolname='%s'"%SERVICE_USER)
+        if role.returncode: return False,'PostgreSQL ne répond pas.'
+        if role.stdout.strip()!='1' and postgres('createuser','--no-superuser','--no-createdb','--no-createrole',SERVICE_USER).returncode:
+            return False,'Compte PostgreSQL non créé.'
+        base=postgres('psql','-tAc',"SELECT 1 FROM pg_database WHERE datname='%s'"%BASE_CONDUITE)
+        if base.stdout.strip()!='1' and postgres('createdb','-O',SERVICE_USER,'-E','UTF8','-T','template0',BASE_CONDUITE).returncode:
+            return False,'Base PostgreSQL non créée.'
+    except OSError:
+        return False,'PostgreSQL non préparé.'
+    upgrade.atomic(Path(config_dir)/'conduite134.json',(json.dumps({'hote':str(prise),'port':5432,'base':BASE_CONDUITE,'utilisateur':SERVICE_USER},indent=2)+'\n').encode(),uid,gid,0o640)
+    return True,'PostgreSQL prêt pour la conduite des dossiers.'
+
+
 def fresh_install(source):
     _install_dependencies();uid,gid=_ensure_account()
     release=provision_files(source,service_uid=uid,service_gid=gid)
+    print(preparer_postgresql(gid=gid,installer_paquets=True)[1])
     subprocess.run(['systemctl','daemon-reload'],check=True)
     print('Installation autonome 5.6.133 terminée. Aucun secret fictif n’a été créé.')
     print('Étape suivante : sudo axiorhub-mail configure')

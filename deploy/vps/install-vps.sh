@@ -51,7 +51,7 @@ if [ ! -f "$ENV_FILE" ]; then
     -e "s|^AXIORHUB_PUBLIC_URL=.*|AXIORHUB_PUBLIC_URL=https://$AGENT|" -e "s|^AXIORHUB_ROUNDCUBE_URL=.*|AXIORHUB_ROUNDCUBE_URL=https://$MAIL|" \
     "$ENV_FILE"
   if [ "$(ask "Activer l'IA locale Ollama sur ce serveur ? (o/N ; nécessite beaucoup de mémoire)" "n")" = "o" ]; then
-    sed -i "s|^COMPOSE_PROFILES=.*|COMPOSE_PROFILES=ollama|" "$ENV_FILE"
+    sed -i "s|^COMPOSE_PROFILES=.*|COMPOSE_PROFILES=conduite,ollama|" "$ENV_FILE"
   fi
 fi
 for key in NEXTCLOUD_ADMIN_PASSWORD MYSQL_PASSWORD MYSQL_ROOT_PASSWORD ONLYOFFICE_JWT_SECRET AXIORHUB_INTERNAL_API_TOKEN; do
@@ -72,7 +72,7 @@ for d in "$DOMAIN_AGENT" "$DOMAIN_CLOUD" "$DOMAIN_MAIL" "$DOMAIN_OFFICE"; do
 done
 
 say "4/7 · Conteneurs (construction d'AxiorHub, téléchargement des images)"
-mkdir -p "$HERE/data/axiorhub" "$HERE/data/nextcloud" "$HERE/data/mariadb" "$HERE/data/roundcube" "$HERE/data/onlyoffice/data" "$HERE/data/onlyoffice/logs" "$HERE/data/ollama"
+mkdir -p "$HERE/data/axiorhub" "$HERE/data/nextcloud" "$HERE/data/mariadb" "$HERE/data/roundcube" "$HERE/data/onlyoffice/data" "$HERE/data/onlyoffice/logs" "$HERE/data/ollama" "$HERE/data/postgres"
 chown -R 10001:10001 "$HERE/data/axiorhub"
 chmod 700 "$HERE/data"
 "${COMPOSE[@]}" up -d --build

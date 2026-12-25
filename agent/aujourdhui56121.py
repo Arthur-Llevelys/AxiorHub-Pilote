@@ -455,6 +455,7 @@ def surveillance132(desk, prefix, owner, role):
             for a in a_suivre[:8]) + '</ul>')
     if len(a_suivre) > 8:
         out.append(_suite(len(a_suivre), 8))
+    out.append('<a class="ax-btn ghost" href="%s">Plan des dossiers</a> ' % e(prefix + "/conduite", quote=True))   # 5.6.134 (lot AZ)
     if role == "administrateur":
         for vue, label in (("suivi", "Pièces et projets à revoir"), ("mission", "Préparer une mission"), ("depart", "Configurer le cabinet en six étapes")):
             url = prefix + "/modele-cabinet?" + urlencode({"vue": "cabinet132", "section": vue})
@@ -473,6 +474,7 @@ def essentiel_html(desk, prefix, owner, role, avatar, raccourcis=""):
     """En-tête (titre, bouton de présentation), accueil (avatar, phrase, champ « Confiez un travail », « Me résumer ma journée »), ligne
     « Ma journée », trois listes (À décider · À relire · Terminé), ligne de la situation et « Tout voir ». ``avatar`` : carte de l'avatar
     déjà rendue (``avatar_accueil56120``) ou ''."""
+    from .conduite_web134 import a_regler_html   # 5.6.134 (lot AZ) : base de la conduite encore à choisir
     from . import bureau56121
     from .accueil_web5696 import _masques
     r = resume(desk, prefix, owner, role)
@@ -496,4 +498,4 @@ def essentiel_html(desk, prefix, owner, role, avatar, raccourcis=""):
             '<span class="u121-plus-aide">Actuellement, routines, travail préparé, agenda, veille, liste du jour et tableau détaillé</span></p>%s</section>') % (
         e(prefix + '/static/' + ENTREE, quote=True), bascule_html(prefix, 'essentiel'), '' if avatar else ' u121-sans-avatar', avatar, phrase_html(morceaux),
         confier_html(desk, prefix), raccourcis + ligne_journee(prefix, r, rdv), cartes, e(prefix + '/api440/m56122/scinde/', quote=True),
-        situation_ligne(desk, owner, role) + surveillance132(desk, prefix, owner, role) + _progres121(desk, prefix, owner), e(prefix + '/aujourdhui?' + urlencode({PARAMETRE: 'complet'}), quote=True), textes_html())
+        a_regler_html(desk, prefix, role) + situation_ligne(desk, owner, role) + surveillance132(desk, prefix, owner, role) + _progres121(desk, prefix, owner), e(prefix + '/aujourdhui?' + urlencode({PARAMETRE: 'complet'}), quote=True), textes_html())

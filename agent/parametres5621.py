@@ -53,11 +53,11 @@ KEYWORDS = {'droit': 'droit applicable pack packs telecharger github catalogue s
             'horaires': 'horaires pause programmee nuit plage fuseau derogation planning arret ia soir matin',
             'voix': 'dictee transcription synthese kokoro espeak whisper micro vitesse',
             'recherche': 'legifrance judilibre justicelibre openlegi goodlegal librejustice tavily flux rss themes veille jurisprudence internet recherche publique assistant',
-            'routines': 'briefing matin bilan heures jours exclusions roles automatismes initiatives agents',
+            'routines': 'conduite plan dossier etape preparation briefing matin bilan heures jours exclusions roles automatismes initiatives agents',
             'documents': 'word onlyoffice collabora brouillon versions procedure role dossier modeles agendas conversion pandoc markdown odt rtf html',
             'agenda': 'agenda rendez-vous rdv creneaux disponibilites horaires duree delai jours heures nextcloud caldav',   # 5.6.116 (C2)
             'cabinet': 'compte administrateur identifiant mot de passe utilisateurs confidentialite droits acces securite',
-            'donnees': 'rgpd donnees conservation duree purge suppression anonymiser exporter examiner registre traitements aipd analyse impact clause lettre mission',   # 5.6.113
+            'donnees': 'postgresql base conduite rgpd donnees conservation duree purge suppression anonymiser exporter examiner registre traitements aipd analyse impact clause lettre mission',   # 5.6.113
             'deontologie': 'deontologie secret professionnel rin brao sra abogacia quebec conservation sous-traitance dpa contrat article 28 43e avis retours ia',   # 5.6.129
             'reseaux': 'linkedin facebook google business profile publication calendrier avis messages reseaux sociaux communication deontologie rin',   # 5.6.129
             'integrations': 'integrations secib septeo jurisoft export import csv logiciel gestion ordalie haiku lexis legora genial hector ia juridique conditions',   # 5.6.129
@@ -263,7 +263,9 @@ def _donnees(desk, auth, prefix, env, cap):
     if actor(env)[1] != 'administrateur':
         return '<div class="p5621-section"><p class="ax-alert" role="alert">Rubrique réservée à l’administrateur du cabinet.</p></div>'
     from .conservation56113 import section_html
-    return '<div class="p5621-section" id="donnees">' + section_html(desk, prefix, 'administrateur') + '</div>'
+    base = _section('<p>Plans des dossiers et projets préparés : base intégrée ou PostgreSQL.</p>' + _links(prefix, (('/conduite?vue=base', 'Base de la conduite'),)),
+                    'Base de la conduite des dossiers')   # 5.6.134 (lot AZ)
+    return '<div class="p5621-section" id="donnees">' + section_html(desk, prefix, 'administrateur') + '</div>' + base
 
 
 def _stockage(desk, auth, prefix, env, cap):   # 5.6.88 : stockages cloud, copie, nommage, cloisonnement
@@ -299,6 +301,12 @@ def _ia(desk, auth, prefix, env, cap):
         from .web567 import actor as _actor122hn
         body += _section(_conduite122(desk, prefix, _actor122hn(env)[1]))
     except Exception:   # noqa: BLE001 — la section IA s'affiche toujours
+        pass
+    try:   # 5.6.134 (J134-14) : « Intelligence juridique et performances » : quatre modes, IA de contrôle en option
+        from .intelligence134 import section_html as _intelligence134
+        from .web567 import actor as _actor134
+        body += _section(_intelligence134(desk, prefix, _actor134(env)[1]))
+    except Exception:   # noqa: BLE001 — la rubrique reste utilisable
         pass
     try:   # 5.6.127 (lot RP) : « Ce que fait l'IA » — demandes de l'avocat d'abord, travaux lourds à la nuit ou aux temps morts, mémoire rendue
         from .repartiteur56127 import section_html as _repartiteur127
@@ -518,6 +526,8 @@ def _routines(desk, auth, prefix, env, cap):
     body += _section(_legacy(desk, prefix, auth['csrf'], 'automatismes'), 'Automatismes')
     from .live430 import settings_html
     body += _section(settings_html(desk, prefix, auth['csrf']))
+    body += _section('<p>Étape, prochaine action et date limite de chaque dossier ; préparation automatique ou simple observation.</p>'
+                     + _links(prefix, (('/conduite', 'Plan des dossiers'),)), 'Conduite des dossiers')   # 5.6.134 (lot AZ)
     body += _section(_links(prefix, (('/parametres/agents', 'Agents et règles'), ('/agents-documents', 'Résultats des agents'))), 'Agents documentaires')
     return body
 

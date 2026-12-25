@@ -10,6 +10,7 @@ from .integration import (cabinet_search, dashboard, submit_question,
 
 
 def openapi(origin, prefix='/agent-courriel'):
+    from .registre5634 import all_ids   # 5.6.134 (J134-07) : une seule liste de sources, celle du registre
     base=origin.rstrip('/')+prefix+'/api/v1'
     return {
       'openapi':'3.0.3',
@@ -67,10 +68,10 @@ def openapi(origin, prefix='/agent-courriel'):
             'status':{'type':'string','enum':['accepted','dismissed']}}},
           'LegalResearch':{'type':'object','required':['matter','question'],'properties':{
             'matter':{'type':'string','maxLength':300},'question':{'type':'string','maxLength':3000},
-            'providers':{'type':'array','items':{'type':'string','enum':['openlegal','openlegi','goodlegal','pappers']},'maxItems':4},
+            'providers':{'type':'array','items':{'type':'string','enum':list(all_ids())},'maxItems':len(all_ids())},
             'limit':{'type':'integer','minimum':1,'maximum':20}}},
           'MCPResearchImport':{'type':'object','required':['provider','results'],'properties':{
-            'provider':{'type':'string','enum':['openlegal','openlegi','goodlegal','pappers']},
+            'provider':{'type':'string','enum':list(all_ids())},
             'anonymized_query':{'type':'string','maxLength':3000},
             'results':{'oneOf':[{'type':'array','maxItems':20,'items':{'type':'object'}},{'type':'string','maxLength':100000}]},
             'limit':{'type':'integer','minimum':1,'maximum':20}}},
@@ -107,7 +108,7 @@ def openapi(origin, prefix='/agent-courriel'):
             'status':{'type':'string','enum':['read','rejected']}}},
           'LegalOpinion':{'type':'object','required':['matter','question'],'properties':{
             'matter':{'type':'string','maxLength':300},'question':{'type':'string','maxLength':8000},
-            'providers':{'type':'array','items':{'type':'string','enum':['openlegal','openlegi','goodlegal','pappers']},'maxItems':4},
+            'providers':{'type':'array','items':{'type':'string','enum':list(all_ids())},'maxItems':len(all_ids())},
             'run_research':{'type':'string','enum':['yes','no']},
             'critique_first_instance':{'type':'string','enum':['yes','no']},
             'judgment_source':{'type':'string','maxLength':2000}}},
@@ -240,7 +241,7 @@ def openapi(origin, prefix='/agent-courriel'):
         '/document-projects/{project_id}/provenance':{'get':operation('get_paragraph_provenance','Provenance immuable de chaque paragraphe proposé',path='project_id')},
         '/document-projects/{project_id}/deterministic-control':{'get':operation('get_deterministic_control','Contrôles non probabilistes du projet',path='project_id')},
         '/legal-research':{'post':operation('run_anonymized_legal_research','Interroge les passerelles configurées avec une requête anonymisée',body='LegalResearch')},
-        '/legal-research/prepare':{'post':operation('prepare_anonymized_mcp_query','Prépare localement la seule requête autorisée vers OpenLegal, OpenLegi, GoodLegal ou Pappers',body='LegalResearch')},
+        '/legal-research/prepare':{'post':operation('prepare_anonymized_mcp_query','Prépare localement la seule requête autorisée vers une source juridique du registre',body='LegalResearch')},
         '/legal-research/{query_id}/mcp-results':{'post':operation('import_mcp_legal_results','Importe les pistes MCP puis vérifie indépendamment leurs sources officielles',body='MCPResearchImport',path='query_id')},
         '/legal-research/verify':{'post':operation('verify_official_decision','Récupère et contrôle effectivement le texte officiel et son extrait exact',body='OfficialDecision')},
         '/hearing/writings':{'post':operation('identify_party_writings','Identifie sans ambiguïté les dernières conclusions de chaque partie',body='PartyWritings')},

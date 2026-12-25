@@ -1204,8 +1204,13 @@ class Model:
             options.update({'num_ctx':num_ctx,'num_predict':max_tokens})
             from .forcages56119 import reflexion_imposee as _reflexion122,reserve_reflexion as _reserve122
             reflexion122=not self.cfg.get('browser_pin109') and _reflexion122(self.cfg.get('purpose') or 'assistant')   # 5.6.122 : « Réfléchir »
+            from .modeles134 import actif as _actif134   # 5.6.134 : travail complet : réflexion, effort, température et réserve propres au modèle, pour cet appel
+            _regle134=None if self.cfg.get('browser_pin109') else _actif134()
+            if _regle134 is not None:
+                reflexion122=_regle134['reflechir']
+                if reflexion122:options['temperature']=float(_regle134.get('temperature') or 0)
             if reflexion122:   # la réflexion consomme num_predict : budget relevé dans la place restante de la fenêtre
-                options['num_predict']=int(max_tokens)+_reserve122(max_tokens,num_ctx-256-estimated-int(max_tokens))
+                options['num_predict']=int(max_tokens)+_reserve122((_regle134 or {}).get('reserve') or max_tokens,num_ctx-256-estimated-int(max_tokens))
             # 5.6.47 : en flux, le délai porte sur le silence entre deux morceaux et non sur toute la génération (longues fiches de dossier)
             req={'model':self.cfg['model'],'stream':True,'messages':messages,'options':options}
             # 5.6.80 : le modèle reste chargé 30 min (5 par défaut) : plus de rechargement de plusieurs dizaines de secondes à la première question
@@ -1216,7 +1221,7 @@ class Model:
             from .vision56106 import monter as _monter56106;_monter56106(self,req)   # 5.6.106 (lot I) : « images » en base64 (modèle local)
             caps=getattr(self,'capabilities',None)
             if reflexion122:   # 5.6.122 : « Réfléchir » : jamais think=False ; think=True si le modèle sait réfléchir (capacités relevées)
-                if caps is not None and 'thinking' in caps:req['think']=True
+                if caps is not None and 'thinking' in caps:req['think']=(_regle134 or {}).get('effort') or True
             elif self.cfg.get('disable_thinking',True) and (caps is None or 'thinking' in caps):req['think']=False   # option non envoyée si non prise en charge
             self.last_options=dict(options)
             if _nav56109 is not None:_nav56109.verifier_requete(self,req)   # modèle exact, profil, schéma et « think » de la requête réellement émise

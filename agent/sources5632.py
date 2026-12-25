@@ -45,7 +45,8 @@ PROVIDERS = {
         'coverage': 'Légifrance : codes, lois, décrets, jurisprudence publiée.', 'territories': ('FR',),
         'note': 'Jeton personnel OpenLegi (tableau de bord du compte). Les identifiants OAuth publiés pour d’autres assistants ne sont pas '
                 'réutilisés ; le parcours OAuth propre à AxiorHub n’est pas encore qualifié par le fournisseur.',
-        'tools': {},
+        'tools': {'search': 'rechercher_jurisprudence_judiciaire', 'case_search': 'rechercher_jurisprudence_judiciaire', 'text': 'get_decision_judiciaire',
+                  'law': 'rechercher_code'},   # 5.6.134 (J134-08) : lecture intégrale
     },
     'goodlegal': {
         'name': 'GoodLegal', 'endpoint': 'https://api.goodlegal.fr/goodlegal/mcp/',
@@ -53,7 +54,7 @@ PROVIDERS = {
         'terms': '', 'auth': ('bearer',), 'default_auth': 'bearer',
         'coverage': 'Jurisprudence et textes selon l’offre du compte.', 'territories': ('FR',),
         'note': 'Clé API du tableau de bord GoodLegal, transmise par en-tête Authorization Bearer.',
-        'tools': {},
+        'tools': {'search': 'search', 'case_search': 'case_search', 'text': 'case_retrieve', 'law': 'legislation_retrieve'},   # 5.6.134 (J134-08) : lecture intégrale
     },
     'librejustice': {
         'name': 'LibreJustice', 'endpoint': 'https://librejustice.fr/mcp/',
@@ -62,7 +63,7 @@ PROVIDERS = {
         'coverage': 'Jurisprudence française.', 'territories': ('FR',),
         'note': 'Le fournisseur propose une autorisation OAuth sur son site ; tant que le parcours propre à AxiorHub n’est pas qualifié, '
                 'seul un jeton fourni par le fournisseur peut être renseigné.',
-        'tools': {},
+        'tools': {'search': 'search_decisions', 'case_search': 'search_decisions', 'text': 'get_decision', 'law': 'get_norm'},   # 5.6.134 (J134-08) : lecture intégrale
     },
     'legaldatahunter': {
         'name': 'Legal Data Hunter', 'endpoint': 'https://legaldatahunter.com/mcp',
@@ -71,7 +72,7 @@ PROVIDERS = {
         'coverage': 'Droit étranger et européen selon les fonds affichés par le compte.', 'territories': ('UE', 'INT'),
         'note': 'Clé créée dans la rubrique API Keys du compte : copiez-la au moment où elle s’affiche. La recherche reste limitée au droit '
                 'pertinent pour le dossier.',
-        'tools': {},
+        'tools': {'search': 'search', 'case_search': 'search', 'text': 'get_document', 'law': 'resolve_reference', 'resolve': 'resolve_reference'},   # 5.6.134 (J134-08) : lecture intégrale
     },
 }
 
@@ -104,16 +105,20 @@ _COMPLEMENTS = {
                      # Les outils du compte privé (dossiers du compte) ne sont jamais proposés à l'agent.
                      'outils_interdits': r'(?i)(dossier|folder|account|compte|upload|save|delete)'},
     'openlegi': {'category': 'droit', 'transport': 'streamable_http', 'access_url': 'https://www.openlegi.fr/accounts/signup', 'qualified': True,
-                 'terms_url': '', 'capabilities': ('textes', 'decisions'), 'zone_guide': 'FR', 'outils_revus': {}},
+                 'terms_url': '', 'capabilities': ('textes', 'decisions'), 'zone_guide': 'FR',
+                     'outils_revus': {'textes': ('rechercher_code',), 'decisions': ('rechercher_jurisprudence_judiciaire', 'get_decision_judiciaire')}},
     'goodlegal': {'category': 'droit', 'transport': 'streamable_http', 'access_url': 'https://api.goodlegal.fr/dashboard', 'qualified': True,
-                  'terms_url': '', 'capabilities': ('textes', 'decisions'), 'zone_guide': 'FR', 'outils_revus': {}},
+                  'terms_url': '', 'capabilities': ('textes', 'decisions'), 'zone_guide': 'FR',
+                     'outils_revus': {'textes': ('legislation_search', 'legislation_retrieve'), 'decisions': ('case_search', 'case_retrieve')}},
     'librejustice': {'category': 'droit', 'transport': 'streamable_http', 'access_url': 'https://librejustice.fr/mcp-guide', 'qualified': True,
-                     'terms_url': '', 'capabilities': ('textes', 'decisions'), 'zone_guide': 'FR', 'outils_revus': {},
+                     'terms_url': '', 'capabilities': ('textes', 'decisions'), 'zone_guide': 'FR',
+                     'outils_revus': {'textes': ('search_norms', 'get_norm'), 'decisions': ('search_decisions', 'get_decision')},
                      # La clé REST documentée par l'éditeur n'est pas un jeton MCP : elle n'est jamais proposée ici (configurations
                      # existantes conservées telles quelles).
                      'note_5697': 'La clé de l’API REST de l’éditeur n’est pas un jeton MCP : ne la collez pas ici sans confirmation.'},
     'legaldatahunter': {'category': 'droit', 'transport': 'streamable_http', 'access_url': 'https://legaldatahunter.com/account', 'qualified': True,
-                        'terms_url': '', 'capabilities': ('textes', 'decisions'), 'zone_guide': 'UE', 'outils_revus': {}},
+                        'terms_url': '', 'capabilities': ('textes', 'decisions'), 'zone_guide': 'UE',
+                     'outils_revus': {'textes': ('search', 'get_document'), 'decisions': ('search', 'get_document')}},
 }
 for _pid, _extra in _COMPLEMENTS.items():
     PROVIDERS[_pid].update(_extra)
@@ -140,6 +145,9 @@ PROVIDERS.update({
                     coverage='Droit de l’Union européenne (priorité au périmètre UE ; autres collections selon les droits vérifiés).',
                     note='Connexion par compte (OAuth) : aucune clé à copier. Les droits obtenus s’affichent après le retour.',
                     oauth={'etat': 'qualifie', 'enregistrement_dynamique': True, 'origines': ('https://mcp.eulex.ai', 'https://auth.eulex.ai', 'https://eulex.ai')},
+                    # 5.6.134 (J134-08) : articles par adresse (« @fr/code/… », « @eu/regulation/… ») à une date ; les décisions restent des pistes
+                    tools={'search': 'search', 'case_search': 'search', 'law': 'get_article'},
+                    outils_revus={'textes': ('search', 'get_article')},
                     liens_a_confirmer=True),
     # J03 : données publiques, entreprises, simulation patrimoniale (même catalogue, catégories distinctes).
     'datagouv': _fiche('data.gouv.fr', 'https://mcp.data.gouv.fr/mcp', 'donnees_publiques', 'streamable_http', ('FR',), ('donnees_publiques',),
@@ -260,6 +268,31 @@ PROVIDERS['arianeweb'] = _fiche(
     outils_interdits=r'(?i)(dossier|folder|account|compte|upload|save|delete)',
     arguments_fixes={'search_case_law': {'court': 'ARIANEWEB'}},
     question_sonde='responsabilité sans faute travaux publics')
+
+
+# 5.6.134 (J134-07 à 09) : trois services du registre public des connecteurs MCP. Éteints tant que l'avocat n'a pas mis sa clé et fait
+# l'essai. Adresses relevées le 25 décembre 2026 ; le mode d'accès n'a pas été confirmé par les éditeurs : la fiche le dit.
+PROVIDERS['smartlawyer'] = _fiche(
+    'Smartlawyer', 'https://mcp.smartlawyer.ai', 'droit', 'streamable_http', ('FR', 'UE'), ('textes', 'decisions'), 'FR', True,
+    auth=('bearer',), default_auth='bearer', access_url='https://smartlawyer.ai/', help_url='https://smartlawyer.ai/',
+    coverage='Articles des codes français et fiches de jurisprudence, selon l’offre du compte.',
+    note='Clé du compte Smartlawyer. L’article est rendu sans sa date de version, et la décision sous forme de fiche : AxiorHub le signale et '
+         'relit le texte intégral dans une autre source quand elle est connectée.',
+    tools={'search': 'search_jurisprudences_tool', 'case_search': 'search_jurisprudences_tool', 'text': 'get_fiche_tool', 'law': 'get_article_tool'},
+    outils_revus={'textes': ('search_articles_tool', 'get_article_tool'), 'decisions': ('search_jurisprudences_tool', 'get_fiche_tool')}, liens_a_confirmer=True)
+PROVIDERS['veriacta'] = _fiche(
+    'VeriActa', 'https://veriacta.ai/mcp', 'droit', 'streamable_http', ('FR', 'UE', 'INT'), ('textes', 'decisions'), 'UE', True,
+    auth=('bearer',), default_auth='bearer', access_url='https://veriacta.ai/', help_url='https://veriacta.ai/',
+    coverage='Législation officielle de pays européens à une date donnée, et décisions des juridictions des pays couverts.',
+    note='Clé du compte VeriActa ; chaque lecture consomme des crédits du compte.', recharge_url='https://veriacta.ai/#pricing',
+    tools={'search': 'law_lookup', 'case_search': 'case_law_lookup', 'text': 'case_law_lookup', 'law': 'law_lookup'},
+    outils_revus={'textes': ('law_lookup',), 'decisions': ('case_law_lookup',)}, liens_a_confirmer=True)
+PROVIDERS['moonlit'] = _fiche(
+    'Moonlit', 'https://mcp.moonlit.ai/mcp', 'droit', 'streamable_http', ('UE', 'INT'), ('textes', 'decisions'), 'UE', True,
+    auth=('bearer',), default_auth='bearer', access_url='https://moonlit.ai/', help_url='https://moonlit.ai/docs',
+    coverage='Législation et jurisprudence européennes et nationales, selon l’offre du compte.', note='Clé du compte Moonlit.',
+    tools={'search': 'search_legal_documents_by_keyword', 'case_search': 'search_legal_documents_by_keyword', 'text': 'get_document'},
+    outils_revus={'textes': ('search_legal_documents', 'get_document'), 'decisions': ('search_legal_documents', 'get_document')}, liens_a_confirmer=True)
 
 
 def arguments_avec_fixes(pid, outil, arguments):
@@ -538,6 +571,11 @@ def _classer_resultat(cap, result):
     if isinstance(structure, dict) and structure.get('statut') == 'index_absent':
         return 'corpus_absent', {'etat': 'corpus_absent'}
     rows = mcp5614.rows_from(result)
+    if not rows:   # 5.6.134 (J134-08) : clé refusée ou crédits épuisés annoncés dans une réponse « réussie »
+        from .lecture134 import PANNES, erreur
+        probleme = erreur(result)
+        if probleme in PANNES:
+            raise Stop('outil_mcp_en_erreur')
     if rows:
         return 'ok', {'etat': 'ok', 'lignes': len(rows)}
     if isinstance(structure, (dict, list)) or _liste_vide_reconnue(result):
@@ -672,6 +710,8 @@ def enabled_items(desk):
 def tool_for(item, capability, tools):
     """Outil déclaré par le catalogue pour la capacité, s'il existe réellement dans la liste renvoyée par le serveur."""
     wanted = (item.get('preferred_tools') or {}).get(capability)
+    if not wanted and not item.get('preferred_tools'):   # 5.6.134 : connecteur enregistré avant que sa fiche ne déclare ses outils
+        wanted = ((PROVIDERS.get(item.get('provider')) or {}).get('tools') or {}).get(capability)
     interdits = (PROVIDERS.get(item.get('provider')) or {}).get('outils_interdits')
     if wanted and not (interdits and re.search(interdits, wanted)):
         for t in tools or ():

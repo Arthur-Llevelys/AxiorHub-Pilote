@@ -395,8 +395,9 @@ def active_extensions(config,purpose):
 def _legal_provider(item):
     if item.get('provider'):return str(item['provider'])   # 5.6.32 : connecteur du catalogue sources5632
     value=' '.join(str(item.get(k,'')) for k in ('id','name','slug','author')).lower()
-    for provider in ('openlegal','openlegi','goodlegal','pappers','justicelibre','librejustice','legaldatahunter'):
-        if provider in value:return provider
+    from .registre5634 import all_ids   # 5.6.134 (J134-07) : registre unique ; le nom le plus long d'abord (« pappers_mcp » avant « pappers »)
+    for provider in sorted(all_ids(),key=len,reverse=True):
+        if re.search(r'(?<![a-z0-9])'+re.escape(provider)+r'(?![a-z0-9])',value) or (len(provider)>=7 and provider in value):return provider
     return ''
 
 
@@ -410,9 +411,13 @@ def _tool_result_rows(result):
             if isinstance(block,dict) and block.get('type')=='text':texts.append(str(block.get('text','')))
         raw='\n'.join(texts)[:200_000]
         try:value=json.loads(raw)
-        except (ValueError,TypeError):return []
+        except (ValueError,TypeError):value=None
     if isinstance(value,dict):value=value.get('results',value.get('items',value.get('decisions',[])))
-    return value if isinstance(value,list) else []
+    if isinstance(value,list) and value:return value
+    # 5.6.134 (J134-08) : autres formes de réponse (LibreJustice, OpenLegi, Smartlawyer, Moonlit) ; forme inconnue : aucune ligne
+    from .lecture134 import erreur,pistes
+    if erreur(result):return []
+    return [{'title':p['titre'],'identifier':p['reference'] or p['identifiant'],'date':p['date'],'url':p['url'],'summary':p['extrait']} for p in pistes(result,20)]
 
 
 def legal_connector_search(desk,anonymous_query,limit=8,providers=None):

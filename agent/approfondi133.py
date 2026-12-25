@@ -10,13 +10,14 @@ remplace seulement un extrait par le texte entier de la MÊME pièce. IA externe
 import json
 import re
 
+from . import modeles134 as M
 from .common import Stop
+from .modeles134 import JETONS_REPONSE
 from .navigation133 import tr
 
 TRAVAIL = 'travail133'
 ACTIF = 'approfondi133:actif'
 SOUS_DOSSIER = 'Projets AxiorHub'
-JETONS_REPONSE = 4500
 _VERBE = re.compile(r"\b(?:r[ée]dige(?:[rz]|s)?|pr[ée]pare(?:[rz])?|[ée]cri(?:s|re|vez)|[ée]tabli(?:s|r|ssez)|dresse[rz]?|r[ée]sume[rz]?|synth[ée]tise[rz]?|reli(?:s|re|sez)|"
                     r"r[ée]vise[rz]?|analyse[rz]?|compare[rz]?|fai(?:s|re|tes)(?:[- ]moi)?\s+(?:une?|le|la|les)\s+(?:note|synth[èe]se|chronologie|r[ée]sum[ée]|analyse|"
                     r"consultation|tableau|point|fiche|projet))\b", re.I)
@@ -35,7 +36,25 @@ MESSAGES = {
     'retiree': 'Une pièce utilisée a été retirée du dossier pendant ce travail : le résultat n’est pas affiché. Relancez la demande.',
     'word': 'Document Word à relire : %s',
     'word_echec': 'Le document Word n’a pas pu être créé.',
+    'duree': 'Avec cette IA, comptez environ %d minutes.',
+    'autre': 'Contrôlé point par point par une autre IA, et calculs refaits par AxiorHub.',
+    'meme': 'Relu point par point par la même IA, et calculs refaits par AxiorHub.',
+    'droit_panne': 'La recherche juridique n’a pas abouti : travail fondé sur les pièces seulement.',
+    'droit_vide': 'Aucun texte ni décision trouvé dans les bases interrogées.',
+    'incomplet': 'Contrôle incomplet : %s.',
+    'non_controle': 'Pas de contrôle point par point : %s.',
 }
+LIGNES_A_VERIFIER = 12
+GENRES_DROIT = ('question', 'acte', 'regle')      # les autres travaux restent dans les pièces
+PART_DROIT = .35                                  # part des caractères disponibles pour les textes de loi et décisions
+MOTIFS = {'texte_vide': 'aucun texte rendu', 'texte_coupe': 'texte coupé', 'liste_absente': 'liste des points attendus absente', 'controle_partiel': 'des points n’ont pas pu être vérifiés',
+          'points_restants': 'des points restent à corriger', 'source_insuffisante': 'une source ne suffit pas à trancher', 'anomalies': 'des éléments restent à vérifier',
+          'elements_ecartes': 'trop de points pour tout contrôler', 'mode_rapide': 'mode Rapide'}
+# Codes d'une réflexion sans fin : une seconde tentative plus courte, puis une rédaction sans réflexion. Un texte coupé n'est jamais rendu.
+SANS_FIN = ('generation_ia_incomplete', 'reponse_ia_vide', 'boucle_ia', 'generation_ia_delai_depasse')
+CONSTATS = {'secret': '« %s » ne figure que dans vos notes confidentielles : à retirer si le document part à un tiers.', 'note': 'Une note interne est restée dans le document : à retirer avant envoi.',
+            'condition': 'Le client a posé une condition, absente du texte : « %s »', 'jour': '« %s » : cette date est un %s.', 'duree': '« %s » : %s. À choisir selon la règle applicable.',
+            'total': 'Total « %s » : la somme de la colonne est %s.', 'mot': 'Mot étranger dans le texte : « %s ».'}
 
 
 def demande(question):
@@ -68,7 +87,8 @@ def depuis_l_agent(desk, args, route, matter, fil, message, question):
     garde = {k: args[k] for k in ('matter', 'attachment_id', 'attachment_ids', 'page_context', 'purpose', 'auteur', 'demandeur', 'masques', 'vue_ia') if k in args}
     desk.enqueue(TRAVAIL, {**garde, 'fil133': fil, 'message133': message})
     points = cadre(desk, matter, question) + conseil_ia(desk, route, question)
-    return tr(MESSAGES['debut']) + ('\n\n' + tr(MESSAGES['cadre']) + '\n' + '\n'.join('- ' + x for x in points) if points else '')
+    p = M.plan(route.get('model'), fenetre(route), M.mode(desk))
+    return tr(MESSAGES['debut']) + ' ' + tr(MESSAGES['duree']) % p['minutes'] + ('\n\n' + tr(MESSAGES['cadre']) + '\n' + '\n'.join('- ' + x for x in points) if points else '')
 
 
 _DESTINATAIRE = re.compile(r"\b(?:destin[ée]e?s?|adress[ée]e?s?|envoyer|adresser|[ée]crire|transmettre)\s+((?:à|au|aux)\s+[^.,;:?!\n]{2,60})", re.I)
@@ -126,13 +146,23 @@ def _pieces_lues(desk, matter):
         return 0
 
 
-def place(cfg):
-    """Caractères disponibles pour les pièces : fenêtre du modèle, moins la réponse, l'analyse, les listes et les consignes."""
+def fenetre(cfg, limite=None):
+    """Jetons de contexte : ceux du moteur local quand il les a dits, sinon le réglage."""
     from .profil5634 import context_window
+    dite = limite or (cfg.get('essai') or {}).get('contexte') if str(cfg.get('provider_type') or cfg.get('type') or 'ollama') != 'ollama' else None
+    if isinstance(dite, int) and dite > 0:
+        return dite
     try:
-        n = int(context_window({'context_mode': cfg.get('context_mode', 'fixe'), 'num_ctx': cfg.get('num_ctx', 32768)}, None) or 32768)
+        return int(context_window({'context_mode': cfg.get('context_mode', 'fixe'), 'num_ctx': cfg.get('num_ctx', 32768)}, limite) or 32768)
     except (TypeError, ValueError):
-        n = 32768
+        return 32768
+
+
+def place(cfg, plan=None, limite=None):
+    """Caractères disponibles pour les pièces : fenêtre du modèle, moins la réponse, la réflexion, l'analyse, les listes et les consignes."""
+    n = fenetre(cfg, limite)
+    if plan and plan['methode'] != 'etapes':      # pas de notes ni de premier jet à redonner ; la liste des points et le projet comptent au contrôle
+        return min(90_000, (n - 256 - JETONS_REPONSE - max(plan['reserve'], JETONS_REPONSE)) * 3 - 9_000)
     return min(90_000, (n - 256 - JETONS_REPONSE) * 3 - (36_000 if n >= 24_576 else 26_000))      # notes, listes, premier jet et phrases oubliées
 
 
@@ -166,37 +196,142 @@ def rediger(desk, modele, question, sources, index, matter):
     def texte_entier(s):
         ligne = index.db.execute('SELECT text FROM docs WHERE matter=? AND path=?', (matter['id'], s['path'])).fetchone() if index is not None else None
         return ligne[0] if ligne else ''
-    lues = pieces(sources, texte_entier, place(modele.cfg))
+    limite = getattr(modele, 'context_limit', None)
+    limite = limite if isinstance(limite, int) else None
+    plan = M.plan(modele.cfg.get('model'), fenetre(modele.cfg, limite), M.mode(desk))
+    libre = place(modele.cfg, plan, limite)
+    lues = pieces(sources, texte_entier, libre)
     if not lues:
         return None
+    essais = [plan, M.prudent(plan), {**plan, 'reserve': 0}]
 
-    def appeler(systeme, utilisateur, schema):
+    def passer(ia, reglage, messages, schema):
         from . import pause5629
         pause5629.checkpoint(desk)
-        return modele.complete([{'role': 'system', 'content': systeme}, {'role': 'user', 'content': utilisateur}], temperature=0, max_tokens=JETONS_REPONSE, json_schema=schema)
+        with M.pendant(reglage, reflechir=not schema and plan['methode'] == 'reflexion'):
+            return ia.complete(messages, temperature=0, max_tokens=JETONS_REPONSE, json_schema=schema)
+
+    def appeler(systeme, utilisateur, schema, ia=modele):
+        messages = [{'role': 'system', 'content': systeme}, {'role': 'user', 'content': utilisateur}]
+        if schema or plan['methode'] != 'reflexion':
+            return passer(ia, plan, messages, schema)
+        while True:
+            try:
+                return passer(ia, essais[0], messages, schema)
+            except Stop as ex:
+                if str(ex).split(':')[0] not in SANS_FIN or len(essais) == 1:
+                    raise
+                desk.audit('approfondi134_reflexion_relancee', {'motif': str(ex).split(':')[0], 'modele': modele.cfg.get('model')})
+                essais.pop(0)
+    second = controleur(desk, modele) if plan['controle'] else None
     client, procedure = parties(desk, matter['id'])       # de quel côté l'on écrit : le dossier le sait, les pièces ne le disent pas toujours
     connu = ''.join('\n%s : %s' % x for x in (('Client du cabinet', client), ('Procédure', procedure)) if x[1])
-    r = T.rediger(appeler, question + ('\n\nDonnées du dossier :' + connu if connu else ''), lues)
+    from .mesures133 import genre
+    droit, suite_droit, douteux = [], [], []
+    if plan['controle'] and genre(question) in GENRES_DROIT:
+        with M.pendant(plan, reflechir=False):
+            droit, suite_droit, douteux = textes_de_loi(desk, modele, question, lues, matter, libre)
+        pris = sum(len(d['texte']) + len(d['titre']) for d in droit)
+        if pris and sum(len(p['texte']) for p in lues) + pris > libre:      # les textes de loi prennent leur place aux pièces les plus longues, rendues alors par extraits
+            lues = pieces(sources, texte_entier, libre - pris) or lues
+    r = T.rediger(appeler, question + ('\n\nDonnées du dossier :' + connu if connu else ''), lues + [{k: d[k] for k in ('id', 'titre', 'texte')} for d in droit], methode=plan['methode'], genre=genre(question), controle_ia=plan['controle'],
+                  controler=(lambda s, u, f: appeler(s, u, f, second)) if second else None)
     if not r['texte']:
         return None
+    if douteux:      # texte coupé ou version non datée : le travail n'est pas dit « contrôlé »
+        from .controles134 import statut
+        r['sources_non_verifiees'] = douteux
+        r['statut'] = statut(r)
     from .recherche5695 import pieces_ecartees      # IDX-06 : une pièce retirée pendant le travail ne revient pas par la réponse
     if {s.get('path') for s in sources if s['id'] in {p['source'] for p in lues}} & pieces_ecartees(desk, matter['id']):
         raise Stop('piece_retiree133')
     noms = {p['id']: p['titre'] for p in lues}
-    return {'answer': r['texte'], 'source_ids': [p['source'] for p in lues], 'limits': points_a_verifier(r) + [tr('Pièces lues :') + ' ' + ' ; '.join('%s = %s' % x for x in noms.items()) + '.'],
-            'proposed_actions': [], 'calculs133': r['calculs']}
+    return {'answer': r['texte'], 'source_ids': [p['source'] for p in lues] + [d['id'] for d in droit], 'limits': points_a_verifier(r) + suite_droit + [tr('Pièces lues :') + ' ' + ' ; '.join('%s = %s' % x for x in noms.items()) + '.'],
+            'proposed_actions': [], 'droit134': [{'id': d['id'], 'kind': 'droit', 'title': d['titre'], 'reference': d['reference'], 'excerpt': d['texte'], 'url': d['url']} for d in droit],
+            'calculs133': r['calculs'], 'statut134': phrase_statut(r['statut'], rapide=not plan['controle'])}
+
+
+def textes_de_loi(desk, modele, question, lues, matter, libre):
+    """5.6.134 (J134-08) : (textes et décisions lus par le programme, lignes pour l'avocat, références non vérifiées). Jamais un texte coupé pour tenir : il est laissé de côté et dit.
+    Recherche non permise ou en panne : le travail continue sur les pièces, et la ligne le dit."""
+    from .recherche134 import preparer
+    try:
+        r = preparer(desk, modele, question, [{k: p[k] for k in ('id', 'titre', 'texte')} for p in lues], matter)
+    except Stop as ex:
+        from .references56108 import controle
+        if controle(ex):
+            raise
+        r = None
+    except Exception as ex:   # noqa: BLE001 — la recherche aide ; elle n'arrête pas le travail
+        desk.audit('recherche134_echec', {'motif': type(ex).__name__})
+        r = None
+    if r is None:
+        return [], [tr(MESSAGES['droit_panne'])], []
+    reste, gardes, trop, trace = int(libre * PART_DROIT), [], [], r['trace']
+    for s in r['sources']:
+        if len(s['texte']) > reste:
+            trop.append(s['reference'] or s['titre'])
+            continue
+        reste -= len(s['texte'])
+        gardes.append({'id': 'D%d' % (len(gardes) + 1), 'titre': '%s%s' % (s['titre'] or s['reference'], ' (' + s['version'] + ')' if s['version'] else ''), 'texte': s['texte'],
+                       'reference': s['reference'], 'url': s['url'], 'sur': bool(s['lu_en_entier'] and (s['version_verifiee'] or s['sorte'] != 'article')), 'message': s['message']})
+    lignes = [tr('%s : %s') % (d['reference'] or d['titre'], d['message'] or tr('version non datée par la source, à vérifier.')) for d in gardes if not d['sur']]
+    if gardes:
+        lignes.append(tr('Textes et décisions lus :') + ' ' + ' ; '.join('%s = %s' % (d['id'], d['titre']) for d in gardes) + '.')
+        if not trace['contraire'].get('trouvee'):
+            lignes.append(tr(trace['contraire']['message']))
+    elif trace['permise']:
+        lignes.append(tr(MESSAGES['droit_vide']))
+    lignes += [tr('Non trouvé dans les bases interrogées : %s.') % x for x in [str(n.get('reference') if isinstance(n, dict) else n) for n in trace['non_trouvees']][:4]]
+    lignes += [tr('Trop long pour être lu ici : %s.') % x for x in trop[:3]]
+    return gardes, lignes, [d['reference'] or d['titre'] for d in gardes if not d['sur']]
+
+
+def controleur(desk, modele):
+    """5.6.134 (J134-05) : IA de contrôle distincte, seulement si l'avocat l'a demandée, si elle est locale et si c'est vraiment un autre modèle ; None sinon."""
+    from .model import Model, routed_config
+    from .moteur56118 import est_local
+    if not desk.settings(M.SECOND, False):
+        return None
+    try:
+        cfg = routed_config(desk.c, 'control')
+        if not est_local(cfg) or meme_modele(cfg.get('model'), modele.cfg.get('model')):
+            return None
+        return Model(cfg)
+    except Exception as ex:   # noqa: BLE001 — contrôle indisponible : la même IA se relit, et le statut le dit
+        desk.audit('controleur134_indisponible', {'motif': type(ex).__name__})
+        return None
+
+
+def meme_modele(a, b):
+    """Même modèle sous deux noms : éditeur, format, compression et étiquette ne font pas une autre IA."""
+    def coeur(n):
+        n = re.sub(r'\A.*/', '', str(n or '').lower())
+        n = re.sub(r'(?:[-_.:](?:gguf|latest|instruct|it|ud|iq?\d\w*|q\d\w*|bf16|fp16|xl|[kmsl])(?=[-_.:]|\Z))+', '', n)
+        return re.sub(r'[^a-z0-9]', '', n)
+    return coeur(a) == coeur(b)
+
+
+def phrase_statut(s, rapide=False):
+    motifs = ['mode_rapide'] if rapide else s['motifs']
+    if s['code'] == 'controle':
+        return tr(MESSAGES[s['qui']])
+    return tr(MESSAGES[s['code']]) % ' ; '.join(tr(MOTIFS[m]) for m in motifs or ['liste_absente'])
 
 
 def points_a_verifier(r):
     out = [tr('Calcul refait par AxiorHub : « %s » remplacé par « %s ».') % x for x in r.get('refaits') or ()]
     for sorte, valeur, juste in ((x + ('',))[:3] for x in map(tuple, r['a_verifier'])):
         out.append(tr('« %s » : le calcul donne %s.') % (valeur, juste) if juste else tr('%s « %s » : introuvable dans les pièces lues.') % (tr({'date': 'Date', 'montant': 'Montant', 'article': 'Article'}[sorte]), valeur))
+    for sorte, a, b in r.get('constats') or ():
+        out.append(tr(CONSTATS[sorte]) % (a, b)[:CONSTATS[sorte].count('%s')])
     for i, (etat, correction) in r['controle'].items():
         if etat in ('absent', 'incomplet', 'faux') and correction:
             out.append(correction)
-        elif etat != 'present':      # signalé sans phrase proposée : le point attendu est montré, jamais passé sous silence
+        elif etat not in ('present', 'invalide'):      # signalé sans phrase proposée : le point attendu est montré, jamais passé sous silence
             out.append(r['exigences'][i - 1]['point'])
-    return [x[:300] for x in out[:8]]
+    reste = len(out) - LIGNES_A_VERIFIER
+    return [x[:300] for x in out[:LIGNES_A_VERIFIER]] + ([tr('%d autre(s) point(s) à vérifier non affiché(s).') % reste] if reste > 0 else [])
 
 
 def executer(desk, args):
@@ -232,6 +367,8 @@ def executer(desk, args):
         suite.append(tr(MESSAGES['calculs']) + '\n' + '\n'.join('- ' + str(x)[:300] for x in r['calculs133'][:10]))
     if r.get('limits'):
         suite.append(tr(MESSAGES['a_verifier']) + '\n' + '\n'.join('- ' + x for x in r['limits']))
+    if r.get('statut134'):
+        suite.insert(0, r['statut134'])
     if r.get('travail133'):
         doc = _word(desk, {'id': message, 'dossier': matter}, question, texte, str(args.get('auteur') or args.get('demandeur') or ''))
         if doc:

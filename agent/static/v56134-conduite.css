@@ -1,0 +1,17 @@
+/* AxiorHub 5.6.134 — conduite des dossiers : une ligne par dossier, plan, base */
+.c134 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 1100px; }
+.c134-table { overflow-x: auto; }
+.c134 table { width: 100%; border-collapse: collapse; }
+.c134 th, .c134 td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--ax-line, #d9dde3); vertical-align: top; }
+.c134 ol, .c134-signaux ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.c134-etape h3 { margin: 0 0 6px; }
+.c134-etat { font-size: .8em; font-weight: 600; border: 1px solid currentColor; border-radius: 4px; padding: 1px 7px; margin-left: 6px; }
+.c134-info, .c134-motif { margin: 2px 0; }
+.c134-motif { font-style: italic; }
+.c134-alerte { border-left: 4px solid #b3261e; padding-left: 10px; font-weight: 600; }
+.c134-texte { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 60vh; overflow: auto; border: 1px solid var(--ax-line, #d9dde3); padding: 12px; }
+.c134-gestes { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; margin-top: 8px; }
+.c134-form { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin: 4px 0; }
+.c134-form label { display: grid; gap: 2px; }
+.c134-form textarea { width: min(70ch, 82vw); }
+.c134-volet > summary { cursor: pointer; padding: 6px 0; min-height: 32px; }

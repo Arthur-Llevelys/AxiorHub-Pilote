@@ -37,6 +37,7 @@ import re
 import sqlite3
 from urllib.parse import urlencode
 
+from . import cartes134
 from .common import Stop, fold
 
 PREFIXE = 'm56120/produire/'
@@ -69,6 +70,21 @@ CATALOGUE = (
            parcours='page', producteur='pieces56117', page='/pieces?matter={dossier}', mots='bordereau pieces communication numerotees bcp'),
     _carte('note_audience', 'Une note d’audience', 'contentieux', 'Fiche d’audience : conclusions, pièces attendues, note de plaidoirie, questions probables.',
            parcours='page', producteur='audience5613', page='/audience?matter={dossier}', mots='audience plaidoirie note'),
+    # 5.6.134 : sept cartes adaptées au droit du dossier (``cartes134``) ; la trame notée ici est celle du droit français, le bouton ouvre celle du dossier
+    _carte('divorce', 'Un divorce', 'contentieux', 'Exposé des faits et des demandes en Word, selon le droit du dossier.',
+           trame='p134_divorce_fr', mots='divorce separation epoux enfants famille scheidung divorcio avioero'),
+    _carte('pension_alimentaire', 'Une pension alimentaire', 'contentieux', 'Exposé des besoins, des ressources et du décompte en Word, selon le droit du dossier.',
+           trame='p134_pension_fr', mots='pension alimentaire contribution entretien enfant famille unterhalt alimentos elatusapu maintenance support'),
+    _carte('protection_majeurs', 'Une tutelle ou la protection d’un majeur', 'contentieux', 'Exposé du besoin de protection en Word, sans donnée de santé, selon le droit du dossier.',
+           trame='p134_protection_fr', mots='tutelle curatelle protection majeur vulnerable habilitation betreuung guardianship edunvalvonta apoyo'),
+    _carte('succession', 'Une succession', 'contentieux', 'Exposé des héritiers, des biens et des demandes en Word, selon le droit du dossier.',
+           trame='p134_succession_fr', mots='succession heritier heritage testament deces nachlass probate herencia perinto'),
+    _carte('execution_mobiliere', 'Une saisie de meubles, de compte ou de salaire', 'contentieux', 'Exposé du titre, des mesures et du décompte en Word, selon le droit du dossier.',
+           trame='p134_mobilier_fr', mots='execution mobiliere saisie compte bancaire salaire jex huissier zwangsvollstreckung embargo ulosotto enforcement'),
+    _carte('execution_immobiliere', 'Une saisie immobilière', 'contentieux', 'Exposé du bien, du titre et de la procédure en Word, selon le droit du dossier.',
+           trame='p134_immobilier_fr', mots='execution immobiliere saisie vente forcee jex immeuble hypotheque zwangsversteigerung subasta'),
+    _carte('penal', 'Une affaire pénale', 'contentieux', 'Exposé des faits reprochés, des preuves et des demandes en Word, selon le droit du dossier.',
+           trame='p134_penal_fr', mots='penal correctionnel prevenu victime partie civile garde a vue strafverfahren criminal rikosasia'),
     # ---------------------------------------------------------------- Contrats
     _carte('contrat', 'Un contrat', 'contrats', 'Contrat sur mesure en Word, à valider : besoin analysé, trame et clauses du cabinet, relecture.',
            parcours='mission', producteur='actes56118', type_acte='acte', mots='contrat sur mesure convention accord'),
@@ -145,6 +161,7 @@ CORRESPONDANCE = {
     'bordereau': 'bordereau', 'conclusions_reponse': 'conclusions',
 }
 CORRESPONDANCE.update({c['id']: c['id'] for c in CATALOGUE})
+CORRESPONDANCE.update(cartes134.CORRESPONDANCE)   # 5.6.134 : chaque trame d'un droit renvoie à sa carte
 # Trames écartées au profit d'une autre trame pour la même carte (gardées pour les anciens liens et pour le dossier de cession)
 DOUBLONS = {'acte_cession_fonds': 'cession_fonds', 'promesse_fonds': 'compromis_fonds'}
 # Bordereaux existants (une seule carte) : producteur retenu pieces56117 ; les autres restent des étapes de leur parcours
@@ -228,6 +245,12 @@ def trames():
 
 def carte_de_trame(trame):
     return next((c['id'] for c in CATALOGUE if c['parcours'] == 'questionnaire' and c['trame'] == trame), '') or resoudre(trame)
+
+
+def modele_a_ouvrir(c):
+    """Modèle demandé par le bouton « Commencer » : l'identifiant général des cartes par droit (5.6.134), sinon la trame de la carte."""
+    variante = cartes134.VARIANTES.get(c['trame'])
+    return cartes134.ident(variante[0]) if variante else c['trame']
 
 
 def _plat(texte):
@@ -363,7 +386,7 @@ def carte_html(prefix, c, role, dossier='', etats=None, personnalisees=frozenset
     meta = []
     if minutes:
         meta.append('<span class="p120-duree">≈ %d min de questions</span>' % minutes)
-    if c['trame'] and c['trame'] in personnalisees:
+    if c['trame'] and (c['trame'] in personnalisees or (c['trame'] in cartes134.VARIANTES and any(CORRESPONDANCE.get(x) == c['id'] for x in personnalisees))):
         meta.append('<span class="p120-badge">Modèle du cabinet</span>')
     titre_id = 'p120-c-' + c['id']
     if c['parcours'] == 'bientot':
@@ -378,7 +401,7 @@ def carte_html(prefix, c, role, dossier='', etats=None, personnalisees=frozenset
             e(prefix + '/production?' + urlencode({'carte': c['id'], **({'dossier': dossier} if dossier else {})}), quote=True), e(c['id'], quote=True), titre_id)
     else:
         action = '<button type="button" class="ax-btn p120-commencer" data-p120-commencer="%s" data-modele="%s" aria-describedby="%s">Commencer</button>' % (
-            e(c['id'], quote=True), e(c['trame'], quote=True), titre_id)
+            e(c['id'], quote=True), e(modele_a_ouvrir(c), quote=True), titre_id)
     # 5.6.122 : une carte qui exige un dossier le dit sur elle-même (mode « Rédiger sans dossier », ou « Commencer » sans dossier choisi)
     requis = c['parcours'] in ('questionnaire', 'mission')
     return ('<li class="p120-carte" data-carte="%s" data-parcours="%s"%s data-mots="%s"><h4 id="%s">%s</h4><p class="p120-obtenu">%s</p>%s%s'
@@ -519,10 +542,10 @@ def page_questions_html(desk, prefix, owner, role, args):
                 'aria-labelledby="p120q-titre">%s<header class="p120q-tete"><h2 id="p120q-titre">%s</h2><p class="p120-meta">Dossier %s · '
                 '<a href="%s">Formulaire complet et aperçu</a></p></header><div class="p120q-grille"><div class="p120q-principal">'
                 '<div class="p120q-zone" data-p120q-zone aria-live="polite"><p class="p120-etat" role="status">Chargement des questions…</p></div>'
-                '<noscript><p><a href="%s">Ouvrir le formulaire complet</a></p></noscript></div>%s</div></section>%s') % (
+                '<noscript><p><a href="%s">Ouvrir le formulaire complet</a></p></noscript>%s</div>%s</div></section>%s') % (
             e(q['id'], quote=True), e(c['id'] if c else '', quote=True), e(q['matter'], quote=True), e(matter_display(m) if m else q['matter'], quote=True),
             e(c['libelle'] if c else titre, quote=True), retour, e(c['libelle'] if c else titre), e(matter_display(m) if m else q['matter']),
-            e(Q.lien(prefix, q['id']), quote=True), e(Q.lien(prefix, q['id']), quote=True), VOLET, _script(prefix))
+            e(Q.lien(prefix, q['id']), quote=True), e(Q.lien(prefix, q['id']), quote=True), cartes134.panneau_html(desk, q['modele']), VOLET, _script(prefix))
     c = PAR_ID.get(resoudre(args.get('carte')))
     if c is None or c['parcours'] != 'mission':
         return page_cartes_html(desk, prefix, owner, role, args)
@@ -602,7 +625,7 @@ def sequence(desk, q, owner, role, prefix=''):
     restantes = [x for x in cartes if not x['statut'] and x['valeur'] is None]
     return {'id': q['id'], 'revision': int(q['revision']), 'dossier': q['matter'], 'carte': carte_de_trame(q['modele']), 'document': v['instantane'].get('titre') or q['modele'],
             'mission': v['mission'], 'cartes': cartes, 'total': len(cartes), 'premiere': cartes.index(restantes[0]) if restantes else len(cartes),
-            'attente': len(attente), 'parties': parties_dossier(desk, q['matter']), 'pret_signature': bool(v['apercu']['pret_signature']),
+            'attente': len(attente), 'parties': parties_dossier(desk, q['matter']), 'pret_signature': bool(v['apercu']['pret_signature']) and not any(x['code'] == 'crochets' for x in v['controles']),
             'controles': [x['message'] for x in v['controles']][:6]}
 
 

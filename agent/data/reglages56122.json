@@ -1,6 +1,6 @@
 {
 "_": "AxiorHub 5.6.122 (lot PT3) : inventaire des réglages de Paramètres (rubrique, nom du champ, section, libellé, aide, niveau). Régénéré par scripts/reglages-inventaire.py ; un test vérifie qu’aucun réglage affiché n’en est absent.",
-"total": 1056,
+"total": 1064,
 "sans_aide": 0,
 "reglages": [
 {
@@ -4885,6 +4885,22 @@
 },
 {
 "rubrique": "ia",
+"nom": "mode",
+"section": "Intelligence juridique et performances",
+"libelle": "Automatique",
+"aide": "Le réglage essayé pour votre IA. Environ 4 minutes avec votre IA.",
+"niveau": "avance"
+},
+{
+"rubrique": "ia",
+"nom": "second",
+"section": "Intelligence juridique et performances",
+"libelle": "Faire contrôler par une autre IA locale",
+"aide": "Le rôle « Contrôle » utilise la même IA que la rédaction. Choisissez-en une autre dans le tableau des modèles pour que cette option serve.",
+"niveau": "avance"
+},
+{
+"rubrique": "ia",
 "nom": "l:deu",
 "section": "Lecture des scans (OCR)",
 "libelle": "allemand",
@@ -7333,6 +7349,22 @@
 },
 {
 "rubrique": "recherche",
+"nom": "allow_external",
+"section": "Moonlit non configurée",
+"libelle": "J’accepte que mes requêtes (références, extraits pseudonymisés) soient envoyées à ce service.",
+"aide": "Accord indispensable pour interroger ce service, qui ne reçoit que des références et des extraits pseudonymisés.",
+"niveau": "avance"
+},
+{
+"rubrique": "recherche",
+"nom": "token",
+"section": "Moonlit non configurée",
+"libelle": "Clé d’accès (jeton)",
+"aide": "Clé fournie par le service, gardée dans le coffre et jamais réaffichée ; vide, la clé déjà enregistrée est conservée.",
+"niveau": "avance"
+},
+{
+"rubrique": "recherche",
 "nom": "assistant",
 "section": "Métarecherche intégrée (postes Windows et macOS, sans SearXNG)",
 "libelle": "Recherche publique de l’assistant",
@@ -7549,6 +7581,22 @@
 },
 {
 "rubrique": "recherche",
+"nom": "allow_external",
+"section": "Smartlawyer non configurée",
+"libelle": "J’accepte que mes requêtes (références, extraits pseudonymisés) soient envoyées à ce service.",
+"aide": "Accord indispensable pour interroger ce service, qui ne reçoit que des références et des extraits pseudonymisés.",
+"niveau": "avance"
+},
+{
+"rubrique": "recherche",
+"nom": "token",
+"section": "Smartlawyer non configurée",
+"libelle": "Clé d’accès (jeton)",
+"aide": "Clé fournie par le service, gardée dans le coffre et jamais réaffichée ; vide, la clé déjà enregistrée est conservée.",
+"niveau": "avance"
+},
+{
+"rubrique": "recherche",
 "nom": "cle_canlii",
 "section": "Sources du Québec et du Canada",
 "libelle": "Clé CanLII (obtenue par le cabinet auprès de CanLII)",
@@ -7657,6 +7705,22 @@
 "section": "Veille juridique planifiée",
 "libelle": "Fuseau horaire",
 "aide": "Fuseau qui fixe l’heure des passages, par exemple Europe/Paris ; par défaut, celui du cabinet.",
+"niveau": "avance"
+},
+{
+"rubrique": "recherche",
+"nom": "allow_external",
+"section": "VeriActa non configurée",
+"libelle": "J’accepte que mes requêtes (références, extraits pseudonymisés) soient envoyées à ce service.",
+"aide": "Accord indispensable pour interroger ce service, qui ne reçoit que des références et des extraits pseudonymisés.",
+"niveau": "avance"
+},
+{
+"rubrique": "recherche",
+"nom": "token",
+"section": "VeriActa non configurée",
+"libelle": "Clé d’accès (jeton)",
+"aide": "Clé fournie par le service, gardée dans le coffre et jamais réaffichée ; vide, la clé déjà enregistrée est conservée.",
 "niveau": "avance"
 },
 {

@@ -1,0 +1,19 @@
+# Perintö · laadi omaisuusluettelo
+
+Sisäinen muistio tarkistettavaksi · FI
+
+Tarkista toimivaltainen viranomainen, alue ja käsittelykieli.
+
+Asia ja tavoite — {{objectif}}
+
+## Kerättävät asiakirjat
+
+Kuolintieto, ilmoitetut suhteet, määräykset, lahjat, varat, velat ja päivätyt arviot
+
+## Työasiakirja
+
+Varat ja velat, tarkistettavat henkilöt sekä jakovaihtoehdot oletuksineen
+
+Merkitse jokaisen kohdan lähde, versio, sivu ja lainaus. Erota todennetut tiedot, väitteet ja avoimet kysymykset. Tarkista oikeusperusta ja määräajat ennen käyttöä.
+
+{{observations}}

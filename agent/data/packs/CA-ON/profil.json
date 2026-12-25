@@ -2,12 +2,13 @@
  "schema": 1,
  "piece": "profil",
  "code": "CA-ON",
- "version": 2,
+ "version": 3,
  "libelles": {
   "fr": "Droit de l’Ontario (Canada)",
   "en": "Ontario law (Canada)",
   "de": "Recht von Ontario (Kanada)",
-  "es": "Derecho de Ontario (Canadá)"
+  "es": "Derecho de Ontario (Canadá)",
+  "fi": "Ontarion oikeus (Kanada)"
  },
  "langues": [
   "en"

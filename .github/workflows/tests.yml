@@ -21,6 +21,19 @@ jobs:
       matrix:
         tranche: [1, 2]
     name: tests (tranche ${{ matrix.tranche }}/2)
+    # 5.6.134 (lot AZ) : vrai serveur PostgreSQL d'essai pour la conduite des dossiers (données fictives, détruit avec le travail)
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: essai
+          POSTGRES_PASSWORD: essai
+          POSTGRES_DB: axiorhub_essai
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U essai -d axiorhub_essai" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      AXIORHUB_PG_ESSAI: 127.0.0.1:5432:axiorhub_essai:essai:essai
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -31,7 +44,7 @@ jobs:
       - name: Outils PDF et OCR
         run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils tesseract-ocr tesseract-ocr-fra
       - name: Dépendances Python (identiques à l'image Docker)
-        run: python3 -m pip install --quiet waitress==3.0.2 cryptography==44.0.0
+        run: python3 -m pip install --quiet waitress==3.0.2 cryptography==44.0.0 psycopg==3.3.11 psycopg-binary==3.3.11
       - name: Tests sous umask 022 (les fixtures fixent elles-mêmes leurs permissions)
         run: |
           set -o pipefail
@@ -63,6 +76,19 @@ jobs:
       matrix:
         tranche: [1, 2]
     name: tests-archive (tranche ${{ matrix.tranche }}/2)
+    # 5.6.134 (lot AZ) : vrai serveur PostgreSQL d'essai pour la conduite des dossiers (données fictives, détruit avec le travail)
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: essai
+          POSTGRES_PASSWORD: essai
+          POSTGRES_DB: axiorhub_essai
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U essai -d axiorhub_essai" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      AXIORHUB_PG_ESSAI: 127.0.0.1:5432:axiorhub_essai:essai:essai
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -71,7 +97,7 @@ jobs:
       - name: Outils PDF et OCR
         run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils tesseract-ocr tesseract-ocr-fra
       - name: Dépendances Python (identiques à l'image Docker)
-        run: python3 -m pip install --quiet waitress==3.0.2 cryptography==44.0.0
+        run: python3 -m pip install --quiet waitress==3.0.2 cryptography==44.0.0 psycopg==3.3.11 psycopg-binary==3.3.11
       - name: Archive vérifiée
         run: python3 scripts/build-release.py /tmp/axiorhub.tar.gz
       - name: Tests exécutés depuis l'archive livrée

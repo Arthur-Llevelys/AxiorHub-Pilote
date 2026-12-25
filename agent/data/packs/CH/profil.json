@@ -2,12 +2,13 @@
  "schema": 1,
  "piece": "profil",
  "code": "CH",
- "version": 2,
+ "version": 3,
  "libelles": {
   "fr": "Droit suisse",
   "en": "Swiss law",
   "de": "Schweizer Recht",
-  "es": "Derecho suizo"
+  "es": "Derecho suizo",
+  "fi": "Sveitsin oikeus"
  },
  "langues": [
   "fr"

@@ -126,6 +126,10 @@ def main():
     if check.returncode:
         run(str(VENV/'bin/python'),'-m','pip','install','waitress==3.0.2','cryptography==44.0.0')
     # 5.6.118 (lot N2) : moteur des voix naturelles Piper (facultatif : un échec garde la voix par défaut, l'installation continue)
+    # 5.6.134 (lot AZ) : pilote PostgreSQL de la conduite des dossiers ; jamais bloquant, l'écran « Base de la conduite » dit s'il manque
+    if subprocess.run([str(VENV/'bin/python'),'-c',"from importlib.metadata import version; assert version('psycopg')=='3.3.11'"],stderr=subprocess.DEVNULL).returncode:
+        if subprocess.run([str(VENV/'bin/python'),'-m','pip','install','psycopg==3.3.11','psycopg-binary==3.3.11']).returncode:
+            print('Pilote PostgreSQL non installé : la conduite des dossiers proposera la base intégrée.')
     piper=subprocess.run([str(VENV/'bin/python'),'-c',"from importlib.metadata import version; assert version('piper-tts')=='1.9.0'"],
         stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     if piper.returncode:

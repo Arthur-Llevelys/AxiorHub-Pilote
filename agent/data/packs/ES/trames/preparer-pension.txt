@@ -1,0 +1,19 @@
+# Alimentos · revisar los pagos
+
+Nota interna para revisión · ES
+
+Identificar territorio, órgano competente y procedimiento.
+
+Expediente y objetivo — {{objectif}}
+
+## Documentos necesarios
+
+Persona beneficiaria, título, periodos, importes debidos, transferencias, gastos y justificantes
+
+## Documento de trabajo
+
+Cuadro mensual de importes debidos, pagados y discutidos sin aplicar baremos por defecto
+
+Anotar la fuente, versión, página y cita de cada punto. Separar hechos acreditados, alegaciones y dudas. Comprobar el fundamento y los plazos antes de usar.
+
+{{observations}}

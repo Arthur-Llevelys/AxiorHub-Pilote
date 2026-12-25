@@ -1,13 +1,14 @@
 {
  "schema": 1,
  "piece": "profil",
- "version": 3,
+ "version": 4,
  "code": "GB-EAW",
  "libelles": {
   "fr": "Droit anglais (Angleterre et pays de Galles)",
   "en": "Law of England and Wales",
   "de": "Englisches Recht (England und Wales)",
-  "es": "Derecho inglés (Inglaterra y Gales)"
+  "es": "Derecho inglés (Inglaterra y Gales)",
+  "fi": "Englannin ja Walesin oikeus"
  },
  "langues": [
   "en"

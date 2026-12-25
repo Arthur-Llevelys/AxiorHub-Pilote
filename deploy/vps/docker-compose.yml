@@ -19,6 +19,7 @@ x-axiorhub: &axiorhub
   env_file: .env
   volumes:
     - ./data/axiorhub:/data
+    - conduite-secret:/run/conduite:ro
   security_opt: ["no-new-privileges:true"]
   cap_drop: ["ALL"]
   extra_hosts:
@@ -66,6 +67,36 @@ services:
       timeout: 5s
       start_period: 60s
       retries: 3
+
+  # 5.6.134 (lot AZ) : PostgreSQL de la conduite des dossiers (plans, versions, projets préparés). Tout le reste d'AxiorHub reste dans ./data.
+  # Démarré par le profil « conduite » (COMPOSE_PROFILES de .env : installations neuves). Aucun port publié ; mot de passe engendré au
+  # premier démarrage dans le volume « conduite-secret », lu par AxiorHub seul.
+  conduite-db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    profiles: ["conduite"]
+    entrypoint:
+      - sh
+      - -c
+      - >-
+        [ -s /secret/mot-de-passe ] || (umask 077; head -c 48 /dev/urandom | base64 | tr -d '/+=\n' > /secret/mot-de-passe);
+        chown 10001:10001 /secret /secret/mot-de-passe;
+        exec docker-entrypoint.sh postgres
+    environment:
+      POSTGRES_USER: axiorhub
+      POSTGRES_DB: axiorhub_conduite
+      POSTGRES_PASSWORD_FILE: /secret/mot-de-passe
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --auth-host=scram-sha-256"
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+      - conduite-secret:/secret
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -q -U axiorhub -d axiorhub_conduite"]
+      interval: 15s
+      timeout: 5s
+      start_period: 40s
+      retries: 5
+    security_opt: ["no-new-privileges:true"]
 
   nextcloud-db:
     image: mariadb:11.4
@@ -156,3 +187,6 @@ services:
       - "127.0.0.1:11434:11434"
     volumes:
       - ./data/ollama:/root/.ollama
+
+volumes:
+  conduite-secret:

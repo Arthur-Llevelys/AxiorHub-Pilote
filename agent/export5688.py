@@ -164,7 +164,7 @@ TABLES = (
 )
 
 # 5.6.108 (lot C, B07) : modules qui déclarent eux-mêmes leurs tables (``EXPORT`` : mêmes quintuplets que ``TABLES`` ; ``EXPORT_EXCLUES`` : (table, motif)).
-MODULES_DECLARANTS = ('assistance35', 'export56108', 'reunions56113', 'traduction56113', 'notes56113', 'ordalie56113', 'navigation133', 'openwebui_synchro56114', 'relance56115', 'creneaux56116', 'citations56117', 'revue56117', 'preuve56128', 'sceau56128', 'jurisprudence56128', 'donnees56128', 'configuration56128', 'avatars56117', 'veille56117', 'infogreffe56117', 'parties56117', 'signature56117', 'explorateur56117', 'sources_us56117', 'questionnaire56117', 'docassemble56117', 'classement56117', 'pieces56117', 'intentions56118', 'sauvegarde56118', 'completer56118', 'echanges56118', 'delegation56118', 'moteur56118', 'factures56118', 'archives56118', 'conversion56118', 'qualification56118', 'essai56118', 'enregistrement56119', 'service_public56119', 'corrections56119', 'competences56109', 'forcages56119', 'procedure56120', 'modeles_mission56120', 'juridiction56120', 'espace_client56120', 'situation56120', 'profil56120', 'delais_qc56120', 'actes_qc56120', 'mandat_qc56120', 'taxes_ca56120', 'fideicommis56120', 'loi25_56120', 'registres_qc56120', 'standard56120', 'sync56120_postes', 'methodes56120', 'banc_missions56120', 'releve56121', 'masquer56121', 'pi56121', 'facturation56121', 'banque56121', 'coffre_preuve56121', 'eacte56121', 'ebarreau56121', 'outils56121', 'assistant56121', 'registre_rgpd56121', 'vieprivee_ca56121', 'recherches_ouvertes56121', 'collab56121', 'prise_en_charge56121', 'qualite56121', 'modeles_cadre56121', 'cadrage56121', 'packs56121', 'instruction56122', 'vue_scindee56122', 'droit56122', 'acces_distance56122', 'branchement56122', 'controles56122', 'confidentialite56122', 'relecture_adverse56122', 'reprise56122', 'controle_envoi56122', 'strategie56122', 'raisonnement56122', 'continuite56122', 'negociation56122', 'apprentissage56122', 'conduite56122', 'appels_avocat56124', 'precedents56126', 'tour56126', 'revue_nuit56126', 'confiance56126', 'textes_cites56126', 'productions56127', 'agenda_douteuses56127', 'whatsapp_import56127', 'repartiteur56127', 'fiche_condensee56127', 'objectifs56127', 'chrono_diligences56127', 'sieve56127', 'smime56127', 'absence_locale56127', 'whatsapp_business56127', 'comptes56129', 'pgp56129', 'avis56129', 'reseaux56129', 'integrations56129', 'seances56130')   # 5.6.108 (lot X) : registre des tables métier restantes, rangées par module propriétaire
+MODULES_DECLARANTS = ('passerelle134', 'assistance35', 'export56108', 'reunions56113', 'traduction56113', 'notes56113', 'ordalie56113', 'navigation133', 'openwebui_synchro56114', 'relance56115', 'creneaux56116', 'citations56117', 'revue56117', 'preuve56128', 'sceau56128', 'jurisprudence56128', 'donnees56128', 'configuration56128', 'avatars56117', 'veille56117', 'infogreffe56117', 'parties56117', 'signature56117', 'explorateur56117', 'sources_us56117', 'questionnaire56117', 'docassemble56117', 'classement56117', 'pieces56117', 'intentions56118', 'sauvegarde56118', 'completer56118', 'echanges56118', 'delegation56118', 'moteur56118', 'factures56118', 'archives56118', 'conversion56118', 'qualification56118', 'essai56118', 'enregistrement56119', 'service_public56119', 'corrections56119', 'competences56109', 'forcages56119', 'procedure56120', 'modeles_mission56120', 'juridiction56120', 'espace_client56120', 'situation56120', 'profil56120', 'delais_qc56120', 'actes_qc56120', 'mandat_qc56120', 'taxes_ca56120', 'fideicommis56120', 'loi25_56120', 'registres_qc56120', 'standard56120', 'sync56120_postes', 'methodes56120', 'banc_missions56120', 'releve56121', 'masquer56121', 'pi56121', 'facturation56121', 'banque56121', 'coffre_preuve56121', 'eacte56121', 'ebarreau56121', 'outils56121', 'assistant56121', 'registre_rgpd56121', 'vieprivee_ca56121', 'recherches_ouvertes56121', 'collab56121', 'prise_en_charge56121', 'qualite56121', 'modeles_cadre56121', 'cadrage56121', 'packs56121', 'instruction56122', 'vue_scindee56122', 'droit56122', 'acces_distance56122', 'branchement56122', 'controles56122', 'confidentialite56122', 'relecture_adverse56122', 'reprise56122', 'controle_envoi56122', 'strategie56122', 'raisonnement56122', 'continuite56122', 'negociation56122', 'apprentissage56122', 'conduite56122', 'appels_avocat56124', 'precedents56126', 'tour56126', 'revue_nuit56126', 'confiance56126', 'textes_cites56126', 'productions56127', 'agenda_douteuses56127', 'whatsapp_import56127', 'repartiteur56127', 'fiche_condensee56127', 'objectifs56127', 'chrono_diligences56127', 'sieve56127', 'smime56127', 'absence_locale56127', 'whatsapp_business56127', 'comptes56129', 'pgp56129', 'avis56129', 'reseaux56129', 'integrations56129', 'seances56130')   # 5.6.108 (lot X) : registre des tables métier restantes, rangées par module propriétaire
 _SECRETS = 'Comptes, connexions, secrets ou jetons : jamais dans un export (sauvegarde chiffrée seulement).'
 _TECHNIQUE = 'Suivi technique du logiciel (file de travaux, réglages, journaux, verrous, reçus d’idempotence), sans contenu propre au cabinet.'
 _CACHE = 'Cache ou projection recalculés depuis une source exportée ou externe.'
@@ -287,6 +287,7 @@ LIBELLES = {'qualification': 'banc d’essai : protocoles, cas, configurations, 
             'recherche_juridique': 'recherches, autorités, consultations, contrôles de citations et veille retenue', 'societes': 'décisions, titres, dirigeants et opérations des sociétés suivies',
             'correspondances': 'originaux EML des courriels archivés et leur inventaire', 'rapports': 'exclusions et éléments non inclus',
             'dictionnaire': 'description de chaque fichier et de chaque colonne'}
+LIBELLES['conduite'] = 'plans des dossiers, décisions, projets préparés et événements reçus'   # 5.6.134 (lot AZ)
 LIBELLES['actes'] = 'actes, versions, décisions de relecture et reçus reliés (page hors ligne)'   # 5.6.122 (CJ6, R30)
 
 
@@ -600,7 +601,8 @@ def _lisezmoi(meta, fichiers):
                ] if meta.get('profil') == 'depart' else []) + ['',
                'Absents par construction : mots de passe et leurs hachés, jetons, clés d’accès, coffre des secrets, journaux techniques, index de recherche.', ''] + (
                ['Pièces de notes non incluses : %d (fichier absent ou modifié depuis son dépôt ; liste dans MANIFEST.json, pieces_des_notes_non_incluses).'
-                % len(meta['pieces_des_notes_non_incluses']), ''] if meta.get('pieces_des_notes_non_incluses') else []) + _lisezmoi_perimetre(meta) + [
+                % len(meta['pieces_des_notes_non_incluses']), ''] if meta.get('pieces_des_notes_non_incluses') else []) + _lisezmoi_perimetre(meta) + (
+               ['Conduite des dossiers non incluse : %s Refaites l’export quand elle répond.' % meta['conduite_non_incluse']] if meta.get('conduite_non_incluse') else []) + [
                '',
                'Ce fichier n’est pas chiffré et contient des données couvertes par le secret professionnel : conservez-le en lieu sûr et supprimez-le après usage.', '']
     return '\n'.join(lignes).encode('utf-8')
@@ -778,6 +780,8 @@ def construire(desk, chemin, options, verifier=None, progres=None):
         rows = _inventaire(desk, reserves, 'dans_nextcloud')
         if inclure:
             _documents(desk, paquet, rows, lambda texte: progres(texte, 80))
+        from .passerelle134 import exporter as exporter_conduite   # 5.6.134 (lot AZ) : plans, décisions et projets, tenus dans une base à part
+        conduite134_absente = exporter_conduite(desk, paquet, net, reserves, bilan)
         colonnes = ['dossier', 'chemin', 'etag', 'modifie', 'erreur_lecture', 'nature', 'date_document', 'empreinte_texte_sha256', 'statut', 'sha256_fichier', 'dans_export']
         _ecrire_table(paquet, 'documents', 'inventaire', colonnes, lambda: iter(rows))
         if pieces56113:   # 5.6.113 (lot 8.3) : fichiers des pièces des notes (notes/pieces/<note>/…), dossiers réservés exclus comme les tables
@@ -798,6 +802,8 @@ def construire(desk, chemin, options, verifier=None, progres=None):
                 'dossiers_reserves': {'traitement': 'inclus' if inclure_reserves else 'exclus', 'nombre': len(reserves_toutes)}, 'secrets_retires': net.retires,
                 'perimetre': bilan, 'profil': 'depart' if depart else 'integral', 'pieces_des_notes_non_incluses': pieces56113_absentes,
                 'audios_du_standard_non_inclus': audios56120_absents}
+        if conduite134_absente:
+            meta['conduite_non_incluse'] = conduite134_absente
         if rapports is not None and pieces56113_absentes:
             rapports['pieces_des_notes_non_incluses'] = pieces56113_absentes
         if options.get('reglages_fichier'):   # 5.6.128 (P14) : réglages lisibles, table de chaque fichier, secrets chiffrés

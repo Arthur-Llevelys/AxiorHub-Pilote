@@ -162,7 +162,7 @@ def prepare_opinion(desk,args,model=None,control_model=None,dav=None,
                     provider_runner=None,official_fetcher=None):
     ensure_schema(desk);matter=_matter(desk,args.get('matter',''));question=str(args.get('question','')).strip()
     if not question or len(question)>8000:raise Stop('question_avis_invalide')
-    cfg=desk.c.get('opinions',{});providers=args.get('providers','openlegi,goodlegal,pappers')
+    cfg=desk.c.get('opinions',{});providers=args.get('providers')   # 5.6.134 (J134-07) : non précisé = sources actives du registre
     if not cfg.get('enabled',True):raise Stop('avis_juridiques_desactives')
     authorities=_verified_authorities(desk,matter['id'],int(cfg.get('max_authorities',30)),question)
     research_summary=None

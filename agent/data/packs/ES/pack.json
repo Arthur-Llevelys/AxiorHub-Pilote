@@ -2,12 +2,13 @@
  "schema": 1,
  "piece": "pack",
  "code": "ES",
- "version": 3,
+ "version": 4,
  "libelles": {
   "fr": "Droit espagnol",
   "en": "Spanish law",
   "de": "Spanisches Recht",
-  "es": "Derecho español"
+  "es": "Derecho español",
+  "fi": "Espanjan oikeus"
  },
  "langue": "es",
  "niveau": "ouvert",
@@ -62,18 +63,67 @@
    "langue": "es",
    "nature": "note_interne",
    "statut_relecture": "non relu"
+  },
+  "trames/preparer-penal.txt": {
+   "titre": "Penal · contrastar pruebas",
+   "nature": "note_interne",
+   "langue": "es",
+   "statut_relecture": "non relu"
+  },
+  "trames/preparer-divorce.txt": {
+   "titre": "Divorcio · preparar el expediente",
+   "nature": "note_interne",
+   "langue": "es",
+   "statut_relecture": "non relu"
+  },
+  "trames/preparer-pension.txt": {
+   "titre": "Alimentos · revisar los pagos",
+   "nature": "note_interne",
+   "langue": "es",
+   "statut_relecture": "non relu"
+  },
+  "trames/preparer-protection.txt": {
+   "titre": "Tutela y medidas de apoyo",
+   "nature": "note_interne",
+   "langue": "es",
+   "statut_relecture": "non relu"
+  },
+  "trames/preparer-succession.txt": {
+   "titre": "Sucesión · elaborar el inventario",
+   "nature": "note_interne",
+   "langue": "es",
+   "statut_relecture": "non relu"
+  },
+  "trames/preparer-mobilier.txt": {
+   "titre": "Ejecución sobre bienes muebles",
+   "nature": "note_interne",
+   "langue": "es",
+   "statut_relecture": "non relu"
+  },
+  "trames/preparer-immobilier.txt": {
+   "titre": "Ejecución sobre bienes inmuebles",
+   "nature": "note_interne",
+   "langue": "es",
+   "statut_relecture": "non relu"
   }
  },
  "empreintes": {
-  "cadrage.json": "sha256:f503ea8a6b77f62f1c0f7960405eae03e7b7464fcf8864e5a95b1d9502f4ec2c",
-  "metier.json": "sha256:89be4a3d59f41186d02fb713c568ee6678a3b64d93f67f5ce8566558beed8b75",
-  "playbook.json": "sha256:bbd99b0a4df44b8b30dbf8d8a03aa0c5a87e87b5a15a35fb2397c7ba5f9dd387",
-  "profil.json": "sha256:f6c1d8eaed30b10f5c65d602f095a880379ac59d3c22ede16b7029f85f810213",
+  "cadrage.json": "sha256:de282aa440f44894b226b5ecebf6b13adb09d20ec6d79ce4fd79db8fca85877f",
+  "metier.json": "sha256:ea8f9fda0fb998537245a51c51519e6a8949d6b4de91314ba731c0c92b0860ce",
+  "playbook.json": "sha256:4edc0efab0335d7a9592bdefc11950b10e30a3ee8cc025eaae7a41323a90771f",
+  "profil.json": "sha256:06b5a45bcca7e2dad2bd107581ae2bd3bee5390c9e0b57a34e295541da421d0e",
   "trames/amendment.txt": "sha256:d5c50b848ec50902adf0d156319ec2dfb776ed132fca5126b2ad9be7143cf9ba",
   "trames/carta-cliente.txt": "sha256:2bb3f55a72ca482fb3c605b79c8544f040ded76e5486e1dca0cf8085c2e1ed10",
   "trames/demand.txt": "sha256:abbaa32b610b9e2367f8b3ce6a62579262d1086006c2efe2e98c6baa1020dc4a",
   "trames/exhibits.txt": "sha256:b8265c5474cdcee697cbd32a6f95fbe587543bc254509759b91e6965c9f1a1e9",
   "trames/nda.txt": "sha256:d89b189ee6e71cbbf2e64f38afe0595db385efbe38e211a6bf3cbe7d58efc63f",
+  "trames/preparer-divorce.txt": "sha256:f05b2507d1e5d2e1911cb07d737e833bc9028c78559f1f987bab93809442c1f6",
+  "trames/preparer-immobilier.txt": "sha256:fd54f4f88598d8dbda81816e962b51c12673648fde9c88c732aabb9b84d46a9b",
+  "trames/preparer-mobilier.txt": "sha256:4cc862008d42fad26b85aa421729fc8fa870505700a8e328ce59fa2f26c9cfa5",
+  "trames/preparer-penal.txt": "sha256:52702b8be2230acd4ab257fb8213a9bfedfa9e6a842996b9469a7bc238159f87",
+  "trames/preparer-pension.txt": "sha256:994bf73db273a10f7336bf88615d85e227cfa1eac4352640fe0ce157ac79ebb0",
+  "trames/preparer-protection.txt": "sha256:b28c1dc665f6daca6061314678930c525e05a4f133bc6851d0c6b8837bda24a6",
+  "trames/preparer-succession.txt": "sha256:768812bc9b1c154f9d694a27389f5edd12be289734cc21e6ed60563d635fe260",
   "trames/research.txt": "sha256:3c3ded6fb6b79c0fed66752bb91461427f797c0f53b4bf280d2cd4d1000c8c66",
   "trames/review.txt": "sha256:5d6116c0a49ea372f8788de05ea176da7435bfb33f0bdb025fb1f04a91eb4812"
  }

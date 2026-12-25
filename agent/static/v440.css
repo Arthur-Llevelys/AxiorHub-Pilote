@@ -38,7 +38,7 @@ h1{font-size:22px;margin:0 0 14px}h2{font-size:18px;margin:0 0 8px}h3{font-size:
 .ax-ed-head p{margin:2px 0 14px;font-size:13px}
 .ax-ed-grid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}
 .ax-field{margin-bottom:10px}.ax-field label{display:block;font-weight:600;font-size:13px;margin-bottom:3px}.ax-field label small{font-weight:400;color:var(--ax-mute);margin-left:6px}
-.ax-field input,.ax-field textarea,.ax-card input:not([type=checkbox]),.ax-card select,.ax-bar select,.ax-ai input{width:100%;padding:9px 10px;border:1px solid var(--ax-line);border-radius:8px;background:var(--ax-bg);color:var(--ax-ink);font:inherit}
+.ax-field input,.ax-field textarea,.ax-card input:not([type=checkbox],[type=radio]),.ax-card select,.ax-bar select,.ax-ai input{width:100%;padding:9px 10px;border:1px solid var(--ax-line);border-radius:8px;background:var(--ax-bg);color:var(--ax-ink);font:inherit}
 .ax-field textarea{resize:vertical;min-height:220px;line-height:1.55}
 .ax-ai{background:var(--ax-soft);border-radius:10px;padding:12px;margin:8px 0 14px}
 .ax-chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}

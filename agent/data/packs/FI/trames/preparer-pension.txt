@@ -1,0 +1,19 @@
+# Elatusapu · tarkista maksut
+
+Sisäinen muistio tarkistettavaksi · FI
+
+Tarkista toimivaltainen viranomainen, alue ja käsittelykieli.
+
+Asia ja tavoite — {{objectif}}
+
+## Kerättävät asiakirjat
+
+Saaja, päätös tai sopimus, jaksot, erääntyneet määrät, tilisiirrot, kulut ja tositteet
+
+## Työasiakirja
+
+Kuukausierittely erääntyneistä, maksetuista ja riitaisista määristä ilman oletustaksaa
+
+Merkitse jokaisen kohdan lähde, versio, sivu ja lainaus. Erota todennetut tiedot, väitteet ja avoimet kysymykset. Tarkista oikeusperusta ja määräajat ennen käyttöä.
+
+{{observations}}

@@ -186,6 +186,8 @@ STATIC.update({'/static/v56121-outils.js': 'text/javascript', '/static/v56121-ou
 STATIC.update({'/static/v56121-preferences.js': 'text/javascript', '/static/v56121-preferences.css': 'text/css'})   # 5.6.121 (lot PM) : « Préréglages du cabinet », « Ce que le logiciel a retenu de vous »
 STATIC.update({'/static/v56121-modeles-cadre.js': 'text/javascript', '/static/v56121-modeles-cadre.css': 'text/css'})   # 5.6.121 (lot MC) : « Importer vos modèles » (modèles du cabinet comme cadre de l'IA)
 STATIC.update({'/static/v56121-cadrage.js': 'text/javascript', '/static/v56121-cadrage.css': 'text/css'})   # 5.6.121 (lot CJ) : « Cadrage de l’IA (avancé) »
+STATIC.update({'/static/v56134-intelligence.js': 'text/javascript'})   # 5.6.134 (J134-14) : Intelligence juridique et performances
+STATIC.update({'/static/v56134-conduite.css': 'text/css'})   # 5.6.134 (lot AZ) : page « Conduite des dossiers »
 STATIC.update({'/static/v56121-osint.js': 'text/javascript', '/static/v56121-osint.css': 'text/css'})   # 5.6.121 (lot OS) : page « Recherches ouvertes »
 STATIC.update({'/static/v56121-rgpd.css': 'text/css', '/static/v56121-vieprivee.js': 'text/javascript'})   # 5.6.121 (lots RG et QL) : registre RGPD du dossier, demandes des personnes ; recherche dans la copie de la source « vie privée au Canada »
 STATIC.update({'/static/v56118-openwebui.css': 'text/css'})   # 5.6.118 (lot M) : Paramètres › Open WebUI — connecteurs, AxiorHub serveur MCP, moteur local
@@ -592,6 +594,11 @@ def route(env, cfg, auth, prefix, path, args, method):
         from .shell501 import set_context
         set_context(cfg)
         return outils_web56121.page_route(env, cfg, auth, prefix, path, args, shell)
+    if method == 'GET' and path == '/conduite':   # 5.6.134 (lot AZ) : conduite des dossiers — une ligne par dossier, plan, base ; trois rôles (dossiers filtrés par le service)
+        from . import conduite_web134
+        from .shell501 import set_context
+        set_context(cfg)
+        return conduite_web134.page_route(env, cfg, auth, prefix, path, args, shell)
     if method == 'GET' and path == '/recherches-ouvertes':   # 5.6.121 (lot OS) : recherches ouvertes encadrées (dossier et finalité obligatoires) ; trois rôles (lecture)
         from . import recherches_ouvertes56121
         from .shell501 import set_context
@@ -923,6 +930,9 @@ def api(env, desk, auth, prefix, name, args, method):
     if name.startswith('m56127/fiche-condensee/'):   # 5.6.127 (lot FC) : corriger, écarter, rétablir une ligne (avocat, administrateur ; 404 neutre, no-store)
         from . import fiche_condensee56127
         return fiche_condensee56127.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56134/intelligence/'):   # 5.6.134 (J134-14) : mode de travail de l'IA et IA de contrôle (administrateur)
+        from . import intelligence134
+        return intelligence134.api(env, desk, auth, prefix, name, args, method)
     if name.startswith('m56127/repartiteur/'):   # 5.6.127 (lot RP) : état du répartiteur (lecture), réglages (administrateur) ; 404 neutre, no-store
         from . import repartiteur56127
         return repartiteur56127.api(env, desk, auth, prefix, name, args, method)
@@ -1583,6 +1593,9 @@ def api(env, desk, auth, prefix, name, args, method):
     if name.startswith('m56122/controle/'):   # 5.6.122 (HV7) : vérifier avant remise — inspecter, valider (POST, CSRF, trois rôles ; brouillon et dossier relus par le serveur)
         from . import controle_envoi56122
         return controle_envoi56122.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56134/conduite/'):   # 5.6.134 (lot AZ) : gestes sur le plan d'un dossier et base de la conduite (POST, CSRF ; dossier, rôle et droits relus par le service)
+        from . import conduite_web134
+        return conduite_web134.api(env, desk, auth, prefix, name, args, method)
     if name.startswith('m56122/reprise/'):   # 5.6.122 (HV2) : reprise après une nouvelle pièce — vue (GET) ; rattacher, mesurer, decider, appliquer, courriel, bordereau, note, terminer, ecarter (POST, CSRF, trois rôles ; dossier relu par le service)
         from . import reprise56122
         return reprise56122.api(env, desk, auth, prefix, name, args, method)

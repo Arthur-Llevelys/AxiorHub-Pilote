@@ -2,7 +2,7 @@
  "schema": 1,
  "piece": "cadrage",
  "code": "BE",
- "version": 2,
+ "version": 3,
  "droit": "Raisonne en droit belge, droit de l’Union européenne applicable en Belgique compris ; qualifie d’abord la matière fédérale, régionale ou communautaire, la langue de la procédure et le ressort, puis la date du contrat et les dispositions transitoires (ancien et nouveau Code civil). Sources à privilégier : Moniteur belge et Justel, Juportal. Aucune transposition du droit français. Règles tirées des textes officiels, non relues par un avocat du pays : à vérifier ; l’analyse doit être validée par un avocat habilité en Belgique. Ne cite un article ou une décision que s’il figure dans les sources fournies ; signale les points incertains.",
  "natures": {
   "acte_juridique": "Acte juridique (contrat, statuts) : rédige des clauses précises et complètes, définitions et articulation comprises ; aucune clause n’est inventée hors de la demande et des sources ; signale les clauses usuelles absentes et les points à négocier, sans les trancher ; laisse un repère [À COMPLÉTER : …] pour une donnée manquante.",

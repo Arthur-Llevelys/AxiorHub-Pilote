@@ -142,7 +142,8 @@ def cle_presente(desk, m):
 def _connecteur(desk):
     try:
         from .sources5632 import enabled_items
-        items = [i for i in enabled_items(desk) if i.get('preferred_tools')]
+        from .lecture134 import forme_directe   # 5.6.134 (J134-08) : seules les sources dont ce parcours sait lire les réponses
+        items = [i for i in enabled_items(desk) if forme_directe(i)]
     except Exception:   # noqa: BLE001 — catalogue illisible : aucune source juridique
         return None
     return items[0] if items else None

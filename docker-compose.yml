@@ -12,6 +12,7 @@ services:
       - "host.docker.internal:host-gateway"
     volumes:
       - ./data:/data
+      - conduite-secret:/run/conduite:ro
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -24,6 +25,7 @@ services:
     env_file: .env
     volumes:
       - ./data:/data
+      - conduite-secret:/run/conduite:ro
     extra_hosts:
       - "host.docker.internal:host-gateway"
     entrypoint: ["python3", "/app/web.py", "watch", "--config", "/data/config.json"]
@@ -46,6 +48,7 @@ services:
     env_file: .env
     volumes:
       - ./data:/data
+      - conduite-secret:/run/conduite:ro
     extra_hosts:
       - "host.docker.internal:host-gateway"
     entrypoint: ["python3", "/app/web.py", "worker", "--config", "/data/config.json"]
@@ -68,6 +71,7 @@ services:
     env_file: .env
     volumes:
       - ./data:/data
+      - conduite-secret:/run/conduite:ro
     extra_hosts:
       - "host.docker.internal:host-gateway"
     entrypoint: ["python3", "/app/web.py", "worker", "--worker-id", "2", "--config", "/data/config.json"]
@@ -82,3 +86,36 @@ services:
       retries: 3
     security_opt: ["no-new-privileges:true"]
     cap_drop: ["ALL"]
+  # 5.6.134 (lot AZ) : PostgreSQL de la conduite des dossiers (plans, versions, projets préparés). Tout le reste d'AxiorHub reste dans ./data.
+  # Démarré par le profil « conduite » (COMPOSE_PROFILES de .env : installations neuves). Aucun port publié ; mot de passe engendré au
+  # premier démarrage dans le volume « conduite-secret », lu par AxiorHub seul.
+  conduite-db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    profiles: ["conduite"]
+    entrypoint:
+      - sh
+      - -c
+      - >-
+        [ -s /secret/mot-de-passe ] || (umask 077; head -c 48 /dev/urandom | base64 | tr -d '/+=\n' > /secret/mot-de-passe);
+        chown 10001:10001 /secret /secret/mot-de-passe;
+        exec docker-entrypoint.sh postgres
+    environment:
+      POSTGRES_USER: axiorhub
+      POSTGRES_DB: axiorhub_conduite
+      POSTGRES_PASSWORD_FILE: /secret/mot-de-passe
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --auth-host=scram-sha-256"
+    volumes:
+      - conduite-db:/var/lib/postgresql/data
+      - conduite-secret:/secret
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -q -U axiorhub -d axiorhub_conduite"]
+      interval: 15s
+      timeout: 5s
+      start_period: 40s
+      retries: 5
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  conduite-secret:
+  conduite-db:

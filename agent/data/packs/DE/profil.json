@@ -1,13 +1,14 @@
 {
  "schema": 1,
  "piece": "profil",
- "version": 3,
+ "version": 4,
  "code": "DE",
  "libelles": {
   "fr": "Droit allemand",
   "en": "German law",
   "de": "Deutsches Recht",
-  "es": "Derecho alemán"
+  "es": "Derecho alemán",
+  "fi": "Saksan oikeus"
  },
  "langues": [
   "de"

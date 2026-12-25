@@ -48,8 +48,16 @@ def conseil(actuel, installes, question):
     if not ici or part(ici, g) is None:
         return None
     autres = [(part(m, g), nom) for nom in installes for m in [mesure(nom)] if m and m['nom'] != ici['nom'] and part(m, g) is not None]
+    # 5.6.134 (J134-13) : une erreur grave de plus écarte une IA, quel que soit son pourcentage
+    autres = [x for x in autres if x[1] is not None and not _plus_de_graves(mesure(x[1]), ici)]
     mieux = max(autres, default=None)
     return (mieux[1], mieux[0], part(ici, g)) if mieux and mieux[0] >= part(ici, g) + ECART else None
+
+
+def _plus_de_graves(autre, ici):
+    """Part des travaux avec une erreur grave (nom inventé, contresens, secret révélé, calcul faux qui change le résultat) ; non relevée : aucune conclusion."""
+    a, b = autre.get('graves'), ici.get('graves')
+    return bool(a and b) and a[0] * b[1] > b[0] * a[1]
 
 
 def tableau_html():
@@ -66,6 +74,8 @@ def tableau_html():
     lignes = ''.join('<tr><th scope="row">%s</th>%s</tr>' % (e(l), ''.join(case(m, g) for m in modeles)) for g, l in GENRES.items())
     lignes += '<tr><th scope="row">Ensemble</th>%s</tr>' % ''.join(case(m, '') for m in modeles)
     lignes += '<tr><th scope="row">Durée moyenne d’un travail</th>%s</tr>' % ''.join('<td>%s</td>' % (('%d min %02d s' % divmod(int(m['duree_s']), 60)) if m.get('duree_s') else '—') for m in modeles)
+    if any(m.get('graves') for m in modeles):
+        lignes += '<tr><th scope="row">Travaux avec une erreur grave</th>%s</tr>' % ''.join('<td>%s</td>' % ('%d sur %d' % tuple(m['graves']) if m.get('graves') else '—') for m in modeles)
     return ('<details class="m133"><summary>Quelle IA pour quel travail ? Nos mesures</summary><div class="table-scroll"><table class="ax-table" data-m133><thead><tr>'
             '<th scope="col">Travail</th>%s</tr></thead><tbody>%s</tbody></table></div>'
             '<p class="ax-muted">Part des points attendus réussis, sur des dossiers fictifs jamais utilisés pour régler AxiorHub.</p>'

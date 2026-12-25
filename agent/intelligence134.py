@@ -1,0 +1,99 @@
+"""5.6.134 (J134-05, 14 et 15) : Paramètres › IA › « Intelligence juridique et performances ».
+
+Quatre modes, dits par ce qu'ils changent pour l'avocat : temps d'attente et contrôle. Le modèle, la fenêtre et la réserve de réflexion sont repliés sous « Avancé ».
+L'IA de contrôle distincte est une option (décision du 25 décembre 2026) ; c'est celle du rôle « Contrôle » du tableau des modèles, rien n'est choisi en double."""
+from html import escape as e
+import json
+
+from . import modeles134 as M
+from .common import Stop
+
+PREFIXE = 'm56134/intelligence/'
+ROLES_LECTURE = ('administrateur', 'avocat')
+TEXTES = {'auto': ('Le réglage essayé pour votre IA.', True),
+          'rapide': ('Un premier jet, sans contrôle point par point. Environ 2 minutes.', False),
+          'equilibre': ('Réflexion plus courte, puis contrôle.', True),
+          'fiable': ('Réflexion longue, contrôle et corrections.', True)}
+MESSAGES = {'introuvable': 'Page introuvable.', 'mode_invalide': 'Choisissez un des quatre modes.', 'role_insuffisant': 'Seul l’administrateur règle l’IA.',
+            'origine_ou_csrf_refuse': 'Requête refusée : rechargez la page.'}
+
+
+def _route(desk, fonction):
+    from .model import routed_config
+    from .moteur56118 import est_local
+    try:
+        cfg = routed_config(desk.c, fonction)
+        return {'modele': str(cfg.get('model') or ''), 'local': est_local(cfg), 'cfg': cfg}
+    except Exception:   # noqa: BLE001 — aucune IA réglée : l'écran le dit
+        return {'modele': '', 'local': False, 'cfg': {}}
+
+
+def second(desk):
+    """(modèle de contrôle, phrase d'état) : ce qui se passera vraiment à la prochaine demande."""
+    from .approfondi133 import meme_modele
+    ici, autre = _route(desk, 'assistant'), _route(desk, 'control')
+    if not autre['modele'] or meme_modele(autre['modele'], ici['modele']):
+        return '', 'Le rôle « Contrôle » utilise la même IA que la rédaction. Choisissez-en une autre dans le tableau des modèles pour que cette option serve.'
+    if not autre['local']:
+        return '', 'L’IA du rôle « Contrôle » est un service externe. Seule une IA locale peut relire ici.'
+    return autre['modele'], 'Relecture par %s. Un grand modèle à la fois en mémoire : comptez une à deux minutes de plus pour chaque changement.' % autre['modele']
+
+
+def section_html(desk, prefix, role):
+    if role not in ROLES_LECTURE:
+        return ''
+    from .approfondi133 import fenetre
+    choisi, ici, regle = M.mode(desk), _route(desk, 'assistant'), role == 'administrateur'
+    plans = {m: M.plan(ici['modele'], fenetre(ici['cfg']), m) for m in M.MODES}
+    p, fige = plans[choisi], '' if regle else ' disabled'
+    choix = ''.join('<p><label><input type="radio" name="mode" value="%s"%s%s> <strong>%s</strong></label><br><span class="ax-muted">%s%s</span></p>' % (
+        m, ' checked' if m == choisi else '', fige, e(nom), e(TEXTES[m][0]), '' if m == 'rapide' else ' Environ %d minutes avec votre IA.' % plans[m]['minutes']) for m, nom in M.MODES.items())
+    autre, etat = second(desk)
+    methode = {'reflexion': 'une rédaction longuement réfléchie, puis relevé des points attendus, contrôle et corrections', 'etapes': 'analyse, relevé, premier jet, rédaction, contrôle et corrections',
+               'directe': 'un premier jet'}[p['methode']]
+    avance = ('<details><summary>Avancé</summary><ul><li>IA qui rédige : <span translate="no">%s</span></li><li>Fenêtre de lecture : %d jetons</li><li>Place gardée pour réfléchir : %s</li>'
+              '<li>Méthode : %s</li></ul>%s</details>') % (
+        e(ici['modele'] or 'aucune'), fenetre(ici['cfg']), '%d jetons' % p['reserve'] if p['reserve'] else 'aucune', methode,
+        '<p class="ax-muted">Votre IA réfléchirait mieux avec une fenêtre d’au moins %d jetons.</p>' % M.FENETRE_CONSEILLEE if p.get('etroit') else '')
+    corps = ('<form data-i134 data-api="%s/api440/%sregler"><fieldset><legend class="ax-sr-only">Mode de travail</legend>%s</fieldset>'
+             '<p><label><input type="checkbox" name="second" value="on"%s%s> Faire contrôler par une autre IA locale</label><br><span class="ax-muted">%s</span></p>%s%s</form>') % (
+        e(prefix, quote=True), PREFIXE, choix, ' checked' if desk.settings(M.SECOND, False) else '', fige, e(etat), avance,
+        '<p><button type="submit" class="ax-btn">Enregistrer</button> <span role="status" data-i134-statut></span></p>' if regle else '')
+    if not ici['local']:
+        corps = '<p class="ax-muted">Ces modes valent pour une IA locale. L’assistant utilise en ce moment %s.</p>' % (
+            'un service externe' if ici['modele'] else 'aucune IA') + corps
+    return ('<section class="ax-card" id="intelligence134"><h2>Intelligence juridique et performances</h2>'
+            '<p>Pour les travaux complets demandés dans un dossier : actes, notes, chronologies, analyses.</p>%s</section>'
+            '<script defer src="%s/static/v56134-intelligence.js"></script>') % (corps, e(prefix, quote=True))
+
+
+def regler(desk, role, data):
+    if role != 'administrateur':
+        raise Stop('role_insuffisant')
+    if data.get('mode') not in M.MODES:
+        raise Stop('mode_invalide')
+    desk.setting(M.REGLAGE, data['mode'])
+    desk.setting(M.SECOND, data.get('second') == 'on')
+    desk.audit('intelligence134_reglee', {'mode': data['mode'], 'second': data.get('second') == 'on'})
+
+
+def allowed(role, method, api):
+    return method == 'POST' and str(api or '').split('?', 1)[0] == PREFIXE + 'regler' and role == 'administrateur'
+
+
+def api(env, desk, auth, prefix, name, args, method):
+    from .web567 import actor
+
+    def rendre(valeur, statut='200 OK'):
+        return {'status': statut, 'kind': 'application/json; charset=utf-8', 'body': json.dumps(valeur, ensure_ascii=False), 'headers': [('Cache-Control', 'private, no-store')]}
+    try:
+        role = actor(env)[1]
+        if not allowed(role, method, name):
+            raise Stop('introuvable')
+        from .web440 import check_post
+        regler(desk, role, check_post(env, auth))
+        return rendre({'ok': True, 'message': 'Réglages enregistrés.'})
+    except Stop as ex:
+        code = str(ex).split(':')[0]
+        return rendre({'error': code, 'message': MESSAGES.get(code) or code}, {'introuvable': '404 Not Found', 'role_insuffisant': '403 Forbidden',
+                                                                              'origine_ou_csrf_refuse': '403 Forbidden'}.get(code, '400 Bad Request'))

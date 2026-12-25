@@ -430,9 +430,16 @@ def _reflexion(cfg, req, mission=False):
     if mission and not active and not cfg.get('browser_pin109'):   # 5.6.122 : « Réfléchir » demandé pour cette mission (jamais pour l'essai)
         from .forcages56119 import reflexion_imposee
         active = reflexion_imposee(cfg.get('purpose') or 'assistant')
+    from .modeles134 import actif
+    reglage = None if cfg.get('browser_pin109') else actif()        # 5.6.134 : travail complet : réflexion et effort propres au modèle, pour cet appel seulement
+    if reglage is not None:
+        active = reglage['reflechir']
+        if active and reglage.get('effort'):
+            req['reasoning_effort'] = reglage['effort']
     req['chat_template_kwargs'] = {'enable_thinking': active}       # llama-server (gabarit Qwen) et Unsloth
     if str(cfg.get('famille') or '') == 'unsloth':
         req['enable_thinking'] = active                             # paramètre propre à Unsloth Studio (E6)
+    return active, reglage
 
 
 def _avocats(messages):
@@ -549,11 +556,13 @@ def completer(model, messages, temperature, max_tokens, json_schema):
            'temperature': max(0.0, min(float(temperature or 0), 2.0))}
     if json_schema is not None:
         req['response_format'] = {'type': 'json_schema', 'json_schema': {'name': 'axiorhub_result', 'schema': json_schema}}
-    _reflexion(cfg, req, mission=not nav)
-    if not nav and str(cfg.get('reflexion') or 'desactivee') != 'activee' and req['chat_template_kwargs']['enable_thinking']:
-        # 5.6.122 : « Réfléchir » : la réflexion consomme max_tokens : budget relevé dans la place restante (fenêtre connue)
+    reflechit, reglage134 = _reflexion(cfg, req, mission=not nav)
+    if reglage134 is not None:
+        req['temperature'] = max(0.0, min(float(reglage134.get('temperature') or 0) if reflechit else float(temperature or 0), 2.0))
+    if not nav and reflechit:
+        # 5.6.122 : la réflexion consomme max_tokens : budget relevé dans la place restante (fenêtre connue). 5.6.134 : aussi quand elle est toujours activée
         from .forcages56119 import reserve_reflexion
-        req['max_tokens'] = int(max_tokens) + reserve_reflexion(max_tokens, (limite - 256 - estime - int(max_tokens)) if limite else None)
+        req['max_tokens'] = int(max_tokens) + reserve_reflexion((reglage134 or {}).get('reserve') or max_tokens, (limite - 256 - estime - int(max_tokens)) if limite else None)
     from .vision56106 import monter as _monter56106
     _monter56106(model, req)
     if nav:      # profil du navigateur transmis tel quel ; aucun outil d'Unsloth ; requête finale contrôlée avant l'envoi
@@ -566,13 +575,21 @@ def completer(model, messages, temperature, max_tokens, json_schema):
     else:
         decision = decision_outils(cfg, messages, str(getattr(model, 'stage5689', '') or ''))
         options_outils(req, decision)
-    model.last_options = {k: req[k] for k in ('temperature', 'max_tokens', 'enable_tools', 'enabled_tools', 'chat_template_kwargs', 'enable_thinking') if k in req}
+    model.last_options = {k: req[k] for k in ('temperature', 'max_tokens', 'enable_tools', 'enabled_tools', 'chat_template_kwargs', 'enable_thinking', 'reasoning_effort') if k in req}
     model.decision_outils56118 = decision
     from .repartiteur56127 import reveiller as _reveiller56127
     _reveiller56127(cfg.get('state_dir'))   # 5.6.127 (lot RP) : moteur mis en veille par le répartiteur → relancé avant l'appel
     from .arret5643 import interruptible
+    from .modeles134 import DELAI_LONG
     try:
-        result = interruptible(lambda: model.http.json('POST', '/v1/chat/completions', req), cfg)
+        if reglage134 is not None and hasattr(model.http, 'timeout'):      # réponse rendue d'un bloc : un quart d'heure de silence est normal ici
+            attente, model.http.timeout = model.http.timeout, max(float(model.http.timeout or 0), DELAI_LONG)
+            try:
+                result = interruptible(lambda: model.http.json('POST', '/v1/chat/completions', req), cfg)
+            finally:
+                model.http.timeout = attente
+        else:
+            result = interruptible(lambda: model.http.json('POST', '/v1/chat/completions', req), cfg)
     except Stop as error:
         raise traduire(error) from None
     try:

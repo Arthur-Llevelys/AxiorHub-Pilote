@@ -35,7 +35,7 @@ def retouches(*liste):
 
 
 def controle(*etats):
-    return json.dumps({'points': [{'numero': i, 'etat': e, 'correction': c} for i, (e, c) in enumerate(etats, 1)]})
+    return json.dumps({'points': [{'numero': i, 'etat': e, 'preuve': 'Congé reçu le 3 mars 2026', 'correction': c} for i, (e, c) in enumerate(etats, 1)]})
 
 
 class Travail(unittest.TestCase):
@@ -115,7 +115,7 @@ class Travail(unittest.TestCase):
         self.assertIn('2. (P1, article 8) L’avis est réputé reçu', T.invite_analyse('Consigne.', pieces)[1])
         self.assertNotIn('Phrases relevées', T.invite_analyse('Consigne.', [{'id': 'P1', 'titre': 'x', 'texte': 'Les équipes déjeunent à midi.'}])[1])
         beaucoup = [{'id': 'P1', 'titre': 'x', 'texte': ' '.join('Le délai numéro %d ne peut courir avant la signature.' % i for i in range(80))}]
-        self.assertEqual(len(T.phrases_decisives(beaucoup)), 24)
+        self.assertEqual(len(T.phrases_decisives(beaucoup)), 36)
 
     def test_retouche_sans_commentaire_sur_le_projet(self):
         texte = '*   **Date limite :** 2 avril 2025.\n*   **Conclusion :** la convocation est dans les temps.'
