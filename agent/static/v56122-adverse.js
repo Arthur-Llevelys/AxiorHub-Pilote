@@ -281,6 +281,13 @@
       liste.append(li);
     });
     pied.hidden = !v.a_appliquer; compte.textContent = v.a_appliquer ? v.a_appliquer + ' correction(s) retenue(s), écrite(s) en suivi des modifications après votre clic « Appliquer ».' : '';
+    // 5.6.133 (DOC-03) : ce qui n'est pas tranché reste visible
+    var r133 = v.reste || {}, dits = [];
+    if (r133.sans_reponse) dits.push(r133.sans_reponse + (r133.sans_reponse > 1 ? ' objections sans réponse' : ' objection sans réponse'));
+    if (r133.reportees) dits.push(r133.reportees + (r133.reportees > 1 ? ' objections reportées' : ' objection reportée'));
+    var zoneReste = $('[data-ra133-reste]'); zoneReste.replaceChildren();
+    if (!dits.length && v.objections.length) dits.push('Chaque objection a reçu votre décision.');
+    dits.forEach(function (t, i) { if (i) zoneReste.append(' · '); zoneReste.append(el('span', '', t)); });
     boutonIa.hidden = false; boutonIa.disabled = v.ia && v.ia.etat === 'en_cours';
     boutonIa.textContent = v.ia && v.ia.etat === 'en_cours' ? 'Relecture par l’IA en cours…' : 'Relecture approfondie par l’IA';
     var lim = $('[data-ra122-limites]'); lim.replaceChildren(); (v.limites || []).forEach(function (t) { lim.append(el('li', '', t)); });

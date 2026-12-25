@@ -103,19 +103,16 @@ class Listes(Semis):
             self.livrable('pb-f-%d' % n)
         html = essentiel(self.page(AVOCATE, 'avocat'))
         sans_caches = re.sub(r'<span hidden[^>]*>.*?</span>', '', html)
-        # 132 : contrôler la nouvelle barre séparément. Ne pas compter les liens d’un volet fermé.
+        # 5.6.133 (ACC-05) : liens et boutons, barre des quatre raccourcis comprise ; ni champ de saisie, ni contenu d'un volet replié
         barre = re.search(r'<nav [^>]*data-jour132>.*?</nav>', sans_caches, re.S)
         if barre:
             self.assertEqual(len(re.findall(r'<(?:button|a|input) ', barre.group())), 4)
-            sans_caches = sans_caches.replace(barre.group(), '')
         sans_caches = re.sub(r'<details class="u121-surveiller"><summary>À surveiller · [0-9]+</summary>.*?</details>', '', sans_caches, flags=re.S)
         liens = re.findall(r'<a [^>]*href=', sans_caches)
-        # « Confier » : visible une fois le travail écrit ; 5.6.122 : le micro de la carte vocale était déjà affiché (témoin) et devient seulement
-        # cliquable (couper ou reprendre l'écoute, demande de l'avocat du 2026-12-14) : rien de plus à l'écran
-        boutons = [x for x in re.findall(r'<button[^>]*>', sans_caches) if 'data-u121-vide' not in x and 'data-f120-micro' not in x]
-        champs = re.findall(r'<input (?![^>]*type="hidden")', sans_caches)
-        total = len(liens) + len(boutons) + len(champs)
-        self.assertLessEqual(total, 12, (len(liens), len(boutons), len(champs)))
+        # « Confier » : visible une fois le travail écrit ; micro et historique de l'avatar : masqués au repos (v56121-aujourdhui.css)
+        boutons = [x for x in re.findall(r'<button[^>]*>', sans_caches) if not re.search('data-u121-vide|data-f120-micro|data-f120-ouvrir', x)]
+        total = len(liens) + len(boutons)
+        self.assertLessEqual(total, 12, (liens, boutons))
 
     def test_en_preparation_dit_sans_lien(self):
         self.mission('a' * 32, statut='running')
@@ -196,7 +193,7 @@ class Termine(Semis):
         self.livrable('ko1', titre='Contrat douteux', controle=False, jours=2)
         html = essentiel(self.page(AVOCATE, 'avocat'))
         c = carte(html, 'termine')
-        self.assertIn('data-u121-preuve="ok">Terminé</span>', c)
+        self.assertNotIn('data-u121-preuve="ok">Terminé</span>', c)            # 5.6.133 : une ligne, celle qui demande une vérification
         self.assertIn('data-u121-preuve="verifier">Terminé, à vérifier</span>', c)
         self.assertIn('Réouverture du fichier non vérifiée', c)
         self.assertIn('2 travaux terminés, dont 1 à vérifier.', c)

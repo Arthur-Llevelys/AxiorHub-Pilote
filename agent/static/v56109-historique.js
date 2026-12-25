@@ -30,6 +30,22 @@
   }
 
   function el(tag, texte, cls) { var n = document.createElement(tag); if (texte !== undefined && texte !== null) n.textContent = texte; if (cls) n.className = cls; return n; }
+  // 5.6.133 : `html` est écrit et échappé par le serveur (rendu133.py) ; il est relu dans un document inerte, balises et attributs connus seulement
+  var PERMIS = /^(P|UL|OL|LI|STRONG|H4|H5|H6|TABLE|THEAD|TBODY|TR|TH|TD|DIV|A)$/, ATTRIBUTS = /^(class|scope|start|tabindex|href)$/;
+  function copier(source, cible) {
+    Array.prototype.forEach.call(source.childNodes, function (n) {
+      if (n.nodeType === 3) { cible.append(n.nodeValue); return; }
+      if (n.nodeType !== 1 || !PERMIS.test(n.tagName)) return;
+      var c = document.createElement(n.tagName);
+      Array.prototype.forEach.call(n.attributes, function (a) { if (ATTRIBUTS.test(a.name) && (a.name !== 'href' || /^\/(?!\/)/.test(a.value))) c.setAttribute(a.name, a.value); });
+      copier(n, c); cible.append(c);
+    });
+  }
+  function texteDe(m) {
+    var n = el('div', m.html ? null : m.contenu, 'h109-texte' + (m.html ? ' h109-riche' : ''));
+    if (m.html) copier(new DOMParser().parseFromString(m.html, 'text/html').body, n);
+    return n;
+  }
   function lire(k) { try { return JSON.parse(sessionStorage.getItem(k) || 'null'); } catch (e) { return null; } }
   function ecrire(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* navigation privée */ } }
   function obtenir(chemin) {
@@ -216,7 +232,7 @@
           el('p', 'Rouvrir une discussion ne relance aucune instruction.', 'h109-note'));
         (d.items || []).forEach(function (m) {
           var a = el('article', null, 'h109-message h109-' + m.role);
-          a.append(el('p', (m.role === 'user' ? 'Vous' : 'Assistant — à relire') + ' · ' + dateLocale(m.created) + ' · ' + m.etat_libelle, 'h109-meta'), el('p', m.contenu, 'h109-texte'));
+          a.append(el('p', (m.role === 'user' ? 'Vous' : 'Assistant — à relire') + ' · ' + dateLocale(m.created) + ' · ' + m.etat_libelle, 'h109-meta'), texteDe(m));
           if (m.role === 'user' && !m.masque && d.thread.peut_continuer) {
             var r = el('button', 'Reprendre cette instruction', 'h109-reprendre'); r.type = 'button';
             r.addEventListener('click', function () { var t = document.getElementById('ws-ai-question'); if (t) { t.value = m.contenu; t.dispatchEvent(new Event('input', { bubbles: true })); t.focus(); } });
@@ -374,7 +390,7 @@
         var boite = racine.querySelector('[data-h109-messages]');
         (d.items || []).forEach(function (m) {
           var a = el('article', null, 'h109-message h109-' + m.role);
-          a.append(el('p', (m.role === 'user' ? 'Vous' : 'Assistant — à relire') + ' · ' + dateLocale(m.created) + ' · ' + m.etat_libelle, 'h109-meta'), el('div', m.contenu, 'h109-texte'));
+          a.append(el('p', (m.role === 'user' ? 'Vous' : 'Assistant — à relire') + ' · ' + dateLocale(m.created) + ' · ' + m.etat_libelle, 'h109-meta'), texteDe(m));
           boite.append(a);
         });
         if (d.next) { b.dataset.h109MessagesSuivants = d.next; b.disabled = false; } else { b.remove(); }

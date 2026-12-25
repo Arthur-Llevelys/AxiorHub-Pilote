@@ -189,7 +189,8 @@ def submit_question(desk, question, matter='', mail_key='', thread_id='', attach
         (thread_id, 'user', question, 'queued', '[]', desk.now(), desk.now()))
     message_id = cur.lastrowid
     safe_context=_page_context(page_context,selected['id'] if selected else '')
-    from .membres5650 import ai_denied, viewer_hidden
+    from .membres5650 import ai_denied, current_author, viewer_hidden
+    demandeur = str(auteur or current_author() or '')   # 5.6.133 : la vue « Historique » ne passe pas ``auteur`` : Ordalie et le navigateur y étaient refusés
     # 5.6.83 : la réponse se prépare hors de la requête : les dossiers réservés de cette personne l'accompagnent
     # 5.6.88 : et ce que ses droits lui ferment : l'assistant n'ouvre jamais ce qu'elle ne peut pas ouvrir
     try:   # 5.6.109 (lot H, F09) : fil, message, propriétaire et travail validés ensemble (mise en file transactionnelle), ou rien
@@ -200,6 +201,7 @@ def submit_question(desk, question, matter='', mail_key='', thread_id='', attach
                                                  'attachment_id':attachments[0] if attachments else '',
                                                  'attachment_ids':attachments,
                                                  'page_context':safe_context,'purpose':purpose,
+                                                 **({'demandeur':demandeur} if demandeur and not auteur else {}),
                                                  **({'auteur':str(auteur)} if auteur else {})}, transactional=True)   # 5.6.88 : seule une demande d'une personne identifiée alimente la mémoire proposée
         desk.db.execute('UPDATE assistant_messages SET job_id=? WHERE id=?', (job, message_id))
         desk.db.execute('UPDATE assistant_threads SET updated=? WHERE id=?', (desk.now(), thread_id))
@@ -246,11 +248,24 @@ def answer_question(desk, args):
         _ordalie = None
         try:   # 5.6.113 (lot 12) : « demande à Ordalie », « compare avec Ordalie »… : envoi préparé, rien ne part sans « Autoriser »
             from .ordalie56113 import depuis_l_agent as _ordalie56113
-            _ordalie = _ordalie56113(desk,str(args.get('auteur') or ''),'',row['content'],matter,row['thread_id'],message_id,args.get('page_context'))
+            _ordalie = _ordalie56113(desk,str(args.get('auteur') or args.get('demandeur') or ''),'',row['content'],matter,row['thread_id'],message_id,args.get('page_context'))
         except Exception:
             _ordalie = None
         if _ordalie and _ordalie['genre'] in ('question','redaction'):   # l'agent ne répond pas à la place d'Ordalie : il dit quoi vérifier et où autoriser
             quick = {'answer':_ordalie['texte'],'sources':[],'proposed_actions':[],'conversation':True}
+        if quick is None and _ordalie is None:   # 5.6.133 (lot NAV) : « avec Haiku », « va sur tel site avec le navigateur »
+            try:
+                from .navigation133 import depuis_l_agent as _nav133
+                _navigation133 = _nav133(desk,str(args.get('auteur') or args.get('demandeur') or ''),'',row['content'],matter,row['thread_id'])
+            except Exception:
+                _navigation133 = None
+            if _navigation133:
+                quick = {'answer':_navigation133,'sources':[],'proposed_actions':[],'conversation':True}
+        if quick is None and _ordalie is None:   # 5.6.133 (lot HV) : document ou étude demandés dans un dossier : travail de fond en plusieurs passes
+            from .approfondi133 import depuis_l_agent as _travail133
+            _attente133 = _travail133(desk,args,route,matter,row['thread_id'],message_id,row['content'])
+            if _attente133:
+                quick = {'answer':_attente133,'sources':[],'proposed_actions':[],'conversation':True}
         if quick is None:   # 5.6.109 (I2) : « Crée un agent de prise de rendez-vous… » : chemin du parcours guidé, sans modèle, rien n'est créé
             from .bland56109 import reponse_intention
             quick = reponse_intention(desk, row['content'])

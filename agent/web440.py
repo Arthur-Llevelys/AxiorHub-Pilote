@@ -77,6 +77,7 @@ STATIC.update({'/static/v56100-lecteur.js': 'text/javascript'})   # 5.6.100 (lot
 STATIC.update({'/static/v56101-chrono.js': 'text/javascript'})   # 5.6.101 (lot M) : mesure facultative du temps (servi seulement à qui l'a activée)
 STATIC.update({'/static/v56101-familles.css': 'text/css', '/static/v56101-familles.js': 'text/javascript'})   # 5.6.101 (lot F) : barres de famille, compteur d'usage, « Fonctions peu utilisées »
 STATIC.update({'/static/v56101-aujourdhui.js': 'text/javascript', '/static/v56101-aujourdhui.css': 'text/css'})   # 5.6.101 (lot P) : blocs différés d'Aujourd'hui (dépli, après affichage, retour sans rechargement)
+STATIC.update({'/static/copier133.js': 'text/javascript'})   # 5.6.133 (RAG-04) : « Copier avec la référence »
 STATIC.update({'/static/v56101-securite.css': 'text/css', '/static/v56101-securite.js': 'text/javascript'})   # 5.6.101 (lot S) : page « Sécurité du serveur », bandeau d'Aujourd'hui
 STATIC.update({'/static/v56101-volet.js': 'text/javascript', '/static/v56101-volet.css': 'text/css'})   # 5.6.101 (lot V) : volet de relecture à droite d'Aujourd'hui
 STATIC.update({'/static/v56102-pilote.js': 'text/javascript', '/static/v56102-pilote.css': 'text/css'})   # 5.6.102 (lot M) : Pilote dans la messagerie instantanée

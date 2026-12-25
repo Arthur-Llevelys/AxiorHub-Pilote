@@ -641,8 +641,8 @@ def page_html(desk, auth, prefix, env, args):
     if mid:
         return ('<section class="cv112" data-cv112 data-cv112-dossier="' + e(mid, quote=True) + '">' + _barre(prefix, 'Conversations IA', base) +
                 '<p class="cv112-dossier-etat" role="status" data-cv112-etat>Ouverture de la conversation du dossier ' + e(mid) + '…</p>' +
-                (refus_html(prefix, url_saisie(base, mid), refus) if refus else _cadre('')) + _carte_cle(desk, owner) + '</section>')
-    vue = refus_html(prefix, base, refus) if refus else (_cadre(base) +
+                (refus_html(prefix, url_saisie(base, mid), refus) if refus else panne_html(desk, prefix, prefix + CHEMIN + '?dossier=' + quote(mid, safe='')) + _cadre('')) + _carte_cle(desk, owner) + '</section>')
+    vue = refus_html(prefix, base, refus) if refus else (panne_html(desk, prefix, prefix + CHEMIN) + _cadre(base) +
           '<p class="cv112-aide">Open WebUI s’affiche avec votre session Open WebUI dans ce navigateur : connectez-vous une fois dans le cadre. '
           'S’il reste vide, cliquez sur « Tester l’affichage ».</p>')
     return ('<section class="cv112" data-cv112>' + _barre(prefix, 'Conversations IA', base) + _compte_initial_html(desk, owner) + vue +
@@ -978,6 +978,31 @@ def controle_affichage(desk, env=None, auth=None, attendre=ATTENTE_S):
     except Exception:   # noqa: BLE001 — le contrôle ne cache jamais la page : doute, cadre gardé
         return None
     return res if res.get('statut') == 'joignable' and res.get('bloque') else None
+
+
+def injoignable(desk):
+    """5.6.133 (ACC-02) : le dernier contrôle dit qu'Open WebUI n'a pas répondu (panne, erreur du serveur). Une réponse tardive n'est pas une panne."""
+    try:
+        if _poste114('adresse_locale', desk):
+            origines = {k: v for k, v in _POSTE.items() if k[0] == str(desk.c.get('state_dir') or '')}
+            etats = [v[1].get('statut') for v in origines.values() if _frais(v[0], v[1].get('statut'))]
+        else:
+            connu = _REPONSES.get(adresse(desk))
+            etats = [connu[2]] if connu and _frais(connu[0], connu[2]) else []
+    except Exception:   # noqa: BLE001 — doute : rien n'est affirmé
+        return False
+    return bool(etats) and 'joignable' not in etats
+
+
+def panne_html(desk, prefix, retour):
+    """Ce que l'avocat peut faire tout de suite. Le cadre reste : son navigateur peut joindre Open WebUI même si AxiorHub n'y arrive pas."""
+    if not injoignable(desk):
+        return ''
+    return ('<div class="cv133-panne" role="alert" data-cv133-panne><p><strong>Open WebUI ne répond pas à AxiorHub.</strong> '
+            'Si le cadre reste vide, réessayez dans un instant, ou continuez dans Discussions IA.</p>'
+            '<p class="ax-muted">Un texte déjà tapé dans le cadre y reste tant que vous ne quittez pas cette page : copiez-le d’abord.</p>'
+            '<p><a class="ax-btn" href="' + e(retour, quote=True) + '">Réessayer</a> '
+            '<a class="ax-btn ghost" href="' + e(prefix + '/assistant?vue=historique', quote=True) + '">Ouvrir Discussions IA</a></p></div>')
 
 
 def refus_html(prefix, url, controle):

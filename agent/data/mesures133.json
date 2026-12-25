@@ -1,0 +1,80 @@
+{
+ "modeles": [
+  {
+   "nom": "gemma4:26b",
+   "total": [
+    223,
+    307
+   ],
+   "genres": {
+    "question": [
+     26,
+     35
+    ],
+    "acte": [
+     37,
+     46
+    ],
+    "revision": [
+     39,
+     55
+    ],
+    "resume": [
+     24,
+     40
+    ],
+    "chronologie": [
+     42,
+     50
+    ],
+    "extraction": [
+     36,
+     51
+    ],
+    "regle": [
+     19,
+     30
+    ]
+   },
+   "duree_s": 82
+  },
+  {
+   "nom": "qwen3.5:9b",
+   "total": [
+    193,
+    307
+   ],
+   "genres": {
+    "question": [
+     24,
+     35
+    ],
+    "acte": [
+     30,
+     46
+    ],
+    "revision": [
+     29,
+     55
+    ],
+    "resume": [
+     26,
+     40
+    ],
+    "chronologie": [
+     40,
+     50
+    ],
+    "extraction": [
+     28,
+     51
+    ],
+    "regle": [
+     16,
+     30
+    ]
+   },
+   "duree_s": 250
+  }
+ ]
+}

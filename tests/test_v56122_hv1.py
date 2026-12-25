@@ -180,6 +180,11 @@ class Decisions(Base):
         self.assertEqual(str(ctx.exception), 'correction_vide')
         with self.assertRaises(Stop):
             RA.decider(self.desk, self.acteur, v['id'], o['id'], 'valider')
+        # 5.6.133 (DOC-03) : reportée, l'objection reste comptée
+        ouvertes = sum(1 for x in v['objections'] if not x.get('obsolete'))
+        self.assertEqual(RA.vue(self.desk, v['id'], self.acteur[0])['reste'], {'sans_reponse': ouvertes, 'reportees': 0})
+        RA.decider(self.desk, self.acteur, v['id'], o['id'], 'reporter')
+        self.assertEqual(RA.vue(self.desk, v['id'], self.acteur[0])['reste'], {'sans_reponse': ouvertes - 1, 'reportees': 1})
         RA.decider(self.desk, self.acteur, v['id'], o['id'], 'modifier', 'MARTIN a manqué à ses obligations (pièce n° 1, p. 4).')
         RA.decider(self.desk, self.acteur, v['id'], o['id'], 'annuler')
         self.assertIsNone(next(x for x in RA.vue(self.desk, v['id'], 'avocate')['objections'] if x['id'] == o['id'])['decision'])

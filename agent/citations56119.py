@@ -302,7 +302,7 @@ def appliquer_seuil(passages, question, seuil):
     notes = []
     for p in passages or ():
         p = dict(p)
-        p['proximite'] = proximite(question, p.get('extrait') or p.get('excerpt') or p.get('texte') or '')
+        p['proximite'] = proximite(question, p.pop('_entier', '') or p.get('extrait') or p.get('excerpt') or p.get('texte') or '')
         notes.append(p)
     if not notes or any(p.get('valide_avocat') or p['proximite'] >= seuil for p in notes):
         return notes, []

@@ -306,6 +306,7 @@ def carte_termine(prefix, r):
     from .bureau56121 import LIGNES, JOURS_TERMINES
     liste, complet = r.get('termines', ([], True))
     n = LIGNES['termine']
+    liste = sorted(liste, key=lambda a: bool(a['termine']))      # 5.6.133 : ce qui reste à vérifier d'abord
     if liste:
         prouves = sum(1 for a in liste if a['termine'])
         dire = ('1 travail terminé' if len(liste) == 1 else '%d travaux terminés' % len(liste)) + (

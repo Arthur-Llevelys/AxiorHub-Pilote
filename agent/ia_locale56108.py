@@ -1317,6 +1317,7 @@ def section_html(desk, prefix, role, guide=False):
              'adaptée. Un modèle n’est téléchargé qu’après votre confirmation, et chaque réglage peut être défait.</p>')
     if role != 'administrateur':
         return '<section class="ax-card l108" id="ia-locale56108">%s%s<p class="ax-muted">Seul l’administrateur configure l’IA locale.</p></section>' % (titre, intro)
+    from .mesures133 import tableau_html      # 5.6.133 (HV-3)
     script = '<script defer src="%s/static/v56108-ia-locale.js"></script>' % _h(prefix)
     return ('<section class="ax-card l108" id="ia-locale56108" data-api="%s" data-cle="%s">%s%s'
             '<noscript><p class="ax-alert">L’assistant a besoin de JavaScript ; sans lui, réglez l’adresse dans Connexions et les modèles ci-dessous.</p></noscript>'
@@ -1331,11 +1332,11 @@ def section_html(desk, prefix, role, guide=False):
             '<input id="l108-vram" type="number" min="1" max="1024" step="1" inputmode="numeric"><button class="ax-btn ghost" type="button" id="l108-vram-ok">'
             'Recalculer</button></div></div>'
             '<div class="l108-etape"><h3 class="l108-titre">3. Modèles installés</h3><div id="l108-installes"></div></div>'
-            '<div class="l108-etape"><h3 class="l108-titre">4. Suggestions</h3><div id="l108-suggestions"></div><div id="l108-telechargement" aria-live="polite"></div></div>'
+            '<div class="l108-etape"><h3 class="l108-titre">4. Suggestions</h3><div id="l108-suggestions"></div>%s<div id="l108-telechargement" aria-live="polite"></div></div>'
             '<div class="l108-etape"><h3 class="l108-titre">5. Réglages</h3><form id="l108-appliquer" novalidate></form><div id="l108-retour"></div></div>'
             '<div class="l108-etape"><h3 class="l108-titre">6. Essai court</h3><div id="l108-essai" aria-live="polite"></div></div>'
             '<p class="l108-statut" role="status" aria-live="polite"></p>%s</section>') % (
-        _h(PREFIXE), _h(secrets.token_hex(6)), titre, intro, script)
+        _h(PREFIXE), _h(secrets.token_hex(6)), titre, intro, tableau_html(), script)
 
 
 def carte_guide(desk, env, prefix, admin=False):

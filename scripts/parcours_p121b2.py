@@ -129,10 +129,10 @@ def p121b2_bureau(banc, s):
     verifier(not any(mot in entree for mot in ('outil', 'modèle', 'ollama')), 'écran d’entrée : vocabulaire d’outil ou de modèle : %r' % entree)
     verifier(p.evaluate("() => getComputedStyle(document.querySelector('.u121-confier-ok')).visibility") == 'hidden', '« Confier » visible avant toute saisie')
     termine = p.locator('#u121-termine').inner_text()
-    verifier('Convention fictive DURAND' in termine and 'Note fictive ZORVAL' in termine, 'liste Terminé : %r' % termine)
+    verifier('Note fictive ZORVAL' in termine and 'et 1 de plus' in termine, 'liste Terminé : %r' % termine)      # 5.6.133 : une ligne ; ce qui reste à vérifier d’abord
     preuves = p.evaluate("() => [...document.querySelectorAll('#u121-termine .u121-element')].map(a => [a.dataset.f96Cle, a.querySelector('[data-u121-preuve]').dataset.u121Preuve, a.innerText])")
     etats = {x[0]: x[1] for x in preuves}
-    verifier(etats.get('b2-prouve') == 'ok' and etats.get('b2-douteux') == 'verifier', 'Terminé avec preuve : %s' % preuves)
+    verifier(etats == {'b2-douteux': 'verifier'}, 'Terminé avec preuve : %s' % preuves)
     verifier(any('Réouverture du fichier non vérifiée' in x[2] for x in preuves if x[0] == 'b2-douteux'), 'motif de « Terminé, à vérifier » absent : %s' % preuves)
     s.capture(sortie / 'P121b2-1366.png')
     s.propre('P121b2 : bureau à 1366 × 768')
@@ -143,7 +143,7 @@ def p121b2_bureau(banc, s):
         objet, titre = _ouvrir_ligne(s, liste)
         verifier(titre.strip() != '', '%s : fenêtre ouverte sans titre' % liste)
         if liste == 'termine':
-            verifier('Convention fictive DURAND' in titre or 'Convention fictive DURAND' in objet, 'Terminé : mauvais document ouvert (%r)' % titre)
+            verifier('Note fictive ZORVAL' in titre or 'Note fictive ZORVAL' in objet, 'Terminé : mauvais document ouvert (%r)' % titre)
             s.capture(sortie / 'P121b2-ouverture.png')
         verifier(p.evaluate('() => window.axiorhubAujourdhui121.zooms()') == avant + 1, '%s : ouverture sans effet de zoom' % liste)
         _fermer(s)

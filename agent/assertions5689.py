@@ -905,7 +905,7 @@ def projection(desk, mid, acteur, role, prefix=''):
     migrer_dossier(desk, mid)
     hidden = hidden_for(desk.c['state_dir'], acteur, role)
     revision = revision_dossier(desk, mid)
-    cle = cle_cache(desk, 'projection', mid, hidden, revision)
+    cle = cle_cache(desk, 'projection133', mid, hidden, revision)
     cached = lire_cache(desk, cle)
     if cached is not None:
         return cached
@@ -915,7 +915,8 @@ def projection(desk, mid, acteur, role, prefix=''):
     for rel in desk.db.execute("SELECT source_assertion, target_assertion FROM assertion_relations5689 WHERE matter=? AND relation='soutient'", (mid,)):
         soutiens.setdefault(rel['target_assertion'], []).append(rel['source_assertion'])
     preuves = {r['id']: vue(r) for r in rows if r['kind'] in ('evidence', 'fact')}
-    pretentions = [{**x, 'preuves': [preuves[p] for p in soutiens.get(x['assertion_id'], []) if p in preuves]} for x in par('claim')]
+    parties_de = {r['id']: r['partie'] for r in rows if r['kind'] == 'claim'}
+    pretentions = [{**x, 'partie': parties_de.get(x['assertion_id'], ''), 'preuves': [preuves[p] for p in soutiens.get(x['assertion_id'], []) if p in preuves]} for x in par('claim')]
     decisions_memoire = memoire5651.decisions(desk, mid, active_only=True)
     typees = {r['decision_id']: r for r in rows if r['decision_id']}
     decisions = []
@@ -939,9 +940,9 @@ def projection(desk, mid, acteur, role, prefix=''):
     synthese = {'valides': valides, 'a_confirmer': sum(1 for r in rows if r['status'] in ('proposed', 'extracted')), 'contestes': sum(1 for r in rows if r['status'] == 'disputed'), 'contradictions': len(conflits), 'lacunes': len(lacunes), 'a_reclasser': a_reclasser, 'comptes': comptes}
     faits = [x for x in par('fact')]
     faits.sort(key=lambda x: (x['status'] != 'validated', x['dates']['evenement'] or '9999'))
-    out = {'dossier': mid, 'revision': revision, 'synthese': synthese, 'metadonnees': par('metadata'), 'faits_utiles': faits[:200], 'allegations': par('allegation'), 'procedure': par('procedural_event'), 'pretentions': pretentions, 'decisions': decisions, 'lacunes': lacunes,
+    out = {'dossier': mid, 'revision': revision, 'synthese': synthese, 'metadonnees': par('metadata'), 'faits_utiles': faits[:200], 'allegations': par('allegation'), 'procedure': par('procedural_event'), 'pretentions': pretentions, 'regles': par('legal_rule'), 'objectifs': par('client_objective'), 'decisions': decisions, 'lacunes': lacunes,
            'contradictions': conflits, 'chronologie': _chronologie(desk, rows), 'personnes': personnes5689.projection(desk, mid), 'documents': documents, 'a_reclasser': a_reclasser}
-    ecrire_cache(desk, cle, mid, 'projection', out)
+    ecrire_cache(desk, cle, mid, 'projection133', out)
     return out
 
 
@@ -995,10 +996,28 @@ def rendu_html(desk, prefix, mid, data):
     corps += _a_valider132(desk, prefix, mid, liens)
     corps += _formulaire_lecture(desk, mid)
     corps += '<h3>Données du dossier</h3>' + _liste(data['metadonnees'], 'Aucune métadonnée enregistrée.', liens)
-    corps += '<h3>Faits utiles</h3>' + _liste(data['faits_utiles'], 'Aucun fait enregistré.', liens)
-    corps += '<h3>Allégations des parties</h3>' + _liste(data['allegations'], 'Aucune allégation enregistrée.', liens)
+    # 5.6.133 (DOC-02) : ce qui est établi, ce qui ne l'est pas, ce que chacun prétend et la règle de droit ne se mélangent pas
+    etablis = [x for x in data['faits_utiles'] if x['status'] == 'validated']
+    corps += '<h3>Faits établis</h3>' + _liste(etablis, 'Aucun fait validé.', liens)
+    corps += '<h3>Faits à confirmer</h3><p class="fc-muted">Tant que vous ne les avez pas validés, ce sont des hypothèses.</p>' + _liste(
+        [x for x in data['faits_utiles'] if x['status'] != 'validated'], 'Aucun fait à confirmer.', liens)
+    corps += '<h3>Déclarations et allégations</h3>' + _liste(data['allegations'], 'Aucune allégation enregistrée.', liens)
     corps += '<h3>Procédure</h3>' + _liste(data['procedure'], 'Aucun événement de procédure enregistré.', liens)
-    corps += '<h3>Prétentions et preuves</h3><ul class="fc-list">%s</ul>' % (''.join(_ligne(x, True, liens)[:-5] + ('<ul class="fc-list">%s</ul>' % ''.join(_ligne(p, False, liens) for p in x['preuves']) if x['preuves'] else '<p class="fc-muted">Aucune preuve reliée.</p>') + '</li>' for x in data['pretentions']) or '<li class="fc-empty">Aucune prétention enregistrée.</li>')
+    clients = {normaliser(p['nom']) for p in data['personnes'] if p.get('client')}
+    camps = {'nous': [], 'adverse': [], 'inconnu': []}
+    for x in data['pretentions']:
+        qui = normaliser(x.get('partie') or x['asserted_by'])
+        camps['nous' if qui in clients else 'adverse' if qui and x.get('partie') and clients else 'inconnu'].append(x)
+    corps += '<h3>Prétentions et preuves</h3>'
+    for cle, titre in (('nous', 'Demandes de votre client'), ('adverse', 'Prétentions adverses'), ('inconnu', 'Auteur à préciser')):
+        if camps[cle]:
+            corps += '<h4 data-doc133="%s">%s</h4><ul class="fc-list">%s</ul>' % (cle, titre, ''.join(_ligne(x, True, liens)[:-5] + (
+                '<ul class="fc-list">%s</ul>' % ''.join(_ligne(p, False, liens) for p in x['preuves']) if x['preuves'] else '<p class="fc-muted">Aucune preuve reliée.</p>') + '</li>' for x in camps[cle]))
+    if not data['pretentions']:
+        corps += '<p class="fc-empty">Aucune prétention enregistrée.</p>'
+    corps += '<h3>Règles de droit</h3>' + _liste(data.get('regles') or [], 'Aucune règle de droit enregistrée.', liens)
+    if data.get('objectifs'):
+        corps += '<h3>Objectifs du client</h3>' + _liste(data['objectifs'], '', liens)
     corps += '<h3>Décisions</h3><ul class="fc-list">%s</ul>' % (''.join('<li><strong>%s</strong> <span class="fc-muted">%s · %s · version %s · %s · portée : %s</span>%s</li>' % (e(d['texte'][:400]), e(d['genre']), e(d['auteur']), e(str(d['version'])), e(d['date']), e(d['portee']), (' <span class="d89-note">%s</span>' % e(d['obsolescence'])) if d['obsolescence'] else '') for d in data['decisions']) or '<li class="fc-empty">Aucune décision enregistrée.</li>')
     corps += '<h3>Lacunes</h3><ul class="fc-list">%s</ul>' % (''.join('<li>%s <span class="fc-muted">%s</span></li>' % (e(g['donnee']), e(g['portee'])) for g in data['lacunes']) or '<li class="fc-empty">Aucune lacune ouverte.</li>')
     lignes = ''.join('<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (e(x['date_evenement'] or 'inconnue'), e(x['date_document'] or 'inconnue'), e(x['date_import'] or 'inconnue'), e(x['texte'][:300]), e(x['nature'] + ', ' + x['statut'] + ', selon ' + x['selon'])) for x in data['chronologie'])

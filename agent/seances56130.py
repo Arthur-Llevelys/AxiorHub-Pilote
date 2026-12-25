@@ -168,7 +168,7 @@ def autoriser(desk, me, role, ident, vue, auth=None, pilote=None):
     return {'id': row['id'], 'etat': 'en_cours', 'message': 'Séance ouverte. Connectez-vous vous-même dans la fenêtre du navigateur si le service le demande.'}
 
 
-def ranger(desk, me, role, ident, texte, dossier=''):
+def ranger(desk, me, role, ident, texte, dossier='', word=False):
     """Réponse relue et corrigée par l'avocat → note du dossier (``integrations56129.rapporter`` : droits et accord relus)."""
     row = _ligne(desk, me, ident)
     if row['etat'] != 'a_relire':
@@ -187,7 +187,17 @@ def ranger(desk, me, role, ident, texte, dossier=''):
     except Exception:
         _changer(desk, row['id'], 'rangee', 'a_relire', dossier=row['dossier'])
         raise
-    return {'id': row['id'], 'etat': 'rangee', 'message': out['message']}
+    message = out['message']
+    if word:                                  # 5.6.133 (lot NAV) : le texte relu devient aussi un document Word du dossier
+        from . import navigation133 as N
+        try:
+            nom, _ = N.type_document(row['question']) or ('Document', True)
+            raw, _ = N.word(desk, N.cadrer(N.blocs_de_texte(IG.retablir(texte, json.loads(row['remplacements'] or '[]')))), nom)
+            doc = N.deposer(desk, {'id': row['id'], 'dossier': dossier, 'owner': str(me)}, '%s (projet).docx' % nom, raw, 'seances56130')
+            message += ' Document Word créé, à relire : ' + doc['chemin']
+        except Exception:   # noqa: BLE001 — la note est déjà rangée : l'échec du Word est dit, rien n'est perdu
+            message += ' Le document Word n’a pas pu être créé.'
+    return {'id': row['id'], 'etat': 'rangee', 'message': message}
 
 
 def ecarter(desk, me, role, ident):
@@ -394,6 +404,11 @@ def _bouton(route, ident, libelle, discret=False, cache=''):
             'type="submit">%s</button></form>') % (PREFIXE + route, ident, cache, ' ghost' if discret else '', e(libelle))
 
 
+def _coche_word(r):
+    from .navigation133 import type_document
+    return ' checked' if type_document(r['question']) else ''
+
+
 def _demande_html(r, options):
     nom = IG.SERVICES[r['service']]['nom']
     table = json.loads(r['remplacements'] or '[]')
@@ -412,8 +427,8 @@ def _demande_html(r, options):
     if r['etat'] == 'a_relire':
         choix = '' if r['dossier'] else ('<label>Dossier<select name="dossier" required><option value="">— choisir —</option>%s</select></label>' % options)
         corps += ('<form class="m5-form" data-api="%sranger" data-reload="1"><input type="hidden" name="id" value="%d"><label>Réponse, à relire et corriger'
-                  '<textarea name="reponse" rows="12" maxlength="%d" required>%s</textarea></label>%s<button class="ax-btn" type="submit">Ranger dans le '
-                  'dossier</button></form>%s') % (PREFIXE, r['id'], IG.MAX_REPONSE, e(IG.retablir(r['reponse'], table)), choix,
+                  '<textarea name="reponse" rows="12" maxlength="%d" required>%s</textarea></label>%s<label class="m5-check"><input type="checkbox" name="word"%s> Créer aussi un document Word</label><button class="ax-btn" type="submit">Ranger dans le '
+                  'dossier</button></form>%s') % (PREFIXE, r['id'], IG.MAX_REPONSE, e(IG.retablir(r['reponse'], table)), choix, _coche_word(r),
                                                   _bouton('ecarter', r['id'], 'Ne pas garder', True))
         corps = ('<p>Réponse écrite par une IA externe. Comparez-la à celle de la fenêtre du service et vérifiez chaque source avant tout '
                  'usage.</p>') + corps
@@ -476,7 +491,7 @@ def api(env, desk, auth, prefix, name, args, method):
         elif route == 'refuser':
             out = refuser(desk, me, role, d.get('id'))
         elif route == 'ranger':
-            out = ranger(desk, me, role, d.get('id'), d.get('reponse'), d.get('dossier'))
+            out = ranger(desk, me, role, d.get('id'), d.get('reponse'), d.get('dossier'), word=d.get('word') in (True, 'true', '1', 'on', 1))
         else:
             out = ecarter(desk, me, role, d.get('id'))
         return IG._json(out)

@@ -16,6 +16,16 @@ Les exemples sont fictifs (dossier `DOS-001`, client `MARTIN`, avocate `DURAND`)
 
   La formule d'appel est retirée du texte envoyé : « demande à Ordalie de rédiger une note… » part comme « Rédige une note… »,
   « passe par Ordalie pour trouver… » comme « Trouve… », « compare avec Ordalie : … » comme la seule question.
+  Depuis la 5.6.133, les tournures naturelles sont comprises (« connecte-toi à Ordalie et rédige des conclusions… », « va sur Ordalie,
+  génère une assignation… », « rédige des conditions générales en utilisant Ordalie ») et un **refus est respecté** : « ne passe pas par
+  Ordalie », « sans Ordalie », « je ne veux pas utiliser Ordalie » n'envoient rien.
+- **L'IA du cabinet n'a pas d'importance ici** : les gestes sur Ordalie suivent une recette fixe. Une petite IA locale convient donc
+  autant qu'une grande.
+- **Document Word** : quand un acte est demandé (contrat, conclusions, assignation, conditions générales, courrier…) et qu'Ordalie
+  répond seulement à l'écran, AxiorHub crée lui-même le Word (titres, gras, listes, tableaux), au style du cabinet s'il est validé. Il est
+  rangé « à relire » dans « Pièces récupérées/Ordalie ». Le texte n'est pas réécrit ; les phrases adressées à l'avocat (« Voici… »,
+  « Souhaitez-vous… ») sont retirées du Word mais restent dans la discussion ; les passages entre crochets sont surlignés. Si Ordalie
+  fournit un fichier, c'est ce fichier qui est rangé.
 - **Suite d'un échange** : toute demande à Ordalie faite dans la **même discussion** de l'agent continue la conversation Ordalie
   précédente de cette discussion, quelle que soit la formulation (« demande à Ordalie de rédiger une note Word d'une page sur ce délai »
   après une première question). À défaut de discussion commune, une demande pour le **même dossier** continue la conversation de ce
@@ -201,3 +211,13 @@ vienne).
   jamais par un arrêt brutal, et jamais avec un profil temporaire.
 - Relevés de structure du vrai site (étapes, questions, cartes de documents) reproduits dans la page simulée ; le découpage du texte de la
   réponse s'appuie sur ces libellés : un changement de présentation d'Ordalie peut laisser passer une ligne technique.
+
+## Autres sites depuis la discussion (5.6.133)
+
+- **Haiku, Hector AI** : « interroge Haiku sur… » prépare la demande. Le texte exact est montré, puis autorisé dans la page « Navigateur
+  supervisé ». Au rangement, la case « Créer aussi un document Word » est disponible.
+- **Site nommé** : « va sur www.exemple.test et relève les horaires », « utilise le navigateur pour… ». Ici, l'IA du cabinet choisit les
+  gestes. Le programme recopie lui-même le texte des pages lues, attend la fin d'une réponse en cours de rédaction, puis rend le résultat
+  dans la discussion et, si un document est demandé, en Word (« Pièces récupérées/Navigateur »).
+- L'avocat se connecte toujours lui-même ; aucun mot de passe n'est saisi. Un envoi à un site demande son accord.
+- Mesure avec une IA locale, sur un site fictif : `python scripts/mesure-navigation133.py --modele <nom>`.

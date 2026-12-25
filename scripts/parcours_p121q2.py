@@ -54,6 +54,7 @@ def _semer(banc):
     """Dix brouillons utilisés par l'administrateur : cinq lourdement corrigés il y a vingt jours, cinq presque inchangés hier."""
     from agent import qualite56121 as Q
     with banc.desk() as d:
+        Q.regler(d, OWNER, 'administrateur', {'application': 'automatique'})     # 5.6.133 : « après votre accord » par défaut ; ce parcours vérifie l'apprentissage direct
         for i in range(5):
             ref = 'p121q2-ancien-%d' % i
             Q.brouillon_pret(d, 'reponse', 'prise_en_charge56121', ref, OWNER, PROPOSE, 'DOS-00%d' % (1 + i % 3), quand=_il_y_a(days=20, minutes=60 - i * 10))

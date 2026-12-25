@@ -250,7 +250,7 @@ def _etat_index(index, mid):
     return _empreinte(list(row) + list(vecteurs) + list(decoupes) + [id(classeur)])
 
 
-def cle_recherche(desk, index, mid, question, kinds, recent, nombre, acteur=None, role=None):
+def cle_recherche(desk, index, mid, question, kinds, recent, nombre, acteur=None, role=None, pieces=None):
     """Clé ``qualite_sources56109.cle_cache`` d'une recherche, ou ``None`` (révision absente : la recherche est refaite, jamais servie)."""
     from .qualite_sources56109 import cle_cache
     from .acces5683 import today_of
@@ -261,7 +261,7 @@ def cle_recherche(desk, index, mid, question, kinds, recent, nombre, acteur=None
     rag = getattr(index, 'rag', {}) or {}
     from .rag import modele_effectif   # 5.6.118 : index sur Ollama ou sur le moteur local : le cache suit le modèle effectif
     try:
-        return cle_cache(perimetre_id=_empreinte([desk.c.get('cabinet_id') or 'cabinet', acteur, role, mid, question, kinds, recent, nombre]),
+        return cle_cache(perimetre_id=_empreinte([desk.c.get('cabinet_id') or 'cabinet', acteur, role, mid, question, kinds, recent, nombre] + ([sorted(pieces)] if pieces is not None else [])),
                          source_sha=etat, version_extracteur=r['extracteur'], version_options=_empreinte([MODE, CANDIDATS]),
                          revision_droits=r['droits'], revision_entites=r['entites'], revision_politique=r['politique'],
                          modele_version=modele_effectif(rag, getattr(index, 'state_dir', '')) if rag.get('enabled') else 'fts', date_droit=str(today_of(desk)[0]))
@@ -269,14 +269,15 @@ def cle_recherche(desk, index, mid, question, kinds, recent, nombre, acteur=None
         return None
 
 
-def _classement(desk, index, mid, question, nombre, kinds, recent, acteur, role, etat):
+def _classement(desk, index, mid, question, nombre, kinds, recent, acteur, role, etat, pieces=None):
     """``ranked_chunks`` servi par le cache quand la clé (périmètre, droits, révisions, état de l'index) est identique ; une recherche
     sémantique en erreur n'est jamais mise en cache. Les droits du dossier sont relus AVANT par l'appelant, cache ou non."""
-    cle = cle_recherche(desk, index, mid, question, kinds, recent, nombre, acteur, role) if hasattr(index, 'db') else None
+    limite = {} if pieces is None else {'pieces': pieces}   # 5.6.133 (RAG-01) : certaines pièces seulement
+    cle = cle_recherche(desk, index, mid, question, kinds, recent, nombre, acteur, role, **limite) if hasattr(index, 'db') else None
     if cle is not None and cle in _CACHE:
         etat['cache'] = 'servi'
         return _CACHE[cle]
-    ranked, erreur = index.ranked_chunks(mid, [question], limit=nombre, kinds=kinds, recent=recent)
+    ranked, erreur = index.ranked_chunks(mid, [question], limit=nombre, kinds=kinds, recent=recent, **limite)
     etat['cache'] = 'calcule' if cle is not None else 'sans_cache'
     if cle is not None and not erreur:
         if len(_CACHE) >= CACHE_MAX:
@@ -285,12 +286,13 @@ def _classement(desk, index, mid, question, nombre, kinds, recent, acteur, role,
     return ranked, erreur
 
 
-def _candidats(desk, index, mid, question, kinds=None, recent=False, reclasseur=None, nombre=CANDIDATS, mode=None, acteur=None, role=None):
+def _candidats(desk, index, mid, question, kinds=None, recent=False, reclasseur=None, nombre=CANDIDATS, mode=None, acteur=None, role=None,
+               pieces=None):
     """Lignes de l'index (format ``knowledge_chunks``) et scores, pièces écartées retirées, reclassées si un reclasseur est fourni.
     Retourne (liste de (ligne, score, provenance), état)."""
     mode = mode or MODE
     etat = {'candidats': 0, 'pieces_ecartees': 0, 'reclassement': 'desactive', 'erreur_semantique': ''}
-    ranked, erreur = _classement(desk, index, mid, question, nombre, kinds, recent, acteur, role, etat)
+    ranked, erreur = _classement(desk, index, mid, question, nombre, kinds, recent, acteur, role, etat, pieces)
     etat['erreur_semantique'] = erreur or ''
     ecartees = pieces_ecartees(desk, mid)
     gardes = []
@@ -325,7 +327,7 @@ def _candidats(desk, index, mid, question, kinds=None, recent=False, reclasseur=
 
 
 def chercher(desk, matter, question, limite=10, acteur=None, role=None, index=None, reclasseur=None, memoire=True, kinds=None, recent=False, mode=None,
-             min_relative=None):
+             min_relative=None, modele=None, pieces=None):
     """(passages, état) ; ``reclasseur`` : None (par défaut, recherche actuelle) ou fonction locale (question, textes) -> scores (mesure, essais).
     Un dossier masqué rend ([], {'refus': 'dossier_reserve'}) : ni passage ni compte.
     5.6.119 (lot C, C1) : ``min_relative`` (seuil de proximité, ``citations56119.proximite``) : None = aucun seuil (appels historiques) ; sinon
@@ -340,7 +342,7 @@ def chercher(desk, matter, question, limite=10, acteur=None, role=None, index=No
         return [], {'refus': 'dossier_reserve'}
     index, ferme = _index(desk, index)
     try:
-        gardes, etat = _candidats(desk, index, mid, question, kinds, recent, reclasseur, mode=mode, acteur=acteur, role=role)
+        gardes, etat = _reunis(desk, index, mid, question, modele, kinds, recent, reclasseur, CANDIDATS, mode, acteur, role, pieces)
         mots = _mots(question)
         sortie = []
         if memoire:
@@ -355,12 +357,16 @@ def chercher(desk, matter, question, limite=10, acteur=None, role=None, index=No
             if not cible132 and len(sortie) >= limite:
                 break
             meta132 = _meta132(row[8])
-            extrait, page = extrait132(row[7], question, meta132.get('page'))
+            # 5.6.133 (lot RAG) : la fenêtre trouvée par le sens est l'extrait ; elle n'est plus recoupée d'après les mots de la question
+            extrait, page = (row[7], meta132.get('page')) if meta132.get('fenetre133') else extrait132(row[7], question, meta132.get('page'))
             # 5.6.109 (lot Q, G22) : version de la source (ETag indexé) et localisateur (section de l'index, jamais présentée comme une page)
             sortie.append({'dossier': mid, 'document': row[2], 'nom': str(row[2]).rsplit('/', 1)[-1], 'section': 'extrait %d' % (int(row[6]) + 1),
                            'extrait': extrait, 'page': page, 'partie': meta132.get('partie', ''), 'ocr': bool(meta132.get('ocr')), 'score': score, 'provenance': provenance, 'valide_avocat': False,
                            'source_id': row[1], 'nature': row[5], 'date': row[4], 'confidentiel': bool(index.source_confidential(mid, row[1])),
                            'version': row[3] or '', 'localisateur': {'type': 'section_index', 'numero': int(row[6]) + 1, **({'page': page} if page is not None else {})}, 'corpus': 'affaire'})
+            if min_relative is not None and meta132.get('fenetre133'):   # le seuil juge le passage entier, comme avant, pas la seule fenêtre
+                n = index.db.execute('SELECT text FROM knowledge_chunks WHERE matter=? AND source_id=? AND chunk_no=?', (mid, row[1], row[6])).fetchone()
+                sortie[-1]['_entier'] = n[0] if n else ''
         if cible132:
             sortie, bilan132 = filtrer132(question, sortie)
             etat.update(bilan132)
@@ -377,6 +383,19 @@ def chercher(desk, matter, question, limite=10, acteur=None, role=None, index=No
     finally:
         if ferme:
             index.db.close()
+
+
+def _reunis(desk, index, mid, question, modele, kinds, recent, reclasseur, limite, mode, acteur, role, pieces=None):
+    """5.6.133 (RAG-04) : un seul chemin pour la recherche affichée et pour les réponses. Pièces classées comme avant ; question reformulée par
+    l'IA locale quand un modèle est donné ; puis relecture des longues pièces par petites fenêtres (``passages133``)."""
+    from .passages133 import approfondir
+    from .reformule132 import reunir, variantes
+    autres = variantes(modele, question) if modele is not None and not recent else []
+    nombre = max(CANDIDATS, limite) if reclasseur is not None or autres else limite   # sans reclasseur : exactement le classement actuel
+    gardes, etat = _candidats(desk, index, mid, question, kinds, recent, reclasseur, nombre, mode=mode, acteur=acteur, role=role, pieces=pieces)
+    if autres:
+        gardes = reunir(gardes, [_candidats(desk, index, mid, v, kinds, recent, None, nombre, acteur=acteur, role=role, pieces=pieces)[0] for v in autres])
+    return approfondir(index, mid, gardes, question, autres), etat
 
 
 def passages(desk, matter, question, limite=10, acteur=None, role=None, min_relative=None, **options):
@@ -400,13 +419,11 @@ def classeur(desk, acteur=None, role=None, reclasseur=None, modele=None):
         if mid in dossiers_masques(desk, acteur, role):
             return [], ''
         question = ' '.join(str(t or '') for t in terms if t)
-        from .reformule132 import reunir, variantes
-        autres = variantes(modele, question) if modele is not None and not recent else []
-        nombre = max(CANDIDATS, int(limit)) if reclasseur is not None or autres else int(limit)   # sans reclasseur : exactement le classement actuel
-        gardes, etat = _candidats(desk, index, mid, question, kinds, recent, reclasseur, nombre, acteur=acteur, role=role)
-        if autres:
-            gardes = reunir(gardes, [_candidats(desk, index, mid, v, kinds, recent, None, nombre, acteur=acteur, role=role)[0] for v in autres])
-        return [(row, score) for row, score, _ in gardes][:max(1, int(limit))], etat.get('erreur_semantique', '')
+        gardes, etat = _reunis(desk, index, mid, question, modele, kinds, recent, reclasseur, int(limit), None, acteur, role)
+        # 5.6.133 : une fenêtre est deux fois plus courte qu'un passage : à longueur égale, chaque longue pièce peut en donner une seconde
+        tete, suite = gardes[:max(1, int(limit))], gardes[max(1, int(limit)):]
+        tete += [g for g in suite if g[2] == 'fenetre'][:sum(g[2] == 'fenetre' for g in tete)]
+        return [(row, score) for row, score, _ in tete], etat.get('erreur_semantique', '')
     return classer
 
 

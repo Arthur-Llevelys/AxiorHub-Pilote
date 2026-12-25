@@ -956,6 +956,11 @@ class Manager:
         finally:
             self._fin_dossier_mission(s)
             self.persist(s)
+            try:   # 5.6.133 (lot NAV) : résultat rendu dans la discussion qui l'a demandé
+                from .navigation133 import rapporter
+                rapporter(self.cfg, s)
+            except Exception:   # noqa: BLE001 — le résultat reste dans l'historique du navigateur
+                pass
             if getattr(self, 'ecran124', None) is not None:   # 5.6.124 (lot 3) : fin de séance : plus d'image gardée
                 self.ecran124.lacher()
 
@@ -1331,6 +1336,8 @@ class Manager:
         model = Model(cfg)
         messages = [{'role': 'system', 'content': PROMPT}, {'role': 'user', 'content': json.dumps(payload, ensure_ascii=False)}]
         schema = N.schema_action() if cfg.get('provider_type') == 'ollama' else SCHEMA   # schéma discriminé là où Ollama le prend
+        from .navigation133 import sans_gestes
+        schema = sans_gestes(schema, getattr(s, 'ecartes133', ()))      # 5.6.133 : le geste répété pour rien n'est plus proposé à ce pas
         sortie = int(((cfg.get('navigateur109') or {}).get('options') or {}).get('num_predict') or 1200)
         for attempt in (1, 2):
             raw = model.complete(messages, None, sortie, schema)
@@ -1551,7 +1558,8 @@ class Manager:
                 s.profils_actifs[actif.id] = actif
         if action == 'terminer':
             from . import profils_sites56118 as PS
-            s.summary = (str(d.get('resume') or why)[:3000] + self._mentions_profils(s))[:4000]
+            from .navigation133 import sans_reperes      # 5.6.133 : « [ref=e14] » n'a de sens que pour l'IA
+            s.summary = (sans_reperes(d.get('resume') or why)[:3000] + self._mentions_profils(s))[:4000]
             exigees = tuple(dict.fromkeys(list(s.preuves) + list(PS.preuves_exigees(list(s.profils_actifs.values())))))   # 5.6.118 (lot K1)
             manquantes = [p for p in exigees if not (s.recus.get(p) or (p == 'releve' and s.recus.get('page')))]
             if manquantes:   # 5.6.109 (lot O, G24) : une fin annoncée par le modèle n'est pas une preuve
@@ -1564,6 +1572,15 @@ class Manager:
             s.note('Terminé', s.summary[:200])
             return ''
         if action == 'demander':
+            from .navigation133 import fausse_question      # 5.6.133 : « Je clique sur le lien… » n'est pas une question (petites IA) : l'avocat n'est pas dérangé
+            if getattr(s, 'fausses133', 0) < 3 and fausse_question(d.get('texte')):
+                s.fausses133 = getattr(s, 'fausses133', 0) + 1
+                return 'Ceci n’est pas une question. Fais toi-même ce geste avec l’action qui convient (cliquer, saisir, extraire ou terminer).'
+            from .navigation133 import suite_evidente
+            suite = suite_evidente(s, tab, d.get('texte')) if getattr(s, 'fausses133', 0) < 3 else ''
+            if suite:
+                s.fausses133 = getattr(s, 'fausses133', 0) + 1
+                return suite
             # 5.6.118 (lot C) : l'agent attend l'avocat : la main lui est donnée (il peut agir dans la fenêtre, se connecter…)
             answer = self._main_a_l_avocat(s, getattr(tab, '_tab', tab), {
                 'kind': 'question', 'question': str(d.get('texte') or why)[:500],
@@ -1615,12 +1632,30 @@ class Manager:
                 return 'Ouverture arrêtée avant envoi par la barrière réseau : rien n’est parti.'
             if ouverture is not None and ouverture.erreur in ('annulee', 'remplacee'):
                 return 'Ouverture interrompue (%s) : nouvelle observation de la page.' % ouverture.erreur
-            return 'Page ouverte.'
+            from .navigation133 import avance
+            avance(s)
+            from .navigation133 import adresse_absente            # 5.6.133 : une petite IA devine des adresses, puis abandonne
+            return adresse_absente(tab) or 'Page ouverte.'
+        if action == 'saisir' and hasattr(tab, 'text'):
+            s.saisie133 = tab.text()                             # 5.6.133 (lot NAV) : page avant la saisie (``attendre_reponse``)
         if action in ('cliquer', 'saisir', 'choisir'):
             described = tab.refs.describe(ref)
             if described is None or tab.refs.backend(ref) is None:
                 return 'Repère %s absent du dernier plan : utilisez un repère présent.' % ref
             role, name = described
+            if action == 'saisir':
+                from .navigation133 import saisie_inutile        # 5.6.133 : écrire dans un bouton, retaper la même recherche
+                motif = saisie_inutile(s, tab, role, name, d.get('texte'))
+                if motif:
+                    s.note('Geste écarté', 'Saisie déjà faite ou impossible dans « %s »' % name[:60])
+                    return motif
+            if action == 'choisir':
+                from .navigation133 import choix_impossible
+                motif = choix_impossible(s, role, name)
+                if motif:
+                    return motif
+            from .navigation133 import avance
+            avance(s)
             from . import profils_sites56118 as PS
             profil = self._profil_page(desk, s, s.url) if s.url else None
             creation = False
@@ -1706,6 +1741,10 @@ class Manager:
                     detail = 'Choix dans « %s »' % name[:60]
             except Exception as ex:   # noqa: BLE001 — 5.6.118 (lot C) : effet à conséquence au résultat incertain : « À vérifier », rien n'est rejoué
                 code = str(ex).split(':')[0] if isinstance(ex, Stop) else type(ex).__name__
+                if code == 'option_introuvable' and not isinstance(ex, DecisionPerimee):   # 5.6.133 : rien n'est parti : l'IA corrige, la mission continue
+                    s.note('Choix absent', '« %s »' % name[:60])
+                    return ('« %s » n’a pas d’option de ce nom : rien n’a été choisi. Si c’est un champ de texte, utilise « saisir » ; si c’est un lien ou un bouton, '
+                            '« cliquer ».' % name[:60])
                 if cle is None or isinstance(ex, DecisionPerimee) or code in AVANT_EFFET:
                     raise
                 s.incertaines.add(cle)
@@ -1733,7 +1772,25 @@ class Manager:
         if action == 'extraire':
             from . import profils_sites56118 as PS
             s.note('Lecture', 'Texte de la page lu')
+            try:   # 5.6.133 (lot NAV) : réponse d'un assistant en ligne encore en cours de rédaction : attendue par le programme
+                from .navigation133 import attendre_reponse
+                attendre_reponse(s, tab)
+            except DecisionPerimee:
+                raise
+            except Exception:   # noqa: BLE001
+                pass
             texte = tab.text()
+            try:   # 5.6.133 (lot NAV) : la page est recopiée par le programme, avec sa mise en forme ; l'IA n'a pas à la retaper
+                from .navigation133 import relever
+                relever(s, tab, s.url, (tab.info() or ('', ''))[1])
+            except DecisionPerimee:
+                raise
+            except Exception:   # noqa: BLE001
+                pass
+            from .navigation133 import relecture
+            redite = relecture(s, tab, texte)
+            if redite:                                           # 5.6.133 : relire la même page n'est pas un progrès (``Progression``)
+                return redite + texte
             s.recus['releve'] = s.recus.get('releve', 0) + 1     # 5.6.118 (lot K1) : passage relevé (preuve « relevé » d'un profil)
             connue = PS.erreur_connue(self._profil_page(desk, s, s.url), texte) if s.url else ''
             if connue:

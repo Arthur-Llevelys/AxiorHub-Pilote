@@ -311,6 +311,7 @@ def _qualite_html(desk, prefix, owner, role):
 
 
 def retenu_html(desk, prefix, owner, role):
+    from .consignes133 import html as contraires      # 5.6.133 (COR-02)
     r = pm.retenu(desk, owner, role, _masques(desk, owner, role))
     actives = ''.join(_element_html(x, prefix, desk, True) for x in r['actives']) or '<li class="ax-muted" data-pm121-vide>Rien n’a encore été retenu.</li>'
     retirees = ''.join(_element_html(x, prefix, desk, False) for x in r['retirees'])
@@ -330,7 +331,7 @@ def retenu_html(desk, prefix, owner, role):
             '<section class="ax-card pm121-carte" aria-labelledby="pm121-ac-titre"><h2 id="pm121-ac-titre">Préférences retenues</h2><ul class="pm121-liste">%s</ul></section>'
             '%s%s%s<section class="ax-card pm121-carte" aria-labelledby="pm121-fi-titre"><h2 id="pm121-fi-titre">Règle fixe</h2><p><strong>%s</strong></p>'
             '<p class="ax-muted">%s</p></section></div>') % (
-        _progres_html(r.get('progres')), attente, actives,
+        _progres_html(r.get('progres')), attente + contraires(r['actives'], prefix), actives,
         ('<section class="ax-card pm121-carte" aria-labelledby="pm121-rt-titre"><h2 id="pm121-rt-titre">Retirées</h2><ul class="pm121-liste">%s</ul></section>' % retirees)
         if retirees else '', proposees, _qualite_html(desk, prefix, owner, role), e(pm.REGLE_FIXE), e(pm.REGLE_AIDE))
 

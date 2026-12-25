@@ -175,6 +175,7 @@ def base_temporaire():
     from .desk import Desk
     with tempfile.TemporaryDirectory(prefix='banc-qualite-') as dossier:
         desk = Desk(config_banc(dossier))
+        desk.setting('qualite56121:reglages', {'application': 'automatique'})      # 5.6.133 : le banc mesure les préférences une fois acceptées
         try:
             yield desk
         finally:

@@ -8034,6 +8034,9 @@ body[data-details-techniques] .c530-status .ax-technique { display: inline-block
 .cv115-refus .cv115-ouvrir { font-size: 1rem; padding: .6rem 1.1rem; }
 .cv115-regle { max-width: 100%; overflow-x: auto; }
 .cv115-regle code { display: block; font-size: .875rem; overflow-wrap: anywhere; padding: .5rem .75rem; user-select: all; white-space: pre-wrap; }
+/* 5.6.133 (ACC-02) : Open WebUI ne répond pas ; le cadre reste affiché dessous */
+.cv133-panne { background: var(--surface, var(--ws-surface, #fff)); border: 1px solid var(--border, var(--ws-border, #dfe3e9)); border-radius: .25rem; margin: 0 0 .75rem; padding: .75rem 1rem; }
+.cv133-panne > p { margin: 0 0 .5rem; }
 /* ==== v56115-missions.css ==== */
 /* AxiorHub 5.6.115 (E3, C1, C2, E1) — page Missions et carte de mission.
    - Page Missions : liste compacte à gauche (une ligne par mission, défilement propre), détail de la mission choisie à droite (défilement
@@ -10809,7 +10812,8 @@ body:has(#c530[data-u121-presentation=essentiel]) { min-height: 100vh; min-heigh
 .u121 .f120-av-nom { font-size: 1.125rem; }
 .u121 .f120-av-sous { display: block; margin: 0; }
 .u121 .f120-av-etat, .u121 .f120-av-etat[data-erreur] { -webkit-line-clamp: 2; font-size: .8125rem; }
-.u121 .f120-av-plus { block-size: 2rem; inline-size: 2rem; }
+/* 5.6.133 (ACC-05) : au repos, l'avatar n'a qu'un bouton (parler) ; le micro revient dès qu'il écoute, l'historique est dans « Discussions IA » */
+.u121 .f120-av-plus, .u121 .f120-av-temoin[data-etat=arrete] { display: none; }
 
 /* trois cartes */
 /* 5.6.124 : bascule « Affichage complet » sur place : blocs d'« Essentiel » repliés, quel que soit leur affichage propre */
@@ -11170,6 +11174,9 @@ button.ax-btn.v122-derogation-durable { border-color: #b3261e !important; color:
 .v122-alerte { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding-block: .4rem; border-top: 1px solid var(--ax-line,#ccd6df); }
 .v122-alerte span { flex: 1 1 18rem; overflow-wrap: anywhere; }
 .v122-alerte a { text-decoration: underline; font-weight: 600; }
+/* 5.6.133 (DOC-04) */
+.vs133-revenir { position: fixed; inset-block-end: 1rem; inset-inline: 1rem; z-index: 5; }
+.vs122-document [data-bloc]:focus { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: 2px; }
 /* ==== v56122-reprise.css ==== */
 /* AxiorHub 5.6.122 (lot HV, HV2) — « Reprise après une nouvelle pièce » : cinq étapes, trois textes par passage, quatre sorties. */
 .rp122 { color: var(--cds-text-primary, #161616); max-width: 72rem; }

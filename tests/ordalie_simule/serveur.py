@@ -17,9 +17,10 @@ ICI = Path(__file__).resolve().parent
 
 
 class ServeurOrdalie:
-    def __init__(self, connecte=True, telechargement='export', refuse=False, duree=1500):
+    def __init__(self, connecte=True, telechargement='export', refuse=False, duree=1500, ecran=False):
         self.connecte, self.telechargement, self.refuse, self.duree = connecte, telechargement, refuse, int(duree)
         self.requetes = []
+        self.ecran = bool(ecran)          # 5.6.133 : contrat donné à l'écran, sans fichier
         etat = self
 
         class Gestion(BaseHTTPRequestHandler):
@@ -44,7 +45,7 @@ class ServeurOrdalie:
                     page = 'refus_google.html' if etat.refuse else ('index.html' if etat.connecte else 'connexion.html')
                     return self._rendre((ICI / page).read_bytes())
                 if p.path == '/os/config.js':
-                    return self._rendre(('window.ORDALIE_TELECHARGEMENT = %r; window.ORDALIE_DUREE = %d;' % (etat.telechargement, etat.duree)).encode(),
+                    return self._rendre(('window.ORDALIE_TELECHARGEMENT = %r; window.ORDALIE_DUREE = %d; window.ORDALIE_ECRAN = %d;' % (etat.telechargement, etat.duree, etat.ecran)).encode(),
                                         'text/javascript; charset=utf-8')
                 if p.path == '/os/ordalie.js':
                     return self._rendre((ICI / 'ordalie.js').read_bytes(), 'text/javascript; charset=utf-8')

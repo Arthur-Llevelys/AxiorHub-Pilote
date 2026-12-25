@@ -18,7 +18,7 @@ class Pieces(unittest.TestCase):
     def setUp(self):
         rep = tempfile.TemporaryDirectory()
         self.addCleanup(rep.cleanup)
-        self.desk = SimpleNamespace(c={"state_dir": rep.name}, db=sqlite3.connect(":memory:"))
+        self.desk = SimpleNamespace(c={"state_dir": rep.name}, db=sqlite3.connect(":memory:"), settings=lambda cle, defaut=None: defaut)
         self.addCleanup(self.desk.db.close)
         self.index = P.DocumentIndex(rep.name)
         self.addCleanup(self.index.db.close)

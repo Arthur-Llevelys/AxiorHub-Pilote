@@ -8,7 +8,7 @@ import uuid
 
 from .common import Stop,digest,fold
 from .documents import extract
-from .rag import Embedder,cosine,lexical_terms,modele_effectif
+from .rag import Embedder,lexical_terms,lire_vecteur,modele_effectif,norme,ressemblance
 
 
 def _labelled(text,path,kind):
@@ -115,6 +115,11 @@ def _longs132(cfg):
     return cfg
 
 
+def _corrige133(*args):
+    from .pages133 import appliquer
+    return appliquer(*args)
+
+
 class DocumentIndex:
     def __init__(self,state_dir,rag=None,ollama=None,fichier=None):
         # 5.6.109 (lot Q, G23 et F13) : ``fichier`` = collection distincte du même index (même code FTS5/BM25, mêmes empreintes facultatives) :
@@ -147,7 +152,9 @@ class DocumentIndex:
           ON inventory_seen(matter,generation);
         ''')
         from .decoupe132 import SCHEMA as SCHEMA132   # 5.6.132 : racines des mots et version du découpage
-        self.db.executescript(SCHEMA132)
+        from .passages133 import SCHEMA as SCHEMA133   # 5.6.133 : empreintes des petites fenêtres des longues pièces
+        from .versions133 import SCHEMA_INDEX as SCHEMA133V   # 5.6.133 : anciens textes des pièces remplacées
+        self.db.executescript(SCHEMA132+SCHEMA133+SCHEMA133V)
         self.db.commit();self.rag=rag or {};self.ollama=ollama or {};self._embedder=None;self.state_dir=state_dir
         self.last_page_state={'complete':True,'next_cursor':None,'seen':0}
 
@@ -174,6 +181,7 @@ class DocumentIndex:
         self.db.execute('DELETE FROM knowledge_embeddings WHERE matter=? AND source_id=?',(matter,source_id))
         from .decoupe132 import retirer
         retirer(self.db,matter,source_id)
+        self.db.execute('DELETE FROM fenetres133 WHERE matter=? AND source_id=?',(matter,source_id))   # 5.6.133 (lot RAG)
 
     def query_vector(self,terms):
         """5.6.80 : (empreinte de la question, erreur) ; délai court, jamais d'exception."""
@@ -263,14 +271,17 @@ class DocumentIndex:
         active={r['path'] for r in items}
         for path in set(known)-active:self.remove(matter['id'],path)
         changed=[r for r in items if not r['etag'] or known.get(r['path'])!=r['etag']]
+        from . import versions133 as V133   # 5.6.133 (lot DIF) : l'ancien texte est gardé pour « Voir les changements »
         from .correspondances5643 import secondary_representation   # 5.6.43 (§ 13.6) : une seule représentation indexée par courriel
         for item in changed[:budget]:
-            self.remove(matter['id'],item['path']);text=error=''
+            vieille=V133.ancienne(self.db,matter['id'],item['path']);self.remove(matter['id'],item['path'],versions=False);text=error=''
             if secondary_representation(item['path']):error='representation_secondaire_de_correspondance'
             else:
                 try:text=extract(dav.download(item),item['path'],_longs132(cfg))
                 except Stop as ex:error=str(ex)
+                text=_corrige133(self.state_dir,matter['id'],item['path'],item['etag'],text)   # 5.6.133 (IDX-04) : corrections de l'avocat, même version
             self.db.execute('INSERT INTO docs VALUES (?,?,?,?,?,?)',(matter['id'],item['path'],item['etag'],item['modified'],text,error))
+            V133.garder(self.db,matter['id'],item['path'],vieille,text)
             if text:
                 self.db.execute('INSERT INTO search VALUES (?,?,?)',(matter['id'],item['path'],text))
                 self.put_source(matter,item['path'],text,item['etag'],item['modified'],'document',
@@ -280,7 +291,7 @@ class DocumentIndex:
         self.ensure_embeddings(matter)
         return items,stale
 
-    def sync_page(self,dav,matter,cfg,budget=100):
+    def sync_page(self,dav,matter,cfg,budget=100,arret=None):
         """Index one restartable DAV page and reconcile only at scan end."""
         if not hasattr(dav,'inventory_page'):
             items,stale=self.sync(dav,matter,cfg,budget)
@@ -304,19 +315,25 @@ class DocumentIndex:
             self.db.execute('INSERT OR IGNORE INTO inventory_seen VALUES (?,?,?)',
                             (mid,generation,item['path']))
         changed=[r for r in items if not r['etag'] or known.get(r['path'])!=r['etag']]
+        from . import versions133 as V133
         from .correspondances5643 import secondary_representation
+        arrete=False
         for item in changed:
-            self.remove(mid,item['path']);text=error=''
+            if arret and arret():arrete=True;break   # 5.6.133 (IDX-05) : pause demandée ; ce qui est lu reste lu, la reprise repart de cette page
+            vieille=V133.ancienne(self.db,mid,item['path']);self.remove(mid,item['path'],versions=False);text=error=''
             if secondary_representation(item['path']):error='representation_secondaire_de_correspondance'
             else:
                 try:text=extract(dav.download(item),item['path'],_longs132(cfg))
                 except Stop as ex:error=str(ex)
+                text=_corrige133(self.state_dir,matter['id'],item['path'],item['etag'],text)   # 5.6.133 (IDX-04) : corrections de l'avocat, même version
             self.db.execute('INSERT INTO docs VALUES (?,?,?,?,?,?)',
                             (mid,item['path'],item['etag'],item['modified'],text,error))
+            V133.garder(self.db,mid,item['path'],vieille,text)
             if text:
                 self.db.execute('INSERT INTO search VALUES (?,?,?)',(mid,item['path'],text))
                 self.put_source(matter,item['path'],text,item['etag'],item['modified'],'document',
                                 {'confidentiality':'matter','author':'unknown','source':'nextcloud'})
+        if arrete:complete,next_cursor=False,cursor
         if complete:
             missing=[r[0] for r in self.db.execute('''SELECT path FROM docs WHERE matter=?
               AND path NOT IN (SELECT path FROM inventory_seen WHERE matter=? AND generation=?)''',
@@ -327,14 +344,18 @@ class DocumentIndex:
         else:
             self.db.execute('UPDATE inventory_scans SET cursor=?,updated=? WHERE matter=?',
                             (int(next_cursor),stamp,mid))
-        self.db.commit();self.ensure_embeddings(matter)
+        self.db.commit()
+        if not arrete:self.ensure_embeddings(matter)
         seen=self.db.execute('SELECT COUNT(*) FROM inventory_seen WHERE matter=? AND generation=?',
                              (mid,generation)).fetchone()[0] if not complete else len(items)+cursor
         self.last_page_state={'complete':complete,'next_cursor':next_cursor,'seen':seen,
                               'page_files':len(items),'changed':len(changed)}
         return items,set()
 
-    def remove(self,matter,path):
+    def remove(self,matter,path,versions=True):
+        if versions:
+            from .versions133 import oublier
+            oublier(self.db,matter,path)
         ids=[r[0] for r in self.db.execute('SELECT DISTINCT source_id FROM knowledge_chunks WHERE matter=? AND path=?',(matter,path))]
         for source_id in ids:self.remove_knowledge(matter,source_id)
         self.db.execute('DELETE FROM docs WHERE matter=? AND path=?',(matter,path))
@@ -357,7 +378,7 @@ class DocumentIndex:
         langue=decoupe132.langue_de(question);utiles=set(decoupe132.racines(question,langue)) if out else set()
         return out,((langue,utiles) if utiles else None)
 
-    def ranked_chunks(self,matter,terms,limit=10,kinds=None,min_relative=0.0,recent=False):
+    def ranked_chunks(self,matter,terms,limit=10,kinds=None,min_relative=0.0,recent=False,pieces=None):
         mid=matter['id'] if isinstance(matter,dict) else matter
         tokens=lexical_terms(terms);scores={};rows={};lexical=[]
         if tokens:
@@ -379,17 +400,22 @@ class DocumentIndex:
                     if row:
                         key=(row[1],row[6]);rows[key]=row;semantic.append(key)
             else:
-                model=self.modele_embeddings();found=[]
+                model=self.modele_embeddings();found=[];q=norme(q)
                 for row in self.db.execute('''SELECT c.*,e.vector FROM knowledge_chunks c JOIN knowledge_embeddings e
                   ON e.matter=c.matter AND e.source_id=c.source_id AND e.chunk_no=c.chunk_no
                   WHERE c.matter=? AND e.model=?''',(mid,model)):
-                    key=(row[1],row[6]);rows[key]=row[:-1];found.append((max(0,cosine(q,json.loads(row[-1]))),key))
+                    key=(row[1],row[6]);rows[key]=row[:-1];found.append((max(0,ressemblance(q,lire_vecteur(row[-1]))),key))
                 semantic=[k for _,k in sorted(found,key=lambda x:-x[0])[:60]]
         formes,utiles=self._formes132(mid,terms,rows)
         scores=fuse(lexical,semantic,[k[1:] for k in formes])
         if recent:   # 5.6.83 : « le dernier courrier », « les pièces récentes » : la date compte dans le classement
             from .acces5683 import freshness
             scores={k:v*freshness(rows[k][4],True) for k,v in scores.items()}
+        if pieces is not None:   # 5.6.133 (RAG-01) : recherche limitée à certaines pièces ; toutes y sont, même mal classées dans le dossier entier
+            for row in self.db.execute('SELECT * FROM knowledge_chunks WHERE matter=?',(mid,)):
+                if row[2] in pieces:rows[(row[1],row[6])]=row;scores.setdefault((row[1],row[6]),0)
+            scores={k:v for k,v in scores.items() if rows[k][2] in pieces}
+            if not scores:return [],semantic_error
         if not scores:
             for row in self.db.execute('SELECT * FROM knowledge_chunks WHERE matter=? ORDER BY modified DESC,indexed_at DESC LIMIT 30',(mid,)):
                 key=(row[1],row[6]);rows[key]=row;scores[key]=0
@@ -518,14 +544,14 @@ class DocumentIndex:
                     if row:
                         key=(row[0],row[1],row[6]);rows[key]=row;semantic.append(key);semantic_scanned+=1
             else:
-                model=self.modele_embeddings();found=[]
+                model=self.modele_embeddings();found=[];q=norme(q)
                 # Recent chunks are a bounded semantic complement. Lexical search
                 # above remains complete over every indexed chunk.
                 for row in self.db.execute('''SELECT c.*,e.vector FROM knowledge_chunks c
                   JOIN knowledge_embeddings e ON e.matter=c.matter AND e.source_id=c.source_id
                   AND e.chunk_no=c.chunk_no WHERE e.model=?
                   ORDER BY c.indexed_at DESC LIMIT 6000''',(model,)):
-                    semantic_scanned+=1;score=max(0,cosine(q,json.loads(row[-1])))
+                    semantic_scanned+=1;score=max(0,ressemblance(q,lire_vecteur(row[-1])))
                     if score<floor:continue
                     key=(row[0],row[1],row[6]);rows[key]=row[:-1];found.append((score,key))
                 semantic=[k for _,k in sorted(found,key=lambda x:-x[0])]

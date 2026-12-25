@@ -376,7 +376,7 @@ def chat(desk,args,dav,model,box=None,return_result=False):
             index=DocumentIndex(desk.c['state_dir'],desk.c.get('rag'),desk.c.get('ollama'))
             from .recherche5695 import classeur   # 5.6.95 (R01) : service commun (droits, pièces écartées par l'avocat)
             index.classer5695=classeur(desk,modele=None if voice else model)   # 5.6.132 : question reformulée par l'IA locale, jamais à la voix
-            fast=index.fast_sources(matter,[question],{**desk.c['documents'],'max_documents_per_mail':3,'recent5683':acces5683.wants_recent(question)}) if rapide else None
+            fast=index.fast_sources(matter,[question],{**desk.c['documents'],'max_documents_per_mail':12 if args.get('travail133') else 3,'recent5683':acces5683.wants_recent(question)}) if rapide else None   # 5.6.133 : travail complet : plus de pièces
             docs,coverage=fast if fast is not None else index.sources(dav,matter,[question],{**desk.c['documents'],'max_documents_per_mail':3})
             sources+=docs
         else:
@@ -456,6 +456,7 @@ def chat(desk,args,dav,model,box=None,return_result=False):
     payload.update(ancrage131.regle_droit(legal,officielles131))   # 5.6.131 : sans source trouvée, consigne de ne citer aucune référence
     if entrainee131:payload['regle_faits']=ancrage131.REGLE_FAITS
     payload.update(societe5688.pour_modele(controle))
+    entieres133=list(sources) if args.get('travail133') and matter else None   # 5.6.133 : avant tout allègement du contexte
     if voice:   # 5.6.117 (lot E) : prénom de l'assistant à l'oral (avatar choisi par la personne), donné au seul modèle déjà configuré
         try:
             from .avatars56117 import consigne_vocale
@@ -474,8 +475,13 @@ def chat(desk,args,dav,model,box=None,return_result=False):
     _vision56106=_conversation56106(desk,args,matter,dav)   # images ou pages jointes : locales, masquées avant tout envoi externe, ou texte seul
     if _vision56106.pieces:payload['images_jointes']=_charge56106(_vision56106)
     try:
+        complet133=None
+        if entieres133:   # 5.6.133 (lot HV) : analyse, rédaction et contrôle sur les pièces entières
+            from .approfondi133 import rediger as _rediger133
+            complet133=_rediger133(desk,model,question,entieres133,index if open_documents else None,matter)
         with _vision56106:
-            result=model.ask('chat',payload)
+            calculs133=complet133.pop('calculs133',[]) if complet133 else []
+            result=complet133 or model.ask('chat',payload)
     except Stop as error:   # 5.6.83 : modèle occupé : la liste relevée reste utile, annoncée comme non analysée
         if str(error) in rapide5680.BUSY_CODES and return_result and any(s.get('kind') in ('liste_courriels','agenda') for s in sources):
             return societe5688.poser_reponse(acces5683.fallback_answer([s for s in sources if s.get('kind') in ('liste_courriels','agenda')],cabinet_access),controle)
@@ -525,7 +531,7 @@ def chat(desk,args,dav,model,box=None,return_result=False):
     if return_result and unreadable and isinstance(result.get('answer'),str):
         result={**result,'answer':result['answer']+'\n\nPièce(s) jointe(s) non lue(s) : '+'; '.join(unreadable)+'. La réponse ne s’appuie pas sur leur contenu.'}
     if return_result:
-        return {**result,'sources':[{'id':s['id'],'matter':s.get('matter',''),
+        return {**result,**({'travail133':True,'calculs133':calculs133} if complet133 else {}),'sources':[{'id':s['id'],'matter':s.get('matter',''),
             'path':s.get('path',''),'modified':s.get('modified',''),
             'excerpt':s.get('excerpt','')[:1200]} for s in sources if s['id'] in result['source_ids']]}
     return {'reponse':'disponible_dans_Assistant','sources':len(sources),

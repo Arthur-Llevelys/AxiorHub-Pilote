@@ -500,11 +500,11 @@ def corriger(m, r, data):
     return dict(m, controle=data["controle"].strip(), sources=sources, regles=[r]), r
 
 
-ACTIONS = ("delai132", "modifier132", "restaurer132", "garder132", "retirer132")
+ACTIONS = ("delai132", "modifier132", "restaurer132", "garder132", "retirer132", "relier133", "deplacer133", "garderdate133", "revoir133", "annuler133")
 
 
 def formulaire(desk, owner, prefix, csrf, data):
-    from . import impact132, pieces131
+    from . import agenda133, impact132, pieces131
     from .parcours132 import select
     from .atelier129 import bouton, e, hidden
 
@@ -537,6 +537,8 @@ def formulaire(desk, owner, prefix, csrf, data):
         if action == "retirer132":
             impact132.retirer(desk, owner, data.get("calcul", ""))
             out.append('<p role="status">Ce calcul n’est plus suivi.</p>')
+        elif action in agenda133.ACTIONS:
+            out.append(agenda133.agir(desk, owner, action, data))   # la date affichée est vérifiée, pas la version de la fiche
         elif action != "delai132" or "origine" in data or "rev" in data:
             verifier(data.get("rev") == rev)
         if action == "garder132":
@@ -563,7 +565,9 @@ def formulaire(desk, owner, prefix, csrf, data):
             rev = cle + "@" + base + "." + str(seq)
             noms[cle] = m["nom"] + " · " + r["acte"]
             out.append('<p role="status">Règle enregistrée dans ce cabinet. Les calculs antérieurs restent inchangés.</p>')
-            out.append(impact132.touches_html(desk, owner, prefix, cle, m, r, seq))
+            out.append(impact132.touches_html(desk, owner, prefix, cle, m, r, seq, csrf=csrf))
+        else:   # un calcul touché et pas encore décidé reste visible à chaque lecture de la règle
+            out.append(impact132.touches_html(desk, owner, prefix, cle, m, r, seq, csrf=csrf, discret=True))
     out.append(bouton(prefix, csrf, "delai132", "Lire la règle", select("fiche", "Tribunal et acte", noms, cle)))
     if not cle:
         verifier(action not in ACTIONS)
@@ -678,6 +682,7 @@ def formulaire(desk, owner, prefix, csrf, data):
                 + "</details>"
             )
     out.append(impact132.suivis_html(desk, owner, prefix, csrf, cle))
+    out.append(agenda133.recus_html(desk, owner, prefix, csrf, cle))
 
     def champ(key, label, t):
         return "<label>" + label + '<textarea required name="' + key + '" maxlength="600">' + e(t) + "</textarea></label>"

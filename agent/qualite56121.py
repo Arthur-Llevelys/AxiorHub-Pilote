@@ -21,7 +21,7 @@ correction d'un brouillon à l'autre (« concordante ») :
 
 Au moins ``seuil`` brouillons distincts (3 par défaut, réglable de 2 à 20) avec la même clé font une préférence. Portée : « tout le cabinet »
 si deux personnes ou plus ont fait la même correction, « ce dossier » si toutes les occurrences viennent du même dossier, sinon « vous
-seulement ». Mode ``automatique`` (défaut, § 11 SV1 : pas de validation pour ce qui n'engage pas vis-à-vis de l'extérieur) : la préférence
+seulement ». 5.6.133 (COR-01) : ``sur_accord`` par défaut. Mode ``automatique`` : la préférence
 s'applique tout de suite ET s'affiche dans « Ce que le logiciel a retenu de vous », où elle se corrige, change de portée ou se retire ; mode
 ``sur_accord`` : elle y attend « Appliquer ». Une préférence n'est appliquée que par les mécanismes existants, qui sont ceux que la page
 montre : règle du cabinet ou du dossier (``learning410``, origine ``qualite56121``), style personnel (``apprentissage5651``). Une préférence
@@ -63,7 +63,7 @@ EXPORT_EXCLUES = (('qualite56121_textes', 'Copies de travail du brouillon propos
                    'servir d’exemples ; les écrits eux-mêmes sont exportés avec la messagerie et les dossiers.'),)
 
 REGLAGE = 'qualite56121:reglages'
-REGLAGES_DEFAUT = {'seuil': 3, 'application': 'automatique', 'seuil_entrainement': 200, 'progres_min': 5}
+REGLAGES_DEFAUT = {'seuil': 3, 'application': 'sur_accord', 'seuil_entrainement': 200, 'progres_min': 5}
 APPLICATIONS = {'automatique': 'Appliquées tout de suite, visibles et retirables ici', 'sur_accord': 'Appliquées après votre accord'}
 TRAVAUX = {'reponse': 'Préparer ma réponse', 'contrat': 'Relire ce contrat', 'point': 'Faire le point', 'reponse_directe': 'Réponse en direct',
            'mission': 'Missions'}
@@ -762,8 +762,8 @@ def decider(desk, owner, role, ident, action, data, hidden=frozenset()):
     desk.db.commit()
     if action != 'appliquer':
         return {'ok': True, 'message': 'Préférence corrigée.' if action == 'corriger' else 'Portée changée.'}
-    materialiser(desk, dict(desk.db.execute('SELECT * FROM qualite56121_preferences WHERE id=?', (r['id'],)).fetchone()), owner)
-    return {'ok': True, 'message': 'Préférence appliquée : elle s’applique désormais aux prochains brouillons.'}
+    faite = materialiser(desk, dict(desk.db.execute('SELECT * FROM qualite56121_preferences WHERE id=?', (r['id'],)).fetchone()), owner)
+    return {'ok': True, 'id': faite['regle'], 'message': 'Préférence appliquée : elle s’applique désormais aux prochains brouillons.'}
 
 
 # ================================================================================================ exemples (écrits validés du cabinet)

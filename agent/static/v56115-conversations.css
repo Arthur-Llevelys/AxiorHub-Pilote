@@ -8,3 +8,6 @@
 .cv115-refus .cv115-ouvrir { font-size: 1rem; padding: .6rem 1.1rem; }
 .cv115-regle { max-width: 100%; overflow-x: auto; }
 .cv115-regle code { display: block; font-size: .875rem; overflow-wrap: anywhere; padding: .5rem .75rem; user-select: all; white-space: pre-wrap; }
+/* 5.6.133 (ACC-02) : Open WebUI ne répond pas ; le cadre reste affiché dessous */
+.cv133-panne { background: var(--surface, var(--ws-surface, #fff)); border: 1px solid var(--border, var(--ws-border, #dfe3e9)); border-radius: .25rem; margin: 0 0 .75rem; padding: .75rem 1rem; }
+.cv133-panne > p { margin: 0 0 .5rem; }

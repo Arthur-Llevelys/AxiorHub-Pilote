@@ -487,6 +487,13 @@ def _derniers(desk, thread_ids):
     return users, derniers
 
 
+def _mis_en_forme(m, matter, prefix):
+    if m['role'] != 'assistant':
+        return ''
+    from .rendu133 import html
+    return html(m.get('content'), str(matter or ''), prefix)
+
+
 def _extrait(texte, n=160):
     return re.sub(r'\s+', ' ', str(texte or '')).strip()[:n]
 
@@ -639,7 +646,7 @@ def _decorer(desk, a, compte, rows):
 
 
 # ------------------------------------------------------------------------------------------------ messages d'un fil
-def messages(desk, qui, thread_id, apres=0, limite=50):
+def messages(desk, qui, thread_id, apres=0, limite=50, prefix=None):
     """Page de messages (``id > apres``, ordre croissant) : toute l'archive se parcourt, au-delà de 100 messages. Fil relu à chaque page ;
     chaque message est recontrôlé (sources citées). ``reexecution`` est toujours faux : lire ne relance rien."""
     if type(limite) is not int or not 1 <= limite <= LIMITE_MAX or type(apres) is not int or apres < 0:
@@ -665,7 +672,7 @@ def messages(desk, qui, thread_id, apres=0, limite=50):
                       'etat_travail': str((jobs.get(m.get('job_id')) or {}).get('status') or ''), 'job_id': m.get('job_id'),
                       'sources': [{'id': str(s.get('id') or '')[:120], 'titre': str(s.get('path') or s.get('title') or s.get('titre') or s.get('id') or '')[:300],
                                    'matter': str(s.get('matter') or '')[:80]} for s in sources if s.get('kind') != 'situation_societe'][:40],
-                      'created': m.get('created') or ''})
+                      'created': m.get('created') or '', **({'html': _mis_en_forme(m, fil.get('matter'), prefix)} if ok and prefix is not None else {})})
     vue = {k: fil.get(k) for k in ('id', 'title', 'matter', 'mail_key', 'created', 'updated', 'role_acces', 'revision')}
     vue['peut_continuer'] = fil['role_acces'] in ('proprietaire', 'contributor')
     vue['proprietaire'] = fil['role_acces'] == 'proprietaire'
@@ -898,7 +905,7 @@ def api(env, desk, auth, prefix, name, args, method):
                 curseur = str(args.get('apres') or '') or None
                 return _json(fils(desk, qui, args, apres=curseur, limite=_entier(args.get('limite'), 30, LIMITE_MAX) or 30))
             if reste in ('fil', 'messages'):
-                return _json(messages(desk, qui, str(args.get('id') or ''), _entier(args.get('apres'), 0), _entier(args.get('limite'), 50, LIMITE_MAX) or 50))
+                return _json(messages(desk, qui, str(args.get('id') or ''), _entier(args.get('apres'), 0), _entier(args.get('limite'), 50, LIMITE_MAX) or 50, prefix=prefix))
             if reste == 'recherche':
                 return _json(recherche(desk, qui, args.get('q'), _entier(args.get('limite'), 30, LIMITE_MAX) or 30))
             if reste == 'exporter':
@@ -1036,7 +1043,7 @@ def _detail_html(desk, qui, prefix, thread_id, form, args):
     from html import escape as e
     from urllib.parse import urlencode
     try:
-        page = messages(desk, qui, thread_id, apres=0, limite=50)
+        page = messages(desk, qui, thread_id, apres=0, limite=50, prefix=prefix)
     except Stop as ex:
         code = 'controle_acces_indisponible' if str(ex) == 'controle_acces_indisponible' else 'introuvable'
         return '<section class="h109-detail"><p class="h109-alerte" role="alert">%s</p></section>' % e(MESSAGES[code])
@@ -1051,9 +1058,9 @@ def _detail_html(desk, qui, prefix, thread_id, form, args):
         if m['role'] == 'user' and m['etat'] in AVIS_ETAT:     # même avis que l'ancienne vue : un accusé d'enregistrement n'est pas une réponse
             reprendre = '<p class="h109-note" role="status">%s</p>' % e(AVIS_ETAT[m['etat']]) + reprendre
         corps += ('<article class="h109-message h109-%s" data-h109-message="%d"><header><strong>%s</strong> <small>%s · <span class="h109-etat" data-etat="%s">%s</span>%s</small></header>'
-                  '<div class="h109-texte" data-h109-texte>%s</div>%s%s</article>') % (
+                  '<div class="h109-texte%s" data-h109-texte>%s</div>%s%s</article>') % (
             e(m['role'], quote=True), m['id'], qui_l, e(_date_locale(m['created'])), e(m['etat'], quote=True), e(m['etat_libelle']), e(recu),
-            e(m['contenu']), ('<details><summary>Sources (%d)</summary><ul>%s</ul></details>' % (len(m['sources']), sources)) if sources else '', reprendre)
+            ' h109-riche' if m.get('html') else '', m.get('html') or e(m['contenu']), ('<details><summary>Sources (%d)</summary><ul>%s</ul></details>' % (len(m['sources']), sources)) if sources else '', reprendre)
     suite = ('<button type="button" class="ax-btn ghost" data-h109-messages-suivants="%d">Messages suivants</button>' % page['next']) if page['next'] else ''
     if t['peut_continuer']:
         champs = {'matter': t['matter'] or '', 'key': t['mail_key'] or '', 'thread': t['id'], 'attachment_id': ''}

@@ -44,21 +44,28 @@ def garder(desk, owner, mid, cle, depart, region, options, attendu):
 
 def retirer(desk, owner, ident):
     """Le calcul n'est plus suivi ; la ligne reste dans l'historique du cabinet."""
-    from . import pieces131
+    from . import agenda133, pieces131
 
     row = desk.db.execute("SELECT matter FROM calculs132 WHERE id=? AND retire=''", (ident,)).fetchone() if _present(desk.db) else None
     if not row or row[0] not in pieces131.autorises(desk, owner):
         raise Stop("refus")
     with desk.db:
         desk.db.execute("UPDATE calculs132 SET retire=CURRENT_TIMESTAMP WHERE id=?", (ident,))
+        if agenda133._present(desk):   # l'événement redevient libre ; il n'est ni déplacé ni supprimé
+            desk.db.execute("DELETE FROM liens133 WHERE calcul=?", (ident,))
     desk.audit("delai132_retire", {"id": ident, "matter": row[0]})
 
 
 def suivis(desk, cle):
-    if not _present(desk.db):
-        return []
-    rows = desk.db.execute("SELECT %s FROM calculs132 WHERE cle=? AND retire='' ORDER BY date,id LIMIT 2000" % ",".join(CHAMPS), (cle,))
-    return [dict(zip(CHAMPS, r)) for r in rows]
+    """Tous les calculs suivis de cette règle, lus par pages : aucun plafond (5.6.133)."""
+    out, apres = [], ("", "")
+    while _present(desk.db):
+        rows = desk.db.execute("SELECT %s FROM calculs132 WHERE cle=? AND retire='' AND (date,id)>(?,?) ORDER BY date,id LIMIT 500" % ",".join(CHAMPS), (cle, *apres)).fetchall()
+        out += [dict(zip(CHAMPS, r)) for r in rows]
+        if len(rows) < 500:
+            break
+        apres = (out[-1]["date"], out[-1]["id"])
+    return out
 
 
 def touches(desk, owner, cle, m, r, seq=0):
@@ -85,45 +92,70 @@ def _jour(iso):
     return "%s/%s/%s" % (iso[8:10], iso[5:7], iso[:4]) if iso else "à calculer à la main"
 
 
-def touches_html(desk, owner, prefix, cle, m, r, seq=0, simulation=False):
+PAGE = 100   # lignes affichées ; le reste est annoncé et vient à mesure des décisions
+
+
+def touches_html(desk, owner, prefix, cle, m, r, seq=0, simulation=False, csrf="", discret=False):
+    """``csrf`` : la règle est enregistrée, chaque ligne porte ses choix (5.6.133, lot AGD)."""
+    from . import agenda133
     from .atelier129 import e
 
     vus, ailleurs = touches(desk, owner, cle, m, r, seq)
+    if not simulation:   # une date gardée exprès ne revient pas ; ce qui est « à revoir » reste, en fin de liste
+        etats = {x["id"]: agenda133.derniere(desk, x["id"], x["nouvelle"]) for x in vus}
+        vus = sorted((x for x in vus if etats[x["id"]] != "garder"), key=lambda x: etats[x["id"]] == "revoir")
+    if discret and not vus:
+        return ""
+    total, vus = len(vus), vus[:PAGE]
     titre = "Dossiers que ce changement toucherait" if simulation else "Dossiers touchés par ce changement"
     if not vus and not ailleurs:
         return "<h4>" + titre + "</h4><p>Aucun calcul gardé ne change de date.</p>"
-    lignes = "".join(
-        '<tr><td><a href="%s/dossier?id=%s">%s</a></td><td>%s</td><td>%s</td><td><strong>%s</strong></td></tr>'
-        % (e(prefix), e(x["matter"]), e(x["dossier"]), _jour(x["depart"]), _jour(x["date"]), e(_jour(x["nouvelle"])))
-        for x in vus
-    )
     out = "<h4>" + titre + "</h4>"
-    if vus:
+    if vus and csrf:   # une fiche par calcul : les choix restent visibles sur un petit écran
+        out += "".join(
+            '<article class="agd133"><p><a href="%s/dossier?id=%s">%s</a></p><p><span>Départ</span> %s · <span>Date gardée</span> %s → <span>Avec la nouvelle règle</span> <strong>%s</strong></p>%s</article>'
+            % (e(prefix), e(x["matter"]), e(x["dossier"]), _jour(x["depart"]), _jour(x["date"]), e(_jour(x["nouvelle"])), agenda133.choix_html(desk, prefix, csrf, x))
+            for x in vus)
+        out += "<p>L’agenda ne change que si vous le demandez, ligne par ligne. Les tâches du dossier ne bougent pas.</p>"
+    elif vus:
         out += (
             "<table><thead><tr><th>Dossier</th><th>Départ</th><th>Date gardée</th><th>Avec la nouvelle règle</th></tr></thead><tbody>"
-            + lignes
-            + "</tbody></table><p>L’agenda et les échéances des dossiers ne sont pas modifiés : corrigez-les vous-même.</p>"
+            + "".join(
+                '<tr><td><a href="%s/dossier?id=%s">%s</a></td><td>%s</td><td>%s</td><td><strong>%s</strong></td></tr>'
+                % (e(prefix), e(x["matter"]), e(x["dossier"]), _jour(x["depart"]), _jour(x["date"]), e(_jour(x["nouvelle"])))
+                for x in vus)
+            + "</tbody></table><p>L’agenda ne change que si vous le demandez, ligne par ligne. Les tâches du dossier ne bougent pas.</p>"
         )
+    if total > len(vus):
+        out += "<p><strong>%d</strong> <span>autre(s) calcul(s) touché(s) : ils s’affichent à mesure de vos décisions.</span></p>" % (total - len(vus))
     if ailleurs:
         out += "<p><strong>%d</strong> <span>calcul(s) touché(s) dans des dossiers qui ne vous sont pas ouverts.</span></p>" % ailleurs
     return out
 
 
 def suivis_html(desk, owner, prefix, csrf, cle):
-    from . import pieces131
+    from . import agenda133, pieces131
     from .atelier129 import bouton, e, hidden
 
     noms = pieces131.autorises(desk, owner)
-    lignes = [x for x in suivis(desk, cle) if x["matter"] in noms][:100]
+    tous = [x for x in suivis(desk, cle) if x["matter"] in noms]
+    lignes = tous[:PAGE]
     if not lignes:
         return ""
+
+    def relie(x):
+        lien = agenda133.lien_de(desk, x["id"])
+        return " · <span>Relié à l’agenda</span> " + _jour(lien["jour"]) if lien else agenda133.relier_html(desk, prefix, csrf, x)
+
     return (
-        '<details><summary><span>Calculs gardés avec cette règle</span> (<span>%d</span>)</summary><ul>' % len(lignes)
+        '<details><summary><span>Calculs gardés avec cette règle</span> (<span>%d</span>)</summary><ul>' % len(tous)
         + "".join(
-            '<li><a href="%s/dossier?id=%s">%s</a> · %s → <strong>%s</strong>%s</li>'
-            % (e(prefix), e(x["matter"]), e(noms[x["matter"]]), _jour(x["depart"]), _jour(x["date"]),
+            '<li><a href="%s/dossier?id=%s">%s</a> · %s → <strong>%s</strong>%s%s</li>'
+            % (e(prefix), e(x["matter"]), e(noms[x["matter"]]), _jour(x["depart"]), _jour(x["date"]), relie(x),
                bouton(prefix, csrf, "retirer132", "Ne plus suivre", hidden("fiche", cle) + hidden("calcul", x["id"])))
             for x in lignes
         )
-        + "</ul></details>"
+        + "</ul>"
+        + ("<p>Seuls les 100 premiers calculs sont affichés ; tous restent suivis.</p>" if len(tous) > PAGE else "")
+        + "</details>"
     )

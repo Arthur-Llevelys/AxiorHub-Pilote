@@ -4,8 +4,7 @@ Tout vient de ce qui est enregistré : la configuration et le dernier contrôle 
 qui s'affiche n'interroge aucun serveur. Ce que la machine ne sait pas juger (rôles, signature, portée d'un droit) reste à confirmer par l'avocat.
 """
 from datetime import datetime, timedelta, timezone
-
-from .common import Stop
+import json
 
 OK, REGLER, DEFAUT, FACULTATIF = 'pret', 'a_regler', 'en_defaut', 'facultatif'
 LIBELLES = {OK: 'Prêt', REGLER: 'À régler', DEFAUT: 'À réparer', FACULTATIF: 'Facultatif'}
@@ -39,7 +38,6 @@ def _joint(sante, cle, ok, defaut, rubrique, valeur=''):
 
 
 def _cabinet(desk, sante):
-    import json
     from .audiences5688 import members
     from .cabinet_profile5689 import _ligne
     data = json.loads(_ligne(desk)['data_json'])
@@ -64,8 +62,25 @@ def _dossiers(desk, sante):
         index.db.close()
     out.append(_point(OK if n else REGLER, '%d dossier(s) suivi(s).' % n if n else 'Aucun dossier suivi pour l’instant.', 'stockage'))
     if n:
-        out.append(_point(OK if lus else REGLER, '%d pièce(s) lue(s)%s.' % (lus, (', %d à vérifier' % illisibles) if illisibles else '') if lus else 'Aucune pièce lue : la première lecture se fait en arrière-plan.', 'documents'))
+# 5.6.133 (CFG-02) : dossier joint, pièce ouverte et texte lu sont trois constats différents
+        ouvertes = lus + illisibles
+        out.append(_point(OK, '%d pièce(s) ouverte(s).' % ouvertes, 'documents') if ouvertes else
+                   _point(REGLER, 'Aucune pièce ouverte pour l’instant : la première lecture se fait en arrière-plan.', 'documents'))
+        if ouvertes:
+            out.append(_point(OK if lus else REGLER, 'Texte lu dans %d pièce(s)%s.' % (lus, (', %d à vérifier' % illisibles) if illisibles else ''), 'documents'))
     return out
+
+
+def exemple_brouillon(desk):
+    """5.6.133 (CFG-03) : adresse d'expédition et signature d'un message neuf, telles qu'elles partiraient. Rien n'est créé ni envoyé."""
+    from .courrier5632 import signature_for
+    mail = desk.c.get('mail') or {}
+    adresse = str(mail.get('from_address') or (desk.c.get('smtp') or {}).get('from_address') or mail.get('username') or '').strip()
+    try:
+        signature = signature_for(desk, 'nouveau')
+    except Exception:   # noqa: BLE001 — réglage illisible : dit « aucune signature »
+        signature = ''
+    return adresse, signature
 
 
 def _messagerie(desk, sante):
@@ -74,6 +89,45 @@ def _messagerie(desk, sante):
         return [_point(FACULTATIF, 'Aucune boîte reliée. Le reste d’AxiorHub fonctionne sans elle.', 'messagerie')]
     out = [_joint(sante, 'imap', 'La boîte du cabinet est lue.', 'La messagerie ne répond pas.', 'messagerie')]
     out.append(_point(OK, 'Envoi réglé.', 'messagerie') if mail.get('smtp_host') or (desk.c.get('smtp') or {}).get('host') else _point(FACULTATIF, 'Envoi non réglé : les brouillons s’enverront depuis votre messagerie.', 'messagerie'))
+    adresse, signature = exemple_brouillon(desk)[:2]
+    out.append(_point(OK, 'Vos messages partent de :', 'messagerie', adresse) if adresse else _point(REGLER, 'Adresse d’expédition non réglée.', 'messagerie'))
+    out.append(_point(OK, 'Signature enregistrée.', 'messagerie') if signature else _point(FACULTATIF, 'Aucune signature enregistrée.', 'messagerie'))
+    return out
+
+
+MODELE_ABSENT = ('modele_ollama_absent', 'moteur_local_modele_absent', 'modele_absent', 'service_refuse_404', 'http_404')
+
+
+def _index_incomplet(desk):
+    """(passages prêts, passages) pour la recherche par le sens, tout le cabinet ; None si tout est prêt ou si rien n'est lu."""
+    from .index import DocumentIndex
+    index = DocumentIndex(desk.c['state_dir'], rag=desk.c.get('rag'))
+    try:
+        total = index.db.execute('SELECT COUNT(*) FROM knowledge_chunks').fetchone()[0]
+        reste = index.db.execute("""SELECT COUNT(*) FROM knowledge_chunks c LEFT JOIN knowledge_embeddings e ON e.matter=c.matter AND e.source_id=c.source_id
+          AND e.chunk_no=c.chunk_no AND e.model=? WHERE e.source_id IS NULL""", (index.modele_embeddings(),)).fetchone()[0]
+    finally:
+        index.db.close()
+    return (total - reste, total) if reste else None
+
+
+def _recherche(desk, sante, ia_arretee):
+    """5.6.133 (CFG-04) : la recherche dans les pièces est jugée à part de l'IA qui rédige. Coupée, service arrêté, modèle absent et index
+    incomplet sont quatre constats différents ; une même panne n'est annoncée qu'une fois."""
+    rag = desk.c.get('rag') or {}
+    sens = str(sante.get('embeddings') or '')
+    if not rag.get('enabled'):
+        return [_point(FACULTATIF, 'Recherche par le sens coupée : AxiorHub cherche dans vos pièces par les mots seuls.', 'ia')]
+    if sens in ('', 'disabled'):
+        return []
+    if sens in MODELE_ABSENT:
+        return [_point(REGLER, 'La recherche dans les pièces se fait par les mots seuls : le modèle de recherche n’est pas installé. Ouvrez « Configurer l’IA locale » pour le télécharger :', 'ia', rag.get('embedding_model'))]
+    if sens != 'ok':
+        return [] if ia_arretee else [_point(REGLER, 'Le service de recherche ne répond pas : AxiorHub cherche dans vos pièces par les mots seuls.', 'ia')]
+    out = [_point(OK, 'Recherche par le sens active :', 'ia', rag.get('embedding_model'))]
+    incomplet = _index_incomplet(desk)
+    if incomplet:
+        out.append(_point(FACULTATIF, 'Index incomplet : %d passage(s) prêt(s) sur %d. Il se complète en arrière-plan.' % incomplet, 'documents'))
     return out
 
 
@@ -81,22 +135,40 @@ def _ia(desk, sante):
     from . import fiches132
     o = desk.c.get('ollama') or {}
     autres = [k for k, v in (sante.get('ai_providers') or {}).items() if k != 'ollama' and isinstance(v, dict) and v.get('status') == 'ok']
-    if not o.get('model') and not autres:
-        return [_point(REGLER, 'Aucune IA choisie.', 'ia')]
-    out = []
+    out, arretee = [], False
     if o.get('model'):
-        p = _joint(sante, 'ollama', 'L’IA locale répond :', 'L’IA locale ne répond pas.', 'ia', o['model'])
+        if str(sante.get('ollama') or '') in MODELE_ABSENT:
+            p = _point(DEFAUT, 'Le modèle choisi n’est pas installé sur l’IA locale :', 'ia', o['model'])
+        else:
+            p = _joint(sante, 'ollama', 'L’IA locale répond :', 'L’IA locale ne répond pas.', 'ia', o['model'])
+            arretee = p['etat'] == DEFAUT
         if p['etat'] == DEFAUT and autres:
             p['etat'] = FACULTATIF      # une autre IA répond : le travail n'est pas bloqué
         out.append(p)
-        sens = str(sante.get('embeddings') or '')
-        if sens == 'ok':
-            out.append(_point(OK, 'Recherche par le sens active :', 'ia', (desk.c.get('rag') or {}).get('embedding_model')))
-        elif sens not in ('', 'disabled') and p['etat'] == OK:      # l'IA locale répond, mais pas ce modèle : la recherche se rabat sur les mots
-            out.append(_point(REGLER, 'La recherche dans les pièces se fait par les mots seuls : le modèle de recherche n’est pas installé. Ouvrez « Configurer l’IA locale » pour le télécharger :', 'ia', (desk.c.get('rag') or {}).get('embedding_model')))
+    elif not autres:
+        out.append(_point(REGLER, 'Aucune IA choisie.', 'ia'))
+    out += _recherche(desk, sante, arretee)      # même sans IA pour rédiger, les pièces se cherchent
     if autres:
         out.append(_point(OK, 'Autres IA reliées (ce qui part est affiché avant l’envoi) :', 'ia', ', '.join(sorted(autres))))
-    out.append(_point(OK, 'Lecture automatique des pièces par l’IA locale activée.') if fiches132.active(desk) else _point(FACULTATIF, 'Lecture automatique des pièces suspendue.'))
+    if o.get('model') or autres:
+        out.append(_point(OK, 'Lecture automatique des pièces par l’IA locale activée.') if fiches132.active(desk) else _point(FACULTATIF, 'Lecture automatique des pièces suspendue.'))
+    return out
+
+
+def _horaires(desk):
+    """5.6.133 (CFG-05) : fuseau, pauses programmées et prochain passage d'une routine, en heure du cabinet."""
+    from . import horaires_ia5689 as H, routines5652 as R
+    from .juridiction56120 import fuseau
+    zone = fuseau(desk)
+    horaire = H.etat_public(desk)
+    out = [_point(OK, 'Fuseau horaire :', 'horaires', zone), _point(DEFAUT if horaire['incident'] else OK, 'Pauses de l’IA :', 'horaires', horaire['synthese'])]
+    passages = []
+    R.ensure_schema(desk)
+    for r in desk.db.execute("SELECT * FROM routines5652 WHERE enabled=1 AND deleted_at IS NULL AND scope<>'personnel'").fetchall():      # le titre d'une routine personnelle reste à son auteur
+        suite = R.upcoming(json.loads(r['schedule_json']), r['timezone'] or zone, count=1)
+        if suite:
+            passages.append((suite[0]['utc'], '%s, %s' % (r['title'], suite[0]['label'])))
+    out.append(_point(OK, 'Prochain passage :', 'routines', min(passages)[1]) if passages else _point(FACULTATIF, 'Aucune routine programmée.', 'routines'))
     return out
 
 
@@ -110,6 +182,7 @@ def _automatismes(desk, sante):
     blocages = [f['title'] for f in diagnose(desk.db, desk.c['state_dir']) if f['severity'] == 'bloquant']
     if blocages:
         out.append(_point(DEFAUT, blocages[0], 'poste'))
+    out += _horaires(desk)
     texte = apercu(desk)
     out.append(_point(OK if texte.startswith('Dernière réussite') else REGLER, 'État des sauvegardes :', 'poste', texte))
     return out
@@ -121,8 +194,18 @@ def _droit(desk, sante):
     etat = packs56121.etat(desk, code)
     if not etat.get('valide'):
         return [_point(DEFAUT, 'Les règles de ce droit ne sont pas lisibles :', 'droit', code)]
+    # 5.6.133 (CFG-06) : cinq réglages séparés ; changer l'un ne change jamais les autres
+    from .cabinet_profile5689 import _ligne
+    from .i18n5631 import current
+    from .model import langue_redaction
+    from .parcours132 import LANGUES
     nom = ((etat.get('pack') or {}).get('libelles') or {}).get('fr') or code
-    return [_point(OK, 'Droit du cabinet :', 'droit', nom)]
+    barreau = str(json.loads(_ligne(desk)['data_json']).get('barreau') or '').strip()
+    return [_point(OK, 'Langue de l’écran :', 'interface', LANGUES.get(current(), current())),
+            _point(OK, 'Langue des documents rédigés :', 'cabinet', LANGUES.get(langue_redaction(desk.c), 'Français')),
+            _point(OK, 'Droit du cabinet :', 'droit', nom),
+            _point(FACULTATIF, 'Tribunal : choisi dossier par dossier, jamais déduit du pays.', 'droit'),
+            _point(OK, 'Barreau :', 'cabinet', barreau) if barreau else _point(FACULTATIF, 'Barreau non renseigné : AxiorHub ne présume pas où vous pouvez plaider.', 'cabinet')]
 
 
 CONTROLES = {'cabinet': _cabinet, 'stockage': _dossiers, 'messagerie': _messagerie, 'ia': _ia, 'routines': _automatismes, 'droit': _droit}

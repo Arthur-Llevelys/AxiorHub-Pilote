@@ -30,6 +30,11 @@ POSTS = {
     "restaurer132": "pays",
     "garder132": "pays",
     "retirer132": "pays",
+    "relier133": "pays",
+    "deplacer133": "pays",
+    "garderdate133": "pays",
+    "revoir133": "pays",
+    "annuler133": "pays",
 }
 ETAPES = (
     ("Mon cabinet", "cabinet", "Vérifiez les comptes, les rôles et les accès réservés.", ("demarrage", "deontologie")),
@@ -158,7 +163,8 @@ def depart(desk, owner, prefix, csrf, data, env, auth):
     noms = {k: v for k, v, _ in par.RUBRIQUES}
     etapes, quand, ancien = V.etats(desk)
     prets = sum(1 for v in etapes.values() if v["etat"] in (V.OK, V.FACULTATIF))
-    out = ["<h2>%d étapes prêtes sur 6</h2>" % prets + message]
+    relues = sum(1 for x in ETAPES if x[1] in suivis)
+    out = ["<h2>%d étapes prêtes sur 6</h2><p>Étapes relues par vous · %d / 6</p>" % (prets, relues) + message]
     if quand:
         out.append(
             "<p><span>Dernière vérification des connexions :</span> "
@@ -210,6 +216,13 @@ def depart(desk, owner, prefix, csrf, data, env, auth):
                 )
             )
         out.append("</ul><p>" + e(aide) + "</p>")
+        if k == "messagerie":      # 5.6.133 (CFG-03) : ce que verra le destinataire, sans rien créer ni envoyer
+            adresse, signature = V.exemple_brouillon(desk)
+            if adresse:
+                out.append(
+                    "<details><summary>Voir un brouillon d’exemple</summary><p><b>De :</b> <span>%s</span><br><b>Objet :</b> <span>Message d’exemple</span></p>"
+                    "<p>Madame, Monsieur, ceci est un exemple : rien n’est envoyé.</p><div>%s</div></details>" % (e(adresse), signature or "<p>Aucune signature enregistrée.</p>")
+                )
         if k == "ia":
             suspendre = F.active(desk)
             out.append(
@@ -447,6 +460,8 @@ def pays(desk, prefix, csrf, data, owner=None):
 
 
 def page(desk, owner, prefix, csrf, data, args, env, auth):
+    from . import proces132
+
     vue = POSTS.get(data.get("faire"), args.get("section", "depart"))
     if vue not in ONGLETS:
         vue = "depart"
@@ -458,7 +473,7 @@ def page(desk, owner, prefix, csrf, data, args, env, auth):
         '<div class="ac129"><header><h1>'
         + e(trad(list(ONGLETS).index(vue), ONGLETS[vue]))
         + "</h1></header><nav>"
-        + nav + lien(prefix, ROUTE + "?vue=proces132", "Préparer le procès")
+        + nav + (lien(prefix, ROUTE + "?vue=proces132", "Préparer le procès") if proces132.ouvert(desk, owner) else "")
         + "</nav><section>"
     )
     fin = (

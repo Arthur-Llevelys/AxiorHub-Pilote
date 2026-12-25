@@ -53,6 +53,25 @@ def inventaire(desk, owner, mid):
         idx.db.close()
 
 
+def ouvert(desk, owner):
+    """5.6.133 (lot PEN) : cet atelier suit la procédure pénale américaine. Il s'ouvre quand le cabinet pratique ce droit, à titre principal
+    ou secondaire, ou quand un dossier accessible à la personne en relève."""
+    from . import juridiction56120 as J
+
+    return "US" in J.droits_pratiques(desk) or any("US" in J.droits(desk, mid) for mid in P.autorises(desk, owner))
+
+
+def ferme(prefix):
+    return (
+        '<div class="ac129"><h1>Préparer le procès</h1><p>Cet atelier suit la procédure pénale des États-Unis. Il s’ouvre quand le droit des États-Unis '
+        'figure parmi les droits pratiqués par le cabinet, ou dans un dossier.</p><p>Vos fichiers déjà enregistrés sur votre poste ne changent pas.</p><p><a class="button" href="'
+        + e(prefix + "/parametres?rubrique=droit")
+        + '">Choisir les droits du cabinet</a> <a href="'
+        + e(prefix + ROUTE + "?vue=penal")
+        + '">Ouvrir Pénal sensible</a></p></div>'
+    )
+
+
 def route(desk, owner, prefix, csrf, args, data):
     from .parcours132 import select
 

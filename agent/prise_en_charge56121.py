@@ -1095,7 +1095,7 @@ def _executer_contrat(desk, a, c, d, tid):
                     limites.append('Motif retiré : il reprenait une donnée interne du playbook (%s).' % clause['titre'])
                 propositions.append({'clause_titre': clause['titre'], 'ancre': P._ancre(p, clause), 'texte_propose': str(p['texte_propose']).strip()[:4000],
                                      'motif_externe': motif, 'risque': p.get('risque') if p.get('risque') in P.RISQUES else regle.get('risque', 'moyen'),
-                                     'regle_cle': regle['cle'], 'position': regle.get('position', ''), 'clause_id': clause['id']})
+                                     'regle_cle': regle['cle'], 'position': regle.get('position', ''), 'repli': regle.get('repli', ''), 'clause_id': clause['id']})
             for q in data.get('questions') or []:
                 if isinstance(q, dict) and str(q.get('texte') or '').strip():
                     questions.append({'texte': _texte(q['texte'], 500), 'determinante': bool(q.get('determinante'))})
@@ -1140,7 +1140,7 @@ def _executer_contrat(desk, a, c, d, tid):
     for p in propositions:
         couverts.add(p['regle_cle'])
         lignes.append([p['clause_titre'], _extrait(p['ancre']), _extrait(p['texte_propose'], 600), p['motif_externe'] or '—', _risque(p['risque']),
-                       _extrait(p['position'], 300)])
+                       _extrait(p['position'], 300), _extrait(p['repli'], 600) or '—'])
     controles = []
     for r in pb['regles']:
         if r['cle'] in couverts:
@@ -1154,7 +1154,7 @@ def _executer_contrat(desk, a, c, d, tid):
         controles.append({'regle': r.get('titre') or r['cle'], 'constat': constat, 'risque': _risque(r.get('risque', 'moyen')), 'position': r['position'],
                           'absente': not trouvees})
         lignes.append([r.get('titre') or r['cle'], '—' if not trouvees else _extrait(' '.join(trouvees[0]['paragraphes'])), '—', constat, _risque(r.get('risque', 'moyen')),
-                       _extrait(r['position'], 300)])
+                       _extrait(r['position'], 300), _extrait(r.get('repli', ''), 600) or '—'])
     for x in incoherences:
         limites.append('Incohérence relevée : %s' % x['detail'])
     cov = CV.couverture(clauses, exam, {p['clause_id'] for p in propositions}, combos, relancees) if lu else None
@@ -1175,14 +1175,14 @@ def _executer_contrat(desk, a, c, d, tid):
              ('titre', 'Ce qui a été modifié'), ('p', '\n'.join(recap['modifie']) or 'Aucune révision écrite dans le texte.'),
              ('titre', 'Ce qui reste à décider'), ('p', '\n'.join(recap['a_decider']) or 'Rien.'),
              ('titre', 'Points à négocier'),
-             ('tableau', ['Clause ou règle', 'Texte actuel', 'Proposition', 'Motif ou constat', 'Risque', 'Position souhaitée (playbook)'], lignes)]
+             ('tableau', ['Clause ou règle', 'Texte actuel', 'Proposition', 'Motif ou constat', 'Risque', 'Position souhaitée (playbook)', 'Repli si l’autre partie refuse'], lignes)]
     if cov:   # 5.6.128 (P4)
         blocs += CV.blocs(cov, combos)
     if incoherences:
         blocs += [('titre', 'Incohérences entre clauses'), ('p', '\n'.join(x['detail'] for x in incoherences))]
     if questions:
         blocs += [('titre', 'Questions à trancher'), ('p', '\n'.join(q['texte'] for q in questions))]
-    blocs.append(('mention', 'Document interne au cabinet : la colonne « Position souhaitée » vient du playbook et ne doit pas être transmise telle quelle.'))
+    blocs.append(('mention', 'Document interne au cabinet : les colonnes « Position souhaitée » et « Repli » viennent du playbook et ne doivent pas être transmises.'))
     tableau = TD.document_simple('Points à négocier — %s' % nom, blocs, entete='AxiorHub — document interne, à relire par l’avocat')
     fichiers.append(_deposer_fichier(desk, a, client, d, 'contrat', '%s — points à négocier' % nom, tableau, 'note', 'Points à négocier (tableau)', 'tableau', tid))
     question = question_routage or next(({'genre': 'contrat', 'texte': q['texte']} for q in questions if q['determinante']), None) or \

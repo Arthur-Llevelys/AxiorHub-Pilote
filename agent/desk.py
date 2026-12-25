@@ -90,6 +90,7 @@ JOBS |= {'edit_personal_event','edit_personal_task'}
 JOBS |= {'routine520','docrequest520','deck530_sync','style550_scan','maildraft5613','task5614'}
 JOBS |= {'office_analysis5684','cession5684_run'}   # 5.6.84
 JOBS |= {'vue_scindee56122'}   # 5.6.122 (lot RW2) : instruction de la vue scindée (voie « modèle »)
+JOBS |= {'travail133'}   # 5.6.133 (lot HV) : travail complet demandé dans la discussion d'un dossier
 JOBS |= {'modeles56122_dossier'}   # 5.6.122 (lot MT6) : import des nouveaux modèles du dossier du cabinet
 JOBS |= {'document568_run','document568_scan','document568_compile'}
 JOBS |= {'sent568_scan','received568_scan','followup568_prepare','proactive568_cycle','talk568_prepare','news568_collect'}
@@ -98,6 +99,7 @@ USER_JOBS = {'office_analysis5684','vue_scindee56122','cession5684_run','prepare
              'run','chat','assistant_answer','review','prepare_draft','execute_actions',
              'mark_handled','analyze_strategy','build_matrix','draft_act','monitor_matter',
              'ack_signal','snooze_signal','resolve_signal','build_daily_dashboard'}
+USER_JOBS |= {'travail133'}
 USER_JOBS |= {'modeles56122_dossier'}   # 5.6.122 (lot MT6) : « Importer maintenant »
 USER_JOBS |= {'organize_cabinet','classify_portfolio','reconcile_inbox','set_matter_state','confirm_matter','reject_group'}
 USER_JOBS |= {'propose_work_plan','sync_caldav_tasks','apply_work_plan','update_work_task','edit_work_task','schedule_work_task',
@@ -1505,6 +1507,9 @@ class Desk:
         if kind=='assistant_answer':
             from .integration import answer_question
             return answer_question(self,args)
+        if kind=='travail133':   # 5.6.133 (lot HV)
+            from .approfondi133 import executer as travail_complet_executer
+            return travail_complet_executer(self,args)
         if kind=='modeles56122_dossier':   # 5.6.122 (lot MT6) : un passage sur le dossier des modèles du cabinet
             from .dossier_modeles56122 import executer as dossier_modeles_executer
             return dossier_modeles_executer(self,args)
@@ -1675,22 +1680,28 @@ class Desk:
             return {'exemple':'oublie'}
         if kind=='index':
             matter=next(m for m in load_matters(self.c) if m['id']==args['matter'])
+            from . import index133   # 5.6.133 (IDX-05) : pause demandée pour ce dossier, vitesse mesurée
+            _arret=lambda:index133.en_pause(self,matter['id'])
+            if _arret():return {'suspendu':True}
             index=DocumentIndex(self.c['state_dir'],self.c.get('rag'),self.c.get('ollama'))
             before=index.db.execute('SELECT MAX(indexed_at) FROM knowledge_chunks WHERE matter=?',(matter['id'],)).fetchone()[0]
             _dav=DAV(self.c['nextcloud'])
             from . import charge5693   # 5.6.93 : dossier inchangé depuis sa dernière indexation complète (ETag Nextcloud) : rien n'est relu
             _same,_etag=charge5693.index_inchange(self,_dav,matter,index.db)
             from .decoupe132 import refaire   # 5.6.132 (RE-5) : ancien découpage refait par petites quantités ; l'ancien index sert jusque-là
+            from .passages133 import sens as _sens133   # 5.6.133 (lot RAG) : puis les petites fenêtres des longues pièces
             if _same:
                 _refait=refaire(index,matter)
-                return {**charge5693.resultat_index_inchange(index,matter['id']),'decoupage':_refait,'embeddings':index.ensure_embeddings(matter)}
-            items,stale=index.sync_page(_dav,matter,self.c['documents'],100)
+                return {**charge5693.resultat_index_inchange(index,matter['id']),'decoupage':_refait,**_sens133(index,matter,arret=_arret)}
+            items,stale=index.sync_page(_dav,matter,self.c['documents'],100,arret=_arret)
             if index.last_page_state.get('complete') and not stale:charge5693.noter_index(self,matter['id'],_etag)
             _refait=refaire(index,matter)
-            embedding=index.ensure_embeddings(matter)
+            _t0=time.monotonic();_sens=_sens133(index,matter,arret=_arret)
+            index133.noter(self,_sens.get('embeddings',{}).get('created',0),time.monotonic()-_t0)
+            if _arret():return {'fichiers':len(items),'suspendu':True}
             self._current5652(matter['id'])   # 5.6.52 (F02) : nouveaux documents pris en compte sans ouvrir la page
             after=index.db.execute('SELECT MAX(indexed_at) FROM knowledge_chunks WHERE matter=?',(matter['id'],)).fetchone()[0]
-            return {'fichiers':len(items),'en_attente':len(stale),'embeddings':embedding,'decoupage':_refait,
+            return {'fichiers':len(items),'en_attente':len(stale),**_sens,'decoupage':_refait,
                     'contenu_modifie':before!=after,'inventaire':index.last_page_state}
         if kind=='sync':
             dav=DAV(self.c['nextcloud']);result=self.discover(dav)
@@ -2058,8 +2069,8 @@ class Desk:
             if parameters.get('matter'):
                 self._then('refresh_operational_memory',{'matter':parameters['matter']},priority=55)
         if (status=='done' and row['kind']=='index' and
-            result.get('embeddings',{}).get('pending',0) and
-            not result.get('embeddings',{}).get('error')):
+            (result.get('embeddings',{}).get('pending',0) or result.get('fenetres',{}).get('restantes',0)) and   # 5.6.133 : longues pièces
+            not (result.get('embeddings',{}).get('error') or result.get('fenetres',{}).get('erreur'))):
             self._then('index',json.loads(row['args']))
         if status=='done' and row['kind'] in ('sync','discover') and result.get('parcours_partiel'):
             self._then('discover')

@@ -97,7 +97,7 @@ EXPORT = (
        ('decisions_jugees', 'd51_judgments', 'matter'), ('procedures', 'd51_procedures', 'matter'),
        ('participations', 'd51_participations', ('procedure_id', 'd51_procedures', 'id', 'matter')),
        ('decisions_sur_les_parties', 'd51_party_decisions', 'matter'), ('journal_de_relecture_du_modele', 'd51_review_log', 'matter'),
-       ('decisions_du_cabinet', 'd51_cabinet_decisions', 'matter'), ('paragraphes_rediges', 'd51_draft_paragraphs', 'matter'),   # memoire5651
+       ('decisions_du_cabinet', 'd51_cabinet_decisions', 'matter'), ('paragraphes_rediges', 'd51_draft_paragraphs', 'matter'), ('changements_de_pieces', 'suites133', 'matter'),   # memoire5651
        ('informations_manquantes', 'd51_gaps', 'matter'), ('recits', 'd51_narratives', 'matter'),              # vue5651
        ('resumes', 'd59_resumes', 'matter'),                                                                    # resume5659
        ('chronologie', 'timeline_events', 'matter'), ('memoire_juridique', 'legal_memory_records', 'matter'),  # legal_memory
@@ -386,6 +386,7 @@ EXPORT_EXCLUES = (
        'production_rule_influence_v420', 'production_triggers_v390', 'relances_exclues5636', 'relances_runs5636', 'reply_drafts5687',
        'signal_versions5634', 'tool_bindings5683', 'trace_events480', 'traces5694_spans', 'veille_runs5632', 'boite56106_operations',
        'messages', 'action_reviews_v380') +
+    _x('Ancien texte lu d’une pièce remplacée (index du poste) : les documents et leurs versions restent dans les dossiers.', 'versions133') +   # 5.6.133 (lot DIF)
     _x(_T, 'notifications_retenues568') +   # 5.6.122 : file des notifications mises de côté (vacances, plage de tranquillité), émises au retour
     _x(_T, 'pseudo56109_revision') +   # 5.6.109 (lot P) : compteur de révision du registre des identités (aucun nom), recréé au démarrage
     _x(_T, 'pieces56109_lots') +   # 5.6.109 (lot L) : intentions de classement des pièces jointes (clé d'idempotence, états de reprise) ; les pièces classées sont des fichiers du dossier
@@ -404,7 +405,7 @@ EXPORT_EXCLUES = (
        'proactive_notices_v340', 'proactive_signals', 'proactive_sources_v340', 'production_metric_snapshots_v420', 'readings5614',
        'report500_snapshots', 'routines520', 'snapshots5614', 'style550_docs', 'vision56106_lectures', 'pilote56102_resumes', 'oral5632',
        'docs', 'search', 'knowledge_chunks', 'knowledge_embeddings', 'knowledge_fts', 'inventory_scans', 'inventory_seen', 'vector_deleted5680',
-       'vector_sync5680', 'racines132', 'decoupe132', 'extraction_lots132', 's490', 's490_fts', 'mail_cursor490', 'timing490', 'articles', 'normes', 'meta') +
+       'vector_sync5680', 'racines132', 'decoupe132', 'fenetres133', 'extraction_lots132', 's490', 's490_fts', 'mail_cursor490', 'timing490', 'articles', 'normes', 'meta') +
     _x(_IA, 'ai_transmissions_v391', 'ai_usage_v391', 'conso_5682', 'decisions_5682', 'reservations_5682', 'routage5695_agregats',
        'routage5695_choix', 'routage5695_meta', 'hybrid_decisions_v400', 'quality_reviews_v370', 'references56108', 'secours564_log',
        'skill_envois56108', 'skill_runs5683', 'skill_usage5632', 'trace_calls480', 'vision56106_transmissions',

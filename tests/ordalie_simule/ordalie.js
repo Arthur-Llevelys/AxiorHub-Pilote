@@ -112,6 +112,15 @@
     }
     var p = el('p', {}, 'Selon l’article 2224 du Code civil, les actions personnelles ou mobilières se prescrivent par cinq ans à compter du jour où le titulaire d’un droit a connu ou aurait dû connaître les faits lui permettant de l’exercer. ');
     p.appendChild(el('a', { href: 'https://ordalie.com/r/src:fr/normative/article/LEGIARTI000019017112/fra' }, 'Code civil, art. 2224'));
+    if (window.ORDALIE_ECRAN) {   // 5.6.133 : rédaction à l'écran (titres, gras, listes, tableau), sans carte de document
+      var c133 = el('div');
+      c133.innerHTML = '<p>Voici le projet de contrat demandé.</p><h2>Contrat fictif d’entretien</h2><h3>Article 1. Objet</h3>' +
+        '<p>Le prestataire <strong>s’engage</strong> à entretenir les locaux situés [adresse à compléter], deux fois par mois, selon le tableau ci-dessous, avec son propre matériel et sous sa seule responsabilité.</p>' +
+        '<h3>Article 2. Obligations</h3><ol><li>Le prestataire est assuré.</li><li>Le client donne accès aux locaux :<ul><li>les lundis ;</li><li>les jeudis.</li></ul></li></ol>' +
+        '<h3>Article 3. Prix</h3><table><tr><th>Prestation</th><th>Prix hors taxes</th></tr><tr><td>Entretien mensuel</td><td>1 240 €</td></tr></table><button type="button">Copier</button>' +
+        '<p>Souhaitez-vous que j’ajoute une clause de révision du prix ?</p>';
+      m.appendChild(c133); region.appendChild(m); return;
+    }
     m.appendChild(p);
     m.appendChild(el('p', {}, 'Le point de départ est apprécié concrètement : la connaissance effective des faits par le créancier, et non la seule date de l’acte.'));
     var objet = /Rédige une réponse au courriel suivant[\s\S]*?objet : ([^\n]+)/.exec(x.q || '');   // réponse à un courriel : propre à ce courriel
@@ -161,7 +170,7 @@
     (c.historique || []).forEach(function (x) { rendreEchange(region, x, false); });
     var projetNom = (projets().filter(function (x) { return x.id === c.projet; })[0] || {}).nom;
     if (c.phase === 'fini') {
-      var docs = /mise en demeure|word|r[ée]dig/i.test(c.q) || /note/i.test(c.choix) ? (note ? ['Note sur la prescription', 'Annexe – chronologie des faits'] : ['Courrier de mise en demeure']) : [];
+      var docs = window.ORDALIE_ECRAN ? [] : /mise en demeure|word|r[ée]dig/i.test(c.q) || /note/i.test(c.choix) ? (note ? ['Note sur la prescription', 'Annexe – chronologie des faits'] : ['Courrier de mise en demeure']) : [];
       var x = { q: c.q, pieces: c.pieces, choix: c.choix, etapes: c.etapesFin || etapesDe(c), documents: docs, doc: docs.length ? (c.doc || (c.doc = uuid())) : '', projetNom: projetNom };
       if (!c.etapesFin) { c.etapesFin = x.etapes; garderConv(id, c); }
       rendreEchange(region, x, true);

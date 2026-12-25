@@ -182,6 +182,10 @@ class Mesures(Base):
 
 # ====================================================================================== SV4 : écarts et préférences
 class Apprentissage(Base):
+    def setUp(self):
+        super().setUp()
+        self.d.setting(Q.REGLAGE, {'application': 'automatique'})      # 5.6.133 : après accord par défaut ; mode automatique choisi ici
+
     def test_ecarts_formule_cloture_pieces(self):
         trouves = Q.ecarts(self.d, 'DOS-001', PROPOSE, FINAL)
         natures = {(n, c) for n, c, *_ in trouves}
@@ -379,6 +383,10 @@ class Apprentissage(Base):
 
 # ====================================================================================== SV4 : exemples validés
 class Exemples(Base):
+    def setUp(self):
+        super().setUp()
+        self.d.setting(Q.REGLAGE, {'application': 'automatique'})
+
     def test_exemples_proches_bornes_expurges_et_cloisonnes(self):
         self.cycle('DOS-001', final=FINAL + '\nCopie à Madame DURAND.')
         self.cycle('DOS-002', final=FINAL.replace('litige', 'bail'))

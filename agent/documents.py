@@ -219,19 +219,25 @@ def _docx_masked(root):
     return out
 
 
-def ocr(path):
+def ocr_mesure(path):
+    """(texte, confiance moyenne de 0 à 100) : ``ocr`` refuse sous 70, la relecture demandée par l'avocat (``pages133``) montre la mesure."""
     from .outils_ocr56106 import langues   # 5.6.106 (lot W) : langues choisies par le cabinet (fra+eng par défaut), installées seulement
     tsv = command([_tool('tesseract'),str(path),'stdout','-l',langues(),'tsv'])
     words = [r for r in csv.DictReader(io.StringIO(tsv),delimiter='\t')
              if r.get('text','').strip() and float(r.get('conf','-1')) >= 0]
     if not words: raise Stop('ocr_sans_texte_reconnu')
     confidence = sum(float(r['conf'])*len(r['text']) for r in words)/sum(len(r['text']) for r in words)
-    if confidence < 70: raise Stop('ocr_qualite_insuffisante')
     lines = {}
     for r in words:
         key = tuple(r[k] for k in ('page_num','block_num','par_num','line_num'))
         lines.setdefault(key,[]).append(r['text'])
-    return '[Texte OCR local : vérifier les noms, montants et dates sur l’original]\n'+'\n'.join(' '.join(w) for w in lines.values())
+    return '\n'.join(' '.join(w) for w in lines.values()), confidence
+
+
+def ocr(path):
+    texte, confidence = ocr_mesure(path)
+    if confidence < 70: raise Stop('ocr_qualite_insuffisante')
+    return '[Texte OCR local : vérifier les noms, montants et dates sur l’original]\n'+texte
 
 
 # 5.6.132 (lot IX) : mentions courtes (moins de 30 caractères) : ``etatdoc56117`` compte ces pages comme « sans texte lu » et le dit

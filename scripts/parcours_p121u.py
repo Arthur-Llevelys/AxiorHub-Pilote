@@ -56,7 +56,8 @@ MESURES = """() => {
   return {presentation: racine.dataset.u121Presentation, ttfb: Math.round(nav.responseStart || 0), html: Math.round(nav.responseEnd || 0),
     dcl: Math.round(nav.domContentLoadedEventEnd || 0), fcp: fcp ? Math.round(fcp.startTime) : null, cls: window.__u121cls || 0,
     hauteur: document.scrollingElement.scrollHeight, fenetre: innerHeight, largeur: document.scrollingElement.scrollWidth, fenetreL: innerWidth,
-    cliquables: cliquables.length, liste: cliquables.map(n => (n.tagName + ' ' + (n.innerText || n.getAttribute('aria-label') || '').trim().replace(/\\s+/g, ' ')).slice(0, 60)),
+    cliquables: cliquables.filter(n => n.matches('a, button')).length,      // 5.6.133 : liens et boutons, raccourcis compris
+    liste: cliquables.map(n => (n.tagName + ' ' + (n.innerText || n.getAttribute('aria-label') || '').trim().replace(/\\s+/g, ' ')).slice(0, 60)),
     cartes: [...document.querySelectorAll('.u121-carte')].map(n => n.id), phrase: (document.querySelector('[data-u121-phrase]') || {}).innerText || '',
     situation: (document.querySelector('.u121-situation') || {}).innerText || '', h1: [...document.querySelectorAll('h1')].filter(visible).length};
 }"""
@@ -169,7 +170,7 @@ def p121u_essentiel(banc, s):
              'carte À décider : deux lignes et la suite')
     journee = p.locator('#u121-journee').inner_text()
     verifier('Rendez-vous client fictif' in journee and 'Audience demain à 9 h' in journee and '1 échéance confirmée aujourd’hui' in journee, 'ligne Ma journée : %r' % journee)
-    verifier(p.locator('#u121-relire .u121-ligne').count() >= 2, 'liste À relire : documents absents')
+    verifier(p.locator('#u121-relire .u121-ligne').count() == 1 and 'de plus dans « Tout voir »' in p.locator('#u121-relire').inner_text(), 'liste À relire : un document et la suite')
     verifier('Situation du cabinet' in m['situation'] and 'échéance' in m['situation'], 'ligne de la Situation du cabinet : %r' % m['situation'])
     verifier(p.locator('#u121-reste').is_hidden(), 'le reste de la page est visible en Essentiel')
     # rien ne bouge sans raison : mêmes boîtes 4 s plus tard, aucun décalage de mise en page

@@ -4,8 +4,8 @@ Ce banc permet à quiconque de mesurer, sur son propre ordinateur, ce que valent
 travail d’un cabinet. Tout y est public : les cas, la méthode, la grille de notation, les références et le code de notation. **Aucune
 donnée réelle** : personnes, sociétés, juridictions, villes, numéros et adresses sont inventés (adresses en `example.test`).
 
-> **Aucun résultat n’est publié tant qu’il n’a pas été mesuré.** Le tableau des résultats ci-dessous est vide (« à mesurer ») : aucun
-> chiffre, aucun classement et aucune comparaison avec un produit du marché ne sont annoncés ici. Un résultat mesuré sera publié tel
+> **Aucun résultat n’est publié tant qu’il n’a pas été mesuré.** Le tableau « Résultats » ci-dessous est vide (« à mesurer ») ;
+> seuls les travaux complets de la 5.6.133 ont été mesurés, dans leur propre partie. Aucune comparaison avec un produit du marché n’est annoncée ici. Un résultat mesuré sera publié tel
 > quel, même s’il est loin de la référence.
 
 ## Ce que contient le banc
@@ -114,6 +114,22 @@ de version, qui donne l’empreinte du jeu, le modèle, la machine et la date.
 | Gemma 4 26B | à mesurer | à mesurer | à mesurer | à mesurer |
 | Qwen3.5-9B | à mesurer | à mesurer | à mesurer | à mesurer |
 | Qwen4 | à mesurer | à mesurer | à mesurer | à mesurer |
+
+## Travaux complets d’avocat (5.6.133) — `bench/public56133/`
+
+Mesuré le 24 et le 25 décembre 2026 sur les 30 travaux de la moitié « vérification » (307 critères, pièces fictives), température 0, un essai par
+travail, carte graphique de 16 Go. « Méthode » : relevé des faits, calculs par le programme, premier jet, rédaction, contrôle.
+
+| Modèle | Question directe | Méthode de la 5.6.133 | Travaux avec erreur grave, directe puis méthode |
+|---|---:|---:|---:|
+| Gemma 4 26B | 215 sur 307 | 223 sur 307 | 9 puis 9 sur 30 |
+| Qwen 3.5 9B | 175 sur 307 | 193 sur 307 | 22 puis 16 sur 30 |
+
+À savoir avant de s’en servir :
+- la notation est faite à l’aveugle par trois relecteurs IA, avec une règle sévère ; aucun avocat n’a relu ces notes ;
+- la méthode a été refaite après une première mesure moins bonne que la question directe ; deux des trente travaux avaient alors été lus. Cette mesure
+  n’est donc pas entièrement neuve ;
+- l’écart de Gemma 4 (huit critères) est trop faible pour conclure ; celui de Qwen 3.5 est plus net.
 
 ## Publier un résultat
 

@@ -28,7 +28,26 @@ class Index(D.Pieces):
 
 
 class Page(F.Base):
+    def test_reserve_au_droit_americain(self):
+        """5.6.133 (PEN) : contrôlé par le serveur, page, fichiers et formulaire compris ; ouvert par un droit pratiqué ou par un dossier."""
+        c = self.admin_cookie()
+        for v in ("proces132", "proces132js", "proces132css"):
+            r = self.request(A.ROUTE, cookie=c, query="vue=" + v)
+            self.assertIn("403", r["status"])
+            self.assertNotIn("function audit", r["body"])
+        self.assertIn("droit des États-Unis", r["body"])
+        self.assertNotIn("vue=proces132", self.request(A.ROUTE, cookie=c, query="vue=cabinet132")["body"])
+        with patch("agent.juridiction56120.droits_pratiques", return_value=["FR", "US"]):
+            self.assertIn("vue=proces132", self.request(A.ROUTE, cookie=c, query="vue=cabinet132")["body"])
+        with patch("agent.juridiction56120.droits_pratiques", return_value=["FR"]), patch.object(P.P, "autorises", return_value={"A": "A"}), patch(
+            "agent.juridiction56120.droits", side_effect=lambda d, m: ["FR", "US"]
+        ):
+            self.assertTrue(P.ouvert(None, "cabinet"))
+
     def test_assets(self):
+        ouvert = patch("agent.juridiction56120.droits_pratiques", return_value=["US"])
+        ouvert.start()
+        self.addCleanup(ouvert.stop)
         c = self.admin_cookie()
         for v, s in [
             ("proces132", "Préparer le procès"),

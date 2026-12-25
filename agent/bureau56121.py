@@ -42,7 +42,7 @@ EXEMPLES = ('Prépare ma réponse à ce courriel', 'Relis ce contrat', 'Fais le 
 TEXTE_MIN, TEXTE_MAX = 3, 2000
 JOURS_TERMINES = 7                    # « Terminé » : travaux des sept derniers jours
 LIMITE_TERMINES = 40
-LIGNES = {'decider': 2, 'relire': 2, 'termine': 2}   # lignes visibles par liste (12 éléments cliquables au plus au premier écran)
+LIGNES = {'decider': 2, 'relire': 1, 'termine': 1}   # 5.6.133 (ACC-05) : douze liens et boutons au plus en « Essentiel », raccourcis du jour compris
 PAGE_IA = '/parametres?rubrique=ia#ia-locale56108'
 TERMINE, A_VERIFIER = 'Terminé', 'Terminé, à vérifier'
 RESTRICTIONS = 'Rien n’est envoyé, déposé ni facturé sans votre geste.'

@@ -10,7 +10,7 @@
   var $ = function (sel) { return racine.querySelector(sel); };
   var etat = $('[data-vs122-etat]'), doc = $('[data-vs122-document]'), reponse = $('[data-vs122-reponse]'), liste = $('[data-vs122-propositions]');
   var formulaire = $('[data-vs122-demande]'), zone = formulaire.querySelector('textarea');
-  var sid = '', attente = null, empreinte = '';
+  var sid = '', attente = null, empreinte = '', deja = false, decidee = '', gauche = $('.vs122-gauche');
   var LIBELLES = { proposee: 'À décider', appliquee: 'Appliquée (révision)', rejetee: 'Rejetée', perimee: 'Non appliquée : document modifié', annulee: 'Annulée' };
 
   function el(tag, cls, texte) { var n = document.createElement(tag); if (cls) n.className = cls; if (texte !== undefined) n.textContent = texte; return n; }
@@ -27,6 +27,33 @@
   }
   function apercu(t) { t = String(t || ''); return t.length > 90 ? t.slice(0, 87) + '…' : t; }
 
+  /* 5.6.133 (DOC-04) : redessiner ne fait perdre ni le passage lu, ni le curseur ; sur petit écran, un bouton ramène à la proposition. */
+  var petit = window.matchMedia('(max-width: 56rem)');
+  function reperer() {
+    var bas = Array.from(doc.querySelectorAll('[data-bloc]')).find(function (b) { return b.getBoundingClientRect().bottom > 0; });
+    var prop = decidee; decidee = '';
+    return {bloc: bas ? bas.dataset.bloc : '', haut: bas ? bas.getBoundingClientRect().top : 0, prop: prop, gauche: gauche.scrollTop};
+  }
+  function replacer(r) {
+    gauche.scrollTop = r.gauche;
+    if (r.prop) {      // la proposition vient d'être décidée : le curseur passe à la suivante, ou au titre
+      var meme = liste.querySelector('[data-proposition="' + r.prop + '"] [data-vs122-decision]'), suite = meme || liste.querySelector('.vs122-proposee [data-vs122-decision]');
+      if (suite) suite.focus({preventScroll: true});
+    }
+    var b = r.bloc && Array.from(doc.querySelectorAll('[data-bloc]')).find(function (x) { return x.dataset.bloc === r.bloc; });
+    if (b) window.scrollBy(0, b.getBoundingClientRect().top - r.haut);
+  }
+  function montrer(bloc, box) {
+    var c = Array.from(doc.querySelectorAll('[data-bloc]')).find(function (x) { return x.dataset.bloc === bloc; });
+    if (!c) return;
+    doc.querySelectorAll('.vs122-vise').forEach(function (x) { x.classList.remove('vs122-vise'); });
+    c.classList.add('vs122-vise'); c.tabIndex = -1; c.scrollIntoView({block: 'center'}); c.focus({preventScroll: true});
+    var ancien = racine.querySelector('.vs133-revenir'); if (ancien) ancien.remove();
+    if (!petit.matches) return;
+    var retour = el('button', 'ax-btn vs133-revenir', 'Revenir'); retour.type = 'button';
+    retour.addEventListener('click', function () { retour.remove(); box.scrollIntoView({block: 'center'}); var x = box.querySelector('button'); if (x) x.focus({preventScroll: true}); });
+    racine.appendChild(retour);
+  }
   function dessinerDocument(v) {
     doc.setAttribute('translate', 'no');
     doc.textContent = '';
@@ -59,12 +86,17 @@
         box.addEventListener('mouseleave', function () { var c = doc.querySelector('[data-bloc="' + o.bloc + '"]'); if (c) c.classList.remove('vs122-vise'); });
       });
       if (p.raison) box.appendChild(el('p', 'ax-muted', p.raison));
+      if (p.operations.length) {
+        var voir = el('button', 'ax-btn ghost vs133-voir', 'Voir le passage'); voir.type = 'button';
+        voir.addEventListener('click', function () { montrer(p.operations[0].bloc, box); });
+        box.appendChild(voir);
+      }
       if (p.etat === 'proposee') {
         var oui = el('button', 'ax-btn', 'Appliquer'), non = el('button', 'ax-btn ghost', 'Rejeter');
         oui.type = non.type = 'button'; oui.dataset.vs122Decision = 'appliquer'; non.dataset.vs122Decision = 'rejeter';
         [oui, non].forEach(function (b) {
           b.addEventListener('click', function () {
-            oui.disabled = non.disabled = true;
+            oui.disabled = non.disabled = true; decidee = p.id;
             api('decider', { id: sid, proposition: p.id, decision: b.dataset.vs122Decision }).then(function (r) { dire(r.message); return rafraichir(); })
               .catch(function (e) { dire(e.message); rafraichir(); });
           });
@@ -113,11 +145,7 @@
         var voir = el('button', 'ax-btn ghost', 'Voir le paragraphe');
         voir.type = 'button';
         voir.addEventListener('click', function () {
-          var p = Array.from(doc.querySelectorAll('[data-bloc]')).find(function (x) { return x.dataset.bloc === a.bloc; });
-          if (!p) return;
-          doc.querySelectorAll('.vs122-vise').forEach(function (c) { c.classList.remove('vs122-vise'); });
-          p.classList.add('vs122-vise'); p.scrollIntoView({block: 'center'});
-          p.tabIndex = -1; p.focus({preventScroll: true});
+          montrer(a.bloc, bloc);
         });
         bloc.appendChild(voir);
         bloc.appendChild(el('strong', '', 'Projet'));
@@ -203,7 +231,10 @@
       var marque = JSON.stringify([v.version, v.propositions, v.demandes, v.enregistre]);
       if (marque !== empreinte) {
         empreinte = marque;
+        var place = reperer();
         dessinerDocument(v); dessinerPropositions(v); dessinerReponse(v);
+        if (deja) replacer(place);
+        deja = true;
         $('[data-vs122-version]').textContent = v.modifie ? 'Copie de travail modifiée (' + v.version + ' révision(s) appliquée(s))' + (v.enregistre ? ' · dernière version enregistrée' : '') : 'Copie de travail identique à l’original';
         $('[data-vs122="annuler"]').disabled = !v.annulable;
       }

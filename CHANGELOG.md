@@ -3,6 +3,20 @@
 AxiorHub — créé par Timo RAINIO. Les notes détaillées des versions antérieures à la publication ouverte ne sont pas
 reprises ici ; seules les grandes étapes le sont.
 
+## 5.6.133 — Longs documents, travail complet contrôlé, navigateur depuis la discussion
+
+- Longs documents (agent/passages133, pages133, index133, versions133) : recherche du passage dans les longues pièces, page et partie, provenance
+  et correction des pages scannées, versions d'une même pièce, pause de l'index. Mesure : docs/MESURE-RECHERCHE-5.6.133.md, scripts/mesure-passages133.py.
+- Travail complet (agent/travail133, approfondi133, calculs133) : relevé, plan, rédaction, contrôle ; calculs de durées, dates, jours ouvrés ou ouvrables,
+  pénalités et sommes faits par le programme ; cadre du travail avant la réponse, points à vérifier après. Branché dans Produire et la discussion.
+- Navigateur (agent/navigation133) : un service en ligne conduit depuis la discussion par une petite IA locale, connexion par l'avocat, réponse
+  recopiée à l'écran ou en Word. Mesure : scripts/mesure-navigation133.py.
+- Décisions (agent/consignes133, qualite56121, prise_en_charge56121, relecture_adverse56122, assertions5689) : préférence apprise appliquée après accord
+  (réglage « automatique » conservé), consignes contraires signalées, position de repli interne, objections reportées, synthèse mieux séparée.
+- Agenda et écarts (agent/agenda133, ecarts133), réponses mises en forme (agent/rendu133), discussion en panne signalée, place de lecture gardée.
+- IA locales : gemma4:26b et qwen3.8:27b au catalogue ; tableau des mesures et conseil (agent/mesures133). Banc : bench/public56133.
+- Traductions EN, DE, ES, FI des réglages les plus utilisés ; environ 1 100 textes de réglages avancés restent en français.
+
 ## 5.6.132 — Recherche par le sens, fiches préparées seules, six étapes, huit pays
 
 - Recherche (agent/decoupe132, reformule132, index, rag) : découpage selon le plan et la page, longs documents lus en entier, formes et variantes

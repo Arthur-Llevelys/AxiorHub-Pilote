@@ -917,6 +917,8 @@ def route_atelier(env, cfg, auth, prefix, method, args, shell):
                 version(desk, owner, ident)
             if (method == "GET" and args.get("vue") in ("proces132", "proces132js", "proces132css")) or (method == "POST" and data.get("faire") == "proces132"):
                 from . import proces132
+                if not proces132.ouvert(desk, owner):      # contrôle du serveur : menu, lien direct, formulaire et fichiers de la page
+                    return page("403 Forbidden", proces132.ferme(prefix))
                 return proces132.route(desk, owner, prefix, auth["csrf"], args, data)
             from . import parcours132 as P132
             if (method == "GET" and args.get("vue") == "cabinet132") or (method == "POST" and data.get("faire") in P132.POSTS):
@@ -931,6 +933,18 @@ def route_atelier(env, cfg, auth, prefix, method, args, shell):
             if (method == "GET" and args.get("vue") == "pieces131") or (method == "POST" and data.get("faire") == "pieces131"):
                 from . import pieces131
                 resultat = page(*pieces131.page(desk, owner, prefix, auth["csrf"], data))
+                resultat["headers"] = [("Cache-Control", "no-store, private"), ("Referrer-Policy", "same-origin")]
+                return resultat
+            if (method == "GET" and args.get("vue") == "pages133") or (method == "POST" and data.get("faire") == "pages133"):
+                from . import pages133
+                if method == "GET" and args.get("image"):
+                    return pages133.image(desk, owner, args)
+                resultat = page(*pages133.page(desk, owner, prefix, auth["csrf"], data if method == "POST" else args, method == "POST"))
+                resultat["headers"] = [("Cache-Control", "no-store, private"), ("Referrer-Policy", "same-origin")]
+                return resultat
+            if (method == "GET" and args.get("vue") == "versions133") or (method == "POST" and data.get("faire") == "versions133"):
+                from . import versions133
+                resultat = page(*versions133.page(desk, owner, prefix, auth["csrf"], data if method == "POST" else args))
                 resultat["headers"] = [("Cache-Control", "no-store, private"), ("Referrer-Policy", "same-origin")]
                 return resultat
             diag = preview = None

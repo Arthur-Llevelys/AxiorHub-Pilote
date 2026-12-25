@@ -254,7 +254,7 @@ class Suggestions(Base):
                 self.assertIn(m['licence'], cat['licences'])
                 self.assertTrue(m['fiche'].startswith('https://ollama.com/library/'))
                 self.assertTrue(m['source_licence'].startswith(('https://ollama.com/library/', 'https://huggingface.co/')))
-                self.assertEqual(m['releve_le'], '2026-11-19')
+                self.assertIn(m['releve_le'], ('2026-11-19', '2026-12-24'))
                 self.assertGreater(m['telechargement_go'], 0)
         for role, classes in cat['roles'].items():
             for classe, noms in classes.items():

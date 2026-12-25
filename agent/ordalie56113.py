@@ -215,13 +215,19 @@ def detecter(texte):
     texte = str(texte or '').strip()
     if not re.search(r'\bordalie\b', texte, re.I):
         return None
+    from . import navigation133 as N133
+    if N133.refuse(texte):                     # 5.6.133 : « ne passe pas par Ordalie » : rien ne part, l'agent répond lui-même
+        return None
+    doc133 = N133.type_document(texte)
     for genre, motif in DECLENCHEURS:
         if motif.search(texte):
-            question = NOUVELLE.sub(' ', MEME.sub(' ', texte))
+            question = N133.nettoyer(NOUVELLE.sub(' ', MEME.sub(' ', texte)))
             question = _TETE.sub('', question.strip(), count=1)
             question = _imperatif(question)
             question = _QUEUE.sub(' ', question).strip(' ,;:–—-')
             question = re.sub(r'\s{2,}', ' ', question)
+            if genre == 'question' and doc133:   # « connecte-toi à Ordalie et rédige des conclusions » : un document est attendu
+                genre = 'redaction'
             return genre, (question[:1].upper() + question[1:]) if question else texte
     return None
 
@@ -665,6 +671,11 @@ def demarrer_lanceur(config_path, auth_path, intervalle=2.0):
         except Exception:   # noqa: BLE001 — la reprise ne bloque jamais le service
             pass
         while not arret.is_set():
+            try:   # 5.6.133 (lot NAV) : navigation demandée dans la discussion ; Ordalie garde la priorité dans sa propre file
+                from .navigation133 import lancer_en_attente as _nav133
+                _nav133(cfg)
+            except Exception:   # noqa: BLE001
+                pass
             try:
                 lancer_en_attente(cfg, pilote=FABRIQUE_PILOTE() if FABRIQUE_PILOTE else None)
             except Exception:   # noqa: BLE001 — le lanceur ne s'arrête jamais sur une erreur ; la demande garde son motif
@@ -785,6 +796,7 @@ class Mission:
         self.reel = pilote is None
         self.relayees = []          # questions d'Ordalie relayées (titres, options, réponses) : retirées du texte de la réponse
         self.conversation = ''
+        self.a_l_ecran = False      # 5.6.133 : rédaction donnée à l'écran, sans fichier : Word créé par AxiorHub
         self.suspendu = 0.0         # temps passé main à l'avocat ou question relayée : hors délais d'Ordalie
         self.attente = DEFAUTS['attente']
         self.empreintes = {}        # empreinte → document rangé pendant cette mission (même contenu jamais rangé deux fois)
@@ -1245,8 +1257,12 @@ class Mission:
         if trace is not None:
             resultat['trace'] = dict(trace, conversation=resultat['conversation'], titre=resultat['titre'])
         if statut == 'fin':
+            if hasattr(p, 'blocs'):                 # 5.6.133 : mise en forme de la page ; titres du début rendus au texte
+                from .navigation133 import raccorder
+                resultat['blocs'], resultat['texte'] = raccorder(p.blocs(), resultat.get('texte') or '', lambda x: bool(TECHNIQUES.fullmatch(x)))
             resultat['documents'] = self.documents(p, row, reglage, lu, cartes) + self.restants(p, row)
             resultat['document'] = resultat['documents'][0] if resultat['documents'] else {}
+            resultat['a_l_ecran'] = self.a_l_ecran
         return resultat
 
     def documents(self, p, row, reglage, lu, cartes):
@@ -1256,6 +1272,9 @@ class Mission:
         if not cartes:
             if row['genre'] != 'redaction':
                 return []
+            if len(str(lu.get('texte') or '')) >= 400 and not p.trouver(('button',), r'Télécharger le document') and not p.trouver(('button',), EDITEUR):
+                self.a_l_ecran = True
+                return []                      # 5.6.133 : réponse donnée à l'écran : AxiorHub crée lui-même le Word (``navigation133``)
             doc = self.document(p, row, reglage)
             return [doc] if doc else []
         avant_t, avant_e = int(lu.get('documents_avant') or 0), int(lu.get('editeurs_avant') or 0)
@@ -1470,6 +1489,14 @@ def terminer(desk, row, r):
     etapes = [_restaurer(str(x), remplacements)[:300] for x in (r.get('etapes') or [])][:60]
     documents = [d for d in (r.get('documents') or ([r['document']] if r.get('document') else [])) if d][:20]
     titre = _restaurer(str(r.get('titre') or ''), remplacements)
+    if etat == 'pret' and r.get('a_l_ecran') and not documents:
+        from .navigation133 import document_ordalie
+        try:
+            cree133 = document_ordalie(desk, row, r.get('blocs'), texte, sources, lambda x: _restaurer(x, remplacements))
+            documents = [cree133] if cree133 else []
+        except Exception as ex:   # noqa: BLE001 — la réponse complète reste dans la note et la discussion
+            desk.audit('navigation133_document_echec', {'demande': row['id'], 'motif': type(ex).__name__})
+            texte += '\n\n' + 'Le document Word n’a pas pu être créé.'
     note = _enregistrer_note(desk, row, texte, sources, liens, titre, documents, etapes)
     _etat(desk, row['id'], etat, '', reponse=texte, sources=json.dumps(sources, ensure_ascii=False), liens=json.dumps(liens, ensure_ascii=False),
           conversation=conversation, document=json.dumps(documents[0] if documents else {}, ensure_ascii=False), note=note,
@@ -1569,7 +1596,7 @@ def _deja_range_dossier(client, dossier, empreinte, taille):
     return None
 
 
-def ranger_fichier(desk, row, nom, octets, owner, client=None):
+def ranger_fichier(desk, row, nom, octets, owner, client=None, sous_dossier=SOUS_DOSSIER, producteur='ordalie56113'):
     """Document produit par Ordalie : dossier du client (« Pièces récupérées/Ordalie »), sinon dossier visible du poste
     (``dossier_poste``) ; nom nettoyé (jamais un GUID, extension constatée au besoin), jamais d'écrasement (suffixe), empreinte notée,
     document « à relire » ; le même contenu déjà rangé au même endroit n'est pas rangé deux fois (``doublon``)."""
@@ -1580,7 +1607,7 @@ def ranger_fichier(desk, row, nom, octets, owner, client=None):
     m = _matter(desk, row['dossier']) if row['dossier'] else None
     if m and m.get('path'):
         client = client or _client(desk)
-        dossier = clean_path('%s/%s' % (m['path'], SOUS_DOSSIER))
+        dossier = clean_path('%s/%s' % (m['path'], sous_dossier))
         client.ensure_folder(dossier, m['path'])
         existant = _deja_range_dossier(client, dossier, empreinte, len(octets))
         if existant:
@@ -1590,8 +1617,8 @@ def ranger_fichier(desk, row, nom, octets, owner, client=None):
         client.put_file(chemin, octets, 'application/octet-stream')
         try:
             from . import livrables5689
-            livrables5689.Sortie(desk, 'ordalie56113', 'demande:%d' % row['id'], 1, matter=row['dossier'], title=PurePosixPath(chemin).stem,
-                                 path=chemin, sha256=empreinte, owner=owner, label=T('document.etiquette')).constater(client, chemin, octets)
+            livrables5689.Sortie(desk, producteur, 'demande:%d' % row['id'], 1, matter=row['dossier'], title=PurePosixPath(chemin).stem,
+                                 path=chemin, sha256=empreinte, owner=owner, label=T('document.etiquette') if producteur == 'ordalie56113' else 'À relire').constater(client, chemin, octets)
         except Exception:   # noqa: BLE001 — le suivi ne fait jamais échouer le rangement
             pass
         out = {'chemin': chemin, 'nom': PurePosixPath(chemin).name, 'sha256': empreinte, 'taille': len(octets), 'emplacement': 'dossier', 'a_relire': True,
@@ -1968,6 +1995,11 @@ class PiloteNavigateur:
 
     def lire_reponse(self):
         return self.tab.evaluate(LIRE_REPONSE_JS, timeout=30) or {}
+
+    def blocs(self):
+        """5.6.133 : dernière réponse avec sa mise en forme (titres, listes, tableaux, gras)."""
+        from .navigation133 import ZONES_ORDALIE, lire_blocs
+        return lire_blocs(self.tab, ZONES_ORDALIE)
 
     def activite(self):
         return self.tab.evaluate(ACTIVITE_JS, timeout=20) or {}

@@ -43,7 +43,8 @@ body:has(#c530[data-u121-presentation=essentiel]) { min-height: 100vh; min-heigh
 .u121 .f120-av-nom { font-size: 1.125rem; }
 .u121 .f120-av-sous { display: block; margin: 0; }
 .u121 .f120-av-etat, .u121 .f120-av-etat[data-erreur] { -webkit-line-clamp: 2; font-size: .8125rem; }
-.u121 .f120-av-plus { block-size: 2rem; inline-size: 2rem; }
+/* 5.6.133 (ACC-05) : au repos, l'avatar n'a qu'un bouton (parler) ; le micro revient dès qu'il écoute, l'historique est dans « Discussions IA » */
+.u121 .f120-av-plus, .u121 .f120-av-temoin[data-etat=arrete] { display: none; }
 
 /* trois cartes */
 /* 5.6.124 : bascule « Affichage complet » sur place : blocs d'« Essentiel » repliés, quel que soit leur affichage propre */

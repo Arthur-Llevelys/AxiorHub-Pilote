@@ -28,6 +28,8 @@
     {"nom": "mistral-small3.2:24b", "famille": "mistral", "parametres_md": 24.0, "telechargement_go": 15.0, "memoire_go": 18.0, "contexte": null, "capacites": ["completion", "tools", "vision"], "licence": "Apache-2.0", "fiche": "https://ollama.com/library/mistral-small3.2:24b", "source_licence": "https://ollama.com/library/mistral-small3.2:24b", "releve_le": "2026-11-19"},
     {"nom": "gemma3:12b", "famille": "gemma", "parametres_md": 11.8, "telechargement_go": 8.2, "memoire_go": 10.0, "contexte": 131072, "capacites": ["completion", "vision"], "licence": "Gemma", "fiche": "https://ollama.com/library/gemma3:12b", "source_licence": "https://ollama.com/library/gemma3:12b", "releve_le": "2026-11-19"},
     {"nom": "gemma3:27b", "famille": "gemma", "parametres_md": 27.0, "telechargement_go": 17.0, "memoire_go": 20.5, "contexte": 131072, "capacites": ["completion", "vision"], "licence": "Gemma", "fiche": "https://ollama.com/library/gemma3:27b", "source_licence": "https://ollama.com/library/gemma3:27b", "releve_le": "2026-11-19"},
+    {"nom": "gemma4:26b", "famille": "gemma", "parametres_md": 25.2, "telechargement_go": 18.7, "memoire_go": 22.5, "contexte": 262144, "capacites": ["completion", "vision", "tools", "thinking"], "licence": "Apache-2.0", "fiche": "https://ollama.com/library/gemma4:26b", "source_licence": "https://ollama.com/library/gemma4:26b", "releve_le": "2026-12-24"},
+    {"nom": "qwen3.8:27b", "famille": "qwen", "parametres_md": 27.3, "telechargement_go": 18.0, "memoire_go": 21.6, "contexte": 262144, "capacites": ["completion", "vision", "tools", "thinking"], "licence": "Apache-2.0", "fiche": "https://ollama.com/library/qwen3.8:27b", "source_licence": "https://ollama.com/library/qwen3.8:27b", "releve_le": "2026-12-24"},
     {"nom": "llama3.1:8b", "famille": "llama", "parametres_md": 8.0, "telechargement_go": 4.9, "memoire_go": 6.5, "contexte": 131072, "capacites": ["completion", "tools"], "licence": "Llama-3.1", "fiche": "https://ollama.com/library/llama3.1:8b", "source_licence": "https://ollama.com/library/llama3.1:8b", "releve_le": "2026-11-19"},
     {"nom": "qwen3-embedding:0.6b", "famille": "qwen", "parametres_md": 0.6, "telechargement_go": 0.64, "memoire_go": 1.0, "contexte": 32768, "capacites": ["embedding"], "licence": "Apache-2.0", "fiche": "https://ollama.com/library/qwen3-embedding:0.6b", "source_licence": "https://huggingface.co/Qwen/Qwen3-Embedding-0.6B", "releve_le": "2026-11-19"},
     {"nom": "qwen3-embedding:4b", "famille": "qwen", "parametres_md": 4.0, "telechargement_go": 2.5, "memoire_go": 3.5, "contexte": 40960, "capacites": ["embedding"], "licence": "Apache-2.0", "fiche": "https://ollama.com/library/qwen3-embedding:4b", "source_licence": "https://huggingface.co/Qwen/Qwen3-Embedding-4B", "releve_le": "2026-11-19"},
@@ -42,7 +44,7 @@
     "analyse": {
       "legere": ["qwen3:8b", "ministral-3:8b", "qwen3.5:9b", "qwen3:4b"],
       "moyenne": ["qwen3:14b", "ministral-3:14b", "qwen3.5:9b", "gemma3:12b"],
-      "forte": ["qwen3:32b", "qwen3.5:27b", "mistral-small3.2:24b", "gemma3:27b"]
+      "forte": ["gemma4:26b", "qwen3:32b", "qwen3.5:27b", "qwen3.8:27b", "mistral-small3.2:24b", "gemma3:27b"]
     },
     "controle": {
       "legere": ["ministral-3:8b", "llama3.1:8b", "qwen3:8b", "ministral-3:3b"],

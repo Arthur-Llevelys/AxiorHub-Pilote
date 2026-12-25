@@ -51,7 +51,8 @@ GRAVITES = (('critique', 'Critique'), ('important', 'Important'), ('suggestion',
 RANG = {g: i for i, (g, _) in enumerate(GRAVITES)}
 CONTROLES = (('faits', 'Faits et preuves'), ('fondement', 'Fondement'), ('jurisprudence', 'Jurisprudence'), ('demandes', 'Demandes'))
 NATURES = {'observation': 'Observation', 'declaration': 'Déclaration', 'deduction': 'Déduction', 'fait_conteste': 'Fait contesté'}
-DECISIONS = {'modifier': 'Modifier', 'justificatif': 'Demander un justificatif', 'conserver': 'Conserver avec un motif interne'}
+DECISIONS = {'modifier': 'Modifier', 'justificatif': 'Demander un justificatif', 'conserver': 'Conserver avec un motif interne',
+             'reporter': 'Reporter : à trancher avant la remise'}      # 5.6.133 (DOC-03) : chaque objection est traitée, reportée ou écartée
 PAR_CONTROLE = 12          # objections au plus par contrôle (les plus graves d'abord)
 IA_MAX = 8
 TEXTE_MAX = 2000
@@ -70,7 +71,7 @@ MESSAGES = {
     'document_vide': 'Ce document ne contient aucun texte à relire.',
     'relecture_introuvable': 'Relecture introuvable : relancez « Relire ».',
     'objection_introuvable': 'Objection introuvable : relancez « Relire ».',
-    'decision_relecture_invalide': 'Choisissez : modifier, demander un justificatif ou conserver avec un motif interne.',
+    'decision_relecture_invalide': 'Choisissez : modifier, demander un justificatif, conserver avec un motif interne ou reporter.',
     'texte_trop_long': 'Texte trop long (2 000 caractères au plus).',
     'objection_sans_ancre': 'Cette objection ne vise aucun passage précis de l’acte : modifiez le document vous-même, ou conservez-le avec un motif.',
     'correction_vide': 'Écrivez le texte qui remplacera l’extrait.',
@@ -620,11 +621,13 @@ def vue(desk, rid, owner, role=None):
         o['decision'] = {k: d[k] for k in ('decision', 'texte', 'motif_interne', 'etat')} if d else None
     compte = {g: sum(1 for o in objections if o['gravite'] == g) for g, _ in GRAVITES}
     retenues = sum(1 for o in objections if not o.get('obsolete') and o['decision'] and o['decision']['decision'] == 'modifier' and o['decision']['etat'] == 'retenue')
+    ouvertes = [o for o in objections if not o.get('obsolete')]
+    reste = {'sans_reponse': sum(1 for o in ouvertes if not o['decision']), 'reportees': sum(1 for o in ouvertes if o['decision'] and o['decision']['decision'] == 'reporter')}
     from .strategie56122 import completer_vue   # 5.6.122 (HV8) : au plus trois décisions, triées par conséquence
     from .raisonnement56122 import completer as _hv9   # 5.6.122 (HV9) : sources contraires examinées, relues à chaque affichage
     return completer_vue(desk, _hv9(desk, {'id': r['id'], 'nom': PurePosixPath(r['path']).name, 'chemin': r['path'], 'dossier': r['matter'], 'date_utile': r['date_utile'],
             'droits': codes, 'avertissement': Suite.consigne(codes),
-            'cree': r['created'], 'objections': objections, 'compte': compte, 'a_appliquer': retenues, 'session': r['session'],
+            'cree': r['created'], 'objections': objections, 'compte': compte, 'a_appliquer': retenues, 'reste': reste, 'session': r['session'],
             'ia': {'etat': r['ia_etat'], 'resume': r['ia_resume']},
             'gravites': [{'cle': g, 'libelle': l} for g, l in GRAVITES], 'controles': [{'cle': c, 'libelle': l} for c, l in CONTROLES],
             'natures': NATURES, 'decisions': DECISIONS,
@@ -663,7 +666,7 @@ def decider(desk, acteur, rid, oid, decision, texte='', motif=''):
     if decision == 'conserver' and not motif:
         raise Stop('motif_interne_requis')
     desk.db.execute('INSERT OR REPLACE INTO ra56122_decisions(relecture,objection,matter,decision,texte,motif_interne,etat,acteur,created) VALUES(?,?,?,?,?,?,?,?,?)',
-                    (r['id'], o['id'], r['matter'], decision, texte if decision != 'conserver' else '', motif if decision == 'conserver' else '', 'retenue',
+                    (r['id'], o['id'], r['matter'], decision, texte if decision in ('modifier', 'justificatif') else '', motif if decision == 'conserver' else '', 'retenue',
                      str(owner), _now(desk)))
     desk.db.commit()
     desk.audit('relecture_adverse56122_decision', {'relecture': r['id'], 'decision': decision, 'gravite': o['gravite']})
@@ -672,7 +675,8 @@ def decider(desk, acteur, rid, oid, decision, texte='', motif=''):
         correction_relecture(desk, owner, r['matter'], o['proposition'], texte, 'ra:%s:%s' % (r['id'], o['id']))
     return {'message': {'modifier': 'Correction retenue : elle sera écrite en suivi des modifications avec « Appliquer dans Word ».',
                         'justificatif': 'Justificatif noté : demandez-le au client depuis le dossier (rien n’est envoyé).',
-                        'conserver': 'Passage conservé ; le motif interne n’est jamais écrit dans le document.'}[decision]}
+                        'conserver': 'Passage conservé ; le motif interne n’est jamais écrit dans le document.',
+                        'reporter': 'Objection reportée : elle reste comptée tant que vous ne l’avez pas tranchée.'}[decision]}
 
 
 def appliquer(desk, acteur, rid, client=None):
@@ -858,7 +862,7 @@ def page_html(prefix, path, matter=''):
             '<a class="ax-btn ghost" href="%s">Vérifier les citations</a><a class="ax-btn ghost" href="%s">Vue scindée</a>'
             '<a class="ax-btn ghost" href="%s">Mémoire des négociations</a></form>'
             '<p class="ax-muted ra122-etat" role="status" aria-live="polite" data-ra122-etat>Relecture du document…</p>'
-            '<div data-ra122-resume></div><section class="ra122-decisions" data-ra122-decisions hidden aria-label="Décisions à prendre"></section><div class="ra122-filtres" data-ra122-filtres hidden></div><ol class="ra122-liste" data-ra122-liste></ol>'
+            '<p class="ra133-reste" data-ra133-reste></p><div data-ra122-resume></div><section class="ra122-decisions" data-ra122-decisions hidden aria-label="Décisions à prendre"></section><div class="ra122-filtres" data-ra122-filtres hidden></div><ol class="ra122-liste" data-ra122-liste></ol>'
             '<div class="ra122-pied" data-ra122-pied hidden><button type="button" class="ax-btn" data-ra122-appliquer>Appliquer dans Word</button>'
             '<span class="ax-muted" data-ra122-compte></span></div><details class="ra122-limites"><summary>Limites de cette relecture</summary><ul data-ra122-limites></ul></details>'
             '<details class="ax-card" data-hv-chrono><summary>Mesurer mon temps</summary></details>'

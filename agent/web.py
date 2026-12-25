@@ -283,6 +283,7 @@ REASONS['piece_extraite_plus_de_2000000_caracteres']='Document trop long : plus 
 REASONS.setdefault('introuvable','Élément introuvable.')   # 5.6.100 (R04) : même texte pour un objet absent ou réservé à d’autres
 REASONS.setdefault('controle_indisponible','Contrôle des accès indisponible : réessayez dans un instant. Rien n’a été affiché ni modifié.')
 from .transmission56109 import MESSAGES as _MESSAGES56109P;REASONS.update(_MESSAGES56109P)   # 5.6.109 (lot P) : refus de confidentialité avant une IA externe : arrêts expliqués, jamais une erreur de transport
+JOB_LABELS.update({'travail133':'Travail complet sur un dossier'})   # 5.6.133 (lot HV)
 JOB_LABELS.update({'modeles56122_dossier':'Import des modèles du dossier du cabinet'})   # 5.6.122 (lot MT6)
 JOB_LABELS.update({'conduite56122':'Contrôle approfondi vérifié (négociation ou nouvelle pièce)'})   # 5.6.122 (lot HN)
 JOB_LABELS.update({'vue_scindee56122':'Propositions de l’IA dans la vue scindée','office_analysis5684':'Analyse d’une modification dans l’éditeur','cession5684_run':'Cession : analyses et brouillons internes'})   # 5.6.84

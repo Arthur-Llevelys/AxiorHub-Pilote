@@ -446,17 +446,25 @@ def modifier(desk, owner, role, data, hidden=frozenset()):
         from .qualite56121 import decider
         if action == 'retablir':
             raise Stop('pm56121_action')
-        return decider(desk, owner, role, ident[2:], action, data, hidden)
+        out = decider(desk, owner, role, ident[2:], action, data, hidden)
+        return _dire_contraire(desk, owner, role, out, hidden)
     if action == 'appliquer':
         raise Stop('pm56121_action')
     if ident.startswith(('s:', 'r:')):
         out = (_modifier_apprentissage if ident.startswith('s:') else _modifier_regle)(desk, owner, role, ident[2:], action, data, hidden)
         from .qualite56121 import apres_modification   # préférence apprise : suit sa règle (corrigée, déplacée, retirée, rétablie) ; jamais bloquant
         apres_modification(desk, ident, action, out.get('id', ''))
-        return out
+        return out if action == 'retirer' else _dire_contraire(desk, owner, role, {'id': ident, **out}, hidden)
     if ident.startswith('c:'):
         return _modifier_consigne(desk, owner, role, ident[2:].split(':', 1)[0], action, data, hidden)
     raise Stop('pm56121_preference_absente')
+
+
+def _dire_contraire(desk, owner, role, out, hidden):
+    """5.6.133 (COR-02) : la consigne est enregistrée ; si elle en contredit une autre, le message le dit et la page demande laquelle suivre."""
+    from .consignes133 import avis
+    suite = avis(desk, owner, role, out.get('id', ''), hidden) if out.get('id') else ''
+    return {**out, 'message': suite} if suite else out
 
 
 def _modifier_consigne(desk, owner, role, mid, action, data, hidden):

@@ -517,8 +517,19 @@ class Projection(Base):
         self.assertEqual((ligne['date_evenement'], ligne['date_document']), ('2024-03-12', '2024-04-02'))
         self.assertTrue(ligne['date_import'])
         html = A.rendu_html(self.desk, '/p', MID, data)
-        for titre in ('Faits utiles', 'Procédure', 'Prétentions et preuves', 'Décisions', 'Lacunes', 'Chronologie', 'Date de l’événement', 'Date du document', 'Date d’import'):
+        for titre in ('Faits établis', 'Faits à confirmer', 'Déclarations et allégations', 'Règles de droit', 'Procédure', 'Prétentions et preuves', 'Décisions', 'Lacunes', 'Chronologie', 'Date de l’événement', 'Date du document', 'Date d’import'):
             self.assertIn(titre, html)
+
+    def test_demandes_du_client_et_pretentions_adverses_separees(self):
+        data = {**A.projection(self.desk, MID, *AVOCAT), 'personnes': [{'nom': 'Société ZORVAL', 'client': True, 'roles': []}]}
+        for texte, qui in (('Paiement de 5 000 euros', 'Société ZORVAL'), ('Rejet de la demande', 'M. MARTIN')):
+            A.ajouter(self.desk, MID, {'kind': 'claim', 'statement': texte, 'asserted_by': qui, 'cle': 'pretention-' + texte[:6].strip()}, *AVOCAT)
+        data['pretentions'] = [{**x, 'partie': x['asserted_by']} for x in A.projection(self.desk, MID, *AVOCAT)['pretentions']]
+        html = A.rendu_html(self.desk, '/p', MID, data)
+        nous, adverse = html.index('data-doc133="nous"'), html.index('data-doc133="adverse"')
+        self.assertIn('Paiement de 5 000 euros', html[nous:adverse])
+        self.assertNotIn('Rejet de la demande', html[nous:adverse])
+        self.assertIn('Rejet de la demande', html[adverse:])
 
     def test_rendu_echappe_un_texte_hostile(self):
         A.ajouter(self.desk, MID, {'kind': 'fact', 'statement': '<script>alert(1)</script>', 'asserted_by': '<b>ZORVAL</b>', 'cle': 'ajout-hostile'}, *AVOCAT)

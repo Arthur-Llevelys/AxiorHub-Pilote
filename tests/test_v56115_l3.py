@@ -167,13 +167,18 @@ class Conversations(BaseCV):
         self.assertIn('<iframe class="cv112-cadre"', html)
         self.assertIn('S’il reste vide, cliquez sur « Tester l’affichage ».', html)
         self.assertNotIn('data-cv115-refus', html)
+        self.assertIn('data-cv133-panne', html)                                            # 5.6.133 (ACC-02) : la panne est dite, trois issues
+        self.assertIn('Open WebUI ne répond pas à AxiorHub.', html)
+        self.assertIn('/assistant?vue=historique', html)
         FauxOpenWebUI.panne = False
         FauxOpenWebUI.reponses[('GET', '/')] = (200, None, REFUS)
         self.assertIn('<iframe', self.page(ADMIN))                                         # adresse d'AxiorHub inconnue : doute aussi
 
     def test_autorise_cadre(self):
         FauxOpenWebUI.reponses[('GET', '/')] = (200, None, [('Content-Security-Policy', "frame-ancestors 'self' https://cabinet.example.test")])
-        self.assertIn('<iframe class="cv112-cadre"', self.ouvrir_page())
+        html = self.ouvrir_page()
+        self.assertIn('<iframe class="cv112-cadre"', html)
+        self.assertNotIn('data-cv133-panne', html)
 
     def test_page_du_dossier_bouton_mis_a_jour_par_le_script(self):
         FauxOpenWebUI.reponses[('GET', '/')] = (200, None, REFUS)

@@ -1,0 +1,68 @@
+{
+ "version": "5.6.133",
+ "base": "5.6.132",
+ "date_utc": "2026-12-25T00:00:00+00:00",
+ "demande": "5.6.133 : version consacrée à la qualité, en commençant par la recherche dans les longs documents ; rapprocher une IA locale du niveau des services spécialisés ; navigateur conduit depuis la discussion par une petite IA locale, réponse à l'écran ou en document (demandes de l'avocat du 24 décembre 2026).",
+ "regression": {
+  "command": "python -m unittest (Linux : conteneur python:3.12, 60 tranches) ; modules touchés ou voisins sous Windows, pas la suite entière (PYTHONUTF8=1, PYTHONPATH=shim)",
+  "platform": "Windows 11 et Linux (Python 3.12) ; GitHub Actions (Ubuntu, Windows, macOS)",
+  "total": 15497,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 118,
+  "remarque": "Suite lancée en 60 tranches sur le premier code complet ; les tranches en échec ont été corrigées et rejouées vertes. Le code a changé ensuite (méthode de travail, calculs, agenda, navigateur) : ces changements sont couverts par 85 modules rejoués sous Windows et par les suites Linux de GitHub Actions (essai 3 et essai final)."
+ },
+ "lots": [
+  {
+   "id": "LD",
+   "titre": "Longs documents : recherche du passage, page et partie, provenance et correction des pages scannées, versions d'une pièce, pause de l'index",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires (test_v56133_index, _passages, _pages, _versions) ; jeu fictif de 102 questions, dont 53 jamais utilisées pour les réglages : bon passage dans les trois premiers 36 % en 5.6.132, 49 % ; dans les dix premiers 45 %, 57 %",
+   "manque": "cibles de 70 % et 80 % non atteintes ; vrais dossiers"
+  },
+  {
+   "id": "HV",
+   "titre": "Travail complet contrôlé : relevé, rédaction, contrôle, calculs par le programme ; cadre avant la réponse, points à vérifier après ; mesures par IA",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "30 travaux fictifs jamais réglés, 307 critères, notation à l'aveugle par trois relecteurs IA : gemma4:26b 215 (question directe) puis 223 (méthode de la version), qwen3.5:9b 175 puis 193 ; travaux avec erreur grave 9 et 9, 22 et 16. Deux des trente travaux avaient été lus avant la seconde mesure",
+   "manque": "relecture des critères par un avocat ; face à face avec Harvey (pas d'accès)"
+  },
+  {
+   "id": "NAV",
+   "titre": "Navigateur conduit depuis la discussion par une petite IA locale, connexion par l'avocat, réponse à l'écran ou en Word",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P133n et P113o sur sites simulés ; six exercices fictifs avec de vraies IA locales : gemma4:26b 5 sur 6, qwen3.5:9b 5 et 6 sur 6, qwen3:14b 6 sur 6 (exercices ayant aussi servi au réglage)",
+   "manque": "parcours complet sur le vrai site d'Ordalie depuis la fenêtre d'AxiorHub"
+  },
+  {
+   "id": "DEC",
+   "titre": "Décisions de l'avocat : préférence apprise après accord, consignes contraires, position de repli, objections reportées, synthèse mieux séparée",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P122m, P122b, P122o"
+  },
+  {
+   "id": "ACC",
+   "titre": "Aujourd'hui allégé, discussion en panne signalée, réponses mises en forme, place de lecture gardée, réglages usuels traduits",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P121u, P121b2, P133t",
+   "manque": "environ 1 100 textes de réglages avancés encore en français"
+  }
+ ],
+ "linux": "Suite complète dans un conteneur Python 3.12 : 15497 tests, aucun échec restant, 118 sautés.",
+ "navigateur": "Essais 2 et 3 (GitHub, Chromium) : parcours verts, dont P133t et P133n propres à la version. L'essai final porte sur l'archive livrée.",
+ "paquets": "Paquets Windows et macOS (Apple Silicon et Intel) construits et démarrés par GitHub Actions ; paquets .deb (serveur et poste), installateur et archive Windows, complément Word et panneau ONLYOFFICE construits localement, empreintes vérifiées ; ExApp 0.1.92 (moteur 5.6.133).",
+ "changements_de_comportement": [
+  "Une préférence tirée des corrections de l'avocat n'est plus appliquée sans son accord ; l'ancien fonctionnement se rétablit dans les réglages.",
+  "Les longues pièces sont relues en arrière-plan après la mise à jour pour la recherche du passage ; l'ancien index sert jusqu'à la fin.",
+  "Un travail demandé dans Produire ou « travail complet » dans la discussion prend plusieurs minutes avec une IA locale ; il se poursuit en arrière-plan.",
+  "Aujourd'hui montre deux éléments à décider, un à relire et un terminé ; le reste est dans « Tout voir »."
+ ],
+ "limites": [
+  "Quatre fois sur dix, le passage attendu n'est pas dans les dix premiers : « pas trouvé » ne veut pas dire « absent du dossier ».",
+  "Une erreur grave reste possible dans près d'un travail sur trois avec la meilleure IA locale mesurée entièrement : tout document reste à relire.",
+  "Aucune comparaison avec un produit du marché n'est annoncée.",
+  "Les sept cartes de Produire et les huit packs pays complétés sont reportés en 5.6.134.",
+  "Traductions non relues par un lecteur du pays.",
+  "Les limites de la 5.6.132 restent valables (VALIDATION-5.6.132.json, rangé dans docs/historique/validations)."
+ ]
+}

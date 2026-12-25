@@ -1,4 +1,5 @@
 """Matter-scoped hybrid retrieval: FTS plus local Ollama embeddings."""
+from array import array
 import json
 import math
 import time
@@ -119,6 +120,40 @@ def cosine(a,b):
     if len(a)!=len(b) or not a:return -1.0
     aa=sum(x*x for x in a);bb=sum(x*x for x in b)
     return sum(x*y for x,y in zip(a,b))/math.sqrt(aa*bb) if aa and bb else -1.0
+
+
+try:
+    produit=math.sumprod   # Python 3.12
+except AttributeError:
+    from operator import mul as _mul
+
+    def produit(a,b):return sum(map(_mul,a,b))
+
+
+def norme(vecteur):
+    """5.6.133 : empreinte de longueur 1 : la ressemblance de deux empreintes devient un simple produit."""
+    v=array('f',vecteur);n=math.sqrt(produit(v,v)) or 1.0
+    return array('f',(x/n for x in v))
+
+
+LUS_MAX=8000   # empreintes gardées en mémoire (32 Mo environ pour 1 024 nombres)
+_LUS={}
+
+
+def lire_vecteur(brut):
+    """5.6.133 : empreinte rangée en texte, lue et normée une seule fois. La clé est le contenu lui-même : une empreinte remplacée n'est jamais
+    servie à la place de la nouvelle."""
+    cle=(hash(brut),len(brut));v=_LUS.get(cle)
+    if v is None:
+        v=norme(json.loads(brut))
+        if len(_LUS)>=LUS_MAX:_LUS.clear()
+        _LUS[cle]=v
+    return v
+
+
+def ressemblance(a,b):
+    """Produit de deux empreintes normées ; -1 si leurs tailles diffèrent (modèles différents)."""
+    return produit(a,b) if len(a)==len(b) and a else -1.0
 
 
 def lexical_terms(terms):

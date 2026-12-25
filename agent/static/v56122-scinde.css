@@ -49,3 +49,6 @@
 .v122-alerte { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding-block: .4rem; border-top: 1px solid var(--ax-line,#ccd6df); }
 .v122-alerte span { flex: 1 1 18rem; overflow-wrap: anywhere; }
 .v122-alerte a { text-decoration: underline; font-weight: 600; }
+/* 5.6.133 (DOC-04) */
+.vs133-revenir { position: fixed; inset-block-end: 1rem; inset-inline: 1rem; z-index: 5; }
+.vs122-document [data-bloc]:focus { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: 2px; }
