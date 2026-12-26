@@ -931,6 +931,8 @@ class Chemins(unittest.TestCase):
     TRANSPORTS['/api/generate'] = TRANSPORTS['/api/generate'] | {'ia_locale56108.py'}
     TRANSPORTS['/api/embed'] = TRANSPORTS['/api/embed'] | {'ia_locale56108.py'}   # même essai pour le modèle d'embeddings (exiger 'embeddings')
     TRANSPORTS['/api/embed'] = TRANSPORTS['/api/embed'] | {'demo56107.py'}
+    # 5.6.134 (J134-25) : ``appeler`` n'est appelé que par model.py, avec un corps déjà contrôlé et figé ; il choisit seulement la lecture du flux
+    TRANSPORTS["'/messages'"] = TRANSPORTS["'/messages'"] | {'ecriture134.py'}
 
     def sources(self):
         for path in self.AGENT.glob('*.py'):

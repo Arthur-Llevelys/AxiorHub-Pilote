@@ -60,6 +60,11 @@ def _mois_complets(debut, fin):
     return n - (K.decaler(debut, n, 'mois') > fin)
 
 
+def _preavis_legal(mois):
+    """Mois de préavis de l'article L. 1234-1 ; avant six mois d'ancienneté, il ne dépend pas de la loi."""
+    return 2 if mois >= 24 else 1 if mois >= 6 else 0
+
+
 def _dates(phrases):
     return {d for x in phrases for d in map(V._date, V._ENTIERE.finditer(x)) if d}      # noqa: SLF001
 
@@ -71,9 +76,11 @@ def indemnite_legale(texte, reference, rupture=None):
     entrees = _dates(x for x in ph if re.search(r"contrat de travail|\bengag[ée]|\bembauch", x, re.I) and not re.search(r"rupture|licenci|notifi", x, re.I))
     lettres = {d for x in V._phrases(texte) if re.search(r'notifi', x, re.I) and re.search(r'licenci', x, re.I) for d in _dates([x])}      # noqa: SLF001
     lettres &= _dates(x for x in ph if re.search(r'recommand|pr[ée]sent[ée]e|re[çc]ue', x, re.I))      # la date d'une absence reprochée, dans la même phrase, n'est pas celle de la rupture
-    durees = {V._LETTRES.get(m.lower()) or int(m) for m in re.findall(r"pr[ée]avis (?:l[ée]gal )?de (un|deux|trois|[123]) mois", '\n'.join([str(texte), str(reference)]), re.I)}      # noqa: SLF001
+    durees = {V._LETTRES.get(m.lower()) or int(m) for m in re.findall(r"pr[ée]avis (?:l[ée]gal )?(?:est )?de (un|deux|trois|[123]) mois", '\n'.join([str(texte), str(reference)]), re.I)}      # noqa: SLF001
     if rupture:                                             # lue dans la lettre de licenciement elle-même, avant tout projet
         lettres, durees = {rupture[0]}, {rupture[1]}
+    if not durees and len(entrees) == 1 and _lu(reference, 'L1234-1'):      # le projet tait la durée : celle de la loi, selon l'ancienneté
+        durees = {_preavis_legal(_mois_complets(min(entrees), d)) for d in lettres if d > min(entrees)} - {0}
     if len(salaires) != 1 or len(entrees) != 1 or not lettres or len(durees) != 1:
         return ''
     salaire, entree = Fraction(salaires.pop(), 100), entrees.pop()
@@ -108,6 +115,13 @@ def oublis(texte, reference):
     if conteste and _lu(reference, 'L1234-9') and not _reclamee(texte):
         calcul = indemnite_legale(texte, reference)
         out.append(('oubli', 'l’indemnité légale de licenciement (articles L. 1234-9 et R. 1234-2 du code du travail)' + (', soit %s' % calcul if calcul else ', montant à calculer'), ''))
+    elif conteste and _lu(reference, 'L1234-9') and not re.search(r'convention collective', texte, re.I):
+        calcul = indemnite_legale(texte, reference)
+        juste = V._centimes(list(V._MONTANT.finditer(calcul.split(' pour une')[0]))[-1]) if calcul else None      # noqa: SLF001
+        if juste and juste not in {V._centimes(m) for m in V._MONTANT.finditer(texte)}:      # noqa: SLF001
+            out.append(('legale', calcul, ''))
+    if conteste and _lu(reference, 'L1235-3') and not re.search(r'L\.?\s?1235-3|dommages|sans cause r[ée]elle[^\n]{0,80}(?:€|euros)', texte, re.I):
+        out.append(('oubli', 'l’indemnité pour licenciement sans cause réelle et sérieuse (article L. 1235-3 du code du travail), entre le minimum et le maximum que son barème donne pour l’ancienneté', ''))
     if conteste and _lu(reference, 'L1234-5') and _PREAVIS.search(texte) and not _CONGES.search(texte):
         out.append(('oubli', 'les congés payés sur préavis, que l’article L. 1234-5 du code du travail ajoute à l’indemnité compensatrice', ''))
     if _lu(reference, 'D441-5') and _FORFAIT.search(texte) and 4000 not in {V._centimes(m) for m in V._MONTANT.finditer(texte)} and 'quarante euros' not in texte.lower() and not V.droits_abandonnes(texte, reference):      # noqa: SLF001
@@ -167,6 +181,40 @@ def _forfaits(pieces, reference):
         ', '.join('la facture %s échue le %s' % (k, K.dire(d)) for k, d in sorted(echues.items())), K.dire(jugement), n, 40 * n)
 
 
+def bareme(reference, annees):
+    """(minimum, maximum) en mois de salaire, lus dans le texte de l'article L. 1235-3 : son tableau, ou la phrase d'un extrait. None s'il n'y est pas."""
+    if not _lu(reference, 'L1235-3'):
+        return None
+    n, nombre = min(annees, 30), r'(\d{1,2}(?:[,.]5)?)'
+    m = (re.search(r'^\s*%d(?: et au-del[àa])?\s*[|\t;]\s*%s\s*[|\t;]\s*%s\s*(?:\||$)' % (n, nombre, nombre), str(reference), re.M)
+         or re.search(r'\b%d ans(?: d.anciennet[ée])? : %s mois minimum, %s mois maximum' % (n, nombre, nombre), str(reference)))
+    bas, haut = [Fraction(x.replace(',', '.')) for x in m.groups()] if m else (0, 0)
+    return (bas, haut) if 0 < bas <= haut <= 20 else None
+
+
+def _effectif(mot):
+    """« 17 », « dix-sept », « quarante » ; 0 pour « les salariés » ou « vos salariés »."""
+    mot = mot.lower()
+    if mot.isdigit():
+        return int(mot)
+    return V._LETTRES.get(mot, 0) or (17 if re.match(r'(?:dix-|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|soixante|quatre-vingt|cent|mille)', mot) else 0)      # noqa: SLF001
+
+
+def _sans_cause(reference, fait, salaire, annees):
+    """Dommages-intérêts du barème, à demander en plus. Le minimum baisse sous onze salariés : sans l'effectif, la ligne le dit."""
+    trouve = bareme(reference, annees)
+    if not trouve:
+        return []
+    dits = {_effectif(x) for x in re.findall(r"(?<![\w-])((?:[a-zà-ÿ]+-)*[a-zà-ÿ]+|\d{1,5})\s+salari[ée]s\b", fait, re.I)} - {0}
+    n = dits.pop() if len(dits) == 1 else 0                  # deux effectifs dans les pièces : on ne tranche pas
+    nom = 'Indemnité pour licenciement sans cause réelle et sérieuse (article L. 1235-3 du code du travail), à demander en plus des autres sommes, %s'
+    dire = lambda titre, mois: '%s : %s € × %s = %s €' % (nom % titre, K.montant(salaire), K.montant(mois), K.montant(salaire * mois))      # noqa: E731
+    haut = dire('maximum pour %d ans d’ancienneté' % annees, trouve[1])
+    if n and n < 11:
+        return [haut]                                       # le minimum réduit a son propre tableau : l'IA le lit dans l'article
+    return [dire('minimum pour %d ans d’ancienneté%s' % (annees, '' if n else ' (plus bas si l’employeur a moins de onze salariés)'), trouve[0]), haut]
+
+
 def _licenciement(pieces, reference):
     """Préavis, congés payés et indemnité légale d'un salarié licencié sans préavis, au minimum légal : une convention collective peut donner plus."""
     faits = [p for p in pieces if not re.match(r'[DC]\d', str(p.get('id') or ''))]
@@ -181,7 +229,7 @@ def _licenciement(pieces, reference):
         return []
     rupture, entree = recues.pop(), entrees.pop()
     anciennete = _mois_complets(entree, rupture)
-    mois = 2 if anciennete >= 24 else 1 if anciennete >= 6 else 0
+    mois = _preavis_legal(anciennete)
     calcul = indemnite_legale(fait, reference, (rupture, mois)) if mois else ''
     if not calcul:
         return []
@@ -192,7 +240,9 @@ def _licenciement(pieces, reference):
         if _lu(reference, 'L1234-5'):
             out.append('Congés payés sur ce préavis (article L. 1234-5 du code du travail), un dixième : %s € / 10 = %s €' % (K.montant(preavis), K.montant(preavis / 10)))
     operation, reste = calcul.split(' pour une ancienneté ', 1)
-    return [*out, 'Indemnité légale de licenciement (articles L. 1234-9 et R. 1234-2 du code du travail), %s, distincte des dommages-intérêts, ancienneté %s : %s' % (si, reste, operation)]
+    out.append('Indemnité légale de licenciement (articles L. 1234-9 et R. 1234-2 du code du travail), %s. Le préavis compte dans l’ancienneté, qui court donc jusqu’au %s et non '
+               'jusqu’à la lettre de licenciement, ancienneté %s : %s' % (si, K.dire(K.decaler(rupture, mois, 'mois')), reste, operation))
+    return out + _sans_cause(reference, fait, Fraction(salaire, 100), anciennete // 12)
 
 
 def dus(pieces, consigne=''):

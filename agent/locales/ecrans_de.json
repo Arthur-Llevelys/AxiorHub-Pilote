@@ -30834,5 +30834,6 @@
 "Une seule IA suffit": "Eine einzige KI genügt",
 "Somme due que le document ne demande pas : %s. Vérifiez si la convention collective ou le contrat donne plus.": "Geschuldeter Betrag, den das Dokument nicht fordert: %s. Prüfen Sie, ob der Tarifvertrag oder der Vertrag mehr gewährt.",
 "Montant laissé en blanc : %s.": "Offen gelassener Betrag: %s.",
-"Donné comme acquis, mais à vérifier : « %s » (%s).": "Als gesichert angegeben, aber zu prüfen: „%s“ (%s)."
+"Donné comme acquis, mais à vérifier : « %s » (%s).": "Als gesichert angegeben, aber zu prüfen: „%s“ (%s).",
+"Indemnité légale de licenciement à recompter : %s.": "Gesetzliche Kündigungsabfindung neu zu berechnen: %s."
 }

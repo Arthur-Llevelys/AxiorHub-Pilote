@@ -121,7 +121,7 @@ def _conversation(banc, s):
     corps = json.loads(req.value.post_data or '{}')
     verifier(corps.get('outils_unsloth') == 'refuse', 'refus non transmis avec la demande : %r' % corps.get('outils_unsloth'))
     _attendre(lambda: _jobs_outils(banc) == ['refuse'], 'demande en file avec le refus')
-    banc.travailler()
+    _attendre(lambda: banc.travailler() or len(banc.moteur118.requetes_chat()) > avant, 'demande prise par la file')      # machine lente : visible avant d'être prête
     reqs = banc.moteur118.requetes_chat()[avant:]
     verifier(reqs and all(r.get('enable_tools') is False for r in reqs), 'le moteur n’a pas reçu « enable_tools: false » : %r' % [r.get('enable_tools') for r in reqs])
     with banc.desk() as d:

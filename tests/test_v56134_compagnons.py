@@ -88,7 +88,7 @@ class Compagnons(unittest.TestCase):
 
     def test_sommes_du_licenciement_calculees_avant_d_ecrire(self):
         dits = C.dus(self.pieces(2))
-        self.assertEqual(['2 100 € × 2 = 4 200 €', '4 200 € / 10 = 420 €', '2 100 € × 6 / 4 + 2 100 € × 4 / 12 / 4 = 3 325 €'], [x.rsplit(' : ', 1)[1] for x in dits])
+        self.assertEqual(['2 100 € × 2 = 4 200 €', '4 200 € / 10 = 420 €', '2 100 € × 6 / 4 + 2 100 € × 4 / 12 / 4 = 3 325 €', '2 100 € × 3 = 6 300 €', '2 100 € × 7 = 14 700 €'], [x.rsplit(' : ', 1)[1] for x in dits])
         self.assertIn('si la faute grave ou lourde est écartée', dits[0])
         self.assertEqual([], C.dus(self.pieces(2, droit=False)))
         self.assertEqual([], C.dus(self.pieces(2, lambda t: t.replace('faute grave', 'motif personnel').replace('Ni préavis ni indemnité.', 'Préavis de deux mois exécuté.'))), 'préavis exécuté')
@@ -97,6 +97,26 @@ class Compagnons(unittest.TestCase):
         self.assertIn('2 100 € × 1 = 2 100 €', dits[0], 'entre six mois et deux ans : un mois')
         self.assertEqual([], T.verifier('Je demande 3 325,00 € d’indemnité légale, 4 200,00 € de préavis et 420,00 € de congés payés.', reference(2), C.dus(self.pieces(2))), 'les sommes calculées ne sont pas dites introuvables')
 
+    def test_bareme_lu_dans_l_article(self):
+        tableau = 'Code du travail, article L1235-3\nAncienneté | minimale | maximale\n1 | 1 | 2\n2 | 3 | 3,5\n6 | 3 | 7\n30 et au-delà | 3 | 20\nmoins de onze salariés :\n6 | 1,5\n'
+        self.assertEqual([(3, 7), (3, 3.5), (3, 20), None, None], [C.bareme(tableau, n) for n in (6, 2, 41, 5, 0)])
+        self.assertIsNone(C.bareme(tableau.replace('L1235-3', 'L1235-2'), 6), 'un autre article')
+        self.assertEqual([17, 17, 7, 40, 17, 0, 0], [C._effectif(x) for x in ('dix-sept', '17', 'sept', '40', 'quarante', 'les', 'vos')])
+        for avant, apres, attendu in (('dix-sept salariés', 'sept salariés', ['maximum']), ('L\'entreprise emploie dix-sept salariés.', '', ['minimum', 'maximum'])):
+            dits = [x for x in C.dus(self.pieces(2, lambda t: t.replace(avant, apres))) if '1235-3' in x]
+            self.assertEqual(attendu, [m for x in dits for m in ('minimum', 'maximum') if m + ' pour' in x], apres)
+        self.assertIn('moins de onze salariés', dits[0], 'effectif inconnu : la ligne le dit')
+
+    def test_indemnite_legale_mal_calculee(self):
+        lettre = LETTRE % (', outre 420,00 € de congés payés sur préavis', 'Dommages-intérêts pour licenciement sans cause réelle et sérieuse', '3. Indemnité légale de licenciement (article L. 1234-9) : %s €.')
+        self.assertEqual(['legale'], [s for s, _ in self.sortes(lettre % '3 237,50', reference(2))], 'ancienneté arrêtée à la lettre de licenciement')
+        self.assertEqual([], self.sortes(lettre % '3 325,00', reference(2)))
+        self.assertEqual([], self.sortes(lettre % '3 900,00' + ' La convention collective donne plus.', reference(2)))
+        self.assertIn('3 325 €', T._dire_constats(C.oublis(lettre % '3 237,50', reference(2)))[0])
+        muette = lettre.replace('Dommages-intérêts pour licenciement sans cause réelle et sérieuse\nArticle L. 1235-3 du code du travail, 6 ans : de 6 300,00 € à 14 700,00 €.', 'Rappel de salaire') % '3 325,00'
+        self.assertEqual(['oubli'], [s for s, _ in self.sortes(muette, reference(2))])
+        self.assertIn('L. 1235-3', self.sortes(muette, reference(2))[0][1])
+
     def test_l_ia_recoit_les_sommes_dues(self):
         vus = []
 
@@ -104,7 +124,13 @@ class Compagnons(unittest.TestCase):
             vus.append(demande)
             return '{"calculs": [], "exigences": []}' if schema else 'Lettre.'
         T.rediger(appeler, 'Rédige la contestation du licenciement.', self.pieces(2), reprise=False, genre='acte')
-        self.assertTrue(any('= 3 325 €' in v and 'Résultats calculés par le programme' in v for v in vus))
+        self.assertTrue(vus and all('= 3 325 €' in v and 'Résultats calculés par le programme' in v for v in vus[:4]), 'dès l’analyse : une somme tenue pour perdue à ce stade n’est plus réclamée ensuite')
+
+    def test_abandon_la_somme_calculee_est_redemandee(self):
+        lettre = 'Déclaration de créance. Total : 6 200,00 €. En conséquence, l’indemnité forfaitaire pour frais de recouvrement prévue par l’article D. 441-5 n’est pas réclamée.'
+        dits = [(s, x) for s, x, _ in R.relire(lettre, self.pieces(1), 'Rédige la déclaration de créance adressée au mandataire judiciaire.') if s in ('abandon', 'oubli')]
+        self.assertEqual(['abandon', 'oubli'], [s for s, _ in dits])
+        self.assertTrue(dits[1][1].endswith('3 × 40 € = 120 €'))
 
     def test_sans_le_texte_ou_hors_sujet_rien_n_est_dit(self):
         lettre = LETTRE % ('', 'Dommages-intérêts', '')

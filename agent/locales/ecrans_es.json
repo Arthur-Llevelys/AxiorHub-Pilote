@@ -30834,5 +30834,6 @@
 "Une seule IA suffit": "Basta con una sola IA",
 "Somme due que le document ne demande pas : %s. Vérifiez si la convention collective ou le contrat donne plus.": "Cantidad debida que el documento no reclama: %s. Compruebe si el convenio colectivo o el contrato concede más.",
 "Montant laissé en blanc : %s.": "Importe dejado en blanco: %s.",
-"Donné comme acquis, mais à vérifier : « %s » (%s).": "Dado por cierto, pero por comprobar: «%s» (%s)."
+"Donné comme acquis, mais à vérifier : « %s » (%s).": "Dado por cierto, pero por comprobar: «%s» (%s).",
+"Indemnité légale de licenciement à recompter : %s.": "Indemnización legal por despido que debe recalcularse: %s."
 }

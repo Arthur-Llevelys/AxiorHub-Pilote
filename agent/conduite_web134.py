@@ -278,8 +278,8 @@ def _discussions(fait):
 
 def _continuees(fait):
     d = fait.get('discussions')
-    if not d:
-        return ''
+    if not d or 'du' not in d:                              # PostgreSQL a répondu, ou n'avait jamais servi : copie complète, pas une reprise
+        return _discussions(fait)
     return (' Vos discussions aussi, telles qu’elles étaient le %s. Celles écrites depuis restent dans PostgreSQL.' % _jour(d['du'])) if d['du'] else ' Vos discussions aussi.'
 
 

@@ -34,7 +34,7 @@ class CtrlK(t109.Base):
 
 class Pdf(t109.Base):
     def lire(self, octets):
-        import pypdf
+        from agent._vendor import pypdf      # la copie du logiciel : le module n'est pas installé partout
         r = pypdf.PdfReader(io.BytesIO(octets))
         return r, ' '.join(' '.join(p.extract_text() for p in r.pages).split())
 

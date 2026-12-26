@@ -436,6 +436,7 @@ _ABANDON = re.compile(r"\b(?:aucune?|ni)\b[^.;\n]{0,60}" + _ACCESSOIRE + r"[^.;\
                       r"|" + _ACCESSOIRE + r"[^;\n]{0,90}\bne\s+(?:sont|seront|peu(?:t|vent))\s+(?:pas\s+|donc\s+)*[êe]tre\s+invoqu[ée]e?s?\b"
                       r"|" + _ACCESSOIRE + r"[^.;\n]{0,90}\bne\s+(?:sont|seront)\s+pas\s+(?:r[ée]clam|demand|sollicit|d[ée]clar)[ée]e?s?\b"
                       r"|\b(?:le cr[ée]ancier|notre cliente?|nous|je)\b[^.;\n]{0,20}\bne\s+(?:peut|pouvons|r[ée]clam\w+|demand\w+)\b[^.;\n]{0,60}" + _ACCESSOIRE, re.I)
+_ABANDON_SEUL = re.compile(_ACCESSOIRE + r"(?:[^.;\n]|\.(?=\s?\d)){0,160}\bn[’']est\s+(?:donc\s+)?pas\s+(?:r[ée]clam|demand|sollicit|d[ée]clar)[ée]e?\b", re.I)
 _ABANDON_VOULU = re.compile(r"\brenonc|sans (?:les |aucune? )?(?:p[ée]nalit|indemnit|int[ée]r[êe]t)|(?:pas|ni|aucune?) (?:de |d[’']|les |des )?(?:p[ée]nalit|indemnit[ée]s? forfaitaire|int[ée]r[êe]ts? de retard)", re.I)
 
 
@@ -444,5 +445,5 @@ def droits_abandonnes(texte, reference):
     n'écarte l'indemnité que si la procédure collective interdit le paiement à l'échéance, or les factures étaient échues avant le jugement."""
     if _ABANDON_VOULU.search(str(reference)):
         return []
-    phrases = re.split(r"(?<=[.;!?])\s+(?=[A-ZÉÈÀ*(])|\n+", str(texte))
-    return list(dict.fromkeys(p.strip(' *()') for p in phrases if len(p) > 40 and _ABANDON.search(p)))[:4]
+    phrases = re.split(r"(?<=[.;!?])(?<!\b[LRD]\.)\s+(?=[A-ZÉÈÀ*(])|\n+", str(texte))
+    return list(dict.fromkeys(p.strip(' *()') for p in phrases if len(p) > 40 and (_ABANDON.search(p) or _ABANDON_SEUL.search(p))))[:4]

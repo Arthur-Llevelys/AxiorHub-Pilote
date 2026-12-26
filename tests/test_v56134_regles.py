@@ -154,6 +154,7 @@ class Regles(unittest.TestCase):
         note = '*(Note : le montant de cette indemnité n’est pas précisé dans les pièces).*'
         self.assertEqual(['*(Note : le montant de cette indemnité n’est pas précisé dans les pièces)'], R.remarques('- L’indemnité forfaitaire de l’article L441-10. ' + note), 'la phrase juste reste')
         self.assertEqual(1, len(R.remarques('*Note : Les congés payés ne peuvent être déterminés à ce stade, faute de communication des documents de fin de contrat.*')))
+        self.assertEqual(1, len(R.remarques('*Note relative à la cohérence des montants : Le taux de TVA n’est pas précisé dans les pièces du dossier.*')))
         self.assertEqual([], R.remarques('Le solde est dû (note : facture n° 12 du 3 mars 2026).'))
         self.assertEqual([], R.remarques('Nous vous demandons d’informer le client final de ce report.\nIl convient de payer notre cliente sous huit jours.'))
 
@@ -162,7 +163,8 @@ class Regles(unittest.TestCase):
         sortes = lambda t, ref='': [x[0] for x in R.relire(t, [{'titre': 'Courriel', 'texte': ref}], consigne) if x[0] == 'abandon']      # noqa: E731
         lues = ('Conformément à l’article L441-10 II, le créancier ne peut invoquer le bénéfice des indemnités forfaitaires pour frais de recouvrement.',
                 'Le jugement emporte interdiction de payer ; aucune pénalité ou indemnité n’est réclamée, sous réserve de la compensation.',
-                '*(Note : le bénéfice des indemnités forfaitaires et des pénalités de retard ne peut être invoqué en raison de la procédure).*')
+                '*(Note : le bénéfice des indemnités forfaitaires et des pénalités de retard ne peut être invoqué en raison de la procédure).*',
+                'En conséquence, l’indemnité forfaitaire pour frais de recouvrement de 40,00 € prévue par l’article D. 441-5 (Pièce D6) n’est pas réclamée.')
         for x in lues:
             self.assertEqual(['abandon'], sortes(x), x)
             self.assertEqual([], sortes(x, 'Je renonce aux pénalités, je veux seulement le principal.'))

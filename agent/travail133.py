@@ -147,6 +147,10 @@ def _resultats(calculs):
     return '\n\nRésultats calculés par le programme (exacts ; reprends-les sans les refaire, et s’ils contredisent les notes, ils l’emportent) :\n- ' + '\n- '.join(calculs) if calculs else ''
 
 
+def _avec(invite, calculs):
+    return (invite[0], invite[1] + _resultats(calculs)) if calculs else invite
+
+
 def _borner(texte):
     return str(texte or '').replace('<<<', '‹‹‹').replace('>>>', '›››')
 
@@ -365,6 +369,7 @@ def _dire_constats(constats):
                'bareme': '« %s » : cette fourchette répare le licenciement sans cause réelle et sérieuse. Nomme-la ainsi ; mets l’indemnité de licenciement sur une autre ligne, avec son montant à calculer.',
                'liste': 'Le total « %s » n’est pas la somme de la liste : %s.', 'double': '« %s » est donné avec deux valeurs : %s. Garde la juste, partout.',
                'oubli': 'Somme oubliée : %s. Demande-la sur sa propre ligne, avec les autres sommes, l’article et le calcul écrits en clair ; refais le total s’il y en a un.',
+               'legale': 'L’indemnité légale de licenciement est mal calculée : le programme trouve %s. L’ancienneté court jusqu’à la fin du préavis, même non exécuté. Écris ce calcul et refais le total.',
                'forfait': 'Montant laissé en blanc : %s. Écris ce montant à la place de « à déterminer », avec l’article ; n’en réclame qu’une par facture vraiment payée en retard.',
                'mot': '« %s » n’est pas un mot français.'}
     return [phrases[s] % tuple((a, b)[:phrases[s].count('%s')]) for s, a, b in constats if s in phrases]
@@ -555,6 +560,10 @@ def rediger(appeler, consigne, pieces, exigences=None, reprise=True, calculs=Non
     ``grille`` : grille des preuves dressée et vérifiée avant la rédaction, puis rendue à part."""
     reference = consigne + '\n' + '\n'.join(p['titre'] + '\n' + p['texte'] for p in pieces)
     analyse, jet, ecartes, juge, avis = '', '', [], controler or appeler, regles(genre)
+    surs = []
+    if calculs is None:                                     # ce que l'IA oublie de demander ou croit perdu : calculé depuis les pièces et le texte de loi, et su dès l'analyse
+        from .compagnons134 import dus
+        surs = dus(pieces, consigne)
     preuves = []
     if grille and controle_ia:
         internes = {p['id'] for p in R.pieces_internes(pieces)}
@@ -567,25 +576,23 @@ def rediger(appeler, consigne, pieces, exigences=None, reprise=True, calculs=Non
 
     def relever(notes):
         nonlocal exigences, calculs
-        releve = (juge if methode == 'reflexion' else appeler)(*invite_releve(consigne, pieces, notes), SCHEMA_RELEVE)
+        releve = (juge if methode == 'reflexion' else appeler)(*_avec(invite_releve(consigne, pieces, notes), surs), SCHEMA_RELEVE)
         exigences = lire_exigences(releve)
         if len(_objet(releve).get('exigences') or []) > MAX_EXIGENCES:
             ecartes.append('exigences')
         if calculs is None:
-            from .compagnons134 import dus
-            surs = dus(pieces, consigne)                    # ce que l'IA oublie de demander ou croit perdu : calculé depuis les pièces et le texte de loi
             calculs = surs + completer_calculs(lire_calculs(releve, reference), notes + '\n' + '\n'.join(x['point'] for x in exigences), reference)
 
     if methode == 'etapes':
         if exigences is None:
-            demande = invite_analyse(consigne, pieces)
+            demande = _avec(invite_analyse(consigne, pieces), surs)
             analyse = _propre(reflechir(*demande) if analyse_reflechie and reflechir else '') or _propre(appeler(*demande, None))
             relever(analyse)
         if exigences or analyse:      # la question seule : ce jet voit large (mesuré : 79 % des critères avec lui, 74 % sans aucune méthode)
-            jet = V.refaire(_propre(ecrire(consigne, pieces)), reference)[0]
+            jet = V.refaire(_propre(ecrire(consigne, pieces, (), surs)), reference)[0]
         brut = ecrire(consigne, pieces, exigences, calculs or [], analyse, jet)
     else:                             # une seule rédaction ; les points attendus sont relevés ensuite, sans avoir vu le projet
-        brut = ecrire(consigne, pieces)
+        brut = ecrire(consigne, pieces, (), surs)
         if exigences is None and controle_ia:
             relever('')
     calculs, exigences = calculs or [], list(exigences or [])

@@ -486,6 +486,12 @@ class Parcours(t48.Base):
         self.assertEqual(P.en_attente(self.d), 0)
         self.assertIn('Pièce pendant la panne', self.ligne(mid)['projets']['pieces']['texte'])
 
+    def test_base_integree_choisie_des_le_premier_jour(self):
+        B.noter_choix(self.d, {'moteur': 'postgresql', 'etat': 'a_regler', 'origine': 'neuve'})      # poste neuf : rien à reprendre, aucune date de copie à dire
+        r = self.api('m56134/conduite/base-continuer', {}, self.cookie)
+        self.assertTrue(r['status'].startswith('200'), r['body'])
+        self.assertEqual(B.choix(self.d)['moteur'], 'sqlite')
+
     def test_reglages_de_la_base(self):
         secret = Path(self.f.c['state_dir']).joinpath(*B.SECRET)
         r = {'hote': 'pg.cabinet.test', 'port': '5432', 'base': 'conduite', 'utilisateur': 'axiorhub', 'mot_de_passe': 'premier-secret'}

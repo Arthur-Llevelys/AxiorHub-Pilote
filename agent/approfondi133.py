@@ -63,6 +63,7 @@ CONSTATS = {'secret': '« %s » ne figure que dans vos notes confidentielles : �
             'notre_delai': 'Cette phrase dit à l’autre partie jusqu’à quand notre client peut agir : « %s ». Retirez-la, sauf raison contraire.',
             'bareme': '« %s » : cette fourchette est celle du licenciement sans cause réelle et sérieuse (article L. 1235-3 du code du travail). L’indemnité de licenciement (article L. 1234-9) est une autre somme, à chiffrer à part.',
             'oubli': 'Somme due que le document ne demande pas : %s. Vérifiez si la convention collective ou le contrat donne plus.',
+            'legale': 'Indemnité légale de licenciement à recompter : %s.',
             'forfait': 'Montant laissé en blanc : %s.',
             'effectif': '« %s » : le minimum est plus bas si l’employeur a moins de onze salariés (article L. 1235-3 du code du travail). Vérifiez l’effectif.',
             'confidence': '« %s » vient seulement de vos notes confidentielles : vérifiez que le client veut l’écrire.',

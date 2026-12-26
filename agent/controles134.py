@@ -223,7 +223,7 @@ _NOTE_JOINTE = re.compile(r"^\W*(?:notes? (?:internes?|confidentielles?|pour (?:
 # « Note : le taux n'étant pas précisé dans les pièces du dossier… » : une remarque du rédacteur à son confrère, laissée dans la lettre
 _SIGNE_INTERNE = (r"(?:pi[èe]ces? (?:du dossier|lues|jointes|fournies)|dans les pi[èe]ces|au dossier|[àa] v[ée]rifier|n[’'](?:est|[ée]tant|a) pas (?:[ée]t[ée] )?(?:pr[ée]cis|communiqu|fourni|connu)"
                   r"|faute de (?:communication|pi[èe]ce|pr[ée]cision|justificatif)|ne peu(?:t|vent) [êe]tre (?:d[ée]termin|calcul|chiffr|arr[êe]t))")
-_REMARQUE = re.compile(r"^[\W_]*(?:note|remarque|n\.?\s?b\.?)\s*:(?=[^\n]*" + _SIGNE_INTERNE + r")[^\n]*$"
+_REMARQUE = re.compile(r"^[\W_]*(?:(?:note|remarque)(?: (?:relative|concernant|sur)\b[^:\n]{0,70})?|n\.?\s?b\.?)\s*:(?=[^\n]*" + _SIGNE_INTERNE + r")[^\n]*$"
                        # la même, entre parenthèses, au bout d'une phrase juste : seule la parenthèse est à retirer
                        r"|[*_]?\((?:note|remarque|n\.?\s?b\.?)\s*:(?=[^()\n]*" + _SIGNE_INTERNE + r")[^()\n]*\)[*_]?"
                        r"|^[^\n]*\b(?:il (?:convient|faut|faudra|conviendra) (?:d[’']|de )(?:informer|pr[ée]venir|avertir|avis)\w*|[àa] (?:signaler|expliquer|rappeler) [àa]u?) (?:le|la|notre|votre)?\s*cliente?\b[^\n]*$", re.I | re.M)
@@ -252,8 +252,10 @@ def relire(texte, pieces=(), consigne=''):
     if pour_un_tiers(consigne) and re.search(r"\blettres?\b|\bcourriers?\b|\bcourriel|mise en demeure", str(consigne)[:600], re.I) and not re.search(r"assignation|conclusions|requ[êe]te", str(consigne)[:600], re.I):
         out += [('notre_delai', x, '') for x in V.delai_revele(externe)]
     if pour_un_tiers(consigne):
-        from .compagnons134 import oublis
-        out += [('abandon', x, '') for x in V.droits_abandonnes(externe, reference)] + oublis(externe, reference)
+        from .compagnons134 import dus, oublis
+        laisses = V.droits_abandonnes(externe, reference)
+        out += [('abandon', x, '') for x in laisses] + oublis(externe, reference)
+        out += [('oubli', x, '') for x in dus(pieces, consigne) if laisses and x.startswith('Indemnité forfaitaire')]      # échéances déjà comparées au jugement
     out += [('condition', x, '') for x in reserves_perdues(texte, pieces)]
     out += [('jour', a, b) for a, b in jours_faux(texte)]
     out += [('duree', a, b) for a, b in durees(texte, annee_probable(reference + ' ' + str(texte)), reference)]

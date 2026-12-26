@@ -30834,5 +30834,6 @@
 "Une seule IA suffit": "A single AI is enough",
 "Somme due que le document ne demande pas : %s. Vérifiez si la convention collective ou le contrat donne plus.": "Amount owed that the document does not claim: %s. Check whether the collective agreement or the contract gives more.",
 "Montant laissé en blanc : %s.": "Amount left blank: %s.",
-"Donné comme acquis, mais à vérifier : « %s » (%s).": "Given as established, but to be checked: “%s” (%s)."
+"Donné comme acquis, mais à vérifier : « %s » (%s).": "Given as established, but to be checked: “%s” (%s).",
+"Indemnité légale de licenciement à recompter : %s.": "Statutory severance pay to be recalculated: %s."
 }
