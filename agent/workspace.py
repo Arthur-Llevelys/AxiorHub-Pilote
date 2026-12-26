@@ -375,8 +375,8 @@ def chat(desk,args,dav,model,box=None,return_result=False):
             sources+=assistant_sources(desk,matter['id'],4)
             index=DocumentIndex(desk.c['state_dir'],desk.c.get('rag'),desk.c.get('ollama'))
             from .recherche5695 import classeur   # 5.6.95 (R01) : service commun (droits, pièces écartées par l'avocat)
-            from .modeles134 import mode as _mode134   # 5.6.134 (J134-10) : travail complet : les passages trouvés sont relus par l'IA locale (sauf mode Rapide)
-            index.classer5695=classeur(desk,modele=None if voice else model,relire=bool(args.get('travail133')) and _mode134(desk)!='rapide')   # 5.6.132 : question reformulée par l'IA locale, jamais à la voix
+            from .reglages134 import plan as _plan134   # 5.6.134 (lot ALRE) : mode de recherche réglé ; « Automatique » : relecture par l'IA locale pour un travail complet seulement
+            index.classer5695=classeur(desk,modele=None if voice else model,relire=False if voice else _plan134(desk,model,bool(args.get('travail133'))))   # 5.6.132 : question reformulée par l'IA locale, jamais à la voix
             fast=index.fast_sources(matter,[question],{**desk.c['documents'],'max_documents_per_mail':12 if args.get('travail133') else 3,'recent5683':acces5683.wants_recent(question)}) if rapide else None   # 5.6.133 : travail complet : plus de pièces
             docs,coverage=fast if fast is not None else index.sources(dav,matter,[question],{**desk.c['documents'],'max_documents_per_mail':3})
             sources+=docs
@@ -391,7 +391,8 @@ def chat(desk,args,dav,model,box=None,return_result=False):
         added=0
         for current in named:
             from .recherche5695 import classeur   # 5.6.95 (R01)
-            index.classer5695=classeur(desk,modele=None if voice else model)
+            from .reglages134 import plan as _plan134
+            index.classer5695=classeur(desk,modele=None if voice else model,relire=False if voice else _plan134(desk,model))
             fast=index.fast_sources(current,[question],{**desk.c['documents'],'max_documents_per_mail':4,'recent5683':acces5683.wants_recent(question)})
             if fast:
                 sources+=[{**s,'matter':current['id']} for s in fast[0]];coverage=fast[1];added+=len(fast[0])

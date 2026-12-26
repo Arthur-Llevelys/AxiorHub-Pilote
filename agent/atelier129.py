@@ -898,9 +898,9 @@ def route_atelier(env, cfg, auth, prefix, method, args, shell):
             return refus()
     from . import monia130 as S
 
-    def page(status, body, tete=""):
+    def page(status, body, tete="", titre=""):
         html = shell(
-            S.TITRE,
+            titre or S.TITRE,
             body,
             prefix,
             auth["csrf"],
@@ -940,6 +940,13 @@ def route_atelier(env, cfg, auth, prefix, method, args, shell):
                 if method == "GET" and args.get("image"):
                     return pages133.image(desk, owner, args)
                 resultat = page(*pages133.page(desk, owner, prefix, auth["csrf"], data if method == "POST" else args, method == "POST"))
+                resultat["headers"] = [("Cache-Control", "no-store, private"), ("Referrer-Policy", "same-origin")]
+                return resultat
+            if (method == "GET" and args.get("vue") == "alre134") or (method == "POST" and data.get("faire") == "alre134"):   # 5.6.134 (ALRE-2)
+                from . import ecran_alre134
+                from .ia_locale56108 import _ecrire_config
+                resultat = page(*ecran_alre134.page(desk, owner, role, prefix, auth["csrf"], data if method == "POST" else args, method == "POST",
+                                               lambda modele: _ecrire_config(desk, env, {"rag.embedding_model": modele})))
                 resultat["headers"] = [("Cache-Control", "no-store, private"), ("Referrer-Policy", "same-origin")]
                 return resultat
             if (method == "GET" and args.get("vue") == "versions133") or (method == "POST" and data.get("faire") == "versions133"):

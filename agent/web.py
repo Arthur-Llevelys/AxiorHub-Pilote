@@ -314,6 +314,7 @@ JOB_LABELS['notes56113_extraire']='Notes : texte d’une pièce jointe'   # 5.6.
 JOB_LABELS['tableau56103_dessin']='Pilote : schéma pour le tableau blanc de la messagerie'   # 5.6.103 (lot T)
 JOB_LABELS['lecteur56106_resume']='Résumé par l’IA des courriels choisis'   # 5.6.106 (lot V)
 JOB_LABELS['precedents56126_index']='Précédents du cabinet (banque de clauses)'   # 5.6.126 (lot PR)
+JOB_LABELS['labo134']='Essai de recherche dans un dossier'   # 5.6.134 (lot ALRE)
 JOB_LABELS['essai_connecteur134']='Essai d’une source juridique avec l’IA'   # 5.6.134 (J134-09)
 JOB_LABELS['banc_note56126']='Banc noté (cas de référence)'   # 5.6.126 (lot BQ)
 JOB_LABELS['revue_nuit56126']='Revue nocturne des dossiers'   # 5.6.126 (lot RN)

@@ -21,14 +21,31 @@ d'absence et les publications que vous avez validées.
 
 ## Le bon passage
 
-Pour un travail complet, l'IA locale relit les passages trouvés et met devant ceux qui répondent vraiment. Sur 53 questions fictives jamais utilisées pour les réglages :
+Pour un travail complet, l'IA locale relit les passages trouvés et met devant ceux qui répondent vraiment. Sur 60 questions fictives écrites après les réglages et posées une seule fois :
 
 | | 5.6.133 | 5.6.134 |
 |---|---:|---:|
-| Bon passage dans les trois premiers | 49 % | 74 % |
-| Bon passage dans les dix premiers | 57 % | 75 % |
+| Bon passage en premier | 27 % | 77 % |
+| Bon passage dans les trois premiers | 38 % | 80 % |
+| Bon passage dans les dix premiers | 58 % | 80 % |
 
-**Un passage sur quatre manque encore.** « Pas trouvé » ne veut jamais dire « absent du dossier ». Comptez une dizaine de secondes de plus.
+**Un passage sur cinq manque encore, et davantage quand la réponse est répartie dans plusieurs pièces.** « Pas trouvé » ne veut jamais dire « absent du dossier ». Pour un travail complet, comptez jusqu'à deux minutes de plus par question avec Gemma 4 26B sur une carte de 16 Go ; moins avec un modèle plus petit.
+
+### Le moteur de recherche : AxiorHub Legal Retrieval Engine (ALRE)
+
+- **Un meilleur modèle de recherche, BGE-M3** (1,2 Go), proposé aux nouvelles installations. Il retrouve bien mieux les pièces en langue étrangère.
+- **Un écran, trois volets** : Paramètres › IA › Intelligence juridique › « Recherche dans les pièces (ALRE) ». Configuration, Index, Diagnostics.
+- **Quatre modes** : Automatique, Rapide, Équilibré, Haute fiabilité. « Automatique » est choisi d’origine : vous n’avez rien à régler. Les paramètres avancés sont repliés.
+- **L’IA qui relit se choisit**, parmi vos modèles locaux. Une IA externe ne relit jamais les passages.
+- **Laboratoire de recherche** : essayez une question sur un dossier, sans rédaction. L’écran montre les passages, leur rang avant et après relecture, les recherches ajoutées,
+  le temps passé et ce qui manque peut-être. Indiquez une pièce attendue : il dit où elle s’est perdue.
+- **Sources juridiques** : un tableau montre, pour chacune, la connexion, la recherche, la source vérifiée et l’usage par l’IA. Un bouton les essaie toutes.
+- **Changer sans risque** : dans le volet « Index », le nouvel index est préparé à côté. Vous comparez les deux
+  sur une question, vous choisissez, vous pouvez revenir. Rien n’est effacé ; vos pièces ne sont jamais modifiées.
+- **L’index se refait** d’un bouton, toujours depuis vos pièces.
+- **L’IA lit d’abord la liste des pièces** et dit lesquelles ouvrir : la règle, l’exception, l’avenant, la preuve.
+- **Plusieurs tours**, dans les modes « Équilibré » et « Haute fiabilité » : l’IA dit ce qui manque, AxiorHub le cherche, trois tours au plus. De même dans vos bases juridiques, sans nom
+  de client. Dans nos mesures sur les pièces, ces tours changent peu le résultat : « Automatique » n’en fait donc qu’un. L’effet dans les bases juridiques n’a pas été mesuré.
 
 ## Conduite des dossiers
 

@@ -547,7 +547,7 @@ class Session:
     def capture(self, chemin):
         """Capture d'écran sans l'identifiant du compte (bloc du compte et champs de connexion masqués)."""
         masques = [self.page.locator(s) for s in ('.cx48-user', '.ws-user', '#cx48-ident', '#cx48-pass')]
-        self.page.screenshot(path=str(chemin), full_page=True, mask=masques)
+        self.page.screenshot(path=str(chemin), full_page=True, mask=masques, mask_color='#8a97a3')   # gris : le magenta d'origine passait pour un défaut d'affichage
 
 
 # ------------------------------------------------------------------------------------------------ parcours (P02)

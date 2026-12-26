@@ -43,6 +43,7 @@ def section_html(desk, prefix, role):
     if role not in ROLES_LECTURE:
         return ''
     from .approfondi133 import fenetre
+    from .ecran_alre134 import menu
     choisi, ici, regle = M.mode(desk), _route(desk, 'assistant'), role == 'administrateur'
     plans = {m: M.plan(ici['modele'], fenetre(ici['cfg']), m) for m in M.MODES}
     p, fige = plans[choisi], '' if regle else ' disabled'
@@ -63,8 +64,8 @@ def section_html(desk, prefix, role):
         corps = '<p class="ax-muted">Ces modes valent pour une IA locale. L’assistant utilise en ce moment %s.</p>' % (
             'un service externe' if ici['modele'] else 'aucune IA') + corps
     return ('<section class="ax-card" id="intelligence134"><h2>Intelligence juridique et performances</h2>'
-            '<p>Pour les travaux complets demandés dans un dossier : actes, notes, chronologies, analyses.</p>%s</section>'
-            '<script defer src="%s/static/v56134-intelligence.js"></script>') % (corps, e(prefix, quote=True))
+            '%s<p>Pour les travaux complets demandés dans un dossier : actes, notes, chronologies, analyses.</p>%s</section>'
+            '<script defer src="%s/static/v56134-intelligence.js"></script><link rel="stylesheet" href="%s/static/v56134-alre.css">') % (menu(prefix, 'Intelligence juridique'), corps, e(prefix, quote=True), e(prefix, quote=True))
 
 
 def regler(desk, role, data):

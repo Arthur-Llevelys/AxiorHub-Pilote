@@ -212,7 +212,113 @@ def p134a_conduite(banc, s):   # noqa: C901
     s.propre('Conduite des dossiers')
 
 
+def p134r_recherche(banc, s):
+    """Index de recherche : un autre modèle est préparé à côté, comparé, choisi, puis l'ancien revient ; faux Ollama de bouclage."""
+    for d in (str(TESTS), str(TESTS.parent)):
+        if d not in sys.path:
+            sys.path.insert(0, d)
+    from faux_ollama56108 import FauxOllama, modele
+    import json
+    from agent import index134 as X, labo134 as L, reglages134 as R
+    from agent.index import DocumentIndex
+    from parcours_delai import facteur
+    from parcours_p108l import _configurer
+    from parcours_p120r import CONTRASTES
+    p, sortie, attente = s.page, Path(banc.sortie), 30000 * facteur()
+    faux = FauxOllama([modele('qwen3:8b', 8.2, 5.2), modele('qwen3-embedding:0.6b', 0.6, 0.64, ('embedding',), famille='qwen3'),
+                       modele('bge-m3:latest', 0.57, 1.2, ('embedding',), famille='bert')])
+    try:
+        _configurer(banc, faux)
+
+        def desk(faire):
+            with banc.desk() as d:
+                return faire(d)
+
+        def ecrire(d):
+            i = DocumentIndex(d.c['state_dir'], d.c.get('rag'), d.c.get('ollama'))
+            try:
+                for nom, texte in (('Bail.pdf', '[Page 1]\nLe loyer annuel est de 24 000 euros.'), ('Avenant.pdf', '[Page 1]\nLe loyer est porté à 26 000 euros.')):
+                    i.put_source({'id': 'DOS-001', 'path': '/Dossiers/DOS-001', 'name': 'Demo'}, '/Dossiers/DOS-001/' + nom, texte, 'e1', 'Wed, 15 Jul 2026 08:00:00 GMT', 'document', {})
+                i.db.commit()
+                for (mid,) in i.db.execute('SELECT DISTINCT matter FROM knowledge_chunks').fetchall():
+                    while i.ensure_embeddings(mid)['pending']:
+                        pass
+            finally:
+                i.db.close()
+
+        def contraste(nom):
+            r = p.evaluate(CONTRASTES, [4.5, '.ac129 *'])
+            verifier(r['nombre'] and not r['faibles'], 'P134r : contraste, %s : %s' % (nom, r['faibles'][:5]))
+        desk(ecrire)
+        p.set_viewport_size({'width': 1280, 'height': 900})
+        s.connecter()
+        url = '/modele-cabinet?vue=alre134'
+        s.aller(url)
+        verifier('AxiorHub Legal Retrieval Engine (ALRE)' in p.text_content('.ac129'), 'P134r : nom du moteur absent')
+        verifier(p.is_checked('.ac129 input[value=auto]') and not p.is_visible('.ac129 select[name=tours]'), 'P134r : « Automatique » choisi et paramètres avancés repliés attendus')
+        contraste('départ')
+        s.capture(sortie / 'P134r-depart.png')
+        p.check('.ac129 input[value=fiable]')
+        p.click('.ac129 summary:has-text("Paramètres avancés")')
+        p.select_option('.ac129 select[name=tours]', '2')
+        p.click('.ac129 button:text-is("Enregistrer")')
+        p.wait_for_selector('.ac129 [role=status]:has-text("Réglages enregistrés")', timeout=attente)
+        verifier(p.is_checked('.ac129 input[value=fiable]') and desk(lambda d: R.lire(d)['tours']) == 2, 'P134r : réglages non gardés')
+        s.aller(url + '&onglet=diagnostics')
+        p.select_option('.ac129 select[name=affaire]', 'DOS-001')
+        p.fill('.ac129 input[name=question]', 'Quel est le loyer actuel ?')
+        p.fill('.ac129 input[name=attendue]', 'avenant')
+        p.click('.ac129 button:text-is("Tester la recherche")')
+        p.wait_for_selector('#labo134[data-labo134=attente]', timeout=attente)
+
+        def travailler(d):
+            j = d.db.execute("SELECT id,args FROM jobs WHERE kind='labo134' ORDER BY id DESC LIMIT 1").fetchone()
+            d.db.execute("UPDATE jobs SET status='done',result=? WHERE id=?", (json.dumps(L.job(d, json.loads(j[1]))), j[0]))
+            d.db.commit()
+        desk(travailler)
+        p.wait_for_selector('#labo134 .passages134 li', timeout=attente)      # la page se met à jour seule
+        labo = p.text_content('#labo134')
+        verifier('Avenant.pdf' in labo and 'Trouvée. Rang' in labo and 'Total' in labo, 'P134r : essai incomplet : ' + labo[:600])
+        contraste('diagnostics')
+        s.capture(sortie / 'P134r-diagnostics.png')
+        s.aller(url)
+        p.select_option('.ac129 select[name=modele]', 'bge-m3:latest')
+        p.click('.ac129 button:has-text("Préparer un nouvel index")')
+        p.wait_for_selector('.ac129 h2:has-text("Nouvel index")', timeout=attente)
+        verifier(desk(lambda d: X.actif(d.c)) == 'qwen3-embedding:0.6b', 'P134r : l’index en service a changé avant le choix')
+        for _ in range(20):
+            if not (desk(lambda d: X.avancer(d, {'id': 'DOS-001'})) or {}).get('reste'):
+                break
+        s.aller(url + '&onglet=index')
+        p.wait_for_selector('.ac129 button:has-text("Utiliser le nouvel index")', timeout=attente)
+        p.select_option('.ac129 select[name=affaire]', 'DOS-001')
+        p.fill('.ac129 input[name=question]', 'Quel est le loyer actuel ?')
+        p.click('.ac129 button:text-is("Comparer")')
+        p.wait_for_selector('.ac129 ol li', timeout=attente)
+        verifier(p.locator('.ac129 ol').count() == 2 and 'Avenant.pdf' in p.text_content('.ac129'), 'P134r : deux listes attendues')
+        contraste('comparaison')
+        s.capture(sortie / 'P134r-comparer.png')
+        p.click('.ac129 button:has-text("Utiliser le nouvel index")')
+        p.wait_for_selector('.ac129 button:has-text("Revenir à l’index précédent")', timeout=attente)
+        verifier(desk(lambda d: X.actif(d.c)) == 'bge-m3:latest', 'P134r : nouvel index non retenu')
+        p.click('.ac129 button:has-text("Revenir à l’index précédent")')
+        p.wait_for_selector('.ac129 [role=status]:has-text("de nouveau en service")', timeout=attente)
+        verifier(desk(lambda d: X.actif(d.c)) == 'qwen3-embedding:0.6b', 'P134r : retour impossible')
+        _sombre(banc, s, 'P134r-sombre.png')
+        p.set_viewport_size({'width': 380, 'height': 820})
+        s.aller(url)
+        verifier(p.evaluate(SANS_DEFILEMENT), 'P134r : défilement horizontal (380 px)')
+        s.capture(sortie / 'P134r-380.png')
+        s.aller(url + '&onglet=diagnostics')
+        verifier(p.evaluate(SANS_DEFILEMENT), 'P134r : défilement horizontal, Diagnostics (380 px)')
+        s.capture(sortie / 'P134r-380-diagnostics.png')
+        s.propre('Recherche dans les pièces')
+    finally:
+        faux.arreter()
+
+
 PARCOURS = (('P134i', 'Paramètres › IA › Intelligence juridique et performances : quatre modes, IA de contrôle en option (1 280 et 380 px, sombre)', p134i_modes),
             ('P134c', 'Produire › sept cartes : trame du droit du dossier (France, Allemagne), refus expliqué (États-Unis) (1 280 et 380 px, sombre)', p134c_cartes),
             ('P134s', 'Paramètres › Recherche juridique : vrai niveau d’une source, essai réussi puis clé refusée (services simulés, 1 280 et 380 px)', p134s_sources),
-            ('P134a', 'Conduite des dossiers : choix de la base, plan d’un impayé, montants, validation, voie (1 280 et 380 px, sombre)', p134a_conduite))
+            ('P134a', 'Conduite des dossiers : choix de la base, plan d’un impayé, montants, validation, voie (1 280 et 380 px, sombre)', p134a_conduite),
+            ('P134r', 'Recherche dans les pièces : quatre modes, laboratoire, nouvel index préparé à côté, comparé, choisi, puis retour (faux Ollama, 1 280 et 380 px, sombre)', p134r_recherche))

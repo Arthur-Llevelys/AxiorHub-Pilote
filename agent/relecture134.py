@@ -1,6 +1,6 @@
 """5.6.134 (J134-10) : l'IA locale relit les passages trouvés et met devant ceux qui répondent vraiment à la question.
 
-Mesuré sur 53 questions fictives jamais réglées : bon passage parmi les trois premiers 26 fois avant, 39 après (docs/MESURE-RECHERCHE-5.6.134.md).
+Mesuré une seule fois sur 60 questions fictives neuves : bon passage parmi les trois premiers 28 fois avant, 39 après (docs/MESURE-RECHERCHE-5.6.134.md).
 L'IA reçoit la question et ces passages, numérotés ; elle rend des numéros, jamais un texte : elle ne peut donc rien inventer ici.
 Panne, réponse illisible ou moteur occupé : l'ordre de la recherche est rendu tel quel. Rien n'est écrit, rien ne quitte le cabinet."""
 import json
@@ -33,14 +33,54 @@ def invite(question, passages):
     return [{'role': 'system', 'content': SYSTEME}, {'role': 'user', 'content': CONSIGNE % (' '.join(str(question).split())[:2000], corps)}]
 
 
+CHERCHER_ENCORE = """
+
+Dis aussi ce qui manque encore pour une réponse complète et sûre, dans « manque » : la clause de départ, l’avenant, l’exception ou le plafond qui la modifie, la pièce qui prouve
+le fait, ou ce que soutient l’adversaire. Pour chaque élément qu’aucun passage ne donne, une phrase courte telle qu’elle serait écrite dans la pièce, avec son vocabulaire,
+sans nom, ni date, ni montant inventé. Deux au plus. Rien ne manque : liste vide."""
+SCHEMA_MANQUE = {'type': 'object', 'additionalProperties': False, 'required': ['numeros', 'manque'],
+                 'properties': {**SCHEMA['properties'], 'manque': {'type': 'array', 'maxItems': 2, 'items': {'type': 'string'}}}}
+
+
+def manques(reponse):
+    """Phrases à chercher encore, ou [] : elles servent seulement à chercher, jamais à répondre."""
+    try:
+        dits = json.loads(reponse).get('manque') or []
+    except (ValueError, TypeError, AttributeError):
+        return []
+    return [' '.join(x.split())[:300] for x in dits if isinstance(x, str) and len(x.split()) >= 3][:2]
+
+
+def choisis(reponse, nombre):
+    try:
+        return list(dict.fromkeys(n - 1 for n in json.loads(reponse).get('numeros') or [] if isinstance(n, int) and 1 <= n <= nombre))
+    except (ValueError, TypeError, AttributeError):
+        return []
+
+
 def ordre(reponse, nombre):
     """Rangs (0…) dans l'ordre voulu par l'IA, puis les autres dans leur ordre d'origine."""
-    try:
-        dits = json.loads(reponse).get('numeros') or []
-    except (ValueError, TypeError, AttributeError):
-        dits = []
-    tete = list(dict.fromkeys(n - 1 for n in dits if isinstance(n, int) and 1 <= n <= nombre))
+    tete = choisis(reponse, nombre)
     return tete + [i for i in range(nombre) if i not in tete]
+
+
+def lire(modele, question, passages, encore=False):
+    """(rangs choisis par l'IA, phrases à chercher encore, réponse reçue ?). Fenêtre trop petite : les premiers passages seulement, plutôt qu'aucune relecture."""
+    n = min(LUS, len(passages))
+    while True:
+        messages = invite(question, passages[:n])
+        if encore:
+            messages[1]['content'] += CHERCHER_ENCORE
+        try:
+            reponse = modele.complete(messages, temperature=0, max_tokens=400 if encore else 200, json_schema=SCHEMA_MANQUE if encore else SCHEMA)
+            return choisis(reponse, n), manques(reponse) if encore else [], True
+        except Stop as ex:
+            from .references56108 import controle
+            if controle(ex):          # pause, annulation, budget : l'arrêt demandé remonte
+                raise
+            if str(ex).split(':')[0] != 'contexte_ia_insuffisant' or n // 2 < RENDUS:
+                return [], [], False
+            n //= 2
 
 
 def relire(modele, question, passages):
@@ -48,15 +88,5 @@ def relire(modele, question, passages):
     passages = list(passages)
     if modele is None or len(passages) < 2:
         return list(range(len(passages)))
-    n = min(LUS, len(passages))
-    while True:
-        try:
-            reponse = modele.complete(invite(question, passages[:n]), temperature=0, max_tokens=200, json_schema=SCHEMA)
-            return ordre(reponse, n) + list(range(n, len(passages)))
-        except Stop as ex:
-            from .references56108 import controle
-            if controle(ex):          # pause, annulation, budget : l'arrêt demandé remonte
-                raise
-            if str(ex).split(':')[0] != 'contexte_ia_insuffisant' or n // 2 < RENDUS:
-                return list(range(len(passages)))
-            n //= 2                   # petite fenêtre de lecture : les premiers passages seulement, plutôt qu'aucune relecture
+    tete = lire(modele, question, passages)[0]
+    return tete + [i for i in range(len(passages)) if i not in tete]

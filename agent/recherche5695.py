@@ -327,7 +327,7 @@ def _candidats(desk, index, mid, question, kinds=None, recent=False, reclasseur=
 
 
 def chercher(desk, matter, question, limite=10, acteur=None, role=None, index=None, reclasseur=None, memoire=True, kinds=None, recent=False, mode=None,
-             min_relative=None, modele=None, pieces=None):
+             min_relative=None, modele=None, pieces=None, relire=False):
     """(passages, état) ; ``reclasseur`` : None (par défaut, recherche actuelle) ou fonction locale (question, textes) -> scores (mesure, essais).
     Un dossier masqué rend ([], {'refus': 'dossier_reserve'}) : ni passage ni compte.
     5.6.119 (lot C, C1) : ``min_relative`` (seuil de proximité, ``citations56119.proximite``) : None = aucun seuil (appels historiques) ; sinon
@@ -342,7 +342,7 @@ def chercher(desk, matter, question, limite=10, acteur=None, role=None, index=No
         return [], {'refus': 'dossier_reserve'}
     index, ferme = _index(desk, index)
     try:
-        gardes, etat = _reunis(desk, index, mid, question, modele, kinds, recent, reclasseur, CANDIDATS, mode, acteur, role, pieces)
+        gardes, etat = _reunis(desk, index, mid, question, modele, kinds, recent, reclasseur, CANDIDATS, mode, acteur, role, pieces, relire)
         mots = _mots(question)
         sortie = []
         if memoire:
@@ -387,21 +387,45 @@ def chercher(desk, matter, question, limite=10, acteur=None, role=None, index=No
 
 def _reunis(desk, index, mid, question, modele, kinds, recent, reclasseur, limite, mode, acteur, role, pieces=None, relire=False):
     """5.6.133 (RAG-04) : un seul chemin pour la recherche affichée et pour les réponses. Pièces classées comme avant ; question reformulée par
-    l'IA locale quand un modèle est donné ; puis relecture des longues pièces par petites fenêtres (``passages133``)."""
+    l'IA locale quand un modèle est donné ; puis relecture des longues pièces par petites fenêtres (``passages133``).
+    5.6.134 (lot ALRE) : ``relire`` : plan de ``reglages134.plan`` (ou True : celui d'un travail complet). ``plan['trace']`` : un dictionnaire à remplir,
+    pour montrer dans « Diagnostics » ce que chaque étape a fait."""
     from .passages133 import approfondir
     from .reformule132 import reunir, variantes
-    autres = variantes(modele, question) if modele is not None and not recent else []
+    from .reglages134 import TRAVAIL
+    plan = relire if isinstance(relire, dict) else dict(TRAVAIL, lecteur=modele) if relire else {'relire': False}
+    trace, debut = plan.get('trace'), time.monotonic()
+    autres = variantes(modele, question) if modele is not None and not recent and plan.get('reformuler', True) else []
     nombre = max(CANDIDATS, limite) if reclasseur is not None or autres else limite   # sans reclasseur : exactement le classement actuel
     gardes, etat = _candidats(desk, index, mid, question, kinds, recent, reclasseur, nombre, mode=mode, acteur=acteur, role=role, pieces=pieces)
     if autres:
         gardes = reunir(gardes, [_candidats(desk, index, mid, v, kinds, recent, None, nombre, acteur=acteur, role=role, pieces=pieces)[0] for v in autres])
     gardes = approfondir(index, mid, gardes, question, autres)
-    if relire and modele is not None and not recent:   # 5.6.134 (J134-10) : l'IA locale met devant les passages qui répondent
-        from .relecture134 import relire as _relire134
-        rangs = _relire134(modele, question, [(str(l[2]).rsplit('/', 1)[-1], _meta132(l[8]).get('page'), l[7] if p == 'fenetre' else _extrait(l[7], _mots(question))) for l, _, p in gardes])
-        notes = [n for _, n, _ in gardes]
-        gardes = [(gardes[i][0], notes[k], gardes[i][2]) for k, i in enumerate(rangs)]
-        etat['relecture134'] = rangs != list(range(len(rangs)))
+    if trace is not None:
+        from .alre134 import cle
+        trace.update(reformulations=list(autres), avant=[cle(g) for g in gardes], recherche_s=round(time.monotonic() - debut, 1))
+    lecteur = plan.get('lecteur')
+    if plan['relire'] and lecteur is not None and not recent:   # 5.6.134 (lot ALRE) : l'IA locale relit, dit ce qui manque, et AxiorHub le cherche
+        from .alre134 import conduire
+
+        def chercher(phrase):
+            trouves = _candidats(desk, index, mid, phrase, kinds, False, None, limite, acteur=acteur, role=role, pieces=pieces)[0]
+            return approfondir(index, mid, trouves, phrase)
+        mots = _mots(question)
+        montrer = lambda g: (str(g[0][2]).rsplit('/', 1)[-1], _meta132(g[0][8]).get('page'), g[0][7] if g[2] == 'fenetre' else _extrait(g[0][7], mots))   # noqa: E731
+        if plan['liste'] and kinds is None and pieces is None:   # 5.6.134 (ALRE-3) : règle, exception, avenant, preuve : l'IA lit la liste des pièces et dit lesquelles ouvrir
+            from .pieces134 import reunir as reunir_pieces
+            debut = time.monotonic()
+            gardes, elements = reunir_pieces(index, mid, lecteur, question, gardes, pieces_ecartees(desk, mid))
+            if trace is not None:
+                trace.update(elements=elements, liste_s=round(time.monotonic() - debut, 1))
+        notes = sorted((n for _, n, _ in gardes), reverse=True)
+        debut = time.monotonic()
+        classes, bilan = conduire(lecteur, question, gardes, chercher, montrer, tours=plan['tours'], lus=plan.get('lus'))
+        if trace is not None:
+            trace.update(bilan=bilan, relecture_s=round(time.monotonic() - debut, 1))
+        gardes = [(g[0], notes[min(k, len(notes) - 1)], g[2]) for k, g in enumerate(classes)]
+        etat['alre134'] = bilan
     return gardes, etat
 
 

@@ -187,6 +187,7 @@ STATIC.update({'/static/v56121-preferences.js': 'text/javascript', '/static/v561
 STATIC.update({'/static/v56121-modeles-cadre.js': 'text/javascript', '/static/v56121-modeles-cadre.css': 'text/css'})   # 5.6.121 (lot MC) : « Importer vos modèles » (modèles du cabinet comme cadre de l'IA)
 STATIC.update({'/static/v56121-cadrage.js': 'text/javascript', '/static/v56121-cadrage.css': 'text/css'})   # 5.6.121 (lot CJ) : « Cadrage de l’IA (avancé) »
 STATIC.update({'/static/v56134-intelligence.js': 'text/javascript'})   # 5.6.134 (J134-14) : Intelligence juridique et performances
+STATIC.update({'/static/v56134-alre.css': 'text/css', '/static/v56134-alre.js': 'text/javascript'})   # 5.6.134 (lot ALRE) : « Recherche dans les pièces »
 STATIC.update({'/static/v56134-conduite.css': 'text/css'})   # 5.6.134 (lot AZ) : page « Conduite des dossiers »
 STATIC.update({'/static/v56121-osint.js': 'text/javascript', '/static/v56121-osint.css': 'text/css'})   # 5.6.121 (lot OS) : page « Recherches ouvertes »
 STATIC.update({'/static/v56121-rgpd.css': 'text/css', '/static/v56121-vieprivee.js': 'text/javascript'})   # 5.6.121 (lots RG et QL) : registre RGPD du dossier, demandes des personnes ; recherche dans la copie de la source « vie privée au Canada »

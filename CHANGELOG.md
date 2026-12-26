@@ -10,6 +10,11 @@ reprises ici ; seules les grandes étapes le sont.
 - Droit (agent/recherche134, lecture134, niveaux134) : textes lus en entier à la date utile, décision contraire cherchée, niveau réel de chaque connecteur.
 - Recherche (agent/relecture134, passages133) : passages relus par l'IA locale, longues pièces et pièces courtes alternées au-delà des dix premières places.
   Essayé et retiré, faute de gain : question traduite dans la langue des pièces. Mesure : docs/MESURE-RECHERCHE-5.6.134.md, scripts/mesure-recherche134.py.
+- Moteur de recherche ALRE (agent/alre134, index134, pieces134) : modèle d'empreintes bge-m3 conseillé aux nouvelles installations ; nouvel index préparé à côté, comparé, choisi, retour
+  possible ; liste des pièces lue par l'IA pour réunir règle, exception et avenant ; recherche en plusieurs tours, trois au plus, dans les modes « Équilibré » et
+  « Haute fiabilité », de même dans les bases juridiques (agent/recherche134).
+- Écran « Recherche dans les pièces » (agent/ecran_alre134, reglages134, labo134) : volets Configuration, Index, Diagnostics ; quatre modes ; choix de l'IA locale qui relit ; paramètres avancés
+  repliés ; laboratoire de recherche en tâche de fond ; essai de toutes les sources juridiques. Une IA externe ne relit jamais les passages.
 - Conduite des dossiers (agent/az134, execution134, producteurs134, file134, passerelle134, conduite_web134) : plan, file « À décider », impayé commercial.
 - Base de la conduite (agent/base134, migration134) : PostgreSQL ou base intégrée, passage et retour sous verrou, aucune écriture perdue pendant le changement.
 - Sept cartes Produire pour dix droits (agent/cartes134, cartes134_textes, cartes134_droits). Traductions EN, DE, ES, FI.

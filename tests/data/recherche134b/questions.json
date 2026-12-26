@@ -1,0 +1,1813 @@
+{
+ "version": 1,
+ "avertissement": "Questions fictives écrites à la main pour scripts/jeu_essai134b.py, réservées à un jugement unique ; ne jamais les modifier d'après les résultats d'une recherche.",
+ "questions": [
+  {
+   "id": "P0101",
+   "dossier": "DOS-P01",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "contrat",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "nos adversaires soutiennent que nous avions été prévenus du problème : la convention tranche-t-elle l'effet de cette information préalable ?",
+   "attendus": [
+    "/Dossiers/DOS-P01/Acte/Convention de garantie d'actif et de passif.pdf"
+   ],
+   "passage": "La connaissance qu'aurait eue l'acquéreur d'un fait avant la signature n'écarte pas la garantie.",
+   "page": 10
+  },
+  {
+   "id": "P0102",
+   "dossier": "DOS-P01",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "contrat",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "faut-il défalquer l'avantage fiscal dont la cible a profité quand on chiffre le préjudice à garantir ?",
+   "attendus": [
+    "/Dossiers/DOS-P01/Acte/Convention de garantie d'actif et de passif.pdf"
+   ],
+   "passage": "L'économie d'impôt procurée par la charge vient en déduction de la somme réclamée.",
+   "page": 16
+  },
+  {
+   "id": "P0103",
+   "dossier": "DOS-P01",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "contrat",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "existe-t-il une franchise ou un montant plancher en dessous duquel les cédants ne répondent pas ?",
+   "attendus": [
+    "/Dossiers/DOS-P01/Acte/Convention de garantie d'actif et de passif.pdf"
+   ],
+   "passage": "Rien n'est dû tant que le cumul des réclamations n'atteint pas 60 000 euros ; ce seuil franchi, l'indemnisation part du premier euro.",
+   "page": 27,
+   "interdits": [
+    "/Dossiers/DOS-P01/Acte/Projet de contrat de juillet 2022 non signé.docx"
+   ]
+  },
+  {
+   "id": "P0104",
+   "dossier": "DOS-P01",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "contrat",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "quels actes de gestion étaient bloqués entre le signing et le closing ?",
+   "attendus": [
+    "/Dossiers/DOS-P01/Acte/Contrat de cession d'actions du 22 septembre 2022.pdf"
+   ],
+   "passage": "Jusqu'au transfert, les vendeurs s'abstiennent de recruter un cadre ou de souscrire un emprunt sans l'accord préalable de l'acheteur.",
+   "page": 26
+  },
+  {
+   "id": "P0105",
+   "dossier": "DOS-P01",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "contrat",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "la cible a-t-elle une sécurité locative suffisante sur son site de production ?",
+   "attendus": [
+    "/Dossiers/DOS-P01/Acte/Contrat de cession d'actions du 22 septembre 2022.pdf"
+   ],
+   "passage": "Le bail de l'atelier de Malvaucourt prend fin le 30 juin 2026 et ne comporte aucune option de renouvellement.",
+   "page": 69
+  },
+  {
+   "id": "P0106",
+   "dossier": "DOS-P01",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "contrat",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "dans quelles conditions l'ancien dirigeant devait-il assurer la transition, et pour quelle rémunération ?",
+   "attendus": [
+    "/Dossiers/DOS-P01/Acte/Contrat de cession d'actions du 22 septembre 2022.pdf"
+   ],
+   "passage": "M. GRANDVERNEIX épaule la nouvelle direction pendant neuf mois, deux jours par semaine, moyennant 4 800 euros par mois.",
+   "page": 45
+  },
+  {
+   "id": "P0107",
+   "dossier": "DOS-P01",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "expertise",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "à combien l'audit chiffrait-il le risque social lié aux temps de déplacement du personnel de maintenance ?",
+   "attendus": [
+    "/Dossiers/DOS-P01/Audit/Rapport d'audit d'acquisition Volcambre.pdf"
+   ],
+   "passage": "Les heures de trajet des techniciens itinérants ne sont pas payées, ce qui expose la société à un rappel évalué à 145 000 euros.",
+   "page": 33
+  },
+  {
+   "id": "P0108",
+   "dossier": "DOS-P01",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "expertise",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "la cible détient-elle vraiment la propriété intellectuelle de ses programmes ?",
+   "attendus": [
+    "/Dossiers/DOS-P01/Audit/Rapport d'audit d'acquisition Volcambre.pdf"
+   ],
+   "passage": "Le logiciel des bornes de pesée a été écrit par un prestataire indépendant qui n'a jamais cédé ses droits.",
+   "page": 70
+  },
+  {
+   "id": "P0109",
+   "dossier": "DOS-P01",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "expertise",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "la plus-value de cession d'une immobilisation a-t-elle été neutralisée pour l'earn-out ?",
+   "attendus": [
+    "/Dossiers/DOS-P01/Expertise/Rapport Osmonval sur le complément de prix.pdf"
+   ],
+   "passage": "La vente du tour numérique a dégagé un gain de 53 000 euros, que nous avons laissé hors du calcul.",
+   "page": 36
+  },
+  {
+   "id": "P0110",
+   "dossier": "DOS-P01",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "expertise",
+   "langue": "fi",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "la filiale étrangère a-t-elle consenti des engagements hors bilan qu'on nous aurait dissimulés ?",
+   "attendus": [
+    "/Dossiers/DOS-P01/Filiale finlandaise/Tilintarkastusraportti Punnuskoski Oy 2023.pdf"
+   ],
+   "passage": "Yhtiö on antanut 320 000 euron takauksen sisaryhtiönsä vuokravelasta, eikä sitä ole mainittu liitetiedoissa.",
+   "page": 6
+  },
+  {
+   "id": "P0111",
+   "dossier": "DOS-P01",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "expertise",
+   "langue": "fi",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "engagement de retraite non provisionné au bénéfice d'un ex-dirigeant de la filiale",
+   "attendus": [
+    "/Dossiers/DOS-P01/Filiale finlandaise/Tilintarkastusraportti Punnuskoski Oy 2023.pdf"
+   ],
+   "passage": "Entisen toimitusjohtajan eläkelupauksesta puuttuu varaus, jonka määrä on arviolta 96 000 euroa.",
+   "page": 20
+  },
+  {
+   "id": "P0112",
+   "dossier": "DOS-P01",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "expertise",
+   "langue": "fi",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "y a-t-il un arriéré de TVA à régulariser chez la société finlandaise ?",
+   "attendus": [
+    "/Dossiers/DOS-P01/Filiale finlandaise/Tilintarkastusraportti Punnuskoski Oy 2023.pdf"
+   ],
+   "passage": "Arvonlisävero kolmelta kuukaudelta, yhteensä 41 700 euroa, on jäänyt ilmoittamatta.",
+   "page": 34
+  },
+  {
+   "id": "P0113",
+   "dossier": "DOS-P01",
+   "genre": "courte",
+   "moitie": "jugement",
+   "nature_cas": "lettre",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "jusqu'à quand pouvait-on appeler la garantie autonome émise par la banque des vendeurs ?",
+   "attendus": [
+    "/Dossiers/DOS-P01/Banque/Garantie à première demande du 14 décembre 2022.pdf"
+   ],
+   "passage": "Notre engagement s'éteint le 14 décembre 2024 à minuit, même si l'original ne nous est pas rendu.",
+   "page": 1
+  },
+  {
+   "id": "P0114",
+   "dossier": "DOS-P01",
+   "genre": "courte",
+   "moitie": "jugement",
+   "nature_cas": "facture",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "coût de l'enlèvement des sols contaminés",
+   "attendus": [
+    "/Dossiers/DOS-P01/Environnement/Devis de dépollution du terrain.pdf"
+   ],
+   "passage": "Creusement et évacuation de 900 tonnes de terres : 386 000 euros hors taxes.",
+   "page": 1
+  },
+  {
+   "id": "P0115",
+   "dossier": "DOS-P01",
+   "genre": "courte",
+   "moitie": "jugement",
+   "nature_cas": "contrat",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "à quelle date le tiers dépositaire devait-il se libérer au profit des cédants ?",
+   "attendus": [
+    "/Dossiers/DOS-P01/Banque/Convention de séquestre.pdf"
+   ],
+   "passage": "Si aucune opposition motivée ne lui est parvenue le 14 juin 2024, il verse les fonds aux vendeurs.",
+   "page": 1
+  },
+  {
+   "id": "P0116",
+   "dossier": "DOS-P01",
+   "genre": "plusieurs",
+   "moitie": "jugement",
+   "nature_cas": "plusieurs_passages",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "avons-nous perdu nos droits pour avoir signalé trop tard le redressement fiscal ?",
+   "attendus": [
+    "/Dossiers/DOS-P01/Acte/Convention de garantie d'actif et de passif.pdf"
+   ],
+   "passage": "Toute réclamation est notifiée aux garants par lettre recommandée dans les quarante jours ouvrés de la découverte du fait, à peine de déchéance.",
+   "page": 20,
+   "indispensables": [
+    {
+     "document": "/Dossiers/DOS-P01/Acte/Convention de garantie d'actif et de passif.pdf",
+     "passage": "Toute réclamation est notifiée aux garants par lettre recommandée dans les quarante jours ouvrés de la découverte du fait, à peine de déchéance.",
+     "page": 20,
+     "role": "règle"
+    },
+    {
+     "document": "/Dossiers/DOS-P01/Acte/Avenant n° 1 du 10 mars 2023 à la convention de garantie.pdf",
+     "passage": "Par dérogation à l'article 3.11, une notification faite hors délai ne réduit l'indemnisation que dans la mesure du dommage qu'elle a causé aux garants.",
+     "page": 1,
+     "role": "avenant"
+    },
+    {
+     "document": "/Dossiers/DOS-P01/Procédure/Conclusions des époux Grandverneix.pdf",
+     "passage": "La lettre du 5 février 2024 est parvenue cinquante-sept jours ouvrés après la proposition de rectification : le droit à indemnisation est donc perdu.",
+     "page": 14,
+     "role": "contradiction"
+    }
+   ]
+  },
+  {
+   "id": "P0117",
+   "dossier": "DOS-P01",
+   "genre": "plusieurs",
+   "moitie": "jugement",
+   "nature_cas": "plusieurs_passages",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "l'activité discrète de l'ancien patron est-elle contraire à ses engagements ?",
+   "attendus": [
+    "/Dossiers/DOS-P01/Acte/Contrat de cession d'actions du 22 septembre 2022.pdf"
+   ],
+   "passage": "Pendant quatre ans, les vendeurs s'interdisent de fabriquer ou de vendre des balances en France et en Finlande.",
+   "page": 41,
+   "indispensables": [
+    {
+     "document": "/Dossiers/DOS-P01/Acte/Contrat de cession d'actions du 22 septembre 2022.pdf",
+     "passage": "Pendant quatre ans, les vendeurs s'interdisent de fabriquer ou de vendre des balances en France et en Finlande.",
+     "page": 41,
+     "role": "règle"
+    },
+    {
+     "document": "/Dossiers/DOS-P01/Acte/Avenant n° 2 du 17 janvier 2023 au contrat de cession.pdf",
+     "passage": "L'interdiction de l'article 5.11 est étendue à la réparation et au réglage des instruments de pesage.",
+     "page": 1,
+     "role": "avenant"
+    },
+    {
+     "document": "/Dossiers/DOS-P01/Courriels/2023-06-21 Réglage de bascules.eml",
+     "passage": "J'ouvre avec mon neveu un petit atelier où nous remettons les bascules à zéro et changeons les capteurs.",
+     "page": null,
+     "role": "preuve"
+    }
+   ]
+  },
+  {
+   "id": "P0118",
+   "dossier": "DOS-P01",
+   "genre": "plusieurs",
+   "moitie": "jugement",
+   "nature_cas": "plusieurs_passages",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "pour la pollution, notre recours contre les cédants est-il plafonné ?",
+   "attendus": [
+    "/Dossiers/DOS-P01/Acte/Convention de garantie d'actif et de passif.pdf"
+   ],
+   "passage": "L'engagement total des garants ne peut excéder 1 230 000 euros.",
+   "page": 29,
+   "indispensables": [
+    {
+     "document": "/Dossiers/DOS-P01/Acte/Convention de garantie d'actif et de passif.pdf",
+     "passage": "L'engagement total des garants ne peut excéder 1 230 000 euros.",
+     "page": 29,
+     "role": "règle"
+    },
+    {
+     "document": "/Dossiers/DOS-P01/Acte/Convention de garantie d'actif et de passif.pdf",
+     "passage": "Cette limite est écartée pour les impôts, les cotisations sociales et les atteintes à l'environnement.",
+     "page": 31,
+     "role": "exception"
+    }
+   ]
+  },
+  {
+   "id": "P0119",
+   "dossier": "DOS-P01",
+   "genre": "plusieurs",
+   "moitie": "jugement",
+   "nature_cas": "plusieurs_passages",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "une fois les comptes retraités, devons-nous l'earn-out ?",
+   "attendus": [
+    "/Dossiers/DOS-P01/Acte/Contrat de cession d'actions du 22 septembre 2022.pdf"
+   ],
+   "passage": "Un complément de 900 000 euros au plus est dû si le résultat d'exploitation moyen de 2023 et 2024 dépasse 780 000 euros.",
+   "page": 52,
+   "indispensables": [
+    {
+     "document": "/Dossiers/DOS-P01/Acte/Contrat de cession d'actions du 22 septembre 2022.pdf",
+     "passage": "Un complément de 900 000 euros au plus est dû si le résultat d'exploitation moyen de 2023 et 2024 dépasse 780 000 euros.",
+     "page": 52,
+     "role": "règle"
+    },
+    {
+     "document": "/Dossiers/DOS-P01/Acte/Contrat de cession d'actions du 22 septembre 2022.pdf",
+     "passage": "Pour ce calcul, les frais de siège refacturés par le groupe de l'acheteur sont neutralisés.",
+     "page": 54,
+     "role": "exception"
+    },
+    {
+     "document": "/Dossiers/DOS-P01/Expertise/Rapport Osmonval sur le complément de prix.pdf",
+     "passage": "Une fois corrigé, le résultat d'exploitation ressort à 742 300 euros en 2023 et à 861 900 euros en 2024.",
+     "page": 19,
+     "role": "preuve"
+    }
+   ]
+  },
+  {
+   "id": "P0120",
+   "dossier": "DOS-P01",
+   "genre": "plusieurs",
+   "moitie": "jugement",
+   "nature_cas": "plusieurs_passages",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reprise",
+   "question": "le closing est-il intervenu après la date limite fixée pour la levée des conditions ?",
+   "attendus": [
+    "/Dossiers/DOS-P01/Acte/Contrat de cession d'actions du 22 septembre 2022.pdf"
+   ],
+   "passage": "Si toutes les conditions ne sont pas levées le 30 novembre 2022 au plus tard, chacun reprend sa liberté sans indemnité.",
+   "page": 18,
+   "indispensables": [
+    {
+     "document": "/Dossiers/DOS-P01/Acte/Contrat de cession d'actions du 22 septembre 2022.pdf",
+     "passage": "Si toutes les conditions ne sont pas levées le 30 novembre 2022 au plus tard, chacun reprend sa liberté sans indemnité.",
+     "page": 18,
+     "role": "règle"
+    },
+    {
+     "document": "/Dossiers/DOS-P01/Acte/Avenant n° 1 du 28 novembre 2022 au contrat de cession.pdf",
+     "passage": "La date prévue à l'article 2.12 est reportée au 31 janvier 2023.",
+     "page": 1,
+     "role": "avenant"
+    },
+    {
+     "document": "/Dossiers/DOS-P01/Acte/Procès-verbal de réalisation.pdf",
+     "passage": "les parties constatent que toutes les conditions sont levées et que les actions ont changé de mains ce jour.",
+     "page": 1,
+     "role": "preuve"
+    }
+   ]
+  },
+  {
+   "id": "P0121",
+   "dossier": "DOS-P01",
+   "genre": "sans_reponse",
+   "moitie": "jugement",
+   "nature_cas": "",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "",
+   "question": "les époux Grandverneix avaient-ils laissé un compte courant d'associé dans la société, et comment devait-il être remboursé ?",
+   "attendus": [],
+   "passage": "",
+   "page": null,
+   "mots_absents": [
+    "compte courant",
+    "comptes courants",
+    "avance d'associe",
+    "associes"
+   ]
+  },
+  {
+   "id": "P0122",
+   "dossier": "DOS-P01",
+   "genre": "sans_reponse",
+   "moitie": "jugement",
+   "nature_cas": "",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "",
+   "question": "l'opération était-elle couverte par une assurance garantie de passif, et avec quelle rétention ?",
+   "attendus": [],
+   "passage": "",
+   "page": null,
+   "mots_absents": [
+    "assurance",
+    "assureur",
+    "assureurs",
+    "retention",
+    "souscripteur"
+   ]
+  },
+  {
+   "id": "P0201",
+   "dossier": "DOS-P02",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "contrat",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "hiérarchie des pièces contractuelles en cas de contradiction",
+   "attendus": [
+    "/Dossiers/DOS-P02/Marché/Marché de travaux du 6 avril 2021.pdf"
+   ],
+   "passage": "Les documents du marché s'appliquent dans l'ordre suivant : acte signé, descriptif technique, plans, puis devis de l'entreprise.",
+   "page": 4
+  },
+  {
+   "id": "P0202",
+   "dossier": "DOS-P02",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "contrat",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "une flambée du coût des matériaux permet-elle au constructeur d'obtenir une rallonge ?",
+   "attendus": [
+    "/Dossiers/DOS-P02/Marché/Marché de travaux du 6 avril 2021.pdf"
+   ],
+   "passage": "Le prix n'est révisé que si l'indice de la construction varie de plus de 6 % entre la signature et l'ouverture du chantier.",
+   "page": 17
+  },
+  {
+   "id": "P0203",
+   "dossier": "DOS-P02",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "contrat",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "à quelle formalité est soumise la prorogation pour intempéries ?",
+   "attendus": [
+    "/Dossiers/DOS-P02/Marché/Marché de travaux du 6 avril 2021.pdf"
+   ],
+   "passage": "Les jours de vent ou de gel empêchant le levage ne prolongent le délai que s'ils sont inscrits au journal dans les quarante-huit heures.",
+   "page": 29
+  },
+  {
+   "id": "P0204",
+   "dossier": "DOS-P02",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "contrat",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "pouvons-nous confier la correction des défauts à une autre société et lui en imputer le prix ?",
+   "attendus": [
+    "/Dossiers/DOS-P02/Marché/Marché de travaux du 6 avril 2021.pdf"
+   ],
+   "passage": "Les réserves sont levées dans les soixante jours ; à défaut, et quinze jours après mise en demeure, un tiers intervient aux frais de l'entreprise.",
+   "page": 55
+  },
+  {
+   "id": "P0205",
+   "dossier": "DOS-P02",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "versions",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reprise",
+   "question": "dans la première version du descriptif (indice B), quelle isolation était prévue pour les murs de la cuverie ?",
+   "attendus": [
+    "/Dossiers/DOS-P02/Marché/Descriptif technique indice B.pdf"
+   ],
+   "passage": "L'isolant des murs de la cuverie mesure 120 millimètres d'épaisseur.",
+   "page": 9,
+   "interdits": [
+    "/Dossiers/DOS-P02/Marché/Descriptif technique indice D.pdf"
+   ]
+  },
+  {
+   "id": "P0206",
+   "dossier": "DOS-P02",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "versions",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "dernière version du descriptif (indice D) : quelle charge le revêtement de la salle des cuves doit-il encaisser ?",
+   "attendus": [
+    "/Dossiers/DOS-P02/Marché/Descriptif technique indice D.pdf"
+   ],
+   "passage": "La résine du sol résiste aux acides du vin et supporte 5 tonnes par mètre carré.",
+   "page": 28,
+   "interdits": [
+    "/Dossiers/DOS-P02/Marché/Descriptif technique indice B.pdf"
+   ]
+  },
+  {
+   "id": "P0207",
+   "dossier": "DOS-P02",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "scan",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "un essai d'arrosage du toit avait-il déjà révélé un problème pendant le chantier ?",
+   "attendus": [
+    "/Dossiers/DOS-P02/Chantier/Comptes rendus de chantier 1 à 58.pdf"
+   ],
+   "passage": "Mise en eau de la toiture non concluante, auréole au plafond au droit de l'évacuation nord.",
+   "page": 89
+  },
+  {
+   "id": "P0208",
+   "dossier": "DOS-P02",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "scan",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "trouve-t-on la trace d'un sous-traitant non déclaré intervenu sur la couverture ?",
+   "attendus": [
+    "/Dossiers/DOS-P02/Chantier/Comptes rendus de chantier 1 à 58.pdf"
+   ],
+   "passage": "Quatre compagnons de SOLVIGNE ÉTANCHÉITÉ présents en toiture, aucune demande d'agrément reçue à ce jour.",
+   "page": 46
+  },
+  {
+   "id": "P0209",
+   "dossier": "DOS-P02",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "expertise",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "cause technique des infiltrations selon l'homme de l'art",
+   "attendus": [
+    "/Dossiers/DOS-P02/Expertise/Rapport d'expertise Fontbrunel.pdf"
+   ],
+   "passage": "L'eau entre par la toiture parce que la membrane a été relevée de cinq centimètres seulement autour de l'évacuation nord.",
+   "page": 52
+  },
+  {
+   "id": "P0210",
+   "dossier": "DOS-P02",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "contrat",
+   "langue": "de",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "quel mode de nettoyage nous ferait perdre la garantie du fabricant des cuves ?",
+   "attendus": [
+    "/Dossiers/DOS-P02/Cuves/Liefer- und Montagebedingungen Kesselbrunn.pdf"
+   ],
+   "passage": "Chlorhaltige Reinigungsmittel greifen den Edelstahl an und lassen jede Gewährleistung entfallen.",
+   "page": 13
+  },
+  {
+   "id": "P0211",
+   "dossier": "DOS-P02",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "contrat",
+   "langue": "de",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "délai de prescription de notre action en non-conformité contre le fournisseur allemand",
+   "attendus": [
+    "/Dossiers/DOS-P02/Cuves/Liefer- und Montagebedingungen Kesselbrunn.pdf"
+   ],
+   "passage": "Ansprüche wegen Mängeln der Behälter verjähren vierundzwanzig Monate nach Inbetriebnahme.",
+   "page": 20
+  },
+  {
+   "id": "P0212",
+   "dossier": "DOS-P02",
+   "genre": "courte",
+   "moitie": "jugement",
+   "nature_cas": "attestation",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "la responsabilité décennale de Valcoudray est-elle assurée pour la couverture qui fuit ?",
+   "attendus": [
+    "/Dossiers/DOS-P02/Assurance/Attestation d'assurance décennale Valcoudray.pdf"
+   ],
+   "passage": "L'étanchéité des toitures n'entre pas dans les activités déclarées.",
+   "page": 1
+  },
+  {
+   "id": "P0213",
+   "dossier": "DOS-P02",
+   "genre": "courte",
+   "moitie": "jugement",
+   "nature_cas": "courriel",
+   "langue": "de",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "le fournisseur des cuves a-t-il accepté de remplacer gratuitement les éléments endommagés ?",
+   "attendus": [
+    "/Dossiers/DOS-P02/Courriels/2022-05-12 Verbeulte Böden.eml"
+   ],
+   "passage": "wir tauschen die beiden verbeulten Böden bis Ende Juni auf eigene Kosten aus.",
+   "page": null
+  },
+  {
+   "id": "P0214",
+   "dossier": "DOS-P02",
+   "genre": "courte",
+   "moitie": "jugement",
+   "nature_cas": "lettre",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "la sûreté fournie en lieu et place de la retenue peut-elle encore être actionnée ?",
+   "attendus": [
+    "/Dossiers/DOS-P02/Banque/Caution en remplacement de la retenue.pdf"
+   ],
+   "passage": "Notre engagement prend fin un an après la réception, sauf opposition notifiée avant cette date.",
+   "page": 1
+  },
+  {
+   "id": "P0215",
+   "dossier": "DOS-P02",
+   "genre": "courte",
+   "moitie": "jugement",
+   "nature_cas": "compte_rendu",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "pourquoi la tentative amiable a-t-elle échoué ?",
+   "attendus": [
+    "/Dossiers/DOS-P02/Conciliation/Constat du conciliateur.pdf"
+   ],
+   "passage": "Aucun accord n'a été trouvé, l'entreprise ayant refusé de participer au coût du sol.",
+   "page": 1
+  },
+  {
+   "id": "P0216",
+   "dossier": "DOS-P02",
+   "genre": "plusieurs",
+   "moitie": "jugement",
+   "nature_cas": "plusieurs_passages",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "quel est le tarif journalier dû par le constructeur pour le dépassement du planning, et le plafond applicable aujourd'hui ?",
+   "attendus": [
+    "/Dossiers/DOS-P02/Marché/Marché de travaux du 6 avril 2021.pdf"
+   ],
+   "passage": "Chaque jour calendaire de retard coûte à l'entreprise un millième du montant hors taxes du marché.",
+   "page": 25,
+   "indispensables": [
+    {
+     "document": "/Dossiers/DOS-P02/Marché/Marché de travaux du 6 avril 2021.pdf",
+     "passage": "Chaque jour calendaire de retard coûte à l'entreprise un millième du montant hors taxes du marché.",
+     "page": 25,
+     "role": "règle"
+    },
+    {
+     "document": "/Dossiers/DOS-P02/Marché/Marché de travaux du 6 avril 2021.pdf",
+     "passage": "Le total des pénalités de retard ne dépasse pas 5 % du prix hors taxes.",
+     "page": 27,
+     "role": "exception"
+    },
+    {
+     "document": "/Dossiers/DOS-P02/Marché/Avenant n° 2 du 14 mars 2022.pdf",
+     "passage": "En contrepartie, le taux de 5 % inscrit à l'article 3.12 est remplacé par 8 %.",
+     "page": 1,
+     "role": "avenant"
+    }
+   ]
+  },
+  {
+   "id": "P0217",
+   "dossier": "DOS-P02",
+   "genre": "plusieurs",
+   "moitie": "jugement",
+   "nature_cas": "plusieurs_passages",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "l'exigence de pente a changé entre les deux versions du descriptif : le sol livré la respecte-t-il ?",
+   "attendus": [
+    "/Dossiers/DOS-P02/Marché/Descriptif technique indice B.pdf"
+   ],
+   "passage": "Le dallage descend de 1 % vers les caniveaux.",
+   "page": 18,
+   "indispensables": [
+    {
+     "document": "/Dossiers/DOS-P02/Marché/Descriptif technique indice B.pdf",
+     "passage": "Le dallage descend de 1 % vers les caniveaux.",
+     "page": 18,
+     "role": "règle"
+    },
+    {
+     "document": "/Dossiers/DOS-P02/Marché/Descriptif technique indice D.pdf",
+     "passage": "Le dallage descend de 1,5 % vers les caniveaux.",
+     "page": 18,
+     "role": "avenant"
+    },
+    {
+     "document": "/Dossiers/DOS-P02/Expertise/Rapport d'expertise Fontbrunel.pdf",
+     "passage": "Relevée au niveau laser, l'inclinaison du dallage va de 0,4 à 0,9 % et les eaux de lavage stagnent.",
+     "page": 40,
+     "role": "preuve"
+    }
+   ]
+  },
+  {
+   "id": "P0218",
+   "dossier": "DOS-P02",
+   "genre": "plusieurs",
+   "moitie": "jugement",
+   "nature_cas": "plusieurs_passages",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "sommes-nous tenus de payer l'agrandissement du quai demandé oralement ?",
+   "attendus": [
+    "/Dossiers/DOS-P02/Marché/Marché de travaux du 6 avril 2021.pdf"
+   ],
+   "passage": "Aucun ouvrage ajouté n'est payé sans ordre de service signé par le maître de l'ouvrage.",
+   "page": 12,
+   "indispensables": [
+    {
+     "document": "/Dossiers/DOS-P02/Marché/Marché de travaux du 6 avril 2021.pdf",
+     "passage": "Aucun ouvrage ajouté n'est payé sans ordre de service signé par le maître de l'ouvrage.",
+     "page": 12,
+     "role": "règle"
+    },
+    {
+     "document": "/Dossiers/DOS-P02/Chantier/Comptes rendus de chantier 1 à 58.pdf",
+     "passage": "Le directeur technique de la coopérative demande de vive voix un quai de déchargement plus long de six mètres.",
+     "page": 58,
+     "role": "preuve"
+    },
+    {
+     "document": "/Dossiers/DOS-P02/Procédure/Conclusions de l'entreprise Valcoudray.pdf",
+     "passage": "L'allongement du quai, commandé au cours d'une réunion, doit être payé 71 300 euros.",
+     "page": 24,
+     "role": "contradiction"
+    }
+   ]
+  },
+  {
+   "id": "P0219",
+   "dossier": "DOS-P02",
+   "genre": "plusieurs",
+   "moitie": "jugement",
+   "nature_cas": "plusieurs_passages",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "le soutènement provisoire de la poutre nous est réclamé alors que nous n'avions rien commandé : est-ce dû ?",
+   "attendus": [
+    "/Dossiers/DOS-P02/Marché/Marché de travaux du 6 avril 2021.pdf"
+   ],
+   "passage": "Aucun ouvrage ajouté n'est payé sans ordre de service signé par le maître de l'ouvrage.",
+   "page": 12,
+   "indispensables": [
+    {
+     "document": "/Dossiers/DOS-P02/Marché/Marché de travaux du 6 avril 2021.pdf",
+     "passage": "Aucun ouvrage ajouté n'est payé sans ordre de service signé par le maître de l'ouvrage.",
+     "page": 12,
+     "role": "règle"
+    },
+    {
+     "document": "/Dossiers/DOS-P02/Marché/Marché de travaux du 6 avril 2021.pdf",
+     "passage": "Par exception, les mesures urgentes qu'exige la sécurité des personnes sont réglées sur justificatifs, même sans ordre préalable.",
+     "page": 14,
+     "role": "exception"
+    },
+    {
+     "document": "/Dossiers/DOS-P02/Chantier/Comptes rendus de chantier 1 à 58.pdf",
+     "passage": "Étais posés dans la journée sous la poutre fissurée, à la demande du coordonnateur, zone interdite au public.",
+     "page": 75,
+     "role": "preuve"
+    }
+   ]
+  },
+  {
+   "id": "P0220",
+   "dossier": "DOS-P02",
+   "genre": "plusieurs",
+   "moitie": "jugement",
+   "nature_cas": "plusieurs_passages",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "nous nous sommes installés pour les vendanges : peut-on nous opposer une réception implicite ?",
+   "attendus": [
+    "/Dossiers/DOS-P02/Marché/Marché de travaux du 6 avril 2021.pdf"
+   ],
+   "passage": "La simple prise de possession des lieux ne vaut pas réception.",
+   "page": 52,
+   "indispensables": [
+    {
+     "document": "/Dossiers/DOS-P02/Marché/Marché de travaux du 6 avril 2021.pdf",
+     "passage": "La simple prise de possession des lieux ne vaut pas réception.",
+     "page": 52,
+     "role": "règle"
+    },
+    {
+     "document": "/Dossiers/DOS-P02/Procédure/Conclusions de l'entreprise Valcoudray.pdf",
+     "passage": "L'entrée dans les lieux le 2 septembre 2022 a emporté réception tacite et purgé les défauts apparents.",
+     "page": 7,
+     "role": "contradiction"
+    },
+    {
+     "document": "/Dossiers/DOS-P02/Courriels/2022-09-02 Vendanges.eml",
+     "passage": "J'en prends acte, en rappelant que la visite officielle reste à organiser et que je ne signe rien d'ici là.",
+     "page": null,
+     "role": "preuve"
+    }
+   ]
+  },
+  {
+   "id": "P0221",
+   "dossier": "DOS-P02",
+   "genre": "sans_reponse",
+   "moitie": "jugement",
+   "nature_cas": "",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "",
+   "question": "une étude géotechnique avait-elle été commandée avant les fondations ?",
+   "attendus": [],
+   "passage": "",
+   "page": null,
+   "mots_absents": [
+    "geotechnique",
+    "geotechnicien",
+    "etude de sol",
+    "etude des sols",
+    "sondage",
+    "sondages",
+    "portance"
+   ]
+  },
+  {
+   "id": "P0301",
+   "dossier": "DOS-P03",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "contrat",
+   "langue": "en",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "à quelle fréquence et avec quel délai de prévenance pouvons-nous augmenter nos tarifs au Royaume-Uni ?",
+   "attendus": [
+    "/Dossiers/DOS-P03/Larkstead/Exclusive Distribution Agreement 4 March 2019.pdf"
+   ],
+   "passage": "List prices may be raised once a year, on 1 February, with ninety days' warning.",
+   "page": 24
+  },
+  {
+   "id": "P0302",
+   "dossier": "DOS-P03",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "contrat",
+   "langue": "en",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "qui supporte la perte de la marchandise accidentée pendant le trajet vers l'Angleterre ?",
+   "attendus": [
+    "/Dossiers/DOS-P03/Larkstead/Exclusive Distribution Agreement 4 March 2019.pdf"
+   ],
+   "passage": "Title to the goods passes upon full payment, whereas risk passes on loading at the Supplier's warehouse.",
+   "page": 30
+  },
+  {
+   "id": "P0303",
+   "dossier": "DOS-P03",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "reglement",
+   "langue": "en",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "combien de temps un revendeur a-t-il pour se plaindre d'une casse apparente à l'arrivée ?",
+   "attendus": [
+    "/Dossiers/DOS-P03/Larkstead/Quality and Returns Manual 2020.pdf"
+   ],
+   "passage": "Claims for visible damage are barred seventy-two hours after delivery.",
+   "page": 15
+  },
+  {
+   "id": "P0304",
+   "dossier": "DOS-P03",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "contrat",
+   "langue": "es",
+   "langue_question": "fr",
+   "formulation": "reprise",
+   "question": "l'agent espagnol est-il tenu par une clause de non-concurrence post-contractuelle ?",
+   "attendus": [
+    "/Dossiers/DOS-P03/Olmedrana/Contrato de agencia de 9 de enero de 2020.pdf"
+   ],
+   "passage": "Terminado el contrato, el agente no podrá trabajar para otros fabricantes de vidrio en la zona durante dieciocho meses.",
+   "page": 25
+  },
+  {
+   "id": "P0305",
+   "dossier": "DOS-P03",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "contrat",
+   "langue": "es",
+   "langue_question": "fr",
+   "formulation": "reprise",
+   "question": "plafond de l'indemnité due à l'agent en fin de mandat",
+   "attendus": [
+    "/Dossiers/DOS-P03/Olmedrana/Contrato de agencia de 9 de enero de 2020.pdf"
+   ],
+   "passage": "La indemnización por clientela no superará la media anual de lo percibido por el agente en los cinco últimos años.",
+   "page": 31
+  },
+  {
+   "id": "P0306",
+   "dossier": "DOS-P03",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "contrat",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "à qui appartient l'outillage fabriqué spécialement pour un acheteur ?",
+   "attendus": [
+    "/Dossiers/DOS-P03/Verrerie/Conditions générales d'exportation 2019.pdf"
+   ],
+   "passage": "Les moules gravés à la demande d'un client restent la propriété de la verrerie, même s'ils lui ont été facturés.",
+   "page": 22
+  },
+  {
+   "id": "P0307",
+   "dossier": "DOS-P03",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "contrat",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "quelle indemnité si l'acheteur se désiste alors que la fabrication a commencé ?",
+   "attendus": [
+    "/Dossiers/DOS-P03/Verrerie/Conditions générales d'exportation 2019.pdf"
+   ],
+   "passage": "Une commande annulée après la mise au four est facturée à 60 %.",
+   "page": 5
+  },
+  {
+   "id": "P0308",
+   "dossier": "DOS-P03",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "conclusions",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "à combien le distributeur anglais évalue-t-il sa perte de marge ?",
+   "attendus": [
+    "/Dossiers/DOS-P03/Arbitrage/Mémoire en demande de Larkstead.pdf"
+   ],
+   "passage": "Le gain manqué est évalué à 486 000 livres sterling sur la base des ventes de 2021.",
+   "page": 33
+  },
+  {
+   "id": "P0309",
+   "dossier": "DOS-P03",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "jugement",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "y a-t-il eu un incident sur l'impartialité du tribunal arbitral ?",
+   "attendus": [
+    "/Dossiers/DOS-P03/Arbitrage/Sentence partielle du 17 février 2025.pdf"
+   ],
+   "passage": "Une demande de récusation de l'arbitre, formée en décembre 2024, a été retirée avant d'être examinée.",
+   "page": 10
+  },
+  {
+   "id": "P0310",
+   "dossier": "DOS-P03",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "jugement",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "peut-on encore se prévaloir des correspondances confidentielles de la phase de négociation ?",
+   "attendus": [
+    "/Dossiers/DOS-P03/Arbitrage/Sentence partielle du 17 février 2025.pdf"
+   ],
+   "passage": "Les courriels échangés entre avocats pendant les pourparlers sont retirés du dossier.",
+   "page": 28
+  },
+  {
+   "id": "P0311",
+   "dossier": "DOS-P03",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "jugement",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "qui finance les honoraires du tribunal en attendant la décision au fond ?",
+   "attendus": [
+    "/Dossiers/DOS-P03/Arbitrage/Sentence partielle du 17 février 2025.pdf"
+   ],
+   "passage": "Les frais d'arbitrage, arrêtés à 64 000 francs suisses, sont avancés par moitié jusqu'à la sentence finale.",
+   "page": 43
+  },
+  {
+   "id": "P0312",
+   "dossier": "DOS-P03",
+   "genre": "courte",
+   "moitie": "jugement",
+   "nature_cas": "courriel",
+   "langue": "en",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "le distributeur britannique a-t-il proposé à la vente des produits concurrents des nôtres ?",
+   "attendus": [
+    "/Dossiers/DOS-P03/Courriels/2024-03-05 New ranges.eml"
+   ],
+   "passage": "Since last autumn our three largest shops have also been showing tumblers blown by a Bohemian studio, and they sell rather well.",
+   "page": null
+  },
+  {
+   "id": "P0313",
+   "dossier": "DOS-P03",
+   "genre": "courte",
+   "moitie": "jugement",
+   "nature_cas": "facture",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "prix de l'outillage réalisé avec le décor propre à Larkstead",
+   "attendus": [
+    "/Dossiers/DOS-P03/Factures et devis/Facture des moules Larkstead.pdf"
+   ],
+   "passage": "Gravure de quatre moules au motif de fougère : 17 200 euros.",
+   "page": 1
+  },
+  {
+   "id": "P0314",
+   "dossier": "DOS-P03",
+   "genre": "courte",
+   "moitie": "jugement",
+   "nature_cas": "attestation",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "quelle quantité de marchandise a été détruite dans l'accident de février 2024 ?",
+   "attendus": [
+    "/Dossiers/DOS-P03/Transport/Attestation du transitaire Bellegrève.pdf"
+   ],
+   "passage": "Le camion s'est renversé avant le port ; onze palettes ont été perdues.",
+   "page": 1
+  },
+  {
+   "id": "P0315",
+   "dossier": "DOS-P03",
+   "genre": "courte",
+   "moitie": "jugement",
+   "nature_cas": "lettre",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "encours impayé de Larkstead au jour de la relance",
+   "attendus": [
+    "/Dossiers/DOS-P03/Courriers/2024-06-28 Mise en demeure de payer.pdf"
+   ],
+   "passage": "Madame, Monsieur, trois factures restent ouvertes pour un total de 58 730 euros.",
+   "page": 1
+  },
+  {
+   "id": "P0316",
+   "dossier": "DOS-P03",
+   "genre": "plusieurs",
+   "moitie": "jugement",
+   "nature_cas": "plusieurs_passages",
+   "langue": "en",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "Larkstead a-t-elle atteint son quota d'achats en 2022 ?",
+   "attendus": [
+    "/Dossiers/DOS-P03/Larkstead/Exclusive Distribution Agreement 4 March 2019.pdf"
+   ],
+   "passage": "The Distributor shall buy at least 42,000 pieces in each calendar year.",
+   "page": 17,
+   "indispensables": [
+    {
+     "document": "/Dossiers/DOS-P03/Larkstead/Exclusive Distribution Agreement 4 March 2019.pdf",
+     "passage": "The Distributor shall buy at least 42,000 pieces in each calendar year.",
+     "page": 17,
+     "role": "règle"
+    },
+    {
+     "document": "/Dossiers/DOS-P03/Larkstead/Amendment No. 2 of 11 January 2022.pdf",
+     "passage": "For 2022 and 2023 the figure stated in Clause 2.11 is replaced by 30,000 pieces.",
+     "page": 1,
+     "role": "avenant"
+    },
+    {
+     "document": "/Dossiers/DOS-P03/Larkstead/Relevé des achats annuels.pdf",
+     "passage": "2022 | 28 640 pièces | 431 900 euros",
+     "page": 1,
+     "role": "preuve"
+    }
+   ]
+  },
+  {
+   "id": "P0317",
+   "dossier": "DOS-P03",
+   "genre": "plusieurs",
+   "moitie": "jugement",
+   "nature_cas": "plusieurs_passages",
+   "langue": "en",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "notre préavis d'avril 2024 était-il assez long compte tenu de l'ancienneté de la relation ?",
+   "attendus": [
+    "/Dossiers/DOS-P03/Larkstead/Exclusive Distribution Agreement 4 March 2019.pdf"
+   ],
+   "passage": "Either party may end this Agreement at any time by giving nine months' written notice.",
+   "page": 38,
+   "indispensables": [
+    {
+     "document": "/Dossiers/DOS-P03/Larkstead/Exclusive Distribution Agreement 4 March 2019.pdf",
+     "passage": "Either party may end this Agreement at any time by giving nine months' written notice.",
+     "page": 38,
+     "role": "règle"
+    },
+    {
+     "document": "/Dossiers/DOS-P03/Larkstead/Exclusive Distribution Agreement 4 March 2019.pdf",
+     "passage": "Once the parties have dealt with each other for five uninterrupted years, that period is extended to fifteen months.",
+     "page": 40,
+     "role": "exception"
+    },
+    {
+     "document": "/Dossiers/DOS-P03/Courriers/2024-04-12 Fin du contrat Larkstead.pdf",
+     "passage": "Nous mettons un terme à notre contrat du 4 mars 2019 avec effet au 12 janvier 2025.",
+     "page": 1,
+     "role": "preuve"
+    }
+   ]
+  },
+  {
+   "id": "P0318",
+   "dossier": "DOS-P03",
+   "genre": "plusieurs",
+   "moitie": "jugement",
+   "nature_cas": "plusieurs_passages",
+   "langue": "en",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "en fournissant directement les hôtels Pendragorn, avons-nous violé l'exclusivité ?",
+   "attendus": [
+    "/Dossiers/DOS-P03/Larkstead/Exclusive Distribution Agreement 4 March 2019.pdf"
+   ],
+   "passage": "The Supplier appoints the Distributor as its sole reseller of the Products in the United Kingdom and Ireland.",
+   "page": 5,
+   "indispensables": [
+    {
+     "document": "/Dossiers/DOS-P03/Larkstead/Exclusive Distribution Agreement 4 March 2019.pdf",
+     "passage": "The Supplier appoints the Distributor as its sole reseller of the Products in the United Kingdom and Ireland.",
+     "page": 5,
+     "role": "règle"
+    },
+    {
+     "document": "/Dossiers/DOS-P03/Larkstead/Exclusive Distribution Agreement 4 March 2019.pdf",
+     "passage": "The Supplier may nevertheless sell directly to hotel chains operating more than twenty establishments.",
+     "page": 8,
+     "role": "exception"
+    },
+    {
+     "document": "/Dossiers/DOS-P03/Arbitrage/Mémoire en demande de Larkstead.pdf",
+     "passage": "La verrerie a fourni sans passer par elle les hôtels PENDRAGORN, simple groupe de quatorze maisons.",
+     "page": 23,
+     "role": "contradiction"
+    },
+    {
+     "document": "/Dossiers/DOS-P03/Courriels/2023-05-16 Groupe Pendragorn.eml",
+     "passage": "Depuis le rachat de janvier, notre groupe exploite vingt-six maisons en Écosse et au pays de Galles.",
+     "page": null,
+     "role": "preuve"
+    }
+   ]
+  },
+  {
+   "id": "P0319",
+   "dossier": "DOS-P03",
+   "genre": "plusieurs",
+   "moitie": "jugement",
+   "nature_cas": "plusieurs_passages",
+   "langue": "es",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "quel pourcentage doit-on à Olmedrana sur une vente encaissée en 2024 auprès d'un client ancien ?",
+   "attendus": [
+    "/Dossiers/DOS-P03/Olmedrana/Contrato de agencia de 9 de enero de 2020.pdf"
+   ],
+   "passage": "El agente percibirá una comisión del 9 % sobre las ventas efectivamente cobradas.",
+   "page": 7,
+   "indispensables": [
+    {
+     "document": "/Dossiers/DOS-P03/Olmedrana/Contrato de agencia de 9 de enero de 2020.pdf",
+     "passage": "El agente percibirá una comisión del 9 % sobre las ventas efectivamente cobradas.",
+     "page": 7,
+     "role": "règle"
+    },
+    {
+     "document": "/Dossiers/DOS-P03/Olmedrana/Anexo de 5 de mayo de 2021.pdf",
+     "passage": "A partir del 1 de junio de 2021 el porcentaje queda fijado en el 7 %, y en el 10 % para los clientes nuevos durante su primer año.",
+     "page": 1,
+     "role": "avenant"
+    }
+   ]
+  },
+  {
+   "id": "P0320",
+   "dossier": "DOS-P03",
+   "genre": "plusieurs",
+   "moitie": "jugement",
+   "nature_cas": "plusieurs_passages",
+   "langue": "en",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "pouvions-nous servir une boutique irlandaise sans passer par notre revendeur attitré ?",
+   "attendus": [
+    "/Dossiers/DOS-P03/Larkstead/Exclusive Distribution Agreement 4 March 2019.pdf"
+   ],
+   "passage": "The Supplier appoints the Distributor as its sole reseller of the Products in the United Kingdom and Ireland.",
+   "page": 5,
+   "indispensables": [
+    {
+     "document": "/Dossiers/DOS-P03/Larkstead/Exclusive Distribution Agreement 4 March 2019.pdf",
+     "passage": "The Supplier appoints the Distributor as its sole reseller of the Products in the United Kingdom and Ireland.",
+     "page": 5,
+     "role": "règle"
+    },
+    {
+     "document": "/Dossiers/DOS-P03/Larkstead/Amendment No. 1 of 15 June 2020.pdf",
+     "passage": "As from 1 July 2020 Ireland is taken out of the territory allotted to the Distributor.",
+     "page": 1,
+     "role": "avenant"
+    }
+   ]
+  },
+  {
+   "id": "P0321",
+   "dossier": "DOS-P03",
+   "genre": "sans_reponse",
+   "moitie": "jugement",
+   "nature_cas": "",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "",
+   "question": "le contrat anglais contient-il une clause de force majeure ou de hardship ?",
+   "attendus": [],
+   "passage": "",
+   "page": null,
+   "mots_absents": [
+    "force majeure",
+    "hardship",
+    "imprevision",
+    "fuerza mayor",
+    "unforeseen",
+    "beyond its control",
+    "beyond their control"
+   ]
+  },
+  {
+   "id": "P0401",
+   "dossier": "DOS-P04",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "contrat",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "échappe-t-on à la pénalité de remboursement anticipé si la machine a brûlé ?",
+   "attendus": [
+    "/Dossiers/DOS-P04/Prêt/Contrat de prêt professionnel du 17 juin 2018.pdf"
+   ],
+   "passage": "Elle n'est pas réclamée quand les fonds proviennent d'une indemnité versée après la destruction du matériel.",
+   "page": 18
+  },
+  {
+   "id": "P0402",
+   "dossier": "DOS-P04",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "contrat",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "calcul des intérêts moratoires sur les mensualités en souffrance",
+   "attendus": [
+    "/Dossiers/DOS-P04/Prêt/Contrat de prêt professionnel du 17 juin 2018.pdf"
+   ],
+   "passage": "Toute somme en retard porte intérêt au taux du contrat majoré de quatre points.",
+   "page": 24
+  },
+  {
+   "id": "P0403",
+   "dossier": "DOS-P04",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "contrat",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "les associés pouvaient-ils se verser des bénéfices pendant la durée du crédit ?",
+   "attendus": [
+    "/Dossiers/DOS-P04/Prêt/Contrat de prêt professionnel du 17 juin 2018.pdf"
+   ],
+   "passage": "L'emprunteur s'interdit de distribuer des dividendes tant que ses fonds propres restent inférieurs à 90 000 euros.",
+   "page": 37
+  },
+  {
+   "id": "P0404",
+   "dossier": "DOS-P04",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "versions",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "d'après la version 2018 des conditions du compte, dans quel délai fallait-il dénoncer un paiement frauduleux ?",
+   "attendus": [
+    "/Dossiers/DOS-P04/Compte/Conditions générales du compte professionnel 2018.pdf"
+   ],
+   "passage": "Le client conteste une opération qu'il n'a pas autorisée dans les treize mois.",
+   "page": 19,
+   "interdits": [
+    "/Dossiers/DOS-P04/Compte/Conditions générales du compte professionnel 2023.pdf"
+   ]
+  },
+  {
+   "id": "P0405",
+   "dossier": "DOS-P04",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "versions",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reprise",
+   "question": "combien coûte un prélèvement rejeté dans la version 2023 des conditions du compte ?",
+   "attendus": [
+    "/Dossiers/DOS-P04/Compte/Conditions générales du compte professionnel 2023.pdf"
+   ],
+   "passage": "Chaque prélèvement rejeté est facturé 20 euros.",
+   "page": 30,
+   "interdits": [
+    "/Dossiers/DOS-P04/Compte/Conditions générales du compte professionnel 2018.pdf"
+   ]
+  },
+  {
+   "id": "P0406",
+   "dossier": "DOS-P04",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "conclusions",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "quantum de la demande en paiement dirigée contre notre client",
+   "attendus": [
+    "/Dossiers/DOS-P04/Procédure/Conclusions de la Banque du Val Tristain.pdf"
+   ],
+   "passage": "La caution est redevable de 318 640 euros, arrêtés au 31 décembre 2024.",
+   "page": 34
+  },
+  {
+   "id": "P0407",
+   "dossier": "DOS-P04",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "scan",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "que concluait l'analyste interne sur la capacité de remboursement de l'imprimerie ?",
+   "attendus": [
+    "/Dossiers/DOS-P04/Banque/Dossier de crédit interne 2018-2024.pdf"
+   ],
+   "passage": "Avis réservé : la trésorerie attendue ne couvre que 0,8 fois les échéances.",
+   "page": 11
+  },
+  {
+   "id": "P0408",
+   "dossier": "DOS-P04",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "scan",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "qui a passé outre l'opposition interne pour accorder le financement ?",
+   "attendus": [
+    "/Dossiers/DOS-P04/Banque/Dossier de crédit interne 2018-2024.pdf"
+   ],
+   "passage": "Dérogation signée par le directeur régional contre l'avis du comité.",
+   "page": 37
+  },
+  {
+   "id": "P0409",
+   "dossier": "DOS-P04",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "scan",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "quand l'établissement prêteur a-t-il su que l'activité s'effondrait ?",
+   "attendus": [
+    "/Dossiers/DOS-P04/Banque/Dossier de crédit interne 2018-2024.pdf"
+   ],
+   "passage": "Mars 2022 : le client annonce la perte de son principal éditeur, soit un tiers des commandes.",
+   "page": 49
+  },
+  {
+   "id": "P0410",
+   "dossier": "DOS-P04",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "expertise",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "la créance bancaire a-t-elle été produite dans les temps à la procédure collective ?",
+   "attendus": [
+    "/Dossiers/DOS-P04/Liquidation/Rapport du liquidateur Malgornelle.pdf"
+   ],
+   "passage": "Le bordereau de la banque est arrivé le 9 septembre 2024, un mois après la date limite, et n'a pas été suivi d'une demande de relevé de forclusion.",
+   "page": 26
+  },
+  {
+   "id": "P0411",
+   "dossier": "DOS-P04",
+   "genre": "longue",
+   "moitie": "jugement",
+   "nature_cas": "expertise",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "combien l'établissement a-t-il déjà récupéré grâce à son gage ?",
+   "attendus": [
+    "/Dossiers/DOS-P04/Liquidation/Rapport du liquidateur Malgornelle.pdf"
+   ],
+   "passage": "Sur le produit de la presse, 118 200 euros ont été remis à la banque le 20 janvier 2025.",
+   "page": 36
+  },
+  {
+   "id": "P0412",
+   "dossier": "DOS-P04",
+   "genre": "courte",
+   "moitie": "jugement",
+   "nature_cas": "releve",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "que porte la fiche patrimoniale signée par notre client à propos de ses dettes ?",
+   "attendus": [
+    "/Dossiers/DOS-P04/Caution/Fiche de renseignements du 4 juin 2018.pdf"
+   ],
+   "passage": "Rubrique des charges : laissée en blanc, le conseiller indiquant qu'il complétera lui-même.",
+   "page": 1
+  },
+  {
+   "id": "P0413",
+   "dossier": "DOS-P04",
+   "genre": "courte",
+   "moitie": "jugement",
+   "nature_cas": "courriel",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "sous quel régime matrimonial vivent les époux Corbelune ?",
+   "attendus": [
+    "/Dossiers/DOS-P04/Courriels/2025-01-19 Ce que je savais.eml"
+   ],
+   "passage": "Nous sommes mariés sans contrat depuis 1994.",
+   "page": null
+  },
+  {
+   "id": "P0414",
+   "dossier": "DOS-P04",
+   "genre": "courte",
+   "moitie": "jugement",
+   "nature_cas": "courriel",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "quelle suite a été donnée à la demande de moratoire de la fin 2023 ?",
+   "attendus": [
+    "/Dossiers/DOS-P04/Courriels/2023-11-28 Demande de report.eml"
+   ],
+   "passage": "Le siège n'accepte pas de décaler les deux prochaines échéances.",
+   "page": null
+  },
+  {
+   "id": "P0415",
+   "dossier": "DOS-P04",
+   "genre": "courte",
+   "moitie": "jugement",
+   "nature_cas": "lettre",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "un professionnel du chiffre avait-il mis en garde le prêteur avant la signature ?",
+   "attendus": [
+    "/Dossiers/DOS-P04/Expertise comptable/Lettre du comptable sur la trésorerie.pdf"
+   ],
+   "passage": "Sans lui, les mensualités envisagées seraient trop lourdes dès la première année.",
+   "page": 1
+  },
+  {
+   "id": "P0416",
+   "dossier": "DOS-P04",
+   "genre": "plusieurs",
+   "moitie": "jugement",
+   "nature_cas": "plusieurs_passages",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "la déchéance du terme de février 2024 était-elle prématurée ?",
+   "attendus": [
+    "/Dossiers/DOS-P04/Prêt/Contrat de prêt professionnel du 17 juin 2018.pdf"
+   ],
+   "passage": "La banque peut exiger immédiatement la totalité du solde lorsqu'une échéance reste impayée trente jours après mise en demeure.",
+   "page": 27,
+   "indispensables": [
+    {
+     "document": "/Dossiers/DOS-P04/Prêt/Contrat de prêt professionnel du 17 juin 2018.pdf",
+     "passage": "La banque peut exiger immédiatement la totalité du solde lorsqu'une échéance reste impayée trente jours après mise en demeure.",
+     "page": 27,
+     "role": "règle"
+    },
+    {
+     "document": "/Dossiers/DOS-P04/Prêt/Avenant du 23 avril 2020 au contrat de prêt.pdf",
+     "passage": "À l'article 3.11, les mots « trente jours » sont remplacés par « quatre-vingt-dix jours ».",
+     "page": 1,
+     "role": "avenant"
+    },
+    {
+     "document": "/Dossiers/DOS-P04/Courriers/2024-02-28 Déchéance du terme.pdf",
+     "passage": "Monsieur le gérant, notre lettre du 15 janvier est restée sans effet.",
+     "page": 1,
+     "role": "preuve"
+    }
+   ]
+  },
+  {
+   "id": "P0417",
+   "dossier": "DOS-P04",
+   "genre": "plusieurs",
+   "moitie": "jugement",
+   "nature_cas": "plusieurs_passages",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "jusqu'à quel montant notre client reste-t-il tenu envers la banque ?",
+   "attendus": [
+    "/Dossiers/DOS-P04/Caution/Acte de cautionnement du 17 juin 2018.pdf"
+   ],
+   "passage": "Son engagement est donné dans la limite de 320 000 euros, intérêts et pénalités compris, et pour cent huit mois.",
+   "page": 1,
+   "indispensables": [
+    {
+     "document": "/Dossiers/DOS-P04/Caution/Acte de cautionnement du 17 juin 2018.pdf",
+     "passage": "Son engagement est donné dans la limite de 320 000 euros, intérêts et pénalités compris, et pour cent huit mois.",
+     "page": 1,
+     "role": "règle"
+    },
+    {
+     "document": "/Dossiers/DOS-P04/Caution/Avenant du 23 avril 2020 à l'acte de cautionnement.pdf",
+     "passage": "Compte tenu des remboursements effectués, le chiffre de 320 000 euros est ramené à 250 000 euros.",
+     "page": 1,
+     "role": "avenant"
+    }
+   ]
+  },
+  {
+   "id": "P0418",
+   "dossier": "DOS-P04",
+   "genre": "plusieurs",
+   "moitie": "jugement",
+   "nature_cas": "plusieurs_passages",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "le prêteur a-t-il rempli son obligation d'information annuelle ?",
+   "attendus": [
+    "/Dossiers/DOS-P04/Caution/Acte de cautionnement du 17 juin 2018.pdf"
+   ],
+   "passage": "Avant le 31 mars de chaque année, la banque fait connaître à la caution ce qui reste dû par la société.",
+   "page": 2,
+   "indispensables": [
+    {
+     "document": "/Dossiers/DOS-P04/Caution/Acte de cautionnement du 17 juin 2018.pdf",
+     "passage": "Avant le 31 mars de chaque année, la banque fait connaître à la caution ce qui reste dû par la société.",
+     "page": 2,
+     "role": "règle"
+    },
+    {
+     "document": "/Dossiers/DOS-P04/Procédure/Conclusions de la Banque du Val Tristain.pdf",
+     "passage": "Une lettre simple est partie chaque mois de mars vers le domicile de la caution, qui n'a jamais protesté.",
+     "page": 21,
+     "role": "contradiction"
+    },
+    {
+     "document": "/Dossiers/DOS-P04/Banque/Dossier de crédit interne 2018-2024.pdf",
+     "passage": "Lettres annuelles aux garants : aucune trace d'envoi pour ce dossier depuis 2020.",
+     "page": 60,
+     "role": "preuve"
+    }
+   ]
+  },
+  {
+   "id": "P0419",
+   "dossier": "DOS-P04",
+   "genre": "plusieurs",
+   "moitie": "jugement",
+   "nature_cas": "plusieurs_passages",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "la coupure du découvert respectait-elle le préavis, qui n'est plus celui d'origine ?",
+   "attendus": [
+    "/Dossiers/DOS-P04/Compte/Conditions générales du compte professionnel 2018.pdf"
+   ],
+   "passage": "La banque peut réduire ou supprimer un découvert en prévenant le client soixante jours à l'avance.",
+   "page": 9,
+   "indispensables": [
+    {
+     "document": "/Dossiers/DOS-P04/Compte/Conditions générales du compte professionnel 2018.pdf",
+     "passage": "La banque peut réduire ou supprimer un découvert en prévenant le client soixante jours à l'avance.",
+     "page": 9,
+     "role": "règle"
+    },
+    {
+     "document": "/Dossiers/DOS-P04/Compte/Conditions générales du compte professionnel 2023.pdf",
+     "passage": "La banque peut réduire ou supprimer un découvert en prévenant le client quatre-vingt-dix jours à l'avance.",
+     "page": 9,
+     "role": "avenant"
+    },
+    {
+     "document": "/Dossiers/DOS-P04/Courriers/2024-02-08 Suppression du découvert.pdf",
+     "passage": "Monsieur le gérant, la facilité de 45 000 euros dont vous bénéficiez prendra fin le 15 avril 2024.",
+     "page": 1,
+     "role": "preuve"
+    }
+   ]
+  },
+  {
+   "id": "P0420",
+   "dossier": "DOS-P04",
+   "genre": "plusieurs",
+   "moitie": "jugement",
+   "nature_cas": "plusieurs_passages",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "reformulee",
+   "question": "l'engagement était-il disproportionné au regard de la situation réelle du gérant ?",
+   "attendus": [
+    "/Dossiers/DOS-P04/Procédure/Conclusions de la Banque du Val Tristain.pdf"
+   ],
+   "passage": "M. CORBELUNE a déclaré 410 000 euros de patrimoine net, sans signaler aucune charge.",
+   "page": 12,
+   "indispensables": [
+    {
+     "document": "/Dossiers/DOS-P04/Procédure/Conclusions de la Banque du Val Tristain.pdf",
+     "passage": "M. CORBELUNE a déclaré 410 000 euros de patrimoine net, sans signaler aucune charge.",
+     "page": 12,
+     "role": "contradiction"
+    },
+    {
+     "document": "/Dossiers/DOS-P04/Banque/Dossier de crédit interne 2018-2024.pdf",
+     "passage": "Revenus du gérant : 2 900 euros par mois, dont 1 150 partent déjà pour sa maison.",
+     "page": 22,
+     "role": "preuve"
+    },
+    {
+     "document": "/Dossiers/DOS-P04/Banque/Dossier de crédit interne 2018-2024.pdf",
+     "passage": "Maison de Rochemurette hypothéquée au profit d'un autre établissement, reste dû 187 000 euros.",
+     "page": 29,
+     "role": "preuve"
+    }
+   ]
+  },
+  {
+   "id": "P0421",
+   "dossier": "DOS-P04",
+   "genre": "sans_reponse",
+   "moitie": "jugement",
+   "nature_cas": "",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "",
+   "question": "une assurance emprunteur avait-elle été souscrite sur la tête du gérant ?",
+   "attendus": [],
+   "passage": "",
+   "page": null,
+   "mots_absents": [
+    "assurance",
+    "assureur",
+    "incapacite",
+    "invalidite",
+    "maladie",
+    "deces",
+    "arret de travail"
+   ]
+  },
+  {
+   "id": "P0422",
+   "dossier": "DOS-P04",
+   "genre": "sans_reponse",
+   "moitie": "jugement",
+   "nature_cas": "",
+   "langue": "fr",
+   "langue_question": "fr",
+   "formulation": "",
+   "question": "le taux effectif global figurait-il dans l'offre de crédit ?",
+   "attendus": [],
+   "passage": "",
+   "page": null,
+   "mots_absents": [
+    "taux effectif",
+    "effectif global",
+    "teg",
+    "taeg"
+   ]
+  }
+ ]
+}

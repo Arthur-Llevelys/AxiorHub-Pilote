@@ -319,8 +319,24 @@ def eprouver(desk, pid, modele=None, appel=None, acteur='cabinet'):
 
 def job(desk, args=None):
     """Travail de fond : épreuve de l'IA pour une source, après l'essai demandé par l'administrateur."""
-    e = eprouver(desk, str((args or {}).get('source') or ''), acteur=str((args or {}).get('par') or 'cabinet'))
+    pid, par = str((args or {}).get('source') or ''), str((args or {}).get('par') or 'cabinet')
+    if (args or {}).get('complet'):   # « Tester toutes les sources » : connexion et lecture d'abord
+        e = essayer(desk, pid, acteur=par)
+        if e['source'] != 'ok':
+            return {'niveau': e['niveau'], 'ia': e['ia']}
+    e = eprouver(desk, pid, acteur=par)
     return {'niveau': e['niveau'], 'ia': e['ia']}
+
+
+def essayer_toutes(desk, acteur):
+    """Un travail de fond par source juridique connectée, l'un après l'autre. Rend leur nombre ; un essai déjà en file n'est pas doublé."""
+    from .sources5632 import PROVIDERS, _item
+    file = {json.loads(r[0] or '{}').get('source') for r in desk.db.execute("SELECT args FROM jobs WHERE kind=? AND status IN ('pending','running','suspended')", (JOB,))}
+    pids = [pid for pid, p in PROVIDERS.items() if p['transport'] == 'streamable_http' and p.get('qualified') and p.get('category') == 'droit' and (_item(desk, pid) or {}).get('enabled')]
+    for pid in pids:
+        if pid not in file:
+            desk.enqueue(JOB, {'source': pid, 'par': acteur, 'complet': True}, priority=0)
+    return len(pids)
 
 
 # ------------------------------------------------------------------------------------------------ écran et route
@@ -362,8 +378,27 @@ def _date(desk, iso):
         return ''
 
 
-def tableau_html(desk, admin=True):
-    """Une ligne par source connectée ; les autres sont dites « non connectées » en une phrase, avec le lien vers leur fiche."""
+def officielles_html(desk, prefix):
+    """Légifrance et Judilibre par leur accès officiel (compte PISTE du cabinet) : dernier contrôle connu, sans nouvel appel."""
+    from html import escape
+    import sqlite3
+    try:
+        lignes = desk.db.execute("SELECT provider,disconnected,last_test,last_error FROM connexions5652 WHERE provider IN ('legifrance_piste','judilibre_piste') AND owner='cabinet' "
+                                 "ORDER BY environment='production'").fetchall()
+    except sqlite3.OperationalError:   # aucune connexion n'a jamais été créée
+        lignes = []
+    vues, out = {r[0]: r for r in lignes}, ''
+    for pid, nom in (('legifrance_piste', 'Légifrance'), ('judilibre_piste', 'Judilibre')):
+        r = vues.get(pid)
+        etat = ('Non connecté' if not r or r[1] else 'La dernière vérification a échoué.' if r[3] else 'Connexion vérifiée' if r[2] else 'Connecté, jamais vérifié')
+        quand = _date(desk, r[2]) if r and r[2] and not r[1] else ''
+        out += '<li><b>%s</b> · <span>%s</span>%s</li>' % (nom, etat, ' · %s' % escape(quand) if quand else '')
+    return '<h3>Accès officiels directs</h3><ul>%s</ul><p><a href="%s">Régler ces accès</a></p>' % (out, escape(prefix + '/parametres?rubrique=connexions', quote=True))
+
+
+def tableau_html(desk, admin=True, base='', nu=False):
+    """``base`` : page où se trouvent les fiches, si ce n'est pas celle-ci. ``nu`` : le tableau et ses avis seulement.
+    Une ligne par source connectée ; les autres sont dites « non connectées » en une phrase, avec le lien vers leur fiche."""
     from html import escape
     from .sources5632 import PROVIDERS, _item
     h = lambda v: escape(str(v), quote=True)   # noqa: E731
@@ -373,7 +408,7 @@ def tableau_html(desk, admin=True):
         if p['transport'] != 'streamable_http' or not p.get('qualified'):
             continue
         if not item:
-            absentes.append('<a href="#src-%s">%s</a>' % (h(pid), h(p['name'])))
+            absentes.append('<a href="%s#src-%s">%s</a>' % (h(base), h(pid), h(p['name'])))
             continue
         e = niveau(desk, pid, p, item, tout.get(pid) or {}, nom)
         message = MESSAGES.get(e['code'], '')
@@ -381,18 +416,23 @@ def tableau_html(desk, admin=True):
         if e['code'] == CREDITS and p.get('recharge_url'):
             aide = ' <a href="%s" target="_blank" rel="noopener noreferrer">Recharger le compte</a>' % h(p['recharge_url'])
         elif e['code'] in (CLE, CREDITS):
-            aide = ' <a href="#src-%s">Corriger le réglage</a>' % h(pid)
+            aide = ' <a href="%s#src-%s">Corriger le réglage</a>' % (h(base), h(pid))
         if e['code'] in PANNES and item.get('enabled'):
             avis += '<li><strong>%s</strong> : <span>%s</span>%s</li>' % (h(p['name']), h(message), aide)
         cellules = ''.join('<td data-etat="%s">%s</td>' % (h(e[k]), h(ETATS.get(e[k], ETATS['a_essayer']))) for k in ('connexion', 'recherche', 'source', 'ia'))
         bouton = ('<form class="f5632" data-m5632="admin/connecteurs134/essayer" data-reload="1"><input type="hidden" name="provider" value="%s"><button type="submit">Essayer</button>'
                   '<p class="f5632-out" role="status" aria-live="polite"></p></form>' % h(pid)) if admin else ''
-        lignes += ('<tr data-source="%s" data-niveau="%s"><th scope="row"><a href="#src-%s">%s</a><br><small>%s</small></th>%s<td>%s</td></tr><tr class="n134-essai" data-essai="%s"><td colspan="6">%s%s</td></tr>' % (
-            h(pid), h(e['niveau']), h(pid), h(p['name']), h(e['niveau'] or 'Non vérifié'), cellules, h(_date(desk, e['at']) or 'Jamais'), h(pid), bouton,
-            ('<p class="f5632-hint"><span>%s</span>%s</p>' % (h(message), aide)) if message else ''))
+        lignes += ('<tr data-source="%s" data-niveau="%s"><th scope="row"><a href="%s#src-%s">%s</a><br><small>%s</small></th>%s<td>%s</td></tr>' % (
+            h(pid), h(e['niveau']), h(base), h(pid), h(p['name']), h(e['niveau'] or 'Non vérifié'), cellules, h(_date(desk, e['at']) or 'Jamais')))
+        dit = '<p class="f5632-hint"><span>%s</span>%s</p>' % (h(message), aide) if message else ''
+        if bouton or dit:
+            lignes += '<tr class="n134-essai" data-essai="%s"><td colspan="6">%s%s</td></tr>' % (h(pid), bouton, dit)
     corps = ('<div class="m5632-table"><table class="vf-table"><thead><tr><th scope="col">Source</th><th scope="col">Connexion</th><th scope="col">Recherche</th><th scope="col">Source vérifiée</th>'
              '<th scope="col">Exploitation par l’IA</th><th scope="col">Dernier essai</th></tr></thead><tbody>%s</tbody></table></div>' % lignes
              if lignes else '<p class="f5632-hint">Aucune source n’est connectée.</p>')
+    if nu:
+        return ('<div role="alert"><p>Des sources ne répondent plus :</p><ul>%s</ul></div>' % avis if avis else '') + corps + (
+            '<p><span>Sources non connectées :</span> %s</p>' % ', '.join(absentes) if absentes else '')
     return ('<section class="s5632 n134" id="niveaux134"><h2>État réel des sources</h2>'
             '<p>Connecté : le service répond. Opérationnel : une source a été lue en entier. Exploité : l’IA choisie sait s’en servir et refuse une décision inventée.</p>'
             '%s%s<p class="f5632-hint">L’essai n’envoie aucune donnée de client. Le résultat avec l’IA vaut pour le modèle choisi : <strong translate="no">%s</strong></p>%s</section>' % (

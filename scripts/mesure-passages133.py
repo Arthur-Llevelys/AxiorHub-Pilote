@@ -40,8 +40,8 @@ class Memoire:
     def embed(self, textes):
         cle = lambda t: sha256((self.e.model + '\0' + t).encode('utf-8')).hexdigest()   # noqa: E731
         manque = [t for t in dict.fromkeys(textes) if cle(t) not in self.connus]
-        for i in range(0, len(manque), 64):
-            for t, v in zip(manque[i:i + 64], self.reel(manque[i:i + 64])):
+        for i in range(0, len(manque), 16):
+            for t, v in zip(manque[i:i + 16], self.reel(manque[i:i + 16])):
                 self.connus[cle(t)] = json.dumps(v, separators=(',', ':'))
                 self.db.execute('INSERT OR REPLACE INTO empreintes VALUES (?,?)', (cle(t), self.connus[cle(t)]))
                 self.neufs += 1

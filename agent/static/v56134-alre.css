@@ -1,0 +1,46 @@
+/* AxiorHub 5.6.134 (lot ALRE) : « Recherche dans les pièces ». Reprend les couleurs de atelier129.css, clair et sombre. */
+.alre134 header{border-left:0}
+.alre134 header h1{letter-spacing:-.02em;line-height:1.15}
+.alre134 header p:first-child{letter-spacing:0;font-size:1rem}
+.alre134 .local134{display:flex;align-items:center;gap:8px;font-weight:600}
+.alre134 .local134 svg{color:#36d1b3;flex:none}
+.menu134{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 4px 14px;font-size:.92rem}
+.menu134 a{padding:10px 0;font-weight:500}
+.menu134 a[aria-current]{color:inherit;font-weight:700;text-decoration:none}
+.alre134 .onglets134{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px}
+.alre134 .onglets134 a{padding:10px 18px;border-radius:99px;color:#3d5468;text-decoration:none}
+.alre134 .onglets134 a:hover{background:#e6edf3}
+.alre134 .onglets134 a[aria-current]{background:#102e47;color:#fff}
+.alre134 .modes134 legend{font-size:1.3rem;color:#103653;margin-bottom:8px}
+.alre134 .modes134 label{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:center;padding:13px 14px}
+.alre134 .modes134 small{grid-column:2;font-size:.95rem;color:#465c6f}
+.alre134 label.champ134{border:0;padding:0;margin:12px 0;font-weight:600;cursor:default}
+.alre134 label.champ134:has(input:checked){background:none}
+.alre134 .champ134 select,.alre134 .champ134 input{display:block;width:100%;min-height:44px;margin-top:6px;padding:10px;box-sizing:border-box;font:inherit;font-weight:400;color:#123954;background:#fff;border:1px solid #abc1ca;border-radius:8px}
+.alre134 button.second134{background:#fff;color:#115e85;border:1px solid #7fa3b8}
+.alre134 button.second134:hover{background:#eef5f9}
+.alre134 .table134{overflow-x:auto;margin:10px 0}
+.alre134 table{border-collapse:collapse;width:100%;font-size:.95rem}
+.alre134 th,.alre134 td{text-align:left;padding:10px 12px;border-bottom:1px solid #dfe9ef;vertical-align:top}
+.alre134 thead th{color:#465c6f;font-weight:600}
+.alre134 table tbody th,.alre134 table tbody th small{font-weight:600;font-size:.95rem;text-transform:none;letter-spacing:0;background:none}
+.alre134 table tbody th small{font-weight:400}
+.alre134 td[data-etat=ok]{color:#006658;font-weight:600}
+.alre134 td[data-etat=echec]{color:#8f2c0c;font-weight:600}
+.alre134 .passages134 li{margin:0 0 14px}
+.alre134 .passages134 q{display:block;color:#465c6f}
+.alre134 .passages134 small{display:block;margin:2px 0;font-size:.9rem}
+.alre134 .attendue134{padding:12px 16px;border-radius:10px;background:#eaf2f8}
+.alre134 .temps134{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:6px 22px}
+[data-theme=dark] .alre134 .onglets134 a{color:#c4d3df}
+[data-theme=dark] .alre134 .onglets134 a:hover{background:#1b2f41}
+[data-theme=dark] .alre134 .onglets134 a[aria-current]{background:#dbe7f1;color:#0f1c28}
+[data-theme=dark] .menu134 a[aria-current]{color:#fff}
+[data-theme=dark] .alre134 .modes134 legend{color:#e7f1f9}
+[data-theme=dark] .alre134 .modes134 small,[data-theme=dark] .alre134 .passages134 q,[data-theme=dark] .alre134 thead th{color:#b4c5d3}
+[data-theme=dark] .alre134 .champ134 select,[data-theme=dark] .alre134 .champ134 input{background:#0f1c28;color:#e7f1f9;border-color:#48627a;color-scheme:dark}
+[data-theme=dark] .alre134 button.second134{background:transparent;color:#8cc8ec;border-color:#48627a}
+[data-theme=dark] .alre134 th,[data-theme=dark] .alre134 td{border-color:#2f475b}
+[data-theme=dark] .alre134 td[data-etat=ok]{color:#7fdcc6}
+[data-theme=dark] .alre134 td[data-etat=echec]{color:#ffb795}
+[data-theme=dark] .alre134 .attendue134{background:#12212f}

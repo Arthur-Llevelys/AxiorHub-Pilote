@@ -182,6 +182,8 @@ JOBS |= {'jurisprudence56128_telecharger'}   # 5.6.128 (P5) : décisions et conv
 USER_JOBS |= {'jurisprudence56128_telecharger'}
 JOBS |= {'essai_connecteur134'}   # 5.6.134 (J134-09) : l'IA choisie sait-elle se servir de cette source ? (aucune donnée de client)
 USER_JOBS |= {'essai_connecteur134'}
+JOBS |= {'labo134'}   # 5.6.134 (lot ALRE) : essai de recherche dans un dossier, demandé par l'avocat ; aucune rédaction
+USER_JOBS |= {'labo134'}
 JOBS |= {'textes_cites56126_noter'}   # 5.6.126 (lot AT) : articles cités d'un acte validé, mémorisés avec leur version
 JOBS |= {'revue_nuit56126'}   # 5.6.126 (lot RN) : revue nocturne des dossiers (constats sans IA ; préparations confiées, rien n'est envoyé)
 JOBS |= {'revue56117_remplir'}
@@ -1303,6 +1305,9 @@ class Desk:
         if kind=='jurisprudence56128_telecharger':   # 5.6.128 (P5)
             from .jurisprudence56128 import job as _jurisprudence
             return _jurisprudence(self,args)
+        if kind=='labo134':   # 5.6.134 (lot ALRE)
+            from .labo134 import job as _labo134
+            return _labo134(self,args)
         if kind=='essai_connecteur134':   # 5.6.134 (J134-09)
             from .niveaux134 import job as _essai134
             return _essai134(self,args)
@@ -1703,9 +1708,13 @@ class Desk:
             _same,_etag=charge5693.index_inchange(self,_dav,matter,index.db)
             from .decoupe132 import refaire   # 5.6.132 (RE-5) : ancien découpage refait par petites quantités ; l'ancien index sert jusque-là
             from .passages133 import sens as _sens133   # 5.6.133 (lot RAG) : puis les petites fenêtres des longues pièces
+            def _prepare():   # 5.6.134 (ALRE-2) : un nouvel index se prépare à côté, sans toucher à celui qui sert
+                from . import index134
+                _p=index134.avancer(self,matter,_arret)
+                return {'index134':_p} if _p else {}
             if _same:
                 _refait=refaire(index,matter)
-                return {**charge5693.resultat_index_inchange(index,matter['id']),'decoupage':_refait,**_sens133(index,matter,arret=_arret)}
+                return {**charge5693.resultat_index_inchange(index,matter['id']),'decoupage':_refait,**_sens133(index,matter,arret=_arret),**_prepare()}
             items,stale=index.sync_page(_dav,matter,self.c['documents'],100,arret=_arret)
             if index.last_page_state.get('complete') and not stale:charge5693.noter_index(self,matter['id'],_etag)
             _refait=refaire(index,matter)
@@ -1714,7 +1723,7 @@ class Desk:
             if _arret():return {'fichiers':len(items),'suspendu':True}
             self._current5652(matter['id'])   # 5.6.52 (F02) : nouveaux documents pris en compte sans ouvrir la page
             after=index.db.execute('SELECT MAX(indexed_at) FROM knowledge_chunks WHERE matter=?',(matter['id'],)).fetchone()[0]
-            return {'fichiers':len(items),'en_attente':len(stale),**_sens,'decoupage':_refait,
+            return {'fichiers':len(items),'en_attente':len(stale),**_sens,**_prepare(),'decoupage':_refait,
                     'contenu_modifie':before!=after,'inventaire':index.last_page_state}
         if kind=='sync':
             dav=DAV(self.c['nextcloud']);result=self.discover(dav)
@@ -2051,7 +2060,7 @@ class Desk:
         # les 5 minutes (watch430, LOT_DOCUMENTS) : avant, plus de 400 lots en 3 heures relisaient Nextcloud sans répit chez le cabinet.
         if status=='done' and result.get('messages_remis_en_attente',0):
             self._then('run')
-        if status=='done' and row['kind']=='index' and result.get('en_attente',0):
+        if status=='done' and row['kind']=='index' and (result.get('en_attente',0) or (result.get('index134') or {}).get('reste')):
             # Continue in bounded batches, allowing other queued jobs between lots.
             self._then('index',json.loads(row['args']))
         if status=='done' and row['kind']=='index' and result.get('contenu_modifie') and not result.get('en_attente'):

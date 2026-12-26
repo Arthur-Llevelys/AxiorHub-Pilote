@@ -1,33 +1,131 @@
 # Recherche dans les longs documents : ce qui a été mesuré (5.6.134)
 
-Mesures du 25 décembre 2026, sur les mêmes dossiers fictifs que la 5.6.133 : 25 longs documents, 102 questions en cinq langues. Poste : 62 Go de mémoire,
-carte AMD 16 Go. Rien n’a quitté le poste.
+Mesures des 25 et 26 décembre 2026, sur des dossiers entièrement fictifs. Poste : 62 Go de mémoire, carte AMD 16 Go. Rien n’a quitté le poste.
 
 ## Ce qui change
 
-La recherche rend jusqu’à quarante passages. Pour un travail complet, l’IA locale (`gemma4:26b` ici) les relit ensuite et met devant ceux qui répondent à la question.
-Elle rend seulement des numéros : elle ne peut rien écrire ni inventer. Si elle ne répond pas, l’ordre de la recherche est gardé.
+1. **Relecture** : pour un travail complet, l’IA locale (`gemma4:26b` ici) relit les quarante premiers passages et met devant ceux qui répondent à la question.
+   Elle rend seulement des numéros : elle ne peut rien écrire ni inventer. Si elle ne répond pas, l’ordre de la recherche est gardé.
+2. **Assemblage** : au-delà des dix premières places, les pièces courtes, plus nombreuses, repoussaient les passages des longues pièces trop loin pour être relus.
+   Elles alternent désormais, sans qu’aucune ne soit retirée.
 
-## Résultat sur les deux dossiers qui n’ont jamais servi au réglage (53 questions, jugées une seule fois)
+## Jugement de la version livrée, sur un corpus neuf, une seule fois
 
-| | 5.6.133 | 5.6.134 | Cible | |
+Quatre nouveaux dossiers fictifs et 86 questions, écrits après tous les réglages et jamais consultés avant. 60 questions attendent un passage, 20 en attendent
+plusieurs, 6 n’ont pas de réponse. Avant : la 5.6.133 avec son modèle d’origine (`qwen3-embedding:0.6b`). Après : la 5.6.134 avec `bge-m3`, la liste des pièces
+et la relecture par `gemma4:26b`. Rien n’a été réglé après la lecture du résultat.
+
+| Un seul passage attendu (60 questions) | 5.6.133 | 5.6.134 | Cible | |
 |---|---:|---:|---:|---|
-| Bon passage en premier | 17 (32 %) | **37 (70 %)** | non fixée | |
-| Bon passage dans les 3 premiers | 26 (49 %) | **39 (74 %)** | 70 % | atteinte |
-| Bon passage dans les 10 premiers | 30 (57 %) | **40 (75 %)** | 85 % | **non atteinte** |
+| En premier | 16 (27 %) | **46 (77 %)** | non fixée | |
+| Dans les 3 premiers | 23 (38 %) | **48 (80 %)** | 70 % | atteinte |
+| Dans les 10 premiers | 35 (58 %) | **48 (80 %)** | 85 % | **non atteinte** |
 
-Sur les 49 questions de réglage : 20 → 38 dans les trois premiers, 30 → 40 dans les dix premiers.
+| Plusieurs passages indispensables (20 questions) | 5.6.133 | 5.6.134 |
+|---|---:|---:|
+| Tous dans les 10 premiers | 1 | **9** |
+| Passages retrouvés dans les 10 premiers, sur 57 | 23 | **38** |
 
-**Un passage sur quatre manque encore.** « Pas trouvé » ne veut jamais dire « absent du dossier ».
+Dans les trois premiers, 26 questions sont gagnées et 1 est perdue. Dans les dix premiers, 16 sont gagnées et 3 perdues.
 
-## Pourquoi 85 % n’est pas atteint
+| Bon passage dans les 10 premiers | 5.6.133 | 5.6.134 |
+|---|---:|---:|
+| Pièces courtes, sur 15 | 12 | **15** |
+| Pièces longues, sur 45 | 23 | **33** |
+| Pièces en langue étrangère, questions entièrement servies, sur 17 | 2 | **13** |
 
-Pour 12 questions sur 53, le bon passage n’est pas parmi les quarante premiers : aucune relecture ne peut le retrouver. Lire 90 passages au lieu de 40 n’a gagné que
-deux questions sur les 49 du réglage. Le progrès devra venir de la recherche elle-même, pas de la relecture.
+**Un passage sur cinq manque encore dans les dix premiers. Une question qui en demande plusieurs n’est complète qu’un peu moins d’une fois sur deux.** « Pas trouvé » ne veut
+jamais dire « absent du dossier ».
+
+- **La relecture ne perd rien** : les 48 passages qui lui parviennent finissent tous en tête. Les 12 autres n’étaient pas parmi les quarante relus : la perte vient de la recherche.
+- **La durée est le prix à payer** : 45 secondes pour la liste des pièces et 55 secondes pour la relecture avec `gemma4:26b` (médianes, ce poste).
+  La recherche seule prend 0,6 seconde.
+- **Soixante questions restent un petit nombre** : le vrai taux se situe sans doute entre 68 % et 88 %.
+
+## Premier jugement, avant le changement de modèle
+
+Version intermédiaire : relecture et assemblage, avec l’ancien modèle d’empreintes. Quatre autres dossiers de cent pièces, 86 autres questions, jamais consultés avant. 60 questions attendent un passage, 20 en attendent plusieurs, 6 n’ont pas de réponse.
+
+| Un seul passage attendu (60 questions) | 5.6.133 | 5.6.134 | Cible | |
+|---|---:|---:|---:|---|
+| En premier | 22 (37 %) | **38 (63 %)** | non fixée | |
+| Dans les 3 premiers | 28 (47 %) | **39 (65 %)** | 70 % | **non atteinte** |
+| Dans les 10 premiers | 38 (63 %) | **40 (67 %)** | 85 % | **non atteinte** |
+
+| Plusieurs passages indispensables (20 questions) | 5.6.133 | 5.6.134 |
+|---|---:|---:|
+| Tous dans les 10 premiers | 5 | **7** |
+| Passages retrouvés dans les 10 premiers, sur 59 | 26 | **35** |
+
+Pour les pièces en langue étrangère, la recherche restait faible : 5 questions sur 13 entièrement servies par les dix premiers. Pièces courtes : 14 sur 15 ; longues : 26 sur 45.
+
+**Pourquoi.** La relecture fait son travail : 40 des 43 passages qu’elle reçoit finissent dans les dix premiers. Mais pour 17 questions sur 60, le bon passage n’est pas parmi les
+quarante relus. C’est ce constat qui a conduit au nouveau modèle d’empreintes et à la liste des pièces, jugés plus haut.
+
+## Trois modèles d’empreintes comparés
+
+Les empreintes servent à chercher par le sens. Mêmes questions, même code, un seul changement : le modèle. Les 80 questions du premier jugement ont servi à cette comparaison ;
+elles ne peuvent donc plus servir à juger. Sans relecture par l’IA.
+
+| | `qwen3-embedding:0.6b` (jusqu’ici) | `bge-m3` | `qwen3-embedding:4b` |
+|---|---:|---:|---:|
+| Bon passage dans les 3 premiers, sur 60 | 28 | 31 | 32 |
+| Dans les 10 premiers | 38 | **41** | 38 |
+| Dans les 40 premiers (ceux que l’IA relit) | 43 | **51** | 53 |
+| Pièces étrangères, dans les 40 premiers, sur 13 | 5 | **11** | 11 |
+| Passages indispensables dans les 40 premiers, sur 59 | 38 | 39 | 40 |
+| Durée d’une recherche (médiane) | 0,3 s | 0,6 s | 1,0 s |
+| Calcul de l’index (4 639 textes) | non relevé | 2 min 30 | 12 min |
+| À télécharger | 0,6 Go | 1,2 Go | 2,5 Go |
+
+**`bge-m3` est retenu** : presque aussi bon que le plus gros, cinq fois plus rapide à préparer. Il est proposé aux nouvelles installations. Un cabinet déjà installé garde
+son modèle ; l’écran « Recherche dans les pièces » prépare le nouvel index à côté, permet de comparer, puis de choisir, et de revenir en arrière.
+
+## Ce que chaque étape apporte
+
+Mêmes 80 questions, `bge-m3`, relecture par `qwen3.5:9b`. Un seul changement par colonne. Ces questions servent au réglage : elles ne jugent pas.
+
+| | Recherche seule | + relecture | + liste des pièces (retenu) | + trois tours |
+|---|---:|---:|---:|---:|
+| Bon passage en premier, sur 60 | 23 | 41 | **41** | 40 |
+| Dans les 3 premiers | 31 | 42 | **44** | 45 |
+| Dans les 10 premiers | 41 | 44 | **46** | 46 |
+| Parmi tous les passages gardés | 51 | 51 | **53** | 53 |
+| Questions complètes parmi les passages gardés, sur 20 | 6 | 6 | **9** | 9 |
+| Passages indispensables gardés, sur 59 | 39 | 39 | **44** | 44 |
+
+- **La liste des pièces est gardée** : l’IA locale lit les noms et l’objet des pièces, puis dit lesquelles ouvrir. Environ sept secondes avec `qwen3.5:9b`, 45 avec `gemma4:26b`.
+- **Les tours suivants ne sont pas d’origine** : une question sur quatre environ en a demandé, sans gain net. Ils restent proposés dans « Équilibré » et « Haute fiabilité ».
+
+## Un modèle spécialisé dans le classement : essayé, non retenu
+
+`bge-reranker-v2-m3` (636 Mo, Apache 2.0) note chaque passage face à la question. Mêmes 80 questions de réglage, mêmes passages (recherche et liste des pièces).
+
+| | Classement spécialisé, mêlé à la recherche | Relecture par l’IA (retenue) | Les deux à la suite |
+|---|---:|---:|---:|
+| Bon passage en premier, sur 60 | 27 | **41** | 41 |
+| Dans les 3 premiers | 39 | **44** | 44 |
+| Dans les 10 premiers | 46 | 45 | 44 |
+| Questions complètes dans les 10 premiers, sur 20 | 4 | 4 | 7 |
+| Passages indispensables dans les 10 premiers, sur 59 | 35 | 34 | 38 |
+
+- **Avant l’IA**, il ne change rien quand un seul passage répond, et aide un peu quand il en faut plusieurs.
+- **Pour une question courte**, que l’IA ne relit pas, il pourrait servir : bon passage dans les 3 premiers 38 fois au lieu de 31 (9 gagnées, 2 perdues).
+- **Il n’est pas retenu ici** : Ollama ne sait pas le faire tourner. Il faudrait un second moteur, avec une carte graphique (deux secondes pour cent passages ; beaucoup plus sans elle).
+
+## Sur l’ancien corpus (53 questions, déjà utilisées : elles ne prouvent plus rien)
+
+| | 5.6.133 | Relecture seule | Relecture et assemblage |
+|---|---:|---:|---:|
+| Dans les 3 premiers | 26 | 39 | 41 |
+| Dans les 10 premiers | 30 | 40 | 42 |
+
+Essayé puis retiré, faute de gain : traduire la question dans la langue des pièces étrangères.
 
 ## À savoir
 
-- La relecture prend environ 11 secondes par question sur ce poste. Elle ne sert que pour les travaux complets, jamais en mode Rapide ni à la voix.
-- Un passage bien classé peut reculer : c’est arrivé deux fois sur 53, du 2e rang au 3e et au 6e.
-- Une seule série, écrite pour ces essais. Un vrai dossier n’a pas été mesuré. Une autre IA locale peut faire mieux ou moins bien.
+- La liste des pièces et la relecture ne servent que pour les travaux complets,
+  jamais en mode Rapide ni à la voix.
+- Un vrai dossier n’a pas été mesuré. Une autre IA locale peut faire mieux ou moins bien.
 - Ces chiffres portent sur la recherche, pas sur la justesse des réponses rédigées ensuite.
+- Refaire la mesure : `python scripts/mesure-recherche134.py --jeu 134b` (jugement) ou `--jeu 134` (réglage).

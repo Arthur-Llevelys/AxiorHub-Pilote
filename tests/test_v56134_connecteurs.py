@@ -439,6 +439,30 @@ class Recherche(Base):
         self.assertEqual([(s['connecteur'], s['lu_en_entier']) for s in r['sources']], [('Copie locale des codes', True)])
         self.assertEqual(self.serveur.appels, [])
 
+    def test_un_tour_de_plus_cherche_ce_qui_manque_sans_donnee_du_dossier(self):
+        self.activer('justicelibre')
+        self.desk.setting('alre134:reglages', {'mode': 'fiable'})
+        manque = {'questions': ['Orvalde a-t-elle vidé la clause de sa substance ?'], 'textes': [{'code': 'code civil', 'article': '1240', 'date': 'faits'}]}
+        ia = Modele({**FORMULAIRE, 'textes': []}, manque, {'questions': [], 'textes': []})
+        r = self.preparer(ia)
+        self.assertIn('article 1240 du Code civil', [s['reference'] for s in r['sources']])
+        self.assertEqual((r['trace']['tours'], len(ia.vus)), (2, 3))
+        self.assertNotIn('Orvalde', json.dumps(self.serveur.appels, ensure_ascii=False))
+
+    def test_les_tours_s_arretent(self):
+        self.activer('justicelibre')
+        ia = Modele(FORMULAIRE, {'questions': ['clause abusive entre professionnels'], 'textes': []})
+        self.assertEqual((self.preparer(ia)['trace']['tours'], len(ia.vus)), (1, 1))              # « Automatique » : un seul tour
+        self.desk.setting('alre134:reglages', {'mode': 'fiable'})
+        redite = {'questions': [FORMULAIRE['questions'][0]], 'textes': FORMULAIRE['textes']}
+        ia = Modele(FORMULAIRE, redite)
+        self.assertEqual((self.preparer(ia)['trace']['tours'], len(ia.vus)), (1, 2))              # ce qui a été cherché ne l'est pas deux fois
+        ia = Modele(FORMULAIRE, {'questions': ['clause abusive entre professionnels'], 'textes': []}, redite, redite)
+        self.assertEqual((self.preparer(ia)['trace']['tours'], len(ia.vus)), (2, 2))              # un tour sans texte neuf est le dernier
+        ia = Modele(FORMULAIRE, Stop('operation_annulee'))
+        with patch('agent.references56108.controle', return_value=True), self.assertRaisesRegex(Stop, 'operation_annulee'):
+            self.preparer(ia)
+
     def test_budget_borne_et_arret(self):
         self.activer('justicelibre')
         r = self.preparer(budget=R.Budget(appels=4))
@@ -511,6 +535,22 @@ class Niveaux(Base):
             self.assertIn(mot, html)
         self.assertNotIn('cle-fictive', html)
         self.assertNotRegex(html, r'>\s*[Aa]ctif\s*<')
+
+    def test_tester_toutes_les_sources(self):
+        self.assertEqual(N.essayer_toutes(self.desk, 'claire'), 0)
+        self.activer('goodlegal')
+        self.activer('justicelibre')
+        self.assertEqual((N.essayer_toutes(self.desk, 'claire'), N.essayer_toutes(self.desk, 'claire')), (2, 2))
+        file = [json.loads(r['args']) for r in self.desk.db.execute("SELECT args FROM jobs WHERE kind='essai_connecteur134'")]
+        self.assertEqual(sorted(x['source'] for x in file), ['goodlegal', 'justicelibre'])            # un second clic ne double rien
+        self.serveur.etat['goodlegal'] = 'credits'
+        N.job(self.desk, {'source': 'goodlegal', 'par': 'claire', 'complet': True})                      # connexion en panne : l'IA n'est pas appelée
+        html = N.tableau_html(self.desk, admin=False, base='/parametres?rubrique=recherche', nu=True)
+        self.assertIn('Les crédits du compte sont épuisés', html)
+        self.assertIn('href="/parametres?rubrique=recherche#src-goodlegal"', html)
+        self.assertNotIn('data-m5632', html)
+        html = N.officielles_html(self.desk, '')
+        self.assertEqual(html.count('Non connecté'), 2)
 
     def test_route_essayer_lance_l_epreuve_et_reste_reservee(self):
         self.activer('justicelibre')
