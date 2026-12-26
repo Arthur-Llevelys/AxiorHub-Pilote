@@ -5,7 +5,7 @@ import sys
 import unittest
 from unittest.mock import patch
 
-from agent import approfondi133 as A, compagnons134 as C, controles134 as R, travail133 as T
+from agent import approfondi133 as A, compagnons134 as C, contre134 as K, controles134 as R, travail133 as T
 
 sys.path.append(str(Path(__file__).resolve().parents[1] / 'scripts'))
 from banc_textes134 import textes      # noqa: E402
@@ -125,6 +125,30 @@ class Compagnons(unittest.TestCase):
             return '{"calculs": [], "exigences": []}' if schema else 'Lettre.'
         T.rediger(appeler, 'Rédige la contestation du licenciement.', self.pieces(2), reprise=False, genre='acte')
         self.assertTrue(vus and all('= 3 325 €' in v and 'Résultats calculés par le programme' in v for v in vus[:4]), 'dès l’analyse : une somme tenue pour perdue à ce stade n’est plus réclamée ensuite')
+
+    def test_le_second_regard_ne_renverse_pas_un_calcul_du_programme(self):
+        surs = C.dus(self.pieces(2), 'Rédige la lettre à l’employeur.')
+        lues = (('* Calcul pour 4 mois (prorata) : 2 100,00 € × 4 / 12 / 4 = 175,00 €.', 'Le calcul au prorata pour 2 mois est de 87,50 €.'),
+                ('* Montant réclamé : 3 150,00 € + 175,00 € = 3 325,00 € brut.', 'Le montant de l’indemnité est de 3 237,50 €.'),
+                ('soit jusqu’au 5 janvier 2027, totalisant 6 ans et 4 mois', 'L’ancienneté est de 6 ans et 2 mois.'))
+        for passage, autre in lues:
+            self.assertTrue(K.renverse(passage, autre, surs), passage)
+        for passage, autre in (('Le salaire de 2 100 € donne une indemnité de 5 000 €', 'Elle est de 4 200 €'), ('Le salaire est de 2 100 €', 'Il est aussi versé en décembre'),
+                               ('Le délai est de 3 mois', 'Le délai est de 2 mois')):
+            self.assertFalse(K.renverse(passage, autre, surs), passage)
+        x = {'passage': lues[1][0], 'autre_lecture': lues[1][1], 'piece': 'une phrase', 'raison': 'second_regard', 'correction': 'Montant réclamé : 3 237,50 €.'}
+        self.assertEqual([1, 0], [len(K.lire_ecarts({'ecarts': [x]}, '', '', lambda a, b: True, s)) for s in ((), surs)])
+
+    def test_indemnite_calculee_jamais_refusee_par_la_relecture(self):
+        surs = C.dus(self.pieces(1), 'Rédige la déclaration de créance.')
+        refus = 'L’indemnité forfaitaire de 40 € n’est pas réclamable car l’ouverture du redressement judiciaire interdit le paiement à l’échéance.'
+        for passage, autre in (('Indemnité forfaitaire pour frais de recouvrement : 40,00 €.', refus), ('4. Indemnités forfaitaires de recouvrement. Montant : 120,00 €', 'Le montant des indemnités forfaitaires est de 0,00 €.'),
+                               ('MONTANT TOTAL DE LA DÉCLARATION : 6 320,00 €.', 'Le montant total de la créance à déclarer est de 6 200,00 €.')):
+            self.assertTrue(K.renverse(passage, autre, surs), autre)
+            self.assertFalse(K.renverse(passage, autre, ()), autre)
+        for passage, autre in (('TOTAL : 7 320,00 €', 'Le total est de 6 320,00 €, l’acompte de 1 000 € ayant été reçu.'), ('Le total est de 6 200,00 €.', 'Il manque les indemnités forfaitaires, 120,00 €.')):
+            self.assertFalse(K.renverse(passage, autre, surs), autre)
+        self.assertEqual([True, True, False], [K.nie(x, surs) for x in ('Ne pas réclamer l’indemnité forfaitaire de 40 € par facture', 'Mention de l’absence d’indemnité forfaitaire de recouvrement', 'Montant des indemnités forfaitaires : 120,00 €')])
 
     def test_abandon_la_somme_calculee_est_redemandee(self):
         lettre = 'Déclaration de créance. Total : 6 200,00 €. En conséquence, l’indemnité forfaitaire pour frais de recouvrement prévue par l’article D. 441-5 n’est pas réclamée.'

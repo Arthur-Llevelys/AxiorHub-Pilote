@@ -271,7 +271,7 @@ def origine_date(texte, brut):
 _PAS_AVANT = re.compile(r"(?:ne\s+(?:pouvait|peut|pourra|pouvaient)[^.;\n]{0,40}?\bavant|au plus t[ôo]t)\s+(?:le\s+)?" + _SEM + _DATE_AN, re.I)
 
 
-_NOTRE_ACTION = re.compile(r"prescri|forclu|d[ée]lai (?:pour|d[’'])\s?agir", re.I)
+_NOTRE_ACTION = re.compile(r"prescri|forclu|\brecevable\b|d[ée]lai (?:pour|d[’'])\s?agir", re.I)
 
 
 def delai_revele(texte):
@@ -355,6 +355,9 @@ _OUVRABLES_DITS = (re.compile(r"(\b(?:n[’']est que d[e’']\s?|n[’']est que 
 _SANS_SAMEDI = re.compile(r"(jours?\s+ouvrables?\s*\(\s*)((?:hors|sans|except[ée]s?|[àa] l[’']exclusion des?)\s+(?:les\s+)?samedis?\s*(?:,|et)\s*(?:les\s+)?dimanches?(?:\s*(?:,|et)\s*(?:les\s+)?(?:jours\s+)?f[ée]ri[ée]s)?)(\s*\))", re.I)
 
 
+_EXCLUANT = re.compile(r"\b(en excluant\s+)(?:les?\s+)?samedis?\s*(?:,|et)\s*(?:les?\s+)?dimanches?(?:\s*(?:,|et)\s*(?:les\s+)?(?:jours\s+)?f[ée]ri[ée]s)?(?=[^.\n]{0,60}\bjours?\s+ouvrables?)", re.I)
+
+
 def _dire_jours(jours):
     noms = ['le %s %d%s' % (K.JOURS[d.weekday()], d.day, '' if d.month == jours[-1].month else ' ' + K.NOMS[d.month - 1]) for d in jours]
     return (', '.join(noms[:-1]) + ' et ' if len(noms) > 1 else '') + noms[-1] + ' %s %d' % (K.NOMS[jours[-1].month - 1], jours[-1].year)
@@ -367,7 +370,8 @@ def ouvrables_refaits(texte):
     for i, ligne in enumerate(lignes):
         for m in _SANS_SAMEDI.finditer(ligne):      # le samedi est un jour ouvrable : seuls le dimanche et les jours fériés sont exclus
             faits.append((' '.join((m[1] + m[2] + m[3]).split()), 'hors dimanche et jours fériés'))
-        ligne = lignes[i] = _SANS_SAMEDI.sub(r'\1hors dimanche et jours fériés\3', ligne)
+        faits += [(' '.join(m[0].split()), 'en excluant le dimanche et les jours fériés') for m in _EXCLUANT.finditer(ligne)]
+        ligne = lignes[i] = _EXCLUANT.sub(r'\1le dimanche et les jours fériés', _SANS_SAMEDI.sub(r'\1hors dimanche et jours fériés\3', ligne))
         dates = sorted({d for d in map(_date, _ENTIERE.finditer(_nu(ligne))) if d})
         if len(dates) != 2 or (dates[1] - dates[0]).days > 45:
             continue
@@ -436,7 +440,7 @@ _ABANDON = re.compile(r"\b(?:aucune?|ni)\b[^.;\n]{0,60}" + _ACCESSOIRE + r"[^.;\
                       r"|" + _ACCESSOIRE + r"[^;\n]{0,90}\bne\s+(?:sont|seront|peu(?:t|vent))\s+(?:pas\s+|donc\s+)*[êe]tre\s+invoqu[ée]e?s?\b"
                       r"|" + _ACCESSOIRE + r"[^.;\n]{0,90}\bne\s+(?:sont|seront)\s+pas\s+(?:r[ée]clam|demand|sollicit|d[ée]clar)[ée]e?s?\b"
                       r"|\b(?:le cr[ée]ancier|notre cliente?|nous|je)\b[^.;\n]{0,20}\bne\s+(?:peut|pouvons|r[ée]clam\w+|demand\w+)\b[^.;\n]{0,60}" + _ACCESSOIRE, re.I)
-_ABANDON_SEUL = re.compile(_ACCESSOIRE + r"(?:[^.;\n]|\.(?=\s?\d)){0,160}\bn[’']est\s+(?:donc\s+)?pas\s+(?:r[ée]clam|demand|sollicit|d[ée]clar)[ée]e?\b", re.I)
+_ABANDON_SEUL = re.compile(_ACCESSOIRE + r"(?:[^.;\n]|\.(?=\s?\d)){0,160}\bn[’']est\s+(?:donc\s+)?pas\s+(?:(?:r[ée]clam|demand|sollicit|d[ée]clar)[ée]e?|r[ée]clamable)\b", re.I)
 _ABANDON_VOULU = re.compile(r"\brenonc|sans (?:les |aucune? )?(?:p[ée]nalit|indemnit|int[ée]r[êe]t)|(?:pas|ni|aucune?) (?:de |d[’']|les |des )?(?:p[ée]nalit|indemnit[ée]s? forfaitaire|int[ée]r[êe]ts? de retard)", re.I)
 
 

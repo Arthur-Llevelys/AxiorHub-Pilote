@@ -46,7 +46,47 @@ def invite_ecarts(cadre, projet, regard):
 _SANS_ECART = re.compile(r'\bne (?:le |la |les )?contredit pas\b|\b(?:aucun|pas d.)\s?(?:écart|divergence|contradiction)|second regard\b[^.]{0,40}\bne (?:mentionne|traite|précise|évoque|parle)\w* (?:pas|rien)', re.I)
 
 
-def lire_ecarts(objet, projet, reference, fondee):
+_SOMME = re.compile(r'(?<![\d,.])\d{1,3}(?:[ .\u00a0\u202f]?\d{3})*(?:,\d{1,2})?\s*(?:€|euros?\b)', re.I)
+_DUREE = re.compile(r'\b\d+ ans?(?: et \d+ mois)?|\b\d+ mois\b', re.I)
+
+
+def _nombre(ecrit):
+    return float(re.sub(r'[^\d,]', '', ecrit).replace(',', '.'))
+
+
+def _chiffres(texte):
+    return {_nombre(x) for x in _SOMME.findall(str(texte or ''))} | {' '.join(x.lower().split()) for x in _DUREE.findall(str(texte or ''))}
+
+
+_FORFAIT = re.compile(r'indemnit[ée]s?\s+(?:forfaitaires?|de retard|(?:de|pour frais de) recouvrement)', re.I)
+_REFUS = re.compile(r"\bne\s+pas\b|\bn[’']\w+\s+pas\b|\b(?:aucune?|absence|sans)\b|\bpas\s+(?:due?s?|exigibles?|r[ée]clam)|(?<![\d,. ])\s*0(?:,00)?\s*€", re.I)
+
+
+def nie(dit, calculs):
+    """Vrai si la phrase refuse l'indemnité forfaitaire que le programme a calculée : échéances comparées au jugement, texte de loi lu."""
+    return any(x.startswith('Indemnité forfaitaire') for x in calculs) and bool(_FORFAIT.search(str(dit)) and _REFUS.search(str(dit)))
+
+
+def renverse(passage, autre, calculs):
+    """Vrai si tous les chiffres du passage viennent d'un calcul du programme et que l'autre lecture en donne un différent : le calcul, fait sur les pièces et le texte de loi, l'emporte."""
+    if nie(autre, calculs):
+        return True
+    dus = {max(_SOMME.findall(x.rsplit('=', 1)[-1]), key=_nombre) for x in calculs if '=' in x}
+    if {round(a - b, 2) for a in map(_nombre, _SOMME.findall(passage)) for b in map(_nombre, _SOMME.findall(autre))} & set(map(_nombre, dus)) and re.search(r'\btotal', passage + autre, re.I):
+        return True      # le même total, moins la somme calculée
+    surs = set()
+    for ligne in calculs:
+        surs |= _chiffres(ligne) | {x.lower() for d in _DUREE.findall(ligne) for x in d.split(' et ')}      # « 6 ans et 4 mois » : le texte peut dire les 4 mois à part
+        for terme in re.findall(r'\d[\d \u00a0\u202f]*(?:,\d+)?\s*€(?:\s*[×/]\s*\d+)+', ligne):      # chaque terme d'une addition : 2 100 € × 4 / 12 / 4 = 175 €
+            valeur = _nombre(terme.split('€')[0])
+            for signe, n in re.findall(r'([×/])\s*(\d+)', terme.split('€', 1)[1]):
+                valeur = valeur * int(n) if signe == '×' else valeur / max(int(n), 1)
+            surs.add(round(valeur, 2))
+    dits = _chiffres(passage)
+    return bool(dits) and dits <= surs and bool(_chiffres(autre) - surs)
+
+
+def lire_ecarts(objet, projet, reference, fondee, calculs=()):
     """[{'passage', 'autre', 'raison', 'correction'}]. ``fondee(passage, texte)`` : le passage cité existe vraiment."""
     out = []
     for x in objet.get('ecarts') or []:
@@ -54,6 +94,8 @@ def lire_ecarts(objet, projet, reference, fondee):
             continue
         passage, autre, piece, correction = (' '.join(str(x.get(k) or '').split()) for k in ('passage', 'autre_lecture', 'piece', 'correction'))
         if len(passage) < 8 or len(autre) < 8 or not fondee(passage, projet) or any(y['passage'] == passage for y in out) or _SANS_ECART.search(autre):      # « ne contredit pas » n'est pas un écart
+            continue
+        if renverse(passage, autre + ' ' + correction, calculs):
             continue
         raison = x.get('raison') if x.get('raison') in ('projet', 'second_regard') else 'indecis'
         if raison != 'indecis' and not fondee(piece, reference):      # rien dans les pièces ne le montre : l'avocat tranche

@@ -577,7 +577,7 @@ def rediger(appeler, consigne, pieces, exigences=None, reprise=True, calculs=Non
     def relever(notes):
         nonlocal exigences, calculs
         releve = (juge if methode == 'reflexion' else appeler)(*_avec(invite_releve(consigne, pieces, notes), surs), SCHEMA_RELEVE)
-        exigences = lire_exigences(releve)
+        exigences = [x for x in lire_exigences(releve) if not K.nie(x['point'], surs)]      # un point attendu ne refuse pas une somme calculée
         if len(_objet(releve).get('exigences') or []) > MAX_EXIGENCES:
             ecartes.append('exigences')
         if calculs is None:
@@ -681,10 +681,12 @@ def second_regard(rendu, appeler, juge, reflechir, consigne, pieces, reference, 
     """Complète ``rendu`` : divergences entre le projet et une analyse refaite à part, confidences relevées, corrections posées. Tout écart reste montré, même corrigé."""
     def fondee(passage, texte):
         return _fondee(passage, ' %s ' % _simple(texte))
-    texte, cadre = rendu['texte'], _cadre(consigne, pieces)
+    from .compagnons134 import dus
+    surs = dus(pieces, consigne)                             # calculé sur les pièces, pas lu dans le projet : le second regard peut le connaître, et ne le renverse pas
+    texte, cadre = rendu['texte'], _cadre(consigne, pieces) + _resultats(surs)
     rendu['avant_regard'] = texte
     regard = _propre(reflechir(SYSTEME, K.invite(cadre)))
-    ecarts = K.lire_ecarts(_objet(juge(SYSTEME, K.invite_ecarts(cadre, _borner(texte), _borner(regard)), K.SCHEMA)), texte, reference, fondee) if regard else []
+    ecarts = K.lire_ecarts(_objet(juge(SYSTEME, K.invite_ecarts(cadre, _borner(texte), _borner(regard)), K.SCHEMA)), texte, reference, fondee, surs) if regard else []
     internes, confidences = R.pieces_internes(pieces), []
     if internes and R.pour_un_tiers(consigne):
         externe = V.partie_externe(texte) if R._NOTE_DEMANDEE.search(consigne) else texte

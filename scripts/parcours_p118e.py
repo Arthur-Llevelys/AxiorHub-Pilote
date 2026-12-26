@@ -121,7 +121,12 @@ def _conversation(banc, s):
     corps = json.loads(req.value.post_data or '{}')
     verifier(corps.get('outils_unsloth') == 'refuse', 'refus non transmis avec la demande : %r' % corps.get('outils_unsloth'))
     _attendre(lambda: _jobs_outils(banc) == ['refuse'], 'demande en file avec le refus')
-    _attendre(lambda: banc.travailler() or len(banc.moteur118.requetes_chat()) > avant, 'demande prise par la file')      # machine lente : visible avant d'être prête
+    try:      # la file peut prendre d'abord un travail d'entretien, ou reporter la réponse : seul l'appel reçu par le moteur compte
+        _attendre(lambda: (banc.travailler(), len(banc.moteur118.requetes_chat()) > avant)[1], 'demande reçue par le moteur', 60.0)
+    except H._nav().Echec as ex:
+        with banc.desk() as d:
+            etats = [tuple(r) for r in d.db.execute('SELECT kind,status,attempts,lock_waits,not_before,substr(result,1,160) FROM jobs ORDER BY id DESC LIMIT 12')]
+        raise H._nav().Echec('%s ; travaux : %r' % (ex, etats)) from ex
     reqs = banc.moteur118.requetes_chat()[avant:]
     verifier(reqs and all(r.get('enable_tools') is False for r in reqs), 'le moteur n’a pas reçu « enable_tools: false » : %r' % [r.get('enable_tools') for r in reqs])
     with banc.desk() as d:

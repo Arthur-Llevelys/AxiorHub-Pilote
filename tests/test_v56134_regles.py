@@ -164,6 +164,7 @@ class Regles(unittest.TestCase):
         lues = ('Conformément à l’article L441-10 II, le créancier ne peut invoquer le bénéfice des indemnités forfaitaires pour frais de recouvrement.',
                 'Le jugement emporte interdiction de payer ; aucune pénalité ou indemnité n’est réclamée, sous réserve de la compensation.',
                 '*(Note : le bénéfice des indemnités forfaitaires et des pénalités de retard ne peut être invoqué en raison de la procédure).*',
+                'L’indemnité forfaitaire de 40 € n’est pas réclamable car l’ouverture du redressement judiciaire interdit le paiement à l’échéance.',
                 'En conséquence, l’indemnité forfaitaire pour frais de recouvrement de 40,00 € prévue par l’article D. 441-5 (Pièce D6) n’est pas réclamée.')
         for x in lues:
             self.assertEqual(['abandon'], sortes(x), x)
@@ -176,6 +177,7 @@ class Regles(unittest.TestCase):
         phrase = 'À défaut nous saisirons le juge, l’action étant recevable jusqu’au 5 novembre 2027 (prescription de douze mois).'
         sortes = lambda consigne, t: [x[0] for x in R.relire(t, [], consigne) if x[0] == 'notre_delai']      # noqa: E731
         self.assertEqual(['notre_delai'], sortes('Rédige la lettre à l’employeur qui conteste le licenciement.', phrase))
+        self.assertEqual(['notre_delai'], sortes('Rédige la lettre à l’employeur.', 'L’action est recevable, la notification ayant eu lieu le 5 novembre 2026, soit jusqu’au 5 novembre 2027.'))
         self.assertEqual([], sortes('Rédige l’assignation en paiement.', phrase), 'devant un juge, c’est normal')
         self.assertEqual([], sortes('Rédige la lettre à l’employeur.', 'Votre action est prescrite depuis le 5 novembre 2027.'))
 
@@ -184,6 +186,7 @@ class Regles(unittest.TestCase):
         texte, faits = V.refaire(t)
         self.assertIn('cinq jours ouvrables (hors dimanche et jours fériés) n’expirait', texte)
         self.assertEqual((1, []), (len(faits), V.refaire(texte)[1]))
+        self.assertIn('En excluant le dimanche et les jours fériés, le délai', V.refaire('En excluant le samedi et le dimanche, le délai de cinq jours ouvrables expirait le 23 octobre 2026.')[0])
         self.assertEqual([], V.refaire(t.replace('ouvrables', 'ouvrés'))[1], 'pour des jours ouvrés, le samedi est bien exclu')
 
     def test_anciennete_en_annees_et_mois(self):
