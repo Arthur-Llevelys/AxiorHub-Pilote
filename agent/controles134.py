@@ -7,9 +7,10 @@
 - mots étrangers restés dans un texte français ;
 - statut : « contrôlé » n'est dit que si tout a vraiment été contrôlé, et par qui.
 Chaque constat est une question posée à l'avocat : rien n'est corrigé ni bloqué ici. Fonctions pures, sans réseau, sans fichier, sans horloge."""
+import hashlib
 import re
 
-from . import calculs133 as K
+from . import calculs133 as K, verifs134 as V
 from .ecarts133 import _simple as _sans_accent
 
 _DATE = K._DATE.replace('(', '(?:').replace('(?:?:', '(?:')
@@ -118,7 +119,7 @@ def mots_etrangers(texte, reference=''):
 
 
 # ------------------------------------------------------------------------------------------------ conditions et secrets du client
-_INTERNE = re.compile(r"confidentiel|\binternes?\b|\bnotes?\b.{0,40}\b(?:client\w*|rendez|entretien|t[ée]l[ée]phon|appel|cabinet|avocat)|\binstructions?\b|\bconsignes? d[ue]\b", re.I)
+_INTERNE = re.compile(r"confidentiel|[àa] (?:son|sa|leur|notre|l[’'])\s*(?:avocat|conseil)\w*|\binternes?\b|\bnotes?\b.{0,40}\b(?:client\w*|rendez|entretien|t[ée]l[ée]phon|appel|cabinet|avocat)|\binstructions?\b|\bconsignes? d[ue]\b", re.I)
 _ACCORD = re.compile(r"\b(?:accept\w+|d[’']accord|refus\w+|exig\w+|ne veu\w+ pas|ne souhait\w+ pas|pr[êe]te?s? [àa]|consen\w+|renonc\w+|tien\w* [àa]|veu\w+ bien|au (?:minimum|maximum)|pas (?:plus|moins) de|"
                      r"[àa] (?:la )?condition|sous r[ée]serve|sans que|sauf si|[àa] d[ée]faut)\b", re.I)
 _RESERVE = re.compile(r"\b(?:[àa] (?:la )?condition|sous r[ée]serve|sans (?:que|cr[ée]er|reconna|pr[ée]judice|valoir)|sauf|seulement si|uniquement si|pas (?:un|de) pr[ée]c[ée]dent|si (?:et|elle|il|le|la|les|l[’']))", re.I)
@@ -149,6 +150,23 @@ def conditions(pieces, limite=12):
     return out[:limite]
 
 
+_CONSIGNE = re.compile(r"\b(?:appelez|pr[ée]venez|consultez|attendez|demandez|dites|parlez|r[ée]v[ée]lez|mentionnez|envoyez|faites|[ée]vitez|n[’'](?:envoyez|[ée]crivez|en parlez)|ne (?:le |la |les |lui |leur |me |m[’'])?\w+(?:ez|e|er)? (?:pas|rien|jamais))\b|"
+                       r"\bavant (?:toute?|d[’'e]|que)\b|\bje (?:peux|veux|souhaite|pr[ée]f[èe]re|refuse|tiens|demande)\b|\bentre nous\b|\bconfidentiel", re.I)
+
+
+_ENTETE = re.compile(r'\s*(?:courriel|message|note|lettre|compte rendu)\b[^.!?]{0,60}\b(?:du|de|le) \d{1,2}(?:er)? \w+ \d{4}', re.I)
+
+
+def consignes(pieces, limite=12):
+    """[(phrase, titre)] : ce que le client demande, limite ou confie, mot pour mot. L'écran les montre toujours ; rien ne dépend de ce que l'IA en a retenu."""
+    out = []
+    for p in pieces_internes([{**p, 'titre': '%s %s' % (p.get('titre') or p.get('nom') or '', str(p['texte'])[:160]), 'nom134': p.get('nom') or p.get('titre')} for p in pieces]):
+        for phrase in (x.strip(' «»"“”') for x in _phrases(p['texte']) if not _ENTETE.match(x)):
+            if (_ACCORD.search(phrase) or _CONSIGNE.search(phrase)) and 8 <= len(phrase) <= 500 and all(x[0] != phrase for x in out):
+                out.append((phrase, str(p['nom134'])))
+    return out[:limite]
+
+
 def _rares(phrase, commun):
     return {m for m in re.findall(r'\w{4,}', _simple(phrase)) if m not in _VIDES | _CALENDRIER and not m.isdigit() and commun.count(' %s ' % m) <= 6}
 
@@ -171,7 +189,7 @@ _SENSIBLE = re.compile(r"hospitalis\w*|traitement m[ée]dical\w*|maladie\w*|d[é
                        r"marge de (?:n[ée]gociation|man[oœ]uvre)|dernier prix|ne (?:lui |leur )?(?:pas )?(?:dis|dites|dire|r[ée]v[ée]l\w+)", re.I)
 _NOM = re.compile(r"(?<=[a-zà-ÿ0-9,’'\-] )[A-ZÉÈÀÎÔ][\wéèêàçîïôû]{3,}(?:-[A-ZÉÈ][\wéèêàçîïôû]+)*")
 _POUR_UN_TIERS = re.compile(r"\b(?:r[ée]dige\w*|[ée]cri\w+|pr[ée]pare\w*|r[ée]pond\w*|propose\w*|dresse\w*|fai\w+)\b[^.;:?!]{0,80}\b(?:lettre|courrier|courriel|mise en demeure|r[ée]ponse|assignation|"
-                            r"conclusions|requ[êe]te|message|contre-?proposition|protocole|transaction)\b|^\W*r[ée]pond(?:s|re|ez) (?:à|au|aux)\b", re.I)
+                            r"conclusions|requ[êe]te|message|contre-?proposition|protocole|transaction)\b|^\W*r[ée]pond(?:s|re|ez) (?:à|au|aux)\b|\bdestin[ée]e?s? à un tiers\b|\bd[ée]claration de cr[ée]ance\b", re.I)
 
 
 def pour_un_tiers(consigne):
@@ -198,24 +216,56 @@ def fuites(texte, pieces, consigne=''):
     return out
 
 
+_NOTE_DEMANDEE = re.compile(r"[àa] part\b|s[ée]par[ée]e?ment|(?:note|liste) s[ée]par[ée]e|dis-moi|signale-moi|explique-(?:le-)?moi|en t[êe]te", re.I)
 _NOTE_JOINTE = re.compile(r"^\W*(?:notes? (?:internes?|confidentielles?|pour (?:l[’']avocat|le cabinet|le dossier))|points? [àa] v[ée]rifier par (?:l[’']avocat|le cabinet)|ne pas transmettre)\b", re.I | re.M)
+
+
+# « Note : le taux n'étant pas précisé dans les pièces du dossier… » : une remarque du rédacteur à son confrère, laissée dans la lettre
+_SIGNE_INTERNE = (r"(?:pi[èe]ces? (?:du dossier|lues|jointes|fournies)|dans les pi[èe]ces|au dossier|[àa] v[ée]rifier|n[’'](?:est|[ée]tant|a) pas (?:[ée]t[ée] )?(?:pr[ée]cis|communiqu|fourni|connu)"
+                  r"|faute de (?:communication|pi[èe]ce|pr[ée]cision|justificatif)|ne peu(?:t|vent) [êe]tre (?:d[ée]termin|calcul|chiffr|arr[êe]t))")
+_REMARQUE = re.compile(r"^[\W_]*(?:note|remarque|n\.?\s?b\.?)\s*:(?=[^\n]*" + _SIGNE_INTERNE + r")[^\n]*$"
+                       # la même, entre parenthèses, au bout d'une phrase juste : seule la parenthèse est à retirer
+                       r"|[*_]?\((?:note|remarque|n\.?\s?b\.?)\s*:(?=[^()\n]*" + _SIGNE_INTERNE + r")[^()\n]*\)[*_]?"
+                       r"|^[^\n]*\b(?:il (?:convient|faut|faudra|conviendra) (?:d[’']|de )(?:informer|pr[ée]venir|avertir|avis)\w*|[àa] (?:signaler|expliquer|rappeler) [àa]u?) (?:le|la|notre|votre)?\s*cliente?\b[^\n]*$", re.I | re.M)
+
+
+def remarques(texte):
+    """Les lignes, ou les parenthèses, à retirer : remarques du rédacteur à son confrère."""
+    return [m[0].strip() for m in _REMARQUE.finditer(_nu(texte))]
 
 
 def note_jointe(texte):
     """Vrai si une note destinée au cabinet est restée dans le document."""
-    return bool(_NOTE_JOINTE.search(_nu(texte)))
+    return bool(_NOTE_JOINTE.search(_nu(texte)) or _REMARQUE.search(_nu(texte)))
 
 
 def relire(texte, pieces=(), consigne=''):
     """[(sorte, passage, juste ou '')] : tous les constats, dans l'ordre de gravité."""
     reference = str(consigne) + ' ' + ' '.join(p['titre'] + ' ' + p['texte'] for p in pieces)
-    out = [('secret', x, '') for x in fuites(texte, pieces, consigne)]
-    if pour_un_tiers(consigne) and note_jointe(texte):
+    a_part = bool(_NOTE_DEMANDEE.search(str(consigne)))      # l'avocat a demandé une note séparée : elle peut tout dire, l'écrit non
+    externe, internes = V.partie_externe(texte) if a_part else texte, pieces_internes(pieces)
+    out = [('secret', x, '') for x in fuites(externe, pieces, consigne)]
+    if pour_un_tiers(consigne) and not a_part and note_jointe(texte):
         out.append(('note', '', ''))
+    if internes and pour_un_tiers(consigne):
+        out += [('confidence', x, '') for x in V.chiffres_confidentiels(externe, [p['texte'] for p in internes], [p['titre'] + ' ' + p['texte'] for p in pieces if p not in internes] + [str(consigne)])]
+    if pour_un_tiers(consigne) and re.search(r"\blettres?\b|\bcourriers?\b|\bcourriel|mise en demeure", str(consigne)[:600], re.I) and not re.search(r"assignation|conclusions|requ[êe]te", str(consigne)[:600], re.I):
+        out += [('notre_delai', x, '') for x in V.delai_revele(externe)]
+    if pour_un_tiers(consigne):
+        from .compagnons134 import oublis
+        out += [('abandon', x, '') for x in V.droits_abandonnes(externe, reference)] + oublis(externe, reference)
     out += [('condition', x, '') for x in reserves_perdues(texte, pieces)]
     out += [('jour', a, b) for a, b in jours_faux(texte)]
     out += [('duree', a, b) for a, b in durees(texte, annee_probable(reference + ' ' + str(texte)), reference)]
+    out += [('report' if ', et non ' in b else 'ferme', a, b) for a, b in V.jours_fermes(texte)]
+    out += [('delai', a, b) for a, b in V.delais_faux(texte)]
+    out += [('minimum', a, b) for a, b in V.minimums(texte, reference)]
+    out += [('penalite', a, b) for a, b in V.penalites_trop_tot(texte, reference)]
+    out += [('bareme', a, b) for a, b in V.bareme_confondu(texte, reference)]
+    out += [('effectif', a, b) for a, b in V.effectif_a_verifier(texte, reference)]
     out += [('total', a, b) for a, b in totaux(texte)]
+    out += [('liste', a, b) for a, b in V.totaux_listes(texte)]
+    out += [('double', a, b) for a, b in V.totaux_doubles(texte)]
     out += [('mot', x, '') for x in mots_etrangers(texte, reference)]
     return out
 
@@ -236,8 +286,16 @@ def statut(r):
         motifs.append('points_restants')
     if any(e == 'insuffisant' for e, _ in controle.values()) or r.get('sources_non_verifiees'):
         motifs.append('source_insuffisante')
-    if r.get('a_verifier') or r.get('constats'):
+    if r.get('a_verifier') or r.get('constats') or r.get('divergences'):
         motifs.append('anomalies')
+    if r.get('contradictions'):
+        motifs.append('contradictions')
+    if any(x['etat'] in ('contraire', 'approximative') if x.get('piece') else x['etat'] != 'verifiee' for x in r.get('citations') or ()):
+        motifs.append('citations')
+    if controle and r.get('controle_de') and r['controle_de'] != hashlib.sha256(str(r.get('texte') or '').encode('utf-8')).hexdigest():
+        motifs.append('controle_perime')      # le contrôle d'une autre version ne vaut rien pour ce texte
+    if r.get('second_regard') == '':
+        motifs.append('regard_absent')
     if r.get('ecartes'):
         motifs.append('elements_ecartes')
     if not controle:

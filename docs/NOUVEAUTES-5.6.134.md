@@ -9,8 +9,48 @@ d'absence et les publications que vous avez validées.
 - **Chaque point attendu est contrôlé avec sa preuve** : présent, incomplet, absent, faux… L'IA doit citer le passage exact d'une pièce ; sinon le point reste « à vérifier ».
 - **Le programme vérifie ce qui se compte** : durées, délais, jours de la semaine, additions, totaux des tableaux.
 - **Vos réserves et vos secrets** : une condition perdue en route, ou une note confidentielle reprise dans une lettre à un tiers, vous est signalée.
+- **Une correction ne casse plus un point juste.** Si deux contrôles se contredisent, le texte reste tel quel et vous êtes prévenu. Un texte modifié est toujours contrôlé à nouveau.
 - **« Contrôlé » n'est plus écrit à la légère** : le document dit qui l'a relu, une autre IA ou la même. S'il manque quelque chose, il dit quoi. Il reste toujours modifiable.
 - **En option, une seconde IA locale relit la première.** C'est plus long, car le serveur change de modèle.
+
+- **Chaque phrase qui cite un texte est comparée à ce texte.** Si la loi dit autre chose, la phrase est corrigée et vous le voyez. Un texte que personne n'a lu est dit « non lu ».
+- **Une clause est opposée pour ce qu'elle dit.** Une phrase qui recopie un contrat est comparée au contrat, par exemple pour ne pas répondre à un retard de livraison par une pénalité de paiement.
+- **Trois erreurs fréquentes sont repérées par le programme** : un délai minimal non respecté entre une convocation et l'entretien, des pénalités de retard comptées un jour trop tôt, et le barème du licenciement confondu avec l'indemnité de licenciement.
+- **Une somme due et oubliée est réclamée.** AxiorHub lit désormais les articles qui fixent les montants, pas seulement ceux qui posent le principe. Une lettre qui conteste un licenciement sans demander l'indemnité légale est signalée, puis corrigée, avec le montant calculé quand le salaire, la date d'entrée et la date de rupture sont sûrs. Même contrôle pour les congés payés sur préavis, les pénalités de retard et l'indemnité de 40 € par facture. La convention collective peut donner plus : c'est à vous de le vérifier.
+- **Une lecture à la place de l'autre partie** : ce qu'elle pourra répondre, et les phrases de votre écrit qui l'aident. Pour vous seul.
+- **Moins de fausses alertes.** Un total juste, fait avec les montants de vos pièces, n'est plus signalé. Une date calculée est montrée avec son calcul : « 5 juin 2026 + 5 ans ».
+
+## Les discussions avec l'IA
+
+- **La réponse s'affiche pendant qu'elle s'écrit.** Le texte est contrôlé à la fin, comme avant. Avec Gemini, la réponse s'affiche encore en une fois.
+- **Ctrl+K cherche aussi dans vos discussions**, titres et messages.
+- **Une discussion s'exporte en PDF**, en plus du texte.
+- **Les discussions peuvent être gardées dans PostgreSQL.** Un cabinet déjà installé garde sa base actuelle tant qu'un administrateur ne demande pas le changement. La copie est contrôlée et un retour en arrière reste possible.
+- **Le pays du fournisseur est écrit à côté du nom de chaque IA externe** : « Mistral (France) ». C'est le pays de son siège ; le lieu où vos données sont traitées dépend de votre contrat.
+
+## Mon équipe d'agents
+
+- **Un tableau pour composer votre équipe** : Mon équipe liste vos agents, dans leur ordre de travail. Pour chacun, vous choisissez l'IA parmi celles que vous avez autorisées, ses sources, l'effort demandé et sa consigne.
+- **Sept rôles de départ** : lecteur, chercheur, délais, rédacteur, contradicteur, forme et citations. Ajoutez, copiez, retirez ou créez un agent en une phrase. « Remettre l'équipe d'origine » annule vos réglages.
+- **Six équipes prêtes à l'emploi** : Contentieux, Contrats, Cession et acquisition, Numérique et RGPD, Consultation juridique, Seconde opinion. AxiorHub choisit celle qui convient au travail demandé et vous la montre avant de commencer. Vous pouvez en prendre une autre, ou la copier pour la changer.
+- Si vous avez composé votre propre équipe par défaut, c'est elle qui travaille.
+- **L'IA décide elle-même de travailler en équipe, ou vous le propose** : un travail lourd part en équipe et la discussion dit pourquoi ; « Une seule IA suffit » l'arrête. En cas de doute, une seule IA commence et l'équipe vous est proposée à côté. Un travail simple reste à une seule IA. Une équipe qui emploie une IA externe est toujours proposée, jamais lancée seule. Le choix se règle dans Mon équipe : l'IA décide, l'IA propose, ou seulement si vous le demandez.
+- **« Confier à mon équipe »** depuis une discussion ou un dossier. Le travail se fait en arrière-plan ; vous recevez un seul résultat contrôlé, avec la part de chaque agent.
+- **Suivre le travail** : la discussion montre quels agents ont terminé. « Suspendre » garde ce qui est fait, « Reprendre » repart de l'agent interrompu, « Annuler le travail » arrête tout sans rendre de document.
+- Sur un téléphone, la zone de saisie d'une discussion de dossier n'est plus coupée à droite.
+- **Les agents se transmettent des notes rangées et vérifiées** : faits prouvés, faits affirmés sans preuve, règles, arguments, contradictions, points à établir, recommandations. Un « fait prouvé » dont la date ou la somme n'est pas dans la pièce indiquée n'est plus transmis comme acquis ; une règle dont le texte n'a pas été lu non plus. Cette mémoire de travail disparaît avec le travail : rien n'entre dans la mémoire du dossier sans vous.
+- **Retour au Rédacteur** : dans une lettre ou un acte, les phrases signalées par le Contradicteur ou par le programme sont reprises, elles seules, deux fois au plus. Une correction qui ajoute une date ou une somme absente des pièces est écartée. Ce qui reste vous est signalé.
+- **IA arrêtée ou carte graphique pleine** : le travail attend, réessaie chaque minute et repart de l'agent interrompu. Après vingt minutes, il s'arrête sans rien perdre. Si l'agent avait sa propre IA, « Continuer avec l'IA du cabinet » la remplace, seulement si vous le demandez.
+- **Mettre à jour un travail** : quand une pièce arrive ou change après le travail de l'équipe, la discussion le dit. « Mettre à jour » relit les pièces et corrige les seules phrases touchées, avec les sommes et les dates recalculées. Vous pouvez aussi écrire ce qui a changé. Le document déjà rendu ne bouge pas : la mise à jour arrive dans un nouveau message, avec la liste des phrases changées.
+- Votre équipe est privée. Un agent n'a jamais plus de droits que vous, et rien n'est envoyé.
+
+## Mes connecteurs
+
+- **Chacun ajoute ses connecteurs MCP**, avec une adresse, une clé ou une configuration recopiée. Un administrateur peut les proposer au cabinet, ou réserver l'ajout.
+- **Demandez-le dans une discussion** : « ajoute le connecteur MCP de » suivi du nom du service. Le navigateur du poste cherche la page officielle ; vous confirmez le site. Vous ouvrez vous-même le compte et acceptez les conditions.
+- **La clé est chiffrée.** Elle n'est montrée ni à une IA, ni à l'écran, ni dans le journal.
+- **Le texte envoyé vous est montré avant le premier envoi**, noms masqués. Un outil qui modifie ou envoie demande votre accord à chaque fois.
+- À savoir : la recherche dans le navigateur n'existe que dans l'application du poste, et la demande n'est comprise qu'en français.
 
 ## Le droit, lu à la source
 
@@ -54,7 +94,14 @@ Nouvel écran « Conduite des dossiers », essayé de bout en bout sur l’impay
 - **Un plan par dossier** : étapes, branches, responsable, dates avec leur origine. Vous ajoutez, déplacez, confiez ou suspendez une étape.
 - **AxiorHub prépare, vous décidez** : inventaire des pièces, compte de la créance, mise en demeure, choix de la voie, acte, suivi du paiement, clôture. Chaque projet
   attend dans une seule file « À décider » : valider, corriger ou refuser.
-- **Un montant lu dans une pièce est seulement proposé.** Il entre dans le compte après votre confirmation.
+- **« Analyser le dossier » : une note interne pour vous.** Faits qui comptent, délais, preuve de chaque condition, réponse probable de l’adversaire, options comparées, pièces et questions
+  manquantes. Elle se prépare seule avec l’IA du cabinet, sur votre clic avec une IA externe. Une fois validée, elle guide l’acte ; elle n’est jamais envoyée.
+- **Une grille des preuves** : pour chaque demande, la condition à prouver, la pièce qui la prouve et ce qui manque.
+- **Ce que votre client demande ou vous confie** est recopié mot pour mot dans l'analyse, et rappelé avant l'envoi. Rien n'en dépend de la mémoire de l'IA.
+- **Débiteur en redressement ou en liquidation judiciaire** : si une pièce le dit, AxiorHub propose d’abord de déclarer la créance et calcule la date limite. Une mise en demeure vous est alors signalée.
+- **Prescription** : une date par facture, comptée depuis son exigibilité. Elle reste à vérifier.
+- **Un travail complet lit toutes les pièces du dossier**, trente au plus, les plus utiles d’abord. Au-delà, il nomme celles qu’il n’a pas reprises.
+- **Un montant lu dans une pièce est seulement proposé.** Il entre dans le compte après votre confirmation. Un acompte annoncé dans un devis n’est pas pris pour un paiement.
 - **Une nouvelle pièce** ne rouvre que les étapes qu’elle concerne. Un arrêt est expliqué, puis le travail reprend, même après un redémarrage.
 - **Valider n’envoie et ne dépose rien.**
 - Les nouveaux impayés commerciaux français sont préparés automatiquement. Ailleurs, AxiorHub observe et propose.
@@ -71,7 +118,20 @@ sa base ; il change seulement s’il le décide, après une copie de sécurité,
 
 ## Quelle IA locale choisir ?
 
-[MESURE : tableau des modèles, avec les erreurs graves]
+**Gemma 4 26B a été mesurée sur 80 dossiers fictifs neufs**, notés sans savoir quelle IA avait écrit. Chaque erreur grave a été relue par un second correcteur.
+
+| Gemma 4 26B, avec les contrôles d'AxiorHub | Résultat |
+|---|---:|
+| Note moyenne | 72 sur 100 |
+| Réponses avec au moins une erreur grave | **30 sur 80** |
+| Parmi elles, réponses où une erreur au moins n'est pas signalée par AxiorHub | **26** |
+| Recherche juridique : réponses avec une erreur grave | 0 sur 10 |
+| Contrats : réponses avec une erreur grave | 8 sur 13 |
+
+**Relisez tout avant d'envoyer, même ce qu'AxiorHub ne signale pas.** Vérifiez d'abord les délais, les totaux, les confidences du client et la règle de droit appliquée :
+ce sont les erreurs graves relevées. Trois réponses sur 80 reprenaient une confidence du client dans un écrit destiné à un tiers.
+
+Les autres IA locales n'ont pas encore été mesurées sur ces 80 dossiers.
 
 ## Ce qui n'est pas dans cette version
 

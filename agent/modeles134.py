@@ -12,6 +12,7 @@ MODES = {'auto': 'Automatique', 'rapide': 'Rapide', 'equilibre': 'Équilibré', 
 REGLAGE = 'intelligence134:mode'
 SECOND = 'intelligence134:controleur'      # {'provider_id', 'model'} : IA de contrôle distincte, en option
 JETONS_REPONSE = 4500
+RESERVE_REGARD = 12000                     # second regard (contre134) d'un modèle qui rédige par étapes : la réflexion y sert le plus
 RESERVE_MINIMALE = 6000                    # en dessous, la réflexion serait coupée : elle n'est pas demandée
 DELAI_LONG = 3600                          # secondes : un modèle de 30 milliards de paramètres peut réfléchir un quart d'heure sans rien rendre
 FENETRE_CONSEILLEE = 32768
@@ -35,7 +36,7 @@ def plan(nom, fenetre, mode='auto'):
     """Réglage à appliquer : méthode (« etapes », « reflexion » ou « directe »), réserve bornée par la fenêtre, contrôle par une IA ou non."""
     p = profil(nom)
     if mode == 'rapide':
-        return {**p, 'methode': 'directe', 'reserve': 0, 'controle': False, 'minutes': 2}
+        return {**p, 'methode': 'directe', 'reserve': 0, 'regard': 0, 'controle': False, 'minutes': 2}
     if mode == 'equilibre' and p['methode'] == 'reflexion':
         p.update(effort='low', reserve=min(p['reserve'], 12000), minutes=max(4, p['minutes'] // 2))
     if p['methode'] == 'reflexion':
@@ -43,6 +44,12 @@ def plan(nom, fenetre, mode='auto'):
         p['reserve'] = min(p['reserve'], max(0, libre))
         if p['reserve'] < RESERVE_MINIMALE:
             p.update(methode='etapes', reserve=0, etroit=True)
+    p['regard'] = 0 if mode == 'equilibre' else p['reserve'] or min(RESERVE_REGARD, max(0, int(fenetre or FENETRE_CONSEILLEE) - 256 - JETONS_REPONSE - 4000))
+    if p['regard'] < RESERVE_MINIMALE:
+        p['regard'] = 0
+    elif p['methode'] == 'etapes':
+        p['minutes'] += 3
+    p['temperature_regard'] = 1.0 if p['methode'] == 'etapes' else p['temperature']      # essayé sur Gemma 4 26B : à 0, la réflexion tourne en rond et n'aboutit pas
     p['controle'] = True
     return p
 

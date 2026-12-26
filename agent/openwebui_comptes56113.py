@@ -771,8 +771,9 @@ def une_fois(desk, compte, cle, nature, parametres, fn):
         return executer(desk, compte, cle, nature, parametres, fn)
     except Stop as ex:
         if str(ex).split(':')[0] not in ('cle_reutilisee', 'operation_en_cours', 'cle_requise'):
-            desk.db.execute("DELETE FROM assistant_ops109 WHERE acteur=? AND cle=? AND etat='echec'", (compte, str(cle or '')))
-            desk.db.commit()
+            from . import fils134
+            fils134.fils(desk).execute("DELETE FROM assistant_ops109 WHERE acteur=? AND cle=? AND etat='echec'", (compte, str(cle or '')))
+            fils134.valider(desk)
         raise
 
 

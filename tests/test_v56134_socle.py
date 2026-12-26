@@ -77,6 +77,7 @@ class Reglages(unittest.TestCase):
         rapide = M.plan('qwen4', 56320, 'rapide')
         self.assertEqual((rapide['methode'], rapide['controle']), ('directe', False))
         self.assertEqual(M.plan('muse-glimmer', 56320, 'equilibre')['effort'], 'low')
+        self.assertEqual([M.plan(*x)['regard'] for x in (('gemma4:26b', 24576), ('gemma4:26b', 12000), ('qwen4', 56320), ('gemma4:26b', 24576, 'rapide'))], [12000, 0, 28000, 0])      # second regard
         self.assertEqual(M.prudent(M.profil('muse-glimmer'))['temperature'], 0.6)
         self.assertGreater(A.place({'num_ctx': 56320}, M.plan('muse-glimmer', 56320)), 40000)
 
@@ -198,7 +199,7 @@ class SecondModele(unittest.TestCase):
         self.assertIn('mode Rapide', A.phrase_statut({'code': 'non_controle', 'qui': '', 'motifs': ['liste_absente']}, rapide=True))
         lignes = A.points_a_verifier({'constats': [('mot', 'mot%d' % i, '') for i in range(20)], 'controle': {}, 'exigences': [], 'a_verifier': [], 'calculs': []})
         self.assertEqual(len(lignes), A.LIGNES_A_VERIFIER + 1)
-        self.assertIn('8 autre', lignes[-1])
+        self.assertIn('5 autre', lignes[-1])
 
 
 class Transport(unittest.TestCase):

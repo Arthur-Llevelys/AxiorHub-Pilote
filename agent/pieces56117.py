@@ -1108,9 +1108,9 @@ def _replier(texte, taille, largeur):
     return out
 
 
-def pdf_texte(blocs, titre=''):
+def pdf_texte(blocs, titre='', pied=''):
     """PDF A4 de texte simple (Helvetica, WinAnsi) : ``blocs`` = [(gras, taille, texte)]. Sert aux courriels, au texte brut, aux intercalaires
-    et au bordereau quand LibreOffice manque."""
+    et au bordereau quand LibreOffice manque. ``pied`` : texte du bas de page, suivi du numéro de page."""
     from .pieces510 import _overlay_page
     P = _pdf()
     w = P.PdfWriter()
@@ -1127,6 +1127,9 @@ def pdf_texte(blocs, titre=''):
                 ops += _ops_texte(ligne, marge, y, taille, gras)
         y -= taille * 0.4
     pages.append(ops)
+    if pied:
+        for i, o in enumerate(pages, 1):
+            o += _ops_texte('%s — page %d sur %d' % (pied, i, len(pages)), marge, 30, 8, False)
     for o in pages:
         page = w.add_blank_page(595, 842)
         if o:

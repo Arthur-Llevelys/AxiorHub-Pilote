@@ -255,7 +255,8 @@ def libelle_connexion(pid, prov):
         if str(prov.get('famille') or '') == 'unsloth':
             return 'Unsloth'
         return str(prov.get('label') or prov.get('name') or 'Moteur local')[:60]
-    return str(prov.get('label') or prov.get('name') or LIBELLES_TYPES.get(ptype) or pid.capitalize())[:60]
+    from .pays_ia134 import avec_pays      # 5.6.134 (J134-28)
+    return avec_pays(str(prov.get('label') or prov.get('name') or LIBELLES_TYPES.get(ptype) or pid.capitalize())[:60], pid, prov)
 
 
 def _local_strict(config):
@@ -364,6 +365,9 @@ def modeles(desk, matter='', contexte=None):
         if lignes:
             groupes.append({'connexion': pid, 'libelle': lib, 'acces': 'local' if local else 'externe', 'type': ptype,
                             'unsloth': ptype == 'openai_local' and str(prov.get('famille') or '') == 'unsloth', 'modeles': lignes})
+    if any(g['acces'] == 'externe' for g in groupes):
+        from .pays_ia134 import EXPLICATION
+        notes.append(EXPLICATION)
     return groupes, notes
 
 
@@ -455,8 +459,9 @@ def connecteurs(desk):
     return out
 
 
-def _valider_connecteurs(desk, ids):
-    permis = {c['id']: c for c in connecteurs(desk)}
+def _valider_connecteurs(desk, ids, owner='', role=''):
+    from .mcp_perso134 import pour_forcage   # 5.6.134 (lot MCP) : connecteurs de la personne, à côté de ceux du catalogue
+    permis = {c['id']: c for c in connecteurs(desk) + pour_forcage(desk, owner, role)}
     for pid in ids:
         if pid not in permis:
             raise Stop('forcage_connecteur_refuse')
@@ -476,7 +481,8 @@ def options(desk, owner, role, matter=''):
         return out
     out['groupes'], out['notes'] = modeles(desk, matter)
     out['competences'] = competences(desk, owner)
-    out['connecteurs'] = connecteurs(desk)
+    from .mcp_perso134 import pour_forcage   # 5.6.134 (lot MCP)
+    out['connecteurs'] = connecteurs(desk) + pour_forcage(desk, owner, role)
     return out
 
 
@@ -511,7 +517,7 @@ def valider(desk, owner, role, forcages, matter='', portee=None, contexte=None):
                 raise Stop('forcage_competence_refusee')
         libelles['competences'] = [permises[sid]['nom'] for sid in f['competences']]
     if f['connecteurs']:
-        libelles['connecteurs'] = [c['nom'] for c in _valider_connecteurs(desk, f['connecteurs'])]
+        libelles['connecteurs'] = [c['nom'] for c in _valider_connecteurs(desk, f['connecteurs'], owner, role)]
     out = {'modele': {k: modele[k] for k in ('connexion', 'modele', 'type', 'acces')} if modele else None, 'competences': f['competences'],
            'connecteurs': f['connecteurs'], 'portee': portee, 'role': str(role or ''), 'libelles': libelles}
     if f.get('reflexion'):
@@ -767,7 +773,7 @@ def au_travail(desk, row, args):
     """``Desk.work_once`` (avant ``competences5632.for_job``) : choix forcés de la mission du travail, relus dans la table compagne. Les
     compétences passent par le chemin manuel existant (``args['skills']``) ; le modèle et les connecteurs par ce fil. Un modèle forcé qui
     ne répond pas : ``forcage_modele_sans_reponse`` (mission en attente), jamais un autre modèle."""
-    mission = str(args.get('mission_id') or '') if isinstance(args, dict) else ''
+    mission = str(args.get('mission_id') or args.get('forcages134') or '') if isinstance(args, dict) else ''   # 5.6.134 (lot MCP) : question reprise après un envoi confirmé
     f = lire_mission(desk, mission) if mission else None
     if not f:
         yield None
@@ -778,7 +784,11 @@ def au_travail(desk, row, args):
     if f.get('modele'):
         piles.enter_context(un_modele(f['modele']['connexion'], f['modele']['modele'], str(args.get('matter') or '')))
     if f.get('connecteurs'):
-        piles.enter_context(des_connecteurs(f['connecteurs']))
+        from . import mcp_perso134   # 5.6.134 (lot MCP) : les connecteurs de la personne ne passent pas par la sélection du catalogue
+        catalogue = [x for x in f['connecteurs'] if not x.startswith(mcp_perso134.FORCAGE)]
+        if catalogue:
+            piles.enter_context(des_connecteurs(catalogue))
+        piles.enter_context(mcp_perso134.imposes(f['connecteurs']))
     if f.get('competences'):
         piles.enter_context(des_competences(f['competences']))
     if f.get('effort'):

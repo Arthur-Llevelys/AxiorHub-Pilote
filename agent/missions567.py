@@ -353,7 +353,8 @@ def _suite_de(desk, thread_id, matter, mail_key, owner):
     propriétaire ou participant (``historique56109.controler_continuation``). Refus neutre, rien n'est enregistré."""
     if not re.fullmatch(r'[a-f0-9]{32}', thread_id):
         raise Stop('conversation_invalide')
-    t = desk.db.execute('SELECT scope, matter FROM assistant_threads WHERE id=?', (thread_id,)).fetchone()
+    from .fils134 import fils
+    t = fils(desk).execute('SELECT scope, matter FROM assistant_threads WHERE id=?', (thread_id,)).fetchone()
     if t is None or str(t['matter'] or '') != (matter['id'] if matter else ''):
         raise Stop('conversation_autre_contexte')
     from .workspace import chat_scope
@@ -528,6 +529,9 @@ def create(desk, data, owner='cabinet', role=None):
             intent = dict(intent, intent='question')
     except Exception:   # noqa: BLE001 — sans Ordalie, l'intention reste celle classée
         pass
+    from .equipe134 import demande as _equipe134   # 5.6.134 (lot EQ) : « confie à mon équipe … » suit le chemin des questions, où l'équipe la prend
+    if _equipe134(text):
+        intent = dict(intent, intent='question')
     exceptions, possibles = [], []
     sans_dossier_possible = intent['intent'] in ('question', 'analysis', 'mail') and not isinstance(data.get('conseil5689'), dict)
     if chosen and named and named['id'] != chosen:
@@ -642,7 +646,8 @@ def _suite_dans(desk, ctx, matter):
         if not r or str(r['matter'] or '') != matter:
             ctx.update(parent_mission='', active_mission='', recent_results=[], thread_id='')
     if ctx.get('thread_id'):
-        t = desk.db.execute('SELECT matter FROM assistant_threads WHERE id=?', (str(ctx['thread_id']),)).fetchone()
+        from .fils134 import fils
+        t = fils(desk).execute('SELECT matter FROM assistant_threads WHERE id=?', (str(ctx['thread_id']),)).fetchone()
         if not t or str(t['matter'] or '') != matter:
             ctx['thread_id'] = ''
     return ctx
@@ -787,14 +792,15 @@ def _launch(desk, row):
 def _reponse_de(desk, thread_id, job_id):
     """Réponse liée à la question de cette mission : la réponse porte le travail de sa question (5.6.97) ; pour une réponse plus ancienne, la
     première réponse du fil après le message demandeur. Jamais la dernière réponse d'un fil où d'autres questions ont été posées depuis."""
-    answer = desk.db.execute("SELECT content,sources FROM assistant_messages WHERE thread_id=? AND role='assistant' AND job_id=? ORDER BY id LIMIT 1",
+    from .fils134 import fils
+    answer = fils(desk).execute("SELECT content,sources FROM assistant_messages WHERE thread_id=? AND role='assistant' AND job_id=? ORDER BY id LIMIT 1",
                              (thread_id, job_id)).fetchone()
     if answer:
         return answer
-    asked = desk.db.execute("SELECT id FROM assistant_messages WHERE thread_id=? AND role='user' AND job_id=? ORDER BY id LIMIT 1", (thread_id, job_id)).fetchone()
+    asked = fils(desk).execute("SELECT id FROM assistant_messages WHERE thread_id=? AND role='user' AND job_id=? ORDER BY id LIMIT 1", (thread_id, job_id)).fetchone()
     if not asked:
         return None
-    return desk.db.execute("SELECT content,sources FROM assistant_messages WHERE thread_id=? AND role='assistant' AND id>? AND (job_id IS NULL OR job_id=?) ORDER BY id LIMIT 1",
+    return fils(desk).execute("SELECT content,sources FROM assistant_messages WHERE thread_id=? AND role='assistant' AND id>? AND (job_id IS NULL OR job_id=?) ORDER BY id LIMIT 1",
                            (thread_id, asked['id'], job_id)).fetchone()
 
 
@@ -1043,7 +1049,13 @@ def get(desk, ident, owner='cabinet', admin=False, prefix='', comparer=True):
                     from .ui_ai5689 import resultat_mission as resultat_assistance
                     state, row['result'] = resultat_assistance(desk, ident, prefix)
                 elif row['kind'] == 'question' and row['ref'].startswith('ask:'):
-                    answer = _reponse_de(desk, row['ref'][4:], job['id'])   # 5.6.97 (B09) : la réponse à SA question, pas la dernière du fil
+                    from .fils134 import MESSAGES as _FILS134
+                    try:
+                        answer = _reponse_de(desk, row['ref'][4:], job['id'])   # 5.6.97 (B09) : la réponse à SA question, pas la dernière du fil
+                    except Stop as ex:   # 5.6.134 : PostgreSQL muet : la carte le dit, les autres missions restent lisibles
+                        if str(ex) not in _FILS134:
+                            raise
+                        answer, row['result'] = None, {'text': _FILS134[str(ex)], 'sources': []}
                     if answer:
                         state = 'answered'
                         row['result'] = {'text': answer['content'], 'sources': json.loads(answer['sources'] or '[]')}

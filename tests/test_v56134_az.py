@@ -325,8 +325,9 @@ class Plan(unittest.TestCase):
         self.projet('ouverture')
         self.assertEqual([e['id'] for e in A.a_programmer(self.p)], ['pieces'])
         self.projet('pieces')
-        self.assertEqual({e['id'] for e in A.a_programmer(self.p)}, {'synthese', 'delais'})
+        self.assertEqual({e['id'] for e in A.a_programmer(self.p)}, {'synthese', 'delais', 'analyse'})
         self.projet('synthese')
+        self.projet('analyse')
         self.projet('strategie', voies=True)
         self.assertEqual([e['id'] for e in A.a_programmer(self.p)], ['delais'])        # la suite attend le choix de l'avocat
 
@@ -338,7 +339,7 @@ class Plan(unittest.TestCase):
         A.choisir(self.p, 'strategie', 'procedure')
         A.choisir(self.p, 'strategie', 'amiable')
         ids = [e['id'] for e in self.p['etapes']]
-        self.assertEqual(ids[5:-2], ['demande-justificatif', 'acte-amiable', 'suites-amiable', 'acte-procedure', 'audience-procedure', 'suites-procedure'])
+        self.assertEqual(ids[6:-2], ['demande-justificatif', 'acte-amiable', 'suites-amiable', 'acte-procedure', 'audience-procedure', 'suites-procedure'])
         self.assertEqual(ids[-2:], ['honoraires', 'cloture'])
         self.assertIn('suites-procedure', A.etape(self.p, 'honoraires')['avant'])
 
@@ -435,7 +436,7 @@ class Plan(unittest.TestCase):
         from datetime import date
         self.projet('ouverture')
         r = A.ligne(self.p, aujourdhui=date(2026, 10, 1))
-        self.assertEqual((r['etape'], r['qui'], r['poids'], r['total']), ('ouverture', 'Avocat', 2, 7))
+        self.assertEqual((r['etape'], r['qui'], r['poids'], r['total']), ('ouverture', 'Avocat', 2, 8))
         A.dater(self.p, 'delais', '2026-09-01')
         r = A.ligne(self.p, aujourdhui=date(2026, 10, 1))
         self.assertEqual((r['etape'], r['poids'], r['date_limite']), ('delais', 0, '2026-09-01'))

@@ -71,7 +71,8 @@ def mettre_en_file(desk, auteur, thread_id, question_id, reponse_id, matter, pur
         return None
     if not str(auteur or '').strip():   # demande sans auteur explicite : propriétaire du fil (historique56109), s'il est connu
         try:
-            r = desk.db.execute('SELECT owner_id FROM assistant_thread_owners109 WHERE thread_id=?', (str(thread_id),)).fetchone()
+            from .fils134 import fils
+            r = fils(desk).execute('SELECT owner_id FROM assistant_thread_owners109 WHERE thread_id=?', (str(thread_id),)).fetchone()
             auteur = str(r[0] or '') if r else ''
         except Exception:   # noqa: BLE001
             auteur = ''
@@ -115,10 +116,13 @@ def _uuid(*parts):
 
 def fil_supprime(desk, thread_id):
     """Fil à la corbeille ou purgé (``assistant_thread_owners109.deleted_at``, ou fil absent)."""
+    from .fils134 import fils
     try:
-        if not desk.db.execute('SELECT 1 FROM assistant_threads WHERE id=?', (str(thread_id),)).fetchone():
+        if not fils(desk).execute('SELECT 1 FROM assistant_threads WHERE id=?', (str(thread_id),)).fetchone():
             return True
-        r = desk.db.execute('SELECT deleted_at FROM assistant_thread_owners109 WHERE thread_id=?', (str(thread_id),)).fetchone()
+        r = fils(desk).execute('SELECT deleted_at FROM assistant_thread_owners109 WHERE thread_id=?', (str(thread_id),)).fetchone()
+    except Stop:             # 5.6.134 : PostgreSQL muet : on ne sait pas, le travail attend
+        raise
     except Exception:   # noqa: BLE001 — schéma de l'historique absent : fil sans propriétaire connu
         return False
     return bool(r and r[0])
@@ -314,7 +318,8 @@ def a_retirer(desk, owner):
 
 
 def _contenu(desk, ligne):
-    r = desk.db.execute('SELECT id, role, content FROM assistant_messages WHERE id IN (?,?)', (ligne['question_id'], ligne['reponse_id'])).fetchall()
+    from .fils134 import fils
+    r = fils(desk).execute('SELECT id, role, content FROM assistant_messages WHERE id IN (?,?)', (ligne['question_id'], ligne['reponse_id'])).fetchall()
     par_id = {x['id']: x for x in r}
     q, a = par_id.get(ligne['question_id']), par_id.get(ligne['reponse_id'])
     return (str(q['content'] or '') if q else ''), (str(a['content'] or '') if a else '')

@@ -1224,6 +1224,7 @@ class Model:
                 if caps is not None and 'thinking' in caps:req['think']=(_regle134 or {}).get('effort') or True
             elif self.cfg.get('disable_thinking',True) and (caps is None or 'thinking' in caps):req['think']=False   # option non envoyée si non prise en charge
             self.last_options=dict(options)
+            from .ecriture134 import brancher as _brancher134;_brancher134(self.http)
             if _nav56109 is not None:_nav56109.verifier_requete(self,req)   # modèle exact, profil, schéma et « think » de la requête réellement émise
             from .arret5643 import interruptible   # 5.6.43 (§ 16.3) : appel surveillé, interrompu sur arrêt ou pause
             try:result=interruptible(lambda:self.http.json('POST','/api/chat',req),self.cfg)
@@ -1284,6 +1285,7 @@ class Model:
             self._journal56109=log_transmission(self.cfg,pseudo,messages)
             _t56109.controler_schema(self,pseudo,json_schema)   # (P05) aucun fournisseur ne reçoit un schéma portant une identité
             from .sorties56113 import contexte as _sortie113   # 5.6.113 (RGPD) : journal des envois : cet envoi est pseudonymisé
+            from .ecriture134 import brancher as _brancher134;self._suivi134=_brancher134(getattr(self,'http',None),pseudo)   # 5.6.134 : noms rétablis dans le texte affiché
             with _sortie113(pseudonymise=True):
                 if self.provider_type=='anthropic':
                     content=self._anthropic(messages,temperature,max_tokens,json_schema)
@@ -1324,6 +1326,7 @@ class Model:
         if legacy:req['temperature']=max(0.0,min(float(temperature or 0),1.0))
         elif self.cfg.get('effort5682'):req['output_config']={'effort':self.cfg['effort5682']}
         if system.strip():req['system']=system
+        if getattr(self,'_suivi134',None) is not None:req['stream']=True
         from .vision56106 import monter as _monter56106,supplement as _supplement56106;_monter56106(self,req)   # 5.6.106 (lot I) : blocs « image » (déjà masqués)
         from .transmission56109 import emettre as _emettre56109,figer as _figer56109
         corps=_figer56109(self,req)   # 5.6.109 (P05) : enveloppe finale (consignes, schéma, images admises) contrôlée puis figée : ce sont ces octets qui partent
@@ -1355,6 +1358,7 @@ class Model:
         from .arret5643 import interruptible
         from . import chatgpt5682
         state=self.cfg.get('state_dir','');info={}
+        if getattr(self,'_suivi134',None) is not None:info['suivi134']=self._suivi134
         from .budget_ledger5689 import noter_forfait,preparer_emission
         noter_forfait(self.cfg)   # 5.6.89 : hors routeur aussi, une ligne au registre
         preparer_emission(self.cfg)
@@ -1399,7 +1403,10 @@ class Model:
         if self.provider_type=='gemini':   # 5.6.109 (lot E, F15) : seconde garde, aucune image, schéma non promis sans essai (consigne JSON, validation locale)
             from .gemini56109 import adapter_requete
             req=adapter_requete(self,req,json_schema)
-        elif json_schema is not None:
+        elif getattr(self,'_suivi134',None) is not None and self.provider_type in ('openai','mistral','openrouter'):
+            req['stream']=True
+            if self.provider_type!='mistral':req['stream_options']={'include_usage':True}   # Mistral donne les jetons sans qu'on les demande
+        if self.provider_type!='gemini' and json_schema is not None:
             if self.cfg.get('structured_mode')=='strict':
                 from .schema5634 import strict_form
                 req['response_format']={'type':'json_schema','json_schema':{
@@ -1455,7 +1462,9 @@ class Model:
         with bouclier5659.guarded():
             data, findings = bouclier5659.protect_payload(self.cfg, stage, data)
             bouclier5659._local.payload_done = True
-            value = self._ask(stage, data)
+            from .ecriture134 import etape as _etape134   # 5.6.134 (J134-25) : la réponse à une question s'affiche pendant qu'elle s'écrit
+            with _etape134(stage):
+                value = self._ask(stage, data)
             return bouclier5659.enforce(stage, value, bouclier5659.call_alerts() or findings)
 
     def _ask(self, stage, data):

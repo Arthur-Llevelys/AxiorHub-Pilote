@@ -4,7 +4,7 @@
 
 5.6.134 : ``--moteur openai --adresse http://HOTE:PORT`` joue les mêmes cas sur Unsloth Studio ou llama-server ; la clé, s'il en faut une, est lue dans la variable
 AXIORHUB_BANC_CLE (jamais sur la ligne de commande, jamais écrite). Méthodes : directe, regles (directe avec les règles de vérification), reflexion (une rédaction
-réfléchie, puis relevé, contrôle et reprises), controlee (les étapes de la 5.6.133). ``--controleur MODELE`` : une autre IA du même moteur tient le contrôle.
+réfléchie, puis relevé, contrôle et reprises), controlee (les étapes de la 5.6.133), produit (les étapes de l'application), pense (les mêmes, avec une analyse réfléchie). ``--controleur MODELE`` : une autre IA du même moteur tient le contrôle.
 Le modèle réellement utilisé, tel que le moteur le nomme, est inscrit avec chaque réponse.
 ``--banc 134`` : les 120 cas « intelligence juridique » ; ``--moitie independant`` ne se joue qu'une fois, à la mesure finale. La note se donne ensuite, à l'aveugle.
 
@@ -100,7 +100,7 @@ def main():
     a.add_argument('--modele', required=True)
     a.add_argument('--juge', required=True)
     a.add_argument('--sortie', required=True)
-    a.add_argument('--moitie', default='reglage', choices=(*B.MOITIES, 'independant'))
+    a.add_argument('--moitie', default='reglage', choices=(*B.MOITIES, 'independant', 'second'))
     a.add_argument('--banc', default='133', choices=('133', '134'))
     a.add_argument('--methodes', default='directe,controlee')
     a.add_argument('--travaux', default='')
@@ -110,13 +110,14 @@ def main():
     a.add_argument('--moteur', default='ollama', choices=('ollama', 'openai'))
     a.add_argument('--adresse', default=HOTE)
     a.add_argument('--controleur', default='')
+    a.add_argument('--regard', type=int, default=0, help='5.6.134 : second regard, avec cette réserve de réflexion en jetons ; 0 : aucun')
     x = a.parse_args()
     if x.banc == '134' and not x.sans_juge:
         a.error('Le banc 134 se note à l’aveugle, après la rédaction : ajoutez --sans-juge.')
     sortie = Path(x.sortie)
     ia = Local(sortie / 'cache', x.contexte, x.reflexion, x.moteur, x.adresse)
     reglage = M.profil(x.modele)
-    cas = banc134.charger(x.moitie, mesure_finale=x.moitie == 'independant') if x.banc == '134' else B.charger(x.moitie)
+    cas = banc134.charger(x.moitie, mesure_finale=x.moitie != 'reglage') if x.banc == '134' else B.charger(x.moitie)
     travaux = [t for t in cas if not x.travaux or t['id'] in x.travaux.split(',')]
     rendus = {}
     for methode in x.methodes.split(','):           # un seul modèle en mémoire à la fois : tout rédiger, puis tout juger
@@ -130,10 +131,13 @@ def main():
                 def appeler(s, u, f):
                     return ia.demander(x.modele, s, u, f, penser=x.reflexion and methode == 'reflexion', reglage=reglage)
 
+                def regard(s, u):
+                    return ia.demander(x.modele, s, u, penser=True, reglage={**reglage, 'reserve': x.regard, 'temperature': 1.0})
+
                 def controler(s, u, f):
                     return ia.demander(x.controleur, s, u, f)
-                r = T.rediger(appeler, t['consigne'], t['pieces'], methode='reflexion' if methode == 'reflexion' else 'etapes', genre=genre if methode in ('reflexion', 'produit') else None,      # « produit » : par étapes, avec les consignes, comme l'application
-                              controler=controler if x.controleur else None)
+                r = T.rediger(appeler, t['consigne'], t['pieces'], methode='reflexion' if methode == 'reflexion' else 'etapes', genre=genre if methode in ('reflexion', 'produit', 'pense') else None, analyse_reflechie=methode == 'pense',      # « produit » : par étapes, avec les consignes, comme l'application
+                              controler=controler if x.controleur else None, reflechir=regard if x.regard else None)      # « avant_regard » garde le texte d'avant la seconde lecture : un seul essai compare les deux
             rendus[methode, t['id']] = r['texte']
             (sortie / ('%s-%s.json' % (t['id'], methode))).write_text(json.dumps({**r, 'genre134': genre, 'modeles': sorted(ia.reel), 'fins': ia.fins, 'jetons': ia.jetons - avant,
                                                                                 'secondes': round(time.monotonic() - debut)}, ensure_ascii=False, indent=1), encoding='utf-8')

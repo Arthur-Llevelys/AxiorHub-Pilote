@@ -1,8 +1,8 @@
 """5.6.134 (lot AZ) : base de la conduite des dossiers — PostgreSQL ou base intégrée, avec le même code.
 
 Décision de l'avocat (2026-12-25) : PostgreSQL par défaut pour une installation NEUVE ; une installation existante garde la base intégrée et ne
-change que sur accord. PostgreSQL ne reçoit que les tables de la conduite (plans, versions, signaux, travaux, projets préparés) ; dossiers,
-courriels, documents, agenda et facturation restent dans la base intégrée d'AxiorHub.
+change que sur accord. PostgreSQL reçoit les tables de la conduite (plans, versions, signaux, travaux, projets préparés) et les discussions avec
+l'IA (``fils134``) ; dossiers, courriels, documents, agenda et facturation restent dans la base intégrée d'AxiorHub.
 
 - **Aucun repli silencieux** : si PostgreSQL est choisi mais absent, la conduite attend, l'écran le dit et propose « Réessayer » ou « Continuer
   sur la base intégrée ». Les événements restent dans le relais (``passerelle134``) : rien n'est perdu.
@@ -205,6 +205,9 @@ def installer(desk, neuve, env=None):
         return
     pg = decrit_par_installation(desk, env)
     noter_choix(desk, {'moteur': 'postgresql', 'etat': 'actif' if pg else 'a_regler', 'origine': 'neuve', **(pg or {})})
+    if pg:                                               # rien à copier : les discussions s'y rangent dès la première
+        from .fils134 import FILS
+        desk.setting(FILS, {'moteur': 'postgresql', 'le': desk.now()})
 
 
 def regler(desk, data):

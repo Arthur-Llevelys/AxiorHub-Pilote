@@ -577,6 +577,9 @@ def completer(model, messages, temperature, max_tokens, json_schema):
         options_outils(req, decision)
     model.last_options = {k: req[k] for k in ('temperature', 'max_tokens', 'enable_tools', 'enabled_tools', 'chat_template_kwargs', 'enable_thinking', 'reasoning_effort') if k in req}
     model.decision_outils56118 = decision
+    from .ecriture134 import brancher as _brancher134
+    if _brancher134(model.http) is not None and not nav and not decision.get('actifs'):      # 5.6.134 (J134-25) : réponse affichée au fil de l'écriture
+        req.update({'stream': True, 'stream_options': {'include_usage': True}})
     from .repartiteur56127 import reveiller as _reveiller56127
     _reveiller56127(cfg.get('state_dir'))   # 5.6.127 (lot RP) : moteur mis en veille par le répartiteur → relancé avant l'appel
     from .arret5643 import interruptible

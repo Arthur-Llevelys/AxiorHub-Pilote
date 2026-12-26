@@ -117,7 +117,7 @@ class Options(Base):
         # connexion désactivée, connexion externe sans autorisation d'envoi, modèle Ollama « cloud » : jamais proposés
         libelles = [m['libelle'] for g in o['groupes'] for m in g['modeles']]
         self.assertIn('Ollama | qwen3.5:9b', libelles)
-        self.assertIn('Mistral | mistral-medium', libelles)
+        self.assertIn('Mistral (pays à vérifier) | mistral-medium', libelles)      # adresse d'essai inconnue (5.6.134)
         ids = [c['id'] for c in o['competences']]
         self.assertIn(sid, ids)
         self.assertNotIn(eteinte, ids)

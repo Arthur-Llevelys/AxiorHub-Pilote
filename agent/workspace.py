@@ -377,7 +377,9 @@ def chat(desk,args,dav,model,box=None,return_result=False):
             from .recherche5695 import classeur   # 5.6.95 (R01) : service commun (droits, pièces écartées par l'avocat)
             from .reglages134 import plan as _plan134   # 5.6.134 (lot ALRE) : mode de recherche réglé ; « Automatique » : relecture par l'IA locale pour un travail complet seulement
             index.classer5695=classeur(desk,modele=None if voice else model,relire=False if voice else _plan134(desk,model,bool(args.get('travail133'))))   # 5.6.132 : question reformulée par l'IA locale, jamais à la voix
-            fast=index.fast_sources(matter,[question],{**desk.c['documents'],'max_documents_per_mail':12 if args.get('travail133') else 3,'recent5683':acces5683.wants_recent(question)}) if rapide else None   # 5.6.133 : travail complet : plus de pièces
+            from .recherche5695 import dossiers_masques as _masques134,pieces_ecartees as _ecartees134
+            _tout134={'max_documents_per_mail':30,'toutes134':matter['id'] not in _masques134(desk),'ecartees134':_ecartees134(desk,matter['id'])} if args.get('travail133') else {'max_documents_per_mail':3}   # 5.6.134 : travail complet : toutes les pièces, les plus utiles d'abord
+            fast=index.fast_sources(matter,[question],{**desk.c['documents'],**_tout134,'recent5683':acces5683.wants_recent(question)}) if rapide else None   # 5.6.133 : travail complet : plus de pièces
             docs,coverage=fast if fast is not None else index.sources(dav,matter,[question],{**desk.c['documents'],'max_documents_per_mail':3})
             sources+=docs
         else:
@@ -437,6 +439,7 @@ def chat(desk,args,dav,model,box=None,return_result=False):
             sources+=agent_research(desk,getattr(desk,'mission_owner567','cabinet'),_role52(),question,matter['id'] if matter else '',model)
         except Exception:   # noqa: BLE001 — la réponse se fait sans outil externe
             pass
+    sources+=args.get('sources134') or []   # 5.6.134 (lot MCP) : résultat du connecteur demandé par la personne (donnée citée sous son nom)
     turns=[] if general else list(reversed(history(desk,scope)[:4]))   # 5.6.96 (R01) : mode Général
     from .relevance370 import correction_guidance
     from .learning392 import learning_context
@@ -480,10 +483,15 @@ def chat(desk,args,dav,model,box=None,return_result=False):
         complet133=None
         if entieres133:   # 5.6.133 (lot HV) : analyse, rédaction et contrôle sur les pièces entières
             from .approfondi133 import rediger as _rediger133
-            complet133=_rediger133(desk,model,question,entieres133,index if open_documents else None,matter)
+            if args.get('equipe134'):   # 5.6.134 (lot EQ) : chaque agent de l'équipe, dans l'ordre
+                from .equipe134 import rediger as _equipe134
+                complet133=_equipe134(desk,model,question,entieres133,index if open_documents else None,matter,args['equipe134'])
+            else:complet133=_rediger133(desk,model,question,entieres133,index if open_documents else None,matter)
         with _vision56106:
             calculs133=complet133.pop('calculs133',[]) if complet133 else [];statut134=complet133.pop('statut134','') if complet133 else ''
             sources+=complet133.pop('droit134',[]) if complet133 else []   # 5.6.134 (J134-08) : textes et décisions lus par le programme, cités et relus comme les autres sources
+            if complet133:complet133.pop('grille134',None)   # 5.6.134 (J134-31) : la grille ne sert qu'à l'analyse d'un dossier conduit
+            if complet133:complet133['limits']=complet133['limits']+complet133.pop('contradicteur134',[])   # 5.6.134 (J134-23) : ce que l'autre partie opposera, pour l'avocat seul
             result=complet133 or model.ask('chat',payload)
     except Stop as error:   # 5.6.83 : modèle occupé : la liste relevée reste utile, annoncée comme non analysée
         if str(error) in rapide5680.BUSY_CODES and return_result and any(s.get('kind') in ('liste_courriels','agenda') for s in sources):

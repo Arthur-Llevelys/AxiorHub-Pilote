@@ -73,7 +73,7 @@ class Registre(unittest.TestCase):
         self.assertEqual(reg.audit(), [])
         self.assertEqual(len(fam.FAMILLES), 33)
         self.assertEqual(set(reg.FAMILLE), {r[0] for r in reg.FUNCTIONS})
-        self.assertEqual(len(reg.FUNCTIONS), 102)                                # 89 historiques + securite_serveur + a_relire (5.6.102, lot N) + fichiers (5.6.103, lot F) + telephonie_bland (5.6.109, I2) + reunions (5.6.113, lot 9) + traduction_directe (lot 10) + masquer_piece (5.6.121, lot MP) + propriete_industrielle (5.6.121, lot PI) + signature_electronique (5.6.121, lot SG) + agents_ia (5.6.121, lots OT et AG) + recherches_ouvertes (5.6.121, lot OS) + prereglages, ce_que_je_retiens (5.6.121, lot PM)
+        self.assertEqual(len(reg.FUNCTIONS), 103)                                # 89 historiques + securite_serveur + a_relire (5.6.102, lot N) + fichiers (5.6.103, lot F) + telephonie_bland (5.6.109, I2) + reunions (5.6.113, lot 9) + traduction_directe (lot 10) + masquer_piece (5.6.121, lot MP) + propriete_industrielle (5.6.121, lot PI) + signature_electronique (5.6.121, lot SG) + agents_ia (5.6.121, lots OT et AG) + recherches_ouvertes (5.6.121, lot OS) + prereglages, ce_que_je_retiens (5.6.121, lot PM) + mes_connecteurs (5.6.134)
         self.assertEqual(fam.membres('produire'), ['production', 'projets', 'livrables', 'agents_documents', 'studio', 'preparation'])
         self.assertEqual(fam.membres('rediger'), ['documents', 'missions_complexes', 'playbooks', 'formulaires'])
         self.assertEqual(fam.membres('securite'), ['securite_serveur', 'journal_audit'])

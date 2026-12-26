@@ -17,6 +17,8 @@ reprises ici ; seules les grandes étapes le sont.
   repliés ; laboratoire de recherche en tâche de fond ; essai de toutes les sources juridiques. Une IA externe ne relit jamais les passages.
 - Conduite des dossiers (agent/az134, execution134, producteurs134, file134, passerelle134, conduite_web134) : plan, file « À décider », impayé commercial.
 - Base de la conduite (agent/base134, migration134) : PostgreSQL ou base intégrée, passage et retour sous verrou, aucune écriture perdue pendant le changement.
+- Discussions avec l'IA dans PostgreSQL (agent/fils134, migration_fils134) quand il est la base choisie : même geste, copie datée, comparaison, retour ; recherche indexée ;
+  question, travail et réponse jamais perdus ni doublés après une coupure. Mesure : scripts/mesure-discussions134.py.
 - Sept cartes Produire pour dix droits (agent/cartes134, cartes134_textes, cartes134_droits). Traductions EN, DE, ES, FI.
 
 ## 5.6.133 — Longs documents, travail complet contrôlé, navigateur depuis la discussion

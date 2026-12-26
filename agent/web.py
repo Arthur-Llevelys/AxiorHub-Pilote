@@ -280,11 +280,13 @@ REASONS['liste_modeles_non_disponible']='La liste des modèles n’est pas dispo
 REASONS['liste_modeles_fournisseur_invalide']='Le fournisseur a renvoyé une liste de modèles illisible.'
 REASONS['trop_de_pieces_jointes']='Vingt documents au plus par demande.'   # 5.6.80
 REASONS['piece_extraite_plus_de_2000000_caracteres']='Document trop long : plus de 2 millions de caractères extraits.'
+from .fils134 import MESSAGES as _FILS134;REASONS.update(_FILS134)   # 5.6.134 : discussions dans PostgreSQL : une phrase, jamais un code
 REASONS.setdefault('introuvable','Élément introuvable.')   # 5.6.100 (R04) : même texte pour un objet absent ou réservé à d’autres
 REASONS.setdefault('controle_indisponible','Contrôle des accès indisponible : réessayez dans un instant. Rien n’a été affiché ni modifié.')
 from .transmission56109 import MESSAGES as _MESSAGES56109P;REASONS.update(_MESSAGES56109P)   # 5.6.109 (lot P) : refus de confidentialité avant une IA externe : arrêts expliqués, jamais une erreur de transport
 JOB_LABELS.update({'conduite134':'Conduite des dossiers : événements et étapes','conduite134_ia':'Conduite des dossiers : projet à rédiger'})   # 5.6.134 (lot AZ)
 JOB_LABELS.update({'travail133':'Travail complet sur un dossier'})   # 5.6.133 (lot HV)
+JOB_LABELS.update({'equipe134':'Travail confié à une équipe d’agents'})   # 5.6.134 (lot EQ)
 JOB_LABELS.update({'modeles56122_dossier':'Import des modèles du dossier du cabinet'})   # 5.6.122 (lot MT6)
 JOB_LABELS.update({'conduite56122':'Contrôle approfondi vérifié (négociation ou nouvelle pièce)'})   # 5.6.122 (lot HN)
 JOB_LABELS.update({'vue_scindee56122':'Propositions de l’IA dans la vue scindée','office_analysis5684':'Analyse d’une modification dans l’éditeur','cession5684_run':'Cession : analyses et brouillons internes'})   # 5.6.84
@@ -1650,7 +1652,7 @@ class App:
                 status,body=_refused(env,str(ex),REASONS.get(str(ex),str(ex).replace('_',' ')),_precision,locals().get('_prefix'),_extra)
                 kind='text/html; charset=utf-8'
             # 5.6.100 (R04) : objet absent ou interdit : même 404 neutre ; contrôle des droits en panne : 503, jamais un accès élargi
-            status={'introuvable':'404 Not Found','controle_indisponible':'503 Service Unavailable'}.get(str(ex),status)
+            status={**dict.fromkeys(_FILS134,'503 Service Unavailable'),'introuvable':'404 Not Found','controle_indisponible':'503 Service Unavailable'}.get(str(ex),status)
         except Exception:
             status,kind,body=internal_error_response(env,kind,self.config_path,locals().get('_prefix'))
             if status.startswith('503'):headers=headers+[('Retry-After','3')]
@@ -1954,6 +1956,7 @@ class App:
                     main+='<article class="matter-row"><div><h3>'+link('/dossier',item['name']+' · '+item['id'],id=item['id'])+'</h3><p>'+e(item['summary'] or 'Synthèse non encore préparée.')+'</p>'+link('/strategy','Ouvrir l’espace stratégique',matter=item['id'])+'</div><small>'+e(date(item['last_activity']))+' · '+str(item['documents'])+' document(s) · '+str(item['open_tasks'])+' tâche(s) · '+str(item['memory_to_confirm'])+' information(s) à confirmer · '+str(item['memory_conflicts'])+' contradiction(s) · '+str(item['strategy_count'])+' analyse(s) · '+str(item['act_projects'])+' projet(s) d’acte</small></article>'
             else:main+='<p class="empty">Aucun dossier actif. Lancez l’organisation automatique ou activez manuellement un dossier.</p>'
             main+='<h2>💬 Discussions récentes</h2>'
+            if info.get('conversations_message'):main+='<p class="notice">'+e(info['conversations_message'])+'</p>'
             if info['conversations']:
                 main+=''.join('<p>'+link('/assistant',x['title'],thread=x['id'])+' · '+e(date(x['updated']))+'</p>' for x in info['conversations'])
             else:main+='<p class="empty">Aucune discussion. Vous pouvez interroger immédiatement tout le cabinet dans Assistant.</p>'

@@ -109,7 +109,7 @@ class Discussion(t48.Base):
         with patch('agent.model.Model', IA), patch('agent.dav.DAV'), patch('agent.ordalie56113.ranger_fichier', ranger):
             out = A.executer(self.d, self.travail())
         self.assertEqual(out['status'], 'done')
-        self.assertEqual(len(IA.appels), 7)      # mots de la recherche, puis analyse, relevé, premier jet, rédaction, contrôle et retouche (1 300 € introuvable)
+        self.assertEqual(len(IA.appels), 11)      # mots de la recherche, analyse, relevé, premier jet, rédaction, contrôle, retouche (1 300 € introuvable), puis second regard et comparaison, contradicteur et relevé (5.6.134)
         self.assertIn('Le congé a été reçu le 3 mars 2026', IA.appels[1][1]['content'])          # la pièce entière, pas un extrait
         rendu = self.fil(fil)[1]
         for attendu in ('3 septembre 2026', 'Calculs faits par AxiorHub', '+ 6 mois = 3 septembre 2026 (jeudi)', 'Montant « 1 300 € » : introuvable', 'Pièces lues : P1 = Bail.pdf', 'Projets AxiorHub/'):

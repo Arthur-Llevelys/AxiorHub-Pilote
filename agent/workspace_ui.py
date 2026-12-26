@@ -52,7 +52,8 @@ def assistant_panel(c,desk,matters,args,form,link):
     out='<p class="success">💬 Vous pouvez interroger tout le cabinet sans choisir de dossier. La conversation ne dépose aucun brouillon sans une action explicite ; pour en créer un, ouvrez plutôt la conversation depuis le courriel concerné.</p>'
     selected=args.get('thread','');thread=None
     if selected:
-        thread=desk.db.execute('SELECT * FROM assistant_threads WHERE id=?',(selected,)).fetchone()
+        from .fils134 import fils
+        thread=fils(desk).execute('SELECT * FROM assistant_threads WHERE id=?',(selected,)).fetchone()
         if not thread:raise Stop('conversation_absente')
         from .historique56109 import exiger_lecture_requete   # 5.6.109 (lot H, F09) : droits relus avant tout titre, dossier, courriel ou message
         exiger_lecture_requete(desk,selected)

@@ -144,3 +144,6 @@ body:not([data-details-techniques]) #ws-ai-dock .mission567-card > .ax108-recu:n
   #ws-ai-dock .ws-ai-sendrow.v119-rangee { flex-wrap: wrap; row-gap: .25rem; }
   #ws-ai-dock .ws-ai-sendrow.v119-rangee #ws-ai-rapide + #ws-ai-send.v119-envoyer, #ws-ai-dock .ws-ai-sendrow.v119-rangee #ws-ai-send.v119-envoyer { margin: 0 0 0 auto !important; }
 }
+/* 5.6.134 (J134-25) : réponse affichée pendant qu'elle s'écrit : texte provisoire, dit comme tel */
+.v134-ecriture > pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 0; }
+.v134-ecriture > .v134-ecriture-note { margin: 0 0 .35rem; font-size: .8125rem; opacity: .75; }

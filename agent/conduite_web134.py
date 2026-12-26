@@ -9,7 +9,7 @@ import uuid
 from pathlib import Path
 from urllib.parse import quote
 
-from . import az134 as A, base134 as B, execution134 as X, file134 as F, migration134 as M, passerelle134 as P
+from . import az134 as A, base134 as B, execution134 as X, file134 as F, migration134 as M, passerelle134 as P, rendu133
 from .common import Stop, load_matters, matter_display
 
 PAGE = '/conduite'
@@ -18,12 +18,13 @@ ROLES = ('administrateur', 'avocat', 'assistant')
 VALIDEURS = ('administrateur', 'avocat')
 DECISIONS = ('valider', 'corriger', 'refuser', 'montant', 'montant-ajouter', 'mode', 'profil', 'revenir', 'remettre', 'terminer', 'word')      # avocat ou administrateur
 PREPARATIONS = ('preparer', 'arreter', 'attendre', 'reporter', 'ecarter', 'ajouter', 'deplacer', 'confier', 'dater', 'vu', 'suspendre', 'reprendre')
-REGLAGES = ('base-essayer', 'base-passer', 'base-integree', 'base-continuer', 'base-reprendre', 'modes')                                       # administrateur
+REGLAGES = ('base-essayer', 'base-passer', 'base-integree', 'base-continuer', 'base-reprendre', 'base-discussions', 'modes')                                       # administrateur
 HONORAIRES = ('honoraires', 'cloture')
-CONFLITS = ('plan134_depasse', 'apercu134_depasse', 'operation134_differente', 'etape134_etat', 'base134_migration', 'base134_travail_en_cours', 'base134_cible_pleine')
+CONFLITS = ('plan134_depasse', 'apercu134_depasse', 'operation134_differente', 'etape134_etat', 'base134_migration', 'base134_travail_en_cours', 'base134_cible_pleine', 'fils134_pleine', 'fils134_reponse',
+            'fils134_migration')
 STATUTS = {**{c: '409 Conflict' for c in CONFLITS}, 'introuvable': '404 Not Found', 'route_inconnue': '404 Not Found', 'role_insuffisant': '403 Forbidden',
            'verification_humaine_requise': '403 Forbidden', 'droit_insuffisant': '403 Forbidden', 'origine_ou_csrf_refuse': '403 Forbidden',
-           'base134_indisponible': '503 Service Unavailable', 'base134_a_regler': '503 Service Unavailable'}
+           'base134_indisponible': '503 Service Unavailable', 'base134_a_regler': '503 Service Unavailable', 'fils134_indisponible': '503 Service Unavailable'}
 TITRE = 'Conduite des dossiers'
 
 
@@ -266,6 +267,22 @@ def word(desk, acteur, data):
     return {'message': 'Le document Word est rangé dans le dossier, « Projets AxiorHub ». Rien n’est envoyé.', 'chemin': range_.get('chemin', '')}
 
 
+def _discussions(fait):
+    d = fait.get('discussions')
+    if not d:
+        return ''
+    if d.get('code'):
+        return ' Vos discussions avec l’IA restent dans la base intégrée. ' + message(d['code'])
+    return ' Vos discussions avec l’IA ont suivi : %d discussion(s), %d message(s).' % (d['discussions'], d['messages'])
+
+
+def _continuees(fait):
+    d = fait.get('discussions')
+    if not d:
+        return ''
+    return (' Vos discussions aussi, telles qu’elles étaient le %s. Celles écrites depuis restent dans PostgreSQL.' % _jour(d['du'])) if d['du'] else ' Vos discussions aussi.'
+
+
 def reglage(desk, acteur, route, data):
     """Base de la conduite et modes par type : administrateur seul."""
     from .closing56109 import humain
@@ -313,15 +330,20 @@ def reglage(desk, acteur, route, data):
             remettre()
             raise
         X.reveiller(desk)
-        return {'message': 'La conduite des dossiers utilise maintenant PostgreSQL. %d ligne(s) copiée(s) et comparée(s).' % fait['lignes']}
+        return {'message': 'La conduite des dossiers utilise maintenant PostgreSQL. %d ligne(s) copiée(s) et comparée(s).' % fait['lignes'] + _discussions(fait)}
     if route == 'base-integree':
         fait = M.basculer(desk, {'moteur': 'sqlite'}, True, a[0])
         X.reveiller(desk)
-        return {'message': 'La conduite des dossiers utilise maintenant la base intégrée. %d ligne(s) copiée(s) et comparée(s).' % fait['lignes']}
+        return {'message': 'La conduite des dossiers utilise maintenant la base intégrée. %d ligne(s) copiée(s) et comparée(s).' % fait['lignes'] + _discussions(fait)}
     if route == 'base-continuer':
         fait = M.continuer_integree(desk, a[0])
         X.reveiller(desk)
-        return {'message': 'La conduite continue sur la base intégrée%s.' % (', à partir de la dernière copie de sauvegarde' if fait['perimee'] else '')}
+        return {'message': 'La conduite continue sur la base intégrée%s.' % (', à partir de la dernière copie de sauvegarde' if fait['perimee'] else '') + _continuees(fait)}
+    if route == 'base-discussions':
+        from .migration_fils134 import vers_postgresql
+        fait = {'discussions': vers_postgresql(desk, str(data.get('remplacer') or '') == '1', a[0])}
+        X.reveiller(desk)
+        return {'message': _discussions(fait).strip()}
     n = M.reprendre_copie(desk, str(data.get('remplacer') or '') == '1', a[0])
     return {'message': '%d ligne(s) reprise(s) de la copie de sauvegarde et comparée(s).' % n}
 
@@ -420,7 +442,7 @@ def _panne_html(prefix, role, code):
             boutons = _form('base-continuer', 'Utiliser la base intégrée', {}) + '<a class="ax-btn ghost" href="%s%s?vue=base">Régler PostgreSQL</a>' % (e(prefix), PAGE)
         else:
             boutons = '<a class="ax-btn" href="">Réessayer</a>' + _form('base-continuer', 'Continuer sur la base intégrée', {}, ghost=True, confirmer=(
-                'Continuer sur la base intégrée ? La conduite reprend à partir de la dernière copie de sauvegarde. Ce qui a été fait depuis reste dans PostgreSQL.')) + boutons.replace('ax-btn"', 'ax-btn ghost"')
+                'Continuer sur la base intégrée ? La conduite et les discussions reprennent à partir de la dernière copie de sauvegarde. Ce qui a été fait depuis reste dans PostgreSQL.')) + boutons.replace('ax-btn"', 'ax-btn ghost"')
     return ('<section class="ax-card c134-panne" role="alert"><h2>%s</h2><p>%s</p><p class="ax-muted">Vos dossiers, documents et courriels ne sont pas touchés : seule la conduite des '
             'dossiers attend. Aucun événement n’est perdu.</p><div class="c134-gestes">%s</div></section>') % (
         'Choisissez la base de la conduite' if code == 'base134_a_regler' else 'La conduite des dossiers est arrêtée', e(message(code)), boutons)
@@ -456,6 +478,12 @@ def cabinet_html(desk, prefix, acteur):
     return '<p class="ax-muted">Une ligne par dossier : où il en est, ce qu’il faut faire, qui agit et quand.</p>%s%s' % (corps, modes)
 
 
+def _projet_html(texte):
+    """Titres, listes et tableaux mis en forme (la grille des preuves est un tableau) ; un texte simple reste tel quel."""
+    riche = rendu133.html(texte)
+    return '<div class="c134-texte%s" translate="no">%s</div>' % (' c134-riche' if riche else '', riche or e(texte))
+
+
 def _etape_html(r, x, base, ctx):   # noqa: C901
     p, travail = r['projets'].get(x['id']), r['travaux'].get(x['id']) or {}
     code, libelle, motif = A.etats(r['plan'], r['travaux'])[x['id']]
@@ -474,13 +502,13 @@ def _etape_html(r, x, base, ctx):   # noqa: C901
         d = p['donnees']
         verif = '<h4>À vérifier</h4><ul>%s</ul>' % ''.join('<li>%s</li>' % e(t) for t in d.get('a_verifier') or []) if d.get('a_verifier') else ''
         sources = '<h4>Pièces utilisées</h4><ul>%s</ul>' % ''.join('<li>%s</li>' % _nom(s['chemin'].rsplit('/', 1)[-1]) for s in (d.get('sources') or [])[:60]) if d.get('sources') else ''
-        out += _volet('%s, version %d' % (p['titre'], p['version']), '<div class="c134-texte" translate="no">%s</div>%s%s' % (e(p['texte']), verif, sources), x['etat'] in ('a_decider', 'a_revoir'))
+        out += _volet('%s, version %d' % (p['titre'], p['version']), '%s%s%s' % (_projet_html(p['texte']), verif, sources), x['etat'] in ('a_decider', 'a_revoir'))
         champs['apercu'] = p['empreinte']
     gestes, plus = '', ''
     if not ctx['ferme'] and ouverte:
         if p and x['etat'] == 'a_decider' and valideur and not alerte:
             if d.get('voies'):
-                gestes += ''.join(_form('valider', t, {**champs, 'voie': v, 'operation': uuid.uuid4().hex}) for v, t in A.VOIES.items())
+                gestes += ''.join(_form('valider', t, {**champs, 'voie': v, 'operation': uuid.uuid4().hex}) for v, t in ((v, A.VOIES[v]) for v in (d['voies'] if isinstance(d['voies'], list) else ('justificatif', 'amiable', 'procedure'))))
             else:
                 gestes += _form('valider', 'Valider', champs)
         if p and x['etat'] in ('a_decider', 'a_revoir') and valideur:
@@ -583,12 +611,13 @@ def base_html(desk, prefix, acteur):
     if acteur[1] != 'administrateur':
         raise Stop('role_insuffisant')
     s, copie = B.etat(desk), M.copie_connue(desk)
-    out = '<p><a href="%s%s">← %s</a></p><h2>Base de la conduite</h2>' % (e(prefix), PAGE, TITRE)
+    out = '<p><a href="%s%s">← %s</a></p><h2>Base de la conduite et des discussions</h2>' % (e(prefix), PAGE, TITRE)
+    from .fils134 import moteur
+    suivies = s['moteur'] == 'sqlite' or moteur(desk) == 'postgresql'
     etat = 'Elle répond.' if s['ok'] else s['message']
-    out += ('<section class="ax-card"><p><strong>%s</strong>%s</p><p%s>%s</p><p class="ax-muted">Cette base ne contient que la conduite des dossiers : plans, étapes, projets préparés, décisions et '
-            'travaux en attente. Tout le reste d’AxiorHub (dossiers, documents, courriels, factures) reste dans la base intégrée.</p>%s</section>') % (
+    out += ('<section class="ax-card"><p><strong>%s</strong>%s</p><p%s>%s</p><p class="ax-muted">Cette base contient la conduite des dossiers (plans, étapes, projets préparés, décisions, travaux en attente)%s. Tout le reste d’AxiorHub (dossiers, documents, courriels, factures) reste dans la base intégrée.</p>%s</section>') % (
         e(s['libelle']), ' — <span translate="no">%s</span>' % e('%s:%s/%s' % (s['hote'], s['port'], s['base'])) if s['moteur'] == 'postgresql' and s['hote'] else '',
-        '' if s['ok'] else ' class="c134-alerte"', e(etat),
+        '' if s['ok'] else ' class="c134-alerte"', e(etat), ' et vos discussions avec l’IA' if suivies else '',
         '<p>Dernière copie de sauvegarde : %s, %d dossier(s).</p>' % (_jour(copie[0]), copie[1]) if copie else '')
     pg_actif = s['moteur'] == 'postgresql' and s['code'] != 'base134_a_regler'
     if pg_actif:
@@ -597,11 +626,15 @@ def base_html(desk, prefix, acteur):
             gestes += _form('base-integree', 'Revenir à la base intégrée', {}, ghost=True, confirmer='Revenir à la base intégrée ? Tout est copié et comparé ligne à ligne avant de changer. PostgreSQL garde ses données.')
             if copie:
                 gestes += _form('base-reprendre', 'Reprendre la copie de sauvegarde', {'remplacer': '1'}, ghost=True, confirmer=(
-                    'Remplacer la conduite actuelle par la copie de sauvegarde ? Une copie de l’état actuel est gardée avant.'))
+                    'Remplacer la conduite et les discussions actuelles par la copie de sauvegarde ? Une copie de l’état actuel est gardée avant.'))
         else:
             gestes += _form('base-continuer', 'Continuer sur la base intégrée', {}, ghost=True, confirmer=(
-                'Continuer sur la base intégrée ? La conduite reprend à partir de la dernière copie de sauvegarde. Ce qui a été fait depuis reste dans PostgreSQL.'))
+                'Continuer sur la base intégrée ? La conduite et les discussions reprennent à partir de la dernière copie de sauvegarde. Ce qui a été fait depuis reste dans PostgreSQL.'))
         out += '<div class="c134-gestes">%s</div>' % gestes
+        if s['ok'] and not suivies:
+            out += '<section class="ax-card"><h3>Vos discussions avec l’IA</h3><p>Elles sont encore dans la base intégrée. Une copie datée est gardée, puis tout est copié et comparé.</p>%s</section>' % _form(
+                'base-discussions', 'Ranger aussi les discussions dans PostgreSQL', {}, _liste(
+                    'remplacer', 'Si PostgreSQL contient déjà des discussions', (('', 'M’arrêter et me prévenir'), ('1', 'Les remplacer, après copie'))))
         if s['ok'] or B.choix(desk).get('liaison') == 'interne' or str(s['hote']).startswith('/'):      # réglé par l'installation du serveur
             return out
         fixes = {k: s[k] for k in ('hote', 'port', 'base', 'utilisateur')}

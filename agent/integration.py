@@ -166,24 +166,34 @@ def submit_question(desk, question, matter='', mail_key='', thread_id='', attach
     for ident in attachments:
         from .improvements36 import attachment_source
         attachment_source(desk,ident,matter,mail_key)
+    from . import fils134
+    fils = fils134.fils(desk)   # 5.6.134 : base intégrée ou PostgreSQL ; injoignable : refus avant tout effet, le texte reste dans la page
+    postgresql = fils134.en_postgresql(desk)
+    reprise = fils134.orpheline(fils, mission_id) if postgresql else None   # mission relancée après une coupure : sa question existe déjà
+    if reprise:
+        job = fils134.lancer(desk, reprise['id'], json.loads(reprise['travail']))
+        fils134.relier(fils, reprise['id'], job)
+        return {'thread_id': reprise['thread_id'], 'message_id': reprise['id'], 'job_id': job, 'status': 'queued',
+                'scope': 'matter' if selected else ('mail' if report else 'cabinet')}
     if thread_id:
         if not re.fullmatch(r'[a-f0-9]{32}', thread_id):
             raise Stop('conversation_invalide')
-        thread = desk.db.execute('SELECT * FROM assistant_threads WHERE id=?', (thread_id,)).fetchone()
+        thread = fils.execute('SELECT * FROM assistant_threads WHERE id=?', (thread_id,)).fetchone()
         if not thread or thread['scope'] != scope:
             raise Stop('conversation_autre_contexte')
         from . import historique56109   # 5.6.109 (lot H, F09) : continuer = propriétaire ou participant ; fil supprimé ou non attribué : refusé
         historique56109.controler_continuation(desk, thread_id, auteur)
-    else:
+    nouveau = not thread_id
+    if nouveau:
         thread_id = secrets.token_hex(16)
         title = question[:90]
-        desk.db.execute('''INSERT INTO assistant_threads
+        fils.execute('''INSERT INTO assistant_threads
             (id,scope,matter,mail_key,title,created,updated) VALUES (?,?,?,?,?,?,?)''',
             (thread_id, scope, selected['id'] if selected else '', mail_key if report else '',
              title, desk.now(), desk.now()))
         from . import historique56109   # 5.6.109 (lot H, F09) : propriétaire établi par le serveur (requête ou auteur de la mission), validé avec le reste
         historique56109.attribuer_creation(desk, thread_id, auteur)
-    cur = desk.db.execute('''INSERT INTO assistant_messages
+    cur = fils.execute('''INSERT INTO assistant_messages
         (thread_id,role,content,status,sources,job_id,created,updated)
         VALUES (?,?,?,?,?,NULL,?,?)''',
         (thread_id, 'user', question, 'queued', '[]', desk.now(), desk.now()))
@@ -193,26 +203,52 @@ def submit_question(desk, question, matter='', mail_key='', thread_id='', attach
     demandeur = str(auteur or current_author() or '')   # 5.6.133 : la vue « Historique » ne passe pas ``auteur`` : Ordalie et le navigateur y étaient refusés
     # 5.6.83 : la réponse se prépare hors de la requête : les dossiers réservés de cette personne l'accompagnent
     # 5.6.88 : et ce que ses droits lui ferment : l'assistant n'ouvre jamais ce qu'elle ne peut pas ouvrir
+    travail = {'message': message_id, 'thread': thread_id, 'masques': sorted(viewer_hidden()),
+               'vue_ia': sorted(ai_denied()),
+               'mission_id':mission_id,
+               'matter': matter, 'key': mail_key,
+               'attachment_id':attachments[0] if attachments else '',
+               'attachment_ids':attachments,
+               'page_context':safe_context,'purpose':purpose,
+               **({'demandeur':demandeur} if demandeur and not auteur else {}),
+               **({'auteur':str(auteur)} if auteur else {})}   # 5.6.88 : seule une demande d'une personne identifiée alimente la mémoire proposée
     try:   # 5.6.109 (lot H, F09) : fil, message, propriétaire et travail validés ensemble (mise en file transactionnelle), ou rien
-        job = desk.enqueue('assistant_answer', {'message': message_id, 'thread': thread_id, 'masques': sorted(viewer_hidden()),
-                                                 'vue_ia': sorted(ai_denied()),
-                                                 'mission_id':mission_id,
-                                                 'matter': matter, 'key': mail_key,
-                                                 'attachment_id':attachments[0] if attachments else '',
-                                                 'attachment_ids':attachments,
-                                                 'page_context':safe_context,'purpose':purpose,
-                                                 **({'demandeur':demandeur} if demandeur and not auteur else {}),
-                                                 **({'auteur':str(auteur)} if auteur else {})}, transactional=True)   # 5.6.88 : seule une demande d'une personne identifiée alimente la mémoire proposée
-        desk.db.execute('UPDATE assistant_messages SET job_id=? WHERE id=?', (job, message_id))
-        desk.db.execute('UPDATE assistant_threads SET updated=? WHERE id=?', (desk.now(), thread_id))
-        desk.db.commit()
+        if postgresql:   # 5.6.134 : deux bases : la question et de quoi la relancer, puis le travail, puis le lien (``fils134.reparer`` finit après une coupure)
+            job = _question_postgresql(desk, fils, fils134, thread_id, message_id, travail, nouveau)
+        else:
+            job = desk.enqueue('assistant_answer', travail, transactional=True)
+            desk.db.execute('UPDATE assistant_messages SET job_id=? WHERE id=?', (job, message_id))
+            desk.db.execute('UPDATE assistant_threads SET updated=? WHERE id=?', (desk.now(), thread_id))
+            desk.db.commit()
     except BaseException:
-        if desk.db.in_transaction:
-            desk.db.rollback()
+        fils134.annuler(desk)
         raise
     desk.notify_queued(job, {'matter': matter, 'key': mail_key})
     return {'thread_id': thread_id, 'message_id': message_id, 'job_id': job,
             'status': 'queued', 'scope': 'matter' if selected else ('mail' if report else 'cabinet')}
+
+
+def _question_postgresql(desk, fils, fils134, thread_id, message_id, travail, nouveau):
+    fils134.garder_travail(fils, message_id, travail)
+    fils.execute('UPDATE assistant_threads SET updated=? WHERE id=?', (desk.now(), thread_id))
+    fils.commit()
+    try:
+        job = fils134.lancer(desk, message_id, travail)
+    except BaseException:   # rien n'est parti : la question, que personne n'a encore vue, est retirée comme le ferait une seule base ; sinon ``reparer`` la reprendra
+        try:
+            fils.execute('DELETE FROM assistant_messages WHERE id=?', (message_id,))
+            if nouveau:
+                fils.execute('DELETE FROM assistant_thread_owners109 WHERE thread_id=?', (thread_id,))
+                fils.execute('DELETE FROM assistant_threads WHERE id=?', (thread_id,))
+            fils.commit()
+        except Stop:
+            pass
+        raise
+    try:
+        fils134.relier(fils, message_id, job)
+    except Stop:   # la question et son travail existent : le lien sera remis par ``reparer`` ou par la réponse
+        pass
+    return job
 
 
 def answer_question(desk, args):
@@ -225,14 +261,22 @@ def answer_question(desk, args):
         message_id = int(args.get('message', 0))
     except (TypeError, ValueError):
         raise Stop('message_assistant_invalide') from None
-    row = desk.db.execute('SELECT * FROM assistant_messages WHERE id=? AND role="user"',
+    from . import fils134
+    fils = fils134.fils(desk)
+    postgresql = fils134.en_postgresql(desk)
+    row = fils.execute("SELECT * FROM assistant_messages WHERE id=? AND role='user'",
                           (message_id,)).fetchone()
     if not row or row['thread_id'] != args.get('thread'):
         raise Stop('message_assistant_absent')
+    question_job = row['job_id'] or (fils134.travail_de(desk, message_id) if postgresql else None)
     if row['status']=='done':
+        if postgresql:   # arrêt entre la réponse et sa copie vers Open WebUI : la copie est demandée maintenant (jamais deux fois)
+            _copier_open_webui(desk, args, row['thread_id'], message_id, fils134.reponse_de(fils, message_id, fils134.rang(args)))
         return {'thread_id':row['thread_id'],'status':'done','message':'Réponse déjà préparée ; aucune nouvelle inférence.'}
-    desk.db.execute('UPDATE assistant_messages SET status=?,updated=? WHERE id=?',
-                    ('running', desk.now(), message_id)); desk.db.commit()
+    if postgresql and not row['job_id'] and question_job:
+        fils134.relier(fils, message_id, question_job)
+    fils.execute('UPDATE assistant_messages SET status=?,updated=? WHERE id=?',
+                 ('running', desk.now(), message_id)); fils.commit()
     matter = args.get('matter', '')
     key = args.get('key', '')
     box = Mailbox(desk.c['mail']) if key else None
@@ -253,7 +297,20 @@ def answer_question(desk, args):
             _ordalie = None
         if _ordalie and _ordalie['genre'] in ('question','redaction'):   # l'agent ne répond pas à la place d'Ordalie : il dit quoi vérifier et où autoriser
             quick = {'answer':_ordalie['texte'],'sources':[],'proposed_actions':[],'conversation':True}
-        if quick is None and _ordalie is None:   # 5.6.133 (lot NAV) : « avec Haiku », « va sur tel site avec le navigateur »
+        _sources134 = []
+        if quick is None and _ordalie is None:   # 5.6.134 (lot MCP) : « avec le connecteur X… » ; « ajoute le connecteur MCP de X »
+            try:
+                from . import mcp_demande134, mcp_perso134
+                _qui134 = str(args.get('auteur') or args.get('demandeur') or '')
+                _texte134 = mcp_demande134.depuis_l_agent(desk, _qui134, row['content'], row['thread_id'])
+                _mcp134 = {'texte': _texte134} if _texte134 else mcp_perso134.pour_discussion(desk, _qui134, row['content'], matter, row['thread_id'], message_id, rapide5680.is_voice(purpose)) or {}
+            except Exception as _ex134:   # noqa: BLE001 — la discussion continue ; l'incident est noté sans contenu
+                _mcp134 = {}
+                desk.audit('connecteur134_incident', {'type': type(_ex134).__name__})
+            _sources134 = _mcp134.get('sources') or []
+            if _mcp134.get('texte'):
+                quick = {'answer':_mcp134['texte'],'sources':[],'proposed_actions':[],'conversation':True}
+        if quick is None and _ordalie is None and not _sources134:   # 5.6.133 (lot NAV) : « avec Haiku », « va sur tel site avec le navigateur »
             try:
                 from .navigation133 import depuis_l_agent as _nav133
                 _navigation133 = _nav133(desk,str(args.get('auteur') or args.get('demandeur') or ''),'',row['content'],matter,row['thread_id'])
@@ -261,7 +318,18 @@ def answer_question(desk, args):
                 _navigation133 = None
             if _navigation133:
                 quick = {'answer':_navigation133,'sources':[],'proposed_actions':[],'conversation':True}
-        if quick is None and _ordalie is None:   # 5.6.133 (lot HV) : document ou étude demandés dans un dossier : travail de fond en plusieurs passes
+        if quick is None and not _sources134:   # 5.6.134 (lot EQ) : « confie à mon équipe … »
+            from .equipe134 import depuis_l_agent as _equipe134
+            _confie134 = _equipe134(desk,args,route,matter,row['thread_id'],message_id,row['content'])
+            if not _confie134 and _ordalie is None:            # l'IA décide elle-même d'une équipe, ou la propose
+                from .equipe_choix134 import avant as _choix134
+                try:
+                    _confie134 = _choix134(desk,args,matter,row['thread_id'],message_id,row['content'])
+                except Exception as _exeq134:   # noqa: BLE001 — sans équipe, la réponse suit son cours ; l'incident est noté sans contenu
+                    desk.audit('equipe134_incident', {'type': type(_exeq134).__name__})
+            if _confie134:
+                quick = {'answer':_confie134,'sources':[],'proposed_actions':[],'conversation':True}
+        if quick is None and _ordalie is None and not _sources134:   # 5.6.133 (lot HV) : document ou étude demandés dans un dossier : travail de fond en plusieurs passes
             from .approfondi133 import depuis_l_agent as _travail133
             _attente133 = _travail133(desk,args,route,matter,row['thread_id'],message_id,row['content'])
             if _attente133:
@@ -270,7 +338,7 @@ def answer_question(desk, args):
             from .bland56109 import reponse_intention
             quick = reponse_intention(desk, row['content'])
         from . import forcages56119 as _f56119
-        if quick is None and not key and not _f56119.competences_imposees():   # 5.6.119 (lot C, C5) : deux compétences du cabinet à égalité : l'assistant demande laquelle utiliser, sans modèle ; (lot E) sauf compétence imposée par la roue crantée
+        if quick is None and not key and not _sources134 and not _f56119.competences_imposees():   # 5.6.119 (lot C, C5) : deux compétences du cabinet à égalité : l'assistant demande laquelle utiliser, sans modèle ; (lot E) sauf compétence imposée par la roue crantée
             from .competences56109 import reponse_ambiguite
             quick = reponse_ambiguite(desk, row['content'], str(args.get('auteur') or 'cabinet'))
         from . import acces5683, societe5688   # 5.6.88 : lu ici pour que la réponse de repli porte aussi le contrôle, sans modèle
@@ -280,12 +348,15 @@ def answer_question(desk, args):
         _cadre118 = _conversation118(desk.c['state_dir'], row['thread_id'], str((args.get('page_context') or {}).get('outils118') or ''), matter,
                                      str(args.get('auteur') or ''))
         _cadre118.__enter__()
+        from .ecriture134 import suivre as _suivre134   # 5.6.134 (J134-25) : texte affiché pendant que l'IA l'écrit, effacé à la fin
+        _ecriture134 = _suivre134(desk.c['state_dir'], message_id)
+        _ecriture134.__enter__()
         try:
             result = quick or chat(desk, {'matter': matter, 'key': key, 'question': row['content'], 'societe5688': controle,
                                  'attachment_id':args.get('attachment_id',''),
                                  'attachment_ids':args.get('attachment_ids',[]), 'auteur':str(args.get('auteur') or ''),   # 5.6.96 (M04)
                                  'page_context':_page_context(args.get('page_context'),matter),'rapide':True,'purpose':purpose,
-                                 'fil113': row['thread_id']},   # 5.6.113 (lot 1) : mémoire du modèle reliée à la discussion
+                                 'fil113': row['thread_id'], **({'sources134': _sources134} if _sources134 else {})},   # 5.6.113 (lot 1) : mémoire du modèle reliée à la discussion
                           DAV(desk.c['nextcloud']) if matter else None,
                           _ModeleDiffere(Model,route), box, return_result=True)
         except Stop as error:
@@ -293,38 +364,38 @@ def answer_question(desk, args):
                 raise
             result = societe5688.poser_reponse(rapide5680.fallback_answer(desk.c,matter,row['content']),controle)   # modèle occupé : les passages trouvés, annoncés comme tels
         finally:
+            _ecriture134.__exit__(None, None, None)
             _cadre118.__exit__(None, None, None)
     except Exception:
-        desk.db.execute('UPDATE assistant_messages SET status=?,updated=? WHERE id=?',
-                        ('error', desk.now(), message_id)); desk.db.commit()
+        fils134.annuler(desk)
+        try:
+            fils = fils134.fils(desk)
+            fils.execute('UPDATE assistant_messages SET status=?,updated=? WHERE id=?',
+                         ('error', desk.now(), message_id)); fils.commit()
+        except Stop:   # PostgreSQL muet : le motif d'origine compte
+            pass
         raise
     finally:
         membres5650.clear()
         rapide5680.clear(desk.c['state_dir'])
         if box:
             box.close()
-    desk.db.execute('UPDATE assistant_messages SET status=?,updated=? WHERE id=?',
-                    ('done', desk.now(), message_id))
+    fils = fils134.fils(desk)
+    if postgresql:
+        fils.execute('BEGIN IMMEDIATE')   # 5.6.134 : un travail refait après une coupure retrouve la réponse déjà écrite au lieu d'en ajouter une
+    fils.execute('UPDATE assistant_messages SET status=?,updated=? WHERE id=?',
+                 ('done', desk.now(), message_id))
     # 5.6.97 (B09) : la réponse porte le travail de SA question : la mission retrouve sa réponse même si d'autres questions suivent dans le fil
-    _reponse = desk.db.execute('''INSERT INTO assistant_messages
-        (thread_id,role,content,status,sources,job_id,created,updated)
-        VALUES (?,?,?,?,?,?,?,?)''',
-        (row['thread_id'], 'assistant', result['answer'], 'done',
-         json.dumps(result.get('sources', []) + societe5688.sources_carte(controle), ensure_ascii=False), row['job_id'], desk.now(), desk.now())).lastrowid
-    desk.db.execute('UPDATE assistant_threads SET updated=? WHERE id=?',
-                    (desk.now(), row['thread_id']))
+    colonnes = 'thread_id,role,content,status,sources,job_id,created,updated'
+    _reponse = fils134.ajouter_reponse(fils, message_id, fils134.rang(args), colonnes, (row['thread_id'], 'assistant', result['answer'], 'done',
+         json.dumps(result.get('sources', []) + societe5688.sources_carte(controle), ensure_ascii=False), question_job, desk.now(), desk.now()))
+    fils.execute('UPDATE assistant_threads SET updated=? WHERE id=?',
+                 (desk.now(), row['thread_id']))
     if _ordalie and _ordalie['genre'] in ('comparaison','verification'):   # 5.6.113 (lot 12) : la réponse d'AxiorHub d'abord, puis l'envoi à Ordalie à autoriser
-        desk.db.execute('INSERT INTO assistant_messages(thread_id,role,content,status,sources,job_id,created,updated) VALUES (?,?,?,?,?,?,?,?)',
-                        (row['thread_id'],'assistant',_ordalie['texte'],'done','[]',row['job_id'],desk.now(),desk.now()))
-    _miroir = None
-    try:   # 5.6.113 (lot 5) : échange mis en file pour Open WebUI dans CETTE transaction, sans réseau ; jamais d'effet sur la réponse
-        from .openwebui_miroir56113 import mettre_en_file as _miroir56113
-        _miroir = _miroir56113(desk, str(args.get('auteur') or ''), row['thread_id'], message_id, _reponse, matter, purpose)
-    except Exception:
-        _miroir = None
-    desk.db.commit()
-    if _miroir:
-        desk.notify_queued(_miroir, {'reponse': _reponse})
+        fils134.ajouter_reponse(fils, message_id, fils134.rang(args) + 1, colonnes, (row['thread_id'],'assistant',_ordalie['texte'],'done','[]',question_job,desk.now(),desk.now()))
+    if postgresql:
+        fils.commit()   # la réponse d'abord : tout ce qui suit peut être refait
+    _copier_open_webui(desk, args, row['thread_id'], message_id, _reponse)
     try:   # 5.6.88 : propositions à retenir (motifs, sans modèle par défaut) ; ne retarde ni n'empêche jamais la réponse
         from . import memoire5688
         if not result.get('connecteur'):   # 5.6.96 : une liste rendue par le connecteur ne contient aucune rédaction à retenir
@@ -338,6 +409,20 @@ def answer_question(desk, args):
             **({'plan56118': result['plan56118']} if isinstance(result.get('plan56118'), dict) else {}),
             # le contrôle par un second modèle retarderait la voix ; une réponse de repli ou une liste du connecteur ne contient aucune rédaction à contrôler
             **({'sans_controle': True} if result.get('repli') or result.get('conversation') or result.get('connecteur') or rapide5680.is_voice(purpose) else {})}
+
+
+def _copier_open_webui(desk, args, thread_id, message_id, reponse):
+    """5.6.113 (lot 5) : échange mis en file pour Open WebUI, sans réseau, puis validation ; jamais d'effet sur la réponse. Base intégrée : dans la
+    transaction de la réponse. PostgreSQL : juste après elle."""
+    travail = None
+    try:
+        from .openwebui_miroir56113 import mettre_en_file
+        travail = mettre_en_file(desk, str(args.get('auteur') or ''), thread_id, message_id, reponse, args.get('matter', ''), args.get('purpose','assistant'))
+    except Exception:
+        travail = None
+    desk.db.commit()
+    if travail:
+        desk.notify_queued(travail, {'reponse': reponse})
 
 
 class _ModeleDiffere:
@@ -364,7 +449,8 @@ def thread_messages(desk, thread_id, before_id=None, limit=100):
     une longue conversation montre toujours sa fin."""
     if not re.fullmatch(r'[a-f0-9]{32}', thread_id or ''):
         raise Stop('conversation_invalide')
-    if not desk.db.execute('SELECT 1 FROM assistant_threads WHERE id=?', (thread_id,)).fetchone():
+    from . import fils134
+    if not fils134.fils(desk).execute('SELECT 1 FROM assistant_threads WHERE id=?', (thread_id,)).fetchone():
         raise Stop('conversation_absente')
     from . import historique56109   # 5.6.109 (lot H, F09) : en requête, même réponse « absente » pour le fil d'une autre personne
     historique56109.exiger_lecture_requete(desk, thread_id)
@@ -374,7 +460,7 @@ def thread_messages(desk, thread_id, before_id=None, limit=100):
         sql += ' AND id<?'
         params.append(int(before_id))
     params.append(limite)
-    return list(reversed([dict(x) for x in desk.db.execute(sql + ' ORDER BY id DESC LIMIT ?', params)]))
+    return list(reversed([dict(x) for x in fils134.fils(desk).execute(sql + ' ORDER BY id DESC LIMIT ?', params)]))
 
 
 def cabinet_search(c, query, limit=12):
@@ -445,7 +531,13 @@ def dashboard(desk, synchroniser=False):
                        'summary': summary})
     active_jobs = [dict(x) for x in desk.db.execute(
         "SELECT id,kind,status,priority,created FROM jobs WHERE status IN ('pending','running','cancel_requested') ORDER BY priority,id LIMIT 20")]
-    last_threads = threads(desk, 8, purger=synchroniser)
+    from .fils134 import MESSAGES as _FILS134
+    try:
+        last_threads, muet = threads(desk, 8, purger=synchroniser), ''
+    except Stop as ex:   # 5.6.134 : PostgreSQL muet : le reste du tableau reste lisible, et l'écran le dit
+        if str(ex) not in _FILS134:
+            raise
+        last_threads, muet = [], _FILS134[str(ex)]
     def scoped_count(table,condition):
         if not active_ids:return 0
         marks=','.join('?' for _ in active_ids)
@@ -459,7 +551,7 @@ def dashboard(desk, synchroniser=False):
             'portfolio':portfolio,
             'legal_memory':{'to_confirm':memory_to_confirm,'conflicts':memory_conflicts},
             'strategic':{'matrix_to_confirm':matrix_to_confirm,'act_projects':act_projects_count},
-            'conversations': last_threads, 'generated_at': desk.now(),
+            'conversations': last_threads, **({'conversations_message': muet} if muet else {}), 'generated_at': desk.now(),
             'proposed_actions': [
                 {'label': 'Préparer les réponses en attente', 'count': counts.get('needs_action', 0)},
                 {'label': 'Confirmer les dossiers proposés', 'count': counts.get('needs_confirmation', 0)},

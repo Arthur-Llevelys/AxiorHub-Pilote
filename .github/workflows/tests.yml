@@ -50,6 +50,11 @@ jobs:
           set -o pipefail
           umask 022
           python3 scripts/tests-paralleles.py -j 4 --tranche ${{ matrix.tranche }}/2 --sortie /tmp/tests.json 2>&1 | tee /tmp/tests.log
+      - name: Mesure des discussions, base intégrée et PostgreSQL (données inventées)
+        if: matrix.tranche == 1
+        run: |
+          set -o pipefail
+          python3 scripts/mesure-discussions134.py 2>&1 | tee /tmp/mesure-discussions-tests.log
       - name: Contrat d'intégration sous umask 077
         if: matrix.tranche == 1
         run: |

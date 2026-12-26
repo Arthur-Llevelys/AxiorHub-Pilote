@@ -317,7 +317,347 @@ def p134r_recherche(banc, s):
         faux.arreter()
 
 
-PARCOURS = (('P134i', 'Paramètres › IA › Intelligence juridique et performances : quatre modes, IA de contrôle en option (1 280 et 380 px, sombre)', p134i_modes),
+
+def p134e_ecriture(banc, s):
+    """La réponse s'affiche pendant qu'elle s'écrit, dans la discussion d'un dossier et dans le panneau de l'assistant ; la réponse contrôlée la remplace. Export PDF et Ctrl+K."""
+    import json
+    from agent import ecriture134 as E
+    from parcours_delai import facteur
+    from parcours_p111f import reponse_chat
+    p, sortie, attente = s.page, Path(banc.sortie), 20000 * facteur()
+    banc.modele.reponse = reponse_chat
+    brut = json.dumps({'answer': 'Le délai court depuis le 27 juin 2026.\nLa contestation porte sur deux têtes de lit.', 'source_ids': []}, ensure_ascii=False)
+
+    def desk(faire):
+        with banc.desk() as d:
+            return faire(d)
+
+    def en_cours(d, statut_m, statut_j):
+        m = d.db.execute("SELECT id,job_id,thread_id FROM assistant_messages WHERE role='user' ORDER BY id DESC LIMIT 1").fetchone()
+        d.db.execute('UPDATE assistant_messages SET status=? WHERE id=?', (statut_m, m[0]))
+        d.db.execute('UPDATE jobs SET status=? WHERE id=?', (statut_j, m[1]))
+        d.db.commit()
+        return tuple(m)
+
+    def ecrire_puis_repondre(zone, capture):
+        mid, _, fil = desk(lambda d: en_cours(d, 'running', 'running'))
+        suivi = E.Suivi(desk(lambda d: d.c['state_dir']), mid)
+        try:
+            suivi(brut[:45])
+            suivi.ecrire()
+            p.wait_for_selector(zone + ' pre:has-text("Le délai court")', timeout=attente)
+            verifier('sera contrôlé' in p.inner_text(zone), 'P134e : texte provisoire non annoncé')
+            suivi(brut[45:])
+            suivi.ecrire()
+            p.wait_for_selector(zone + ' pre:has-text("deux têtes de lit")', timeout=attente)
+            s.capture(sortie / capture)
+        finally:
+            suivi.fin()
+        desk(lambda d: en_cours(d, 'queued', 'pending'))
+        verifier(banc.travailler() >= 1, 'P134e : aucun travail exécuté par le banc')
+        p.wait_for_selector(':text("Réponse fictive du banc")', timeout=attente)
+        verifier(p.locator(zone + ' pre:visible').count() == 0, 'P134e : le texte provisoire reste affiché')
+        return fil
+    p.set_viewport_size({'width': 1280, 'height': 900})
+    s.connecter()
+    s.aller('/dossier?id=DOS-001&vue=missions-ia')
+    p.wait_for_selector('#c111')
+    p.fill('#c111-saisie', 'Depuis quand le délai PERVENCHE court-il ?')
+    p.click('[data-c111-envoyer]')
+    p.wait_for_selector('.c111-msg-vous', timeout=attente)
+    fil = ecrire_puis_repondre('.c111-msg.v134-ecriture', 'P134e-discussion.png')
+    for libelle in ('Exporter la discussion en PDF', 'Exporter en texte'):
+        verifier(p.locator('.c111-export a:text-is("%s")' % libelle).count() == 1, 'P134e : lien absent : ' + libelle)
+    pdf = p.evaluate("() => fetch(document.querySelector('.c111-export a').href).then(r => r.arrayBuffer()).then(b => String.fromCharCode.apply(null, new Uint8Array(b).slice(0, 5)))")
+    verifier(pdf == '%PDF-', 'P134e : export PDF illisible : %r' % pdf)
+    p.keyboard.press('Control+k')
+    p.keyboard.type('pervenche', delay=30)
+    lien = p.locator('a[href*="thread=%s"]' % fil)
+    lien.first.wait_for(timeout=attente)
+    s.capture(sortie / 'P134e-ctrl-k.png')
+    p.keyboard.press('Escape')
+    s.aller('/aujourdhui')
+    if p.locator('#ws-ai-dock').is_hidden():
+        p.click('#ws-ai-launcher')
+    p.wait_for_selector('#ws-ai-dock:not([hidden]) #ws-ai-question', timeout=attente)
+    p.fill('#ws-ai-question', 'Depuis quand le délai court-il dans ce dossier ?')
+    p.click('#ws-ai-send')
+    p.wait_for_selector('#ws-ai-current .mission567-card', timeout=attente)
+    for _ in range(int(40 * facteur())):
+        if desk(lambda d: d.db.execute("SELECT count(*) FROM jobs WHERE kind='assistant_answer' AND status='pending'").fetchone()[0]):
+            break
+        p.wait_for_timeout(250)
+    ecrire_puis_repondre('#ws-ai-current .v134-ecriture', 'P134e-panneau.png')
+    s.propre('Réponse au fil de l’écriture')
+
+
+def p134q_equipe(banc, s):
+    """« Mon équipe » : sept agents d'origine, un agent renommé, déplacé et ajouté, enregistré puis retrouvé ; « Confier à mon équipe » annonce puis part d'un dossier."""
+    from parcours_delai import facteur
+    p, attente, sortie = s.page, int(10000 * facteur()), Path(banc.sortie)
+    p.set_viewport_size({'width': 1280, 'height': 900})
+    s.connecter()
+    s.aller('/mon-equipe')
+    lignes = p.locator('[data-eq134-lignes] > [data-eq134-agent]')
+    verifier(lignes.count() == 7, 'P134q : sept agents attendus : %d' % lignes.count())
+    verifier(p.evaluate("() => getComputedStyle(document.querySelector('[data-eq134-agent]')).display") == 'table-row', 'P134q : un tableau est attendu à 1 280 px')
+    s.capture(sortie / 'P134q-equipe.png')
+    verifier(p.locator('.eq134-pretes li').count() == 6, 'P134q : six équipes prêtes attendues')
+    p.locator('.eq134-pretes').screenshot(path=str(sortie / 'P134q-pretes.png'))
+    s.aller('/dossier?id=DOS-001&vue=missions-ia')              # rien de personnel encore : AxiorHub choisit d'après le travail demandé
+    p.wait_for_selector('#c111')
+    p.fill('#c111-saisie', 'Relis ce contrat SaaS PERVENCHE dans l’intérêt du client.')
+    p.click('#c111 [data-eq134-confier]')
+    p.wait_for_selector('[data-eq134-carte]', timeout=attente)
+    verifier('Numérique et RGPD' in p.text_content('[data-eq134-carte] p') and p.locator('[data-eq134-carte] option').count() == 7, 'P134q : choix automatique : ' + p.text_content('[data-eq134-carte]'))
+    s.capture(sortie / 'P134q-choix.png')
+    p.select_option('[data-eq134-carte] select', label='Contrats')
+    p.wait_for_function("() => /« Contrats »/.test(document.querySelector('[data-eq134-carte] p')?.textContent || '')", timeout=attente)
+    p.click('[data-eq134-carte] button:text-is("Annuler")')
+    # sans « Confier à mon équipe » : l'équipe est proposée d'après le travail demandé, puis refusée ; réglage retrouvé dans Mon équipe
+    from agent.index import DocumentIndex
+
+    def piece(sql, *valeurs):
+        with banc.desk() as d:
+            index = DocumentIndex(d.c['state_dir'])
+            index.db.execute(sql, valeurs)
+            index.db.commit()
+            index.db.close()
+    piece('INSERT OR REPLACE INTO docs VALUES(?,?,?,?,?,?)', 'DOS-001', '/Dossiers/DEMO/Contrat.pdf', 'e1', '2026-11-20', 'Le loyer est de 1 250 € par mois.', '')
+    p.fill('#c111-saisie', 'Prépare la requête PERVENCHE et une chronologie des faits du dossier.')
+    p.click('#c111 [data-c111-envoyer]')
+    p.wait_for_selector('.c111-msg-vous', timeout=attente)
+    verifier(banc.travailler(12) >= 1, 'P134q : la question n’a pas été prise')
+    p.wait_for_selector('[data-eq134-conduire="accepter"]', timeout=attente + 8000)
+    verifier('plusieurs documents' in p.inner_text('[data-eq134-travail]'), 'P134q : raison absente : ' + p.inner_text('[data-eq134-travail]'))
+    s.capture(sortie / 'P134q-proposee.png')
+    p.set_viewport_size({'width': 380, 'height': 800})
+    verifier(p.evaluate(SANS_DEFILEMENT), 'P134q : proposition trop large (380 px)')
+    p.locator('[data-eq134-travail]').screenshot(path=str(sortie / 'P134q-proposee-380.png'))
+    p.set_viewport_size({'width': 1280, 'height': 900})
+    p.click('[data-eq134-conduire="refuser"]')
+    p.wait_for_selector('[data-eq134-travail]', state='detached', timeout=attente)
+    piece("DELETE FROM docs WHERE path='/Dossiers/DEMO/Contrat.pdf'")
+    with banc.desk() as d:                                     # la suite du parcours compte ses propres travaux
+        d.db.execute("DELETE FROM equipes134_travaux WHERE etat='refuse'")
+        d.db.commit()
+    s.aller('/mon-equipe')
+    p.check('[data-eq134-autonomie] input[value="propose"]')
+    p.wait_for_function("() => /enregistr/i.test(document.querySelector('[data-eq134-autonomie] [role=status]')?.textContent || '')", timeout=attente)
+    s.aller('/mon-equipe')
+    verifier(p.is_checked('[data-eq134-autonomie] input[value="propose"]'), 'P134q : choix non retrouvé')
+    p.locator('[data-eq134-autonomie]').screenshot(path=str(sortie / 'P134q-autonomie.png'))
+    nom = p.locator('[data-eq134-champ="nom"]')
+    nom.nth(0).fill('Lecteur PERVENCHE')
+    lignes.nth(0).locator('[data-eq134-geste="descendre"]').click()
+    verifier(nom.nth(1).input_value() == 'Lecteur PERVENCHE', 'P134q : agent non déplacé')
+    p.select_option('[data-eq134-role]', index=1)
+    verifier(lignes.count() == 8, 'P134q : agent non ajouté')
+    roles = p.evaluate("() => [...document.querySelectorAll('[data-eq134-lignes] > tr')].map(x => x.dataset.role)")
+    verifier(roles.index('redacteur') > max(i for i, x in enumerate(roles) if x == 'lecteur'), 'P134q : lecteur ajouté après le Rédacteur : %s' % roles)
+    p.click('[data-eq134-form] button[type=submit]')
+    p.wait_for_url('**/mon-equipe?equipe=*', timeout=attente)      # première équipe enregistrée : la page se rouvre à son nom
+    s.aller('/mon-equipe')
+    verifier(lignes.count() == 8 and nom.nth(1).input_value() == 'Lecteur PERVENCHE', 'P134q : équipe non retrouvée')
+    _sombre(banc, s, 'P134q-sombre.png')
+    p.set_viewport_size({'width': 380, 'height': 800})
+    s.aller('/mon-equipe')
+    verifier(p.evaluate(SANS_DEFILEMENT), 'P134q : défilement horizontal (380 px)')
+    s.capture(sortie / 'P134q-380.png')
+    p.set_viewport_size({'width': 1280, 'height': 900})
+    s.aller('/dossier?id=DOS-001&vue=missions-ia')
+    p.wait_for_selector('#c111')
+    p.fill('#c111-saisie', 'Prépare la réponse au retard PERVENCHE.')
+    p.click('#c111 [data-eq134-confier]')
+    p.wait_for_selector('[data-eq134-carte]', timeout=attente)
+    s.capture(sortie / 'P134q-confier.png')
+    p.click('[data-eq134-carte] button:text-is("Confier")')
+    p.wait_for_selector('.c111-msg-vous:has-text("réponse au retard")', timeout=attente)
+    for _ in range(12):                                        # la question met l'équipe au travail ; l'équipe, elle, attend encore son tour
+        if banc.travaux('equipe134'):
+            break
+        verifier(banc.travailler(1) == 1, 'P134q : la question n’a pas été prise')
+    p.wait_for_selector('[data-eq134-travail]', timeout=attente)
+    p.click('[data-eq134-travail] summary')
+    verifier(p.locator('[data-eq134-travail] li').count() == 5, 'P134q : agents suivis : ' + p.inner_text('[data-eq134-travail]'))
+    s.capture(sortie / 'P134q-suivi.png')
+    p.click('[data-eq134-conduire="suspendre"]')
+    p.wait_for_selector('[data-eq134-conduire="reprendre"]', timeout=attente)
+    verifier(banc.travailler() == 0 or not [x for x in banc.travaux('equipe134') if x['status'] == 'done'], 'P134q : l’équipe a travaillé malgré la suspension')
+    p.set_viewport_size({'width': 380, 'height': 800})
+    s.aller('/dossier?id=DOS-001&vue=missions-ia')              # rouverte sur un téléphone : le travail suspendu s'y retrouve
+    p.wait_for_selector('[data-eq134-conduire="reprendre"]', timeout=attente)
+    p.click('[data-eq134-travail] summary')
+    verifier(p.evaluate(SANS_DEFILEMENT), 'P134q : défilement horizontal, suivi (380 px)')
+    largeurs = p.evaluate("() => { const out = []; for (let x = document.querySelector('[data-eq134-travail]'); x && x !== document.body; x = x.parentElement) out.push([x.id || x.className, Math.round(x.getBoundingClientRect().left), Math.round(x.getBoundingClientRect().right)]); return out; }")
+    verifier(largeurs[0][2] <= 380, 'P134q : suivi coupé à droite (380 px) : %s' % largeurs[:8])
+    depasse = p.evaluate("() => [...document.querySelectorAll('.c111-bas *')].filter(x => x.offsetParent && !x.closest('.sr-only') && x.getBoundingClientRect().right > 380).map(x => [x.tagName, x.className, x.textContent.trim().slice(0, 40), Math.round(x.getBoundingClientRect().right)])")
+    verifier(not depasse, 'P134q : zone de saisie coupée à droite (380 px) : %s' % depasse[:8])
+    p.locator('[data-eq134-travail]').screenshot(path=str(sortie / 'P134q-suivi-380.png'))
+    p.click('[data-eq134-conduire="reprendre"]')
+    p.wait_for_selector('[data-eq134-conduire="suspendre"]', timeout=attente)
+    verifier(banc.travailler() >= 1, 'P134q : aucun travail exécuté par le banc')
+    with banc.desk() as d:
+        verifier(d.db.execute('SELECT count(*) FROM equipes134_travaux').fetchone()[0] == 1, 'P134q : travail non confié')
+        import json
+        ident, _ = d.db.execute('SELECT id,contenu FROM equipes134_travaux').fetchone()      # un travail rendu, puis une pièce arrivée depuis (données fictives)
+        rendu = {'texte': 'Le loyer est de 1 250 € par mois.', 'exigences': [], 'calculs': [], 'controle': {}, 'a_verifier': [], 'constats': [], 'refaits': []}
+        fil, message = d.db.execute('SELECT fil,message FROM equipes134_travaux').fetchone()
+        base = {'rendu': rendu, 'droit': [], 'reperes': {}, 'connues': {}, 'tache': {'matter': 'DOS-001', 'auteur': 'cabinet', 'fil133': fil, 'message133': message}}
+        d.db.execute("UPDATE equipes134_travaux SET etat='fait',contenu=? WHERE id=?", (json.dumps({'resultats': [{'cle': 'fictif', 'nom': 'Rédacteur', 'role': 'redacteur', 'etat': 'fait', 'motif': '', 'ia': 'IA',
+                                                                                                                 'duree': 60, 'notes': '', 'lignes': []}], 'base': base}), ident))
+        d.db.commit()
+        index = DocumentIndex(d.c['state_dir'])
+        index.db.execute('INSERT OR REPLACE INTO docs VALUES(?,?,?,?,?,?)', ('DOS-001', '/Dossiers/DEMO/Avenant.pdf', 'e1', '2026-11-20', 'Le loyer est porté à 1 300 € par mois.', ''))
+        index.db.commit()
+        index.db.close()
+    with banc.desk() as d:                                     # l'IA d'un agent ne répond pas : attente dite, agent nommé
+        x = d.db.execute('SELECT id,equipe,etat FROM equipes134_travaux').fetchone()
+        eq = json.loads(x['equipe'])
+        eq['agents'][0]['ia'] = {'connexion': 'ollama', 'modele': 'absente:7b'}
+        d.db.execute("UPDATE equipes134_travaux SET etat='en_cours',reponse=NULL,equipe=? WHERE id=?", (json.dumps(eq), x['id']))
+        d.db.commit()
+    s.aller('/dossier?id=DOS-001&vue=missions-ia')
+    p.wait_for_selector('[data-eq134-conduire="remplacer"]', timeout=attente)
+    verifier('Agent arrêté' in p.inner_text('[data-eq134-travail]'), 'P134q : agent arrêté non nommé')
+    p.locator('[data-eq134-travail]').screenshot(path=str(sortie / 'P134q-ia-absente.png'))
+    with banc.desk() as d:
+        d.db.execute("UPDATE equipes134_travaux SET etat='fait',reponse=1,equipe=? WHERE id=?", (x['equipe'], x['id']))
+        d.db.commit()
+    s.aller('/dossier?id=DOS-001&vue=missions-ia')
+    p.wait_for_selector('[data-eq134-travail] textarea', timeout=attente)
+    verifier('depuis ce travail' in p.inner_text('[data-eq134-travail]'), 'P134q : pièce nouvelle non annoncée')
+    p.set_viewport_size({'width': 380, 'height': 800})
+    verifier(p.evaluate(SANS_DEFILEMENT), 'P134q : défilement horizontal, mise à jour (380 px)')
+    p.locator('[data-eq134-travail]').screenshot(path=str(sortie / 'P134q-maj-380.png'))
+    p.set_viewport_size({'width': 1280, 'height': 900})
+    if p.locator('[data-eq134-maj]').count():
+        p.locator('[data-eq134-maj]').first.click()
+        verifier(p.locator('[data-eq134-travail] textarea').count() == 1, 'P134q : deux cartes pour le même travail')
+    p.locator('[data-eq134-travail] textarea').fill('Le loyer est de 1 300 €.')
+    p.locator('[data-eq134-travail] .ax-btn:not(.ghost)').click()
+    p.wait_for_selector('[data-eq134-conduire="suspendre"]', timeout=attente)
+    verifier(len(banc.travaux('equipe134')) >= 2, 'P134q : mise à jour non lancée')
+    banc.travailler()
+    s.propre('Mon équipe')
+
+
+def p134m_connecteurs(banc, s):
+    """« Mes connecteurs » : ajout avec clé, clé refusée dite, outils choisis ; dans la discussion, le texte exact est montré avant le premier envoi. Faux service, clé fictive."""
+    import socket
+    from unittest.mock import patch
+    from parcours_delai import facteur
+    from parcours_p120r import CONTRASTES
+    if str(TESTS) not in sys.path:
+        sys.path.insert(0, str(TESTS))
+    from test_v56134_mcp import CLE, PUBLIC, URL, Serveur
+    from agent import mcp_perso134 as M
+    p, attente, sortie, serveur, vraie = s.page, int(10000 * facteur()), Path(banc.sortie), Serveur(CLE), socket.getaddrinfo
+    p.on('dialog', lambda d: d.accept())
+
+    def adresses(hote, port, *a, **k):
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, '', (PUBLIC, port))] if str(hote).endswith('.test') else vraie(hote, port, *a, **k)
+
+    def lisible(nom, zone):
+        r = p.evaluate(CONTRASTES, [4.5, zone + ' *'])
+        verifier(r['nombre'] and not r['faibles'], 'P134m : contraste, %s : %s' % (nom, r['faibles'][:5]))
+
+    def envoyer(etat):
+        with p.expect_navigation(timeout=attente):           # la page se recharge après chaque geste
+            p.click(etat)
+        p.wait_for_selector('.m134-carte', timeout=attente)
+    p.set_viewport_size({'width': 1280, 'height': 900})
+    s.connecter()
+    with patch.object(M, 'OUVRIR', lambda d, f: serveur(d, f)), patch.object(M.socket, 'getaddrinfo', adresses):
+        s.aller('/mes-connecteurs')
+        verifier(p.locator('#ajouter[open]').count() == 1, 'P134m : formulaire d’ajout fermé alors qu’il n’y a aucun connecteur')
+        verifier(not p.is_visible('#ajouter input[name=cle]'), 'P134m : clé demandée pour un accès sans clé')
+        s.capture(sortie / 'P134m-vide.png')
+        p.fill('#ajouter input[name=nom]', 'Lexia PERVENCHE')
+        p.fill('#ajouter input[name=url]', URL)
+        p.select_option('#ajouter select[name=acces]', 'cle')
+        p.fill('#ajouter input[name=cle]', 'cle-fictive-fausse')
+        envoyer('#ajouter > form button[type=submit]')
+        verifier(p.locator('.m134-carte .m134-alerte').count() >= 1, 'P134m : clé refusée non dite : ' + p.inner_text('.m134-carte'))
+        s.capture(sortie / 'P134m-refus.png')
+        p.click('.m134-carte summary:text-is("Modifier")')
+        p.fill('.m134-carte form[data-m134=modifier] input[name=cle]', CLE)
+        envoyer('.m134-carte form[data-m134=modifier] button[type=submit]')
+        cases = p.locator('.m134-carte input[name=permis]')
+        verifier(cases.count() == 3, 'P134m : trois outils attendus : ' + p.inner_text('.m134-carte'))
+        coches = p.evaluate("() => [...document.querySelectorAll('.m134-carte input[name=permis]:checked')].map(x => x.value)")
+        verifier('send_letter' not in coches and 'search_cases' in coches, 'P134m : cases proposées : %s' % coches)
+        verifier(CLE not in p.content(), 'P134m : la clé est revenue dans la page')
+        lisible('outils', '.m134')
+        s.capture(sortie / 'P134m-outils.png')
+        envoyer('.m134-carte form[data-m134=outils] button[type=submit]')
+        if p.locator('.m134-carte button:text-is("Activer")').count():
+            envoyer('.m134-carte button:text-is("Activer")')
+        verifier('écrivez par exemple' in p.inner_text('.m134-carte'), 'P134m : connecteur non prêt : ' + p.inner_text('.m134-carte'))
+        _sombre(banc, s, 'P134m-sombre.png')
+        p.set_viewport_size({'width': 380, 'height': 820})
+        s.aller('/mes-connecteurs')
+        verifier(p.evaluate(SANS_DEFILEMENT), 'P134m : défilement horizontal (380 px)')
+        s.capture(sortie / 'P134m-380.png')
+        p.set_viewport_size({'width': 1280, 'height': 900})
+        s.aller('/dossier?id=DOS-001&vue=missions-ia')
+        p.wait_for_selector('#c111')
+        p.fill('#c111-saisie', 'Avec le connecteur Lexia PERVENCHE, cherche la jurisprudence sur le bail commercial')
+        p.click('#c111 [data-c111-envoyer]')
+        p.wait_for_selector('.c111-msg-vous:has-text("bail commercial")', timeout=attente)
+        verifier(banc.travailler(12) >= 1, 'P134m : la question n’a pas été prise')
+        p.wait_for_selector('#c111 .m134-suivi textarea', timeout=attente + 25000)
+        verifier(not serveur.recus, 'P134m : une question est partie sans accord')
+        verifier('bail commercial' in p.input_value('#c111 .m134-suivi textarea'), 'P134m : texte exact non montré')
+        lisible('envoi', '#c111 .m134-suivi')
+        VISIBLE = ("(zone) => { const b = [...document.querySelectorAll(zone + ' .m134-suivi button')].find(x => x.textContent === 'Envoyer'); b.scrollIntoView({block: 'nearest'}); "
+                   "const r = b.getBoundingClientRect(), dessus = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return b === dessus || b.contains(dessus); }")
+        verifier(p.evaluate(VISIBLE, '#c111'), 'P134m : bouton d’envoi caché (1 280 px)')
+        s.capture(sortie / 'P134m-envoi.png')
+        p.set_viewport_size({'width': 380, 'height': 820})
+        p.wait_for_timeout(300)
+        verifier(p.evaluate(SANS_DEFILEMENT), 'P134m : défilement horizontal, envoi (380 px)')
+        depasse = p.evaluate("() => [...document.querySelectorAll('#c111 .m134-suivi *')].filter(x => x.offsetParent && x.getBoundingClientRect().right > 380).map(x => x.tagName)")
+        verifier(not depasse, 'P134m : carte coupée à droite (380 px) : %s' % depasse)
+        verifier(p.evaluate(VISIBLE, '#c111'), 'P134m : bouton d’envoi caché (380 px)')
+        p.screenshot(path=str(sortie / 'P134m-envoi-380.png'))
+        with banc.desk() as d:
+            fil = d.db.execute('SELECT thread_id FROM assistant_messages ORDER BY id DESC LIMIT 1').fetchone()[0]
+        for largeur in (1280, 380):                          # la même carte dans « Discussions IA » et dans le volet de l'assistant
+            p.set_viewport_size({'width': largeur, 'height': 900 if largeur == 1280 else 820})
+            s.aller('/assistant?vue=historique&thread=' + fil)
+            p.wait_for_selector('.h109-detail .m134-suivi textarea', timeout=attente)
+            verifier(p.evaluate(VISIBLE, '.h109-detail'), 'P134m : bouton d’envoi caché, Discussions IA (%d px)' % largeur)
+            verifier(p.evaluate(SANS_DEFILEMENT), 'P134m : défilement horizontal, Discussions IA (%d px)' % largeur)
+            p.screenshot(path=str(sortie / ('P134m-discussions-%d.png' % largeur)))
+            s.aller('/aujourdhui')
+            if p.locator('#ws-ai-dock').is_hidden():
+                p.click('#ws-ai-launcher')
+            p.wait_for_selector('#ws-ai-dock .m134-suivi textarea', timeout=attente)
+            verifier(p.evaluate(VISIBLE, '#ws-ai-dock'), 'P134m : bouton d’envoi caché, volet (%d px)' % largeur)
+            coupes = p.evaluate("() => { const d = document.querySelector('.ws-ai-sendrow').getBoundingClientRect(); return [...document.querySelectorAll('.ws-ai-sendrow > *')]"
+                                ".filter(x => x.offsetParent && x.getBoundingClientRect().right > d.right + 1).map(x => x.id || x.className); }")
+            verifier(not coupes, 'P134m : bouton du volet coupé à droite (%d px) : %s' % (largeur, coupes))
+            p.screenshot(path=str(sortie / ('P134m-volet-%d.png' % largeur)))
+        s.aller('/dossier?id=DOS-001&vue=missions-ia')
+        p.wait_for_selector('#c111 .m134-suivi textarea', timeout=attente)
+        p.click('#c111 .m134-suivi button:text-is("Envoyer")')
+        p.wait_for_selector('#c111 .m134-suivi', state='detached', timeout=attente)
+        verifier(banc.travailler(12) >= 1, 'P134m : l’envoi confirmé n’a pas été fait')
+        verifier(len(serveur.recus) == 1 and serveur.recus[0][0] == 'search_cases', 'P134m : appels reçus : %s' % serveur.recus)
+        p.set_viewport_size({'width': 1280, 'height': 900})
+        s.aller('/mes-connecteurs')
+        with p.expect_navigation(timeout=attente):
+            p.click('.m134-carte button:text-is("Retirer")')
+        p.wait_for_selector('#ajouter', timeout=attente)
+        verifier(p.locator('.m134-carte').count() == 0, 'P134m : connecteur non retiré')
+    s.propre('Mes connecteurs')
+
+
+PARCOURS = (('P134m', 'Mes connecteurs : clé refusée puis acceptée, outils choisis, texte montré avant le premier envoi (faux service, 1 280 et 380 px, sombre)', p134m_connecteurs),
+            ('P134q', 'Mon équipe : tableau des agents modifié et retrouvé, travail confié depuis un dossier (1 280 et 380 px, sombre)', p134q_equipe),
+            ('P134e', 'Réponse affichée pendant qu’elle s’écrit (discussion et panneau), export PDF, discussions dans Ctrl+K', p134e_ecriture),
+            ('P134i', 'Paramètres › IA › Intelligence juridique et performances : quatre modes, IA de contrôle en option (1 280 et 380 px, sombre)', p134i_modes),
             ('P134c', 'Produire › sept cartes : trame du droit du dossier (France, Allemagne), refus expliqué (États-Unis) (1 280 et 380 px, sombre)', p134c_cartes),
             ('P134s', 'Paramètres › Recherche juridique : vrai niveau d’une source, essai réussi puis clé refusée (services simulés, 1 280 et 380 px)', p134s_sources),
             ('P134a', 'Conduite des dossiers : choix de la base, plan d’un impayé, montants, validation, voie (1 280 et 380 px, sombre)', p134a_conduite),

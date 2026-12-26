@@ -5,7 +5,7 @@
 .c111-page { min-height: 0; }
 .conversation-dossier { display: grid; grid-template-columns: minmax(340px, .9fr) minmax(420px, 1.1fr); gap: 16px;
   block-size: var(--conversation-hauteur-disponible, 640px); min-block-size: 0; }
-.conversation-dossier__chat { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-inline-size: 0; min-block-size: 0; }
+.conversation-dossier__chat { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); min-inline-size: 0; min-block-size: 0; }
 .conversation-dossier__historique, .conversation-dossier__apercu { overflow: auto; min-block-size: 0; }
 .conversation-dossier__composeur { background: var(--ax-card, #fff); }
 .c111 [hidden] { display: none !important; }
@@ -53,7 +53,7 @@
 .c111-recherche button, .c111-plan button, .c111-nav-lancer button { justify-self: start; }
 .c111-alerte { padding: 4px 8px; border-left: 4px solid var(--ax-warn, #8a5a00); background: var(--ax-surface-2, var(--ax-soft, #f3f4f6)); margin: 4px 0; }
 
-.c111-bas { border-top: 1px solid var(--ax-border, #d7e0ee); padding: 6px 10px 8px; display: grid; gap: 4px; }
+.c111-bas { border-top: 1px solid var(--ax-border, #d7e0ee); padding: 6px 10px 8px; display: grid; gap: 4px; grid-template-columns: minmax(0, 1fr); }
 .c111-contexte-ligne { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; font-size: .9em; }
 .c111-lien { border: 0; background: none; padding: 0 2px; color: var(--ax-accent, #1f4e9c); text-decoration: underline; cursor: pointer; font: inherit; }
 .c111-choix { max-height: 30vh; overflow: auto; border: 1px solid var(--ax-border, #d7e0ee); border-radius: 6px; padding: 6px 8px; font-size: .9em; }
@@ -65,7 +65,7 @@
 .c111-ouvrir { font-size: .875em; margin-inline-start: 6px; }
 .c111-suivi { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .c111-suivi p { margin: 0; flex: 1 1 14rem; font-size: .9em; }
-.c111-composeur { display: grid; gap: 4px; margin: 0; }
+.c111-composeur { display: grid; gap: 4px; grid-template-columns: minmax(0, 1fr); margin: 0; }
 .c111-composeur textarea { width: 100%; box-sizing: border-box; min-height: 3.2em; max-height: 200px; resize: vertical; font: inherit; }
 .c111-outils { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .c111-micro { inline-size: 36px; block-size: 36px; display: inline-grid; place-items: center; border: 1px solid var(--ax-border, #d7e0ee); border-radius: 50%;

@@ -774,6 +774,8 @@
  "fn.repartition.desc": "Dossiers, tâches, échéances et temps validé par personne ; alertes de surcharge ; réaffectation en un geste.",
  "fn.prereglages.label": "Préréglages du cabinet",
  "fn.prereglages.desc": "Un préréglage métier (Cabinet individuel · France) appliqué sur accord, et ce que l’assistant peut lire : un dossier ou une boîte dédiée",
+ "fn.mes_connecteurs.label": "Mes connecteurs",
+ "fn.mes_connecteurs.desc": "Relier vos discussions à un service extérieur (MCP) : ajouter, essayer, choisir les outils permis, retirer",
  "fn.ce_que_je_retiens.label": "Ce que le logiciel a retenu de vous",
  "fn.ce_que_je_retiens.desc": "Style, corrections apprises et consignes permanentes : chacune se corrige, se retire ou change de portée (ce dossier, tout le cabinet)",
  "fn.agents_ia.label": "Agents et outils de l’IA",

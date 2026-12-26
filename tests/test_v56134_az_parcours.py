@@ -25,10 +25,16 @@ PIECES = {
 
 class IA:
     """Rédaction simulée ; ``pendant`` s'exécute pendant la rédaction, comme un événement qui arrive au milieu."""
+    analyses = []
     appels, pendant, texte, panne = [], None, 'Madame, Monsieur,\nIl reste dû 9 000,00 €.\nLe bon de livraison n’est pas joint.\nCordialement', ''
 
     @classmethod
-    def rediger(cls, desk, modele, question, sources, index, matter):
+    def rediger(cls, desk, modele, question, sources, index, matter, numeros=None, grille=False):
+        if question.startswith('Analyse ce dossier'):      # étape « Analyser le dossier » ; ``appels`` ne compte que les actes
+            cls.analyses.append((question, [s['path'].rsplit('/', 1)[-1] for s in sources]))
+            if cls.panne:
+                raise Stop(cls.panne)
+            return {'answer': 'L’essentiel : la livraison est contestée. Option conseillée : la voie amiable.', 'source_ids': [], 'limits': ['Règle à vérifier.'], 'calculs133': None, 'statut134': 'Relu.'}
         cls.appels.append((question, [s['path'].rsplit('/', 1)[-1] for s in sources]))
         if cls.panne:
             raise Stop(cls.panne)
@@ -41,7 +47,7 @@ class IA:
 class Parcours(t48.Base):
     def setUp(self):
         super().setUp()
-        IA.appels, IA.pendant, IA.panne = [], None, ''
+        IA.appels, IA.analyses, IA.pendant, IA.panne = [], [], None, ''
         IA.texte = 'Madame, Monsieur,\nIl reste dû 9 000,00 €.\nLe bon de livraison n’est pas joint.\nCordialement'
         self.d = Desk(self.f.c)
         self.addCleanup(self.d.db.close)
@@ -112,7 +118,7 @@ class Parcours(t48.Base):
         with B.base(self.d) as b:
             self.assertEqual(b.un('SELECT COUNT(*) AS n FROM az134_plan WHERE cabinet=? AND dossier=?', b.cabinet, mid)['n'], 1)
         # tout ce qui ne demande pas de choix est préparé, rien n'est validé
-        self.assertEqual({k: v for k, v in self.etats(mid).items()}, {'ouverture': 'a_decider', 'pieces': 'a_decider', 'synthese': 'a_decider', 'delais': 'a_decider',
+        self.assertEqual({k: v for k, v in self.etats(mid).items()}, {'ouverture': 'a_decider', 'pieces': 'a_decider', 'synthese': 'a_decider', 'delais': 'a_decider', 'analyse': 'a_decider',
                                                                      'strategie': 'a_decider', 'honoraires': 'a_preparer', 'cloture': 'a_preparer'})
         self.assertFalse(any(e['valide'] for e in r['plan']['etapes']))
         self.assertEqual(IA.appels, [])
@@ -129,7 +135,9 @@ class Parcours(t48.Base):
         cartes = [c for c in file5651.items(self.d, '', actor='admin', role='administrateur') if c['object'] == 'conduite134:' + mid]
         self.assertEqual(len(cartes), 1)
         # choix de la voie amiable ; un double clic ne compte qu'une fois ; une révision dépassée est refusée
-        for ident in ('ouverture', 'pieces', 'synthese', 'delais'):
+        self.assertEqual((len(IA.analyses), set(IA.analyses[0][1])), (1, set(PIECES)))      # une seule analyse, sur toutes les pièces
+        self.assertIn('Règle à vérifier.', r['projets']['analyse']['donnees']['a_verifier'])
+        for ident in ('ouverture', 'pieces', 'synthese', 'delais', 'analyse'):
             self.geste(mid, 'valider', ident)
         vieux = self.ligne(mid)['revision'] - 1
         self.geste(mid, 'valider', 'strategie', '409', revision=vieux, voie='amiable')
@@ -216,6 +224,7 @@ class Parcours(t48.Base):
         self.tourner(mid)
         for ident in ('pieces', 'synthese', 'delais'):         # refaites après le bon de livraison : elles attendaient encore l'avocat
             self.geste(mid, 'valider', ident)
+        self.geste(mid, 'valider', 'analyse')                  # refaite avec le bon de livraison, elle attendait une nouvelle lecture
         self.geste(mid, 'valider', 'cloture')
         self.assertEqual({k for k, v in self.etats(mid).items() if v != 'terminee'}, {'audience-procedure'})
         self.assertNotEqual(self.d.db.execute('SELECT statut FROM dossiers5697 WHERE id=?', (mid,)).fetchone()[0], 'archive')      # la conduite ne clôt jamais elle-même
@@ -277,6 +286,22 @@ class Parcours(t48.Base):
             b.x("UPDATE az134_job SET suivant=0 WHERE cabinet=? AND etat='attente'", b.cabinet)
         X.executer_ia(self.d, {'matter': mid})
         self.assertEqual(self.etats(mid)['acte-amiable'], 'a_decider')
+
+    def test_analyse_seule_avec_l_ia_du_cabinet(self):
+        """IA externe : l'analyse attend le clic de l'avocat ; validée, elle guide l'acte sans être envoyée."""
+        mid = self.creer()
+        self.piece(mid, 'P2 Facture F-2026-31.pdf', PIECES['P2 Facture F-2026-31.pdf'])
+        with patch('agent.producteurs134.ia_locale', lambda desk: False):
+            self.tourner(mid)
+            self.assertEqual((IA.analyses, self.etats(mid)['analyse'], self.etats(mid)['strategie']), ([], 'a_preparer', 'a_decider'))      # le reste avance
+            self.geste(mid, 'preparer', 'analyse', '202')
+            X.executer_ia(self.d, {'matter': mid})
+        self.assertEqual((len(IA.analyses), self.etats(mid)['analyse']), (1, 'a_decider'))
+        self.geste(mid, 'valider', 'analyse')
+        self.geste(mid, 'valider', 'strategie', voie='amiable')
+        self.tourner(mid)
+        self.assertIn('Option conseillée : la voie amiable.', IA.appels[-1][0])
+        self.assertIn('ne révèle au destinataire', IA.appels[-1][0])
 
     def test_pause_puis_reprise(self):
         mid = self._jusqu_a_l_acte()

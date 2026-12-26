@@ -187,7 +187,10 @@ STATIC.update({'/static/v56121-preferences.js': 'text/javascript', '/static/v561
 STATIC.update({'/static/v56121-modeles-cadre.js': 'text/javascript', '/static/v56121-modeles-cadre.css': 'text/css'})   # 5.6.121 (lot MC) : « Importer vos modèles » (modèles du cabinet comme cadre de l'IA)
 STATIC.update({'/static/v56121-cadrage.js': 'text/javascript', '/static/v56121-cadrage.css': 'text/css'})   # 5.6.121 (lot CJ) : « Cadrage de l’IA (avancé) »
 STATIC.update({'/static/v56134-intelligence.js': 'text/javascript'})   # 5.6.134 (J134-14) : Intelligence juridique et performances
+STATIC['/static/v56134-ecriture.js'] = 'text/javascript'   # 5.6.134 (J134-25) : réponse affichée pendant qu'elle s'écrit
 STATIC.update({'/static/v56134-alre.css': 'text/css', '/static/v56134-alre.js': 'text/javascript'})   # 5.6.134 (lot ALRE) : « Recherche dans les pièces »
+STATIC.update({'/static/v56134-equipe.js': 'text/javascript', '/static/v56134-equipe.css': 'text/css'})   # 5.6.134 (lot EQ) : « Mon équipe »
+STATIC.update({'/static/v56134-connecteurs.css': 'text/css', '/static/v56134-connecteurs-agent.js': 'text/javascript'})   # 5.6.134 (lot MCP) : « Mes connecteurs », cadre de la discussion
 STATIC.update({'/static/v56134-conduite.css': 'text/css'})   # 5.6.134 (lot AZ) : page « Conduite des dossiers »
 STATIC.update({'/static/v56121-osint.js': 'text/javascript', '/static/v56121-osint.css': 'text/css'})   # 5.6.121 (lot OS) : page « Recherches ouvertes »
 STATIC.update({'/static/v56121-rgpd.css': 'text/css', '/static/v56121-vieprivee.js': 'text/javascript'})   # 5.6.121 (lots RG et QL) : registre RGPD du dossier, demandes des personnes ; recherche dans la copie de la source « vie privée au Canada »
@@ -595,6 +598,16 @@ def route(env, cfg, auth, prefix, path, args, method):
         from .shell501 import set_context
         set_context(cfg)
         return outils_web56121.page_route(env, cfg, auth, prefix, path, args, shell)
+    if method == 'GET' and path == '/mon-equipe':   # 5.6.134 (lot EQ) : le tableau de l'équipe d'agents (équipes du compte seulement)
+        from . import equipe_web134
+        from .shell501 import set_context
+        set_context(cfg)
+        return equipe_web134.page_route(env, cfg, auth, prefix, path, args, shell)
+    if method == 'GET' and path == '/mes-connecteurs':   # 5.6.134 (lot MCP) : connecteurs de la personne ; trois rôles (fiches filtrées par le service)
+        from . import mcp_perso_web134
+        from .shell501 import set_context
+        set_context(cfg)
+        return mcp_perso_web134.page_route(env, cfg, auth, prefix, path, args, shell)
     if method == 'GET' and path == '/conduite':   # 5.6.134 (lot AZ) : conduite des dossiers — une ligne par dossier, plan, base ; trois rôles (dossiers filtrés par le service)
         from . import conduite_web134
         from .shell501 import set_context
@@ -1594,6 +1607,12 @@ def api(env, desk, auth, prefix, name, args, method):
     if name.startswith('m56122/controle/'):   # 5.6.122 (HV7) : vérifier avant remise — inspecter, valider (POST, CSRF, trois rôles ; brouillon et dossier relus par le serveur)
         from . import controle_envoi56122
         return controle_envoi56122.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56134/equipe/'):   # 5.6.134 (lot EQ) : équipe d'agents — annonce (GET), réglages (POST, CSRF ; équipes du compte, dossier relu)
+        from . import equipe_web134
+        return equipe_web134.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56134/mcp/'):   # 5.6.134 (lot MCP) : connecteurs personnels (GET : état, retour de connexion au compte ; le reste en POST, CSRF ; propriétaire et rôle relus par le service)
+        from . import mcp_perso_web134
+        return mcp_perso_web134.api(env, desk, auth, prefix, name, args, method)
     if name.startswith('m56134/conduite/'):   # 5.6.134 (lot AZ) : gestes sur le plan d'un dossier et base de la conduite (POST, CSRF ; dossier, rôle et droits relus par le service)
         from . import conduite_web134
         return conduite_web134.api(env, desk, auth, prefix, name, args, method)

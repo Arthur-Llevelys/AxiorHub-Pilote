@@ -108,6 +108,9 @@ def _dependance(row, now):
     if blocked:
         from .chatgpt5682 import HELD_CODES
         from .mistral5696 import CODES_BLOQUANTS
+        from .fils134 import MESSAGES as FILS134
+        if blocked in FILS134:
+            return ('PostgreSQL ne répond pas', 'Le travail reprendra seul. Si cela dure, l’administrateur vérifie Paramètres › PostgreSQL.')
         if blocked in CODES_BLOQUANTS:      # 5.6.96 : clé refusée, quota confirmé ou décision requise : rien ne reprend seul
             return ('Connexion Mistral à vérifier', 'Paramètres › Modèles d’IA › Mistral : réexaminer ou remplacer la clé.')
         if blocked in HELD_CODES:

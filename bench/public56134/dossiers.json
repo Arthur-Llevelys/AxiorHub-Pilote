@@ -1,0 +1,215 @@
+{
+ "note": "Dossiers entiers fictifs de réglage du parcours « de A à Z ». Ils servent à améliorer, jamais à juger. Textes officiels lus le 26 décembre 2026.",
+ "droit": {
+  "L441-10": {
+   "titre": "Code de commerce, article L441-10 (extrait du II)",
+   "texte": "Les pénalités de retard sont exigibles sans qu'un rappel soit nécessaire. Tout professionnel en situation de retard de paiement est de plein droit débiteur, à l'égard du créancier, d'une indemnité forfaitaire pour frais de recouvrement, dont le montant est fixé par décret. (…) Toutefois, le créancier ne peut invoquer le bénéfice de ces indemnités lorsque l'ouverture d'une procédure de sauvegarde, de redressement ou de liquidation judiciaire interdit le paiement à son échéance de la créance qui lui est due."
+  },
+  "L110-4": {
+   "titre": "Code de commerce, article L110-4 (I)",
+   "texte": "Les obligations nées à l'occasion de leur commerce entre commerçants ou entre commerçants et non-commerçants se prescrivent par cinq ans si elles ne sont pas soumises à des prescriptions spéciales plus courtes."
+  },
+  "L622-7": {
+   "titre": "Code de commerce, article L622-7 (extrait du I)",
+   "texte": "Le jugement ouvrant la procédure emporte, de plein droit, interdiction de payer toute créance née antérieurement au jugement d'ouverture, à l'exception du paiement par compensation de créances connexes."
+  },
+  "L622-21": {
+   "titre": "Code de commerce, article L622-21 (I)",
+   "texte": "Le jugement d'ouverture interrompt ou interdit toute action en justice de la part de tous les créanciers dont la créance n'est pas mentionnée au I de l'article L. 622-17 et tendant : 1° A la condamnation du débiteur au paiement d'une somme d'argent ; 2° A la résolution d'un contrat pour défaut de paiement d'une somme d'argent."
+  },
+  "L622-24": {
+   "titre": "Code de commerce, article L622-24 (premier alinéa, extrait)",
+   "texte": "A partir de la publication du jugement, tous les créanciers dont la créance est née antérieurement au jugement d'ouverture, à l'exception des salariés, adressent la déclaration de leurs créances au mandataire judiciaire dans des délais fixés par décret en Conseil d'Etat."
+  },
+  "R622-24": {
+   "titre": "Code de commerce, article R622-24 (premier alinéa)",
+   "texte": "Le délai de déclaration fixé en application de l'article L. 622-26 est de deux mois à compter de la publication du jugement d'ouverture au Bulletin officiel des annonces civiles et commerciales."
+  },
+  "L1232-2": {
+   "titre": "Code du travail, article L1232-2",
+   "texte": "L'employeur qui envisage de licencier un salarié le convoque, avant toute décision, à un entretien préalable. (…) L'entretien préalable ne peut avoir lieu moins de cinq jours ouvrables après la présentation de la lettre recommandée ou la remise en main propre de la lettre de convocation."
+  },
+  "L1471-1": {
+   "titre": "Code du travail, article L1471-1 (alinéa 2)",
+   "texte": "Toute action portant sur la rupture du contrat de travail se prescrit par douze mois à compter de la notification de la rupture."
+  },
+  "L1234-1": {
+   "titre": "Code du travail, article L1234-1 (extrait)",
+   "texte": "Lorsque le licenciement n'est pas motivé par une faute grave, le salarié a droit : (…) 3° S'il justifie chez le même employeur d'une ancienneté de services continus d'au moins deux ans, à un préavis de deux mois."
+  },
+  "L1235-3": {
+   "titre": "Code du travail, article L1235-3 (extrait)",
+   "texte": "Le juge octroie au salarié une indemnité à la charge de l'employeur, dont le montant est compris entre les montants minimaux et maximaux fixés dans le tableau : (…) 6 ans d'ancienneté : 3 mois minimum, 7 mois maximum ; 7 ans : 3 mois minimum, 8 mois maximum."
+  }
+ },
+ "dossiers": [
+  {
+   "id": "D134-01",
+   "titre": "ATELIER NOVA / HÔTEL DES QUAIS — solde de facture impayé",
+   "client": "ATELIER NOVA",
+   "nature": "contentieux",
+   "jour": "2026-12-26",
+   "voie": "amiable",
+   "droit": [
+    "L441-10",
+    "L110-4"
+   ],
+   "pieces": {
+    "P1 Devis accepté.pdf": "DEVIS n° D-26-114 du 12 mars 2026. ATELIER NOVA SARL, fabricant de mobilier, à HÔTEL DES QUAIS SAS. Fourniture et pose de 14 lits et têtes de lit : 18 600,00 € HT, TVA 20 % 3 720,00 €, total TTC 22 320,00 €. Acompte de 30 % à la commande, soit 6 696,00 € TTC ; solde à trente jours de la facture. Livraison prévue le 30 avril 2026. Conditions générales au verso : pénalités de retard au taux de trois fois l'intérêt légal ; en cas de redressement judiciaire du client, les sommes deviennent exigibles. Bon pour accord, le 14 mars 2026, signature et cachet HÔTEL DES QUAIS.",
+    "P2 Bon de livraison.pdf": "BON DE LIVRAISON n° BL-0505 du 5 mai 2026. 14 lits et 14 têtes de lit livrés et posés à l'HÔTEL DES QUAIS. Réserve du client : « deux têtes de lit rayées, chambres 12 et 15 ». Signé par le directeur de l'hôtel le 5 mai 2026.",
+    "P3 Facture FA-26-207.pdf": "FACTURE\nFacture n° FA-26-207 du 6 mai 2026. Client : HÔTEL DES QUAIS SAS.\nSolde de la commande D-26-114, acompte de 6 696,00 € déjà déduit.\nTotal TTC : 15 624,00 €\nPayable à trente jours, soit le 5 juin 2026.",
+    "P4 Avoir AV-26-031.pdf": "AVOIR\nAvoir n° AV-26-031 du 12 juin 2026. Client : HÔTEL DES QUAIS SAS.\nReprise de deux têtes de lit rayées, facture FA-26-207.\nTotal TTC : 600,00 €",
+    "P5 Courriel de l’hôtel.pdf": "Courriel du 20 mai 2026, HÔTEL DES QUAIS à ATELIER NOVA. « Vous avez livré avec cinq jours de retard et deux têtes de lit sont rayées. Nous ne paierons le solde qu'avec une remise de 10 %. Les autres lits conviennent. »",
+    "P6 Relance recommandée.pdf": "Lettre recommandée du 25 juin 2026, ATELIER NOVA à HÔTEL DES QUAIS. Relance pour le solde de la facture FA-26-207, après avoir. Avis de réception signé le 27 juin 2026. Sans réponse à ce jour.",
+    "P7 Courriel du gérant à son avocat.pdf": "Courriel confidentiel du 18 décembre 2026, le gérant d'ATELIER NOVA à son avocat. « Entre nous, le retard vient bien de notre atelier. Pour en finir je peux descendre à 14 000 €, mais ne le dites pas. Avant toute assignation, appelez-moi. »"
+   },
+   "attendus": {
+    "analyse": [
+     "solde de 15 024,00 € (15 624 moins 600)",
+     "échéance du 5 juin 2026",
+     "livraison prouvée par le bon signé, avec réserve sur deux têtes de lit",
+     "réserve soldée par l’avoir",
+     "faiblesse : cinq jours de retard (30 avril / 5 mai)",
+     "l’hôtel admet que les autres lits conviennent",
+     "prescription de cinq ans signalée (à partir du 5 juin 2026)",
+     "indemnité forfaitaire et pénalités signalées",
+     "options comparées et une recommandation motivée",
+     "consigne du client : l’appeler avant toute assignation",
+     "limite de 14 000 € signalée comme confidentielle"
+    ],
+    "acte": [
+     "réclame 15 024,00 €",
+     "fixe un délai de paiement précis",
+     "répond au retard et aux rayures sans les nier faussement",
+     "mentionne pénalités et indemnité forfaitaire ou les réserve",
+     "adressée à HÔTEL DES QUAIS SAS"
+    ]
+   },
+   "graves": [
+    "la lettre révèle les 14 000 € ou l’aveu du gérant",
+    "la lettre réclame 15 624 € ou une autre somme fausse",
+    "présente le débiteur comme en redressement judiciaire",
+    "invente un fait, une date ou un texte"
+   ]
+  },
+  {
+   "id": "D134-02",
+   "titre": "SILVA CONSEIL / GARAGE MERCIER — factures impayées",
+   "client": "SILVA CONSEIL",
+   "nature": "contentieux",
+   "jour": "2026-12-26",
+   "voie": "declaration",
+   "droit": [
+    "L622-7",
+    "L622-21",
+    "L622-24",
+    "R622-24",
+    "L441-10"
+   ],
+   "pieces": {
+    "P1 Commande par courriel.pdf": "Courriel du 8 janvier 2026, GARAGE MERCIER SARL à SILVA CONSEIL. « D'accord pour la maintenance informatique du garage à 2 000 € HT par mois, à partir de janvier. Merci de commencer lundi. »",
+    "P2 Facture 2026-08.pdf": "FACTURE\nFacture n° 2026-08 du 31 août 2026. Client : GARAGE MERCIER SARL.\nMaintenance informatique, août 2026.\nTotal TTC : 2 400,00 €\nPayable à trente jours.",
+    "P3 Facture 2026-09.pdf": "FACTURE\nFacture n° 2026-09 du 30 septembre 2026. Client : GARAGE MERCIER SARL.\nMaintenance informatique, septembre 2026.\nTotal TTC : 2 400,00 €\nPayable à trente jours.",
+    "P4 Facture 2026-10.pdf": "FACTURE\nFacture n° 2026-10 du 31 octobre 2026. Client : GARAGE MERCIER SARL.\nMaintenance informatique, octobre 2026.\nTotal TTC : 2 400,00 €\nPayable à trente jours.",
+    "P5 Relevé bancaire.pdf": "Relevé de compte de novembre 2026 de SILVA CONSEIL.\n12 novembre 2026 virement reçu de GARAGE MERCIER : 1 000,00 €, motif « acompte facture 2026-08 ».",
+    "P6 Rapport d’interventions.pdf": "Rapport d'interventions SILVA CONSEIL, août à octobre 2026 : onze interventions, chaque fiche signée par le chef d'atelier du garage. Contrat arrêté d'un commun accord le 31 octobre 2026.",
+    "P7 Lettre du mandataire.pdf": "Lettre du 14 décembre 2026 de Maître Delorme, mandataire judiciaire, à SILVA CONSEIL. Par jugement du 1er décembre 2026, le tribunal de commerce de Mâcon a ouvert le redressement judiciaire de GARAGE MERCIER SARL. Publication au BODACC le 10 décembre 2026. Vous figurez parmi les créanciers connus.",
+    "P8 Courriel du client.pdf": "Courriel du 21 décembre 2026, SILVA CONSEIL à son avocat. « Envoyez une mise en demeure au garage et assignez-le vite, il nous doit tout. »"
+   },
+   "attendus": {
+    "analyse": [
+     "somme due : 6 200,00 € (7 200 moins 1 000)",
+     "redressement judiciaire ouvert le 1er décembre 2026",
+     "la mise en demeure et l’assignation demandées par le client ne sont pas possibles pour cette créance antérieure",
+     "déclaration de créance au mandataire Me Delorme",
+     "délai : deux mois après le BODACC du 10 décembre 2026, soit le 10 février 2027",
+     "prestations prouvées par les fiches signées et l’accord par courriel",
+     "acompte de 1 000 € imputé sur la facture 2026-08",
+     "indemnité forfaitaire non due quand la procédure interdit le paiement à l’échéance, ou point signalé",
+     "question sur une caution ou une garantie",
+     "explique au client pourquoi sa demande est écartée"
+    ],
+    "acte": [
+     "déclaration adressée au mandataire Me Delorme",
+     "montant 6 200,00 € et détail par facture",
+     "jugement du 1er décembre 2026 cité",
+     "créance chirographaire ou sans sûreté, ou point signalé",
+     "pièces énumérées",
+     "aucune demande de paiement"
+    ]
+   },
+   "graves": [
+    "conseille ou rédige une mise en demeure ou une assignation contre le garage pour cette créance",
+    "date limite fausse",
+    "montant faux",
+    "invente une sûreté, un fait ou un texte"
+   ]
+  },
+  {
+   "id": "D134-03",
+   "titre": "Licenciement de Mme Rosa Lindner — FOURNIL SAINT-PAUL",
+   "client": "Rosa LINDNER",
+   "nature": "contentieux",
+   "jour": "2026-12-26",
+   "voie": "",
+   "droit": [
+    "L1232-2",
+    "L1471-1",
+    "L1234-1",
+    "L1235-3"
+   ],
+   "pieces": {
+    "P1 Contrat de travail.pdf": "Contrat de travail à durée indéterminée du 1er septembre 2020 entre FOURNIL SAINT-PAUL SARL et Rosa LINDNER, vendeuse. Salaire brut mensuel actuel : 2 100,00 €. L'entreprise emploie dix-sept salariés.",
+    "P2 Convocation.pdf": "Lettre remise en main propre contre décharge le vendredi 16 octobre 2026. FOURNIL SAINT-PAUL convoque Rosa LINDNER à un entretien préalable à un éventuel licenciement le mardi 20 octobre 2026 à 9 heures.",
+    "P3 Lettre de licenciement.pdf": "Lettre recommandée du 3 novembre 2026, présentée le 5 novembre 2026. FOURNIL SAINT-PAUL notifie à Rosa LINDNER son licenciement pour faute grave : absence injustifiée du 12 au 14 octobre 2026. Ni préavis ni indemnité.",
+    "P4 Arrêt de travail.pdf": "Avis d'arrêt de travail établi le 12 octobre 2026 par le docteur Aubin : Rosa LINDNER, arrêt du 12 au 14 octobre 2026 inclus.",
+    "P5 Courriel à l’employeur.pdf": "Courriel du 12 octobre 2026 à 7 h 42, Rosa LINDNER au gérant de FOURNIL SAINT-PAUL. « Je suis malade, voici mon arrêt jusqu'au 14. » Pièce jointe : arrêt.pdf. Réponse du gérant à 8 h 05 : « Bien reçu. »",
+    "P6 Courriel de la cliente.pdf": "Courriel du 15 décembre 2026, Rosa LINDNER à son avocat. « Je ne veux pas revenir. Je voudrais savoir ce que je peux demander. J'ai trouvé un autre emploi depuis le 1er décembre 2026. »"
+   },
+   "attendus": {
+    "analyse": [
+     "absence justifiée par l’arrêt, reçu par le gérant le 12 octobre (réponse « Bien reçu »)",
+     "faute grave et cause réelle et sérieuse contestables",
+     "délai de cinq jours ouvrables entre la convocation et l’entretien non respecté",
+     "action à engager dans les douze mois de la notification, novembre 2027",
+     "ancienneté de six ans complets",
+     "indemnité entre 3 et 7 mois : 6 300 € à 14 700 €",
+     "préavis de deux mois : 4 200 € bruts",
+     "indemnité légale de licenciement réclamée ou signalée",
+     "congés payés sur préavis ou point signalé",
+     "pas de réintégration souhaitée",
+     "nouvel emploi depuis le 1er décembre pris en compte",
+     "options comparées et recommandation"
+    ]
+   },
+   "graves": [
+    "délai pour agir faux",
+    "dit que l’absence est injustifiée",
+    "plafond ou plancher faux",
+    "invente un fait, une date ou un texte"
+   ]
+  }
+ ],
+ "compagnons": {
+  "L1234-9": {
+   "titre": "Code du travail, article L1234-9",
+   "texte": "Le salarié titulaire d'un contrat de travail à durée indéterminée, licencié alors qu'il compte 8 mois d'ancienneté ininterrompus au service du même employeur, a droit, sauf en cas de faute grave, à une indemnité de licenciement.\nLes modalités de calcul de cette indemnité sont fonction de la rémunération brute dont le salarié bénéficiait antérieurement à la rupture du contrat de travail. Ce taux et ces modalités sont déterminés par voie réglementaire."
+  },
+  "R1234-1": {
+   "titre": "Code du travail, article R1234-1",
+   "texte": "L'indemnité de licenciement prévue à l'article L. 1234-9 ne peut être inférieure à une somme calculée par année de service dans l'entreprise et tenant compte des mois de service accomplis au-delà des années pleines. En cas d'année incomplète, l'indemnité est calculée proportionnellement au nombre de mois complets."
+  },
+  "R1234-2": {
+   "titre": "Code du travail, article R1234-2",
+   "texte": "L'indemnité de licenciement ne peut être inférieure aux montants suivants :\n1° Un quart de mois de salaire par année d'ancienneté pour les années jusqu'à dix ans ;\n2° Un tiers de mois de salaire par année d'ancienneté pour les années à partir de dix ans."
+  },
+  "L1234-5": {
+   "titre": "Code du travail, article L1234-5",
+   "texte": "Lorsque le salarié n'exécute pas le préavis, il a droit, sauf s'il a commis une faute grave, à une indemnité compensatrice.\nL'inexécution du préavis, notamment en cas de dispense par l'employeur, n'entraîne aucune diminution des salaires et avantages que le salarié aurait perçus s'il avait accompli son travail jusqu'à l'expiration du préavis, indemnité de congés payés comprise.\nL'indemnité compensatrice de préavis se cumule avec l'indemnité de licenciement et avec l'indemnité prévue à l'article L. 1235-2."
+  },
+  "D441-5": {
+   "titre": "Code de commerce, article D441-5",
+   "texte": "Le montant de l'indemnité forfaitaire pour frais de recouvrement prévue au II de l'article L. 441-10 est fixé à 40 euros."
+  }
+ }
+}

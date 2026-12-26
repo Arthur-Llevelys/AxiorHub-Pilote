@@ -307,9 +307,9 @@ class Deadlines(Base):
     def pages(self,text,ocr=False):return [{'page':1,'label':'p. 1','text':text,'extraction':'ocr' if ocr else 'native'}]
     def profile(self,**kw):procedure.save_case(self.desk,{'matter':'DEMO','role':'direct','lawyer_name':'Exemple','circuit':'long','side':'appelant','distance':'none','ordinary_civil':True,'no_interruption_or_shortening':True,'confirmed':True,'declaration_date':'2026-10-01',**kw})
     def events(self,text,ocr=False):return procedure.source_events(self.desk,self.pages(text,ocr),DEMO,self.path,'sha',persist=False)
-    # 5.6.100 : audience toujours à venir (une date fixe, le 12/11/2026, est devenue passée et n'était plus extraite) ; deux ans d'avance
-    # rendent le fuseau sans effet sur l'année
-    AN=datetime.now(timezone.utc).year+2
+    # 5.6.100 : audience toujours à venir (une date fixe, le 12/11/2026, est devenue passée et n'était plus extraite). 5.6.134 : l'année suivante ;
+    # deux ans plus tard, en janvier, la date dépassait les 900 jours au-delà desquels notices440 ignore une date
+    AN=datetime.now(timezone.utc).year+1
     def test_explicit_audience_preserves_page_time_and_no_year_is_guessed(self):
         out,_=self.events('Audience renvoyée au 12 novembre %d à 14h30.'%self.AN);self.assertTrue(out);self.assertTrue(any('14:30' in x['start'] for x in out));self.assertEqual(out[0]['citation'],'p. 1')
         short,_=self.events('Audience renvoyée au 12 novembre.');self.assertEqual(short,[])

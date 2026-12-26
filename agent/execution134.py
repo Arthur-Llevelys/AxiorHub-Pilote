@@ -63,12 +63,14 @@ def programmer_pretes(desk, b, dossier=''):
     """Dossiers en préparation automatique : les étapes dont les préalables sont remplis entrent en file. En observation : rien."""
     if not P.actif(desk):
         return 0
-    n, pauses = 0, en_pause(desk)
+    n, pauses, locale = 0, en_pause(desk), X.ia_locale(desk)
     for r in b.tous("SELECT dossier,contenu FROM az134_plan WHERE cabinet=? AND mode='preparation' AND etat='actif'" + (' AND dossier=?' if dossier else ''),
                     *((b.cabinet, dossier) if dossier else (b.cabinet,))):
         if r['dossier'] in pauses:
             continue
         for e in A.a_programmer(json.loads(r['contenu'])):
+            if e['nature'] == 'analyse' and not locale:      # IA externe : à la demande de l'avocat, jamais seule
+                continue
             t = programmer_etape(b, r['dossier'], e)
             if t['etat'] == 'annule' and t['motif'] in ('dossier_clos134', 'plan134_suspendu'):     # dossier rouvert, plan repris : la préparation reprend
                 t = programmer_etape(b, r['dossier'], e, relancer=True)
@@ -127,7 +129,7 @@ def publier(b, travail, resultat):
         if ancien and ancien['texte'] != ancien['genere']:                    # l'avocat avait corrigé : sa main reste
             texte, conflits = A.fusionner(ancien['genere'], ancien['texte'], genere)
         a_verifier = (['Vos corrections sont gardées. %d passage(s) ont aussi changé dans le nouveau projet : relisez-les.' % len(conflits)] if conflits else []) + resultat['a_verifier']
-        donnees = {'a_verifier': a_verifier, 'sources': resultat['sources'], 'voies': bool(resultat.get('voies')), 'conflits': conflits}
+        donnees = {'a_verifier': a_verifier, 'sources': resultat['sources'], 'voies': resultat.get('voies') or False, 'conflits': conflits}
         projet = ecrire_projet(b, dossier, e, resultat['titre'], texte, genere, donnees, 'axiorhub')
         projet.update(echeance=resultat.get('echeance', ''), echeance_source=resultat.get('echeance_source', ''))
 

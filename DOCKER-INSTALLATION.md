@@ -63,9 +63,9 @@ Sauvegardez `data/` chiffré : il contient la configuration, les secrets, les ba
 ### Base de la conduite des dossiers (5.6.134)
 
 Une installation neuve démarre un service PostgreSQL (`conduite-db`, profil `conduite` de `.env`) : aucun port publié, mot de passe engendré au
-premier démarrage. Il ne reçoit que les plans des dossiers et les projets préparés ; tout le reste demeure dans `data/`. Une installation
+premier démarrage. Il reçoit les plans des dossiers, les projets préparés et les discussions avec l'IA ; tout le reste demeure dans `data/`. Une installation
 existante garde la base intégrée. Pour en changer, ajoutez à `.env` les trois lignes `AXIORHUB_CONDUITE_PG_HOTE`, `AXIORHUB_CONDUITE_PG_SECRET` et
-`COMPOSE_PROFILES` de `.env.example`, relancez `docker compose up -d`, puis passez à PostgreSQL dans *Paramètres › Base de la conduite*.
+`COMPOSE_PROFILES` de `.env.example`, relancez `docker compose up -d`, puis passez à PostgreSQL dans *Paramètres › Base de la conduite* : la conduite et les discussions sont copiées, comparées, et l'ancienne copie est gardée.
 
 La sauvegarde automatique d'AxiorHub copie d'abord cette base dans `data/`. Si vous copiez `data/` vous-même, lancez avant :
 

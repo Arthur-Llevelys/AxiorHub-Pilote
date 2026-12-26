@@ -501,6 +501,12 @@ def allowed(role, method, path, action=''):
     if api.startswith('m56122/controle/'):   # 5.6.122 (HV7) : vérifier avant remise (trois rôles, POST)
         from .controle_envoi56122 import allowed as allowed56122ce
         return allowed56122ce(role, method, api)
+    if api.startswith('m56134/equipe/'):   # 5.6.134 (lot EQ) : équipe d'agents (trois rôles ; proposer au cabinet : administrateur)
+        from .equipe_web134 import allowed as allowed134eq
+        return allowed134eq(role, method, api)
+    if api.startswith('m56134/mcp/'):   # 5.6.134 (lot MCP) : connecteurs personnels (trois rôles ; proposer au cabinet et réglage : administrateur)
+        from .mcp_perso_web134 import allowed as allowed134mcp
+        return allowed134mcp(role, method, api)
     if api.startswith('m56134/conduite/'):   # 5.6.134 (lot AZ) : conduite des dossiers (préparer et organiser : trois rôles ; décider : avocat et administrateur ; base : administrateur)
         from .conduite_web134 import allowed as allowed134az
         return allowed134az(role, method, api)

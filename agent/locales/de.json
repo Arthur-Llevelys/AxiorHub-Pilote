@@ -774,6 +774,8 @@
  "fn.repartition.desc": "Akten, Aufgaben, Fristen und freigegebene Zeit pro Person; Überlastungswarnungen; Neuzuweisung mit einem Handgriff.",
  "fn.prereglages.label": "Kanzlei-Voreinstellungen",
  "fn.prereglages.desc": "Eine berufsbezogene Voreinstellung (Einzelkanzlei · Frankreich), mit Zustimmung angewendet, und was der Assistent lesen darf: eine Akte oder ein eigenes Postfach",
+ "fn.mes_connecteurs.label": "Meine Konnektoren",
+ "fn.mes_connecteurs.desc": "Ihre Unterhaltungen mit einem externen Dienst verbinden (MCP): hinzufügen, testen, erlaubte Werkzeuge wählen, entfernen",
  "fn.ce_que_je_retiens.label": "Was die Software sich von Ihnen gemerkt hat",
  "fn.ce_que_je_retiens.desc": "Stil, gelernte Korrekturen und dauerhafte Anweisungen: jede lässt sich korrigieren, entfernen oder im Geltungsbereich ändern (diese Akte, die ganze Kanzlei)",
  "fn.agents_ia.label": "KI-Agenten und Werkzeuge",

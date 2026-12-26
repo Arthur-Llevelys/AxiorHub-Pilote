@@ -874,6 +874,8 @@ def estimer(desk):
     from .membres5650 import load
     etat = Path(desk.c['state_dir'])
     reserves = frozenset(load(desk.c['state_dir'])['reserves'])
+    from .migration_fils134 import comptes
+    discussions = comptes(desk)                          # 5.6.134 : dans PostgreSQL, elles sont comptées là-bas
     out = {'domaines': {}, 'documents': 0, 'courriels_eml': 0, 'octets_eml': 0, 'dossiers_reserves': len(reserves), 'motifs': {}, 'non_couvertes': 0}
     db = sqlite3.connect((etat / ex.DESK).resolve().as_uri() + '?mode=ro', uri=True, timeout=5)
     try:
@@ -883,7 +885,7 @@ def estimer(desk):
             if _colonnes(db, table):
                 d = out['domaines'].setdefault(domaine, {'tables': 0, 'lignes': 0})
                 d['tables'] += 1
-                d['lignes'] += db.execute('SELECT COUNT(*) FROM "%s"' % table).fetchone()[0]
+                d['lignes'] += discussions[table] if table in discussions else db.execute('SELECT COUNT(*) FROM "%s"' % table).fetchone()[0]
         exclues = ex.tables_exclues()
         for (table,) in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"):
             if table in noms:

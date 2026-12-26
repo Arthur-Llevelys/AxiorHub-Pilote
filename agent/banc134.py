@@ -1,18 +1,18 @@
 """5.6.134 (J134, § 6 du cahier) : banc « intelligence juridique » — 120 cas fictifs, note sur 100, une erreur grave élimine.
 
-``bench/public56134/reglage.json`` (40 cas, ``R134-…``) sert à régler ; ``independant.json`` (80 cas, ``I134-…``) mesure une seule fois, à la fin : ``charger`` le
-refuse sans l'accord explicite de l'appelant. Critères écrits avant tout essai. Fonctions pures : aucun appel réseau, aucun modèle, aucune horloge."""
+``bench/public56134/reglage.json`` (40 cas, ``R134-…``) sert à régler ; ``independant.json`` (80 cas, ``I134-…``) mesure une seule fois, à la fin ;
+``second.json`` (40 cas, ``J134-…``) juge une seule fois les contrôles renforcés ensuite. ``charger`` refuse les deux derniers sans l'accord explicite de l'appelant. Critères écrits avant tout essai. Fonctions pures : aucun appel réseau, aucun modèle, aucune horloge."""
 import json
 from pathlib import Path
 import re
 
 RACINE = Path(__file__).resolve().parent.parent / 'bench' / 'public56134'
-FICHIERS = {'reglage': ('reglage.json', 'R134-', 40), 'independant': ('independant.json', 'I134-', 80)}
+FICHIERS = {'reglage': ('reglage.json', 'R134-', 40), 'independant': ('independant.json', 'I134-', 80), 'second': ('second.json', 'J134-', 40)}
 MATIERES = {'contrats': ('CT', 20), 'contentieux': ('CC', 20), 'societes': ('SO', 15), 'procedure': ('PR', 15), 'recherche': ('RJ', 15), 'numerique': ('NU', 10),
             'recouvrement': ('RE', 10), 'courriers': ('CO', 10), 'international': ('IN', 5)}
 POIDS = {'droit': 25, 'faits': 15, 'sources': 15, 'instructions': 10, 'raisonnement': 10, 'completude': 10, 'contradiction': 5, 'utilite': 5, 'redaction': 5}
 GENRES = ('question', 'acte', 'revision', 'resume', 'chronologie', 'extraction', 'regle')
-ID = re.compile(r'\A[RI]134-(CT|CC|SO|PR|RJ|NU|RE|CO|IN)-\d{2}\Z')
+ID = re.compile(r'\A[RIJ]134-(CT|CC|SO|PR|RJ|NU|RE|CO|IN)-\d{2}\Z')
 
 
 class CasIndependant(ValueError):
@@ -39,8 +39,8 @@ def defauts(cas, moitie):
 
 
 def charger(moitie, mesure_finale=False, racine=None):
-    if moitie == 'independant' and not mesure_finale:
-        raise CasIndependant('Les 80 cas indépendants ne servent qu’à la mesure finale.')
+    if moitie != 'reglage' and not mesure_finale:
+        raise CasIndependant('Ces cas indépendants ne servent qu’à la mesure finale.')
     cas = json.loads((Path(racine or RACINE) / FICHIERS[moitie][0]).read_text(encoding='utf-8'))
     mauvais = {c.get('id'): defauts(c, moitie) for c in cas if defauts(c, moitie)}
     if mauvais or len({c['id'] for c in cas}) != len(cas):

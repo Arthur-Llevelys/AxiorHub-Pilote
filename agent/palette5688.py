@@ -1,4 +1,4 @@
-"""5.6.88 : palette unique Ctrl/Cmd+K : dossiers, contacts, factures, documents, courriels et fonctions, groupés.
+"""5.6.88 : palette unique Ctrl/Cmd+K : dossiers, contacts, factures, documents, courriels, discussions et fonctions, groupés.
 
 Tout est calculé sur le serveur, à chaque frappe, avec les droits de la personne connectée (compte et rôle lus sur la requête, jamais envoyés
 par le navigateur) : les dossiers réservés sont retirés AVANT les limites, et les factures ne sont cherchées qu'avec le droit « facturation ».
@@ -15,7 +15,7 @@ from . import recherche5682
 PAR_GROUPE = 5
 TIME_BUDGET = 0.5           # secondes : au-delà, la recherche plein texte s'arrête et le résultat est partiel
 SUREVALUE = 4               # lignes lues par ligne affichée : les dossiers masqués sont retirés avant la limite
-GROUPES = (('dossiers', 'Dossiers'), ('contacts', 'Contacts'), ('factures', 'Factures'), ('documents', 'Documents'), ('courriels', 'Courriels'), ('fonctions', 'Fonctions'))
+GROUPES = (('dossiers', 'Dossiers'), ('contacts', 'Contacts'), ('factures', 'Factures'), ('documents', 'Documents'), ('courriels', 'Courriels'), ('discussions', 'Discussions'), ('fonctions', 'Fonctions'))
 
 
 def _q(value):
@@ -133,6 +133,16 @@ def _plein_texte(desk, query, hidden, labels, deadline):
     return documents, courriels, partial
 
 
+def _discussions(desk, query, owner, role):
+    """5.6.134 (J134-26) : titres et messages des seules discussions que ce compte peut lire (droits et dossiers réservés contrôlés par ``historique56109``)."""
+    from . import historique56109 as H
+    try:
+        trouves = H.recherche(desk, (owner, role), query, limite=PAR_GROUPE * SUREVALUE)['items']
+    except (Stop, sqlite3.Error):      # droits illisibles ou discussions injoignables : rien n'est montré, et le résultat est dit partiel
+        return [], True
+    return [{'titre': str(x['title'] or 'Discussion'), 'detail': str(x.get('extrait') or '')[:120], 'url': '/assistant?vue=historique&thread=%s' % _q(x['id'])} for x in trouves[:PAR_GROUPE]], False
+
+
 def search(desk, query, owner='cabinet', role='administrateur', lang=None):
     """{'groupes': [{'id', 'titre', 'resultats': [{'titre', 'detail', 'url'}]}], 'partiel': bool} ; groupes vides retirés."""
     from .fonctions5631 import entries
@@ -148,6 +158,11 @@ def search(desk, query, owner='cabinet', role='administrateur', lang=None):
     if effective_rights(desk.c['state_dir'], owner, role).get('facturation'):
         out['factures'] = _factures(desk, query, hidden, labels)
     out['documents'], out['courriels'], partial = _plein_texte(desk, query, hidden, labels, deadline)
+    if time.monotonic() <= deadline:
+        out['discussions'], tard = _discussions(desk, query, owner, role)
+        partial = partial or tard
+    else:
+        partial = True
     found = []
     from .familles56101 import libelle, titre_fonction
     for f in entries(desk.c, role, lang):   # 5.6.101 (F01) : « Fonction (famille) » ; le nom de la famille trouve aussi ses fonctions

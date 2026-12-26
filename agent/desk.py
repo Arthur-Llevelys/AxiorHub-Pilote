@@ -92,6 +92,7 @@ JOBS |= {'office_analysis5684','cession5684_run'}   # 5.6.84
 JOBS |= {'vue_scindee56122'}   # 5.6.122 (lot RW2) : instruction de la vue scindée (voie « modèle »)
 JOBS |= {'conduite134','conduite134_ia'}   # 5.6.134 (lot AZ) : conduite des dossiers (sans IA ; rédaction)
 JOBS |= {'travail133'}   # 5.6.133 (lot HV) : travail complet demandé dans la discussion d'un dossier
+JOBS |= {'equipe134'}   # 5.6.134 (lot EQ) : travail confié à une équipe d'agents
 JOBS |= {'modeles56122_dossier'}   # 5.6.122 (lot MT6) : import des nouveaux modèles du dossier du cabinet
 JOBS |= {'document568_run','document568_scan','document568_compile'}
 JOBS |= {'sent568_scan','received568_scan','followup568_prepare','proactive568_cycle','talk568_prepare','news568_collect'}
@@ -100,7 +101,7 @@ USER_JOBS = {'office_analysis5684','vue_scindee56122','cession5684_run','prepare
              'run','chat','assistant_answer','review','prepare_draft','execute_actions',
              'mark_handled','analyze_strategy','build_matrix','draft_act','monitor_matter',
              'ack_signal','snooze_signal','resolve_signal','build_daily_dashboard'}
-USER_JOBS |= {'travail133'}
+USER_JOBS |= {'travail133','equipe134'}
 USER_JOBS |= {'conduite134','conduite134_ia'}   # 5.6.134 (lot AZ)
 USER_JOBS |= {'modeles56122_dossier'}   # 5.6.122 (lot MT6) : « Importer maintenant »
 USER_JOBS |= {'organize_cabinet','classify_portfolio','reconcile_inbox','set_matter_state','confirm_matter','reject_group'}
@@ -1528,6 +1529,9 @@ class Desk:
         if kind=='travail133':   # 5.6.133 (lot HV)
             from .approfondi133 import executer as travail_complet_executer
             return travail_complet_executer(self,args)
+        if kind=='equipe134':   # 5.6.134 (lot EQ)
+            from .equipe134 import executer as equipe_executer
+            return equipe_executer(self,args)
         if kind=='modeles56122_dossier':   # 5.6.122 (lot MT6) : un passage sur le dossier des modèles du cabinet
             from .dossier_modeles56122 import executer as dossier_modeles_executer
             return dossier_modeles_executer(self,args)
@@ -1920,6 +1924,16 @@ class Desk:
                     self.active_job_id=None;trace480.end();secours564.end();_job_ctx.__exit__(None,None,None)
                     return False
                 e=Stop('operation_annulee')
+            from .fils134 import MESSAGES as _FILS134
+            if str(e) in _FILS134 or str(e)=='equipe134_attente_ia':   # 5.6.134 (lot EQ) : IA d'un agent arrêtée ou carte pleine : même attente, bornée par l'équipe
+                # 5.6.134 : PostgreSQL ne répond pas : le travail garde sa ligne et revient dans une minute, sans compter de tentative ; une réponse n'est jamais écrite deux fois
+                changed=self.db.execute("UPDATE jobs SET status='pending',attempts=MAX(attempts-1,0),not_before=?,blocked_by=? WHERE id=? AND status='running'",
+                                        ((datetime.now(timezone.utc)+timedelta(seconds=60)).isoformat(),str(e),row['id'])).rowcount
+                self.db.commit()
+                if changed:
+                    self.active_job_id=None;trace480.end();secours564.end();_job_ctx.__exit__(None,None,None)
+                    return False
+                e=Stop('operation_annulee')
             from .budget_ledger5689 import ATTENTE_CODES,prochaine_verification
             from .rapide5680 import INTERACTIVE
             if (str(e) in ATTENTE_CODES or str(e)=='qualite_insuffisante') and row['kind'] not in INTERACTIVE:
@@ -2206,6 +2220,14 @@ def _supervise(c,stop):
                 from .missions567 import superviser_ordres
                 schedule_desk=superviser_ordres(c,schedule_desk)
             except Exception:   # noqa: BLE001 — l'ordre reste en place, repris au cycle suivant ou à la lecture de la mission
+                try:
+                    if schedule_desk is not None and schedule_desk.db.in_transaction:schedule_desk.db.rollback()
+                except sqlite3.Error:
+                    pass
+            try:   # 5.6.134 : question enregistrée dans PostgreSQL et restée sans travail (coupure) : remise en file une seule fois
+                from .fils134 import superviser as _superviser134
+                schedule_desk=_superviser134(c,schedule_desk)
+            except Exception:   # noqa: BLE001 — PostgreSQL muet : la question reste en place, reprise au cycle suivant
                 try:
                     if schedule_desk is not None and schedule_desk.db.in_transaction:schedule_desk.db.rollback()
                 except sqlite3.Error:

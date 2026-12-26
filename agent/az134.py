@@ -25,6 +25,7 @@ NATURES = {                    # nature : (titre, producteur, passe par l'IA)
     'pieces': ('Inventorier les pièces', 'inventaire', False),
     'synthese': ('Établir la chronologie', 'chronologie', False),
     'delais': ('Contrôler les délais', 'fiche_dates', False),
+    'analyse': ('Analyser le dossier', 'analyse', True),
     'strategie': ('Choisir la stratégie', 'options', False),
     'acte': ('Préparer l’acte', 'projet', True),
     'audience': ('Préparer l’audience', 'kit_audience', False),
@@ -38,12 +39,12 @@ CLOS = ('ecartee', 'terminee')
 PROFILS = {'impaye': 'Impayé commercial', 'contentieux': 'Contentieux', 'conseil': 'Conseil'}
 ESSAYES = ('impaye',)                                   # types essayés de bout en bout : préparation automatique sur les dossiers nouveaux
 MODES = {'preparation': 'Préparation automatique', 'observation': 'Observation'}
-VOIES = {'justificatif': 'Demander un justificatif', 'amiable': 'Voie amiable', 'procedure': 'Procédure'}
+VOIES = {'justificatif': 'Demander un justificatif', 'amiable': 'Voie amiable', 'procedure': 'Procédure', 'declaration': 'Déclarer la créance'}      # la dernière : débiteur en procédure collective
 SORTES = {'creance': 'Créance', 'paiement': 'Paiement reçu', 'avoir': 'Avoir'}
 # Ce qu'un événement concerne : natures d'étapes dont le contenu en dépend.
 CONCERNE = {
-    'piece': ('pieces', 'synthese', 'delais', 'strategie', 'acte', 'audience'),
-    'conclusions': ('pieces', 'synthese', 'delais', 'strategie', 'acte', 'audience'),
+    'piece': ('pieces', 'synthese', 'delais', 'analyse', 'strategie', 'acte', 'audience'),
+    'conclusions': ('pieces', 'synthese', 'delais', 'analyse', 'strategie', 'acte', 'audience'),
     'audience': ('delais', 'audience'),
     'montant': ('strategie', 'acte', 'suites', 'cloture'),
     'decision': ('delais', 'suites'),
@@ -107,7 +108,7 @@ def plan_type(profil):
     if profil not in PROFILS:
         raise Stop('profil134_inconnu')
     e = [_etape('ouverture', 'ouverture'), _etape('pieces', 'pieces', avant=['ouverture']), _etape('synthese', 'synthese', avant=['pieces']),
-         _etape('delais', 'delais', avant=['pieces']), _etape('strategie', 'strategie', avant=['synthese'], decision=True)]
+         _etape('delais', 'delais', avant=['pieces']), _etape('analyse', 'analyse', avant=['pieces']), _etape('strategie', 'strategie', avant=['synthese'], decision=True)]
     if profil != 'impaye':                       # impayé : les étapes suivantes naissent de la voie choisie
         e.append(_etape('acte', 'acte', avant=['strategie'], titre='Préparer l’acte' if profil == 'contentieux' else 'Préparer la consultation'))
         if profil == 'contentieux':
@@ -321,7 +322,7 @@ def choisir(plan, ident, voie):
         neuves = [_etape(n('demande'), 'acte', voie, [ident], 'Préparer la demande de justificatif')]
         fin = n('demande')
     else:
-        neuves = [_etape(n('acte'), 'acte', voie, [ident], 'Préparer la lettre amiable' if voie == 'amiable' else 'Préparer l’assignation')]
+        neuves = [_etape(n('acte'), 'acte', voie, [ident], {'amiable': 'Préparer la lettre amiable', 'declaration': 'Préparer la déclaration de créance'}.get(voie, 'Préparer l’assignation'))]
         if voie == 'procedure':
             neuves.append(_etape(n('audience'), 'audience', voie, [n('acte')]))
         neuves.append(_etape(n('suites'), 'suites', voie, [neuves[-1]['id']]))

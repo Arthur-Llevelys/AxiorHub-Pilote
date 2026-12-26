@@ -571,9 +571,10 @@ def _copie_locale(desk):
         return None
 
 
-def preparer(desk, modele, question, pieces, matter=None, *, appel=None, budget=None, local=None):
+def preparer(desk, modele, question, pieces, matter=None, *, appel=None, budget=None, local=None, formulaire=None):
     """Sources lues et trace pour une question. ``matter`` : fiche du dossier ou son identifiant. Listes vides, sans erreur, si la recherche
-    n'est pas permise ou si aucune source n'est utilisable. Seul un arrêt demandé (pause, annulation, budget du cabinet) remonte."""
+    n'est pas permise ou si aucune source n'est utilisable. Seul un arrêt demandé (pause, annulation, budget du cabinet) remonte.
+    ``formulaire`` : recherche déjà connue (références écrites dans le projet) ; aucun appel à l'IA, un seul tour."""
     from . import pause5629
     from .references56108 import controle
     from .textes_verifies56126 import date_utile
@@ -613,7 +614,7 @@ def preparer(desk, modele, question, pieces, matter=None, *, appel=None, budget=
         return _vide(motif)
     dates = dates_utiles(question, pieces)                 # AVANT le formulaire et toute recherche
     jour, origine = date_utile(desk, matter_id, question)
-    formulaire = demander_formulaire(modele, question, pieces, dates)
+    connu, formulaire = formulaire is not None, formulaire or demander_formulaire(modele, question, pieces, dates)
 
     def noter(pid, code):
         try:
@@ -622,7 +623,7 @@ def preparer(desk, modele, question, pieces, matter=None, *, appel=None, budget=
         except Exception:   # noqa: BLE001 — l'alerte est déjà dans la trace ; son enregistrement ne doit rien arrêter
             pass
     r = conduire(formulaire, dates, (jour.isoformat(), origine), lecteurs, filtre, budget, local, noter,
-                 lambda sources, trace: demander_suite(modele, question, formulaire, sources, trace), tours=_tours(desk, modele))
+                 None if connu else lambda sources, trace: demander_suite(modele, question, formulaire, sources, trace), tours=1 if connu else _tours(desk, modele))
     r['trace'].update({'permise': bool(lecteurs), 'motif': motif, 'droit': pays, 'dates': dates, 'date_du_dossier': {'date': jour.isoformat(), 'origine': origine}, 'formulaire': formulaire})
     if formulaire.get('decisions_de_memoire'):
         r['trace']['alertes'].append('%d décision(s) donnée(s) de mémoire par l’IA : non cherchée(s).' % len(formulaire['decisions_de_memoire']))

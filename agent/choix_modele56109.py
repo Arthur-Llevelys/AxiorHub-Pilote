@@ -711,8 +711,9 @@ def tableau_html(desk, prefix, profile=None):
             exceptions.append(label)
             etat += (' <strong class="cm109-exception">Exception au mode « %s uniquement » : ce modèle local travaille pour cette fonction '
                      '(rien ne quitte le cabinet).</strong>') % e(_LIBELLES_EXCLUSIFS.get(exclusif, exclusif))
+        from .pays_ia134 import avec_pays
         sel = '<option value="general"%s>Selon le mode général</option>' % ('' if pin else ' selected')
-        sel += ''.join('<option value="%s"%s>%s</option>' % (e(k, quote=True), ' selected' if k == pin else '', e(('IA locale (Ollama)' if k == 'ollama' else ('Moteur local compatible OpenAI' if v.get('type') == 'openai_local' else k + ' · ' + v.get('type', ''))))) for k, v in connexions)
+        sel += ''.join('<option value="%s"%s>%s</option>' % (e(k, quote=True), ' selected' if k == pin else '', e(('IA locale (Ollama)' if k == 'ollama' else ('Moteur local compatible OpenAI' if v.get('type') == 'openai_local' else avec_pays(k + ' · ' + v.get('type', ''), k, v))))) for k, v in connexions)
         if pin and pin not in dict(connexions):
             sel += '<option value="%s" selected>%s (indisponible)</option>' % (e(pin, quote=True), e(pin))
         niveaux = ''.join('<option value="%s"%s>%s</option>' % (n, ' selected' if n == niveau else '', NIVEAU_LIBELLES[n]) for n in NIVEAUX)

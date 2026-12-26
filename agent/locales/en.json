@@ -774,6 +774,8 @@
  "fn.repartition.desc": "Matters, tasks, deadlines and approved time per person; overload alerts; reassignment in one step.",
  "fn.prereglages.label": "Firm presets",
  "fn.prereglages.desc": "A profession-based preset (Sole practice · France) applied with your agreement, and what the assistant may read: a file or a dedicated mailbox",
+ "fn.mes_connecteurs.label": "My connectors",
+ "fn.mes_connecteurs.desc": "Connect your discussions to an outside service (MCP): add, test, choose the allowed tools, remove",
  "fn.ce_que_je_retiens.label": "What the software has learned about you",
  "fn.ce_que_je_retiens.desc": "Style, learned corrections and standing instructions: each can be corrected, removed or rescoped (this file, the whole firm)",
  "fn.agents_ia.label": "AI agents and tools",

@@ -88,8 +88,8 @@ DATE_NUM = re.compile(r'(?<![\d/])(\d{1,2})[/.](\d{1,2})[/.](\d{4})(?![\d/])')
 
 COURT_RE = re.compile(
     r'(?P<court>Cass(?:ation)?\.?|Cour\s+de\s+cassation|C\.?\s?A\.?\s+(?:de\s+)?[A-ZÉ][\w\-’\']+(?:[ -][A-ZÉ][\w\-’\']+)?|'
-    r'Cour\s+d[\'’]appel\s+(?:de\s+)?[A-ZÉ][\w\-’\']+(?:[ -][A-ZÉ][\w\-’\']+)?|CE\b|Conseil\s+d[\'’][ÉE]tat|'
-    r'Conseil\s+constitutionnel|CC\b|T\.?\s?com\.?\s+(?:de\s+)?[A-ZÉ][\w\-’\']+|Tribunal\s+de\s+commerce\s+(?:de\s+)?[A-ZÉ][\w\-’\']+|'
+    r'Cour\s+d[\'’]appel\s+(?:de\s+)?[A-ZÉ][\w\-’\']+(?:[ -][A-ZÉ][\w\-’\']+)?|\bCE\b|Conseil\s+d[\'’][ÉE]tat|'
+    r'Conseil\s+constitutionnel|\bCC\b|T\.?\s?com\.?\s+(?:de\s+)?[A-ZÉ][\w\-’\']+|Tribunal\s+de\s+commerce\s+(?:de\s+)?[A-ZÉ][\w\-’\']+|'
     r'TJ\s+(?:de\s+)?[A-ZÉ][\w\-’\']+|Tribunal\s+judiciaire\s+(?:de\s+)?[A-ZÉ][\w\-’\']+|CJUE|CEDH)'
     r'(?P<chamber>[\s,]*(?:chambre\s+(?:civile|commerciale|sociale|criminelle|mixte)|ch\.?\s*(?:civ|com|soc|crim|mixte)\.?|'
     r'civ(?:ile)?\.?\s*[123](?:re|e|ère|ème)?|com(?:merciale)?\.?|soc(?:iale)?\.?|crim(?:inelle)?\.?|ass\.?\s*pl[ée]n(?:i[èe]re)?\.?|'

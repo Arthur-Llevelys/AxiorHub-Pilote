@@ -197,12 +197,13 @@ def _follow_up(desk, prefix, ref):
             mid = int(mid)
         except ValueError:
             return '', False
-        answer = desk.db.execute("SELECT content,status FROM assistant_messages WHERE thread_id=? AND id>? AND role='assistant' ORDER BY id LIMIT 1",
+        from .fils134 import fils
+        answer = fils(desk).execute("SELECT content,status FROM assistant_messages WHERE thread_id=? AND id>? AND role='assistant' ORDER BY id LIMIT 1",
                                  (thread, mid)).fetchone()
         if answer:
             text = answer['content'] or ''
             return e(text[:3000] + ('…' if len(text) > 3000 else '')), False
-        q = desk.db.execute('SELECT status FROM assistant_messages WHERE id=?', (mid,)).fetchone()
+        q = fils(desk).execute('SELECT status FROM assistant_messages WHERE id=?', (mid,)).fetchone()
         if q and q['status'] == 'cancelled':
             return e('Question arrêtée à votre demande.'), False
         if q and q['status'] == 'error':
@@ -242,8 +243,9 @@ def job_of(desk, ref):
             mid = int(rest.partition(':')[2])
         except ValueError:
             return 0
-        row = desk.db.execute('SELECT job_id FROM assistant_messages WHERE id=?', (mid,)).fetchone()
-        return int(row['job_id'] or 0) if row else 0
+        from .fils134 import fils, travail_lie
+        row = fils(desk).execute('SELECT job_id FROM assistant_messages WHERE id=?', (mid,)).fetchone()
+        return int(travail_lie(desk, mid, row['job_id']) or 0) if row else 0
     return 0
 
 
@@ -261,13 +263,14 @@ def stop(desk, data):
         raise
     if out.get('already') and out['status'] == 'cancelled':   # 5.6.43 : second arrêt, annulation idempotente
         return {'message': 'Cette tâche est déjà terminée.'}
+    from . import fils134
     kind, _, rest = ref.partition(':')
     if out['status'] == 'cancelled':
         if kind == 'docreq':
             desk.db.execute("UPDATE docreq520 SET status='annule', updated=? WHERE id=?", (desk.now(), rest))
         else:
-            desk.db.execute("UPDATE assistant_messages SET status='cancelled', updated=? WHERE id=?", (desk.now(), int(rest.partition(':')[2])))
-        desk.db.commit()
+            fils134.fils(desk).execute("UPDATE assistant_messages SET status='cancelled', updated=? WHERE id=?", (desk.now(), int(rest.partition(':')[2])))
+        fils134.valider(desk)
         return {'message': 'Tâche arrêtée avant son démarrage.'}
     return {'message': 'Arrêt demandé : le travail en cours s’arrête sans être relancé (un document déjà déposé reste conservé).'}
 

@@ -480,10 +480,18 @@ class DocumentIndex:
                 'path':row[2],'etag':row[3],'modified':row[4],'excerpts':[],'score':round(score,4),
                 'metadata':json.loads(row[8]),'partial':True})
             item['excerpts'].append(_etiquette(row)+'\n'+row[7])
+        plafond=cfg.get('max_documents_per_mail',5)
+        if cfg.get('toutes134') and len(grouped)<plafond:
+            # 5.6.134 (J134-21) : travail complet sur un dossier : une facture qui ne partage aucun mot avec la demande est lue quand même, après les pièces trouvées
+            for row in self.db.execute("SELECT * FROM knowledge_chunks WHERE matter=? AND kind='document' AND chunk_no=(SELECT MIN(k.chunk_no) FROM knowledge_chunks k "
+                                       "WHERE k.matter=knowledge_chunks.matter AND k.source_id=knowledge_chunks.source_id) ORDER BY path",(mid,)).fetchall():
+                if row[1] not in grouped and row[2] not in (cfg.get('ecartees134') or ()) and len(grouped)<plafond:
+                    grouped[row[1]]={'id':'doc-'+row[1][:16],'kind':'document','source_kind':row[5],'path':row[2],'etag':row[3],'modified':row[4],
+                        'excerpts':[_etiquette(row)+'\n'+row[7]],'score':0.0,'metadata':json.loads(row[8]),'partial':True}
         sources=[]
         for item in grouped.values():
             item['excerpt']='\n\n'.join(item.pop('excerpts'));sources.append(item)
-            if len(sources)>=cfg.get('max_documents_per_mail',5):break
+            if len(sources)>=plafond:break
         failed=[{'path':p,'reason':e} for p,e in self.db.execute("SELECT path,error FROM docs WHERE matter=? AND error<>''",(mid,))]
         return sources,{'selected_files':len(sources),'not_exhaustive':True,'failed':failed,'semantic_error':semantic_error,
           'retrieval':'hybrid_fts_embeddings' if self.rag.get('enabled') else 'fts',

@@ -931,7 +931,8 @@ def dispatch(desk, path, method, payload=None, query=None):
         avant=(q.get('avant') or [''])[0] if isinstance(q.get('avant'),list) else q.get('avant','')
         if avant and not re.fullmatch(r'\d{1,18}',str(avant)):raise Stop('parametre_invalide')
         msgs=thread_messages(desk,match[1],before_id=avant or None)
-        plus=bool(msgs) and desk.db.execute('SELECT 1 FROM assistant_messages WHERE thread_id=? AND id<? LIMIT 1',(match[1],msgs[0]['id'])).fetchone() is not None
+        from .fils134 import fils
+        plus=bool(msgs) and fils(desk).execute('SELECT 1 FROM assistant_messages WHERE thread_id=? AND id<? LIMIT 1',(match[1],msgs[0]['id'])).fetchone() is not None
         return {'messages':msgs,'plus_anciens':plus}
     match=re.fullmatch(r'/jobs/(\d+)',path)
     if match and method=='GET':

@@ -3,15 +3,18 @@
 Un producteur lit ce que le dossier contient déjà (pièces lues, échéances, audiences, facturation, contrôles de clôture) et rend un projet à relire.
 Il n'envoie rien, ne dépose rien, ne confirme rien et ne crée aucune donnée ailleurs que dans la conduite.
 
-- Seule la rédaction d'un acte passe par l'IA (``approfondi133``) ; tout le reste est lu et calculé, et marche IA éteinte.
+- L'analyse du dossier et la rédaction d'un acte passent par l'IA (``approfondi133``) ; tout le reste est lu et calculé, et marche IA éteinte.
 - Un montant trouvé dans une pièce est PROPOSÉ : il ne compte dans le solde qu'une fois confirmé par l'avocat.
 - Ce qui manque est dit en clair, jamais comblé."""
 from contextlib import closing
-from datetime import date
+from datetime import date, timedelta
 import re
 
-from . import az134 as A
+from . import az134 as A, verifs134 as V
+from .citations134 import nommer_textes, sans_numeros_internes
+from .grille134 import tableau
 from .common import Stop, fold, load_matters, matter_display
+from .controles134 import consignes
 
 SYSTEME = ('axiorhub', 'administrateur')      # lectures internes seulement ; l'affichage refait le contrôle des droits de chacun
 MESSAGES = {
@@ -24,14 +27,15 @@ MESSAGES = {
 _MONTANT = r'(\d{1,3}(?:[ .]\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(?:€|eur(?:os?)?\b)'
 _TOTAL = re.compile(r'(?:net a payer|total (?:a payer|t\.?\s?t\.?\s?c\.?)|montant (?:total )?t\.?\s?t\.?\s?c\.?)[^\d\n]{0,40}' + _MONTANT)
 _PAIEMENT = re.compile(r'\b(?:virement|paiement|versement|reglement|acompte)\b[^\n]{0,90}?' + _MONTANT)
-_FUTUR = re.compile(r'\b(?:a (?:payer|regler|effectuer)|sera|seront|proposons|propose|sous huit|a venir|attendu|demandons|mise en demeure|impaye|en attente)\b')
+_FUTUR = re.compile(r'\b(?:a (?:payer|regler|effectuer)|sera|seront|proposons|propose|sous huit|a venir|attendu|demandons|mise en demeure|impaye|en attente|a la (?:commande|signature|livraison)|deja (?:deduit|pris en compte))\b')
+_AVANT_CONTRAT = re.compile(r'\A\s*(?:devis|bon de commande|contrat|conditions generales|proposition|offre)\b')
 _REFERENCE = re.compile(r'\b(?:facture|avoir)\s*(?:n\s?[°ºo]\s*)?:?\s*([a-z]{0,5}[-/]?\d[\w/-]{1,24})')
 ATTENDUES = (                       # impayé commercial : ce qu'on cherche dans les pièces
     ('commande', 'Contrat, devis accepté ou commande', r'\b(devis|bon de commande|contrat|commande)\b'),
     ('facture', 'Facture', r'\bfacture\b'),
-    ('livraison', 'Preuve de livraison ou d’exécution', r'\b(bon de livraison|bordereau de livraison|proces-verbal de reception|pv de reception|recepisse)\b'),
+    ('livraison', 'Preuve de livraison ou d’exécution', r'\b(bon de livraison|bordereau de livraison|proces-verbal de reception|pv de reception|recepisse|livres? et poses?|(?:rapport|fiche|compte rendu)s? d.interventions?|feuilles? de temps)\b'),
     ('relance', 'Relance ou mise en demeure', r'\b(relance|mise en demeure)\b'),
-    ('reponse', 'Réponse ou contestation du débiteur', r'\b(conteste\w*|contestation|reclamation|malfacon\w*)\b'),
+    ('reponse', 'Réponse ou contestation du débiteur', r'\b(conteste\w*|contestation|reclamation|malfacon\w*|non conforme\w*|nous ne (?:paierons|reglerons)|refus\w* de (?:payer|regler))\b'),
 )
 
 
@@ -80,14 +84,71 @@ def _sources(pieces):
 
 
 def trouvees(pieces):
-    """{famille: [noms]} d'après le nom ou le début du texte."""
+    """{famille: [noms]} d'après le nom, le titre ou le début du texte. Un courriel échangé entre l'avocat et son client ne prouve rien contre l'autre partie."""
     out = {}
     for p in pieces:
-        t = fold(p['nom'].replace('_', ' ').replace('-', ' ') + ' ' + p['texte'][:1500])
+        nom, t = fold(p['nom'].replace('_', ' ').replace('-', ' ')), fold(p['texte'][:1500])
+        if re.search(r'\ba (?:son|mon|l.) ?avocat|\ba maitre\b', t[:300]):
+            continue
         for cle, _, motif in ATTENDUES:
-            if re.search(motif, t):
+            if re.search(motif, nom + ' \n' + (t[:30] if cle in ('commande', 'facture') else t)):
                 out.setdefault(cle, []).append(p['nom'])
     return out
+
+
+_COLLECTIVE = re.compile(r'\b(?:redressement|liquidation) judiciaire|\bprocedure de sauvegarde|\bmandataire judiciaire|\bliquidateur judiciaire|\bdeclar\w+ (?:de |leurs? |votre |sa )creances?')
+_EVENTUELLE = re.compile(r'\ben cas d|\bau cas ou|\bdans l.hypothese|\bs.il (?:fait|faisait)|\bsi (?:le|la|l.)\s?\w+ (?:fait|faisait|est|etait)|\bne fait (?:pas )?l.objet d.aucune|\baucune? (?:procedure|redressement|liquidation)')
+
+
+def procedure_collective(pieces):
+    """[(pièce, phrase)] où le débiteur paraît en procédure collective ; une clause « en cas de redressement judiciaire » n'en dit rien."""
+    out = []
+    for p in pieces:
+        for phrase in re.split(r'\n|(?<=[.;!?])\s+(?=[A-ZÀ-Ü])', p['texte']):
+            f = fold(phrase)
+            if _COLLECTIVE.search(f) and not _EVENTUELLE.search(f):
+                out.append((not re.search(r'\bjugement|\bouver|\bplace|\bprononc', f), p['nom'], ' '.join(phrase.split())[:300]))
+    return [(nom, phrase) for _, nom, phrase in sorted(out, key=lambda x: x[0])]      # la phrase du jugement d'abord
+
+
+def limite_declaration(pieces):
+    """(date limite ISO, date de publication ISO) : deux mois après la publication au BODACC lue dans une pièce ; ('', '') si elle n'y est pas."""
+    from .pieces56117 import dates_du_texte
+    for p in pieces:
+        for phrase in re.split(r'\n|(?<=[.;!?])\s+(?=[A-ZÀ-Ü])', p['texte']):
+            f = fold(phrase)
+            m = re.search(r'\bbodacc\b', f)
+            if m and _COLLECTIVE.search(fold(p['texte'])):
+                jours = dates_du_texte(phrase[m.start():] if len(f) == len(phrase) else phrase) or dates_du_texte(phrase)
+                if jours:
+                    return _plus_mois(jours[0], 2), jours[0]
+    return '', ''
+
+
+def exigible(texte, le):
+    """Date d'exigibilité lue dans la facture : « payable le… », « échéance… », « à trente jours » ; sa date sinon."""
+    from .pieces56117 import dates_du_texte
+    for phrase in re.split(r'\n|(?<=[.;!?])\s+(?=[A-ZÀ-Ü])', str(texte or '')):
+        f = fold(phrase)
+        if re.search(r'\b(?:payable|echeance|a regler avant|exigible)\b', f):
+            jours = [d for d in dates_du_texte(phrase) if d >= le]
+            if jours:
+                return jours[-1]
+            m = re.search(r'\b(trente|quarante-cinq|soixante|\d{1,2}) jours\b(?! fin)', f)
+            if m:
+                return (date.fromisoformat(le) + timedelta(days={'trente': 30, 'quarante-cinq': 45, 'soixante': 60}.get(m[1]) or int(m[1]))).isoformat()
+    return le
+
+
+def _plus_mois(iso, mois):
+    from calendar import monthrange
+    d = date.fromisoformat(iso)
+    an, m = divmod(d.year * 12 + d.month - 1 + mois, 12)
+    return date(an, m + 1, min(d.day, monthrange(an, m + 1)[1])).isoformat()
+
+
+REGLE_COLLECTIVE = ('Créance née avant le jugement : ni paiement, ni poursuite, ni mise en demeure utile (art. L. 622-7 et L. 622-21 du code de commerce). Elle se déclare au mandataire judiciaire ou au liquidateur, '
+                    'dans les deux mois de la publication au BODACC (art. L. 622-24 et R. 622-24).')
 
 
 def montants_du_texte(texte, nom):
@@ -106,6 +167,8 @@ def montants_du_texte(texte, nom):
         if totaux:
             out.append({'sorte': 'avoir' if est_avoir else 'creance', 'centimes': A.montant(totaux[-1].replace('.', '') if re.search(r'\.\d{3}', totaux[-1]) else totaux[-1]), 'le': le,
                         'reference': ref, 'source': nom})
+        return out
+    if _AVANT_CONTRAT.search(t):                # un devis annonce un acompte, il ne prouve pas qu'il a été payé
         return out
     for ligne in re.split(r'\n|(?<=[.;!?])\s+(?=[A-ZÀ-Ü])', str(texte or '')):
         f = fold(ligne)
@@ -207,10 +270,21 @@ def fiche_dates(c):
     if c.table('audiences5688'):
         for a in c.desk.db.execute("SELECT title,juridiction,starts FROM audiences5688 WHERE matter=? AND starts<>'' AND statut='a_venir' ORDER BY starts", (c.mid,)):
             prochaines.append((str(a['starts'])[:10], 'Audience — %s' % (a['juridiction'] or a['title'] or 'juridiction à préciser'), 'Audience du dossier'))
+    collective = procedure_collective(c.pieces()) if c.profil == 'impaye' else []
+    if collective:
+        limite, publiee = limite_declaration(c.pieces())
+        if limite:
+            prochaines.append((limite, 'Déclarer la créance : deux mois après la publication au BODACC du %s (art. R. 622-24 du code de commerce)' % _fr(publiee), 'Calculée depuis les pièces, à vérifier'))
+        doute.append('Procédure collective mentionnée dans %s%s.' % (collective[0][0], '' if limite else ' : cherchez la date de publication au BODACC, le délai pour déclarer la créance court depuis elle'))
     prochaines.sort()
     lignes = ['%s — %s' % (_fr(d), t) for d, t, _ in prochaines] or ['Aucune échéance enregistrée pour ce dossier.']
     if c.profil == 'impaye':
-        doute.append('Vérifiez la prescription de la créance à partir de la date d’exigibilité de chaque facture.')
+        for m in c.plan['compte']:
+            if m['sorte'] == 'creance' and m.get('le'):
+                terme = exigible(next((p['texte'] for p in c.pieces() if p['nom'] in m['sources']), ''), m['le'])
+                fin = _plus_mois(terme, 60)
+                doute.append('Facture du %s, exigible le %s : prescription %s %s (cinq ans, art. L. 110-4 du code de commerce ; deux ans seulement si le débiteur est un consommateur).' % (
+                    _fr(m['le']), _fr(terme), 'peut-être acquise depuis le' if fin < c.jour.isoformat() else 'le', _fr(fin)))
     if not prochaines:
         doute.append('Aucun délai enregistré ne veut pas dire qu’aucun délai ne court.')
     futures = [x for x in prochaines if x[0] >= c.jour.isoformat()] or prochaines[-1:]
@@ -224,19 +298,27 @@ def options(c):
     except Exception:   # noqa: BLE001 — cadre jamais ouvert
         objectif = ''
     lignes = ['Objectif du client : %s' % (objectif or 'non renseigné')]
+    if any(e['nature'] == 'analyse' for e in c.plan['etapes']):
+        lignes.append('Options comparées et conseil : voir l’étape « Analyser le dossier », partie 6.')
     if c.profil != 'impaye':
         lignes += ['', 'Points à trancher', '- le résultat visé et le délai acceptable ;', '- la voie : amiable, au fond, en urgence ;', '- les pièces qui manquent encore.']
         return _rendu('Points de stratégie', lignes, [None if objectif else 'L’objectif du client n’est pas renseigné.'], _sources(c.pieces()))
     vus = trouvees(c.pieces())
     lignes += ['', 'Compte'] + (_compte(c.plan) or ['Aucun montant relevé.'])
     livree, contestee = 'livraison' in vus, 'reponse' in vus
+    collective = procedure_collective(c.pieces())
+    if collective:
+        limite, _ = limite_declaration(c.pieces())
+        lignes += ['', 'À lire d’abord : procédure collective', '« %s » (%s)' % (collective[0][1], collective[0][0]), REGLE_COLLECTIVE,
+                   'Date limite calculée : %s.' % _fr(limite) if limite else 'Date de publication non trouvée dans les pièces : cherchez-la au BODACC.',
+                   'La voie amiable et l’action en paiement ne restent utiles que contre une caution, un codébiteur, ou pour une créance née après le jugement.']
     lignes += ['', '1. Demander un justificatif',
                'Utile %s.' % ('si une pièce doit encore être complétée' if livree else 'ici : la preuve de livraison n’est pas au dossier'),
                '', '2. Voie amiable', 'Lettre de mise en demeure, avec un délai de paiement. %s' % ('La contestation trouvée au dossier appelle une réponse sur le fond.' if contestee else 'Aucune contestation trouvée au dossier.'),
                '', '3. Procédure', '%s' % ('Les pièces trouvées permettent de préparer une action en paiement.' if livree and 'facture' in vus else 'Preuves encore incomplètes : une action serait fragile en l’état.')]
-    r = _rendu('Trois voies possibles', lignes, _doutes(c.plan) + [None if objectif else 'L’objectif du client n’est pas renseigné.',
+    r = _rendu('Déclarer la créance, ou trois autres voies' if collective else 'Trois voies possibles', lignes, _doutes(c.plan) + [None if objectif else 'L’objectif du client n’est pas renseigné.',
                                                                   'Une contestation figure au dossier : lisez-la avant de choisir.' if contestee else None], _sources(c.pieces()))
-    r['voies'] = True
+    r['voies'] = ['declaration', 'justificatif', 'amiable', 'procedure'] if collective else True
     return r
 
 
@@ -300,11 +382,123 @@ def modele(desk):
     return Model(routed_config(desk.c, 'assistant'))
 
 
+def ia_locale(desk):
+    """L'IA qui rédigerait est-elle celle du cabinet ? Une analyse part seule en IA locale ; avec une IA externe, il faut le clic de l'avocat."""
+    from .model import routed_config
+    from .moteur56118 import est_local
+    try:
+        cfg = routed_config(desk.c, 'assistant')
+    except Stop:
+        return True                      # aucune IA disponible : la file le dira et attendra
+    return est_local(cfg)
+
+
+ANALYSE = (
+    'Analyse ce dossier pour l’avocat qui le traite. C’est une note interne, qui prépare sa décision. Sept parties, avec ces titres :\n'
+    '1. L’essentiel : trois phrases au plus. Qui demande quoi à qui, où en est l’affaire, ce qui presse.\n'
+    '2. Les faits qui comptent : la date, le fait, la pièce. Seulement ceux qui changent la solution. Dis quand deux pièces se contredisent, et laquelle paraît la plus sûre.\n'
+    '3. Les délais : pour chaque délai qui court, l’événement de départ, la durée, la règle ou la clause, la date de fin. Si la règle ne figure ni dans les pièces ni dans les textes joints, écris « règle à vérifier ».\n'
+    '4. Ce qu’il faut prouver : chaque condition de la demande%s, la pièce qui la prouve, ou « non prouvé ». Puis nos points faibles, franchement.\n'
+    '5. Les arguments de l’autre partie, et ce qu’il faut y opposer.\n'
+    '6. Les options : %s. Pour chacune, l’avantage, le risque et ce qu’elle suppose. Puis l’option conseillée, et pourquoi. '
+    'Énumère chaque somme que le client peut réclamer, une par une, avec les sommes accessoires ; donne à chacune le nom et la cause que son texte lui donne, et ne compte jamais deux fois le même dommage. '
+    'Si le texte qui la fonde n’est pas joint, nomme quand même la somme, sans la chiffrer, et écris « texte à vérifier ».\n'
+    '7. Ce qui manque : les pièces à obtenir et les questions à poser au client, la plus utile d’abord.\n'
+    'Reprends chaque consigne, limite et condition du client, et dis lesquelles sont confidentielles.\n'
+    'Une page et demie au plus. Rien qui ne vienne des pièces ou des textes joints.')
+
+
+POSTURE = (
+    '\n\nCet écrit est destiné à un tiers. C’est l’avocat du client qui signe : écris en son nom (« nous », « notre client »). N’écris jamais que le dossier sera transmis à un avocat. '
+    'Ne dis au destinataire ni notre délai pour agir, ni ce qui nous manque. Chaque somme demandée a sa propre cause : ne demande pas deux fois la réparation du même dommage. '
+    'N’écris pas « à vérifier » dans l’écrit : là où une information manque, laisse un crochet qui la nomme.')
+
+
+def _rediger(c, question, combien=30, grille=False):
+    from .approfondi133 import rediger
+    from .conflicts500 import gate
+    gate(c.desk, c.mid)
+    if not any(p['texte'] for p in c.pieces()):
+        raise Stop('pieces_absentes134')
+    index = c.index()
+    with closing(index.db):
+        lisibles = {p['chemin']: p['etag'] for p in c.pieces()}
+        from .recherche5695 import pieces_ecartees
+        trouve = index.fast_sources(c.dossier, [question], {**(c.desk.c.get('documents') or {}), 'max_documents_per_mail': combien, 'toutes134': True, 'ecartees134': pieces_ecartees(c.desk, c.mid)})
+        sources = [s for s in (trouve[0] if trouve else []) if s['path'] in lisibles]
+        if not sources:
+            raise Stop('pieces_absentes134')
+        r = rediger(c.desk, modele(c.desk), question, sources, index, c.dossier, {p['chemin']: n for n, p in enumerate(c.pieces(), 1)}, grille)      # les numéros de l'inventaire
+    if not r or not str(r.get('answer') or '').strip():
+        raise Stop('reponse_ia_vide')
+    return nommer_textes(str(r['answer']).strip(), r.get('droit134')), [r.get('statut134')] + list(r.get('limits') or []), {'contre': list(r.get('contradicteur134') or []), 'grille': list(r.get('grille134') or [])}, [{'chemin': x['path'], 'etag': lisibles[x['path']]} for x in sources]
+
+
+def analyse(c):
+    collective = procedure_collective(c.pieces()) if c.profil == 'impaye' else []
+    voies = 'déclarer la créance au mandataire judiciaire, agir contre une caution s’il y en a une' if collective else 'demander un justificatif au client, mettre en demeure à l’amiable, agir en paiement' if c.profil == 'impaye' else 'celles que les pièces permettent, deux à quatre'
+    question = ANALYSE % (' (l’engagement, l’exécution, l’exigibilité, le montant)' if c.profil == 'impaye' else '', voies)
+    if c.profil == 'impaye' and A.solde(c.plan)['connu']:
+        question += '\n\nMontants retenus par l’avocat, seuls à employer :\n' + '\n'.join(x for x in _compte(c.plan) if 'à confirmer' not in x)
+    if collective:
+        question += '\n\nLe débiteur paraît en procédure collective (%s). %s' % (collective[0][0], REGLE_COLLECTIVE)
+    if c.etape['consigne']:
+        question += '\n\nConsigne de l’avocat : ' + c.etape['consigne']
+    texte, doute, plus, sources = _rediger(c, question, grille=True)
+    lignes, n = [sans_numeros_internes(texte)], 8
+    dites = consignes(c.pieces())
+    if dites:      # mot pour mot : une consigne ne dépend pas de ce que l'IA en a retenu
+        lignes += ['', '**%d. Ce que le client demande ou vous confie (à ne pas révéler)**' % n, ''] + ['- « %s » (%s)' % x for x in dites]
+        n += 1
+    if plus['grille']:      # l'avocat relit et corrige ici ; une fois l'analyse validée, ces parties guident l'acte
+        lignes += ['', '**%d. Grille des preuves**' % n, '', tableau(plus['grille'])]
+        n += 1
+    if plus['contre']:
+        lignes += ['', '**%d. Lecture à la place de l’autre partie, à vérifier**' % n, ''] + ['- ' + x for x in plus['contre']]
+    return _rendu('Analyse du dossier', lignes, doute, sources)
+
+
+_SOMMES = re.compile(r'^\W*sommes? (?:r[ée]clam|due|demand|que )', re.I)
+
+
+def sommes_de_l_analyse(texte):
+    """[(nom, ligne)] : les sommes que l'analyse validée dit réclamables, une par ligne de la liste. L'acte les reprend toutes, ou l'avocat sait laquelle manque."""
+    out, dedans = [], False
+    for x in str(texte or '').split('\n'):
+        nu = re.sub(r'\*\*|__', '', x).strip()
+        if _SOMMES.match(nu) and not re.match(r'[-*•–]\s', nu):
+            dedans = True
+        elif dedans and re.match(r'(?:[-*•–]|\d{1,2}[.)])\s+', nu) and not x.strip().startswith('**'):
+            ligne = re.sub(r'^(?:[-*•–]|\d{1,2}[.)])\s+', '', nu)
+            out.append((re.split(r'\s*[(:]', ligne)[0].strip()[:120], ligne[:400]))
+        elif dedans and nu:
+            break
+    return out[:12]
+
+
+def sommes_absentes(sommes, texte):
+    """[ligne] : aucun montant de cette somme ne figure dans le projet. Une somme non chiffrée est cherchée par son nom."""
+    ecrits, plates = {V._centimes(m) for m in V._MONTANT.finditer(texte)}, [fold(x) for x in texte.split('\n')]      # noqa: SLF001
+
+    def nommee(nom):      # « Indemnités de congés payés » et « indemnité compensatrice de congés payés » : la même somme
+        mots = [m for m in re.findall(r'[a-z]{4,}', fold(nom)) if not re.match(r'indemnit|somme|montant|compensat|dommages', m)] or [fold(nom)]
+        return any(all(m in x for m in mots) for x in plates)
+    return [ligne for nom, ligne in sommes if not (
+        {V._centimes(m) for m in V._MONTANT.finditer(re.sub(r'\([^()]*(?:×|calcul|x \d)[^()]*\)', '', ligne))} & ecrits if V._MONTANT.search(ligne) else nommee(nom))]      # noqa: SLF001
+
+
+def _analyse_validee(c):
+    return next((x for x in c.precedents.values() if x['nature'] == 'analyse' and x['valide']), None)
+
+
 def _consigne(c):
     e = c.etape
     if c.profil == 'impaye':
         demande = {'justificatif': 'Rédige la lettre au client du cabinet qui demande les justificatifs manquants, en les nommant.',
-                   'amiable': 'Rédige la lettre de mise en demeure amiable adressée au débiteur : rappel des faits prouvés, somme réclamée, réponse mesurée aux contestations, délai de paiement.',
+                   'amiable': 'Rédige la lettre de mise en demeure amiable adressée au débiteur : rappel des faits prouvés, somme réclamée, réponse mesurée aux contestations, délai de paiement précis. Entre '
+                             'professionnels, réclame aussi les pénalités de retard et l’indemnité forfaitaire de 40 € par facture en retard (article L. 441-10 du code de commerce), à part du solde.',
+                   'declaration': 'Rédige le projet de déclaration de créance adressé au mandataire judiciaire ou au liquidateur : le créancier, le débiteur, le jugement d’ouverture, la somme due au jour du jugement (échue, à échoir), '
+                                  'le mode de calcul des intérêts, les sûretés s’il y en a, les pièces jointes. Ne réclame aucun paiement.',
                    'procedure': 'Rédige le projet d’assignation en paiement : faits prouvés, discussion, demandes chiffrées, pièces visées.'}.get(e['branche'], 'Rédige le projet : %s.' % e['titre'])
         s = A.solde(c.plan)
         if s['connu']:
@@ -312,42 +506,53 @@ def _consigne(c):
         else:
             demande += '\n\nAucun montant n’est encore confirmé : laisse chaque somme entre crochets.'
     else:
-        demande = 'Rédige la consultation demandée dans ce dossier.' if c.profil == 'conseil' else 'Rédige le projet d’acte de ce dossier : %s.' % e['titre']
+        demande = 'Rédige la consultation demandée dans ce dossier.' if c.profil == 'conseil' else ('Rédige le projet d’acte que demande la stratégie retenue : l’acte de procédure adressé à la juridiction (requête, assignation, conclusions), ou la lettre à l’autre partie. '
+                                                                                               'Jamais une lettre au client du cabinet.' if c.profil == 'contentieux' else 'Rédige le projet d’acte de ce dossier : %s.' % e['titre'])
+    analysee = _analyse_validee(c)
+    if analysee:                         # validée, donc relue et corrigée par l'avocat ; elle guide, elle ne part jamais
+        demande += '\n\nAnalyse interne validée par l’avocat. Suis-la ; ne révèle au destinataire ni nos faiblesses ni nos options :\n' + analysee['texte'][:7000]
+        sommes = sommes_de_l_analyse(analysee['texte']) if c.profil == 'contentieux' and e['branche'] != 'justificatif' else []
+        if sommes:                       # la demande principale se perdait dans une longue analyse
+            demande += '\n\nSommes de l’analyse. Reprends-les toutes, chacune sous son nom, avec son montant et son calcul, sauf si la stratégie retenue en écarte une :\n' + '\n'.join('- ' + x for _, x in sommes)
     strategie = next((x for x in c.precedents.values() if x['nature'] == 'strategie' and x['valide']), None)
     if strategie:
         demande += '\n\nStratégie retenue par l’avocat :\n' + strategie['texte'][:4000]
+    if c.profil != 'conseil' and e['branche'] != 'justificatif':
+        demande += POSTURE
     if e['consigne']:
         demande += '\n\nConsigne de l’avocat : ' + e['consigne']
     return demande
 
 
+_MARQUE = re.compile(r'\s*[(\[]\s*(?:texte )?(?:à|a) (?:vérifier|confirmer)[^)\]]{0,240}[)\]]', re.I)
+
+
+def sans_marques(texte):
+    """(texte, [phrase]) : un « (à vérifier) » s'adresse à l'avocat, pas au destinataire. Il quitte l'écrit, et la phrase est montrée à côté."""
+    phrases = [' '.join(re.split(r'(?<=[.;!?])\s+|\n', texte[:m.start()])[-1].split()) for m in _MARQUE.finditer(texte)]
+    return _MARQUE.sub('', texte), [x for x in dict.fromkeys(phrases) if x]
+
+
 def projet(c):
-    from .approfondi133 import rediger
-    from .conflicts500 import gate
-    gate(c.desk, c.mid)
-    if not any(p['texte'] for p in c.pieces()):
-        raise Stop('pieces_absentes134')
-    question, index = _consigne(c), c.index()
-    with closing(index.db):
-        trouve = index.fast_sources(c.dossier, [question], {**(c.desk.c.get('documents') or {}), 'max_documents_per_mail': 12})
-        lisibles = {p['chemin']: p['etag'] for p in c.pieces()}
-        sources = [s for s in (trouve[0] if trouve else []) if s['path'] in lisibles]
-        if not sources:
-            raise Stop('pieces_absentes134')
-        r = rediger(c.desk, modele(c.desk), question, sources, index, c.dossier)
-    if not r or not str(r.get('answer') or '').strip():
-        raise Stop('reponse_ia_vide')
-    texte, s = str(r['answer']).strip(), A.solde(c.plan)
-    doute = [r.get('statut134')] + list(r.get('limits') or [])
-    if c.profil == 'impaye' and c.etape['branche'] in ('amiable', 'procedure') and s['connu']:
+    texte, doute, plus, sources = _rediger(c, _consigne(c))
+    texte, marques = sans_marques(texte)
+    doute += ['À vérifier avant l’envoi : « %s »' % x for x in marques]
+    texte = sans_numeros_internes(texte, 'retirer' if c.etape['branche'] in ('justificatif', 'amiable') else 'numero')
+    s = A.solde(c.plan)
+    if c.etape['branche'] in ('amiable', 'procedure') and procedure_collective(c.pieces()):
+        doute.insert(0, 'Le débiteur paraît en procédure collective : ce projet n’est utile que contre une caution ou pour une créance née après le jugement.')
+    if c.profil == 'impaye' and c.etape['branche'] in ('amiable', 'procedure', 'declaration') and s['connu']:
         chiffres = re.sub(r'[\s.]', '', fold(texte))
         entier, _, cents = A.euros(s['solde']).replace('\u202f', '').replace(' €', '').partition(',')
         if entier + ',' + cents not in chiffres and (cents != '00' or not re.search(r'(?<!\d)%s(?:€|euros|,00)' % entier, chiffres)):
             doute.insert(0, 'Le solde confirmé (%s) ne figure pas dans le texte.' % A.euros(s['solde']))
-    return _rendu(c.etape['titre'], [texte], doute + _doutes(c.plan), [{'chemin': x['path'], 'etag': lisibles[x['path']]} for x in sources])
+    if c.profil == 'contentieux' and c.etape['branche'] != 'justificatif' and _analyse_validee(c):
+        doute[:0] = ['Somme de l’analyse absente du projet : %s' % x for x in sommes_absentes(sommes_de_l_analyse(_analyse_validee(c)['texte']), texte)]
+    rappel = ['Avant l’envoi, consigne du client : « %s » (%s)' % x for x in consignes(c.pieces())] if c.etape['branche'] != 'justificatif' else []
+    return _rendu(c.etape['titre'], [texte], doute + rappel + plus['contre'] + _doutes(c.plan), sources)
 
 
-PRODUCTEURS = {f.__name__: f for f in (controle_entree, inventaire, chronologie, fiche_dates, options, projet, kit_audience, note_suites, prefacture, controle_final)}
+PRODUCTEURS = {f.__name__: f for f in (controle_entree, inventaire, chronologie, fiche_dates, analyse, options, projet, kit_audience, note_suites, prefacture, controle_final)}
 
 
 def produire(contexte):

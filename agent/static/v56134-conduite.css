@@ -10,6 +10,10 @@
 .c134-motif { font-style: italic; }
 .c134-alerte { border-left: 4px solid #b3261e; padding-left: 10px; font-weight: 600; }
 .c134-texte { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 60vh; overflow: auto; border: 1px solid var(--ax-line, #d9dde3); padding: 12px; }
+.c134-riche { white-space: normal; }
+.c134-riche .h109-tableau { overflow-x: auto; margin: 8px 0; }
+.c134-riche table { border-collapse: collapse; width: 100%; min-width: 560px; }
+.c134-riche th, .c134-riche td { border: 1px solid var(--ax-line, #d9dde3); padding: 6px 8px; text-align: left; vertical-align: top; }
 .c134-gestes { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; margin-top: 8px; }
 .c134-form { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin: 4px 0; }
 .c134-form label { display: grid; gap: 2px; }

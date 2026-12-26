@@ -807,6 +807,8 @@
 "fn.repartition.desc": "Asiat, tehtävät, määräpäivät ja hyväksytty työaika henkilöittäin; ylikuormituksen hälytykset; uudelleenmääritys yhdellä eleellä.",
 "fn.prereglages.label": "Toimiston esiasetukset",
 "fn.prereglages.desc": "Alakohtainen esiasetus (Yksittäinen toimisto · Ranska) otetaan käyttöön suostumuksella, ja mitä avustaja voi lukea: yksi asia tai erillinen postilaatikko",
+"fn.mes_connecteurs.label": "Omat liittimet",
+"fn.mes_connecteurs.desc": "Yhdistä keskustelusi ulkoiseen palveluun (MCP): lisää, kokeile, valitse sallitut työkalut, poista",
 "fn.ce_que_je_retiens.label": "Mitä ohjelmisto on sinusta oppinut",
 "fn.ce_que_je_retiens.desc": "Tyyli, opitut korjaukset ja pysyvät ohjeet: kukin voidaan korjata, poistaa tai sen laajuutta muuttaa (tämä asia, koko toimisto)",
 "fn.agents_ia.label": "Tekoälyn agentit ja työkalut",

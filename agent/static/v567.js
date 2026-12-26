@@ -307,6 +307,8 @@
     window.AX56118mission?.echanges(m, c);   // 5.6.118 (lot I, I2) : échanges réellement effectués (une ligne, « Détails des échanges »)
     // 5.6.119 (lot V) : le texte de la réponse est lu sans clic (volet et page Missions) ; seuls les sources et le détail restent repliables
     if (r.text) {const d = el('div', undefined, 'mission115-reponse v119-reponse'); d.dataset.cle = 'reponse'; d.append(el('pre', r.text)); c.append(d);}
+    // 5.6.134 (J134-25) : la réponse s'affiche pendant qu'elle s'écrit (v56134-ecriture.js remplit la zone)
+    else if (m.kind === 'question' && m.job?.id && ['queued', 'running'].includes(m.state)) {const d = el('div', undefined, 'mission115-reponse v119-reponse v134-ecriture'); d.hidden = true; d.dataset.cle = 'ecriture'; d.dataset.ecriture134 = 'travail:' + m.job.id; c.append(d);}
     // 5.6.122 (lot assistant) : volet — début du brouillon déposé (texte simple, ~300 caractères, extrait par le serveur)
     else if (r.apercu && !options.page) { const a = el('blockquote', r.apercu, 'v122-apercu'); a.setAttribute('aria-label', 'Aperçu du brouillon'); c.append(a); }
     if (m.ordalie?.documents?.length) window.AX113documents?.(m.ordalie.documents, m.ordalie.id, c);   // 5.6.113 : documents d'Ordalie : Ouvrir, Afficher dans le dossier
@@ -676,6 +678,7 @@
     // 5.6.115 (C2) : lancement passé en arrière-plan : la carte est relue tout de suite après, sans attendre le tour suivant
     if (m.state === 'creating' && !suiviRapide && encoreRapide('v' + m.id)) suiviRapide = setTimeout(() => { suiviRapide = null; refreshCurrent(); PM?.actualiser(true, true); }, 1200);
   }
+  document.addEventListener('axiorhub:ecriture-finie', e => { if (String(e.detail?.cle || '') === 'travail:' + (currentMission?.job?.id || '')) refreshCurrent(); });   // 5.6.134 : la réponse contrôlée remplace aussitôt le texte provisoire
   // 5.6.115 (C3) : rien n'est redessiné pendant une saisie dans la carte (choix du dossier, recherche, création, question de l'acte)
   const enSaisie = zone => { const a = document.activeElement; return !!a && zone.contains(a) && a.matches('input, select, textarea, [contenteditable=""], [contenteditable="true"]'); };
   async function refreshCurrent() {

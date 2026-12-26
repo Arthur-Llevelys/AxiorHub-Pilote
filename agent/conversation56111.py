@@ -68,7 +68,8 @@ STATUTS = {'introuvable': '404 Not Found', 'route_inconnue': '404 Not Found', 'c
            'cle_reutilisee': '409 Conflict', 'operation_en_cours': '409 Conflict', 'curseur_invalide': '409 Conflict', 'rien_a_arreter': '409 Conflict',
            'operation_deja_terminee': '409 Conflict', 'requete_reutilisee_avec_autres_donnees': '409 Conflict',
            'requete_trop_longue': '413 Payload Too Large', 'json_requis': '415 Unsupported Media Type',
-           'controle_acces_indisponible': '503 Service Unavailable', 'registre_occupe': '503 Service Unavailable'}
+           'controle_acces_indisponible': '503 Service Unavailable', 'registre_occupe': '503 Service Unavailable',
+           **dict.fromkeys(('fils134_indisponible', 'fils134_occupee', 'fils134_migration', 'fils134_incertain'), '503 Service Unavailable')}   # 5.6.134
 MESSAGES = {
     'introuvable': 'Dossier ou discussion introuvable, ou vous n’y avez pas accès.',
     'route_inconnue': 'Route inconnue.',
@@ -259,9 +260,11 @@ def suivi(desk, acteur, mid, tid='', prefix=''):
     demande = None
     if tid:
         _fil_du_dossier(desk, a, mid, tid)
-        row = desk.db.execute("SELECT * FROM assistant_messages WHERE thread_id=? AND role='user' ORDER BY id DESC LIMIT 1", (tid,)).fetchone()
+        from .fils134 import fils, travail_lie
+        row = fils(desk).execute("SELECT * FROM assistant_messages WHERE thread_id=? AND role='user' ORDER BY id DESC LIMIT 1", (tid,)).fetchone()
         if row:
             row = dict(row)
+            row['job_id'] = travail_lie(desk, row['id'], row['job_id'])
             job = desk.db.execute('SELECT id, status FROM jobs WHERE id=?', (row['job_id'],)).fetchone() if row.get('job_id') else None
             etat = H._etat_message(row, dict(job) if job else None)
             demande = {'message_id': row['id'], 'job_id': row.get('job_id'), 'etat': etat, 'etat_libelle': H.ETATS[etat],
@@ -369,8 +372,8 @@ def envoyer(desk, acteur, mid, data):
     try:
         recu = DI.executer(desk, a.compte, data.get('cle'), 'conversation56111/instruction', parametres, faire)
     except sqlite3.IntegrityError:          # deux envois simultanés de la même clé : un seul enregistre, l'autre attend le reçu
-        if desk.db.in_transaction:
-            desk.db.rollback()
+        from .fils134 import annuler
+        annuler(desk)
         raise Stop('operation_en_cours') from None
     pause = _pause(desk, mid)
     recu = dict(recu)
@@ -390,9 +393,11 @@ def arreter(desk, acteur, mid, data):
         message = int(data.get('message'))
     except (TypeError, ValueError):
         raise Stop('parametre_invalide') from None
-    row = desk.db.execute("SELECT job_id FROM assistant_messages WHERE id=? AND thread_id=? AND role='user'", (message, tid)).fetchone()
+    from .fils134 import fils, travail_lie
+    row = fils(desk).execute("SELECT job_id FROM assistant_messages WHERE id=? AND thread_id=? AND role='user'", (message, tid)).fetchone()
     if row is None:
         raise Stop('introuvable')
+    row = {'job_id': travail_lie(desk, message, row['job_id'])}
     if not row['job_id']:
         raise Stop('rien_a_arreter')
     out = desk.cancel_job(row['job_id'])
@@ -686,6 +691,7 @@ def onglet_html(desk, auth, prefix, m, args):
             '<label class="ax-btn ghost c111-joindre">Joindre<input type="file" class="sr-only" data-c111-joindre multiple '
             'accept=".pdf,.docx,.txt,.md,.csv,.odt,.eml,.zip"></label>'
             '<span class="c111-statut-micro ax-muted" data-c111-micro-statut role="status"></span>'
+            '<button type="button" class="ax-btn ghost" data-eq134-confier aria-expanded="false">Confier à mon équipe</button>'
             '<button type="submit" class="ax-btn c111-envoyer" data-c111-envoyer>Envoyer</button></div>'
             '<ul class="c111-pieces" data-c111-pieces aria-label="Pièces jointes à la prochaine instruction"></ul>'
             '<label class="c111-garder" hidden><input type="checkbox" data-c111-garder> Garder ces pièces pour l’instruction suivante</label>'

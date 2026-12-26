@@ -20,7 +20,7 @@ cleanup() {
   exit "$rc"
 }
 trap cleanup EXIT
-# 5.6.134 : la conduite des dossiers tenue par PostgreSQL est d'abord copiée dans les données d'AxiorHub (copie relue et comparée) ; un échec
+# 5.6.134 : la conduite des dossiers et les discussions tenues par PostgreSQL sont d'abord copiées dans les données d'AxiorHub (relues, comparées) ; un échec
 # n'empêche pas de sauvegarder le reste, mais la commande se termine en erreur et le dit.
 CONDUITE_OK=true
 for name in "${RUNNING[@]}"; do
@@ -51,7 +51,7 @@ python3 "$HERE/verify-backup.py" "$WORK/donnees.tar.gz" > "$WORK/verification.js
 (cd "$WORK"; sha256sum donnees.tar.gz nextcloud-db.sql env.sauvegarde docker-compose.sauvegarde.yml verification.json > SHA256SUMS)
 mv "$WORK" "$DEST/$STAMP"
 if ! $CONDUITE_OK; then
-  printf 'Sauvegarde INCOMPLÈTE : la conduite des dossiers (PostgreSQL) n’a pas pu être copiée. Le reste est dans %s\n' "$DEST/$STAMP" >&2
+  printf 'Sauvegarde INCOMPLÈTE : la conduite des dossiers ou les discussions (PostgreSQL) n’ont pas pu être copiées. Le reste est dans %s\n' "$DEST/$STAMP" >&2
   exit 1
 fi
 printf 'Sauvegarde vérifiée : %s\n' "$DEST/$STAMP"

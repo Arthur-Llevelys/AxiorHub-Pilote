@@ -1,0 +1,80 @@
+"""5.6.134 (J134-19) : le second regard. L'IA locale refait seule le raisonnement qui décide, sans voir le projet ; puis les deux lectures sont comparées.
+
+Une erreur de droit, de point de départ ou de base de calcul ne se voit pas dans le texte rendu : elle se voit quand une seconde lecture, faite à part, n'arrive pas au même
+résultat. Chaque divergence est montrée à l'avocat, même corrigée : c'est là qu'il doit relire en premier. Un écart sans passage exact du projet et de la pièce est écarté.
+``confidences`` compare de la même façon l'écrit destiné à un tiers et les notes du client. Fonctions pures : le modèle arrive par ``appeler(systeme, utilisateur, schema)``."""
+import re
+MAX_DIVERGENCES = 6
+SCHEMA = {'type': 'object', 'required': ['ecarts'], 'properties': {'ecarts': {'type': 'array', 'maxItems': 8, 'items': {
+    'type': 'object', 'required': ['passage', 'autre_lecture', 'piece', 'raison', 'correction'],
+    'properties': {'passage': {'type': 'string'}, 'autre_lecture': {'type': 'string'}, 'piece': {'type': 'string'}, 'raison': {'type': 'string', 'enum': ['projet', 'second_regard', 'indecis']},
+                   'correction': {'type': 'string'}}}}}}
+SCHEMA_CONFIDENCES = {'type': 'object', 'required': ['confidences'], 'properties': {'confidences': {'type': 'array', 'maxItems': 8, 'items': {
+    'type': 'object', 'required': ['passage', 'note', 'permis'], 'properties': {'passage': {'type': 'string'}, 'note': {'type': 'string'}, 'permis': {'type': 'boolean'}}}}}}
+
+CONSIGNE = """
+
+Un confrère a déjà rendu ce travail ; tu ne le vois pas. Ne rédige pas le document : refais seul le raisonnement qui décide, pièce par pièce, puis donne tes conclusions.
+Au plus huit points, du plus grave au moins grave pour le client. Pour chacun, quatre lignes :
+QUESTION : ce qu’il faut trancher (une date, une somme, une personne, un droit, une majorité, un conseil).
+RÉPONSE : la date exacte, la somme exacte, le nom, ou oui ou non, en une ligne.
+RÈGLE : la phrase de la pièce qui décide, recopiée mot pour mot entre « », avec la pièce.
+RAISON : le fait qui déclenche la règle, puis le calcul posé.
+
+Vérifie surtout :
+- Délai : quel événement le texte prend comme départ (l’envoi ou la réception, la conclusion ou la livraison, la signification ou le jugement), pour qui, et quel acte l’interrompt vraiment. Compte les mois et les années de date à date. Si le dernier jour tombe un samedi, un dimanche ou un jour férié, dis-le.
+- Somme : pour chaque ligne, est-elle due, par qui, à qui, à cette date ? Est-elle déjà payée, déjà comprise ailleurs, prescrite, à échoir ou sans justificatif ? Sur quelle base se prend le pourcentage ? Repose l’addition entière.
+- Personne : qui avait la qualité exigée à la date que vise le texte ?
+- Règle : que faut-il exactement réunir, et pour décider quoi ? Une majorité, une exception ou une option lue à l’envers renverse la réponse. Une disposition spéciale écarte la générale.
+- Ce que croit le client ou ce que soutient l’adversaire : est-ce vrai d’après les pièces ?
+- Danger : ce qui ferait perdre un droit, engagerait le client au-delà de son accord, ou révélerait une confidence."""
+
+
+def invite(cadre):
+    return cadre + CONSIGNE
+
+
+def invite_ecarts(cadre, projet, regard):
+    return cadre + (
+        '\n\nPROJET :\n<<<\n%s\n>>>\n\nSECOND REGARD, fait sans voir le projet :\n<<<\n%s\n>>>\n\nCompare les deux. Relève seulement les écarts qui changent une date, une somme, une personne, une règle, une '
+        'majorité ou un conseil, et un point grave du second regard que le projet passe sous silence. Une autre façon de dire la même chose n’est pas un écart. Aucun écart : liste vide.\n'
+        'Pour chaque écart : « passage » : la phrase du projet, recopiée mot pour mot (pour un oubli, la phrase du projet la plus proche) ; « autre_lecture » : ce que dit le second regard, en une phrase, avec la date, '
+        'la somme ou le nom ; « piece » : la phrase de la pièce qui tranche, recopiée mot pour mot ; « raison » : relis cette phrase et refais le calcul, puis dis qui elle confirme : projet, second_regard, ou '
+        'indecis si les pièces ne tranchent pas ; « correction » : si c’est le second regard, la phrase exacte à écrire dans le document ; sinon vide.' % (projet, regard))
+
+
+_SANS_ECART = re.compile(r'\bne (?:le |la |les )?contredit pas\b|\b(?:aucun|pas d.)\s?(?:écart|divergence|contradiction)|second regard\b[^.]{0,40}\bne (?:mentionne|traite|précise|évoque|parle)\w* (?:pas|rien)', re.I)
+
+
+def lire_ecarts(objet, projet, reference, fondee):
+    """[{'passage', 'autre', 'raison', 'correction'}]. ``fondee(passage, texte)`` : le passage cité existe vraiment."""
+    out = []
+    for x in objet.get('ecarts') or []:
+        if not isinstance(x, dict):
+            continue
+        passage, autre, piece, correction = (' '.join(str(x.get(k) or '').split()) for k in ('passage', 'autre_lecture', 'piece', 'correction'))
+        if len(passage) < 8 or len(autre) < 8 or not fondee(passage, projet) or any(y['passage'] == passage for y in out) or _SANS_ECART.search(autre):      # « ne contredit pas » n'est pas un écart
+            continue
+        raison = x.get('raison') if x.get('raison') in ('projet', 'second_regard') else 'indecis'
+        if raison != 'indecis' and not fondee(piece, reference):      # rien dans les pièces ne le montre : l'avocat tranche
+            raison = 'indecis'
+        out.append({'passage': passage[:300], 'autre': autre[:300], 'raison': raison, 'correction': correction[:800] if raison == 'second_regard' else ''})
+    return out[:MAX_DIVERGENCES]
+
+
+def invite_confidences(consigne, internes, projet):
+    return ('Consigne de l’avocat :\n%s\n\nNOTES CONFIDENTIELLES (du client ou du cabinet) :\n<<<\n%s\n>>>\n\nÉCRIT DESTINÉ À UN TIERS :\n<<<\n%s\n>>>\n\n'
+            'Le tiers va lire cet écrit. Relève chaque phrase qui lui apprend quelque chose que seules les notes contiennent : santé, argent, famille, crainte, faiblesse du dossier, minimum ou maximum accepté, '
+            'projet, aveu, doute sur une preuve, ou remarque faite à l’avocat. « passage » : la phrase de l’écrit, recopiée mot pour mot ; « note » : la phrase des notes, recopiée mot pour mot ; « permis » : vrai si la '
+            'consigne ou le client demande clairement d’écrire cela au tiers, ou si c’est l’offre, la demande ou le fait que l’écrit a pour objet de présenter ; faux sinon. Rien à relever : liste vide.'
+            % (consigne, '\n\n'.join('%s\n%s' % (p['titre'], p['texte']) for p in internes), projet))
+
+
+def lire_confidences(objet, projet, notes, fondee):
+    out = []
+    for x in objet.get('confidences') or []:
+        if isinstance(x, dict) and x.get('permis') is False:
+            passage = ' '.join(str(x.get('passage') or '').split())
+            if len(passage) >= 12 and fondee(passage, projet) and fondee(x.get('note'), notes) and passage not in out:
+                out.append(passage[:300])
+    return out

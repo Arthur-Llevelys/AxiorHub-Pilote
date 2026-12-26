@@ -100,6 +100,22 @@ def copie_datee(desk, b):
 
 
 def basculer(desk, nouveau, remplacer=False, par=''):
+    """Conduite ET discussions, d'un seul geste. Vers PostgreSQL : la conduite d'abord ; si les discussions n'ont pas pu suivre, elles restent où elles
+    étaient et ``discussions`` dit pourquoi. Vers la base intégrée : les discussions d'abord ; si elles échouent, rien ne change."""
+    from . import migration_fils134 as D
+    if getattr(desk, 'db', None) is None:                # maintenance sans base AxiorHub : la conduite seule
+        return _basculer_conduite(desk, nouveau, remplacer, par)
+    if nouveau['moteur'] == 'sqlite':
+        fils = D.vers_integree(desk, par)
+        return {**_basculer_conduite(desk, nouveau, remplacer, par), 'discussions': fils}
+    out = _basculer_conduite(desk, nouveau, remplacer, par)
+    try:
+        return {**out, 'discussions': D.vers_postgresql(desk, remplacer, par)}
+    except Stop as ex:
+        return {**out, 'discussions': {'code': str(ex)}}
+
+
+def _basculer_conduite(desk, nouveau, remplacer=False, par=''):
     """Change de base après copie et comparaison. ``nouveau`` : {'moteur': …, réglages}. Rend {'lignes', 'copie'}."""
     ancien = B.choix(desk)
     if B.en_migration(desk):
@@ -153,6 +169,7 @@ def _ranger_ancienne(desk):
 def continuer_integree(desk, par=''):
     """« Continuer sur la base intégrée » quand PostgreSQL ne répond pas : un geste, jamais un repli. La dernière copie de sauvegarde est reprise
     si elle existe ; ce que PostgreSQL contenait depuis y reste, et l'écran le dit."""
+    from . import migration_fils134 as D
     ancien = B.choix(desk)
     if ancien['moteur'] == 'sqlite':
         return {'lignes': 0, 'perimee': False}
@@ -173,9 +190,10 @@ def continuer_integree(desk, par=''):
         else:
             with cible.transaction(libre=True):
                 cible.reprendre()
+    fils = D.continuer_integree(desk, par)
     B.noter_choix(desk, {'moteur': 'sqlite', 'etat': 'actif', 'origine': ancien.get('origine', ''), 'quittee': {k: ancien.get(k) for k in ('hote', 'port', 'base', 'utilisateur')}})
     desk.audit('conduite134_base', {'de': 'postgresql_absent', 'vers': 'sqlite', 'lignes': n, 'par': par})
-    return {'lignes': n, 'perimee': True}
+    return {'lignes': n, 'perimee': True, 'discussions': fils}
 
 
 # ------------------------------------------------------------------------------------------------ sauvegarde
@@ -200,7 +218,8 @@ def copie_de_sauvegarde(desk):
         if arret:
             raise arret from ex
         raise
-    return n
+    from .migration_fils134 import copie_de_sauvegarde as discussions
+    return n + (discussions(desk) or 0)
 
 
 def copie_connue(desk):
@@ -234,7 +253,8 @@ def reprendre_copie(desk, remplacer=False, par=''):
             raise arret from ex
         raise
     desk.audit('conduite134_copie_reprise', {'lignes': n, 'par': par})
-    return n
+    from .migration_fils134 import reprendre_copie as discussions
+    return n + (discussions(desk, remplacer, par) or 0)
 
 
 def main(argv):
@@ -247,11 +267,11 @@ def main(argv):
     try:
         n = copie_de_sauvegarde(desk) if argv[1] == 'copie' else reprendre_copie(desk, '--remplacer' in argv, 'maintenance')
     except Stop as ex:
-        print('conduite des dossiers : %s' % B.MESSAGES.get(str(ex), str(ex)), file=sys.stderr)
+        print('conduite et discussions : %s' % B.MESSAGES.get(str(ex), str(ex)), file=sys.stderr)
         return 1
     finally:
         desk.db.close()
-    print('conduite des dossiers : %s' % ('base intégrée, rien à copier' if n is None else '%d lignes copiées et comparées' % n))
+    print('conduite et discussions : %s' % ('base intégrée, rien à copier' if n is None else '%d lignes copiées et comparées' % n))
     return 0
 
 

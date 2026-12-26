@@ -51,10 +51,10 @@ def _table(desk, nom):
 
 
 # ------------------------------------------------------------------------------------------------ catégories
-def _liste_sql(desk, table, sql, args):
+def _liste_sql(desk, table, sql, args, fils=None):
     if not _table(desk, table):
         return []
-    return [dict(r) for r in desk.db.execute(sql, args).fetchall()]
+    return [dict(r) for r in (fils(desk) if fils else desk.db).execute(sql, args).fetchall()]
 
 
 def _el_courriels(desk, limite):
@@ -71,19 +71,21 @@ def _anon_courriels(desk, ids):
 
 
 def _el_conversations(desk, limite):
+    from .fils134 import en_postgresql, fils
     rows = _liste_sql(desk, 'assistant_threads', 'SELECT t.id, t.matter, t.updated FROM assistant_threads t WHERE t.updated<? '
                                                  'AND t.id NOT IN (SELECT thread_id FROM assistant_thread_owners109 WHERE deleted_at IS NOT NULL) '
-                                                 'ORDER BY t.updated LIMIT ?', (limite, MAX_LISTE)) if _table(desk, 'assistant_thread_owners109') else \
+                                                 'ORDER BY t.updated LIMIT ?', (limite, MAX_LISTE), fils) if en_postgresql(desk) or _table(desk, 'assistant_thread_owners109') else \
         _liste_sql(desk, 'assistant_threads', 'SELECT id, matter, updated FROM assistant_threads WHERE updated<? ORDER BY updated LIMIT ?', (limite, MAX_LISTE))
     return [{'id': r['id'], 'cle': r['id'], 'date': r['updated'], 'dossier': r['matter'] or ''} for r in rows]
 
 
 def _sup_conversations(desk, ids):
     from . import discussions56109 as D
+    from .fils134 import fils
     n = 0
     for tid in ids:
-        if not desk.db.in_transaction:
-            desk.db.execute('BEGIN IMMEDIATE')
+        if not fils(desk).in_transaction:
+            fils(desk).execute('BEGIN IMMEDIATE')
         D._purger_fil(desk, tid)
         n += 1
     return n

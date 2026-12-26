@@ -7,7 +7,7 @@ l’affiche lui-même (Paramètres › Démarrer › Fonctions du cabinet, et ba
 ## D’où vient ce classement
 
 - **Registre du logiciel** : `agent/socle56122.py`, ensembles `STABLE` et `EXPERIMENTAL` ; une fonction qui n’y figure pas est « à
-  l’essai ». Liste des fonctions : `agent/fonctions5631.py` (102 fonctions). Le test `tests/test_v56122_socle.py` contrôle ce registre,
+  l’essai ». Liste des fonctions : `agent/fonctions5631.py` (103 fonctions). Le test `tests/test_v56122_socle.py` contrôle ce registre,
   et le test du banc (`tests/test_v56129_banc.py`) vérifie que les tableaux ci-dessous lui correspondent exactement : une fonction
   reclassée dans le code fait échouer ce test tant que ce document n’est pas mis à jour.
 - **Rien n’est annoncé « stable » sans preuve** : pour chaque fonction stable, la colonne « Preuve dans les tests » indique combien de
@@ -120,7 +120,7 @@ agenda et gardez un double contrôle.
 | Tableau de bord détaillé | `tableau_de_bord` | `/accueil` | non |  |
 | Masquer une pièce | `masquer_piece` | `/masquer-piece` | non |  |
 
-## Expérimental (23)
+## Expérimental (24)
 
 | Fonction | Identifiant | Page | Socle | Remarque |
 |---|---|---|---|---|
@@ -140,6 +140,7 @@ agenda et gardez un double contrôle.
 | Accès mobile (smartphone) | `mobile` | `/mobile` | oui |  |
 | Navigateur supervisé | `navigateur` | `/navigateur` | oui |  |
 | Connecteurs MCP | `mcp` | `/mcp` | oui |  |
+| Mes connecteurs | `mes_connecteurs` | `/mes-connecteurs` | oui |  |
 | Routage hybride | `routage` | `/routage-hybride` | oui |  |
 | Banc juridique | `evaluations` | `/evaluations` | non |  |
 | Banc d’essai et état des fonctions | `banc_essai` | `/banc-essai` | non |  |

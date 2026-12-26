@@ -32,6 +32,10 @@ MESSAGES={
 }
 
 
+from .fils134 import MESSAGES as _FILS134   # noqa: E402
+MESSAGES.update(_FILS134)   # 5.6.134 : discussions dans PostgreSQL
+
+
 def human(code):
     from .web440 import human as old
     from .web_rules568 import MESSAGES as docs
