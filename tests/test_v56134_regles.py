@@ -181,6 +181,15 @@ class Regles(unittest.TestCase):
         self.assertEqual([], sortes('Rédige l’assignation en paiement.', phrase), 'devant un juge, c’est normal')
         self.assertEqual([], sortes('Rédige la lettre à l’employeur.', 'Votre action est prescrite depuis le 5 novembre 2027.'))
 
+    def test_point_attendu_qui_revelerait_notre_delai(self):
+        lettre = 'Rédige la lettre à l’employeur qui conteste le licenciement.'
+        for x in ('Préciser que la prescription est de 12 mois à compter du 05/11/2026', 'Indiquer que l’action est recevable (notification le 05/11/2026)'):
+            self.assertTrue(R.delai_a_taire(x, lettre), x)
+            self.assertFalse(R.delai_a_taire(x, 'Rédige la note interne sur le dossier.'), x)
+            self.assertFalse(R.delai_a_taire(x, 'Rédige l’assignation adressée au tribunal contre l’employeur.'), x)
+        for x in ('Opposer la prescription de deux ans à la demande du fournisseur', 'Réclamer les deux mois de préavis', 'Dire que votre créance est prescrite'):
+            self.assertFalse(R.delai_a_taire(x, lettre), x)
+
     def test_le_samedi_reste_un_jour_ouvrable(self):
         t = 'Le délai de cinq jours ouvrables (hors samedi et dimanche) n’expirait que le jeudi 22 octobre 2026.'
         texte, faits = V.refaire(t)

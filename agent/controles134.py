@@ -196,6 +196,16 @@ def pour_un_tiers(consigne):
     return bool(_POUR_UN_TIERS.search(str(consigne or '')))
 
 
+def lettre(consigne):
+    """Un courrier qui part à un tiers ; un acte adressé au juge n'en est pas un."""
+    return bool(pour_un_tiers(consigne) and re.search(r"\blettres?\b|\bcourriers?\b|\bcourriel|mise en demeure", str(consigne)[:600], re.I) and not re.search(r"assignation|conclusions|requ[êe]te", str(consigne)[:600], re.I))
+
+
+def delai_a_taire(point, consigne):
+    """Un point attendu qui ferait dire à l'autre partie jusqu'à quand notre client peut agir. Relever que SA demande est tardive reste permis."""
+    return lettre(consigne) and not re.search(r'prescri|forclu', str(consigne), re.I) and bool(re.search(r"\bprescri|\bforclu|\baction\b[^.;]{0,40}\brecevable", str(point), re.I)) and not re.search(r"\b(?:votre|vos|adverses?|contest|opposer|acquise|tardi)", str(point), re.I)
+
+
 def fuites(texte, pieces, consigne=''):
     """[mot] : nom propre ou information sensible présent dans les seules notes internes, repris dans un document qui part à un tiers."""
     internes = pieces_internes(pieces)
@@ -249,7 +259,7 @@ def relire(texte, pieces=(), consigne=''):
         out.append(('note', '', ''))
     if internes and pour_un_tiers(consigne):
         out += [('confidence', x, '') for x in V.chiffres_confidentiels(externe, [p['texte'] for p in internes], [p['titre'] + ' ' + p['texte'] for p in pieces if p not in internes] + [str(consigne)])]
-    if pour_un_tiers(consigne) and re.search(r"\blettres?\b|\bcourriers?\b|\bcourriel|mise en demeure", str(consigne)[:600], re.I) and not re.search(r"assignation|conclusions|requ[êe]te", str(consigne)[:600], re.I):
+    if lettre(consigne):
         out += [('notre_delai', x, '') for x in V.delai_revele(externe)]
     if pour_un_tiers(consigne):
         from .compagnons134 import dus, oublis

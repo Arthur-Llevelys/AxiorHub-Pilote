@@ -345,8 +345,7 @@ def p134e_ecriture(banc, s):
         try:
             suivi(brut[:45])
             suivi.ecrire()
-            p.wait_for_selector(zone + ' pre:has-text("Le délai court")', timeout=attente)
-            verifier('sera contrôlé' in p.inner_text(zone), 'P134e : texte provisoire non annoncé')
+            p.wait_for_selector(zone + ':has-text("sera contrôlé") pre:has-text("Le délai court")', timeout=attente)      # l'annonce et le texte ensemble, même si la page se redessine
             suivi(brut[45:])
             suivi.ecrire()
             p.wait_for_selector(zone + ' pre:has-text("deux têtes de lit")', timeout=attente)
@@ -356,7 +355,7 @@ def p134e_ecriture(banc, s):
         desk(lambda d: en_cours(d, 'queued', 'pending'))
         verifier(banc.travailler() >= 1, 'P134e : aucun travail exécuté par le banc')
         p.wait_for_selector(':text("Réponse fictive du banc")', timeout=attente)
-        verifier(p.locator(zone + ' pre:visible').count() == 0, 'P134e : le texte provisoire reste affiché')
+        p.wait_for_function("z => ![...document.querySelectorAll(z + ' pre')].some(x => x.offsetParent)", arg=zone, timeout=5000 * facteur())      # effacé au passage suivant de la page
         return fil
     p.set_viewport_size({'width': 1280, 'height': 900})
     s.connecter()

@@ -59,7 +59,7 @@ def _chiffres(texte):
 
 
 _FORFAIT = re.compile(r'indemnit[ée]s?\s+(?:forfaitaires?|de retard|(?:de|pour frais de) recouvrement)', re.I)
-_REFUS = re.compile(r"\bne\s+pas\b|\bn[’']\w+\s+pas\b|\b(?:aucune?|absence|sans)\b|\bpas\s+(?:due?s?|exigibles?|r[ée]clam)|(?<![\d,. ])\s*0(?:,00)?\s*€", re.I)
+_REFUS = re.compile(r"\bne\s+pas\b|\bn[’']\w+\s+pas\b|\b(?:aucune?|absence|sans)\b|\bpas\s+(?:due?s?|exigibles?|r[ée]clam)|\bexclue?s?\b|(?<![\d,. ])\s*0(?:,00)?\s*€", re.I)
 
 
 def nie(dit, calculs):

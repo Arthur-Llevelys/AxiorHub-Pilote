@@ -289,6 +289,14 @@ class Transport(Base):
                 socket.create_connection(('192.0.2.10', 443), timeout=1)
         self.assertEqual(len(joints), 1)                                  # hors démo, le correctif laisse passer (ici vers un faux)
 
+    def test_M4_02b_reponse_en_direct_apres_l_ouverture_de_la_demo(self):
+        # 5.6.134 : le transport de la démo avait gardé l'ancienne forme ; la réponse affichée au fil de l'écriture échouait ensuite dans le même processus
+        import inspect
+        from agent import common
+        D._installer_correctifs()
+        for nom, garde in (('request', 'http_request'), ('json', 'http_json')):
+            self.assertEqual(list(inspect.signature(D._ETAT['origines'][garde]).parameters), list(inspect.signature(getattr(common.HTTP, nom)).parameters), nom)
+
     def test_M4_03_desk_de_demo_arme_le_processus(self):
         self.assertFalse(D.arme())
         self.desk()

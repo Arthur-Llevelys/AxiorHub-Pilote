@@ -577,7 +577,7 @@ def rediger(appeler, consigne, pieces, exigences=None, reprise=True, calculs=Non
     def relever(notes):
         nonlocal exigences, calculs
         releve = (juge if methode == 'reflexion' else appeler)(*_avec(invite_releve(consigne, pieces, notes), surs), SCHEMA_RELEVE)
-        exigences = [x for x in lire_exigences(releve) if not K.nie(x['point'], surs)]      # un point attendu ne refuse pas une somme calculée
+        exigences = [x for x in lire_exigences(releve) if not K.nie(x['point'], surs) and not R.delai_a_taire(x['point'], consigne)]      # un point attendu ne refuse pas une somme calculée
         if len(_objet(releve).get('exigences') or []) > MAX_EXIGENCES:
             ecartes.append('exigences')
         if calculs is None:

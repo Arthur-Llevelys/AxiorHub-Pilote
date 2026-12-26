@@ -148,7 +148,7 @@ class Compagnons(unittest.TestCase):
             self.assertFalse(K.renverse(passage, autre, ()), autre)
         for passage, autre in (('TOTAL : 7 320,00 €', 'Le total est de 6 320,00 €, l’acompte de 1 000 € ayant été reçu.'), ('Le total est de 6 200,00 €.', 'Il manque les indemnités forfaitaires, 120,00 €.')):
             self.assertFalse(K.renverse(passage, autre, surs), autre)
-        self.assertEqual([True, True, False], [K.nie(x, surs) for x in ('Ne pas réclamer l’indemnité forfaitaire de 40 € par facture', 'Mention de l’absence d’indemnité forfaitaire de recouvrement', 'Montant des indemnités forfaitaires : 120,00 €')])
+        self.assertEqual([True, True, False], [K.nie(x, surs) for x in ('Préciser que l’indemnité forfaitaire est exclue car le redressement interdit le paiement', 'Mention de l’absence d’indemnité forfaitaire de recouvrement', 'Montant des indemnités forfaitaires : 120,00 €')])
 
     def test_abandon_la_somme_calculee_est_redemandee(self):
         lettre = 'Déclaration de créance. Total : 6 200,00 €. En conséquence, l’indemnité forfaitaire pour frais de recouvrement prévue par l’article D. 441-5 n’est pas réclamée.'

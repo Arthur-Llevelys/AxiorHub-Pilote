@@ -311,12 +311,12 @@ def _installer_correctifs():
                 return reponse_moteur(method, path, data)
             return o['http_json'](self, method, path, data)
 
-        def http_request(self, method, url, data=None, headers=None, limit=12_000_000):
+        def http_request(self, method, url, data=None, headers=None, limit=12_000_000, ligne=None):
             if _garde_active():
                 with _VERROU:
                     _ETAT['refus'] += 1
                 raise Stop(HORS_LIGNE)
-            return o['http_request'](self, method, url, data, headers, limit)
+            return o['http_request'](self, method, url, data, headers, limit, ligne=ligne)      # 5.6.134 : réponse lue au fil de l'écriture
         common.HTTP.json, common.HTTP.request = http_json, http_request
 
         # Messagerie : boîte locale pour la configuration de démo, refus de toute autre en démo, inchangée sinon.
