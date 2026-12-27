@@ -35,7 +35,10 @@ class LettreEtNote(unittest.TestCase):
     def test_note_seule_reperee(self):
         self.assertTrue(R.lettre_absente(self.NOTE, self.CONSIGNE))
         self.assertIn(('lettre_absente', '', ''), R.relire(self.NOTE, (), self.CONSIGNE))
-        for texte, consigne in ((self.LETTRE, self.CONSIGNE), (self.LETTRE + '\n\n' + self.NOTE, self.CONSIGNE), (self.NOTE, 'Rédige une note sur le litige.'), ('', self.CONSIGNE)):
+        for texte, consigne in ((self.LETTRE, self.CONSIGNE), (self.LETTRE + '\n\n' + self.NOTE, self.CONSIGNE), (self.NOTE, 'Rédige une note sur le litige.'), ('', self.CONSIGNE),
+                                ('## Mise en demeure\n\nIl reste dû 1 300 €.', 'Rédige la mise en demeure à envoyer au locataire'),
+                                (self.NOTE + '\n\n**Protocole**\n\nLes parties conviennent.', 'Rédige le protocole à partir des lettres échangées. Signale-moi à part les risques.'),
+                                (self.NOTE + '\n\nLes parties conviennent.\n\nFait à Lyon, le 5 mai 2026.', self.CONSIGNE)):
             self.assertFalse(R.lettre_absente(texte, consigne))
 
     def test_note_demandee_ne_passe_pas_pour_un_oubli(self):

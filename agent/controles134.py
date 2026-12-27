@@ -202,13 +202,14 @@ def lettre(consigne):
 
 
 # une lettre commence par une adresse ou finit par une formule ; sans l'une ni l'autre, seule la note au cabinet a été écrite
-_FORMULE = re.compile(r"^[\W_]*(?:(?:mon |ma |mes )?ch[eè]re?s?\b|ma[iî]tres?\b|madame|monsieur|mesdames|messieurs|docteur|bonjour|dear|sehr geehrte)|\bsalutations\b|\bveuillez (?:agr[ée]er|croire|recevoir)"
+_FORMULE = re.compile(r"^[\W_]*(?:(?:mon |ma |mes )?ch[eè]re?s?\b|ma[iî]tres?\b|madame|monsieur|mesdames|messieurs|docteur|bonjour|dear|sehr geehrte|fait (?:à|en)\b)|\bsalutations\b|\bveuillez (?:agr[ée]er|croire|recevoir)"
                       r"|\bje vous prie d[’'](?:agr[ée]er|accepter)|\bje vous prie de (?:croire|recevoir)|\bcordialement\b|\bbien à vous\b|\bconfraternel|\bd[ée]vou[ée]", re.I | re.M)
 
 
 def lettre_absente(texte, consigne):
-    """Vrai si l'avocat a demandé une lettre et que le texte rendu n'en contient aucune."""
-    return bool(str(texte or '').strip()) and lettre(consigne) and not _FORMULE.search(_nu(texte))
+    """Vrai si l'avocat a demandé une lettre et que le texte rendu ne contient que la note au cabinet. Sans note, un courrier sans formule reste un courrier."""
+    nu = _nu(texte)
+    return lettre(consigne) and not re.search(r'\bprotocole|\btransaction|d[ée]claration de cr[ée]ance', str(consigne), re.I) and not _FORMULE.search(nu) and any(V._A_PART.match(x.strip().lstrip('# ')) for x in nu.split('\n') if len(x) <= 140)      # noqa: SLF001
 
 
 def delai_a_taire(point, consigne):
