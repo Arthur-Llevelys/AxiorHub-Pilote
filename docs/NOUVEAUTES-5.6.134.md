@@ -20,8 +20,10 @@ d'absence et les publications que vous avez validées.
 - **Une lecture à la place de l'autre partie** : ce qu'elle pourra répondre, et les phrases de votre écrit qui l'aident. Pour vous seul.
 - **Ce que le client confie ne part plus.** Une phrase qui offre à l'autre partie la somme que le client vous a demandé de taire est retirée du projet et vous est montrée.
 - **Le secret entre avocats est repéré.** Une lettre d'un confrère sans la mention « officielle » n'est plus visée comme pièce, et toute phrase qui la rapporte est signalée.
-- **Une lettre quand il faut saisir le juge** : si un délai court encore, le projet dit qu'une lettre ne l'arrête pas. Le délai d'un mois du commandement, en bail commercial, est ajouté.
+- **Une lettre quand il faut saisir le juge** : si un délai court encore, le projet dit qu'une lettre ne l'arrête pas. Le délai d'un mois du commandement, en bail commercial, est ajouté,
+  et celui de l'opposition à une injonction de payer est trouvé même quand l'acte de signification ne parle que de « l'ordonnance ».
 - **Un compte négatif n'est plus dit « confirmé ».** AxiorHub annonce qu'une facture manque ou qu'un paiement est en trop.
+- **Plusieurs factures dans un même fichier sont lues une par une.** Avant, AxiorHub n'en comptait qu'une, avec le numéro de la première et le total de la dernière. Chaque facture garde maintenant son numéro, sa date, son total et son échéance. Si la séparation n'est pas sûre, AxiorHub vous demande de vérifier les montants.
 - **Moins de fausses alertes.** Un total juste, fait avec les montants de vos pièces, n'est plus signalé. Une date calculée est montrée avec son calcul : « 5 juin 2026 + 5 ans ».
 
 ## Les discussions avec l'IA
@@ -147,19 +149,6 @@ sa base ; il change seulement s’il le décide, après une copie de sécurité,
 **Relisez tout avant d'envoyer, même ce qu'AxiorHub ne signale pas.** Vérifiez d'abord les délais, les totaux, les confidences du client et la règle de droit appliquée :
 ce sont les erreurs graves relevées. Trois réponses sur 80 reprenaient une confidence du client dans un écrit destiné à un tiers.
 
-**Muse Glimmer 1.5 30B a ensuite été comparée à Gemma 4 26B** sur 20 de ces dossiers, choisis avant toute lecture. Les 40 réponses ont été notées ensemble, une seule fois, sans savoir qui avait écrit.
-
-| | Gemma 4 26B | Muse Glimmer 1.5 30B |
-|---|---|---|
-| Note moyenne | 78 sur 100 | 87 sur 100 |
-| Meilleure réponse | 3 dossiers | 14 dossiers (3 égalités) |
-| Réponses avec une erreur grave non signalée | 4 sur 20 | 1 sur 20 |
-| Références inventées, textes coupés | 0 | 0 |
-| Temps par réponse | environ 2 minutes | environ 20 minutes, et jusqu'à une heure |
-
-Muse n'est donc pas sans erreur : elle a une fois donné une date de prescription fausse de plusieurs années. Ces 20 dossiers portent sur des questions isolées, pas sur un dossier conduit de A à Z.
-Les deux IA tournaient sur des machines différentes : les temps ne comparent pas les IA seules. Aucun avocat n'a relu ces notes.
-
 **Les contrôles ajoutés ensuite ont été jugés une seule fois sur 40 autres dossiers fictifs neufs**, avec la même IA, sans savoir quelle version avait écrit :
 
 | Gemma 4 26B, 40 dossiers réservés | Avant ces contrôles | Avec ces contrôles |
@@ -176,6 +165,19 @@ contradicteur n'entraient pas dans cette mesure. Elle a fait découvrir trois d�
 - quand vous demandiez une lettre et une note à part, la lettre pouvait manquer sans avertissement ; elle est maintenant demandée une seconde fois, et son absence est signalée ;
 - une correction automatique pouvait remplacer une addition juste par une fausse, ou une date par « information manquante » ; le texte reste, et l'écart vous est montré ;
 - deux lectures qui étaient d'accord s'affichaient comme différentes.
+
+**Muse Glimmer 1.5 30B a ensuite été comparée à Gemma 4 26B** sur 20 des 80 premiers dossiers, choisis avant toute lecture. Les 40 réponses ont été notées ensemble, une seule fois, sans savoir qui avait écrit.
+
+| | Gemma 4 26B | Muse Glimmer 1.5 30B |
+|---|---|---|
+| Note moyenne | 78 sur 100 | 87 sur 100 |
+| Meilleure réponse | 3 dossiers | 14 dossiers (3 égalités) |
+| Réponses avec une erreur grave non signalée | 4 sur 20 | 1 sur 20 |
+| Références inventées, textes coupés | 0 | 0 |
+| Temps par réponse | environ 2 minutes | environ 20 minutes, et jusqu'à une heure |
+
+Muse n'est donc pas sans erreur : elle a une fois donné une date de prescription fausse de plusieurs années. Ces 20 dossiers portent sur des questions isolées, pas sur un dossier conduit de A à Z.
+Les deux IA tournaient sur des machines différentes : les temps ne comparent pas les IA seules. Aucun avocat n'a relu ces notes.
 
 **La conduite de A à Z a aussi été jugée une seule fois, sur six dossiers fictifs complets** : deux impayés, une procédure de licenciement, une prestation informatique, un dépôt de garantie, une
 assemblée de copropriété. Même IA, textes de loi fournis, arrêt au premier acte.
@@ -199,6 +201,20 @@ dossiers neufs :
 - l'objectif écrit par le client et le débiteur nommé par les factures vous sont proposés ;
 - les points que les contrôles contestent s'affichent en tête de l'analyse, au lieu d'être mêlés aux vérifications ;
 - l'acte suit l'option conseillée, laisse de côté les sommes à écarter et ne vise plus la lettre confidentielle du client.
+
+**Ces corrections ont ensuite été jugées une seule fois, sur six autres dossiers fictifs complets**, avec la même IA et sans savoir quelle version avait écrit :
+
+| Gemma 4 26B, six nouveaux dossiers | Avant ces corrections | Avec ces corrections |
+|---|---:|---:|
+| Points attendus dans l'analyse | 40,5 sur 72 | 45,5 sur 72 |
+| Points attendus dans l'acte | 23,5 sur 38 | 21 sur 38 |
+| Erreurs graves | 16, dont 6 signalées | 16, dont 4 signalées |
+| Actes utilisables tels quels | 0 | 0 |
+| Actes à corriger légèrement, à refaire | 2 et 4 | 2 et 4 |
+
+**L'acte n'a pas progressé** : l'IA écrit souvent une lettre là où il faut saisir le juge, se trompe de solde ou reprend une confidence. L'un des six dossiers restait d'abord bloqué dans les deux versions après
+une correction de son type ; le défaut est corrigé, et ce dossier a été refait avant d'être noté. Les nouveaux avertissements sur les confidences, le secret entre avocats et les lettres sans effet sur un délai
+ont été ajoutés après ce jugement : leur effet n'est pas mesuré.
 
 ## Ce qui n'est pas dans cette version
 

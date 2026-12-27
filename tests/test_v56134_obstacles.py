@@ -35,6 +35,18 @@ class Lecture(unittest.TestCase):
         self.assertEqual(X.montants_du_texte('Lettre du 2 juin 2026. Acompte de 6 696,00 € déjà déduit.', 'Lettre.pdf'), [])
         self.assertEqual([m['centimes'] for m in X.montants_du_texte('Relevé de compte.\n12 novembre 2026 virement reçu de BETA : 1 000,00 €', 'Relevé.pdf')], [100000])
 
+    def test_plusieurs_factures_dans_un_fichier(self):
+        une = 'FACTURE\nFacture n° K-%d du %s. Client : BETA.\nTotal HT : 100,00 €\nTotal TTC : %s €\nÉchéance : %s.\n'
+        deux = une % (12, '4 mai 2026', '1 200,00', '3 juin 2026') + '\n' + une % (15, '9 mai 2026', '750,00', '20 juin 2026')
+        self.assertEqual([(m['sorte'], m['centimes'], m['le'], m['reference'], m['source']) for m in X.montants_du_texte(deux, 'Factures K.pdf')],
+                         [('creance', 120000, '2026-05-04', 'K-12', 'Factures K.pdf'), ('creance', 75000, '2026-05-09', 'K-15', 'Factures K.pdf')])
+        self.assertEqual([X.exigible(x, le) for x, le in zip(X.factures_reunies(deux), ('2026-05-04', '2026-05-09'))], ['2026-06-03', '2026-06-20'])
+        avec_avoir = une % (12, '4 mai 2026', '1 200,00', '3 juin 2026') + 'AVOIR n° A-31 du 6 juin 2026\nFacture n° K-12\nTotal TTC : 200,00 €'
+        self.assertEqual([(m['sorte'], m['centimes'], m['reference']) for m in X.montants_du_texte(avec_avoir, 'Facture et avoir.pdf')], [('creance', 120000, 'K-12'), ('avoir', 20000, 'A-31')])
+        page = une % (12, '4 mai 2026', '1 200,00', '3 juin 2026') + 'Facture n° K-12, page 2\nTotal TTC : 1 200,00 €'
+        self.assertEqual((len(X.montants_du_texte(page, 'Facture K-12.pdf')), X.factures_melees(page), X.factures_melees(deux)), (1, False, False))
+        self.assertTrue(X.factures_melees('FACTURE n° K-12 du 4 mai 2026 Total TTC : 1 200,00 € FACTURE n° K-15 du 9 mai 2026 Total TTC : 750,00 €'))
+
     def test_exigibilite(self):
         self.assertEqual([X.exigible(*a) for a in (('Payable à trente jours, soit le 5 juin 2026.', '2026-05-06'), ('Payable à 30 jours.', '2026-08-31'), ('Total TTC : 12 €', '2026-05-06'))],
                          ['2026-06-05', '2026-09-30', '2026-05-06'])

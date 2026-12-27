@@ -65,7 +65,7 @@ def adverse_des_factures(pieces, client=''):
 _DELAIS = (
     ('copropriete', r'\bcopropri', r'proces[- ]verbal[^.]{0,60}(?:premiere presentation|notifi|remis|recu)', 2, 0, 'Contester l’assemblée générale devant le tribunal judiciaire',
      'deux mois à compter de la notification du procès-verbal, à peine de déchéance (art. 42 de la loi du 10 juillet 1965). Le jour de la première présentation de la lettre recommandée compte, pas son retrait : art. 64-1 du décret du 17 mars 1967. Une lettre au syndic n’arrête pas ce délai'),
-    ('injonction', r'', r'injonction de payer[^.]{0,80}signifi|signifi[^.]{0,80}injonction de payer', 1, 0, 'Former opposition à l’injonction de payer',
+    ('injonction', r'\binjonction de payer', r'injonction de payer[^.]{0,80}signifi|signifi[^.]{0,80}injonction de payer|\bsignifi[^.]{0,40}\bordonnance\b(?! de refere)', 1, 0, 'Former opposition à l’injonction de payer',
      'un mois à compter de la signification (art. 1416 du code de procédure civile ; départ différent si elle n’a pas été faite à personne)'),
     ('refere', r'', r'ordonnance de refere[^.]{0,80}signifi|signifi[^.]{0,80}ordonnance de refere', 0, 15, 'Faire appel de l’ordonnance de référé', 'quinze jours à compter de la signification (art. 490 du code de procédure civile)'),
     ('appel', r'', r'jugement[^.]{0,80}signifi|signifi[^.]{0,80}jugement', 1, 0, 'Faire appel du jugement', 'un mois à compter de la signification (art. 538 du code de procédure civile ; quinze jours en matière gracieuse et devant certains juges)'),

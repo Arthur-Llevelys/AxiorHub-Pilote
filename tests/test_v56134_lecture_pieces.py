@@ -68,6 +68,15 @@ class Reperes(unittest.TestCase):
                          ['Par lettre du 20 novembre 2026, le conseil adverse reconnaît la dette.'], 'même citée sans numéro de pièce')
         self.assertEqual((texte, vues), ('La dette est reconnue. Le contrat est signé (P1).', ['La dette est reconnue (P2).']))
 
+    def test_signification_qui_ne_dit_que_l_ordonnance(self):
+        requete = piece('P1.pdf', 'Requête en injonction de payer. ORDONNANCE n° 21-26-000999 du 2 octobre 2026.')
+        acte = piece('P2.pdf', 'SIGNIFICATION de l’ordonnance n° 21-26-000999, acte du lundi 9 novembre 2026.')
+        d = L.delais_courts([requete, acte], date(2026, 12, 1))
+        self.assertEqual([(x['cle'], x['depart'], x['le']) for x in d], [('injonction', '2026-11-09', '2026-12-09')])
+        self.assertEqual(L.delais_courts([acte], date(2026, 12, 1)), [], 'sans injonction de payer au dossier, l’ordonnance peut être d’un autre type')
+        refere = piece('P3.pdf', 'Signification de l’ordonnance de référé du 9 novembre 2026.')
+        self.assertEqual([x['cle'] for x in L.delais_courts([requete, refere], date(2026, 12, 1))], ['refere'])
+
     def test_commandement_du_bail_commercial(self):
         bail = piece('P1.pdf', 'Bail commercial avec clause résolutoire.')
         d = L.delais_courts([bail, piece('P2.pdf', 'Commandement de payer signifié le 1er décembre 2026.')], date(2026, 12, 10))
@@ -76,6 +85,8 @@ class Reperes(unittest.TestCase):
         lettre = 'Madame, je conteste ce commandement. À défaut, nous saisirons la juridiction compétente. Salutations.'
         self.assertIn('n’arrête pas le délai qui finit le 1er janvier 2027', X._lettre_sans_effet(d, lettre, date(2026, 12, 10))[0])
         self.assertEqual(X._lettre_sans_effet(d, 'ASSIGNATION devant le tribunal. PAR CES MOTIFS, suspendre la clause.', date(2026, 12, 10)), [])
+        self.assertEqual(X._lettre_sans_effet(d, 'À l’attention du greffe du tribunal judiciaire\nObjet : opposition à injonction de payer\nJe forme opposition.', date(2026, 12, 10)), [], 'lettre au greffe : elle forme l’opposition')
+        self.assertEqual(len(X._lettre_sans_effet(d, 'Institut fictif\nObjet : votre requête en injonction de payer\nMadame, nous ferons opposition à injonction de payer.', date(2026, 12, 10))), 1, 'lettre à l’adversaire')
         self.assertEqual(X._lettre_sans_effet(d, lettre, date(2027, 1, 5)), [], 'délai passé : l’avertissement ne sert plus')
 
     def test_somme_confiee_retiree_de_l_ecrit(self):

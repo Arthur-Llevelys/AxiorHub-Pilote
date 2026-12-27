@@ -158,9 +158,42 @@ REGLE_COLLECTIVE = ('Créance née avant le jugement : ni paiement, ni poursuite
                     'dans les deux mois de la publication au BODACC (art. L. 622-24 et R. 622-24).')
 
 
+def _reference(texte):
+    m = _REFERENCE.search(fold(texte))
+    return m.group(1).upper() if m else ''
+
+
+def factures_reunies(texte):
+    """Un même fichier contient souvent plusieurs factures ou avoirs à la suite : une part par facture, si chacune a son numéro et son total. Sinon, le texte entier."""
+    parts = []
+    for ligne in str(texte or '').split('\n'):
+        if not parts or re.match(r'\s*(?:facture|avoir)\b', fold(ligne)):
+            parts.append([])
+        parts[-1].append(ligne)
+    out = []
+    for part in ('\n'.join(x) for x in parts):
+        if out and (not _TOTAL.search(fold(out[-1])) or not _reference(out[-1]) or _reference(part) == _reference(out[-1])):
+            out[-1] += '\n' + part                      # titre seul, renvoi à une autre facture, page suivante de la même
+        else:
+            out.append(part)
+    while len(out) > 1 and not (_reference(out[-1]) and _TOTAL.search(fold(out[-1]))):
+        fin = out.pop()
+        out[-1] += '\n' + fin
+    return out
+
+
+def factures_melees(texte):
+    """Plusieurs numéros et plusieurs totaux, mais aucune séparation sûre : le compte ne peut pas être cru sans relecture."""
+    t = fold(str(texte or ''))
+    return bool(re.search(r'(?:^|\n)\s*(?:facture|avoir)\b', t[:600])) and any(len(set(_REFERENCE.findall(fold(x)))) > 1 and len(set(_TOTAL.findall(fold(x)))) > 1 for x in factures_reunies(texte))
+
+
 def montants_du_texte(texte, nom):
     """Montants proposés par une pièce : total d'une facture, avoir, paiement constaté. Jamais une somme annoncée ou demandée."""
     from .pieces56117 import dates_du_texte
+    parts = factures_reunies(texte)
+    if len(parts) > 1:                          # le nom du fichier ne dit pas laquelle est un avoir : chaque part le dit elle-même
+        return [{**m, 'source': nom} for x in parts for m in montants_du_texte(x, '')][:20]
     t = fold(str(texte or ''))
     dates = dates_du_texte(texte)
     le = dates[0] if dates else ''
@@ -237,12 +270,12 @@ def inventaire(c):
         d = dates_du_texte(p['texte'][:4000])
         lignes.append('%d. %s%s%s' % (n, p['nom'], ' — ' + _fr(d[0]) if d else '', '' if p['texte'] else ' — texte non lu'))
         montants += montants_du_texte(p['texte'], p['nom'])
-    vus, manque = trouvees(pieces), []
+    vus, manque = trouvees(pieces), ['%s : plusieurs factures semblent réunies dans ce fichier. Vérifiez chaque montant.' % p['nom'] for p in pieces if factures_melees(p['texte'])]
     if c.profil == 'impaye':
         lignes += ['', 'Pièces utiles à un impayé']
         for cle, libelle, _ in ATTENDUES:
             lignes.append('- %s : %s' % (libelle, ', '.join(vus.get(cle, [])[:4]) or 'non trouvée'))
-        manque = ['%s : non trouvée dans le dossier.' % libelle for cle, libelle, _ in ATTENDUES if cle in ('commande', 'facture', 'livraison') and cle not in vus]
+        manque += ['%s : non trouvée dans le dossier.' % libelle for cle, libelle, _ in ATTENDUES if cle in ('commande', 'facture', 'livraison') and cle not in vus]
     illisibles = [p['nom'] for p in pieces if not p['texte']]
     r = _rendu('Inventaire des pièces', lignes if pieces else ['Aucune pièce dans ce dossier.'],
                manque + (['Texte non lu : %s.' % ', '.join(illisibles[:8])] if illisibles else []), _sources(pieces))
@@ -273,7 +306,8 @@ def _factures(c):
     out = []
     for m in c.plan['compte']:
         if m['sorte'] == 'creance' and m.get('le') and not m['ecarte']:
-            terme = exigible(next((p['texte'] for p in c.pieces() if p['nom'] in m['sources']), ''), m['le'])
+            parts = factures_reunies(next((p['texte'] for p in c.pieces() if p['nom'] in m['sources']), ''))
+            terme = exigible(next((x for x in parts if re.sub(r'\W+', '', _reference(x)) == m['reference']), parts[0]), m['le'])
             out.append((m, terme, _plus_mois(terme, 60)))
     return out
 
@@ -649,12 +683,14 @@ def _ecarts_de_delai(delais, texte):
     return out
 
 
-_SAISINE = re.compile(r'\bpar ces motifs\b|\bplaise (?:au|a la|a)\b|\bassignation\b|\brequete\b|\bdeclaration (?:d.appel|de creance)|\bl.an deux mille|\bopposition a (?:l.)?injonction')
+_SAISINE = re.compile(r'\bplaise (?:au|a la|a)\b|\bl.an deux mille|^[\W_]*(?:projet d.\s?|acte d.\s?)?(?:assignation|requete|conclusions|declaration (?:d.appel|de creance|d.opposition)|opposition a )', re.M)
+_AU_GREFFE = re.compile(r'\b(?:greffe|greffier|greffiere)\b')
 
 
 def _lettre_sans_effet(delais, texte, jour):
     """[constat] : un délai pour saisir le juge court encore, et le projet n'est qu'une lettre."""
-    if _SAISINE.search(fold(texte)[:3000]) or re.search(r'\bpar ces motifs\b', fold(texte)):
+    tete = fold(texte)[:1500]      # une opposition se forme aussi par une lettre au greffe : l'adresse et l'objet le disent
+    if _SAISINE.search(tete) or re.search(r'\bpar ces motifs\b', fold(texte)) or _AU_GREFFE.search(tete[:250]):
         return []
     return ['Ce projet est une lettre : elle n’arrête pas le délai qui finit le %s (%s). Préparez aussi l’acte qui saisit le juge, ou faites payer avant cette date.' % (_fr(x['le']), x['titre'])
             for x in delais if x['le'] >= jour.isoformat()]

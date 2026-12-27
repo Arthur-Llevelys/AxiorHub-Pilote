@@ -1,8 +1,13 @@
 """5.6.134 (J134, § 6) : banc de 120 cas — corpus indépendant protégé, note sur 100, erreur grave éliminatoire."""
+import importlib.util
+import io
 import json
+import os
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 from agent import banc134 as B
 
@@ -52,6 +57,54 @@ class Banc(unittest.TestCase):
         for moitie, (nom, _, attendu) in B.FICHIERS.items():
             if (B.RACINE / nom).is_file():
                 self.assertEqual(len(B.charger(moitie, mesure_finale=True)), attendu)
+
+
+class MesureServeur(unittest.TestCase):
+    """Dossiers conduits avec l'IA d'un serveur du cabinet : reprise sans nouvel appel, clé jamais écrite, panne jamais notée comme un résultat."""
+    CORPS = {'model': 'muse-fictif', 'messages': [{'role': 'user', 'content': 'Bonjour'}]}
+
+    def setUp(self):
+        from faux_moteur56118 import FauxMoteur
+        s = importlib.util.spec_from_file_location('mesure_dossier134', Path(__file__).resolve().parents[1] / 'scripts' / 'mesure-dossier134.py')
+        self.m = importlib.util.module_from_spec(s)
+        s.loader.exec_module(self.m)
+        self.faux = FauxMoteur('unsloth', ('muse-fictif',), cle='cle-fictive')
+        self.addCleanup(self.faux.arreter)
+        self.cache = Path(self.enterContext(tempfile.TemporaryDirectory())) / 'cache'
+        self.enterContext(redirect_stdout(io.StringIO()))
+
+    def demander(self, cle, s=None):
+        s = s or self.m.Serveur(self.faux.url, 'muse-fictif', 56320, self.cache)
+        with patch.dict(os.environ, {'AXIORHUB_BANC_CLE': cle}):
+            return s, s.client(s.cfg).json('POST', '/v1/chat/completions', self.CORPS)
+
+    def test_reprise_et_cle_jamais_ecrite(self):
+        _, un = self.demander('cle-fictive')
+        _, deux = self.demander('cle-fictive')
+        self.assertEqual(un['choices'], deux['choices'])
+        self.assertEqual(len(self.faux.requetes_chat()), 1)
+        self.assertNotIn('cle-fictive', ''.join(f.read_text(encoding='utf-8') for f in self.cache.iterdir()))
+
+    def test_panne_et_cle_refusee(self):
+        from agent.common import Stop
+        s = self.m.Serveur(self.faux.url, 'muse-fictif', 56320, self.cache)
+        with self.assertRaises(Stop):
+            self.demander('fausse', s)
+        self.assertEqual((s.coupe, list(self.cache.iterdir())), ('http_401', []))
+        appels, attentes = iter([Stop('connexion_http_indisponible'), 'rendu']), []
+
+        def appel():
+            x = next(appels)
+            if isinstance(x, Stop):
+                raise x
+            return x
+        with patch.object(self.m.time, 'sleep', attentes.append):
+            self.assertEqual(s.insister(appel), 'rendu')
+        self.assertEqual(attentes, [20])
+
+    def test_adresse_publique_refusee(self):
+        with self.assertRaises(SystemExit):
+            self.m.Serveur('https://ia.exemple.test', 'muse-fictif', 56320, self.cache)
 
 
 if __name__ == '__main__':
