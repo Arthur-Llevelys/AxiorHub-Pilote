@@ -8,6 +8,7 @@ Il n'envoie rien, ne dépose rien, ne confirme rien et ne crée aucune donnée a
 - Ce qui manque est dit en clair, jamais comblé."""
 from contextlib import closing
 from datetime import date, timedelta
+from difflib import SequenceMatcher
 import re
 
 from . import az134 as A, lecture_pieces134 as L, verifs134 as V
@@ -480,7 +481,7 @@ def _rediger(c, question, combien=30, grille=False):
         r = rediger(c.desk, modele(c.desk), question, sources, index, c.dossier, {p['chemin']: n for n, p in enumerate(c.pieces(), 1)}, grille)      # les numéros de l'inventaire
     if not r or not str(r.get('answer') or '').strip():
         raise Stop('reponse_ia_vide')
-    return nommer_textes(str(r['answer']).strip(), r.get('droit134')), [r.get('statut134')] + list(r.get('limits') or []), {'contre': list(r.get('contradicteur134') or []), 'grille': list(r.get('grille134') or [])}, [{'chemin': x['path'], 'etag': lisibles[x['path']]} for x in sources]
+    return nommer_textes(str(r['answer']).strip(), r.get('droit134')), [r.get('statut134')] + [nommer_textes(x, r.get('droit134')) for x in r.get('limits') or []], {'contre': list(r.get('contradicteur134') or []), 'grille': list(r.get('grille134') or [])}, [{'chemin': x['path'], 'etag': lisibles[x['path']]} for x in sources]
 
 
 def analyse(c):
@@ -498,7 +499,9 @@ def analyse(c):
         question += '\n\nConsigne de l’avocat : ' + c.etape['consigne']
     texte, doute, plus, sources = _rediger(c, question, grille=True)
     lignes, n = [sans_numeros_internes(texte)], 8
-    contestes = [x for x in doute if x and re.match(_CONTESTE, x)]
+    contestes = _ecarts_de_delai(delais, texte) + _sans_redite([x for x in doute if x and re.match(_CONTESTE, x)], texte)
+    if c.profil == 'impaye' and not collective and A.solde(c.plan)['connu']:
+        contestes = _ecarts_de_compte(c, texte) + contestes
     if contestes:      # la bonne valeur restait au milieu des vérifications, et l'acte reprenait la mauvaise
         lignes[:0] = ['**À lire d’abord : %s par les contrôles (partie %d).**' % ('un point est contesté' if len(contestes) == 1 else '%d points sont contestés' % len(contestes), n), '']
         lignes += ['', '**%d. Points à trancher avant de valider**' % n, ''] + ['- ' + x for x in contestes]
@@ -529,6 +532,8 @@ def sommes_de_l_analyse(texte):
         elif _SOMMES.match(nu) and not re.match(r'[-*•–]\s', nu):
             dedans = True
         elif dedans and re.match(r'(?:[-*•–]|\d{1,2}[.)])\s+', nu) and not x.strip().startswith('**'):
+            if re.match(r'\W*(?:aucune somme|n[ée]ant|sans objet)', nu, re.I):      # « Aucune somme n'est réclamable » : rien à reprendre dans l'acte
+                continue
             ligne = re.sub(r'^(?:[-*•–]|\d{1,2}[.)])\s+', '', nu)
             out.append((re.split(r'\s*[(:]', ligne)[0].strip()[:120], ligne[:400]))
         elif dedans and nu:
@@ -608,6 +613,50 @@ def _ecrite(centimes, texte):
     return bool(re.search(r'(?<!\d)%s,%s' % (entier, cents), chiffres) or cents == '00' and re.search(r'(?<!\d)%s(?:€|euros|,00)' % entier, chiffres))
 
 
+def _ecarts_de_delai(delais, texte):
+    """[constat] : le texte retient, pour un délai calculé depuis les pièces, une date un peu plus tardive. L'avocat voit la plus proche."""
+    plat, out = fold(texte), []
+    for x in delais:
+        fin = date.fromisoformat(x['le'])
+        suivantes = [fin + timedelta(days=n) for n in range(1, 11)]
+        autres = [j for j in suivantes if fold(_fr(j.isoformat())) in plat or j.strftime('%d/%m/%Y') in plat]
+        if autres:
+            out.append('%s : AxiorHub retient par prudence le %s ; le texte écrit aussi le %s. Agissez avant la première de ces dates.' % (x['titre'], _fr(x['le']), _fr(autres[0].isoformat())))
+    return out
+
+
+def _sans_redite(points, texte):
+    """Les points à trancher, une fois chacun. Une correction proposée qui n'apporte ni date ni somme nouvelle répète l'analyse : elle reste dans les vérifications."""
+    out, vus, lectures = [], set(), []
+    connus = set(re.findall(r'\d+(?:[.,]\d+)?', texte))
+    for x in points:
+        phrase, _, autre = x.partition(' » ; ')
+        cle = re.sub(r'[^a-z0-9]', '', fold(phrase.partition('«')[2]))[:80]
+        lecture = re.sub(r'[^a-z0-9]', '', fold(autre.partition(':')[2]))
+        if x.startswith('Correction') and (cle in vus or cle and lecture.startswith(cle[:60]) and not set(re.findall(r'\d+(?:[.,]\d+)?', autre)) - connus):
+            continue
+        if lecture and any(SequenceMatcher(None, lecture, y).ratio() > 0.85 for y in lectures):
+            continue
+        out.append(x)
+        vus.add(cle)
+        lectures.append(lecture)
+    return out
+
+
+def _ecarts_de_compte(c, texte):
+    """[constat] : ce que le programme calcule depuis les factures confirmées et que le texte ne dit pas."""
+    jour, vues, du = c.jour.isoformat(), [x for x in _factures(c) if x[0]['confirme']], A.solde(c.plan)['solde']
+    futures, echues = [x for x in vues if x[1] >= jour], sum(1 for x in vues if x[1] < jour)
+    out = []
+    if futures:
+        du = max(0, du - sum(m['centimes'] for m, _, _ in futures))
+    if not _ecrite(du, texte):
+        out.append('%s (%s) ne figure pas dans le texte.' % ('La somme échue au %s' % _fr(jour) if futures else 'Le solde confirmé', A.euros(du)))
+    if echues and re.search(r'indemnite forfaitaire', fold(texte)) and not _ecrite(4000 * echues, texte):
+        out.append('Indemnité forfaitaire : 40,00 € par facture en retard, soit %s pour %d facture(s) échue(s). Le texte dit autre chose.' % (A.euros(4000 * echues), echues))
+    return out + ['La facture du %s n’est exigible que le %s : elle ne peut pas encore être réclamée comme échue.' % (_fr(m['le']), _fr(x)) for m, x, _ in futures]
+
+
 def projet(c):
     texte, doute, plus, sources = _rediger(c, _consigne(c))
     texte, marques = sans_marques(texte)
@@ -621,16 +670,12 @@ def projet(c):
     if c.etape['branche'] in ('amiable', 'procedure') and procedure_collective(c.pieces()):
         doute.insert(0, 'Le débiteur paraît en procédure collective : ce projet n’est utile que contre une caution ou pour une créance née après le jugement.')
     if c.profil == 'impaye' and c.etape['branche'] in ('amiable', 'procedure', 'declaration') and s['connu']:
-        du, futures = s['solde'], [x for x in _factures(c) if x[0]['confirme'] and x[1] >= c.jour.isoformat()] if c.etape['branche'] != 'declaration' else []
-        if futures:
-            du = max(0, du - sum(m['centimes'] for m, _, _ in futures))
-            doute[:0] = ['La facture du %s n’est exigible que le %s : elle ne peut pas encore être réclamée comme échue.' % (_fr(m['le']), _fr(x)) for m, x, _ in futures]
-        if not _ecrite(du, texte):
-            doute.insert(0, '%s (%s) ne figure pas dans le texte.' % ('La somme échue' if futures else 'Le solde confirmé', A.euros(du)))
-        echues = sum(1 for m, x, _ in _factures(c) if m['confirme'] and x < c.jour.isoformat())
-        if c.etape['branche'] != 'declaration' and echues and re.search(r'indemnite forfaitaire', fold(texte)) and not _ecrite(4000 * echues, texte):
-            doute.insert(0, 'Indemnité forfaitaire : 40,00 € par facture en retard, soit %s pour %d facture(s) échue(s). Le texte dit autre chose.' % (A.euros(4000 * echues), echues))
+        if c.etape['branche'] != 'declaration':
+            doute[:0] = _ecarts_de_compte(c, texte)
+        elif not _ecrite(s['solde'], texte):
+            doute.insert(0, 'Le solde confirmé (%s) ne figure pas dans le texte.' % A.euros(s['solde']))
     if c.profil == 'contentieux' and c.etape['branche'] != 'justificatif' and _analyse_validee(c):
+        doute[:0] = _ecarts_de_delai(L.delais_courts(c.pieces(), c.jour), texte)
         doute[:0] = ['Somme de l’analyse absente du projet : %s' % x for x in sommes_absentes(sommes_de_l_analyse(_analyse_validee(c)['texte']), texte)]
     rappel = ['Avant l’envoi, consigne du client : « %s » (%s)' % x for x in consignes(c.pieces())] if c.etape['branche'] != 'justificatif' else []
     return _rendu(c.etape['titre'], [texte], doute + rappel + plus['contre'] + _doutes(c.plan), sources)

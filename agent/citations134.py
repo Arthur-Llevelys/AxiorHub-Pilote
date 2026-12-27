@@ -29,6 +29,7 @@ def _phrases(texte):
 
 _INTERNE = re.compile(r'art::D\d{1,2}')
 _NOTRE_NUMERO = re.compile(r'\s*[,;(]\s*(?:D\d{1,2}\b[\s,;)]*)*$')
+_SUSPENDU = re.compile(r"\s+(?:du|des?|de la|de l['’]|d['’])\s*$", re.I)      # « article 64-1 du » : le texte s'arrêtait avant le nom du décret
 
 
 _PROCEDURE = re.compile(r"jugement d.ouverture|\bouvert\w* par|signifi|notifi|injonction de payer|redressement|liquidation|sauvegarde|proc[ée]dure collective", re.I)
@@ -138,7 +139,7 @@ def controler(texte, lus, appeler, systeme, objet, fondee, deja=(), pieces=()):
             continue
         trouves = [(r, lu(r, lus)) for r in c['references']]
         manque = [_NOTRE_NUMERO.sub('', r['brut']) for r, d in trouves if not d]
-        ligne = {'phrase': c['phrase'], 'reference': ', '.join(dict.fromkeys(manque or [_NOTRE_NUMERO.sub('', r['brut']) for r in c['references']])), 'etat': 'non_lue' if manque else 'a_verifier', 'extrait': '', 'correction': ''}
+        ligne = {'phrase': c['phrase'], 'reference': ', '.join(dict.fromkeys(manque or [_SUSPENDU.sub('', _NOTRE_NUMERO.sub('', r['brut'])) for r in c['references']])), 'etat': 'non_lue' if manque else 'a_verifier', 'extrait': '', 'correction': ''}
         out.append(ligne)
         textes = list({d['id']: d for _, d in trouves if d}.values())
         if not manque and sum(len(d['texte']) for d in textes) <= TAILLE_TEXTE and len(suivis) < MAX_PHRASES:
@@ -191,17 +192,27 @@ def nommer_textes(texte, droit):
     """« D3 » devient « art. L. 1234-1 » là où la ligne ne nomme pas déjà cet article : le rédacteur de l'acte ne voit pas nos repères, et sans la règle il en invente une."""
     noms = {}
     for d in droit or ():
-        m = re.search(r'\b([LRDA])\.?\s?(\d+(?:-\d+)*)', str(d.get('reference') or d.get('title') or d.get('titre') or ''))
+        titre = str(d.get('reference') or d.get('title') or d.get('titre') or '')
+        m = re.search(r'\b([LRDA])\.?\s?(\d+(?:-\d+)*)', titre)
+        nu = None if m else re.search(r'\bart(?:icle|\.)\s*(\d+(?:-\d+)*)', titre, re.I)
         if m:
-            noms[d['id']] = (m[1], m[2])
+            noms[d['id']] = ('%s. %s' % (m[1], m[2]), r'\b%s\.?\s?%s(?![\d-])' % (m[1], re.escape(m[2])), '')
+        elif nu:                         # « article 48 » ne dit rien sans son code
+            s = re.search(r'\b(?:(code)\b[^,;()]*|(loi)\b[^,;()]*|(d[ée]cret)\b[^,;()]*)', titre, re.I)
+            source = '' if not s else ' %s %s' % ('de la' if s[2] else 'du', s[0].strip()[0].lower() + s[0].strip()[1:])
+            noms[d['id']] = (nu[1], r'\bart(?:icles?|s?\.)\s*%s(?![\d-])' % re.escape(nu[1]), source)
 
     def ligne(x):
         def nom(m):
-            a = noms.get(m[1])
+            a = noms.get(m[3])
             if not a:
                 return m[0]
-            return '' if re.search(r'\b%s\.?\s?%s(?![\d-])' % (a[0], re.escape(a[1])), x) else m[0].replace(m[1], 'art. %s. %s' % a)
-        return re.sub(r'\s*\(\s*[/,;]?\s*\)', '', re.sub(r'(?:/|\b)(D\d{1,2})\b(?![-.]?\d)', lambda m: (', ' if m[0][0] == '/' and nom(m) else '') + nom(m).lstrip('/'), x))
+            deja, coupe = re.search(a[1], x, re.I), ', ' if m[1] else ''
+            if deja and not m[2]:
+                return m[4] or ''
+            return coupe + (m[2] or 'art. ') + a[0] + ('' if m[4] or deja else a[2]) + (m[4] or '')
+        x = re.sub(r'(/|\b)((?:[Aa]rt(?:icles?|s?\.)\s*)?)(D\d{1,2})\b(?![-.]?\d)(\s+(?:du\s+|de la\s+)?(?:[Cc]ode|[Ll]oi|[Dd][ée]cret)\b)?', nom, x)
+        return re.sub(r'\s*[,;/]\s*(?=\))', '', re.sub(r'\s*\(\s*[/,;]?\s*\)', '', x))
     return '\n'.join(ligne(x) for x in str(texte or '').split('\n')) if noms else str(texte or '')
 
 

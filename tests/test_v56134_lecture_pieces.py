@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 
 from agent import lecture_pieces134 as L, producteurs134 as X
-from agent.citations134 import sans_numeros_internes
+from agent.citations134 import nommer_textes, sans_numeros_internes
 from agent.controles134 import pour_un_tiers
 
 
@@ -69,6 +69,13 @@ class Ecrit(unittest.TestCase):
         self.assertEqual(dire('L’article 1223 du code civil (P2) permet…'), 'L’article 1223 du code civil permet…')
         self.assertEqual(dire('L’article 6 du contrat (P1) prévoit…'), 'L’article 6 du contrat (pièce n° 1) prévoit…')
 
+    def test_article_sans_lettre_nomme_avec_son_code(self):
+        droit = [{'id': 'D5', 'reference': 'Code de procédure civile, article 48'}, {'id': 'D6', 'reference': 'Loi n° 89-462 du 6 juillet 1989, article 22 (extrait)'}, {'id': 'D7', 'reference': 'Code du travail, article L1232-2'}]
+        for avant, apres in (('Clause valable (P1, Art. D5 Code de procédure civile).', 'Clause valable (P1, Art. 48 Code de procédure civile).'), ('Clause valable (D5).', 'Clause valable (art. 48 du code de procédure civile).'),
+                             ('Restitution (P1/D6).', 'Restitution (P1, art. 22 de la loi n° 89-462 du 6 juillet 1989).'), ('Selon l’article 48 (D5), oui.', 'Selon l’article 48, oui.'),
+                             ('Convocation (Article L1232-2 du Code du travail, D7).', 'Convocation (Article L1232-2 du Code du travail).'), ('Rien (D9).', 'Rien (D9).')):
+            self.assertEqual(nommer_textes(avant, droit), apres)
+
     def test_decision_que_le_client_n_a_pas_prise(self):
         phrase = 'À défaut, notre client nous a donné instruction d’engager toute procédure judiciaire.'
         self.assertEqual(L.decisions_annoncees('Payez.\n' + phrase, self.PIECES[:2]), [phrase])
@@ -128,6 +135,34 @@ class Montants(unittest.TestCase):
         t = X._montants(self.contexte('2026-12-18'), True)
         self.assertIn('Facture du 30 novembre 2026 : exigible le 14 janvier 2027.', t)
         self.assertNotRegex(t, 'Indemnité|pas encore due|Somme échue')
+
+    def test_ecarts_de_compte(self):
+        faux = X._ecarts_de_compte(self.contexte('2026-12-18'), 'Total : 3 528,00 €. Indemnité forfaitaire : 40,00 €.')
+        self.assertEqual(len(faux), 3, faux)
+        self.assertIn('somme échue au 18 décembre 2026', faux[0])
+        juste = X._ecarts_de_compte(self.contexte('2026-12-18'), 'Total : 2 352,00 €. Indemnité forfaitaire : 80,00 €.')
+        self.assertEqual([x[:36] for x in juste], ['La facture du 30 novembre 2026 n’est'])
+
+    def test_ecart_de_delai(self):
+        delais = [{'le': '2027-01-19', 'titre': 'Contester l’assemblée générale'}]
+        self.assertIn('19 janvier 2027 ; le texte écrit aussi le 20 janvier 2027', X._ecarts_de_delai(delais, 'L’action expire le 20 janvier 2027.')[0])
+        self.assertEqual(len(X._ecarts_de_delai(delais, 'Date de fin : 20/01/2027.')), 1)
+        self.assertEqual(X._ecarts_de_delai(delais, 'Avant le 19 janvier 2027. Audience le 12 mars 2027.'), [])
+
+    def test_points_sans_redite(self):
+        texte = 'Agir avant le 20 janvier 2027. Majoration : 74,00 €.'
+        lecture = 'Deux lectures différentes, à trancher : « Majoration : %s » ; autre lecture : Le montant des pénalités %s est de 222 €.'
+        points = [lecture % ('74,00 €', 'de retard'), lecture % ('650,00 €', 'du retard'),
+                  'Correction non posée, elle abîmait un point jugé juste : « Agir avant le 20 janvier 2027 » ; proposée : Agir avant le 20 janvier 2027, sans faute.',
+                  'Correction non posée, elle abîmait un point jugé juste : « Agir avant le 20 janvier 2027 » ; proposée : Agir avant le 20 janvier 2027, soit 62 jours.']
+        self.assertEqual(X._sans_redite(points, texte), [points[0], points[3]])
+
+    def test_aucune_somme_n_est_pas_une_somme(self):
+        self.assertEqual(X.sommes_de_l_analyse('**Sommes réclamables :**\n* *Aucune somme n’est réclamable.*\n* Principal : 100,00 €'), [('Principal', 'Principal : 100,00 €')])
+
+    def test_reference_sans_mot_suspendu(self):
+        from agent.citations134 import _SUSPENDU
+        self.assertEqual([_SUSPENDU.sub('', x) for x in ('article 64-1 du', 'article 25-1 de la', 'article 1223 du Code civil')], ['article 64-1', 'article 25-1', 'article 1223 du Code civil'])
 
     def test_somme_ecrite(self):
         self.assertTrue(X._ecrite(235200, 'Soit 2\u202f352,00 € à payer') and X._ecrite(235200, 'Soit 2 352 €') and not X._ecrite(235200, 'Soit 12 352,00 €'))
