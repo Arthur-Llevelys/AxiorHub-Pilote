@@ -390,6 +390,118 @@ def p134e_ecriture(banc, s):
     s.propre('Réponse au fil de l’écriture')
 
 
+PREMIER_PLAN = """(zone) => { const c = document.querySelector(zone), r = c.querySelector('.h109-riche'), q = r.getBoundingClientRect(), vus = n => n.checkVisibility() && n.getClientRects().length;
+  return {taille: getComputedStyle(r).fontSize, tailles: [...new Set([...r.querySelectorAll('p, li, td, th, strong, h4, h5, h6')].map(n => getComputedStyle(n).fontSize))],
+    brut: r.textContent.includes('**') || r.textContent.includes('|--'), haut: q.top,
+    avant: [...c.querySelectorAll('button, select, input, textarea, a, summary')].filter(n => vus(n) && n.getBoundingClientRect().bottom <= q.top).map(n => n.textContent.trim().slice(0, 40) || n.name)}; }"""
+
+
+TEXTE134 = ('**Deux courriels attendent une réponse.**\n\n## À traiter d’abord\n\n1. **Me PERVENCHE** : projet de protocole, réponse demandée pour le 29 décembre.\n'
+            '2. **Greffe fictif** : pièce manquante.\n\n| Courriel | Reçu le |\n|---|---|\n| Protocole | 22 décembre |\n| Pièce manquante | 23 décembre |\n\nRien d’autre n’appelle de réponse.')
+
+
+def _poser134(banc, s, question, attente):
+    """Demande envoyée depuis le volet, jusqu'à sa mise en file : (mission, travail)."""
+    from parcours_delai import facteur
+    p = s.page
+    s.aller('/aujourdhui')
+    if p.locator('#ws-ai-dock').is_hidden():
+        p.click('#ws-ai-launcher')
+    p.wait_for_selector('#ws-ai-dock:not([hidden]) #ws-ai-question', timeout=attente)
+    p.fill('#ws-ai-question', question)
+    p.click('#ws-ai-send')
+    p.wait_for_selector('#ws-ai-current .mission567-card[data-mission-id]', timeout=attente)
+    for _ in range(int(60 * facteur())):
+        with banc.desk() as d:
+            r = d.db.execute("SELECT id,job_id FROM missions_v567 WHERE job_id IS NOT NULL ORDER BY created DESC LIMIT 1").fetchone()
+            if r and d.db.execute("SELECT 1 FROM jobs WHERE id=? AND status='pending'", (r[1],)).fetchone():
+                return r[0], r[1]
+        p.wait_for_timeout(250)
+    verifier(False, 'P134l : demande jamais mise en file')
+
+
+def _reponse134(banc):
+    import json
+    banc.modele.reponse = lambda corps: json.dumps({'answer': TEXTE134, 'source_ids': [], 'limits': [], 'proposed_actions': []}, ensure_ascii=False)
+
+
+def p134l_lecture(banc, s):
+    """La réponse au premier plan : mise en forme, une seule taille de texte, un geste au plus avant elle (volet, page Missions, page Assistant)."""
+    from parcours_delai import facteur
+    p, sortie, attente = s.page, Path(banc.sortie), int(20000 * facteur())
+    _reponse134(banc)
+
+    def lire(zone, ou, permis):
+        v = p.evaluate(PREMIER_PLAN, zone)
+        verifier(not v['brut'], 'P134l : marques brutes dans la réponse (%s)' % ou)
+        verifier(v['taille'] == '16px' and v['tailles'] == ['16px'], 'P134l : tailles de texte (%s) : %s' % (ou, v))
+        verifier(len(v['avant']) <= permis, 'P134l : trop de commandes avant la réponse (%s) : %s' % (ou, v['avant']))
+    p.set_viewport_size({'width': 1280, 'height': 900})
+    s.connecter()
+    mission, travail = _poser134(banc, s, 'Quels points du dossier appellent une réponse ?', attente)
+    verifier(banc.travailler() >= 1, 'P134l : aucun travail exécuté')
+    p.wait_for_selector('#ws-ai-current .mission115-reponse table', timeout=attente)
+    s.capture(sortie / 'P134l-volet.png')
+    lire('#ws-ai-current .mission567-card', 'volet', 1)
+    s.aller('/missions#mission-' + mission)
+    p.wait_for_selector('#mission115-detail .mission115-reponse table', timeout=attente)
+    s.capture(sortie / 'P134l-missions.png')
+    lire('#mission115-detail .mission567-card', 'Missions', 1)
+    verifier(p.locator('#mission115-detail .mission567-card > .v122-details').count() == 1, 'P134l : pas de pli unique dans Missions')
+    with banc.desk() as d:
+        fil = d.db.execute('SELECT thread_id FROM assistant_messages WHERE job_id=? LIMIT 1', (travail,)).fetchone()[0]
+    s.aller('/assistant?vue=historique&thread=' + fil)
+    p.wait_for_selector('.h109-detail .h109-riche table', timeout=attente)
+    s.capture(sortie / 'P134l-assistant.png')
+    lire('.h109-detail', 'Assistant', 2)
+    p.click('.h134-options > summary')
+    p.wait_for_selector('.h134-options .h109-barre button:has-text("Renommer")', timeout=attente)
+    verifier(p.locator('.h134-options a:has-text("Exporter en PDF")').is_visible(), 'P134l : export absent des options')
+    p.click('.h134-options > summary')
+    _sombre(banc, s, 'P134l-sombre.png')
+    p.set_viewport_size({'width': 380, 'height': 820})
+    s.aller('/assistant?vue=historique&thread=' + fil)
+    p.wait_for_selector('.h109-detail .h109-riche table', timeout=attente)
+    verifier(p.evaluate(SANS_DEFILEMENT), 'P134l : défilement horizontal (380 px)')
+    p.locator('.h109-riche').first.scroll_into_view_if_needed()
+    s.capture(sortie / 'P134l-380.png')
+    s.propre('Réponse au premier plan')
+
+
+def p134k_echec(banc, s):
+    """Modèle imposé muet : le motif et les gestes au même endroit, dans la carte de la mission comme dans la discussion ; la demande repart d'un clic."""
+    import json
+    from parcours_delai import facteur
+    p, sortie, attente = s.page, Path(banc.sortie), int(20000 * facteur())
+    _reponse134(banc)
+    p.set_viewport_size({'width': 1280, 'height': 900})
+    s.connecter()
+    mission, travail = _poser134(banc, s, 'Quels points restent ouverts dans le dossier ?', attente)
+    with banc.desk() as d:
+        from agent import forcages56119 as F
+        F.ensure_schema(d)
+        F.enregistrer(d, mission, 'cabinet', {'modele': {'connexion': 'fictif', 'modele': 'fictif'}, 'libelles': {'modele': 'Modèle fictif'}})
+        d.db.execute("UPDATE jobs SET status='error',result=? WHERE id=?", (json.dumps({'erreur': 'forcage_modele_sans_reponse'}), travail))
+        d.db.execute("UPDATE assistant_messages SET status='error' WHERE job_id=? AND role='user'", (travail,))
+        d.db.commit()
+        fil = d.db.execute('SELECT thread_id FROM assistant_messages WHERE job_id=? LIMIT 1', (travail,)).fetchone()[0]
+    s.aller('/missions#mission-' + mission)
+    p.wait_for_selector('#mission115-detail [data-ax119f-automatique]', timeout=attente)
+    s.capture(sortie / 'P134k-echec-mission.png')
+    verifier(p.locator('#mission115-detail [data-mission-control="resume"]:visible').count() == 1, 'P134k : deux boutons « Relancer » montrés ensemble')
+    s.aller('/assistant?vue=historique&thread=' + fil)
+    p.wait_for_selector('.h134-echec', timeout=attente)
+    verifier('ne répond pas' in p.inner_text('.h134-echec'), 'P134k : motif absent : ' + p.inner_text('.h134-echec'))
+    s.capture(sortie / 'P134k-echec.png')
+    with p.expect_navigation(timeout=attente):
+        p.click('[data-h134-automatique]')
+    p.wait_for_selector('.h134-echec', state='detached', timeout=attente)
+    verifier(banc.travailler() >= 1, 'P134k : la demande relancée n’est pas repartie')
+    s.aller('/assistant?vue=historique&thread=' + fil)
+    p.wait_for_selector('.h109-detail .h109-riche table', timeout=attente)
+    s.propre('Échec expliqué et relancé')
+
+
 def p134q_equipe(banc, s):
     """« Mon équipe » : sept agents d'origine, un agent renommé, déplacé et ajouté, enregistré puis retrouvé ; « Confier à mon équipe » annonce puis part d'un dossier."""
     from parcours_delai import facteur
@@ -655,6 +767,8 @@ def p134m_connecteurs(banc, s):
 
 PARCOURS = (('P134m', 'Mes connecteurs : clé refusée puis acceptée, outils choisis, texte montré avant le premier envoi (faux service, 1 280 et 380 px, sombre)', p134m_connecteurs),
             ('P134q', 'Mon équipe : tableau des agents modifié et retrouvé, travail confié depuis un dossier (1 280 et 380 px, sombre)', p134q_equipe),
+            ('P134l', 'Réponse au premier plan : mise en forme, une seule taille, réglages repliés (volet, Missions, Assistant, 380 px, sombre)', p134l_lecture),
+            ('P134k', 'Demande en échec : motif, « Relancer » et « Revenir au choix automatique » sur place (Missions, Assistant)', p134k_echec),
             ('P134e', 'Réponse affichée pendant qu’elle s’écrit (discussion et panneau), export PDF, discussions dans Ctrl+K', p134e_ecriture),
             ('P134i', 'Paramètres › IA › Intelligence juridique et performances : quatre modes, IA de contrôle en option (1 280 et 380 px, sombre)', p134i_modes),
             ('P134c', 'Produire › sept cartes : trame du droit du dossier (France, Allemagne), refus expliqué (États-Unis) (1 280 et 380 px, sombre)', p134c_cartes),

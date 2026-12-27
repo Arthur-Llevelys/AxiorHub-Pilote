@@ -17509,7 +17509,7 @@
 "Choix forcés illisibles : rechargez la page puis recommencez.": "Selección forzada ilegible: recargue la página y vuelva a intentarlo.",
 "Portée du choix inconnue : « Pour cette demande » ou « Pour toute la conversation ».": "Alcance desconocido: «Para esta solicitud» o «Para toda la conversación».",
 "Les choix forcés ne s’appliquent pas aux missions complexes ni à la facturation : revenez au choix automatique pour cette demande.": "La selección forzada no se aplica a las misiones complejas ni a la facturación: vuelva a la selección automática para esta solicitud.",
-"Le modèle forcé ne répond pas. Aucun autre modèle n’a été utilisé : réessayez ou revenez au choix automatique.": "El modelo forzado no responde. No se ha utilizado ningún otro modelo: vuelva a intentarlo o vuelva a la selección automática.",
+"Le modèle forcé ne répond pas. Aucun autre modèle n’a été utilisé : relancez ou revenez au choix automatique.": "El modelo forzado no responde. No se ha utilizado ningún otro modelo: vuelva a intentarlo o vuelva a la selección automática.",
 "Cette mission n’a aucun choix forcé.": "Esta misión no tiene ninguna selección forzada.",
 "Réglage inconnu : « tous », « avocats » ou « aucun ».": "Ajuste desconocido: «todos», «abogados» o «nadie».",
 "Forcer l’IA, les compétences ou les connecteurs": "Forzar la IA, las competencias o los conectores",
@@ -30835,5 +30835,8 @@
 "Somme due que le document ne demande pas : %s. Vérifiez si la convention collective ou le contrat donne plus.": "Cantidad debida que el documento no reclama: %s. Compruebe si el convenio colectivo o el contrato concede más.",
 "Montant laissé en blanc : %s.": "Importe dejado en blanco: %s.",
 "Donné comme acquis, mais à vérifier : « %s » (%s).": "Dado por cierto, pero por comprobar: «%s» (%s).",
-"Indemnité légale de licenciement à recompter : %s.": "Indemnización legal por despido que debe recalcularse: %s."
+"Indemnité légale de licenciement à recompter : %s.": "Indemnización legal por despido que debe recalcularse: %s.",
+"Options de la discussion": "Opciones de la conversación",
+"Relance…": "Reiniciando…",
+"La réponse n’a pas pu être produite.": "No se ha podido generar la respuesta."
 }

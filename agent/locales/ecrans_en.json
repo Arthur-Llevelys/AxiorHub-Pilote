@@ -17509,7 +17509,7 @@
 "Choix forcés illisibles : rechargez la page puis recommencez.": "Forced choices unreadable: reload the page and try again.",
 "Portée du choix inconnue : « Pour cette demande » ou « Pour toute la conversation ».": "Unknown scope: “For this request” or “For the whole conversation”.",
 "Les choix forcés ne s’appliquent pas aux missions complexes ni à la facturation : revenez au choix automatique pour cette demande.": "Forced choices do not apply to complex missions or invoicing: go back to automatic selection for this request.",
-"Le modèle forcé ne répond pas. Aucun autre modèle n’a été utilisé : réessayez ou revenez au choix automatique.": "The forced model is not responding. No other model was used: try again or go back to automatic selection.",
+"Le modèle forcé ne répond pas. Aucun autre modèle n’a été utilisé : relancez ou revenez au choix automatique.": "The forced model is not responding. No other model was used: try again or go back to automatic selection.",
 "Cette mission n’a aucun choix forcé.": "This mission has no forced choices.",
 "Réglage inconnu : « tous », « avocats » ou « aucun ».": "Unknown setting: “all”, “lawyers” or “none”.",
 "Forcer l’IA, les compétences ou les connecteurs": "Force the AI, skills or connectors",
@@ -30835,5 +30835,8 @@
 "Somme due que le document ne demande pas : %s. Vérifiez si la convention collective ou le contrat donne plus.": "Amount owed that the document does not claim: %s. Check whether the collective agreement or the contract gives more.",
 "Montant laissé en blanc : %s.": "Amount left blank: %s.",
 "Donné comme acquis, mais à vérifier : « %s » (%s).": "Given as established, but to be checked: “%s” (%s).",
-"Indemnité légale de licenciement à recompter : %s.": "Statutory severance pay to be recalculated: %s."
+"Indemnité légale de licenciement à recompter : %s.": "Statutory severance pay to be recalculated: %s.",
+"Options de la discussion": "Discussion options",
+"Relance…": "Restarting…",
+"La réponse n’a pas pu être produite.": "The answer could not be produced."
 }

@@ -347,6 +347,7 @@ def p115f_mode_simple(banc, s):
     _details_techniques(p, True)
     s.aller('/missions')
     verifier(p.evaluate('document.body.hasAttribute("data-details-techniques")'), 'réglage non posé sur la page')
+    p.locator('#mission115-detail details.v122-details > summary').first.click()   # 5.6.134 : la réponse d'abord, le reçu et les gestes dans « Détails de la mission »
     textes = p.inner_text('#mission115-detail')
     verifier('Reçu n°' in textes and 'Détails' in textes, 'détails techniques cochés mais invisibles : %r' % textes[:400])
     _capture(banc, p, 'P115f-details-techniques.png')

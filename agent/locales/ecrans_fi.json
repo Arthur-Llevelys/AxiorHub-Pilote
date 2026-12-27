@@ -17509,7 +17509,7 @@
 "Choix forcés illisibles : rechargez la page puis recommencez.": "Pakotetut valinnat ovat lukukelvottomia: lataa sivu uudelleen ja yritä sitten uudelleen.",
 "Portée du choix inconnue : « Pour cette demande » ou « Pour toute la conversation ».": "Tuntematon valinnan ulottuvuus: ”Tälle pyynnölle” tai ”Koko keskustelulle”.",
 "Les choix forcés ne s’appliquent pas aux missions complexes ni à la facturation : revenez au choix automatique pour cette demande.": "Pakotetut valinnat eivät koske monimutkaisia toimeksiantoja eivätkä laskutusta: palaa tämän pyynnön osalta automaattiseen valintaan.",
-"Le modèle forcé ne répond pas. Aucun autre modèle n’a été utilisé : réessayez ou revenez au choix automatique.": "Pakotettu malli ei vastaa. Muuta mallia ei käytetty: yritä uudelleen tai palaa automaattiseen valintaan.",
+"Le modèle forcé ne répond pas. Aucun autre modèle n’a été utilisé : relancez ou revenez au choix automatique.": "Pakotettu malli ei vastaa. Muuta mallia ei käytetty: yritä uudelleen tai palaa automaattiseen valintaan.",
 "Cette mission n’a aucun choix forcé.": "Tällä toimeksiannolla ei ole pakotettuja valintoja.",
 "Réglage inconnu : « tous », « avocats » ou « aucun ».": "Tuntematon asetus: ”kaikki”, ”asianajajat” tai ”ei kukaan”.",
 "Forcer l’IA, les compétences ou les connecteurs": "Pakota tekoäly, osaamiset tai liittimet",
@@ -30835,5 +30835,8 @@
 "Somme due que le document ne demande pas : %s. Vérifiez si la convention collective ou le contrat donne plus.": "Saatava, jota asiakirja ei vaadi: %s. Tarkista, antaako työehtosopimus tai sopimus enemmän.",
 "Montant laissé en blanc : %s.": "Avoimeksi jätetty määrä: %s.",
 "Donné comme acquis, mais à vérifier : « %s » (%s).": "Esitetty varmana, mutta tarkistettava: ”%s” (%s).",
-"Indemnité légale de licenciement à recompter : %s.": "Lakisääteinen irtisanomiskorvaus laskettava uudelleen: %s."
+"Indemnité légale de licenciement à recompter : %s.": "Lakisääteinen irtisanomiskorvaus laskettava uudelleen: %s.",
+"Options de la discussion": "Keskustelun asetukset",
+"Relance…": "Käynnistetään uudelleen…",
+"La réponse n’a pas pu être produite.": "Vastausta ei voitu tuottaa."
 }

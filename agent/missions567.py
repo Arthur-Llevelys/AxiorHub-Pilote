@@ -1091,6 +1091,9 @@ def get(desk, ident, owner='cabinet', admin=False, prefix='', comparer=True):
                 desk.db.commit()
             row['state'] = state
             row['job'].update(cree=job['created'] or '', demarre=job['started'] or '', termine=job['finished'] or '')
+    if comparer and isinstance(row.get('result'), dict) and row['result'].get('text'):   # 5.6.134 : titres, gras, listes et tableaux (texte échappé)
+        from .rendu133 import html as _html133
+        row['result']['html'] = _html133(row['result']['text'], row.get('matter') or '', prefix)
     row['label'] = LABELS.get(row['state'], row['state'])
     row['matter_label'] = next((matter_display(m) for m in load_matters(desk.c) if m['id'] == row['matter']), '')
     # 5.6.61 : présentation — l'instruction d'une mission automatique contient la consigne de sécurité donnée au modèle ; l'avocat voit
@@ -1265,6 +1268,10 @@ def control(desk, data, owner='cabinet', admin=False, fond=False):
             desk.db.execute("UPDATE jobs SET status='pending',finished=NULL,result=NULL WHERE id=? AND status IN ('error','cancelled')", (row['job_id'],))
             desk.db.execute("UPDATE missions_v567 SET state='queued',exceptions='[]',updated=? WHERE id=?", (desk.now(), row['id']))
             desk.db.commit()
+            from .fils134 import fils
+            f134 = fils(desk)   # 5.6.134 : dans la discussion aussi, la demande relancée n'est plus en échec
+            f134.execute("UPDATE assistant_messages SET status='queued',updated=? WHERE job_id=? AND role='user' AND status IN ('error','cancelled')", (desk.now(), row['job_id']))
+            f134.commit()
         else:
             ordre=_reserver(desk,row['id'],"UPDATE missions_v567 SET state='creating',exceptions='[]',updated=? WHERE id=? AND state IN ('error','paused','suggested','interrupted')",
                             (desk.now(),row['id']),'reprise')

@@ -199,7 +199,7 @@ def p119j_roue(banc, s):
         verifier(usage and usage[0] == 'manuel', 'la compétence imposée n’a pas été utilisée par le travail')
         p.wait_for_function('() => { const c = document.querySelector("#ws-ai-current .mission567-card"); return c && !["recue", "attente", "en_cours"].includes(c.dataset.etat); }',
                             timeout=_ms(60000))
-        p.wait_for_selector('#ws-ai-current .mission567-card [data-ax119f-trace]', timeout=_ms())
+        p.wait_for_selector('#ws-ai-current .mission567-card .v122-corps [data-ax119f-trace]', state='attached', timeout=_ms())   # 5.6.134 : rappel du choix dans le pli, sous la réponse
         _voir(p, '#ws-ai-current .mission567-card')
         s.capture(sortie / 'P119j-carte-1920.png')
         s.propre('Envoi, reçu, carte « IA forcée » (1920 × 1080)')
@@ -313,7 +313,7 @@ def p119n_local_strict(banc, s):
         p.evaluate('(id) => window.axh567Relire && window.axh567Relire(id)', mission)
         p.wait_for_selector('#ws-ai-current .mission567-card [data-ax119f-attente]', timeout=_ms(40000))
         attente = p.inner_text('#ws-ai-current .mission567-card [data-ax119f-attente]')
-        for morceau in ('En attente : le modèle forcé ne répond pas.', 'Réessayer', 'Revenir au choix automatique'):
+        for morceau in ('En attente : le modèle forcé ne répond pas.', 'Relancer', 'Revenir au choix automatique'):
             verifier(morceau in attente, '« %s » absent : %r' % (morceau, attente))
         verifier('Le modèle forcé ne répond pas' in p.inner_text('#ws-ai-current .mission567-card'), 'motif absent de la carte')
         _voir(p, '#ws-ai-current .mission567-card')
@@ -330,7 +330,7 @@ def p119n_local_strict(banc, s):
         banc.travailler()
         verifier(appeles and FORCE not in appeles, 'la reprise automatique a encore appelé le modèle forcé : %r' % appeles)
         p.evaluate('(id) => window.axh567Relire && window.axh567Relire(id)', mission)
-        p.wait_for_function('() => { const t = document.querySelector("#ws-ai-current .mission567-card [data-ax119f-trace]"); return t && t.innerText.includes("Choix automatique rétabli"); }',
+        p.wait_for_function('() => { const t = document.querySelector("#ws-ai-current .mission567-card [data-ax119f-trace]"); return t && t.textContent.includes("Choix automatique rétabli"); }',
                             timeout=_ms(40000))
         verifier(p.locator('#ws-ai-current .mission567-card [data-ax119f-attente]').count() == 0, 'bandeau « En attente » resté après la reprise')
         s.propre('Modèle forcé muet : en attente, retour au choix automatique (1920 × 1080)')

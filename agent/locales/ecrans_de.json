@@ -17509,7 +17509,7 @@
 "Choix forcés illisibles : rechargez la page puis recommencez.": "Erzwungene Auswahl unlesbar: Laden Sie die Seite neu und versuchen Sie es erneut.",
 "Portée du choix inconnue : « Pour cette demande » ou « Pour toute la conversation ».": "Unbekannter Geltungsbereich: „Für diese Anfrage“ oder „Für das ganze Gespräch“.",
 "Les choix forcés ne s’appliquent pas aux missions complexes ni à la facturation : revenez au choix automatique pour cette demande.": "Die erzwungene Auswahl gilt nicht für komplexe Aufträge und die Abrechnung: Kehren Sie für diese Anfrage zur automatischen Auswahl zurück.",
-"Le modèle forcé ne répond pas. Aucun autre modèle n’a été utilisé : réessayez ou revenez au choix automatique.": "Das erzwungene Modell antwortet nicht. Es wurde kein anderes Modell verwendet: Versuchen Sie es erneut oder kehren Sie zur automatischen Auswahl zurück.",
+"Le modèle forcé ne répond pas. Aucun autre modèle n’a été utilisé : relancez ou revenez au choix automatique.": "Das erzwungene Modell antwortet nicht. Es wurde kein anderes Modell verwendet: Versuchen Sie es erneut oder kehren Sie zur automatischen Auswahl zurück.",
 "Cette mission n’a aucun choix forcé.": "Dieser Auftrag hat keine erzwungene Auswahl.",
 "Réglage inconnu : « tous », « avocats » ou « aucun ».": "Unbekannte Einstellung: „alle“, „Rechtsanwälte“ oder „niemand“.",
 "Forcer l’IA, les compétences ou les connecteurs": "KI, Kompetenzen oder Konnektoren erzwingen",
@@ -30835,5 +30835,8 @@
 "Somme due que le document ne demande pas : %s. Vérifiez si la convention collective ou le contrat donne plus.": "Geschuldeter Betrag, den das Dokument nicht fordert: %s. Prüfen Sie, ob der Tarifvertrag oder der Vertrag mehr gewährt.",
 "Montant laissé en blanc : %s.": "Offen gelassener Betrag: %s.",
 "Donné comme acquis, mais à vérifier : « %s » (%s).": "Als gesichert angegeben, aber zu prüfen: „%s“ (%s).",
-"Indemnité légale de licenciement à recompter : %s.": "Gesetzliche Kündigungsabfindung neu zu berechnen: %s."
+"Indemnité légale de licenciement à recompter : %s.": "Gesetzliche Kündigungsabfindung neu zu berechnen: %s.",
+"Options de la discussion": "Diskussionsoptionen",
+"Relance…": "Wird neu gestartet…",
+"La réponse n’a pas pu être produite.": "Die Antwort konnte nicht erstellt werden."
 }

@@ -124,6 +124,18 @@
     });
   }
 
+  /* ------------------------------------------------------------------ 5.6.134 : demande en échec, relancée d'ici */
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-h134-relancer], [data-h134-automatique]'); if (!b) return;
+    var boite = b.closest('.h134-echec'), dit = boite.querySelector('[data-h134-dire]'), auto = b.dataset.h134Automatique;
+    boite.querySelectorAll('button').forEach(function (x) { x.disabled = true; });
+    dit.textContent = 'Relance…';
+    fetch(prefix + '/api440/m567/' + (auto ? 'forcages/automatique' : 'mission/control'), { method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, body: JSON.stringify(auto ? { id: auto } : { id: b.dataset.h134Relancer, action: 'resume', matter: '' }) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) throw new Error(d.message || 'Demande refusée.'); location.reload(); }); })
+      .catch(function (e) { dit.textContent = e.message; boite.querySelectorAll('button').forEach(function (x) { x.disabled = false; }); });
+  });
+
   /* ------------------------------------------------------------------ groupes personnels (colonne de la liste) */
   function groupes() {
     var liste = document.querySelector('.h109-liste');

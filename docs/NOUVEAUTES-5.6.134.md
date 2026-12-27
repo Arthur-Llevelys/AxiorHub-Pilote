@@ -23,6 +23,11 @@ d'absence et les publications que vous avez validées.
 ## Les discussions avec l'IA
 
 - **La réponse s'affiche pendant qu'elle s'écrit.** Le texte est contrôlé à la fin, comme avant. Avec Gemini, la réponse s'affiche encore en une fois.
+- **La réponse est au premier plan.** Votre question est rappelée en petit, puis vient la réponse, avec ses titres, ses listes et ses tableaux. Le texte a une seule taille. Les boutons
+  de gestion, les échanges, l'IA utilisée et les exports sont rangés dans « Options de la discussion » ou « Détails de la mission ». C'est vrai dans le volet, dans Missions et dans l'Assistant.
+- **« Quels courriels attendent ma réponse ? »** : l'assistant comprend une période (« du 19 au 26 décembre », « depuis le 19 décembre »), écarte les messages automatiques, tient compte de ceux
+  auxquels vous avez déjà répondu, et classe les autres avec leur motif. Si l'IA ne répond pas, le tri fait par le programme s'affiche quand même et le dit.
+- **Une demande en échec dit pourquoi**, là où vous l'avez posée, avec « Relancer ». Si vous aviez imposé une IA qui ne répond pas, « Revenir au choix automatique » est juste à côté.
 - **Ctrl+K cherche aussi dans vos discussions**, titres et messages.
 - **Une discussion s'exporte en PDF**, en plus du texte.
 - **Les discussions peuvent être gardées dans PostgreSQL.** Un cabinet déjà installé garde sa base actuelle tant qu'un administrateur ne demande pas le changement. La copie est contrôlée et un retour en arrière reste possible.

@@ -49,7 +49,7 @@ ETATS = {'envoyee': 'Envoyée', 'en_attente': 'En attente', 'en_cours': 'En cour
 ETATS_ACTIFS = ('envoyee', 'en_attente', 'en_cours', 'en_pause', 'a_preciser')
 AVIS_ETAT = {'envoyee': '⏳ En file d’attente prioritaire.', 'en_attente': '⏳ En file d’attente prioritaire.', 'en_cours': '⏳ Réponse en cours de génération.',
              'en_pause': 'En pause : la demande est conservée et reprendra à la levée de la pause.',
-             'echec': '⚠️ La réponse n’a pas pu être produite. Consultez l’opération correspondante.'}
+             'echec': 'La réponse n’a pas pu être produite.'}
 JOBS_ACTIFS = ('pending', 'running', 'suspended', 'cancel_requested')
 MASQUE = 'Contenu masqué : une source citée dans ce message ne vous est plus accessible.'
 BROUILLON_MAX = 12000
@@ -499,7 +499,9 @@ def _mis_en_forme(m, matter, prefix):
 
 
 def _extrait(texte, n=160):
-    return re.sub(r'\s+', ' ', str(texte or '')).strip()[:n]
+    # 5.6.134 : sans les marques de mise en forme (« ** », « ## », barres de tableau)
+    texte = re.sub(r'(?m)^\s*\|?[\s:|-]*-{3,}[\s:|-]*$|^\s*#{1,6}\s+|\*\*', '', str(texte or ''))
+    return re.sub(r'\s+', ' ', re.sub(r'\s*\|\s*', ' ', texte)).strip()[:n]
 
 
 # ------------------------------------------------------------------------------------------------ curseurs opaques
@@ -1036,13 +1038,15 @@ def page_html(desk, qui, prefix, args, form, matters=()):
         return ' checked' if str(args.get(k) or '') in ('1', 'oui', 'true') else ''
     filtres = ('<form class="h109-filtres" method="get" action="%s" role="search" data-h109-filtres><input type="hidden" name="vue" value="historique">'
                '<label>Rechercher<input type="search" name="q" maxlength="200" value="%s" placeholder="Titre de la discussion" data-filter></label>'
+               '<details class="h134-filtres"%s><summary>Filtres</summary><div>'
                '<label>Dossier<select name="dossier" data-filter>%s</select></label><label>Période<select name="periode" data-filter>%s</select></label>'
                '<label>Groupe<select name="groupe" data-filter>%s</select></label>'
                '<label class="h109-case"><input type="checkbox" name="en_cours" value="1"%s> Mes demandes en cours</label>'
                '<label class="h109-case"><input type="checkbox" name="archives" value="1"%s> Archives</label>'
-               '<button type="submit" class="ax-btn ghost">Filtrer</button></form>'
+               '<button type="submit" class="ax-btn ghost">Filtrer</button></div></details></form>'
                '<p class="h109-portee">La recherche porte sur les titres ; « Rechercher dans les messages » parcourt aussi le texte de vos discussions.</p>') % (
-        e(prefix + '/assistant', quote=True), e(str(args.get('q') or ''), quote=True), options_dossiers, periodes, options_groupes, coche('en_cours'), coche('archives'))
+        e(prefix + '/assistant', quote=True), e(str(args.get('q') or ''), quote=True),
+        ' open' if any(str(args.get(k) or '') for k in ('dossier', 'periode', 'groupe', 'en_cours', 'archives')) else '', options_dossiers, periodes, options_groupes, coche('en_cours'), coche('archives'))
     lignes_ep = ''.join(_ligne_html(prefix, x, x['id'] == choisi) for x in liste['epinglees'])
     lignes = ''.join(_ligne_html(prefix, x, x['id'] == choisi) for x in liste['items'])
     suite = ('<a class="ax-btn ghost h109-suite" data-h109-suite href="%s">Discussions suivantes</a>' % e(prefix + '/assistant?' + urlencode(
@@ -1084,6 +1088,28 @@ def _nouvelle_html(prefix, form, args):
         '<label for="h109-question">Instruction</label><textarea id="h109-question" data-h109-brouillon="nouvelle" required name="question" rows="4" maxlength="12000"></textarea>')
 
 
+def _reprises(desk, qui, items):
+    """5.6.134 : pour chaque demande en échec, le motif en clair et la mission à relancer (la sienne seulement) : {identifiant du message: …}."""
+    from .file5657 import _reason
+    from .missions567 import owner_for
+    _, compte, _ = acteur(desk, qui)
+    out = {}
+    for m in items:
+        if m['role'] != 'user' or m['etat'] != 'echec' or m['masque'] or not str(m['job_id'] or '').isdigit():
+            continue
+        job = desk.db.execute("SELECT result FROM jobs WHERE id=? AND status='error'", (int(m['job_id']),)).fetchone()
+        try:
+            code = str((json.loads(job['result'] or '{}') or {}).get('erreur') or '') if job else ''
+        except (ValueError, TypeError, AttributeError):
+            code = ''
+        mission = ''
+        if desk.db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='missions_v567'").fetchone():
+            r = desk.db.execute('SELECT id FROM missions_v567 WHERE job_id=? AND owner=? ORDER BY created DESC LIMIT 1', (int(m['job_id']), owner_for(compte))).fetchone()
+            mission = r['id'] if r else ''
+        out[m['id']] = {'motif': _reason(code) if code else '', 'mission': mission, 'force': code.split(':')[0] == 'forcage_modele_sans_reponse'}
+    return out
+
+
 def _detail_html(desk, qui, prefix, thread_id, form, args):
     from html import escape as e
     from urllib.parse import urlencode
@@ -1094,17 +1120,28 @@ def _detail_html(desk, qui, prefix, thread_id, form, args):
         return '<section class="h109-detail"><p class="h109-alerte" role="alert">%s</p></section>' % e(MESSAGES[code])
     t = page['thread']
     corps = ''
+    reprises = _reprises(desk, qui, page['items'])
     for m in page['items']:
         qui_l = 'Vous' if m['role'] == 'user' else 'Assistant — à relire'
         sources = ''.join('<li>%s</li>' % e(s['titre']) for s in m['sources'])
-        recu = (' · reçu : message %d%s' % (m['id'], (', travail %s' % m['job_id']) if m['job_id'] else '')) if m['role'] == 'user' else ''
+        recu = ('<span class="ax-technique"> · reçu : message %d%s</span>' % (m['id'], (', travail %s' % e(str(m['job_id']))) if m['job_id'] else '')) if m['role'] == 'user' else ''
         reprendre = ('<button type="button" class="ax-btn ghost h109-reprendre" data-h109-reprendre="%d">Reprendre cette instruction</button>' % m['id']
                      if m['role'] == 'user' and t['peut_continuer'] and not m['masque'] else '')
         if m['role'] == 'user' and m['etat'] in AVIS_ETAT:     # même avis que l'ancienne vue : un accusé d'enregistrement n'est pas une réponse
-            reprendre = '<p class="h109-note" role="status">%s</p>' % e(AVIS_ETAT[m['etat']]) + reprendre
+            r = reprises.get(m['id'])
+            if r:   # 5.6.134 : le motif et les deux gestes ici même, sans chercher « l'opération correspondante »
+                gestes = ''
+                if r['mission'] and t['peut_continuer']:
+                    gestes = '<button type="button" class="ax-btn" data-h134-relancer="%s">Relancer</button>' % e(r['mission'], quote=True)
+                    if r['force']:
+                        gestes += ' <button type="button" class="ax-btn ghost" data-h134-automatique="%s">Revenir au choix automatique</button>' % e(r['mission'], quote=True)
+                reprendre = '<div class="h134-echec" role="status"><p>%s</p>%s<p data-h134-dire></p></div>' % (
+                    e(r['motif'] or AVIS_ETAT['echec']), '<p class="h134-gestes">%s</p>' % gestes if gestes else '') + reprendre
+            else:
+                reprendre = '<p class="h109-note" role="status">%s</p>' % e(AVIS_ETAT[m['etat']]) + reprendre
         corps += ('<article class="h109-message h109-%s" data-h109-message="%d"><header><strong>%s</strong> <small>%s · <span class="h109-etat" data-etat="%s">%s</span>%s</small></header>'
                   '<div class="h109-texte%s" data-h109-texte>%s</div>%s%s</article>') % (
-            e(m['role'], quote=True), m['id'], qui_l, e(_date_locale(m['created'])), e(m['etat'], quote=True), e(m['etat_libelle']), e(recu),
+            e(m['role'], quote=True), m['id'], qui_l, e(_date_locale(m['created'])), e(m['etat'], quote=True), e(m['etat_libelle']), recu,
             ' h109-riche' if m.get('html') else '', m.get('html') or e(m['contenu']), ('<details><summary>Sources (%d)</summary><ul>%s</ul></details>' % (len(m['sources']), sources)) if sources else '', reprendre)
     suite = ('<button type="button" class="ax-btn ghost" data-h109-messages-suivants="%d">Messages suivants</button>' % page['next']) if page['next'] else ''
     if t['peut_continuer']:
@@ -1120,12 +1157,14 @@ def _detail_html(desk, qui, prefix, thread_id, form, args):
         e(prefix + '/api440/' + PREFIXE + 'exporter?' + urlencode({'id': t['id'], 'format': 'json'}), quote=True))
     return ('<section class="h109-detail" aria-labelledby="h109-detail-titre" data-h109-detail="%s" data-h109-revision="%d" data-h109-role="%s">'
             '<div class="h109-entete"><h2 id="h109-detail-titre" data-h109-titre>%s</h2><span class="h109-role">%s</span></div>'
-            '<div class="h109-actions" data-h109-actions></div>'
+            # 5.6.134 : la réponse au premier plan ; gestion de la discussion, participants, aide et exports dans un seul pli
+            '<details class="h134-options"><summary>Options de la discussion</summary><div class="h109-actions" data-h109-actions></div>'
+            '<p class="h109-exports">%s</p>'
             '<p class="h109-note">Rouvrir une discussion ne relance aucune instruction. « Continuer » ajoute un nouveau message ; « Reprendre cette instruction » '
-            'recopie seulement son texte dans la zone de saisie.</p>'
-            '<div class="h109-messages" data-h109-messages>%s</div>%s<div class="h109-composeur">%s</div><p class="h109-exports">%s</p></section>') % (
+            'recopie seulement son texte dans la zone de saisie.</p></details>'
+            '<div class="h109-messages" data-h109-messages>%s</div>%s<div class="h109-composeur">%s</div></section>') % (
         e(t['id'], quote=True), t['revision'], e(t['role_acces'], quote=True), e(t['title'] or 'Discussion'), e(ROLES_LIBELLES.get(t['role_acces'], '')),
-        corps, suite, continuer, exporter_)
+        exporter_, corps, suite, continuer)
 
 
 def corbeille_html(desk, qui, prefix):

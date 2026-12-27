@@ -19,6 +19,9 @@ reprises ici ; seules les grandes étapes le sont.
 - Base de la conduite (agent/base134, migration134) : PostgreSQL ou base intégrée, passage et retour sous verrou, aucune écriture perdue pendant le changement.
 - Discussions avec l'IA dans PostgreSQL (agent/fils134, migration_fils134) quand il est la base choisie : même geste, copie datée, comparaison, retour ; recherche indexée ;
   question, travail et réponse jamais perdus ni doublés après une coupure. Mesure : scripts/mesure-discussions134.py.
+- Lecture (agent/static/v56134-lecture.css, v567.js, agent/historique56109) : réponse mise en forme et au premier plan dans le volet, Missions et l'Assistant ; réglages repliés ; motif et
+  reprise d'une demande en échec sur place. Aucun nom interne dans une réponse (agent/noms_internes134). Parcours P134l et P134k.
+- Courriels d'une période et tri de ceux qui attendent une réponse (agent/acces5683, tri_courriels134, maildigest562) ; « Dossier possible » n'est plus proposé sur un mot courant.
 - Sept cartes Produire pour dix droits (agent/cartes134, cartes134_textes, cartes134_droits). Traductions EN, DE, ES, FI.
 
 ## 5.6.133 — Longs documents, travail complet contrôlé, navigateur depuis la discussion

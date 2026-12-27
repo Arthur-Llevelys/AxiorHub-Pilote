@@ -167,7 +167,10 @@ def _set(desk, rid, status, path='', result=None, matter=None):
 GENERIC_WORDS = {'mail', 'mails', 'email', 'emails', 'courriel', 'courriels', 'message', 'messages', 'piece', 'pieces', 'dossier', 'dossiers',
                  'procedure', 'correspondance', 'correspondances', 'projet', 'projets', 'livrable', 'livrables', 'administratif', 'administratifs',
                  'assistance', 'conseil', 'contentieux', 'divers', 'document', 'documents', 'facture', 'factures', 'note', 'notes', 'client',
-                 'clients', 'cabinet', 'archive', 'archives', 'modele', 'modeles', 'courrier', 'courriers', 'audience', 'audiences'}
+                 'clients', 'cabinet', 'archive', 'archives', 'modele', 'modeles', 'courrier', 'courriers', 'audience', 'audiences',
+                 # 5.6.134 : mots courants d'une phrase, qui se retrouvent aussi dans des noms de sociétés (« … Plus », « … Services »)
+                 'plus', 'moins', 'entre', 'depuis', 'jusqu', 'date', 'dates', 'sont', 'dans', 'avec', 'pour', 'sans', 'tous', 'toutes', 'tout', 'quels',
+                 'quelles', 'important', 'importants', 'urgent', 'urgents', 'service', 'services', 'groupe', 'societe', 'france', 'reponse', 'question'}
 
 
 def find_matter(desk, text):

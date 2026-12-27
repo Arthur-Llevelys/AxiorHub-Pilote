@@ -42,6 +42,7 @@
       copier(n, c); cible.append(c);
     });
   }
+  window.AX134copier = copier;   // 5.6.134 : la même mise en forme dans la carte d'une mission (v567.js)
   function texteDe(m) {
     var n = el('div', m.html ? null : m.contenu, 'h109-texte' + (m.html ? ' h109-riche' : ''));
     if (m.html) copier(new DOMParser().parseFromString(m.html, 'text/html').body, n);
@@ -308,6 +309,11 @@
   }
 
   /* ------------------------------------------------------------------ vue agrandie (/assistant?vue=historique) */
+  // 5.6.134 : une discussion s'ouvre sur la dernière question, sa réponse juste dessous (et non sur la fin d'une longue réponse)
+  function derniere(m) {
+    var q = m && m.querySelectorAll(':scope > .h109-user'); if (!q || !q.length) { if (m) m.scrollTop = m.scrollHeight; return; }
+    m.scrollTop += q[q.length - 1].getBoundingClientRect().top - m.getBoundingClientRect().top;
+  }
   function vueAgrandie() {
     var racine = document.querySelector('[data-h109]');
     if (!racine || racine.dataset.h109Pret) return;
@@ -316,16 +322,16 @@
     // position : gardée au départ de la page, rendue au retour (filtres et discussion choisie sont dans l'adresse)
     window.addEventListener('pagehide', function () {
       var l = racine.querySelector('[data-h109-liste]'), m = racine.querySelector('[data-h109-messages]');
-      ecrire(cleVue, { url: location.search, y: window.scrollY, liste: l ? l.scrollTop : 0, messages: m ? m.scrollTop : 0 });
+      ecrire(cleVue, { url: location.search, y: window.scrollY, liste: l ? l.scrollTop : 0, messages: m ? m.scrollTop : 0, n: m ? m.children.length : 0 });
     });
     var sauve = lire(cleVue);
     if (sauve && sauve.url === location.search) {
       window.scrollTo(0, sauve.y || 0);
       var l = racine.querySelector('[data-h109-liste]'), m = racine.querySelector('[data-h109-messages]');
       if (l) l.scrollTop = sauve.liste || 0;
-      if (m) m.scrollTop = sauve.messages || 0;
+      if (m && sauve.n === m.children.length) m.scrollTop = sauve.messages || 0; else derniere(m);
     } else {
-      var m2 = racine.querySelector('[data-h109-messages]'); if (m2) m2.scrollTop = m2.scrollHeight;
+      var m2 = racine.querySelector('[data-h109-messages]'); derniere(m2);
     }
     var choisi = racine.querySelector('.h109-choisi a'); if (choisi && choisi.scrollIntoView) choisi.scrollIntoView({ block: 'nearest' });
 

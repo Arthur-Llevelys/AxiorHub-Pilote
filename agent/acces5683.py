@@ -53,7 +53,8 @@ MONTHS = {'janvier': 1, 'fevrier': 2, 'mars': 3, 'avril': 4, 'mai': 5, 'juin': 6
 WEEKDAYS = ('lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche')
 IMAP_MONTHS = ('Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec')
 MAX_LISTED = 40
-LIMITS = {'assistant': {'bodies': 12, 'chars': 1800, 'seconds': 15}, 'voice': {'bodies': 5, 'chars': 600, 'seconds': 7}}
+MAX_PERIODE = 150   # 5.6.134 : période de plusieurs jours demandée en clair : la liste entière, jusqu'à cette borne
+LIMITS = {'assistant': {'bodies': 12, 'chars': 1800, 'seconds': 15}, 'tri': {'bodies': 20, 'chars': 1400, 'seconds': 25}, 'voice': {'bodies': 5, 'chars': 600, 'seconds': 7}}
 PORTFOLIO_WEIGHT = {'active': 1.25, 'to_confirm': 1.1, 'dormant': 0.85, 'archived': 0.65, 'closed': 0.65}
 
 
@@ -61,9 +62,22 @@ def _text(question):
     return re.sub(r'[^0-9a-z]+', ' ', fold(str(question or ''))).strip()
 
 
+# 5.6.134 : « quels courriels sont urgents, auxquels dois-je répondre ? » : une lecture à trier, jamais une rédaction
+A_TRIER = re.compile(r'\b(auxquels?|auxquelles?|a qui|a quels?|a quelles?|dois je|faut il) (?:\w+ ){0,6}?repondre\b|\b(a repondre|sans reponse|en attente (?:de|d une|d) reponse|non repondus?|attendent une reponse)\b|'
+                     r'\b(urgents?|urgentes?|importants?|importantes?|prioritaires?|urgence|priorite)\b')
+DEMANDE = re.compile(r'\b(quels?|quelles?|lesquels|lesquelles|combien|list\w*|montr\w*|affich\w*|tri\w*|class\w*|y a t il|ai je|dois je|donn\w*|dis moi|indiqu\w*)\b')
+REDIGER = re.compile(r'\b(redige\w*|rediger|ecris|ecrire|envoie|envoyer|reponds|prepare|preparer)\b')
+
+
+def a_trier(question):
+    """5.6.134 : demande de tri des courriels reçus (urgents, importants, en attente de réponse)."""
+    text = _text(question)
+    return bool(MAIL.search(text) and A_TRIER.search(text) and DEMANDE.search(text) and not REDIGER.search(text))
+
+
 def wants_mail(question):
     text = _text(question)
-    if BRIEF.search(text):
+    if BRIEF.search(text) or a_trier(question):
         return True
     if not MAIL.search(text):
         return False
@@ -107,7 +121,7 @@ def mail_filter(question):
     named = re.search(r'\b(?:mails?|e mails?|emails?|courriels?|messages?)\s+(?:(?:recus?|envoyes?|arrives?)\s+)?(?:de la part de|de|du|d)\s+([a-z0-9]+(?: [a-z0-9]+)?)', text)
     if named:
         words = [w for w in named[1].split() if w not in NOT_A_NAME and w not in GENERIC]
-        if words and named[1].split()[0] == words[0]:
+        if words and named[1].split()[0] == words[0] and not re.match(r'\d|1er$', words[0]):   # 5.6.134 : « courriels du 24 décembre » : une date, pas un expéditeur
             return 'expediteur_ou_objet', ' '.join(words)
     return '', ''
 
@@ -119,7 +133,7 @@ def liste_simple(question, previous=''):
         return False
     text = _text(question)
     if wants_mail(question):
-        return not RESUME.search(text) and not SEARCHING.search(text) and bool(LISTING.search(text))
+        return not a_trier(question) and not RESUME.search(text) and not SEARCHING.search(text) and bool(LISTING.search(text))
     return bool(previous) and follow_up(question, previous) == (True, False) and liste_simple(previous)
 
 
@@ -134,7 +148,7 @@ def structurer(question, today, zone, matter='', dossier=''):
     if intention == 'chercher' and valeur and not explicit:        # un nom sans date : l'année écoulée, annoncée comme telle
         start, label = today - timedelta(days=365), 'les douze derniers mois'
     tz = ZoneInfo(zone)
-    return {'intention': intention, 'dossier_imap': dossier or ('sent' if SENT.search(text) else 'inbox'), 'fuseau': zone, 'periode': label, 'precisee': explicit,
+    return {'intention': intention, 'tri': a_trier(question), 'dossier_imap': dossier or ('sent' if SENT.search(text) else 'inbox'), 'fuseau': zone, 'periode': label, 'precisee': explicit,
             'du': start.isoformat(), 'au': end.isoformat(), 'debut': datetime.combine(start, dtime.min, tz), 'fin': datetime.combine(end + timedelta(days=1), dtime.min, tz),
             'filtres': {'expediteur': valeur if champ in ('expediteur', 'expediteur_ou_objet') else '', 'objet': valeur if champ in ('objet', 'expediteur_ou_objet') else '',
                         'champ': champ, 'dossier': matter}}
@@ -183,10 +197,69 @@ def today_of(desk, owner='cabinet'):
         return datetime.now(timezone.utc).date(), 'UTC'
 
 
+_JOUR = r'(?:(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche) )?(\d{1,2}|1er)(?: (%s|\d{1,2}))?(?: (\d{4}))?' % '|'.join(MONTHS)
+_FIN = r'(?:(aujourd hui|ce jour|hier)|' + _JOUR + ')'
+ENTRE = re.compile(r'\b(?:entre|du|depuis|a partir du|de)(?: le)? ' + _JOUR + r' (?:et|au|jusqu au|jusqu a|a)(?: le)? ' + _FIN + r'\b')
+DEPUIS = re.compile(r'\b(?:depuis|a partir du|a compter du)(?: le)? ' + _JOUR + r'\b')
+DEPUIS_DUREE = re.compile(r'\bdepuis (\d{1,3}|un|une|deux|trois|quatre|cinq|six|sept|huit|dix|quinze) (jours?|semaines?|mois)\b')
+_NOMBRES = {'un': 1, 'une': 1, 'deux': 2, 'trois': 3, 'quatre': 4, 'cinq': 5, 'six': 6, 'sept': 7, 'huit': 8, 'dix': 10, 'quinze': 15}
+
+
+def _libelle(start, end):
+    return 'du %s au %s' % (start.strftime('%d/%m/%Y'), end.strftime('%d/%m/%Y'))
+
+
+def intervalle(question, today, forward=False):
+    """5.6.134 : « entre le 24 et le 26 décembre », « du 19/12 au 26/12 », « depuis le 19 décembre » : (début, fin incluse) ou ``None``.
+    Sans année, une lecture vise le passé le plus proche ; un agenda, l'année en cours. Une date impossible ne donne aucun intervalle."""
+    text = _text(re.sub(r'\b(\d{1,2}[/.]\d{1,2})[/.](\d{2})\b(?!\d)', r'\1/20\2', str(question or '')))
+    mois = lambda v: MONTHS.get(v) or (int(v) if v and v.isdigit() else None)
+    jour = lambda v: 1 if v == '1er' else int(v)
+
+    def situer(j, m, a, borne=None):
+        if a:
+            return date(int(a), m, jour(j))
+        d = date((borne or today).year, m, jour(j))
+        if borne:
+            return d.replace(year=d.year - 1) if d > borne and m != borne.month else d   # même mois : dates dites à l'envers, remises dans l'ordre
+        return d.replace(year=d.year - 1) if d > today and not forward else d
+    try:
+        x = ENTRE.search(text)
+        if x:
+            j1, m1, a1, mot, j2, m2, a2 = x.groups()
+            if mot:
+                fin = today - timedelta(days=1) if mot == 'hier' else today
+                if mois(m1):
+                    debut = situer(j1, mois(m1), a1, fin)
+                    return (debut, fin) if debut <= fin else None
+            elif mois(m2) or (m1 and mois(m1)):
+                fin = situer(j2, mois(m2) or mois(m1), a2 or (a1 if not m2 else None))
+                debut = situer(j1, mois(m1) or mois(m2), a1, fin)
+                return (debut, fin) if debut <= fin else (fin, debut)
+        x = DEPUIS.search(text)
+        if x and mois(x[2]):
+            debut = situer(x[1], mois(x[2]), x[3])
+            fin = max(today, debut + timedelta(days=14)) if forward else today
+            return (debut, fin) if debut <= fin else None
+    except ValueError:
+        return None
+    x = DEPUIS_DUREE.search(text)
+    if x and not forward:
+        n = _NOMBRES.get(x[1]) or int(x[1])
+        n *= {'j': 1, 's': 7, 'm': 30}[x[2][0]]
+        return today - timedelta(days=min(n, 366)), today
+    if re.search(r'\bdepuis hier\b', text) and not forward:
+        return today - timedelta(days=1), today
+    return None
+
+
 def period(question, today, forward=False):
     """(début, fin incluse, libellé, précisée) : une expression non reconnue donne la période par défaut, annoncée comme telle."""
     text = _text(question)
     monday = today - timedelta(days=today.weekday())
+    bornes = intervalle(question, today, forward)   # 5.6.134 : deux dates : la période entière, jamais la première date seule
+    if bornes:
+        return bornes[0], bornes[1], _libelle(*bornes) if bornes[0] != bornes[1] else bornes[0].strftime('%d/%m/%Y'), True
     if 'avant hier' in text:
         return today - timedelta(days=2), today - timedelta(days=2), 'avant-hier', True
     if re.search(r'\bhier\b', text):
@@ -337,7 +410,7 @@ def _entetes(box, folder, uids, deadline):
 def _etat_initial(req, zone):
     """Contrat de résultat (M03) : statut et compteurs toujours présents, même avant toute connexion."""
     return {'consultes': False, 'statut': 'indisponible', 'periode': req['periode'], 'du': req['du'], 'au': req['au'], 'fuseau': zone, 'dossier_imap': req['dossier_imap'],
-            'intention': req['intention'], 'filtres_demandes': {k: v for k, v in req['filtres'].items() if v and k != 'champ'},
+            'intention': req['intention'], 'tri': req.get('tri', False), 'filtres_demandes': {k: v for k, v in req['filtres'].items() if v and k != 'champ'},
             'trouves': 0, 'lus': 0, 'entetes_lus': 0, 'en_echec': 0, 'filtres': 0, 'affiches': 0, 'non_examines': 0, 'limite': MAX_LISTED, 'limite_atteinte': False,
             'delai_depasse': False, 'complet': False, 'heure_lecture': '', 'compte': '', 'boite': '', 'uidvalidity': '', 'lignes': []}
 
@@ -354,6 +427,7 @@ def read_mail(desk, question, matter='', hidden=(), voice=False, box=None, today
     l'état, jamais une liste vide présentée comme une absence de courriel ; un en-tête illisible rend la lecture ``partiel``. Aucune écriture IMAP."""
     from . import mailbox as mbx
     from .boite5625 import _account
+    from .tri_courriels134 import automatique, classer
     cfg = desk.c.get('mail') or {}
     day, zone = today_of(desk, owner)
     today = today or day
@@ -377,13 +451,15 @@ def read_mail(desk, question, matter='', hidden=(), voice=False, box=None, today
     folder_key = req['dossier_imap']
     if folder_key == 'sent' and not cfg.get('sent'):
         return [], {**state, 'erreur': 'boîte des messages envoyés non configurée'}
-    limits = LIMITS['voice' if voice else 'assistant']
+    limits = LIMITS['voice' if voice else 'tri' if req['tri'] else 'assistant']
     deadline = time.monotonic() + limits['seconds']
     own = box is None
     folder = permis['boite'] or cfg.get(folder_key) or cfg.get('inbox') or 'INBOX'   # 5.6.121 (lot PM, PM3) : boîte dédiée seulement
     account, identities = _account(cfg), mbx.own_addresses(cfg)
     state.update(compte=account, boite=folder)
-    nombre = 1 if UN_SEUL.search(_text(question)) else MAX_LISTED
+    plafond = MAX_PERIODE if not voice and req['precisee'] and req['du'] != req['au'] else MAX_LISTED
+    state['limite'] = plafond
+    nombre = 1 if UN_SEUL.search(_text(question)) else plafond
     state['un_seul'] = nombre == 1
     # 5.6.119 : un dossier nommé ou choisi : ses courriels déjà classés d'abord (index local, instantané), puis seulement leurs jours dans
     # la boîte ; jamais toute la boîte relue pour trouver « le dernier courriel du dossier » ; aucun classé : aucune connexion
@@ -421,8 +497,8 @@ def read_mail(desk, question, matter='', hidden=(), voice=False, box=None, today
                 state['non_examines'] += len(uids) - rang
                 state['delai_depasse'] = True
                 break
-            if len(rows) >= min(nombre, MAX_LISTED) or (cles is not None and not cles):
-                if nombre >= MAX_LISTED and cles is None:   # une liste : au-delà de 40, la liste est dite limitée ; « le dernier » est déjà trouvé
+            if len(rows) >= nombre or (cles is not None and not cles):
+                if nombre >= MAX_LISTED and cles is None:   # une liste : au-delà du plafond, la liste est dite limitée ; « le dernier » est déjà trouvé
                     state['non_examines'] += len(uids) - rang
                     state['limite_atteinte'] = True
                 break
@@ -455,13 +531,15 @@ def read_mail(desk, question, matter='', hidden=(), voice=False, box=None, today
             rows.append({'uid': str(uid), 'uidvalidity': str(getattr(mail, 'uidvalidity', '') or state['uidvalidity']), 'de': sender, 'objet': subject,
                          'date': stamp.astimezone(ZoneInfo(zone)).isoformat(timespec='minutes'), 'dossier': labels.get(mid, ''), 'matter': mid, 'etat': item.get('state') or '',
                          # 5.6.96 (M02) : envoyé depuis une identité du cabinet et présent dans la boîte de réception : copie, jamais une demande à traiter
-                         'copie': folder_key == 'inbox' and bool(set(mbx.addresses(sender)) & identities)})
+                         'copie': folder_key == 'inbox' and bool(set(mbx.addresses(sender)) & identities),
+                         'repondu': '\\Answered' in (getattr(mail, 'flags', None) or ()), 'automatique': automatique(mail)})
         if cles:   # classés mais absents de la boîte (déplacés ou supprimés depuis) : dit, sans rendre la liste « partielle »
             state['introuvables'] = len(cles)
         rows.sort(key=lambda r: (datetime.fromisoformat(r['date']).timestamp(), int(r['uid'])), reverse=True)   # instant réel : l'heure d'été ne fausse pas l'ordre
         sources = []
         if not just_headers:
-            for number, row in enumerate(rows[:limits['bodies']], 1):
+            a_lire = classer(rows) if req['tri'] else rows   # 5.6.134 : pour un tri, les textes lus sont ceux qui comptent, pas les plus récents
+            for number, row in enumerate(a_lire[:limits['bodies']], 1):
                 if time.monotonic() > deadline:
                     break
                 try:
@@ -477,8 +555,8 @@ def read_mail(desk, question, matter='', hidden=(), voice=False, box=None, today
         state.update(consultes=True, trouves=len(rows), affiches=len(rows), complet=not partiel, lignes=rows,
                      statut='partiel' if partiel else ('complet' if rows else 'vide_verifie'), heure_lecture=datetime.now(ZoneInfo(zone)).isoformat(timespec='minutes'))
         if rows:
-            listing = '\n'.join('%s | %s | %s%s%s' % (r['date'][:16].replace('T', ' '), r['de'], r['objet'], ' | dossier : ' + r['dossier'] if r['dossier'] else '',
-                                                      ' | copie du cabinet' if r['copie'] else '') for r in rows)
+            listing = '\n'.join('%s | %s | %s%s%s%s' % (r['date'][:16].replace('T', ' '), r['de'], r['objet'], ' | dossier : ' + r['dossier'] if r['dossier'] else '',
+                                                      ' | copie du cabinet' if r['copie'] else '', ' | motifs : ' + ' ; '.join(r['motifs']) if r.get('motifs') else '') for r in rows)
             sources.insert(0, {'id': 'courriels-liste', 'kind': 'liste_courriels', 'path': 'Liste des courriels (%s)' % req['periode'], 'excerpt': listing,
                                'partial': partiel, 'matter': matter, 'lignes': rows})
         return sources, state
@@ -517,7 +595,10 @@ def liste_answer(sources, state, voice=False):
     rows = state.get('lignes') or (liste or {}).get('lignes') or []
     boite = 'Messages envoyés' if state.get('dossier_imap') == 'sent' else 'Boîte de réception'
     statut = state.get('statut') or 'indisponible'
-    lines = ['%s, %s (du %s au %s, heure de %s).' % (boite, state.get('periode', ''), _date_fr(state.get('du')), _date_fr(state.get('au')), state.get('fuseau', ''))]
+    if str(state.get('periode') or '').startswith('du '):   # 5.6.134 : la période nommée porte déjà ses deux dates
+        lines = ['%s, %s (heure de %s).' % (boite, state['periode'], state.get('fuseau', ''))]
+    else:
+        lines = ['%s, %s (du %s au %s, heure de %s).' % (boite, state.get('periode', ''), _date_fr(state.get('du')), _date_fr(state.get('au')), state.get('fuseau', ''))]
     if statut == 'refuse':
         lines.append('Lecture refusée : %s.' % state.get('erreur', ''))
     elif statut == 'indisponible':
@@ -676,6 +757,13 @@ def wants_recent(question):
 
 def fallback_answer(sources, access):
     """Modèle occupé : la liste lue est rendue telle quelle, sans rédaction, annoncée comme telle."""
+    liste = next((s for s in sources if s['kind'] == 'liste_courriels'), None)
+    if (access.get('courriels') or {}).get('tri') and liste and liste.get('lignes'):   # 5.6.134 : le tri du programme, sans l'IA
+        from .tri_courriels134 import tableau
+        body = tableau(liste['lignes'], _date_heure_fr)
+        return {'answer': 'L’IA est occupée ou trop lente : je n’ai pas lu le contenu des courriels. Voici le tri fait d’après leurs objets, leurs expéditeurs et le suivi du cabinet.\n\n'
+                + body + '\n\n' + ' '.join(limits_of(access)), 'source_ids': [], 'limits': limits_of(access), 'proposed_actions': [], 'repli': True,
+                'sources': [{'id': liste['id'], 'matter': liste.get('matter', ''), 'path': liste.get('path', ''), 'modified': '', 'excerpt': str(liste.get('excerpt') or '')[:1200]}]}
     body = '\n\n'.join(str(s.get('excerpt') or '') for s in sources if s['kind'] in ('liste_courriels', 'agenda'))
     return {'answer': 'Le modèle d’IA est occupé ou trop lent : je n’ai pas pu rédiger de synthèse. Voici la liste relevée, sans analyse :\n\n' + body,
             'source_ids': [], 'limits': limits_of(access), 'proposed_actions': [], 'repli': True,

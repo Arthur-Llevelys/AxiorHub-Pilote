@@ -12051,6 +12051,77 @@ html.mc127-plein-actif .ax-sidebar,html.mc127-plein-actif .ax-topbar{visibility:
 @media (max-width: 26.5rem) {
   #ws-ai-dock .ws-ai-sendrow.v119-rangee .v119-icone, #ws-ai-dock .ws-ai-sendrow.v119-rangee .ax119f-roue { min-width: 1.875rem; padding: 0 .125rem; width: auto; }
 }
+/* ==== v56134-lecture.css ==== */
+/* AxiorHub 5.6.134 — la réponse au premier plan : une seule taille de texte pour la lecture, une largeur lisible, le reste en retrait.
+   Concerne la carte d'une mission (volet et page Missions) et la page Assistant. */
+.h109-riche { line-height: 1.6; white-space: normal; }
+.h109-riche > :first-child { margin-top: 0; }
+.h109-riche > :last-child { margin-bottom: 0; }
+.h109-riche :is(p, ul, ol) { font-size: inherit; margin: 0 0 .75rem; }
+.h109-riche :is(ul, ol) { padding-left: 1.25rem; }
+.h109-riche ul { list-style: disc; }
+.h109-riche ol { list-style: decimal; }
+.h109-riche li { margin: 0 0 .25rem; }
+.h109-riche li > :is(ul, ol) { margin: .25rem 0; }
+.h109-riche :is(h4, h5, h6) { font-size: inherit; font-weight: 600; letter-spacing: 0; line-height: 1.4; margin: 1rem 0 .375rem; text-transform: none; }
+.h109-tableau { margin: 0 0 .75rem; max-width: 100%; overflow-x: auto; }
+.h109-tableau table { border-collapse: collapse; font-size: inherit; width: auto; }
+.h109-tableau :is(th, td) { border-bottom: 1px solid var(--cds-border-subtle-01, #c6c6c6); font-size: inherit; overflow-wrap: normal; padding: .375rem .75rem .375rem 0; text-align: left; vertical-align: top; }
+
+/* carte d'une mission : la réponse en 16 px, la demande en rappel au-dessus */
+.mission567-card .mission115-reponse { color: var(--cds-text-primary, #161616); font-size: 1rem; line-height: 1.6; margin: .75rem 0; max-width: 78ch; }
+.mission567-card .mission115-reponse > pre { font-size: inherit; line-height: inherit; margin: 0; }
+.mission567-card[data-etat="reponse_prete"] .mission115-demande-texte { color: var(--cds-text-secondary, #525252); font-size: .875rem; font-weight: 400; line-height: 1.45; }
+.mission567-card[data-etat="reponse_prete"] .mission115-longue > h3 { -webkit-line-clamp: 2; line-clamp: 2; }
+.mission567-card .v122-details { font-size: .875rem; }
+
+/* page Assistant : la question en rappel, la réponse en 16 px */
+.h109-detail .h109-message { border: 0; margin: 0 0 1.25rem; max-width: 78ch; padding: 0; }
+.h109-detail .h109-message > header { color: var(--cds-text-secondary, #525252); font-size: .8125rem; margin: 0 0 .25rem; }
+.h109-detail .h109-message > header small { font-size: inherit; }
+.h109-detail .h109-assistant .h109-texte { font-size: 1rem; line-height: 1.6; }
+.h109-detail .h109-user { background: var(--cds-layer-accent-01, #f4f4f4); border-radius: .5rem; padding: .625rem .875rem; }
+.h109-detail .h109-user .h109-texte { font-size: .9375rem; line-height: 1.5; margin: 0; max-height: 9rem; overflow: auto; }
+.h109-detail .h109-message > details { font-size: .875rem; }
+.h109-detail .h109-reprendre { font-size: .8125rem; margin-top: .25rem; padding: .25rem 0; }
+.h134-options > summary, .h134-filtres > summary { color: var(--cds-link-primary, #0f62fe); cursor: pointer; font-size: .875rem; min-height: 1.75rem; padding: .25rem 0; width: fit-content; }
+.h134-options[open] { border-bottom: 1px solid var(--cds-border-subtle-01, #e0e0e0); padding-bottom: .5rem; }
+.h134-options .h109-exports { margin: .5rem 0; }
+.h134-filtres { grid-column: 1 / -1; }
+.h134-filtres > div { display: grid; gap: .5rem; grid-template-columns: 1fr 1fr; }
+.h109-filtres .h134-filtres label:first-of-type { grid-column: auto; }
+.h134-echec { border-left: 3px solid var(--cds-support-error, #da1e28); margin: .5rem 0 0; padding: .25rem .75rem; }
+.h134-echec p { margin: .25rem 0; }
+.h134-gestes { display: flex; flex-wrap: wrap; gap: .5rem; }
+.h109-riche th, .h109-tableau thead th { background: transparent; font-weight: 600; letter-spacing: 0; text-transform: none; }
+
+/* volet de l'assistant : la réponse prend la place ; plis en simples lignes, dossier et dictée sur une seule rangée */
+#ws-ai-dock :is(.ws-ai-contexte, .ws-ai-exemples, .ws-ai-options) { background: transparent; border: 0; box-shadow: none; margin: 0; padding: 0; }
+#ws-ai-dock :is(.ws-ai-contexte, .ws-ai-exemples, .ws-ai-options) > summary { font-size: .8125rem; font-weight: 400; min-height: 1.5rem; padding: .125rem 0; width: fit-content; }
+#ws-ai-dock .ws-ai-etiquette { block-size: 1px; clip-path: inset(50%); inline-size: 1px; overflow: hidden; position: absolute; white-space: nowrap; }
+@media (min-width: 48rem) {
+  #ws-ai-dock:not([data-a96-contexte]) .ws-ai-composeur { align-items: center; display: flex; flex-flow: row wrap; }
+  #ws-ai-dock:not([data-a96-contexte]) .ws-ai-composeur > * { flex: 1 1 100%; }
+  #ws-ai-dock:not([data-a96-contexte]) .ws-ai-composeur > .ws-ai-dossier { flex: 0 1 auto; order: -2; }
+  #ws-ai-dock:not([data-a96-contexte]) .ws-ai-composeur > .dictation-bar { flex: 0 1 auto; margin-inline-start: auto; order: -1; }
+}
+
+/* page Assistant et page Missions : plis en simples lignes ; dictée et envoi sur la même rangée */
+.h109 details:is(.h134-options, .h134-filtres, .h109-groupes, .h109-membres), .mission115-detail .mission567-card :is(.v122-details, .v122-corps details, .mission115-demande-entiere) { background: transparent; border: 0; border-radius: 0; box-shadow: none; margin: .25rem 0; padding: 0; }
+.h109 details:is(.h109-groupes, .h109-membres) > summary, .mission115-detail .mission567-card :is(.v122-details, .v122-corps details) > summary { color: var(--cds-link-primary, #0f62fe); cursor: pointer; font-size: .875rem; font-weight: 400; min-height: 1.75rem; padding: .25rem 0; width: fit-content; }
+.h134-options > summary, .h134-filtres > summary { font-weight: 400; }
+.mission115-detail .mission567-card .v122-corps { display: flex; flex-direction: column; gap: .375rem; }
+.mission115-detail .mission567-card .v122-corps > * { margin: 0; }
+.h109-composeur form { align-items: center; display: flex; flex-flow: row wrap; gap: .5rem; }
+.h109-composeur form > :is(label, textarea, .h109-note, p) { flex: 1 1 100%; margin: 0; }
+.h109-composeur form > .dictation-bar { flex: 0 1 auto; margin: 0; }
+.mission115-detail .mission567-card > details { background: transparent; border: 0; box-shadow: none; margin: .25rem 0; padding: 0; }
+.mission567-card .mission115-pied > [hidden] { display: none !important; }   /* les règles générales « button { display } » l'emportent sinon */
+.h109-detail { max-height: calc(100dvh - 7.5rem); }
+@media (max-width: 960px) {
+  .h109-detail { max-height: none; }
+  .h109:has(> [data-h109-detail]) > .h109-detail { order: -1; }   /* téléphone : la discussion ouverte avant la liste */
+}
 /* ==== v56112.css ==== */
 /* AxiorHub 5.6.112 : survol lisible des onglets et des liens de navigation du contenu ; page « Conversations IA » (Open WebUI). */
 

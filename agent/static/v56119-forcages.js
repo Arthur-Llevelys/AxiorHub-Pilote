@@ -292,7 +292,7 @@
     if (d.attente) {
       var box = el('div', { className: 'ax119f-attente-modele', role: 'alert', 'data-ax119f-attente': '' });
       box.appendChild(el('p', { text: 'En attente : le modèle forcé ne répond pas.' }));
-      var r = el('button', { type: 'button', 'data-mission-control': 'resume', text: 'Réessayer' });
+      var r = el('button', { type: 'button', 'data-mission-control': 'resume', text: 'Relancer' });
       var a = el('button', { type: 'button', className: 'ghost', 'data-ax119f-automatique': '', text: 'Revenir au choix automatique' });
       a.addEventListener('click', function () {
         a.disabled = true;
@@ -306,9 +306,12 @@
       box.appendChild(el('div', { className: 'ax119f-attente-actions' }, [r, ' ', a]));
       nouveau.appendChild(box);
     }
+    // 5.6.134 : « Réessayer » de l'encadré et « Relancer » du pied font la même chose : un seul des deux est montré
+    c.querySelectorAll('.mission115-pied > [data-mission-control="resume"]').forEach(function (x) { x.hidden = !!d.attente; });
     if (bloc) { bloc.replaceWith(nouveau); } else {
-      var tete = c.querySelector('h3, h2, header');
-      if (tete && tete.parentNode === c) { tete.after(nouveau); } else { c.appendChild(nouveau); }
+      // 5.6.134 : modèle muet : les deux gestes juste sous la demande ; simple rappel du choix : dans le pli, jamais devant la réponse
+      var tete = c.querySelector(':scope > .mission5697-geste') || c.querySelector(':scope > .mission115-demande-bloc') || c.querySelector('h3, h2, header'), pli = c.querySelector('.v122-corps');
+      if (!d.attente && pli && !/^(recue|attente|en_cours)$/.test(c.dataset.etat || '')) { pli.appendChild(nouveau); } else if (tete && tete.parentNode === c) { tete.after(nouveau); } else { c.appendChild(nouveau); }
     }
   }
   function cartes() {

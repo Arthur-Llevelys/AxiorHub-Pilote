@@ -50,7 +50,7 @@ MESSAGES = {
     'forcage_portee_invalide': 'Portée du choix inconnue : « Pour cette demande » ou « Pour toute la conversation ».',
     'forcages_non_applicables': 'Les choix forcés ne s’appliquent pas aux missions complexes ni à la facturation : revenez au choix automatique '
                                 'pour cette demande.',
-    'forcage_modele_sans_reponse': 'Le modèle forcé ne répond pas. Aucun autre modèle n’a été utilisé : réessayez ou revenez au choix automatique.',
+    'forcage_modele_sans_reponse': 'Le modèle forcé ne répond pas. Aucun autre modèle n’a été utilisé : relancez ou revenez au choix automatique.',
     'forcage_mission_sans_choix': 'Cette mission n’a aucun choix forcé.',
     'forcage_reglage_invalide': 'Réglage inconnu : « tous », « avocats » ou « aucun ».',
 }

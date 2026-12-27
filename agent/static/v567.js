@@ -267,6 +267,14 @@
     }
     return w;
   }
+  // 5.6.134 : réponse mise en forme par le serveur ; ``AX134copier`` (v56109-historique.js) peut n'être prêt qu'à la fin du chargement de la page
+  function riche134(r) {
+    if (!window.AX134copier && document.readyState === 'complete') return el('pre', r.text);
+    const t = el('div', undefined, 'h109-riche');
+    const poser = () => { t.replaceChildren(); if (window.AX134copier) window.AX134copier(new DOMParser().parseFromString(r.html, 'text/html').body, t); else t.append(el('pre', r.text)); };
+    if (window.AX134copier) poser(); else { t.append(el('pre', r.text)); window.addEventListener('load', poser, {once: true}); }
+    return t;
+  }
   // 5.6.115 (E1) : sources en liste lisible (« Pièces et textes utilisés ») ; la forme brute reste dans le détail technique
   function sourceLisible(x) {
     if (typeof x === 'string') return x.trim();
@@ -306,7 +314,10 @@
     if (lignes.depot) c.append(el('p', '✓ ' + lignes.depot, 'ws-ai-result-meta v122-depot'));
     window.AX56118mission?.echanges(m, c);   // 5.6.118 (lot I, I2) : échanges réellement effectués (une ligne, « Détails des échanges »)
     // 5.6.119 (lot V) : le texte de la réponse est lu sans clic (volet et page Missions) ; seuls les sources et le détail restent repliables
-    if (r.text) {const d = el('div', undefined, 'mission115-reponse v119-reponse'); d.dataset.cle = 'reponse'; d.append(el('pre', r.text)); c.append(d);}
+    if (r.text) {const d = el('div', undefined, 'mission115-reponse v119-reponse'); d.dataset.cle = 'reponse';
+      // 5.6.134 : titres, gras, listes et tableaux écrits par le serveur (rendu133.py), balises connues seulement ; sinon le texte simple
+      d.append(r.html ? riche134(r) : el('pre', r.text));
+      c.append(d);}
     // 5.6.134 (J134-25) : la réponse s'affiche pendant qu'elle s'écrit (v56134-ecriture.js remplit la zone)
     else if (m.kind === 'question' && m.job?.id && ['queued', 'running'].includes(m.state)) {const d = el('div', undefined, 'mission115-reponse v119-reponse v134-ecriture'); d.hidden = true; d.dataset.cle = 'ecriture'; d.dataset.ecriture134 = 'travail:' + m.job.id; c.append(d);}
     // 5.6.122 (lot assistant) : volet — début du brouillon déposé (texte simple, ~300 caractères, extrait par le serveur)
@@ -383,7 +394,8 @@
     (r.notes || []).forEach(x => d.append(el('p', x, 'muted')));
     if (r.proof) d.append(technique(el('p', 'Relecture : ' + r.proof))); c.append(d);
     c.append(pied(m, r, options));
-    if (!options.page) compacter(m, c);   // 5.6.122 (lots AGD5 et assistant) : volet — l'essentiel visible, le reste dans un seul pli « Détails »
+    // 5.6.134 : page Missions aussi pour une question répondue ou en échec : la réponse d'abord, tout le reste dans le pli
+    if (!options.page || reponseIci || ['error', 'interrupted'].includes(m.state)) compacter(m, c);   // 5.6.122 (lots AGD5 et assistant) : volet — l'essentiel visible, le reste dans un seul pli « Détails »
     if (m.id) c.append(details(m)); return c;
   }
   // 5.6.122 (lot assistant, signalement du 2026-12-14 : « la fenêtre est surchargée ») : dans le volet, la carte montre l'état, le titre court,
@@ -402,12 +414,12 @@
     const completer = completer122(c);
     if (completer) (rep || dem || c.firstElementChild).after(completer);
     const fini = FINIS122.includes(m.state), pied115 = enfant('.mission115-pied');
-    const accord = enfant('.n56118-accord'), geste = accord && accord.querySelector('.n56118-extension, [data-accord56118="prendre"]');
+    const accord = enfant('.n56118-accord'), geste = accord && !['error', 'interrupted', 'cancelled'].includes(m.state) && accord.querySelector('.n56118-extension, [data-accord56118="prendre"]');
     const plis = [...tous('p.muted'), ['answered', 'verified', 'prepared'].includes(m.state) ? enfant('.mission5697-geste') : null,   // un échec garde sa phrase visible
                   enfant('.v122-prepare'), enfant('.v122-depot'), enfant('.v122-emplacement'),
                   enfant('.ws-ai-checks'), enfant('.v122-controle'), enfant('.ws-ai-diff'), enfant('.n56118-echanges'),
                   geste ? accord.querySelector(':scope > .n56118-detail') : accord, enfant('.mission115-dossier-carte'), enfant('.mission115-rattachee'),
-                  enfant('.ia89-proposees'), enfant('.mission115-sources'), enfant('.mission115-preparation'),
+                  enfant('.ia89-proposees'), ...(fini ? [enfant('.ax108-recu'), enfant('.mission115-possible'), ...tous('.m82-choix'), enfant('.q124-relance-bloc')] : []), enfant('.mission115-sources'), enfant('.mission115-preparation'),
                   fini && pied115 ? pied115.querySelector('[data-paire118][data-mission-control="pause"]') : null].filter(Boolean);
     let d = enfant('.v122-details');
     const neuf = !d;
@@ -639,6 +651,8 @@
     const defile = zone.matches('.mission115-detail-corps') ? zone : zone.closest('.ws-ai-body, .mission115-detail-corps');
     const haut = defile ? defile.scrollTop : 0;
     neuve.querySelectorAll('details').forEach(d => { const k = cleDetails(d); if (ouverts.has(k)) d.open = true; else if (fermes.has(k)) d.open = false; });
+    // 5.6.134 : la réponse arrive et range le reste dans un pli : ce que la personne avait ouvert reste sous ses yeux
+    neuve.querySelectorAll('details.v122-details').forEach(d => { const k = cleDetails(d); if (!ouverts.has(k) && !fermes.has(k) && d.querySelector('details[open]')) d.open = true; });
     zone.replaceChildren(neuve);
     if (defile && defile.scrollTop !== haut) defile.scrollTop = haut;
   }
