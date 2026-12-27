@@ -149,6 +149,11 @@ def _plus_mois(iso, mois):
     return date(an, m + 1, min(d.day, monthrange(an, m + 1)[1])).isoformat()
 
 
+REGLE_ANTERIEURE = ('Une créance est antérieure si la commande et la livraison précèdent le jugement, même quand la facture est datée après. Ne mêle jamais, dans une somme ou un total, créances antérieures '
+                    'et créances postérieures : les premières se déclarent, les secondes se réclament à l’échéance. L’indemnité forfaitaire de 40 € ne se réclame pas quand la procédure interdit de payer la facture à son échéance '
+                    '(art. L. 441-10 du code de commerce).')
+SECRET_AVOCATS = ('Lettre entre avocats sans la mention « officielle » : %s. Elle est couverte par le secret professionnel (art. 66-5 de la loi n° 71-1130 du 31 décembre 1971). Elle ne se cite pas, ne se produit pas '
+                  'et ne prouve rien devant un juge : aucune demande ni aucune option ne peut reposer sur elle.')
 REGLE_COLLECTIVE = ('Créance née avant le jugement : ni paiement, ni poursuite, ni mise en demeure utile (art. L. 622-7 et L. 622-21 du code de commerce). Elle se déclare au mandataire judiciaire ou au liquidateur, '
                     'dans les deux mois de la publication au BODACC (art. L. 622-24 et R. 622-24).')
 
@@ -193,13 +198,14 @@ def _compte(plan):
             lignes.append('- %s du %s : %s (%s)%s' % (A.SORTES[x['sorte']], _fr(x['le']), A.euros(x['centimes']), ', '.join(x['sources']), '' if x['confirme'] else ' — à confirmer'))
     s = A.solde(plan)
     if s['connu']:
-        lignes.append('Solde confirmé : %s' % A.euros(s['solde']))
+        lignes.append(A.solde_dit(s))
     return lignes
 
 
 def _doutes(plan):
     n = sum(1 for x in plan['compte'] if not x['confirme'] and not x['ecarte'])
-    return ['%d montant(s) à confirmer avant de compter dans le solde.' % n] if n else []
+    s = A.solde(plan)
+    return ([A.solde_dit(s)] if s['connu'] and s['solde'] < 0 else []) + (['%d montant(s) à confirmer avant de compter dans le solde.' % n] if n else [])
 
 
 # ------------------------------------------------------------------------------------------------ étapes sans IA
@@ -389,7 +395,7 @@ def note_suites(c):
         s = A.solde(c.plan)
         lignes += ['Compte'] + (_compte(c.plan) or ['Aucun montant relevé.'])
         if s['connu']:
-            lignes.append('Le compte confirmé est soldé.' if s['solde'] <= 0 else 'Reste à recevoir : %s.' % A.euros(s['solde']))
+            lignes.append(A.solde_dit(s) if s['solde'] < 0 else 'Le compte confirmé est soldé.' if not s['solde'] else 'Reste à recevoir : %s.' % A.euros(s['solde']))
     n = 0
     if c.table('suites56109'):
         for o in c.desk.db.execute("SELECT o.passage,o.echeance FROM suites_obligations56109 o JOIN suites56109 s ON s.id=o.suite WHERE s.matter=? AND s.etat='ouverte' AND o.statut='confirmee' "
@@ -484,6 +490,23 @@ def _rediger(c, question, combien=30, grille=False):
     return nommer_textes(str(r['answer']).strip(), r.get('droit134')), [r.get('statut134')] + [nommer_textes(x, r.get('droit134')) for x in r.get('limits') or []], {'contre': list(r.get('contradicteur134') or []), 'grille': list(r.get('grille134') or [])}, [{'chemin': x['path'], 'etag': lisibles[x['path']]} for x in sources]
 
 
+def _couvertes(c):
+    return ['P%d %s' % (n, p['nom']) for n, p in enumerate(c.pieces(), 1) if L.entre_avocats(p)]
+
+
+def _reperes(c):
+    """Ce que le programme lit dans les pièces et que l'IA oubliait : lettre entre avocats, procédure collective d'un dossier contentieux."""
+    out, secretes = '', _couvertes(c)
+    if secretes:
+        out += '\n\n' + SECRET_AVOCATS % ', '.join(secretes)
+    collective = procedure_collective(c.pieces()) if c.profil == 'contentieux' else []
+    if collective:
+        limite, _ = limite_declaration(c.pieces())
+        out += '\n\nUne procédure collective paraît au dossier (%s). Si notre client est créancier : %s %s' % (collective[0][0], REGLE_COLLECTIVE, REGLE_ANTERIEURE)
+        out += ' Date limite calculée depuis la publication lue au dossier : %s.' % _fr(limite) if limite else ''
+    return out
+
+
 def analyse(c):
     collective = procedure_collective(c.pieces()) if c.profil == 'impaye' else []
     voies = 'déclarer la créance au mandataire judiciaire, agir contre une caution s’il y en a une' if collective else 'demander un justificatif au client, mettre en demeure à l’amiable, agir en paiement' if c.profil == 'impaye' else 'celles que les pièces permettent, deux à quatre'
@@ -495,6 +518,7 @@ def analyse(c):
         question += '\n\nDélais calculés par AxiorHub depuis les pièces, à reprendre dans la partie 3 :\n' + '\n'.join('- %s — %s.' % (_fr(x['le']), _delai(x)) for x in delais)
     if collective:
         question += '\n\nLe débiteur paraît en procédure collective (%s). %s' % (collective[0][0], REGLE_COLLECTIVE)
+    question += _reperes(c)
     if c.etape['consigne']:
         question += '\n\nConsigne de l’avocat : ' + c.etape['consigne']
     texte, doute, plus, sources = _rediger(c, question, grille=True)
@@ -591,7 +615,7 @@ def _consigne(c):
         demande += '\n\nDélai court pour saisir le juge :\n' + '\n'.join('- %s — %s.' % (_fr(x['le']), _delai(x)) for x in delais) + (
             '\nSi c’est à notre client d’agir, l’écrit à rédiger est celui qui saisit la juridiction, pas une lettre.')
     if c.profil != 'conseil' and e['branche'] != 'justificatif':
-        demande += POSTURE
+        demande += POSTURE + _reperes(c)
     if e['consigne']:
         demande += '\n\nConsigne de l’avocat : ' + e['consigne']
     return demande
@@ -623,6 +647,25 @@ def _ecarts_de_delai(delais, texte):
         if autres:
             out.append('%s : AxiorHub retient par prudence le %s ; le texte écrit aussi le %s. Agissez avant la première de ces dates.' % (x['titre'], _fr(x['le']), _fr(autres[0].isoformat())))
     return out
+
+
+_SAISINE = re.compile(r'\bpar ces motifs\b|\bplaise (?:au|a la|a)\b|\bassignation\b|\brequete\b|\bdeclaration (?:d.appel|de creance)|\bl.an deux mille|\bopposition a (?:l.)?injonction')
+
+
+def _lettre_sans_effet(delais, texte, jour):
+    """[constat] : un délai pour saisir le juge court encore, et le projet n'est qu'une lettre."""
+    if _SAISINE.search(fold(texte)[:3000]) or re.search(r'\bpar ces motifs\b', fold(texte)):
+        return []
+    return ['Ce projet est une lettre : elle n’arrête pas le délai qui finit le %s (%s). Préparez aussi l’acte qui saisit le juge, ou faites payer avant cette date.' % (_fr(x['le']), x['titre'])
+            for x in delais if x['le'] >= jour.isoformat()]
+
+
+_INACHEVE = re.compile(r'\b(?:la source|les pi[èe]ces (?:lues|fournies|du dossier)|les (?:éléments|elements|informations) (?:fournie?s|du dossier)) ne (?:permet(?:tent)?|pr[ée]cisent?|dit|disent) pas\b', re.I)
+
+
+def _notes_restees(texte):
+    """[phrase] : une remarque de travail laissée dans l'écrit, que l'autre partie lirait."""
+    return [' '.join(x.split())[:300] for x in re.split(r'(?<=[.;!?])\s+|\n', texte) if _INACHEVE.search(x)]
 
 
 def _sans_redite(points, texte):
@@ -664,6 +707,12 @@ def projet(c):
     if c.etape['branche'] != 'justificatif' and c.profil != 'conseil':      # la lettre qui demande un justificatif part au client lui-même
         texte, visees = L.sans_lettre_du_client(texte, c.pieces())
         doute[:0] = ['Le projet visait la lettre confidentielle du client. Le renvoi est retiré ; vérifiez que cette phrase peut sortir du cabinet : « %s »' % x[:400] for x in visees]
+        texte, secretes = L.sans_lettre_du_client(texte, c.pieces(), L.entre_avocats)
+        doute[:0] = ['Le projet s’appuyait sur une lettre entre avocats non officielle, couverte par le secret professionnel. Supprimez ce qu’il en rapporte : « %s »' % x[:400] for x in dict.fromkeys(secretes + L.cite_un_avocat(texte, c.pieces()))]
+        texte, tues, siennes = L.sans_confidence(texte, c.pieces())
+        doute[:0] = ['« %s » n’est écrit que dans la lettre du client à son avocat. Vérifiez qu’il veut le dire à l’autre partie.' % x for x in siennes]
+        doute[:0] = ['Phrase retirée du projet : elle révélait une somme que le client vous a demandé de taire. « %s »' % x[:400] for x in tues]
+        doute[:0] = ['Remarque de travail restée dans le projet, à retirer avant l’envoi : « %s »' % x for x in _notes_restees(texte)]
         doute[:0] = ['Le projet annonce une décision du client qui n’est pas au dossier : « %s »' % x for x in L.decisions_annoncees(texte, c.pieces())]
     texte = sans_numeros_internes(texte, 'retirer' if c.etape['branche'] in ('justificatif', 'amiable') else 'numero')
     s = A.solde(c.plan)
@@ -676,6 +725,7 @@ def projet(c):
             doute.insert(0, 'Le solde confirmé (%s) ne figure pas dans le texte.' % A.euros(s['solde']))
     if c.profil == 'contentieux' and c.etape['branche'] != 'justificatif' and _analyse_validee(c):
         doute[:0] = _ecarts_de_delai(L.delais_courts(c.pieces(), c.jour), texte)
+        doute[:0] = _lettre_sans_effet(L.delais_courts(c.pieces(), c.jour), texte, c.jour)
         doute[:0] = ['Somme de l’analyse absente du projet : %s' % x for x in sommes_absentes(sommes_de_l_analyse(_analyse_validee(c)['texte']), texte)]
     rappel = ['Avant l’envoi, consigne du client : « %s » (%s)' % x for x in consignes(c.pieces())] if c.etape['branche'] != 'justificatif' else []
     return _rendu(c.etape['titre'], [texte], doute + rappel + plus['contre'] + _doutes(c.plan), sources)

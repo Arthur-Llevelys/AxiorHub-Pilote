@@ -38,6 +38,11 @@
   #ws-ai-dock .ws-ai-sendrow.v119-rangee:has(.v134-employe) #ws-ai-send.v119-envoyer { margin-inline-start: auto !important; }
 }
 
+/* « Afficher à côté » est un lien : une seule action principale par carte */
+#ws-ai-dock button.v134-lien, #ws-ai-dock button.v134-lien:hover { background: transparent !important; border: 0 !important; border-radius: 0; box-shadow: none !important; color: var(--cds-link-primary, #0f62fe) !important;
+  display: inline; font: inherit; font-weight: 400; min-height: 1.5rem; min-width: 0; padding: 0; text-decoration: underline; width: auto; }
+#ws-ai-dock button.v134-lien:focus-visible { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: 2px; }
+
 /* document à côté : le volet s'élargit, la discussion garde sa colonne */
 .v134-doc { background: var(--cds-layer-01, var(--ws-surface, #fff)); display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .v134-doc[hidden], .v134-doc [hidden] { display: none !important; }

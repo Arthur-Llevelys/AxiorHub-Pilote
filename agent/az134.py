@@ -427,6 +427,13 @@ def solde(plan):
     return {'solde': somme(lambda x: x['confirme']), 'a_confirmer': somme(lambda x: True), 'connu': any(x['sorte'] == 'creance' and x['confirme'] for x in plan['compte'])}
 
 
+def solde_dit(s):
+    """Un solde négatif n'est jamais présenté comme un résultat : le plus souvent, une facture manque au compte."""
+    if s['solde'] < 0:
+        return 'Compte à compléter : les paiements confirmés dépassent les factures lues de %s. Une facture manque, ou un paiement est en trop.' % euros(-s['solde'])
+    return 'Solde confirmé : %s' % euros(s['solde'])
+
+
 def euros(c):
     signe, c = ('-' if c < 0 else ''), abs(int(c))
     return '%s%s,%02d €' % (signe, format(c // 100, ',').replace(',', '\u202f'), c % 100)

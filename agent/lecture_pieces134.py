@@ -22,6 +22,15 @@ def sans_dates_de_textes(phrase):
     return _DATE_DE_TEXTE.sub('', str(phrase or ''))
 
 
+_CONFRERE = re.compile(r"\b(?:mon |ma |tr[èe]s )?(?:ch[eè]re?s? )(?:confr[èe]re|cons[œo]e?ur)|\bvotre (?:bien )?(?:d[ée]vou[ée]e? )?(?:confr[èe]re|cons[œo]e?ur)\b|\bconfraternel", re.I)
+
+
+def entre_avocats(piece):
+    """Lettre entre avocats sans la mention « officielle » : couverte par le secret professionnel (art. 66-5 de la loi du 31 décembre 1971)."""
+    t = piece['texte'][:20_000]
+    return bool(_CONFRERE.search(t) and not re.search(r'\bofficiel(?:le)?s?\b', piece['nom'] + ' ' + t, re.I))
+
+
 def au_conseil(piece):
     """Lettre ou note confidentielle du client à son avocat, d'après son nom ou ses premiers mots."""
     return bool(_AU_CONSEIL.search('%s \n%s' % (piece['nom'], piece['texte'][:200])))
@@ -63,6 +72,9 @@ _DELAIS = (
     ('rupture', r'', r'lettre de licenciement|licenci[^.]{0,60}notifi|notifi[^.]{0,60}licenci', 12, 0, 'Saisir le conseil de prud’hommes sur la rupture du contrat', 'douze mois à compter de la notification de la rupture (art. L. 1471-1 du code du travail)'),
     ('administratif', r'\b(?:prefet|prefecture|maire|mairie|tribunal administratif|recteur|ministre)\b', r'(?:decision|arrete|refus)[^.]{0,80}notifi|notifi[^.]{0,80}(?:decision|arrete|refus)', 2, 0,
      'Saisir le tribunal administratif', 'deux mois à compter de la notification (art. R. 421-1 du code de justice administrative ; plus court pour certaines décisions, dont l’obligation de quitter le territoire)'),
+    ('bail_commercial', r'\bbail commercial|\bbaux commerciaux|\bl\. ?145-41', r'commandement[^.]{0,120}(?:signifi|delivr|remis)|(?:signifi|delivr|remis)[^.]{0,80}commandement', 1, 0,
+     'Payer, ou saisir le juge pour obtenir des délais et la suspension de la clause résolutoire',
+     'un mois à compter du commandement (art. L. 145-41 du code de commerce). Une lettre de contestation n’arrête pas ce délai'),
 )
 
 
@@ -117,10 +129,11 @@ def _reference(n):
     return r'(?:pi[èe]ces?\s*(?:n\s?[°ºo]\s*)?|P)%d(?!\d)' % n
 
 
-def sans_lettre_du_client(texte, pieces):
-    """(texte, [phrase]) : un écrit destiné à un tiers ne vise jamais la lettre confidentielle du client. Le renvoi est retiré ; la phrase est montrée à l'avocat, qui voit ce qu'elle appuyait."""
+def sans_lettre_du_client(texte, pieces, couverte=au_conseil):
+    """(texte, [phrase]) : un écrit destiné à un tiers ne vise jamais la lettre confidentielle du client. Le renvoi est retiré ; la phrase est montrée à l'avocat, qui voit ce qu'elle appuyait.
+    ``couverte`` : même traitement pour une lettre entre avocats."""
     vues = []
-    for n in (i for i, p in enumerate(pieces, 1) if au_conseil(p)):
+    for n in (i for i, p in enumerate(pieces, 1) if couverte(p)):
         ref = re.compile(_reference(n), re.I)
         lignes = []
         for x in str(texte or '').split('\n'):
@@ -138,6 +151,54 @@ def sans_lettre_du_client(texte, pieces):
             lignes.append(re.sub(r'\s*\(([^()]*%s[^()]*)\)' % _reference(n), groupe, x, flags=re.I))
         texte = '\n'.join(lignes)
     return texte, list(dict.fromkeys(vues))
+
+
+def cite_un_avocat(texte, pieces):
+    """[phrase] : l'écrit rapporte une lettre entre avocats non officielle, même sans donner le numéro de la pièce."""
+    from .pieces56117 import dates_du_texte
+    dates = {d for p in pieces if entre_avocats(p) for d in dates_du_texte(p['texte'][:1500])[:1]}
+    out = []
+    for x in re.split(r'(?<=[.;!?])\s+(?=[A-ZÀ-Þ«*])|\n', str(texte or '')) if dates else []:
+        if re.search(r"\b(?:lettre|courrier|courriel|correspondance|reconnai\w+)\b", x, re.I) and re.search(r"\bconseil\b|\bavocate?\b|\bconfr[èe]re\b|\bMe\b|\bma[îi]tre\b", x, re.I) and dates & set(dates_du_texte(x)):
+            out.append(' '.join(_nu(x).split()))
+    return out
+
+
+_A_TAIRE = re.compile(r"\bentre nous\b|\bconfidentiel|\b[àa] vous seule?\b|\bpour vous seule?\b|\bgard(?:ez|er|e)[- ](?:le|la|les|[çc]a|cela)\b[^.;]{0,20}\bpour vous\b"
+                      r"|\bsans (?:le |la |les )?(?:leur|lui) (?:dire|r[ée]v[ée]ler)|\bne (?:le |la |les |lui |leur )?(?:dites|r[ée]v[ée]lez|communiquez|montrez|parlez)\b|\bn[’']en (?:dites|parlez)\b", re.I)
+_OFFRE = re.compile(r"\bpropos|\boffr|\btransaction|\bdispos[ée]e?s?\b|\bpr[êe]te?s? [àa]\b|\bvers(?:er|e|ement)\b|\baccept|\bconsent|\bgeste\b", re.I)
+
+
+def _sommes(texte):
+    from . import calculs133 as K
+    from .verifs134 import _EUROS
+    return {K._nombre(m[1]): ' '.join(m[0].split()) for m in _EUROS.finditer(_nu(texte))}      # noqa: SLF001
+
+
+def sans_confidence(texte, pieces):
+    """(texte, [phrase], [somme]) : une somme que le client confie à son avocat en demandant de la taire quitte l'écrit, avec la phrase qui l'offre à l'autre partie.
+    Les autres sommes lues dans la seule lettre du client sont signalées."""
+    siennes, autres = [p for p in pieces if au_conseil(p)], _sommes('\n'.join(p['texte'] for p in pieces if not au_conseil(p)))
+    tues = {}
+    for p in siennes:
+        phrases = _phrases(p['texte'])
+        for i, x in enumerate(phrases):      # « J'irais jusqu'à 2 000 €. Ne leur dites pas. » : la demande de silence suit souvent la somme
+            suite = phrases[i + 1] if i + 1 < len(phrases) else ''
+            if _A_TAIRE.search(x) or len(suite) < 90 and not _sommes(suite) and _A_TAIRE.search(suite):
+                tues.update(_sommes(x))
+
+    def revele(y):
+        return bool(_OFFRE.search(y) and any(v in tues for v in _sommes(y)))      # l'offre révèle la limite ; le même chiffre peut être un total dû
+    retirees, lignes = [], []
+    for ligne in str(texte or '').split('\n') if tues else []:
+        phrases = re.split(r'(?<=[.;!?])\s+(?=[A-ZÀ-Þ«*])', ligne)
+        if any(revele(y) for y in phrases):
+            retirees += [' '.join(_nu(y).split()) for y in phrases if revele(y)]
+            ligne = ' '.join(y for y in phrases if not revele(y))
+        lignes.append(ligne)
+    texte = '\n'.join(lignes) if tues else texte
+    confiees = _sommes('\n'.join(p['texte'] for p in siennes))
+    return texte, list(dict.fromkeys(retirees)), [x for v, x in _sommes(texte).items() if v in confiees and v not in autres]
 
 
 _DECISION = re.compile(r"[^.;\n]*\b(?:instructions?|mandat|d[ée]cid[ée]e?s?)\b[^.;\n]*\b(?:engager|assigner|saisir|plainte|proc[ée]dure|poursui\w+)\b[^.;\n]*[.;]?", re.I)

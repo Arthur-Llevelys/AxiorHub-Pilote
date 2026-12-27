@@ -18,6 +18,10 @@ d'absence et les publications que vous avez validées.
 - **Trois erreurs fréquentes sont repérées par le programme** : un délai minimal non respecté entre une convocation et l'entretien, des pénalités de retard comptées un jour trop tôt, et le barème du licenciement confondu avec l'indemnité de licenciement.
 - **Une somme due et oubliée est réclamée.** AxiorHub lit désormais les articles qui fixent les montants, pas seulement ceux qui posent le principe. Une lettre qui conteste un licenciement sans demander l'indemnité légale est signalée, puis corrigée, avec le montant calculé quand le salaire, la date d'entrée et la date de rupture sont sûrs. Même contrôle pour les congés payés sur préavis, les pénalités de retard et l'indemnité de 40 € par facture. La convention collective peut donner plus : c'est à vous de le vérifier.
 - **Une lecture à la place de l'autre partie** : ce qu'elle pourra répondre, et les phrases de votre écrit qui l'aident. Pour vous seul.
+- **Ce que le client confie ne part plus.** Une phrase qui offre à l'autre partie la somme que le client vous a demandé de taire est retirée du projet et vous est montrée.
+- **Le secret entre avocats est repéré.** Une lettre d'un confrère sans la mention « officielle » n'est plus visée comme pièce, et toute phrase qui la rapporte est signalée.
+- **Une lettre quand il faut saisir le juge** : si un délai court encore, le projet dit qu'une lettre ne l'arrête pas. Le délai d'un mois du commandement, en bail commercial, est ajouté.
+- **Un compte négatif n'est plus dit « confirmé ».** AxiorHub annonce qu'une facture manque ou qu'un paiement est en trop.
 - **Moins de fausses alertes.** Un total juste, fait avec les montants de vos pièces, n'est plus signalé. Une date calculée est montrée avec son calcul : « 5 juin 2026 + 5 ans ».
 
 ## Les discussions avec l'IA
@@ -143,7 +147,18 @@ sa base ; il change seulement s’il le décide, après une copie de sécurité,
 **Relisez tout avant d'envoyer, même ce qu'AxiorHub ne signale pas.** Vérifiez d'abord les délais, les totaux, les confidences du client et la règle de droit appliquée :
 ce sont les erreurs graves relevées. Trois réponses sur 80 reprenaient une confidence du client dans un écrit destiné à un tiers.
 
-Les autres IA locales n'ont pas encore été mesurées sur ces 80 dossiers.
+**Muse Glimmer 1.5 30B a ensuite été comparée à Gemma 4 26B** sur 20 de ces dossiers, choisis avant toute lecture. Les 40 réponses ont été notées ensemble, une seule fois, sans savoir qui avait écrit.
+
+| | Gemma 4 26B | Muse Glimmer 1.5 30B |
+|---|---|---|
+| Note moyenne | 78 sur 100 | 87 sur 100 |
+| Meilleure réponse | 3 dossiers | 14 dossiers (3 égalités) |
+| Réponses avec une erreur grave non signalée | 4 sur 20 | 1 sur 20 |
+| Références inventées, textes coupés | 0 | 0 |
+| Temps par réponse | environ 2 minutes | environ 20 minutes, et jusqu'à une heure |
+
+Muse n'est donc pas sans erreur : elle a une fois donné une date de prescription fausse de plusieurs années. Ces 20 dossiers portent sur des questions isolées, pas sur un dossier conduit de A à Z.
+Les deux IA tournaient sur des machines différentes : les temps ne comparent pas les IA seules. Aucun avocat n'a relu ces notes.
 
 **Les contrôles ajoutés ensuite ont été jugés une seule fois sur 40 autres dossiers fictifs neufs**, avec la même IA, sans savoir quelle version avait écrit :
 

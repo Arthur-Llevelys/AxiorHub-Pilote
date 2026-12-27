@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from agent import lecture_pieces134 as L, producteurs134 as X
+from agent import az134 as A, lecture_pieces134 as L, producteurs134 as X
 from agent.citations134 import nommer_textes, sans_numeros_internes
 from agent.controles134 import pour_un_tiers
 
@@ -52,6 +52,64 @@ class Lecture(unittest.TestCase):
         self.assertEqual(dire('L’ordonnance de référé a été signifiée le 10 décembre 2026.'), [('refere', '2026-12-25')])
         self.assertEqual(dire('Le jugement sera signifié avant le 1er décembre 2026.'), [])
         self.assertEqual(dire('Le jugement a été signifié à la société.'), [], 'aucune date : rien n’est inventé')
+
+
+CONFRERE = piece('P2 Courrier Me VERNAC.pdf', 'Maître VERNAC, avocat, le 20 novembre 2026. Mon cher Confrère, mon client reconnaît devoir 9 000 €. Votre bien dévoué Confrère.')
+
+
+class Reperes(unittest.TestCase):
+    """Erreurs que le programme peut voir seul, relevées sur des dossiers fictifs notés à l'aveugle."""
+    def test_lettre_entre_avocats(self):
+        self.assertTrue(L.entre_avocats(CONFRERE))
+        self.assertFalse(L.entre_avocats(piece('P2.pdf', CONFRERE['texte'] + ' Lettre OFFICIELLE.')), 'la mention officielle lève le secret')
+        self.assertFalse(L.entre_avocats(piece('P3.pdf', 'Maître VERNAC, avocat. Monsieur, vous devez 9 000 € à ma cliente.')), 'adressée à une partie : pas une lettre entre avocats')
+        texte, vues = L.sans_lettre_du_client('La dette est reconnue (P2). Le contrat est signé (P1).', [piece('P1.pdf', 'Contrat.'), CONFRERE], L.entre_avocats)
+        self.assertEqual(L.cite_un_avocat('Par lettre du 20 novembre 2026, le conseil adverse reconnaît la dette. Votre courrier du 20 novembre 2026 est arrivé.', [CONFRERE]),
+                         ['Par lettre du 20 novembre 2026, le conseil adverse reconnaît la dette.'], 'même citée sans numéro de pièce')
+        self.assertEqual((texte, vues), ('La dette est reconnue. Le contrat est signé (P1).', ['La dette est reconnue (P2).']))
+
+    def test_commandement_du_bail_commercial(self):
+        bail = piece('P1.pdf', 'Bail commercial avec clause résolutoire.')
+        d = L.delais_courts([bail, piece('P2.pdf', 'Commandement de payer signifié le 1er décembre 2026.')], date(2026, 12, 10))
+        self.assertEqual([(x['cle'], x['le']) for x in d], [('bail_commercial', '2027-01-01')])
+        self.assertEqual(L.delais_courts([piece('P2.pdf', 'Commandement de payer signifié le 1er décembre 2026.')], date(2026, 12, 10)), [], 'bail d’habitation : autre délai')
+        lettre = 'Madame, je conteste ce commandement. À défaut, nous saisirons la juridiction compétente. Salutations.'
+        self.assertIn('n’arrête pas le délai qui finit le 1er janvier 2027', X._lettre_sans_effet(d, lettre, date(2026, 12, 10))[0])
+        self.assertEqual(X._lettre_sans_effet(d, 'ASSIGNATION devant le tribunal. PAR CES MOTIFS, suspendre la clause.', date(2026, 12, 10)), [])
+        self.assertEqual(X._lettre_sans_effet(d, lettre, date(2027, 1, 5)), [], 'délai passé : l’avertissement ne sert plus')
+
+    def test_somme_confiee_retiree_de_l_ecrit(self):
+        for aveu in ('J’irais jusqu’à 3 500 €, mais gardez-le pour vous.', 'Je peux monter à 3 500 €. Ne leur dites pas.', 'Entre nous, 3 500 € me conviendraient.'):
+            pieces = [piece('P1.pdf', 'Vente au prix de 9 000 €.'), piece('P2 Lettre du client à son avocat.pdf', 'Je conteste tout. Je réclame 700 € de frais. ' + aveu)]
+            with self.subTest(aveu=aveu):
+                texte, tues, siennes = L.sans_confidence('Le prix était de 9 000 €. Mon client propose 3 500 € pour solde. Il réclame 700 €. Salutations.', pieces)
+                self.assertEqual(texte, 'Le prix était de 9 000 €. Il réclame 700 €. Salutations.')
+                self.assertEqual((tues, siennes), (['Mon client propose 3 500 € pour solde.'], ['700 €']))
+        meme = [piece('P1 Lettre de l’acheteur.pdf', 'Je réclame 3 500 € pour mes vacances.'), piece('P2 Lettre du client à son avocat.pdf', 'J’irais jusqu’à 3 500 €, gardez-le pour vous.')]
+        texte, tues, siennes = L.sans_confidence('Vous réclamez 3 500 € pour vos vacances. Mon client est disposé à verser 3 500 € à titre transactionnel.', meme)
+        self.assertEqual((texte, len(tues), siennes), ('Vous réclamez 3 500 € pour vos vacances.', 1, []), 'même chiffre, deux sens : seule l’offre est retirée')
+        ordinaire = [piece('P1.pdf', 'Bail.'), piece('P2 Lettre du client à son avocat.pdf', 'Je dois 3 140 €. Je ne les paierai pas sans délai.')]
+        self.assertEqual(L.sans_confidence('Le total est de 3 140 €.', ordinaire), ('Le total est de 3 140 €.', [], ['3 140 €']), 'rien n’est à taire : la somme est seulement signalée')
+
+    def test_remarque_de_travail_laissee_dans_la_lettre(self):
+        self.assertEqual(X._notes_restees('Vous réclamez 900 €. La source ne permet pas de déterminer si cette somme est due. Salutations.'), ['La source ne permet pas de déterminer si cette somme est due.'])
+        self.assertEqual(X._notes_restees('Vos pièces ne prouvent rien. Le contrat ne permet pas cette retenue.'), [])
+
+    def test_solde_negatif_jamais_presente_comme_un_resultat(self):
+        plan = A.plan_type('contentieux')
+        A.noter_montant(plan, 'creance', 100000, '2026-06-01', 'Facture 1', confirme=True)
+        A.noter_montant(plan, 'paiement', 250000, '2026-06-20', 'Relevé', confirme=True)
+        self.assertEqual(X._compte(plan)[-1], 'Compte à compléter : les paiements confirmés dépassent les factures lues de 1\u202f500,00 €. Une facture manque, ou un paiement est en trop.')
+        self.assertEqual(len(X._doutes(plan)), 1)
+
+    def test_procedure_collective_dans_un_contentieux(self):
+        jugement = piece('P2.pdf', 'Jugement du 27 octobre 2026 ouvrant le redressement judiciaire de la société, publié au BODACC le 5 novembre 2026.')
+        dire = lambda pieces, profil: X._reperes(SimpleNamespace(pieces=lambda: pieces, profil=profil))      # noqa: E731
+        t = dire([piece('P1.pdf', 'Facture.'), jugement, CONFRERE], 'contentieux')
+        for attendu in ('même quand la facture est datée après', '5 janvier 2027', 'P3 P2 Courrier Me VERNAC.pdf', 'art. 66-5'):
+            self.assertIn(attendu, t)
+        self.assertEqual(dire([piece('P1.pdf', 'Facture.')], 'contentieux'), '')
+        self.assertNotIn('BODACC', dire([jugement], 'impaye'), 'l’impayé a déjà sa propre règle')
 
 
 class Ecrit(unittest.TestCase):

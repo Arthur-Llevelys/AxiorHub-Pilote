@@ -31,7 +31,7 @@ FAUX_MICRO = """(() => {
   window.__u121micro = 0;
   md.getUserMedia = async () => { window.__u121micro += 1; throw new DOMException('Micro interdit pendant ce parcours', 'NotAllowedError'); };
   window.__u121cls = 0;
-  try { new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__u121cls += e.value; }).observe({type: 'layout-shift', buffered: true}); } catch (e) { /* navigateur sans mesure */ }
+  try { new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) { window.__u121cls += e.value; (window.__u121bouge = window.__u121bouge || []).push([Math.round(e.startTime), +e.value.toFixed(4), (e.sources || []).map(s => (s.node && (s.node.id || s.node.className || s.node.nodeName)) + ' ' + Math.round(s.previousRect.y) + '→' + Math.round(s.currentRect.y))]); } }).observe({type: 'layout-shift', buffered: true}); } catch (e) { /* navigateur sans mesure */ }
 })();"""
 FAUSSE_VOIX = """() => {
   window.__u121dits = []; window.__u121etats = [];
@@ -179,7 +179,7 @@ def p121u_essentiel(banc, s):
     apres = p.evaluate(BOITES)
     verifier(avant == apres, 'des blocs ont bougé sans action : %s → %s' % (avant, apres))
     cls = p.evaluate('() => window.__u121cls || 0')
-    verifier(cls < 0.001, 'décalage de mise en page mesuré (CLS %.4f)' % cls)
+    verifier(cls < 0.001, 'décalage de mise en page mesuré (CLS %.4f) : %s' % (cls, p.evaluate('() => JSON.stringify(window.__u121bouge || [])')))
     _capture(s, sortie / 'lot-UI-1366-clair.png')
     s.propre('Essentiel 1366 × 768')
 

@@ -208,7 +208,10 @@ def geste(desk, acteur, route, data):
                     if any(x['valide'] or x['origine'] == 'avocat' for x in plan['etapes']):
                         raise Stop('profil134_engage')
                     r['profil'] = data['profil']
+                    tour = 1 + max([x['tour'] for x in plan['etapes']] or [0])      # nouveau tour : sans lui, les étapes du nouveau type passaient pour déjà faites
                     r['plan'] = {**A.plan_type(data['profil']), 'compte': plan['compte'], 'vus': plan['vus']}
+                    for x in r['plan']['etapes']:
+                        x['tour'] = tour
                 elif route == 'revenir':
                     avant_ = A.precedent(b, mid)
                     if avant_ is None:
@@ -558,7 +561,7 @@ def _compte_html(r, base, ctx):
         'somme', 'Montant en euros', autres=' inputmode="decimal"') + _champ('le', 'Date', 'date') + _champ('source', 'Pièce ou source') + _champ('reference', 'Référence (facultatif)', requis=False))) if \
         ctx['valideur'] and not ctx['ferme'] else ''
     return '<section class="ax-card"><h2>Compte de la créance</h2><p><strong>%s</strong></p>%s%s</section>' % (
-        'Solde confirmé : %s' % A.euros(s['solde']) if s['connu'] else 'Aucune créance confirmée.',
+        A.solde_dit(s) if s['connu'] else 'Aucune créance confirmée.',
         '<div class="c134-table"><table><thead><tr><th scope="col">Nature</th><th scope="col">Date</th><th scope="col">Montant</th><th scope="col">Source</th><th scope="col">État</th>'
         '<th scope="col">Décision</th></tr></thead><tbody>%s</tbody></table></div>' % rangs if rangs else '', ajout)
 

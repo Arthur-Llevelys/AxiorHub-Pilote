@@ -10,6 +10,9 @@ reprises ici ; seules les grandes étapes le sont.
 - Volet de l'assistant (agent/volet134, static/v56134-volet) : réponse sans cadre, loupes (70 à 200 %), document affiché à côté et repliable, IA, compétences et connecteurs employés.
 - Corrections : saisie en cours gardée quand une carte est relue ; nouvelle demande acceptée quand la mission précédente a changé de dossier (agent/missions567) ; validations de
   documents dans leur propre table ``validations_documents5613`` (même nom qu'une table des missions complexes, agent/pilote5613, taches5614 ; reprise sans perte).
+- Écrits (agent/lecture_pieces134, producteurs134) : somme confiée par le client retirée de l'offre, lettre entre avocats non officielle, lettre sans effet sur un délai, remarque de travail restée, solde négatif, créances
+  antérieures et postérieures à un jugement séparées. Règles tirées de dossiers fictifs notés à l'aveugle, sans mesure de progrès à ce jour.
+- Conduite d'un dossier : corriger le type d'un dossier déjà préparé relance vraiment ses étapes (agent/conduite_web134) ; elles passaient pour déjà faites et le dossier restait bloqué.
 - Droit (agent/recherche134, lecture134, niveaux134) : textes lus en entier à la date utile, décision contraire cherchée, niveau réel de chaque connecteur.
 - Recherche (agent/relecture134, passages133) : passages relus par l'IA locale, longues pièces et pièces courtes alternées au-delà des dix premières places.
   Essayé et retiré, faute de gain : question traduite dans la langue des pièces. Mesure : docs/MESURE-RECHERCHE-5.6.134.md, scripts/mesure-recherche134.py.

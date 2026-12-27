@@ -255,6 +255,24 @@ class Parcours(t48.Base):
         self.tourner()
         self.assertEqual(self.etats(autre)['pieces'], 'a_decider')
 
+    def test_type_corrige_apres_la_preparation(self):
+        """L'avocat corrige le type d'un dossier déjà préparé : les étapes du nouveau type sont vraiment préparées, elles ne passent pas pour déjà faites."""
+        mid = self.creer()
+        for nom, texte in PIECES.items():
+            self.piece(mid, nom, texte)
+        self.tourner(mid)
+        self.assertEqual(self.etats(mid)['ouverture'], 'a_decider')
+        for profil in ('contentieux', 'impaye', 'contentieux'):
+            with self.subTest(profil=profil):
+                self.geste(mid, 'profil', profil=profil)
+                self.tourner(mid)
+                r = self.ligne(mid)
+                if r['mode'] != 'preparation':
+                    self.geste(mid, 'mode', mode='preparation')
+                    self.tourner(mid)
+                e = self.etats(mid)
+                self.assertEqual((self.ligne(mid)['profil'], e['ouverture'], e['pieces'], e['delais']), (profil, 'a_decider', 'a_decider', 'a_decider'))
+
     def test_impaye_hors_de_france_en_observation(self):
         from agent.juridiction56120 import droit
         with patch('agent.juridiction56120.droit', lambda desk, mid=None: 'BE'):
