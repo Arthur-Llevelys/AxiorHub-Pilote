@@ -153,6 +153,13 @@ def _repondre(p, carte):
             q.locator('input[type="radio"]').nth(cible).check()
         elif 'Destinataire' in legende:
             q.locator('input[type="text"]').fill(DESTINATAIRE)
+            # 5.6.134 (essai 14) : la carte relue pendant la frappe garde le champ, le texte et le curseur ; rien ne part dans la zone de question
+            p.evaluate('() => window.axh567Relire(document.querySelector("#ws-ai-current").firstElementChild.dataset.missionId)')
+            p.wait_for_timeout(1000)
+            p.keyboard.type('X')
+            p.keyboard.press('Backspace')
+            etat = p.evaluate('() => { const a = document.activeElement; return [!!a.closest(".r118-carte"), a.value || "", document.querySelector("#ws-ai-question").value]; }')
+            verifier(etat == [True, DESTINATAIRE, ''], 'saisie perdue pendant une mise à jour de la carte : %s' % etat)
     with p.expect_response(lambda r: '/m56118/resultat/repondre' in r.url) as rep:
         carte.locator('form.r118-questions button[type="submit"]').click()
     verifier(rep.value.ok, 'réponses refusées (HTTP %d) : %s' % (rep.value.status, rep.value.text()[:300]))

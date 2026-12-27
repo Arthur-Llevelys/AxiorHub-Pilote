@@ -2,6 +2,7 @@
 from pathlib import Path
 import sys
 
+from parcours_p100 import _nav
 from parcours_p130 import SANS_DEFILEMENT, _sombre, verifier
 
 TESTS = Path(__file__).resolve().parents[1] / 'tests'
@@ -468,6 +469,97 @@ def p134l_lecture(banc, s):
     s.propre('Réponse au premier plan')
 
 
+def p134v_volet(banc, s):
+    """Volet de l'assistant : réponse sans cadre, loupes gardées, IA et outils employés à côté de la roue, document Word affiché à côté et repliable."""
+    import hashlib
+    import json
+    import secrets
+    from parcours_delai import facteur
+    p, sortie, attente = s.page, Path(banc.sortie), int(20000 * facteur())
+    _reponse134(banc)
+    p.set_viewport_size({'width': 1440, 'height': 900})
+    s.connecter()
+    mission, travail = _poser134(banc, s, 'Quels points du dossier appellent une réponse ?', attente)
+    verifier(banc.travailler() >= 1, 'P134v : aucun travail exécuté')
+    p.wait_for_selector('#ws-ai-current .mission115-reponse table', timeout=attente)
+    fond = p.evaluate("""() => { const r = getComputedStyle(document.querySelector('#ws-ai-result')), c = getComputedStyle(document.querySelector('#ws-ai-current > .mission567-card'));
+      return [r.backgroundColor, r.paddingLeft, c.borderTopWidth, c.paddingLeft]; }""")
+    verifier(fond == ['rgba(0, 0, 0, 0)', '0px', '0px', '0px'], 'P134v : la réponse garde un cadre : %s' % fond)
+    # IA, compétences et connecteurs employés, à côté de la roue crantée
+    p.wait_for_function("() => document.querySelector('[data-v134-ia]').textContent.startsWith('IA : ')", timeout=attente)
+    p.wait_for_function("() => document.querySelector('[data-v134-outils]').textContent === 'Compétence : Assistant juridique'", timeout=attente)   # méthode réellement transmise
+    boites = p.evaluate("""() => { const b = q => document.querySelector(q).getBoundingClientRect(), i = b('#ws-ai-employe'), r = b('#ws-ai-forcer'), e = b('#ws-ai-send');
+      return [i.left >= r.right, i.right <= e.left, Math.abs((i.top + i.bottom) / 2 - (r.top + r.bottom) / 2) < 8]; }""")
+    verifier(boites == [True, True, True], 'P134v : la ligne n’est pas entre la roue et l’envoi : %s' % boites)
+    s.capture(sortie / 'P134v-reponse.png')
+    # loupes
+    plus, moins = p.locator('[aria-label="Agrandir le texte de 10 %"]'), p.locator('[aria-label="Réduire le texte de 10 %"]')
+    for _ in range(3):
+        plus.click()
+    verifier(p.inner_text('.v134-taille') == '130 %', 'P134v : taille annoncée : ' + p.inner_text('.v134-taille'))
+    verifier(p.evaluate("() => getComputedStyle(document.querySelector('#ws-ai-result')).zoom") == '1.3', 'P134v : le texte n’a pas grandi')
+    verifier(p.evaluate(SANS_DEFILEMENT), 'P134v : défilement horizontal à 130 %')
+    s.capture(sortie / 'P134v-130.png')
+    moins.click()
+    s.aller('/missions')
+    if p.locator('#ws-ai-dock').is_hidden():
+        p.click('#ws-ai-launcher')
+    verifier(p.inner_text('.v134-taille') == '120 %', 'P134v : taille oubliée au changement de page : ' + p.inner_text('.v134-taille'))
+    p.click('.v134-taille')
+    verifier(p.inner_text('.v134-taille') == '100 %', 'P134v : retour à 100 % sans effet')
+    # document Word produit : à côté, repliable, à droite ou à gauche
+    m = _nav().MATTERS[0]
+    chemin = '/Dossiers/%s - %s c. %s/PROJETS/Courrier %s.docx' % (m[0], m[1], m[2], m[1])
+    brut = _nav().docx_fictif('Courrier fictif PERVENCHE.', *['Paragraphe fictif numéro %d, assez long pour occuper une ligne entière du document affiché.' % i for i in range(40)])
+    fichier = banc.cloud / chemin.lstrip('/')
+    fichier.parent.mkdir(parents=True, exist_ok=True)
+    fichier.write_bytes(brut)
+    sha, req = hashlib.sha256(brut).hexdigest(), 'banc-' + secrets.token_hex(6)
+    with banc.desk() as d:
+        from agent import docrequest520
+        docrequest520.ensure_schema(d)
+        d.db.execute('INSERT INTO docreq520(id,matter,request,kind,status,path,result,created,updated) VALUES(?,?,?,?,?,?,?,?,?)',
+                     (req, m[0], 'Courrier fictif', 'courrier', 'cree', chemin, json.dumps({'title': 'Courrier', 'sha256': sha, 'readback_sha256': sha}), d.now(), d.now()))
+        d.db.execute("UPDATE missions_v567 SET kind='document', ref=?, matter=? WHERE id=?", ('docreq:' + req, m[0], mission))
+        d.db.commit()
+    p.evaluate('id => window.axh567Relire(id)', mission)
+    p.wait_for_selector('#v134-doc .v134-doc-page', timeout=attente)
+    verifier('Courrier fictif PERVENCHE.' in p.inner_text('.v134-doc-page'), 'P134v : texte du document absent')
+
+    def places():
+        return p.evaluate("""() => { const b = q => document.querySelector(q).getBoundingClientRect(), d = b('#v134-doc'), c = b('#ws-ai-dock .ws-ai-body'), f = b('#ws-ai-dock .ws-ai-composeur');
+          return {doc: [Math.round(d.left), Math.round(d.right), Math.round(d.width), Math.round(d.height)], corps: [Math.round(c.left), Math.round(c.right), Math.round(c.width)], pied: Math.round(f.bottom), haut: innerHeight}; }""")
+    v = places()
+    verifier(v['doc'][0] >= v['corps'][1] - 1 and v['doc'][2] > 500 and v['corps'][2] > 350 and v['pied'] <= v['haut'], 'P134v : document mal placé à droite : %s' % v)
+    s.capture(sortie / 'P134v-document.png')
+    p.click('[aria-label="Afficher à gauche"]')
+    v = places()
+    verifier(v['doc'][1] <= v['corps'][0] + 1, 'P134v : document mal placé à gauche : %s' % v)
+    s.capture(sortie / 'P134v-gauche.png')
+    p.click('[aria-label="Afficher à droite"]')
+    p.click('[aria-label="Replier le document"]')
+    p.wait_for_timeout(400)
+    v = places()
+    verifier(v['doc'][0] - v['corps'][0] < 1040 and p.locator('#v134-doc [aria-label^="Afficher à"]').is_hidden(), 'P134v : volet encore élargi une fois le document replié : %s' % v)
+    verifier(p.locator('#ws-ai-history > .ws-ai-turn:visible').count() == 0, 'P134v : la demande affichée est répétée dessous')
+    verifier(v['doc'][2] <= 60 and p.locator('#v134-doc-corps').is_hidden(), 'P134v : document mal replié : %s' % v)
+    s.capture(sortie / 'P134v-replie.png')
+    p.evaluate('id => window.axh567Relire(id)', mission)
+    p.wait_for_timeout(500)
+    verifier(p.locator('#v134-doc-corps').is_hidden(), 'P134v : le document replié s’est rouvert seul')
+    p.click('[aria-label="Déplier le document"]')
+    p.wait_for_selector('#v134-doc .v134-doc-page', timeout=attente)
+    _sombre(banc, s, 'P134v-sombre.png')
+    p.set_viewport_size({'width': 390, 'height': 844})
+    p.wait_for_timeout(300)
+    verifier(p.evaluate(SANS_DEFILEMENT), 'P134v : défilement horizontal (390 px)')
+    s.capture(sortie / 'P134v-390.png')
+    p.set_viewport_size({'width': 1440, 'height': 900})
+    p.click('#h109-nouvelle')
+    p.wait_for_selector('#v134-doc', state='hidden', timeout=attente)
+    s.propre('Volet de l’assistant')
+
+
 def p134k_echec(banc, s):
     """Modèle imposé muet : le motif et les gestes au même endroit, dans la carte de la mission comme dans la discussion ; la demande repart d'un clic."""
     import json
@@ -769,6 +861,7 @@ PARCOURS = (('P134m', 'Mes connecteurs : clé refusée puis acceptée, outils ch
             ('P134q', 'Mon équipe : tableau des agents modifié et retrouvé, travail confié depuis un dossier (1 280 et 380 px, sombre)', p134q_equipe),
             ('P134l', 'Réponse au premier plan : mise en forme, une seule taille, réglages repliés (volet, Missions, Assistant, 380 px, sombre)', p134l_lecture),
             ('P134k', 'Demande en échec : motif, « Relancer » et « Revenir au choix automatique » sur place (Missions, Assistant)', p134k_echec),
+            ('P134v', 'Volet de l’assistant : réponse sans cadre, loupes, IA et outils employés, document Word à côté et repliable (1 440 et 390 px, sombre)', p134v_volet),
             ('P134e', 'Réponse affichée pendant qu’elle s’écrit (discussion et panneau), export PDF, discussions dans Ctrl+K', p134e_ecriture),
             ('P134i', 'Paramètres › IA › Intelligence juridique et performances : quatre modes, IA de contrôle en option (1 280 et 380 px, sombre)', p134i_modes),
             ('P134c', 'Produire › sept cartes : trame du droit du dossier (France, Allemagne), refus expliqué (États-Unis) (1 280 et 380 px, sombre)', p134c_cartes),

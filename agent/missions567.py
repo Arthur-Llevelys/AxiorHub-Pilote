@@ -373,13 +373,16 @@ def _context(desk, data, matter, owner='cabinet'):
     active, recent, thread_id = '', [], ''
     if parent_id:
         previous = get(desk,parent_id,owner)
+        # 5.6.134 (essai 14) : le dossier de la mission précédente a pu changer depuis son affichage (dossier choisi ou créé sur la carte). La demande n'en est
+        # alors pas la suite : elle part seule, sans rien reprendre de l'autre dossier. Elle était refusée, avec un code interne à l'écran.
         if previous['matter'] != (matter['id'] if matter else ''):
-            raise Stop('mission_precedente_autre_dossier')
-        active = previous['instruction'][:300]
-        if previous['result'].get('text'):
-            recent = [previous['result']['text'][:4000]]
-        if previous['kind']=='question' and previous['ref'].startswith('ask:'):
-            thread_id = previous['ref'][4:]
+            parent_id = ''
+        else:
+            active = previous['instruction'][:300]
+            if previous['result'].get('text'):
+                recent = [previous['result']['text'][:4000]]
+            if previous['kind']=='question' and previous['ref'].startswith('ask:'):
+                thread_id = previous['ref'][4:]
     if raw.get('thread_id') and 'parent_mission' not in raw:   # 5.6.113 (lot 1) : « Continuer ici » (volet) ; un contexte déjà enregistré n'est pas relu
         thread_id = _suite_de(desk, str(raw.get('thread_id')), matter, str(raw.get('mail_key') or ''), owner)
     sources = raw.get('selected_documents') or []
@@ -1083,7 +1086,12 @@ def get(desk, ident, owner='cabinet', admin=False, prefix='', comparer=True):
                 from .quelle_ia56124 import pour_mission as _quelle_ia124
                 row['quelle_ia124'] = _quelle_ia124(desk, row)
             except Exception:   # noqa: BLE001
-                row['quelle_ia124'] = None   # 5.6.89 : Données utilisées, Services destinataires, Limites
+                row['quelle_ia124'] = None
+            try:   # 5.6.134 : compétences et connecteurs réellement employés, dits à côté de la roue crantée ; jamais bloquant pour la carte
+                from .volet134 import employes as _employes134
+                row['employes134'] = _employes134(desk, row)
+            except Exception:   # noqa: BLE001
+                row['employes134'] = None   # 5.6.89 : Données utilisées, Services destinataires, Limites
             if state == 'suspended':   # 5.6.97 (B10) : projection seulement ; la mission reste « en attente » en base et reprend avec son travail
                 row['suspension'] = _suspension(desk, job)
             elif state != row['state']:

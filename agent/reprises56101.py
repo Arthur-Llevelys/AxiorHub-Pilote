@@ -60,12 +60,11 @@ def _file_commune(desk):
     """Colonnes ajoutées (``ALTER TABLE``) que la file commune créait à son premier calcul : modèle et relecture du dossier (5.6.52). Les
     lectures gardent leur ``CREATE … IF NOT EXISTS``, sans effet une fois la base préparée.
 
-    ``taches5614`` n'est pas préparé ici : sa table ``validations5614`` porte le même nom que celle de ``pilote5613`` (définitions
-    différentes, la première créée l'emporte). La créer au démarrage la ferait gagner à coup sûr et casserait ``pilote5613.record_validation`` :
-    collision antérieure signalée, à corriger à part (renommage avec reprise)."""
-    from . import file5651, modele5651, relecture5651
+    5.6.134 : ``taches5614`` est préparé ici aussi ; sa table ``validations5614`` ne porte plus le même nom que celle de ``pilote5613``."""
+    from . import file5651, modele5651, relecture5651, taches5614
     modele5651.ensure_schema(desk)
     relecture5651.ensure_schema(desk)
+    taches5614.ensure_schema(desk)
     file5651.ensure_schema(desk)    # 5.6.118 (lot H, H2) : colonne ``elements`` de ``d51_queue`` ajoutée au démarrage, jamais pendant une lecture
 
 

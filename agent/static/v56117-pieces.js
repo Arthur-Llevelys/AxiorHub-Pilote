@@ -84,9 +84,9 @@
     var self = this;
     this.dire('Chargement…');
     api('demandes/' + encodeURIComponent(this.p.demande)).then(function (r) {
-      if (!r.ok) { self.corps.querySelectorAll('.v134-attente').forEach(function (x) { x.remove(); }); self.dire(r.donnees.message || 'Demande introuvable.'); return; }
+      if (!r.ok) { self.dire(r.donnees.message || 'Demande introuvable.'); return; }
       self.dire('');
-      self.rendreDemande(r.donnees);
+      (root.axh134Saisie || function (c, f) { f(); })(self.corps, function () { self.rendreDemande(r.donnees); });
     });
   };
   C.rendreDemande = function (d) {
@@ -132,8 +132,8 @@
   C.chargerPreparation = function (avis) {
     var self = this;
     api(this.url()).then(function (r) {
-      if (!r.ok) { self.corps.querySelectorAll('.v134-attente').forEach(function (x) { x.remove(); }); self.dire(r.donnees.message || 'Préparation introuvable.'); return; }
-      self.rendre(r.donnees);
+      if (!r.ok) { self.dire(r.donnees.message || 'Préparation introuvable.'); return; }
+      (root.axh134Saisie || function (c, f) { f(); })(self.corps, function () { self.rendre(r.donnees); });
       if (avis) { self.dire(avis); }
     });
   };
@@ -363,7 +363,10 @@
     carte: function (m, c) {
       var zone = el('section', { 'class': 'p117h', 'aria-label': 'Pièces au soutien de l’acte' });
       c.appendChild(zone);
-      new Carte(m, zone).demarrer();
+      var carte = new Carte(m, zone);
+      zone.mission134 = m;      // 5.6.134 : une carte déjà ouverte est gardée par v567.js et relit ses données ; la neuve attend donc un instant avant de lire
+      zone.recharger134 = function (x) { carte.m = x; carte.p = x.pieces || carte.p; carte.demarrer(); };
+      Promise.resolve().then(function () { if (!zone.cedee134) { carte.demarrer(); } });
     }
   };
 })(window);

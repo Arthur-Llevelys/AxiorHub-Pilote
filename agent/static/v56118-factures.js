@@ -63,8 +63,8 @@
   Carte.prototype.charger = function () {
     var self = this;
     return api(this.id).then(function (r) {
-      if (!r.ok) { self.corps.querySelectorAll('.v134-attente').forEach(function (x) { x.remove(); }); self.dire(r.donnees.message || 'La fiche n’a pas pu être lue.'); return; }
-      self.v = r.donnees; self.rendre();
+      if (!r.ok) { self.dire(r.donnees.message || 'La fiche n’a pas pu être lue.'); return; }
+      self.v = r.donnees; (root.axh134Saisie || function (c, f) { f(); })(self.corps, function () { self.rendre(); });
       // l'état a changé depuis le dernier affichage : la carte de la mission (état, ligne d'état du volet) est relue une fois
       if (VUS[self.id] !== undefined && VUS[self.id] !== self.v.etat && root.axh567Suivre) { root.axh567Suivre(); }
       VUS[self.id] = self.v.etat;
@@ -412,7 +412,10 @@
       if (!m || !m.facture || !m.facture.id) { return; }
       var zone = el('div', { 'class': 'f118-carte', 'data-facture': m.facture.id });
       c.appendChild(zone);
-      new Carte(m, zone).charger();
+      var carte = new Carte(m, zone);
+      zone.mission134 = m;      // 5.6.134 : une carte déjà ouverte est gardée par v567.js et relit ses données ; la neuve attend donc un instant avant de lire
+      zone.recharger134 = function (x) { carte.id = (x.facture || {}).id || carte.id; carte.charger(); };
+      Promise.resolve().then(function () { if (!zone.cedee134) { carte.charger(); } });
     }
   };
 })(window);

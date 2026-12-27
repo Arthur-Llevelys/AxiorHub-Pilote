@@ -191,6 +191,7 @@ STATIC['/static/v56134-ecriture.js'] = 'text/javascript'   # 5.6.134 (J134-25) :
 STATIC.update({'/static/v56134-alre.css': 'text/css', '/static/v56134-alre.js': 'text/javascript'})   # 5.6.134 (lot ALRE) : « Recherche dans les pièces »
 STATIC.update({'/static/v56134-equipe.js': 'text/javascript', '/static/v56134-equipe.css': 'text/css'})   # 5.6.134 (lot EQ) : « Mon équipe »
 STATIC.update({'/static/v56134-connecteurs.css': 'text/css', '/static/v56134-connecteurs-agent.js': 'text/javascript'})   # 5.6.134 (lot MCP) : « Mes connecteurs », cadre de la discussion
+STATIC.update({'/static/v56134-volet.js': 'text/javascript', '/static/v56134-volet.css': 'text/css'})   # 5.6.134 : loupes, document à côté, IA et outils employés
 STATIC.update({'/static/v56134-lecture.css': 'text/css'})   # 5.6.134 : la réponse au premier plan
 STATIC.update({'/static/v56134-conduite.css': 'text/css'})   # 5.6.134 (lot AZ) : page « Conduite des dossiers »
 STATIC.update({'/static/v56121-osint.js': 'text/javascript', '/static/v56121-osint.css': 'text/css'})   # 5.6.121 (lot OS) : page « Recherches ouvertes »

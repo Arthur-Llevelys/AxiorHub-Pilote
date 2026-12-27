@@ -98,6 +98,7 @@
   }
   function changer() {
     pastille(); rappel(); memoriser();
+    document.dispatchEvent(new root.Event('ax119f:change'));   // 5.6.134 : IA choisie redite à côté de la roue
     if (panneau && ouvert) { synchroniser(); }
     var q = dock.querySelector('#ws-ai-question');
     if (q) { q.dispatchEvent(new Event('input', { bubbles: true })); }   // une demande modifiée n'est jamais confondue avec une tentative incertaine
@@ -346,6 +347,8 @@
       if (!envoi || envoi.parentNode !== rangee) { return; }
       // 5.6.121 (lot RR) : « Réponse rapide » est collée à gauche d'« Envoyer » ; la roue se range juste avant ce groupe
       var rapide = rangee.querySelector('#ws-ai-rapide'), cible = rapide && rapide.parentNode === rangee && rapide.nextElementSibling === envoi ? rapide : envoi;
+      var dit = rangee.querySelector('#ws-ai-employe');   // 5.6.134 : l'IA et les outils employés se lisent juste après la roue
+      if (dit && dit.nextElementSibling === cible) { cible = dit; }
       var avant = panneau && panneau.parentNode === rangee ? panneau : roue;
       if (avant.nextElementSibling !== cible) { rangee.insertBefore(roue, cible); if (panneau && panneau.parentNode === rangee) { rangee.insertBefore(panneau, cible); } }
     }
@@ -397,6 +400,12 @@
       return choix;
     },
     cleModele: function () { return cleModeleDe(etat.modele); },
+    // 5.6.134 : choix en cours, en clair, pour la ligne à côté de la roue
+    resume: function () {
+      var cle = cleModeleDe(etat.modele);
+      return { ia: cle ? (libelles['m:' + cle] || etat.modele.modele) : '', competences: etat.competences.map(function (x) { return libelles['c:' + x] || x; }),
+               connecteurs: etat.connecteurs.map(function (x) { return libelles['s:' + x] || x; }) };
+    },
     ouvrir: function (rubriqueOuverte, filtre) { return roue ? ouvrirPanneau(rubriqueOuverte, filtre) : Promise.resolve(); },
     retablir: function () { etat = vide(); if (roue) { changer(); } }
   };

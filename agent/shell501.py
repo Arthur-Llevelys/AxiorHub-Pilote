@@ -169,6 +169,7 @@ BUNDLE += ('v56123-agenda.css',)   # 5.6.123 : glisser-déplacer dans l'agenda (
 BUNDLE += ('v56127-messagerie.css', 'v56128-messagerie.css', 'v56128-preuve.css')   # 5.6.127 (lot MC) : plein écran, aperçu à droite, chronomètre, état S/MIME (avant v56112, Épuré et Façon Apple)
 BUNDLE += ('v56134-equipe.css',)   # 5.6.134 (lot EQ) : « Mon équipe », annonce avant de confier, contributions sous la réponse ; avant v56112.css
 BUNDLE += ('v56134-lecture.css',)   # 5.6.134 : la réponse au premier plan (carte de mission, page Assistant) ; avant v56112.css
+BUNDLE += ('v56134-volet.css',)   # 5.6.134 : assistant — réponse sans cadre, loupes, document à côté, IA et outils employés ; avant v56112.css
 BUNDLE += ('v56112.css',)   # 5.6.112 : survol lisible des onglets du contenu ; page « Conversations IA » et onglet du dossier (Open WebUI dans un cadre)
 BUNDLE += ('v56113-epure.css',)   # 5.6.113 (lot 7) : style « Épuré » (Inter, gris neutres, boutons noir et blanc), tout sous :root[data-style=epure] ; en dernier
 BUNDLE += ('v56123-apple.css',)   # 5.6.123 : style « Façon Apple », tout sous :root[data-apple][data-style=epure] ; après Épuré, qu'il complète

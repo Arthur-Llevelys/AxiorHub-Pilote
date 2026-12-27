@@ -25,7 +25,13 @@ d'absence et les publications que vous avez validées.
 - **La réponse s'affiche pendant qu'elle s'écrit.** Le texte est contrôlé à la fin, comme avant. Avec Gemini, la réponse s'affiche encore en une fois.
 - **La réponse est au premier plan.** Votre question est rappelée en petit, puis vient la réponse, avec ses titres, ses listes et ses tableaux. Le texte a une seule taille. Les boutons
   de gestion, les échanges, l'IA utilisée et les exports sont rangés dans « Options de la discussion » ou « Détails de la mission ». C'est vrai dans le volet, dans Missions et dans l'Assistant.
-- **Une carte ne devient plus blanche.** Quand une mission avance, l'ancien contenu reste affiché jusqu'à l'arrivée du nouveau. Vous gardez votre place dans le fil.
+- **La réponse occupe la place.** Dans le volet, le cadre bleu et les encadrés autour de la réponse ont disparu.
+- **Deux loupes, −10 % et +10 %**, en haut du volet, règlent la taille du texte de 70 à 200 %. Le réglage est gardé sur l'appareil ; un clic sur le pourcentage revient à 100 %.
+- **Un document Word préparé s'affiche à côté de la réponse**, à droite ou à gauche, avec une icône pour le replier ou le déplier. Sur un petit écran, il se place au-dessus, replié.
+- **À côté de la roue crantée, l'IA retenue est écrite en gris**, puis, dessous, les compétences et les connecteurs réellement employés pour la réponse affichée.
+- **Une carte ne devient plus blanche.** Quand une mission avance, l'ancien contenu reste affiché jusqu'à l'arrivée du nouveau. Vous gardez votre place dans le fil, et ce que vous étiez en train de saisir.
+- **Une nouvelle demande n'est plus refusée parce que la précédente a changé de dossier.** Elle part seule, sans rien reprendre de l'autre dossier.
+- **La carte d'un document Word ne tombe plus en erreur** dans un cabinet où une mission complexe a déjà servi. Les validations déjà données sont conservées.
 - **« Quels courriels attendent ma réponse ? »** : l'assistant comprend une période (« du 19 au 26 décembre », « depuis le 19 décembre »), écarte les messages automatiques, tient compte de ceux
   auxquels vous avez déjà répondu, et classe les autres avec leur motif. Si l'IA ne répond pas, le tri fait par le programme s'affiche quand même et le dit.
 - **Une demande en échec dit pourquoi**, là où vous l'avez posée, avec « Relancer ». Si vous aviez imposé une IA qui ne répond pas, « Revenir au choix automatique » est juste à côté.

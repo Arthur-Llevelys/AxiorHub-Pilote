@@ -12,6 +12,7 @@ from datetime import datetime
 from html import escape
 import json
 import re
+import sqlite3
 import zipfile
 import io
 from pathlib import PurePosixPath
@@ -791,18 +792,45 @@ def document_checks(desk, doc_row, proof):
                                        else ('Écarté par l’avocat' if validated and validated['decision'] == 'ecarte' else 'Validation de l’avocat en attente')}
 
 
-VALIDATION_SCHEMA = '''CREATE TABLE IF NOT EXISTS validations5614(item TEXT PRIMARY KEY, path TEXT NOT NULL, sha256 TEXT NOT NULL, decision TEXT NOT NULL, at TEXT NOT NULL);'''
+# 5.6.134 : cette table s'appelait ``validations5614``, comme celle des missions complexes (``taches5614``), aux colonnes différentes : la première créée
+# l'emportait, et l'autre moitié du logiciel échouait (carte d'un document Word, ou validation d'une mission complexe). Chacune a maintenant la sienne.
+VALIDATION_SCHEMA = '''CREATE TABLE IF NOT EXISTS validations_documents5613(item TEXT PRIMARY KEY, path TEXT NOT NULL, sha256 TEXT NOT NULL, decision TEXT NOT NULL, at TEXT NOT NULL);'''
+
+
+def separer_validations(db):
+    """Reprise unique : les validations de documents rangées dans ``validations5614`` passent dans leur propre table. Rien n'est supprimé."""
+    def colonnes(table):
+        return {r[1] for r in db.execute('PRAGMA table_info(%s)' % table)}
+    if 'item' not in colonnes('validations5614'):
+        return False
+    try:
+        if not colonnes('validations_documents5613'):
+            db.execute('ALTER TABLE validations5614 RENAME TO validations_documents5613')
+        else:                         # retour passager à une version antérieure : les lignes les plus récentes l'emportent, l'ancienne table reste
+            db.execute('INSERT INTO validations_documents5613 SELECT item,path,sha256,decision,at FROM validations5614 WHERE 1 '
+                       'ON CONFLICT(item) DO UPDATE SET path=excluded.path, sha256=excluded.sha256, decision=excluded.decision, at=excluded.at WHERE excluded.at > at')
+            db.execute('ALTER TABLE validations5614 RENAME TO validations5614_reprises')
+        db.commit()
+    except sqlite3.OperationalError:
+        if 'item' in colonnes('validations5614'):   # reprise faite au même instant par une autre connexion : rien à refaire
+            raise
+    return True
+
+
+def _schema_validations(desk):
+    separer_validations(desk.db)
+    desk.db.executescript(VALIDATION_SCHEMA)
 
 
 def record_validation(desk, item, path, sha256, decision):
-    desk.db.executescript(VALIDATION_SCHEMA)
-    desk.db.execute('INSERT OR REPLACE INTO validations5614 VALUES(?,?,?,?,?)', (item, path, sha256 or '', decision, desk.now()))
+    _schema_validations(desk)
+    desk.db.execute('INSERT OR REPLACE INTO validations_documents5613 VALUES(?,?,?,?,?)', (item, path, sha256 or '', decision, desk.now()))
     desk.db.commit()
 
 
 def validation_record(desk, item):
-    desk.db.executescript(VALIDATION_SCHEMA)
-    r = desk.db.execute('SELECT * FROM validations5614 WHERE item=?', (item,)).fetchone()
+    _schema_validations(desk)
+    r = desk.db.execute('SELECT * FROM validations_documents5613 WHERE item=?', (item,)).fetchone()
     return dict(r) if r else None
 
 

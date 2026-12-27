@@ -73,6 +73,8 @@ def ensure_schema(desk):
 
 
 def _ensure_schema(desk):
+    from .pilote5613 import separer_validations
+    separer_validations(desk.db)      # 5.6.134 : une table du même nom, aux colonnes différentes, empêchait de valider une mission complexe
     desk.db.executescript(SCHEMA)
     for table, column, ddl in MIGRATIONS:
         if column not in {r[1] for r in desk.db.execute('PRAGMA table_info(%s)' % table)}:

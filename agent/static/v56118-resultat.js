@@ -40,7 +40,7 @@
   function taille(n) { n = parseInt(n, 10) || 0; return n >= 1000000 ? (Math.round(n / 100000) / 10) + ' Mo' : (n >= 1000 ? Math.round(n / 1000) + ' Ko' : n + ' o'); }
 
   function Carte(m, zone) {
-    this.id = (m.resultat118 || {}).mission; this.zone = zone; this.v = null; this.minuteur = null; this.occupe = false; this.tours = 0;
+    this.id = (m.resultat118 || {}).mission; this.matter = m.matter || ''; this.zone = zone; this.v = null; this.minuteur = null; this.occupe = false; this.tours = 0;
     this.statut = el('p', { 'class': 'r118-statut', role: 'status', 'aria-live': 'polite' });
     this.corps = el('div', { 'class': 'r118-corps' });
     zone.appendChild(this.corps); zone.appendChild(this.statut);
@@ -49,8 +49,8 @@
   Carte.prototype.charger = function () {
     var self = this;
     return api('carte?mission=' + encodeURIComponent(this.id)).then(function (r) {
-      if (!r.ok) { self.corps.querySelectorAll('.v134-attente').forEach(function (x) { x.remove(); }); self.dire(r.donnees.message || 'Le résultat n’a pas pu être lu.'); return; }
-      self.v = r.donnees; self.rendre();
+      if (!r.ok) { self.dire(r.donnees.message || 'Le résultat n’a pas pu être lu.'); return; }
+      self.v = r.donnees; (root.axh134Saisie || function (c, f) { f(); })(self.corps, function () { self.rendre(); });
       if (VUS[self.id] !== undefined && VUS[self.id] !== self.v.etat && root.axh567Suivre) { root.axh567Suivre(); }
       VUS[self.id] = self.v.etat;
       clearTimeout(self.minuteur);
@@ -81,7 +81,11 @@
     if ((v.questions || []).length) { c.appendChild(this.blocQuestions()); }
     if (v.etat === 'en_preparation') { c.appendChild(el('p', { 'class': 'r118-attente', text: 'En préparation : ' + (v.prochaine_action || '') })); }
     if (v.sous_missions && (v.sous_missions.liste || []).length) { c.appendChild(this.blocSousMissions()); }
-    if ((v.elements || []).length) { c.appendChild(this.blocElements()); }
+    if ((v.elements || []).length) {
+      c.appendChild(this.blocElements());
+      var premier = v.elements.filter(function (e) { return e.chemin && /\.docx$/i.test(e.chemin); })[0];
+      if (premier && this.matter && root.axh134Document && this.zone.closest('#ws-ai-dock')) { root.axh134Document({ matter: this.matter, path: premier.chemin, cle: premier.sha256 || '' }); }   // 5.6.134
+    }
     if ((v.reste_a_verifier || []).length) {
       var reste = el('section', { 'class': 'r118-reste', 'aria-label': 'Reste à vérifier' }, [el('h5', { text: 'Reste à vérifier (' + v.reste_a_verifier.length + ')' })]);
       var ul = el('ul'); v.reste_a_verifier.forEach(function (t) { ul.appendChild(el('li', { text: t })); }); reste.appendChild(ul); c.appendChild(reste);
@@ -165,6 +169,10 @@
       if (e.chemin) {
         meta.appendChild(document.createTextNode(' · '));
         meta.appendChild(el('a', { href: prefix + '/api440/m56118/resultat/fichier?mission=' + encodeURIComponent(self.id) + '&n=' + e.n, text: 'Ouvrir ' + e.nom }));
+        if (self.matter && root.axh134Document && self.zone.closest('#ws-ai-dock') && /\.(docx|odt|pdf)$/i.test(e.chemin)) {   // 5.6.134 : à côté de la discussion
+          meta.appendChild(document.createTextNode(' · '));
+          meta.appendChild(bouton('Afficher à côté', 'r118-lien v134-lien', function () { root.axh134Document({ matter: self.matter, path: e.chemin, cle: e.sha256 || '' }, true); }));
+        }
       }
       li.appendChild(meta);
       if (e.motif) { li.appendChild(el('p', { 'class': 'r118-motif', text: e.motif })); }
@@ -343,7 +351,10 @@
       if (!m || !m.resultat118 || !m.resultat118.mission) { return; }
       var zone = el('div', { 'class': 'r118-carte', 'data-mission-resultat': m.resultat118.mission });
       c.appendChild(zone);
-      new Carte(m, zone).charger();
+      var carte = new Carte(m, zone);
+      zone.mission134 = m;      // 5.6.134 : une carte déjà ouverte est gardée par v567.js et relit ses données ; la neuve attend donc un instant avant de lire
+      zone.recharger134 = function (x) { carte.id = (x.resultat118 || {}).mission || carte.id; carte.charger(); };
+      Promise.resolve().then(function () { if (!zone.cedee134) { carte.charger(); } });
     }
   };
 })(window);

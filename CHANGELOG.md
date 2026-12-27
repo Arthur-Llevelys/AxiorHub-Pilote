@@ -7,6 +7,9 @@ reprises ici ; seules les grandes étapes le sont.
 
 - Travail complet (agent/intelligence134, controles134, modeles134, travail133) : quatre modes, points attendus contrôlés avec leur preuve, réserves et secrets, calculs refaits par
   le programme, seconde IA locale en option. Moteur Unsloth pris en charge comme Ollama. Banc : agent/banc134, bench/public56134.
+- Volet de l'assistant (agent/volet134, static/v56134-volet) : réponse sans cadre, loupes (70 à 200 %), document affiché à côté et repliable, IA, compétences et connecteurs employés.
+- Corrections : saisie en cours gardée quand une carte est relue ; nouvelle demande acceptée quand la mission précédente a changé de dossier (agent/missions567) ; validations de
+  documents dans leur propre table ``validations_documents5613`` (même nom qu'une table des missions complexes, agent/pilote5613, taches5614 ; reprise sans perte).
 - Droit (agent/recherche134, lecture134, niveaux134) : textes lus en entier à la date utile, décision contraire cherchée, niveau réel de chaque connecteur.
 - Recherche (agent/relecture134, passages133) : passages relus par l'IA locale, longues pièces et pièces courtes alternées au-delà des dix premières places.
   Essayé et retiré, faute de gain : question traduite dans la langue des pièces. Mesure : docs/MESURE-RECHERCHE-5.6.134.md, scripts/mesure-recherche134.py.

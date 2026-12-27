@@ -179,6 +179,7 @@ def assistant_dock(prefix, csrf, matters, path, audio_enabled, selected_matter='
       '<button type="button" id="ws-ai-general" class="ws-ai-general v119-icone" aria-pressed="false" aria-label="Question générale (sans dossier)" title="Question générale : sans dossier, sans pièce jointe et sans historique">'+ICONE_GENERAL+'</button>'
       '<button type="button" id="ws-ai-reflechir" class="ax122-reflechir v119-icone" aria-pressed="false" aria-label="'+LIBELLE_REFLECHIR+'" title="'+TITRE_REFLECHIR+'">'+ICONE_REFLECHIR+'</button>'   # 5.6.122
       +_equipe134()+_roue56119()+   # 5.6.119 (lot E1) : roue crantée « Forcer l’IA, les compétences ou les connecteurs », juste avant l’envoi
+      '<p id="ws-ai-employe" class="v134-employe" aria-live="polite"><span data-v134-ia></span><span data-v134-outils></span></p>'   # 5.6.134 : IA retenue ; compétences et connecteurs employés
       '<button type="button" id="ws-ai-rapide" class="ws-ai-rapide v119-icone" aria-label="'+TITRE_RAPIDE+'" title="'+TITRE_RAPIDE+'">'+ICONE_RAPIDE+'</button>'   # 5.6.121 (lot RR)
       '<button type="button" id="ws-ai-send" class="ws-ai-send v119-envoyer" aria-label="'+TITRE_ENVOYER+'" title="'+TITRE_ENVOYER+' (Ctrl+Entrée)">'+ICONE_ENVOYER+'</button></div>'
       '<p class="ws-ai-hint">Ctrl+Entrée envoie aussi. Pour dicter : le micro sous l’instruction.</p>'
@@ -257,6 +258,7 @@ def enhance(html,prefix,csrf,audio_enabled,matters=None,path='',selected_matter=
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56118-moteur.js"></script>'   # 5.6.118 (lot L) : « Refuser » de 3 s avant l'envoi d'une instruction du volet (avant v567.js)
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56119-forcages.js"></script>'   # 5.6.119 (lot E1) : roue crantée (panneau, pastille, rappel) ; avant v567.js (window.AX119F lu à l'envoi)
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v567.js"></script><script defer src="'+escape(prefix,quote=True)+'/static/v56134-ecriture.js"></script>'
+    head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56134-volet.js"></script>'   # 5.6.134 : loupes, document à côté, IA et outils employés
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56134-equipe.js"></script>'   # 5.6.134 (lot EQ) : « Confier à mon équipe » et tableau « Mon équipe »
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56121-rapide.js"></script>'   # 5.6.121 (lot RR) : « Réponse rapide » du panneau (flux en direct, Arrêter, Approfondir)
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56122-agenda-ia.js"></script>'   # 5.6.122 (lot AGD) : « inscris dans mon agenda … » — carte « Événement à inscrire » avant toute mission

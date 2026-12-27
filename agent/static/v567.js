@@ -645,20 +645,34 @@
   // 5.6.115 (C3) : remplacement d'une carte sans mouvement : volets ouverts et position de défilement conservés
   const cleDetails = d => d.dataset.cle || (d.querySelector(':scope > summary')?.textContent || '').trim();
   const signature = m => JSON.stringify(m, (k, v) => (k === 'verifie_a' ? undefined : v));
-  // 5.6.134 (essais 12 et 13) : ces trois cartes se lisent au serveur après avoir été posées. Tant que la nouvelle n'a pas répondu, l'ancien contenu
-  // reste affiché, sans action possible ; il disparaît avec la réponse. Avant, la carte était blanche un instant et le fil sautait.
-  function garderContenu134(zone, neuve) {
-    ['p117h-corps', 'f118-corps', 'r118-corps'].forEach(nom => {
-      const avant = zone.querySelectorAll('.' + nom);
-      neuve.querySelectorAll('.' + nom).forEach((n, i) => {
-        const v = avant[i] && (avant[i].querySelector(':scope > .v134-attente') || avant[i]);
-        if (!v || !v.childNodes.length || n.childNodes.length) return;
-        const attente = el('div', undefined, 'v134-attente'); attente.inert = true; attente.style.display = 'contents';
-        attente.append(...v.childNodes); n.append(attente);
+  // 5.6.134 (essais 12 à 14) : ces trois cartes se lisent au serveur après avoir été posées. Celle qui est déjà ouverte est gardée, avec sa saisie, et relit ses
+  // données ; la neuve lui cède sa place avant d'avoir rien demandé. Avant, la carte était blanche un instant et le fil sautait.
+  function garderCartes134(zone, neuve) {
+    ['.p117h', '.f118-carte', '.r118-carte'].forEach(nom => {
+      const vives = [...zone.querySelectorAll(nom)].filter(x => x.recharger134);
+      [...neuve.querySelectorAll(nom)].filter(x => x.recharger134).forEach((n, i) => {
+        if (!vives[i]) return;
+        n.cedee134 = true; n.replaceWith(vives[i]); vives[i].recharger134(n.mission134);
       });
     });
   }
+  // 5.6.134 : une carte relue pendant une saisie garde le champ, le texte et le curseur ; avant, la suite de la frappe partait ailleurs
+  const curseur134 = a => { try { return [a.selectionStart, a.selectionEnd]; } catch { return null; } };
+  function reprendre134(a, pos) {
+    a.focus({preventScroll: true});
+    if (pos && pos[0] !== null && pos[0] !== undefined) { try { a.setSelectionRange(pos[0], pos[1]); } catch { /* champ sans curseur */ } }
+  }
+  window.axh134Saisie = (corps, redessiner) => {
+    const champs = () => [...corps.querySelectorAll('input, select, textarea')], avant = champs(), k = avant.indexOf(document.activeElement);
+    const a = avant[k], pos = a ? curseur134(a) : null;
+    redessiner();
+    const apres = champs(), b = apres[k];
+    if (!a || !b || apres.length !== avant.length || b.tagName !== a.tagName || b.type !== a.type) return;
+    if (!['radio', 'checkbox', 'file'].includes(a.type) && b.value !== a.value) { b.value = a.value; b.dispatchEvent(new Event('input', {bubbles: true})); }
+    reprendre134(b, pos);
+  };
   function remplacerCarte(zone, neuve) {
+    const actif = zone.contains(document.activeElement) ? document.activeElement : null, pos = actif ? curseur134(actif) : null;
     const ouverts = new Set([...zone.querySelectorAll('details[open]')].map(cleDetails));
     const fermes = new Set([...zone.querySelectorAll('details:not([open])')].map(cleDetails));
     const defile = zone.matches('.mission115-detail-corps') ? zone : zone.closest('.ws-ai-body, .mission115-detail-corps');
@@ -666,8 +680,9 @@
     neuve.querySelectorAll('details').forEach(d => { const k = cleDetails(d); if (ouverts.has(k)) d.open = true; else if (fermes.has(k)) d.open = false; });
     // 5.6.134 : la réponse arrive et range le reste dans un pli : ce que la personne avait ouvert reste sous ses yeux
     neuve.querySelectorAll('details.v122-details').forEach(d => { const k = cleDetails(d); if (!ouverts.has(k) && !fermes.has(k) && d.querySelector('details[open]')) d.open = true; });
-    garderContenu134(zone, neuve);
+    garderCartes134(zone, neuve);
     zone.replaceChildren(neuve);
+    if (actif && actif.isConnected && document.activeElement !== actif) reprendre134(actif, pos);
     if (defile && defile.scrollTop !== haut) defile.scrollTop = haut;
   }
   // 5.6.97 (B08) : cartes posées par le navigateur avant tout reçu : envoi en cours, refus confirmé, reçu incertain
@@ -680,9 +695,9 @@
   }
   function afficherProvisoire(c) { provisoire = true; current.replaceChildren(c); }
   // 5.6.13 : fil partagé texte–voix. Le rafraîchissement du résultat courant ne remplace jamais l'historique.
-  function addTurn(instruction, text, channel, missionId) {
+  function addTurn(instruction, text, channel, missionId, resultat) {
     if (!history) return;
-    const turn = el('article', undefined, 'ws-ai-turn'); turn.append(el('p', (channel === 'voice' ? '🎙 ' : '✎ ') + instruction, 'ws-ai-turn-me'), el('pre', text));
+    const turn = el('article', undefined, 'ws-ai-turn'); turn.append(el('p', (channel === 'voice' ? '🎙 ' : '✎ ') + instruction, 'ws-ai-turn-me'), resultat?.html && resultat.text ? riche134(resultat) : el('pre', text));   // 5.6.134 : mise en forme, sans signes « ** »
     if (missionId) turn.dataset.missionId = missionId;   // 5.6.119 (lot V) : masqué tant que la carte de cette mission montre déjà la réponse
     history.prepend(turn); while (history.children.length > 30) history.lastChild.remove();
   }
@@ -695,13 +710,14 @@
     currentMission = m; storage.set(m.id);
     if (!meme) { current.dataset.sig = sig; current.replaceChildren(card(m)); }
     else if (current.dataset.sig !== sig) { current.dataset.sig = sig; remplacerCarte(current, card(m)); }
+    if (current.contains(current.firstElementChild)) document.dispatchEvent(new CustomEvent('axiorhub:mission-affichee', {detail: {mission: m}}));   // 5.6.134 : document à côté, IA et outils employés (v56134-volet.js)
     note(m.panneau?.libelle || m.label, true);
     const choix = focus && m.state === 'decision' && current.querySelector('.mission567-choice');   // 5.6.97 : le choix attendu reçoit le focus, dans la vue du volet
     if (choix) { choix.closest('.mission5697-choix').scrollIntoView({block: 'nearest'}); choix.focus({preventScroll: true}); }
     const final = ['answered', 'verified', 'prepared', 'abstained', 'error', 'interrupted'].includes(m.state);
-    if (final && shownStates[m.id] !== m.state) { shownStates[m.id] = m.state; if (m.context?.channel !== 'voice') addTurn(m.instruction, (m.result?.text || m.result?.message || m.label), 'text', m.id); }
+    if (final && shownStates[m.id] !== m.state) { shownStates[m.id] = m.state; if (m.context?.channel !== 'voice') addTurn(m.instruction, (m.result?.text || m.result?.message || m.label), 'text', m.id, m.result); }
     // 5.6.119 (lot V) : la note du fil qui répète la réponse affichée juste au-dessus (même mission) est masquée ; elle revient avec la carte suivante
-    history?.querySelectorAll(':scope > .ws-ai-turn').forEach(t => { t.hidden = !!m.result?.text && !!t.dataset.missionId && t.dataset.missionId === m.id; });
+    history?.querySelectorAll(':scope > .ws-ai-turn').forEach(t => { t.hidden = !!(m.result?.text || m.result?.path) && !!t.dataset.missionId && t.dataset.missionId === m.id; });
     // 5.6.19 : libellé stable (5.6.119, lot V : dans aria-label, le bouton est une flèche) ; l'état de la mission est dans la carte et la note
     // 5.6.115 (C2) : lancement passé en arrière-plan : la carte est relue tout de suite après, sans attendre le tour suivant
     if (m.state === 'creating' && !suiviRapide && encoreRapide('v' + m.id)) suiviRapide = setTimeout(() => { suiviRapide = null; refreshCurrent(); PM?.actualiser(true, true); }, 1200);

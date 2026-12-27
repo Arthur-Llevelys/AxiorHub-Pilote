@@ -79,7 +79,7 @@ CONTRASTES = r"""([racine, seuil]) => {
 }"""
 # Enfants visibles d'une rangée : sur une seule ligne (sommets à moins d'un demi-élément), dans la largeur du volet et de la fenêtre
 UNE_LIGNE = r"""(sel) => { const r = document.querySelector(sel); if (!r) return {ok: false, raison: 'absente'};
-  const kids = Array.from(r.children).filter(n => n.getClientRects().length && getComputedStyle(n).visibility !== 'hidden' && getComputedStyle(n).position !== 'absolute'
+  const kids = Array.from(r.children).filter(n => !n.matches('.v134-employe') && n.getClientRects().length && getComputedStyle(n).visibility !== 'hidden' && getComputedStyle(n).position !== 'absolute'
     && getComputedStyle(n).position !== 'fixed');
   const rects = kids.map(n => n.getBoundingClientRect()), d = document.querySelector('#ws-ai-dock').getBoundingClientRect();
   const hauts = rects.map(x => x.top), h = Math.min(...rects.map(x => x.height));
