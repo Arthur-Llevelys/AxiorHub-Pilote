@@ -108,7 +108,12 @@ def _etat(p):
 
 def _texte(p):
     """Texte de la carte lu d'un seul coup dans la page (la carte peut être redessinée entre deux lectures)."""
-    return p.evaluate('() => (document.querySelector("#ws-ai-current .r118-carte") || {}).innerText || ""')
+    # 5.6.134 (essai 12) : pendant qu'elle se redessine, la carte est absente ou vide un instant ; on attend son texte, cinq secondes au plus
+    return p.evaluate("""async () => {
+        const lire = () => (document.querySelector("#ws-ai-current .r118-carte") || {}).innerText || "";
+        for (let n = 0; n < 50 && !lire().trim(); n++) await new Promise((r) => setTimeout(r, 100));
+        return lire();
+    }""")
 
 
 def _attendre_etat(p, etat, delai=60000):
