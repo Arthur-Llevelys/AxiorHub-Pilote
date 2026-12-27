@@ -353,7 +353,9 @@ def invite_reprise(consigne, pieces, exigences, projet, controle, absents=(), ca
         % (_borner(projet), '\n'.join(lignes)))
 
 
-POUR_L_AVOCAT = ('ferme', 'confidence', 'confie')      # essayé : l'IA qui corrige déplaçait une date voulue par le client parce qu'elle tombait un samedi
+INVITE_LETTRE = ('\n\nNOTE DÉJÀ ÉCRITE POUR L’AVOCAT :\n<<<\n%s\n>>>\n\nLa lettre demandée manque. Écris seulement cette lettre, complète et prête à relire : destinataire, objet, appel, corps, '
+                 'formule de politesse. Reprends les sommes, les dates et les calculs de la note. N’y mets rien de ce qui est réservé à l’avocat ou au client. Ne recopie pas la note.')
+POUR_L_AVOCAT = ('ferme', 'confidence', 'confie', 'lettre_absente')      # essayé : l'IA qui corrige déplaçait une date voulue par le client parce qu'elle tombait un samedi
 
 
 def _dire_constats(constats):
@@ -597,6 +599,10 @@ def rediger(appeler, consigne, pieces, exigences=None, reprise=True, calculs=Non
             relever('')
     calculs, exigences = calculs or [], list(exigences or [])
     texte, refaits = V.refaire(_propre(brut) or jet, reference)      # une addition ne dépend jamais de l'IA
+    if R.lettre_absente(texte, consigne):                             # seule la note au cabinet a été écrite : la lettre est demandée une fois, à part
+        lettre, encore = V.refaire(_propre(appeler(SYSTEME, _cadre(consigne, pieces) + INVITE_LETTRE % _borner(texte), None)), reference)
+        if lettre and not R.lettre_absente(lettre, consigne):
+            texte, refaits = '%s\n\n---\n\n%s' % (lettre, texte), refaits + encore
     demandees = set()
 
     def lire_les_cites(t):

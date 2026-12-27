@@ -53,7 +53,7 @@ MOTIFS = {'texte_vide': 'aucun texte rendu', 'texte_coupe': 'texte coupé', 'lis
           'contradictions': 'des contrôles se contredisent', 'controle_perime': 'le texte a changé depuis le contrôle', 'citations': 'des textes cités restent à vérifier'}
 # Codes d'une réflexion sans fin : une seconde tentative plus courte, puis une rédaction sans réflexion. Un texte coupé n'est jamais rendu.
 SANS_FIN = ('generation_ia_incomplete', 'reponse_ia_vide', 'boucle_ia', 'generation_ia_delai_depasse')
-CONSTATS = {'secret': '« %s » ne figure que dans vos notes confidentielles : à retirer si le document part à un tiers.', 'note': 'Une note interne est restée dans le document : à retirer avant envoi.',
+CONSTATS = {'lettre_absente': 'La lettre demandée manque : seule la note a été écrite. Relancez, ou demandez la lettre seule.', 'secret': '« %s » ne figure que dans vos notes confidentielles : à retirer si le document part à un tiers.', 'note': 'Une note interne est restée dans le document : à retirer avant envoi.',
             'condition': 'Le client a posé une condition, absente du texte : « %s »', 'jour': '« %s » : cette date est un %s.', 'duree': '« %s » : %s. À choisir selon la règle applicable.',
             'total': 'Total « %s » : la somme de la colonne est %s.', 'liste': 'Total « %s » : la somme de la liste est %s.', 'double': '« %s » a deux valeurs dans le texte : %s.',
             'report': 'Report à corriger : « %s » est un %s.',
@@ -439,7 +439,7 @@ def lignes_contradicteur(r):
 def points_a_verifier(r):
     from .verifs134 import origine_date
     out = lignes_citations(r) + divergences(r) + [tr(CONTRADICTIONS[x['sorte']]) % (x['passage'][:140], x['autre'][:200] or tr('à relire')) for x in r.get('contradictions') or ()]
-    grave = {'secret', 'note', 'confie', 'confidence', 'ferme', 'report', 'delai', 'minimum', 'condition'}      # ce qui ferait perdre un droit ou trahirait le client passe avant le reste
+    grave = {'lettre_absente', 'secret', 'note', 'confie', 'confidence', 'ferme', 'report', 'delai', 'minimum', 'condition'}      # ce qui ferait perdre un droit ou trahirait le client passe avant le reste
     constats = sorted(r.get('constats') or (), key=lambda x: x[0] not in grave)
     out += [tr(CONSTATS[s]) % (a, b)[:CONSTATS[s].count('%s')] for s, a, b in constats if s in grave]
     out += [tr('Calcul refait par AxiorHub : « %s » remplacé par « %s ».') % x for x in r.get('refaits') or ()]

@@ -21,6 +21,8 @@ reprises ici ; seules les grandes étapes le sont.
   question, travail et réponse jamais perdus ni doublés après une coupure. Mesure : scripts/mesure-discussions134.py.
 - Lecture (agent/static/v56134-lecture.css, v567.js, agent/historique56109) : réponse mise en forme et au premier plan dans le volet, Missions et l'Assistant ; réglages repliés ; motif et
   reprise d'une demande en échec sur place. Aucun nom interne dans une réponse (agent/noms_internes134). Parcours P134l et P134k.
+- Mesure unique sur 40 dossiers réservés (bench/public56134/second.json) : 66 sur 100 avant et après les contrôles ajoutés ; 21 puis 19 réponses avec une erreur grave. Corrigés ensuite :
+  lettre demandée absente (agent/controles134.lettre_absente), correction qui casse une addition juste ou efface une date, accord montré comme un écart (agent/contre134).
 - Courriels d'une période et tri de ceux qui attendent une réponse (agent/acces5683, tri_courriels134, maildigest562) ; « Dossier possible » n'est plus proposé sur un mot courant.
 - Sept cartes Produire pour dix droits (agent/cartes134, cartes134_textes, cartes134_droits). Traductions EN, DE, ES, FI.
 

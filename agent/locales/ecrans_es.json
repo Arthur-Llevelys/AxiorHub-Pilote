@@ -30838,5 +30838,6 @@
 "Indemnité légale de licenciement à recompter : %s.": "Indemnización legal por despido que debe recalcularse: %s.",
 "Options de la discussion": "Opciones de la conversación",
 "Relance…": "Reiniciando…",
-"La réponse n’a pas pu être produite.": "No se ha podido generar la respuesta."
+"La réponse n’a pas pu être produite.": "No se ha podido generar la respuesta.",
+"La lettre demandée manque : seule la note a été écrite. Relancez, ou demandez la lettre seule.": "Falta la carta solicitada: solo se ha redactado la nota. Vuelva a iniciar o pida solo la carta."
 }

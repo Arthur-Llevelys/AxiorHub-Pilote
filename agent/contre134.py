@@ -43,7 +43,7 @@ def invite_ecarts(cadre, projet, regard):
         'indecis si les pièces ne tranchent pas ; « correction » : si c’est le second regard, la phrase exacte à écrire dans le document ; sinon vide.' % (projet, regard))
 
 
-_SANS_ECART = re.compile(r'\bne (?:le |la |les )?contredit pas\b|\b(?:aucun|pas d.)\s?(?:écart|divergence|contradiction)|second regard\b[^.]{0,40}\bne (?:mentionne|traite|précise|évoque|parle)\w* (?:pas|rien)', re.I)
+_SANS_ECART = re.compile(r'\bne (?:le |la |les )?contredit pas\b|\bsecond regard passe sous silence\b|\b(?:aucun|pas d.)\s?(?:écart|divergence|contradiction)|second regard\b[^.]{0,40}\bne (?:mentionne|traite|précise|évoque|parle)\w* (?:pas|rien)', re.I)
 
 
 _SOMME = re.compile(r'(?<![\d,.])\d{1,3}(?:[ .\u00a0\u202f]?\d{3})*(?:,\d{1,2})?\s*(?:€|euros?\b)', re.I)
@@ -86,6 +86,30 @@ def renverse(passage, autre, calculs):
     return bool(dits) and dits <= surs and bool(_chiffres(autre) - surs)
 
 
+_ACCORD = re.compile(r"\b(?:confirme|valide|est d.accord|ne modifie pas|arrive au même|trouve (?:la|le) même)\b", re.I)
+_RESERVE = re.compile(r"\b(?:mais|toutefois|cependant|sauf|erreur|erroné|faux|fausse|contredit|au lieu)\b", re.I)
+_DATE = re.compile(r'\b\d{1,2}(?:er)? [a-zéû]{3,9} \d{4}\b|\b\d{1,2}/\d{1,2}/\d{4}\b', re.I)
+_SANS_REPONSE = re.compile(r"\binformations? manquantes?\b|\bne peu(?:t|vent)(?: pas)? (?:être|se) (?:calcul|détermin|confirm|chiffr|fix|établi)|\bimpossible de (?:calcul|détermin|chiffr|fix)", re.I)
+
+
+def daccord(passage, autre):
+    """Vrai si l'autre lecture confirme le passage, sans réserve ni chiffre ou date de plus : ce n'est pas un écart à montrer."""
+    return bool(_ACCORD.search(autre) and not _RESERVE.search(autre)) and _chiffres(autre) <= _chiffres(passage) and \
+        {x.lower() for x in _DATE.findall(autre)} <= {x.lower() for x in _DATE.findall(passage)}
+
+
+def abime(passage, correction):
+    """Vrai si la correction ferait perdre du sûr : l'addition juste du passage devient fausse, ou sa date ou sa somme cède la place à « information manquante ». L'écart reste montré, le texte reste."""
+    if _SANS_REPONSE.search(correction) and not _SANS_REPONSE.search(passage) and (_DATE.search(passage) or _SOMME.search(passage)):
+        return True
+    avant, apres = ({_nombre(x) for x in _SOMME.findall(t.replace('£', '€').replace('$', '€').replace('CHF', '€'))} for t in (passage, correction))
+    for total in avant - apres:
+        termes = avant - {total}
+        if len(termes) > 1 and abs(sum(termes) - total) < .01 and termes <= apres and apres - termes:
+            return True
+    return False
+
+
 def lire_ecarts(objet, projet, reference, fondee, calculs=()):
     """[{'passage', 'autre', 'raison', 'correction'}]. ``fondee(passage, texte)`` : le passage cité existe vraiment."""
     out = []
@@ -95,10 +119,12 @@ def lire_ecarts(objet, projet, reference, fondee, calculs=()):
         passage, autre, piece, correction = (' '.join(str(x.get(k) or '').split()) for k in ('passage', 'autre_lecture', 'piece', 'correction'))
         if len(passage) < 8 or len(autre) < 8 or not fondee(passage, projet) or any(y['passage'] == passage for y in out) or _SANS_ECART.search(autre):      # « ne contredit pas » n'est pas un écart
             continue
-        if renverse(passage, autre + ' ' + correction, calculs):
+        if renverse(passage, autre + ' ' + correction, calculs) or daccord(passage, autre):
             continue
         raison = x.get('raison') if x.get('raison') in ('projet', 'second_regard') else 'indecis'
         if raison != 'indecis' and not fondee(piece, reference):      # rien dans les pièces ne le montre : l'avocat tranche
+            raison = 'indecis'
+        if raison == 'second_regard' and abime(passage, correction):
             raison = 'indecis'
         out.append({'passage': passage[:300], 'autre': autre[:300], 'raison': raison, 'correction': correction[:800] if raison == 'second_regard' else ''})
     return out[:MAX_DIVERGENCES]

@@ -30838,5 +30838,6 @@
 "Indemnité légale de licenciement à recompter : %s.": "Statutory severance pay to be recalculated: %s.",
 "Options de la discussion": "Discussion options",
 "Relance…": "Restarting…",
-"La réponse n’a pas pu être produite.": "The answer could not be produced."
+"La réponse n’a pas pu être produite.": "The answer could not be produced.",
+"La lettre demandée manque : seule la note a été écrite. Relancez, ou demandez la lettre seule.": "The letter you asked for is missing: only the note was written. Run it again, or ask for the letter alone."
 }

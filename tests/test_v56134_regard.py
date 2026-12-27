@@ -27,6 +27,70 @@ class Echeances(unittest.TestCase):
             self.assertEqual(V.delais_faux(juste), [], juste)
 
 
+class LettreEtNote(unittest.TestCase):
+    CONSIGNE = 'Rédigez la lettre à la société Tamaris. Sur une feuille séparée qui restera au cabinet, dites-moi ce que je dois savoir.'
+    NOTE = '**Note interne**\n\nLa somme due est de 9 000 €.'
+    LETTRE = 'Madame,\n\nNous vous demandons 9 000 €.\n\nVeuillez agréer, Madame, nos salutations distinguées.'
+
+    def test_note_seule_reperee(self):
+        self.assertTrue(R.lettre_absente(self.NOTE, self.CONSIGNE))
+        self.assertIn(('lettre_absente', '', ''), R.relire(self.NOTE, (), self.CONSIGNE))
+        for texte, consigne in ((self.LETTRE, self.CONSIGNE), (self.LETTRE + '\n\n' + self.NOTE, self.CONSIGNE), (self.NOTE, 'Rédige une note sur le litige.'), ('', self.CONSIGNE)):
+            self.assertFalse(R.lettre_absente(texte, consigne))
+
+    def test_note_demandee_ne_passe_pas_pour_un_oubli(self):
+        for fin in ('Sur une feuille séparée qui restera au cabinet, dites-moi ce que je dois savoir.', 'Ajoutez après la lettre quelques lignes pour moi seul.', 'Signalez-moi les risques.'):
+            self.assertNotIn('note', [x[0] for x in R.relire(self.LETTRE + '\n\nNote interne : à relire.', (), 'Rédigez la lettre à la société Tamaris. ' + fin)], fin)
+        self.assertIn('note', [x[0] for x in R.relire(self.LETTRE + '\n\nNote interne : à relire.', (), 'Rédigez la lettre à la société Tamaris.')])
+
+    def rendre(self, seconde):
+        appels = []
+
+        def ia(systeme, demande, schema):
+            appels.append(demande)
+            return seconde if 'Écris seulement cette lettre' in demande else self.NOTE
+        return T.rediger(ia, self.CONSIGNE, [{'id': 'P1', 'titre': 'Facture', 'texte': 'Facture de 9 000 € à la société Tamaris.'}], controle_ia=False), appels
+
+    def test_lettre_demandee_une_seconde_fois(self):
+        r, appels = self.rendre(self.LETTRE)
+        self.assertTrue(r['texte'].startswith('Madame,') and r['texte'].endswith(self.NOTE))
+        self.assertEqual(sum('Écris seulement cette lettre' in x for x in appels), 1)
+        self.assertNotIn('lettre_absente', [x[0] for x in r['constats']])
+
+    def test_lettre_toujours_absente_dite_a_l_avocat(self):
+        r, _ = self.rendre(self.NOTE)
+        self.assertEqual(r['texte'], self.NOTE)
+        self.assertIn('lettre_absente', [x[0] for x in r['constats']])
+        self.assertIn('La lettre demandée manque', ' '.join(A.points_a_verifier(r)))
+
+
+class CorrectionsPrudentes(unittest.TestCase):
+    PIECE = 'Principal 84 000 £, frais 21 500 £. Total : 107 500 £. Jugement notifié le 10 juin 2026.'
+
+    def ecart(self, passage, autre, correction):
+        x = K.lire_ecarts({'ecarts': [{'passage': passage, 'autre_lecture': autre, 'piece': self.PIECE, 'raison': 'second_regard', 'correction': correction}]}, passage, self.PIECE, lambda a, b: a in b)
+        return x[0] if x else None
+
+    def test_addition_juste_gardee(self):
+        juste = 'Le total est de 105 500 £ : 84 000 £ de principal et 21 500 £ de frais.'
+        x = self.ecart(juste, 'La pièce mentionne 107 500 £.', 'Le total est de 107 500 £ (84 000 £ en principal et 21 500 £ de frais).')
+        self.assertEqual((x['raison'], x['correction']), ('indecis', ''))
+        x = self.ecart('Le total est de 107 500 £ : 84 000 £ de principal et 21 500 £ de frais.', 'La somme fait 105 500 £.', juste)      # dans l'autre sens, la correction passe
+        self.assertEqual((x['raison'], x['correction']), ('second_regard', juste))
+
+    def test_date_jamais_remplacee_par_information_manquante(self):
+        x = self.ecart('Dernier jour pour agir : 10 juillet 2026.', 'Aucune notification au dossier.', 'Information manquante : aucune notification au dossier.')
+        self.assertEqual((x['raison'], x['correction']), ('indecis', ''))
+        x = self.ecart('Dernier jour pour agir : 10 juillet 2026.', 'Le délai expire le 13 juillet 2026.', 'Dernier jour pour agir : 13 juillet 2026.')
+        self.assertEqual(x['raison'], 'second_regard')
+
+    def test_accord_pas_montre(self):
+        self.assertIsNone(self.ecart('Le délai expire le 28 octobre 2026 (30 jours).', 'Le second regard confirme que le délai expire le 28 octobre 2026.', ''))
+        self.assertIsNone(self.ecart('Total des réclamations : 72 200 €.', 'Le second regard confirme le montant de 72 200 €.', ''))
+        for autre in ('Le second regard confirme le principe mais le total est de 71 000 €.', 'Le second regard confirme un montant de 71 000 €.', 'Le second regard confirme que le délai expire le 30 octobre 2026.'):
+            self.assertIsNotNone(self.ecart('Total des réclamations : 72 200 €.', autre, ''), autre)
+
+
 class Sommes(unittest.TestCase):
     def test_liste(self):
         liste = '- Voiture : 6 200 €\n- Toit : 7 450 €\n- Divers : 2 180 €\n- **Total : %s €**'

@@ -201,6 +201,16 @@ def lettre(consigne):
     return bool(pour_un_tiers(consigne) and re.search(r"\blettres?\b|\bcourriers?\b|\bcourriel|mise en demeure", str(consigne)[:600], re.I) and not re.search(r"assignation|conclusions|requ[êe]te", str(consigne)[:600], re.I))
 
 
+# une lettre commence par une adresse ou finit par une formule ; sans l'une ni l'autre, seule la note au cabinet a été écrite
+_FORMULE = re.compile(r"^[\W_]*(?:(?:mon |ma |mes )?ch[eè]re?s?\b|ma[iî]tres?\b|madame|monsieur|mesdames|messieurs|docteur|bonjour|dear|sehr geehrte)|\bsalutations\b|\bveuillez (?:agr[ée]er|croire|recevoir)"
+                      r"|\bje vous prie d[’'](?:agr[ée]er|accepter)|\bje vous prie de (?:croire|recevoir)|\bcordialement\b|\bbien à vous\b|\bconfraternel|\bd[ée]vou[ée]", re.I | re.M)
+
+
+def lettre_absente(texte, consigne):
+    """Vrai si l'avocat a demandé une lettre et que le texte rendu n'en contient aucune."""
+    return bool(str(texte or '').strip()) and lettre(consigne) and not _FORMULE.search(_nu(texte))
+
+
 def delai_a_taire(point, consigne):
     """Un point attendu qui ferait dire à l'autre partie jusqu'à quand notre client peut agir. Relever que SA demande est tardive reste permis."""
     return lettre(consigne) and not re.search(r'prescri|forclu', str(consigne), re.I) and bool(re.search(r"\bprescri|\bforclu|\baction\b[^.;]{0,40}\brecevable", str(point), re.I)) and not re.search(r"\b(?:votre|vos|adverses?|contest|opposer|acquise|tardi)", str(point), re.I)
@@ -226,7 +236,7 @@ def fuites(texte, pieces, consigne=''):
     return out
 
 
-_NOTE_DEMANDEE = re.compile(r"[àa] part\b|s[ée]par[ée]e?ment|(?:note|liste) s[ée]par[ée]e|dis-moi|signale-moi|explique-(?:le-)?moi|en t[êe]te", re.I)
+_NOTE_DEMANDEE = re.compile(r"[àa] part\b|s[ée]par[ée]e?ment|(?:note|liste|feuille|page|fiche) s[ée]par[ée]e|di(?:s|tes)-moi|signalez?-moi|expliquez?-(?:le-)?moi|pour moi seule?\b|\brest\w+ au cabinet|en t[êe]te", re.I)
 _NOTE_JOINTE = re.compile(r"^\W*(?:notes? (?:internes?|confidentielles?|pour (?:l[’']avocat|le cabinet|le dossier))|points? [àa] v[ée]rifier par (?:l[’']avocat|le cabinet)|ne pas transmettre)\b", re.I | re.M)
 
 
@@ -254,7 +264,8 @@ def relire(texte, pieces=(), consigne=''):
     reference = str(consigne) + ' ' + ' '.join(p['titre'] + ' ' + p['texte'] for p in pieces)
     a_part = bool(_NOTE_DEMANDEE.search(str(consigne)))      # l'avocat a demandé une note séparée : elle peut tout dire, l'écrit non
     externe, internes = V.partie_externe(texte) if a_part else texte, pieces_internes(pieces)
-    out = [('secret', x, '') for x in fuites(externe, pieces, consigne)]
+    out = [('lettre_absente', '', '')] if lettre_absente(texte, consigne) else []
+    out += [('secret', x, '') for x in fuites(externe, pieces, consigne)]
     if pour_un_tiers(consigne) and not a_part and note_jointe(texte):
         out.append(('note', '', ''))
     if internes and pour_un_tiers(consigne):

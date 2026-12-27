@@ -138,6 +138,23 @@ ce sont les erreurs graves relevées. Trois réponses sur 80 reprenaient une con
 
 Les autres IA locales n'ont pas encore été mesurées sur ces 80 dossiers.
 
+**Les contrôles ajoutés ensuite ont été jugés une seule fois sur 40 autres dossiers fictifs neufs**, avec la même IA, sans savoir quelle version avait écrit :
+
+| Gemma 4 26B, 40 dossiers réservés | Avant ces contrôles | Avec ces contrôles |
+|---|---:|---:|
+| Note moyenne | 66 sur 100 | 66 sur 100 |
+| Réponses avec au moins une erreur grave | 21 | **19** |
+| Parmi elles, réponses où une erreur au moins n'est pas signalée par AxiorHub | non compté | **14** |
+| Citations inventées, textes coupés | 0 | 0 |
+| Temps moyen par travail, sur un poste avec une carte de 16 Go | 2 min 20 | 6 min |
+
+**La qualité moyenne n'a donc pas progressé**, et deux réponses fautives de moins sur 40 ne prouvent pas un progrès. La recherche dans les textes de loi, la comparaison des citations et le
+contradicteur n'entraient pas dans cette mesure. Elle a fait découvrir trois défauts, corrigés depuis mais pas encore jugés sur des dossiers neufs :
+
+- quand vous demandiez une lettre et une note à part, la lettre pouvait manquer sans avertissement ; elle est maintenant demandée une seconde fois, et son absence est signalée ;
+- une correction automatique pouvait remplacer une addition juste par une fausse, ou une date par « information manquante » ; le texte reste, et l'écart vous est montré ;
+- deux lectures qui étaient d'accord s'affichaient comme différentes.
+
 ## Ce qui n'est pas dans cette version
 
 - La conduite de bout en bout n’est essayée que pour l’impayé commercial français, sur des dossiers fictifs.
