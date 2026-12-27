@@ -91,6 +91,18 @@ class PaireUniquePauseReprendre(unittest.TestCase):
         self.assertIn("api('mission?id=' + encodeURIComponent(c.dataset.missionId))", basculer)   # état RELU après l'action
         self.assertIn('if (b.dataset.paire118) { await basculer(c, b, action); return; }', js)
 
+    def test_carte_jamais_blanche_pendant_une_mise_a_jour(self):
+        """5.6.134 (essais 12 et 13) : l'ancien contenu reste, inactif, jusqu'à la réponse du serveur ; un refus l'efface. P117ha compte les passages à vide."""
+        js = lire('v567.js')
+        corps = js[js.index('function remplacerCarte('):js.index('function carteProvisoire(')]
+        self.assertLess(corps.index('garderContenu134(zone, neuve);'), corps.index('zone.replaceChildren(neuve)'))
+        self.assertIn('attente.inert = true', js)
+        for nom, classe in (('v56117-pieces.js', 'p117h-corps'), ('v56118-resultat.js', 'r118-corps'), ('v56118-factures.js', 'f118-corps')):
+            t = lire(nom)
+            self.assertIn("'%s'" % classe, js)
+            self.assertIn(classe, t)
+            self.assertIn("querySelectorAll('.v134-attente')", t, nom)
+
     @unittest.skipUnless(shutil.which('node'), 'node absent')
     def test_paire_selon_les_etats(self):
         js = lire('v567.js')

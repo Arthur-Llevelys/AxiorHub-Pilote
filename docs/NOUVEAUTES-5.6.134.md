@@ -25,6 +25,7 @@ d'absence et les publications que vous avez validées.
 - **La réponse s'affiche pendant qu'elle s'écrit.** Le texte est contrôlé à la fin, comme avant. Avec Gemini, la réponse s'affiche encore en une fois.
 - **La réponse est au premier plan.** Votre question est rappelée en petit, puis vient la réponse, avec ses titres, ses listes et ses tableaux. Le texte a une seule taille. Les boutons
   de gestion, les échanges, l'IA utilisée et les exports sont rangés dans « Options de la discussion » ou « Détails de la mission ». C'est vrai dans le volet, dans Missions et dans l'Assistant.
+- **Une carte ne devient plus blanche.** Quand une mission avance, l'ancien contenu reste affiché jusqu'à l'arrivée du nouveau. Vous gardez votre place dans le fil.
 - **« Quels courriels attendent ma réponse ? »** : l'assistant comprend une période (« du 19 au 26 décembre », « depuis le 19 décembre »), écarte les messages automatiques, tient compte de ceux
   auxquels vous avez déjà répondu, et classe les autres avec leur motif. Si l'IA ne répond pas, le tri fait par le programme s'affiche quand même et le dit.
 - **Une demande en échec dit pourquoi**, là où vous l'avez posée, avec « Relancer ». Si vous aviez imposé une IA qui ne répond pas, « Revenir au choix automatique » est juste à côté.

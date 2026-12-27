@@ -645,6 +645,19 @@
   // 5.6.115 (C3) : remplacement d'une carte sans mouvement : volets ouverts et position de défilement conservés
   const cleDetails = d => d.dataset.cle || (d.querySelector(':scope > summary')?.textContent || '').trim();
   const signature = m => JSON.stringify(m, (k, v) => (k === 'verifie_a' ? undefined : v));
+  // 5.6.134 (essais 12 et 13) : ces trois cartes se lisent au serveur après avoir été posées. Tant que la nouvelle n'a pas répondu, l'ancien contenu
+  // reste affiché, sans action possible ; il disparaît avec la réponse. Avant, la carte était blanche un instant et le fil sautait.
+  function garderContenu134(zone, neuve) {
+    ['p117h-corps', 'f118-corps', 'r118-corps'].forEach(nom => {
+      const avant = zone.querySelectorAll('.' + nom);
+      neuve.querySelectorAll('.' + nom).forEach((n, i) => {
+        const v = avant[i] && (avant[i].querySelector(':scope > .v134-attente') || avant[i]);
+        if (!v || !v.childNodes.length || n.childNodes.length) return;
+        const attente = el('div', undefined, 'v134-attente'); attente.inert = true; attente.style.display = 'contents';
+        attente.append(...v.childNodes); n.append(attente);
+      });
+    });
+  }
   function remplacerCarte(zone, neuve) {
     const ouverts = new Set([...zone.querySelectorAll('details[open]')].map(cleDetails));
     const fermes = new Set([...zone.querySelectorAll('details:not([open])')].map(cleDetails));
@@ -653,6 +666,7 @@
     neuve.querySelectorAll('details').forEach(d => { const k = cleDetails(d); if (ouverts.has(k)) d.open = true; else if (fermes.has(k)) d.open = false; });
     // 5.6.134 : la réponse arrive et range le reste dans un pli : ce que la personne avait ouvert reste sous ses yeux
     neuve.querySelectorAll('details.v122-details').forEach(d => { const k = cleDetails(d); if (!ouverts.has(k) && !fermes.has(k) && d.querySelector('details[open]')) d.open = true; });
+    garderContenu134(zone, neuve);
     zone.replaceChildren(neuve);
     if (defile && defile.scrollTop !== haut) defile.scrollTop = haut;
   }

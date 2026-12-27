@@ -47,6 +47,10 @@ def conduire(cas, droit, modele, contexte, sortie):
             for nom, t in cas['pieces'].items():
                 b.piece(mid, nom, t)
             b.tourner(mid)
+            if b.ligne(mid)['profil'] == 'impaye' and not cas['voie']:      # l'intitulé parle d'impayé, l'auteur du jeu y voit un contentieux : l'avocat corrige le type d'un geste
+                b.geste(mid, 'profil', profil='contentieux')
+                b.tourner(mid)
+                out['type_corrige'] = True
             if b.ligne(mid)['mode'] != 'preparation':
                 b.geste(mid, 'mode', mode='preparation')
                 b.tourner(mid)

@@ -49,7 +49,7 @@
   Carte.prototype.charger = function () {
     var self = this;
     return api('carte?mission=' + encodeURIComponent(this.id)).then(function (r) {
-      if (!r.ok) { self.dire(r.donnees.message || 'Le résultat n’a pas pu être lu.'); return; }
+      if (!r.ok) { self.corps.querySelectorAll('.v134-attente').forEach(function (x) { x.remove(); }); self.dire(r.donnees.message || 'Le résultat n’a pas pu être lu.'); return; }
       self.v = r.donnees; self.rendre();
       if (VUS[self.id] !== undefined && VUS[self.id] !== self.v.etat && root.axh567Suivre) { root.axh567Suivre(); }
       VUS[self.id] = self.v.etat;

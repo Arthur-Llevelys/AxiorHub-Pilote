@@ -84,15 +84,15 @@
     var self = this;
     this.dire('Chargement…');
     api('demandes/' + encodeURIComponent(this.p.demande)).then(function (r) {
-      if (!r.ok) { self.dire(r.donnees.message || 'Demande introuvable.'); return; }
+      if (!r.ok) { self.corps.querySelectorAll('.v134-attente').forEach(function (x) { x.remove(); }); self.dire(r.donnees.message || 'Demande introuvable.'); return; }
       self.dire('');
       self.rendreDemande(r.donnees);
     });
   };
   C.rendreDemande = function (d) {
     var self = this;
-    this.vider();
     if (d.preparation) { this.p.preparation = d.preparation; this.p.dossier = d.dossier; this.chargerPreparation(); return; }
+    this.vider();
     if (d.message) { this.corps.appendChild(el('p', { 'class': 'p117h-alerte', text: d.message })); }
     if (d.piece_jointe) { this.corps.appendChild(el('p', { 'class': 'p117h-note', text: 'Acte joint : ' + d.piece_jointe })); }
     if (!d.dossier) {
@@ -132,7 +132,7 @@
   C.chargerPreparation = function (avis) {
     var self = this;
     api(this.url()).then(function (r) {
-      if (!r.ok) { self.dire(r.donnees.message || 'Préparation introuvable.'); return; }
+      if (!r.ok) { self.corps.querySelectorAll('.v134-attente').forEach(function (x) { x.remove(); }); self.dire(r.donnees.message || 'Préparation introuvable.'); return; }
       self.rendre(r.donnees);
       if (avis) { self.dire(avis); }
     });

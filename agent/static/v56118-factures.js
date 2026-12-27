@@ -63,7 +63,7 @@
   Carte.prototype.charger = function () {
     var self = this;
     return api(this.id).then(function (r) {
-      if (!r.ok) { self.dire(r.donnees.message || 'La fiche n’a pas pu être lue.'); return; }
+      if (!r.ok) { self.corps.querySelectorAll('.v134-attente').forEach(function (x) { x.remove(); }); self.dire(r.donnees.message || 'La fiche n’a pas pu être lue.'); return; }
       self.v = r.donnees; self.rendre();
       // l'état a changé depuis le dernier affichage : la carte de la mission (état, ligne d'état du volet) est relue une fois
       if (VUS[self.id] !== undefined && VUS[self.id] !== self.v.etat && root.axh567Suivre) { root.axh567Suivre(); }
