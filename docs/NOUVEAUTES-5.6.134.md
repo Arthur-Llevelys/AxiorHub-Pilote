@@ -155,9 +155,32 @@ contradicteur n'entraient pas dans cette mesure. Elle a fait découvrir trois d�
 - une correction automatique pouvait remplacer une addition juste par une fausse, ou une date par « information manquante » ; le texte reste, et l'écart vous est montré ;
 - deux lectures qui étaient d'accord s'affichaient comme différentes.
 
+**La conduite de A à Z a aussi été jugée une seule fois, sur six dossiers fictifs complets** : deux impayés, une procédure de licenciement, une prestation informatique, un dépôt de garantie, une
+assemblée de copropriété. Même IA, textes de loi fournis, arrêt au premier acte.
+
+| Gemma 4 26B, six dossiers complets | Résultat |
+|---|---:|
+| Dossiers menés jusqu'au premier acte sans panne | 6 sur 6, en 14 à 28 minutes |
+| Points attendus par un avocat et trouvés | 62 sur 107 |
+| Erreurs graves | **14, dont 4 signalées par AxiorHub** |
+| Actes utilisables tels quels | **0** |
+| Actes à corriger légèrement | 3 |
+| Actes à refaire | **3** |
+
+**Le dossier est préparé, pas terminé : relisez l'analyse avant de la valider, puis l'acte en entier.** Ces défauts venaient en partie du logiciel. Ils sont corrigés depuis, mais pas encore jugés sur des
+dossiers neufs :
+
+- un contrat, des fiches de passage ou un refus de payer n'étaient pas reconnus ; ils le sont, et la date d'une loi n'entre plus dans la chronologie ;
+- le délai pour contester une assemblée de copropriété, faire appel, former opposition, saisir le conseil de prud'hommes ou le tribunal administratif est calculé quand la pièce qui le fait courir est au
+  dossier. La date est à vérifier, et l'absence de délai affiché ne prouve pas qu'aucun ne court ;
+- une facture pas encore échue n'est plus comptée comme due ; l'indemnité de 40 € est calculée par facture en retard ; une prescription proche est annoncée ;
+- l'objectif écrit par le client et le débiteur nommé par les factures vous sont proposés ;
+- les points que les contrôles contestent s'affichent en tête de l'analyse, au lieu d'être mêlés aux vérifications ;
+- l'acte suit l'option conseillée, laisse de côté les sommes à écarter et ne vise plus la lettre confidentielle du client.
+
 ## Ce qui n'est pas dans cette version
 
-- La conduite de bout en bout n’est essayée que pour l’impayé commercial français, sur des dossiers fictifs.
+- La conduite de bout en bout n’est essayée que sur des dossiers fictifs français : l’impayé commercial jusqu’à la clôture, les autres matières jusqu’au premier acte.
 - La recherche peut encore manquer un passage utile : relisez les pièces décisives.
 - Les questions posées par les cartes des droits étrangers restent en français.
 - Rien n’est déposé au greffe ni sur RPVA.

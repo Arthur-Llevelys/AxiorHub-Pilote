@@ -213,6 +213,7 @@ def sans_numeros_internes(texte, pieces='garder'):
     texte = re.sub(r'\s*(?:,|;|—|-)\s*%s(?=\s*[)\],;.])' % _D, '', texte)
     texte = re.sub(r'([(\[])\s*%s\s*[,;]\s*' % _D, r'\1', texte)
     texte = re.sub(r'(\b(?:articles?|art\.)\s+[LRD]\.?\s?\d[\d-]*(?:\s+(?:du|de la)\s+[Cc]ode[^(),.;\n]{0,45}?)?)\s*\((?:[Pp]i[èe]ce\s*n°\s*|P)\d+\)', r'\1', texte)      # un article de loi n'est pas une pièce du dossier
+    texte = re.sub(r'(\b(?:articles?|art\.)\s+(?:[LRD]\.?\s?)?\d[\d-]*\s+(?:du|de la|de l[’\'])\s*(?:[Cc]ode|[Ll]oi|[Dd][ée]cret|[Oo]rdonnance)\b[^().;\n]{0,80}?)\s*\((?:[Pp]i[èe]ce\s*n°\s*|P)\d+\)', r'\1', texte)
     if pieces == 'garder':
         return texte
     if pieces == 'retirer':
