@@ -30886,5 +30886,12 @@
 "Préparer et utiliser PostgreSQL": "Valmistele ja ota PostgreSQL käyttöön",
 "Créer la base d’AxiorHub sur ce serveur PostgreSQL et l’utiliser pour la conduite des dossiers ?": "Luodaanko AxiorHubin tietokanta tälle PostgreSQL-palvelimelle ja käytetäänkö sitä asioiden hoitoon?",
 "Ce compte PostgreSQL n’a pas le droit de créer une base. Utilisez le compte d’administration du serveur (souvent « postgres »).": "Tällä PostgreSQL-tilillä ei ole oikeutta luoda tietokantaa. Käytä palvelimen ylläpitotiliä (usein ”postgres”).",
-"Une base ou un utilisateur du même nom existe déjà sur ce serveur et n’appartient pas à ce cabinet. Rien n’a été modifié.": "Samanniminen tietokanta tai käyttäjä on jo tällä palvelimella eikä kuulu tälle toimistolle. Mitään ei muutettu."
+"Une base ou un utilisateur du même nom existe déjà sur ce serveur et n’appartient pas à ce cabinet. Rien n’a été modifié.": "Samanniminen tietokanta tai käyttäjä on jo tällä palvelimella eikä kuulu tälle toimistolle. Mitään ei muutettu.",
+"Courriels par page": "Sähköposteja sivulla",
+"Par page": "Sivulla",
+"Expéditeur A → Z": "Lähettäjä A → Z",
+"Expéditeur Z → A": "Lähettäjä Z → A",
+"Objet A → Z": "Aihe A → Z",
+"Objet Z → A": "Aihe Z → A",
+"Choix d’affichage inconnu : #, # ou # courriels par page, et un tri de la liste.": "Tuntematon näyttövalinta: 25, 50 tai 100 sähköpostia sivulla ja jokin luettelon lajitteluista."
 }

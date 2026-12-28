@@ -44,8 +44,14 @@ def _now():
     return datetime.now(timezone.utc).isoformat(timespec='seconds')
 
 
+def schema_present(desk):
+    """Le dernier index du script est créé en dernier : s'il existe, tout le reste existe."""
+    return desk.db.execute("SELECT 1 FROM sqlite_master WHERE type='index' AND name='messages5650_thread'").fetchone() is not None
+
+
 def ensure_schema(desk):
-    desk.db.executescript(SCHEMA)
+    if not schema_present(desk):   # 5.6.134 : une lecture n'exécute plus le script de création à chaque appel
+        desk.db.executescript(SCHEMA)
 
 
 # ------------------------------------------------------------------------------------------------ accès

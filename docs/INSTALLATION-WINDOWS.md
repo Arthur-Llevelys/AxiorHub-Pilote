@@ -87,6 +87,10 @@ seule) et les ouvre dans Word sur le poste. Pour les modifier dans AxiorHub, ins
 avec son secret JWT : [INSTALLATION-EDITEUR-DOCUMENTS.md](INSTALLATION-EDITEUR-DOCUMENTS.md), parcours B (adresse du serveur
 `http://127.0.0.1:8080`, adresse de rappel `http://host.docker.internal:8769/agent-courriel`).
 
+**Dictée sur un Windows neuf** : elle a besoin du composant gratuit « Visual C++ » de Microsoft, présent sur la plupart des ordinateurs mais pas
+sur un Windows tout neuf. AxiorHub n'a pas le droit de le fournir. S'il manque, l'écran **Voix** le dit et donne le lien officiel ; l'installer
+demande les droits d'administrateur et prend une minute.
+
 **PostgreSQL (facultatif, 5.6.134)** : la conduite des dossiers et vos discussions peuvent être rangées dans PostgreSQL. AxiorHub contient le
 composant qui s'y connecte, rien d'autre n'est à télécharger pour cela. PostgreSQL lui-même est un programme séparé, à installer depuis
 [postgresql.org](https://www.postgresql.org/download/) sur cet ordinateur ou sur un serveur. Ensuite, dans AxiorHub : **Conduite des dossiers ›

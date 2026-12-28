@@ -782,17 +782,18 @@ def boite_unifiee(desk, ids, page=1, query='', acteur=None, options=None, lister
     tri = (options or {}).get('tri') or 'date_desc'
     import re
     from email.utils import parseaddr
-    if tri == 'expediteur':
+    champ = tri.split('_')[0]
+    if champ == 'expediteur':
         cle = lambda x: ((parseaddr(x['from'])[0] or parseaddr(x['from'])[1]).casefold(), x['date'])   # noqa: E731
-    elif tri == 'objet':
+    elif champ == 'objet':
         cle = lambda x: (re.sub(r'^(?:(?:re|tr|fwd?)\s*:\s*)+', '', x['subject'], flags=re.I).casefold(), x['date'])   # noqa: E731
     else:
         cle = lambda x: x['date']   # noqa: E731
-    items.sort(key=cle, reverse=tri == 'date_desc')
+    items.sort(key=cle, reverse=tri.endswith('_desc'))
     items.sort(key=lambda x: not x.get('epingle'))   # tri stable : les épinglés restent en tête
-    taille = boite5625.PAGE
+    taille = (options or {}).get('taille') or boite5625.PAGE
     out = {'unifiee': True, 'comptes': list(ids), 'folder': '', 'page': page, 'pages': min(PAGES_UNIFIEES, max(1, (total + taille - 1) // taille)),
-           'total': total, 'items': items[(page - 1) * taille:page * taille], 'query': str(query or ''), 'tri': tri, 'pannes': pannes}
+           'total': total, 'items': items[(page - 1) * taille:page * taille], 'query': str(query or ''), 'tri': tri, 'taille': taille, 'pannes': pannes}
     if couverture:
         out['couverture'] = couverture
     return out

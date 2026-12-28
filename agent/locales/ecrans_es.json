@@ -30886,5 +30886,12 @@
 "Préparer et utiliser PostgreSQL": "Preparar y usar PostgreSQL",
 "Créer la base d’AxiorHub sur ce serveur PostgreSQL et l’utiliser pour la conduite des dossiers ?": "¿Crear la base de AxiorHub en este servidor PostgreSQL y usarla para la conducción de los expedientes?",
 "Ce compte PostgreSQL n’a pas le droit de créer une base. Utilisez le compte d’administration du serveur (souvent « postgres »).": "Esta cuenta PostgreSQL no puede crear una base. Use la cuenta de administración del servidor (a menudo «postgres»).",
-"Une base ou un utilisateur du même nom existe déjà sur ce serveur et n’appartient pas à ce cabinet. Rien n’a été modifié.": "Ya existe en este servidor una base o un usuario con el mismo nombre que no pertenece a este despacho. No se ha modificado nada."
+"Une base ou un utilisateur du même nom existe déjà sur ce serveur et n’appartient pas à ce cabinet. Rien n’a été modifié.": "Ya existe en este servidor una base o un usuario con el mismo nombre que no pertenece a este despacho. No se ha modificado nada.",
+"Courriels par page": "Correos por página",
+"Par page": "Por página",
+"Expéditeur A → Z": "Remitente A → Z",
+"Expéditeur Z → A": "Remitente Z → A",
+"Objet A → Z": "Asunto A → Z",
+"Objet Z → A": "Asunto Z → A",
+"Choix d’affichage inconnu : #, # ou # courriels par page, et un tri de la liste.": "Opción de visualización desconocida: 25, 50 o 100 correos por página y un orden de la lista."
 }

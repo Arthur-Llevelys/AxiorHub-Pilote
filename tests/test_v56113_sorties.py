@@ -222,6 +222,7 @@ class ChaqueSortie(Base):
             'messagerie_microsoft56120.py': 'messagerie du cabinet (SMTP : test d’authentification XOAUTH2 sans envoi ; jetons par la passerelle de microsoft56103)',   # 5.6.120 (lot S2)
             'freefall56123.py': 'serveur MCP Freefall local (bouclage 127.0.0.1)',   # 5.6.123
             'diagnostic_poste56126.py': 'sondes en lecture de « Vérifier ce poste » : moteur local et serveur du cabinet configurés, aucun envoi',   # 5.6.126 (lot DP)
+            'base134_creer.py': 'sonde de cet ordinateur seulement (127.0.0.1) : PostgreSQL y répond-il ? aucun compte, aucune donnée',   # 5.6.134
             'autoconfig56120.py': 'messagerie du cabinet (IMAP, SMTP : test de connexion sans envoi) ; fichier du domaine et Mozilla par common.HTTP'}   # 5.6.120 (lot M)
         primitive = re.compile(r'urlopen\(|HTTPS?Connection\(|build_opener\(|smtplib\.SMTP|imaplib\.IMAP4|socket\.create_connection\(')
         fautes = []

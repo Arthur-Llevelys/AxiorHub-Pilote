@@ -796,6 +796,21 @@ class Ecran(_Banc):
         self.assertNotIn('data-api', avocat)
         self.assertIn('Seul l’administrateur', avocat)
 
+    def test_5_6_134_composant_microsoft_annonce_avant_la_premiere_dictee(self):
+        with tempfile.TemporaryDirectory() as t:
+            systeme = Path(t) / 'System32'
+            systeme.mkdir()
+            exe = Path(t) / 'dictee' / 'whisper-cli.exe'
+            with patch.object(D, '_windows', lambda: True), patch.object(D, 'executable', lambda: str(exe)), patch.dict(os.environ, {'SystemRoot': t}):
+                self.assertTrue(D.composant_microsoft_manque())
+                for n in D.COMPOSANT_MICROSOFT[:-1]:
+                    (systeme / n).write_bytes(b'x')
+                self.assertTrue(D.composant_microsoft_manque())                    # il ne manque que vcomp140.dll, le cas d'un Windows neuf
+                (systeme / D.COMPOSANT_MICROSOFT[-1]).write_bytes(b'x')
+                self.assertFalse(D.composant_microsoft_manque())
+            with patch.object(D, '_windows', lambda: False):
+                self.assertFalse(D.composant_microsoft_manque())
+
     def test_D04_composant_microsoft_et_progression(self):
         D._DERNIERE['erreur'] = 'composant_microsoft_absent'
         html = self.section()

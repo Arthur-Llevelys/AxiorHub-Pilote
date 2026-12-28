@@ -105,6 +105,12 @@ Pour un travail complet, l'IA locale relit les passages trouvés et met devant c
 - **Plusieurs tours**, dans les modes « Équilibré » et « Haute fiabilité » : l’IA dit ce qui manque, AxiorHub le cherche, trois tours au plus. De même dans vos bases juridiques, sans nom
   de client. Dans nos mesures sur les pièces, ces tours changent peu le résultat : « Automatique » n’en fait donc qu’un. L’effet dans les bases juridiques n’a pas été mesuré.
 
+## Courriels
+
+- **25, 50 ou 100 courriels par page**, au choix, au pied de la liste.
+- **Tri au même endroit** : plus récents, plus anciens, expéditeur ou objet, de A à Z ou de Z à A. AxiorHub retient les deux choix pour chaque
+  personne. Si la messagerie ne sait pas trier par expéditeur ou par objet, le tri porte sur les 300 courriels les plus récents et l'écran le dit.
+
 ## Conduite des dossiers
 
 Nouvel écran « Conduite des dossiers », essayé de bout en bout sur l’impayé commercial en droit français.

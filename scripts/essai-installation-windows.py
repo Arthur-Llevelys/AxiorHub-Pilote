@@ -102,7 +102,7 @@ def deposer_temoins(perso):
         tables = {t: cn.execute('SELECT COUNT(*) FROM "%s"' % t).fetchone()[0] for (t,) in cn.execute("SELECT name FROM sqlite_master WHERE type='table' AND sql NOT LIKE 'CREATE VIRTUAL%'").fetchall()}
     cn.close()
     fichier = base[0].parent / 'piece-temoin.txt'
-    fichier.write_text('Pièce fictive gardée pendant la mise à jour.', encoding='utf-8')
+    fichier.write_text('Pièce fictive gardée pendant la mise à jour.', encoding='utf-8')   # garde56109 : base exclue (application arrêtée, dossier jetable)
     conf = next(iter(sorted(perso.rglob('config.json'))), None)
     return {'base': base[0], 'tables': tables, 'fichier': fichier, 'conf': conf, 'cles': json.loads(conf.read_text(encoding='utf-8')) if conf else {}}
 

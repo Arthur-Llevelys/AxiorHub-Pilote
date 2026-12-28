@@ -475,7 +475,7 @@ def main(argv=None):
     report = {'signature_windows': signature}
     for f in (setup, archive):
         digest = sha256(f)
-        (f.parent / (f.name + '.sha256')).write_text('%s *%s\n' % (digest, f.name), encoding='utf-8')
+        (f.parent / (f.name + '.sha256')).write_text('%s *%s\n' % (digest, f.name), encoding='utf-8', newline='\n')   # lisible aussi par « sha256sum -c »
         report[f.name] = {'octets': f.stat().st_size, 'sha256': digest}
     report['ocr'] = ocr or 'non inclus'
     report['dictee'] = dictee or 'non inclus'

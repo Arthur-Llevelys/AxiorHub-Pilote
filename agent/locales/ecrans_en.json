@@ -30886,5 +30886,12 @@
 "Préparer et utiliser PostgreSQL": "Set up and use PostgreSQL",
 "Créer la base d’AxiorHub sur ce serveur PostgreSQL et l’utiliser pour la conduite des dossiers ?": "Create AxiorHub’s database on this PostgreSQL server and use it for case management?",
 "Ce compte PostgreSQL n’a pas le droit de créer une base. Utilisez le compte d’administration du serveur (souvent « postgres »).": "This PostgreSQL account is not allowed to create a database. Use the server’s administration account (often “postgres”).",
-"Une base ou un utilisateur du même nom existe déjà sur ce serveur et n’appartient pas à ce cabinet. Rien n’a été modifié.": "A database or user with the same name already exists on this server and does not belong to this firm. Nothing has been changed."
+"Une base ou un utilisateur du même nom existe déjà sur ce serveur et n’appartient pas à ce cabinet. Rien n’a été modifié.": "A database or user with the same name already exists on this server and does not belong to this firm. Nothing has been changed.",
+"Courriels par page": "Emails per page",
+"Par page": "Per page",
+"Expéditeur A → Z": "Sender A → Z",
+"Expéditeur Z → A": "Sender Z → A",
+"Objet A → Z": "Subject A → Z",
+"Objet Z → A": "Subject Z → A",
+"Choix d’affichage inconnu : #, # ou # courriels par page, et un tri de la liste.": "Unknown display choice: 25, 50 or 100 emails per page, and one of the listed sort orders."
 }

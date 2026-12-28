@@ -136,8 +136,10 @@ def api(env, desk, auth, prefix, name, args, method):
     from .web440 import check_post, json_out
     from . import messagerie5650 as mx
     from . import membres5650
-    mx.ensure_schema(desk)
     route = name[len('m5650/'):].split('?', 1)[0]
+    if method == 'GET' and route == 'nonlus' and not mx.schema_present(desk):
+        return json_out({'non_lus': 0})   # 5.6.134 : la pastille ne crée rien : base neuve pendant une autre écriture → 503 pour un simple compteur
+    mx.ensure_schema(desk)
     members = _members(desk, auth)
     if route not in ADMIN_ROUTES:   # 5.6.103 (lot L) : postes reliés dans la messagerie seulement (jamais dans les droits ni les dossiers réservés)
         from .liaison56103 import augmenter as _relies103
