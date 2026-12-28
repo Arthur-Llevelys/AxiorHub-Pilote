@@ -3119,6 +3119,36 @@
     },
     {
       "type": "machine-learning-model",
+      "bom-ref": "pkg:huggingface/unsloth/Muse-Glimmer-1.5-30B-GGUF@3fd47b689ebdc2e160b537717cae869a85e1811a",
+      "name": "unsloth/Muse-Glimmer-1.5-30B-GGUF (UD-Q4_K_XL)",
+      "version": "3fd47b689ebdc2e160b537717cae869a85e1811a",
+      "purl": "pkg:huggingface/unsloth/Muse-Glimmer-1.5-30B-GGUF@3fd47b689ebdc2e160b537717cae869a85e1811a",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "638bff03d01a73b9a6efb869f8044e629f42664e947d1fc41956cdc192d584fa"
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "modèle des travaux complets sur une carte de 16 Go ou plus (5.6.134), téléchargé à la demande"
+        },
+        {
+          "name": "axiorhub.distribution",
+          "value": "telecharge-a-la-demande"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
       "bom-ref": "pkg:huggingface/unsloth/Qwen4-35B-A3B-GGUF@85a51187d937d87d799be9a10fa30732ee31432c",
       "name": "unsloth/Qwen4-35B-A3B-GGUF (UD-Q4_K_M)",
       "version": "85a51187d937d87d799be9a10fa30732ee31432c",

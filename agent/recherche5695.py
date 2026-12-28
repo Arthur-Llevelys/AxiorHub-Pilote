@@ -413,10 +413,11 @@ def _reunis(desk, index, mid, question, modele, kinds, recent, reclasseur, limit
             return approfondir(index, mid, trouves, phrase)
         mots = _mots(question)
         montrer = lambda g: (str(g[0][2]).rsplit('/', 1)[-1], _meta132(g[0][8]).get('page'), g[0][7] if g[2] == 'fenetre' else _extrait(g[0][7], mots))   # noqa: E731
+        ouvertes = []
         if plan['liste'] and kinds is None and pieces is None:   # 5.6.134 (ALRE-3) : règle, exception, avenant, preuve : l'IA lit la liste des pièces et dit lesquelles ouvrir
             from .pieces134 import reunir as reunir_pieces
             debut = time.monotonic()
-            gardes, elements = reunir_pieces(index, mid, lecteur, question, gardes, pieces_ecartees(desk, mid))
+            gardes, elements = reunir_pieces(index, mid, lecteur, question, gardes, pieces_ecartees(desk, mid), ouvertes)
             if trace is not None:
                 trace.update(elements=elements, liste_s=round(time.monotonic() - debut, 1))
         notes = sorted((n for _, n, _ in gardes), reverse=True)
@@ -424,6 +425,12 @@ def _reunis(desk, index, mid, question, modele, kinds, recent, reclasseur, limit
         classes, bilan = conduire(lecteur, question, gardes, chercher, montrer, tours=plan['tours'], lus=plan.get('lus'))
         if trace is not None:
             trace.update(bilan=bilan, relecture_s=round(time.monotonic() - debut, 1))
+        if plan.get('entieres') and kinds is None:   # 5.6.134 (ALRE-5) : les longues pièces les mieux placées sont lues en entier
+            from .entiere134 import completer
+            debut = time.monotonic()
+            classes, lues = completer(index, mid, lecteur, question, classes, montrer, ouvertes, plan['entieres'])
+            if trace is not None:
+                trace.update(entieres=lues, entieres_s=round(time.monotonic() - debut, 1))
         gardes = [(g[0], notes[min(k, len(notes) - 1)], g[2]) for k, g in enumerate(classes)]
         etat['alre134'] = bilan
     return gardes, etat

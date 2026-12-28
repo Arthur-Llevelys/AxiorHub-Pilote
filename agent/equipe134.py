@@ -380,7 +380,8 @@ def _config(desk, a, matter, role):
     """Configuration de l'IA de cet agent, pour CE dossier. Refusée : ``Stop``, jamais une autre IA à la place."""
     from .model import routed_config
     if not a['ia']:
-        cfg = dict(routed_config(desk.c, 'assistant'))
+        from .ia_travaux134 import config
+        cfg = dict(config(desk))
     else:
         from . import forcages56119 as F
         code = F.refus_role(F.reglage(desk.c), role)
@@ -1141,7 +1142,8 @@ def executer(desk, args):
     from .arret5643 import STOP_CODES
     from .dav import DAV
     from .fils134 import fils
-    from .model import Model, routed_config
+    from .ia_travaux134 import config
+    from .model import Model
     from .workspace import chat
     ensure_schema(desk)
     fil, demande_id, ident = str(args.get('fil133') or ''), int(args.get('message133') or 0), str(args.get('travail134') or '')
@@ -1161,7 +1163,7 @@ def executer(desk, args):
     code = ''
     try:
         r = chat(desk, {**{k: args.get(k) for k in ('matter', 'attachment_id', 'attachment_ids', 'page_context', 'auteur') if args.get(k)}, 'key': '', 'question': avec_les_nouveautes(maj, question), 'rapide': True,
-                        'purpose': 'assistant', 'fil113': fil, A.TRAVAIL: True, TRAVAIL: ident}, DAV(desk.c['nextcloud']), Model(routed_config(desk.c, 'assistant')), None, return_result=True)
+                        'purpose': 'assistant', 'fil113': fil, A.TRAVAIL: True, TRAVAIL: ident}, DAV(desk.c['nextcloud']), Model(config(desk)), None, return_result=True)
     except Stop as ex:
         code = str(ex).split(':')[0]
         if code in STOP_CODES or code in ('preparation_suspendue', ATTENTE_IA):

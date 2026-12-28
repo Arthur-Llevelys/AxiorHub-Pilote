@@ -6,12 +6,12 @@
   var jeton = document.querySelector('meta[name="axiorhub-csrf"]'), statut = form.querySelector('[data-i134-statut]');
   form.addEventListener('submit', async function (ev) {
     ev.preventDefault();
-    var mode = form.querySelector('input[name="mode"]:checked'), second = form.querySelector('input[name="second"]');
+    var mode = form.querySelector('input[name="mode"]:checked'), second = form.querySelector('input[name="second"]'), travaux = form.querySelector('select[name="travaux"]');
     if (statut) statut.textContent = 'Enregistrement…';
     try {
       var r = await fetch(form.dataset.api, { method: 'POST', credentials: 'same-origin', cache: 'no-store',
         headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': jeton ? jeton.content : '', 'Accept': 'application/json' },
-        body: JSON.stringify({ mode: mode ? mode.value : '', second: second && second.checked ? 'on' : '' }) });
+        body: JSON.stringify({ mode: mode ? mode.value : '', second: second && second.checked ? 'on' : '', travaux: travaux ? travaux.value : 'auto' }) });
       var json = await r.json().catch(function () { return {}; });
       if (statut) statut.textContent = json.message || (r.ok ? 'Réglages enregistrés.' : 'Réglages non enregistrés.');
     } catch (err) {

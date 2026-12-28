@@ -216,9 +216,46 @@ dossiers neufs :
 une correction de son type ; le défaut est corrigé, et ce dossier a été refait avant d'être noté. Les nouveaux avertissements sur les confidences, le secret entre avocats et les lettres sans effet sur un délai
 ont été ajoutés après ce jugement : leur effet n'est pas mesuré.
 
+**Muse Glimmer 1.5 30B et Gemma 4 26B ont enfin conduit les trois mêmes dossiers fictifs neufs, de la première pièce au premier acte.** Notes données sans savoir quelle IA avait écrit, une seule fois :
+
+| Trois dossiers complets | Gemma 4 26B | Muse Glimmer 1.5 30B |
+|---|---:|---:|
+| Points attendus par un avocat et trouvés | 50 % | 84 % |
+| Erreurs graves non signalées, selon le notateur | 5 à 6 | 3 à 4 |
+| Actes utilisables | 0 sur 3 | 2 sur 3 |
+
+Muse travaille mieux sur un dossier complet, mais trois dossiers ne suffisent pas à le garantir et elle laisse encore passer des erreurs graves. **Avec l'une ou l'autre, relisez tout.**
+
+**Muse fonctionne sur un poste avec une carte de 16 Go**, essayée avec le moteur d'Unsloth (fichier UD-Q4_K_XL, 15,7 Go) sur trois travaux complets : aucune erreur de mémoire, aucun texte coupé.
+
+| Poste avec une carte de 16 Go | Muse Glimmer 1.5 30B |
+|---|---:|
+| Durée d'un travail, sans la seconde lecture | 19 à 23 minutes |
+| Mémoire de la carte occupée, affichage compris | 14,4 Go |
+| Mémoire vive prise par le moteur, au plus haut | 5,6 Go |
+
+Gemma 4 26B met environ 6 minutes sur le même poste, seconde lecture comprise. Muse occupe presque toute la carte : pas d'autre IA en même temps. AxiorHub limite désormais sa réflexion quand elle remplit un
+formulaire ; sans cela, ses réponses pouvaient être coupées avec le moteur d'Unsloth utilisé seul.
+
+### Quelle IA pour quel usage
+
+| Mémoire de vos cartes graphiques, additionnée | Discussion et questions rapides | Travaux complets et dossiers, en arrière-plan |
+|---|---|---|
+| Plus de 16 Go | Muse Glimmer 1.5 30B | Muse Glimmer 1.5 30B |
+| 16 Go, avec 32 Go de mémoire vive | Gemma 4 26B | Muse Glimmer 1.5 30B |
+| Moins de 16 Go | Inchangé | La même IA que la discussion |
+
+- **Rien ne se télécharge tout seul.** « Configurer l'IA locale » propose Muse (19,2 Go, licence libre ; Ollama 0.40.25 ou plus récent) ; vous confirmez. Dès qu'elle est installée dans Ollama, les travaux complets lui sont confiés, et la discussion le dit.
+- **Votre choix l'emporte toujours** : un modèle que vous avez fixé ou forcé n'est jamais remplacé. Dans Paramètres › IA, « IA des travaux complets et des dossiers » permet de choisir « Automatique », « Toujours Muse » ou « La même IA que la discussion ».
+- **Si Ollama tourne sur un serveur**, AxiorHub ne mesure pas ses cartes : installez Muse sur ce serveur, puis choisissez « Toujours Muse ».
+- Sur une carte de 16 Go, les deux IA ne tiennent pas ensemble en mémoire : pendant qu'un travail se prépare, une question peut attendre son tour.
+- Avec le moteur local d'AxiorHub ou Unsloth à la place d'Ollama, une seule IA fait tout : Gemma sur une carte de 16 Go, Muse au-delà.
+
 ## Ce qui n'est pas dans cette version
 
 - La conduite de bout en bout n’est essayée que sur des dossiers fictifs français : l’impayé commercial jusqu’à la clôture, les autres matières jusqu’au premier acte.
 - La recherche peut encore manquer un passage utile : relisez les pièces décisives.
+- **Les délais spéciaux pour agir restent à vérifier un par un** : diffamation, sécurité sociale, assemblée générale, cotisations, indivision… Un calcul automatique a été essayé trois fois. Au dernier essai, sur
+  douze cas neufs, il ajoutait des erreurs graves au lieu d'en retirer : il a été retiré. Sans lui, Gemma 4 26B n'obtient qu'environ 30 sur 100 sur ces cas.
 - Les questions posées par les cartes des droits étrangers restent en français.
 - Rien n’est déposé au greffe ni sur RPVA.

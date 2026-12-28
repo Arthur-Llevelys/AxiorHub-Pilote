@@ -78,8 +78,9 @@ def job(desk, args):
     bilan = trace.get('bilan') or {}
     return {'mode': p['mode'], 'passages': passages, 'trouves': len(gardes), 'reformulations': trace.get('reformulations') or [], 'elements': trace.get('elements') or [],
             'cherches': bilan.get('cherches') or [], 'manque': bilan.get('manque') or [], 'tours': bilan.get('tours', 0), 'relire': bool(p['relire']),
+            'entieres': (trace.get('entieres') or {}).get('pieces') or [],
             'relecteur': str((getattr(p.get('lecteur'), 'cfg', None) or {}).get('model') or '') if p['relire'] else '',
-            'temps': {'recherche': trace.get('recherche_s', 0), 'liste': trace.get('liste_s'), 'relecture': trace.get('relecture_s'), 'total': round(time.monotonic() - debut, 1)},
+            'temps': {'recherche': trace.get('recherche_s', 0), 'liste': trace.get('liste_s'), 'relecture': trace.get('relecture_s'), 'entieres': trace.get('entieres_s'), 'total': round(time.monotonic() - debut, 1)},
             'sens': not etat.get('erreur_semantique'), 'index': [prets, total, longues], 'attendue': attendue}
 
 
@@ -165,8 +166,10 @@ def html(desk, owner, prefix, essai):
             '<li>%s</li>' % e(x) for x in dict.fromkeys([*r.get('reformulations', []), *cherches]))
     if r.get('manque'):
         out += '<h3>Ce qui manque peut-être</h3><p>L’IA n’a pas trouvé ces éléments. À vérifier dans le dossier.</p><ul translate="no">%s</ul>' % ''.join('<li>%s</li>' % e(x) for x in r['manque'])
+    if r.get('entieres'):
+        out += '<h3>Pièces lues en entier</h3><ul translate="no">%s</ul>' % ''.join('<li>%s</li>' % e(x) for x in r['entieres'])
     t = r.get('temps') or {}
-    temps = [(l, t[k]) for k, l in (('recherche', 'Recherche'), ('liste', 'Liste des pièces'), ('relecture', 'Relecture'), ('total', 'Total')) if t.get(k) is not None]
+    temps = [(l, t[k]) for k, l in (('recherche', 'Recherche'), ('liste', 'Liste des pièces'), ('relecture', 'Relecture'), ('entieres', 'Lecture entière'), ('total', 'Total')) if t.get(k) is not None]
     out += '<h3>Temps</h3><ul class="temps134">%s</ul>' % ''.join('<li><span>%s</span> <b>%s s</b></li>' % (l, ('%.1f' % s).replace('.', ',')) for l, s in temps)
     if r.get('relecteur'):
         out += '<p><span>IA qui a relu :</span> <b translate="no">%s</b> · <span>tours :</span> %d</p>' % (e(r['relecteur']), r.get('tours', 0))

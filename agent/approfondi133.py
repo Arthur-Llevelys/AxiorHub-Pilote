@@ -106,9 +106,11 @@ def depuis_l_agent(desk, args, route, matter, fil, message, question):
         return None
     garde = {k: args[k] for k in ('matter', 'attachment_id', 'attachment_ids', 'page_context', 'purpose', 'auteur', 'demandeur', 'masques', 'vue_ia') if k in args}
     desk.enqueue(TRAVAIL, {**garde, 'fil133': fil, 'message133': message})
-    points = cadre(desk, matter, question) + conseil_ia(desk, route, question)
-    p = M.plan(route.get('model'), fenetre(route), M.mode(desk))
-    return tr(MESSAGES['debut']) + ' ' + tr(MESSAGES['duree']) % p['minutes'] + ('\n\n' + tr(MESSAGES['cadre']) + '\n' + '\n'.join('- ' + x for x in points) if points else '')
+    from . import ia_travaux134 as T
+    travail = T.config(desk, args.get('purpose') or 'assistant', route)      # Muse en arrière-plan si la carte et la règle le permettent
+    points = cadre(desk, matter, question) + T.ligne(desk, route, travail) + conseil_ia(desk, travail, question)
+    p = M.plan(travail.get('model'), fenetre(travail), M.mode(desk))
+    return tr(MESSAGES['debut']) + ' ' + tr(MESSAGES['duree']) % T.minutes(travail, p['minutes']) + ('\n\n' + tr(MESSAGES['cadre']) + '\n' + '\n'.join('- ' + x for x in points) if points else '')
 
 
 _DESTINATAIRE = re.compile(r"\b(?:destin[ée]e?s?|adress[ée]e?s?|envoyer|adresser|[ée]crire|transmettre)\s+((?:à|au|aux)\s+[^.,;:?!\n]{2,60})", re.I)
@@ -463,7 +465,8 @@ def executer(desk, args):
     """Travail de fond : mêmes droits et mêmes masques que la question, résultat ajouté à la discussion."""
     from . import fils134, membres5650
     from .dav import DAV
-    from .model import Model, routed_config
+    from .ia_travaux134 import config
+    from .model import Model
     from .workspace import chat
     fil, message = str(args.get('fil133') or ''), int(args.get('message133') or 0)
     ligne = fils134.fils(desk).execute("SELECT content FROM assistant_messages WHERE id=? AND thread_id=? AND role='user'", (message, fil)).fetchone()
@@ -473,7 +476,7 @@ def executer(desk, args):
     membres5650.set_viewer(args.get('masques') or ())
     membres5650.set_ai_denied(args.get('vue_ia') or ())
     try:
-        modele = Model(routed_config(desk.c, args.get('purpose') or 'assistant'))
+        modele = Model(config(desk, args.get('purpose') or 'assistant'))
         r = chat(desk, {**{k: args.get(k) for k in ('matter', 'attachment_id', 'attachment_ids', 'page_context', 'auteur') if args.get(k)}, 'key': '', 'question': question,
                         'rapide': True, 'purpose': args.get('purpose') or 'assistant', 'fil113': fil, TRAVAIL: True}, DAV(desk.c['nextcloud']), modele, None, return_result=True)
     except Stop as ex:

@@ -22,13 +22,17 @@ def donnees():
         return {}
 
 
+# un écrit qui part, même sans le mot « lettre » : « prépare le courriel », « écris à notre client »
+_ECRIT = re.compile(r"\b(?:r[ée]dig|pr[ée]par|[ée]cri[srtv])\w*\b[^.?!\n]{0,60}\b(?:courriels?|e-?mails?)\b|\b[ée]cri(?:s|re|vez)(?:-lui\b|\s+(?:à|au|aux)\s+(?:notre|nos|mon|ma|mes|la|l['’]|M\.|Mme|Me\b|Ma[îi]tre|client|confr[èe]re|b[âa]tonnier|greffe|juge|bailleur))", re.I)
+
+
 def genre(question):
     from .navigation133 import type_document
     q = str(question or '')
     for nom, motif in _MOTIFS:
         if re.search(motif, q, re.I):
             return nom
-    return 'acte' if type_document(q) else 'question'
+    return 'acte' if type_document(q) or _ECRIT.search(q) else 'question'
 
 
 def part(modele, nom_genre=''):

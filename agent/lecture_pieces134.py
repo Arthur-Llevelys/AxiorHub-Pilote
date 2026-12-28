@@ -75,6 +75,9 @@ _DELAIS = (
     ('bail_commercial', r'\bbail commercial|\bbaux commerciaux|\bl\. ?145-41', r'commandement[^.]{0,120}(?:signifi|delivr|remis)|(?:signifi|delivr|remis)[^.]{0,80}commandement', 1, 0,
      'Payer, ou saisir le juge pour obtenir des délais et la suspension de la clause résolutoire',
      'un mois à compter du commandement (art. L. 145-41 du code de commerce). Une lettre de contestation n’arrête pas ce délai'),
+    ('parfait_achevement', r'\b(?:travaux|chantier|ouvrage|maitre d[’\' ]ouvre)', r'reception (?:des travaux|du chantier|de l[’\' ]ouvrage)|proces[- ]verbal de reception|travaux[^.]{0,60}\breceptionnes|\breception[^.]{0,30}(?:avec|sans|sous) reserve', 12, 0,
+     'Assigner au titre de la garantie de parfait achèvement',
+     'un an à compter de la réception (art. 1792-6 du code civil). Une mise en demeure n’arrête pas ce délai : il faut une demande en justice, même en référé'),
 )
 
 

@@ -476,7 +476,7 @@ def mesurer(desk):
     try:
         from . import moteur56118 as M
         from . import installation_moteur56118 as I
-        proposes = M.modeles_proposes(M.version_installation(desk.c), classe, max(ram, vram), carte=bool(I.carte_graphique(desk.c)[0]))
+        proposes = M.modeles_proposes(M.version_installation(desk.c), classe, max(ram, vram), carte=bool(I.carte_graphique(desk.c)[0]), cumul=m.get('vram_cumul_go'))
         cle = next((k for k, d in proposes if d), proposes[0][0] if proposes else '')
         if cle:
             r = I.recapitulatif(desk, cle)

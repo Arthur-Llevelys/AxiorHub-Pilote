@@ -13,6 +13,9 @@ REGLAGE = 'intelligence134:mode'
 SECOND = 'intelligence134:controleur'      # {'provider_id', 'model'} : IA de contrôle distincte, en option
 JETONS_REPONSE = 4500
 RESERVE_REGARD = 12000                     # second regard (contre134) d'un modèle qui rédige par étapes : la réflexion y sert le plus
+# Muse ne sait pas ne pas réfléchir : llama-server ignore « enable_thinking » avec son gabarit, et un formulaire est coupé avant d'être rempli.
+# Mesuré le 28 décembre 2026 : 1 500 jetons sans réponse par défaut, 568 jetons et une réponse juste avec un effort bas.
+TOUJOURS_REFLECHIT = re.compile(r'muse[-_. ]?glimmer', re.I)
 RESERVE_MINIMALE = 6000                    # en dessous, la réflexion serait coupée : elle n'est pas demandée
 DELAI_LONG = 3600                          # secondes : un modèle de 30 milliards de paramètres peut réfléchir un quart d'heure sans rien rendre
 FENETRE_CONSEILLEE = 32768

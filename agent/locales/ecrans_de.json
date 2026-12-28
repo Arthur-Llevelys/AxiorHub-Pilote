@@ -30858,5 +30858,21 @@
 "votre choix": "Ihre Wahl",
 "locale": "lokal",
 "Aucune IA disponible": "Keine KI verfügbar",
-"Réponse affichée": "Angezeigte Antwort"
+"Réponse affichée": "Angezeigte Antwort",
+"Pièces lues en entier": "Vollständig gelesene Dokumente",
+"Lecture entière": "Vollständige Lektüre",
+"Toujours Muse": "Immer Muse",
+"La même IA que la discussion": "Dieselbe KI wie im Gespräch",
+"IA des travaux complets et des dossiers": "KI für vollständige Arbeiten und Akten",
+"Choisissez l’IA des travaux complets dans la liste.": "Wählen Sie die KI für vollständige Arbeiten aus der Liste.",
+"Vaut seulement pour une IA locale.": "Gilt nur für eine lokale KI.",
+"La même IA fait tout.": "Dieselbe KI erledigt alles.",
+"Muse Glimmer #.# n’est pas utilisée : il faut l’installer dans Ollama, sur un poste avec au moins # Go de mémoire graphique. Elle se télécharge dans « Configurer l’IA locale ».": "Muse Glimmer #.# wird nicht verwendet: Sie muss in Ollama installiert sein, auf einem Rechner mit mindestens # GB Grafikspeicher. Der Download erfolgt unter „Configurer l’IA locale“.",
+"IA de ce travail : %s. La discussion garde %s ; pendant qu’une IA écrit, l’autre peut attendre son tour.": "KI für diese Arbeit: %s. Das Gespräch behält %s; während eine KI schreibt, muss die andere eventuell warten.",
+"Vos cartes ont ensemble plus de # Go : Muse pour la discussion et pour les travaux.": "Ihre Karten haben zusammen mehr als # GB: Muse für das Gespräch und die Arbeiten.",
+"Gemma répond aux questions ; Muse prépare les travaux complets en arrière-plan.": "Gemma beantwortet Fragen; Muse bereitet vollständige Arbeiten im Hintergrund vor.",
+"Sur trois dossiers fictifs complets : # % des points attendus, contre # % pour Gemma. Environ # minutes par travail sur une carte de # Go.": "Bei drei vollständigen fiktiven Akten: # % der erwarteten Punkte, gegenüber # % bei Gemma. Etwa # Minuten je Arbeit auf einer Karte mit # GB.",
+"Travaux complets et dossiers, en arrière-plan": "Vollständige Arbeiten und Akten, im Hintergrund",
+"cartes graphiques de plus de # Go au total ; réfléchit avant chaque réponse": "Grafikkarten mit zusammen mehr als # GB; denkt vor jeder Antwort nach",
+"Muse Glimmer #.# prépare les travaux complets et les dossiers.": "Muse Glimmer #.# bereitet vollständige Arbeiten und Akten vor."
 }

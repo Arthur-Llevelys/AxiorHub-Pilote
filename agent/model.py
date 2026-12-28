@@ -1399,6 +1399,9 @@ class Model:
         req={'model':self.cfg['model'],'messages':messages,'stream':False,'max_tokens':max_tokens,**sent}
         if self.provider_type=='openai_local' and not self.cfg.get('reflexion_locale'):   # 5.6.127 (lot MT) : réflexion coupée sur le moteur local
             req['chat_template_kwargs']={'enable_thinking':False}   # (mesures du cabinet : sinon sortie JSON incomplète et réponses lentes)
+            from .modeles134 import TOUJOURS_REFLECHIT
+            if TOUJOURS_REFLECHIT.search(str(self.cfg.get('model') or '')) and not self.cfg.get('browser_pin109'):
+                req['reasoning_effort']='low';req['max_tokens']+=4096   # 5.6.134 : Muse réfléchit quand même ; effort bas et marge, sinon réponse coupée
         try:record_params(self.cfg,sent,{'ignored':ignored})
         except Exception:pass
         if self.provider_type=='openrouter' and self.cfg.get('zdr_required'):

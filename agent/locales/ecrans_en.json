@@ -30858,5 +30858,21 @@
 "votre choix": "your choice",
 "locale": "local",
 "Aucune IA disponible": "No AI available",
-"Réponse affichée": "Answer shown"
+"Réponse affichée": "Answer shown",
+"Pièces lues en entier": "Documents read in full",
+"Lecture entière": "Full reading",
+"Toujours Muse": "Always Muse",
+"La même IA que la discussion": "The same AI as the discussion",
+"IA des travaux complets et des dossiers": "AI for complete pieces of work and case files",
+"Choisissez l’IA des travaux complets dans la liste.": "Choose the AI for complete work from the list.",
+"Vaut seulement pour une IA locale.": "Applies only to a local AI.",
+"La même IA fait tout.": "The same AI does everything.",
+"Muse Glimmer #.# n’est pas utilisée : il faut l’installer dans Ollama, sur un poste avec au moins # Go de mémoire graphique. Elle se télécharge dans « Configurer l’IA locale ».": "Muse Glimmer #.# is not used: it must be installed in Ollama, on a computer with at least # GB of graphics memory. Download it under “Configurer l’IA locale”.",
+"IA de ce travail : %s. La discussion garde %s ; pendant qu’une IA écrit, l’autre peut attendre son tour.": "AI for this work: %s. The discussion keeps %s; while one AI is writing, the other may have to wait its turn.",
+"Vos cartes ont ensemble plus de # Go : Muse pour la discussion et pour les travaux.": "Your cards have more than # GB in total: Muse for the discussion and for the work.",
+"Gemma répond aux questions ; Muse prépare les travaux complets en arrière-plan.": "Gemma answers questions; Muse prepares complete work in the background.",
+"Sur trois dossiers fictifs complets : # % des points attendus, contre # % pour Gemma. Environ # minutes par travail sur une carte de # Go.": "On three complete fictitious case files: #% of the expected points, against #% for Gemma. About # minutes per piece of work on a # GB card.",
+"Travaux complets et dossiers, en arrière-plan": "Complete work and case files, in the background",
+"cartes graphiques de plus de # Go au total ; réfléchit avant chaque réponse": "graphics cards with more than # GB in total; thinks before each answer",
+"Muse Glimmer #.# prépare les travaux complets et les dossiers.": "Muse Glimmer #.# prepares complete work and case files."
 }

@@ -111,13 +111,14 @@ def main():
     a.add_argument('--adresse', default=HOTE)
     a.add_argument('--controleur', default='')
     a.add_argument('--regard', type=int, default=0, help='5.6.134 : second regard, avec cette réserve de réflexion en jetons ; 0 : aucun')
+    a.add_argument('--jeu', default='', help='fichier JSON de cas, à la place du banc ; se note à l’aveugle')
     x = a.parse_args()
-    if x.banc == '134' and not x.sans_juge:
+    if (x.banc == '134' or x.jeu) and not x.sans_juge:
         a.error('Le banc 134 se note à l’aveugle, après la rédaction : ajoutez --sans-juge.')
     sortie = Path(x.sortie)
     ia = Local(sortie / 'cache', x.contexte, x.reflexion, x.moteur, x.adresse)
     reglage = M.profil(x.modele)
-    cas = banc134.charger(x.moitie, mesure_finale=x.moitie != 'reglage') if x.banc == '134' else B.charger(x.moitie)
+    cas = json.loads(Path(x.jeu).read_text(encoding='utf-8')) if x.jeu else banc134.charger(x.moitie, mesure_finale=x.moitie != 'reglage') if x.banc == '134' else B.charger(x.moitie)
     travaux = [t for t in cas if not x.travaux or t['id'] in x.travaux.split(',')]
     rendus = {}
     for methode in x.methodes.split(','):           # un seul modèle en mémoire à la fois : tout rédiger, puis tout juger
@@ -140,7 +141,7 @@ def main():
                               controler=controler if x.controleur else None, reflechir=regard if x.regard else None)      # « avant_regard » garde le texte d'avant la seconde lecture : un seul essai compare les deux
             rendus[methode, t['id']] = r['texte']
             (sortie / ('%s-%s.json' % (t['id'], methode))).write_text(json.dumps({**r, 'genre134': genre, 'modeles': sorted(ia.reel), 'fins': ia.fins, 'jetons': ia.jetons - avant,
-                                                                                'secondes': round(time.monotonic() - debut)}, ensure_ascii=False, indent=1), encoding='utf-8')
+                                                                                'secondes': round(time.monotonic() - debut)}, ensure_ascii=False, indent=1, default=str), encoding='utf-8')
             print(methode, t['id'], 'rédigé', round(ia.secondes), 's', flush=True)
     if x.sans_juge:
         return print('FIN', ia.appels, 'appels', round(ia.secondes), 's')

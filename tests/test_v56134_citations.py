@@ -228,6 +228,15 @@ class ClausesEtConsignes(unittest.TestCase):
         self.assertEqual(Q.reprises(v), [{'geste': 'remplacer', 'passage': fausse, 'texte': 'Le devis ne prévoit rien pour un retard de livraison.'}])
         self.assertEqual(len(A.lignes_citations({'citations': v + [{**v[1], 'etat': 'a_verifier'}]})), 1)      # une clause non tranchée n'est pas un texte de droit « à vérifier »
 
+    def test_une_demande_ne_se_vide_pas(self):
+        """Un contrôle ne remplace pas une ligne de demande par un commentaire sur la pièce, et n'en retire pas une somme."""
+        demande = '- facture n° 12 du 8 juin 2026 : 3 540,00 € − 1 500,00 € = 2 040,00 € ;'
+        for correction in ('Par virement, la société a versé 1 500,00 € ; le relevé fourni ne mentionne ni le montant, ni un reste dû.', '- facture n° 12 : 1 500,00 € versés.'):
+            self.assertEqual(Q.reprises([{'phrase': demande, 'correction': correction}]), [], correction)
+        juste = '- facture n° 12 du 8 juin 2026 : 3 540,00 € − 1 400,00 € = 2 140,00 € ;'
+        self.assertEqual(len(Q.reprises([{'phrase': demande, 'correction': juste}])), 1)
+        self.assertEqual(len(Q.reprises([{'phrase': 'Le devis prévoit 40 € par jour.', 'correction': 'Le devis ne prévoit rien.'}])), 1)
+
     def test_nos_numeros_ne_sont_pas_des_articles(self):
         lus = [{'id': 'D1', 'titre': 'Article L1232-2 du code du travail', 'reference': 'Article L1232-2 du code du travail', 'texte': 'Cinq jours ouvrables après la présentation de la lettre.'}]
         v = Q.controler('Le délai est de cinq jours ouvrables (Art. L1232-2, D1).', lus, lambda *_: {'citations': [{'numero': 1, 'avis': 'appuie', 'extrait': 'Cinq jours ouvrables après la présentation', 'correction': ''}]},

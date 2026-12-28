@@ -14,7 +14,7 @@ TEXTES = {'auto': ('Le réglage essayé pour votre IA.', True),
           'rapide': ('Un premier jet, sans contrôle point par point. Environ 2 minutes.', False),
           'equilibre': ('Réflexion plus courte, puis contrôle.', True),
           'fiable': ('Réflexion longue, contrôle et corrections.', True)}
-MESSAGES = {'introuvable': 'Page introuvable.', 'mode_invalide': 'Choisissez un des quatre modes.', 'role_insuffisant': 'Seul l’administrateur règle l’IA.',
+MESSAGES = {'introuvable': 'Page introuvable.', 'mode_invalide': 'Choisissez un des quatre modes.', 'travaux_invalide': 'Choisissez l’IA des travaux complets dans la liste.', 'role_insuffisant': 'Seul l’administrateur règle l’IA.',
             'origine_ou_csrf_refuse': 'Requête refusée : rechargez la page.'}
 
 
@@ -43,22 +43,26 @@ def section_html(desk, prefix, role):
     if role not in ROLES_LECTURE:
         return ''
     from .approfondi133 import fenetre
+    from . import ia_travaux134 as T
     from .ecran_alre134 import menu
     choisi, ici, regle = M.mode(desk), _route(desk, 'assistant'), role == 'administrateur'
-    plans = {m: M.plan(ici['modele'], fenetre(ici['cfg']), m) for m in M.MODES}
+    travail = T.config(desk, 'assistant', ici['cfg']) if ici['cfg'] else {}
+    redige = str(travail.get('model') or ici['modele'])
+    plans = {m: M.plan(redige, fenetre(travail or ici['cfg']), m) for m in M.MODES}
     p, fige = plans[choisi], '' if regle else ' disabled'
     choix = ''.join('<p><label><input type="radio" name="mode" value="%s"%s%s> <strong>%s</strong></label><br><span class="ax-muted">%s%s</span></p>' % (
-        m, ' checked' if m == choisi else '', fige, e(nom), e(TEXTES[m][0]), '' if m == 'rapide' else ' Environ %d minutes avec votre IA.' % plans[m]['minutes']) for m, nom in M.MODES.items())
+        m, ' checked' if m == choisi else '', fige, e(nom), e(TEXTES[m][0]), '' if m == 'rapide' else ' Environ %d minutes avec votre IA.' % T.minutes(travail, plans[m]['minutes'])) for m, nom in M.MODES.items())
     autre, etat = second(desk)
     methode = {'reflexion': 'une rédaction longuement réfléchie, puis relevé des points attendus, contrôle et corrections', 'etapes': 'analyse, relevé, premier jet, rédaction, contrôle et corrections',
                'directe': 'un premier jet'}[p['methode']]
     avance = ('<details><summary>Avancé</summary><ul><li>IA qui rédige : <span translate="no">%s</span></li><li>Fenêtre de lecture : %d jetons</li><li>Place gardée pour réfléchir : %s</li>'
               '<li>Méthode : %s</li></ul>%s</details>') % (
-        e(ici['modele'] or 'aucune'), fenetre(ici['cfg']), '%d jetons' % p['reserve'] if p['reserve'] else 'aucune', methode,
+        e(redige or 'aucune'), fenetre(travail or ici['cfg']), '%d jetons' % p['reserve'] if p['reserve'] else 'aucune', methode,
         '<p class="ax-muted">Votre IA réfléchirait mieux avec une fenêtre d’au moins %d jetons.</p>' % M.FENETRE_CONSEILLEE if p.get('etroit') else '')
     corps = ('<form data-i134 data-api="%s/api440/%sregler"><fieldset><legend class="ax-sr-only">Mode de travail</legend>%s</fieldset>'
+             '<p><label for="i134-travaux">IA des travaux complets et des dossiers</label><br><select id="i134-travaux" name="travaux"%s>%s</select><br><span class="ax-muted">%s</span></p>'
              '<p><label><input type="checkbox" name="second" value="on"%s%s> Faire contrôler par une autre IA locale</label><br><span class="ax-muted">%s</span></p>%s%s</form>') % (
-        e(prefix, quote=True), PREFIXE, choix, ' checked' if desk.settings(M.SECOND, False) else '', fige, e(etat), avance,
+        e(prefix, quote=True), PREFIXE, choix, fige, ''.join('<option value="%s"%s>%s</option>' % (k, ' selected' if k == T.choix(desk) else '', e(v)) for k, v in T.CHOIX.items()), e(T.etat(desk, ici, travail)), ' checked' if desk.settings(M.SECOND, False) else '', fige, e(etat), avance,
         '<p><button type="submit" class="ax-btn">Enregistrer</button> <span role="status" data-i134-statut></span></p>' if regle else '')
     if not ici['local']:
         corps = '<p class="ax-muted">Ces modes valent pour une IA locale. L’assistant utilise en ce moment %s.</p>' % (
@@ -73,9 +77,14 @@ def regler(desk, role, data):
         raise Stop('role_insuffisant')
     if data.get('mode') not in M.MODES:
         raise Stop('mode_invalide')
+    from .ia_travaux134 import CHOIX, REGLAGE
+    travaux = data.get('travaux') or 'auto'
+    if travaux not in CHOIX:
+        raise Stop('travaux_invalide')
     desk.setting(M.REGLAGE, data['mode'])
+    desk.setting(REGLAGE, travaux)
     desk.setting(M.SECOND, data.get('second') == 'on')
-    desk.audit('intelligence134_reglee', {'mode': data['mode'], 'second': data.get('second') == 'on'})
+    desk.audit('intelligence134_reglee', {'mode': data['mode'], 'second': data.get('second') == 'on', 'travaux': travaux})
 
 
 def allowed(role, method, api):

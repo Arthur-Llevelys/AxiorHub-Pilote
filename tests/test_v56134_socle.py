@@ -226,9 +226,20 @@ class Transport(unittest.TestCase):
         corps, attente = self.moteur(M.plan('qwen3.8', 56320))
         self.assertEqual((corps['max_tokens'], corps['temperature'], corps['reasoning_effort'], corps['chat_template_kwargs']['enable_thinking']), (16500, 0.6, 'low', True))
         self.assertGreaterEqual(attente, M.DELAI_LONG)
-        corps, _ = self.moteur(M.plan('qwen3.8', 56320), reflechir=False)
+        corps, _ = self.moteur(M.plan('qwen3.8', 56320), reflechir=False, model='qwen3.8')
         self.assertEqual((corps['max_tokens'], corps['temperature'], corps['chat_template_kwargs']['enable_thinking']), (4500, 0, False))
         self.assertNotIn('reasoning_effort', corps)
+
+    def test_muse_formulaire_effort_bas(self):
+        """Muse réfléchit même quand on lui demande le contraire : effort bas et marge, sauf sous Unsloth Studio et pour le navigateur."""
+        from agent.forcages56119 import RESERVE_REFLEXION
+        corps, _ = self.moteur(M.plan('muse-glimmer', 56320), reflechir=False)
+        self.assertEqual((corps['reasoning_effort'], corps['max_tokens'], corps['chat_template_kwargs']['enable_thinking']), ('low', 4500 + RESERVE_REFLEXION, False))
+        self.assertEqual(self.moteur()[0]['reasoning_effort'], 'low')                             # hors d'un travail complet aussi
+        corps, _ = self.moteur(M.plan('muse-glimmer', 56320))
+        self.assertNotIn('reasoning_effort', corps)                                              # en réflexion : l'effort du modèle
+        corps, _ = self.moteur(M.plan('muse-glimmer', 56320), reflechir=False, famille='unsloth')
+        self.assertEqual((corps['enable_thinking'], corps['max_tokens'], 'reasoning_effort' in corps), (False, 4500, False))
 
     def test_reflexion_toujours_activee_a_aussi_sa_place(self):
         corps, attente = self.moteur(reflexion='activee')

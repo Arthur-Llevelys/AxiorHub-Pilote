@@ -30858,5 +30858,21 @@
 "votre choix": "valintasi",
 "locale": "paikallinen",
 "Aucune IA disponible": "Tekoäly ei ole käytettävissä",
-"Réponse affichée": "Näytetty vastaus"
+"Réponse affichée": "Näytetty vastaus",
+"Pièces lues en entier": "Kokonaan luetut asiakirjat",
+"Lecture entière": "Koko tekstin luku",
+"Toujours Muse": "Aina Muse",
+"La même IA que la discussion": "Sama tekoäly kuin keskustelussa",
+"IA des travaux complets et des dossiers": "Kokonaisten töiden ja asioiden tekoäly",
+"Choisissez l’IA des travaux complets dans la liste.": "Valitse kokonaisten töiden tekoäly luettelosta.",
+"Vaut seulement pour une IA locale.": "Koskee vain paikallista tekoälyä.",
+"La même IA fait tout.": "Sama tekoäly tekee kaiken.",
+"Muse Glimmer #.# n’est pas utilisée : il faut l’installer dans Ollama, sur un poste avec au moins # Go de mémoire graphique. Elle se télécharge dans « Configurer l’IA locale ».": "Muse Glimmer #.# ei ole käytössä: se on asennettava Ollamaan koneelle, jossa on vähintään # Gt näyttömuistia. Lataa se kohdasta ”Configurer l’IA locale”.",
+"IA de ce travail : %s. La discussion garde %s ; pendant qu’une IA écrit, l’autre peut attendre son tour.": "Tämän työn tekoäly: %s. Keskustelussa pysyy %s; kun toinen tekoäly kirjoittaa, toinen voi joutua odottamaan vuoroaan.",
+"Vos cartes ont ensemble plus de # Go : Muse pour la discussion et pour les travaux.": "Näytönohjaimissasi on yhteensä yli # Gt: Muse sekä keskusteluun että töihin.",
+"Gemma répond aux questions ; Muse prépare les travaux complets en arrière-plan.": "Gemma vastaa kysymyksiin; Muse valmistelee kokonaiset työt taustalla.",
+"Sur trois dossiers fictifs complets : # % des points attendus, contre # % pour Gemma. Environ # minutes par travail sur une carte de # Go.": "Kolmessa kokonaisessa kuvitteellisessa asiassa: # % odotetuista kohdista, Gemmalla # %. Noin # minuuttia työtä kohti # Gt:n näytönohjaimella.",
+"Travaux complets et dossiers, en arrière-plan": "Kokonaiset työt ja asiat, taustalla",
+"cartes graphiques de plus de # Go au total ; réfléchit avant chaque réponse": "näytönohjaimissa yhteensä yli # Gt; pohtii ennen jokaista vastausta",
+"Muse Glimmer #.# prépare les travaux complets et les dossiers.": "Muse Glimmer #.# valmistelee kokonaiset työt ja asiat."
 }

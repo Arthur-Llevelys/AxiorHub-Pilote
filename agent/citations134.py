@@ -170,11 +170,21 @@ def controler(texte, lus, appeler, systeme, objet, fondee, deja=(), pieces=()):
     return out
 
 
+_COMMENTAIRE = re.compile(r"\b(?:relev[ée]|document|pi[èe]ce|texte|extrait|source)s? (?:fourni|transmis|communiqu[ée]|cit[ée])e?s? (?:ne |n[’'])", re.I)
+_SOMME = re.compile(r'\d(?:[\d\s.\u00a0\u202f]*\d)?(?:,\d{1,2})?(?=\s*(?:€|euros?\b))')
+
+
+def _perd(phrase, correction):
+    """La correction commente la source, ou retire une somme d’une ligne de liste : une demande ne se vide pas en silence. Elle reste, et l'avocat voit l'écart."""
+    sommes = lambda t: {re.sub(r'[\s.\u00a0\u202f]', '', m).removesuffix(',00') for m in _SOMME.findall(t)}      # noqa: E731
+    return bool(_COMMENTAIRE.search(correction) and not _COMMENTAIRE.search(phrase)) or bool(re.match(r'\s*(?:[*•-]|\d+[.)])\s', phrase)) and len(sommes(correction)) < len(sommes(phrase))
+
+
 def reprises(verdicts):
     """Retouches posées par le programme : la phrase fausse est remplacée, jamais laissée à côté de la bonne."""
     out = []
     for x in verdicts:
-        if x['correction']:
+        if x['correction'] and not _perd(x['phrase'], x['correction']):
             texte, puce = x['correction'], re.match(r'(?:[*•-]|\d+[.)])\s+', x['phrase'])
             if texte.count('**') % 2 != x['phrase'].count('**') % 2:      # un gras ouvert et jamais fermé salit toute la suite
                 texte = texte.replace('**', '')

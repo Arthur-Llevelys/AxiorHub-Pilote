@@ -301,14 +301,33 @@ def _delai(x):
     return '%s : %s. Départ retenu : %s (%s). À vérifier' % (x['titre'], x['regle'], _fr(x['depart']), x['piece'])
 
 
+_TRANSPORTEUR = re.compile(r'\b(?:transporteur|voiturier|lettres? de voiture|contrat de transport|conditions (?:generales )?de transport|l\. ?133-6)\b')
+_COURSE = re.compile(r'(?<!frais de )(?<!franco de )\btransports? (?:de |d[’\']|du |des |par |vers )')
+
+
+def _transport(c, facture, le):
+    """Jour de la livraison d'une facture de transport de marchandises (celui de la facture s'il n'est pas dit) ; '' pour toute autre facture. L'action s'éteint en un an, pas en cinq."""
+    from .pieces56117 import dates_du_texte
+    corps = [x for x in re.split(r'\n|(?<=[.;!?])\s+(?=[A-ZÀ-Ü])', str(facture or '')) if _COURSE.search(fold(x))]
+    if not corps or not _TRANSPORTEUR.search(fold(' '.join(p['texte'] for p in c.pieces()))):
+        return ''
+    return min((d for x in corps if re.search(r'\blivr|\bremis', fold(x)) for d in dates_du_texte(x) if d <= le), default=le)
+
+
+def _facture_de(c, m):
+    """Le texte de cette facture, même si la pièce en réunit plusieurs."""
+    parts = factures_reunies(next((p['texte'] for p in c.pieces() if p['nom'] in m['sources']), ''))
+    return next((x for x in parts if re.sub(r'\W+', '', _reference(x)) == m['reference']), parts[0])
+
+
 def _factures(c):
     """[(montant, date d'exigibilité, date de prescription)] pour chaque facture du compte."""
     out = []
     for m in c.plan['compte']:
         if m['sorte'] == 'creance' and m.get('le') and not m['ecarte']:
-            parts = factures_reunies(next((p['texte'] for p in c.pieces() if p['nom'] in m['sources']), ''))
-            terme = exigible(next((x for x in parts if re.sub(r'\W+', '', _reference(x)) == m['reference']), parts[0]), m['le'])
-            out.append((m, terme, _plus_mois(terme, 60)))
+            facture = _facture_de(c, m)
+            terme, livree = exigible(facture, m['le']), _transport(c, facture, m['le'])
+            out.append((m, terme, _plus_mois(livree, 12) if livree else _plus_mois(terme, 60)))
     return out
 
 
@@ -365,8 +384,12 @@ def fiche_dates(c):
             if terme >= c.jour.isoformat():
                 doute.append('Facture du %s : exigible le %s seulement, elle ne peut pas encore être réclamée.' % (_fr(m['le']), _fr(terme)))
             else:
-                doute.append('Facture du %s, exigible le %s : prescription %s %s (cinq ans, art. L. 110-4 du code de commerce ; deux ans seulement si le débiteur est un consommateur).' % (
-                    _fr(m['le']), _fr(terme), 'peut-être acquise depuis le' if fin < c.jour.isoformat() else 'le', _fr(fin)))
+                quand, livree = ('peut-être acquise depuis le' if fin < c.jour.isoformat() else 'le', _fr(fin)), _transport(c, _facture_de(c, m), m['le'])
+                if livree:
+                    doute.append('Facture de transport du %s : prescription %s %s (un an depuis la livraison, le %s au plus tard, art. L. 133-6 du code de commerce). Une reconnaissance écrite de la dette fait repartir ce délai ; une simple relance, non.' % (
+                        _fr(m['le']), *quand, _fr(livree)))
+                else:
+                    doute.append('Facture du %s, exigible le %s : prescription %s %s (cinq ans, art. L. 110-4 du code de commerce ; deux ans seulement si le débiteur est un consommateur).' % (_fr(m['le']), _fr(terme), *quand))
     if not prochaines:
         doute.append('Aucun délai enregistré ne veut pas dire qu’aucun délai ne court.')
     futures = [x for x in prochaines if x[0] >= c.jour.isoformat()] or prochaines[-1:]
@@ -464,8 +487,9 @@ def controle_final(c):
 
 # ------------------------------------------------------------------------------------------------ rédaction par l'IA
 def modele(desk):
-    from .model import Model, routed_config
-    return Model(routed_config(desk.c, 'assistant'))
+    from .ia_travaux134 import config
+    from .model import Model
+    return Model(config(desk))
 
 
 def ia_locale(desk):
@@ -696,7 +720,7 @@ def _lettre_sans_effet(delais, texte, jour):
             for x in delais if x['le'] >= jour.isoformat()]
 
 
-_INACHEVE = re.compile(r'\b(?:la source|les pi[èe]ces (?:lues|fournies|du dossier)|les (?:éléments|elements|informations) (?:fournie?s|du dossier)) ne (?:permet(?:tent)?|pr[ée]cisent?|dit|disent) pas\b', re.I)
+_INACHEVE = re.compile(r'\b(?:le|la|les) (?:relev[ée]|document|pi[èe]ce|texte|extrait|source)s? (?:fourni|transmis|communiqu[ée])e?s? ne (?:mentionn|pr[ée]cis|indiqu|di)\w* (?:ni|pas|aucun)\b|\b(?:la source|les pi[èe]ces (?:lues|fournies|du dossier)|les (?:éléments|elements|informations) (?:fournie?s|du dossier)) ne (?:permet(?:tent)?|pr[ée]cisent?|dit|disent) pas\b', re.I)
 
 
 def _notes_restees(texte):

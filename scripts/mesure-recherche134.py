@@ -48,7 +48,7 @@ def bilan(lignes, cle):
 
 def main():   # noqa: C901
     p = argparse.ArgumentParser()
-    p.add_argument('--jeu', default='134', choices=('132', '133', '134', '134b'))
+    p.add_argument('--jeu', default='134', help='132, 133, 134, 134b, ou le chemin d’un jeu gardé hors du dépôt')
     p.add_argument('--moitie', default='jugement')
     p.add_argument('--code', default=str(ICI.parent))
     p.add_argument('--embeddings', default='qwen3-embedding:0.6b')
@@ -59,6 +59,7 @@ def main():   # noqa: C901
     p.add_argument('--questions', default='', help='identifiants séparés par des virgules : essai court')
     p.add_argument('--tours', type=int, default=1, help='recherches au plus : une seule relecture (1) ou plusieurs tours (3 dans le logiciel)')
     p.add_argument('--etapes', action='store_true', help='mesure aussi la relecture sans la liste des pièces, puis avec un seul tour')
+    p.add_argument('--entieres', type=int, default=0, help='longues pièces lues en entier après la relecture (entiere134)')
     p.add_argument('--fenetre', type=int, default=32768)
     p.add_argument('--url', default='http://127.0.0.1:11434')
     p.add_argument('--dossiers', default='')
@@ -71,7 +72,7 @@ def main():   # noqa: C901
     sys.path.insert(0, a.code)
     P, banc = module('mesure133', ICI / 'mesure-passages133.py'), module('banc5695', ICI / 'mesure-recherche.py')
     sys.path[:] = [a.code] + [x for x in sys.path if x not in (a.code, str(ICI.parent))]
-    jeu = module('jeu', ICI / ('jeu_essai%s.py' % a.jeu)).generer()
+    jeu = module('jeu', Path(a.jeu) if a.jeu.endswith('.py') else ICI / ('jeu_essai%s.py' % a.jeu)).generer()
     from agent import passages133, recherche5695 as R, reformule132
     from agent.model import Model
     assert Path(R.__file__).resolve().parent.parent == Path(a.code).resolve()
@@ -122,10 +123,11 @@ def main():   # noqa: C901
             chemins = [set(q['attendus'])] if not q.get('indispensables') else [{x.get('document') or x.get('chemin') or x.get('piece')} for x in attendus]
             rangs = lambda L: [next((i for i, (d, _p, t) in enumerate(L, 1) if d in c and plat(x['passage']) in plat(t)), 0) for x, c in zip(attendus, chemins)]   # noqa: B023, E731
             x = {'id': q['id'], 'dossier': q['dossier'], 'genre': q['genre'], 'langue': q.get('langue', 'fr'), 'cas': q.get('nature_cas', ''), 'ms': round(ms), 'candidats': len(montres)}
+            demandees = []
             if ouvreur:
                 from agent import pieces134
                 t = time.perf_counter()
-                gardes, x['elements'] = pieces134.reunir(index, q['dossier'], ouvreur, q['question'], gardes)
+                gardes, x['elements'] = pieces134.reunir(index, q['dossier'], ouvreur, q['question'], gardes, ouvertes=demandees)
                 x['pieces_s'], avant, montres = round(time.perf_counter() - t, 1), montres, [montrer(q, g) for g in gardes]
             if relecteur:
                 from agent import relecture134 as L
@@ -145,6 +147,12 @@ def main():   # noqa: C901
                 else:
                     relus = une(montres)
                 x['relecture_s'] = round(time.perf_counter() - t, 1)
+                if a.entieres:
+                    from agent import entiere134
+                    t = time.perf_counter()
+                    classes = [gardes[i] for i in dict.fromkeys(montres.index(m) for m in relus)] if a.tours == 1 else classes
+                    classes, x['entieres'] = entiere134.completer(index, q['dossier'], relecteur, q['question'], classes, lambda g, q=q: nom(montrer(q, g)), demandees, a.entieres)
+                    x['entieres_s'], entiers = round(time.perf_counter() - t, 1), [montrer(q, g) for g in classes]
             if not q['attendus']:
                 vides.append(x)
                 continue
@@ -153,6 +161,8 @@ def main():   # noqa: C901
                 x['reunie'] = rangs(montres)
             if relecteur:
                 x['relue'] = rangs(relus)
+                if a.entieres:
+                    x['entiere'] = rangs(entiers)
                 x.update({k: rangs(v) for k, v in (('relue_sans_liste', seules), ('relue_un_tour', premier)) if v is not None})
             print(json.dumps(x, ensure_ascii=False), flush=True)
             lignes.append(x)
@@ -161,7 +171,7 @@ def main():   # noqa: C901
         index.db.close()
         desk.db.close()
     resume = {}
-    for cle in ('recherche', 'reunie', 'relue_sans_liste', 'relue_un_tour', 'relue'):
+    for cle in ('recherche', 'reunie', 'relue_sans_liste', 'relue_un_tour', 'relue', 'entiere'):
         if lignes and cle in lignes[0]:
             resume[cle] = {'ensemble': bilan(lignes, cle), **{'%s:%s' % (c, v): bilan([x for x in lignes if x[c] == v], cle) for c in ('genre', 'langue') for v in sorted({x[c] for x in lignes})}}
             print(cle, json.dumps(resume[cle]['ensemble'], ensure_ascii=False), flush=True)
@@ -172,6 +182,8 @@ def main():   # noqa: C901
             resume['durees']['pieces_mediane_s'] = statistics.median(x['pieces_s'] for x in lignes)
         if 'relecture_s' in lignes[0]:
             resume['durees']['relecture_mediane_s'] = statistics.median(x['relecture_s'] for x in lignes)
+        if 'entieres_s' in lignes[0]:
+            resume['durees']['entieres_mediane_s'] = statistics.median(x['entieres_s'] for x in lignes)
         print(resume['durees'], flush=True)
     if a.json:
         Path(a.json).write_text(json.dumps({'reglages': vars(a), 'resume': resume, 'lignes': lignes, 'sans_reponse': vides}, ensure_ascii=False, indent=1), encoding='utf-8')

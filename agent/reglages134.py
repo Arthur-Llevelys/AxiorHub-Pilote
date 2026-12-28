@@ -7,12 +7,12 @@ from .common import Stop
 
 CLE = 'alre134:reglages'
 MODES = {'auto': 'Automatique', 'rapide': 'Rapide', 'equilibre': 'Équilibré', 'fiable': 'Haute fiabilité'}
-# reformuler : la question est aussi cherchée avec les mots probables de la pièce ; liste : l'IA lit la liste des pièces ; tours : relectures au plus
+# reformuler : la question est aussi cherchée avec les mots probables de la pièce ; liste : l'IA lit la liste des pièces ; tours : relectures au plus ; entieres : longues pièces lues en entier
 NIVEAUX = {'rapide': {'reformuler': False, 'relire': False, 'liste': False, 'tours': 0},
            'equilibre': {'reformuler': True, 'relire': True, 'liste': False, 'tours': 2},
-           'fiable': {'reformuler': True, 'relire': True, 'liste': True, 'tours': 3}}
+           'fiable': {'reformuler': True, 'relire': True, 'liste': True, 'tours': 3, 'entieres': 3}}
 # « Automatique », travail complet : un seul tour. Les tours suivants n'ont presque rien changé dans nos mesures (docs/MESURE-RECHERCHE-5.6.134.md).
-TRAVAIL = {'reformuler': True, 'relire': True, 'liste': True, 'tours': 1}
+TRAVAIL = {'reformuler': True, 'relire': True, 'liste': True, 'tours': 1, 'entieres': 3}
 QUESTION = {'reformuler': True, 'relire': False, 'liste': False, 'tours': 0}      # « Automatique », question courte : la recherche d'avant la 5.6.134
 TOURS, LUS = (1, 2, 3), (20, 40)
 DEFAUT = {'mode': 'auto', 'relecteur': '', 'tours': 0, 'lus': 40, 'liste': 'auto'}

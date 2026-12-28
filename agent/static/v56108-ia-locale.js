@@ -294,6 +294,7 @@
     var discussion = d.installes.filter(function (m) { return m.local && !m.embedding; }).map(function (m) { return [m.nom]; });
     var empreintes = d.installes.filter(function (m) { return m.local && m.embedding; }).map(function (m) { return [m.nom]; });
     d.suggestions.roles.forEach(function (r) {
+      if (r.role === 'travaux') return;      /* réglé dans « Intelligence juridique » : rien à choisir ici */
       var vals = r.role === 'embeddings' ? empreintes : discussion;
       if (!vals.length) return;
       var choix = r.choisi || (r.role === 'embeddings' ? d.reglages.embeddings : '');

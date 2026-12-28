@@ -52,6 +52,21 @@ class Lecture(unittest.TestCase):
         self.assertEqual(dire('L’ordonnance de référé a été signifiée le 10 décembre 2026.'), [('refere', '2026-12-25')])
         self.assertEqual(dire('Le jugement sera signifié avant le 1er décembre 2026.'), [])
         self.assertEqual(dire('Le jugement a été signifié à la société.'), [], 'aucune date : rien n’est inventé')
+        self.assertEqual(dire('PROCÈS-VERBAL DE RÉCEPTION des travaux, le 12 janvier 2026. Réception avec réserves.'), [('parfait_achevement', '2027-01-12')])
+        self.assertEqual(dire('Travaux de peinture. Lettre recommandée avec accusé de réception du 12 janvier 2026.'), [], 'un accusé de réception n’est pas une réception')
+
+    def test_facture_de_transport(self):
+        """Un an depuis la livraison, pas cinq ; des frais de transport ne font pas un contrat de transport."""
+        from types import SimpleNamespace
+        def dire(facture, autre):
+            pieces = [piece('P1.pdf', autre), piece('P2.pdf', facture)]
+            m = {'sorte': 'creance', 'le': '2026-06-08', 'ecarte': False, 'sources': ['P2.pdf'], 'reference': 'H648', 'centimes': 100, 'confirme': True}
+            return X._factures(SimpleNamespace(plan={'compte': [m]}, pieces=lambda: pieces))[0][1:]
+        texte = 'Facture n° H-648 du 8 juin 2026. Client : BETA SAS.\nTransport de plants, livrés le 2 juin 2026.\nÉchéance : 8 juillet 2026.'
+        self.assertEqual(dire(texte, 'Conditions. Transporteur : ALPHA SARL.'), ('2026-07-08', '2027-06-02'))
+        self.assertEqual(dire(texte.replace(', livrés le 2 juin 2026', ''), 'Transporteur : ALPHA SARL.'), ('2026-07-08', '2027-06-08'))
+        self.assertEqual(dire(texte.replace('Transport de plants', 'Plants, frais de transport de plants compris'), 'Transporteur : ALPHA SARL.'), ('2026-07-08', '2031-07-08'))
+        self.assertEqual(dire(texte, 'Bon de commande.'), ('2026-07-08', '2031-07-08'))
 
 
 CONFRERE = piece('P2 Courrier Me VERNAC.pdf', 'Maître VERNAC, avocat, le 20 novembre 2026. Mon cher Confrère, mon client reconnaît devoir 9 000 €. Votre bien dévoué Confrère.')

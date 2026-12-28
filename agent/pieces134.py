@@ -118,8 +118,8 @@ def melanger(listes):
     return sortie
 
 
-def reunir(index, mid, modele, question, gardes, ecartees=()):
-    """(passages, éléments cherchés). ``gardes`` : [(ligne, note, provenance)] de la recherche habituelle, droits déjà appliqués."""
+def reunir(index, mid, modele, question, gardes, ecartees=(), ouvertes=None):
+    """(passages, éléments cherchés). ``ouvertes`` : liste à remplir avec les pièces que l'IA demande d'ouvrir. ``gardes`` : [(ligne, note, provenance)] de la recherche habituelle, droits déjà appliqués."""
     from .lecture132 import identifiant
     if modele is None or not gardes or not hasattr(index, 'db') or not index._semantique() or identifiant(question):
         return gardes, []
@@ -131,10 +131,12 @@ def reunir(index, mid, modele, question, gardes, ecartees=()):
         return gardes, []
     base = unites.notes(q[0])
     voulus = elements(modele, question, unites, montrees(unites, base))
+    if ouvertes is not None:
+        ouvertes += [s[k] for k in range(OUVERTES) for _, s in voulus if k < len(s)]
     vecteurs = _vecteurs(index, [p for p, _ in voulus]) if voulus else []
     if not vecteurs:
         return gardes, []
-    ouvertes, partout = [], []
+    dedans, partout = [], []
     for (_, sources), v in zip(voulus, vecteurs):
         proches = unites.notes(v)
         note = {k: POIDS * base[k] + (1 - POIDS) * proches[k] for k in base if k in proches}
@@ -142,6 +144,6 @@ def reunir(index, mid, modele, question, gardes, ecartees=()):
         partout.append([unites.garde(k, round(note[k], 4)) for k in _sans_recouvrement(rang, PAR_ELEMENT)])
         dans = [_sans_recouvrement([k for k in rang if k[0] == s], PAR_PIECE) for s in sources]
         alternes = [liste[r] for r in range(PAR_PIECE) for liste in dans if r < len(liste)]
-        ouvertes.append([unites.garde(k, round(note[k], 4)) for k in alternes[:PAR_ELEMENT]])
+        dedans.append([unites.garde(k, round(note[k], 4)) for k in alternes[:PAR_ELEMENT]])
     # un passage sur deux reste celui de la recherche habituelle : donner une place à chaque liste faisait reculer le bon passage
-    return melanger([list(gardes), melanger([*ouvertes, *partout])]), [p for p, _ in voulus]
+    return melanger([list(gardes), melanger([*dedans, *partout])]), [p for p, _ in voulus]

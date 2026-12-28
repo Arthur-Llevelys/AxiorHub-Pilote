@@ -25,6 +25,9 @@ class WebWorkshopTests(unittest.TestCase):
         self.f = fixtures.EngineTests('test_observation_has_no_mail_write')
         self.f.setUp()
         self.addCleanup(self.f.doCleanups)
+        poste = patch('agent.ia_travaux134._muse', return_value='')      # la carte et les IA du poste qui joue les essais ne changent pas leur résultat
+        poste.start()
+        self.addCleanup(poste.stop)
         secret = self.f.base / 'imap.pw'
         secret.write_text('x')
         secret.chmod(0o600)
