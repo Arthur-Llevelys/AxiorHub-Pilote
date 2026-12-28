@@ -60,6 +60,7 @@ def main():   # noqa: C901
     p.add_argument('--tours', type=int, default=1, help='recherches au plus : une seule relecture (1) ou plusieurs tours (3 dans le logiciel)')
     p.add_argument('--etapes', action='store_true', help='mesure aussi la relecture sans la liste des pièces, puis avec un seul tour')
     p.add_argument('--entieres', type=int, default=0, help='longues pièces lues en entier après la relecture (entiere134)')
+    p.add_argument('--mots', default='', help='dossier du modèle ColBERT déjà préparé (colbert134) : mesure la chaîne avec et sans ses passages ; ses empreintes y restent')
     p.add_argument('--fenetre', type=int, default=32768)
     p.add_argument('--url', default='http://127.0.0.1:11434')
     p.add_argument('--dossiers', default='')
@@ -75,6 +76,9 @@ def main():   # noqa: C901
     jeu = module('jeu', Path(a.jeu) if a.jeu.endswith('.py') else ICI / ('jeu_essai%s.py' % a.jeu)).generer()
     from agent import passages133, recherche5695 as R, reformule132
     from agent.model import Model
+    if a.mots:
+        from agent import colbert134
+        colbert134.base = lambda _etat: Path(a.mots)
     assert Path(R.__file__).resolve().parent.parent == Path(a.code).resolve()
     reformule132.LENTEUR, reformule132.GARDEES = 1e9, 10 ** 6
     plat = lambda t: ' '.join(str(t or '').split())   # noqa: E731
@@ -95,6 +99,15 @@ def main():   # noqa: C901
             while passages133.completer(index, d['id'], 60)['restantes']:
                 pass
         print('empreintes neuves', memoire.neufs, 'en %.0f s' % (time.perf_counter() - t), flush=True)
+        if a.mots:                                       # empreintes de ColBERT complètes avant la première question, comme les autres
+            t = time.perf_counter()
+            for d in jeu['dossiers']:
+                b = {'restants': 1}
+                while b.get('restants'):
+                    colbert134.proches(index, d['id'], 'Préparation du dossier avant la mesure', bilan=b)
+                    if b.get('panne') or 'tranches' not in b:
+                        raise SystemExit('ColBERT : ' + str(b))
+            print('empreintes ColBERT en %.0f s' % (time.perf_counter() - t), flush=True)
         ia = lambda nom, ctx: Model({**desk.c.get('ollama', {}), 'provider_type': 'ollama', 'url': a.url, 'model': nom, 'num_ctx': ctx, 'state_dir': str(Path(tmp) / 'ia'),   # noqa: E731
                                      'local_hosts': ['127.0.0.1']}) if nom else None
         modele, relecteur, garde = ia(a.ia, 8192), ia(a.relire, a.fenetre), sqlite3.connect(a.cache)
@@ -151,18 +164,29 @@ def main():   # noqa: C901
                     from agent import entiere134
                     t = time.perf_counter()
                     classes = [gardes[i] for i in dict.fromkeys(montres.index(m) for m in relus)] if a.tours == 1 else classes
-                    classes, x['entieres'] = entiere134.completer(index, q['dossier'], relecteur, q['question'], classes, lambda g, q=q: nom(montrer(q, g)), demandees, a.entieres)
-                    x['entieres_s'], entiers = round(time.perf_counter() - t, 1), [montrer(q, g) for g in classes]
+                    neufs, x['entieres'] = entiere134.trouver(index, q['dossier'], relecteur, q['question'], classes, demandees, a.entieres)
+                    comparer = lambda *ajouts: [montrer(q, g) for g in entiere134.comparer(relecteur, q['question'], classes, lambda g: nom(montrer(q, g)), *ajouts)]   # noqa: B023, E731
+                    entiers = comparer(neufs)
+                    x['entieres_s'] = round(time.perf_counter() - t, 1)
+                    if a.mots:                           # une seule lecture des pièces, trois classements : la différence ne vient que de ColBERT
+                        t = time.perf_counter()
+                        voisins = colbert134.proches(index, q['dossier'], q['question'], dabord=[g[0][1] for g in classes], bilan=x.setdefault('bilan_mots', {}))
+                        x['mots_s'] = round(time.perf_counter() - t, 1)
+                        ajoutes, tout = comparer(voisins), comparer(neufs, voisins)
             if not q['attendus']:
                 vides.append(x)
                 continue
             x['recherche'] = rangs(avant if ouvreur else montres)
+            if a.mots and not relecteur:
+                x['mots_seuls'] = rangs([montrer(q, g) for g in colbert134.proches(index, q['dossier'], q['question'], dabord=[g[0][1] for g in gardes], bilan=x.setdefault('bilan_mots', {}))])
             if ouvreur:
                 x['reunie'] = rangs(montres)
             if relecteur:
                 x['relue'] = rangs(relus)
                 if a.entieres:
                     x['entiere'] = rangs(entiers)
+                    if a.mots:
+                        x['mots'], x['entiere_mots'] = rangs(ajoutes), rangs(tout)
                 x.update({k: rangs(v) for k, v in (('relue_sans_liste', seules), ('relue_un_tour', premier)) if v is not None})
             print(json.dumps(x, ensure_ascii=False), flush=True)
             lignes.append(x)
@@ -171,7 +195,7 @@ def main():   # noqa: C901
         index.db.close()
         desk.db.close()
     resume = {}
-    for cle in ('recherche', 'reunie', 'relue_sans_liste', 'relue_un_tour', 'relue', 'entiere'):
+    for cle in ('recherche', 'reunie', 'relue_sans_liste', 'relue_un_tour', 'relue', 'mots_seuls', 'mots', 'entiere', 'entiere_mots'):
         if lignes and cle in lignes[0]:
             resume[cle] = {'ensemble': bilan(lignes, cle), **{'%s:%s' % (c, v): bilan([x for x in lignes if x[c] == v], cle) for c in ('genre', 'langue') for v in sorted({x[c] for x in lignes})}}
             print(cle, json.dumps(resume[cle]['ensemble'], ensure_ascii=False), flush=True)

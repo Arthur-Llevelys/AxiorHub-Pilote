@@ -109,6 +109,11 @@ sont gagnées et trois perdues. Comptez environ quatre minutes de plus par quest
 - **Plusieurs tours**, dans les modes « Équilibré » et « Haute fiabilité » : l’IA dit ce qui manque, AxiorHub le cherche, trois tours au plus. De même dans vos bases juridiques, sans nom
   de client. Dans nos mesures sur les pièces, ces tours changent peu le résultat : « Automatique » n’en fait donc qu’un. L’effet dans les bases juridiques n’a pas été mesuré.
 
+**Comparaison mot à mot (ColBERT), à installer si vous le souhaitez.** AxiorHub compare votre question à chaque mot des pièces, puis propose à l’IA locale les dix passages les plus
+proches ; elle choisit, et rien n’est retiré. Un clic dans Paramètres › IA › Intelligence juridique › « Recherche dans les pièces (ALRE) » télécharge le modèle (347 Mo, gratuit). Le
+premier travail complet d’un dossier le prépare : quelques minutes pour cent pièces. Tout reste sur votre poste ; un autre clic retire le modèle et tout ce qu’il avait préparé. Non
+disponible sur les Mac Intel.
+
 ## Courriels
 
 - **25, 50 ou 100 courriels par page**, au choix, au pied de la liste.
@@ -248,6 +253,8 @@ Muse travaille mieux sur un dossier complet, mais trois dossiers ne suffisent pa
 | Durée d'un travail, sans la seconde lecture | 19 à 23 minutes |
 | Mémoire de la carte occupée, affichage compris | 14,4 Go |
 | Mémoire vive prise par le moteur, au plus haut | 5,6 Go |
+
+**Avec Ollama aussi**, sur la même carte : un travail complet en 22,6 minutes, sans erreur de mémoire ni texte coupé, et trois calculs de date justes. Un seul travail a été essayé avec Ollama.
 
 Gemma 4 26B met environ 6 minutes sur le même poste, seconde lecture comprise. Muse occupe presque toute la carte : pas d'autre IA en même temps. AxiorHub limite désormais sa réflexion quand elle remplit un
 formulaire ; sans cela, ses réponses pouvaient être coupées avec le moteur d'Unsloth utilisé seul.

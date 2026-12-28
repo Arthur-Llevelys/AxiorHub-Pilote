@@ -5,7 +5,6 @@ pièce déjà repérée, écrit avec d'autres mots que la question. AxiorHub fai
 
 L'IA ne rend que des numéros d'extraits : elle ne peut rien inventer ici. Les extraits viennent de l'index, sous les mêmes droits, avec leur page. Une tranche illisible ou
 en panne est passée ; sans rien de trouvé, le classement reçu est rendu tel quel. Rien ne quitte le cabinet. Mesures : docs/MESURE-RECHERCHE-5.6.134.md."""
-import json
 
 from .common import Stop
 from .passages133 import LONGUE, _ligne
@@ -86,11 +85,11 @@ def lire_piece(modele, question, nom, lignes):
     return trouves, lues
 
 
-def completer(index, mid, modele, question, classes, montrer, ouvertes=(), nombre=PIECES):
-    """(passages classés, bilan). ``classes`` : passages déjà relus. Les extraits trouvés sont comparés aux dix premiers ; rien n'est retiré."""
+def trouver(index, mid, modele, question, classes, ouvertes=(), nombre=PIECES):
+    """(extraits qui répondent, bilan) : lecture entière des longues pièces, sans rien reclasser."""
     bilan = {'pieces': [], 'tranches': 0, 'trouves': 0}
-    if modele is None or not classes or not hasattr(index, 'db'):
-        return classes, bilan
+    if modele is None or not classes or not hasattr(index, 'db') or not nombre:
+        return [], bilan
     listes = []
     for sid in a_lire(index, mid, classes, ouvertes, nombre):
         lignes = index.db.execute('SELECT * FROM knowledge_chunks WHERE matter=? AND source_id=? ORDER BY chunk_no', (mid, sid)).fetchall()
@@ -101,12 +100,23 @@ def completer(index, mid, modele, question, classes, montrer, ouvertes=(), nombr
         listes += trouves
     neufs = [liste[k] for k in range(PAR_TRANCHE) for liste in listes if k < len(liste)][:TROUVES]
     bilan['trouves'] = len(neufs)
-    if not neufs:
-        return classes, bilan
-    tete = classes[:RENDUS]
-    ensemble = [x for k in range(max(len(tete), len(neufs))) for x in (*tete[k:k + 1], *neufs[k:k + 1])]
+    return neufs, bilan
+
+
+def comparer(modele, question, classes, montrer, *ajouts):
+    """Les dix premiers passages et les ``ajouts``, pris tour à tour, sont comparés par l'IA ; rien n'est retiré. Sans ajout ni réponse : l'ordre reçu."""
+    listes = [classes[:RENDUS], *(x for x in ajouts if x)]
+    if modele is None or not classes or len(listes) < 2:
+        return classes
+    ensemble = [x for k in range(max(map(len, listes))) for liste in listes for x in liste[k:k + 1]]
     choix = lire(modele, question, [montrer(g) for g in ensemble])[0]
     if not choix:
-        return classes, bilan
-    sortie = [ensemble[i] for i in choix] + [g for i, g in enumerate(ensemble) if i not in choix]
-    return sortie + classes[RENDUS:], bilan
+        return classes
+    pris = set(choix)
+    return [ensemble[i] for i in choix] + [g for i, g in enumerate(ensemble) if i not in pris] + classes[RENDUS:]
+
+
+def completer(index, mid, modele, question, classes, montrer, ouvertes=(), nombre=PIECES, proches=()):
+    """(passages classés, bilan). ``classes`` : passages déjà relus ; ``proches`` : ceux de ColBERT (``colbert134``)."""
+    neufs, bilan = trouver(index, mid, modele, question, classes, ouvertes, nombre)
+    return comparer(modele, question, classes, montrer, neufs, proches), bilan

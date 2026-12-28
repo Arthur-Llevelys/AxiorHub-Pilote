@@ -2,7 +2,7 @@
 
 Aucun réglage n'est nécessaire : « Automatique » est choisi d'origine et les paramètres avancés sont repliés. Seul l'administrateur change un réglage ; chacun peut essayer
 une recherche dans ses propres dossiers. Rien n'est calculé à l'ouverture de la page."""
-from . import index134 as X, labo134 as L, reglages134 as R
+from . import colbert134 as C, index134 as X, labo134 as L, reglages134 as R
 from .alre134 import NOM
 from .atelier129 import ROUTE, bouton, e, hidden
 from .common import Stop
@@ -14,8 +14,12 @@ TEXTES = {'auto': 'AxiorHub adapte la recherche à votre demande : immédiate po
           'fiable': 'L’IA locale lit aussi la liste des pièces et cherche en trois tours : avenants, exceptions, contradictions, preuves. Le plus long.'}
 FONCTIONS = (('Recherche par les mots', 'Oui', 'Oui', 'Oui'), ('Recherche par le sens', 'Oui', 'Oui', 'Oui'), ('Fusion des deux', 'Oui', 'Oui', 'Oui'),
              ('Question reformulée', 'Non', 'Oui', 'Oui'), ('Relecture des passages', 'Non', 'Oui', 'Oui'), ('Lecture de la liste des pièces', 'Non', 'Non', 'Oui'),
+             ('Longues pièces lues en entier', 'Non', 'Non', 'Trois au plus'), ('Comparaison mot à mot (ColBERT), si installée', 'Non', 'Oui', 'Oui'),
              ('Recherche en plusieurs tours', 'Non', 'Deux au plus', 'Trois au plus'), ('Citations vérifiées dans les pièces', 'Oui', 'Oui', 'Oui'))
-ERREURS = {**X.ERREURS, 'mode': 'Choisissez un des quatre modes.', 'essai_en_cours': 'Un essai est déjà en cours.', 'role': 'Seul un administrateur du cabinet peut changer ces réglages.',
+ERREURS = {**X.ERREURS, 'moteur_absent': 'ColBERT ne fonctionne pas sur ce poste : le moteur de calcul n’existe pas pour les Mac Intel.', 'deja_installe': 'ColBERT est déjà installé.',
+           'telechargement_en_cours': 'Le téléchargement est en cours. Rechargez cette page dans une minute.', 'espace_insuffisant': 'Il n’y a pas assez de place sur le disque.',
+           'stockage_indisponible': 'Le dossier de données d’AxiorHub n’est pas accessible.', 'telechargement_impossible': 'Le téléchargement a échoué. Vérifiez la connexion, puis réessayez.',
+           'empreinte_incorrecte': 'Le fichier reçu n’est pas celui attendu. Il a été supprimé. Réessayez plus tard.', 'mode': 'Choisissez un des quatre modes.', 'essai_en_cours': 'Un essai est déjà en cours.', 'role': 'Seul un administrateur du cabinet peut changer ces réglages.',
            'aucune_source': 'Aucune source juridique n’est connectée.'}
 MENU = (('ia#intelligence134', 'Intelligence juridique'), ('', 'Recherche dans les pièces (ALRE)'), ('recherche#niveaux134', 'Connecteurs juridiques'),
         ('ia#modeles5667', 'Un modèle pour chaque tâche'), ('ia#ia-locale56108', 'Évaluation des modèles'))
@@ -78,7 +82,24 @@ def _configuration(desk, prefix, csrf, admin, empreintes, relecteurs):
         _choix('lus', [(20, '20 (plus rapide)'), (40, '40 (conseillé)')], r['lus'], ' form="reglages134"' + fige),
         _choix('liste', [('auto', 'Selon le mode'), ('oui', 'Oui'), ('non', 'Non')], r['liste'], ' form="reglages134"' + fige), e(prefix + '/parametres?rubrique=ia#citations56119'))
     out += '<button form="reglages134" type="submit">Enregistrer</button>' if admin else '<p>%s</p>' % ERREURS['role']
-    return out + '</section>'
+    return out + _colbert(desk, prefix, csrf, admin) + '</section>'
+
+
+def _colbert(desk, prefix, csrf, admin):
+    etat = C.etat(desk.c['state_dir'])
+    b = lambda texte, geste: bouton(prefix, csrf, 'alre134', texte, hidden('onglet', 'configuration') + hidden('geste', geste)) if admin else ''   # noqa: E731
+    out = ('</section><section><h2 id="colbert134">Comparaison mot à mot (ColBERT)</h2><p>AxiorHub compare votre question à chaque mot des pièces. '
+           'Il retrouve parfois une phrase que les autres recherches manquent.</p>')
+    if not etat['moteur']:
+        return out + '<p>%s</p>' % ERREURS['moteur_absent']
+    if etat['en_cours']:
+        return out + '<p role="status"><span>Téléchargement en cours :</span> %d %%. <span>Vous pouvez quitter cette page.</span></p>' % (100 * etat['recus'] // etat['octets'])
+    if etat['installe']:
+        return out + ('<p role="status"><b>Installée.</b></p><p>Le premier travail complet d’un dossier la prépare : comptez quelques minutes pour cent pièces. '
+                      'Tout reste sur ce poste.</p>') + b('Retirer ColBERT', 'colbert_retirer')
+    if etat['erreur']:
+        out += '<p role="alert">%s</p>' % ERREURS.get(etat['erreur'], ERREURS['telechargement_impossible'])
+    return out + ('<p>Le modèle mLateOn pèse 347 Mo. Il est gratuit et se télécharge une seule fois depuis huggingface.co. Aucune pièce ne quitte ce poste.</p>') + b('Installer ColBERT', 'colbert_installer')
 
 
 # ------------------------------------------------------------------------------------------------ volet « Index »
@@ -165,6 +186,12 @@ def _geste(desk, owner, admin, role, data, noms, ecrire):
     if geste == 'regler':
         R.enregistrer(desk, owner, data, X.installes(desk)[1])
         return 'Réglages enregistrés.', None
+    if geste == 'colbert_installer':
+        C.installer(desk, owner)
+        return 'Téléchargement lancé. Vous pouvez continuer à travailler.', None
+    if geste == 'colbert_retirer':
+        C.retirer(desk, owner)
+        return 'ColBERT est retiré, avec tout ce qu’il avait préparé.', None
     if geste == 'sources':
         from .niveaux134 import essayer_toutes
         if not essayer_toutes(desk, owner):

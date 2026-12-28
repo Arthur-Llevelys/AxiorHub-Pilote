@@ -3410,6 +3410,42 @@
           "value": "base de la conduite des dossiers (5.6.134, lot AZ), service séparé du serveur"
         }
       ]
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "pkg:huggingface/lightonai/mLateOn@bbd883ae1fadb563056ff73b1061ae8172a3fcda",
+      "name": "mLateOn (ColBERT, model_int8.onnx et tokenizer.json)",
+      "version": "bbd883ae1fadb563056ff73b1061ae8172a3fcda",
+      "purl": "pkg:huggingface/lightonai/mLateOn@bbd883ae1fadb563056ff73b1061ae8172a3fcda",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://huggingface.co/lightonai/mLateOn"
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "comparaison mot à mot de la recherche dans les pièces (5.6.134, ALRE-6) : téléchargé à la demande par l’administrateur, empreintes sha256 contrôlées, jamais dans l’installateur"
+        },
+        {
+          "name": "axiorhub.distribution",
+          "value": "telecharge-a-la-demande"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "470c17cd1a6bc2fe2553126f23694ba4b9f76c8c811b863c6fbfa65445a70ac3"
+        }
+      ]
     }
   ],
   "dependencies": [

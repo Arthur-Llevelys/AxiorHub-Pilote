@@ -425,11 +425,18 @@ def _reunis(desk, index, mid, question, modele, kinds, recent, reclasseur, limit
         classes, bilan = conduire(lecteur, question, gardes, chercher, montrer, tours=plan['tours'], lus=plan.get('lus'))
         if trace is not None:
             trace.update(bilan=bilan, relecture_s=round(time.monotonic() - debut, 1))
-        if plan.get('entieres') and kinds is None:   # 5.6.134 (ALRE-5) : les longues pièces les mieux placées sont lues en entier
+        if kinds is None and classes:   # 5.6.134 (ALRE-5, ALRE-6) : longues pièces lues en entier ; question comparée à chaque mot du dossier, si ColBERT est installé
+            from .colbert134 import proches as mot_a_mot
             from .entiere134 import completer
-            debut = time.monotonic()
-            classes, lues = completer(index, mid, lecteur, question, classes, montrer, ouvertes, plan['entieres'])
+            debut, mots134 = time.monotonic(), {}
+            voisins = mot_a_mot(index, mid, question, pieces_ecartees(desk, mid), [g[0][1] for g in classes], bilan=mots134) if pieces is None else []
+            if mots134.get('panne'):
+                desk.audit('colbert134_panne', {'motif': mots134['panne']})
             if trace is not None:
+                trace.update(proches=len(voisins), proches_s=round(time.monotonic() - debut, 1), proches_restants=mots134.get('restants', 0))
+            debut = time.monotonic()
+            classes, lues = completer(index, mid, lecteur, question, classes, montrer, ouvertes, plan.get('entieres') or 0, voisins)
+            if trace is not None and plan.get('entieres'):
                 trace.update(entieres=lues, entieres_s=round(time.monotonic() - debut, 1))
         gardes = [(g[0], notes[min(k, len(notes) - 1)], g[2]) for k, g in enumerate(classes)]
         etat['alre134'] = bilan

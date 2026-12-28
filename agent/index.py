@@ -182,6 +182,8 @@ class DocumentIndex:
         from .decoupe132 import retirer
         retirer(self.db,matter,source_id)
         self.db.execute('DELETE FROM fenetres133 WHERE matter=? AND source_id=?',(matter,source_id))   # 5.6.133 (lot RAG)
+        from .colbert134 import oublier_piece   # 5.6.134 (ALRE-6) : empreintes mot à mot, rangées à part
+        oublier_piece(self.state_dir,matter,source_id)
 
     def query_vector(self,terms):
         """5.6.80 : (empreinte de la question, erreur) ; délai court, jamais d'exception."""
