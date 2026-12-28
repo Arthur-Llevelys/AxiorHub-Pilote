@@ -87,6 +87,13 @@ seule) et les ouvre dans Word sur le poste. Pour les modifier dans AxiorHub, ins
 avec son secret JWT : [INSTALLATION-EDITEUR-DOCUMENTS.md](INSTALLATION-EDITEUR-DOCUMENTS.md), parcours B (adresse du serveur
 `http://127.0.0.1:8080`, adresse de rappel `http://host.docker.internal:8769/agent-courriel`).
 
+**PostgreSQL (facultatif, 5.6.134)** : la conduite des dossiers et vos discussions peuvent être rangées dans PostgreSQL. AxiorHub contient le
+composant qui s'y connecte, rien d'autre n'est à télécharger pour cela. PostgreSQL lui-même est un programme séparé, à installer depuis
+[postgresql.org](https://www.postgresql.org/download/) sur cet ordinateur ou sur un serveur. Ensuite, dans AxiorHub : **Conduite des dossiers ›
+Régler PostgreSQL › Préparer PostgreSQL pour moi**. Donnez le compte d'administration choisi pendant l'installation de PostgreSQL : AxiorHub crée
+sa base et son utilisateur, essaie la connexion, puis copie et compare tout. Ce mot de passe n'est pas gardé. Sans PostgreSQL, choisissez la base
+intégrée : tout fonctionne, et vous pourrez changer plus tard.
+
 ## Mettre à jour
 
 Lancez l'installateur de la nouvelle version : l'application est remplacée, la configuration et les données sont conservées.
@@ -105,6 +112,17 @@ Sur un poste Windows avec Python 3.12 :
 python -m pip install -r scripts\windows-requirements.txt
 python scripts\build-windows.py dist\windows
 ```
+
+La construction s'arrête si les paquets de Python ne sont pas exactement ceux de `windows-requirements.txt` : un installateur construit sur un
+poste de travail embarquerait sinon des programmes sans rapport. Le plus sûr est de reprendre l'application construite par l'intégration continue
+(`axiorhub-pilote-windows-application`), puis d'y ajouter la lecture des scans et la dictée :
+
+```powershell
+python scripts\build-windows.py dist\windows --depuis AxiorHub-Pilote-5.6.134-windows.zip
+python scripts\essai-installation-windows.py --setup dist\windows\AxiorHub-Pilote-Setup-5.6.134.exe --complet
+```
+
+La seconde commande installe le résultat dans un dossier jetable, le démarre et vérifie chaque composant, sans toucher à une installation existante.
 
 Le dossier `dist\windows` contient l'installateur, une archive `.zip` de l'application (déploiement sans installateur) et
 leurs empreintes `.sha256`.

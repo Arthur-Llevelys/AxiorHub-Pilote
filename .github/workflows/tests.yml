@@ -202,6 +202,29 @@ jobs:
           name: axiorhub-pilote-windows
           path: ${{ runner.temp }}/axiorhub-windows/*.exe
           if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          # 5.6.134 : application construite avec les versions figées ; la livraison y ajoute lecture des scans et dictée (build-windows.py --depuis)
+          name: axiorhub-pilote-windows-application
+          path: ${{ runner.temp }}/axiorhub-windows/*.zip*
+          compression-level: 0
+          if-no-files-found: error
+      - name: Installation, mise à jour depuis la version publiée, composants et vrai PostgreSQL
+        # Dossier jetable, PATH réduit à Windows (aucun Python visible) ; PostgreSQL fourni par la machine d'essai, compte et mot de passe d'usine
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AXIORHUB_ESSAI_PG_MDP: root
+        run: |
+          $pg = Get-Service -Name 'postgresql*' | Select-Object -First 1
+          Set-Service $pg.Name -StartupType Manual
+          Start-Service $pg.Name
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\avant" | Out-Null
+          gh release download --repo "$env:GITHUB_REPOSITORY" --pattern 'AxiorHub-Pilote-Setup-*.exe' --dir "$env:RUNNER_TEMP\avant"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $avant = (Get-ChildItem "$env:RUNNER_TEMP\avant\*.exe" | Select-Object -First 1).FullName
+          $setup = (Get-ChildItem "$env:RUNNER_TEMP\axiorhub-windows\*.exe" | Select-Object -First 1).FullName
+          python scripts/essai-installation-windows.py --avant $avant --setup $setup --postgresql 127.0.0.1:5432:postgres
+          exit $LASTEXITCODE
 
   macos:
     # 5.6.117 (lot M) : poste macOS, sur un Mac Apple Silicon (macos-15, arm64) et un Mac Intel (macos-15-intel, x86_64) : tests du poste
@@ -287,6 +310,11 @@ jobs:
           python scripts/build-macos.py --essai-runtime "$RUNNER_TEMP/app-renforcee/AxiorHub Pilote.app"
           codesign -d --verbose=2 "$RUNNER_TEMP/app-renforcee/AxiorHub Pilote.app" 2>&1 | grep -q "runtime"
           python scripts/essai-demarrage-poste.py --app "$RUNNER_TEMP/app-renforcee/AxiorHub Pilote.app" 2>&1 | tee "$RUNNER_TEMP/tests-demarrage-renforce.log"
+      - name: Composants réellement chargés par l'application (5.6.134 ; les voix et MarkItDown n'existent pas pour les Mac Intel)
+        run: |
+          exiges=postgresql,pdf,horodatage,chiffrement
+          if [ "${{ matrix.arch }}" = "arm64" ]; then exiges="$exiges,voix,moteur_voix,archives"; fi
+          env -u PYTHONPATH PATH=/usr/bin:/bin "$RUNNER_TEMP/app-renforcee/AxiorHub Pilote.app/Contents/MacOS/axiorhub-service" manage.py composants --exiger "$exiges"
       - name: Signature Apple et notarisation contrôlées (seulement avec l'identité Apple)
         if: env.APPLE_DEVELOPER_ID != ''
         run: |

@@ -30874,5 +30874,17 @@
 "Sur trois dossiers fictifs complets : # % des points attendus, contre # % pour Gemma. Environ # minutes par travail sur une carte de # Go.": "Kolmessa kokonaisessa kuvitteellisessa asiassa: # % odotetuista kohdista, Gemmalla # %. Noin # minuuttia työtä kohti # Gt:n näytönohjaimella.",
 "Travaux complets et dossiers, en arrière-plan": "Kokonaiset työt ja asiat, taustalla",
 "cartes graphiques de plus de # Go au total ; réfléchit avant chaque réponse": "näytönohjaimissa yhteensä yli # Gt; pohtii ennen jokaista vastausta",
-"Muse Glimmer #.# prépare les travaux complets et les dossiers.": "Muse Glimmer #.# valmistelee kokonaiset työt ja asiat."
+"Muse Glimmer #.# prépare les travaux complets et les dossiers.": "Muse Glimmer #.# valmistelee kokonaiset työt ja asiat.",
+"Préparer PostgreSQL pour moi": "Valmistele PostgreSQL puolestani",
+"Ma base PostgreSQL existe déjà": "PostgreSQL-tietokantani on jo olemassa",
+"PostgreSQL répond sur cet ordinateur (port #).": "PostgreSQL vastaa tässä tietokoneessa (portti #).",
+"Aucun PostgreSQL ne répond sur cet ordinateur. Il ne fait pas partie d’AxiorHub : installez-le, ou indiquez l’adresse d’un autre serveur.": "PostgreSQL ei vastaa tässä tietokoneessa. Se ei kuulu AxiorHubiin: asenna se tai anna toisen palvelimen osoite.",
+"Télécharger PostgreSQL (site officiel)": "Lataa PostgreSQL (virallinen sivusto)",
+"Compte d’administration": "Ylläpitotili",
+"Mot de passe de ce compte": "Tämän tilin salasana",
+"AxiorHub crée sa base et son utilisateur, essaie la connexion, puis copie et compare tout. Le mot de passe d’administration sert une seule fois : il n’est pas gardé.": "AxiorHub luo tietokantansa ja käyttäjänsä, testaa yhteyden ja sitten kopioi ja vertaa kaiken. Ylläpitosalasanaa käytetään vain kerran: sitä ei säilytetä.",
+"Préparer et utiliser PostgreSQL": "Valmistele ja ota PostgreSQL käyttöön",
+"Créer la base d’AxiorHub sur ce serveur PostgreSQL et l’utiliser pour la conduite des dossiers ?": "Luodaanko AxiorHubin tietokanta tälle PostgreSQL-palvelimelle ja käytetäänkö sitä asioiden hoitoon?",
+"Ce compte PostgreSQL n’a pas le droit de créer une base. Utilisez le compte d’administration du serveur (souvent « postgres »).": "Tällä PostgreSQL-tilillä ei ole oikeutta luoda tietokantaa. Käytä palvelimen ylläpitotiliä (usein ”postgres”).",
+"Une base ou un utilisateur du même nom existe déjà sur ce serveur et n’appartient pas à ce cabinet. Rien n’a été modifié.": "Samanniminen tietokanta tai käyttäjä on jo tällä palvelimella eikä kuulu tälle toimistolle. Mitään ei muutettu."
 }

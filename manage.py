@@ -123,7 +123,15 @@ def main():
     forget = sub.add_parser('memory-forget'); forget.add_argument('key')
     retry = sub.add_parser('retry'); retry.add_argument('key')
     cleanup = sub.add_parser('cleanup'); cleanup.add_argument('--days',type=int,default=30)
+    comp = sub.add_parser('composants'); comp.add_argument('--postgresql', action='store_true'); comp.add_argument('--exiger', default='')   # 5.6.134 : ce qui est vraiment embarqué, sans configuration
     args = p.parse_args()
+    if args.command=='composants':
+        from agent.composants134 import liaison_postgresql, releve
+        out=releve()
+        if args.postgresql:
+            try:out['serveur_postgresql']=liaison_postgresql(json.loads(sys.stdin.read(4096) or '{}'))
+            except Exception as ex:out['serveur_postgresql']={'ok':False,'detail':type(ex).__name__}   # noqa: BLE001 — jamais le texte : il peut citer l'accès
+        print(json.dumps(out,ensure_ascii=True,indent=1));return 0 if all((out.get(k) or {}).get('ok') for k in (args.exiger.split(',') if args.exiger else out)) else 1
     if args.command=='configure':
         from agent.setup import configure
         configure(args.config); return 0

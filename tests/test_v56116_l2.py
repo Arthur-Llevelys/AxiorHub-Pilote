@@ -307,7 +307,7 @@ class Reponse(base.Base):
         self.assertEqual(payload['sources'][1]['kind'], 'available_slot')               # juste après le courriel : jamais omis
         body, result = data['result']['body'], data['result']
         self.assertNotIn('[À COMPLÉTER', body)
-        self.assertNotIn('31 décembre', body)
+        self.assertNotIn('31 décembre à 18 h', body)                                    # le 31 décembre à 9 h peut être un vrai créneau selon le jour de l'essai
         for libelle in payload['creneaux_proposes']['creneaux']:
             self.assertIn(libelle, body)
         self.assertRegex(result['limits'][0], r'^Créneaux proposés : .+ — vérifiés dans votre agenda à \d{1,2} h \d{2}$')

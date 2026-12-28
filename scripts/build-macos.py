@@ -133,6 +133,9 @@ if _iu118.find_spec('psycopg') and _iu118.find_spec('psycopg_binary'):
     if sys.platform == 'win32':
         from PyInstaller.utils.hooks import collect_delvewheel_libs_directory
         datas, binaries = collect_delvewheel_libs_directory('psycopg_binary', datas=datas, binaries=binaries)
+# 5.6.134 : numpy charge des modules depuis son code compilé (numpy._core._exceptions…), invisibles pour PyInstaller 6.11 : sans eux, ni voix Piper ni MarkItDown
+if _iu118.find_spec('numpy') and _iu118.find_spec('onnxruntime'):
+    hidden += collect_submodules('numpy', filter=lambda n: '.tests' not in n and not n.startswith(('numpy.f2py', 'numpy.distutils', 'numpy.testing', 'numpy._pyinstaller', 'numpy.conftest')))
 a = Analysis([{entry!r}], pathex=[{root!r}], datas=datas, binaries=binaries, hiddenimports=hidden, excludes=_exclus118, noarchive=False)
 pyz = PYZ(a.pure)
 options = [('X utf8=1', None, 'OPTION')]

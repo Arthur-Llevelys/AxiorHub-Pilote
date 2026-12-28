@@ -533,6 +533,29 @@ class Parcours(t48.Base):
             self.assertFalse(self.api('m56134/conduite/base-passer', {**r, 'mot_de_passe': 'faux'}, self.cookie)['status'].startswith('200'))
         self.assertEqual(B.parametres(self.d, B.choix(self.d))['password'], 'second-secret')
 
+    def test_postgresql_prepare_pour_moi(self):
+        secret = Path(self.f.c['state_dir']).joinpath(*B.SECRET)
+        saisie = {'hote': '127.0.0.1', 'port': '5432', 'admin': 'postgres', 'admin_mot_de_passe': 'admin-fictif'}
+        rendu = {'hote': '127.0.0.1', 'port': '5432', 'certificat': None, 'base': 'axiorhub_x', 'utilisateur': 'axiorhub_x', 'mot_de_passe': 'tire-au-hasard'}
+        with patch('agent.base134_creer.detecter', return_value=5433):
+            page = self.request('/conduite', cookie=self.cookie, query='vue=base')['body']
+        self.assertIn('PostgreSQL répond sur cet ordinateur (port 5433)', page)
+        self.assertIn('Préparer PostgreSQL pour moi', page)
+        with patch('agent.base134_creer.creer', return_value=rendu), patch('agent.base134.essayer', side_effect=Stop('base134_indisponible')):
+            self.assertFalse(self.api('m56134/conduite/base-creer', saisie, self.cookie)['status'].startswith('200'))
+        self.assertEqual((secret.exists(), B.choix(self.d)['moteur']), (False, 'sqlite'))             # échec : rien n'a changé
+        with patch('agent.base134_creer.creer', return_value=rendu), patch('agent.base134.essayer', return_value={'ok': True, 'version': '17.2', 'chiffree': False}), \
+                patch('agent.base134.ouvrir_postgresql', lambda desk, x: B.ouvrir_sqlite(desk, Path(self.f.c['state_dir']) / 'faux-serveur.sqlite3')):
+            r = self.api('m56134/conduite/base-creer', saisie, self.cookie)
+            self.assertTrue(r['status'].startswith('200'), r['body'])
+            self.assertEqual((B.choix(self.d)['moteur'], B.choix(self.d)['base']), ('postgresql', 'axiorhub_x'))
+            traces = json.dumps([tuple(x) for x in self.d.db.execute('SELECT * FROM audit')], ensure_ascii=False, default=str) + json.dumps(B.choix(self.d))
+            self.assertIn('axiorhub_x', traces)
+            for mot in ('admin-fictif', 'tire-au-hasard'):
+                self.assertNotIn(mot, traces)
+            self.assertIn('Revenez d’abord', json.loads(self.api('m56134/conduite/base-creer', saisie, self.cookie)['body'])['message'])
+        self.assertFalse(W.allowed('avocat', 'POST', W.PREFIXE + 'base-creer'))
+
     def test_postgresql_prepare_par_le_serveur(self):
         chemin = Path(self.f.c['state_dir']) / 'mot-de-passe'
         chemin.write_text('engendre-par-le-serveur\n', encoding='utf-8')

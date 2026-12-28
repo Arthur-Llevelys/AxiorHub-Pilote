@@ -30874,5 +30874,17 @@
 "Sur trois dossiers fictifs complets : # % des points attendus, contre # % pour Gemma. Environ # minutes par travail sur une carte de # Go.": "On three complete fictitious case files: #% of the expected points, against #% for Gemma. About # minutes per piece of work on a # GB card.",
 "Travaux complets et dossiers, en arrière-plan": "Complete work and case files, in the background",
 "cartes graphiques de plus de # Go au total ; réfléchit avant chaque réponse": "graphics cards with more than # GB in total; thinks before each answer",
-"Muse Glimmer #.# prépare les travaux complets et les dossiers.": "Muse Glimmer #.# prepares complete work and case files."
+"Muse Glimmer #.# prépare les travaux complets et les dossiers.": "Muse Glimmer #.# prepares complete work and case files.",
+"Préparer PostgreSQL pour moi": "Set up PostgreSQL for me",
+"Ma base PostgreSQL existe déjà": "My PostgreSQL database already exists",
+"PostgreSQL répond sur cet ordinateur (port #).": "PostgreSQL is responding on this computer (port #).",
+"Aucun PostgreSQL ne répond sur cet ordinateur. Il ne fait pas partie d’AxiorHub : installez-le, ou indiquez l’adresse d’un autre serveur.": "No PostgreSQL is responding on this computer. It is not part of AxiorHub: install it, or enter the address of another server.",
+"Télécharger PostgreSQL (site officiel)": "Download PostgreSQL (official site)",
+"Compte d’administration": "Administration account",
+"Mot de passe de ce compte": "Password for this account",
+"AxiorHub crée sa base et son utilisateur, essaie la connexion, puis copie et compare tout. Le mot de passe d’administration sert une seule fois : il n’est pas gardé.": "AxiorHub creates its database and user, tests the connection, then copies and compares everything. The administration password is used only once: it is not kept.",
+"Préparer et utiliser PostgreSQL": "Set up and use PostgreSQL",
+"Créer la base d’AxiorHub sur ce serveur PostgreSQL et l’utiliser pour la conduite des dossiers ?": "Create AxiorHub’s database on this PostgreSQL server and use it for case management?",
+"Ce compte PostgreSQL n’a pas le droit de créer une base. Utilisez le compte d’administration du serveur (souvent « postgres »).": "This PostgreSQL account is not allowed to create a database. Use the server’s administration account (often “postgres”).",
+"Une base ou un utilisateur du même nom existe déjà sur ce serveur et n’appartient pas à ce cabinet. Rien n’a été modifié.": "A database or user with the same name already exists on this server and does not belong to this firm. Nothing has been changed."
 }

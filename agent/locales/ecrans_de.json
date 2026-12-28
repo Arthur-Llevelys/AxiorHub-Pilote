@@ -30874,5 +30874,17 @@
 "Sur trois dossiers fictifs complets : # % des points attendus, contre # % pour Gemma. Environ # minutes par travail sur une carte de # Go.": "Bei drei vollständigen fiktiven Akten: # % der erwarteten Punkte, gegenüber # % bei Gemma. Etwa # Minuten je Arbeit auf einer Karte mit # GB.",
 "Travaux complets et dossiers, en arrière-plan": "Vollständige Arbeiten und Akten, im Hintergrund",
 "cartes graphiques de plus de # Go au total ; réfléchit avant chaque réponse": "Grafikkarten mit zusammen mehr als # GB; denkt vor jeder Antwort nach",
-"Muse Glimmer #.# prépare les travaux complets et les dossiers.": "Muse Glimmer #.# bereitet vollständige Arbeiten und Akten vor."
+"Muse Glimmer #.# prépare les travaux complets et les dossiers.": "Muse Glimmer #.# bereitet vollständige Arbeiten und Akten vor.",
+"Préparer PostgreSQL pour moi": "PostgreSQL für mich einrichten",
+"Ma base PostgreSQL existe déjà": "Meine PostgreSQL-Datenbank existiert bereits",
+"PostgreSQL répond sur cet ordinateur (port #).": "PostgreSQL antwortet auf diesem Computer (Port #).",
+"Aucun PostgreSQL ne répond sur cet ordinateur. Il ne fait pas partie d’AxiorHub : installez-le, ou indiquez l’adresse d’un autre serveur.": "Auf diesem Computer antwortet kein PostgreSQL. Es gehört nicht zu AxiorHub: Installieren Sie es oder geben Sie die Adresse eines anderen Servers an.",
+"Télécharger PostgreSQL (site officiel)": "PostgreSQL herunterladen (offizielle Website)",
+"Compte d’administration": "Administratorkonto",
+"Mot de passe de ce compte": "Passwort dieses Kontos",
+"AxiorHub crée sa base et son utilisateur, essaie la connexion, puis copie et compare tout. Le mot de passe d’administration sert une seule fois : il n’est pas gardé.": "AxiorHub legt seine Datenbank und seinen Benutzer an, testet die Verbindung und kopiert und vergleicht dann alles. Das Administratorpasswort wird nur einmal verwendet und nicht gespeichert.",
+"Préparer et utiliser PostgreSQL": "PostgreSQL einrichten und verwenden",
+"Créer la base d’AxiorHub sur ce serveur PostgreSQL et l’utiliser pour la conduite des dossiers ?": "Die AxiorHub-Datenbank auf diesem PostgreSQL-Server anlegen und für die Aktenführung verwenden?",
+"Ce compte PostgreSQL n’a pas le droit de créer une base. Utilisez le compte d’administration du serveur (souvent « postgres »).": "Dieses PostgreSQL-Konto darf keine Datenbank anlegen. Verwenden Sie das Administratorkonto des Servers (oft „postgres“).",
+"Une base ou un utilisateur du même nom existe déjà sur ce serveur et n’appartient pas à ce cabinet. Rien n’a été modifié.": "Eine Datenbank oder ein Benutzer mit demselben Namen existiert bereits auf diesem Server und gehört nicht zu dieser Kanzlei. Es wurde nichts geändert."
 }

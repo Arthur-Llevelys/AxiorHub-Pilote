@@ -18,7 +18,7 @@ ROLES = ('administrateur', 'avocat', 'assistant')
 VALIDEURS = ('administrateur', 'avocat')
 DECISIONS = ('valider', 'corriger', 'refuser', 'montant', 'montant-ajouter', 'mode', 'profil', 'revenir', 'remettre', 'terminer', 'word')      # avocat ou administrateur
 PREPARATIONS = ('preparer', 'arreter', 'attendre', 'reporter', 'ecarter', 'ajouter', 'deplacer', 'confier', 'dater', 'vu', 'suspendre', 'reprendre')
-REGLAGES = ('base-essayer', 'base-passer', 'base-integree', 'base-continuer', 'base-reprendre', 'base-discussions', 'modes')                                       # administrateur
+REGLAGES = ('base-essayer', 'base-creer', 'base-passer', 'base-integree', 'base-continuer', 'base-reprendre', 'base-discussions', 'modes')                                       # administrateur
 HONORAIRES = ('honoraires', 'cloture')
 CONFLITS = ('plan134_depasse', 'apercu134_depasse', 'operation134_differente', 'etape134_etat', 'base134_migration', 'base134_travail_en_cours', 'base134_cible_pleine', 'fils134_pleine', 'fils134_reponse',
             'fils134_migration')
@@ -297,7 +297,7 @@ def reglage(desk, acteur, route, data):
         desk.setting(P.ACTIF, str(data.get('actif') or '1') == '1')
         desk.audit('conduite134_modes', {'par': a[0], **P.modes(desk)})
         return {'message': 'Réglage enregistré. Il vaut pour les nouveaux dossiers.'}
-    if route in ('base-essayer', 'base-passer'):
+    if route in ('base-essayer', 'base-creer', 'base-passer'):
         secret, ancien = Path(desk.c['state_dir']).joinpath(*B.SECRET), None
         actuel = B.choix(desk)
         actif = actuel['moteur'] == 'postgresql' and actuel.get('etat') == 'actif'
@@ -313,6 +313,12 @@ def reglage(desk, acteur, route, data):
                 _private_write(secret, ancien)
             elif secret.is_file():
                 secret.unlink()
+        if route == 'base-creer':
+            if actif:
+                raise Stop('base134_deja')
+            from .base134_creer import creer
+            data = {**creer(desk, data), 'remplacer': data.get('remplacer')}
+            desk.audit('conduite134_base_creee', {'base': data['base'], 'par': a[0]})
         du_serveur = str(data.get('installation') or '') == '1'
         r = B.decrit_par_installation(desk) if du_serveur else B.regler(desk, data)
         if not r:
@@ -610,6 +616,24 @@ def plan_html(desk, prefix, acteur, mid):
     return tete + '<section class="ax-card">%s<div class="c134-gestes">%s</div>%s</section>' % (entete, gestes, eteint) + signaux + _compte_html(r, base, ctx) + etapes + ajout
 
 
+def _creer_html():
+    """« Préparer la base pour moi » : le compte d'administration sert une fois, AxiorHub crée le reste."""
+    from .base134_creer import detecter
+    port = detecter()
+    vu = ('<p>PostgreSQL répond sur cet ordinateur (port %d).</p>' % port if port else
+          '<p>Aucun PostgreSQL ne répond sur cet ordinateur. Il ne fait pas partie d’AxiorHub : installez-le, ou indiquez l’adresse d’un autre serveur.</p>'
+          '<p><a href="https://www.postgresql.org/download/" target="_blank" rel="noopener noreferrer">Télécharger PostgreSQL (site officiel)</a></p>')
+    champs = (_champ('hote', 'Adresse du serveur', valeur='127.0.0.1') + _champ('port', 'Port', valeur=port or 5432, autres=' inputmode="numeric"')
+              + _champ('admin', 'Compte d’administration', valeur='postgres', autres=' autocomplete="off"')
+              + _champ('admin_mot_de_passe', 'Mot de passe de ce compte', 'password', requis=False, autres=' autocomplete="off"')
+              + '<label>Certificat de l’autorité (facultatif) <textarea name="certificat" rows="3" data-dictation-ready="1" spellcheck="false" placeholder="-----BEGIN CERTIFICATE-----"></textarea></label>')
+    return ('<section class="ax-card"><h3>Préparer PostgreSQL pour moi</h3>%s<p>AxiorHub crée sa base et son utilisateur, essaie la connexion, puis copie et compare tout. '
+            'Le mot de passe d’administration sert une seule fois : il n’est pas gardé.</p>%s</section>') % (vu, _form(
+                'base-creer', 'Préparer et utiliser PostgreSQL', {}, champs + _liste(
+                    'remplacer', 'Si cette base contient déjà une conduite', (('', 'M’arrêter et me prévenir'), ('1', 'La remplacer, après copie'))),
+                confirmer='Créer la base d’AxiorHub sur ce serveur PostgreSQL et l’utiliser pour la conduite des dossiers ?'))
+
+
 def base_html(desk, prefix, acteur):
     if acteur[1] != 'administrateur':
         raise Stop('role_insuffisant')
@@ -655,7 +679,8 @@ def base_html(desk, prefix, acteur):
     champs = (_champ('hote', 'Adresse du serveur', valeur=s['hote'] or '127.0.0.1') + _champ('port', 'Port', valeur=s['port'] or 5432, autres=' inputmode="numeric"') + _champ('base', 'Nom de la base', valeur=s['base'])
               + _champ('utilisateur', 'Utilisateur', valeur=s['utilisateur'], autres=' autocomplete="off"') + _champ('mot_de_passe', 'Mot de passe', 'password', requis=False, autres=' autocomplete="new-password"')
               + '<label>Certificat de l’autorité (facultatif) <textarea name="certificat" rows="3" data-dictation-ready="1" spellcheck="false" placeholder="-----BEGIN CERTIFICATE-----"></textarea></label>')
-    return out + ('<section class="ax-card"><h3>Utiliser PostgreSQL</h3><p>La base et l’utilisateur doivent déjà exister sur votre serveur. Une adresse hors de cet ordinateur exige une liaison chiffrée et un '
+    out += _creer_html()
+    return out + ('<section class="ax-card"><h3>Ma base PostgreSQL existe déjà</h3><p>La base et l’utilisateur doivent déjà exister sur votre serveur. Une adresse hors de cet ordinateur exige une liaison chiffrée et un '
                   'certificat valable.</p><p>La liaison est essayée, une copie datée est gardée, puis tout est copié et comparé ligne à ligne. Au moindre écart, rien ne change.</p>%s</section>') % (
         _form('base-passer', 'Passer à PostgreSQL', {}, champs + _liste(
             'remplacer', 'Si cette base contient déjà une conduite', (('', 'M’arrêter et me prévenir'), ('1', 'La remplacer, après copie'))), confirmer='Utiliser cette base PostgreSQL pour la conduite des dossiers ?'))

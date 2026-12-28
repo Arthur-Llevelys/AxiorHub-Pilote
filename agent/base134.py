@@ -69,6 +69,8 @@ MESSAGES = {
     'base134_acces_refuse': 'PostgreSQL a refusé la connexion : vérifiez l’utilisateur, le mot de passe et le nom de la base.',
     'base134_certificat': 'La liaison chiffrée avec PostgreSQL n’a pas pu être vérifiée. Demandez à votre informaticien le certificat du serveur.',
     'base134_droits': 'L’utilisateur PostgreSQL n’a pas le droit de créer les tables de la conduite.',
+    'base134_creer_droits': 'Ce compte PostgreSQL n’a pas le droit de créer une base. Utilisez le compte d’administration du serveur (souvent « postgres »).',
+    'base134_nom_pris': 'Une base ou un utilisateur du même nom existe déjà sur ce serveur et n’appartient pas à ce cabinet. Rien n’a été modifié.',
     'base134_encodage': 'La base PostgreSQL doit être en UTF-8.',
     'base134_reglage': 'Vérifiez l’adresse, le port, le nom de la base et l’utilisateur.',
     'base134_migration': 'La conduite des dossiers change de base. Elle reprend dans quelques instants.',

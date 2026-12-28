@@ -126,6 +126,11 @@ Nouvel écran « Conduite des dossiers », essayé de bout en bout sur l’impay
 
 **Où est rangée la conduite ?** Dans PostgreSQL, conseillé pour les nouvelles installations, ou dans la base intégrée, en un clic. Un cabinet déjà installé garde
 sa base ; il change seulement s’il le décide, après une copie de sécurité, et peut revenir en arrière. Vos dossiers, documents et courriels ne changent pas de base.
+**Préparer PostgreSQL pour moi** : donnez une fois le compte d’administration de votre serveur PostgreSQL ; AxiorHub crée sa base et son utilisateur, puis
+essaie la connexion avant de changer quoi que ce soit. Ce mot de passe n’est pas gardé. PostgreSQL lui-même reste un programme à installer à part.
+
+**Installateur Windows plus léger** : il ne contient plus que les composants d’AxiorHub, dans leurs versions contrôlées. Les précédents embarquaient par
+erreur des programmes sans rapport. La mise à jour garde vos données et vos réglages.
 
 ## Produire et pays
 
