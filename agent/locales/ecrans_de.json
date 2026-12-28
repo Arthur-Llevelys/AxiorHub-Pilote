@@ -30899,7 +30899,6 @@
 "Comparaison mot à mot (ColBERT)": "Wort-für-Wort-Vergleich (ColBERT)",
 "Comparaison mot à mot": "Wort-für-Wort-Vergleich",
 "AxiorHub compare votre question à chaque mot des pièces. Il retrouve parfois une phrase que les autres recherches manquent.": "AxiorHub vergleicht Ihre Frage mit jedem Wort der Unterlagen. So findet es manchmal einen Satz, den die anderen Suchen übersehen.",
-"ColBERT ne fonctionne pas sur ce poste : le moteur de calcul n’existe pas pour les Mac Intel.": "ColBERT funktioniert auf diesem Rechner nicht: Die Rechen-Engine gibt es nicht für Intel-Macs.",
 "ColBERT est déjà installé.": "ColBERT ist bereits installiert.",
 "Le téléchargement est en cours. Rechargez cette page dans une minute.": "Der Download läuft. Laden Sie diese Seite in einer Minute neu.",
 "Il n’y a pas assez de place sur le disque.": "Auf der Festplatte ist nicht genug Platz.",
@@ -30917,5 +30916,6 @@
 "ColBERT est retiré, avec tout ce qu’il avait préparé.": "ColBERT wurde entfernt, mit allem, was es vorbereitet hatte.",
 "ColBERT a proposé": "ColBERT hat vorgeschlagen:",
 "passages à l’IA.": "Textstellen für die KI.",
-"passages à l’IA. Le dossier n’est pas encore entièrement préparé : le travail suivant continuera.": "Textstellen für die KI. Die Akte ist noch nicht vollständig vorbereitet: Die nächste Arbeit setzt dies fort."
+"passages à l’IA. Le dossier n’est pas encore entièrement préparé : le travail suivant continuera.": "Textstellen für die KI. Die Akte ist noch nicht vollständig vorbereitet: Die nächste Arbeit setzt dies fort.",
+"ColBERT ne fonctionne pas sur ce poste : le moteur de calcul manque. C’est toujours le cas sur un Mac Intel.": "ColBERT funktioniert auf diesem Rechner nicht: Die Rechen-Engine fehlt. Auf einem Intel-Mac ist das immer so."
 }

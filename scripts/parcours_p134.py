@@ -257,7 +257,8 @@ def p134r_recherche(banc, s):
         s.aller(url)
         verifier('AxiorHub Legal Retrieval Engine (ALRE)' in p.text_content('.ac129'), 'P134r : nom du moteur absent')
         verifier(p.is_checked('.ac129 input[value=auto]') and not p.is_visible('.ac129 select[name=tours]'), 'P134r : « Automatique » choisi et paramètres avancés repliés attendus')
-        verifier(p.is_visible('#colbert134') and p.is_visible('.ac129 button:text-is("Installer ColBERT")'), 'P134r : carte ColBERT absente')      # rien n’est téléchargé ici
+        carte = p.locator('.ac129 section:has(#colbert134)')      # rien n’est téléchargé ici ; sans moteur de calcul (Mac Intel, machine d’essai), la carte le dit
+        verifier(carte.locator('button:text-is("Installer ColBERT")').is_visible() or 'le moteur de calcul manque' in carte.inner_text(), 'P134r : carte ColBERT incomplète')
         contraste('départ')
         s.capture(sortie / 'P134r-depart.png')
         p.check('.ac129 input[value=fiable]')

@@ -16,7 +16,7 @@ FONCTIONS = (('Recherche par les mots', 'Oui', 'Oui', 'Oui'), ('Recherche par le
              ('Question reformulée', 'Non', 'Oui', 'Oui'), ('Relecture des passages', 'Non', 'Oui', 'Oui'), ('Lecture de la liste des pièces', 'Non', 'Non', 'Oui'),
              ('Longues pièces lues en entier', 'Non', 'Non', 'Trois au plus'), ('Comparaison mot à mot (ColBERT), si installée', 'Non', 'Oui', 'Oui'),
              ('Recherche en plusieurs tours', 'Non', 'Deux au plus', 'Trois au plus'), ('Citations vérifiées dans les pièces', 'Oui', 'Oui', 'Oui'))
-ERREURS = {**X.ERREURS, 'moteur_absent': 'ColBERT ne fonctionne pas sur ce poste : le moteur de calcul n’existe pas pour les Mac Intel.', 'deja_installe': 'ColBERT est déjà installé.',
+ERREURS = {**X.ERREURS, 'moteur_absent': 'ColBERT ne fonctionne pas sur ce poste : le moteur de calcul manque. C’est toujours le cas sur un Mac Intel.', 'deja_installe': 'ColBERT est déjà installé.',
            'telechargement_en_cours': 'Le téléchargement est en cours. Rechargez cette page dans une minute.', 'espace_insuffisant': 'Il n’y a pas assez de place sur le disque.',
            'stockage_indisponible': 'Le dossier de données d’AxiorHub n’est pas accessible.', 'telechargement_impossible': 'Le téléchargement a échoué. Vérifiez la connexion, puis réessayez.',
            'empreinte_incorrecte': 'Le fichier reçu n’est pas celui attendu. Il a été supprimé. Réessayez plus tard.', 'mode': 'Choisissez un des quatre modes.', 'essai_en_cours': 'Un essai est déjà en cours.', 'role': 'Seul un administrateur du cabinet peut changer ces réglages.',

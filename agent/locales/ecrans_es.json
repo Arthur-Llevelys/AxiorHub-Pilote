@@ -30899,7 +30899,6 @@
 "Comparaison mot à mot (ColBERT)": "Comparación palabra por palabra (ColBERT)",
 "Comparaison mot à mot": "Comparación palabra por palabra",
 "AxiorHub compare votre question à chaque mot des pièces. Il retrouve parfois une phrase que les autres recherches manquent.": "AxiorHub compara su pregunta con cada palabra de los documentos. A veces encuentra una frase que las otras búsquedas no detectan.",
-"ColBERT ne fonctionne pas sur ce poste : le moteur de calcul n’existe pas pour les Mac Intel.": "ColBERT no funciona en este equipo: el motor de cálculo no existe para los Mac Intel.",
 "ColBERT est déjà installé.": "ColBERT ya está instalado.",
 "Le téléchargement est en cours. Rechargez cette page dans une minute.": "La descarga está en curso. Vuelva a cargar esta página dentro de un minuto.",
 "Il n’y a pas assez de place sur le disque.": "No hay suficiente espacio en el disco.",
@@ -30917,5 +30916,6 @@
 "ColBERT est retiré, avec tout ce qu’il avait préparé.": "ColBERT se ha quitado, con todo lo que había preparado.",
 "ColBERT a proposé": "ColBERT ha propuesto",
 "passages à l’IA.": "pasajes a la IA.",
-"passages à l’IA. Le dossier n’est pas encore entièrement préparé : le travail suivant continuera.": "pasajes a la IA. El expediente aún no está totalmente preparado: el siguiente trabajo continuará."
+"passages à l’IA. Le dossier n’est pas encore entièrement préparé : le travail suivant continuera.": "pasajes a la IA. El expediente aún no está totalmente preparado: el siguiente trabajo continuará.",
+"ColBERT ne fonctionne pas sur ce poste : le moteur de calcul manque. C’est toujours le cas sur un Mac Intel.": "ColBERT no funciona en este equipo: falta el motor de cálculo. Siempre es así en un Mac Intel."
 }

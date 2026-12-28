@@ -30899,7 +30899,6 @@
 "Comparaison mot à mot (ColBERT)": "Sanatason vertailu (ColBERT)",
 "Comparaison mot à mot": "Sanatason vertailu",
 "AxiorHub compare votre question à chaque mot des pièces. Il retrouve parfois une phrase que les autres recherches manquent.": "AxiorHub vertaa kysymystäsi asiakirjojen jokaiseen sanaan. Se löytää joskus lauseen, jonka muut haut ohittavat.",
-"ColBERT ne fonctionne pas sur ce poste : le moteur de calcul n’existe pas pour les Mac Intel.": "ColBERT ei toimi tällä koneella: laskentamoottoria ei ole Intel-Maceille.",
 "ColBERT est déjà installé.": "ColBERT on jo asennettu.",
 "Le téléchargement est en cours. Rechargez cette page dans une minute.": "Lataus on käynnissä. Lataa tämä sivu uudelleen minuutin kuluttua.",
 "Il n’y a pas assez de place sur le disque.": "Levyllä ei ole tarpeeksi tilaa.",
@@ -30917,5 +30916,6 @@
 "ColBERT est retiré, avec tout ce qu’il avait préparé.": "ColBERT on poistettu kaiken valmistelemansa kanssa.",
 "ColBERT a proposé": "ColBERT ehdotti",
 "passages à l’IA.": "tekstikohtaa tekoälylle.",
-"passages à l’IA. Le dossier n’est pas encore entièrement préparé : le travail suivant continuera.": "tekstikohtaa tekoälylle. Asiaa ei ole vielä valmisteltu kokonaan: seuraava työ jatkaa."
+"passages à l’IA. Le dossier n’est pas encore entièrement préparé : le travail suivant continuera.": "tekstikohtaa tekoälylle. Asiaa ei ole vielä valmisteltu kokonaan: seuraava työ jatkaa.",
+"ColBERT ne fonctionne pas sur ce poste : le moteur de calcul manque. C’est toujours le cas sur un Mac Intel.": "ColBERT ei toimi tällä koneella: laskentamoottori puuttuu. Näin on aina Intel-Macissa."
 }
