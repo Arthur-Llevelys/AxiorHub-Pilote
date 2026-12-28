@@ -89,6 +89,10 @@ Pour un travail complet, l'IA locale relit les passages trouvés et met devant c
 
 **Un passage sur cinq manque encore, et davantage quand la réponse est répartie dans plusieurs pièces.** « Pas trouvé » ne veut jamais dire « absent du dossier ». Pour un travail complet, comptez jusqu'à deux minutes de plus par question avec Gemma 4 26B sur une carte de 16 Go ; moins avec un modèle plus petit.
 
+**Les longues pièces sont lues en entier.** Pour un travail complet, et dans le mode « Haute fiabilité », l’IA locale lit d’un bout à l’autre jusqu’à trois longues pièces
+parmi les plus probables. Sur 56 autres questions neuves, tous les bons passages sont dans les cinq premiers 52 fois, contre 42 sans cette lecture. Dans les trois premiers, neuf questions
+sont gagnées et trois perdues. Comptez environ quatre minutes de plus par question avec Gemma 4 26B sur une carte de 16 Go.
+
 ### Le moteur de recherche : AxiorHub Legal Retrieval Engine (ALRE)
 
 - **Un meilleur modèle de recherche, BGE-M3** (1,2 Go), proposé aux nouvelles installations. Il retrouve bien mieux les pièces en langue étrangère.

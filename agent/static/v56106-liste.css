@@ -111,8 +111,8 @@
 #bx5625.bx56106 .bx5625-unseen{box-shadow:inset 3px 0 0 var(--ax-accent,#1f4e9c)}
 #bx5625.bx56106 .ax-row.on{background:var(--ax-soft,#eef3fb)}
 #bx5625.bx56106 .bx5625-rows>.ax-pad{padding:6px 8px;font-size:14px}
-#bx5625.bx56106 .bx5625-pages{grid-column:2;grid-row:3;margin:0;gap:4px 6px;font-size:14px;flex-wrap:wrap;min-width:0}
-#bx5625.bx56106 .bx5625-pages>span.ax-muted{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+#bx5625.bx56106 .bx5625-pages{grid-column:2;grid-row:3;margin:0;gap:6px;font-size:14px;flex-wrap:nowrap;min-width:0}
+#bx5625.bx56106 .bx5625-pages>span.ax-muted{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
 #bx5625.bx56106 .bx5628-bar select.bx5628-move{width:auto;max-width:12em;flex:none}
 #bx5625.bx56106 .bx5625-pages .ax-btn{min-height:28px;padding:2px 8px}
 /* lecteur : toute la hauteur disponible, défilement dans sa zone */

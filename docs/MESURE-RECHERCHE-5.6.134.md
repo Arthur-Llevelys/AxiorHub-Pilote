@@ -113,6 +113,24 @@ Mêmes 80 questions, `bge-m3`, relecture par `qwen3.5:9b`. Un seul changement pa
 - **Pour une question courte**, que l’IA ne relit pas, il pourrait servir : bon passage dans les 3 premiers 38 fois au lieu de 31 (9 gagnées, 2 perdues).
 - **Il n’est pas retenu ici** : Ollama ne sait pas le faire tourner. Il faudrait un second moteur, avec une carte graphique (deux secondes pour cent passages ; beaucoup plus sans elle).
 
+## Lire en entier les longues pièces (28 décembre 2026)
+
+Quand le bon passage manque, il est presque toujours au milieu d’une longue pièce déjà repérée, écrit avec d’autres mots que la question. AxiorHub ouvre donc jusqu’à
+trois longues pièces et l’IA les lit d’un bout à l’autre. Elle ne rend que des numéros de passages, jamais de texte.
+
+Mesure sur 60 questions neuves, posées une seule fois, dont 56 ont une réponse dans le dossier. Gemma 4 26B, carte de 16 Go.
+
+| Tous les passages attendus sont dans les… | Sans lecture entière | Avec | Gagnées | Perdues |
+|---|---:|---:|---:|---:|
+| 3 premiers | 42 | **48** | 9 | 3 |
+| 5 premiers | 42 | **52** | 10 | 0 |
+| 10 premiers | 42 | **52** | 10 | 0 |
+
+- **La règle écrite avant la mesure n’était pas remplie** : cinq questions gagnées au moins, deux perdues au plus, dans les trois premiers. Il y en a neuf gagnées et trois
+  perdues. L’avocat a décidé de garder la fonction en connaissance de cause : dans les trois questions perdues, un passage glisse au quatrième rang et aucun ne disparaît.
+- **Le prix : environ quatre minutes de plus par question.** Elle ne sert donc que pour les travaux complets et le mode « Haute fiabilité ».
+- Sur les quatre questions sans réponse dans le dossier, une a reçu trois passages inutiles.
+
 ## Sur l’ancien corpus (53 questions, déjà utilisées : elles ne prouvent plus rien)
 
 | | 5.6.133 | Relecture seule | Relecture et assemblage |
