@@ -31052,5 +31052,11 @@
 "découverte du vice": "virheen havaitseminen",
 "dénonciation de la saisie": "ulosmittauksen ilmoittaminen",
 "commandement": "maksukehotus",
-"notification du procès-verbal": "pöytäkirjan tiedoksianto"
+"notification du procès-verbal": "pöytäkirjan tiedoksianto",
+"Aucun article de loi n’est cité, alors que des textes ont été lus : à rattacher à chaque règle avant usage.": "Yhtään lainkohtaa ei mainita, vaikka tekstejä on luettu: liitä kuhunkin sääntöön ennen käyttöä.",
+"Règles énoncées sans leur article dans la discussion : %d. À compléter avant usage.": "Perusteluissa ilman lainkohtaa mainittuja sääntöjä: %d. Täydennettävä ennen käyttöä.",
+"Le dispositif ne demande rien au titre de l’article # du Code de procédure civile : à confirmer.": "Vaatimuksissa ei vaadita mitään siviiliprosessilain # artiklan nojalla: vahvistettava.",
+"Le dispositif demande l’article # du Code de procédure civile sans aucun montant : à compléter.": "Vaatimuksissa vedotaan siviiliprosessilain # artiklaan ilman rahamäärää: täydennettävä.",
+"Le dispositif ne demande pas les dépens : à confirmer.": "Vaatimuksissa ei vaadita oikeudenkäyntikuluja: vahvistettava.",
+"Sommes demandées dans la discussion et absentes du dispositif : %s.": "Perusteluissa vaaditut mutta vaatimuksista puuttuvat rahamäärät: %s."
 }

@@ -81,10 +81,17 @@ def _accent_re(alias):
 
 ALIAS_RE = '|'.join(_accent_re(a) for a in sorted(ALIASES, key=len, reverse=True))
 
-NUM = r'(?:[LRDA]\.?\s?)?\d{1,4}(?:[-.]\d{1,4}){0,4}(?:\s?(?:bis|ter|quater|quinquies|sexies|septies))?(?:\s?(?-i:[A-Z]{1,2})(?![\w’\'.]))?'      # « 293 B », « 1649 quater B »
+_BIS = r'(?:\s?(?:bis|ter|quater|quinquies|sexies|septies))?'
+_LETTRE = r'(?-i:[A-Z]{1,2})(?![\w’\'.])'
+# « 293 B », « 1649 quater B » ; après un numéro à tiret, « L. 442-1 II » désigne le paragraphe II, pas un article « 442-1 II »
+NUM = (r'(?:[LRDA]\.?\s?)?\d{1,4}(?:(?:[-.]\d{1,4}){1,4}' + _BIS + r'(?:\s?(?!(?-i:I{1,3}|IV|VI{0,3}|IX|X)\b)' + _LETTRE + r')?|' + _BIS + r'(?:\s?' + _LETTRE + r')?)')
+# subdivision d'un article (« , II », « , I, 1°, b », « , troisième alinéa »), lue seulement quand le texte auquel il appartient suit
+_ALINEA = r'(?:alin[ée]as?|al\.)\s*\d+(?:er|e|ème)?'
+_SOUS = r'(?:' + _ALINEA + r'|(?:premier|deuxi[èe]me|second|troisi[èe]me|quatri[èe]me|cinqui[èe]me|dernier)\s+alin[ée]a|(?-i:[IVX]{1,5})(?:\s?(?:bis|ter|quater))?\b|\d{1,2}\s?°|(?-i:[a-z])\)?(?![\w’\'.]))'
+_SUITE = r'(?=\s*,?\s*(?:du|de la|de l[\'’]|de)\s*(?:(?:m[eê]me|dit)\s+)?(?:code|loi|d[ée]cret|ordonnance|r[èe]glement|constitution|cpc|cpi|cgi|rgpd)\b)'
 ARTICLE = re.compile(
-    r'(?<![A-Za-z])(?:articles?|art\.)\s*(?P<list>' + NUM + r'(?:\s*(?:,|et|ainsi que|ou)\s*(?:(?:du|de)\s+)?' + NUM + r')*)'
-    r'(?P<tail>(?:\s*,?\s*(?:alin[ée]as?|al\.)\s*\d+(?:er|e|ème)?)?)'
+    r'(?<![A-Za-z])(?:articles?|art\.)\s*(?P<list>' + NUM + r'(?:\s*(?:,|et|ainsi que|ou)\s*(?:(?:du|de)\s+)?' + NUM + r'(?!\s?°))*)'
+    r'(?P<tail>(?:(?:(?:\s?,\s?|\s)(?:et\s)?' + _SOUS + r'){1,5}' + _SUITE + r')|(?:\s*,?\s*' + _ALINEA + r')?)'
     r'\s*,?\s*(?:(?:du|de la|de l[\'’]|des|de)\s*)?(?P<code>(?:' + ALIAS_RE + r'|m[eê]me code|dit code|code pr[ée]cit[ée]))?',
     re.I)
 NUMBER_ONLY = re.compile(NUM, re.I)

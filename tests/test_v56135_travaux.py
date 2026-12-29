@@ -408,5 +408,101 @@ class Reglage(unittest.TestCase):
             self.assertEqual(T.cherches(Bureau(), 'Fais une consultation', [trouve], 5000, None), [trouve])
 
 
+class OublisDansUnActe(unittest.TestCase):
+    """Ce qui manque à un acte et se voit sans IA (dossiers fictifs N03, N05, N11)."""
+    QUESTION = 'Rédige nos conclusions en défense'
+    DISCUSSION = 'CONCLUSIONS\n## Discussion\nEn droit : selon l’article 1103 du Code civil, les contrats légalement formés tiennent lieu de loi.\n' + 'Les faits sont établis par les pièces. ' * 20
+
+    def test_frais_et_depens_absents_du_dispositif(self):
+        fin = '\nPar ces motifs\nRejeter la demande de 1 800 euros au titre de l’article 700 du Code de procédure civile ;\nCondamner la société à payer 5 400 euros.'
+        o = T.oublis(self.QUESTION, self.DISCUSSION + fin, 3)
+        self.assertEqual(len(o), 2)
+        self.assertTrue('article 700' in o[0] and 'dépens' in o[1])
+
+    def test_montant_absent_puis_dispositif_complet(self):
+        fin = '\nPar ces motifs\nCondamner la société à payer une somme au titre de l’article 700 du Code de procédure civile ;\nLa condamner aux dépens.'
+        self.assertEqual(len(T.oublis(self.QUESTION, self.DISCUSSION + fin, 3)), 1)
+        for montant in ('2 500 euros', '[À COMPLÉTER : montant]'):
+            self.assertEqual(T.oublis(self.QUESTION, self.DISCUSSION + fin.replace('une somme', montant), 3), [])
+
+    def test_regle_sans_article(self):
+        nue = self.DISCUSSION.replace('selon l’article 1103 du Code civil, ', '')
+        fin = '\nPar ces motifs\nCondamner la société à payer 2 500 euros au titre de l’article 700 du Code de procédure civile, outre les dépens.'
+        self.assertEqual(len(T.oublis(self.QUESTION, nue + fin, 3)), 1)
+        self.assertEqual(T.oublis(self.QUESTION, nue + fin, 0), [])      # aucun texte lu : une autre alerte le dit déjà
+        self.assertIn('2', T.oublis(self.QUESTION, self.DISCUSSION + '\nEn droit : le juge fixe la somme.\nEn droit : les intérêts courent.' + fin, 3)[0])
+
+    def test_somme_perdue_entre_la_discussion_et_le_dispositif(self):
+        fin = '\nPar ces motifs\nCondamner la société à payer 5 400 euros et 2 500 euros au titre de l’article 700 du Code de procédure civile, outre les dépens.'
+        o = T.oublis(self.QUESTION, self.DISCUSSION + '\nEn conséquence : il y a lieu de condamner la société à payer 5 400 euros et 40,00 euros.' + fin, 3)
+        self.assertEqual(len(o), 1)
+        self.assertTrue('40,00 euros' in o[0] and '5 400' not in o[0])
+
+    def test_consoeur(self):
+        self.assertEqual(T.accorder_consoeur('Écris à ma consœur Me X', 'Mon Cher Confrère,'), 'Ma Chère Consœur,')
+        self.assertEqual(T.accorder_consoeur('Écris à mon confrère Me X', 'Mon Cher Confrère,'), 'Mon Cher Confrère,')
+
+    def test_hors_sujet_et_consignes(self):
+        self.assertEqual(T.oublis('Rédige un protocole transactionnel', self.DISCUSSION, 3), [])
+        self.assertEqual(T.oublis('Bonjour', self.DISCUSSION, 3), [])
+        a = preparer('Rédige l’assignation devant le tribunal de commerce en paiement', [])['avis']
+        self.assertTrue('son article et son texte' in a and 'garde son montant' in a)
+        self.assertNotIn('garde son montant', preparer('Prépare le protocole transactionnel', [])['avis'])
+
+
+class DateDeLecture(unittest.TestCase):
+    """Dossiers fictifs N11 et N12 : date de naissance prise pour celle du contrat, code de 2011 lu pour une rupture de 2026."""
+    def test_naissance_n_est_pas_un_contrat(self):
+        from agent.recherche134 import dates_utiles
+        for texte, attendu in (('Octave, né le 21 juin 1975, vendeur, contrat à durée indéterminée', None), ('Mme X, née le 3 mars 1980, contrat du 4 mai 2020', '2020-05-04'),
+                               ('Date de naissance : 2 mai 1970. Bail signé le 3 juin 2018', '2018-06-03'), ('contrat signé et daté du 5 mai 2019', '2019-05-05')):
+            with self.subTest(texte):
+                self.assertEqual(dates_utiles('', [{'id': 'P1', 'texte': texte}]).get('contrat', {}).get('debut'), attendu)
+
+    def test_seul_le_code_civil_est_lu_au_jour_du_contrat(self):
+        lus = {}
+
+        class Local(FauxLocal):
+            def article(self, q):
+                lus[q['num']] = q.get('date')
+                return super().article(q)
+        pieces = [{'id': 'P1', 'titre': 'Contrat', 'texte': 'Contrat signé le 4 mai 2021.'}]
+        refs = [('Code du travail', 'L1471-1'), ('Code civil', '1103'), ('Code de commerce', 'L442-1')]
+        with mock.patch('agent.recherche134._copie_locale', return_value=Local()):
+            out = T.lire(Bureau(), refs, 'Consultation', pieces, 60_000, 'contrat')
+        self.assertEqual([re.search(r'article (\S+)', d['reference'], re.I)[1] for d in out], ['L1471-1', '1103', 'L442-1'])      # l'ordre demandé est gardé
+        jour = dt.date.today().isoformat()
+        self.assertEqual((lus['1103'], lus['L1471-1'], lus['L442-1']), ('2021-05-04', jour, jour))
+
+
+class ReferencesEtArrondis(unittest.TestCase):
+    """Dossier fictif N11 : « L. 442-1, II du Code de commerce » non reconnu, et un produit juste « corrigé » à tort."""
+    def test_subdivision_puis_code(self):
+        from agent.references56108 import extraire
+        for texte, attendu in (('l’article L. 442-1, II du Code de commerce', ['art:Code de commerce:L442-1']), ('l’article L. 442-1 II du Code de commerce', ['art:Code de commerce:L442-1']),
+                               ('article L711-3, I, 1°, b du Code de la propriété intellectuelle', ['art:Code de la propriété intellectuelle:L711-3']),
+                               ('article 700, 1° du Code de procédure civile', ['art:Code de procédure civile:700']), ('l’article 472, troisième alinéa, du Code de procédure civile', ['art:Code de procédure civile:472']),
+                               ('article 56, 2° du code de procédure civile', ['art:Code de procédure civile:56']), ('articles 1103 et 1104 du Code civil', ['art:Code civil:1103', 'art:Code civil:1104']),
+                               ('article 293 B du CGI', ['art:Code général des impôts:293B']), ('l’article L. 442-1, II prévoit', ['art::L442-1'])):
+            with self.subTest(texte):
+                self.assertEqual([x['cle'] for x in extraire(texte)], attendu)
+
+    def test_enumeration_longue_lue_sans_ralentir(self):
+        import time
+        from agent.refs470 import ARTICLE
+        debut = time.monotonic()
+        for texte in ('article 1, 2, 3, 4, 5, 6, 7, 8 ' + 'I, II, III, IV, V, a, b, c, d, e, f, ' * 40, 'article L. 442-1, ' + '1° 2° 3° ' * 400, 'article L. 442-1' + ' ' * 5000):
+            list(ARTICLE.finditer(texte))
+        self.assertLess(time.monotonic() - debut, 5)
+
+    def test_produit_d_un_arrondi(self):
+        from agent.calculs133 import egalites_fausses, refaire
+        for juste in ('10 × 14 408,33 = 144 083,33 euros', '3,1667 × 2 900 = 9 183,33 euros', '455 000 / 12 = 37 916,67 euros'):
+            with self.subTest(juste):
+                self.assertEqual((refaire(juste), egalites_fausses(juste)), ((juste, []), []))
+        self.assertEqual(refaire('10 × 14 408,33 = 145 083,33 euros')[1], [('145 083,33', '144 083,30')])
+        self.assertEqual(refaire('8 500 + 1 200 = 9 800 euros')[1], [('9 800', '9 700')])
+
+
 if __name__ == '__main__':
     unittest.main()

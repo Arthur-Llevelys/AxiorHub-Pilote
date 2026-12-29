@@ -165,8 +165,21 @@ def lire(desk, refs, question, pieces, place, quand='jour'):
     if local is None:
         return []
     jour = dt.date.today().isoformat()
-    formulaire = {'questions': [], 'textes': [{'code': c, 'article': n, 'date': 'contrat'} for c, n in refs], 'decisions': [], 'juridictions': [], 'these': '', 'these_contraire': ''}
-    r = conduire(formulaire, dates_utiles(question, pieces) if quand == 'contrat' else {}, (jour, 'aujourdhui'), [], lambda t, reference=False: t, Budget(), local, tours=1)
+    dates = dates_utiles(question, pieces) if quand == 'contrat' else {}
+    # le contrat garde la loi civile du jour où il a été signé ; les autres codes (travail, commerce, procédure) sont lus dans leur version actuelle :
+    # une relation ouverte en 2011 ou un contrat de travail de 1990 n'appelle pas le code de l'époque
+    anciens = [x for x in refs if 'contrat' in dates and fold(x[0]) == 'code civil']
+    trouvees = []
+    for groupe, quand_lire in ((anciens, dates), ([x for x in refs if x not in anciens], {})):
+        if groupe:
+            formulaire = {'questions': [], 'textes': [{'code': c, 'article': n, 'date': 'contrat'} for c, n in groupe], 'decisions': [], 'juridictions': [], 'these': '', 'these_contraire': ''}
+            trouvees += conduire(formulaire, quand_lire, (jour, 'aujourdhui'), [], lambda t, reference=False: t, Budget(), local, tours=1)['sources']
+    rangs = {fold(n): i for i, (_, n) in reversed(list(enumerate(refs)))}
+
+    def rang(source):
+        m = re.search(r'article (\S+)', source['reference'], re.I)
+        return rangs.get(fold(m[1]), len(refs)) if m else len(refs)
+    r = {'sources': sorted(trouvees, key=rang)}
     out, reste = [], place
     demandes = {fold(n) for _, n in refs}
     for s in r['sources']:
@@ -341,6 +354,54 @@ def points(f, contexte, lus):
     return out
 
 
+def accorder_consoeur(question, texte):
+    """« Écris à ma consœur » : l'appel et la formule de la trame, au masculin, sont accordés ; rien d'autre n'est touché."""
+    if not re.search(r'\bcons(?:œ|oe)ur\b', str(question or ''), re.I) or re.search(r'\bconfr[èe]re\b', str(question or ''), re.I):
+        return texte
+    return re.sub(r'\b(M)on ([Cc])her ([Cc])onfr[èe]re\b', lambda m: 'Ma %shère %sonsœur' % (m[2], m[3]), str(texte or ''))
+
+
+MOTIVES = frozenset(('assignation', 'conclusions', 'mise_en_demeure', 'consultation', 'relecture_contrat', 'delais'))      # une règle y est toujours rattachée à son article
+DISPOSITIF = frozenset(('assignation', 'conclusions'))
+_ARTICLE_CITE = re.compile(r'\b(?:articles?|art\.)\s+(?:[LRDA]\.?\s*)?\d', re.I)
+_SOMME_DEMANDEE = re.compile(r'\d[\d \u00a0\u202f.]*(?:,\d{1,2})?\s*(?:€|euros?)', re.I)
+
+
+def oublis(question, texte, nombre_lus, tr=lambda x: x):
+    """[ligne pour l'avocat] : ce qui manque à un acte et se voit sans aucune IA : règle sans article, frais ou dépens absents du dispositif, somme demandée dans la discussion et perdue au dispositif.
+    Mesuré le 2026-12-29 : l'article manquait dans six dossiers fictifs sur vingt, une demande d'argent dans trois."""
+    f, texte = reconnaitre(question), str(texte or '')
+    if not f or f['id'] not in MOTIVES or len(texte) < 600:
+        return []
+    out, corps = [], re.split(r'par ces motifs', texte, flags=re.I)
+    discussion, fin = corps[0], corps[-1] if len(corps) > 1 else ''
+    if nombre_lus:
+        nus = [x for x in re.findall(r'(?im)^[ \t>*_-]*en droit\b.*$', discussion) if not _ARTICLE_CITE.search(x) and '[À COMPLÉTER' not in x]
+        if not _ARTICLE_CITE.search(discussion):
+            out.append(tr('Aucun article de loi n’est cité, alors que des textes ont été lus : à rattacher à chaque règle avant usage.'))
+        elif nus:
+            out.append(tr('Règles énoncées sans leur article dans la discussion : %d. À compléter avant usage.') % len(nus))
+    if f['id'] not in DISPOSITIF or not fin:
+        return out
+    plat = _plat(fin)
+    if not re.search(r'administrati|penal|correctionnel|prevenu', _plat(question + ' ' + texte[:1500])):
+        frais = [x for x in re.split(r'\n|;', fin) if re.search(r'article\s+700|irr[ée]p[ée]tibles', x, re.I) and not re.search(r'd[ée]bout|rejet|infirm|r[ée]form', x, re.I)]
+        if not frais:
+            out.append(tr('Le dispositif ne demande rien au titre de l’article 700 du Code de procédure civile : à confirmer.'))
+        elif not any(_SOMME_DEMANDEE.search(x) or '[À COMPLÉTER' in x for x in frais):
+            out.append(tr('Le dispositif demande l’article 700 du Code de procédure civile sans aucun montant : à compléter.'))
+        if 'depens' not in plat:
+            out.append(tr('Le dispositif ne demande pas les dépens : à confirmer.'))
+    chiffres = {re.sub(r'\D', '', x.split(',')[0]) for x in _SOMME_DEMANDEE.findall(fin)}
+    perdues = []
+    for phrase in re.split(r'(?<=[.;!?])\s+|\n', discussion):
+        if re.search(r'il y a lieu de condamner|(?:sera|seront|doit [êe]tre) condamn|sollicite la condamnation|demande la condamnation', phrase, re.I):
+            perdues += [x.strip() for x in _SOMME_DEMANDEE.findall(phrase) if re.sub(r'\D', '', x.split(',')[0]) not in chiffres and x.strip() not in perdues]
+    if perdues:
+        out.append(tr('Sommes demandées dans la discussion et absentes du dispositif : %s.') % ' ; '.join(perdues[:4]))
+    return out
+
+
 def avis(f, attendus, propres='', modele=''):
     """Texte ajouté à la demande de rédaction."""
     lignes = ['\n\nMÉTHODE DU CABINET POUR CE TRAVAIL (%s)' % f['titre']] + ([] if modele else ['Plan :'] + ['%d. %s' % (i, x) for i, x in enumerate(f['plan'], 1)])
@@ -352,6 +413,11 @@ def avis(f, attendus, propres='', modele=''):
                       % ' ; '.join(x['nom'] for x in f['informations']))
     if f['id'] in ACTES:
         lignes.append('C’est un écrit fini : donne les résultats, pas la méthode. Ni « fait de départ », ni « durée », ni vérification d’un délai déjà respecté, ni numéro interne (« Pièce D4 », « P2 »), ni article qui ne s’applique pas : ces notes sont pour l’avocat. Lieu et date de l’écrit, date d’une lettre reçue qui n’en porte pas, date limite que ni les pièces ni un texte ne fixent : écris [À COMPLÉTER : …], jamais une date choisie par toi.')
+    if f['id'] in MOTIVES:
+        lignes.append('Chaque règle de droit énoncée nomme, dans la même phrase, son article et son texte, pris parmi les textes lus : « selon l’article 1103 du Code civil, … ». Une règle sans article lu n’est pas écrite.')
+    if f['id'] in DISPOSITIF:
+        lignes.append('Chaque somme que le client demande ou que les pièces annoncent (principal, pénalités, indemnités, dommages et intérêts, article 700 du Code de procédure civile) garde son montant, dans la discussion puis au '
+                      'dispositif ; un montant que rien ne donne reste [À COMPLÉTER : montant]. Le dispositif demande aussi les dépens. Aucune prétention soutenue n’y manque.')
     if modele:
         lignes += ['TRAME À SUIVRE. Garde son ordre et ses formules, accordées aux personnes. Remplace chaque champ entre crochets par ce que disent la demande et les pièces ; ce qu’elles ne disent pas reste [À COMPLÉTER : …], '
                    'sans rien inventer. Retire les rubriques, variantes et lignes de tableau sans objet, et toute indication qui s’adresse au rédacteur. Ajoute ce que le dossier exige et que la trame n’a pas prévu.',

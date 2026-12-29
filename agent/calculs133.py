@@ -209,13 +209,26 @@ def _egale(m):
     return v * 100 if v is not None and re.match(r'\s*%', m.string[m.end():]) else v
 
 
+def _permis(operation, v):
+    """Écart admis : « 10 × 14 408,33 = 144 083,33 » est juste quand 14 408,33 est lui-même un arrondi. Produits et quotients seulement."""
+    if v is None or re.search(r'(?<=[\d) €%])\s*[-+−–]\s*(?=[\d(])', str(operation or '')):
+        return Fraction(1, 100)
+    ecart = Fraction(1, 100)
+    for m in re.finditer(_NOMBRE, str(operation)):
+        decimales = re.search(r'[,.](\d{2,4})$', m[0])
+        n = _nombre(m[0]) if decimales else 0
+        if n:
+            ecart += abs(v / n) * Fraction(1, 2 * 10 ** len(decimales[1]))
+    return ecart
+
+
 def egalites_fausses(texte):
     """[(ce qui est écrit, résultat juste)] pour les égalités écrites en toutes lettres dans un projet."""
     out = []
     t = re.sub(r'\*\*|__', '', str(texte or ''))
     for m in _EGAL.finditer(t):
         v = _egale(m)
-        if v is not None and abs(v - _nombre(m[2])) > Fraction(1, 100):
+        if v is not None and abs(v - _nombre(m[2])) > _permis(m[1], v):
             out.append((' '.join(m[0].split()), montant(v)))
     for m in _DETAIL.finditer(t):      # « 16 h (6 + 2 + 5 + 1) » : le total peut venir d'une pièce ; il est signalé, pas changé
         v = valeur(re.sub(r'(?i)(?<=\d)\s*%s(?![a-zà-ÿ])' % _UNITE_DITE, '', m[2]))
@@ -281,9 +294,11 @@ def refaire(texte, reference=''):
     texte = str(texte or '')
     connus = {_nombre(n) for n in re.findall(_NOMBRE, reference)}
     nu = re.sub(r'\*\*|__', '', texte)
-    fautes = [(m[1], valeur(re.sub(r'(?i)(?<=\d)\s*%s(?![a-zà-ÿ])' % _UNITE_DITE, '', m[2]))) for m in _DETAIL.finditer(nu)] + [(m[2], _egale(m)) for m in _EGAL.finditer(nu)]
+    fautes = [(m[1], valeur(re.sub(r'(?i)(?<=\d)\s*%s(?![a-zà-ÿ])' % _UNITE_DITE, '', m[2]))) for m in _DETAIL.finditer(nu)] + [
+        (m[2], v) for m in _EGAL.finditer(nu) for v in (_egale(m),) if v is not None and abs(v - _nombre(m[2])) > _permis(m[1], v)]
     fautes = [(dit, v) for dit, v in fautes if v is not None and v > 0] + [(dit, _nombre(juste)) for dit, juste in totaux_faux(texte)]
-    bons = {_nombre(dit) for dit, v in fautes if abs(v - _nombre(dit)) <= Fraction(1, 100)}
+    bons = {_nombre(m[2]) for m in _EGAL.finditer(nu) for v in (_egale(m),) if v is not None and abs(v - _nombre(m[2])) <= _permis(m[1], v)}
+    bons |= {_nombre(dit) for dit, v in fautes if abs(v - _nombre(dit)) <= Fraction(1, 100)}
     faits = []
     for dit, v in fautes:
         n = _nombre(dit)

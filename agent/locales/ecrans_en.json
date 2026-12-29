@@ -31052,5 +31052,11 @@
 "découverte du vice": "discovery of the defect",
 "dénonciation de la saisie": "notice of the attachment",
 "commandement": "formal demand",
-"notification du procès-verbal": "notification of the minutes"
+"notification du procès-verbal": "notification of the minutes",
+"Aucun article de loi n’est cité, alors que des textes ont été lus : à rattacher à chaque règle avant usage.": "No statutory provision is cited although texts were read: attach one to each rule before use.",
+"Règles énoncées sans leur article dans la discussion : %d. À compléter avant usage.": "Rules stated without their article in the argument: %d. To be completed before use.",
+"Le dispositif ne demande rien au titre de l’article # du Code de procédure civile : à confirmer.": "The prayer for relief claims nothing under Article # of the Code of Civil Procedure: to be confirmed.",
+"Le dispositif demande l’article # du Code de procédure civile sans aucun montant : à compléter.": "The prayer for relief claims Article # of the Code of Civil Procedure without any amount: to be completed.",
+"Le dispositif ne demande pas les dépens : à confirmer.": "The prayer for relief does not claim costs: to be confirmed.",
+"Sommes demandées dans la discussion et absentes du dispositif : %s.": "Amounts claimed in the argument but missing from the prayer for relief: %s."
 }

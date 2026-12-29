@@ -967,7 +967,8 @@ def finir(desk, modele, result, question, sources, textes, controle, calculs=(),
     from .common import Stop
     from .i18n5631 import role
     from .navigation133 import tr
-    texte, complet = str(result.get('answer') or ''), bool(controle)
+    from .travaux135 import accorder_consoeur, oublis
+    texte, complet = accorder_consoeur(question, str(result.get('answer') or '')), bool(controle)
     textes = list(controle.get('textes') or ()) + list(textes)
     verdicts, constats = list(controle.get('verdicts') or ()), list(controle.get('constats') or ())
     pieces = list(controle.get('pieces') or ()) or [{'titre': str(s.get('path') or s.get('subject') or s.get('title') or ''), 'texte': str(s.get('excerpt') or '')} for s in sources if s.get('kind') not in SORTES_DROIT]
@@ -1013,7 +1014,8 @@ def finir(desk, modele, result, question, sources, textes, controle, calculs=(),
     feries = [x for x in (repos(v['texte'], [p['texte'] for p in pieces]) if not voix else []) if not any('« %s »' % x[3:].split(' est un ')[0] in y for y in suite)]      # le contrôle du travail complet l'a déjà dit
     from . import echeances135
     dues = echeances135.lignes(echeances135.calculer(question, pieces[:-1], textes, _aujourdhui()), tr) if not voix else []      # l'intimé qui veut relire « fin janvier » : l'échéance passe avant tout le reste
-    result['limits'] = dues + lignes + feries + suite
+    manque_acte = oublis(question, v['texte'], len(preuves(textes)), tr) if not voix else []
+    result['limits'] = dues + manque_acte + lignes + feries + suite
     tete = montre[:len(montre) - len(v['texte'])].strip() if v['retires'] and not v['vide'] else (montre if v['retires'] else '')
     result['verrou135'] = {'etat': v['etat'], 'destination': v['destination'], 'word': v['word'], 'tete': tete, 'empreinte': empreinte(result['answer'])}
     _noter(desk, 'verrou135', {'etat': v['etat'], 'retires': len(v['retires']), 'signales': len(v['signales']), 'confidences': len(v['confidences'])})

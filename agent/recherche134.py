@@ -92,6 +92,9 @@ def _intervalle(m):
     return m.group('y') + '-01-01', m.group('y') + '-12-31'
 
 
+_NAISSANCE = re.compile(r"\b(?:n[ée]{1,2}e?s?|naissance|n[ée]\(e\))\s*(?::|le|en|,)?\s*(?:le\s+)?$", re.I)
+
+
 def dates_utiles(question, pieces):
     """``{'contrat': {...}, 'faits': {...}, 'procedure': {...}}`` : pour chaque évènement, la première date écrite près de lui (date complète
     préférée à une date incomplète). ``{'debut','fin','precise','source','extrait'}``. Rien n'est déduit : sans date écrite, pas d'entrée."""
@@ -105,6 +108,8 @@ def dates_utiles(question, pieces):
             avant = re.split(r'[.;\n]\s', texte[max(0, m.start() - 110):m.start()])[-1]
             if _TEXTE_CITE.search(avant):
                 continue                                     # date d'une loi ou d'une décision citée, pas un évènement du dossier
+            if _NAISSANCE.search(avant):
+                continue                                     # « né le 21 juin 1975, vendeur, contrat à durée indéterminée » : l'âge du client n'est pas la date du contrat
             apres = re.split(r'[.;\n]', texte[m.end():m.end() + 50])[0]
             choix = max(((x.start(), nom) for nom, rx in _EVENEMENTS for x in rx.finditer(avant)), default=None)
             if choix is None:

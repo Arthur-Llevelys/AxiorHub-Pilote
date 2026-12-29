@@ -31052,5 +31052,11 @@
 "découverte du vice": "descubrimiento del vicio",
 "dénonciation de la saisie": "notificación del embargo",
 "commandement": "requerimiento",
-"notification du procès-verbal": "notificación del acta"
+"notification du procès-verbal": "notificación del acta",
+"Aucun article de loi n’est cité, alors que des textes ont été lus : à rattacher à chaque règle avant usage.": "No se cita ningún artículo de ley, aunque se han leído textos: vincúlelo a cada regla antes de usarlo.",
+"Règles énoncées sans leur article dans la discussion : %d. À compléter avant usage.": "Reglas enunciadas sin su artículo en la argumentación: %d. A completar antes de usar.",
+"Le dispositif ne demande rien au titre de l’article # du Code de procédure civile : à confirmer.": "El petitum no solicita nada en virtud del artículo # del Código de Procedimiento Civil: por confirmar.",
+"Le dispositif demande l’article # du Code de procédure civile sans aucun montant : à compléter.": "El petitum solicita el artículo # del Código de Procedimiento Civil sin importe alguno: por completar.",
+"Le dispositif ne demande pas les dépens : à confirmer.": "El petitum no solicita las costas: por confirmar.",
+"Sommes demandées dans la discussion et absentes du dispositif : %s.": "Importes solicitados en la argumentación y ausentes del petitum: %s."
 }
