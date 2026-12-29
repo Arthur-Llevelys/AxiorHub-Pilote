@@ -673,6 +673,10 @@ def explain(code, detail=None):
         from .comptes56129 import MESSAGES as _m129
         if code in _m129:
             return _m129[code] + ref
+    if code.startswith('fils134_'):   # 5.6.134 : discussions rangées dans PostgreSQL
+        from .fils134 import MESSAGES as _m134
+        if code in _m134:
+            return _m134[code] + ref
     if code.startswith('controle_envoi_'):   # 5.6.122 (HV7) : « Vérifier avant remise » (prestataires, signatures, espace client)
         from .controle_envoi56122 import MESSAGES as _m122hv7
         if code in _m122hv7:

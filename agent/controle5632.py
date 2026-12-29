@@ -100,9 +100,18 @@ class Checker:
 
     def __init__(self, desk, call=None):
         from . import extensions364 as ext, mcp5614, sources5632
-        self.items = [i for i in sources5632.enabled_items(desk) if i.get('preferred_tools')]
+        from .lecture134 import Lecteur, forme_directe, lisible
+        actives = sources5632.enabled_items(desk)
+        # 5.6.134 (J134-08) : une source au format JusticeLibre d'abord (elle retrouve aussi les citations) ; sinon une source que
+        # l'adaptateur sait lire en entier. Ses réponses sont alors ramenées à la même forme.
+        self.items = [i for i in actives if forme_directe(i)] or [i for i in actives if lisible(i.get('provider'))]
         self.item = self.items[0] if self.items else None
         self.session = None
+        self.lecteur = None
+        if self.item and not forme_directe(self.item):
+            self.lecteur = Lecteur(self.item, call or ext._mcp_call).ouvrir()
+            self.tools = self.lecteur.outils
+            return
         self.tools = []
         self._call = call
         if self.item:
@@ -112,6 +121,8 @@ class Checker:
 
     def available(self, capability):
         from .sources5632 import tool_for
+        if self.lecteur is not None and (capability not in ('law', 'text') or not self.lecteur.peut('article' if capability == 'law' else 'decision')):
+            return False
         return bool(self.item and tool_for(self.item, capability, self.tools))
 
     def run(self, capability, args):
@@ -120,7 +131,31 @@ class Checker:
         tool = tool_for(self.item, capability, self.tools)
         if not tool:
             raise Stop('capacite_source_indisponible')
+        if self.lecteur is not None:
+            return self._adapter(capability, args)
         return _json(mcp5614.text_from(self.session.call_tool(tool['name'], args)))
+
+    def _adapter(self, capability, args):
+        """Lecture par l'adaptateur, rendue dans la forme attendue par ``check_ref`` ; une panne reste une panne, jamais « introuvable »."""
+        from .lecture134 import PANNES, Absent
+        try:
+            lu = (self.lecteur.article(args['code'], args['num'], str(args.get('date') or '')) if capability == 'law'
+                  else self.lecteur.decision(args.get('id') or args.get('numero')))
+        except Absent as ex:
+            if str(ex) in PANNES:
+                raise
+            return {'error': str(ex)}
+        # Le numéro a été contrôlé par le lecteur : celui qui est rendu est celui demandé.
+        return {'texte': lu['texte'], 'legiarti': lu['identifiant'], 'id': lu['identifiant'], 'source_url': lu['url'], 'titre': lu['titre'], 'date': lu['date'],
+                'date_debut': lu['version_debut'], 'date_fin': lu['version_fin'], 'version_sure': lu['version_sure'],
+                'numero': args.get('numero') or args.get('id') or '', 'ecli': args.get('id') or ''}
+
+
+def _porte(ref, got):
+    """5.6.134 (J134-08) : la décision rendue est bien celle demandée (une « autre décision » proposée n'est jamais prise)."""
+    from .lecture134 import porte_numero
+    return isinstance(got, dict) and not got.get('error') and got.get('identifiee') is not False and got.get('autre_decision') is not True and any(
+        porte_numero(ref['num'], got.get(c)) for c in ('numero', 'numero_cite', 'ecli'))
 
 
 def _similar(a, b):
@@ -142,7 +177,7 @@ def check_ref(checker, ref, date_utile=''):
                   'version_from': now.get('date_debut', ''), 'excerpt': str(now.get('texte', ''))[:600], 'text_sha256': digest(now.get('texte', ''))}
             if date_utile:
                 then = checker.run('law', {'code': ref['code'], 'num': ref['num'], 'date': date_utile})
-                if then.get('error') or not then.get('texte'):
+                if then.get('error') or not then.get('texte') or then.get('version_sure') is False:   # 5.6.134 : source sans date de version
                     return _set(ref, 'a_verifier', 'article_absent_a_la_date_utile', ev)
                 ev['date_utile'] = date_utile
                 ev['version_at_date_from'] = then.get('date_debut', '')
@@ -164,12 +199,25 @@ def check_ref(checker, ref, date_utile=''):
                 return _set(ref, 'piste', 'recherche_decision_indisponible')
             if ref['kind'] == 'conseil_etat' and checker.available('text'):
                 got = checker.run('text', {'numero': ref['num'], 'court': 'CE'})
-                if got.get('error') or not (got.get('texte') or got.get('text') or got.get('id')):
+                if got.get('error') or not (got.get('texte') or got.get('text') or got.get('full_text') or got.get('id')):
                     return _set(ref, 'a_verifier', 'decision_non_trouvee_par_numero', {'provider': provider})
                 return _set(ref, 'controlee', '', {'provider': provider, 'official_id': got.get('id', ''), 'url': got.get('source_url', got.get('url', '')),
-                                                    'excerpt': str(got.get('texte') or got.get('text') or '')[:400]})
+                                                    'excerpt': str(got.get('texte') or got.get('text') or got.get('full_text') or '')[:400]})
+            # 5.6.134 (J134-08) : par la référence d'abord (lecture, puis identification) ; la recherche par mots n'est qu'un dernier recours,
+            # un numéro mal découpé par le moteur faisait dire « non trouvée » d'une décision qui existe.
+            if checker.available('text'):
+                got = checker.run('text', {'id': ref['num']} if ref['kind'] == 'ecli' else {'numero': ref['num'], 'court': 'CASS'})
+                corps = str(got.get('full_text') or got.get('texte') or got.get('text') or '') if isinstance(got, dict) else ''
+                if corps and _porte(ref, got):
+                    return _set(ref, 'controlee', '', {'provider': provider, 'official_id': got.get('id', ''), 'ecli': got.get('ecli', ''), 'title': got.get('titre', ''),
+                                                        'date': got.get('date', ''), 'url': got.get('source_url') or got.get('url', ''), 'excerpt': corps[:400], 'text_sha256': digest(corps)})
+            if checker.available('resolve'):
+                got = checker.run('resolve', {'reference': ref['num']})
+                if _porte(ref, got) and got.get('id'):
+                    return _set(ref, 'identifiee', '', {'provider': provider, 'official_id': got['id'], 'ecli': got.get('ecli', ''), 'title': got.get('titre', ''),
+                                                         'date': got.get('date', ''), 'url': got.get('source_url') or got.get('url', '')})
             if not checker.available('case_search'):
-                return _set(ref, 'piste', 'recherche_decision_indisponible')
+                return _set(ref, 'a_verifier', 'decision_non_trouvee', {'provider': provider})
             got = checker.run('case_search', {'query': ref['num'], 'court': 'CASS' if ref['kind'] == 'cassation' else 'JUDICIAIRE'})
             rows = got.get('results', got.get('decisions', [])) if isinstance(got, dict) else got
             wanted = ref['num'].replace('.', '').replace('-', '')
@@ -184,7 +232,8 @@ def check_ref(checker, ref, date_utile=''):
             if not checker.available('citation'):
                 return _set(ref, 'piste', 'controle_citation_indisponible')
             got = checker.run('citation', {'text': ref['quote'][:3000]})
-            origins = got.get('textes_d_origine') or got.get('decisions_d_origine') or []
+            repris = got.get('repris_dans') if isinstance(got.get('repris_dans'), dict) else {}   # 5.6.134 : formes réelles de « check_citations »
+            origins = got.get('textes_d_origine') or got.get('decisions_d_origine') or got.get('decisions') or repris.get('exemples') or []
             best = max((o for o in origins if isinstance(o, dict)), key=lambda o: o.get('correspondance', 0), default=None)
             if not best:
                 return _set(ref, 'a_verifier', 'citation_sans_source', {'provider': provider})

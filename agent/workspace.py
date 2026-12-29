@@ -205,6 +205,17 @@ def history(desk,scope):
     return desk.db.execute('SELECT * FROM conversations WHERE scope=? ORDER BY id DESC LIMIT 20',(scope,)).fetchall()
 
 
+def _source_secondaire(payload):
+    """Rang de la source à retirer quand le contexte déborde. 5.6.134 : après les sources secondaires, les textes de courriels lus en dernier ;
+    la liste des courriels reste entière le plus longtemps possible. Pièces jointes et courriel ouvert : jamais."""
+    src=payload['sources'];rangs=range(len(src)-1,-1,-1)
+    for retirable in (lambda s:s.get('kind') not in ('piece_jointe_locale','courriel','liste_courriels'),
+                      lambda s:str(s.get('id') or '').startswith('courriel-'),lambda s:s.get('kind')=='liste_courriels'):
+        rang=next((i for i in rangs if retirable(src[i])),None)
+        if rang is not None:return rang
+    return None
+
+
 def fit_chat_context(payload,limit):
     """Keep the question and essential evidence, then prefer recent conversation turns."""
     from .context import payload_size
@@ -212,8 +223,7 @@ def fit_chat_context(payload,limit):
     while payload_size(payload)>limit and payload['historique_non_probant']:
         payload['historique_non_probant'].pop(0);omitted_turns+=1
     while payload_size(payload)>limit:
-        optional=next((i for i in range(len(payload['sources'])-1,-1,-1)
-            if payload['sources'][i].get('kind') not in ('piece_jointe_locale','courriel')),None)
+        optional=_source_secondaire(payload)
         if optional is None:break
         payload['sources'].pop(optional);omitted_sources+=1
     if omitted_turns or omitted_sources:
@@ -221,8 +231,7 @@ def fit_chat_context(payload,limit):
             +str(omitted_sources)+' source(s) secondaire(s) omis. Indiquer les informations manquantes '
              'si la question exige ces éléments ; ne pas supposer qu’ils sont absents du dossier.')
         while payload_size(payload)>limit:
-            optional=next((i for i in range(len(payload['sources'])-1,-1,-1)
-                if payload['sources'][i].get('kind') not in ('piece_jointe_locale','courriel')),None)
+            optional=_source_secondaire(payload)
             if optional is None:break
             payload['sources'].pop(optional)
     if payload_size(payload)>limit:
@@ -309,6 +318,13 @@ def chat(desk,args,dav,model,box=None,return_result=False):
     cabinet_sources,cabinet_access,cabinet_only=acces5683.gather(desk,question,matter['id'] if matter else '',hidden,prev,voice,box,owner)   # 5.6.96 (M04) : auteur transmis
     sources.extend(cabinet_sources)
     if not cabinet_access.get('courriels') and not cabinet_access.get('agenda'):cabinet_only=False
+    tri134=bool((cabinet_access.get('courriels') or {}).get('tri'))   # 5.6.134 : « lesquels sont urgents ? »
+    if tri134 and return_result and not report and not attachment_ids and cabinet_access['courriels'].get('statut') in ('refuse','indisponible','vide_verifie'):
+        result=acces5683.liste_answer(cabinet_sources,cabinet_access['courriels'],voice)   # rien à trier : le motif exact, sans IA
+        _cur113=desk.db.execute('INSERT INTO conversations VALUES(NULL,?,?,?,?,?)',(scope,question,json.dumps(result),json.dumps(cabinet_sources),now()))
+        _lier_memoire113(desk,_cur113.lastrowid,args)
+        desk.db.commit()
+        return result
     if rapide:
         budget=int(rapide5680.context_limit(desk.c,args.get('purpose'),limit)*0.6)
         picked,report_pick,attachment_ids,unread=rapide5680.attachment_sources(desk,attachment_ids,question,args.get('matter',''),args.get('key',''),budget,voice)
@@ -375,8 +391,11 @@ def chat(desk,args,dav,model,box=None,return_result=False):
             sources+=assistant_sources(desk,matter['id'],4)
             index=DocumentIndex(desk.c['state_dir'],desk.c.get('rag'),desk.c.get('ollama'))
             from .recherche5695 import classeur   # 5.6.95 (R01) : service commun (droits, pièces écartées par l'avocat)
-            index.classer5695=classeur(desk,modele=None if voice else model)   # 5.6.132 : question reformulée par l'IA locale, jamais à la voix
-            fast=index.fast_sources(matter,[question],{**desk.c['documents'],'max_documents_per_mail':12 if args.get('travail133') else 3,'recent5683':acces5683.wants_recent(question)}) if rapide else None   # 5.6.133 : travail complet : plus de pièces
+            from .reglages134 import plan as _plan134   # 5.6.134 (lot ALRE) : mode de recherche réglé ; « Automatique » : relecture par l'IA locale pour un travail complet seulement
+            index.classer5695=classeur(desk,modele=None if voice else model,relire=False if voice else _plan134(desk,model,bool(args.get('travail133'))))   # 5.6.132 : question reformulée par l'IA locale, jamais à la voix
+            from .recherche5695 import dossiers_masques as _masques134,pieces_ecartees as _ecartees134
+            _tout134={'max_documents_per_mail':30,'toutes134':matter['id'] not in _masques134(desk),'ecartees134':_ecartees134(desk,matter['id'])} if args.get('travail133') else {'max_documents_per_mail':3}   # 5.6.134 : travail complet : toutes les pièces, les plus utiles d'abord
+            fast=index.fast_sources(matter,[question],{**desk.c['documents'],**_tout134,'recent5683':acces5683.wants_recent(question)}) if rapide else None   # 5.6.133 : travail complet : plus de pièces
             docs,coverage=fast if fast is not None else index.sources(dav,matter,[question],{**desk.c['documents'],'max_documents_per_mail':3})
             sources+=docs
         else:
@@ -390,7 +409,8 @@ def chat(desk,args,dav,model,box=None,return_result=False):
         added=0
         for current in named:
             from .recherche5695 import classeur   # 5.6.95 (R01)
-            index.classer5695=classeur(desk,modele=None if voice else model)
+            from .reglages134 import plan as _plan134
+            index.classer5695=classeur(desk,modele=None if voice else model,relire=False if voice else _plan134(desk,model))
             fast=index.fast_sources(current,[question],{**desk.c['documents'],'max_documents_per_mail':4,'recent5683':acces5683.wants_recent(question)})
             if fast:
                 sources+=[{**s,'matter':current['id']} for s in fast[0]];coverage=fast[1];added+=len(fast[0])
@@ -435,6 +455,7 @@ def chat(desk,args,dav,model,box=None,return_result=False):
             sources+=agent_research(desk,getattr(desk,'mission_owner567','cabinet'),_role52(),question,matter['id'] if matter else '',model)
         except Exception:   # noqa: BLE001 — la réponse se fait sans outil externe
             pass
+    sources+=args.get('sources134') or []   # 5.6.134 (lot MCP) : résultat du connecteur demandé par la personne (donnée citée sous son nom)
     turns=[] if general else list(reversed(history(desk,scope)[:4]))   # 5.6.96 (R01) : mode Général
     from .relevance370 import correction_guidance
     from .learning392 import learning_context
@@ -453,6 +474,9 @@ def chat(desk,args,dav,model,box=None,return_result=False):
                    'Aucune opération exécutée par la conversation. La recherche générale peut '
                    'parcourir plusieurs dossiers ; une action de rédaction doit ensuite être '
                    'rattachée à un courriel et à un dossier précis.')}
+    if tri134:
+        from .tri_courriels134 import consigne as _consigne_tri134
+        payload['consigne_tri']=_consigne_tri134()
     payload.update(ancrage131.regle_droit(legal,officielles131))   # 5.6.131 : sans source trouvée, consigne de ne citer aucune référence
     if entrainee131:payload['regle_faits']=ancrage131.REGLE_FAITS
     payload.update(societe5688.pour_modele(controle))
@@ -478,9 +502,15 @@ def chat(desk,args,dav,model,box=None,return_result=False):
         complet133=None
         if entieres133:   # 5.6.133 (lot HV) : analyse, rédaction et contrôle sur les pièces entières
             from .approfondi133 import rediger as _rediger133
-            complet133=_rediger133(desk,model,question,entieres133,index if open_documents else None,matter)
+            if args.get('equipe134'):   # 5.6.134 (lot EQ) : chaque agent de l'équipe, dans l'ordre
+                from .equipe134 import rediger as _equipe134
+                complet133=_equipe134(desk,model,question,entieres133,index if open_documents else None,matter,args['equipe134'])
+            else:complet133=_rediger133(desk,model,question,entieres133,index if open_documents else None,matter)
         with _vision56106:
-            calculs133=complet133.pop('calculs133',[]) if complet133 else []
+            calculs133=complet133.pop('calculs133',[]) if complet133 else [];statut134=complet133.pop('statut134','') if complet133 else ''
+            sources+=complet133.pop('droit134',[]) if complet133 else []   # 5.6.134 (J134-08) : textes et décisions lus par le programme, cités et relus comme les autres sources
+            if complet133:complet133.pop('grille134',None)   # 5.6.134 (J134-31) : la grille ne sert qu'à l'analyse d'un dossier conduit
+            if complet133:complet133['limits']=complet133['limits']+complet133.pop('contradicteur134',[])   # 5.6.134 (J134-23) : ce que l'autre partie opposera, pour l'avocat seul
             result=complet133 or model.ask('chat',payload)
     except Stop as error:   # 5.6.83 : modèle occupé : la liste relevée reste utile, annoncée comme non analysée
         if str(error) in rapide5680.BUSY_CODES and return_result and any(s.get('kind') in ('liste_courriels','agenda') for s in sources):
@@ -503,6 +533,11 @@ def chat(desk,args,dav,model,box=None,return_result=False):
     result=_annoter56106(_vision56106,result,return_result)   # 5.6.106 (lot I) : « Image masquée avant envoi : N zones noircies » ou motif du texte seul
     if juridique5649.summary(legal):result['limits'].append(juridique5649.summary(legal))
     result['limits'].extend(acces5683.limits_of(cabinet_access))
+    result['answer']=__import__('agent.noms_internes134',fromlist=['nettoyer']).nettoyer(result.get('answer'))   # 5.6.134 : « recent_results »… jamais montré
+    if tri134:   # 5.6.134 : un courriel signalé par le programme et passé sous silence est rappelé ; la période et le nombre lus sont dits
+        from .tri_courriels134 import rappel as _rappel134
+        _lignes134=next((s.get('lignes') or [] for s in cabinet_sources if s.get('kind')=='liste_courriels'),[])
+        result['answer']='\n\n'.join(x for x in (result['answer'],_rappel134(result['answer'],_lignes134,acces5683._date_heure_fr),' '.join(acces5683.limits_of({'courriels':cabinet_access['courriels']}))) if x)
     if not open_documents:result['limits'].append('Documents non consultés : '+vueia5688.REFUSED+'.')
     if report and not open_mail:result['limits'].append('Courriel de cette conversation non lu : '+vueia5688.REFUSED+'.')
     result['limits'].extend(limites131)
@@ -531,7 +566,7 @@ def chat(desk,args,dav,model,box=None,return_result=False):
     if return_result and unreadable and isinstance(result.get('answer'),str):
         result={**result,'answer':result['answer']+'\n\nPièce(s) jointe(s) non lue(s) : '+'; '.join(unreadable)+'. La réponse ne s’appuie pas sur leur contenu.'}
     if return_result:
-        return {**result,**({'travail133':True,'calculs133':calculs133} if complet133 else {}),'sources':[{'id':s['id'],'matter':s.get('matter',''),
+        return {**result,**({'travail133':True,'calculs133':calculs133,'statut134':statut134} if complet133 else {}),'sources':[{'id':s['id'],'matter':s.get('matter',''),
             'path':s.get('path',''),'modified':s.get('modified',''),
             'excerpt':s.get('excerpt','')[:1200]} for s in sources if s['id'] in result['source_ids']]}
     return {'reponse':'disponible_dans_Assistant','sources':len(sources),

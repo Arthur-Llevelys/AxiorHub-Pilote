@@ -442,6 +442,8 @@ def synthese_html(desk, auth, prefix, m, args):
     if _interface108(desk):   # 5.6.109 (lot D, F04) : fiche Conseil / Contentieux lue par la projection commune ; ancienne présentation derrière l'interrupteur
         from .fiche_ui5698 import fiche_html as fiche56109
         out += _safe('Fiche du dossier', fiche56109, desk, _acteur5697(), prefix, m, args)
+    from .conduite_web134 import bloc_dossier as _plan134   # 5.6.134 (lot AZ) : où en est le dossier, prochaine action, lien vers le plan
+    out += _card('Plan du dossier', _safe('Plan du dossier', _plan134, desk, prefix, _acteur5697(), m['id']), 'plan134')
     out += _safe('Derniers documents', latest_documents_html, desk, prefix, m)
     from .situation_web56120 import carte_dossier as _situation120   # 5.6.120 (lot AB) : « Situation du dossier » (quatre rubriques, quatre actions ; sans IA)
     out += _safe('Situation du dossier', _situation120, desk, auth, prefix, m)

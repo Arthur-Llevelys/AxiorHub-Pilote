@@ -39,7 +39,7 @@ SOCLE = frozenset((
     'a_propos', 'securite_serveur', 'journal_audit', 'administration', 'prereglages', 'ce_que_je_retiens', 'vue_ia',
     # 5.6.123 (décision de l'avocat) : activées par défaut pour un cabinet neuf aussi
     'accueil_administratif', 'navigateur', 'signature_electronique', 'reunions', 'agents', 'agents_ia', 'agents_documents', 'orchestrateur',
-    'complement_word', 'mcp', 'routage', 'mobile',
+    'complement_word', 'mcp', 'mes_connecteurs', 'routage', 'mobile',
 ))
 STABLE = frozenset((
     'aujourdhui', 'dossiers', 'fichiers', 'courriels', 'a_relire', 'planning', 'taches', 'mes_taches', 'documents', 'production', 'projets',
@@ -49,7 +49,7 @@ STABLE = frozenset((
 EXPERIMENTAL = frozenset((
     'talk', 'accueil_administratif', 'telephonie_bland', 'traduction_directe', 'mobile', 'navigateur', 'signature_electronique',
     'orchestrateur', 'initiatives', 'agents_ia', 'agents', 'agents_documents', 'ecosysteme', 'contribution', 'banc_essai', 'evaluations',
-    'studio', 'reunions', 'autonomie', 'apprentissage', 'complement_word', 'mcp', 'routage',
+    'studio', 'reunions', 'autonomie', 'apprentissage', 'complement_word', 'mcp', 'mes_connecteurs', 'routage',
 ))
 NIVEAUX = {'stable': 'Stable', 'essai': 'À l’essai', 'experimental': 'Expérimental'}
 EXPLICATIONS = {

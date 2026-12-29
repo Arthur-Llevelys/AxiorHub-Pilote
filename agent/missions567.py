@@ -353,7 +353,8 @@ def _suite_de(desk, thread_id, matter, mail_key, owner):
     propriétaire ou participant (``historique56109.controler_continuation``). Refus neutre, rien n'est enregistré."""
     if not re.fullmatch(r'[a-f0-9]{32}', thread_id):
         raise Stop('conversation_invalide')
-    t = desk.db.execute('SELECT scope, matter FROM assistant_threads WHERE id=?', (thread_id,)).fetchone()
+    from .fils134 import fils
+    t = fils(desk).execute('SELECT scope, matter FROM assistant_threads WHERE id=?', (thread_id,)).fetchone()
     if t is None or str(t['matter'] or '') != (matter['id'] if matter else ''):
         raise Stop('conversation_autre_contexte')
     from .workspace import chat_scope
@@ -372,13 +373,16 @@ def _context(desk, data, matter, owner='cabinet'):
     active, recent, thread_id = '', [], ''
     if parent_id:
         previous = get(desk,parent_id,owner)
+        # 5.6.134 (essai 14) : le dossier de la mission précédente a pu changer depuis son affichage (dossier choisi ou créé sur la carte). La demande n'en est
+        # alors pas la suite : elle part seule, sans rien reprendre de l'autre dossier. Elle était refusée, avec un code interne à l'écran.
         if previous['matter'] != (matter['id'] if matter else ''):
-            raise Stop('mission_precedente_autre_dossier')
-        active = previous['instruction'][:300]
-        if previous['result'].get('text'):
-            recent = [previous['result']['text'][:4000]]
-        if previous['kind']=='question' and previous['ref'].startswith('ask:'):
-            thread_id = previous['ref'][4:]
+            parent_id = ''
+        else:
+            active = previous['instruction'][:300]
+            if previous['result'].get('text'):
+                recent = [previous['result']['text'][:4000]]
+            if previous['kind']=='question' and previous['ref'].startswith('ask:'):
+                thread_id = previous['ref'][4:]
     if raw.get('thread_id') and 'parent_mission' not in raw:   # 5.6.113 (lot 1) : « Continuer ici » (volet) ; un contexte déjà enregistré n'est pas relu
         thread_id = _suite_de(desk, str(raw.get('thread_id')), matter, str(raw.get('mail_key') or ''), owner)
     sources = raw.get('selected_documents') or []
@@ -528,6 +532,9 @@ def create(desk, data, owner='cabinet', role=None):
             intent = dict(intent, intent='question')
     except Exception:   # noqa: BLE001 — sans Ordalie, l'intention reste celle classée
         pass
+    from .equipe134 import demande as _equipe134   # 5.6.134 (lot EQ) : « confie à mon équipe … » suit le chemin des questions, où l'équipe la prend
+    if _equipe134(text):
+        intent = dict(intent, intent='question')
     exceptions, possibles = [], []
     sans_dossier_possible = intent['intent'] in ('question', 'analysis', 'mail') and not isinstance(data.get('conseil5689'), dict)
     if chosen and named and named['id'] != chosen:
@@ -642,7 +649,8 @@ def _suite_dans(desk, ctx, matter):
         if not r or str(r['matter'] or '') != matter:
             ctx.update(parent_mission='', active_mission='', recent_results=[], thread_id='')
     if ctx.get('thread_id'):
-        t = desk.db.execute('SELECT matter FROM assistant_threads WHERE id=?', (str(ctx['thread_id']),)).fetchone()
+        from .fils134 import fils
+        t = fils(desk).execute('SELECT matter FROM assistant_threads WHERE id=?', (str(ctx['thread_id']),)).fetchone()
         if not t or str(t['matter'] or '') != matter:
             ctx['thread_id'] = ''
     return ctx
@@ -787,14 +795,15 @@ def _launch(desk, row):
 def _reponse_de(desk, thread_id, job_id):
     """Réponse liée à la question de cette mission : la réponse porte le travail de sa question (5.6.97) ; pour une réponse plus ancienne, la
     première réponse du fil après le message demandeur. Jamais la dernière réponse d'un fil où d'autres questions ont été posées depuis."""
-    answer = desk.db.execute("SELECT content,sources FROM assistant_messages WHERE thread_id=? AND role='assistant' AND job_id=? ORDER BY id LIMIT 1",
+    from .fils134 import fils
+    answer = fils(desk).execute("SELECT content,sources FROM assistant_messages WHERE thread_id=? AND role='assistant' AND job_id=? ORDER BY id LIMIT 1",
                              (thread_id, job_id)).fetchone()
     if answer:
         return answer
-    asked = desk.db.execute("SELECT id FROM assistant_messages WHERE thread_id=? AND role='user' AND job_id=? ORDER BY id LIMIT 1", (thread_id, job_id)).fetchone()
+    asked = fils(desk).execute("SELECT id FROM assistant_messages WHERE thread_id=? AND role='user' AND job_id=? ORDER BY id LIMIT 1", (thread_id, job_id)).fetchone()
     if not asked:
         return None
-    return desk.db.execute("SELECT content,sources FROM assistant_messages WHERE thread_id=? AND role='assistant' AND id>? AND (job_id IS NULL OR job_id=?) ORDER BY id LIMIT 1",
+    return fils(desk).execute("SELECT content,sources FROM assistant_messages WHERE thread_id=? AND role='assistant' AND id>? AND (job_id IS NULL OR job_id=?) ORDER BY id LIMIT 1",
                            (thread_id, asked['id'], job_id)).fetchone()
 
 
@@ -1043,7 +1052,13 @@ def get(desk, ident, owner='cabinet', admin=False, prefix='', comparer=True):
                     from .ui_ai5689 import resultat_mission as resultat_assistance
                     state, row['result'] = resultat_assistance(desk, ident, prefix)
                 elif row['kind'] == 'question' and row['ref'].startswith('ask:'):
-                    answer = _reponse_de(desk, row['ref'][4:], job['id'])   # 5.6.97 (B09) : la réponse à SA question, pas la dernière du fil
+                    from .fils134 import MESSAGES as _FILS134
+                    try:
+                        answer = _reponse_de(desk, row['ref'][4:], job['id'])   # 5.6.97 (B09) : la réponse à SA question, pas la dernière du fil
+                    except Stop as ex:   # 5.6.134 : PostgreSQL muet : la carte le dit, les autres missions restent lisibles
+                        if str(ex) not in _FILS134:
+                            raise
+                        answer, row['result'] = None, {'text': _FILS134[str(ex)], 'sources': []}
                     if answer:
                         state = 'answered'
                         row['result'] = {'text': answer['content'], 'sources': json.loads(answer['sources'] or '[]')}
@@ -1071,7 +1086,12 @@ def get(desk, ident, owner='cabinet', admin=False, prefix='', comparer=True):
                 from .quelle_ia56124 import pour_mission as _quelle_ia124
                 row['quelle_ia124'] = _quelle_ia124(desk, row)
             except Exception:   # noqa: BLE001
-                row['quelle_ia124'] = None   # 5.6.89 : Données utilisées, Services destinataires, Limites
+                row['quelle_ia124'] = None
+            try:   # 5.6.134 : compétences et connecteurs réellement employés, dits à côté de la roue crantée ; jamais bloquant pour la carte
+                from .volet134 import employes as _employes134
+                row['employes134'] = _employes134(desk, row)
+            except Exception:   # noqa: BLE001
+                row['employes134'] = None   # 5.6.89 : Données utilisées, Services destinataires, Limites
             if state == 'suspended':   # 5.6.97 (B10) : projection seulement ; la mission reste « en attente » en base et reprend avec son travail
                 row['suspension'] = _suspension(desk, job)
             elif state != row['state']:
@@ -1079,6 +1099,9 @@ def get(desk, ident, owner='cabinet', admin=False, prefix='', comparer=True):
                 desk.db.commit()
             row['state'] = state
             row['job'].update(cree=job['created'] or '', demarre=job['started'] or '', termine=job['finished'] or '')
+    if comparer and isinstance(row.get('result'), dict) and row['result'].get('text'):   # 5.6.134 : titres, gras, listes et tableaux (texte échappé)
+        from .rendu133 import html as _html133
+        row['result']['html'] = _html133(row['result']['text'], row.get('matter') or '', prefix)
     row['label'] = LABELS.get(row['state'], row['state'])
     row['matter_label'] = next((matter_display(m) for m in load_matters(desk.c) if m['id'] == row['matter']), '')
     # 5.6.61 : présentation — l'instruction d'une mission automatique contient la consigne de sécurité donnée au modèle ; l'avocat voit
@@ -1253,6 +1276,10 @@ def control(desk, data, owner='cabinet', admin=False, fond=False):
             desk.db.execute("UPDATE jobs SET status='pending',finished=NULL,result=NULL WHERE id=? AND status IN ('error','cancelled')", (row['job_id'],))
             desk.db.execute("UPDATE missions_v567 SET state='queued',exceptions='[]',updated=? WHERE id=?", (desk.now(), row['id']))
             desk.db.commit()
+            from .fils134 import fils
+            f134 = fils(desk)   # 5.6.134 : dans la discussion aussi, la demande relancée n'est plus en échec
+            f134.execute("UPDATE assistant_messages SET status='queued',updated=? WHERE job_id=? AND role='user' AND status IN ('error','cancelled')", (desk.now(), row['job_id']))
+            f134.commit()
         else:
             ordre=_reserver(desk,row['id'],"UPDATE missions_v567 SET state='creating',exceptions='[]',updated=? WHERE id=? AND state IN ('error','paused','suggested','interrupted')",
                             (desk.now(),row['id']),'reprise')

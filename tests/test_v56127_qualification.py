@@ -32,7 +32,8 @@ class Qualification(unittest.TestCase):
 
     def test_registre_initial(self):
         r = Q.registre(self.d)
-        self.assertEqual(set(r), {'onlyoffice', 'euro_office', 'bunker_legi', 'pilotage_ubuntu', 'pilotage_macos', 'polytalk', 'speakr', 'fonoster', 'exapp'})
+        self.assertEqual(set(r), {'onlyoffice', 'euro_office', 'bunker_legi', 'pilotage_ubuntu', 'pilotage_macos', 'polytalk', 'speakr', 'fonoster', 'exapp',
+                                  'conduite', 'postgresql'})
         self.assertTrue(all(x['etat'] == 'a_qualifier' for x in r.values()))
 
     def test_enregistrement(self):

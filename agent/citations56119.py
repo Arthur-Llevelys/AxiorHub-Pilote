@@ -394,7 +394,8 @@ def section_html(desk, prefix='', role='administrateur'):
     return ('<section class="ax-card c56119" id="citations56119"><h2>Recherche dans les documents</h2>%s%s'
             '<p class="ax-muted">Avant toute restitution, chaque référence citée (article, décision, ECLI, pourvoi, CELEX) est comparée aux sources '
             'récupérées : une référence absente est marquée « À relire » et listée dans « Ce qui n’a pas pu être vérifié ». Un article n’est rattaché '
-            'à un texte que si la citation nomme ce texte.</p></section>') % (lecture, formulaire)
+            'à un texte que si la citation nomme ce texte.</p><p><a href="%s">Voir l’index et le moteur de recherche</a></p></section>') % (
+                lecture, formulaire, e(prefix + '/modele-cabinet?vue=alre134', quote=True))
 
 
 def message(code):

@@ -112,6 +112,17 @@ def montant(v):
     return ('-' if c < 0 else '') + s + (',%02d' % (abs(c) % 100) if c % 100 else '')
 
 
+def anciennete(debut, fin):
+    """« 6 ans, 2 mois et 4 jours » : au-delà d'un an, c'est ainsi que la loi et les barèmes comptent, pas en semaines."""
+    a, b = min(debut, fin), max(debut, fin)
+    mois = (b.year - a.year) * 12 + b.month - a.month
+    if decaler(a, mois, 'mois') > b:
+        mois -= 1
+    reste = (b - (decaler(a, mois, 'mois') if mois else a)).days
+    dits = [x for x in ('%d an%s' % (mois // 12, 's' if mois >= 24 else '') if mois >= 12 else '', '%d mois' % (mois % 12) if mois % 12 else '', '%d jour%s' % (reste, 's' if reste > 1 else '') if reste else '') if x]
+    return ' et '.join([', '.join(dits[:-1])] + dits[-1:]) if len(dits) > 1 else ''.join(dits)
+
+
 def calculer(x):
     """Phrase « libellé : opération = résultat » ; '' si l'opération demandée est incomplète."""
     if not isinstance(x, dict):
@@ -125,11 +136,17 @@ def calculer(x):
                 x = {**x, 'unite': 'jours_ouvrables' if re.search(r'\bouvrable', ecrit, re.I) else 'jours_ouvres'}
             r = decaler(debut, x['duree'], x['unite'], x.get('sens'))
             if x['unite'] in DITS:
-                return '%s : %s %s %d %s = %s (%s ; jours fériés à vérifier)' % (nom, dire(debut), '−' if x.get('sens') == 'avant' else '+', x['duree'], DITS[x['unite']], dire(r), JOURS[r.weekday()])
+                plein = ''
+                if x.get('intervalle') and x.get('sens') != 'avant':      # « pas moins de cinq jours ouvrables après » : cinq jours pleins, l'acte n'est possible que le jour suivant
+                    p = decaler(r, 1, x['unite'])
+                    plein = ' ; ce jour compte encore dans le délai : l’acte est possible au plus tôt le %s %s' % (JOURS[p.weekday()], dire(p))
+                return '%s : %s %s %d %s = %s (%s ; jours fériés à vérifier%s)' % (nom, dire(debut), '−' if x.get('sens') == 'avant' else '+', x['duree'], DITS[x['unite']], dire(r), JOURS[r.weekday()], plein)
             unite = 'an%s' % ('s' if x['duree'] > 1 else '') if x['unite'] == 'annees' else 'mois' if x['unite'] == 'mois' else x['unite'][:None if x['duree'] > 1 else -1]
             return '%s : %s %s %d %s = %s (%s)' % (nom, dire(debut), '−' if x.get('sens') == 'avant' else '+', x['duree'], unite, dire(r), JOURS[r.weekday()])
         if x.get('sorte') == 'ecart' and debut and fin:
             n = abs((fin - debut).days)
+            if n >= 365:
+                return '%s : du %s au %s = %s (%d jours)' % (nom, dire(min(debut, fin)), dire(max(debut, fin)), anciennete(debut, fin), n)
             return '%s : du %s au %s = %d jours%s' % (nom, dire(min(debut, fin)), dire(max(debut, fin)), n,
                                                        ', soit %d semaines%s' % (n // 7, ' et %d jour%s' % (n % 7, 's' if n % 7 > 1 else '') if n % 7 else '') if n >= 7 else '')
     except (ValueError, OverflowError, TypeError):
@@ -146,6 +163,12 @@ _DELAI_ECRIT = re.compile(r'(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}/\d{1,2}/\d{4}|%s)\s*(
 
 
 _EN_LETTRES = dict(zip('deux trois quatre cinq six sept huit neuf dix quinze vingt trente'.split(), (2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 30)))
+
+
+def intervalle_minimum(n, reference):
+    """La règle jointe interdit-elle d'agir « moins de n jours après » ? Le jour de départ ne compte pas et les n jours doivent être pleins."""
+    dits = '|'.join([str(n)] + [k for k, v in _EN_LETTRES.items() if v == n])
+    return bool(re.search(r'\bmoins\s+de\s+(?:%s)(?:\s*\([^)]{1,12}\))?\s+jours?\s+(?:francs\s+|ouvrables?\s+|ouvr[ée]s?\s+)*apr[èe]s\b' % dits, str(reference or ''), re.I))
 
 
 def jours_de_la_regle(n, reference):
@@ -216,7 +239,7 @@ def egalites_fausses(texte):
 
 # ------------------------------------------------------------------------------------------------ opérations refaites dans le document
 _UNITE_DITE = r'(?:€|euros?|h|heures?|jours?|semaines?|mois|km|m²)'
-_EXPRESSION = r'\(?\s*(?:%s)(?:\s*%s\b)?(?:\s*[-+*/×÷x−–]\s*\(?\s*(?:%s)(?:\s*(?:%s\b|€|%%))?\s*\)?)+' % (_NOMBRE, _UNITE_DITE, _NOMBRE, _UNITE_DITE)
+_EXPRESSION = r'\(?\s*(?:%s)(?:\s*(?:%s\b|€|%%))?(?:\s*[-+*/×÷x−–]\s*\(?\s*(?:%s)(?:\s*(?:%s\b|€|%%))?\s*\)?)+' % (_NOMBRE, _UNITE_DITE, _NOMBRE, _UNITE_DITE)
 _DETAIL = re.compile(r'(?<![\d,.])(%s)\s*%s\s*\((?:calcul|soit|détail)?\s*:?\s*(%s)\s*\.?\)' % (_NOMBRE, _UNITE_DITE, _EXPRESSION), re.I)      # « 2 079 € (Calcul : 15 + 458 + …) »
 _DEDUIT = re.compile(r'\bavoir\b|\br[èe]glement|\bversement|\bacompte|\bpaiement|\bpay[ée]|\bd[ée]du|\bmoins\b|\bremise|\bpart\b|^\W*-', re.I)
 _CELLULE = re.compile(r'^\W*(%s)\s*(?:€|euros?)?(?:\s*\([^)]*\))?\W*$' % _NOMBRE, re.I)
@@ -242,6 +265,14 @@ def totaux_faux(texte):
             if somme and Fraction(1, 100) < abs(somme - _nombre(m[1])) <= somme / 10:      # un écart plus grand : la ligne dit sans doute autre chose
                 out.append((m[1], montant(somme)))
     return out
+
+
+def poses(texte):
+    """Opérations justes écrites dans le texte, « 7 200 × 18 % = 1 296 » ou « 1 296 € (7 200 € × 18 %) » : leur résultat est contrôlé par le programme."""
+    nu = re.sub(r'\*\*|__', '', str(texte or ''))
+    lues = [(m.start(), m[2], valeur(re.sub(r'(?i)(?<=\d)\s*%s(?![a-zà-ÿ])' % _UNITE_DITE, '', m[2])), m[1]) for m in _DETAIL.finditer(nu)]
+    lues += [(m.start(), m[1], _egale(m), m[2]) for m in _EGAL.finditer(nu)]
+    return ['%s = %s' % (operation, dit) for _, operation, v, dit in sorted(lues, key=lambda x: x[0]) if v is not None and abs(v - _nombre(dit)) <= Fraction(1, 100)]
 
 
 def refaire(texte, reference=''):

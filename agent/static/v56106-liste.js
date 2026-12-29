@@ -153,7 +153,8 @@
     });
     var tri = el('select', { 'class': 'bx56106-tri', 'aria-label': 'Trier les courriels', title: 'Trier les courriels' }, [
       el('option', { value: 'date_desc', text: '↓ Récents' }), el('option', { value: 'date_asc', text: '↑ Anciens' }),
-      el('option', { value: 'expediteur', text: 'Expéditeur' }), el('option', { value: 'objet', text: 'Objet' })]);
+      el('option', { value: 'expediteur', text: 'Expéditeur A → Z' }), el('option', { value: 'expediteur_desc', text: 'Expéditeur Z → A' }),
+      el('option', { value: 'objet', text: 'Objet A → Z' }), el('option', { value: 'objet_desc', text: 'Objet Z → A' })]);
     var filtres = el('details', { 'class': 'bx56106-filtres' });
     var resumeLib = el('span', { 'class': 'bx56106-lib', text: ' Trier, filtrer' }), resumeNb = el('span', { 'class': 'bx56106-nb' });   // libellé replié en petite largeur (icône et infobulle restent)
     var resume = el('summary', { 'class': 'ax-btn ghost', title: 'Trier et filtrer (non lus, suivis, pièces jointes, période)', 'aria-label': 'Trier et filtrer' },
@@ -174,18 +175,28 @@
         el('button', { type: 'reset', 'class': 'ax-btn ghost', text: 'Effacer' })])]);
     filtres.appendChild(resume); filtres.appendChild(formF);
     var appliquer = function () {
-      var o = { tri: tri.value === 'date_desc' ? '' : tri.value };
+      var o = { tri: tri.value };   // 5.6.134 : toujours dit, sinon le tri retenu pour la personne s'appliquerait
       ['non_lus', 'suivis', 'pj'].forEach(function (k) { if (formF.elements[k].checked) o[k] = '1'; });
       ['du', 'au'].forEach(function (k) { var v = formF.elements[k].value.trim(); if (v) o[k] = v; });
       var n = Object.keys(o).filter(function (k) { return k !== 'tri' && o[k]; }).length;
       if (etat.opts.dans) o.dans = etat.opts.dans;   // « Rechercher dans » gardé
       resumeNb.textContent = n ? ' (' + n + ')' : '';
       resume.setAttribute('aria-label', n ? 'Trier et filtrer, ' + n + ' filtre(s) actif(s)' : 'Trier et filtrer');
-      resume.classList.toggle('bx56106-trie', !!o.tri);
+      resume.classList.toggle('bx56106-trie', o.tri !== 'date_desc');
       resume.classList.toggle('bx56106-actif', !!n);
       L.filtrer(o);
     };
-    tri.addEventListener('change', appliquer);
+    tri.addEventListener('change', function () {
+      appliquer();
+      api('m56106/boite/preferences', { tri: tri.value }).catch(function (e) { toast(e.message, true); });
+    });
+    var suivreTri = function (ev) {   // 5.6.134 : même tri ici et au pied de la liste
+      var v = ev && ev.detail && ev.detail.tri;
+      if (v) { tri.value = v; resume.classList.toggle('bx56106-trie', v !== 'date_desc'); }
+    };
+    box.addEventListener('axh5625:liste', suivreTri);
+    var piedTri = $('.bx5625-pied select[data-choix=tri]', box);   // liste affichée avant le démarrage de ce script
+    if (piedTri) suivreTri({ detail: { tri: piedTri.value } });
     formF.addEventListener('submit', function (ev) { ev.preventDefault(); filtres.open = false; appliquer(); });
     formF.addEventListener('reset', function () { setTimeout(appliquer, 0); });
     var plus = el('details', { 'class': 'bx56106-plus' }, [el('summary', { 'class': 'ax-btn ghost', title: 'Plus de fonctions', 'aria-label': 'Plus de fonctions' },

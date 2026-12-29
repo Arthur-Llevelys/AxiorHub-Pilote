@@ -187,7 +187,8 @@ def extraire(desk, args, model=None):
     ensure_schema(desk)
     if not reglages(desk)['modele']:
         return {'propositions': 0, 'desactive': True}
-    row = desk.db.execute("SELECT content FROM assistant_messages WHERE id=? AND thread_id=? AND role='user'", (int(args.get('message') or 0), str(args.get('fil') or ''))).fetchone()
+    from .fils134 import fils
+    row = fils(desk).execute("SELECT content FROM assistant_messages WHERE id=? AND thread_id=? AND role='user'", (int(args.get('message') or 0), str(args.get('fil') or ''))).fetchone()
     if not row:
         return {'propositions': 0}
     faites = []

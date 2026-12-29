@@ -224,6 +224,19 @@ def executable():
     return str(exe) if exe.is_file() else None
 
 
+COMPOSANT_MICROSOFT = ('msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll', 'vcomp140.dll')
+
+
+def composant_microsoft_manque():
+    """5.6.134 : Windows neuf sans le composant Visual C++ : dit AVANT la première dictée, pas après son échec. Il n'est pas redistribué avec
+    AxiorHub (Microsoft le réserve aux titulaires d'une licence Visual Studio)."""
+    exe = executable() if _windows() else None
+    if exe is None:
+        return False
+    dossiers = (Path(exe).parent, Path(os.environ.get('SystemRoot') or r'C:\Windows') / 'System32')
+    return any(not any((d / n).is_file() for d in dossiers) for n in COMPOSANT_MICROSOFT)
+
+
 def raison_absence(config):
     """Pourquoi le moteur manque, en clair : ``variable``, ``serveur``, ``hors_paquet`` ou ``paquet_sans_moteur``."""
     from . import portable
@@ -932,7 +945,7 @@ def section_html(desk, prefix, role):
     h.append('<ul class="d110-etat"><li>%s</li><li>%s</li><li><strong>%s</strong></li></ul>' % (
         e(T['moteur_present']), e((T['modele_installe'] if modele_installe(state_dir, r['modele']) else T['modele_absent']) % nom_choisi),
         e(T['active'] if s['active'] else T['inactive'])))
-    if s['derniere_erreur'] == 'composant_microsoft_absent':
+    if s['derniere_erreur'] == 'composant_microsoft_absent' or composant_microsoft_manque():
         h.append('<p class="ax-alert" role="alert">%s <a href="%s" target="_blank" rel="noopener noreferrer">%s</a></p>' % (
             e(T['msvc']), e(VC_REDIST), e(T['msvc_lien'])))
     elif s['derniere_erreur']:

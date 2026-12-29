@@ -2,7 +2,7 @@
  "schema": 1,
  "piece": "pack",
  "code": "FI",
- "version": 2,
+ "version": 3,
  "libelles": {
   "fr": "Droit finlandais",
   "en": "Finnish law",
@@ -60,18 +60,67 @@
    "nature": "note_interne",
    "langue": "fi",
    "statut_relecture": "non relu"
+  },
+  "trames/preparer-penal.txt": {
+   "titre": "Rikosasiat · vertaa todisteita",
+   "nature": "note_interne",
+   "langue": "fi",
+   "statut_relecture": "non relu"
+  },
+  "trames/preparer-divorce.txt": {
+   "titre": "Avioero · valmistele asia",
+   "nature": "note_interne",
+   "langue": "fi",
+   "statut_relecture": "non relu"
+  },
+  "trames/preparer-pension.txt": {
+   "titre": "Elatusapu · tarkista maksut",
+   "nature": "note_interne",
+   "langue": "fi",
+   "statut_relecture": "non relu"
+  },
+  "trames/preparer-protection.txt": {
+   "titre": "Edunvalvonta ja henkilön suoja",
+   "nature": "note_interne",
+   "langue": "fi",
+   "statut_relecture": "non relu"
+  },
+  "trames/preparer-succession.txt": {
+   "titre": "Perintö · laadi omaisuusluettelo",
+   "nature": "note_interne",
+   "langue": "fi",
+   "statut_relecture": "non relu"
+  },
+  "trames/preparer-mobilier.txt": {
+   "titre": "Irtaimeen omaisuuteen kohdistuva täytäntöönpano",
+   "nature": "note_interne",
+   "langue": "fi",
+   "statut_relecture": "non relu"
+  },
+  "trames/preparer-immobilier.txt": {
+   "titre": "Kiinteistöön kohdistuva täytäntöönpano",
+   "nature": "note_interne",
+   "langue": "fi",
+   "statut_relecture": "non relu"
   }
  },
  "empreintes": {
-  "cadrage.json": "sha256:9db709ba9c7ed61a523a4ae4029b67d17796097ea5774d023c6efb3c0e651f98",
-  "metier.json": "sha256:fd16d8ee692e9b517cdc2f605f1337d5826a1c5a084ccc37f98da7cea4ba51e3",
-  "playbook.json": "sha256:7b9acc8f6ffb2f1f84250ac4c77eb8b6d59fa4d0fbd76c5dd8dbb59c613207f0",
-  "profil.json": "sha256:f5a90ad6799bdb2c336ef7ca30e8149bb174e386e3ce27b4728113add79d1654",
+  "cadrage.json": "sha256:38b23ac65bc5cf4b3ddd037d4190ea1dc94da13f05b57e0120b462c1921b2429",
+  "metier.json": "sha256:e72597108a35cca1e4ac1e68f00f60f193e036374749a04a928b8759362dac53",
+  "playbook.json": "sha256:bea657cc3fb3e0740ff588db0d838a508a9f0d7cf47edc06618b3335176a41f1",
+  "profil.json": "sha256:2a27b44bfc548ebea252461328a2c99e28bc6310d17a684bd9227c36c2edcc06",
   "trames/amendment.txt": "sha256:02cbb01181ffc182a1ee6840b99b82e333d7d29aa878d9e71c88c60b62a63a9a",
   "trames/asiakaskirje.txt": "sha256:1dfc99dc7926b24abd89c3a1e4c7e9a52e4f9d2d9446088c1d6b13800833f982",
   "trames/demand.txt": "sha256:948bb071204d2b6780f5d0ab655f360029381ac7528f9e764c9af1ad0ff876fe",
   "trames/exhibits.txt": "sha256:d0dec53a0e02f1b1ea88133c31c68b84fb4772b0449cdfbf5891caf7c6a22619",
   "trames/nda.txt": "sha256:afed83d1624b576d9e64317592187df3119ccc5eee77d124566087136646c5c7",
+  "trames/preparer-divorce.txt": "sha256:07231fa40be2af241ae17dc7effca223b25d676b75c16b7b69048bf1c4022c02",
+  "trames/preparer-immobilier.txt": "sha256:9019ccaaa8e2c18ad8173169dea86a9dc25248c7c81fb54a82b2b7638d92ebe0",
+  "trames/preparer-mobilier.txt": "sha256:92f64b9d60ce4dd394c39a1b7bf54b1fd77442681fcf3b74ea63a92298b4d5b5",
+  "trames/preparer-penal.txt": "sha256:1184bf1a48554655f4a9abdfb9309f0fd63916148f1df8eef265b4be6c225980",
+  "trames/preparer-pension.txt": "sha256:8e49dc5655a24fecf255da8f0e3ca2122f84387ef2befb29a48199ffff279587",
+  "trames/preparer-protection.txt": "sha256:862ea8fb77a745be09c0cbbf81974f03c9768578f30fffb717618fd8faaf1fe5",
+  "trames/preparer-succession.txt": "sha256:869748100cc9613ac2531b5585942c312e963eed03df132b8fa23d01b07aebcd",
   "trames/research.txt": "sha256:fccfb1c267801362c24b4b6e618c1a9a39b895b6feffc08170e1392c0773ac72",
   "trames/review.txt": "sha256:d14eaed01aac34a2d41c556cd12b9df7077bea62e4d3e6b4140fb127cd0965ad"
  }

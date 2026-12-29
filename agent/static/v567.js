@@ -267,6 +267,14 @@
     }
     return w;
   }
+  // 5.6.134 : réponse mise en forme par le serveur ; ``AX134copier`` (v56109-historique.js) peut n'être prêt qu'à la fin du chargement de la page
+  function riche134(r) {
+    if (!window.AX134copier && document.readyState === 'complete') return el('pre', r.text);
+    const t = el('div', undefined, 'h109-riche');
+    const poser = () => { t.replaceChildren(); if (window.AX134copier) window.AX134copier(new DOMParser().parseFromString(r.html, 'text/html').body, t); else t.append(el('pre', r.text)); };
+    if (window.AX134copier) poser(); else { t.append(el('pre', r.text)); window.addEventListener('load', poser, {once: true}); }
+    return t;
+  }
   // 5.6.115 (E1) : sources en liste lisible (« Pièces et textes utilisés ») ; la forme brute reste dans le détail technique
   function sourceLisible(x) {
     if (typeof x === 'string') return x.trim();
@@ -306,7 +314,12 @@
     if (lignes.depot) c.append(el('p', '✓ ' + lignes.depot, 'ws-ai-result-meta v122-depot'));
     window.AX56118mission?.echanges(m, c);   // 5.6.118 (lot I, I2) : échanges réellement effectués (une ligne, « Détails des échanges »)
     // 5.6.119 (lot V) : le texte de la réponse est lu sans clic (volet et page Missions) ; seuls les sources et le détail restent repliables
-    if (r.text) {const d = el('div', undefined, 'mission115-reponse v119-reponse'); d.dataset.cle = 'reponse'; d.append(el('pre', r.text)); c.append(d);}
+    if (r.text) {const d = el('div', undefined, 'mission115-reponse v119-reponse'); d.dataset.cle = 'reponse';
+      // 5.6.134 : titres, gras, listes et tableaux écrits par le serveur (rendu133.py), balises connues seulement ; sinon le texte simple
+      d.append(r.html ? riche134(r) : el('pre', r.text));
+      c.append(d);}
+    // 5.6.134 (J134-25) : la réponse s'affiche pendant qu'elle s'écrit (v56134-ecriture.js remplit la zone)
+    else if (m.kind === 'question' && m.job?.id && ['queued', 'running'].includes(m.state)) {const d = el('div', undefined, 'mission115-reponse v119-reponse v134-ecriture'); d.hidden = true; d.dataset.cle = 'ecriture'; d.dataset.ecriture134 = 'travail:' + m.job.id; c.append(d);}
     // 5.6.122 (lot assistant) : volet — début du brouillon déposé (texte simple, ~300 caractères, extrait par le serveur)
     else if (r.apercu && !options.page) { const a = el('blockquote', r.apercu, 'v122-apercu'); a.setAttribute('aria-label', 'Aperçu du brouillon'); c.append(a); }
     if (m.ordalie?.documents?.length) window.AX113documents?.(m.ordalie.documents, m.ordalie.id, c);   // 5.6.113 : documents d'Ordalie : Ouvrir, Afficher dans le dossier
@@ -381,7 +394,8 @@
     (r.notes || []).forEach(x => d.append(el('p', x, 'muted')));
     if (r.proof) d.append(technique(el('p', 'Relecture : ' + r.proof))); c.append(d);
     c.append(pied(m, r, options));
-    if (!options.page) compacter(m, c);   // 5.6.122 (lots AGD5 et assistant) : volet — l'essentiel visible, le reste dans un seul pli « Détails »
+    // 5.6.134 : page Missions aussi pour une question répondue ou en échec : la réponse d'abord, tout le reste dans le pli
+    if (!options.page || reponseIci || ['error', 'interrupted'].includes(m.state)) compacter(m, c);   // 5.6.122 (lots AGD5 et assistant) : volet — l'essentiel visible, le reste dans un seul pli « Détails »
     if (m.id) c.append(details(m)); return c;
   }
   // 5.6.122 (lot assistant, signalement du 2026-12-14 : « la fenêtre est surchargée ») : dans le volet, la carte montre l'état, le titre court,
@@ -400,12 +414,12 @@
     const completer = completer122(c);
     if (completer) (rep || dem || c.firstElementChild).after(completer);
     const fini = FINIS122.includes(m.state), pied115 = enfant('.mission115-pied');
-    const accord = enfant('.n56118-accord'), geste = accord && accord.querySelector('.n56118-extension, [data-accord56118="prendre"]');
+    const accord = enfant('.n56118-accord'), geste = accord && !['error', 'interrupted', 'cancelled'].includes(m.state) && accord.querySelector('.n56118-extension, [data-accord56118="prendre"]');
     const plis = [...tous('p.muted'), ['answered', 'verified', 'prepared'].includes(m.state) ? enfant('.mission5697-geste') : null,   // un échec garde sa phrase visible
                   enfant('.v122-prepare'), enfant('.v122-depot'), enfant('.v122-emplacement'),
                   enfant('.ws-ai-checks'), enfant('.v122-controle'), enfant('.ws-ai-diff'), enfant('.n56118-echanges'),
                   geste ? accord.querySelector(':scope > .n56118-detail') : accord, enfant('.mission115-dossier-carte'), enfant('.mission115-rattachee'),
-                  enfant('.ia89-proposees'), enfant('.mission115-sources'), enfant('.mission115-preparation'),
+                  enfant('.ia89-proposees'), ...(fini ? [enfant('.ax108-recu'), enfant('.mission115-possible'), ...tous('.m82-choix'), enfant('.q124-relance-bloc')] : []), enfant('.mission115-sources'), enfant('.mission115-preparation'),
                   fini && pied115 ? pied115.querySelector('[data-paire118][data-mission-control="pause"]') : null].filter(Boolean);
     let d = enfant('.v122-details');
     const neuf = !d;
@@ -631,13 +645,44 @@
   // 5.6.115 (C3) : remplacement d'une carte sans mouvement : volets ouverts et position de défilement conservés
   const cleDetails = d => d.dataset.cle || (d.querySelector(':scope > summary')?.textContent || '').trim();
   const signature = m => JSON.stringify(m, (k, v) => (k === 'verifie_a' ? undefined : v));
+  // 5.6.134 (essais 12 à 14) : ces trois cartes se lisent au serveur après avoir été posées. Celle qui est déjà ouverte est gardée, avec sa saisie, et relit ses
+  // données ; la neuve lui cède sa place avant d'avoir rien demandé. Avant, la carte était blanche un instant et le fil sautait.
+  function garderCartes134(zone, neuve) {
+    ['.p117h', '.f118-carte', '.r118-carte'].forEach(nom => {
+      const vives = [...zone.querySelectorAll(nom)].filter(x => x.recharger134);
+      [...neuve.querySelectorAll(nom)].filter(x => x.recharger134).forEach((n, i) => {
+        if (!vives[i]) return;
+        n.cedee134 = true; n.replaceWith(vives[i]); vives[i].recharger134(n.mission134);
+      });
+    });
+  }
+  // 5.6.134 : une carte relue pendant une saisie garde le champ, le texte et le curseur ; avant, la suite de la frappe partait ailleurs
+  const curseur134 = a => { try { return [a.selectionStart, a.selectionEnd]; } catch { return null; } };
+  function reprendre134(a, pos) {
+    a.focus({preventScroll: true});
+    if (pos && pos[0] !== null && pos[0] !== undefined) { try { a.setSelectionRange(pos[0], pos[1]); } catch { /* champ sans curseur */ } }
+  }
+  window.axh134Saisie = (corps, redessiner) => {
+    const champs = () => [...corps.querySelectorAll('input, select, textarea')], avant = champs(), k = avant.indexOf(document.activeElement);
+    const a = avant[k], pos = a ? curseur134(a) : null;
+    redessiner();
+    const apres = champs(), b = apres[k];
+    if (!a || !b || apres.length !== avant.length || b.tagName !== a.tagName || b.type !== a.type) return;
+    if (!['radio', 'checkbox', 'file'].includes(a.type) && b.value !== a.value) { b.value = a.value; b.dispatchEvent(new Event('input', {bubbles: true})); }
+    reprendre134(b, pos);
+  };
   function remplacerCarte(zone, neuve) {
+    const actif = zone.contains(document.activeElement) ? document.activeElement : null, pos = actif ? curseur134(actif) : null;
     const ouverts = new Set([...zone.querySelectorAll('details[open]')].map(cleDetails));
     const fermes = new Set([...zone.querySelectorAll('details:not([open])')].map(cleDetails));
     const defile = zone.matches('.mission115-detail-corps') ? zone : zone.closest('.ws-ai-body, .mission115-detail-corps');
     const haut = defile ? defile.scrollTop : 0;
     neuve.querySelectorAll('details').forEach(d => { const k = cleDetails(d); if (ouverts.has(k)) d.open = true; else if (fermes.has(k)) d.open = false; });
+    // 5.6.134 : la réponse arrive et range le reste dans un pli : ce que la personne avait ouvert reste sous ses yeux
+    neuve.querySelectorAll('details.v122-details').forEach(d => { const k = cleDetails(d); if (!ouverts.has(k) && !fermes.has(k) && d.querySelector('details[open]')) d.open = true; });
+    garderCartes134(zone, neuve);
     zone.replaceChildren(neuve);
+    if (actif && actif.isConnected && document.activeElement !== actif) reprendre134(actif, pos);
     if (defile && defile.scrollTop !== haut) defile.scrollTop = haut;
   }
   // 5.6.97 (B08) : cartes posées par le navigateur avant tout reçu : envoi en cours, refus confirmé, reçu incertain
@@ -650,9 +695,9 @@
   }
   function afficherProvisoire(c) { provisoire = true; current.replaceChildren(c); }
   // 5.6.13 : fil partagé texte–voix. Le rafraîchissement du résultat courant ne remplace jamais l'historique.
-  function addTurn(instruction, text, channel, missionId) {
+  function addTurn(instruction, text, channel, missionId, resultat) {
     if (!history) return;
-    const turn = el('article', undefined, 'ws-ai-turn'); turn.append(el('p', (channel === 'voice' ? '🎙 ' : '✎ ') + instruction, 'ws-ai-turn-me'), el('pre', text));
+    const turn = el('article', undefined, 'ws-ai-turn'); turn.append(el('p', (channel === 'voice' ? '🎙 ' : '✎ ') + instruction, 'ws-ai-turn-me'), resultat?.html && resultat.text ? riche134(resultat) : el('pre', text));   // 5.6.134 : mise en forme, sans signes « ** »
     if (missionId) turn.dataset.missionId = missionId;   // 5.6.119 (lot V) : masqué tant que la carte de cette mission montre déjà la réponse
     history.prepend(turn); while (history.children.length > 30) history.lastChild.remove();
   }
@@ -665,17 +710,19 @@
     currentMission = m; storage.set(m.id);
     if (!meme) { current.dataset.sig = sig; current.replaceChildren(card(m)); }
     else if (current.dataset.sig !== sig) { current.dataset.sig = sig; remplacerCarte(current, card(m)); }
+    if (current.contains(current.firstElementChild)) document.dispatchEvent(new CustomEvent('axiorhub:mission-affichee', {detail: {mission: m}}));   // 5.6.134 : document à côté, IA et outils employés (v56134-volet.js)
     note(m.panneau?.libelle || m.label, true);
     const choix = focus && m.state === 'decision' && current.querySelector('.mission567-choice');   // 5.6.97 : le choix attendu reçoit le focus, dans la vue du volet
     if (choix) { choix.closest('.mission5697-choix').scrollIntoView({block: 'nearest'}); choix.focus({preventScroll: true}); }
     const final = ['answered', 'verified', 'prepared', 'abstained', 'error', 'interrupted'].includes(m.state);
-    if (final && shownStates[m.id] !== m.state) { shownStates[m.id] = m.state; if (m.context?.channel !== 'voice') addTurn(m.instruction, (m.result?.text || m.result?.message || m.label), 'text', m.id); }
+    if (final && shownStates[m.id] !== m.state) { shownStates[m.id] = m.state; if (m.context?.channel !== 'voice') addTurn(m.instruction, (m.result?.text || m.result?.message || m.label), 'text', m.id, m.result); }
     // 5.6.119 (lot V) : la note du fil qui répète la réponse affichée juste au-dessus (même mission) est masquée ; elle revient avec la carte suivante
-    history?.querySelectorAll(':scope > .ws-ai-turn').forEach(t => { t.hidden = !!m.result?.text && !!t.dataset.missionId && t.dataset.missionId === m.id; });
+    history?.querySelectorAll(':scope > .ws-ai-turn').forEach(t => { t.hidden = !!(m.result?.text || m.result?.path) && !!t.dataset.missionId && t.dataset.missionId === m.id; });
     // 5.6.19 : libellé stable (5.6.119, lot V : dans aria-label, le bouton est une flèche) ; l'état de la mission est dans la carte et la note
     // 5.6.115 (C2) : lancement passé en arrière-plan : la carte est relue tout de suite après, sans attendre le tour suivant
     if (m.state === 'creating' && !suiviRapide && encoreRapide('v' + m.id)) suiviRapide = setTimeout(() => { suiviRapide = null; refreshCurrent(); PM?.actualiser(true, true); }, 1200);
   }
+  document.addEventListener('axiorhub:ecriture-finie', e => { if (String(e.detail?.cle || '') === 'travail:' + (currentMission?.job?.id || '')) refreshCurrent(); });   // 5.6.134 : la réponse contrôlée remplace aussitôt le texte provisoire
   // 5.6.115 (C3) : rien n'est redessiné pendant une saisie dans la carte (choix du dossier, recherche, création, question de l'acte)
   const enSaisie = zone => { const a = document.activeElement; return !!a && zone.contains(a) && a.matches('input, select, textarea, [contenteditable=""], [contenteditable="true"]'); };
   async function refreshCurrent() {

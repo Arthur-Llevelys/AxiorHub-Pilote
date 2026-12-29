@@ -676,6 +676,11 @@ def demarrer_lanceur(config_path, auth_path, intervalle=2.0):
                 _nav133(cfg)
             except Exception:   # noqa: BLE001
                 pass
+            try:   # 5.6.134 (lot MCP) : connecteur demandé dans la discussion
+                from .mcp_demande134 import lancer_en_attente as _mcp134
+                _mcp134(cfg)
+            except Exception:   # noqa: BLE001
+                pass
             try:
                 lancer_en_attente(cfg, pilote=FABRIQUE_PILOTE() if FABRIQUE_PILOTE else None)
             except Exception:   # noqa: BLE001 — le lanceur ne s'arrête jamais sur une erreur ; la demande garde son motif
@@ -1537,30 +1542,21 @@ def _enregistrer_note(desk, row, texte, sources, liens, titre='', documents=(), 
 
 
 def _message_discussion(desk, fil, texte):
+    from . import fils134
     try:
-        now = desk.now()
-        desk.db.execute("INSERT INTO assistant_messages(thread_id,role,content,status,sources,job_id,created,updated) VALUES(?,?,?,'done','[]',NULL,?,?)",
-                        (fil, 'assistant', texte, now, now))
-        desk.db.execute('UPDATE assistant_threads SET updated=? WHERE id=?', (now, fil))
-        desk.db.commit()
+        fils134.dire(desk, fil, texte)
     except Exception:   # noqa: BLE001
-        if desk.db.in_transaction:
-            desk.db.rollback()
+        fils134.annuler(desk)
 
 
 def _dans_la_discussion(desk, row, texte, sources, document):
     """Réponse d'Ordalie reportée dans la discussion de l'agent où elle a été demandée (fenêtre de l'agent, onglet du dossier)."""
+    from . import fils134
     try:
-        now = desk.now()
-        desk.db.execute('INSERT INTO assistant_messages(thread_id,role,content,status,sources,job_id,created,updated) VALUES(?,?,?,?,?,?,?,?)',
-                        (row['fil'], 'assistant', T('discussion.entete') + '\n\n' + _texte_complet(texte, sources, document), 'done',
-                         json.dumps([{'title': s['texte'], 'url': s['url'], 'origine': 'ordalie'} for s in sources if s['url']], ensure_ascii=False),
-                         None, now, now))
-        desk.db.execute('UPDATE assistant_threads SET updated=? WHERE id=?', (now, row['fil']))
-        desk.db.commit()
+        fils134.dire(desk, row['fil'], T('discussion.entete') + '\n\n' + _texte_complet(texte, sources, document),
+                     [{'title': s['texte'], 'url': s['url'], 'origine': 'ordalie'} for s in sources if s['url']], patience=(12, 30))
     except Exception:   # noqa: BLE001 — la réponse reste dans la demande et la note
-        if desk.db.in_transaction:
-            desk.db.rollback()
+        fils134.annuler(desk)
 
 
 def dossier_poste(desk, row):
@@ -1680,7 +1676,8 @@ def _modele_local(desk):
 
 def _reponse_axiorhub(desk, row):
     if row['fil'] and row['message']:
-        r = desk.db.execute("SELECT content FROM assistant_messages WHERE thread_id=? AND role='assistant' AND id>? AND content NOT LIKE ? ORDER BY id LIMIT 1",
+        from .fils134 import fils
+        r = fils(desk).execute("SELECT content FROM assistant_messages WHERE thread_id=? AND role='assistant' AND id>? AND content NOT LIKE ? ORDER BY id LIMIT 1",
                             (row['fil'], row['message'], T('discussion.entete') + '%')).fetchone()
         if r:
             return r['content']
@@ -1721,16 +1718,13 @@ def comparer(desk, args, model=None, modele_cabinet=None):
     desk.db.execute('UPDATE ordalie56113_demandes SET comparaison=?, modifie=? WHERE id=?', (json.dumps(comparaison, ensure_ascii=False), _now(), row['id']))
     desk.db.commit()
     if row['fil']:
+        from . import fils134
         try:
             texte = '\n'.join([T('comparaison.entete'), '', T('comparaison.accords')] + ['- ' + x for x in comparaison['accords']] +
                               ['', T('comparaison.divergences')] + ['- ' + x for x in comparaison['divergences']] + ['', comparaison['synthese']])
-            now = desk.now()
-            desk.db.execute("INSERT INTO assistant_messages(thread_id,role,content,status,sources,job_id,created,updated) VALUES(?,?,?,'done','[]',NULL,?,?)",
-                            (row['fil'], 'assistant', texte, now, now))
-            desk.db.commit()
+            fils134.dire(desk, row['fil'], texte, patience=(12, 30), dater=False)
         except Exception:   # noqa: BLE001
-            if desk.db.in_transaction:
-                desk.db.rollback()
+            fils134.annuler(desk)
     return {'etat': 'faite', 'accords': len(comparaison['accords']), 'divergences': len(comparaison['divergences'])}
 
 
@@ -2162,9 +2156,10 @@ def pour_mission(desk, fil, job_id):
     question ou rédaction), pour que la carte de la mission dise « envoyée à Ordalie » tant que rien n'est revenu, puis montre la réponse,
     ses sources et ses documents. None sinon."""
     try:
-        row = desk.db.execute("SELECT d.* FROM ordalie56113_demandes d JOIN assistant_messages m ON m.id = d.message "
-                              "WHERE m.thread_id=? AND m.role='user' AND m.job_id=? AND d.fil=? AND d.genre IN ('question','redaction') "
-                              "ORDER BY d.id DESC LIMIT 1", (str(fil), int(job_id or 0), str(fil))).fetchone()
+        from .fils134 import fils   # 5.6.134 : deux lectures : les discussions peuvent être dans une autre base
+        questions = [r[0] for r in fils(desk).execute("SELECT id FROM assistant_messages WHERE thread_id=? AND role='user' AND job_id=?", (str(fil), int(job_id or 0))).fetchall()]
+        row = desk.db.execute("SELECT * FROM ordalie56113_demandes WHERE fil=? AND genre IN ('question','redaction') AND message IN (%s) ORDER BY id DESC LIMIT 1"
+                              % ','.join('?' * len(questions)), (str(fil), *questions)).fetchone() if questions else None
     except Exception:   # noqa: BLE001 — table absente (Ordalie jamais employé)
         return None
     if row is None:

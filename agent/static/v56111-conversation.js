@@ -345,6 +345,13 @@
       });
       art.appendChild(tout);
     }
+    if (m.equipe) {      // 5.6.134 (lot EQ) : la contribution de chaque agent, repliée
+      art.appendChild(el('div', { 'class': 'eq134-parts' }, [el('p', { text: 'Le travail de chaque agent :' })].concat(m.equipe.map(function (x) {
+        return el('details', { 'class': 'eq134-part' }, [el('summary', { translate: 'no', text: x.titre })].concat(x.motif ? [el('p', { text: x.motif })] : [],
+          x.lignes.length ? [el('ul', { translate: 'no' }, x.lignes.map(function (y) { return el('li', { text: y }); }))] : [],
+          x.notes ? [el('div', { 'class': 'eq134-texte', translate: 'no', text: x.notes })] : []));
+      }))));
+    }
     if (m.sources && m.sources.length) {
       var ul = el('ul', { 'class': 'c111-sources', 'aria-label': 'Sources' });
       m.sources.forEach(function (s) {
@@ -374,8 +381,9 @@
       zoneMessages.replaceChildren();
       tous.forEach(function (m) { zoneMessages.appendChild(rendreMessage(m)); });
       if (!tous.length) zoneMessages.appendChild(el('p', { 'class': 'ax-muted', text: 'Discussion vide.' }));
-      zoneMessages.appendChild(el('p', { 'class': 'c111-export' }, [el('a', { href: prefix + '/api440/m56109/historique/exporter?id=' + encodeURIComponent(id) + '&format=md',
-        text: 'Exporter la discussion (texte complet)' })]));
+      zoneMessages.appendChild(el('p', { 'class': 'c111-export' }, [el('a', { href: prefix + '/api440/m56109/historique/exporter?id=' + encodeURIComponent(id) + '&format=pdf',
+        text: 'Exporter la discussion en PDF' }), document.createTextNode(' · '), el('a', { href: prefix + '/api440/m56109/historique/exporter?id=' + encodeURIComponent(id) + '&format=md',
+        text: 'Exporter en texte' })]));
       verrouillerComposeur();
       centre.scrollTop = centre.scrollHeight;
     }).catch(function (err) {
@@ -476,9 +484,23 @@
       suiviTxt.textContent = txt;
       arreterBtn.hidden = !(demande && demande.arretable);
       rendreMissions(d.missions || []);
+      zoneEcriture(!!(demande && ACTIFS.indexOf(demande.etat) >= 0));
       if (demande && ACTIFS.indexOf(demande.etat) >= 0) minuteur = setTimeout(function () { rafraichirSuivi().then(function () { if (!(demande && ACTIFS.indexOf(demande.etat) >= 0) && fil) chargerFil(fil); }); }, 2500);
     }).catch(function (err) { suiviTxt.textContent = err.message; arreterBtn.hidden = true; });
   }
+  // 5.6.134 (J134-25) : la réponse s'affiche pendant qu'elle s'écrit
+  function zoneEcriture(active) {
+    var z = zoneMessages.querySelector('[data-ecriture134]');
+    if (!active || !fil) { if (z) z.remove(); return; }
+    if (z && z.dataset.ecriture134 === 'fil:' + fil) return;
+    if (z) z.remove();
+    if (window.axiorhubEcriture134) window.axiorhubEcriture134.reprendre('fil:' + fil);
+    z = el('article', { 'class': 'c111-msg c111-msg-ia v134-ecriture', hidden: '', 'data-ecriture134': 'fil:' + fil });
+    zoneMessages.insertBefore(z, zoneMessages.querySelector('.c111-export'));
+  }
+  document.addEventListener('axiorhub:ecriture-finie', function (e) {
+    if (e.detail && e.detail.cle === 'fil:' + fil) chargerFil(fil).then(rafraichirSuivi);
+  });
   arreterBtn.addEventListener('click', function () {
     if (!demande || !fil) return;
     arreterBtn.disabled = true;

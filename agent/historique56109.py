@@ -30,11 +30,12 @@ import time
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
+from . import fils134 as F
 from .common import Stop
 from . import juridiction56120   # 5.6.120 (lot QA) : fuseau du cabinet (calendar.timezone, puis profil de juridiction)
 
 PREFIXE = 'm56109/historique/'
-LECTURES = ('fils', 'fil', 'messages', 'recherche', 'exporter', 'a-attribuer', 'brouillon', 'membres', 'groupes', 'corbeille', 'politique')
+LECTURES = ('fils', 'fil', 'messages', 'ecriture', 'recherche', 'exporter', 'a-attribuer', 'brouillon', 'membres', 'groupes', 'corbeille', 'politique')
 ECRITURES = ('brouillon', 'attribuer')
 ID_FIL = re.compile(r'^[a-f0-9]{32}$')
 LIMITE_MAX = 100
@@ -48,7 +49,7 @@ ETATS = {'envoyee': 'Envoyée', 'en_attente': 'En attente', 'en_cours': 'En cour
 ETATS_ACTIFS = ('envoyee', 'en_attente', 'en_cours', 'en_pause', 'a_preciser')
 AVIS_ETAT = {'envoyee': '⏳ En file d’attente prioritaire.', 'en_attente': '⏳ En file d’attente prioritaire.', 'en_cours': '⏳ Réponse en cours de génération.',
              'en_pause': 'En pause : la demande est conservée et reprendra à la levée de la pause.',
-             'echec': '⚠️ La réponse n’a pas pu être produite. Consultez l’opération correspondante.'}
+             'echec': 'La réponse n’a pas pu être produite.'}
 JOBS_ACTIFS = ('pending', 'running', 'suspended', 'cancel_requested')
 MASQUE = 'Contenu masqué : une source citée dans ce message ne vous est plus accessible.'
 BROUILLON_MAX = 12000
@@ -107,7 +108,8 @@ MESSAGES = {
     'requete_trop_longue': 'Demande trop longue.',
     'controle_acces_indisponible': 'Contrôle des accès indisponible : rien n’a été affiché.',
 }
-STATUTS = {'introuvable': '404 Not Found', 'role_insuffisant': '403 Forbidden', 'origine_ou_csrf_refuse': '403 Forbidden', 'export_interdit': '403 Forbidden',
+MESSAGES.update(F.MESSAGES)
+STATUTS = {**{k: '503 Service Unavailable' for k in F.MESSAGES}, 'introuvable': '404 Not Found', 'role_insuffisant': '403 Forbidden', 'origine_ou_csrf_refuse': '403 Forbidden', 'export_interdit': '403 Forbidden',
            'cle_reutilisee': '409 Conflict', 'operation_en_cours': '409 Conflict', 'conflit_de_revision': '409 Conflict', 'curseur_invalide': '409 Conflict',
            'requete_trop_longue': '413 Payload Too Large', 'controle_acces_indisponible': '503 Service Unavailable'}
 
@@ -209,7 +211,7 @@ def migrer_compte_unique(desk):
       (un fil créé après l'apparition d'une seconde identité n'est jamais attribué d'office) ;
     - unicité non établie (application Nextcloud, registres contradictoires) ou panne du décompte : rien n'est attribué ni enregistré ;
       nouvel examen au démarrage suivant (c'est le cas des installations serveur laissées sans décision par la règle précédente)."""
-    if desk.settings(CLE_MIGRATION, None) is not None:
+    if desk.settings(CLE_MIGRATION, None) is not None or F.en_postgresql(desk) or F._en_cours(F.reglage(desk)):   # noqa: SLF001 — 5.6.134 : l'examen a eu lieu avant le passage à PostgreSQL
         return None
     try:
         etabli = _identites_installation(desk)
@@ -228,9 +230,9 @@ def migrer_compte_unique(desk):
     ident = identites[0]
     preuve = PREUVE_UNIQUE % quand[:10]
     n = 0
-    for (tid,) in desk.db.execute('SELECT t.id FROM assistant_threads t WHERE NOT EXISTS(SELECT 1 FROM assistant_thread_owners109 o '
+    for (tid,) in F.fils(desk).execute('SELECT t.id FROM assistant_threads t WHERE NOT EXISTS(SELECT 1 FROM assistant_thread_owners109 o '
                                   'WHERE o.thread_id=t.id)').fetchall():
-        n += desk.db.execute('INSERT OR IGNORE INTO assistant_thread_owners109(thread_id,cabinet_id,owner_id,revision,attribue_le,attribue_par,preuve) '
+        n += F.fils(desk).execute('INSERT OR IGNORE INTO assistant_thread_owners109(thread_id,cabinet_id,owner_id,revision,attribue_le,attribue_par,preuve) '
                              'VALUES(?,?,?,1,?,?,?)', (tid, cabinet(desk), ident, quand, 'migration_compte_unique', preuve)).rowcount
     desk.db.commit()
     desk.setting(CLE_MIGRATION, {'etat': 'attribue', 'mode': mode, 'date': quand, 'identite': _empreinte(ident), 'fils': n})
@@ -239,6 +241,8 @@ def migrer_compte_unique(desk):
 
 
 def schema_present(desk):
+    if F.en_postgresql(desk):
+        return True
     try:
         return bool(desk.db.execute("SELECT 1 FROM sqlite_master WHERE name='assistant_thread_owners109'").fetchone())
     except Exception:   # noqa: BLE001
@@ -277,7 +281,7 @@ def attribuer_creation(desk, thread_id, auteur=''):
     owner = str(auteur or membres5650.current_author() or '').strip()[:200]
     if not owner:
         return False
-    desk.db.execute('INSERT OR IGNORE INTO assistant_thread_owners109(thread_id,cabinet_id,owner_id,revision,attribue_le,attribue_par) VALUES(?,?,?,?,?,?)',
+    F.fils(desk).execute('INSERT OR IGNORE INTO assistant_thread_owners109(thread_id,cabinet_id,owner_id,revision,attribue_le,attribue_par) VALUES(?,?,?,?,?,?)',
                     (thread_id, cabinet(desk), owner, 1, maintenant(), 'creation'))
     return True
 
@@ -289,7 +293,7 @@ def controler_continuation(desk, thread_id, auteur=''):
         return
     from . import membres5650
     compte = str(auteur or membres5650.current_author() or '').strip()
-    o = desk.db.execute('SELECT * FROM assistant_thread_owners109 WHERE thread_id=?', (thread_id,)).fetchone()
+    o = F.fils(desk).execute('SELECT * FROM assistant_thread_owners109 WHERE thread_id=?', (thread_id,)).fetchone()
     if o is not None and o['deleted_at']:
         raise Stop('conversation_supprimee')
     if not compte:
@@ -298,13 +302,13 @@ def controler_continuation(desk, thread_id, auteur=''):
         raise Stop('conversation_autre_contexte')
     if o['owner_id'] == compte:
         return
-    m = desk.db.execute("SELECT role FROM assistant_thread_members109 WHERE thread_id=? AND cabinet_id=? AND user_id=?",
+    m = F.fils(desk).execute("SELECT role FROM assistant_thread_members109 WHERE thread_id=? AND cabinet_id=? AND user_id=?",
                         (thread_id, o['cabinet_id'], compte)).fetchone()
     if m is None or m['role'] != 'contributor':
         raise Stop('conversation_autre_contexte')
     from .discussions56109 import politique
     # le participant agit avec ses propres droits : le dossier du fil doit lui rester lisible
-    t = desk.db.execute('SELECT matter, mail_key FROM assistant_threads WHERE id=?', (thread_id,)).fetchone()
+    t = F.fils(desk).execute('SELECT matter, mail_key FROM assistant_threads WHERE id=?', (thread_id,)).fetchone()
     role = membres5650.viewer_role() if not auteur else _role_annuaire(desk, compte)
     if t is None or not _fil_lisible(desk, (compte, role), dict(t)) or not politique(desk)['internal_share_enabled']:
         raise Stop('conversation_autre_contexte')
@@ -386,7 +390,7 @@ def charger_fil(desk, qui, thread_id, avec_supprime=False):
     sql, params = _portee(cab, compte)
     if avec_supprime:
         sql = sql.replace('o.deleted_at IS NULL AND ', '')
-    row = desk.db.execute('SELECT t.*, o.owner_id AS owner_id, o.revision AS revision, o.deleted_at AS deleted_at, o.archived AS owner_archived, '
+    row = F.fils(desk).execute('SELECT t.*, o.owner_id AS owner_id, o.revision AS revision, o.deleted_at AS deleted_at, o.archived AS owner_archived, '
                           'mb.role AS member_role, p.pinned AS pinned, p.archived AS pref_archived, p.hidden AS hidden, p.group_id AS group_id' +
                           sql + ' AND t.id=?', (*params, thread_id)).fetchone()
     if row is None:
@@ -423,7 +427,7 @@ def fils_recents(desk, limite=30):
     limite = max(1, min(int(limite or 30), LIMITE_MAX))
     qui = acteur_requete_ou_none()
     if qui is None:
-        return [dict(x) for x in desk.db.execute('SELECT * FROM assistant_threads ORDER BY updated DESC LIMIT ?', (limite,)).fetchall()]
+        return [dict(x) for x in F.fils(desk).execute('SELECT * FROM assistant_threads ORDER BY updated DESC LIMIT ?', (limite,)).fetchall()]
     if not schema_present(desk):
         return []
     out = fils(desk, qui, limite=limite)
@@ -478,10 +482,10 @@ def _derniers(desk, thread_ids):
     if not thread_ids:
         return {}, {}
     marks = ','.join('?' * len(thread_ids))
-    users = {r['thread_id']: dict(r) for r in desk.db.execute(
+    users = {r['thread_id']: dict(r) for r in F.fils(desk).execute(
         "SELECT m.* FROM assistant_messages m JOIN (SELECT thread_id, MAX(id) AS mid FROM assistant_messages WHERE role='user' AND thread_id IN (%s) "
         "GROUP BY thread_id) x ON x.mid=m.id" % marks, thread_ids)}
-    derniers = {r['thread_id']: dict(r) for r in desk.db.execute(
+    derniers = {r['thread_id']: dict(r) for r in F.fils(desk).execute(
         "SELECT m.* FROM assistant_messages m JOIN (SELECT thread_id, MAX(id) AS mid FROM assistant_messages WHERE thread_id IN (%s) "
         "GROUP BY thread_id) x ON x.mid=m.id" % marks, thread_ids)}
     return users, derniers
@@ -495,7 +499,9 @@ def _mis_en_forme(m, matter, prefix):
 
 
 def _extrait(texte, n=160):
-    return re.sub(r'\s+', ' ', str(texte or '')).strip()[:n]
+    # 5.6.134 : sans les marques de mise en forme (« ** », « ## », barres de tableau)
+    texte = re.sub(r'(?m)^\s*\|?[\s:|-]*-{3,}[\s:|-]*$|^\s*#{1,6}\s+|\*\*', '', str(texte or ''))
+    return re.sub(r'\s+', ' ', re.sub(r'\s*\|\s*', ' ', texte)).strip()[:n]
 
 
 # ------------------------------------------------------------------------------------------------ curseurs opaques
@@ -582,7 +588,7 @@ def fils(desk, qui, filtres=None, apres=None, limite=30):
     if f['groupe'] == 'aucun':
         base += ' AND p.group_id IS NULL'
     elif f['groupe']:
-        if not desk.db.execute('SELECT 1 FROM assistant_groups109 WHERE id=? AND cabinet_id=? AND owner_id=?', (f['groupe'], cab, compte)).fetchone():
+        if not F.fils(desk).execute('SELECT 1 FROM assistant_groups109 WHERE id=? AND cabinet_id=? AND owner_id=?', (f['groupe'], cab, compte)).fetchone():
             raise Stop('introuvable')            # groupe d'une autre personne : même réponse qu'un groupe absent
         base += ' AND p.group_id=?'
         params.append(f['groupe'])
@@ -592,7 +598,7 @@ def fils(desk, qui, filtres=None, apres=None, limite=30):
                 'p.group_id AS group_id')
     epinglees = []
     if apres is None and not f['archives']:
-        epinglees = [dict(r) for r in desk.db.execute(colonnes + base + ' AND COALESCE(p.pinned,0)=1 ORDER BY t.updated DESC, t.id DESC LIMIT 20',
+        epinglees = [dict(r) for r in F.fils(desk).execute(colonnes + base + ' AND COALESCE(p.pinned,0)=1 ORDER BY t.updated DESC, t.id DESC LIMIT 20',
                                                        params).fetchall()]
     sql, p3 = base + ' AND COALESCE(p.pinned,0)=0', list(params)
     if f['archives']:
@@ -601,7 +607,7 @@ def fils(desk, qui, filtres=None, apres=None, limite=30):
         u, i = lire_curseur(apres, compte, f)
         sql += ' AND (t.updated<? OR (t.updated=? AND t.id<?))'
         p3 += [u, u, i]
-    rows = [dict(r) for r in desk.db.execute(colonnes + sql + ' ORDER BY t.updated DESC, t.id DESC LIMIT ?', (*p3, limite + 1)).fetchall()]
+    rows = [dict(r) for r in F.fils(desk).execute(colonnes + sql + ' ORDER BY t.updated DESC, t.id DESC LIMIT ?', (*p3, limite + 1)).fetchall()]
     examinees = rows[:limite]
     suivant = signer_curseur(compte, f, [str(examinees[-1]['updated'] or ''), examinees[-1]['id']]) if len(rows) > limite else None
     a = (compte, role)
@@ -658,7 +664,7 @@ def messages(desk, qui, thread_id, apres=0, limite=50, prefix=None):
         caches = acces5697.masques(desk, (compte, role))
     except Stop:
         raise Stop('controle_acces_indisponible') from None
-    rows = [dict(r) for r in desk.db.execute('SELECT * FROM assistant_messages WHERE thread_id=? AND id>? ORDER BY id LIMIT ?',
+    rows = [dict(r) for r in F.fils(desk).execute('SELECT * FROM assistant_messages WHERE thread_id=? AND id>? ORDER BY id LIMIT ?',
                                              (thread_id, apres, limite + 1)).fetchall()]
     examines = rows[:limite]
     jobs = _jobs(desk, [m.get('job_id') for m in examines])
@@ -673,6 +679,8 @@ def messages(desk, qui, thread_id, apres=0, limite=50, prefix=None):
                       'sources': [{'id': str(s.get('id') or '')[:120], 'titre': str(s.get('path') or s.get('title') or s.get('titre') or s.get('id') or '')[:300],
                                    'matter': str(s.get('matter') or '')[:80]} for s in sources if s.get('kind') != 'situation_societe'][:40],
                       'created': m.get('created') or '', **({'html': _mis_en_forme(m, fil.get('matter'), prefix)} if ok and prefix is not None else {})})
+    from .equipe134 import completer   # 5.6.134 (lot EQ) : la contribution de chaque agent, sous la réponse
+    completer(desk, items, prefix)
     vue = {k: fil.get(k) for k in ('id', 'title', 'matter', 'mail_key', 'created', 'updated', 'role_acces', 'revision')}
     vue['peut_continuer'] = fil['role_acces'] in ('proprietaire', 'contributor')
     vue['proprietaire'] = fil['role_acces'] == 'proprietaire'
@@ -702,16 +710,21 @@ def recherche(desk, qui, q, limite=30):
     base, params = _portee(cab, compte)
     frag, p2 = perimetre.sql('t.matter')
     motif = _like(q)
-    sql = ('SELECT t.*, o.owner_id AS owner_id, o.revision AS revision, mb.role AS member_role, COALESCE(p.pinned,0) AS pinned, p.group_id AS group_id' +
-           base + ' AND ' + frag + " AND COALESCE(p.hidden,0)=0 AND (t.title LIKE ? ESCAPE '\\' OR EXISTS(SELECT 1 FROM assistant_messages sm "
-           "WHERE sm.thread_id=t.id AND sm.content LIKE ? ESCAPE '\\')) ORDER BY t.updated DESC, t.id DESC LIMIT ?")
-    rows = [dict(r) for r in desk.db.execute(sql, (*params, *p2, motif, motif, limite)).fetchall()]
+    debut = ('SELECT t.*, o.owner_id AS owner_id, o.revision AS revision, mb.role AS member_role, COALESCE(p.pinned,0) AS pinned, p.group_id AS group_id' +
+             base + ' AND ' + frag + ' AND COALESCE(p.hidden,0)=0')
+    db = F.fils(desk)
+    if F.en_postgresql(desk):                        # 5.6.134 : mêmes fils, mêmes droits, par l'index des mots
+        rows = [dict(r) for r in F.rechercher(db, debut, (*params, *p2), motif, q, limite)]
+    else:
+        rows = [dict(r) for r in db.execute(debut + " AND (t.title LIKE ? ESCAPE '\\' OR EXISTS(SELECT 1 FROM assistant_messages sm "
+                                            "WHERE sm.thread_id=t.id AND sm.content LIKE ? ESCAPE '\\')) ORDER BY t.updated DESC, t.id DESC LIMIT ?",
+                                            (*params, *p2, motif, motif, limite)).fetchall()]
     a = (compte, role)
     rows = [r for r in rows if _fil_lisible(desk, a, r)]
     items = _decorer(desk, a, compte, rows)
     for it in items:
         trouve = ''
-        for m in desk.db.execute("SELECT * FROM assistant_messages WHERE thread_id=? AND content LIKE ? ESCAPE '\\' ORDER BY id DESC LIMIT 5",
+        for m in F.fils(desk).execute("SELECT * FROM assistant_messages WHERE thread_id=? AND content LIKE ? ESCAPE '\\' ORDER BY id DESC LIMIT 5",
                                  (it['id'], motif)).fetchall():
             if _message_lisible(desk, a, dict(m), caches):
                 trouve = _extrait(m['content'], 200)
@@ -724,13 +737,39 @@ def recherche(desk, qui, q, limite=30):
     return {'items': items, 'total': len(items), 'portee': 'titres_et_messages'}
 
 
-# ------------------------------------------------------------------------------------------------ export d'un fil (Markdown, JSON)
+# ------------------------------------------------------------------------------------------------ export d'un fil (Markdown, PDF, JSON)
+_HORS_POLICE = str.maketrans({'→': '->', '←': '<-', '≥': '>=', '≤': '<=', '≠': '<>', '−': '-', '\u202f': ' ', '\u2009': ' ', '✓': 'x', '☐': '[ ]', '☑': '[x]'})
+
+
+def _pdf_fil(fil, tous, local, manifeste, exporte):
+    """5.6.134 (J134-27) : la même discussion, en PDF A4. Mise en forme des réponses gardée (titres, listes) ; une ligne de tableau devient une ligne de texte. Le PDF dit ce qu'il ne contient pas."""
+    from .navigation133 import blocs_de_texte
+    from .pieces56117 import pdf_texte
+    titre = str(fil.get('title') or 'Discussion').translate(_HORS_POLICE)
+    blocs = [(True, 16, titre), (False, 10, 'Dossier : %s' % (fil.get('matter') or 'Sans dossier')), (False, 10, 'Exporté le %s (heure de Paris)' % exporte), (False, 10, '')]
+    for m in tous:
+        blocs.append((True, 11.5, '%s — %s (%s)' % ('Vous' if m['role'] == 'user' else 'Assistant — à relire', local(m['created']), ETATS[m['etat']])))
+        texte = str(m['contenu']).translate(_HORS_POLICE)
+        for b in blocs_de_texte(texte) if m['role'] == 'assistant' else [{'t': 'p', 'r': [[x, False, False]]} for x in texte.split('\n')]:
+            if b['t'] == 'table':
+                blocs += [(i == 0, 9.5, ' ; '.join(re.sub(r'\*\*', '', c) for c in ligne)) for i, ligne in enumerate(b['l'])]
+                continue
+            t = ''.join(r[0] for r in b['r'])
+            avant = {'puce': '   ' * b.get('n', 0) + '• ', 'num': '%s. ' % b.get('k', '')}.get(b['t'], '')
+            blocs.append((b['t'] == 'h', 11 if b['t'] == 'h' else 10.5, avant + t))
+        if m['sources']:
+            blocs.append((False, 9, 'Sources : ' + '; '.join(s['titre'] for s in m['sources']).translate(_HORS_POLICE)))
+        blocs.append((False, 8, ''))
+    blocs.append((False, 9, 'Pièces jointes : non exportées. Messages masqués : %d.' % manifeste['messages_masques']))
+    return pdf_texte(blocs, titre, titre[:70])
+
+
 def exporter(desk, qui, thread_id, format_='md'):
     """Export d'un fil lisible (droit individuel « exporter » relu) ; contrôle du périmètre à la génération : un accès révoqué ne s'exporte
     plus. Pièces jamais incluses ; le manifeste dit ce qui n'est pas transporté. Ni jeton, ni secret, ni chemin du poste."""
     from . import membres5650
     cab, compte, role = acteur(desk, qui)
-    if format_ not in ('md', 'json'):
+    if format_ not in ('md', 'json', 'pdf'):
         raise Stop('parametre_invalide')
     fil = charger_fil(desk, qui, thread_id)
     droits = membres5650.effective_rights(desk.c['state_dir'], compte, role)
@@ -762,6 +801,8 @@ def exporter(desk, qui, thread_id, format_='md'):
         pass
     if format_ == 'json':
         return json.dumps(donnees, ensure_ascii=False, indent=1), 'application/json; charset=utf-8', 'discussion-%s.json' % thread_id[:8]
+    if format_ == 'pdf':
+        return _pdf_fil(fil, tous, local, manifeste, local(donnees['exporte_le_utc'])), 'application/pdf', 'discussion-%s.pdf' % thread_id[:8]
     lignes = ['# ' + str(fil.get('title') or 'Discussion'), '', 'Dossier : %s' % (fil.get('matter') or 'Sans dossier'),
               'Exporté le %s (heure de Paris)' % local(donnees['exporte_le_utc']), '']
     for m in tous:
@@ -780,8 +821,8 @@ def a_attribuer(desk, qui, limite=100):
         raise Stop('role_insuffisant')
     if not schema_present(desk):
         return {'items': [], 'total': 0}
-    total = desk.db.execute('SELECT COUNT(*) FROM assistant_threads t WHERE NOT EXISTS(SELECT 1 FROM assistant_thread_owners109 o WHERE o.thread_id=t.id)').fetchone()[0]
-    rows = desk.db.execute('SELECT t.id, t.matter, t.created, t.updated, (SELECT COUNT(*) FROM assistant_messages m WHERE m.thread_id=t.id) AS n '
+    total = F.fils(desk).execute('SELECT COUNT(*) FROM assistant_threads t WHERE NOT EXISTS(SELECT 1 FROM assistant_thread_owners109 o WHERE o.thread_id=t.id)').fetchone()[0]
+    rows = F.fils(desk).execute('SELECT t.id, t.matter, t.created, t.updated, (SELECT COUNT(*) FROM assistant_messages m WHERE m.thread_id=t.id) AS n '
                            'FROM assistant_threads t WHERE NOT EXISTS(SELECT 1 FROM assistant_thread_owners109 o WHERE o.thread_id=t.id) '
                            'ORDER BY t.updated DESC LIMIT ?', (max(1, min(int(limite), 500)),)).fetchall()
     return {'items': [{'id': r['id'], 'matter': r['matter'] or '', 'created': r['created'] or '', 'updated': r['updated'] or '', 'messages': r['n']} for r in rows],
@@ -808,9 +849,9 @@ def attribuer_anciens(desk, qui, ids, owner, preuve, cle):
     def faire():
         n = 0
         for tid in dict.fromkeys(ids):
-            if not desk.db.execute('SELECT 1 FROM assistant_threads WHERE id=?', (tid,)).fetchone():
+            if not F.fils(desk).execute('SELECT 1 FROM assistant_threads WHERE id=?', (tid,)).fetchone():
                 continue
-            cur = desk.db.execute('INSERT OR IGNORE INTO assistant_thread_owners109(thread_id,cabinet_id,owner_id,revision,attribue_le,attribue_par,preuve) '
+            cur = F.fils(desk).execute('INSERT OR IGNORE INTO assistant_thread_owners109(thread_id,cabinet_id,owner_id,revision,attribue_le,attribue_par,preuve) '
                                   'VALUES(?,?,?,?,?,?,?)', (tid, cab, owner, 1, maintenant(), compte, preuve))
             n += cur.rowcount
         desk.audit('historique56109_attribution', {'par': compte, 'compte': _empreinte(owner), 'fils': n, 'preuve': preuve[:200]})
@@ -826,7 +867,7 @@ def brouillon_lire(desk, qui, contexte):
         raise Stop('parametre_invalide')
     if not schema_present(desk):
         return {'texte': '', 'revision': 0}
-    r = desk.db.execute('SELECT texte, revision FROM assistant_drafts109 WHERE cabinet_id=? AND user_id=? AND contexte=?', (cab, compte, contexte)).fetchone()
+    r = F.fils(desk).execute('SELECT texte, revision FROM assistant_drafts109 WHERE cabinet_id=? AND user_id=? AND contexte=?', (cab, compte, contexte)).fetchone()
     return {'texte': r['texte'] if r else '', 'revision': r['revision'] if r else 0}
 
 
@@ -839,12 +880,12 @@ def brouillon_enregistrer(desk, qui, contexte, texte):
     if len(texte) > BROUILLON_MAX:
         raise Stop('brouillon_trop_long')
     if not texte.strip():
-        desk.db.execute('DELETE FROM assistant_drafts109 WHERE cabinet_id=? AND user_id=? AND contexte=?', (cab, compte, contexte))
+        F.fils(desk).execute('DELETE FROM assistant_drafts109 WHERE cabinet_id=? AND user_id=? AND contexte=?', (cab, compte, contexte))
     else:
-        desk.db.execute('INSERT INTO assistant_drafts109(cabinet_id,user_id,contexte,texte,revision,maj_le) VALUES(?,?,?,?,1,?) '
-                        'ON CONFLICT(cabinet_id,user_id,contexte) DO UPDATE SET texte=excluded.texte, revision=revision+1, maj_le=excluded.maj_le '
-                        'WHERE texte<>excluded.texte', (cab, compte, contexte, texte, maintenant()))
-    desk.db.commit()
+        F.fils(desk).execute('INSERT INTO assistant_drafts109(cabinet_id,user_id,contexte,texte,revision,maj_le) VALUES(?,?,?,?,1,?) '
+                        'ON CONFLICT(cabinet_id,user_id,contexte) DO UPDATE SET texte=excluded.texte, revision=assistant_drafts109.revision+1, '
+                        'maj_le=excluded.maj_le WHERE assistant_drafts109.texte<>excluded.texte', (cab, compte, contexte, texte, maintenant()))
+    F.valider(desk)
     return brouillon_lire(desk, qui, contexte)
 
 
@@ -906,6 +947,12 @@ def api(env, desk, auth, prefix, name, args, method):
                 return _json(fils(desk, qui, args, apres=curseur, limite=_entier(args.get('limite'), 30, LIMITE_MAX) or 30))
             if reste in ('fil', 'messages'):
                 return _json(messages(desk, qui, str(args.get('id') or ''), _entier(args.get('apres'), 0), _entier(args.get('limite'), 50, LIMITE_MAX) or 50, prefix=prefix))
+            if reste == 'ecriture':      # 5.6.134 (J134-25) : texte en train de s'écrire
+                from .ecriture134 import lire
+                travail = str(args.get('travail') or '')
+                if travail and not travail.isdigit():
+                    raise Stop('introuvable')
+                return _json(lire(desk, qui, str(args.get('fil') or ''), travail))
             if reste == 'recherche':
                 return _json(recherche(desk, qui, args.get('q'), _entier(args.get('limite'), 30, LIMITE_MAX) or 30))
             if reste == 'exporter':
@@ -991,19 +1038,21 @@ def page_html(desk, qui, prefix, args, form, matters=()):
         return ' checked' if str(args.get(k) or '') in ('1', 'oui', 'true') else ''
     filtres = ('<form class="h109-filtres" method="get" action="%s" role="search" data-h109-filtres><input type="hidden" name="vue" value="historique">'
                '<label>Rechercher<input type="search" name="q" maxlength="200" value="%s" placeholder="Titre de la discussion" data-filter></label>'
+               '<details class="h134-filtres"%s><summary>Filtres</summary><div>'
                '<label>Dossier<select name="dossier" data-filter>%s</select></label><label>Période<select name="periode" data-filter>%s</select></label>'
                '<label>Groupe<select name="groupe" data-filter>%s</select></label>'
                '<label class="h109-case"><input type="checkbox" name="en_cours" value="1"%s> Mes demandes en cours</label>'
                '<label class="h109-case"><input type="checkbox" name="archives" value="1"%s> Archives</label>'
-               '<button type="submit" class="ax-btn ghost">Filtrer</button></form>'
+               '<button type="submit" class="ax-btn ghost">Filtrer</button></div></details></form>'
                '<p class="h109-portee">La recherche porte sur les titres ; « Rechercher dans les messages » parcourt aussi le texte de vos discussions.</p>') % (
-        e(prefix + '/assistant', quote=True), e(str(args.get('q') or ''), quote=True), options_dossiers, periodes, options_groupes, coche('en_cours'), coche('archives'))
+        e(prefix + '/assistant', quote=True), e(str(args.get('q') or ''), quote=True),
+        ' open' if any(str(args.get(k) or '') for k in ('dossier', 'periode', 'groupe', 'en_cours', 'archives')) else '', options_dossiers, periodes, options_groupes, coche('en_cours'), coche('archives'))
     lignes_ep = ''.join(_ligne_html(prefix, x, x['id'] == choisi) for x in liste['epinglees'])
     lignes = ''.join(_ligne_html(prefix, x, x['id'] == choisi) for x in liste['items'])
     suite = ('<a class="ax-btn ghost h109-suite" data-h109-suite href="%s">Discussions suivantes</a>' % e(prefix + '/assistant?' + urlencode(
         {**{k: v for k, v in args.items() if k in ('q', 'dossier', 'periode', 'groupe', 'en_cours', 'archives')}, 'vue': 'historique', 'apres': liste['next']}), quote=True)
              if liste['next'] else '')
-    vide = '' if (lignes or lignes_ep) else '<p class="h109-vide">Aucune discussion pour ces critères.</p>'
+    vide = '' if (lignes or lignes_ep or erreur_liste) else '<p class="h109-vide">Aucune discussion pour ces critères.</p>'
     colonne = ('<section class="h109-liste" aria-labelledby="h109-liste-titre"><div class="h109-entete"><h2 id="h109-liste-titre">Historique</h2>'
                '<span class="h109-entete-actions"><a class="ax-btn" href="%s" data-h109-nouvelle>Nouvelle discussion</a>'
                # 5.6.117 : « Réduire » revient à la page d'où l'on a ouvert en grand, avec l'assistant rouvert en volet (v56109-historique.js) ;
@@ -1039,46 +1088,83 @@ def _nouvelle_html(prefix, form, args):
         '<label for="h109-question">Instruction</label><textarea id="h109-question" data-h109-brouillon="nouvelle" required name="question" rows="4" maxlength="12000"></textarea>')
 
 
+def _reprises(desk, qui, items):
+    """5.6.134 : pour chaque demande en échec, le motif en clair et la mission à relancer (la sienne seulement) : {identifiant du message: …}."""
+    from .file5657 import _reason
+    from .missions567 import owner_for
+    _, compte, _ = acteur(desk, qui)
+    out = {}
+    for m in items:
+        if m['role'] != 'user' or m['etat'] != 'echec' or m['masque'] or not str(m['job_id'] or '').isdigit():
+            continue
+        job = desk.db.execute("SELECT result FROM jobs WHERE id=? AND status='error'", (int(m['job_id']),)).fetchone()
+        try:
+            code = str((json.loads(job['result'] or '{}') or {}).get('erreur') or '') if job else ''
+        except (ValueError, TypeError, AttributeError):
+            code = ''
+        mission = ''
+        if desk.db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='missions_v567'").fetchone():
+            r = desk.db.execute('SELECT id FROM missions_v567 WHERE job_id=? AND owner=? ORDER BY created DESC LIMIT 1', (int(m['job_id']), owner_for(compte))).fetchone()
+            mission = r['id'] if r else ''
+        out[m['id']] = {'motif': _reason(code) if code else '', 'mission': mission, 'force': code.split(':')[0] == 'forcage_modele_sans_reponse'}
+    return out
+
+
 def _detail_html(desk, qui, prefix, thread_id, form, args):
     from html import escape as e
     from urllib.parse import urlencode
     try:
         page = messages(desk, qui, thread_id, apres=0, limite=50, prefix=prefix)
     except Stop as ex:
-        code = 'controle_acces_indisponible' if str(ex) == 'controle_acces_indisponible' else 'introuvable'
+        code = str(ex) if str(ex) == 'controle_acces_indisponible' or str(ex) in F.MESSAGES else 'introuvable'
         return '<section class="h109-detail"><p class="h109-alerte" role="alert">%s</p></section>' % e(MESSAGES[code])
     t = page['thread']
     corps = ''
+    reprises = _reprises(desk, qui, page['items'])
     for m in page['items']:
         qui_l = 'Vous' if m['role'] == 'user' else 'Assistant — à relire'
         sources = ''.join('<li>%s</li>' % e(s['titre']) for s in m['sources'])
-        recu = (' · reçu : message %d%s' % (m['id'], (', travail %s' % m['job_id']) if m['job_id'] else '')) if m['role'] == 'user' else ''
+        recu = ('<span class="ax-technique"> · reçu : message %d%s</span>' % (m['id'], (', travail %s' % e(str(m['job_id']))) if m['job_id'] else '')) if m['role'] == 'user' else ''
         reprendre = ('<button type="button" class="ax-btn ghost h109-reprendre" data-h109-reprendre="%d">Reprendre cette instruction</button>' % m['id']
                      if m['role'] == 'user' and t['peut_continuer'] and not m['masque'] else '')
         if m['role'] == 'user' and m['etat'] in AVIS_ETAT:     # même avis que l'ancienne vue : un accusé d'enregistrement n'est pas une réponse
-            reprendre = '<p class="h109-note" role="status">%s</p>' % e(AVIS_ETAT[m['etat']]) + reprendre
+            r = reprises.get(m['id'])
+            if r:   # 5.6.134 : le motif et les deux gestes ici même, sans chercher « l'opération correspondante »
+                gestes = ''
+                if r['mission'] and t['peut_continuer']:
+                    gestes = '<button type="button" class="ax-btn" data-h134-relancer="%s">Relancer</button>' % e(r['mission'], quote=True)
+                    if r['force']:
+                        gestes += ' <button type="button" class="ax-btn ghost" data-h134-automatique="%s">Revenir au choix automatique</button>' % e(r['mission'], quote=True)
+                reprendre = '<div class="h134-echec" role="status"><p>%s</p>%s<p data-h134-dire></p></div>' % (
+                    e(r['motif'] or AVIS_ETAT['echec']), '<p class="h134-gestes">%s</p>' % gestes if gestes else '') + reprendre
+            else:
+                reprendre = '<p class="h109-note" role="status">%s</p>' % e(AVIS_ETAT[m['etat']]) + reprendre
         corps += ('<article class="h109-message h109-%s" data-h109-message="%d"><header><strong>%s</strong> <small>%s · <span class="h109-etat" data-etat="%s">%s</span>%s</small></header>'
                   '<div class="h109-texte%s" data-h109-texte>%s</div>%s%s</article>') % (
-            e(m['role'], quote=True), m['id'], qui_l, e(_date_locale(m['created'])), e(m['etat'], quote=True), e(m['etat_libelle']), e(recu),
+            e(m['role'], quote=True), m['id'], qui_l, e(_date_locale(m['created'])), e(m['etat'], quote=True), e(m['etat_libelle']), recu,
             ' h109-riche' if m.get('html') else '', m.get('html') or e(m['contenu']), ('<details><summary>Sources (%d)</summary><ul>%s</ul></details>' % (len(m['sources']), sources)) if sources else '', reprendre)
     suite = ('<button type="button" class="ax-btn ghost" data-h109-messages-suivants="%d">Messages suivants</button>' % page['next']) if page['next'] else ''
     if t['peut_continuer']:
         champs = {'matter': t['matter'] or '', 'key': t['mail_key'] or '', 'thread': t['id'], 'attachment_id': ''}
         continuer = form('assistant_ask', 'Continuer cette discussion', champs,
-                         '<label for="h109-question">Nouvelle instruction</label><textarea id="h109-question" data-h109-brouillon="%s" required name="question" rows="3" maxlength="12000"></textarea>' % e(t['id'], quote=True))
+                         '<label for="h109-question">Nouvelle instruction</label><textarea id="h109-question" data-h109-brouillon="%s" required name="question" rows="3" maxlength="12000"></textarea>' % e(t['id'], quote=True)
+                         + ('<button type="button" class="ax-btn ghost" data-eq134-confier aria-expanded="false">Confier à mon équipe</button><p role="status" data-eq134-dire></p>' if t['matter'] else ''))   # 5.6.134 (lot EQ)
     else:
         continuer = '<p class="h109-note">Vous lisez cette discussion en tant que Lecteur : vous ne pouvez pas la continuer.</p>'
-    exporter_ = '<a class="ax-btn ghost" href="%s">Exporter (Markdown)</a> <a class="ax-btn ghost" href="%s">Exporter (JSON)</a>' % (
+    exporter_ = '<a class="ax-btn ghost" href="%s">Exporter en PDF</a> <a class="ax-btn ghost" href="%s">Exporter (Markdown)</a> <a class="ax-btn ghost" href="%s">Exporter (JSON)</a>' % (
+        e(prefix + '/api440/' + PREFIXE + 'exporter?' + urlencode({'id': t['id'], 'format': 'pdf'}), quote=True),
         e(prefix + '/api440/' + PREFIXE + 'exporter?' + urlencode({'id': t['id'], 'format': 'md'}), quote=True),
         e(prefix + '/api440/' + PREFIXE + 'exporter?' + urlencode({'id': t['id'], 'format': 'json'}), quote=True))
     return ('<section class="h109-detail" aria-labelledby="h109-detail-titre" data-h109-detail="%s" data-h109-revision="%d" data-h109-role="%s">'
             '<div class="h109-entete"><h2 id="h109-detail-titre" data-h109-titre>%s</h2><span class="h109-role">%s</span></div>'
-            '<div class="h109-actions" data-h109-actions></div>'
+            # 5.6.134 : la réponse au premier plan ; gestion de la discussion, participants, aide et exports dans un seul pli
+            '<details class="h134-options"><summary>Options de la discussion</summary><div class="h109-actions" data-h109-actions></div>'
+            '<p class="h109-exports">%s</p>'
             '<p class="h109-note">Rouvrir une discussion ne relance aucune instruction. « Continuer » ajoute un nouveau message ; « Reprendre cette instruction » '
-            'recopie seulement son texte dans la zone de saisie.</p>'
-            '<div class="h109-messages" data-h109-messages>%s</div>%s<div class="h109-composeur">%s</div><p class="h109-exports">%s</p></section>') % (
+            'recopie seulement son texte dans la zone de saisie.</p></details>'
+            '<div class="h109-messages" data-h109-messages>%s</div>%s<div class="h109-composeur">%s</div></section>') % (
         e(t['id'], quote=True), t['revision'], e(t['role_acces'], quote=True), e(t['title'] or 'Discussion'), e(ROLES_LIBELLES.get(t['role_acces'], '')),
-        corps, suite, continuer, exporter_)
+        exporter_, corps, suite, continuer)
 
 
 def corbeille_html(desk, qui, prefix):
@@ -1120,8 +1206,8 @@ def vue_assistant(desk, qui, prefix, args, form, matters=()):
     if vue == 'attribuer':
         try:
             return attribuer_html(desk, qui, prefix)
-        except Stop:
-            return '<p class="h109-alerte" role="alert">%s</p>' % e(MESSAGES['role_insuffisant'])
+        except Stop as ex:
+            return '<p class="h109-alerte" role="alert">%s</p>' % e(MESSAGES[str(ex) if str(ex) in F.MESSAGES else 'role_insuffisant'])
     if args.get('apres'):
         try:
             sous = fils(desk, qui, args, apres=str(args['apres']), limite=30)

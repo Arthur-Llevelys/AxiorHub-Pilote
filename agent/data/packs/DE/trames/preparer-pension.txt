@@ -1,0 +1,19 @@
+# Unterhalt · Zahlungen prüfen
+
+Interne Notiz zur Prüfung · DE
+
+Bundesland, Gericht und Verfahrensart prüfen.
+
+Akte und Ziel — {{objectif}}
+
+## Benötigte Unterlagen
+
+Berechtigte Person, Titel, Zeiträume, Sollbeträge, Überweisungen, Kosten und Belege
+
+## Arbeitsunterlage
+
+Monatliche Übersicht über fällige, gezahlte und strittige Beträge ohne pauschale Annahmen
+
+Zu jedem Punkt Quelle, Version, Seite und Zitat angeben. Belegte Tatsachen, Behauptungen und offene Fragen trennen. Rechtsgrundlage und Fristen vor Verwendung prüfen.
+
+{{observations}}

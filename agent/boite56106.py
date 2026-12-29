@@ -43,7 +43,8 @@ RECHERCHE_DEFAUT = ('objet', 'expediteur')
 DRAPEAUX = {'lu': ('+', '\\Seen'), 'non_lu': ('-', '\\Seen'), 'suivi': ('+', '\\Flagged'), 'non_suivi': ('-', '\\Flagged')}
 SPECIAUX = ('inbox', 'drafts', 'sent', 'outbox', 'trash', 'junk', 'archive')
 INTERDITS = re.compile(r'[\x00-\x1f\x7f/\\.*%"]')
-TRIS = ('date_desc', 'date_asc', 'expediteur', 'objet')
+TRIS = ('date_desc', 'date_asc', 'expediteur', 'expediteur_desc', 'objet', 'objet_desc')   # 5.6.134 : Z → A
+TAILLES = (25, 50, 100)   # 5.6.134 : courriels par page
 MOIS = ('Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec')
 
 SCHEMA = '''
@@ -60,6 +61,7 @@ MESSAGES = {'introuvable': 'Courriel ou dossier introuvable.', 'role_insuffisant
             'boite_reindexee': 'La boîte a changé depuis l’affichage de la liste (réindexée par le serveur) : rien n’a été fait. Rechargez la liste.',
             'cle_idempotence_requise': 'Page incomplète : rechargez-la.',
             'cle_idempotence_deja_utilisee': 'Cette demande a déjà été traitée avec d’autres valeurs : rechargez la page.',
+            'affichage_inconnu': 'Choix d’affichage inconnu : 25, 50 ou 100 courriels par page, et un tri de la liste.',
             'trop_de_courriels': '200 courriels au plus par action.', 'trop_de_courriels_a_classer': '50 courriels au plus par classement.',
             'aucun_courriel': 'Cochez au moins un courriel.', 'action_inconnue': 'Action inconnue.',
             'dossier_special_protege': 'Ce dossier de la messagerie est protégé : il ne peut être ni renommé ni supprimé.',
@@ -252,7 +254,7 @@ def options_liste(args):
     du, au = _jour(get('du')), _jour(get('au'))
     if du and au and du > au:
         du, au = au, du
-    return {'tri': tri, 'non_lus': get('non_lus') in ('1', 'oui'), 'suivis': get('suivis') in ('1', 'oui'), 'pj': get('pj') in ('1', 'oui'),
+    return {'tri': tri, 'taille': int(get('taille')) if get('taille') in [str(n) for n in TAILLES] else TAILLES[0], 'non_lus': get('non_lus') in ('1', 'oui'), 'suivis': get('suivis') in ('1', 'oui'), 'pj': get('pj') in ('1', 'oui'),
             'corps': clean(get('corps')), 'destinataire': clean(get('destinataire')), 'du': du, 'au': au,
             'dans': champs_recherche(get('dans'))}   # « Rechercher dans » (objet et expéditeur par défaut, comme avant)
 
@@ -684,6 +686,27 @@ def regler_recherche(desk, owner, champs):
                                                                                   'destinataires': 'destinataires'}[c] for c in choisis)}
 
 
+def avec_affichage(desk, owner, args):
+    """5.6.134 : demande de liste complétée par le tri et le nombre par page choisis par la personne, quand l'écran ne les précise pas."""
+    try:
+        garde = desk.settings('boite56106:affichage:' + str(owner))
+    except Exception:   # noqa: BLE001 — réglage illisible : affichage habituel (25, plus récents d'abord)
+        garde = None
+    garde = garde if isinstance(garde, dict) else {}
+    return {**(args or {}), **{k: str(garde[k]) for k in ('tri', 'taille') if garde.get(k) and not (args or {}).get(k)}}
+
+
+def regler_affichage(desk, owner, data):
+    """5.6.134 : retient le tri ou le nombre par page de la personne ; l'autre choix est gardé."""
+    recu = {k: str(data.get(k)) for k in ('tri', 'taille') if data.get(k)}
+    if not recu or recu.get('tri', TRIS[0]) not in TRIS or recu.get('taille', '25') not in [str(n) for n in TAILLES]:
+        raise Stop('affichage_inconnu')
+    lu = options_liste(avec_affichage(desk, owner, recu))
+    garde = {'tri': lu['tri'], 'taille': lu['taille']}
+    desk.setting('boite56106:affichage:' + str(owner), garde)
+    return garde
+
+
 # ------------------------------------------------------------------------------------------------ « Tout le dossier comme lu »
 def tout_lu(desk, acteur, data, owner='cabinet'):
     """Marque lus tous les courriels non lus (et autorisés) du dossier, après confirmation de leur nombre ; effet constaté au serveur."""
@@ -1016,6 +1039,8 @@ def api(env, desk, auth, prefix, name, args, method):
         if reste == 'dossier/tout-lu':
             return _prive(json_out(tout_lu(desk, acteur, data, owner)))
         if reste == 'preferences':
+            if 'recherche' not in data:
+                return _prive(json_out(regler_affichage(desk, owner, data)))
             return _prive(json_out(regler_recherche(desk, owner, data.get('recherche'))))
         if reste == 'sous-dossier':
             corps = {'op': 'sous-dossier', 'matter': str(data.get('matter') or '')}

@@ -230,7 +230,7 @@ class Suggestions(Base):
         self.assertEqual(r['rapide']['telecharger']['nom'], 'qwen3:4b')
         self.assertEqual(r['analyse']['telecharger']['nom'], 'qwen3:8b')
         self.assertEqual(r['controle']['telecharger']['nom'], 'ministral-3:8b')
-        self.assertEqual(r['embeddings']['telecharger']['nom'], 'qwen3-embedding:0.6b')
+        self.assertEqual(r['embeddings']['telecharger']['nom'], 'bge-m3')   # 5.6.134 : le meilleur des trois modèles comparés
         for t in s['telechargements']:
             self.assertFalse(L.est_cloud(t['nom']))
             self.assertLessEqual(t['memoire_go'], 8.5)                                # tient dans la machine

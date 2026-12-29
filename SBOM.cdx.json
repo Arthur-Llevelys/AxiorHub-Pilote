@@ -7,9 +7,9 @@
     "timestamp": "2026-10-06T00:00:00Z",
     "component": {
       "type": "application",
-      "bom-ref": "pkg:generic/axiorhub-pilote@5.6.133",
+      "bom-ref": "pkg:generic/axiorhub-pilote@5.6.134",
       "name": "AxiorHub Pilote",
-      "version": "5.6.133",
+      "version": "5.6.134",
       "licenses": [
         {
           "license": {
@@ -3119,6 +3119,36 @@
     },
     {
       "type": "machine-learning-model",
+      "bom-ref": "pkg:huggingface/unsloth/Muse-Glimmer-1.5-30B-GGUF@3fd47b689ebdc2e160b537717cae869a85e1811a",
+      "name": "unsloth/Muse-Glimmer-1.5-30B-GGUF (UD-Q4_K_XL)",
+      "version": "3fd47b689ebdc2e160b537717cae869a85e1811a",
+      "purl": "pkg:huggingface/unsloth/Muse-Glimmer-1.5-30B-GGUF@3fd47b689ebdc2e160b537717cae869a85e1811a",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "638bff03d01a73b9a6efb869f8044e629f42664e947d1fc41956cdc192d584fa"
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "modèle des travaux complets sur une carte de 16 Go ou plus (5.6.134), téléchargé à la demande"
+        },
+        {
+          "name": "axiorhub.distribution",
+          "value": "telecharge-a-la-demande"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
       "bom-ref": "pkg:huggingface/unsloth/Qwen4-35B-A3B-GGUF@85a51187d937d87d799be9a10fa30732ee31432c",
       "name": "unsloth/Qwen4-35B-A3B-GGUF (UD-Q4_K_M)",
       "version": "85a51187d937d87d799be9a10fa30732ee31432c",
@@ -3318,6 +3348,102 @@
         {
           "name": "axiorhub.usage",
           "value": "dépendance de pyHanko (5.6.121, lot SG) : postes Windows et macOS"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/psycopg@3.3.11",
+      "name": "psycopg",
+      "version": "3.3.11",
+      "purl": "pkg:pypi/psycopg@3.3.11",
+      "licenses": [
+        {
+          "license": {
+            "id": "LGPL-3.0-only"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "pilote PostgreSQL de la conduite des dossiers (5.6.134, lot AZ), import tardif"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/psycopg-binary@3.3.11",
+      "name": "psycopg-binary",
+      "version": "3.3.11",
+      "purl": "pkg:pypi/psycopg-binary@3.3.11",
+      "licenses": [
+        {
+          "license": {
+            "id": "LGPL-3.0-only"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "pilote PostgreSQL de la conduite des dossiers (5.6.134, lot AZ), import tardif"
+        }
+      ]
+    },
+    {
+      "type": "container",
+      "bom-ref": "pkg:docker/library/postgres@17-alpine",
+      "name": "postgres",
+      "version": "17-alpine",
+      "purl": "pkg:docker/library/postgres@17-alpine",
+      "licenses": [
+        {
+          "license": {
+            "id": "PostgreSQL"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "base de la conduite des dossiers (5.6.134, lot AZ), service séparé du serveur"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "pkg:huggingface/lightonai/mLateOn@bbd883ae1fadb563056ff73b1061ae8172a3fcda",
+      "name": "mLateOn (ColBERT, model_int8.onnx et tokenizer.json)",
+      "version": "bbd883ae1fadb563056ff73b1061ae8172a3fcda",
+      "purl": "pkg:huggingface/lightonai/mLateOn@bbd883ae1fadb563056ff73b1061ae8172a3fcda",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://huggingface.co/lightonai/mLateOn"
+        }
+      ],
+      "properties": [
+        {
+          "name": "axiorhub.usage",
+          "value": "comparaison mot à mot de la recherche dans les pièces (5.6.134, ALRE-6) : téléchargé à la demande par l’administrateur, empreintes sha256 contrôlées, jamais dans l’installateur"
+        },
+        {
+          "name": "axiorhub.distribution",
+          "value": "telecharge-a-la-demande"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "470c17cd1a6bc2fe2553126f23694ba4b9f76c8c811b863c6fbfa65445a70ac3"
         }
       ]
     }

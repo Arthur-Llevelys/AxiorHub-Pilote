@@ -7,7 +7,7 @@ l’affiche lui-même (Paramètres › Démarrer › Fonctions du cabinet, et ba
 ## D’où vient ce classement
 
 - **Registre du logiciel** : `agent/socle56122.py`, ensembles `STABLE` et `EXPERIMENTAL` ; une fonction qui n’y figure pas est « à
-  l’essai ». Liste des fonctions : `agent/fonctions5631.py` (102 fonctions). Le test `tests/test_v56122_socle.py` contrôle ce registre,
+  l’essai ». Liste des fonctions : `agent/fonctions5631.py` (103 fonctions). Le test `tests/test_v56122_socle.py` contrôle ce registre,
   et le test du banc (`tests/test_v56129_banc.py`) vérifie que les tableaux ci-dessous lui correspondent exactement : une fonction
   reclassée dans le code fait échouer ce test tant que ce document n’est pas mis à jour.
 - **Rien n’est annoncé « stable » sans preuve** : pour chaque fonction stable, la colonne « Preuve dans les tests » indique combien de
@@ -120,7 +120,7 @@ agenda et gardez un double contrôle.
 | Tableau de bord détaillé | `tableau_de_bord` | `/accueil` | non |  |
 | Masquer une pièce | `masquer_piece` | `/masquer-piece` | non |  |
 
-## Expérimental (23)
+## Expérimental (24)
 
 | Fonction | Identifiant | Page | Socle | Remarque |
 |---|---|---|---|---|
@@ -140,6 +140,7 @@ agenda et gardez un double contrôle.
 | Accès mobile (smartphone) | `mobile` | `/mobile` | oui |  |
 | Navigateur supervisé | `navigateur` | `/navigateur` | oui |  |
 | Connecteurs MCP | `mcp` | `/mcp` | oui |  |
+| Mes connecteurs | `mes_connecteurs` | `/mes-connecteurs` | oui |  |
 | Routage hybride | `routage` | `/routage-hybride` | oui |  |
 | Banc juridique | `evaluations` | `/evaluations` | non |  |
 | Banc d’essai et état des fonctions | `banc_essai` | `/banc-essai` | non |  |
@@ -164,6 +165,8 @@ installation, par l’administrateur, avec la date et ce qui a été réellement
 | PolyTalk (traduction en direct) | `polytalk` | Lanceur installé sur le serveur, une conversation réelle traduite dans les deux sens. |
 | Speakr (Réunions) | `speakr` | Lanceur installé sur le serveur, une réunion enregistrée puis transcrite et résumée. |
 | Adaptateur vocal Fonoster | `fonoster` | Appel réel sur la ligne SIP du cabinet : décroché, message, raccroché, journal. |
+| Conduite des dossiers (impayé commercial) | `conduite` | Un vrai impayé suivi de l’ouverture à la clôture, chaque projet relu et chaque montant confirmé par l’avocat. |
+| PostgreSQL pour la conduite | `postgresql` | Passage de la base intégrée à PostgreSQL sur le serveur du cabinet, travail pendant quelques jours, puis essai du retour. |
 | ExApp Nextcloud | `exapp` | Installation réelle par HaRP, migration depuis une installation serveur, puis décision sur la mention « version de développement ». |
 
 ## Rédaction par l’IA locale

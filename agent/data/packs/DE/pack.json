@@ -2,12 +2,13 @@
  "schema": 1,
  "piece": "pack",
  "code": "DE",
- "version": 3,
+ "version": 4,
  "libelles": {
   "fr": "Droit allemand",
   "en": "German law",
   "de": "Deutsches Recht",
-  "es": "Derecho alemán"
+  "es": "Derecho alemán",
+  "fi": "Saksan oikeus"
  },
  "langue": "de",
  "niveau": "ouvert",
@@ -62,18 +63,67 @@
    "langue": "de",
    "nature": "note_interne",
    "statut_relecture": "non relu"
+  },
+  "trames/preparer-penal.txt": {
+   "titre": "Strafsachen · Beweismittel vergleichen",
+   "nature": "note_interne",
+   "langue": "de",
+   "statut_relecture": "non relu"
+  },
+  "trames/preparer-divorce.txt": {
+   "titre": "Scheidung · Fall vorbereiten",
+   "nature": "note_interne",
+   "langue": "de",
+   "statut_relecture": "non relu"
+  },
+  "trames/preparer-pension.txt": {
+   "titre": "Unterhalt · Zahlungen prüfen",
+   "nature": "note_interne",
+   "langue": "de",
+   "statut_relecture": "non relu"
+  },
+  "trames/preparer-protection.txt": {
+   "titre": "Betreuung und Vormundschaft",
+   "nature": "note_interne",
+   "langue": "de",
+   "statut_relecture": "non relu"
+  },
+  "trames/preparer-succession.txt": {
+   "titre": "Erbschaft · Nachlass erfassen",
+   "nature": "note_interne",
+   "langue": "de",
+   "statut_relecture": "non relu"
+  },
+  "trames/preparer-mobilier.txt": {
+   "titre": "Vollstreckung in bewegliches Vermögen",
+   "nature": "note_interne",
+   "langue": "de",
+   "statut_relecture": "non relu"
+  },
+  "trames/preparer-immobilier.txt": {
+   "titre": "Vollstreckung in unbewegliches Vermögen",
+   "nature": "note_interne",
+   "langue": "de",
+   "statut_relecture": "non relu"
   }
  },
  "empreintes": {
-  "cadrage.json": "sha256:10ba53827aa2b2713035f5b0a8c8f5a7cf73c3a1475d70ffa443f34c54b1af38",
-  "metier.json": "sha256:3294626df1ffd9ee1be03eeb3db366158eebd59d494e2a794a370c606fc6f9d8",
-  "playbook.json": "sha256:bf4422b1d71d7b55028409cfb69f9a769ec8cfce294a25bcf82d5ce5078e0c05",
-  "profil.json": "sha256:8414b55b257fdfaab434e9a36b6b95efe474af69a27e49377790680a52096f3f",
+  "cadrage.json": "sha256:d71672ac577640eb78d6a1b3cdc50472e55f33b7476755f4b7adabb01967be12",
+  "metier.json": "sha256:8d185f4b026201dae54e2806025e6d2e17674989dec60c4b5122a9bf5592ac45",
+  "playbook.json": "sha256:7d9cc1a94e4cc7f90e00fec07f223ae597f93a2b275d5ee8696b80a2e89f25a3",
+  "profil.json": "sha256:f7a6948e100b442f5642be439b2f737d4824617855ea61c5533fdbf806eca657",
   "trames/amendment.txt": "sha256:95643e869f3cd2f980f06a5942279900c861b2bcf4e775447c45f75fa3d14ac1",
   "trames/demand.txt": "sha256:14819ed7a844acd749a6e83f12ea0087e9d47c3fe4269f70d57bf3b11e936c9b",
   "trames/exhibits.txt": "sha256:9c8445f52ca6537b230ffd56236487a7e149879240a6532323d1d9745641e3ec",
   "trames/mandantenschreiben.txt": "sha256:f9317db42526b6f53cab25587a2165c1eec807c29c7cecef77ccc04cfd910d2f",
   "trames/nda.txt": "sha256:53c24398523c461d29be28864912dca25ac24970ebe7c5f67f8fde56274f912f",
+  "trames/preparer-divorce.txt": "sha256:608813a23901dbb27454e98a680449fcaaa1deb9a7f14f6487e94505ab5bc350",
+  "trames/preparer-immobilier.txt": "sha256:67244e0cf2656f6d03113ae898a729ff4357218f445b7c06fdc198d0c5360d76",
+  "trames/preparer-mobilier.txt": "sha256:6884979f62d6879eaaa28457a55a63d9a628b57469bbc6b8fc31b9693aad415a",
+  "trames/preparer-penal.txt": "sha256:3a58427140b1f00814baef9ee1b02e438aaf9f8df27748ac2b3c2abdc6879008",
+  "trames/preparer-pension.txt": "sha256:68c02d981e60ef5cb8deb5a416a623631dd8a8abac49e6328f976850051346e5",
+  "trames/preparer-protection.txt": "sha256:dbd99b31f252511a86671ce77699eca994cb8e5312f87801b5f017a5b9bfaf7c",
+  "trames/preparer-succession.txt": "sha256:f80f707e4aaa1facbb23ddad556079497f7279c59de0e969ebd459d13cd7dd82",
   "trames/research.txt": "sha256:4b65404cf5aeef440f3930f733329b5236c9f8894836e0f165de64a154843de5",
   "trames/review.txt": "sha256:f7d9e359fe1579cdd06334cb87d4e9a98c7241efc16be62089542050866c11f9"
  }

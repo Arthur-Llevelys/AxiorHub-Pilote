@@ -32,7 +32,7 @@ class ExemplesConseil(unittest.TestCase):
 
     def test_les_six_systemes_sont_distincts(self):
         # 5.6.126 (lot MI) : les trames de la Cour fédérale ajoutent le périmètre fédéral canadien.
-        self.assertEqual({m['systeme_juridique'] for m in self.items}, {'FR', 'ES', 'DE', 'UK-EAW', 'CA-QC', 'CA-ON', 'CA-FED'})
+        self.assertEqual({m['systeme_juridique'] for m in self.items}, {'FR', 'ES', 'DE', 'UK-EAW', 'CA-QC', 'CA-ON', 'CA-FED', 'BE', 'CH', 'FI'})   # 5.6.134 : packs pays complétés
         self.assertEqual(len({m['id'] for m in self.items}), len(self.items))
 
     def test_les_questionnaires_sont_lies_a_la_bonne_trame(self):

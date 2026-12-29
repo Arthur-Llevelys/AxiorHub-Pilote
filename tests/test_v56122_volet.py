@@ -114,7 +114,7 @@ class CarteDuVolet(unittest.TestCase):
         self.assertIn("el('summary', 'Détails de la mission', 'v122-resume')", self.compacter)
         self.assertNotIn("'Accord et échanges'", self.js)
         self.assertEqual(self.js.count("'v122-details'"), 1)
-        self.assertIn("if (!options.page) compacter(m, c);", self.js)
+        self.assertIn("if (!options.page || reponseIci || ['error', 'interrupted'].includes(m.state)) compacter(m, c);", self.js)
         self.assertNotIn('actionsSecondaires(m, c);   //', self.js)                 # la ligne de liens est dans le pli
 
     def test_secondaires_deplaces_dans_le_pli(self):
@@ -156,8 +156,10 @@ class CarteDuVolet(unittest.TestCase):
             self.assertIn("window.%s?.carte(m, c); if (c.dataset.v122) compacter(m, c); }" % nom, self.js, nom)
         self.assertIn("if (!x.classList.contains('ax-technique')) (pied115 || d).before(x);", self.compacter)
 
-    def test_page_missions_inchangee(self):
-        i = self.js.index("if (!options.page) compacter(m, c);")
+    def test_page_missions_reponse_d_abord(self):
+        # 5.6.134 : page Missions aussi pour une question répondue ou en échec ; reçu, choix de l'IA et « Dossier possible » dans le pli
+        for x in (".ax108-recu", ".mission115-possible", ".m82-choix", ".q124-relance-bloc"):
+            self.assertIn(x, self.compacter)
         self.assertNotIn('compacter(', self.js[self.js.index('  PM = (() => {'):])
 
     def test_sans_innerhtml_ni_style_en_ligne(self):

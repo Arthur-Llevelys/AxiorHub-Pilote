@@ -327,7 +327,7 @@ def _candidats(desk, index, mid, question, kinds=None, recent=False, reclasseur=
 
 
 def chercher(desk, matter, question, limite=10, acteur=None, role=None, index=None, reclasseur=None, memoire=True, kinds=None, recent=False, mode=None,
-             min_relative=None, modele=None, pieces=None):
+             min_relative=None, modele=None, pieces=None, relire=False):
     """(passages, état) ; ``reclasseur`` : None (par défaut, recherche actuelle) ou fonction locale (question, textes) -> scores (mesure, essais).
     Un dossier masqué rend ([], {'refus': 'dossier_reserve'}) : ni passage ni compte.
     5.6.119 (lot C, C1) : ``min_relative`` (seuil de proximité, ``citations56119.proximite``) : None = aucun seuil (appels historiques) ; sinon
@@ -342,7 +342,7 @@ def chercher(desk, matter, question, limite=10, acteur=None, role=None, index=No
         return [], {'refus': 'dossier_reserve'}
     index, ferme = _index(desk, index)
     try:
-        gardes, etat = _reunis(desk, index, mid, question, modele, kinds, recent, reclasseur, CANDIDATS, mode, acteur, role, pieces)
+        gardes, etat = _reunis(desk, index, mid, question, modele, kinds, recent, reclasseur, CANDIDATS, mode, acteur, role, pieces, relire)
         mots = _mots(question)
         sortie = []
         if memoire:
@@ -385,17 +385,64 @@ def chercher(desk, matter, question, limite=10, acteur=None, role=None, index=No
             index.db.close()
 
 
-def _reunis(desk, index, mid, question, modele, kinds, recent, reclasseur, limite, mode, acteur, role, pieces=None):
+def _reunis(desk, index, mid, question, modele, kinds, recent, reclasseur, limite, mode, acteur, role, pieces=None, relire=False):
     """5.6.133 (RAG-04) : un seul chemin pour la recherche affichée et pour les réponses. Pièces classées comme avant ; question reformulée par
-    l'IA locale quand un modèle est donné ; puis relecture des longues pièces par petites fenêtres (``passages133``)."""
+    l'IA locale quand un modèle est donné ; puis relecture des longues pièces par petites fenêtres (``passages133``).
+    5.6.134 (lot ALRE) : ``relire`` : plan de ``reglages134.plan`` (ou True : celui d'un travail complet). ``plan['trace']`` : un dictionnaire à remplir,
+    pour montrer dans « Diagnostics » ce que chaque étape a fait."""
     from .passages133 import approfondir
     from .reformule132 import reunir, variantes
-    autres = variantes(modele, question) if modele is not None and not recent else []
+    from .reglages134 import TRAVAIL
+    plan = relire if isinstance(relire, dict) else dict(TRAVAIL, lecteur=modele) if relire else {'relire': False}
+    trace, debut = plan.get('trace'), time.monotonic()
+    autres = variantes(modele, question) if modele is not None and not recent and plan.get('reformuler', True) else []
     nombre = max(CANDIDATS, limite) if reclasseur is not None or autres else limite   # sans reclasseur : exactement le classement actuel
     gardes, etat = _candidats(desk, index, mid, question, kinds, recent, reclasseur, nombre, mode=mode, acteur=acteur, role=role, pieces=pieces)
     if autres:
         gardes = reunir(gardes, [_candidats(desk, index, mid, v, kinds, recent, None, nombre, acteur=acteur, role=role, pieces=pieces)[0] for v in autres])
-    return approfondir(index, mid, gardes, question, autres), etat
+    gardes = approfondir(index, mid, gardes, question, autres)
+    if trace is not None:
+        from .alre134 import cle
+        trace.update(reformulations=list(autres), avant=[cle(g) for g in gardes], recherche_s=round(time.monotonic() - debut, 1))
+    lecteur = plan.get('lecteur')
+    if plan['relire'] and lecteur is not None and not recent:   # 5.6.134 (lot ALRE) : l'IA locale relit, dit ce qui manque, et AxiorHub le cherche
+        from .alre134 import conduire
+
+        def chercher(phrase):
+            trouves = _candidats(desk, index, mid, phrase, kinds, False, None, limite, acteur=acteur, role=role, pieces=pieces)[0]
+            return approfondir(index, mid, trouves, phrase)
+        mots = _mots(question)
+        montrer = lambda g: (str(g[0][2]).rsplit('/', 1)[-1], _meta132(g[0][8]).get('page'), g[0][7] if g[2] == 'fenetre' else _extrait(g[0][7], mots))   # noqa: E731
+        ouvertes = []
+        if plan['liste'] and kinds is None and pieces is None:   # 5.6.134 (ALRE-3) : règle, exception, avenant, preuve : l'IA lit la liste des pièces et dit lesquelles ouvrir
+            from .pieces134 import reunir as reunir_pieces
+            debut = time.monotonic()
+            gardes, elements = reunir_pieces(index, mid, lecteur, question, gardes, pieces_ecartees(desk, mid), ouvertes)
+            if trace is not None:
+                trace.update(elements=elements, liste_s=round(time.monotonic() - debut, 1))
+        notes = sorted((n for _, n, _ in gardes), reverse=True)
+        debut = time.monotonic()
+        classes, bilan = conduire(lecteur, question, gardes, chercher, montrer, tours=plan['tours'], lus=plan.get('lus'))
+        if trace is not None:
+            trace.update(bilan=bilan, relecture_s=round(time.monotonic() - debut, 1))
+        if kinds is None and classes:   # 5.6.134 (ALRE-5, ALRE-6) : longues pièces lues en entier ; sinon, question comparée à chaque mot du dossier, si ColBERT est installé
+            from .colbert134 import proches as mot_a_mot
+            from .entiere134 import completer
+            debut, mots134 = time.monotonic(), {}
+            # avec la lecture entière, ColBERT n'a rien gagné et a perdu une question sur 54 (jugement du 29 décembre 2026) : il ne sert que sans elle
+            seul = pieces is None and not plan.get('entieres')
+            voisins = mot_a_mot(index, mid, question, pieces_ecartees(desk, mid), [g[0][1] for g in classes], bilan=mots134) if seul else []
+            if mots134.get('panne'):
+                desk.audit('colbert134_panne', {'motif': mots134['panne']})
+            if trace is not None:
+                trace.update(proches=len(voisins), proches_s=round(time.monotonic() - debut, 1), proches_restants=mots134.get('restants', 0))
+            debut = time.monotonic()
+            classes, lues = completer(index, mid, lecteur, question, classes, montrer, ouvertes, plan.get('entieres') or 0, voisins)
+            if trace is not None and plan.get('entieres'):
+                trace.update(entieres=lues, entieres_s=round(time.monotonic() - debut, 1))
+        gardes = [(g[0], notes[min(k, len(notes) - 1)], g[2]) for k, g in enumerate(classes)]
+        etat['alre134'] = bilan
+    return gardes, etat
 
 
 def passages(desk, matter, question, limite=10, acteur=None, role=None, min_relative=None, **options):
@@ -408,7 +455,7 @@ def passages(desk, matter, question, limite=10, acteur=None, role=None, min_rela
     return chercher(desk, matter, question, limite, acteur, role, min_relative=min_relative, **options)[0]
 
 
-def classeur(desk, acteur=None, role=None, reclasseur=None, modele=None):
+def classeur(desk, acteur=None, role=None, reclasseur=None, modele=None, relire=False):
     """Classement compatible avec ``DocumentIndex.ranked_chunks`` (mêmes arguments, même retour ``([(ligne, score)], erreur)``) pour les
     appelants qui gardent leur format de sortie : droits et pièces écartées appliqués, mémoire non mêlée aux documents ; sans reclasseur,
     exactement le classement actuel. 5.6.132 : ``modele`` (IA locale de la réponse) : la question est aussi cherchée avec les mots probables
@@ -419,7 +466,7 @@ def classeur(desk, acteur=None, role=None, reclasseur=None, modele=None):
         if mid in dossiers_masques(desk, acteur, role):
             return [], ''
         question = ' '.join(str(t or '') for t in terms if t)
-        gardes, etat = _reunis(desk, index, mid, question, modele, kinds, recent, reclasseur, int(limit), None, acteur, role)
+        gardes, etat = _reunis(desk, index, mid, question, modele, kinds, recent, reclasseur, int(limit), None, acteur, role, relire=relire)
         # 5.6.133 : une fenêtre est deux fois plus courte qu'un passage : à longueur égale, chaque longue pièce peut en donner une seconde
         tete, suite = gardes[:max(1, int(limit))], gardes[max(1, int(limit)):]
         tete += [g for g in suite if g[2] == 'fenetre'][:sum(g[2] == 'fenetre' for g in tete)]

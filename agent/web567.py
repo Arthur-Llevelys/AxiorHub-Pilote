@@ -61,6 +61,9 @@ def api(env, desk, auth, prefix, name, args, method):
         if name == 'm567/relance/options':   # 5.6.124 (lot 8) : IA réellement connectées et permises pour relancer cette mission
             from .quelle_ia56124 import options_relance
             return json_out(options_relance(desk, owner, role, missions567.get(desk, str(args.get('id') or ''), owner, role == 'administrateur')))
+        if name == 'm567/ia134':   # 5.6.134 : IA qui recevra la prochaine demande (ligne d'envoi de l'assistant)
+            from .volet134 import modele_prevu
+            return json_out(modele_prevu(desk))
         if name in ('m567/forcages', 'm567/forcages/mission'):   # 5.6.119 (lot E) : choix permis de la roue crantée ; traçabilité d'une mission
             from . import forcages56119
             return json_out(forcages56119.api(desk, owner, role, role == 'administrateur', name, args, method))

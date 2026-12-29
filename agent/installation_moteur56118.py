@@ -127,6 +127,12 @@ GGUF = {
                    'fichiers': (('gemma-4-E2B-it-UD-Q4_K_XL.gguf', 3184496736,
                                  'b52f438017efaec5debf1c0d8be690571e212a07c312f1102bbce927258cfc32', 'modèle'),),
                    'vision': ('mmproj-F16.gguf', 985654080, '140be8d7849741f88c50757d529b84373ee8e27052cc2236855b537f4a8215fa')},
+    # 5.6.134 : relevé le 2026-12-28 ; fichier téléchargé, empreinte vérifiée, essayé sur une carte de 16 Go avec cette fenêtre.
+    'muse-glimmer-1.5-30b': {'nom': 'Muse Glimmer 1.5 30B', 'depot': 'unsloth/Muse-Glimmer-1.5-30B-GGUF', 'revision': '3fd47b689ebdc2e160b537717cae869a85e1811a',
+                             'alias': 'Muse-Glimmer-1.5-30B-UD-Q4_K_XL', 'quantification': 'UD-Q4_K_XL', 'contexte': 56320, 'options': ('-ngl', '99', '-fa', 'on', '--jinja'),
+                             'fichiers': (('Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf', 15686273120,
+                                           '638bff03d01a73b9a6efb869f8044e629f42664e947d1fc41956cdc192d584fa', 'modèle'),),
+                             'vision': ('mmproj-Muse-Glimmer-1.5-30B-Q8_0.gguf', 2055298080, 'c4710bf65bd1434e801932207a8912944b0b00153c748949fd76b266f7e5eb48')},
 }
 # Index de recherche : modèle d'embeddings officiel de Qwen (Unsloth n'en publie pas), relevé le 2026-12-06 dans l'API Hugging Face
 # ``https://huggingface.co/api/models/Qwen/Qwen3-Embedding-0.6B-GGUF/tree/<révision>`` (taille et ``lfs.oid``). Dimension 1024.
@@ -349,8 +355,8 @@ def _en_cours(desk):
 
 def proposes(desk):
     from . import moteur56118 as M
-    classe, memoire, _m = M._memoire_machine(desk)
-    return M.modeles_proposes(M.version_installation(desk.c), classe, memoire, carte=bool(carte_graphique(desk.c)[0]))
+    classe, memoire, m = M._memoire_machine(desk)
+    return M.modeles_proposes(M.version_installation(desk.c), classe, memoire, carte=bool(carte_graphique(desk.c)[0]), cumul=m.get('vram_cumul_go'))
 
 
 def recapitulatif(desk, cle, vision=False, embeddings=False):

@@ -2,7 +2,7 @@
  "schema": 1,
  "piece": "cadrage",
  "code": "FI",
- "version": 2,
+ "version": 3,
  "droit": "Raisonne en droit finlandais, droit de l’Union européenne applicable en Finlande compris. Sources à privilégier : Finlex (législation consolidée, recueil des lois, jurisprudence publiée). Les textes officiels existent en finnois et en suédois : garde entre parenthèses le terme juridique finnois d’origine quand tu le traduis. Aucune transposition du droit français. Règles tirées des textes officiels, non relues par un avocat du pays : à vérifier ; l’analyse doit être validée par un avocat habilité en Finlande. Ne cite un article ou une décision que s’il figure dans les sources fournies ; signale les points incertains.",
  "natures": {
   "acte_juridique": "Acte juridique (sopimus, yhtiöjärjestys, testamentti) : rédige des clauses précises et complètes, définitions et articulation comprises ; aucune clause n’est inventée hors de la demande et des sources ; signale les clauses usuelles absentes et les points à négocier, sans les trancher ; laisse un repère [À COMPLÉTER : …] pour une donnée manquante.",

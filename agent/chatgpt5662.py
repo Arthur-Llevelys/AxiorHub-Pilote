@@ -611,7 +611,7 @@ def poster_responses(http_fn, token, body, timeout):
                                                   'Accept': 'text/event-stream'}, timeout=timeout, stream=True)
 
 
-def read_stream(lines, deadline=None):
+def read_stream(lines, deadline=None, suivi=None):
     """Événements du flux Responses → (texte, usage). Seul ``response.completed`` vaut succès."""
     parts, usage, done, final_text = [], {}, False, ''
     deadline = deadline or (time.monotonic() + STREAM_MAX_SECONDS)
@@ -632,6 +632,8 @@ def read_stream(lines, deadline=None):
         kind = ev.get('type', '')
         if kind == 'response.output_text.delta':
             parts.append(str(ev.get('delta') or ''))
+            if suivi is not None:
+                suivi(parts[-1])      # 5.6.134 : texte affiché pendant qu'il s'écrit
         elif kind == 'response.completed':
             resp = ev.get('response') or {}
             usage = resp.get('usage') or {}
@@ -694,7 +696,10 @@ def respond(state_dir, model, messages, json_schema=None, strict=True, transport
             raise Stop({401: 'chatgpt_reconnexion_requise', 402: 'chatgpt_compte_non_eligible', 403: 'chatgpt_acces_refuse', 429: 'chatgpt_limite_usage_atteinte',
                         503: 'chatgpt_indisponible'}.get(ex.status, 'chatgpt_generation_echouee')) from None
         try:
-            return read_stream(iter(resp.readline, b'') if hasattr(resp, 'readline') else resp)
+            suivi = (info or {}).get('suivi134')
+            if suivi is not None:      # nouvel essai : le texte repart de zéro, les noms restent rétablis
+                suivi.morceaux = []
+            return read_stream(iter(resp.readline, b'') if hasattr(resp, 'readline') else resp, **({'suivi': suivi} if suivi is not None else {}))
         except GenerationFailed as ex:
             if ex.code in TRANSIENT_CODES and not retried:
                 retried = True

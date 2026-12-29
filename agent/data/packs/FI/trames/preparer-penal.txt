@@ -1,0 +1,19 @@
+# Rikosasiat · vertaa todisteita
+
+Sisäinen muistio tarkistettavaksi · FI
+
+Tarkista toimivaltainen viranomainen, alue ja käsittelykieli.
+
+Asia ja tavoite — {{objectif}}
+
+## Kerättävät asiakirjat
+
+Luettelo, pöytäkirjat, lausumat, tallenteet ja toimitusluettelot
+
+## Työasiakirja
+
+Aikajana lähteineen, ristiriidat henkilöittäin, puuttuvat asiakirjat ja kysymykset istuntoon
+
+Merkitse jokaisen kohdan lähde, versio, sivu ja lainaus. Erota todennetut tiedot, väitteet ja avoimet kysymykset. Tarkista oikeusperusta ja määräajat ennen käyttöä.
+
+{{observations}}

@@ -91,6 +91,18 @@ class PaireUniquePauseReprendre(unittest.TestCase):
         self.assertIn("api('mission?id=' + encodeURIComponent(c.dataset.missionId))", basculer)   # état RELU après l'action
         self.assertIn('if (b.dataset.paire118) { await basculer(c, b, action); return; }', js)
 
+    def test_carte_jamais_blanche_pendant_une_mise_a_jour(self):
+        """5.6.134 (essais 12 et 13) : la carte ouverte est gardée et relit ses données. P117ha compte les passages à vide."""
+        js = lire('v567.js')
+        corps = js[js.index('function remplacerCarte('):js.index('function carteProvisoire(')]
+        self.assertLess(corps.index('garderCartes134(zone, neuve);'), corps.index('zone.replaceChildren(neuve)'))
+        for nom, classe in (('v56117-pieces.js', 'p117h'), ('v56118-resultat.js', 'r118-carte'), ('v56118-factures.js', 'f118-carte')):
+            t = lire(nom)
+            self.assertIn("'.%s'" % classe, js)
+            self.assertIn(classe, t)
+            self.assertIn('zone.recharger134 = ', t, nom)
+            self.assertIn('if (!zone.cedee134)', t, nom)
+
     @unittest.skipUnless(shutil.which('node'), 'node absent')
     def test_paire_selon_les_etats(self):
         js = lire('v567.js')

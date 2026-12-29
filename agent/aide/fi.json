@@ -2651,6 +2651,7 @@
 "buttons": [],
 "version": "5.6.36"
 },
+"mes_connecteurs": {"objective": "Yhdistä keskustelusi ulkoiseen palveluun: oikeudellinen tietokanta, kalenteri, ammattityökalu.", "when": "Kun käyttämäsi palvelu tarjoaa MCP-palvelimen osoitteen.", "prerequisites": "Palvelimen osoite ja joskus avain tai tili palveluntarjoajalla.", "steps": ["Avaa ”Omat liittimet” ja sitten ”Lisää liitin”.", "Anna nimi, osoite ja yhteystapa ja napsauta ”Lisää ja kokeile”.", "Lue työkalujen luettelo ja merkitse ne, jotka sallit.", "Kirjoita keskusteluun ”avec le connecteur”, sen nimi ja sitten kysymyksesi."], "result": "Tarkka teksti näytetään sinulle ennen ensimmäistä lähetystä. Vastaus mainitsee liittimen nimen.", "verify": "Liittimessä lukee ”Valmis”.", "errors": [["Avain hylätty", "Tarkista avain palveluntarjoajalta ja vaihda se kohdassa ”Muokkaa”."], ["Työkalu keskeytetty", "Palvelu on muuttanut tätä työkalua. Lue se uudelleen ja salli se taas."]], "example": "Kirjoita keskusteluun ”ajoute le connecteur MCP de Lexia”.", "buttons": [], "version": "5.6.36"},
 "ce_que_je_retiens": {
 "objective": "Nähdä ja korjata, mitä ohjelma on oppinut sinusta: tyyli, opitut korjaukset, pysyvät ohjeet.",
 "when": "Kun luonnos ei vastaa tapojasi tai tarkistaaksesi, mitä on opittu.",

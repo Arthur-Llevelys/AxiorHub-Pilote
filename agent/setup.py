@@ -140,7 +140,7 @@ def configure(path):
     c = {'version':1,'mode':'observe', 'memory':{'enabled':True,'retention_days':90,'max_messages_per_run':30,'max_examples':2}, 'allow_legal_clarification':True,'state_dir':'/var/lib/axiorhub-mail-agent',
          'matters_file':str(target.parent/'matters.json'),'mail':mail,'nextcloud':nc,
          'calendar':calendar,'ollama':ollama,'max_messages_per_run':8,
-         'rag':{'enabled':True,'embedding_model':'qwen3-embedding:0.6b',
+         'rag':{'enabled':True,'embedding_model':'bge-m3',
                 'embedding_chunks_per_run':24,'timeout_seconds':180},
          'automation':{'health_enabled':True,'health_interval_minutes':30,
                        'sync_enabled':True,'sync_interval_minutes':30,

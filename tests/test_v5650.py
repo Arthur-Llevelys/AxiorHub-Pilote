@@ -260,6 +260,25 @@ class ServerAccounts(t48.Base):
         self.assertTrue(self.call('/dossier', query='id=DOS-001')['status'].startswith('200'))   # en-tête Basic des scripts : administrateur
 
 
+class Pastille(t48.Base):
+    def test_5_6_134_la_pastille_ne_cree_rien(self):
+        """Essai 19 : la pastille créait ses tables ; pendant une autre écriture, un simple compteur répondait 503."""
+        d = Desk(self.f.c)
+        try:
+            for t in ('fils5650', 'participants5650', 'messages5650'):
+                d.db.execute('DROP TABLE IF EXISTS ' + t)
+            d.db.commit()
+            self.assertFalse(mx.schema_present(d))
+            r = self.call('/api440/m5650/nonlus')
+            self.assertTrue(r['status'].startswith('200'), r['body'])
+            self.assertEqual(json.loads(r['body'])['non_lus'], 0)
+            self.assertFalse(mx.schema_present(d))
+            mx.ensure_schema(d)
+            self.assertTrue(mx.schema_present(d))
+        finally:
+            d.db.close()
+
+
 class AgentNotices(td.Docs):
     """Un document produit par l'agent dépose un avis dans le fil du dossier (reprend aussi les essais 5.2.0 des documents)."""
 

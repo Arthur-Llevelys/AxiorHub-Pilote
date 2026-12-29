@@ -262,6 +262,34 @@ def _fonctions(banc, s, serveur):
     attendre_liste(p)
     verifier(p.locator('.q116-filtrer input[name=dans][value="corps"]').is_checked(), '« Rechercher dans » non mémorisé')
     s.propre('Rechercher dans')
+    # 5.6.134 : pied de liste — 25, 50 ou 100 par page et tri, visibles sans ouvrir de menu, retenus pour la personne
+    lignes = p.locator('#bx5625-rows .ax-row[data-uid]')
+    pied = lambda nom: p.locator('#bx5625-pages .bx5625-pied select[data-choix=%s]' % nom)
+    verifier(lignes.count() == 25 and pied('taille').input_value() == '25' and pied('tri').input_value() == 'date_desc', 'pied de liste : départ inattendu')
+    for nom, valeur in (('taille', '50'), ('tri', 'expediteur_desc')):
+        with p.expect_response(lambda r: '/m56106/boite/preferences' in r.url and r.status == 200):
+            pied(nom).select_option(valeur)
+        attendre_liste(p)
+    noms = [x.strip().casefold() for x in p.locator('#bx5625-rows .bx56106-de').all_inner_texts()]
+    verifier(len(noms) == 50 and noms == sorted(noms, reverse=True), 'cinquante courriels de Z à A attendus : %d' % len(noms))
+    verifier(p.locator('select.bx56106-tri').input_value() == 'expediteur_desc', 'le menu « Filtrer » ne suit pas le tri du pied de liste')
+    for largeur, hauteur in ((1920, 950), (1366, 768), (390, 844)):
+        p.set_viewport_size({'width': largeur, 'height': hauteur})
+        p.wait_for_timeout(500)
+        verifier(pied('taille').is_visible() and pied('tri').is_visible(), 'pied de liste invisible à %d px' % largeur)
+        b = p.evaluate("() => { const f = document.querySelector('.bx5625-pied').getBoundingClientRect(), z = document.querySelector('#bx5625-pages').getBoundingClientRect(); return [f.left - z.left, z.right - f.right, f.height, document.documentElement.scrollWidth - innerWidth]; }")
+        verifier(b[0] >= -1 and b[1] >= -1 and b[2] < 45 and b[3] <= 0, 'pied de liste débordant à %d px : %s' % (largeur, b))
+        pied('tri').scroll_into_view_if_needed()
+        p.screenshot(path=str(Path(getattr(banc, 'sortie', '.') or '.') / ('P106l-pied-%d.png' % largeur)))
+    p.set_viewport_size({'width': 1366, 'height': 768})
+    s.aller('/courriels')
+    attendre_liste(p)
+    verifier(lignes.count() == 50 and pied('tri').input_value() == 'expediteur_desc', 'choix du pied de liste non retenus')
+    for nom, valeur in (('taille', '25'), ('tri', 'date_desc')):
+        with p.expect_response(lambda r: '/m56106/boite/preferences' in r.url and r.status == 200):
+            pied(nom).select_option(valeur)
+        attendre_liste(p)
+    s.propre('25, 50 ou 100 par page et tri')
     # « Tout le dossier comme lu » : confirmation avec le nombre
     p.once('dialog', lambda d: (verifier('non lus' in d.message, 'confirmation sans le nombre : %s' % d.message), d.accept()))
     p.locator('#bx5625-rows .c5670-pick input').first.check()

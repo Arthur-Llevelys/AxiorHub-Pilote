@@ -108,6 +108,10 @@ MODELES = {
     'gemma4-e2b': {'nom': 'Gemma 4 E2B', 'depot': 'unsloth/gemma-4-E2B-it-GGUF', 'licence': 'Apache-2.0', 'quantification': 'UD-Q4_K_XL',
                    'telechargement': '3,18 Go (un fichier)', 'memoire_go': 6,
                    'remarque': 'poste sans carte graphique : tourne sur le processeur'},
+    # 5.6.134 (décision de l'avocat du 28 décembre 2026) : plus de 16 Go de cartes, Muse pour tout ; ce moteur ne garde qu'une IA en mémoire.
+    'muse-glimmer-1.5-30b': {'nom': 'Muse Glimmer 1.5 30B', 'depot': 'unsloth/Muse-Glimmer-1.5-30B-GGUF', 'licence': 'Apache-2.0', 'quantification': 'UD-Q4_K_XL',
+                             'telechargement': '15,69 Go (un fichier)', 'memoire_go': 20,
+                             'remarque': 'cartes graphiques de plus de 16 Go au total ; réfléchit avant chaque réponse'},
 }
 SEUIL_FORT_GO = 32            # « ≈ 32 Go de mémoire ou plus » (cahier, tableau E3) ; seuil exact à mesurer pendant le développement
 
@@ -430,9 +434,18 @@ def _reflexion(cfg, req, mission=False):
     if mission and not active and not cfg.get('browser_pin109'):   # 5.6.122 : « Réfléchir » demandé pour cette mission (jamais pour l'essai)
         from .forcages56119 import reflexion_imposee
         active = reflexion_imposee(cfg.get('purpose') or 'assistant')
+    from .modeles134 import TOUJOURS_REFLECHIT, actif
+    reglage = None if cfg.get('browser_pin109') else actif()        # 5.6.134 : travail complet : réflexion et effort propres au modèle, pour cet appel seulement
+    if reglage is not None:
+        active = reglage['reflechir']
+        if active and reglage.get('effort'):
+            req['reasoning_effort'] = reglage['effort']
     req['chat_template_kwargs'] = {'enable_thinking': active}       # llama-server (gabarit Qwen) et Unsloth
     if str(cfg.get('famille') or '') == 'unsloth':
         req['enable_thinking'] = active                             # paramètre propre à Unsloth Studio (E6)
+    elif not active and not cfg.get('browser_pin109') and TOUJOURS_REFLECHIT.search(str(cfg.get('model') or '')):
+        req['reasoning_effort'] = 'low'
+    return active, reglage
 
 
 def _avocats(messages):
@@ -549,11 +562,13 @@ def completer(model, messages, temperature, max_tokens, json_schema):
            'temperature': max(0.0, min(float(temperature or 0), 2.0))}
     if json_schema is not None:
         req['response_format'] = {'type': 'json_schema', 'json_schema': {'name': 'axiorhub_result', 'schema': json_schema}}
-    _reflexion(cfg, req, mission=not nav)
-    if not nav and str(cfg.get('reflexion') or 'desactivee') != 'activee' and req['chat_template_kwargs']['enable_thinking']:
-        # 5.6.122 : « Réfléchir » : la réflexion consomme max_tokens : budget relevé dans la place restante (fenêtre connue)
+    reflechit, reglage134 = _reflexion(cfg, req, mission=not nav)
+    if reglage134 is not None:
+        req['temperature'] = max(0.0, min(float(reglage134.get('temperature') or 0) if reflechit else float(temperature or 0), 2.0))
+    if not nav and (reflechit or req.get('reasoning_effort')):
+        # 5.6.122 : la réflexion consomme max_tokens : budget relevé dans la place restante (fenêtre connue). 5.6.134 : aussi quand elle est toujours activée
         from .forcages56119 import reserve_reflexion
-        req['max_tokens'] = int(max_tokens) + reserve_reflexion(max_tokens, (limite - 256 - estime - int(max_tokens)) if limite else None)
+        req['max_tokens'] = int(max_tokens) + reserve_reflexion(((reglage134 or {}).get('reserve') or max_tokens) if reflechit else 0, (limite - 256 - estime - int(max_tokens)) if limite else None)
     from .vision56106 import monter as _monter56106
     _monter56106(model, req)
     if nav:      # profil du navigateur transmis tel quel ; aucun outil d'Unsloth ; requête finale contrôlée avant l'envoi
@@ -566,13 +581,24 @@ def completer(model, messages, temperature, max_tokens, json_schema):
     else:
         decision = decision_outils(cfg, messages, str(getattr(model, 'stage5689', '') or ''))
         options_outils(req, decision)
-    model.last_options = {k: req[k] for k in ('temperature', 'max_tokens', 'enable_tools', 'enabled_tools', 'chat_template_kwargs', 'enable_thinking') if k in req}
+    model.last_options = {k: req[k] for k in ('temperature', 'max_tokens', 'enable_tools', 'enabled_tools', 'chat_template_kwargs', 'enable_thinking', 'reasoning_effort') if k in req}
     model.decision_outils56118 = decision
+    from .ecriture134 import brancher as _brancher134
+    if _brancher134(model.http) is not None and not nav and not decision.get('actifs'):      # 5.6.134 (J134-25) : réponse affichée au fil de l'écriture
+        req.update({'stream': True, 'stream_options': {'include_usage': True}})
     from .repartiteur56127 import reveiller as _reveiller56127
     _reveiller56127(cfg.get('state_dir'))   # 5.6.127 (lot RP) : moteur mis en veille par le répartiteur → relancé avant l'appel
     from .arret5643 import interruptible
+    from .modeles134 import DELAI_LONG
     try:
-        result = interruptible(lambda: model.http.json('POST', '/v1/chat/completions', req), cfg)
+        if reglage134 is not None and hasattr(model.http, 'timeout'):      # réponse rendue d'un bloc : un quart d'heure de silence est normal ici
+            attente, model.http.timeout = model.http.timeout, max(float(model.http.timeout or 0), DELAI_LONG)
+            try:
+                result = interruptible(lambda: model.http.json('POST', '/v1/chat/completions', req), cfg)
+            finally:
+                model.http.timeout = attente
+        else:
+            result = interruptible(lambda: model.http.json('POST', '/v1/chat/completions', req), cfg)
     except Stop as error:
         raise traduire(error) from None
     try:
@@ -1147,7 +1173,7 @@ def _memoire_machine(desk):
         return 'inconnue', 0.0, {}
 
 
-def modeles_proposes(version, classe, memoire_go, carte=None):
+def modeles_proposes(version, classe, memoire_go, carte=None, cumul=0):
     """Tableau E3 : [(clé, proposé d'office : bool)] ; un modèle qui ne tient pas dans la machine n'est pas proposé. ``carte`` (5.6.127) :
     False quand le poste n'a pas de carte graphique d'au moins 4 Go (relevé de ``installation_moteur56118.carte_graphique``) → Gemma 4 E2B
     proposé d'office (demande de l'avocat du 19 décembre 2026) ; None : inconnu, règle d'avant."""
@@ -1156,6 +1182,9 @@ def modeles_proposes(version, classe, memoire_go, carte=None):
     fort = float(memoire_go or 0) >= SEUIL_FORT_GO or classe == 'forte'
     if version == 'serveur':
         return [('qwen4-35b-a3b', True), ('gemma4-26b-a4b', False), ('qwen3.5-9b', False)] if fort else [('qwen3.5-9b', True)]
+    from .ia_travaux134 import regle
+    if regle(cumul) == 'tout':
+        return [('muse-glimmer-1.5-30b', True), ('gemma4-26b-a4b', False), ('qwen3.5-9b', False)]
     # 5.6.127 (décision D2) : Gemma 4 26B proposé d'office au poste de 32 Go ou plus ; Qwen3.5-9B en secours (16 Go)
     return [('gemma4-26b-a4b', True), ('qwen3.5-9b', False), ('qwen4-35b-a3b', False)] if fort else [('qwen3.5-9b', True)]
 
@@ -1512,7 +1541,7 @@ def section_html(desk, prefix, role):
     classe, memoire, _m = _memoire_machine(desk)
     props = ''
     from .installation_moteur56118 import carte_graphique as _carte127
-    for cle, office in modeles_proposes(version, classe, memoire, carte=bool(_carte127(desk.c)[0])):
+    for cle, office in modeles_proposes(version, classe, memoire, carte=bool(_carte127(desk.c)[0]), cumul=_m.get('vram_cumul_go')):
         mo = MODELES[cle]
         props += '<tr><th scope="row">%s%s</th><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
             e(mo['nom']), ' <span class="m118-badge m118-ce_moteur">proposé d’office</span>' if office else '', e(mo['depot']), e(mo['telechargement']),

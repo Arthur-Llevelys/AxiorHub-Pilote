@@ -190,6 +190,7 @@ def page_html(desk, prefix, args, owner, role):
     return ('<section class="ot121" data-ot121 data-prefixe="%(api)s" data-avocat="%(avocat)s" aria-labelledby="ot121-titre">'
             '<h1 id="ot121-titre">Agents et outils de l’IA</h1>'
             '<p class="ax-muted">L’IA lit et prépare ; elle n’agit jamais seule : chaque action est une proposition que vous confirmez d’un clic.</p>'
+            '<p><a href="%(equipe)s">Mon équipe</a> : choisir les agents qui travaillent ensemble sur un dossier.</p>'   # 5.6.134 (lot EQ)
             '<section class="ot121-instruction" aria-labelledby="ot121-instr-titre"><h2 id="ot121-instr-titre">Donner une instruction</h2>'
             '<form data-ot121-form novalidate autocomplete="off"><label class="ot121-champ">Votre instruction<textarea name="instruction" rows="3" maxlength="2000" '
             'data-ot121-instruction>%(instr)s</textarea></label><div class="ot121-ligne"><label class="ot121-champ">Dossier<select name="dossier" '
@@ -207,7 +208,7 @@ def page_html(desk, prefix, args, owner, role):
             '<details class="ot121-catalogue"><summary>Outils de l’IA (%(n)d) — les mêmes pour l’assistant, les agents et le connecteur MCP</summary>%(cat)s</details>'
             '<details class="ot121-journal"><summary>Journal des appels d’outils</summary><ul>%(journal)s</ul></details>'
             '</section>') % {
-        'api': e(PREFIXE, quote=True), 'avocat': '1' if avocat else '0', 'instr': e(str(args.get('instruction') or '')[:2000]), 'dossiers': dossiers,
+        'equipe': e(prefix + '/mon-equipe', quote=True), 'api': e(PREFIXE, quote=True), 'avocat': '1' if avocat else '0', 'instr': e(str(args.get('instruction') or '')[:2000]), 'dossiers': dossiers,
         'props': props_html, 'galerie': cartes_g, 'creation': creation, 'mes': mes_agents, 'n': len(ot.catalogue(ctx)), 'cat': cat, 'journal': journal}
 
 

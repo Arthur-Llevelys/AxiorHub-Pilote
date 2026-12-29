@@ -52,6 +52,7 @@ DETERMINISTIC = DETERMINISTIC | frozenset({'coach_hearing35', 'prepare_call35', 
 DETERMINISTIC = DETERMINISTIC | frozenset({'notes56113_ranger', 'notes56113_extraire'})   # 5.6.113 (lot 8) : rangement d'une note, texte des pièces (aucun modèle)
 DETERMINISTIC = DETERMINISTIC | frozenset({'parties56117'})   # 5.6.117 (lot A, A2) : « Vérifier les parties » (registres publics et Infogreffe, aucun modèle)
 DETERMINISTIC = DETERMINISTIC | frozenset({'reprise56122'})   # 5.6.122 (lot HV, HV2) : reprise après une nouvelle pièce (lecture des documents, aucun modèle)
+DETERMINISTIC = DETERMINISTIC | frozenset({'conduite134'})   # 5.6.134 (lot AZ) : conduite des dossiers, étapes sans IA (la rédaction est 'conduite134_ia')
 DETERMINISTIC = DETERMINISTIC | frozenset({'pieces56117'})   # 5.6.117 (lot H) : pièces au soutien d'un acte (conversion, tampon, fusion ; aucun modèle)
 # 5.6.89 : travaux que la pause programmée laisse passer ; le contrôle de santé lit l'état des services sans inférence.
 SANS_MODELE = DETERMINISTIC | {'health'}

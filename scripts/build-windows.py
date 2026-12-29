@@ -47,7 +47,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ('web.py', 'manage.py', 'poste.py', 'standalone.py', 'localpaths.py', 'docker/bootstrap.py')
-DATA_DIRS = ('agent', 'templates', 'examples', 'docs', 'integrations/openwebui', 'windows', 'resources')
+DATA_DIRS = ('agent', 'templates', 'examples', 'docs', 'integrations/openwebui', 'windows', 'resources', 'LICENSES')
 # 5.6.113 (lot 0.1) : l'historique des versions (validations, conformités, recettes passées) reste dans le dépôt, pas dans l'application Windows
 DATA_EXCLUDED = ('docs/historique',)
 DATA_FILES = SCRIPTS + ('LICENSE', 'NOTICE', 'AUTHORS.md', 'THIRD_PARTY_NOTICES.md', 'LOGO-LICENSE.md', 'TRADEMARKS.md', 'README.md', 'README.en.md', 'README.de.md', 'README.es.md', 'CHANGELOG.md')
@@ -132,6 +132,17 @@ if _iu118.find_spec('pyhanko') and _iu118.find_spec('pyhanko_certvalidator'):
 if _iu118.find_spec('pywinauto') and _iu118.find_spec('comtypes'):
     hidden += collect_submodules('pywinauto') + collect_submodules('comtypes') + ['win32api', 'win32con', 'win32gui', 'win32process', 'pythoncom', 'pywintypes', 'six']
 hidden += ['tkinter', 'tkinter.ttk']
+# 5.6.134 (lot AZ) : pilote PostgreSQL de la conduite des dossiers (psycopg 3 et sa bibliothèque libpq) ; import tardif, donc à nommer ici
+if _iu118.find_spec('psycopg') and _iu118.find_spec('psycopg_binary'):
+    hidden += collect_submodules('psycopg') + collect_submodules('psycopg_binary')
+    datas += collect_data_files('psycopg')
+    binaries += collect_dynamic_libs('psycopg_binary')
+    if sys.platform == 'win32':
+        from PyInstaller.utils.hooks import collect_delvewheel_libs_directory
+        datas, binaries = collect_delvewheel_libs_directory('psycopg_binary', datas=datas, binaries=binaries)
+# 5.6.134 : numpy charge des modules depuis son code compilé (numpy._core._exceptions…), invisibles pour PyInstaller 6.11 : sans eux, ni voix Piper ni MarkItDown
+if _iu118.find_spec('numpy') and _iu118.find_spec('onnxruntime'):
+    hidden += collect_submodules('numpy', filter=lambda n: '.tests' not in n and not n.startswith(('numpy.f2py', 'numpy.distutils', 'numpy.testing', 'numpy._pyinstaller', 'numpy.conftest')))
 a = Analysis([{entry!r}], pathex=[{root!r}], datas=datas, binaries=binaries, hiddenimports=hidden, excludes=_exclus118, noarchive=False)
 pyz = PYZ(a.pure)
 options = [('X utf8=1', None, 'OPTION')]
@@ -295,6 +306,12 @@ def moteurs_absents():
     return [n for n in ('piper_tts', 'onnxruntime') if importlib.util.find_spec(n) is None]
 
 
+def pilote_postgresql_absent():
+    """5.6.134 (lot AZ) : pilote PostgreSQL absent de l'environnement de construction : l'installateur serait livré sans la base prévue par défaut."""
+    import importlib.util
+    return [n for n in ('psycopg', 'psycopg_binary') if importlib.util.find_spec(n) is None]
+
+
 HORODATAGE_DEFAUT = 'http://timestamp.digicert.com'
 HORODATAGE_MICROSOFT = 'http://timestamp.acs.microsoft.com'
 PAR_LOT = 40   # fichiers par appel de signtool (ligne de commande de Windows limitée)
@@ -353,18 +370,69 @@ def signer_windows(fichiers):
     return 'Artifact Signing' if '/dlib' in commandes[0] else 'certificat ' + commandes[0][3][-8:]
 
 
+def ecarts_de_versions(fichier=None):
+    """5.6.134 : paquets absents ou d'une autre version que celle de ``windows-requirements.txt``. Constat : les installateurs construits sur un
+    poste de travail embarquaient les paquets personnels de ce poste (jusqu'à 1 Go) et en oubliaient d'autres."""
+    from importlib import metadata
+    out = []
+    for ligne in Path(fichier or ROOT / 'scripts' / 'windows-requirements.txt').read_text(encoding='utf-8').splitlines():
+        ligne = ligne.split('#')[0].split(';')[0].strip()
+        if '==' not in ligne:
+            continue
+        nom, voulue = ligne.split('==')
+        try:
+            vue = metadata.version(nom)
+        except metadata.PackageNotFoundError:
+            vue = 'absent'
+        if vue != voulue:
+            out.append('%s %s (attendu %s)' % (nom, vue, voulue))
+    return out
+
+
+ETRANGERS = ('torch', 'cv2', 'pygame', 'spacy', 'transformers', 'scipy', 'pandas', 'matplotlib', 'imageio_ffmpeg')
+
+
+def depuis_archive(source, dist, ver):
+    """5.6.134 : application déjà construite dans un environnement propre (archive .zip de l'intégration continue), à compléter ici par la lecture
+    des scans et la dictée. Refuse une autre version, un chemin sortant et des paquets sans rapport."""
+    with zipfile.ZipFile(source) as z:
+        for n in z.namelist():
+            if Path(n).is_absolute() or '..' in Path(n).parts or not n.startswith('AxiorHub Pilote/'):
+                raise SystemExit('Archive refusée : ' + n)
+        z.extractall(dist)
+    app = Path(dist) / 'AxiorHub Pilote'
+    init = app / '_internal' / 'agent' / '__init__.py'
+    if not init.is_file() or "'%s'" % ver not in init.read_text(encoding='utf-8'):
+        raise SystemExit('Archive refusée : ce n’est pas la version ' + ver)
+    vus = [n for n in ETRANGERS if (app / '_internal' / n).exists()]
+    if vus:
+        raise SystemExit('Archive refusée : paquets sans rapport : ' + ', '.join(vus))
+    return app
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
+    source = None
+    if len(argv) == 3 and argv[1] == '--depuis':
+        source, argv = Path(argv[2]).resolve(), argv[:1]
     if len(argv) != 1:
         print(__doc__)
         return 2
     if sys.platform != 'win32':
         print('Construction possible seulement sous Windows.')
         return 2
-    manque = moteurs_absents()
+    manque = [] if source else moteurs_absents()
     if manque and os.environ.get('AXIORHUB_SANS_PIPER') != '1':   # 5.6.123 : jamais plus d'installateur sans le moteur des voix Piper
         raise SystemExit('Moteur des voix absent de l’environnement de construction : %s. Installez scripts\\windows-requirements.txt '
                          '(pip install -r) ; AXIORHUB_SANS_PIPER=1 pour construire sciemment sans Piper.' % ', '.join(manque))
+    manque = [] if source else pilote_postgresql_absent()
+    if manque and os.environ.get('AXIORHUB_SANS_POSTGRESQL') != '1':
+        raise SystemExit('Pilote PostgreSQL absent de l’environnement de construction : %s. Installez scripts\\windows-requirements.txt '
+                         '(pip install -r) ; AXIORHUB_SANS_POSTGRESQL=1 pour construire sciemment sans lui.' % ', '.join(manque))
+    manque = [] if source else ecarts_de_versions()
+    if manque and os.environ.get('AXIORHUB_ENV_LIBRE') != '1':
+        raise SystemExit('Environnement de construction différent des versions figées : %s. Reprenez l’application construite par GitHub '
+                         '(--depuis ARCHIVE.zip), ou AXIORHUB_ENV_LIBRE=1 pour un essai jamais livré.' % ', '.join(manque))
     out = Path(argv[0]).resolve()
     out.mkdir(parents=True, exist_ok=True)
     ver = version()
@@ -372,9 +440,12 @@ def main(argv=None):
         build = Path(tmp)
         ico = icon(build)
         spec = build / 'application.spec'
+        if source:
+            depuis_archive(source, build / 'dist', ver)
         spec.write_text(APP_SPEC.format(hidden=script_imports(), third=list(THIRD_PARTY), datas=datas(), entry=str(ROOT / 'windows' / 'lanceur.py'),
                                         root=str(ROOT), excludes=list(EXCLUDES), icon=str(ico)), encoding='utf-8')
-        pyinstaller(spec, build / 'work', build / 'dist')
+        if not source:
+            pyinstaller(spec, build / 'work', build / 'dist')
         app_dir = build / 'dist' / 'AxiorHub Pilote'
         for exe in ('AxiorHub Pilote.exe', 'axiorhub-service.exe'):
             if not (app_dir / exe).is_file():
@@ -404,7 +475,7 @@ def main(argv=None):
     report = {'signature_windows': signature}
     for f in (setup, archive):
         digest = sha256(f)
-        (f.parent / (f.name + '.sha256')).write_text('%s *%s\n' % (digest, f.name), encoding='utf-8')
+        (f.parent / (f.name + '.sha256')).write_text('%s *%s\n' % (digest, f.name), encoding='utf-8', newline='\n')   # lisible aussi par « sha256sum -c »
         report[f.name] = {'octets': f.stat().st_size, 'sha256': digest}
     report['ocr'] = ocr or 'non inclus'
     report['dictee'] = dictee or 'non inclus'

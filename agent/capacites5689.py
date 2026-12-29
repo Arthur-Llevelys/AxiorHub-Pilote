@@ -247,6 +247,10 @@ LIGNES = (
                                                        'Un préréglage ne change le droit applicable du cabinet qu’après « ce qui change » et une confirmation expresse.')),
     ('ce_que_je_retiens', 'reglages', 'Expliquer ce que le logiciel a retenu (style, corrections, consignes) et comment le corriger.', ('preferences56121.perimetre',),
      ('expliquer',), (), ('Chaque préférence retenue est affichée et retirable ; rien n’est effacé, l’ancienne version est archivée.',)),
+    # 5.6.134 (lot MCP) : connecteurs personnels — lecture sur demande explicite ; toute autre action confirmée
+    ('mes_connecteurs', 'reglages', 'Expliquer comment ajouter un connecteur, choisir ses outils et confirmer un envoi.', ('mcp_perso134.liste',),
+     ('expliquer',), (), ('Un connecteur sert seulement sur demande explicite ; le premier envoi est montré avant de partir.',
+                          'Un outil qui prépare ou agit demande une confirmation à chaque fois.')),
     # 5.6.121 (lots OT et AG) : agents et outils de l'IA — l'IA lit et prépare ; une action n'est qu'une proposition confirmée d'un clic
     ('agents_ia', 'reglages', 'Expliquer un plan d’outils, une proposition à valider ou la fiche d’un agent.', ('outils56121.catalogue', 'agents56121.galerie'),
      ('expliquer',), (), ('Aucune action exécutée par l’IA : chaque action est une proposition confirmée par l’avocat.',)),

@@ -328,7 +328,7 @@ def p108a_assistant(banc, s):
     # 5.6.115 (E3, C3) : liste + détail ; l'ancre choisit la mission une fois puis est effacée de l'adresse
     p.wait_for_selector('#mission567-list .mission115-ligne.ax108-cible')
     verifier(p.locator('#mission567-list .mission115-ligne.ax108-cible').get_attribute('data-mission-id') == m['id'], 'Missions ne désigne pas la même mission')
-    verifier(p.locator('#mission115-detail .mission567-card[data-mission-id="%s"] .ax108-recu-numero' % m['id']).inner_text() == attendu, 'Missions : autre numéro de reçu')
+    verifier(p.locator('#mission115-detail .mission567-card[data-mission-id="%s"] .ax108-recu-numero' % m['id']).text_content() == attendu, 'Missions : autre numéro de reçu')
     verifier(p.evaluate('location.hash') == '', 'ancre restée dans l’adresse de Missions')
     s.capture(sortie / 'P108a-missions-recu.png')
     s.propre('reçu et Missions')

@@ -90,7 +90,9 @@ JOBS |= {'edit_personal_event','edit_personal_task'}
 JOBS |= {'routine520','docrequest520','deck530_sync','style550_scan','maildraft5613','task5614'}
 JOBS |= {'office_analysis5684','cession5684_run'}   # 5.6.84
 JOBS |= {'vue_scindee56122'}   # 5.6.122 (lot RW2) : instruction de la vue scindée (voie « modèle »)
+JOBS |= {'conduite134','conduite134_ia'}   # 5.6.134 (lot AZ) : conduite des dossiers (sans IA ; rédaction)
 JOBS |= {'travail133'}   # 5.6.133 (lot HV) : travail complet demandé dans la discussion d'un dossier
+JOBS |= {'equipe134'}   # 5.6.134 (lot EQ) : travail confié à une équipe d'agents
 JOBS |= {'modeles56122_dossier'}   # 5.6.122 (lot MT6) : import des nouveaux modèles du dossier du cabinet
 JOBS |= {'document568_run','document568_scan','document568_compile'}
 JOBS |= {'sent568_scan','received568_scan','followup568_prepare','proactive568_cycle','talk568_prepare','news568_collect'}
@@ -99,7 +101,8 @@ USER_JOBS = {'office_analysis5684','vue_scindee56122','cession5684_run','prepare
              'run','chat','assistant_answer','review','prepare_draft','execute_actions',
              'mark_handled','analyze_strategy','build_matrix','draft_act','monitor_matter',
              'ack_signal','snooze_signal','resolve_signal','build_daily_dashboard'}
-USER_JOBS |= {'travail133'}
+USER_JOBS |= {'travail133','equipe134'}
+USER_JOBS |= {'conduite134','conduite134_ia'}   # 5.6.134 (lot AZ)
 USER_JOBS |= {'modeles56122_dossier'}   # 5.6.122 (lot MT6) : « Importer maintenant »
 USER_JOBS |= {'organize_cabinet','classify_portfolio','reconcile_inbox','set_matter_state','confirm_matter','reject_group'}
 USER_JOBS |= {'propose_work_plan','sync_caldav_tasks','apply_work_plan','update_work_task','edit_work_task','schedule_work_task',
@@ -178,6 +181,10 @@ JOBS |= {'legi56126_telecharger'}   # 5.6.126 (lot BK) : copie locale des codes 
 USER_JOBS |= {'legi56126_telecharger'}
 JOBS |= {'jurisprudence56128_telecharger'}   # 5.6.128 (P5) : décisions et conventions collectives hors ligne (DILA), lancées par l'administrateur
 USER_JOBS |= {'jurisprudence56128_telecharger'}
+JOBS |= {'essai_connecteur134'}   # 5.6.134 (J134-09) : l'IA choisie sait-elle se servir de cette source ? (aucune donnée de client)
+USER_JOBS |= {'essai_connecteur134'}
+JOBS |= {'labo134'}   # 5.6.134 (lot ALRE) : essai de recherche dans un dossier, demandé par l'avocat ; aucune rédaction
+USER_JOBS |= {'labo134'}
 JOBS |= {'textes_cites56126_noter'}   # 5.6.126 (lot AT) : articles cités d'un acte validé, mémorisés avec leur version
 JOBS |= {'revue_nuit56126'}   # 5.6.126 (lot RN) : revue nocturne des dossiers (constats sans IA ; préparations confiées, rien n'est envoyé)
 JOBS |= {'revue56117_remplir'}
@@ -517,6 +524,7 @@ class Desk:
 
     def _prepare(self):
         self.db.execute('PRAGMA journal_mode=WAL')
+        neuve134 = not self.db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='settings'").fetchone()   # 5.6.134 (lot AZ) : installation neuve ou existante
         self.db.executescript('''
         CREATE TABLE IF NOT EXISTS jobs(id INTEGER PRIMARY KEY, kind TEXT, args TEXT,
             status TEXT, created TEXT, finished TEXT, result TEXT);
@@ -551,6 +559,7 @@ class Desk:
         CREATE INDEX IF NOT EXISTS work_items_state ON work_items(state,updated);
         CREATE INDEX IF NOT EXISTS assistant_messages_thread ON assistant_messages(thread_id,id);
         ''')
+        from .base134 import installer as base134_installer; base134_installer(self, neuve134)   # 5.6.134 (lot AZ) : choix initial de la base de la conduite, écrit une fois
         self.db.execute('CREATE INDEX IF NOT EXISTS jobs_kind_finished5662 ON jobs(kind,finished)')   # 5.6.62 : cadence (repos)
         columns={row[1] for row in self.db.execute('PRAGMA table_info(jobs)')}
         if 'priority' not in columns:
@@ -749,6 +758,7 @@ class Desk:
         from .classement56117 import ensure_schema as ensure_classement56117_schema; ensure_classement56117_schema(self)   # 5.6.117 (lot G) : classements automatiques des courriels (lots, courriels, sous-dossiers créés) annulables 7 jours
         from .situation56120 import ensure_schema as ensure_situation56120_schema; ensure_situation56120_schema(self)   # 5.6.120 (lot AB) : relais, délégations à un confrère, journal ; note l'emplacement du registre des dossiers relu par le contrôle des accès d'un confrère
         from . import releve56121, masquer56121; releve56121.ensure_schema(self); masquer56121.ensure_schema(self)   # 5.6.121 (lots PS et MP) : relevé « ce qui part » (aucune purge) ; tables de correspondance chiffrées de « Masquer une pièce »
+        from .passerelle134 import installer as passerelle134_installer; passerelle134_installer(self)   # 5.6.134 (lot AZ) : relais des événements vers la conduite des dossiers
         from .pseudo540 import ensure_schema as ensure_pseudo56109_schema   # 5.6.109 (lot P, P02) : révision durable du registre des identités ; en dernier : déclencheurs sur tous les registres déjà créés
         ensure_pseudo56109_schema(self)
 
@@ -1296,6 +1306,12 @@ class Desk:
         if kind=='jurisprudence56128_telecharger':   # 5.6.128 (P5)
             from .jurisprudence56128 import job as _jurisprudence
             return _jurisprudence(self,args)
+        if kind=='labo134':   # 5.6.134 (lot ALRE)
+            from .labo134 import job as _labo134
+            return _labo134(self,args)
+        if kind=='essai_connecteur134':   # 5.6.134 (J134-09)
+            from .niveaux134 import job as _essai134
+            return _essai134(self,args)
         if kind=='textes_cites56126_noter':   # 5.6.126 (lot AT)
             from .textes_cites56126 import job as _textes_cites
             return _textes_cites(self,args)
@@ -1507,9 +1523,15 @@ class Desk:
         if kind=='assistant_answer':
             from .integration import answer_question
             return answer_question(self,args)
+        if kind in ('conduite134','conduite134_ia'):   # 5.6.134 (lot AZ)
+            from . import execution134
+            return execution134.executer(self,args) if kind=='conduite134' else execution134.executer_ia(self,args)
         if kind=='travail133':   # 5.6.133 (lot HV)
             from .approfondi133 import executer as travail_complet_executer
             return travail_complet_executer(self,args)
+        if kind=='equipe134':   # 5.6.134 (lot EQ)
+            from .equipe134 import executer as equipe_executer
+            return equipe_executer(self,args)
         if kind=='modeles56122_dossier':   # 5.6.122 (lot MT6) : un passage sur le dossier des modèles du cabinet
             from .dossier_modeles56122 import executer as dossier_modeles_executer
             return dossier_modeles_executer(self,args)
@@ -1690,9 +1712,13 @@ class Desk:
             _same,_etag=charge5693.index_inchange(self,_dav,matter,index.db)
             from .decoupe132 import refaire   # 5.6.132 (RE-5) : ancien découpage refait par petites quantités ; l'ancien index sert jusque-là
             from .passages133 import sens as _sens133   # 5.6.133 (lot RAG) : puis les petites fenêtres des longues pièces
+            def _prepare():   # 5.6.134 (ALRE-2) : un nouvel index se prépare à côté, sans toucher à celui qui sert
+                from . import index134
+                _p=index134.avancer(self,matter,_arret)
+                return {'index134':_p} if _p else {}
             if _same:
                 _refait=refaire(index,matter)
-                return {**charge5693.resultat_index_inchange(index,matter['id']),'decoupage':_refait,**_sens133(index,matter,arret=_arret)}
+                return {**charge5693.resultat_index_inchange(index,matter['id']),'decoupage':_refait,**_sens133(index,matter,arret=_arret),**_prepare()}
             items,stale=index.sync_page(_dav,matter,self.c['documents'],100,arret=_arret)
             if index.last_page_state.get('complete') and not stale:charge5693.noter_index(self,matter['id'],_etag)
             _refait=refaire(index,matter)
@@ -1701,7 +1727,7 @@ class Desk:
             if _arret():return {'fichiers':len(items),'suspendu':True}
             self._current5652(matter['id'])   # 5.6.52 (F02) : nouveaux documents pris en compte sans ouvrir la page
             after=index.db.execute('SELECT MAX(indexed_at) FROM knowledge_chunks WHERE matter=?',(matter['id'],)).fetchone()[0]
-            return {'fichiers':len(items),'en_attente':len(stale),**_sens,'decoupage':_refait,
+            return {'fichiers':len(items),'en_attente':len(stale),**_sens,**_prepare(),'decoupage':_refait,
                     'contenu_modifie':before!=after,'inventaire':index.last_page_state}
         if kind=='sync':
             dav=DAV(self.c['nextcloud']);result=self.discover(dav)
@@ -1898,6 +1924,16 @@ class Desk:
                     self.active_job_id=None;trace480.end();secours564.end();_job_ctx.__exit__(None,None,None)
                     return False
                 e=Stop('operation_annulee')
+            from .fils134 import MESSAGES as _FILS134
+            if str(e) in _FILS134 or str(e)=='equipe134_attente_ia':   # 5.6.134 (lot EQ) : IA d'un agent arrêtée ou carte pleine : même attente, bornée par l'équipe
+                # 5.6.134 : PostgreSQL ne répond pas : le travail garde sa ligne et revient dans une minute, sans compter de tentative ; une réponse n'est jamais écrite deux fois
+                changed=self.db.execute("UPDATE jobs SET status='pending',attempts=MAX(attempts-1,0),not_before=?,blocked_by=? WHERE id=? AND status='running'",
+                                        ((datetime.now(timezone.utc)+timedelta(seconds=60)).isoformat(),str(e),row['id'])).rowcount
+                self.db.commit()
+                if changed:
+                    self.active_job_id=None;trace480.end();secours564.end();_job_ctx.__exit__(None,None,None)
+                    return False
+                e=Stop('operation_annulee')
             from .budget_ledger5689 import ATTENTE_CODES,prochaine_verification
             from .rapide5680 import INTERACTIVE
             if (str(e) in ATTENTE_CODES or str(e)=='qualite_insuffisante') and row['kind'] not in INTERACTIVE:
@@ -2038,7 +2074,7 @@ class Desk:
         # les 5 minutes (watch430, LOT_DOCUMENTS) : avant, plus de 400 lots en 3 heures relisaient Nextcloud sans répit chez le cabinet.
         if status=='done' and result.get('messages_remis_en_attente',0):
             self._then('run')
-        if status=='done' and row['kind']=='index' and result.get('en_attente',0):
+        if status=='done' and row['kind']=='index' and (result.get('en_attente',0) or (result.get('index134') or {}).get('reste')):
             # Continue in bounded batches, allowing other queued jobs between lots.
             self._then('index',json.loads(row['args']))
         if status=='done' and row['kind']=='index' and result.get('contenu_modifie') and not result.get('en_attente'):
@@ -2188,6 +2224,14 @@ def _supervise(c,stop):
                     if schedule_desk is not None and schedule_desk.db.in_transaction:schedule_desk.db.rollback()
                 except sqlite3.Error:
                     pass
+            try:   # 5.6.134 : question enregistrée dans PostgreSQL et restée sans travail (coupure) : remise en file une seule fois
+                from .fils134 import superviser as _superviser134
+                schedule_desk=_superviser134(c,schedule_desk)
+            except Exception:   # noqa: BLE001 — PostgreSQL muet : la question reste en place, reprise au cycle suivant
+                try:
+                    if schedule_desk is not None and schedule_desk.db.in_transaction:schedule_desk.db.rollback()
+                except sqlite3.Error:
+                    pass
             stop.wait(SUPERVISION_SECONDS)
     finally:
         if sup is not None:
@@ -2270,6 +2314,11 @@ def worker(c,worker_id='1'):
                             from .maj5661 import auto_tick as _maj_auto, check as _maj_check
                             _maj_check(desk)
                             _maj_auto(desk)   # mode « automatique la nuit », si l'administrateur l'a choisi
+                        except Exception:   # noqa: BLE001 — jamais bloquant pour la file
+                            pass
+                        try:   # 5.6.134 (lot AZ) : conduite des dossiers (événements reçus, étapes à préparer)
+                            from .execution134 import tick as _conduite134
+                            _conduite134(desk)
                         except Exception:   # noqa: BLE001 — jamais bloquant pour la file
                             pass
                         try:   # 5.6.121 (lot OW5) : veille des versions d'Open WebUI (au plus une lecture par semaine, jamais une installation)

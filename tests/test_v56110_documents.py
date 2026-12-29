@@ -403,7 +403,7 @@ class Installation(_Banc):
                     if self.audits()[-1][0] == 'documents56110_installation_echec':
                         break
                     time.sleep(0.1)
-                self.assertEqual(self.audits()[-1][0], 'documents56110_installation_echec')
+                self.assertEqual(self.audits()[-1][0], 'documents56110_installation_echec', D._TACHE.get('audit_refuse'))
                 self.assertEqual(self.audits()[-1][1]['etape'], etape)
                 self.assertEqual(self.audits()[-1][1]['motif'], motif)
                 self.assertFalse(D._VERROU.locked())

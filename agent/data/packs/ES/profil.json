@@ -1,13 +1,14 @@
 {
  "schema": 1,
  "piece": "profil",
- "version": 3,
+ "version": 4,
  "code": "ES",
  "libelles": {
   "fr": "Droit espagnol",
   "en": "Spanish law",
   "de": "Spanisches Recht",
-  "es": "Derecho español"
+  "es": "Derecho español",
+  "fi": "Espanjan oikeus"
  },
  "langues": [
   "es"

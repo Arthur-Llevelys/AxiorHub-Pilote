@@ -405,7 +405,7 @@ EXPORT_EXCLUES = (
        'proactive_notices_v340', 'proactive_signals', 'proactive_sources_v340', 'production_metric_snapshots_v420', 'readings5614',
        'report500_snapshots', 'routines520', 'snapshots5614', 'style550_docs', 'vision56106_lectures', 'pilote56102_resumes', 'oral5632',
        'docs', 'search', 'knowledge_chunks', 'knowledge_embeddings', 'knowledge_fts', 'inventory_scans', 'inventory_seen', 'vector_deleted5680',
-       'vector_sync5680', 'racines132', 'decoupe132', 'fenetres133', 'extraction_lots132', 's490', 's490_fts', 'mail_cursor490', 'timing490', 'articles', 'normes', 'meta') +
+       'vector_sync5680', 'racines132', 'decoupe132', 'fenetres133', 'mots134', 'dossiers134', 'extraction_lots132', 's490', 's490_fts', 'mail_cursor490', 'timing490', 'articles', 'normes', 'meta') +
     _x(_IA, 'ai_transmissions_v391', 'ai_usage_v391', 'conso_5682', 'decisions_5682', 'reservations_5682', 'routage5695_agregats',
        'routage5695_choix', 'routage5695_meta', 'hybrid_decisions_v400', 'quality_reviews_v370', 'references56108', 'secours564_log',
        'skill_envois56108', 'skill_runs5683', 'skill_usage5632', 'trace_calls480', 'vision56106_transmissions',
@@ -415,7 +415,7 @@ EXPORT_EXCLUES = (
        'editeur56108_seances', 'editeur56108_ops',   # wordcraft56108 (5.6.108, lot W) : séances d'édition ; les versions gardées sont des fichiers du dossier
        'pdf_formulaire56108_ops') +   # pdf_formulaire56108 (5.6.108, lot F) : reçus d'idempotence ; les copies produites sont des fichiers du dossier
     _x(_TMP, 'confirmations56111') +   # confirmations56111 (5.6.111, lot C) : défis de confirmation (empreinte du code, essais, expiration) ; l'effet confirmé est exporté avec son parcours
-    _x(_PERSO,'boite56106_epingles', 'cockpit530_reviewed', 'd51_reads', 'lecteur56106_preferences', 'missions_hidden5636') +
+    _x(_PERSO,'boite56106_epingles', 'cockpit530_reviewed', 'validations_documents5613', 'validations5614_reprises', 'd51_reads', 'lecteur56106_preferences', 'missions_hidden5636') +
     _x(_T, 'catalogue_recus56109') +         # 5.6.109 (lot D) : reçus d'idempotence du catalogue de prestations
     _x(_T, 'partages_client_ops56109', 'appels_ops56109', 'remplacements_ops56109', 'kits_audience_ops56109') +   # 5.6.109 (lot G2) : reçus d'idempotence (aucun contenu, aucun jeton)
     _x(_T, 'operations_recus56109') +        # 5.6.109 (lot G3) : reçus d'idempotence des routes « À finaliser », suites et formalités (aucun contenu métier, aucun secret)
@@ -874,6 +874,8 @@ def estimer(desk):
     from .membres5650 import load
     etat = Path(desk.c['state_dir'])
     reserves = frozenset(load(desk.c['state_dir'])['reserves'])
+    from .migration_fils134 import comptes
+    discussions = comptes(desk)                          # 5.6.134 : dans PostgreSQL, elles sont comptées là-bas
     out = {'domaines': {}, 'documents': 0, 'courriels_eml': 0, 'octets_eml': 0, 'dossiers_reserves': len(reserves), 'motifs': {}, 'non_couvertes': 0}
     db = sqlite3.connect((etat / ex.DESK).resolve().as_uri() + '?mode=ro', uri=True, timeout=5)
     try:
@@ -883,7 +885,7 @@ def estimer(desk):
             if _colonnes(db, table):
                 d = out['domaines'].setdefault(domaine, {'tables': 0, 'lignes': 0})
                 d['tables'] += 1
-                d['lignes'] += db.execute('SELECT COUNT(*) FROM "%s"' % table).fetchone()[0]
+                d['lignes'] += discussions[table] if table in discussions else db.execute('SELECT COUNT(*) FROM "%s"' % table).fetchone()[0]
         exclues = ex.tables_exclues()
         for (table,) in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"):
             if table in noms:

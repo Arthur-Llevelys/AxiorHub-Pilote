@@ -1,0 +1,19 @@
+# Kiinteistöön kohdistuva täytäntöönpano
+
+Sisäinen muistio tarkistettavaksi · FI
+
+Tarkista toimivaltainen viranomainen, alue ja käsittelykieli.
+
+Asia ja tavoite — {{objectif}}
+
+## Kerättävät asiakirjat
+
+Peruste, kiinteistötiedot, asiakirjat, kuulutukset, velkojat, arviot ja istuntopäivät
+
+## Työasiakirja
+
+Aikajana, ilmoitetut saatavat, tarkistettavat etusijat ja istuntoaineisto
+
+Merkitse jokaisen kohdan lähde, versio, sivu ja lainaus. Erota todennetut tiedot, väitteet ja avoimet kysymykset. Tarkista oikeusperusta ja määräajat ennen käyttöä.
+
+{{observations}}

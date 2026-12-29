@@ -1,0 +1,19 @@
+# Pension alimentaire · vérifier les paiements
+
+Note interne à vérifier · BE
+
+Préciser le ressort et la langue de procédure.
+
+Dossier et objectif — {{objectif}}
+
+## Pièces à réunir
+
+Bénéficiaire, titre, périodes, montants dus, virements, frais et justificatifs
+
+## Document de travail
+
+Décompte mensuel des sommes dues, versées et contestées, sans barème présumé
+
+Pour chaque point, noter la pièce, la version, la page et la citation. Séparer faits établis, affirmations et questions ouvertes. Confirmer le fondement et les délais avant toute utilisation.
+
+{{observations}}

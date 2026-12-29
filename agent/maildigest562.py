@@ -24,6 +24,11 @@ def _norm(text):
 
 def period(text, today):
     """(début, fin, libellé) de la période demandée, en dates locales ; None si la phrase ne parle pas d'une période."""
+    from .acces5683 import intervalle   # 5.6.134 : « du 19 au 26 décembre », « depuis le 19 » : tout l'intervalle, pas sa première date
+    entre = intervalle(text, today)
+    if entre:
+        debut, fin = entre[0], entre[1]
+        return debut, fin, ('le ' + debut.strftime('%d/%m/%Y')) if debut == fin else 'du %s au %s' % (debut.strftime('%d/%m/%Y'), fin.strftime('%d/%m/%Y'))
     f = _norm(text)
     m = re.search(r' (\d{1,2}) (%s) (\d{4}) ' % '|'.join(MONTHS), f) or re.search(r' (\d{1,2}) (%s) ' % '|'.join(MONTHS), f)
     if m:

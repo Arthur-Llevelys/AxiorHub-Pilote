@@ -45,24 +45,26 @@ from . import bibliotheque_word5640 as W5
 from . import droits56108 as D
 
 from . import actes56126_ca as _ca126, actes56126_de as _de126, actes56126_es as _es126   # 5.6.126 (lot MI) : actes canadiens, québécois, allemands, espagnols
+from . import cartes134 as _cartes134   # 5.6.134 : sept cartes « personnes, exécution, pénal » par droit
 BUILTIN = {t['id']: t for t in _fr.TEMPLATES + _intl.TEMPLATES + _cessions.TEMPLATES + _droits.TEMPLATES + _droits.TEMPLATES56111 + _droits.TEMPLATES56124 + _ca126.TEMPLATES + _de126.TEMPLATES + _es126.TEMPLATES
-           + _droits.TEMPLATES56118 + _droits.TEMPLATES56120}   # 5.6.111 (lot K) : familles Conseil ; 5.6.118 (lot O) : politique de confidentialité ; 5.6.120 (lot QB) : actes québécois
-LANGS = ('fr', 'en', 'de', 'es')
+           + _droits.TEMPLATES56118 + _droits.TEMPLATES56120 + _cartes134.TEMPLATES}   # 5.6.111 (lot K) : familles Conseil ; 5.6.118 (lot O) : politique de confidentialité ; 5.6.120 (lot QB) : actes québécois
+LANGS = ('fr', 'en', 'de', 'es', 'fi')   # 5.6.134 : finnois, langue des documents du droit finlandais
 # 5.6.108 (lot B) : systèmes juridiques en liste fermée (droits56108) ; « EN » devient « UK-EAW » par alias explicite des données enregistrées.
 # La langue ne choisit jamais le droit : il n'existe plus de table « langue → droit ».
 DROITS = dict(D.LIBELLES)
-LANGUES = {'fr': 'français', 'de': 'allemand', 'es': 'espagnol', 'en': 'anglais'}
+LANGUES = {'fr': 'français', 'de': 'allemand', 'es': 'espagnol', 'en': 'anglais', 'fi': 'finnois'}
 LANG_OF_DROIT = dict(D.LANGUE_PRINCIPALE)   # langue proposée par défaut pour un modèle ajouté (modifiable)
 CATEGORIES = {'statuts': 'Statuts', 'pacte': 'Pactes d’associés et d’actionnaires', 'operation': 'Opérations : LOI, protocoles, cessions',
               'contrat': 'Contrats', 'conseil': 'Conseil : questionnaires, consultations, suivi', 'commun': 'Commun', 'fonds': 'Fonds de commerce',
               'bail': 'Droit au bail', 'procedure': 'Procédure : actes et pièces'}   # 5.6.120 (lot QB) : actes de procédure québécois   # 5.6.84 : familles de la même bibliothèque ; 5.6.108 : conseil
-MISSING = {'fr': '[À COMPLÉTER : %s]', 'de': '[ZU ERGÄNZEN: %s]', 'es': '[A COMPLETAR: %s]', 'en': '[TO BE COMPLETED: %s]'}
-ARTICLE = {'fr': 'Article %d — %s', 'de': '§ %d %s', 'es': 'Artículo %d. %s', 'en': '%d. %s'}
+MISSING = {'fr': '[À COMPLÉTER : %s]', 'de': '[ZU ERGÄNZEN: %s]', 'es': '[A COMPLETAR: %s]', 'en': '[TO BE COMPLETED: %s]', 'fi': '[TÄYDENNETTÄVÄ: %s]'}
+ARTICLE = {'fr': 'Article %d — %s', 'de': '§ %d %s', 'es': 'Artículo %d. %s', 'en': '%d. %s', 'fi': '%d § %s'}
 NOTICE = {
     'fr': 'Projet établi à partir de la bibliothèque de modèles AxiorHub : trame de travail à relire, compléter et adapter par l’avocat.',
     'de': 'Entwurf auf Grundlage der AxiorHub-Mustersammlung: von einem in Deutschland zugelassenen Berater zu prüfen und anzupassen.',
     'es': 'Borrador elaborado a partir de la biblioteca de modelos de AxiorHub: debe ser revisado y adaptado por un abogado colegiado en España.',
     'en': 'Draft prepared from the AxiorHub template library: to be reviewed and adapted by a lawyer qualified in England and Wales.',
+    'fi': 'Luonnos AxiorHubin mallikirjastosta: Suomessa toimivan asianajajan on tarkistettava ja mukautettava se.',
 }
 TAG = re.compile(r'\{\{\s*(\w+)\s*\}\}')
 BLOCK = re.compile(r'\[\[si\s+(!?)(\w+)\]\]')
@@ -459,7 +461,7 @@ def build_docx(paras, lang='fr', notice=True, systeme=''):
                 'w:h="16838"/><w:pgMar w:top="1418" w:right="1418" w:bottom="1418" w:left="1418" w:header="709" w:footer="709" w:gutter="0"/>'
                 '</w:sectPr></w:body></w:document>') % (W, body)
     lang_tag = D.TAG_LANGUE.get((lang, 'CA' if D.migrer(systeme).startswith('CA-') else '')) or \
-        {'fr': 'fr-FR', 'de': 'de-DE', 'es': 'es-ES', 'en': 'en-GB'}.get(lang, 'fr-FR')
+        {'fr': 'fr-FR', 'de': 'de-DE', 'es': 'es-ES', 'en': 'en-GB', 'fi': 'fi-FI'}.get(lang, 'fr-FR')
     styles = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="%s"><w:docDefaults><w:rPrDefault><w:rPr>'
               '<w:rFonts w:ascii="Garamond" w:hAnsi="Garamond" w:cs="Garamond"/><w:sz w:val="24"/><w:lang w:val="%s"/></w:rPr></w:rPrDefault>'
               '</w:docDefaults></w:styles>') % (W, lang_tag)
@@ -556,7 +558,7 @@ def effective(desk, t, data):
     paras = render(t, values, flags)
     fill = _filler(t, values)
     sections = [fill(line[3:].strip()) for line in apply_conditions(t['texte'], flags) if line.startswith('## ')]
-    return {'docx': build_docx(paras, t['langue'], systeme=t.get('droit', '')), 'texte': plain_text(paras), 'sections': sections, 'source': 'texte',
+    return {'docx': build_docx(paras, t['langue'], notice=t.get('document') != 'propre', systeme=t.get('droit', '')), 'texte': plain_text(paras), 'sections': sections, 'source': 'texte',
             'empreinte_source': _sha('\n'.join(t['texte'])), 'version': t.get('version', 1), 'values': values, 'flags': flags}
 
 

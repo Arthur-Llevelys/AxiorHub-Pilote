@@ -149,6 +149,8 @@ def listing(desk, page=1, query='', box=None, folder=None, acteur=None, options=
     from . import boite56106 as l106   # 5.6.106 (lot L) : tri, filtres et recherche étendue
     opts = options or {}
     tri = opts.get('tri') or 'date_desc'
+    taille = opts.get('taille') or PAGE   # 5.6.134 : 25, 50 ou 100 courriels par page
+    champ, inverse = tri.split('_')[0], tri.endswith('_desc')   # 5.6.134 : expéditeur et objet aussi de Z à A
     dest_local = opts['destinataire'] if opts.get('destinataire') and not opts['destinataire'].isascii() else ''
     # 5.6.106 (lot L) : « Rechercher dans » — objet, corps, expéditeur, destinataires (OR côté serveur) ; objet et expéditeur par défaut
     dans = tuple(opts.get('dans') or ('objet', 'expediteur'))
@@ -165,14 +167,14 @@ def listing(desk, page=1, query='', box=None, folder=None, acteur=None, options=
         par_lot = mbx.lot_possible(box)
         validity = None
         tri_serveur = None
-        if tri in ('expediteur', 'objet') and par_lot and l106.peut_trier(box):
-            tri_serveur = '(FROM)' if tri == 'expediteur' else '(SUBJECT)'
+        if champ in ('expediteur', 'objet') and par_lot and l106.peut_trier(box):
+            tri_serveur = '(%s%s)' % ('REVERSE ' if inverse else '', 'FROM' if champ == 'expediteur' else 'SUBJECT')
         if par_lot:
             validity = str(box.select(folder))          # la seule sélection de la page
             uids = l106.chercher(box, criteres, opts, tri_serveur) if (opts or tri_serveur) else box.search_selection(*criteres)
         else:
             uids = box.search(folder, *(tuple(criteres) + tuple(l106.criteres(opts)[0])))
-        tri_local = tri in ('expediteur', 'objet') and not tri_serveur
+        tri_local = champ in ('expediteur', 'objet') and not tri_serveur
         if not tri_serveur:   # ordre du serveur (RFC 5256) gardé tel quel ; sinon du plus récent au plus ancien (ou l'inverse)
             uids = sorted(uids, key=int, reverse=tri != 'date_asc' or accent or tri_local)
         if accent and not par_lot:   # recherche accentuée : filtrage des 300 plus récents côté AxiorHub
@@ -226,7 +228,7 @@ def listing(desk, page=1, query='', box=None, folder=None, acteur=None, options=
             from .fraude56106 import pastille as _pastille106   # 5.6.106 (lot F) : pastille « courriel potentiellement frauduleux » (en-têtes ou verdict du relevé ; rien sans alerte)
             (items if cible is None else cible)[-1]['fraude'] = _pastille106(desk, mail, key)
 
-        chosen = uids if (accent or tri_local) else uids[(page - 1) * PAGE:page * PAGE]
+        chosen = uids if (accent or tri_local) else uids[(page - 1) * taille:page * taille]
         if tri_local and par_lot:   # 5.6.106 : en-têtes des plus récents lus par lots, tri ici, puis la page demandée
             for start in range(0, len(chosen), mbx.LOT_ENTETES):
                 lot = chosen[start:start + mbx.LOT_ENTETES]
@@ -240,14 +242,14 @@ def listing(desk, page=1, query='', box=None, folder=None, acteur=None, options=
                     if str(uid) in trouves:
                         ajouter(trouves[str(uid)])
             from email.utils import parseaddr
-            if tri == 'expediteur':
-                items.sort(key=lambda x: ((parseaddr(x['from'])[0] or parseaddr(x['from'])[1]).casefold(), x['date']))
+            if champ == 'expediteur':
+                items.sort(key=lambda x: ((parseaddr(x['from'])[0] or parseaddr(x['from'])[1]).casefold(), x['date']), reverse=inverse)
             else:
-                items.sort(key=lambda x: (re.sub(r'^(?:(?:re|tr|fwd?)\s*:\s*)+', '', x['subject'], flags=re.I).casefold(), x['date']))
+                items.sort(key=lambda x: (re.sub(r'^(?:(?:re|tr|fwd?)\s*:\s*)+', '', x['subject'], flags=re.I).casefold(), x['date']), reverse=inverse)
             total = regulier = len(items)
-            items = items[(page - 1) * PAGE:page * PAGE]
+            items = items[(page - 1) * taille:page * taille]
         elif par_lot:
-            pas = LOT_RECHERCHE if accent else PAGE
+            pas = LOT_RECHERCHE if accent else taille
             for start in range(0, len(chosen), pas):
                 lot = chosen[start:start + pas]
                 try:
@@ -259,9 +261,9 @@ def listing(desk, page=1, query='', box=None, folder=None, acteur=None, options=
                 for uid in lot:
                     if str(uid) in trouves:      # message disparu entre SEARCH et FETCH : absent, comme avant
                         ajouter(trouves[str(uid)])
-                    if len(items) >= PAGE:
+                    if len(items) >= taille:
                         break
-                if len(items) >= PAGE:
+                if len(items) >= taille:
                     break
         else:
             for uid in chosen:
@@ -275,7 +277,7 @@ def listing(desk, page=1, query='', box=None, folder=None, acteur=None, options=
                         raise Stop('introuvable') from None
                     continue
                 ajouter(mail)
-                if len(items) >= PAGE:
+                if len(items) >= taille:
                     break
         if accent:
             total = regulier = len(items)
@@ -289,11 +291,11 @@ def listing(desk, page=1, query='', box=None, folder=None, acteur=None, options=
             for x in tete:
                 x['epingle'] = True
         total = regulier + len(epingles) if not accent else regulier + len(tete)
-        out = {'folder': folder, 'page': page, 'pages': max(1, (regulier + PAGE - 1) // PAGE), 'total': total, 'items': tete + items, 'query': query}
+        out = {'folder': folder, 'page': page, 'pages': max(1, (regulier + taille - 1) // taille), 'total': total, 'items': tete + items, 'query': query}
         if validity is not None and options is not None:   # 5.6.106 (lot L) : UIDVALIDITY de la liste affichée, contrôlée par les actions groupées
             out['uidvalidity'] = validity
         if options is not None:
-            out.update({'tri': tri, 'epingles': len(tete), 'dans': list(dans)})
+            out.update({'tri': tri, 'taille': taille, 'epingles': len(tete), 'dans': list(dans)})
         if accent or tri_local:
             out['couverture'] = {'partielle': partielle, 'examines': min(len(uids), RECHERCHE_LOCALE)}
         if corps_non_cherche:   # corps accentué avec d'autres champs : non cherché, dit à l'écran (jamais un faux « aucun résultat »)

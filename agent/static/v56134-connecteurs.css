@@ -1,0 +1,21 @@
+/* AxiorHub 5.6.134 — « Mes connecteurs » et cadre « Connecteurs » d'une discussion */
+.m134 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 900px; }
+.m134-carte h3 { margin: 0 0 4px; }
+.m134-etat, .m134-niveau { font-size: .8em; font-weight: 600; border: 1px solid currentColor; border-radius: 4px; padding: 1px 7px; margin-left: 6px; white-space: nowrap; }
+.m134-agir { color: var(--cds-text-error, #b3261e); }
+.m134-alerte { border-left: 4px solid var(--cds-text-error, #b3261e); padding-left: 8px; }
+.m134-gestes { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin: 10px 0; }
+.m134-form { display: grid; gap: 10px; justify-items: start; margin: 0; }
+.m134-form label { display: grid; gap: 3px; width: min(60ch, 100%); }
+.m134-form [hidden], .m134-suivi[hidden], .m134-cadre[hidden] { display: none; }
+.m134-form input:not([type=checkbox]), .m134-form textarea, .m134-form select { width: 100%; box-sizing: border-box; }
+.m134-volet > summary { cursor: pointer; padding: 6px 0; min-height: 32px; }
+.m134-volet > summary h2 { display: inline; }
+.m134-outils { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; width: 100%; }
+.m134-outils li { display: flex; gap: 10px; align-items: flex-start; }
+.m134-outils label { display: inline; width: auto; font-weight: 600; }
+.m134-outils p { margin: 2px 0 0; overflow-wrap: anywhere; }
+.m134-suivi { border: 1px solid var(--ax-line, #d9dde3); border-left: 4px solid currentColor; border-radius: 6px; padding: 10px 12px; margin: 8px 0; display: grid; gap: 8px; }
+.m134-suivi p { margin: 0; overflow-wrap: anywhere; }
+.m134-suivi label { display: grid; gap: 3px; }
+.m134-suivi textarea { width: 100%; box-sizing: border-box; }

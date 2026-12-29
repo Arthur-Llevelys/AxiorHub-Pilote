@@ -71,7 +71,7 @@ FUNCTIONS = (
     ('orchestrateur', 'communiquer', '/orchestrateur-avis', ('Orchestrateur et avis', 'Notifications'), ('mail',)),
     ('missions', 'communiquer', '/missions', ('Missions', 'Confier une mission'), ('ai',)),
     ('agents_ia', 'communiquer', '/agents-ia', ('Agents IA', 'Agents prêts à l’emploi', 'Créer un agent', 'Outils de l’IA', 'Plan d’outils',
-                                                 'Propositions de l’IA', 'Boîte à outils de l’IA'), ('ai',)),   # 5.6.121 (lots OT et AG)
+                                                 'Propositions de l’IA', 'Boîte à outils de l’IA', 'Mon équipe', 'Équipe d’agents', 'Confier à mon équipe'), ('ai',)),   # 5.6.121 (lots OT et AG)
     ('assistant', 'communiquer', '/assistant', ('Assistant', 'Conversation'), ('ai',)),
     ('cabinet', 'temps', '/cabinet', ('Gestion du cabinet',), ()),
     ('facturation', 'temps', '/facturation', ('Honoraires et facturation', 'Facturation et honoraires', 'Factures', 'Devis', 'Convention d’honoraires', 'Lettre de mission', 'Avoir',
@@ -108,6 +108,7 @@ FUNCTIONS = (
                                                 'Boîte dédiée'), ()),   # 5.6.121 (lot PM, PM1 et PM3)
     ('ce_que_je_retiens', 'regler', '/ce-que-je-retiens', ('Ce que le logiciel a retenu de vous', 'Préférences retenues', 'Mon style',
                                                             'Corrections apprises', 'Consignes permanentes', 'Mémoire'), ()),   # 5.6.121 (lot PM, PM4)
+    ('mes_connecteurs', 'regler', '/mes-connecteurs', ('Connecteurs personnels', 'Ajouter un connecteur', 'Connecteur MCP', 'Serveur MCP'), ()),   # 5.6.134 (lot MCP)
     ('guide_installation', 'regler', '/guide-installation', ('Installation', 'Configurer', 'Mise en route'), ()),
     ('guide_utilisation', 'regler', '/guide-utilisation', ('Aide', 'Mode d’emploi', 'Guide pratique'), ()),
     ('mise_en_service', 'regler', '/mise-en-service', ('Mise en service', 'Micro', 'Docker'), ()),
@@ -180,7 +181,7 @@ FAMILLE = {
     'recherches_ouvertes': 'rechercher',   # 5.6.121 (lot OS)
     'signature_electronique': 'pieces_contentieux',   # 5.6.121 (lot SG) : « Signature électronique », dernier onglet de la famille Pièces et contentieux
     'masquer_piece': 'ia_confiance',   # 5.6.121 (lot MP) : « Masquer une pièce », dernier onglet de la famille IA et confiance
-    'prereglages': 'ia_confiance', 'ce_que_je_retiens': 'ia_confiance',   # 5.6.121 (lot PM) : derniers onglets de la famille IA et confiance
+    'prereglages': 'ia_confiance', 'ce_que_je_retiens': 'ia_confiance', 'mes_connecteurs': 'ia_confiance',   # 5.6.121 (lot PM) : derniers onglets de la famille IA et confiance
     'securite_serveur': 'securite', 'journal_audit': 'securite',
     'diagnostic': 'etat_depannage', 'etat_systeme': 'etat_depannage', 'qualite': 'etat_depannage', 'mise_en_service': 'etat_depannage', 'guide_installation': 'etat_depannage',
     'evaluations': 'evaluations', 'banc_essai': 'evaluations',

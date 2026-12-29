@@ -138,9 +138,11 @@
   function missions() {
     /* carte du détail dessinée par v567.js avant ce script (premier affichage de la page) : même reçu que dans le volet */
     Array.prototype.forEach.call(doc.querySelectorAll('#mission115-detail .mission567-card[data-mission-id]'), function (c) {
-      if (c.querySelector(':scope > .ax108-recu')) return;
+      if (c.querySelector('.ax108-recu')) return;
       var id = c.getAttribute('data-mission-id');
       if (numero(id)) recu({ id: id, panneau: { code: c.getAttribute('data-etat') || '' }, state: '' }, c);
+      var pli = c.querySelector(':scope > .v122-details > .v122-corps'), pose = c.querySelector(':scope > .ax108-recu');
+      if (pli && pose) pli.append(pose);   // 5.6.134 : jamais devant la réponse
     });
     var cible = /^#mission-([0-9a-f]{16,64})$/i.exec(racine.location.hash || '');
     if (!cible) return;

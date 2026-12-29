@@ -108,7 +108,12 @@ def _etat(p):
 
 def _texte(p):
     """Texte de la carte lu d'un seul coup dans la page (la carte peut être redessinée entre deux lectures)."""
-    return p.evaluate('() => (document.querySelector("#ws-ai-current .r118-carte") || {}).innerText || ""')
+    # 5.6.134 (essai 12) : pendant qu'elle se redessine, la carte est absente ou vide un instant ; on attend son texte, cinq secondes au plus
+    return p.evaluate("""async () => {
+        const lire = () => (document.querySelector("#ws-ai-current .r118-carte") || {}).innerText || "";
+        for (let n = 0; n < 50 && !lire().trim(); n++) await new Promise((r) => setTimeout(r, 100));
+        return lire();
+    }""")
 
 
 def _attendre_etat(p, etat, delai=60000):
@@ -148,6 +153,13 @@ def _repondre(p, carte):
             q.locator('input[type="radio"]').nth(cible).check()
         elif 'Destinataire' in legende:
             q.locator('input[type="text"]').fill(DESTINATAIRE)
+            # 5.6.134 (essai 14) : la carte relue pendant la frappe garde le champ, le texte et le curseur ; rien ne part dans la zone de question
+            p.evaluate('() => window.axh567Relire(document.querySelector("#ws-ai-current").firstElementChild.dataset.missionId)')
+            p.wait_for_timeout(1000)
+            p.keyboard.type('X')
+            p.keyboard.press('Backspace')
+            etat = p.evaluate('() => { const a = document.activeElement; return [!!a.closest(".r118-carte"), a.value || "", document.querySelector("#ws-ai-question").value]; }')
+            verifier(etat == [True, DESTINATAIRE, ''], 'saisie perdue pendant une mise à jour de la carte : %s' % etat)
     with p.expect_response(lambda r: '/m56118/resultat/repondre' in r.url) as rep:
         carte.locator('form.r118-questions button[type="submit"]').click()
     verifier(rep.value.ok, 'réponses refusées (HTTP %d) : %s' % (rep.value.status, rep.value.text()[:300]))

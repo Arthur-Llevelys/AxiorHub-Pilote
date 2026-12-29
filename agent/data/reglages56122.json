@@ -1,6 +1,6 @@
 {
 "_": "AxiorHub 5.6.122 (lot PT3) : inventaire des réglages de Paramètres (rubrique, nom du champ, section, libellé, aide, niveau). Régénéré par scripts/reglages-inventaire.py ; un test vérifie qu’aucun réglage affiché n’en est absent.",
-"total": 1056,
+"total": 1065,
 "sans_aide": 0,
 "reglages": [
 {
@@ -4765,30 +4765,6 @@
 },
 {
 "rubrique": "ia",
-"nom": "embeddings",
-"section": "Gemma 4 E2B",
-"libelle": "Index de recherche sur ce moteur (Qwen3-Embedding-0.6B-Q8_0.gguf, 639,2 Mo de plus)",
-"aide": "Index de recherche : seconde instance de llama-server sur cet ordinateur ; à confier ensuite au moteur local dans « Index de recherche ».",
-"niveau": "avance"
-},
-{
-"rubrique": "ia",
-"nom": "modele",
-"section": "Gemma 4 E2B",
-"libelle": "Qwen3.5-9B Q4_K_M (proposé d’office)",
-"aide": "Modèle que le moteur local téléchargera depuis sa source officielle, empreinte contrôlée ; celui proposé d’office convient à ce poste.",
-"niveau": "essentiel"
-},
-{
-"rubrique": "ia",
-"nom": "vision",
-"section": "Gemma 4 E2B",
-"libelle": "Ajouter la lecture des images (projecteur mmproj-F16.gguf, 918,2 Mo de plus)",
-"aide": "Installe en plus le module qui permet au modèle local de lire les images ; cochée par défaut",
-"niveau": "avance"
-},
-{
-"rubrique": "ia",
 "nom": "api_key",
 "section": "Google Gemini · clé API",
 "libelle": "Clé API Gemini",
@@ -4881,6 +4857,30 @@
 "section": "Installer PolyTalk sur ce serveur (en quelques clics)",
 "libelle": "Activer la page « Traduction en direct (essai) »",
 "aide": "Fait apparaître la page d’essai de traduction phrase à phrase, par le modèle local ; possible une fois PolyTalk installé.",
+"niveau": "avance"
+},
+{
+"rubrique": "ia",
+"nom": "mode",
+"section": "Intelligence juridique et performances",
+"libelle": "Automatique",
+"aide": "Le réglage essayé pour votre IA. Environ 7 minutes avec votre IA.",
+"niveau": "avance"
+},
+{
+"rubrique": "ia",
+"nom": "second",
+"section": "Intelligence juridique et performances",
+"libelle": "Faire contrôler par une autre IA locale",
+"aide": "Le rôle « Contrôle » utilise la même IA que la rédaction. Choisissez-en une autre dans le tableau des modèles pour que cette option serve.",
+"niveau": "avance"
+},
+{
+"rubrique": "ia",
+"nom": "travaux",
+"section": "Intelligence juridique et performances",
+"libelle": "IA des travaux complets et des dossiers",
+"aide": "Muse Glimmer 1.5 n’est pas utilisée : il faut l’installer dans Ollama, sur un poste avec au moins 16 Go de mémoire graphique. Elle se télécharge dans « Configurer l’IA locale ».",
 "niveau": "avance"
 },
 {
@@ -5049,6 +5049,30 @@
 "section": "Moteur par rôle",
 "libelle": "Moteur",
 "aide": "Moteur qui servira les fonctions de ce rôle : Ollama ou le moteur local compatible OpenAI.",
+"niveau": "avance"
+},
+{
+"rubrique": "ia",
+"nom": "embeddings",
+"section": "Muse Glimmer 1.5 30B",
+"libelle": "Index de recherche sur ce moteur (Qwen3-Embedding-0.6B-Q8_0.gguf, 639,2 Mo de plus)",
+"aide": "Index de recherche : seconde instance de llama-server sur cet ordinateur ; à confier ensuite au moteur local dans « Index de recherche ».",
+"niveau": "avance"
+},
+{
+"rubrique": "ia",
+"nom": "modele",
+"section": "Muse Glimmer 1.5 30B",
+"libelle": "Qwen3.5-9B Q4_K_M (proposé d’office)",
+"aide": "Modèle que le moteur local téléchargera depuis sa source officielle, empreinte contrôlée ; celui proposé d’office convient à ce poste.",
+"niveau": "essentiel"
+},
+{
+"rubrique": "ia",
+"nom": "vision",
+"section": "Muse Glimmer 1.5 30B",
+"libelle": "Ajouter la lecture des images (projecteur mmproj-F16.gguf, 918,2 Mo de plus)",
+"aide": "Installe en plus le module qui permet au modèle local de lire les images ; cochée par défaut",
 "niveau": "avance"
 },
 {
@@ -7333,6 +7357,22 @@
 },
 {
 "rubrique": "recherche",
+"nom": "allow_external",
+"section": "Moonlit non configurée",
+"libelle": "J’accepte que mes requêtes (références, extraits pseudonymisés) soient envoyées à ce service.",
+"aide": "Accord indispensable pour interroger ce service, qui ne reçoit que des références et des extraits pseudonymisés.",
+"niveau": "avance"
+},
+{
+"rubrique": "recherche",
+"nom": "token",
+"section": "Moonlit non configurée",
+"libelle": "Clé d’accès (jeton)",
+"aide": "Clé fournie par le service, gardée dans le coffre et jamais réaffichée ; vide, la clé déjà enregistrée est conservée.",
+"niveau": "avance"
+},
+{
+"rubrique": "recherche",
 "nom": "assistant",
 "section": "Métarecherche intégrée (postes Windows et macOS, sans SearXNG)",
 "libelle": "Recherche publique de l’assistant",
@@ -7549,6 +7589,22 @@
 },
 {
 "rubrique": "recherche",
+"nom": "allow_external",
+"section": "Smartlawyer non configurée",
+"libelle": "J’accepte que mes requêtes (références, extraits pseudonymisés) soient envoyées à ce service.",
+"aide": "Accord indispensable pour interroger ce service, qui ne reçoit que des références et des extraits pseudonymisés.",
+"niveau": "avance"
+},
+{
+"rubrique": "recherche",
+"nom": "token",
+"section": "Smartlawyer non configurée",
+"libelle": "Clé d’accès (jeton)",
+"aide": "Clé fournie par le service, gardée dans le coffre et jamais réaffichée ; vide, la clé déjà enregistrée est conservée.",
+"niveau": "avance"
+},
+{
+"rubrique": "recherche",
 "nom": "cle_canlii",
 "section": "Sources du Québec et du Canada",
 "libelle": "Clé CanLII (obtenue par le cabinet auprès de CanLII)",
@@ -7657,6 +7713,22 @@
 "section": "Veille juridique planifiée",
 "libelle": "Fuseau horaire",
 "aide": "Fuseau qui fixe l’heure des passages, par exemple Europe/Paris ; par défaut, celui du cabinet.",
+"niveau": "avance"
+},
+{
+"rubrique": "recherche",
+"nom": "allow_external",
+"section": "VeriActa non configurée",
+"libelle": "J’accepte que mes requêtes (références, extraits pseudonymisés) soient envoyées à ce service.",
+"aide": "Accord indispensable pour interroger ce service, qui ne reçoit que des références et des extraits pseudonymisés.",
+"niveau": "avance"
+},
+{
+"rubrique": "recherche",
+"nom": "token",
+"section": "VeriActa non configurée",
+"libelle": "Clé d’accès (jeton)",
+"aide": "Clé fournie par le service, gardée dans le coffre et jamais réaffichée ; vide, la clé déjà enregistrée est conservée.",
 "niveau": "avance"
 },
 {

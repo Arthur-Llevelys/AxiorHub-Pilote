@@ -206,6 +206,24 @@ class Missions(Base):
         again=missions.control(self.desk,{'id':first['id'],'action':'resume'})
         self.assertEqual(again['job_id'],first['job_id'])
 
+    def test_resume_clears_the_failure_in_the_conversation(self):
+        # 5.6.134 : relancée, la demande n'est plus « Échec » dans la discussion
+        first=self.mission();job=first['job_id']
+        self.desk.db.execute("UPDATE jobs SET status='error',result='{}' WHERE id=?",(job,))
+        self.desk.db.execute("UPDATE assistant_messages SET status='error' WHERE job_id=? AND role='user'",(job,));self.desk.db.commit()
+        again=missions.control(self.desk,{'id':first['id'],'action':'resume'});self.assertEqual(again['job_id'],job)
+        self.assertEqual([r[0] for r in self.desk.db.execute("SELECT status FROM assistant_messages WHERE job_id=? AND role='user'",(job,))],['queued'])
+
+    def test_mission_precedente_d_un_autre_dossier_ne_bloque_pas_et_ne_fuit_pas(self):
+        """5.6.134 (essai 14) : la carte affichée a changé de dossier entre-temps ; la demande suivante part seule."""
+        avant = self.mission(instruction='Fais le point sur ce dossier ?', matter='DEMO', request_key='precedente134-'+'a'*20)
+        suite = self.mission(instruction='Quelles sont les échéances ?', matter='', request_key='suivante134-'+'a'*20, context={'mission_id': avant['id']})
+        ctx = json.loads(self.desk.db.execute('SELECT context FROM missions_v567 WHERE id=?', (suite['id'],)).fetchone()[0])
+        self.assertEqual((ctx['parent_mission'], ctx['active_mission'], ctx['recent_results'], ctx['thread_id']), ('', '', [], ''))
+        meme = self.mission(instruction='Quelles sont les pièces ?', matter='DEMO', request_key='meme134-'+'a'*20, context={'mission_id': avant['id']})
+        ctx = json.loads(self.desk.db.execute('SELECT context FROM missions_v567 WHERE id=?', (meme['id'],)).fetchone()[0])
+        self.assertEqual((ctx['parent_mission'], ctx['active_mission']), (avant['id'], 'Fais le point sur ce dossier ?'))
+
     def test_owner_cannot_open_someone_elses_mission(self):
         first=self.mission()
         with self.assertRaisesRegex(Stop,'mission_absente'):missions.get(self.desk,first['id'],'other@example.test')

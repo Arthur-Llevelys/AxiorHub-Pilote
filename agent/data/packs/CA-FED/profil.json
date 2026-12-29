@@ -2,12 +2,13 @@
  "schema": 1,
  "piece": "profil",
  "code": "CA-FED",
- "version": 2,
+ "version": 3,
  "libelles": {
   "fr": "Droit fédéral canadien (périmètre fédéral seulement)",
   "en": "Canadian federal law",
   "de": "Kanadisches Bundesrecht",
-  "es": "Derecho federal canadiense"
+  "es": "Derecho federal canadiense",
+  "fi": "Kanadan liittovaltion oikeus"
  },
  "langues": [
   "en"

@@ -2,12 +2,13 @@
  "schema": 1,
  "piece": "pack",
  "code": "CA-FED",
- "version": 2,
+ "version": 3,
  "libelles": {
   "fr": "Droit fédéral canadien (périmètre fédéral seulement)",
   "en": "Canadian federal law",
   "de": "Kanadisches Bundesrecht",
-  "es": "Derecho federal canadiense"
+  "es": "Derecho federal canadiense",
+  "fi": "Kanadan liittovaltion oikeus"
  },
  "langue": "en",
  "niveau": "ouvert",
@@ -58,18 +59,67 @@
    "langue": "en",
    "nature": "note_interne",
    "statut_relecture": "non relu"
+  },
+  "trames/preparer-penal.txt": {
+   "titre": "Criminal defence · compare evidence",
+   "nature": "note_interne",
+   "langue": "en",
+   "statut_relecture": "non relu"
+  },
+  "trames/preparer-divorce.txt": {
+   "titre": "Divorce · prepare the case",
+   "nature": "note_interne",
+   "langue": "en",
+   "statut_relecture": "non relu"
+  },
+  "trames/preparer-pension.txt": {
+   "titre": "Maintenance and support · check payments",
+   "nature": "note_interne",
+   "langue": "en",
+   "statut_relecture": "non relu"
+  },
+  "trames/preparer-protection.txt": {
+   "titre": "Guardianship and personal protection",
+   "nature": "note_interne",
+   "langue": "en",
+   "statut_relecture": "non relu"
+  },
+  "trames/preparer-succession.txt": {
+   "titre": "Estates · build an inventory",
+   "nature": "note_interne",
+   "langue": "en",
+   "statut_relecture": "non relu"
+  },
+  "trames/preparer-mobilier.txt": {
+   "titre": "Enforcement against movable assets",
+   "nature": "note_interne",
+   "langue": "en",
+   "statut_relecture": "non relu"
+  },
+  "trames/preparer-immobilier.txt": {
+   "titre": "Enforcement against real property",
+   "nature": "note_interne",
+   "langue": "en",
+   "statut_relecture": "non relu"
   }
  },
  "empreintes": {
-  "cadrage.json": "sha256:44dfcd93454726cd3deb0068dc0e8d50230ea50cc4791970dcf64926e069ac15",
-  "metier.json": "sha256:19b135c4b95689c072d3689c2ca419a89b09de8a563836285079bf21747dcf7b",
-  "playbook.json": "sha256:964ff9ad89c964bd782b4cc1304b2e38405fdcb8959d82b2fa333386640ee7d9",
-  "profil.json": "sha256:fccb498c34888c89f8c04da24052bf35aa9486e12201a014ba787bc9bbf91c27",
+  "cadrage.json": "sha256:b4beb47422a1196743c49dbd68f05129d51b87cd2317149b663ec5702ad94afe",
+  "metier.json": "sha256:c5eefb443b454c42076281265c451c23502fa0a2d6f4d21562c4589d97a470b4",
+  "playbook.json": "sha256:e54828b279849bf8f9558a685cbba0dead936f33df4775cb950ffd64fa3898ae",
+  "profil.json": "sha256:6657dc1ce2cbea0fed4f74db7f3aa7d68e623ad07390cded8e106b85be19cbe5",
   "trames/amendment.txt": "sha256:db2ed7467c4645445aa0aea9e4f2164febadcd54d3e21857f6bb57d300e979e4",
   "trames/client-letter.txt": "sha256:911ec6a058dfcc742511810e4dd7c51eeefda2aacbfedc75daf72ee20e0ee8ac",
   "trames/demand.txt": "sha256:e5c2cc86802ea234bcca8fe04d1fde98c5776f89f3a6d1f78a6d5cc764bf5e5a",
   "trames/exhibits.txt": "sha256:568e1270259f322eda9d964b60a199c06f8fd2a922834debb676d2c053c48d91",
   "trames/nda.txt": "sha256:42a32829479936bca2e6fb21f3c35a0eb1fb1ba5cf2ddb5892887d7c6c34d015",
+  "trames/preparer-divorce.txt": "sha256:2d82c4840636c5d61ba638f56a3e2c1b083c35f912a57dce591e9e4d787891d2",
+  "trames/preparer-immobilier.txt": "sha256:1f4809e1082f23079f89161bce32cf98b87e8b0533d4fea95e4d552cc78cf5fe",
+  "trames/preparer-mobilier.txt": "sha256:00d4abfdf3222f8b69bf1b3c3d203e25c78a1f52cdeeb10851ff7ecb1c1886a3",
+  "trames/preparer-penal.txt": "sha256:7323aa9c8d51d0a687ed8b414abc774e98319fa22099091cca66d5d06656153e",
+  "trames/preparer-pension.txt": "sha256:0d74b3df1a02d1c62435559adae3d1c1a3110f5b18c2e55ca535af2fb5c05121",
+  "trames/preparer-protection.txt": "sha256:439c2496f3055b2e90c84375998c564cbac25e05d207814efd458d67bc4d66f1",
+  "trames/preparer-succession.txt": "sha256:1769a547a3bf05ca69f401ee5685ef6d02ddf383d74deca2eea74a89ade78888",
   "trames/research.txt": "sha256:6cd83573ebeda4dcec7a41ce13df66453ad7b5dd11dfa570fff9dfbc61e4a2b4",
   "trames/review.txt": "sha256:e6256cfa2fe5ee075c4df4c1f43f641dbde5e8618cb590d16bd1510acc1ceadc"
  }

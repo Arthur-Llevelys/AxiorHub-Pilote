@@ -59,6 +59,15 @@ class Calculs(unittest.TestCase):
         self.assertEqual(C.jours_de_la_regle(5, 'cinq jours ouvrables ; réponse sous 5 jours'), 'jours')      # deux règles : rien n'est deviné
         self.assertEqual(C.jours_de_la_regle(8, 'cinq jours ouvrables'), 'jours')
 
+    def test_jours_pleins(self):
+        """« Moins de cinq jours ouvrables après » : remise un vendredi, le cinquième jour est le jeudi, l'entretien n'est possible que le vendredi."""
+        from agent.travail133 import lire_calculs
+        regle = 'L’entretien ne peut avoir lieu moins de cinq jours ouvrables après la remise de la lettre.'
+        x = {'calculs': [{'libelle': 'Entretien', 'sorte': 'date', 'depart': '2026-10-16', 'duree': 5, 'unite': 'jours', 'sens': 'apres'}]}
+        self.assertIn('= 22 octobre 2026 (jeudi ; jours fériés à vérifier ; ce jour compte encore dans le délai : l’acte est possible au plus tôt le vendredi 23 octobre 2026)', lire_calculs(x, regle)[0])
+        self.assertNotIn('plus tôt', lire_calculs(x, 'Réponse dans les cinq jours ouvrables.')[0])
+        self.assertNotIn('plus tôt', lire_calculs(x, 'Réponse moins de cinq jours ouvrables avant l’audience.')[0])
+
     def test_jours_ouvrables_et_ouvres(self):
         """Un jeudi : cinq jours ouvrables sautent le dimanche ; cinq jours ouvrés sautent aussi le samedi."""
         base = {'libelle': 'Convocation', 'sorte': 'date', 'depart': '2025-03-13', 'duree': 5, 'sens': 'apres'}

@@ -3,6 +3,38 @@
 AxiorHub — créé par Timo RAINIO. Les notes détaillées des versions antérieures à la publication ouverte ne sont pas
 reprises ici ; seules les grandes étapes le sont.
 
+## 5.6.134 — Droit lu à la source, conduite d'un dossier de A à Z, sept cartes
+
+- Travail complet (agent/intelligence134, controles134, modeles134, travail133) : quatre modes, points attendus contrôlés avec leur preuve, réserves et secrets, calculs refaits par
+  le programme, seconde IA locale en option. Moteur Unsloth pris en charge comme Ollama. Banc : agent/banc134, bench/public56134.
+- Volet de l'assistant (agent/volet134, static/v56134-volet) : réponse sans cadre, loupes (70 à 200 %), document affiché à côté et repliable, IA, compétences et connecteurs employés.
+- Corrections : saisie en cours gardée quand une carte est relue ; nouvelle demande acceptée quand la mission précédente a changé de dossier (agent/missions567) ; validations de
+  documents dans leur propre table ``validations_documents5613`` (même nom qu'une table des missions complexes, agent/pilote5613, taches5614 ; reprise sans perte).
+- Écrits (agent/lecture_pieces134, producteurs134) : somme confiée par le client retirée de l'offre, lettre entre avocats non officielle, lettre sans effet sur un délai, remarque de travail restée, solde négatif, créances
+  antérieures et postérieures à un jugement séparées. Règles tirées de dossiers fictifs notés à l'aveugle, sans mesure de progrès à ce jour.
+- Conduite d'un dossier : corriger le type d'un dossier déjà préparé relance vraiment ses étapes (agent/conduite_web134) ; elles passaient pour déjà faites et le dossier restait bloqué.
+- Droit (agent/recherche134, lecture134, niveaux134) : textes lus en entier à la date utile, décision contraire cherchée, niveau réel de chaque connecteur.
+- Recherche (agent/relecture134, passages133) : passages relus par l'IA locale, longues pièces et pièces courtes alternées au-delà des dix premières places.
+  Essayé et retiré, faute de gain : question traduite dans la langue des pièces. Mesure : docs/MESURE-RECHERCHE-5.6.134.md, scripts/mesure-recherche134.py.
+- Moteur de recherche ALRE (agent/alre134, index134, pieces134) : modèle d'empreintes bge-m3 conseillé aux nouvelles installations ; nouvel index préparé à côté, comparé, choisi, retour
+  possible ; liste des pièces lue par l'IA pour réunir règle, exception et avenant ; recherche en plusieurs tours, trois au plus, dans les modes « Équilibré » et
+  « Haute fiabilité », de même dans les bases juridiques (agent/recherche134).
+- Écran « Recherche dans les pièces » (agent/ecran_alre134, reglages134, labo134) : volets Configuration, Index, Diagnostics ; quatre modes ; choix de l'IA locale qui relit ; paramètres avancés
+  repliés ; laboratoire de recherche en tâche de fond ; essai de toutes les sources juridiques. Une IA externe ne relit jamais les passages.
+- Conduite des dossiers (agent/az134, execution134, producteurs134, file134, passerelle134, conduite_web134) : plan, file « À décider », impayé commercial.
+- Base de la conduite (agent/base134, migration134) : PostgreSQL ou base intégrée, passage et retour sous verrou, aucune écriture perdue pendant le changement.
+- Discussions avec l'IA dans PostgreSQL (agent/fils134, migration_fils134) quand il est la base choisie : même geste, copie datée, comparaison, retour ; recherche indexée ;
+  question, travail et réponse jamais perdus ni doublés après une coupure. Mesure : scripts/mesure-discussions134.py.
+- Lecture (agent/static/v56134-lecture.css, v567.js, agent/historique56109) : réponse mise en forme et au premier plan dans le volet, Missions et l'Assistant ; réglages repliés ; motif et
+  reprise d'une demande en échec sur place. Aucun nom interne dans une réponse (agent/noms_internes134). Parcours P134l et P134k.
+- Cartes de mission (agent/static/v567.js) : l'ancien contenu reste affiché pendant une mise à jour ; la carte n'est plus blanche un instant. Compté par le parcours P117ha.
+- Mesure unique sur 40 dossiers réservés (bench/public56134/second.json) : 66 sur 100 avant et après les contrôles ajoutés ; 21 puis 19 réponses avec une erreur grave. Corrigés ensuite :
+  lettre demandée absente (agent/controles134.lettre_absente), correction qui casse une addition juste ou efface une date, accord montré comme un écart (agent/contre134).
+- Six dossiers complets jugés une fois (62 points sur 107, 14 erreurs graves, 3 actes sur 6 à refaire). Corrigés ensuite (agent/lecture_pieces134, producteurs134) : pièces mal reconnues, délais courts pour
+  saisir un juge, factures non échues et indemnité par facture, points contestés en tête de l'analyse, option conseillée suivie, lettre confidentielle du client jamais visée comme pièce.
+- Courriels d'une période et tri de ceux qui attendent une réponse (agent/acces5683, tri_courriels134, maildigest562) ; « Dossier possible » n'est plus proposé sur un mot courant.
+- Sept cartes Produire pour dix droits (agent/cartes134, cartes134_textes, cartes134_droits). Traductions EN, DE, ES, FI.
+
 ## 5.6.133 — Longs documents, travail complet contrôlé, navigateur depuis la discussion
 
 - Longs documents (agent/passages133, pages133, index133, versions133) : recherche du passage dans les longues pièces, page et partie, provenance

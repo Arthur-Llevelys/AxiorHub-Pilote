@@ -125,6 +125,17 @@ if _iu118.find_spec('pyhanko') and _iu118.find_spec('pyhanko_certvalidator'):
     hidden += collect_submodules('pyhanko.sign') + collect_submodules('pyhanko_certvalidator') + collect_submodules('asn1crypto') + ['tzlocal', 'uritools', 'oscrypto', 'yaml', 'lxml.etree']
     datas += collect_data_files('pyhanko') + collect_data_files('pyhanko_certvalidator')
     _exclus118 = [x for x in _exclus118 if x != 'lxml']
+# 5.6.134 (lot AZ) : pilote PostgreSQL de la conduite des dossiers (psycopg 3 et sa bibliothèque libpq) ; import tardif, donc à nommer ici
+if _iu118.find_spec('psycopg') and _iu118.find_spec('psycopg_binary'):
+    hidden += collect_submodules('psycopg') + collect_submodules('psycopg_binary')
+    datas += collect_data_files('psycopg')
+    binaries += collect_dynamic_libs('psycopg_binary')
+    if sys.platform == 'win32':
+        from PyInstaller.utils.hooks import collect_delvewheel_libs_directory
+        datas, binaries = collect_delvewheel_libs_directory('psycopg_binary', datas=datas, binaries=binaries)
+# 5.6.134 : numpy charge des modules depuis son code compilé (numpy._core._exceptions…), invisibles pour PyInstaller 6.11 : sans eux, ni voix Piper ni MarkItDown
+if _iu118.find_spec('numpy') and _iu118.find_spec('onnxruntime'):
+    hidden += collect_submodules('numpy', filter=lambda n: '.tests' not in n and not n.startswith(('numpy.f2py', 'numpy.distutils', 'numpy.testing', 'numpy._pyinstaller', 'numpy.conftest')))
 a = Analysis([{entry!r}], pathex=[{root!r}], datas=datas, binaries=binaries, hiddenimports=hidden, excludes=_exclus118, noarchive=False)
 pyz = PYZ(a.pure)
 options = [('X utf8=1', None, 'OPTION')]

@@ -1,0 +1,19 @@
+# Pénal · confronter les pièces
+
+Note interne à vérifier · BE
+
+Préciser le ressort et la langue de procédure.
+
+Dossier et objectif — {{objectif}}
+
+## Pièces à réunir
+
+Inventaire, procès-verbaux, déclarations, enregistrements et bordereaux
+
+## Document de travail
+
+Chronologie sourcée, contradictions attribuées, pièces à demander et questions d’audience
+
+Pour chaque point, noter la pièce, la version, la page et la citation. Séparer faits établis, affirmations et questions ouvertes. Confirmer le fondement et les délais avant toute utilisation.
+
+{{observations}}

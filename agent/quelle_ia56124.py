@@ -233,7 +233,7 @@ def pour_travaux(desk, job_id, f=None, lignes=None, communs=None):
         if nom not in modeles:
             modeles.append(nom)
     return {
-        'titre': 'Quelle IA a travaillé ?',
+        'titre': 'Quelle IA a travaillé ?', 'modeles': modeles,
         'resume': 'Modèle%s utilisé%s : %s.' % ('s' if len(modeles) > 1 else '', 's' if len(modeles) > 1 else '', ', '.join(modeles)),
         'connexion': 'Locale et externe' if externes and locales else ('Externe' if externes else 'Locale (rien n’est sorti du cabinet)'),
         'confidentialite': communs.get('confidentialite') or confidentialite(desk),

@@ -1,6 +1,8 @@
 /* 5.6.36 : barre d'activité repliable, Pilote centré, points à vérifier au ton informatif */
 
 /* barre d'activité : repliée = une pastille discrète en bas à droite ; dépliée = barre complète */
+/* 5.6.134 : la barre ne paraît qu’une fois son état connu (repliée par défaut) : plus de sursaut au chargement sur une machine lente */
+:root:not(.s5636-bar-open):not(.s5636-bar-closed) #ws-live-bar{display:none}
 .s5636-bar-closed #ws-live-bar{left:auto!important;right:16px!important;bottom:14px!important;width:auto;padding:6px!important;gap:0!important;border-radius:999px!important;box-shadow:0 4px 14px #0f172a1f}
 .s5636-bar-closed #ws-live-bar>*:not(.s5636-fold){display:none!important}
 .s5636-bar-closed .proactive568-pulse{display:none!important}

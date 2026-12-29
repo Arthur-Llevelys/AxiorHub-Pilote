@@ -2,12 +2,13 @@
  "schema": 1,
  "piece": "pack",
  "code": "BE",
- "version": 2,
+ "version": 3,
  "libelles": {
   "fr": "Droit belge",
   "en": "Belgian law",
   "de": "Belgisches Recht",
-  "es": "Derecho belga"
+  "es": "Derecho belga",
+  "fi": "Belgian oikeus"
  },
  "langue": "fr",
  "niveau": "ouvert",
@@ -58,18 +59,67 @@
    "langue": "fr",
    "nature": "note_interne",
    "statut_relecture": "non relu"
+  },
+  "trames/preparer-penal.txt": {
+   "titre": "Pénal · confronter les pièces",
+   "nature": "note_interne",
+   "langue": "fr",
+   "statut_relecture": "non relu"
+  },
+  "trames/preparer-divorce.txt": {
+   "titre": "Divorce · préparer le dossier",
+   "nature": "note_interne",
+   "langue": "fr",
+   "statut_relecture": "non relu"
+  },
+  "trames/preparer-pension.txt": {
+   "titre": "Pension alimentaire · vérifier les paiements",
+   "nature": "note_interne",
+   "langue": "fr",
+   "statut_relecture": "non relu"
+  },
+  "trames/preparer-protection.txt": {
+   "titre": "Tutelles et protection des personnes",
+   "nature": "note_interne",
+   "langue": "fr",
+   "statut_relecture": "non relu"
+  },
+  "trames/preparer-succession.txt": {
+   "titre": "Succession · dresser l’inventaire",
+   "nature": "note_interne",
+   "langue": "fr",
+   "statut_relecture": "non relu"
+  },
+  "trames/preparer-mobilier.txt": {
+   "titre": "Exécution mobilière · contrôler la mesure",
+   "nature": "note_interne",
+   "langue": "fr",
+   "statut_relecture": "non relu"
+  },
+  "trames/preparer-immobilier.txt": {
+   "titre": "Exécution immobilière · préparer l’audience",
+   "nature": "note_interne",
+   "langue": "fr",
+   "statut_relecture": "non relu"
   }
  },
  "empreintes": {
-  "cadrage.json": "sha256:890f0990894fff1c5d46ab67e5f3a62ca941034c9d8eed9f6abd6521e4f03ee8",
-  "metier.json": "sha256:1bf40845578258df0a5bb12e1066db4fbb49a4b200b28f9ed185439ec43ef7a1",
-  "playbook.json": "sha256:8993429c4a614f092550852a3aacff74b3a8d3df73656649b77629332072ecc4",
-  "profil.json": "sha256:e200faff0ea4e75cf9f4a4840367ae3e563dc9841288c8fc6891ea0e200d2753",
+  "cadrage.json": "sha256:91d3e86dc601a0501cdaf63d74bc77d2cd66d8c3d97811aef447a0ea6c19f211",
+  "metier.json": "sha256:f9fde768346ebb8491820ac4b1b5d5db56b0e85a21c118367dc44ed16eba0681",
+  "playbook.json": "sha256:4920efb2474f19ef64cbb541e60d8ea6916135e258dc6260d445e35979bd10ce",
+  "profil.json": "sha256:ec716c18d9dd8cc9795a81c46a35fcf30b503dcb5a339d2a830970c46c943be1",
   "trames/amendment.txt": "sha256:57da61728e883ca63a1e65a89753fa4927806387f9d1053cc5d3c033d3e5d982",
   "trames/demand.txt": "sha256:506bd545cc2f0d20045ce94250bf66aa4d60bb4c086ba6281656e53e7e0283e4",
   "trames/exhibits.txt": "sha256:8cadaf918dfea8bef6e0d0e9506124124297455f86bf8b982693210e40f73a44",
   "trames/lettre-client.txt": "sha256:1ccadd95fd4ce6531d0444be39528c8f8de07777c8191c69ad23a621f59235e4",
   "trames/nda.txt": "sha256:0d15b3605dddb04980be6733fa0d1b986a886fa53cca263d76150fd165d584fe",
+  "trames/preparer-divorce.txt": "sha256:069da90a873383d1af39851491bdf88785e50ea68b5c1aeb996d3cc34b9b63e2",
+  "trames/preparer-immobilier.txt": "sha256:a8df9a67adc90fd97e43a93c9aaac386b8b1f9be884e2c58df381b341f5433b1",
+  "trames/preparer-mobilier.txt": "sha256:47a47e9088dc72be15328a635f17a6318653cc99d2d01bd8840623a617a307d9",
+  "trames/preparer-penal.txt": "sha256:7376a5e68f8a83082b513e9762d989e1c8ae49b3b4bcad3afd43fb5dfde4e3e2",
+  "trames/preparer-pension.txt": "sha256:2761b8b4e5514e1534cd16b2ec899afb2cbebbe72a696961e29e19c579fbb66b",
+  "trames/preparer-protection.txt": "sha256:4435d101cbdf1fcf2fed5a7b26b093d315521e36df0ed3df6f690f7b72aabdaf",
+  "trames/preparer-succession.txt": "sha256:199d5fb518fe127c00aa9be11dcc4b4a7aca7935a8bb2d70afa54ea1c158604e",
   "trames/research.txt": "sha256:6d664f1409c5eb9561d164339073ece93811e80ec2817e94a98cdca58618e34b",
   "trames/review.txt": "sha256:3e1488cfb3da210dccf2b0a8209fb5014da25d49bc8d465b0df2c3cc19b9eb95"
  }

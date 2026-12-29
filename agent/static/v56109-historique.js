@@ -4,7 +4,8 @@
    - Lecture seule : les GET ne lancent rien (le serveur ne met rien en file, ne synchronise ni ne purge) ; « Reprendre cette instruction »
      recopie le texte dans la zone de saisie, sans l'envoyer.
    - Retour : filtres (adresse), discussion choisie, position et état du volet restaurés pour l'onglet (sessionStorage : aucun contenu de
-     discussion) ; brouillon de la vue agrandie gardé côté serveur, privé au compte (aucun localStorage).
+     discussion, sauf le texte qu'on vient d'envoyer, jusqu'à la page suivante) ; brouillon de la vue agrandie gardé côté serveur, privé au
+     compte (aucun localStorage).
    5.6.113 (lot 1) : dans le volet, « Supprimer » (corbeille, confirmation, révision lue ; la mémoire du modèle de la discussion est
    effacée), « Corbeille » (restaurer avant l'expiration ; ensuite, purge définitive par le serveur) et « Continuer ici » (le prochain
    envoi poursuit la discussion, dans le même dossier : v567.js lit dock.dataset.h113Fil ; le serveur revérifie propriétaire ou
@@ -41,6 +42,7 @@
       copier(n, c); cible.append(c);
     });
   }
+  window.AX134copier = copier;   // 5.6.134 : la même mise en forme dans la carte d'une mission (v567.js)
   function texteDe(m) {
     var n = el('div', m.html ? null : m.contenu, 'h109-texte' + (m.html ? ' h109-riche' : ''));
     if (m.html) copier(new DOMParser().parseFromString(m.html, 'text/html').body, n);
@@ -307,6 +309,11 @@
   }
 
   /* ------------------------------------------------------------------ vue agrandie (/assistant?vue=historique) */
+  // 5.6.134 : une discussion s'ouvre sur la dernière question, sa réponse juste dessous (et non sur la fin d'une longue réponse)
+  function derniere(m) {
+    var q = m && m.querySelectorAll(':scope > .h109-user'); if (!q || !q.length) { if (m) m.scrollTop = m.scrollHeight; return; }
+    m.scrollTop += q[q.length - 1].getBoundingClientRect().top - m.getBoundingClientRect().top;
+  }
   function vueAgrandie() {
     var racine = document.querySelector('[data-h109]');
     if (!racine || racine.dataset.h109Pret) return;
@@ -315,16 +322,16 @@
     // position : gardée au départ de la page, rendue au retour (filtres et discussion choisie sont dans l'adresse)
     window.addEventListener('pagehide', function () {
       var l = racine.querySelector('[data-h109-liste]'), m = racine.querySelector('[data-h109-messages]');
-      ecrire(cleVue, { url: location.search, y: window.scrollY, liste: l ? l.scrollTop : 0, messages: m ? m.scrollTop : 0 });
+      ecrire(cleVue, { url: location.search, y: window.scrollY, liste: l ? l.scrollTop : 0, messages: m ? m.scrollTop : 0, n: m ? m.children.length : 0 });
     });
     var sauve = lire(cleVue);
     if (sauve && sauve.url === location.search) {
       window.scrollTo(0, sauve.y || 0);
       var l = racine.querySelector('[data-h109-liste]'), m = racine.querySelector('[data-h109-messages]');
       if (l) l.scrollTop = sauve.liste || 0;
-      if (m) m.scrollTop = sauve.messages || 0;
+      if (m && sauve.n === m.children.length) m.scrollTop = sauve.messages || 0; else derniere(m);
     } else {
-      var m2 = racine.querySelector('[data-h109-messages]'); if (m2) m2.scrollTop = m2.scrollHeight;
+      var m2 = racine.querySelector('[data-h109-messages]'); derniere(m2);
     }
     var choisi = racine.querySelector('.h109-choisi a'); if (choisi && choisi.scrollIntoView) choisi.scrollIntoView({ block: 'nearest' });
 
@@ -344,7 +351,21 @@
     var zone = racine.querySelector('[data-h109-brouillon]');
     if (zone) {
       var contexte = 'fil:' + zone.dataset.h109Brouillon, envoye = 'h109-envoye:' + compte + ':' + contexte;
-      if (lire(envoye)) { try { sessionStorage.removeItem(envoye); } catch (e) { /* */ } }
+      // 5.6.134 : le texte envoyé est gardé dans l'onglet jusqu'à la page suivante ; si l'envoi a échoué (PostgreSQL muet, réseau), il revient ici
+      var envoi = lire(envoye), texteEnvoye = envoi && typeof envoi.texte === 'string' ? envoi.texte.trim() : '';
+      var parti = /[?&]job=/.test(location.search) || Array.prototype.some.call(racine.querySelectorAll('.h109-user [data-h109-texte]'), function (n) { return n.textContent.trim() === texteEnvoye; });
+      try {
+        if (parti) Object.keys(sessionStorage).forEach(function (k) { if (k.indexOf('h109-envoye:' + compte + ':') === 0) sessionStorage.removeItem(k); });
+        else sessionStorage.removeItem(envoye);
+      } catch (e) { /* navigation privée */ }
+      if (envoi) {
+        if (!parti && texteEnvoye && !zone.value) {
+          zone.value = envoi.texte;
+          var garde = el('p', 'Ce texte n’a pas été envoyé. Il est gardé ici.', 'h109-note'); garde.setAttribute('role', 'status');
+          zone.insertAdjacentElement('afterend', garde);
+          envoyer('brouillon', { contexte: contexte, texte: zone.value }).catch(function () { /* brouillon facultatif */ });
+        }
+      }
       else if (!zone.value) {
         obtenir('brouillon?' + q({ contexte: contexte })).then(function (d) { if (d.texte && !zone.value) zone.value = d.texte; }).catch(function () { /* brouillon facultatif */ });
       }
@@ -371,7 +392,7 @@
           finally { delete f.dataset.m118Pret; delete f.dataset.m118Attente; }
         });
       }, true);
-      if (zone.form) zone.form.addEventListener('submit', function () { clearTimeout(minute); ecrire(envoye, 1); envoyer('brouillon', { contexte: contexte, texte: '' }, true); });
+      if (zone.form) zone.form.addEventListener('submit', function () { clearTimeout(minute); ecrire(envoye, { texte: zone.value }); envoyer('brouillon', { contexte: contexte, texte: '' }, true); });
       racine.querySelectorAll('[data-h109-reprendre]').forEach(function (b) {
         b.addEventListener('click', function () {
           var art = b.closest('[data-h109-message]'), t = art && art.querySelector('[data-h109-texte]');

@@ -14,6 +14,7 @@ comparées à la question PAR LE SENS, avec l'intitulé de leur partie.
 from array import array
 import json
 import re
+import sqlite3
 import time
 
 from .common import Stop
@@ -25,6 +26,10 @@ PAS = 450              # … et avance d'une fenêtre à la suivante
 PIECES = 30            # longues pièces relues au plus : celles que la recherche habituelle a trouvées d'abord
 LOT = 24               # fenêtres envoyées ensemble au calcul des empreintes
 MONTRE = 1100          # caractères d'un passage rendu : la fenêtre et les phrases qui l'entourent
+TETE = 20              # 5.6.134 : premières fenêtres, dans l'ordre du sens seul…
+PLACES = 60            # … et fenêtres rendues en tout
+MELEES = 10            # premières places où chaque pièce courte garde la sienne ; ensuite, une pièce courte…
+SUITE = 3              # … après trois fenêtres
 VERSION = 1
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS fenetres133(matter TEXT NOT NULL,source_id TEXT NOT NULL,model TEXT NOT NULL,version INTEGER NOT NULL,chunk_no INTEGER NOT NULL,
@@ -156,25 +161,54 @@ def _vecteurs(index, textes):
         return []
 
 
-def classer(index, mid, sources, vecteurs):
-    """[(note, pièce, passage, début, fin)] : fenêtres des longues pièces, de la plus proche à la moins proche, sans recouvrement."""
-    modele, notes = index.modele_embeddings(), []
+def _sans_recouvrement(cles, nombre):
+    """Fenêtres dans l'ordre reçu, sans celles qui recouvrent une fenêtre déjà gardée du même passage."""
+    out, vues = [], {}
+    for cle in cles:
+        sid, n, a, b = cle
+        if any(a < y and x < b for x, y in vues.get((sid, n), ())):
+            continue
+        vues.setdefault((sid, n), []).append((a, b))
+        out.append(cle)
+        if len(out) >= nombre:
+            break
+    return out
+
+
+def _tour_a_tour(listes, nombre):
+    """Le premier de chaque liste, puis le deuxième de chaque… sans doublon."""
+    out = dict.fromkeys(liste[k] for k in range(max(map(len, listes), default=0)) for liste in listes if k < len(liste))
+    return _sans_recouvrement(out, nombre)
+
+
+def classer(index, mid, sources, vecteurs, passages=()):
+    """[(note, pièce, passage, début, fin)] : fenêtres des longues pièces, sans recouvrement.
+
+    Les ``TETE`` premières sont les plus proches de la question, comme en 5.6.133. Les suivantes viennent tour à tour de quatre classements :
+    le dossier entier, la question sans ses reformulations, la meilleure de chaque pièce, et ``passages`` trouvés par les mots de même racine.
+    Un scan, un tableau ou une pièce étrangère est moins proche en bloc : son bon passage, premier dans sa pièce, se perdait au centième rang
+    du dossier. Mesuré le 25 décembre 2026 (docs/MESURE-RECHERCHE-5.6.134.md)."""
+    modele, notes = index.modele_embeddings(), {}
     if not sources or not vecteurs:
         return []
     for sid, n, a, b, brut in index.db.execute('SELECT source_id,chunk_no,debut,fin,vecteur FROM fenetres133 WHERE matter=? AND model=? AND version=? AND source_id IN (%s)'
                                                % ','.join('?' * len(sources)), (mid, modele, VERSION, *sources)):
         v = lire(brut)
         if len(v) == len(vecteurs[0]):
-            notes.append(((sid, n, a, b), [produit(v, q) for q in vecteurs]))
-    points = {cle: (2 * n[0] + sum(n[1:])) / (len(n) + 1) for cle, n in notes}   # la question compte double : une reformulation malheureuse ne l'emporte pas seule
-    out = []
-    for (sid, n, a, b), note in sorted(points.items(), key=lambda x: (-x[1], x[0])):
-        if any(s == sid and m == n and a < y and x < b for _, s, m, x, y in out):
-            continue
-        out.append((note, sid, n, a, b))
-        if len(out) >= 40:
-            break
-    return out
+            notes[(sid, n, a, b)] = [produit(v, q) for q in vecteurs]
+    points = {cle: (2 * n[0] + sum(n[1:])) / (len(n) + 1) for cle, n in notes.items()}   # la question compte double : une reformulation malheureuse ne l'emporte pas seule
+    dossier = sorted(points, key=lambda k: (-points[k], k))
+    seule = sorted(notes, key=lambda k: (-notes[k][0], k))
+    pieces, meilleure = {}, {}
+    for cle in _sans_recouvrement(dossier, len(dossier)):
+        pieces.setdefault(cle[0], []).append(cle)
+    for cle in dossier:
+        meilleure.setdefault(cle[:2], cle)
+    par_piece = [cle for rang in range(PLACES) for cle in sorted((p[rang] for p in pieces.values() if len(p) > rang), key=lambda k: (-points[k], k))]
+    mots = [meilleure[p] for p in passages if p in meilleure]
+    tete = _sans_recouvrement(dossier, TETE)
+    suite = _tour_a_tour([_sans_recouvrement(x, PLACES) for x in (dossier, seule, par_piece, mots)], PLACES)
+    return [(points[cle], *cle) for cle in _sans_recouvrement(dict.fromkeys([*tete, *suite]), PLACES)]
 
 
 def montrer(texte, a, b, maximum=MONTRE):
@@ -217,7 +251,12 @@ def approfondir(index, mid, gardes, question, autres=()):
     prets = {s for s in [s for s in ordre if s in prets][:PIECES]}
     if not prets:
         return gardes
-    trouvees = classer(index, mid, sorted(prets), _vecteurs(index, [question, *autres]))
+    from .decoupe132 import chercher as par_racines
+    try:
+        mots = [cle[1:] for cle in par_racines(index.db, mid, question, 400)]
+    except sqlite3.OperationalError:   # index d'avant la 5.6.132 : pas encore de racines
+        mots = []
+    trouvees = classer(index, mid, sorted(prets), _vecteurs(index, [question, *autres]), mots)
     if not trouvees:
         return gardes
     lignes = {}
@@ -230,14 +269,20 @@ def approfondir(index, mid, gardes, question, autres=()):
 
 def _meler(gardes, fenetres_, prets):
     """Les pièces courtes gardent leur place. Les places des longues pièces vont aux meilleures fenêtres, toutes longues pièces confondues : réserver
-    chaque place à sa pièce faisait passer un mauvais passage devant le bon. Mesuré le 24 décembre 2026 (docs/MESURE-RECHERCHE-5.6.133.md)."""
-    reste, sortie = list(fenetres_), []
-    for ligne, _, provenance in gardes:
+    chaque place à sa pièce faisait passer un mauvais passage devant le bon. Mesuré le 24 décembre 2026 (docs/MESURE-RECHERCHE-5.6.133.md).
+    5.6.134 : au-delà des ``MELEES`` premières places, les pièces courtes, souvent plus nombreuses, repoussaient les fenêtres trop loin pour être
+    relues ; elles alternent désormais, sans qu'aucune ne soit retirée."""
+    reste, sortie, n = [(f, 'fenetre') for f in fenetres_], [], 0
+    while n < len(gardes) and len(sortie) < MELEES:
+        ligne, _, provenance = gardes[n]
+        n += 1
         if ligne[1] not in prets:
             sortie.append((ligne, provenance))
-            continue
-        if reste:
-            sortie.append((reste.pop(0), 'fenetre'))
-    sortie += [(f, 'fenetre') for f in reste]
+        elif reste:
+            sortie.append(reste.pop(0))
+    courtes = [(ligne, provenance) for ligne, _, provenance in gardes[n:] if ligne[1] not in prets]
+    while reste or courtes:
+        sortie += reste[:SUITE] + courtes[:1]
+        reste, courtes = reste[SUITE:], courtes[1:]
     notes = sorted((n for _, n, _ in gardes), reverse=True)
     return [(ligne, notes[min(i, len(notes) - 1)], provenance) for i, (ligne, provenance) in enumerate(sortie)]

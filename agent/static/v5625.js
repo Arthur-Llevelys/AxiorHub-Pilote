@@ -83,6 +83,20 @@
       if (state.matters) return Promise.resolve(state.matters);
       return api('m567/matters').then(function (d) { state.matters = d.matters || []; return state.matters; }).catch(function () { state.matters = []; return []; });
     };
+    // 5.6.134 : pied de liste — courriels par page (25, 50, 100) et tri, retenus pour la personne ; l'état vient de la réponse du serveur
+    var choixListe = function (nom, libelle, options) {
+      var s = el('select', { 'class': 'bx5625-choix', 'data-choix': nom, 'aria-label': libelle, title: libelle }, options.map(function (o) { return el('option', { value: o[0], text: o[1] }); }));
+      s.addEventListener('change', function () {
+        var o = {}; o[nom] = s.value;
+        state.opts[nom] = s.value; state.page = 1; list();
+        api('m56106/boite/preferences', o).catch(function (e) { toast(e.message, true); });
+      });
+      return s;
+    };
+    var parPage = choixListe('taille', 'Courriels par page', [['25', '25'], ['50', '50'], ['100', '100']]);
+    var parTri = choixListe('tri', 'Trier les courriels', [['date_desc', '↓ Récents'], ['date_asc', '↑ Anciens'], ['expediteur', 'Expéditeur A → Z'], ['expediteur_desc', 'Expéditeur Z → A'],
+                                                           ['objet', 'Objet A → Z'], ['objet_desc', 'Objet Z → A']]);
+    var piedListe = el('div', { 'class': 'bx5625-pied' }, [el('label', {}, [el('span', { text: 'Par page' }), parPage]), parTri]);
     var list = function () {
       rows.textContent = ''; pages.textContent = ''; rows.appendChild(el('p', { 'class': 'ax-muted ax-pad', text: 'Lecture du dossier…' }));
       var demande = state.demande = (state.demande || 0) + 1;   // 5.6.106 : seule la dernière liste demandée s'affiche
@@ -130,6 +144,7 @@
           pages.appendChild(prev); pages.appendChild(el('span', { 'class': 'ax-muted', text: 'Page ' + d.page + ' / ' + d.pages + ' · ' + d.total + ' courriel(s)' })); pages.appendChild(next);
           if (dense) { prev.textContent = '← Récents'; next.textContent = 'Anciens →'; prev.title = 'Courriels plus récents'; next.title = 'Courriels plus anciens'; }
         } else if (dense) pages.appendChild(el('span', { 'class': 'ax-muted', text: d.total + ' courriel(s)' }));
+        if (d.taille) { parPage.value = String(d.taille); parTri.value = d.tri; pages.appendChild(piedListe); }
         box.dispatchEvent(new CustomEvent('axh5625:liste', { detail: d }));   // 5.6.106 (lot L) : liste affichée (sélection, glisser, raccourcis)
       }).catch(function (e) { if (demande !== state.demande) return; rows.textContent = ''; rows.appendChild(el('p', { 'class': 'ax-alert', role: 'alert', text: e.message })); });
     };
@@ -198,7 +213,7 @@
     // 5.6.106 (lot L) : état de la liste pour v56106-liste.js (sélection, actions groupées, tri et filtres, raccourcis, glisser-déposer)
     window.axh5625Liste = { etat: state, dense: dense, courant: function () { return state.current; }, ouvrir: function (uid) { open(uid); },
                             recharger: function () { list(); }, dossiers: function () { return loadFolders(); }, ctx: function () { return ctx(); },
-                            filtrer: function (opts) { state.opts = opts || {}; state.page = 1; list(); } };
+                            filtrer: function (opts) { var t = state.opts.taille; state.opts = opts || {}; if (t) state.opts.taille = t; state.page = 1; list(); } };
     var render = function (m) {
       state.current = m;
       if (window.axh56106lecteur) window.axh56106lecteur.afficher(panel, m);   // 5.6.106 (lot V) : contenu, pièces, en-têtes posés juste après ce rendu (barre, réponses et « Répondre avec l’IA » gardés)

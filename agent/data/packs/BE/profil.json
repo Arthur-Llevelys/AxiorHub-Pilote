@@ -2,12 +2,13 @@
  "schema": 1,
  "piece": "profil",
  "code": "BE",
- "version": 2,
+ "version": 3,
  "libelles": {
   "fr": "Droit belge",
   "en": "Belgian law",
   "de": "Belgisches Recht",
-  "es": "Derecho belga"
+  "es": "Derecho belga",
+  "fi": "Belgian oikeus"
  },
  "langues": [
   "fr"

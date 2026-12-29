@@ -169,7 +169,8 @@ def catalogue():
 
 
 def fiche_catalogue(nom):
-    m = catalogue()['par_nom'].get(str(nom or ''))
+    from .ia_travaux134 import FICHE
+    m = catalogue()['par_nom'].get(str(nom or '')) or (FICHE if nom == FICHE['nom'] else None)
     if not m:
         return None
     lic = (catalogue().get('licences') or {}).get(m.get('licence'), {})
@@ -443,9 +444,11 @@ def evaluer_machine(url, locale, vram_saisie=None, sonde=None):
         saisie = None
     if locale:
         s = _sonde(sonde)
+        from .ia_travaux134 import cumul
         vram = max([c['vram_go'] for c in s['cartes']] or [0]) or None
         classe, budget, pourquoi = classer(s['ram'], saisie or vram)
         return {'source': 'poste', 'ram_go': s['ram'], 'coeurs': s['coeurs'], 'cartes': s['cartes'], 'vram_go': saisie or vram, 'vram_saisie': saisie,
+                'vram_cumul_go': saisie or cumul(s['cartes']) or None,
                 'disque_libre_go': s['disque'], 'classe': classe, 'budget_go': budget, 'explication': pourquoi}
     charges, vram_vue = [], None
     try:
@@ -460,7 +463,7 @@ def evaluer_machine(url, locale, vram_saisie=None, sonde=None):
     classe, budget, pourquoi = classer(None, saisie or vram_vue)
     if not saisie and vram_vue:
         pourquoi += ' D’après les modèles chargés par Ollama, la mémoire vidéo est d’au moins %s Go.' % _go(vram_vue)
-    return {'source': 'ollama_distant', 'ram_go': None, 'coeurs': None, 'cartes': [], 'vram_go': saisie or vram_vue, 'vram_saisie': saisie,
+    return {'source': 'ollama_distant', 'ram_go': None, 'coeurs': None, 'cartes': [], 'vram_go': saisie or vram_vue, 'vram_saisie': saisie, 'vram_cumul_go': saisie,
             'charges': charges, 'disque_libre_go': None, 'classe': classe, 'budget_go': budget, 'explication': pourquoi}
 
 
@@ -626,12 +629,14 @@ def _a_telecharger(role, classe, budget, installes, famille_exclue=None):
     return None
 
 
-def suggerer(installes, classe, budget, actuels):
+def suggerer(installes, classe, budget, actuels, cumul=None, ram_go=None):
     """Répartition proposée par rôle ; un téléchargement n'est suggéré que si aucun modèle installé ne remplit le rôle."""
     classe = classe if classe in ('legere', 'moyenne', 'forte') else 'legere'
     discussion = [m for m in installes if m['local'] and not m['embedding']]
     roles, telechargements = [], []
     choix = {}
+    from . import ia_travaux134 as T      # 5.6.134 : Muse et Gemma selon la mémoire cumulée des cartes
+    voulus = T.preferes(cumul, ram_go)
     for role in ROLES:
         famille_exclue = exclure = None
         if role == 'controle' and choix.get('analyse'):
@@ -653,6 +658,11 @@ def suggerer(installes, classe, budget, actuels):
         elif role == 'controle' and m['famille'] == (choix.get('analyse') or {}).get('famille'):
             a_dl = _a_telecharger(role, classe, budget, installes, famille_exclue)
             note = 'Même famille que le modèle de rédaction : un modèle d’une autre famille donnerait un regard plus indépendant.' if a_dl else ''
+        if role == 'analyse' and voulus:
+            trouve = next((x for v in voulus for x in discussion if T.est_ce(v, x['nom'])), None)
+            a_dl = None if trouve and T.est_ce(voulus[0], trouve['nom']) else fiche_catalogue(voulus[0])
+            m, origine = (trouve, 'actuel' if trouve['nom'] == actuels.get(role) else 'catalogue') if trouve else (m, origine)
+            note = T.NOTES[T.regle(cumul)]
         choix[role] = m
         alternatives = [x['nom'] for x in installes if x['local'] and (x['embedding'] if role == 'embeddings' else not x['embedding'])]
         roles.append({'role': role, 'libelle': LIBELLES_ROLES[role], 'actuel': actuels.get(role) or '', 'choisi': m['nom'] if m else '',
@@ -662,6 +672,13 @@ def suggerer(installes, classe, budget, actuels):
             telechargements.append({**a_dl, 'pour': [role]})
         elif a_dl:
             next(t for t in telechargements if t['nom'] == a_dl['nom'])['pour'].append(role)
+    if T.regle(cumul) == 'travaux':
+        muse = next((x for x in discussion if T.est_ce(T.MUSE, x['nom'])), None)
+        a_dl = None if muse else fiche_catalogue(T.MUSE)
+        roles.append({'role': 'travaux', 'libelle': 'Travaux complets et dossiers, en arrière-plan', 'actuel': '', 'choisi': muse['nom'] if muse else '', 'origine': 'catalogue' if muse else 'aucun',
+                      'adapte': bool(muse), 'telecharger': a_dl, 'note': T.NOTES['muse'], 'alternatives': [], 'petit': False})
+        if a_dl:
+            telechargements.append({**a_dl, 'pour': ['travaux']})
     return {'classe': classe, 'roles': roles, 'telechargements': telechargements}
 
 
@@ -770,7 +787,7 @@ def etat(desk, adresse=None, vram=None, sonde=None):
         except Stop as ex:
             erreur = str(ex).split(':')[0]
     actuels = reglages_actuels(desk)
-    sugg = suggerer(installes, machine['classe'], machine['budget_go'], actuels) if det['joignable'] else {'classe': machine['classe'], 'roles': [], 'telechargements': []}
+    sugg = suggerer(installes, machine['classe'], machine['budget_go'], actuels, machine.get('vram_cumul_go'), machine.get('ram_go')) if det['joignable'] else {'classe': machine['classe'], 'roles': [], 'telechargements': []}
     try:      # 5.6.118 (2026-12-06) : index de recherche confié au moteur local (Paramètres › IA) : le modèle d'Ollama ne sert qu'au retour
         from .moteur56118 import modele_index
         index_moteur = modele_index(desk.c.get('state_dir'))

@@ -41,12 +41,15 @@ def modele_effectif(rag,state_dir=''):
     """5.6.118 : nom du modèle sous lequel les vecteurs de l'index sont calculés, rangés et lus (``knowledge_embeddings.model``, collection
     Qdrant) : ``moteur_local/<modèle>`` quand l'administrateur a confié l'index au moteur local, le modèle d'Ollama (``rag.embedding_model``)
     sinon. Seule source de ce nom : un changement fait recalculer l'index en tâche de fond sans jamais mélanger ni supprimer des vecteurs."""
+    if (rag or {}).get('modele134'):return str(rag['modele134'])   # 5.6.134 (ALRE-2) : index préparé à côté de celui qui sert
     try:
         from .moteur56118 import modele_index
         nom=modele_index(state_dir)
     except Exception:   # noqa: BLE001 — réglage illisible : index d'Ollama (local, inchangé)
         nom=''
-    return nom or str((rag or {}).get('embedding_model') or DEFAUT_MODELE)
+    if nom:return nom
+    from .index134 import generation
+    return generation(state_dir,str((rag or {}).get('embedding_model') or DEFAUT_MODELE))
 
 
 class Embedder:
@@ -64,9 +67,10 @@ class Embedder:
             self.http=moteur56118.client(self.moteur,timeout=rag.get('timeout_seconds',180))
             return
         self.http=HTTP(ollama['url'],local_only=True,timeout=rag.get('timeout_seconds',180))
-        key=(ollama['url'],self.model)   # 5.6.80 : contrôle du modèle une fois par heure, plus à chaque question
+        self.nom=self.model.split('#')[0]   # 5.6.134 : « modèle#2 » range un index refait ; Ollama ne connaît que le modèle
+        key=(ollama['url'],self.nom)   # 5.6.80 : contrôle du modèle une fois par heure, plus à chaque question
         if time.monotonic()-_CHECKED.get(key,-3600)>=3600:
-            shown=self.http.json('POST','/api/show',{'model':self.model})
+            shown=self.http.json('POST','/api/show',{'model':self.nom})
             if shown.get('remote_host') or shown.get('remote_model'):raise Stop('modele_embedding_distant_refuse')
             _CHECKED[key]=time.monotonic()
 
@@ -85,7 +89,7 @@ class Embedder:
         if self.moteur is not None:return self._moteur_local(texts)
         from .data_policy5689 import exiger   # 5.6.89 : adresse locale imposée par HTTP(local_only=True) ; la politique illisible bloque aussi cet accès
         exiger({'state_dir':self.state_dir},'embeddings','ollama',finalite='index',local=True,journal=False)
-        result=self.http.json('POST','/api/embed',{'model':self.model,'input':texts,'truncate':True,
+        result=self.http.json('POST','/api/embed',{'model':self.nom,'input':texts,'truncate':True,
                                                    'options':{'temperature':0}})
         return _valides(result.get('embeddings'),len(texts))
 

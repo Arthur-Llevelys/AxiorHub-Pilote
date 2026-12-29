@@ -91,7 +91,7 @@ def p121z_rapide(banc, s):
         voisins = p.evaluate("() => [...document.querySelector('#ws-ai-rapide').parentElement.children].filter(n => n.getClientRects().length).map(n => n.id || n.className)")
         i = voisins.index('ws-ai-rapide')
         verifier(voisins[i + 1:i + 2] == ['ws-ai-send'], '« Réponse rapide » n’est pas juste à gauche d’« Envoyer » : %r' % voisins)
-        verifier('ws-ai-forcer' not in voisins or voisins.index('ws-ai-forcer') == i - 1, 'la roue n’est pas juste avant le groupe : %r' % voisins)
+        verifier('ws-ai-forcer' not in voisins or [v for v in voisins if v != 'ws-ai-employe'].index('ws-ai-forcer') == i - 1 - voisins.count('ws-ai-employe'), 'la roue n’est pas juste avant le groupe : %r' % voisins)
         ligne = p.evaluate(UNE_LIGNE, '#ws-ai-dock .ws-ai-sendrow')
         verifier(ligne['ok'], 'rangée d’envoi sur plusieurs lignes à 1920 px : %s' % ligne)
         p.wait_for_function('() => document.querySelectorAll("#ws-ai-matter option").length > 1', timeout=15000 * f)

@@ -67,6 +67,7 @@ TRAVAIL = '.travail5688'                  # copies temporaires EN CLAIR : toujou
 # Rien de ce qui suit n'entre dans une archive : ses propres sorties, caches, verrous et copies déjà faites par les mises à jour.
 EXCLUS_DOSSIERS = frozenset((MODE_DOSSIER, TRAVAIL, 'exports5688', 'voice568-cache', 'ma-voix56122', 'producer-locks567', 'calendar-locks568', 'navigateur5673',
                              'maj', 'backups', '__pycache__', 'extension-quarantine',
+                             'colbert134',     # 5.6.134 (ALRE-6) : modèle public retéléchargeable et empreintes recalculées depuis les pièces
                              'moteur56118'))   # 5.6.118 (lot E2) : llama-server et modèles GGUF publics (jusqu'à 36 Go), retéléchargeables
 EXCLUS_FICHIERS = re.compile(r'(\.lock|\.lock\.json|-wal|-shm|-journal|\.tmp|\.part|\.axbk)$|^\.secret-|-before-.*\.sqlite3$|^bootstrap-token$')
 PROGRES_OCTETS = 256 * 1024 * 1024
@@ -1025,12 +1026,21 @@ def executer(desk, declencheur='automatique', liaison=None):
             _inscriptible(dest)
             shutil.rmtree(travail, ignore_errors=True)
             _purge_parties(dest)
+            conduite = ''
+            try:                        # 5.6.134 (lot AZ) : plans et discussions tenus par PostgreSQL copiés d'abord dans le dossier de données (copie comparée)
+                from . import base134, migration134
+                migration134.copie_de_sauvegarde(desk)
+            except Stop as error:
+                conduite = 'Conduite des dossiers ou discussions non copiées : ' + base134.MESSAGES.get(str(error), str(error))
             entrees, avertissements = plan(desk, cfg)
+            avertissements += [conduite] if conduite else []
             _espace(desk, cfg, dest, entrees)
             nom = 'axiorhub-%s-%s.axbk' % (datetime.now(timezone.utc).strftime('%Y%m%d-%H%M'), uuid.uuid4().hex[:12])
             partie = dest / (nom + '.part')
             kdf = {'n': meta['n'], 'r': meta['r'], 'p': meta['p'], 'sel': meta['sel']}
             ecrit = ecrire_archive(desk, partie, cle, kdf, ident, entrees, avertissements, lambda: checkpoint(desk))
+            if conduite:
+                ecrit['bases_en_echec'] = [*ecrit['bases_en_echec'], 'conduite134']
             controler(partie, cle=cle, empreinte=ecrit['sha256'])    # relecture : empreinte du fichier, blocs authentifiés, manifeste interne
             final = dest / nom
             os.replace(partie, final)

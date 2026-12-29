@@ -89,6 +89,18 @@ def pyhanko_serveur():
         note(ligne.replace('pyhanko : ', 'pyHanko : '))
 
 
+def conduite_postgresql(installer, gid):
+    """5.6.134 (lot AZ) : base PostgreSQL de la conduite des dossiers, si apt l'a installée (paquets recommandés). Installation neuve seulement ;
+    jamais bloquant."""
+    if DRY:
+        note('conduite des dossiers : préparation de PostgreSQL consignée (installation à blanc)')
+        return
+    try:
+        note('conduite des dossiers : ' + installer.preparer_postgresql(CONFIG_DIR, 0, gid)[1])
+    except Exception as exc:   # noqa: BLE001
+        note('conduite des dossiers : PostgreSQL non préparé (%s)' % type(exc).__name__)
+
+
 def extract():
     if not PAYLOAD.is_file():
         raise SystemExit('Charge utile absente : ' + str(PAYLOAD))
@@ -133,6 +145,7 @@ def main(argv):
         if state == 'fresh':
             note('installation neuve ' + VERSION)
             release = installer.provision_files(source, BASE, CONFIG_DIR, STATE, LAUNCHER, SYSTEMD, uid, gid, root_uid, root_gid)
+            conduite_postgresql(installer, gid)
             systemctl('daemon-reload')
             veille_securite()
             pyhanko_serveur()

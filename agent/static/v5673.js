@@ -174,8 +174,10 @@
     box.appendChild(el('p', 'n5673-ask-question', s.attente.question)); if (s.attente.description) box.appendChild(el('p', 'ax-muted', s.attente.description));
     var bar = el('div', 'n5673-actions');
     if (s.attente.kind === 'consequence') {
-      bar.appendChild(button('Autoriser', '', function () { act('decision', { id: s.id, choix: 'autoriser' }); }));
-      bar.appendChild(button('Refuser', 'ghost', function () { act('decision', { id: s.id, choix: 'refuser' }); }));
+      bar.appendChild(button(s.attente.oui || 'Autoriser', '', function () { act('decision', { id: s.id, choix: 'autoriser' }); }));   // 5.6.134 : « Oui, c'est ce service »
+      bar.appendChild(button(s.attente.non || 'Refuser', 'ghost', function () { act('decision', { id: s.id, choix: 'refuser' }); }));
+    } else if (s.attente.libelle) {   // 5.6.134 (lot MCP) : « Enregistrer cette clé » — aucun champ de réponse : une clé n'y a pas sa place
+      bar.appendChild(button(s.attente.libelle, '', function () { act('decision', { id: s.id, choix: 'reprendre' }); }));
     } else if (s.attente.kind === 'site') {
       bar.appendChild(button('Autoriser une fois', '', function () { act('decision', { id: s.id, choix: 'autoriser' }); }));
       bar.appendChild(button('Toujours autoriser', 'ghost', function () { act('decision', { id: s.id, choix: 'toujours' }); }));

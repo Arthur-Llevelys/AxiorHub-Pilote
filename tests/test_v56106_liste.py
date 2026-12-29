@@ -345,6 +345,39 @@ class ListeTriFiltres(Base):
         noms = [x['from'].casefold() for x in out['items']]
         self.assertEqual(noms, sorted(noms))
 
+    def test_5_6_134_nombre_par_page_et_tri_de_z_a_a(self):
+        self.s.semer(108, debut=13)                                            # 120 courriels
+        for taille, pages in ((25, 5), (50, 3), (100, 2)):
+            out = boite5625.listing(self.desk, options=L.options_liste({'taille': str(taille)}))
+            self.assertEqual((len(out['items']), out['pages'], out['taille'], out['total']), (taille, pages, taille, 120))
+            fin = boite5625.listing(self.desk, page=pages, options=L.options_liste({'taille': str(taille)}))
+            self.assertEqual(fin['items'][-1]['uid'], '1')                      # rien ne manque à la dernière page
+        for faux in ('0', '1000', '-5', 'abc', ''):
+            self.assertEqual(L.options_liste({'taille': faux})['taille'], 25)
+        for champ, cle in (('expediteur_desc', 'from'), ('objet_desc', 'subject')):
+            for capacites in ((), ('SORT',)):                                    # tri fait ici, puis par le serveur
+                self.s.capacites = self.CAPACITES + capacites
+                tout = [x[cle].split(' <')[0].casefold() for n in (1, 2) for x in boite5625.listing(self.desk, page=n, options=L.options_liste({'tri': champ, 'taille': '100'}))['items']]
+                self.assertEqual(len(tout), 120)
+                self.assertEqual(tout, sorted(tout, reverse=True), (champ, capacites))
+        self.assertEqual([c[2] for c in self.commandes('SORT')], ['(REVERSE FROM)'] * 2 + ['(REVERSE SUBJECT)'] * 2)
+
+    def test_5_6_134_affichage_retenu_par_personne(self):
+        self.s.semer(48, debut=13)
+        regler = lambda corps: self.call('/api440/m56106/boite/preferences', 'POST', corps)
+        lire = lambda q='': self.call('/api440/m5625/boite/liste', query=q)['json']
+        self.assertEqual((lire()['taille'], lire()['tri']), (25, 'date_desc'))
+        self.assertEqual(regler({'taille': '50'})['json'], {'tri': 'date_desc', 'taille': 50})
+        self.assertEqual(regler({'tri': 'objet'})['json'], {'tri': 'objet', 'taille': 50})   # l'autre choix est gardé
+        out = lire()
+        self.assertEqual((out['taille'], out['tri'], len(out['items'])), (50, 'objet', 50))
+        self.assertEqual((lire('tri=date_desc&taille=25')['tri'], lire('tri=date_desc&taille=25')['taille']), ('date_desc', 25))   # l'écran prime
+        for faux in ({'taille': '1000'}, {'tri': 'inconnu'}, {}):
+            self.assertTrue(regler(faux)['status'].startswith('400'), faux)
+        self.assertEqual(lire()['taille'], 50)
+        self.assertEqual(L.options_liste(L.avec_affichage(self.desk, 'autre-personne', {}))['taille'], 25)
+        self.assertEqual(self.call('/api440/m56106/boite/dossiers')['json']['recherche'], ['objet', 'expediteur'])
+
     def test_L3_sans_option_meme_chemin_qu_avant(self):
         out = boite5625.listing(self.desk)
         self.assertEqual([x['uid'] for x in out['items']][:2], ['12', '11'])

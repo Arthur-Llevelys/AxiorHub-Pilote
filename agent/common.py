@@ -292,7 +292,25 @@ class HTTP:
             urllib.request.ProxyHandler({}), NoRedirect(), _TrackedHTTPHandler(),
             _TrackedHTTPSHandler(context=_contexte_tls()))
 
-    def request(self, method, url, data=None, headers=None, limit=12_000_000):
+    suivi134 = None   # 5.6.134 (J134-25) : reçoit les morceaux d'une réponse en flux (``ecriture134``)
+
+    def _lignes(self, r, limit, ligne):
+        """Flux d'événements lu ligne par ligne : le délai porte sur le silence, la durée totale reste bornée."""
+        import time as _time
+        lues, taille, fin = [], 0, _time.monotonic() + self.STREAM_MAX_SECONDS
+        while True:
+            morceau = r.readline(limit + 1)
+            if not morceau:
+                return b''.join(lues)
+            taille += len(morceau)
+            if taille > limit:
+                raise Stop('reponse_trop_volumineuse')
+            if _time.monotonic() > fin:
+                raise Stop('delai_http_depasse')
+            lues.append(morceau)
+            ligne(morceau)
+
+    def request(self, method, url, data=None, headers=None, limit=12_000_000, ligne=None):
         release_before_network(urllib.parse.urlsplit(url).netloc)   # 5.6.32 : aucun verrou SQLite tenu pendant l'appel
         p = urllib.parse.urlsplit(url)
         if (p.scheme, p.netloc) != self.origin or p.username or p.password or p.fragment:
@@ -313,7 +331,7 @@ class HTTP:
             with self.opener.open(req, timeout=self.timeout) as r:
                 self.last_headers = {k: v for k, v in r.headers.items()}   # 5.6.14 : en-têtes de réponse (session MCP)
                 self.last_cookies = list(r.headers.get_all('Set-Cookie') or []) if hasattr(r.headers, 'get_all') else []   # 5.6.121 (lot PI)
-                raw = r.read(limit + 1)
+                raw = r.read(limit + 1) if ligne is None else self._lignes(r, limit, ligne)
                 if len(raw) > limit:
                     raise Stop('reponse_trop_volumineuse')
                 if suivi is not None:
@@ -383,6 +401,8 @@ class HTTP:
                     message = obj.get('message') or {}
                     if message.get('content'):
                         parts.append(message['content'])
+                        if self.suivi134 is not None:
+                            self.suivi134(message['content'])
                     if message.get('thinking'):
                         thinking.append(message['thinking'])
                     if message.get('tool_calls'):
@@ -410,6 +430,9 @@ class HTTP:
     def json(self, method, path, data=None):
         if method == 'POST' and path.endswith('/api/chat') and isinstance(data, dict) and data.get('stream') is True:
             return self._chat_stream(self.base + path, data)   # 5.6.47 : génération locale en flux
+        if method == 'POST' and self.suivi134 is not None and isinstance(data, dict) and data.get('stream') is True:
+            from .ecriture134 import appeler
+            return appeler(self, path, data)   # 5.6.134 : réponse affichée au fil de l'écriture
         raw = self.request(method, self.base + path,
                            None if data is None else json.dumps(data).encode(),
                            {'Content-Type': 'application/json'}, 2_000_000)

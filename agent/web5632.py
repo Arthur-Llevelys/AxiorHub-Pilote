@@ -82,6 +82,9 @@ def api(env, desk, auth, prefix, name, args, method):
     if route == 'admin/sources/enable':
         from .sources5632 import enable
         return json_out({'connector': enable(desk, str(data.get('provider') or ''), data.get('on') in (True, 'true', '1', 'on'))})
+    if route.startswith('admin/connecteurs134/'):   # 5.6.134 (J134-09) : vrai niveau d'une source, prouvé par un essai
+        from .niveaux134 import api as api_niveaux
+        return api_niveaux(desk, route, data, owner)
     if route.startswith('admin/sources/') and route[len('admin/sources/'):] in SOURCES_5697:   # 5.6.97 : OAuth MCP, synchronisation
         return sources_api5697(env, desk, auth, prefix, route[len('admin/sources/'):], data, owner)
     if route.startswith('admin/confidentialite56122/'):   # 5.6.122 (lot IE) : fiches des fournisseurs, pertinence juridique, relevé (administrateur)
@@ -315,9 +318,9 @@ def carte_source(p, contexte='parametres', session=''):
     status = (th('src97.mode.a_verifier') if mode == 'a_verifier' else th('src.state.enabled') if p['enabled']
               else th('src.state.configured') if p['configured'] else th('src.state.none'))
     badges = ''.join('<span class="s5697-badge">%s</span>' % th('src97.cap.' + c) for c in p['capabilities'])
-    out = ('<article class="s5632-card s5697-card" data-provider="%s" data-mode="%s"><h3>%s <small>%s</small></h3>'
+    out = ('<article class="s5632-card s5697-card" data-provider="%s" data-mode="%s" id="src-%s"><h3>%s <small>%s</small></h3>'
            '<p class="s5697-badges">%s<span class="s5697-mode">%s</span></p><p>%s</p><p class="f5632-hint">%s</p>') % (
-        pid, e(mode, quote=True), e(p['name']), status, badges, th('src97.mode.' + mode), e(p['coverage']), e(p['note']))
+        pid, e(mode, quote=True), pid, e(p['name']), status, badges, th('src97.mode.' + mode), e(p['coverage']), e(p['note']))
     if p.get('etat_source'):   # 5.6.109 (lot S, F11) : état explicite (préconfiguré, vérification en cours, prêt, hors ligne, corpus absent…)
         from .sources_publiques56109 import etat_html
         out += etat_html(p)
@@ -426,6 +429,8 @@ def sources_section(desk, contexte='parametres', session=''):
         from .registres_etrangers56119 import section_html as registres_html
         from .service_public56119 import section_html as service_public_html
         groupes += registres_html(desk) + service_public_html(desk)
+        from .niveaux134 import tableau_html   # 5.6.134 (J134-09) : état réel de chaque source, avant les fiches
+        return tableau_html(desk) + '<section class="s5632 s5697"><h2>%s</h2><p>%s</p>%s</section>' % (th('src.title'), intro, groupes)
     return '<section class="s5632 s5697"><h2>%s</h2><p>%s</p>%s</section>' % (th('src.title'), intro, groupes)
 
 

@@ -27,6 +27,7 @@ import re
 import secrets
 from datetime import datetime, timedelta, timezone
 
+from . import fils134 as F
 from .common import Stop
 from . import historique56109 as H
 
@@ -192,7 +193,7 @@ def executer(desk, compte, cle, nature, parametres, fn):
     if not CLE.match(cle):
         raise Refus('cle_requise')
     empreinte = hashlib.sha256(json.dumps({'n': nature, 'p': parametres}, sort_keys=True, ensure_ascii=False, default=str).encode()).hexdigest()
-    row = desk.db.execute('SELECT empreinte, etat, resultat FROM assistant_ops109 WHERE acteur=? AND cle=?', (compte, cle)).fetchone()
+    row = F.fils(desk).execute('SELECT empreinte, etat, resultat FROM assistant_ops109 WHERE acteur=? AND cle=?', (compte, cle)).fetchone()
     if row:
         if row[0] != empreinte:
             raise Refus('cle_reutilisee')
@@ -202,23 +203,27 @@ def executer(desk, compte, cle, nature, parametres, fn):
             raise Stop(json.loads(row[2]).get('error') or 'operation_echouee')
         raise Refus('operation_en_cours')
     quand = H.maintenant()
-    desk.db.execute('INSERT INTO assistant_ops109(acteur,cle,nature,empreinte,etat,resultat,cree_le,maj_le) VALUES(?,?,?,?,?,?,?,?)',
+    F.fils(desk).execute('INSERT INTO assistant_ops109(acteur,cle,nature,empreinte,etat,resultat,cree_le,maj_le) VALUES(?,?,?,?,?,?,?,?)',
                     (compte, cle, nature, empreinte, 'en_cours', '{}', quand, quand))
-    desk.db.commit()
+    F.valider(desk)
     try:
         out = fn()
     except BaseException as ex:
-        if desk.db.in_transaction:
-            desk.db.rollback()
+        F.annuler(desk)
         code = str(ex).split(':')[0] if isinstance(ex, Stop) else 'erreur_interne'
-        desk.db.execute("UPDATE assistant_ops109 SET etat='echec', resultat=?, maj_le=? WHERE acteur=? AND cle=?", (json.dumps({'error': code}), H.maintenant(), compte, cle))
-        desk.db.commit()
+        try:
+            F.fils(desk).execute("UPDATE assistant_ops109 SET etat='echec', resultat=?, maj_le=? WHERE acteur=? AND cle=?", (json.dumps({'error': code}), H.maintenant(), compte, cle))
+            F.valider(desk)
+        except Stop:                                     # PostgreSQL muet : le motif d'origine compte
+            pass
         raise
-    if desk.db.in_transaction:
-        desk.db.commit()
-    desk.db.execute("UPDATE assistant_ops109 SET etat='fait', resultat=?, maj_le=? WHERE acteur=? AND cle=?",
-                    (json.dumps(out, ensure_ascii=False, default=str), H.maintenant(), compte, cle))
-    desk.db.commit()
+    F.valider(desk)
+    try:
+        F.fils(desk).execute("UPDATE assistant_ops109 SET etat='fait', resultat=?, maj_le=? WHERE acteur=? AND cle=?",
+                             (json.dumps(out, ensure_ascii=False, default=str), H.maintenant(), compte, cle))
+        F.valider(desk)
+    except Stop:                                         # PostgreSQL coupé juste après l'effet : il a eu lieu, l'annoncer en échec le ferait refaire
+        F.annuler(desk)
     return out
 
 
@@ -231,7 +236,7 @@ def references(desk, fil):
         refs.add('matter:' + str(fil['matter']))
     if fil.get('mail_key'):
         refs.add('mail:' + str(fil['mail_key']))
-    for m in desk.db.execute('SELECT id, sources FROM assistant_messages WHERE thread_id=?', (fil['id'],)):
+    for m in F.fils(desk).execute('SELECT id, sources FROM assistant_messages WHERE thread_id=?', (fil['id'],)):
         sources = H._sources(dict(m))
         if sources is None:
             refs.add('inconnue:%s' % m['id'])
@@ -239,7 +244,7 @@ def references(desk, fil):
         for s in sources:
             if isinstance(s, dict) and s.get('matter'):
                 refs.add('matter:' + str(s['matter']))
-    for l in desk.db.execute('SELECT source_kind, source_id FROM assistant_thread_links109 WHERE thread_id=?', (fil['id'],)):
+    for l in F.fils(desk).execute('SELECT source_kind, source_id FROM assistant_thread_links109 WHERE thread_id=?', (fil['id'],)):
         if l['source_kind'] in ('matter', 'mail', 'piece'):
             refs.add('%s:%s' % (l['source_kind'], l['source_id']))
     return refs
@@ -286,17 +291,17 @@ def _controle(desk, action, qui, thread_id, avec_supprime=False):
 
 def _cas(desk, thread_id, revision):
     """Compare-and-swap de la révision commune (titre, ACL, liens, contexte, suppression)."""
-    cur = desk.db.execute('UPDATE assistant_thread_owners109 SET revision=revision+1 WHERE thread_id=? AND revision=?', (thread_id, revision))
+    cur = F.fils(desk).execute('UPDATE assistant_thread_owners109 SET revision=revision+1 WHERE thread_id=? AND revision=?', (thread_id, revision))
     if cur.rowcount != 1:
         raise Refus('conflit_de_revision')
     return revision + 1
 
 
 def _travail_actif(desk, thread_id):
-    row = desk.db.execute("SELECT j.id FROM assistant_messages m JOIN jobs j ON j.id=m.job_id WHERE m.thread_id=? AND j.status IN (%s) LIMIT 1"
-                          % ','.join('?' * len(H.JOBS_ACTIFS)), (thread_id, *H.JOBS_ACTIFS)).fetchone()
+    travaux = [r[0] for r in F.fils(desk).execute('SELECT DISTINCT job_id FROM assistant_messages WHERE thread_id=? AND job_id IS NOT NULL', (thread_id,)).fetchall()]
+    row = next(({'id': i} for i, j in H._jobs(desk, travaux).items() if j['status'] in H.JOBS_ACTIFS), None)
     if row is None:
-        row = desk.db.execute("SELECT job_id AS id FROM assistant_messages WHERE thread_id=? AND role='user' AND status IN ('queued','running') LIMIT 1",
+        row = F.fils(desk).execute("SELECT job_id AS id FROM assistant_messages WHERE thread_id=? AND role='user' AND status IN ('queued','running') LIMIT 1",
                               (thread_id,)).fetchone()
     return row['id'] if row else None
 
@@ -327,11 +332,11 @@ def creer(desk, qui, titre, dossier, cle):
         scope, selected, _ = chat_scope(desk.c, {'matter': dossier, 'key': ''})
         tid = secrets.token_hex(16)
         quand = desk.now()
-        desk.db.execute('INSERT INTO assistant_threads(id,scope,matter,mail_key,title,created,updated) VALUES(?,?,?,?,?,?,?)',
+        F.fils(desk).execute('INSERT INTO assistant_threads(id,scope,matter,mail_key,title,created,updated) VALUES(?,?,?,?,?,?,?)',
                         (tid, scope, selected['id'] if selected else '', '', titre, quand, quand))
-        desk.db.execute('INSERT INTO assistant_thread_owners109(thread_id,cabinet_id,owner_id,revision,attribue_le,attribue_par) VALUES(?,?,?,1,?,?)',
+        F.fils(desk).execute('INSERT INTO assistant_thread_owners109(thread_id,cabinet_id,owner_id,revision,attribue_le,attribue_par) VALUES(?,?,?,1,?,?)',
                         (tid, cab, compte, H.maintenant(), 'creation'))
-        desk.db.commit()
+        F.valider(desk)
         return {'thread_id': tid, 'revision': 1}
     return executer(desk, compte, cle, 'creer', {'t': titre, 'd': dossier}, faire)
 
@@ -342,8 +347,8 @@ def renommer(desk, qui, thread_id, titre, revision, cle):
 
     def faire():
         rev = _cas(desk, fil['id'], revision)
-        desk.db.execute('UPDATE assistant_threads SET title=? WHERE id=?', (titre, fil['id']))
-        desk.db.commit()
+        F.fils(desk).execute('UPDATE assistant_threads SET title=? WHERE id=?', (titre, fil['id']))
+        F.valider(desk)
         return {'thread_id': fil['id'], 'title': titre, 'revision': rev}
     return executer(desk, compte, cle, 'renommer', {'id': fil['id'], 't': titre, 'r': revision}, faire)
 
@@ -359,21 +364,21 @@ def preferences(desk, qui, thread_id, valeurs, cle):
             raise Refus('parametre_invalide')
     groupe = valeurs.get('group_id', '__inchange__')
     if groupe not in ('__inchange__', None, ''):
-        if not isinstance(groupe, str) or not desk.db.execute('SELECT 1 FROM assistant_groups109 WHERE id=? AND cabinet_id=? AND owner_id=?', (groupe, cab, compte)).fetchone():
+        if not isinstance(groupe, str) or not F.fils(desk).execute('SELECT 1 FROM assistant_groups109 WHERE id=? AND cabinet_id=? AND owner_id=?', (groupe, cab, compte)).fetchone():
             raise Refus('groupe_inconnu')        # groupe d'une autre personne : refusé, même si elle lit les mêmes fils
 
     def faire():
-        actuel = desk.db.execute('SELECT * FROM assistant_thread_preferences109 WHERE thread_id=? AND cabinet_id=? AND user_id=?', (fil['id'], cab, compte)).fetchone()
+        actuel = F.fils(desk).execute('SELECT * FROM assistant_thread_preferences109 WHERE thread_id=? AND cabinet_id=? AND user_id=?', (fil['id'], cab, compte)).fetchone()
         p = dict(actuel) if actuel else {'pinned': 0, 'archived': int(bool(fil.get('owner_archived'))) if fil['owner_id'] == compte else 0, 'hidden': 0, 'group_id': None}
         for k in ('pinned', 'archived', 'hidden'):
             if k in valeurs:
                 p[k] = int(valeurs[k])
         if groupe != '__inchange__':
             p['group_id'] = groupe or None
-        desk.db.execute('INSERT INTO assistant_thread_preferences109(thread_id,cabinet_id,user_id,pinned,archived,hidden,group_id,revision) VALUES(?,?,?,?,?,?,?,1) '
+        F.fils(desk).execute('INSERT INTO assistant_thread_preferences109(thread_id,cabinet_id,user_id,pinned,archived,hidden,group_id,revision) VALUES(?,?,?,?,?,?,?,1) '
                         'ON CONFLICT(thread_id,cabinet_id,user_id) DO UPDATE SET pinned=excluded.pinned, archived=excluded.archived, hidden=excluded.hidden, '
-                        'group_id=excluded.group_id, revision=revision+1', (fil['id'], cab, compte, p['pinned'], p['archived'], p['hidden'], p['group_id']))
-        desk.db.commit()
+                        'group_id=excluded.group_id, revision=assistant_thread_preferences109.revision+1', (fil['id'], cab, compte, p['pinned'], p['archived'], p['hidden'], p['group_id']))
+        F.valider(desk)
         return {'thread_id': fil['id'], **{k: (bool(p[k]) if k != 'group_id' else (p[k] or '')) for k in ('pinned', 'archived', 'hidden', 'group_id')}}
     return executer(desk, compte, cle, 'preferences', {'id': fil['id'], 'v': valeurs}, faire)
 
@@ -382,7 +387,7 @@ def groupes(desk, qui):
     cab, compte, _ = H.acteur(desk, qui)
     if not H.schema_present(desk):
         return []
-    return [dict(r) for r in desk.db.execute('SELECT id, name, position, revision FROM assistant_groups109 WHERE cabinet_id=? AND owner_id=? ORDER BY position, name',
+    return [dict(r) for r in F.fils(desk).execute('SELECT id, name, position, revision FROM assistant_groups109 WHERE cabinet_id=? AND owner_id=? ORDER BY position, name',
                                              (cab, compte)).fetchall()]
 
 
@@ -391,18 +396,18 @@ def groupe_creer(desk, qui, nom, cle):
     nom = titre_valide(nom, 60, 'nom_invalide')
 
     def faire():
-        n = desk.db.execute('SELECT COUNT(*) FROM assistant_groups109 WHERE cabinet_id=? AND owner_id=?', (cab, compte)).fetchone()[0]
+        n = F.fils(desk).execute('SELECT COUNT(*) FROM assistant_groups109 WHERE cabinet_id=? AND owner_id=?', (cab, compte)).fetchone()[0]
         if n >= 50:
             raise Refus('nom_invalide')
         gid = secrets.token_hex(8)
-        desk.db.execute('INSERT INTO assistant_groups109(id,cabinet_id,owner_id,name,position) VALUES(?,?,?,?,?)', (gid, cab, compte, nom, n))
-        desk.db.commit()
+        F.fils(desk).execute('INSERT INTO assistant_groups109(id,cabinet_id,owner_id,name,position) VALUES(?,?,?,?,?)', (gid, cab, compte, nom, n))
+        F.valider(desk)
         return {'id': gid, 'name': nom, 'position': n, 'revision': 1}
     return executer(desk, compte, cle, 'groupe_creer', {'n': nom}, faire)
 
 
 def _groupe(desk, cab, compte, gid):
-    r = desk.db.execute('SELECT * FROM assistant_groups109 WHERE id=? AND cabinet_id=? AND owner_id=?', (str(gid or ''), cab, compte)).fetchone()
+    r = F.fils(desk).execute('SELECT * FROM assistant_groups109 WHERE id=? AND cabinet_id=? AND owner_id=?', (str(gid or ''), cab, compte)).fetchone()
     if r is None:
         raise Refus('groupe_inconnu')
     return dict(r)
@@ -416,11 +421,11 @@ def groupe_modifier(desk, qui, gid, nom, position, revision, cle):
         raise Refus('parametre_invalide')
 
     def faire():
-        cur = desk.db.execute('UPDATE assistant_groups109 SET name=?, position=?, revision=revision+1 WHERE id=? AND owner_id=? AND revision=?',
+        cur = F.fils(desk).execute('UPDATE assistant_groups109 SET name=?, position=?, revision=revision+1 WHERE id=? AND owner_id=? AND revision=?',
                               (nom, g['position'] if position is None else position, g['id'], compte, revision))
         if cur.rowcount != 1:
             raise Refus('conflit_de_revision')
-        desk.db.commit()
+        F.valider(desk)
         return {'id': g['id'], 'name': nom, 'revision': revision + 1}
     return executer(desk, compte, cle, 'groupe_modifier', {'g': g['id'], 'n': nom, 'p': position, 'r': revision}, faire)
 
@@ -432,13 +437,13 @@ def groupe_supprimer(desk, qui, gid, revision, cle):
     g = _groupe(desk, cab, compte, gid)
 
     def faire():
-        desk.db.execute('BEGIN IMMEDIATE') if not desk.db.in_transaction else None
-        if desk.db.execute('SELECT revision FROM assistant_groups109 WHERE id=?', (g['id'],)).fetchone()[0] != revision:
+        F.fils(desk).execute('BEGIN IMMEDIATE') if not F.fils(desk).in_transaction else None
+        if F.fils(desk).execute('SELECT revision FROM assistant_groups109 WHERE id=?', (g['id'],)).fetchone()[0] != revision:
             raise Refus('conflit_de_revision')
-        n = desk.db.execute('UPDATE assistant_thread_preferences109 SET group_id=NULL, revision=revision+1 WHERE group_id=? AND cabinet_id=? AND user_id=?',
+        n = F.fils(desk).execute('UPDATE assistant_thread_preferences109 SET group_id=NULL, revision=revision+1 WHERE group_id=? AND cabinet_id=? AND user_id=?',
                             (g['id'], cab, compte)).rowcount
-        desk.db.execute('DELETE FROM assistant_groups109 WHERE id=? AND owner_id=?', (g['id'], compte))
-        desk.db.commit()
+        F.fils(desk).execute('DELETE FROM assistant_groups109 WHERE id=? AND owner_id=?', (g['id'], compte))
+        F.valider(desk)
         return {'id': g['id'], 'discussions_sans_groupe': n}
     return executer(desk, compte, cle, 'groupe_supprimer', {'g': g['id'], 'r': revision}, faire)
 
@@ -450,7 +455,7 @@ def membres(desk, qui, thread_id, auth=None):
     annuaire = membres5650.directory(desk, auth)
     liste = [{'user_id': r['user_id'], 'nom': (annuaire.get(r['user_id']) or {}).get('name') or r['user_id'], 'role': r['role'],
               'role_libelle': H.ROLES_LIBELLES[r['role']], 'actif': r['user_id'] in annuaire}
-             for r in desk.db.execute('SELECT user_id, role FROM assistant_thread_members109 WHERE thread_id=? AND cabinet_id=? ORDER BY user_id',
+             for r in F.fils(desk).execute('SELECT user_id, role FROM assistant_thread_members109 WHERE thread_id=? AND cabinet_id=? ORDER BY user_id',
                                       (fil['id'], H.cabinet(desk)))]
     out = {'thread_id': fil['id'], 'proprietaire': (annuaire.get(fil['owner_id']) or {}).get('name') or fil['owner_id'], 'membres': liste,
            'revision': fil['revision'], 'politique': politique(desk)}
@@ -477,10 +482,10 @@ def partager(desk, qui, thread_id, destinataire, role_partage, revision, cle, au
 
     def faire():
         rev = _cas(desk, fil['id'], revision)
-        desk.db.execute('INSERT INTO assistant_thread_members109(thread_id,cabinet_id,user_id,role,granted_by,created_at) VALUES(?,?,?,?,?,?) '
-                        'ON CONFLICT(thread_id,cabinet_id,user_id) DO UPDATE SET role=excluded.role, granted_by=excluded.granted_by, revision=revision+1',
+        F.fils(desk).execute('INSERT INTO assistant_thread_members109(thread_id,cabinet_id,user_id,role,granted_by,created_at) VALUES(?,?,?,?,?,?) '
+                        'ON CONFLICT(thread_id,cabinet_id,user_id) DO UPDATE SET role=excluded.role, granted_by=excluded.granted_by, revision=assistant_thread_members109.revision+1',
                         (fil['id'], cab, dest, role_partage, compte, H.maintenant()))
-        desk.db.commit()
+        F.valider(desk)
         desk.audit('discussions56109_partage', {'fil': H._empreinte(fil['id']), 'par': H._empreinte(compte), 'pour': H._empreinte(dest), 'role': role_partage})
         return {'thread_id': fil['id'], 'user_id': dest, 'role': role_partage, 'revision': rev}
     return executer(desk, compte, cle, 'partager', {'id': fil['id'], 'u': dest, 'r': role_partage, 'v': revision}, faire)
@@ -494,10 +499,10 @@ def revoquer(desk, qui, thread_id, user_id, revision, cle):
 
     def faire():
         rev = _cas(desk, fil['id'], revision)
-        n = desk.db.execute('DELETE FROM assistant_thread_members109 WHERE thread_id=? AND cabinet_id=? AND user_id=?', (fil['id'], cab, user_id)).rowcount
+        n = F.fils(desk).execute('DELETE FROM assistant_thread_members109 WHERE thread_id=? AND cabinet_id=? AND user_id=?', (fil['id'], cab, user_id)).rowcount
         if n != 1:
             raise Refus('introuvable')
-        desk.db.commit()
+        F.valider(desk)
         desk.audit('discussions56109_revocation', {'fil': H._empreinte(fil['id']), 'par': H._empreinte(compte), 'pour': H._empreinte(user_id)})
         return {'thread_id': fil['id'], 'revoque': user_id, 'revision': rev}
     return executer(desk, compte, cle, 'revoquer', {'id': fil['id'], 'u': user_id, 'v': revision}, faire)
@@ -522,15 +527,15 @@ def rattacher(desk, qui, thread_id, nature, ident, version, revision, cle):
     if nature != 'ai_thread':
         if not _peut_lire_ref(desk, (compte, role), nature + ':' + ident):
             raise Refus('reference_indisponible')
-        for m in desk.db.execute('SELECT user_id FROM assistant_thread_members109 WHERE thread_id=? AND cabinet_id=?', (fil['id'], H.cabinet(desk))).fetchall():
+        for m in F.fils(desk).execute('SELECT user_id FROM assistant_thread_members109 WHERE thread_id=? AND cabinet_id=?', (fil['id'], H.cabinet(desk))).fetchall():
             if not _peut_lire_ref(desk, (m['user_id'], _role_de(desk, m['user_id'])), nature + ':' + ident):
                 raise Refus('source_non_partageable')
 
     def faire():
         rev = _cas(desk, fil['id'], revision)
-        desk.db.execute('INSERT OR IGNORE INTO assistant_thread_links109(thread_id,cabinet_id,source_kind,source_id,source_version,source_role,created_by,created_at) '
+        F.fils(desk).execute('INSERT OR IGNORE INTO assistant_thread_links109(thread_id,cabinet_id,source_kind,source_id,source_version,source_role,created_by,created_at) '
                         'VALUES(?,?,?,?,?,?,?,?)', (fil['id'], H.cabinet(desk), nature, ident, version, 'association', compte, H.maintenant()))
-        desk.db.commit()
+        F.valider(desk)
         return {'thread_id': fil['id'], 'lien': {'type': nature, 'id': ident, 'version': version, 'role': 'association'}, 'revision': rev}
     return executer(desk, compte, cle, 'rattacher', {'id': fil['id'], 'n': nature, 'i': ident, 'v': version, 'r': revision}, faire)
 
@@ -545,16 +550,16 @@ def detacher(desk, qui, thread_id, nature, ident, version, revision, cle):
 
     def faire():
         rev = _cas(desk, fil['id'], revision)
-        desk.db.execute("DELETE FROM assistant_thread_links109 WHERE thread_id=? AND source_kind=? AND source_id=? AND source_version=? AND source_role='association'",
+        F.fils(desk).execute("DELETE FROM assistant_thread_links109 WHERE thread_id=? AND source_kind=? AND source_id=? AND source_version=? AND source_role='association'",
                         (fil['id'], str(nature or ''), str(ident or ''), str(version or '')))
-        desk.db.commit()
+        F.valider(desk)
         return {'thread_id': fil['id'], 'revision': rev}
     return executer(desk, compte, cle, 'detacher', {'id': fil['id'], 'n': nature, 'i': ident, 'v': version, 'r': revision}, faire)
 
 
 def liens(desk, qui, thread_id):
     fil, _, _ = _fil(desk, qui, thread_id)
-    return [dict(r) for r in desk.db.execute('SELECT source_kind, source_id, source_version, source_role, created_at FROM assistant_thread_links109 '
+    return [dict(r) for r in F.fils(desk).execute('SELECT source_kind, source_id, source_version, source_role, created_at FROM assistant_thread_links109 '
                                              'WHERE thread_id=? ORDER BY created_at', (fil['id'],)).fetchall()]
 
 
@@ -568,7 +573,7 @@ def changer_contexte(desk, qui, thread_id, dossier, revision, cle):
     dossier = str(dossier or '')[:80]
     if dossier and (not any(str(m['id']) == dossier for m in load_matters(desk.c)) or not acces5697.peut_lire_dossier(desk, (compte, role), dossier)):
         raise Refus('dossier_inconnu')
-    for m in desk.db.execute('SELECT user_id FROM assistant_thread_members109 WHERE thread_id=? AND cabinet_id=?', (fil['id'], H.cabinet(desk))).fetchall():
+    for m in F.fils(desk).execute('SELECT user_id FROM assistant_thread_members109 WHERE thread_id=? AND cabinet_id=?', (fil['id'], H.cabinet(desk))).fetchall():
         if dossier and not acces5697.peut_lire_dossier(desk, (m['user_id'], _role_de(desk, m['user_id'])), dossier):
             raise Refus('source_non_partageable')
     if _travail_actif(desk, fil['id']) is not None:
@@ -577,16 +582,16 @@ def changer_contexte(desk, qui, thread_id, dossier, revision, cle):
     def faire():
         rev = _cas(desk, fil['id'], revision)
         scope, selected, _ = chat_scope(desk.c, {'matter': dossier, 'key': ''})
-        dernier = desk.db.execute('SELECT COALESCE(MAX(id),0) FROM assistant_messages WHERE thread_id=?', (fil['id'],)).fetchone()[0]
-        n = desk.db.execute('SELECT COALESCE(MAX(revision),0) FROM assistant_thread_contexts109 WHERE thread_id=?', (fil['id'],)).fetchone()[0]
+        dernier = F.fils(desk).execute('SELECT COALESCE(MAX(id),0) FROM assistant_messages WHERE thread_id=?', (fil['id'],)).fetchone()[0]
+        n = F.fils(desk).execute('SELECT COALESCE(MAX(revision),0) FROM assistant_thread_contexts109 WHERE thread_id=?', (fil['id'],)).fetchone()[0]
         if n == 0:   # contexte d'origine, conservé avant le premier changement
-            desk.db.execute('INSERT INTO assistant_thread_contexts109(thread_id,revision,matter,scope,from_message_id,changed_by,changed_at) VALUES(?,?,?,?,?,?,?)',
+            F.fils(desk).execute('INSERT INTO assistant_thread_contexts109(thread_id,revision,matter,scope,from_message_id,changed_by,changed_at) VALUES(?,?,?,?,?,?,?)',
                             (fil['id'], 1, str(fil.get('matter') or ''), str(fil.get('scope') or ''), 0, 'origine', str(fil.get('created') or '')))
             n = 1
-        desk.db.execute('INSERT INTO assistant_thread_contexts109(thread_id,revision,matter,scope,from_message_id,changed_by,changed_at) VALUES(?,?,?,?,?,?,?)',
+        F.fils(desk).execute('INSERT INTO assistant_thread_contexts109(thread_id,revision,matter,scope,from_message_id,changed_by,changed_at) VALUES(?,?,?,?,?,?,?)',
                         (fil['id'], n + 1, selected['id'] if selected else '', scope, dernier + 1, compte, H.maintenant()))
-        desk.db.execute("UPDATE assistant_threads SET matter=?, scope=?, mail_key='', updated=? WHERE id=?", (selected['id'] if selected else '', scope, desk.now(), fil['id']))
-        desk.db.commit()
+        F.fils(desk).execute("UPDATE assistant_threads SET matter=?, scope=?, mail_key='', updated=? WHERE id=?", (selected['id'] if selected else '', scope, desk.now(), fil['id']))
+        F.valider(desk)
         return {'thread_id': fil['id'], 'matter': selected['id'] if selected else '', 'revision': rev}
     return executer(desk, compte, cle, 'contexte', {'id': fil['id'], 'd': dossier, 'r': revision}, faire)
 
@@ -599,15 +604,15 @@ def supprimer(desk, qui, thread_id, revision, confirmation, cle):
         raise Refus('confirmation_requise')
 
     def faire():
-        if not desk.db.in_transaction:
-            desk.db.execute('BEGIN IMMEDIATE')
+        if not F.fils(desk).in_transaction:
+            F.fils(desk).execute('BEGIN IMMEDIATE')
         if _travail_actif(desk, fil['id']) is not None:      # relu dans la même transaction que l'écriture
             raise Refus('travail_en_cours')
         rev = _cas(desk, fil['id'], revision)
-        desk.db.execute('UPDATE assistant_thread_owners109 SET deleted_at=?, deleted_by=? WHERE thread_id=?', (H.maintenant(), compte, fil['id']))
+        F.fils(desk).execute('UPDATE assistant_thread_owners109 SET deleted_at=?, deleted_by=? WHERE thread_id=?', (H.maintenant(), compte, fil['id']))
         effaces = effacer_memoire(desk, fil['id'])            # 5.6.113 (lot 1) : mémoire du modèle effacée dans la même transaction
         copies = _retirer_copies_open_webui(desk, fil['id'])  # 5.6.113 (relecture) : copies Open WebUI annulées ou à retirer, même transaction
-        desk.db.commit()
+        F.valider(desk)
         if copies.get('travail'):
             desk.notify_queued(copies['travail'], {'retrait': fil['id']})
         desk.audit('discussions56109_corbeille', {'fil': H._empreinte(fil['id']), 'par': H._empreinte(compte), 'memoire_effacee': effaces,
@@ -626,7 +631,7 @@ def corbeille(desk, qui):
     if not H.schema_present(desk):
         return {'items': [], 'jours': politique(desk)['corbeille_jours']}
     jours = politique(desk)['corbeille_jours']
-    rows = desk.db.execute('SELECT t.id, t.title, t.matter, o.deleted_at, o.revision FROM assistant_threads t JOIN assistant_thread_owners109 o ON o.thread_id=t.id '
+    rows = F.fils(desk).execute('SELECT t.id, t.title, t.matter, o.deleted_at, o.revision FROM assistant_threads t JOIN assistant_thread_owners109 o ON o.thread_id=t.id '
                            'WHERE o.cabinet_id=? AND o.owner_id=? AND o.deleted_at IS NOT NULL ORDER BY o.deleted_at DESC LIMIT 200', (cab, compte)).fetchall()
     out = []
     for r in rows:
@@ -656,11 +661,11 @@ def restaurer(desk, qui, thread_id, revision, cle, auth=None):
     def faire():
         rev = _cas(desk, fil['id'], revision)
         retires = 0
-        for m in desk.db.execute('SELECT user_id FROM assistant_thread_members109 WHERE thread_id=?', (fil['id'],)).fetchall():
+        for m in F.fils(desk).execute('SELECT user_id FROM assistant_thread_members109 WHERE thread_id=?', (fil['id'],)).fetchall():
             if m['user_id'] not in actifs:
-                retires += desk.db.execute('DELETE FROM assistant_thread_members109 WHERE thread_id=? AND user_id=?', (fil['id'], m['user_id'])).rowcount
-        desk.db.execute("UPDATE assistant_thread_owners109 SET deleted_at=NULL, deleted_by='' WHERE thread_id=?", (fil['id'],))
-        desk.db.commit()
+                retires += F.fils(desk).execute('DELETE FROM assistant_thread_members109 WHERE thread_id=? AND user_id=?', (fil['id'], m['user_id'])).rowcount
+        F.fils(desk).execute("UPDATE assistant_thread_owners109 SET deleted_at=NULL, deleted_by='' WHERE thread_id=?", (fil['id'],))
+        F.valider(desk)
         return {'thread_id': fil['id'], 'restaure': True, 'acces_retires': retires, 'revision': rev}
     return executer(desk, compte, cle, 'restaurer', {'id': fil['id'], 'r': revision}, faire)
 
@@ -683,7 +688,7 @@ def effacer_memoire(desk, thread_id, heuristique=True):
     (ancienne discussion d'un collègue, dossier partagé) est gardé. Les propositions « à retenir » encore en attente tirées de ce fil sont
     retirées aussi (une proposition déjà acceptée est une décision de la personne : elle reste). Dans la transaction de l'appelant ; rend le
     nombre d'échanges effacés."""
-    t = desk.db.execute('SELECT t.scope, o.owner_id FROM assistant_threads t LEFT JOIN assistant_thread_owners109 o ON o.thread_id=t.id WHERE t.id=?',
+    t = F.fils(desk).execute('SELECT t.scope, o.owner_id FROM assistant_threads t LEFT JOIN assistant_thread_owners109 o ON o.thread_id=t.id WHERE t.id=?',
                         (thread_id,)).fetchone()
     ids = [r[0] for r in desk.db.execute('SELECT conversation_id FROM assistant_memoire113 WHERE thread_id=?', (thread_id,))]
     brut = desk.db.execute("SELECT value FROM settings WHERE key='historique113:liens_memoire_depuis'").fetchone() if heuristique else None
@@ -711,7 +716,7 @@ def effacer_memoire(desk, thread_id, heuristique=True):
 
 def _fenetres(desk, thread_id):
     """(question, début, fin) de chaque instruction du fil : de son enregistrement à la réponse suivante du fil (ou un jour plus tard)."""
-    messages = [dict(r) for r in desk.db.execute('SELECT id, role, content, created FROM assistant_messages WHERE thread_id=? ORDER BY id', (thread_id,))]
+    messages = [dict(r) for r in F.fils(desk).execute('SELECT id, role, content, created FROM assistant_messages WHERE thread_id=? ORDER BY id', (thread_id,))]
     out = []
     for i, m in enumerate(messages):
         if m['role'] != 'user' or not m['created']:
@@ -727,7 +732,7 @@ def _fenetres(desk, thread_id):
 
 def _echange_d_un_autre(desk, thread_id, owner, scope, question, quand):
     """L'échange ``quand`` peut-il appartenir à une discussion d'une autre personne (même portée, même question, même moment) ?"""
-    for autre in desk.db.execute("SELECT t.id FROM assistant_threads t LEFT JOIN assistant_thread_owners109 o ON o.thread_id=t.id "
+    for autre in F.fils(desk).execute("SELECT t.id FROM assistant_threads t LEFT JOIN assistant_thread_owners109 o ON o.thread_id=t.id "
                                  "WHERE t.scope=? AND t.id<>? AND COALESCE(o.owner_id,'')<>?", (scope, thread_id, owner or '')).fetchall():
         if any(q == question and debut <= quand <= fin for q, debut, fin in _fenetres(desk, autre[0])):
             return True
@@ -741,11 +746,17 @@ def _purger_fil(desk, tid):
     copies = _retirer_copies_open_webui(desk, tid)   # 5.6.113 : copies Open WebUI encore présentes retirées par un travail de fond
     for table in ('assistant_messages', 'assistant_thread_members109', 'assistant_thread_preferences109', 'assistant_thread_links109',
                   'assistant_thread_contexts109', 'assistant_thread_owners109'):
-        desk.db.execute('DELETE FROM %s WHERE thread_id=?' % table, (tid,))
-    desk.db.execute("DELETE FROM assistant_thread_links109 WHERE source_kind='ai_thread' AND source_id=?", (tid,))
-    desk.db.execute('DELETE FROM assistant_drafts109 WHERE contexte=?', ('fil:' + tid,))
-    desk.db.execute('DELETE FROM assistant_threads WHERE id=?', (tid,))
-    desk.db.commit()
+        F.fils(desk).execute('DELETE FROM %s WHERE thread_id=?' % table, (tid,))
+    F.fils(desk).execute("DELETE FROM assistant_thread_links109 WHERE source_kind='ai_thread' AND source_id=?", (tid,))
+    F.fils(desk).execute('DELETE FROM assistant_drafts109 WHERE contexte=?', ('fil:' + tid,))
+    F.fils(desk).execute('DELETE FROM assistant_threads WHERE id=?', (tid,))
+    from .equipe134 import oublier
+    from .migration_fils134 import effacer_ancienne_copie
+    oublier(desk, tid)
+    effacer_ancienne_copie(desk, tid)                # 5.6.134 : discussions rangées dans PostgreSQL : la copie gardée dans la base intégrée l'oublie aussi
+    if desk.db.in_transaction:                       # la mémoire du modèle d'abord : coupé ici, l'effacement est refait en entier au passage suivant
+        desk.db.commit()
+    F.valider(desk)
     if copies.get('travail'):
         desk.notify_queued(copies['travail'], {'retrait': tid})
 
@@ -758,16 +769,21 @@ def purger_corbeille(desk, maintenant=None):
         return 0
     quand = maintenant or datetime.now(timezone.utc)
     limite = (quand - timedelta(days=politique(desk)['corbeille_jours'])).isoformat(timespec='seconds')
-    fils = [r[0] for r in desk.db.execute('SELECT thread_id FROM assistant_thread_owners109 WHERE cabinet_id=? AND deleted_at IS NOT NULL AND deleted_at<=?',
+    fils = [r[0] for r in F.fils(desk).execute('SELECT thread_id FROM assistant_thread_owners109 WHERE cabinet_id=? AND deleted_at IS NOT NULL AND deleted_at<=?',
                                           (H.cabinet(desk), limite)).fetchall()]
     for tid in fils:
-        if not desk.db.in_transaction:
-            desk.db.execute('BEGIN IMMEDIATE')
-        o = desk.db.execute('SELECT deleted_at FROM assistant_thread_owners109 WHERE thread_id=?', (tid,)).fetchone()
+        if not F.fils(desk).in_transaction:
+            F.fils(desk).execute('BEGIN IMMEDIATE')
+        o = F.fils(desk).execute('SELECT deleted_at FROM assistant_thread_owners109 WHERE thread_id=?', (tid,)).fetchone()
         if o is None or not o['deleted_at'] or o['deleted_at'] > limite:      # restaurée entre-temps : rien
-            desk.db.commit()
+            F.valider(desk)
             continue
         _purger_fil(desk, tid)
+    if F.en_postgresql(desk):                        # 5.6.134 : suppression coupée entre les deux bases : la mémoire du modèle est effacée maintenant
+        supprimes = {r[0] for r in F.fils(desk).execute('SELECT thread_id FROM assistant_thread_owners109 WHERE deleted_at IS NOT NULL').fetchall()}
+        for (tid,) in desk.db.execute('SELECT DISTINCT thread_id FROM assistant_memoire113').fetchall():
+            if tid in supprimes:
+                effacer_memoire(desk, tid, heuristique=False)
     # liens orphelins (échanges retirés par la limite des 100 derniers tours de ``workspace.chat``)
     desk.db.execute('DELETE FROM assistant_memoire113 WHERE conversation_id NOT IN (SELECT id FROM conversations)')
     desk.db.commit()

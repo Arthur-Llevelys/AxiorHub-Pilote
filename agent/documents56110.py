@@ -801,7 +801,8 @@ def _fil(action, ctx, owner):
             finally:
                 d.db.close()
             break
-        except Exception:   # noqa: BLE001 — l'audit de fin ne doit pas masquer l'état affiché
+        except Exception as ex:   # noqa: BLE001 — l'audit de fin ne doit pas masquer l'état affiché
+            _TACHE['audit_refuse'] = '%s %s' % (type(ex).__name__, str(ex)[:80])      # 5.6.134 : la cause était perdue
             time.sleep(0.5 * (essai + 1))
 
 

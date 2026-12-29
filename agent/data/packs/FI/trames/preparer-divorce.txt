@@ -1,0 +1,19 @@
+# Avioero · valmistele asia
+
+Sisäinen muistio tarkistettavaksi · FI
+
+Tarkista toimivaltainen viranomainen, alue ja käsittelykieli.
+
+Asia ja tavoite — {{objectif}}
+
+## Kerättävät asiakirjat
+
+Puolisoiden vaatimukset, lapset, tulot, varat, velat ja aiemmat sopimukset
+
+## Työasiakirja
+
+Sovitut ja riitaiset asiat, puuttuvat tositteet ja neuvotteluehdotukset
+
+Merkitse jokaisen kohdan lähde, versio, sivu ja lainaus. Erota todennetut tiedot, väitteet ja avoimet kysymykset. Tarkista oikeusperusta ja määräajat ennen käyttöä.
+
+{{observations}}

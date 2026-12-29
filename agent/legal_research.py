@@ -288,8 +288,10 @@ def prepare_research_query(desk,args):
     from .selection_sources5697 import requete_sortante   # 5.6.124 (B123-12) : noms inconnus, montants, dates précises masqués aussi ; jamais bloquée
     anonymous,masques=requete_sortante(desk,anonymous)
     redactions=list(redactions)+[{'type':'pseudonymisation_'+cat.lower(),'value_hash':'masque','occurrences':n} for cat,n in sorted(masques.items())]
-    requested=args.get('providers')   # 5.6.97 (B02) : non précisé = liste historique ; liste vide = aucune source (jamais « tous »)
-    requested=list(PROVIDERS) if requested is None or requested=='' else requested
+    requested=args.get('providers')   # 5.6.97 (B02) : liste vide = aucune source (jamais « tous »)
+    if requested is None or requested=='':   # 5.6.134 (J134-07) : non précisé = sources actives du registre ; aucune active = liste historique
+        from .selection_sources5697 import autorises
+        requested=sorted(autorises(desk,None)) or list(PROVIDERS)
     if isinstance(requested,str):requested=[x.strip().lower() for x in requested.split(',') if x.strip()]
     if isinstance(requested,(list,tuple)) and not requested:raise Stop('aucune_source_choisie')
     if not isinstance(requested,(list,tuple)) or any(not isinstance(x,str) or not _known(x) for x in requested):
@@ -536,6 +538,16 @@ def research(desk,args,provider_runner=None,official_fetcher=None):
             continue
         if provider_runner is None:
             settings=desk.c.get('legal_research',{}).get('providers',{}).get(name,{})
+            if (not settings.get('enabled') or not settings.get('url')) and choix is not None and name in choix.ids:
+                try:   # 5.6.134 (J134-07) : source du registre branchée par connecteur : même requête anonymisée, mêmes contrôles de sortie
+                    from .data_policy5689 import exiger
+                    from .extensions364 import legal_connector_search
+                    exiger(desk.c,'recherche_web','sources_juridiques',finalite='recherche_juridique',requete=anonymous)
+                    for r in legal_connector_search(desk,anonymous,limit,providers=[name]):
+                        if r.get('status')=='ok':leads.extend(_clean_leads(name,r.get('rows',[]),limit))
+                        else:errors.append({'provider':name,'error':r.get('error') or 'source_non_retenue'})
+                except Stop as ex:errors.append({'provider':name,'error':str(ex)})
+                continue
             if not settings.get('enabled') or not settings.get('url'):
                 errors.append({'provider':name,'error':'connecteur_juridique_non_configure'})
                 continue

@@ -410,11 +410,12 @@ def empreintes_internes(deb):
 
 # Calculées avec scripts/build-deb.py tel qu'il était avant le lot D (5.6.109), sur l'archive fictive ci-dessus. L'ordre des fichiers
 # du paquet poste suit le tri des chemins de pathlib, insensible à la casse sous Windows : une empreinte par famille de système.
+# 5.6.134 (lot AZ) : « Recommends » nomme PostgreSQL et son composant Python ; seules les empreintes de control changent, celles des données sont les mêmes.
 AVANT_LOT_POSTE = {
-    'nt': ('63ebe3b7e83997cd8535eb114622d899cb035c9e54870ca1cdbba96eff55c1dd', '75eccaa369d75edc8995a3807b5d9b935e1f3011097630cd527367857629d2aa'),
-    'posix': ('19cf6684ae41bbe421ee557e6289c5f56ae04a2b906dc396cb84da29d87e2cac', 'b16436324e6a0beae5313f5019c96938e8fd869baff5d056d2993bb3dfd9ca36'),
+    'nt': ('39296dc4def7e3cd460af0979bdfe6dd92b00c397411615d142d6248b65e111b', '75eccaa369d75edc8995a3807b5d9b935e1f3011097630cd527367857629d2aa'),
+    'posix': ('bad0599e259b5eb5c2a2067718fd9dd9b8bd67d62d9fbc25bbebc89d20efe0a6', 'b16436324e6a0beae5313f5019c96938e8fd869baff5d056d2993bb3dfd9ca36'),
 }
-AVANT_LOT_SERVEUR = ('4dc9bc54e8e084baaa55172df2b47bbc944a611903e2bc8b16e1f5b2b5452133', 'af292b686e7edeefa68eb8155d8e5ba87a27df99792ce3f9aee78095191f5ab5')
+AVANT_LOT_SERVEUR = ('dfebf3097dfa0762373a5b93e3f0fe8df8d8fa3addd578f14dbb72f97d8cd399', 'af292b686e7edeefa68eb8155d8e5ba87a27df99792ce3f9aee78095191f5ab5')
 
 
 class PaquetDebian(unittest.TestCase):

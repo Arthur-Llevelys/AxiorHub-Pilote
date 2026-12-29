@@ -1,0 +1,138 @@
+{
+ "version": "5.6.134",
+ "base": "5.6.133",
+ "date_utc": "2026-12-29T00:00:00+00:00",
+ "demande": "5.6.134 : intelligence juridique contrôlée, conduite d'un dossier de A à Z (impayé commercial), PostgreSQL par défaut pour les nouvelles installations, sept cartes Produire, huit droits étrangers complétés, équipe d'agents, connecteurs juridiques libres, discussions en direct, tri et nombre par page des courriels, installateur Windows autonome (cahier validé par l'avocat le 25 décembre 2026).",
+ "regression": {
+  "command": "python -m unittest, suite complète par GitHub Actions (Ubuntu, deux tranches, dépôt puis archive extraite) ; modules touchés sous Windows",
+  "platform": "Windows 11 et Linux (Python 3.12) ; GitHub Actions (Ubuntu, Windows, macOS), PostgreSQL 17 d'essai",
+  "total": 16581,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 237,
+  "remarque": "Essai 24 (29 décembre 2026) : les 17 contrôles verts. Les échecs des essais précédents sont corrigés. L'essai final porte sur l'archive livrée."
+ },
+ "lots": [
+  {
+   "id": "J134",
+   "titre": "Travail contrôlé : quatre modes, points attendus et preuves, réserves et secrets, calculs refaits par le programme, seconde IA locale en option",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P134i ; banc de 80 cas indépendants, joué une seule fois avec gemma4:26b, noté à l'aveugle puis contre-lu : 72,3 sur 100 ; 30 cas avec erreur grave, dont 26 avec une erreur non signalée. Condition de publication n° 1 (aucune erreur grave non signalée) NON remplie",
+   "manque": "relecture à l'aveugle de vingt cas par un avocat"
+  },
+  {
+   "id": "DROIT",
+   "titre": "Droit lu à la source : dates utiles, textes lus en entier, décision contraire, niveau réel de chaque connecteur",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P134s ; essais réels de requêtes neutres",
+   "manque": "GoodLegal (clé), VeriActa et Pappers (crédits) à réessayer après renouvellement"
+  },
+  {
+   "id": "RECH",
+   "titre": "Recherche : passages relus par l'IA locale, longues pièces mieux représentées parmi les candidats",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; corpus fictif neuf de 86 questions, jugé une seule fois : premier jugement, avant le nouveau modèle d'empreintes : bon passage dans les trois premiers 47 % en 5.6.133, 65 % ; dans les dix premiers 63 %, 67 % ; tous les passages indispensables réunis 5 puis 7 fois sur 20",
+   "manque": "vrais dossiers"
+  },
+  {
+   "id": "ALRE",
+   "titre": "Moteur de recherche dans les pièces : modèle BGE-M3, index préparé à côté puis choisi, lecture de la liste des pièces, quatre modes, laboratoire, état des sources juridiques",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P134r ; second corpus fictif neuf de 86 questions, jugé une seule fois sur la version livrée : bon passage dans les trois premiers 38 % en 5.6.133, 80 % ; dans les dix premiers 58 %, 80 % (cible 85 % non atteinte) ; tous les passages indispensables réunis 1 puis 9 fois sur 20 ; comparaison mot à mot (ColBERT, à installer) jugée une seule fois sur 54 questions neuves avec réponse : gardée dans le mode Équilibré (37 → 42 dans les cinq premiers, 5 gagnées, 0 perdue), coupée avec la lecture entière (50 → 49, 0 gagnée, 1 perdue)",
+   "manque": "classement spécialisé essayé et non retenu (second moteur nécessaire) ; effet des tours dans les bases juridiques non mesuré ; vrais dossiers"
+  },
+  {
+   "id": "AZ",
+   "titre": "Conduite des dossiers : plan, file « À décider », impayé commercial français de l'ouverture à la clôture",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires, dont coupure et reprise ; parcours P134a",
+   "manque": "aucun vrai dossier conduit ; un seul type de dossier"
+  },
+  {
+   "id": "PG",
+   "titre": "PostgreSQL ou base intégrée pour la conduite, passage et retour",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "identifiants, relations, valeurs nulles et accents comparés ligne à ligne ; écritures refusées pendant le changement ; retour après de nouvelles écritures ; deux cabinets sur le même serveur ; les mêmes essais sur un vrai serveur PostgreSQL 17 (GitHub Actions)",
+   "manque": "serveur d'un vrai cabinet"
+  },
+  {
+   "id": "CARTES",
+   "titre": "Sept cartes Produire pour dix droits ; packs pays complétés",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P134c",
+   "manque": "relecture par un avocat de chaque pays ; questions encore en français"
+  },
+  {
+   "id": "WIN",
+   "titre": "Installateur Windows : application construite par GitHub dans des versions fixées, pilote PostgreSQL embarqué (psycopg 3.3.11), préparation de la base en un geste",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "installation neuve et mise à jour depuis la 5.6.133 sur Windows Server (GitHub) et sur un Windows 11 de développement, dans un dossier isolé : 719 tables et 500 lignes témoins gardées, fichier et réglages gardés ; dix composants chargés pour de vrai ; base créée sur un vrai PostgreSQL ; une phrase dictée transcrite sans faute par le moteur livré",
+   "manque": "Windows 11 de bureau vierge : non essayé ; la dictée y demande le composant gratuit Visual C++ de Microsoft, que l'écran annonce"
+  },
+  {
+   "id": "MUSE",
+   "titre": "Muse Glimmer 1.5 30B pour les travaux complets et les dossiers en arrière-plan ; pour tout au-delà de 16 Go de mémoire graphique cumulée",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; carte de 16 Go avec le moteur d'Unsloth : 19 à 23 minutes par travail, sans erreur de mémoire ; trois dossiers complets fictifs, à l'aveugle : 84 % des points contre 50 % pour Gemma 4 26B ; Ollama sur la même carte : un travail complet en 22,6 minutes et trois formulaires justes",
+   "manque": "un seul travail essayé avec Ollama, non noté ; carte de plus de 16 Go : non essayée sur un poste"
+  },
+  {
+   "id": "COURRIELS",
+   "titre": "Courriels : 25, 50 ou 100 par page et six tris au pied de la liste, retenus par personne",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires avec un faux serveur IMAP, avec et sans tri côté serveur ; parcours P106l à trois largeurs",
+   "manque": "vraie messagerie qui trie elle-même"
+  },
+  {
+   "id": "MAC",
+   "titre": "Application Mac : voix et lecture des ZIP réparées (bibliothèque numpy incomplète)",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "composants chargés pour de vrai sur Mac Apple Silicon et Intel (GitHub, essai 19)",
+   "manque": ""
+  },
+  {
+   "id": "DISCUSSIONS",
+   "titre": "Discussions : réponse affichée pendant l'écriture, présentation resserrée, taille du texte, recherche par Ctrl+K, export PDF, rangement possible dans PostgreSQL",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires, dont copie et retour PostgreSQL ; parcours P134e",
+   "manque": "longue discussion en direct avec une vraie IA"
+  },
+  {
+   "id": "EQUIPE",
+   "titre": "Mon équipe d'agents : sept rôles, six équipes prêtes, choix par l'IA ou proposition, suspension, reprise, mise à jour",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P134q",
+   "manque": "avec Gemma 4 26B, l'équipe n'a pas fait mieux qu'une seule IA avec la même méthode ; mise à jour non essayée avec une vraie IA"
+  },
+  {
+   "id": "MCP",
+   "titre": "Mes connecteurs : ajout libre d'un connecteur MCP, demande dans une discussion",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires avec un faux service",
+   "manque": "parcours complet et connexion OAuth sur un vrai service non essayés"
+  }
+ ],
+ "linux": "Suite complète : 16581 tests, aucun échec, 237 sautés, avec un vrai serveur PostgreSQL ; suite rejouée depuis l'archive extraite et à six dates décalées.",
+ "navigateur": "Essai 24 (GitHub, Chromium) : 317 parcours réussis sur 317, dont P134a, P134c, P134e, P134i, P134q, P134r et P134s propres à la version.",
+ "paquets": "Paquets Windows et macOS (Apple Silicon et Intel) construits et démarrés par GitHub Actions ; paquets .deb (serveur et poste), installateur et archive Windows, complément Word et panneau ONLYOFFICE construits localement, empreintes vérifiées ; ExApp 0.1.93 (moteur 5.6.134).",
+ "changements_de_comportement": [
+  "Nouvelle installation : PostgreSQL est proposé pour la conduite des dossiers ; la base intégrée se choisit en un clic. Un cabinet déjà installé garde sa base.",
+  "Tant que l'administrateur n'a pas choisi la base sur un nouveau poste, la conduite attend ; le reste fonctionne.",
+  "Un travail complet prend plus de temps : relecture des passages (15 à 40 secondes par question sur une carte de 16 Go) et contrôle point par point.",
+  "Un nouvel impayé commercial français est préparé automatiquement ; rien n'est envoyé ni déposé."
+ ],
+ "limites": [
+  "Une fois sur cinq, le passage attendu n'est pas dans les dix premiers ; plus souvent quand la réponse est répartie dans plusieurs pièces : « pas trouvé » ne veut pas dire « absent du dossier ».",
+  "Avec gemma4:26b, 30 réponses sur 80 contiennent une erreur grave (délai, total, confidence, règle de droit) et 26 en contiennent une que le logiciel ne signale pas : tout se relit avant envoi.",
+  "Sans base juridique connectée, sur douze questions de droit neuves : environ 23 sur 100 et une erreur grave dans 11 réponses sur 12 (Gemma 4 26B, deux notateurs à l'aveugle). Le logiciel l'écrit désormais avant la réponse et ne dit plus le travail contrôlé. Le résultat avec les textes de loi n'a pas été mesuré sur ces questions.",
+  "Aucune comparaison avec un produit du marché n'est annoncée.",
+  "Traductions et droits étrangers non relus par un lecteur du pays.",
+  "Les limites de la 5.6.133 restent valables (VALIDATION-5.6.133.json, rangé dans docs/historique/validations).",
+  "Muse Glimmer 1.5 30B comparée à Gemma 4 26B sur 20 cas fictifs, à l'aveugle, une lecture par une IA : 86,8 contre 78,2 sur 100, une réponse avec erreur grave non signalée contre quatre, environ 20 minutes par réponse contre 2, sur des machines différentes.",
+  "Six nouveaux dossiers complets, Gemma 4 26B, à l'aveugle, une lecture par une IA : 64 points sur 110 avant les corrections, 66,5 après ; 16 erreurs graves dans les deux cas, dont 6 puis 4 signalées ; aucun acte utilisable tel quel, 4 sur 6 à refaire. Dossier T134-04 refait dans les deux versions après la correction du blocage qui suivait un changement de type.",
+  "Second jeu de 40 cas réservés, jugé une seule fois, Gemma 4 26B : 66,4 sur 100 avant et après les renforcements ; aucun gain démontré.",
+  "Le calcul automatique des délais spéciaux de prescription et les « suites à donner » ont été essayés, puis retirés faute de gain.",
+  "Lecture entière des longues pièces, jugée une fois sur 56 questions neuves avec réponse : 42 → 48 dans les trois premiers passages (9 gagnées, 3 perdues), 42 → 52 dans les cinq premiers (10 gagnées, 0 perdue). Le critère écrit d'avance (2 perdues au plus dans les trois premiers) n'était pas rempli ; fonction gardée par décision de l'avocat le 28 décembre 2026. Environ quatre minutes de plus par question. Seconde série de 54 questions neuves, le 29 décembre : 37 → 49 dans les trois premiers (13 gagnées, 1 perdue), 37 → 50 dans les cinq premiers (13 gagnées, 0 perdue).",
+  "Règles de rédaction proposées par GEPA, jugées une seule fois sur ces douze questions : 1 à 2 points de plus (3 exigés) et une à deux erreurs graves de plus ; non retenues."
+ ]
+}

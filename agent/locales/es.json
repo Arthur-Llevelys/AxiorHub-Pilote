@@ -774,6 +774,8 @@
  "fn.repartition.desc": "Expedientes, tareas, plazos y tiempo validado por persona; alertas de sobrecarga; reasignación en un solo paso.",
  "fn.prereglages.label": "Ajustes predefinidos del despacho",
  "fn.prereglages.desc": "Un ajuste predefinido profesional (Despacho individual · Francia) aplicado con su acuerdo, y lo que el asistente puede leer: un expediente o un buzón dedicado",
+ "fn.mes_connecteurs.label": "Mis conectores",
+ "fn.mes_connecteurs.desc": "Conectar sus conversaciones con un servicio externo (MCP): añadir, probar, elegir las herramientas permitidas, retirar",
  "fn.ce_que_je_retiens.label": "Lo que el programa ha retenido de usted",
  "fn.ce_que_je_retiens.desc": "Estilo, correcciones aprendidas e instrucciones permanentes: cada una se corrige, se retira o cambia de alcance (este expediente, todo el despacho)",
  "fn.agents_ia.label": "Agentes y herramientas de IA",

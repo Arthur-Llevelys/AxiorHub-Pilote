@@ -672,11 +672,8 @@ def rapporter(cfg, s):
                 lignes.append(tr('Fichier rangé :') + ' ' + str(f['chemin']))
         _fin(d, row['id'], 'terminee' if fini else 'interrompue', s.motif or s.error)
         if row['fil']:
-            now = d.now()
-            d.db.execute("INSERT INTO assistant_messages(thread_id,role,content,status,sources,job_id,created,updated) VALUES(?,'assistant',?,'done',?,NULL,?,?)",
-                         (row['fil'], '\n\n'.join(x for x in lignes if x), json.dumps(sources, ensure_ascii=False), now, now))
-            d.db.execute('UPDATE assistant_threads SET updated=? WHERE id=?', (now, row['fil']))
-            d.db.commit()
+            from .fils134 import dire
+            dire(d, row['fil'], '\n\n'.join(x for x in lignes if x), sources, patience=(12, 30))
     finally:
         d.db.close()
 

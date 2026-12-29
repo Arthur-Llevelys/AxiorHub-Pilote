@@ -98,6 +98,7 @@
   }
   function changer() {
     pastille(); rappel(); memoriser();
+    document.dispatchEvent(new root.Event('ax119f:change'));   // 5.6.134 : IA choisie redite à côté de la roue
     if (panneau && ouvert) { synchroniser(); }
     var q = dock.querySelector('#ws-ai-question');
     if (q) { q.dispatchEvent(new Event('input', { bubbles: true })); }   // une demande modifiée n'est jamais confondue avec une tentative incertaine
@@ -292,7 +293,7 @@
     if (d.attente) {
       var box = el('div', { className: 'ax119f-attente-modele', role: 'alert', 'data-ax119f-attente': '' });
       box.appendChild(el('p', { text: 'En attente : le modèle forcé ne répond pas.' }));
-      var r = el('button', { type: 'button', 'data-mission-control': 'resume', text: 'Réessayer' });
+      var r = el('button', { type: 'button', 'data-mission-control': 'resume', text: 'Relancer' });
       var a = el('button', { type: 'button', className: 'ghost', 'data-ax119f-automatique': '', text: 'Revenir au choix automatique' });
       a.addEventListener('click', function () {
         a.disabled = true;
@@ -306,9 +307,12 @@
       box.appendChild(el('div', { className: 'ax119f-attente-actions' }, [r, ' ', a]));
       nouveau.appendChild(box);
     }
+    // 5.6.134 : « Réessayer » de l'encadré et « Relancer » du pied font la même chose : un seul des deux est montré
+    c.querySelectorAll('.mission115-pied > [data-mission-control="resume"]').forEach(function (x) { x.hidden = !!d.attente; });
     if (bloc) { bloc.replaceWith(nouveau); } else {
-      var tete = c.querySelector('h3, h2, header');
-      if (tete && tete.parentNode === c) { tete.after(nouveau); } else { c.appendChild(nouveau); }
+      // 5.6.134 : modèle muet : les deux gestes juste sous la demande ; simple rappel du choix : dans le pli, jamais devant la réponse
+      var tete = c.querySelector(':scope > .mission5697-geste') || c.querySelector(':scope > .mission115-demande-bloc') || c.querySelector('h3, h2, header'), pli = c.querySelector('.v122-corps');
+      if (!d.attente && pli && !/^(recue|attente|en_cours)$/.test(c.dataset.etat || '')) { pli.appendChild(nouveau); } else if (tete && tete.parentNode === c) { tete.after(nouveau); } else { c.appendChild(nouveau); }
     }
   }
   function cartes() {
@@ -343,6 +347,8 @@
       if (!envoi || envoi.parentNode !== rangee) { return; }
       // 5.6.121 (lot RR) : « Réponse rapide » est collée à gauche d'« Envoyer » ; la roue se range juste avant ce groupe
       var rapide = rangee.querySelector('#ws-ai-rapide'), cible = rapide && rapide.parentNode === rangee && rapide.nextElementSibling === envoi ? rapide : envoi;
+      var dit = rangee.querySelector('#ws-ai-employe');   // 5.6.134 : l'IA et les outils employés se lisent juste après la roue
+      if (dit && dit.nextElementSibling === cible) { cible = dit; }
       var avant = panneau && panneau.parentNode === rangee ? panneau : roue;
       if (avant.nextElementSibling !== cible) { rangee.insertBefore(roue, cible); if (panneau && panneau.parentNode === rangee) { rangee.insertBefore(panneau, cible); } }
     }
@@ -394,6 +400,12 @@
       return choix;
     },
     cleModele: function () { return cleModeleDe(etat.modele); },
+    // 5.6.134 : choix en cours, en clair, pour la ligne à côté de la roue
+    resume: function () {
+      var cle = cleModeleDe(etat.modele);
+      return { ia: cle ? (libelles['m:' + cle] || etat.modele.modele) : '', competences: etat.competences.map(function (x) { return libelles['c:' + x] || x; }),
+               connecteurs: etat.connecteurs.map(function (x) { return libelles['s:' + x] || x; }) };
+    },
     ouvrir: function (rubriqueOuverte, filtre) { return roue ? ouvrirPanneau(rubriqueOuverte, filtre) : Promise.resolve(); },
     retablir: function () { etat = vide(); if (roue) { changer(); } }
   };

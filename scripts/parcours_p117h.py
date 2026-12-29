@@ -125,6 +125,9 @@ def p117ha(banc, s):
     titre = p.locator('#ws-ai-current .mission567-card .mission567-state').inner_text()
     verifier('Pièces au soutien des conclusions' in titre, 'carte non reconnue : %s' % titre)
     carte = _lire_tableau(p)
+    # 5.6.134 (essai 13) : la carte ne doit jamais être blanche pendant une mise à jour ; chaque passage à vide est compté
+    p.evaluate('() => { window.vides134 = 0; new MutationObserver(() => { const c = document.querySelector("#ws-ai-current .p117h-corps"); '
+               'if (!c || !c.textContent.trim()) window.vides134++; }).observe(document.querySelector("#ws-ai-current"), {childList: true, subtree: true}); }')
     etats = {}
     for i in range(carte.locator('.p117h-ligne').count()):
         li = carte.locator('.p117h-ligne').nth(i)
@@ -167,6 +170,7 @@ def p117ha(banc, s):
     verifier(carte.locator('a', has_text='Préparer la communication').count() == 1, 'lien « Préparer la communication » absent')
     verifier(carte.locator('button', has_text='Signer').count() == 1, 'bouton « Signer… » absent')
     verifier(not re.search(CODE_BRUT, texte), 'code interne à l’écran : %s' % texte[:300])
+    verifier(p.evaluate('() => window.vides134') == 0, 'la carte a été blanche %s fois pendant ses mises à jour' % p.evaluate('() => window.vides134'))
     s.capture(Path(banc.sortie) / 'P117ha-resultat.png')
     # fichiers produits, vérifiés sur le disque du banc
     sorties = list(racine.glob('Pièces – *'))

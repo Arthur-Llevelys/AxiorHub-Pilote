@@ -20,9 +20,9 @@ def api(env, desk, auth, prefix, name, args, method):
         if method == 'GET' and route == 'boite/liste':
             plusieurs = comptes56129.selection(desk, compte)
             if plusieurs:   # boîte de réception unifiée : tous les comptes ou ceux choisis, badge du compte sur chaque ligne
-                from .boite56106 import options_liste
+                from .boite56106 import avec_affichage, options_liste
                 return json_out(comptes56129.boite_unifiee(desk, plusieurs, args.get('page') or 1, args.get('q') or '', acteur=(owner, role),
-                                                           options=options_liste(args)))
+                                                           options=options_liste(avec_affichage(desk, owner, args))))
         ajoute = comptes56129.ajoute_designe(desk, compte)
         desk = comptes56129.vue_demandee(desk, compte)
     if method == 'GET':
@@ -34,9 +34,10 @@ def api(env, desk, auth, prefix, name, args, method):
         if route == 'boite/nouveau-dossier':
             return json_out(boite5625.matter_proposal(desk))
         if route == 'boite/liste':
-            from .boite56106 import options_liste   # 5.6.106 (lot L) : tri, filtres, corps, destinataire, période (côté serveur IMAP)
+            from .comptes56129 import bureau
+            from .boite56106 import avec_affichage, options_liste   # 5.6.106 (lot L) : tri, filtres, corps, destinataire, période (côté serveur IMAP)
             return json_out(boite5625.listing(desk, args.get('page') or 1, args.get('q') or '', folder=folder, acteur=(owner, role),
-                                              options=options_liste(args)))
+                                              options=options_liste(avec_affichage(bureau(desk), owner, args))))
         if route == 'boite/courriel':
             return json_out(boite5625.message(desk, args.get('uid'), folder=folder, acteur=(owner, role), validity=args.get('uidvalidity')))
         if route == 'boite/piece':

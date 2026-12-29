@@ -297,6 +297,10 @@ def p113o_ordalie(banc, s):
         attente = _attendre_demande(banc, MANUELLE, ('a_reprendre', 'echec', 'pret'), 90)
         verifier((attente['etat'], attente['motif']) == ('a_reprendre', 'question_sans_reponse') and attente['conversation'],
                  'P113o : main non rendue proprement : %s (%s)' % (attente['etat'], attente['motif']))
+        for _ in range(60):      # la demande est close un instant avant la séance du navigateur : 15 s au plus
+            if mgr.session is not None and mgr.session.state in nv.FINALS:
+                break
+            p.wait_for_timeout(250)
         verifier(mgr.session is not None and mgr.session.state in nv.FINALS, 'P113o : séance restée bloquée : %s' % (mgr.session.state if mgr.session else None))
         onglet = nv.Tab(mgr.browser.cdp)                            # l'avocat agit lui-même dans la fenêtre d'Ordalie (aucun geste de l'agent)
         onglet.evaluate("(() => { const b = [...document.querySelectorAll('button')].find(x => /Répondre/.test(x.textContent)); if (b) b.click();"

@@ -40,6 +40,7 @@ MESSAGES = {
     'vue124_champ_secret': 'Champ de mot de passe ou de code : saisissez-le directement dans la fenêtre du navigateur, jamais depuis AxiorHub.',
     'vue124_geste_invalide': 'Geste non reconnu.',
     'vue124_pas_d_image': 'Image pas encore reçue : patientez une seconde.',
+    'vue134_coupee': 'La vue en direct est coupée pendant l’étape de la clé. Continuez dans la fenêtre du navigateur.',
 }
 
 
@@ -59,6 +60,14 @@ class Ecran:
         self.numero = 0
         self.actif = False
         self.vu = 0.0
+        self.coupe = False                                # 5.6.134 (lot MCP) : étape d'une clé d'accès : aucune image reçue ni gardée
+
+    def couper(self, oui):
+        self.coupe = bool(oui)
+        if oui:
+            self._arreter()
+            with self.verrou:
+                self.image = b''
 
     def suivre(self, tab):
         """Onglet piloté par la séance (au démarrage et après chaque changement d'onglet). La diffusion reprend si quelqu'un regarde."""
@@ -77,7 +86,7 @@ class Ecran:
 
     def _demarrer(self):
         tab = self.tab
-        if tab is None:
+        if tab is None or self.coupe:
             return False
         try:
             tab.cdp.brancher(('Page.screencastFrame',), self._image)
@@ -114,6 +123,8 @@ class Ecran:
         except ValueError:
             return
         with self.verrou:
+            if self.coupe:
+                return
             self.image, self.meta, self.numero = donnees, dict(p.get('metadata') or {}), self.numero + 1
         if time.monotonic() - self.vu > SILENCE:          # plus personne ne regarde : diffusion arrêtée
             self._arreter()
@@ -185,6 +196,8 @@ def ouvrir(mgr, seance_id, personne, role):
 def image(mgr, seance_id, personne, role, valeur):
     _seance(mgr, seance_id, personne, role)
     verifier(valeur, seance_id, personne)
+    if ecran_de(mgr).coupe:
+        raise Stop('vue134_coupee')
     donnees, numero, meta = ecran_de(mgr).lire()
     if not donnees:
         raise Stop('vue124_pas_d_image')
@@ -220,6 +233,8 @@ def geste(mgr, seance_id, personne, role, valeur, g):
     if not (s.hold and s.main_acquittee):
         raise Stop('vue124_main_requise')
     e = ecran_de(mgr)
+    if e.coupe:
+        raise Stop('vue134_coupee')
     tab = e.tab
     if tab is None:
         raise Stop('vue124_pas_d_image')

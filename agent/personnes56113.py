@@ -106,6 +106,7 @@ MESSAGES = {'role_insuffisant': 'Réservé à l’administrateur du cabinet.', '
             'json_requis': 'Requête invalide.', 'rien_a_faire': 'Rien à supprimer ni à anonymiser pour ces modules.'}
 STATUTS = {'role_insuffisant': '403 Forbidden', 'introuvable': '404 Not Found', 'export_introuvable': '404 Not Found',
            'origine_ou_csrf_refuse': '403 Forbidden', 'plan_modifie': '409 Conflict', 'apercu_requis': '409 Conflict'}
+from .fils134 import MESSAGES as _FILS134; MESSAGES.update(_FILS134); STATUTS.update(dict.fromkeys(_FILS134, '503 Service Unavailable'))   # 5.6.134
 
 
 # ------------------------------------------------------------------------------------------------ termes
@@ -174,6 +175,9 @@ def pseudonyme(desk, liste):
 
 
 # ------------------------------------------------------------------------------------------------ bases et tables
+POSTGRESQL = 'discussions_postgresql'
+
+
 def _bases(desk):
     """Bases SQLite du dossier d'état (racine) : ``desk.sqlite3`` d'abord. Toujours ouvertes par ``sqlite3.connect``."""
     racine = Path(str(desk.c['state_dir']))
@@ -181,10 +185,19 @@ def _bases(desk):
     for p in sorted(racine.glob('*.sqlite3')):
         if p.name != 'desk.sqlite3' and p.is_file():
             out.append((p.stem, p))
-    return out
+    return out + _discussions(desk)
+
+
+def _discussions(desk):
+    """5.6.134 : discussions rangées dans PostgreSQL : une base de plus. PostgreSQL muet : la demande est refusée, jamais servie en partie."""
+    from .fils134 import en_postgresql
+    return [(POSTGRESQL, desk)] if en_postgresql(desk) else []
 
 
 def _ouvrir(chemin):
+    if not isinstance(chemin, Path):
+        from .migration_fils134 import en_memoire
+        return en_memoire(chemin)
     db = sqlite3.connect(str(chemin), timeout=10)
     db.row_factory = sqlite3.Row
     return db
@@ -486,7 +499,7 @@ def _plan(desk, liste, modules, action, inclure_dossiers):
         try:
             db = _ouvrir(chemin)
             try:
-                referencees[base] = _referencees(db)
+                referencees[base] = _referencees(db) | ({'assistant_groups109'} if base == POSTGRESQL else set())
             finally:
                 db.close()
         except sqlite3.Error:
@@ -575,9 +588,16 @@ def executer(desk, qui, data):
     connexions = {}
     try:
         for base, ops in par_base.items():
-            db = _ouvrir(chemins[base])
+            if base == POSTGRESQL:
+                from .fils134 import ouvrir
+                db = ouvrir(desk)
+            else:
+                db = _ouvrir(chemins[base])
             connexions[base] = db
             db.execute('BEGIN IMMEDIATE')
+            if base == 'desk':                           # l'ancienne copie des discussions, gardée dans la base intégrée, est nettoyée aussi
+                from .migration_fils134 import garde_levee
+                garder = garde_levee(db)
             fts = set()
             for m, l, mode in ops:
                 table = l['table']
@@ -594,14 +614,18 @@ def executer(desk, qui, data):
                 bilan.setdefault(m, {}).setdefault(mode, 0)
                 bilan[m][mode] += n
                 fts.add(table)
+            if base == 'desk':
+                garder()
+            if base == POSTGRESQL:
+                continue
             for (nom, sql) in db.execute("SELECT name, sql FROM sqlite_master WHERE type='table' AND sql LIKE 'CREATE VIRTUAL%'").fetchall():
                 contenu = re.search(r"content\s*=\s*'([^']+)'", sql or '', re.I)
                 if contenu and contenu.group(1) in fts:
                     db.execute('INSERT INTO %s(%s) VALUES(\'rebuild\')' % (_q(nom), _q(nom)))   # index plein texte à contenu externe reconstruit
             if db.execute('PRAGMA foreign_key_check').fetchall() or db.execute('PRAGMA quick_check').fetchone()[0] != 'ok':
                 raise Stop('integrite')
-        for db in connexions.values():
-            db.commit()
+        for base in sorted(connexions, key=lambda b: b != POSTGRESQL):      # la base distante d'abord : si elle refuse, rien n'est validé
+            connexions[base].commit()
     except BaseException:
         for db in connexions.values():
             try:
