@@ -441,6 +441,11 @@ def _mail_text(desk, purpose, fields, matter_label, matter=''):
                          'properties': {'objet': {'type': 'string', 'maxLength': 200}, 'corps': {'type': 'string', 'maxLength': 6000}}})
         out = json.loads(raw) if isinstance(raw, str) else dict(raw)
         if out.get('corps') and out.get('objet'):
+            from .fiabilite135 import ecrit   # 5.6.135 (LOI-4) : au moindre retrait, la trame du cabinet reprend sa place
+            relu = ecrit(desk, str(out['corps'])[:6000], 'Rédige un courriel %s.' % ('au client' if purpose == 'client' else 'à l’avocat adverse'),
+                         [{'titre': 'Éléments', 'texte': json.dumps(facts, ensure_ascii=False)}], matter=str(matter or ''))
+            if relu['retires'] or relu['confidences'] or not relu['word']:
+                return fallback[0], fallback[1], 'trame'
             return str(out['objet'])[:200], str(out['corps'])[:6000], 'ia'
     except (Stop, ValueError, TypeError, KeyError, OSError):
         pass

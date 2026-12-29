@@ -62,7 +62,8 @@ def regle_droit(legal, officielles=()):
     from .juridique5649 import RULE
 
     if officielles:
-        return {'regle_sources_juridiques': RULE + ' Les sources R1, R2… sont les textes officiels des références nommées dans la question : elles priment.'}
+        return {'regle_sources_juridiques': RULE + (' Les sources R1, R2… et L1, L2… sont des textes officiels lus en entier : elles priment. N’énonce une règle, un délai ou une conséquence juridique que si l’un de ces textes le dit, et '
+                                                   'cite son article dans la même phrase. Ce qu’aucun ne dit s’écrit comme une question à vérifier : toute autre règle sera retirée de ta réponse.')}
     if not legal or legal.get('statut') in ('non_demandee', 'non_juridique'):
         return {}
     return {'regle_sources_juridiques': RULE if legal.get('sources') else REGLE_SANS_SOURCE}

@@ -20,6 +20,7 @@ import zipfile
 
 from . import confirmations56111 as garde
 from .common import Stop, clean_path, digest, fold, load_matters, matter_scope_conflicts, under
+from .ia_travaux134 import config as _config135
 from .dav import DAV
 from .documents import extract
 from .index import DocumentIndex
@@ -426,7 +427,9 @@ def prepare(desk,args,dav=None,model=None):
             preview['confirmation_instructions']='Recopier le code et confirmer exactement le fichier source et le dossier de destination. Aucun fichier n\'est encore créé.'
         return preview
     valid={x['id'] for x in packet};official={x['id'] for x in legal if x['officially_verified']}
-    prompt={'dossier':{'id':matter['id'],'nom':matter.get('client_name',''),'path':matter['path']},
+    from . import fiabilite135 as F135
+    lois135=F135.lois_du_dossier(desk,DOCUMENT_TYPES[document_type][0]+' '+instruction,matter['id'],limite=5)
+    prompt={'textes_de_loi':F135.pour_ia(lois135),'dossier':{'id':matter['id'],'nom':matter.get('client_name',''),'path':matter['path']},
       'type_document':document_type,'libelle':DOCUMENT_TYPES[document_type][0],
       'instruction_avocat':instruction,'sources':packet,
       'regles':{'projet_interne':True,'nouvelle_version_uniquement':True,
@@ -450,7 +453,7 @@ def prepare(desk,args,dav=None,model=None):
     structure=for_drafting(desk,matter['id'],instruction,owner=getattr(desk,'mission_owner567','cabinet'),document=source_path,document_version=etag,
                            confidential=document_type in INTERNAL_TYPES)
     if structure:prompt['dossier_structure']=structure
-    writer=model or Model(routed_config(desk.c,'document_drafting'))
+    writer=model or Model(_config135(desk,'document_drafting'))
     # 5.6.61 : le paquet était borné à 84 000 caractères alors que le modèle refuse au-delà de sa limite (65 000 par défaut) :
     # « Le contexte dépasse la capacité du modèle » à coup sûr sur un dossier fourni. Les sources les moins prioritaires sont retirées
     # jusqu'à ce que la demande complète tienne, avec une marge pour la protection des contenus (5.6.59).
@@ -464,6 +467,8 @@ def prepare(desk,args,dav=None,model=None):
         result=writer.ask('document_project',prompt)
         _step(desk,pid,'draft_prepared',operation_fingerprint,{'draft':result})
     _check_model(result,valid,official)
+    from . import fiabilite135 as F135   # 5.6.135 (LOI-4) : un document destiné à un tiers n'est pas créé avec une règle que personne n'a lue
+    F135.structure(desk,result,'Rédige : %s. %s'%(DOCUMENT_TYPES[document_type][0],instruction),packet,lois135,matter['id'],externe=True,exiger=True)
     limites_mission=[str(x) for x in (args.get('limites_mission') or [])][:12]   # 5.6.89 : la limite d'une mission figure dans le document, écrite par le serveur et non par le modèle
     if limites_mission:
         result['introduction']=('Limites de ce document : '+' '.join(limites_mission)+' '+str(result.get('introduction') or '')).strip()

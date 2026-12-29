@@ -106,6 +106,23 @@ def lire_metarecherche(ctx, args):
 NATURES_JURIDIQUES = {'textes': 'droit.rechercher_texte', 'decisions': 'jurisprudence.rechercher', 'documentation': 'droit.rechercher_documentation'}
 
 
+def _codes_du_poste(desk, question):
+    """5.6.135 (LOI-3) : la copie officielle installée ici répond d'abord, sans clé ni réseau. Un article nommé est lu en entier, avec ses exceptions et ses renvois."""
+    from . import droit135 as D
+    from .references56108 import extraire
+    etat = D.etat_du_corpus(desk.c)
+    if not etat['searchable']:
+        return None
+    lus = [D.outil(desk.c, 'get_article', {'code_id': r['code'], 'article_number': r['numero']}) for r in extraire(question) if r['type'] == 'article' and r['code']][:4]
+    lus = [x for x in lus if not x.get('error')]
+    out = [{**x, **({'related': r['results'][:4]} if (r := D.outil(desk.c, 'related_provisions', {'official_id': x['id']})).get('results') else {})} for x in lus]
+    out = out or [x for x in (D.outil(desk.c, 'get_version', {'official_id': y['id']}) for y in D.outil(desk.c, 'search_law', {'query': question, 'top_k': 5}).get('results', [])) if not x.get('error')]
+    if not out:
+        return None
+    return {'source': 'Codes officiels (LEGI, DILA), copie de ce poste', 'lu_le': etat['imported_at'][:10], 'resultat': out,
+            'limites': ['Données officielles au %s : une loi plus récente peut y manquer.' % etat['data_date'][:10], 'Un résultat ne prouve pas l’absence d’un autre texte.']}
+
+
 def lire_juridique(ctx, args):
     """Recherche par une connexion juridique VÉRIFIÉE (Légifrance, Judilibre, documentation…) ; requête dépersonnalisée avant tout envoi."""
     from . import connexions5652 as cx
@@ -115,6 +132,10 @@ def lire_juridique(ctx, args):
         raise Stop('ot56121_requete_requise')
     nature = str(args.get('nature') or 'decisions')
     m = _dossier(ctx, args)
+    if nature == 'textes':
+        local = _codes_du_poste(ctx.desk, question)
+        if local:
+            return local
     try:
         out = cx.call_tool(ctx.desk, ctx.owner, ctx.role, NATURES_JURIDIQUES.get(nature, 'jurisprudence.rechercher'), {'query': neutral_query(question)[:300]},
                            m['id'] if m else '')

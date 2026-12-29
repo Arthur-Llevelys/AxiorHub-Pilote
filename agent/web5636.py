@@ -119,6 +119,10 @@ def api(env, desk, auth, prefix, name, args, method):
             raise Stop('droit_insuffisant')
         desk.enqueue('legi56126_telecharger', {}, priority=0, origin='user')
         return json_out({'message': 'Téléchargement de la copie locale des codes lancé (environ 1,2 Go) : suivez-le dans la file des travaux.'})
+    if route == 'codes':   # 5.6.135 (LOI-1) : codes officiels, depuis Paramètres › Recherche (administrateur)
+        from . import ecran_codes135 as K
+        geste = data.get('geste')
+        return json_out(K.regler(desk, role, data.get('auto') is True) if geste == 'auto' else K.revenir(desk, role) if geste == 'revenir' else K.lancer(desk, role))
     if route == 'bunker/corpus':   # 5.6.128 (P5) : décisions ou conventions collectives hors ligne, un corpus à la fois (administrateur)
         from . import bunker56126, jurisprudence56128
         corpus = str(data.get('corpus') or '').upper()

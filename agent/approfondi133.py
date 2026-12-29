@@ -16,6 +16,9 @@ from .modeles134 import JETONS_REPONSE
 from .navigation133 import tr
 
 TRAVAIL = 'travail133'
+_LIGNES = {'type': 'array', 'maxItems': 500, 'items': {'type': 'string', 'maxLength': 60_000}}
+REPONSE = {'type': 'object', 'properties': {'answer': {'type': 'string', 'maxLength': 400_000}, 'source_ids': _LIGNES, 'limits': _LIGNES, 'proposed_actions': _LIGNES},
+           'required': ['answer', 'source_ids', 'limits', 'proposed_actions'], 'additionalProperties': False}      # résultat d'un travail complet
 ACTIF = 'approfondi133:actif'
 SOUS_DOSSIER = 'Projets AxiorHub'
 _VERBE = re.compile(r"\b(?:r[ée]dige(?:[rz]|s)?|pr[ée]pare(?:[rz])?|[ée]cri(?:s|re|vez)|[ée]tabli(?:s|r|ssez)|dresse[rz]?|r[ée]sume[rz]?|synth[ée]tise[rz]?|reli(?:s|re|sez)|"
@@ -294,7 +297,8 @@ def rediger(desk, modele, question, sources, index, matter, numeros=None, grille
     connu = ''.join('\n%s : %s' % x for x in (('Client du cabinet', client), ('Procédure', procedure)) if x[1])
     from .mesures133 import genre
     droit, suite_droit, douteux = [], [], []
-    if plan['controle'] and genre(question) in GENRES_DROIT:
+    from .fiabilite135 import appelle_du_droit
+    if plan['controle'] and appelle_du_droit(question):      # 5.6.135 (P0-03) : une révision de contrat aussi suppose des textes
         with M.pendant(plan, reflechir=False):
             droit, suite_droit, douteux = textes_de_loi(desk, modele, question, lues, matter, libre)
         pris = sum(len(d['texte']) + len(d['titre']) for d in droit)
@@ -321,6 +325,7 @@ def rediger(desk, modele, question, sources, index, matter, numeros=None, grille
         from .citations134 import sans_numeros_internes
         r['texte'] = sans_numeros_internes(r['texte'])
     return {'contradicteur134': opposees, 'grille134': r.get('grille') or [], 'answer': r['texte'], 'source_ids': [p['source'] for p in lues] + [d['id'] for d in droit], 'limits': avis_sans_texte(r) + nuisibles + points_a_verifier(r) + suite_droit + [tr('Pièces lues :') + ' ' + ' ; '.join('%s = %s' % x for x in noms.items()) + '.'] + non_lues(desk, index, matter, sources, lues),
+            'controle135': {'textes': droit, 'verdicts': r.get('citations') or [], 'constats': r.get('constats') or [], 'pieces': [{k: p[k] for k in ('titre', 'texte')} for p in lues]},
             'proposed_actions': [], 'droit134': [{'id': d['id'], 'kind': 'droit', 'title': d['titre'], 'reference': d['reference'], 'excerpt': d['texte'], 'url': d['url']} for d in droit],
             'calculs133': r['calculs'], 'statut134': phrase_statut(r['statut'], rapide=not plan['controle'])}
 
@@ -443,8 +448,8 @@ def lignes_contradicteur(r):
 
 def sans_texte(r, droit, question):
     """Une question ou un acte où aucun texte de loi ni décision n'a été lu, ni avant la rédaction ni pour comparer une citation."""
-    from .mesures133 import genre
-    return genre(question) in GENRES_DROIT and not droit and not any(not x.get('piece') and x['etat'] != 'non_lue' for x in r.get('citations') or ())
+    from .fiabilite135 import appelle_du_droit, preuves      # 5.6.135 (P0-01 à 03) : un extrait, une version non datée ou une citation « à vérifier » ne prouvent rien
+    return appelle_du_droit(question) and not preuves(droit) and not any(not x.get('piece') and x['etat'] == 'verifiee' for x in r.get('citations') or ())
 
 
 def avis_sans_texte(r):
@@ -509,21 +514,27 @@ def executer(desk, args):
         raise
     finally:
         membres5650.clear()
-    texte, suite = str(r['answer']), []
+    texte, suite, verrou = str(r['answer']), [], r.get('verrou135') or {}
     if r.get('calculs133'):      # la preuve des dates et des montants : ce que le programme a calculé, pas l'IA
         suite.append(tr(MESSAGES['calculs']) + '\n' + '\n'.join('- ' + str(x)[:300] for x in r['calculs133'][:10]))
-    affiche, limites = en_tete(texte, r.get('limits'))
+    affiche, limites = ('%s\n\n%s' % (verrou['tete'], texte), [x for x in r.get('limits') or () if x != tr(MESSAGES['sans_texte'])]) if verrou.get('tete') else en_tete(texte, r.get('limits'))
     if limites:
         suite.append(tr(MESSAGES['a_verifier']) + '\n' + '\n'.join('- ' + x for x in limites))
     if r.get('statut134'):
         suite.insert(0, r['statut134'])
-    if r.get('travail133'):
+    if r.get('travail133') and verrou.get('word', True) and inchange135(verrou, texte):      # 5.6.135 (ERR) : un écrit incomplet ne devient pas un document
         doc = _word(desk, {'id': message, 'dossier': matter}, question, texte, str(args.get('auteur') or args.get('demandeur') or ''))
         if doc:
             suite.insert(0, doc)
     _dire(desk, fil, '\n\n'.join([affiche] + suite), r.get('sources') or [])
     desk.audit('approfondi133_rendu', {'dossier': matter, 'sources': len(r.get('sources') or []), 'complet': bool(r.get('travail133'))})
     return {'status': 'done', 'thread_id': fil, 'message': tr('Travail prêt dans la discussion.')}
+
+
+def inchange135(verrou, texte):
+    """5.6.135 (LOI-4) : le document part du texte contrôlé, à la virgule près ; un texte retouché après le contrôle n'en fait pas un."""
+    from .fiabilite135 import valable
+    return not verrou.get('empreinte') or valable(verrou, texte)
 
 
 def _word(desk, row, question, texte, owner):

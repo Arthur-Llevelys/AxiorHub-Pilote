@@ -41,7 +41,7 @@ class Base(unittest.TestCase):
         g = patch('socket.getaddrinfo', garde)
         g.start()
         self.addCleanup(g.stop)
-        self.faux = FauxFlux(texte='Le délai est en principe d’un mois.\n\nÀ vérifier selon la notification.')
+        self.faux = FauxFlux(texte='Le point dépend de la date de notification.\n\nÀ vérifier selon la notification, reçue il y a un mois.')
         self.addCleanup(self.faux.arreter)
         self.f.c['ollama'] = {'url': self.faux.url, 'model': 'faux-flux', 'timeout_seconds': 20}
         self.f.c['model_routing'] = {'fast_model': 'faux-rapide', 'complex_model': 'faux-flux'}
@@ -134,7 +134,7 @@ class Flux(Base):
         self.assertNotIn('dossier', charge)
 
     def test_arreter_coupe_la_generation(self):
-        self.faux.texte = ' '.join('mot%d' % i for i in range(200))
+        self.faux.texte = ' '.join('Phrase %d.' % i for i in range(100))
         self.faux.delai = 0.03
         v = self.demarrer()
         s = RR.session(v['id'], 'cabinet')
@@ -150,7 +150,7 @@ class Flux(Base):
         self.assertFalse(self.faux.fins)
 
     def test_nouvelle_question_remplace_la_precedente(self):
-        self.faux.texte = ' '.join('mot%d' % i for i in range(200))
+        self.faux.texte = ' '.join('Phrase %d.' % i for i in range(100))
         self.faux.delai = 0.03
         a = self.demarrer()
         sa = RR.session(a['id'], 'cabinet')
@@ -162,7 +162,7 @@ class Flux(Base):
         self.assertEqual(sb.texte, 'Réponse brève.')
 
     def test_page_fermee_coupe_le_flux(self):
-        self.faux.texte = ' '.join('mot%d' % i for i in range(300))
+        self.faux.texte = ' '.join('Phrase %d.' % i for i in range(150))
         self.faux.delai = 0.03
         with patch.object(RR, 'ABANDON', 0.4):
             v = self.demarrer()
@@ -236,7 +236,7 @@ class Refus(Base):
         self.assertEqual(self.faux.requetes, [])
 
     def test_un_seul_flux_local_avec_la_redaction_en_direct(self):
-        self.faux.texte = ' '.join('mot%d' % i for i in range(200))
+        self.faux.texte = ' '.join('Phrase %d.' % i for i in range(100))
         self.faux.delai = 0.05
         rd = RD.Session('avocate@example.test', 'avocat', 'k', 'rediger')
         rd.modele = {'source': 'local'}

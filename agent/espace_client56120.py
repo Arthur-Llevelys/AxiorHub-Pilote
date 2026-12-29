@@ -1280,6 +1280,13 @@ def proposer_en_attente(desk, limite=5, modele=None):
             if isinstance(valeur, list):
                 valeur = '\n'.join('• ' + str(x)[:500] for x in valeur[:10] if str(x).strip())
             valeur = str(valeur or '').strip()[:4000]
+            if valeur and genre in ('resume', 'faits', 'projet_reponse'):   # 5.6.135 (LOI-4) : rien que le client n'ait dit, aucune règle sans texte lu
+                from . import fiabilite135 as F135
+                if genre == 'projet_reponse':
+                    relu = F135.ecrit(desk, valeur, 'Rédige une réponse au client.', [{'titre': 'Apport du client', 'texte': source}], matter=r['matter_id'])
+                    valeur = relu['texte'].strip() if relu['word'] else ''
+                else:
+                    valeur = F135.interne(desk, valeur, [source], r['matter_id'])
             if valeur:
                 desk.db.execute('INSERT INTO ec_propositions56120(id,matter_id,acces_id,source_genre,source_id,genre,contenu,etat,cree_le) VALUES(?,?,?,?,?,?,?,?,?)',
                                 (_nouvel_id('ecp'), r['matter_id'], r['acces_id'], r['source_genre'], r['source_id'], genre, valeur, 'proposee', quand))

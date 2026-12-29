@@ -282,6 +282,34 @@ def _version(debut, fin, jour):
     return ('en vigueur du %s au %s' % (date_fr(debut), date_fr(fin)) if fin else 'en vigueur depuis le %s' % date_fr(debut)), True
 
 
+_CODE_RENDU = ('code_title', 'code_name', 'code', 'code_titre', 'titre_code', 'nom_code', 'text_title', 'titre_texte', 'law_title', 'source_title', 'cid', 'legitext', 'code_id', 'text_id')
+
+
+def autre_texte(x, code):
+    """5.6.135 (P0-07) : vrai si la source dit elle-même que l'article appartient à un autre texte. Une réponse n'est jamais renommée d'après la question."""
+    from .legi56126 import CODES, _PAR_NOM, _norme
+    from .refs470 import canonical_code
+    voulu = _norme(canonical_code(str(code or '')) or re.sub(r'[-_]', ' ', str(code or '')))
+    if re.fullmatch(r'(?:LEGI|JORF)TEXT\d{12}', str(code or '')):
+        voulu = next((n for n, k in _PAR_NOM.items() if k == code), '')
+    if not voulu:
+        return False
+    for champ in _CODE_RENDU:
+        v = x.get(champ)
+        v = v.get('title') or v.get('titre') or v.get('name') or v.get('id') if isinstance(v, dict) else v
+        if not isinstance(v, str) or not v.strip():
+            continue
+        if re.fullmatch(r'(?:LEGI|JORF)TEXT\d{12}', v.strip()):
+            connu = CODES.get(v.strip()) or next((n for n, k in _PAR_NOM.items() if k == v.strip()), '')
+            if connu and _norme(connu) != voulu and voulu in _PAR_NOM:
+                return True
+            continue
+        rendu = _norme(canonical_code(v) or canonical_code(re.sub(r'[-_]', ' ', v)) or re.sub(r'[-_]', ' ', v))
+        if re.match(r'(?:code|livre des)\b', rendu) and re.match(r'(?:code|livre des)\b', voulu) and rendu != voulu and not rendu.startswith(voulu + ' ') and not voulu.startswith(rendu + ' '):
+            return True
+    return False
+
+
 def lire_article(result, code, num, jour=''):
     """Article ``num`` de ``code`` en vigueur le ``jour`` ; ``Absent`` sinon (avec l'ancien numéro si la source le donne)."""
     probleme = erreur(result)
@@ -293,7 +321,7 @@ def lire_article(result, code, num, jour=''):
     if objet is None:                                          # OpenLegi : un ou plusieurs articles mis en page
         for bloc in re.split(r'(?m)^=+\s*ARTICLE CODE \d+\s*=+\s*$', texte)[1:]:
             ch = _champs_texte(bloc.split('CONTENU:', 1)[0])
-            if numero_article(ch.get('numero article')) != voulu:
+            if numero_article(ch.get('numero article')) != voulu or autre_texte({'code': ch.get('titre code') or ch.get('code') or ch.get('titre texte') or ''}, code):
                 continue
             debut, fin = jour_iso(ch.get('date debut vigueur')), jour_iso(ch.get('date fin vigueur') or ch.get('date fin'))
             mention, sure = _version(debut, fin, jour)
@@ -313,7 +341,7 @@ def lire_article(result, code, num, jour=''):
             continue
         if not rendu and not porte_article(voulu, ' '.join(_premier(x, c) for c in _TITRES + ('citation', 'path', 'identifier', 'reference'))):
             continue                                          # rien ne dit que c'est l'article demandé
-        if not corps or x.get('text_available') is False:
+        if not corps or x.get('text_available') is False or autre_texte(x, code):
             continue
         debut = jour_iso(_premier(x, 'date_debut', 'valid_from', 'effective_date', 'version_du', 'validFrom', 'in_force_from'))
         fin = jour_iso(_premier(x, 'date_fin', 'valid_to', 'version_jusqu_au', 'validTo', 'in_force_to'))

@@ -68,6 +68,7 @@ MESSAGES = {
     'decision_deja_traitee': 'Cette question a déjà reçu une réponse : rechargez la carte.',
     'partie_inconnue': 'Choisissez la partie à corriger.',
     'instruction_revision_requise': 'Décrivez la correction attendue.',
+    'mission_droit_ouvert': 'Une règle de droit de ce document n’a pas de texte lu : il ne peut pas être validé ici. Complétez le Word vous-même, ou installez les codes officiels (Paramètres › Recherche) puis relancez le travail.',
     'validation_malgre_blocage_motif_requis': 'Le contrôle a relevé un blocage : indiquez le motif de votre validation.',
     'reponse_invalide': 'Une réponse est mal formée : rechargez la carte.',
     'requete_trop_longue': 'Demande trop volumineuse.',

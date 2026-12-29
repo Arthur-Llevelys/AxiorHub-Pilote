@@ -838,7 +838,8 @@ def _veille(desk, auth, prefix, env, cap):
 
 def _sources(desk, auth, prefix, env, cap):
     from .web5632 import sources_section
-    corps = _section(sources_section(desk))
+    from .web567 import actor as _actor135
+    corps = _section(sources_section(desk, role=_actor135(env)[1]))
     try:   # 5.6.119 (lot C, C6) : choix des sources par le code — familles, marquage réseau/local, groupes, lecture seule prioritaire
         from .selection_sources5697 import section_html as _selection119
         from .web567 import actor as _actor119s

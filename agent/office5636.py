@@ -188,6 +188,10 @@ def rewrite(desk, data, model=None):
     numbers = set(re.findall(r'\d[\d .,]*\d|\d', text))
     lost = sorted(n for n in numbers if n.replace(' ', '') not in new.replace(' ', ''))
     note = str(out.get('remarque') or '')
+    from .fiabilite135 import proposition
+    refus = proposition(desk, text, new)   # 5.6.135 (LOI-4) : la reformulation n'ajoute pas de règle que personne n'a lue
+    if refus:
+        raise Stop('source_juridique_non_verifiee')
     if lost:
         note = ('Attention : chiffre(s) absent(s) de la reformulation : %s. ' % ', '.join(lost[:6])) + note
     return {'text': new, 'note': note.strip()}

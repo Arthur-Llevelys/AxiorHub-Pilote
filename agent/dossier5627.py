@@ -457,6 +457,9 @@ def prepare(desk, args):
         with stage('generation', 'ollama'):
             result = Model(cfg).ask('dossier_fiche', payload)
     validate(result, FICHE5627)
+    from .fiabilite135 import structure   # 5.6.135 (LOI-4)
+    structure(desk, result, 'Fiche interne du dossier', [{'titre': p['nom'], 'texte': json.dumps(p, ensure_ascii=False)} for p in payload['pieces']]
+              + [{'titre': 'Faits validés', 'texte': json.dumps(f, ensure_ascii=False)} for f in facts], matter=mid, rapporte=True)
     from .preuve5634 import dates_in_text
     info = {s['id']: {'date_fichier': s.get('date_fichier', ''), 'dates': dates_in_text(s.get('extrait', '')),
                       'jurisprudence': bool(re.search(JURISPRUDENCE, _fold(PurePosixPath(s['path']).name)))} for s in sources}

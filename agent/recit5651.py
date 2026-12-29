@@ -111,6 +111,8 @@ def run(desk, args, model=None):
             paras.append({'texte': text[:4000], 'informations': ids[:20]})
     if not paras:
         raise Stop('rappel_sans_source')
+    from .fiabilite135 import structure   # 5.6.135 (LOI-4) : un rappel de faits n'ajoute pas de règle
+    structure(desk, paras, 'Rappel interne des faits', [{'titre': str(k), 'texte': json.dumps(v, ensure_ascii=False)} for k, v in items.items()] if isinstance(items, dict) else [{'titre': '', 'texte': json.dumps(items, ensure_ascii=False)}], matter=mid, champs=('texte',), rapporte=True)
     if desk.db.in_transaction:
         desk.db.commit()
     desk.db.execute('BEGIN IMMEDIATE')               # version réservée atomiquement (deux rédactions concurrentes)

@@ -1,0 +1,44 @@
+# Nouveautés de la 5.6.135
+
+Une version consacrée à la fiabilité : pas de règle de droit sans texte lu, pas de confidence dans un écrit qui part. Rien n'est jamais envoyé, déposé, signé
+ni payé sans vous, sauf le message d'absence et les publications que vous avez validées.
+
+## Le droit est lu avant d'être écrit
+
+- **Les codes officiels sur votre poste.** Paramètres › Recherche juridique › Codes officiels : un bouton télécharge les codes, lois et décrets en vigueur, depuis la source officielle (DILA). C'est gratuit.
+  Le téléchargement fait 1,3 Go ; il faut 12 Go libres pendant l'installation. La mise à jour se fait ensuite chaque semaine, et la recherche marche sans Internet.
+- **Sans texte lu, plus de règle ni de date limite.** L'IA dit ce que montrent vos pièces et ce qui reste à vérifier. Avant, elle répondait de mémoire avec un avertissement.
+- **Une référence que personne n'a pu lire est retirée**, comme une phrase que le texte cité contredit. Le motif vous est donné.
+- **Le bon article, mais le mauvais point de départ** : si la phrase fait courir un délai d'un autre événement que le texte, elle est à relire.
+- **Une règle recopiée d'une pièce n'est pas une preuve.** Une prescription annoncée par l'autre partie n'est plus reprise comme acquise.
+- **Les questions de droit sont plus longues** : l'IA lit les textes avant de répondre.
+
+## Ce que le client vous confie reste au cabinet
+
+- **Un écrit destiné à un tiers perd ses confidences avant d'arriver sous vos yeux.** Chaque passage retiré vous est montré, à vous seul, avec sa source.
+- Les phrases de tous les jours sont reconnues : « ne leur dites pas que… », « au pire je paierais… », « entre nous ».
+- **Une instruction du client contredite bloque le document** : plafond dépassé, refus oublié, engagement que personne n'a demandé, créancier et débiteur inversés.
+- **Un écrit incomplet ne devient pas un document prêt à partir.** Tant qu'un point de droit reste ouvert, le fichier Word s'appelle « Projet incomplet » ou n'est pas créé, et la mission ne se valide pas.
+
+## Les comptes et les délais sont refaits par le programme
+
+- **Le compte des pièces** : factures, avoirs et règlements sont additionnés une seule fois, avec leur source. En cas de doute (deux montants, deux monnaies, deux entreprises), aucun total n'est donné.
+- **Les échéances** sont recalculées à partir de la règle lue et de la date de vos pièces, avec le report au premier jour ouvrable quand il s'applique. Elles restent « à confirmer ».
+
+## Quelle IA travaille
+
+- **Gemma 4 26B** pour les questions simples et les faits du dossier ; **Muse Glimmer 1.5 30B** pour le droit, les délais, les calculs, les actes et les travaux complets.
+- Si Muse manque, AxiorHub attend ou vous le propose : il ne la remplace pas en silence. L'IA que vous avez choisie vous-même reste la vôtre.
+
+## Un travail terminé n'est plus perdu
+
+- Le contrôle automatique d'une société citée s'écrivait en tête du texte, donc aussi dans la lettre ou l'acte en Word. Il figure maintenant dans vos réserves, jamais dans le document.
+- Jusqu'à la 5.6.134, un travail complet qui portait plus de douze réserves, ou dont le texte dépassait 18 000 caractères, était refusé à la dernière étape : l'avocat lisait « l'IA locale n'a pas répondu »
+  alors que tout était écrit. Il est maintenant rendu en entier, avec toutes ses réserves.
+- La durée annoncée pour Muse sur une carte de 16 Go passe de 30 minutes à une heure, durée constatée sur une lettre complète.
+
+## Limites connues
+
+- Les codes installés ne contiennent ni la jurisprudence, ni le droit européen, ni les conventions collectives : ces sources restent lues par vos connecteurs.
+- Une loi parue depuis moins d'une semaine peut manquer.
+- L'IA peut encore se tromper. Un écrit se relit toujours avant de partir.

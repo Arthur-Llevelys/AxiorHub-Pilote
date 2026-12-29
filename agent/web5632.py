@@ -412,7 +412,7 @@ def _synchronisation_html(p, hidden):
     return out + '</details>'
 
 
-def sources_section(desk, contexte='parametres', session=''):
+def sources_section(desk, contexte='parametres', session='', role='administrateur'):
     """Sources juridiques : cartes communes groupées par zone (France, Union européenne, Allemagne, Espagne, Angleterre et pays de
     Galles, Canada fédéral, Québec, entreprises et données publiques). Même fonction pour les Paramètres et le guide (J06)."""
     from .sources5632 import ZONES_GUIDE, catalogue
@@ -430,7 +430,8 @@ def sources_section(desk, contexte='parametres', session=''):
         from .service_public56119 import section_html as service_public_html
         groupes += registres_html(desk) + service_public_html(desk)
         from .niveaux134 import tableau_html   # 5.6.134 (J134-09) : état réel de chaque source, avant les fiches
-        return tableau_html(desk) + '<section class="s5632 s5697"><h2>%s</h2><p>%s</p>%s</section>' % (th('src.title'), intro, groupes)
+        from .ecran_codes135 import html as codes135_html   # 5.6.135 (LOI-1) : la loi sur le poste d'abord ; sans elle, l'IA se tait sur le droit
+        return codes135_html(desk, role) + tableau_html(desk) + '<section class="s5632 s5697"><h2>%s</h2><p>%s</p>%s</section>' % (th('src.title'), intro, groupes)
     return '<section class="s5632 s5697"><h2>%s</h2><p>%s</p>%s</section>' % (th('src.title'), intro, groupes)
 
 

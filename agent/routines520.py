@@ -420,7 +420,8 @@ def ask(desk, prompt, data, max_tokens=3500, lang='fr'):
     s = settings(desk)
     msgs = [{'role': 'system', 'content': SYSTEM % (_intro(desk), LANGUES.get(lang, 'français'), s['ressort'] or 'votre barreau')},
             {'role': 'user', 'content': prompt + '\n\nDONNÉES (JSON) :\n' + json.dumps(data, ensure_ascii=False, default=str)[:60000]}]
-    return _model(desk).complete(msgs, temperature=0, max_tokens=max_tokens)
+    from .fiabilite135 import interne   # 5.6.135 (LOI-4)
+    return interne(desk, _model(desk).complete(msgs, temperature=0, max_tokens=max_tokens), data)
 
 
 # ======================================================================================== actualité (Nextcloud News)

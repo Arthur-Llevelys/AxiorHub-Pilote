@@ -236,12 +236,16 @@ def propose_edits(desk, pb, paragraphs, matter='', model=None):
                                       'ce qui est conforme. JSON conforme au schéma.'},
         {'role': 'user', 'content': json.dumps({'positions': {i: p for i, p in enumerate(pb['positions'])}, 'contrat': numbered}, ensure_ascii=False)[:60000]}],
         temperature=0, max_tokens=6000, json_schema=EDITS_SCHEMA)
+    from .fiabilite135 import proposition as _refus135
+    positions135 = json.dumps(pb['positions'], ensure_ascii=False)
     edits, seen = [], set()
     for x in _json(raw).get('ecarts') or []:
         n, op, text = x.get('paragraphe'), x.get('operation'), str(x.get('texte') or '').strip()
         if not isinstance(n, int) or not 0 <= n < len(texts) or not texts[n].strip() or (n, op) in seen:
             continue
         if op != 'delete' and not text:
+            continue
+        if op != 'delete' and _refus135(desk, texts[n] + ' ' + positions135, text, True, matter=matter):   # 5.6.135 (LOI-4) : une clause n'invoque pas une loi que personne n'a lue
             continue
         unique = sum(1 for t in texts if re.sub(r'\s+', ' ', t).strip() == re.sub(r'\s+', ' ', texts[n]).strip()) == 1
         seen.add((n, op))
@@ -393,6 +397,9 @@ def memo_run(desk, ident, model=None):
         json_schema={'type': 'object', 'additionalProperties': False, 'required': ['titre', 'texte'],
                      'properties': {'titre': {'type': 'string', 'maxLength': 200}, 'texte': {'type': 'string', 'maxLength': 30000}}})
     out = _json(raw)
+    from . import fiabilite135 as F135   # 5.6.135 (LOI-4) : un mémo interne dit ce qui reste ouvert, jamais une règle sans texte lu
+    F135.structure(desk, out, row['question'], [{'kind': 'legal_lead', 'title': s, 'excerpt': str(a.get('excerpt') or a.get('summary') or ''), 'officially_verified': bool(a.get('officially_verified'))}
+                                                for s, a in zip(sources, authorities + leads)], matter=row['matter'], champs=('texte',))
     body = str(out.get('texte') or '').strip()
     if not sources:
         body = '⚠ Aucune source n’a pu être consultée : ce mémo ne repose sur aucune référence vérifiée.\n\n' + body

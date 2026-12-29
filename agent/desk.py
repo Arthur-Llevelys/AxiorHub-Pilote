@@ -2316,6 +2316,11 @@ def worker(c,worker_id='1'):
                             _maj_auto(desk)   # mode « automatique la nuit », si l'administrateur l'a choisi
                         except Exception:   # noqa: BLE001 — jamais bloquant pour la file
                             pass
+                        try:   # 5.6.135 (LOI-1) : codes officiels, une vérification par semaine une fois installés
+                            from .ecran_codes135 import tick as _codes135
+                            _codes135(desk)
+                        except Exception:   # noqa: BLE001 — jamais bloquant pour la file
+                            pass
                         try:   # 5.6.134 (lot AZ) : conduite des dossiers (événements reçus, étapes à préparer)
                             from .execution134 import tick as _conduite134
                             _conduite134(desk)

@@ -500,6 +500,8 @@ def etape_modele(desk, mid, messages, schema_sortie, maximum=3000, model=None):
         raise Stop('reponse_modele_invalide') from None
     if not isinstance(sortie, dict):
         raise Stop('reponse_modele_invalide')
+    from . import fiabilite135 as F135   # 5.6.135 (LOI-4) : proposition interne, une règle sans texte lu devient un point ouvert
+    F135.structure(desk, sortie, 'préparation du contentieux', matter=mid)
     return sortie
 
 

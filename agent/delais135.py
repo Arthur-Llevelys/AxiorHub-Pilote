@@ -1,0 +1,166 @@
+"""5.6.135 (CAL-2) — échéances : l'IA dit la règle qu'elle a lue, le programme compte.
+
+Une date limite n'est gardée que si elle se recalcule : un évènement daté du dossier, plus une durée écrite dans un texte lu ou dans une pièce. Plusieurs évènements
+peuvent faire partir le délai : chacun donne son échéance, « à confirmer » par l'avocat. Fonctions pures : ni horloge, ni base, ni réseau.
+Règles de computation : jour de l'évènement non compté, mois et années de quantième à quantième (art. 641 CPC) ; terme d'un samedi, d'un dimanche ou d'un jour férié
+reporté au premier jour ouvrable (art. 642 CPC) pour un délai de procédure seulement : la date reportée est donnée à part, jamais à la place de l'autre."""
+import datetime as dt
+import re
+
+from .calculs133 import NOMS, decaler, dire, en_date
+from .fiabilite135 import _plat, durees, normative
+
+_MOIS = '|'.join(_plat(n) for n in NOMS)
+_DATE = re.compile(r'\b(\d{4})-(\d{2})-(\d{2})(?!\d)|\b(\d{1,2})[/.](\d{1,2})[/.](\d{4})\b|\b(\d{1,2})(?:er)? (%s) (\d{4})\b' % _MOIS)
+# L'évènement qui fait partir un délai, reconnu dans la règle lue comme dans le dossier : (nom montré, mots)
+EVENEMENTS = (
+    ('la signification', r'signifi\w+'), ('la notification', r'notifi\w+'), ('la réception', r'recu\w*|reception|recoit|avis de reception'),
+    ('la livraison', r'livr\w+|delivrance'), ('le licenciement', r'licenci\w+|rupture du contrat'), ('l’accident ou le dommage', r'accident\w*|dommage\w*|sinistre\w*|consolid\w+'),
+    ('l’échéance de la somme due', r'exigib\w+|echeance|echue?s?|rembours\w+|payable\w*|impaye\w*'), ('la conclusion du contrat', r'conclu\w*|signe\w*|signature|acceptation'),
+    ('la découverte', r'decouver\w+|connaissance|connu\w*|connaitre'), ('le jugement ou la décision', r'jugement\w*|prononce\w*|decision\w*|arret|ordonnance'),
+    ('la réception des travaux', r'travaux'), ('la publication', r'publi\w+'), ('le décès', r'dece\w+|deces'))
+_LIMITE = re.compile(r"\b(?:date limite|dernier jour|expir\w*|prescri\w*|forclos\w*|forclusion|delai|deadline)\b")
+_DECOMPTE = re.compile(r"\b(?:a compter|a partir|depuis|suivant|courir|court|compte[rz]?|part|apres|from|ab dem)\b")
+
+
+def dates(texte):
+    """[(date, début, fin)] écrites dans un texte, dans l'ordre ; une date impossible (30 février) est ignorée."""
+    out = []
+    for m in _DATE.finditer(_plat(texte)):
+        try:
+            if m[1]:
+                d = dt.date(int(m[1]), int(m[2]), int(m[3]))
+            elif m[4]:
+                d = dt.date(int(m[6]), int(m[5]), int(m[4]))
+            else:
+                d = en_date('%s %s %s' % (m[7], m[8], m[9]))
+        except ValueError:
+            continue
+        if d:
+            out.append((d, m.start(), m.end()))
+    return out
+
+
+def _phrases(texte):
+    return [' '.join(x.split()) for x in re.split(r'(?<=[.;!?])\s+|\n+', str(texte or '')) if x.strip()]
+
+
+def faits_dates(textes):
+    """[(date, {évènements nommés autour}, phrase)] : ce que le dossier et la question datent."""
+    out, vus = [], set()
+    for t in textes:
+        for phrase in _phrases(t):
+            p, ds = _plat(phrase), dates(phrase)
+            noms = [set() for _ in ds]
+            for n, mots in EVENEMENTS:      # chaque évènement va à la date la plus proche ; il s'écrit d'ordinaire avant elle (« signifié le 5 novembre »)
+                for m in re.finditer(r'\b(?:%s)\b' % mots, p):
+                    ecart, i = min((a - m.end() if m.end() <= a else 3 * (m.start() - b) + 20, i) for i, (_, a, b) in enumerate(ds)) if ds else (999, 0)
+                    if ecart <= 230:
+                        noms[i].add(n)
+            for (d, _, _), siens in zip(ds, noms):
+                if (d, frozenset(siens)) not in vus:
+                    vus.add((d, frozenset(siens)))
+                    out.append((d, siens, phrase))
+    return out
+
+
+def termes(depart, ensemble):
+    """{date} : les termes possibles d'une durée {(n, unité)} partie de ``depart``."""
+    out = set()
+    for n, u in ensemble:
+        if n and n <= 1200:
+            out.add(decaler(depart, n, {'jour': 'jours', 'mois': 'mois'}.get(u, 'jours')) if u in ('jour', 'mois') else depart + dt.timedelta(hours=n))
+    return out
+
+
+def reporte(d):
+    """Le terme d'un délai de procédure qui tombe un samedi, un dimanche ou un jour férié (art. 642 CPC)."""
+    from .deadlines450 import holidays
+    while d.weekday() > 4 or d in holidays(d.year):
+        d += dt.timedelta(days=1)
+    return d
+
+
+def _date(jour):
+    return dt.date.fromisoformat(jour) if isinstance(jour, str) and jour else jour or None
+
+
+def fausses(texte, lus, faits, jour=None):
+    """[(phrase, date écrite, {dates justes})] : les dates limites qui ne se recalculent pas. ``lus`` : textes de loi lus ; ``faits`` : textes du dossier et question.
+    Une date déjà écrite dans le dossier est un fait, pas un calcul de l'IA."""
+    connues, jour = {d for d, _, _ in faits_dates(faits)}, _date(jour)
+    sures = durees(' '.join(lus)) | durees(' '.join(faits))
+    out = []
+    for phrase in _phrases(texte):
+        ds = dates(phrase)
+        if not ds or not _LIMITE.search(_plat(phrase)):
+            continue
+        la = durees(phrase) & sures or sures
+        departs = connues | ({jour} if jour else set())
+        possibles = {t for d in departs for t in termes(d, la)}
+        possibles |= {reporte(t) for t in possibles} | {t + dt.timedelta(days=n) for t in possibles for n in (-1, 1)}      # un bail de neuf ans du 1er avril finit le 31 mars
+        for d, _, _ in ds:
+            if d not in connues and d != jour and d not in possibles:
+                ici = {x for x, _, _ in ds if x in connues}
+                out.append((phrase, d, {t for x in ici for t in termes(x, durees(phrase) & sures)}))
+    return out
+
+
+def corriger(texte, lus, faits, jour=None):
+    """(texte, [(écrite, juste)], [(phrase, date)]) : la date fausse dont le départ et la durée sont dans la même phrase est refaite ; sinon elle reste à retirer."""
+    refaites, restent = [], []
+    for phrase, d, justes in fausses(texte, lus, faits, jour):
+        if len(justes) == 1:
+            juste = next(iter(justes))
+            neuf, n = re.subn(_ecritures(d), dire(juste), texte, flags=re.I)
+            if n:
+                texte = neuf
+                refaites.append((dire(d), dire(juste)))
+                continue
+        restent.append((phrase, d))
+    return texte, refaites, restent
+
+
+def terme_de_piece(phrase, faits):
+    """« Le bail expire le 31 mars 2027 » : simple addition d'une date et d'une durée écrites dans une même pièce. Ce n'est pas une règle."""
+    if not dates(phrase) or not re.search(r'\b(?:bail|contrat|avenant|convention|mandat|garantie|abonnement|offre|devis|promesse|pret|licence)\b', _plat(phrase)):
+        return False
+    return any(durees(f) and dates(f) and not fausses(phrase, [], [f]) for f in faits)
+
+
+def _ecritures(d):
+    mois = NOMS[d.month - 1].replace('é', '[ée]').replace('û', '[ûu]')
+    return r'\b(?:0?%d(?:er)?\s+%s\s+%d|0?%d[/.]0?%d[/.]%d|%s)\b' % (d.day, mois, d.year, d.day, d.month, d.year, d.isoformat())
+
+
+def candidates(texte, faits, reference='', limite=4):
+    """[ligne] : pour chaque délai énoncé dans une phrase gardée, l'échéance que donne chaque évènement daté du dossier qui peut le faire partir. Toujours « à confirmer »."""
+    evts, out = faits_dates(faits), []
+    for phrase in _phrases(texte):
+        p, ds = _plat(phrase), durees(phrase)
+        if not ds or not normative(phrase) or not (_DECOMPTE.search(p) or re.search(r'prescri|delai|forclu', p)):
+            continue
+        depart = _DECOMPTE.search(p)
+        apres = p[depart.end():] if depart else ''
+        noms = [n for _, n in sorted((m.start(), n) for n, mots in EVENEMENTS for m in [re.search(r'\b(?:%s)\b' % mots, apres)] if m)][:1]      # « à compter de LA SIGNIFICATION du jugement »
+        prescription = re.search(r'prescri', p)
+        for d, siens, _ in evts:
+            communs = [n for n in noms if n in siens] or (['l’échéance de la somme due'] if prescription and 'l’échéance de la somme due' in siens else [])
+            if not communs:
+                continue
+            for n, u in sorted(ds, key=str):
+                if u not in ('jour', 'mois') or not n:
+                    continue
+                t = next(iter(termes(d, {(n, u)})))
+                r = reporte(t)
+                ligne = 'Échéance possible, à confirmer : %s (%s après le %s, %s)%s.' % (
+                    dire(t), _dire_duree(n, u), dire(d), communs[0], '' if r == t or prescription else ' ; délai de procédure : reportée au %s' % dire(r))
+                if ligne not in out:
+                    out.append(ligne)
+    return out[:limite]
+
+
+def _dire_duree(n, u):
+    if u == 'mois' and n % 12 == 0:
+        return '%d an%s' % (n // 12, 's' * (n > 12))
+    return '%d %s' % (n, 'mois' if u == 'mois' else 'jour' + 's' * (n > 1))

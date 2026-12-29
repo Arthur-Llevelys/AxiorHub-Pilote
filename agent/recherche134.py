@@ -173,7 +173,7 @@ def lire_formulaire(brut, question, pieces):
         if not isinstance(t, dict):
             continue
         code, num = canonical_code(str(t.get('code') or '')), numero_article(re.sub(r'(?i)^art(?:icle|\.)?\s*', '', str(t.get('article') or '').strip()))
-        if code and re.fullmatch(r'(?:[LRDA]\*?)?\d{1,5}(?:-\d{1,4}){0,4}(?:BIS|TER|QUATER)?', num) and (code, num) not in [(x['code'], x['article']) for x in textes]:
+        if code and re.fullmatch(r'(?:[LRDA]\*?)?\d{1,5}(?:-\d{1,4}){0,4}(?:[A-Z]{1,2}|BIS|TER|QUATER|QUINQUIES|SEXIES)?(?:-\d{1,3})?', num) and (code, num) not in [(x['code'], x['article']) for x in textes]:
             textes.append({'code': code, 'article': num, 'date': t.get('date') if t.get('date') in ('contrat', 'faits', 'procedure') else 'contrat'})
     ecrits = _numeros(str(question or '') + '\n' + '\n'.join(str(p.get('texte') or '')[:60_000] for p in pieces or () if isinstance(p, dict)))
     demandees = [n for d in liste('decisions') if isinstance(d, str) for n in ecrits if porte_numero(n, d)]
@@ -407,12 +407,13 @@ class _Conduite:
         from .lecture134 import _clore, _version, jour_iso
         debut, fin = jour_iso(r.get('date_debut')), jour_iso(r.get('date_fin'))
         mention, sure = _version(debut, fin, jour)
-        return _clore({'sorte': 'article', 'titre': 'Article %s du %s' % (num, code), 'reference': 'article %s du %s' % (num, code), 'date': debut, 'version': mention, 'version_debut': debut,
-                       'version_fin': fin, 'version_sure': sure, 'identifiant': str(r.get('legiarti') or ''), 'url': str(r.get('source_url') or ''), 'texte': r['texte']}, False)
+        return {**_clore({'sorte': 'article', 'titre': 'Article %s du %s' % (num, code), 'reference': 'article %s du %s' % (num, code), 'date': debut, 'version': mention, 'version_debut': debut,
+                          'version_fin': fin, 'version_sure': sure, 'identifiant': str(r.get('legiarti') or ''), 'url': str(r.get('source_url') or ''), 'texte': r['texte']}, False),
+                '_texte135': (r.get('legitext'), r.get('num'))}
 
     def article(self, code, num, debut, fin, origine, anciens=True):
         reference = 'article %s du %s' % (num, code)
-        nom_local = 'Copie locale des codes'
+        nom_local = NOM_LOCAL
         lu = self._local(code, num, debut)
         if lu is not None and nom_local not in self.trace['bases']:
             self.trace['bases'].append(nom_local)
@@ -452,7 +453,40 @@ class _Conduite:
         elif not couvre:
             lu = {**lu, 'version': lu['version'] + ' (à vérifier : date imprécise dans les pièces)', 'version_sure': False}
             self.alerte('%s : %s' % (reference, MESSAGES['date_imprecise']))
-        self.garder(lu, connecteur, date_utile=debut, date_origine=origine)
+        self.garder(lu, connecteur, date_utile=debut, date_origine=origine, _texte135=lu.get('_texte135'))
+
+    # ------------------------------------------------------------------------------------ copie locale : par mots, et autour d'un article lu (5.6.135, LOI-3)
+    def lois(self, question, jour, maximum):
+        """Articles de la copie locale trouvés par leur sens courant. Aucun réseau : la question peut nommer l'affaire, elle ne sort pas du poste."""
+        from .droit135 import Sens, chercher
+        config = getattr(self.local, 'config', None)
+        if config is None:
+            return
+        self._noter_local()
+        for a in chercher(config, question, jour, maximum, sens=Sens(config)):
+            self._garder_local(a, jour, trouve=True)
+
+    def voisinage(self, jour, maximum):
+        """Ce qui déroge aux articles lus, puis ce à quoi ils renvoient : une règle sans son exception est une règle fausse."""
+        from .droit135 import autour
+        config, pris = getattr(self.local, 'config', None), 0
+        for s in [s for s in self.sources if s['sorte'] == 'article' and s.get('_texte135')] if config is not None else ():
+            for lien, a in autour(config, *s['_texte135'], jour, 4):
+                if lien != 'voisin' and pris < maximum and self._garder_local(a, jour, lien=lien):
+                    pris += 1
+
+    def _noter_local(self):
+        if NOM_LOCAL not in self.trace['bases']:
+            self.trace['bases'].append(NOM_LOCAL)
+
+    def _garder_local(self, a, jour, **plus):
+        if not 20 <= len(a['texte']) <= LOI_LONGUE:
+            return None
+        from .lecture134 import _clore, _version
+        mention, sure = _version(a['date_debut'], a['date_fin'], jour)
+        titre = '%s, article %s' % (a['code'], a['num']) if not a['code'].lower().startswith('code') else 'Article %s du %s' % (a['num'], a['code'])
+        return self.garder(_clore({'sorte': 'article', 'titre': titre, 'reference': titre, 'date': a['date_debut'], 'version': mention, 'version_debut': a['date_debut'], 'version_fin': a['date_fin'],
+                                   'version_sure': sure, 'identifiant': a['legiarti'], 'url': a['source_url'], 'texte': a['texte']}, False), NOM_LOCAL, date_utile=jour, _texte135=(a['legitext'], a['num']), **plus)
 
     # ------------------------------------------------------------------------------------ décisions
     def decision(self, numero):
@@ -519,6 +553,10 @@ def conduire(formulaire, dates, repli, lecteurs, filtre, budget, local=None, not
     try:
         for t in formulaire['textes']:
             c.article(t['code'], t['article'], *jour_pour(t, dates, repli))
+        jour = jour_pour({'code': '', 'article': '', 'date': 'contrat'}, dates, repli)[0]
+        for q in formulaire['questions'][:3]:
+            c.lois(q, jour, LOIS_PAR_QUESTION)
+        c.voisinage(jour, LOIS_AUTOUR)
         for n in formulaire['decisions']:
             c.decision(n)
         if formulaire['these_contraire'] and c.actifs('recherche'):       # avant les autres questions : elle ne doit pas manquer de budget
@@ -538,6 +576,7 @@ def conduire(formulaire, dates, repli, lecteurs, filtre, budget, local=None, not
             for t in textes:
                 c.article(t['code'], t['article'], *jour_pour(t, dates, repli))
             for q in questions:
+                c.lois(q, jour, LOIS_PAR_QUESTION)
                 c.question(q, LUES_PAR_QUESTION, administratif)
             if len(c.sources) == avant:
                 break
@@ -548,6 +587,7 @@ def conduire(formulaire, dates, repli, lecteurs, filtre, budget, local=None, not
                             'Aucune décision contraire trouvée dans les bases interrogées.' if contraire['cherchee'] else 'La thèse contraire n’a pas été cherchée.')
     for s in c.sources:
         s.pop('_cle')
+        s.pop('_texte135', None)
     return {'sources': c.sources, 'trace': {**c.trace, 'budget': budget.bilan()}}
 
 
@@ -561,6 +601,10 @@ def _tours(desk, modele):
 def _vide(motif):
     return {'sources': [], 'trace': {'permise': False, 'motif': motif, 'bases': [], 'requetes': [], 'lus': [], 'ecartees': [], 'non_trouvees': [], 'pannes': [], 'alertes': [],
                                      'contraire': {'cherchee': False, 'trouvee': False, 'message': 'La thèse contraire n’a pas été cherchée.'}}}
+
+
+NOM_LOCAL = 'Copie locale des codes'
+LOIS_PAR_QUESTION, LOIS_AUTOUR, LOI_LONGUE = 3, 3, 12_000      # articles trouvés par mots, articles liés, caractères au plus par article
 
 
 def _copie_locale(desk):
@@ -624,7 +668,7 @@ def preparer(desk, modele, question, pieces, matter=None, *, appel=None, budget=
             pass
     r = conduire(formulaire, dates, (jour.isoformat(), origine), lecteurs, filtre, budget, local, noter,
                  None if connu else lambda sources, trace: demander_suite(modele, question, formulaire, sources, trace), tours=1 if connu else _tours(desk, modele))
-    r['trace'].update({'permise': bool(lecteurs), 'motif': motif, 'droit': pays, 'dates': dates, 'date_du_dossier': {'date': jour.isoformat(), 'origine': origine}, 'formulaire': formulaire})
+    r['trace'].update({'permise': bool(lecteurs) or r['trace']['bases'] == [NOM_LOCAL], 'motif': motif, 'droit': pays, 'dates': dates, 'date_du_dossier': {'date': jour.isoformat(), 'origine': origine}, 'formulaire': formulaire})
     if formulaire.get('decisions_de_memoire'):
         r['trace']['alertes'].append('%d décision(s) donnée(s) de mémoire par l’IA : non cherchée(s).' % len(formulaire['decisions_de_memoire']))
     desk.audit('recherche134', {'dossier': matter_id, 'sources': len(r['sources']), 'en_entier': sum(1 for s in r['sources'] if s['lu_en_entier']), 'bases': len(r['trace']['bases']),

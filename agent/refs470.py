@@ -5,9 +5,11 @@ structurées (article de code, décision). Seuls ces champs structurés pourront
 ensuite être transmis à un service de sources ; jamais le texte.
 """
 import hashlib
+import json
 import re
 import unicodedata
 from datetime import date
+from pathlib import Path
 
 MONTHS = {'janvier': 1, 'fevrier': 2, 'mars': 3, 'avril': 4, 'mai': 5, 'juin': 6, 'juillet': 7,
           'aout': 8, 'septembre': 9, 'octobre': 10, 'novembre': 11, 'decembre': 12}
@@ -55,6 +57,13 @@ def _alias_table():
     for canonical, aliases in CODES.items():
         for alias in aliases:
             table[alias] = canonical
+    # 5.6.135 (P0-08) : tous les codes en vigueur du catalogue officiel, par leur nom entier ; les abréviations restent celles ci-dessus
+    try:
+        noms = json.loads((Path(__file__).resolve().parent / 'data' / 'codes135.json').read_text(encoding='utf-8'))['codes'].values()
+    except (OSError, ValueError, KeyError):
+        noms = ()
+    for nom in noms:
+        table.setdefault(re.sub(r'\s+', ' ', fold(nom).replace('\u2019', "'")).strip(), nom)
     return table
 
 
@@ -72,7 +81,7 @@ def _accent_re(alias):
 
 ALIAS_RE = '|'.join(_accent_re(a) for a in sorted(ALIASES, key=len, reverse=True))
 
-NUM = r'(?:[LRD]\.?\s?)?\d{1,4}(?:[-.]\d{1,4}){0,4}(?:\s?(?:bis|ter|quater|quinquies|sexies|septies))?'
+NUM = r'(?:[LRDA]\.?\s?)?\d{1,4}(?:[-.]\d{1,4}){0,4}(?:\s?(?:bis|ter|quater|quinquies|sexies|septies))?(?:\s?(?-i:[A-Z]{1,2})(?![\w’\'.]))?'      # « 293 B », « 1649 quater B »
 ARTICLE = re.compile(
     r'(?<![A-Za-z])(?:articles?|art\.)\s*(?P<list>' + NUM + r'(?:\s*(?:,|et|ainsi que|ou)\s*(?:(?:du|de)\s+)?' + NUM + r')*)'
     r'(?P<tail>(?:\s*,?\s*(?:alin[ée]as?|al\.)\s*\d+(?:er|e|ème)?)?)'
@@ -123,10 +132,10 @@ def canonical_code(text):
 def normalize_number(raw):
     """« L. 441-10 » -> « L441-10 » ; « 1240 » -> « 1240 »."""
     value = re.sub(r'\s+', '', str(raw)).replace('.', '')
-    m = re.match(r'(?i)^([LRD])?(\d{1,4}(?:-\d{1,4}){0,4}|\d{1,4}(?:\d)?)(bis|ter|quater|quinquies|sexies|septies)?$', value)
+    m = re.match(r'(?i)^([LRDA])?(\d{1,4}(?:-\d{1,4}){0,4}|\d{1,4}(?:\d)?)(bis|ter|quater|quinquies|sexies|septies)?([A-Z]{1,2})?$', value)
     if not m:
         return value
-    return (m[1] or '').upper() + m[2] + ('-' + m[3].lower() if m[3] else '')
+    return (m[1] or '').upper() + m[2] + ('-' + m[3].lower() if m[3] else '') + (m[4] or '').upper()
 
 
 def _split_numbers(listing):

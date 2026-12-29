@@ -226,7 +226,7 @@ def _verifier(blocs, prop, rejete):
     return {'action': action, 'block_id': bloc['block_id'], 'expected': bloc['text'], 'replacement': texte}
 
 
-def propositions_du_modele(instruction, blocs, model, rejete=lambda texte: False):
+def propositions_du_modele(instruction, blocs, model, rejete=lambda texte: False, refus=None):
     """Voie 3 : (résumé, [(opérations, raison)], nombre écarté). Lève l'erreur du modèle ; ValueError si la réponse reste illisible."""
     messages = [{'role': 'system', 'content': SYSTEME}, {'role': 'user', 'content': json.dumps(_contexte(blocs, instruction), ensure_ascii=False)}]
     data = None
@@ -239,17 +239,29 @@ def propositions_du_modele(instruction, blocs, model, rejete=lambda texte: False
             messages = messages + [{'role': 'assistant', 'content': str(raw)[:2000]}, {'role': 'user', 'content': 'Réponse illisible : renvoie uniquement l’objet JSON demandé.'}]
     if data is None:
         raise ValueError('sortie_invalide')
-    props, refusees = [], 0
+    props, refusees, sans_texte = [], 0, 0
     for prop in data['proposals'][:MAX_OPERATIONS]:
         op = _verifier(blocs, prop, rejete)
-        if op:
+        if op and refus and refus(op, blocs):   # 5.6.135 (LOI-4) : pas de règle nouvelle sans texte lu
+            sans_texte += 1
+        elif op:
             props.append(([op], str((prop or {}).get('reason') or '')[:300] or 'Proposition pour : %s' % instruction[:200]))
         else:
             refusees += 1
     resume = str(data.get('summary') or '')[:2000] or 'Propositions préparées.'
+    if sans_texte:
+        resume = 'Propositions préparées. %d proposition(s) écartée(s) : elles énonçaient une règle de droit sans texte de loi lu.' % sans_texte
     if refusees:
         resume += ' %d proposition(s) écartée(s) par les contrôles du logiciel (paragraphe introuvable ou extrait inexact).' % refusees
     return resume, props, refusees
+
+
+def refus135(desk, blocs, matter=''):
+    """5.6.135 (LOI-4) : refus d'une proposition qui ajoute une règle de droit que personne n'a lue ; ce que l'avocat a déjà écrit reste."""
+    from .fiabilite135 import est_contrat, proposition
+    contrat = est_contrat(' '.join(str(b.get('text') or '') for b in blocs[:3]))
+    texte = {b['block_id']: str(b.get('text') or '') for b in blocs}
+    return lambda op, _: bool(proposition(desk, texte.get(op.get('block_id'), ''), op.get('text') or op.get('replacement') or '', contrat, matter=matter))
 
 
 def echec_modele(ex):
@@ -281,7 +293,7 @@ def executer(desk, row, instruction, model=None):
             from .docrequest520 import _model
             doc = desk.db.execute('SELECT matter FROM office_documents5684 WHERE document_id=?', (row['document_id'],)).fetchone()
             model = _model(desk, doc['matter'] if doc else '')
-        resume, props, refusees = propositions_du_modele(instruction, blocs, model, rejete)
+        resume, props, refusees = propositions_du_modele(instruction, blocs, model, rejete, refus135(desk, blocs))
     except Exception as ex:  # noqa: BLE001 — modèle absent, délai, réponse illisible : état honnête, rien n'est proposé
         _finir(desk, row, 'failed', {'summary': echec_modele(ex), 'impacts': [], 'missing_fields': [], 'refused': 0, 'limites': []}, [], 'modele')
         bridge._next(desk, gen_id)

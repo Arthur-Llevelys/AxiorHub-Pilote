@@ -27,7 +27,7 @@ Python n'est pas nécessaire : il est inclus dans l'application.
 2. Vérifiez l'empreinte dans PowerShell ; elle doit être identique au contenu du fichier `.sha256` :
 
    ```powershell
-   Get-FileHash .\AxiorHub-Pilote-Setup-5.6.134.exe -Algorithm SHA256
+   Get-FileHash .\AxiorHub-Pilote-Setup-5.6.135.exe -Algorithm SHA256
    ```
 
 3. Double-cliquez sur l'installateur. L'application n'étant pas signée par un éditeur, Windows SmartScreen peut afficher
@@ -46,7 +46,7 @@ L'installation se fait pour l'utilisateur courant, sans droits d'administrateur 
 Installation sans fenêtre, par exemple pour un déploiement sur plusieurs postes :
 
 ```powershell
-.\AxiorHub-Pilote-Setup-5.6.134.exe --silencieux --demarrage
+.\AxiorHub-Pilote-Setup-5.6.135.exe --silencieux --demarrage
 ```
 
 Options : `--sans-bureau`, `--sans-raccourcis`, `--demarrage` (lancement à l'ouverture de session), `--lancer`
@@ -122,8 +122,8 @@ poste de travail embarquerait sinon des programmes sans rapport. Le plus sûr es
 (`axiorhub-pilote-windows-application`), puis d'y ajouter la lecture des scans et la dictée :
 
 ```powershell
-python scripts\build-windows.py dist\windows --depuis AxiorHub-Pilote-5.6.134-windows.zip
-python scripts\essai-installation-windows.py --setup dist\windows\AxiorHub-Pilote-Setup-5.6.134.exe --complet
+python scripts\build-windows.py dist\windows --depuis AxiorHub-Pilote-5.6.135-windows.zip
+python scripts\essai-installation-windows.py --setup dist\windows\AxiorHub-Pilote-Setup-5.6.135.exe --complet
 ```
 
 La seconde commande installe le résultat dans un dossier jetable, le démarre et vérifie chaque composant, sans toucher à une installation existante.

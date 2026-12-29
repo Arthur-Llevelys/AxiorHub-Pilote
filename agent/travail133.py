@@ -15,7 +15,7 @@ import hashlib
 import json
 import re
 
-from . import calculs133 as C, citations134 as Q, contradicteur134 as X, contre134 as K, controles134 as R, grille134 as G, verifs134 as V
+from . import calculs133 as C, citations134 as Q, comptes135 as D, contradicteur134 as X, contre134 as K, controles134 as R, grille134 as G, verifs134 as V
 
 MAX_EXIGENCES = 24
 MAX_REPRISES = 3
@@ -540,8 +540,8 @@ def _defauts(controle):
     return sum({'faux': 3, 'absent': 2, 'incomplet': 1, 'a_verifier': 1}.get(e, 0) for e, _ in controle.values())
 
 
-def verifier(texte, reference, calculs=()):
-    """Contrôle sans modèle : faits introuvables dans les pièces ou les calculs, égalités fausses."""
+def verifier(texte, reference, calculs=(), compte=None):
+    """Contrôle sans modèle : faits introuvables dans les pièces ou les calculs, égalités fausses, solde différent du compte des pièces."""
     calculs = [*calculs, *C.poses(texte)]
     inconnus = {n for n, _ in V.operandes_inconnus(calculs, reference)}      # une somme que l'IA a posée sans pièce ne se justifie pas elle-même
     chiffres = ' ; '.join('%s €' % n for c in calculs for n in re.findall(C._NOMBRE, c) if n not in inconnus)      # « 820 + 28 = 848 » justifie « 28 € »
@@ -550,7 +550,8 @@ def verifier(texte, reference, calculs=()):
     absents = faits_absents(texte, reference + '\n' + dates + '\n' + chiffres)
     connus = {e * 100 + c for e, c in _montants(reference + '\n' + chiffres)}
     prouves = {('montant', x) for x in V34.sommes_dites(texte, connus)} | {('date', x) for x in V34.lendemains(texte, reference)}      # calculés sous les yeux du lecteur, à partir des pièces
-    return [x for x in absents if tuple(x[:2]) not in prouves] + [('calcul', e, juste) for e, juste in C.egalites_fausses(texte)]
+    return [x for x in absents if tuple(x[:2]) not in prouves] + [('calcul', e, juste) for e, juste in C.egalites_fausses(texte)] + (
+        [('calcul', 'solde de %s €' % e, juste) for e, juste in D.ecarts(texte, compte)] if compte else [])
 
 
 def rediger(appeler, consigne, pieces, exigences=None, reprise=True, calculs=None, *, methode='etapes', genre=None, controler=None, controle_ia=True, reflechir=None, analyse_reflechie=False,
@@ -562,10 +563,10 @@ def rediger(appeler, consigne, pieces, exigences=None, reprise=True, calculs=Non
     ``grille`` : grille des preuves dressée et vérifiée avant la rédaction, puis rendue à part."""
     reference = consigne + '\n' + '\n'.join(p['titre'] + '\n' + p['texte'] for p in pieces)
     analyse, jet, ecartes, juge, avis = '', '', [], controler or appeler, regles(genre)
-    surs = []
+    surs, compte = [], D.compte(pieces)                     # 5.6.135 : chaque facture, avoir et règlement une seule fois
     if calculs is None:                                     # ce que l'IA oublie de demander ou croit perdu : calculé depuis les pièces et le texte de loi, et su dès l'analyse
         from .compagnons134 import dus
-        surs = dus(pieces, consigne)
+        surs = dus(pieces, consigne) + D.dire(compte)
     preuves = []
     if grille and controle_ia:
         internes = {p['id'] for p in R.pieces_internes(pieces)}
@@ -616,10 +617,10 @@ def rediger(appeler, consigne, pieces, exigences=None, reprise=True, calculs=Non
     if exigences:
         dits = {_simple(x['point']) for x in exigences}
         exigences += [{'point': x['point'], 'appui': x['appui'], 'sorte': 'condition'} for x in R.conditions(pieces) if _simple(x['phrase']) not in dits]
-    absents, constats = verifier(texte, reference, calculs), R.relire(texte, pieces, consigne)
+    absents, constats = verifier(texte, reference, calculs, compte), R.relire(texte, pieces, consigne)
     def relire(nouveau):
         nouveau, encore = V.refaire(nouveau, reference)
-        return {'texte': nouveau, 'a_verifier': verifier(nouveau, reference, calculs), 'constats': R.relire(nouveau, pieces, consigne), 'refaits': encore}
+        return {'texte': nouveau, 'a_verifier': verifier(nouveau, reference, calculs, compte), 'constats': R.relire(nouveau, pieces, consigne), 'refaits': encore}
 
     def controler_texte(etat):
         return lire_controle(juge(*invite_controle(consigne, pieces, exigences, etat['texte'], etat['a_verifier'], calculs), SCHEMA_CONTROLE), exigences, reference)

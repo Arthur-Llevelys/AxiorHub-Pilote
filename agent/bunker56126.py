@@ -184,7 +184,7 @@ def section_html(desk, prefix, role):
     statut = ('<p class="vf-head bad" role="status"><strong>Mode Bunker actif</strong> depuis le %s. %s</p>' % (e(etat['depuis'][:16].replace('T', ' ')), e(MESSAGE))
               if etat['actif'] else '<p class="vf-note">Mode Bunker inactif : les connexions suivent la politique des données du cabinet.</p>')
     copie = ('Copie locale des codes : %d article(s) en versions datées, %d code(s), importée le %s.' % (base['articles'], len(base['codes']), base['importe_le'][:10])
-             if base['articles'] else 'Aucune copie locale des codes : en mode Bunker, les références restent « à vérifier ».')
+             if base['articles'] else 'Aucune copie locale des codes : en mode Bunker, une règle de droit ne peut pas être lue, donc elle n’est pas écrite.')
     boutons = ''
     if role == 'administrateur':
         boutons = ('<button type="button" class="ax-btn %s m5-post" data-api="m5636/bunker/regler" data-corps="%s">%s</button>'

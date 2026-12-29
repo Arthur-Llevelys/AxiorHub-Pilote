@@ -901,7 +901,8 @@ def _texte_courriel(desk, plan, suivi, titres, dossier):
                          'properties': {'corps': {'type': 'string', 'maxLength': 6000}}})
         out = json.loads(raw) if isinstance(raw, str) else dict(raw)
         corps = _texte(out.get('corps'), 6000, True)
-        if len(corps) > 40:
+        from .fiabilite135 import ecrit
+        if len(corps) > 40 and ecrit(desk, corps, 'Rédige un courriel de transmission.', lire=False)['texte'] == corps:   # 5.6.135 (LOI-4) : sinon la trame
             return corps, 'ia'
     except (Stop, ValueError, TypeError, KeyError, OSError):
         pass

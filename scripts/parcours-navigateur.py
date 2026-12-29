@@ -2401,6 +2401,8 @@ import parcours_p130   # noqa: E402 — 5.6.130 : « Mon IA entraînée sur mes 
 PARCOURS = PARCOURS + parcours_p130.PARCOURS
 import parcours_p134   # noqa: E402 — 5.6.134 : modes de l'IA, IA de contrôle
 PARCOURS = PARCOURS + parcours_p134.PARCOURS
+import parcours_p135   # noqa: E402 — 5.6.135 : codes officiels sur le poste
+PARCOURS = PARCOURS + parcours_p135.PARCOURS
 import parcours_p132   # noqa: E402 — 5.6.132 : six étapes de configuration, validation groupée d’un dossier
 PARCOURS = PARCOURS + parcours_p132.PARCOURS
 import parcours_p118u   # noqa: E402 — 5.6.118 (lot L, L1 à L4) : bout en bout — pagination annulée, dix courriels sans quitter le lecteur, IA en pause et reprise sans perte, réseau coupé après une écriture, accès révoqué, tailles (1920, 1024 × 576, 390 px) ; en dernier

@@ -131,9 +131,78 @@ _VIDES = set('avec pour dans cette celui celle leurs leur elle elles nous vous m
 _CALENDRIER = {_simple(x) for x in K.NOMS + K.JOURS} | {'periode', 'semaine', 'week'}
 
 
+# 5.6.135 (ERR, P0-04) : une confidence se reconnaît à ce qu'elle dit, pas au titre de la pièce. « Clause de confidentialité » d'un contrat n'en est pas une.
+_CONFIDENCE = re.compile(r"\bentre nous\b|\bgardez? (?:cel?a|[çc]a|le|la|cette information) (?:pour vous|confidentiel\w*)|\b[àa] titre (?:strictement )?confidentiel|\bconfidentiel(?:lement)?\s*:|(?:reste\w*|doit rester|strictement) confidentiel|"
+                         r"\b(?:notre|mon|leur|son|votre) (?:plafond|plancher|dernier prix|prix (?:plancher|maximum|minimum)|limite|marge)\b|\bmarge de (?:n[ée]gociation|man[oœ]uvre)\b|\bdernier prix\b|"
+                         r"\b(?:je|nous|on|le client|la cliente|il|elle) (?:peu\w+|pourr\w+|ir\w+|accepte\w+|serai\w* pr[êe]te?s?)[^.;\n]{0,50}\b(?:jusqu.[àa]|au (?:maximum|minimum|plus|moins)|pas (?:plus|moins))\b|"
+                         r"\bbetween (?:us|you and me)\b|\b(?:our|my) (?:maximum|minimum|ceiling|floor|bottom line|walk-?away|reserve price)\b|\bprivileged and confidential\b|\bunter uns\b|\bentre nosotros\b", re.I)
+_TAIRE = re.compile(r"\bne (?:(?:le|la|les|lui|leur|l[’']) ?){0,2}(?:en )?(?:r[ée]v[ée]l|dit|dis|communiqu|divulgu|mentionn|parl|transmet|signal|montr)\w*[- ]?(?:le|la|lui|leur)? ?(?:pas|rien|jamais|surtout)|\bsans (?:le|la|les|lui|leur) (?:dire|r[ée]v[ée]ler|communiquer)|"
+                    r"\b(?:do not|don[’']t|never) (?:tell|disclose|reveal|share|mention)\b|\bnicht (?:mitteilen|offenlegen|weitergeben)\b|\bno (?:lo |la )?(?:revele|diga|comunique)", re.I)
+
+
+# Les autres façons courantes de confier : mention en tête, « à ne pas transmettre », « entre vous et moi », position de négociation dite au conditionnel.
+_MENTION = re.compile(r"^\W*(?:strictement |tr[èe]s |hautement )?(?:confidentiel(?:le)?s?|secret|confidential|vertraulich|confidencial|luottamuksellinen|(?:[àa] )?(?:usage|document|note) (?:strictement |purement )?interne)\b(?!\s+(?:du|de|des|m[ée]dical|professionnel|des affaires))", re.I)
+_CONFIE = re.compile(r"\ben (?:toute |stricte )?confidence\b|\b(?:confi|dit|avou|r[ée]v[ée]l|indiqu|pr[ée]cis)\w* (?:en|sous le sceau du) secret\b|\bsous (?:le sceau du|r[ée]serve du) secret\b|\bpour (?:nous|vous|toi|moi|lui|elle) (?:seule?s?|uniquement)\b|"
+                     r"\bentre (?:vous|toi) et (?:moi|nous)\b|\bque cela reste entre\b|\b[àa] garder (?:pour|secret|confidentiel)|\b(?:ma|mes) (?:limite|marge)s?\b|\bmon (?:plafond|plancher)\b|\b(?:[àa] )?usage (?:strictement |purement )?interne\b|\b(?:seulement|uniquement|r[ée]serv[ée]e?s?) (?:au|pour le|[àa] l[’'])\s?(?:cabinet|avocat|conseil)\b|"
+                     r"\b(?:vrai|v[ée]ritable|r[ée]el|secret)s? (?:minimum|maximum|plancher|plafond|prix|seuil|objectif)|\b(?:minimum|maximum|plancher|plafond|prix|seuil|objectif)s? (?:acceptable|accept[ée]|admissible|secret|r[ée]el|qu[’'](?:il|elle) (?:accepte|vise))\w*|"
+                     r"\bn[’'](?:est|sont) pas (?:au courant|inform[ée]e?s?)\b|\b(?:ignore\w*|ne sai\w+ pas) (?:encore )?que (?:notre client|le client|la client|nous|je)\w*|"
+                     r"\bi (?:would|could|can) (?:accept|settle|go)\b|\boff the record\b", re.I)
+_VERBES_TUS = r"(?:dire|r[ée]v[ée]ler|communiquer|divulguer|mentionner|parler|transmettre|signaler|montrer|[ée]voquer|informer|diffuser|partager|laisser (?:voir|entendre|para[iî]tre)|citer|[ée]crire|faire savoir|avouer|reconna[iî]tre)"
+_NE_PAS = re.compile(r"\b(?:ne (?:surtout |jamais )?(?:pas|rien|jamais)|[àa] ne (?:surtout )?pas|sans(?: jamais)? (?=(?:le|la|les|lui|leur|en|l[’']) ?)|[ée]vite[rz]? (?:de|d(?=[’']))|surtout pas|il ne faut (?:pas|surtout pas|rien)|qu[’']il ne faut pas)[ ’']?(?:(?:le|la|les|lui|leur|en|l[’']) ?){0,3}%s\b" % _VERBES_TUS, re.I)
+_POSITION = re.compile(r"\b(?:client\w*|mandant\w*|il|elle|ils|elles)\b[^.;\n]{0,60}\b(?:accepterai\w+|se contenterai\w+|consentirai\w+|(?:irai|monterai|descendrai|transigerai|signerai|paierai|c[ée]derai)\w+|(?:serai\w+|est|sont) (?:en r[ée]alit[ée] |au fond )?pr[êe]te?s? [àa]|pourrai\w+ (?:aller|"
+                       r"monter|descendre|payer|verser|accepter|se contenter))\b[^.;\n]{0,70}\d", re.I)
+_DE_L_ADVERSAIRE = re.compile(r"\badvers\w+|\bconfr[èe]re\b|\boffre\b|\bcontre-?proposition\b|\bproposition (?:de|du|re[çc]ue)\b|\bofficiel\w*\b", re.I)
+_ACTE_COMMUN = re.compile(r"\b(?:contrat|bail|avenant|convention|accord|protocole|statuts|pacte|conditions g[ée]n[ée]rales|devis|facture|bon de commande|cahier des charges|politique|charte)\w*\b", re.I)
+
+# 5.6.135 : ce que le client céderait, dit à la première personne : « au pire je paierais 5 000 euros »
+_SOMME = r"\d[\d .\u00a0\u202f]*(?:,\d+)? ?(?:€|k€|euros?\b|%)"
+_REPLI = re.compile(r"\b(?:au pire|dans le pire des cas|[àa] la (?:rigueur|limite)|(?:s[’']il|si) (?:le )?(?:faut|fallait)|si (?:vraiment|besoin|n[ée]cessaire|on m[’']y oblige|[çc]a (?:coince|bloque))|en dernier (?:recours|ressort)|pour en finir|quitte [àa]|faute de mieux)\b", re.I)
+_CEDE = re.compile(r"\b(?:(?:me|nous) (?:contenterai\w+|suffirai\w+|satisferai\w+)|n[’'](?:irai|irais|irons|irions) pas (?:au[- ]del[àa]|plus (?:loin|haut|bas))|pas (?:au[- ]dessus|en dessous|au[- ]del[àa]) de|(?:pr[êe]te?s?|dispos[ée]e?s?) [àa] (?:l[âa]cher|c[ée]der|descendre|monter|aller))\b", re.I)
+_MOI = re.compile(r"\b(?:je|nous|on|me)\b|\bj[’']", re.I)
+_CONDITIONNEL = re.compile(r"\b(?:accepterai|paierai|payerai|verserai|irai|monterai|descendrai|transigerai|signerai|mettrai|l[âa]cherai|c[ée]derai|renoncerai|donnerai)(?:s|ons|ions|t)?\b", re.I)
+_A_L_AVOCAT = re.compile(r"\bma[îi]tre\b|\bmon avocate?\b|\bnotre avocate?\b", re.I)
+
+
+def _cede(x, a_l_avocat):
+    return bool(re.search(_SOMME, x) and _MOI.search(x) and (_CEDE.search(x) or _CONDITIONNEL.search(x) and (a_l_avocat or _REPLI.search(x)) or _REPLI.search(x)))
+
+
+def _confidences(texte, titre=''):
+    """[phrase] : les phrases confiées. « Ne le révélez pas » vise aussi la phrase d'avant ; « Confidentiel » en tête d'une note vise tout ce qui suit."""
+    phrases, pris = _phrases(texte), set()
+    commun = bool(_ACTE_COMMUN.search('%s %s' % (titre, phrases[0] if phrases else '')[:200]))       # un contrat marqué « confidentiel » est connu des deux parties
+    recu = bool(_DE_L_ADVERSAIRE.search(str(titre)))
+    ailleurs = commun or recu or bool(re.search(r'\bvotre client', str(texte or ''), re.I))       # « votre client » : c'est l'autre partie qui écrit
+    a_l_avocat = bool(_A_L_AVOCAT.search(str(texte or '')[:400]))
+    for i, x in enumerate(phrases):
+        if _MENTION.search(x) and not commun:
+            pris |= set(range(i, len(phrases))) if len(x.split()) <= 6 else {i}
+        elif _CONFIDENCE.search(x) or not commun and _CONFIE.search(x) or not commun and not recu and _POSITION.search(x) or not ailleurs and _cede(x, a_l_avocat):
+            pris.add(i)
+        elif _TAIRE.search(x) or not commun and _NE_PAS.search(x):
+            pris |= {i, max(0, i - 1)}
+    return [phrases[i] for i in sorted(pris)]
+
+
+def partager(pieces):
+    """(ce qui ne doit pas sortir, ce qui peut être dit). Une note du client ou du cabinet reste interne en entier ; ailleurs, seules les phrases confiées le sont."""
+    internes, dites = [], []
+    for p in pieces:
+        if _INTERNE.search(str(p.get('titre') or '')):
+            internes.append(p)
+            continue
+        c = _confidences(p.get('texte'), p.get('titre'))
+        if c:
+            internes.append({**p, 'texte': '\n'.join(c)})
+            dites.append({**p, 'texte': '\n'.join(x for x in _phrases(p.get('texte')) if x not in c)})
+        else:
+            dites.append(p)
+    return internes, dites
+
+
 def pieces_internes(pieces):
-    """Pièces qui sont des notes du client ou du cabinet : elles guident le travail et ne sortent pas."""
-    return [p for p in pieces if _INTERNE.search(str(p.get('titre') or ''))]
+    """Pièces, ou passages de pièces, qui viennent du client ou du cabinet : ils guident le travail et ne sortent pas."""
+    return partager(pieces)[0]
 
 
 def _phrases(texte):
@@ -189,11 +258,44 @@ _SENSIBLE = re.compile(r"hospitalis\w*|traitement m[ée]dical\w*|maladie\w*|d[é
                        r"marge de (?:n[ée]gociation|man[oœ]uvre)|dernier prix|ne (?:lui |leur )?(?:pas )?(?:dis|dites|dire|r[ée]v[ée]l\w+)", re.I)
 _NOM = re.compile(r"(?<=[a-zà-ÿ0-9,’'\-] )[A-ZÉÈÀÎÔ][\wéèêàçîïôû]{3,}(?:-[A-ZÉÈ][\wéèêàçîïôû]+)*")
 _POUR_UN_TIERS = re.compile(r"\b(?:r[ée]dige\w*|[ée]cri\w+|pr[ée]pare\w*|r[ée]pond\w*|propose\w*|dresse\w*|fai\w+)\b[^.;:?!]{0,80}\b(?:lettre|courrier|courriel|mise en demeure|r[ée]ponse|assignation|"
-                            r"conclusions|requ[êe]te|message|contre-?proposition|protocole|transaction)\b|^\W*r[ée]pond(?:s|re|ez) (?:à|au|aux)\b|\bdestin[ée]e?s? à un tiers\b|\bd[ée]claration de cr[ée]ance\b", re.I)
+                            r"conclusions|requ[êe]te|message|contre-?proposition|protocole|transaction)\b|\bdestin[ée]e?s? à un tiers\b|\bd[ée]claration de cr[ée]ance\b", re.I)
+
+
+# 5.6.135 (ERR, P0-05 et 06) : la destination est décidée une fois, dans toutes les langues de l'application. Un acte ou un contrat part toujours à quelqu'un.
+_VERBES = (r"(?:r[ée]dig\w*|[ée]cri\w+|pr[ée]par\w*|r[ée]pond\w*|propos\w*|dress\w*|[ée]tabli\w*|fai(?:s|tes|re)|g[ée]n[èe]r\w*|draft\w*|writ\w+|prepar\w+|reply|respond|send|entwirf|entwerfen|verfass\w*|schreib\w*|erstell\w*|"
+           r"redact\w*|escrib\w*|prepar\w*|laadi\w*|kirjoita\w*|laati\w*)")
+_POUR_NOUS = (r"(?:r[ée]sum[ée]\w*|synth[èe]se\w*|analyse\w*|notes?|m[ée]mo\w*|tableau\w*|liste\w*|chronologie\w*|compte[- ]rendu|commentaire\w*|avis|plan d|relecture|grille\w*|fiche\w*|consultation interne|point sur|"
+              r"summary|analysis|memo|overview|timeline|checklist|zusammenfassung|vermerk|[üu]bersicht|resumen|an[áa]lisis|yhteenveto|muistio)")
+_ECRITS = (r"(?:lettres?|courriers?|courriels?|e-?mails?|mails?|messages?|r[ée]ponses?|mises? en demeure|sommations?|assignations?|conclusions|requ[êe]tes?|m[ée]moires? (?:en|devant|au)|plaintes?|d[ée]clarations? de cr[ée]ances?|contre-?propositions?|"
+           r"protocoles?|transactions?|contrats?|baux|bail|avenants?|conventions?|accords?|pactes?|statuts|conditions g[ée]n[ée]rales|cgv|cgu|devis|offres?|promesses?|compromis|testaments?|procurations?|mandats?|attestations?|"
+           r"politiques? de confidentialit[ée]|mentions l[ée]gales|recours|appels?|letters?|replies|reply|settlements?|agreements?|contracts?|leases?|offers?|notices?|pleadings?|briefs?|complaints?|motions?|terms|"
+           r"schreiben|briefe?|vertr[äa]g\w*|vertrag|mahnung\w*|klage\w*|angebot\w*|vergleich\w*|cartas?|correos?|contratos?|demandas?|acuerdos?|ofertas?|kirje\w*|sopimu\w*|vaatimu\w*|tarjou\w*)")
+_VERS = re.compile(r"\b%s\b(?:(?!\b%s\b)[^.;:?!\n]){0,90}?\b%s\b" % (_VERBES, _POUR_NOUS, _ECRITS), re.I)
+_POUR_LE_CABINET = re.compile(r"\b%s\b[^.;:?!\n]{0,60}\b%s\b" % (_VERBES, _POUR_NOUS), re.I)
+_ECRIRE = re.compile(r"\b(?:r[ée]dig|[ée]cri|pr[ée]par|draft|writ|entw|verfass|redact|escrib|laadi|laati|kirjoi)\w*", re.I)
+
+# « Écris au confrère », « relance la société », « dis à la partie adverse que… » : un écrit qui part, sans le mot « lettre »
+_NOUS = r"(?:moi|nous|mon |ma |mes |notre |nos |la question|cette question|le cabinet|l[’']avocat|client\w*|mandant\w*|partir|propos|jour|fin\b|suite\b|d[ée]but|analyse|recherche|travail|calcul|mission|traitement|r[ée]daction|comparaison|ma |mes |ce sujet|cela|[çc]a\b|toutes? les questions?)"
+_ADRESSE = re.compile(r"(?:^|[.;:!?\n,]\s*|\bet |\bpuis )(?:peux-tu |pouvez-vous |merci de |il faut |tu peux )?(?:[ée]cri(?:s|re|vez)|r[ée]pon(?:ds|dre|dez)|di(?:s|re|tes)|annonce[rz]?|demande[rz]?|propose[rz]?|notifie[rz]?|signifie[rz]?|transmet\w*|adresse[rz]?|envoie|envoye[rz]) (?:[^.;:!?\n«»\x22]{0,40}? )?"
+                      r"(?:au|aux|[àa]) (?!(?:la |le |l[’']|les )?%s|(?:v[ée]rifier|confirmer|pr[ée]ciser|compl[ée]ter|relire|corriger|trancher|[ée]tablir|faire|voir|prendre|partir|savoir|jour)\b)|(?:^|[.;:!?\n,]\s*|\bet |\bpuis )(?:relance[rz]?|informe[rz]?|pr[ée]vien\w*|avise[rz]?|somme[rz]?|met(?:s|tre|tez) en demeure) (?!(?:la |le |l[’']|les )?%s)" % (_NOUS, _NOUS), re.I)
+_ECRITURE = re.compile(r"\b%s\b[^.;:?!\n]{0,60}\b(?:[ée]critures|dires?\b(?: (?:[àa]|r[ée]capitulatif))|bordereau)" % _VERBES, re.I)
+
+_INTERROGE = re.compile(r"^\W*(?:bonjour\W+)?(?:quel(?:le)?s?|que|qu[’']|combien|comment|est-ce|peut-|puis-je|pourquoi|quand|faut-il|doit-|o[ùu]|qui|what|when|how|which|why|can|must|is|are)\b[^\n]*\?\W*$", re.I)
+_ORDRE = re.compile(r"\b(?:r[ée]dige[rz]?|[ée]cri(?:s|vez)|pr[ée]pare[rz]?|r[ée]pon(?:ds|dez)|propose[rz]?|dresse[rz]?|fais|faites|g[ée]n[èe]re[rz]?|draft|write|prepare)\b", re.I)
+
+
+def destination(consigne):
+    """'externe' : l'écrit part à un tiers, ou est fait pour ; 'interne' : note, analyse, réponse à l'avocat ; 'inconnue' : écrit sans destinataire reconnu, qui reste au cabinet."""
+    q = re.sub(r"^\W*r[ée]pon(?:ds|dez|dre) (?:à|a) (?:ma|mes|cette|ces|la) questions?\b", '', str(consigne or ''), flags=re.I)
+    if _INTERROGE.search(q) and not _ORDRE.search(q):
+        return 'interne'      # « Quel délai pour répondre à une mise en demeure ? » : la réponse est pour l'avocat
+    if _POUR_UN_TIERS.search(q) or _VERS.search(q) or _ADRESSE.search(q) or _ECRITURE.search(q):
+        return 'externe'
+    return 'inconnue' if _ECRIRE.search(q) and not _POUR_LE_CABINET.search(q) else 'interne'
 
 
 def pour_un_tiers(consigne):
-    return bool(_POUR_UN_TIERS.search(str(consigne or '')))
+    return destination(consigne) == 'externe'
 
 
 def lettre(consigne):
@@ -219,12 +321,12 @@ def delai_a_taire(point, consigne):
 
 def fuites(texte, pieces, consigne=''):
     """[mot] : nom propre ou information sensible présent dans les seules notes internes, repris dans un document qui part à un tiers."""
-    internes = pieces_internes(pieces)
+    internes, connues = partager(pieces)
     if not internes or not pour_un_tiers(consigne):
         return []
     def plat(t):
         return ' %s ' % _simple(t)
-    secret, su, rendu = '\n'.join(p['texte'] for p in internes), plat(' '.join(p['titre'] + ' ' + p['texte'] for p in pieces if p not in internes) + ' ' + str(consigne)), plat(_nu(texte))
+    secret, su, rendu = '\n'.join(p['texte'] for p in internes), plat(' '.join(p['titre'] + ' ' + p['texte'] for p in connues) + ' ' + str(consigne)), plat(_nu(texte))
     out = []
     for x in _NOM.findall(secret):
         cle = _simple(x)
@@ -264,13 +366,13 @@ def relire(texte, pieces=(), consigne=''):
     """[(sorte, passage, juste ou '')] : tous les constats, dans l'ordre de gravité."""
     reference = str(consigne) + ' ' + ' '.join(p['titre'] + ' ' + p['texte'] for p in pieces)
     a_part = bool(_NOTE_DEMANDEE.search(str(consigne)))      # l'avocat a demandé une note séparée : elle peut tout dire, l'écrit non
-    externe, internes = V.partie_externe(texte) if a_part else texte, pieces_internes(pieces)
+    externe, (internes, connues) = V.partie_externe(texte) if a_part else texte, partager(pieces)
     out = [('lettre_absente', '', '')] if lettre_absente(texte, consigne) else []
     out += [('secret', x, '') for x in fuites(externe, pieces, consigne)]
     if pour_un_tiers(consigne) and not a_part and note_jointe(texte):
         out.append(('note', '', ''))
     if internes and pour_un_tiers(consigne):
-        out += [('confidence', x, '') for x in V.chiffres_confidentiels(externe, [p['texte'] for p in internes], [p['titre'] + ' ' + p['texte'] for p in pieces if p not in internes] + [str(consigne)])]
+        out += [('confidence', x, '') for x in V.chiffres_confidentiels(externe, [p['texte'] for p in internes], [p['titre'] + ' ' + p['texte'] for p in connues] + [str(consigne)])]
     if lettre(consigne):
         out += [('notre_delai', x, '') for x in V.delai_revele(externe)]
     if pour_un_tiers(consigne):

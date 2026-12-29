@@ -333,7 +333,7 @@ class Droit(unittest.TestCase):
         r['sans_texte'] = True
         self.assertEqual((statut(r)['code'], statut(r)['motifs']), ('incomplet', ['sans_texte']))
         self.assertIn('aucun texte de loi lu', A.phrase_statut(statut(r)))
-        self.assertFalse(A.sans_texte(r, [{'id': 'D1'}], question))
+        self.assertFalse(A.sans_texte(r, [{'id': 'D1', 'sur': True, 'texte': 'Texte lu en entier.'}], question))      # 5.6.135 : un texte sans preuve de lecture ne compte plus
         self.assertFalse(A.sans_texte({'citations': [{'etat': 'verifiee'}]}, [], question))
         self.assertTrue(A.sans_texte({'citations': [{'etat': 'non_lue'}, {'etat': 'verifiee', 'piece': 'P1'}]}, [], question))
         self.assertFalse(A.sans_texte({}, [], 'Fais la chronologie des pièces du dossier.'))

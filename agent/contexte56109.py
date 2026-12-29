@@ -653,8 +653,10 @@ def interroger(desk, acteur, ids, question, cle='', limite=8):
             data = brut if isinstance(brut, dict) else json.loads(brut)
         except (TypeError, ValueError):
             raise Stop('json_ia_invalide') from None
-        out = {**base, 'etat': 'reponse', 'reponse': str(data.get('reponse') or '')[:20000],
-               'manquant': [str(x)[:500] for x in (data.get('manquant') or [])][:20],
+        from . import fiabilite135 as F135   # 5.6.135 (LOI-4)
+        relue135, ouverts135 = F135.presenter(F135.ecrit(desk, str(data.get('reponse') or '')[:20000], question, [{'titre': x['document'], 'texte': x['texte']} for x in extraits], externe=False))
+        out = {**base, 'etat': 'reponse', 'reponse': relue135,
+               'manquant': (ouverts135 + [str(x)[:500] for x in (data.get('manquant') or [])])[:20],
                'citations': controler_citations(desk, acteur, ids, paquet, data.get('citations') or [])}
         out['a_actualiser'] = any(c['motif'] == 'source_modifiee' for c in out['citations'])
     _noter(desk, acteur, 'interroger', cle, empreinte, out)

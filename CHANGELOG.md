@@ -3,6 +3,13 @@
 AxiorHub — créé par Timo RAINIO. Les notes détaillées des versions antérieures à la publication ouverte ne sont pas
 reprises ici ; seules les grandes étapes le sont.
 
+## 5.6.135 — Aucune règle de droit sans texte lu, confidences retirées des écrits
+
+- Codes, lois et décrets de la DILA sur le poste (agent/legi56126, droit135, ecran_codes135) : installation sur clic, mise à jour chaque semaine, recherche par les mots, par le sens et par un index d'articles.
+- Verrou de droit (agent/fiabilite135) : sans texte lu, ni règle ni date limite ; référence non lue ou contraire retirée ; délai rattaché à un autre événement signalé.
+- Écrits à un tiers : confidences retirées d'office et montrées à l'avocat ; instructions du client et rôles des parties contrôlés (agent/mandat135) ; document Word seulement pour le texte contrôlé.
+- Comptes et échéances refaits par le programme (agent/comptes135, delais135). Gemma pour le simple, Muse pour le droit et les actes (agent/ia_travaux134).
+
 ## 5.6.134 — Droit lu à la source, conduite d'un dossier de A à Z, sept cartes
 
 - Travail complet (agent/intelligence134, controles134, modeles134, travail133) : quatre modes, points attendus contrôlés avec leur preuve, réserves et secrets, calculs refaits par

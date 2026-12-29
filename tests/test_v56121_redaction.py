@@ -121,7 +121,7 @@ class Flux(Base):
         self.rien_enregistre_ni_envoye()
 
     def test_arret_au_milieu_coupe_la_generation(self):
-        self.faux.texte = ' '.join('mot%d' % i for i in range(200))
+        self.faux.texte = ' '.join('Phrase %d.' % i for i in range(100))
         self.faux.delai = 0.03
         v = self.demarrer()
         s = RD.session(v['id'], 'cabinet')
@@ -138,7 +138,7 @@ class Flux(Base):
         self.rien_enregistre_ni_envoye()
 
     def test_page_fermee_coupe_le_flux(self):
-        self.faux.texte = ' '.join('mot%d' % i for i in range(300))
+        self.faux.texte = ' '.join('Phrase %d.' % i for i in range(150))
         self.faux.delai = 0.03
         with patch.object(RD, 'ABANDON', 0.4):
             v = self.demarrer()
@@ -148,7 +148,7 @@ class Flux(Base):
         self.assertTrue(self.attendre(lambda: self.faux.coupures, 3.0))
 
     def test_recommencer_remplace_la_redaction_precedente(self):
-        self.faux.texte = ' '.join('mot%d' % i for i in range(200))
+        self.faux.texte = ' '.join('Phrase %d.' % i for i in range(100))
         self.faux.delai = 0.03
         a = self.demarrer()
         sa = RD.session(a['id'], 'cabinet')
@@ -206,7 +206,7 @@ class Occupe(Base):
         self.assertEqual((fin['etat'], fin['code']), ('occupe', 'modele_lent'))
 
     def test_une_seule_redaction_locale_a_la_fois(self):
-        self.faux.texte = ' '.join('mot%d' % i for i in range(200))
+        self.faux.texte = ' '.join('Phrase %d.' % i for i in range(100))
         self.faux.delai = 0.05
         self.demarrer()
         with self.assertRaises(Stop) as ctx:

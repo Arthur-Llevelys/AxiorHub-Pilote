@@ -536,6 +536,8 @@ def accounts_analysis(desk, c, raw, name, model=None, exercice=''):
                                       'contient ce montant. Rédige ensuite des paragraphes sobres et factuels sur l’activité, les événements et les '
                                       'perspectives. N’invente rien : écris [À COMPLÉTER] si les comptes ne le disent pas. JSON conforme au schéma.'},
         {'role': 'user', 'content': text[:60000]}], temperature=0, max_tokens=4000, json_schema=ACCOUNTS_SCHEMA))
+    from . import fiabilite135 as F135   # 5.6.135 (LOI-4)
+    F135.structure(desk, out, 'Rédige un rapport de gestion.', [{'title': 'Comptes annuels', 'excerpt': text}], matter=c['matter'], externe=True, champs=('activite', 'evenements', 'perspectives'))
     lines, controls, unverified = [], [], 0
     from .comptes5639 import analyse
     analysis = analyse(text)   # 5.6.40 (audit 5.6.39, P01) : une seule analyse des comptes pour tous les chiffres

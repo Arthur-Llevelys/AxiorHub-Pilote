@@ -351,6 +351,9 @@ def answer_question(desk, args):
         from .ecriture134 import suivre as _suivre134   # 5.6.134 (J134-25) : texte affiché pendant que l'IA l'écrit, effacé à la fin
         _ecriture134 = _suivre134(desk.c['state_dir'], message_id)
         _ecriture134.__enter__()
+        if quick is None and not rapide5680.is_voice(purpose):   # 5.6.135 (IA-1) : une question de droit va à l'IA du droit ; à voix haute, l'IA de la discussion garde la parole, sous le même verrou
+            from .ia_travaux134 import pour as _pour135
+            route = _pour135(desk, row['content'], purpose, route)
         try:
             result = quick or chat(desk, {'matter': matter, 'key': key, 'question': row['content'], 'societe5688': controle,
                                  'attachment_id':args.get('attachment_id',''),

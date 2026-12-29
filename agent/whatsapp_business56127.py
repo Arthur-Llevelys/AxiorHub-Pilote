@@ -386,7 +386,11 @@ def proposer(desk, acteur, contact, modele=None):
         modele = Model(routed_config(desk.c, 'assistant'))
     texte = modele.complete([{'role': 'system', 'content': consigne},
                              {'role': 'user', 'content': json.dumps({'echanges': echanges}, ensure_ascii=False)}], temperature=0.2, max_tokens=500)
-    return {'ok': True, 'texte': str(texte or '').strip()[:4096], 'message': 'Proposition de l’IA : relisez-la avant l’aperçu ; rien n’est parti.'}
+    from . import fiabilite135 as F135   # 5.6.135 (LOI-4)
+    relu = F135.ecrit(desk, str(texte or '').strip(), 'Rédige un message.', [{'titre': '', 'texte': json.dumps(echanges, ensure_ascii=False)}])
+    if relu['vide'] or not relu['texte']:
+        raise Stop('source_juridique_non_verifiee')
+    return {'ok': True, 'texte': relu['texte'][:4096], 'a_savoir': relu['lignes'], 'message': 'Proposition de l’IA : relisez-la avant l’aperçu ; rien n’est parti.'}
 
 
 def _contenu(data):

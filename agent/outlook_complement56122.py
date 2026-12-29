@@ -204,11 +204,13 @@ def repondre(desk, data, acteur, model=None):
     if model is None:
         from .docrequest520 import _model
         model = _model(desk, dossier)
+    from . import fiabilite135 as F135
+    lois135 = F135.lois_du_dossier(desk, consigne + ' ' + texte[:4000], dossier)
     brut = model.complete([
-        {'role': 'system', 'content': 'Tu prépares, pour un avocat français, le brouillon de réponse à un courriel reçu. Tu suis la consigne de '
+        {'role': 'system', 'content': F135.CONSIGNE_ECRIT + ' Tu prépares, pour un avocat français, le brouillon de réponse à un courriel reçu. Tu suis la consigne de '
                                       'l’avocat ; tu n’inventes aucun fait, aucune date, aucun montant ni aucun engagement ; ce qui manque est '
                                       'écrit entre crochets [à compléter]. Pas de signature (Outlook l’ajoute). JSON {"texte", "points_a_verifier"}.'},
-        {'role': 'user', 'content': json.dumps({'consigne': consigne, 'objet': _texte(data, 'objet', 500), 'message': texte}, ensure_ascii=False)}],
+        {'role': 'user', 'content': json.dumps({'consigne': consigne, 'objet': _texte(data, 'objet', 500), 'message': texte, 'textes_de_loi': F135.pour_ia(lois135)}, ensure_ascii=False)}],
         temperature=0.2, max_tokens=3000,
         json_schema={'type': 'object', 'additionalProperties': False, 'required': ['texte', 'points_a_verifier'],
                      'properties': {'texte': {'type': 'string', 'maxLength': 12000},
@@ -217,7 +219,12 @@ def repondre(desk, data, acteur, model=None):
     reponse = str(sortie.get('texte') or '').strip()
     if not reponse:
         raise Stop('reponse_vide')
-    points = [str(p) for p in (sortie.get('points_a_verifier') or []) if str(p).strip()][:8]
+    from . import fiabilite135 as F135   # 5.6.135 (LOI-4)
+    relu = F135.ecrit(desk, reponse, consigne, [{'titre': _texte(data, 'objet', 500), 'texte': texte}], lois135, dossier)
+    if relu['vide'] or not relu['texte']:
+        raise Stop('source_juridique_non_verifiee')
+    reponse = relu['texte']
+    points = (relu['lignes'] + [str(p) for p in (sortie.get('points_a_verifier') or []) if str(p).strip()])[:8]
     desk.audit('outlook56122_repondre', {'dossier': dossier})
     return {'texte': reponse, 'points': points, 'envoye': False}
 

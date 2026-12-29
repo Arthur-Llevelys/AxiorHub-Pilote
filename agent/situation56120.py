@@ -1583,6 +1583,8 @@ def resumer(desk, acteur, data, modele=None):
     sortie = str(sortie or '').strip()[:4000]
     if not sortie:
         raise Stop('ia_indisponible')
+    from .fiabilite135 import interne   # 5.6.135 (LOI-4)
+    sortie = interne(desk, sortie, [x for x in texte.split('\n') if x.strip()], mid)
     desk.db.execute('INSERT OR IGNORE INTO situation56120_dossiers(absence,dossier) VALUES(?,?)', (r['id'], mid))
     desk.db.execute('UPDATE situation56120_dossiers SET resume_ia=?,resume_ia_le=?,resume_ia_modele=? WHERE absence=? AND dossier=?',
                     (sortie, _iso(), str(nom or '')[:80], r['id'], mid))

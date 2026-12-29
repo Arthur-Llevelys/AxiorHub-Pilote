@@ -36,7 +36,7 @@ class Regle(unittest.TestCase):
             return T.config(desk, 'assistant', dict(base))
 
     def test_seuils(self):
-        self.assertEqual([T.regle(x) for x in (0, 8, 12, 15.9, 16, 16.5, 20, 24, 32)], ['', '', '', 'travaux', 'travaux', 'travaux', 'tout', 'tout', 'tout'])
+        self.assertEqual([T.regle(x) for x in (0, 8, 12, 15.9, 16, 16.5, 20, 24, 32)], ['', '', '', 'travaux', 'travaux', 'travaux', 'travaux', 'travaux', 'travaux'])      # 5.6.135 : la mémoire n'impose plus Muse partout
         self.assertEqual(T.cumul([carte(16), carte(16)]), 32)                      # deux cartes : leur somme
         self.assertEqual(T.cumul([carte(16), carte(0.5), {'nom': 'x'}]), 16)       # la puce d'affichage du processeur ne compte pas
 
@@ -75,7 +75,7 @@ class Regle(unittest.TestCase):
 
     def test_duree_annoncee(self):
         muse = {**BASE, 'model': MUSE['nom']}
-        for cartes, cfg, attendu in (([carte(16)], muse, 30), ([carte(16), carte(16)], muse, 15), ([], muse, 15), ([carte(16)], BASE, 15)):
+        for cartes, cfg, attendu in (([carte(16)], muse, 60), ([carte(16), carte(16)], muse, 15), ([], muse, 15), ([carte(16)], BASE, 15)):
             with patch.object(L, '_sonde', return_value={'cartes': cartes}):
                 self.assertEqual(T.minutes(cfg, 15), attendu)
 
@@ -99,10 +99,10 @@ class Suggestions(unittest.TestCase):
 
     def test_plus_de_16_go_au_total(self):
         r, t = self.roles([GEMMA, MUSE], 32)
-        self.assertEqual(r['analyse']['choisi'], 'muse-glimmer-1.5:30b')
-        self.assertNotIn('travaux', r)
+        self.assertEqual(r['analyse']['choisi'], 'gemma4:26b')      # 5.6.135 : Gemma tient la discussion, Muse le droit et les travaux
+        self.assertEqual(r['travaux']['choisi'], 'muse-glimmer-1.5:30b')
         r, t = self.roles([GEMMA], 24, classe='forte', budget=24.0, actuel='gemma4:26b')
-        self.assertEqual((r['analyse']['choisi'], r['analyse']['telecharger']['nom']), ('gemma4:26b', T.MUSE))
+        self.assertEqual((r['analyse']['choisi'], r['travaux']['telecharger']['nom']), ('gemma4:26b', T.MUSE))
 
     def test_petite_carte_inchangee(self):
         r, t = self.roles([], 8, classe='legere', budget=8.0)
@@ -126,7 +126,7 @@ class Ecran(unittest.TestCase):
         muse = {**BASE, 'model': MUSE['nom'], 'context_mode': 'fixe', 'num_ctx': 56320}
         with patch('agent.model.routed_config', side_effect=lambda c, f: dict(BASE)), patch.object(T, 'config', return_value=muse):
             h = I.section_html(desk, '/p', 'administrateur')
-        for x in ('IA des travaux complets et des dossiers', '<option value="auto" selected>', 'Muse Glimmer 1.5 prépare', '56320 jetons', MUSE['nom']):
+        for x in ('IA des travaux complets et des dossiers', '<option value="auto" selected>', 'Muse Glimmer 1.5 répond aux questions de droit', '56320 jetons', MUSE['nom']):
             self.assertIn(x, h)
         I.regler(desk, 'administrateur', {'mode': 'auto', 'travaux': 'meme'})
         self.assertEqual(T.choix(desk), 'meme')

@@ -692,6 +692,8 @@ def _model(desk, mission, role):
     purpose = parcours5614.ROLES[role][1]
     cfg = routed_config(desk.c, purpose)
     cfg['external_context'] = {'matter': mission['matter']}
+    from .ia_travaux134 import config   # 5.6.135 (IA-1) : une mission est un travail complet
+    cfg = config(desk, purpose, cfg)
     return Model(cfg), {'purpose': purpose, 'provider': cfg.get('provider_id', ''), 'model': cfg.get('model', '')}
 
 
@@ -1108,6 +1110,8 @@ def _exec_analyse(desk, mission, task):
             'profil_procedural': mission.get('profile') or '', 'regles': ['chaque élément cite ses source_ids parmi les identifiants fournis, avec page et citation exacte quand elles existent',
                                                                            'une information contraire ou une allégation d’une partie est conservée et qualifiée, jamais fusionnée']}
     data, route, batches = _ask_batched(desk, mission, task, base, inputs, GENERIC_SCHEMA, task['output_type'])
+    from . import fiabilite135 as F135   # 5.6.135 (LOI-4) : une règle sans texte lu laisse la place au point resté ouvert
+    F135.structure(desk, data, '%s %s' % (mission['objective'], task['instruction']), _pieces135(contents, readings), matter=mission['matter'], champs=('texte', 'detail', 'summary', 'notes'))
     items = [it for it in data.get('items', []) if isinstance(it, dict)]
     missing = data.get('champs_manquants', [])
     notes = list(data.get('notes', []))
@@ -1222,15 +1226,36 @@ def _exec_section(desk, mission, task):
             base['style_du_cabinet'] = style
     except Exception:
         pass
+    from . import fiabilite135 as F135   # 5.6.135 (LOI-4) : textes de la copie locale, puis relecture de la section
+    lois = F135.lois_du_dossier(desk, '%s %s %s' % (task['title'], task['instruction'], mission['objective']), mission['matter'], limite=4)
+    if lois:
+        base['textes_de_loi'] = F135.pour_ia(lois)
+        base['regles'].append(F135.CONSIGNE_ECRIT)
     data, route, batches = _ask_batched(desk, mission, task, base, inputs, SECTION_SCHEMA, 'section')
     paras = [p for p in data.get('paragraphes', []) if isinstance(p, dict) and str(p.get('texte', '')).strip()]
     if not paras:
         raise Stop('section_vide')
     invented = _filter_sources(paras, _allowed_sources(desk, mission, contents))   # 5.6.24 (F08)
-    result = {'titre': data.get('titre', task['title']), 'paragraphes': paras, 'a_completer': data.get('a_completer', [])[:40], 'summary': data.get('summary', '') or task['title'],
-              'text': '\n'.join(str(p['texte']) for p in paras), 'sources_refusees': invented[:100]}
+    relu = _relire135(desk, mission, {'paragraphes': paras, 'a_completer': data.get('a_completer', [])[:40]}, _pieces135(contents), lois)
+    paras = relu['paragraphes'] or [{'style': 'texte', 'texte': '[À COMPLÉTER : %s]' % task['title']}]
+    result = {'titre': data.get('titre', task['title']), 'paragraphes': paras, 'a_completer': relu['a_completer'][:60], 'summary': data.get('summary', '') or task['title'],
+              'text': '\n'.join(str(p['texte']) for p in paras), 'sources_refusees': invented[:100], 'verrou135': relu['verrou135']}
     outcome = 'accepte' if not result['a_completer'] and not invented else 'reserves'
     return result, outcome, sorted({s for p in paras for s in (p.get('source_ids') or [])})[:200], {'route': route, 'batches': batches, 'sources_refusees': len(invented)}
+
+
+def _pieces135(contents, readings=None):
+    """Entrées d'une tâche sous la forme attendue par le verrou : textes lus en entier, puis résultats des étapes précédentes."""
+    out = [{'titre': str(r['path']), 'texte': str(r['text'])} for r in (readings or {}).values()]
+    return out + [{'titre': str(c['type']), 'texte': json.dumps(c['contenu'], ensure_ascii=False)[:60000]} for c in contents if c['type'] != 'section']
+
+
+def _relire135(desk, mission, doc, pieces, lois=()):
+    """5.6.135 (LOI-4) : le document d'une mission est relu comme tout écrit : règle sans texte lu et confidence du client retirées."""
+    from . import fiabilite135 as F135
+    from .docrequest520 import INTERNES135, KINDS
+    kind = parcours5614.PARCOURS.get(mission['parcours'], {}).get('document_kind', 'autre')
+    return F135.document(desk, doc, 'Rédige : %s. %s' % (KINDS.get(kind, kind), mission['objective']), pieces, lois, mission['matter'], kind not in INTERNES135)
 
 
 def _exec_bordereau(desk, mission, task):
@@ -1440,11 +1465,16 @@ def _exec_assemblage(desk, mission, task):
         report['reserves'].append('%d identifiant(s) de source refusé(s) dans les sections (hors registre de la mission).' % len(refused))
         if report['outcome'] == 'reussi':
             report['outcome'] = 'reserves'
-    deposit = _deposit(desk, mission, task, data, parcours5614.PARCOURS.get(mission['parcours'], {}).get('label', 'Projet') + ' - ' + matter_display(_matter(desk, mission['matter']))[:40])
+    ouverts = [x for s in sections if not (s['content'].get('verrou135') or {'word': True})['word'] for x in s['content']['verrou135']['lignes']]
+    if ouverts:   # 5.6.135 (LOI-4) : un écrit dont une règle n'a pas de texte lu se complète à la main ; il n'est ni validé ni envoyé d'ici
+        report['defects'] = list(report['defects']) + [{'localisation': 'droit', 'gravite': 'bloquant', 'regle_ou_source': 'texte de loi non lu', 'avant': '', 'correction_proposee': x} for x in ouverts[:12]]
+        report['reserves'] = list(report['reserves']) + ouverts[:12]
+        report['outcome'] = 'bloque'
+    deposit = _deposit(desk, mission, task, data, ('Projet incomplet - ' if ouverts else '') + parcours5614.PARCOURS.get(mission['parcours'], {}).get('label', 'Projet') + ' - ' + matter_display(_matter(desk, mission['matter']))[:40])
     control_sheet = {'objet': 'Fiche de contrôle AxiorHub (séparée du document)', 'modele': template, 'controle': report['summary'], 'defauts': report['defects'][:60], 'reserves': report['reserves'],
                      'a_completer': doc['a_completer'], 'sources_lues': [s['id'] for s in sources][:100], 'snapshot': mission.get('snapshot', '')}
     result = {'path': deposit['path'], 'sha256': deposit['sha256'], 'url': deposit.get('url', ''), 'template': template, 'control': report, 'control_sheet': control_sheet,
-              'text': text, 'sections': [s['code'] for s in sections], 'summary': 'Word déposé et relu : %s · %s' % (deposit['path'].rsplit('/', 1)[-1], report['summary'])}
+              'text': text, 'sections': [s['code'] for s in sections], 'droit_ouvert135': ouverts[:12], 'summary': 'Word déposé et relu : %s · %s' % (deposit['path'].rsplit('/', 1)[-1], report['summary'])}
     outcome = {'reussi': 'accepte', 'reserves': 'reserves', 'bloque': 'bloque', 'indisponible': 'reserves'}[report['outcome']]
     return result, outcome, [s['id'] for s in sources][:200], {'route': {'purpose': 'control'}, 'control_execution': report['execution'], 'control_outcome': report['outcome']}
 
@@ -1478,7 +1508,11 @@ def _exec_correction(desk, mission, task):
         if not t or t['task_type'] != 'section' or not s.get('paragraphes'):
             continue
         old = artifact(desk, t['artifact'])['content']
-        new = {**old, 'paragraphes': s['paragraphes'][:400], 'text': '\n'.join(str(p.get('texte', '')) for p in s['paragraphes'])}
+        relu = _relire135(desk, mission, {'paragraphes': [p for p in s['paragraphes'][:400] if isinstance(p, dict)], 'a_completer': []}, _pieces135(contents))   # 5.6.135 : une correction n'échappe pas au verrou
+        if not relu['paragraphes']:
+            continue
+        new = {**old, 'paragraphes': relu['paragraphes'], 'text': '\n'.join(str(p.get('texte', '')) for p in relu['paragraphes']), 'verrou135': relu['verrou135'],
+               'a_completer': list(dict.fromkeys(list(old.get('a_completer') or []) + relu['a_completer']))[:60]}
         _publish(desk, mission, {**t, 'depends_on': t['depends_on']}, t['generation'], new, 'reserves', [], {'route': route, 'correction': cycles + 1})
         changed += 1
     desk.db.execute('UPDATE missions5614 SET correction_cycles=correction_cycles+1,updated=? WHERE id=?', (_now_iso(), mission['id']))
@@ -1933,6 +1967,8 @@ def control(desk, data, owner='cabinet', admin=False):
             desk.audit('mission5614_validation_refusee', {'mission': m['id'], 'changed': changed})
             raise Stop('document_modifie_depuis_presentation:' + '; '.join(changed)[:160])
         motive = str(data.get('motive') or '')[:500]
+        if content.get('droit_ouvert135'):   # 5.6.135
+            raise Stop('mission_droit_ouvert')
         if content.get('control', {}).get('outcome') == 'bloque' and not motive:
             raise Stop('validation_malgre_blocage_motif_requis')
         if desk.db.in_transaction:
@@ -2284,6 +2320,8 @@ def _valider_ensemble(desk, m, data, owner, admin, now):
     motive = str(data.get('motive') or data.get('motif') or '')[:500]
     assembled = next((c for c in [json.loads(r['content']) for r in desk.db.execute(
         "SELECT a.content FROM artifacts5614 a JOIN tasks5614 t ON t.artifact=a.id WHERE a.mission=? AND t.task_type='assemblage' AND a.state='actif'", (m['id'],))]), {})
+    if assembled.get('droit_ouvert135'):   # 5.6.135 : aucun motif ne lève ce blocage ; l'avocat complète le Word lui-même, hors du circuit de l'IA
+        raise Stop('mission_droit_ouvert')
     if (assembled.get('control') or {}).get('outcome') == 'bloque' and not motive:
         raise Stop('validation_malgre_blocage_motif_requis')
     if desk.db.in_transaction:
